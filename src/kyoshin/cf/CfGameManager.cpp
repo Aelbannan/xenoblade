@@ -1295,7 +1295,8 @@ extern "C" void* bdatFetchCache(void* self);
 // Flag bits use the local convention (value bit = 31 - PPC bit): E24 0x80,
 // 0x1000, 0x400000, 0x40000|0x8000, 0x2000000|0x400; E28 0x1000000, 0x200,
 // 0x8000000.
-int CfCmd_PumpRingBuf(void* buf, u32* outFlag);
+struct CfResBuffer;
+int CfCmd_PumpRingBuf(CfResBuffer* buf, u32* outFlag);
 void NpcMove_ClearRowBmp();
 extern "C" void gmNotifyCA0(void* object);
 void gmCallInit1120();
@@ -1328,8 +1329,6 @@ typedef int (*CounterTestBitNoArg)(void*);
 void* getReslistB48();
 
 void* getReslistB48();
-
-extern u16 gmEventCounterA;
 
 struct Unk812Data {
     u32 field_0x0;
@@ -1727,7 +1726,7 @@ extern "C" void func_8007C6C0__Q22cf13CfGameManagerFv(cf::CfGameManager* self, v
 
 
 void* cf::CfGameManager::func_8007C8C8() {
-    void* ret = (void*)CfCmd_PumpRingBuf(this->unkAC, &gmCommandBufferState);
+    void* ret = (void*)CfCmd_PumpRingBuf((CfResBuffer*)this->unkAC, &gmCommandBufferState);
     if (gmSubManager60 != 0) {
         MenuSnd_RampMasterVol_889D0((SoundSlot*)gmSubManager60);
     }
@@ -2283,7 +2282,6 @@ void cf::CfGameManager::notifyObjectMapChange() {
 }
 
 void cf::CfGameManager::func_8007D84C() {
-    extern u16 gmEventCounterA;
     func_801AAD08();
     gSoundSystemInitFlag = 0;
     ArtsSelect_Clear(ArtsSelect_GetContainer());
@@ -2754,7 +2752,7 @@ void cf::CfGameManager::func_8007E514(int mapId, int mapSub, const char* name, i
         CTutorial::Tutorial_ResetSharedFlags(true);
     }
     manager->syncGameTime(mapId, mapSub);
-    CfCmd_PumpRingBuf(manager->unkAC, &gmCommandBufferState);
+    CfCmd_PumpRingBuf((CfResBuffer*)manager->unkAC, &gmCommandBufferState);
     ml::CVec3 pos(0.0f, 1.5f, 1.0f);
     spawnPartyActor(&pos, 0.0f);
     cf::CfGameManager::queueCameraRequest(0xF, 0, 0, 0, 0);

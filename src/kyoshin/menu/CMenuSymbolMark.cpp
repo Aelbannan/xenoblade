@@ -2089,7 +2089,7 @@ void CArrow3D::Init() {
     }
     reinterpret_cast<CScn*>(gmScene)->addRenderCB(render, 9, 0);
     u8* handle = 0;
-    CLibStaticData::getStaticFileData(S, (StaticDataHandle**)&handle, 0);
+    CLibStaticData::getStaticFileData(S, (StaticDataHandle*)&handle, 0);
     mDataHandle = handle;
     mDataPtr = handle;
     mPosX = sMarkZero;

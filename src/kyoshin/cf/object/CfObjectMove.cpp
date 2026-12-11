@@ -362,7 +362,7 @@ void cf::CfObjectMove::CfObject_UnkVirtualFunc4() {
     // value is fed to the CCharEffect slot helper.
     this->CfObject_refreshSubB0();
     this->CfObject_updateMoveRate();
-    if (func_800829B8__Q22cf13CfGameManagerFv() == 0) {
+    if (cf::CfGameManager::isSceneLoading() == 0) {
         CfObjectMove_refreshPosition(this);
         // Pointer-induction release walk (retail steps the slot pointer by 4
         // with a separate counter).

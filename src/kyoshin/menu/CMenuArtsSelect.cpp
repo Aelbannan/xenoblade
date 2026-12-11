@@ -195,7 +195,6 @@ void* CItem_kindPtr(u32 index);
 void* UIBattleFindSysTimg(const char* name);
 
 
-void setEffectEnabled__FUl(u32);
 // Layout/anim helpers defined in code_80135FDC.cpp with mangled C-linkage
 // names (retail reloc targets); no header declares them, so declare locally.
 
@@ -253,7 +252,8 @@ extern "C" int ChainTmr_GateArts_DF38(u8* self, u8* actor, int flag, int index);
 // return - the old local u8* copies are gone; call sites cast.)
 
 extern const s16 artsSelectModeTable[6];
-extern "C" void BtlDmg_CursorSetFlag(void*, u8);
+class CPcSelectCursor01;
+void BtlDmg_CursorSetFlag(CPcSelectCursor01* self, u8 value);
 
 void PTGaugeTickSP();
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
@@ -708,7 +708,7 @@ void CMenuArtsSelect::Move() {
         unk308 |= 0x10u;
         if (UIBattleGetFlagE8() != 0) {
             refreshPaneTextures();
-            setEffectEnabled__FUl(0x42);
+            playUISound(0x42);
             unk298 = 1;
         }
         break;
@@ -1780,7 +1780,7 @@ extern "C" void func_80104454(CMenuArtsSelect* self) {
                 EneSt_CursorActivate((CPcSelectCursor*)((u8*)EneSt_GetSingleton() + 0x7E4));
             }
             if (BpsStateSingletonToInt() != NULL) {
-                BtlDmg_CursorSetFlag((u8*)BpsStateSingletonToInt() + 0x7CC, (u8)self->unk330);
+                BtlDmg_CursorSetFlag((CPcSelectCursor01*)((u8*)BpsStateSingletonToInt() + 0x7CC), (u8)self->unk330);
                 BtlDmg_CursorActivate((CPcSelectCursor01*)((u8*)BpsStateSingletonToInt() + 0x7CC));
             }
             goto end_body;
@@ -1949,7 +1949,7 @@ extern "C" void handleConfirm(CMenuArtsSelect* self) {
 
     if (CMenuArtsSelect_ShouldStayOpen(self) != 0) {
         self->unk8C->GetRootPane()->SetVisible(true);
-        setEffectEnabled__FUl(6);
+        playUISound(6);
         self->unk298 = 7;
         if (EneSt_GetSingleton() != NULL) {
             EneSt_CursorToState3((CPcSelectCursor*)(reinterpret_cast<u8*>(EneSt_GetSingleton()) + 0x7e4));
@@ -1967,7 +1967,7 @@ extern "C" void handleConfirm(CMenuArtsSelect* self) {
     }
     if (checkSlotUsable(self, probeIdx) != 0) {
         self->unk8C->GetRootPane()->SetVisible(true);
-        setEffectEnabled__FUl(6);
+        playUISound(6);
         self->unk298 = 7;
         if (EneSt_GetSingleton() != NULL) {
             EneSt_CursorToState3((CPcSelectCursor*)(reinterpret_cast<u8*>(EneSt_GetSingleton()) + 0x7e4));
@@ -2010,7 +2010,7 @@ extern "C" void handleConfirm(CMenuArtsSelect* self) {
         if (selDir == 0) {
             if (self->unk324 == 0) return;
             if (GetZealObjPtr() != 0) return;
-            setEffectEnabled__FUl(6);
+            playUISound(6);
             self->unk298 = 7;
             if (EneSt_GetSingleton() != NULL) {
                 EneSt_CursorToState3((CPcSelectCursor*)(reinterpret_cast<u8*>(EneSt_GetSingleton()) + 0x7e4));
@@ -2084,7 +2084,7 @@ extern "C" void handleConfirm(CMenuArtsSelect* self) {
             if (BpsStateSingletonToInt() != NULL) {
                 BtlDmg_CursorToState4((CPcSelectCursor01*)(reinterpret_cast<u8*>(BpsStateSingletonToInt()) + 0x7cc));
             }
-            setEffectEnabled__FUl(0x5f);
+            playUISound(0x5f);
         }
         return;
     }
@@ -2189,9 +2189,9 @@ extern "C" void handleConfirm(CMenuArtsSelect* self) {
 EneSt_CursorSet41((CPcSelectCursor*)((u8*)EneSt_GetSingleton() + 0x7e4), (u8)self->unk330);
         }
         if (BpsStateSingletonToInt() != NULL) {
-            BtlDmg_CursorSetFlag((u8*)BpsStateSingletonToInt() + 0x7cc, (u8)self->unk330);
+            BtlDmg_CursorSetFlag((CPcSelectCursor01*)((u8*)BpsStateSingletonToInt() + 0x7cc), (u8)self->unk330);
         }
-        setEffectEnabled__FUl(0x54);
+        playUISound(0x54);
     }
 }
 // ---------------------------------------------------------------------------
@@ -2289,7 +2289,7 @@ void CMenuArtsSelect::driveArtsGauge() {
             } else {
                 unk98->SetAnimationEnable(unk9C, false);
                 unk98->SetAnimationEnable(unkA0, true);
-                setEffectEnabled__FUl(0x9f);
+                playUISound(0x9f);
                 unkA0->SetFrame(0.0f);
                 unk29C = 0xa;
                 unk308 |= 0x3;

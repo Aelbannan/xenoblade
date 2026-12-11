@@ -32,6 +32,8 @@
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "libs/monolib/src/scn/CMdlMouth.hpp"
 #include "libs/monolib/src/scn/CMdlAnmUV.hpp"
+#include "libs/monolib/src/scn/CMdlLook.hpp"
+#include <new>
 #include <monolib/scn/CScnItemCameraNw4r.hpp>
 
 // 2^52) via the union trick, so the ctor's float compare emits no local
@@ -433,22 +435,13 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
             this->field_860 += 0x74;
         }
         if (buf != 0) {
-            try {
-                __ct__CMdlLook(buf);
-            } catch (...) {
-                __throw(0, 0, 0);
-            }
-            this->field_0x17C8 = (s32)(uintptr_t)buf;
+            this->field_0x17C8 = (s32)(uintptr_t)new (buf) CMdlLook();
             this->field_85C |= 0x2;
         } else {
             u32 handle = ((CScnItemModelNw4rRootHandle*)(uintptr_t)
                               getScnRootPtr(pParent))
                               ->v09();
-            void* p = mtl::MemManager::allocate(0x74, handle);
-            if (p != 0) {
-                __ct__CMdlLook(p);
-            }
-            this->field_0x17C8 = (s32)(uintptr_t)p;
+            this->field_0x17C8 = (s32)(uintptr_t)new (handle) CMdlLook();
         }
         buildMdlLookMatrices((void*)(uintptr_t)this->field_0x17C8, this);
     }

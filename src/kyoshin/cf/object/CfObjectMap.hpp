@@ -69,8 +69,6 @@ extern "C" {
 
 
 
-    // ---- CTaskCulling statics ----
-    void* func_801A2C04__Q22cf12CTaskCullingFv();
 
 
 

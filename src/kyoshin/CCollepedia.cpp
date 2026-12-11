@@ -361,8 +361,10 @@ CLPCatalog::~CLPCatalog() {}
 //  4. select the default category page and append a sentinel page (0x1a),
 //  5. distribute every collected item into the pages' 6x5 grids, starting a
 //     new row whenever the item sub-category changes.
+extern "C" void clpFillEntry(CLPCatalog* self_, int a, int b, int c, u16 itemId);
+
+
 void clpBuildPages(CLPCatalog* self_) {
-    extern void clpFillEntry(CLPCatalog* self, int a, int b, int c, int itemId);
 
     u16 n = 0;
     u16 numIds = (u16)Bdat_GetMaxRow_B1EC((void*)::cf::CfBdat::spItmItemListFileData);

@@ -284,7 +284,7 @@ struct ScnObjPositions {
 class StaticDataHandle;
 class CLibStaticData {
 public:
-    static bool getStaticFileData(const char* path, StaticDataHandle** out,
+    static bool getStaticFileData(const char* path, StaticDataHandle* out,
                                   u32* outSize);
 };
 
@@ -297,7 +297,7 @@ struct StaticDataObj {
 
 namespace nw4r {
 namespace db {
-void Panic(const char* file, int line, const char* msg, unsigned char sev);
+void Panic(const char* file, int line, const char* msg, ...);
 void Warning(const char* file, int line, const char* msg, ...);
 } // namespace db
 } // namespace nw4r

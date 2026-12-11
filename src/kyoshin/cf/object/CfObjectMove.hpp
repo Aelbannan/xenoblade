@@ -124,7 +124,6 @@ void CfObjectMove_initAnimTarget(cf::CfObjectMove* self);
 // Scene/manager queries used by CfObjectMove_testMoveProximity / CfObjectMove_resetMoveTarget / CfObjectMove_initAnimTarget.
 int CfRes_getD80Flag();
 extern "C" void* Scn_FindCamItem(void* obj, int index);
-extern "C" bool func_800829B8__Q22cf13CfGameManagerFv();
 extern "C" void* getPlayer__Q22cf13CfGameManagerFi(int index);
 // Camera-block getter (retail getCameraDataBlock__Q22cf13CfGameManagerFv,
 // 0x80082B7C; returns the CfCamEventSlot-family object at CfGameManager+0xB0

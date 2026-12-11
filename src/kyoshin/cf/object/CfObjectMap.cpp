@@ -208,7 +208,7 @@ void CfObjectMap_updateEvents(cf::CfObjectMap* self) {
                     obj = KyoshinHeap_AllocFld34(outC);
                     CfRes_tryUpdateSlot16C((void*)outC);
                 } else if (type == 5) {
-                    obj = func_801A2C04__Q22cf12CTaskCullingFv();
+                    obj = cf::CTaskCulling::getOccBuffer();
                 } else if (type == 7) {
                     obj = KyoshinHeap_GetField40();
                     flag = 1;

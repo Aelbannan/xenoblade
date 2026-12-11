@@ -56,7 +56,7 @@ extern "C" void CPartsChange_ResetBattleEntry(void* obj, int a, int b);
 extern "C" void CPartsChange_TeardownContainer(void* container, int flags);
 IUIWindow* UIWin_Create44EE4Win(u32 a1, u32 a2);
 int CollObjTestResIdReady(void* item);
-void CollObjLerpVecPair(void* out, void* item);
+void CollObjLerpVecPair(ml::CVec3* out, cf::CfObjectColl* self);
 int CfRes_acquireSlot(int id, int incRef, int incCount);
 extern "C" int CollObjLoadResourceTimed(void* obj, void* arg, int flag, float range);
 extern "C" void copyVec3Words(void* dst, const B47Vec3* src);
@@ -5057,7 +5057,7 @@ s32 scanAcquireTarget(UnkClass_805764CC* self, IB7Arg* arg) {
                     } else if (ty == 1) {
                         if (gate69 == 0 && gate13 == 0) {
                             void* out30;
-                            CollObjLerpVecPair(&out30, item);
+                            CollObjLerpVecPair((ml::CVec3*)&out30, (cf::CfObjectColl*)item);
                             float fv = item->field148;
                             queueSceneEventB__Q22cf13CfGameManagerFv(
                                 lo, hi, (u32)(unsigned long)out30,
@@ -5078,7 +5078,7 @@ s32 scanAcquireTarget(UnkClass_805764CC* self, IB7Arg* arg) {
                             }
                             if (!found && (gmGameFlags & 0x400) == 0) {
                                 void* out24;
-                                CollObjLerpVecPair(&out24, item);
+                                CollObjLerpVecPair((ml::CVec3*)&out24, (cf::CfObjectColl*)item);
                                 float fv = item->field148;
                                 queueSceneEventC__Q22cf13CfGameManagerFv(
                                     lo, hi, (u32)(unsigned long)out24,

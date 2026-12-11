@@ -729,9 +729,6 @@ extern char lbl_eu_80526354[];
 // verbatim.
 // ===========================================================================
 
-// CMdlLook constructor (the class is still private to CMdlLook.cpp).
-extern "C" void* __ct__CMdlLook(void* self);
-
 // CScn allocator/root getters (defined in CScnMem.cpp): resolve the owner's
 // MEMAllocator variants and the g3d scene root.
 void* getScnRoot49C(CScn* self);

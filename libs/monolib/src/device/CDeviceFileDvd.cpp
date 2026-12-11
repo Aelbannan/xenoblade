@@ -175,7 +175,7 @@ public:
 class CRsrc {
 public:
     static CRsrc* getRsrc(u32 id);
-    bool isExistFile(const char* pName, void** ppData, u32* pLength);
+    bool isExistFile(const char* pName, void** ppData, unsigned int* pLength);
     static bool releaseCache(const void* pData);
 };
 
@@ -547,7 +547,7 @@ bool CFileHandle::checkExistRsrc(CBM cbm) {
     if (field_0x00 != 2) return false;
     if (CRsrc::getRsrc(field_0x14) == NULL) return false;
     void* pData;
-    u32 length;
+    unsigned int length;
     if (!CRsrc::getRsrc(field_0x14)->isExistFile(mName, &pData, &length)) {
         return false;
     }

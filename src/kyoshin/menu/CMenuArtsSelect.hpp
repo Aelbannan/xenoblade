@@ -4,9 +4,10 @@
 #include "monolib/lib/UnkClass_8045F564.hpp"
 #include "monolib/scn.hpp"
 #include <nw4r/lyt/lyt_layout.h>
-
-// Minimal layout for batch-14f/14g/14j matching (Term / cbRenderBefore / Move).
-// Retail: CTTask<IUIBattle>, IWorkEvent@0x58, IScnRender@0x5c, IObjectInfo@0x60.
+#include "kyoshin/CUIBattleManager.hpp"
+#include "monolib/work/IWorkEvent.hpp"
+#include "monolib/scn/IScnRender.hpp"
+#include "kyoshin/cf/object/IObjectInfo.hpp"
 
 // Object pointed by lbl_eu_80663F24 (SDA); Term clears +0xb0 and ORs +0x68.
 struct UnkArtsSelectRef {
@@ -54,12 +55,23 @@ extern const ArtsModeIds artsSelectGaugeIds;
 
 namespace cf { class CfObjectModel; }
 
-class CMenuArtsSelect {
+// Arts-select battle menu. Retail vtable lbl_eu_8052C084 / RTTI base list
+// lbl_eu_8052C158: CTTask<IUIBattle> primary, IWorkEvent@0x58,
+// IScnRender@0x5C, cf::IObjectInfo@0x60.
+class CMenuArtsSelect : public IUIBattle,
+                        public IWorkEvent,
+                        public IScnRender,
+                        public cf::IObjectInfo {
 public:
-    void Init();
-    void Term();
-    void Move();
-    void cbRenderBefore(CScn* scene);
+    CMenuArtsSelect(CScn* scn);
+    virtual ~CMenuArtsSelect();
+    virtual void Init();
+    virtual void Term();
+    virtual void Move();
+    virtual void cbRenderBefore(CScn* scene);
+    // The spawned arts-select ref object (lbl_eu_80663F24) reports its own
+    // teardown through its owner-interface link (+0xB0).
+    virtual void releaseEffect(cf::CfObjectEff* eff);
 
     void func_80104454();
     void updatePageMode();
@@ -77,18 +89,6 @@ public:
     void updateSlotStates();
     void bindEntryPanes();
 
-    // Process base (CProcess): CDoubleListNode + vtable@0x10 + child list + flags@0x38.
-    u8 unk00[0x10];
-    void* vtable; // 0x10
-    u8 unk14[0x3C - 0x14];
-    u32 ptmfMove[3]; // 0x3C - __ptmf_null copy
-    u32 ptmfDraw[3]; // 0x48 - __ptmf_null copy
-    u8 unk54; // 0x54 - set when case-3 hide anim completes
-    u8 unk55; // 0x55
-    u8 unk56[0x58 - 0x56];
-    void* vtWorkEvent; // 0x58 - lbl_eu_8052C084+0x24
-    void* vtScnRender; // 0x5C - lbl_eu_8052C084+0xAC
-    void* vtObjectInfo; // 0x60 - lbl_eu_8052C084+0xBC
     CScn* mScn; // 0x64
     u32 unk68; // 0x68
     UnkClass_8045F564 unk6C; // 0x6C
@@ -150,7 +150,6 @@ public:
     u8 unk342[0x344 - 0x342];
     f32 unk344; // 0x344
     u8 unk348; // 0x348 - party-target latch
-    virtual ~CMenuArtsSelect();
 };
 
 extern "C" {
@@ -162,7 +161,6 @@ extern UnkArtsSelectRef* lbl_eu_80663F24;
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // ---------------------------------------------------------------------------
 void CMenuArtsSelect_clearArtsRef();
-void CMenuArtsSelect_releaseArtsRef(void* self, UnkArtsSelectRef* ref);
 void CMenuArtsSelect_setDisabled();
 bool CMenuArtsSelect_isFinished();
 CMenuArtsSelect* CMenuArtsSelect_getInstance();
@@ -170,10 +168,6 @@ bool CMenuArtsSelect_isCreated();
 int CMenuArtsSelect_isInteractable();
 CMenuArtsSelect* CMenuArtsSelect_getSelectState();
 int CMenuArtsSelect_isNotReady();
-void CMenuArtsSelect_workEventDraw(void* self, CScn* scene);
-void CMenuArtsSelect_workEventDtor(void* p);
-void CMenuArtsSelect_scnRenderRelease(void* ptr);
-void CMenuArtsSelect_scnRenderDtor(CMenuArtsSelect* self);
 void* EneSt_GetSingleton();
 void* BpsStateSingletonToInt();
 extern "C" void BtlDmg_CursorReset(void*);

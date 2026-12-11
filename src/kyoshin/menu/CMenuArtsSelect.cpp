@@ -1,3 +1,6 @@
+#define CTTASK_INLINE_DTOR
+#define IWORK_EVENT_INLINE_DTOR
+
 // CTaskGame.hpp must come first: its line-10 `extern "C"` declaration of
 // CTaskGame_setLoadScreen must precede the plain C++ declaration pulled in by
 // CMenuArtsSelect.hpp (monolib/scn.hpp -> CScnNw4r.hpp -> functions.hpp);
@@ -86,7 +89,6 @@ extern const f32 lbl_eu_80666F28; // 0.0f
 extern "C" {
 // Batch 2026-07-14g: menu-arts-cbrender owns cbRenderBefore exclusively.
 // Batch 2026-07-14j: menu-arts-move owns Move exclusively.
-// Batch 2026-07-14k: menu-arts-ctor owns __ct__CMenuArtsSelect exclusively.
 
 // Arts parameter info layout (case 10 in Move).
 struct ArtsParamInfo {
@@ -273,18 +275,6 @@ extern const f32 lbl_eu_80666F64; // talent-target distance limit B
 extern const f32 lbl_eu_80666F50; // 100.0f (talent-gauge gate)
 extern const f32 lbl_eu_80666F5C; // frame-count limit (advanceConfirmState unk344 cap)
 
-// Process + MI vtable / PTMF labels for ctor (retail __ct__CMenuArtsSelect).
-// Extern refs to retail rodata/sdata symbols (NOT local definitions:
-// tentative definitions here would emit duplicate data and skew reloc
-// addends - see hexdiff reloc-drift notes).
-extern char lbl_eu_8052C1C0[];
-extern char lbl_eu_8052C084[];
-// Retail .data label holding the null PTMF triple (same idiom as
-// CMenuBattleDamage's matched ctor; referencing __ptmf_null directly drifts
-// both the reloc name and the @ha/@l split).
-extern u32 lbl_eu_80535AD0[3];
-// CProcess::CProcess is declared by CSysWinBuff.hpp (abstract base).
-void __ct__17UnkClass_8045F564Fv(UnkClass_8045F564*);
 }
 int CMenuArtsSelect_ShouldStayOpen(CMenuArtsSelect*);
 int checkArtUsable(CMenuArtsSelect*);
@@ -296,215 +286,60 @@ int hasArtsGauge(u8*);
 int ShopSel_GetSingleton();
 int UIBattleGetFlagE8();
 
-// Retail linker name is unlengthened `__ct__CMenuArtsSelect` (not __ct__15...).
-// Statement order mirrors the FULL_MATCH CMenuBattleDamage ctor in this TU
-// family: base ctor, interim vtable, final MI vtable + interface pieces, PTMF
-// null copies, then the field clears and the 9-iteration array clear loop.
-extern "C" CMenuArtsSelect* __ct__CMenuArtsSelect(CMenuArtsSelect* self, CScn* scn) {
-    CMenuArtsSelect* p;
-    char* vtFinal;
-    char* vtWork;
-    char* vtScn;
-    char* vtInfo;
-    u32 ptmfWord0;
-    u32 ptmfWord1;
-    u32 ptmfWord2;
-    u32 z;
-
-    p = self;
-    __ct__8CProcessFv(reinterpret_cast<CProcess*>(p));
-    // Interim CProcess vtable, then final MI vtable + interface pieces.
-    p->vtable = reinterpret_cast<void*>(lbl_eu_8052C1C0);
-    vtFinal = lbl_eu_8052C084;
-    // Retail: lwzu of [0], then stw [1]@+0x40 before [0]@+0x3C.
-    vtWork = vtFinal + 0x24;
-    vtScn = vtFinal + 0xAC;
-    ptmfWord0 = lbl_eu_80535AD0[0];
-    z = 0;
-    ptmfWord1 = lbl_eu_80535AD0[1];
-    p->ptmfMove[1] = ptmfWord1;
-    vtInfo = vtFinal + 0xBC;
-    p->ptmfMove[0] = ptmfWord0;
-    ptmfWord2 = lbl_eu_80535AD0[2];
-    p->ptmfMove[2] = ptmfWord2;
-    ptmfWord0 = lbl_eu_80535AD0[0];
-    ptmfWord1 = lbl_eu_80535AD0[1];
-    p->ptmfDraw[1] = ptmfWord1;
-    p->ptmfDraw[0] = ptmfWord0;
-    ptmfWord2 = lbl_eu_80535AD0[2];
-    p->ptmfDraw[2] = ptmfWord2;
-    p->unk54 = (u8)z;
-    p->unk55 = (u8)z;
-    p->vtable = reinterpret_cast<void*>(vtFinal);
-    p->vtWorkEvent = reinterpret_cast<void*>(vtWork);
-    p->vtScnRender = reinterpret_cast<void*>(vtScn);
-    p->vtObjectInfo = reinterpret_cast<void*>(vtInfo);
-    p->mScn = scn;
-    p->unk68 = z;
-    __ct__17UnkClass_8045F564Fv(&p->unk6C);
-
-    // Loop-only locals declared at first assignment: MWCC colors callee-saved
-    // registers by VR birth order, and the retail prologue only saves
-    // r29-r31, so these must not be born at function entry.
-    s32 mode9 = 9;
-    f32 zeroF = 0.0f;
-    s32 mode4 = 4;
-    s8 neg1 = -1;
-    s32 modeB = 0xb;
-    s32 modeC = 0xc;
-    s32 mode10 = 0x10;
-    // Field clears must use z (r31). Setting i=0 before those stores makes
-    // MWCC CSE the zeros onto the loop index (r8) and breaks ~20 stw encodings.
-    p->unk7C = neg1;
-    p->unk7D = neg1;
-    p->unk7E = neg1;
-    p->unk80 = (nw4r::lyt::Layout*)z;
-    p->unk84 = (nw4r::lyt::AnimTransform*)z;
-    p->unk88 = (nw4r::lyt::AnimTransform*)z;
-    p->unk8C = (nw4r::lyt::Layout*)z;
-    *reinterpret_cast<u32*>(&p->unk90[0]) = z;
-    *reinterpret_cast<u32*>(&p->unk90[4]) = z;
-    p->unk98 = (nw4r::lyt::Layout*)z;
-    *reinterpret_cast<u32*>(&p->unk9C[0]) = z;
-    p->unkA0 = (nw4r::lyt::AnimTransform*)z;
-    p->unk288 = (u8)z;
-    p->unk291 = (u8)z;
-    p->unk294 = (nw4r::lyt::Layout*)z;
-    p->unk298 = (s32)z;
-    p->unk29C = mode9;
-    p->unk324 = mode4;
-    p->unk328 = (s32)z;
-    p->unk32C = z;
-    p->unk330 = z;
-    p->unk334 = (u8)z;
-    p->unk335 = (u8)z;
-    p->unk336 = (u8)z;
-    p->unk340 = (u16)z;
-    p->unk344 = zeroF;
-    p->unk348 = (u8)z;
-
-    // for(left!=0;left--) -> mtctr/bdnz (MWCC_CASES 8c13).
-    u32 i = 0;
-    u8* base = reinterpret_cast<u8*>(p);
-    for (u32 left = mode9; left != 0; left--) {
-        if ((u8)i < 8) {
-            *reinterpret_cast<u32*>(base + 0xa4 + ((u8)i << 2)) = z;
+// Plain member-init ctor: IUIBattle/CTTask base init, interface vptrs, then
+// the per-slot pointer clears.
+CMenuArtsSelect::CMenuArtsSelect(CScn* scn)
+    : mScn(scn), unk68(0), unk7C(-1), unk7D(-1), unk7E(-1), unk80(NULL),
+      unk84(NULL), unk88(NULL), unk8C(NULL), unk90(NULL), unk94(NULL),
+      unk98(NULL), unk9C(NULL), unkA0(NULL), unk288(0), unk291(0),
+      unk294(NULL), unk298(0), unk29C(9), unk324(4), unk328(0), unk32C(0),
+      unk330(0), unk334(0), unk335(0), unk336(0), unk340(0), unk344(0.0f),
+      unk348(0) {
+    for (u8 i = 0; i < 9; i++) {
+        if (i < 8) {
+            unkA4[i] = NULL;
         }
-        if ((u8)i < 8) {
-            *reinterpret_cast<u32*>(base + 0xc4 + ((u8)i << 2)) = z;
+        if (i < 8) {
+            unkC4[i] = NULL;
         }
-        if ((u8)i < 8) {
-            *reinterpret_cast<u32*>(base + 0xe4 + ((u8)i << 2)) = z;
+        if (i < 8) {
+            unkE4[i] = NULL;
         }
-        if ((u8)i < 8) {
-            *reinterpret_cast<u32*>(base + 0x2a0 + ((u8)i << 2)) = (u32)modeB;
+        if (i < 8) {
+            unk2A0[i] = 0xB;
         }
-        if ((u8)i < 8) {
-            *(base + 0x289 + (u8)i) = (u8)z;
+        if (i < 8) {
+            unk289[i] = 0;
         }
-        *reinterpret_cast<u32*>(base + 0x104 + ((u8)i << 2)) = z;
-        *reinterpret_cast<u32*>(base + 0x128 + ((u8)i << 2)) = z;
-        *reinterpret_cast<u32*>(base + 0x14c + ((u8)i << 2)) = z;
-        *reinterpret_cast<u32*>(base + 0x2c0 + ((u8)i << 2)) = (u32)modeC;
-        *reinterpret_cast<u32*>(base + 0x170 + ((u8)i << 2)) = z;
-        *reinterpret_cast<u32*>(base + 0x194 + ((u8)i << 2)) = z;
-        *reinterpret_cast<u32*>(base + 0x2e4 + ((u8)i << 2)) = (u32)mode10;
-        *reinterpret_cast<u32*>(base + 0x1b8 + ((u8)i << 2)) = z;
-        *reinterpret_cast<u32*>(base + 0x1dc + ((u8)i << 2)) = z;
-        i++;
+        unk104[i] = NULL;
+        unk128[i] = NULL;
+        unk14C[i] = NULL;
+        unk2C0[i] = 0xC;
+        unk170[i] = NULL;
+        unk194[i] = NULL;
+        unk2E4[i] = 0x10;
+        unk1B8[i] = NULL;
+        unk1DC[i] = NULL;
     }
-
-    // Fresh clear=0 (r4). Trailing 0x7c..0x7e = -1 rewrite is scheduled
-    // before the ptr clears by MWCC.
-    {
-        u32 clear = 0;
-        p->unk200[0] = (nw4r::lyt::Pane*)clear;
-        p->unk224[0] = (nw4r::lyt::Pane*)clear;
-        p->unk248[0] = (nw4r::lyt::Pane*)clear;
-        p->unk200[1] = (nw4r::lyt::Pane*)clear;
-        p->unk224[1] = (nw4r::lyt::Pane*)clear;
-        p->unk248[1] = (nw4r::lyt::Pane*)clear;
-        p->unk200[2] = (nw4r::lyt::Pane*)clear;
-        p->unk224[2] = (nw4r::lyt::Pane*)clear;
-        p->unk248[2] = (nw4r::lyt::Pane*)clear;
-        p->unk200[3] = (nw4r::lyt::Pane*)clear;
-        p->unk224[3] = (nw4r::lyt::Pane*)clear;
-        p->unk248[3] = (nw4r::lyt::Pane*)clear;
-        p->unk200[4] = (nw4r::lyt::Pane*)clear;
-        p->unk224[4] = (nw4r::lyt::Pane*)clear;
-        p->unk248[4] = (nw4r::lyt::Pane*)clear;
-        p->unk200[5] = (nw4r::lyt::Pane*)clear;
-        p->unk224[5] = (nw4r::lyt::Pane*)clear;
-        p->unk248[5] = (nw4r::lyt::Pane*)clear;
-        p->unk200[6] = (nw4r::lyt::Pane*)clear;
-        p->unk224[6] = (nw4r::lyt::Pane*)clear;
-        p->unk248[6] = (nw4r::lyt::Pane*)clear;
-        p->unk200[7] = (nw4r::lyt::Pane*)clear;
-        p->unk224[7] = (nw4r::lyt::Pane*)clear;
-        p->unk248[7] = (nw4r::lyt::Pane*)clear;
-        p->unk200[8] = (nw4r::lyt::Pane*)clear;
-        p->unk224[8] = (nw4r::lyt::Pane*)clear;
-        p->unk248[8] = (nw4r::lyt::Pane*)clear;
-        neg1 = -1;
-        p->unk7C = neg1;
-        p->unk7D = neg1;
-        p->unk7E = neg1;
-        lbl_eu_80663F24 = (UnkArtsSelectRef*)clear;
-        p->unk31C = clear;
-        p->unk320 = (u8)clear;
+    for (int i = 0; i < 9; i++) {
+        unk200[i] = NULL;
+        unk224[i] = NULL;
+        unk248[i] = NULL;
     }
-    return p;
+    unk7C = -1;
+    unk7D = -1;
+    unk7E = -1;
+    lbl_eu_80663F24 = NULL;
+    unk31C = 0;
+    unk320 = 0;
 }
 
-// ---------------------------------------------------------------------------
-// Destructor (us-80102e44). Retail symbol __dt__15CMenuArtsSelectFv has the
-// MSL "D2-inlined-into-D1" shape: the embedded UnkClass_8045F564 member dtor
-// (flag -1), then the CProcess base dtor guarded by the double null-check,
-// then a conditional operator delete when flags > 0. Written as a global
-// function carrying the retail symbol name (CMapSel/CSysWinSelect idiom):
-// MWCC's member-dtor codegen cannot express the double guard artifact.
-// ---------------------------------------------------------------------------
-// UnkClass_8045F564::~UnkClass_8045F564 is from its header; the member call
-// supplies MWCC's -1 flag; abstract CProcess keeps its retail C-linkage dtor.
-
-// ---------------------------------------------------------------------------
-// __dt__80102300 (us-80102de8) -- standalone CTTask<IUIBattle> destructor.
-// Null-guarded CProcess base teardown (flags forced to 0), then conditional
-// operator delete when the caller passes flags > 0. The doubled null test is
-// MWCC's nested-guard artifact (both branches reuse the same cr0 compare).
-// ---------------------------------------------------------------------------
-extern "C" CMenuArtsSelect* __dt__80102300(CMenuArtsSelect* _this, int flags) {
-    if (_this != 0) {
-        if (_this != 0) {
-            __dt__8CProcessFv((CProcess*)_this, 0);
-        }
-        if (flags > 0) {
-            operator delete(_this);
-        }
-    }
-    return _this;
-}
-extern "C" CMenuArtsSelect* __dt__15CMenuArtsSelectFv(CMenuArtsSelect* _this,
-                                                       int flags) {
-    if (_this != 0) {
-        _this->unk6C.~UnkClass_8045F564();
-        if (_this != 0) {
-            if (_this != 0) {
-                __dt__8CProcessFv((CProcess*)_this, 0);
-            }
-        }
-        if (flags > 0) {
-            operator delete(_this);
-        }
-    }
-    return _this;
-}
+CMenuArtsSelect::~CMenuArtsSelect() {}
 
 // ---------------------------------------------------------------------------
 // CTTask<IUIBattle> out-of-line specializations (retail standalone symbols).
 // Move/Draw test the ptmf hook at +0x3C / +0x48 through __ptmf_test and
-// dispatch via __ptmf_scall; ~CTTask emits the null check, CProcess base dtor
-// call, and conditional operator delete.
+// dispatch via __ptmf_scall.
 // ---------------------------------------------------------------------------
 template<>
 void CTTask<IUIBattle>::Move() {
@@ -519,9 +354,6 @@ void CTTask<IUIBattle>::Draw() {
         (reinterpret_cast<IUIBattle*>(this)->*mDrawFunc)();
     }
 }
-
-template<>
-CTTask<IUIBattle>::~CTTask() {}
 
 void CMenuArtsSelect::Init() {
     // Table pointers declared once: MWCC pins them in persistent registers
@@ -712,13 +544,7 @@ void CMenuArtsSelect::Init() {
     unk31C = code80135FDC_getByte_64077();
 
 
-    {
-        IScnRender* cb = reinterpret_cast<IScnRender*>(this);
-        if (this != NULL) {
-            cb = reinterpret_cast<IScnRender*>(&vtScnRender);
-        }
-        mScn->addRenderCB(cb, 0xa, 0);
-    }
+    mScn->addRenderCB(this, 0xa, 0);
 
     unk6C.validateHeap();
 }
@@ -733,12 +559,7 @@ void CMenuArtsSelect::Term() {
 
     CDeviceVI::waitForDrawDone();
 
-    // MI adjust: IScnRender at +0x5c (null-this safe).
-    IScnRender* cb = reinterpret_cast<IScnRender*>(this);
-    if (this != NULL) {
-        cb = reinterpret_cast<IScnRender*>(&this->vtScnRender);
-    }
-    mScn->removeRenderCB(cb);
+    mScn->removeRenderCB(this);
 
     // Sliding base matches retail r30 += 4 over 9 iterations.
     u8* base = reinterpret_cast<u8*>(this);
@@ -1214,6 +1035,10 @@ void CMenuArtsSelect::cbRenderBefore(CScn*) {
         nw4r::lyt::DrawInfo drawInfo;
         SetWideLocAdjust(&drawInfo);
 
+        // Slot-bit temps shared by the per-slot draw loop below; declared up
+        // front (retail register order).
+        u32 bit18;
+        u32 bitI;
         if (unk298 > 1 && !(unk308 & 0x80u)) {
             for (s32 i = 0; i < 9; i++) {
                 if (unk30C & (1u << i)) {
@@ -1269,8 +1094,7 @@ void CMenuArtsSelect::cbRenderBefore(CScn*) {
                     s32 nextIdx = (j == 8) ? 0 : (j + 1);
                     if (unk200[nextIdx]->IsVisible()) {
                         u32 v = unk310;
-                        u32 bitI = 1u << j;
-                        u32 bit18;
+                        bitI = 1u << j;
                         if (v & bitI) {
                             bit18 = 1u << (j + 18);
                             u32 notBit18 = !(v & bit18);
@@ -1304,13 +1128,18 @@ void CMenuArtsSelect::cbRenderBefore(CScn*) {
                 }
             }
         }
-
         drawLayout(unk8C, &drawInfo, 0, 1);
     }
 }
 
 void CMenuArtsSelect_clearArtsRef() { lbl_eu_80663F24 = 0; }
-void CMenuArtsSelect_releaseArtsRef(void* self, UnkArtsSelectRef* ref) { if (lbl_eu_80663F24 == ref) { ref->unkB0 = NULL; lbl_eu_80663F24 = 0; } }
+void CMenuArtsSelect::releaseEffect(cf::CfObjectEff* eff) {
+    UnkArtsSelectRef* ref = reinterpret_cast<UnkArtsSelectRef*>(eff);
+    if (lbl_eu_80663F24 == ref) {
+        ref->unkB0 = NULL;
+        lbl_eu_80663F24 = 0;
+    }
+}
 void CMenuArtsSelect_setDisabled() { if (lbl_eu_80663F20 != 0) lbl_eu_80663F20->unk336 = 1; }
 bool CMenuArtsSelect_isFinished() { return false; }
 CMenuArtsSelect* CMenuArtsSelect_getInstance() { return lbl_eu_80663F20; }
@@ -1327,22 +1156,6 @@ int CMenuArtsSelect_IsAvailable() {
 int CMenuArtsSelect_isInteractable() { CMenuArtsSelect* menu = lbl_eu_80663F20; if (menu != 0) { int value = menu->unk298; if (value != 1 && value != 3) return 1; } return 0; }
 CMenuArtsSelect* CMenuArtsSelect_getSelectState() { if (lbl_eu_80663F20 == 0) return 0; return reinterpret_cast<CMenuArtsSelect*>(&lbl_eu_80663F20->unk7C); }
 int CMenuArtsSelect_isNotReady() { return lbl_eu_80663F20 == 0 ? 1 : lbl_eu_80663F24 == 0; }
-void __dt__15CMenuArtsSelectFv(void*);
-// IWorkEvent dtor this-adjusting thunk (retail: subi r3,-0x58; b __dt__)
-void CMenuArtsSelect_DtorThunk58(void* self){
-    __dt__15CMenuArtsSelectFv((char*)self - 0x58);
-}
-void CMenuArtsSelect_workEventDraw(void* self, CScn* scene) {
-    ((CMenuArtsSelect*)((char*)self - 0x5c))->cbRenderBefore(scene);
-}
-void CMenuArtsSelect_workEventDtor(void* p) {
-    __dt__15CMenuArtsSelectFv((u8*)p - 0x5c);
-}
-void CMenuArtsSelect_scnRenderRelease(void* ptr) { ((void (*)(char*))CMenuArtsSelect_releaseArtsRef)((char*)ptr - 0x60); }
-void CMenuArtsSelect_scnRenderDtor(CMenuArtsSelect* self) {
-    __dt__15CMenuArtsSelectFv((CMenuArtsSelect*)((char*)self - 0x60));
-}
-
 // ---------------------------------------------------------------------------
 // CMenuArtsSelect_CreateMenu (us-80104cf8) -- lazy factory: create + register the menu.
 // Returns NULL if the singleton already exists. Regist(NULL, parent, false)
@@ -1352,13 +1165,9 @@ extern "C" CMenuArtsSelect* CMenuArtsSelect_CreateMenu(CProcess* parent, CScn* s
     if (lbl_eu_80663F20 != NULL) {
         return NULL;
     }
-    CMenuArtsSelect* obj = (CMenuArtsSelect*)mtl::MemManager::allocate(
-        0x34c, CWorkThreadSystem::getWorkMem());
-    if (obj != NULL) {
-        obj = __ct__CMenuArtsSelect(obj, scn);
-    }
+    CMenuArtsSelect* obj = new (CWorkThreadSystem::getWorkMem()) CMenuArtsSelect(scn);
     lbl_eu_80663F20 = obj;
-    reinterpret_cast<CProcess*>(obj)->Regist(parent, false);
+    obj->Regist(parent, false);
     return lbl_eu_80663F20;
 }
 
@@ -1373,13 +1182,8 @@ void CMenuArtsSelect_CreateArtsRef() {
             (UnkArtsSelectRef*)cf::CfGameManager::createNpcActor(0xb5);
         lbl_eu_80663F24 = ref;
         if (ref != NULL) {
-            // Local first: retail re-reads the global after the call and uses
-            // the loaded pointer itself as the NULL case (no separate li 0).
-            void* p = lbl_eu_80663F20;
-            if (p != NULL) {
-                p = &reinterpret_cast<CMenuArtsSelect*>(p)->vtObjectInfo;
-            }
-            ref->unkB0 = p;
+            // Owner-interface link: the menu's cf::IObjectInfo base (+0x60).
+            ref->unkB0 = static_cast<cf::IObjectInfo*>(lbl_eu_80663F20);
         }
     }
 }
@@ -2543,21 +2347,8 @@ void CMenuArtsSelect::driveTalentGauge() {
         actor = reinterpret_cast<BattleActor*>(reinterpret_cast<char*>(actor) - 0x3e9c);
     }
     if (actor != NULL) {
-        // u16 -> f32 goes through double; the [0x43300000, v] bit-pattern
-        // scratch is declared first so its stack slot lands at the top of the
-        // frame like retail's conversion scratch (0x38/0x3c(sp)).
-        f32 frameLimit;
+        f32 frameLimit = unk9C->GetFrameMax() - 1.0f;
         f32 v;
-        {
-            union {
-                double d;
-                u32 w[2];
-            } conv;
-            conv.w[1] = static_cast<u16>(unk9C->GetFrameSize());
-            double magic = 4503599627370496.0;  // 2^52 u16->f32 conversion
-            conv.w[0] = 0x43300000;
-            frameLimit = static_cast<f32>(conv.d - magic) - 1.0f;
-        }
         v = frameLimit * reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsGaugeRatio();
         if (v < frameLimit) {
             unk98->SetAnimationEnable(unkA0, false);
@@ -2566,7 +2357,7 @@ void CMenuArtsSelect::driveTalentGauge() {
             GXColorS10 fs = PaneMatGetS16QuadByName(unk98, "pic_gage", 1);
             // Aggregate init lowers to a word-pair quad copy plus an lha
             // readback for .w (see header note on ArtsGaugeBox).
-            ArtsGaugeBox box = {0, 0, 0, fs.b, fs};
+            ArtsGaugeBox box = {0, 0, 0, fs.a, fs};
             unk291 = 0;
             PaneMatSetS16QuadByName(unk98, "pic_gage",
                           (const GXColorS10*)(reinterpret_cast<s16*>(&box)), 1);
@@ -2577,7 +2368,7 @@ void CMenuArtsSelect::driveTalentGauge() {
             cf::CArtsSet* arts = reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock();
             ArtsParamInfo* rc = reinterpret_cast<ArtsParamInfo*>(arts->getArtsParamRC(2, 0));
             if (rc->mCheckFlag != 0) {
-                if (checkArtsFull(rc, actor, 0) & 0x80) flag = 1;
+                if (checkArtsFull(rc, actor, 0) & 0x100) flag = 1;
                 if (actor->mField3F28 == 7 && flag != 0 && CMenuArtsSelect_CheckTalentUse(this) == 0) {
                     flag = 0;
                 }
@@ -2593,7 +2384,7 @@ void CMenuArtsSelect::driveTalentGauge() {
             if (flag != 0) {
                 unk308 |= 0x3;
                 GXColorS10 fs = PaneMatGetS16QuadByName(unk98, "pic_gage", 1);
-                ArtsGaugeBox box = {0x14, 0x58, 0xc6, fs.b, fs};
+                ArtsGaugeBox box = {0x14, 0x58, 0xc6, fs.a, fs};
                 unk291 = 1;
                 PaneMatSetS16QuadByName(unk98, "pic_gage",
                               (const GXColorS10*)(reinterpret_cast<s16*>(&box)), 1);

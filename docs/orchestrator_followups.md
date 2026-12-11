@@ -1641,3 +1641,21 @@ finding what stops the threading (try the oracle on ApplySlotGain).
   stub, slot +0x1C of IActParamEvent; renamed in all regions). 96.2% objdiff: retail lays out the
   mode-1 body before mode-0 while comparing 2,0,1 (switch shape not yet found), plus f-register order
   in the 0.01*vol*(1-fade) product.
+
+## 2026-12-11 CfGimmickObject pool order / ctor / QueryTrigger
+
+- CfGimmickObject .sdata2: retail pool is 0.0, 1.0, magicS, 20.0, 120, 30, 240, magicU, 5.0. The 20.0
+  slot comes before 120.0 although its first retail reference is GimObjDispatchStateRefresh (after
+  UpdateStep). Neither an inline nor an auto-inlined static helper defined before
+  GimObjUpdateStepCountdowns creates it, so it is a dead-stripped-function slot. No name evidence,
+  so it stays as debt (dead-strip policy). Consequence: the ctor's missing retail calls
+  (`removeLODEntry(lod, 0.0f)`, `refreshLOD(lod, 1.0f)`, `field_180 = 0.0f`) were tried and reverted.
+  Adding them moves 1.0 to A4 and shifts 120/30/240/magicU off their retail offsets, which costs
+  GimObjTickStepCountdown's ✓. Restore them together with the full ctor rewrite. That rewrite needs a
+  real `CfGimmickObject(...)` ctor; the vtable lbl_eu_80534F70 is currently hand-built in
+  CfResTboxImpl's .data, but retail places it at CfGimmickObject's .data end (split edit).
+- CfGimmick_QueryTrigger: the mask bits were byte-swapped (0x00C00000/0x00800000/0x01000000 → retail
+  0xC0/0x80/0x10) and the sub-object lock bit was 0x800 (retail 0x100000). Both fixed with a
+  `cfIsPlayerActive` inline. The remaining residual is a doubled `beq` after the 0x100000 test at
+  all 4 inlined sites (0x10 bytes). It is unique in the whole retail asm, and none of ~25 spellings
+  reproduce it.

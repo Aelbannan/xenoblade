@@ -460,29 +460,35 @@ rotation:
     return 0;
 }
 
-// Gimmick trigger query.  Retail keeps every block fully inlined (the list
-// scans, player gates and player loops are duplicated verbatim), so the
-// source mirrors that duplication instead of factoring helpers.
-// Mask bits: 0x21 party guard, 0x4 rotation occlusion, 0x00C00000 fight-list
-// scan, 0x00800000 enable player scan after it, 0x01000000 player 0 only
-// (otherwise all players minus the 0x10<<i presence bits).  When neither the
-// fight-list nor the bc&4 enemy-list path runs, players are scanned alone.
+// A party member counts for trigger queries while alive and not flagged
+// 0x100000 in its +0x3F60 sub-object.
+static inline bool cfIsPlayerActive(CfPlayerBase* base) {
+    if (base != 0) {
+        if (base->CActorParam_getHp() <= 0.0f)
+            return false;
+        if (base->subField3F60 != 0 && ((CfPlayerSub3F60*)base->subField3F60)->isFlag(0x100000))
+            return false;
+        return true;
+    }
+    return false;
+}
+
+// Gimmick trigger query.
+// Mask bits: 0x21 party guard, 0x4 rotation occlusion, 0xC0 fight-list scan,
+// 0x80 player scan after it, 0x10 player 0 only (otherwise all players minus
+// the 0x10<<i presence bits). Without 0xC0 the enemy list (party flag 4) or
+// the players are scanned.
 extern "C" int CfGimmick_QueryTrigger(u32 mask, CfGimmickCollider* gimmick, const ml::CVec3* point,
                   const f32* ang, u32 partyId) {
+    int i;
     int partyValid = 0;
     if (mask & 0x21) {
         // Party-scoped queries require the loaded-party flag and a matching ID.
         if ((gGimmickPartyFlags & 1) == 0)
             return 0;
-        if (gGimmickPartyId != 0) {
-            if (partyId == gGimmickPartyId) {
-                partyValid = 1;
-            } else {
-                return 0;
-            }
-        } else {
+        if (gGimmickPartyId == 0 || partyId != gGimmickPartyId)
             return 0;
-        }
+        partyValid = 1;
     }
 
     if (mask & 0x4) {
@@ -510,127 +516,65 @@ extern "C" int CfGimmick_QueryTrigger(u32 mask, CfGimmickCollider* gimmick, cons
             f32 b = gGimmickFixedRotationAngle;
             cb = nw4r::math::CosFIdx(40.743664f * b);
         }
-        if (ca * cb + sa * sb <= 0.0f)
+        if (sa * sb + ca * cb <= 0.0f)
             return 0;
-        if (ca * (gGimmickAnchorPoint.z - point->z) +
-                sa * (gGimmickAnchorPoint.x - point->x) >= 0.0f)
+        if (sa * (gGimmickAnchorPoint.x - point->x) +
+                ca * (gGimmickAnchorPoint.z - point->z) >= 0.0f)
             return 0;
     }
 
     if (partyValid) {
         if (jumptable_eu_80535830[gimmick->kind](gimmick, &gGimmickAnchorPoint, point))
             return 1;
-        return 0;
-    }
-
-    if (mask & 0x00C00000UL) {
+    } else if (mask & 0xC0) {
         // Fight-list scan, then optionally the player scan.
         CfGimmickList* list = getReslistB48();
-        CfGimmickListNode* n = list->head->next;
-        while (n != list->head) {
-            ml::CVec3* target = ((cf::CfObject*)n->object)->CfObject_getPosVector();
-            if (jumptable_eu_80535830[gimmick->kind](gimmick, target, point))
+        for (CfGimmickListNode* n = list->head->next; n != list->head; n = n->next) {
+            if (jumptable_eu_80535830[gimmick->kind](gimmick, n->object->CfObject_getPosVector(), point))
                 return 1;
-            n = n->next;
         }
-        if (mask & 0x00800000UL) {
-            if (mask & 0x01000000UL) {
-                // Player 0 only.
+        if (mask & 0x80) {
+            if (mask & 0x10) {
                 CfPlayerBase* base = static_cast<CfPlayerBase*>((CfPlayerSpot*)cf::CfGameManager::getPlayer(0));
-                int ok;
-                if (base != 0 && base->CActorParam_getHp() > 0.0f) {
-                    if (base->subField3F60 == 0 ||
-                        ((((CfPlayerSub3F60*)base->subField3F60)->field_4EC & 0x800) == 0))
-                        ok = 1;
-                    else
-                        ok = 0;
-                } else
-                    ok = 0;
-                if (ok == 0)
-                    return 0;
-                ml::CVec3* target = ((cf::CfObject*)&static_cast<CfPlayerSpot&>(*base))->CfObject_getPosVector();
-                if (jumptable_eu_80535830[gimmick->kind](gimmick, target, point))
-                    return 1;
-            } else {
-                // All players, skipping present ones.  partyValid is dead by
-                // here; reusing it as the loop counter mirrors retail's
-                // register recycling.
-                f32 zero = 0.0f;
-                for (partyValid = 0; partyValid < 3; ++partyValid) {
-                    if (gGimmickPartyFlags & (0x10 << partyValid))
-                        continue;
-                    CfPlayerBase* base = static_cast<CfPlayerBase*>((CfPlayerSpot*)cf::CfGameManager::getPlayer(partyValid));
-                    int ok;
-                    if (base != 0 && base->CActorParam_getHp() > zero) {
-                        if (base->subField3F60 == 0 ||
-                            ((((CfPlayerSub3F60*)base->subField3F60)->field_4EC & 0x800) == 0))
-                            ok = 1;
-                        else
-                            ok = 0;
-                    } else
-                        ok = 0;
-                    if (ok == 0)
-                        continue;
-                    ml::CVec3* target = ((cf::CfObject*)&static_cast<CfPlayerSpot&>(*base))->CfObject_getPosVector();
-                    if (jumptable_eu_80535830[gimmick->kind](gimmick, target, point))
+                if (cfIsPlayerActive(base)) {
+                    if (jumptable_eu_80535830[gimmick->kind](gimmick, ((cf::CfObject*)&static_cast<CfPlayerSpot&>(*base))->CfObject_getPosVector(), point))
                         return 1;
+                }
+            } else {
+                for (i = 0; i < 3; ++i) {
+                    if (gGimmickPartyFlags & (0x10 << i))
+                        continue;
+                    CfPlayerBase* base = static_cast<CfPlayerBase*>((CfPlayerSpot*)cf::CfGameManager::getPlayer(i));
+                    if (cfIsPlayerActive(base)) {
+                        if (jumptable_eu_80535830[gimmick->kind](gimmick, ((cf::CfObject*)&static_cast<CfPlayerSpot&>(*base))->CfObject_getPosVector(), point))
+                            return 1;
+                    }
                 }
             }
         }
-        return 0;
-    }
-
-    // No fight-list flag: enemy list first, then the player scan.
-    if (gGimmickPartyFlags & 4) {
+    } else if (gGimmickPartyFlags & 4) {
+        // Enemy list.
         CfGimmickList* list = getReslistB68();
-        CfGimmickListNode* n = list->head->next;
-        while (n != list->head) {
-            ml::CVec3* target = ((cf::CfObject*)n->object)->CfObject_getPosVector();
-            if (jumptable_eu_80535830[gimmick->kind](gimmick, target, point))
+        for (CfGimmickListNode* n = list->head->next; n != list->head; n = n->next) {
+            if (jumptable_eu_80535830[gimmick->kind](gimmick, n->object->CfObject_getPosVector(), point))
                 return 1;
-            n = n->next;
         }
-        return 0;
-    }
-    if (mask & 0x01000000UL) {
-        // Player 0 only.
+    } else if (mask & 0x10) {
         CfPlayerBase* base = static_cast<CfPlayerBase*>((CfPlayerSpot*)cf::CfGameManager::getPlayer(0));
-        int ok;
-        if (base != 0 && base->CActorParam_getHp() > 0.0f) {
-            if (base->subField3F60 == 0 ||
-                ((((CfPlayerSub3F60*)base->subField3F60)->field_4EC & 0x800) == 0))
-                ok = 1;
-            else
-                ok = 0;
-        } else
-            ok = 0;
-        if (ok == 0)
-            return 0;
-        ml::CVec3* target = ((cf::CfObject*)&static_cast<CfPlayerSpot&>(*base))->CfObject_getPosVector();
-        if (jumptable_eu_80535830[gimmick->kind](gimmick, target, point))
-            return 1;
-        return 0;
-    }
-    // All players, skipping present ones.
-    f32 zero = 0.0f;
-    for (partyValid = 0; partyValid < 3; ++partyValid) {
-        if (gGimmickPartyFlags & (0x10 << partyValid))
-            continue;
-        CfPlayerBase* base = static_cast<CfPlayerBase*>((CfPlayerSpot*)cf::CfGameManager::getPlayer(partyValid));
-        int ok;
-        if (base != 0 && base->CActorParam_getHp() > zero) {
-            if (base->subField3F60 == 0 ||
-                ((((CfPlayerSub3F60*)base->subField3F60)->field_4EC & 0x800) == 0))
-                ok = 1;
-            else
-                ok = 0;
-        } else
-            ok = 0;
-        if (ok == 0)
-            continue;
-        ml::CVec3* target = ((cf::CfObject*)&static_cast<CfPlayerSpot&>(*base))->CfObject_getPosVector();
-        if (jumptable_eu_80535830[gimmick->kind](gimmick, target, point))
-            return 1;
+        if (cfIsPlayerActive(base)) {
+            if (jumptable_eu_80535830[gimmick->kind](gimmick, ((cf::CfObject*)&static_cast<CfPlayerSpot&>(*base))->CfObject_getPosVector(), point))
+                return 1;
+        }
+    } else {
+        for (i = 0; i < 3; ++i) {
+            if (gGimmickPartyFlags & (0x10 << i))
+                continue;
+            CfPlayerBase* base = static_cast<CfPlayerBase*>((CfPlayerSpot*)cf::CfGameManager::getPlayer(i));
+            if (cfIsPlayerActive(base)) {
+                if (jumptable_eu_80535830[gimmick->kind](gimmick, ((cf::CfObject*)&static_cast<CfPlayerSpot&>(*base))->CfObject_getPosVector(), point))
+                    return 1;
+            }
+        }
     }
     return 0;
 }

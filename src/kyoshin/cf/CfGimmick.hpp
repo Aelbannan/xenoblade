@@ -130,6 +130,7 @@ struct CfGimmickList {
 struct CfPlayerSub3F60 {
     u8 pad[0x4EC];
     u32 field_4EC;              // 0x4EC
+    bool isFlag(u32 mask) const { return (field_4EC & mask) != 0; }
 };
 struct CfPlayerSpot {
     void** vtable;              // 0x00 (object at player+0x3E9C; slot 0xAC yields the target)

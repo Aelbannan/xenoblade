@@ -93,7 +93,7 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 2774  |  inside accepted functions: **494**  |  unmatched: 2280
+- expression sites: 2772  |  inside accepted functions: **494**  |  unmatched: 2278
 
 | expression shape | sites | accepted |
 |---|---|---|
@@ -101,7 +101,7 @@ The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carr
 | `ptr_offset_deref` | 644 | 90 |
 | `cast_byte_offset_deref` | 445 | 69 |
 | `subscript_on_cast` | 302 | 37 |
-| `reinterpret_arith` | 297 | 60 |
+| `reinterpret_arith` | 295 | 60 |
 | `cast_int_arith` | 21 | 10 |
 
 Top TUs by raw offsets inside accepted functions:
@@ -491,7 +491,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/CfResReloadImpl.cpp | 0 | 15 | 25 | 5 | 8 | 3 | 0 | 0 | 8 | 0 | 0 | 0 | 10 | 0 |
 | src/kyoshin/cf/CfResTboxImpl.cpp | 140 | 4 | 2 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfScript.cpp | 15 | 19 | 2 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CfSoundMan.cpp | 9 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 2 | 0 |
+| src/kyoshin/cf/CfSoundMan.cpp | 9 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfTFile.cpp | 0 | 4 | 9 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CtrlAct.cpp | 0 | 0 | 26 | 30 | 9 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 13 | 0 |
 | src/kyoshin/cf/CtrlEnemy.cpp | 0 | 0 | 5 | 10 | 5 | 0 | 0 | 0 | 34 | 0 | 0 | 0 | 5 | 0 |
@@ -4329,7 +4329,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 4,
   "goto_count": 5,
   "init_side_effect": 0,
-  "ptr_sites": 2,
   "schedule_pragma": 0,
   "view_total": 1
  },

@@ -745,16 +745,15 @@ bool CfSoundMan_LoadRecordBuffer(CfSoundRecord* rec, u8* data, u32 size, u32 buf
     // Re-arm the record with the caller buffer: store the buffer base,
     // 32-byte-aligned data size, and work-buffer size; the tail window
     // [data+aligned, bufSize) is recorded for the player's work area.
-    u32 alignedSize = (size + 0x1F) & ~0x1F;
     rec->field_0x28 = -1;
     rec->field_0x14 = 0;
     rec->field_0x18 = 0;
     rec->mFlag = 0;
     rec->field_0x04 = (u32)data;
-    rec->field_0x08 = alignedSize;
+    rec->field_0x08 = (size + 0x1F) & ~0x1F;
     rec->field_0x0C = bufSize;
-    rec->field_0x20 = (u32)(data + alignedSize);
-    rec->field_0x24 = bufSize - alignedSize;
+    rec->field_0x20 = (u32)(data + rec->field_0x08);
+    rec->field_0x24 = bufSize - rec->field_0x08;
     bool ok = rec->mArchive.Setup(data);
     rec->field_0x10 =
         (rec->mArchivePlayer.GetRequiredMemSize(&rec->mArchive) + 0x1F) & ~0x1F;
@@ -1133,53 +1132,27 @@ void CfSoundMan_SetSoundVolume(CfSoundRecord* rec, u32 soundId, u32 fadeFrames,
 // read back by the sweep below, then walks each player's BasicSound list and
 // stops every playing sound whose id matches the block's target word (or
 // when the target is the "all" sentinel -1) via a temp handle.
+// The ForEachSound callback reads the block through its param pointer.
+struct CfSoundStopFunc {
+    CfSoundStopFunc(cf::CfSoundPauseParam* param) : mParam(param) {}
+    void operator()(nw4r::snd::SoundHandle& handle) {
+        u32 id = handle.GetId();
+        if (id == mParam->field_0x00 || mParam->field_0x00 == -1) {
+            handle.Stop(mParam->field_0x04);
+        }
+    }
+    cf::CfSoundPauseParam* mParam;
+};
+
 void CfSoundMan_StopRecordSounds(CfSoundRecord* rec, s32 mode, u32 fadeFrames) {
-    CfSoundListNode* it;
-    CfSoundListNode* end;
     int id = CfSoundMan_LookupSoundByParam(rec, mode);
     if (!(rec->mFlag & 1)) {
         return;
     }
-    CfSoundPauseParam* g = &gCfSoundPauseParam;
-    g->field_0x00 = id;
-    g->field_0x04 = (u16)fadeFrames;
-    u32 i;
-    for (i = 0; i < rec->mArchive.GetPlayerCount(); i++) {
-        end = &reinterpret_cast<CfSoundPlayerView&>(
-            rec->mArchivePlayer.GetSoundPlayer(i)).mList;
-        it = end->mNext;
-        while (it != end) {
-            CfSoundListNode* curr = it;
-            it = it->mNext;
-            nw4r::snd::SoundHandle handle;
-            if (curr == NULL) {
-                nw4r::db::Panic(lbl_eu_80533C54, 0x23d, lbl_eu_80533C30);
-            }
-            // Container back-pointer: the play-list node sits at +0xF4 inside
-            // detail::BasicSound (same checked-deref assertions as
-            // CfSoundMan_PauseRecordSounds).
-            nw4r::snd::detail::BasicSound* sound = reinterpret_cast<nw4r::snd::detail::BasicSound*>(
-                reinterpret_cast<u8*>(curr) - 0xF4);
-            if (sound == NULL) {
-                nw4r::db::Panic(lbl_eu_80533C84, 0x193, lbl_eu_80533C60);
-            }
-            handle.detail_AttachSoundAsTempHandle(sound);
-            u32 sid;
-            if (handle.IsAttachedSound()) {
-                sid = handle.detail_GetAttachedSound()->GetId();
-            } else {
-                sid = (u32)-1;
-            }
-            s32 target = g->field_0x00;
-            if (sid == (u32)target || target == -1) {
-                u16 fade = g->field_0x04;
-                if (handle.IsAttachedSound()) {
-                    handle.detail_GetAttachedSound()->Stop(fade);
-                }
-            }
-
-            // comes from the scope-exit dtor, not an explicit call)
-        }
+    gCfSoundPauseParam.field_0x00 = id;
+    gCfSoundPauseParam.field_0x04 = fadeFrames;
+    for (u32 i = 0; i < rec->mArchive.GetPlayerCount(); i++) {
+        rec->mArchivePlayer.GetSoundPlayer(i).ForEachSound(CfSoundStopFunc(&gCfSoundPauseParam), false);
     }
 }
 
@@ -1223,20 +1196,19 @@ void CfSoundMan_StopSound(CfSoundRecord* rec, u32 soundId, s32 stopFlag) {
 // Pause request: pause the slot's sound when its id matches the global
 // pause target (or the target is the "all sounds" sentinel -1), using the
 // recorded fade frames.
-void CfSoundMan_PauseMatchingSlot(CfSoundSlot* slot) {
+void CfSoundMan_PauseMatchingSlot(nw4r::snd::SoundHandle& handle) {
     CfSoundPauseParam* g = &gCfSoundPauseParam;
-    u32 soundId = slot->mHandle.GetId();
+    u32 soundId = handle.GetId();
     s32 target = g->field_0x00;
     if (soundId == target || target == -1) {
-        slot->mHandle.Pause(g->field_0x08 != 0, g->field_0x04);
+        handle.Pause(g->field_0x08 != 0, g->field_0x04);
     }
 }
 
 // Stop request for every sound playing through the record: resolves the
 // target sound id by user param (CfSoundMan_LookupSoundByParam), publishes the pause/fade
 // request block read back by CfSoundMan_PauseMatchingSlot, then walks each player's
-// BasicSound list and pauses every playing sound via a temp handle. The null
-// checks mirror nw4r ut_list's checked-deref assertions.
+// BasicSound list and pauses every playing sound via a temp handle.
 void CfSoundMan_PauseRecordSounds(CfSoundRecord* rec, s32 targetId, u32 pauseFlag,
                               u32 fadeFrames) {
     int id = CfSoundMan_LookupSoundByParam(rec, targetId);
@@ -1244,33 +1216,10 @@ void CfSoundMan_PauseRecordSounds(CfSoundRecord* rec, s32 targetId, u32 pauseFla
         return;
     }
     gCfSoundPauseParam.field_0x00 = id;
-    gCfSoundPauseParam.field_0x08 = pauseFlag;
     gCfSoundPauseParam.field_0x04 = fadeFrames;
-    u32 i;
-    for (i = 0; i < rec->mArchive.GetPlayerCount(); i++) {
-        CfSoundListNode* end = &reinterpret_cast<CfSoundPlayerView&>(
-            rec->mArchivePlayer.GetSoundPlayer(i)).mList;
-        CfSoundListNode* it = end->mNext;
-        while (it != end) {
-            CfSoundListNode* curr = it;
-            it = it->mNext;
-            nw4r::snd::SoundHandle handle;
-            if (curr == NULL) {
-                nw4r::db::Panic(lbl_eu_80533C54, 0x23d, lbl_eu_80533C30);
-            }
-            // Container back-pointer: the play-list node sits at +0xF4 inside
-            // detail::BasicSound. The null checks mirror nw4r ut_list's
-            // checked-deref assertions.
-            nw4r::snd::detail::BasicSound* sound = reinterpret_cast<nw4r::snd::detail::BasicSound*>(
-                reinterpret_cast<u8*>(curr) - 0xF4);
-            if (sound == NULL) {
-                nw4r::db::Panic(lbl_eu_80533C84, 0x193, lbl_eu_80533C60);
-            }
-            handle.detail_AttachSoundAsTempHandle(sound);
-            CfSoundMan_PauseMatchingSlot(reinterpret_cast<CfSoundSlot*>(&handle));
-            // The temporary handle's scope-exit destructor detaches it (retail
-            // has one DetachSound call here, not an explicit call plus the dtor).
-        }
+    gCfSoundPauseParam.field_0x08 = pauseFlag;
+    for (u32 i = 0; i < rec->mArchive.GetPlayerCount(); i++) {
+        rec->mArchivePlayer.GetSoundPlayer(i).ForEachSound(CfSoundMan_PauseMatchingSlot, false);
     }
 }
 

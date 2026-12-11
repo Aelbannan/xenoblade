@@ -189,27 +189,6 @@ namespace cf {
 }
 extern cf::CfSoundSlotTable gCfSoundSlots;
 
-// Minimal linked-list node view matching nw4r::ut::LinkListNode's layout
-// (its real members are private), used for manual BasicSound list walks.
-struct CfSoundListNode {
-    CfSoundListNode* mNext; // at 0x0
-    CfSoundListNode* mPrev; // at 0x4
-};
-
-// Prefix view of nw4r::snd::SoundPlayer: one leading word, then the
-// BasicSound play-list head node at +0x04 (begin = mList.mNext,
-// end = &mList).
-struct CfSoundPlayerView {
-    u8 field_0x00[0x04];
-    /* 0x04 */ CfSoundListNode mList;
-};
-
-// nw4r assertion strings used by CfSoundMan_PauseRecordSounds's checked list deref.
-extern const char lbl_eu_80533C54[];
-extern const char lbl_eu_80533C30[];
-extern const char lbl_eu_80533C84[];
-extern const char lbl_eu_80533C60[];
-
 // C++-mangled retail helper findObjectById__Fi (actor id -> voice source).
 void* findObjectById(int id);
 

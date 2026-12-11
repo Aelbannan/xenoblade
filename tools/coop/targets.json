@@ -169716,7 +169716,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "CfSoundMan_PauseMatchingSlot",
-      "symbol": "CfSoundMan_PauseMatchingSlot__FPQ22cf11CfSoundSlot",
+      "symbol": "CfSoundMan_PauseMatchingSlot__FRQ34nw4r3snd11SoundHandle",
       "address": "0x801C2F84",
       "size": "0x58",
       "unit": "kyoshin/cf/CfSoundMan",

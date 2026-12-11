@@ -4,6 +4,7 @@
 
 #include <nw4r/snd/snd_BasicSound.h>
 #include <nw4r/snd/snd_PlayerHeap.h>
+#include <nw4r/snd/snd_SoundHandle.h>
 
 #include <revolution/WPAD.h>
 
@@ -111,6 +112,34 @@ public:
 
     f32 GetVolume() const {
         return mVolume;
+    }
+
+    template <typename TForEachFunc>
+    TForEachFunc ForEachSound(TForEachFunc pFunc, bool reverse) {
+        if (reverse) {
+            detail::BasicSoundPlayerPlayList::RevIterator it =
+                mSoundList.GetBeginReverseIter();
+
+            while (it != mSoundList.GetEndReverseIter()) {
+                detail::BasicSoundPlayerPlayList::RevIterator curr = it;
+
+                SoundHandle handle;
+                handle.detail_AttachSoundAsTempHandle(&*curr);
+                pFunc(handle);
+
+                if (handle.IsAttachedSound()) {
+                    ++it;
+                }
+            }
+        } else {
+            NW4R_UT_LINKLIST_FOREACH_SAFE(it, mSoundList, {
+                SoundHandle handle;
+                handle.detail_AttachSoundAsTempHandle(&*it);
+                pFunc(handle);
+            });
+        }
+
+        return pFunc;
     }
 
     detail::BasicSound* detail_GetLowestPrioritySound() {

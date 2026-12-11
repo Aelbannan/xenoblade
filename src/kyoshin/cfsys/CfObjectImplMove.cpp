@@ -1740,17 +1740,16 @@ void cf::CfObjectImplMove::presentEffect() {
     if (mtx == nullptr) {
         return;
     }
-    u32 flag = 0;      // set when the shake counter is positive
-    u32 kind = 0x2e;   // default effect id
     ml::CVec3 vec = mtx->getTranslation();
-    u32 sndId = 0xd9;  // default impact sound
-    vec.y = 0.01f +
-            ((CfMoveEvt60*)((CfActorObj*)mActor)->sub.field_C4)
-                ->field_4FC;
+    vec.y = ((CfMoveEvt60*)((CfActorObj*)mActor)->sub.field_C4)
+                ->field_4FC + 0.01f;
 
     CfObjectImplMoveSubObj* sub = mDriver;
     CfMoveEvt60* e60 =
         (CfMoveEvt60*)((CfEmbeddedSubObj_3E9C*)sub)->field_C4;
+    u32 flag = 0;      // set when the shake counter is positive
+    u32 kind = 0x2e;   // default effect id
+    u32 sndId = 0xd9;  // default impact sound
     if (e60->field_3C4 > -4.0f ||
         e60->field_4F8 < 0.9f) {
         // Move window expired: fixed tier plus a shake trigger while the

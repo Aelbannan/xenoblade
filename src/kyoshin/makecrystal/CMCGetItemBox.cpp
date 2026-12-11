@@ -781,11 +781,12 @@ extern "C" void advanceMCGetItemBox(CMCGetItemBox* self) {
         }
     } else {
         if (self->sysWin_B8.isOpened() != 0) return;
+        u8 v;
         CItemBoxPage* arr = &self->itemBox.mPage;
         if (arr->SelectFirstSlot()) {
-            u8 v = arr->mSelSlot;
-            self->mField303 = 1;
+            v = arr->mSelSlot;
             self->field_304 = 0.25f * v;
+            self->mField303 = 1;
             self->field_305 = v - (s8)self->field_304 * 4;
             self->subObj_58.SetVisible(0);
             self->subObj_A0.SetVisible(1);

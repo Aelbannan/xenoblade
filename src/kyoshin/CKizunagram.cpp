@@ -1546,6 +1546,7 @@ void infoAnimToMode0(UnkKizunaSelfC21C* self) {
         self->field14 = 0;
         self->field15 = 1;
         self->field8->target14(0);
+        self->field8->target14(0);
         self->field8->target8(self->field0C);
     }
 }

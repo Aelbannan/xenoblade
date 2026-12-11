@@ -1429,7 +1429,7 @@ void cf::CfObjectMove::CfObject_setMoveTargetVec(const ml::CVec3* vec) {
         // call below, so the source passes only the C4 target.
         ((void (*)(void*))setAnimSubPos)(target);
     }
-    ((cf::CfObjectModel*)this)->CfObject_setMoveTargetVec(vec);
+    CfObjectModel::CfObject_setMoveTargetVec(vec);
 }
 } // namespace cf
 
@@ -1577,7 +1577,7 @@ namespace cf {
 // moved verbatim onto the retail Fv name.)
 void cf::CfObjectMove::CfObject_setMoveHeadAngle(float value) {
     cf::CfObjectMove* self = this;
-    ((cf::CfObjectModel*)self)->CfObject_setMoveHeadAngle(value);
+    CfObjectModel::CfObject_setMoveHeadAngle(value);
     void* target = self->mTarget[0];
     if (target != 0 && ((self->mFlags68 & 0x4) != 0)) {
         setTurnAngle(target, value);
@@ -1599,7 +1599,7 @@ namespace cf {
 // re-read after the call), and the 6C0 target's +0xC word receives the value.
 void cf::CfObjectMove::CfObject_setMoveYaw(float value) {
     cf::CfObjectMove* self = this;
-    ((cf::CfObjectModel*)self)->CfObject_setMoveHeadAngle(value);
+    CfObjectModel::CfObject_setMoveHeadAngle(value);
     void* target = self->mTarget[0];
     if (target != 0 && ((self->mFlags68 & 0x4) != 0)) {
         setTurnScale((CActParamAnim*)target, value);

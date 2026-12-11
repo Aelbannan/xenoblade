@@ -1256,14 +1256,15 @@ bool cf::CActParamAnimGame::tryGroundStep(u32 type, u32 state) {
 // (probeWallPair), raises the 0x100 flag, zeroes the move vec, resets the
 // move-vec accumulator, requests mode 2, then notifies the region.
 bool cf::CActParamAnimGame::dashStartGate(u32 type) {
-    if (!(mData.mSubA.mField00 & 0x40)) return false;
-    if (probeWallPair(this) == false) return false;
-    field530 |= 0x100;
-    vec3F0() = zero__Q22ml5CVec3;
-    setAnimPosVec(this, &zero__Q22ml5CVec3);
-    setAnimCount(this, 2);
-    ((void (*)(void*, u32))startAnimDual)(this, type);
-    return true;
+    if ((mData.mSubA.mField00 & 0x20) && probeWallPair(this)) {
+        field530 |= 0x100;
+        vec3F0() = zero__Q22ml5CVec3;
+        setAnimPosVec(this, &zero__Q22ml5CVec3);
+        setAnimCount(this, 2);
+        ((void (*)(void*, u32))startAnimDual)(this, type);
+        return true;
+    }
+    return false;
 }
 
 bool cf::CActParamAnimGame::isAnimChainActive() {

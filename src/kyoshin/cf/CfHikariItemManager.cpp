@@ -112,24 +112,23 @@ cf::CfHikariItemManager::~CfHikariItemManager() {
 // when the array is full).  Count compares signed (retail cmpwi).
 extern "C" CfHikariItemRecord* hikariAddRecord(cf::CfHikariItemManager* self, const u32* src,
                                   u16 value) {
-    if ((int)self->field_1198 >= 0x40) {
-        return NULL;
+    if ((int)self->field_1198 < 0x40) {
+        CfHikariItemRecord* rec = (CfHikariItemRecord*)mtl::MemManager::allocate(
+            0x44, CfRes_getAllocHandle());
+        if (rec != NULL) {
+            hikariInitFreshRecord(rec, value);
+        }
+
+        rec->field_00 = src[0];
+        rec->field_04 = src[1];
+        rec->field_08 = src[2];
+
+        u32 count = self->field_1198;
+        self->records[count] = rec;
+        self->field_1198 = count + 1;
+        return rec;
     }
-
-    CfHikariItemRecord* rec = (CfHikariItemRecord*)mtl::MemManager::allocate(
-        0x44, CfRes_getAllocHandle());
-    if (rec != NULL) {
-        hikariInitFreshRecord(rec, value);
-    }
-
-    rec->field_00 = src[0];
-    rec->field_04 = src[1];
-    rec->field_08 = src[2];
-
-    u32 count = self->field_1198;
-    self->records[count] = rec;
-    self->field_1198 = count + 1;
-    return rec;
+    return NULL;
 }
 
 // (us-802b53a8): remove `target` from the manager's record array.

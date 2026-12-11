@@ -159,12 +159,12 @@ void QstData::Sort(u32 kind, u32 filter) {
 }
 
 u16 QstData::GetCount() {
-    short r = mFilterCount;
-    // mFilterCount (signed) is negative -> use the u16 count instead. Keep the
-    // temp as short so the single u16 conversion/clrlwi happens at the join.
-    if (r < 0)
-        r = (short)mCount;
-    return (unsigned short)r;
+    int r = mFilterCount;
+    if (r >= 0) {
+    } else {
+        r = mCount;
+    }
+    return (u16)r;
 }
 
 QstInfo* QstData::GetInfo(u16 idx) {

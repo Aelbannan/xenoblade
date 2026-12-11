@@ -473,7 +473,9 @@ Channel* SeqTrack::NoteOn(int key, int velocity, s32 length, bool tie) {
 
     ParserTrackParam& rParam = mParserTrackParam;
 
-    SeqPlayer* pPlayer = GetSeqPlayer();
+    const SeqPlayer::ParserPlayerParam& rPlayerParam =
+        mPlayer->GetParserPlayerParam();
+
     Channel* pChannel = NULL;
 
     velocity = velocity * rParam.velocityScale / 127;
@@ -513,8 +515,7 @@ Channel* SeqTrack::NoteOn(int key, int velocity, s32 length, bool tie) {
             tie ? -1 : length, // length
             rParam.initPan, // initPan
 
-            pPlayer->GetParserPlayerParam().priority + // priority
-                rParam.priority,
+            rPlayerParam.priority + rParam.priority, // priority
 
             mPlayer->GetVoiceOutCount(), // voiceOutCount
             ChannelCallbackFunc,         // channelCallback

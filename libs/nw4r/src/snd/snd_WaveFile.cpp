@@ -20,104 +20,6 @@ struct WaveInfoBlock {
 };
 } // namespace WaveFile
 
-WaveFileReader::WaveFileReader(const WaveFile::FileHeader* pFileHeader)
-    : mWaveInfo(NULL) {
-    // retail: add. ptr+offset; beqlr (null check folded into the pointer sum)
-    const u8* p = (const u8*)((u32)pFileHeader->infoBlockOffset + (u32)pFileHeader);
-    if (p != NULL) {
-        mWaveInfo = (const WaveFile::WaveInfo*)(p + 8);
-    }
-}
-
-WaveFileReader::WaveFileReader(const WaveFile::WaveInfo* pWaveInfo)
-    : mWaveInfo(pWaveInfo) {}
-
-bool WaveFileReader::ReadWaveInfo(WaveInfo* pWaveInfo,
-                                  const void* pWaveAddr) const {
-    SampleFormat format;
-    switch (mWaveInfo->format) {
-    case WaveFile::FORMAT_ADPCM:
-        format = SAMPLE_FORMAT_DSP_ADPCM;
-        break;
-    case WaveFile::FORMAT_PCM16:
-        format = SAMPLE_FORMAT_PCM_S16;
-        break;
-    case WaveFile::FORMAT_PCM8:
-        format = SAMPLE_FORMAT_PCM_S8;
-        break;
-    default:
-        format = SAMPLE_FORMAT_DSP_ADPCM;
-        break;
-    }
-
-    pWaveInfo->sampleFormat = format;
-    pWaveInfo->numChannels = mWaveInfo->numChannels;
-    pWaveInfo->sampleRate =
-        (mWaveInfo->sampleRate24 << 16) + mWaveInfo->sampleRate;
-    pWaveInfo->loopFlag = mWaveInfo->loopFlag != 0;
-    pWaveInfo->loopStart =
-        AxVoice::GetSampleByDspAddress(NULL, mWaveInfo->loopStart, format);
-    pWaveInfo->loopEnd =
-        AxVoice::GetSampleByDspAddress(NULL, mWaveInfo->loopEnd, format) + 1;
-
-    const u32* pInfoOffsetTable = static_cast<const u32*>(
-        ut::AddOffsetToPtr(mWaveInfo, mWaveInfo->channelInfoTableOffset));
-
-    for (int i = 0; i < mWaveInfo->numChannels; i++) {
-        if (i >= CHANNEL_MAX) {
-            continue;
-        }
-
-        ChannelParam& rParam = pWaveInfo->channelParam[i];
-
-        const WaveFile::WaveChannelInfo* pChannelInfo =
-            static_cast<const WaveFile::WaveChannelInfo*>(
-                ut::AddOffsetToPtr(mWaveInfo, pInfoOffsetTable[i]));
-
-        if (pChannelInfo->adpcmOffset != 0) {
-            const WaveFile::AdpcmParamSet* pParamSet =
-                static_cast<const WaveFile::AdpcmParamSet*>(
-                ut::AddOffsetToPtr(mWaveInfo, pChannelInfo->adpcmOffset));
-            rParam.adpcmParam = pParamSet->adpcmParam;
-            rParam.adpcmLoopParam = pParamSet->adpcmLoopParam;
-        }
-
-        rParam.dataAddr = GetWaveDataAddress(pChannelInfo, pWaveAddr);
-    }
-
-    return true;
-}
-
-void* WaveFileReader::GetWaveDataAddress(const WaveFile::WaveChannelInfo* info,
-                                           const void* addr) const {
-    const void* dataAddr = addr;
-    bool addrNull = (addr == NULL);
-    if (addr == NULL) {
-        dataAddr = mWaveInfo;
-    }
-
-    const WaveFile::WaveInfo* wi = mWaveInfo;
-    const u8* result;
-
-    switch (wi->dataType) {
-    case 0:
-        result = reinterpret_cast<const u8*>(
-            wi->dataOffset + reinterpret_cast<u32>(dataAddr));
-        if (addrNull) {
-            result += 8;
-        }
-        break;
-    case 1:
-        result = reinterpret_cast<const u8*>(wi->dataOffset);
-        break;
-    default:
-        return NULL;
-    }
-
-    return reinterpret_cast<u8*>(
-        info->channelDataOffset + reinterpret_cast<u32>(result));
-}
-
 WaveArchiveReader::WaveArchiveReader(const void* pData) {
     mFileStart = NULL;
     mWaveData = NULL;
@@ -170,6 +72,121 @@ const void* WaveArchiveReader::GetWaveFile(int index) const {
     // Copy the DataRef into a local: this reproduces the retail stack spill.
     const Util::DataRef<const void> ref = fileInfo.dataRef;
     return Util::GetDataRefAddress0<const void>(ref, mWaveData);
+}
+
+WaveFileReader::WaveFileReader(const WaveFile::FileHeader* pFileHeader)
+    : mWaveInfo(NULL) {
+    const WaveFile::InfoBlock* pInfoBlock =
+        static_cast<const WaveFile::InfoBlock*>(
+            ut::AddOffsetToPtr(pFileHeader, pFileHeader->infoBlockOffset));
+
+    if (pInfoBlock == NULL) {
+        return;
+    }
+
+    mWaveInfo = &pInfoBlock->waveInfo;
+}
+
+WaveFileReader::WaveFileReader(const WaveFile::WaveInfo* pWaveInfo)
+    : mWaveInfo(pWaveInfo) {}
+
+bool WaveFileReader::ReadWaveInfo(WaveInfo* pWaveInfo,
+                                  const void* pWaveAddr) const {
+    NW4R_ASSERT_PTR(mWaveInfo);
+
+    SampleFormat sampleFormat =
+        GetSampleFormatFromWaveFileFormat(mWaveInfo->format);
+
+    pWaveInfo->sampleFormat = sampleFormat;
+    pWaveInfo->numChannels = mWaveInfo->numChannels;
+    pWaveInfo->sampleRate =
+        (mWaveInfo->sampleRate24 << 16) + mWaveInfo->sampleRate;
+    pWaveInfo->loopFlag = mWaveInfo->loopFlag;
+    pWaveInfo->loopStart = AxVoice::GetSampleByDspAddress(
+        NULL, mWaveInfo->loopStart, sampleFormat);
+    pWaveInfo->loopEnd = AxVoice::GetSampleByDspAddress(
+        NULL, mWaveInfo->loopEnd, sampleFormat) + 1;
+
+    const u32* pChannelInfoOffset = static_cast<const u32*>(
+        ut::AddOffsetToPtr(mWaveInfo, mWaveInfo->channelInfoTableOffset));
+
+    for (int i = 0; i < mWaveInfo->numChannels; i++) {
+        if (i >= CHANNEL_MAX) {
+            continue;
+        }
+
+        ChannelParam& rParam = pWaveInfo->channelParam[i];
+
+        const WaveFile::WaveChannelInfo* pChannelInfo =
+            static_cast<const WaveFile::WaveChannelInfo*>(
+                ut::AddOffsetToPtr(mWaveInfo, pChannelInfoOffset[i]));
+
+        if (pChannelInfo->adpcmOffset != 0) {
+            const WaveFile::AdpcmParamSet* pParamSet =
+                static_cast<const WaveFile::AdpcmParamSet*>(
+                    ut::AddOffsetToPtr(mWaveInfo, pChannelInfo->adpcmOffset));
+
+            rParam.adpcmParam = pParamSet->adpcmParam;
+            rParam.adpcmLoopParam = pParamSet->adpcmLoopParam;
+        }
+
+        rParam.dataAddr = const_cast<void*>(
+            GetWaveDataAddress(pChannelInfo, pWaveAddr));
+    }
+
+    return true;
+}
+
+const void*
+WaveFileReader::GetWaveDataAddress(const WaveFile::WaveChannelInfo* pInfo,
+                                   const void* pWaveAddr) const {
+    NW4R_ASSERT_PTR(mWaveInfo);
+    NW4R_ASSERT_PTR(pInfo);
+
+    const void* pWaveDataAddress = NULL;
+    bool offsetIsDataBlock = pWaveAddr == NULL;
+
+    if (pWaveAddr == NULL) {
+        pWaveAddr = mWaveInfo;
+    }
+
+    switch (mWaveInfo->dataType) {
+    case 0:
+        pWaveDataAddress = ut::AddOffsetToPtr(pWaveAddr, mWaveInfo->dataOffset);
+
+        if (offsetIsDataBlock) {
+            pWaveDataAddress = ut::AddOffsetToPtr(pWaveDataAddress, 8);
+        }
+        break;
+
+    case 1:
+        pWaveDataAddress = reinterpret_cast<const void*>(mWaveInfo->dataOffset);
+        break;
+
+    default:
+        return NULL;
+    }
+
+    pWaveDataAddress =
+        ut::AddOffsetToPtr(pWaveDataAddress, pInfo->channelDataOffset);
+
+    return pWaveDataAddress;
+}
+
+SampleFormat WaveFileReader::GetSampleFormatFromWaveFileFormat(u8 format) {
+    switch (format) {
+    case WaveFile::FORMAT_ADPCM:
+        return SAMPLE_FORMAT_DSP_ADPCM;
+
+    case WaveFile::FORMAT_PCM16:
+        return SAMPLE_FORMAT_PCM_S16;
+
+    case WaveFile::FORMAT_PCM8:
+        return SAMPLE_FORMAT_PCM_S8;
+
+    default:
+        return SAMPLE_FORMAT_DSP_ADPCM;
+    }
 }
 
 } // namespace detail

@@ -23,6 +23,17 @@ struct Header {
     u32 labelBlockSize;              // at 0x1C
 };
 
+struct LabelInfo {
+    u32 offset;   // at 0x0
+    u32 nameLen;  // at 0x4
+    char name[1]; // at 0x8
+};
+
+struct LabelBlock {
+    ut::BinaryBlockHeader blockHeader; // at 0x0
+    Util::Table<u32> labelInfoTable;   // at 0x8
+};
+
 struct DataBlock {
     ut::BinaryBlockHeader blockHeader; // at 0x0
     u32 baseOffset;                    // at 0x8
@@ -43,7 +54,7 @@ public:
 public:
     explicit SeqFileReader(const void* pSeqBin);
 
-    bool IsValidFileHeader(const void* pSeqBin);
+    static bool IsValidFileHeader(const void* pSeqBin);
 
     const void* GetBaseAddress() const;
     bool ReadOffsetByLabel(const char* pLabel, u32* pOffset) const;

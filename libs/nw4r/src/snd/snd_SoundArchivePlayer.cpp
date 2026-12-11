@@ -993,13 +993,13 @@ SoundStartable::StartResult SoundArchivePlayer::PrepareSeqImpl(
     const void* pSeqBin, const char* pLabelStr) {
 
 
-    const void* pFileAddress = NULL;
+    const detail::SeqFile::Header* pFileAddress = NULL;
     u32 seqDataOffset = 0;
     u32 allocTrack = pSeqInfo->allocTrack;
     ut::FileStream* pFileStream = NULL;
 
     if (pSeqBin != NULL) {
-        pFileAddress = pSeqBin;
+        pFileAddress = static_cast<const detail::SeqFile::Header*>(pSeqBin);
         seqDataOffset = 0;
 
         detail::SeqFileReader reader(pFileAddress);
@@ -1020,7 +1020,8 @@ SoundStartable::StartResult SoundArchivePlayer::PrepareSeqImpl(
     }
 
     if (pFileAddress == NULL) {
-        pFileAddress = detail_GetFileAddress(pSndInfo->fileId);
+        pFileAddress = static_cast<const detail::SeqFile::Header*>(
+            detail_GetFileAddress(pSndInfo->fileId));
         seqDataOffset = pSeqInfo->dataOffset;
 
         if (pLabelStr != NULL) {

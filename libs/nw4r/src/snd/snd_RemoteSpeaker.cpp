@@ -33,7 +33,6 @@ RemoteSpeaker::RemoteSpeaker()
 void RemoteSpeaker::InitParam() {
     ClearParam();
 
-    mForceResumeFlag = false;
     mContinueFlag = false;
     mPlayFlag = false;
     mEnableFlag = true;
@@ -152,9 +151,6 @@ void RemoteSpeaker::UpdateStreamData(const s16* pRmtSamples) {
         return;
     }
 
-    BOOL enabled;
-    bool firstFlag;
-    bool lastFlag;
     bool playFlag = true;
     bool silentFlag = mEnableFlag ? IsAllSampleZero(pRmtSamples) : true;
 
@@ -162,63 +158,56 @@ void RemoteSpeaker::UpdateStreamData(const s16* pRmtSamples) {
         playFlag = false;
     }
 
-    firstFlag = !mPlayFlag && playFlag;
-    lastFlag = mPlayFlag && !playFlag;
+    bool firstFlag = !mPlayFlag && playFlag;
+    bool lastFlag = mPlayFlag && !playFlag;
 
     if (playFlag) {
-        enabled = OSDisableInterrupts();
+        ut::AutoInterruptLock lock;
 
         if (!WPADCanSendStreamData(mChannelIndex)) {
-            OSRestoreInterrupts(enabled);
             return;
         }
 
-        u32 wencMode = !mFirstEncodeFlag;
+        u32 wencMode = !mFirstEncodeFlag ? WENC_FLAG_USER_INFO : 0;
         mFirstEncodeFlag = false;
 
         u8 adpcmBuffer[SAMPLES_PER_ENCODED_PACKET];
         WENCGetEncodeData(&mEncodeInfo, wencMode, pRmtSamples,
                           SAMPLES_PER_AUDIO_PACKET, adpcmBuffer);
 
-        if (WPADSendStreamData(mChannelIndex, adpcmBuffer,
-                               SAMPLES_PER_ENCODED_PACKET) != WPAD_ERR_OK) {
-            mState = STATE_INVALID;
+        s32 result = WPADSendStreamData(mChannelIndex, adpcmBuffer,
+                                        SAMPLES_PER_ENCODED_PACKET);
+        if (result != WPAD_ERR_OK) {
             mInternalCommand = COMMAND_SPEAKER_ON;
-            ClearParam();
-            mContinueFlag = false;
-            mPlayFlag = false;
-            mEnableFlag = true;
-            mIntervalFlag = false;
-            OSRestoreInterrupts(enabled);
+            mState = STATE_INVALID;
+            InitParam();
+
             return;
         }
-
-        OSRestoreInterrupts(enabled);
     }
 
     if (firstFlag) {
-        enabled = OSDisableInterrupts();
+        ut::AutoInterruptLock lock;
 
         if (!mContinueFlag) {
             OSSetAlarm(&mContinueAlarm,
                        OS_SEC_TO_TICKS(CONTINUOUS_PLAY_INTERVAL_MINUTES * 60LL),
                        ContinueAlarmHandler);
+
             mContinueBeginTime = OSGetTime();
             mContinueFlag = true;
         }
 
         OSCancelAlarm(&mIntervalAlarm);
         mIntervalFlag = false;
-        OSRestoreInterrupts(enabled);
     }
 
     if (lastFlag) {
-        enabled = OSDisableInterrupts();
+        ut::AutoInterruptLock lock;
 
         mIntervalFlag = true;
         OSCancelAlarm(&mIntervalAlarm);
         OSSetAlarm(&mIntervalAlarm, OS_SEC_TO_TICKS(1LL), IntervalAlarmHandler);
-        OSRestoreInterrupts(enabled);
     }
 
     mPlayFlag = playFlag;
@@ -366,25 +355,22 @@ void RemoteSpeaker::NotifyCallback(s32 chan, s32 result) {
 void RemoteSpeaker::ContinueAlarmHandler(OSAlarm* pAlarm, OSContext* pCtx) {
 #pragma unused(pCtx)
 
-    BOOL old = OSDisableInterrupts();
-    OSGetAlarmUserData(pAlarm);
-    OSRestoreInterrupts(old);
+    ut::AutoInterruptLock lock;
+    RemoteSpeaker* p = static_cast<RemoteSpeaker*>(OSGetAlarmUserData(pAlarm));
 }
 
 void RemoteSpeaker::IntervalAlarmHandler(OSAlarm* pAlarm, OSContext* pCtx) {
 #pragma unused(pCtx)
 
-    BOOL old = OSDisableInterrupts();
-    void* ud = OSGetAlarmUserData(pAlarm);
-    RemoteSpeaker* p = reinterpret_cast<RemoteSpeaker*>(ud);
+    ut::AutoInterruptLock lock;
+    RemoteSpeaker* p = static_cast<RemoteSpeaker*>(OSGetAlarmUserData(pAlarm));
 
-    if (p->mContinueFlag) {
+    if (p->mIntervalFlag) {
         OSCancelAlarm(&p->mContinueAlarm);
-        p->mForceResumeFlag = false;
+        p->mContinueFlag = false;
     }
 
-    p->mContinueFlag = false;
-    OSRestoreInterrupts(old);
+    p->mIntervalFlag = false;
 }
 
 } // namespace snd

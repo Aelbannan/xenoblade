@@ -6,48 +6,23 @@
 namespace nw4r {
 namespace snd {
 namespace detail {
-namespace {
 
-// Label block / entry inside the RSEQ label table. Values are read natively
-// on the big-endian host, so no endian conversion is applied while searching.
-struct SeqLabelEntry {
-    ut::BinaryBlockHeader blockHeader; // at 0x0
-    u32 value;                         // at 0x8
-    u32 nameLen;                       // at 0xc
-    char name[1];                      // at 0x10
-};
+bool SeqFileReader::IsValidFileHeader(const void* pSeqBin) {
+    const ut::BinaryFileHeader* pFileHeader =
+        static_cast<const ut::BinaryFileHeader*>(pSeqBin);
 
-struct SeqLabelBlock {
-    ut::BinaryBlockHeader blockHeader; // at 0x0
-    u32 entryCount;                    // at 0x8
-    u32 offset[1];                     // at 0xc
-};
-
-// Pointer add that keeps the source operand order (base first) when lowered.
-template <typename T, typename Base, typename Off>
-inline const T* AddPtrBaseFirst(const Base* pBase, Off offset) {
-    return reinterpret_cast<const T*>(
-        reinterpret_cast<const u8*>(pBase) + offset);
-}
-
-} // namespace
-
-// File-local validity check, typed on ut::BinaryFileHeader (no void*).
-// Declared inline so MWCC folds it into the SeqFileReader constructor body:
-// the retail unit has no standalone validity-check symbol, so an out-of-line
-// copy would push .text past the split budget. (Named differently from the
-// SeqFileReader member so the member declaration does not hide it.)
-static inline bool IsSeqHeaderValid(
-    const ut::BinaryFileHeader* pFileHeader) {
-    if (pFileHeader->signature != SeqFileReader::SIGNATURE) {
+    if (pFileHeader->signature != SIGNATURE) {
         return false;
     }
 
-    if (Util::ReadBigEndian(pFileHeader->version) < NW4R_VERSION(1, 0)) {
+    u16 version = Util::ReadBigEndian(pFileHeader->version);
+
+    version = Util::ReadBigEndian(pFileHeader->version);
+    if (version < NW4R_VERSION(1, 0)) {
         return false;
     }
 
-    if (Util::ReadBigEndian(pFileHeader->version) > SeqFileReader::VERSION) {
+    if (version > VERSION) {
         return false;
     }
 
@@ -56,8 +31,7 @@ static inline bool IsSeqHeaderValid(
 
 SeqFileReader::SeqFileReader(const void* pSeqBin)
     : mHeader(NULL), mDataBlock(NULL) {
-    if (!IsSeqHeaderValid(
-            static_cast<const ut::BinaryFileHeader*>(pSeqBin))) {
+    if (!IsValidFileHeader(pSeqBin)) {
         return;
     }
 
@@ -72,24 +46,33 @@ const void* SeqFileReader::GetBaseAddress() const {
                               Util::ReadBigEndian(mDataBlock->baseOffset));
 }
 
-bool SeqFileReader::ReadOffsetByLabel(const char* label, u32* outOffset) const {
-    const SeqLabelBlock* pLabelBlock =
-        reinterpret_cast<const SeqLabelBlock*>(ut::GetIntPtr(mHeader) +
-                                               mHeader->labelBlockOffset);
+bool SeqFileReader::ReadOffsetByLabel(const char* pLabel,
+                                      u32* pOffset) const {
+    NW4R_ASSERT_PTR(pOffset);
+
+    const SeqFile::LabelBlock* pLabelBlock =
+        reinterpret_cast<const SeqFile::LabelBlock*>(ut::AddOffsetToPtr(
+            mHeader, Util::ReadBigEndian(mHeader->labelBlockOffset)));
 
     if (pLabelBlock == NULL) {
         return false;
     }
 
-    u32 nameLen = strlen(label);
+    u32 labelNameLen = strlen(pLabel);
 
-    for (u32 i = 0; i < pLabelBlock->entryCount; i++) {
-        const SeqLabelEntry* pEntry =
-            AddPtrBaseFirst<SeqLabelEntry>(pLabelBlock, pLabelBlock->offset[i]);
+    for (int i = 0;
+         i < Util::ReadBigEndian(pLabelBlock->labelInfoTable.count); i++) {
+        u32 ofs = pLabelBlock->labelInfoTable.items[i];
 
-        if (nameLen == pEntry->nameLen &&
-            strncmp(label, pEntry->name, nameLen) == 0) {
-            *outOffset = pEntry->value;
+        const SeqFile::LabelInfo* pLabelInfo =
+            reinterpret_cast<const SeqFile::LabelInfo*>(ut::AddOffsetToPtr(
+                pLabelBlock, Util::ReadBigEndian(ofs) + 8));
+
+        NW4R_ASSERT_PTR(pLabelInfo);
+
+        if (labelNameLen == Util::ReadBigEndian(pLabelInfo->nameLen) &&
+            strncmp(pLabel, pLabelInfo->name, labelNameLen) == 0) {
+            *pOffset = Util::ReadBigEndian(pLabelInfo->offset);
             return true;
         }
     }

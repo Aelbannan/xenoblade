@@ -57,6 +57,11 @@ struct WaveInfo {
     u32 reserved;               // at 0x18
 };
 
+struct InfoBlock {
+    ut::BinaryBlockHeader blockHeader; // at 0x0
+    WaveInfo waveInfo;                 // at 0x8
+};
+
 struct AdpcmParamSet {
     AdpcmParam adpcmParam;         // at 0x0
     AdpcmLoopParam adpcmLoopParam; // at 0x28
@@ -105,8 +110,10 @@ public:
     explicit WaveFileReader(const WaveFile::WaveInfo* pWaveInfo);
 
     bool ReadWaveInfo(WaveInfo* pWaveInfo, const void* pWaveAddr) const;
-    void* GetWaveDataAddress(const WaveFile::WaveChannelInfo* pInfo,
-                             const void* pWaveAddr) const;
+    const void* GetWaveDataAddress(const WaveFile::WaveChannelInfo* pInfo,
+                                   const void* pWaveAddr) const;
+
+    static SampleFormat GetSampleFormatFromWaveFileFormat(u8 format);
 
 private:
     const WaveFile::WaveInfo* mWaveInfo; // at 0x0
@@ -121,18 +128,6 @@ private:
     const void* mFileStart; // at 0x0
     const void* mWaveData;  // at 0x4
 };
-
-inline SampleFormat WaveFormatToAxFormat(u32 format) {
-    if (format == WaveFile::FORMAT_PCM16) {
-        return SAMPLE_FORMAT_PCM_S16;
-    }
-
-    if (format == WaveFile::FORMAT_PCM8) {
-        return SAMPLE_FORMAT_PCM_S8;
-    }
-
-    return SAMPLE_FORMAT_DSP_ADPCM;
-}
 
 } // namespace detail
 } // namespace snd

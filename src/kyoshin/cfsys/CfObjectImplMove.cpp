@@ -36,7 +36,7 @@ extern "C" void* CfCode_GetSubObject();
 typedef int (*BE398PtrF32)(void*, u32, u32, u32, void*, f32);
 
 // name-guess: the neck joint name (retail .sdata pointer to an .sdata2 string).
-const char* volatile sMoveNeckJoint = "JUneck";
+const char* sMoveNeckJoint = "JUneck";
 
 
 void cf::CfObjectImplMove::initFields() {
@@ -781,237 +781,227 @@ void cf::CfObjectImplMove::driveRequest(void* src, CfMoveParam* param) {
 // byte +0xa, flag byte +0xb, float +0xc (loaded with lfs) and an ASCII digit
 // string at +0x1c fed to atoi.
 void cf::CfObjectImplMove::dispatchRequest(void* src, CfMoveReqParam* param) {
-    if (src != ((CfEmbeddedSubObj_3E9C*)mDriver)->field_C4) {
+    if (src != mDriver->mSomeId) {
         return;
     }
-    // Case order follows the retail jump-table body emission order (one body
-    // per case; retail re-reads mDriver around every dispatch).
+    // Case bodies follow the retail jump-table emission order.
+    // Residual: retail re-reads mDriver after every partner-slot check
+    // (+0x6f8/+0x6fc) before the following call; the check expression is
+    // not the call receiver (case 7 calls through the entry load).
     switch (param->field_A) {
     case 0:
+    case 0x13:
         groundProbeA((CfMoveContact*)param);
         break;
     case 1:
         groundProbeB((CfMoveContact*)param);
         break;
-    case 2: {
+    case 0x17: {
         // Only the first player's own driver plays the jingle.
-        if (cf::CfGameManager::getPlayer(0) != (void*)mDriver) {
+        if ((void*)mDriver != cf::CfGameManager::getPlayer(0)) {
             return;
         }
         int snd = 0xd0;
-        if ((u32)((u8)param->field_1C[0] - 0x30) <= 9) {
+        if ((u8)(param->field_1C[0] - 0x30) <= 9) {
             snd = atoi(&param->field_1C[0]);
         }
         if (sMoveImplEffectCooldown != 0) {
             return;
         }
-        u32 handle = ((CfObjectImplMoveSubObj*)mDriver)->field_0x74;
+        u32 handle = mDriver->field_0x74;
         f32 vol = ((f32*)Scn_QueryUnk80State((CScn*)gmScene))[3];
         CfSoundMan_PlayActorParam(0, snd, (u8*)(uintptr_t)handle,
             1.0f - vol, 30.0f);
         break;
     }
-    case 3: {
+    case 2: {
         int digit = -1;
-        if ((u32)((u8)param->field_1C[0] - 0x30) <= 9) {
+        if ((u8)(param->field_1C[0] - 0x30) <= 9) {
             digit = atoi(&param->field_1C[0]);
         }
-        if (((CfEmbeddedSubObj_3E9C*)mDriver)->field_6F8 != 0 &&
-            ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn210(0xa) == 0) {
-            ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn204(0xa, 0, digit, 0, 0);
+        if (mDriver->field_0x6F8 != 0 && mDriver->vfn210(0xa) == 0) {
+            mDriver->vfn204(0xa, 0, digit, 0, 0);
         }
-        if (((CfEmbeddedSubObj_3E9C*)mDriver)->field_6FC != 0 &&
-            ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn210(0xb) == 0) {
-            ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn204(0xb, 0, digit, 0, 0);
+        if (mDriver->field_0x6FC != 0 && mDriver->vfn210(0xb) == 0) {
+            mDriver->vfn204(0xb, 0, digit, 0, 0);
+        }
+        break;
+    }
+    case 3: {
+        if ((u8)(param->field_1C[0] - 0x30) <= 9) {
+            atoi(&param->field_1C[0]);
+        }
+        if (mDriver->field_0x6F8 != 0) {
+            mDriver->vfn20C(0xa);
+            mDriver->vfn20C(0xc);
+            mDriver->vfn20C(0xe);
+        }
+        if (mDriver->field_0x6FC != 0) {
+            mDriver->vfn20C(0xb);
+            mDriver->vfn20C(0xd);
+            mDriver->vfn20C(0xf);
+        }
+        // When the actor's 0x3f28 state halfword is 1, raise command 0x27 too.
+        if (mActor->sub.field_0x8C == 1) {
+            mDriver->vfn20C(0x27);
         }
         break;
     }
     case 4: {
-        if ((u32)((u8)param->field_1C[0] - 0x30) <= 9) {
-            atoi(&param->field_1C[0]);
+        int digit = -1;
+        if ((u8)(param->field_1C[0] - 0x30) <= 9) {
+            digit = atoi(&param->field_1C[0]);
         }
-        if (((CfEmbeddedSubObj_3E9C*)mDriver)->field_6F8 != 0) {
-            ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn20C(0xa);
-            ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn20C(0xc);
-            ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn20C(0xe);
+        if (mDriver->field_0x6F8 != 0) {
+            mDriver->vfn204(0xc, 0, digit, 0, 0);
         }
-        if (((CfEmbeddedSubObj_3E9C*)mDriver)->field_6FC != 0) {
-            ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn20C(0xb);
-            ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn20C(0xd);
-            ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn20C(0xf);
-        }
-        // When the actor's 0x3f28 state halfword is 1, raise command 0x27 too.
-        CfActorObj* actor = mActor;
-        if (actor->sub.field_0x8C == 1) {
-            ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn20C(0x27);
+        if (mDriver->field_0x6FC != 0) {
+            mDriver->vfn204(0xd, 0, digit, 0, 0);
         }
         break;
     }
     case 5: {
-        int digit = -1;
-        if ((u32)((u8)param->field_1C[0] - 0x30) <= 9) {
-            digit = atoi(&param->field_1C[0]);
+        if ((u8)(param->field_1C[0] - 0x30) <= 9) {
+            atoi(&param->field_1C[0]);
         }
-        if (((CfEmbeddedSubObj_3E9C*)mDriver)->field_6F8 != 0) {
-            ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn204(0xc, 0, digit, 0, 0);
+        if (mDriver->field_0x6F8 != 0) {
+            mDriver->vfn20C(0xc);
         }
-        if (((CfEmbeddedSubObj_3E9C*)mDriver)->field_6FC != 0) {
-            ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn204(0xd, 0, digit, 0, 0);
+        if (mDriver->field_0x6FC != 0) {
+            mDriver->vfn20C(0xd);
         }
         break;
     }
     case 6: {
-        if ((u32)((u8)param->field_1C[0] - 0x30) <= 9) {
-            atoi(&param->field_1C[0]);
+        int digit = -1;
+        if ((u8)(param->field_1C[0] - 0x30) <= 9) {
+            digit = atoi(&param->field_1C[0]);
         }
-        if (((CfEmbeddedSubObj_3E9C*)mDriver)->field_6F8 != 0) {
-            ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn20C(0xc);
+        f32 val = param->field_C_f;
+        if (mDriver->field_0x6F8 != 0) {
+            if (val != 0.0f) {
+                mDriver->vfn204(0xe, 0, digit, 0, 0);
+            }
+            if (val == 2.0f) {
+                mDriver->vfn20C(0xa);
+            }
         }
-        if (((CfEmbeddedSubObj_3E9C*)mDriver)->field_6FC != 0) {
-            ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn20C(0xd);
+        if (mDriver->field_0x6FC != 0) {
+            if (val != 0.0f) {
+                mDriver->vfn204(0xf, 0, digit, 0, 0);
+            }
+            if (val == 2.0f) {
+                mDriver->vfn20C(0xb);
+            }
         }
         break;
     }
     case 7: {
-        int digit = -1;
-        if ((u32)((u8)param->field_1C[0] - 0x30) <= 9) {
-            digit = atoi(&param->field_1C[0]);
-        }
         f32 val = param->field_C_f;
-        if (((CfEmbeddedSubObj_3E9C*)mDriver)->field_6F8 != 0) {
-            if (val != 0.0f) {
-                ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn204(0xe, 0, digit, 0, 0);
-            }
+        if (mDriver->field_0x6F8 != 0) {
+            mDriver->vfn20C(0xe);
             if (val == 2.0f) {
-                ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn20C(0xa);
+                mDriver->vfn204(0xa, 0, -1, 0, 0);
             }
         }
-        if (((CfEmbeddedSubObj_3E9C*)mDriver)->field_6FC != 0) {
-            if (val != 0.0f) {
-                ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn204(0xf, 0, digit, 0, 0);
-            }
+        if (mDriver->field_0x6FC != 0) {
+            mDriver->vfn20C(0xf);
             if (val == 2.0f) {
-                ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn20C(0xb);
+                mDriver->vfn204(0xb, 0, -1, 0, 0);
             }
         }
         break;
     }
     case 8: {
-        // Like case 7 but the non-default volume probe drives the partner
-        // object's own 0x20c slot, and the digit argument is fixed at -1.
-        CfEmbeddedSubObj_3E9C* drv = (CfEmbeddedSubObj_3E9C*)mDriver;
-        f32 val = param->field_C_f;
-        if (drv->field_6F8 != 0) {
-            ((CfEmbeddedSubObj_3E9C*)drv->field_6F8)->vfn20C(0xe);
-            if (val == 2.0f) {
-                ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn204(0xa, 0, -1, 0, 0);
-            }
+        u32 aid = (u32)findObjectById((int)mActor->vf298()->field_0x4);
+        int digit = -1;
+        if ((u8)(param->field_1C[0] - 0x30) <= 9) {
+            digit = atoi(&param->field_1C[0]);
         }
-        if (drv->field_6FC != 0) {
-            ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn20C(0xf);
-            if (val == 2.0f) {
-                ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn204(0xb, 0, -1, 0, 0);
-            }
-        }
+        mDriver->vfn204(0x15, aid, digit, 0, param->field_B);
         break;
     }
     case 9: {
-        // Actor-id request: resolve the actor through the vf298 block first,
-        // then parse the digit argument.
-        u32 aid = (u32)findObjectById((int)mActor->vf298()->field_0x4);
         int digit = -1;
-        if ((u32)((u8)param->field_1C[0] - 0x30) <= 9) {
+        if ((u8)(param->field_1C[0] - 0x30) <= 9) {
             digit = atoi(&param->field_1C[0]);
         }
-        ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn204(0x15, aid, digit, 0,
-            param->field_B);
+        mDriver->vfn204(0x16, 0, digit, 0, param->field_B);
         break;
     }
     case 0xa: {
         int digit = -1;
-        if ((u32)((u8)param->field_1C[0] - 0x30) <= 9) {
+        if ((u8)(param->field_1C[0] - 0x30) <= 9) {
             digit = atoi(&param->field_1C[0]);
         }
-        ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn204(0x16, 0, digit, 0,
-            param->field_B);
+        mDriver->vfn204(0x17, 0, digit, 0, param->field_B);
         break;
     }
     case 0xb: {
+        u32 aid = (u32)findObjectById((int)mActor->vf298()->field_0x4);
         int digit = -1;
-        if ((u32)((u8)param->field_1C[0] - 0x30) <= 9) {
+        if ((u8)(param->field_1C[0] - 0x30) <= 9) {
             digit = atoi(&param->field_1C[0]);
         }
-        ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn204(0x17, 0, digit, 0,
-            param->field_B);
+        mDriver->vfn204(0x18, aid, digit, 0, param->field_B);
         break;
     }
     case 0xc: {
-        u32 aid = (u32)findObjectById((int)mActor->vf298()->field_0x4);
         int digit = -1;
-        if ((u32)((u8)param->field_1C[0] - 0x30) <= 9) {
+        if ((u8)(param->field_1C[0] - 0x30) <= 9) {
             digit = atoi(&param->field_1C[0]);
         }
-        ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn204(0x18, aid, digit, 0,
-            param->field_B);
+        mDriver->vfn204(0x19, 0, digit, 0, param->field_B);
         break;
     }
+    case 0xf:
+        mDriver->vfn208(0x19);
+        break;
     case 0xd: {
         int digit = -1;
-        if ((u32)((u8)param->field_1C[0] - 0x30) <= 9) {
+        if ((u8)(param->field_1C[0] - 0x30) <= 9) {
             digit = atoi(&param->field_1C[0]);
         }
-        ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn204(0x19, 0, digit, 0,
-            param->field_B);
+        mDriver->vfn204(0x1a, 0, digit, 0, param->field_B);
         break;
     }
     case 0xe: {
-        // Partner objects receive the raw 0x208 slot dispatch with 0x19.
-        CfEmbeddedSubObj_3E9C* drv = (CfEmbeddedSubObj_3E9C*)mDriver;
-        if (drv->field_6F8 != 0) {
-            ((CfEmbeddedSubObj_3E9C*)drv->field_6F8)->f128(0x19);
-        }
-        if (drv->field_6FC != 0) {
-            ((CfEmbeddedSubObj_3E9C*)drv->field_6FC)->f128(0x19);
-        }
-        break;
-    }
-    case 0xf: {
         int digit = -1;
-        if ((u32)((u8)param->field_1C[0] - 0x30) <= 9) {
+        if ((u8)(param->field_1C[0] - 0x30) <= 9) {
             digit = atoi(&param->field_1C[0]);
         }
-        ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn204(0x1a, 0, digit, 0,
-            param->field_B);
+        mDriver->vfn204(0x1b, 0, digit, 0, param->field_B);
+        break;
+    }
+    case 0x15: {
+        int digit = -1;
+        if ((u8)(param->field_1C[0] - 0x30) <= 9) {
+            digit = atoi(&param->field_1C[0]);
+        }
+        mDriver->vfn204(0x26, 0, digit, 0, param->field_B);
         break;
     }
     case 0x16: {
-        // Battle-gated 0x27 request: skipped while a battle intro counter is
-        // running (CBattleManager +0x20c8).
-        CBattleManagerCcGate* bm =
-            (CBattleManagerCcGate*)cf::CBattleManager::getInstance();
-        if (bm != nullptr && bm->field_20C8 != 0) {
+        // Skipped while the battle chain timer runs.
+        if (cf::CBattleManager::getInstance() != nullptr &&
+            cf::CBattleManager::getInstance()->unk20C8.unk0 != 0) {
             break;
         }
         int digit = -1;
-        if ((u32)((u8)param->field_1C[0] - 0x30) <= 9) {
+        if ((u8)(param->field_1C[0] - 0x30) <= 9) {
             digit = atoi(&param->field_1C[0]);
         }
-        ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn204(0x27, 0, digit, 0,
-            param->field_B);
+        mDriver->vfn204(0x27, 0, digit, 0, param->field_B);
         break;
     }
-    case 0x17:
     case 0x18: {
         int digit = -1;
-        if ((u32)((u8)param->field_1C[0] - 0x30) <= 9) {
+        if ((u8)(param->field_1C[0] - 0x30) <= 9) {
             digit = atoi(&param->field_1C[0]);
         }
-        ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn204(0x2b, 0, digit, 0,
-            param->field_B);
+        mDriver->vfn204(0x2b, 0, digit, 0, param->field_B);
         break;
     }
-    default:
-        break;
     }
 }
 

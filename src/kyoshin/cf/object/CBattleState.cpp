@@ -26,14 +26,14 @@ CBattleState::CBattleState() {
     unk6 = 0;
     memset(unk8, 0, 0x1520);
 
-    p = unk152C;
+    p = (u8*)&unk152C;
     end = this->unk15AC;
     do {
         memset(p, 0, 0x10);
         p += 0x10;
     } while (p < end);
 
-    memset(unk152C, 0, 0x80);
+    memset(&unk152C, 0, 0x80);
     memset(this, 0, 0x15D4);
 }
 
@@ -104,7 +104,7 @@ void CBattleState::CBattleState_clearStagingEntries() {
         }
     }
 
-    memset(unk152C, 0, 0x80);
+    memset(&unk152C, 0, 0x80);
 }
 
 } // namespace cf
@@ -302,93 +302,35 @@ int cf::CBattleState::CBattleState_getEventMask(u32 id) {
     return (unk4 & mask) != 0;
 }
 
-// Batch 2026-07-14h: battlestate-vfunc26 owns CBattleState_applyArtsTable
-// exclusively. Do not touch ctor / addStagingEntry / other vfuncs above.
-//
-// symbols.txt mangles Fv, but retail leaves the source table pointer in r4
-// (same ABI pattern as addStagingEntry). 0x10-byte record read from the
-// incoming table; 8 consecutive records precede the raw copy landed at
-// CBattleState::unk152C.
-namespace cf {
-struct CBattleStateSrcEntry {
-    u16 unk00; // 0x00
-    u16 unk02; // 0x02
-    u16 unk04; // 0x04 - id, copied into CBattleStateEntry::unk0C
-    u16 unk06; // 0x06 - copied into CBattleStateEntry::unk1A
-    s16 unk08; // 0x08 - sign-extended into CBattleStateEntry::unk10
-    s16 unk0A; // 0x0A - copied into CBattleStateEntry::unk14
-    s16 unk0C; // 0x0C - copied into CBattleStateEntry::unk18
-    u16 unk0E; // 0x0E - bit 0x8000 selects CBattleStateEntry::unk08
-};
-} // namespace cf
-
-// vt+0x1C dispatch: this->CBattleState_addStagingEntry(entry).
+// Stage the non-empty records of an 8-entry arts table as staging entries
+// (0x2000 type, 0x4000 when the record's top flag bit is set), then keep a
+// verbatim copy of the table.
 void cf::CBattleState::CBattleState_applyArtsTable(const cf::CBattleStateSrcEntry* src) {
-    const cf::CBattleStateSrcEntry* rec;
-    const cf::CBattleStateSrcEntry* recFlags;
-    int n;
-    int allZero;
-    u32 flag4000;
-    u32 flag2000;
-
     this->CBattleState_clearStagingEntries();
 
-    // Retail: li r26,0x4000 then li r25,0x2000.
-    flag4000 = 0x4000;
-    flag2000 = 0x2000;
-
-    for (n = 0, rec = src, recFlags = src; n < 8; n++, rec++, recFlags++) {
-        cf::CBattleStateEntry entry;
-
-        allZero = 0;
-        if (rec->unk00 == 0) {
-            if (rec->unk02 == 0) {
-                if (rec->unk04 == 0) {
-                    allZero = 1;
-                }
+    for (int i = 0; i < 8; i++) {
+        bool empty = false;
+        if (src[i].unk00 == 0 && src[i].unk02 == 0 && src[i].unk04 == 0) {
+            empty = true;
+        }
+        if (!empty) {
+            cf::CBattleStateEntry entry;
+            memset(&entry, 0, sizeof(entry));
+            entry.unk0C = src[i].unk04;
+            entry.unk08 = 0x2000;
+            entry.unk10 = src[i].unk08;
+            entry.unk14 = src[i].unk0A;
+            entry.unk18 = src[i].unk0C;
+            entry.unk1A = src[i].unk06;
+            entry.unk30 |= 1;
+            if (src[i].flag) {
+                entry.unk08 = 0x4000;
             }
+            this->CBattleState_addStagingEntry(&entry);
         }
-        if (allZero) {
-            continue;
-        }
-
-        memset(&entry, 0, sizeof(entry));
-        // Retail keeps entry.unk30 live in a register: load, ori 1, store
-        // after the field fills, then a conditional direct overwrite of
-        // unk08 with 0x4000 when src bit 0x8000 is set.
-        {
-            cf::CBattleStateEntry* e = &entry;
-            e->unk0C = rec->unk04;
-            u32 flags = e->unk30;
-            flags |= 1;
-            e->unk08 = flag2000;
-            e->unk10 = rec->unk08;
-            e->unk14 = rec->unk0A;
-            e->unk18 = rec->unk0C;
-            e->unk1A = (s16)rec->unk06;
-            e->unk30 = flags;
-            if (recFlags->unk0E & 0x8000) {
-                e->unk08 = flag4000;
-            }
-        }
-
-        this->CBattleState_addStagingEntry(&entry);
     }
 
-    // Retail: mtctr/bdnz + lwzu/stwu from this+0x1528 / src-4. do-while(--i)
-    // stays compact (for!=0 fully unrolls to 0x208); addic./bne soft-cap.
-    {
-        u32* dst = (u32*)this->unk152C - 1;
-        u32* s = (u32*)src - 1;
-        u32 i = 0x10;
-
-        do {
-            u32 a = *(s + 1);
-            u32 b = *(s += 2);
-            *(dst + 1) = a;
-            *(dst += 2) = b;
-        } while (--i);
-    }
+    this->unk152C = *(const cf::CBattleStateArtsTable*)src;
 }
 
 // Batch 2026-07-14j: battlestate-vfunc8 owns CBattleState_applyEventEntry
@@ -691,90 +633,30 @@ kind_done:
     }
 }
 
-// Batch 2026-07-14k: battlestate-vfunc10 owns CBattleState_removeKeyedEntries
-// exclusively. Do not touch ctor / other vfuncs.
-//
-// symbols.txt mangles Fv, but retail leaves the entry arg in r4 (same
-// fake-Fv ABI as UnkVirtualFunc8). Early-out when arg->unk2E == 0. Walks
-// this+0x8 (0x68 x stride 0x34): match on slot->unk2E (== arg->unk2E);
-// when arg->unk30 bit 0x200 is clear also require unk00/04/08 eq. Same
-// flat if+goto kind tree on the *slot* id as UnkVirtualFunc8; kind==3
-// clears this+0x1528. Stack-copy + memset slot, id-dup scan / clear
-// unk15AC bit, then vt+0x4C (UnkVirtualFunc18). No recursive vt+0x2C;
-// walks all slots (no early break).
+// Remove every status slot sharing arg's unk2E key (and, unless unk30 bit
+// 0x200 is set, the same unk00/04/08 owner words). Each removed slot is
+// copied out, cleared, its id bit dropped from unk15AC when no other slot
+// still uses the id, then passed to vt+0x4C.
 void cf::CBattleState::CBattleState_removeKeyedEntries(cf::CBattleStateEntry* arg) {
-    int one;
-    int thirteen;
-    cf::CBattleStateEntry* slot;
-    u16 key;
-    u32 flagBit;
-    int i;
-    u32 a04;
-    u32 a08;
-    int zero; // retail parks the kind==3 clear value in a CSR before the loop
-    // Full arg spill (retail sp+0x3c..0x6c). Do not keep stackedWords[0] in a
-    // separate local -- retail reloads it from the frame on the optional-eq
-    // path; holding it live costs an extra CSR (stmw r21 vs retail stmw r22).
-    u32 stackedWords[0x34 / 4];
-    u32* aw;
-
     if (arg->unk2E == 0) {
         return;
     }
 
-    aw = (u32*)arg;
-    stackedWords[0] = aw[0];
-    stackedWords[1] = aw[1];
-    stackedWords[2] = aw[2];
-    stackedWords[3] = aw[3];
-    stackedWords[4] = aw[4];
-    stackedWords[5] = aw[5];
-    stackedWords[6] = aw[6];
-    stackedWords[7] = aw[7];
-    stackedWords[8] = aw[8];
-    stackedWords[9] = aw[9];
-    stackedWords[10] = aw[10];
-    stackedWords[11] = aw[11];
-    stackedWords[12] = aw[12];
-
-    // Match key = lhz of low half of word at arg+0x2C (unk2E). a04/a08 stay
-    // live in GPRs (retail r29/r30); a00 is only read back from the spill.
-    key = ((u16*)stackedWords)[0x17];
-    flagBit = stackedWords[12] & 0x200;
-    a04 = stackedWords[1];
-    a08 = stackedWords[2];
-
-    one = 1;
-    thirteen = 0xd;
-    zero = 0;
-    slot = (cf::CBattleStateEntry*)this->unk8;
-    i = 0;
-
-    for (; i < 0x68; i++, slot++) {
+    cf::CBattleStateEntry key = *arg;
+    cf::CBattleStateEntry* slot = (cf::CBattleStateEntry*)this->unk8;
+    u16 keyId = key.unk2E;
+    u32 anyOwner = key.unk30 & 0x200;
+    u32 key04 = key.unk04;
+    u32 key08 = key.unk08;
+    for (int i = 0; i < 0x68; i++, slot++) {
         int id;
         int kind;
-        u32 savedId;
-        int stillActive;
-        u32 savedWords[0x34 / 4];
-        u32* s;
-        void* clearPtr;
-        int clearVal;
-        int clearLen;
-        u32 b;
-        u32 a;
 
-        if (slot->unk2E != key) {
+        if (slot->unk2E != keyId) {
             continue;
         }
-
-        if (flagBit == 0) {
-            if (slot->unk00 != stackedWords[0]) {
-                continue;
-            }
-            if (slot->unk04 != a04) {
-                continue;
-            }
-            if (slot->unk08 != a08) {
+        if (anyOwner == 0) {
+            if (slot->unk00 != key.unk00 || slot->unk04 != key04 || slot->unk08 != key08) {
                 continue;
             }
         }
@@ -936,59 +818,22 @@ void cf::CBattleState::CBattleState_removeKeyedEntries(cf::CBattleStateEntry* ar
     kind_done:
 
         if (kind == 3) {
-            this->unk1528 = zero;
+            this->unk1528 = 0;
         }
 
-        // Retail schedules memset args into the first pair of the
-        // word-copy (lwz r6/r0, mr dest, li val/len, stw pair hi/lo).
-        s = (u32*)slot;
-        a = s[0];
-        clearPtr = slot;
-        b = s[1];
-        clearVal = 0;
-        savedWords[1] = b;
-        clearLen = 0x34;
-        savedWords[0] = a;
-        a = s[2];
-        b = s[3];
-        savedWords[3] = b;
-        savedWords[2] = a;
-        a = s[4];
-        b = s[5];
-        savedWords[5] = b;
-        savedWords[4] = a;
-        a = s[6];
-        b = s[7];
-        savedWords[7] = b;
-        savedWords[6] = a;
-        a = s[8];
-        b = s[9];
-        savedWords[9] = b;
-        savedWords[8] = a;
-        a = s[10];
-        b = s[11];
-        savedWords[11] = b;
-        savedWords[10] = a;
-        savedWords[12] = s[12];
-        memset(clearPtr, clearVal, clearLen);
-
-        // Load halfword id into a wide local first (retail lhz -> r5).
-        savedId = *(u16*)&savedWords[3];
+        cf::CBattleStateEntry saved = *slot;
+        memset(slot, 0, sizeof(*slot));
+        u16 savedId = saved.unk0C;
+        int used;
         if (savedId >= 0x12f) {
-            stillActive = 0;
+            used = 0;
         } else {
-            // Inlined static scan (see isBattleIdUsed): -ipa expands this to
-            // the retail 13x8 mtctr/bdnz unroll with the dead +7 shadow
-            // counter, scan base == this.
-            stillActive = isBattleIdUsed(this, savedId);
+            used = isBattleIdUsed(this, savedId);
         }
-
-        if (stillActive == 0) {
-            u8* wordPtr = this->unk15AC + ((savedId >> 3) & ~3u);
-            *(u32*)wordPtr &= ~(one << (savedId & 0x1F));
+        if (!used) {
+            ((u32*)this->unk15AC)[savedId >> 5] &= ~(1 << (savedId & 0x1F));
         }
-
-        this->CBattleState_getLinkedActorId();
+        this->CBattleState_getLinkedActorId(&saved);
     }
 }
 
@@ -1516,67 +1361,38 @@ after_dispatch:
 F_skip_scan:
     ;
 }
+
 // vt+0x48 tail-call: this->CBattleState_notifyEntryUpdated(entry).
 void cf::CBattleState::CBattleState_addStagingEntry(cf::CBattleStateEntry* arg) {
-    cf::CBattleStateEntry* entries;
-    cf::CBattleStateEntry* p;
-    int n;
-    u32 one;
-    u32 id;
-    // (declaration order tuned to retail Chaitin colors:
-    //  id->r6, one->r7, entries->r5, trip->r0)
+    u32 id = arg->unk0C;
+    ((u32*)unk15AC)[id >> 5] |= 1 << (id & 0x1F);
+    cf::CBattleStateEntry* entries = (cf::CBattleStateEntry*)(this->unk8 + 0x1380);
 
-    // Bit `arg->unk0C` set into the this+0x15AC bitfield (word-aligned byte
-    // offset = (id >> 3) & ~3, bit position = id & 0x1F). Retail schedules
-    // li r0,8 (loop trip) before the rlwinm chain.
-    id = arg->unk0C;
-    entries = (cf::CBattleStateEntry*)(this->unk8 + 0x1380);
-    one = 1;
-    n = 8;
-    *(u32*)(unk15AC + ((id >> 3) & ~3u)) |= one << (id & 0x1F);
-    p = entries;
-    for (; n != 0; n--, p++) {
+    cf::CBattleStateEntry* p = entries;
+    for (int i = 0; i < 8; i++, p++) {
         if (p->unk0C == arg->unk0C) {
             if (p->unk10 < arg->unk10) {
                 p->unk10 = arg->unk10;
             }
-            if (arg->unk18 != 0) {
-                if (p->unk10 > arg->unk18) {
-                    p->unk10 = arg->unk18;
-                }
+            if (arg->unk18 != 0 && p->unk10 > arg->unk18) {
+                p->unk10 = arg->unk18;
             }
             this->CBattleState_notifyEntryUpdated(p);
             return;
         }
     }
 
-    for (n = 8; n != 0; n--, entries++) {
-        if (entries->unk0C == 0) {
-            entries->unk00 = arg->unk00;
-            entries->unk04 = arg->unk04;
-            entries->unk08 = arg->unk08;
-            entries->unk0C = arg->unk0C;
-            entries->unk10 = arg->unk10;
-            entries->unk14 = arg->unk14;
-            entries->unk16 = arg->unk16;
-            entries->unk18 = arg->unk18;
-            entries->unk1A = arg->unk1A;
-            entries->unk1C = arg->unk1C;
-            entries->unk20 = arg->unk20;
-            entries->unk24 = arg->unk24;
-            f32 scaled = 0.9f * entries->unk24;
-            entries->unk28 = arg->unk28;
-            entries->unk2C = arg->unk2C;
-            entries->unk2E = arg->unk2E;
-            entries->unk30 = arg->unk30;
-            entries->unk1C = entries->unk20;
-            entries->unk28 = scaled;
-            this->CBattleState_notifyEntryUpdated(entries);
+    p = entries;
+    for (int i = 0; i < 8; i++, p++) {
+        if (p->unk0C == 0) {
+            *p = *arg;
+            p->unk1C = p->unk20;
+            p->unk28 = 0.9f * p->unk24;
+            this->CBattleState_notifyEntryUpdated(p);
             return;
         }
     }
 }
-
 #pragma inline_max_size(256)
 #pragma inline_max_total_size(800)
 #pragma auto_inline on

@@ -15,7 +15,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" declarations (non-lbl_*, imports) | 2861 |
 | extern "C" definitions (forced names) | 1646 |
 | `self`/register-style params | 8020 |
-| `void*` (params + locals) | 5938 |
+| `void*` (params + locals) | 5937 |
 | raw pointer offset arithmetic | 1462 |
 | deref-through-cast arithmetic | 288 |
 | inline asm / `register` | 99 |
@@ -98,9 +98,9 @@ The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carr
 | expression shape | sites | accepted |
 |---|---|---|
 | `cast_byte_ptr_arith` | 1061 | 228 |
-| `ptr_offset_deref` | 644 | 90 |
+| `ptr_offset_deref` | 643 | 90 |
 | `cast_byte_offset_deref` | 444 | 69 |
-| `subscript_on_cast` | 299 | 37 |
+| `subscript_on_cast` | 300 | 37 |
 | `reinterpret_arith` | 295 | 60 |
 | `cast_int_arith` | 21 | 10 |
 
@@ -521,7 +521,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/code_801C2C14.cpp | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/object/CAIAction.cpp | 0 | 5 | 33 | 102 | 81 | 24 | 0 | 0 | 20 | 0 | 0 | 0 | 80 | 6 |
 | src/kyoshin/cf/object/CActorParam.cpp | 10 | 5 | 19 | 58 | 24 | 6 | 0 | 0 | 17 | 0 | 0 | 0 | 25 | 7 |
-| src/kyoshin/cf/object/CBattleState.cpp | 4 | 4 | 9 | 13 | 8 | 0 | 0 | 0 | 637 | 0 | 0 | 0 | 23 | 0 |
+| src/kyoshin/cf/object/CBattleState.cpp | 4 | 4 | 9 | 12 | 8 | 0 | 0 | 0 | 637 | 0 | 0 | 0 | 23 | 0 |
 | src/kyoshin/cf/object/CfObjectActor.cpp | 0 | 0 | 1 | 4 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 3 |
 | src/kyoshin/cf/object/CfObjectColl.cpp | 10 | 16 | 33 | 19 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/object/CfObjectEff.cpp | 0 | 5 | 15 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
@@ -4651,7 +4651,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_sites": 23,
   "schedule_pragma": 0,
   "self_params": 9,
-  "void_ptr": 13
+  "void_ptr": 12
  },
  "src/kyoshin/cf/object/CfObjectActor.cpp": {
   "asm_insn_shim": 0,

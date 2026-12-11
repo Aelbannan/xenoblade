@@ -7,7 +7,27 @@
 extern char lbl_eu_805018A8[]; // bdat column-name string block (.rodata)
 
 namespace cf {
-    struct CBattleStateSrcEntry;
+    struct CBattleStateSrcEntry {
+        u16 unk00; // 0x00
+        u16 unk02; // 0x02
+        u16 unk04; // 0x04 - id, copied into CBattleStateEntry::unk0C
+        u16 unk06; // 0x06 - copied into CBattleStateEntry::unk1A
+        s16 unk08; // 0x08 - sign-extended into CBattleStateEntry::unk10
+        s16 unk0A; // 0x0A - copied into CBattleStateEntry::unk14
+        s16 unk0C; // 0x0C - copied into CBattleStateEntry::unk18
+        union {
+            u16 unk0E; // 0x0E - bit 0x8000 selects CBattleStateEntry::unk08
+            struct {
+                u16 flag : 1;
+                u16 : 15;
+            };
+        };
+    };
+
+    // 8-record arts table copied verbatim to CBattleState::unk152C (0x80 bytes).
+    struct CBattleStateArtsTable {
+        CBattleStateSrcEntry entries[8];
+    };
 
     // 0x34-byte slot layout used by CBattleState_addStagingEntry's incoming
     // arg (r4) and by the 8-entry array at CBattleState+0x1388. Same struct
@@ -109,7 +129,7 @@ namespace cf {
         u16 mFieldA0;              // +0x98 (abs 0xA0)
         u8 unkA2[0x148E];          // +0x9A..+0x1527
         u32 unk1528;
-        u8 unk152C[0x80];
+        CBattleStateArtsTable unk152C;
         u8 unk15AC[0x15D4 - 0x15AC];
     };
 }

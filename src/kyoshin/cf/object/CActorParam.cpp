@@ -608,7 +608,7 @@ void CActorParam_copyAll(cf::CActorParam* dst, cf::CActorParam* src) {
     }
     F175_CP(0x1530, u32);
     { // 16 x 8 from 0x1530
-        std::memcpy(dst->CBattleState::unk152C, src->CBattleState::unk152C,
+        std::memcpy(&dst->CBattleState::unk152C, &src->CBattleState::unk152C,
                     sizeof(dst->CBattleState::unk152C));
         std::memcpy(dst->CBattleState::unk15AC, src->CBattleState::unk15AC, 8);
     }

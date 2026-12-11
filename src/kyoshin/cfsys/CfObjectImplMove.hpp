@@ -66,8 +66,10 @@ public:
     virtual void* f125();
     virtual void* vfn200();           // index 126 -> vtable 0x200
     virtual void vfn204(u32 cmd, int a, int b, int c, int d); // index 127 -> vtable 0x204
-    virtual void* f128();
-    virtual void* f129(); virtual void* f130(); virtual void* f131(); virtual void* f132();
+    virtual void vfn208(u32 cmd);     // index 128 -> vtable 0x208
+    virtual void vfn20C(u32 cmd);     // index 129 -> vtable 0x20c
+    virtual u32 vfn210(u32 cmd);      // index 130 -> vtable 0x210
+    virtual void* f131(); virtual void* f132();
     virtual void* f133();
     virtual void* vfn220(u16 id);     // index 134 -> vtable 0x220
 
@@ -719,10 +721,6 @@ struct CfBoundObj {
 
 // Battle-manager gate view for CfObjectImplMove::dispatchRequest: battle-intro counter halfword
 // at +0x20c8 suppresses the 0x27 request while non-zero.
-struct CBattleManagerCcGate {
-    u8 _00_20C7[0x20c8];
-    s16 field_20C8;                            // 0x20c8 (battle intro counter)
-};
 
 // --- imports referenced by this TU (retail symbol names) ---
 
@@ -830,7 +828,7 @@ extern "C" void* getPlayer__Q22cf13CfGameManagerFi(int idx);
 
 // Volatile here: CfObjectImplMove::presentEffect performs a dead reload of this pointer
 // (retail keeps the load), so the compiler must not elide it.
-extern const char* volatile sMoveNeckJoint;
+extern const char* sMoveNeckJoint;
 
 // Presentation / sound / effect helpers used by the move-event dispatchers.
 extern "C" void releaseVisionSlot(void* actor, int param); // canonical (void*,int) form (CfObjectActor.hpp)

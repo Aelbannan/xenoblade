@@ -728,7 +728,7 @@ bmCheck:
 
 
 void* cf::CBattleState::CBattleState_getStagingRecord(unsigned long index) {
-    return this->unk152C + (index << 4);
+    return &this->unk152C.entries[index];
 }
 
 

@@ -967,10 +967,10 @@ int CfGimmick_CheckerBoxLocal(CfGimmickCollider* self, const ml::CVec3* point, c
     if (VEC3LenSq(&diff) <= self->distance) {
         Vec tmp;
         PSMTXMultVec((const f32 (*)[4])self, (const Vec*)point, (Vec*)&tmp);
-        // Retail tests the local-space extents in z, x, y order, fneg-ing each
+        // Retail tests the local-space extents in x, z, y order, fneg-ing each
         // half-extent for the lower bound.
-        if (self->extents[0] >= tmp.z && -self->extents[0] <= tmp.z &&
-            self->extents[3] >= tmp.x && -self->extents[3] <= tmp.x &&
+        if (self->extents[0] >= tmp.x && -self->extents[0] <= tmp.x &&
+            self->extents[3] >= tmp.z && -self->extents[3] <= tmp.z &&
             self->extents[1] >= tmp.y && self->extents[2] <= tmp.y)
             return 1;
     }

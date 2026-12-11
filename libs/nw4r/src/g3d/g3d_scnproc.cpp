@@ -81,36 +81,5 @@ ScnProc::~ScnProc() {}
 
 NW4R_G3D_RTTI_DEF(ScnProc);
 
-// Base-chain check mirroring ScnLeaf/ScnObj/G3dObj::IsDerivedFrom. Kept as a
-// static helper (not a virtual-call chain) so MWCC inlines it into
-// ScnProc::IsDerivedFrom and emits the retail parameter-reload pattern
-// (a fresh lwz for the first two comparisons, then register reuse).
-static bool scnLeafIsDerivedFrom(G3dObj::TypeObj other) {
-    if (other == ScnLeaf::GetTypeObjStatic()) {
-        return true;
-    }
-    if (other == ScnObj::GetTypeObjStatic()) {
-        return true;
-    }
-    return other == G3dObj::GetTypeObjStatic();
-}
-
-// ScnProc is derived from ScnLeaf -> ScnObj -> G3dObj; the RTTI chain is
-// flattened here so MWCC emits the retail straight-line comparison sequence.
-bool ScnProc::IsDerivedFrom(G3dObj::TypeObj other) const {
-    if (other == TypeObj(TYPE_NAME)) {
-        return true;
-    }
-    return scnLeafIsDerivedFrom(other);
-}
-
-const G3dObj::TypeObj ScnProc::GetTypeObj() const {
-    return TypeObj(TYPE_NAME);
-}
-
-const char* ScnProc::GetTypeName() const {
-    return GetTypeObj().GetTypeName();
-}
-
 } // namespace g3d
 } // namespace nw4r

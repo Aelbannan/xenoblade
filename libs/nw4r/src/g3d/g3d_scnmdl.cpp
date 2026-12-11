@@ -91,21 +91,6 @@ namespace g3d {
 
 NW4R_G3D_RTTI_DEF(ScnMdl);
 
-bool ScnMdl::IsDerivedFrom(G3dObj::TypeObj other) const {
-    return other == TypeObj(TYPE_NAME) ? true
-         : other == ScnMdlSimple::GetTypeObjStatic() ? true
-         : other == ScnLeaf::GetTypeObjStatic() ? true
-         : other == ScnObj::GetTypeObjStatic() ? true
-         : (other == G3dObj::GetTypeObjStatic());
-}
-
-const G3dObj::TypeObj ScnMdl::GetTypeObj() const {
-    return TypeObj(TYPE_NAME);
-}
-const char* ScnMdl::GetTypeName() const {
-    return GetTypeObj().GetTypeName();
-}
-
 bool ScnMdl::SetScnObjOption(u32 option, u32 value) {
     switch (option) {
     case OPTID_VISBUFFER_REFRESH_NEEDED:
@@ -486,375 +471,331 @@ inline ScnMdl::ScnMdl(MEMAllocator* pAllocator, ResMdl mdl,
                       math::MTX33* pViewNrmMtxArray,
                       math::MTX34* pViewTexMtxArray, int numView,
                       int numViewMtx, DrawResMdlReplacement* pReplacement,
-                      u32* pMatBufferDirtyFlag)
+                      u32* pMatBufferDirtyFlag, u32 replacementFlag)
     : ScnMdlSimple(pAllocator, mdl, pWorldMtxArray, pWorldMtxAttribArray,
                    pViewPosMtxArray, pViewNrmMtxArray, pViewTexMtxArray,
-                   numView, numViewMtx) {
-    mpAnmObjShp = NULL;
-    mFlagVisBuffer = 0;
-    mpMatBufferDirtyFlag = pMatBufferDirtyFlag;
-    mReplacement = *pReplacement;
-}
+                   numView, numViewMtx),
+      mpAnmObjShp(NULL),
+      mFlagVisBuffer(NULL),
+      mpMatBufferDirtyFlag(pMatBufferDirtyFlag),
+      mReplacement(*pReplacement),
+      mFlagRestoreVtx(replacementFlag) {}
 
-// ---------------------------------------------------------------------------
-// ScnMdl::Construct
-//
-// Single-allocation factory. The layout mirrors the ScnMdlSimple base
-// (world/view matrix arrays, world-matrix attribute array) followed by the
-// per-material replacement buffers selected by bufferOption, the vertex-data
-// tables, and the copied vertex buffers. The ScnMdlSimple ctor runs on the
-// block, then the vtable is patched to ScnMdl's (retail has no out-of-line
-// ScnMdl ctor symbol).
-// ---------------------------------------------------------------------------
 ScnMdl* ScnMdl::Construct(MEMAllocator* pAllocator, u32* pSize, ResMdl mdl,
                           u32 bufferOption, int numView) {
-    if (mdl.ptr() == NULL) {
+    if (!mdl.IsValid()) {
         return NULL;
     }
 
     if (numView == 0) {
         numView = 1;
-    } else if (numView > 16) {
-        numView = 16;
+    } else if (numView > VIEW_MAX) {
+        numView = VIEW_MAX;
     }
 
-    u32 numPosNrmMtx = mdl.GetResMdlInfo().GetNumPosNrmMtx();
-    u32 numViewMtx = mdl.GetResMdlInfo().GetNumViewMtx();
-    u32 numMat = mdl.GetResMatNumEntries();
-    u32 numNode = mdl.GetResNodeNumEntries();
+    ScnMdl* pScnMdl = NULL;
 
-    bool needNrm = mdl.GetResMdlInfo().ref().need_nrm_mtx_array != 0;
-    bool needTex = mdl.GetResMdlInfo().ref().need_tex_mtx_array != 0;
+    u32 worldMtxNum = mdl.GetResMdlInfo().GetNumPosNrmMtx();
+    u32 viewMtxNum = mdl.GetResMdlInfo().GetNumViewMtx();
+    u32 matNum = mdl.GetResMatNumEntries();
+    u32 nodeNum = mdl.GetResNodeNumEntries();
 
-    // View matrix array sizes (one per view, 32-byte aligned stride).
-    u32 sizeViewPosMtx = numView * align32(numViewMtx * sizeof(math::MTX34));
-    u32 sizeViewNrmMtx =
-        needNrm ? numView * align32(numViewMtx * sizeof(math::MTX33)) : 0;
-    u32 sizeViewTexMtx = needTex ? sizeViewPosMtx : 0;
+    u32 scnMdlSize = sizeof(ScnMdl);
+    u32 worldMtxArraySize = worldMtxNum * sizeof(math::MTX34);
+    u32 worldMtxAttribArraySize = worldMtxNum * sizeof(u32);
 
-    // Per-material replacement buffer sizes (0 when the option bit is off).
-    u32 sizeDirtyFlags = numMat * 4;
-    u32 sizeTexObj =
-        (bufferOption & BUFFER_RESTEXOBJ) ? numMat * sizeof(ResTexObjData) : 0;
-    u32 sizeTlutObj =
-        (bufferOption & BUFFER_RESTLUTOBJ) ? numMat * sizeof(ResTlutObjData) : 0;
-    u32 sizeTexSrt =
-        (bufferOption & BUFFER_RESTEXSRT) ? numMat * sizeof(ResTexSrtData) : 0;
-    u32 sizeChan =
-        (bufferOption & BUFFER_RESCHAN) ? numMat * sizeof(ResChanData) : 0;
-    u32 sizeGenMode =
-        (bufferOption & BUFFER_RESGENMODE) ? numMat * sizeof(ResGenModeData) : 0;
-    u32 sizeMatMisc =
-        (bufferOption & BUFFER_RESMATMISC) ? numMat * sizeof(ResMatMiscData) : 0;
-    u32 sizeVis = (bufferOption & BUFFER_RESANMVIS) ? numNode : 0;
-    u32 sizePix =
-        (bufferOption & BUFFER_RESMATPIX) ? numMat * sizeof(ResPixDL) : 0;
-    u32 sizeTevColor =
-        (bufferOption & BUFFER_RESTEVCOLOR) ? numMat * sizeof(ResTevColorDL) : 0;
-    u32 sizeIndMtx = (bufferOption & BUFFER_RESMATINDMTXSCALE)
-                         ? numMat * sizeof(ResIndMtxAndScaleDL)
-                         : 0;
-    u32 sizeTexCoordGen = (bufferOption & BUFFER_RESMATTEXCOORDGEN)
-                              ? numMat * sizeof(ResTexCoordGenDL)
-                              : 0;
-    u32 sizeTev =
-        (bufferOption & BUFFER_RESTEV) ? numMat * sizeof(ResTevData) : 0;
+    u32 viewPosMtxArrayUnitSize = viewMtxNum * sizeof(math::MTX34);
+    u32 viewPosMtxArraySize = numView * align32(viewPosMtxArrayUnitSize);
 
-    // Vertex table sizes plus the copy size of every referenced vertex
-    // buffer (a vertex buffer is referenced when some shape uses it).
-    u32 sizeVtxPosTable = 0;
-    u32 sizeVtxPosData = 0;
+    u32 viewNrmMtxArrayUnitSize = viewMtxNum * sizeof(math::MTX33);
+    u32 viewNrmMtxArraySize = mdl.GetResMdlInfo().ref().need_nrm_mtx_array
+                                  ? numView * align32(viewNrmMtxArrayUnitSize)
+                                  : 0;
+
+    u32 viewTexMtxArrayUnitSize = viewPosMtxArrayUnitSize;
+    u32 viewTexMtxArraySize = mdl.ref().info.need_tex_mtx_array
+                                  ? numView * align32(viewTexMtxArrayUnitSize)
+                                  : 0;
+
+    u32 matBufferDirtyFlagSize = matNum * sizeof(u32);
+
+    // clang-format off
+    u32 resTexObjSize         = (bufferOption & BUFFER_RESTEXOBJ)         ? matNum  * sizeof(ResTexObjData)       : 0;
+    u32 resTlutObjSize        = (bufferOption & BUFFER_RESTLUTOBJ)        ? matNum  * sizeof(ResTlutObjData)      : 0;
+    u32 resTexSrtSize         = (bufferOption & BUFFER_RESTEXSRT)         ? matNum  * sizeof(ResTexSrtData)       : 0;
+    u32 resChanSize           = (bufferOption & BUFFER_RESCHAN)           ? matNum  * sizeof(ResChanData)         : 0;
+    u32 resGenModeSize        = (bufferOption & BUFFER_RESGENMODE)        ? matNum  * sizeof(ResGenModeData)      : 0;
+    u32 resMatMiscSize        = (bufferOption & BUFFER_RESMATMISC)        ? matNum  * sizeof(ResMatMiscData)      : 0;
+    u32 visSize               = (bufferOption & BUFFER_RESANMVIS)         ? nodeNum * sizeof(u8)                  : 0;
+    u32 resPixSize            = (bufferOption & BUFFER_RESMATPIX)         ? matNum  * sizeof(ResPixDL)            : 0;
+    u32 resTevColorSize       = (bufferOption & BUFFER_RESTEVCOLOR)       ? matNum  * sizeof(ResTevColorDL)       : 0;
+    u32 resIndMtxAndScaleSize = (bufferOption & BUFFER_RESMATINDMTXSCALE) ? matNum  * sizeof(ResIndMtxAndScaleDL) : 0;
+    u32 resTexCoordGenSize    = (bufferOption & BUFFER_RESMATTEXCOORDGEN) ? matNum  * sizeof(ResTexCoordGenDL)    : 0;
+    u32 resTevSize            = (bufferOption & BUFFER_RESTEV)            ? matNum  * sizeof(ResTevData)          : 0;
+    // clang-format on
+
+    u32 vtxPosTableSize = 0;
+    u32 vtxPosBufferSize = 0;
+
     if (bufferOption & BUFFER_RESVTXPOS) {
-        u32 numVtxPos = mdl.GetResVtxPosNumEntries();
-        u32 numShp = mdl.GetResShpNumEntries();
-        sizeVtxPosTable = numVtxPos * 4;
-        for (u32 i = 0; i < numVtxPos; i++) {
-            ResVtxPos vtxPos = mdl.GetResVtxPos(i);
-            u32 j = 0;
-            for (; j < numShp; j++) {
+        u32 vtxPosNum = mdl.GetResVtxPosNumEntries();
+        u32 shpNum = mdl.GetResShpNumEntries();
+
+        vtxPosTableSize = vtxPosNum * sizeof(ResVtxPosData*);
+
+        for (u32 i = 0; i < vtxPosNum; i++) {
+            u32 j;
+            ResVtxPos pos = mdl.GetResVtxPos(i);
+
+            for (j = 0; j < shpNum; j++) {
                 ResShp shp = mdl.GetResShp(j);
-                if (vtxPos == shp.GetResVtxPos()) {
+
+                if (pos.ptr() == shp.GetResVtxPos().ptr()) {
                     break;
                 }
             }
-            if (j != numShp) {
-                sizeVtxPosData += align32(vtxPos.GetSize());
+
+            if (j != shpNum) {
+                vtxPosBufferSize += align32(pos.GetSize());
             }
         }
     }
 
-    u32 sizeVtxNrmTable = 0;
-    u32 sizeVtxNrmData = 0;
+    u32 vtxNrmTableSize = 0;
+    u32 vtxNrmBufferSize = 0;
+
     if (bufferOption & BUFFER_RESVTXNRM) {
-        u32 numVtxNrm = mdl.GetResVtxNrmNumEntries();
-        u32 numShp = mdl.GetResShpNumEntries();
-        sizeVtxNrmTable = numVtxNrm * 4;
-        for (u32 i = 0; i < numVtxNrm; i++) {
-            ResVtxNrm vtxNrm = mdl.GetResVtxNrm(i);
-            u32 j = 0;
-            for (; j < numShp; j++) {
+        u32 vtxNrmNum = mdl.GetResVtxNrmNumEntries();
+        u32 shpNum = mdl.GetResShpNumEntries();
+
+        vtxNrmTableSize = vtxNrmNum * sizeof(ResVtxNrmData*);
+
+        for (u32 i = 0; i < vtxNrmNum; i++) {
+            u32 j;
+            ResVtxNrm nrm = mdl.GetResVtxNrm(i);
+
+            for (j = 0; j < shpNum; j++) {
                 ResShp shp = mdl.GetResShp(j);
-                if (vtxNrm == shp.GetResVtxNrm()) {
+
+                if (nrm.ptr() == shp.GetResVtxNrm().ptr()) {
                     break;
                 }
             }
-            if (j != numShp) {
-                sizeVtxNrmData += align32(vtxNrm.GetSize());
+
+            if (j != shpNum) {
+                vtxNrmBufferSize += align32(nrm.GetSize());
             }
         }
     }
 
-    u32 sizeVtxClrTable = 0;
-    u32 sizeVtxClrData = 0;
+    u32 vtxClrTableSize = 0;
+    u32 vtxClrBufferSize = 0;
+
     if (bufferOption & BUFFER_RESVTXCLR) {
-        u32 numVtxClr = mdl.GetResVtxClrNumEntries();
-        u32 numShp = mdl.GetResShpNumEntries();
-        sizeVtxClrTable = numVtxClr * 4;
-        for (u32 i = 0; i < numVtxClr; i++) {
-            ResVtxClr vtxClr = mdl.GetResVtxClr(i);
-            u32 j = 0;
-            for (; j < numShp; j++) {
+        u32 vtxClrNum = mdl.GetResVtxClrNumEntries();
+        u32 shpNum = mdl.GetResShpNumEntries();
+
+        vtxClrTableSize = vtxClrNum * sizeof(ResVtxClrData*);
+
+        for (u32 i = 0; i < vtxClrNum; i++) {
+            u32 j;
+            ResVtxClr clr = mdl.GetResVtxClr(i);
+
+            for (j = 0; j < shpNum; j++) {
                 ResShp shp = mdl.GetResShp(j);
-                bool used = true;
-                if (vtxClr != shp.GetResVtxClr(0) &&
-                    vtxClr != shp.GetResVtxClr(1)) {
-                    used = false;
-                }
-                if (used) {
+
+                if (clr.ptr() == shp.GetResVtxClr(0).ptr() ||
+                    clr.ptr() == shp.GetResVtxClr(1).ptr()) {
                     break;
                 }
             }
-            if (j != numShp) {
-                sizeVtxClrData += align32(vtxClr.GetSize());
+
+            if (j != shpNum) {
+                vtxClrBufferSize += align32(clr.GetSize());
             }
         }
     }
 
-    // Offsets of every sub-array within the single backing allocation. The
-    // world matrix array starts right after the aligned base object (with
-    // room for the two-matrix cache used by the LC DMA path).
-    const u32 ofsWorldMtxArray =
-        align32(sizeof(ScnMdlSimple)) + 2 * sizeof(math::MTX34);
-    u32 ofsWorldMtxAttribArray =
-        align32(ofsWorldMtxArray + numPosNrmMtx * sizeof(math::MTX34));
-    u32 ofsViewPosMtxArray =
-        align32(ofsWorldMtxAttribArray + numPosNrmMtx * sizeof(u32));
-    u32 ofsViewNrmMtxArray = align32(ofsViewPosMtxArray + sizeViewPosMtx);
-    u32 ofsViewTexMtxArray = align4(ofsViewNrmMtxArray + sizeViewNrmMtx);
-    u32 ofsDirtyFlags = align32(ofsViewTexMtxArray + sizeViewTexMtx);
-    u32 ofsTexObjDataArray = align4(ofsDirtyFlags + sizeDirtyFlags);
-    u32 ofsTlutObjDataArray = align4(ofsTexObjDataArray + sizeTexObj);
-    u32 ofsTexSrtDataArray = align4(ofsTlutObjDataArray + sizeTlutObj);
-    u32 ofsChanDataArray = align4(ofsTexSrtDataArray + sizeTexSrt);
-    u32 ofsGenModeDataArray = align4(ofsChanDataArray + sizeChan);
-    u32 ofsMatMiscDataArray = align4(ofsGenModeDataArray + sizeGenMode);
-    u32 ofsVisArray = align32(ofsMatMiscDataArray + sizeMatMisc);
-    u32 ofsPixDLArray = align32(ofsVisArray + sizeVis);
-    u32 ofsTevColorDLArray = align32(ofsPixDLArray + sizePix);
-    u32 ofsIndMtxAndScaleDLArray = align32(ofsTevColorDLArray + sizeTevColor);
-    u32 ofsTexCoordGenDLArray =
-        align32(ofsIndMtxAndScaleDLArray + sizeIndMtx);
-    u32 ofsTevDataArray = align32(ofsTexCoordGenDLArray + sizeTexCoordGen);
-    u32 ofsVtxPosTable = align32(ofsTevDataArray + sizeTev);
-    u32 ofsVtxNrmTable = ofsVtxPosTable + sizeVtxPosTable;
-    u32 ofsVtxClrTable = ofsVtxNrmTable + sizeVtxNrmTable;
-    u32 ofsVtxPosData = align32(ofsVtxClrTable + sizeVtxClrTable);
-    u32 ofsVtxNrmData = align32(ofsVtxPosData + sizeVtxPosData);
-    u32 ofsVtxClrData = align32(ofsVtxNrmData + sizeVtxNrmData);
-    u32 total = align32(ofsVtxClrData + sizeVtxClrData);
+    // clang-format off
+    u32 worldMtxArrayOfs       = align32(scnMdlSize);
+    u32 worldMtxAttribArrayOfs = align32(worldMtxArrayOfs + worldMtxArraySize);
+    u32 viewPosMtxArrayOfs     = align32(worldMtxAttribArrayOfs + worldMtxAttribArraySize);
+    u32 viewNrmMtxArrayOfs     = align32(viewPosMtxArrayOfs + viewPosMtxArraySize);
+    u32 viewTexMtxArrayOfs     = align32(viewNrmMtxArrayOfs + viewNrmMtxArraySize);
+    u32 matBufferDirtyFlagOfs  = align4(viewTexMtxArrayOfs + viewTexMtxArraySize);
+    u32 resTexObjOfs           = align32(matBufferDirtyFlagOfs + matBufferDirtyFlagSize);
+    u32 resTlutObjOfs          = align4(resTexObjOfs + resTexObjSize);
+    u32 resTexSrtOfs           = align4(resTlutObjOfs + resTlutObjSize);
+    u32 resChanOfs             = align4(resTexSrtOfs + resTexSrtSize);
+    u32 resGenModeOfs          = align4(resChanOfs + resChanSize);
+    u32 resMatMiscOfs          = align4(resGenModeOfs + resGenModeSize);
+    u32 visOfs                 = align4(resMatMiscOfs + resMatMiscSize);
+    u32 resPixOfs              = align32(visOfs + visSize);
+    u32 resTevColorOfs         = align32(resPixOfs + resPixSize);
+    u32 resIndMtxAndScaleOfs   = align32(resTevColorOfs + resTevColorSize);
+    u32 resTexCoordGenOfs      = align32(resIndMtxAndScaleOfs + resIndMtxAndScaleSize);
+    u32 resTevOfs              = align32(resTexCoordGenOfs + resTexCoordGenSize);
+    // clang-format on
 
+    u32 vtxPosTableOfs = align32(resTevOfs + resTevSize);
+    u32 vtxNrmTableOfs = vtxPosTableOfs + vtxPosTableSize;
+    u32 vtxClrTableOfs = vtxNrmTableOfs + vtxNrmTableSize;
+
+    u32 vtxPosBufferOfs = align32(vtxClrTableOfs + vtxClrTableSize);
+    u32 vtxNrmBufferOfs = align32(vtxPosBufferOfs + vtxPosBufferSize);
+    u32 vtxClrBufferOfs = align32(vtxNrmBufferOfs + vtxNrmBufferSize);
+
+    u32 size = align32(vtxClrBufferOfs + vtxClrBufferSize);
     if (pSize != NULL) {
-        *pSize = total;
+        *pSize = size;
     }
 
-    ScnMdl* pObj = NULL;
     if (pAllocator != NULL) {
-        u8* buf = static_cast<u8*>(MEMAllocFromAllocator(pAllocator, total));
-        if (buf == NULL) {
+        u8* pBuffer = reinterpret_cast<u8*>(Alloc(pAllocator, size));
+        if (pBuffer == NULL) {
             return NULL;
-        }
-        // Vertex restore request (bit 24): kept in mFlagRestoreVtx.
-        u32 vtxRestore = bufferOption & BUFFER_RESTORE_VTX;
-
-        // Replacement flag: 1 when no vertex restore is requested.
-        u32 replFlag = 0;
-        if (!vtxRestore) {
-            replFlag = 1;
-        }
-
-        // Resolve the per-buffer pointers inside the allocation (NULL when
-        // the matching option bit is clear).
-        u8* pVisArray = sizeVis ? buf + ofsVisArray : NULL;
-        ResTexObjData* pTexObjDataArray =
-            sizeTexObj
-                ? reinterpret_cast<ResTexObjData*>(buf + ofsTexObjDataArray)
-                : NULL;
-        ResTlutObjData* pTlutObjDataArray =
-            sizeTlutObj
-                ? reinterpret_cast<ResTlutObjData*>(buf + ofsTlutObjDataArray)
-                : NULL;
-        ResTexSrtData* pTexSrtDataArray =
-            sizeTexSrt
-                ? reinterpret_cast<ResTexSrtData*>(buf + ofsTexSrtDataArray)
-                : NULL;
-        ResChanData* pChanDataArray =
-            sizeChan ? reinterpret_cast<ResChanData*>(buf + ofsChanDataArray)
-                     : NULL;
-        ResGenModeData* pGenModeDataArray =
-            sizeGenMode
-                ? reinterpret_cast<ResGenModeData*>(buf + ofsGenModeDataArray)
-                : NULL;
-        ResMatMiscData* pMatMiscDataArray =
-            sizeMatMisc
-                ? reinterpret_cast<ResMatMiscData*>(buf + ofsMatMiscDataArray)
-                : NULL;
-        ResPixDL* pPixDLArray =
-            sizePix ? reinterpret_cast<ResPixDL*>(buf + ofsPixDLArray) : NULL;
-        ResTevColorDL* pTevColorDLArray =
-            sizeTevColor
-                ? reinterpret_cast<ResTevColorDL*>(buf + ofsTevColorDLArray)
-                : NULL;
-        ResIndMtxAndScaleDL* pIndMtxAndScaleDLArray =
-            sizeIndMtx
-                ? reinterpret_cast<ResIndMtxAndScaleDL*>(
-                      buf + ofsIndMtxAndScaleDLArray)
-                : NULL;
-        ResTexCoordGenDL* pTexCoordGenDLArray =
-            sizeTexCoordGen
-                ? reinterpret_cast<ResTexCoordGenDL*>(
-                      buf + ofsTexCoordGenDLArray)
-                : NULL;
-        ResTevData* pTevDataArray =
-            sizeTev ? reinterpret_cast<ResTevData*>(buf + ofsTevDataArray)
-                    : NULL;
-        ResVtxPosData** pVtxPosTable =
-            sizeVtxPosTable
-                ? reinterpret_cast<ResVtxPosData**>(buf + ofsVtxPosTable)
-                : NULL;
-        ResVtxNrmData** pVtxNrmTable =
-            sizeVtxNrmTable
-                ? reinterpret_cast<ResVtxNrmData**>(buf + ofsVtxNrmTable)
-                : NULL;
-        ResVtxClrData** pVtxClrTable =
-            sizeVtxClrTable
-                ? reinterpret_cast<ResVtxClrData**>(buf + ofsVtxClrTable)
-                : NULL;
-
-        // Copy the vertex data actually referenced by a shape into the
-        // replacement buffers; unreferenced entries keep their resource
-        // pointers.
-        if (pVtxPosTable != NULL) {
-            u32 numVtxPos = mdl.GetResVtxPosNumEntries();
-            u32 numShp = mdl.GetResShpNumEntries();
-            u32 ofs = ofsVtxPosData;
-            for (u32 i = 0; i < numVtxPos; i++) {
-                ResVtxPos vtxPos = mdl.GetResVtxPos(i);
-                u32 j = 0;
-                for (; j < numShp; j++) {
-                    ResShp shp = mdl.GetResShp(j);
-                    if (vtxPos == shp.GetResVtxPos()) {
-                        break;
-                    }
-                }
-                if (j != numShp) {
-                    pVtxPosTable[i] =
-                        reinterpret_cast<ResVtxPosData*>(buf + ofs);
-                    ofs += align32(vtxPos.GetSize());
-                    vtxPos.CopyTo(pVtxPosTable[i]);
-                } else {
-                    pVtxPosTable[i] = vtxPos.ptr();
-                }
-            }
-        }
-
-        if (pVtxNrmTable != NULL) {
-            u32 numVtxNrm = mdl.GetResVtxNrmNumEntries();
-            u32 numShp = mdl.GetResShpNumEntries();
-            u32 ofs = ofsVtxNrmData;
-            for (u32 i = 0; i < numVtxNrm; i++) {
-                ResVtxNrm vtxNrm = mdl.GetResVtxNrm(i);
-                u32 j = 0;
-                for (; j < numShp; j++) {
-                    ResShp shp = mdl.GetResShp(j);
-                    if (vtxNrm == shp.GetResVtxNrm()) {
-                        break;
-                    }
-                }
-                if (j != numShp) {
-                    pVtxNrmTable[i] =
-                        reinterpret_cast<ResVtxNrmData*>(buf + ofs);
-                    ofs += align32(vtxNrm.GetSize());
-                    vtxNrm.CopyTo(pVtxNrmTable[i]);
-                } else {
-                    pVtxNrmTable[i] = vtxNrm.ptr();
-                }
-            }
-        }
-
-        if (pVtxClrTable != NULL) {
-            u32 numVtxClr = mdl.GetResVtxClrNumEntries();
-            u32 numShp = mdl.GetResShpNumEntries();
-            u32 ofs = ofsVtxClrData;
-            for (u32 i = 0; i < numVtxClr; i++) {
-                ResVtxClr vtxClr = mdl.GetResVtxClr(i);
-                u32 j = 0;
-                for (; j < numShp; j++) {
-                    ResShp shp = mdl.GetResShp(j);
-                    bool used = true;
-                    if (vtxClr != shp.GetResVtxClr(0) &&
-                        vtxClr != shp.GetResVtxClr(1)) {
-                        used = false;
-                    }
-                    if (used) {
-                        break;
-                    }
-                }
-                if (j != numShp) {
-                    pVtxClrTable[i] =
-                        reinterpret_cast<ResVtxClrData*>(buf + ofs);
-                    ofs += align32(vtxClr.GetSize());
-                    vtxClr.CopyTo(pVtxClrTable[i]);
-                } else {
-                    pVtxClrTable[i] = vtxClr.ptr();
-                }
-            }
         }
 
         DrawResMdlReplacement replacement;
-        replacement.flag = replFlag;
-        replacement.visArray = pVisArray;
-        replacement.texObjDataArray = pTexObjDataArray;
-        replacement.tlutObjDataArray = pTlutObjDataArray;
-        replacement.texSrtDataArray = pTexSrtDataArray;
-        replacement.chanDataArray = pChanDataArray;
-        replacement.genModeDataArray = pGenModeDataArray;
-        replacement.matMiscDataArray = pMatMiscDataArray;
-        replacement.pixDLArray = pPixDLArray;
-        replacement.tevColorDLArray = pTevColorDLArray;
-        replacement.indMtxAndScaleDLArray = pIndMtxAndScaleDLArray;
-        replacement.texCoordGenDLArray = pTexCoordGenDLArray;
-        replacement.tevDataArray = pTevDataArray;
-        replacement.vtxPosTable = pVtxPosTable;
-        replacement.vtxNrmTable = pVtxNrmTable;
-        replacement.vtxClrTable = pVtxClrTable;
+        replacement.flag = 0;
+        if (!(bufferOption & BUFFER_RESTORE_VTX)) {
+            replacement.flag |= 1;
+        }
 
-        pObj = new (buf) ScnMdl(
+        // clang-format off
+        replacement.visArray              = visSize               != 0 ? reinterpret_cast<u8*>(pBuffer + visOfs)                                : NULL;
+        replacement.texObjDataArray       = resTexObjSize         != 0 ? reinterpret_cast<ResTexObjData*>(pBuffer + resTexObjOfs)               : NULL;
+        replacement.tlutObjDataArray      = resTlutObjSize        != 0 ? reinterpret_cast<ResTlutObjData*>(pBuffer + resTlutObjOfs)             : NULL;
+        replacement.texSrtDataArray       = resTexSrtSize         != 0 ? reinterpret_cast<ResTexSrtData*>(pBuffer + resTexSrtOfs)               : NULL;
+        replacement.chanDataArray         = resChanSize           != 0 ? reinterpret_cast<ResChanData*>(pBuffer + resChanOfs)                   : NULL;
+        replacement.genModeDataArray      = resGenModeSize        != 0 ? reinterpret_cast<ResGenModeData*>(pBuffer + resGenModeOfs)             : NULL;
+        replacement.matMiscDataArray      = resMatMiscSize        != 0 ? reinterpret_cast<ResMatMiscData*>(pBuffer + resMatMiscOfs)             : NULL;
+        replacement.pixDLArray            = resPixSize            != 0 ? reinterpret_cast<ResPixDL*>(pBuffer + resPixOfs)                       : NULL;
+        replacement.tevColorDLArray       = resTevColorSize       != 0 ? reinterpret_cast<ResTevColorDL*>(pBuffer + resTevColorOfs)             : NULL;
+        replacement.indMtxAndScaleDLArray = resIndMtxAndScaleSize != 0 ? reinterpret_cast<ResIndMtxAndScaleDL*>(pBuffer + resIndMtxAndScaleOfs) : NULL;
+        replacement.texCoordGenDLArray    = resTexCoordGenSize    != 0 ? reinterpret_cast<ResTexCoordGenDL*>(pBuffer + resTexCoordGenOfs)       : NULL;
+        replacement.tevDataArray          = resTevSize            != 0 ? reinterpret_cast<ResTevData*>(pBuffer + resTevOfs)                     : NULL;
+
+        replacement.vtxPosTable = vtxPosTableSize != 0 ? reinterpret_cast<ResVtxPosData**>(pBuffer + vtxPosTableOfs) : NULL;
+        replacement.vtxNrmTable = vtxNrmTableSize != 0 ? reinterpret_cast<ResVtxNrmData**>(pBuffer + vtxNrmTableOfs) : NULL;
+        replacement.vtxClrTable = vtxClrTableSize != 0 ? reinterpret_cast<ResVtxClrData**>(pBuffer + vtxClrTableOfs) : NULL;
+        // clang-format on
+
+        if (replacement.vtxPosTable != NULL) {
+            u32 vtxPosNum = mdl.GetResVtxPosNumEntries();
+            u32 shpNum = mdl.GetResShpNumEntries();
+
+            u32 ofs = vtxPosBufferOfs;
+
+            for (u32 i = 0; i < vtxPosNum; i++) {
+                u32 j;
+                ResVtxPos pos = mdl.GetResVtxPos(i);
+
+                for (j = 0; j < shpNum; j++) {
+                    ResShp shp = mdl.GetResShp(j);
+
+                    if (pos.ptr() == shp.GetResVtxPos().ptr()) {
+                        break;
+                    }
+                }
+
+                if (j != shpNum) {
+                    replacement.vtxPosTable[i] =
+                        reinterpret_cast<ResVtxPosData*>(pBuffer + ofs);
+
+                    ofs += align32(pos.GetSize());
+                    pos.CopyTo(replacement.vtxPosTable[i]);
+                } else {
+                    replacement.vtxPosTable[i] = pos.ptr();
+                }
+            }
+        }
+
+        if (replacement.vtxNrmTable != NULL) {
+            u32 vtxNrmNum = mdl.GetResVtxNrmNumEntries();
+            u32 shpNum = mdl.GetResShpNumEntries();
+
+            u32 ofs = vtxNrmBufferOfs;
+
+            for (u32 i = 0; i < vtxNrmNum; i++) {
+                u32 j;
+                ResVtxNrm nrm = mdl.GetResVtxNrm(i);
+
+                for (j = 0; j < shpNum; j++) {
+                    ResShp shp = mdl.GetResShp(j);
+
+                    if (nrm.ptr() == shp.GetResVtxNrm().ptr()) {
+                        break;
+                    }
+                }
+
+                if (j != shpNum) {
+                    replacement.vtxNrmTable[i] =
+                        reinterpret_cast<ResVtxNrmData*>(pBuffer + ofs);
+
+                    ofs += align32(nrm.GetSize());
+                    nrm.CopyTo(replacement.vtxNrmTable[i]);
+                } else {
+                    replacement.vtxNrmTable[i] = nrm.ptr();
+                }
+            }
+        }
+
+        if (replacement.vtxClrTable != NULL) {
+            u32 vtxClrNum = mdl.GetResVtxClrNumEntries();
+            u32 shpNum = mdl.GetResShpNumEntries();
+
+            u32 ofs = vtxClrBufferOfs;
+
+            for (u32 i = 0; i < vtxClrNum; i++) {
+                u32 j;
+                ResVtxClr clr = mdl.GetResVtxClr(i);
+
+                for (j = 0; j < shpNum; j++) {
+                    ResShp shp = mdl.GetResShp(j);
+
+                    if (clr.ptr() == shp.GetResVtxClr(0).ptr() ||
+                        clr.ptr() == shp.GetResVtxClr(1).ptr()) {
+                        break;
+                    }
+                }
+
+                if (j != shpNum) {
+                    replacement.vtxClrTable[i] =
+                        reinterpret_cast<ResVtxClrData*>(pBuffer + ofs);
+
+                    ofs += align32(clr.GetSize());
+                    clr.CopyTo(replacement.vtxClrTable[i]);
+                } else {
+                    replacement.vtxClrTable[i] = clr.ptr();
+                }
+            }
+        }
+
+        u32 replacementFlag = 0;
+        if (bufferOption & BUFFER_RESTORE_VTX) {
+            replacementFlag |= 1;
+        }
+
+        pScnMdl = new (pBuffer) ScnMdl(
             pAllocator, mdl,
-            reinterpret_cast<math::MTX34*>(buf + ofsWorldMtxArray),
-            reinterpret_cast<u32*>(buf + ofsWorldMtxAttribArray),
-            reinterpret_cast<math::MTX34*>(buf + ofsViewPosMtxArray),
-            sizeViewNrmMtx
-                ? reinterpret_cast<math::MTX33*>(buf + ofsViewNrmMtxArray)
+            reinterpret_cast<math::MTX34*>(pBuffer + worldMtxArrayOfs),
+            reinterpret_cast<u32*>(pBuffer + worldMtxAttribArrayOfs),
+            reinterpret_cast<math::MTX34*>(pBuffer + viewPosMtxArrayOfs),
+            viewNrmMtxArraySize != 0
+                ? reinterpret_cast<math::MTX33*>(pBuffer + viewNrmMtxArrayOfs)
                 : NULL,
-            sizeViewTexMtx
-                ? reinterpret_cast<math::MTX34*>(buf + ofsViewTexMtxArray)
+            viewTexMtxArraySize != 0
+                ? reinterpret_cast<math::MTX34*>(pBuffer + viewTexMtxArrayOfs)
                 : NULL,
-            numView, numViewMtx, &replacement,
-            reinterpret_cast<u32*>(buf + ofsDirtyFlags));
-        pObj->mFlagRestoreVtx = vtxRestore ? 1 : 0;
-        pObj->InitBuffer();
+            numView, viewMtxNum, &replacement,
+            reinterpret_cast<u32*>(pBuffer + matBufferDirtyFlagOfs),
+            replacementFlag);
+
+        pScnMdl->InitBuffer();
     }
-    return pObj;
+
+    return pScnMdl;
 }
 
 // ---------------------------------------------------------------------------
@@ -937,6 +878,28 @@ void ScnMdl::InitBuffer() {
     }
 }
 
+
+void ScnMdl::ScnMdl_G3DPROC_CALC_WORLD(u32 param, const math::MTX34* pParent) {
+    ScnMdlSmpl_CalcPosture(param, pParent);
+
+    if (IsVisBufferRefreshNeeded() && IsVisBufferDirty()) {
+        CleanVisBuffer();
+    }
+
+    if (GetAnmObjVis() != NULL) {
+        if (mReplacement.visArray != NULL) {
+            ApplyVisAnmResult(mReplacement.visArray, GetResMdl(),
+                              GetAnmObjVis());
+            VisBufferDirty();
+        } else {
+            ApplyVisAnmResult(GetResMdl(), GetAnmObjVis());
+        }
+    }
+
+    CheckCallback_CALC_WORLD(CALLBACK_TIMING_C, param,
+                             const_cast<math::MTX34*>(pParent));
+}
+
 // ---------------------------------------------------------------------------
 // ScnMdl::ScnMdl_G3DPROC_CALC_MAT
 //
@@ -945,250 +908,245 @@ void ScnMdl::InitBuffer() {
 // material and marks the affected buffers dirty again.
 // ---------------------------------------------------------------------------
 void ScnMdl::ScnMdl_G3DPROC_CALC_MAT(u32 param, void* pInfo) {
-
     CheckCallback_CALC_MAT(CALLBACK_TIMING_A, param, pInfo);
 
     ResMdl mdl = GetResMdl();
-    u32 numMat = mdl.GetResMatNumEntries();
+    u32 matNum = mdl.GetResMatNumEntries();
 
-    for (u32 i = 0; i < numMat; i++) {
+    for (u32 i = 0; i < matNum; i++) {
         ResMat mat = mdl.GetResMat(i);
 
-        // Restore the buffers selected by the dirty bits.
-        if (mpMatBufferDirtyFlag[i] & BUFFER_RESTEXOBJ) {
+        if (IsMatBufferDirty(i, BUFFER_RESTEXOBJ)) {
             CleanMatBuffer(i, BUFFER_RESTEXOBJ);
         }
-        if (mpMatBufferDirtyFlag[i] & BUFFER_RESTLUTOBJ) {
+
+        if (IsMatBufferDirty(i, BUFFER_RESTLUTOBJ)) {
             CleanMatBuffer(i, BUFFER_RESTLUTOBJ);
         }
-        if (mpMatBufferDirtyFlag[i] & BUFFER_RESMATINDMTXSCALE) {
+
+        if (IsMatBufferDirty(i, BUFFER_RESMATINDMTXSCALE)) {
             CleanMatBuffer(i, BUFFER_RESMATINDMTXSCALE);
         }
-        if (mpMatBufferDirtyFlag[i] & BUFFER_RESTEXSRT) {
+
+        if (IsMatBufferDirty(i, BUFFER_RESTEXSRT)) {
             CleanMatBuffer(i, BUFFER_RESTEXSRT);
         }
-        if (mpMatBufferDirtyFlag[i] & BUFFER_RESCHAN) {
+
+        if (IsMatBufferDirty(i, BUFFER_RESCHAN)) {
             CleanMatBuffer(i, BUFFER_RESCHAN);
         }
-        if (mpMatBufferDirtyFlag[i] & BUFFER_RESTEVCOLOR) {
+
+        if (IsMatBufferDirty(i, BUFFER_RESTEVCOLOR)) {
             CleanMatBuffer(i, BUFFER_RESTEVCOLOR);
         }
-        if (mpMatBufferDirtyFlag[i] & BUFFER_RESGENMODE) {
+
+        if (IsMatBufferDirty(i, BUFFER_RESGENMODE)) {
             CleanMatBuffer(i, BUFFER_RESGENMODE);
         }
-        if (mpMatBufferDirtyFlag[i] & BUFFER_RESMATMISC) {
+
+        if (IsMatBufferDirty(i, BUFFER_RESMATMISC)) {
             CleanMatBuffer(i, BUFFER_RESMATMISC);
         }
-        if (mpMatBufferDirtyFlag[i] & BUFFER_RESMATPIX) {
+
+        if (IsMatBufferDirty(i, BUFFER_RESMATPIX)) {
             CleanMatBuffer(i, BUFFER_RESMATPIX);
         }
-        if (mpMatBufferDirtyFlag[i] & BUFFER_RESMATTEXCOORDGEN) {
+
+        if (IsMatBufferDirty(i, BUFFER_RESMATTEXCOORDGEN)) {
             CleanMatBuffer(i, BUFFER_RESMATTEXCOORDGEN);
         }
-        if (mpMatBufferDirtyFlag[i] & BUFFER_RESTEV) {
+
+        if (IsMatBufferDirty(i, BUFFER_RESTEV)) {
             CleanMatBuffer(i, BUFFER_RESTEV);
         }
 
-        // Texture pattern animation: recompute the result and apply it.
         if (GetAnmObjTexPat() != NULL && GetAnmObjTexPat()->TestExistence(i)) {
-            TexPatAnmResult patResult;
-            for (u32 j = 0; j < TexPatAnmResult::NUM_OF_ANMS; j++) {
-                patResult.tex[j] = ResTex(NULL);
-            }
-            for (u32 j = 0; j < TexPatAnmResult::NUM_OF_ANMS; j++) {
-                patResult.pltt[j] = ResPltt(NULL);
-            }
+            TexPatAnmResult resultBuf;
 
             const TexPatAnmResult* pResult =
-                GetAnmObjTexPat()->GetResult(&patResult, i);
+                GetAnmObjTexPat()->GetResult(&resultBuf, i);
 
-            ResTexObj texObj;
-            if (mReplacement.texObjDataArray != NULL) {
-                texObj = ResTexObj(&mReplacement.texObjDataArray[i]);
-            } else {
-                texObj = mat.GetResTexObj();
-            }
-            ResTlutObj tlutObj;
-            if (mReplacement.tlutObjDataArray != NULL) {
-                tlutObj = ResTlutObj(&mReplacement.tlutObjDataArray[i]);
-            } else {
-                tlutObj = mat.GetResTlutObj();
-            }
+            ResTexObj texObj = mReplacement.texObjDataArray != NULL
+                                   ? ResTexObj(&mReplacement.texObjDataArray[i])
+                                   : mat.GetResTexObj();
+
+            ResTlutObj tlutObj =
+                mReplacement.tlutObjDataArray != NULL
+                    ? ResTlutObj(&mReplacement.tlutObjDataArray[i])
+                    : mat.GetResTlutObj();
 
             ApplyTexPatAnmResult(texObj, tlutObj, pResult);
-            mpMatBufferDirtyFlag[i] |=
-                BUFFER_RESTEXOBJ | BUFFER_RESTLUTOBJ;
+
+            texObj.EndEdit();
+            tlutObj.EndEdit();
+
+            MatBufferDirty(i, BUFFER_RESTEXOBJ | BUFFER_RESTLUTOBJ);
         }
 
-        // Texture SRT animation: recompute the result and apply it.
         if (GetAnmObjTexSrt() != NULL && GetAnmObjTexSrt()->TestExistence(i)) {
-            TexSrtAnmResult srtResult;
+            TexSrtAnmResult resultBuf;
+
             const TexSrtAnmResult* pResult =
-                GetAnmObjTexSrt()->GetResult(&srtResult, i);
+                GetAnmObjTexSrt()->GetResult(&resultBuf, i);
 
-            ResTexSrt texSrt;
-            if (mReplacement.texSrtDataArray != NULL) {
-                texSrt = ResTexSrt(&mReplacement.texSrtDataArray[i]);
-            } else {
-                texSrt = mat.GetResTexSrt();
-            }
-            ResMatIndMtxAndScale indMtx;
-            if (mReplacement.indMtxAndScaleDLArray != NULL) {
-                indMtx = ResMatIndMtxAndScale(&mReplacement.indMtxAndScaleDLArray[i]);
-            } else {
-                indMtx = mat.GetResMatIndMtxAndScale();
-            }
+            ResTexSrt srt = mReplacement.texSrtDataArray != NULL
+                                ? ResTexSrt(&mReplacement.texSrtDataArray[i])
+                                : mat.GetResTexSrt();
 
-            ApplyTexSrtAnmResult(texSrt, indMtx, pResult);
-            indMtx.DCStore(false);
-            mpMatBufferDirtyFlag[i] |=
-                BUFFER_RESTEXSRT | BUFFER_RESMATINDMTXSCALE;
+            ResMatIndMtxAndScale ind =
+                mReplacement.indMtxAndScaleDLArray != NULL
+                    ? ResMatIndMtxAndScale(
+                          &mReplacement.indMtxAndScaleDLArray[i])
+                    : mat.GetResMatIndMtxAndScale();
+
+            ApplyTexSrtAnmResult(srt, ind, pResult);
+
+            ind.EndEdit();
+            srt.EndEdit();
+
+            MatBufferDirty(i, BUFFER_RESTEXSRT | BUFFER_RESMATINDMTXSCALE);
         }
 
-        // Material color animation: recompute the result and apply it.
         if (GetAnmObjMatClr() != NULL && GetAnmObjMatClr()->TestExistence(i)) {
-            ResMatTevColor tevColor;
-            if (mReplacement.tevColorDLArray != NULL) {
-                tevColor = ResMatTevColor(&mReplacement.tevColorDLArray[i]);
-            } else {
-                tevColor = mat.GetResMatTevColor();
-            }
-            ResMatChan chan;
-            if (mReplacement.chanDataArray != NULL) {
-                chan = ResMatChan(&mReplacement.chanDataArray[i]);
-            } else {
-                chan = mat.GetResMatChan();
-            }
+            ClrAnmResult resultBuf;
 
-            ClrAnmResult clrResult;
+            ResMatTevColor tevColor =
+                mReplacement.tevColorDLArray != NULL
+                    ? ResMatTevColor(&mReplacement.tevColorDLArray[i])
+                    : mat.GetResMatTevColor();
+
+            ResMatChan chan = mReplacement.chanDataArray != NULL
+                                  ? ResMatChan(&mReplacement.chanDataArray[i])
+                                  : mat.GetResMatChan();
+
             const ClrAnmResult* pResult =
-                GetAnmObjMatClr()->GetResult(&clrResult, i);
+                GetAnmObjMatClr()->GetResult(&resultBuf, i);
 
             ApplyClrAnmResult(chan, tevColor, pResult);
-            tevColor.DCStore(false);
-            mpMatBufferDirtyFlag[i] |= BUFFER_RESCHAN | BUFFER_RESTEVCOLOR;
+
+            chan.EndEdit();
+            tevColor.EndEdit();
+
+            MatBufferDirty(i, BUFFER_RESTEVCOLOR | BUFFER_RESCHAN);
         }
     }
 
     CheckCallback_CALC_MAT(CALLBACK_TIMING_C, param, pInfo);
 }
 
-// ---------------------------------------------------------------------------
-// ScnMdl::G3dProc
-// ---------------------------------------------------------------------------
+
+void ScnMdl::ScnMdl_G3DPROC_DRAW_OPA(u32 param, void* pInfo) {
+    CheckCallback_DRAW_OPA(CALLBACK_TIMING_A, param, pInfo);
+
+    u32 drawMode = pInfo != NULL ? *static_cast<u32*>(pInfo) : GetDrawMode();
+
+    DrawResMdlDirectly(GetResMdl(), GetViewPosMtxArray(), GetViewNrmMtxArray(),
+                       GetViewTexMtxArray(), GetByteCodeDrawOpa(), NULL,
+                       &mReplacement, drawMode);
+
+    CheckCallback_DRAW_OPA(CALLBACK_TIMING_C, param, pInfo);
+}
+
+void ScnMdl::ScnMdl_G3DPROC_DRAW_XLU(u32 param, void* pInfo) {
+    CheckCallback_DRAW_XLU(CALLBACK_TIMING_A, param, pInfo);
+
+    u32 drawMode = pInfo != NULL ? *static_cast<u32*>(pInfo) : GetDrawMode();
+
+    DrawResMdlDirectly(GetResMdl(), GetViewPosMtxArray(), GetViewNrmMtxArray(),
+                       GetViewTexMtxArray(), NULL, GetByteCodeDrawXlu(),
+                       &mReplacement, drawMode);
+
+    CheckCallback_DRAW_XLU(CALLBACK_TIMING_C, param, pInfo);
+}
+
+void ScnMdl::ScnMdl_G3DPROC_CALC_VTX(u32 param, void* pInfo) {
+
+    if (GetAnmObjShp() == NULL) {
+        return;
+    }
+
+    CalcVtx(GetResMdl(), GetAnmObjShp(), mReplacement.vtxPosTable,
+            mReplacement.vtxNrmTable, mReplacement.vtxClrTable);
+}
+
 void ScnMdl::G3dProc(u32 task, u32 param, void* pInfo) {
     if (IsG3dProcDisabled(task)) {
         return;
     }
 
     switch (task) {
-    case G3DPROC_GATHER_SCNOBJ:
+    case G3DPROC_GATHER_SCNOBJ: {
         ScnMdlSmpl_G3DPROC_GATHER_SCNOBJ(param,
                                          static_cast<IScnObjGather*>(pInfo));
         break;
+    }
 
     case G3DPROC_CALC_WORLD: {
-        ScnMdlSmpl_CalcPosture(param, static_cast<const math::MTX34*>(pInfo));
-
-        // Rebuild the visibility buffer when it is marked dirty and the
-        // refresh has not been suppressed.
-        if ((mFlagVisBuffer & VISBUFFER_NOT_REFRESH_NEEDED) == 0 &&
-            (mFlagVisBuffer & VISBUFFER_DIRTY) != 0) {
-            ResMdl mdl = GetResMdl();
-            u32 numNode = mdl.GetResNodeNumEntries();
-
-            if (mReplacement.visArray != NULL) {
-                u32 i = 0;
-                if (numNode != 0) {
-                    for (; i < numNode; i++) {
-                    ResNode node = mdl.GetResNode(i);
-                    bool visible;
-                    if (node.IsValid()) {
-                        visible = (node.ref().flags &
-                                   ResNodeData::FLAG_VISIBLE) != 0;
-                    } else {
-                        visible = false;
-                    }
-                    if (visible) {
-                        mReplacement.visArray[i] = 1;
-                    } else {
-                        mReplacement.visArray[i] = 0;
-                    }
-                    }
-                }
-            }
-            mFlagVisBuffer &= ~VISBUFFER_DIRTY;
-        }
-
-        // Apply the visibility animation result into the vis buffer (or the
-        // node flags when no buffer is present) and mark the buffer dirty.
-        if (GetAnmObjVis() != NULL) {
-            if (mReplacement.visArray != NULL) {
-                ResMdl mdl = GetResMdl();
-                ApplyVisAnmResult(mReplacement.visArray, mdl,
-                                  GetAnmObjVis());
-                mFlagVisBuffer |= VISBUFFER_DIRTY;
-            } else {
-                ResMdl mdl = GetResMdl();
-                ApplyVisAnmResult(mdl, GetAnmObjVis());
-            }
-        }
-
-        CheckCallback_CALC_WORLD(CALLBACK_TIMING_C, param, pInfo);
+        ScnMdl_G3DPROC_CALC_WORLD(param, static_cast<math::MTX34*>(pInfo));
         break;
     }
 
-    case G3DPROC_CALC_MAT:
+    case G3DPROC_CALC_MAT: {
         ScnMdl_G3DPROC_CALC_MAT(param, pInfo);
         break;
+    }
 
-    case G3DPROC_CALC_VIEW:
-        ScnMdlSmpl_G3DPROC_CALC_VIEW(param,
-                                     static_cast<const math::MTX34*>(pInfo));
+    case G3DPROC_CALC_VIEW: {
+        ScnMdlSmpl_G3DPROC_CALC_VIEW(param, static_cast<math::MTX34*>(pInfo));
         break;
+    }
 
-    case G3DPROC_DRAW_OPA:
-        CheckCallback_DRAW_OPA(CALLBACK_TIMING_A, param, pInfo);
-        DrawResMdlDirectly(
-            GetResMdl(), GetViewPosMtxArray(), GetViewNrmMtxArray(),
-            GetViewTexMtxArray(), GetByteCodeDrawOpa(), NULL,
-            &mReplacement,
-            (pInfo != NULL) ? *static_cast<const u32*>(pInfo) : GetDrawMode());
-        CheckCallback_DRAW_OPA(CALLBACK_TIMING_C, param, pInfo);
+    case G3DPROC_DRAW_OPA: {
+        ScnMdl_G3DPROC_DRAW_OPA(param, pInfo);
         break;
+    }
 
-    case G3DPROC_DRAW_XLU:
-        CheckCallback_DRAW_XLU(CALLBACK_TIMING_A, param, pInfo);
-        DrawResMdlDirectly(
-            GetResMdl(), GetViewPosMtxArray(), GetViewNrmMtxArray(),
-            GetViewTexMtxArray(), NULL, GetByteCodeDrawXlu(),
-            &mReplacement,
-            (pInfo != NULL) ? *static_cast<const u32*>(pInfo) : GetDrawMode());
-        CheckCallback_DRAW_XLU(CALLBACK_TIMING_C, param, pInfo);
+    case G3DPROC_DRAW_XLU: {
+        ScnMdl_G3DPROC_DRAW_XLU(param, pInfo);
         break;
+    }
 
-    case G3DPROC_UPDATEFRAME:
-        UpdateFrame();
+    case G3DPROC_UPDATEFRAME: {
+        ScnMdlSmpl_G3DPROC_UPDATEFRAME(param, pInfo);
+
         if (mpAnmObjShp != NULL) {
             mpAnmObjShp->UpdateFrame();
         }
         break;
+    }
 
-    case G3DPROC_CHILD_DETACHED:
+    case G3DPROC_CHILD_DETACHED: {
         RemoveAnmObj(static_cast<AnmObj*>(pInfo));
         break;
+    }
 
-    case G3DPROC_CALC_VTX:
-        if (mpAnmObjShp != NULL) {
-            CalcVtx(GetResMdl(), mpAnmObjShp, mReplacement.vtxPosTable,
-                    mReplacement.vtxNrmTable, mReplacement.vtxClrTable);
-        }
+    case G3DPROC_CALC_VTX: {
+        ScnMdl_G3DPROC_CALC_VTX(param, pInfo);
         break;
+    }
 
-    default:
+    default: {
         DefG3dProcScnLeaf(task, param, pInfo);
         break;
     }
+    }
+}
+
+void ScnMdl::CleanVisBuffer() {
+    ResMdl mdl = GetResMdl();
+    u32 nodeNum = mdl.GetResNodeNumEntries();
+
+    if (mReplacement.visArray != NULL) {
+        for (u32 i = 0; i < nodeNum; i++) {
+            if (mdl.GetResNode(i).IsVisible()) {
+                mReplacement.visArray[i] = true;
+            } else {
+                mReplacement.visArray[i] = false;
+            }
+        }
+    }
+
+    mFlagVisBuffer &= ~VISBUFFER_DIRTY;
 }
 
 } // namespace g3d

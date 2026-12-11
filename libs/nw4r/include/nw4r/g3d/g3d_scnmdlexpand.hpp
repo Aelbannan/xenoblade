@@ -15,9 +15,8 @@ public:
     static ScnMdlExpand* Construct(MEMAllocator* pAllocator, u32* pSize,
                                    u32 numChildren, ScnMdlSimple* pScnMdl);
 
-    ScnMdlExpand(MEMAllocator* pAllocator, ScnObj** ppObj, u32 capacity,
-                 ScnMdlSimple* pScnMdl)
-        : ScnGroup(pAllocator, ppObj, capacity), mpScnMdl(pScnMdl) {}
+    ScnMdlExpand(MEMAllocator* pAllocator, ScnObj** ppObj, u32* pNodeIDArray,
+                 u32 capacity, ScnMdlSimple* pScnMdl);
 
     virtual ~ScnMdlExpand();
 

@@ -682,31 +682,6 @@ namespace g3d {
 
 NW4R_G3D_RTTI_DEF(ScnRoot);
 
-// ScnRoot's base-chain check (ScnGroup, ScnObj, G3dObj) as a static helper,
-// same convention as scnObjBaseIsDerivedFrom / anmObjBaseIsDerivedFrom: the
-// inlined by-value helper boundary makes MWCC reload other at the ScnGroup
-// link and CSE the remaining comparisons, as retail does.
-static bool scnRootBaseIsDerivedFrom(G3dObj::TypeObj other) {
-    return other == ScnGroup::GetTypeObjStatic() ? true
-         : other == ScnObj::GetTypeObjStatic() ? true
-         : (other == G3dObj::GetTypeObjStatic());
-}
-
-bool ScnRoot::IsDerivedFrom(G3dObj::TypeObj other) const {
-    if (other == TypeObj(TYPE_NAME)) {
-        return true;
-    }
-    return scnRootBaseIsDerivedFrom(other);
-}
-
-const G3dObj::TypeObj ScnRoot::GetTypeObj() const {
-    return TypeObj(TYPE_NAME);
-}
-
-const char* ScnRoot::GetTypeName() const {
-    return GetTypeObj().GetTypeName();
-}
-
 
 } // namespace g3d
 } // namespace nw4r}

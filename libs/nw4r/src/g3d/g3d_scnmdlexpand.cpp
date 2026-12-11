@@ -38,31 +38,33 @@ ScnMdlExpand* ScnMdlExpand::Construct(MEMAllocator* pAllocator, u32* pSize,
     }
 
     if (pAllocator != NULL) {
-        pObj = static_cast<ScnMdlExpand*>(
-            detail::AllocFromAllocator(pAllocator, size));
+        u8* pBuffer = reinterpret_cast<u8*>(Alloc(pAllocator, size));
 
-        if (pObj == NULL) {
+        if (pBuffer == NULL) {
             return NULL;
         }
 
-        u8* pBytes = static_cast<u8*>(static_cast<void*>(pObj));
-        new (pObj) ScnMdlExpand(
+        pObj = new (pBuffer) ScnMdlExpand(
             pAllocator,
-            static_cast<ScnObj**>(
-                static_cast<void*>(pBytes + sizeof(ScnMdlExpand))),
-            numChildren, pScnMdl);
-
-        pObj->mpNodeIDArray =
-            static_cast<u32*>(static_cast<void*>(pBytes + ofsNodeID));
-
-        for (u32 i = 0; i < numChildren; i++) {
-            pObj->mpNodeIDArray[i] = INVALID_NODE_ID[0];
-        }
-
-        pScnMdl->G3dProc(G3dObj::G3DPROC_ATTACH_PARENT, 0, pObj);
+            reinterpret_cast<ScnObj**>(pBuffer + sizeof(ScnMdlExpand)),
+            reinterpret_cast<u32*>(pBuffer + ofsNodeID), numChildren,
+            pScnMdl);
     }
 
     return pObj;
+}
+
+ScnMdlExpand::ScnMdlExpand(MEMAllocator* pAllocator, ScnObj** ppObj,
+                           u32* pNodeIDArray, u32 capacity,
+                           ScnMdlSimple* pScnMdl)
+    : ScnGroup(pAllocator, ppObj, capacity),
+      mpScnMdl(pScnMdl),
+      mpNodeIDArray(pNodeIDArray) {
+    for (u32 i = 0; i < capacity; i++) {
+        mpNodeIDArray[i] = INVALID_NODE_ID[0];
+    }
+
+    pScnMdl->G3dProc(G3DPROC_ATTACH_PARENT, 0, this);
 }
 
 bool ScnMdlExpand::PushBack(ScnObj* pObj, u32 nodeID) {
@@ -200,21 +202,6 @@ void ScnMdlExpand::G3dProc(u32 task, u32 param, void* pInfo) {
 }
 
 NW4R_G3D_RTTI_DEF(ScnMdlExpand);
-
-bool ScnMdlExpand::IsDerivedFrom(G3dObj::TypeObj other) const {
-    return other == TypeObj(TYPE_NAME) ? true
-         : other == ScnGroup::GetTypeObjStatic() ? true
-         : other == ScnObj::GetTypeObjStatic() ? true
-         : (other == G3dObj::GetTypeObjStatic());
-}
-
-const G3dObj::TypeObj ScnMdlExpand::GetTypeObj() const {
-    return TypeObj(TYPE_NAME);
-}
-
-const char* ScnMdlExpand::GetTypeName() const {
-    return GetTypeObj().GetTypeName();
-}
 
 } // namespace g3d
 } // namespace nw4r

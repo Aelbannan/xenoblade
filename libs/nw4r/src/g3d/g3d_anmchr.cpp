@@ -3,26 +3,10 @@
 
 #include <harness_catalog.h>
 
-// Widened for the retail-symbol Bind below: AnmObjTexSrt's binding buffer is
-// protected and AnmObjTexSrtRes::mRes is private, and g3d_anmtexsrt.h is
-// outside this session's writable scope.
-#define private public
-#define protected public
 #include <nw4r/g3d.h>
-#undef private
-#undef protected
 
 namespace nw4r {
 namespace g3d {
-
-f32 AnmObjChrRes::GetFrame() const {
-    return GetFrm();
-}
-
-// Out-of-line dtor: the retail emits the three nested null-guards and the
-// G3dObj base-dtor call (delete flag 0); the inline header body would
-// short-circuit the chain.
-nw4r::g3d::AnmObjChrRes::~AnmObjChrRes() {}
 
 void AnmObjChrBlend::SetWeight(int idx, f32 weight) {
     mpWeightArray[idx] = weight;
@@ -37,73 +21,8 @@ NW4R_G3D_RTTI_DEF(AnmObjChrNode);
 NW4R_G3D_RTTI_DEF(AnmObjChrBlend);
 NW4R_G3D_RTTI_DEF(AnmObjChrRes);
 
-// AnmObj::IsDerivedFrom body (retail inlines the base chain into every
-// derived class; the 0x650/0x640 checks come from this helper's boundary).
-static bool anmObjBaseIsDerivedFrom(G3dObj::TypeObj other) {
-    if (other == AnmObj::GetTypeObjStatic()) {
-        return true;
-    }
-    if (other == G3dObj::GetTypeObjStatic()) {
-        return true;
-    }
-    return false;
-}
-
-bool AnmObjChr::IsDerivedFrom(G3dObj::TypeObj other) const {
-    if (other == TypeObj(TYPE_NAME)) {
-        return true;
-    }
-    return anmObjBaseIsDerivedFrom(other);
-}
-
-const G3dObj::TypeObj AnmObjChr::GetTypeObj() const {
-    return TypeObj(TYPE_NAME);
-}
-
-const char* AnmObjChr::GetTypeName() const {
-    return GetTypeObj().GetTypeName();
-}
 
 
-bool AnmObjChrNode::IsDerivedFrom(G3dObj::TypeObj other) const {
-    if (other == TypeObj(TYPE_NAME)) {
-        return true;
-    }
-    return AnmObjChr::IsDerivedFrom(other);
-}
-
-const G3dObj::TypeObj AnmObjChrNode::GetTypeObj() const {
-    return TypeObj(TYPE_NAME);
-}
-
-const char* AnmObjChrNode::GetTypeName() const {
-    return GetTypeObj().GetTypeName();
-}
-
-
-const G3dObj::TypeObj AnmObjChrBlend::GetTypeObj() const {
-    return TypeObj(TYPE_NAME);
-}
-
-const char* AnmObjChrBlend::GetTypeName() const {
-    return GetTypeObj().GetTypeName();
-}
-
-
-bool AnmObjChrRes::IsDerivedFrom(G3dObj::TypeObj other) const {
-    if (other == TypeObj(TYPE_NAME)) {
-        return true;
-    }
-    return AnmObjChr::IsDerivedFrom(other);
-}
-
-const G3dObj::TypeObj AnmObjChrRes::GetTypeObj() const {
-    return TypeObj(TYPE_NAME);
-}
-
-const char* AnmObjChrRes::GetTypeName() const {
-    return GetTypeObj().GetTypeName();
-}
 
 
 } // namespace g3d
@@ -507,183 +426,165 @@ namespace g3d {
 // rotation blends via quaternions under FLAG_USE_QUATERNION_ROTATION_BLEND,
 // otherwise rotation rows and the translation column blend linearly.
 const ChrAnmResult* AnmObjChrBlend::GetResult(ChrAnmResult* pResult, u32 idx) {
-    // First pass: collect contributing children and the total weight.
-    AnmObjChrRes* pFirst = NULL;
-    int count = 0;
-    f32 totalWeight = 0.0f;
+    AnmObjChrRes* pFirstChild = NULL;
+    int blendNum = 0;
+    f32 weightSum = 0.0f;
 
-    for (int i = 0; i < mChildrenArraySize; i++) {
-        AnmObjChrRes* pRes = mpChildrenArray[i];
+    for (u32 i = 0; static_cast<int>(i) < mChildrenArraySize; i++) {
         f32 weight = mpWeightArray[i];
+        AnmObjChrRes* pChild = mpChildrenArray[i];
 
-        if (pRes == NULL || weight == 0.0f ||
-            !pRes->TestExistence(idx)) {
+        if (pChild == NULL) {
             continue;
         }
 
-        if (pFirst == NULL) {
-            pFirst = pRes;
+        if (weight == 0.0f || !pChild->TestExistence(idx)) {
+            continue;
         }
 
-        totalWeight += weight;
-        count++;
+        blendNum++;
+        weightSum += weight;
+
+        if (pFirstChild == NULL) {
+            pFirstChild = pChild;
+        }
     }
 
-    if (count == 0) {
+    if (blendNum == 0) {
         pResult->flags = 0;
         return pResult;
     }
 
-    if (count == 1) {
-        return pFirst->GetResult(pResult, idx);
+    if (blendNum == 1) {
+        return pFirstChild->GetResult(pResult, idx);
     }
 
-    bool bQuatBlend = TestAnmFlag(FLAG_USE_QUATERNION_ROTATION_BLEND);
-    bool bAccurateScale = TestAnmFlag(FLAG_USE_ACCURATE_SCALE_BLEND);
+    bool useQuat = TestAnmFlag(FLAG_USE_QUATERNION_ROTATION_BLEND);
+    bool useAccScale = TestAnmFlag(FLAG_USE_ACCURATE_SCALE_BLEND);
 
-    f32 invTotal = math::FInv(totalWeight);
+    f32 esx = 0.0f;
+    f32 esy = 0.0f;
+    f32 esz = 0.0f;
+    math::QUAT rot(0.0f, 0.0f, 0.0f, 1.0f);
 
-    // Start from "everything": all flags kept, zero scale/matrix, identity quat.
-    pResult->flags = ~0u;
+    f32 addedWeight = 0.0f;
+    math::MTX33 firstRot;
+    f32 invWeightSum = math::FInv(weightSum);
+
+    pResult->flags = 0xFFFFFFFF;
     pResult->s.x = 0.0f;
     pResult->s.y = 0.0f;
     pResult->s.z = 0.0f;
-
     math::MTX34Zero(&pResult->rt);
 
-    math::QUAT accQuat(0.0f, 0.0f, 0.0f,
-                       1.0f);
-    math::MTX33 firstRot;
-    math::VEC3 logScale;
-    logScale.x = 0.0f;
-    logScale.y = 0.0f;
-    logScale.z = 0.0f;
-    f32 quatWeightSum = 0.0f;
-
     for (int i = 0; i < mChildrenArraySize; i++) {
-        AnmObjChrRes* pRes = mpChildrenArray[i];
+        ChrAnmResult resultBuf;
+
+        AnmObjChrRes* pChild = mpChildrenArray[i];
         f32 weight = mpWeightArray[i];
 
-        if (pRes == NULL || weight == 0.0f ||
-            !pRes->TestExistence(idx)) {
+        if (pChild == NULL || weight == 0.0f || !pChild->TestExistence(idx)) {
             continue;
         }
 
-        ChrAnmResult childResult;
-        const ChrAnmResult* pChild = pRes->GetResult(&childResult, idx);
-        u32 flags = pChild->flags;
+        const ChrAnmResult* pMyResult = pChild->GetResult(&resultBuf, idx);
 
-        f32 w = weight * invTotal;
+        f32 ratio = weight * invWeightSum;
+        u32 flags = pMyResult->flags;
 
-        if (!bAccurateScale) {
+        if (useAccScale) {
             if (!(flags & ChrAnmResult::FLAG_SCALE_ONE)) {
-                pResult->s.x += pChild->s.x * w;
-                pResult->s.y += pChild->s.y * w;
-                pResult->s.z += pChild->s.z * w;
-            } else {
-                pResult->s.x += w;
-                pResult->s.y += w;
-                pResult->s.z += w;
+                esx += ratio * math::FLog(pMyResult->s.x);
+                esy += ratio * math::FLog(pMyResult->s.y);
+                esz += ratio * math::FLog(pMyResult->s.z);
             }
         } else if (!(flags & ChrAnmResult::FLAG_SCALE_ONE)) {
-            // Domain-guarded log: non-positive child scales contribute the
-            // quiet NaN that nw4r::math::FLog returns.
-            logScale.x +=
-                w * (pChild->s.x > 0.0f
-                         ? math::detail::FLog(pChild->s.x)
-                         : NW4R_MATH_QNAN);
-            logScale.y +=
-                w * (pChild->s.y > 0.0f
-                         ? math::detail::FLog(pChild->s.y)
-                         : NW4R_MATH_QNAN);
-            logScale.z +=
-                w * (pChild->s.z > 0.0f
-                         ? math::detail::FLog(pChild->s.z)
-                         : NW4R_MATH_QNAN);
+            pResult->s.x += pMyResult->s.x * ratio;
+            pResult->s.y += pMyResult->s.y * ratio;
+            pResult->s.z += pMyResult->s.z * ratio;
+        } else {
+            pResult->s.x += ratio;
+            pResult->s.y += ratio;
+            pResult->s.z += ratio;
         }
 
-        if (bQuatBlend) {
+        if (useQuat) {
             math::QUAT q;
 
-            if (flags & ChrAnmResult::FLAG_ROT_ZERO) {
+            if (!(flags & ChrAnmResult::FLAG_ROT_ZERO)) {
+                math::MTX34ToQUAT(&q, &pMyResult->rt);
+            } else {
                 q.x = 0.0f;
                 q.y = 0.0f;
                 q.z = 0.0f;
                 q.w = 1.0f;
-            } else {
-                math::MTX34ToQUAT(&q, &pChild->rt);
             }
 
-            quatWeightSum += weight;
-            C_QUATSlerp(&accQuat, &q, &accQuat,
-                        weight * math::FInv(quatWeightSum));
+            addedWeight += weight;
+            f32 invAddedWeight = math::FInv(addedWeight);
+
+            f32 t = weight * invAddedWeight;
+            math::C_QUATSlerp(&rot, &rot, &q, t);
+        } else if (!(flags & ChrAnmResult::FLAG_ROT_ZERO)) {
+            if (i == 0) {
+                firstRot._00 = pMyResult->rt._00;
+                firstRot._01 = pMyResult->rt._01;
+                firstRot._02 = pMyResult->rt._02;
+                firstRot._10 = pMyResult->rt._10;
+                firstRot._11 = pMyResult->rt._11;
+                firstRot._12 = pMyResult->rt._12;
+                firstRot._20 = pMyResult->rt._20;
+                firstRot._21 = pMyResult->rt._21;
+                firstRot._22 = pMyResult->rt._22;
+            }
+            pResult->rt._00 += pMyResult->rt._00 * ratio;
+            pResult->rt._01 += pMyResult->rt._01 * ratio;
+            pResult->rt._02 += pMyResult->rt._02 * ratio;
+
+            pResult->rt._10 += pMyResult->rt._10 * ratio;
+            pResult->rt._11 += pMyResult->rt._11 * ratio;
+            pResult->rt._12 += pMyResult->rt._12 * ratio;
         } else {
-            if (!(flags & ChrAnmResult::FLAG_ROT_ZERO)) {
-                if (i == 0) {
-                    firstRot._00 = pChild->rt._00;
-                    firstRot._01 = pChild->rt._01;
-                    firstRot._02 = pChild->rt._02;
-                    firstRot._10 = pChild->rt._10;
-                    firstRot._11 = pChild->rt._11;
-                    firstRot._12 = pChild->rt._12;
-                    firstRot._20 = pChild->rt._20;
-                    firstRot._21 = pChild->rt._21;
-                    firstRot._22 = pChild->rt._22;
-                }
-
-                pResult->rt._00 += pChild->rt._00 * w;
-                pResult->rt._01 += pChild->rt._01 * w;
-                pResult->rt._02 += pChild->rt._02 * w;
-                pResult->rt._10 += pChild->rt._10 * w;
-                pResult->rt._11 += pChild->rt._11 * w;
-                pResult->rt._12 += pChild->rt._12 * w;
-            } else {
-                if (i == 0) {
-                    math::MTX33Identity(&firstRot);
-                }
-
-                pResult->rt._00 += w;
-                pResult->rt._11 += w;
+            if (i == 0) {
+                math::MTX33Identity(&firstRot);
             }
+            pResult->rt._00 += ratio;
+            pResult->rt._11 += ratio;
         }
 
         if (!(flags & ChrAnmResult::FLAG_TRANS_ZERO)) {
-            pResult->rt._03 += pChild->rt._03 * w;
-            pResult->rt._13 += pChild->rt._13 * w;
-            pResult->rt._23 += pChild->rt._23 * w;
+            pResult->rt._03 += pMyResult->rt._03 * ratio;
+            pResult->rt._13 += pMyResult->rt._13 * ratio;
+            pResult->rt._23 += pMyResult->rt._23 * ratio;
         }
 
         pResult->flags &= flags;
     }
 
-    if (bAccurateScale) {
-        pResult->s.x = math::FExp(logScale.x);
-        pResult->s.y = math::FExp(logScale.y);
-        pResult->s.z = math::FExp(logScale.z);
+    if (useAccScale) {
+        pResult->s.x = math::FExp(esx);
+        pResult->s.y = math::FExp(esy);
+        pResult->s.z = math::FExp(esz);
     }
 
-    if (bQuatBlend) {
-        // Rebuild the rotation from the blended quaternion, keeping translation.
-        math::VEC3 trans(pResult->rt._03, pResult->rt._13, pResult->rt._23);
-        math::QUATToMTX34(&pResult->rt, &accQuat);
-        pResult->rt._03 = trans.x;
-        pResult->rt._13 = trans.y;
-        pResult->rt._23 = trans.z;
+    if (useQuat) {
+        Vec t;
+        t.x = pResult->rt._03;
+        t.y = pResult->rt._13;
+        t.z = pResult->rt._23;
+
+        math::QUATToMTX34(&pResult->rt, &rot);
+
+        pResult->rt._03 = t.x;
+        pResult->rt._13 = t.y;
+        pResult->rt._23 = t.z;
     } else {
-        // Re-orthogonalize the blended rotation rows; fall back to the first
-        // child's raw rotation when a row degenerated to zero length.
-        Vec* pRow0 = reinterpret_cast<Vec*>(&pResult->rt._00);
-        Vec* pRow1 = reinterpret_cast<Vec*>(&pResult->rt._10);
-        Vec* pRow2 = reinterpret_cast<Vec*>(&pResult->rt._20);
+        math::VEC3* pV0 = reinterpret_cast<math::VEC3* >(&pResult->rt._00);
+        math::VEC3* pV1 = reinterpret_cast<math::VEC3* >(&pResult->rt._10);
+        math::VEC3* pV2 = reinterpret_cast<math::VEC3* >(&pResult->rt._20);
+        math::VEC3Cross(pV2, pV0, pV1);
 
-        PSVECCrossProduct(pRow0, pRow1, pRow2);
-
-        f32 lenSq0 = pRow0->x * pRow0->x + pRow0->y * pRow0->y +
-                     pRow0->z * pRow0->z;
-        f32 lenSq2 = pRow2->x * pRow2->x + pRow2->y * pRow2->y +
-                     pRow2->z * pRow2->z;
-
-        if (lenSq0 == 0.0f || lenSq2 == 0.0f) {
+        if (math::VEC3LenSq(pV0) == 0.f || math::VEC3LenSq(pV2) == 0.f) {
             pResult->rt._00 = firstRot._00;
             pResult->rt._01 = firstRot._01;
             pResult->rt._02 = firstRot._02;
@@ -694,9 +595,9 @@ const ChrAnmResult* AnmObjChrBlend::GetResult(ChrAnmResult* pResult, u32 idx) {
             pResult->rt._21 = firstRot._21;
             pResult->rt._22 = firstRot._22;
         } else {
-            PSVECNormalize(pRow0, pRow0);
-            PSVECNormalize(pRow2, pRow2);
-            PSVECCrossProduct(pRow2, pRow0, pRow1);
+            math::VEC3Normalize(pV0, pV0);
+            math::VEC3Normalize(pV2, pV2);
+            math::VEC3Cross(pV1, pV2, pV0);
         }
     }
 
@@ -711,38 +612,47 @@ const ChrAnmResult* AnmObjChrBlend::GetResult(ChrAnmResult* pResult, u32 idx) {
 namespace nw4r {
 namespace g3d {
 
-// Constructor chain: AnmObjChr base installs the construction vtable and runs
-// a *virtual* Release() (clears every binding entry); FrameCtrl picks up
-// [0, numFrame) driven by the resource's play-policy table.
+// Retail-stripped (always inlined); defined ahead of its callers.
+inline void AnmObjChrRes::UpdateCache() {
+    f32 frame = GetFrm();
+
+    for (u32 i = 0; i < mNumBinding; i++) {
+        u16 bind = mpBinding[i];
+
+        if (!(bind & BINDING_UNDEFINED)) {
+            u32 id = bind & BINDING_ID_MASK;
+            mRes.GetAnmResult(&mpResultCache[id], id, frame);
+        }
+    }
+}
+
 inline AnmObjChrRes::AnmObjChrRes(MEMAllocator* pAllocator, ResAnmChr chr,
                                   u16* pBindingBuf, int numBinding,
                                   ChrAnmResult* pCacheBuf)
     : AnmObjChr(pAllocator, pBindingBuf, numBinding),
-      FrameCtrl(0.0f, static_cast<f32>(static_cast<int>(chr.ref().info.numFrame)),
-                GetAnmPlayPolicy(chr.GetAnmPolicy())),
-      mRes(chr), mpResultCache(pCacheBuf) {}
+      FrameCtrl(0.0f, chr.GetNumFrame(), GetAnmPlayPolicy(chr.GetAnmPolicy())),
+      mRes(chr), mpResultCache(pCacheBuf) {
+    if (mpResultCache != NULL) {
+        UpdateCache();
+    }
+}
 
-// Layout of the allocation: [object][result cache][binding table]. The cache
-// region only exists when `cache` is set, and its entry count comes from the
-// chr resource's node count.
 AnmObjChrRes* AnmObjChrRes::Construct(MEMAllocator* pAllocator, u32* pSize,
                                       ResAnmChr chr, ResMdl mdl, bool cache) {
     if (!chr.IsValid() || !mdl.IsValid()) {
         return NULL;
     }
 
-    // Result cache exists only when requested; sized by the chr node count.
-    u16 numNode = chr.ref().info.numNode;
+    int numAnim = chr.GetNumNode();
+    int numMat = mdl.GetResNodeNumEntries();
 
-    int numBinding = mdl.GetResNodeNumEntries();
+    int bindNum = numMat;
+    int cacheNum = cache ? numAnim : 0;
 
-    // Branchless "cache ? numNode : 0" select, matching retail's neg/or/srawi/and
-    // nonzero-test idiom.
-    u32 numCache = numNode & ((-cache | cache) >> 31);
+    u32 bindSize = bindNum * sizeof(u16);
+    u32 cacheSize = cacheNum * sizeof(ChrAnmResult);
 
-    u32 resultOfs = numCache * sizeof(ChrAnmResult);
-    u32 size = resultOfs + numBinding * sizeof(u16) + sizeof(AnmObjChrRes);
-
+    u32 size = bindSize + cacheSize + sizeof(AnmObjChrRes);
     if (pSize != NULL) {
         *pSize = size;
     }
@@ -751,54 +661,20 @@ AnmObjChrRes* AnmObjChrRes::Construct(MEMAllocator* pAllocator, u32* pSize,
         return NULL;
     }
 
-    void* pBuffer = MEMAllocFromAllocator(pAllocator, size);
-
+    u8* pBuffer = reinterpret_cast<u8*>(Alloc(pAllocator, size));
     if (pBuffer == NULL) {
         return NULL;
     }
 
-    char* pBase = static_cast<char*>(pBuffer);
-
     ChrAnmResult* pCacheBuf =
-        cache ? reinterpret_cast<ChrAnmResult*>(pBase + sizeof(AnmObjChrRes))
+        cache ? reinterpret_cast<ChrAnmResult*>(pBuffer + sizeof(AnmObjChrRes))
               : NULL;
 
-    char* pBindOfs = pBase + resultOfs;
-    u16* pBindingBuf = reinterpret_cast<u16*>(pBindOfs + sizeof(AnmObjChrRes));
+    u16* pBindingBuf = reinterpret_cast<u16*>(
+        cacheSize + (pBuffer + sizeof(AnmObjChrRes)));
 
-    AnmObjChrRes* pAnm = new (pBase)
-        AnmObjChrRes(pAllocator, chr, pBindingBuf, numBinding, pCacheBuf);
-
-    // Fill the freshly allocated cache: every defined binding gets its
-    // ChrAnmResult evaluated once at the start frame.
-    if (pAnm->mpResultCache != NULL) {
-        f32 f = pAnm->GetFrm();
-        for (u32 i = 0, ofs = 0; i < (u32)pAnm->mNumBinding; ofs += (u32)sizeof(u16), i++) {
-            u16 binding = *(const u16*)(reinterpret_cast<const u8*>(pAnm->mpBinding) + ofs);
-            if (!(binding & BINDING_UNDEFINED)) {
-                u32 id = binding & BINDING_ID_MASK;
-                pAnm->mRes.GetAnmResult(&pAnm->mpResultCache[id], id, f);
-            }
-        }
-    }
-
-    return pAnm;
-}
-
-// Refresh every cached ChrAnmResult from the current frame.
-void AnmObjChrRes::UpdateCache() {
-    if (mpResultCache != NULL) {
-        f32 f = GetFrm();
-        // Explicit byte-offset IV keeps MWCC from deriving its own temp,
-        // which would steal the first callee-saved register.
-        for (u32 i = 0, ofs = 0; i < (u32)mNumBinding; ofs += (u32)sizeof(u16), i++) {
-            u16 binding = *(const u16*)(reinterpret_cast<const u8*>(mpBinding) + ofs);
-            if (!(binding & BINDING_UNDEFINED)) {
-                u32 id = binding & BINDING_ID_MASK;
-                mRes.GetAnmResult(&mpResultCache[id], id, f);
-            }
-        }
-    }
+    return new (pBuffer)
+        AnmObjChrRes(pAllocator, chr, pBindingBuf, bindNum, pCacheBuf);
 }
 
 } // namespace g3d
@@ -806,97 +682,37 @@ void AnmObjChrRes::UpdateCache() {
 
 namespace nw4r {
 namespace g3d {
-
-// G3dProc: ATTACH stores the parent, UPDATEFRAME tail-dispatches the
-// vtable slot, DETACH_PARENT clears the parent.
-void AnmObjChrRes::G3dProc(u32 task, u32 param, void* pInfo) {
-    switch ((int)task) {
-    case G3DPROC_UPDATEFRAME:
-        UpdateFrame();
-        break;
-    case G3DPROC_DETACH_PARENT:
-        SetParent(NULL);
-        break;
-    case G3DPROC_ATTACH_PARENT:
-        SetParent(static_cast<G3dObj*>(pInfo));
-        break;
-    default:
-        break;
-    }
-}
 
 void AnmObjChrRes::SetFrame(f32 frame) {
     SetFrm(frame);
 
     if (mpResultCache != NULL) {
-        f32 f = GetFrm();
-        // Explicit byte-offset IV keeps MWCC from deriving its own temp,
-        // which would steal the first callee-saved register.
-        for (u32 i = 0, ofs = 0; i < (u32)mNumBinding; ofs += (u32)sizeof(u16), i++) {
-            u16 binding = *(const u16*)(reinterpret_cast<const u8*>(mpBinding) + ofs);
-            if (!(binding & BINDING_UNDEFINED)) {
-                u32 id = binding & BINDING_ID_MASK;
-                mRes.GetAnmResult(&mpResultCache[id], id, f);
-            }
-        }
+        UpdateCache();
     }
 }
 
-} // namespace g3d
-} // namespace nw4r
-
-
-
-namespace nw4r {
-namespace g3d {
+f32 AnmObjChrRes::GetFrame() const {
+    return GetFrm();
+}
 
 void AnmObjChrRes::SetUpdateRate(f32 rate) {
     SetRate(rate);
 
-    // Only refresh the cache when the rate returns to exactly 1.0f.
-    if (0.0f == rate) {
-        if (mpResultCache != NULL) {
-            f32 f = GetFrm();
-            // Explicit byte-offset IV keeps MWCC from deriving its own temp,
-            // which would steal the first callee-saved register.
-            for (u32 i = 0, ofs = 0; i < (u32)mNumBinding; ofs += (u32)sizeof(u16), i++) {
-                u16 binding = *(const u16*)(reinterpret_cast<const u8*>(mpBinding) + ofs);
-                if (!(binding & BINDING_UNDEFINED)) {
-                    u32 id = binding & BINDING_ID_MASK;
-                    mRes.GetAnmResult(&mpResultCache[id], id, f);
-                }
-            }
-        }
+    if (rate == 0.0f && mpResultCache != NULL) {
+        UpdateCache();
     }
 }
-
-} // namespace g3d
-} // namespace nw4r
-
-
-
-namespace nw4r {
-namespace g3d {
 
 f32 AnmObjChrRes::GetUpdateRate() const {
     return GetRate();
 }
 
 void AnmObjChrRes::UpdateFrame() {
-    if (0.0f != GetRate()) {
+    if (GetRate() != 0.0f) {
         UpdateFrm();
 
         if (mpResultCache != NULL) {
-            f32 f = GetFrm();
-            // Explicit byte-offset IV keeps MWCC from deriving its own temp,
-            // which would steal the first callee-saved register.
-            for (u32 i = 0, ofs = 0; i < (u32)mNumBinding; ofs += (u32)sizeof(u16), i++) {
-                u16 binding = *(const u16*)(reinterpret_cast<const u8*>(mpBinding) + ofs);
-                if (!(binding & BINDING_UNDEFINED)) {
-                    u32 id = binding & BINDING_ID_MASK;
-                    mRes.GetAnmResult(&mpResultCache[id], id, f);
-                }
-            }
+            UpdateCache();
         }
     }
 }
@@ -946,88 +762,73 @@ bool AnmObjChrRes::Bind(ResMdl mdl) {
 namespace nw4r {
 namespace g3d {
 
-// Mirrors the retail inline accessor shape (cf. ResAnmChr::GetNodeAnmIndex):
-// evaluating the name argument before the inlined dictionary lookup reproduces
-// retail's temp evaluation/home ordering.
-inline s32 GetTexSrtMatAnmIndex(const ResAnmTexSrt& srt, const ResName name) {
-    return srt.ofs_to_obj<ResDic>(srt.ref().toTexSrtDataDic).GetIndex(name);
+namespace {
+
+u32 GetPartialNodeEndId(const ResMdl mdl, u32 target) {
+    ResNode targetNode = mdl.GetResNode(target);
+    ResNode node = targetNode;
+
+    ResNode endNode = node.GetNextSibling();
+    while (!endNode.IsValid()) {
+        node = node.GetParentNode();
+        if (!node.IsValid()) {
+            break;
+        }
+
+        endNode = node.GetNextSibling();
+    }
+
+    if (endNode.IsValid()) {
+        return endNode.GetID();
+    }
+
+    return mdl.GetResNodeNumEntries();
 }
 
-} // namespace g3d
-} // namespace nw4r
+} // namespace
 
-// AnmObjTexSrtRes::Bind(mdl, target, option): the 3-argument overload
-// declared by g3d_anmtexsrt.h. BIND_PARTIAL binds the target node and all
-// siblings up to the depth-first successor; BIND_ONE binds just the target.
-// Each successful match writes the animation index into mpBinding and sets
-// the bound animation flag.
-bool nw4r::g3d::AnmObjTexSrtRes::Bind(
-    const ResMdl mdl, u32 target, AnmObjChr::BindOption option) {
-    using namespace nw4r::g3d;
-
-    bool bound = false;
+bool AnmObjChrRes::Bind(const ResMdl mdl, u32 target, BindOption option) {
+    bool success = false;
 
     switch (option) {
-    case AnmObjChr::BIND_PARTIAL: {
-        const ResMdl res = mdl;
+    case BIND_PARTIAL: {
+        u32 bindBegin = target;
+        u32 bindEnd = GetPartialNodeEndId(mdl, bindBegin);
 
-        // Bind range extends up to (excluding) the depth-first successor of
-        // node `target`; the successor is found by walking up the parent
-        // chain until some ancestor has a next sibling.
-        ResNode node = res.GetResNode(target);
-        ResNode next = node.ofs_to_obj<ResNode>(node.ref().toNextSibling);
-
-        while (!next.IsValid()) {
-            node = node.ofs_to_obj<ResNode>(node.ref().toParentNode);
-
-            if (!node.IsValid()) {
-                break;
-            }
-
-            next = node.ofs_to_obj<ResNode>(node.ref().toNextSibling);
-        }
-
-        u32 num = next.IsValid() ? next.GetID() : res.GetResNodeNumEntries();
-
-        // Byte-offset induction variables mirror retail's strength reduction
-        // (separate halfword-offset counter kept alongside i).
-        for (u32 i = target, ofs = target * sizeof(u16); i < num;
-             ofs += sizeof(u16), i++) {
+        for (u32 i = bindBegin; i < bindEnd; i++) {
             ResNode node = mdl.GetResNode(i);
-            const void* pRaw = node.GetResName().ptr();
+            ResName name = node.GetResName();
 
-            s32 idx = GetTexSrtMatAnmIndex(this->mRes, node.GetResName());
-
-            if (idx != -1) {
-                bound = true;
-                *(u16*)(reinterpret_cast<u8*>(this->mpBinding) + ofs) =
-                    (u16)idx;
+            int id = mRes.GetNodeAnmIndex(name);
+            if (id != ResDic::NOT_FOUND) {
+                mpBinding[i] = static_cast<u16>(id);
+                success = true;
             }
         }
+
         break;
     }
 
-    case AnmObjChr::BIND_ONE: {
+    case BIND_ONE: {
         ResNode node = mdl.GetResNode(target);
-        const void* pRaw = node.GetResName().ptr();
+        ResName name = node.GetResName();
 
-        s32 idx = GetTexSrtMatAnmIndex(this->mRes, node.GetResName());
-
-        if (idx != -1) {
-            bound = true;
-            *(u16*)(reinterpret_cast<u8*>(this->mpBinding) +
-                    target * sizeof(u16)) = (u16)idx;
+        int id = mRes.GetNodeAnmIndex(name);
+        if (id != ResDic::NOT_FOUND) {
+            mpBinding[target] = static_cast<u16>(id);
+            success = true;
         }
         break;
     }
+
+    default: {
+        break;
+    }
     }
 
-    this->SetAnmFlag(AnmObj::FLAG_ANM_BOUND, true);
-    return bound;
+    SetAnmFlag(FLAG_ANM_BOUND, true);
+    return success;
 }
-
-namespace nw4r {
-namespace g3d {
 
 // BIND_ONE clears the single entry `target`; BIND_PARTIAL clears every entry
 // from `target` up to (excluding) the depth-first successor of node `target`
@@ -1088,32 +889,21 @@ const ChrAnmResult* AnmObjChrRes::GetResult(ChrAnmResult* pResult,
     return pResult;
 }
 
-} // namespace g3d
-} // namespace nw4r
-
-
-
-
-namespace nw4r {
-namespace g3d {
-
-// Retail inlines the full base chain into this function; calling the base
-// member reproduces the staggered register allocation of the inline expansion.
-bool AnmObjChrBlend::IsDerivedFrom(G3dObj::TypeObj other) const {
-    if (other == GetTypeObjStatic()) {
-        return true;
+void AnmObjChrRes::G3dProc(u32 task, u32 param, void* pInfo) {
+    switch (task) {
+    case G3DPROC_UPDATEFRAME:
+        UpdateFrame();
+        break;
+    case G3DPROC_DETACH_PARENT:
+        SetParent(NULL);
+        break;
+    case G3DPROC_ATTACH_PARENT:
+        SetParent(static_cast<G3dObj*>(pInfo));
+        break;
+    default:
+        break;
     }
-    return AnmObjChrNode::IsDerivedFrom(other);
 }
-
-// AnmObjChrBlend dtor: retail emits an out-of-line copy of the header's
-// inline (empty) dtor body with the AnmObjChrNode base-dtor chain inlined
-// (vtable store, DetachAll, G3dObj base dtor). No legal out-of-line
-// redefinition exists while the header declares the body inline, so this
-// stub only keeps the retail symbol linkable; the residual is the missing
-// inlined chain (blocked by the header, not by the body).
-void __dt__Q34nw4r3g3d14AnmObjChrBlendFv(void) {}
-
 
 } // namespace g3d
 } // namespace nw4r

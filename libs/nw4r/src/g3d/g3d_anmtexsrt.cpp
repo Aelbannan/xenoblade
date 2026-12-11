@@ -12,54 +12,9 @@ bool AnmObjTexSrt::TestExistence(u32 idx) const {
     return (mpBinding[idx] & (BINDING_INVALID | BINDING_UNDEFINED)) == 0;
 }
 
-f32 AnmObjTexSrtRes::GetFrame() const {
-    return GetFrm();
-}
-
-f32 AnmObjTexSrtRes::GetUpdateRate() const {
-    return GetRate();
-}
 
 NW4R_G3D_RTTI_DEF(AnmObjTexSrt);
 NW4R_G3D_RTTI_DEF(AnmObjTexSrtRes);
-
-// AnmObj::IsDerivedFrom body (retail inlines the base chain into every
-// derived class; the 0x650/0x640 checks come from this helper's boundary).
-static bool anmObjBaseIsDerivedFrom(G3dObj::TypeObj other) {
-    if (other == AnmObj::GetTypeObjStatic()) {
-        return true;
-    }
-    if (other == G3dObj::GetTypeObjStatic()) {
-        return true;
-    }
-    return false;
-}
-
-bool AnmObjTexSrt::IsDerivedFrom(G3dObj::TypeObj other) const {
-    if (other == TypeObj(TYPE_NAME)) {
-        return true;
-    }
-    return anmObjBaseIsDerivedFrom(other);
-}
-
-bool AnmObjTexSrtRes::IsDerivedFrom(G3dObj::TypeObj other) const {
-    if (other == TypeObj(TYPE_NAME)) {
-        return true;
-    }
-    return AnmObjTexSrt::IsDerivedFrom(other);
-}
-
-const G3dObj::TypeObj AnmObjTexSrtRes::GetTypeObj() const {
-    return TypeObj(TYPE_NAME);
-}
-
-const char* AnmObjTexSrtRes::GetTypeName() const {
-    return GetTypeObj().GetTypeName();
-}
-
-const char* AnmObjTexSrtOverride::GetTypeName() const {
-    return GetTypeObj().GetTypeName();
-}
 
 
 } // namespace g3d
@@ -94,12 +49,12 @@ void AnmObjTexSrt::DetachAll() {}
 namespace nw4r {
 namespace g3d {
 
-// u16 -> f32 through a signed int, matching retail's biased-magic
-// signed-int->double sequence (0x4330000080000000).
-static inline f32 AnmTexSrtConvU16ToF(u16 v) {
-    return static_cast<f32>(static_cast<int>(v));
-}
-
+/******************************************************************************
+ *
+ * AnmObjTexSrt
+ *
+ ******************************************************************************/
+// Retail has no out-of-line ctor: it is expanded inside Construct.
 inline AnmObjTexSrt::AnmObjTexSrt(MEMAllocator* pAllocator, u16* pBindingBuf,
                                   int numBinding)
     : AnmObj(pAllocator, NULL), mNumBinding(numBinding),
@@ -107,46 +62,54 @@ inline AnmObjTexSrt::AnmObjTexSrt(MEMAllocator* pAllocator, u16* pBindingBuf,
     Release();
 }
 
+/******************************************************************************
+ *
+ * AnmObjTexSrtRes
+ *
+ ******************************************************************************/
+// Retail-stripped (always inlined); defined ahead of its callers.
+inline void AnmObjTexSrtRes::UpdateCache() {
+    f32 frame = GetFrm();
+
+    for (u32 i = 0; i < mNumBinding; i++) {
+        u16 bind = mpBinding[i];
+
+        if (!(bind & BINDING_UNDEFINED)) {
+            u32 id = bind & BINDING_ID_MASK;
+            mRes.GetAnmResult(&mpResultCache[id], id, frame);
+        }
+    }
+}
+
 inline AnmObjTexSrtRes::AnmObjTexSrtRes(MEMAllocator* pAllocator,
-                                        ResAnmTexSrt srt, u16* pBindingBuf,
+                                        ResAnmTexSrt pat, u16* pBindingBuf,
                                         int numBinding,
                                         TexSrtAnmResult* pCacheBuf)
     : AnmObjTexSrt(pAllocator, pBindingBuf, numBinding),
-      FrameCtrl(0.0f, AnmTexSrtConvU16ToF(srt.ref().info.numFrame),
-                GetAnmPlayPolicy(srt.GetAnmPolicy())),
-      mRes(srt), mpResultCache(pCacheBuf) {}
-
-} // namespace g3d
-} // namespace nw4r
-
-namespace nw4r {
-namespace g3d {
+      FrameCtrl(0.0f, pat.GetNumFrame(), GetAnmPlayPolicy(pat.GetAnmPolicy())),
+      mRes(pat), mpResultCache(pCacheBuf) {
+    if (mpResultCache != NULL) {
+        UpdateCache();
+    }
+}
 
 AnmObjTexSrtRes* AnmObjTexSrtRes::Construct(MEMAllocator* pAllocator,
-                                            u32* pSize, ResAnmTexSrt srt,
+                                            u32* pSize, ResAnmTexSrt pat,
                                             ResMdl mdl, bool cache) {
-    if (!srt.IsValid() || !mdl.IsValid()) {
+    if (!pat.IsValid() || !mdl.IsValid()) {
         return NULL;
     }
 
-    u16 numMat = srt.ref().info.numMaterial;
-    int numBinding = mdl.GetResMatNumEntries();
+    int numAnim = pat.GetNumMaterial();
+    int numMat = mdl.GetResMatNumEntries();
 
-    // Pointer locals declared first (MWCC birth-order register coloring).
-    void* pBuffer;
-    char* pBase;
-    TexSrtAnmResult* pCacheBuf;
-    u16* pBindingBuf;
-    AnmObjTexSrtRes* pAnm;
+    int bindNum = numMat;
+    int cacheNum = cache ? numAnim : 0;
 
-    // Branchless "cache ? numMat : 0" select, matching retail's neg/or/srawi/and
-    // nonzero-test idiom.
-    u32 numCache = numMat & ((-cache | cache) >> 31);
+    u32 bindSize = bindNum * sizeof(u16);
+    u32 cacheSize = cacheNum * sizeof(TexSrtAnmResult);
 
-    u32 resultOfs = numCache * sizeof(TexSrtAnmResult);
-    u32 size =
-        resultOfs + (u32)numBinding * sizeof(u16) + sizeof(AnmObjTexSrtRes);
-
+    u32 size = bindSize + cacheSize + sizeof(AnmObjTexSrtRes);
     if (pSize != NULL) {
         *pSize = size;
     }
@@ -155,82 +118,56 @@ AnmObjTexSrtRes* AnmObjTexSrtRes::Construct(MEMAllocator* pAllocator,
         return NULL;
     }
 
-    pBuffer = MEMAllocFromAllocator(pAllocator, size);
-
+    u8* pBuffer = reinterpret_cast<u8*>(Alloc(pAllocator, size));
     if (pBuffer == NULL) {
         return NULL;
     }
 
-    pBase = static_cast<char*>(pBuffer);
-
-    pCacheBuf =
-        cache ? reinterpret_cast<TexSrtAnmResult*>(pBase +
+    TexSrtAnmResult* pCacheBuf =
+        cache ? reinterpret_cast<TexSrtAnmResult*>(pBuffer +
                                                    sizeof(AnmObjTexSrtRes))
               : NULL;
 
-    pBindingBuf = reinterpret_cast<u16*>(pBase + resultOfs +
-                                         sizeof(AnmObjTexSrtRes));
+    u16* pBindingBuf = reinterpret_cast<u16*>(
+        cacheSize + (pBuffer + sizeof(AnmObjTexSrtRes)));
 
-    pAnm = new (pBase) AnmObjTexSrtRes(pAllocator, srt, pBindingBuf, numBinding,
-                                       pCacheBuf);
-
-    // Fill the freshly allocated cache: every defined binding gets its
-    // TexSrtAnmResult evaluated once at the start frame.
-    if (pCacheBuf != NULL) {
-        f32 f = pAnm->GetFrm();
-        for (u32 i = 0, ofs = 0; i < (u32)pAnm->mNumBinding;
-             ofs += (u32)sizeof(u16), i++) {
-            u16 binding =
-                *(const u16*)(reinterpret_cast<const u8*>(pAnm->mpBinding) + ofs);
-            if (!(binding & BINDING_UNDEFINED)) {
-                u32 id = binding & BINDING_ID_MASK;
-                pAnm->mRes.GetAnmResult(&pAnm->mpResultCache[id], id, f);
-            }
-        }
-    }
-
-    return pAnm;
-}
-
-} // namespace g3d
-} // namespace nw4r
-
-namespace nw4r {
-namespace g3d {
-
-void AnmObjTexSrtRes::UpdateCache() {
-    if (mpResultCache != NULL) {
-        f32 f = GetFrm();
-        for (u32 i = 0; i < (u32)mNumBinding; i++) {
-            u16 binding = mpBinding[i];
-            if (!(binding & BINDING_UNDEFINED)) {
-                u32 id = binding & BINDING_ID_MASK;
-                mRes.GetAnmResult(&mpResultCache[id], id, f);
-            }
-        }
-    }
+    return new (pBuffer)
+        AnmObjTexSrtRes(pAllocator, pat, pBindingBuf, bindNum, pCacheBuf);
 }
 
 void AnmObjTexSrtRes::SetFrame(f32 frame) {
     SetFrm(frame);
-    UpdateCache();
+
+    if (mpResultCache != NULL) {
+        UpdateCache();
+    }
+}
+
+f32 AnmObjTexSrtRes::GetFrame() const {
+    return GetFrm();
 }
 
 void AnmObjTexSrtRes::SetUpdateRate(f32 rate) {
     SetRate(rate);
 
-    if (0.0f == rate) {
+    if (rate == 0.0f && mpResultCache != NULL) {
         UpdateCache();
     }
+}
+
+f32 AnmObjTexSrtRes::GetUpdateRate() const {
+    return GetRate();
 }
 
 void AnmObjTexSrtRes::UpdateFrame() {
-    if (0.0f != GetRate()) {
+    if (GetRate() != 0.0f) {
         UpdateFrm();
-        UpdateCache();
+
+        if (mpResultCache != NULL) {
+            UpdateCache();
+        }
     }
 }
-
 } // namespace g3d
 } // namespace nw4r
 
@@ -355,52 +292,42 @@ void ApplyTexSrtAnmResult(ResTexSrt texSrt, ResMatIndMtxAndScale indMtxAndScale,
     ApplyTexSrtAnmResult(texSrt, pResult);
 
     u32 flags = pResult->indFlags;
-    const TexSrt* pSrt = &pResult->srt[TexSrtAnmResult::NUM_OF_MAT_TEX_MTX];
-    u32 i = 8;
 
-    while (flags != 0) {
-        if (flags & 1) {
-            math::MTX34 mtx;
-
-            CalcTexMtx(&mtx, true, *pSrt,
-                       static_cast<TexSrt::Flag>(flags & 0xF));
-
-            f32 scale = 1.0f;
-            f32 v = math::FAbs(mtx._00);
-            if (v < scale) scale = v;
-            v = math::FAbs(mtx._01);
-            if (v < scale) scale = v;
-            v = math::FAbs(mtx._10);
-            if (v < scale) scale = v;
-            v = math::FAbs(mtx._11);
-            if (v < scale) scale = v;
-            v = math::FAbs(mtx._20);
-            if (v < scale) scale = v;
-            v = math::FAbs(mtx._22);
-            if (v < scale) scale = v;
-
-            s8 scaleExp = static_cast<s8>(
-                ((reinterpret_cast<u32&>(scale) >> 23) & 0xFF) - 0x7E);
-
-            f32 factor = static_cast<f32>(ldexp(1.0f, -scaleExp));
-
-            mtx._00 *= factor;
-            mtx._01 *= factor;
-            mtx._02 *= factor;
-            mtx._10 *= factor;
-            mtx._11 *= factor;
-            mtx._12 *= factor;
-            mtx._20 *= factor;
-            mtx._21 *= factor;
-            mtx._22 *= factor;
-
-            indMtxAndScale.GXSetIndTexMtx(
-                static_cast<GXIndTexMtxID>(i - 7), mtx, scaleExp);
+    for (int i = TexSrtAnmResult::NUM_OF_MAT_TEX_MTX; flags != 0;
+         i++, flags >>= TexSrt::NUM_OF_FLAGS) {
+        if (!(flags & 1)) {
+            continue;
         }
 
-        flags >>= 4;
-        pSrt++;
-        i++;
+        math::MTX34 mtx;
+
+        CalcTexMtx(&mtx, true, pResult->srt[i],
+                   static_cast<TexSrt::Flag>(flags & TexSrt::FLAGSET_IDENTITY));
+
+        s8 scaleExp;
+
+        f32 maxElem = 0.000000000000000001f;
+        maxElem = ut::Max(maxElem, ut::Abs(mtx._00));
+        maxElem = ut::Max(maxElem, ut::Abs(mtx._01));
+        maxElem = ut::Max(maxElem, ut::Abs(mtx._03));
+        maxElem = ut::Max(maxElem, ut::Abs(mtx._10));
+        maxElem = ut::Max(maxElem, ut::Abs(mtx._11));
+        maxElem = ut::Max(maxElem, ut::Abs(mtx._13));
+
+        scaleExp = static_cast<s8>(math::FGetExpPart(maxElem) + 1);
+        f32 invScale = static_cast<f32>(std::ldexp(1.0f, -scaleExp));
+
+        mtx._00 *= invScale;
+        mtx._01 *= invScale;
+        mtx._02 = mtx._03 * invScale;
+        mtx._10 *= invScale;
+        mtx._11 *= invScale;
+        mtx._12 = mtx._13 * invScale;
+
+        GXIndTexMtxID id = static_cast<GXIndTexMtxID>(
+            i - TexSrtAnmResult::NUM_OF_MAT_TEX_MTX + 1);
+
+        indMtxAndScale.GXSetIndTexMtx(id, mtx, scaleExp);
     }
 }
 
@@ -411,12 +338,6 @@ void ApplyTexSrtAnmResult(ResTexSrt texSrt, ResMatIndMtxAndScale indMtxAndScale,
 
 namespace nw4r {
 namespace g3d {
-
-const G3dObj::TypeObj AnmObjTexSrtOverride::GetTypeObj() const {
-    // The overrider is never instantiated by the game, so retail carries no
-    // type-name block for it; it reports the base class's type object.
-    return AnmObjTexSrt::GetTypeObjStatic();
-}
 
 } // namespace g3d
 } // namespace nw4r

@@ -720,68 +720,16 @@ ScnGroup::~ScnGroup() {
 }
 
 
-// ScnObj's base-chain check (G3dObj). Kept as a static helper (not a virtual-call
-// chain) so MWCC inlines it and emits the retail parameter-reload pattern
-// (a fresh lwz at the helper boundary).
-static bool scnObjBaseIsDerivedFrom(G3dObj::TypeObj other) {
-    return other == G3dObj::GetTypeObjStatic();
-}
-
-
-// ScnGroup's base-chain check (ScnObj, then G3dObj) as a static helper, same
-// convention as scnObjBaseIsDerivedFrom: the inlined by-value helper boundary
-// makes MWCC reload other at the ScnObj link and CSE the trailing G3dObj
-// comparison, as retail does. (This disproves the earlier note that the
-// second-link reload was unobtainable: the by-value helper parameter is the
-// CSE barrier that costs nothing.)
-static bool scnGroupBaseIsDerivedFrom(G3dObj::TypeObj other) {
-    return other.GetTypeID() == ScnObj::GetTypeObjStatic().GetTypeID()
-               ? true
-               : (other.GetTypeID() ==
-                  G3dObj::GetTypeObjStatic().GetTypeID());
-}
-
-bool ScnGroup::IsDerivedFrom(G3dObj::TypeObj other) const {
-    if (other.GetTypeID() == TypeObj(TYPE_NAME).GetTypeID()) {
-        return true;
-    }
-
-    return scnGroupBaseIsDerivedFrom(other);
-}
 
 
 
-bool ScnObj::IsDerivedFrom(G3dObj::TypeObj other) const {
-    if (other.GetTypeID() == TypeObj(TYPE_NAME).GetTypeID()) {
-        return true;
-    }
-
-    return scnObjBaseIsDerivedFrom(other);
-}
 
 
 
-const char* ScnGroup::GetTypeName() const {
-    return GetTypeObj().GetTypeName();
-}
 
 
 
-const G3dObj::TypeObj ScnGroup::GetTypeObj() const {
-    return TypeObj(TYPE_NAME);
-}
 
-
-
-const char* ScnObj::GetTypeName() const {
-    return GetTypeObj().GetTypeName();
-}
-
-
-
-const G3dObj::TypeObj ScnObj::GetTypeObj() const {
-    return TypeObj(TYPE_NAME);
-}
 
 } // namespace g3d
 } // namespace nw4r

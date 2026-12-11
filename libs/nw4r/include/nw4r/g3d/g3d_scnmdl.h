@@ -109,7 +109,7 @@ public:
            u32* pWorldMtxAttribArray, math::MTX34* pViewPosMtxArray,
            math::MTX33* pViewNrmMtxArray, math::MTX34* pViewTexMtxArray,
            int numView, int numViewMtx, DrawResMdlReplacement* pReplacement,
-           u32* pMatBufferDirtyFlag);
+           u32* pMatBufferDirtyFlag, u32 replacementFlag);
 
     virtual void G3dProc(u32 task, u32 param, void* pInfo); // at 0xC
     virtual ~ScnMdl();                                      // at 0x10

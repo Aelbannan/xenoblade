@@ -6,61 +6,11 @@
 namespace nw4r {
 namespace g3d {
 
-// The resource's u16 frame count is promoted through `int` before the float
-// conversion: MWCC then emits retail's signed-int magic (value ^ 0x8000 in the
-// low word, `lfd` 0x4330000080000000, `fsubs`) and pools that double. A direct
-// u16 cast emits the unsigned magic (0x4330000000000000) instead.
-static inline f32 AnmClrConvU16ToF(u16 v) {
-    return static_cast<f32>(static_cast<int>(v));
-}
-
 NW4R_G3D_RTTI_DEF(AnmObjMatClr);
 NW4R_G3D_RTTI_DEF(AnmObjMatClrRes);
 
-// AnmObj::IsDerivedFrom body (retail inlines the base chain into every
-// derived class; the 0x650/0x640 checks come from this helper's boundary).
-static bool anmObjBaseIsDerivedFrom(G3dObj::TypeObj other) {
-    if (other == AnmObj::GetTypeObjStatic()) {
-        return true;
-    }
-    if (other == G3dObj::GetTypeObjStatic()) {
-        return true;
-    }
-    return false;
-}
-
 bool AnmObjMatClr::TestExistence(u32 idx) const {
     return (mpBinding[idx] & (BINDING_INVALID | BINDING_UNDEFINED)) == 0;
-}
-
-bool AnmObjMatClr::IsDerivedFrom(G3dObj::TypeObj other) const {
-    if (other == TypeObj(TYPE_NAME)) {
-        return true;
-    }
-    return anmObjBaseIsDerivedFrom(other);
-}
-
-const G3dObj::TypeObj AnmObjMatClr::GetTypeObj() const {
-    return TypeObj(TYPE_NAME);
-}
-
-const char* AnmObjMatClr::GetTypeName() const {
-    return GetTypeObj().GetTypeName();
-}
-
-bool AnmObjMatClrRes::IsDerivedFrom(G3dObj::TypeObj other) const {
-    if (other == TypeObj(TYPE_NAME)) {
-        return true;
-    }
-    return AnmObjMatClr::IsDerivedFrom(other);
-}
-
-const G3dObj::TypeObj AnmObjMatClrRes::GetTypeObj() const {
-    return TypeObj(TYPE_NAME);
-}
-
-const char* AnmObjMatClrRes::GetTypeName() const {
-    return GetTypeObj().GetTypeName();
 }
 
 AnmObjMatClrRes* AnmObjMatClr::Attach(int idx, AnmObjMatClrRes* pRes) {
@@ -81,18 +31,12 @@ void AnmObjMatClr::Release() {
     SetAnmFlag(FLAG_ANM_BOUND, false);
 }
 
-f32 AnmObjMatClrRes::GetFrame() const {
-    return GetFrm();
-}
-
-f32 AnmObjMatClrRes::GetUpdateRate() const {
-    return GetRate();
-}
-
-// Constructor chain, defined inline so MWCC expands it fully inside Construct
-// (retail has no out-of-line ctors for these classes): base fields, then a
-// *virtual* Release() during AnmObjMatClr construction (initializes every
-// binding to UNDEFINED), then the FrameCtrl bases and resource members.
+/******************************************************************************
+ *
+ * AnmObjMatClr
+ *
+ ******************************************************************************/
+// Retail has no out-of-line ctor: it is expanded inside Construct.
 inline AnmObjMatClr::AnmObjMatClr(MEMAllocator* pAllocator, u16* pBindingBuf,
                                   int numBinding)
     : AnmObj(pAllocator, NULL), mNumBinding(numBinding),
@@ -100,41 +44,54 @@ inline AnmObjMatClr::AnmObjMatClr(MEMAllocator* pAllocator, u16* pBindingBuf,
     Release();
 }
 
+/******************************************************************************
+ *
+ * AnmObjMatClrRes
+ *
+ ******************************************************************************/
+// Retail-stripped (always inlined); defined ahead of its callers.
+inline void AnmObjMatClrRes::UpdateCache() {
+    f32 frame = GetFrm();
+
+    for (u32 i = 0; i < mNumBinding; i++) {
+        u16 bind = mpBinding[i];
+
+        if (!(bind & BINDING_UNDEFINED)) {
+            u32 id = bind & BINDING_ID_MASK;
+            mRes.GetAnmResult(&mpResultCache[id], id, frame);
+        }
+    }
+}
+
 inline AnmObjMatClrRes::AnmObjMatClrRes(MEMAllocator* pAllocator,
-                                        ResAnmClr clr, u16* pBindingBuf,
+                                        ResAnmClr pat, u16* pBindingBuf,
                                         int numBinding,
                                         ClrAnmResult* pCacheBuf)
     : AnmObjMatClr(pAllocator, pBindingBuf, numBinding),
-      FrameCtrl(0.0f, AnmClrConvU16ToF(clr.ref().info.numFrame),
-                GetAnmPlayPolicy(clr.GetAnmPolicy())),
-      mRes(clr), mpResultCache(pCacheBuf) {}
+      FrameCtrl(0.0f, pat.GetNumFrame(), GetAnmPlayPolicy(pat.GetAnmPolicy())),
+      mRes(pat), mpResultCache(pCacheBuf) {
+    if (mpResultCache != NULL) {
+        UpdateCache();
+    }
+}
 
-// Layout of the allocation: [object][result cache][binding table]. The cache
-// region only exists when `cache` is set, sized by the material count.
 AnmObjMatClrRes* AnmObjMatClrRes::Construct(MEMAllocator* pAllocator,
-                                            u32* pSize, ResAnmClr clr,
+                                            u32* pSize, ResAnmClr pat,
                                             ResMdl mdl, bool cache) {
-    if (!clr.IsValid() || !mdl.IsValid()) {
+    if (!pat.IsValid() || !mdl.IsValid()) {
         return NULL;
     }
 
-    u16 numMat = clr.ref().info.numMaterial;
-    int numBinding = mdl.GetResMatNumEntries();
+    int numAnim = pat.GetNumMaterial();
+    int numMat = mdl.GetResMatNumEntries();
 
-    // Pointer locals declared first (MWCC birth-order register coloring).
-    void* pBuffer;
-    char* pBase;
-    ClrAnmResult* pCacheBuf;
-    u16* pBindingBuf;
-    AnmObjMatClrRes* pAnm;
+    int bindNum = numMat;
+    int cacheNum = cache ? numAnim : 0;
 
-    u32 numCache = cache ? numMat : 0;
+    u32 bindSize = bindNum * sizeof(u16);
+    u32 cacheSize = cacheNum * sizeof(ClrAnmResult);
 
-    u32 resultOfs = numCache * sizeof(ClrAnmResult);
-
-    u32 size =
-        sizeof(AnmObjMatClrRes) + resultOfs + numBinding * sizeof(u16);
-
+    u32 size = bindSize + cacheSize + sizeof(AnmObjMatClrRes);
     if (pSize != NULL) {
         *pSize = size;
     }
@@ -143,72 +100,54 @@ AnmObjMatClrRes* AnmObjMatClrRes::Construct(MEMAllocator* pAllocator,
         return NULL;
     }
 
-    pBuffer = MEMAllocFromAllocator(pAllocator, size);
-
+    u8* pBuffer = reinterpret_cast<u8*>(Alloc(pAllocator, size));
     if (pBuffer == NULL) {
         return NULL;
     }
 
-    pBase = static_cast<char*>(pBuffer);
-
-    pCacheBuf =
-        cache ? reinterpret_cast<ClrAnmResult*>(pBase + sizeof(AnmObjMatClrRes))
+    ClrAnmResult* pCacheBuf =
+        cache ? reinterpret_cast<ClrAnmResult*>(pBuffer +
+                                                   sizeof(AnmObjMatClrRes))
               : NULL;
 
-    pBindingBuf = reinterpret_cast<u16*>(pBase + resultOfs +
-                                         sizeof(AnmObjMatClrRes));
+    u16* pBindingBuf = reinterpret_cast<u16*>(
+        cacheSize + (pBuffer + sizeof(AnmObjMatClrRes)));
 
-    pAnm = new (pBase) AnmObjMatClrRes(pAllocator, clr, pBindingBuf, numBinding,
-                                       pCacheBuf);
-
-    // Fill the freshly allocated cache: every defined binding gets its
-    // ClrAnmResult evaluated once at the start frame.
-    if (pCacheBuf != NULL) {
-        f32 f = pAnm->GetFrm();
-        for (u32 i = 0, ofs = 0; i < (u32)pAnm->mNumBinding;
-             ofs += (u32)sizeof(u16), i++) {
-            u16 binding =
-                *(const u16*)(reinterpret_cast<const u8*>(pAnm->mpBinding) + ofs);
-            if (!(binding & BINDING_UNDEFINED)) {
-                u32 id = binding & BINDING_ID_MASK;
-                pAnm->mRes.GetAnmResult(&pAnm->mpResultCache[id], id, f);
-            }
-        }
-    }
-
-    return pAnm;
-}
-
-void AnmObjMatClrRes::UpdateCache() {
-    if (mpResultCache != NULL) {
-        f32 f = GetFrm();
-        for (u32 i = 0; i < (u32)mNumBinding; i++) {
-            u16 binding = mpBinding[i];
-            if (!(binding & BINDING_UNDEFINED)) {
-                u32 id = binding & BINDING_ID_MASK;
-                mRes.GetAnmResult(&mpResultCache[id], id, f);
-            }
-        }
-    }
+    return new (pBuffer)
+        AnmObjMatClrRes(pAllocator, pat, pBindingBuf, bindNum, pCacheBuf);
 }
 
 void AnmObjMatClrRes::SetFrame(f32 frame) {
     SetFrm(frame);
-    UpdateCache();
+
+    if (mpResultCache != NULL) {
+        UpdateCache();
+    }
+}
+
+f32 AnmObjMatClrRes::GetFrame() const {
+    return GetFrm();
 }
 
 void AnmObjMatClrRes::SetUpdateRate(f32 rate) {
     SetRate(rate);
 
-    if (0.0f == rate) {
+    if (rate == 0.0f && mpResultCache != NULL) {
         UpdateCache();
     }
 }
 
+f32 AnmObjMatClrRes::GetUpdateRate() const {
+    return GetRate();
+}
+
 void AnmObjMatClrRes::UpdateFrame() {
-    if (0.0f != GetRate()) {
+    if (GetRate() != 0.0f) {
         UpdateFrm();
-        UpdateCache();
+
+        if (mpResultCache != NULL) {
+            UpdateCache();
+        }
     }
 }
 

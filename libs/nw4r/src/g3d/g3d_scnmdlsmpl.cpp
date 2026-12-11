@@ -842,30 +842,5 @@ ScnMdlSimple::~ScnMdlSimple() {
     }
 }
 
-// ScnMdlSimple's base-chain check (ScnLeaf, ScnObj, G3dObj) as a static
-// helper, same convention as scnRootBaseIsDerivedFrom: the inlined by-value
-// helper boundary stands in for SS's inline BASE::IsDerivedFrom and makes
-// MWCC reload other at the ScnLeaf link, as retail does.
-static bool scnMdlSimpleBaseIsDerivedFrom(G3dObj::TypeObj other) {
-    return other == ScnLeaf::GetTypeObjStatic() ? true
-         : other == ScnObj::GetTypeObjStatic() ? true
-         : (other == G3dObj::GetTypeObjStatic());
-}
-
-bool ScnMdlSimple::IsDerivedFrom(G3dObj::TypeObj other) const {
-    if (other == GetTypeObjStatic()) {
-        return true;
-    }
-    return scnMdlSimpleBaseIsDerivedFrom(other);
-}
-
-const G3dObj::TypeObj ScnMdlSimple::GetTypeObj() const {
-    return TypeObj(TYPE_NAME);
-}
-
-const char* ScnMdlSimple::GetTypeName() const {
-    return GetTypeObj().GetTypeName();
-}
-
 } // namespace g3d
 } // namespace nw4r

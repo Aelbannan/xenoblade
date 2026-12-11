@@ -11,6 +11,7 @@
   "main/monolib/src/lib/CLibCri": 2,
   "main/monolib/src/lib/CLibCriMoviePlay": 8,
   "main/monolib/src/lod/CTaskLOD": 5,
+  "main/nw4r/src/g3d/g3d_obj": 1,
   "main/nw4r/src/g3d/res/g3d_restex": 3,
   "main/nw4r/src/g3d/res/g3d_resvtx": 1,
   "main/nw4r/src/snd/snd_TaskManager": 2
@@ -64,6 +65,13 @@
    "to": 3,
    "date": "2026-11-29",
    "reason": "measurement change: FLIP-CLEAN13 marked the unit Matching, so the text-order gate audits it for the first time; source unchanged. Debt: fix definition order (g3d_restex: ResPltt/ResTex declaration order)"
+  },
+  {
+   "unit": "main/nw4r/src/g3d/g3d_obj",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-11",
+   "reason": "user-approved: SS/OGWS inline-virtual g3d RTTI (G3DANM, +19 matched) makes G3dObj's GetTypeName/GetTypeObj/IsDerivedFrom weak inlines, emitted in reverse vtable order; retail emits IsDerivedFrom first (a linker-stripped referencer; OGWS uses DECOMP_FORCEACTIVE, which smell_scan bans)"
   }
  ]
 }

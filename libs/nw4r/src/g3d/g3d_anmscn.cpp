@@ -182,97 +182,51 @@ u32 AnmScnRes::GetCameraMaxRefNumber() const {
 }
 
 AnmScnRes* AnmScnRes::Construct(MEMAllocator* pAllocator, u32* pSize,
-                                ResAnmScn res, bool pUserData) {
+                                ResAnmScn res, bool cache) {
     if (!res.IsValid()) {
         return NULL;
     }
 
-    u32 ambNum;
+    u32 numAmbLight = cache ? res.GetResAnmAmbLightNumEntries() : 0;
+    u32 numLight = cache ? res.GetResAnmLightNumEntries() : 0;
+    u32 numFog = cache ? res.GetResAnmFogNumEntries() : 0;
+    u32 numCamera = cache ? res.GetResAnmCameraNumEntries() : 0;
 
-    if (pUserData != NULL) {
-        ambNum = res.GetResAnmAmbLightNumEntries();
-    } else {
-        ambNum = 0;
-    }
+    u32 ambLightSize = numAmbLight * sizeof(AmbLightAnmResult);
+    u32 lightSize = numLight * sizeof(LightAnmResult);
+    u32 fogSize = numFog * sizeof(FogAnmResult);
+    u32 cameraSize = numCamera * sizeof(CameraAnmResult);
 
-    u32 lightNum;
-
-    if (pUserData != NULL) {
-        lightNum = res.GetResAnmLightNumEntries();
-    } else {
-        lightNum = 0;
-    }
-
-    u32 fogNum;
-
-    if (pUserData != NULL) {
-        fogNum = res.GetResAnmFogNumEntries();
-    } else {
-        fogNum = 0;
-    }
-
-    u32 camNum;
-
-    if (pUserData) {
-        camNum = res.GetResAnmCameraNumEntries();
-    } else {
-        camNum = 0;
-    }
-
-    u32 ambCacheSize =
-        ut::RoundUp<u32>(sizeof(AnmScnRes) +
-                             ambNum * sizeof(AmbLightAnmResult), 4);
-    u32 lightCacheSize =
-        ut::RoundUp<u32>(ambCacheSize + lightNum * sizeof(LightAnmResult), 4);
-    u32 fogCacheSize =
-        ut::RoundUp<u32>(lightCacheSize + fogNum * sizeof(FogAnmResult), 4);
-    u32 totalSize =
-        ut::RoundUp<u32>(fogCacheSize + camNum * sizeof(CameraAnmResult), 4);
+    u32 lightOfs = ut::RoundUp(sizeof(AnmScnRes) + ambLightSize, 4);
+    u32 fogOfs = ut::RoundUp(lightOfs + lightSize, 4);
+    u32 cameraOfs = ut::RoundUp(fogOfs + fogSize, 4);
+    u32 size = ut::RoundUp(cameraOfs + cameraSize, 4);
 
     if (pSize != NULL) {
-        *pSize = totalSize;
+        *pSize = size;
     }
 
     if (pAllocator == NULL) {
         return NULL;
     }
 
-    void* pMem = MEMAllocFromAllocator(pAllocator, totalSize);
-
-    if (pMem == NULL) {
+    u8* pBuffer = reinterpret_cast<u8*>(Alloc(pAllocator, size));
+    if (pBuffer == NULL) {
         return NULL;
     }
 
-    AmbLightAnmResult* pAmbCache = NULL;
-
-    if (ambNum != 0) {
-        pAmbCache = reinterpret_cast<AmbLightAnmResult*>(
-            static_cast<char*>(pMem) + 0x38);
-    }
-
-    LightAnmResult* pLightCache = NULL;
-
-    if (lightNum != 0) {
-        pLightCache = reinterpret_cast<LightAnmResult*>(
-            static_cast<char*>(pMem) + ambCacheSize);
-    }
-
-    FogAnmResult* pFogCache = NULL;
-
-    if (fogNum != 0) {
-        pFogCache = reinterpret_cast<FogAnmResult*>(
-            static_cast<char*>(pMem) + lightCacheSize);
-    }
-
-    CameraAnmResult* pCameraCache = NULL;
-
-    if (camNum != 0) {
-        pCameraCache = reinterpret_cast<CameraAnmResult*>(
-            static_cast<char*>(pMem) + fogCacheSize);
-    }
-
-    return new (pMem) AnmScnRes(pAllocator, res, pAmbCache, pLightCache,
-                                pFogCache, pCameraCache);
+    return new (pBuffer) AnmScnRes(
+        pAllocator, res,
+        ambLightSize != 0 ? reinterpret_cast<AmbLightAnmResult*>(
+                                pBuffer + sizeof(AnmScnRes))
+                          : NULL,
+        lightSize != 0 ? reinterpret_cast<LightAnmResult*>(pBuffer + lightOfs)
+                       : NULL,
+        fogSize != 0 ? reinterpret_cast<FogAnmResult*>(pBuffer + fogOfs)
+                     : NULL,
+        cameraSize != 0
+            ? reinterpret_cast<CameraAnmResult*>(pBuffer + cameraOfs)
+            : NULL);
 }
 
 AnmScnRes::AnmScnRes(MEMAllocator* pAllocator, ResAnmScn res,
@@ -657,50 +611,6 @@ void AnmScnRes::UpdateCache() {
 }
 
 
-// AnmScn/G3dObj base-chain check, same inlined-helper convention as
-// anmScnBaseIsDerivedFrom above.
-static bool anmScnResBaseIsDerivedFrom(G3dObj::TypeObj other) {
-    return other == AnmScn::GetTypeObjStatic() ? true
-         : (other == G3dObj::GetTypeObjStatic());
-}
-
-bool AnmScnRes::IsDerivedFrom(G3dObj::TypeObj other) const {
-    if (other == TypeObj(TYPE_NAME)) {
-        return true;
-    }
-    return anmScnResBaseIsDerivedFrom(other);
-}
-
-// G3dObj base-chain check as an inlined by-value helper: the parameter copy
-// is the CSE barrier that makes MWCC reload `other` at the base link, the
-// same shape used by ScnRoot/ScnProc/AnmObj in their own TUs.
-static bool anmScnBaseIsDerivedFrom(G3dObj::TypeObj other) {
-    return other == G3dObj::GetTypeObjStatic();
-}
-
-bool AnmScn::IsDerivedFrom(G3dObj::TypeObj other) const {
-    if (other == TypeObj(TYPE_NAME)) {
-        return true;
-    }
-    return anmScnBaseIsDerivedFrom(other);
-}
-
-const char* AnmScnRes::GetTypeName() const {
-    return GetTypeObj().GetTypeName();
-}
-
-const G3dObj::TypeObj AnmScnRes::GetTypeObj() const {
-    return TypeObj(TYPE_NAME);
-}
-
-
-const char* AnmScn::GetTypeName() const {
-    return GetTypeObj().GetTypeName();
-}
-
-const G3dObj::TypeObj AnmScn::GetTypeObj() const {
-    return TypeObj(TYPE_NAME);
-}
 
 } // namespace g3d
 } // namespace nw4r

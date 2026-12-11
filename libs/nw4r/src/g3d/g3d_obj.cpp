@@ -23,21 +23,9 @@ void G3dObj::Destroy() {
 
 
 
-bool G3dObj::IsDerivedFrom(G3dObj::TypeObj other) const {
-    return other == TypeObj(TYPE_NAME);
-}
 
 
 
-const char* G3dObj::GetTypeName() const {
-    return GetTypeObj().GetTypeName();
-}
-
-
-
-const G3dObj::TypeObj G3dObj::GetTypeObj() const {
-    return TypeObj(TYPE_NAME);
-}
 
 
 } // namespace g3d

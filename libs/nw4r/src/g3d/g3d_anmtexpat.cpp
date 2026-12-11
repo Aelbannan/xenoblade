@@ -13,54 +13,9 @@ bool AnmObjTexPat::TestExistence(u32 idx) const {
     return (mpBinding[idx] & (BINDING_INVALID | BINDING_UNDEFINED)) == 0;
 }
 
-f32 AnmObjTexPatRes::GetFrame() const {
-    return GetFrm();
-}
 
 NW4R_G3D_RTTI_DEF(AnmObjTexPat);
 NW4R_G3D_RTTI_DEF(AnmObjTexPatRes);
-
-// AnmObj::IsDerivedFrom body (retail inlines the base chain into every
-// derived class; the 0x650/0x640 checks come from this helper's boundary).
-static bool anmObjBaseIsDerivedFrom(G3dObj::TypeObj other) {
-    if (other == AnmObj::GetTypeObjStatic()) {
-        return true;
-    }
-    if (other == G3dObj::GetTypeObjStatic()) {
-        return true;
-    }
-    return false;
-}
-
-bool AnmObjTexPat::IsDerivedFrom(G3dObj::TypeObj other) const {
-    if (other == TypeObj(TYPE_NAME)) {
-        return true;
-    }
-    return anmObjBaseIsDerivedFrom(other);
-}
-
-const G3dObj::TypeObj AnmObjTexPat::GetTypeObj() const {
-    return TypeObj(TYPE_NAME);
-}
-
-const char* AnmObjTexPat::GetTypeName() const {
-    return GetTypeObj().GetTypeName();
-}
-
-bool AnmObjTexPatRes::IsDerivedFrom(G3dObj::TypeObj other) const {
-    if (other == TypeObj(TYPE_NAME)) {
-        return true;
-    }
-    return AnmObjTexPat::IsDerivedFrom(other);
-}
-
-const G3dObj::TypeObj AnmObjTexPatRes::GetTypeObj() const {
-    return TypeObj(TYPE_NAME);
-}
-
-const char* AnmObjTexPatRes::GetTypeName() const {
-    return GetTypeObj().GetTypeName();
-}
 
 
 } // namespace g3d
@@ -92,20 +47,15 @@ void AnmObjTexPat::DetachAll() {}
 
 
 
-// The resource's u16 frame count is promoted through `int` before the float
-// conversion: MWCC then emits retail's signed-int magic (value ^ 0x8000 in the
-// low word, `lfd` 0x4330000080000000, `fsubs`) and pools that double.
-static inline f32 TexPatConvU16ToF(u16 v) {
-    return static_cast<f32>(static_cast<int>(v));
-}
-
 namespace nw4r {
 namespace g3d {
 
-// Constructor chain, defined inline so MWCC expands it fully inside Construct
-// (retail has no out-of-line ctors for these classes): base fields, then a
-// *virtual* Release() during AnmObjTexPat construction (initializes every
-// binding to UNDEFINED), then the FrameCtrl bases and resource members.
+/******************************************************************************
+ *
+ * AnmObjTexPat
+ *
+ ******************************************************************************/
+// Retail has no out-of-line ctor: it is expanded inside Construct.
 inline AnmObjTexPat::AnmObjTexPat(MEMAllocator* pAllocator, u16* pBindingBuf,
                                   int numBinding)
     : AnmObj(pAllocator, NULL), mNumBinding(numBinding),
@@ -113,18 +63,37 @@ inline AnmObjTexPat::AnmObjTexPat(MEMAllocator* pAllocator, u16* pBindingBuf,
     Release();
 }
 
+/******************************************************************************
+ *
+ * AnmObjTexPatRes
+ *
+ ******************************************************************************/
+// Retail-stripped (always inlined); defined ahead of its callers.
+inline void AnmObjTexPatRes::UpdateCache() {
+    f32 frame = GetFrm();
+
+    for (u32 i = 0; i < mNumBinding; i++) {
+        u16 bind = mpBinding[i];
+
+        if (!(bind & BINDING_UNDEFINED)) {
+            u32 id = bind & BINDING_ID_MASK;
+            mRes.GetAnmResult(&mpResultCache[id], id, frame);
+        }
+    }
+}
+
 inline AnmObjTexPatRes::AnmObjTexPatRes(MEMAllocator* pAllocator,
                                         ResAnmTexPat pat, u16* pBindingBuf,
                                         int numBinding,
                                         TexPatAnmResult* pCacheBuf)
     : AnmObjTexPat(pAllocator, pBindingBuf, numBinding),
-      FrameCtrl(0.0f,
-                TexPatConvU16ToF(pat.ref().info.numFrame),
-                GetAnmPlayPolicy(pat.GetAnmPolicy())),
-      mRes(pat), mpResultCache(pCacheBuf) {}
+      FrameCtrl(0.0f, pat.GetNumFrame(), GetAnmPlayPolicy(pat.GetAnmPolicy())),
+      mRes(pat), mpResultCache(pCacheBuf) {
+    if (mpResultCache != NULL) {
+        UpdateCache();
+    }
+}
 
-// Layout of the allocation: [object][result cache][binding table]. The cache
-// region only exists when `cache` is set, sized by the texpat material count.
 AnmObjTexPatRes* AnmObjTexPatRes::Construct(MEMAllocator* pAllocator,
                                             u32* pSize, ResAnmTexPat pat,
                                             ResMdl mdl, bool cache) {
@@ -132,24 +101,16 @@ AnmObjTexPatRes* AnmObjTexPatRes::Construct(MEMAllocator* pAllocator,
         return NULL;
     }
 
-    // Pointer locals declared first (MWCC birth-order register coloring).
-    void* pBuffer;
-    char* pBase;
-    TexPatAnmResult* pCacheBuf;
-    u16* pBindingBuf;
-    AnmObjTexPatRes* pAnm;
+    int numAnim = pat.GetNumMaterial();
+    int numMat = mdl.GetResMatNumEntries();
 
-    u16 numMat = pat.ref().info.numMaterial;
+    int bindNum = numMat;
+    int cacheNum = cache ? numAnim : 0;
 
-    int numBinding = mdl.GetResMatNumEntries();
+    u32 bindSize = bindNum * sizeof(u16);
+    u32 cacheSize = cacheNum * sizeof(TexPatAnmResult);
 
-    // Branchless "cache ? numMat : 0" select, matching retail's neg/or/srawi/and
-    // nonzero-test idiom.
-    u32 numCache = numMat & ((-cache | cache) >> 31);
-
-    u32 resultOfs = numCache * sizeof(TexPatAnmResult);
-    u32 size = resultOfs + (u32)numBinding * sizeof(u16) + sizeof(AnmObjTexPatRes);
-
+    u32 size = bindSize + cacheSize + sizeof(AnmObjTexPatRes);
     if (pSize != NULL) {
         *pSize = size;
     }
@@ -158,72 +119,54 @@ AnmObjTexPatRes* AnmObjTexPatRes::Construct(MEMAllocator* pAllocator,
         return NULL;
     }
 
-    pBuffer = MEMAllocFromAllocator(pAllocator, size);
-
+    u8* pBuffer = reinterpret_cast<u8*>(Alloc(pAllocator, size));
     if (pBuffer == NULL) {
         return NULL;
     }
 
-    pBase = static_cast<char*>(pBuffer);
-
-    pCacheBuf =
-        cache ? reinterpret_cast<TexPatAnmResult*>(pBase + sizeof(AnmObjTexPatRes))
+    TexPatAnmResult* pCacheBuf =
+        cache ? reinterpret_cast<TexPatAnmResult*>(pBuffer +
+                                                   sizeof(AnmObjTexPatRes))
               : NULL;
 
-    pBindingBuf = reinterpret_cast<u16*>(pBase + resultOfs +
-                                         sizeof(AnmObjTexPatRes));
+    u16* pBindingBuf = reinterpret_cast<u16*>(
+        cacheSize + (pBuffer + sizeof(AnmObjTexPatRes)));
 
-    pAnm = new (pBase)
-        AnmObjTexPatRes(pAllocator, pat, pBindingBuf, numBinding, pCacheBuf);
-
-    // Fill the freshly allocated cache: every defined binding gets its
-    // TexPatAnmResult evaluated once at the start frame.
-    if (pCacheBuf != NULL) {
-        f32 f = pAnm->GetFrm();
-        for (u32 i = 0, ofs = 0; i < (u32)pAnm->mNumBinding;
-             ofs += (u32)sizeof(u16), i++) {
-            u16 binding =
-                *(const u16*)(reinterpret_cast<const u8*>(pAnm->mpBinding) + ofs);
-            if (!(binding & BINDING_UNDEFINED)) {
-                u32 id = binding & BINDING_ID_MASK;
-                pAnm->mRes.GetAnmResult(&pAnm->mpResultCache[id], id, f);
-            }
-        }
-    }
-
-    return pAnm;
-}
-
-void AnmObjTexPatRes::UpdateCache() {
-    if (mpResultCache != NULL) {
-        f32 f = GetFrm();
-        for (u32 i = 0; i < (u32)mNumBinding; i++) {
-            u16 binding = mpBinding[i];
-            if (!(binding & BINDING_UNDEFINED)) {
-                u32 id = binding & BINDING_ID_MASK;
-                mRes.GetAnmResult(&mpResultCache[id], id, f);
-            }
-        }
-    }
+    return new (pBuffer)
+        AnmObjTexPatRes(pAllocator, pat, pBindingBuf, bindNum, pCacheBuf);
 }
 
 void AnmObjTexPatRes::SetFrame(f32 frame) {
     SetFrm(frame);
-    UpdateCache();
+
+    if (mpResultCache != NULL) {
+        UpdateCache();
+    }
+}
+
+f32 AnmObjTexPatRes::GetFrame() const {
+    return GetFrm();
 }
 
 void AnmObjTexPatRes::SetUpdateRate(f32 rate) {
     SetRate(rate);
 
-    if (0.0f == rate) {
+    if (rate == 0.0f && mpResultCache != NULL) {
         UpdateCache();
     }
 }
 
+f32 AnmObjTexPatRes::GetUpdateRate() const {
+    return GetRate();
+}
+
 void AnmObjTexPatRes::UpdateFrame() {
-    if (0.0f != GetRate()) {
+    if (GetRate() != 0.0f) {
         UpdateFrm();
-        UpdateCache();
+
+        if (mpResultCache != NULL) {
+            UpdateCache();
+        }
     }
 }
 
@@ -317,85 +260,69 @@ void AnmObjTexPatRes::G3dProc(u32 task, u32 arg, void* pArg) {
 namespace nw4r {
 namespace g3d {
 
-// Replays each animated texture/palette result back into the shared ResTexObj
-// / ResTlutObj banks: bit i of the existence masks gates slot i.
 void ApplyTexPatAnmResult(ResTexObj texObj, ResTlutObj tlutObj,
                           const TexPatAnmResult* pResult) {
-    const TexPatAnmResult* p = pResult;
-    int i;
-    // Walks the tex[] array: starts at the result header, so entry i is
-    // pTex[1] on iteration i.
-    const ResTex* pTex;
-    u32 plttMask;
-    u32 texMask = p->bTexExist;
-    for (i = 0, pTex = reinterpret_cast<const ResTex*>(p); texMask != 0;
-         texMask >>= 1) {
-        if (texMask & 1) {
-            ResTex tex = pTex[1];
+    u32 texExist = pResult->bTexExist;
+    u32 i;
 
-            GXTexObj* pObj = texObj.GetTexObj(static_cast<GXTexMapID>(i));
-
-            GXTexFilter filterMin;
-            GXTexFilter filterMag;
-            f32 minLod;
-            f32 maxLod;
-            f32 lodBias;
-            GXBool biasClamp;
-            GXBool edgeLod;
-            GXBool mipMap;
-            GXAnisotropy aniso;
-
-            GXGetTexObjLODAll(pObj, &filterMin, &filterMag, &minLod, &maxLod,
-                              &lodBias, &biasClamp, &edgeLod, &aniso);
-
-            GXTexWrapMode wrapS = GXGetTexObjWrapS(pObj);
-            GXTexWrapMode wrapT = GXGetTexObjWrapT(pObj);
-
-            void* pImg;
-            u16 width;
-            u16 height;
-            GXTexFmt fmt;
-
-            if (tex.IsCIFmt()) {
-                GXCITexFmt ciFmt;
-
-                tex.GetTexObjCIParam(&pImg, &width, &height, &ciFmt, &minLod,
-                                     &maxLod, &mipMap);
-
-                GXInitTexObjCI(pObj, pImg, width, height,
-                               static_cast<GXTexFmt>(ciFmt), wrapS, wrapT,
-                               mipMap, static_cast<u32>(i));
-            } else {
-                tex.GetTexObjParam(&pImg, &width, &height, &fmt, &minLod,
-                                   &maxLod, &mipMap);
-
-                GXInitTexObj(pObj, pImg, width, height, fmt, wrapS, wrapT,
-                             mipMap);
-            }
-
-            GXInitTexObjLOD(pObj, filterMin, filterMag, minLod, maxLod, lodBias,
-                            biasClamp, edgeLod, aniso);
+    for (i = 0; texExist != 0; texExist >>= 1, i++) {
+        if (!(texExist & 1)) {
+            continue;
         }
 
-        pTex++;
-        i++;
+        ResTex tex = pResult->tex[i];
+        GXTexObj* pGXObj = texObj.GetTexObj(static_cast<GXTexMapID>(i));
+
+        GXTexFilter minFilt, magFilt;
+        f32 minLod, maxLod, lodBias;
+        GXBool biasClamp, edgeLod, mipmap;
+        GXAnisotropy maxAniso;
+
+        void* pTexData;
+        u16 width, height;
+        GXTexFmt fmt;
+        GXCITexFmt cifmt;
+
+        GXGetTexObjLODAll(pGXObj, &minFilt, &magFilt, &minLod, &maxLod,
+                          &lodBias, &biasClamp, &edgeLod, &maxAniso);
+
+        GXTexWrapMode wrapS = GXGetTexObjWrapS(pGXObj);
+        GXTexWrapMode wrapT = GXGetTexObjWrapT(pGXObj);
+
+        if (tex.IsCIFmt()) {
+            tex.GetTexObjCIParam(&pTexData, &width, &height, &cifmt, &minLod,
+                                 &maxLod, &mipmap);
+
+            GXInitTexObjCI(pGXObj, pTexData, width, height,
+                           static_cast<GXTexFmt>(cifmt), wrapS, wrapT, mipmap,
+                           i);
+        } else {
+            tex.GetTexObjParam(&pTexData, &width, &height, &fmt, &minLod,
+                               &maxLod, &mipmap);
+
+            GXInitTexObj(pGXObj, pTexData, width, height, fmt, wrapS, wrapT,
+                         mipmap);
+        }
+
+        GXInitTexObjLOD(pGXObj, minFilt, magFilt, minLod, maxLod, lodBias,
+                        biasClamp, edgeLod, maxAniso);
     }
 
-    int j = 0;
-    for (plttMask = p->bPlttExist; plttMask != 0; plttMask >>= 1) {
-        if (plttMask & 1) {
-            ResPltt pltt = p->pltt[j];
+    u32 plttExist = pResult->bPlttExist;
 
-            u16* pPlttData = pltt.GetPlttData();
-            GXTlutFmt fmt = pltt.ref().fmt;
-            u16 entries = pltt.ref().numEntries;
-
-            GXTlutObj* pTlutObj = tlutObj.GetTlut(static_cast<GXTlut>(j));
-
-            GXInitTlutObj(pTlutObj, pPlttData, fmt, entries);
+    for (i = 0; plttExist != 0; plttExist >>= 1, i++) {
+        if (!(plttExist & 1)) {
+            continue;
         }
 
-        j++;
+        ResPltt pltt = pResult->pltt[i];
+
+        void* pLUT = pltt.GetPlttData();
+        GXTlutFmt fmt = pltt.GetFmt();
+        u16 numEntries = pltt.GetNumEntries();
+        GXTlutObj* pGXObj = tlutObj.GetTlut(static_cast<GXTlut>(i));
+
+        GXInitTlutObj(pGXObj, pLUT, fmt, numEntries);
     }
 }
 

@@ -1,1554 +1,1025 @@
-#include <nw4r/g3d/res/g3d_resmdl.h>
-#include <nw4r/g3d/res/g3d_resnode.h>
-#include <nw4r/g3d/g3d_calcview.h>
+#include <nw4r/g3d.h>
+#include <nw4r/g3d/g3d_transform.h>
 #include <nw4r/g3d/g3d_workmem.h>
 #include <nw4r/ut/ut_LockedCache.h>
-#include <revolution/MTX.h>
-#include <revolution/os/OSCache.h>
+
+#include <algorithm>
 
 namespace nw4r {
 namespace g3d {
-namespace detail {
 
-#include <nw4r/g3d/detail/g3d_transform_ps.inl>
-
-} // namespace detail
-
-// Maximum number of view matrices
-static const u32 G3D_CALCVIEW_MAX_MTX = 32;
-
+/******************************************************************************
+ *
+ * Paired-single math implementation
+ *
+ * Isolated Gekko paired-single backend (PLAN.md 17.6). Retail nw4r ships
+ * these kernels as paired-single asm (identical to zeldaret/ss's nw4r port):
+ * the GetModelLocalAxisY2/Y3 adjugate kernels (psq_l, ps_merge10, ps_mul,
+ * ps_msub, ps_madd, ps_abs, ps_cmpo0, fres, ps_add, ps_nmsub, ps_muls0,
+ * ps_madds0/1, ps_merge00/11, ps_sum0, fmadds, psq_st plus the lis/addi
+ * epsilon load, bge and blr) and the SetMdlViewMtxSR row writers (psq_l,
+ * ps_muls0, ps_merge00/01/10/11, ps_neg, ps_mul, psq_st, lfs/fmuls/stfs).
+ * Guard: __MWERKS__ && !NONMATCHING; other builds take the scalar fallbacks
+ * below (numerically equivalent, not PS bit identical).
+ *
+ ******************************************************************************/
 namespace {
 
-// name-guess: no named symbol at retail .sdata2:0x80669C38; the 8-byte pair
-// {1.0e-18f, 0.0f} is the singular-determinant threshold used by the PS kernels.
-static const f32 scBillboardEpsilon[2] = { 1.0e-18f, 0.0f };
+const f32 norm_epsilon = 1e-18f;
 
-// Forward declarations
-
-void GetModelLocalAxisY2(math::VEC3*, const math::MTX34*, const math::MTX34*);
-void GetModelLocalAxisY3(math::VEC3*, const math::MTX34*, const math::MTX34*);
-void Calc_BILLBOARD_STD(math::MTX34*, const math::MTX34*, bool, const math::MTX34*, ResMdl, unsigned long);
-void Calc_BILLBOARD_PERSP_STD(math::MTX34*, const math::MTX34*, bool, const math::MTX34*, ResMdl, unsigned long);
-void Calc_BILLBOARD_ROT(math::MTX34*, const math::MTX34*, bool, const math::MTX34*, ResMdl, unsigned long);
-void Calc_BILLBOARD_PERSP_ROT(math::MTX34*, const math::MTX34*, bool, const math::MTX34*, ResMdl, unsigned long);
-void Calc_BILLBOARD_Y(math::MTX34*, const math::MTX34*, bool, const math::MTX34*, ResMdl, unsigned long);
-void Calc_BILLBOARD_PERSP_Y(math::MTX34*, const math::MTX34*, bool, const math::MTX34*, ResMdl, unsigned long);
-
-/******************************************************************************
- *
- * GetModelLocalAxisY2
- *
- * Computes the direction of the parent's local Y axis (column 1) expressed
- * through the node's matrix.  The parent's axes are recovered from the
- * adjugate of its upper-left 3x3 (cross products of the other two columns),
- * which stays well-defined under non-uniform scale; the adjugate row 1 is
- * then transformed by the node matrix and divided by the determinant.
- * Returns the 2D result (z = 0); used by the non-perspective billboards.
- *
- ******************************************************************************/
-// Isolated Gekko paired-single backend (PLAN.md §17.6): retail compiled
-// GetModelLocalAxisY2/Y3 as paired-single kernels (same adjugate prologue as
-// the g3d_transform_ps.inl family), so the Wii/MWCC matching build uses the
-// SDK kernel bodies verbatim; other builds take the scalar fallback below.
 #if defined(__MWERKS__) && !defined(NONMATCHING)
 
-// clang-format off
-asm void GetModelLocalAxisY2(register math::VEC3* pOut,
-                             register const math::MTX34* pMtx,
-                             register const math::MTX34* pParentMtx) {
+// Allows struct offsets inside assembly
+using nw4r::math::MTX34;
+using nw4r::math::VEC3;
+
+asm void GetModelLocalAxisY2(
+    register math::VEC3 *pVec, register const math::MTX34 *pModelMtx, register const math::MTX34 *pParentModelMtx
+) {
+    // clang-format off
     nofralloc
-    psq_l      f0, 0x0(pParentMtx), 1, 0
-    psq_l      f1, 0x4(pParentMtx), 0, 0
-    psq_l      f2, 0x10(pParentMtx), 1, 0
-    ps_merge10 f6, f1, f0
-    psq_l      f3, 0x14(pParentMtx), 0, 0
-    psq_l      f4, 0x20(pParentMtx), 1, 0
-    ps_merge10 f7, f3, f2
-    psq_l      f5, 0x24(pParentMtx), 0, 0
-    ps_mul     f11, f3, f6
-    ps_mul     f13, f5, f7
-    ps_merge10 f8, f5, f4
-    ps_msub    f11, f1, f7, f11
-    ps_mul     f12, f1, f8
-    ps_msub    f13, f3, f8, f13
-    lis        r12, scBillboardEpsilon@ha
-    psq_l      f3, 0x18(pMtx), 1, 0
-    ps_msub    f12, f5, f6, f12
-    addi       r12, r12, scBillboardEpsilon@l
-    ps_mul     f7, f0, f13
-    ps_mul     f9, f0, f5
-    psq_l      f6, 0x0(r12), 1, 0
-    ps_madd    f7, f2, f12, f7
+    psq_l      f0,  MTX34._00(pParentModelMtx), 1, 0
+    psq_l      f1,  MTX34._01(pParentModelMtx), 0, 0
+    psq_l      f2,  MTX34._10(pParentModelMtx), 1, 0
+    ps_merge10 f6,  f1,  f0
+    psq_l      f3,  MTX34._11(pParentModelMtx), 0, 0
+    psq_l      f4,  MTX34._20(pParentModelMtx), 1, 0
+    ps_merge10 f7,  f3,  f2
+    psq_l      f5,  MTX34._21(pParentModelMtx), 0, 0
+    ps_mul     f11, f3,  f6
+    ps_mul     f13, f5,  f7
+    ps_merge10 f8,  f5,  f4
+    ps_msub    f11, f1,  f7, f11
+    ps_mul     f12, f1,  f8
+    ps_msub    f13, f3,  f8, f13
+    lis        r12, norm_epsilon@ha
+    psq_l      f3,  MTX34._12(pModelMtx), 1, 0
+    ps_msub    f12, f5,  f6, f12
+    addi       r12, r12, norm_epsilon@l
+    ps_mul     f7,  f0,  f13
+    ps_mul     f9,  f0,  f5
+    psq_l      f6,  0x0(r12), 1, 0
+    ps_madd    f7,  f2,  f12, f7
     ps_sub     f13, f13, f13
-    psq_l      f2, 0x8(pMtx), 1, 0
-    ps_madd    f7, f4, f11, f7
-    ps_msub    f9, f1, f4, f9
-    psq_l      f1, 0x10(pMtx), 0, 0
-    ps_abs     f8, f7
-    psq_st     f13, 0x8(pOut), 1, 0
-    ps_cmpo0   cr0, f8, f6
-    bge        axisy2_invertible
-    psq_st     f13, 0x0(pOut), 0, 0
+    psq_l      f2,  MTX34._02(pModelMtx), 1, 0
+    ps_madd    f7,  f4,  f11, f7
+    ps_msub    f9,  f1,  f4,  f9
+    psq_l      f1,  MTX34._10(pModelMtx), 0, 0
+    ps_abs     f8,  f7
+    psq_st     f13, VEC3.z(pVec), 1, 0
+    ps_cmpo0   cr0, f8,  f6
+    bge        _lbl_8044F884
+    psq_st     f13, VEC3.x(pVec), 0, 0
     blr
-
-axisy2_invertible:
-    fres       f8, f7
-    psq_l      f0, 0x0(pMtx), 0, 0
-    ps_add     f11, f8, f8
-    ps_mul     f10, f7, f8
-    ps_merge00 f4, f0, f1
-    ps_nmsub   f8, f8, f10, f11
-    ps_merge11 f5, f0, f1
-    ps_merge00 f6, f2, f3
+_lbl_8044F884:
+    fres       f8,  f7
+    psq_l      f0,  MTX34._00(pModelMtx), 0, 0
+    ps_add     f11, f8,  f8
+    ps_mul     f10, f7,  f8
+    ps_merge00 f4,  f0,  f1
+    ps_nmsub   f8,  f8,  f10, f11
+    ps_merge11 f5,  f0,  f1
+    ps_merge00 f6,  f2,  f3
     ps_muls0   f12, f12, f8
-    ps_muls0   f9, f9, f8
-    ps_muls0   f0, f4, f12
-    ps_madds1  f0, f5, f12, f0
-    ps_madds0  f0, f6, f9, f0
-    psq_st     f0, 0x0(pOut), 0, 0
+    ps_muls0   f9,  f9,  f8
+    ps_muls0   f0,  f4,  f12
+    ps_madds1  f0,  f5,  f12, f0
+    ps_madds0  f0,  f6,  f9, f0
+    psq_st     f0,  VEC3.x(pVec), 0, 0
     blr
+    // clang-format on
 }
-// clang-format on
 
-#else
+asm void GetModelLocalAxisY3(
+    register math::VEC3 *pVec, register const math::MTX34 *pModelMtx, register const math::MTX34 *pParentModelMtx
+) {
+    // clang-format off
+    nofralloc
 
-void GetModelLocalAxisY2(math::VEC3* pOut, const math::MTX34* pMtx,
-                         const math::MTX34* pParentMtx) {
-    // Parent matrix columns: right (col 0), up (col 1), fwd (col 2).
-    f32 r0 = pParentMtx->_00, r1 = pParentMtx->_10, r2 = pParentMtx->_20;
-    f32 u0 = pParentMtx->_01, u1 = pParentMtx->_11, u2 = pParentMtx->_21;
-    f32 f0 = pParentMtx->_02, f1 = pParentMtx->_12, f2 = pParentMtx->_22;
+    psq_l      f0,  MTX34._00(pParentModelMtx), 1, 0
+    psq_l      f1,  MTX34._01(pParentModelMtx), 0, 0
+    psq_l      f2,  MTX34._10(pParentModelMtx), 1, 0
+    ps_merge10 f6,  f1,  f0
+    psq_l      f3,  MTX34._11(pParentModelMtx), 0, 0
+    psq_l      f4,  MTX34._20(pParentModelMtx), 1, 0
+    ps_merge10 f7,  f3,  f2
+    psq_l      f5,  MTX34._21(pParentModelMtx), 0, 0
+    ps_mul     f11, f3,  f6
+    ps_mul     f13, f5,  f7
+    ps_merge10 f8,  f5,  f4
+    ps_msub    f11, f1,  f7, f11
+    ps_mul     f12, f1,  f8
+    ps_msub    f13, f3,  f8, f13
+    lis        r12, norm_epsilon@ha
+    psq_l      f3,  MTX34._12(pModelMtx), 1, 0
+    ps_msub    f12, f5,  f6, f12
+    addi       r12, r12, norm_epsilon@l
+    ps_mul     f7,  f0,  f13
+    ps_mul     f9,  f0,  f5
+    psq_l      f6,  0x0(r12), 1, 0
+    ps_madd    f7,  f2,  f12, f7
+    ps_sub     f13, f13, f13
+    psq_l      f2,  MTX34._02(pModelMtx), 1, 0
+    ps_madd    f7,  f4,  f11, f7
+    ps_msub    f9,  f1,  f4,  f9
+    psq_l      f1,  MTX34._10(pModelMtx), 0, 0
+    ps_abs     f8,  f7
+    psq_st     f13, VEC3.z(pVec), 1, 0
+    ps_cmpo0   cr0, f8,  f6
+    bge        _lbl_8044F944
+    psq_st     f13, VEC3.x(pVec), 0, 0
+    blr
+_lbl_8044F944:
+    fres       f8,  f7
+    psq_l      f0,  MTX34._00(pModelMtx), 0, 0
+    ps_add     f11, f8,  f8
+    ps_mul     f10, f7,  f8
+    ps_merge00 f4,  f0,  f1
+    ps_nmsub   f8,  f8,  f10, f11
+    ps_merge11 f5,  f0,  f1
+    ps_merge00 f6,  f2,  f3
+    ps_muls0   f12, f12, f8
+    psq_l      f1,  MTX34._20(pModelMtx), 0, 0
+    ps_muls0   f9,  f9,  f8
+    psq_l      f2,  MTX34._22(pModelMtx), 1, 0
+    ps_muls0   f0,  f4,  f12
+    ps_mul     f1,  f1,  f9
+    ps_madds1  f0,  f5,  f12, f0
+    ps_sum0    f1,  f1,  f1,  f1
+    ps_madds0  f0,  f6,  f9,  f0
+    fmadds     f1,  f2,  f9,  f1
+    psq_st     f0,  VEC3.x(pVec), 0, 0
+    psq_st     f1,  VEC3.z(pVec), 1, 0
+    blr
+    // clang-format on
+}
 
-    // Adjugate columns: X = up x fwd, Y = fwd x right, Z = right x up.
-    f32 ix0 = u1 * f2 - u2 * f1;
-    f32 ix1 = u2 * f0 - u0 * f2;
-    f32 ix2 = u0 * f1 - u1 * f0;
-    f32 iy0 = f1 * r2 - f2 * r1;
-    f32 iy1 = f2 * r0 - f0 * r2;
-    f32 iy2 = f0 * r1 - f1 * r0;
-    f32 iz0 = r1 * u2 - r2 * u1;
-    f32 iz1 = r2 * u0 - r0 * u2;
-    f32 iz2 = r0 * u1 - r1 * u0;
+inline void SetMdlViewMtxSR(register math::MTX34 *pViewPos, register const math::VEC3 &rRY, register f32 s) {
+    register f32 work0, work1;
+    register f32 c_zero = 0.0f;
 
-    // Determinant = right . X.  A (near-)singular parent yields no axis.
-    f32 det = r0 * ix0 + r1 * ix1 + r2 * ix2;
-    f32 absDet = det >= 0.0f ? det : -det;
-    pOut->z = 0.0f;
-    if (absDet < scBillboardEpsilon[0]) {
-        pOut->x = 0.0f;
-        pOut->y = 0.0f;
+    // clang-format off
+    asm {
+        psq_l      work0,  VEC3.x(rRY), 0, 0
+        ps_muls0   work0,  work0, s
+        ps_merge10 work1,  work0, work0
+        psq_st     work1,  MTX34._00(pViewPos), 0, 0
+        ps_neg     work1,  work0
+        ps_merge01 work1,  work1, work0
+        psq_st     work1,  MTX34._10(pViewPos), 0, 0
+        stfs       c_zero, MTX34._02(pViewPos)
+        stfs       c_zero, MTX34._12(pViewPos)
+        psq_st     c_zero, MTX34._20(pViewPos), 0, 0
+        stfs       s,      MTX34._22(pViewPos)
+    }
+    // clang-format on
+}
+
+inline void SetMdlViewMtxSR(
+    register math::MTX34 *pViewPos, register const math::VEC3 &rRY, register f32 sx, register f32 sy, register f32 sz
+) {
+    register f32 work0, work1, work2, work3;
+    register f32 c_zero = 0.0f;
+
+    // clang-format off
+    asm {
+        ps_merge00 work0,  sx, sy
+        psq_l      work1,  VEC3.x(rRY), 0, 0
+        ps_merge10 work3,  work1, work1
+        ps_mul     work3,  work3, work0
+        psq_st     work3,  MTX34._00(pViewPos), 0, 0
+        ps_neg     work2,  work1
+        ps_merge01 work3,  work2, work1
+        ps_mul     work3,  work3, work0
+        psq_st     work3,  MTX34._10(pViewPos), 0, 0
+        stfs       c_zero, MTX34._02(pViewPos)
+        stfs       c_zero, MTX34._12(pViewPos)
+        psq_st     c_zero, MTX34._20(pViewPos), 0, 0
+        stfs       sz,     MTX34._22(pViewPos)
+    }
+    // clang-format on
+}
+
+inline void SetMdlViewMtxSR(
+    register math::MTX34 *pViewPos, register const math::VEC3 &rRX, register const math::VEC3 &rRY,
+    register const math::VEC3 &rRZ, register f32 sx, register f32 sy, register f32 sz
+) {
+    register f32 work0, work1, work2, work3;
+
+    // clang-format off
+    asm {
+        psq_l      work0, VEC3.x(rRX), 0, 0
+        psq_l      work1, VEC3.x(rRY), 0, 0
+        ps_muls0   work0, work0, sx
+        ps_muls0   work1, work1, sy
+        ps_merge00 work2, work0, work1
+        ps_merge11 work3, work0, work1
+        psq_st     work2, MTX34._00(pViewPos), 0, 0
+        psq_st     work3, MTX34._10(pViewPos), 0, 0
+        psq_l      work0, VEC3.x(rRZ),         0, 0
+        ps_muls0   work0, work0, sz
+        stfs       work0, MTX34._02(pViewPos)
+        ps_merge11 work0, work0, work0
+        stfs       work0, MTX34._12(pViewPos)
+        lfs        work0, VEC3.z(rRX)
+        fmuls      work0, work0, sx
+        stfs       work0, MTX34._20(pViewPos)
+        lfs        work0, VEC3.z(rRY)
+        fmuls      work0, work0, sy
+        stfs       work0, MTX34._21(pViewPos)
+        lfs        work0, VEC3.z(rRZ)
+        fmuls      work0, work0, sz
+        stfs       work0, MTX34._22(pViewPos)
+    }
+    // clang-format on
+}
+
+#else // !(__MWERKS__ && !NONMATCHING)
+
+// Parent Y axis expressed through the node matrix: row 1 of the parent's
+// adjugate (inverse * det) transformed by pModelMtx and divided by det. A
+// (near-)singular parent yields a zero axis.
+void GetModelLocalAxisY3(math::VEC3 *pVec, const math::MTX34 *pModelMtx, const math::MTX34 *pParentModelMtx) {
+    const math::MTX34 &p = *pParentModelMtx;
+
+    // Columns: right (0), up (1), fwd (2).
+    f32 ix = p._21 * p._02 - p._01 * p._22;
+    f32 iy = p._22 * p._00 - p._02 * p._20;
+    f32 iz = p._20 * p._01 - p._00 * p._21;
+
+    f32 det = p._00 * (p._11 * p._22 - p._21 * p._12) + p._10 * ix + p._20 * (p._01 * p._12 - p._11 * p._02);
+
+    if (math::FAbs(det) < norm_epsilon) {
+        pVec->x = pVec->y = pVec->z = 0.0f;
         return;
     }
 
-    // 1/det via fres + Newton-Raphson refinement (retail's lane-0 sequence:
-    // fres, fadds, fmuls, fnmsubs).
-    f32 y0 = __fres(det);
-    f32 t = det * y0;
-    f32 two = y0 + y0;
-    f32 invDet = __fnmsubs(y0, t, two);
+    f32 invDet = 1.0f / det;
+    ix *= invDet;
+    iy *= invDet;
+    iz *= invDet;
 
-    // out = M_node . (X.y, Y.y, Z.y) / det  --  parent Y axis through node.
-    pOut->x = (pMtx->_00 * ix1 + pMtx->_01 * iy1 + pMtx->_02 * iz1) * invDet;
-    pOut->y = (pMtx->_10 * ix1 + pMtx->_11 * iy1 + pMtx->_12 * iz1) * invDet;
+    pVec->x = pModelMtx->_00 * ix + pModelMtx->_01 * iy + pModelMtx->_02 * iz;
+    pVec->y = pModelMtx->_10 * ix + pModelMtx->_11 * iy + pModelMtx->_12 * iz;
+    pVec->z = pModelMtx->_20 * ix + pModelMtx->_21 * iy + pModelMtx->_22 * iz;
+}
+
+void GetModelLocalAxisY2(math::VEC3 *pVec, const math::MTX34 *pModelMtx, const math::MTX34 *pParentModelMtx) {
+    GetModelLocalAxisY3(pVec, pModelMtx, pParentModelMtx);
+    pVec->z = 0.0f;
+}
+
+inline void SetMdlViewMtxSR(math::MTX34 *pViewPos, const math::VEC3 &rRY, f32 s) {
+    pViewPos->_00 = rRY.y * s;
+    pViewPos->_01 = rRY.x * s;
+    pViewPos->_10 = -rRY.x * s;
+    pViewPos->_11 = rRY.y * s;
+    pViewPos->_02 = 0.0f;
+    pViewPos->_12 = 0.0f;
+    pViewPos->_20 = 0.0f;
+    pViewPos->_21 = 0.0f;
+    pViewPos->_22 = s;
+}
+
+inline void SetMdlViewMtxSR(math::MTX34 *pViewPos, const math::VEC3 &rRY, f32 sx, f32 sy, f32 sz) {
+    pViewPos->_00 = rRY.y * sx;
+    pViewPos->_01 = rRY.x * sy;
+    pViewPos->_10 = -rRY.x * sx;
+    pViewPos->_11 = rRY.y * sy;
+    pViewPos->_02 = 0.0f;
+    pViewPos->_12 = 0.0f;
+    pViewPos->_20 = 0.0f;
+    pViewPos->_21 = 0.0f;
+    pViewPos->_22 = sz;
+}
+
+inline void SetMdlViewMtxSR(
+    math::MTX34 *pViewPos, const math::VEC3 &rRX, const math::VEC3 &rRY, const math::VEC3 &rRZ, f32 sx, f32 sy, f32 sz
+) {
+    pViewPos->_00 = rRX.x * sx;
+    pViewPos->_01 = rRY.x * sy;
+    pViewPos->_02 = rRZ.x * sz;
+    pViewPos->_10 = rRX.y * sx;
+    pViewPos->_11 = rRY.y * sy;
+    pViewPos->_12 = rRZ.y * sz;
+    pViewPos->_20 = rRX.z * sx;
+    pViewPos->_21 = rRY.z * sy;
+    pViewPos->_22 = rRZ.z * sz;
 }
 
 #endif // __MWERKS__ && !NONMATCHING
 
-/******************************************************************************
- *
- * GetModelLocalAxisY3
- *
- * Same as GetModelLocalAxisY2 but keeps all three rows of pMtx in the result
- * (3D output); used by the perspective billboard variants.
- *
- ******************************************************************************/
-
-// Isolated PS backend, same arrangement as GetModelLocalAxisY2 above.
-#if defined(__MWERKS__) && !defined(NONMATCHING)
-
-// clang-format off
-asm void GetModelLocalAxisY3(register math::VEC3* pOut,
-                             register const math::MTX34* pMtx,
-                             register const math::MTX34* pParentMtx) {
-    nofralloc
-    psq_l      f0, 0x0(pParentMtx), 1, 0
-    psq_l      f1, 0x4(pParentMtx), 0, 0
-    psq_l      f2, 0x10(pParentMtx), 1, 0
-    ps_merge10 f6, f1, f0
-    psq_l      f3, 0x14(pParentMtx), 0, 0
-    psq_l      f4, 0x20(pParentMtx), 1, 0
-    ps_merge10 f7, f3, f2
-    psq_l      f5, 0x24(pParentMtx), 0, 0
-    ps_mul     f11, f3, f6
-    ps_mul     f13, f5, f7
-    ps_merge10 f8, f5, f4
-    ps_msub    f11, f1, f7, f11
-    ps_mul     f12, f1, f8
-    ps_msub    f13, f3, f8, f13
-    lis        r12, scBillboardEpsilon@ha
-    psq_l      f3, 0x18(pMtx), 1, 0
-    ps_msub    f12, f5, f6, f12
-    addi       r12, r12, scBillboardEpsilon@l
-    ps_mul     f7, f0, f13
-    ps_mul     f9, f0, f5
-    psq_l      f6, 0x0(r12), 1, 0
-    ps_madd    f7, f2, f12, f7
-    ps_sub     f13, f13, f13
-    psq_l      f2, 0x8(pMtx), 1, 0
-    ps_madd    f7, f4, f11, f7
-    ps_msub    f9, f1, f4, f9
-    psq_l      f1, 0x10(pMtx), 0, 0
-    ps_abs     f8, f7
-    psq_st     f13, 0x8(pOut), 1, 0
-    ps_cmpo0   cr0, f8, f6
-    bge        axisy3_invertible
-    psq_st     f13, 0x0(pOut), 0, 0
-    blr
-
-axisy3_invertible:
-    fres       f8, f7
-    psq_l      f0, 0x0(pMtx), 0, 0
-    ps_add     f11, f8, f8
-    ps_mul     f10, f7, f8
-    ps_merge00 f4, f0, f1
-    ps_nmsub   f8, f8, f10, f11
-    ps_merge11 f5, f0, f1
-    ps_merge00 f6, f2, f3
-    ps_muls0   f12, f12, f8
-    psq_l      f1, 0x20(pMtx), 0, 0
-    ps_muls0   f9, f9, f8
-    psq_l      f2, 0x28(pMtx), 1, 0
-    ps_muls0   f0, f4, f12
-    ps_mul     f1, f1, f9
-    ps_madds1  f0, f5, f12, f0
-    ps_sum0    f1, f1, f1, f1
-    ps_madds0  f0, f6, f9, f0
-    fmadds     f1, f2, f9, f1
-    psq_st     f0, 0x0(pOut), 0, 0
-    psq_st     f1, 0x8(pOut), 1, 0
-    blr
-}
-// clang-format on
-
-#else
-
-void GetModelLocalAxisY3(math::VEC3* pOut, const math::MTX34* pMtx,
-                         const math::MTX34* pParentMtx) {
-    // Parent matrix columns: right (col 0), up (col 1), fwd (col 2).
-    f32 r0 = pParentMtx->_00, r1 = pParentMtx->_10, r2 = pParentMtx->_20;
-    f32 u0 = pParentMtx->_01, u1 = pParentMtx->_11, u2 = pParentMtx->_21;
-    f32 f0 = pParentMtx->_02, f1 = pParentMtx->_12, f2 = pParentMtx->_22;
-
-    // Adjugate columns: X = up x fwd, Y = fwd x right, Z = right x up.
-    f32 ix0 = u1 * f2 - u2 * f1;
-    f32 ix1 = u2 * f0 - u0 * f2;
-    f32 ix2 = u0 * f1 - u1 * f0;
-    f32 iy0 = f1 * r2 - f2 * r1;
-    f32 iy1 = f2 * r0 - f0 * r2;
-    f32 iy2 = f0 * r1 - f1 * r0;
-    f32 iz0 = r1 * u2 - r2 * u1;
-    f32 iz1 = r2 * u0 - r0 * u2;
-    f32 iz2 = r0 * u1 - r1 * u0;
-
-    // Determinant = right . X.  A (near-)singular parent yields no axis.
-    f32 det = r0 * ix0 + r1 * ix1 + r2 * ix2;
-    f32 absDet = det >= 0.0f ? det : -det;
-    if (absDet < scBillboardEpsilon[0]) {
-        pOut->x = 0.0f;
-        pOut->y = 0.0f;
-        pOut->z = 0.0f;
-        return;
-    }
-
-    // 1/det via fres + Newton-Raphson refinement (retail's lane-0 sequence).
-    f32 y0 = __fres(det);
-    f32 t = det * y0;
-    f32 two = y0 + y0;
-    f32 invDet = __fnmsubs(y0, t, two);
-
-    // out = M_node . (X.y, Y.y, Z.y) / det  --  parent Y axis through node.
-    pOut->x = (pMtx->_00 * ix1 + pMtx->_01 * iy1 + pMtx->_02 * iz1) * invDet;
-    pOut->y = (pMtx->_10 * ix1 + pMtx->_11 * iy1 + pMtx->_12 * iz1) * invDet;
-    pOut->z = (pMtx->_20 * ix1 + pMtx->_21 * iy1 + pMtx->_22 * iz1) * invDet;
-}
-
-#endif // __MWERKS__ && !NONMATCHING
+} // namespace
 
 /******************************************************************************
  *
- * Calc_BILLBOARD_STD
- *
- * Standard billboard: always faces the camera.  The billboard's local Z axis
- * points toward the camera.  The X/Y axes are built from the current matrix's
- * Y column (normalized, with unit Z) and scaled by the model matrix column
- * lengths.
+ * Billboard implementation
  *
  ******************************************************************************/
-void Calc_BILLBOARD_STD(math::MTX34* pOut, const math::MTX34* pMtxArray,
-                         bool useParent, const math::MTX34* pViewMtx,
-                         ResMdl mdl, unsigned long mtxId) {
-    // The billboard's local Y axis comes from the current matrix's Y column
-    // (X, Y components) with a unit Z component.
-    math::VEC3 localY(pOut->_01, pOut->_11, 0.0f);
+namespace {
 
-    // Degenerate Y axis: if both X and Y components are negligible the
-    // column points straight down Z (at the camera) and no billboard
-    // rotation can be built.
-    if (__fabs(localY.x) >= scBillboardEpsilon[0] ||
-        __fabs(localY.y) >= scBillboardEpsilon[0]) {
-        math::VEC3Normalize(&localY, &localY);
+inline f32 GetMtx34Scale(const math::MTX34 &rMtx, int col) {
+    return math::FSqrt(
+        rMtx.m[0][col] * rMtx.m[0][col] + rMtx.m[1][col] * rMtx.m[1][col] + rMtx.m[2][col] * rMtx.m[2][col]
+    );
+}
 
-        const math::MTX34* pMtx = &pMtxArray[mtxId];
+void Calc_BILLBOARD_STD(
+    math::MTX34 *pViewPos, const math::MTX34 *pModelMtxArray, bool uniformScale, const math::MTX34 *pViewMtx,
+    const ResMdl mdl, const u32 id
+) {
 
-        // Output rows form a 2D rotation of the normalized Y axis, scaled
-        // by model-matrix column lengths; retail pairs the row stores.
-        if (useParent) {
-            // Parent-scaled billboard: scale everything by the first column
-            // length of the model matrix.
-            f32 lenSq = pMtx->_00 * pMtx->_00 + pMtx->_10 * pMtx->_10 +
-                        pMtx->_20 * pMtx->_20;
-            f32 len;
-            if (lenSq > 0.0f) {
-                len = lenSq * math::FrSqrt(lenSq);
-            } else {
-                len = 0.0f;
-            }
+    math::VEC3 vy(pViewPos->_01, pViewPos->_11, 0.0f);
 
-            pOut->_22 = len;
-            pOut->_02 = 0.0f;
-            pOut->_12 = 0.0f;
-            pOut->_00 = localY.y * len;
-            pOut->_01 = localY.x * len;
-            pOut->_20 = 0.0f;
-            pOut->_21 = 0.0f;
-            pOut->_10 = -localY.x * len;
-            pOut->_11 = localY.y * len;
+    if (math::FAbs(vy.x) >= norm_epsilon || math::FAbs(vy.y) >= norm_epsilon) {
+        math::VEC3Normalize(&vy, &vy);
+        if (uniformScale) {
+            f32 s = GetMtx34Scale(pModelMtxArray[id], 0);
+            SetMdlViewMtxSR(pViewPos, vy, s);
         } else {
-            // Scale each output column by the model matrix's column length.
-            f32 lenSq0 = pMtx->_00 * pMtx->_00 + pMtx->_10 * pMtx->_10 +
-                         pMtx->_20 * pMtx->_20;
-            f32 len0;
-            if (lenSq0 > 0.0f) {
-                len0 = lenSq0 * math::FrSqrt(lenSq0);
-            } else {
-                len0 = 0.0f;
-            }
-
-            f32 lenSq1 = pMtx->_01 * pMtx->_01 + pMtx->_11 * pMtx->_11 +
-                         pMtx->_21 * pMtx->_21;
-            f32 len1;
-            if (lenSq1 > 0.0f) {
-                len1 = lenSq1 * math::FrSqrt(lenSq1);
-            } else {
-                len1 = 0.0f;
-            }
-
-            f32 lenSq2 = pMtx->_02 * pMtx->_02 + pMtx->_12 * pMtx->_12 +
-                         pMtx->_22 * pMtx->_22;
-            f32 len2;
-            if (lenSq2 > 0.0f) {
-                len2 = lenSq2 * math::FrSqrt(lenSq2);
-            } else {
-                len2 = 0.0f;
-            }
-
-            pOut->_22 = len2;
-            pOut->_02 = 0.0f;
-            pOut->_12 = 0.0f;
-            pOut->_00 = localY.y * len0;
-            pOut->_01 = localY.x * len1;
-            pOut->_20 = 0.0f;
-            pOut->_21 = 0.0f;
-            pOut->_10 = -localY.x * len0;
-            pOut->_11 = localY.y * len1;
+            f32 sx = GetMtx34Scale(pModelMtxArray[id], 0);
+            f32 sy = GetMtx34Scale(pModelMtxArray[id], 1);
+            f32 sz = GetMtx34Scale(pModelMtxArray[id], 2);
+            SetMdlViewMtxSR(pViewPos, vy, sx, sy, sz);
         }
     } else {
-        math::MTX34Zero(pOut);
-        return;
+        math::MTX34Zero(pViewPos);
     }
 }
 
-/******************************************************************************
- *
- * Calc_BILLBOARD_PERSP_STD
- *
- * Perspective standard billboard.
- *
- ******************************************************************************/
-void Calc_BILLBOARD_PERSP_STD(math::MTX34* pOut, const math::MTX34* pMtxArray,
-                               bool useParent, const math::MTX34* pViewMtx,
-                               ResMdl mdl, unsigned long mtxId) {
-    // Billboard basis: up = the output matrix's Y column, dir = negated Z
-    // column (toward the camera).  Output columns are right, up, dir.
-    math::VEC3 right;
-    math::VEC3 up(pOut->_01, pOut->_11, pOut->_21);
-    math::VEC3 dir(-pOut->_03, -pOut->_13, -pOut->_23);
+void Calc_BILLBOARD_PERSP_STD(
+    math::MTX34 *pViewPos, const math::MTX34 *pModelMtxArray, bool uniformScale, const math::MTX34 *pViewMtx,
+    const ResMdl mdl, const u32 id
+) {
 
-    if (__fabs(dir.x) >= scBillboardEpsilon[0] ||
-        __fabs(dir.y) >= scBillboardEpsilon[0] ||
-        __fabs(dir.z) >= scBillboardEpsilon[0]) {
-        PSVECNormalize(reinterpret_cast<const Vec*>(&dir),
-                       reinterpret_cast<Vec*>(&dir));
+    math::VEC3 vx;
+    math::VEC3 vy(pViewPos->_01, pViewPos->_11, pViewPos->_21);
+    math::VEC3 vz(-pViewPos->_03, -pViewPos->_13, -pViewPos->_23);
 
-        PSVECCrossProduct(reinterpret_cast<const Vec*>(&up),
-                          reinterpret_cast<const Vec*>(&dir),
-                          reinterpret_cast<Vec*>(&right));
+    if (math::FAbs(vz.x) >= norm_epsilon || math::FAbs(vz.y) >= norm_epsilon || math::FAbs(vz.z) >= norm_epsilon) {
+        math::VEC3Normalize(&vz, &vz);
+        math::VEC3Cross(&vx, &vy, &vz);
 
-        if (__fabs(right.x) >= scBillboardEpsilon[0] ||
-            __fabs(right.y) >= scBillboardEpsilon[0] ||
-            __fabs(right.z) >= scBillboardEpsilon[0]) {
-            PSVECNormalize(reinterpret_cast<const Vec*>(&right),
-                           reinterpret_cast<Vec*>(&right));
-            PSVECCrossProduct(reinterpret_cast<const Vec*>(&dir),
-                              reinterpret_cast<const Vec*>(&right),
-                              reinterpret_cast<Vec*>(&up));
+        if (math::FAbs(vx.x) >= norm_epsilon || math::FAbs(vx.y) >= norm_epsilon || math::FAbs(vx.z) >= norm_epsilon) {
+            math::VEC3Normalize(&vx, &vx);
+            math::VEC3Cross(&vy, &vz, &vx);
 
-            if (useParent) {
-        // Parent-scaled: one scale from the model matrix's X column length.
-        f32 lenSq = pMtxArray[mtxId]._00 * pMtxArray[mtxId]._00 +
-                    pMtxArray[mtxId]._10 * pMtxArray[mtxId]._10 +
-                    pMtxArray[mtxId]._20 * pMtxArray[mtxId]._20;
-        f32 len = 0.0f;
-        if (lenSq > 0.0f) {
-            len = lenSq * math::FrSqrt(lenSq);
-        }
-
-        // NOTE: retail never scales _12 (upstream nw4r quirk).
-        pOut->_00 = right.x * len;
-        pOut->_01 = up.x * len;
-        pOut->_02 = dir.x * len;
-        pOut->_10 = right.y * len;
-        pOut->_11 = up.y * len;
-        pOut->_12 = dir.y;
-        pOut->_20 = right.z * len;
-        pOut->_21 = up.z * len;
-        pOut->_22 = dir.z * len;
-    } else {
-        // Per-column scaling from the model matrix column lengths.
-        f32 len0Sq = pMtxArray[mtxId]._00 * pMtxArray[mtxId]._00 +
-                     pMtxArray[mtxId]._10 * pMtxArray[mtxId]._10 +
-                     pMtxArray[mtxId]._20 * pMtxArray[mtxId]._20;
-        f32 len0 = 0.0f;
-        if (len0Sq > 0.0f) {
-            len0 = len0Sq * math::FrSqrt(len0Sq);
-        }
-
-        f32 len1Sq = pMtxArray[mtxId]._01 * pMtxArray[mtxId]._01 +
-                     pMtxArray[mtxId]._11 * pMtxArray[mtxId]._11 +
-                     pMtxArray[mtxId]._21 * pMtxArray[mtxId]._21;
-        f32 len1 = 0.0f;
-        if (len1Sq > 0.0f) {
-            len1 = len1Sq * math::FrSqrt(len1Sq);
-        }
-
-        f32 len2Sq = pMtxArray[mtxId]._02 * pMtxArray[mtxId]._02 +
-                     pMtxArray[mtxId]._12 * pMtxArray[mtxId]._12 +
-                     pMtxArray[mtxId]._22 * pMtxArray[mtxId]._22;
-        f32 len2 = 0.0f;
-        if (len2Sq > 0.0f) {
-            len2 = len2Sq * math::FrSqrt(len2Sq);
-        }
-
-        // NOTE: retail never scales _12 (upstream nw4r quirk).
-        pOut->_00 = right.x * len0;
-        pOut->_01 = up.x * len1;
-        pOut->_02 = dir.x * len2;
-        pOut->_10 = right.y * len0;
-        pOut->_11 = up.y * len1;
-        pOut->_12 = dir.y;
-        pOut->_20 = right.z * len0;
-        pOut->_21 = up.z * len1;
-        pOut->_22 = dir.z * len2;
-        }
-        return;
-        }
-    }
-
-    math::MTX34Zero(pOut);
-}
-
-/******************************************************************************
- *
- * Calc_BILLBOARD_ROT
- *
- * Rotational billboard: rotates around the model's local Y axis to face the
- * camera.  The local Y axis comes from the parent node's matrix (via
- * GetModelLocalAxisY2), or from the node's own Y column when no parent
- * applies.
- *
- ******************************************************************************/
-void Calc_BILLBOARD_ROT(math::MTX34* pOut, const math::MTX34* pMtxArray,
-                         bool useParent, const math::MTX34* pViewMtx,
-                         ResMdl mdl, unsigned long mtxId) {
-    math::VEC3 localY;
-
-    // Look up the node that owns this matrix and its parent node; the local
-    // Y axis is derived from the parent's matrix when available.
-    s32 nodeId = mdl.GetResMdlInfo().GetNodeIDFromMtxID(mtxId);
-    if (nodeId >= 0) {
-        ResNode node = mdl.GetResNode(static_cast<int>(nodeId));
-        ResNode parent = node.GetParentNode();
-        if (parent.IsValid()) {
-            GetModelLocalAxisY2(&localY, &pMtxArray[mtxId],
-                                &pMtxArray[parent.GetMtxID()]);
-        } else {
-            localY.x = pMtxArray[mtxId]._01;
-            localY.y = pMtxArray[mtxId]._11;
-            localY.z = 0.0f;
-        }
-    } else {
-        localY.x = pMtxArray[mtxId]._01;
-        localY.y = pMtxArray[mtxId]._11;
-        localY.z = 0.0f;
-    }
-
-    // Degenerate local Y axis: if neither component clears the epsilon the
-    // column points straight down Z (at the camera) and no billboard
-    // rotation can be built.
-    if (math::FAbs(localY.x) >= 1e-18f ||
-        math::FAbs(localY.y) >= 1e-18f) {
-        math::VEC3Normalize(&localY, &localY);
-
-        if (useParent) {
-            // Parent-scaled: one length from the first model-matrix column.
-            f32 lenSq = pMtxArray[mtxId]._00 * pMtxArray[mtxId]._00 +
-                        pMtxArray[mtxId]._10 * pMtxArray[mtxId]._10 +
-                        pMtxArray[mtxId]._20 * pMtxArray[mtxId]._20;
-            f32 len = 0.0f;
-            if (lenSq > 0.0f) {
-                len = lenSq * math::FrSqrt(lenSq);
-            }
-
-            // Output rows form a transposed 2D rotation of the normalized
-            // Y axis; retail pairs the row stores.
-            pOut->_22 = len;
-            pOut->_02 = 0.0f;
-            pOut->_12 = 0.0f;
-            pOut->_00 = localY.y * len;
-            pOut->_01 = localY.x * len;
-            pOut->_20 = 0.0f;
-            pOut->_21 = 0.0f;
-            pOut->_10 = -localY.x * len;
-            pOut->_11 = localY.y * len;
-        } else {
-            // Per-column scaling from the model matrix column lengths; the
-            // matrix pointer is re-derived for each column block.
-            f32 lenSq0 = pMtxArray[mtxId]._00 * pMtxArray[mtxId]._00 +
-                         pMtxArray[mtxId]._10 * pMtxArray[mtxId]._10 +
-                         pMtxArray[mtxId]._20 * pMtxArray[mtxId]._20;
-            f32 len0 = 0.0f;
-            if (lenSq0 > 0.0f) {
-                len0 = lenSq0 * math::FrSqrt(lenSq0);
-            }
-
-            f32 lenSq1 = pMtxArray[mtxId]._01 * pMtxArray[mtxId]._01 +
-                         pMtxArray[mtxId]._11 * pMtxArray[mtxId]._11 +
-                         pMtxArray[mtxId]._21 * pMtxArray[mtxId]._21;
-            f32 len1 = 0.0f;
-            if (lenSq1 > 0.0f) {
-                len1 = lenSq1 * math::FrSqrt(lenSq1);
-            }
-
-            f32 lenSq2 = pMtxArray[mtxId]._02 * pMtxArray[mtxId]._02 +
-                         pMtxArray[mtxId]._12 * pMtxArray[mtxId]._12 +
-                         pMtxArray[mtxId]._22 * pMtxArray[mtxId]._22;
-            f32 len2 = 0.0f;
-            if (lenSq2 > 0.0f) {
-                len2 = lenSq2 * math::FrSqrt(lenSq2);
-            }
-
-            pOut->_22 = len2;
-            pOut->_02 = 0.0f;
-            pOut->_12 = 0.0f;
-            pOut->_00 = localY.y * len0;
-            pOut->_01 = localY.x * len1;
-            pOut->_20 = 0.0f;
-            pOut->_21 = 0.0f;
-            pOut->_10 = -localY.x * len0;
-            pOut->_11 = localY.y * len1;
-        }
-    } else {
-        math::MTX34Zero(pOut);
-        return;
-    }
-}
-
-/******************************************************************************
- *
- * Calc_BILLBOARD_PERSP_ROT
- *
- * Perspective rotational billboard.
- *
- ******************************************************************************/
-void Calc_BILLBOARD_PERSP_ROT(math::MTX34* pOut, const math::MTX34* pMtxArray,
-                               bool useParent, const math::MTX34* pViewMtx,
-                               ResMdl mdl, unsigned long mtxId) {
-    // Direction toward the camera: negated translation column.
-    math::VEC3 right;
-    math::VEC3 localY;
-
-    // Direction toward the camera: negated translation column.
-    math::VEC3 dir(-pOut->_03, -pOut->_13, -pOut->_23);
-
-    s32 nodeId = mdl.GetResMdlInfo().GetNodeIDFromMtxID(mtxId);
-
-    // Local Y axis: recovered through the parent node's matrix when the
-    // node has a parent; otherwise straight from the node's Y column.
-    if (nodeId >= 0) {
-        ResNode parentNode =
-            mdl.GetResNode(static_cast<int>(nodeId)).GetParentNode();
-
-        if (parentNode.IsValid()) {
-            GetModelLocalAxisY3(&localY, &pMtxArray[mtxId],
-                                &pMtxArray[parentNode.GetMtxID()]);
-        } else {
-            localY.x = pMtxArray[mtxId]._01;
-            localY.y = pMtxArray[mtxId]._11;
-            localY.z = pMtxArray[mtxId]._21;
-        }
-    } else {
-        localY.x = pMtxArray[mtxId]._01;
-        localY.y = pMtxArray[mtxId]._11;
-        localY.z = pMtxArray[mtxId]._21;
-    }
-
-    // Degenerate camera direction -> no billboard rotation possible.
-    if (math::FAbs(dir.x) >= 1e-18f ||
-        math::FAbs(dir.y) >= 1e-18f ||
-        math::FAbs(dir.z) >= 1e-18f) {
-        PSVECNormalize(reinterpret_cast<const Vec*>(&dir),
-                       reinterpret_cast<Vec*>(&dir));
-
-        // Right = localY x dir; degenerate when dir is parallel to localY.
-        PSVECCrossProduct(reinterpret_cast<const Vec*>(&localY),
-                          reinterpret_cast<const Vec*>(&dir),
-                          reinterpret_cast<Vec*>(&right));
-
-        if (math::FAbs(right.x) >= 1e-18f ||
-            math::FAbs(right.y) >= 1e-18f ||
-            math::FAbs(right.z) >= 1e-18f) {
-            PSVECNormalize(reinterpret_cast<const Vec*>(&right),
-                           reinterpret_cast<Vec*>(&right));
-            PSVECCrossProduct(reinterpret_cast<const Vec*>(&dir),
-                              reinterpret_cast<const Vec*>(&right),
-                              reinterpret_cast<Vec*>(&localY));
-
-            if (useParent) {
-                // Parent-scaled: one length from the model matrix's X column.
-                f32 lenSq = pMtxArray[mtxId]._00 * pMtxArray[mtxId]._00 +
-                            pMtxArray[mtxId]._10 * pMtxArray[mtxId]._10 +
-                            pMtxArray[mtxId]._20 * pMtxArray[mtxId]._20;
-                f32 len = (lenSq > 0.0f)
-                              ? lenSq * math::FrSqrt(lenSq)
-                              : 0.0f;
-
-                // Output columns are (right, localY, dir); retail pairs the
-                // xy row stores, hence the interleaved assignment order.
-                pOut->_00 = right.x * len;
-                pOut->_01 = right.y * len;
-                pOut->_10 = localY.x * len;
-                pOut->_11 = localY.y * len;
-                pOut->_02 = dir.x * len;
-                pOut->_12 = dir.y * len;
-                pOut->_22 = dir.z * len;
-                pOut->_21 = localY.z * len;
-                pOut->_20 = right.z * len;
+            if (uniformScale) {
+                f32 s = GetMtx34Scale(pModelMtxArray[id], 0);
+                SetMdlViewMtxSR(pViewPos, vx, vy, vz, s, s, s);
             } else {
-                // Per-column scaling from the model matrix column lengths.
-                f32 lenSq0 = pMtxArray[mtxId]._00 * pMtxArray[mtxId]._00 +
-                             pMtxArray[mtxId]._10 * pMtxArray[mtxId]._10 +
-                             pMtxArray[mtxId]._20 * pMtxArray[mtxId]._20;
-                f32 len0 = (0.0f < lenSq0)
-                               ? lenSq0 * math::FrSqrt(lenSq0)
-                               : 0.0f;
-
-                f32 lenSq1 = pMtxArray[mtxId]._01 * pMtxArray[mtxId]._01 +
-                             pMtxArray[mtxId]._11 * pMtxArray[mtxId]._11 +
-                             pMtxArray[mtxId]._21 * pMtxArray[mtxId]._21;
-                f32 len1 = (0.0f < lenSq1)
-                               ? lenSq1 * math::FrSqrt(lenSq1)
-                               : 0.0f;
-
-                f32 lenSq2 = pMtxArray[mtxId]._02 * pMtxArray[mtxId]._02 +
-                             pMtxArray[mtxId]._12 * pMtxArray[mtxId]._12 +
-                             pMtxArray[mtxId]._22 * pMtxArray[mtxId]._22;
-                f32 len2 = (0.0f < lenSq2)
-                               ? lenSq2 * math::FrSqrt(lenSq2)
-                               : 0.0f;
-
-                pOut->_00 = right.x * len0;
-                pOut->_01 = right.y * len0;
-                pOut->_10 = localY.x * len1;
-                pOut->_11 = localY.y * len1;
-                pOut->_02 = dir.x * len2;
-                pOut->_12 = dir.y * len2;
-                pOut->_22 = dir.z * len2;
-                pOut->_21 = localY.z * len1;
-                pOut->_20 = right.z * len0;
+                f32 sx = GetMtx34Scale(pModelMtxArray[id], 0);
+                f32 sy = GetMtx34Scale(pModelMtxArray[id], 1);
+                f32 sz = GetMtx34Scale(pModelMtxArray[id], 2);
+                SetMdlViewMtxSR(pViewPos, vx, vy, vz, sx, sy, sz);
             }
-
             return;
         }
     }
-
-    math::MTX34Zero(pOut);
+    math::MTX34Zero(pViewPos);
 }
 
-/******************************************************************************
- *
- * Calc_BILLBOARD_Y
- *
- * Y-axis billboard: faces the camera while keeping the model's Y axis fixed
- * (world up).  The up direction is derived from the current matrix's Y
- * column; the camera-facing axes come from up x Y and the normalized up.
- *
- ******************************************************************************/
-void Calc_BILLBOARD_Y(math::MTX34* pOut, const math::MTX34* pMtxArray,
-                       bool useParent, const math::MTX34* pViewMtx,
-                       ResMdl mdl, unsigned long mtxId) {
-    // up = the world-up direction implied by the current matrix's Y column;
-    // yAxis = that Y column itself (normalized below).
-    math::VEC3 up;
-    math::VEC3 yAxis;
-    yAxis.x = pOut->_01;
-    yAxis.y = pOut->_11;
-    yAxis.z = pOut->_21;
-    up.x = pOut->_11;
-    up.y = -pOut->_01;
-    up.z = 0.0f;
+void Calc_BILLBOARD_ROT(
+    math::MTX34 *pViewPos, const math::MTX34 *pModelMtxArray, bool uniformScale, const math::MTX34 *pViewMtx,
+    const ResMdl mdl, const u32 id
+) {
 
-    // Degenerate Y column (all three components negligible) -> zero it.
-    if (__fabs(yAxis.x) < scBillboardEpsilon[0] &&
-        __fabs(yAxis.y) < scBillboardEpsilon[0] &&
-        __fabs(yAxis.z) < scBillboardEpsilon[0]) {
-        math::MTX34Zero(pOut);
-        return;
-    }
+    math::VEC3 vy;
 
-    const math::MTX34* pMtx = &pMtxArray[mtxId];
+    int nodeID = mdl.GetResMdlInfo().GetNodeIDFromMtxID(id);
 
-    // Normalize the Y column by its own length.
-    f32 len1 = 0.0f;
-    f32 lenSq1 = pMtx->_01 * pMtx->_01 + pMtx->_11 * pMtx->_11 +
-                 pMtx->_21 * pMtx->_21;
-    if (lenSq1 > 0.0f) {
-        len1 = lenSq1 * math::FrSqrt(lenSq1);
-    }
+    if (nodeID >= 0) {
+        ResNode node = mdl.GetResNode(nodeID);
+        ResNode parent = node.GetParentNode();
 
-    // 1/len1 via fres + Newton-Raphson refinement (retail's lane-0 sequence).
-    f32 e = __fres(len1);
-    f32 invLen1 = __fnmsubs(len1, e * e, e + e);
-
-    yAxis.x *= invLen1;
-    yAxis.y *= invLen1;
-    yAxis.z *= invLen1;
-
-    // Degenerate implied up direction -> zero it.
-    if (__fabs(up.x) < scBillboardEpsilon[0] && __fabs(up.y) < scBillboardEpsilon[0]) {
-        math::MTX34Zero(pOut);
-        return;
-    }
-
-    math::VEC3Normalize(&up, &up);
-
-    math::VEC3 right;
-    math::VEC3Cross(&right, &up, &yAxis);
-
-    if (useParent) {
-        // Parent-scaled: everything scaled by the Y column length.
-        pOut->_00 = up.x * len1;
-        pOut->_01 = yAxis.x * len1;
-        pOut->_10 = up.y * len1;
-        pOut->_11 = yAxis.y * len1;
-        pOut->_02 = right.x * len1;
-        pOut->_12 = right.y * len1;
-        pOut->_20 = up.z * len1;
-        pOut->_21 = yAxis.z * len1;
-        pOut->_22 = right.z * len1;
-    } else {
-        // Upstream nw4r quirk: only two lengths are derived here, from model
-        // matrix columns 0 and 1, and they scale output columns 0 and 2; the
-        // Y column is multiplied by a pooled 1.0f (not folded).
-        f32 len0 = 0.0f;
-        f32 lenSq0 = pMtx->_00 * pMtx->_00 + pMtx->_10 * pMtx->_10 +
-                     pMtx->_20 * pMtx->_20;
-        if (lenSq0 > 0.0f) {
-            len0 = lenSq0 * math::FrSqrt(lenSq0);
-        }
-
-        f32 lenB = 0.0f;
-        f32 lenSqB = pMtx->_01 * pMtx->_01 + pMtx->_11 * pMtx->_11 +
-                     pMtx->_21 * pMtx->_21;
-        if (lenSqB > 0.0f) {
-            lenB = lenSqB * math::FrSqrt(lenSqB);
-        }
-
-        pOut->_00 = up.x * len0;
-        pOut->_01 = yAxis.x * 0.0f;
-        pOut->_10 = up.y * len0;
-        pOut->_11 = yAxis.y * 0.0f;
-        pOut->_02 = right.x * lenB;
-        pOut->_12 = right.y * lenB;
-        pOut->_20 = up.z * len0;
-        pOut->_21 = yAxis.z * 0.0f;
-        pOut->_22 = right.z * lenB;
-    }
-}
-
-/******************************************************************************
- *
- * Calc_BILLBOARD_PERSP_Y
- *
- * Perspective Y-axis billboard.
- *
- ******************************************************************************/
-void Calc_BILLBOARD_PERSP_Y(math::MTX34* pOut, const math::MTX34* pMtxArray,
-                             bool useParent, const math::MTX34* pViewMtx,
-                             ResMdl mdl, unsigned long mtxId) {
-    // Billboard basis: up = the output matrix's Y column, dir = negated Z
-    // column (toward the camera).  Output columns are right, up, dir.
-    math::VEC3 right;
-    math::VEC3 up(pOut->_01, pOut->_11, pOut->_21);
-    math::VEC3 dir(-pOut->_03, -pOut->_13, -pOut->_23);
-
-    // Degenerate up vector (all components ~0) -> zero matrix.
-    if (math::FAbs(up.x) >= 1e-18f ||
-        math::FAbs(up.y) >= 1e-18f ||
-        math::FAbs(up.z) >= 1e-18f) {
-        // Normalize up by its own (clamped) length.
-        f32 upLenSq = pMtxArray[mtxId]._01 * pMtxArray[mtxId]._01 +
-                      pMtxArray[mtxId]._11 * pMtxArray[mtxId]._11 +
-                      pMtxArray[mtxId]._21 * pMtxArray[mtxId]._21;
-        f32 upLen = 0.0f;
-        if (upLenSq > 0.0f) {
-            upLen = upLenSq * math::FrSqrt(upLenSq);
-        }
-        math::VEC3Scale(&up, &up, math::FInv(upLen));
-
-        math::VEC3Cross(&right, &up, &dir);
-
-        if (math::FAbs(right.x) < 1e-18f &&
-            math::FAbs(right.y) < 1e-18f &&
-            math::FAbs(right.z) < 1e-18f) {
-            goto zero;
-        }
-
-        math::VEC3Normalize(&right, &right);
-        math::VEC3Cross(&dir, &right, &up);
-
-        if (useParent) {
-            // Parent-scaled: one scale (the up length) for all three columns.
-            pOut->_00 = right.x * upLen;
-            pOut->_01 = up.x * upLen;
-            pOut->_02 = dir.x * upLen;
-            pOut->_10 = right.y * upLen;
-            pOut->_11 = up.y * upLen;
-            pOut->_12 = dir.y * upLen;
-            pOut->_20 = right.z * upLen;
-            pOut->_21 = up.z * upLen;
-            pOut->_22 = dir.z * upLen;
+        if (parent.IsValid()) {
+            u32 parentMtxID = parent.GetMtxID();
+            GetModelLocalAxisY2(&vy, &pModelMtxArray[id], &pModelMtxArray[parentMtxID]);
         } else {
-            // Per-column scaling from the model matrix column lengths; the up
-            // column keeps the length computed for the normalize above.
-            f32 len0Sq = pMtxArray[mtxId]._00 * pMtxArray[mtxId]._00 +
-                         pMtxArray[mtxId]._10 * pMtxArray[mtxId]._10 +
-                         pMtxArray[mtxId]._20 * pMtxArray[mtxId]._20;
-            f32 len0;
-            if (len0Sq > 0.0f) {
-                len0 = len0Sq * math::FrSqrt(len0Sq);
-            } else {
-                len0 = 0.0f;
-            }
-
-            f32 len2Sq = pMtxArray[mtxId]._02 * pMtxArray[mtxId]._02 +
-                         pMtxArray[mtxId]._12 * pMtxArray[mtxId]._12 +
-                         pMtxArray[mtxId]._22 * pMtxArray[mtxId]._22;
-            f32 len2;
-            if (len2Sq > 0.0f) {
-                len2 = len2Sq * math::FrSqrt(len2Sq);
-            } else {
-                len2 = 0.0f;
-            }
-
-            pOut->_00 = right.x * len0;
-            pOut->_01 = up.x * upLen;
-            pOut->_02 = dir.x * len2;
-            pOut->_10 = right.y * len0;
-            pOut->_11 = up.y * upLen;
-            pOut->_12 = dir.y * len2;
-            pOut->_20 = right.z * len0;
-            pOut->_21 = up.z * upLen;
-            pOut->_22 = dir.z * len2;
+            vy.x = pModelMtxArray[id]._01;
+            vy.y = pModelMtxArray[id]._11;
+            vy.z = 0.0f;
         }
     } else {
-    zero:
-        math::MTX34Zero(pOut);
+        vy.x = pModelMtxArray[id]._01;
+        vy.y = pModelMtxArray[id]._11;
+        vy.z = 0.0f;
+    }
+
+    if (math::FAbs(vy.x) >= norm_epsilon || math::FAbs(vy.y) >= norm_epsilon) {
+        math::VEC3Normalize(&vy, &vy);
+
+        if (uniformScale) {
+            f32 s = GetMtx34Scale(pModelMtxArray[id], 0);
+            SetMdlViewMtxSR(pViewPos, vy, s);
+        } else {
+            f32 sx = GetMtx34Scale(pModelMtxArray[id], 0);
+            f32 sy = GetMtx34Scale(pModelMtxArray[id], 1);
+            f32 sz = GetMtx34Scale(pModelMtxArray[id], 2);
+            SetMdlViewMtxSR(pViewPos, vy, sx, sy, sz);
+        }
+    } else {
+        math::MTX34Zero(pViewPos);
     }
 }
 
-} // anonymous namespace
+void Calc_BILLBOARD_PERSP_ROT(
+    math::MTX34 *pViewPos, const math::MTX34 *pModelMtxArray, bool uniformScale, const math::MTX34 *pViewMtx,
+    const ResMdl mdl, const u32 id
+) {
+
+    math::VEC3 vx;
+    math::VEC3 vy;
+    math::VEC3 vz(-pViewPos->_03, -pViewPos->_13, -pViewPos->_23);
+
+    int nodeID = mdl.GetResMdlInfo().GetNodeIDFromMtxID(id);
+
+    if (nodeID >= 0) {
+        ResNode node = mdl.GetResNode(nodeID);
+        ResNode parent = node.GetParentNode();
+
+        if (parent.IsValid()) {
+            u32 parentMtxID = parent.GetMtxID();
+            GetModelLocalAxisY3(&vy, &pModelMtxArray[id], &pModelMtxArray[parentMtxID]);
+        } else {
+            vy.x = pModelMtxArray[id]._01;
+            vy.y = pModelMtxArray[id]._11;
+            vy.z = pModelMtxArray[id]._21;
+        }
+    } else {
+        vy.x = pModelMtxArray[id]._01;
+        vy.y = pModelMtxArray[id]._11;
+        vy.z = pModelMtxArray[id]._21;
+    }
+
+    if (math::FAbs(vz.x) >= norm_epsilon || math::FAbs(vz.y) >= norm_epsilon || math::FAbs(vz.z) >= norm_epsilon) {
+        math::VEC3Normalize(&vz, &vz);
+        math::VEC3Cross(&vx, &vy, &vz);
+
+        if (math::FAbs(vx.x) >= norm_epsilon || math::FAbs(vx.y) >= norm_epsilon || math::FAbs(vx.z) >= norm_epsilon) {
+            math::VEC3Normalize(&vx, &vx);
+            math::VEC3Cross(&vy, &vz, &vx);
+
+            if (uniformScale) {
+                f32 s = GetMtx34Scale(pModelMtxArray[id], 0);
+                SetMdlViewMtxSR(pViewPos, vx, vy, vz, s, s, s);
+            } else {
+                f32 sx = GetMtx34Scale(pModelMtxArray[id], 0);
+                f32 sy = GetMtx34Scale(pModelMtxArray[id], 1);
+                f32 sz = GetMtx34Scale(pModelMtxArray[id], 2);
+                SetMdlViewMtxSR(pViewPos, vx, vy, vz, sx, sy, sz);
+            }
+            return;
+        }
+    }
+    math::MTX34Zero(pViewPos);
+}
+
+void Calc_BILLBOARD_Y(
+    math::MTX34 *pViewPos, const math::MTX34 *pModelMtxArray, bool uniformScale, const math::MTX34 *pViewMtx,
+    const ResMdl mdl, const u32 id
+) {
+
+    math::VEC3 vz;
+    math::VEC3 vy(pViewPos->_01, pViewPos->_11, pViewPos->_21);
+    math::VEC3 vx(vy.y, -vy.x, 0.0f);
+    if (math::FAbs(vy.x) >= norm_epsilon || math::FAbs(vx.x) >= norm_epsilon || math::FAbs(vy.z) >= norm_epsilon) {
+        f32 sy = GetMtx34Scale(pModelMtxArray[id], 1);
+        f32 invSY = math::FInv(sy);
+
+        vy *= invSY;
+
+        if (math::FAbs(vx.x) >= norm_epsilon || math::FAbs(vx.y) >= norm_epsilon) {
+            math::VEC3Normalize(&vx, &vx);
+            math::VEC3Cross(&vz, &vx, &vy);
+
+            if (uniformScale) {
+                SetMdlViewMtxSR(pViewPos, vx, vy, vz, sy, sy, sy);
+            } else {
+                f32 sx = GetMtx34Scale(pModelMtxArray[id], 0);
+                f32 sz = GetMtx34Scale(pModelMtxArray[id], 2);
+                SetMdlViewMtxSR(pViewPos, vx, vy, vz, sx, sy, sz);
+            }
+            return;
+        }
+    }
+    math::MTX34Zero(pViewPos);
+}
+
+void Calc_BILLBOARD_PERSP_Y(
+    math::MTX34 *pViewPos, const math::MTX34 *pModelMtxArray, bool uniformScale, const math::MTX34 *pViewMtx,
+    const ResMdl mdl, const u32 id
+) {
+
+    math::VEC3 vx;
+    math::VEC3 vy(pViewPos->_01, pViewPos->_11, pViewPos->_21);
+    math::VEC3 vz(-pViewPos->_03, -pViewPos->_13, -pViewPos->_23);
+
+    if (math::FAbs(vy.x) >= norm_epsilon || math::FAbs(vy.y) >= norm_epsilon || math::FAbs(vy.z) >= norm_epsilon) {
+        f32 sy = GetMtx34Scale(pModelMtxArray[id], 1);
+        f32 invSY = math::FInv(sy);
+
+        vy *= invSY;
+        math::VEC3Cross(&vx, &vy, &vz);
+
+        if (math::FAbs(vx.x) >= norm_epsilon || math::FAbs(vx.y) >= norm_epsilon || math::FAbs(vx.z) >= norm_epsilon) {
+            math::VEC3Normalize(&vx, &vx);
+            math::VEC3Cross(&vz, &vx, &vy);
+
+            if (uniformScale) {
+                SetMdlViewMtxSR(pViewPos, vx, vy, vz, sy, sy, sy);
+            } else {
+                f32 sx = GetMtx34Scale(pModelMtxArray[id], 0);
+                f32 sz = GetMtx34Scale(pModelMtxArray[id], 2);
+                SetMdlViewMtxSR(pViewPos, vx, vy, vz, sx, sy, sz);
+            }
+            return;
+        }
+    }
+    math::MTX34Zero(pViewPos);
+}
+
+typedef void (*BillBoardFunc)(
+    math::MTX34 *pViewPos, const math::MTX34 *pModelMtxArray, bool uniformScale, const math::MTX34 *pViewMtx,
+    const ResMdl mdl, const u32 id
+);
+
+const BillBoardFunc bbFunc[ResNodeData::NUM_BILLBOARD] = {
+    NULL, // BILLBOARD_OFF is ignored
+
+    Calc_BILLBOARD_STD,       //
+    Calc_BILLBOARD_PERSP_STD, //
+
+    Calc_BILLBOARD_ROT,       //
+    Calc_BILLBOARD_PERSP_ROT, //
+
+    Calc_BILLBOARD_Y,      //
+    Calc_BILLBOARD_PERSP_Y //
+};
+
+} // namespace
 
 /******************************************************************************
  *
  * CalcView
  *
- * Computes view-position, view-normal, and view-tex matrices from model
- * matrices. Iterates over all model matrices and applies the view matrix
- * to compute view-space position, normal, and texture matrices.
- *
  ******************************************************************************/
-namespace {
-
-typedef void (*CalcBillboardFunc)(math::MTX34*, const math::MTX34*, bool,
-                                  const math::MTX34*, ResMdl, u32);
-
-// Local copy of the dispatch table; postprocess renames it to the retail
-// pool symbol lbl_eu_8051D6A0 (nw4r_data.s) and strips the section, keeping
-// the Calc_BILLBOARD_* kernels referenced/emitted.
-const CalcBillboardFunc gCalcBillboardFuncTable[] = {
-    NULL,
-    Calc_BILLBOARD_STD,
-    Calc_BILLBOARD_PERSP_STD,
-    Calc_BILLBOARD_ROT,
-    Calc_BILLBOARD_PERSP_ROT,
-    Calc_BILLBOARD_Y,
-    Calc_BILLBOARD_PERSP_Y,
-    NULL,
-};
-
-} // namespace
-
-void CalcView(math::MTX34* pViewPosArray, math::MTX33* pViewNrmArray,
-              const math::MTX34* pModelMtxArray,
-              const u32* pModelMtxAttribArray, u32 numMtx,
-              const math::MTX34* pViewMtx, const ResMdl mdl,
-              math::MTX34* pViewTexMtxArray) {
-    if (numMtx == 0) {
+void CalcView(
+    math::MTX34 *pViewPosArray, math::MTX33 *pViewNrmArray, const math::MTX34 *pModelMtxArray,
+    const u32 *pModelMtxAttribArray, u32 numMtx, const math::MTX34 *pViewMtx, const ResMdl mdl,
+    math::MTX34 *pViewTexMtxArray
+) {
+    if (numMtx <= 0) {
         return;
     }
 
-    // Rounded byte sizes for the post-pass cache flushes.
-    u32 posSize = (numMtx * sizeof(math::MTX34) + 0x1F) & ~0x1F;
-    u32 nrmSize = (numMtx * sizeof(math::MTX33) + 0x1F) & ~0x1F;
+    math::MTX34 *pVArray;
+    math::MTX33 *pNArray;
+    math::MTX34 *pCurTArray;
+
+    u32 sizeVArray = align32(numMtx * sizeof(math::MTX34));
+    u32 sizeNArray = align32(numMtx * sizeof(math::MTX33));
+    u32 sizeTArray = align32(numMtx * sizeof(math::MTX34));
+
+    pVArray = pViewPosArray;
+
     if (numMtx > 1) {
-        math::MTX34MultArray(pViewPosArray, pViewMtx, pModelMtxArray,
-                             numMtx);
+        math::MTX34MultArray(pVArray, pViewMtx, pModelMtxArray, numMtx);
     } else {
-        math::MTX34Mult(pViewPosArray, pViewMtx, pModelMtxArray);
+        math::MTX34Mult(pVArray, pViewMtx, pModelMtxArray);
     }
 
-    // Pass 1: view-position matrices and billboard work matrices.  Note the
-    // texture matrix array is not touched here at all.
-    math::MTX34* pWorkMtx =
-        nw4r::g3d::detail::workmem::GetBillboardMtxTemporary();
+    math::MTX34 *pBbMtxArray = detail::workmem::GetBillboardMtxTemporary();
 
     for (u32 i = 0; i < numMtx; i++) {
-        u32 attrib = pModelMtxAttribArray[i];
-        u32 billboardIdx = attrib & 0xFF;
+        u32 attr = pModelMtxAttribArray[i];
 
-        if (billboardIdx != 0) {
-            // Billboard: dispatch to the mode kernel (ResMdl passed by
-            // value), then fold the result with the inverse world matrix.
-            gCalcBillboardFuncTable[billboardIdx](
-                &pViewPosArray[i], pModelMtxArray, (attrib >> 29) & 1, pViewMtx,
-                mdl, i);
+        ResNodeData::Billboard bbType = detail::WorldMtxAttr::GetBillboard(attr);
 
-            s32 nodeId = mdl.GetResMdlInfo().GetNodeIDFromMtxID(i);
-            ResNode node = mdl.GetResNode(static_cast<u32>(nodeId));
+        if (bbType != ResNodeData::BILLBOARD_OFF) {
+            math::MTX34 &rVMtx = pVArray[i];
 
-            // Per-node billboard data hangs off the node's child link.
-            bool hasData = false;
+            bbFunc[bbType](&rVMtx, pModelMtxArray, detail::WorldMtxAttr::IsAllScaleUniform(attr), pViewMtx, mdl, i);
 
-            if (node.IsValid()) {
-                s32 toData = node.ref().toChildNode;
-                u8* pData = (toData != 0)
-                                ? reinterpret_cast<u8*>(&node.ref()) + toData
-                                : NULL;
-                hasData = (pData != NULL);
-            }
+            s32 nodeID = mdl.GetResMdlInfo().GetNodeIDFromMtxID(i);
+            ResNode node = mdl.GetResNode(static_cast<u32>(nodeID));
 
-            if (hasData) {
-                math::MTX34 inv;
+            if (node.IsValid() && node.GetChildNode().IsValid()) {
+                math::MTX34 invWorld;
 
-                if (detail::CalcInvWorldMtx(&inv, &pModelMtxArray[i])) {
-                    math::MTX34Mult(&pWorkMtx[i], &pViewPosArray[i], &inv);
+                u32 ret = detail::CalcInvWorldMtx(&invWorld, &pModelMtxArray[i]);
+                if (ret == TRUE) {
+                    math::MTX34Mult(&pBbMtxArray[i], &pVArray[i], &invWorld);
                 } else {
-                    math::MTX34Identity(&pWorkMtx[i]);
-                    pWorkMtx[i]._02 = pViewMtx->_02;
-                    pWorkMtx[i]._12 = pViewMtx->_12;
-                    pWorkMtx[i]._22 = pViewMtx->_22;
+                    math::MTX34Identity(&pBbMtxArray[i]);
+                    pBbMtxArray[i]._03 = pViewMtx->_03;
+                    pBbMtxArray[i]._13 = pViewMtx->_13;
+                    pBbMtxArray[i]._23 = pViewMtx->_23;
                 }
             }
         } else {
-            s32 nodeId = mdl.GetResMdlInfo().GetNodeIDFromMtxID(i);
-
-            if (nodeId >= 0) {
-                ResNode node = mdl.GetResNode(static_cast<u32>(nodeId));
-
-                if (node.IsValid()) {
-                    if (node.ref().flags &
-                        ResNodeData::FLAG_BILLBOARD_PARENT) {
-                        ResNode parent =
-                            mdl.GetResNode(node.ref().bbref_nodeid);
-
-                        // Child of a billboard parent: rebuild its view
-                        // matrix from the parent's billboard matrix.
-                        math::MTX34Mult(&pViewPosArray[i],
-                                        &pWorkMtx[parent.GetMtxID()],
-                                        &pModelMtxArray[i]);
-                    }
-                }
+            s32 nodeID = mdl.GetResMdlInfo().GetNodeIDFromMtxID(i);
+            if (nodeID < 0) {
+                continue;
             }
+
+            ResNode node = mdl.GetResNode(static_cast<u32>(nodeID));
+            if (!node.IsValid()) {
+                continue;
+            }
+
+            if (!(node.ref().flags & ResNodeData::FLAG_BILLBOARD_PARENT)) {
+                continue;
+            }
+
+            u32 bbMtxID = mdl.GetResNode(node.ref().bbref_nodeid).GetMtxID();
+
+            math::MTX34Mult(&pVArray[i], &pBbMtxArray[bbMtxID], &pModelMtxArray[i]);
         }
     }
 
-    // Pass 2: normal matrices (and texture matrices).  The attribute array
-    // is walked a second time here.
-    if (pViewNrmArray != NULL) {
-        const f32 one = 0.0f;
+    pNArray = pViewNrmArray;
+    pCurTArray = pViewTexMtxArray;
 
-        for (u32 j = 0; j < numMtx; j++) {
-            u32 attrib = pModelMtxAttribArray[j];
+    if (pNArray != NULL) {
+        for (u32 i = 0; i < numMtx; i++) {
+            math::MTX34 &rVMtx = pVArray[i];
+            math::MTX33 &rNMtx = pNArray[i];
+            u32 attr = pModelMtxAttribArray[i];
 
-            if (attrib & 4) {
-                if (pViewTexMtxArray != NULL) {
-                    math::MTX34Copy(&pViewTexMtxArray[j], &pViewPosArray[j]);
-                    pViewTexMtxArray[j]._23 = one;
-                    pViewTexMtxArray[j]._13 = one;
-                    pViewTexMtxArray[j]._03 = one;
+            if (detail::WorldMtxAttr::IsAllScaleUniform(attr)) {
+                if (pCurTArray != NULL) {
+                    math::MTX34Copy(&pCurTArray[i], &rVMtx);
+                    pCurTArray[i]._03 = pCurTArray[i]._13 = pCurTArray[i]._23 = 0.0f;
                 }
 
-                math::MTX34ToMTX33(&pViewNrmArray[j], &pViewPosArray[j]);
+                math::MTX34ToMTX33(&rNMtx, &rVMtx);
             } else {
-                if (pViewTexMtxArray != NULL) {
-                    detail::CalcViewTexMtx(&pViewTexMtxArray[j],
-                                           &pViewPosArray[j]);
-                    math::MTX34ToMTX33(&pViewNrmArray[j],
-                                       &pViewTexMtxArray[j]);
+                if (pCurTArray != NULL) {
+                    detail::CalcViewTexMtx(&pCurTArray[i], &rVMtx);
+                    math::MTX34ToMTX33(&rNMtx, &pCurTArray[i]);
                 } else {
-                    detail::CalcViewNrmMtx(&pViewNrmArray[j],
-                                           &pViewPosArray[j]);
+                    detail::CalcViewNrmMtx(&rNMtx, &rVMtx);
                 }
             }
         }
     }
 
-    DCFlushRangeNoSync(pViewPosArray, posSize);
+    DC::FlushRangeNoSync(pVArray, sizeVArray);
 
-    if (pViewNrmArray != NULL) {
-        DCFlushRangeNoSync(pViewNrmArray, nrmSize);
+    if (pNArray != NULL) {
+        DC::FlushRangeNoSync(pViewNrmArray, sizeNArray);
 
-        if (pViewTexMtxArray != NULL) {
-            DCFlushRangeNoSync(pViewTexMtxArray, posSize);
+        if (pCurTArray != NULL) {
+            DC::FlushRangeNoSync(pViewTexMtxArray, sizeTArray);
         }
     }
 }
 
-/******************************************************************************
- *
- * CalcView_LC
- *
- * Same as CalcView but uses locked cache (LC) for matrix data.
- *
- ******************************************************************************/
-void CalcView_LC(math::MTX34* pViewPosArray, math::MTX33* pViewNrmArray,
-                 const math::MTX34* pModelMtxArray,
-                 const u32* pModelMtxAttribArray, u32 numMtx,
-                 const math::MTX34* pViewMtx, const ResMdl mdl,
-                 math::MTX34* pViewTexMtxArray) {
-    if (numMtx == 0) {
+void CalcView_LC(
+    math::MTX34 *pViewPosArray, math::MTX33 *pViewNrmArray, const math::MTX34 *pModelMtxArray,
+    const u32 *pModelMtxAttribArray, u32 numMtx, const math::MTX34 *pViewMtx, const ResMdl mdl,
+    math::MTX34 *pViewTexMtxArray
+) {
+    if (numMtx <= 0) {
         return;
     }
 
-    // Locked-cache region ring.  Position matrices ping-pong between two
-    // pairs of slots; the normal output (0xE0001000) and texture scratch
-    // (0xE0001800) likewise alternate with their +0x2000 twins each chunk.
-    u32 lcPos = 0xE0000800;
-    u32 lcPosNext = 0xE0002800;
-    u32 lcNrm = 0xE0001000;
-    u32 lcNrmNext = 0xE0003000;
-    u32 lcTex = 0xE0001800;
-    u32 lcTexNext = 0xE0003800;
+    detail::MtxCacheMap *pMtxCache = static_cast<detail::MtxCacheMap *>(ut::LC::GetBase());
 
-    u32 posSize = (numMtx * sizeof(math::MTX34) + 0x1F) & ~0x1F;
+    math::MTX34 *pCurVArray = reinterpret_cast<math::MTX34 *>(pMtxCache->currViewArray);
+    math::MTX33 *pCurNArray = reinterpret_cast<math::MTX33 *>(pMtxCache->currNrmArray);
+    math::MTX34 *pCurTArray = reinterpret_cast<math::MTX34 *>(pMtxCache->currTexArray);
 
-    // Invalidate the output arrays, tracking how many LC buffers must drain
-    // before the locked-cache regions may be reused.
-    u32 lcState = 1;
+    math::MTX34 *pPrevVArray = reinterpret_cast<math::MTX34 *>(pMtxCache->prevViewArray);
+    math::MTX33 *pPrevNArray = reinterpret_cast<math::MTX33 *>(pMtxCache->prevNrmArray);
+    math::MTX34 *pPrevTArray = reinterpret_cast<math::MTX34 *>(pMtxCache->prevTexArray);
 
-    DCInvalidateRange(pViewPosArray, posSize);
+    u32 sizeVArray = align32(numMtx * sizeof(math::MTX34));
+    DC::InvalidateRange(pViewPosArray, sizeVArray);
+
+    u32 queueLen = 1;
+    u32 sizeNArray, sizeTArray;
 
     if (pViewNrmArray != NULL) {
-        lcState = 2;
+        queueLen++;
 
-        u32 nrmSize = (numMtx * sizeof(math::MTX33) + 0x1F) & ~0x1F;
-        DCInvalidateRange(pViewNrmArray, nrmSize);
+        sizeNArray = align32(numMtx * sizeof(math::MTX33));
+        DC::InvalidateRange(pViewNrmArray, sizeNArray);
 
         if (pViewTexMtxArray != NULL) {
-            lcState = 3;
-            DCInvalidateRange(pViewTexMtxArray, posSize);
+            queueLen++;
+
+            sizeTArray = align32(numMtx * sizeof(math::MTX34));
+            DC::InvalidateRange(pViewTexMtxArray, sizeTArray);
         }
     }
 
-    math::MTX34* pWorkMtx =
-        nw4r::g3d::detail::workmem::GetBillboardMtxTemporary();
+    math::MTX34 *pBbMtxArray = detail::workmem::GetBillboardMtxTemporary();
 
-    LCQueueWait(0);
+    ut::LC::QueueWait(0);
 
-    const f32 one = 0.0f;
+    u32 baseMtx;
+    for (baseMtx = 0; baseMtx < numMtx; baseMtx += 40) {
+        u32 remain = numMtx - baseMtx;
 
-    // Advancing views of the arrays; originals stay for the null checks.
-    math::MTX34* pPos = pViewPosArray;
-    math::MTX33* pNrm = pViewNrmArray;
-    math::MTX34* pTex = pViewTexMtxArray;
-    const math::MTX34* pModel = pModelMtxArray;
-
-    u32 processed = 0;
-
-    while (processed < numMtx) {
-        u32 chunk = numMtx - processed;
-        u32 posBlocks, nrmBlocks;
-
-        if (chunk > 0x28) {
-            chunk = 0x28;
-            posBlocks = 0x3C;
-            nrmBlocks = 0x2D;
+        u32 numBlocks, numBlocksNrm;
+        if (remain > 40) {
+            remain = 40;
+            numBlocks = 60;
+            numBlocksNrm = 45;
         } else {
-            posBlocks = (chunk * sizeof(math::MTX34) + 0x1F) / 32;
-            nrmBlocks = (chunk * sizeof(math::MTX33) + 0x1F) / 32;
+            numBlocks = align32(remain * sizeof(math::MTX34)) / 32;
+            numBlocksNrm = align32(remain * sizeof(math::MTX33)) / 32;
         }
 
-        LCQueueWait(lcState);
+        ut::LC::QueueWait(queueLen);
 
-        // viewPos = viewMtx * modelMtx, computed directly in locked cache.
-        if (chunk > 1) {
-            math::MTX34MultArray(reinterpret_cast<math::MTX34*>(lcPos),
-                                 pViewMtx, pModel, chunk);
+        if (remain > 1) {
+            math::MTX34MultArray(pCurVArray, pViewMtx, &pModelMtxArray[baseMtx], remain);
         } else {
-            math::MTX34Mult(reinterpret_cast<math::MTX34*>(lcPos), pViewMtx,
-                            pModel);
+            math::MTX34Mult(pCurVArray, pViewMtx, &pModelMtxArray[baseMtx]);
         }
 
-        for (u32 i = 0; i < chunk; i++) {
-            u32 attrib = pModelMtxAttribArray[processed + i];
-            u32 billboardIdx = attrib & 0xFF;
+        for (u32 i = 0; i < remain; i++) {
+            u32 attr = pModelMtxAttribArray[baseMtx + i];
 
-            if (billboardIdx != 0) {
-                gCalcBillboardFuncTable[billboardIdx](
-                    reinterpret_cast<math::MTX34*>(lcPos) + i, pModelMtxArray,
-                    (attrib >> 2) & 1, pViewMtx, mdl, processed + i);
+            ResNodeData::Billboard bbType = detail::WorldMtxAttr::GetBillboard(attr);
 
-                // Per-node billboard data hangs off the node's child link.
-                s32 nodeId =
-                    mdl.GetResMdlInfo().GetNodeIDFromMtxID(processed + i);
-                ResNode node = mdl.GetResNode(static_cast<u32>(nodeId));
-                u8* pData = NULL;
+            if (bbType != ResNodeData::BILLBOARD_OFF) {
+                math::MTX34 &rVMtx = pCurVArray[i];
 
-                if (node.IsValid()) {
-                    s32 toData = node.ref().toChildNode;
+                bbFunc[bbType](
+                    &rVMtx, pModelMtxArray, detail::WorldMtxAttr::IsAllScaleUniform(attr), pViewMtx, mdl, baseMtx + i
+                );
 
-                    if (toData != 0) {
-                        pData = reinterpret_cast<u8*>(&node.ref()) + toData;
-                    }
-                }
+                s32 nodeID = mdl.GetResMdlInfo().GetNodeIDFromMtxID(baseMtx + i);
 
-                if (pData != NULL) {
-                    math::MTX34 inv;
+                ResNode node = mdl.GetResNode(static_cast<u32>(nodeID));
 
-                    // Billboard work matrix folds out the world transform so
-                    // only the view-relative motion remains.
-                    if (detail::CalcInvWorldMtx(
-                            &inv, &pModelMtxArray[processed + i]) == 1) {
-                        math::MTX34Mult(&pWorkMtx[processed + i],
-                            reinterpret_cast<math::MTX34*>(lcPos) + i,
-                            &inv);
+                if (node.IsValid() && node.GetChildNode().IsValid()) {
+                    math::MTX34 invWorld;
+
+                    u32 ret = detail::CalcInvWorldMtx(&invWorld, &pModelMtxArray[baseMtx + i]);
+
+                    if (ret == TRUE) {
+                        math::MTX34Mult(&pBbMtxArray[baseMtx + i], &pCurVArray[i], &invWorld);
                     } else {
-                        math::MTX34Identity(&pWorkMtx[processed + i]);
-                        pWorkMtx[processed + i]._02 = pViewMtx->_02;
-                        pWorkMtx[processed + i]._12 = pViewMtx->_12;
-                        pWorkMtx[processed + i]._22 = pViewMtx->_22;
+                        math::MTX34Identity(&pBbMtxArray[baseMtx + i]);
+                        pBbMtxArray[baseMtx + i]._03 = pViewMtx->_03;
+                        pBbMtxArray[baseMtx + i]._13 = pViewMtx->_13;
+                        pBbMtxArray[baseMtx + i]._23 = pViewMtx->_23;
                     }
                 }
             } else {
-                s32 nodeId =
-                    mdl.GetResMdlInfo().GetNodeIDFromMtxID(processed + i);
-
-                if (nodeId >= 0) {
-                    ResNode node =
-                        mdl.GetResNode(static_cast<u32>(nodeId));
-
-                    if (node.IsValid()) {
-                        if (node.ref().flags & 0x400) {
-                            ResNode parent =
-                                mdl.GetResNode(node.ref().bbref_nodeid);
-                            u32 parentMtxId =
-                                parent.IsValid() ? parent.ref().mtxID : 0;
-
-                            // Child of a billboard parent: rebuild its view
-                            // matrix from the parent's billboard matrix.
-                            math::MTX34Mult(
-                                reinterpret_cast<math::MTX34*>(lcPos) + i,
-                                &pWorkMtx[parentMtxId],
-                                &pModelMtxArray[processed + i]);
-                        }
-                    }
+                s32 nodeID = mdl.GetResMdlInfo().GetNodeIDFromMtxID(baseMtx + i);
+                if (nodeID < 0) {
+                    continue;
                 }
+
+                ResNode node = mdl.GetResNode(static_cast<u32>(nodeID));
+                if (!node.IsValid()) {
+                    continue;
+                }
+
+                if (!(node.ref().flags & ResNodeData::FLAG_BILLBOARD_PARENT)) {
+                    continue;
+                }
+
+                u32 bbMtxID = mdl.GetResNode(node.ref().bbref_nodeid).GetMtxID();
+
+                math::MTX34Mult(&pCurVArray[i], &pBbMtxArray[bbMtxID], &pModelMtxArray[baseMtx + i]);
             }
         }
 
-        nw4r::ut::LC::StoreBlocks(pPos, reinterpret_cast<void*>(lcPos),
-                                  posBlocks);
+        ut::LC::StoreBlocks(&pViewPosArray[baseMtx], pCurVArray, numBlocks);
 
         if (pViewNrmArray != NULL) {
-            for (u32 i = 0; i < chunk; i++) {
-                u32 attrib = pModelMtxAttribArray[processed + i];
+            for (u32 i = 0; i < remain; i++) {
+                math::MTX34 &rVMtx = pCurVArray[i];
+                math::MTX33 &rNMtx = pCurNArray[i];
+                u32 attr = pModelMtxAttribArray[baseMtx + i];
 
-                if (attrib & 4) {
-                    // Billboard matrix: tex is a copy with unit translation.
+                if (detail::WorldMtxAttr::IsAllScaleUniform(attr)) {
                     if (pViewTexMtxArray != NULL) {
-                        math::MTX34Copy(
-                            reinterpret_cast<math::MTX34*>(lcTex) + i,
-                            reinterpret_cast<math::MTX34*>(lcPos) + i);
-                        reinterpret_cast<math::MTX34*>(lcTex)[i]._23 = one;
-                        reinterpret_cast<math::MTX34*>(lcTex)[i]._13 = one;
-                        reinterpret_cast<math::MTX34*>(lcTex)[i]._03 = one;
+                        math::MTX34Copy(&pCurTArray[i], &rVMtx);
+
+                        pCurTArray[i]._03 = pCurTArray[i]._13 = pCurTArray[i]._23 = 0.0f;
                     }
 
-                    math::MTX34ToMTX33(reinterpret_cast<math::MTX33*>(lcNrm) +
-                                           i,
-                                       reinterpret_cast<math::MTX34*>(lcPos) +
-                                           i);
+                    math::MTX34ToMTX33(&rNMtx, &rVMtx);
                 } else {
                     if (pViewTexMtxArray != NULL) {
-                        detail::CalcViewTexMtx(
-                            reinterpret_cast<math::MTX34*>(lcTex) + i,
-                            reinterpret_cast<math::MTX34*>(lcPos) + i);
-                        math::MTX34ToMTX33(
-                            reinterpret_cast<math::MTX33*>(lcNrm) + i,
-                            reinterpret_cast<math::MTX34*>(lcTex) + i);
+                        detail::CalcViewTexMtx(&pCurTArray[i], &rVMtx);
+                        math::MTX34ToMTX33(&rNMtx, &pCurTArray[i]);
                     } else {
-                        detail::CalcViewNrmMtx(
-                            reinterpret_cast<math::MTX33*>(lcNrm) + i,
-                            reinterpret_cast<math::MTX34*>(lcPos) + i);
+                        detail::CalcViewNrmMtx(&rNMtx, &rVMtx);
                     }
                 }
             }
+        }
 
-            nw4r::ut::LC::StoreBlocks(pNrm, reinterpret_cast<void*>(lcNrm),
-                                      nrmBlocks);
+        if (pViewNrmArray != NULL) {
+            ut::LC::StoreBlocks(&pViewNrmArray[baseMtx], pCurNArray, numBlocksNrm);
 
             if (pViewTexMtxArray != NULL) {
-                nw4r::ut::LC::StoreBlocks(pTex,
-                                          reinterpret_cast<void*>(lcTex),
-                                          posBlocks);
+                ut::LC::StoreBlocks(&pViewTexMtxArray[baseMtx], pCurTArray, numBlocks);
             }
         }
 
-        // Rotate the LC region ring (advance each slot by 2 of 8).
-        u32 t = lcPos;
-        lcPos = lcPosNext;
-        lcPosNext = t;
-        t = lcNrm;
-        lcNrm = lcNrmNext;
-        lcNrmNext = t;
-        t = lcTex;
-        lcTex = lcTexNext;
-        lcTexNext = t;
-
-        processed += 0x28;
-        pPos += 0x28;
-        pNrm += 0x28;
-        pTex += 0x28;
-        pModel += 0x28;
+        std::swap(pCurVArray, pPrevVArray);
+        std::swap(pCurNArray, pPrevNArray);
+        std::swap(pCurTArray, pPrevTArray);
     }
 }
 
-// Local copy of the dispatch table (renamed to the retail pool symbol
-// lbl_eu_8051D6A0 from nw4r_data.s by postprocess; section stripped).
-
-void CalcView_LC_DMA_ModelMtx(math::MTX34* pViewPosArray,
-                              math::MTX33* pViewNrmArray,
-                              const math::MTX34* pModelMtxArray,
-                              const u32* pModelMtxAttribArray, u32 numMtx,
-                              const math::MTX34* pViewMtx, const ResMdl mdl,
-                              math::MTX34* pViewTexMtxArray) {
-    if (numMtx == 0) {
+void CalcView_LC_DMA_ModelMtx(
+    math::MTX34 *pViewPosArray, math::MTX33 *pViewNrmArray, const math::MTX34 *pModelMtxArray,
+    const u32 *pModelMtxAttribArray, u32 numMtx, const math::MTX34 *pViewMtx, const ResMdl mdl,
+    math::MTX34 *pViewTexMtxArray
+) {
+    if (numMtx <= 0) {
         return;
     }
 
-    // Locked-cache region ring: 8 slots rotating by pairwise swaps
-    // (region, region+0x2000 twin) each 0x28-matrix iteration.  "pre" is
-    // the DMA prefetch target for the next chunk; every region is derived
-    // from lcDma so the base stays live across the initialization.
-    u32 lcDma = 0xE0000000;
-    u32 lcNrm = lcDma + 0x1000;
-    u32 lcPos = lcDma + 0x800;
-    u32 lcTex = lcDma + 0x1800;
-    u32 lcPre = lcDma + 0x2000;
-    u32 lcPos2 = lcDma + 0x2800;
-    u32 lcNrm2 = lcDma + 0x3000;
-    u32 lcTex2 = lcDma + 0x3800;
-    u32 posSize = (numMtx * sizeof(math::MTX34) + 0x1F) & ~0x1F;
+    detail::MtxCacheMap *pMtxCache = static_cast<detail::MtxCacheMap *>(ut::LC::GetBase());
 
-    DCInvalidateRange(pViewPosArray, posSize);
+    math::MTX34 *pCurMArray = reinterpret_cast<math::MTX34 *>(pMtxCache->currDmaArray);
+    math::MTX34 *pCurVArray = reinterpret_cast<math::MTX34 *>(pMtxCache->currViewArray);
+    math::MTX33 *pCurNArray = reinterpret_cast<math::MTX33 *>(pMtxCache->currNrmArray);
+    math::MTX34 *pCurTArray = reinterpret_cast<math::MTX34 *>(pMtxCache->currTexArray);
 
-    // Number of LC buffers to drain before overwriting a region.
-    u32 lcState = 1;
+    math::MTX34 *pPrevMArray = reinterpret_cast<math::MTX34 *>(pMtxCache->prevDmaArray);
+    math::MTX34 *pPrevVArray = reinterpret_cast<math::MTX34 *>(pMtxCache->prevViewArray);
+    math::MTX33 *pPrevNArray = reinterpret_cast<math::MTX33 *>(pMtxCache->prevNrmArray);
+    math::MTX34 *pPrevTArray = reinterpret_cast<math::MTX34 *>(pMtxCache->prevTexArray);
+
+    u32 sizeVArray = align32(numMtx * sizeof(math::MTX34));
+    DC::InvalidateRange(pViewPosArray, sizeVArray);
+
+    u32 queueLen = 1;
+    u32 sizeNArray, sizeTArray;
+
     if (pViewNrmArray != NULL) {
-        lcState = 2;
-        u32 nrmSize = (numMtx * sizeof(math::MTX33) + 0x1F) & ~0x1F;
-        DCInvalidateRange(pViewNrmArray, nrmSize);
+        queueLen++;
+
+        sizeNArray = align32(numMtx * sizeof(math::MTX33));
+        DC::InvalidateRange(pViewNrmArray, sizeNArray);
 
         if (pViewTexMtxArray != NULL) {
-            lcState = 3;
-            DCInvalidateRange(pViewTexMtxArray, posSize);
+            queueLen++;
+
+            sizeTArray = align32(numMtx * sizeof(math::MTX34));
+            DC::InvalidateRange(pViewTexMtxArray, sizeTArray);
         }
     }
 
-    math::MTX34* pWorkMtx =
-        nw4r::g3d::detail::workmem::GetBillboardMtxTemporary();
+    math::MTX34 *pBbMtxArray = detail::workmem::GetBillboardMtxTemporary();
 
-    LCQueueWait(0);
+    ut::LC::QueueWait(0);
 
-    // Refresh the (stale) main-memory model matrices from the locked cache,
-    // where the previous pipeline stage DMA'd them.
-    nw4r::ut::LC::LoadBlocks(
-        reinterpret_cast<void*>(0xE0000000),
-        const_cast<void*>(reinterpret_cast<const void*>(pModelMtxArray)),
-        (numMtx > 0x28) ? 0x3C : (posSize >> 5));
-
-    if (numMtx > 0x14) {
-        while (LCQueueLength() != 0) {
-            OSYieldThread();
-        }
+    u32 numBlocks;
+    if (numMtx > 40) {
+        numBlocks = 60;
     } else {
-        LCQueueWait(0);
+        numBlocks = align32(numMtx * sizeof(math::MTX34)) / 32;
     }
 
-    const f32 one = 0.0f;
+    ut::LC::LoadBlocks(pCurMArray, const_cast<math::MTX34 *>(pModelMtxArray), numBlocks);
 
-    u32 processed = 0;         // current matrix index
-    u32 attribByteOffset = 0;  // == processed * 4
-    u32 dmaByteOffset = 0;     // == processed * 0x30
-    u32 workByteOffset = 0;    // == processed * 0x30
+    if (numMtx > 20) {
+        ut::LC::QueueWaitEx(0);
+    } else {
+        ut::LC::QueueWait(0);
+    }
 
-    while (processed < numMtx) {
-        u32 remain = numMtx - processed;
-        u32 chunk = remain;
-        u32 posBlocks, nrmBlocks;
+    u32 baseMtx;
+    for (baseMtx = 0; baseMtx < numMtx; baseMtx += 40) {
+        u32 remain = numMtx - baseMtx;
 
-        if (remain > 0x28) {
-            chunk = 0x28;
-            posBlocks = 0x3C;
-            nrmBlocks = 0x2D;
+        u32 numBlocks, numBlocksNrm;
+        if (remain > 40) {
+            remain = 40;
+            numBlocks = 60;
+            numBlocksNrm = 45;
         } else {
-            posBlocks = (remain * sizeof(math::MTX34) + 0x1F) >> 5;
-            nrmBlocks = (remain * sizeof(math::MTX33) + 0x1F) >> 5;
+            numBlocks = align32(remain * sizeof(math::MTX34)) / 32;
+            numBlocksNrm = align32(remain * sizeof(math::MTX33)) / 32;
         }
 
-        LCQueueWait(lcState);
+        ut::LC::QueueWait(queueLen);
 
-        // Prefetch the next 0x28 matrices into the pre region while this
-        // chunk is still being processed.
-        if (processed + 0x28 < numMtx) {
-            u32 preChunk = remain - 0x28;
-            u32 preBlocks = (preChunk > 0x28)
-                                ? 0x3C
-                                : ((preChunk * sizeof(math::MTX34) + 0x1F) >>
-                                   5);
+        if (baseMtx + 40 < numMtx) {
+            u32 n = numMtx - baseMtx - 40;
 
-            nw4r::ut::LC::LoadBlocks(
-                reinterpret_cast<void*>(lcPre),
-                const_cast<void*>(reinterpret_cast<const void*>(
-                    reinterpret_cast<const u8*>(pModelMtxArray) +
-                    dmaByteOffset + 0x780)),
-                preBlocks);
+            u32 blocks;
+            if (n > 40) {
+                blocks = 60;
+            } else {
+                blocks = align32(n * sizeof(math::MTX34)) / 32;
+            }
+
+            ut::LC::LoadBlocks(pPrevMArray, const_cast<math::MTX34 *>(&pModelMtxArray[baseMtx + 40]), blocks);
         }
 
-        // viewPos = viewMtx * modelMtx, both operands in the locked cache.
-        if (chunk > 1) {
-            math::MTX34MultArray(reinterpret_cast<math::MTX34*>(lcPos),
-                                 pViewMtx,
-                                 reinterpret_cast<const math::MTX34*>(lcDma),
-                                 chunk);
+        if (remain > 1) {
+            math::MTX34MultArray(pCurVArray, pViewMtx, pCurMArray, remain);
         } else {
-            math::MTX34Mult(reinterpret_cast<math::MTX34*>(lcPos), pViewMtx,
-                            reinterpret_cast<const math::MTX34*>(lcDma));
+            math::MTX34Mult(pCurVArray, pViewMtx, pCurMArray);
         }
 
-        // Per-chunk cursors: two independent walks of the locked-cache
-        // position matrices (kernel output vs billboard fold source), the
-        // billboard work cursor, and the attribute cursor.
-        math::MTX34* pPosIt = reinterpret_cast<math::MTX34*>(lcPos);
-        math::MTX34* pPosFold = reinterpret_cast<math::MTX34*>(lcPos);
-        math::MTX34* pWorkIt = reinterpret_cast<math::MTX34*>(
-            reinterpret_cast<u8*>(pWorkMtx) + workByteOffset);
+        for (u32 i = 0; i < remain; i++) {
+            u32 attr = pModelMtxAttribArray[baseMtx + i];
 
-        for (u32 i = 0; i < chunk; i++) {
-            u32 attrib = pModelMtxAttribArray[processed + i];
-            u32 billboardIdx = attrib & 0xFF;
+            ResNodeData::Billboard bbType = detail::WorldMtxAttr::GetBillboard(attr);
 
-            if (billboardIdx != 0) {
-                gCalcBillboardFuncTable[billboardIdx](
-                    pPosIt, pModelMtxArray, (attrib >> 2) & 1, pViewMtx,
-                    mdl, processed + i);
+            if (bbType != ResNodeData::BILLBOARD_OFF) {
+                math::MTX34 &rVMtx = pCurVArray[i];
 
-                // Per-node billboard data hangs off the node's child link.
-                s32 nodeId =
-                    mdl.GetResMdlInfo().GetNodeIDFromMtxID(processed + i);
-                ResNode node = mdl.GetResNode(static_cast<u32>(nodeId));
-                u8* pData = NULL;
+                bbFunc[bbType](
+                    &rVMtx, pModelMtxArray, detail::WorldMtxAttr::IsAllScaleUniform(attr), pViewMtx, mdl, baseMtx + i
+                );
 
-                if (node.IsValid()) {
-                    s32 toData = node.ref().toChildNode;
-                    if (toData != 0) {
-                        pData = reinterpret_cast<u8*>(&node.ref()) + toData;
-                    }
-                }
+                s32 nodeID = mdl.GetResMdlInfo().GetNodeIDFromMtxID(baseMtx + i);
 
-                if (pData != NULL) {
-                    math::MTX34 inv;
+                ResNode node = mdl.GetResNode(static_cast<u32>(nodeID));
 
-                    if (detail::CalcInvWorldMtx(
-                            &inv, &pModelMtxArray[processed + i]) == 1) {
-                        // workMtx[mtxId] = viewPos * inv(worldMtx): the
-                        // billboard texture matrix for the renderer.
-                        math::MTX34Mult(&pWorkMtx[processed + i], pPosFold,
-                                        &inv);
+                if (node.IsValid() && node.GetChildNode().IsValid()) {
+                    math::MTX34 invWorld;
+
+                    u32 ret = detail::CalcInvWorldMtx(&invWorld, &pModelMtxArray[baseMtx + i]);
+
+                    if (ret == TRUE) {
+                        math::MTX34Mult(&pBbMtxArray[baseMtx + i], &pCurVArray[i], &invWorld);
                     } else {
-                        math::MTX34Identity(&pWorkMtx[processed + i]);
-                        pWorkIt->_02 = pViewMtx->_02;
-                        pWorkIt->_12 = pViewMtx->_12;
-                        pWorkIt->_22 = pViewMtx->_22;
+                        math::MTX34Identity(&pBbMtxArray[baseMtx + i]);
+                        pBbMtxArray[baseMtx + i]._03 = pViewMtx->_03;
+                        pBbMtxArray[baseMtx + i]._13 = pViewMtx->_13;
+                        pBbMtxArray[baseMtx + i]._23 = pViewMtx->_23;
                     }
                 }
             } else {
-                s32 nodeId =
-                    mdl.GetResMdlInfo().GetNodeIDFromMtxID(processed + i);
-
-                if (nodeId >= 0) {
-                    ResNode node = mdl.GetResNode(static_cast<u32>(nodeId));
-
-                    if (node.IsValid()) {
-                        if (node.ref().flags & 0x400) {
-                            ResNode parent =
-                                mdl.GetResNode(node.ref().bbref_nodeid);
-                            u32 parentMtxId =
-                                parent.IsValid() ? parent.ref().mtxID : 0;
-
-                            // Child of a billboard parent: combine the
-                            // parent's work matrix with this node's model.
-                            math::MTX34Mult(
-                                pPosIt, &pWorkMtx[parentMtxId],
-                                &pModelMtxArray[processed + i]);
-                        }
-                    }
+                s32 nodeID = mdl.GetResMdlInfo().GetNodeIDFromMtxID(baseMtx + i);
+                if (nodeID < 0) {
+                    continue;
                 }
-            }
 
-            pPosIt++;
-            pPosFold++;
-            pWorkIt++;
+                ResNode node = mdl.GetResNode(static_cast<u32>(nodeID));
+                if (!node.IsValid()) {
+                    continue;
+                }
+
+                if (!(node.ref().flags & ResNodeData::FLAG_BILLBOARD_PARENT)) {
+                    continue;
+                }
+
+                u32 bbMtxID = mdl.GetResNode(node.ref().bbref_nodeid).GetMtxID();
+
+                math::MTX34Mult(&pCurVArray[i], &pBbMtxArray[bbMtxID], &pModelMtxArray[baseMtx + i]);
+            }
         }
 
-        nw4r::ut::LC::StoreBlocks(pViewPosArray,
-                                  reinterpret_cast<void*>(lcPos), posBlocks);
+        ut::LC::StoreBlocks(&pViewPosArray[baseMtx], pCurVArray, numBlocks);
 
         if (pViewNrmArray != NULL) {
-            // Second walk over the same attributes for the normal/texel
-            // matrices; the texel region is visited by two cursors (write
-            // target vs fold source).
-            math::MTX34* pPosV = reinterpret_cast<math::MTX34*>(lcPos);
-            math::MTX33* pNrmV = reinterpret_cast<math::MTX33*>(lcNrm);
-            math::MTX34* pTexV = reinterpret_cast<math::MTX34*>(lcTex);
-            math::MTX34* pTexS = reinterpret_cast<math::MTX34*>(lcTex);
+            for (u32 i = 0; i < remain; i++) {
+                math::MTX34 &rVMtx = pCurVArray[i];
+                math::MTX33 &rNMtx = pCurNArray[i];
+                u32 attr = pModelMtxAttribArray[baseMtx + i];
 
-            for (u32 j = 0; j < chunk; j++) {
-                u32 attrib = pModelMtxAttribArray[processed + j];
-
-                if (attrib & 4) {
-                    // Billboard matrix: tex is a copy with unit translation.
+                if (detail::WorldMtxAttr::IsAllScaleUniform(attr)) {
                     if (pViewTexMtxArray != NULL) {
-                        math::MTX34Copy(pTexV, pPosV);
-                        pTexV->_23 = one;
-                        pTexV->_13 = one;
-                        pTexV->_03 = one;
+                        math::MTX34Copy(&pCurTArray[i], &rVMtx);
+
+                        pCurTArray[i]._03 = pCurTArray[i]._13 = pCurTArray[i]._23 = 0.0f;
                     }
 
-                    math::MTX34ToMTX33(pNrmV, pPosV);
+                    math::MTX34ToMTX33(&rNMtx, &rVMtx);
                 } else {
                     if (pViewTexMtxArray != NULL) {
-                        detail::CalcViewTexMtx(pTexV, pPosV);
-                        math::MTX34ToMTX33(pNrmV, pTexS);
+                        detail::CalcViewTexMtx(&pCurTArray[i], &rVMtx);
+                        math::MTX34ToMTX33(&rNMtx, &pCurTArray[i]);
                     } else {
-                        detail::CalcViewNrmMtx(pNrmV, pPosV);
+                        detail::CalcViewNrmMtx(&rNMtx, &rVMtx);
                     }
                 }
-
-                pPosV++;
-                pNrmV++;
-                pTexV++;
-                pTexS++;
-            }
-
-            nw4r::ut::LC::StoreBlocks(pViewNrmArray + processed,
-                                      reinterpret_cast<void*>(lcNrm),
-                                      nrmBlocks);
-
-            if (pViewTexMtxArray != NULL) {
-                nw4r::ut::LC::StoreBlocks(pViewTexMtxArray + processed,
-                                          reinterpret_cast<void*>(lcTex),
-                                          posBlocks);
             }
         }
 
-        // Rotate the LC region ring (swap each region with its +0x2000
-        // twin) and advance every cursor by one 0x28-matrix chunk.
-        u32 t = lcDma;
-        lcDma = lcPre;
-        lcPre = t;
-        t = lcPos;
-        lcPos = lcPos2;
-        lcPos2 = t;
-        t = lcNrm;
-        lcNrm = lcNrm2;
-        lcNrm2 = t;
-        t = lcTex;
-        lcTex = lcTex2;
-        lcTex2 = t;
+        if (pViewNrmArray != NULL) {
+            ut::LC::StoreBlocks(&pViewNrmArray[baseMtx], pCurNArray, numBlocksNrm);
 
-        processed += 0x28;
-        attribByteOffset += 0xa0;
-        dmaByteOffset += 0x780;
-        workByteOffset += 0x780;
-        pViewPosArray += 0x28;
+            if (pViewTexMtxArray != NULL) {
+                ut::LC::StoreBlocks(&pViewTexMtxArray[baseMtx], pCurTArray, numBlocks);
+            }
+        }
+
+        std::swap(pCurMArray, pPrevMArray);
+        std::swap(pCurVArray, pPrevVArray);
+        std::swap(pCurNArray, pPrevNArray);
+        std::swap(pCurTArray, pPrevTArray);
     }
 }
 
 } // namespace g3d
 } // namespace nw4r
-
-
-// --- restored from git history (base:gone repo-search) ---
-// from commit 365650b84230 path=libs/nw4r/src/g3d/g3d_calcview.cpp needle=Calc_BILLBOARD_STD
-            // LLM-HARNESS-BEGIN: us-803ee8e0
-            void Calc_BILLBOARD_STD(nw4r::math::MTX34*, const nw4r::math::MTX34*, bool, const nw4r::math::MTX34*, nw4r::g3d::ResMdl, unsigned long) {}
-
-
-// --- restored from git history (base:gone repo-search) ---
-// from commit 365650b84230 path=libs/nw4r/src/g3d/g3d_calcview.cpp needle=Calc_BILLBOARD_ROT
-            // LLM-HARNESS-BEGIN: us-803eee88
-            void Calc_BILLBOARD_ROT(nw4r::math::MTX34*, const nw4r::math::MTX34*, bool, const nw4r::math::MTX34*, nw4r::g3d::ResMdl, unsigned long) {}
-
-
-// --- restored from git history (base:gone repo-search) ---
-// from commit 365650b84230 path=libs/nw4r/src/g3d/g3d_calcview.cpp needle=Calc_BILLBOARD_Y
-            // LLM-HARNESS-BEGIN: us-803ef57c
-            void Calc_BILLBOARD_Y(nw4r::math::MTX34*, const nw4r::math::MTX34*, bool, const nw4r::math::MTX34*, nw4r::g3d::ResMdl, unsigned long) {}
-
-
-// --- restored from git history (base:gone repo-search) ---
-// from commit 365650b84230 path=libs/nw4r/src/g3d/g3d_calcview.cpp needle=Calc_BILLBOARD_PERSP_Y
-            // LLM-HARNESS-BEGIN: us-803ef85c
-            void Calc_BILLBOARD_PERSP_Y(nw4r::math::MTX34*, const nw4r::math::MTX34*, bool, const nw4r::math::MTX34*, nw4r::g3d::ResMdl, unsigned long) {}
-

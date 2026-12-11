@@ -1720,3 +1720,8 @@ function ahead of InitParam materialized 0.0f and both int->float magics first. 
 InitParam the compiler builds [1.0, 0.0, 127, 63, u, s] (◇). Retail-faithful choice: keep InitParam
 referencing the two pool slots by name (`lbl_eu_8066A060`/`lbl_eu_8066A078`, MWCC_PATTERNS §1k
 lever) until the stripped function is reconstructed with evidence; all other float helper shims removed.
+
+## 2026-12-11 — g3d_calcview paired-single asm (user-approved)
+- SS/OGWS `g3d_calcview.cpp` writes `GetModelLocalAxisY2/3` and the three `SetMdlViewMtxSR` row writers as paired-single inline asm inside an `__MWERKS__ && !NONMATCHING` guard with scalar fallbacks. Plain C++ does not reproduce retail (billboards 0x288 vs 0x258), so this is treated as retail source shape (PLAN §17.6 PS region).
+- Landed as G3DCALCVIEW with `hard:ban:asm +3`, approved by the user. 11/11 matched.
+- Follow-ups: the `nw4r/src/g3d/g3d_calcview.o` entry in `tools/postprocess_reloc_names.py` is now dead (the object emits `bbFunc` and by-value `ResMdl` mangling directly). Drop it in a standalone tools landing with a refreshed snapshot. Port the SS inline-virtual `g3d_rtti.h` (removes static-helper `IsDerivedFrom` in ~12 g3d units). Move MSL `std::sort` into `<algorithm>` and drop the local copies in g3d_draw/g3d_scnroot.

@@ -603,11 +603,6 @@ ret2b:
 }
 
 // True when the global cam state exists and is in a "busy" frame range.
-// NOTE: canonical shape for the [0x10, 0x2b] two-compare range check
-// (cf. code_800B06A4.cpp isTypeId1to24). Under the TU default Wii/1.1 MWCC
-// folds the range into (u16)(v-0x10)<=0x1b (subi/rlwinm/cmpli); the two-cmpi
-// retail form only matches under mw_version="GC/3.0a5.2" (configure.py switch
-// pending, read-only this session).
 int CamEvtBusyChk() {
     CfCamEventGlobal* g = cfCamEventManagerPtr;
     if (g == nullptr) return 0;
@@ -622,7 +617,6 @@ int CamEvtBusyChk() {
 }
 
 // True when the global cam state exists and is in the "intro" frame range.
-// Same range-check wall as CamEvtBusyChk (needs GC/3.0a5.2 for the two-cmpi form).
 int CamEvtIsIntro() {
     CfCamEventGlobal* g = cfCamEventManagerPtr;
     if (g == nullptr) return 0;

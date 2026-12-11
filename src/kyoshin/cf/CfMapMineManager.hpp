@@ -62,4 +62,4 @@ extern "C" char lbl_eu_80508424[];              // rodata: bdat column names
 extern "C" char lbl_eu_80535720[];              // data: scratch name buffer 2
 extern "C" u8 lbl_eu_8053572C[];                // data: reslist vtable
 extern "C" u8 lbl_eu_80535744[];                // data: _reslist_base vtable
-extern "C" const f64 lbl_eu_806682D8;           // rodata: 0.0 double literal
+extern "C" const f64 sMineZeroD;           // rodata: 0.0 double literal

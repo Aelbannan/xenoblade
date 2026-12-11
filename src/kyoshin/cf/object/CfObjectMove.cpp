@@ -1324,9 +1324,9 @@ void cf::CfObjectMove::CfObject_createMoveTarget(int arg) {
         obj = new (CfRes_getHeapHandle()) cf::CtrlPc(this, 0);
     } else {
         float f = this->CfObject_getMoveHeadAngle();
-        if (arg >= 0 && arg <= 3) {
+        if (0 <= arg && arg <= 3) {
             obj = new (heap) cf::CtrlRemote(this, arg);
-        } else if (arg >= 4 && arg <= 7) {
+        } else if (4 <= arg && arg <= 7) {
             obj = new (heap) cf::CtrlPad(this, arg);
         }
         if (this->mTarget6C0 != 0) {

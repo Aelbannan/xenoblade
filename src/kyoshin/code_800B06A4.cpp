@@ -1100,8 +1100,6 @@ void init_66AC(){}
 void init_66BC(){}
 
 // us-800b70c8 - Return 1 if byte at offset 2 is in [1, 24].
-// (retail codegen: lbz; li r3,0; cmplwi r0,1; bltlr; cmplwi r0,24; bgtlr; li r3,1; blr -
-//  matches under GC/3.0a5.2; Wii/1.1 folds the range into (u8)(val-1)<=23)
 int isTypeId1to24(void* self) {
     u8 val = ((TypeId02View*)self)->typeId;
     int result = 0;
@@ -4921,7 +4919,7 @@ s32 scanAcquireTarget(UnkClass_805764CC* self, IB7Arg* arg) {
             u8 flag1AA;
         };
         u8 f = ((BMFlagView*)bm)->flag1AA;
-        b60 = (f >= 1 && f <= 0x18) ? 1 : 0;
+        b60 = (1 <= f && f <= 0x18) ? 1 : 0;
     }
 
     // Optional payload refresh: copy an oversized 0x803-byte span seeded with

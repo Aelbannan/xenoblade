@@ -3849,10 +3849,10 @@ void CFloorMap::OpenRowWindow() {
             if (rnd >= 0x171 && rnd <= 0x194) nameIdx = 0x15;
         } else if (sCurrentMapId == 0x17) {
             u16 rnd = (u16)CtrlRemote_TouchBitByArg(0x20);
-            if (rnd >= 0x15F && rnd <= 0x16A) nameIdx = 0x15;
+            if (0x15F <= rnd && rnd <= 0x16A) nameIdx = 0x15;
         } else if (sCurrentMapId == 0x18) {
             u16 rnd = (u16)CtrlRemote_TouchBitByArg(0x20);
-            if (rnd >= 0x15F && rnd <= 0x16A) nameIdx = 0x15;
+            if (0x15F <= rnd && rnd <= 0x16A) nameIdx = 0x15;
         }
         u32 flags = getUnk80664658()->field_214;
         if ((flags & 0x2000) != 0 || (flags & 0x10000) != 0) nameIdx = 0x15;

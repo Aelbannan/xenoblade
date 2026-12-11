@@ -228,7 +228,7 @@ void CMenuKeyAssign::Move() {
         }
         if (bm != 0) {
             u8 phase = bm->mChain.mHead.field_2;
-            bool inRange = phase >= 1 && phase <= 0x18;
+            bool inRange = 1 <= phase && phase <= 0x18;
             if (inRange) {
                 if (CMenuArtsSelect_IsAvailable() != 0) {
                     self->openKeyAssignColumns(0x19, 1, 0);
@@ -417,7 +417,7 @@ void CMenuKeyAssign::Move() {
     }
     if (bm != 0) {
         u8 phase = bm->mChain.mHead.field_2;
-        bool inRange = phase >= 1 && phase <= 0x18;
+        bool inRange = 1 <= phase && phase <= 0x18;
         if (inRange) {
             if (CMenuArtsSelect_IsAvailable() != 0) {
                 self->openKeyAssignColumns(0x19, 1, 0);

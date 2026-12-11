@@ -418,7 +418,7 @@ void aiRingConsume(cf::CAIAction* self, u32 index) {
         (((self->ring.queue.head + index) % self->ring.queue.capacity) << 5));
 
     u8 tag = ((const u8*)slot)[0xD];
-    if (tag >= 0x3F) {
+    if (0x3F <= tag) {
         if (tag <= 0x48) {
         u32 v = tag - 0x3E;
         self->ring.unk0 = v;
@@ -811,7 +811,7 @@ int aiJudgeAction(cf::CAIAction* self, const u8* e, cf::CAIActionSlot* out) {
     u8 d = ob[13];
     if (d == 1)
         return 1;
-    if ((d >= 6 && d <= 0x10) || (d >= 0x21 && d <= 0x26) || (d >= 0x36 && d <= 0x39)
+    if ((6 <= d && d <= 0x10) || (0x21 <= d && d <= 0x26) || (0x36 <= d && d <= 0x39)
         || d == 0 || d >= 0x59)
         return 0;
 

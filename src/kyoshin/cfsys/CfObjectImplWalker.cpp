@@ -348,7 +348,7 @@ L34E4:
             goto L35D8;
         }
         u8 b = cf::CBattleManager::getInstance()->mChain.mHead.field_2;
-        bool ok = (b >= 1 && b <= 0x18);
+        bool ok = (1 <= b && b <= 0x18);
         if (ok) {
             if (walkActor(this)->vf298()->field_4 != 0) goto L35D8;
         }
@@ -567,8 +567,8 @@ void cf::CfObjectImplWalker::dispatchObjectFunc52() {
     // minutes half is masked inline into the add.
     u32 h = (u16)cf::CfGameManager::getControllerWordA33C();
     u32 t = (u16)cf::CfGameManager::getControllerWordA37C() + h * 60;
-    if (t >= 0x167 && t <= 0x169) return;
-    if (t >= 0x437 && t <= 0x439) return;
+    if (0x167 <= t && t <= 0x169) return;
+    if (0x437 <= t && t <= 0x439) return;
     if (getUnk80664658()->mFlags & 0x4000000) return;
     void* actor = findObjectById((int)((cf::CfWalkGlobal*)Selector_GetInstance())->field_90E4);
     if (actor == 0) {
@@ -1097,7 +1097,7 @@ void cf::CfObjectImplWalker::tryStartBattle() {
     // WALL (MWCC_CASES "Range-test normalization"): retail keeps two
     // un-fused cmplwi pairs; the OR'd form keeps the SECOND range un-fused
     // (best observed). Separate statements fuse both.
-    if ((t >= 0x167 && t <= 0x169) || (t >= 0x437 && t <= 0x439)) return;
+    if ((0x167 <= t && t <= 0x169) || (0x437 <= t && t <= 0x439)) return;
 
     if (((cf::CfWalkActorObj*)actor)->field_64 & 8) {
         cf::CfWalkTalkSrc* mgr = (cf::CfWalkTalkSrc*)CfObjectMove_getSelfIfActive(

@@ -6782,7 +6782,7 @@ SysWinLog_PollSequenceProgress((CScenarioLogOwner*)target, (s32)(rate * (f32)(s3
         u16 sid = st->unk0C;
         s32 cat = 0;                                  // r26
 
-        if (sid >= 0x6E && sid <= 0x7C) {
+        if (0x6E <= sid && sid <= 0x7C) {
             switch (sid) {
                 case 0x6E: cat = classifyBattleCommand(0x6E); break;   // 0x7638
                 case 0x6F: cat = classifyBattleCommand(0x6F); break;   // 0x7648
@@ -8018,7 +8018,7 @@ s32 emitBattleMoveEvents(void* mgr /*r24*/, void* actorA /*r25*/, void* actorB /
             }
             if (((BattleActor*)actorB)->flags_3374 & 0x100) threshold += 30;
             u8 b = ((cf::CBattleManager*)mgr)->mChain.mHead.field_2;
-            if (b >= 1 && b <= 24) threshold = 0;
+            if (1 <= b && b <= 24) threshold = 0;
         }
         if (stat != nullptr) {
             if ((u32)(stat->unk84[11] % 100) < (u32)threshold) goto fail_10;
@@ -8804,7 +8804,7 @@ extern "C" s32 func_800EC918(void* self, void* pc, void* accessor, void* event, 
                 }
 
                 u8 byte1AA = ((cf::CBattleManager*)self)->mChain.mHead.field_2;
-                if (byte1AA >= 1) {
+                if (1 <= byte1AA) {
                     if (byte1AA <= 24) {
                         resistanceChance = 0;
                     }

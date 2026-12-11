@@ -731,19 +731,16 @@ void mineUpdatePoint(CfMapMineManager* self, MinePoint* pt) {
 // ---------------------------------------------------------------------------
 void mineUpdateMsgRing(CfMapMineManager* self) {
     f32 dt = Scn_GetFrameDelta((void*)CfRes_getD80Flag());
-    f32 zero = 0.0f;
 
     int changed = 0;
     s32 cnt = self->mMsgs.mCount;
     for (s32 i = 0; i < cnt; i++) {
-        // Slots are addressed through the stored base pointer.
         MineMsg* slot =
             &self->mMsgs.mBase[(self->mMsgs.mReadIdx + i) % self->mMsgs.mCapacity];
-        if (slot->mTime >= zero) {
-            f32 t = slot->mTime - dt;
-            slot->mTime = t;
-            if (t < lbl_eu_806682D8) {
-                slot->mTime = zero;
+        if (slot->mTime >= 0.0f) {
+            slot->mTime -= dt;
+            if (slot->mTime < sMineZeroD) {
+                slot->mTime = 0.0f;
                 changed = 1;
             }
         }
@@ -1009,7 +1006,7 @@ int mineDropItem(CfMapMineManager* self, MinePoint* pt,
     u32 total = 0;
     for (int i = 0; i < 9; i++, entry++) {
         u32 v = *entry;
-        if (v >= 1 && v <= 8) {
+        if (1 <= v && v <= 8) {
             u8* rec = (u8*)CtrlObjectParam_GetCharEntry((u16)v);
             u8* data = rec + 0x3534;
             if (data != NULL && Counter_TestBit(data, 0x91) != 0) {
@@ -1120,7 +1117,7 @@ extern "C" void mineUpdateAll(CfMapMineManager* self) {
     mineUpdateMsgRing(mgr);
     f32 dt = Scn_GetFrameDelta((void*)CfRes_getD80Flag());
     const f32 zero = 0.0f;
-    const f64 zeroD = lbl_eu_806682D8;
+    const f64 zeroD = sMineZeroD;
 
     // Sound-timer countdown over the 16 fixed slots.
     MineSoundTimer* snd = mgr->mSnd;

@@ -424,7 +424,7 @@ void CItemBoxGridFull::PopulateGridEntries(u8 cat, int ownerIdx, int refItemId, 
             }
             goto entry_done;
         }
-        if (cat >= 2 && cat <= 8) {
+        if (2 <= cat && cat <= 8) {
             if (ownerIdx) {
                 u32 ownerTbl;
                 switch (cat) {
@@ -1430,7 +1430,7 @@ u32 CItemBoxGridFull::GetItemBasePrice(void* item) {
             result = (u32)(0.25f * ((float)lookup * rowB.v[slot & 0x3F]) + (double)result);
         }
         result = (u32)((float)result * 0.1f);
-    } else if (type >= 2 && type <= 8) {
+    } else if (2 <= type && type <= 8) {
         LookupItemTypeTable(kind);
         u16 lookup = BdatGetU16Direct((void*)::cf::CfBdat::spBtlSkillListFileData, "money", (u16)shortKind);
         u8 count = (u8)CItem_initItemImplInstances((CItemData*)item)->vf30((CItemData*)item);

@@ -239,7 +239,7 @@ extern "C" void CItem_reCount(CItemExt* self) {
         if (cat == 2) {
             h = ::cf::CfBdat::spItmWpnListFileData;
         } else {
-            u32 b = cat >= 4 && cat <= 8;
+            u32 b = 4 <= cat && cat <= 8;
             if (b) {
                 h = ::cf::CfBdat::spItmEquipListFileData;
             }
@@ -567,7 +567,7 @@ void CItem_RebuildEntries(u32 unused, CItemExt* self) {
             handle = ::cf::CfBdat::spItmWpnListFileData;
             bound = 3;
         } else {
-            if (kind >= 4) {
+            if (4 <= kind) {
                 if (kind <= 8) {
                     flag = 1;
                 }

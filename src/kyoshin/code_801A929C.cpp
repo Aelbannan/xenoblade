@@ -682,7 +682,7 @@ extern "C" void BattleWork_TickDriver(UpdWork* self) {
         if (t5f.b[0] == 0 || (u32)t5f.b[0] == (u32)secs) {
             gate = 1;
         }
-        if (sid >= 1 && sid <= 3 && keyFlag == 0) {
+        if (1 <= sid && sid <= 3 && keyFlag == 0) {
             gate = 1;
         }
 

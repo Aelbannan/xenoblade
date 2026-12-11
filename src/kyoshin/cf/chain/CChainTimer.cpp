@@ -417,21 +417,14 @@ int ChainTmr_Start_DE44(cf::CChainState* self, cf::CChainBattleObj* p1,
         ok = 0;
     } else {
         // Battle-phase gate: phases 1..0x18 block chain starts.
-        // NOTE (wall class 13): retail keeps the two standalone cmplwi
-        // compares (cmplwi 1/blt + cmplwi 0x18/bgt); every Wii/1.1 spelling
-        // tried so far folds to addi/rlwinm/cmpli ((u8)(v-1)<=0x17) - see
-        // isTypeId1to24 / CamEvtBusyChk notes. Needs the configure.py
-        // per-unit version split; switching this TU regresses its 5
-        // Wii/1.1 FULL_MATCHes.
         // Retail calls the singleton getter once per gate (reload into r3).
         u8 v = ((cf::CBattleManagerChainGate*)cf::CBattleManager::getInstance())
                    ->mChainPhase;
-        // Battle-phase gate: phases 1..0x18 block chain starts.
-        // NOTE (wall class 13): retail keeps two standalone cmplwi compares;
-        // Wii/1.1 folds every spelling tried to addi/rlwinm/cmpli -- needs the
-        // configure.py GC-version split (cf. isTypeId1to24 notes).
+        // Battle-phase gate: phases 1..0x18 block chain starts. The
+        // constant-first `1 <= v` keeps retail's two standalone cmplwi
+        // compares; `v >= 1` lets MWCC fold the range to addi/rlwinm/cmpli.
         int inRange = 0;
-        if (v >= 1) {
+        if (1 <= v) {
             if (v <= 0x18)
                 inRange = 1;
         }

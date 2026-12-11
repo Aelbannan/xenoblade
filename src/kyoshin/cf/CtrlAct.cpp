@@ -70,7 +70,7 @@ void cf::CtrlAct::updateActMain() {
     {
         u8 rangeByte =
             (((cf::CBattleManager*)cf::CBattleManager::getInstance())->mChain.mHead.field_2);
-        if ((rangeByte >= 1 && rangeByte <= 0x18) == 0) {
+        if ((1 <= rangeByte && rangeByte <= 0x18) == 0) {
             if (((CVoiceOwnerIntfPc*)&this->mPlayer->mSub3E9C)->v33() ==
                 0.0f) {
                 this->mField14 = 0.0f;
@@ -258,7 +258,7 @@ void cf::CtrlAct::updateActMain() {
         {
             u8 rangeByte2 =
                 (((cf::CBattleManager*)cf::CBattleManager::getInstance())->mChain.mHead.field_2);
-            if ((rangeByte2 >= 1 && rangeByte2 <= 0x18) != 0
+            if ((1 <= rangeByte2 && rangeByte2 <= 0x18) != 0
                 && 3.0f > f28) {
                 int r = CChain_ValidateTarget(
                     &((cf::CBattleManager*)cf::CBattleManager::getInstance())->mChain,

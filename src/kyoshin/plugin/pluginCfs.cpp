@@ -1365,7 +1365,7 @@ int equipItem(VMThread* vmThread) {
             else if (slot == 4) type = 8;
             else if (slot == 5) type = 2;
 
-            if (charId >= 1 && charId <= 11) {
+            if (1 <= charId && charId <= 11) {
                 void* invSlot = CItemBlock_getKindSlot(type, charId, 0);
                 if (itemId == 0) {
                     // Empty equip: refresh the inventory entry's item view

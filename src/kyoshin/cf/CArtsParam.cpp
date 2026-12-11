@@ -501,7 +501,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
                         }
                         cf::CBattleManager* bm2 = cf::CBattleManager::getInstance();
                         u8 chainByte = ((u8*)bm2)[0x1AA];
-                        if (chainByte >= 1 && chainByte <= 0x18) {
+                        if (1 <= chainByte && chainByte <= 0x18) {
                             vec70[0] = ((f32*)obj->mSub.s41())[0];
                             vec70[1] = ((f32*)obj->mSub.s41())[4];
                             vec70[2] = ((f32*)obj->mSub.s41())[8];
@@ -694,10 +694,10 @@ int checkArtsFull(void* param, void* actor, int flags) {
     if (obj->field_3F60 != 0 && getAnimEff(obj->field_3F60) != 0) {
         int st = getAnimEff(obj->field_3F60);
         if (p->unk78 & 2) {
-            if (st >= 0x10 && st <= 0x1f && st - 0x10 == (int)p->unk76) {
+            if (0x10 <= st && st <= 0x1f && st - 0x10 == (int)p->unk76) {
                 result |= 0x100;
             }
-        } else if ((p->unk78 & 1) && st >= 7 && st <= 0xe && st - 7 == (int)p->unk76) {
+        } else if ((p->unk78 & 1) && 7 <= st && st <= 0xe && st - 7 == (int)p->unk76) {
             result |= 0x100;
         }
     }
@@ -755,7 +755,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
                     if (getFirstFreeSlot() == -1) result |= 0x80;
                 } else if (p->unk77 == 0xb) {
                     if (a->v74() <= 0.2f) result |= 0x80;
-                } else if (p->unk77 >= 0xe && p->unk77 <= 0xf) {
+                } else if (0xe <= p->unk77 && p->unk77 <= 0xf) {
                     if (((cf::CActorParam*)obj)->CBattleState_isStatusActive(0x10a) == 0) result |= 0x80;
                 } else if (p->unk77 == 6) {
                     if (getEffectBankByte() == 0 || getFirstFreeSlot() == -1) {

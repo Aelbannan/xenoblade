@@ -1434,7 +1434,7 @@ extern "C" void func_80104454(CMenuArtsSelect* self) {
         } else {
             u32 bmv = cf::CBattleManager::getInstance()->mChain.mHead.field_2;
             bool b2 = false;
-            if (bmv >= 1) {
+            if (1 <= bmv) {
                 if (bmv <= 24) b2 = true;
             }
             if (b2) {
@@ -1569,7 +1569,7 @@ extern "C" void func_80104454(CMenuArtsSelect* self) {
             } else {
                 u32 bmv = cf::CBattleManager::getInstance()->mChain.mHead.field_2;
                 bool b22 = false;
-                if (bmv >= 1) {
+                if (1 <= bmv) {
                     if (bmv <= 24) b22 = true;
                     }
                 if (b22) {
@@ -3231,7 +3231,7 @@ void CMenuArtsSelect::updateSlotStates() {
         u32 artId = param->mField28;
         if (unk298 >= 2 && actor->mField3F28 == 1 && artId != 0) {
             if (unk340 == 0) {
-                if (artId >= 3 && artId <= 10) {
+                if (3 <= artId && artId <= 10) {
                     unk340 = static_cast<u16>(artId);
                     if (unk324 == 4) {
                         if (unk328 == 4) {
@@ -3392,7 +3392,7 @@ int checkArtUsable(CMenuArtsSelect* self) {
                 u8 mode = reinterpret_cast<ArtsBmWindow*>(
                     cf::CBattleManager::getInstance())->mField1AA;
                 s32 inRange = 0;
-                if (mode >= 1) {
+                if (1 <= mode) {
                     if (mode <= 24) inRange = 1;
                 }
                 if (inRange) {

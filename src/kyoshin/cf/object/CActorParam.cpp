@@ -1209,7 +1209,7 @@ unk28_done:
                         st.unk28 = 0.1f;
                         st.unk24 = (e->unk30 & 0x10000) ? 2.0f : 5.0f;
                         st.unk20 = st.unk24;
-                    } else if (id >= 0x78 && id <= 0x7B) {
+                    } else if (0x78 <= id && id <= 0x7B) {
                         st.unk0C = id - 0xE;
                         st.unk10 = e->unk10;
                         st.unk28 = 0.1f;

@@ -3028,7 +3028,7 @@ void cf::CfGameManager::func_8007F1FC(void* inList, s32 mode) {
                 CtrlObjectParam_RampEntryArtsLevel(obj, static_cast<u16>(leader));
                 CtrlObjectParam_RefreshCharEntry(obj, 0);
                 CtrlObjectParam_ApplyArtsRankUp(obj, 0, gmJoinArtsPointTable[static_cast<u16>(x)], 0);
-                if (x >= 3 && x <= 8) {
+                if (3 <= x && x <= 8) {
                     u16 c = static_cast<u16>(CtrlObjectParam_GetArtsDataWord(obj));
                     CtrlObjectParam_WriteArtsCounter(obj,
                                   static_cast<u16>(c + seed + itembase - 1));

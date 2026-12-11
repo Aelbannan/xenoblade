@@ -73,14 +73,21 @@ namespace cf {
 
 }
 
-bool CChain_isValidChain(unsigned char* a1, unsigned char* a2, int a3) {
-    unsigned char v = a1[2];
-    if (v < 1 || v > 0x18) return false;
-    if (v == 5) {
-        if (*(unsigned short*)(a2 + 0x3f28) != 5) return false;
-        if (a3 == 0) return false;
+// Battle chain types: 1..0x18. The constant-first `1 <= type` keeps retail's
+// two standalone cmplwi compares (`type >= 1` folds to (u8)(type-1)<=23).
+static inline int chainIsBattleType(cf::CChain* chain) {
+    int ok = 0;
+    if (1 <= chain->mHead.field_2 && chain->mHead.field_2 <= 0x18) {
+        ok = 1;
     }
-    return true;
+    return ok;
+}
+bool CChain_isValidChain(unsigned char* a1, unsigned char* a2, int a3) {
+    if (chainIsBattleType((cf::CChain*)a1)) {
+        if (a1[2] != 5) return true;
+        if (*(unsigned short*)(a2 + 0x3f28) == 5 && a3 != 0) return true;
+    }
+    return false;
 }
 
 // Returns the chain-voice state: 0 when the global voice id is the -1
@@ -89,22 +96,31 @@ int CChain_QueryVoiceNode() {
     if ((u32)sChainVoiceId + 0x10000 == 0xffff) return 0;
     return CCharVoiceMan_IsNodeActive((u32)sChainVoiceId);
 }
+// Arts-combo chain types: 0xA..0xC or 0x14..0x15.
+static inline int chainIsComboType(cf::CChain* chain) {
+    int flag = 1;
+    int ok = 0;
+    if (0xA <= chain->mHead.field_2 && chain->mHead.field_2 <= 0xC) {
+        ok = 1;
+    }
+    if (ok == 0) {
+        ok = 0;
+        if (0x14 <= chain->mHead.field_2 && chain->mHead.field_2 <= 0x15) {
+            ok = 1;
+        }
+        if (ok == 0) {
+            flag = 0;
+        }
+    }
+    return flag;
+}
 // Chain-gauge accumulation: when the chain is active (type byte set and the
 // battle-object flag bit 2 set), add the frame delta to the gauge at 0x1EF0,
 // clamped to 0x98967F. Only chain types 0xA..0xC and 0x14..0x15 accumulate.
 void CChain_AccumGaugeDelta(cf::CChain* self, cf::CChainFlag* flag, float f1) {
     if (self->mHead.field_8 != 0 && (flag->field_0x3F00 & 4) != 0) {
         if ((int)f1 > 0) {
-            int flag = 1;
-            u8 v = self->mHead.field_2;
-            int inLow = 0;
-            if (0xA <= v && v <= 0xC) inLow = 1;
-            if (inLow == 0) {
-                int inHigh = 0;
-                if (0x14 <= v && v <= 0x15) inHigh = 1;
-                if (inHigh == 0) flag = 0;
-            }
-            if (flag == 0) return;
+            if (!chainIsComboType(self)) return;
             cf::CChainChance* tail =
                 &self->mChainChance;
             int sum = tail->field_14 + (int)f1;
@@ -301,27 +317,8 @@ void cf::CChain::UpdatePerFrame() {
 // entry for the target battle object, registers the combo, and refreshes the
 // arts-voice flag from the current arts id.
 void CChain_StartArtsCombo(cf::CChain* chain, cf::CChainBattleObj* target) {
-    // Mirror-typed base keeps head-byte/member accesses on one register.
     cf::CChainMemberListMirror* self = (cf::CChainMemberListMirror*)chain;
-    int flag = 1;
-    int ok = 0;
-    // Best-of-shape note: every alternative gate form regresses -
-    // conjunctions/gotos fold into the addi/rlwinm/cmpli range idiom,
-    // switches lower to per-case cmpi cascades. Retail's raw
-    // cmplwi-pair expansion is not reachable with this MWCC.
-    if (chain->mHead.field_2 >= 0xA && chain->mHead.field_2 <= 0xC) {
-        ok = 1;
-    }
-    if (ok == 0) {
-        ok = 0;
-        if (chain->mHead.field_2 >= 0x14 && chain->mHead.field_2 <= 0x15) {
-            ok = 1;
-        }
-        if (ok == 0) {
-            flag = 0;
-        }
-    }
-    if (flag == 0) return;
+    if (!chainIsComboType(chain)) return;
 
     s8 idx = (s8)chain->mHead.field_0;
     cf::CChainActor* actor;
@@ -342,7 +339,7 @@ void CChain_StartArtsCombo(cf::CChain* chain, cf::CChainBattleObj* target) {
     if (chain->mHead.field_8 == 0) return;
     ::CChainCombo_ArtsCategoryHolder* holder = (::CChainCombo_ArtsCategoryHolder*)target->v167();
     cf::CChainArtsId* arts = (cf::CChainArtsId*)holder->mArtsCategory;
-    chain->mHead.field_9 = (u8)(isArtsUsable(arts->field_48, 1) == 0);
+    chain->mHead.field_9 = isArtsUsable(arts->field_48, 1) ? 0 : 1;
 }
 // us-80279990: apply an arts-combo hit to the chain gauge. Validates the
 // chain type range (0xA..0xC / 0x14..0x15) and that the current member owns
@@ -378,16 +375,7 @@ void CChain_StartArtsCombo(cf::CChain* chain, cf::CChainBattleObj* target) {
 
 extern "C" void CChain_RegisterCombo(cf::CChain* self, cf::CChainBattleObj* target) {
     cf::CChainMemberListMirror* mv = (cf::CChainMemberListMirror*)self;
-    int flag = 1;
-    u8 v = self->mHead.field_2;
-    int inLow = 0;
-    if (0xA <= v && v <= 0xC) inLow = 1;
-    if (inLow == 0) {
-        int inHigh = 0;
-        if (0x14 <= v && v <= 0x15) inHigh = 1;
-        if (inHigh == 0) flag = 0;
-    }
-    if (flag == 0) return;
+    if (!chainIsComboType(self)) return;
 
     s8 idx = self->mHead.field_0;
     cf::CChainActor* actor;
@@ -1575,23 +1563,20 @@ int CChain_ScanGimmickArts(cf::CChain* self) {
 // vtable slot 0x28 hook (whose result becomes the return value).
 extern "C" int CChain_ValidateTarget(cf::CChain* self, CChainBattleObjTail* target) {
     register cf::CChainActor* actor;
-    int ret = 0;
-    if (1 <= self->mHead.field_2 && self->mHead.field_2 <= 0x18) ret = 1;
-    if (ret == 0) return 0;
+    if (!chainIsBattleType(self)) return 0;
     if ((actor = ChainList_FindKey((cf::CChainList*)&self->mChainMember,
                                (u32)target)) == 0)
         return 0;
     // Gauge-range chain types report ready. Each unsigned constant compare
     // lowers to MWCC's (v|~C)-((v-C)>>1) sign-bit idiom (logical shifts).
+    int ret;
     int cond = ((u32)self->mHead.field_2 >= 0xA);
     if (cond != 0) {
         cond = ((u32)self->mHead.field_2 <= 0xC);
     }
     ret = cond;
     if (ret == 0) {
-        int valid = 0;
-        if (1 <= self->mHead.field_2 && self->mHead.field_2 <= 0x18) valid = 1;
-        if (valid != 0) {
+        if (chainIsBattleType(self)) {
             if (target != 0)
                 target = (CChainBattleObjTail*)&((cf::CChainBattleObj*)target)->mSub;
             if (target !=
@@ -1638,12 +1623,6 @@ int CChain_ProbeActorReady(cf::CChain* self, CChainBattleObjTail* target) {
 }
 // Chain-membership probe: valid only for chain types 1..0x18, then reports
 // whether the member list holds an entry whose unk0 equals @p target.
-// (Separate ifs + goto: a flat `&&` makes MWCC fold the range to (v-1)<=23,
-// which retail does not have - two explicit cmplwi instead.)
-// Chain-membership probe: valid only for chain types 1..0x18, then reports
-// whether the member list holds an entry whose unk0 equals @p target.
-// u32 v + `1 <= v` (constant first): both defeat MWCC's range fold (which
-// would emit a single (v-1)<=23 instead of retail's two cmplwi).
 bool CChain_HasMemberEntry(cf::CChain* self, CChainBattleObjTail* target) {
     u32 v = self->mHead.field_2;
     int valid = 0;

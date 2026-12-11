@@ -430,7 +430,7 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
             cf::CFunc8008A2C8BMan* bm = (cf::CFunc8008A2C8BMan*)
                 cf::CBattleManager::getInstance();
             u8 b1aa = bm->field_1AA;
-            if (b1aa >= 1 && b1aa <= 0x18) return;
+            if (1 <= b1aa && b1aa <= 0x18) return;
             // Battle-state / damage gate.
             f32 f29b = reinterpret_cast<cf::CfObject*>(&obj->mSub2)->CfObject_getMoveSpeedRate();
             f32 f28 = Scn_GetFrameDelta(gmScene) * f29b;

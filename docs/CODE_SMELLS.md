@@ -14,7 +14,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" (total lines) | 6936 |
 | extern "C" declarations (non-lbl_*, imports) | 2878 |
 | extern "C" definitions (forced names) | 1652 |
-| `self`/register-style params | 8042 |
+| `self`/register-style params | 8046 |
 | `void*` (params + locals) | 5961 |
 | raw pointer offset arithmetic | 1475 |
 | deref-through-cast arithmetic | 291 |
@@ -505,7 +505,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/CtrlRemote.cpp | 2 | 1 | 13 | 9 | 4 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 4 | 1 |
 | src/kyoshin/cf/ICamControlRemote.cpp | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/IResInfo.cpp | 10 | 20 | 79 | 35 | 3 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 8 | 6 |
-| src/kyoshin/cf/chain/CChain.cpp | 1 | 5 | 99 | 10 | 2 | 0 | 1 | 0 | 5 | 0 | 0 | 0 | 4 | 4 |
+| src/kyoshin/cf/chain/CChain.cpp | 1 | 5 | 103 | 10 | 2 | 0 | 1 | 0 | 5 | 0 | 0 | 0 | 4 | 4 |
 | src/kyoshin/cf/chain/CChainActorEne.cpp | 4 | 0 | 0 | 18 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/chain/CChainActorList.cpp | 0 | 3 | 48 | 7 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/chain/CChainActorPc.cpp | 1 | 0 | 0 | 1 | 12 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 19 | 0 |
@@ -4507,7 +4507,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_sites": 4,
   "ptr_sites_accepted": 4,
   "schedule_pragma": 0,
-  "self_params": 99,
+  "self_params": 103,
   "void_ptr": 10
  },
  "src/kyoshin/cf/chain/CChainActorEne.cpp": {

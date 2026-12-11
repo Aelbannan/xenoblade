@@ -776,7 +776,7 @@ s32 MenuSnd_RequestPlay_88B80(s32 index, const char* name, float f1, float f2, s
     // volume. Note retail stores the selection into vol3 and then overwrites
     // it with the f1 argument - the selected value is effectively dead.
     s32 inRange = 0;
-    if (index >= 0) {
+    if (0 <= index) {
         if (index <= 1) {
             inRange = 1;
         }

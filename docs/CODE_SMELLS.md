@@ -14,13 +14,13 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" (total lines) | 6936 |
 | extern "C" declarations (non-lbl_*, imports) | 2878 |
 | extern "C" definitions (forced names) | 1652 |
-| `self`/register-style params | 8046 |
-| `void*` (params + locals) | 5961 |
+| `self`/register-style params | 8047 |
+| `void*` (params + locals) | 5960 |
 | raw pointer offset arithmetic | 1468 |
 | deref-through-cast arithmetic | 288 |
 | inline asm / `register` | 103 |
 | rN-named params | 25 |
-| goto | 3116 |
+| goto | 3089 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
 | assignment inside cast / init-list (fakematch candidate) | 1 |
@@ -38,7 +38,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | src/kyoshin/code_800B06A4.cpp | 1167 |
 | src/kyoshin/cf/CtrlMovePC.cpp | 1061 |
 | src/kyoshin/cf/object/CfObjectMove.cpp | 992 |
-| src/kyoshin/action/CActParamData.cpp | 976 |
+| src/kyoshin/action/CActParamData.cpp | 974 |
 | libs/monolib/src/coli/code_804A7878.cpp | 894 |
 
 ## Clean tier (accepted + smell-free body)
@@ -48,8 +48,8 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 11511 | 1403328 |
-| **clean** | 4206 | 537256 |
-| accepted but dirty | 3601 | 550696 |
+| **clean** | 4207 | 537528 |
+| accepted but dirty | 3600 | 550424 |
 | accepted, body unlocated | 3704 | 315376 |
 
 - Clean TUs (every target clean): **70** / 665
@@ -62,7 +62,7 @@ Dirty accepted functions by smell family (a function can hit several):
 | void* | 1339 |
 | extC-def | 1033 |
 | extC-decl | 240 |
-| goto | 211 |
+| goto | 208 |
 | ptr-arith | 156 |
 | deref-arith | 41 |
 | asm | 26 |
@@ -440,7 +440,7 @@ Top TUs by view debt:
 | src/kyoshin/CUIErrMesWin.cpp | 0 | 1 | 16 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CUIWindowManager.cpp | 13 | 23 | 21 | 19 | 0 | 0 | 0 | 0 | 101 | 0 | 0 | 0 | 33 | 27 |
 | src/kyoshin/action/CActParamAnim.cpp | 2 | 74 | 117 | 21 | 1 | 1 | 0 | 0 | 5 | 0 | 0 | 0 | 4 | 0 |
-| src/kyoshin/action/CActParamData.cpp | 0 | 2 | 239 | 237 | 7 | 7 | 0 | 0 | 61 | 0 | 0 | 0 | 21 | 11 |
+| src/kyoshin/action/CActParamData.cpp | 0 | 2 | 239 | 236 | 7 | 7 | 0 | 0 | 58 | 0 | 0 | 0 | 21 | 11 |
 | src/kyoshin/cf/CActParamAnimGame.cpp | 36 | 1 | 62 | 13 | 6 | 4 | 0 | 0 | 21 | 0 | 0 | 0 | 6 | 0 |
 | src/kyoshin/cf/CArtsParam.cpp | 2 | 8 | 12 | 30 | 14 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 19 | 3 |
 | src/kyoshin/cf/CBattleManager.cpp | 76 | 8 | 277 | 301 | 122 | 43 | 0 | 0 | 130 | 0 | 0 | 0 | 123 | 11 |
@@ -539,7 +539,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN.cpp | 3 | 2 | 5 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END.cpp | 0 | 0 | 3 | 1 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END_SP.cpp | 1 | 0 | 1 | 1 | 2 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 3 | 0 |
-| src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN.cpp | 9 | 0 | 28 | 1 | 0 | 0 | 0 | 0 | 24 | 0 | 0 | 0 | 4 | 1 |
+| src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN.cpp | 9 | 0 | 29 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 1 |
 | src/kyoshin/cf/voice/cvsys/CVS_THREAD_BUF.cpp | 3 | 0 | 2 | 4 | 1 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/cf/voice/cvsys/CVS_THREAD_CHAIN.cpp | 0 | 2 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/cf/voice/cvsys/CVS_THREAD_DOWN.cpp | 0 | 0 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -3797,14 +3797,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "deref_arith": 7,
   "extern_c_nonlbl_def": 2,
-  "goto_count": 61,
+  "goto_count": 58,
   "init_side_effect": 0,
   "ptr_arith": 7,
   "ptr_sites": 21,
   "ptr_sites_accepted": 11,
   "schedule_pragma": 0,
   "self_params": 239,
-  "void_ptr": 237
+  "void_ptr": 236
  },
  "src/kyoshin/cf/CActParamAnimGame.cpp": {
   "asm_insn_shim": 0,
@@ -4851,12 +4851,11 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN.cpp": {
   "asm_insn_shim": 0,
   "extern_c_nonlbl_decl": 9,
-  "goto_count": 24,
   "init_side_effect": 0,
   "ptr_sites": 4,
   "ptr_sites_accepted": 1,
   "schedule_pragma": 0,
-  "self_params": 28,
+  "self_params": 29,
   "void_ptr": 1
  },
  "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BUF.cpp": {

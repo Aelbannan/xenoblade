@@ -214,16 +214,16 @@ void actAnimVt8C(void* self, u32 a) { ((CActParamAnim*)self)->fireAngleLoGt(a); 
 
 
 // View over sub-object A/B for the ref-entry reads in getParamRefS16A/B:
-// the entry void* sits at +0x74 (mField2D4 / mField2E0+0x74 = mField354)
+// the entry void* sits at +0x74 (mSubA.mField74 / mSubB.mField00+0x74 = mSubB.mField74)
 // and points at a CActParamDataRef (s16 at +0x08/+0x0A).
 struct ParamRefEntryBlk {
     u8 _pad00[0x74];
     void* mEntry74;              // 0x74
 };
 int getParamRefS16A(CActParamData* self) {
-    ParamRefEntryBlk* block = reinterpret_cast<ParamRefEntryBlk*>(&self->mA260);
-    if (self->mField2D4 == 0)
-        block = reinterpret_cast<ParamRefEntryBlk*>(&self->mField2E0);
+    ParamRefEntryBlk* block = reinterpret_cast<ParamRefEntryBlk*>(&self->mSubA.mField00);
+    if (self->mSubA.mField74 == 0)
+        block = reinterpret_cast<ParamRefEntryBlk*>(&self->mSubB.mField00);
     void* entry = block->mEntry74;
     if (entry == NULL)
         return -1;
@@ -231,9 +231,9 @@ int getParamRefS16A(CActParamData* self) {
 }
 
 int getParamRefS16B(CActParamData* self) {
-    ParamRefEntryBlk* block = reinterpret_cast<ParamRefEntryBlk*>(&self->mA260);
-    if (self->mField2D4 == 0)
-        block = reinterpret_cast<ParamRefEntryBlk*>(&self->mField2E0);
+    ParamRefEntryBlk* block = reinterpret_cast<ParamRefEntryBlk*>(&self->mSubA.mField00);
+    if (self->mSubA.mField74 == 0)
+        block = reinterpret_cast<ParamRefEntryBlk*>(&self->mSubB.mField00);
     void* entry = block->mEntry74;
     if (entry == NULL)
         return -1;
@@ -261,9 +261,9 @@ void IActParamEvent::actParamNop0(CModelDispParent*, int, int) {}
 
 int getParamByteSel(CActParamData* self, u32 sel) {
     if (sel != 0) {
-        return self->mByte344;
+        return self->mSubB.mByte64;
     }
-    return self->mA2C4;
+    return self->mSubA.mByte64;
 }
 
 unsigned char getActParamByteBySel(unsigned char* p, int sel) {
@@ -302,7 +302,7 @@ void getFloatFieldB(){}
 void resetBlockFields(){}
 
 void* getSubObjPlus14(void* param) {
-    void* val = static_cast<CActParamData*>(param)->mPtr2F4;
+    void* val = static_cast<CActParamData*>(param)->mSubB.mPtr14;
     return val ? &static_cast<CActParamDataSub*>(val)->mPtr14 : 0;
 }
 
@@ -385,14 +385,14 @@ int actAnimSlot31(void* self, u32 a);
 // getLiveParamPtr: sub-object selector: prefers the A-side pointer when the A
 // gate byte and pointer are both live, otherwise falls back to the B side.
 extern "C" void* getLiveParamPtr(CActParamData* self) {
-    if (self->mField274 != 0) {
-        void* p = self->mPtr2D8;
+    if (self->mSubA.mPtr14 != 0) {
+        void* p = self->mSubA.mPtr78;
         if (p != 0) {
             return p;
         }
     }
-    if (self->mPtr2F4 != 0) {
-        void* p = self->mPtr358;
+    if (self->mSubB.mPtr14 != 0) {
+        void* p = self->mSubB.mPtr78;
         if (p != 0) {
             return p;
         }
@@ -406,15 +406,15 @@ extern "C" void* getLiveParamPtr(CActParamData* self) {
 void flushParamPair(void* data, u32 sel) {
     CActParamData* self = static_cast<CActParamData*>(data);
     // Word view of the selected 0x80-byte reset block (A at 0x260, B at 0x2E0).
-    u32* blk = sel != 0 ? (u32*)&self->mField2E0 : (u32*)&self->mA260;
+    u32* blk = sel != 0 ? (u32*)&self->mSubB.mField00 : (u32*)&self->mSubA.mField00;
     if ((blk[0] & 0x80000) != 0) {
         return;
     }
     if (sel != 0) {
         // Rotate the shadowed value words at 0x268/0x26C.
         if (blk[3] == 0) {
-            blk[3] = self->mA26C;
-            self->mA26C = self->mA268;
+            blk[3] = self->mSubA.mField0C;
+            self->mSubA.mField0C = self->mSubA.mField08;
         } else {
             blk[2] = blk[3];
             blk[3] = 0;
@@ -427,9 +427,9 @@ void flushParamPair(void* data, u32 sel) {
         }
     } else {
         // Adopt the saved tag word at 0x2F0 once.
-        if (self->mField2F0 != 0) {
-            blk[2] = self->mField2F0;
-            self->mField2F0 = 0;
+        if (self->mSubB.mField10 != 0) {
+            blk[2] = self->mSubB.mField10;
+            self->mSubB.mField10 = 0;
         }
     }
     if (blk[5] == 0) {
@@ -611,7 +611,7 @@ u32 evalParamBySlot(CActParamData* data, u32* out, u32 paramIdx, u8 initFlag,
         data->mByte216 = initFlag;
     }
     // Sticky enable byte OR bit15 of sub-object A's mode word.
-    u32 modeWord = data->mA260;
+    u32 modeWord = data->mSubA.mField00;
     data->mByte216 = (data->mByte216 | ((modeWord >> 15) & 1)) != 0;
 
     // First three guards share one fail block in retail.
@@ -632,16 +632,16 @@ u32 evalParamBySlot(CActParamData* data, u32* out, u32 paramIdx, u8 initFlag,
     if ((rec->mField0C & 0x400) != 0 && gate == 0 && data->mByte216 == 0) {
         // Sub-object B pass.
         if (rec->mPtr08 != NULL) {
-            data->mField2E8 = data->mField2EC;
-            data->mField2EC = (u32)rec->mPtr08;
+            data->mSubB.mField08 = data->mSubB.mField0C;
+            data->mSubB.mField0C = (u32)rec->mPtr08;
         }
         // Retail re-reads the entry for the walk call (the byte store
         // above blocks CSE of the load, but the slot address stays live).
         if (evalParamRecord(data, reinterpret_cast<ActParamT1Src*>(*entry),
                           1, 0) != 0) {
-            data->mFloat330 = lbl_eu_80665F80;
-            data->mFloat334 = lbl_eu_80665F80;
-            data->mField338 = 0;
+            data->mSubB.mFloat50 = lbl_eu_80665F80;
+            data->mSubB.mFloat54 = lbl_eu_80665F80;
+            data->mSubB.mField58 = 0;
             *out = 0xFFFFFFFF;
             return 0;
         }
@@ -663,23 +663,23 @@ u32 evalParamBySlot(CActParamData* data, u32* out, u32 paramIdx, u8 initFlag,
         }
         res = 0;
     foundB:
-        data->mField314 = res;
+        data->mSubB.mField34 = res;
         evalParamChain(data, out, reinterpret_cast<u32>(rec), data->mByte216, gate);
-        data->mFloat330 = lbl_eu_80665F80;
-        data->mFloat334 = lbl_eu_80665F80;
-        data->mField338 = 0;
+        data->mSubB.mFloat50 = lbl_eu_80665F80;
+        data->mSubB.mFloat54 = lbl_eu_80665F80;
+        data->mSubB.mField58 = 0;
         return 1;
     }
     // Sub-object A pass.
     if (rec->mPtr08 != NULL) {
-        data->mA268 = data->mA26C;
-        data->mA26C = (u32)rec->mPtr08;
+        data->mSubA.mField08 = data->mSubA.mField0C;
+        data->mSubA.mField0C = (u32)rec->mPtr08;
     }
     if (evalParamRecord(data, reinterpret_cast<ActParamT1Src*>(*entry), 0,
                       0) != 0) {
-        data->mA2B0 = lbl_eu_80665F80;
-        data->mFloat2B4 = lbl_eu_80665F80;
-        data->mA2B8 = 0;
+        data->mSubA.mFloat50 = lbl_eu_80665F80;
+        data->mSubA.mFloat54 = lbl_eu_80665F80;
+        data->mSubA.mField58 = 0;
         *out = 0xFFFFFFFF;
         return 0;
     }
@@ -698,11 +698,11 @@ u32 evalParamBySlot(CActParamData* data, u32* out, u32 paramIdx, u8 initFlag,
     }
     res = 0;
 foundA:
-    data->mA294 = res;
+    data->mSubA.mField34 = res;
     evalParamChain(data, out, reinterpret_cast<u32>(rec), data->mByte216, gate);
-    data->mA2B0 = lbl_eu_80665F80;
-    data->mFloat2B4 = lbl_eu_80665F80;
-    data->mA2B8 = 0;
+    data->mSubA.mFloat50 = lbl_eu_80665F80;
+    data->mSubA.mFloat54 = lbl_eu_80665F80;
+    data->mSubA.mField58 = 0;
     return 0;
 }
 
@@ -770,7 +770,7 @@ int evalParamRecord(CActParamData* self, void* data, int sel, u32 gate) {
     if (sel != 0) {
         sub = reinterpret_cast<u8*>(self->getResetBlock2E0());
     } else {
-        sub = reinterpret_cast<u8*>(&self->mA260);
+        sub = reinterpret_cast<u8*>(&self->mSubA.mField00);
     }
     u16 off = *reinterpret_cast<u16*>(data);
     u8* cur = reinterpret_cast<u8*>(data) + off;
@@ -820,7 +820,7 @@ u32 evalParamChain(void* dataRaw, u32* out, u32 recRaw, u32 initFlag, u32 gate) 
     }
     // Effective enable state: sticky byte OR bit15 of the mode word at 0x260.
     int active = data->mByte216;
-    active |= (data->mA260 & 0x8000) >> 15;
+    active |= (data->mSubA.mField00 & 0x8000) >> 15;
     active = (active != 0);
     data->mByte216 = (u8)active;
 
@@ -841,13 +841,13 @@ u32 evalParamChain(void* dataRaw, u32* out, u32 recRaw, u32 initFlag, u32 gate) 
     int result;
     if (evalParamRecord(data, rec, sub, 1) != 0) {
         if (sub != 0) {
-            data->mFloat330 = lbl_eu_80665F80;
-            data->mFloat334 = lbl_eu_80665F80;
-            data->mField338 = 0;
+            data->mSubB.mFloat50 = lbl_eu_80665F80;
+            data->mSubB.mFloat54 = lbl_eu_80665F80;
+            data->mSubB.mField58 = 0;
         } else {
-            data->mA2B0 = lbl_eu_80665F80;
-            data->mFloat2B4 = lbl_eu_80665F80;
-            data->mA2B8 = 0;
+            data->mSubA.mFloat50 = lbl_eu_80665F80;
+            data->mSubA.mFloat54 = lbl_eu_80665F80;
+            data->mSubA.mField58 = 0;
         }
         *out = 0xFFFFFFFF;
         result = 0;
@@ -865,14 +865,14 @@ u32 evalParamChain(void* dataRaw, u32* out, u32 recRaw, u32 initFlag, u32 gate) 
         result = 1;
     } else {
         // Sub-object A pass; on miss also reset B unless flag bit11 suppresses it.
-        walkParamRecords(data, reinterpret_cast<ActParamD3CMember*>(&data->mA260));
+        walkParamRecords(data, reinterpret_cast<ActParamD3CMember*>(&data->mSubA.mField00));
         if ((rec->mField0C & 0x800) == 0) {
             walkParamRecords(data, reinterpret_cast<ActParamD3CMember*>(
                                     data->getResetBlock2E0()));
         }
         int ret2 = (int)(intptr_t)initParamBlock(
             reinterpret_cast<ActParamT1Host*>(data),
-            reinterpret_cast<ActParamT1Dst*>(&data->mA260), rec);
+            reinterpret_cast<ActParamT1Dst*>(&data->mSubA.mField00), rec);
         *out = (u32)ret2;
         data->mByte214 = 0;
         result = 0;
@@ -891,73 +891,73 @@ void initActParamData(CActParamData* self, void* entry, void* obj, void* nodeA,
                     reinterpret_cast<CActParamRecStream*>(nodeB));
 
     // Sub-object A defaults
-    self->mA260 = 0;
-    self->mA264 = 0;
-    self->mA268 = 0;
-    self->mA26C = 0;
-    self->mA270 = 0;
-    self->mField274 = 0;
-    self->mA278 = 0;
-    self->mA27C = 0;
-    self->mA280 = 0;
-    self->mFloat284 = 8.0f;
-    self->mA288 = -1.0f;
-    self->mFloat28C = -1.0f;
-    self->_pad290 = 0;
-    self->mByte291 = 0;
-    self->mA2A0 = 0.0f;
-    self->mA2A4 = 0.0f;
-    self->mA2A8 = 0;
-    self->mA294 = 0;
-    self->mA298 = 0;
-    self->mStr29C = 0;
-    self->mA2AC = 0;
-    self->mA2B0 = 0.0f;
-    self->mFloat2B4 = 0.0f;
-    self->mA2B8 = 0;
-    self->mA2BC = 0;
-    self->mA2C0 = 0;
-    self->mA2C4 = 0;
-    self->mA2C8 = 0.0f;
-    self->mField2CC = 0;
-    self->mFloat2D0 = -1.0f;
-    self->mField2D4 = 0;
-    self->mPtr2D8 = 0;
-    self->mShort2DC = -1;
+    self->mSubA.mField00 = 0;
+    self->mSubA.mField04 = 0;
+    self->mSubA.mField08 = 0;
+    self->mSubA.mField0C = 0;
+    self->mSubA.mField10 = 0;
+    self->mSubA.mPtr14 = 0;
+    self->mSubA.mField18 = 0;
+    self->mSubA.mField1C = 0;
+    self->mSubA.mField20 = 0;
+    self->mSubA.mFloat24 = 8.0f;
+    self->mSubA.mFloat28 = -1.0f;
+    self->mSubA.mFloat2C = -1.0f;
+    self->mSubA.mByte30 = 0;
+    self->mSubA.mByte31 = 0;
+    self->mSubA.mFloat40 = 0.0f;
+    self->mSubA.mFloat44 = 0.0f;
+    self->mSubA.mField48 = 0;
+    self->mSubA.mField34 = 0;
+    self->mSubA.mField38 = 0;
+    self->mSubA.mStr3C = 0;
+    self->mSubA.mField4C = 0;
+    self->mSubA.mFloat50 = 0.0f;
+    self->mSubA.mFloat54 = 0.0f;
+    self->mSubA.mField58 = 0;
+    self->mSubA.mField5C = 0;
+    self->mSubA.mField60 = 0;
+    self->mSubA.mByte64 = 0;
+    self->mSubA.mFloat68 = 0.0f;
+    self->mSubA.mField6C = 0;
+    self->mSubA.mFloat70 = -1.0f;
+    self->mSubA.mField74 = 0;
+    self->mSubA.mPtr78 = 0;
+    self->mSubA.mShort7C = -1;
     // Sub-object B defaults
-    self->mField2E0 = 0;
-    self->mField2E4 = 0;
-    self->mField2E8 = 0;
-    self->mField2EC = 0;
-    self->mField2F0 = 0;
-    self->mPtr2F4 = 0;
-    self->mField2F8 = 0;
-    self->mField2FC = 0;
-    self->mField300 = 0;
-    self->mFloat304 = 8.0f;
-    self->mFloat308 = -1.0f;
-    self->mFloat30C = -1.0f;
-    self->mByte310 = 0;
-    self->mByte311 = 0;
-    self->mFloat320 = 0.0f;
-    self->mFloat324 = 0.0f;
-    self->mField328 = 0;
-    self->mField314 = 0;
-    self->mField318 = 0;
-    self->mField31C = 0;
-    self->mField32C = 0;
-    self->mFloat330 = 0.0f;
-    self->mFloat334 = 0.0f;
-    self->mField338 = 0;
-    self->mField33C = 0;
-    self->mField340 = 0;
-    self->mByte344 = 0;
-    self->mFloat348 = 0.0f;
-    self->mField34C = 0;
-    self->mFloat350 = -1.0f;
-    self->mField354 = 0;
-    self->mPtr358 = 0;
-    self->mShort35C = -1;
+    self->mSubB.mField00 = 0;
+    self->mSubB.mField04 = 0;
+    self->mSubB.mField08 = 0;
+    self->mSubB.mField0C = 0;
+    self->mSubB.mField10 = 0;
+    self->mSubB.mPtr14 = 0;
+    self->mSubB.mField18 = 0;
+    self->mSubB.mField1C = 0;
+    self->mSubB.mField20 = 0;
+    self->mSubB.mFloat24 = 8.0f;
+    self->mSubB.mFloat28 = -1.0f;
+    self->mSubB.mFloat2C = -1.0f;
+    self->mSubB.mByte30 = 0;
+    self->mSubB.mByte31 = 0;
+    self->mSubB.mFloat40 = 0.0f;
+    self->mSubB.mFloat44 = 0.0f;
+    self->mSubB.mField48 = 0;
+    self->mSubB.mField34 = 0;
+    self->mSubB.mField38 = 0;
+    self->mSubB.mStr3C = 0;
+    self->mSubB.mField4C = 0;
+    self->mSubB.mFloat50 = 0.0f;
+    self->mSubB.mFloat54 = 0.0f;
+    self->mSubB.mField58 = 0;
+    self->mSubB.mField5C = 0;
+    self->mSubB.mField60 = 0;
+    self->mSubB.mByte64 = 0;
+    self->mSubB.mFloat68 = 0.0f;
+    self->mSubB.mField6C = 0;
+    self->mSubB.mFloat70 = -1.0f;
+    self->mSubB.mField74 = 0;
+    self->mSubB.mPtr78 = 0;
+    self->mSubB.mShort7C = -1;
     // Top-level fields
     self->mFloat14 = 22.0f;
     self->mField1C = -1;
@@ -1012,68 +1012,68 @@ void initActParamData(CActParamData* self, void* entry, void* obj, void* nodeA,
 void updateParamFloats(CActParamData* self, float arg1, float arg2) {
     // Sub-object A
     // References keep the store program-order (retail scheduling).
-    float& prevA = self->mA2B0;
-    float& curA = self->mFloat2B4;
+    float& prevA = self->mSubA.mFloat50;
+    float& curA = self->mSubA.mFloat54;
     prevA = curA;
-    self->mFloat2B4 = arg1;
-    u32 countA = self->mA2BC + 1;
+    self->mSubA.mFloat54 = arg1;
+    u32 countA = self->mSubA.mField5C + 1;
     ActParamData388* entryA = static_cast<ActParamData388*>(self->mEntry04);
-    self->mA2BC = countA;
+    self->mSubA.mField5C = countA;
     float incA = entryA->mFloat388;
-    self->mA2C8 = self->mA2C8 + incA;
+    self->mSubA.mFloat68 = self->mSubA.mFloat68 + incA;
     if (static_cast<CActParamAnim*>(self->mObj10)->calcAnimBlendWeight(0)) {
-        self->mA2C0 = self->mA2C0 + 1;
+        self->mSubA.mField60 = self->mSubA.mField60 + 1;
     }
     u8 fireA;
-    if (self->mA260 & 0x4000) {
-        fireA = (self->mFloat2B4 < self->mA2B0 && self->mA2C8 > 1.0f)
+    if (self->mSubA.mField00 & 0x4000) {
+        fireA = (self->mSubA.mFloat54 < self->mSubA.mFloat50 && self->mSubA.mFloat68 > 1.0f)
                     ? 1
                     : 0;
     } else {
         fireA = 0;
     }
-    self->mA2C4 = fireA;
-    if (self->mFloat2B4 < self->mA2B0) {
-        self->mA2B0 = self->mFloat2B4 - 1.0f;
+    self->mSubA.mByte64 = fireA;
+    if (self->mSubA.mFloat54 < self->mSubA.mFloat50) {
+        self->mSubA.mFloat50 = self->mSubA.mFloat54 - 1.0f;
     }
-    if (self->mFloat2B4 == self->mA2B0) {
-        self->mA2B8 = self->mA2B8 + 1;
+    if (self->mSubA.mFloat54 == self->mSubA.mFloat50) {
+        self->mSubA.mField58 = self->mSubA.mField58 + 1;
     } else {
-        self->mA2B8 = 0;
+        self->mSubA.mField58 = 0;
     }
     // Sub-object B (mirror of A)
-    float& prevB = self->mFloat330;
-    float& curB = self->mFloat334;
+    float& prevB = self->mSubB.mFloat50;
+    float& curB = self->mSubB.mFloat54;
     prevB = curB;
-    self->mFloat334 = arg2;
-    u32 countB = self->mField33C + 1;
+    self->mSubB.mFloat54 = arg2;
+    u32 countB = self->mSubB.mField5C + 1;
     ActParamData388* entryB = static_cast<ActParamData388*>(self->mEntry04);
-    self->mField33C = countB;
+    self->mSubB.mField5C = countB;
     float incB = entryB->mFloat388;
-    self->mFloat348 = self->mFloat348 + incB;
+    self->mSubB.mFloat68 = self->mSubB.mFloat68 + incB;
 
     if (static_cast<CActParamAnim*>(self->mObj10)->calcAnimBlendWeight(1)) {
-        self->mField340 = self->mField340 + 1;
+        self->mSubB.mField60 = self->mSubB.mField60 + 1;
     }
     u8 fireB;
-    if (self->mField2E0 & 0x4000) {
-        fireB = (self->mFloat334 < self->mFloat330 &&
-                 self->mFloat348 > 1.0f)
+    if (self->mSubB.mField00 & 0x4000) {
+        fireB = (self->mSubB.mFloat54 < self->mSubB.mFloat50 &&
+                 self->mSubB.mFloat68 > 1.0f)
                     ? 1
                     : 0;
     } else {
         fireB = 0;
     }
-    self->mByte344 = fireB;
-    if (self->mFloat334 < self->mFloat330) {
-        self->mFloat330 = self->mFloat334 - 1.0f;
+    self->mSubB.mByte64 = fireB;
+    if (self->mSubB.mFloat54 < self->mSubB.mFloat50) {
+        self->mSubB.mFloat50 = self->mSubB.mFloat54 - 1.0f;
     }
-    if (self->mFloat334 == self->mFloat330) {
-        self->mField338 = self->mField338 + 1;
+    if (self->mSubB.mFloat54 == self->mSubB.mFloat50) {
+        self->mSubB.mField58 = self->mSubB.mField58 + 1;
     } else {
-        self->mField338 = 0;
+        self->mSubB.mField58 = 0;
     }
-    if (self->mA260 & 0x1000000) {
+    if (self->mSubA.mField00 & 0x1000000) {
         setAnimGate();
     }
 }
@@ -1146,7 +1146,7 @@ int walkParamContext(CActParamData* self, void* ctx) {
     // ctx is one of the two real 0x80-byte reset blocks; use its actual
     // CActParamData members instead of an offset view.
     bool isB = ACTPARAM_CTX_SEL(self, ctx);
-    void* rec14 = isB ? (void*)self->mPtr2F4 : (void*)self->mField274;
+    void* rec14 = isB ? self->mSubB.mPtr14 : self->mSubA.mPtr14;
     if (rec14 == 0 || self->mObj10 == 0) {
         return 0;
     }
@@ -1158,7 +1158,7 @@ int walkParamContext(CActParamData* self, void* ctx) {
 
     // Re-read mRec14 after the walk call (the opaque call blocks CSE, so
     // retail reloads the field here).
-    void* rec14Reload = isB ? (void*)self->mPtr2F4 : (void*)self->mField274;
+    void* rec14Reload = isB ? self->mSubB.mPtr14 : self->mSubA.mPtr14;
     u8* cur = reinterpret_cast<u8*>(rec14Reload) +
               *reinterpret_cast<u16*>(rec14Reload);
     u16 type;
@@ -1180,9 +1180,9 @@ check:
 
     // Gate callbacks: vt+0x1C with either context word (each site recomputes
     // the ctx-is-own-block flag), then vt+0xC4.
-    u32 field1C = isB ? self->mField2FC : self->mA27C;
-    u32 field20 = isB ? self->mField300 : self->mA280;
-    u32 field74 = isB ? self->mField354 : self->mField2D4;
+    u32 field1C = isB ? self->mSubB.mField1C : self->mSubA.mField1C;
+    u32 field20 = isB ? self->mSubB.mField20 : self->mSubA.mField20;
+    u32 field74 = isB ? self->mSubB.mField74 : self->mSubA.mField74;
     if (field1C != 0) {
         if (static_cast<CActParamAnim*>(self->mObj10)->dispatchAnimSlot(isB, field1C)) {
             return 1;
@@ -1202,8 +1202,8 @@ check:
 int checkParamBlks(void* self) {
     CActParamData* data = static_cast<CActParamData*>(self);
     // Walk the B reset block first, then the A block (retail order).
-    int a = walkParamContext(data, reinterpret_cast<u8*>(&data->mField2E0));
-    int b = walkParamContext(data, reinterpret_cast<u8*>(&data->mA260));
+    int a = walkParamContext(data, reinterpret_cast<u8*>(&data->mSubB.mField00));
+    int b = walkParamContext(data, reinterpret_cast<u8*>(&data->mSubA.mField00));
     return (b | a) != 0;
 }
 // Walk the record chain hanging off member+0x6C. Dispatch by record type:
@@ -1421,7 +1421,7 @@ void walkParamBlkB(void* self) {
     CActParamData* data = static_cast<CActParamData*>(self);
     // Tail-branch to walkParamRecords with the B reset block (retail addi).
     walkParamRecords(data,
-        reinterpret_cast<ActParamD3CMember*>(&data->mField2E0));
+        reinterpret_cast<ActParamD3CMember*>(&data->mSubB.mField00));
 }
 // vtable-dispatch wrappers (retail: lwz r12,0(r3); lwz r12,N(r12); mtctr; bctr).
 // A real C++ virtual call forces MWCC's r12 dispatch (fn-pointer form uses r4).
@@ -1711,7 +1711,7 @@ void pushParamNode(ActParamStack* self, ActParamStackNode* a, ActParamStackNode*
 //   BOTH counted loops (do-while `--count` gives bne-guard instead);
 //   goto-based unlink walk removes the found-path null retest; explicit
 //   headNext local is required (MWCC cannot hoist mNode0C->mNext0C across
-//   the later calls); key used for both the mA294 compare and the
+//   the later calls); key used for both the mSubA.mField34 compare and the
 //   unlinkParamRecs tag arg. Banked draft's 140 structural -> 96.
 // - Residual: uniform volatile-color rotation. Retail colors {i:r7,
 //   cursor:r6, count:r5(ctr), headNext:r0}; ours {i:r7, cursor:r5,
@@ -1829,10 +1829,10 @@ splice:
         it = nx;
     }
 
-    if (self->mA294 == (u32)(uintptr_t)key) {
+    if (self->mSubA.mField34 == (u32)(uintptr_t)key) {
         self->mField1C = 0;
-        self->mA294 = 0;
-        self->mA26C = 0;
+        self->mSubA.mField34 = 0;
+        self->mSubA.mField0C = 0;
         return 1;
     }
     return 0;
@@ -1858,88 +1858,83 @@ float CActParamData::getParamFloat0C() {
 // Reset the SubObjB block: snapshot the tag word, wipe all fields to their
 // defaults (three sdata2 float constants), then restore the saved tag.
 void CActParamData::resetParamSubB() {
-    u32 tag = mField2EC;
-    if (mField2E8 == 2) tag = mField2E8;
-    mField2E0 = 0;
-    mField2E4 = 0;
-    mField2E8 = 0;
-    mField2EC = 0;
-    mPtr2F4 = 0;
-    mField2F8 = 0;
-    mField2FC = 0;
-    mField300 = 0;
-    mFloat304 = 8.0f;
-    mFloat308 = -1.0f;
-    mFloat30C = -1.0f;
-    mByte310 = 0;
-    mByte311 = 0;
-    mFloat320 = 0.0f;
-    mFloat324 = 0.0f;
-    mField328 = 0;
-    mField314 = 0;
-    mField318 = 0;
-    mField31C = 0;
-    mField32C = 0;
-    mFloat330 = 0.0f;
-    mFloat334 = 0.0f;
-    mField338 = 0;
-    mField33C = 0;
-    mField340 = 0;
-    mByte344 = 0;
-    mFloat348 = 0.0f;
-    mField34C = 0;
-    mFloat350 = -1.0f;
-    mField354 = 0;
-    mPtr358 = 0;
-    mShort35C = -1;
-    mField2F0 = tag;
+    u32 tag = mSubB.mField0C;
+    if (mSubB.mField08 == 2) tag = mSubB.mField08;
+    mSubB.mField00 = 0;
+    mSubB.mField04 = 0;
+    mSubB.mField08 = 0;
+    mSubB.mField0C = 0;
+    mSubB.mPtr14 = 0;
+    mSubB.mField18 = 0;
+    mSubB.mField1C = 0;
+    mSubB.mField20 = 0;
+    mSubB.mFloat24 = 8.0f;
+    mSubB.mFloat28 = -1.0f;
+    mSubB.mFloat2C = -1.0f;
+    mSubB.mByte30 = 0;
+    mSubB.mByte31 = 0;
+    mSubB.mFloat40 = 0.0f;
+    mSubB.mFloat44 = 0.0f;
+    mSubB.mField48 = 0;
+    mSubB.mField34 = 0;
+    mSubB.mField38 = 0;
+    mSubB.mStr3C = 0;
+    mSubB.mField4C = 0;
+    mSubB.mFloat50 = 0.0f;
+    mSubB.mFloat54 = 0.0f;
+    mSubB.mField58 = 0;
+    mSubB.mField5C = 0;
+    mSubB.mField60 = 0;
+    mSubB.mByte64 = 0;
+    mSubB.mFloat68 = 0.0f;
+    mSubB.mField6C = 0;
+    mSubB.mFloat70 = -1.0f;
+    mSubB.mField74 = 0;
+    mSubB.mPtr78 = 0;
+    mSubB.mShort7C = -1;
+    mSubB.mField10 = tag;
 }
 
 // Reset both sub-objects' saved flag/float shadow slots to defaults.
 void clearParamShadow(void* data) {
     CActParamData* self = (CActParamData*)data;
     float defaultValue = -1.0f;
-    self->mField2CC = 0;
-    self->mFloat2D0 = defaultValue;
-    self->mField34C = 0;
-    self->mFloat350 = defaultValue;
+    self->mSubA.mField6C = 0;
+    self->mSubA.mFloat70 = defaultValue;
+    self->mSubB.mField6C = 0;
+    self->mSubB.mFloat70 = defaultValue;
 }
 void actAnimSlot18(void* self, u32 a) { ((CActParamAnim*)self)->fireTimerGate(a, 0x12); }
 // Save the SubObjA flag/float and SubObjB tag/float into their shadow slots.
 void saveParamShadow(CActParamData* self) {
-    self->mField2CC = self->mField274;
-    self->mFloat2D0 = self->mFloat2B4;
-    self->mField34C = (u32)self->mPtr2F4;
-    self->mFloat350 = self->mFloat334;
+    self->mSubA.mField6C = (u32)self->mSubA.mPtr14;
+    self->mSubA.mFloat70 = self->mSubA.mFloat54;
+    self->mSubB.mField6C = (u32)self->mSubB.mPtr14;
+    self->mSubB.mFloat70 = self->mSubB.mFloat54;
 }
 
 // True when SubObjB has a tag pointer, or its fallback word at +0x2F8 is set.
 int hasParamSubObjB(CActParamData* self) {
     int result = 0;
-    if (self->mPtr2F4 != 0 || self->mField2F8 != 0)
+    if (self->mSubB.mPtr14 != 0 || self->mSubB.mField18 != 0)
         result = 1;
     return result;
 }
 
 void clearParamTags(CActParamData* self) {
-    self->mField2D4 = 0;
-    self->mField354 = 0;
+    self->mSubA.mField74 = 0;
+    self->mSubB.mField74 = 0;
 }
 
 int getParamSelS16(CActParamData* self, int sel);
 int getParamSelS16(CActParamData* self, int sel) {
-    CActParamData* blk;
-    const CActParamDataRef* ref;
-    float limit;
+    CActParamDataSub* blk;
     if (sel != 0) {
-        blk = (CActParamData*)self->getResetBlock2E0();
-        ref = reinterpret_cast<const CActParamDataRef*>((uintptr_t)blk->mField328);
-        limit = blk->mFloat334;
+        blk = &self->mSubB;
     } else {
-        blk = self;
-        ref = reinterpret_cast<const CActParamDataRef*>((uintptr_t)blk->mA2A8);
-        limit = blk->mFloat2B4;
+        blk = &self->mSubA;
     }
+    const CActParamDataRef* ref = reinterpret_cast<const CActParamDataRef*>(blk->mField48);
     if (ref == NULL) {
         return 0;
     }
@@ -1947,27 +1942,15 @@ int getParamSelS16(CActParamData* self, int sel) {
     if (v == 0) {
         return ref->mShort0C;
     }
-    // Builtin s16 casts: MWCC emits the lis/xoris/stw/stw/lfd/fsubs magic
-    // idiom per check (byte-identical to retail; see MWCC_CASES 7i). The
-    // 2^52 magic constant pools to a TU-local cookie that the repo reloc
-    // map canonicalizes to the 2^52 + 2^31 magic pool entry.
-    if ((float)v > limit) {
+    if ((float)v > blk->mFloat54) {
         return 0;
     }
-    if (!((float)v <= limit)) {
-        goto zero;
-    }
-    s16 w = ref->mShort0A;
-    if (w != 0) {
-        if (!((float)w > limit)) {
-            goto zero;
+    if ((float)v <= blk->mFloat54) {
+        s16 w = ref->mShort0A;
+        if (w == 0 || (float)w > blk->mFloat54) {
+            return ref->mShort0C;
         }
-    } else {
-        goto lb0;
     }
-lb0:
-    return ref->mShort0C;
-zero:
     return 0;
 }
 
@@ -2705,27 +2688,19 @@ dispatch:
 // ============================================================
 float getParamFloatByName(CActParamData* self, int sel) {
     // Per-field selection: retail evaluates the ternary at every access.
-    float res = sel != 0 ? self->mFloat304 : self->mFloat284;
-    s32 byte = sel != 0 ? self->mByte311 : self->mByte291;
-    if (byte == 0) {
+    float res = sel != 0 ? self->mSubB.mFloat24 : self->mSubA.mFloat24;
+    bool hasAlt = sel != 0 ? self->mSubB.mByte31 != 0 : self->mSubA.mByte31 != 0;
+    if (hasAlt) {
+        res = sel != 0 ? self->mSubB.mFloat2C : self->mSubA.mFloat2C;
+    } else if ((sel != 0 ? self->mSubB.mStr3C : self->mSubA.mStr3C) != 0 &&
+               (sel != 0 ? self->mSubB.mPtr14 : self->mSubA.mPtr14) != 0) {
         // Name lookup against the linked reference's title at +0x14.
-        char* name = sel != 0 ? reinterpret_cast<char*>(self->mField31C) : self->mStr29C;
-        if (name != 0) {
-            void* p = sel != 0 ? self->mPtr2F4 : reinterpret_cast<void*>(self->mField274);
-            if (p != 0) {
-                char* p2 = sel != 0 ? reinterpret_cast<char*>(self->mPtr2F4)
-                                    : reinterpret_cast<char*>(self->mField274);
-                char* name2 = sel != 0 ? reinterpret_cast<char*>(self->mField31C) : self->mStr29C;
-                if (strcmp(name2, p2 + 0x14) == 0) {
-                    float alt = sel != 0 ? self->mFloat30C : self->mFloat28C;
-                    if (alt < 0.0f) {
-                        res = alt;
-                    }
-                }
-            }
+        char* ref = (char*)(sel != 0 ? self->mSubB.mPtr14 : self->mSubA.mPtr14);
+        char* name = sel != 0 ? self->mSubB.mStr3C : self->mSubA.mStr3C;
+        if (strcmp(name, ref + 0x14) == 0 &&
+            (sel != 0 ? self->mSubB.mFloat2C : self->mSubA.mFloat2C) >= 0.0f) {
+            res = sel != 0 ? self->mSubB.mFloat2C : self->mSubA.mFloat2C;
         }
-    } else {
-        res = sel != 0 ? self->mFloat30C : self->mFloat28C;
     }
     return res;
 }

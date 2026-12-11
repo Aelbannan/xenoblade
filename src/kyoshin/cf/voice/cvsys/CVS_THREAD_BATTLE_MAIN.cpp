@@ -182,8 +182,8 @@ VoiceIdListEntry bmVoiceIdTable[24] = {
 // `return p` lowers to retail's branch-over-branch `bne next; b found`
 // split, which every direct loop form folds into a single beq.
 static __inline VoiceIdListEntry* bmFindEntry(CVoiceHandle* owner) {
-    VoiceIdListEntry* p = bmVoiceIdTable;
     int cur;
+    VoiceIdListEntry* p = bmVoiceIdTable;
     while ((cur = p->id) != 0) {
         if (cur == (s32)owner->field_0x3F28)
             return p;
@@ -267,18 +267,10 @@ int BmVoice_FindEquip(CVoiceHandle* owner) {
         return -1;
     UnkTargetInner* inner = target->field_0x08;
     int state = inner->field_0x18;
-    // Range gate shaped so test 1 branches over test 2 into the shared
-    // fail block, and test 2 branches over the fail block when passing.
-    if (state < 0x10)
-        goto fail;
-    // Commuted second bound (0x18 < state) blocks MWCC's subi/cmpli
-    // range-check fusion; retail keeps two separate cmpi tests.
-    if (0x18 < state)
-        goto fail;
-    goto ok;
-fail:
-    return -1;
-ok:
+    // Constant-first lower bound keeps retail's two cmpi tests (the
+    // `state >= 0x10` spelling folds to subi/cmpli).
+    if (!(0x10 <= state && state <= 0x18))
+        return -1;
 
     // Slot 0x2A4 yields the work object; its +0x50 selects the pool byte.
     UnkEquipData* equip = ((BmOwnerVTV*)owner)->getWork()->field_0x50;
@@ -293,17 +285,9 @@ ok:
     c += equip->field_0x77 * 4;
     p = (VoiceIdListEntry*)(c + 0xE);
     s16* v = (s16*)p;
-    int i = 0;
-    goto wchk;
-winc:
-    v += 1;
-    i++;
-wchk:
-    if (i >= 2)
-        goto wdone;
-    if (*v > 0)
-        goto winc;
-wdone:
+    int i;
+    for (i = 0; i < 2 && *v > 0; v++, i++) {
+    }
     int n = i < 1 ? 1 : i;
     return ((s16*)p)[ml::math::mtRand(n)];
 }
@@ -313,25 +297,7 @@ wdone:
 int BmVoice_HasEntry(CVoiceHandle* self) {
     if (!(self->field_0x3F00 & 4))
         return 0;
-    // Scan until the 0 terminator; on a match keep the entry pointer, else
-    // clear it so the final boolean reports whether anything matched.
-    // The +0x3F28 halfword is reloaded every iteration (retail lhz inside
-    // the loop), so the match test sits in the loop body.
-    const VoiceIdListEntry* p = bmVoiceIdTable;
-    int cur;
-    goto check;
-top:
-    if (cur == (s32)self->field_0x3F28)
-        goto found;
-next:
-    p++;
-check:
-    cur = p->id;
-    if (cur != 0)
-        goto top;
-    p = NULL;
-found:
-    return p != NULL;
+    return bmFindEntry(self) != NULL;
 }
 
 // Battle-main play helper (0xA0-byte variant): when the owner passes the
@@ -373,101 +339,49 @@ int BmVoice_Play12C(CVoiceHandle* self, CVoiceHandle* handle, int id) {
 // id, +6 cap 2 for zero id).
 extern "C" int BmVoice_FindGated(CVoiceHandle* thread,
                              CVoiceHandle* handle, int id) {
-    // Locate the table row whose id equals the thread's +0x3F28 sub-state.
-    // Declaration order (table, id copy, handle copy) drives MWCC's prologue
-    // scheduling; the shared `cur` keeps the row word in one register for
-    // both the terminator test and the match compare.
-    // Scan via the shared inline finder: the inlined `return p` lowers to
-    // retail's pre-tested layout with the bne-over-increment / b-found
-    // two-way exit (same mechanism as BmVoice_FindEquip).
     VoiceIdListEntry* e = bmFindEntry(thread);
-found:
     if (e == NULL)
         return -1;
 
     // Gate: flag bit 1, battle state 1, work state within [0x10,0x17].
-    // Every arm assigns `gated` AFTER all calls and each arm ends with an
-    // explicit jump to the shared test, mirroring retail's li/b/li layout.
     int gated;
     if (!(handle->field_0x3F00 & 2)) {
         gated = 0;
-        goto endg;
-    }
-    if (HpVoice_MapSubState((CVoiceHandle*)handle) != 1) {
+    } else if (HpVoice_MapSubState((CVoiceHandle*)handle) != 1) {
         gated = 0;
-        goto endg;
+    } else {
+        int st = handle->unkTarget->field_0x08->field_0x18;
+        if (st < 0x10 || 0x17 < st)
+            gated = 0;
+        else
+            gated = 1;
     }
-    {
-        UnkTargetInner* w = handle->unkTarget->field_0x08;
-        int st = w->field_0x18;
-        // Separate bounds (second one commuted) keep retail's two cmpi
-        // tests - MWCC otherwise fuses them into a subi/subfic range trick.
-        if (st < 0x10)
-            goto failg;
-        if (0x17 < st)
-            goto failg;
-        goto setg;
-    }
-failg:
-    gated = 0;
-    goto endg;
-setg:
-    gated = 1;
-endg:
 
     if (gated != 0) {
-        // Walk the leading positive run of pool +0x36 (one step max).
-        // Pre-tested goto walk mirrors retail's b-over-increment layout.
-        char* c = (char*)e;
-        int i = 0;
-        goto g36chk;
-g36inc:
-        c += 2;
-        i++;
-g36chk:
-        if (i >= 1)
-            goto g36done;
-        if (reinterpret_cast<VoiceIdListEntry*>(c)->valsB[21] > 0)
-            goto g36inc;
-g36done:
+        // Leading positive run of pool +0x36 (one step max); only a positive
+        // draw is accepted, otherwise fall through to the id pools.
+        int i;
+        for (i = 0; i < 1 && e->valsB[21 + i] > 0; i++) {
+        }
         int n = i < 1 ? 1 : i;
-        // Only accept a positive draw; otherwise fall through to the pools.
         s16 pick = (&e->valsB[21])[ml::math::mtRand(n)];
         if (pick > 0)
             return pick;
     }
 
     if (id != 0) {
-        // Walk the leading positive run of pool +0xA (one step max).
-        char* c = (char*)e;
-        int i = 0;
-        goto ga_chk;
-ga_inc:
-        c += 2;
-        i++;
-ga_chk:
-        if (i >= 1)
-            goto ga_done;
-        if (reinterpret_cast<VoiceIdListEntry*>(c)->valsA[3] > 0)
-            goto ga_inc;
-ga_done:
+        // Leading positive run of pool +0xA (one step max).
+        int i;
+        for (i = 0; i < 1 && e->valsA[3 + i] > 0; i++) {
+        }
         int n = i < 1 ? 1 : i;
         return (&e->valsA[3])[ml::math::mtRand(n)];
     }
 
-    // Walk the leading positive run of pool +6 (two steps max).
-    char* c = (char*)e;
-    int i = 0;
-    goto g06chk;
-g06inc:
-    c += 2;
-    i++;
-g06chk:
-    if (i >= 2)
-        goto g06done;
-    if (reinterpret_cast<VoiceIdListEntry*>(c)->valsA[1] > 0)
-        goto g06inc;
-g06done:
+    // Leading positive run of pool +6 (two steps max).
+    int i;
+    for (i = 0; i < 2 && e->valsA[1 + i] > 0; i++) {
+    }
     int n = i < 1 ? 1 : i;
     return (&e->valsA[1])[ml::math::mtRand(n)];
 }

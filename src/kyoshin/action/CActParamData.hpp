@@ -15,10 +15,43 @@ struct CActParamDataRef {
     s16 mShort0C;       // 0x0C: returned by getParamSelS16
 };
 
-// Pointer-offset return for getSubObjPtr (val + 0x14).
+// Parameter sub-object (0x80 bytes); CActParamData embeds two at +0x260 / +0x2E0.
 struct CActParamDataSub {
-    u8 _pad_00[0x14];  // 0x00-0x13
-    void* mPtr14;       // 0x14: returned by getSubObjPtr
+    u32    mField00;           // 0x00
+    u32    mField04;           // 0x04
+    u32    mField08;           // 0x08
+    u32    mField0C;           // 0x0C
+    u32    mField10;           // 0x10
+    void*  mPtr14;           // 0x14
+    u32    mField18;           // 0x18
+    u32    mField1C;           // 0x1C
+    u32    mField20;           // 0x20
+    float  mFloat24;         // 0x24
+    float  mFloat28;         // 0x28
+    float  mFloat2C;         // 0x2C
+    u8     mByte30;             // 0x30
+    s8     mByte31;             // 0x31
+    u8     _pad32[2];              // 0x32
+    u32    mField34;           // 0x34
+    u32    mField38;           // 0x38
+    char*  mStr3C;           // 0x3C
+    float  mFloat40;         // 0x40
+    float  mFloat44;         // 0x44
+    u32    mField48;           // 0x48
+    u32    mField4C;           // 0x4C
+    float  mFloat50;         // 0x50
+    float  mFloat54;         // 0x54
+    u32    mField58;           // 0x58
+    u32    mField5C;           // 0x5C
+    u32    mField60;           // 0x60
+    u8     mByte64;             // 0x64
+    u8     _pad65[3];              // 0x65
+    float  mFloat68;         // 0x68
+    u32    mField6C;           // 0x6C
+    float  mFloat70;         // 0x70
+    u32    mField74;           // 0x74
+    void*  mPtr78;           // 0x78
+    s16    mShort7C;           // 0x7C
 };
 
 class __declspec(novtable) CActParamData {
@@ -51,85 +84,15 @@ public:
     u16 mShorts218[32];             // 0x218-0x257: reset to 0xFFFF by resetParamShorts
     u32 mField258;                  // 0x258
     u8* mField25C;                  // 0x25C: eff request record (NULL = none)
-    // Sub-object A at 0x260 (0x80 bytes to 0x2DF)
-    u32 mA260;
-    u32 mA264;
-    u32 mA268;
-    u32 mA26C;
-    u32 mA270;
-    u32 mField274;                  // 0x274: flag (getNonNullPtr)
-    u32 mA278;
-    u32 mA27C;
-    u32 mA280;
-    float mFloat284;                // 0x284
-    float mA288;                    // 0x288
-    float mFloat28C;                // 0x28C
-    u8 _pad290;                     // 0x290
-    s8 mByte291;                    // 0x291 (signed)
-    u8 _pad292[0x294 - 0x292];
-    u32 mA294;                      // 0x294
-    u32 mA298;                      // 0x298
-    char* mStr29C;                  // 0x29C: name string compared by getParamFloatByName
-    float mA2A0;                    // 0x2A0
-    float mA2A4;                    // 0x2A4
-    u32 mA2A8;                      // 0x2A8
-    u32 mA2AC;                      // 0x2AC
-    float mA2B0;                    // 0x2B0: previous-value shadow of +0x2B4
-    float mFloat2B4;                // 0x2B4: float saved by saveParamShadow
-    u32 mA2B8;                      // 0x2B8
-    u32 mA2BC;                      // 0x2BC
-    u32 mA2C0;                      // 0x2C0
-    u8 mA2C4;                       // 0x2C4
-    u8 _pad2C5[0x2C8 - 0x2C5];
-    float mA2C8;                    // 0x2C8: accumulated float
-    u32 mField2CC;                  // 0x2CC: flag cleared by clearParamShadow
-    float mFloat2D0;                // 0x2D0: float cleared by clearParamShadow
-    u32 mField2D4;                  // 0x2D4 (tag/ptr for SubObjA)
-    void* mPtr2D8;                  // 0x2D8 (getNonNullPtr)
-    s16 mShort2DC;                  // 0x2DC: reset to -1 by initActParamData
-    // Sub-object B at 0x2E0 (reset block walked/cleared by resetParamSubB)
-    u32 mField2E0;                  // 0x2E0
-    u32 mField2E4;                  // 0x2E4
-    u32 mField2E8;                  // 0x2E8
-    u32 mField2EC;                  // 0x2EC
-    u32 mField2F0;                  // 0x2F0: saved tag word
-    void* mPtr2F4;                  // 0x2F4 (tag/ptr, getSubObjPtr)
-    u32 mField2F8;                  // 0x2F8: fallback flag checked by hasParamSubObjB
-    u32 mField2FC;                  // 0x2FC
-    u32 mField300;                  // 0x300
-    float mFloat304;                // 0x304
-    float mFloat308;                // 0x308
-    float mFloat30C;                // 0x30C
-    u8 mByte310;                    // 0x310
-    s8 mByte311;                    // 0x311 (signed)
-    u8 _pad312[0x314 - 0x312];
-    u32 mField314;                  // 0x314
-    u32 mField318;                  // 0x318
-    u32 mField31C;                  // 0x31C
-    float mFloat320;                // 0x320
-    float mFloat324;                // 0x324
-    u32 mField328;                  // 0x328
-    u32 mField32C;                  // 0x32C
-    float mFloat330;                // 0x330
-    float mFloat334;                // 0x334: float saved by saveParamShadow
-    u32 mField338;                  // 0x338
-    u32 mField33C;                  // 0x33C
-    u32 mField340;                  // 0x340
-    u8 mByte344;                    // 0x344
-    u8 _pad345[0x348 - 0x345];
-    float mFloat348;                // 0x348
-    u32 mField34C;                  // 0x34C: flag cleared by clearParamShadow
-    float mFloat350;                // 0x350: float cleared by clearParamShadow
-    u32 mField354;                  // 0x354 (tag/ptr for SubObjB)
-    void* mPtr358;                  // 0x358 (getNonNullPtr)
-    s16 mShort35C;                  // 0x35C: reset to -1 by resetParamSubB
+    CActParamDataSub mSubA;         // 0x260: sub-object A
+    CActParamDataSub mSubB;         // 0x2E0: sub-object B (reset block walked by resetParamSubB)
 
-    u8* getResetBlock2E0() { return (u8*)&mField2E0; }
+    u8* getResetBlock2E0() { return (u8*)&mSubB.mField00; }
     // Active model id: sub-object B's id (+0x2EC) overrides sub-object A's
     // (+0x26C).
     u32 getModelId() {
-        if (mField2EC != 0) return mField2EC;
-        return mA26C;
+        if (mSubB.mField0C != 0) return mSubB.mField0C;
+        return mSubA.mField0C;
     }
     float getParamFloat08();      // mPtr18 entry +0x08 float getter
     float getParamFloat0C();      // mPtr18 entry +0x0C float getter

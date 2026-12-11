@@ -2151,13 +2151,15 @@ namespace cf {
 extern "C" int func_800BE8F4(cf::CfObjectMove* self) {
     struct SubObj { int dummy0[11]; int field_2c; int field_30; };
     SubObj* sub = (SubObj*)self->mSubObj38;
-    if (sub == 0) {
-        return -1;
-    } else if (sub->field_2c < 0) {
+    if (sub != 0) {
+        if (sub->field_2c >= 0) {
+            return sub->field_30;
+        }
         return -1;
     }
-    return sub->field_30;
+    return -1;
 }
+
 } // namespace cf
 
 namespace cf {

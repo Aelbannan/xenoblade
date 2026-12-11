@@ -2013,7 +2013,8 @@ int cf::CfObjectImplPc::battleActorRecount()
     for (u32 i = 0; i < holder.get()->mPtrCount; i++) {
         cf::CfObjectImplPc18* obj = (cf::CfObjectImplPc18*)MapFx_ResolveOwner(
             getObjectAt(holder.get(), i));
-        if (obj->mSub.sf4C() == pcActor(this)->field_3F10) {
+        u32 targetId = pcActor(this)->field_3F10;
+        if (obj->mSub.sf4C() == targetId) {
             mField37C++;
         }
     }
@@ -2034,7 +2035,7 @@ int cf::CfObjectImplPc::battleActorRecount()
 
 // Tail-calls the +0x378 sub-object's vtable[0x0C] when the sub-object
 // exists, forwarding args 1, 3, 4, 5 (arg 2 is not forwarded).
-void cf::CfObjectImplPc::forwardVf0C(u32 a, u32 b, u32 c, u32 d, u32 e)
+void cf::CfObjectImplPc::forwardVf0C(int a, u32 b, int c, u16 d, u8 e)
 {
     if (mField378 != 0) {
         mField378->vf0C(a, c, d, e);

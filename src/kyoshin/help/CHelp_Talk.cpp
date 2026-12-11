@@ -40,57 +40,48 @@ UNKWORD CHelp_Talk::isTriggered() {
     }
 
     // Slot 0x20 is CHelpSwitch::changeSwitch (not a Talk-only vf20).
-    if (!changeSwitch(voiceActive)) {
-        goto retFalse;
-    }
+    if (changeSwitch(voiceActive)) {
+        if (voiceActive) {
+        field_0x16 = true;
 
-    // If no voice is active, return the current state byte as-is.
-    if (!voiceActive) {
-        goto retState;
-    }
+        // If field_0x10 is set, validate it against the talk target's id (+0x8C).
+        if (field_0x10 != 0) {
+            cf::CfObjectActor* targetResult = static_cast<cf::CfObjectActor*>(
+                MapFx_ResolveOwner(CfGameManager::getPlayer(0)));
+            // The embedded CfObjectMove's CObjectParam slot yields the actor id.
+            CTalkActor* targetObj = targetResult != nullptr
+                ? static_cast<CTalkActor*>(CfObjectMove_getSelfIfActive(findObjectById(
+                    targetResult->CObjectParam_getSelfObjectId())))
+                : nullptr;
 
-    field_0x16 = true;
-
-    // If field_0x10 is set, validate it against the talk target's id (+0x8C).
-    if (field_0x10 != 0) {
-        cf::CfObjectActor* targetResult = static_cast<cf::CfObjectActor*>(
-            MapFx_ResolveOwner(CfGameManager::getPlayer(0)));
-        // The embedded CfObjectMove's CObjectParam slot yields the actor id.
-        CTalkActor* targetObj = targetResult != nullptr
-            ? static_cast<CTalkActor*>(CfObjectMove_getSelfIfActive(findObjectById(
-                targetResult->CObjectParam_getSelfObjectId())))
-            : nullptr;
-
-        field_0x16 = targetObj != nullptr && field_0x10 == targetObj->field_8C;
-    }
-
-    // If state is still set and field_0x14 is set, check a global flag.
-    if (field_0x16 && field_0x14 != 0) {
-        field_0x16 = CtrlRemote_TouchBitByArg(0x7D0) != 0;
-    }
-
-    // If state is still set and field_0x15 is set, check the actor's state id.
-    if (field_0x16 && field_0x15 != 0) {
-        cf::CfObjectActor* actorResult = static_cast<cf::CfObjectActor*>(
-            MapFx_ResolveOwner(CfGameManager::getPlayer(0)));
-        // vtable 0x228: current state id; success when it equals 3.
-        CTalkActor* stateObj = actorResult != nullptr
-            ? static_cast<CTalkActor*>(CfObjectMove_getSelfIfActive(findObjectById(
-                actorResult->CObjectParam_getSelfObjectId())))
-            : nullptr;
-        bool stateOk = false;
-        if (stateObj != nullptr && stateObj->vf228() == 3) {
-            stateOk = true;
+            field_0x16 = targetObj != nullptr && field_0x10 == targetObj->field_8C;
         }
-        field_0x16 = stateOk;
+
+        // If state is still set and field_0x14 is set, check a global flag.
+        if (field_0x16 && field_0x14 != 0) {
+            field_0x16 = CtrlRemote_TouchBitByArg(0x7D0) != 0;
+        }
+
+        // If state is still set and field_0x15 is set, check the actor's state id.
+        if (field_0x16 && field_0x15 != 0) {
+            cf::CfObjectActor* actorResult = static_cast<cf::CfObjectActor*>(
+                MapFx_ResolveOwner(CfGameManager::getPlayer(0)));
+            // vtable 0x228: current state id; success when it equals 3.
+            CTalkActor* stateObj = actorResult != nullptr
+                ? static_cast<CTalkActor*>(CfObjectMove_getSelfIfActive(findObjectById(
+                    actorResult->CObjectParam_getSelfObjectId())))
+                : nullptr;
+            bool stateOk = false;
+            if (stateObj != nullptr && stateObj->vf228() == 3) {
+                stateOk = true;
+            }
+            field_0x16 = stateOk;
+        }
+        } else {
+            // No voice active: report the current state byte as-is.
+            return field_0x16;
+        }
     }
-
-goto retFalse;
-
-retState:
-    return field_0x16;
-
-retFalse:
     return false;
 }
 

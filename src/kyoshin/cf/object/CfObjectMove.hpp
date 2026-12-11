@@ -340,7 +340,7 @@ namespace cf {
         // Base body (returns 0) is emitted in code_800B06A4.cpp (retail 0x800B5400).
         virtual int CfObjectMove_hasActorScale(); //0x200 (retail returns int: tested != 0 in syncReloadObjectNameScale)
         int CfObjectMove_UnkVirtualFunc15() { return CfObjectMove_hasActorScale(); } //0x200
-        virtual void CfObjectMove_attachEffectSlot(u32 a, u32 b, u32 c, u32 d, u32 e); //0x204
+        virtual void CfObjectMove_attachEffectSlot(int a, u32 b, int c, u16 d, u8 e); //0x204
         virtual void CfObjectMove_setEffectSlotBit(u32 arg); //0x208
         virtual void CfObjectMove_transferSlotBits(u32 flag); //0x20C
         virtual int CfObjectMove_isEffectSlotUsed(u32 flag); //0x210

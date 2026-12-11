@@ -60,7 +60,7 @@ void CfObjectMove_setNpcMoveRange__Q22cf12CfObjectMoveFf(void);
 void CfObjectMove_hasActorScale__Q22cf12CfObjectMoveFv(void);
 void CfObjectMove_setTargetC4Arg__Q22cf12CfObjectMoveFUl(void);
 void CfObjectMove_advanceNpcTarget__Q22cf12CfObjectMoveFPCQ22ml5CVec3(void);
-void CfObjectMove_attachEffectSlot__Q22cf12CfObjectMoveFUlUlUlUlUl(void);
+void CfObjectMove_attachEffectSlot__Q22cf12CfObjectMoveFiUliUsUc(void);
 void CfObjectMove_commandNpcTarget__Q22cf12CfObjectMoveFi(void);
 void CfObjectMove_detachModelList__Q22cf12CfObjectMoveFv(void);
 void CfObjectMove_dropMoveRequest__Q22cf12CfObjectMoveFv(void);
@@ -344,7 +344,7 @@ const void* lbl_eu_80534FB8[138] = {
     (const void*)CfObjectMove_releaseSlotById__Q22cf12CfObjectMoveFi, (const void*)CfObjectMove_recordMoveValue__Q22cf12CfObjectMoveFf, (const void*)CfObjectMove_getMovementRate__Q22cf12CfObjectMoveFv, (const void*)CfObjectMove_setTargetC4Arg__Q22cf12CfObjectMoveFUl,
     (const void*)CfObjectMove_refreshNpcState__Q22cf12CfObjectMoveFiiiPCQ22ml5CVec3d, (const void*)CfObjectMove_updateNpcTarget__Q22cf12CfObjectMoveFPCQ22ml5CVec3fif, (const void*)CfObjectMove_queryNpcAdvance__Q22cf12CfObjectMoveFv, (const void*)CfObjectMove_setNpcMoveRange__Q22cf12CfObjectMoveFf,
     (const void*)CfObjectMove_writeTargetField__Q22cf12CfObjectMoveFi, (const void*)CfObjectMove_advanceNpcTarget__Q22cf12CfObjectMoveFPCQ22ml5CVec3, (const void*)CfObjectMove_commandNpcTarget__Q22cf12CfObjectMoveFi, (const void*)CfObjectMove_restartNpcTarget__Q22cf12CfObjectMoveFiii,
-    (const void*)CfObjectMove_hasActorScale__Q22cf12CfObjectMoveFv, (const void*)CfObjectMove_attachEffectSlot__Q22cf12CfObjectMoveFUlUlUlUlUl, (const void*)CfObjectMove_setEffectSlotBit__Q22cf12CfObjectMoveFUl, (const void*)CfObjectMove_transferSlotBits__Q22cf12CfObjectMoveFUl,
+    (const void*)CfObjectMove_hasActorScale__Q22cf12CfObjectMoveFv, (const void*)CfObjectMove_attachEffectSlot__Q22cf12CfObjectMoveFiUliUsUc, (const void*)CfObjectMove_setEffectSlotBit__Q22cf12CfObjectMoveFUl, (const void*)CfObjectMove_transferSlotBits__Q22cf12CfObjectMoveFUl,
     (const void*)CfObjectMove_isEffectSlotUsed__Q22cf12CfObjectMoveFUl, (const void*)CfObjectMove_signalEffectSlot__Q22cf12CfObjectMoveFUl, (const void*)CfObjectMove_flushEffectSlots__Q22cf12CfObjectMoveFv, (const void*)CfObjectMove_setAllEffectBits__Q22cf12CfObjectMoveFv,
     (const void*)CfObjectMove_loadResourceById__Q22cf12CfObjectMoveFUl, 0,
 };

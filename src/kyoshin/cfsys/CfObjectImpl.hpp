@@ -221,7 +221,7 @@ public:
     // name-guess: non-virtual helpers.
     void battleStartEffects();
     int battleActorRecount();
-    void forwardVf0C(u32 a, u32 b, u32 c, u32 d, u32 e);
+    void forwardVf0C(int a, u32 b, int c, u16 d, u8 e);
 
     CCharEffectPc mEffect;         // 0x68
     u32 mField368;                 // 0x368

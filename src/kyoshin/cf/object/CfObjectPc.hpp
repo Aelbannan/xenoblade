@@ -211,7 +211,7 @@ namespace cf {
         virtual void setupActionTable();              //0x5FC
         virtual void triggerActionRefreshA();         //0x600
         virtual void triggerActionRefreshB();         //0x604
-        virtual void CfObjectMove_attachEffectSlot(u32 a, u32 b, u32 c, u32 d, u32 e); //0x608 (CfObjectMove slot 0x204)
+        virtual void CfObjectMove_attachEffectSlot(int a, u32 b, int c, u16 d, u8 e); //0x608 (CfObjectMove slot 0x204)
 
         // Overrides that reuse an existing offset-0 slot (CActorParam tail).
         virtual void CActorParam_resetArtsStatus(void* arts);            //0xA4

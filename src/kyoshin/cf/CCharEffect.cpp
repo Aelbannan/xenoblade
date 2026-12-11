@@ -169,7 +169,7 @@ void CharEffRemoveSlot(CCharEffect* self, CCharEffectSlot* p) {
 // (0x2B0/0x2B4 or 0x2C4/0x2C8), defaulting a NULL value to
 // lbl_eu_80664228. Also stores the per-slot u16/u8 data and latches
 // mFlags bit 1.
-void CharEffRegisterSlot(CCharEffect* self, u32 idx, CCharEffectSlot* value, u16 a, u16 b, u8 c) {
+void CharEffRegisterSlot(CCharEffect* self, u32 idx, CCharEffectSlot* value, s16 a, u16 b, u8 c) {
     u32 bit = 1u << idx;
     u32* dstOr = &self->mField2AC;
     u32* dstClr1 = &self->mField2B0;

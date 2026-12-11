@@ -222,7 +222,7 @@ void CfObjectMove_advanceNpcTarget__Q22cf12CfObjectMoveFPCQ22ml5CVec3(cf::CfObje
 void CfObjectMove_commandNpcTarget__Q22cf12CfObjectMoveFi(cf::CfObjectMove* self, int arg);
 void CfObjectMove_restartNpcTarget__Q22cf12CfObjectMoveFiii(cf::CfObjectMove* self, int a, int b, int c);
 int CfObjectMove_hasActorScale__Q22cf12CfObjectMoveFv(cf::CfObjectMove* self);
-void CfObjectMove_attachEffectSlot__Q22cf12CfObjectMoveFUlUlUlUlUl(cf::CfObjectMove* self, u32 a, u32 b, u32 c, u32 d, u32 e);
+void CfObjectMove_attachEffectSlot__Q22cf12CfObjectMoveFiUliUsUc(cf::CfObjectMove* self, int a, u32 b, int c, u16 d, u8 e);
 void CfObjectMove_setEffectSlotBit__Q22cf12CfObjectMoveFUl(cf::CfObjectMove* self, u32 arg);
 void CfObjectMove_transferSlotBits__Q22cf12CfObjectMoveFUl(cf::CfObjectMove* self, u32 arg);
 bool CfObjectMove_isEffectSlotUsed__Q22cf12CfObjectMoveFUl(cf::CfObjectMove* self, u32 arg);
@@ -265,7 +265,7 @@ void* lbl_eu_80529690[] = {
     (void*)CfObjectMove_releaseSlotById__Q22cf12CfObjectMoveFi, (void*)CfObjectMove_recordMoveValue__Q22cf12CfObjectMoveFf, (void*)CfObjectMove_getMovementRate__Q22cf12CfObjectMoveFv, (void*)CfObjectMove_setTargetC4Arg__Q22cf12CfObjectMoveFUl,
     (void*)CfObjectMove_refreshNpcState__Q22cf12CfObjectMoveFiiiPCQ22ml5CVec3d, (void*)CfObjectMove_updateNpcTarget__Q22cf12CfObjectMoveFPCQ22ml5CVec3fif, (void*)CfObjectMove_queryNpcAdvance__Q22cf12CfObjectMoveFv, (void*)CfObjectMove_setNpcMoveRange__Q22cf12CfObjectMoveFf,
     (void*)CfObjectMove_writeTargetField__Q22cf12CfObjectMoveFi, (void*)CfObjectMove_advanceNpcTarget__Q22cf12CfObjectMoveFPCQ22ml5CVec3, (void*)CfObjectMove_commandNpcTarget__Q22cf12CfObjectMoveFi, (void*)CfObjectMove_restartNpcTarget__Q22cf12CfObjectMoveFiii,
-    (void*)CfObjectMove_hasActorScale__Q22cf12CfObjectMoveFv, (void*)CfObjectMove_attachEffectSlot__Q22cf12CfObjectMoveFUlUlUlUlUl, (void*)CfObjectMove_setEffectSlotBit__Q22cf12CfObjectMoveFUl, (void*)CfObjectMove_transferSlotBits__Q22cf12CfObjectMoveFUl,
+    (void*)CfObjectMove_hasActorScale__Q22cf12CfObjectMoveFv, (void*)CfObjectMove_attachEffectSlot__Q22cf12CfObjectMoveFiUliUsUc, (void*)CfObjectMove_setEffectSlotBit__Q22cf12CfObjectMoveFUl, (void*)CfObjectMove_transferSlotBits__Q22cf12CfObjectMoveFUl,
     (void*)CfObjectMove_isEffectSlotUsed__Q22cf12CfObjectMoveFUl, (void*)CfObjectMove_signalEffectSlot__Q22cf12CfObjectMoveFUl, (void*)CfObjectMove_flushEffectSlots__Q22cf12CfObjectMoveFv, (void*)CfObjectMove_setAllEffectBits__Q22cf12CfObjectMoveFv,
     (void*)CfObjectMove_loadResourceById__Q22cf12CfObjectMoveFUl, 0,
 };
@@ -1959,16 +1959,14 @@ void CfObjectMove_setModelListLock(cf::CfObjectMove* self, int flag) {
 namespace cf {
 
 // The +0x38 sub-object's vtable +0xE4 is queried twice; on success the
-// query result plus the five args go to CharEffRegisterSlot (the s16 arg
-// emits the retail extsh).
-void cf::CfObjectMove::CfObjectMove_attachEffectSlot(u32 a, u32 b, u32 c, u32 d, u32 e) {
+// query result plus the five args go to CharEffRegisterSlot (int c narrows
+// to the s16 slot value with the retail extsh).
+void cf::CfObjectMove::CfObjectMove_attachEffectSlot(int a, u32 b, int c, u16 d, u8 e) {
     cf::CfObject* sub = (cf::CfObject*)mSubObj38;
     if (sub != 0) {
         if (((cf::CfSubObj38Slots*)sub)->getCharEffect() != 0) {
             int r = ((cf::CfSubObj38Slots*)mSubObj38)->getCharEffect();
-            // c is widened here so the int->short conversion emits the retail
-            // extsh at the call site (MWCC defers it after the plain moves).
-CharEffRegisterSlot((::CCharEffect*)r, a, (CCharEffectSlot*)b, (u16)(s16)c, (u16)d, (u8)e);
+            CharEffRegisterSlot((::CCharEffect*)r, a, (CCharEffectSlot*)b, c, d, e);
         }
     }
 }

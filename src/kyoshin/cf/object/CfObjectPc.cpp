@@ -184,7 +184,7 @@ void cf::CfObjectPc::CObjectParam_UnkVirtualFunc4() {
 // even though the retail mangled name is arg-less. Small args delegate to the
 // base CfObjectMove implementation; larger ones forward a sub-object pointer
 // to cf::CfObjectImplPc::forwardVf0C.
-void cf::CfObjectPc::CfObjectMove_attachEffectSlot(u32 a, u32 b, u32 c, u32 d, u32 e) {
+void cf::CfObjectPc::CfObjectMove_attachEffectSlot(int a, u32 b, int c, u16 d, u8 e) {
     if ((int)a < 0x2c) {
         // CfObjectMove sub-object at this+0x3E9C. Forward all five args so
         // r4-r8 stay live into the base Fv forced-name (retail arity Fv).

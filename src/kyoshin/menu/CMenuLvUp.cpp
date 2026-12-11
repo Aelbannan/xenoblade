@@ -121,13 +121,6 @@ public:
     u32 field_0x64;                                 // +0x64
 };
 
-// Opaque view of the nw4r root pane's trailing flag byte at +0xbb (retail
-// clears its low bit during per-entry teardown).
-struct MenuLvUpPaneFlag {
-    u8 _00[0xbb];
-    u8 field_0xbb; // +0xbb
-};
-
 // Opaque view of the Scn_FindCamItem(scene, -1) camera/pose block (retail reads
 // the two anchor VEC3s at +0x10c and +0x138).
 struct MenuLvUpPose {
@@ -619,10 +612,8 @@ void teardownLvUpEntry(CMenuLvUp* self, CMenuLvUpEntry* entry) {
         }
 
         entry->field_0x10 = 0;
-        reinterpret_cast<MenuLvUpPaneFlag*>(entry->field_0x00->GetRootPane())
-            ->field_0xbb &= 0xFE;
-        reinterpret_cast<MenuLvUpPaneFlag*>(entry->field_0x08->GetRootPane())
-            ->field_0xbb &= 0xFE;
+        entry->field_0x00->GetRootPane()->SetVisible(false);
+        entry->field_0x08->GetRootPane()->SetVisible(false);
         {
             // Retail fully unrolls this constant-trip byte wipe (0x15..0x35)
             // into 33 ascending stb; subscript loops keep the byte stores.

@@ -269,7 +269,7 @@ bool CMiniMap::OnFileEvent(CEventFile* pEventFile) {
             for (u8 i = 0; sMiniMapClockPaneNames[i] != 0; i++) {
                 nw4r::lyt::Pane* tb = (nw4r::lyt::Pane*)CLibLayout::createTextbox();
                 tb->SetName(sMiniMapClockPaneNames[i]);
-                ((CMMMapEntry*)tb)->field_BB = (u8)((((CMMMapEntry*)tb)->field_BB & 0xFE) | 1);
+                tb->SetVisible(true);
                 parent->AppendChild(tb);
             }
         }
@@ -295,7 +295,7 @@ bool CMiniMap::OnFileEvent(CEventFile* pEventFile) {
                 pos.z = 0.0f;
                 ((CMMMapEntry*)pic)->field_34 = 0.0f;
                 PaneSetVtxColorAll(pic, -1);
-                ((CMMMapEntry*)pic)->field_BB = (u8)((((CMMMapEntry*)pic)->field_BB & 0xFE) | 1);
+                pic->SetVisible(true);
             }
         }
 
@@ -317,7 +317,7 @@ bool CMiniMap::OnFileEvent(CEventFile* pEventFile) {
 
         nw4r::lyt::Pane* tb = (nw4r::lyt::Pane*)CLibLayout::createTextbox();
         tb->SetName("txt_rot");
-        ((CMMMapEntry*)tb)->field_BB = (u8)((((CMMMapEntry*)tb)->field_BB & 0xFE) | 1);
+        tb->SetVisible(true);
         parent = (nw4r::lyt::Pane*)((MiniMapLayout*)mLayout0C)->mgr->FindPaneByName("pic_map", true);
         parent->AppendChild(tb);
         tb->AppendChild(pic);
@@ -343,7 +343,7 @@ bool CMiniMap::OnFileEvent(CEventFile* pEventFile) {
                 origin.z = 0.0f;
                 ((CMMMapEntry*)clockPic)->field_34 = 0.0f;
                 PaneSetVtxColorAll(clockPic, -1);
-                ((CMMMapEntry*)clockPic)->field_BB = (u8)((((CMMMapEntry*)clockPic)->field_BB & 0xFE) | 1);
+                clockPic->SetVisible(true);
             }
         }
         parent = (nw4r::lyt::Pane*)((MiniMapLayout*)mLayout0C)->mgr->FindPaneByName("nul_all", true);

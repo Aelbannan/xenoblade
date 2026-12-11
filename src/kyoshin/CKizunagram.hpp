@@ -20,13 +20,6 @@ struct CFileHandle;  // monolib/device/CFileHandle.hpp
 class CEventFile;    // monolib/work/CEventFile.hpp
 struct UnkKizunaDisp;
 
-// 3-float vector; POD struct assignment compiles to word copies.
-struct UnkKizunaVec3 {
-    f32 x;
-    f32 y;
-    f32 z;
-};
-
 // The four display sub-objects of the chart. Each is a small polymorphic class
 // with only a virtual destructor (3-word vtables: RTTI, offset, dtor). Each
 // ctor/dtor pair is defined early in CKizunagram.cpp, so the chart's own dtor and
@@ -69,7 +62,7 @@ public:
     u8 field15;         // 0x15
     u8 field16;         // 0x16
     u8 field17;         // 0x17
-    UnkKizunaVec3 field18;  // 0x18 (left unset by the ctor; the line's scaled position)
+    nw4r::math::VEC3 field18;  // 0x18 (left unset by the ctor; the line's scaled position)
     u8 field24;         // 0x24
     u16 field26;        // 0x26
     f32 field28;        // 0x28
@@ -140,76 +133,21 @@ struct UnkKizunaPair {
     u32 field_04;
 };
 
-struct UnkKizunaObj59344;
-struct UnkKizunaRes59344;
 
-// Intermediate node at +0x10 of the object hanging off offset +0x0C.
-struct UnkKizunaMid59344 {
-    u8 _00[0x10];
-    UnkKizunaObj59344* field10; // 0x10
-};
-
-// Object whose vfunc at vtable slot 15 (+0x3C) produces an UnkKizunaRes59344*.
-// MWCC prepends two implicit vtable slots, so the target is the 14th declared
-// virtual (declared index 13) to land at retail slot 15.
-struct UnkKizunaObj59344 {
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual void v6();
-    virtual void v7();
-    virtual void v8();
-    virtual void v9();
-    virtual void v10();
-    virtual void v11();
-    virtual void v12();
-    virtual UnkKizunaRes59344* target(int a, int b); // vtable slot 15 (+0x3C)
-};;
-
-struct UnkKizunaRes59344 {
-    u8 _00[0x2C];
-    UnkKizunaVec3 pos;    // 0x2C (placeKizMarker reads/copies it)
-    u8 _38[0x44 - 0x38];
-    UnkKizunaPair pair44; // 0x44
-    nw4r::lyt::Size scale; // 0x4C (pane size, copied by placeKizMarker)
-    u8 _54[0xB8 - 0x54];
-    u8 fieldB8; // 0xB8
-};
-
-// getLinePanePair receives: +0x0C -> UnkKizunaMid59344.
+// getLinePanePair receives: +0x0C -> the layout.
 struct UnkKizunaSelf59344 {
     u8 _00[0x0C];
-    UnkKizunaMid59344* field0C; // 0x0C
+    nw4r::lyt::Layout* field0C; // 0x0C
 };
 
 // ---------------------------------------------------------------------------
 // Targets lineCountUp / placeKizMarker support types.
 // ---------------------------------------------------------------------------
 
-// Mid object at +0x0C of the kizuna-line sub-object: retail vtable slots
-// 7 (+0x1C) and 11 (+0x2C), plus the slot-15 pane provider at +0x10.
-struct UnkKizunaMidC5C {
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void slot7(u32 a);           // retail slot 7 (+0x1C)
-    virtual void v6();
-    virtual void v7();
-    virtual void v8();
-    virtual void slot11(u32 a, u32 b);   // retail slot 11 (+0x2C)
-    u8 _04[0x10 - 0x04];
-    UnkKizunaObj59344* field10;          // 0x10
-};
-
 struct UnkKizunaSelf59C5C {
     u8 _00[0x0C];
-    UnkKizunaMidC5C* field0C; // 0x0C
-    u32 field10;              // 0x10
+    nw4r::lyt::Layout* field0C; // 0x0C
+    nw4r::lyt::AnimTransform* field10;// 0x10
     u8 field14;               // 0x14
     u8 field15;               // 0x15
     u8 _16[0x40 - 0x16];
@@ -218,7 +156,7 @@ struct UnkKizunaSelf59C5C {
 
 struct UnkKizunaSelf59394 {
     u8 _00[0x0C];
-    UnkKizunaMidC5C* field0C; // 0x0C
+    nw4r::lyt::Layout* field0C; // 0x0C
 };
 
 // tickLineState view: child at +0x0C (slot-14 callable), mode bytes at
@@ -241,11 +179,10 @@ struct UnkKizunaSelf58F9C {
 // receiver) and the child mid object at +0x0C whose +0x10 pane provider
 // resolves named panes.
 struct UnkKizunaObj59DE8;
-struct UnkKizunaMidC5C;
 struct UnkKizunaSelfA11C {
     u8 _00[0x04];
     UnkKizunaObj59DE8* texSrc;   // 0x04
-    UnkKizunaMidC5C* field0C;    // 0x0C
+    nw4r::lyt::Layout* field0C;    // 0x0C
 };
 
 // drawKizLayouts view: draw gate byte at 0x38, mode byte at 0x39, the four
@@ -569,7 +506,7 @@ struct UnkKizunaSelfAB {
     u8 _00[0x04];
     UnkKizunaObjAC1C* field04;      // 0x04
     u8 _08[0x0C-0x08];
-    UnkKizunaMid59344* field0C;     // 0x0C
+    nw4r::lyt::Layout* field0C;     // 0x0C
     u8 _10[0x26-0x10];
     u16 field26;               // 0x26
     u8 _28[0x34-0x28];
@@ -673,7 +610,7 @@ void infoAnimToMode2(UnkKizunaSelfC21C* self);
 void infoAnimToMode3(UnkKizunaSelfC21C* self);
 void infoAnimToMode5(UnkKizunaSelfC21C* self);
 void infoAnimToMode0(UnkKizunaSelfC21C* self);
-void placeKizMarker(UnkKizunaSelf59394* self, UnkKizunaVec3* v);
+void placeKizMarker(UnkKizunaSelf59394* self, nw4r::math::VEC3* v);
 
 // refreshKizLineDisplay self: the line layout child at +0x08 and the cached kizuna id
 // u16 at +0x18 used as an early-out guard.
@@ -716,7 +653,7 @@ void publishKizScaledVals(UnkKizunaSelfCE00* self);
 // ---------------------------------------------------------------------------
 struct UnkKizunaSelf9820 {
     u8 _00[0x0C];               // 0x00
-    UnkKizunaMid59344* field0C; // 0x0C
+    nw4r::lyt::Layout* field0C; // 0x0C
     u8 _10[0x26 - 0x10];
     u16 field26;                // 0x26
 };
@@ -891,7 +828,7 @@ struct UnkKizunaSelfC580 {
 // a slot-15-callable layout at +0x0C -> +0x10.
 struct UnkKizunaSelf59D44 {
     u8 _00[0x0C];
-    UnkKizunaMid59344* field0C; // 0x0C
+    nw4r::lyt::Layout* field0C; // 0x0C
     u8 _10[0x14 - 0x10];
     u8 field14;                 // 0x14
     u8 field15;                 // 0x15
@@ -932,7 +869,7 @@ struct UnkKizunaObj59DE8 {
 struct UnkKizunaSelf59DE8 {
     u8 _00[0x08];
     UnkKizunaObj59DE8* field08;  // 0x08
-    UnkKizunaMid59344* field0C;  // 0x0C
+    nw4r::lyt::Layout* field0C;  // 0x0C
     u8 _10[0x3D - 0x10];
     u8 field3D;                  // 0x3D
 };
@@ -948,7 +885,7 @@ struct UnkKizunaLineBuild {
     UnkKizunaObj57E58* layout;      // 0x0C
     nw4r::lyt::AnimTransform* anim; // 0x10
     u8 _14[0x18 - 0x14];
-    UnkKizunaVec3 result18;         // 0x18
+    nw4r::math::VEC3 result18;         // 0x18
     u8 field24;                     // 0x24
     u8 _25;
     u16 field26;                    // 0x26
@@ -956,21 +893,14 @@ struct UnkKizunaLineBuild {
     u8 field3D;                     // 0x3D
 };
 
-// Tag-context list item: animated position at +0x2C, payload word at +0xBC.
-struct UnkKizunaCtxItem {
-    u8 _00[0x2C];
-    UnkKizunaVec3 pos;   // 0x2C
-    u8 _38[0xBC - 0x38];
-    u32 fieldBC;         // 0xBC
-};
 
 // tickKizMarker self: child mid at +0x0C, result vector at +0x18,
 // done byte at 0x24, selected id at 0x26, sound-played byte at 0x3C.
 struct UnkKizunaSelf5949C {
     u8 _00[0x0C];
-    UnkKizunaMidC5C* field0C;  // 0x0C
+    nw4r::lyt::Layout* field0C;  // 0x0C
     u8 _10[0x18 - 0x10];
-    UnkKizunaVec3 field18;     // 0x18
+    nw4r::math::VEC3 field18;     // 0x18
     u8 field24;                // 0x24
     u8 _25;
     u16 field26;               // 0x26

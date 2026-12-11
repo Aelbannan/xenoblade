@@ -1,2185 +1,2014 @@
-// Auto-scaffolded catalog TU for nw4r/src/g3d/g3d_state
-// Replace stubs with high-level C/C++ during decomp.
-
-#include <harness_catalog.h>
 #include <nw4r/g3d.h>
-#include <nw4r/g3d/res/g3d_resmat.h>
-#include <nw4r/math.h>
-#include <PowerPC_EABI_Support/Runtime/MWCPlusLib.h>
+#include <nw4r/g3d/g3d_transform.h>
 
-namespace nw4r {
-namespace g3d {
-namespace detail {
-
-#include <nw4r/g3d/detail/g3d_transform_ps.inl>
-
-} // namespace detail
-} // namespace g3d
-} // namespace nw4r
-
-struct FogState {
-    u32 flags;                  // at 0x0
-    s32 curFogID;               // at 0x4
-    nw4r::g3d::FogData fogArray[0x20]; // at 0x8
-};
-
-// TLUT cache (retail .bss at 8061A6C0): last-uploaded TLUT objects + flag.
-struct TlutCacheState {
-    GXTlutObj tlutObj[8]; // at 0x0
-    u16 flag;             // at 0x60
-
-    void Invalidate() { flag = 0; }
-};
-extern TlutCacheState sTlutCache;
-
-// Tex cache (retail .bss at 8061A5A0): one cached GXTexObj per texmap ID;
-// the byte at 0x100 tracks which must be re-uploaded after an edit.
-struct TexCacheState {
-    GXTexObj texObj[8]; // at 0x0 (8 x 0x20-byte objects)
-    u8 flag;            // at 0x100
-
-    void Invalidate() { flag = 0; }
-};
-extern TexCacheState sTexCache;
-
-// Per-texcoord scale pair of the texCoordScale cache.
-struct TexCoordScaleEntry {
-    u16 scaleS; // at 0x0
-    u16 scaleT; // at 0x2
-};
-
-// Cached-dst entries are 8 bytes wide (extra fields beyond the scale pair),
-// which puts texMapID[] at cache+0x64 like retail.
-struct TexCoordScaleDstEntry {
-    u16 scaleS;    // at 0x0
-    u16 scaleT;    // at 0x2
-    u16 field_0x4; // at 0x4
-    u16 field_0x6; // at 0x6
-};
-
-// Texcoord-scale cache at 8061A52C (offset 0xC inside the state blob).
-// Retail also emits this address as its own .bss symbol, so the source
-// keeps a standalone extern for it.
-struct TexCoordScaleCache {
-    u32 flag;                  // at 0x0  (bit0 = scales re-emitted, bit1 = tex invalidated)
-    TexCoordScaleEntry src[8]; // at 0x4  per-source scale pairs (4-byte stride)
-    TexCoordScaleDstEntry dst[8]; // at 0x24 cached pairs (8-byte stride)
-    u8 texMapID[8];            // at 0x64 GXTexMapID per texcoord (0xFF = none)
-};
-
-// genMode cache: the values most recently pushed to GX.
-struct GenModeCache {
-    u8 nTexGens;         // at 0x0
-    u8 nChans;           // at 0x1
-    u8 nTevs;            // at 0x2
-    u8 nInds;            // at 0x3
-    GXCullMode cullMode; // at 0x4
-    u32 flag;            // at 0x8
-
-    void Invalidate() {
-        nTexGens = 1;
-        nChans = 0;
-        nTevs = 1;
-        nInds = 0;
-        cullMode = GX_CULL_BACK;
-        flag = 0;
-    }
-};
-
-// Cached vertex-descriptor list.
-struct VtxDescCache {
-    u32 vtxDescv[3]; // at 0x0
-
-    void Invalidate() {
-        vtxDescv[2] = 0;
-        vtxDescv[1] = 0;
-        vtxDescv[0] = 0;
-    }
-};
-
-// Currently loaded matrix ids.
-struct CurMtxCache {
-    u32 mtx[8]; // at 0x0
-
-    void Invalidate() {
-        for (int i = 7; i >= 0; i--) {
-            mtx[i] = 0;
-        }
-    }
-};
-
-// G3DState persistent cache blob (retail .bss at 8061A520). One struct over
-// the whole region so MWCC materializes a single base register and reaches
-// every sub-cache via a constant offset (the retail Invalidate /
-// LoadResShpPrePrimitive addressing pattern).
-struct G3DStateCache {
-    GenModeCache genMode;                  // at 0x0
-
-    TexCoordScaleCache texCoordScale;      // at 0xC (ends 0x78)
-    u8 PADDING_0x78[0x80 - 0x78];          // at 0x78
-
-    TexCacheState texCache;                // at 0x80
-    u8 PADDING_0x184[0x1A0 - 0x184];       // at 0x184
-
-    TlutCacheState tlutCache;              // at 0x1A0
-    u8 PADDING_0x202[0x204 - 0x202];       // at 0x202
-
-    VtxDescCache vtxDesc;                  // at 0x204
-    CurMtxCache curMtx;                    // at 0x210
-
-    // View-matrix pointer triple (retail 0x230..0x23C).
-    struct ViewMtxPtrs {
-        const nw4r::math::MTX34* pos; // at 0x0
-        const nw4r::math::MTX33* nrm; // at 0x4
-        const nw4r::math::MTX34* env; // at 0x8
-
-        void Invalidate() {
-            pos = NULL;
-            nrm = NULL;
-            env = NULL;
-        }
-    };
-    ViewMtxPtrs viewMtxPtrs;               // at 0x230
-    u8 PADDING_0x23C[0xA40 - 0x23C];       // at 0x23C
-
-    u32 fogFlag;                           // at 0xA40  (FogState.flags)
-    u8 PADDING_0xA44[0x1054 - 0xA44];      // at 0xA44  (LightState.mSetting at 0x1054..)
-
-    // Light-invalidate block (retail base for the LIGHT case is blob+0x1054).
-    struct LightInvalBlock {
-        u8 pad[0x10];                  // at 0x0   (LightState.mSetting tail)
-        u32 field_0x10;                // at 0x10
-        u32 diffColorMask;             // at 0x14
-        u32 diffAlphaMask;             // at 0x18
-        u32 specColorMask;             // at 0x1C
-        u32 specAlphaMask;             // at 0x20
-        s8 objIndex[8];                // at 0x24
-
-        void Invalidate() {
-            field_0x10 = -1;
-            diffColorMask = 0;
-            diffAlphaMask = 0;
-            specColorMask = 0;
-            specAlphaMask = 0;
-            for (int i = 7; i >= 0; i--) {
-                objIndex[i] = -1;
-            }
-        }
-    };
-    LightInvalBlock lightInval;            // at 0x1054
-};
-extern G3DStateCache sStateCache;
-extern TexCoordScaleCache sTexCoordScaleCache;
-
-// "sync" flag: cleared before every display-list upload.
-bool sG3DSyncFlag;
-
-// Small-data flags in g3d_state.o's retail .sbss.
-u8 sCurrentMtxResetFlag;
-u32 sTexMtxIdCache;
-u32 sCachedTevObj;
-char sViewNrmMtxDirty[8];
-// Z-comploc cache (retail small-data at 80665460): bit0 of the flag word
-// marks the cached byte valid.
-struct ZCompLocState {
-    u32 flag;   // at 0x0
-    u8 compLoc; // at 0x4
-};
-ZCompLocState sZCompLocCache;
-
-// Float constants in g3d_state.o's retail .sdata2 (IndMtxOpStd::SetNrmMapMtx
-// and ScnDependentMtxFunc::EnvironmentMapping).
-extern const float lbl_eu_80669BEC;  // 0.0f
-extern const float lbl_eu_80669BF8;  // 1.0f
-
-extern "C" u32 sIndMtxOp; // .sdata pointer at 8066346C, read by GetIndMtxOp
-extern const float lbl_eu_80669BE8; // cull-mode -> genMode bit remap table
-
-// Camera matrix state blob layout (retail .bss at 8061DFA0).
-struct CameraMtxStateData {
-    u16 mFlag;                            // at 0x0
-    u16 mCurCameraID;                     // at 0x2
-    nw4r::math::MTX34 mViewMtx;           // at 0x4
-    nw4r::math::MTX34 mViewMtxArray[0x20]; // at 0x34
-    nw4r::math::MTX44 mProjMtxArray[0x20]; // at 0x634
-    nw4r::math::MTX34 mNrmMtxArray[0x20];  // at 0xE34
-    nw4r::math::MTX34 mEnvMtxArray[0x20];  // at 0x1434
-};
-
-namespace nw4r {
-namespace g3d {
-
-// Retail camera-state blob (8061DFA0). C linkage keeps the name unmangled
-// inside this namespace (used by detail::ScnDependentMtxFunc below).
-extern "C" CameraMtxStateData sCameraMtxState;
-
-LightObj::LightObj() : mFlag(0) {}
-
-const GXRenderModeObj* G3DState::GetRenderModeObj() {
-    return &sRenderModeObj;
-}
-
-const math::MTX33* G3DState::GetViewNrmMtxPtr(u32 idx) {
-    math::MTX33* pNrmMtx =
-        *reinterpret_cast<math::MTX33**>(sViewMtxPtrs + 4);
-
-    if (pNrmMtx != NULL) {
-        return &pNrmMtx[idx];
-    }
-
-    if (!sViewNrmMtxDirty[0]) {
-        sViewNrmMtxDirty[0] = 1;
-    }
-
-    math::MTX34* pViewMtx =
-        *reinterpret_cast<math::MTX34**>(sViewMtxPtrs);
-
-    detail::CalcViewNrmMtx(reinterpret_cast<math::MTX33*>(sViewNrmMtx),
-                           pViewMtx != NULL ? &pViewMtx[idx] : NULL);
-
-    return reinterpret_cast<const math::MTX33*>(sViewNrmMtx);
-}
-
-void G3DState::IndMtxOpStd::Reset() {
-    PSMTXIdentity(mIndMtx[0]);
-    PSMTXIdentity(mIndMtx[1]);
-    PSMTXIdentity(mIndMtx[2]);
-    mIsValidMtx[2] = false;
-    mIsValidMtx[1] = false;
-    mIsValidMtx[0] = false;
-}
-
-void G3DState::IndMtxOpStd::SetNrmMapMtx(GXIndTexMtxID id,
-                                         const math::VEC3* pLightVec,
-                                         const math::MTX34* pNrmMtx,
-                                         ResMatMiscData::IndirectMethod method) {
-    if (id < GX_ITM_0 || id > GX_ITM_2) {
-        return;
-    }
-    if (method == ResMatMiscData::WARP || method == ResMatMiscData::FUR) {
-        return;
-    }
-
-    u32 i = id - GX_ITM_0;
-    mIsValidMtx[i] = true;
-
-    if (pLightVec != NULL) {
-        // Row 0 = negated light vector scaled into texture space.
-        mIndMtx[i].m[0][0] = 0.5f * -pLightVec->x;
-        mIndMtx[i].m[0][1] = 0.5f * -pLightVec->y;
-        mIndMtx[i].m[0][2] = 0.5f * -pLightVec->z;
-
-        if (method == ResMatMiscData::NORMAL_MAP_SPECULAR) {
-            // Row 1 = normalized (x, y, z - 1) light vector.
-            math::VEC3 v;
-            v.x = pLightVec->x;
-            v.y = pLightVec->y;
-            v.z = pLightVec->z - lbl_eu_80669BF8;
-            PSVECNormalize(v, v);
-            mIndMtx[i].m[1][0] = 0.5f * -v.x;
-            mIndMtx[i].m[1][1] = 0.5f * -v.y;
-            mIndMtx[i].m[1][2] = 0.5f * -v.z;
-        } else {
-            mIndMtx[i].m[1][2] = lbl_eu_80669BEC;
-            mIndMtx[i].m[1][1] = lbl_eu_80669BEC;
-            mIndMtx[i].m[1][0] = lbl_eu_80669BEC;
-        }
-
-        PSMTXConcat(mIndMtx[i], *pNrmMtx, mIndMtx[i]);
-    } else {
-        math::MTX34Zero(&mIndMtx[i]);
-    }
-}
-
-void G3DState::IndMtxOpStd::operator()(IndTexMtxInfo* pInfo) {
-    if (mIsValidMtx[0]) {
-        pInfo->offset_mtx[0] = mIndMtx[0];
-        pInfo->flag |= 1;
-    }
-    if (mIsValidMtx[1]) {
-        pInfo->offset_mtx[1] = mIndMtx[1];
-        pInfo->flag |= 2;
-    }
-    if (mIsValidMtx[2]) {
-        pInfo->offset_mtx[2] = mIndMtx[2];
-        pInfo->flag |= 4;
-    }
-}
-
-void G3DState::SetRenderModeObj(const GXRenderModeObj& rObj) {
-    sRenderModeObj = rObj;
-}
-
-void G3DState::SetViewPosNrmMtxArray(const math::MTX34* pViewPosMtxArray,
-                                     const math::MTX33* pViewNrmMtxArray,
-                                     const math::MTX34* pViewEnvTexMtxArray) {
-    *reinterpret_cast<const math::MTX34**>(sViewMtxPtrs) = pViewPosMtxArray;
-    *reinterpret_cast<const math::MTX33**>(sViewMtxPtrs + 4) = pViewNrmMtxArray;
-    *reinterpret_cast<const math::MTX34**>(sViewMtxPtrs + 8) = pViewEnvTexMtxArray;
-
-    if (pViewPosMtxArray != NULL) {
-        GXSetArray(GX_POS_MTX_ARRAY, pViewPosMtxArray, 0x30);
-    }
-
-    math::MTX33* pNrm =
-        *reinterpret_cast<math::MTX33**>(sViewMtxPtrs + 4);
-
-    if (pNrm != NULL) {
-        GXSetArray(GX_NRM_MTX_ARRAY, pNrm, 0x24);
-    }
-
-    math::MTX34* pEnv =
-        *reinterpret_cast<math::MTX34**>(sViewMtxPtrs + 8);
-
-    if (pEnv != NULL) {
-        GXSetArray(GX_TEX_MTX_ARRAY, pEnv, 0x30);
-    }
-}
-
-void G3DState::SetFog(Fog fog, int id) {
-    // Local copy: MWCC materializes it as load-member/store-slot at entry,
-    // freeing the parameter register - matches retail's early homing.
-    Fog f = fog;
-
-    if (id >= 0 && id < 0x20 && f.ptr() != NULL) {
-        // Skip when the same fog was already uploaded.
-        if (sFogState.curFogID == id) {
-            if (memcmp(f.ptr(), &sFogState.fogArray[id],
-                       sizeof(FogData)) == 0) {
-                return;
-            }
-
-            sFogState.flags = 0;
-        }
-
-        f.CopyTo(&sFogState.fogArray[id]);
-    }
-}
-
-void G3DState::LoadFog(int id) {
-    if ((sFogState.flags & 1) && (sFogState.flags & 2) &&
-        id == sFogState.curFogID) {
-        return;
-    }
-
-    if (id < 0 || id >= 0x20) {
-        GXColor color = {0, 0, 0, 0};
-        GXSetFog(GX_FOG_NONE, color, lbl_eu_80669BEC, lbl_eu_80669BEC,
-                 lbl_eu_80669BEC, lbl_eu_80669BEC);
-    } else {
-        // Chained temporary keeps the ctor result in r3 for SetGP.
-        Fog(&sFogState.fogArray[id]).SetGP();
-    }
-
-    sFogState.curFogID = id;
-    sFogState.flags |= 3;
-}
-
-void G3DState::LoadResMatTexCoordGen(ResMatTexCoordGen rObj) {
-    if (rObj.IsValid()) {
-        bool sync = sG3DSyncFlag;
-        sG3DSyncFlag = 0;
-        rObj.CallDisplayList(sStateCache.genMode.nTexGens, sync);
-
-        u32 flag = sStateCache.genMode.flag;
-        if ((flag & 0x4) && (flag & 3) != 3) {
-            fifo::GDSetGenMode2(sStateCache.genMode.nTexGens, sStateCache.genMode.nChans,
-                                sStateCache.genMode.nTevs, sStateCache.genMode.nInds,
-                                sStateCache.genMode.cullMode);
-            sStateCache.genMode.flag |= 3;
-        }
-    }
-}
-
-void G3DState::LoadResMatPix(ResMatPix rObj) {
-    if (!rObj.IsValid()) {
-        return;
-    }
-
-    u32 flag = sStateCache.genMode.flag;
-    if ((flag & 0x4) && (flag & 3) == 2) {
-        // Re-emit the genMode BP word (pix/tev caches share the dirty
-        // genMode state with LoadResMatTexCoordGen, but only the BP
-        // register write is repeated here).
-        volatile u8* fifo = (volatile u8*)0xCC008000;
-        const u8* cull = (const u8*)&lbl_eu_80669BE8;
-        GXCullMode cullMode = sStateCache.genMode.cullMode;
-
-        *fifo = 0x61;
-        *(volatile u32*)fifo = 0xFE07FC3F;
-
-        *fifo = 0x61;
-        *(volatile u32*)fifo = sStateCache.genMode.nTexGens |
-                               (sStateCache.genMode.nChans << 4) |
-                               ((sStateCache.genMode.nTevs - 1) << 10) |
-                               (cull[cullMode] << 14) |
-                               (sStateCache.genMode.nInds << 16);
-
-        sStateCache.genMode.flag |= 1;
-    }
-
-    bool sync = sG3DSyncFlag;
-    sG3DSyncFlag = 0;
-    rObj.CallDisplayList(sync);
-}
-
-void G3DState::LoadResMatTevColor(ResMatTevColor rObj) {
-    if (!rObj.IsValid()) {
-        return;
-    }
-
-    u32 flag = sStateCache.genMode.flag;
-    if ((flag & 0x4) && (flag & 3) == 2) {
-        volatile u8* fifo = (volatile u8*)0xCC008000;
-        const u8* cull = (const u8*)&lbl_eu_80669BE8;
-        GXCullMode cullMode = sStateCache.genMode.cullMode;
-
-        *fifo = 0x61;
-        *(volatile u32*)fifo = 0xFE07FC3F;
-
-        *fifo = 0x61;
-        *(volatile u32*)fifo = sStateCache.genMode.nTexGens |
-                               (sStateCache.genMode.nChans << 4) |
-                               ((sStateCache.genMode.nTevs - 1) << 10) |
-                               (cull[cullMode] << 14) |
-                               (sStateCache.genMode.nInds << 16);
-
-        sStateCache.genMode.flag |= 1;
-    }
-
-    bool sync = sG3DSyncFlag;
-    sG3DSyncFlag = 0;
-    rObj.CallDisplayList(sync);
-}
-
-void G3DState::LoadResMatIndMtxAndScale(const ResMatIndMtxAndScale ind) {
-    if (!ind.IsValid()) {
-        return;
-    }
-
-    u32 flag = sStateCache.genMode.flag;
-    if ((flag & 0x4) && (flag & 3) == 2) {
-        // Re-emit the genMode BP word (ind-mtx uploads share the dirty
-        // genMode state with LoadResMatTexCoordGen; only the BP register
-        // write is repeated here).
-        volatile u8* fifo = (volatile u8*)0xCC008000;
-        const u8* cull = (const u8*)&lbl_eu_80669BE8;
-        GXCullMode cullMode = sStateCache.genMode.cullMode;
-
-        *fifo = 0x61;
-        *(volatile u32*)fifo = 0xFE07FC3F;
-
-        *fifo = 0x61;
-        *(volatile u32*)fifo = sStateCache.genMode.nTexGens |
-                               (sStateCache.genMode.nChans << 4) |
-                               ((sStateCache.genMode.nTevs - 1) << 10) |
-                               (cull[cullMode] << 14) |
-                               (sStateCache.genMode.nInds << 16);
-
-        sStateCache.genMode.flag |= 1;
-    }
-
-    bool sync = sG3DSyncFlag;
-    sG3DSyncFlag = 0;
-    ind.CallDisplayList(sStateCache.genMode.nInds, sync);
-}
-
-void G3DState::Invalidate(u32 flag) {
-    G3DStateCache* pState = &sStateCache;
-
-    if (flag & INVALIDATE_TEX) {
-        pState->texCache.Invalidate();
-        pState->texCoordScale.flag = 0;
-    }
-
-    if (flag & INVALIDATE_TLUT) {
-        pState->tlutCache.Invalidate();
-    }
-
-    if (flag & INVALIDATE_TEV) {
-        pState->texCoordScale.flag = 0;
-        sCachedTevObj = 0;
-    }
-
-    if (flag & INVALIDATE_GENMODE) {
-        pState->genMode.Invalidate();
-    }
-
-    if (flag & INVALIDATE_SHP) {
-        pState->vtxDesc.Invalidate();
-    }
-
-    if (flag & INVALIDATE_CURRMTX) {
-        sCurrentMtxResetFlag = 0;
-    }
-
-    if (flag & INVALIDATE_TEXMTX) {
-        pState->curMtx.Invalidate();
-        sTexMtxIdCache = 0;
-    }
-
-    if (flag & INVALIDATE_MISC) {
-        sZCompLocCache.flag &= ~1;
-    }
-
-    if (flag & INVALIDATE_FOG) {
-        pState->fogFlag = 0;
-    }
-
-    if (flag & INVALIDATE_LIGHT) {
-        pState->lightInval.Invalidate();
-    }
-
-    if (flag & INVALIDATE_POSMTX) {
-        pState->viewMtxPtrs.Invalidate();
-    }
-
-    sG3DSyncFlag = 1;
-}
-
-// The resource pointer is cached once; each getter re-tests it exactly like
-// the inline ResGenMode accessors so MWCC keeps it in a single register.
-void G3DState::LoadResGenMode(ResGenMode mode) {
-    ResGenModeData* pRes = mode.ptr();
-    if (pRes == NULL) {
-        return;
-    }
-
-    if (sStateCache.genMode.nTexGens !=
-        (u8)(pRes != NULL ? pRes->nTexGens : 0)) {
-        sStateCache.genMode.nTexGens = (u8)(pRes != NULL ? pRes->nTexGens : 0);
-        sStateCache.genMode.flag &= ~3;
-    }
-
-    if (sStateCache.genMode.nChans != (u8)(pRes != NULL ? pRes->nChans : 0)) {
-        sStateCache.genMode.nChans = (u8)(pRes != NULL ? pRes->nChans : 0);
-        sStateCache.genMode.flag &= ~3;
-    }
-
-    if (sStateCache.genMode.nTevs != (u8)(pRes != NULL ? pRes->nTevs : 0)) {
-        sStateCache.genMode.nTevs = (u8)(pRes != NULL ? pRes->nTevs : 0);
-        sStateCache.genMode.flag &= ~1;
-    }
-
-    if (sStateCache.genMode.nInds != (u8)(pRes != NULL ? pRes->nInds : 0)) {
-        sStateCache.genMode.nInds = (u8)(pRes != NULL ? pRes->nInds : 0);
-        sStateCache.genMode.flag &= ~1;
-    }
-
-    // Evaluated accessor-first to match MWCC's scheduling of the word compare.
-    GXCullMode cull =
-        pRes != NULL ? pRes->cullMode : GX_CULL_ALL;
-    if (sStateCache.genMode.cullMode != cull) {
-        sStateCache.genMode.cullMode = pRes != NULL ? pRes->cullMode : GX_CULL_ALL;
-        sStateCache.genMode.flag &= ~1;
-    }
-
-    G3DStateCache* pCache = &sStateCache;
-    if (!(pCache->genMode.flag & 4)) {
-        pCache->genMode.flag = (pCache->genMode.flag & ~3) | 4;
-    }
-}
-
-void G3DState::LoadResShpPrePrimitive(ResShp shp) {
-    // Declared before the validity test so MWCC schedules the cache base
-    // address setup ahead of the null-check branch, like retail.
-    G3DStateCache* pState = &sStateCache;
-
-    if (shp.ptr() == NULL) {
-        return;
-    }
-
-    // Declaration order drives MWCC's creation-order callee-saved
-    // coloring: pScale -> i -> texgen count; pScale is assigned lazily so
-    // its address computation is emitted inside the branch like retail.
-    TexCoordScaleCache* pScale;
-    u8 i;
-    u8 nTexGens = pState->genMode.nTexGens;
-
-    // Re-emit texcoord scales when the texture cache was invalidated since
-    // the last shape upload and the cached scales have not been re-emitted.
-    if ((pState->texCoordScale.flag & 2) &&
-        (pState->texCoordScale.flag & 1) == 0 && nTexGens != 0) {
-        pScale = &pState->texCoordScale;
-        for (i = 0; i < nTexGens; i++) {
-            // The dst-cache updates are assignment expressions inside the
-            // call arguments; evaluating them in-place reproduces retail's
-            // exact argument-setup interleaving.
-            if (pScale->texMapID[i] != 0xFF) {
-                fifo::GDSetTexCoordScale2(
-                    static_cast<GXTexCoordID>(i),
-                    (pScale->dst[i].scaleS =
-                         pScale->src[pScale->texMapID[i]].scaleS),
-                    false, false,
-                    (pScale->dst[i].scaleT =
-                         pScale->src[pScale->texMapID[i]].scaleT),
-                    false, false);
-            }
-        }
-        pState->texCoordScale.flag |= 1;
-    }
-
-    // Re-emit the genMode BP word when the pix/tev caches dirtied it.
-    if ((pState->genMode.flag & 4) && (pState->genMode.flag & 3) != 3) {
-        fifo::GDSetGenMode2(pState->genMode.nTexGens, pState->genMode.nChans,
-                            pState->genMode.nTevs, pState->genMode.nInds, pState->genMode.cullMode);
-        pState->genMode.flag |= 3;
-    }
-
-    ResShpData* pData = shp.ptr();
-    // Materialized comparison result plus per-arm reassignment reproduces
-    // retail's default-zero / set-on-match / re-test sequence.
-    bool cacheIsSame =
-        pData->cache.data_u32[0] == pState->vtxDesc.vtxDescv[0] &&
-        pData->cache.data_u32[1] == pState->vtxDesc.vtxDescv[1] &&
-        pData->cache.data_u32[2] == pState->vtxDesc.vtxDescv[2];
-
-    bool uploadDesc;
-    if (cacheIsSame) {
-        uploadDesc = true;
-    } else {
-        pState->vtxDesc.vtxDescv[0] = pData->cache.data_u32[0];
-        pState->vtxDesc.vtxDescv[1] = pData->cache.data_u32[1];
-        pState->vtxDesc.vtxDescv[2] = pData->cache.data_u32[2];
-        uploadDesc = false;
-    }
-
-    bool sync = sG3DSyncFlag;
-    sG3DSyncFlag = 0;
-    shp.CallPrePrimitiveDisplayList(sync, uploadDesc);
-}
-
-void G3DState::LoadResTlutObj(const ResTlutObj tlutObj) {
-    // Explicit bool-normalize reproduces MWCC's neg/or/srwi test.
-    const ResTlutObjData* pData = tlutObj.ptr();
-    if ((((u32) - (s32)pData | (u32)pData) >> 31) != 0) {
-        TexCacheState* pTexCache = &sTexCache;
-        TlutCacheState* pTlutCache = &sTlutCache;
-
-        const ResTlutObj obj(const_cast<void*>((const void*)pData));
-
-        for (u32 i = 0; i < 8; i++) {
-            if (!obj.IsValidTlut(static_cast<GXTlut>(i))) {
-                continue;
-            }
-
-            const GXTlutObj* pObj = obj.GetTlut(static_cast<GXTlut>(i));
-            u16 bit = static_cast<u16>(1 << i);
-
-            // Skip the upload when this TLUT was cached and still matches.
-            if (pTlutCache->flag & bit) {
-                bool same01 = false;
-                if (pObj->dummy[0] == pTlutCache->tlutObj[i].dummy[0] &&
-                    pObj->dummy[1] == pTlutCache->tlutObj[i].dummy[1]) {
-                    same01 = true;
-                }
-
-                if (same01) {
-                    bool same2 = false;
-                    if (pObj->dummy[2] == pTlutCache->tlutObj[i].dummy[2]) {
-                        same2 = true;
-                    }
-
-                    if (same2) {
-                        continue;
-                    }
-                }
-            }
-
-            pTlutCache->flag |= bit;
-            pTlutCache->tlutObj[i] = *pObj;
-            GXLoadTlut(const_cast<GXTlutObj*>(pObj), static_cast<GXTlut>(i));
-            pTexCache->flag &= ~(1 << i);
-        }
-
-        sG3DSyncFlag = true;
-    }
-}
-
-} // namespace g3d
-} // namespace nw4r
-
-
-// Static projection/texmtx blob folded into environment matrices by
-// ScnDependentMtxFunc::EnvironmentMapping (retail .rodata at 8051D660).
-extern const unsigned char sEnvMapMtx[];
+#include <algorithm>
+#include <cstring>
 
 namespace nw4r {
 namespace g3d {
 namespace detail {
 namespace ScnDependentMtxFunc {
-
-void DefaultMapping(math::MTX34* pMtx, s8 camRef, s8 lightRef) {
-    if (pMtx != NULL) {
-        PSMTXIdentity(*pMtx);
+/******************************************************************************
+ *
+ * ScnDependentMtxFunc
+ *
+ ******************************************************************************/
+void EnvironmentMapping(math::MTX34* pMtx, s8 camRef, s8 lightRef) {
+    if (pMtx == NULL) {
+        return;
     }
+
+    if (camRef >= 0 && camRef < G3DState::NUM_CAMERA) {
+        math::MTX34Mult(pMtx, G3DState::GetCameraMtxPtr(camRef), G3DState::GetInvCameraMtxPtr());
+
+        pMtx->_03 = pMtx->_13 = pMtx->_23 = 0.0f;
+
+        math::MTX34Mult(pMtx, G3DState::GetEnvironmentTexMtxPtr(), pMtx);
+        return;
+    }
+
+    if (lightRef >= 0 && lightRef < G3DState::NUM_LIGHT && G3DState::GetLightObj(lightRef)->IsEnable()) {
+        math::VEC3 look, camUp, right, up;
+
+        const LightObj *pLight = G3DState::GetLightObj(lightRef);
+        pLight->GetLightDir(&look);
+
+        const math::MTX34* pInvCamMtx = G3DState::GetInvCameraMtxPtr();
+
+        if (pLight->IsDiffuseLight() || (look.x == 0.0f && look.y == 0.0f && look.z == 0.0f)) {
+            pLight->GetLightPos(&look);
+            math::VEC3TransformNormal(&look, pInvCamMtx, &look);
+
+            look = -look;
+
+            if (look.x == 0.0f && look.y == 0.0f && look.z == 0.0f) {
+                look.y = -1.0f;
+            }
+        } else {
+            math::VEC3TransformNormal(&look, pInvCamMtx, &look);
+        }
+
+        math::VEC3Normalize(&look, &look);
+
+        if (math::FAbs(look.x) < 0.000001f && math::FAbs(look.z) < 0.000001f) {
+            camUp.x = camUp.y = 0.0f;
+
+            if (look.y <= 0.0f) {
+                camUp.z = -1.0f;
+            } else {
+                camUp.z = 1.0f;
+            }
+        } else {
+            camUp.x = camUp.z = 0.0f;
+            camUp.y = 1.0f;
+        }
+
+        math::VEC3Cross(&right, &look, &camUp);
+        math::VEC3Normalize(&right, &right);
+        math::VEC3Cross(&up, &right, &look);
+
+        pMtx->_00 = right.x;
+        pMtx->_01 = right.y;
+        pMtx->_02 = right.z;
+
+        pMtx->_10 = up.x;
+        pMtx->_11 = up.y;
+        pMtx->_12 = up.z;
+
+        pMtx->_20 = -look.x;
+        pMtx->_21 = -look.y;
+        pMtx->_22 = -look.z;
+
+        math::MTX34Mult(pMtx, pMtx, pInvCamMtx);
+        pMtx->_03 = pMtx->_13 = pMtx->_23 = 0.0f;
+
+        static const math::_MTX34 envMtx = {
+            // clang-format off
+            0.5f,  0.0f,  0.0f,  0.5f,
+            0.0f, -0.5f,  0.0f,  0.5f,
+            0.0f,  0.0f,  0.0f,  1.0f
+            // clang-format on
+        };
+
+        math::MTX34Mult(pMtx, static_cast<const math::MTX34* >(&envMtx), pMtx);
+        return;
+    }
+
+    math::MTX34Copy(pMtx, G3DState::GetEnvironmentTexMtxPtr());
 }
 
 void ProjectionMapping(math::MTX34* pMtx, s8 camRef, s8 lightRef) {
-    if (pMtx != NULL) {
-        if (camRef >= 0 && camRef < 0x20) {
-            math::MTX34* pCamMtx;
-            if (camRef < 0x20 && camRef >= 0) {
-                pCamMtx = &sCameraMtxState.mViewMtxArray[camRef];
-            } else {
-                pCamMtx = NULL;
-            }
-
-            if (!(sCameraMtxState.mFlag & 1)) {
-                // Lazily compute the inverse of the current camera's view
-                // matrix once per camera switch.
-                PSMTXInverse(
-                    sCameraMtxState.mViewMtxArray[sCameraMtxState.mCurCameraID],
-                    sCameraMtxState.mViewMtx);
-                sCameraMtxState.mFlag |= 1;
-            }
-
-            PSMTXConcat(*pCamMtx, sCameraMtxState.mViewMtx, *pMtx);
-
-            math::MTX34* pProjTexMtx;
-            if (camRef < 0x20 && camRef >= 0) {
-                pProjTexMtx = &sCameraMtxState.mNrmMtxArray[camRef];
-            } else {
-                pProjTexMtx = NULL;
-            }
-            PSMTXConcat(*pProjTexMtx, *pMtx, *pMtx);
-        } else {
-            PSMTXCopy(
-                sCameraMtxState.mNrmMtxArray[sCameraMtxState.mCurCameraID],
-                *pMtx);
-        }
-    }
-}
-
-} // namespace ScnDependentMtxFunc
-} // namespace detail
-} // namespace g3d
-} // namespace nw4r
-
-// G3DState::IndTexMtxInfo::FifoSend: uploads each cached indirect matrix
-// whose dirty bit (flag bits 0..2) is set, using the retail matrix IDs
-// (0, 3, 6 = ITM stages with identity scale).
-void nw4r::g3d::G3DState::IndTexMtxInfo::FifoSend() const {
-    if (flag & 1) {
-        nw4r::g3d::fifo::GDSetIndTexMtx(0, offset_mtx[0]);
-    }
-    if (flag & 2) {
-        nw4r::g3d::fifo::GDSetIndTexMtx(3, offset_mtx[1]);
-    }
-    if (flag & 4) {
-        nw4r::g3d::fifo::GDSetIndTexMtx(6, offset_mtx[2]);
-    }
-}
-
-
-
-
-namespace nw4r {
-namespace g3d {
-namespace G3DState {
-
-// LoadResTexObj: per-texmap upload with an 8-word cache compare.
-void LoadResTexObj(const ResTexObj texObj) {
-    // Local copy + explicit bool-normalize reproduces MWCC's neg/or/srwi
-    // null test and stack home of the resource handle.
-    const ResTexObjData* pData = texObj.ptr();
-    if ((((u32) - (s32)pData | (u32)pData) >> 31) != 0) {
-        const ResTexObj obj(const_cast<void*>((const void*)pData));
-
-        TexCacheState* pTexCache = &sTexCache;
-
-        for (u32 i = 0; i < 8; i++) {
-            if (!obj.IsValidTexObj(static_cast<GXTexMapID>(i))) {
-                continue;
-            }
-
-            const GXTexObj* pObj = obj.GetTexObj(static_cast<GXTexMapID>(i));
-            u32 bit = 1 << i;
-
-            // Skip the upload when this texmap was cached and all 8 words of
-            // the cached GXTexObj still match the resource's copy.
-            if (pTexCache->flag & bit) {
-                // Grouped materialized-bool chain: each stage is guarded by
-                // the previous stage's bool and assigns a fresh one.
-                bool b01 = false;
-                if (pObj->dummy[0] == pTexCache->texObj[i].dummy[0] &&
-                    pObj->dummy[1] == pTexCache->texObj[i].dummy[1]) {
-                    b01 = true;
-                }
-                bool b012 = false;
-                if (b01 && pObj->dummy[2] == pTexCache->texObj[i].dummy[2]) {
-                    b012 = true;
-                }
-                bool b0123 = false;
-                if (b012 && pObj->dummy[3] == pTexCache->texObj[i].dummy[3]) {
-                    b0123 = true;
-                }
-                bool b01234 = false;
-                if (b0123 && pObj->dummy[4] == pTexCache->texObj[i].dummy[4]) {
-                    b01234 = true;
-                }
-                bool b012345 = false;
-                if (b01234 && pObj->dummy[5] == pTexCache->texObj[i].dummy[5]) {
-                    b012345 = true;
-                }
-                bool b0123456 = false;
-                if (b012345 && pObj->dummy[6] == pTexCache->texObj[i].dummy[6]) {
-                    b0123456 = true;
-                }
-                bool bAll = false;
-                if (b0123456 && pObj->dummy[7] == pTexCache->texObj[i].dummy[7]) {
-                    bAll = true;
-                }
-                if (bAll) {
-                    continue;
-                }
-            }
-
-            pTexCache->flag |= static_cast<u8>(bit);
-            pTexCache->texObj[i] = *pObj;
-            GXLoadTexObj(pObj, static_cast<GXTexMapID>(i));
-
-            // Remember the uploaded texture dimensions in the scale cache.
-            u16 height = GXGetTexObjHeight(pObj);
-            sTexCoordScaleCache.src[i].scaleS = GXGetTexObjWidth(pObj);
-            sTexCoordScaleCache.src[i].scaleT = height;
-
-            sTexCoordScaleCache.flag = (sTexCoordScaleCache.flag | 2) & ~1u;
-        }
-
-        sG3DSyncFlag = true;
-    }
-}
-
-} // namespace G3DState
-} // namespace g3d
-} // namespace nw4r
-
-
-namespace nw4r {
-namespace g3d {
-
-// G3DState::LoadResMatIndMtxAndScale (two-arg form): uploads the indirect
-// matrix display list, collects the three resource indirect matrices into a
-// stack IndTexMtxInfo, lets the caller's IndMtxOp override them virtually,
-// then emits whichever matrices remain flagged.
-void G3DState::LoadResMatIndMtxAndScale(const ResMatIndMtxAndScale ind,
-                                        IndMtxOp& rOp) {
-    if (!ind.IsValid()) {
+    if (pMtx == NULL) {
         return;
     }
 
-    u32 flag = sStateCache.genMode.flag;
-    if ((flag & 0x4) && (flag & 3) == 2) {
-        // Re-emit the genMode BP word (shared dirty genMode state).
-        volatile u8* fifo = (volatile u8*)0xCC008000;
-        const u8* cull = (const u8*)&lbl_eu_80669BE8;
-        GXCullMode cullMode = sStateCache.genMode.cullMode;
+    if (camRef >= 0 && camRef < G3DState::NUM_CAMERA) {
+        math::MTX34Mult(pMtx, G3DState::GetCameraMtxPtr(camRef), G3DState::GetInvCameraMtxPtr());
 
-        *fifo = 0x61;
-        *(volatile u32*)fifo = 0xFE07FC3F;
-
-        *fifo = 0x61;
-        *(volatile u32*)fifo = sStateCache.genMode.nTexGens |
-                               (sStateCache.genMode.nChans << 4) |
-                               ((sStateCache.genMode.nTevs - 1) << 10) |
-                               (cull[cullMode] << 14) |
-                               (sStateCache.genMode.nInds << 16);
-
-        sStateCache.genMode.flag |= 1;
-    }
-
-    bool sync = sG3DSyncFlag;
-    sG3DSyncFlag = 0;
-    ind.CallDisplayList(sStateCache.genMode.nInds, sync);
-
-    IndTexMtxInfo info;
-    if (ind.GXGetIndTexMtx(static_cast<GXIndTexMtxID>(1),
-                           &info.offset_mtx[0])) {
-        info.flag |= 1;
-    }
-    if (ind.GXGetIndTexMtx(static_cast<GXIndTexMtxID>(2),
-                           &info.offset_mtx[1])) {
-        info.flag |= 2;
-    }
-    if (ind.GXGetIndTexMtx(static_cast<GXIndTexMtxID>(3),
-                           &info.offset_mtx[2])) {
-        info.flag |= 4;
-    }
-
-    rOp(&info);
-
-    // Inline equivalent of IndTexMtxInfo::FifoSend.
-    if (info.flag & 1) {
-        fifo::GDSetIndTexMtx(0, info.offset_mtx[0]);
-    }
-    if (info.flag & 2) {
-        fifo::GDSetIndTexMtx(3, info.offset_mtx[1]);
-    }
-    if (info.flag & 4) {
-        fifo::GDSetIndTexMtx(6, info.offset_mtx[2]);
-    }
-}
-
-} // namespace g3d
-} // namespace nw4r
-
-
-namespace nw4r {
-namespace g3d {
-
-void G3DState::LoadResMatChan(const ResMatChan chan, u32 maskDiffColor,
-                              u32 maskDiffAlpha, u32 maskSpecColor,
-                              u32 maskSpecAlpha, GXColor amb, bool lightOff) {
-    const ResChanData* pData = chan.ptr();
-    if (pData == NULL) {
-        return;
-    }
-
-    u32 flag = pData->chan[0].flag;
-
-    // Mat color 0 (XF 0x100C): upload the resource color whenever either the
-    // color or alpha enable bit is set (all three bit combinations write the
-    // same register).
-    if (flag & Chan::FLAG_MAT_COLOR_ENABLE) {
-        if (flag & Chan::FLAG_MAT_ALPHA_ENABLE) {
-            fifo::GDSetChanMatColor(GX_COLOR0, pData->chan[0].matColor);
-        } else {
-            fifo::GDSetChanMatColor(GX_COLOR0, pData->chan[0].matColor);
-        }
-    } else if (flag & Chan::FLAG_MAT_ALPHA_ENABLE) {
-        fifo::GDSetChanMatColor(GX_COLOR0, pData->chan[0].matColor);
-    }
-
-    // Amb color 0 (XF 0x100A): the runtime color is scaled component-wise by
-    // the resource's ambColor bytes (value * scale / 255, rounded). The u32 ->
-    // f64 cast makes MWCC emit its shared 2^52 magic-double conversion
-    // (xoris/stw/lfd/fsub vs the pooled magic constant, retail .sdata2
-    // pooled magic double).
-    u32 ambFlag = pData->chan[0].flag;
-    GXColor scaled;
-    // Amb color 0 (XF 0x100A): the runtime color is scaled component-wise by
-    // the resource's ambColor bytes (value * scale / 255, rounded). The u32 ->
-    // f64 cast makes MWCC emit its shared 2^52 magic-double conversion
-    // (xoris/stw/lfd/fsub vs the pooled magic constant, retail .sdata2
-    // pooled magic double).
-    scaled.r = (u8)(0.5f +
-                    (f32)((f64)(u32)((u32)amb.r * (u32)pData->chan[0].ambColor.r)) *
-                        0.003921569f);
-    scaled.g = (u8)(0.5f +
-                    (f32)((f64)(u32)((u32)amb.g * (u32)pData->chan[0].ambColor.g)) *
-                        0.003921569f);
-    scaled.b = (u8)(0.5f +
-                    (f32)((f64)(u32)((u32)amb.b * (u32)pData->chan[0].ambColor.b)) *
-                        0.003921569f);
-    scaled.a = (u8)(0.5f +
-                    (f32)((f64)(u32)((u32)amb.a * (u32)pData->chan[0].ambColor.a)) *
-                        0.003921569f);
-
-    if (ambFlag & Chan::FLAG_AMB_COLOR_ENABLE) {
-        if (ambFlag & Chan::FLAG_AMB_ALPHA_ENABLE) {
-            fifo::GDSetChanAmbColor(GX_COLOR0, scaled);
-        } else {
-            fifo::GDSetChanAmbColor(GX_COLOR0, scaled);
-        }
-    } else if (ambFlag & Chan::FLAG_AMB_ALPHA_ENABLE) {
-        fifo::GDSetChanAmbColor(GX_COLOR0, scaled);
-    }
-
-    // Channel-control registers (XF 0x100E / 0x1010): pack the light masks
-    // into the resource ctrl words. lightOff additionally clears the LIGHT bit.
-    if (lightOff) {
-        if (pData->chan[0].flag & Chan::FLAG_CTRL_COLOR_ENABLE) {
-            fifo::GDSetChanCtrlLightOff(GX_COLOR0, pData->chan[0].paramChanCtrlC,
-                                        maskDiffColor);
-        }
-        if (pData->chan[0].flag & Chan::FLAG_CTRL_ALPHA_ENABLE) {
-            fifo::GDSetChanCtrlLightOff(GX_ALPHA0, pData->chan[0].paramChanCtrlA,
-                                        maskDiffAlpha);
-        }
+        math::MTX34Mult(pMtx, G3DState::GetProjectionTexMtxPtr(camRef), pMtx);
     } else {
-        if (pData->chan[0].flag & Chan::FLAG_CTRL_COLOR_ENABLE) {
-            fifo::GDSetChanCtrl(GX_COLOR0, pData->chan[0].paramChanCtrlC,
-                                maskDiffColor);
-        }
-        if (pData->chan[0].flag & Chan::FLAG_CTRL_ALPHA_ENABLE) {
-            fifo::GDSetChanCtrl(GX_ALPHA0, pData->chan[0].paramChanCtrlA,
-                                maskDiffAlpha);
-        }
-    }
-
-    // Second channel: only uploaded when the genMode cache says two channels
-    // are active. Its registers are XF 0x100D/0x100B (mat/amb) and 0x100F/0x1011
-    // (ctrl); on the one-channel path the specular ctrl registers are cleared.
-    if (sStateCache.genMode.nChans == 2) {
-        const ResChanData* pChan1Data = chan.ptr();
-        u32 flag1 = pChan1Data->chan[1].flag;
-
-        if (flag1 & Chan::FLAG_MAT_COLOR_ENABLE) {
-            if (flag1 & Chan::FLAG_MAT_ALPHA_ENABLE) {
-                fifo::GDSetChanMatColor(GX_COLOR1, pChan1Data->chan[1].matColor);
-            } else {
-                fifo::GDSetChanMatColor(GX_COLOR1, pChan1Data->chan[1].matColor);
-            }
-        } else if (flag1 & Chan::FLAG_MAT_ALPHA_ENABLE) {
-            fifo::GDSetChanMatColor(GX_COLOR1, pChan1Data->chan[1].matColor);
-        }
-
-        if (pChan1Data->chan[1].flag & Chan::FLAG_AMB_COLOR_ENABLE) {
-            if (pChan1Data->chan[1].flag & Chan::FLAG_AMB_ALPHA_ENABLE) {
-                fifo::GDSetChanAmbColor(GX_COLOR1, pChan1Data->chan[1].ambColor);
-            } else {
-                fifo::GDSetChanAmbColor(GX_COLOR1, pChan1Data->chan[1].ambColor);
-            }
-        } else if (pChan1Data->chan[1].flag & Chan::FLAG_AMB_ALPHA_ENABLE) {
-            fifo::GDSetChanAmbColor(GX_COLOR1, pChan1Data->chan[1].ambColor);
-        }
-
-        if (lightOff) {
-            if (pChan1Data->chan[1].flag & Chan::FLAG_CTRL_COLOR_ENABLE) {
-                fifo::GDSetChanCtrlLightOff(GX_COLOR1,
-                                            pChan1Data->chan[1].paramChanCtrlC,
-                                            maskSpecColor);
-            }
-            if (pChan1Data->chan[1].flag & Chan::FLAG_CTRL_ALPHA_ENABLE) {
-                fifo::GDSetChanCtrlLightOff(GX_ALPHA1,
-                                            pChan1Data->chan[1].paramChanCtrlA,
-                                            maskSpecAlpha);
-            }
-        } else {
-            if (pChan1Data->chan[1].flag & Chan::FLAG_CTRL_COLOR_ENABLE) {
-                fifo::GDSetChanCtrl(GX_COLOR1,
-                                    pChan1Data->chan[1].paramChanCtrlC,
-                                    maskSpecColor);
-            }
-            if (pChan1Data->chan[1].flag & Chan::FLAG_CTRL_ALPHA_ENABLE) {
-                fifo::GDSetChanCtrl(GX_ALPHA1,
-                                    pChan1Data->chan[1].paramChanCtrlA,
-                                    maskSpecAlpha);
-            }
-        }
-    } else {
-        fifo::GDSetChanCtrl(GX_COLOR1, 0, 0);
-        fifo::GDSetChanCtrl(GX_ALPHA1, 0, 0);
-    }
-
-    // Re-emit the genMode BP word if a pix/tev cache dirtied it.
-    u32 genFlag = sStateCache.genMode.flag;
-    if ((genFlag & 0x4) && (genFlag & 3) != 3) {
-        fifo::GDSetGenMode2(sStateCache.genMode.nTexGens, sStateCache.genMode.nChans,
-                            sStateCache.genMode.nTevs, sStateCache.genMode.nInds,
-                            sStateCache.genMode.cullMode);
-        sStateCache.genMode.flag |= 3;
+        math::MTX34Copy(pMtx, G3DState::GetProjectionTexMtxPtr());
     }
 }
 
-void G3DState::LoadResTev(ResTev tev) {
-    if (tev.ptr() == NULL) {
-        return;
-    }
-
-    // Materialized comparison result plus per-arm reassignment reproduces
-    // retail's cached / set-on-change / re-test sequence: nothing is
-    // uploaded when the resource pointer is unchanged.
-    // Cache-on-left flips the compare operand order to match retail.
-    bool cacheIsSame;
-    if (reinterpret_cast<u32>(tev.ptr()) == sCachedTevObj) {
-        cacheIsSame = true;
-    } else {
-        sCachedTevObj = reinterpret_cast<u32>(tev.ptr());
-        cacheIsSame = false;
-    }
-
-    if (cacheIsSame) {
-        return;
-    }
-
-    // Re-emit the genMode BP word when the pix/tev caches dirtied it.
-    u32 flag = sStateCache.genMode.flag;
-    if ((flag & 0x4) && (flag & 3) == 2) {
-        volatile u8* fifo = (volatile u8*)0xCC008000;
-        const u8* cull = (const u8*)&lbl_eu_80669BE8;
-        GXCullMode cullMode = sStateCache.genMode.cullMode;
-
-        *fifo = 0x61;
-        *(volatile u32*)fifo = 0xFE07FC3F;
-
-        *fifo = 0x61;
-        *(volatile u32*)fifo = sStateCache.genMode.nTexGens |
-                               (sStateCache.genMode.nChans << 4) |
-                               ((sStateCache.genMode.nTevs - 1) << 10) |
-                               (cull[cullMode] << 14) |
-                               (sStateCache.genMode.nInds << 16);
-
-        sStateCache.genMode.flag |= 1;
-    }
-
-    bool sync = sG3DSyncFlag;
-    sG3DSyncFlag = 0;
-    tev.CallDisplayList(sync);
-
-    TexCoordScaleCache* pScale = &sTexCoordScaleCache;
-
-    // Mirror the resource's texcoord->texmap assignments into the scale
-    // cache; a change forces the per-texcoord scales to be re-emitted.
-    const ResTevData* pData = tev.ptr();
-    if (pScale->flag & 2) {
-        u32* pCacheID = reinterpret_cast<u32*>(pScale->texMapID);
-        const u32* pResID =
-            reinterpret_cast<const u32*>(pData->texCoordToTexMapID);
-
-        if (pResID[0] != pCacheID[0] || pResID[1] != pCacheID[1]) {
-            pCacheID[0] = pResID[0];
-            pCacheID[1] = pResID[1];
-            pScale->flag = (pScale->flag | 2) & ~1u;
-        }
-    }
-
-    // Re-emit texcoord scales when the texture cache was invalidated since
-    // the last upload and the cached scales have not been re-emitted yet.
-    u32 flag2 = pScale->flag;
-    u8 nTexGens = sStateCache.genMode.nTexGens;
-
-    if ((flag2 & 2) && (flag2 & 1) == 0 && nTexGens != 0) {
-        // The dst-cache updates are assignment expressions inside the call
-        // arguments; evaluating them in-place reproduces retail's exact
-        // argument-setup interleaving.
-        for (u8 i = 0; i < nTexGens; i++) {
-            if (pScale->texMapID[i] == 0xFF) {
-                continue;
-            }
-
-            fifo::GDSetTexCoordScale2(
-                static_cast<GXTexCoordID>(i),
-                (pScale->dst[i].scaleS =
-                     pScale->src[pScale->texMapID[i]].scaleS),
-                false, false,
-                (pScale->dst[i].scaleT =
-                     pScale->src[pScale->texMapID[i]].scaleT),
-                false, false);
-        }
-
-        pScale->flag |= 1;
-    }
-}
-
-} // namespace g3d
-} // namespace nw4r
-
-// Scene-dependent texmtx dispatch table (retail .bss at 8061A760): one
-// {function,type} pair per TexMtxEffect::map_mode, plus the per-texture
-// cache (8061A730) of the function type last used for each texcoord.
-struct ScnDependentTexMtxEntry {
-    nw4r::g3d::G3DState::ScnDependentTexMtxFuncPtr func; // at 0x0
-    unsigned long type;                                  // at 0x4
-};
-extern ScnDependentTexMtxEntry sScnDependentTexMtxFuncTable[nw4r::g3d::G3DState::NUM_SCNDEPENDENT_TEXMTX_FUNCTYPE];
-extern unsigned long sTexMtxFuncTypeCache[8];
-
-namespace nw4r {
-namespace g3d {
-namespace G3DState {
-
-// G3DState::LoadResTexSrt: rebuild and upload each texcoord matrix.
-// Per texture i: start from identity, optionally apply the scene-dependent
-// mapping function selected by effect[i].map_mode, apply the resource
-// effect matrix, fold in the animated TexSrt via CalcTexMtx, then upload
-// either the result or an identity matrix (tracking validity in the
-// sTexMtxIdCache dirty-flag word).
-void LoadResTexSrt(const ResTexSrt srt) {
-    const ResTexSrtData* pData = srt.ptr();
-    u32 texMtxId = GX_PTTEXMTX0;
-
-    for (u32 i = 0; i < ResTexSrtData::NUM_OF_TEXTURE; i++) {
-        const ResTexSrtData* p = srt.ptr();
-        u32 shift = i * TexSrt::NUM_OF_FLAGS;
-
-        if (p != NULL && (p->flag & (1 << shift))) {
-            const TexMtxEffect* pEffect = &p->effect[i];
-            math::MTX34 mtx;
-            PSMTXIdentity(mtx);
-            bool bSet = true;
-
-            u32 funcIdx = pEffect->map_mode;
-            if (funcIdx >= NUM_SCNDEPENDENT_TEXMTX_FUNCTYPE) {
-                funcIdx = 0;
-            }
-
-            if (pEffect->map_mode != 0) {
-                (*sScnDependentTexMtxFuncTable[funcIdx].func)(
-                    &mtx,
-                    pEffect->ref_camera >= NUM_CAMERA ? -1 : pEffect->ref_camera,
-                    pEffect->ref_light >= NUM_LIGHT ? -1 : pEffect->ref_light);
-                sTexMtxFuncTypeCache[i] = sScnDependentTexMtxFuncTable[funcIdx].type;
-                bSet = false;
-            } else {
-                sTexMtxFuncTypeCache[i] = 0;
-            }
-
-            // Only rebuild when the resource requests a full transform
-            // (all four TexSrt flags set means "identity allowed").
-            bool isIdentity = false;
-            if (((p->flag >> shift) & 0xF) == 0xF &&
-                (pEffect->misc_flag & TexMtxEffect::FLAG_IDENT)) {
-                isIdentity = true;
-            }
-
-            if (!isIdentity) {
-                if (bSet) {
-                    if (!(pEffect->misc_flag & TexMtxEffect::FLAG_IDENT)) {
-                        PSMTXCopy(
-                            *reinterpret_cast<const math::MTX34*>(
-                                &pEffect->effectMtx),
-                            mtx);
-                        bSet = false;
-                    }
-                } else {
-                    PSMTXConcat(
-                        *reinterpret_cast<const math::MTX34*>(
-                            &pEffect->effectMtx),
-                        mtx, mtx);
-                }
-
-                TexSrtTypedef::TexMatrixMode mode =
-                    static_cast<TexSrtTypedef::TexMatrixMode>(
-                        (p->flag >> shift) & 0xF);
-
-                if (pEffect->map_mode == 0) {
-                    CalcTexMtx(&mtx, bSet, p->texSrt[i],
-                               static_cast<TexSrt::Flag>(p->texMtxMode), mode);
-                } else {
-                    // Environment-style matrices are built in transposed
-                    // column order; swap columns 1/2 of rows 0/2 afterwards.
-                    math::MTX34 envMtx;
-                    CalcTexMtx(&envMtx, true, p->texSrt[i],
-                               static_cast<TexSrt::Flag>(p->texMtxMode), mode);
-
-                    f32 swap1 = envMtx.m[0][1];
-                    f32 swap2 = envMtx.m[2][1];
-                    envMtx.m[0][1] = envMtx.m[0][2];
-                    envMtx.m[2][1] = envMtx.m[2][2];
-                    envMtx.m[0][2] = swap1;
-                    envMtx.m[2][2] = swap2;
-
-                    PSMTXConcat(envMtx, mtx, mtx);
-                }
-                bSet = false;
-            }
-
-            if (bSet) {
-                // Matrix unchanged: only upload a fresh identity once.
-                u32 bit = 1 << i;
-                if (!(sTexMtxIdCache & bit)) {
-                    sTexMtxIdCache |= bit;
-                    math::MTX34 idMtx;
-                    PSMTXIdentity(idMtx);
-                    GXLoadTexMtxImm(idMtx, texMtxId, GX_MTX_3x4);
-                }
-            } else {
-                sTexMtxIdCache &= ~(1 << i);
-                GXLoadTexMtxImm(mtx, texMtxId, GX_MTX_3x4);
-            }
-        } else {
-            sTexMtxFuncTypeCache[i] = 0;
-        }
-
-        texMtxId += 3;
-    }
-}
-
-} // namespace G3DState
-} // namespace g3d
-} // namespace nw4r
-
-namespace nw4r {
-namespace g3d {
-
-void G3DState::LoadResShpPrimitive(const ResShp shp, const math::MTX34* pViewPos,
-                                   const math::MTX34* pViewNrm) {
-    G3DStateCache* pState = &sStateCache;
-    const ResShpData* pData = shp.ptr();
-
-    if (pData == NULL) {
-        return;
-    }
-
-    // Re-emit texcoord scales when the texture cache was invalidated since
-    // the last upload and the cached scales have not been re-emitted yet.
-    TexCoordScaleCache* pScale;
-    u8 i;
-    u8 nTexGens = pState->genMode.nTexGens;
-    if ((pState->texCoordScale.flag & 2) &&
-        (pState->texCoordScale.flag & 1) == 0 && nTexGens != 0) {
-        pScale = &pState->texCoordScale;
-        for (i = 0; i < nTexGens; i++) {
-            if (pScale->texMapID[i] != 0xFF) {
-                fifo::GDSetTexCoordScale2(
-                    static_cast<GXTexCoordID>(i),
-                    (pScale->dst[i].scaleS =
-                         pScale->src[pScale->texMapID[i]].scaleS),
-                    false, false,
-                    (pScale->dst[i].scaleT =
-                         pScale->src[pScale->texMapID[i]].scaleT),
-                    false, false);
-            }
-        }
-        pState->texCoordScale.flag |= 1;
-    }
-
-    s32 curMtxIdx = static_cast<s32>(pData->curMtxIdx);
-    bool envelope = curMtxIdx < 0;
-
-    if (!envelope) {
-        if (pViewPos != NULL) {
-            GXLoadPosMtxImm(*pViewPos, 0);
-            if (pData->vcdBitmap & 0x400) {
-                // Shapes without a dedicated normal matrix reuse the view
-                // position matrix.
-                if (pViewNrm != NULL) {
-                    GXLoadNrmMtxImm(*pViewNrm, 0);
-                } else {
-                    GXLoadNrmMtxImm(*pViewPos, 0);
-                }
-            }
-        } else {
-            u32 mtxIdx = static_cast<u32>(curMtxIdx) & 0xFFFF;
-            GXLoadPosMtxIndx(mtxIdx, 0);
-            if (pData->vcdBitmap & 0x400) {
-                GXLoadNrmMtxIndx3x3(mtxIdx, 0);
-            }
-        }
-    }
-
-    // TexMtx upload: per-texcoord cached matrix state decides whether to
-    // recompute the view normal matrix (1), upload identity (2), or leave
-    // the default light-channel matrix (default case).
-    if (curMtxIdx >= 0) {
-        bool bResetCurrentMtx = true;
-        u32 mtxIds[8];
-        u32 mtxId = 0x1E;
-
-        for (u32 i = 0; i < 8; i++) {
-            u32 cache = pState->curMtx.mtx[i];
-
-            if (cache == 1) {
-                mtxIds[i] = mtxId;
-                const math::MTX33* pNrmArray =
-                    pState->viewMtxPtrs.nrm;
-
-                if (pNrmArray != NULL) {
-                    fifo::GDLoadTexMtxImm3x3(pNrmArray[curMtxIdx], mtxIds[i]);
-                } else {
-                    if (!sViewNrmMtxDirty[0]) {
-                        sViewNrmMtxDirty[0] = 1;
-                    }
-                    detail::CalcViewNrmMtx(
-                        reinterpret_cast<math::MTX33*>(sViewNrmMtx),
-                        pState->viewMtxPtrs.pos != NULL
-                            ? &pState->viewMtxPtrs.pos[curMtxIdx]
-                            : NULL);
-                    fifo::GDLoadTexMtxImm3x3(
-                        *reinterpret_cast<const math::MTX33*>(
-                            sViewNrmMtx),
-                        mtxIds[i]);
-                }
-                bResetCurrentMtx = false;
-            } else if (cache == 2) {
-                mtxIds[i] = 0;
-                bResetCurrentMtx = false;
-            } else {
-                mtxIds[i] = 0x3C;
-            }
-
-            mtxId += 3;
-        }
-
-        if (bResetCurrentMtx) {
-            // No texcoord matrix was touched: only reset the XF current
-            // matrices once after an invalidation.
-            if (!sCurrentMtxResetFlag) {
-                fifo::GDResetCurrentMtx();
-                sCurrentMtxResetFlag = 1;
-            }
-        } else {
-            fifo::GDSetCurrentMtx(mtxIds);
-            sCurrentMtxResetFlag = 0;
-        }
-    } else if (!sCurrentMtxResetFlag) {
-        fifo::GDResetCurrentMtx();
-        sCurrentMtxResetFlag = 1;
-    }
-
-    // Re-emit the genMode BP word when the pix/tev caches dirtied it.
-    u32 flag = pState->genMode.flag;
-    if ((flag & 0x4) && (flag & 3) != 3) {
-        fifo::GDSetGenMode2(pState->genMode.nTexGens, pState->genMode.nChans, pState->genMode.nTevs,
-                            pState->genMode.nInds, pState->genMode.cullMode);
-        pState->genMode.flag |= 3;
-    }
-
-    bool sync = sG3DSyncFlag;
-    sG3DSyncFlag = 0;
-    shp.CallPrimitiveDisplayList(sync);
-
-    if (envelope) {
-        sCurrentMtxResetFlag = 0;
-    }
-}
-
-} // namespace g3d
-} // namespace nw4r
-
-
-// Light object array (retail global at 8061B574).
-extern char sLightState[];
-
-namespace nw4r {
-namespace g3d {
-namespace G3DState {
-
-const LightObj* GetLightObj(int id) {
-    if (id >= 0 && id < NUM_LIGHT) {
-        return reinterpret_cast<const LightObj*>(sLightState +
-                                                 id * sizeof(LightObj) + 0x2C);
-    }
-
-    return NULL;
-}
-
-} // namespace G3DState
-
-void G3DState::SetAmbLightObj(const AmbLightObj& rObj, int idx) {
-    if (idx < 0) {
-        return;
-    }
-    if (idx >= 0x80) {
-        return;
-    }
-    AmbLightObj* dst = reinterpret_cast<AmbLightObj*>(sLightState + idx * 4 + 0x222c);
-    *dst = rObj;
-}
-
-} // namespace g3d
-} // namespace nw4r
-
-
-// Keeps the GX z-comploc in sync with the material resource through the
-// one-entry cache at sZCompLocCache.
-nw4r::g3d::G3DState::IndMtxOp* nw4r::g3d::G3DState::GetIndMtxOp() {
-    return reinterpret_cast<IndMtxOp*>(sIndMtxOp);
-}
-
-void nw4r::g3d::G3DState::LoadResMatMisc(const nw4r::g3d::ResMatMisc misc) {
-    if (misc.ptr() != NULL) {
-        GXBool compLoc = misc.GXGetZCompLoc();
-        if ((sZCompLocCache.flag & 1) == 0 ||
-            sZCompLocCache.compLoc != compLoc) {
-            sZCompLocCache.compLoc = compLoc;
-            sZCompLocCache.flag |= 1;
-            GXSetZCompLoc(compLoc);
-            sG3DSyncFlag = true;
-        }
-    }
-}
-
-extern const unsigned char sCameraMtxState[];
-
-const nw4r::math::MTX34* nw4r::g3d::G3DState::GetCameraMtxPtr() {
-    const unsigned char* base = (const unsigned char*)&sCameraMtxState;
-    unsigned short index = *(const unsigned short*)(base + 2);
-    return (const nw4r::math::MTX34*)(base + index * 0x30 + 0x34);
-}
-
-
-
-
-
-// --- hard-symbol stubs (scaffold_hard_symbols) ---
-namespace nw4r { namespace g3d { class LightSetting; }}
-namespace nw4r { namespace g3d { class LightObj; }}
-namespace nw4r { namespace g3d { class AmbLightObj; }}
-namespace nw4r {
-    namespace g3d {
-        namespace G3DState {
-            namespace {
-                struct CameraMtxState {
-                    u16 mFlag;                 // at 0x0
-                    u16 mCurCameraID;          // at 0x2
-                    math::MTX34 mViewMtx;      // at 0x4
-                    math::MTX34 mViewMtxArray[0x20];  // at 0x34
-                    math::MTX44 mProjMtxArray[0x20];  // at 0x634
-                    math::MTX34 mNrmMtxArray[0x20];   // at 0xE34
-                    math::MTX34 mEnvMtxArray[0x20];   // at 0x1434
-
-                    CameraMtxState();
-                };
-
-                CameraMtxState::CameraMtxState() {
-                    mFlag = 0;
-                    mCurCameraID = 0;
-                    PSMTXIdentity(mViewMtx);
-
-                    for (u32 i = 0; i < 0x20; i++) {
-                        PSMTXIdentity(mViewMtxArray[i]);
-                        MTX44Identity(&mProjMtxArray[i]);
-                        PSMTXIdentity(mNrmMtxArray[i]);
-                        PSMTXIdentity(mEnvMtxArray[i]);
-                    }
-                }
-
-                // Retail camera-state blob (8061DFA0). C linkage keeps the
-                // symbol name unmangled inside this namespace.
-                extern "C" CameraMtxState sCameraMtxState;
-
-                // File-scope instance so MWCC emits the ctor body (the retail
-                // __sinit calls it on the camera-state blob at 8061DFA0).
-                static CameraMtxState g_CameraMtxState;
-            }
-        }
-    }
-}
-namespace nw4r {
-    namespace g3d {
-        namespace G3DState {
-            namespace {
-                class LightState {
-                    public:
-                    nw4r::g3d::LightSetting mSetting;      // at 0x0
-                    s32 mCurLightSet;                      // at 0x10
-                    u32 mDiffColorMask;                    // at 0x14
-                    u32 mDiffAlphaMask;                    // at 0x18
-                    u32 mSpecColorMask;                    // at 0x1C
-                    u32 mSpecAlphaMask;                    // at 0x20
-                    s8 mLightObjIndex[8];                  // at 0x24
-                    nw4r::g3d::LightObj mLightObj[0x80];   // at 0x2C
-                    nw4r::g3d::AmbLightObj mAmbLightObj[0x80]; // at 0x222C
-                    nw4r::g3d::LightSetData mLightSetData[0x80]; // at 0x242C
-
-                    void SetLightSetting(const nw4r::g3d::LightSetting&);
-                    void SetLightObj(const nw4r::g3d::LightObj&, int);
-                    void LoadLightSet(int, unsigned long*, unsigned long*, unsigned long*, unsigned long*, nw4r::g3d::AmbLightObj*);
-                    ~LightState();
-                    LightState();
-                };
-            } // anonymous namespace
-
-            void SetLightSetting(const LightSetting& rSetting) {
-                reinterpret_cast<LightState*>(sLightState)->SetLightSetting(
-                    rSetting);
-            }
-
-            void SetLightObj(const LightObj& rObj, int idx) {
-                reinterpret_cast<LightState*>(sLightState)->SetLightObj(
-                    rObj, idx);
-            }
-
-            // LightState::SetLightSetting / SetLightObj are separate retail
-            // functions (not session targets); they are implemented here so
-            // the G3DState thunks above emit a real tail call instead of
-            // MWCC inlining an empty stub.
-            namespace {
-                void LightState::SetLightSetting(const nw4r::g3d::LightSetting& rSetting) {
-                    mSetting.Import(rSetting);
-
-                    mSetting.ApplyViewMtx(
-                        sCameraMtxState.mViewMtxArray[sCameraMtxState.mCurCameraID],
-                        rSetting.GetNumLightObj());
-
-                    mCurLightSet = -1;
-                    mDiffColorMask = 0;
-                    mDiffAlphaMask = 0;
-                    mSpecColorMask = 0;
-                    mSpecAlphaMask = 0;
-
-                    u32 numLight = mSetting.GetNumLightObj();
-                    u32 loaded = 0;
-
-                    for (int i = 0; i < 8; i++) {
-                        mLightObjIndex[7 - i] = -1;
-                    }
-
-                    for (u32 i = 0; loaded < 8 && i < numLight; i++) {
-                        LightObj& rObj = mSetting.GetLightObjArray()[i];
-                        if (rObj.IsEnable()) {
-                            mLightObjIndex[loaded] = static_cast<s8>(i);
-                            GXLoadLightObjImm(static_cast<GXLightObj*>(rObj),
-                                              static_cast<GXLightID>(1 << loaded));
-                            loaded++;
-                        }
-                    }
-                }
-
-                void LightState::SetLightObj(const nw4r::g3d::LightObj& rObj,
-                                             int idx) {
-                    if (idx < 0 || idx >= 0x80) {
-                        return;
-                    }
-
-                    LightObj tmp(rObj);
-
-                    const unsigned char* pCamBase = ::sCameraMtxState;
-                    u16 camID = *reinterpret_cast<const u16*>(pCamBase + 2);
-                    const math::MTX34* pViewMtx =
-                        reinterpret_cast<const math::MTX34*>(
-                            pCamBase + camID * 0x30 + 0x34);
-                    tmp.ApplyViewMtx(*pViewMtx);
-
-                    LightObj* pDst = &mLightObj[idx];
-                    if (tmp != *pDst) {
-                        *pDst = tmp;
-
-                        for (u32 i = 0; i < 8; i++) {
-                            if (mLightObjIndex[i] != idx) {
-                                continue;
-                            }
-
-                            if (tmp.IsEnable()) {
-                                u32 bit = 1 << i;
-                                GXLoadLightObjImm(static_cast<GXLightObj*>(tmp),
-                                                  static_cast<GXLightID>(bit));
-
-                                if (bit & ((mSpecAlphaMask | mSpecColorMask) |
-                                           (mDiffColorMask | mDiffAlphaMask))) {
-                                    if (tmp.IsSpecularLight()) {
-                                        if (tmp.IsColorEnable()) {
-                                            mSpecColorMask |= bit;
-                                        } else {
-                                            mSpecColorMask &= ~bit;
-                                        }
-                                        if (tmp.IsAlphaEnable()) {
-                                            mSpecAlphaMask |= bit;
-                                        } else {
-                                            mSpecAlphaMask &= ~bit;
-                                        }
-                                        mDiffColorMask &= ~bit;
-                                        mDiffAlphaMask &= ~bit;
-                                    } else {
-                                        if (tmp.IsColorEnable()) {
-                                            mDiffColorMask |= bit;
-                                        } else {
-                                            mDiffColorMask &= ~bit;
-                                        }
-                                        if (tmp.IsAlphaEnable()) {
-                                            mDiffAlphaMask |= bit;
-                                        } else {
-                                            mDiffAlphaMask &= ~bit;
-                                        }
-                                        mSpecColorMask &= ~bit;
-                                        mSpecAlphaMask &= ~bit;
-                                    }
-                                }
-                            } else {
-                                mLightObjIndex[i] = -1;
-                                u32 notBit = ~(1 << i);
-                                mSpecColorMask &= notBit;
-                                mSpecAlphaMask &= notBit;
-                                mDiffColorMask &= notBit;
-                                mDiffAlphaMask &= notBit;
-                            }
-                        }
-                    }
-                }
-                // Empty body: automatic member cleanup (__destroy_arr over
-                // mLightObj plus the flag-gated operator delete) reproduces
-                // the retail out-of-line dtor. Referenced by __sinit through
-                // the static instance below.
-                LightState::LightState()
-                    : mSetting(NULL, NULL, 0, NULL, 0) {}
-
-                LightState::~LightState() {}
-
-
-            // Retail emits a standalone LightState::LoadLightSet body; not
-            // itself a session target, but it must stay out-of-line so the
-            // global thunk keeps its retail bl-forwarder shape.
-            void LightState::LoadLightSet(int idx, unsigned long* pDiffColorMask,
-                                          unsigned long* pDiffAlphaMask,
-                                          unsigned long* pSpecColorMask,
-                                          unsigned long* pSpecAlphaMask,
-                                          nw4r::g3d::AmbLightObj* pAmbLightObj) {
-                if (idx < 0 || idx >= G3DState::NUM_LIGHT_SET) {
-                    if (pDiffColorMask != NULL) {
-                        *pDiffColorMask = 0;
-                    }
-                    if (pDiffAlphaMask != NULL) {
-                        *pDiffAlphaMask = 0;
-                    }
-                    if (pSpecColorMask != NULL) {
-                        *pSpecColorMask = 0;
-                    }
-                    if (pSpecAlphaMask != NULL) {
-                        *pSpecAlphaMask = 0;
-                    }
-                    if (pAmbLightObj != NULL) {
-                        pAmbLightObj->a = 0xFF;
-                        pAmbLightObj->b = 0xFF;
-                        pAmbLightObj->g = 0xFF;
-                        pAmbLightObj->r = 0xFF;
-                    }
-                    return;
-                }
-
-                if (pAmbLightObj != NULL) {
-                    s8 ambLightIdx = mLightSetData[idx].idxAmbLight;
-                    if (ambLightIdx < 0) {
-                        pAmbLightObj->a = 0xFF;
-                        pAmbLightObj->b = 0xFF;
-                        pAmbLightObj->g = 0xFF;
-                        pAmbLightObj->r = 0xFF;
-                    } else {
-                        *pAmbLightObj = mAmbLightObj[ambLightIdx];
-                    }
-                }
-
-                // Mask state is cached per light set; when the same set is
-                // requested again the cached masks are returned as-is.
-                if (mCurLightSet == idx) {
-                    if (pDiffColorMask != NULL) {
-                        *pDiffColorMask = mDiffColorMask;
-                    }
-                    if (pDiffAlphaMask != NULL) {
-                        *pDiffAlphaMask = mDiffAlphaMask;
-                    }
-                    if (pSpecColorMask != NULL) {
-                        *pSpecColorMask = mSpecColorMask;
-                    }
-                    if (pSpecAlphaMask != NULL) {
-                        *pSpecAlphaMask = mSpecAlphaMask;
-                    }
-                    return;
-                }
-
-                mDiffColorMask = 0;
-                mDiffAlphaMask = 0;
-                mSpecColorMask = 0;
-                mSpecAlphaMask = 0;
-                mCurLightSet = idx;
-
-                LightSetData& rSetData = mLightSetData[idx];
-
-                for (int i = 0; i < G3DState::NUM_LIGHT_IN_LIGHT_SET; i++) {
-                    s8 lightIdx = rSetData.idxLight[i];
-                    if (lightIdx < 0) {
-                        continue;
-                    }
-
-                    LightObj& rLightObj = mLightObj[lightIdx];
-                    if (!rLightObj.IsEnable()) {
-                        continue;
-                    }
-
-                    // Reuse the slot that already carries this light.
-                    const s8* pSlot = mLightObjIndex;
-                    const s8* pSlotEnd =
-                        mLightObjIndex + G3DState::NUM_LIGHT_IN_LIGHT_SET;
-
-                    while (pSlot != pSlotEnd && *pSlot != lightIdx) {
-                        pSlot++;
-                    }
-
-                    if (pSlot != pSlotEnd) {
-                        u32 bit = 1 << (pSlot - mLightObjIndex);
-
-                        if (rLightObj.IsSpecularLight()) {
-                            if (rLightObj.IsColorEnable()) {
-                                mSpecColorMask |= bit;
-                            }
-                            if (rLightObj.IsAlphaEnable()) {
-                                mSpecAlphaMask |= bit;
-                            }
-                        } else {
-                            if (rLightObj.IsColorEnable()) {
-                                mDiffColorMask |= bit;
-                            }
-                            if (rLightObj.IsAlphaEnable()) {
-                                mDiffAlphaMask |= bit;
-                            }
-                        }
-                        continue;
-                    }
-
-                    // Otherwise take over the first slot whose light is no
-                    // longer referenced by this light set.
-                    const s8* pFree = mLightObjIndex;
-                    const s8* pSetEnd =
-                        rSetData.idxLight + G3DState::NUM_LIGHT_IN_LIGHT_SET;
-
-                    for (; pFree != pSlotEnd; pFree++) {
-                        const s8* pScan = rSetData.idxLight;
-
-                        while (pScan != pSetEnd && *pScan != *pFree) {
-                            pScan++;
-                        }
-
-                        if (pScan == pSetEnd) {
-                            break;
-                        }
-                    }
-
-                    GXLoadLightObjImm(
-                        static_cast<GXLightObj*>(rLightObj),
-                        static_cast<GXLightID>(1 << (pFree - mLightObjIndex)));
-                    mLightObjIndex[pFree - mLightObjIndex] = lightIdx;
-                }
-
-                if (pDiffColorMask != NULL) {
-                    *pDiffColorMask = mDiffColorMask;
-                }
-                if (pDiffAlphaMask != NULL) {
-                    *pDiffAlphaMask = mDiffAlphaMask;
-                }
-                if (pSpecColorMask != NULL) {
-                    *pSpecColorMask = mSpecColorMask;
-                }
-                if (pSpecAlphaMask != NULL) {
-                    *pSpecAlphaMask = mSpecAlphaMask;
-                }
-            }
-            } // anonymous namespace
-
-            // Alias so the global-scope retail thunk can name the
-            // anonymous-namespace LightState type.
-            typedef LightState LoadLightSetState;
-
-            void SetCameraProjMtx(const Camera& rCam, int id, bool view) {
-                if (id < NUM_CAMERA && id >= 0) {
-                    rCam.GetCameraMtx(&sCameraMtxState.mViewMtxArray[id]);
-                    rCam.GetProjectionMtx(&sCameraMtxState.mProjMtxArray[id]);
-                    rCam.GetProjectionTexMtx(&sCameraMtxState.mNrmMtxArray[id]);
-                    rCam.GetEnvironmentTexMtx(&sCameraMtxState.mEnvMtxArray[id]);
-
-                    if (view) {
-                        sCameraMtxState.mCurCameraID = static_cast<u16>(id);
-                        sCameraMtxState.mFlag &= ~1;
-                    }
-                }
-            }
-        }
-    }
-}
-
-// The retail TU emits the LightSetting/LightObj destructors out-of-line
-// (__dt__Q34nw4r3g3d12LightSettingFv / __dt__Q34nw4r3g3d8LightObjFv) even
-// though g3d_light.h declares them inline. File-scope instances make MWCC
-// register their destructors in __sinit, forcing the standalone bodies to be
-// emitted (other TUs link against these __dt__ symbols). The instances
-// themselves are never referenced.
-static nw4r::g3d::LightObj g_dummyLightObj;
-static nw4r::g3d::LightSetting g_dummyLightSetting(0, 0, 0, 0, 0);
-
-namespace nw4r {
-namespace g3d {
-namespace G3DState {
-// File-scope instance so MWCC registers the LightState blob for static
-// destruction, emitting the compiler-generated dtor out-of-line.
-static LightState g_LightStateInstance;
-} // namespace G3DState
-} // namespace g3d
-} // namespace nw4r
-
-// Thin forwarder into the persistent LightState blob at sLightState.
-void nw4r::g3d::G3DState::LoadLightSet(int id, u32* pDiffColorMask,
-                                       u32* pDiffAlphaMask,
-                                       u32* pSpecColorMask,
-                                       u32* pSpecAlphaMask,
-                                       nw4r::g3d::AmbLightObj* pAmbLightObj) {
-    reinterpret_cast<nw4r::g3d::G3DState::LoadLightSetState*>(sLightState)
-        ->LoadLightSet(id, pDiffColorMask, pDiffAlphaMask, pSpecColorMask,
-                       pSpecAlphaMask, pAmbLightObj);
-}
-
-namespace nw4r {
-namespace g3d {
-namespace detail {
-namespace ScnDependentMtxFunc {
-
-// Builds an environment-reflection texgen matrix. Two sources: the camera
-// view matrix (ref_camera path) or a scene light orientation (ref_light
-// path); when neither reference is usable, copies the current environment
-// matrix.
-void EnvironmentMapping(math::MTX34* pMtx, s8 camRef, s8 lightRef) {
-    if (pMtx != NULL) {
-        if (camRef >= 0 && camRef < 0x20) {
-            if (camRef >= 0 && camRef < 0x20) {
-                // Lazily refresh the cached inverse of the current view
-                // matrix.
-                if (!(sCameraMtxState.mFlag & 1)) {
-                    PSMTXInverse(
-                        sCameraMtxState
-                            .mViewMtxArray[sCameraMtxState.mCurCameraID],
-                        sCameraMtxState.mViewMtx);
-                    sCameraMtxState.mFlag |= 1;
-                }
-
-                PSMTXConcat(sCameraMtxState.mViewMtxArray[camRef],
-                            sCameraMtxState.mViewMtx, *pMtx);
-
-                f32 zero = lbl_eu_80669BEC;
-                pMtx->m[0][3] = pMtx->m[1][3] = pMtx->m[2][3] = zero;
-
-                PSMTXConcat(
-                    sCameraMtxState.mEnvMtxArray[sCameraMtxState.mCurCameraID],
-                    *pMtx, *pMtx);
-                return;
-            }
-        } else if (lightRef >= 0 && lightRef < 0x80 &&
-                   const_cast<LightObj*>(G3DState::GetLightObj(lightRef))->IsEnable()) {
-            LightObj* pLight = const_cast<LightObj*>(G3DState::GetLightObj(lightRef));
-
-            math::VEC3 dir;
-            pLight->GetLightDir(&dir);
-
-            // Lazily refresh the cached inverse of the current view matrix.
-            if (!(sCameraMtxState.mFlag & 1)) {
-                PSMTXInverse(
-                    sCameraMtxState.mViewMtxArray[sCameraMtxState.mCurCameraID],
-                    sCameraMtxState.mViewMtx);
-                sCameraMtxState.mFlag |= 1;
-            }
-
-                // Diffuse lights drive the matrix from their position;
-                // spot/specular lights from their direction (falling back to
-                // the position when the direction is degenerate).
-                bool bUsePos = !pLight->IsSpotLight() &&
-                               !pLight->IsSpecularLight();
-
-                if (bUsePos || (dir.x == lbl_eu_80669BEC &&
-                                dir.z == lbl_eu_80669BEC &&
-                                dir.y == lbl_eu_80669BEC)) {
-                    pLight->GetLightPos(&dir);
-                    VEC3TransformNormal(&dir, &sCameraMtxState.mViewMtx,
-                                        &dir);
-                    dir.x = -dir.x;
-                    dir.y = -dir.y;
-                    dir.z = -dir.z;
-
-                    if (dir.x != lbl_eu_80669BEC ||
-                        dir.z != lbl_eu_80669BEC ||
-                        dir.y != lbl_eu_80669BEC) {
-                        // Retail quirk: the already-transformed direction is
-                        // transformed a second time on this path.
-                        VEC3TransformNormal(&dir, &sCameraMtxState.mViewMtx,
-                                            &dir);
-                    } else {
-                        dir.y = -1.0f;
-                    }
-                } else {
-                    VEC3TransformNormal(&dir, &sCameraMtxState.mViewMtx,
-                                        &dir);
-                }
-
-            // Orthonormal basis: pick an up vector not parallel to the
-            // direction and cross out sideways/vertical axes.
-            math::VEC3 up;
-            if (__fabs(dir.x) >= 1e-06f ||
-                __fabs(dir.z) >= 1e-06f) {
-                up.z = lbl_eu_80669BEC;
-                up.x = lbl_eu_80669BEC;
-                up.y = lbl_eu_80669BF8;
-            } else {
-                up.x = lbl_eu_80669BEC;
-                up.y = lbl_eu_80669BEC;
-                up.z =
-                    (dir.y <= lbl_eu_80669BEC) ? -1.0f : lbl_eu_80669BF8;
-            }
-
-            math::VEC3 side;
-            PSVECCrossProduct(dir, up, side);
-            PSVECNormalize(side, side);
-            math::VEC3 axis;
-            PSVECCrossProduct(side, dir, axis);
-
-            math::MTX34& rMtx = *pMtx;
-            rMtx.m[0][0] = side.x;
-            rMtx.m[0][1] = side.y;
-            rMtx.m[0][2] = side.z;
-            rMtx.m[1][0] = axis.x;
-            rMtx.m[1][1] = axis.y;
-            rMtx.m[1][2] = axis.z;
-            rMtx.m[2][0] = -dir.x;
-            rMtx.m[2][1] = -dir.y;
-            rMtx.m[2][2] = -dir.z;
-
-            PSMTXConcat(*pMtx, sCameraMtxState.mViewMtx, *pMtx);
-
-            f32 zero = lbl_eu_80669BEC;
-            rMtx.m[0][3] = rMtx.m[1][3] = rMtx.m[2][3] = zero;
-
-            PSMTXConcat(
-                *reinterpret_cast<const math::MTX34*>(sEnvMapMtx),
-                *pMtx, *pMtx);
-            return;
-        }
-    }
-
-    PSMTXCopy(
-        sCameraMtxState.mEnvMtxArray[sCameraMtxState.mCurCameraID], *pMtx);
-}
-
-// Builds a specular environment texgen matrix. The half vector between the
-// view direction and the light direction (or, without a usable light, between
-// the view direction and a camera basis) becomes the matrix forward axis;
-// the remaining axes come from cross products with a chosen up vector. When
-// neither reference is usable, copies the current environment matrix.
 void EnvironmentSpecularMapping(math::MTX34* pMtx, s8 camRef, s8 lightRef) {
     if (pMtx == NULL) {
         return;
     }
 
-    // Declaration order drives MWCC's stack-slot assignment.
-    math::VEC3 half;
-    math::VEC3 up;
-    math::VEC3 viewDir;
-    math::VEC3 dir;
-    math::VEC3 back;
-    math::VEC3 side;
-    math::VEC3 axis;
-    // Negate-through-temporaries: kept at function scope so MWCC gives each
-    // its own stack slot like retail (disjoint branches would otherwise
-    // share one slot).
-    math::VEC3 negDir;
-    math::VEC3 negPos;
+    math::VEC3 look, camUp, camLook;
 
-    // View direction: negated third row of the current camera's view matrix.
-    const math::MTX34& rCurView =
-        sCameraMtxState.mViewMtxArray[sCameraMtxState.mCurCameraID];
-    viewDir.x = -rCurView.m[2][0];
-    viewDir.y = -rCurView.m[2][1];
-    viewDir.z = -rCurView.m[2][2];
+    const math::MTX34* pCamMtx = G3DState::GetCameraMtxPtr();
+    camLook.x = -pCamMtx->_20;
+    camLook.y = -pCamMtx->_21;
+    camLook.z = -pCamMtx->_22;
 
-    // Lazily refresh the cached inverse of the current view matrix.
-    if (!(sCameraMtxState.mFlag & 1)) {
-        PSMTXInverse(
-            sCameraMtxState.mViewMtxArray[sCameraMtxState.mCurCameraID],
-            sCameraMtxState.mViewMtx);
-        sCameraMtxState.mFlag |= 1;
-    }
+    const math::MTX34* pInvCamMtx = G3DState::GetInvCameraMtxPtr();
 
-    if (lightRef >= 0 && lightRef < 0x80 &&
-        const_cast<LightObj*>(G3DState::GetLightObj(lightRef))->IsEnable()) {
-        LightObj* pLight = const_cast<LightObj*>(G3DState::GetLightObj(lightRef));
+    if (lightRef >= 0 && lightRef < G3DState::NUM_LIGHT && G3DState::GetLightObj(lightRef)->IsEnable()) {
+        math::VEC3 lightLook;
 
-        pLight->GetLightDir(&dir);
+        const LightObj *pLight = G3DState::GetLightObj(lightRef);
+        pLight->GetLightDir(&lightLook);
 
-        // Diffuse lights drive the matrix from their position; spot lights
-        // from their direction (falling back to the position when the
-        // direction is degenerate).
-        if (pLight->IsDiffuseLight() ||
-            (dir.x == lbl_eu_80669BEC && dir.y == lbl_eu_80669BEC &&
-             dir.z == lbl_eu_80669BEC)) {
-            pLight->GetLightPos(&dir);
-            VEC3TransformNormal(&dir, &sCameraMtxState.mViewMtx, &dir);
+        if (pLight->IsDiffuseLight() || (lightLook.x == 0.0f && lightLook.y == 0.0f && lightLook.z == 0.0f)) {
+            pLight->GetLightPos(&lightLook);
+            math::VEC3TransformNormal(&lightLook, pInvCamMtx, &lightLook);
 
-            // Negate through a temporary: reproduces retail's raw-store /
-            // forwarded-frsp-reload pair.
-            negPos.x = -dir.x;
-            negPos.y = -dir.y;
-            negPos.z = -dir.z;
-            dir.x = negPos.x;
-            dir.y = negPos.y;
-            dir.z = negPos.z;
+            lightLook = -lightLook;
 
-            if (negPos.x == lbl_eu_80669BEC &&
-                negPos.y == lbl_eu_80669BEC &&
-                negPos.z == lbl_eu_80669BEC) {
-                dir.y = -1.0f;
+            if (lightLook.x == 0.0f && lightLook.y == 0.0f && lightLook.z == 0.0f) {
+                lightLook.y = -1.0f;
             }
         } else {
-            VEC3TransformNormal(&dir, &sCameraMtxState.mViewMtx, &dir);
+            math::VEC3TransformNormal(&lightLook, pInvCamMtx, &lightLook);
         }
 
-        // Specular lights use the negated direction directly; everything
-        // else averages it with the view direction.
         if (!pLight->IsSpecularLight()) {
-            C_VECHalfAngle(reinterpret_cast<const Vec*>(&viewDir),
-                           reinterpret_cast<const Vec*>(&dir),
-                           reinterpret_cast<Vec*>(&half));
+            C_VECHalfAngle(camLook, lightLook, look);
         } else {
-            // Same negate-through-temporary pattern as the diffuse path.
-            negDir.x = -dir.x;
-            negDir.y = -dir.y;
-            negDir.z = -dir.z;
-            half.x = negDir.x;
-            half.y = negDir.y;
-            half.z = negDir.z;
+            look = -lightLook;
         }
 
-        // Pick an up vector not parallel to the half vector.
-        if (__fabs(half.x) >= 1e-06f ||
-            __fabs(half.z) >= 1e-06f) {
-            up.x = lbl_eu_80669BEC;
-            up.y = lbl_eu_80669BF8;
-            up.z = lbl_eu_80669BEC;
+        if (math::FAbs(look.x) < 0.000001f && math::FAbs(look.z) < 0.000001f) {
+            camUp.x = camUp.y = 0.0f;
+
+            if (look.y <= 0.0f) {
+                camUp.z = -1.0f;
+            } else {
+                camUp.z = 1.0f;
+            }
         } else {
-            up.x = lbl_eu_80669BEC;
-            up.y = lbl_eu_80669BEC;
-            up.z = (half.y <= lbl_eu_80669BEC) ? lbl_eu_80669BF8
-                                               : -1.0f;
+            camUp.x = camUp.z = 0.0f;
+            camUp.y = 1.0f;
         }
-    } else if (camRef >= 0 && camRef < 0x20) {
-        const math::MTX34& rView = sCameraMtxState.mViewMtxArray[camRef];
 
-        // Up = second row of the referenced view matrix; back = negated
-        // third row.
-        up.x = rView.m[1][0];
-        up.y = rView.m[1][1];
-        up.z = rView.m[1][2];
+    } else if (camRef >= 0 && camRef < G3DState::NUM_CAMERA) {
+        const math::MTX34* pLightCamMtx = G3DState::GetCameraMtxPtr(camRef);
+        camUp.x = pLightCamMtx->_10;
+        camUp.y = pLightCamMtx->_11;
+        camUp.z = pLightCamMtx->_12;
 
-        back.x = -rView.m[2][0];
-        back.y = -rView.m[2][1];
-        back.z = -rView.m[2][2];
+        math::VEC3 lightLook(-pLightCamMtx->_20, -pLightCamMtx->_21, -pLightCamMtx->_22);
 
-        C_VECHalfAngle(reinterpret_cast<const Vec*>(&viewDir),
-                       reinterpret_cast<const Vec*>(&back),
-                       reinterpret_cast<Vec*>(&half));
+        C_VECHalfAngle(camLook, lightLook, look);
     } else {
-        PSMTXCopy(
-            sCameraMtxState.mEnvMtxArray[sCameraMtxState.mCurCameraID], *pMtx);
+        math::MTX34Copy(pMtx, G3DState::GetEnvironmentTexMtxPtr());
         return;
     }
 
-    // Orthonormal basis: normalize the half vector and cross out the
-    // sideways/vertical axes.
-    PSVECNormalize(half, half);
-    PSVECCrossProduct(up, half, side);
-    PSVECNormalize(side, side);
-    PSVECCrossProduct(half, side, axis);
+    math::VEC3Normalize(&look, &look);
 
-    pMtx->m[0][0] = side.x;
-    pMtx->m[0][1] = side.y;
-    pMtx->m[0][2] = side.z;
-    pMtx->m[1][0] = axis.x;
-    pMtx->m[1][1] = axis.y;
-    pMtx->m[1][2] = axis.z;
-    pMtx->m[2][0] = half.x;
-    pMtx->m[2][1] = half.y;
-    pMtx->m[2][2] = half.z;
+    math::VEC3 right, up;
 
-    PSMTXConcat(*pMtx, sCameraMtxState.mViewMtx, *pMtx);
+    math::VEC3Cross(&right, &camUp, &look);
+    math::VEC3Normalize(&right, &right);
 
-    f32 zero = lbl_eu_80669BEC;
-    pMtx->m[0][3] = pMtx->m[1][3] = pMtx->m[2][3] = zero;
+    math::VEC3Cross(&up, &look, &right);
 
-    PSMTXConcat(
-        sCameraMtxState.mEnvMtxArray[sCameraMtxState.mCurCameraID], *pMtx,
-        *pMtx);
+    pMtx->_00 = right.x;
+    pMtx->_01 = right.y;
+    pMtx->_02 = right.z;
+
+    pMtx->_10 = up.x;
+    pMtx->_11 = up.y;
+    pMtx->_12 = up.z;
+
+    pMtx->_20 = look.x;
+    pMtx->_21 = look.y;
+    pMtx->_22 = look.z;
+
+    math::MTX34Mult(pMtx, pMtx, pInvCamMtx);
+    pMtx->_03 = pMtx->_13 = pMtx->_23 = 0.0f;
+
+    math::MTX34Mult(pMtx, G3DState::GetEnvironmentTexMtxPtr(), pMtx);
+}
+
+void DefaultMapping(math::MTX34* pMtx, s8 camRef, s8 lightRef) {
+    if (pMtx == NULL) {
+        return;
+    }
+
+    math::MTX34Identity(pMtx);
 }
 
 } // namespace ScnDependentMtxFunc
 } // namespace detail
+
+namespace G3DState {
+namespace {
+/******************************************************************************
+ *
+ * Utility functions
+ *
+ ******************************************************************************/
+inline bool IsEqualTexObj(const GXTexObj &rLhs, const GXTexObj &rRhs) {
+    return rLhs.dummy[0] == rRhs.dummy[0] && rLhs.dummy[1] == rRhs.dummy[1] && rLhs.dummy[2] == rRhs.dummy[2] &&
+           rLhs.dummy[3] == rRhs.dummy[3] && rLhs.dummy[4] == rRhs.dummy[4] && rLhs.dummy[5] == rRhs.dummy[5] &&
+           rLhs.dummy[6] == rRhs.dummy[6] && rLhs.dummy[7] == rRhs.dummy[7];
+}
+
+inline bool IsEqualTlutObj(const GXTlutObj &rLhs, const GXTlutObj &rRhs) {
+    return rLhs.dummy[0] == rRhs.dummy[0] && rLhs.dummy[1] == rRhs.dummy[1] && rLhs.dummy[2] == rRhs.dummy[2];
+}
+
+} // namespace
+
+/******************************************************************************
+ *
+ * IndMtxTexInfo
+ *
+ ******************************************************************************/
+IndTexMtxInfo::IndTexMtxInfo(const ResMatIndMtxAndScale ind) : flag(0) {
+    if (ind.GXGetIndTexMtx(GX_ITM_0, &offset_mtx[GX_ITM_0 - 1])) {
+        flag |= 1 << GX_ITM_0 - 1;
+    }
+
+    if (ind.GXGetIndTexMtx(GX_ITM_1, &offset_mtx[GX_ITM_1 - 1])) {
+        flag |= 1 << GX_ITM_1 - 1;
+    }
+
+    if (ind.GXGetIndTexMtx(GX_ITM_2, &offset_mtx[GX_ITM_2 - 1])) {
+        flag |= 1 << GX_ITM_2 - 1;
+    }
+}
+
+void IndTexMtxInfo::FifoSend() const {
+    if (flag & (1 << GX_ITM_0 - 1)) {
+        fifo::GDSetIndTexMtx(GX_PNMTX0, offset_mtx[GX_ITM_0 - 1]);
+    }
+
+    if (flag & (1 << GX_ITM_1 - 1)) {
+        fifo::GDSetIndTexMtx(GX_PNMTX1, offset_mtx[GX_ITM_1 - 1]);
+    }
+
+    if (flag & (1 << GX_ITM_2 - 1)) {
+        fifo::GDSetIndTexMtx(GX_PNMTX2, offset_mtx[GX_ITM_2 - 1]);
+    }
+}
+
+void IndTexMtxInfo::SetMtx(GXIndTexMtxID id, const math::MTX34 &rMtx) {
+    if (id == GX_ITM_0) {
+        offset_mtx[GX_ITM_0 - 1] = rMtx;
+        flag |= 1 << GX_ITM_0 - 1;
+
+    } else if (id == GX_ITM_1) {
+        offset_mtx[GX_ITM_1 - 1] = rMtx;
+        flag |= 1 << GX_ITM_1 - 1;
+
+    } else if (id == GX_ITM_2) {
+        offset_mtx[GX_ITM_2 - 1] = rMtx;
+        flag |= 1 << GX_ITM_2 - 1;
+    }
+}
+
+namespace {
+/******************************************************************************
+ *
+ * SyncGX
+ *
+ ******************************************************************************/
+
+class SyncGX {
+public:
+    SyncGX() : bNeedSync(true) {}
+
+    void Set();
+    void Unset() {
+        bNeedSync = false;
+    }
+
+    bool Get() {
+        bool result = bNeedSync;
+        Unset();
+        return result;
+    }
+
+    void Invalidate() {
+        bNeedSync = true;
+    }
+
+private:
+    bool bNeedSync; // at 0x0
+};
+
+SyncGX sSyncGX;
+
+void SyncGX::Set() {
+    bNeedSync = true;
+}
+
+/******************************************************************************
+ *
+ * GenMode2
+ *
+ ******************************************************************************/
+class GenMode2 {
+public:
+    GenMode2() : mNumTexGens(1), mNumChans(0), mNumTevs(1), mNumInds(0), mCullMode(GX_CULL_BACK), flag(0) {}
+
+    void Invalidate() {
+        mNumTexGens = 1;
+        mNumChans = 0;
+        mNumTevs = 1;
+        mNumInds = 0;
+        mCullMode = GX_CULL_BACK;
+        flag = 0;
+    }
+
+    void LoadBP() {
+        if ((flag & FLAG_FIRST_SET) && (flag & FLAG_ALL_LOADED) == FLAG_XF_LOADED) {
+            fifo::GDSetGenMode2Ex_BP(mNumTexGens, mNumChans, mNumTevs, mNumInds, mCullMode);
+
+            flag |= FLAG_BP_LOADED;
+        }
+    }
+
+    void LoadXF() {
+        if ((flag & FLAG_FIRST_SET) && (flag & FLAG_ALL_LOADED) != FLAG_ALL_LOADED) {
+            fifo::GDSetGenMode2(mNumTexGens, mNumChans, mNumTevs, mNumInds, mCullMode);
+
+            flag |= FLAG_BP_LOADED | FLAG_XF_LOADED;
+        }
+    }
+
+    void SetResGenMode(const ResGenMode res) {
+        if (mNumTexGens != res.GXGetNumTexGens()) {
+            mNumTexGens = res.GXGetNumTexGens();
+            flag &= ~FLAG_ALL_LOADED;
+        }
+
+        if (mNumChans != res.GXGetNumChans()) {
+            mNumChans = res.GXGetNumChans();
+            flag &= ~FLAG_ALL_LOADED;
+        }
+
+        if (mNumTevs != res.GXGetNumTevStages()) {
+            mNumTevs = res.GXGetNumTevStages();
+            flag &= ~FLAG_BP_LOADED;
+        }
+
+        if (mNumInds != res.GXGetNumIndStages()) {
+            mNumInds = res.GXGetNumIndStages();
+            flag &= ~FLAG_BP_LOADED;
+        }
+
+        if (mCullMode != res.GXGetCullMode()) {
+            mCullMode = res.GXGetCullMode();
+            flag &= ~FLAG_BP_LOADED;
+        }
+
+        if (!(flag & FLAG_FIRST_SET)) {
+            flag &= ~FLAG_ALL_LOADED;
+            flag |= FLAG_FIRST_SET;
+        }
+    }
+
+    u8 GXGetNumTexGens() const {
+        return mNumTexGens;
+    }
+
+    u8 GXGetNumChans() const {
+        return mNumChans;
+    }
+
+    u8 GXGetNumIndStages() const {
+        return mNumInds;
+    }
+
+private:
+    enum Flag {
+        FLAG_BP_LOADED = (1 << 0),
+        FLAG_XF_LOADED = (1 << 1),
+        FLAG_FIRST_SET = (1 << 2),
+
+        FLAG_ALL_LOADED = FLAG_BP_LOADED | FLAG_XF_LOADED
+    };
+
+private:
+    u8 mNumTexGens;       // at 0x0
+    u8 mNumChans;         // at 0x1
+    u8 mNumTevs;          // at 0x2
+    u8 mNumInds;          // at 0x3
+    GXCullMode mCullMode; // at 0x4
+    u32 flag;             // at 0x8
+};
+
+GenMode2 sGenMode2;
+
+/******************************************************************************
+ *
+ * TexCoordScaleState
+ *
+ ******************************************************************************/
+struct TexMapSize {
+    u16 width;  // at 0x0
+    u16 height; // at 0x2
+};
+
+struct TexCoordScale {
+    u16 width;  // at 0x0
+    u16 height; // at 0x2
+    u32 opt;    // at 0x4
+};
+
+class TexCoordScaleState {
+public:
+    TexCoordScaleState() {
+        std::memset(this, 0, sizeof(TexCoordScaleState));
+    }
+
+    void Invalidate() {
+        mUpToDate = 0;
+    }
+
+    void UpdateTexMapSize(GXTexMapID map, u16 width, u16 height) {
+        wh[map].width = width;
+        wh[map].height = height;
+
+        mUpToDate |= FLAG_TEXMAP;
+        mUpToDate &= ~FLAG_TEXCOORD;
+    }
+
+    void UpdateTable(const ResTev tev) {
+        const u32 *pTable = reinterpret_cast<const u32 *>(tev.ref().texCoordToTexMapID);
+
+        if (!(mUpToDate & FLAG_TEXMAP) || pTable[0] != table_data[0] || pTable[1] != table_data[1]) {
+            table_data[0] = pTable[0];
+            table_data[1] = pTable[1];
+
+            mUpToDate |= FLAG_TEXMAP;
+            mUpToDate &= ~FLAG_TEXCOORD;
+        }
+    }
+
+    void LoadTexCoordScale(u8 texGens) {
+        if ((mUpToDate & FLAG_TEXMAP) && !(mUpToDate & FLAG_TEXCOORD) && texGens != 0) {
+            LoadTexCoordScale_(texGens);
+        }
+    }
+
+private:
+    enum UpToDateFlag {
+        FLAG_TEXCOORD = (1 << 0),
+        FLAG_TEXMAP = (1 << 1),
+    };
+
+private:
+    void LoadTexCoordScale_(u8 texGens);
+
+private:
+    u32 mUpToDate;                        // at 0x0
+    TexMapSize wh[GX_MAX_TEXMAP];         // at 0x4
+    TexCoordScale scale[GX_MAX_TEXCOORD]; // at 0x24
+
+    union {
+        u8 table[GX_MAX_TEXCOORD];
+        u32 table_data[GX_MAX_TEXCOORD / sizeof(u32)];
+    }; // at 0x64
+};
+
+TexCoordScaleState sTexCoordScale;
+
+void TexCoordScaleState::LoadTexCoordScale_(u8 texGens) {
+    for (u8 i = 0; i < texGens; i++) {
+        if (table[i] == GX_TEXMAP_NULL) {
+            continue;
+        }
+
+        scale[i].width = wh[table[i]].width;
+        scale[i].height = wh[table[i]].height;
+
+        fifo::GDSetTexCoordScale2(
+            static_cast<GXTexCoordID>(i), scale[i].width, false, false, scale[i].height, false, false
+        );
+    }
+
+    mUpToDate |= FLAG_TEXCOORD;
+}
+
+/******************************************************************************
+ *
+ * TexState
+ *
+ ******************************************************************************/
+class TexState {
+public:
+    TexState() : mValidFlag(0) {}
+
+    void Invalidate() {
+        mValidFlag = 0;
+    }
+
+    void Invalidate(GXTexMapID map) {
+        mValidFlag &= ~(1 << map);
+    }
+
+    void LoadResTexObj(const ResTexObj texObj) {
+        for (u32 i = 0; i < GX_MAX_TEXMAP; i++) {
+            if (!texObj.IsValidTexObj(static_cast<GXTexMapID>(i))) {
+                continue;
+            }
+
+            GXTexMapID id = static_cast<GXTexMapID>(i);
+            const GXTexObj *pGXObj = texObj.GetTexObj(id);
+
+            u8 mask = 1 << id;
+
+            if (!(mValidFlag & mask) || !IsEqualTexObj(*pGXObj, mTexObj[id])) {
+                mValidFlag |= mask;
+                mTexObj[id] = *pGXObj;
+
+                GXLoadTexObj(pGXObj, id);
+
+                sTexCoordScale.UpdateTexMapSize(id, GXGetTexObjWidth(pGXObj), GXGetTexObjHeight(pGXObj));
+            }
+        }
+    }
+
+private:
+    GXTexObj mTexObj[GX_MAX_TEXMAP]; // at 0x0
+    u8 mValidFlag;                   // at 0x100
+};
+
+TexState sTex ALIGN(32);
+
+/******************************************************************************
+ *
+ * TlutState
+ *
+ ******************************************************************************/
+class TlutState {
+public:
+    TlutState() : mFlag(0) {}
+
+    void Invalidate() {
+        mFlag = 0;
+    }
+
+    void LoadResTlutObj(const ResTlutObj tlutObj) {
+        for (u32 i = 0; i < GX_TLUT8; i++) {
+            if (!tlutObj.IsValidTlut(static_cast<GXTlut>(i))) {
+                continue;
+            }
+
+            GXTlut id = static_cast<GXTlut>(i);
+            const GXTlutObj *pGXObj = tlutObj.GetTlut(id);
+
+            u16 mask = 1 << id;
+
+            if (!(mFlag & mask) || !IsEqualTlutObj(*pGXObj, mTlutObj[id])) {
+                mFlag |= mask;
+                mTlutObj[id] = *pGXObj;
+
+                GXLoadTlut(const_cast<GXTlutObj *>(pGXObj), id);
+                sTex.Invalidate(static_cast<GXTexMapID>(id));
+            }
+        }
+    }
+
+private:
+    GXTlutObj mTlutObj[GX_TLUT7 - GX_TLUT0 + 1]; // at 0x0
+    u16 mFlag;                                   // at 0x60
+};
+
+TlutState sTlut ALIGN(32);
+
+/******************************************************************************
+ *
+ * ShpState
+ *
+ ******************************************************************************/
+class ShpState {
+public:
+    ShpState() {
+        mCache.Clear();
+    }
+
+    void Invalidate() {
+        mCache.Clear();
+    }
+
+    bool IsCacheEqual(const ResCacheVtxDescv &rOther) {
+        if (rOther == mCache) {
+            return true;
+        }
+
+        mCache = rOther;
+        return false;
+    }
+
+private:
+    ResCacheVtxDescv mCache; // at 0x0
+};
+
+ShpState sShp;
+
+/******************************************************************************
+ *
+ * CurrMtxState
+ *
+ ******************************************************************************/
+class CurrMtxState {
+public:
+    CurrMtxState() : mIsUpToDate(false) {}
+
+    void Invalidate() {
+        mIsUpToDate = false;
+    }
+
+    void SetCurrMtx() {
+        if (mIsUpToDate) {
+            return;
+        }
+
+        fifo::GDResetCurrentMtx();
+        mIsUpToDate = true;
+    }
+
+private:
+    bool mIsUpToDate; // at 0x0
+};
+
+CurrMtxState sCurrMtx;
+
+/******************************************************************************
+ *
+ * PostTexMtxState
+ *
+ ******************************************************************************/
+class PostTexMtxState {
+public:
+    PostTexMtxState() : mFlagIdentity(0) {}
+
+    void Invalidate() {
+        mFlagIdentity = 0;
+    }
+
+    bool IsIdentity(u32 id) const {
+        return mFlagIdentity & (1 << id);
+    }
+
+    void SetIdentity(u32 id) {
+        mFlagIdentity |= (1 << id);
+    }
+
+    void ResetIdentity(u32 id) {
+        mFlagIdentity &= ~(1 << id);
+    }
+
+private:
+    u32 mFlagIdentity; // at 0x0
+};
+
+PostTexMtxState sPostTexMtx;
+
+/******************************************************************************
+ *
+ * PreTexMtxState
+ *
+ ******************************************************************************/
+class PreTexMtxState {
+public:
+    PreTexMtxState() {
+        Invalidate();
+    }
+
+    void Invalidate() {
+        mType[0] = mType[1] = mType[2] = mType[3] = mType[4] = mType[5] = mType[6] = mType[7] =
+            SCNDEPENDENT_TEXMTX_FUNCTYPE_TEXMTX_NOT_EXIST;
+    }
+
+    void SetFuncType(u32 id, ScnDependentTexMtxFuncType type) {
+        mType[id] = type;
+    }
+
+    void SetCurrentMtx(int id) const {
+        bool allIdent = true;
+        u32 idArray[NUM_TEX_MTX];
+
+        if (id < 0) {
+            return;
+        }
+
+        for (u32 i = 0; i < NUM_TEX_MTX; i++) {
+            if (mType[i] == SCNDEPENDENT_TEXMTX_FUNCTYPE_SRC_NRM) {
+                idArray[i] = i * 3 + GX_TEXMTX0;
+                fifo::GDLoadTexMtxImm3x3(*GetViewNrmMtxPtr(static_cast<u16>(id)), idArray[i]);
+                allIdent = false;
+            } else if (mType[i] == SCNDEPENDENT_TEXMTX_FUNCTYPE_SRC_POS) {
+                idArray[i] = GX_PNMTX0;
+                allIdent = false;
+            } else {
+                idArray[i] = GX_IDENTITY;
+            }
+        }
+
+        if (allIdent) {
+            sCurrMtx.SetCurrMtx();
+        } else {
+            fifo::GDSetCurrentMtx(idArray);
+            sCurrMtx.Invalidate();
+        }
+    }
+
+private:
+    static const int NUM_TEX_MTX = (GX_TEXMTX8 - GX_TEXMTX0) / 3;
+
+private:
+    ScnDependentTexMtxFuncType mType[NUM_TEX_MTX]; // at 0x0
+};
+
+PreTexMtxState sPreTexMtxState;
+
+/******************************************************************************
+ *
+ * TevState
+ *
+ ******************************************************************************/
+class TevState {
+public:
+    TevState() : mpTevData(NULL) {}
+
+    void Invalidate() {
+        mpTevData = NULL;
+    }
+
+    bool IsTevEqual(const ResTev tev) {
+        if (tev.ptr() == mpTevData) {
+            return true;
+        }
+
+        mpTevData = tev.ptr();
+        return false;
+    }
+
+private:
+    const ResTevData *mpTevData; // at 0x0
+};
+
+TevState sTev;
+
+/******************************************************************************
+ *
+ * PosNrmMtxArrayState
+ *
+ ******************************************************************************/
+class PosNrmMtxArrayState {
+public:
+    PosNrmMtxArrayState() : mpViewPosMtxArray(NULL), mpViewNrmMtxArray(NULL), mpViewEnvTexMtxArray(NULL) {}
+
+    void Invalidate() {
+        mpViewPosMtxArray = NULL;
+        mpViewNrmMtxArray = NULL;
+        mpViewEnvTexMtxArray = NULL;
+    }
+
+    bool IsValid() const {
+        return mpViewPosMtxArray != NULL;
+    }
+
+    void SetViewPosNrmMtxArray(
+        const math::MTX34* pViewPosMtxArray, const math::MTX33* pViewNrmMtxArray, const math::MTX34* pViewEnvTexMtxArray
+    ) {
+        mpViewPosMtxArray = pViewPosMtxArray;
+        mpViewNrmMtxArray = pViewNrmMtxArray;
+        mpViewEnvTexMtxArray = pViewEnvTexMtxArray;
+
+        if (mpViewPosMtxArray != NULL) {
+            GXSetArray(GX_POS_MTX_ARRAY, mpViewPosMtxArray, sizeof(math::MTX34));
+        }
+
+        if (mpViewNrmMtxArray != NULL) {
+            GXSetArray(GX_NRM_MTX_ARRAY, mpViewNrmMtxArray, sizeof(math::MTX33));
+        }
+
+        if (mpViewEnvTexMtxArray != NULL) {
+            GXSetArray(GX_TEX_MTX_ARRAY, mpViewEnvTexMtxArray, sizeof(math::MTX34));
+        }
+    }
+
+    const math::MTX34* GetViewPosMtxPtr(u32 id) const {
+        if (mpViewPosMtxArray != NULL) {
+            return &mpViewPosMtxArray[id];
+        }
+
+        return NULL;
+    }
+
+    const math::MTX33* GetViewNrmMtxPtr(u32 id) const {
+        if (mpViewNrmMtxArray != NULL) {
+            return &mpViewNrmMtxArray[id];
+        }
+
+        static math::MTX33 m;
+
+        detail::CalcViewNrmMtx(&m, GetViewPosMtxPtr(id));
+
+        return &m;
+    }
+
+private:
+    const math::MTX34* mpViewPosMtxArray;    // at 0x0
+    const math::MTX33* mpViewNrmMtxArray;    // at 0x4
+    const math::MTX34* mpViewEnvTexMtxArray; // at 0x8
+};
+
+PosNrmMtxArrayState sPosNrmArrayState;
+
+/******************************************************************************
+ *
+ * ScnDependentTexMtxFuncTable
+ *
+ ******************************************************************************/
+class ScnDependentTexMtxFuncTable {
+public:
+    ScnDependentTexMtxFuncTable() {
+        mTable[0].func = detail::ScnDependentMtxFunc::DefaultMapping;
+        mTable[0].type = SCNDEPENDENT_TEXMTX_FUNCTYPE_SRC_TEXCOORD;
+
+        mTable[1].func = detail::ScnDependentMtxFunc::EnvironmentMapping;
+        mTable[1].type = SCNDEPENDENT_TEXMTX_FUNCTYPE_SRC_NRM;
+
+        mTable[2].func = detail::ScnDependentMtxFunc::ProjectionMapping;
+        mTable[2].type = SCNDEPENDENT_TEXMTX_FUNCTYPE_SRC_POS;
+
+        mTable[3].func = detail::ScnDependentMtxFunc::EnvironmentMapping;
+        mTable[3].type = SCNDEPENDENT_TEXMTX_FUNCTYPE_SRC_NRM;
+
+        mTable[4].func = detail::ScnDependentMtxFunc::EnvironmentSpecularMapping;
+        mTable[4].type = SCNDEPENDENT_TEXMTX_FUNCTYPE_SRC_NRM;
+
+        for (u32 i = 5; i < NUM_SCNDEPENDENT_TEXMTX_FUNCTYPE; i++) {
+            mTable[i].func = detail::ScnDependentMtxFunc::DefaultMapping;
+            mTable[i].type = SCNDEPENDENT_TEXMTX_FUNCTYPE_SRC_TEXCOORD;
+        }
+    }
+
+    void SetFunc(u32 id, ScnDependentTexMtxFuncPtr func, ScnDependentTexMtxFuncType type) {
+        if (id <= 4 || id >= NUM_SCNDEPENDENT_TEXMTX_FUNCTYPE) {
+            return;
+        }
+
+        if (func != NULL) {
+            if (type >= MAX_SCNDEPENDENT_TEXMTX_FUNCTYPE) {
+                type = SCNDEPENDENT_TEXMTX_FUNCTYPE_SRC_TEXCOORD;
+            }
+
+            mTable[id].func = func;
+            mTable[id].type = type;
+        } else {
+            mTable[id].func = detail::ScnDependentMtxFunc::DefaultMapping;
+            mTable[id].type = SCNDEPENDENT_TEXMTX_FUNCTYPE_SRC_TEXCOORD;
+        }
+    }
+
+    bool GetFunc(u32 id, ScnDependentTexMtxFuncPtr *pFunc, ScnDependentTexMtxFuncType *pType) {
+        if (id < NUM_SCNDEPENDENT_TEXMTX_FUNCTYPE) {
+            if (pFunc != NULL) {
+                *pFunc = mTable[id].func;
+            }
+
+            if (pType != NULL) {
+                *pType = mTable[id].type;
+            }
+
+            return true;
+        }
+
+        return false;
+    }
+
+    ScnDependentTexMtxFuncType GetFuncType(u32 id) {
+        if (id >= NUM_SCNDEPENDENT_TEXMTX_FUNCTYPE) {
+            id = 0;
+        }
+
+        return mTable[id].type;
+    }
+
+    void Calc(u32 id, math::MTX34* pMtx, s8 camRef, s8 lightRef) {
+        if (id >= NUM_SCNDEPENDENT_TEXMTX_FUNCTYPE) {
+            id = 0;
+        }
+
+        if (camRef >= NUM_CAMERA) {
+            camRef = -1;
+        }
+
+        if (lightRef >= NUM_LIGHT) {
+            lightRef = -1;
+        }
+
+        mTable[id].func(pMtx, camRef, lightRef);
+    }
+
+private:
+    struct {
+        ScnDependentTexMtxFuncPtr func;         // at 0x0
+        ScnDependentTexMtxFuncType type;        // at 0x4
+    } mTable[NUM_SCNDEPENDENT_TEXMTX_FUNCTYPE]; // at 0x0
+};
+
+ScnDependentTexMtxFuncTable sScnDependentTexMtxFuncTable;
+
+/******************************************************************************
+ *
+ * FogState
+ *
+ ******************************************************************************/
+class FogState {
+public:
+    FogState() : mFlag(0), mCurrentFogIdx(-1) {
+        for (u32 i = 0; i < NUM_FOG; i++) {
+            Fog(&mFogData[i]).Init();
+        }
+    }
+
+    void Invalidate() {
+        mFlag = 0;
+    }
+
+    void SetFog(const Fog fog, int id) {
+        if (id < 0 || id >= NUM_FOG || !fog.IsValid()) {
+            return;
+        }
+
+        if (mCurrentFogIdx == id) {
+            if (std::memcmp(&fog.ref(), &mFogData[id], sizeof(FogData)) == 0) {
+                return;
+            }
+
+            Invalidate();
+        }
+
+        fog.CopyTo(&mFogData[id]);
+    }
+
+    void LoadFog(int id) {
+        if (!(mFlag & FLAG_0) || !(mFlag & FLAG_1) || id != mCurrentFogIdx) {
+            if (id < 0 || id >= NUM_FOG) {
+                GXColor color = {0, 0, 0, 0};
+                GXSetFog(GX_FOG_NONE, color, 0.0f, 0.0f, 0.0f, 0.0f);
+            } else {
+                Fog(&mFogData[id]).SetGP();
+            }
+
+            mFlag |= FLAG_0 | FLAG_1;
+            mCurrentFogIdx = id;
+        }
+    }
+
+private:
+    enum Flag {
+        FLAG_0 = (1 << 0),
+        FLAG_1 = (1 << 1),
+    };
+
+private:
+    u32 mFlag;                 // at 0x0
+    int mCurrentFogIdx;        // at 0x4
+    FogData mFogData[NUM_FOG]; // at 0x8
+};
+
+FogState sFogState;
+
+/******************************************************************************
+ *
+ * LightState
+ *
+ ******************************************************************************/
+class LightState {
+public:
+    LightState();
+
+    void Invalidate();
+
+    void SetLightSetting(const LightSetting &rSetting);
+    void SetLightObj(const LightObj &rObj, int id);
+    void SetAmbLightObj(const AmbLightObj &rObj, int id) {
+        if (id < 0 || id >= NUM_LIGHT) {
+            return;
+        }
+
+        mAmbLightObj[id] = rObj;
+    }
+    const LightObj *GetLightObj(int id) const;
+    void LoadLightSet(
+        int id, u32 *pDiffColorMask, u32 *pDiffAlphaMask, u32 *pSpecColorMask, u32 *pSpecAlphaMask, AmbLightObj *pAmb
+    );
+
+private:
+    LightSetting mLightSetting;                 // at 0x0
+    int mCurrentLightSetIdx;                    // at 0x10
+    u32 mCurrentMaskDiffColor;                  // at 0x14
+    u32 mCurrentMaskDiffAlpha;                  // at 0x18
+    u32 mCurrentMaskSpecColor;                  // at 0x1C
+    u32 mCurrentMaskSpecAlpha;                  // at 0x20
+    s8 mLoadedLightIdx[NUM_LIGHT_IN_LIGHT_SET]; // at 0x24
+    LightObj mLightObj[NUM_LIGHT];              // at 0x2C
+    AmbLightObj mAmbLightObj[NUM_LIGHT];        // at 0x222C
+    LightSetData mLightSetData[NUM_LIGHT_SET];  // at 0x242C
+};
+
+LightState sLightState;
+
+LightState::LightState() : mLightSetting(mLightObj, mAmbLightObj, NUM_LIGHT, mLightSetData, NUM_LIGHT_SET) {
+    Invalidate();
+}
+
+void LightState::Invalidate() {
+    mCurrentLightSetIdx = -1;
+
+    mCurrentMaskDiffColor = 0;
+    mCurrentMaskDiffAlpha = 0;
+
+    mCurrentMaskSpecColor = 0;
+    mCurrentMaskSpecAlpha = 0;
+
+    mLoadedLightIdx[0] = mLoadedLightIdx[1] = mLoadedLightIdx[2] = mLoadedLightIdx[3] = mLoadedLightIdx[4] =
+        mLoadedLightIdx[5] = mLoadedLightIdx[6] = mLoadedLightIdx[7] = -1;
+}
+
+void LightState::SetLightSetting(const LightSetting &rSetting) {
+    mLightSetting.Import(rSetting);
+
+    const math::MTX34* pCamMtx = GetCameraMtxPtr();
+    mLightSetting.ApplyViewMtx(*pCamMtx, rSetting.GetNumLightObj());
+    Invalidate();
+
+    u32 lightNum = mLightSetting.GetNumLightObj();
+
+    u32 i = 0;
+    u32 idx = 0;
+
+    for (; i < G3DState::NUM_LIGHT_IN_LIGHT_SET && idx < lightNum; idx++) {
+        const LightObj &rLight = mLightSetting.GetLightObjArray()[idx];
+        if (!rLight.IsEnable()) {
+            continue;
+        }
+
+        mLoadedLightIdx[i] = idx;
+
+        GXLightID id = static_cast<GXLightID>(1 << i);
+        GXLoadLightObjImm(rLight, id);
+
+        i++;
+    }
+}
+
+void LightState::SetLightObj(const LightObj &rObj, int id) {
+    if (id < 0 || id >= NUM_LIGHT) {
+        return;
+    }
+
+    LightObj obj(rObj);
+    obj.ApplyViewMtx(*GetCameraMtxPtr());
+
+    if (obj != mLightObj[id]) {
+        mLightObj[id] = obj;
+
+        for (u32 i = 0; i < NUM_LIGHT_IN_LIGHT_SET; i++) {
+            if (mLoadedLightIdx[i] != id) {
+                continue;
+            }
+
+            if (obj.IsEnable()) {
+                u32 idFlag = 1 << i;
+                GXLoadLightObjImm(obj, static_cast<GXLightID>(idFlag));
+
+                if (idFlag & (mCurrentMaskSpecAlpha | mCurrentMaskSpecColor | (mCurrentMaskDiffColor | mCurrentMaskDiffAlpha))) {
+                    if (obj.IsSpecularLight()) {
+                        if (obj.IsColorEnable()) {
+                            mCurrentMaskSpecColor |= idFlag;
+                        } else {
+                            mCurrentMaskSpecColor &= ~idFlag;
+                        }
+
+                        if (obj.IsAlphaEnable()) {
+                            mCurrentMaskSpecAlpha |= idFlag;
+                        } else {
+                            mCurrentMaskSpecAlpha &= ~idFlag;
+                        }
+
+                        mCurrentMaskDiffColor &= ~idFlag;
+                        mCurrentMaskDiffAlpha &= ~idFlag;
+                    } else {
+                        if (obj.IsColorEnable()) {
+                            mCurrentMaskDiffColor |= idFlag;
+                        } else {
+                            mCurrentMaskDiffColor &= ~idFlag;
+                        }
+
+                        if (obj.IsAlphaEnable()) {
+                            mCurrentMaskDiffAlpha |= idFlag;
+                        } else {
+                            mCurrentMaskDiffAlpha &= ~idFlag;
+                        }
+
+                        mCurrentMaskSpecColor &= ~idFlag;
+                        mCurrentMaskSpecAlpha &= ~idFlag;
+                    }
+                }
+            } else {
+                mLoadedLightIdx[i] = -1;
+
+                u32 mask = ~(1 << i);
+                mCurrentMaskSpecColor &= mask;
+                mCurrentMaskSpecAlpha &= mask;
+                mCurrentMaskDiffColor &= mask;
+                mCurrentMaskDiffAlpha &= mask;
+            }
+        }
+    }
+}
+
+const LightObj *LightState::GetLightObj(int id) const {
+    if (id >= 0 && id < NUM_LIGHT) {
+        return &mLightObj[id];
+    }
+
+    return NULL;
+}
+
+void LightState::LoadLightSet(
+    int id, u32 *pDiffColorMask, u32 *pDiffAlphaMask, u32 *pSpecColorMask, u32 *pSpecAlphaMask, AmbLightObj *pAmb
+) {
+    if (id < 0 || id >= NUM_LIGHT_SET) {
+        if (pDiffColorMask != NULL) {
+            *pDiffColorMask = 0;
+        }
+
+        if (pDiffAlphaMask != NULL) {
+            *pDiffAlphaMask = 0;
+        }
+
+        if (pSpecColorMask != NULL) {
+            *pSpecColorMask = 0;
+        }
+
+        if (pSpecAlphaMask != NULL) {
+            *pSpecAlphaMask = 0;
+        }
+
+        if (pAmb != NULL) {
+            pAmb->r = pAmb->g = pAmb->b = pAmb->a = 255;
+        }
+
+        return;
+    }
+
+    if (pAmb != NULL) {
+        int ambId = mLightSetData[id].idxAmbLight;
+
+        if (ambId < 0) {
+            pAmb->r = pAmb->g = pAmb->b = pAmb->a = 255;
+        } else {
+            *pAmb = mAmbLightObj[ambId];
+        }
+    }
+
+    if (mCurrentLightSetIdx == id) {
+        if (pDiffColorMask != NULL) {
+            *pDiffColorMask = mCurrentMaskDiffColor;
+        }
+
+        if (pDiffAlphaMask != NULL) {
+            *pDiffAlphaMask = mCurrentMaskDiffAlpha;
+        }
+
+        if (pSpecColorMask != NULL) {
+            *pSpecColorMask = mCurrentMaskSpecColor;
+        }
+
+        if (pSpecAlphaMask != NULL) {
+            *pSpecAlphaMask = mCurrentMaskSpecAlpha;
+        }
+
+        return;
+    }
+
+    LightSetData &rData = mLightSetData[id];
+
+    mCurrentMaskDiffColor = 0;
+    mCurrentMaskDiffAlpha = 0;
+
+    mCurrentMaskSpecColor = 0;
+    mCurrentMaskSpecAlpha = 0;
+
+    mCurrentLightSetIdx = id;
+
+    for (u32 i = 0; i < NUM_LIGHT_IN_LIGHT_SET; i++) {
+        s8 lightId = rData.idxLight[i];
+        if (lightId < 0) {
+            continue;
+        }
+
+        if (!mLightObj[lightId].IsEnable()) {
+            continue;
+        }
+
+        s8 *pLoaded = std::find(mLoadedLightIdx, mLoadedLightIdx + NUM_LIGHT_IN_LIGHT_SET, lightId);
+
+        GXLightID idFlag;
+
+        if (pLoaded == mLoadedLightIdx + NUM_LIGHT_IN_LIGHT_SET) {
+            pLoaded = std::find(mLoadedLightIdx, mLoadedLightIdx + NUM_LIGHT_IN_LIGHT_SET, -1);
+
+            if (pLoaded != mLoadedLightIdx + NUM_LIGHT_IN_LIGHT_SET) {
+                idFlag = static_cast<GXLightID>(1 << std::distance(mLoadedLightIdx, pLoaded));
+
+                GXLoadLightObjImm(mLightObj[lightId], idFlag);
+                *pLoaded = lightId;
+            } else {
+                u32 j;
+
+                for (j = 0; j < NUM_LIGHT_IN_LIGHT_SET; j++) {
+                    s8 *pResult =
+                        std::find(rData.idxLight, rData.idxLight + NUM_LIGHT_IN_LIGHT_SET, mLoadedLightIdx[j]);
+
+                    if (pResult == rData.idxLight + NUM_LIGHT_IN_LIGHT_SET) {
+                        break;
+                    }
+                }
+
+                idFlag = static_cast<GXLightID>(1 << j);
+
+                GXLoadLightObjImm(mLightObj[lightId], idFlag);
+                mLoadedLightIdx[j] = lightId;
+            }
+
+        } else {
+            idFlag = static_cast<GXLightID>(1 << std::distance(mLoadedLightIdx, pLoaded));
+        }
+
+        if (mLightObj[lightId].IsSpecularLight()) {
+            if (mLightObj[lightId].IsColorEnable()) {
+                mCurrentMaskSpecColor |= idFlag;
+            }
+
+            if (mLightObj[lightId].IsAlphaEnable()) {
+                mCurrentMaskSpecAlpha |= idFlag;
+            }
+        } else {
+            if (mLightObj[lightId].IsColorEnable()) {
+                mCurrentMaskDiffColor |= idFlag;
+            }
+
+            if (mLightObj[lightId].IsAlphaEnable()) {
+                mCurrentMaskDiffAlpha |= idFlag;
+            }
+        }
+    }
+
+    if (pDiffColorMask != NULL) {
+        *pDiffColorMask = mCurrentMaskDiffColor;
+    }
+
+    if (pDiffAlphaMask != NULL) {
+        *pDiffAlphaMask = mCurrentMaskDiffAlpha;
+    }
+
+    if (pSpecColorMask != NULL) {
+        *pSpecColorMask = mCurrentMaskSpecColor;
+    }
+
+    if (pSpecAlphaMask != NULL) {
+        *pSpecAlphaMask = mCurrentMaskSpecAlpha;
+    }
+}
+
+/******************************************************************************
+ *
+ * CameraMtxState
+ *
+ ******************************************************************************/
+class CameraMtxState {
+public:
+    CameraMtxState();
+
+    void SetCameraProjMtx(const Camera &rCam, int id, bool view);
+
+    const math::MTX34* GetInvCameraMtxPtr() const {
+        if (!(mFlag & FLAG_INV_MTX_READY)) {
+            math::MTX34Inv(&mInvCurrentCameraMtx, GetCameraMtxPtr());
+            mFlag |= FLAG_INV_MTX_READY;
+        }
+
+        return &mInvCurrentCameraMtx;
+    }
+
+    const math::MTX34* GetCameraMtxPtr() const {
+        return &mCameraMtx[mViewIdx];
+    }
+    const math::MTX34* GetCameraMtxPtr(int id) const {
+        if (id < NUM_CAMERA && id >= 0) {
+            return &mCameraMtx[id];
+        }
+
+        return NULL;
+    }
+
+    const math::MTX44 *GetProjectionMtxPtr() const {
+        return &mProjMtx[mViewIdx];
+    }
+    const math::MTX44 *GetProjectionMtxPtr(int id) const {
+        if (id < NUM_CAMERA && id >= 0) {
+            return &mProjMtx[id];
+        }
+
+        return NULL;
+    }
+
+    const math::MTX34* GetProjectionTexMtxPtr() const {
+        return &mProjTexMtx[mViewIdx];
+    }
+    const math::MTX34* GetProjectionTexMtxPtr(int id) const {
+        if (id < NUM_CAMERA && id >= 0) {
+            return &mProjTexMtx[id];
+        }
+
+        return NULL;
+    }
+
+    const math::MTX34* GetEnvironmentTexMtxPtr() const {
+        return &mEnvTexMtx[mViewIdx];
+    }
+
+private:
+    enum Flag {
+        FLAG_INV_MTX_READY = (1 << 0),
+    };
+
+private:
+    mutable u16 mFlag;                        // at 0x0
+    u16 mViewIdx;                             // at 0x2
+    mutable math::MTX34 mInvCurrentCameraMtx; // at 0x4
+    math::MTX34 mCameraMtx[NUM_CAMERA];       // at 0x34
+    math::MTX44 mProjMtx[NUM_CAMERA];         // at 0x634
+    math::MTX34 mProjTexMtx[NUM_CAMERA];      // at 0xE34
+    math::MTX34 mEnvTexMtx[NUM_CAMERA];       // at 0x1434
+};
+
+CameraMtxState sCameraMtxState;
+
+CameraMtxState::CameraMtxState() : mFlag(0), mViewIdx(0) {
+    math::MTX34Identity(&mInvCurrentCameraMtx);
+
+    for (u32 i = 0; i < NUM_CAMERA; i++) {
+        math::MTX34Identity(&mCameraMtx[i]);
+        math::MTX44Identity(&mProjMtx[i]);
+        math::MTX34Identity(&mProjTexMtx[i]);
+        math::MTX34Identity(&mEnvTexMtx[i]);
+    }
+}
+
+void CameraMtxState::SetCameraProjMtx(const Camera &rCam, int id, bool view) {
+    if (id >= NUM_CAMERA || id < 0) {
+        return;
+    }
+
+    rCam.GetCameraMtx(&mCameraMtx[id]);
+    rCam.GetProjectionMtx(&mProjMtx[id]);
+    rCam.GetProjectionTexMtx(&mProjTexMtx[id]);
+    rCam.GetEnvironmentTexMtx(&mEnvTexMtx[id]);
+
+    if (view) {
+        mViewIdx = static_cast<u16>(id);
+        mFlag &= ~FLAG_INV_MTX_READY;
+    }
+}
+
+/******************************************************************************
+ *
+ * Render mode
+ *
+ ******************************************************************************/
+GXRenderModeObj sRenderMode;
+
+/******************************************************************************
+ *
+ * Misc
+ *
+ ******************************************************************************/
+class Misc {
+public:
+    Misc() : mValidFlag(0), mbZCompLoc(FALSE) {}
+
+    void Invalidate() {
+        InvalidateZCompLoc();
+    }
+
+    void InvalidateZCompLoc() {
+        mValidFlag &= ~FLAG_ZCOMPLOC;
+    }
+
+    void GXSetZCompLoc(GXBool beforeTex) {
+        if (!(mValidFlag & FLAG_ZCOMPLOC) || mbZCompLoc != beforeTex) {
+            mValidFlag |= FLAG_ZCOMPLOC;
+            mbZCompLoc = beforeTex;
+
+            ::GXSetZCompLoc(beforeTex);
+            sSyncGX.Set();
+        }
+    }
+
+private:
+    enum ValidFlag {
+        FLAG_ZCOMPLOC = (1 << 0),
+    };
+
+private:
+    u32 mValidFlag;    // at 0x0
+    GXBool mbZCompLoc; // at 0x4
+};
+
+Misc sMisc;
+
+} // namespace
+
+/******************************************************************************
+ *
+ * G3DState
+ *
+ ******************************************************************************/
+
+void LoadResMatMisc(const ResMatMisc misc) {
+    if (!misc.IsValid()) {
+        return;
+    }
+
+    sMisc.GXSetZCompLoc(misc.GXGetZCompLoc());
+}
+
+void LoadResTexObj(const ResTexObj texObj) {
+    if (!texObj.IsValid()) {
+        return;
+    }
+
+    sTex.LoadResTexObj(texObj);
+    sSyncGX.Set();
+}
+
+void LoadResTlutObj(const ResTlutObj tlutObj) {
+    if (!tlutObj.IsValid()) {
+        return;
+    }
+
+    sTlut.LoadResTlutObj(tlutObj);
+    sSyncGX.Set();
+}
+
+void LoadResGenMode(const ResGenMode mode) {
+    if (!mode.IsValid()) {
+        return;
+    }
+
+    sGenMode2.SetResGenMode(mode);
+}
+
+void LoadResTev(const ResTev tev) {
+    if (!tev.IsValid()) {
+        return;
+    }
+
+    if (sTev.IsTevEqual(tev)) {
+        return;
+    }
+
+    sGenMode2.LoadBP();
+    tev.CallDisplayList(sSyncGX.Get());
+
+    sTexCoordScale.UpdateTable(tev);
+    sTexCoordScale.LoadTexCoordScale(sGenMode2.GXGetNumTexGens());
+}
+
+void LoadResMatPix(const ResMatPix pix) {
+    if (!pix.IsValid()) {
+        return;
+    }
+
+    sGenMode2.LoadBP();
+    pix.CallDisplayList(sSyncGX.Get());
+}
+
+void LoadResMatTevColor(const ResMatTevColor color) {
+    if (!color.IsValid()) {
+        return;
+    }
+
+    sGenMode2.LoadBP();
+    color.CallDisplayList(sSyncGX.Get());
+}
+
+void LoadResMatIndMtxAndScale(const ResMatIndMtxAndScale ind) {
+    if (!ind.IsValid()) {
+        return;
+    }
+
+    sGenMode2.LoadBP();
+    ind.CallDisplayList(sGenMode2.GXGetNumIndStages(), sSyncGX.Get());
+}
+
+void LoadResMatIndMtxAndScale(const ResMatIndMtxAndScale ind, IndMtxOp &rOp) {
+    if (!ind.IsValid()) {
+        return;
+    }
+
+    LoadResMatIndMtxAndScale(ind);
+
+    IndTexMtxInfo info(ind);
+    rOp(&info);
+    info.FifoSend();
+}
+
+void LoadResMatChan(
+    const ResMatChan chan, u32 maskDiffColor, u32 maskDiffAlpha, u32 maskSpecColor, u32 maskSpecAlpha, GXColor amb,
+    bool lightOff
+) {
+    if (!chan.IsValid()) {
+        return;
+    }
+
+    {
+        const Chan &r = chan.ref().chan[0];
+
+        if (r.flag & Chan::FLAG_MAT_COLOR_ENABLE) {
+            if (r.flag & Chan::FLAG_MAT_ALPHA_ENABLE) {
+                // @bug Color+Alpha channel is GX_COLOR0A0
+                fifo::GDSetChanMatColor(GX_COLOR0, r.matColor);
+            } else {
+                fifo::GDSetChanMatColor(GX_COLOR0, r.matColor);
+            }
+        } else if (r.flag & Chan::FLAG_MAT_ALPHA_ENABLE) {
+            // @bug Alpha channel is GX_ALPHA0
+            fifo::GDSetChanMatColor(GX_COLOR0, r.matColor);
+        }
+
+        GXColor ambColor;
+        ambColor.r = 0.5f + (amb.r * r.ambColor.r) * (1.0f / 255.0f);
+        ambColor.g = 0.5f + (amb.g * r.ambColor.g) * (1.0f / 255.0f);
+        ambColor.b = 0.5f + (amb.b * r.ambColor.b) * (1.0f / 255.0f);
+        ambColor.a = 0.5f + (amb.a * r.ambColor.a) * (1.0f / 255.0f);
+
+        if (r.flag & Chan::FLAG_AMB_COLOR_ENABLE) {
+            if (r.flag & Chan::FLAG_AMB_ALPHA_ENABLE) {
+                // @bug Color+Alpha channel is GX_COLOR0A0
+                fifo::GDSetChanAmbColor(GX_COLOR0, ambColor);
+            } else {
+                fifo::GDSetChanAmbColor(GX_COLOR0, ambColor);
+            }
+        } else if (r.flag & Chan::FLAG_AMB_ALPHA_ENABLE) {
+            // @bug Alpha channel is GX_ALPHA0
+            fifo::GDSetChanAmbColor(GX_COLOR0, ambColor);
+        }
+
+        if (lightOff) {
+            if (r.flag & Chan::FLAG_CTRL_COLOR_ENABLE) {
+                fifo::GDSetChanCtrlLightOff(GX_COLOR0, r.paramChanCtrlC, maskDiffColor);
+            }
+
+            if (r.flag & Chan::FLAG_CTRL_ALPHA_ENABLE) {
+                fifo::GDSetChanCtrlLightOff(GX_ALPHA0, r.paramChanCtrlA, maskDiffAlpha);
+            }
+        } else {
+            if (r.flag & Chan::FLAG_CTRL_COLOR_ENABLE) {
+                fifo::GDSetChanCtrl(GX_COLOR0, r.paramChanCtrlC, maskDiffColor);
+            }
+
+            if (r.flag & Chan::FLAG_CTRL_ALPHA_ENABLE) {
+                fifo::GDSetChanCtrl(GX_ALPHA0, r.paramChanCtrlA, maskDiffAlpha);
+            }
+        }
+    }
+
+    {
+        if (sGenMode2.GXGetNumChans() == 2) {
+            const Chan &r = chan.ref().chan[1];
+
+            if (r.flag & Chan::FLAG_MAT_COLOR_ENABLE) {
+                if (r.flag & Chan::FLAG_MAT_ALPHA_ENABLE) {
+                    // @bug Color+Alpha channel is GX_COLOR1A1
+                    fifo::GDSetChanMatColor(GX_COLOR1, r.matColor);
+                } else {
+                    fifo::GDSetChanMatColor(GX_COLOR1, r.matColor);
+                }
+            } else if (r.flag & Chan::FLAG_MAT_ALPHA_ENABLE) {
+                // @bug Alpha channel is GX_ALPHA1
+                fifo::GDSetChanMatColor(GX_COLOR1, r.matColor);
+            }
+
+            if (r.flag & Chan::FLAG_AMB_COLOR_ENABLE) {
+                if (r.flag & Chan::FLAG_AMB_ALPHA_ENABLE) {
+                    // @bug Color+Alpha channel is GX_COLOR1A1
+                    fifo::GDSetChanAmbColor(GX_COLOR1, r.ambColor);
+                } else {
+                    fifo::GDSetChanAmbColor(GX_COLOR1, r.ambColor);
+                }
+            } else if (r.flag & Chan::FLAG_AMB_ALPHA_ENABLE) {
+                // @bug Alpha channel is GX_ALPHA1
+                fifo::GDSetChanAmbColor(GX_COLOR1, r.ambColor);
+            }
+
+            if (lightOff) {
+                if (r.flag & Chan::FLAG_CTRL_COLOR_ENABLE) {
+                    fifo::GDSetChanCtrlLightOff(GX_COLOR1, r.paramChanCtrlC, maskSpecColor);
+                }
+
+                if (r.flag & Chan::FLAG_CTRL_ALPHA_ENABLE) {
+                    fifo::GDSetChanCtrlLightOff(GX_ALPHA1, r.paramChanCtrlA, maskSpecAlpha);
+                }
+            } else {
+                if (r.flag & Chan::FLAG_CTRL_COLOR_ENABLE) {
+                    fifo::GDSetChanCtrl(GX_COLOR1, r.paramChanCtrlC, maskSpecColor);
+                }
+
+                if (r.flag & Chan::FLAG_CTRL_ALPHA_ENABLE) {
+                    fifo::GDSetChanCtrl(GX_ALPHA1, r.paramChanCtrlA, maskSpecAlpha);
+                }
+            }
+        } else {
+            fifo::GDSetChanCtrl(GX_COLOR1, 0, 0);
+            fifo::GDSetChanCtrl(GX_ALPHA1, 0, 0);
+        }
+    }
+
+    sGenMode2.LoadXF();
+}
+
+void LoadResMatTexCoordGen(const ResMatTexCoordGen gen) {
+    if (!gen.IsValid()) {
+        return;
+    }
+
+    gen.CallDisplayList(sGenMode2.GXGetNumTexGens(), sSyncGX.Get());
+    sGenMode2.LoadXF();
+}
+
+void LoadResTexSrt(const ResTexSrt srt) {
+    math::MTX34 mtx;
+
+    for (u32 i = 0; i < ResTexSrtData::NUM_OF_TEXTURE; i++) {
+        if (srt.IsExist(i)) {
+            bool ident = true;
+            const TexMtxEffect &rEffect = srt.ref().effect[i];
+
+            math::MTX34Identity(&mtx);
+
+            if (rEffect.map_mode != 0) {
+                sScnDependentTexMtxFuncTable.Calc(rEffect.map_mode, &mtx, rEffect.ref_camera, rEffect.ref_light);
+
+                sPreTexMtxState.SetFuncType(i, sScnDependentTexMtxFuncTable.GetFuncType(rEffect.map_mode));
+
+                ident = false;
+            } else {
+                sPreTexMtxState.SetFuncType(i, SCNDEPENDENT_TEXMTX_FUNCTYPE_TEXMTX_NOT_EXIST);
+            }
+
+            if (!srt.IsIdentity(i)) {
+                if (ident) {
+                    if (!(rEffect.misc_flag & TexMtxEffect::FLAG_IDENT)) {
+                        ident = false;
+
+                        math::MTX34Copy(&mtx, static_cast<const math::MTX34* >(&rEffect.effectMtx));
+                    }
+                } else {
+                    math::MTX34Mult(&mtx, static_cast<const math::MTX34* >(&rEffect.effectMtx), &mtx);
+                }
+
+                if (rEffect.map_mode == 0) {
+                    CalcTexMtx(&mtx, ident, srt.ref().texSrt[i], srt.GetTexSrtFlag(i), srt.GetTexMtxMode());
+                } else {
+                    math::MTX34 srtMtx;
+                    CalcTexMtx(&srtMtx, true, srt.ref().texSrt[i], srt.GetTexSrtFlag(i), srt.GetTexMtxMode());
+
+                    std::swap(srtMtx._02, srtMtx._03);
+                    std::swap(srtMtx._12, srtMtx._13);
+
+                    math::MTX34Mult(&mtx, &srtMtx, &mtx);
+                }
+
+                ident = false;
+            }
+
+            if (ident) {
+                if (!sPostTexMtx.IsIdentity(i)) {
+                    math::MTX34 identMtx;
+
+                    sPostTexMtx.SetIdentity(i);
+                    math::MTX34Identity(&identMtx);
+
+                    GXLoadTexMtxImm(identMtx, i * 3 + GX_PTTEXMTX0, GX_MTX_3x4);
+                }
+            } else {
+                sPostTexMtx.ResetIdentity(i);
+                GXLoadTexMtxImm(mtx, i * 3 + GX_PTTEXMTX0, GX_MTX_3x4);
+            }
+
+        } else {
+            sPreTexMtxState.SetFuncType(i, SCNDEPENDENT_TEXMTX_FUNCTYPE_TEXMTX_NOT_EXIST);
+        }
+    }
+}
+
+void LoadResShpPrePrimitive(const ResShp shp) {
+    if (!shp.IsValid()) {
+        return;
+    }
+
+    sTexCoordScale.LoadTexCoordScale(sGenMode2.GXGetNumTexGens());
+    sGenMode2.LoadXF();
+    shp.CallPrePrimitiveDisplayList(sSyncGX.Get(), sShp.IsCacheEqual(shp.ref().cache));
+}
+
+void LoadResShpPrimitive(const ResShp shp, const math::MTX34* pViewPos, const math::MTX34* pViewNrm) {
+    if (!shp.IsValid()) {
+        return;
+    }
+
+    sTexCoordScale.LoadTexCoordScale(sGenMode2.GXGetNumTexGens());
+
+    int id = shp.ref().curMtxIdx;
+    bool envelope = (id & ResShpData::ID_FLAG_ENVELOPE) != 0;
+
+    if (!envelope) {
+        if (pViewPos != NULL) {
+            GXLoadPosMtxImm(*pViewPos, GX_PNMTX0);
+
+            if (shp.ExistVtxDesc(GX_VA_NRM)) {
+                if (pViewNrm != NULL) {
+                    GXLoadNrmMtxImm(*pViewNrm, GX_PNMTX0);
+                } else {
+                    GXLoadNrmMtxImm(*pViewPos, GX_PNMTX0);
+                }
+            }
+        } else {
+            GXLoadPosMtxIndx(id, GX_PNMTX0);
+
+            if (shp.ExistVtxDesc(GX_VA_NRM)) {
+                GXLoadNrmMtxIndx3x3(id, GX_PNMTX0);
+            }
+        }
+
+        sPreTexMtxState.SetCurrentMtx(id);
+    } else {
+        sCurrMtx.SetCurrMtx();
+    }
+
+    sGenMode2.LoadXF();
+    shp.CallPrimitiveDisplayList(sSyncGX.Get());
+
+    if (envelope) {
+        sCurrMtx.Invalidate();
+    }
+}
+
+void SetViewPosNrmMtxArray(
+    const math::MTX34* pViewPosMtxArray, const math::MTX33* pViewNrmMtxArray, const math::MTX34* pViewEnvTexMtxArray
+) {
+    sPosNrmArrayState.SetViewPosNrmMtxArray(pViewPosMtxArray, pViewNrmMtxArray, pViewEnvTexMtxArray);
+}
+
+const math::MTX33* GetViewNrmMtxPtr(u32 id) {
+    return sPosNrmArrayState.GetViewNrmMtxPtr(id);
+}
+
+void SetScnDependentTexMtxFunc(u32 id, ScnDependentTexMtxFuncPtr func, ScnDependentTexMtxFuncType type) {
+    sScnDependentTexMtxFuncTable.SetFunc(id, func, type);
+}
+
+bool GetScnDependentTexMtxFunc(u32 id, ScnDependentTexMtxFuncPtr *pFunc, ScnDependentTexMtxFuncType *pType) {
+    return sScnDependentTexMtxFuncTable.GetFunc(id, pFunc, pType);
+}
+namespace {
+
+IndMtxOpStd IndMtxOpDefault;
+IndMtxOp *pG3DStateIndMtxOp = &IndMtxOpDefault;
+
+} // namespace
+
+IndMtxOp *GetIndMtxOp() {
+    return pG3DStateIndMtxOp;
+}
+
+void SetFog(const Fog fog, int id) {
+    sFogState.SetFog(fog, id);
+}
+
+void LoadFog(int id) {
+    sFogState.LoadFog(id);
+}
+
+void SetLightSetting(const LightSetting &rSetting) {
+    sLightState.SetLightSetting(rSetting);
+}
+
+void SetLightObj(const LightObj &rObj, int id) {
+    sLightState.SetLightObj(rObj, id);
+}
+
+const LightObj *GetLightObj(int id) {
+    return sLightState.GetLightObj(id);
+}
+
+void SetAmbLightObj(const AmbLightObj &rObj, int id) {
+    sLightState.SetAmbLightObj(rObj, id);
+}
+
+void LoadLightSet(
+    int id, u32 *pDiffColorMask, u32 *pDiffAlphaMask, u32 *pSpecColorMask, u32 *pSpecAlphaMask, AmbLightObj *pAmb
+) {
+    sLightState.LoadLightSet(id, pDiffColorMask, pDiffAlphaMask, pSpecColorMask, pSpecAlphaMask, pAmb);
+}
+
+void LoadLightSet(int id, u32 *pDiffMask, u32 *pSpecMask, AmbLightObj *pAmb) {
+    u32 diffAlphaMask, specAlphaMask;
+
+    sLightState.LoadLightSet(id, pDiffMask, &diffAlphaMask, pSpecMask, &specAlphaMask, pAmb);
+
+    if (pDiffMask != NULL) {
+        *pDiffMask |= diffAlphaMask;
+    }
+
+    if (pSpecMask != NULL) {
+        *pSpecMask |= specAlphaMask;
+    }
+}
+
+void SetCameraProjMtx(const Camera &rCam, int id, bool view) {
+    sCameraMtxState.SetCameraProjMtx(rCam, id, view);
+}
+
+const math::MTX34* GetCameraMtxPtr() {
+    return sCameraMtxState.GetCameraMtxPtr();
+}
+
+const math::MTX34* GetInvCameraMtxPtr() {
+    return sCameraMtxState.GetInvCameraMtxPtr();
+}
+
+const math::MTX34* GetCameraMtxPtr(int id) {
+    return sCameraMtxState.GetCameraMtxPtr(id);
+}
+
+const math::MTX34* GetProjectionTexMtxPtr() {
+    return sCameraMtxState.GetProjectionTexMtxPtr();
+}
+
+const math::MTX34* GetProjectionTexMtxPtr(int id) {
+    return sCameraMtxState.GetProjectionTexMtxPtr(id);
+}
+
+const math::MTX34* GetEnvironmentTexMtxPtr() {
+    return sCameraMtxState.GetEnvironmentTexMtxPtr();
+}
+
+void SetRenderModeObj(const GXRenderModeObj &rObj) {
+    sRenderMode = rObj;
+}
+
+const GXRenderModeObj *GetRenderModeObj() {
+    return &sRenderMode;
+}
+
+void Invalidate(u32 flag) {
+    if (flag & INVALIDATE_TEX) {
+        sTex.Invalidate();
+        sTexCoordScale.Invalidate();
+    }
+
+    if (flag & INVALIDATE_TLUT) {
+        sTlut.Invalidate();
+    }
+
+    if (flag & INVALIDATE_TEV) {
+        sTexCoordScale.Invalidate();
+        sTev.Invalidate();
+    }
+
+    if (flag & INVALIDATE_GENMODE) {
+        sGenMode2.Invalidate();
+    }
+
+    if (flag & INVALIDATE_SHP) {
+        sShp.Invalidate();
+    }
+
+    if (flag & INVALIDATE_CURRMTX) {
+        sCurrMtx.Invalidate();
+    }
+
+    if (flag & INVALIDATE_TEXMTX) {
+        sPreTexMtxState.Invalidate();
+        sPostTexMtx.Invalidate();
+    }
+
+    if (flag & INVALIDATE_MISC) {
+        sMisc.Invalidate();
+    }
+
+    if (flag & INVALIDATE_FOG) {
+        sFogState.Invalidate();
+    }
+
+    if (flag & INVALIDATE_LIGHT) {
+        sLightState.Invalidate();
+    }
+
+    if (flag & INVALIDATE_POSMTX) {
+        sPosNrmArrayState.Invalidate();
+    }
+
+    sSyncGX.Invalidate();
+}
+
+/******************************************************************************
+ *
+ * IndMtxOpStd
+ *
+ ******************************************************************************/
+IndMtxOpStd::IndMtxOpStd() {
+    math::MTX34Identity(&mIndMtx[GX_ITM_0 - 1]);
+    math::MTX34Identity(&mIndMtx[GX_ITM_1 - 1]);
+    math::MTX34Identity(&mIndMtx[GX_ITM_2 - 1]);
+
+    mIsValidMtx[GX_ITM_0 - 1] = mIsValidMtx[GX_ITM_1 - 1] = mIsValidMtx[GX_ITM_2 - 1] = false;
+
+    PADDING_0x7 = 0;
+}
+
+void IndMtxOpStd::SetNrmMapMtx(
+    GXIndTexMtxID id, const math::VEC3 *pLightVec, const math::MTX34* pNrmMtx, ResMatMiscData::IndirectMethod method
+) {
+    if (id >= GX_ITM_0 && id <= GX_ITM_2 && method != ResMatMiscData::WARP && method != ResMatMiscData::FUR) {
+        u32 i = id - GX_ITM_0;
+        mIsValidMtx[i] = true;
+
+        if (pLightVec != NULL) {
+            mIndMtx[i]._00 = 0.5f * -pLightVec->x;
+            mIndMtx[i]._01 = 0.5f * -pLightVec->y;
+            mIndMtx[i]._02 = 0.5f * -pLightVec->z;
+
+            if (method == ResMatMiscData::NORMAL_MAP_SPECULAR) {
+                math::VEC3 H(pLightVec->x, pLightVec->y, pLightVec->z - 1.0f);
+                math::VEC3Normalize(&H, &H);
+
+                mIndMtx[i]._10 = 0.5f * -H.x;
+                mIndMtx[i]._11 = 0.5f * -H.y;
+                mIndMtx[i]._12 = 0.5f * -H.z;
+            } else {
+                mIndMtx[i]._10 = mIndMtx[i]._11 = mIndMtx[i]._12 = 0.0f;
+            }
+
+            math::MTX34Mult(&mIndMtx[i], &mIndMtx[i], pNrmMtx);
+        } else {
+            math::MTX34Zero(&mIndMtx[i]);
+        }
+    }
+}
+
+void IndMtxOpStd::Reset() {
+    math::MTX34Identity(&mIndMtx[GX_ITM_0 - 1]);
+    math::MTX34Identity(&mIndMtx[GX_ITM_1 - 1]);
+    math::MTX34Identity(&mIndMtx[GX_ITM_2 - 1]);
+
+    mIsValidMtx[GX_ITM_0 - 1] = mIsValidMtx[GX_ITM_1 - 1] = mIsValidMtx[GX_ITM_2 - 1] = false;
+}
+
+void IndMtxOpStd::operator()(IndTexMtxInfo *pInfo) {
+    if (mIsValidMtx[GX_ITM_0 - 1]) {
+        pInfo->SetMtx(GX_ITM_0, mIndMtx[GX_ITM_0 - 1]);
+    }
+
+    if (mIsValidMtx[GX_ITM_1 - 1]) {
+        pInfo->SetMtx(GX_ITM_1, mIndMtx[GX_ITM_1 - 1]);
+    }
+
+    if (mIsValidMtx[GX_ITM_2 - 1]) {
+        pInfo->SetMtx(GX_ITM_2, mIndMtx[GX_ITM_2 - 1]);
+    }
+}
+
+} // namespace G3DState
 } // namespace g3d
 } // namespace nw4r
-
-// Absorbed data for g3d_state: sdata, rodata, bss, sbss
-// sdata 0x80663468 (8) + rodata 0x8051D660 (48) + bss/sbss pads to reach retail sizes
-extern "C" const char sIndMtxOpStdInstance[];
-extern "C" u32 lbl_eu_80663468 = 0xFFFFFFFF;
-// name-guess: .sdata pointer at 0x8066346C, loaded by G3DState::GetIndMtxOp
-// and initialized with sIndMtxOpStdInstance.
-extern "C" u32 sIndMtxOp = (u32)sIndMtxOpStdInstance;
-// name-guess: 0x30-byte .rodata matrix concatenated after the environment
-// transform in ScnDependentMtxFunc::EnvironmentMapping.
-extern "C" const unsigned char sEnvMapMtx[48] = {0x3F,0x00,0x00,0x00, 0x00,0x00,0x00,0x00, 0x00,0x00,0x00,0x00, 0x3F,0x00,0x00,0x00, 0x00,0x00,0x00,0x00, 0xBF,0x00,0x00,0x00, 0x00,0x00,0x00,0x00, 0x3F,0x00,0x00,0x00, 0x00,0x00,0x00,0x00, 0x00,0x00,0x00,0x00, 0x00,0x00,0x00,0x00, 0x3F,0x80,0x00,0x00};
-// Retail bss 0x55E0 (21984) -- pad from end of actual bss symbols
-// (0x44D8) to reach retail size; sbss 0x20 via 8 small u32s.
-__declspec(align(8)) unsigned char bss_pad_g3d_state_bss[0x1108];

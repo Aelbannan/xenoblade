@@ -102,7 +102,7 @@ bool TextWriterBase<T>::CalcLineRectImpl(Rect* pRect, const T** ppStr,
                                          int len) {
     const T* pStrBegin = *ppStr;
     const T* pStrEnd = pStrBegin + len;
-    bool useLimit = mWidthLimit < NW4R_MATH_FLT_MAX;
+    const bool useLimit = mWidthLimit < NW4R_MATH_FLT_MAX;
 
     PrintContext<T> context = {
         this,     // writer
@@ -114,7 +114,7 @@ bool TextWriterBase<T>::CalcLineRectImpl(Rect* pRect, const T** ppStr,
     bool overLimit = false;
 
     const T* pPrevStream = NULL;
-    Rect prevRect(0.0f, 0.0f, 0.0f, 0.0f);
+    Rect prevRect;
 
     CharStrmReader reader = GetFont()->GetCharStrmReader();
 
@@ -141,7 +141,7 @@ bool TextWriterBase<T>::CalcLineRectImpl(Rect* pRect, const T** ppStr,
                 PrintContext<T> context2 = context;
                 TextWriterBase<T> clone(*this);
 
-                Rect r(0.0f, 0.0f, 0.0f, 0.0f);
+                Rect r;
                 context2.writer = &clone;
                 mTagProcessor->CalcRect(&r, ch, &context2);
 
@@ -284,7 +284,7 @@ template <typename T> f32 TextWriterBase<T>::PrintImpl(const T* pStr, int len, b
             if (useLimit && ch != '\n' && pPrevStream != pPrevNewLine) {
                 PrintContext<T> context2 = context;
                 TextWriterBase<T> clone(*this);
-                Rect rect(0.0f, 0.0f, 0.0f, 0.0f);
+                Rect rect;
 
                 context2.writer = &clone;
                 oper = mTagProcessor->CalcRect(&rect, ch, &context2);
@@ -305,7 +305,7 @@ template <typename T> f32 TextWriterBase<T>::PrintImpl(const T* pStr, int len, b
                     int remain = len - (context.str - pStr);
                     f32 width = CalcLineWidth(context.str, remain);
 
-                    f32 offset = (textWidth - width) * 0.5f;
+                    f32 offset = (textWidth - width) / 2.0f;
                     SetCursorX(context.x + offset);
                 } else if (IsDrawFlagSet(DRAWFLAG_MASK_ALIGN_TEXT,
                                          DRAWFLAG_ALIGN_TEXT_RIGHT)) {
@@ -344,8 +344,7 @@ template <typename T> f32 TextWriterBase<T>::PrintImpl(const T* pStr, int len, b
 
                 f32 width = IsWidthFixed()
                                 ? GetFixedWidth()
-                                : (f32)GetFont()->GetCharWidth(ch) *
-                                      GetScaleH();
+                                : GetFont()->GetCharWidth(ch) * GetScaleH();
 
                 if (baseX - cursorX + space + width > mWidthLimit) {
                     ch = '\n';
@@ -360,7 +359,8 @@ template <typename T> f32 TextWriterBase<T>::PrintImpl(const T* pStr, int len, b
 
             charSpace = true;
 
-            f32 adj = -(f32)GetFont()->GetBaselinePos() * GetScaleV();
+            const Font* pFont = GetFont();
+            f32 adj = -pFont->GetBaselinePos() * GetScaleV();
             MoveCursorY(adj);
             CharWriter::Print(ch);
             SetCursorY(baseY);

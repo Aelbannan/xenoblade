@@ -17,10 +17,6 @@ LightObj::LightObj(const LightObj& rLightObj){
     detail::Copy32ByteBlocks(&mObj, &rLightObj.mObj, sizeof(GXLightObj));
 }
 
-// Default ctor defined in this TU (retail header declares it inline) so the
-// LightSetting ctor below can inline the mFlag=0 store instead of emitting a
-// call to the g3d_state definition (retail emits no call).
-inline LightObj::LightObj() : mFlag(0) {}
 LightObj& LightObj::operator=(const LightObj& rOther) {
     if (this != &rOther) {
         mFlag = rOther.mFlag;

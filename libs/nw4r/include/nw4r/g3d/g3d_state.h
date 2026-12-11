@@ -10,14 +10,6 @@
 
 #include <revolution/GX.h>
 
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-struct FogState;
-extern "C" GXRenderModeObj sRenderModeObj;
-extern "C" char sViewMtxPtrs[];
-extern "C" char sViewNrmMtx[];
-extern "C" char sViewNrmMtxDirty[8];
-extern "C" FogState sFogState;
-
 namespace nw4r {
 namespace g3d {
 

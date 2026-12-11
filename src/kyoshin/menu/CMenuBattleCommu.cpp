@@ -113,9 +113,10 @@ void CMenuBattleCommu::Init() {
         }
         res = static_cast<char*>(
             CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl90_chn_btngl_c00.tpl", 0));
-        if (res != 0) {
-            PaneSetTexPaletteByName((nw4r::lyt::Layout*)mField74, "pic_line_r00", (TPLPalette*)res);
-            PaneSetTexPaletteByName((nw4r::lyt::Layout*)mField74, "pic_line_r01", (TPLPalette*)res);
+        if (res) {
+            TPLPalette* pal = (TPLPalette*)res;
+            PaneSetTexPaletteByName((nw4r::lyt::Layout*)mField74, "pic_line_r00", pal);
+            PaneSetTexPaletteByName((nw4r::lyt::Layout*)mField74, "pic_line_r01", pal);
         }
     } else {
         char* res = static_cast<char*>(
@@ -125,9 +126,10 @@ void CMenuBattleCommu::Init() {
         }
         res = static_cast<char*>(
             CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl90_chn_btngl_r00.tpl", 0));
-        if (res != 0) {
-            PaneSetTexPaletteByName((nw4r::lyt::Layout*)mField74, "pic_line_r00", (TPLPalette*)res);
-            PaneSetTexPaletteByName((nw4r::lyt::Layout*)mField74, "pic_line_r01", (TPLPalette*)res);
+        if (res) {
+            TPLPalette* pal = (TPLPalette*)res;
+            PaneSetTexPaletteByName((nw4r::lyt::Layout*)mField74, "pic_line_r00", pal);
+            PaneSetTexPaletteByName((nw4r::lyt::Layout*)mField74, "pic_line_r01", pal);
         }
     }
 
@@ -521,16 +523,15 @@ void showBattleCommu(CMenuBattleCommu* self) {
         return;
     }
 
-    // Reuse the dead player web so MWCC recycles its register (r28), and
-    // initialize handled first (r0), count next (r5), state last (r4).
+    CBattleCommuBattleObj* battle =
+        reinterpret_cast<CBattleCommuBattleObj*>(player->mSub38);
     int handled = 0;
-    player = reinterpret_cast<CBattleCommuPlayer*>(player->mSub38);
-    s32 count =
-        reinterpret_cast<CBattleCommuBattleObj*>(player)->mCount370;
+    s32 state = battle->mState36C;
+    s32 count = battle->mCount370;
     if (count > 1) {
         count = 1;
     }
-    switch (reinterpret_cast<CBattleCommuBattleObj*>(player)->mState36C) {
+    switch (state) {
     case 1: {
         char buf[0x40];
         char* name = BdatTouchStringCell("MNU_kyeassign", "help",
@@ -586,8 +587,7 @@ void showBattleCommu(CMenuBattleCommu* self) {
         break;
     }
     case 4: {
-        CBattleCommuSub374* sub =
-            reinterpret_cast<CBattleCommuBattleObj*>(player)->mSub374;
+        CBattleCommuSub374* sub = battle->mSub374;
         if (count == 1) {
             char buf[0x40];
             u8 value = (u8)sub->mId3F28;

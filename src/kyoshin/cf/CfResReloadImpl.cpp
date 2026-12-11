@@ -153,7 +153,7 @@ extern "C" void stopReloadSound(cf::CfResReloadImpl* self, int arg2, int arg3) {
 
 // Same attribute-id resolution as stopReloadSound, forwarding the id with
 // three caller args to CfSoundMan_PauseSlotByMode. Void return.
-extern "C" void pauseReloadSound(cf::CfResReloadImpl* self, int arg2, int arg3, int arg4) {
+extern "C" void pauseReloadSound(cf::CfResReloadImpl* self, int arg2, bool arg3, int arg4) {
     s16 v = self->field_0A;
     int r = -1;
     if (v < 0) {

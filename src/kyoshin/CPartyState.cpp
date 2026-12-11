@@ -489,13 +489,7 @@ void refreshPartyHeader(CPartyState* self) {
         sprintf(buf, "%02d", (t > 0x63) ? 0x63 : t);
     }
     LayoutSetTextBoxText(self->mLayout, "txt_othval02", buf, 0);
-    u8 secs;
-    if (t > 0x3e7) {
-        secs = 0x3b;
-    } else {
-        secs = (raw >> 6) & 0x3f;
-    }
-    sprintf(buf, "%02d", secs);
+    sprintf(buf, "%02d", (t > 0x3e7) ? 0x3b : ((raw >> 6) & 0x3f));
     LayoutSetTextBoxText(self->mLayout, "txt_othval03", buf, 0);
 }
 

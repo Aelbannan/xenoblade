@@ -631,13 +631,13 @@ int NandQueueBusy() {
 
 // Build the 3-entry party snapshot saved into each slot. Missing players use
 // the static fallback record; the trailing word is the CRC16 of the snapshot.
-CfNandPartySnapshot* NandCopyParty(CfNandPartySnapshot* snapshot) {
+u16 NandCopyParty(CfNandPartySnapshot* snapshot) {
     snapshot->field_30 = 0;
     if (cf::CBattleManager::getInstance() != 0) {
         snapshot->field_30 = *(u32*)((u8*)cf::CBattleManager::getInstance() + 0x194);
     }
     CfNandPartyEntry* entry = snapshot->mEntry;
-    for (u32 i = 0; i < 3; i++) {
+    for (int i = 0; i < 3; i++) {
         void* player = cf::CfGameManager::getPlayer(i);
         if (player != 0) {
             ml::CVec3* pos = ((cf::CfObjectMove*)player)->CfObject_getPosVector();
@@ -649,8 +649,7 @@ CfNandPartySnapshot* NandCopyParty(CfNandPartySnapshot* snapshot) {
         }
         entry++;
     }
-    snapshot->field_30 = OSCalcCRC16((const u8*)snapshot, 0x34);
-    return snapshot;
+    return OSCalcCRC16((const u8*)snapshot, 0x34);
 }
 // LLM-HARNESS-END: us-8023e320
 

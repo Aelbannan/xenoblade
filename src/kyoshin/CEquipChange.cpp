@@ -792,18 +792,13 @@ void CEquipChange::OnAnim40ToSt3() {
 // Target us-80205d98: when both file handles (0x34, 0x30) are set, load the
 // retail bind data and clear the cursor-run flag 0x98.
 void CEquipChange::MaybeRebuild() {
-    if (field_34 == 0)
-        goto end;
-    if (field_30 != 0)
-        goto body;
-    goto end;
-body:
+    if (field_34 == 0 || field_30 == 0) {
+        return;
+    }
     RebuildCursorList();
     field_4C = 1;
     field_44 = 1;
     field_98 = 0;
-end:
-    ;
 }
 
 // Target us-80205df4: refresh the equip-cursor positions. Copies the 14-word

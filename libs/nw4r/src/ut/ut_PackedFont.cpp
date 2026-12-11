@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include <nw4r/ut/ut_binaryFileFormat.h>
+#include <nw4r/ut/ut_algorithm.h>
 
 #include <revolution/GX.h>
 #include <revolution/OS.h>
@@ -424,51 +425,43 @@ u32 PackedFont::GetRequireBufferSize(const void* pResource, const char* pName,
 
     const PackedFontResource* pRes =
         static_cast<const PackedFontResource*>(pResource);
-    const u8* pInfo = static_cast<const u8*>(pResource) + 0x10;
+    const u8* p = static_cast<const u8*>(pResource);
+    const u8* pInfo = p + 0x10;
     FontGlyphGroupsAcs groups;
     int count;
 
-    // Header field reads are inlined into the offset/stride expressions;
-    // MWCC CSEs the repeated reads into single lhz loads.
     u32 off1 = (pRes->field_0x1E * 2 + 0x29) & ~3u;
-    int qB = pRes->field_0x20 + 31;
-    u32 strideB = (qB / 32) * 4;
+    u32 strideB = ((pRes->field_0x20 + 31) / 32) * 4;
     u32 off2 = (off1 + pRes->field_0x20 * 4 + 3) & ~3u;
     u32 strideC = ((pRes->field_0x22 + 31) / 32) * 4;
     u32 off3 = (off2 + pRes->field_0x22 * 4 + 3) & ~3u;
-    int qD = pRes->field_0x24 + 31;
-    u32 strideD = (qD / 32) * 4;
+    u32 strideD = ((pRes->field_0x24 + 31) / 32) * 4;
     u32 off4 = (off3 + pRes->field_0x24 * 4 + 3) & ~3u;
     u32 off5 = (off4 + strideB * pRes->field_0x1E + 3) & ~3u;
     u32 off6 = (off5 + strideC * pRes->field_0x1E + 3) & ~3u;
-    const u8* p = static_cast<const u8*>(pResource);
+
     groups.field_0x0 = p;
     groups.field_0x4 = pInfo;
-    groups.field_0xC = reinterpret_cast<const u32*>(off1 + p);
-    groups.field_0x10 = reinterpret_cast<const u32*>(off2 + p);
-    groups.field_0x14 = reinterpret_cast<const u32*>(off3 + p);
-    groups.field_0x18 = off4 + p;
-    groups.field_0x1C = off5 + p;
-    groups.field_0x20 = off6 + p;
+    groups.field_0xC = reinterpret_cast<const u32*>(off1 + (u32)p);
+    groups.field_0x10 = reinterpret_cast<const u32*>(off2 + (u32)p);
+    groups.field_0x14 = reinterpret_cast<const u32*>(off3 + (u32)p);
+    groups.field_0x18 = reinterpret_cast<const u8*>(off4 + (u32)p);
     groups.field_0x24 = strideB;
     groups.field_0x28 = strideC;
     groups.field_0x2C = strideD;
+    groups.field_0x1C = reinterpret_cast<const u8*>(off5 + (u32)p);
+    groups.field_0x20 = reinterpret_cast<const u8*>(off6 + (u32)p);
 
     u32 base = CalcCopySize(groups, pName, &count);
 
     // Reserve space for `scale`-scaled glyph count (clamped to [1, B]) plus
     // the per-glyph tables. B and the sheet image size are re-read through
     // the groups struct (retail keeps only pName/groups live across call).
-    int n = (int)((f32)count * scale);
     const GlyphGroupsBlock* pBlock =
         reinterpret_cast<const GlyphGroupsBlock*>(groups.field_0x4);
     int glyphTotal = pBlock->groupBCount;
     u32 imageSize = pBlock->imageSize;
-    if (n > glyphTotal) {
-        n = glyphTotal;
-    } else if (n < 1) {
-        n = 1;
-    }
+    int n = ut::Clamp<int>(static_cast<int>((f32)count * scale), 1, glyphTotal);
 
     u32 w = (u32)n;
     u32 offA = ((w + 1) * 4 + 3) & ~3;

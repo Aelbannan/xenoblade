@@ -443,10 +443,7 @@ if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 
                 attachAnimObj(&holder->actParam, reinterpret_cast<CScnItemModel*>(holder->field_0x00),
                               holder->field_0x08, reinterpret_cast<u32>(reinterpret_cast<cf::CfObjectModel*>(&actor->move)->CfObjectModel_getAnimState()));
                 pushAnimNode(&holder->actParam, holder->field_0x04, actor->field_3F30);
-                // Pinned via the §17.6 rotate intrinsic: plain '&= ~0x800000'
-                // lets the optimizer pick a different mask encoding here.
-                holder->actParam.field_0x0C =
-                    __rlwinm(holder->actParam.field_0x0C, 0, 24, 22);
+                holder->actParam.field_0x0C &= ~0x100;
                 setAnimSubPos((CActParamAnim*)&holder->actParam, (const CActParamAnimData3*)
                     (const f32*)writeVec3f(tmpB, 0.2f, 0.0f, 0.0f));
                 holder->actParam.field_0x0C |= 0x160;
@@ -728,7 +725,7 @@ void ModelDispEquip_BuildEquipModel(CModelDispEquip* self) {
     attachAnimObj(&holder->actParam, reinterpret_cast<CScnItemModel*>(holder->field_0x00),
                   holder->field_0x08, f6);
     pushAnimNode(&holder->actParam, holder->field_0x04, f7);
-    holder->actParam.field_0x0C &= ~0x800000;
+    holder->actParam.field_0x0C &= ~0x100;
     setAnimSubPos((CActParamAnim*)&holder->actParam, (const CActParamAnimData3*)
                   (const f32*)writeVec3f(tmpB, 0.2f, 0.0f, 0.0f));
     holder->actParam.field_0x0C |= 0x160;
@@ -798,12 +795,8 @@ int CModelDispEquip::LoadModelArc(u32 param) {
         ml::FixStr<64> buf(false);
         buf.mString[0] = '\0';
         buf.mLength = 0;
-        // retail: slwi(param,20) + oris 0x7800, then rlwimi(h rot22 into bits
-        // 15..21). Keeping the insert inside the arg expression makes MWCC
-        // copy the manager handle out of r3 (mr r6) before taking &buf.
-        Tok_FormatStr(buf,
-                      __rlwimi(((u32)param << 20) | 0x78000000, h, 22, 15, 21),
-                      1, 1);
+        // Token 15: param1 = param, param2 = the column's 7-bit field at 20..26.
+        Tok_FormatStr(buf, ((u32)param << 20) | 0x78000000 | (((h >> 20) & 0x7F) << 10), 1, 1);
         int size = CDeviceFile::getFileSize(buf.mString, 1);
         if (size >= 0) {
             u32 alloc = PartyStateWin_PickAllocHandle(&ctx, (u32)size);

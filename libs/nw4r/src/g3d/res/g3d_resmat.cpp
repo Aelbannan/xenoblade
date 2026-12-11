@@ -1072,11 +1072,9 @@ bool ResMatIndMtxAndScale::GXGetIndTexMtx(GXIndTexMtxID id, math::MTX34* pMtx,
         pMtx->_02 = (1.0f / 1024.0f) * (f32)((s32)(regC << 21) >> 21);
         pMtx->_03 = 0.0f;
 
-        // Row-1 fields sit in bits 21-31: retail extracts them left-justified
-        // via rlwinm rotl(10) & top-mask before the sign-extending srawi.
-        pMtx->_10 = (1.0f / 1024.0f) * (f32)((s32)__rlwinm(regA, 10, 0, 10) >> 21);
-        pMtx->_11 = (1.0f / 1024.0f) * (f32)((s32)__rlwinm(regB, 10, 0, 10) >> 21);
-        pMtx->_12 = (1.0f / 1024.0f) * (f32)((s32)__rlwinm(regC, 10, 0, 10) >> 21);
+        pMtx->_10 = (1.0f / 1024.0f) * (f32)((s32)((regA >> GX_BP_INDMTXA_M10_SHIFT & GX_BP_INDMTXA_M10_LMASK) << 21) >> 21);
+        pMtx->_11 = (1.0f / 1024.0f) * (f32)((s32)((regB >> GX_BP_INDMTXB_M11_SHIFT & GX_BP_INDMTXB_M11_LMASK) << 21) >> 21);
+        pMtx->_12 = (1.0f / 1024.0f) * (f32)((s32)((regC >> GX_BP_INDMTXC_M12_SHIFT & GX_BP_INDMTXC_M12_LMASK) << 21) >> 21);
         pMtx->_13 = 0.0f;
 
         pMtx->_20 = 0.0f;

@@ -754,11 +754,9 @@ void CItem_refRow2(u32 unused, CItemData* self) {
         // && form: retail lowers this as beq/bge both branching forward to
         // the zero path (an || form flips the branch layout).
         if (*hp != 0 && i < 2) {
-            // Ternary keeps retail's branchy cmplw/bl/mr/mr/b/mr select;
-            // the explicit __rlwinm puts the single u16 truncation on the
-            // join path (per-arm casts emit it twice).
-            u32 rnd = (min < n) ? (u32)ml::math::mtRand(min, n) : n;
-            rnd = __rlwinm(rnd, 0, 16, 31);
+            // Ternary keeps retail's branchy cmplw/bl/mr/mr/b/mr select; the
+            // u16 local puts the single truncation on the join path.
+            u16 rnd = (min < n) ? (u32)ml::math::mtRand(min, n) : n;
             CItem_initItemImplInstances(self)->vf50(self, i, *hp);
             if (i == 1) {
                 CItem_initItemImplInstances(self)->vf68(self, i, (rnd >> 1) & 0x7FFF);
@@ -1077,9 +1075,8 @@ done:
     return result;
 }
 
-// Branchless nonzero test: (m | -m) has bit 31 set iff m != 0; the rlwinm
-// form forces retail's rotl-1/bit-31 extract instead of an srwi.
-inline u32 flagTest(u32 m) { return __rlwinm(-m | m, 1, 31, 31); }
+// Branchless nonzero test: (m | -m) has bit 31 set iff m != 0.
+inline u32 flagTest(u32 m) { return (-m | m) >> 31; }
 
 // Retail symbol is unmangled (C linkage) - the CItem_slotCnt call-site
 // reloc references the plain name.

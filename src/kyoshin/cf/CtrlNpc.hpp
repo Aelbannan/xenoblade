@@ -83,7 +83,13 @@ public:
     u8 field_C2;                   // 0xC2
     u8 field_C3;                   // 0xC3
     u16 field_C4;                  // 0xC4
-    u16 field_C6;                  // 0xC6
+    union {
+        u16 field_C6;              // 0xC6
+        struct {
+            u16 mAction : 8;       // high byte: pending action id
+            u16 mPending : 8;      // low byte: pending-move flag
+        } mActC6;
+    };
     u32 field_C8;                  // 0xC8
     u32 field_CC;                  // 0xCC
     u32 field_D0;                  // 0xD0

@@ -981,18 +981,8 @@ void CUICfManager::Move() {
     }
 
 after_flags:
-    // Retail: dual SDA load + rlwinm/rlwimi on bits 6|21, then bit 13 alone.
-    {
-        u32 g0 = gmGameFlags;
-        u32 g1 = gmGameFlags;
-        u32 bits = __rlwinm(g0, 0, 6, 6);
-        bits = __rlwimi(bits, g0, 0, 21, 21);
-        if (bits != 0) {
-            goto after_enum;
-        }
-        if (__rlwinm(g1, 0, 13, 13) != 0) {
-            goto after_enum;
-        }
+    if ((gmGameFlags & 0x02000400) != 0 || (gmGameFlags & 0x00040000) != 0) {
+        goto after_enum;
     }
     party = cf::CfGameManager::getPlayer(0);
     if (party == NULL) {

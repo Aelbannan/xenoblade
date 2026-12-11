@@ -301,11 +301,9 @@ CfObjectMove::CfObjectMove() {
     mTarget6C0 = 0;
     mField6C4 = 1;
     mField6C8 = -1;
-    u8 flags = mFlags6C9;
-    ((cf::CfFlags6C9*)&flags)->top3 = 0;   // rlwinm r0,r0,0,27,23
-    ((cf::CfFlags6C9*)&flags)->mid4 = 5;   // li r3,5; rlwimi r0,r3,1,27,30
-    ((cf::CfFlags6C9*)&flags)->b0 = 0;     // clrrwi r0,r0,1
-    mFlags6C9 = flags;
+    mMode6C9.top3 = 0;
+    mMode6C9.mid4 = 5;
+    mMode6C9.b0 = 0;
     _6CA = -1;
     field_6CC = 1;
     field_6CE = -1;
@@ -1094,13 +1092,13 @@ void CfObjectMove_initAnimTarget(cf::CfObjectMove* self) {
         }
         // Push the mode bytes to the CActParamAnim helper, then reset them
         // unless the busy bit is set.
-        int top3 = (self->mFlags6C9 >> 5) & 7;
+        int top3 = self->mMode6C9.top3;
         startAnimSlot(reinterpret_cast<CActParamAnim*>(self->mTarget[0]), self->mField6C4,
                       top3 != 0, (s8)self->mField6C8, 0);
         if ((self->unk64 & 0x8) == 0) {
             self->mField6C4 = 1;
             self->mField6C8 = -1;
-            self->mFlags6C9 &= ~0xE0;
+            self->mMode6C9.top3 = 0;
         }
     }
     if ((self->mFlags68 & 0x1000000) != 0) {
@@ -1161,8 +1159,9 @@ void CfObjectMove_initAnimTarget(cf::CfObjectMove* self) {
             ((CActParam7ECTarget*)p)->func08(1, lbl_eu_8066AF20);
         }
     }
-    if (((self->mFlags6C9 >> 3) & 0xF) != 5) {
-        reinterpret_cast<CScnItemModel*>(self->mSubObj98)->vfunc64(0);
+    u32 moveMode = self->mMode6C9.mid4;
+    if (moveMode != 5) {
+        reinterpret_cast<CScnItemModel*>(self->mSubObj98)->vfunc64(moveMode);
     }
     self->setPointEnabled((self->mFlags68 >> 11) & 1);
     if (CfObj_KindBit1(self) != 0 || CfObj_KindBit3(self) != 0) {
@@ -1700,13 +1699,9 @@ extern "C" void CfObjectMove_setMoveModeField(cf::CfObjectMove* self, u32 value)
     // Insert (value << 1) into bits 27-30 of mFlags6C9, then forward the
     // inserted nibble to the +0x98 sub-object's vtable +0x64 (tail call).
     cf::CfObjectModelSub98* target = self->mSubObj98;
-    u32 flags = __rlwimi(self->mFlags6C9, value, 1, 27, 30);
-    self->mFlags6C9 = (u8)flags;
+    self->mMode6C9.mid4 = value;
     if (target != 0) {
-        // Retail: rlwinm r4,r0,31,28,31 = (flags >> 1) & 0xF - the flag-word
-        // nibble at bits 1-4 (untouched by the 27-30 insertion), NOT the
-        // inserted field nibble ((flags >> 27) & 0xF is a different value).
-        reinterpret_cast<CScnItemModel*>(target)->vfunc64((flags >> 1) & 0xF);
+        reinterpret_cast<CScnItemModel*>(target)->vfunc64(self->mMode6C9.mid4);
     }
 }
 
@@ -1719,7 +1714,7 @@ void CfObjectMove_setAnimModeArgs(u8* obj, int a, int b, int c, int d) {
     void* target = self->mTarget[0];
     self->mField6C4 = a;
     self->mField6C8 = c;
-    self->mFlags6C9 = (u8)__rlwimi(self->mFlags6C9, b, 5, 24, 26);
+    self->mMode6C9.top3 = b;
     if (target != 0) {
         startAnimSlot(reinterpret_cast<CActParamAnim*>(target), a, b, c, d);
         if ((self->unk64 & 0x8) == 0) {
@@ -1728,7 +1723,7 @@ void CfObjectMove_setAnimModeArgs(u8* obj, int a, int b, int c, int d) {
             // Bitfield clear: MWCC emits the retail rlwinm r0,r0,0,27,23
             // directly (a plain `& ~0xE0` on the byte field folds the mask
             // to 27,31 via byte-range analysis).
-            ((cf::CfFlags6C9*)&self->mFlags6C9)->top3 = 0;
+            self->mMode6C9.top3 = 0;
         }
     }
 }
@@ -1739,7 +1734,7 @@ extern "C" void CfObjectMove_resetAnimModeArgs(cf::CfObjectMove* self) {
     // (a plain AND on the byte field folds the mask to 27,31).
     self->mField6C4 = 1;
     self->mField6C8 = -1;
-    ((cf::CfFlags6C9*)&self->mFlags6C9)->top3 = 0;
+    self->mMode6C9.top3 = 0;
 }
 
 namespace cf {
@@ -2643,8 +2638,7 @@ namespace cf {
 // (rlwimi r0,r4,0,31,31). (Old setBit6c9 method body moved verbatim onto
 // the retail unmangled name.)
 extern "C" void CfObjectMove_setFlag6C9Bit0(cf::CfObjectMove* self, unsigned long bit) {
-    unsigned char val = self->mFlags6C9;
-    self->mFlags6C9 = __rlwimi(val, bit, 0, 31, 31);
+    self->mMode6C9.b0 = bit;
 }
 } // namespace cf
 

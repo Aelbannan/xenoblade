@@ -294,6 +294,18 @@ inline void CfObjectModel_syncModelRate(cf::CfObjectModel* self, float value) {
 }
 
 namespace cf {
+    // Byte view of CfObjectMove::mFlags6C9 as bitfields (MWCC lays out the
+    // first-declared field at the MSB). top3 spans word bits 24-26; clearing
+    // it emits the retail rlwinm r0,r0,0,27,23 that CfObjectMove_setAnimModeArgs keeps (a
+    // plain byte AND folds the mask to 27,31 via range analysis). mid4 spans
+    // word bits 27-30 and b0 is word bit 31: the ctor's flag init assigns
+    // mid4 = 10 and b0 = 0, which MWCC decomposes into the retail
+    // li r3,5; rlwimi r0,r3,1,27,30; clrrwi r0,r0,1 sequence.
+    struct CfFlags6C9 {
+        u8 top3 : 3;   // word bits 24-26
+        u8 mid4 : 4;   // word bits 27-30
+        u8 b0 : 1;     // word bit 31
+    };
     //min size: 0x71c
     // The retail vtable lives in a data TU (lbl_eu_80529690); the
     // compiler-generated __vt__Q22cf12CfObjectMove reloc name would drift,
@@ -362,7 +374,10 @@ namespace cf {
         void* mTarget6C0;         // 0x6C0-0x6C3
         u32 mField6C4;           // 0x6C4-0x6C7 (CfObjectMove_resetAnimModeArgs stores 1)
         s8 mField6C8;            // 0x6C8 (CfObjectMove_resetAnimModeArgs stores -1)
-        u8 mFlags6C9;             // 0x6C9
+        union {
+            u8 mFlags6C9;         // 0x6C9
+            CfFlags6C9 mMode6C9;
+        };
         s16 _6CA;               // 0x6CA-0x6CB (ctor stores -1)
         u16 field_6CC;          // 0x6CC-0x6CD (u16 read by CfObjectMove_setModelDisplayFlag)
         s8 field_6CE;           // 0x6CE
@@ -532,18 +547,6 @@ namespace cf {
     // CfObjectModel's opaque 0xA4-0xAF pad): CfObjectMove_updateSpeedA8 reads/writes
     // field_A8 as a movement speed; CfObjectMove_tickSpeed and
     // CfObject_updateMoveRate use all three as approach-rate terms.
-    // Byte view of CfObjectMove::mFlags6C9 as bitfields (MWCC lays out the
-    // first-declared field at the MSB). top3 spans word bits 24-26; clearing
-    // it emits the retail rlwinm r0,r0,0,27,23 that CfObjectMove_setAnimModeArgs keeps (a
-    // plain byte AND folds the mask to 27,31 via range analysis). mid4 spans
-    // word bits 27-30 and b0 is word bit 31: the ctor's flag init assigns
-    // mid4 = 10 and b0 = 0, which MWCC decomposes into the retail
-    // li r3,5; rlwimi r0,r3,1,27,30; clrrwi r0,r0,1 sequence.
-    struct CfFlags6C9 {
-        u8 top3 : 3;   // word bits 24-26
-        u8 mid4 : 4;   // word bits 27-30
-        u8 b0 : 1;     // word bit 31
-    };
     // Layout of the +0xC8/+0xCC target objects CfObjectMove_ensureAnimTargets constructs and
     // initializes (ctor __ct__8005A3FC): +0x4/+0x34 receive the +0x38
     // sub-object pointer, +0x378 the slot index, +0x4F4 the owner.

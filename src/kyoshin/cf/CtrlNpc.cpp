@@ -663,10 +663,8 @@ void CtrlNpcSetupMoveAction(cf::CtrlNpc* self,
 // arms the movement sub-object (CCtrlMoveNpc at +0x30), anything else runs
 // the generic action setup.
 void CtrlNpcSetupAction(cf::CtrlNpc* self, const ml::CVec3* vec, int val, f32 scale, f32 paramB) {
-    u16 v = self->field_C6;
-    v = (u16)__rlwimi(v, (u32)val, 8, 16, 23);
     self->field_C0 = 6;
-    self->field_C6 = v;
+    self->mActC6.mAction = val;
     self->field_158 = paramB;
     self->field_BE = 1;
     if (val != 0)
@@ -1034,7 +1032,7 @@ void CtrlNpcRestartMoveTimer(cf::CtrlNpc* self) {
     self->field_16A = elapsed;
 
     self->field_BC = 0;
-    self->field_C6 = (u16)(self->field_C6 & 0xFF00);
+    self->mActC6.mPending = 0;
 
     // Travel progress through the event window, clamped to [0, 1].
     f32 ratio = (f32)((f64)(int)self->field_16A / (f64)(int)self->field_168);
@@ -1197,14 +1195,13 @@ void CtrlNpcAdvanceWaypoint(cf::CtrlNpc* self) {
     cf::CfObjectMove* obj = self->mField28;
     if (NpcCharView(obj)->field_C4 != 0 && reinterpret_cast<cf::CObjectState*>(obj)->checkStateFlags8(0x1000) != 0) {
         self->mField14 = lbl_eu_80666698;
-        self->field_C6 = (u16)((self->field_C6 & 0xFF00) | 1);
+        self->mActC6.mPending = 1;
         return;
     }
 
-    u16 c6 = self->field_C6;
-    if ((c6 & 0xFF) != 0) {
+    if (self->mActC6.mPending != 0) {
         self->mField14 = self->field_D8;
-        self->field_C6 = (u16)(c6 & 0xFF00);
+        self->mActC6.mPending = 0;
     }
 
     u32 frames = clearControllerState__Q22cf13CfGameManagerFv();
@@ -1379,7 +1376,7 @@ int CtrlNpcApproachTarget(cf::CtrlNpc* self) {
 void CtrlNpcAdvanceBehavior(cf::CtrlNpc* self) {
     if (self->field_BE == 1) {
         int armed;
-        if (((self->field_C6 >> 8) & 0xFF) != 0)
+        if (self->mActC6.mAction != 0)
             armed = CtrlNpcApproachTarget(self);
         else
             armed = NpcMove_DispatchState((cf::CCtrlMoveNpc*)self->_sub30);

@@ -21,7 +21,7 @@ extern void ADXSTM_SetEos(void*, void*);
 extern void ADXSTM_EntryEosFunc(void*, void*, void*);
 extern void ADXSTM_Seek(void*, s32);
 extern void ADXSTM_StopNw(void*);
-extern void ADXSTM_BindFileNw(void*, void*, void*, void*, u32, u32);
+extern void ADXSTM_BindFileNw(void*, void*, void*, void*, s64);
 extern void ADXSTM_Start(void*);
 extern void LSC_Stop(void*);
 extern void ADXAMP_Stop(void*);
@@ -383,8 +383,6 @@ void adxt_start_sj(ADXT_OBJ_* self, void* sj) {
 }
 
 void adxt_start_stm(ADXT_OBJ_* self, void* fname, void* sctOfst, void* sctLen, s32 numChan) {
-    u32 signExt;
-    u32 shiftVal;
     ADXSTM_SetBufSize(self->stm,
                       (u32)self->sectorSize << 11,
                       (u32)self->numSector << 11);
@@ -393,10 +391,8 @@ void adxt_start_stm(ADXT_OBJ_* self, void* fname, void* sctOfst, void* sctLen, s
     ADXSTM_Seek(*(void**)((u8*)self + 8), 0);
     ADXSTM_StopNw(*(void**)((u8*)self + 8));
     ADXSTM_ReleaseFileNw(*(void**)((u8*)self + 8));
-    signExt = (u32)(numChan >> 31) << 11;
-    shiftVal = __rlwimi(signExt, numChan, 11, 21, 31);
     ADXSTM_BindFileNw(*(void**)((u8*)self + 8), fname, sctOfst, sctLen,
-                      shiftVal, numChan << 11);
+                      (s64)numChan << 11);
     ADXSTM_Start(*(void**)((u8*)self + 8));
     adxt_start_sj(self, self->mainSj);
 }

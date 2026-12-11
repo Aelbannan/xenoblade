@@ -599,11 +599,7 @@ void CfObjectEff::updateEffect_() {
         int status = this->CfObject_checkSubReady();
         if (flagSet ^ status) {
             status = this->CfObject_checkSubReady();
-            // Re-read mChildEff after the opaque virtual calls (retail reloads
-            // the pointer), then insert the status flag into flag bit 14.
-            u16* dst = reinterpret_cast<u16*>(mChildEff);
-            // rlwimi merge of the status flag into bit 14 (retail shape).
-            dst[0] = __rlwimi(dst[0], status, 14, 17, 17);
+            mChildEff->flag4000 = status;
         }
     }
     if (mFieldA0 != nullptr && lookupWorkAtAddr(mFieldA0) == 0) {

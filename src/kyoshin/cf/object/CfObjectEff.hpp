@@ -48,8 +48,7 @@ namespace cf {
 // teardownEff__ reads only the +0x14 validity word of its u8* argument
 // (as *(u32*)(arg + 0x14)); no view struct is needed.
 
-// updateEffect_ merges the status flag into bit 14 of the child's raw u16
-// flag halfword via __rlwimi (no view struct needed).
+// updateEffect_ stores the status flag into CfObjectEffChild::flag4000.
 
 // Minimal 3-component float vector used for the position/rotation copies.
 struct CfObjectEffVec3 {

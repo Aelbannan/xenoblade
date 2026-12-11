@@ -286,13 +286,11 @@ int MPV_IsEmptyPpic(const u8 *data, int size, int flags) {
             if (cr & 0x4) {
                 /* picture_start: keep walking while it is an extension-free,
                  * single-slice picture */
-                u32 x = ((u32)(d[6] >> 7) << 24) | (u32)((d[5] >> 6) & 3);
-                if (x == 3) {
-                    addr = d + 1;
-                    consumed = (int)(addr - data);
-                    continue;
-                }
-                return 0;
+                int x = ((d[5] & 3) << 1) | ((d[6] & 0x80) >> 7);
+                if (x != 3) return 0;
+                addr = d + 1;
+                consumed = (int)(addr - data);
+                continue;
             }
             if (cr & 0x40) {
                 /* sequence_header: skip its 4-byte code and keep walking */
@@ -302,17 +300,19 @@ int MPV_IsEmptyPpic(const u8 *data, int size, int flags) {
             }
             if (cr & 0x80) {
                 /* sequence_end: region ends here if it fits */
-                if ((int)((d + 4) - data) <= size) return 1;
+                if ((int)((d + 4) - data) <= size) break;
                 return 0;
             }
             if (cr & 0x8) {
                 /* group_start: 7-byte code, but only if its extension bit is set */
                 if ((d[7] & 0x40) != 0) {
-                    if ((int)((d + 7) - data) <= size) return 1;
+                    if ((int)((d + 7) - data) <= size) break;
+                    return 0;
                 }
                 return 0;
             }
             return 0;
         }
+        return 1;
     }
 }

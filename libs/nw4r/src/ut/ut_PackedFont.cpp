@@ -654,116 +654,95 @@ void PackedFont::GetGlyph(Glyph* pGlyph, u16 charCode) const {
 
 u32 PackedFont::CalcCopySize(const FontGlyphGroupsAcs& rGroups,
                              const char* pName, int* pResult) {
+    int g;
     u32 size1 = 0;  // B-group sizes
     u32 size2 = 0;  // C-group sizes
     u32 size3 = 0;  // D-group sizes
     u32 count = 0;  // included glyph count
 
     // B groups: add the per-glyph size of every sheet that is included.
-    {
-        u32 offMask = 0;
-        int g = 0;
-        u32 offSize = 0;
-        for (; g < reinterpret_cast<const GlyphGroupsBlock*>(rGroups.field_0x4)
-                    ->groupBCount;
-             g += 0x20) {
-            u32 maskB = 0;
-            for (int i = 0;
-                 i < reinterpret_cast<const GlyphGroupsBlock*>(
-                         rGroups.field_0x4)
-                         ->glyphsPerGroup;
-                 i++) {
-                const char* pSheet = reinterpret_cast<const char*>(
-                    rGroups.field_0x0 +
-                    reinterpret_cast<const GlyphGroupsBlock*>(rGroups.field_0x4)
-                        ->nameIndices[i]);
-                if (*pName == 0 || IncludeName(pName, pSheet)) {
-                    maskB |= *(const u32*)(rGroups.field_0x18 + offMask +
-                                           ((i * rGroups.field_0x24) & ~3));
-                }
+    for (g = 0;
+         g < reinterpret_cast<const GlyphGroupsBlock*>(rGroups.field_0x4)
+                 ->groupBCount;
+         g += 32) {
+        u32 maskB = 0;
+        for (int i = 0;
+             i < reinterpret_cast<const GlyphGroupsBlock*>(rGroups.field_0x4)
+                     ->glyphsPerGroup;
+             i++) {
+            const char* pSheet = reinterpret_cast<const char*>(
+                reinterpret_cast<const GlyphGroupsBlock*>(rGroups.field_0x4)
+                    ->nameIndices[i] +
+                rGroups.field_0x0);
+            if (*pName == 0 || IncludeName(pName, pSheet)) {
+                maskB |= reinterpret_cast<const u32*>(
+                    rGroups.field_0x18 +
+                    ((i * rGroups.field_0x24) & ~3))[g >> 5];
             }
-            for (int b = 0; b < 32; b++) {
-                if ((maskB << b) & 0x80000000u) {
-                    count++;
-                    size1 += *(const u32*)(
-                        (const u8*)rGroups.field_0xC + offSize + b * 4);
-                }
+        }
+        for (int b = 0; b < 32; b++) {
+            if ((maskB << b) & 0x80000000u) {
+                count++;
+                size1 += reinterpret_cast<const u32*>(rGroups.field_0xC)[g + b];
             }
-            offSize += 0x80;
-            offMask += 4;
         }
     }
 
     // C groups: each included glyph shares its 8-byte header with the sheet.
-    {
-        u32 offMask = 0;
-        int g = 0;
-        u32 offSize = 0;
-        for (; g < reinterpret_cast<const GlyphGroupsBlock*>(rGroups.field_0x4)
-                    ->groupCCount;
-             g += 0x20) {
-            u32 mask = 0;
-            for (int i = 0;
-                 i < reinterpret_cast<const GlyphGroupsBlock*>(
-                         rGroups.field_0x4)
-                         ->glyphsPerGroup;
-                 i++) {
-                const char* pSheet = reinterpret_cast<const char*>(
-                    rGroups.field_0x0 +
-                    reinterpret_cast<const GlyphGroupsBlock*>(rGroups.field_0x4)
-                        ->nameIndices[i]);
-                if (*pName == 0 || IncludeName(pName, pSheet)) {
-                    mask |= *(const u32*)(rGroups.field_0x1C + offMask +
-                                          ((i * rGroups.field_0x28) & ~3));
-                }
+    for (g = 0;
+         g < reinterpret_cast<const GlyphGroupsBlock*>(rGroups.field_0x4)
+                 ->groupCCount;
+         g += 32) {
+        u32 mask = 0;
+        for (int i = 0;
+             i < reinterpret_cast<const GlyphGroupsBlock*>(rGroups.field_0x4)
+                     ->glyphsPerGroup;
+             i++) {
+            const char* pSheet = reinterpret_cast<const char*>(
+                reinterpret_cast<const GlyphGroupsBlock*>(rGroups.field_0x4)
+                    ->nameIndices[i] +
+                rGroups.field_0x0);
+            if (*pName == 0 || IncludeName(pName, pSheet)) {
+                mask |= reinterpret_cast<const u32*>(
+                    rGroups.field_0x1C +
+                    ((i * rGroups.field_0x28) & ~3))[g >> 5];
             }
-            for (int b = 0; b < 32; b++) {
-                if ((mask << b) & 0x80000000u) {
-                    size2 += *(const u32*)(
-                        (const u8*)rGroups.field_0x10 + offSize + b * 4) -
-                             8;
-                }
+        }
+        for (int b = 0; b < 32; b++) {
+            if ((mask << b) & 0x80000000u) {
+                size2 +=
+                    reinterpret_cast<const u32*>(rGroups.field_0x10)[g + b] - 8;
             }
-            offSize += 0x80;
-            offMask += 4;
         }
     }
 
     // D groups: same header sharing as the C pass.
-    {
-        u32 offMask = 0;
-        int g = 0;
-        u32 offSize = 0;
-        for (; g < reinterpret_cast<const GlyphGroupsBlock*>(rGroups.field_0x4)
-                    ->groupDCount;
-             g += 0x20) {
-            u32 mask = 0;
-            for (int i = 0;
-                 i < reinterpret_cast<const GlyphGroupsBlock*>(
-                         rGroups.field_0x4)
-                         ->glyphsPerGroup;
-                 i++) {
-                const char* pSheet = reinterpret_cast<const char*>(
-                    rGroups.field_0x0 +
-                    reinterpret_cast<const GlyphGroupsBlock*>(rGroups.field_0x4)
-                        ->nameIndices[i]);
-                if (*pName == 0 || IncludeName(pName, pSheet)) {
-                    mask |= *(const u32*)(rGroups.field_0x20 + offMask +
-                                          ((i * rGroups.field_0x2C) & ~3));
-                }
+    for (g = 0;
+         g < reinterpret_cast<const GlyphGroupsBlock*>(rGroups.field_0x4)
+                 ->groupDCount;
+         g += 32) {
+        u32 mask = 0;
+        for (int i = 0;
+             i < reinterpret_cast<const GlyphGroupsBlock*>(rGroups.field_0x4)
+                     ->glyphsPerGroup;
+             i++) {
+            const char* pSheet = reinterpret_cast<const char*>(
+                reinterpret_cast<const GlyphGroupsBlock*>(rGroups.field_0x4)
+                    ->nameIndices[i] +
+                rGroups.field_0x0);
+            if (*pName == 0 || IncludeName(pName, pSheet)) {
+                mask |= reinterpret_cast<const u32*>(
+                    rGroups.field_0x20 +
+                    ((i * rGroups.field_0x2C) & ~3))[g >> 5];
             }
-            for (int b = 0; b < 32; b++) {
-                if ((mask << b) & 0x80000000u) {
-                    size3 += *(const u32*)(
-                        (const u8*)rGroups.field_0x14 + offSize + b * 4) -
-                             8;
-                }
+        }
+        for (int b = 0; b < 32; b++) {
+            if ((mask << b) & 0x80000000u) {
+                size3 +=
+                    reinterpret_cast<const u32*>(rGroups.field_0x14)[g + b] - 8;
             }
-            offSize += 0x80;
-            offMask += 4;
         }
     }
-
     if (pResult != 0) {
         *pResult = (int)count;
     }

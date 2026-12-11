@@ -2632,20 +2632,18 @@ docall:
 
 void CamEvtLookupStateVal(int val) {
     CfCamEventGlobal* g = cfCamEventManagerPtr;
-    if (g != nullptr) {
-        if (g->field_0x38 != 0) {
-            MapFxClearSlotFlags((MapPointEntry*)g->field_0x38, val);
-        }
+    if (g == nullptr || g->field_0x38 == 0) {
+        return;
     }
+    MapFxClearSlotFlags((MapPointEntry*)g->field_0x38, val);
 }
 
 void CamEvtSearchStateVal(int val) {
     CfCamEventGlobal* g = cfCamEventManagerPtr;
-    if (g != nullptr) {
-        if (g->field_0x38 != 0) {
-            MapFxResetEntries((MapPointEntry*)g->field_0x38, val);
-        }
+    if (g == nullptr || g->field_0x38 == 0) {
+        return;
     }
+    MapFxResetEntries((MapPointEntry*)g->field_0x38, val);
 }
 
 // bdat column reads as function-like macros: MWCC ignores inline hints for

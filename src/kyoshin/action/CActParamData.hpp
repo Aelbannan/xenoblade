@@ -593,7 +593,7 @@ struct ActParamCbViewSel24 {
 
 // Anim-side state queries used by evalParamTiming (defined in the
 // kyoshin/action/CActParamAnim split).
-extern "C" int checkAnimDist(class CActParamAnim* self, int param);
+extern "C" int checkAnimDist(const class CActParamAnim* self, int param);
 extern "C" int callAttachFn(void* obj, u32 sel);
 
 // Owner block walked by walkParamRecords (a CActParamData sub-object).

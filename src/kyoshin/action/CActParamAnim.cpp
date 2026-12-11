@@ -328,7 +328,7 @@ extern "C" void setSnapFlags(CActParamAnim* self, u32 param1, u32 param2, f32 va
     }
 }
 
-extern "C" int checkAnimDist(CActParamAnim* self, int param) {
+extern "C" int checkAnimDist(const CActParamAnim* self, int param) {
     // First read feeds the null check; the second read through self exists
     // because scn80496HasChild2Node clobbers r5, forcing a reload (retail keeps no
     // spill home for obj). Byte-invariant residual: retail interleaves the

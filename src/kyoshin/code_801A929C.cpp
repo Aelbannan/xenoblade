@@ -21,7 +21,7 @@
 class CtrlWork;
 
 // Shared ctrl-state singleton pointer (retail .sbss).
-CtrlWork* gpBattleCtrlWork;
+CtrlWork* gpBattleCtrlStateWork;
 
 // Camera/scene gate query declared by the owning CfCamEvent_1.hpp.
 
@@ -91,7 +91,7 @@ extern "C" void BattleWork_ComputeAim(ml::CVec3* outDir, float* outWeight, DirSr
     s32 useTargetObj = 0;
     ml::CVec3 aim;
     if ((gmGameFlags & 0x40000) != 0 || CamEvtGetFl46() != 0) {
-        DirTargetInfo* pTarget = (DirTargetInfo*)gpBattleCtrlWork;
+        DirTargetInfo* pTarget = (DirTargetInfo*)gpBattleCtrlStateWork;
         if (pTarget != 0 && pTarget->mFlag18 != 0) {
             useTargetObj = 1;
             aim = pTarget->m00;
@@ -121,13 +121,13 @@ extern "C" void BattleWork_ComputeAim(ml::CVec3* outDir, float* outWeight, DirSr
         // singleton global, matching retail's separate loads around the calls.
         float angSelf;
         {
-            DirTargetInfo* t = (DirTargetInfo*)gpBattleCtrlWork;
+            DirTargetInfo* t = (DirTargetInfo*)gpBattleCtrlStateWork;
             ml::CVec3 v1 = t->m0C - t->m00;
             angSelf = 0.024543693f * nw4r::math::Atan2FIdx(v1.x, v1.z);
         }
         float delta;
         {
-            DirTargetInfo* t = (DirTargetInfo*)gpBattleCtrlWork;
+            DirTargetInfo* t = (DirTargetInfo*)gpBattleCtrlStateWork;
             ml::CVec3 v2 = *targetPos - t->m0C;
             delta = 0.024543693f * nw4r::math::Atan2FIdx(v2.x, v2.z) - angSelf;
         }
@@ -236,7 +236,7 @@ extern "C" void BattleWork_TickSndCtrl(SndCtrlObj* self, ml::CVec3* unk4, int fa
     // Presentation bit 13 or the camera gate enables the shared-singleton
     // aim override.
     if ((gmGameFlags & 0x40000) != 0 || CamEvtGetFl46() != 0) {
-        DirTargetInfo* tgt = (DirTargetInfo*)gpBattleCtrlWork;
+        DirTargetInfo* tgt = (DirTargetInfo*)gpBattleCtrlStateWork;
         if (tgt != NULL && tgt->mFlag18 != 0) {
             aim = tgt->m00;
         }
@@ -440,7 +440,7 @@ extern "C" CtrlWork* BattleWork_InitStateWork(CtrlWork* work) {
     work->reset();
 
     // Singleton pointer (declared as raw bytes elsewhere in this TU).
-    gpBattleCtrlWork = work;
+    gpBattleCtrlStateWork = work;
     return work;
 }
 
@@ -448,7 +448,7 @@ extern "C" CtrlWork* BattleWork_InitStateWork(CtrlWork* work) {
 // extern "C" here trips MWCC error 10197.
 void* __dt__801A9F78(void* self, int dealloc) {
     if (self != nullptr) {
-        gpBattleCtrlWork = 0;
+        gpBattleCtrlStateWork = 0;
         if (dealloc > 0) {
             operator delete(self);
         }
@@ -589,7 +589,7 @@ extern "C" void BattleWork_TickDriver(UpdWork* self) {
     // Key scans: is any entry keyed 0x65 (else 0x66) present in the singleton?
     int keyFlag = 0;
     if (cf::CfGameManager::getEffectFlagState() != 0) {
-        CtrlWork* work = gpBattleCtrlWork;
+        CtrlWork* work = gpBattleCtrlStateWork;
         BdatTable* table = gpBattleCtrlBdatTable;
         if (work != NULL && table != NULL) {
             s32 r = Bdat_GetRowBase_B41C(table);
@@ -605,7 +605,7 @@ extern "C" void BattleWork_TickDriver(UpdWork* self) {
         }
     }
     if (keyFlag == 0 && cf::CfGameManager::getEffectFlagState() != 0) {
-        CtrlWork* work = gpBattleCtrlWork;
+        CtrlWork* work = gpBattleCtrlStateWork;
         BdatTable* table = gpBattleCtrlBdatTable;
         if (work != NULL && table != NULL) {
             s32 r = Bdat_GetRowBase_B41C(table);
@@ -846,13 +846,13 @@ bool BattleWork_CheckEffectTableReady(u32 id) {
         return false;
     }
     BdatTable* table = gpBattleCtrlBdatTable;
-    if (gpBattleCtrlWork == nullptr || table == nullptr) {
+    if (gpBattleCtrlStateWork == nullptr || table == nullptr) {
         return false;
     }
     s32 row = Bdat_GetRowBase_B41C(table);   // first row of the range
     s32 count = Bdat_GetMaxRow_B1EC(table); // number of rows
     // Re-read the singleton: scan its entry table from 'row' for 'count' rows.
-    CtrlWork* work2 = gpBattleCtrlWork;
+    CtrlWork* work2 = gpBattleCtrlStateWork;
     s32 endRow = row + count;
     CtrlState* it = &work2->mEntries[row];
     for (; row < endRow; row++) {
@@ -877,7 +877,7 @@ extern "C" void BattleWork_ApplyVolume(u32 id, u32 kind, int store, float scale)
         return;
     }
     BdatTable* table = gpBattleCtrlBdatTable;
-    if (gpBattleCtrlWork == nullptr || table == nullptr) {
+    if (gpBattleCtrlStateWork == nullptr || table == nullptr) {
         return;
     }
     s32 row = Bdat_GetRowBase_B41C(table);   // first row of the range
@@ -886,18 +886,18 @@ extern "C" void BattleWork_ApplyVolume(u32 id, u32 kind, int store, float scale)
         // The singleton global is re-read for every statement (retail never
         // caches it across statements).
         if (id != 0 &&
-            gpBattleCtrlWork->mEntries[row].m30 != id) {
+            gpBattleCtrlStateWork->mEntries[row].m30 != id) {
             continue;
         }
-        if (gpBattleCtrlWork->mEntries[row].m2C != -1) {
+        if (gpBattleCtrlStateWork->mEntries[row].m2C != -1) {
             CfSoundMan_SetSlotVolume(
-                1, gpBattleCtrlWork->mEntries[row].m2C,
+                1, gpBattleCtrlStateWork->mEntries[row].m2C,
                 kind,
-                scale * gpBattleCtrlWork->mEntries[row].m1C);
+                scale * gpBattleCtrlStateWork->mEntries[row].m1C);
         }
         if (store != 0) {
-            gpBattleCtrlWork->mEntries[row].m28 = scale;
-            gpBattleCtrlWork->mEntries[row].m32 = kind;
+            gpBattleCtrlStateWork->mEntries[row].m28 = scale;
+            gpBattleCtrlStateWork->mEntries[row].m32 = kind;
         }
     }
 }
@@ -908,7 +908,7 @@ extern "C" void BattleWork_ApplyVolumeStore(u32 a, u32 b, float s){ BattleWork_A
 
 extern "C" void func_801AAC78(u8 v) {
     extern const f32 lbl_eu_80667D64; // retail .sdata2 zero literal (0x80667D64)
-    CtrlWork* p = gpBattleCtrlWork;
+    CtrlWork* p = gpBattleCtrlStateWork;
     if (p == 0) return;
     p->m1A = v;
     if (v == 0) return;
@@ -916,26 +916,25 @@ extern "C" void func_801AAC78(u8 v) {
 }
 
 extern "C" void BattleWork_StoreFlagByte1B(unsigned char v) {
-    CtrlWork* p = gpBattleCtrlWork;
+    CtrlWork* p = gpBattleCtrlStateWork;
     if (p) p->m1B = v;
 }
 
+// Publish the camera position/target pair into the ctrl-state work and flag
+// it dirty. Retail re-reads gpBattleCtrlStateWork after the null check (not yet
+// reproduced).
 extern "C" void BattleWork_CopyPairToWork(unsigned int* pSrcA, unsigned int* pSrcB) {
-    void* p = gpBattleCtrlWork;
-    if (!p) return;
-    unsigned int *dst = *(unsigned int **)p;
-    unsigned int *src1 = pSrcA;
-    unsigned int *src2 = pSrcB;
-    dst[0] = src1[0];
-    dst[1] = src1[1];
-    dst[2] = src1[2];
-    dst[3] = src2[0];
-    dst[4] = src2[1];
-    dst[5] = src2[2];
-    ((unsigned char *)dst)[0x18] = 1;
+    if (gpBattleCtrlStateWork == nullptr) return;
+    unsigned int* dst = (unsigned int*)gpBattleCtrlStateWork;
+    dst[0] = pSrcA[0];
+    dst[1] = pSrcA[1];
+    dst[2] = pSrcA[2];
+    dst[3] = pSrcB[0];
+    dst[4] = pSrcB[1];
+    dst[5] = pSrcB[2];
+    ((CtrlWork*)dst)->m18 = 1;
 }
-
 extern "C" void func_801AAD08() {
-    CtrlWork* p = gpBattleCtrlWork;
+    CtrlWork* p = gpBattleCtrlStateWork;
     if (p) p->m18 = 0;
 }

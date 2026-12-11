@@ -1413,7 +1413,7 @@ void* TagCtxGetNodeHeader(void* self) {
 
 // Compare the first u32 of two blocks (used as a tag-identity test).
 int TagProcCompareIds(const void* a, const void* b) {
-    return *(const u32*)a != *(const u32*)b;
+    return *(const u32*)b != *(const u32*)a;
 }
 
 extern "C" void* TagCtxAdvanceHead(void* self, int a) {

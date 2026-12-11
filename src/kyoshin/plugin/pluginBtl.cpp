@@ -358,44 +358,27 @@ int setTensionLv(VMThread* pThread) {
 }
 
 int setTP(VMThread* pThread) {
-    int idx;
     int tp;
-    if (vmArgOmitChk(pThread, 1) != 0) {
+    int id;
+    int argNo = 1;
+    if (vmArgOmitChk(pThread, argNo) != 0) {
         tp = 100;
-        idx = 2;
+        argNo++;
     } else {
-        // Nested assignment colors idx into the same register phase as the
-        // default branch in retail.
-        tp = vmArgIntGet(idx = 2, vmArgPtrGet(pThread, 1));
+        VMArg* arg = vmArgPtrGet(pThread, argNo++);
+        tp = vmArgIntGet(argNo, arg);
     }
-    // Single-def form keeps idx's two phases in one register web.
-    if (vmArgOmitChk(pThread, idx) != 0) {
-        idx = 0;
+    if (vmArgOmitChk(pThread, argNo) != 0) {
+        id = 0;
     } else {
-        // nextIdx defined first so MWCC schedules the addi before the
-        // ptrGet call, like retail.
-        int nextIdx = idx + 1;
-        VMArg* argPtr = vmArgPtrGet(pThread, idx);
-        idx = vmArgIntGet(nextIdx, argPtr);
+        VMArg* arg = vmArgPtrGet(pThread, argNo++);
+        id = vmArgIntGet(argNo, arg);
     }
-    // Shared sdata2 magic double (0x43300000_80000000). MWCC hoists the load
-    // into f31 across the loop.
-    const double cvtBias = lbl_eu_80667978;
     for (int i = 0; i < 3; i++) {
         void* action = MapFx_ResolveOwner(cf::CfGameManager::getPlayer(i));
         if (action != 0) {
-            if (idx == 0 || *(u16*)((u8*)action + 0x3F28) == idx) {
-                // Built per-iteration so the words round-trip through the
-                // stack frame like retail (stw/stw/lfd/fsubs).
-                union {
-                    double d;
-                    struct { u32 hi, lo; } w;
-                } conv;
-                conv.w.hi = 0x43300000;
-                conv.w.lo = (u32)tp ^ 0x80000000;
-                // TP setter at vtable+0x150 takes the converted float:
-                // cf::CActorParam::CActorParam_setTensionPoints.
-                ((cf::CActorParam*)action)->CActorParam_setTensionPoints((f32)(conv.d - cvtBias));
+            if (id == 0 || id == *(u16*)((u8*)action + 0x3F28)) {
+                ((cf::CActorParam*)action)->CActorParam_setTensionPoints(tp);
             }
         }
     }

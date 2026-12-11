@@ -159,44 +159,32 @@ void CmText_RegisterEntry(CmTextProc* self, int key, const char* name, const cha
         id = atoi(value);
     }
     if (key == 0) {
-        CmTextTable* tbl = self->buf;
-        TextEntry* e = &tbl->set0[tbl->cnt0];
-        tbl->cnt0++;
+        TextEntry* e = &self->buf->set0[self->buf->cnt0++];
         e->hash = hash;
         e->field4 = id;
         e->field6 = seq;
     } else if (key == 1) {
-        CmTextTable* tbl = self->buf;
-        TextEntry* e = &tbl->set1[tbl->cnt1];
-        tbl->cnt1++;
+        TextEntry* e = &self->buf->set1[self->buf->cnt1++];
         e->hash = hash;
         e->field4 = id;
         e->field6 = seq;
     } else if (key == 2) {
-        CmTextTable* tbl = self->buf;
-        TextEntry* e = &tbl->set2[tbl->cnt2];
-        tbl->cnt2++;
+        TextEntry* e = &self->buf->set2[self->buf->cnt2++];
         e->hash = hash;
         e->field4 = id;
         e->field6 = seq;
     } else if (key == 3) {
-        CmTextTable* tbl = self->buf;
-        TextEntry* e = &tbl->set3[tbl->cnt3];
-        tbl->cnt3++;
+        TextEntry* e = &self->buf->set3[self->buf->cnt3++];
         e->hash = hash;
         e->field4 = id;
         e->field6 = seq;
     } else if (key == 4) {
-        CmTextTable* tbl = self->buf;
-        TextEntry* e = &tbl->set4[tbl->cnt4];
-        tbl->cnt4++;
+        TextEntry* e = &self->buf->set4[self->buf->cnt4++];
         e->hash = hash;
         e->field4 = id;
         e->field6 = seq;
     } else if (key == 5) {
-        CmTextTable* tbl = self->buf;
-        TextEntry* e = &tbl->set5[tbl->cnt5];
-        tbl->cnt5++;
+        TextEntry* e = &self->buf->set5[self->buf->cnt5++];
         e->hash = hash;
         e->field4 = id;
         e->field6 = seq;

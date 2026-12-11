@@ -1659,3 +1659,8 @@ finding what stops the threading (try the oracle on ApplySlotGain).
   `cfIsPlayerActive` inline. The remaining residual is a doubled `beq` after the 0x100000 test at
   all 4 inlined sites (0x10 bytes). It is unique in the whole retail asm, and none of ~25 spellings
   reproduce it.
+- requestOrderConfigVoice (code_802B8A3C): retail's `cmpwi; beq; b` merge points come from
+  early-return search helpers (target lookup, battle-gimmick lookup, a combining wrapper, each
+  used once). With those helpers the function is 98.5% (register colours only). They trip
+  `ban:single_use_inline` +3, so the landed form inlines them by hand (92%) and keeps only the
+  two-use `findOrderConfig`. Regaining the rest needs an owner-approved single-use allowance.

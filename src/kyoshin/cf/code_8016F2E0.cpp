@@ -114,7 +114,11 @@ void initReloadInfoStruct(void* self) {
 // register colors toward retail's descending r7..r3.
 extern "C" void loadReloadInfo(cf::ReloadInfo* p) {
     f32 v0;
-    u16 v1, v2, v3, v4, v5;
+    u16 v5;
+    u16 v4;
+    u16 v3;
+    u16 v2;
+    u16 v1;
     v0 = p->field_00;
     v1 = p->field_04;
     v2 = p->field_06;
@@ -129,7 +133,6 @@ extern "C" void loadReloadInfo(cf::ReloadInfo* p) {
     sReloadSubId = v5;
     sReloadLocationChanged = 0;
 }
-
 // Clears the reload-state globals.
 void clearReloadGlobals() {
     f32 f = 0.0f;

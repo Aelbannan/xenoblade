@@ -156,12 +156,18 @@ OrderConfigEntry lbl_eu_8053B840[8] = {
 // Resolve a config entry from the player's voice selector; failing that, walk
 // the gimmick list comparing each object's name against 0x803. Play the found
 // entry's voice. Returns 0 unconditionally.
+// Look up the order-config row keyed by the object's +0x3F28 id.
+static inline OrderConfigEntry* findOrderConfig(GimmickHandleData* obj) {
+    for (OrderConfigEntry* e = lbl_eu_8053B840; e->key != 0; e++) {
+        if (e->key == obj->field_3F28) {
+            return e;
+        }
+    }
+    return NULL;
+}
+
 int requestOrderConfigVoice() {
     OrderConfigEntry* cfg;
-
-    // First resolution path: player's embedded voice selector. The virtual
-    // probe runs on the biased voice pointer (handle + 0x3E9C), which retail
-    // fuses into an lwzu.
     CVoiceHandle* handle = (CVoiceHandle*)MapFx_ResolveOwner((void*)cf::CfGameManager::getPlayer(0));
     if (handle == NULL) {
         cfg = NULL;
@@ -171,22 +177,9 @@ int requestOrderConfigVoice() {
         if (src == NULL) {
             cfg = NULL;
         } else {
-            OrderConfigEntry* e = lbl_eu_8053B840;
-            while (e->key != 0) {
-                if (e->key == src->field_3F28) {
-                    break;
-                }
-                e++;
-            }
-            if (e->key == 0) {
-                e = NULL;
-            }
-            cfg = e;
+            cfg = findOrderConfig(src);
         }
     }
-
-    // Second resolution path: count live battle objects, then scan the
-    // gimmick list for one whose probed name matches key 0x803.
     if (cfg == NULL) {
         BattleMgrView* bm = (BattleMgrView*)cf::CBattleManager::getInstance();
         int count = 0;
@@ -195,58 +188,40 @@ int requestOrderConfigVoice() {
         for (; p != list; p = *(u8**)p) {
             count++;
         }
-
         if (count <= 0) {
             cfg = NULL;
         } else {
+            cfg = NULL;
             OrderGimmickList* glist = getReslistB48();
-            OrderGimmickNode* cur;
-            for (cur = glist->head->next; cur != glist->head; cur = cur->next) {
-                // De-bias the gimmick object pointer back to its handle.
+            for (OrderGimmickNode* cur = glist->head->next; cur != glist->head; cur = cur->next) {
                 GimmickHandleData* gh = (GimmickHandleData*)cur->object;
                 if (gh != NULL) {
                     gh = (GimmickHandleData*)((char*)gh - 0x3E9C);
                 }
-
                 GimmickNameValue* nameObj = ((CGimmickNameView*)gh->field_4)->mAt30();
                 u32 val = nameObj->name;
                 if (testActorStatus(gh, &val, 0x803) != 0) {
-                    OrderConfigEntry* e = lbl_eu_8053B840;
-                    while (e->key != 0) {
-                        if (e->key == gh->field_3F28) {
-                            break;
-                        }
-                        e++;
-                    }
-                    if (e->key == 0) {
-                        e = NULL;
-                    }
+                    OrderConfigEntry* e = findOrderConfig(gh);
                     if (e != NULL) {
                         cfg = e;
                         break;
                     }
                 }
             }
-            cfg = NULL;
         }
     }
-
-    // Retail carries a redundant self-reassignment here (the inlined search
-    // helper's merge point); reproduced as a ternary.
-    cfg = (cfg != NULL) ? cfg : NULL;
-
-    // Play the configured voice, if any.
     s16 voiceId;
     CVoiceHandle* playHandle;
-    if (cfg != NULL) {
-        playHandle = (CVoiceHandle*)HpVoice_FindBySubState(cfg->field_4);
-        if (playHandle == NULL) {
+    if (cfg == NULL) {
+        voiceId = -1;
+    } else {
+        CVoiceHandle* h = (CVoiceHandle*)HpVoice_FindBySubState(cfg->field_4);
+        if (h == NULL) {
             voiceId = -1;
         } else {
+            playHandle = h;
             voiceId = cfg->field_6;
         }
-    } else {
-        voiceId = -1;
     }
     if (voiceId <= 0) {
         return 0;
@@ -257,9 +232,6 @@ int requestOrderConfigVoice() {
     if (CCharVoiceMan_AllocVoiceArena(0x20) == NULL) {
         return 0;
     }
-
-    // Bias the handle to its embedded voice object (+0x3E9C) in place,
-    // matching retail's single r26 web.
     if (playHandle != NULL) {
         playHandle = (CVoiceHandle*)&playHandle->voice;
     }

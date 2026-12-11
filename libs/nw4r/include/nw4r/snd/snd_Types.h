@@ -37,9 +37,9 @@ struct SoundParam {
     f32 surroundPan; // at 0xC
     f32 fxSend;      // at 0x10
     f32 lpf;         // at 0x14
-    // US Xenoblade: extra f32 before priority (retail stfs@BasicSound+0x48).
-    f32 unk18;       // at 0x18
-    int priority;    // at 0x1C
+    f32 biquadFilterValue; // at 0x18
+    int biquadFilterType;  // at 0x1C
+    int priority;          // at 0x20
 };
 
 // Per-output-voice parameters of a player (BasicPlayer) that are handed down
@@ -59,6 +59,38 @@ struct VoiceOutParam {
     f32 surroundPan; // at 0xC
     f32 fxSend;      // at 0x10
     f32 lpfFreq;     // at 0x14
+};
+
+// Volume/pitch/pan a SoundActor applies to the sounds attached to it.
+struct SoundActorParam {
+    f32 volume; // at 0x0
+    f32 pitch;  // at 0x4
+    f32 pan;    // at 0x8
+};
+
+// Filled in by an AmbientParamUpdateCallback once per BasicSound::Update.
+struct SoundAmbientParam {
+    SoundAmbientParam()
+        : volume(1.0f),
+          pitch(1.0f),
+          pan(0.0f),
+          surroundPan(0.0f),
+          fxSend(0.0f),
+          lpf(0.0f),
+          biquadFilterValue(0.0f),
+          biquadFilterType(0),
+          priority(0) {}
+
+    f32 volume;                      // at 0x0
+    f32 pitch;                       // at 0x4
+    f32 pan;                         // at 0x8
+    f32 surroundPan;                 // at 0xC
+    f32 fxSend;                      // at 0x10
+    f32 lpf;                         // at 0x14
+    f32 biquadFilterValue;           // at 0x18
+    int biquadFilterType;            // at 0x1C
+    int priority;                    // at 0x20
+    VoiceOutParam voiceOutParam[4];  // at 0x24
 };
 
 // US retail mangles these as nw4r::snd::PanMode / PanCurve (not detail::).

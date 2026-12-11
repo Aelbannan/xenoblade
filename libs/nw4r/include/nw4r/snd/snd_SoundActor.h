@@ -37,6 +37,10 @@ public:
         return &mActorPlayer[idx];
     }
 
+    const SoundActorParam& detail_GetActorParam() const {
+        return mActorParam;
+    }
+
     template <typename TForEachFunc>
     TForEachFunc ForEachSound(TForEachFunc pFunc, bool reverse) {
         int i;
@@ -56,6 +60,7 @@ private:
 private:
     SoundStartable& mStartable;                           // at 0x4
     detail::ExternalSoundPlayer mActorPlayer[ACTOR_PLAYER_COUNT]; // at 0x8
+    SoundActorParam mActorParam;                          // at 0x48
 };
 
 } // namespace snd

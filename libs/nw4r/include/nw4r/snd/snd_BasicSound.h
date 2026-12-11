@@ -42,7 +42,7 @@ public:
         virtual ~AmbientParamUpdateCallback() {} // at 0x8 (retail slot)
         // US retail passes (arg, id, voice-out count, out param).
         virtual void detail_Update(void* pArg, u32 id, u32 voiceOutCount,
-                                   SoundParam* pParam) = 0; // at 0xC
+                                   SoundAmbientParam* pParam) = 0; // at 0xC
         virtual u32 GetPriority(void* arg, u32 param) = 0; // at 0x10
         virtual u32 GetVoiceOutCount(void* arg, u32 param) = 0; // at 0x14
     };
@@ -173,22 +173,22 @@ public:
     void DetachExternalSoundPlayer(ExternalSoundPlayer* pExtPlayer);
 
     AmbientParamUpdateCallback* GetAmbientParamUpdateCallback() {
-        return mAmbientParamUpdateCallback;
+        return mAmbientInfo.paramUpdateCallback;
     }
 
     AmbientArgUpdateCallback* GetAmbientArgUpdateCallback() {
-        return mAmbientArgUpdateCallback;
+        return mAmbientInfo.argUpdateCallback;
     }
     void ClearAmbientArgUpdateCallback() {
-        mAmbientArgUpdateCallback = NULL;
+        mAmbientInfo.argUpdateCallback = NULL;
     }
 
     AmbientArgAllocaterCallback* GetAmbientArgAllocaterCallback() {
-        return mAmbientArgAllocaterCallback;
+        return mAmbientInfo.argAllocaterCallback;
     }
 
     void* GetAmbientArg() {
-        return mAmbientArg;
+        return mAmbientInfo.arg;
     }
 
     SoundParam& GetAmbientParam() {
@@ -233,8 +233,7 @@ public:
 
     int GetVoiceOutCount() const;
     int CalcCurrentPlayerPriority() const {
-        // US SortPriorityList adds mUnk0x50 (not SoundParam::priority @0x4C).
-        return ut::Clamp(static_cast<int>(mPriority) + static_cast<int>(mUnk0x50),
+        return ut::Clamp(static_cast<int>(mPriority) + mAmbientParam.priority,
                          0, PRIORITY_MAX);
     }
 
@@ -246,16 +245,9 @@ private:
     SoundActor* mSoundActor;              // at 0x14
     ExternalSoundPlayer* mExtSoundPlayer; // at 0x18
 
-    AmbientParamUpdateCallback* mAmbientParamUpdateCallback;   // at 0x1C
-    AmbientArgUpdateCallback* mAmbientArgUpdateCallback;       // at 0x20
-    AmbientArgAllocaterCallback* mAmbientArgAllocaterCallback; // at 0x24
-    void* mAmbientArg;                                         // at 0x28
-    u32 mAmbientArgSize;                                       // at 0x2C
+    AmbientInfo mAmbientInfo;                                  // at 0x1C
     SoundParam mAmbientParam;                                  // at 0x30
-    u32 mUnk0x50;                                              // at 0x50 (ctor arg)
-    f32 mUnk0x54;                                              // at 0x54
-    f32 mUnk0x58;                                              // at 0x58
-    f32 mUnk0x5C;                                              // at 0x5C
+    SoundActorParam mActorParam;                               // at 0x54
 
     MoveValue<f32, int> mFadeVolume;      // at 0x60
     MoveValue<f32, int> mPauseFadeVolume; // at 0x70

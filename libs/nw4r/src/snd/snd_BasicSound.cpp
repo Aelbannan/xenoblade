@@ -34,12 +34,12 @@ BasicSound::BasicSound(int priority, int arg)
     mAmbientParam.surroundPan = zero;
     mAmbientParam.fxSend = zero;
     mAmbientParam.lpf = zero;
-    mAmbientParam.unk18 = zero;
-    mAmbientParam.priority = 0;
+    mAmbientParam.biquadFilterValue = zero;
+    mAmbientParam.biquadFilterType = 0;
 
-    mUnk0x54 = one;
-    mUnk0x58 = one;
-    mUnk0x5C = zero;
+    mActorParam.volume = one;
+    mActorParam.pitch = one;
+    mActorParam.pan = zero;
 
     mFadeVolume.InitValue(zero);
     mPauseFadeVolume.InitValue(zero);
@@ -53,15 +53,15 @@ BasicSound::BasicSound(int priority, int arg)
     nodePlayerPrio.Init();
     nodeExtPlay.Init();
 
-    mAmbientParamUpdateCallback = NULL;
-    mAmbientArgUpdateCallback = NULL;
-    mAmbientArgAllocaterCallback = NULL;
-    mAmbientArg = NULL;
-    mAmbientArgSize = 0;
+    mAmbientInfo.paramUpdateCallback = NULL;
+    mAmbientInfo.argUpdateCallback = NULL;
+    mAmbientInfo.argAllocaterCallback = NULL;
+    mAmbientInfo.arg = NULL;
+    mAmbientInfo.argSize = 0;
 
     mVoiceOutCount = 1;
     mPriority = priority;
-    mUnk0x50 = arg;
+    mAmbientParam.priority = arg;
 }
 
 int BasicSound::GetVoiceOutCount() const {
@@ -87,12 +87,12 @@ void BasicSound::UpdateParam() {
     volume *= mFadeVolume.GetValue();
     volume *= mPauseFadeVolume.GetValue();
     volume *= mAmbientParam.volume;
-    volume *= mUnk0x54;
+    volume *= mActorParam.volume;
 
     f32 pan = 0.0f;
     pan += mExtPan;
     pan += mAmbientParam.pan;
-    pan += mUnk0x5C;
+    pan += mActorParam.pan;
 
     f32 surroundPan = 0.0f;
     surroundPan += mExtSurroundPan;
@@ -101,7 +101,7 @@ void BasicSound::UpdateParam() {
     f32 pitch = 1.0f;
     pitch *= mExtPitch;
     pitch *= mAmbientParam.pitch;
-    pitch *= mUnk0x58;
+    pitch *= mActorParam.pitch;
 
     f32 lpfFreq = mUnk0xBC;
     lpfFreq += mAmbientParam.lpf;
@@ -115,8 +115,8 @@ void BasicSound::UpdateParam() {
         filter = mSoundPlayer->mOutputLineFlagEnable;
         filterValue = mSoundPlayer->mUnk0x40;
         if (filter == 0) {
-            filter = mAmbientParam.priority;
-            filterValue = mAmbientParam.unk18;
+            filter = mAmbientParam.biquadFilterType;
+            filterValue = mAmbientParam.biquadFilterValue;
         }
     }
 
@@ -212,9 +212,9 @@ void BasicSound::InitParam() {
     mAmbientParam.surroundPan = 0.0f;
     mAmbientParam.fxSend = 0.0f;
     mAmbientParam.lpf = 0.0f;
-    mAmbientParam.unk18 = 0.0f;
+    mAmbientParam.biquadFilterValue = 0.0f;
+    mAmbientParam.biquadFilterType = 0;
     mAmbientParam.priority = 0;
-    mUnk0x50 = 0;
 }
 
 void BasicSound::StartPrepared() {
@@ -235,12 +235,7 @@ void BasicSound::Stop(int frames) {
     int t = frames * mFadeVolume.GetValue();
     mFadeVolume.SetTarget(0.0f, t);
 
-    // Inlined SetPlayerPriority(0) - retail does not bl.
-    mPriority = 0;
-    if (mSoundPlayer != NULL) {
-        mSoundPlayer->detail_SortPriorityList(this);
-    }
-    OnUpdatePlayerPriority();
+    SetPlayerPriority(0);
 
     mAutoStopFlag = false;
     mPauseState = 0;
@@ -264,6 +259,9 @@ void BasicSound::Pause(bool flag, int frames) {
             mPauseFadeFlag = false;
             break;
         }
+
+        case PAUSE_STATE_PAUSED:
+            return;
 
         default:
             return;
@@ -348,10 +346,6 @@ void BasicSound::Update() {
     }
 
     switch (mPauseState) {
-    case PAUSE_STATE_NONE:
-        UpdateMoveValue();
-        break;
-
     case PAUSE_STATE_PAUSING:
         mPauseFadeVolume.Update();
         break;
@@ -360,59 +354,38 @@ void BasicSound::Update() {
         mPauseFadeVolume.Update();
         UpdateMoveValue();
         break;
+
+    case PAUSE_STATE_NONE:
+        UpdateMoveValue();
+        break;
     }
 
-    if (mAmbientArgUpdateCallback != NULL) {
-        mAmbientArgUpdateCallback->detail_Update(mAmbientArg, this);
+    if (mAmbientInfo.argUpdateCallback != NULL) {
+        mAmbientInfo.argUpdateCallback->detail_Update(mAmbientInfo.arg, this);
     }
 
-    if (mAmbientParamUpdateCallback != NULL) {
-        // US retail defaults an ambient block on the stack and hands it to the
-        // callback: the sound param (which the callback rewrites), the player
-        // priority offset that follows it, and one 6-float voice-out group per
-        // voice. The result is applied to this sound and to its player.
-        SoundParam param;
-        param.volume = 1.0f;
-        param.pitch = 1.0f;
-        param.pan = 0.0f;
-        param.surroundPan = 0.0f;
-        param.fxSend = 0.0f;
-        param.lpf = 0.0f;
-        param.unk18 = 0.0f;
-        param.priority = 0;
+    if (mAmbientInfo.paramUpdateCallback != NULL) {
+        SoundAmbientParam ambientParam;
+        mAmbientInfo.paramUpdateCallback->detail_Update(
+            mAmbientInfo.arg, mId, mVoiceOutCount, &ambientParam);
 
-        u32 priority = 0;
-
-        VoiceOutParam voiceOutParam[PlayerParamSet::VOICE_OUT_NUM];
-
-        voiceOutParam[0].volume = 1.0f;
-        voiceOutParam[0].pitch = 1.0f;
-        voiceOutParam[0].pan = 0.0f;
-        voiceOutParam[0].surroundPan = 0.0f;
-        voiceOutParam[0].fxSend = 0.0f;
-        voiceOutParam[0].lpfFreq = 0.0f;
-
-        VoiceOutParam* pParam = &voiceOutParam[1];
-        VoiceOutParam* pEnd = &voiceOutParam[PlayerParamSet::VOICE_OUT_NUM];
-        while (pParam < pEnd) {
-            pParam->volume = 1.0f;
-            pParam->pitch = 1.0f;
-            pParam->pan = 0.0f;
-            pParam->surroundPan = 0.0f;
-            pParam->fxSend = 0.0f;
-            pParam->lpfFreq = 0.0f;
-            pParam++;
-        }
-
-        mAmbientParamUpdateCallback->detail_Update(mAmbientArg, mId,
-                                                   mVoiceOutCount, &param);
-
-        mAmbientParam = param;
-        mUnk0x50 = priority;
+        mAmbientParam.volume = ambientParam.volume;
+        mAmbientParam.pitch = ambientParam.pitch;
+        mAmbientParam.pan = ambientParam.pan;
+        mAmbientParam.surroundPan = ambientParam.surroundPan;
+        mAmbientParam.fxSend = ambientParam.fxSend;
+        mAmbientParam.lpf = ambientParam.lpf;
+        mAmbientParam.biquadFilterValue = ambientParam.biquadFilterValue;
+        mAmbientParam.biquadFilterType = ambientParam.biquadFilterType;
+        mAmbientParam.priority = ambientParam.priority;
 
         for (int i = 0; i < mVoiceOutCount; i++) {
-            rPlayer.SetVoiceOutParam(i, voiceOutParam[i]);
+            rPlayer.SetVoiceOutParam(i, ambientParam.voiceOutParam[i]);
         }
+    }
+
+    if (mSoundActor != NULL) {
+        mActorParam = mSoundActor->detail_GetActorParam();
     }
 
     UpdateParam();
@@ -487,9 +460,9 @@ void BasicSound::Shutdown() {
         mExtSoundPlayer->RemoveSound(this);
     }
 
-    if (mAmbientArgAllocaterCallback != NULL) {
-        mAmbientArgAllocaterCallback->detail_FreeAmbientArg(mAmbientArg, this);
-        mAmbientArg = NULL;
+    if (mAmbientInfo.argAllocaterCallback != NULL) {
+        mAmbientInfo.argAllocaterCallback->detail_FreeAmbientArg(mAmbientInfo.arg, this);
+        mAmbientInfo.arg = NULL;
     }
 
     mStartedFlag = false;
@@ -606,10 +579,10 @@ void BasicSound::SetAmbientParamCallback(
     AmbientArgUpdateCallback* pArgUpdate,
     AmbientArgAllocaterCallback* pArgAlloc, void* pArg) {
 
-    mAmbientParamUpdateCallback = pParamUpdate;
-    mAmbientArgUpdateCallback = pArgUpdate;
-    mAmbientArgAllocaterCallback = pArgAlloc;
-    mAmbientArg = pArg;
+    mAmbientInfo.paramUpdateCallback = pParamUpdate;
+    mAmbientInfo.argUpdateCallback = pArgUpdate;
+    mAmbientInfo.argAllocaterCallback = pArgAlloc;
+    mAmbientInfo.arg = pArg;
 }
 
 void BasicSound::AttachPlayerHeap(PlayerHeap* pHeap) {
@@ -694,19 +667,13 @@ void BasicSound::SetAmbientInfo(const AmbientInfo& rInfo) {
 
     std::memcpy(pArg, rInfo.arg, rInfo.argSize);
 
-    // Retail keeps this store of the raw arg before the callback fields (it is
-    // overwritten by pArg below).
-    mAmbientArg = rInfo.arg;
-
-    mAmbientParamUpdateCallback = rInfo.paramUpdateCallback;
-    mAmbientArgUpdateCallback = rInfo.argUpdateCallback;
-    mAmbientArgAllocaterCallback = rInfo.argAllocaterCallback;
-    mAmbientArgSize = rInfo.argSize;
-    mAmbientArg = pArg;
+    mAmbientInfo = rInfo;
+    mAmbientInfo.arg = pArg;
 
     if (rInfo.paramUpdateCallback != NULL) {
         int voiceOutCount = static_cast<int>(
-            rInfo.paramUpdateCallback->GetVoiceOutCount(pArg, mId));
+            mAmbientInfo.paramUpdateCallback->GetVoiceOutCount(
+                mAmbientInfo.arg, mId));
         if (voiceOutCount > 4) {
             voiceOutCount = 4;
         }

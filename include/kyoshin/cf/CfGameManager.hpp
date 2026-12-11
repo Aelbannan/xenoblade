@@ -359,7 +359,7 @@ public:
     void syncFieldAndBattle();
     void isFieldDataReady();
     static void clearQueuedEvents(u32 value, bool makeCurrent);
-    void getResourceFromTable();
+    static u32 getResourceFromTable(u32 resourceId);
     static bool isResourceFlagSet(u32 bit);
     static bool setResourceFlag(u32 bit, bool enable);
     void getTableIndexForPair();

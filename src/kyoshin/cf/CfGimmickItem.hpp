@@ -74,8 +74,6 @@ void CItem_thunkAllocRecord(u32 a, u32 b);
 int CfGimmick_CheckTriggerGated(u32 mask, cf::CfGimmickCollider* gimmick, const ml::CVec3* point,
                   const f32* ang, u32 partyId);
 void CfGimmick_PlaySoundAtPos(u32 id, const ml::CVec3* pos);
-u32 getQueuedFileEventCount__Q22cf13CfGameManagerFv(void);
-u32 getResourceFromTable__Q22cf13CfGameManagerFv(u32 a);
 unsigned int CItem_findRecByFamily(unsigned short id);
 void* Bdat_GetTable_AA34(void);
 extern "C" void CfGimmick_LoadBdatAreaPos(cf::CfGimmick* self, float* out, void* unused, void* holder);

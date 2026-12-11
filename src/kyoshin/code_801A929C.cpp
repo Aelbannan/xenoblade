@@ -534,7 +534,6 @@ extern "C" void BattleWork_FillStateWork(void* param) {
 // ----------------------------------------------------------------------------
 
 
-extern "C" u32 getResourceFromTable__Q22cf13CfGameManagerFv(u32 resourceId);
 
 // One 0x38-byte ctrl-state entry (fields touched by the update driver).
 struct UpdEntry {
@@ -745,7 +744,7 @@ extern "C" void BattleWork_TickDriver(UpdWork* self) {
             u8 hiCnt = t9e.b[0];
             int rangeOk = 1;
             if (resId != 0) {
-                u32 resCount = getResourceFromTable__Q22cf13CfGameManagerFv(resId);
+                u32 resCount = cf::CfGameManager::getResourceFromTable(resId);
                 if (!((u32)loCnt <= resCount && resCount <= (u32)hiCnt)) {
                     rangeOk = 0;
                 }

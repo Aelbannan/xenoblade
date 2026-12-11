@@ -23,7 +23,6 @@ extern "C" void setChildScl__(cf::CfObject* object, float first, float second);
 // CfGimmickItem.hpp itself cannot be included here - its CfGimmick.hpp
 // re-declares CtrlRemote_TouchBitByArg with a conflicting signature).
 // getQueuedFileEventCount: declared in kyoshin/cf/CfGameManager.hpp
-u32 getResourceFromTable__Q22cf13CfGameManagerFv(u32 a);
 // Retail call shape: pre-mangled member symbol with the object id in r3 and
 // a second (unused) GPR left at 0; no owner header carries this spelling yet.
 }
@@ -118,7 +117,7 @@ int CfMapEffectManager::checkRowRange(int index) {
     u8* bdat = (u8*)::cf::CfBdat::spCurMapEffListFileData;
     u32 v0 = getBdatStringColumnValue(bdat, "questID", index);
     if ((u16)v0 != 0) {
-        u32 cur = (u16)getResourceFromTable__Q22cf13CfGameManagerFv((u16)v0);
+        u32 cur = (u16)cf::CfGameManager::getResourceFromTable((u16)v0);
         u32 v1 = getBdatStringColumnValue(bdat, "qst_sflg", index);
         u32 v2 = getBdatStringColumnValue(bdat, "qst_eflg", index);
         if (cur < (u8)v1 || cur > (u8)v2) {

@@ -3,6 +3,7 @@
 
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/code_801862C0.hpp"
+#include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfMapMineManager.hpp" // lookupWorkAtAddr / gmFileObject
 #include "kyoshin/cf/object/CfObjectMoveApi.hpp" // CfObjectMove_setAnimModeArgs
 #include "kyoshin/cf/object/CfObject.hpp"
@@ -300,7 +301,7 @@ int ArtsSelect_CheckAvail(void* p, s32 row, const char* c1, const char* c2,
     if (*(u16*)&v1 != 0) {
         // Resource id gate: must sit inside the closed [lo,hi] byte window
         // around the cf game manager resource counter.
-        cur = getResourceFromTable__Q22cf13CfGameManagerFv(*(u16*)&v1);
+        cur = cf::CfGameManager::getResourceFromTable(*(u16*)&v1);
         v2 = getBdatStringColumnValue(bdat, c2, row);
         v3 = getBdatStringColumnValue(bdat, c3, row);
         u8 lo = *(u8*)&v2;
@@ -309,7 +310,7 @@ int ArtsSelect_CheckAvail(void* p, s32 row, const char* c1, const char* c2,
             return 0;
         }
     }
-    cur = getQueuedFileEventCount__Q22cf13CfGameManagerFv();
+    cur = cf::CfGameManager::getQueuedFileEventCount();
     v4 = getBdatStringColumnValue(bdat, c4, row);
     v5 = getBdatStringColumnValue(bdat, c5, row);
     v6 = getBdatStringColumnValue(bdat, c6, row);

@@ -57,7 +57,6 @@ int func_80083118__Q22cf13CfGameManagerFv(int v);
 int CfGimmick_CheckStateFlag2CC8(int v);
 
 // cf::CfGameManager::getQueuedFileEventCount() declared in CfGameManager.hpp.
-u32 getResourceFromTable__Q22cf13CfGameManagerFv(u32 v);
 void* CItem_thunkAllocRecord(int v);
 int UIWin_BuildFlagBuf(int a, int b, int c, int d);
 void setInputMaskByAmount__Q22cf13CfGameManagerFv(u32 v, f32 amount);
@@ -537,7 +536,7 @@ int CfMapItemManager::updateMapItems(ml::CVec3* pos) {
         cCond.raw = getBdatStringColumnValue(table, "questID", row);
         if (cCond.s != 0) {
             cReq.raw = getBdatStringColumnValue(table, "quest_STFLG", row);
-            if (cReq.b != getResourceFromTable__Q22cf13CfGameManagerFv(cCond.s)) {
+            if (cReq.b != cf::CfGameManager::getResourceFromTable(cCond.s)) {
                 *flagsW |= 0x800;
                 u32 h = rec->handle;
                 if (h != 0) {

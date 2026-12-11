@@ -4020,7 +4020,7 @@ void cf::CfGameManager::clearQueuedEvents(u32 value, bool makeCurrent) {
     if (!isManagerInitialized__Q22cf13CfGameManagerFv() || makeCurrent) gmDeferredFileEventId = value;
 }
 
-extern "C" u32 getResourceFromTable__Q22cf13CfGameManagerFv(u32 resourceId) {
+u32 cf::CfGameManager::getResourceFromTable(u32 resourceId) {
     return CtrlRemote_TouchBitByArg(resourceId + 0x220);
 }
 

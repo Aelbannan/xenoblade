@@ -47,9 +47,6 @@ void ArtsSelect_SpawnRow(MapProxy** objects, int row);
 void* ArtsSelect_GetEntry(int p);
 void ArtsSelect_NotifyAll(void* p);
 
-// cf::CfGameManager sequence/resource counters (retail mangled symbols).
-u32 getQueuedFileEventCount__Q22cf13CfGameManagerFv(void);
-u32 getResourceFromTable__Q22cf13CfGameManagerFv(u32 resourceId);
 
 #ifdef __cplusplus
 }

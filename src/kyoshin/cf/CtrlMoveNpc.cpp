@@ -68,11 +68,6 @@ void moveBaseUnlink(CCtrlMoveNpc* ths);
 int  VecMath_CircleOverlapXZ(const ml::CVec3* sub, const ml::CVec3* v, f32 f1, f32 f2);
 
 
-// cf::CfGameManager::getResourceFromTable is declared non-static void in
-// CfGameManager.hpp, but the retail call site passes no instance and uses the
-// return value, so the header's declaration is wrong here. Declare the mangled
-// symbol directly (canonical signature from kyoshin/code_801862C0.hpp).
-u32 getResourceFromTable__Q22cf13CfGameManagerFv(u32 resourceId);
 
 } // C-linkage import block
 u32 Bdat_GetRowBase_B41C(void* bdat);
@@ -210,7 +205,7 @@ int isNpcRowUsable(u32 idx, const char* p1, const char* p2, const char* p3,
     u32 v10 = getBdatStringColumnValue(bdat, p1, idx);
     int flag2 = 1;
     if (*(u16*)&v10 != 0) {
-        u32 range1 = getResourceFromTable__Q22cf13CfGameManagerFv((u32)*(u16*)&v10);
+        u32 range1 = cf::CfGameManager::getResourceFromTable((u32)*(u16*)&v10);
         u32 v0c = getBdatStringColumnValue(bdat, p2, idx);
         u32 v08 = getBdatStringColumnValue(bdat, p3, idx);
         if ((u32)*(u8*)&v0c <= (u32)range1 && (u32)range1 <= (u32)*(u8*)&v08)

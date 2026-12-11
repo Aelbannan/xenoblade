@@ -32,7 +32,6 @@ int CfGimmick_CheckTriggerGated(u32 mask, cf::CfGimmickCollider* collider, const
                                 const f32* rotation, CfGimmickObject* obj);
 u16 CfGimmick_PlaySoundAtPos(u16 id, const ml::CVec3* pos);
 void CfGimmick_ApplyPartyMoveSpeedGated(f32 value);
-u32 getResourceFromTable__Q22cf13CfGameManagerFv(u32 resourceId);
 void setChildB59__(void* obj, s8 val);
 int ScnRes_VertRayForward_E398(ml::CVec3 vec, int a, int b, int c, f32 d, f32 e);
 void ScnRes_CopyEntryHead(void* out, int a);
@@ -296,7 +295,7 @@ void CfGimmickWarp::tryFire() {
             return;
         }
     }
-    if (mItemId != 0 && getResourceFromTable__Q22cf13CfGameManagerFv(mItemId) < mItemCount) {
+    if (mItemId != 0 && cf::CfGameManager::getResourceFromTable(mItemId) < mItemCount) {
         return;
     }
     if (mEventFlag != 0 && CfGimmick_CheckStateFlag2CC8(mEventFlag) == 0) {

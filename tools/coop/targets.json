@@ -51420,7 +51420,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "cf::CfGameManager::getResourceFromTable()",
-      "symbol": "getResourceFromTable__Q22cf13CfGameManagerFv",
+      "symbol": "getResourceFromTable__Q22cf13CfGameManagerFUl",
       "address": "0x80082CD8",
       "size": "0x8",
       "unit": "kyoshin/cf/CfGameManager",

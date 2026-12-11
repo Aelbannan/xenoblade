@@ -156,7 +156,7 @@ void GimItem_WorkFrameUpdate(cf::CfGimmickItem* self) {
     // Only run while the current sequence counter sits inside the item's
     // active window [field_6C, field_6E] (either bound non-zero enables it).
     if (self->field_6C != 0 || self->field_6E != 0) {
-        u32 seq = getQueuedFileEventCount__Q22cf13CfGameManagerFv();
+        u32 seq = cf::CfGameManager::getQueuedFileEventCount();
         if (self->field_6C > seq || seq > self->field_6E)
             return;
     }
@@ -164,7 +164,7 @@ void GimItem_WorkFrameUpdate(cf::CfGimmickItem* self) {
     // Respawn-gate: when field_94 is set, the current count must sit inside
     // the [field_96, field_97] window or the spawn is skipped.
     if (self->field_94 != 0) {
-        int count = (int)getResourceFromTable__Q22cf13CfGameManagerFv(self->field_94);
+        int count = (int)cf::CfGameManager::getResourceFromTable(self->field_94);
         if (self->field_97 > count || self->field_96 < count)
             return;
     }

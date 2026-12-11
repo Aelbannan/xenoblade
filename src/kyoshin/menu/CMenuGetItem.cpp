@@ -318,7 +318,7 @@ extern "C" CMenuGetItem* CMenuGetItem_CreateMulti(CProcess* registParent, CScn* 
 
 unsigned long CMenuGetItem_IsActive(void) { return lbl_eu_806641A8 != 0; }
 
-u8 CMenuGetItem_GetField90() {
+int CMenuGetItem_GetField90() {
     if (lbl_eu_806641A8 != NULL) {
         return lbl_eu_806641A8->mField_90;
     }

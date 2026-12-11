@@ -11,6 +11,16 @@ namespace cf { class CBattleManager; class CfObjectMove; class CfGameManager; cl
 
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/chain/CChainApi.hpp"
+#include "kyoshin/CfEnumListHolder.hpp"
+#include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/cf/CfObjectEnumListApi.hpp"
+#include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
+
+// Enumeration-list helpers defined in CfObjectEnumList.cpp (flat retail names).
+extern "C" void* findFirstCleanObjectId(cf::CfObjEnumList* self);
+extern "C" void sortEntriesByDistance(cf::CfObjEnumList* self, ml::CVec3* spot);
+void* findObjectById(int id);
+extern void* getEffOwner__(void* obj);
 
 // Shared external declarations
 extern "C" void ColiSetMoveEnableFlag(void*, int);
@@ -258,13 +268,54 @@ int CChainActorPc::getCharaId() {
     return value;
 }
 
-// TODO: unmatched (retail 0x118 bytes).
-int CChainActorPc::isLocked() { return 0; }
+// Shulk (chara 5) is locked while status 0xF0/0xF1/0xB is up or while his
+// gauge (slot 0x15C) has not dropped below the cap (slot 0x158).
+int CChainActorPc::isLocked() {
+    if (getCharaId() == 5) {
+        if (((cf::CBattleState*)(&unk0->mSub8))->CBattleState_isStatusActive(0xf0)) {
+            return 1;
+        }
+        if (((cf::CBattleState*)(&unk0->mSub8))->CBattleState_isStatusActive(0xf1)) {
+            return 1;
+        }
+        CChainBattleObj* obj = unk0;
+        int id = *(int*)obj->field_04->f30();
+        if (testActorStatus(obj, &id, 0xb)) {
+            return 1;
+        }
+        obj = unk0;
+        f32 cap = obj->v084();
+        if (obj->v085() <= cap) {
+            return 1;
+        }
+    }
+    return 0;
+}
 
-// TODO: unmatched (retail 0x88 bytes).
-void CChainActorPc::setRunKey(int) {}
+// Stores the run key on the battle object; the primary actor also forwards
+// it to the selector.
+void CChainActorPc::setRunKey(int key) {
+    unk0->mSub.v18(key);
+    if (isPrimary() && key != 0) {
+        Selector_IssueRequest(Selector_GetInstance(), 0x80000003, 0, key);
+    }
+}
 
 }
 
-// TODO: unmatched (retail 0xDC bytes).
-int findChainBattleActor(cf::CChainActorPc*) { return 0; }
+// Nearest enemy (enum type 0x80000002) to the actor's battle object that
+// still has an effect owner; 0 when there is none.
+int findChainBattleActor(cf::CChainActorPc* actor) {
+    CfEnumListHolder holder;
+    startEnumObjects(holder.get(), 0x80000002, 0);
+    nw4r::math::VEC3* pos = actor->unk0->mSub.v41();
+    sortEntriesByDistance(holder.get(), reinterpret_cast<ml::CVec3*>(pos));
+    if (holder.get()->mPtrCount == 0) {
+        return 0;
+    }
+    int id = (int)findFirstCleanObjectId(holder.get());
+    if (getEffOwner__(findObjectById(id)) == 0) {
+        return 0;
+    }
+    return id;
+}

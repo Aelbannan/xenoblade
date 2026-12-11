@@ -1614,3 +1614,14 @@ finding what stops the threading (try the oracle on ApplySlotGain).
   (fire r4 correct; middle `&&` temp / inner helper-return temp come out r5/r6 vs r0, retail r0 vs r5/r6).
   Explicit int temps without inlines get copy-propagated away (40%). Not landed: the goto version
   (95.5%) still scores higher. Capture of the 82.7% variant: /tmp/xb/regalloc/evalParamFloat*.json.
+
+## 2026-12-11 CMenuLandTelop residuals
+- `getTelopString` (0x801464AC) sits after the compiler-emitted MI thunks and reads its own
+  string pool `lbl_eu_805018A8` ("name_dbg\0name\0\0elem\0"), so it most likely
+  belongs to a separate TU (with dead-stripped neighbours using "name_dbg"/"elem"). It is
+  not re-split yet: the TU name is unknown, and the stripped bodies have no evidence.
+- `Move` is at 99.47% with pure register swaps in the landmark loop (retail colours
+  rec/msgId/i/data as r26/r25/r24/r23, and the per-case alloc handle as r30). The oracle trace is at
+  /tmp/xb/traces/lt_move.trace. The local `heap` per case keeps retail's
+  getAllocHandle-before-volume order. An explicit `blocked` if/else-if chain gives
+  retail's materialised r0 flag (a single-use inline helper is banned).

@@ -8,6 +8,8 @@ extern "C" int Counter_TestBit(void* data, u32 flag);
 
 #include "monolib/work/CProcess.hpp"
 #include "monolib/scn/IScnRender.hpp"
+#include "monolib/work/IWorkEvent.hpp"
+#include "kyoshin/IUIWindow.hpp"
 #include "monolib/lib/UnkClass_8045F564.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/code_80135FDC_Bdat.hpp"
@@ -28,79 +30,44 @@ class CScn;
 
 // 4-byte land-telop entry record (array at +0x9A, scanned in consumeTelopEntry).
 struct CLandTelopEntry {
+    CLandTelopEntry() : f0(0), f2(0) {}
+
     u16 f0;   // 0x00
     u8  f2;   // 0x02
-    u8  f3;   // 0x03
 };
 
 /*
- * Land-telop menu screen process (CSysWinSave / CMenuQstCnt family).
+ * Land-telop menu screen process (singleton landTelopInstance, created by
+ * createLandTelop). CTTask<IUIWindow> primary, IWorkEvent@0x6C,
+ * IScnRender@0x70. Size 0xE4.
  *
- * Retail stores the vtable pointer at +0x10 (CProcess-style layout). The base
- * CProcess subobject is constructed OOL via __ct__8CProcessFv and the class's
- * own vtable + the CProcess run-time fields are filled by hand, so the struct
- * is laid out explicitly rather than inheriting (same scheme as CMenuQstCnt /
- * CMenuBattleEnd / CSystemWindow).
- *
- *   0x00 CProcess (0x3C bytes; vtable ptr at +0x10)
- *   0x3C IUIWindow/Move region (48 bytes: ptmf slots + misc u32s + flags)
- *   0x6C IWorkEvent vtable slot
- *   0x70 IScnRender vtable slot (render-callback subobject)
  *   0x74 CScn* owning scene
  *   0x78 UnkClass_8045F564 embedded region (0x10 bytes)
  *   0x88..0xE0 layout-anim / control fields (0x8C u16, 0x8E u8 set from the
- *             ctor args; 0x9A..0xDA the 16-entry scan table)
+ *             ctor args; 0x9A..0xDA the 16-entry queue)
  *   0xE0 bool flag (restored from QstCnt_HasInstance_6B94 in Init)
  */
-struct CMenuLandTelop {
-    u8  mPad0[0x10];                     // 0x00 link-list nodes
-    u32 mVtab;                           // 0x10 vtable ptr
-    u8  mPad14[0x3C - 0x14];             // 0x14 rest of CProcess
-    u32 ptmf0[3];                        // 0x3C Move ptmf (__ptmf_null)
-    u32 ptmf1[3];                        // 0x48 Draw ptmf (__ptmf_null)
-    nw4r::lyt::Layout* field_54;         // 0x54 owning layout (deleted in Term)
-    u32 field_58;                        // 0x58
-    u32 field_5C;                        // 0x5C
-    s32 field_60;                        // 0x60 (-1)
-    u8  field_64;                        // 0x64
-    u8  field_65;                        // 0x65
-    u8  field_66;                        // 0x66
-    u8  field_67;                        // 0x67 (default 1, cleared in Init)
-    u32 field_68;                        // 0x68
-    u32 mWorkEvent;                      // 0x6C IWorkEvent dispatch vtable ptr
-    u32 mScnRender;                      // 0x70 IScnRender dispatch vtable ptr
+class CMenuLandTelop : public IUIWindow, public IWorkEvent, public IScnRender {
+public:
+    CMenuLandTelop(CScn* scene, u16 opt, u8 param);
+    virtual ~CMenuLandTelop() {}
+    virtual void Init();
+    virtual void Term();
+    virtual void Move();
+    virtual void cbRenderBefore(CScn* scene);
+
     CScn* mScene;                        // 0x74 owning scene
     UnkClass_8045F564 mMemRegion;        // 0x78 embedded scratch region (0x10)
     nw4r::lyt::AnimTransform* field_88;  // 0x88 layout anim transform
     u16 field_8C;                        // 0x8C
     u8  field_8E;                        // 0x8E
-    u8  _8F;                             // 0x8F
-    u32 field_90;                        // 0x90
+    s32 field_90;                        // 0x90
     f32 field_94;                        // 0x94
     u8  field_98;                        // 0x98
-    u8  _99;                             // 0x99
     CLandTelopEntry mEntries[16];        // 0x9A (16 * 4 = 0x40 bytes -> 0xDA)
     u8  field_DA;                        // 0xDA
-    u8  _DB;                             // 0xDB
     f32 field_DC;                        // 0xDC
     u8  field_E0;                        // 0xE0 bool
-    // sizeof = 0xE1
-
-    void Init();
-    void Term();
-    void Move();
-    void cbRenderBefore(CScn* scene);
-};
-
-// Object behind the global landTelopInstance pointer (real type not yet
-// recovered). Only the byte offsets touched by this TU are modelled.
-struct CLandTelopGlobal {
-    u8 _00[0x64];            // 0x00
-    u8 field_0x64;           // 0x64
-    u8 _65[0x8E - 0x65];     // 0x65
-    u8 field_0x8E;           // 0x8E state flag (0/1)
-    u8 _8F[0xE0 - 0x8F];     // 0x8F
-    u8 field_0xE0;           // 0xE0 bool
 };
 
 #include "monolib/scn/CScn.hpp"
@@ -126,17 +93,10 @@ class CBattleManager;  // forward decl only (list head at +0x8 via CBattleListHe
 // (CSysWinSave.hpp / CMenuQstCnt.hpp idiom). The cpp definitions inherit the
 // linkage; __dt__14CMenuLandTelopFv satisfies the member dtor at link time.
 extern "C" {
-CMenuLandTelop* __ct__CMenuLandTelop(CMenuLandTelop* self, CScn* scene,
-                                     u16 opt, u8 param);
 CMenuLandTelop* createLandTelop(CProcess* parent, CScn* scene, u16 opt, u8 param);
 int consumeTelopEntry(CMenuLandTelop* self);
-void retargetLandTelop(CLandTelopGlobal* obj, u32 opt, u32 param);
-void __ct__17UnkClass_8045F564Fv(void* _this);
+void retargetLandTelop(CMenuLandTelop* self, u16 opt, u8 param);
 
-void __ct__8CProcessFv(CProcess* _this);
-void __dt__8CProcessFv(CProcess* _this, int flags);
-CMenuLandTelop* __dt__14CMenuLandTelopFv(CMenuLandTelop* _this, int flags);
-void cbRenderBefore__14CMenuLandTelopFP4CScn(void* _this);
 int QstCnt_HasInstance_6B94();
 // getBdatStringColumnValue / getInstance__Q22cf14CBattleManagerFv come from
 // their canonical headers via the include chain (u32 / void* from
@@ -146,9 +106,6 @@ int isLandTelopIdle();
 void requestLandTelop();
 unsigned char getLandTelopE0(void);
 void buildTelopLayout(CMenuLandTelop* self);
-void CMenuLandTelop_dtorAdj6C(void* _this);
-void CMenuLandTelop_renderBeforeAdj70(void* _this);
-void CMenuLandTelop_dtorAdj70(void* _this);
 const char* getTelopString(int index);
 }
 
@@ -187,16 +144,13 @@ u32 GetItemMulti_IsActiveFlag();                      // block-condition gate
 s32 MenuTutorialIsCreated();                      // party-change notice gate
 void* BpsStateSingletonToInt();                    // system menu open gate
 unsigned char CMenuGetItem_IsActive();
-unsigned char CMenuGetItem_GetField90();
+int CMenuGetItem_GetField90();
 u32 hasQuestWindow();                      // quest-menu gate
 
 // C++-linkage import (retail symbol is the mangled playUISound__FUl).
 
 // Global data imports (sbss/rodata; MWCC does not mangle global-scope data).
-extern CLandTelopGlobal* landTelopInstance;
+extern CMenuLandTelop* landTelopInstance;
 
 extern u32 gmPauseFlags;      // render-gate mode bitfield (.sbss; bit 21 = busy)
 
-extern u32 __ptmf_null[3];       // null pointer-to-member-function constant
-extern u32 lbl_eu_8052D238[];    // primary vtable
-extern u32 lbl_eu_8052E8B0[];    // dispatch vtable cluster base

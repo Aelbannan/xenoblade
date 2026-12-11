@@ -112,6 +112,8 @@ public:
 
     // field_74 state-flag accessors (each use re-reads the flag word).
     bool isFlag(u32 mask) const { return (field_74 & mask) != 0; }
+    // Linked peer (field_168) is absent or not fading in (flag 0x2).
+    bool isPeerIdle() const { if (field_168 != 0 && field_168->isFlag(0x2)) return false; return true; }
     void setFlag(u32 mask) { field_74 |= mask; }
     void clrFlag(u32 mask) { field_74 &= ~mask; }
 

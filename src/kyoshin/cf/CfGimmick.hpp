@@ -5,6 +5,7 @@
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/IObjectInfo.hpp"
+#include "kyoshin/cf/object/CActorParam.hpp"
 
 // Forward declarations for the C-linkage imports below.
 class UnkClass_805764CC;
@@ -133,9 +134,10 @@ struct CfPlayerSub3F60 {
 struct CfPlayerSpot {
     void** vtable;              // 0x00 (object at player+0x3E9C; slot 0xAC yields the target)
 };
-// Leading part of the player actor that precedes its +0x3E9C object sub-object.
-struct CfPlayerHead {
-    u8 pad[0x3E9C];
+// Leading part of the player actor that precedes its +0x3E9C object sub-object:
+// the actor's CActorParam base (HP query at vtable +0x128).
+struct CfPlayerHead : cf::CActorParam {
+    u8 pad[0x3E9C - sizeof(cf::CActorParam)];
 };
 // Player base object scanned by CfGimmick_CheckFightListPlayerAlive.  HP is CActorParam::CActorParam_getHp at +0x128.
 // The fight-list / getPlayer object is its CfPlayerSpot base at +0x3E9C, so
@@ -148,13 +150,6 @@ struct CfPlayerBase : CfPlayerHead, CfPlayerSpot {
     void* subField3F60;         // 0x3F60
     u8 pad4[0x456C - 0x3F64];
     u16 id456C;                 // 0x456C - party id (high 12 bits) / slot (low nibble)
-};
-
-// View of the player base object scanned by CfGimmick_CheckFightListPlayerAlive: the u16 id at
-// +0x456C is compared ((id >> 4) == playerId) against the caller's id.
-struct CfPlayerIdView {
-    u8 pad[0x456C];
-    u16 id456C;   // 0x456C
 };
 
 // CfGimmick::field_78 dispatch at +0x88 is driven through the CfObject view

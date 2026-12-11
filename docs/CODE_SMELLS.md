@@ -18,9 +18,9 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | `void*` (params + locals) | 5943 |
 | raw pointer offset arithmetic | 1467 |
 | deref-through-cast arithmetic | 288 |
-| inline asm / `register` | 103 |
+| inline asm / `register` | 99 |
 | rN-named params | 25 |
-| goto | 3089 |
+| goto | 3084 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
 | assignment inside cast / init-list (fakematch candidate) | 1 |
@@ -93,11 +93,11 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 2778  |  inside accepted functions: **494**  |  unmatched: 2284
+- expression sites: 2774  |  inside accepted functions: **494**  |  unmatched: 2280
 
 | expression shape | sites | accepted |
 |---|---|---|
-| `cast_byte_ptr_arith` | 1069 | 228 |
+| `cast_byte_ptr_arith` | 1065 | 228 |
 | `ptr_offset_deref` | 644 | 90 |
 | `cast_byte_offset_deref` | 445 | 69 |
 | `subscript_on_cast` | 302 | 37 |
@@ -468,13 +468,13 @@ Top TUs by view debt:
 | src/kyoshin/cf/CfCamLookatIntf.cpp | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfCamTargetIntf.cpp | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfGameManager.cpp | 261 | 104 | 35 | 154 | 7 | 2 | 0 | 0 | 13 | 0 | 0 | 0 | 28 | 2 |
-| src/kyoshin/cf/CfGimmick.cpp | 18 | 23 | 23 | 10 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 6 | 0 |
+| src/kyoshin/cf/CfGimmick.cpp | 18 | 23 | 23 | 10 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/cf/CfGimmickElv.cpp | 20 | 0 | 5 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfGimmickEne.cpp | 5 | 0 | 5 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfGimmickItem.cpp | 0 | 0 | 5 | 1 | 0 | 0 | 1 | 0 | 6 | 0 | 0 | 0 | 3 | 0 |
 | src/kyoshin/cf/CfGimmickJump.cpp | 17 | 0 | 10 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfGimmickLock.cpp | 0 | 0 | 6 | 7 | 4 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 5 | 0 |
-| src/kyoshin/cf/CfGimmickObject.cpp | 1 | 3 | 50 | 6 | 0 | 0 | 4 | 0 | 7 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CfGimmickObject.cpp | 1 | 3 | 50 | 6 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfGimmickSaveOff.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfGimmickWarp.cpp | 20 | 0 | 6 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfHikariItemManager.cpp | 1 | 2 | 21 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -4102,7 +4102,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 23,
   "goto_count": 5,
   "init_side_effect": 0,
-  "ptr_sites": 6,
+  "ptr_sites": 2,
   "schedule_pragma": 0,
   "self_params": 23,
   "view_total": 1,
@@ -4154,11 +4154,10 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "void_ptr": 7
  },
  "src/kyoshin/cf/CfGimmickObject.cpp": {
-  "asm_code": 4,
   "asm_insn_shim": 0,
   "extern_c_nonlbl_decl": 1,
   "extern_c_nonlbl_def": 3,
-  "goto_count": 7,
+  "goto_count": 2,
   "init_side_effect": 0,
   "schedule_pragma": 0,
   "self_params": 50,

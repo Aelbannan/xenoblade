@@ -359,39 +359,40 @@ void GimObjActivateStepRange(cf::CfGimmickObject* self, int a, int b) {
 
     if (self->field_162 == 9) {
         GimObjRefreshLodTasks(self, 1);
-        return;
-    }
-
-    // LOD re-register selector: when +0x162 is in {4,5,6,8} the decision is
-    // delegated to +0x163 (re-register only for {1,2,3,7}); otherwise it is
-    // inverted (de-register for +0x163 in {4,5,6,8}).
-    int sel = 1;
-    u8 mode = self->field_162;
-    // Range tests written as +0xfc wraps so MWCC emits addi/clrlwi/cmplwi.
-    if ((u8)(mode + 0xfc) <= 2 || mode == 8) {
-        u8 sub = self->field_163;
-        sel = ((u8)(sub + 0xff) <= 2 || sub == 7) ? 1 : 0;
     } else {
-        u8 sub = self->field_163;
-        if ((u8)(sub + 0xfc) <= 2 || sub == 8)
-            sel = 0;
+        // LOD re-register selector: when +0x162 is in {4,5,6,8} the decision is
+        // delegated to +0x163 (re-register only for {1,2,3,7}); otherwise it is
+        // inverted (de-register for +0x163 in {4,5,6,8}).
+        int sel = 1;
+        u8 mode = self->field_162;
+        // Range tests written as +0xfc wraps so MWCC emits addi/clrlwi/cmplwi.
+        if ((u8)(mode + 0xfc) <= 2 || mode == 8) {
+            u8 sub = self->field_163;
+            sel = ((u8)(sub + 0xff) <= 2 || sub == 7) ? 1 : 0;
+        } else {
+            u8 sub = self->field_163;
+            if ((u8)(sub + 0xfc) <= 2 || sub == 8)
+                sel = 0;
+        }
+
+        if (sel == 0) {
+            GimObjRefreshLodTasks(self, 0);
+            return;
+        }
+        if ((self->field_161 & 0x2) != 0)
+            GimObjRefreshLodTasks(self, 1);
     }
 
-    if (sel == 0) {
-        GimObjRefreshLodTasks(self, 0);
-        return;
-    }
-    if ((self->field_161 & 0x2) != 0)
-        GimObjRefreshLodTasks(self, 1);
-
-    // Scan [a, b) for the last step with a map-object status.
+    // Scan b - a steps for the last map-object status. Retail walks this scan
+    // (and the per-LOD scan below) from field_A4[0], not field_A4[a].
     if (self->field_68 != 0) {
-        u8 statusId = 0;
-        u8 lodId = 0;
-        for (int k = a; k < b; ++k) {
-            if (self->field_A4[k].field_04 != 0) {
-                statusId = self->field_A4[k].field_04;
-                lodId = self->field_A4[k].field_06;
+        int statusId = 0;
+        int lodId = 0;
+        CfGimmickObjectStep* step = self->field_A4;
+        for (int k = a; k < b; ++k, ++step) {
+            if (step->field_04 != 0) {
+                statusId = step->field_04;
+                lodId = step->field_06;
             }
         }
         if (statusId != 0) {
@@ -410,12 +411,12 @@ void GimObjActivateStepRange(cf::CfGimmickObject* self, int a, int b) {
     }
 
     // Declaration order mirrors retail's register allocation sequence.
-    int sndStop = 0;   // a later step requested stopping the current sound
-    u8 sndFlag = 0;    // sound flag byte of the picked step
-    u16 sndId = 0;     // sound id (step field_0A)
-    u16 effFlags = 0;  // effect bitmask of the picked manager step
-    u8 mgrId = 0;      // area-manager id (step field_07)
+    int mgrId = 0;     // area-manager id (step field_07)
+    int effFlags = 0;  // effect bitmask of the picked manager step
+    int sndId = 0;     // sound id (step field_0A)
+    int sndFlag = 0;   // sound flag byte of the picked step
     int effClear = 0;  // a later step requested detaching the current manager
+    int sndStop = 0;   // a later step requested stopping the current sound
     {
         for (int k = a; k < b; ++k) {
             if (self->field_A4[k].field_07 != 0) {
@@ -457,15 +458,15 @@ void GimObjActivateStepRange(cf::CfGimmickObject* self, int a, int b) {
         if ((effFlags & 0x10) != 0) {
             // Attach position basis (+0x04) and the reference height so the
             // area manager tracks the gimmick.
-            mgr->CfObject_setMoveTargetVec((const ml::CVec3*)self->field_04);
-            mgr->CfObject_setMoveHeadAngle(self->field_10.y);
+            self->field_78->CfObject_setMoveTargetVec((const ml::CVec3*)self->field_04);
+            self->field_78->CfObject_setMoveHeadAngle(self->field_10.y);
         }
     } else if (effClear != 0) {
         CfGimmick_ClearManagerBinding(self);
     }
 
     // The 0x18000 flag pair forces the pending sound to be dropped.
-    if ((self->field_74 & 0x18000) == 0x18000) {
+    if (self->isFlag(0x10000) && self->isFlag(0x8000)) {
         sndId = 0;
         sndStop = 1;
     }
@@ -495,56 +496,57 @@ void GimObjActivateStepRange(cf::CfGimmickObject* self, int a, int b) {
         u8 lod = self->field_70[i];
         if (lod == 0)
             continue;
-        u16 frames = 0;
-        u8 flags = 0;
         u8 lastId = 0;
-        for (int k = a; k < b; ++k) {
-            if ((self->field_A4[k].field_05 & 0x60) != 0)
-                flags = self->field_A4[k].field_05;
-            if (self->field_A4[k].field_0C != 0)
-                frames = self->field_A4[k].field_0C;
+        int frames = 0;
+        int flags = 0;
+        CfGimmickObjectStep* step = self->field_A4;
+        int k = a;
+        if (k < b) {
+            for (; k < b; ++k, ++step) {
+                if ((step->field_05 & ~0x40) != 0)
+                    flags = step->field_05;
+                if (step->field_0C != 0)
+                    frames = step->field_0C;
+            }
+            // Last iterated step's LOD id byte.
+            lastId = step[-1].field_06;
         }
-        // Last iterated step's LOD id byte.
-        if (a < b)
-            lastId = self->field_A4[b - 1].field_06;
         if (lastId != 0)
             CTaskLOD::setLODObject(lod, lastId);
-        // u16 -> f32 via the direct cast: MWCC emits the retail 2^52
-        // double-magic idiom (lis 0x4330 stack-slot pair + lfd + fsubs).
         if (frames != 0)
-            CTaskLOD::updateLODObject(lod, (f32)frames);
+            CTaskLOD::updateLODObject(lod, frames);
         if (flags == 0)
             continue;
-        if ((flags & 0x8) != 0) {
-            if ((flags & 0x4) != 0) {
-            } else
+        if ((flags & 0x4) != 0) {
+            if ((flags & 0x2) != 0)
+                CTaskLOD::removeLODEntry(lod, 0.0f);
+            else
                 CTaskLOD::clearLODEntry(lod);
             CTaskLOD::attachLODObject(lod, 0);
         } else if ((flags & 0x1) != 0) {
             CTaskLOD::clearLODEntry(lod);
             CTaskLOD::detachLODObject(lod, 0);
-            if ((flags & 0x10) != 0) {
+            if ((flags & 0x8) != 0) {
                 CTaskLOD::addLODEntry(lod, 0);
                 CTaskLOD::attachLODObject(lod, 0);
             } else {
                 CTaskLOD::addLODEntry(lod, 1);
                 CTaskLOD::attachLODObject(lod, 1);
             }
-        } else {
-            if ((flags & 0x4) != 0) {
-                CTaskLOD::detachLODObject(lod, 1);
-                if ((flags & 0x10) != 0) {
-                    CTaskLOD::addLODEntry(lod, 0);
-                    CTaskLOD::attachLODObject(lod, 0);
-                } else {
-                    CTaskLOD::addLODEntry(lod, 1);
-                    CTaskLOD::attachLODObject(lod, 1);
-                }
-            } else if ((flags & 0x30) != 0) {
-                // Retail issues the rebuild call twice back-to-back.
+        } else if ((flags & 0x2) != 0) {
+            CTaskLOD::removeLODEntry(lod, 0.0f);
+            CTaskLOD::detachLODObject(lod, 1);
+            if ((flags & 0x8) != 0) {
+                CTaskLOD::addLODEntry(lod, 0);
                 CTaskLOD::attachLODObject(lod, 0);
-                CTaskLOD::attachLODObject(lod, 0);
+            } else {
+                CTaskLOD::addLODEntry(lod, 1);
+                CTaskLOD::attachLODObject(lod, 1);
             }
+        } else if ((flags & 0x30) != 0) {
+            // Retail issues the rebuild call twice back-to-back.
+            CTaskLOD::attachLODObject(lod, 0);
+            CTaskLOD::attachLODObject(lod, 0);
         }
     }
 }
@@ -935,12 +937,11 @@ int GimObjProbePartySlots(cf::CfGimmickObject* self) {
 }
 
 // GimObjDispatchStateRefresh - state refresh dispatcher. The u8 argument selects a
-// per-state re-init: cases 1..3 arm a +0x16C countdown (flag 0x2) and heal
-// the linked map object, cases 4..6 arm the peer-gated countdown (flag 0x4),
-// and cases 7/8 refresh the LOD registrations. Uses a jump table.
+// per-state re-init: cases 1..3 (and 9) arm the fade-in countdown (flag 0x2),
+// cases 4..6 arm the peer-gated fade-out countdown (flag 0x4); both resync the
+// linked map object's model rate / move speed. Cases 7/8 refresh the LOD
+// registrations. Uses a jump table.
 void GimObjDispatchStateRefresh(cf::CfGimmickObject* self, u8 arg) {
-    // Retail emits an explicit equality test before the switch bounds check,
-    // so state 0 must be guarded here instead of folded in as a case label.
     if (arg == 0)
         return;
     switch (arg) {
@@ -949,241 +950,195 @@ void GimObjDispatchStateRefresh(cf::CfGimmickObject* self, u8 arg) {
         self->field_18A = 30;
         self->field_74 |= 2;
         if (self->field_68 != 0) {
-            ::CfGimmickObject* obj =
-                (::CfGimmickObject*)ArtsSelect_GetEntry(self->field_68);
+            cf::CfObjectMove* obj = (cf::CfObjectMove*)ArtsSelect_GetEntry(self->field_68);
             if (obj != 0) {
+                obj->CfObject_syncModelRate(1.0f);
+                CfObjectMove_setMoveSpeedGated(obj, 20.0f);
             }
         }
         GimObjRefreshLodTasks(self, 1);
+        self->field_16C = self->field_18A + 5.0f;
         break;
     case 2:
         self->field_18A = 60;
         self->field_74 |= 2;
         if (self->field_68 != 0) {
-            ::CfGimmickObject* obj =
-                (::CfGimmickObject*)ArtsSelect_GetEntry(self->field_68);
+            cf::CfObjectMove* obj = (cf::CfObjectMove*)ArtsSelect_GetEntry(self->field_68);
             if (obj != 0) {
+                obj->CfObject_syncModelRate(1.0f);
+                CfObjectMove_setMoveSpeedGated(obj, 20.0f);
             }
         }
         GimObjRefreshLodTasks(self, 1);
+        self->field_16C = self->field_18A + 5.0f;
         break;
     case 3:
         self->field_18A = 90;
         self->field_74 |= 2;
         if (self->field_68 != 0) {
-            ::CfGimmickObject* obj =
-                (::CfGimmickObject*)ArtsSelect_GetEntry(self->field_68);
+            cf::CfObjectMove* obj = (cf::CfObjectMove*)ArtsSelect_GetEntry(self->field_68);
             if (obj != 0) {
+                obj->CfObject_syncModelRate(1.0f);
+                CfObjectMove_setMoveSpeedGated(obj, 20.0f);
             }
         }
         GimObjRefreshLodTasks(self, 1);
+        self->field_16C = self->field_18A + 5.0f;
         break;
     case 4:
-        // Peer-busy gate written as a materialized 0/1 flag: retail builds
-        // the condition into r0 (li/b/li chain) before testing it.
-        {
-            register int run =
-                self->field_168 == 0 || (self->field_168->field_74 & 2) == 0;
-            if (run != 0) {
-                self->field_18A = 30;
-                self->field_74 |= 4;
-                if (self->field_68 != 0) {
-                    ::CfGimmickObject* obj =
-                        (::CfGimmickObject*)ArtsSelect_GetEntry(self->field_68);
-                    if (obj != 0) {
-                        (void)obj;
-                    }
+        if (self->isPeerIdle()) {
+            self->field_18A = 30;
+            self->field_74 |= 4;
+            if (self->field_68 != 0) {
+                cf::CfObjectMove* obj = (cf::CfObjectMove*)ArtsSelect_GetEntry(self->field_68);
+                if (obj != 0) {
+                    obj->CfObject_syncModelRate(1.0f);
+                    CfObjectMove_setMoveSpeed(obj, 20.0f);
                 }
-                GimObjRefreshLodTasks(self, 1);
-                self->field_16C = (f32)self->field_18A;
             }
+            GimObjRefreshLodTasks(self, 1);
+            self->field_16C = self->field_18A;
         }
         break;
     case 5:
-        {
-            register int run =
-                self->field_168 == 0 || (self->field_168->field_74 & 2) == 0;
-            if (run != 0) {
-                self->field_18A = 60;
-                self->field_74 |= 4;
-                if (self->field_68 != 0) {
-                    ::CfGimmickObject* obj =
-                        (::CfGimmickObject*)ArtsSelect_GetEntry(self->field_68);
-                    if (obj != 0) {
-                        (void)obj;
-                    }
+        if (self->isPeerIdle()) {
+            self->field_18A = 60;
+            self->field_74 |= 4;
+            if (self->field_68 != 0) {
+                cf::CfObjectMove* obj = (cf::CfObjectMove*)ArtsSelect_GetEntry(self->field_68);
+                if (obj != 0) {
+                    obj->CfObject_syncModelRate(1.0f);
+                    CfObjectMove_setMoveSpeed(obj, 20.0f);
                 }
-                GimObjRefreshLodTasks(self, 1);
-                self->field_16C = (f32)self->field_18A;
             }
+            GimObjRefreshLodTasks(self, 1);
+            self->field_16C = self->field_18A;
         }
         break;
     case 6:
-        {
-            register int run =
-                self->field_168 == 0 || (self->field_168->field_74 & 2) == 0;
-            if (run != 0) {
-                self->field_18A = 90;
-                self->field_74 |= 4;
-                if (self->field_68 != 0) {
-                    ::CfGimmickObject* obj =
-                        (::CfGimmickObject*)ArtsSelect_GetEntry(self->field_68);
-                    if (obj != 0) {
-                        (void)obj;
-                    }
+        if (self->isPeerIdle()) {
+            self->field_18A = 90;
+            self->field_74 |= 4;
+            if (self->field_68 != 0) {
+                cf::CfObjectMove* obj = (cf::CfObjectMove*)ArtsSelect_GetEntry(self->field_68);
+                if (obj != 0) {
+                    obj->CfObject_syncModelRate(1.0f);
+                    CfObjectMove_setMoveSpeed(obj, 20.0f);
                 }
-                GimObjRefreshLodTasks(self, 1);
-                self->field_16C = (f32)self->field_18A;
             }
+            GimObjRefreshLodTasks(self, 1);
+            self->field_16C = self->field_18A;
         }
         break;
     case 7:
         GimObjRefreshLodTasks(self, 1);
         break;
     case 8:
-        {
-            register int run =
-                self->field_168 == 0 || (self->field_168->field_74 & 2) == 0;
-            if (run != 0)
-                GimObjRefreshLodTasks(self, 0);
-        }
+        if (self->isPeerIdle())
+            GimObjRefreshLodTasks(self, 0);
         break;
     }
 }
 
-// Counts players on the fight list whose +0x456C high nybble matches `id`.
-// Written as a static helper so both recount sites inline identically: the
-// manager stays in r3 like an incoming parameter while the sentinel head
-// loads into a fresh register (retail keeps those distinct).
-static int cfCountMatchingPlayers(CfGimmickList* mgr, int found) {
-    CfGimmickListNode* node = mgr->head->next;
+// Counts the fight-list players whose party id (high 12 bits of +0x456C)
+// matches `id`.
+static int cfCountMatchingPlayers(u32 id) {
+    CfGimmickListNode* head = getReslistB48()->head;
     int count = 0;
-    // Fight list always holds the sentinel, so retail emits this without a
-    // pre-test branch.
-    do {
-        char* obj = (char*)node->object;
-        if (obj != NULL)
-            obj -= 0x3E9C;
-        if ((u32)(((CfPlayerIdView*)obj)->id456C >> 4) == (u32)found)
+    for (CfGimmickListNode* n = head->next; n != head; n = n->next) {
+        CfPlayerBase* base = static_cast<CfPlayerBase*>((CfPlayerSpot*)n->object);
+        if ((u32)(base->id456C >> 4) == id)
             count++;
-        node = node->next;
-    } while (node != mgr->head);
+    }
     return count;
 }
 
-// GimObjScanIdTable - availability scan for the +0x14A id table. With the 0x2000
-// flag set, counts how many live players with a matching id (high nibble of
-// the +0x456C byte, low nibble = bit index into field_184) remain; the
-// 0x400000 flag is raised while any remain. When the count drops to 0.0f the
-// table scan index (field_18C) advances to the next non-0.0f entry, the id is
-// spawned via CPartsChange_SpawnById, and a clean end of the table clears 0x2000 /
-// 0x400000 and raises 0x80000000 ("done").
+// GimObjScanIdTable - party-id spawn table scan. Picks the next non-zero id
+// in `table` from field_18C. Without flag 0x2000 the id's parts are spawned
+// and the matching players counted into field_196/field_198. With it, the
+// players are re-scanned: each newly dead one (HP <= 0, slot bit in field_184
+// not yet set) decrements field_196, and 0x04000000 is raised while any
+// matching player remains. Once all are down the next table id is spawned; a
+// spent table (or no id) clears 0x2000/0x04000000 and raises 0x80000000.
 int GimObjScanIdTable(cf::CfGimmickObject* self, u16* table) {
     u32 flags = self->field_74;
     if ((flags & 0x80000000) != 0)
         return 1;
 
-    int found = 0;
+    int id = 0;
     for (int i = self->field_18C; i < 3; i++) {
         if (table[i] != 0) {
-            found = table[i];
+            id = table[i];
             break;
         }
     }
-    if (found == 0)
-        goto done_reset;
-
-    if ((flags & 0x2000) != 0) {
-        if (self->field_196 <= 0) {
-            // Recount the matching players and (re)arm both counters.
-            int count = cfCountMatchingPlayers(getReslistB48(), found);
-            self->field_196 = (s16)count;
-            self->field_198 = (s16)count;
-            self->field_184 = 0;
-            return 0;
-        }
-        // Count down the matching players; `remaining` tracks every id match
-        // (decremented before the hp query), field_196 only the freshly dead.
-        CfGimmickList* list = getReslistB48();
-        CfGimmickListNode* node = list->head->next;
-        int remaining = self->field_196;
-        while (node != list->head) {
-            // List objects point 0x3E9C into the player base; the null case
-            // keeps the raw node object and dereferences the offset anyway.
-            CfPlayerBase* base = static_cast<CfPlayerBase*>((CfPlayerSpot*)node->object);
-            // Nibble is read unconditionally (kept in a saved reg across the
-            // vtable call); the high nybble selects matching players.
-            u32 nibble = ((CfPlayerIdView*)base)->id456C & 0xF;
-            // Signed compare here (retail cmpw), unlike the recount loops.
-            if (((CfPlayerIdView*)base)->id456C >> 4 == found) {
-                remaining--;
-                f32 hp = 0.0f; // base->getHP();
-                if (hp <= 0.0f) {
-                    u32 bits = self->field_184;
-                    u32 bit = 1u << nibble;
-                    if ((bits & bit) == 0) {
-                        self->field_184 = bits | bit;
-                        self->field_196 = (s16)(self->field_196 - 1);
+    if (id != 0) {
+        if ((flags & 0x2000) != 0) {
+            if (self->field_196 <= 0) {
+                int count = cfCountMatchingPlayers(id);
+                self->field_196 = count;
+                self->field_198 = count;
+                self->field_184 = 0;
+                return 0;
+            }
+            CfGimmickList* list = getReslistB48();
+            CfGimmickListNode* n = list->head->next;
+            int remaining = self->field_196;
+            for (; n != list->head; n = n->next) {
+                CfPlayerBase* base = static_cast<CfPlayerBase*>((CfPlayerSpot*)n->object);
+                u16 pid = base->id456C;
+                int slot = pid & 0xF;
+                if ((pid >> 4) == id) {
+                    remaining--;
+                    if (base->CActorParam_getHp() <= 0.0f) {
+                        u32 bits = self->field_184;
+                        u32 bit = 1 << slot;
+                        if ((bits & bit) == 0) {
+                            self->field_184 = bits | bit;
+                            self->field_196--;
+                        }
                     }
                 }
             }
-            node = node->next;
-        }
-        if (remaining > 0)
-            self->field_74 |= 0x04000000;
-        if (self->field_196 >= 1)
-            goto state9190;
-        // Table exhausted: advance field_18C to the next non-0.0f entry.
-        // The reset tail is duplicated here in retail (not a shared block).
-        {
-            int newIndex = self->field_18C + 1;
-            int foundFlag = 1;
-            for (int i = newIndex; i < 3; i++) {
-                if (table[i] != 0) {
-                    self->field_18C = (s16)i;
-                    found = table[i];
-                    foundFlag = 0;
-                    break;
+            if (remaining > 0)
+                self->setFlag(0x04000000);
+            if (self->field_196 < 1) {
+                int done = 1;
+                for (int i = self->field_18C + 1; i < 3; i++) {
+                    if (table[i] != 0) {
+                        self->field_18C = i;
+                        done = 0;
+                        id = table[i];
+                        break;
+                    }
                 }
+                if (done) {
+                    self->field_18C = 0;
+                    self->field_184 = 0;
+                    self->field_74 = (self->field_74 & ~0x04002000) | 0x80000000;
+                    return 1;
+                }
+            } else {
+                if (self->field_198 != self->field_196 && remaining == self->field_196) {
+                    CPartsChange_FireIdEffect(id);
+                    self->field_196 = self->field_198;
+                    self->field_184 = 0;
+                    return 0;
+                }
+                return 0;
             }
-            if (foundFlag != 0) {
-                self->field_18C = 0;
-                self->field_184 = 0;
-                self->field_74 =
-                    (self->field_74 & 0xFBFFDFFF) | 0x80000000;
-                return 1;
-            }
-            goto spawn;
         }
-state9190:
-        {
-            int cur = self->field_196;
-            // True path jumps past the rename call so the shared return-0
-            // tail lands after it (retail layout).
-            if (self->field_198 == cur || remaining != cur)
-                goto skip_rename;
+        self->setFlag(0x2000);
+        if (CPartsChange_SpawnById(id) != 0) {
+            int count = cfCountMatchingPlayers(id);
+            self->field_196 = count;
+            self->field_198 = count;
+            self->field_184 = 0;
+            return 0;
         }
-        CPartsChange_FireIdEffect(found);
-        self->field_196 = self->field_198;
-        self->field_184 = 0;
-        return 0;
-skip_rename:
-        return 0;
     }
-spawn:
-    self->field_74 |= 0x2000;
-    if (CPartsChange_SpawnById(found) == 0)
-        goto done_reset;
-    {
-        int count = cfCountMatchingPlayers(getReslistB48(), found);
-        self->field_196 = (s16)count;
-        self->field_198 = (s16)count;
-        self->field_184 = 0;
-    }
-    return 0;
-done_reset:
     self->field_18C = 0;
-    self->field_74 = (self->field_74 & 0xFBFFDFFF) | 0x80000000;
+    self->field_74 = (self->field_74 & ~0x04002000) | 0x80000000;
     return 1;
 }
 

@@ -538,7 +538,7 @@ extern "C" int CfGimmick_QueryTrigger(u32 mask, CfGimmickCollider* gimmick, cons
                 // Player 0 only.
                 CfPlayerBase* base = static_cast<CfPlayerBase*>((CfPlayerSpot*)cf::CfGameManager::getPlayer(0));
                 int ok;
-                if (base != 0 && ((cf::CActorParam*)((char*)base - 0x3E9C))->CActorParam_getHp() > 0.0f) {
+                if (base != 0 && base->CActorParam_getHp() > 0.0f) {
                     if (base->subField3F60 == 0 ||
                         ((((CfPlayerSub3F60*)base->subField3F60)->field_4EC & 0x800) == 0))
                         ok = 1;
@@ -561,7 +561,7 @@ extern "C" int CfGimmick_QueryTrigger(u32 mask, CfGimmickCollider* gimmick, cons
                         continue;
                     CfPlayerBase* base = static_cast<CfPlayerBase*>((CfPlayerSpot*)cf::CfGameManager::getPlayer(partyValid));
                     int ok;
-                    if (base != 0 && ((cf::CActorParam*)((char*)base - 0x3E9C))->CActorParam_getHp() > zero) {
+                    if (base != 0 && base->CActorParam_getHp() > zero) {
                         if (base->subField3F60 == 0 ||
                             ((((CfPlayerSub3F60*)base->subField3F60)->field_4EC & 0x800) == 0))
                             ok = 1;
@@ -596,7 +596,7 @@ extern "C" int CfGimmick_QueryTrigger(u32 mask, CfGimmickCollider* gimmick, cons
         // Player 0 only.
         CfPlayerBase* base = static_cast<CfPlayerBase*>((CfPlayerSpot*)cf::CfGameManager::getPlayer(0));
         int ok;
-        if (base != 0 && ((cf::CActorParam*)((char*)base - 0x3E9C))->CActorParam_getHp() > 0.0f) {
+        if (base != 0 && base->CActorParam_getHp() > 0.0f) {
             if (base->subField3F60 == 0 ||
                 ((((CfPlayerSub3F60*)base->subField3F60)->field_4EC & 0x800) == 0))
                 ok = 1;
@@ -618,7 +618,7 @@ extern "C" int CfGimmick_QueryTrigger(u32 mask, CfGimmickCollider* gimmick, cons
             continue;
         CfPlayerBase* base = static_cast<CfPlayerBase*>((CfPlayerSpot*)cf::CfGameManager::getPlayer(partyValid));
         int ok;
-        if (base != 0 && ((cf::CActorParam*)((char*)base - 0x3E9C))->CActorParam_getHp() > zero) {
+        if (base != 0 && base->CActorParam_getHp() > zero) {
             if (base->subField3F60 == 0 ||
                 ((((CfPlayerSub3F60*)base->subField3F60)->field_4EC & 0x800) == 0))
                 ok = 1;
@@ -725,20 +725,10 @@ extern "C" int CfGimmick_CheckFightListPlayerAlive(u32 playerId) {
     int result = 1;
     float zero = 0.0f;
     while (node != list->head) {
-        // List objects point 0x3E9C into the player base; the HP/id reads and
-        // the vtable dispatch all use that base pointer (retail keeps the
-        // null case as-is and dereferences the offset anyway).
-        // List objects point at the CfObjectMove subobject (+0x3E9C); adjust
-        // once to the player base. HP is vtable+0x128 on that same base
-        // (do not subtract 0x3E9C again -- that emits lwzu -0x3E9C).
-        CfPlayerBase* base = (CfPlayerBase*)node->object;
-        if (base != 0) {
-            char* bbytes = (char*)base;
-            bbytes -= 0x3E9C;
-            base = (CfPlayerBase*)bbytes;
-        }
-        if ((int)((CfPlayerIdView*)base)->id456C >> 4 == playerId) {
-            float hp = ((cf::CActorParam*)base)->CActorParam_getHp();
+        // List objects are the CfPlayerSpot subobject (+0x3E9C) of the player.
+        CfPlayerBase* base = static_cast<CfPlayerBase*>((CfPlayerSpot*)node->object);
+        if ((int)base->id456C >> 4 == playerId) {
+            float hp = base->CActorParam_getHp();
             // Retail materializes the le-test through cror/mfcr/extrwi.
             int lowHP = hp <= zero;
             if (!lowHP)

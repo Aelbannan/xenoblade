@@ -1502,6 +1502,7 @@ void CItemBoxGridFull::SortGridEntries(u32 mode) {
         for (j = 0; (u16)j < this->field_2800 - 1 - (u16)i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[j];
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
+            u32 kind2;
             void* obj1 = CItem_kindPtr(this->field_2802, e1->id);
             void* obj2 = CItem_kindPtr(this->field_2802, e2->id);
             if (mode == 3) {
@@ -1536,7 +1537,7 @@ void CItemBoxGridFull::SortGridEntries(u32 mode) {
                 CItemBoxItem* v1 = (CItemBoxItem*)obj1;
                 CItemBoxItem* v2 = (CItemBoxItem*)obj2;
                 int key1;
-                u32 kind2 = v2->mWord >> 20;
+                kind2 = v2->mWord >> 20;
                 key1 = BdatGetItemId(v1->mWord >> 20);
                 if (key1 > BdatGetItemId(kind2)) {
                     CItemBoxGridEntry::Swap(*e1, *e2);

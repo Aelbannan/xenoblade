@@ -36,81 +36,36 @@ extern "C" void CfSoundMan_StopRecordVoices(CfSoundRecord* rec, s32 mode);
 extern "C" void CfSoundMan_StopRecordSounds(CfSoundRecord* rec, s32 mode, u32 fadeFrames);
 extern "C" void CfSoundMan_StopSlotsOfSound(u32 soundId, s32 stopFlag);
 
-// Record constructor (retail CfSoundMan_CtorRecord); defined below, forward-declared
-// so the manager ctor can pass its address to __construct_array.
-CfSoundRecord* CfSoundMan_CtorRecord(CfSoundRecord* _this);
-
-// Record destructor (retail __dt__801BF80C); defined below, forward-declared
-// so the manager ctor can pass its address to __construct_array.
-extern "C" void* __dt__801BF80C(CfSoundRecord* _this, int flags);
-
-// Constructor for the sound-manager singleton (retail __ct__801BF76C): zeroes
-// the header word, constructs the two FX slots (FxPair_Init), constructs the
-// 13-record array (CfSoundMan_CtorRecord / __dt__801BF80C), publishes the pointer, and
-// initializes the nw4r sound system on first use (output mode depends on the
-// console's sound mode).
-CfSoundManGlobal* __ct__801BF76C(CfSoundManGlobal* self) {
-    self->field_0x00 = 0;
-    FxPair_Init((FxSoundPair*)self->mFxSlots);
-    __construct_array(self->mRecords, (void*)CfSoundMan_CtorRecord,
-                      (ConstructorDestructor*)__dt__801BF80C, 0x268, 0xD);
-    gSoundManInstance = self;
+// Sound manager: constructs the two FX slots and the 13 records, publishes
+// itself, and initializes the nw4r sound system on first use (output mode
+// depends on the console's sound mode).
+CfSoundMan::CfSoundMan() : field_0x00(0) {
+    gSoundManInstance = this;
     if (!nw4r::snd::SoundSystem::IsInitializedSoundSystem()) {
         gSoundSystemInitFlag = 0;
         nw4r::snd::SoundSystem::InitSoundSystem(4, 3);
-        // Ternary keeps the selected mode in a callee-save across the
-        // GetInstance call; the stereo default fuses with the top-of-function
-        // zero (retail li r31,0 / conditional li r31,3).
         nw4r::snd::detail::AxManager::GetInstance().SetOutputMode(
             CDeviceSC::isSoundModeMono() ? nw4r::snd::OUTPUT_MODE_MONO
                                          : nw4r::snd::OUTPUT_MODE_STEREO);
     }
-    return self;
 }
 
-// Deleting destructor for the sound-slot record (CfSoundRecord): destroys the
-// embedded SoundArchivePlayer and MemorySoundArchive (qualified calls: direct,
-// non-virtual, flag -1), then frees the record when the delete flag is set.
-void* __dt__801BF80C(CfSoundRecord* _this, int flags) {
-    if (_this != NULL) {
-        _this->mArchivePlayer.nw4r::snd::SoundArchivePlayer::~SoundArchivePlayer();
-        _this->mArchive.nw4r::snd::MemorySoundArchive::~MemorySoundArchive();
-        if (flags > 0) {
-            operator delete(_this);
+// Shuts every record and the sound system down, then unpublishes itself
+// before the records and FX slots are destroyed.
+// The shutdown loop repeats stopSoundMan's body (this TU builds with
+// -inline noauto); the double beq after the manager compare reuses one CR0
+// result (early skip + ?: record-base resolver).
+CfSoundMan::~CfSoundMan() {
+    if (gSoundManInstance != 0) {
+        u32 i;
+        CfSoundRecord* rec = gSoundManInstance ? gSoundManInstance->mRecords : 0;
+        for (i = 0; i < 13; i++) {
+            CfSoundMan_ReleaseRecord(rec);
+            rec++;
         }
+        nw4r::snd::SoundSystem::ShutdownSoundSystem();
     }
-    return _this;
-}
-
-// Deleting destructor for the sound-manager singleton (retail
-// __dt__801BF874), mirror of __ct__801BF76C: shuts down every record via
-// CfSoundMan_ReleaseRecord plus the nw4r sound system, clears the global manager
-// pointer, destroys the record array (__destroy_arr) and the FX-slot pair
-// (__dt__801C3340), then frees the object when the delete flag is set. The
-// double beq after the manager compare reuses one CR0 result (early skip +
-// ?: record-base resolver), same shape as stopSoundMan.
-void* __dt__801BF874(CfSoundManGlobal* self, int flags) {
-    if (self != 0) {
-        if (gSoundManInstance != 0) {
-            u32 i;
-            CfSoundRecord* rec =
-                gSoundManInstance ? gSoundManInstance->mRecords : 0;
-            // Pointer-cursor loop: retail advances the record base in place
-            // (addi +0x268) with a separate counter.
-            for (i = 0; i < 13; i++) {
-                CfSoundMan_ReleaseRecord(rec);
-                rec++;
-            }
-            nw4r::snd::SoundSystem::ShutdownSoundSystem();
-        }
-        gSoundManInstance = 0;
-        __destroy_arr(self->mRecords, (ConstructorDestructor*)__dt__801BF80C, 0x268, 0xD);
-        __dt__801C3340(self->mFxSlots, -1);
-        if (flags > 0) {
-            operator delete(self);
-        }
-    }
-    return self;
+    gSoundManInstance = 0;
 }
 
 // Shuts down every sound-slot record (13 records, 0x268 stride) via
@@ -139,7 +94,6 @@ extern "C" void CfSoundMan_SweepIdleSlots();
 // Sound-handle element destructor (retail address-named symbol; defined
 // below). extern "C" keeps references (e.g. __destroy_arr / sinit) bound to
 // the retail-unmangled name.
-extern "C" void* __dt__801C189C(CfSoundHandle* _this, int flags);
 
 // Per-frame update: sweeps the 64-entry slot table teardown state
 // (CfSoundMan_SweepIdleSlots), then advances each of the 13 sound-slot records
@@ -468,7 +422,7 @@ void CfSoundMan_ApplyFxSendAll(int idx, int fxType, float volume) {
     if (!nw4r::snd::SoundSystem::IsInitializedSoundSystem()) {
         return;
     }
-    FxSoundSlot* fxSlots = gSoundManInstance ? gSoundManInstance->mFxSlots : 0;
+    FxSoundSlot* fxSlots = gSoundManInstance ? gSoundManInstance->mFx.mSlot : 0;
     if (fxSlots == 0) {
         return;
     }
@@ -500,7 +454,7 @@ void CfSoundMan_ClearFxEffect(u32 index, u32 frame) {
     if (!nw4r::snd::SoundSystem::IsInitializedSoundSystem()) {
         return;
     }
-    FxSoundSlot* slots = gSoundManInstance ? gSoundManInstance->mFxSlots : 0;
+    FxSoundSlot* slots = gSoundManInstance ? gSoundManInstance->mFx.mSlot : 0;
     if (slots == 0) {
         return;
     }
@@ -509,15 +463,14 @@ void CfSoundMan_ClearFxEffect(u32 index, u32 frame) {
 
 // Initializes a sound-slot record: clears the playing sound, marks the id
 // invalid, and applies the default volume/gain constants.
-void CfSoundMan_InitSlotState(CfSoundSlot* slot) {
-    slot->mSound = 0;
-    slot->mId = 0xFFFF;
-    slot->mSoundId = 0;
-    slot->field_0x18 = 30.0f;
-    slot->field_0x1C = lbl_eu_80667E9C;
-    slot->field_0x2A = 0;
-    slot->field_0x2C = 0;
-    slot->field_0x2E = -1;
+CfSoundSlot::CfSoundSlot() {
+    mId = 0xFFFF;
+    mSoundId = 0;
+    field_0x18 = 30.0f;
+    field_0x1C = lbl_eu_80667E9C;
+    field_0x2A = 0;
+    field_0x2C = 0;
+    field_0x2E = -1;
 }
 
 // Deleting destructor for the sound-slot record (retail symbol is
@@ -663,17 +616,11 @@ void CfSoundMan_UpdateSlot(CfSoundSlot* slot) {
                 // the slot mode bits (0xC = fade, 0x10 = hard stop).
                 u16 flags = slot->field_0x2A;
                 if ((flags & 0xC) != 0) {
-                    if (slot->mSound != 0) {
-                        slot->mSound->SetVolume(0.0f, 0);
-                    }
+                    slot->mHandle.SetVolume(0.0f, 0);
                 } else if ((flags & 0x10) != 0) {
-                    if (slot->mSound != 0) {
-                        slot->mSound->Stop(0);
-                    }
+                    slot->mHandle.Stop(0);
                 } else {
-                    if (slot->mSound != 0) {
-                        slot->mSound->Stop(0);
-                    }
+                    slot->mHandle.Stop(0);
                     slot->mId = 0xFFFF;
                     slot->field_0x2A = 0;
                     slot->field_0x2E = -1;
@@ -681,9 +628,7 @@ void CfSoundMan_UpdateSlot(CfSoundSlot* slot) {
             } else {
                 if (gSoundSystemInitFlag != 0) {
                     // Mono output: fixed reference volume.
-                    if (slot->mSound != 0) {
-                        slot->mSound->SetVolume(0.0f, 15);
-                    }
+                    slot->mHandle.SetVolume(0.0f, 15);
                 } else {
                     int scn = CfRes_getD80Flag();
                     CfSndPoseBlock* pose = (CfSndPoseBlock*)Scn_FindCamItem((void*)scn, -1);
@@ -694,7 +639,7 @@ void CfSoundMan_UpdateSlot(CfSoundSlot* slot) {
                                   5.0f,
                                   5.0f + slot->field_0x18);
                     // Restart a stopped looping slot with the computed gain.
-                    if ((slot->field_0x2A & 0x10) != 0 && slot->mSound == 0) {
+                    if ((slot->field_0x2A & 0x10) != 0 && !slot->mHandle.IsAttachedSound()) {
                         CfSoundMan_StartSlotSound((CfSoundRecord*)slot->field_0x20,
                                       slot->field_0x24, vol * diff.x, 0, slot);
                     }
@@ -703,12 +648,8 @@ void CfSoundMan_UpdateSlot(CfSoundSlot* slot) {
                               (1.0f -
                                Scn_QueryUnk80State((CScn*)scn)->field_0C);
                     }
-                    if (slot->mSound != 0) {
-                        slot->mSound->SetVolume(vol * slot->field_0x1C, 0);
-                    }
-                    if (slot->mSound != 0) {
-                        slot->mSound->SetPan(pan);
-                    }
+                    slot->mHandle.SetVolume(vol * slot->field_0x1C, 0);
+                    slot->mHandle.SetPan(pan);
                 }
             }
         }
@@ -721,11 +662,9 @@ void CfSoundMan_UpdateSlot(CfSoundSlot* slot) {
 // clobbers CR0 in between (retail byte identity).
 void CfSoundMan_StopSlotsByMask(u32 mask, int stopFlag) {
     u16 mask16 = (u16)mask;
-    for (CfSoundSlot* p = gCfSoundSlots; p != gCfSoundSlots + 64; p++) {
-        if (p->mSound != 0 && (p->field_0x2A & mask16) != 0) {
-            if (p->mSound != 0) {
-                p->mSound->Stop(stopFlag);
-            }
+    for (CfSoundSlot* p = gCfSoundSlots.mSlots; p != gCfSoundSlots.mSlots + 64; p++) {
+        if (p->mHandle.IsAttachedSound() && (p->field_0x2A & mask16) != 0) {
+            p->mHandle.Stop(stopFlag);
         }
     }
 }
@@ -735,7 +674,7 @@ void CfSoundMan_StopSlotsByMask(u32 mask, int stopFlag) {
 // from CfSoundMan_TouchSlotById).
 CfSoundSlot* CfSoundMan_FindSlotById(u32 id) {
     if (id != 0xFFFF) {
-        for (CfSoundSlot* p = gCfSoundSlots; p != gCfSoundSlots + 64; p++) {
+        for (CfSoundSlot* p = gCfSoundSlots.mSlots; p != gCfSoundSlots.mSlots + 64; p++) {
             if (id == p->mId) {
                 return p;
             }
@@ -750,8 +689,8 @@ CfSoundSlot* CfSoundMan_FindSlotById(u32 id) {
 // state (id 0xFFFF, cleared flags). Kept out-of-line so the retail call
 // from CfSoundMan_UpdateAllRecords survives.
 void CfSoundMan_SweepIdleSlots() {
-    for (CfSoundSlot* p = gCfSoundSlots; p != gCfSoundSlots + 64; p++) {
-        if (p->mSound != 0 ||
+    for (CfSoundSlot* p = gCfSoundSlots.mSlots; p != gCfSoundSlots.mSlots + 64; p++) {
+        if (p->mHandle.IsAttachedSound() ||
             (p->mId != 0xFFFF && (p->field_0x2A & 0x10) != 0)) {
             CfSoundMan_UpdateSlot(p);
         } else {
@@ -766,10 +705,8 @@ void CfSoundMan_SweepIdleSlots() {
 // given fade frames, then resets each slot's id/flag state to idle.
 // Retail calls this out of line from CfSoundMan_StopAllModes.
 void CfSoundMan_ResetAllSlots(s32 stopFlag) {
-    for (CfSoundSlot* p = gCfSoundSlots; p != gCfSoundSlots + 64; p++) {
-        if (p->mSound != 0) {
-            p->mSound->Stop(stopFlag);
-        }
+    for (CfSoundSlot* p = gCfSoundSlots.mSlots; p != gCfSoundSlots.mSlots + 64; p++) {
+        p->mHandle.Stop(stopFlag);
         p->mId = 0xFFFF;
         p->field_0x2A = 0;
         p->field_0x2E = -1;
@@ -784,11 +721,9 @@ void CfSoundMan_StopSlotsOfSound(u32 soundId, s32 stopFlag) {
     if (soundId == 0) {
         return;
     }
-    for (CfSoundSlot* p = gCfSoundSlots; p != gCfSoundSlots + 64; p++) {
-        if (p->mSound != 0 && p->mSoundId == soundId) {
-            if (p->mSound != 0) {
-                p->mSound->Stop(stopFlag);
-            }
+    for (CfSoundSlot* p = gCfSoundSlots.mSlots; p != gCfSoundSlots.mSlots + 64; p++) {
+        if (p->mHandle.IsAttachedSound() && p->mSoundId == soundId) {
+            p->mHandle.Stop(stopFlag);
             p->mId = 0xFFFF;
             p->field_0x2A = 0;
             p->field_0x2E = -1;
@@ -796,20 +731,6 @@ void CfSoundMan_StopSlotsOfSound(u32 soundId, s32 stopFlag) {
     }
 }
 
-// Constructor for a sound-slot record (CfSoundRecord): clears the control
-// words, marks the record id invalid, and constructs the embedded
-// MemorySoundArchive and SoundArchivePlayer objects. The nw4r ctors are
-// called directly (see header) - placement new would add a null check.
-CfSoundRecord* CfSoundMan_CtorRecord(CfSoundRecord* _this) {
-    _this->mFlag = 0;
-    _this->field_0x10 = 0;
-    _this->field_0x20 = 0;
-    _this->field_0x24 = 0;
-    _this->field_0x28 = -1;
-    __ct__Q34nw4r3snd18MemorySoundArchiveFv(&_this->mArchive);
-    __ct__Q34nw4r3snd18SoundArchivePlayerFv(&_this->mArchivePlayer);
-    return _this;
-}
 
 // Empty stubs called by matched functions; retail keeps the call sites
 // instead of inlining the empty bodies.
@@ -949,7 +870,7 @@ void CfSoundMan_PlayFailHook() {}
 // findSlotById): for-form so the first iteration branches to the bottom
 // condition test, matching the retail layout.
 static inline CfSoundSlot* findFreeSlot() {
-    CfSoundSlot* p = gCfSoundSlots;
+    CfSoundSlot* p = gCfSoundSlots.mSlots;
     CfSoundSlot* end = p + 64;
     while (p != end) {
         if (p->mId == 0xFFFF) {
@@ -1011,12 +932,10 @@ u32 CfSoundMan_StartSlotSound(CfSoundRecord* rec, s32 id, float volume,
                     slot->field_0x2E = rec->field_0x1C;
                 }
             }
-            if (fadeFrames != 0 && slot->mSound != 0) {
-                slot->mSound->SetVolume(0.0f, 0);
+            if (fadeFrames != 0 && slot->mHandle.IsAttachedSound()) {
+                slot->mHandle.SetVolume(0.0f, 0);
             }
-            if (slot->mSound != 0) {
-                slot->mSound->SetVolume(volume, (int)fadeFrames);
-            }
+            slot->mHandle.SetVolume(volume, (int)fadeFrames);
         } else {
             CfSoundMan_PlayFailHook();
         }
@@ -1050,7 +969,7 @@ static inline CfSoundSlot* findSlotById(u32 id);
 // inline expansion (retail byte identity). Takes the raw id and masks
 // internally so the caller's compare temp colors ahead of the scan cursor.
 static inline CfSoundSlot* findSlotById2(int count, u32 id) {
-    for (CfSoundSlot* p = gCfSoundSlots; p != gCfSoundSlots + count;
+    for (CfSoundSlot* p = gCfSoundSlots.mSlots; p != gCfSoundSlots.mSlots + count;
          p++) {
         if (id == p->mId) {
             return p;
@@ -1110,7 +1029,7 @@ u32 CfSoundMan_StartTableSound(CfSoundRecord* rec, u32 a, CfSoundSlotParam* para
 // of the body on the match, li p, 0 on the not-found edge) - a goto-found /
 // break + p = 0 form inverts the branch and loses the li.
 static inline CfSoundSlot* findSlotById(u32 id) {
-    for (CfSoundSlot* p = gCfSoundSlots; p != gCfSoundSlots + 64; p++) {
+    for (CfSoundSlot* p = gCfSoundSlots.mSlots; p != gCfSoundSlots.mSlots + 64; p++) {
         if (id == p->mId) {
             return p;
         }
@@ -1216,14 +1135,14 @@ void CfSoundMan_SetSoundVolume(CfSoundRecord* rec, u32 soundId, u32 fadeFrames,
     if ((rec->mFlag & 1) == 0) {
         return;
     }
-    end = gCfSoundSlots + 64;
-    p = gCfSoundSlots;
+    end = gCfSoundSlots.mSlots + 64;
+    p = gCfSoundSlots.mSlots;
     int searching = 1;
     while (searching && p != end) {
         searching = 0;
         while (searching == 0) {
-            if (id == p->mId && p->mSound != 0) {
-                p->mSound->SetVolume(volume, (int)frames);
+            if (id == p->mId && p->mHandle.IsAttachedSound()) {
+                p->mHandle.SetVolume(volume, (int)frames);
             }
             searching = 1;
         }
@@ -1301,16 +1220,14 @@ void CfSoundMan_StopSound(CfSoundRecord* rec, u32 soundId, s32 stopFlag) {
     // Hoisted 0x10000 base: (base - 1) yields zero-extended 0xFFFF per
     // iteration (retail lis/subi pair).
     u32 idBase = 0x10000;
-    CfSoundSlot* end = gCfSoundSlots + 64;
-    CfSoundSlot* p = gCfSoundSlots;
+    CfSoundSlot* end = gCfSoundSlots.mSlots + 64;
+    CfSoundSlot* p = gCfSoundSlots.mSlots;
     int searching = 1;
     while (searching && p != end) {
         searching = 0;
         while (searching == 0) {
             if (soundId == p->mId) {
-                if (p->mSound != 0) {
-                    p->mSound->Stop(stopFlag);
-                }
+                p->mHandle.Stop(stopFlag);
                 p->mId = (u16)(idBase - 1);
                 p->field_0x2A = 0;
                 p->field_0x2E = -1;
@@ -1329,18 +1246,11 @@ void CfSoundMan_StopSound(CfSoundRecord* rec, u32 soundId, s32 stopFlag) {
 // pause target (or the target is the "all sounds" sentinel -1), using the
 // recorded fade frames.
 void CfSoundMan_PauseMatchingSlot(CfSoundSlot* slot) {
-    nw4r::snd::detail::BasicSound* sound = slot->mSound;
     CfSoundPauseParam* g = &gCfSoundPauseParam;
-    u32 soundId = (sound != 0) ? sound->GetId() : 0xFFFFFFFF;
+    u32 soundId = slot->mHandle.GetId();
     s32 target = g->field_0x00;
     if (soundId == target || target == -1) {
-        // Pre-compute the Pause args so MWCC hoists the loads before the
-        // sound-null check (retail scheduling: loads + bool conv then beqlr).
-        bool pause = g->field_0x08 != 0;
-        int fade = g->field_0x04;
-        if (sound != 0) {
-            sound->Pause(pause, fade);
-        }
+        slot->mHandle.Pause(g->field_0x08 != 0, g->field_0x04);
     }
 }
 
@@ -1398,8 +1308,8 @@ void CfSoundMan_SetSoundPan(CfSoundRecord* rec, u32 soundId, float pan) {
     // table base is loaded first and end derived from it (addi r31, r30, 0xC00).
     // searching flag + nested while reproduce the retail loop rotation
     // (r0 toggles 1->0->1 per slot).
-    CfSoundSlot* end = gCfSoundSlots + 64;
-    CfSoundSlot* p = gCfSoundSlots;
+    CfSoundSlot* end = gCfSoundSlots.mSlots + 64;
+    CfSoundSlot* p = gCfSoundSlots.mSlots;
     int searching = 1;
     // searching flag + nested while reproduce the retail loop rotation
     // (r0 toggles 1->0->1 per slot). NOTE: retail carries one extra dead
@@ -1409,8 +1319,8 @@ void CfSoundMan_SetSoundPan(CfSoundRecord* rec, u32 soundId, float pan) {
     while (searching && p != end) {
         searching = 0;
         while (searching == 0) {
-            if (soundId == p->mId && p->mSound != 0) {
-                p->mSound->SetPan(pan);
+            if (soundId == p->mId && p->mHandle.IsAttachedSound()) {
+                p->mHandle.SetPan(pan);
             }
             searching = 1;
         }
@@ -1429,8 +1339,8 @@ void CfSoundMan_ApplySlotGain(CfSoundRecord* rec, u32 a, u32 b) {
     if ((rec->mFlag & 1) == 0) {
         return;
     }
-    CfSoundSlot* end = gCfSoundSlots + 64;
-    CfSoundSlot* p = gCfSoundSlots;
+    CfSoundSlot* end = gCfSoundSlots.mSlots + 64;
+    CfSoundSlot* p = gCfSoundSlots.mSlots;
     int searching = 1;
     while (searching && p != end) {
         searching = 0;
@@ -1449,62 +1359,7 @@ void CfSoundMan_ApplySlotGain(CfSoundRecord* rec, u32 a, u32 b) {
     }
 }
 
-// Deleting dtor for a sound slot's embedded SoundHandle (element dtor of the
-// 64-entry global slot array; retail symbol address-named). The handle sits at
-// offset 0 of each 0x30-byte slot, so destroying it covers the whole record.
-// Retail keeps TWO null checks around the detach call (nested if, MWCC reuses
-// the CR0 result of the outer compare), unlike __dt__801C0374's single check.
-// Deleting dtor for a sound slot's embedded SoundHandle (element dtor of the
-// 64-entry global slot array; retail symbol address-named). The handle sits at
-// offset 0 of each 0x30-byte slot, so destroying it covers the whole record.
-// Retail keeps TWO null checks around the detach call (nested if, MWCC reuses
-// the CR0 result of the outer compare), unlike __dt__801C0374's single check.
-// `self` (pre-call checks + detach arg) stays in r3, while the post-call
-// delete/return use the param `_this`, which MWCC colours into r31 (retail
-// this->r31 allocation; the D2-inline copy keeps the values distinct).
-// Deleting dtor for a sound slot's embedded SoundHandle (element dtor of the
-// 64-entry global slot array; retail symbol address-named). The handle sits at
-// offset 0 of each 0x30-byte slot, so destroying it covers the whole record.
-// Retail keeps TWO null checks around the detach call (nested if - the
-// D2-inlined-into-D1 MWCC artifact; MWCC reuses the CR0 result of the outer
-// compare), unlike __dt__801C0374's single check.
-extern "C" void* __dt__801C189C(CfSoundHandle* _this, int flags) {
-    // Deleting dtor for a sound slot's embedded SoundHandle (element dtor of
-    // the 64-entry global slot array; retail symbol address-named). The
-    // handle sits at offset 0 of each 0x30-byte slot, so destroying it covers
-    // the whole record. Retail keeps TWO null checks around the detach call
-    // (nested if - the D2-inlined-into-D1 artifact; MWCC reuses the CR0
-    // result of the outer compare), unlike __dt__801C0374's single check.
-    // Residual: pure r30/r31 claim-order swap (retail this->r31/flags->r30,
-    // MWCC emits reverse) - catalogued allocator soft-cap.
-    if (_this != NULL) {
-        if (_this != NULL) {
-            _this->mHandle.DetachSound();
-        }
-        if (flags > 0) {
-            operator delete(_this);
-        }
-    }
-    return _this;
-}
-
-extern "C" {
-void* __dt__801C18F4(CfSoundSlot* _this, int flags) {
-    if (_this != NULL) {
-        __destroy_arr((void*)_this, (ConstructorDestructor*)__dt__801C189C, 0x30, 0x40);
-        if (flags > 0) {
-            operator delete(_this);
-        }
-    }
-    return _this;
-}
-}
-// Static initializer for the 64-entry sound-slot table: construct the elements
-// (CfSoundMan_InitSlotState, 0x30-byte stride), then register the whole-array destructor
-// (__dt__801C18F4) as a global cleanup via the link cell before the table.
-void sinit_801C183C() {
-    __construct_array((void*)gCfSoundSlots, (void*)CfSoundMan_InitSlotState,
-                      (ConstructorDestructor*)__dt__801C189C, 0x30, 0x40);
-    __register_global_object((void*)gCfSoundSlots, (void*)__dt__801C18F4,
-                             (void*)gCfSoundSlotRegNode);
-}
+// 64-entry sound-slot table. Retail registers the table object itself with a
+// deleting dtor (__destroy_arr over the slots), so the global is a class
+// wrapping the array, not a bare array (which would get an __arraydtor).
+CfSoundSlotTable gCfSoundSlots;

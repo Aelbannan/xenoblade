@@ -137,7 +137,6 @@ extern "C" void CtrlObjectParam_WriteEquipSlotValue(void* self, unsigned long in
 // reloc symbol is the unmangled name)
 extern "C" void* __ct__80075298(void* self);
 extern "C" void* __ct__80186578(void* self);
-extern "C" void* __ct__801BF76C(void* self);
 extern "C" void MenuSnd_ClearSlot_88584(void* self);
 extern "C" void BattleWork_InitStateWork(void* self);
 
@@ -334,7 +333,7 @@ float gmTimeScale;
 u8 gmGameStateFlag5C;
 u8 gmVoiceFlag5D;
 u32 gmSubManager60;
-u32 gmSubManager64;
+cf::CfSoundMan* gmSubManager64;
 float gmFloat68;
 u32 gmFrameCounter;
 CPad gmPadTable[8];
@@ -1697,9 +1696,9 @@ extern "C" void func_8007C6C0__Q22cf13CfGameManagerFv(cf::CfGameManager* self, v
     memory = allocate__Q23mtl10MemManagerFUlUl(0x2944, heap);
     object = memory;
     if (memory != nullptr) {
-        object = __ct__801BF76C(memory);
+        object = new (memory) cf::CfSoundMan();
     }
-    gmSubManager64 = reinterpret_cast<u32>(object);
+    gmSubManager64 = static_cast<cf::CfSoundMan*>(object);
 
     heap = CfRes_getAllocHandle();
     memory = allocate__Q23mtl10MemManagerFUlUl(0x39C, heap);
@@ -2627,7 +2626,7 @@ void cf::CfGameManager::teardownGameManager() {
         gmSubManager60 = 0;
     }
     if (gmSubManager64 != 0) {
-        __dt__801BF874(reinterpret_cast<void*>(gmSubManager64), 1);
+        delete gmSubManager64;
         gmSubManager64 = 0;
     }
     gmScene = nullptr;

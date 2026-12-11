@@ -5,22 +5,7 @@
 #include <nw4r/snd.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 
-// FX-slot record (0x4FC bytes): two of these sit at CfSoundManGlobal +0x04
-// (mFxSlots). The full field layout lives in code_801C2C14.cpp; this TU only
-// forwards the array base to clearFxSlotEffect, so opaque storage is enough here.
-struct FxSoundSlot {
-    u8 mData[0x4FC];
-};
-
 #include "kyoshin/cf/code_801C2C14.hpp"
-
-struct FxSoundPair;
-
-// FX-slot pair destructor (retail __dt__801C3340, defined in
-// code_801C2C14.cpp): clears both slots' effects and destroys the member
-// array. extern "C" keeps the call reloc bound to the retail-unmangled name
-// (a plain C++ declaration would have MWCC append the parameter mangling).
-extern "C" void* __dt__801C3340(FxSoundSlot* self, int flag);
 
 
 // Retail nw4r::snd::SoundArchive::GetSoundCount() - the fork's
@@ -36,15 +21,15 @@ extern "C" int GetSoundCount__Q34nw4r3snd12SoundArchiveCFv(const nw4r::snd::Soun
 
 
 namespace cf {
-    class CfSoundMan {
-    public:
-        static u32 playActorSound(u32 idx, u32 a, u32 b, u32 c, float volume);
-    };
 
     // Sound-slot record: 0x268-byte entries in the manager's record array
-    // (CfSoundManGlobal::mRecords at +0x9FC). Bit 0 of mFlag marks the slot
+    // (CfSoundMan::mRecords at +0x9FC). Bit 0 of mFlag marks the slot
     // active; each slot embeds an nw4r SoundArchivePlayer at +0x17C.
     struct CfSoundRecord {
+        CfSoundRecord()
+            : mFlag(0), field_0x10(0), field_0x20(0), field_0x24(0),
+              field_0x28(-1) {}
+
         /* 0x00 */ u16 mFlag;
         u8 field_0x02[0x02];
         /* 0x04 */ u32 field_0x04; // sound-data buffer base (passed to mArchive.Setup)
@@ -64,19 +49,27 @@ namespace cf {
 
     // Sound manager singleton (retail gSoundManInstance, .sbss). Layout:
     // 0x00 header word, 0x04 the two FX slots (2 x 0x4FC = 0x9F8), 0x9FC the
-    // record array (CfSoundMan_ClearFxEffect hands the FX-slot array to clearFxSlotEffect).
-    struct CfSoundManGlobal {
+    // 13-record array (0x268 each).
+    class CfSoundMan {
+    public:
+        CfSoundMan();
+        ~CfSoundMan();
+
+        static u32 playActorSound(u32 idx, u32 a, u32 b, u32 c, float volume);
+
         /* 0x00 */ u16 field_0x00;
         u8 field_0x02[0x02];
-        /* 0x04 */ FxSoundSlot mFxSlots[2];
-        /* 0x9FC */ CfSoundRecord mRecords[1];
-    };
+        /* 0x04 */ FxSoundPair mFx;
+        /* 0x9FC */ CfSoundRecord mRecords[13];
+    }; // size: 0x2944
 
     // 0x30-byte sound-slot record: 64 entries in the global table
-    // (gCfSoundSlots). Initialized by CfSoundMan_InitSlotState, looked up by id
+    // (gCfSoundSlots). Initialized by its ctor, looked up by id
     // (CfSoundMan_FindSlotById), torn down by CfSoundMan_StopSlotsOfSound.
     struct CfSoundSlot {
-        /* 0x00 */ nw4r::snd::detail::BasicSound* mSound;
+        CfSoundSlot();
+
+        /* 0x00 */ nw4r::snd::SoundHandle mHandle;
         /* 0x04 */ u16 mId;
         u8 field_0x06[0x02];
         /* 0x08 */ u32 field_0x08;
@@ -194,8 +187,13 @@ namespace cf {
     };
 }
 
-// 64-entry sound-slot table (retail .bss, 0xC00 bytes).
-extern cf::CfSoundSlot gCfSoundSlots[64];
+namespace cf {
+    // 64-entry sound-slot table (retail .bss, 0xC00 bytes).
+    struct CfSoundSlotTable {
+        CfSoundSlot mSlots[64];
+    };
+}
+extern cf::CfSoundSlotTable gCfSoundSlots;
 
 // Minimal linked-list node view matching nw4r::ut::LinkListNode's layout
 // (its real members are private), used for manual BasicSound list walks.
@@ -221,9 +219,6 @@ extern const char lbl_eu_80533C60[];
 // C++-mangled retail helper findObjectById__Fi (actor id -> voice source).
 void* findObjectById(int id);
 
-// Global-object registration link cell for the sound-slot table (retail .bss,
-// sits 0x10 bytes before the table; passed by address to __register_global_object).
-extern u8 gCfSoundSlotRegNode[0x10];
 
 #include <PowerPC_EABI_Support/Runtime/MWCPlusLib.h>
 
@@ -252,7 +247,7 @@ extern float gSoundMasterVolume;
 // Volume ramp multiplier (retail .sdata2 const; used by setMasterVolume).
 
 // Retail sound-manager pointer (unmangled at global scope).
-extern cf::CfSoundManGlobal* gSoundManInstance;
+extern cf::CfSoundMan* gSoundManInstance;
 
 // Global event/presentation flag words (.sbss). gmGameFlags bit 9 / bit 11
 // and gmPauseFlags bit 7 gate the CfSoundMan_PlayRequest sound-start dispatch.
@@ -279,11 +274,6 @@ extern u8 gSoundSystemInitFlag;
 // Left intentionally empty in the retail binary (single blr).
 extern "C" void CfSoundMan_PlayFailHook();
 
-// nw4r archive ctors called directly by CfSoundMan_CtorRecord (retail symbols):
-// placement new would add MWCC's exceptions-on NULL check around the call,
-// which the retail binary does not have (whole TU compiled without it).
-extern "C" void __ct__Q34nw4r3snd18MemorySoundArchiveFv(nw4r::snd::MemorySoundArchive* self);
-extern "C" void __ct__Q34nw4r3snd18SoundArchivePlayerFv(nw4r::snd::SoundArchivePlayer* self);
 
 // Position triple view over CfSoundSlot::field_0x08 (three f32 words copied
 // word-wise by the sound-slot starters and read as floats by the per-slot

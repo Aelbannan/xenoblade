@@ -8,74 +8,9 @@
 
 #include <nw4r/db/db_assert.h>
 
-// ---------------------------------------------------------------------------
-// nw4r::snd Fx DPL2 sub-object classes.
-//
-// Each retail FX-slot embeds an FxReverbStdDpl2 / FxChorusDpl2 / FxDelayDpl2
-// sub-object.  Their destructors are inline ({ Shutdown(); ReleaseWorkBuffer();
-// }), which is why the member-destruction inside the slot dtor shows up as an
-// inlined vtable-write + two virtual calls.  The vtable layout is fixed
-// (Shutdown at vtable[0x10], ReleaseWorkBuffer at vtable[0x20]); the concrete
-// vtable data lives in the nw4r snd unit and is referenced as an external here
-// (retail lbl_eu_8056A7E8 / 8056A798 / 8056A7C0 via the reloc map).
-// ---------------------------------------------------------------------------
-
-// MWCC ABI array-construction/destruction helpers.  C linkage keeps the
-// call reloc names unmangled (same pattern as CMenuQstCnt.hpp).
-extern "C" void __construct_array(void*, void*, void*, int, int);
-extern "C" void __destroy_arr(void*, void*, int, int);
-
 namespace nw4r {
 namespace snd {
-
-enum AuxBus { AUX_A, AUX_B, AUX_C, AUX_BUS_NUM };
-
-class FxBase {
-public:
-    virtual ~FxBase() {}                   // vtable +0x08
-    virtual bool StartUp() { return true; }   // vtable +0x0C
-    virtual void Shutdown() {}             // vtable +0x10  <-- dtor first call
-    virtual void UpdateBuffer(int, void**, u32, int, f32, int) {} // vtable +0x14
-    virtual bool AssignWorkBuffer(void*, u32) { return true; }    // vtable +0x18
-    // Retail slot +0x1C is invoked with (memSize, size) when an effect is
-    // applied to a slot (applyFxSlotEffect).  Exact upstream name unknown.
-    virtual void StartUp(u32, u32) {}      // vtable +0x1C
-    virtual void ReleaseWorkBuffer() {}    // vtable +0x20  <-- dtor second call
-};
-
 namespace detail {
-
-// Parameter blobs consumed by the DPL2 SetParam calls.  Sizes must match the
-// nw4r snd detail structs (FxReverbStdParam is 0x28 bytes, the chorus/delay
-// params 0x14 each) so they overlay the slot parameter block at 0x10.
-struct FxReverbStdParam {
-    f32 preDelayTime;     // 0x00
-    f32 fusedTime;        // 0x04
-    f32 coloration;       // 0x08
-    f32 damping;          // 0x0C
-    f32 outGain;          // 0x10
-    u32 iirType;          // 0x14
-    f32 preDelayTimeMax;  // 0x18
-    u32 fusedMode;        // 0x1C
-    f32 earlyGain;        // 0x20
-    f32 fusedGain;        // 0x24
-};
-
-struct FxChorusParam {
-    f32 delayTime;        // 0x00
-    f32 depth;            // 0x04
-    f32 rate;             // 0x08
-    f32 feedback;         // 0x0C
-    f32 outGain;          // 0x10
-};
-
-struct FxDelayParam {
-    f32 delay;            // 0x00
-    f32 feedback;         // 0x04
-    f32 outGain;          // 0x08
-    f32 delayTimeMax;     // 0x0C
-    f32 iir;              // 0x10
-};
 
 // Minimal view of the nw4r AxManager (the real class lives in the nw4r snd
 // unit; member names resolve through the symbol map).  The per-bus fade
@@ -109,33 +44,6 @@ public:
 
 } // namespace detail
 
-class FxReverbStdDpl2 : public FxBase {
-public:
-    FxReverbStdDpl2();                     // import: __ct__Q34nw4r3snd15FxReverbStdDpl2Fv
-    virtual ~FxReverbStdDpl2() { Shutdown(); ReleaseWorkBuffer(); }
-    u32 GetRequiredMemSize();
-    bool SetParam(const detail::FxReverbStdParam& rParam);
-    u8 mBody[0x230 - 4]; // 0x04..0x230
-};
-
-class FxChorusDpl2 : public FxBase {
-public:
-    FxChorusDpl2();
-    virtual ~FxChorusDpl2() { Shutdown(); ReleaseWorkBuffer(); }
-    u32 GetRequiredMemSize();
-    bool SetParam(const detail::FxChorusParam& rParam);
-    u8 mBody[0x184 - 4]; // 0x04..0x184
-};
-
-class FxDelayDpl2 : public FxBase {
-public:
-    FxDelayDpl2();
-    virtual ~FxDelayDpl2() { Shutdown(); ReleaseWorkBuffer(); }
-    u32 GetRequiredMemSize();
-    bool SetParam(const detail::FxDelayParam& rParam);
-    u8 mBody[0xE8 - 4]; // 0x04..0xE8
-};
-
 } // namespace snd
 } // namespace nw4r
 
@@ -146,24 +54,6 @@ public:
 extern const char lbl_eu_80533D48[];
 extern const char lbl_eu_80533D80[];
 
-// One FX-slot object (0x4FC bytes). Fields are (bus id @0x0, active @0x4,
-// fx type @0xC) and the FxReverbStdDpl2 / FxChorusDpl2 / FxDelayDpl2
-// sub-objects at 0x60 / 0x290 / 0x414.
-struct FxSoundSlot {
-    u32 mBusId;      // 0x00
-    u32 mActive;     // 0x04
-    u32 mField08;    // 0x08
-    u32 mFxType;     // 0x0C
-    // Per-type parameter block (0x10..0x60): the three nw4r param structs sit
-    // back-to-back; SetParam is called with the one matching the FX type.
-    nw4r::snd::detail::FxReverbStdParam mReverbParam; // 0x10 (0x28 bytes)
-    nw4r::snd::detail::FxChorusParam mChorusParam;    // 0x38 (0x14 bytes)
-    nw4r::snd::detail::FxDelayParam mDelayParam;      // 0x4C (0x14 bytes)
-    nw4r::snd::FxReverbStdDpl2 mReverb;  // 0x60
-    nw4r::snd::FxChorusDpl2 mChorus;     // 0x290
-    nw4r::snd::FxDelayDpl2 mDelay;       // 0x414
-};
-// static_assert(sizeof(FxSoundSlot) == 0x4FC);
 
 namespace {
 
@@ -186,89 +76,42 @@ inline void ClearSlotEffect(FxSoundSlot* slot) {
 
 } // namespace
 
-// Element constructor (retail initFxSoundSlot).  Writes the default param block,
-// constructs the three FX sub-objects (out-of-line nw4r ctors), clears the
-// active/type header, then overwrites the params with the final values.
-// C-linkage so the __construct_array address relocs match retail.
-void initFxSoundSlot(FxSoundSlot* self) {
-    // Wave 1: default params (retail store order, ascending).
-    self->mReverbParam.preDelayTime = 0.02f;
-    self->mReverbParam.fusedTime = 3.0f;
-    self->mReverbParam.coloration = 0.6f;
-    self->mReverbParam.damping = 0.4f;
-    self->mReverbParam.outGain = 1.0f;
-    self->mReverbParam.iirType = 5;
-    self->mReverbParam.preDelayTimeMax = 0.02f;
-    self->mReverbParam.fusedMode = 0;
-    self->mReverbParam.earlyGain = 0.0f;
-    self->mReverbParam.fusedGain = 1.0f;
-    self->mChorusParam.delayTime = 10.0f;
-    self->mChorusParam.depth = 0.5f;
-    self->mChorusParam.rate = 1.0f;
-    self->mChorusParam.feedback = 0.0f;
-    self->mChorusParam.outGain = 1.0f;
-    self->mDelayParam.delay = 160.0f;
-    self->mDelayParam.feedback = 0.4f;
-    self->mDelayParam.outGain = 1.0f;
-    self->mDelayParam.delayTimeMax = 160.0f;
-    self->mDelayParam.iir = 1.0f;
+// FX-slot constructor: the parameter blocks take the nw4r defaults and the
+// three DPL2 effects are constructed (member order), then the slot header is
+// cleared and the game's tuned parameters are written.
+FxSoundSlot::FxSoundSlot() {
+    memset(&mActive, 0, 0xC);
 
-    // Construct the three FX sub-objects (retail __ct__Q34nw4r3snd...Fv).
-    new (&self->mReverb) nw4r::snd::FxReverbStdDpl2();
-    new (&self->mChorus) nw4r::snd::FxChorusDpl2();
-    new (&self->mDelay) nw4r::snd::FxDelayDpl2();
-
-    // Clear the active/type header (retail memset of the 0x04..0x10 block).
-    memset(&self->mActive, 0, 0xC);
-
-    // Wave 2: final param values (retail store order).
-    self->mReverbParam.iirType = 5;
-    self->mReverbParam.preDelayTimeMax = 0.06f;
-    self->mReverbParam.preDelayTime = 0.02f;
-    self->mReverbParam.fusedMode = 3;
-    self->mReverbParam.fusedTime = 4.0f;
-    self->mReverbParam.coloration = 0.6f;
-    self->mReverbParam.damping = 0.6f;
-    self->mReverbParam.earlyGain = 0.2f;
-    self->mReverbParam.fusedGain = 0.8f;
-    self->mReverbParam.outGain = 0.9f;
-    self->mChorusParam.delayTime = 25.0f;
-    self->mChorusParam.depth = 0.5f;
-    self->mChorusParam.rate = 1.0f;
-    self->mChorusParam.feedback = 0.0f;
-    self->mChorusParam.outGain = 1.0f;
-    self->mDelayParam.delayTimeMax = 250.0f;
-    self->mDelayParam.delay = 200.0f;
-    self->mDelayParam.feedback = 0.6f;
-    self->mDelayParam.outGain = 0.7f;
-    self->mDelayParam.iir = 1.0f;
-}
-
-
-// Base-class dtor: only releases the memory (no vtable write). Array/derived
-// destructors of this TU dispatch here as DESTROYBASE.
-void* __dt__801C2DF4(void* this_, int deletingFlag) {
-    if (this_ && deletingFlag > 0)
-        ::operator delete(this_);
-    return this_;
+    mReverbParam.iirType = 5;
+    mReverbParam.preDelayTimeMax = 0.06f;
+    mReverbParam.preDelayTime = 0.02f;
+    mReverbParam.fusedMode = 3;
+    mReverbParam.fusedTime = 4.0f;
+    mReverbParam.coloration = 0.6f;
+    mReverbParam.damping = 0.6f;
+    mReverbParam.earlyGain = 0.2f;
+    mReverbParam.fusedGain = 0.8f;
+    mReverbParam.outGain = 0.9f;
+    mChorusParam.delayTime = 25.0f;
+    mChorusParam.depth = 0.5f;
+    mChorusParam.rate = 1.0f;
+    mChorusParam.feedback = 0.0f;
+    mChorusParam.outGain = 1.0f;
+    mDelayParam.delayTimeMax = 250.0f;
+    mDelayParam.delay = 200.0f;
+    mDelayParam.feedback = 0.6f;
+    mDelayParam.outGain = 0.7f;
+    mDelayParam.iir = 1.0f;
 }
 
 
 
-// Single FX-slot destructor (retail __dt__801C2F2C).
-// Clears any active effect, destroys the three FX sub-objects (inline member
-// destructors), then frees the object if deleting.
-// name-guess: retail symbol is address-named; MWCC emits the C++ name below.
-void* destroyFxSoundSlot(FxSoundSlot* this_, int flag) {
-    if (!this_)
-        return this_;
-    ClearSlotEffect(this_);
-    this_->mDelay.~FxDelayDpl2();
-    this_->mChorus.~FxChorusDpl2();
-    this_->mReverb.~FxReverbStdDpl2();
-    if (flag > 0)
-        ::operator delete(this_);
-    return this_;
+
+
+// FX-slot destructor: clears any active effect; the three DPL2 members are
+// then destroyed (their inline dtors shut down and release the work buffer).
+FxSoundSlot::~FxSoundSlot() {
+    ClearSlotEffect(this);
 }
 
 // Applies an FX effect to one slot object (retail applyFxSlotEffect).
@@ -315,55 +158,37 @@ bool applyFxSlotEffect(FxSoundSlot* self, u32 fxType, u32 memSize, u32 size) {
         self->mActive = memSize;
         self->mField08 = size;
         self->mFxType = fxType;
-        self->mReverb.StartUp(memSize, size);
+        self->mReverb.AssignWorkBuffer(reinterpret_cast<void*>(memSize), size);
     } else if (fxType == 1) {
         self->mChorus.SetParam(self->mChorusParam);
         self->mChorus.GetRequiredMemSize();
         self->mActive = memSize;
         self->mField08 = size;
         self->mFxType = fxType;
-        self->mChorus.StartUp(memSize, size);
+        self->mChorus.AssignWorkBuffer(reinterpret_cast<void*>(memSize), size);
     } else if (fxType == 2) {
         self->mDelay.SetParam(self->mDelayParam);
         self->mDelay.GetRequiredMemSize();
         self->mActive = memSize;
         self->mField08 = size;
         self->mFxType = fxType;
-        self->mDelay.StartUp(memSize, size);
+        self->mDelay.AssignWorkBuffer(reinterpret_cast<void*>(memSize), size);
     }
 
     return nw4r::snd::detail::AxManager::GetInstance()
         .AppendEffect((nw4r::snd::AuxBus)self->mBusId, pFx);
 }
 
-// Two-slot holder whose destructor clears both slots then destroys the
-// member array (driving __destroy_arr(__dt__801C2F2C, base, 0x4FC, 2)).
-struct FxSoundPair {
-    FxSoundSlot mSlot[2];
-};
-
-// Two-slot holder constructor (retail FxPair_Init): constructs the slot
-// array via __construct_array(initFxSoundSlot, __dt__801C2F2C, 0x4FC, 2), then
-// assigns the two bus ids (0 and 1).  Returns this (retail mr r3, r31).
-FxSoundPair* FxPair_Init(FxSoundPair* self) {
-    __construct_array(self, (void*)initFxSoundSlot, (void*)destroyFxSoundSlot, 0x4FC, 2);
-    self->mSlot[0].mBusId = 0;
-    self->mSlot[1].mBusId = 1;
-    return self;
+// Two-slot holder: the slots drive aux buses A (0) and B (1).
+FxSoundPair::FxSoundPair() {
+    mSlot[0].mBusId = 0;
+    mSlot[1].mBusId = 1;
 }
 
-// Two-slot holder destructor (retail __dt__801C3340): clears both slots'
-// active effects, destroys the member array via __destroy_arr, then frees the
-// object if deleting.
-void* __dt__801C3340(FxSoundPair* this_, int flag) {
-    if (!this_)
-        return this_;
-    ClearSlotEffect(&this_->mSlot[0]);
-    ClearSlotEffect(&this_->mSlot[1]);
-    __destroy_arr(this_, (void*)destroyFxSoundSlot, 0x4FC, 2);
-    if (flag > 0)
-        ::operator delete(this_);
-    return this_;
+// Clears both slots' active effects before the slot array is destroyed.
+FxSoundPair::~FxSoundPair() {
+    ClearSlotEffect(&mSlot[0]);
+    ClearSlotEffect(&mSlot[1]);
 }
 
 // Clears the effect on slots[index]; returns whether the slot was active.

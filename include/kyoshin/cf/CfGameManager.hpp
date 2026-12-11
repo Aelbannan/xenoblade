@@ -609,7 +609,6 @@ extern "C" void* __dt__801A9F78(void* self, s32 deleteFlag);
 extern "C" void* __dt__801865C4(void* self, int flags);
 extern "C" void* __dt__8007540C(void* self, s32 deleteFlag);
 extern "C" void* __dt__801886EC(void* self, s32 deleteFlag);
-extern "C" void* __dt__801BF874(void* self, s32 deleteFlag);
 extern "C" void* __dt__Q22cf17UnkClass_8018EF3CFv(void* self, s32 deleteFlag);
 extern "C" void CfScript_ResetMgr();
 extern "C" void CtrlRemote_InitSharedBufVoid();

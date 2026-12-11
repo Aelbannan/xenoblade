@@ -52,32 +52,20 @@ void ArtsSelect_Clear(void* p) {
     // Clears in place; there is no result to hand back.
 }
 
+// Insert (id, src) into the first free slot of bucket id % 16.
+// OPEN ITEM: retail colors off/bucket as r8/r6 (ours r6/r8); 98.9%.
 void* ArtsSelect_Insert(void* self, void* src) {
-    // Insert (srcId, src) into the first free slot of the id's hash bucket.
-    u32 srcId = *reinterpret_cast<const u32*>(static_cast<const u8*>(src) + 0x74);
-
-    // Bucket index: t = rotl((id << 28) - bit31(id), 4) + bit31(id).
-    u32 t = srcId << 28;
-    u32 sign = srcId >> 31;
-    t -= sign;
-    t = (t << 4) | (t >> 28);
-    t += sign;
-
-    u32 off = t * 0x170;
-    CArtsSelectBucket* bucket = &static_cast<CArtsSelectBucket*>(self)[t];
-    CArtsSelectSlot* slot = bucket->slots;
-    int i;
-    for (i = 0; i < 46; i++) {
-        if (slot->unk00 == 0) {
-            bucket->slots[i].unk00 = srcId;
-            CArtsSelectSlot* hit = reinterpret_cast<CArtsSelectSlot*>(
-                static_cast<u8*>(self) + (i * 8 + off));
-            hit->unk04 = reinterpret_cast<u32>(src);
-            return reinterpret_cast<void*>(srcId);
+    CArtsSelectContainer* tbl = static_cast<CArtsSelectContainer*>(self);
+    s32 id = static_cast<CArtsSelectSrc*>(src)->id;
+    CArtsSelectBucket* bucket = &tbl->buckets[id % 16];
+    for (int i = 0; i < 46; i++) {
+        if (bucket->slots[i].unk00 == 0) {
+            bucket->slots[i].unk00 = id;
+            tbl->buckets[id % 16].slots[i].unk04 = reinterpret_cast<u32>(src);
+            return reinterpret_cast<void*>(id);
         }
-        slot++;
     }
-    return reinterpret_cast<void*>(srcId);
+    return reinterpret_cast<void*>(id);
 }
 
 void* ArtsSelect_CacheEntry(void* dst, void* src) {

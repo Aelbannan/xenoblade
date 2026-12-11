@@ -1,83 +1,12 @@
 #include <nw4r/snd.h>
 #include <nw4r/ut.h>
+#include <nw4r/snd/snd_FxDelayDpl2.h>
 
 namespace nw4r {
 namespace snd {
 
-namespace detail {
-
-struct FxDelayParam {
-    f32 delay;        // at 0x0 => delayTime
-    f32 feedback;     // at 0x4
-    f32 outGain;      // at 0x8
-    f32 delayTimeMax; // at 0xC => delayTimeMax
-    f32 iir;          // at 0x10
-};
-
-} // namespace detail
-
-class FxDelayDpl2 : public FxBase {
-public:
-    FxDelayDpl2();
-
-    virtual ~FxDelayDpl2() {
-        Shutdown();
-        ReleaseWorkBuffer();
-    } // at 0x8 (inline; unused here so discarded, like retail)
-
-    virtual bool StartUp();  // at 0xC
-    virtual void Shutdown(); // at 0x10
-
-    virtual void UpdateBuffer(int channels, void** ppBuffer, u32 size,
-                              SampleFormat format, f32 sampleRate,
-                              OutputMode mode); // at 0x14
-
-    virtual bool AssignWorkBuffer(void* pBuffer, u32 size); // at 0x18
-    virtual void ReleaseWorkBuffer();                       // at 0x1C
-
-    u32 GetRequiredMemSize();
-    bool SetParam(const detail::FxDelayParam& rParam);
-    void OnChangeOutputMode();
-
-private:
-    // Work-buffer memory state, kept flat so the param mirrors at +0x1C can
-    // overlap where a nested AxfxImpl would place mIsActive.
-    bool mIsActive;  // at 0xC
-    int mOutputMode; // at 0x10
-    MEMiHeapHead* mHeap; // at 0x14
-    u32 mAllocCount;     // at 0x18
-
-    f32 mDelay;        // at 0x1C
-    f32 mFeedback;     // at 0x20
-    f32 mOutGain;      // at 0x24
-    f32 mDelayTimeMax; // at 0x28
-    f32 mIir;          // at 0x2C
-
-    AXFX_DELAY_EXP mDelayExp;       // at 0x30
-    AXFX_DELAY_EXP_DPL2 mDelayExpDpl2; // at 0x88
-
-    detail::AxfxImpl* GetAxfxImpl() {
-        return reinterpret_cast<detail::AxfxImpl*>(&mHeap);
-    }
-};
-
-FxDelayDpl2::FxDelayDpl2() {
-    mIsActive = false;    // 0xc
-    mHeap = NULL;         // 0x14
-    mAllocCount = 0;      // 0x18
-
-    mDelay = 160.0f;        // 0x1c, 160.0f
-    mFeedback = 0.4f;     // 0x20, 0.4f
-    mOutGain = 1.0f;      // 0x24, 1.0f
-    mDelayTimeMax = 160.0f; // 0x28, 160.0f
-    mIir = 1.0f;          // 0x2c, 1.0f
-
+FxDelayDpl2::FxDelayDpl2() : mIsActive(false), mHeap(NULL), mAllocCount(0) {
     detail::FxDelayParam param;
-    param.delay = 160.0f;
-    param.feedback = 0.4f;
-    param.outGain = 1.0f;
-    param.delayTimeMax = 160.0f;
-    param.iir = 1.0f;
     SetParam(param);
 }
 
@@ -156,11 +85,11 @@ bool FxDelayDpl2::SetParam(const detail::FxDelayParam& rParam) {
     u32 memSize;
     u32 required;
 
-    mDelay = rParam.delay;
-    mFeedback = rParam.feedback;
-    mOutGain = rParam.outGain;
-    mDelayTimeMax = rParam.delayTimeMax;
-    mIir = rParam.iir;
+    mParam.delay = rParam.delay;
+    mParam.feedback = rParam.feedback;
+    mParam.outGain = rParam.outGain;
+    mParam.delayTimeMax = rParam.delayTimeMax;
+    mParam.iir = rParam.iir;
 
     // Clamp delayTimeMax: max(x, minDelay)
     f32 clampedMax = ut::Max(rParam.delayTimeMax, 0.04f);

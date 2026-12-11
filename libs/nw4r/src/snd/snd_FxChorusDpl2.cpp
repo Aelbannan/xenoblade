@@ -1,5 +1,6 @@
 #include <nw4r/snd.h>
 #include <nw4r/ut.h>
+#include <nw4r/snd/snd_FxChorusDpl2.h>
 
 // Global scope: MWCC does not mangle file-scope names, so plain extern emits
 // the exact retail symbols.
@@ -8,92 +9,9 @@
 
 namespace nw4r {
 namespace snd {
-namespace detail {
 
-// The parameter blob consumed by SetParam and stored as mParam. Lives in
-// detail so the SetParam mangled name matches retail
-// (SetParam__...FRCQ44nw4r3snd6detail13FxChorusParam).
-struct FxChorusParam {
-    f32 delayTime; // 0x0
-    f32 depth;     // 0x4
-    f32 rate;      // 0x8
-    f32 feedback;  // 0xC
-    f32 outGain;   // 0x10
-};
-
-}  // namespace detail
-
-// Retail .sdata2 float constants referenced by name so the SDA21 relocations
-// match the stripped retail object (MWCC_CASES §1b float pools).
-
-// Standalone layout (no FxBase base): the class reproduces retail's FxBase
-// prefix (vptr + intrusive link node) as explicit fields. Inheriting FxBase
-// would make MWCC emit the weak __vt__FxBase / weak FxBase+LinkListNode
-// dtors into this TU, which retail's split does not carry (retail keeps
-// only the 0x28 derived vtable here; the weak base copies link elsewhere).
-class FxChorusDpl2 : public FxBase {
-public:
-    FxChorusDpl2();
-
-    // The deleting dtor is defined inline here so MWCC emits this TU's vtable;
-    // the strong retail __dt__...Dpl2Fv (0x801C47F8) still links from
-    // kyoshin/cf/code_801C2C14.cpp and occupies vtable slot 0x08.
-    virtual ~FxChorusDpl2() {} // at 0x8 (strong definition lives in the fx-slot TU)
-
-    virtual bool StartUp();  // at 0xC
-    virtual void Shutdown(); // at 0x10
-
-    virtual void UpdateBuffer(int channels, void** ppBuffer, u32 size,
-                              SampleFormat format, f32 sampleRate,
-                              OutputMode mode); // at 0x14
-
-    virtual void OnChangeOutputMode(); // at 0x18
-
-    virtual bool AssignWorkBuffer(void* pBuffer, u32 size); // at 0x1C
-    virtual void ReleaseWorkBuffer();                       // at 0x20
-
-    u32 GetRequiredMemSize();
-    bool SetParam(const detail::FxChorusParam& rParam);
-
-private:
-    // The embedded heap sub-object occupies only {mHeap, mAllocCount};
-    // detail::AxfxImpl's mIsActive member is not represented here (this class
-    // keeps its own active flag at 0xC) and the AxfxImpl methods called on it
-    // (HookAlloc/RestoreAlloc/GetHeapTotalSize/...) only touch those two fields.
-    struct WorkHeap {
-        MEMiHeapHead* mHeap; // at 0x14
-        u32 mAllocCount;     // at 0x18
-    };
-
-    bool mIsActive;          // at 0xC
-    s32 mOutputMode;         // at 0x10
-    WorkHeap mWorkHeap;      // at 0x14
-    detail::FxChorusParam mParam; // at 0x1C
-    AXFX_CHORUS_EXP mMono;   // at 0x30
-    AXFX_CHORUS_EXP_DPL2 mDpl2; // at 0xD0
-
-    detail::AxfxImpl* GetImpl() {
-        return reinterpret_cast<detail::AxfxImpl*>(&mWorkHeap);
-    }
-};
-
-FxChorusDpl2::FxChorusDpl2() {
-    mIsActive = false;         // 0xC
-    mWorkHeap.mHeap = nullptr; // 0x14
-    mWorkHeap.mAllocCount = 0; // 0x18
-
-    mParam.delayTime = 10.0f;
-    mParam.depth     = 0.5f;
-    mParam.rate      = 1.0f;
-    mParam.feedback  = 0.0f;
-    mParam.outGain   = 1.0f;
-
+FxChorusDpl2::FxChorusDpl2() : mIsActive(false) {
     detail::FxChorusParam param;
-    param.delayTime = 10.0f;
-    param.depth     = 0.5f;
-    param.rate      = 1.0f;
-    param.feedback  = 0.0f;
-    param.outGain   = 1.0f;
     SetParam(param);
 }
 

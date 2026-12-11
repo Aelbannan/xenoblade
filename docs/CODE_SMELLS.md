@@ -14,7 +14,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" (total lines) | 6855 |
 | extern "C" declarations (non-lbl_*, imports) | 2853 |
 | extern "C" definitions (forced names) | 1645 |
-| `self`/register-style params | 8009 |
+| `self`/register-style params | 8010 |
 | `void*` (params + locals) | 5912 |
 | raw pointer offset arithmetic | 1453 |
 | deref-through-cast arithmetic | 287 |
@@ -37,7 +37,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | src/kyoshin/CArtsInfo.cpp | 1226 |
 | src/kyoshin/code_800B06A4.cpp | 1166 |
 | src/kyoshin/cf/CtrlMovePC.cpp | 1061 |
-| src/kyoshin/cf/object/CfObjectMove.cpp | 991 |
+| src/kyoshin/cf/object/CfObjectMove.cpp | 993 |
 | src/kyoshin/action/CActParamData.cpp | 974 |
 | src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp | 897 |
 
@@ -523,7 +523,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/object/CfObjectEne.cpp | 2 | 4 | 4 | 25 | 3 | 2 | 0 | 0 | 5 | 0 | 0 | 0 | 10 | 3 |
 | src/kyoshin/cf/object/CfObjectMap.cpp | 7 | 12 | 21 | 18 | 2 | 1 | 0 | 0 | 4 | 0 | 0 | 0 | 3 | 3 |
 | src/kyoshin/cf/object/CfObjectModel.cpp | 147 | 11 | 25 | 21 | 1 | 1 | 0 | 0 | 8 | 0 | 0 | 0 | 1 | 0 |
-| src/kyoshin/cf/object/CfObjectMove.cpp | 134 | 28 | 189 | 75 | 1 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 1 |
+| src/kyoshin/cf/object/CfObjectMove.cpp | 134 | 28 | 190 | 75 | 1 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 1 |
 | src/kyoshin/cf/object/CfObjectNpc.cpp | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/object/CfObjectPc.cpp | 0 | 0 | 18 | 10 | 11 | 1 | 0 | 0 | 3 | 0 | 0 | 0 | 12 | 0 |
 | src/kyoshin/cf/object/CfObjectPoint.cpp | 4 | 1 | 0 | 11 | 1 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 7 | 0 |
@@ -4718,7 +4718,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_sites": 1,
   "ptr_sites_accepted": 1,
   "schedule_pragma": 0,
-  "self_params": 189,
+  "self_params": 190,
   "void_ptr": 75
  },
  "src/kyoshin/cf/object/CfObjectNpc.cpp": {

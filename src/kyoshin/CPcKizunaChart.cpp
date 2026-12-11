@@ -60,20 +60,23 @@ extern "C" void KizunagramUnpackChart(CPcKizunaCompact* src, CPcKizunagramBig* d
     memset(dst->idBits, 0, sizeof(dst->idBits));
     // Pointer-walk form mirrors retail: outer cursors advance by 0xD/0xC4,
     // the sub cursor by 0x20 and the compact byte cursor by 2 per sub-entry.
-    CPcKizunaCompactSlot* cs = &src->slots[0];
-    CPcKizunaSlot* s = &dst->slots[0];
-    int i = 0;
-    while (i < 0xb) {
+    int k;
+    CPcKizunaSlotEntry* sub;
+    u8* b;
+    CPcKizunaSlotEntry* cur;
+    for (int i = 0; i < 0xb; i++) {
+        CPcKizunaSlot* s = &dst->slots[i];
+        CPcKizunaCompactSlot* cs = &src->slots[i];
         s->byteC0 = cs->bytes[0xC];
         memset(&s->entries[0], 0, 0x20);
         s->entries[0].word = cs->bytes[0];
-        u8* b = cs->bytes;
+        b = cs->bytes;
         // Two lagging cursors 0x20 apart (retail keeps both): cur is the
         // store base (+0x20/+0x34 displacements), sub feeds memset.
-        CPcKizunaSlotEntry* cur = &s->entries[0];
-        CPcKizunaSlotEntry* sub = cur + 1;
+        cur = &s->entries[0];
+        sub = cur + 1;
         s->entries[0].byte14 = cs->bytes[1];
-        int k = 0;
+        k = 0;
         while (k < 5) {
             memset(sub, 0, 0x20);
             cur[1].word = b[2];
@@ -83,9 +86,6 @@ extern "C" void KizunagramUnpackChart(CPcKizunaCompact* src, CPcKizunagramBig* d
             sub++;
             b += 2;
         }
-        i++;
-        s++;
-        cs++;
     }
 }
 

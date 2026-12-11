@@ -833,9 +833,7 @@ void CfObjectMove_tickSpeed(cf::CfObjectMove* self) {
         if ((flags & 0x2) != 0 || (flags & 0x4) != 0 || (flags & 0x8) != 0 ||
             (flags & 0x80000000u) != 0 || (flags & 0x100) != 0) {
             int r = 0;
-            if (self->_6F4 != 0) {
-                r = 1;
-            } else if (CfObjectMove_testMoveProximity(self) != 0) {
+            if (self->_6F4 != 0 || CfObjectMove_testMoveProximity(self) != 0) {
                 r = 1;
             }
             CfObjectMove_updateSpeedA8(self, r);

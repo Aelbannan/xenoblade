@@ -1312,18 +1312,15 @@ void MakeCrystal_NopDF84(CModelDispMakeCrystal* self)
     u8* base = reinterpret_cast<u8*>(self);
     // Once the cylinder effect finishes and the gauge is full, start the
     // cylinder-count anim: rebuild the step list and flush the buffered entry.
-    if (self->mEffCylinder.isFinished() == 0) return;
-    // Branch/else-return (not early-return): retail branches to the body with
-    // bne when the gauge is ready and skips it with b otherwise.
-    if (reinterpret_cast<CMCCylinderGauge*>(base + 0xbec)->isReady() != 0) {
-        base[0xbdd] = 0x12;
-        ((CBaseCur*)(base + 0xe20))->SetVisible(1);
-        nw4r::math::VEC3 pos = crystalListAlignSlot(&self->mCrystalList, self->mRow);
-        reinterpret_cast<CBaseCur*>(base + 0xe20)->setRootPaneTranslate(&pos);
-        crystalListResetAnim3(base + 0xc18);
-    } else {
+    if (self->mEffCylinder.isFinished() == 0 ||
+        reinterpret_cast<CMCCylinderGauge*>(base + 0xbec)->isReady() == 0) {
         return;
     }
+    base[0xbdd] = 0x12;
+    ((CBaseCur*)(base + 0xe20))->SetVisible(1);
+    nw4r::math::VEC3 pos = crystalListAlignSlot(&self->mCrystalList, self->mRow);
+    reinterpret_cast<CBaseCur*>(base + 0xe20)->setRootPaneTranslate(&pos);
+    crystalListResetAnim3(base + 0xc18);
 }
 
 // Retail 0x8021FE6C: input-driven cursor/trigger dispatch for the cylinder

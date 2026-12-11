@@ -39,7 +39,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | src/kyoshin/cf/CtrlMovePC.cpp | 1061 |
 | src/kyoshin/cf/object/CfObjectMove.cpp | 992 |
 | src/kyoshin/action/CActParamData.cpp | 974 |
-| libs/monolib/src/coli/code_804A7878.cpp | 894 |
+| src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp | 897 |
 
 ## Clean tier (accepted + smell-free body)
 

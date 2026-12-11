@@ -1085,7 +1085,7 @@ extern "C" u32 CheckEntryConditions(const char* name, u32 id) {
     if (name == NULL) {
         v1 = 0;
     } else {
-        Bdat_GetTable_AA34(lbl_eu_80500664);
+        (Bdat_GetTable_AA34)();
         void* result = getBdatStringColumnValue((void*)name, col, (const char*)id);
         v1 = *(u16*)&result;
     }
@@ -1093,7 +1093,7 @@ extern "C" u32 CheckEntryConditions(const char* name, u32 id) {
     if (name == NULL) {
         v2 = 0;
     } else {
-        Bdat_GetTable_AA34(lbl_eu_80500664);
+        (Bdat_GetTable_AA34)();
         void* result = getBdatStringColumnValue((void*)name, col, (const char*)id);
         v2 = *(u16*)&result;
     }
@@ -1101,7 +1101,7 @@ extern "C" u32 CheckEntryConditions(const char* name, u32 id) {
     if (name == NULL) {
         v3 = 0;
     } else {
-        Bdat_GetTable_AA34(lbl_eu_80500664);
+        (Bdat_GetTable_AA34)();
         void* result = getBdatStringColumnValue((void*)name, col, (const char*)id);
         v3 = *(u8*)&result;
     }
@@ -1109,7 +1109,7 @@ extern "C" u32 CheckEntryConditions(const char* name, u32 id) {
     if (name == NULL) {
         v4 = 0;
     } else {
-        Bdat_GetTable_AA34(lbl_eu_80500664);
+        (Bdat_GetTable_AA34)();
         void* result = getBdatStringColumnValue((void*)name, col, (const char*)id);
         v4 = *(u16*)&result;
     }
@@ -1117,7 +1117,7 @@ extern "C" u32 CheckEntryConditions(const char* name, u32 id) {
     if (name == NULL) {
         v5 = 0;
     } else {
-        Bdat_GetTable_AA34(lbl_eu_80500664);
+        (Bdat_GetTable_AA34)();
         void* result = getBdatStringColumnValue((void*)name, col, (const char*)id);
         v5 = *(u16*)&result;
     }
@@ -1125,7 +1125,7 @@ extern "C" u32 CheckEntryConditions(const char* name, u32 id) {
     if (name == NULL) {
         v6 = 0;
     } else {
-        Bdat_GetTable_AA34(lbl_eu_80500664);
+        (Bdat_GetTable_AA34)();
         void* result = getBdatStringColumnValue((void*)name, col, (const char*)id);
         v6 = *(u16*)&result;
     }
@@ -1133,7 +1133,7 @@ extern "C" u32 CheckEntryConditions(const char* name, u32 id) {
     if (name == NULL) {
         v7 = 0;
     } else {
-        Bdat_GetTable_AA34(lbl_eu_80500664);
+        (Bdat_GetTable_AA34)();
         void* result = getBdatStringColumnValue((void*)name, col, (const char*)id);
         v7 = *(u16*)&result;
     }
@@ -1141,7 +1141,7 @@ extern "C" u32 CheckEntryConditions(const char* name, u32 id) {
     if (name == NULL) {
         v8 = 0;
     } else {
-        Bdat_GetTable_AA34(lbl_eu_80500664);
+        (Bdat_GetTable_AA34)();
         void* result = getBdatStringColumnValue((void*)name, col, (const char*)id);
         v8 = *(u8*)&result;
     }
@@ -1472,17 +1472,17 @@ extern "C" char* MakeTplNameSysFile(u32 row) {
 }
 
 extern "C" char* MakeIconTplName(u32 row) {
-    // Register mapping in retail: row -> r29, file pointer -> r30, column
-    // pointer -> r31; the column pointer is hoisted above the fp check.
     if (gSysIconListBdat == 0) {
-        Bdat_GetTable_AA34((const char*)row);
+        (Bdat_GetTable_AA34)();
         gSysIconListBdat = (u32)getFP(&lbl_eu_80500664[0x1AF]);
     }
-    char* result = NULL;
     const char* col = &lbl_eu_80500664[0x1C7];
     void* fp = (void*)gSysIconListBdat;
-    if (fp != NULL) {
-        Bdat_GetTable_AA34((const char*)row);
+    char* result;
+    if (fp == NULL) {
+        result = NULL;
+    } else {
+        (Bdat_GetTable_AA34)();
         result = (char*)(getBdatStringColumnValue)(fp, col, row);
     }
     sprintf(&gIconNameBuffer[0], &lbl_eu_80500664[0x1A8], result);

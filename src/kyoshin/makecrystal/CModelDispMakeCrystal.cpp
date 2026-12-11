@@ -2538,33 +2538,33 @@ void MakeCrystal_TeardownUI(CModelDispMakeCrystal* self)
         void* arc = &gEffectSystem[0];
         if (arc != nullptr) {
             // Release the file-state machine's object references.
-            if (*reinterpret_cast<u32*>(base + 0x10) != 0) {
-                schedClearFlag15Update(*reinterpret_cast<void**>(base + 0x10));
+            if (self->mField10 != nullptr) {
+                schedClearFlag15Update(self->mField10);
             }
-            if (*reinterpret_cast<u32*>(base + 0x14) != 0) {
-                schedClearFlag15Update(*reinterpret_cast<void**>(base + 0x14));
+            if (self->mField14 != nullptr) {
+                schedClearFlag15Update(self->mField14);
             }
-            if (*reinterpret_cast<u32*>(base + 0x1c) != 0) {
-                EffSched_LookupB(arc, *reinterpret_cast<void**>(base + 0x1c));
+            if (self->mField1C != nullptr) {
+                EffSched_LookupB(arc, self->mField1C);
             }
         }
-        base[0x10] = 0;
-        base[0x14] = 0;
-        if (*reinterpret_cast<u32*>(base + 0x1c) != 0) {
-            mtl::MemManager::deallocate(*reinterpret_cast<void**>(base + 0x1c));
-            base[0x1c] = 0;
+        self->mField10 = nullptr;
+        self->mField14 = nullptr;
+        if (self->mField1C != nullptr) {
+            mtl::MemManager::deallocate(self->mField1C);
+            self->mField1C = nullptr;
         }
-        if (*reinterpret_cast<u32*>(base + 0x20) != 0) {
-            Scn_IsAnimActiveOrNull((CScnItemModel*)(*reinterpret_cast<void**>(base + 0x20)));
-            base[0x20] = 0;
+        if (self->mField20 != nullptr) {
+            Scn_IsAnimActiveOrNull((CScnItemModel*)self->mField20);
+            self->mField20 = nullptr;
         }
-        if (*reinterpret_cast<u32*>(base + 0x28) != 0) {
-            mtl::MemManager::deallocate(*reinterpret_cast<void**>(base + 0x28));
-            base[0x28] = 0;
+        if (self->mField28 != nullptr) {
+            mtl::MemManager::deallocate(self->mField28);
+            self->mField28 = nullptr;
         }
         // Release the per-slot file handles (2 slots x 6 handles each).
         for (u8 i = 0; i < 2; i++) {
-            u8* sub = base + (u32)i * 0x5cc + 0x44;
+            u8* sub = reinterpret_cast<u8*>(&self->mSlots[i]);
             for (u8 j = 0; j < 6; j++) {
                 closeFileHandle(reinterpret_cast<CFileHandle**>(sub + (u32)j * 0xc + 0x564));
             }

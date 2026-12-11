@@ -2005,16 +2005,19 @@ void cf::CfObjectImplPc::syncBattleRoster(void* handler)
 // nothing was active. Returns 1 when the count grew, else 0.
 int cf::CfObjectImplPc::battleActorRecount()
 {
+    u32 targetId;
     u32 v = 0;
     u32 prev = mField37C;
+    u32 i;
     mField37C = 0;
     CfEnumListHolder holder;
     startEnumObjects(holder.get(), 0x80000000, 0x800);
-    for (u32 i = 0; i < holder.get()->mPtrCount; i++) {
+    for (i = 0; i < holder.get()->mPtrCount; i++) {
         cf::CfObjectImplPc18* obj = (cf::CfObjectImplPc18*)MapFx_ResolveOwner(
             getObjectAt(holder.get(), i));
-        u32 targetId = pcActor(this)->field_3F10;
-        if (obj->mSub.sf4C() == targetId) {
+        targetId = pcActor(this)->field_3F10;
+        u32 res = obj->mSub.sf4C();
+        if (res == targetId) {
             mField37C++;
         }
     }

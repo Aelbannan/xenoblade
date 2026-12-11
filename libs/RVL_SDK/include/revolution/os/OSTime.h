@@ -25,6 +25,10 @@ extern "C" {
 // Interpret as signed to find tick delta
 #define OS_TICKS_DELTA(x, y) ((s32)x - (s32)y)
 
+typedef u32 OSTick;
+
+#define OSDiffTick(t1, t0) ((s32)(t1) - (s32)(t0))
+
 typedef struct OSCalendarTime {
     s32 sec;   // at 0x0
     s32 min;   // at 0x4
@@ -39,7 +43,7 @@ typedef struct OSCalendarTime {
 } OSCalendarTime;
 
 s64 OSGetTime(void);
-u32 OSGetTick(void);
+OSTick OSGetTick(void);
 
 s64 __OSGetSystemTime(void);
 s64 __OSTimeToSystemTime(s64 time);

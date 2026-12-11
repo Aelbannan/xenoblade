@@ -266,6 +266,7 @@ void Channel::Update(bool periodic) {
         mVoice->SetPan(pan);
         mVoice->SetSurroundPan(surroundPan);
         mVoice->SetLpfFreq(lpfFreq);
+        mVoice->SetBiquadFilter(mBiquadFilterType, mBiquadFilterValue);
         mVoice->SetRemoteFilter(remoteFilter);
         mVoice->SetOutputLine(mOutputLineFlag);
         mVoice->SetMainOutVolume(mainOutVolume);
@@ -278,7 +279,8 @@ void Channel::Update(bool periodic) {
         for (int i = 0; i < WPAD_MAX_CONTROLLERS; i++) {
             mVoice->SetRemoteOutVolume(i, remoteOutVolume[i]);
             mVoice->SetRemoteSend(i, remoteSend[i]);
-            mVoice->SetRemoteFxSend(i, remoteFxSend[i]);
+            // Retail passes remoteSend here, not remoteFxSend.
+            mVoice->SetRemoteFxSend(i, remoteSend[i]);
         }
     }
 }

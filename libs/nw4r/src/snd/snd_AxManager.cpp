@@ -344,7 +344,9 @@ bool AxManager::AppendEffect(AuxBus bus, FxBase* pFx) {
 void AxManager::ClearEffect(AuxBus bus, int frame) {
     if (frame == 0) {
         ShutdownEffect(bus);
-        mAuxFadeVolume[bus].SetTarget(0.0f, 0);
+        if (!mAuxFadeVolume[bus].IsFinished()) {
+            mAuxFadeVolume[bus].SetTarget(0.0f, 0);
+        }
         return;
     }
 
@@ -391,6 +393,8 @@ void AxManager::ShutdownEffect(AuxBus bus) {
 }
 
 void AxManager::AuxCallbackFunc(void* pChans, void* pContext) {
+    OSTick tick = OSGetTick();
+
     int num;
     void* buffer[AX_DPL2_MAX];
 
@@ -418,10 +422,14 @@ void AxManager::AuxCallbackFunc(void* pChans, void* pContext) {
         for (int i = 0; i < num; i++) {
             std::memset(buffer[i], 0, FX_BUFFER_SIZE);
         }
+
+        GetInstance().mAuxCallbackTick[bus] = OSDiffTick(OSGetTick(), tick);
     } else if (GetInstance().GetEffectList(bus).IsEmpty()) {
         for (int i = 0; i < num; i++) {
             std::memset(buffer[i], 0, FX_BUFFER_SIZE);
         }
+
+        GetInstance().mAuxCallbackTick[bus] = OSDiffTick(OSGetTick(), tick);
     } else {
         for (FxBaseList::Iterator it =
                  GetInstance().GetEffectList(bus).GetBeginIter();
@@ -430,6 +438,8 @@ void AxManager::AuxCallbackFunc(void* pChans, void* pContext) {
             it->UpdateBuffer(num, buffer, FX_BUFFER_SIZE, FX_SAMPLE_FORMAT,
                              FX_SAMPLE_RATE, GetInstance().GetOutputMode());
         }
+
+        GetInstance().mAuxCallbackTick[bus] = OSDiffTick(OSGetTick(), tick);
     }
 }
 

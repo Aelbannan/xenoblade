@@ -65,8 +65,37 @@ struct Field08Obj {
     void* field_0x0c;        // 0x0c
 };
 
+// Effect-object state word at +0x1c (PPC bitfields allocate from the MSB).
+struct EffObjFlags {
+    u16 mAlive:1;     // 0x8000
+    u16 mActive:1;    // 0x4000
+    u16 mBit13:1;     // 0x2000
+    u16 mSigned:1;    // 0x1000 arg7 >= 0
+    u16 mEmitType:1;  // 0x0800 emitter type 0x10..0x14
+    u16 mBit10:1;     // 0x0400
+    u16 mSelect:2;    // 0x0300 blob +0x08
+    u16 mBlob0E:1;    // 0x0080 blob +0x0e
+    u16 mBlob0F:1;    // 0x0040 blob +0x0f
+    u16 mTypeSet:1;   // 0x0020 type 4..7 / 0xc
+    u16 mLow:5;
+};
+
+// Effect-system state word at +0x00 (PPC bitfields allocate from the MSB).
+struct EffRootFlags {
+    u16 mEnabled:1;   // 0x8000
+    u16 mReady:1;     // 0x4000
+    u16 mDirty:1;     // 0x2000
+    u16 mBit12:1;     // 0x1000
+    u16 mBit11:1;     // 0x0800
+    u16 mNoScene:1;   // 0x0400 InitScene arg == 0
+    u16 mLow:10;
+};
+
 struct EffectRoot {
-    u16 flags0;              // 0x00
+    union {
+        u16 flags0;          // 0x00
+        EffRootFlags mFlags;
+    };
     u8 pad_0x02[2];
     u32 allocHandle;         // 0x04
     Field08Obj* field_0x08;  // 0x08
@@ -75,7 +104,10 @@ struct EffectRoot {
     u16 field_0x12;          // 0x12
     f32 field_0x14;          // 0x14
     f32 field_0x18;          // 0x18
-    u16 flags1;              // 0x1c
+    union {
+        u16 flags1;          // 0x1c
+        EffObjFlags mObjFlags;
+    };
     s16 field_0x1e;          // 0x1e
     s16 field_0x20;          // 0x20
     u8 field_0x22;           // 0x22
@@ -184,7 +216,10 @@ struct EffObject {
     s16 field_0x12;          // 0x12
     f32 field_0x14;          // 0x14
     f32 field_0x18;          // 0x18
-    u16 flags1;              // 0x1c
+    union {
+        u16 flags1;          // 0x1c
+        EffObjFlags mFlags;
+    };
     s16 field_0x1e;          // 0x1e
     s16 field_0x20;          // 0x20
     u8 field_0x22;           // 0x22
@@ -471,10 +506,10 @@ void EffectRoot::EffRender_PassNoHide() {
     if (lytBindCanResolveTarget(this->link0) == 0) return;
     if (lytBindCanResolveTarget(this->link1) == 0) return;
     u16 flags = this->flags1;
-    if ((flags >> 10) & 1) return;
-    if ((flags >> 5) & 1) return;
-    if (!((flags >> 11) & 1)) return;
-    u32 hide = ((flags >> 7) & 1) || ((this->field_0x08->field_0x00 >> 7) & 1);
+    if (this->mObjFlags.mBit10) return;
+    if (this->mObjFlags.mTypeSet) return;
+    if (!this->mObjFlags.mEmitType) return;
+    u32 hide = this->mObjFlags.mBlob0E || ((this->field_0x08->field_0x00 >> 7) & 1);
     if (hide != 0) return;
     EffFxRenderDispatch(reinterpret_cast<EffectInit*>(this->renderArg), this->field_0x08->field_0x0c);
 }
@@ -485,10 +520,10 @@ void EffectRoot::EffRender_PassHideSet() {
     if (lytBindCanResolveTarget(this->link0) == 0) return;
     if (lytBindCanResolveTarget(this->link1) == 0) return;
     u16 flags = this->flags1;
-    if ((flags >> 10) & 1) return;
-    if ((flags >> 5) & 1) return;
-    if (!((flags >> 11) & 1)) return;
-    u32 hide = ((flags >> 7) & 1) || ((this->field_0x08->field_0x00 >> 7) & 1);
+    if (this->mObjFlags.mBit10) return;
+    if (this->mObjFlags.mTypeSet) return;
+    if (!this->mObjFlags.mEmitType) return;
+    u32 hide = this->mObjFlags.mBlob0E || ((this->field_0x08->field_0x00 >> 7) & 1);
     if (hide == 0) return;
     EffFxRenderDispatch(reinterpret_cast<EffectInit*>(this->renderArg), this->field_0x08->field_0x0c);
 }
@@ -568,7 +603,8 @@ extern "C" void EffSys_Startup(EffectRoot* self, u32 memAlloc, u32 size2) {
     OSInitFastCast();
     CEBuildSinCos();
     CERand::init();
-    self->flags0 = (u16)(self->flags0 | 0x8800);
+    self->mFlags.mEnabled = 1;
+    self->mFlags.mBit11 = 1;
     self->allocHandle =
         mtl::MemManager::create(mtl::MemManager::getHandleMEM1(), 0x60000,
                                 sEffectHeapName);
@@ -577,13 +613,9 @@ extern "C" void EffSys_Startup(EffectRoot* self, u32 memAlloc, u32 size2) {
 // EffSys_InitScene: when the 0x8000 flag is set, fold clz(arg) into flag bit 10,
 // set bit 13, then (re)initialize the schedule lists and scene snapshot.
 extern "C" void EffSys_InitScene(EffectRoot* self, void* scene, u32 arg) {
-    u16 flags = self->flags0;
-    if ((flags >> 15) & 1) {
-        // clz folded straight into flag bit 10 via a single rlwimi
-        // (retail shape: ori 0x2000; rlwimi r0, clz, 5, 26, 26; sth).
-        u32 v = self->flags0;
-        self->flags0 =
-            (u16)__rlwimi(v | 0x2000, __cntlzw(arg), 5, 21, 21);
+    if (self->mFlags.mEnabled) {
+        self->mFlags.mDirty = 1;
+        self->mFlags.mNoScene = (arg == 0);
         SchedFx_CountTotal();
         SchedRes_AllocElemTables();
         __ct__804E4B64(0);
@@ -619,8 +651,8 @@ void EffSys_StepSchedules(void* self) {
 // from the render mode, and set the 0x4000 flag. Always ends with the
 // fog-state refresh.
 extern "C" void func_804CBB84(EffectRoot* self, void* scene) {
-    if ((self->flags0 >> 11) & 1) {
-        if (((self->flags0 >> 13) & 1) || ((self->flags0 >> 12) & 1)) {
+    if (self->mFlags.mBit11) {
+        if (self->mFlags.mDirty || self->mFlags.mBit12) {
             u32 a = SchedList_TallyBoth();
             u32 b = SchedFx_CountActive();
             if (a != 0 && b != 0) {
@@ -631,7 +663,7 @@ extern "C" void func_804CBB84(EffectRoot* self, void* scene) {
                 f32 h = u16ToF_b0c8(CDeviceVI::getRenderModeObj()->efbHeight);
                 f32 w = u16ToF_b0c8(CDeviceVI::getRenderModeObj()->fbWidth);
                 getProjMatrix(&self->field_0x48, 1, w, h);
-                self->flags0 = (u16)(self->flags0 | 0x4000);
+                self->mFlags.mReady = 1;
             }
             resolveEffectFog();
         }
@@ -642,7 +674,7 @@ extern "C" void func_804CBB84(EffectRoot* self, void* scene) {
 // registered-effect list exists, refresh the projection from the 0x08 matrix,
 // then run EffRender_PassBase over every registered effect.
 void EffRender_PassFirst(EffectRoot* self) {
-    if (!((self->flags0 >> 14) & 1)) return;
+    if (!self->mFlags.mReady) return;
     if (lbl_eu_80665A30 == 0) return;
     EffRender_SetupGX();
     DbgPushPerspective(&self->field_0x08);
@@ -663,9 +695,9 @@ void EffRender_PassBase(EffectRoot* self) {
     if (lytBindCanResolveTarget(self->link0) == 0) return;
     if (lytBindCanResolveTarget(self->link1) == 0) return;
     u16 flags = self->flags1;
-    if ((flags >> 10) & 1) return;
-    if ((flags >> 5) & 1) return;
-    if ((flags >> 11) & 1) return;
+    if (self->mObjFlags.mBit10) return;
+    if (self->mObjFlags.mTypeSet) return;
+    if (self->mObjFlags.mEmitType) return;
     EffFxRenderDispatch(reinterpret_cast<EffectInit*>(self->renderArg), self->field_0x08->field_0x0c);
 }
 
@@ -673,7 +705,7 @@ void EffRender_PassBase(EffectRoot* self) {
 // EffRender_PassSecond but skips outer nodes whose 0x10 child flag is clear and runs
 // the bit-7-hide render path (EffRender_PassNoHide) per inner node.
 extern "C" void EffRender_PassFilteredA(EffectRoot* self) {
-    if (!((self->flags0 >> 14) & 1)) return;
+    if (!self->mFlags.mReady) return;
     if (lbl_eu_80665A30 == 0) return;
     EffRender_SetupGX();
     DbgPushOrtho(&self->field_0x48);
@@ -692,7 +724,7 @@ extern "C" void EffRender_PassFilteredA(EffectRoot* self) {
 // with the projection refreshes in the opposite order (perspective at 0x48
 // first, orthographic at 0x08 last).
 void EffRender_PassSecond(EffectRoot* self) {
-    if (!((self->flags0 >> 14) & 1)) return;
+    if (!self->mFlags.mReady) return;
     if (lbl_eu_80665A30 == 0) return;
     EffRender_SetupGX();
     DbgPushOrtho(&self->field_0x48);
@@ -713,15 +745,15 @@ void EffRender_PassFlag5(EffectRoot* self) {
     if (lytBindCanResolveTarget(self->link0) == 0) return;
     if (lytBindCanResolveTarget(self->link1) == 0) return;
     u16 flags = self->flags1;
-    if ((flags >> 10) & 1) return;
-    if (!((flags >> 5) & 1)) return;
+    if (self->mObjFlags.mBit10) return;
+    if (!self->mObjFlags.mTypeSet) return;
     EffFxRenderDispatch(reinterpret_cast<EffectInit*>(self->renderArg), self->field_0x08->field_0x0c);
 }
 
 // EffRender_PassFilteredB: render pass twin of EffRender_PassFilteredA, running the other hide
 // path (EffRender_PassHideSet) per inner node over the same filtered list.
 extern "C" void EffRender_PassFilteredB(EffectRoot* self) {
-    if (!((self->flags0 >> 14) & 1)) return;
+    if (!self->mFlags.mReady) return;
     if (lbl_eu_80665A30 == 0) return;
     EffRender_SetupGX();
     DbgPushOrtho(&self->field_0x48);
@@ -775,19 +807,19 @@ void EffRender_SetupGX() {
 // the 0x4000 flag on the effect singleton.
 extern "C" void EffSys_ResetAlpha(EffectRoot* self) {
     SchedRes_ClearLiveCount();
-    self->flags0 = (u16)(self->flags0 & ~0x4000);
+    self->mFlags.mReady = 0;
     GXSetAlphaCompare(GX_GREATER, 0, GX_AOP_AND, GX_GREATER, 0);
 }
 
 // EffSys_Teardown: tear down the schedule lists and mem region when the 0x2000
 // flag is set, then mark the alloc handle invalid.
 extern "C" void EffSys_Teardown(EffectRoot* self) {
-    if ((self->flags0 >> 13) & 1) {
+    if (self->mFlags.mDirty) {
         __dt__804DF744();
         SchedList_TeardownAll(0);
         SchedRes_ReleaseEntries(0);
         EffCtl_EmptyStub8C();
-        self->flags0 = (u16)(self->flags0 & ~0x2000);
+        self->mFlags.mDirty = 0;
         mtl::MemManager::erase(self->allocHandle);
         self->allocHandle = 0xFFFFFFFF;
     }
@@ -799,14 +831,14 @@ extern "C" void EffSys_Teardown(EffectRoot* self) {
 // extracted with rlwinm. r0,r0,17,31,31 ((flags0 >> 15) & 1).
 extern "C" u32 SchedRes_FindOrClaim(void* key);
 extern "C" u32 EffSched_LookupA(EffectRoot* self, void* key) {
-    if ((self->flags0 >> 15) & 1) {
+    if (self->mFlags.mEnabled) {
         return SchedRes_FindOrClaim(key);
     }
     return 0;
 }
 
 extern "C" u32 EffSched_LookupB(EffectRoot* self, void* key) {
-    if ((self->flags0 >> 15) & 1) {
+    if (self->mFlags.mEnabled) {
         return SchedRes_ReleaseEntries(key);
     }
     return 0;
@@ -824,10 +856,7 @@ inline u32 EntryEnd(const CScheduleEntryData* e, u16 off) {
 } // namespace
 
 extern "C" u32 EffRoot_AddSchedReq(EffectRoot* self, u32 a, u32 b, u32 c, u32 d, u32 e) {
-    u16 flags = self->flags0;
-    if (!((flags >> 13) & 1)) {
-        if (!((flags >> 12) & 1)) return 0;
-    }
+    if (!self->mFlags.mDirty && !self->mFlags.mBit12) return 0;
     u32 outC;
     void* pv;
     if (SchedRes_FindEntryValue(&outC, (CScheduleEntryData**)&pv, a, c) == 0) return 0;
@@ -918,29 +947,28 @@ s32 EffObject::Obj_Construct(const u8* base, const EffInitBlob* data, void* arg6
 
     // Pack flags1: 0xC000 base plus sign/type/select bits from the blob via
     // rlwimi inserts (operand order mirrors retail).
-    u32 sign = (u32)(arg7 >= 0);
-    u32 fl = __rlwimi(this->flags1 | 0xc000, sign, 12, 19, 19);
-    fl = __rlwimi(fl, data->field_0x08 & 3, 8, 22, 23);
-    fl = __rlwimi(fl, data->field_0x0e & 1, 7, 24, 24);
-    u32 d0f = data->field_0x0f & 1;
-    fl = __rlwimi(fl, d0f, 6, 25, 25);
-    this->flags1 = (u16)fl;
+    this->mFlags.mAlive = 1;
+    this->mFlags.mActive = 1;
+    this->mFlags.mSigned = (arg7 >= 0);
+    this->mFlags.mSelect = data->field_0x08;
+    this->mFlags.mBlob0E = data->field_0x0e;
+    this->mFlags.mBlob0F = data->field_0x0f;
     u32 type = this->field_0x00;
     if (type == 0xc || type == 4 || type == 5 || type == 6 || type == 7) {
-        this->flags1 = this->flags1 | 0x20;
+        this->mFlags.mTypeSet = 1;
     } else {
-        this->flags1 = (u16)(fl & ~0x20);
+        this->mFlags.mTypeSet = 0;
     }
 
     u32 e4b = this->field_0xdc[2];
     if (e4b != 0) {
         u32 v = e4b ? *(const u8*)((const u8*)e4b - 0x10) : 0;
         s32 b = (s32)v >= 0x10 && (s32)v <= 0x14;
-        this->flags1 = __rlwimi(this->flags1, b, 11, 20, 20);
+        this->mFlags.mEmitType = b;
     }
 
     if (this->field_0x00 == 8) {
-        this->flags1 = this->flags1 | 0x300;
+        this->mFlags.mSelect = 3;
     }
 
     lytBindSetupForPane(this->link0, (u32)arg6,
@@ -957,7 +985,7 @@ s32 EffObject::Obj_Construct(const u8* base, const EffInitBlob* data, void* arg6
         this->field_0x04 = *(const u8*)((const u8*)p104b - 1);
     }
     if ((s32)this->field_0x04 >= 6 && (s32)this->field_0x04 <= 10) {
-        this->flags1 = this->flags1 | 0x400;
+        this->mFlags.mBit10 = 1;
     }
     if (this->field_0x00 == 1) {
         this->field_0x04 = 2;
@@ -1081,38 +1109,38 @@ extern "C" void EffObj_Update(EffObject* obj, f32 delta) {
         return;
     }
 
-    if ((obj->flags1 >> 14) & 1) {
+    if (obj->mFlags.mActive) {
         // Stale-flag sweep for the 0x4000 bit.
         if ((eo->field_0x08->field_0x00 >> 6) & 1) {
-            obj->flags1 = (u16)(obj->flags1 & ~0x4000);
+            obj->mFlags.mActive = 0;
         }
-        if (!((obj->flags1 >> 12) & 1)) {
+        if (!obj->mFlags.mSigned) {
             if (obj->field_0x12 > 0) {
                 // Lifetime gate: clear once field_0x12 passes into the object lifetime.
                 double t = s32ToF64_b0b0(obj->field_0x12);
                 if (lbl_eu_8066B0A0 < t && t <= (double)obj->field_0x0c) {
-                    obj->flags1 = (u16)(obj->flags1 & ~0x4000);
+                    obj->mFlags.mActive = 0;
                 }
             }
             if ((ft->field_0x180 & 0x08) != 0) {
                 if (ft->field_0x18a == 0) {
-                    obj->flags1 = (u16)(obj->flags1 & ~0x4000);
+                    obj->mFlags.mActive = 0;
                 }
             }
         } else {
             CEffectObj* parent = SchedFx_FetchByHandle(obj->field_0x20);
             if (parent != 0 && !(parent->mFlags1C & 0x8000)) {
-                obj->flags1 = (u16)(obj->flags1 & ~0x4000);
+                obj->mFlags.mActive = 0;
             }
         }
     }
-    if (!((obj->flags1 >> 14) & 1)) {
+    if (!obj->mFlags.mActive) {
         if (obj->field_0x2e <= 0) {
-            obj->flags1 = (u16)(obj->flags1 & ~0x8000);
+            obj->mFlags.mAlive = 0;
         }
     }
 
-    if (!((obj->flags1 >> 12) & 1)) {
+    if (!obj->mFlags.mSigned) {
         // ---- main path (bit 0x1000 clear): refresh regions, then self-spawn ----
         s32 ok;
         if (obj->field_0x10 <= 0) {
@@ -1143,7 +1171,7 @@ extern "C" void EffObj_Update(EffObject* obj, f32 delta) {
             }
         }
 
-        if (!((obj->flags1 >> 14) & 1)) {
+        if (!obj->mFlags.mActive) {
             goto end;
         }
         if (obj->field_0x10 > 0 && s32ToF64_b0b0(obj->field_0x10) > obj->field_0x0c) {
@@ -1198,7 +1226,7 @@ extern "C" void EffObj_Update(EffObject* obj, f32 delta) {
         obj->field_0x18 = (f32)u16ToF_b0b8(ft->field_0x188);
     } else {
         // ---- alternate path (bit 0x1000 set): walk the parent effect's node chain ----
-        if (!((obj->flags1 >> 14) & 1)) {
+        if (!obj->mFlags.mActive) {
             goto end;
         }
         CEffectObj* parent = SchedFx_FetchByHandle(obj->field_0x20);
@@ -1309,7 +1337,10 @@ struct EffFrameObj {
     Field08Scale* field_0x08;  // 0x08
     f32 field_0x0c;          // 0x0c
     u8 pad_0x10[0x1c - 0x10];
-    u16 flags1;              // 0x1c
+    union {
+        u16 flags1;          // 0x1c
+        EffObjFlags mFlags;
+    };
     u8 pad_0x1e[0x24 - 0x1e];
     u8 renderArg[0x2e - 0x24]; // 0x24 node-chain head
     s16 field_0x2e;          // 0x2e lifetime
@@ -1401,7 +1432,7 @@ extern "C" void EffFrame_Update(EffFrameObj* obj) {
     EffWMat emC8;            // transform pair 2
     EffWMat emF8;
 
-    if (((obj->flags1 >> 12) & 1) == 0) {
+    if (!obj->mFlags.mSigned) {
         cZero = 1.0f;
         if (((EffectRoot*)obj)->EffSys_RebindSceneLinks((void*)(u32)(obj->field_0x0c <= cZero), 0) != 0) {
             // Emission transform 1: negated 0x140 anchor + position 0x128,
@@ -1416,7 +1447,7 @@ extern "C" void EffFrame_Update(EffFrameObj* obj) {
 
     EffectNode* node = ((EffectNode*)obj->renderArg)->EffFxFetchHeadNode();
     while (node != 0) {
-        if (((obj->flags1 >> 12) & 1) == 0) {
+        if (!obj->mFlags.mSigned) {
             s32 ok2;
             if (node->field_0x04 >= 0) {
                 // Node references another effect node by index: both must be
@@ -1449,7 +1480,7 @@ extern "C" void EffFrame_Update(EffFrameObj* obj) {
             // sparse copies of the translation column (slot A) and the 3x3
             // rotation block (slot A again).
             EffNodeSink* sink = (EffNodeSink*)node;
-            u32 fl = (obj->flags1 >> 8) & 3;
+            u32 fl = obj->mFlags.mSelect;
             if (fl != 0) {
                 if ((u32)(obj->field_0x00 - 9) <= 2) {
                     if ((fl & 1) != 0) sink->slotA = em98;

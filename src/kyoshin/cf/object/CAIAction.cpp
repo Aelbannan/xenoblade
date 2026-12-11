@@ -536,11 +536,15 @@ void aiActionClearBits0006(void* self) {
 // Loads the AI config table pointer into gAIActionTable and walks the
 // variable-length entries once (copying each art name to a scratch buffer),
 // so that later lookups can rely on the cached table pointer.
+// The AI action table is a little-endian export: its u16 fields are
+// byte-swapped on read.
+static inline u16 aiSwap16(u32 v) { return (u16)(((v >> 8) & 0xFF) | ((v << 8) & 0xFF00)); }
+
 void initAIActionTable(void* tableArg) {
     cf::CAIActionTable* table = (cf::CAIActionTable*)tableArg;
     gAIActionTable = table;
     u32 raw = table->count;
-    s32 count = (s32)(u16)__rlwimi((raw << 8) & 0xFF00, raw, 24, 24, 31);
+    s32 count = (s32)aiSwap16(raw);
     const u8* ep = (const u8*)table->entries;
     char name[0x11];
     for (s32 i = 0; i < count; i++) {
@@ -2691,8 +2695,7 @@ extern "C" void aiRebootAction(cf::CAIAction* self) {
 // matches (0x70/0x65 derived from the party flags when sel == 0, else sel
 // itself) and whose arts id matches (the party's current arts id when
 // sel == 0, else 0). The table's u16 fields are stored byte-swapped
-// (BDAT/LE export), so they are rotated on load (__rlwimi reproduces the
-// retail rlwinm+rlwimi swap pair). On a hit the action ring is cleared,
+// (little-endian export), so they go through aiSwap16 on load. On a hit the action ring is cleared,
 // the art name is recorded (strlen -> unkB10, strcpy -> unkB00), and the
 // entry's 0xC-byte action sub-entries are installed via aiActionStoreIndexedBytes.
 // sel doubles as the lookup id throughout: retail keeps it in one
@@ -2701,7 +2704,7 @@ extern "C" void aiInstallArts(cf::CAIAction* self, u32 sel) {
     cf::CAIActionTable* table = gAIActionTable;
     u32 want;
     u32 raw = table->count;
-    u16 count = (u16)__rlwimi((raw << 8) & 0xFF00, raw, 24, 24, 31);
+    u16 count = aiSwap16(raw);
     const u8* cur = (const u8*)table + 2;
 
     if (sel == 0) {
@@ -2726,7 +2729,7 @@ extern "C" void aiInstallArts(cf::CAIAction* self, u32 sel) {
             while (k < count) {
                 const cf::CAIActionTableEntry* e = (const cf::CAIActionTableEntry*)cur;
                 if (e->id == sel &&
-                    (u32)(u16)__rlwimi((e->artsId << 8) & 0xFF00, e->artsId, 24, 24, 31) ==
+                    (u32)aiSwap16(e->artsId) ==
                         (u32)((cf::CAIPartyInfo*)self->unkB14)->artsId) {
                     char name[0x11];
                     std::memcpy(name, e->name, 0x10);
@@ -2761,7 +2764,7 @@ extern "C" void aiInstallArts(cf::CAIAction* self, u32 sel) {
         u32 i = 0;
         while (i < count) {
             if (p->id == sel &&
-                (u32)(u16)__rlwimi((p->artsId << 8) & 0xFF00, p->artsId, 24, 24, 31) ==
+                (u32)aiSwap16(p->artsId) ==
                     (u32)want) {
                 char name[0x11];
                 std::memcpy(name, p->name, 0x10);

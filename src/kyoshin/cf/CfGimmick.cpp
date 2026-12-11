@@ -536,9 +536,7 @@ extern "C" int CfGimmick_QueryTrigger(u32 mask, CfGimmickCollider* gimmick, cons
         if (mask & 0x00800000UL) {
             if (mask & 0x01000000UL) {
                 // Player 0 only.
-                CfPlayerBase* base = (CfPlayerBase*)cf::CfGameManager::getPlayer(0);
-                if (base != 0)
-                    base = (CfPlayerBase*)((char*)base - 0x3E9C);
+                CfPlayerBase* base = static_cast<CfPlayerBase*>((CfPlayerSpot*)cf::CfGameManager::getPlayer(0));
                 int ok;
                 if (base != 0 && ((cf::CActorParam*)((char*)base - 0x3E9C))->CActorParam_getHp() > 0.0f) {
                     if (base->subField3F60 == 0 ||
@@ -550,7 +548,7 @@ extern "C" int CfGimmick_QueryTrigger(u32 mask, CfGimmickCollider* gimmick, cons
                     ok = 0;
                 if (ok == 0)
                     return 0;
-                ml::CVec3* target = ((cf::CfObject*)&base->spot)->CfObject_getPosVector();
+                ml::CVec3* target = ((cf::CfObject*)&static_cast<CfPlayerSpot&>(*base))->CfObject_getPosVector();
                 if (jumptable_eu_80535830[gimmick->kind](gimmick, target, point))
                     return 1;
             } else {
@@ -561,10 +559,7 @@ extern "C" int CfGimmick_QueryTrigger(u32 mask, CfGimmickCollider* gimmick, cons
                 for (partyValid = 0; partyValid < 3; ++partyValid) {
                     if (gGimmickPartyFlags & (0x10 << partyValid))
                         continue;
-                    CfPlayerBase* base =
-                        (CfPlayerBase*)cf::CfGameManager::getPlayer(partyValid);
-                    if (base != 0)
-                        base = (CfPlayerBase*)((char*)base - 0x3E9C);
+                    CfPlayerBase* base = static_cast<CfPlayerBase*>((CfPlayerSpot*)cf::CfGameManager::getPlayer(partyValid));
                     int ok;
                     if (base != 0 && ((cf::CActorParam*)((char*)base - 0x3E9C))->CActorParam_getHp() > zero) {
                         if (base->subField3F60 == 0 ||
@@ -576,7 +571,7 @@ extern "C" int CfGimmick_QueryTrigger(u32 mask, CfGimmickCollider* gimmick, cons
                         ok = 0;
                     if (ok == 0)
                         continue;
-                    ml::CVec3* target = ((cf::CfObject*)&base->spot)->CfObject_getPosVector();
+                    ml::CVec3* target = ((cf::CfObject*)&static_cast<CfPlayerSpot&>(*base))->CfObject_getPosVector();
                     if (jumptable_eu_80535830[gimmick->kind](gimmick, target, point))
                         return 1;
                 }
@@ -599,9 +594,7 @@ extern "C" int CfGimmick_QueryTrigger(u32 mask, CfGimmickCollider* gimmick, cons
     }
     if (mask & 0x01000000UL) {
         // Player 0 only.
-        CfPlayerBase* base = (CfPlayerBase*)cf::CfGameManager::getPlayer(0);
-        if (base != 0)
-            base = (CfPlayerBase*)((char*)base - 0x3E9C);
+        CfPlayerBase* base = static_cast<CfPlayerBase*>((CfPlayerSpot*)cf::CfGameManager::getPlayer(0));
         int ok;
         if (base != 0 && ((cf::CActorParam*)((char*)base - 0x3E9C))->CActorParam_getHp() > 0.0f) {
             if (base->subField3F60 == 0 ||
@@ -613,7 +606,7 @@ extern "C" int CfGimmick_QueryTrigger(u32 mask, CfGimmickCollider* gimmick, cons
             ok = 0;
         if (ok == 0)
             return 0;
-        ml::CVec3* target = ((cf::CfObject*)&base->spot)->CfObject_getPosVector();
+        ml::CVec3* target = ((cf::CfObject*)&static_cast<CfPlayerSpot&>(*base))->CfObject_getPosVector();
         if (jumptable_eu_80535830[gimmick->kind](gimmick, target, point))
             return 1;
         return 0;
@@ -623,9 +616,7 @@ extern "C" int CfGimmick_QueryTrigger(u32 mask, CfGimmickCollider* gimmick, cons
     for (partyValid = 0; partyValid < 3; ++partyValid) {
         if (gGimmickPartyFlags & (0x10 << partyValid))
             continue;
-        CfPlayerBase* base = (CfPlayerBase*)cf::CfGameManager::getPlayer(partyValid);
-        if (base != 0)
-            base = (CfPlayerBase*)((char*)base - 0x3E9C);
+        CfPlayerBase* base = static_cast<CfPlayerBase*>((CfPlayerSpot*)cf::CfGameManager::getPlayer(partyValid));
         int ok;
         if (base != 0 && ((cf::CActorParam*)((char*)base - 0x3E9C))->CActorParam_getHp() > zero) {
             if (base->subField3F60 == 0 ||
@@ -637,7 +628,7 @@ extern "C" int CfGimmick_QueryTrigger(u32 mask, CfGimmickCollider* gimmick, cons
             ok = 0;
         if (ok == 0)
             continue;
-        ml::CVec3* target = ((cf::CfObject*)&base->spot)->CfObject_getPosVector();
+        ml::CVec3* target = ((cf::CfObject*)&static_cast<CfPlayerSpot&>(*base))->CfObject_getPosVector();
         if (jumptable_eu_80535830[gimmick->kind](gimmick, target, point))
             return 1;
     }

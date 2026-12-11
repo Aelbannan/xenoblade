@@ -225,11 +225,11 @@ extern "C" cf::CfGimmickObject* __ct__cf_CfGimmickObject(
         u32 f74 = self->field_74 | 0x8000;
         self->field_74 = f74;
         self->field_1C.kind = 0;
-        self->field_138 = 0;
+        self->field_F4.kind = 0;
         self->field_66 = f66 & 0xFFDE;
     }
     if ((self->field_66 & 0x8061) == 0 && self->field_1C.kind == 0 &&
-        self->field_138 == 0)
+        self->field_F4.kind == 0)
         self->field_66 |= 0x8000;
 
     if ((self->field_66 & 0x20) != 0) {
@@ -292,7 +292,7 @@ extern "C" cf::CfGimmickObject* __ct__cf_CfGimmickObject(
 // reference point (+0x10); collider A lives at +0x1C, collider B at +0xF4.
 void GimObjRebuildColliders(cf::CfGimmickObject* self) {
     CfGimmick_BuildColliderMtx(&self->field_1C, self->field_04, &self->field_10);
-    CfGimmick_BuildColliderMtx(self->field_F4, self->field_04, &self->field_10);
+    CfGimmick_BuildColliderMtx(&self->field_F4, self->field_04, &self->field_10);
 }
 
 cf::CfGimmickObject::~CfGimmickObject() {
@@ -305,26 +305,25 @@ cf::CfGimmickObject::~CfGimmickObject() {
 }
 
 // GimObjDriveStepMachine - step-machine driver. While the step index stays below 6,
-// promote the 0x80000 busy flag to 0x40000000, then dispatch through the
+// promote the 0x80000 busy flag to 0x40000, then dispatch through the
 // field_74 0x400 gate: the sStepStateHandlers PMF table when set, otherwise the
 // GimObjUpdateStepCountdowns helper (which may clear work via CfGimmick_SetGlobalFlag8) or the
 // sGateStateHandlers PMF table. Stop on a 0 return and run the cleanup hook.
 extern "C" void GimObjDriveStepMachine(cf::CfGimmickObject* self) {
     while (self->field_188 < 6) {
         if (self->isFlag(0x80000))
-            self->setFlag(0x40000000);
-        if ((self->field_74 & 0x400) != 0) {
-            if ((self->*cf::CfGimmickObject::sStepStateHandlers[self->field_188])() == 0)
-                break;
-        } else {
+            self->setFlag(0x40000);
+        if (!self->isFlag(0x400)) {
             if (GimObjUpdateStepCountdowns(self) != 0) {
-                if ((self->field_74 & 0x200) != 0)
+                if (self->isFlag(0x200))
                     CfGimmick_SetGlobalFlag8();
                 break;
             }
-            if ((self->*cf::CfGimmickObject::sGateStateHandlers[self->field_188])() != 0)
-                self->field_74 |= 0x400;
-            else
+            if ((self->*cf::CfGimmickObject::sGateStateHandlers[self->field_188])() == 0)
+                break;
+            self->setFlag(0x400);
+        } else {
+            if ((self->*cf::CfGimmickObject::sStepStateHandlers[self->field_188])() == 0)
                 break;
         }
     }
@@ -609,86 +608,121 @@ refresh:
 //
 // The s16->f32 conversion of field_18A uses the direct cast so MWCC emits
 int GimObjUpdateStepCountdowns(cf::CfGimmickObject* self) {
-    return 0;
-}
-#if 0
+    if ((self->field_74 & 0x3F) != 0) {
+        int result = 0;
+        f32 dt = Scn_GetFrameDelta(gmScene);
+
+        // bit 0: +0x170 activation countdown.
+        if (self->isFlag(0x1)) {
+            if ((self->field_170 -= dt) <= 0.0f) {
+                self->clrFlag(0x1);
+            } else {
+                CfGimmick_SetGlobalFlagC0042();
+                result = 1;
+            }
         }
 
-        // bit 2: +0x16C countdown gated by the linked peer's busy flag; when
-        // the peer (field_168) is busy the whole countdown is skipped.
-        if ((self->field_74 & 4) != 0) {
-            if (self->field_168 == 0 || (self->field_168->field_74 & 2) == 0) {
-                f32 v = self->field_16C - delta;
-                self->field_16C = v;
-                    self->field_74 &= ~4;
-                    GimObjRefreshLodTasks(self, 0);
-                    for (int i = 0; i < 2; i++) {
-                        if (self->field_70[i] != 0)
-                            CTaskLOD::refreshLOD(self->field_70[i],
-                    }
-                } else {
-                    f32 fade = v / (f32)self->field_18A;
-                    for (int i = 0; i < 2; i++) {
-                        if (self->field_70[i] != 0)
-                            CTaskLOD::refreshLOD(self->field_70[i], fade);
-                    }
+        // bit 1: +0x16C LOD fade-in over field_18A frames.
+        if (self->isFlag(0x2)) {
+            f32 v = self->field_16C -= dt;
+            if (v <= 0.0f) {
+                self->clrFlag(0x2);
+                for (int i = 0; i < 2; i++) {
+                    if (self->field_70[i] != 0)
+                        CTaskLOD::refreshLOD(self->field_70[i], 1.0f);
+                }
+            } else if (v / (f32)self->field_18A < 1.0f) {
+                f32 alpha = 1.0f - v / (f32)self->field_18A;
+                for (int i = 0; i < 2; i++) {
+                    if (self->field_70[i] != 0)
+                        CTaskLOD::refreshLOD(self->field_70[i], alpha);
                 }
             } else {
-                self->field_74 &= ~4;
+                for (int i = 0; i < 2; i++) {
+                    if (self->field_70[i] != 0)
+                        CTaskLOD::refreshLOD(self->field_70[i], 0.0f);
+                }
             }
             result = 1;
         }
 
-        // bit 3: +0x174 expiry drives a per-LOD range step: the LOD2 target
-        // is nudged toward the current value by (elapsed/120) * delta.
-        if ((self->field_74 & 8) != 0) {
-            f32 v = self->field_174 - delta;
-            self->field_174 = v;
-                self->field_74 &= ~8;
+        // bit 2: +0x16C LOD fade-out, skipped while the linked peer is busy.
+        if (self->isFlag(0x4)) {
+            int idle;
+            if (self->field_168 != 0 && self->field_168->isFlag(0x2))
+                idle = 0;
+            else
+                idle = 1;
+            if (idle) {
+                f32 v = self->field_16C -= dt;
+                if (v <= 0.0f) {
+                    self->clrFlag(0x4);
+                    GimObjRefreshLodTasks(self, 0);
+                    for (int i = 0; i < 2; i++) {
+                        if (self->field_70[i] != 0)
+                            CTaskLOD::refreshLOD(self->field_70[i], 1.0f);
+                    }
+                } else {
+                    f32 alpha = v / (f32)self->field_18A;
+                    for (int i = 0; i < 2; i++) {
+                        if (self->field_70[i] != 0)
+                            CTaskLOD::refreshLOD(self->field_70[i], alpha);
+                    }
+                }
             } else {
+                self->clrFlag(0x4);
+            }
+            result = 1;
+        }
+
+        // bit 3: +0x174 countdown scrolls each LOD distance by (remaining/120)*dt.
+        if (self->isFlag(0x8)) {
+            f32 v = self->field_174 -= dt;
+            if (v <= 0.0f) {
+                self->clrFlag(0x8);
+            } else {
+                f32 step = v / 120.0f * dt;
                 for (int i = 0; i < 2; i++) {
                     if (self->field_70[i] != 0) {
-                        f32 cur = CTaskLOD::getLODDistance(self->field_70[i]);
-                        f32 tgt = CTaskLOD::getLODLevel(self->field_70[i]);
-                        f32 s = cur + step;
-                        if (tgt <= s)
-                            s -= tgt;
-                        CTaskLOD::removeLODEntry(self->field_70[i], s);
+                        f32 dist = CTaskLOD::getLODDistance(self->field_70[i]);
+                        f32 level = CTaskLOD::getLODLevel(self->field_70[i]);
+                        f32 next = dist + step;
+                        if (level <= next)
+                            next -= level;
+                        CTaskLOD::removeLODEntry(self->field_70[i], next);
                     }
                 }
                 result = 1;
             }
         }
 
-        // bit 4: +0x178 expiry; with the 0x40000000 flag the LODs are hidden
-        // (alpha 0 / mode 0) before clearing the flag.
-        if ((self->field_74 & 0x10) != 0) {
-            f32 v = self->field_178 - delta;
-            self->field_178 = v;
+        // bit 4: +0x178 expiry; with 0x40000000 the LODs are hidden first.
+        if (self->isFlag(0x10)) {
+            if ((self->field_178 -= dt) <= 0.0f) {
                 u32 flags = self->field_74;
-                self->field_74 = flags & ~0x10;
-                if ((flags & 0x40000000) != 0) {
+                u32 cleared = flags & ~0x10;
+                self->field_74 = cleared;
+                if (flags & 0x40000000) {
                     for (int i = 0; i < 2; i++) {
                         if (self->field_70[i] != 0) {
-                            CTaskLOD::removeLODEntry(self->field_70[i],
+                            CTaskLOD::removeLODEntry(self->field_70[i], 0.0f);
                             CTaskLOD::attachLODObject(self->field_70[i], 0);
                         }
                     }
-                    self->field_74 &= ~0x40000000;
+                    self->clrFlag(0x40000000);
                 }
             }
             result = 1;
-            self->field_74 &= ~0x20000;
+            self->clrFlag(0x40000);
         }
 
-        // bit 5: +0x17C expiry.
-        if ((self->field_74 & 0x20) != 0) {
+        // bit 5: +0x17C countdown.
+        if (self->isFlag(0x20)) {
             CfGimmick_SetGlobalFlag80000();
-            f32 v = self->field_17C - delta;
-            self->field_17C = v;
-                self->field_74 &= ~0x20;
+            if ((self->field_17C -= dt) <= 0.0f)
+                self->clrFlag(0x20);
             result = 1;
-            self->field_74 &= ~0x20000;
+            self->clrFlag(0x40000);
         }
         return result;
     }
@@ -702,7 +736,6 @@ int GimObjUpdateStepCountdowns(cf::CfGimmickObject* self) {
 // slot 0x110 -> movePcCondFullReset), the area-manager attach (createBattleActor with
 // vtable slots 0x9C/0xC4) and the step sound (CfSoundMan_ApplySlotStop / playActorSound /
 // CfGimmick_PlaySoundAtPosScaled / CfGimmick_PlaySoundAtPos, plus the CfSoundMan_TouchSlotById volume slot).
-#endif
 
 void GimObjUpdateStep(cf::CfGimmickObject* self) {
     CfGimmickObjectStep* step = &self->field_A4[self->field_188];
@@ -826,48 +859,46 @@ void GimObjUpdateStep(cf::CfGimmickObject* self) {
 // LOD register mode. A +0x06 id byte change refreshes the +0x194 slot.
 void GimObjApplyLodFrame(cf::CfGimmickObject* self, u8 lod,
                    const CfGimmickLodFrame* frame) {
-    f32 constv;
-    f32 a;
     if (frame->field_0C != 0)
         // u16 -> f32 via the direct cast: MWCC emits the retail 2^52
         // double-magic idiom (lis 0x4330 stack-slot pair + lfd + fsubs).
         CTaskLOD::updateLODObject(lod, (f32)frame->field_0C);
-    if ((frame->field_05 & ~0x40) != 0) {
-        u8 flags = frame->field_05;
-        if ((flags & 0x4) != 0) {
-            if ((flags & 0x2) != 0) {}
-                else
+    u8 flags = frame->field_05;
+    if ((flags & ~0x40) != 0) {
+        if (flags & 0x4) {
+            if (flags & 0x2)
+                CTaskLOD::removeLODEntry(lod, 0.0f);
+            else
                 CTaskLOD::clearLODEntry(lod);
             CTaskLOD::attachLODObject(lod, 0);
-        } else if ((flags & 0x1) != 0) {
+        } else if (flags & 0x1) {
             CTaskLOD::detachLODObject(lod, 0);
             CTaskLOD::attachLODObject(lod, 1);
             GimObjRefreshLodTimer(self, lod, 1);
-        } else if ((flags & 0x2) != 0) {
+        } else if (flags & 0x2) {
             CTaskLOD::detachLODObject(lod, 1);
             CTaskLOD::attachLODObject(lod, 1);
             GimObjRefreshLodTimer(self, lod, 0);
-        } else if ((flags & 0x30) != 0) {
+        } else if (flags & 0x30) {
             CTaskLOD::attachLODObject(lod, 0);
-            if ((flags & 0x20) != 0) {
-                // Rebuild the LOD2 range across both registered LOD tasks.
-                self->field_74 |= 0x8;
-                int i;
-                u8* slot;
-                for (i = 0; i < 2; i++) {
-                    slot = &self->field_70[i];
-                    if (*slot != 0) {
-                        a = CTaskLOD::getLODDistance(*slot);
-                        f32 b = CTaskLOD::getLODLevel(*slot);
-                        f32 c = a + constv;
-                        if (b <= c)
-                            c -= b;
-                        CTaskLOD::removeLODEntry(*slot, c);
+            if (flags & 0x20) {
+                // Start the +0x174 distance scroll and step both LODs once.
+                self->setFlag(0x8);
+                self->field_174 = 120.0f;
+                for (int i = 0; i < 2; i++) {
+                    u8* id = &self->field_70[i];
+                    if (*id != 0) {
+                        f32 dist = CTaskLOD::getLODDistance(*id);
+                        f32 level = CTaskLOD::getLODLevel(*id);
+                        f32 next = dist + 1.0f;
+                        if (level <= next)
+                            next -= level;
+                        CTaskLOD::removeLODEntry(*id, next);
                     }
                 }
             }
         }
-        if ((flags & 0x8) != 0)
+        if (flags & 0x8)
             CTaskLOD::addLODEntry(lod, 0);
         else
             CTaskLOD::addLODEntry(lod, 1);
@@ -1079,9 +1110,7 @@ int GimObjScanIdTable(cf::CfGimmickObject* self, u16* table) {
         while (node != list->head) {
             // List objects point 0x3E9C into the player base; the null case
             // keeps the raw node object and dereferences the offset anyway.
-            CfPlayerBase* base = (CfPlayerBase*)node->object;
-            if (base != 0)
-                base = (CfPlayerBase*)((char*)base - 0x3E9C);
+            CfPlayerBase* base = static_cast<CfPlayerBase*>((CfPlayerSpot*)node->object);
             // Nibble is read unconditionally (kept in a saved reg across the
             // vtable call); the high nybble selects matching players.
             u32 nibble = ((CfPlayerIdView*)base)->id456C & 0xF;
@@ -1406,7 +1435,160 @@ int cf::CfGimmickObject::GimObjTickStepGate() {
 // players (slot 0xAC spot). The +0x74 flag 0x800 tail then drives the
 // field_164 state machine (availability table / id-table effects).
 int cf::CfGimmickObject::GimObjDriveSpawnEffects() {
-    return 0;
+    if (GimObjProbePartySlots(this) != 0)
+        return 1;
+
+    int result = 1;
+    u16 mode = field_66;
+    if (mode & 0x20) {
+        if (CfGimmick_QueryTrigger(mode, &field_1C, (const ml::CVec3*)field_04, &field_10.x,
+                                   field_7C.field_00) != 0) {
+            result = 1;
+            CfGimmick_TriggerSound2CC8(field_64, 0);
+        } else {
+            result = 0;
+        }
+    } else if (mode != 0 && field_F4.kind != 0) {
+        if (mode & 0x1) {
+            if (jumptable_eu_80535830[field_F4.kind](&field_F4, &gGimmickAnchorPoint,
+                                                     (const ml::CVec3*)field_04) != 0)
+                result = 0;
+        } else if (mode & 0xC0) {
+            CfGimmickList* list = getReslistB48();
+            for (CfGimmickListNode* n = list->head->next; n != list->head; n = n->next) {
+                if (jumptable_eu_80535830[field_F4.kind](&field_F4, n->object->CfObject_getPosVector(),
+                                                         (const ml::CVec3*)field_04) != 0) {
+                    result = 0;
+                    break;
+                }
+            }
+            if ((field_66 & 0x80) && result != 0) {
+                if (field_66 & 0x10) {
+                    cf::CfObjectMove* pc = cf::CfGameManager::getPlayer(0);
+                    if (pc != 0 &&
+                        jumptable_eu_80535830[field_F4.kind](&field_F4, pc->CfObject_getPosVector(),
+                                                             (const ml::CVec3*)field_04) != 0)
+                        result = 0;
+                } else {
+                    for (int i = 0; i < 3; i++) {
+                        cf::CfObjectMove* pc = cf::CfGameManager::getPlayer(i);
+                        if (pc != 0 &&
+                            jumptable_eu_80535830[field_F4.kind](&field_F4, pc->CfObject_getPosVector(),
+                                                                 (const ml::CVec3*)field_04) != 0) {
+                            result = 0;
+                            break;
+                        }
+                    }
+                }
+            }
+        } else if (gGimmickPartyFlags & 0x4) {
+            CfGimmickList* list = getReslistB68();
+            for (CfGimmickListNode* n = list->head->next; n != list->head; n = n->next) {
+                if (jumptable_eu_80535830[field_F4.kind](&field_F4, n->object->CfObject_getPosVector(),
+                                                         (const ml::CVec3*)field_04) != 0) {
+                    result = 0;
+                    break;
+                }
+            }
+        } else if (mode & 0x10) {
+            cf::CfObjectMove* pc = cf::CfGameManager::getPlayer(0);
+            if (pc != 0 &&
+                jumptable_eu_80535830[field_F4.kind](&field_F4, pc->CfObject_getPosVector(),
+                                                     (const ml::CVec3*)field_04) != 0)
+                result = 0;
+        } else {
+            for (int i = 0; i < 3; i++) {
+                cf::CfObjectMove* pc = cf::CfGameManager::getPlayer(i);
+                if (pc != 0 &&
+                    jumptable_eu_80535830[field_F4.kind](&field_F4, pc->CfObject_getPosVector(),
+                                                         (const ml::CVec3*)field_04) != 0) {
+                    result = 0;
+                    break;
+                }
+            }
+        }
+    }
+
+    if (isFlag(0x800)) {
+        if (gmPauseFlags & 0x20)
+            return 0;
+        if (field_164 == 1) {
+            if (GimObjScanIdTable(this, field_144) == 0) {
+                if (isFlag(0x4000000) && result != 0) {
+                    u8 kind = field_C9;
+                    u32 flags = field_74;
+                    u32 cleared = flags & ~0x4000000;
+                    field_74 = cleared;
+                    if (kind & ~0x40) {
+                        field_74 = cleared | 0x38000000;
+                        return 1;
+                    }
+                    field_188--;
+                }
+                return 0;
+            }
+            clrFlag(0x80000000);
+            result = 1;
+        } else if (field_164 == 2) {
+            if (!isFlag(0x2000000)) {
+                field_18C = 0;
+                for (int i = 0; i < 3; i++) {
+                    if (field_144[i] != 0)
+                        CPartsChange_SpawnById(field_144[i]);
+                }
+                setFlag(0x2000000);
+                return 0;
+            }
+            if (field_6E != 0) {
+                u32 seq = cf::CfGameManager::getQueuedFileEventCount();
+                if (field_6C <= seq && seq <= field_6E)
+                    return 0;
+            }
+            if (field_13C != 0 && field_13E == cf::CfGameManager::getResourceFromTable(field_13C))
+                return 0;
+            for (int i = 0; i < 2; i++) {
+                CfGimmickObjectArea* area = &field_84[i];
+                if (area->field_06 != 0) {
+                    u32 seq = cf::CfGameManager::getQueuedFileEventCount();
+                    if (area->field_04 <= seq && seq <= area->field_06)
+                        return 0;
+                }
+                if (area->field_00 != 0 && area->field_02 == cf::CfGameManager::getResourceFromTable(area->field_00))
+                    return 0;
+            }
+            CfPlayerBase* found[10];
+            u32 id;
+            for (int i = 0; i < 3; i++) {
+                if ((id = field_144[i]) != 0) {
+                    int count = 0;
+                    CfPlayerBase* base;
+                    CfGimmickListNode* head = getReslistB48()->head;
+                    for (CfGimmickListNode* n = head->next; n != head; n = n->next) {
+                        base = static_cast<CfPlayerBase*>((CfPlayerSpot*)n->object);
+                        if (base->id456C >> 4 == id) {
+                            found[count++] = base;
+                            if (count >= 10)
+                                break;
+                        }
+                    }
+                    for (int j = 0; j < count; j++) {
+                        CfPlayerBase* base = found[j];
+                        base->field_3F04 |= 0x40;
+                        base->field_3F08 |= 0x08000000;
+                        reinterpret_cast<cf::CfGameManager*>(static_cast<CfPlayerSpot*>(base))->clearPlayerEffect();
+                    }
+                }
+            }
+        } else if (!isFlag(0x2000000)) {
+            field_18C = 0;
+            for (int i = 0; i < 3; i++) {
+                if (field_144[i] != 0)
+                    CPartsChange_SpawnById(field_144[i]);
+            }
+            setFlag(0x2000000);
+        }
+    }
+    return result;
 }
 
 int cf::CfGimmickObject::GimObjStepDone() {

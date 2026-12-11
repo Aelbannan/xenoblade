@@ -133,12 +133,21 @@ struct CfPlayerSub3F60 {
 struct CfPlayerSpot {
     void** vtable;              // 0x00 (object at player+0x3E9C; slot 0xAC yields the target)
 };
-// Player base object scanned by CfGimmick_CheckFightListPlayerAlive.  HP is CActorParam::CActorParam_getHp at +0x128.
-struct CfPlayerBase {
+// Leading part of the player actor that precedes its +0x3E9C object sub-object.
+struct CfPlayerHead {
     u8 pad[0x3E9C];
-    CfPlayerSpot spot;          // 0x3E9C - object handed to the jumptable checkers
-    u8 pad2[0x3F60 - 0x3EA0];
+};
+// Player base object scanned by CfGimmick_CheckFightListPlayerAlive.  HP is CActorParam::CActorParam_getHp at +0x128.
+// The fight-list / getPlayer object is its CfPlayerSpot base at +0x3E9C, so
+// static_cast between the two applies the null-checked 0x3E9C adjust.
+struct CfPlayerBase : CfPlayerHead, CfPlayerSpot {
+    u8 pad2[0x3F04 - 0x3EA0];
+    u32 field_3F04;             // 0x3F04 - state bits (0x40 raised by GimObjDriveSpawnEffects)
+    u32 field_3F08;             // 0x3F08 - state bits (0x08000000 raised by GimObjDriveSpawnEffects)
+    u8 pad3[0x3F60 - 0x3F0C];
     void* subField3F60;         // 0x3F60
+    u8 pad4[0x456C - 0x3F64];
+    u16 id456C;                 // 0x456C - party id (high 12 bits) / slot (low nibble)
 };
 
 // View of the player base object scanned by CfGimmick_CheckFightListPlayerAlive: the u16 id at

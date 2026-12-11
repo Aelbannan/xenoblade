@@ -137,9 +137,7 @@ public:
     /* 0xC6 */ u8 gap_C6[0xC9 - 0xC6];
     /* 0xC9 */ u8 field_C9;           // mode bits 5..7 gate the busy-flag raise (GimObjDriveSpawnEffects)
     /* 0xCA */ u8 gap_CA[0xF4 - 0xCA];
-    /* 0xF4 */ u8 field_F4[0x30];      // collider B 3x4 matrix dest (CfGimmick_BuildColliderMtx)
-    /* 0x124 */ u8 gap_124[0x138 - 0x124];
-    /* 0x138 */ u32 field_138;         // jumptable_eu_80535830 dispatch index (GimObjDriveSpawnEffects)
+    /* 0xF4 */ CfGimmickCollider field_F4;  // spawn-effect area (GimObjDriveSpawnEffects checkers)
     /* 0x13C */ u16 field_13C;
     /* 0x13E */ u16 field_13E;
     /* 0x140 */ u16 field_140;

@@ -1,7 +1,5 @@
 #include <nw4r/ut.h>
 
-unsigned char lbl_eu_80653EA8[0x10] __attribute__((aligned(8)));
-nw4r::ut::CharWriter::LoadingTexture nw4r::ut::CharWriter::mLoadingTexture;
 
 // int -> f32 conversion matching retail: plain builtin cast. Retail rounds
 // single (fsubs against the shared signed magic); the manual union form makes
@@ -13,9 +11,7 @@ inline f32 ConvF32S(s32 v) {
 namespace {
 
 void SetupGXCommon() {
-    // Local (stack) zero color -- a function-static would emit a .sbss entry
-    // (retail ut_CharWriter.o .sbss is only the 0x80665558 slot).
-    nw4r::ut::Color fog = 0;
+    static nw4r::ut::Color fog = 0;
     GXSetFog(GX_FOG_NONE, fog, 0.0f, 0.0f,
              0.0f, 0.0f);
     GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE,
@@ -38,11 +34,11 @@ void SetupGXCommon() {
 
 } // namespace
 
+nw4r::ut::CharWriter::LoadingTexture nw4r::ut::CharWriter::mLoadingTexture;
+
 namespace nw4r {
 namespace ut {
 
-// Retail ut_CharWriter.o .bss 0x80653EA8-0x80653EC8 (0x20): lbl_eu_80653EA8 (0x10)
-// and mLoadingTexture (0x10). Absorbed from nw4r_data.s.
 CharWriter::CharWriter()
     : mAlpha(255), mIsWidthFixed(false), mFixedWidth(0.0f),
       mFont(NULL) {
@@ -317,21 +313,3 @@ void CharWriter::SetupGXForRGBA() {
 
 } // namespace ut
 } // namespace nw4r
-
-// ---- Retail sbss data (blob monolibdata1 dissolve; range 0x80665558-0x80665560) ----
-// Five 1-byte sbss slots plus the 3-byte gap between 0x80665558 and 0x8066555C.
-// MWCC emits .sbss symbols in declaration order (one byte-symbol each keeps
-// 1-byte alignment; a `u8[3]` pad would self-align to 4 and shift the layout),
-// so the retail ascending layout is reproduced exactly:
-// [lbl_eu_80665558 @+0, gap @+1..+3, lbl_eu_8066555C @+4, lbl_eu_8066555D @+5,
-//  lbl_eu_8066555E @+6, lbl_eu_8066555F @+7].
-extern "C" {
-u8 lbl_eu_80665558;
-u8 gap_10_80665559_sbss;
-u8 gap_10_8066555A_sbss;
-u8 gap_10_8066555B_sbss;
-u8 lbl_eu_8066555C;
-u8 lbl_eu_8066555D;
-u8 lbl_eu_8066555E;
-u8 lbl_eu_8066555F;
-}

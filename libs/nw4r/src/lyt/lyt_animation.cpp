@@ -244,7 +244,7 @@ void AnimTransformBasic::SetResource(const res::AnimationBlock *pRes, ResourceAc
 
 void AnimTransformBasic::Bind(Pane *pPane, bool bRecursive, bool bDisable) {
     AnimationLink *pCrAnimLink = NULL;
-    const u32 *animContOffsets = detail::ConvertOffsToPtr<u32>(mpRes, mpRes->animContOffsetsOffset);
+    const u32 *const animContOffsets = detail::ConvertOffsToPtr<u32>(mpRes, mpRes->animContOffsetsOffset);
     for (u16 i = 0; i < mpRes->animContNum; i++) {
         const res::AnimationContent &animCont =
             *detail::ConvertOffsToPtr<res::AnimationContent>(mpRes, animContOffsets[i]);
@@ -270,7 +270,7 @@ void AnimTransformBasic::Bind(Pane *pPane, bool bRecursive, bool bDisable) {
 
 void AnimTransformBasic::Bind(Material *pMaterial, bool bDisable) {
     AnimationLink *pCrAnimLink = NULL;
-    const u32 *animContOffsets = detail::ConvertOffsToPtr<u32>(mpRes, mpRes->animContOffsetsOffset);
+    const u32 *const animContOffsets = detail::ConvertOffsToPtr<u32>(mpRes, mpRes->animContOffsetsOffset);
     for (u16 i = 0; i < mpRes->animContNum; i++) {
         const res::AnimationContent &animCont =
             *detail::ConvertOffsToPtr<res::AnimationContent>(mpRes, animContOffsets[i]);
@@ -421,7 +421,7 @@ const AnimationShareInfo *AnimResource::GetAnimationShareInfoArray() const {
 
 u16 AnimResource::CalcAnimationNum(Pane *pPane, bool bRecursive) const {
     u16 linkNum = 0;
-    const u32 *animContOffsets = detail::ConvertOffsToPtr<u32>(mpResBlock, mpResBlock->animContOffsetsOffset);
+    const u32 *const animContOffsets = detail::ConvertOffsToPtr<u32>(mpResBlock, mpResBlock->animContOffsetsOffset);
     for (u16 i = 0; i < mpResBlock->animContNum; i++) {
         const res::AnimationContent &animCont =
             *detail::ConvertOffsToPtr<res::AnimationContent>(mpResBlock, animContOffsets[i]);
@@ -452,7 +452,7 @@ u16 AnimResource::CalcAnimationNum(Group *pGroup, bool bRecursive) const {
 namespace detail {
 
 u16 AnimPaneTree::FindAnimContent(const res::AnimationBlock *pAnimBlock, const char *animContName, u8 animContType) {
-    const u32 *animContOffsets = detail::ConvertOffsToPtr<u32>(pAnimBlock, pAnimBlock->animContOffsetsOffset);
+    const u32 *const animContOffsets = detail::ConvertOffsToPtr<u32>(pAnimBlock, pAnimBlock->animContOffsetsOffset);
     for (u16 i = 0; i < pAnimBlock->animContNum; i++) {
         const res::AnimationContent *pAnimCont =
             detail::ConvertOffsToPtr<res::AnimationContent>(pAnimBlock, animContOffsets[i]);

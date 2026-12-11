@@ -433,36 +433,38 @@ void Window::DrawContent(const math::VEC2& rBase,
 
 void Window::DrawFrame(const math::VEC2& rBase, const Frame& rFrame,
                        const WindowFrameSize& rFrameSize, u8 alpha) {
+    if (rFrame.pMaterial->GetTextureNum() != 0) {
+        bool bUseVtxCol = detail::IsModulateVertexColor(NULL, alpha);
+        bUseVtxCol = rFrame.pMaterial->SetupGX(bUseVtxCol, alpha);
 
-    if (rFrame.pMaterial->GetTextureNum() == 0) {
-        return;
+        detail::SetVertexFormat(bUseVtxCol, 1);
+        Size texSize = detail::GetTextureSize(rFrame.pMaterial, 0);
+
+        ut::Color vtxColors[VERTEXCOLOR_MAX];
+        math::VEC2 texCds[1][VERTEXCOLOR_MAX];
+        math::VEC2 polPt;
+        Size polSize;
+
+        GetLTFrameSize(&polPt, &polSize, rBase, mSize, rFrameSize);
+        GetLTTexCoord(texCds[0], polSize, texSize, TEXTUREFLIP_NONE);
+        detail::DrawQuad(polPt, polSize, 1, texCds,
+                         bUseVtxCol ? vtxColors : NULL, alpha);
+
+        GetRTFrameSize(&polPt, &polSize, rBase, mSize, rFrameSize);
+        GetRTTexCoord(texCds[0], polSize, texSize, TEXTUREFLIP_H);
+        detail::DrawQuad(polPt, polSize, 1, texCds,
+                         bUseVtxCol ? vtxColors : NULL, alpha);
+
+        GetRBFrameSize(&polPt, &polSize, rBase, mSize, rFrameSize);
+        GetRBTexCoord(texCds[0], polSize, texSize, TEXTUREFLIP_180);
+        detail::DrawQuad(polPt, polSize, 1, texCds,
+                         bUseVtxCol ? vtxColors : NULL, alpha);
+
+        GetLBFrameSize(&polPt, &polSize, rBase, mSize, rFrameSize);
+        GetLBTexCoord(texCds[0], polSize, texSize, TEXTUREFLIP_V);
+        detail::DrawQuad(polPt, polSize, 1, texCds,
+                         bUseVtxCol ? vtxColors : NULL, alpha);
     }
-
-    bool useVtxColor = rFrame.pMaterial->SetupGX(
-        detail::IsModulateVertexColor(NULL, alpha), alpha);
-
-    detail::SetVertexFormat(useVtxColor, 1);
-
-    Size texSize = detail::GetTextureSize(rFrame.pMaterial, 0);
-    ut::Color vtxColors[VERTEXCOLOR_MAX];
-    math::VEC2 texCoords[VERTEXCOLOR_MAX];
-
-    math::VEC2 point;
-    Size size;
-
-#define DRAW_FRAME(FRAME, FLIP)                                                \
-    Get##FRAME##FrameSize(&point, &size, rBase, mSize, rFrameSize);            \
-    Get##FRAME##TexCoord(texCoords, size, texSize, FLIP);                   \
-                                                                               \
-    detail::DrawQuad(point, size, 1, &texCoords,                               \
-                     useVtxColor ? vtxColors : NULL, alpha);
-
-    DRAW_FRAME(LT, TEXTUREFLIP_NONE);
-    DRAW_FRAME(RT, TEXTUREFLIP_H);
-    DRAW_FRAME(RB, TEXTUREFLIP_180);
-    DRAW_FRAME(LB, TEXTUREFLIP_V);
-
-#undef DRAW_FRAME
 }
 
 void Window::DrawFrame4(const math::VEC2& rBase, const Frame* pFrames,

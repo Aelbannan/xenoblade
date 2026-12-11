@@ -150,6 +150,7 @@ public:
 
     f32 GetTextMagH() const;
     f32 GetTextMagV() const;
+    f32 GetTextAlignMag() const;
 
     u32 MakeDrawFlag() const;
 

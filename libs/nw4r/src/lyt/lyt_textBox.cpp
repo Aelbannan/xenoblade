@@ -33,103 +33,121 @@ int CalcLineRectImpl(ut::Rect* pRect, ut::TextWriterBase<T>* pWriter,
 template <typename T>
 void CalcStringRectImpl(ut::Rect* pRect, ut::TextWriterBase<T>* pWriter,
                         const T* pStr, int len, f32 width);
+
+template <typename T>
+void CalcStringRect(ut::Rect* pRect, ut::TextWriterBase<T>* pWriter,
+                    const T* pStr, int len, f32 maxWidth) {
+    ut::TextWriterBase<T> myCopy = *pWriter;
+    CalcStringRectImpl<T>(pRect, &myCopy, pStr, len, maxWidth);
+}
+
+template <typename T>
+int CalcLineStrNum(f32* pWidth, ut::TextWriterBase<T>* pWriter, const T* pStr,
+                   int len, f32 maxWidth, bool* pOver) {
+    ut::Rect rect;
+    ut::TextWriterBase<T> myCopy = *pWriter;
+    myCopy.SetCursor(0.0f, 0.0f);
+    int ret = CalcLineRectImpl(&rect, &myCopy, pStr, len, maxWidth, pOver);
+
+    *pWidth = rect.GetWidth();
+    return ret;
+}
 template <typename T>
 int CalcLineRectImpl(ut::Rect* pRect, ut::TextWriterBase<T>* pWriter,
-                     const T* pStr, int len, f32 width, bool* pHasNextLine) {
-    ut::PrintContext<T> context = {pWriter, pStr};
+                     const T* pStr, int len, f32 maxWidth, bool* pbOver) {
+    ut::PrintContext<T> context = {pWriter, pStr, 0.0f, 0.0f, 0};
+    f32 x = 0.0f;
 
-    ut::CharStrmReader reader = pWriter->GetFont()->GetCharStrmReader();
+    const ut::Font* pFont = pWriter->GetFont();
+    bool bCharSpace = false;
+    ut::CharStrmReader reader = pFont->GetCharStrmReader();
 
-    // Retail reloads the shared 0.0f constant around each call.
+    const T* pPrevStrPos = static_cast<const T*>(reader.GetCurrentPos());
+
     pRect->left = 0.0f;
     pRect->right = 0.0f;
-
-    f32 lineWidth = 0.0f;
-    bool charSpace = false;
-    const T* pPrevStream = NULL;
-
     pRect->top = ut::Min(0.0f, pWriter->GetLineHeight());
     pRect->bottom = ut::Max(0.0f, pWriter->GetLineHeight());
 
-    *pHasNextLine = false;
+    *pbOver = false;
+
     reader.Set(pStr);
-    ut::Rect prevRect = *pRect;
-    u16 ch = reader.Next();
+    ut::Rect prevMaxRect = *pRect;
+    u16 code = reader.Next();
 
     while (static_cast<const T*>(reader.GetCurrentPos()) - pStr <= len) {
-        if (ch < ' ') {
-            ut::Rect r(lineWidth, 0.0f, 0.0f, 0.0f);
+        if (code < ' ') {
+            typename ut::TagProcessorBase<T>::Operation operation;
+            ut::Rect rect(x, 0.0f, 0.0f, 0.0f);
 
             context.str = static_cast<const T*>(reader.GetCurrentPos());
-            context.flags = charSpace ? 0 : ut::PrintContext<T>::FLAGS_CHARSPACE;
+            context.flags = !bCharSpace;
 
-            pWriter->SetCursorX(lineWidth);
-
-            ut::TagProcessorBase<T>::Operation oper =
-                pWriter->GetTagProcessor()->CalcRect(&r, ch, &context);
-
+            pWriter->SetCursorX(x);
+            operation =
+                pWriter->GetTagProcessor()->CalcRect(&rect, code, &context);
             reader.Set(context.str);
 
-            pRect->left = ut::Min(pRect->left, r.left);
-            pRect->top = ut::Min(pRect->top, r.top);
-            pRect->right = ut::Max(pRect->right, r.right);
-            pRect->bottom = ut::Max(pRect->bottom, r.bottom);
+            pRect->left = ut::Min(pRect->left, rect.left);
+            pRect->top = ut::Min(pRect->top, rect.top);
+            pRect->right = ut::Max(pRect->right, rect.right);
+            pRect->bottom = ut::Max(pRect->bottom, rect.bottom);
 
-            lineWidth = pWriter->GetCursorX();
+            x = pWriter->GetCursorX();
 
-            if (pRect->right - pRect->left > width) {
-                *pHasNextLine = true;
+            if (pRect->GetWidth() > maxWidth) {
+                *pbOver = true;
                 break;
             }
 
-            if (oper == ut::TagProcessorBase<T>::OPERATION_END_DRAW) {
+            if (operation == ut::TagProcessorBase<T>::OPERATION_END_DRAW) {
                 return len;
-            }
-
-            if (oper == ut::TagProcessorBase<T>::OPERATION_NO_CHAR_SPACE) {
-                charSpace = false;
-            } else if (oper == ut::TagProcessorBase<T>::OPERATION_CHAR_SPACE) {
-                charSpace = true;
-            } else if (oper == ut::TagProcessorBase<T>::OPERATION_NEXT_LINE) {
+            } else if (operation ==
+                       ut::TagProcessorBase<T>::OPERATION_NO_CHAR_SPACE) {
+                bCharSpace = false;
+            } else if (operation ==
+                       ut::TagProcessorBase<T>::OPERATION_CHAR_SPACE) {
+                bCharSpace = true;
+            } else if (operation ==
+                       ut::TagProcessorBase<T>::OPERATION_NEXT_LINE) {
                 break;
             }
         } else {
-            if (charSpace) {
-                lineWidth += pWriter->GetCharSpace();
+            if (bCharSpace) {
+                x += pWriter->GetCharSpace();
             }
 
-            charSpace = true;
+            bCharSpace = true;
 
             if (pWriter->IsWidthFixed()) {
-                lineWidth += pWriter->GetFixedWidth();
+                x += pWriter->GetFixedWidth();
             } else {
-                lineWidth += static_cast<f32>(
-                                 pWriter->GetFont()->GetCharWidth(ch)) *
-                             pWriter->GetScaleH();
+                x += pWriter->GetFont()->GetCharWidth(code) *
+                     pWriter->GetScaleH();
             }
 
-            pRect->left = ut::Min(pRect->left, lineWidth);
-            pRect->right = ut::Max(pRect->right, lineWidth);
+            pRect->left = ut::Min(pRect->left, x);
+            pRect->right = ut::Max(pRect->right, x);
 
-            if (pRect->right - pRect->left > width) {
-                *pHasNextLine = true;
+            if (pRect->GetWidth() > maxWidth) {
+                *pbOver = true;
                 break;
             }
         }
 
-        pPrevStream = static_cast<const T*>(reader.GetCurrentPos());
-        ch = reader.Next();
-        prevRect = *pRect;
+        pPrevStrPos = static_cast<const T*>(reader.GetCurrentPos());
+        code = reader.Next();
+        prevMaxRect = *pRect;
     }
 
-    // Overflowed: rewind to the last character that still fit.
-    if (*pHasNextLine && pPrevStream != NULL) {
-        *pRect = prevRect;
-        return static_cast<int>(pPrevStream - pStr);
+    if (*pbOver) {
+        if (pPrevStrPos != NULL) {
+            *pRect = prevMaxRect;
+            return pPrevStrPos - pStr;
+        }
     }
 
-    return static_cast<int>(static_cast<const T*>(reader.GetCurrentPos()) -
-                            pStr);
+    return static_cast<const T*>(reader.GetCurrentPos()) - pStr;
 }
 
 template <typename T>
@@ -251,81 +269,59 @@ TextBox::TextBox(u16 len) {
 }
 
 TextBox::TextBox(const res::TextBox* pRes, const ResBlockSet& rBlockSet)
-    : Pane(pRes) {
-
-    u16 len = pRes->textBufBytes / sizeof(wchar_t);
-    if (len > 0) {
-        len--;
+    : Pane(pRes), mTextColors(), mFontSize() {
+    u16 allocStrBufferLen = pRes->textBufBytes / sizeof(wchar_t);
+    if (allocStrBufferLen > 0) {
+        allocStrBufferLen -= 1;
     }
 
-    Init(len);
+    Init(allocStrBufferLen);
 
     if (pRes->textStrBytes >= sizeof(wchar_t) && mTextBuf != NULL) {
-        const wchar_t* const pResStr =
+        u16 resStringLen = pRes->textStrBytes / sizeof(wchar_t) - 1;
+        const wchar_t* pBlockText =
             detail::ConvertOffsToPtr<wchar_t>(pRes, pRes->textStrOffset);
 
-        u16 resLen = pRes->textStrBytes / sizeof(wchar_t) - 1;
-        SetString(pResStr, 0, resLen);
+        SetString(pBlockText, 0, resStringLen);
     }
 
-    for (int i = 0; i < TEXTCOLOR_MAX; i++) {
-        mTextColors[i] = pRes->textCols[i];
-    }
-
+    mTextColors[TEXTCOLOR_TOP] = pRes->textCols[TEXTCOLOR_TOP];
+    mTextColors[TEXTCOLOR_BOTTOM] = pRes->textCols[TEXTCOLOR_BOTTOM];
     mFontSize = pRes->fontSize;
     mTextPosition = pRes->textPosition;
     mBits.textAlignment = pRes->textAlignment;
     mCharSpace = pRes->charSpace;
     mLineSpace = pRes->lineSpace;
 
-    const res::Font* const pResFonts = detail::ConvertOffsToPtr<res::Font>(
+    int fontIdx = pRes->fontIdx;
+    const res::Font* pFonts = detail::ConvertOffsToPtr<res::Font>(
         rBlockSet.pFontList, sizeof(res::FontList));
-
-    const char* const pFontName = detail::ConvertOffsToPtr<char>(
-        pResFonts, pResFonts[pRes->fontIdx].nameStrOffset);
+    const char* pFontName =
+        detail::ConvertOffsToPtr<char>(pFonts, pFonts[fontIdx].nameStrOffset);
 
     ut::Font* pFont = rBlockSet.pResAccessor->GetFont(pFontName);
-
     if (pFont != NULL) {
         mpFont = pFont;
     } else {
-        void* pFontBinary = rBlockSet.pResAccessor->GetResource(
+        void* pFontRes = rBlockSet.pResAccessor->GetResource(
             ArcResourceAccessor::RES_TYPE_FONT, pFontName, NULL);
 
-        if (pFontBinary != NULL) {
-            ut::ResFont* pFontBuf = static_cast<ut::ResFont*>(
-                Layout::AllocMemory(sizeof(ut::ResFont)));
-
-            ut::ResFont* pResFont;
-            if (pFontBuf != NULL) {
-                pResFont = new (pFontBuf) ut::ResFont();
-            } else {
-                pResFont = NULL;
-            }
-
+        if (pFontRes != NULL) {
+            ut::ResFont* pResFont = Layout::NewObj<ut::ResFont>();
             if (pResFont != NULL) {
-                pResFont->SetResource(pFontBinary);
+                pResFont->SetResource(pFontRes);
                 mpFont = pResFont;
                 mBits.bAllocFont = true;
             }
         }
     }
 
-    Material* pMaterialBuf = static_cast<Material*>(Layout::AllocMemory(sizeof(Material)));
+    const u32* pMatOffsetTbl = detail::ConvertOffsToPtr<u32>(
+        rBlockSet.pMaterialList, sizeof(res::MaterialList));
+    const res::Material* pResMaterial = detail::ConvertOffsToPtr<res::Material>(
+        rBlockSet.pMaterialList, pMatOffsetTbl[pRes->materialIdx]);
 
-    if (pMaterialBuf != NULL) {
-        const u32* const pMatOffsetTbl = detail::ConvertOffsToPtr<u32>(
-            rBlockSet.pMaterialList, sizeof(res::MaterialList));
-
-        const res::Material* const pResMaterial =
-            detail::ConvertOffsToPtr<res::Material>(
-                rBlockSet.pMaterialList, pMatOffsetTbl[pRes->materialIdx]);
-
-        Material* pMaterial =
-            new (pMaterialBuf) Material(pResMaterial, rBlockSet);
-
-        mpMaterial = pMaterial;
-    }
+    mpMaterial = Layout::NewObj<Material>(pResMaterial, rBlockSet);
 }
 
 const ut::Font* TextBox::GetFont() const {
@@ -400,10 +396,7 @@ void TextBox::DrawSelf(const DrawInfo& rInfo) {
         return;
     }
 
-    // TextBox overrides Pane::LoadMtx (vtable slot 0x70); retail dispatches
-    // virtually, so route the call through a base-class pointer.
-    Pane* pPane = this;
-    pPane->LoadMtx(rInfo);
+    LoadMtx(rInfo);
 
     ut::TextWriterBase<wchar_t> writer;
     ut::Rect rect = GetTextDrawRect(&writer);
@@ -425,84 +418,26 @@ void TextBox::DrawSelf(const DrawInfo& rInfo) {
     writer.SetupGX();
 
     GXSetAlphaCompare(GX_ALWAYS, 0, GX_AOP_AND, GX_ALWAYS, 0);
+    f32 hMag = GetTextAlignMag();
 
-    // The 1-based text alignment overrides the packed text position when set.
-    f32 magH;
-    switch (mBits.textAlignment) {
-    default: {
-        switch (GetTextPositionH()) {
-        default: {
-            magH = 0.0f;
-            break;
-        }
-
-        case HORIZONTALPOSITION_CENTER: {
-            magH = 0.5f;
-            break;
-        }
-
-        case HORIZONTALPOSITION_RIGHT: {
-            magH = 1.0f;
-            break;
-        }
-        }
-        break;
-    }
-
-    case HORIZONTALPOSITION_LEFT + 1: {
-        magH = 0.0f;
-        break;
-    }
-
-    case HORIZONTALPOSITION_CENTER + 1: {
-        magH = 0.5f;
-        break;
-    }
-
-    case HORIZONTALPOSITION_RIGHT + 1: {
-        magH = 1.0f;
-        break;
-    }
-    }
-
-    wchar_t* pStr = mTextBuf;
-    int remaining = mTextLen;
-
-    // Text is drawn Y-down (LoadMtx flips the axis), so negate the top.
+    const wchar_t* pStrPos = mTextBuf;
     writer.SetCursor(rect.left, -rect.top);
+    f32 texWidth = rect.GetWidth();
+    int remain = mTextLen;
 
-    f32 width = rect.right - rect.left;
-
-    while (remaining > 0) {
-        ut::Rect lineRect;
-        // Retail reloads the shared 0.0f constant around these stores.
-        lineRect.left = 0.0f;
-        lineRect.top = 0.0f;
-        lineRect.right = 0.0f;
-        lineRect.bottom = 0.0f;
-
-        bool hasNextLine;
-        int length;
+    while (remain > 0) {
+        bool bOver;
         f32 lineWidth;
-
-        // Measure this line with a scratch copy of the configured writer.
-        {
-            ut::TextWriterBase<wchar_t> lineWriter = writer;
-            length = CalcLineRectImpl(&lineRect, &lineWriter, pStr, remaining,
-                                      mSize.width, &hasNextLine);
-            lineWidth = lineRect.right - lineRect.left;
-        }
-
-        // Align the measured line within the full text rect.
-        writer.SetCursorX(rect.left + magH * (width - lineWidth));
-        writer.PrintMutable(pStr, length);
-
-        if (hasNextLine) {
+        int lineStrNum = CalcLineStrNum(&lineWidth, &writer, pStrPos, remain,
+                                        mSize.width, &bOver);
+        f32 textPosX = rect.left + hMag * (texWidth - lineWidth);
+        writer.SetCursorX(textPosX);
+        writer.PrintMutable(pStrPos, lineStrNum);
+        if (bOver) {
             writer.PrintMutable(L"\n", 1);
         }
-
-        pStr += length;
-        remaining -= length;
+        pStrPos += lineStrNum;
+        remain -= lineStrNum;
     }
 }
 
@@ -514,31 +449,19 @@ u16 TextBox::GetStringBufferLength() const {
     return mTextBufBytes / sizeof(wchar_t) - 1;
 }
 
-void TextBox::AllocStringBuffer(u16 len) {
-    if (len == 0) {
+void TextBox::AllocStringBuffer(u16 minLen) {
+    if (minLen == 0) {
         return;
     }
 
-    if (static_cast<u32>(len + 1) * sizeof(wchar_t) > mTextBufBytes) {
+    u32 allocLen = minLen;
+    u32 textBufBytes = (minLen + 1) * sizeof(wchar_t);
+
+    if (textBufBytes > mTextBufBytes) {
         FreeStringBuffer();
-
-        wchar_t* pBuf = static_cast<wchar_t*>(
-            Layout::AllocMemory((len + 1) * sizeof(wchar_t)));
-
-        if (pBuf != NULL) {
-            wchar_t* pStr = pBuf;
-            for (u32 i = 0; i <= len; i++) {
-                if (pStr != NULL) {
-                    *pStr = L'\0';
-                }
-                pStr++;
-            }
-        }
-
-        mTextBuf = pBuf;
-
-        if (pBuf != NULL) {
-            mTextBufBytes = (len + 1) * sizeof(wchar_t);
+        mTextBuf = Layout::NewArray<wchar_t>(allocLen + 1);
+        if (mTextBuf != NULL) {
+            mTextBufBytes = textBufBytes;
         }
     }
 }
@@ -614,12 +537,7 @@ u16 TextBox::SetString(const wchar_t* pStr, u16 pos) {
 }
 
 ut::Rect TextBox::GetTextDrawRect(ut::WideTextWriter* pWriter) const {
-    ut::Rect rect;
-
-    rect.left = 0.0f;
-    rect.top = 0.0f;
-    rect.right = 0.0f;
-    rect.bottom = 0.0f;
+    ut::Rect textRect;
 
     pWriter->SetCursor(0.0f, 0.0f);
     pWriter->SetFont(*mpFont);
@@ -631,17 +549,20 @@ ut::Rect TextBox::GetTextDrawRect(ut::WideTextWriter* pWriter) const {
         pWriter->SetTagProcessor(mpTagProcessor);
     }
 
-    // Measure with a stack copy of the configured writer.
-    {
-        ut::WideTextWriter writer = *pWriter;
-        CalcStringRectImpl(&rect, &writer, mTextBuf, mTextLen, mSize.width);
-    }
+    CalcStringRect(&textRect, pWriter, mTextBuf, mTextLen, mSize.width);
 
-    math::VEC2 base = GetVtxPos();
-    rect.MoveTo(base.x + (mSize.width - rect.GetWidth()) * GetTextMagH(),
-                base.y + (mSize.height - rect.GetHeight()) * GetTextMagV());
+    Size textSize(textRect.GetWidth(), textRect.GetHeight());
+    math::VEC2 ltPos = GetVtxPos();
 
-    return rect;
+    ltPos.x += (mSize.width - textSize.width) * GetTextMagH();
+    ltPos.y -= (mSize.height - textSize.height) * GetTextMagV();
+
+    textRect.left = ltPos.x;
+    textRect.top = ltPos.y;
+    textRect.right = ltPos.x + textSize.width;
+    textRect.bottom = ltPos.y - textSize.height;
+
+    return textRect;
 }
 
 f32 TextBox::GetTextMagH() const {
@@ -690,6 +611,20 @@ f32 TextBox::GetTextMagV() const {
     }
 
     return mag;
+}
+
+f32 TextBox::GetTextAlignMag() const {
+    switch (mBits.textAlignment) {
+    case 0:
+    default:
+        return GetTextMagH();
+    case 1:
+        return 0.0f;
+    case 2:
+        return 0.5f;
+    case 3:
+        return 1.0f;
+    }
 }
 
 u32 TextBox::MakeDrawFlag() const {

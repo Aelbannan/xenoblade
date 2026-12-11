@@ -498,11 +498,9 @@ void cf::CfObjectImplWalker::sweepReposition() {
     if (bm->mActorList3.size() == 0) {
         void* r = ((cf::CfWalkBattleObjVtbl*)walkActor(this))->vf2A4();
         if (!(((cf::CfWalkVf2A4Result*)r)->field_78 & 0xC00)) {
-            // Retail zero-tests CtrlRemote_TouchBitByArg via the cntlzw/srwi boolean idiom.
-#undef __cntlzw
             {
-                u32 v = CtrlRemote_TouchBitByArg(0x335F);
-                if (((u32)__cntlzw(v) >> 5) == 0) {
+                bool off = CtrlRemote_TouchBitByArg(0x335F) == 0;
+                if (!off) {
                     CUICfManager_queueFactoryMenu(1, lbl_eu_80666B8C);
                     bindIndexedEffect(0xC3, 0);
                 }

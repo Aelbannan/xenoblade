@@ -279,7 +279,7 @@ void CFloorMapCursor::UpdateFloorCur() {
     nw4r::lyt::Pane* scalePane = mData->GetRootPane()->FindPaneByName("nul_proportion", 1);
     pos.x = pos.x * scalePane->GetScale().x;
     if (mFloorCur.mpLayout)
-        CFloorMapSetSlotPos((CFloorMapLayoutHolder*)mFloorCur.mpLayout, *(nw4r::math::_VEC3*)&pos);
+        CFloorMapSetSlotPos(mFloorCur.mpLayout, *(nw4r::math::_VEC3*)&pos);
 
     mFloorCur.setFloorName(mEntries[field_09].mName);
     LayoutSetTextBoxFmtValue(mData, "txt_tit",
@@ -330,8 +330,8 @@ void FloorMap_CursorUp(void* self) {
     ((u32*)&dest)[1] = ((u32*)&apos)[1];
     ((u32*)&dest)[2] = ((u32*)&apos)[2];
     if (cur->mLandCur.mpLayout) {
-        CFloorMapCursorTarget* target = (CFloorMapCursorTarget*)cur->mLandCur.mpLayout;
-        target->pane->SetTranslate(dest);
+        nw4r::lyt::Layout* target = cur->mLandCur.mpLayout;
+        target->GetRootPane()->SetTranslate(dest);
     }
 
     cur->field_3134->PlaceThumb((u16)cur->field_0B);
@@ -384,8 +384,8 @@ void FloorMap_CursorDown(void* self) {
     dst[2] = src[2];
 
     if (cur->mLandCur.mpLayout != NULL) {
-        ((CFloorMapLayoutHolder*)cur->mLandCur.mpLayout)
-            ->pane->SetTranslate(*(nw4r::math::VEC3*)&dest);
+        cur->mLandCur.mpLayout
+            ->GetRootPane()->SetTranslate(*(nw4r::math::VEC3*)&dest);
     }
 
     cur->field_3134->PlaceThumb(cur->field_0B);
@@ -436,8 +436,8 @@ void FloorMap_CursorPageDown(void* self) {
     ((u32*)&dest)[1] = ((u32*)&pos)[1];
     ((u32*)&dest)[2] = ((u32*)&pos)[2];
     if (cur->mLandCur.mpLayout) {
-        CFloorMapCursorTarget* target = (CFloorMapCursorTarget*)cur->mLandCur.mpLayout;
-        target->pane->SetTranslate(dest);
+        nw4r::lyt::Layout* target = cur->mLandCur.mpLayout;
+        target->GetRootPane()->SetTranslate(dest);
     }
 
     cur->field_3134->PlaceThumb((u16)cur->field_0B);
@@ -504,8 +504,8 @@ void FloorMap_SetCursorState(void* self, u16 val) {
             ((u32*)&dest)[1] = ((u32*)&pos)[1];
             ((u32*)&dest)[2] = ((u32*)&pos)[2];
             if (cur->mLandCur.mpLayout) {
-                CFloorMapCursorTarget* target = (CFloorMapCursorTarget*)cur->mLandCur.mpLayout;
-                target->pane->SetTranslate(dest);
+                nw4r::lyt::Layout* target = cur->mLandCur.mpLayout;
+                target->GetRootPane()->SetTranslate(dest);
             }
 
             cur->field_3134->PlaceThumb((u16)cur->field_0B);
@@ -606,7 +606,7 @@ void FloorMap_RefreshFloorRows(void* self) {
             cur->mData->GetRootPane()->FindPaneByName("nul_proportion", 1);
         pos2.x = pos2.x * scalePane2->GetScale().x;
         if (cur->mFloorMarker.mpLayout)
-            CFloorMapSetSlotPos((CFloorMapLayoutHolder*)cur->mFloorMarker.mpLayout, *(nw4r::math::_VEC3*)&pos2);
+            CFloorMapSetSlotPos(cur->mFloorMarker.mpLayout, *(nw4r::math::_VEC3*)&pos2);
     }
 
     if (sCurrentMapId != gCurFldMapRow)
@@ -721,8 +721,8 @@ void FloorMap_RebuildMarkers(void* self) {
     ((u32*)&dest)[1] = ((u32*)&pos)[1];
     ((u32*)&dest)[2] = ((u32*)&pos)[2];
     if (cur->mLandCur.mpLayout) {
-        CFloorMapCursorTarget* target = (CFloorMapCursorTarget*)cur->mLandCur.mpLayout;
-        target->pane->SetTranslate(*(nw4r::math::VEC3*)&dest);
+        nw4r::lyt::Layout* target = cur->mLandCur.mpLayout;
+        target->GetRootPane()->SetTranslate(*(nw4r::math::VEC3*)&dest);
     }
 
     if (cur->field_3134) {
@@ -2764,7 +2764,7 @@ void CFloorMap::UpdateFrame() {
                 }
             }
 
-            ((CFloorMapLayoutHolder*)p->mLayoutBlock.slots[i].layout)->pane->SetVisible(found);
+            p->mLayoutBlock.slots[i].layout->GetRootPane()->SetVisible(found);
             ((nw4r::lyt::Layout*)p->mLayoutBlock.slots[i].layout)->Animate(0);
         }
     }
@@ -3491,7 +3491,7 @@ void CFloorMap::HandleMapDown() {
     dest.x = pos.x;
 
     if (mCursor.mLandCur.mpLayout)
-        ((CFloorMapLayoutHolder*)mCursor.mLandCur.mpLayout)->pane->SetTranslate(
+        mCursor.mLandCur.mpLayout->GetRootPane()->SetTranslate(
             *(nw4r::math::VEC3*)&dest);
 
     mCursor.field_3134->PlaceThumb((u16)(s8)mCursor.field_0B);

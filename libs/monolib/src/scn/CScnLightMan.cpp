@@ -30,7 +30,7 @@ CScnLightMan::CScnLightMan(CScnLightParam* param) {
     CScnLightNode* node = list->sentinel->next;
     while (node != list->sentinel) {
         item = node->item;
-        setLightEnvEnable(&item->_14[0], (u32)__cntlzw(item->id10) >> 5);
+        setLightEnvEnable(&item->_14[0], item->id10 == 0);
         if (item->id10 == 0) {
             mLight = item;
         }

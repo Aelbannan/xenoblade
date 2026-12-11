@@ -346,9 +346,10 @@ void CUIBattleManager::Move() {
     if ((unk82 & 0x10) != 0 && getPackedFont() != 0) {
         unk82 &= 0xef;
         if (CUIBattleManager::spInstance != NULL) {
-            // Retail: cntlzw/srwi zero-test on CtrlRemote_TouchBitByArg(0x3357).
-            if (__cntlzw((u32)CtrlRemote_TouchBitByArg(0x3357)) >> 5 != 0 ||
-                CUICfManager_getArcResourceAccessor() == NULL) {
+            bool locked = CtrlRemote_TouchBitByArg(0x3357) == 0;
+            if (locked) {
+                CUIBattleManager::spInstance->unk82 |= 0x10;
+            } else if (CUICfManager_getArcResourceAccessor() == NULL) {
                 CUIBattleManager::spInstance->unk82 |= 0x10;
             } else {
                 CUIBattleManager::spInstance->unk82 &= 0xef;

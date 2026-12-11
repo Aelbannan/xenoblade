@@ -507,11 +507,6 @@ struct CFloorMapGimmickGlobal {
 };
 
 
-// Holder reached from CFloorMapCursor::field_3108; the pane to move is at +0x10.
-struct CFloorMapCursorTarget {
-    u8 _00[0x10];
-    nw4r::lyt::Pane* pane; // +0x10
-};
 
 // 0x18-byte map row inside a floor block: the row-id u16 sits at +0x00 of
 // each row; the row array starts at floorBlock+0x214. The byte at +0x02 and
@@ -670,12 +665,6 @@ extern u8 sCurrentMapId;
 // MEM2 + device-file imports (retail mangled names, declared verbatim).
 extern "C" void* readFile__11CDeviceFileFUlPCcP10IWorkEventii(u32, const char*, void*, int, int);
 
-// Layout-slot holder reached from the layout pointer fields (0x130/0x138/
-// 0x140 and the 0x150 array): the root Pane of the layout is at +0x10.
-struct CFloorMapLayoutHolder {
-    u8 _00[0x10];
-    nw4r::lyt::Pane* pane; // +0x10
-};
 
 // Retail called nw4r::lyt::Pane::SetTranslate with a by-value VEC3, so each
 // call site copies the argument to a per-call stack temp with lwz/stw.  The
@@ -687,9 +676,9 @@ static inline void CFloorMapSetPanePos(nw4r::lyt::Pane* pane, nw4r::math::_VEC3 
     pane->SetTranslate(*(nw4r::math::VEC3*)&v);
 }
 
-static inline void CFloorMapSetSlotPos(CFloorMapLayoutHolder* slot, nw4r::math::_VEC3 v) {
+static inline void CFloorMapSetSlotPos(nw4r::lyt::Layout* slot, nw4r::math::_VEC3 v) {
     if (slot) {
-        slot->pane->SetTranslate(*(nw4r::math::VEC3*)&v);
+        slot->GetRootPane()->SetTranslate(*(nw4r::math::VEC3*)&v);
     }
 }
 // Result of the scale-source getter at manager +0x1C; +0x04 holds the map

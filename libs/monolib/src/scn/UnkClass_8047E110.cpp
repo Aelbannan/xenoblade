@@ -585,7 +585,7 @@ bool UnkClass_8047E110::scanNeighbors(const WalkQueryInfo* info,
                 f32 dv = nodes[value].xPos;
                 if (dv < dn) {
                     // byte-granular threshold slot selected by leading zeros
-                    f32 thr = ((const f32*)&this->field_0x24)[(u32)__cntlzw(slotSel) >> 5];
+                    f32 thr = ((const f32*)&this->field_0x24)[slotSel == 0];
                     if (!(thr >= dn - dv))
                         goto fail;
                     return true;

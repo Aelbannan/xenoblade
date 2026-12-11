@@ -2182,9 +2182,7 @@ void CArtsInfo::setField56(u8 val) { field_0x56 = val; }
 void CArtsInfo::setField58(u16 val) { field_0x58 = val; }
 
 u32 CArtsInfo::getField5A() {
-    s8 val = field_0x5A;
-    u32 result = __cntlzw(val);
-    return result >> 5;
+    return field_0x5A == 0;
 }
 
 int CArtsInfo::isField44GE6() {

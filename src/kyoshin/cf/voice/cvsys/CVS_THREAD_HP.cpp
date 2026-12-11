@@ -677,9 +677,7 @@ int HpVoice_CheckIdleGate(CVoiceHandle* handle) {
 }
 
 // Returns whether the cf sequence counter is below the battle-end shutdown
-// threshold (0x94). Retail emits the branchless highest-differing-bit scan
-// ((C << cntlzw(v ^ C)) & 0x80000000), so write that shape literally.
+// threshold (0x94) (MWCC emits the branchless cntlzw/shift unsigned compare).
 int HpVoice_SeqBelow94() {
-    int v = cf::CfGameManager::getQueuedFileEventCount();
-    return (u32)(0x94 << __cntlzw(v ^ 0x94)) >> 31;
+    return (u32)cf::CfGameManager::getQueuedFileEventCount() < 0x94;
 }

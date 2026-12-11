@@ -367,11 +367,10 @@ void advancePassiveSkillState(CMenuPassiveSkill* self) {
 // unlocked, its flag set, collection count reached), then kicks the
 // passive-skill sub-object's open thunk.
 void tryOpenPassiveSkill(CMenuPassiveSkill* self) {
-    u32 unlocked = CtrlRemote_TouchBitByArg(0x3372);
-    // Retail zero-tests the unlock flag via the cntlzw/srwi boolean idiom;
+    bool locked = CtrlRemote_TouchBitByArg(0x3372) == 0;
     // the second gate is an OR - a zeroed 0x3508 flag bypasses the count
     // check entirely.
-    if (((u32)__cntlzw(unlocked) >> 5) == 0 &&
+    if (!locked &&
         (CtrlRemote_TouchBitByArg(0x3508) == 0 || CtrlRemote_TouchBitByArg(0x20) >= 0x38)) {
         UI_CPassiveSkill_thunk28_68518(&self->mPassiveSkill);
     }

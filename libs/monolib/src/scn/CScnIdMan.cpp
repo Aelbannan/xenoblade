@@ -38,7 +38,7 @@ extern "C" int func_8049E51C(const CScnIdMan* self) {
         node = node->next;
         count++;
     }
-    return static_cast<u32>(__cntlzw(count)) >> 5;
+    return count == 0;
 }
 
 void CScnIdMan::cbRenderBefore(CScn*) {

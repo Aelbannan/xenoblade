@@ -393,19 +393,33 @@ void CfMapEffectManager::reloadFromBdat() {
 }
 
 int CfMapEffectManager::matchKind(int b, int c, int d) {
-    if (d == 1 && b == 1) return 1;
-    if (d == 2 && b == 2) return 1;
-    if (d == 3 && b == 3) return 1;
-    if (d == 4 && b == 4) return 1;
-    if (d == 5 && (unsigned int)c <= 2) return 1;
-    if (d == 6 && (unsigned int)(c - 3) <= 2) return 1;
-    if (d == 7 && (unsigned int)(c - 6) <= 2) return 1;
-    if (d == 8 && (unsigned int)(c - 9) <= 2) return 1;
-    if (d == 9 && (unsigned int)(c - 0xc) <= 2) return 1;
-    if (d == 0xa && (unsigned int)(c - 0xf) <= 2) return 1;
-    if (d == 0xb && (unsigned int)(c - 0x12) <= 2) return 1;
-    if (d == 0xc && (unsigned int)(c - 0x15) <= 2) return 1;
-    return 0;
+    int ret = 0;
+    if (d == 1 && b == 1) {
+        ret = 1;
+    } else if (d == 2 && b == 2) {
+        ret = 1;
+    } else if (d == 3 && b == 3) {
+        ret = 1;
+    } else if (d == 4 && b == 4) {
+        ret = 1;
+    } else if (d == 5 && (unsigned int)c <= 2) {
+        ret = 1;
+    } else if (d == 6 && (unsigned int)(c - 3) <= 2) {
+        ret = 1;
+    } else if (d == 7 && (unsigned int)(c - 6) <= 2) {
+        ret = 1;
+    } else if (d == 8 && (unsigned int)(c - 9) <= 2) {
+        ret = 1;
+    } else if (d == 9 && (unsigned int)(c - 0xc) <= 2) {
+        ret = 1;
+    } else if (d == 0xa && (unsigned int)(c - 0xf) <= 2) {
+        ret = 1;
+    } else if (d == 0xb && (unsigned int)(c - 0x12) <= 2) {
+        ret = 1;
+    } else if (d == 0xc && (unsigned int)(c - 0x15) <= 2) {
+        ret = 1;
+    }
+    return ret;
 }
 
 void CfMapEffectManager::setSlotFlag(int flag) {

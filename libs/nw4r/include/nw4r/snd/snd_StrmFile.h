@@ -126,7 +126,7 @@ public:
         u8 volume;         // at 0x0
         u8 pan;            // at 0x1
         int channelCount;  // at 0x4
-        u8 channelIndex[]; // at 0x8
+        u8 channelIndex[32]; // at 0x8
     };
 
     static const u32 SIGNATURE = FOURCC('R', 'S', 'T', 'M');

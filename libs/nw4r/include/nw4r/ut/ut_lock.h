@@ -42,6 +42,8 @@ private:
 
 } // namespace detail
 
+typedef detail::AutoLock<OSMutex> AutoMutexLock;
+
 /******************************************************************************
  *
  * AutoInterruptLock

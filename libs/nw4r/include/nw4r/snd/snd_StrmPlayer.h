@@ -18,49 +18,6 @@ namespace nw4r {
 namespace snd {
 namespace detail {
 
-// Retail StrmPlayer field layouts. The sibling StrmInfo/StrmChannel headers
-// describe older sound-archive formats and do not match the fields stored in
-// this player in the shipped binary; these are the canonical player types.
-struct StrmPlayerInfo {
-    s32 format;                  // at 0x0
-    u8 loopFlag;                 // at 0x4
-    u8 _pad0x5[3];               // at 0x5
-    s32 numChannels;             // at 0x8
-    s32 sampleRate;              // at 0xC
-    u16 blockHeaderOffset;       // at 0x10
-    u16 _pad0x12;                // at 0x12
-    u32 loopStart;               // at 0x14
-    u32 loopEnd;                 // at 0x18
-    u32 dataOffset;              // at 0x1C
-    u32 numBlocks;               // at 0x20
-    u32 blockSize;               // at 0x24
-    s32 blockSamples;            // at 0x28
-    u32 lastBlockSize;           // at 0x2C
-    u32 lastBlockSamples;        // at 0x30
-    u32 lastBlockPaddedSize;     // at 0x34
-    u32 adpcmDataInterval;       // at 0x38
-    u32 adpcmDataSize;           // at 0x3C
-};                               // sizeof 0x40
-
-struct StrmPlayerAdpcmParamSet {
-    AdpcmParam param;         // at 0x0 (0x28)
-    AdpcmLoopParam loopParam; // at 0x28 (0x6)
-};                            // sizeof 0x2E
-
-struct StrmPlayerChannel {
-    void* bufferAddress;                 // at 0x0
-    StrmPlayerAdpcmParamSet adpcm;       // at 0x4 (0x2E)
-    u16 mAdpcmLoopPredScale;             // at 0x32
-};                                       // sizeof 0x34
-
-struct StrmPlayerTrackInfo {
-    u8 volume;             // at 0x0
-    u8 pan;                // at 0x1
-    u8 _pad0x2[2];         // at 0x2
-    int channelCount;      // at 0x4
-    u8 channelIndex[0x20]; // at 0x8
-};                         // sizeof 0x28
-
 class StrmPlayer : public BasicPlayer, public SoundThread::PlayerCallback {
     friend class StrmHeaderLoadTask;
     friend class StrmDataLoadTask;
@@ -120,28 +77,31 @@ public:
         mTaskCancelFlag = true;
     }
 
-    bool Setup(StrmBufferPool* pBufferPool);
     int Setup(StrmBufferPool* pBufferPool, int channels, u16 trackMask,
               int voices);
     void Shutdown();
 
-    bool Prepare(ut::FileStream* pFileStream, int voices,
-                 StartOffsetType offsetType, int offset);
     bool Prepare(ut::FileStream* pFileStream, StartOffsetType offsetType,
                  int offset);
     void InitParam();
     void SetTrackVolume(u32 trackFlags, f32 volume);
 
-    struct PlayerTrack {
-        u8 activeFlag;                    // at 0x0
-        u8 _pad0x1[3];                    // at 0x1
-        Voice* voice;                     // at 0x4
-        StrmPlayerTrackInfo fileInfo;     // at 0x8 (0x28)
-        f32 volume;                       // at 0x30
-        f32 field_0x34;                   // at 0x34
-    };                                    // sizeof 0x38
+    struct StrmChannel {
+        void* bufferAddress;           // at 0x0
+        AdpcmParam adpcmParam;         // at 0x4
+        AdpcmLoopParam adpcmLoopParam; // at 0x2C
+        u16 adpcmPredScale;            // at 0x32
+    };
 
-    PlayerTrack* GetPlayerTrack(int index);
+    struct StrmTrack {
+        bool activeFlag;                    // at 0x0
+        Voice* voice;                       // at 0x4
+        StrmFileReader::StrmTrackInfo info; // at 0x8
+        f32 volume;                         // at 0x30
+        f32 pan;                            // at 0x34
+    };
+
+    StrmTrack* GetPlayerTrack(int index);
 
     void Update();
     bool AllocVoices(int voices);
@@ -192,6 +152,7 @@ private:
     static const int DATA_BLOCK_SIZE_MAX = 0x2000;
 
     static const int LOAD_BUFFER_SIZE = 0x4000;
+    static const int STRM_CHANNEL_MAX = 16;
 
 private:
     bool LoadHeader(ut::FileStream* pFileStream, StartOffsetType offsetType,
@@ -202,9 +163,8 @@ private:
 
     bool SetupPlayer();
 
-    bool AllocChannels(int channels, int voices);
-    void FreeChannels();
 
+    void UpdateVoiceParams(StrmTrack* pTrack);
     void UpdateBuffer();
     void UpdateLoopAddress(u32 startSample, u32 endSample);
     void UpdatePlayingBlockIndex();
@@ -226,7 +186,7 @@ public:
     // Retail field map used by the player and its task helpers.
     // BasicPlayer (0xD4) + SoundThread::PlayerCallback (0xC) put the
     // stream-specific state at retail offset 0xE0.
-    StrmPlayerInfo mStrmInfo; // at 0xE0
+    StrmFileReader::StrmInfo mStrmInfo; // at 0xE0
 
     bool mSetupFlag;           // at 0x120
     bool mActiveFlag;          // at 0x121
@@ -282,8 +242,8 @@ public:
     s32 mChannelCount; // at 0x830
     s32 mVoiceOutCount; // at 0x834
 
-    StrmPlayerChannel mChannels[16]; // at 0x838 (16 * 0x34 = 0x340)
-    PlayerTrack mTracks[8];          // at 0xB78 (8 * 0x38 = 0x1C0)
+    StrmChannel mChannels[STRM_CHANNEL_MAX]; // at 0x838
+    StrmTrack mTracks[8];                    // at 0xB78
 
     static u8 sLoadBuffer[LOAD_BUFFER_SIZE];
     static OSMutex sLoadBufferMutex;

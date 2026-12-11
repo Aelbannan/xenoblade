@@ -27,7 +27,6 @@ public:
     NW4R_UT_RTTI_DECL(StrmSound);
 
 public:
-    explicit StrmSound(SoundInstanceManager<StrmSound>* pManager);
     StrmSound(SoundInstanceManager<StrmSound>* pManager, int priority,
               int ambientPriority);
     virtual ~StrmSound();
@@ -38,7 +37,6 @@ public:
     } // at 0x2C
 
     // Non-virtual in retail (no vtable slot; hides BasicSound's).
-    void SetPlayerPriority(int priority);
     virtual bool IsAttachedTempSpecialHandle();   // at 0x5C
     virtual void DetachTempSpecialHandle();       // at 0x60
 
@@ -70,10 +68,10 @@ private:
     static const int FILE_STREAM_BUFFER_SIZE = 512;
 
 private:
-    StrmPlayer mStrmPlayer;                    // at 0xD8
+    StrmPlayer mStrmPlayer;                    // at 0x10C
     StrmSoundHandle* mTempSpecialHandle;       // at 0xE44
     SoundInstanceManager<StrmSound>* mManager; // at 0xE48
-    MoveValue<f32, int> mMoveValue[8]; // name-guess: per-track move block at 0xE4C
+    MoveValue<f32, int> mMoveValue[8];         // at 0xE4C
     char mFileStreamBuffer[FILE_STREAM_BUFFER_SIZE]; // at 0xECC
 };
 

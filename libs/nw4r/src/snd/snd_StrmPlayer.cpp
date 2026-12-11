@@ -4,12 +4,12 @@
 #include <climits>
 #include <cstring>
 
-// .sdata2 constant-pool entries referenced by UpdateVoiceParams.
+// Retail .sdata2 pool is [0.0f, 2^52 signed, 2^52 unsigned, 1.0f, 127.0f,
+// 63.0f]: a dead-stripped function before InitParam created 0.0f and both
+// int->float magics first. InitParam references the 0.0f/1.0f slots by name
+// so the compiler-built pool (from UpdateVoiceParams) keeps that order.
 extern const f32 lbl_eu_8066A060; // 0.0f
-extern const f64 lbl_eu_8066A068; // 2^52 (signed int -> float magic)
-extern const f64 lbl_eu_8066A070; // 2^52 (u8 -> float magic)
 extern const f32 lbl_eu_8066A078; // 1.0f
-
 
 namespace nw4r {
 namespace snd {
@@ -18,17 +18,6 @@ namespace detail {
 u8 StrmPlayer::sLoadBuffer[LOAD_BUFFER_SIZE];
 OSMutex StrmPlayer::sLoadBufferMutex;
 bool StrmPlayer::sStaticInitFlag;
-
-// SoundThread::mMutex (private in the locked header) at +0x354.
-struct SoundThreadRetailLayout {
-    u8 _pad0x0[0x354];
-    OSMutex mMutex; // at 0x354
-};
-
-inline OSMutex* GetSoundThreadMutex() {
-    return &reinterpret_cast<SoundThreadRetailLayout*>(&SoundThread::GetInstance())
-                ->mMutex;
-}
 
 // Mirrors the locked header's RuntimeTypeInfo::IsDerivedFrom inline (early
 // returns); the retail LoadStreamData walks the chain against DvdFileStream::typeInfo
@@ -45,65 +34,12 @@ inline bool TypeInfoIsDerivedFrom(const ut::detail::RuntimeTypeInfo* pInfo,
     return false;
 }
 
-// Byte/int -> float through the shared 2^52 magic doubles, referenced by name
-// so the .sdata2 relocs match retail (see ut_PackedFont.cpp F64Conv pattern).
-inline f32 U8ToF32(u8 value) {
-    union {
-        f64 d;
-        u32 w[2];
-    } conv;
-    conv.w[1] = value;
-    conv.w[0] = 0x43300000;
-    return (f32)(conv.d - lbl_eu_8066A070);
-}
-
-// The cast on its own: MWCC lowers (f32)(conv.d - magic) to the retail
-// low-word fsubs only through this helper boundary (cf. ut_TextWriterBase
-// ConvF32S); a direct inline cast emits a double fsub + frsp.
-inline f32 DToF32(f64 d) {
-    return (f32)(d - lbl_eu_8066A070);
-}
-
-inline f32 DToF32Signed(f64 d) {
-    return (f32)(d - lbl_eu_8066A068);
-}
-
-inline f32 S32ToF32(s32 value) {
-    union {
-        f64 d;
-        u32 w[2];
-    } conv;
-    conv.w[0] = 0x43300000;
-    conv.w[1] = (u32)value ^ 0x80000000;
-    return (f32)(conv.d - lbl_eu_8066A068);
-}
-
 // Voice pitch-modulation gate byte at retail offset +0xA1 (see snd_Voice.cpp
 // field_0xA1); snd_Voice.h's stale layout lacks the byte at this offset.
 struct VoicePitchGateLayout {
     u8 _pad0x0[0xA1];
     u8 field_0xA1; // at 0xA1
 };
-
-// ---------------------------------------------------------------------------
-// Retail-symbol stand-ins for signatures the locked header cannot express.
-// The identifiers are already MWCC-mangled (they end in __F<args>); C linkage
-// keeps MWCC from prepending the namespace when the declaration sits inside
-// nw4r::snd::detail (same convention as snd_StrmFile.cpp's entry points).
-// Definitions live in this TU (SetupPlayer, StrmPlayer members) or in
-// snd_StrmFile.cpp (StrmFileLoader reader entry points).
-// ---------------------------------------------------------------------------
-extern "C" bool ReadStrmInfo__Q44nw4r3snd6detail14StrmFileLoaderCFPQ54nw4r3snd6detail14StrmFileReader8StrmInfo(
-    const StrmFileLoader* pLoader, StrmPlayerInfo* pStrmInfo);
-// ReadStrmTrackInfo, GetChannelCount and ReadAdpcmInfo are real const
-// members of StrmFileLoader, declared in snd_StrmFile.h (already included).
-// LoadHeader calls them directly on loader; their old mangled extern "C"
-// stand-ins are gone. ReadStrmInfo keeps its stand-in above: the header takes
-// StrmFileReader::StrmInfo*, while the player stores StrmPlayerInfo, and a
-// conversion would need a new cast or a header edit (both out of scope here).
-// Defined later in this TU (retail-mangled member emitted as a free function).
-extern "C" void UpdateVoiceParams__Q44nw4r3snd6detail10StrmPlayerFPQ54nw4r3snd6detail10StrmPlayer9StrmTrack(
-    StrmPlayer* pStrmPlayer, StrmPlayer::PlayerTrack* pTrack);
 
 // Shared disk-status probe: downcast the stream at +0x828 to DvdFileStream by
 // walking the runtime type-info chain against DvdFileStream::typeInfo, then report
@@ -136,19 +72,6 @@ inline bool IsDvdStreamBusy(ut::FileStream* pFileStream) {
     return busy != 0;
 }
 
-// Sets the volume of every player track selected by the bit mask.
-void StrmPlayer::SetTrackVolume(u32 trackFlags, f32 volume) {
-    ut::AutoInterruptLock lock;
-
-    for (int i = 0; i < mTrackCount && trackFlags != 0; i++) {
-        if (trackFlags & 1) {
-            mTracks[i].volume = volume;
-        }
-
-        trackFlags >>= 1;
-    }
-}
-
 StrmPlayer::StrmPlayer()
     : mSetupFlag(false), mActiveFlag(false), mFileStream(NULL) {
     // One-time init of the shared load-buffer mutex (plain linker label in
@@ -168,28 +91,90 @@ StrmPlayer::~StrmPlayer() {
     Shutdown();
 }
 
-StrmPlayer::PlayerTrack* StrmPlayer::GetPlayerTrack(int index) {
-    if (index > 7) {
-        return NULL;
-    }
-
-    // mTracks is at retail offset +0xB78; see layout-mirror note above.
+// Retail 4-argument StrmPlayer::Setup(StrmBufferPool*, int, u16, int) is a
+// member, but the stale header declares only the 1-argument overload; emit
+// the retail symbol as a free function (same ABI).
+// Retail 4-argument StrmPlayer::Setup(StrmBufferPool*, int, u16, int).
+int StrmPlayer::Setup(StrmBufferPool* pBufferPool, int channels, u16 trackMask,
+                      int voices) {
     StrmPlayer* self = this;
-    return reinterpret_cast<PlayerTrack*>(&self->mTracks[index]);
-}
 
-bool StrmPlayer::Setup(StrmBufferPool* pBufferPool) {
     SoundThread::AutoLock lock;
 
-    if (mSetupFlag) {
+    if (self->mSetupFlag) {
+        // Tear down any active playback first (Shutdown inlines the virtual
+        // Stop plus the task-pool release under its own AutoLock).
         Shutdown();
     }
 
     InitParam();
-    mBufferPool = pBufferPool;
-    mSetupFlag = true;
 
-    return true;
+    self->mChannelCount = channels > 16 ? 16 : channels;
+
+    // Enable one player-track slot per set bit in the mask (max 8 slots).
+    int count = 0;
+    u32 mask = trackMask;
+    while (mask != 0) {
+        if (mask & 1) {
+            if (count >= 8) {
+                break;
+            }
+            self->mTracks[count].activeFlag = true;
+        }
+
+        mask >>= 1;
+        count++;
+    }
+
+    int trackCount = count > 8 ? 8 : count;
+    self->mTrackCount = trackCount;
+
+    if (trackCount == 0) {
+        return 2;
+    }
+
+    self->mVoiceOutCount = voices;
+    self->mBufferPool = pBufferPool;
+
+    u32 level = OSDisableInterrupts();
+
+    if (self->mChannelCount > 0) {
+        // Allocate one buffer per channel; on failure release every buffer
+        // allocated so far and report error code 1.
+        int ok;
+        int i = 0;
+        for (; i < self->mChannelCount; i++) {
+            void* pBuffer = self->mBufferPool->Alloc();
+            if (pBuffer == NULL) {
+                for (int j = 0; j < i; j++) {
+                    self->mBufferPool->Free(
+                        self->mChannels[j].bufferAddress);
+                    self->mChannels[j].bufferAddress = NULL;
+                }
+
+                ok = 0;
+                goto report;
+            }
+
+            self->mChannels[i].bufferAddress = pBuffer;
+        }
+
+        ok = 1;
+
+    report:
+        if (ok == 0) {
+            OSRestoreInterrupts(level);
+            return 1;
+        }
+
+        self->mBufferAllocFlag = true;
+    }
+
+    OSRestoreInterrupts(level);
+
+    self->mSetupFlag = true;
+
+    return 0;
 }
 
 void StrmPlayer::Shutdown() {
@@ -208,31 +193,6 @@ void StrmPlayer::Shutdown() {
 
         mSetupFlag = false;
     }
-}
-
-bool StrmPlayer::Prepare(ut::FileStream* pFileStream, int voices,
-                         StartOffsetType offsetType, int offset) {
-    SoundThread::AutoLock lock;
-
-    mFileStream = pFileStream;
-    mVoiceOutCount = voices;
-    mStartOffsetType = offsetType;
-    mStartOffset = offset;
-
-    mTaskErrorFlag = false;
-    mTaskCancelFlag = false;
-    mLoadingDelayFlag = false;
-    mActiveFlag = true;
-    SoundThread::GetInstance().RegisterPlayerCallback(this);
-
-    StrmHeaderLoadTask* pTask = &mStrmHeaderLoadTask;
-    pTask->strmPlayer = this;
-    pTask->fileStream = mFileStream;
-    pTask->startOffsetType = mStartOffsetType;
-    pTask->startOffset = mStartOffset;
-    TaskManager::GetInstance().AppendTask(pTask);
-
-    return true;
 }
 
 // Retail 3-argument overload (no voices argument; mVoiceOutCount keeps its
@@ -268,47 +228,33 @@ bool StrmPlayer::Prepare(ut::FileStream* pFileStream,
 }
 
 bool StrmPlayer::Start() {
-    // Retail re-evaluates SoundThread::GetInstance() + the mutex offset at
-    // every lock/unlock site (the address is not kept in a saved register).
-    OSLockMutex(
-        &reinterpret_cast<SoundThreadRetailLayout*>(&SoundThread::GetInstance())
-             ->mMutex);
+    SoundThread::AutoLock lock;
 
-    StrmPlayer* self = this;
-
-    if (!self->mPreparedFlag) {
-        OSUnlockMutex(
-            &reinterpret_cast<SoundThreadRetailLayout*>(
-                 &SoundThread::GetInstance())
-                 ->mMutex);
+    if (!mPreparedFlag) {
         return false;
     }
 
-    if (!self->mStartedFlag) {
+    if (!mStartedFlag) {
         // Declaration order drives MWCC callee-saved coloring (descending).
         u32 loopFlag;
         u32 loopStartSample;
         u32 loopEndSamples;
-        StrmPlayer::PlayerTrack* pTrack;
+        StrmPlayer::StrmTrack* pTrack;
         int i;
         int ch;
-        StrmPlayerChannel* pChannel;
+        StrmChannel* pChannel;
         u32 level;
 
-        if (!AllocVoices(self->mVoiceOutCount)) {
+        if (!AllocVoices(mVoiceOutCount)) {
             // Indexed access: MWCC strength-reduces to a this-based stride
             // register with the 0x838 displacement kept inline (retail shape).
-            for (i = 0; i < self->mChannelCount; i++) {
-                if (self->mChannels[i].bufferAddress != NULL) {
-                    self->mBufferPool->Free(self->mChannels[i].bufferAddress);
-                    self->mChannels[i].bufferAddress = NULL;
+            for (i = 0; i < mChannelCount; i++) {
+                if (mChannels[i].bufferAddress != NULL) {
+                    mBufferPool->Free(mChannels[i].bufferAddress);
+                    mChannels[i].bufferAddress = NULL;
                 }
             }
 
-            OSUnlockMutex(
-                &reinterpret_cast<SoundThreadRetailLayout*>(
-                     &SoundThread::GetInstance())
-                     ->mMutex);
             return false;
         }
 
@@ -317,21 +263,17 @@ bool StrmPlayer::Start() {
         s32 loopCount = 0;
         if (!CalcStartOffset(&blockIndex, &blockOffset,
                              &loopCount)) {
-            OSUnlockMutex(
-                &reinterpret_cast<SoundThreadRetailLayout*>(
-                     &SoundThread::GetInstance())
-                     ->mMutex);
             return false;
         }
 
-        self->mLoopCounter += loopCount;
+        mLoopCounter += loopCount;
 
         // Loop-end sample count for the wave data: bytes * samples-per-byte
         // for the stream format (2 = PCM8, 1 = PCM16, 3 = ADPCM).
-        u32 bytes = self->mDataBlockSize * self->mPlayingBufferBlockCount;
+        u32 bytes = mDataBlockSize * mPlayingBufferBlockCount;
 
         loopEndSamples = 0;
-        switch (self->mStrmInfo.format) {
+        switch (mStrmInfo.format) {
         case 3:
             // DSP ADPCM: 8 bytes hold 14 samples; a partial frame decodes
             // two samples per byte after the first header byte.
@@ -359,38 +301,38 @@ bool StrmPlayer::Start() {
         loopStartSample = 0;
 
         // Walking track pointer (stride 0x38), as in retail.
-        pTrack = self->mTracks;
-        for (i = 0; i < self->mTrackCount; pTrack++, i++) {
+        pTrack = mTracks;
+        for (i = 0; i < mTrackCount; pTrack++, i++) {
             if (!pTrack->activeFlag) {
                 continue;
             }
 
             WaveInfo waveInfo;
             waveInfo.sampleFormat =
-                static_cast<SampleFormat>(self->mStrmInfo.format);
+                static_cast<SampleFormat>(mStrmInfo.format);
             waveInfo.loopFlag = loopFlag;
-            waveInfo.numChannels = pTrack->fileInfo.channelCount;
-            waveInfo.sampleRate = self->mStrmInfo.sampleRate;
+            waveInfo.numChannels = pTrack->info.channelCount;
+            waveInfo.sampleRate = mStrmInfo.sampleRate;
             waveInfo.loopStart = loopStartSample;
             waveInfo.loopEnd = loopEndSamples;
 
-            for (ch = 0; ch < pTrack->fileInfo.channelCount; ch++) {
+            for (ch = 0; ch < pTrack->info.channelCount; ch++) {
                 if (ch >= 2) {
                     pChannel = NULL;
                 } else {
-                    s32 channelIndex = pTrack->fileInfo.channelIndex[ch];
+                    s32 channelIndex = pTrack->info.channelIndex[ch];
                     if (channelIndex >= 16) {
                         pChannel = NULL;
                     } else {
-                        pChannel = &self->mChannels[channelIndex];
+                        pChannel = &mChannels[channelIndex];
                     }
                 }
 
                 if (pChannel != NULL) {
                     ChannelParam& rParam = waveInfo.channelParam[ch];
                     rParam.dataAddr = pChannel->bufferAddress;
-                    rParam.adpcmInfo.param = pChannel->adpcm.param;
-                    rParam.adpcmInfo.loopParam = pChannel->adpcm.loopParam;
+                    rParam.adpcmInfo.param = pChannel->adpcmParam;
+                    rParam.adpcmInfo.loopParam = pChannel->adpcmLoopParam;
                     // Only the first byte of the buffer holds the ADPCM
                     // pred/scale; store it in the pred_scale slot.
                     rParam.adpcmInfo.param.pred_scale =
@@ -407,19 +349,16 @@ bool StrmPlayer::Start() {
             OSRestoreInterrupts(level);
         }
 
-        if (blockIndex == self->mStrmInfo.numBlocks - 2) {
+        if (blockIndex == mStrmInfo.numBlocks - 2) {
             UpdateDataLoopAddress(1);
-        } else if (blockIndex == self->mStrmInfo.numBlocks - 1) {
+        } else if (blockIndex == mStrmInfo.numBlocks - 1) {
             UpdateDataLoopAddress(0);
         }
 
         UpdatePauseStatus();
-        self->mStartedFlag = true;
+        mStartedFlag = true;
     }
 
-    OSUnlockMutex(
-        &reinterpret_cast<SoundThreadRetailLayout*>(&SoundThread::GetInstance())
-             ->mMutex);
     return true;
 }
 
@@ -428,7 +367,7 @@ void StrmPlayer::Stop() {
 
     // Free-loop walking track pointer, declared early: MWCC colors the
     // callee-saved locals in creation order.
-    StrmPlayer::PlayerTrack* pTrack;
+    StrmPlayer::StrmTrack* pTrack;
 
     {
         SoundThread::AutoLock lock;
@@ -498,332 +437,325 @@ void StrmPlayer::Stop() {
 }
 
 void StrmPlayer::Pause(bool flag) {
-    // Retail re-evaluates SoundThread::GetInstance() + the mutex offset at
-    // every lock/unlock site.
-    OSLockMutex(
-        &reinterpret_cast<SoundThreadRetailLayout*>(&SoundThread::GetInstance())
-             ->mMutex);
+    SoundThread::AutoLock lock;
 
-    StrmPlayer* self = this;
-
-    self->mPauseFlag = flag;
+    mPauseFlag = flag;
 
     if (flag) {
-        self->mLoadWaitFlag = true;
+        mLoadWaitFlag = true;
     }
 
     UpdatePauseStatus();
-
-    OSUnlockMutex(
-        &reinterpret_cast<SoundThreadRetailLayout*>(&SoundThread::GetInstance())
-             ->mMutex);
 }
 
 void StrmPlayer::InitParam() {
     BasicPlayer::InitParam();
 
-    // The stale header cannot express the retail layout; reset every field
-    // through the mirror struct in retail store order.
-    StrmPlayer* self = this;
+    mStartedFlag = false;
+    mPreparedFlag = false;
+    mLoadFinishFlag = false;
 
-    self->mStartedFlag = false;
-    self->mPreparedFlag = false;
-    self->mLoadFinishFlag = false;
+    mPauseFlag = false;
+    mPauseStatus = false;
 
-    self->mPauseFlag = false;
-    self->mPauseStatus = false;
+    mLoadWaitFlag = false;
+    mNoRealtimeLoadFlag = false;
 
-    self->mLoadWaitFlag = false;
-    self->mNoRealtimeLoadFlag = false;
+    mPlayFinishFlag = false;
 
-    self->mPlayFinishFlag = false;
+    mSkipUpdateAdpcmLoop = false;
+    mValidAdpcmLoop = false;
 
-    self->mSkipUpdateAdpcmLoop = false;
-    self->mValidAdpcmLoop = false;
+    mBufferAllocFlag = false;
+    mLoopCounter = 0;
 
-    self->mBufferAllocFlag = false;
-    self->mLoopCounter = 0;
-
-    self->mVoiceOutCount = 1;
-    self->mCurBlockIndex = 0;
+    mVoiceOutCount = 1;
+    mCurBlockIndex = 0;
 
     for (int i = 0; i < 8; i++) {
-        self->mTracks[i].activeFlag = false;
-        self->mTracks[i].volume = lbl_eu_8066A078;
-        self->mTracks[i].field_0x34 = lbl_eu_8066A060;
-        self->mTracks[i].voice = NULL;
+        mTracks[i].activeFlag = false;
+        mTracks[i].volume = lbl_eu_8066A078;
+        mTracks[i].pan = lbl_eu_8066A060;
+        mTracks[i].voice = NULL;
     }
 
-    for (int i = 0; i < 16; i++) {
-        self->mChannels[i].bufferAddress = NULL;
+    for (int i = 0; i < STRM_CHANNEL_MAX; i++) {
+        mChannels[i].bufferAddress = NULL;
     }
 }
 
 bool StrmPlayer::LoadHeader(ut::FileStream* pFileStream,
                             StartOffsetType offsetType, int offset) {
-    // Retail materializes the mutex address first (r31) and captures this
-    // (r29) before locking; both stay in callee-saved registers for the whole
-    // function (mr r3, r31 / bl OSUnlockMutex at every exit).
-    // Retail keeps the mutex address in a saved register for the whole
-    // function; declaration order drives callee-saved coloring (Rule A):
-    // retail holds offset in r30 and this in r29.
-    OSMutex* pMutex = &StrmPlayer::sLoadBufferMutex;
-    s32 startOffset = offset;
-    StrmPlayer* self = this;
-    OSLockMutex(pMutex);
+    ut::AutoMutexLock lock(sLoadBufferMutex);
 
     StrmFileLoader loader(*pFileStream);
-    if (!loader.LoadFileHeader(StrmPlayer::sLoadBuffer, 0x4000)) {
-        OSUnlockMutex(pMutex);
+    if (!loader.LoadFileHeader(sLoadBuffer, LOAD_BUFFER_SIZE)) {
         return false;
     }
 
-    if (!ReadStrmInfo__Q44nw4r3snd6detail14StrmFileLoaderCFPQ54nw4r3snd6detail14StrmFileReader8StrmInfo(
-            &loader, &self->mStrmInfo)) {
-        OSUnlockMutex(&StrmPlayer::sLoadBufferMutex);
+    if (!loader.ReadStrmInfo(&mStrmInfo)) {
         return false;
     }
 
-    if (self->mChannelCount == 0) {
-        s32 channels =
-            loader.GetChannelCount();
-        if (channels > 16) {
-            channels = 16;
+    if (mChannelCount == 0) {
+        int channels = loader.GetChannelCount();
+        if (channels > STRM_CHANNEL_MAX) {
+            channels = STRM_CHANNEL_MAX;
         }
-
-        self->mChannelCount = channels;
+        mChannelCount = channels;
     }
 
-    for (int i = 0; i < self->mTrackCount; i++) {
-        // Address expressed this-relative (this + 0xB80 + i*0x38) so MWCC
-        // strength-reduces into a stride register against this, matching
-        // retail (add r4, this, stride / addi r4, r4, 0xB80).
-        // The real member takes StrmFileReader::StrmTrackInfo*.
-        if (!loader.ReadStrmTrackInfo(
-                reinterpret_cast<StrmFileReader::StrmTrackInfo*>(
-                    reinterpret_cast<u8*>(self) +
-                    i * sizeof(StrmPlayer::PlayerTrack) + 0xB80),
-                i)) {
-            OSUnlockMutex(pMutex);
+    for (int i = 0; i < mTrackCount; i++) {
+        StrmTrack* pTrack = &mTracks[i];
+        if (!loader.ReadStrmTrackInfo(&pTrack->info, i)) {
             return false;
         }
     }
 
-    // ADPCM streams carry per-channel adpcm data and a start-offset block.
-    // Signed compare: retail emits the subi/cntlzw/srwi. equality idiom.
-    if (static_cast<s32>(self->mStrmInfo.format) == 3) {
-        for (int i = 0; i < self->mChannelCount; i++) {
-            // Channel block addressed this-relative (see track-loop note);
-            // adpcm param at +0x83C, loop param at +0x864.
-            u8* pChannelBlock =
-                reinterpret_cast<u8*>(self) + i * 0x34 + 0x838;
-            if (!loader.ReadAdpcmInfo(
-                    reinterpret_cast<AdpcmParam*>(pChannelBlock + 4),
-                    reinterpret_cast<AdpcmLoopParam*>(pChannelBlock + 0x2C),
-                    i)) {
-                OSUnlockMutex(pMutex);
+    if (mStrmInfo.format == SAMPLE_FORMAT_DSP_ADPCM) {
+        for (int i = 0; i < mChannelCount; i++) {
+            if (!loader.ReadAdpcmInfo(&mChannels[i].adpcmParam,
+                                      &mChannels[i].adpcmLoopParam, i)) {
                 return false;
             }
         }
 
-        if (startOffset != 0) {
-            // The start offset is already a sample index for SAMPLE streams;
-            // MILLISEC streams convert it through the sample rate.
+        if (offset != 0) {
             if (offsetType == START_OFFSET_TYPE_SAMPLE) {
-                startOffset = offset;
+                // Already a sample index
             } else if (offsetType == START_OFFSET_TYPE_MILLISEC) {
-                startOffset = startOffset * self->mStrmInfo.sampleRate / 1000;
+                offset = offset * mStrmInfo.sampleRate / 1000;
             }
 
-            s32 block = startOffset / self->mStrmInfo.blockSamples;
+            s32 block = offset / static_cast<s32>(mStrmInfo.blockSamples);
 
-            u16 yn1[16];
-            u16 yn2[16];
+            u16 yn1[STRM_CHANNEL_MAX];
+            u16 yn2[STRM_CHANNEL_MAX];
 
             if (!loader.ReadAdpcBlockData(yn1, yn2, block,
-                                          self->mStrmInfo.numChannels)) {
-                OSUnlockMutex(pMutex);
+                                          mStrmInfo.numChannels)) {
                 return false;
             }
 
-            for (int i = 0; i < self->mStrmInfo.numChannels; i++) {
-                // this-relative store addresses (this + 0x34*i + 0x860/0x862)
-                // match retail's stride-walk fan-out.
-                u8* pChannelBlock = reinterpret_cast<u8*>(self) + i * 0x34;
-                *reinterpret_cast<u16*>(pChannelBlock + 0x860) = yn1[i];
-                *reinterpret_cast<u16*>(pChannelBlock + 0x862) = yn2[i];
+            for (int i = 0; i < mStrmInfo.numChannels; i++) {
+                mChannels[i].adpcmParam.yn1 = yn1[i];
+                mChannels[i].adpcmParam.yn2 = yn2[i];
             }
         }
     }
 
     if (!SetupPlayer()) {
-        OSUnlockMutex(pMutex);
         return false;
     }
 
-    self->mPrepareCounter = 0;
-    for (int i = 0; i < self->mBufferBlockCountBase; i++) {
+    mPrepareCounter = 0;
+    for (int i = 0; i < mBufferBlockCountBase; i++) {
         UpdateLoadingBlockIndex();
-        self->mPrepareCounter++;
+        mPrepareCounter++;
 
-        if (self->mLoadFinishFlag) {
+        if (mLoadFinishFlag) {
             break;
         }
     }
 
-    if (self->mStrmInfo.numBlocks <= 2 && !self->mStrmInfo.loopFlag) {
-        SetLoopEndToZeroBuffer(self->mStrmInfo.numBlocks - 1);
+    if (mStrmInfo.numBlocks <= 2 && !mStrmInfo.loopFlag) {
+        SetLoopEndToZeroBuffer(mStrmInfo.numBlocks - 1);
     }
 
-    OSUnlockMutex(pMutex);
     return true;
 }
-
-// Retail DvdFileStream layout: the stream priority lives at +0x68 and the
-// locked header has no accessor that compiles to the inline store.
-struct DvdFileStreamRetailLayout {
-    u8 _pad0x0[0x68];
-    s32 priority; // at 0x68
-};
 
 bool StrmPlayer::LoadStreamData(ut::FileStream* pFileStream, int offset,
                                 u32 size, u32 blockSize, int blockIndex,
                                 bool needUpdateAdpcmLoop) {
-    // Downcast to DvdFileStream by walking the retail runtime type-info chain
-    // (DvdFileStream::typeInfo). Retail hoists
-    // the type-info address into a register before the null-check branch.
-    ut::DvdFileStream* pDvdStream;
-    const ut::detail::RuntimeTypeInfo* pDvdTypeInfo = &ut::DvdFileStream::typeInfo;
-    if (pFileStream != NULL &&
-        TypeInfoIsDerivedFrom(pFileStream->GetRuntimeTypeInfo(),
-                              pDvdTypeInfo)) {
-        pDvdStream = static_cast<ut::DvdFileStream*>(pFileStream);
-    } else {
-        pDvdStream = NULL;
-    }
+    ut::DvdFileStream* pDvdStream =
+        ut::DynamicCast<ut::DvdFileStream*>(pFileStream);
 
     if (pDvdStream != NULL) {
-        reinterpret_cast<DvdFileStreamRetailLayout*>(pDvdStream)->priority =
-            DVD_PRIO_HIGH;
+        pDvdStream->SetPriority(DVD_PRIO_HIGH);
     }
 
-    // Retail keeps the mutex address in a saved register (mr r3, r28 / bl
-    // OSUnlockMutex at every exit).
-    OSMutex* pMutex = &StrmPlayer::sLoadBufferMutex;
-    OSLockMutex(pMutex);
-    DCInvalidateRange(StrmPlayer::sLoadBuffer, 0x4000);
+    ut::AutoMutexLock lock(sLoadBufferMutex);
+    DCInvalidateRange(sLoadBuffer, LOAD_BUFFER_SIZE);
 
-    StrmPlayer* self = this;
+    u16 adpcmPredScale[STRM_CHANNEL_MAX];
+    s32 loadOffset = offset + mStrmInfo.blockHeaderOffset;
 
-    s32 streamOffset = offset + self->mStrmInfo.blockHeaderOffset;
-    // Separate working pointer into the shared load buffer (retail keeps the
-    // extern-array reference for Read and this pointer for the fan-out).
-    u8* pLoadBuf = StrmPlayer::sLoadBuffer;
-    u16 adpcmPredScale[16];
-    u16* pPredScale = adpcmPredScale;
-
-    DCInvalidateRange(StrmPlayer::sLoadBuffer, 0x4000);
-
-    // Loads arrive in groups of up to 2 channels per stream block; each group
-    // is read at streamOffset and fanned out to the channel buffers.
-    for (int block = 0; block < self->mChannelCount;) {
-        s32 blockCount = 2;
-        if (block + blockCount > self->mChannelCount) {
-            blockCount = self->mChannelCount - block;
+    for (int i = 0; i < mChannelCount;) {
+        int loadChannels = 2;
+        if (i + loadChannels > mChannelCount) {
+            loadChannels = mChannelCount - i;
         }
 
-        u32 readSize = blockSize * blockCount;
-        pFileStream->Seek(streamOffset, ut::FileStream::SEEK_ORIGIN_BEG);
-        if (pFileStream->Read(StrmPlayer::sLoadBuffer, readSize) != readSize) {
-            OSUnlockMutex(pMutex);
+        u32 loadSize = blockSize * loadChannels;
+        pFileStream->Seek(loadOffset, ut::FileStream::SEEK_ORIGIN_BEG);
+        if (pFileStream->Read(sLoadBuffer, loadSize) != loadSize) {
             return false;
         }
 
-        for (int ch = 0; ch < blockCount; ch++) {
+        for (int j = 0; j < loadChannels; j++) {
             if (needUpdateAdpcmLoop) {
-                pPredScale[block] = pLoadBuf[blockSize * ch];
+                adpcmPredScale[i] = sLoadBuffer[blockSize * j];
             }
 
-            u8* pDst = reinterpret_cast<u8*>(
-                           self->mChannels[block].bufferAddress) +
-                       self->mDataBlockSize * blockIndex;
-            std::memcpy(pDst, pLoadBuf + blockSize * ch, blockSize);
+            void* pDst = ut::AddOffsetToPtr(mChannels[i].bufferAddress,
+                                            mDataBlockSize * blockIndex);
+            std::memcpy(pDst, sLoadBuffer + blockSize * j, blockSize);
             DCFlushRange(pDst, blockSize);
 
-            block++;
+            i++;
         }
 
-        streamOffset += readSize;
+        loadOffset += loadSize;
     }
 
-    if (needUpdateAdpcmLoop && self->mStrmInfo.format == 3) {
-        for (int i = 0; i < self->mChannelCount && i < 16; i++) {
-            self->mChannels[i].mAdpcmLoopPredScale = pPredScale[i];
-        }
-
-        self->mValidAdpcmLoop = true;
+    if (needUpdateAdpcmLoop) {
+        SetAdpcmLoopContext(mChannelCount, adpcmPredScale);
     }
 
-    if (!self->mPreparedFlag) {
-        self->mPrepareCounter--;
-        if (self->mPrepareCounter == 0) {
-            self->mPreparedFlag = true;
+    if (!mPreparedFlag) {
+        if (--mPrepareCounter == 0) {
+            mPreparedFlag = true;
         }
     }
 
-    OSUnlockMutex(pMutex);
     return true;
 }
 
-bool StrmPlayer::AllocChannels(int channels, int voices) {
-    ut::AutoInterruptLock lock;
+// Reads the already-populated mStrmInfo and allocates the channel buffers
+// from the pool.
+bool StrmPlayer::SetupPlayer() {
 
-    for (int i = 0; i < channels; i++) {
-        void* pBuffer = mBufferPool->Alloc();
+    u32 poolBlockSize = mBufferPool->GetBlockSize();
 
-        if (pBuffer == NULL) {
-            for (int j = 0; j < i; j++) {
-                mBufferPool->Free(mChannels[j].bufferAddress);
-            }
-
-            return false;
-        }
-
-        mChannels[i].bufferAddress = pBuffer;
-    }
-
-    Voice* pVoice = VoiceManager::GetInstance().AllocVoice(
-        channels, voices, Voice::PRIORITY_MAX, VoiceCallbackFunc, this);
-
-    if (pVoice == NULL) {
-        for (int i = 0; i < channels; i++) {
-            mBufferPool->Free(mChannels[i].bufferAddress);
-        }
-
+    s32 blockIndex = 0;
+    u32 blockOffset = 0;
+    s32 loopCount = 0;
+    if (!CalcStartOffset(&blockIndex, &blockOffset, &loopCount)) {
         return false;
     }
 
-    mVoice = pVoice;
+    mDataBlockSize = mStrmInfo.blockSize;
+    s32 loopStartBlockIndex =
+        mStrmInfo.loopStart / mStrmInfo.blockSamples;
+    mLastBlockIndex = mStrmInfo.numBlocks - 1;
+    mLoopStartBlockIndex = loopStartBlockIndex;
+
+    if (mDataBlockSize > 0x2000) {
+        return false;
+    }
+
+    mBufferBlockCount = poolBlockSize / mDataBlockSize;
+    if (mBufferBlockCount < 4) {
+        return false;
+    }
+    if (mBufferBlockCount > 0x20) {
+        mBufferBlockCount = 0x20;
+    }
+
+    mBufferBlockCountBase = mBufferBlockCount - 1;
+    mChangeNumBlocks = mBufferBlockCountBase;
+
+    mPlayingDataBlockIndex = blockIndex;
+    mLoadingDataBlockIndex = blockIndex;
+    mLoadingBufferBlockIndex = 0;
+    mPlayingBufferBlockIndex = 0;
+
+    if (mNoRealtimeLoadFlag) {
+        mLoadingBufferBlockCount = mStrmInfo.numBlocks;
+    } else {
+        // Retail sizes the preload from mBufferBlockCount here.
+        s32 restBlocks =
+            (mLastBlockIndex - mBufferBlockCount) + 1;
+
+        s32 loadingCount = mBufferBlockCountBase;
+        if ((mBufferBlockCountBase + 1 - restBlocks) %
+                ((mLastBlockIndex - mLoopStartBlockIndex) + 1) ==
+            0) {
+            loadingCount = mBufferBlockCountBase + 1;
+        }
+
+        mLoadingBufferBlockCount = loadingCount;
+    }
+
+    mPlayingBufferBlockCount = mLoadingBufferBlockCount;
+
+    u32 level = OSDisableInterrupts();
+    if (!mBufferAllocFlag) {
+        int ok;
+        int i;
+        for (i = 0; i < mChannelCount; i++) {
+            void* pBuffer = mBufferPool->Alloc();
+            if (pBuffer == NULL) {
+                // Roll back the buffers granted so far.
+                int j;
+                for (j = 0; j < i; j++) {
+                    mBufferPool->Free(
+                        mChannels[j].bufferAddress);
+                    mChannels[j].bufferAddress = NULL;
+                }
+
+                ok = 0;
+                goto report;
+            }
+
+            mChannels[i].bufferAddress = pBuffer;
+        }
+
+        ok = 1;
+    report:
+        if (ok == 0) {
+            OSRestoreInterrupts(level);
+            return false;
+        }
+
+        mBufferAllocFlag = true;
+    }
+    OSRestoreInterrupts(level);
     return true;
 }
 
-void StrmPlayer::FreeChannels() {
-    ut::AutoInterruptLock lock;
+bool StrmPlayer::AllocVoices(int voices) {
+    StrmPlayer* self = this;
 
-    for (int i = 0; i < mChannelCount; i++) {
-        if (mChannels[i].bufferAddress != NULL) {
-            mBufferPool->Free(mChannels[i].bufferAddress);
+    // Retail uses a scope interrupt lock; the lock's scalarized mOldState
+    // member occupies the last callee-saved slot.
+    nw4r::ut::AutoInterruptLock lock;
 
-            mChannels[i].bufferAddress = NULL;
+    for (int i = 0; i < self->mTrackCount; i++) {
+        nw4r::snd::detail::StrmPlayer::StrmTrack* pTrack =
+            &self->mTracks[i];
+        if (pTrack->activeFlag) {
+            nw4r::snd::detail::Voice* pVoice =
+                nw4r::snd::detail::VoiceManager::GetInstance().AllocVoice(
+                    pTrack->info.channelCount, voices, 0xFF,
+                    &StrmPlayer::VoiceCallbackFunc,
+                    pTrack);
+
+            if (pVoice == NULL) {
+                // Allocation failed: free the voices already granted to
+                // earlier tracks and bail out.
+                for (int j = 0; j < i; j++) {
+                    nw4r::snd::detail::StrmPlayer::StrmTrack* pFreeTrack =
+                        &self->mTracks[j];
+                    if (pFreeTrack->voice != NULL) {
+                        pFreeTrack->voice->Free();
+                        pFreeTrack->voice = NULL;
+                    }
+                }
+
+                return false;
+            }
+
+            pTrack->voice = pVoice;
+            // Disable per-voice pitch modulation for streamed voices (see
+            // snd_Voice.cpp field_0xA1 pitch-modulation gate).
+            reinterpret_cast<nw4r::snd::detail::VoicePitchGateLayout*>(pVoice)
+                ->field_0xA1 = 1;
         }
     }
 
-    mChannelCount = 0;
-
-    if (mVoice != NULL) {
-        mVoice->Free();
-        mVoice = NULL;
-    }
+    return true;
 }
 
 void StrmPlayer::Update() {
@@ -842,7 +774,7 @@ void StrmPlayer::Update() {
     // When the stream is not started the scan is skipped but processing
     // continues below (no early return).
     if (self->mStartedFlag) {
-        StrmPlayer::PlayerTrack* pTrack = self->mTracks;
+        StrmPlayer::StrmTrack* pTrack = self->mTracks;
         for (int i = 0; i < self->mTrackCount; i++) {
             if (pTrack->activeFlag && pTrack->voice == NULL) {
                 Stop();
@@ -864,9 +796,105 @@ void StrmPlayer::Update() {
     }
 
     for (int i = 0; i < self->mTrackCount; i++) {
-        UpdateVoiceParams__Q44nw4r3snd6detail10StrmPlayerFPQ54nw4r3snd6detail10StrmPlayer9StrmTrack(
-            this, &self->mTracks[i]);
+        UpdateVoiceParams(&self->mTracks[i]);
     }
+}
+
+void StrmPlayer::UpdateVoiceParams(StrmTrack* pTrack) {
+    if (!pTrack->activeFlag) {
+        return;
+    }
+
+    StrmPlayer* self = this;
+
+    // Per-track mix, the nw4r detail idiom: seed accumulators from 1.0f/0.0f
+    // and fold in each component. The u8 (file volume byte) and s32
+    // (pan - 63/64) -> f32 conversions are MWCC-native 2^52-magic sequences
+    // that pool into this unit's .sdata2, matching the retail pool exactly.
+    f32 volume = 1.0f;
+    volume *= self->GetVolume();
+    volume *= pTrack->info.volume / 127.0f;
+    volume *= pTrack->volume;
+
+    f32 pitch = 1.0f;
+    pitch *= self->GetPitch();
+
+    f32 pan = 0.0f;
+    pan += self->GetPan();
+    // Pan bytes 0/1 select the hard-left path (retail keeps it as the
+    // fall-through branch of the inverted test).
+    if (pTrack->info.pan <= 1) {
+        pan += (pTrack->info.pan - 63) / 63.0f;
+    } else {
+        pan += (pTrack->info.pan - 64) / 63.0f;
+    }
+    pan += pTrack->pan;
+
+    f32 surroundPan = 0.0f;
+    surroundPan += self->GetSurroundPan();
+
+    f32 lpfFreq = 1.0f;
+    lpfFreq += self->GetLpfFreq();
+
+    f32 biquadValue = self->GetBiquadFilterValue();
+    u8 remoteFilter = self->GetRemoteFilter();
+    u8 biquadType = self->GetBiquadFilterType();
+
+    f32 mainSend = 0.0f;
+    mainSend += self->GetMainSend();
+
+    f32 fxSend[nw4r::snd::AUX_BUS_NUM];
+    for (int i = 0; i < nw4r::snd::AUX_BUS_NUM; i++) {
+        fxSend[i] = 0.0f;
+        fxSend[i] += self->GetFxSend(static_cast<nw4r::snd::AuxBus>(i));
+    }
+
+    f32 remoteOutVolume[WPAD_MAX_CONTROLLERS];
+    f32 remoteSend[WPAD_MAX_CONTROLLERS];
+    f32 remoteFxSend[WPAD_MAX_CONTROLLERS];
+    for (int i = 0; i < WPAD_MAX_CONTROLLERS; i++) {
+        remoteOutVolume[i] = self->GetRemoteOutVolume(i);
+
+        remoteSend[i] = 0.0f;
+        remoteSend[i] += self->GetRemoteSend(i);
+
+        remoteFxSend[i] = 0.0f;
+        remoteFxSend[i] += self->GetRemoteFxSend(i);
+    }
+
+    // The voice cursor is declared before the interrupt level so MWCC
+    // creates (and colors) it first.
+    nw4r::snd::detail::Voice* pVoice;
+
+    u32 level = OSDisableInterrupts();
+    pVoice = pTrack->voice;
+    if (pVoice != NULL) {
+        pVoice->SetVolume(volume);
+        pVoice->SetPitch(pitch);
+        pVoice->SetPan(pan);
+        pVoice->SetSurroundPan(surroundPan);
+        pVoice->SetLpfFreq(lpfFreq);
+        pVoice->SetBiquadFilter(biquadType, biquadValue);
+        pVoice->SetRemoteFilter(remoteFilter);
+        pVoice->SetOutputLine(self->GetOutputLine());
+        pVoice->SetMainOutVolume(self->GetMainOutVolume());
+        pVoice->SetMainSend(mainSend);
+
+        for (int i = 0; i < nw4r::snd::AUX_BUS_NUM; i++) {
+            pVoice->SetFxSend(static_cast<nw4r::snd::AuxBus>(i), fxSend[i]);
+        }
+
+        for (int i = 0; i < WPAD_MAX_CONTROLLERS; i++) {
+            pVoice->SetRemoteOutVolume(i, remoteOutVolume[i]);
+            pVoice->SetRemoteSend(i, remoteSend[i]);
+            pVoice->SetRemoteFxSend(i, remoteFxSend[i]);
+        }
+
+        for (int i = 0; i < self->mVoiceOutCount; i++) {
+            pVoice->SetVoiceOutParam(i, self->GetVoiceOutParam(i));
+        }
+    }
+    OSRestoreInterrupts(level);
 }
 
 void StrmPlayer::UpdateBuffer() {
@@ -925,12 +953,12 @@ void StrmPlayer::UpdateLoopAddress(u32 startSample, u32 endSample) {
 
     // Field flags go through a walking track pointer; the channel-index
     // lookup walks a raw byte pointer from the player base -- each track's
-    // fileInfo.channelIndex lives at player + 0xB88 + 0x38*i (track array at
+    // info.channelIndex lives at player + 0xB88 + 0x38*i (track array at
     // 0xB78 + fileInfo offset 0x10), matching retail's second induction
     // register and folded load displacement.
     // Declaration order drives MWCC's callee-saved coloring.
-    StrmPlayerChannel* pChannel;
-    StrmPlayer::PlayerTrack* pTrackField;
+    StrmChannel* pChannel;
+    StrmPlayer::StrmTrack* pTrackField;
     u8* pIdxWalk;
     int i;
     Voice* pVoice;
@@ -940,7 +968,7 @@ void StrmPlayer::UpdateLoopAddress(u32 startSample, u32 endSample) {
     pIdxWalk = reinterpret_cast<u8*>(self);
 
     for (i = 0; i < self->mTrackCount;
-         pTrackField++, pIdxWalk += sizeof(StrmPlayer::PlayerTrack), i++) {
+         pTrackField++, pIdxWalk += sizeof(StrmTrack), i++) {
         if (!pTrackField->activeFlag) {
             continue;
         }
@@ -950,14 +978,14 @@ void StrmPlayer::UpdateLoopAddress(u32 startSample, u32 endSample) {
             continue;
         }
 
-        for (j = 0; j < pTrackField->fileInfo.channelCount; j++) {
+        for (j = 0; j < pTrackField->info.channelCount; j++) {
             // Per-channel record; channels beyond the first two or with an
             // out-of-range channel index resolve to NULL (the buffer address
             // is still loaded through the null pointer, as in retail).
             if (j >= 2) {
                 pChannel = NULL;
             } else {
-                // mTracks[i].fileInfo.channelIndex[j]
+                // mTracks[i].info.channelIndex[j]
                 int channelIndex = pIdxWalk[0xB88 + j];
                 if (channelIndex >= 16) {
                     pChannel = NULL;
@@ -1014,7 +1042,7 @@ void StrmPlayer::UpdatePlayingBlockIndex() {
         if (!self->mSkipUpdateAdpcmLoop && self->mValidAdpcmLoop) {
             // Walking track pointer; declaration order drives MWCC's
             // callee-saved coloring.
-            StrmPlayer::PlayerTrack* pTrack = self->mTracks;
+            StrmPlayer::StrmTrack* pTrack = self->mTracks;
             for (int i = 0; i < self->mTrackCount; pTrack++, i++) {
             if (!pTrack->activeFlag || pTrack->voice == NULL) {
                 continue;
@@ -1027,17 +1055,17 @@ void StrmPlayer::UpdatePlayingBlockIndex() {
 
             u32 level = OSDisableInterrupts();
 
-            for (int j = 0; j < pTrack->fileInfo.channelCount; j++) {
+            for (int j = 0; j < pTrack->info.channelCount; j++) {
                 // Channels beyond the first two or with an out-of-range
                 // channel index resolve to NULL; retail still loads the
                 // pred-scale through the (null) pointer.
-                StrmPlayerChannel* pChannel;
+                StrmChannel* pChannel;
                 if (j >= 2) {
                     pChannel = NULL;
                 } else {
                     // Signed local: retail compares channelIndex >= 16 with
                     // a signed cmpi (see AxVoice.cpp IsAdpcm note).
-                    s32 channelIndex = pTrack->fileInfo.channelIndex[j];
+                    s32 channelIndex = pTrack->info.channelIndex[j];
                     if (channelIndex >= 16) {
                         pChannel = NULL;
                     } else {
@@ -1046,7 +1074,7 @@ void StrmPlayer::UpdatePlayingBlockIndex() {
                 }
 
                 AdpcmLoopParam loopParam;
-                loopParam.loop_pred_scale = pChannel->mAdpcmLoopPredScale;
+                loopParam.loop_pred_scale = pChannel->adpcmPredScale;
                 loopParam.loop_yn1 = 0;
                 loopParam.loop_yn2 = 0;
 
@@ -1088,7 +1116,7 @@ void StrmPlayer::UpdateDataLoopAddress(s32 endBlock) {
 
         if (static_cast<s32>(self->mStrmInfo.format) == 3) {
             // Refresh the ADPCM loop context of every streaming voice.
-            StrmPlayer::PlayerTrack* pTrack = self->mTracks;
+            StrmPlayer::StrmTrack* pTrack = self->mTracks;
             for (int i = 0; i < self->mTrackCount; pTrack++, i++) {
                 if (!pTrack->activeFlag) {
                     continue;
@@ -1102,18 +1130,18 @@ void StrmPlayer::UpdateDataLoopAddress(s32 endBlock) {
                 if (pVoice->GetFormat() == 3) {
                     pVoice->SetVoiceType(AxVoice::VOICE_TYPE_NORMAL);
 
-                    for (int j = 0; j < pTrack->fileInfo.channelCount;
+                    for (int j = 0; j < pTrack->info.channelCount;
                          j++) {
                         // Channels beyond the first two or with an
                         // out-of-range channel index resolve to NULL; the
                         // member offset of loopParam is still folded into
                         // the (null) pointer.
-                        StrmPlayerChannel* pChannel;
+                        StrmChannel* pChannel;
                         if (j >= 2) {
                             pChannel = NULL;
                         } else {
                             s32 channelIndex =
-                                pTrack->fileInfo.channelIndex[j];
+                                pTrack->info.channelIndex[j];
                             if (channelIndex >= 16) {
                                 pChannel = NULL;
                             } else {
@@ -1123,7 +1151,7 @@ void StrmPlayer::UpdateDataLoopAddress(s32 endBlock) {
                         }
 
                         pVoice->SetAdpcmLoop(j,
-                                             &pChannel->adpcm.loopParam);
+                                             &pChannel->adpcmLoopParam);
                     }
                 }
             }
@@ -1147,7 +1175,7 @@ void StrmPlayer::SetLoopEndToZeroBuffer(int endBlock) {
 
     u32 level = OSDisableInterrupts();
 
-    StrmPlayer::PlayerTrack* pTrack = self->mTracks;
+    StrmPlayer::StrmTrack* pTrack = self->mTracks;
     for (int i = 0; i < self->mTrackCount; pTrack++, i++) {
         if (!pTrack->activeFlag) {
             continue;
@@ -1158,15 +1186,15 @@ void StrmPlayer::SetLoopEndToZeroBuffer(int endBlock) {
             continue;
         }
 
-        for (int j = 0; j < pTrack->fileInfo.channelCount; j++) {
+        for (int j = 0; j < pTrack->info.channelCount; j++) {
             // Channels beyond the first two or with an out-of-range channel
             // index resolve to NULL; retail still loads the buffer address
             // through the (null) pointer.
-            StrmPlayerChannel* pChannel;
+            StrmChannel* pChannel;
             if (j >= 2) {
                 pChannel = NULL;
             } else {
-                int channelIndex = pTrack->fileInfo.channelIndex[j];
+                int channelIndex = pTrack->info.channelIndex[j];
                 if (channelIndex >= 16) {
                     pChannel = NULL;
                 } else {
@@ -1353,7 +1381,7 @@ void StrmPlayer::VoiceCallbackFunc(Voice* pDropVoice,
                                    void* pCallbackArg) {
     // The voice manager passes the owning StrmTrack (not the player) as the
     // callback argument; dropping the voice clears track->voice (+0x4).
-    StrmPlayer::PlayerTrack* pTrack = static_cast<StrmPlayer::PlayerTrack*>(pCallbackArg);
+    StrmPlayer::StrmTrack* pTrack = static_cast<StrmPlayer::StrmTrack*>(pCallbackArg);
     ut::AutoInterruptLock lock;
 
     switch (status) {
@@ -1377,15 +1405,38 @@ void StrmPlayer::VoiceCallbackFunc(Voice* pDropVoice,
 }
 
 void StrmPlayer::SetAdpcmLoopContext(int channels, u16* pPredScale) {
-    if (mStrmInfo.format != WaveFile::FORMAT_ADPCM) {
+    if (mStrmInfo.format != SAMPLE_FORMAT_DSP_ADPCM) {
         return;
     }
 
-    for (int i = 0; i < channels && i < CHANNEL_MAX; i++) {
-        mChannels[i].mAdpcmLoopPredScale = pPredScale[i];
+    for (int i = 0; i < channels && i < STRM_CHANNEL_MAX; i++) {
+        mChannels[i].adpcmPredScale = pPredScale[i];
     }
 
     mValidAdpcmLoop = true;
+}
+
+// Sets the volume of every player track selected by the bit mask.
+void StrmPlayer::SetTrackVolume(u32 trackFlags, f32 volume) {
+    ut::AutoInterruptLock lock;
+
+    for (int i = 0; i < mTrackCount && trackFlags != 0; i++) {
+        if (trackFlags & 1) {
+            mTracks[i].volume = volume;
+        }
+
+        trackFlags >>= 1;
+    }
+}
+
+StrmPlayer::StrmTrack* StrmPlayer::GetPlayerTrack(int index) {
+    if (index > 7) {
+        return NULL;
+    }
+
+    // mTracks is at retail offset +0xB78; see layout-mirror note above.
+    StrmPlayer* self = this;
+    return reinterpret_cast<StrmTrack*>(&self->mTracks[index]);
 }
 
 StrmPlayer::StrmHeaderLoadTask::StrmHeaderLoadTask()
@@ -1478,329 +1529,4 @@ void StrmPlayer::StrmDataLoadTask::OnCancel() {
 } // namespace snd
 } // namespace nw4r
 
-using nw4r::snd::detail::StrmPlayer;
-
-bool StrmPlayer::AllocVoices(int voices) {
-    StrmPlayer* self = this;
-
-    // Retail uses a scope interrupt lock; the lock's scalarized mOldState
-    // member occupies the last callee-saved slot.
-    nw4r::ut::AutoInterruptLock lock;
-
-    for (int i = 0; i < self->mTrackCount; i++) {
-        nw4r::snd::detail::StrmPlayer::PlayerTrack* pTrack =
-            &self->mTracks[i];
-        if (pTrack->activeFlag) {
-            nw4r::snd::detail::Voice* pVoice =
-                nw4r::snd::detail::VoiceManager::GetInstance().AllocVoice(
-                    pTrack->fileInfo.channelCount, voices, 0xFF,
-                    &StrmPlayer::VoiceCallbackFunc,
-                    pTrack);
-
-            if (pVoice == NULL) {
-                // Allocation failed: free the voices already granted to
-                // earlier tracks and bail out.
-                for (int j = 0; j < i; j++) {
-                    nw4r::snd::detail::StrmPlayer::PlayerTrack* pFreeTrack =
-                        &self->mTracks[j];
-                    if (pFreeTrack->voice != NULL) {
-                        pFreeTrack->voice->Free();
-                        pFreeTrack->voice = NULL;
-                    }
-                }
-
-                return false;
-            }
-
-            pTrack->voice = pVoice;
-            // Disable per-voice pitch modulation for streamed voices (see
-            // snd_Voice.cpp field_0xA1 pitch-modulation gate).
-            reinterpret_cast<nw4r::snd::detail::VoicePitchGateLayout*>(pVoice)
-                ->field_0xA1 = 1;
-        }
-    }
-
-    return true;
-}
-// Reads the already-populated mStrmInfo and allocates the channel buffers
-// from the pool.
-bool StrmPlayer::SetupPlayer() {
-
-    u32 poolBlockSize = mBufferPool->GetBlockSize();
-
-    s32 blockIndex = 0;
-    u32 blockOffset = 0;
-    s32 loopCount = 0;
-    if (!CalcStartOffset(&blockIndex, &blockOffset, &loopCount)) {
-        return false;
-    }
-
-    mDataBlockSize = mStrmInfo.blockSize;
-    s32 loopStartBlockIndex =
-        mStrmInfo.loopStart / mStrmInfo.blockSamples;
-    mLastBlockIndex = mStrmInfo.numBlocks - 1;
-    mLoopStartBlockIndex = loopStartBlockIndex;
-
-    if (mDataBlockSize > 0x2000) {
-        return false;
-    }
-
-    mBufferBlockCount = poolBlockSize / mDataBlockSize;
-    if (mBufferBlockCount < 4) {
-        return false;
-    }
-    if (mBufferBlockCount > 0x20) {
-        mBufferBlockCount = 0x20;
-    }
-
-    mBufferBlockCountBase = mBufferBlockCount - 1;
-    mChangeNumBlocks = mBufferBlockCountBase;
-
-    mPlayingDataBlockIndex = blockIndex;
-    mLoadingDataBlockIndex = blockIndex;
-    mLoadingBufferBlockIndex = 0;
-    mPlayingBufferBlockIndex = 0;
-
-    if (mNoRealtimeLoadFlag) {
-        mLoadingBufferBlockCount = mStrmInfo.numBlocks;
-    } else {
-        // Retail sizes the preload from mBufferBlockCount here.
-        s32 restBlocks =
-            (mLastBlockIndex - mBufferBlockCount) + 1;
-
-        s32 loadingCount = mBufferBlockCountBase;
-        if ((mBufferBlockCountBase + 1 - restBlocks) %
-                ((mLastBlockIndex - mLoopStartBlockIndex) + 1) ==
-            0) {
-            loadingCount = mBufferBlockCountBase + 1;
-        }
-
-        mLoadingBufferBlockCount = loadingCount;
-    }
-
-    mPlayingBufferBlockCount = mLoadingBufferBlockCount;
-
-    u32 level = OSDisableInterrupts();
-    if (!mBufferAllocFlag) {
-        int ok;
-        int i;
-        for (i = 0; i < mChannelCount; i++) {
-            void* pBuffer = mBufferPool->Alloc();
-            if (pBuffer == NULL) {
-                // Roll back the buffers granted so far.
-                int j;
-                for (j = 0; j < i; j++) {
-                    mBufferPool->Free(
-                        mChannels[j].bufferAddress);
-                    mChannels[j].bufferAddress = NULL;
-                }
-
-                ok = 0;
-                goto report;
-            }
-
-            mChannels[i].bufferAddress = pBuffer;
-        }
-
-        ok = 1;
-    report:
-        if (ok == 0) {
-            OSRestoreInterrupts(level);
-            return false;
-        }
-
-        mBufferAllocFlag = true;
-    }
-    OSRestoreInterrupts(level);
-    return true;
-}
-
-// Retail 4-argument StrmPlayer::Setup(StrmBufferPool*, int, u16, int) is a
-// member, but the stale header declares only the 1-argument overload; emit
-// the retail symbol as a free function (same ABI).
-// Retail 4-argument StrmPlayer::Setup(StrmBufferPool*, int, u16, int).
-int StrmPlayer::Setup(StrmBufferPool* pBufferPool, int channels, u16 trackMask,
-                      int voices) {
-    StrmPlayer* self = this;
-
-    SoundThread::AutoLock lock;
-
-    if (self->mSetupFlag) {
-        // Tear down any active playback first (Shutdown inlines the virtual
-        // Stop plus the task-pool release under its own AutoLock).
-        Shutdown();
-    }
-
-    InitParam();
-
-    self->mChannelCount = channels > 16 ? 16 : channels;
-
-    // Enable one player-track slot per set bit in the mask (max 8 slots).
-    int count = 0;
-    u32 mask = trackMask;
-    while (mask != 0) {
-        if (mask & 1) {
-            if (count >= 8) {
-                break;
-            }
-            self->mTracks[count].activeFlag = true;
-        }
-
-        mask >>= 1;
-        count++;
-    }
-
-    int trackCount = count > 8 ? 8 : count;
-    self->mTrackCount = trackCount;
-
-    if (trackCount == 0) {
-        return 2;
-    }
-
-    self->mVoiceOutCount = voices;
-    self->mBufferPool = pBufferPool;
-
-    u32 level = OSDisableInterrupts();
-
-    if (self->mChannelCount > 0) {
-        // Allocate one buffer per channel; on failure release every buffer
-        // allocated so far and report error code 1.
-        int ok;
-        int i = 0;
-        for (; i < self->mChannelCount; i++) {
-            void* pBuffer = self->mBufferPool->Alloc();
-            if (pBuffer == NULL) {
-                for (int j = 0; j < i; j++) {
-                    self->mBufferPool->Free(
-                        self->mChannels[j].bufferAddress);
-                    self->mChannels[j].bufferAddress = NULL;
-                }
-
-                ok = 0;
-                goto report;
-            }
-
-            self->mChannels[i].bufferAddress = pBuffer;
-        }
-
-        ok = 1;
-
-    report:
-        if (ok == 0) {
-            OSRestoreInterrupts(level);
-            return 1;
-        }
-
-        self->mBufferAllocFlag = true;
-    }
-
-    OSRestoreInterrupts(level);
-
-    self->mSetupFlag = true;
-
-    return 0;
-}
-
-// Retail UpdateVoiceParams(StrmPlayer::StrmTrack*) is a StrmPlayer member, but
-// the stale header has no declaration for it; emit the retail mangled symbol
-// as a free function (r3 = this, r4 = track).
-extern "C" void UpdateVoiceParams__Q44nw4r3snd6detail10StrmPlayerFPQ54nw4r3snd6detail10StrmPlayer9StrmTrack(
-    StrmPlayer* pStrmPlayer,
-    nw4r::snd::detail::StrmPlayer::PlayerTrack* pTrack) {
-    if (!pTrack->activeFlag) {
-        return;
-    }
-
-    StrmPlayer* self = pStrmPlayer;
-
-    // Per-track mix, the nw4r detail idiom: seed accumulators from 1.0f/0.0f
-    // and fold in each component. The u8 (file volume byte) and s32
-    // (pan - 63/64) -> f32 conversions are MWCC-native 2^52-magic sequences
-    // that pool into this unit's .sdata2, matching the retail pool exactly.
-    f32 volume = 1.0f;
-    volume *= self->GetVolume();
-    volume *= pTrack->fileInfo.volume / 127.0f;
-    volume *= pTrack->volume;
-
-    f32 pitch = 1.0f;
-    pitch *= self->GetPitch();
-
-    f32 pan = 0.0f;
-    pan += self->GetPan();
-    // Pan bytes 0/1 select the hard-left path (retail keeps it as the
-    // fall-through branch of the inverted test).
-    if (pTrack->fileInfo.pan <= 1) {
-        pan += (pTrack->fileInfo.pan - 63) / 63.0f;
-    } else {
-        pan += (pTrack->fileInfo.pan - 64) / 63.0f;
-    }
-    pan += pTrack->field_0x34;
-
-    f32 surroundPan = 0.0f;
-    surroundPan += self->GetSurroundPan();
-
-    f32 lpfFreq = 1.0f;
-    lpfFreq += self->GetLpfFreq();
-
-    f32 biquadValue = self->GetBiquadFilterValue();
-    u8 remoteFilter = self->GetRemoteFilter();
-    u8 biquadType = self->GetBiquadFilterType();
-
-    f32 mainSend = 0.0f;
-    mainSend += self->GetMainSend();
-
-    f32 fxSend[nw4r::snd::AUX_BUS_NUM];
-    for (int i = 0; i < nw4r::snd::AUX_BUS_NUM; i++) {
-        fxSend[i] = 0.0f;
-        fxSend[i] += pStrmPlayer->GetFxSend(static_cast<nw4r::snd::AuxBus>(i));
-    }
-
-    f32 remoteOutVolume[WPAD_MAX_CONTROLLERS];
-    f32 remoteSend[WPAD_MAX_CONTROLLERS];
-    f32 remoteFxSend[WPAD_MAX_CONTROLLERS];
-    for (int i = 0; i < WPAD_MAX_CONTROLLERS; i++) {
-        remoteOutVolume[i] = pStrmPlayer->GetRemoteOutVolume(i);
-
-        remoteSend[i] = 0.0f;
-        remoteSend[i] += pStrmPlayer->GetRemoteSend(i);
-
-        remoteFxSend[i] = 0.0f;
-        remoteFxSend[i] += pStrmPlayer->GetRemoteFxSend(i);
-    }
-
-    // The voice cursor is declared before the interrupt level so MWCC
-    // creates (and colors) it first.
-    nw4r::snd::detail::Voice* pVoice;
-
-    u32 level = OSDisableInterrupts();
-    pVoice = pTrack->voice;
-    if (pVoice != NULL) {
-        pVoice->SetVolume(volume);
-        pVoice->SetPitch(pitch);
-        pVoice->SetPan(pan);
-        pVoice->SetSurroundPan(surroundPan);
-        pVoice->SetLpfFreq(lpfFreq);
-        pVoice->SetBiquadFilter(biquadType, biquadValue);
-        pVoice->SetRemoteFilter(remoteFilter);
-        pVoice->SetOutputLine(self->GetOutputLine());
-        pVoice->SetMainOutVolume(self->GetMainOutVolume());
-        pVoice->SetMainSend(mainSend);
-
-        for (int i = 0; i < nw4r::snd::AUX_BUS_NUM; i++) {
-            pVoice->SetFxSend(static_cast<nw4r::snd::AuxBus>(i), fxSend[i]);
-        }
-
-        for (int i = 0; i < WPAD_MAX_CONTROLLERS; i++) {
-            pVoice->SetRemoteOutVolume(i, remoteOutVolume[i]);
-            pVoice->SetRemoteSend(i, remoteSend[i]);
-            pVoice->SetRemoteFxSend(i, remoteFxSend[i]);
-        }
-
-        for (int i = 0; i < self->mVoiceOutCount; i++) {
-            pVoice->SetVoiceOutParam(i, self->GetVoiceOutParam(i));
-        }
-    }
-    OSRestoreInterrupts(level);
-}
 unsigned char absorb_pad_snd_StrmPlayer_sbss_4[4];
-

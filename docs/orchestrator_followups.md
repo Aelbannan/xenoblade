@@ -1712,3 +1712,11 @@ once `arrow->SetVisible(false)` follows `arrow->SetVisible(true)`), our `detail:
 retail has none. The `if (v) |= else &=` SetBit form removes the nops but regresses everything else.
 The same SetVisible conversion was a clean win in CFloorMap (smaller functions). Open question: the
 retail nw4r SetBit shape for this compiler, or Monolith's own visibility helper in CMenuEnemyState.
+
+## 2026-12-11 — snd_StrmPlayer InitParam .sdata2 label externs (kept)
+
+Retail snd_StrmPlayer .sdata2 pool is [0.0f, 2^52 s, 2^52 u, 1.0f, 127.0f, 63.0f]: a dead-stripped
+function ahead of InitParam materialized 0.0f and both int->float magics first. With literals in
+InitParam the compiler builds [1.0, 0.0, 127, 63, u, s] (◇). Retail-faithful choice: keep InitParam
+referencing the two pool slots by name (`lbl_eu_8066A060`/`lbl_eu_8066A078`, MWCC_PATTERNS §1k
+lever) until the stripped function is reconstructed with evidence; all other float helper shims removed.

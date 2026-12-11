@@ -1689,3 +1689,14 @@ order differs. Spelling the clamp with the extern label raises the label counter
 The function stays on its old shape until the TU's .sdata2 pool order is
 reproduced from real literals. After that, convert every `lbl_eu_80668904` use
 to `0.0f` in one change.
+
+## CfGameManager hand-written CfObjectImpl* ctors (2026-12-11)
+
+`__ct__80080254/80080338/800814BC/800815A4/80081B80` are the real `CfObjectImplWalker/Pc/Npc/Obj/Ene`
+ctors (final vptrs prove it). Replacing the Npc one with `new (CfRes_getHeapHandle()) cf::CfObjectImplNpc()`
+plus the header's inline ctor makes MWCC emit a byte-exact `__ct__Q22cf15CfObjectImplNpcFv` at the retail
+spot, but the callers sit inside the file's `#pragma dont_inline on` region (3266-4881), so
+`operator new(size, handle)` becomes an out-of-line `__nw__FUlUl` call where retail calls `allocate`
+directly. Turning inlining back on for the callers inlines the ctor too. The region itself is an
+approximation; settle how retail kept getInstance/ctors out of line but `operator new` inline before
+converting these (then rename the five symbols to their mangled names).

@@ -39,7 +39,7 @@ void updateChainCombo(cf::CChainCombo* self, cf::CfObjectActor* actor) {
     } else if (oldArtsType == 8) {
         changed = false;
     } else {
-        changed = oldArtsType != newArtsType;
+        changed = newArtsType != oldArtsType;
     }
     if (changed) {
         self->mComboCount = 0;

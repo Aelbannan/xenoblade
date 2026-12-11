@@ -70,24 +70,24 @@ bool StrmFileReader::ReadStrmInfo(StrmInfo* pStrmInfo) const {
     const StrmFile::StrmDataInfo* pStrmData =
         Util::GetDataRefAddress0(*pRef, pRef);
 
-    // File format tag -> runtime StrmInfo format id (SampleFormat).
+    // File format tag -> runtime StrmInfo sample format.
     // Retail lowers this as a signed-range comparison BST.
-    int format;
+    SampleFormat format;
     switch (pStrmData->format) {
     case 2:
-        format = 3;
+        format = SAMPLE_FORMAT_DSP_ADPCM;
         break;
     case 1:
-        format = 1;
+        format = SAMPLE_FORMAT_PCM_S16;
         break;
     case 0:
-        format = 2;
+        format = SAMPLE_FORMAT_PCM_S8;
         break;
     default:
-        format = 3;
+        format = SAMPLE_FORMAT_DSP_ADPCM;
         break;
     }
-    pStrmInfo->format = format;
+    pStrmInfo->sampleFormat = format;
 
     pStrmInfo->loopFlag = pStrmData->loopFlag != 0;
     pStrmInfo->numChannels = pStrmData->numChannels;

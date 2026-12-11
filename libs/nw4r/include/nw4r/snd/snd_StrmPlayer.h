@@ -88,7 +88,16 @@ public:
     StrmTrack* GetPlayerTrack(int index);
 
     void Update();
+    static u32 GetSampleByByte(u32 byte, SampleFormat format);
+
+    bool IsAdpcm() const {
+        return mStrmInfo.sampleFormat == SAMPLE_FORMAT_DSP_ADPCM;
+    }
+
+    bool AllocStrmBuffers();
+    void FreeStrmBuffers();
     bool AllocVoices(int voices);
+    void FreeVoices();
 
 public:
     /******************************************************************************
@@ -138,6 +147,7 @@ private:
     static const int LOAD_BUFFER_SIZE = 0x4000;
     static const int STRM_CHANNEL_MAX = 16;
     static const int STRM_CHANNEL_NUM_PER_TRACK = 2;
+    static const int STRM_TRACK_MAX = 8;
 
 private:
     bool LoadHeader(ut::FileStream* pFileStream, StartOffsetType offsetType,
@@ -230,7 +240,7 @@ public:
     s32 mVoiceOutCount; // at 0x834
 
     StrmChannel mChannels[STRM_CHANNEL_MAX]; // at 0x838
-    StrmTrack mTracks[8];                    // at 0xB78
+    StrmTrack mTracks[STRM_TRACK_MAX];       // at 0xB78
 
     static u8 sLoadBuffer[LOAD_BUFFER_SIZE];
     static OSMutex sLoadBufferMutex;

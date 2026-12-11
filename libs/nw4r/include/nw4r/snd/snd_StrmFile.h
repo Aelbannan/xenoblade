@@ -109,7 +109,7 @@ struct StrmInfo {
 class StrmFileReader {
 public:
     struct StrmInfo {
-        int format;               // at 0x0
+        SampleFormat sampleFormat; // at 0x0
         u8 loopFlag;              // at 0x4
         int numChannels;          // at 0x8
         int sampleRate;           // at 0xC

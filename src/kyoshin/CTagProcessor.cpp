@@ -1977,7 +1977,19 @@ finish:
     return -1;
 }
 
-extern "C" void TagProcPumpSEMessage(){}
+// SE variant of TagProcPumpMessage: returns 3 when no tag is pending,
+// otherwise steps until a code <= 4 comes back.
+extern "C" int TagProcPumpSEMessage(nw4r::lyt::AnimTransform* tag, nw4r::lyt::Pane* pane) {
+    CTagProcMsg* msg = (CTagProcMsg*)tag;
+    const u16* p = &msg->buf[msg->field_810];
+    if (p[2] == 0)
+        return 3;
+    u32 r;
+    do {
+        r = (u32)TagProcStepSEMessage(tag, pane);
+    } while (r > 4);
+    return (int)r;
+}
 
 // Talk-open hook: reset the message text pane's string buffer (free the old
 // buffer, allocate a fresh 1024-char one), advance the tag-proc write position,

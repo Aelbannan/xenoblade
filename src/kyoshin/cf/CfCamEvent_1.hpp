@@ -1372,7 +1372,6 @@ extern "C" void CamEvtSolveAimPair(ml::CVec3* out1, ml::CVec3* out2, CamCamSrc* 
                                CamCamSrc* b, ml::CVec3* v1, ml::CVec3* v2,
                                u16 c1, u16 c2, u8 s0, u8 s1);
 u32   CfRes_getAllocHandle(void);
-extern "C" void  func_80240878(u8* p);
 using nw4r::math::SinFIdx;
 extern "C" void VecMath_CatmullRom(f32* out, CfCamEventElem* a, CfCamEventElem* b,
                               CfCamEventElem* c, CfCamEventElem* d, f32 t);

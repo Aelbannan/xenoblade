@@ -32,6 +32,11 @@ void ScnCamTurnAim(void* obj, ml::CVec3* pos);
 
 // One easing/pulse channel driven by MapFxStepPulseChannel (0x3C bytes).
 struct MapFxChannel {
+    MapFxChannel() {
+        field_00 = 0.0f;
+        field_18 = 0;
+        field_2c = 0.0f;
+    }
     float field_00;   // +0x00 playback time
     float field_04;   // +0x04 wobble accumulator
     float field_08;   // +0x08 amplitude
@@ -53,11 +58,11 @@ struct MapFxChannel {
 // Container updated by MapFxStepMenuChannels: two pairs of channels feeding the
 // position vectors at +0x170/+0x17C.
 struct MenuFxObj {
+    MenuFxObj();
     u8 field_00;           // +0x00 active flag
     u8 _01[3];
     u32 field_04;          // +0x04 live counter (from sMapFxAllocCounter)
-    MapFxChannel fx[3];    // +0x08 primary channels (8/0x44/0x80)
-    MapFxChannel fx2[3];   // +0xBC secondary channels (0xBC/0xF8/0x134)
+    MapFxChannel fx[6];    // +0x08 primary 0-2 (8/0x44/0x80), secondary 3-5 (0xBC/0xF8/0x134)
     ml::CVec3 pos;         // +0x170
     ml::CVec3 pos2;        // +0x17C
 };
@@ -84,5 +89,12 @@ struct MapPointEntry;
 
 // C++-linkage helpers owned by kyoshin/code_802405F4.
 void MenuFx_ClearSlotFlags(u8* base);
+
+// The eight landmark FX entries owned by CfCamEventManager (+0x38), built in
+// one 0xC40 allocation.
+struct MenuFxList {
+    MenuFxList() { MenuFx_ClearSlotFlags(reinterpret_cast<u8*>(entries)); }
+    MenuFxObj entries[8];
+};
 void MapFxClearSlotFlags(MapPointEntry* entries, u32 id);
 void MapFxResetEntries(MapPointEntry* entries, u32 id);

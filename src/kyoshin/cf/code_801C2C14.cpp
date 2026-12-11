@@ -244,7 +244,6 @@ void initFxSoundSlot(FxSoundSlot* self) {
     self->mDelayParam.iir = 1.0f;
 }
 
-void __dt__Q34nw4r3snd15FxReverbStdDpl2Fv(){}
 
 // Base-class dtor: only releases the memory (no vtable write). Array/derived
 // destructors of this TU dispatch here as DESTROYBASE.
@@ -254,9 +253,7 @@ void* __dt__801C2DF4(void* this_, int deletingFlag) {
     return this_;
 }
 
-void __dt__Q34nw4r3snd12FxChorusDpl2Fv(){}
 
-void __dt__Q34nw4r3snd11FxDelayDpl2Fv(){}
 
 // Single FX-slot destructor (retail __dt__801C2F2C).
 // Clears any active effect, destroys the three FX sub-objects (inline member

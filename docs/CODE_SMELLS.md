@@ -11,11 +11,11 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 6949 |
+| extern "C" (total lines) | 6948 |
 | extern "C" declarations (non-lbl_*, imports) | 2885 |
-| extern "C" definitions (forced names) | 1657 |
+| extern "C" definitions (forced names) | 1656 |
 | `self`/register-style params | 8049 |
-| `void*` (params + locals) | 5975 |
+| `void*` (params + locals) | 5976 |
 | raw pointer offset arithmetic | 1475 |
 | deref-through-cast arithmetic | 291 |
 | inline asm / `register` | 103 |
@@ -48,9 +48,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 11511 | 1403328 |
-| **clean** | 4212 | 537872 |
+| **clean** | 4209 | 537500 |
 | accepted but dirty | 3609 | 551560 |
-| accepted, body unlocated | 3690 | 313896 |
+| accepted, body unlocated | 3693 | 314268 |
 
 - Clean TUs (every target clean): **70** / 665
 
@@ -451,7 +451,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/CInfoCf.cpp | 0 | 0 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CItem.cpp | 3 | 33 | 87 | 63 | 10 | 7 | 0 | 0 | 26 | 0 | 0 | 0 | 30 | 3 |
 | src/kyoshin/cf/CMcaFile.cpp | 1 | 2 | 4 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 1 |
-| src/kyoshin/cf/CPartsChange.cpp | 17 | 29 | 79 | 56 | 53 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 87 | 8 |
+| src/kyoshin/cf/CPartsChange.cpp | 17 | 29 | 79 | 57 | 53 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 87 | 8 |
 | src/kyoshin/cf/CPcEffect07.cpp | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 1 |
 | src/kyoshin/cf/CSuddenCommu.cpp | 18 | 1 | 62 | 36 | 2 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 15 | 0 |
 | src/kyoshin/cf/CTaskCulling.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -566,7 +566,7 @@ Top TUs by view debt:
 | src/kyoshin/code_801862C0.cpp | 0 | 2 | 15 | 21 | 3 | 2 | 1 | 2 | 0 | 0 | 0 | 0 | 9 | 2 |
 | src/kyoshin/code_801A929C.cpp | 5 | 10 | 7 | 6 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/code_801F3BE0.cpp | 1 | 0 | 32 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
-| src/kyoshin/code_802405F4.cpp | 0 | 4 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 |
+| src/kyoshin/code_802405F4.cpp | 0 | 3 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 |
 | src/kyoshin/code_8025FB10.cpp | 4 | 4 | 0 | 4 | 1 | 0 | 0 | 0 | 339 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/code_8027513C.cpp | 0 | 0 | 8 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/code_8028130C.cpp | 0 | 4 | 31 | 3 | 5 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 4 | 1 |
@@ -3925,7 +3925,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "schedule_pragma": 0,
   "self_params": 79,
   "view_total": 2,
-  "void_ptr": 56
+  "void_ptr": 57
  },
  "src/kyoshin/cf/CPcEffect07.cpp": {
   "asm_insn_shim": 0,
@@ -5122,7 +5122,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/code_802405F4.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_def": 4,
+  "extern_c_nonlbl_def": 3,
   "init_side_effect": 0,
   "ptr_sites": 3,
   "schedule_pragma": 0,

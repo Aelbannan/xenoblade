@@ -114,14 +114,14 @@ extern int (cf::CfPartyInfo::*const lbl_eu_80532AF0)(void*);
 void __ptmf_scall();
 
 // BDAT name-table handle and its column-name string block.
-extern const char lbl_eu_80503C48[];
+extern const char sPartsChangeColumnNames[];
 u32 getBdatStringColumnValue(void* bdat, const char* col, s32 index);
 
 // Manager-object helpers used by TeardownContainer.
 
 
 
-void CPartsChange_DispatchChangeRecord(void* mgr, void* elem, void* pRecord, int flags);
+int CPartsChange_DispatchChangeRecord(void* mgr, void* elem, void* pRecord, int flags);
 
 // Slot-name format string ("%s%s") and the "_ppp" name prefix pointer.
 extern const char lbl_eu_80503BFC[];
@@ -150,8 +150,8 @@ extern s16 sPartsChangeLoadState;
 
 
 
-// Pose floor constant (0.0f).
-extern const f32 lbl_eu_80667AD4;
+// Pose floor constant (0.0f; name-guess, .sdata2 0x80667AD4).
+extern const f32 sPartsChangeZeroF;
 
 // Same-TU helpers referenced before their definitions below. noinline keeps
 // MWCC from inlining the (stub) bodies and collapsing retail's bl sites.
@@ -500,7 +500,7 @@ extern "C" void CPartsChange_FireIdEffect(u32 id) {
     CfPartsElem4C* entry = FindEntryByIdInline(mgr, id);
     if (entry == 0) return;
     u16 flags = entry->field_1E;
-    f32 zero = lbl_eu_80667AD4;
+    f32 zero = sPartsChangeZeroF;
     flags &= ~0x4u;                     // u16 mask -> retail's `andi.`
     entry->field_1E = flags;
     entry->field_10 = zero;
@@ -536,8 +536,8 @@ extern "C" void CPartsChange_ClearElemTimerForObj(u8* obj) {
 done:;
     if (found == 0) return;
     found->field_1E &= (u16)~0x4u;
-    found->field_10 = lbl_eu_80667AD4;
-    if (found->field_14 <= lbl_eu_80667AD4) {
+    found->field_10 = sPartsChangeZeroF;
+    if (found->field_14 <= sPartsChangeZeroF) {
         memset(found->field_30, 0, 9);
     }
 }
@@ -630,9 +630,9 @@ extern "C" void CPartsChange_InitChangeRecord(u8* self, u32 id) {
         p++;
     }
     CfPartsElem4C rec;
-    rec.field_10 = lbl_eu_80667AD4;
-    rec.field_14 = lbl_eu_80667AD4;
-    rec.field_18 = lbl_eu_80667AD4;
+    rec.field_10 = sPartsChangeZeroF;
+    rec.field_14 = sPartsChangeZeroF;
+    rec.field_18 = sPartsChangeZeroF;
     rec.field_1C = (u16)id;
     rec.field_1E = 1;
     rec.field_22 = 0;
@@ -675,7 +675,7 @@ void CPartsChange_InitActorTable(){}
 // 0x54: wipe the 0x80-byte actor entry then re-seed its 0x90..0x9A block.
 void CPartsChange_InitActorEntry(u8* self) {
     memset(self, 0, 0x80);
-    f32 zero = lbl_eu_80667AD4;
+    f32 zero = sPartsChangeZeroF;
     *(u16*)(self + 0xA2) = 0;
     *(u16*)(self + 0xA0) = 0;
     *(f32*)(self + 0x90) = zero;
@@ -764,7 +764,7 @@ extern u32 gCurFldMapRow;
 // (float)row, then wipe the 9-byte name at +0x42.
 void CPartsChange_ReseedElemTimer(CfPartsElem4C* self) {
     self->field_1E &= (u16)~0x4u;
-    u32 val = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, lbl_eu_80503C48,
+    u32 val = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, sPartsChangeColumnNames,
                                        (s32)gCurFldMapRow);
     u8 row = *(u8*)&val;
     if (row == 0) row = 1;
@@ -782,17 +782,17 @@ void CPartsChange_UpdateElemSpeeds(CfPartsManager* self) {
     for (CfPartsElem4C* e = arr->mElems; e != arr->mElems + arr->mCount; e++) {
         if (e->field_1E & 0x400) {
             e->field_14 = 1800.0f;
-        } else if (e->field_14 > lbl_eu_80667AD4) {
+        } else if (e->field_14 > sPartsChangeZeroF) {
             e->field_14 -= step;
-            if (e->field_14 < lbl_eu_80667AD4) e->field_14 = lbl_eu_80667AD4;
+            if (e->field_14 < sPartsChangeZeroF) e->field_14 = sPartsChangeZeroF;
         }
         if ((e->field_1E & 0x4) != 0) continue;
-        if (!(e->field_10 > lbl_eu_80667AD4)) continue;
+        if (!(e->field_10 > sPartsChangeZeroF)) continue;
         volatile u16& curFlags = e->field_1E;
         if ((curFlags & 0x800) != 0) continue;
         e->field_10 -= step;
-        if (!(e->field_10 > lbl_eu_80667AD4)) {
-            e->field_10 = lbl_eu_80667AD4;
+        if (!(e->field_10 > sPartsChangeZeroF)) {
+            e->field_10 = sPartsChangeZeroF;
             if ((e->field_1E & 0x200) != 0 && (e->field_1E & 0x80) != 0) {
                 e->field_1E |= 0x20;
             }
@@ -841,7 +841,7 @@ int CPartsChange_CheckNameEntry(u32 row, void* unused1, void* unused2,
     if ((reinterpret_cast<cf::CActorParam*>(actor)->mFlags1E & 0x20) != 0) {
         // Retail keeps the raw u32 result in a stack slot and reads its
         // first byte (big-endian stw+lbz), i.e. a byte view of the value.
-        u32 val = getBdatStringColumnValue(::cf::CfBdat::spCurBtlEneListFileData, lbl_eu_80503C48 + 0x40,
+        u32 val = getBdatStringColumnValue(::cf::CfBdat::spCurBtlEneListFileData, sPartsChangeColumnNames + 0x40,
                                            (s32)row);
         u8 v = *(u8*)&val;
         if (v > 3) ok = 0;
@@ -922,8 +922,8 @@ done:;
     u8 zero = 0;
     if (found != 0) {
         found->field_1E |= 0x1;
-        found->field_10 = lbl_eu_80667AD4;
-        found->field_14 = lbl_eu_80667AD4;
+        found->field_10 = sPartsChangeZeroF;
+        found->field_14 = sPartsChangeZeroF;
         CPartsChange_DispatchChangeRecord(mgr, found, &zero, 0);
         found->field_20 &= (u16)~0x8u;
         found->field_1E |= 0x810;
@@ -931,13 +931,76 @@ done:;
     return found != 0;
 }
 
-extern "C" void CPartsChange_SubmitSpawnRequest(){}
+// True when any of the eight part slots (bytes 0x28..0x2F) is set.
+static inline bool HasAnyPartSlot(const CfPartsElem4C* e) {
+    bool any = false;
+    if (e->field_27[1] != 0) {
+        any = true;
+    } else if (e->field_27[2] != 0) {
+        any = true;
+    } else if (e->field_27[3] != 0) {
+        any = true;
+    } else if (e->field_27[4] != 0) {
+        any = true;
+    } else if (e->field_27[5] != 0) {
+        any = true;
+    } else if (e->field_27[6] != 0) {
+        any = true;
+    } else if (e->field_27[7] != 0) {
+        any = true;
+    } else if (e->field_27[8] != 0) {
+        any = true;
+    }
+    return any;
+}
+
+// Walks the spawn chain starting at `id` (column +0xBC of each row names the
+// next one, up to 8 links) and dispatches a change record for every linked
+// element; `slot` != 0 restricts it to that link. An element with no part
+// slots set first has its 0x4 / 0x400 flags dropped and its gauge reset.
+// Returns whether anything was dispatched (0 on a failed dispatch).
+// OPEN ITEM (33%, 0x280/0x288): MWCC hoists the lookup's mgr+0x10000 count
+// address out of the loop (one more saved GPR); retail recomputes it per lookup.
+extern "C" s32 CPartsChange_SubmitSpawnRequest(u32 id, u16 slot) {
+    int count = 0;
+    f32 zero = sPartsChangeZeroF;
+    void* bdat = (void*)cf::CfGameManager::getGlobalPtr6409C();
+    u8* mgr = (u8*)spPartsActorTable;
+    if (gmGameFlags & 0x4000000) return 0;
+    for (int i = 1; i <= 8; i++) {
+        union { u32 w; u16 h; } col;
+        col.w = getBdatStringColumnValue(bdat, sPartsChangeColumnNames + 0xbc, id);
+        id = col.h;
+        if (id == 0) break;
+        if (slot != 0 && i != slot) continue;
+        CfPartsElem4C* e = FindEntryByIdInline(mgr, id);
+        if (e == 0) break;
+        if (!HasAnyPartSlot(e)) {
+            CfPartsElem4C* entry = FindEntryByIdInline(mgr, id);
+            if (entry != 0) {
+                entry->field_1E &= (u16)~0x4u;
+                entry->field_10 = zero;
+                if (entry->field_14 <= zero) {
+                    memset(entry->field_30, 0, 9);
+                }
+            }
+            e->field_1E &= (u16)~0x400u;
+        }
+        e->field_10 = zero;
+        e->field_14 = zero;
+        u8 rec;
+        if (!CPartsChange_DispatchChangeRecord(mgr, e, &rec, 0)) return 0;
+        count++;
+        if (slot != 0) break;
+    }
+    return count != 0;
+}
 
 extern "C" void CPartsChange_UpdatePartyState(){}
 
 // Not yet decompiled (0x6d8): manager spawn helper reached from
 // CPartsChange_SpawnById. Kept as a stub so the call site resolves.
-void CPartsChange_DispatchChangeRecord(void* mgr, void* elem, void* pRecord, int flags){}
+int CPartsChange_DispatchChangeRecord(void* mgr, void* elem, void* pRecord, int flags) { return 0; }
 
 bool CompareSortKey(const CfPartyInfoSortKey* a, const CfPartyInfoSortKey* b) {
     return a->sortKey < b->sortKey;
@@ -1293,7 +1356,7 @@ void CPartsChange_ResolveSlotReplayIds(u8* self) {
     }
     u16 replay = 0;
     void* bdat = ::cf::CfBdat::spCurBtlEneListFileData;
-    const char* col = lbl_eu_80503C48;
+    const char* col = sPartsChangeColumnNames;
     for (s32 i = 0; i < 16; i++) {
         cf::CfObjectActor* act = PcActorOf(*(u32*)(self + i * 8));
         if (act != 0) {

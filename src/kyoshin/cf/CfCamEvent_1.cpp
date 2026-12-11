@@ -501,11 +501,6 @@ CfCamEventManager::CfCamEventManager() {
     memset(this, 0, 0xc);
     // The implicit CVec3 copy emits retail's GPR word copies (lwzu/lwz + stw)
     // from the zero global. No memcpy or u32 pun view is needed.
-    // Declared end-first: MWCC colors these locals in reverse declaration
-    // order (p -> r28, mem -> r29, end -> r30), matching retail.
-    u8* end;
-    u8* mem;
-    u8* p;
     field_0x54 = ml::CVec3::zero;
     field_0x60 = ml::CVec3::zero;
     field_0x6C = ml::CVec3::zero;
@@ -513,17 +508,7 @@ CfCamEventManager::CfCamEventManager() {
     field_0x42 = 0;
     field_0x44 = 0;
     field_0x46 = 0;
-    mem = (u8*)mtl::MemManager::allocate(0xc40, CfRes_getAllocHandle());
-    if (mem != 0) {
-        end = mem + 0xc40;
-        p = mem;
-        do {
-            func_80240878(p);
-            p += 0x188;
-        } while (p < end);
-        MenuFx_ClearSlotFlags(mem);
-    }
-    field_0x38 = (u32)mem;
+    field_0x38 = (u32)new (CfRes_getAllocHandle()) MenuFxList;
 }
 
 // CfCamEventManager destructor. Releases the three effect slots (virtual

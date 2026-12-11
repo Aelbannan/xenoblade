@@ -224404,7 +224404,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "func_80240878",
-      "symbol": "func_80240878",
+      "symbol": "__ct__9MenuFxObjFv",
       "address": "0x80242A30",
       "size": "0x5C",
       "unit": "kyoshin/code_802405F4",

@@ -177,7 +177,8 @@ bool MapFxStepPulseChannel(MapFxChannel* fx, float delta) {
     return true;
 }
 
-extern "C" void func_80240878(){}
+// Constructed eight at a time by the CfCamEventManager ctor (0x188 stride).
+MenuFxObj::MenuFxObj() : field_00(0), field_04(0) {}
 
 // Retail keeps these helpers as unmangled symbols.
 
@@ -194,7 +195,7 @@ void MapFxStepMenuChannels(MenuFxObj* obj) {
     obj->pos = ml::CVec3::zero;
     obj->pos2 = ml::CVec3::zero;
 
-    // Channels are contiguous (fx[3] == fx2[0]); retail walks indices 0-2
+    // Channels are contiguous (fx[0..2] then fx[3..5]); retail walks indices 0-2
     // into pos and 3-5 into pos2 via one shared counter. The destination is
     // a float view of the object indexed 0x5C+i, which keeps the +0x170 in
     // the store displacement while the walker starts at obj+4i.
@@ -341,9 +342,9 @@ extern "C" s32 MapFxAllocEntry(MenuFxObj* entries, FxParams* params, u8 flagVal)
         volatile float w3 = params->field_10 * pi2;
         volatile float w4 = params->field_14 * pi2;
         volatile float w5 = params->field_18 * pi2;
-        InitFxChannel(&obj->fx2[0], params, w3, params->field_30);
-        InitFxChannel(&obj->fx2[1], params, w4, params->field_30);
-        InitFxChannel(&obj->fx2[2], params, w5, params->field_30);
+        InitFxChannel(&obj->fx[3], params, w3, params->field_30);
+        InitFxChannel(&obj->fx[4], params, w4, params->field_30);
+        InitFxChannel(&obj->fx[5], params, w5, params->field_30);
 
         obj->field_00 = 1;
 
@@ -351,9 +352,9 @@ extern "C" s32 MapFxAllocEntry(MenuFxObj* entries, FxParams* params, u8 flagVal)
         if (obj->fx[0].field_2c > eps) obj->fx[0].field_18 = flagVal;
         if (obj->fx[1].field_2c > eps) obj->fx[1].field_18 = flagVal;
         if (obj->fx[2].field_2c > eps) obj->fx[2].field_18 = flagVal;
-        if (obj->fx2[0].field_2c > eps) obj->fx2[0].field_18 = flagVal;
-        if (obj->fx2[1].field_2c > eps) obj->fx2[1].field_18 = flagVal;
-        if (obj->fx2[2].field_2c > eps) obj->fx2[2].field_18 = flagVal;
+        if (obj->fx[3].field_2c > eps) obj->fx[3].field_18 = flagVal;
+        if (obj->fx[4].field_2c > eps) obj->fx[4].field_18 = flagVal;
+        if (obj->fx[5].field_2c > eps) obj->fx[5].field_18 = flagVal;
 
         // Shared landmark counter with skip-zero wrap handling.
         u32 count = sMapFxAllocCounter + 1;

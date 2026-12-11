@@ -28,15 +28,6 @@ public:
         START_OFFSET_TYPE_MILLISEC
     };
 
-    struct StrmHeader {
-        // TODO(kiwi) Why 8 if the player only supports 2???
-        static const int STRM_CHANNEL_MAX = 8;
-
-        StrmInfo strmInfo;                     // at 0x0
-        AdpcmInfo adpcmInfo[STRM_CHANNEL_MAX]; // at 0x38
-        u16 loopYn1[STRM_CHANNEL_MAX];         // at 0x1B8
-        u16 loopYn2[STRM_CHANNEL_MAX];         // at 0x1D8
-    };
 
 public:
     StrmPlayer();
@@ -85,13 +76,6 @@ public:
                  int offset);
     void InitParam();
     void SetTrackVolume(u32 trackFlags, f32 volume);
-
-    struct StrmChannel {
-        void* bufferAddress;           // at 0x0
-        AdpcmParam adpcmParam;         // at 0x4
-        AdpcmLoopParam adpcmLoopParam; // at 0x2C
-        u16 adpcmPredScale;            // at 0x32
-    };
 
     struct StrmTrack {
         bool activeFlag;                    // at 0x0
@@ -153,6 +137,7 @@ private:
 
     static const int LOAD_BUFFER_SIZE = 0x4000;
     static const int STRM_CHANNEL_MAX = 16;
+    static const int STRM_CHANNEL_NUM_PER_TRACK = 2;
 
 private:
     bool LoadHeader(ut::FileStream* pFileStream, StartOffsetType offsetType,
@@ -165,6 +150,8 @@ private:
 
 
     void UpdateVoiceParams(StrmTrack* pTrack);
+    bool CheckDiskDriveError() const;
+    StrmChannel* GetTrackChannel(const StrmTrack& rTrack, int channelIndex);
     void UpdateBuffer();
     void UpdateLoopAddress(u32 startSample, u32 endSample);
     void UpdatePlayingBlockIndex();

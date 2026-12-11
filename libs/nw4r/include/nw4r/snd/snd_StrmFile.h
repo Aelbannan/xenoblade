@@ -49,8 +49,13 @@ struct TrackTable {
     Util::DataRef<TrackInfo> refTrackHeader[]; // at 0x4
 };
 
+struct AdpcmParamSet {
+    AdpcmParam adpcmParam;         // at 0x0
+    AdpcmLoopParam adpcmLoopParam; // at 0x28
+};
+
 struct ChannelInfo {
-    Util::DataRef<AdpcmInfo> refAdpcmInfo; // at 0x0
+    Util::DataRef<AdpcmParamSet> refAdpcmInfo; // at 0x0
 };
 
 struct ChannelTable {

@@ -57,6 +57,11 @@ struct WaveInfo {
     u32 reserved;               // at 0x18
 };
 
+struct AdpcmParamSet {
+    AdpcmParam adpcmParam;         // at 0x0
+    AdpcmLoopParam adpcmLoopParam; // at 0x28
+};
+
 }; // namespace WaveFile
 
 /******************************************************************************
@@ -65,8 +70,9 @@ struct WaveInfo {
  *
  ******************************************************************************/
 struct ChannelParam {
-    void* dataAddr;      // at 0x0
-    AdpcmInfo adpcmInfo; // at 0x4
+    void* dataAddr;                // at 0x0
+    AdpcmParam adpcmParam;         // at 0x4
+    AdpcmLoopParam adpcmLoopParam; // at 0x2C
 };
 
 struct WaveInfo {

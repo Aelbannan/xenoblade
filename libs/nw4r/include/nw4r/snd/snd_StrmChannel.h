@@ -9,9 +9,10 @@ namespace snd {
 namespace detail {
 
 struct StrmChannel {
-    void* bufferAddress; // at 0x0
-    u32 bufferSize;      // at 0x4
-    AdpcmInfo adpcmInfo; // at 0x8
+    void* bufferAddress;           // at 0x0
+    AdpcmParam adpcmParam;         // at 0x4
+    AdpcmLoopParam adpcmLoopParam; // at 0x2C
+    u16 adpcmPredScale;            // at 0x32
 };
 
 class StrmBufferPool {

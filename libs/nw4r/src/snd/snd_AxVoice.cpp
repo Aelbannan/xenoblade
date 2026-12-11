@@ -1,25 +1,5 @@
-// Retail mangles the AxVoice ADPCM API against nw4r::snd::AdpcmParam
-// (Q34nw4r3snd10AdpcmParam); the read-only headers resolve their unqualified
-// "AdpcmParam" to the detail-scope struct instead. Include the types header
-// first, define the snd-scope struct, then temporarily remap the identifier
-// so the remaining headers' declarations pick up the retail type.
-#include <nw4r/types_nw4r.h>
-#include <nw4r/snd/snd_Types.h>
-namespace nw4r {
-namespace snd {
-struct AdpcmParam {
-    u16 coef[16];   // at 0x0
-    u16 gain;       // at 0x20
-    u16 pred_scale; // at 0x22
-    u16 yn1;        // at 0x24
-    u16 yn2;        // at 0x26
-};
-} // namespace snd
-} // namespace nw4r
-#define AdpcmParam snd::AdpcmParam
 #include <nw4r/snd.h>
 #include <nw4r/ut.h>
-#undef AdpcmParam
 
 #include <cstring>
 
@@ -451,7 +431,7 @@ void AxVoice::SetSrcType(SrcType type, f32 pitch) {
     mVpb.SetVoiceSrcType(type);
 }
 
-void AxVoice::SetAdpcm(const snd::AdpcmParam* pParam) {
+void AxVoice::SetAdpcm(const AdpcmParam* pParam) {
     ut::AutoInterruptLock lock;
     AXPBADPCM adpcm;
 
@@ -820,7 +800,7 @@ void AxVoice::SetRemoteFilter(u8 filter) {
 
 void AxVoice::CalcOffsetAdpcmParam(u16* pPredScale, u16* pYN1, u16* pYN2,
                                    u32 offset, const void* pData,
-                                   const snd::AdpcmParam& rParam) {
+                                   const AdpcmParam& rParam) {
     AXPBADPCM adpcm;
     std::memcpy(adpcm.a, rParam.coef, sizeof(adpcm.a));
     adpcm.gain = rParam.gain;

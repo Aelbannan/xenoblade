@@ -60,7 +60,7 @@ void Voice::InitParam(int channels, int voices, VoiceCallback pCallback,
     mIsPause = false;
     mIsPausing = false;
     mIsStarted = false;
-    field_0xA1 = 0;
+    mVoiceOutParamPitchDisableFlag = false;
 
     mVolume = 1.0f;
     mVeInitVolume = 0.0f;
@@ -112,11 +112,9 @@ void Voice::Calc() {
     }
 
     if (mSyncFlag & SYNC_AX_SRC) {
-        // CalcAxSrc(false): per-voice pitch x voiceOutParam.pitch when the
-        // pitch-modulation gate field_0xA1 is clear, then SetSrc every voice.
         for (int i = 0; i < mVoiceOutCount; i++) {
             f32 pitch = mPitch;
-            if (field_0xA1 == 0) {
+            if (!mVoiceOutParamPitchDisableFlag) {
                 pitch *= mVoiceOutParam[i].pitch;
             }
             for (int j = 0; j < mChannelCount; j++) {
@@ -194,7 +192,7 @@ void Voice::Update() {
         // CalcAxSrc(true): pitch x voiceOutParam.pitch gate, SetSrc every voice.
         for (int i = 0; i < mVoiceOutCount; i++) {
             f32 pitch = mPitch;
-            if (field_0xA1 == 0) {
+            if (!mVoiceOutParamPitchDisableFlag) {
                 pitch *= mVoiceOutParam[i].pitch;
             }
             for (int j = 0; j < mChannelCount; j++) {
@@ -369,7 +367,6 @@ void Voice::Free() {
 }
 
 void Voice::Setup(const WaveInfo& rInfo, u32 offset) {
-    SampleFormat format = rInfo.sampleFormat;
     int sampleRate = rInfo.sampleRate;
 
     for (int i = 0; i < mChannelCount; i++) {
@@ -377,14 +374,13 @@ void Voice::Setup(const WaveInfo& rInfo, u32 offset) {
             continue;
         }
 
-        void* pAddr = rInfo.channelParam[i].dataAddr;
-        const AdpcmInfo& rAdpcmInfo = rInfo.channelParam[i].adpcmInfo;
+        const void* pData = rInfo.channelParam[i].dataAddr;
 
         AdpcmParam param;
-        if (format == SAMPLE_FORMAT_DSP_ADPCM) {
-            param = rAdpcmInfo.param;
+        if (rInfo.sampleFormat == SAMPLE_FORMAT_DSP_ADPCM) {
+            param = rInfo.channelParam[i].adpcmParam;
             AxVoice::CalcOffsetAdpcmParam(&param.pred_scale, &param.yn1,
-                                          &param.yn2, offset, pAddr, param);
+                                          &param.yn2, offset, pData, param);
         }
 
         for (int j = 0; j < mVoiceOutCount; j++) {
@@ -393,13 +389,14 @@ void Voice::Setup(const WaveInfo& rInfo, u32 offset) {
                 continue;
             }
 
-            pAxVoice->Setup(pAddr, format, sampleRate);
-            pAxVoice->SetAddr(rInfo.loopFlag, pAddr, offset, rInfo.loopStart,
+            pAxVoice->Setup(rInfo.channelParam[i].dataAddr, rInfo.sampleFormat, sampleRate);
+            pAxVoice->SetAddr(rInfo.loopFlag, pData, offset, rInfo.loopStart,
                               rInfo.loopEnd);
 
-            if (format == SAMPLE_FORMAT_DSP_ADPCM) {
+            if (rInfo.sampleFormat == SAMPLE_FORMAT_DSP_ADPCM) {
                 pAxVoice->SetAdpcm(&param);
-                pAxVoice->SetAdpcmLoop(&rAdpcmInfo.loopParam);
+                pAxVoice->SetAdpcmLoop(
+                    &rInfo.channelParam[i].adpcmLoopParam);
             }
 
             pAxVoice->SetSrcType(AxVoice::SRC_4TAP_AUTO, mPitch);

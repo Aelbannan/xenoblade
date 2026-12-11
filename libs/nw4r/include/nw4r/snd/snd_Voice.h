@@ -68,6 +68,10 @@ public:
     bool IsActive() const {
         return mAxVoice[0][0] != NULL;
     }
+    void SetVoiceOutParamPitchDisableFlag(bool flag) {
+        mVoiceOutParamPitchDisableFlag = flag;
+    }
+
     bool IsPlayFinished() const {
         return IsActive() && mAxVoice[0][0]->IsPlayFinished();
     }
@@ -165,7 +169,7 @@ private:
     bool mIsStarted;  // at 0x9E
     bool mIsPause;    // at 0x9F
     bool mIsPausing;  // at 0xA0
-    u8 field_0xA1;    // at 0xA1
+    bool mVoiceOutParamPitchDisableFlag; // at 0xA1
 
     u16 mSyncFlag;                              // at 0xA2
     u8 mRemoteFilter;                           // at 0xA4

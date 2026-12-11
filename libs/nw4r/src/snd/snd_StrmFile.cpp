@@ -271,12 +271,12 @@ bool StrmFileLoader::ReadAdpcmInfo(AdpcmParam* pParam,
                 pChannelTable->refChannelHeader[channel],
                 &mReader.mHeadBlock->refDataHeader);
 
-            const AdpcmInfo* pAdpcmData = Util::GetDataRefAddress0(
+            const StrmFile::AdpcmParamSet* pAdpcmData = Util::GetDataRefAddress0(
                 pChannelInfo->refAdpcmInfo,
                 &mReader.mHeadBlock->refDataHeader);
 
-            *pParam = pAdpcmData->param;
-            *pLoopParam = pAdpcmData->loopParam;
+            *pParam = pAdpcmData->adpcmParam;
+            *pLoopParam = pAdpcmData->adpcmLoopParam;
         }
     }
     return true;
@@ -298,7 +298,7 @@ bool StrmFileLoader::ReadAdpcBlockData(u16* pYN1, u16* pYN2, int block,
 
     mStream.Seek(offset, ut::FileStream::SEEK_ORIGIN_BEG);
 
-    u16 buffer[StrmPlayer::StrmHeader::STRM_CHANNEL_MAX * 2] ALIGN(32);
+    u16 buffer[2 * 8] ALIGN(32);
     if (mStream.Read(buffer, sizeof(buffer)) != sizeof(buffer)) {
         return false;
     }

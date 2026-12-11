@@ -125,8 +125,6 @@ struct SeqUserprocCallbackParam {
 typedef void (*SeqUserprocCallback)(u16 usertype,
                                     SeqUserprocCallbackParam* pParam, void* arg);
 
-namespace detail {
-
 struct AdpcmParam {
     u16 coef[16];   // at 0x0
     u16 gain;       // at 0x20
@@ -135,16 +133,12 @@ struct AdpcmParam {
     u16 yn2;        // at 0x26
 };
 
+namespace detail {
+
 struct AdpcmLoopParam {
     u16 loop_pred_scale; // at 0x0
     u16 loop_yn1;        // at 0x2
     u16 loop_yn2;        // at 0x4
-};
-
-struct AdpcmInfo {
-    AdpcmParam param;         // at 0x0
-    AdpcmLoopParam loopParam; // at 0x28
-    u16 PADDING_0x2E;         // at 0x2E
 };
 
 } // namespace detail

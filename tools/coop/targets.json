@@ -457256,7 +457256,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "ReadAdpcmInfo(...*, Q, 4, 4, n, wchar_t, 4, r, 3, short, n, double, 6, double, e, t, a, int, long, 1, 0, A, double, p, char, m, ...*, a, r, a, m, ...*, Q, 4, 4, n, wchar_t, 4, r, 3, short, n, double, 6, double, e, t, a, int, long, 1, 4, A, double, p, char, m, L, o, o, p, ...*, a, r, a, m, int)",
-      "symbol": "ReadAdpcmInfo__Q44nw4r3snd6detail14StrmFileLoaderCFPQ44nw4r3snd6detail10AdpcmParamPQ44nw4r3snd6detail14AdpcmLoopParami",
+      "symbol": "ReadAdpcmInfo__Q44nw4r3snd6detail14StrmFileLoaderCFPQ34nw4r3snd10AdpcmParamPQ44nw4r3snd6detail14AdpcmLoopParami",
       "address": "0x804245B8",
       "size": "0x190",
       "unit": "nw4r/src/snd/snd_StrmFile",

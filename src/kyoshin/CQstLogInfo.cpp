@@ -605,35 +605,39 @@ void QstLogInfo_UpdateTypeObjectives(CQstLogInfo* self,
                 u16 v1 = BdatGetItemType((u16)val);
                 u16 v2 = BdatGetItemId((u16)val);
                 switch ((u16)v1) {
-                case 0:
+                case 2:
                     str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmWpnListFileData,
                                         "name", (u16)v2);
                     break;
-                case 1:
+                case 3:
                     str = BdatGetPtrDirect((const void*)::cf::CfBdat::spBtlSkillListFileData,
                                         "name", (u16)v2);
                     break;
-                case 2:
+                case 4:
+                case 5:
+                case 6:
+                case 7:
+                case 8:
                     str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmEquipListFileData,
                                         "name", (u16)v2);
                     break;
-                case 3:
+                case 9:
                     str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmCrystalListFileData,
                                         "name", (u16)v2);
                     break;
-                case 4:
+                case 10:
                     str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmCollectListFileData,
                                         "name", (u16)v2);
                     break;
-                case 5:
+                case 11:
                     str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmMaterialListFileData,
                                         "name", (u16)v2);
                     break;
-                case 6:
+                case 12:
                     str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmValuableListFileData,
                                         "name", (u16)v2);
                     break;
-                case 7:
+                case 13:
                     str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmArtsListFileData,
                                         "name", (u16)v2);
                     break;
@@ -705,35 +709,39 @@ void QstLogInfo_UpdateTypeObjectives(CQstLogInfo* self,
                 u16 v1 = BdatGetItemType((u16)val);
                 u16 v2 = BdatGetItemId((u16)val);
                 switch ((u16)v1) {
-                case 0:
+                case 2:
                     str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmWpnListFileData,
                                         "name", (u16)v2);
                     break;
-                case 1:
+                case 3:
                     str = BdatGetPtrDirect((const void*)::cf::CfBdat::spBtlSkillListFileData,
                                         "name", (u16)v2);
                     break;
-                case 2:
+                case 4:
+                case 5:
+                case 6:
+                case 7:
+                case 8:
                     str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmEquipListFileData,
                                         "name", (u16)v2);
                     break;
-                case 3:
+                case 9:
                     str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmCrystalListFileData,
                                         "name", (u16)v2);
                     break;
-                case 4:
+                case 10:
                     str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmCollectListFileData,
                                         "name", (u16)v2);
                     break;
-                case 5:
+                case 11:
                     str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmMaterialListFileData,
                                         "name", (u16)v2);
                     break;
-                case 6:
+                case 12:
                     str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmValuableListFileData,
                                         "name", (u16)v2);
                     break;
-                case 7:
+                case 13:
                     str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmArtsListFileData,
                                         "name", (u16)v2);
                     break;

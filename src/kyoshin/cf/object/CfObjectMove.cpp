@@ -1059,7 +1059,7 @@ void CfObjectMove_initAnimTarget(cf::CfObjectMove* self) {
     }
     u32 f68 = self->mFlags68;
     if ((f68 & 0x10) != 0) {
-        self->mFlags68 &= ~0x111;
+        self->mFlags68 &= ~0x110;
         static_cast<cf::CfObject*>(self)->CfObject_syncMoveTarget(&self->mPos);
     } else if ((f68 & 0x00800000) != 0) {
         u32 flags2 = self->unk64;

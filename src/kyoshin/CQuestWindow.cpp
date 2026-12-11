@@ -591,14 +591,14 @@ void refreshQuestContent(CQuestWindow* self) {
                     u16 v22 = BdatGetItemType(v30 & 0xFFFF);
                     u16 v5 = BdatGetItemId(v30 & 0xFFFF);
                     switch (v22 & 0xFFFF) {
-                    case 0: cur = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmWpnListFileData, &base[0x88], v5 & 0xFFFF); break;
-                    case 1: cur = BdatGetPtrDirect((const void*)::cf::CfBdat::spBtlSkillListFileData, &base[0x88], v5 & 0xFFFF); break;
-                    case 2: cur = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmEquipListFileData, &base[0x88], v5 & 0xFFFF); break;
-                    case 3: cur = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmCrystalListFileData, &base[0x88], v5 & 0xFFFF); break;
-                    case 4: cur = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmCollectListFileData, &base[0x88], v5 & 0xFFFF); break;
-                    case 5: cur = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmMaterialListFileData, &base[0x88], v5 & 0xFFFF); break;
-                    case 6: cur = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmValuableListFileData, &base[0x88], v5 & 0xFFFF); break;
-                    case 7: cur = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmArtsListFileData, &base[0x88], v5 & 0xFFFF); break;
+                    case 2: cur = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmWpnListFileData, &base[0x88], v5 & 0xFFFF); break;
+                    case 3: cur = BdatGetPtrDirect((const void*)::cf::CfBdat::spBtlSkillListFileData, &base[0x88], v5 & 0xFFFF); break;
+                    case 4: case 5: case 6: case 7: case 8: cur = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmEquipListFileData, &base[0x88], v5 & 0xFFFF); break;
+                    case 9: cur = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmCrystalListFileData, &base[0x88], v5 & 0xFFFF); break;
+                    case 10: cur = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmCollectListFileData, &base[0x88], v5 & 0xFFFF); break;
+                    case 11: cur = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmMaterialListFileData, &base[0x88], v5 & 0xFFFF); break;
+                    case 12: cur = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmValuableListFileData, &base[0x88], v5 & 0xFFFF); break;
+                    case 13: cur = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmArtsListFileData, &base[0x88], v5 & 0xFFFF); break;
                     }
                     sprintf(buf, &base[0x1f5], i + 1);
                     if ((v22 & 0xFFFF) == 3) {
@@ -646,14 +646,14 @@ void refreshQuestContent(CQuestWindow* self) {
                     u16 v30 = BdatGetItemType(v31 & 0xFFFF);
                     u16 v5 = BdatGetItemId(v31 & 0xFFFF);
                     switch (v30 & 0xFFFF) {
-                    case 0: cur = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmWpnListFileData, &base[0x88], v5 & 0xFFFF); break;
-                    case 1: cur = BdatGetPtrDirect((const void*)::cf::CfBdat::spBtlSkillListFileData, &base[0x88], v5 & 0xFFFF); break;
-                    case 2: cur = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmEquipListFileData, &base[0x88], v5 & 0xFFFF); break;
-                    case 3: cur = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmCrystalListFileData, &base[0x88], v5 & 0xFFFF); break;
-                    case 4: cur = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmCollectListFileData, &base[0x88], v5 & 0xFFFF); break;
-                    case 5: cur = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmMaterialListFileData, &base[0x88], v5 & 0xFFFF); break;
-                    case 6: cur = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmValuableListFileData, &base[0x88], v5 & 0xFFFF); break;
-                    case 7: cur = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmArtsListFileData, &base[0x88], v5 & 0xFFFF); break;
+                    case 2: cur = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmWpnListFileData, &base[0x88], v5 & 0xFFFF); break;
+                    case 3: cur = BdatGetPtrDirect((const void*)::cf::CfBdat::spBtlSkillListFileData, &base[0x88], v5 & 0xFFFF); break;
+                    case 4: case 5: case 6: case 7: case 8: cur = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmEquipListFileData, &base[0x88], v5 & 0xFFFF); break;
+                    case 9: cur = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmCrystalListFileData, &base[0x88], v5 & 0xFFFF); break;
+                    case 10: cur = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmCollectListFileData, &base[0x88], v5 & 0xFFFF); break;
+                    case 11: cur = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmMaterialListFileData, &base[0x88], v5 & 0xFFFF); break;
+                    case 12: cur = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmValuableListFileData, &base[0x88], v5 & 0xFFFF); break;
+                    case 13: cur = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmArtsListFileData, &base[0x88], v5 & 0xFFFF); break;
                     }
                     sprintf(buf3, &base[0x1f5], i + 1);
                     if ((v30 & 0xFFFF) == 3) {

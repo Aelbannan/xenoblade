@@ -285,7 +285,7 @@ void applyLodRecState__Q23LOD17UnkClass_804645CCFv(s32 value) {
 
         LodCallFn alphaFn = ((LodCallFn*)(tbl + 0x104))[rec->field_0x0A];
         alphaFn();
-        GXSetAlphaCompare(GX_ALWAYS, 1, GX_AOP_AND, GX_GEQUAL, 255);
+        GXSetAlphaCompare(GX_GEQUAL, 1, GX_AOP_AND, GX_LEQUAL, 255);
         if (rec->field_0x04 != 0) {
             LodCallFn blendFn =
                 *(LodCallFn*)(tbl + 0x98 + (((u32)rec->field_0x04 << 2) & 0xFF));

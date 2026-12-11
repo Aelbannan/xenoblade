@@ -2271,7 +2271,7 @@ int vmc_plugin(VMThread* pThread, u8 code){
     int index = getOpcodeParamArg(pThread, data, pc + 1, vmcOpcodes[code].paramSize);
 
     //Inlined vmc_plugin_sub. NOTE: unlike the OC path, the declared count lives
-    //in bits 16-23 of the packed arg-count word.
+    //in bits 8-15 of the packed arg-count word.
     u16 sel = entryBase[index].unk2;
     u32 argCnt = vmArgCntGet(pThread);
     u16 pluginId = entryBase[index].unk0;
@@ -2288,7 +2288,7 @@ int vmc_plugin(VMThread* pThread, u8 code){
     //No named masked locals: retail extracts the packed halves AT their use
     //points (extrwi at the compare, clrlwi at the sp math), so write the raw
     //expressions inline and let MWCC place the extracts.
-    if(result > 1 || (argCnt >> 16 & 0xFF) > result){
+    if(result > 1 || (argCnt >> 8 & 0xFF) > result){
         vmExceptionThrow(pThread, VM_EXCEPTION_8);
         return VMC_RESULT_0;
     }

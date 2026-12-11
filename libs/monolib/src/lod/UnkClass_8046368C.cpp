@@ -364,9 +364,9 @@ extern "C" void dispatchLodDraw__Q23LOD17UnkClass_8046368CFv(LodDrawParam* p) {
     LodRec18* rec = (LodRec18*)(LodDrawRecords18 + p->f18 * 0x18);
 
     if (LodCurrentRecordId != rec->id) {
-        LodStateFlags = (LodStateFlags | 0x01) & ~0x82u;
+        LodStateFlags = (LodStateFlags | 0x01) & ~0xC2u;
     } else {
-        LodStateFlags &= ~0x81u;
+        LodStateFlags &= ~0xC1u;
     }
 
     LodMatrixSlotBias = p->f1A;

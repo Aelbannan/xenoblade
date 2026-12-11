@@ -430,28 +430,26 @@ u32 PackedFont::GetRequireBufferSize(const void* pResource, const char* pName,
     FontGlyphGroupsAcs groups;
     int count;
 
-    u32 off1 = (pRes->field_0x1E * 2 + 0x29) & ~3u;
-    u32 strideB = ((pRes->field_0x20 + 31) / 32) * 4;
-    u32 off2 = (off1 + pRes->field_0x20 * 4 + 3) & ~3u;
-    u32 strideC = ((pRes->field_0x22 + 31) / 32) * 4;
-    u32 off3 = (off2 + pRes->field_0x22 * 4 + 3) & ~3u;
-    u32 strideD = ((pRes->field_0x24 + 31) / 32) * 4;
-    u32 off4 = (off3 + pRes->field_0x24 * 4 + 3) & ~3u;
-    u32 off5 = (off4 + strideB * pRes->field_0x1E + 3) & ~3u;
-    u32 off6 = (off5 + strideC * pRes->field_0x1E + 3) & ~3u;
-
     groups.field_0x0 = p;
     groups.field_0x4 = pInfo;
-    groups.field_0xC = reinterpret_cast<const u32*>(off1 + (u32)p);
-    groups.field_0x10 = reinterpret_cast<const u32*>(off2 + (u32)p);
-    groups.field_0x14 = reinterpret_cast<const u32*>(off3 + (u32)p);
-    groups.field_0x18 = reinterpret_cast<const u8*>(off4 + (u32)p);
+    u32 off = (pRes->field_0x1E * 2 + 0x29) & ~3u;
+    groups.field_0xC = reinterpret_cast<const u32*>(off + (u32)p);
+    u32 strideB = ((pRes->field_0x20 + 31) / 32) * 4;
+    off = (off + pRes->field_0x20 * 4 + 3) & ~3u;
+    groups.field_0x10 = reinterpret_cast<const u32*>(off + (u32)p);
+    u32 strideC = ((pRes->field_0x22 + 31) / 32) * 4;
+    off = (off + pRes->field_0x22 * 4 + 3) & ~3u;
+    groups.field_0x14 = reinterpret_cast<const u32*>(off + (u32)p);
+    u32 strideD = ((pRes->field_0x24 + 31) / 32) * 4;
+    off = (off + pRes->field_0x24 * 4 + 3) & ~3u;
+    groups.field_0x18 = reinterpret_cast<const u8*>(off + (u32)p);
     groups.field_0x24 = strideB;
     groups.field_0x28 = strideC;
     groups.field_0x2C = strideD;
-    groups.field_0x1C = reinterpret_cast<const u8*>(off5 + (u32)p);
-    groups.field_0x20 = reinterpret_cast<const u8*>(off6 + (u32)p);
-
+    off = (off + strideB * pRes->field_0x1E + 3) & ~3u;
+    groups.field_0x1C = reinterpret_cast<const u8*>(off + (u32)p);
+    off = (off + strideC * pRes->field_0x1E + 3) & ~3u;
+    groups.field_0x20 = reinterpret_cast<const u8*>(off + (u32)p);
     u32 base = CalcCopySize(groups, pName, &count);
 
     // Reserve space for `scale`-scaled glyph count (clamped to [1, B]) plus

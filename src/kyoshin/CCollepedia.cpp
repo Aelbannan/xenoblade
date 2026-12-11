@@ -587,10 +587,9 @@ float clpGetPagePrg(CLPCatalog* this_) {
 char* clpGetEntryStr(CLPCatalog* self_, u32 arg1, u32 arg2) {
     if (arg1 >= 6) return nullptr;
     if (arg2 >= 5) return nullptr;
-    CLPCell* cell = &self_->mPageTable.mPages[(s8)self_->mCurrentPage].mRows[arg1].mCells[arg2];
-    u16 val = cell->mKind;
+    u16 val = self_->mPageTable.mPages[self_->mCurrentPage].mRows[arg1].mCells[arg2].mKind;
     if (val == 0) return nullptr;
-    u8 b = cell->mState;
+    u8 b = self_->mPageTable.mPages[self_->mCurrentPage].mRows[arg1].mCells[arg2].mState;
     if (b == 1) return nullptr;
     return (char*)BdatGetPtrDirect(::cf::CfBdat::spItmCollectListFileData, "name", val);
 }
@@ -603,12 +602,10 @@ char* clpGetItemName(CLPCatalog* self_, u32 arg2, u32 arg3) {
     if (arg2 >= 6) return NULL;
     if (arg3 >= 5) return NULL;
 
-    CLPCell* cell = &self_->mPageTable.mPages[(s8)self_->mCurrentPage].mRows[arg2].mCells[arg3];
-
-    u16 val = cell->mNameId;
+    u16 val = self_->mPageTable.mPages[self_->mCurrentPage].mRows[arg2].mCells[arg3].mNameId;
     if (val == 0) return NULL;
 
-    u16 check = cell->mKind;
+    u16 check = self_->mPageTable.mPages[self_->mCurrentPage].mRows[arg2].mCells[arg3].mKind;
     if (CtrlObjectParam_GetStateBitFlag(check) != 0) {
         return (char*)BdatGetPtrDirect(gpClpItemMsgTable, "comment", val);
     }

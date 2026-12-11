@@ -604,7 +604,8 @@ void cf::CfObjectImplMove::repositionEffect() {
                     pos.y = y;
                     pos.z = z;
                 }
-                pos.y = 0.01f + evt->field_4FC;
+                f32 height = evt->field_4FC;
+                pos.y = 0.01f + height;
                 if (mLinkEff == nullptr) {
                     mLinkEff = (CfObjectEff*)cf::CfGameManager::createNpcActor(0x16);
                     if (mLinkEff != nullptr) {

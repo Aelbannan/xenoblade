@@ -1202,8 +1202,9 @@ bool CMCGetItemBox::OnFileEvent(CEventFile* pEventFile) {
         setLayoutTextBoxFont(this->layout40, "txt_pg01", w);
 
         // Stamp every item-slot text pane with the loaded character set.
+        u8 i;
         u32 sh = (u32)CUICfManager_getPackedFont9C();
-        for (u8 i = 1; i <= 0x1e; i++) {
+        for (i = 1; i <= 0x1e; i++) {
             char buf[0x20];
             sprintf(buf, "txt_num%02d", i);
             setLayoutTextBoxFont(this->layout40, buf, sh);

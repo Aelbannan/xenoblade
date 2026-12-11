@@ -236,6 +236,7 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
         // Retail tests actor twice: once branching on the pointer itself,
         // once materializing ok via the subic/subfe carry trick.
         int ok = actor != NULL;
+        CActParamAnimView* ap;
         u32 charId = 0;
         if (actor != NULL) {
             charId = actor->field_3F2C;
@@ -272,7 +273,7 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
             h->field_0x00 = Scn_SetupAnim((u32)self->mInitParam, charId, -1, 1);
             ((CScnItemModel*)h->field_0x00)->vfunc64(0);
             u32 stateBits = reinterpret_cast<cf::CfObject*>(&actor->move[0])->CfObject_getSlotBits(1);
-            ((CModelDispSub*)h)->mFlagFD4 = (stateBits >> 12) & 0x3FF;
+            ((CModelDispSub*)h)->mFlagFD4 = (stateBits >> 10) & 0x3FF;
             s16 idx2 = CfObjectMove_getSubB0FieldA((cf::CfObjectMove*)&actor->move[0]);
             CModelDispParamSlot* table2 = CfRes_getPcGridEntry(idx2, 0);
             for (u8 j = 2; j <= 5; j++) {
@@ -282,7 +283,7 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
                     simAttachModel((CScnItemModel*)h->field_0x00, p);
                     u32 bits = reinterpret_cast<cf::CfObject*>(&actor->move[0])->CfObject_getSlotBits(j);
                     // Slot words are addressed word-wise off the holder base.
-                    ((CModelDispSub*)((u32*)h + j))->mFlagFD0 = (bits >> 12) & 0x3FF;
+                    ((CModelDispSub*)((u32*)h + j))->mFlagFD0 = (bits >> 10) & 0x3FF;
                 }
             }
             h->field_0x04 = initMcaFile((u32)self->mInitParam, actor->field_3F30,
@@ -295,8 +296,8 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
                           h->field_0x08,
                           reinterpret_cast<u32>(reinterpret_cast<cf::CfObjectModel*>(&actor->move[0])->CfObjectModel_getAnimState()));
             pushAnimNode(&h->actParam, h->field_0x04, actor->field_3F30);
-            // Clear act-param busy bit 23, then restart its chain buffer.
-            ((CDispHolderWordView*)h)->flags18 &= ~0x800000;
+            // Clear act-param flag bit 8, then restart its chain buffer.
+            ((CDispHolderWordView*)h)->flags18 &= ~0x100;
             startAnimSlot(reinterpret_cast<CActParamAnim*>(&h->actParam), 1, 0, -1, 0);
             // Per-slot color triple (f1 differs when the weapon id is 6).
             f32 f0 = lbl_eu_806681EC;
@@ -367,7 +368,7 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
                 for (u8 j = 0; j < 2; j++) {
                     CScnItemModel* mp = (CScnItemModel*)h->animModelPtrs[j];
                     if (mp != NULL && h->unk_55C != NULL) {
-                        CActParamAnimView* ap = &h->actParams[j];
+                        ap = &h->actParams[j];
                         ap->field_0x378 = j;
                         AnimGame_SetStateFlags((cf::CActParamAnimGame*)ap);
                         attachAnimObj(

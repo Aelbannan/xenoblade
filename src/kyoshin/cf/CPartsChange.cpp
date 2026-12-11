@@ -3,7 +3,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"  // canonical isResourceFlagSet decl
 #include "kyoshin/cf/CfSoundMan.hpp"     // real CfSoundMan::playActorSound
 #include "monolib/math/Random.hpp"       // real ml::math::mtRand
-#include <nw4r/math/math_triangular.h>   // real SinFIdx / CosFIdx
+#include <nw4r/math/math_triangular.h>   // real SinRad / CosRad
 #include <nw4r/db/db_assert.h>           // real nw4r::db::Warning
 // Replace stubs with high-level C/C++ during decomp.
 
@@ -1441,8 +1441,8 @@ struct SpawnPose {
     f32 field_20;  // 0x20
 };
 
-// nw4r FIdx trig plus the spawn-angle constants (pi/4 offset, 40.743664 FIdx
-// scale, 2^52+2^31 signed int->double magic).
+// nw4r SinRad/CosRad trig plus the spawn-angle constants (pi/4 offset,
+// 2^52+2^31 signed int->double magic).
 
 void CPartsChange_CopyHeaderAndLoad(u32* src, u32* dst) {
     u32 w0 = src[0];
@@ -1465,8 +1465,8 @@ void CPartsChange_ComputeSpawnPoseModulo(SpawnPose* src, SpawnPose* dst) {
     f32 angle = src->field_18 + off;
     f32 rad = 0.01f * (f32)rem100 * src->field_1C + src->field_20;
     dst->pos = src->pos;
-    dst->pos.x += rad * nw4r::math::SinFIdx(40.743664f * angle);
-    dst->pos.z += rad * nw4r::math::CosFIdx(40.743664f * angle);
+    dst->pos.x += rad * nw4r::math::SinRad(angle);
+    dst->pos.z += rad * nw4r::math::CosRad(angle);
     CPartsChange_ProbePartyCollisions((u32*)src, (u32*)dst);
 }
 
@@ -1484,17 +1484,17 @@ void CPartsChange_ComputeSpawnPoseA(SpawnPose* src, SpawnPose* dst) {
     f32 radius = (f32)((n - 1) >> 1) * src->field_1C + src->field_1C;
     f32 angle = src->field_18 + ml::halfpi;
     if ((n & 1) != 0) {
-        dst->pos.x += radius * nw4r::math::SinFIdx(40.743664f * angle);
-        dst->pos.z += radius * nw4r::math::CosFIdx(40.743664f * angle);
+        dst->pos.x += radius * nw4r::math::SinRad(angle);
+        dst->pos.z += radius * nw4r::math::CosRad(angle);
     } else {
-        dst->pos.x -= radius * nw4r::math::SinFIdx(40.743664f * angle);
-        dst->pos.z -= radius * nw4r::math::CosFIdx(40.743664f * angle);
+        dst->pos.x -= radius * nw4r::math::SinRad(angle);
+        dst->pos.z -= radius * nw4r::math::CosRad(angle);
     }
     CPartsChange_ProbePartyCollisions((u32*)src, (u32*)dst);
 }
 
-// 0xC8: pose rotation without the angle offset -- the FIdx argument is just
-// the field_18 angle (scaled), the radius is field_14 * field_1C, both
+// 0xC8: pose rotation without the angle offset -- the trig argument is just
+// the field_18 angle, the radius is field_14 * field_1C, both
 // components subtract, then the party-collision probe.
 void CPartsChange_ComputeSpawnPoseDirect(SpawnPose* src, SpawnPose* dst) {
     u32* s = (u32*)src;
@@ -1505,13 +1505,13 @@ void CPartsChange_ComputeSpawnPoseDirect(SpawnPose* src, SpawnPose* dst) {
     d[0] = w0;
     d[2] = s[2];
     f32 radius = (f32)src->field_14 * src->field_1C;
-    dst->pos.x -= radius * nw4r::math::SinFIdx(40.743664f * src->field_18);
-    dst->pos.z -= radius * nw4r::math::CosFIdx(40.743664f * src->field_18);
+    dst->pos.x -= radius * nw4r::math::SinRad(src->field_18);
+    dst->pos.z -= radius * nw4r::math::CosRad(src->field_18);
     CPartsChange_ProbePartyCollisions((u32*)src, (u32*)dst);
 }
 
 // 0xDC: copy the record, then rotate the copied position about the +0x18
-// angle (pi/4 offset, FIdx scale) by the field_14 * field_1C radius, and
+// angle (pi/4 offset) by the field_14 * field_1C radius, and
 // probe the party collision state.
 void CPartsChange_ComputeSpawnPoseB(SpawnPose* src, SpawnPose* dst) {
     // Only the 12-byte position is copied (word moves, second word first).
@@ -1524,8 +1524,8 @@ void CPartsChange_ComputeSpawnPoseB(SpawnPose* src, SpawnPose* dst) {
     d[2] = s[2];
     f32 radius = (f32)src->field_14 * src->field_1C;
     f32 angle = src->field_18 + ml::quarterpi;
-    dst->pos.x -= radius * nw4r::math::SinFIdx(40.743664f * angle);
-    dst->pos.z -= radius * nw4r::math::CosFIdx(40.743664f * angle);
+    dst->pos.x -= radius * nw4r::math::SinRad(angle);
+    dst->pos.z -= radius * nw4r::math::CosRad(angle);
     CPartsChange_ProbePartyCollisions((u32*)src, (u32*)dst);
 }
 
@@ -1540,8 +1540,8 @@ void CPartsChange_ComputeSpawnPoseC(SpawnPose* src, SpawnPose* dst) {
     d[2] = s[2];
     f32 radius = (f32)src->field_14 * src->field_1C;
     f32 angle = src->field_18 - ml::quarterpi;
-    dst->pos.x -= radius * nw4r::math::SinFIdx(40.743664f * angle);
-    dst->pos.z -= radius * nw4r::math::CosFIdx(40.743664f * angle);
+    dst->pos.x -= radius * nw4r::math::SinRad(angle);
+    dst->pos.z -= radius * nw4r::math::CosRad(angle);
     CPartsChange_ProbePartyCollisions((u32*)src, (u32*)dst);
 }
 
@@ -1559,12 +1559,12 @@ void CPartsChange_ComputeSpawnPoseD(SpawnPose* src, SpawnPose* dst) {
     f32 radius = (f32)(m >> 1) * src->field_1C + src->field_1C;
     if ((m & 1) != 0) {
         f32 angle = src->field_18 + ml::quarterpi;
-        dst->pos.x -= radius * nw4r::math::SinFIdx(40.743664f * angle);
-        dst->pos.z -= radius * nw4r::math::CosFIdx(40.743664f * angle);
+        dst->pos.x -= radius * nw4r::math::SinRad(angle);
+        dst->pos.z -= radius * nw4r::math::CosRad(angle);
     } else {
         f32 angle = src->field_18 - ml::quarterpi;
-        dst->pos.x -= radius * nw4r::math::SinFIdx(40.743664f * angle);
-        dst->pos.z -= radius * nw4r::math::CosFIdx(40.743664f * angle);
+        dst->pos.x -= radius * nw4r::math::SinRad(angle);
+        dst->pos.z -= radius * nw4r::math::CosRad(angle);
     }
     CPartsChange_ProbePartyCollisions((u32*)src, (u32*)dst);
 }
@@ -1583,12 +1583,12 @@ void CPartsChange_ComputeSpawnPoseStaggered(SpawnPose* src, SpawnPose* dst) {
     f32 dz = lbl_eu_80667B28;
     if ((src->field_14 & 1) != 0) {
         f32 a = src->field_18 + ml::halfpi;
-        dx += src->field_1C * nw4r::math::SinFIdx(40.743664f * a);
-        dz += src->field_1C * nw4r::math::CosFIdx(40.743664f * a);
+        dx += src->field_1C * nw4r::math::SinRad(a);
+        dz += src->field_1C * nw4r::math::CosRad(a);
     }
     f32 rad = (f32)(src->field_14 >> 1) * src->field_1C;
-    dx -= rad * nw4r::math::SinFIdx(src->field_18 * 40.743664f);
-    dz -= rad * nw4r::math::CosFIdx(src->field_18 * 40.743664f);
+    dx -= rad * nw4r::math::SinRad(src->field_18);
+    dz -= rad * nw4r::math::CosRad(src->field_18);
     dst->pos.x += dx;
     dst->pos.z += dz;
     CPartsChange_ProbePartyCollisions(s, d);
@@ -1620,8 +1620,8 @@ void CPartsChange_ComputeSpawnPoseFull(SpawnPose* src, SpawnPose* dst) {
         rad = nw4r::math::FSqrt(d2);
     }
     rad = (f32)(m / 3) * rad + rad;
-    dst->pos.x -= rad * nw4r::math::SinFIdx(40.743664f * ang);
-    dst->pos.z -= rad * nw4r::math::CosFIdx(40.743664f * ang);
+    dst->pos.x -= rad * nw4r::math::SinRad(ang);
+    dst->pos.z -= rad * nw4r::math::CosRad(ang);
     CPartsChange_ProbePartyCollisions((u32*)src, (u32*)dst);
 }
 

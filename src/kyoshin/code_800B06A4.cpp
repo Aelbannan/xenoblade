@@ -5367,10 +5367,10 @@ int testObj6Cmask(void* obj, u32 mask) {
 // us-800b7414 - refresh the two proximity lists from the tracked target.
 extern "C" void updatePlayerContainers__Q22cf13CfGameManagerFv(cf::CfGameManager* value);
 void refreshCamItems(void* self) {
-    UnkClass_805764CC* mgr = (UnkClass_805764CC*)self;
     if (gflagHasMask(4) == 0) return;
     if (cf::CfGameManager::isSceneLoading() != 0) return;
     updatePlayerContainers__Q22cf13CfGameManagerFv(0);
+    UnkClass_805764CC* mgr = (UnkClass_805764CC*)self;
     void* partner = findObjectById(mgr->field_0xCF4);
     float limit = mgr->field_0xCF8;
     if (partner != 0) {

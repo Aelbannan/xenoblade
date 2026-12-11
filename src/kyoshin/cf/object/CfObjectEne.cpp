@@ -913,13 +913,7 @@ void cf::CActorParam::CActorParam_copyAtkSetBlock(const cf::CfEneAttackData* src
     const cf::CfEneAttackEntry* s = &src->records[0];
     cf::CfEneAttackEntry* d = &dst->records[0];
     cf::CfEneAttackEntry* end = &dst->records[6];
-    // Header copy stays field-by-field (retail: three separate u32 copies
-    // stored +4 / +0 / +8).
-    u32 t0 = src->header.h0;
-    u32 t4 = src->header.h4;
-    dst->header.h4 = t4;
-    dst->header.h0 = t0;
-    dst->header.h8 = src->header.h8;
+    dst->header = src->header;
     do {
         d->field_0x20 = strlen(s->name);
         strcpy(d->name, s->name);

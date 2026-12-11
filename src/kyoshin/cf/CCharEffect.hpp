@@ -11,7 +11,7 @@ int CharEffAlwaysFalse();
 
 // Retail C-ABI imports used by CharEffApplyToTarget (no shared kyoshin header owns
 // them yet; same pattern as include/kyoshin/cf/CCharEffectEne.hpp).
-extern "C" void setChildF50G_(u8* self);
+extern "C" void setChildF50G_(void* self, float v);
 
 // Retail C-ABI imports used by CharEffInit / CharEffUpdateSlot (retail symbols
 // are unmangled C; getGimmickList is called as a static __Fv even though the

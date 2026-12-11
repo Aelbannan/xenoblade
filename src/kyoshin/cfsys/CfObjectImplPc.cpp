@@ -1774,7 +1774,7 @@ void cf::CfObjectImplPc::resetStateDriver()
 // notification pipeline.
 // Field accesses are deliberately not cached (no local id/obj copies): retail
 // holds self in r30 and evt in r31 and reloads field_18 / field_0C per use.
-void cf::CfObjectImplPc::dispatchStart(CfMoveEvtParam* param)
+void cf::CfObjectImplPc::dispatchStart(cf::CBattleStateEntry* param)
 {
     CfObjectImplPcEvt* evt = (CfObjectImplPcEvt*)param;
     // Flat short-circuit form reproduces retail's single beq-skip of the
@@ -1840,8 +1840,8 @@ L_chainEnd:
 // Arts-command event dispatch (called with the battle object's +0x3F60 gate
 // live): forwards the command id to vtable 0x94, runs per-id handling on the
 // battle object / its +0x3E9C sub-object, then refreshes the 0x66 entry for
-// ids 0xEA/0xF0/0x10A and chains to dispatchEvent__Q22cf16CfObjectImplMoveFP14CfMoveEvtParam.
-void cf::CfObjectImplPc::dispatchEvent(CfMoveEvtParam* param)
+// ids 0xEA/0xF0/0x10A and chains to CfObjectImplMove::dispatchEvent.
+void cf::CfObjectImplPc::dispatchEvent(cf::CBattleStateEntry* param)
 {
     CfObjectImplPcEvt* evt = (CfObjectImplPcEvt*)param;
     if (pcActor(this)->field_3F60 == 0) {

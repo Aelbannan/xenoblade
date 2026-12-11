@@ -4382,7 +4382,7 @@ void* spawnMaskedObject(UnkClass_805764CC* self, u32 mask,
             base->field_30 = zero;
             *(u32*)base->unk34 = zero;
             *(void**)mem = (void*)__vt__Q22cf8CfObject;
-            base->mSubObj38 = (void*)zero;
+            base->mSubObj38 = (cf::CfObjectImpl*)zero;
             base->mPos.x = fD8;
             base->mPos.y = fD8;
             base->mPos.z = fD8;
@@ -4454,7 +4454,7 @@ void* spawnMaskedObject(UnkClass_805764CC* self, u32 mask,
             base->field_30 = zero;
             *(u32*)base->unk34 = zero;
             *(void**)mem = (void*)__vt__Q22cf8CfObject;
-            base->mSubObj38 = (void*)zero;
+            base->mSubObj38 = (cf::CfObjectImpl*)zero;
             base->mPos.x = fD8;
             base->mPos.y = fD8;
             base->mPos.z = fD8;

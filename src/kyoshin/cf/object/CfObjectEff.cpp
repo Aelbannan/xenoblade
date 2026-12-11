@@ -9,6 +9,7 @@
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "kyoshin/cf/IResInfo.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
+#include "kyoshin/cfsys/CfObjectImpl.hpp"
 
 // Global camera-flag query (code_800F42AC.cpp; TU-local import).
 
@@ -194,29 +195,22 @@ bool cf::CfObjectEff::detachBoundO_(u8* arg) {
     return false;
 }
 void CfObjectEff::notifySubA08_() {
-    // Forwards to the sub-object's vtable slot +0xA8 (tail virtual call).
-    // No-arg CScnItemModel::getEffectActOwner matches retail's leave-r4-live
-    // bctr (same shape as CfObjectMove UVF7, FULL_MATCH).
-    cf::CfObject* sub = (cf::CfObject*)mSubObj38;
-    if (sub != 0) {
-        reinterpret_cast<CScnItemModel*>(sub)->getEffectActOwner();
+    // Forwards to the driver impl's slot +0xA8 (tail virtual call).
+    if (mSubObj38 != 0) {
+        mSubObj38->noopA8();
     }
 }
-// Retail symbol setSubObject___Q22cf11CfObjectEffFv (void params in the name)
-// but the body consumes an object pointer in r4 - forced-name form.
-void CfObjectEff::setSubObject_(u8* arg) {
-    if (this->mSubObj38 != 0) {
-        // Redundant nested check on the same loaded value mirrors retail's two
-        // beq targets (MWCC keeps both branches).
-        if (this->mSubObj38 != 0) {
-            reinterpret_cast<cf::CfObjectSub38*>(this->mSubObj38)->m08(1);
-        }
-        this->mSubObj38 = 0;
+// Replaces the driver impl: delete the old one, then bind and initialise
+// the new one.
+void CfObjectEff::setSubObject_(CfObjectImpl* impl) {
+    if (mSubObj38 != 0) {
+        delete mSubObj38;
+        mSubObj38 = 0;
     }
-    this->mSubObj38 = arg;
-    if (arg != 0) {
-        reinterpret_cast<cf::CfObjectSub38*>(arg)->m2C(reinterpret_cast<cf::CfObjectModel*>(this));
-        reinterpret_cast<cf::CfObjectSub38*>(this->mSubObj38)->mA0();
+    mSubObj38 = impl;
+    if (impl != 0) {
+        impl->bindDriver(this);
+        mSubObj38->initFields();
     }
 }
 // Retail symbol setEffEnable___Q22cf11CfObjectEffFv (void params in the name)
@@ -585,7 +579,7 @@ void CfObjectEff::updateEffect_() {
         (this->*lbl_eu_80528858[mCount8E])();
     }
     if (mSubObj38 != nullptr) {
-        reinterpret_cast<cf::CfObjectSub38*>(mSubObj38)->updateSubEffect();
+        mSubObj38->updateState();
     }
     if (mChildEff != nullptr) {
         // Sync the child's flag bit 14 (0x4000) with slot-0x160's status
@@ -813,13 +807,9 @@ void CfObjectEff::cleanupEffct_() {
         mFieldB0 = nullptr;
     }
     if (mSubObj38 != nullptr) {
-        reinterpret_cast<cf::CfObjectSub38*>(mSubObj38)->mAC();
+        mSubObj38->resetFull();
         if (mSubObj38 != nullptr) {
-            // Redundant nested check on the reloaded value mirrors retail's
-            // two beq targets (MWCC keeps both branches).
-            if (mSubObj38 != nullptr) {
-                reinterpret_cast<cf::CfObjectSub38*>(mSubObj38)->m08(1);
-            }
+            delete mSubObj38;
             mSubObj38 = nullptr;
         }
     }

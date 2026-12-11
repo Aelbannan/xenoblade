@@ -102,8 +102,8 @@ void cf::CfObjectImplMove::onBattleChange() {}
 // the presentation gate. Case bodies are laid out in retail's emission order
 // (0x10, 0xf, 9/0xb, 0xa/0xc-0xe) so MWCC's jump table and body placement
 // match.
-void cf::CfObjectImplMove::dispatchStart(CfMoveEvtParam* param) {
-    u16 id = param->field_C;
+void cf::CfObjectImplMove::dispatchStart(cf::CBattleStateEntry* param) {
+    u16 id = param->unk0C;
     CfObjectImplMove::dispatch204(id);
     if (id == 0x111) {
         cf::CfSoundMan::playActorSound(0, 0x1c8, 0, 0, 1.0f);
@@ -237,7 +237,7 @@ void cf::CfObjectImplMove::dispatchStart(CfMoveEvtParam* param) {
         break;
     }
     // Presentation tail: forward the param unless both gate bits are set.
-    if (param->field_2E == 0 || (param->field_30 & 2) == 0) {
+    if (param->unk2E == 0 || (param->unk30 & 2) == 0) {
         releaseVisionSlot(mActor, (int)param);
     }
 }
@@ -290,11 +290,11 @@ void cf::CfObjectImplMove::dispatch204(u32 id) {
 // conditional 0x31 move-state request behind three handler probes; case 0x10
 // re-registers handlers behind a 0x30 request; ids 0x33/0xf7 discard eight
 // vf29C results while clearing flag-bit groups of the actor's +0x74 word.
-void cf::CfObjectImplMove::dispatchEvent(CfMoveEvtParam* param) {
+void cf::CfObjectImplMove::dispatchEvent(cf::CBattleStateEntry* param) {
     // Retail reloads the id halfword from the parameter block for every
     // comparison (param stays cached in r31), so no local copy is kept.
-    CfObjectImplMove::gateEventCmd(param->field_C);
-    switch (param->field_C) {
+    CfObjectImplMove::gateEventCmd(param->unk0C);
+    switch (param->unk0C) {
     case 0xa:
         mActor->f43();
         break;
@@ -412,7 +412,7 @@ void cf::CfObjectImplMove::dispatchEvent(CfMoveEvtParam* param) {
         }
     }
     // Presentation tail: forward the param unless both gate bits are set.
-    if (param->field_2E == 0 || (param->field_30 & 2) != 0) {
+    if (param->unk2E == 0 || (param->unk30 & 2) != 0) {
         releaseVisionSlot(mActor, (int)param);
     }
 }

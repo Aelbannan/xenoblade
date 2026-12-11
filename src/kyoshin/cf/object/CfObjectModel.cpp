@@ -13,6 +13,7 @@
 #include <nw4r/db/db_assert.h>
 #include "kyoshin/cf/CfResTboxImpl.hpp"  // complete type for delete below
 #include "kyoshin/code_801862C0.hpp"
+#include "kyoshin/cfsys/CfObjectImpl.hpp"
 
 namespace {
 // (The former SubObjB0 destroy-view is gone: the dtor deletes the +0xB0
@@ -212,17 +213,9 @@ u8* __dt__800BAA24(u8* object, s32 deleteFlag) {
 void cf::CfObjectModel::CfObjectModel_teardownModel() {
     notifyDetach_((u8*)this);
     if (mSubObj38 != 0) {
-        // +0xAC with no args, return discarded = CfObject_getPosVector
-        // (us-800BB3A8: lwz r12,0xAC(r12)/bctrl, r3 unused after).
-        reinterpret_cast<cf::CfObject*>(mSubObj38)->CfObject_getPosVector();
+        mSubObj38->resetFull();
         if (mSubObj38 != 0) {
-            // Redundant nested check on the reloaded value mirrors retail's
-            // two beq targets (MWCC keeps both branches).
-            if (mSubObj38 != 0) {
-                // +0x08 with r4=1 = setStateBitMask
-                // (us-800BB3C8: li r4,1 / lwz r12,0x08(r12) / bctrl).
-                reinterpret_cast<cf::CfObject*>(mSubObj38)->setStateBitMask(1);
-            }
+            delete mSubObj38;
             mSubObj38 = 0;
         }
     }
@@ -270,40 +263,21 @@ extern "C" void CfModel_ReleaseAll(cf::CfObjectModel* self) {
     data->field_94 = 0;
 }
 
-// Replaces the +0x38 sub-object: release the old one (vtable 0xAC then
-// 0x8-with-flag), store the new one and attach it (vtable 0x2C with this
-// as parent, then 0xA0). Retail symbol is Fv even though the body reads the
+// Replaces the +0x38 driver impl: reset and delete the old one, store the
+// new one, bind it to this object and initialise it. Retail symbol is Fv even though the body reads the
 // new object from r4 - forced-name form.
-void CfObject_notifyEventDone__Q22cf13CfObjectModelFv(cf::CfObjectModel* self, void* newObj) {
+void CfObject_notifyEventDone__Q22cf13CfObjectModelFv(cf::CfObjectModel* self, cf::CfObjectImpl* newObj) {
     if (self->mSubObj38 != 0) {
-        // +0xAC with no args, return discarded = CfObject_getPosVector (same as UVF6 above).
-        reinterpret_cast<cf::CfObject*>(self->mSubObj38)->CfObject_getPosVector();
+        self->mSubObj38->resetFull();
     }
     if (self->mSubObj38 != 0) {
-        // Redundant re-check on the reloaded pointer: MWCC shares the compare
-        // between the two tests and emits two beq targets (skip-call /
-        // skip-block), matching retail.
-        if (self->mSubObj38 != 0) {
-            // +0x08 with r4=1 = setStateBitMask (same as UVF6 above).
-            reinterpret_cast<cf::CfObject*>(self->mSubObj38)->setStateBitMask(1);
-        }
+        delete self->mSubObj38;
         self->mSubObj38 = 0;
     }
     self->mSubObj38 = newObj;
     if (newObj != 0) {
-        // +0x2C with r4=self, r5 untouched = CScnItemModel::attachModelParent
-        // (Nw4r scnImN4GetHidByNm; us-800BB550: mr r3,newObj / mr r4,self /
-        // lwz r12,0x2C(r12)/bctrl). A setStateBitMask0(self)
-        // spelling does NOT compile: the (int,int) decl rejects a 1-arg call
-        // (MWCC 10248) and a 2-arg call emits an r5 setup with zero split
-        // room. The (u32) cast is free.
-        reinterpret_cast<CScnItemModel*>(newObj)->attachModelParent((u32)self);
-        // +0xA0 with no FP setup = CScnItemModel::notifyModelAttached
-        // (Nw4r scnImN4ResetAnims; us-800BB568: lwz r3,0x38 / lwz r12,0xA0(r12)
-        // / bctrl). The CfObject-family slot here (UVF20(float,float)) would
-        // emit f1/f2 setups with zero split room, so the arity-exact scene
-        // slot is used.
-        reinterpret_cast<CScnItemModel*>(self->mSubObj38)->notifyModelAttached();
+        newObj->bindDriver(self);
+        self->mSubObj38->initFields();
     }
 }
 

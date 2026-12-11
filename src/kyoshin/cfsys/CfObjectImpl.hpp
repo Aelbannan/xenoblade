@@ -49,12 +49,12 @@
 // Views of the objects the move impl drives (kyoshin/cfsys/CfObjectImplMove.hpp).
 class CfObjectImplMoveSubObj;
 class CfActorObj;
-struct CfMoveEvtParam;
 struct CfMoveContact;
 
 namespace cf {
 
 class CfObject;
+struct CBattleStateEntry;
 struct CfObjectSub54;
 class CfObjectImplPcSub;
 
@@ -89,8 +89,8 @@ public:
     virtual void resetStateDriver();            // +0x7C
     virtual void resolveActorRef();             // +0x80
     virtual void syncBattleRoster(void* handler); // +0x84
-    virtual void dispatchStart(CfMoveEvtParam* param); // +0x88
-    virtual void dispatchEvent(CfMoveEvtParam* param); // +0x8C
+    virtual void dispatchStart(CBattleStateEntry* param); // +0x88
+    virtual void dispatchEvent(CBattleStateEntry* param); // +0x8C
     virtual void dispatch204(u32 id);           // +0x90
     virtual void gateEventCmd(u32 id);          // +0x94
     virtual void gatePresent(u32 id);           // +0x98
@@ -140,8 +140,8 @@ public:
     virtual void resetStateDriver();
     virtual void resolveActorRef();
     virtual void syncBattleRoster(void* handler);
-    virtual void dispatchStart(CfMoveEvtParam* param);
-    virtual void dispatchEvent(CfMoveEvtParam* param);
+    virtual void dispatchStart(CBattleStateEntry* param);
+    virtual void dispatchEvent(CBattleStateEntry* param);
     virtual void dispatch204(u32 id);
     virtual void gateEventCmd(u32 id);
     virtual void gatePresent(u32 id);
@@ -195,8 +195,8 @@ public:
     virtual void driveTransition(void* src, u32 kind, u32 arg2, u32 chainId, u32 extra); // +0x28
     virtual void sweepReposition();                  // +0x78
     virtual void resetStateDriver();                 // +0x7C
-    virtual void dispatchStart(CfMoveEvtParam* param); // +0x88
-    virtual void dispatchEvent(CfMoveEvtParam* param); // +0x8C
+    virtual void dispatchStart(CBattleStateEntry* param); // +0x88
+    virtual void dispatchEvent(CBattleStateEntry* param); // +0x8C
     virtual void gatePresent(u32 id);                // +0x98
     virtual void gateEventCmd(u32 id);               // +0x94
     virtual void syncBattleRoster(void* handler);    // +0x84

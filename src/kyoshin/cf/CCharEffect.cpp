@@ -356,8 +356,7 @@ void CharEffApplyToTarget(CCharEffect* self, cf::CfObjectEff* eff, u32 type, u32
         eff->CfObject_setObjScale(0.25f * d->field_2E8);
     }
 
-    simGetLeafDist7B0((CScnItemModel*)(((CCharEffectMgr*)self->mManager)->field_98));
-    setChildF50G_((u8*)eff);
+    setChildF50G_(eff, simGetLeafDist7B0((CScnItemModel*)(((CCharEffectMgr*)self->mManager)->field_98)));
 }
 
 void CharEffUpdateSlot(){}

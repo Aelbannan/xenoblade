@@ -8,6 +8,7 @@
 
 #include "kyoshin/cf/CfMapItemManager.hpp"  // dispatchItemLoad / testActorStatus
 #include "kyoshin/cf/object/CBattleState.hpp"
+#include "kyoshin/cfsys/CfObjectImpl.hpp"
 
 
 // Object behind
@@ -76,7 +77,7 @@ void CfObjectActor::CBattleState_notifyEntryUpdated(CBattleStateEntry* arg) {
     default:
         break;
     }
-    static_cast<cf::CfObjectSub38*>(mSubObj38)->forwardActorEvent(arg);
+    mSubObj38->dispatchStart(arg);
 }
 
 void CfObjectActor::CBattleState_getLinkedActorId(CBattleStateEntry* arg) {
@@ -95,7 +96,7 @@ void CfObjectActor::CBattleState_getLinkedActorId(CBattleStateEntry* arg) {
     default:
         break;
     }
-    static_cast<cf::CfObjectSub38*>(mSubObj38)->forwardActorEventEnd(arg);
+    mSubObj38->dispatchEvent(arg);
 }
 
 void CfObjectActor::CfObjectActor_clearStatusPair() {

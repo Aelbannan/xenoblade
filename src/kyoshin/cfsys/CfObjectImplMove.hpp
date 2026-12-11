@@ -517,17 +517,6 @@ public:
     virtual void* h30(u32 id);   // index 10 -> vtable 0x30
 };
 
-// Event parameter block handed to CfObjectImplMove::dispatchEvent / CfObjectImplMove::dispatchStart:
-// event id halfword at +0xc, presentation halfword at +0x2e, flag word +0x30.
-struct CfMoveEvtParam {
-    u8 _00_0C[0xc];
-    u16 field_C;
-    u8 _0E_2E[0x20];
-    u16 field_2E;
-    u16 _pad30;
-    u32 field_30;
-};
-
 // 0x20-byte request buffer built on the stack by CfObjectImplMove::dispatchEvent and handed to
 // aiRingPrepend. Bytes 0x04-0x11 are cleared by one memset, then individual
 // fields are stored.

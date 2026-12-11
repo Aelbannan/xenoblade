@@ -875,7 +875,7 @@ struct CfObjectImplPc14 {
 } // namespace cf
 
 
-// Event record passed as arg2 to ObjPc_EventDispatch_9A20 / dispatchStart__Q22cf16CfObjectImplMoveFP14CfMoveEvtParam:
+// Event record passed as arg2 to ObjPc_EventDispatch_9A20 / CfObjectImplMove::dispatchStart:
 // u16 event id at +0x0C, u16 gate at +0x2E, flag word at +0x30 (bit 1).
 struct CfObjectImplPcEvt {
     u8 _pad00[0x0A];

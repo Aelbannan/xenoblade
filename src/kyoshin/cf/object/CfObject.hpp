@@ -10,18 +10,7 @@ namespace cf {
     };
 
     class CfObjectModel;
-
-    class CfObjectSub38 {
-    public:
-        void notifySubEffect();
-        void updateSubEffect();
-        void m08(int);
-        void m2C(CfObjectModel*);
-        void mA0();
-        void mAC();
-        void forwardActorEventEnd(void*);
-        void forwardActorEvent(void*);
-    };
+    class CfObjectImpl;
 
     //min size: 0x70
     class CfObject : public CObjectParam {
@@ -234,7 +223,7 @@ namespace cf {
 
         //0x0: vtable
         // CObjectParam ends at 0x38 (field_30 at +0x30, unk34 at +0x34).
-        void* mSubObj38;
+        CfObjectImpl* mSubObj38;  // driver impl (owned; deleted on replace)
         ml::CVec3 mPos;         // 0x3C-0x47
         u8 _pad48[0x4C - 0x48];   // 0x48-0x4B
         float mField4C;           // 0x4C-0x4F

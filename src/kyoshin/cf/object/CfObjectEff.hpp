@@ -142,7 +142,7 @@ public:
     bool initEffState_();
     void cleanupEffct_();
     void notifySubA08_();
-    void setSubObject_(u8* arg);
+    void setSubObject_(CfObjectImpl* impl);
     void setEffEnable_(bool flag);
     virtual void CfObject_pushRefreshValue(float v);
     void setEffPosVec_(const CfObjectEffU32Vec3* src);

@@ -136,12 +136,7 @@ extern "C" void beginNpcMove(CCtrlMoveNpc* ths, const ml::CVec3* vec, f32 scale,
     if (t > ml::epsilon) {
         float v = t / ths->mField74;
         ths->mField70 = v;
-        if (v < 0.1f) {
-            v = 0.1f;
-        } else if (v > 1.0f) {
-            v = 1.0f;
-        }
-        ths->mField70 = v;
+        ths->mField70 = (v < 0.1f) ? 0.1f : (v > 1.0f) ? 1.0f : v;
     }
 
     maskMoveChildFlags((maskMoveChildFlags_obj*)(cf::CCtrlMoveBase*)ths);

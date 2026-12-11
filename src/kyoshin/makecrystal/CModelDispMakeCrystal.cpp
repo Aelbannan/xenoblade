@@ -899,8 +899,11 @@ void MakeCrystal_FinishRound(CModelDispMakeCrystal* self)
                     arg = reinterpret_cast<void*>(base + 0x8);
                 }
                 schedAttachChildSlot(e, arg);
-                u32 r = reinterpret_cast<CScnItemModel*>(*reinterpret_cast<void**>(base + 0x20))->vfuncA8();
-                *reinterpret_cast<u32*>(reinterpret_cast<u8*>(*reinterpret_cast<void**>(base + 0x14)) + 0x14) = r;
+                CScnItemModel* model = reinterpret_cast<CScnItemModel*>(*reinterpret_cast<void**>(base + 0x20));
+                if (model != nullptr) {
+                    u32 r = model->vfuncA8();
+                    *reinterpret_cast<u32*>(reinterpret_cast<u8*>(*reinterpret_cast<void**>(base + 0x14)) + 0x14) = r;
+                }
             }
         }
         for (u8 i = 0; i < 2; i++) {

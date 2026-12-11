@@ -5647,15 +5647,16 @@ nw4r/src/snd/snd_MmlParser.cpp:
 	.text       start:0x80419954 end:0x8041AAF8
 	.sdata2     start:0x80669fe0 end:0x8066a000
 
-	.data        start:0x8056a890 end:0x8056aae8
+	.data        start:0x8056a890 end:0x8056aac0
 	.sbss        start:0x806654e8 end:0x806654f0
 	.sdata        start:0x806634d8 end:0x806634e8
 nw4r/src/snd/snd_MmlSeqTrack.cpp:
 	.text       start:0x8041AAF8 end:0x8041ABA0
+	.data       start:0x8056aac0 end:0x8056aad0
 
 nw4r/src/snd/snd_MmlSeqTrackAllocator.cpp:
 	.text       start:0x8041ABA0 end:0x8041ACCC
-
+	.data       start:0x8056aad0 end:0x8056aae8
 nw4r/src/snd/snd_PlayerHeap.cpp:
 	.text       start:0x8041ACCC end:0x8041AECC
 	.data        start:0x8056aae8 end:0x8056aaf8

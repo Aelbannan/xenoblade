@@ -462,7 +462,7 @@ def _apply_splits_text(text: str, rel_file: str) -> tuple[str, list[ChangeRecord
     has_old_mml = bool(re.search(r"\.data\s+start:0x8056a890 end:0x8056aae8", cur, re.I))
     has_new_mml = (
         bool(re.search(r"\.data\s+start:0x8056a890 end:0x8056aac0", cur, re.I))
-        and bool(re.search(r"snd_MmlSeqTrack\.cpp:.*?\.data\s+start:0x8056aac0 end:0x8056aae8", cur, re.I | re.S))
+        and bool(re.search(r"snd_MmlSeqTrack\.cpp:.*?\.data\s+start:0x8056aac0 end:0x8056aa(?:d0|e8)", cur, re.I | re.S))
     )
     m_seq = re.search(r"(nw4r/src/snd/snd_MmlSeqTrack\.cpp:\n\t\.text[^\n]+)", cur)
     if has_old_mml and m_seq is not None:

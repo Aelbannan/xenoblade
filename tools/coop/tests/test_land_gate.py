@@ -153,6 +153,8 @@ class BanTests(unittest.TestCase):
                '#pragma once\n'
                '#pragma optimization_level 0\n'
                'asm void f() {}\n'
+               'ASM ( nop )\n'
+               'ASM_VOLATILE ( nop )\n'
                'extern "C" void bar__3FooFv();\n'
                'u8 blob[4] = {1, 2, 3, 4};\n'
                '#line 12\n'
@@ -160,7 +162,7 @@ class BanTests(unittest.TestCase):
                'x = __lwbrx(p, 0);\n'
                'extern u8 __vt__3Foo[];\n')
         c = bans.count(src)
-        self.assertEqual(c["asm"], 1)
+        self.assertEqual(c["asm"], 3)
         self.assertEqual(c["pragma"], 1)
         self.assertEqual(c["line_directive"], 1)
         self.assertEqual(c["uintptr"], 1)

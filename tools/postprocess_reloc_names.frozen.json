@@ -1,5 +1,5 @@
 {
- "baseline_count": 153,
+ "baseline_count": 151,
  "entries": {
   "CChainActorList.o": {
    "class": "layout",
@@ -4456,12 +4456,6 @@
   "monolib/src/coli/code_804B2FF0.o": {
    "class": "rename",
    "fields": {
-    "exact_renames": [
-     [
-      "sdata_ref_needle",
-      "lbl_eu_80663AA8"
-     ]
-    ],
     "set_data_align": [
      [
       ".data",

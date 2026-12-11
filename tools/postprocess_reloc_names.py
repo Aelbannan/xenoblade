@@ -1815,31 +1815,6 @@ UNIT_RULES: dict[str, UnitRules] = {
         ),
         extern_data_sections=(".sdata2",),
     ),
-    "nw4r/src/g3d/g3d_draw1mat1shp.o": UnitRules(
-        pool_patterns=(
-            (struct.pack(">I", 0x3F800000), "lbl_eu_80669C10"),
-            (struct.pack(">II", 0x43300000, 0x00000000), "lbl_eu_80669C28"),
-            (struct.pack(">I", 0x437F0000), "lbl_eu_80669C20"),
-        ),
-        extern_data_sections=(".sdata2",),
-    ),
-    "nw4r/src/g3d/g3d_calcview.o": UnitRules(
-        exact_renames=(
-            # Local billboard dispatch table -> retail pool copy (nw4r_data.s).
-            (
-                "gCalcBillboardFuncTable__Q34nw4r3g3d26@unnamed@g3d_calcview_cpp@",
-                "lbl_eu_8051D6A0",
-            ),
-            # Retail billboard kernels take ResMdl by value (Q), not pointer (PCQ). MWCC mangles the const ResMdl* overload as PCQ.
-            ("Calc_BILLBOARD_STD__Q34nw4r3g3d26@unnamed@g3d_calcview_cpp@FPQ34nw4r4math5MTX34PCQ34nw4r4math5MTX34bPCQ34nw4r4math5MTX34PCQ34nw4r3g3d6ResMdlUl", "Calc_BILLBOARD_STD__Q34nw4r3g3d26@unnamed@g3d_calcview_cpp@FPQ34nw4r4math5MTX34PCQ34nw4r4math5MTX34bPCQ34nw4r4math5MTX34Q34nw4r3g3d6ResMdlUl"),
-            ("Calc_BILLBOARD_PERSP_STD__Q34nw4r3g3d26@unnamed@g3d_calcview_cpp@FPQ34nw4r4math5MTX34PCQ34nw4r4math5MTX34bPCQ34nw4r4math5MTX34PCQ34nw4r3g3d6ResMdlUl", "Calc_BILLBOARD_PERSP_STD__Q34nw4r3g3d26@unnamed@g3d_calcview_cpp@FPQ34nw4r4math5MTX34PCQ34nw4r4math5MTX34bPCQ34nw4r4math5MTX34Q34nw4r3g3d6ResMdlUl"),
-            ("Calc_BILLBOARD_ROT__Q34nw4r3g3d26@unnamed@g3d_calcview_cpp@FPQ34nw4r4math5MTX34PCQ34nw4r4math5MTX34bPCQ34nw4r4math5MTX34PCQ34nw4r3g3d6ResMdlUl", "Calc_BILLBOARD_ROT__Q34nw4r3g3d26@unnamed@g3d_calcview_cpp@FPQ34nw4r4math5MTX34PCQ34nw4r4math5MTX34bPCQ34nw4r4math5MTX34Q34nw4r3g3d6ResMdlUl"),
-            ("Calc_BILLBOARD_Y__Q34nw4r3g3d26@unnamed@g3d_calcview_cpp@FPQ34nw4r4math5MTX34PCQ34nw4r4math5MTX34bPCQ34nw4r4math5MTX34PCQ34nw4r3g3d6ResMdlUl", "Calc_BILLBOARD_Y__Q34nw4r3g3d26@unnamed@g3d_calcview_cpp@FPQ34nw4r4math5MTX34PCQ34nw4r4math5MTX34bPCQ34nw4r4math5MTX34Q34nw4r3g3d6ResMdlUl"),
-            ("Calc_BILLBOARD_PERSP_Y__Q34nw4r3g3d26@unnamed@g3d_calcview_cpp@FPQ34nw4r4math5MTX34PCQ34nw4r4math5MTX34bPCQ34nw4r4math5MTX34PCQ34nw4r3g3d6ResMdlUl", "Calc_BILLBOARD_PERSP_Y__Q34nw4r3g3d26@unnamed@g3d_calcview_cpp@FPQ34nw4r4math5MTX34PCQ34nw4r4math5MTX34bPCQ34nw4r4math5MTX34Q34nw4r3g3d6ResMdlUl"),
-            # PERSP_ROT also has the same PC->Q drift (verified in the raw .o). Keep it in the table so the dispatch slot matches retail's by-value form.
-            ("Calc_BILLBOARD_PERSP_ROT__Q34nw4r3g3d26@unnamed@g3d_calcview_cpp@FPQ34nw4r4math5MTX34PCQ34nw4r4math5MTX34bPCQ34nw4r4math5MTX34PCQ34nw4r3g3d6ResMdlUl", "Calc_BILLBOARD_PERSP_ROT__Q34nw4r3g3d26@unnamed@g3d_calcview_cpp@FPQ34nw4r4math5MTX34PCQ34nw4r4math5MTX34bPCQ34nw4r4math5MTX34Q34nw4r3g3d6ResMdlUl"),
-        ),
-    ),
     "nw4r/src/g3d/g3d_anmtexsrt.o": UnitRules(
         pool_patterns=(
             (struct.pack(">I", 0x00000000), "lbl_eu_80669A68"),

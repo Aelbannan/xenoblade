@@ -8,8 +8,6 @@ void SeqPlayer::OnUpdateFrameSoundThread() {
 }
 void SeqPlayer::OnShutdownSoundThread() { Stop(); }
 void SeqPlayer::InvalidateWaveData(const void*, const void*) {}
-extern "C" void OnUpdateVoiceSoundThread__Q54nw4r3snd6detail11SoundThread14PlayerCallbackFv(void) {
-}
 bool SeqPlayer::IsPause() const {
     return mPauseFlag;
 }
@@ -19,3 +17,18 @@ bool SeqPlayer::IsStarted() const {
 bool SeqPlayer::IsActive() const {
     return mActiveFlag;
 }
+
+namespace nw4r {
+namespace snd {
+namespace detail {
+
+class MidiSeqPlayer : public SeqPlayer {
+public:
+    virtual ~MidiSeqPlayer();
+};
+
+MidiSeqPlayer::~MidiSeqPlayer() {}
+
+} // namespace detail
+} // namespace snd
+} // namespace nw4r

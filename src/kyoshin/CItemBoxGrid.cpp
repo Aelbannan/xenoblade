@@ -1366,9 +1366,8 @@ void CItemBoxGridFull::CompactGridEntries() {
         }
     }
     for (u16 pass = 0; pass < 0x3FF; pass++) {
-        int stay = 0x3FF - pass;
         u32 swapped = 0;
-        for (u16 j = 0; j < stay; j++) {
+        for (u16 j = 0; j < 0x3FF - pass; j++) {
             CItemBoxGridEntry* e1 = &entries[j];
             CItemBoxGridEntry* e2 = &entries[j + 1];
             // Only an empty (-1) cell followed by a non-empty one swaps.

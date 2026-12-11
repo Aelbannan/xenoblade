@@ -174,9 +174,10 @@ struct CUICfSwapSlot {
     u32 wordD4;                  // +0xD4
     u16 ids[6];                  // +0xD8..+0xE2
     u8 byteE4;                   // +0xE4
+    u8 padE5;                    // +0xE5
     CUICfSwapStr strE6;          // +0xE6
     CUICfSwapStr str126;         // +0x126
-}; // size 0x166
+}; // size 0x168
 
 struct CUICfInitState {
     u8 mode;

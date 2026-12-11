@@ -95,7 +95,8 @@ class FixIdenticalResidualsTest(unittest.TestCase):
             self.assertIn("lbl_eu_806634E0 = .sdata:0x806634E0; // type:object size:0x1 data:string", us_syms)
             self.assertIn("\t.sbss       start:0x80663D38 end:0x80663D40", us_splits)
             self.assertIn("\t.bss        start:0x80575820 end:0x80575858", us_splits)
-            self.assertIn("\t.data       start:0x8056AAC0 end:0x8056AAE8", us_splits)
+            self.assertIn("\t.data       start:0x8056aac0 end:0x8056aad0", us_splits)
+            self.assertIn("\t.data       start:0x8056aad0 end:0x8056aae8", us_splits)
             self.assertIn("- source: .text:0x80464F94\n  type: ha\n  target: lbl_80526B70", us_yml)
 
             # Pure LF preserved

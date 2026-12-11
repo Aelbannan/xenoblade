@@ -1352,106 +1352,58 @@ void CUICfManager::CTest::Init() {}
 // and the slot list is re-sorted (CUICfManager_sortSlotList).
 // ---------------------------------------------------------------------------
 extern "C" void CUICfManager_dispatchFreeSlot(u8* base) {
-    volatile u32 savedRet;
-    CUICfSwapSlot* slot;
-    CUICfManager* inst;
-    int i;
-    int byteOff;
-    int capacity;
-    CUICfListNode* startNode;
-
-    // OR-combined guard: first disjunct emits the direct `bne end`, second
-    // the retail branch-over `beq cont; b end` (MWCC_CASES TutorialList_OpenAfterFilesReady).
     if (CTaskGame::getInstance()->isFlag01Set() != 0 ||
         (gmPauseFlags & 0x00200000u) != 0) {
         return;
     }
-    {
-        // Dual SDA load (r0 and r3) so the rlwinm/andis pair read separate
-        // loads; a plain single read would CSE (Move's volatile re-read).
-        u32 g24_0 = gmGameFlags;
-        u32 g24_1 = *(volatile u32*)&gmGameFlags;
-        if ((g24_0 & 0x01000000u) == 0) {
-            if ((g24_1 & 0xafe40000u) != 0) {
-                return;
-            }
-        }
-        {
-            f32 v = ((float*)Scn_QueryUnk80State((CScn*)gmScene))[3];
-            f32 c = 1.0f;
-            if ((c - v) < c) {
-                return;
-            }
-        }
-        if ((gmGameFlags & 0x00000200u) != 0) {
-            return;
-        }
-        if (cf::CfGameManager::isSceneLoading() != 0) {
-            return;
-        }
-        int busy;
-        if (PTNotice_IsActive_3C10() != 0) {
-            busy = 1;
-        } else if (MenuTutorialIsCreated() != 0) {
-            busy = 1;
-        } else if (GetItemMulti_IsActiveFlag() != 0) {
-            busy = 1;
-        } else if (hasQuestWindow() != 0) {
-            busy = 1;
-        } else {
-            busy = SysWinGetSingleton() != 0;
-        }
-        if (busy != 0) {
-            return;
-        }
+    if ((gmGameFlags & 0x01000000u) == 0 && (gmGameFlags & 0xafe40000u) != 0) {
+        return;
+    }
+    f32 v = ((float*)Scn_QueryUnk80State((CScn*)gmScene))[3];
+    f32 d = 1.0f - v;
+    if (d < 1.0f) {
+        return;
+    }
+    if ((gmGameFlags & 0x00000200u) != 0) {
+        return;
+    }
+    if (cf::CfGameManager::isSceneLoading() != 0) {
+        return;
+    }
+    int busy;
+    if (PTNotice_IsActive_3C10() != 0) {
+        busy = 1;
+    } else if (MenuTutorialIsCreated() != 0) {
+        busy = 1;
+    } else if (GetItemMulti_IsActiveFlag() != 0) {
+        busy = 1;
+    } else if (hasQuestWindow() != 0) {
+        busy = 1;
+    } else {
+        busy = SysWinGetSingleton() != 0;
+    }
+    if (busy != 0) {
+        return;
+    }
 
-        slot = reinterpret_cast<CUICfSwapSlot*>(base);
-        if (slot->field_0 == 7) {
-            return;
-        }
+    CUICfSwapSlot* slot = reinterpret_cast<CUICfSwapSlot*>(base);
+    if (slot->field_0 == 7) {
+        return;
+    }
     switch (slot->field_0) {
     case 0:
         UIWin_CreatePTChange(1);
         break;
     case 1: {
-        inst = (CUICfManager*)CUICfManager::spInstance;
+        CUICfManager* inst = (CUICfManager*)CUICfManager::spInstance;
         u8 idx = slot->field_1;
         if (inst != NULL) {
-            u32 tempRet = reinterpret_cast<u32>(CMenuTutorial::create(reinterpret_cast<CProcess*>(inst->unk144), reinterpret_cast<CProcess*>(inst->unk11C), idx));
-            savedRet = tempRet;
-            if (tempRet != 0) {
-                inst = (CUICfManager*)CUICfManager::spInstance;
-                i = 0;
-                byteOff = 0;
-                startNode = inst->unk128;
-                capacity = inst->unk13C;
-                goto slot_check;
-            slot_body:
-                if (((CUICfListNode*)((u8*)inst->unk138 + byteOff))->next == 0) {
-                    goto slot_found;
-                }
-                byteOff += 0xc;
-                i++;
-            slot_check:
-                if (i < capacity) {
-                    goto slot_body;
-                }
-            slot_found:
-                {
-                    CUICfListNode* temp = &inst->unk138[i];
-                    u32* ptr = &temp->item;
-                    if (ptr != 0) {
-                        try {
-                            *ptr = (u32)savedRet;
-                        } catch (...) {
-                            throw;
-                        }
-                    }
-                    temp->next = startNode;
-                    temp->prev = startNode->prev;
-                    startNode->prev->next = temp;
-                    startNode->prev = temp;
-                }
+            CMenuTutorial* proc = CMenuTutorial::create(
+                reinterpret_cast<CProcess*>(inst->unk144),
+                reinterpret_cast<CProcess*>(inst->unk11C), idx);
+            if (proc != NULL) {
+                CUICfManager* inst2 = (CUICfManager*)CUICfManager::spInstance;
+                reinterpret_cast<reslist<void*>*>(&inst2->unk124)->push_back(proc);
             }
         }
         break;
@@ -1459,14 +1411,10 @@ extern "C" void CUICfManager_dispatchFreeSlot(u8* base) {
     case 3:
         UIWin_CreateB4790Win((u32)(uintptr_t)&slot->block1, 1);
         break;
-    case 2: {
-        // The three trailing 1 args share one materialized constant in
-        // retail (single li, copies to r9/r10); plain literals reproduce
-        // the TU's constant shape without a synthetic local.
+    case 2:
         UIWin_CreateItemMulti(slot->ids[0], slot->ids[1], slot->ids[2], slot->ids[3],
                       slot->ids[4], 1, 1, 1, 0);
         break;
-    }
     case 4:
         UIWin_CreateQuestWin(slot->ids[5], slot->byteE4, 1);
         break;
@@ -1482,7 +1430,6 @@ extern "C" void CUICfManager_dispatchFreeSlot(u8* base) {
 
     slot->field_0 = 7;
     CUICfManager_sortSlotList(base);
-    }
 }
 // CUICfManager_tryResetFreeSlot (us-80130d18): slot reset. When no busy gate is set and
 // some init slot is in use, clears the first free (state 7) slot and rebuilds

@@ -12,8 +12,8 @@ _COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
 _STRING = re.compile(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'')
 
 BANS: dict[str, re.Pattern[str]] = {
-    # inline / function-level assembly
-    "asm": re.compile(r"\b(?:asm|__asm__|__asm)\b\s*(?:[({]|volatile\b|[\w \t*:]+\()"),
+    # inline / function-level assembly (including compat.h ASM / ASM_VOLATILE macros)
+    "asm": re.compile(r"\b(?:asm|__asm__|__asm|ASM|ASM_VOLATILE)\b\s*(?:[({]|volatile\b|[\w \t*:]+\()"),
     # any pragma other than include guards / plain push-pop bookkeeping
     "pragma": re.compile(r"^[ \t]*#[ \t]*pragma[ \t]+(?!once\b)\w+", re.M),
     "line_directive": re.compile(r"^[ \t]*#[ \t]*line\b", re.M),

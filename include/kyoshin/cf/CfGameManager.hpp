@@ -381,7 +381,7 @@ public:
     void syncBattleState();
     void processFieldEffects();
     void func_80082C48();
-    void getPlayerContainerForCam();
+    static CfObjectMove* getPlayerContainerForCam();
     void updatePlayerCameraLink();
     void cleanupPlayerEffectList();
     void isEffectListEmpty();

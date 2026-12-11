@@ -15,7 +15,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" declarations (non-lbl_*, imports) | 2861 |
 | extern "C" definitions (forced names) | 1646 |
 | `self`/register-style params | 8020 |
-| `void*` (params + locals) | 5940 |
+| `void*` (params + locals) | 5938 |
 | raw pointer offset arithmetic | 1462 |
 | deref-through-cast arithmetic | 288 |
 | inline asm / `register` | 99 |
@@ -93,14 +93,14 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 2767  |  inside accepted functions: **494**  |  unmatched: 2273
+- expression sites: 2764  |  inside accepted functions: **494**  |  unmatched: 2270
 
 | expression shape | sites | accepted |
 |---|---|---|
 | `cast_byte_ptr_arith` | 1061 | 228 |
 | `ptr_offset_deref` | 644 | 90 |
 | `cast_byte_offset_deref` | 444 | 69 |
-| `subscript_on_cast` | 302 | 37 |
+| `subscript_on_cast` | 299 | 37 |
 | `reinterpret_arith` | 295 | 60 |
 | `cast_int_arith` | 21 | 10 |
 
@@ -554,7 +554,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_BREAK.cpp | 3 | 0 | 3 | 3 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_TELL.cpp | 0 | 0 | 5 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cfsys/CfObjectImplEne.cpp | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cfsys/CfObjectImplMove.cpp | 2 | 0 | 1 | 25 | 3 | 0 | 0 | 0 | 9 | 0 | 0 | 0 | 7 | 0 |
+| src/kyoshin/cfsys/CfObjectImplMove.cpp | 2 | 0 | 1 | 23 | 3 | 0 | 0 | 0 | 9 | 0 | 0 | 0 | 4 | 0 |
 | src/kyoshin/cfsys/CfObjectImplObj.cpp | 1 | 1 | 2 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cfsys/CfObjectImplPc.cpp | 2 | 0 | 0 | 14 | 13 | 0 | 0 | 0 | 39 | 0 | 0 | 0 | 19 | 0 |
 | src/kyoshin/cfsys/CfObjectImplWalker.cpp | 2 | 0 | 0 | 25 | 4 | 0 | 0 | 0 | 87 | 0 | 0 | 0 | 3 | 0 |
@@ -4980,10 +4980,10 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 9,
   "init_side_effect": 0,
   "ptr_arith": 3,
-  "ptr_sites": 7,
+  "ptr_sites": 4,
   "schedule_pragma": 0,
   "self_params": 1,
-  "void_ptr": 25
+  "void_ptr": 23
  },
  "src/kyoshin/cfsys/CfObjectImplNpc.cpp": {
   "asm_insn_shim": 0,

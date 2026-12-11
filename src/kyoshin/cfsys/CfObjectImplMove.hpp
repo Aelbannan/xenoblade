@@ -380,13 +380,15 @@ struct CfMoveEvt60 {
     u8 _3C8_43[0x444 - 0x3c8];
     f32 field_444;                // 0x444
     u8 _448_B[0x4ac - 0x448];
-    u32 field_4AC;                // 0x4ac (state id)
+    s32 field_4AC;                // 0x4ac (state id)
     u8 _4B0_B[0x4ec - 0x4b0];
     u32 field_4EC;                // 0x4ec (flag word)
     u8 _4F0_F7[0x4f8 - 0x4f0];    // 0x4f0-0x4f7
     f32 field_4F8;                // 0x4f8 (elapsed timer)
     f32 field_4FC;                // 0x4fc
-    u8 _500_5F[0x760 - 0x500];
+    u8 _500_531[0x532 - 0x500];
+    s16 field_532;                // 0x532 (drain percent)
+    u8 _534_75F[0x760 - 0x534];
     f32 field_760;                // 0x760 (presentation position)
     f32 field_764;                // 0x764
     f32 field_768;                // 0x768
@@ -436,9 +438,9 @@ public:
     virtual void* p04(); virtual void* p05(); virtual void* p06(); virtual void* p07();
     virtual void* p08(); virtual void* p09(); virtual void* p10(); virtual void* p11();
     virtual void* p12();
-    virtual CfMovePosObj* findBone(const char* name); // index 13 -> vtable 0x3C
-    virtual void* vf40();             // index 14 -> vtable 0x40
-    virtual u32 vf44();               // index 15 -> vtable 0x44
+    virtual ml::CMat34* findBone(const char* name); // index 13 -> vtable 0x3C (bone world matrix)
+    virtual ml::CMat34* vf40(u32 joint);       // index 14 -> vtable 0x40 (joint matrix)
+    virtual u32 vf44(const char* name);        // index 15 -> vtable 0x44 (joint index, -1 if none)
 
     u8 _04_75F[0x760 - 0x04];         // 0x04-0x75f
     f32 field_760;                    // 0x760 (presentation position)
@@ -577,8 +579,8 @@ public:
     virtual void f56();  virtual void f57();  virtual void f58();  virtual void f59();
     virtual void f60();  virtual void f61();  virtual void f62();  virtual void f63();
     virtual void f64();  virtual void f65();  virtual void f66();  virtual void f67();
-    virtual void f68();  virtual void f69();  virtual void f70();  virtual void f71();
-    virtual void f72();  virtual void f73();  virtual void f74();  virtual void f75();
+    virtual void f68(f32 v);  virtual void f69(f32 v);  virtual void f70();  virtual void f71();
+    virtual f32 f72();   virtual f32 f73();  virtual void f74();  virtual void f75();
     virtual void f76();  virtual void f77();  virtual void f78();  virtual void f79();
     virtual void f80();  virtual void f81();  virtual void f82();  virtual void f83();
     virtual void f84();  virtual void f85();  virtual void f86();  virtual void f87();
@@ -811,7 +813,7 @@ extern const f32 lbl_eu_80666C88;   // event-object f17() comparison threshold
 extern const f32 lbl_eu_80666C68;   // move-distance base threshold
 extern const f32 lbl_eu_80666C64;   // schedSetStepIntervals second argument
 
-extern u32 sMoveImplEffectCooldown;
+extern s32 sMoveImplEffectCooldown;
 class CScn;  // monolib scene (canonical decl: cf/object/CfObjectMove.hpp)
 
 extern const f32 lbl_eu_80666C9C;

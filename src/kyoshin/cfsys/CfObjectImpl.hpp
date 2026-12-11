@@ -9,6 +9,8 @@
 #include "monolib/core/CSchedule.hpp"
 #include "monolib/math/CVec3.hpp"
 
+namespace ml { struct CMat34; }
+
 // The cf::CfObjectImpl family: the "impl" object a CfObject delegates its
 // action-parameter events to (CfObject::attachEffect). Hierarchy and layout
 // come from the retail vtables and RTTI records:
@@ -161,6 +163,9 @@ public:
     // name-guess: non-virtual helpers.
     void syncEffectState(bool enable);
     void presentEffect();
+    // name-guess: getJointMtx. Inline joint lookup through the actor's model
+    // (+0x3f34), caching the joint index in mField20.
+    inline ml::CMat34* getJointMtx(const char* name);
     void groundProbeA(CfMoveContact* contact);
     void groundProbeB(CfMoveContact* contact);
 

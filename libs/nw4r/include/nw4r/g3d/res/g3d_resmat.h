@@ -387,6 +387,8 @@ public:
     void CallDisplayList(u8 indNum, bool sync) const;
 
     bool GXGetIndTexMtx(GXIndTexMtxID id, math::MTX34* pMtx) const;
+    bool GXGetIndTexMtx(GXIndTexMtxID id, math::MTX34* pMtx,
+                        s8* pScaleExp) const;
     void GXSetIndTexMtx(GXIndTexMtxID id, const math::MTX34& rMtx, s8 scaleExp);
 
     void EndEdit() {
@@ -489,9 +491,16 @@ struct ResMatData {
 };
 
 struct ResMatFurData {
-    u32 size;   // at 0x0
-    u32 value;  // at 0x4
-    s32 type;   // at 0x8
+    enum LayerInterval {
+        UNIFORM = 0,
+        TIP = 1,
+    };
+
+    f32 length;                // at 0x0
+    u32 lyrSize;               // at 0x4
+    LayerInterval lyrInterval; // at 0x8
+    f32 alphaCurve;            // at 0xC
+    f32 specCurve;             // at 0x10
 };
 
 class ResMatFur : public ResCommon<ResMatFurData> {

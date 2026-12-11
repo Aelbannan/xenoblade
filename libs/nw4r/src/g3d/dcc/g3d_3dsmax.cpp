@@ -1,6 +1,5 @@
 #include <nw4r/g3d.h>
 #include <nw4r/g3d/dcc/g3d_3dsmax.h>
-#include <decomp.h>
 
 namespace nw4r {
 namespace g3d {
@@ -8,338 +7,303 @@ namespace detail {
 namespace dcc {
 namespace {
 
-// Open item: FPR coloring plateau -- retail colors su/sv/g8/g4/g0 as
-// f5/f1/f0/f3/f4, MWCC always f2/f3/f0/f4/f5 (15 pure FPR reg_swaps, 0
-// structural; both mw_versions, decl-order variants invariant). Witness
-// rejects the f1->f3 ABI permutation.
-void MakeTexSrtMtx_S(math::MTX34* pMtx, const TexSrt& rSrt) {
-    pMtx->m[0][0] = rSrt.Su;
-    pMtx->m[0][1] = 0.0f;
-    pMtx->m[0][2] = 0.0f;
-    pMtx->m[0][3] = 0.5f * (1.0f - rSrt.Su);
-    pMtx->m[1][0] = 0.0f;
-    pMtx->m[1][1] = rSrt.Sv;
-    pMtx->m[1][2] = 0.0f;
-    pMtx->m[1][3] = 0.5f * (1.0f - rSrt.Sv);
+void MakeTexSrtMtx_S(math::MTX34 *pMtx, const TexSrt &rSrt) {
+    pMtx->_00 = rSrt.Su;
+    pMtx->_01 = 0.0f;
+    pMtx->_02 = 0.0f;
+    pMtx->_03 = 0.5f * (1.0f - rSrt.Su);
+
+    pMtx->_10 = 0.0f;
+    pMtx->_11 = rSrt.Sv;
+    pMtx->_12 = 0.0f;
+    pMtx->_13 = 0.5f * (1.0f - rSrt.Sv);
 }
 
-void MakeTexSrtMtx_R(math::MTX34* pMtx, const TexSrt& rSrt) {
+void MakeTexSrtMtx_R(math::MTX34 *pMtx, const TexSrt &rSrt) {
     f32 sinR, cosR;
-    f32 r = rSrt.R;
-    f32 fidx = 0.7111111f * r;
-    math::SinCosFIdx(&sinR, &cosR, fidx);
+    math::SinCosDeg(&sinR, &cosR, rSrt.R);
 
-    pMtx->m[0][0] = cosR;
-    pMtx->m[0][1] = sinR;
-    pMtx->m[0][2] = 0.0f;
-    pMtx->m[0][3] = -0.5f * (cosR + sinR - 1.0f);
-    pMtx->m[1][0] = -sinR;
-    pMtx->m[1][1] = cosR;
-    pMtx->m[1][2] = 0.0f;
-    pMtx->m[1][3] = -0.5f * (-sinR + cosR - 1.0f);
+    pMtx->_00 = cosR;
+    pMtx->_01 = sinR;
+    pMtx->_02 = 0.0f;
+    pMtx->_03 = -0.5f * (cosR + sinR - 1.0f);
+
+    pMtx->_10 = -sinR;
+    pMtx->_11 = cosR;
+    pMtx->_12 = 0.0f;
+    pMtx->_13 = -0.5f * (-sinR + cosR - 1.0f);
 }
 
-void MakeTexSrtMtx_T(math::MTX34* pMtx, const TexSrt& rSrt) {
-    pMtx->m[0][0] = 1.0f;
-    pMtx->m[0][1] = 0.0f;
-    pMtx->m[0][2] = 0.0f;
-    pMtx->m[0][3] = -rSrt.Tu;
-    pMtx->m[1][0] = 0.0f;
-    pMtx->m[1][1] = 1.0f;
-    pMtx->m[1][2] = 0.0f;
-    pMtx->m[1][3] = rSrt.Tv;
+void MakeTexSrtMtx_T(math::MTX34 *pMtx, const TexSrt &rSrt) {
+    pMtx->_00 = 1.0f;
+    pMtx->_01 = 0.0f;
+    pMtx->_02 = 0.0f;
+    pMtx->_03 = -rSrt.Tu;
+
+    pMtx->_10 = 0.0f;
+    pMtx->_11 = 1.0f;
+    pMtx->_12 = 0.0f;
+    pMtx->_13 = rSrt.Tv;
 }
 
-void MakeTexSrtMtx_SR(math::MTX34* pMtx, const TexSrt& rSrt) {
-    f32 r = rSrt.R;
-    f32 fidx = 0.7111111f * r;
+void MakeTexSrtMtx_SR(math::MTX34 *pMtx, const TexSrt &rSrt) {
     f32 sinR, cosR;
-    math::SinCosFIdx(&sinR, &cosR, fidx);
+    math::SinCosDeg(&sinR, &cosR, rSrt.R);
 
-    // Declaration order fixes temp colors, assignment order fixes load order.
-    f32 sv, s, c, su;
-    f32 suc, sus, svc, svs;
-    s = sinR;
-    sv = rSrt.Sv;
-    su = rSrt.Su;
-    c = cosR;
-    svs = sv * s;
-    sus = su * s;
-    suc = su * c;
-    svc = sv * c;
+    f32 sucr = rSrt.Su * cosR;
+    f32 susr = rSrt.Su * sinR;
+    f32 svcr = rSrt.Sv * cosR;
+    f32 svsr = rSrt.Sv * sinR;
 
-    pMtx->m[0][0] = suc;
-    pMtx->m[0][1] = sus;
-    pMtx->m[0][2] = 0.0f;
-    pMtx->m[0][3] = -0.5f * (suc + sus - 1.0f);
-    pMtx->m[1][0] = -svs;
-    pMtx->m[1][1] = svc;
-    pMtx->m[1][2] = 0.0f;
-    pMtx->m[1][3] = -0.5f * (-svs + svc - 1.0f);
+    pMtx->_00 = sucr;
+    pMtx->_01 = susr;
+    pMtx->_02 = 0.0f;
+    pMtx->_03 = -0.5f * (sucr + susr - 1.0f);
+
+    pMtx->_10 = -svsr;
+    pMtx->_11 = svcr;
+    pMtx->_12 = 0.0f;
+    pMtx->_13 = -0.5f * (-svsr + svcr - 1.0f);
 }
 
-void MakeTexSrtMtx_RT(math::MTX34* pMtx, const TexSrt& rSrt) {
-    f32 r = rSrt.R;
-    f32 fidx = 0.7111111f * r;
+void MakeTexSrtMtx_RT(math::MTX34 *pMtx, const TexSrt &rSrt) {
     f32 sinR, cosR;
-    math::SinCosFIdx(&sinR, &cosR, fidx);
+    math::SinCosDeg(&sinR, &cosR, rSrt.R);
 
-    pMtx->m[0][0] = cosR;
-    pMtx->m[0][1] = sinR;
-    pMtx->m[0][2] = 0.0f;
-    pMtx->m[0][3] = -cosR * (0.5f + rSrt.Tu) +
-                    sinR * (rSrt.Tv - 0.5f) + 0.5f;
-    pMtx->m[1][0] = -sinR;
-    pMtx->m[1][1] = cosR;
-    pMtx->m[1][2] = 0.0f;
-    pMtx->m[1][3] = sinR * (0.5f + rSrt.Tu) +
-                    cosR * (rSrt.Tv - 0.5f) + 0.5f;
+    pMtx->_00 = cosR;
+    pMtx->_01 = sinR;
+    pMtx->_02 = 0.0f;
+    pMtx->_03 = -cosR * (0.5f + rSrt.Tu) + sinR * (rSrt.Tv - 0.5f) + 0.5f;
+
+    pMtx->_10 = -sinR;
+    pMtx->_11 = cosR;
+    pMtx->_12 = 0.0f;
+    pMtx->_13 = sinR * (0.5f + rSrt.Tu) + cosR * (rSrt.Tv - 0.5f) + 0.5f;
 }
 
-void MakeTexSrtMtx_ST(math::MTX34* pMtx, const TexSrt& rSrt) {
-    pMtx->m[0][0] = rSrt.Su;
-    pMtx->m[0][1] = 0.0f;
-    pMtx->m[0][2] = 0.0f;
-    pMtx->m[0][3] = 0.5f + (-rSrt.Su) * (0.5f + rSrt.Tu);
-    pMtx->m[1][0] = 0.0f;
-    pMtx->m[1][1] = rSrt.Sv;
-    pMtx->m[1][2] = 0.0f;
-    pMtx->m[1][3] = 0.5f + rSrt.Sv * (rSrt.Tv - 0.5f);
+void MakeTexSrtMtx_ST(math::MTX34 *pMtx, const TexSrt &rSrt) {
+    pMtx->_00 = rSrt.Su;
+    pMtx->_01 = 0.0f;
+    pMtx->_02 = 0.0f;
+    pMtx->_03 = -rSrt.Su * (0.5f + rSrt.Tu) + 0.5f;
+
+    pMtx->_10 = 0.0f;
+    pMtx->_11 = rSrt.Sv;
+    pMtx->_12 = 0.0f;
+    pMtx->_13 = rSrt.Sv * (rSrt.Tv - 0.5f) + 0.5f;
 }
 
-void MakeTexSrtMtx_SRT(math::MTX34* pMtx, const TexSrt& rSrt) {
-    f32 r = rSrt.R;
-    f32 fidx = 0.7111111f * r;
+void MakeTexSrtMtx_SRT(math::MTX34 *pMtx, const TexSrt &rSrt) {
     f32 sinR, cosR;
-    math::SinCosFIdx(&sinR, &cosR, fidx);
+    math::SinCosDeg(&sinR, &cosR, rSrt.R);
 
-    // No su/sv/tu/tv copies: struct reads inside the products gate the Sv
-    // load behind cos (retail Su,cos,sin,Sv order). t1/t2 live inline and
-    // CSE-share across rows so they reuse dead regs instead of taking
-    // fresh colors; named m03a/m03b pin the m03-mul schedule; m10 stays
-    // last so its fneg does not displace sus*t2 (cf. probes X2/F48).
-    f32 suc, sus, svc, svs;
-    f32 m03a, m03b;
-    suc = rSrt.Su * cosR;
-    sus = rSrt.Su * sinR;
-    svc = rSrt.Sv * cosR;
-    svs = rSrt.Sv * sinR;
-    pMtx->m[0][0] = suc;
-    pMtx->m[0][1] = sus;
-    pMtx->m[0][2] = 0.0f;
-    pMtx->m[1][1] = svc;
-    pMtx->m[1][2] = 0.0f;
-    m03a = -suc * (0.5f + rSrt.Tu);
-    m03b = sus * (rSrt.Tv - 0.5f);
-    pMtx->m[0][3] = m03a + m03b + 0.5f;
-    pMtx->m[1][3] = svs * (0.5f + rSrt.Tu) +
-                    svc * (rSrt.Tv - 0.5f) + 0.5f;
-    pMtx->m[1][0] = -svs;
+    f32 sucr = rSrt.Su * cosR;
+    f32 susr = rSrt.Su * sinR;
+    f32 svcr = rSrt.Sv * cosR;
+    f32 svsr = rSrt.Sv * sinR;
+
+    pMtx->_00 = sucr;
+    pMtx->_01 = susr;
+    pMtx->_02 = 0.0f;
+    pMtx->_03 = -sucr * (0.5f + rSrt.Tu) + susr * (rSrt.Tv - 0.5f) + 0.5f;
+
+    pMtx->_10 = -svsr;
+    pMtx->_11 = svcr;
+    pMtx->_12 = 0.0f;
+    pMtx->_13 = svsr * (0.5f + rSrt.Tu) + svcr * (rSrt.Tv - 0.5f) + 0.5f;
 }
 
-void ProductTexSrtMtx_S(math::MTX34* pMtx, const TexSrt& rSrt) {
-    f32 su = rSrt.Su;
-    f32 sv = rSrt.Sv;
+void ProductTexSrtMtx_S(math::MTX34 *pMtx, const TexSrt &rSrt) {
+    pMtx->_00 *= rSrt.Su;
+    pMtx->_01 *= rSrt.Su;
+    pMtx->_02 *= rSrt.Su;
+    pMtx->_03 = rSrt.Su * (pMtx->_03 - 0.5f) + 0.5f;
 
-    pMtx->m[0][0] *= su;
-    pMtx->m[0][1] *= su;
-    pMtx->m[0][2] *= su;
-    pMtx->m[0][3] = 0.5f + su * (pMtx->m[0][3] - 0.5f);
-    pMtx->m[1][0] *= sv;
-    pMtx->m[1][1] *= sv;
-    pMtx->m[1][2] *= sv;
-    pMtx->m[1][3] = 0.5f + sv * (pMtx->m[1][3] - 0.5f);
+    pMtx->_10 *= rSrt.Sv;
+    pMtx->_11 *= rSrt.Sv;
+    pMtx->_12 *= rSrt.Sv;
+    pMtx->_13 = rSrt.Sv * (pMtx->_13 - 0.5f) + 0.5f;
 }
 
-void ProductTexSrtMtx_R(math::MTX34* pMtx, const TexSrt& rSrt) {
-    f32 r = rSrt.R;
-    f32 fidx = 0.7111111f * r;
+void ProductTexSrtMtx_R(math::MTX34 *pMtx, const TexSrt &rSrt) {
     f32 sinR, cosR;
-    math::SinCosFIdx(&sinR, &cosR, fidx);
+    f32 _0x, _1x;
+    math::SinCosDeg(&sinR, &cosR, rSrt.R);
 
-    f32 m00 = pMtx->m[0][0];
-    f32 m01 = pMtx->m[0][1];
-    f32 m02 = pMtx->m[0][2];
-    f32 m03 = pMtx->m[0][3] - 0.5f;
-    f32 m10 = pMtx->m[1][0];
-    f32 m11 = pMtx->m[1][1];
-    f32 m12 = pMtx->m[1][2];
-    f32 m13 = pMtx->m[1][3] - 0.5f;
+    _0x = cosR * pMtx->_00 + sinR * pMtx->_10;
+    _1x = -sinR * pMtx->_00 + cosR * pMtx->_10;
+    pMtx->_00 = _0x;
+    pMtx->_10 = _1x;
 
-    pMtx->m[0][0] = m00 * cosR + m10 * sinR;
-    pMtx->m[1][0] = -sinR * m00 + cosR * m10;
-    pMtx->m[0][1] = m01 * cosR + m11 * sinR;
-    pMtx->m[1][1] = -sinR * m01 + cosR * m11;
-    pMtx->m[0][2] = m02 * cosR + m12 * sinR;
-    pMtx->m[1][2] = -sinR * m02 + cosR * m12;
-    pMtx->m[0][3] = m03 * cosR + m13 * sinR + 0.5f;
-    pMtx->m[1][3] = -sinR * m03 + cosR * m13 + 0.5f;
+    _0x = cosR * pMtx->_01 + sinR * pMtx->_11;
+    _1x = -sinR * pMtx->_01 + cosR * pMtx->_11;
+    pMtx->_01 = _0x;
+    pMtx->_11 = _1x;
+
+    _0x = cosR * pMtx->_02 + sinR * pMtx->_12;
+    _1x = -sinR * pMtx->_02 + cosR * pMtx->_12;
+    pMtx->_02 = _0x;
+    pMtx->_12 = _1x;
+
+    _0x = cosR * (pMtx->_03 - 0.5f) + sinR * (pMtx->_13 - 0.5f) + 0.5f;
+    _1x = -sinR * (pMtx->_03 - 0.5f) + cosR * (pMtx->_13 - 0.5f) + 0.5f;
+    pMtx->_03 = _0x;
+    pMtx->_13 = _1x;
 }
 
-void ProductTexSrtMtx_T(math::MTX34* pMtx, const TexSrt& rSrt) {
-    pMtx->m[0][3] -= rSrt.Tu;
-    pMtx->m[1][3] += rSrt.Tv;
+void ProductTexSrtMtx_T(math::MTX34 *pMtx, const TexSrt &rSrt) {
+    pMtx->_03 -= rSrt.Tu;
+    pMtx->_13 += rSrt.Tv;
 }
 
-void ProductTexSrtMtx_SR(math::MTX34* pMtx, const TexSrt& rSrt) {
-    f32 r = rSrt.R;
-    f32 fidx = 0.7111111f * r;
+void ProductTexSrtMtx_SR(math::MTX34 *pMtx, const TexSrt &rSrt) {
     f32 sinR, cosR;
-    math::SinCosFIdx(&sinR, &cosR, fidx);
+    f32 _0x, _1x;
+    math::SinCosDeg(&sinR, &cosR, rSrt.R);
 
-    f32 m03 = pMtx->m[0][3];
-    f32 m13 = pMtx->m[1][3];
-    f32 m00 = pMtx->m[0][0];
-    f32 m10 = pMtx->m[1][0];
-    f32 m01 = pMtx->m[0][1];
-    f32 m11 = pMtx->m[1][1];
-    f32 m02 = pMtx->m[0][2];
-    f32 m12 = pMtx->m[1][2];
+    f32 sucr = rSrt.Su * cosR;
+    f32 susr = rSrt.Su * sinR;
+    f32 svcr = rSrt.Sv * cosR;
+    f32 svsr = rSrt.Sv * sinR;
 
-    f32 svs = rSrt.Sv * sinR;
-    f32 sus = rSrt.Su * sinR;
-    f32 suc = rSrt.Su * cosR;
-    f32 nsvs = -svs;
-    f32 m03c = m03 - 0.5f;
-    f32 m13c = m13 - 0.5f;
-    f32 svc = rSrt.Sv * cosR;
+    _0x = sucr * pMtx->_00 + susr * pMtx->_10;
+    _1x = -svsr * pMtx->_00 + svcr * pMtx->_10;
+    pMtx->_00 = _0x;
+    pMtx->_10 = _1x;
 
-    // result = TexSrt(SR) * mtx (column-vector convention, translate row first)
-    pMtx->m[0][3] = 0.5f + (suc * m03c + sus * m13c);
-    pMtx->m[1][3] = 0.5f + (nsvs * m03c + svc * m13c);
-    pMtx->m[0][0] = suc * m00 + sus * m10;
-    pMtx->m[1][0] = nsvs * m00 + svc * m10;
-    pMtx->m[0][1] = suc * m01 + sus * m11;
-    pMtx->m[1][1] = nsvs * m01 + svc * m11;
-    pMtx->m[0][2] = suc * m02 + sus * m12;
-    pMtx->m[1][2] = nsvs * m02 + svc * m12;
+    _0x = sucr * pMtx->_01 + susr * pMtx->_11;
+    _1x = -svsr * pMtx->_01 + svcr * pMtx->_11;
+    pMtx->_01 = _0x;
+    pMtx->_11 = _1x;
+
+    _0x = sucr * pMtx->_02 + susr * pMtx->_12;
+    _1x = -svsr * pMtx->_02 + svcr * pMtx->_12;
+    pMtx->_02 = _0x;
+    pMtx->_12 = _1x;
+
+    _0x = sucr * (pMtx->_03 - 0.5f) + susr * (pMtx->_13 - 0.5f) + 0.5f;
+    _1x = -svsr * (pMtx->_03 - 0.5f) + svcr * (pMtx->_13 - 0.5f) + 0.5f;
+
+    pMtx->_03 = _0x;
+    pMtx->_13 = _1x;
 }
 
-void ProductTexSrtMtx_RT(math::MTX34* pMtx, const TexSrt& rSrt) {
-    f32 r = rSrt.R;
-    f32 fidx = 0.7111111f * r;
+void ProductTexSrtMtx_RT(math::MTX34 *pMtx, const TexSrt &rSrt) {
     f32 sinR, cosR;
-    math::SinCosFIdx(&sinR, &cosR, fidx);
+    f32 _0x, _1x;
+    math::SinCosDeg(&sinR, &cosR, rSrt.R);
 
-    f32 tu = rSrt.Tu;
-    f32 tv = rSrt.Tv;
+    _0x = cosR * pMtx->_00 + sinR * pMtx->_10;
+    _1x = -sinR * pMtx->_00 + cosR * pMtx->_10;
+    pMtx->_00 = _0x;
+    pMtx->_10 = _1x;
 
-    f32 m00 = pMtx->m[0][0];
-    f32 m01 = pMtx->m[0][1];
-    f32 m02 = pMtx->m[0][2];
-    f32 m03 = pMtx->m[0][3] - rSrt.Tu;
-    f32 m10 = pMtx->m[1][0];
-    f32 m11 = pMtx->m[1][1];
-    f32 m12 = pMtx->m[1][2];
-    f32 m13 = pMtx->m[1][3] + rSrt.Tv;
+    _0x = cosR * pMtx->_01 + sinR * pMtx->_11;
+    _1x = -sinR * pMtx->_01 + cosR * pMtx->_11;
+    pMtx->_01 = _0x;
+    pMtx->_11 = _1x;
 
-    f32 m03c = m03 - 0.5f;
-    f32 m13c = m13 - 0.5f;
+    _0x = cosR * pMtx->_02 + sinR * pMtx->_12;
+    _1x = -sinR * pMtx->_02 + cosR * pMtx->_12;
+    pMtx->_02 = _0x;
+    pMtx->_12 = _1x;
 
-    pMtx->m[0][0] = m00 * cosR + m10 * sinR;
-    pMtx->m[1][0] = -sinR * m00 + cosR * m10;
-    pMtx->m[0][1] = m01 * cosR + m11 * sinR;
-    pMtx->m[1][1] = -sinR * m01 + cosR * m11;
-    pMtx->m[0][2] = m02 * cosR + m12 * sinR;
-    pMtx->m[1][2] = -sinR * m02 + cosR * m12;
-    pMtx->m[0][3] = m03c * cosR + m13c * sinR + 0.5f;
-    pMtx->m[1][3] = -sinR * m03c + cosR * m13c + 0.5f;
+    _0x = cosR * (pMtx->_03 - rSrt.Tu - 0.5f) + sinR * (pMtx->_13 + rSrt.Tv - 0.5f) + 0.5f;
+
+    _1x = -sinR * (pMtx->_03 - rSrt.Tu - 0.5f) + cosR * (pMtx->_13 + rSrt.Tv - 0.5f) + 0.5f;
+
+    pMtx->_03 = _0x;
+    pMtx->_13 = _1x;
 }
 
-void ProductTexSrtMtx_ST(math::MTX34* pMtx, const TexSrt& rSrt) {
-    f32 su = rSrt.Su;
-    f32 sv = rSrt.Sv;
-    f32 tu = rSrt.Tu;
-    f32 tv = rSrt.Tv;
+void ProductTexSrtMtx_ST(math::MTX34 *pMtx, const TexSrt &rSrt) {
+    pMtx->_00 *= rSrt.Su;
+    pMtx->_01 *= rSrt.Su;
+    pMtx->_02 *= rSrt.Su;
+    pMtx->_03 = rSrt.Su * (pMtx->_03 - rSrt.Tu - 0.5f) + 0.5f;
 
-    f32 m03 = pMtx->m[0][3];
-    f32 m13 = pMtx->m[1][3];
-
-    pMtx->m[0][0] *= su;
-    pMtx->m[0][1] *= su;
-    pMtx->m[0][2] *= su;
-    pMtx->m[0][3] = 0.5f + su * (m03 - tu - 0.5f);
-    pMtx->m[1][0] *= sv;
-    pMtx->m[1][1] *= sv;
-    pMtx->m[1][2] *= sv;
-    pMtx->m[1][3] = m13 * (0.5f + sv * (m13 + tv - 0.5f));
+    pMtx->_10 *= rSrt.Sv;
+    pMtx->_11 *= rSrt.Sv;
+    pMtx->_12 *= rSrt.Sv;
+    pMtx->_13 *= rSrt.Sv * (pMtx->_13 + rSrt.Tv - 0.5f) + 0.5f;
 }
 
-void ProductTexSrtMtx_SRT(math::MTX34* pMtx, const TexSrt& rSrt) {
-    f32 r = rSrt.R;
-    f32 fidx = 0.7111111f * r;
+void ProductTexSrtMtx_SRT(math::MTX34 *pMtx, const TexSrt &rSrt) {
     f32 sinR, cosR;
-    math::SinCosFIdx(&sinR, &cosR, fidx);
+    f32 _0x, _1x;
+    math::SinCosDeg(&sinR, &cosR, rSrt.R);
 
-    // Written in retail emission order: each load sits where retail loads it,
-    // so MWCC's scheduler has nothing to reorder.
-    f32 s = sinR;
-    f32 svs = rSrt.Sv * s;
-    f32 m03 = pMtx->m[0][3] - rSrt.Tu;
-    f32 c = cosR;
-    f32 sus = rSrt.Su * s;
-    f32 suc = rSrt.Su * c;
-    f32 m13 = pMtx->m[1][3] + rSrt.Tv;
-    f32 nsvs = -svs;
-    f32 m00 = pMtx->m[0][0];
-    f32 m03c = m03 - 0.5f;
-    f32 m10 = pMtx->m[1][0];
-    f32 svc = rSrt.Sv * c;
-    f32 m01 = pMtx->m[0][1];
-    f32 m11 = pMtx->m[1][1];
-    f32 m02 = pMtx->m[0][2];
-    f32 m12 = pMtx->m[1][2];
-    f32 m13c = m13 - 0.5f;
+    f32 sucr = rSrt.Su * cosR;
+    f32 susr = rSrt.Su * sinR;
+    f32 svcr = rSrt.Sv * cosR;
+    f32 svsr = rSrt.Sv * sinR;
 
-    // result = TexSrt(SRT) * mtx (column-vector convention, translate row first)
-    pMtx->m[0][0] = suc * m00 + sus * m10;
-    pMtx->m[0][3] = 0.5f + (suc * m03c + sus * m13c);
-    pMtx->m[1][3] = 0.5f + (nsvs * m03c + svc * m13c);
-    pMtx->m[1][0] = nsvs * m00 + svc * m10;
-    pMtx->m[0][1] = suc * m01 + sus * m11;
-    pMtx->m[1][1] = nsvs * m01 + svc * m11;
-    pMtx->m[0][2] = suc * m02 + sus * m12;
-    pMtx->m[1][2] = nsvs * m02 + svc * m12;
+    _0x = sucr * pMtx->_00 + susr * pMtx->_10;
+    _1x = -svsr * pMtx->_00 + svcr * pMtx->_10;
+    pMtx->_00 = _0x;
+    pMtx->_10 = _1x;
+
+    _0x = sucr * pMtx->_01 + susr * pMtx->_11;
+    _1x = -svsr * pMtx->_01 + svcr * pMtx->_11;
+    pMtx->_01 = _0x;
+    pMtx->_11 = _1x;
+
+    _0x = sucr * pMtx->_02 + susr * pMtx->_12;
+    _1x = -svsr * pMtx->_02 + svcr * pMtx->_12;
+    pMtx->_02 = _0x;
+    pMtx->_12 = _1x;
+
+    _0x = sucr * (pMtx->_03 - rSrt.Tu - 0.5f) + susr * (pMtx->_13 + rSrt.Tv - 0.5f) + 0.5f;
+
+    _1x = -svsr * (pMtx->_03 - rSrt.Tu - 0.5f) + svcr * (pMtx->_13 + rSrt.Tv - 0.5f) + 0.5f;
+
+    pMtx->_03 = _0x;
+    pMtx->_13 = _1x;
 }
-
-typedef void (*TexSrtMtxFunc)(math::MTX34* pMtx, const TexSrt& rSrt);
 
 } // namespace
 
-// Retail dispatch tables (nw4r_data.s .rodata 0x8051D730/0x8051D74C, 7
-// entries each in reverse declaration order). Defining them here gives
-// -ipa file real references to the 14 TexSrtMtx functions above, replacing
-// the former DECOMP_FORCEACTIVE emitter entirely ((used) and #pragma
-// force_active are both ignored by -ipa file DCE). The definitions are
-// stripped and converted to UNDEF by UNIT_RULES extern_data_sections so they
-// resolve to the nw4r_data.s blob copies at link.
-extern "C" const ::TexSrtMtxFunc TexSrtMtxSetDispatch[7] = {
-    MakeTexSrtMtx_SRT, MakeTexSrtMtx_RT, MakeTexSrtMtx_ST,
-    MakeTexSrtMtx_T, MakeTexSrtMtx_SR, MakeTexSrtMtx_R, MakeTexSrtMtx_S,
-};
-extern "C" const ::TexSrtMtxFunc TexSrtMtxProductDispatch[7] = {
-    ProductTexSrtMtx_SRT, ProductTexSrtMtx_RT, ProductTexSrtMtx_ST,
-    ProductTexSrtMtx_T, ProductTexSrtMtx_SR, ProductTexSrtMtx_R,
-    ProductTexSrtMtx_S,
-};
+typedef void (*CalcTexMtxFunc)(math::MTX34 *pMtx, const TexSrt &rSrt);
 
-bool CalcTexMtx_3dsmax(math::MTX34* pMtx, bool bSet, const TexSrt& rSrt, TexSrt::Flag flag) {
-    u32 idx = DECOMP_PPC_RLWINM(flag, 31, 29, 31);
+bool CalcTexMtx_3dsmax(math::MTX34 *pMtx, bool set, const TexSrt &rSrt, TexSrt::Flag flag) {
+    // Extract S/R/T flags
+    u32 index = flag >> 1 & 0b111;
 
-    if (idx == 0x7) {
+    // Scale-one, no rotate/trans
+    if (index == 0b111) {
         return false;
     }
 
-    if (bSet) {
-        TexSrtMtxSetDispatch[idx](pMtx, rSrt);
+    if (set) {
+        static const CalcTexMtxFunc funcTable[] = {
+            MakeTexSrtMtx_SRT, // 0 0 0
+            MakeTexSrtMtx_RT,  // 0 0 1
+            MakeTexSrtMtx_ST,  // 0 1 0
+            MakeTexSrtMtx_T,   // 0 1 1
+            MakeTexSrtMtx_SR,  // 1 0 0
+            MakeTexSrtMtx_R,   // 1 0 1
+            MakeTexSrtMtx_S    // 1 1 0
+        };
+
+        funcTable[index](pMtx, rSrt);
     } else {
-        TexSrtMtxProductDispatch[idx](pMtx, rSrt);
+        static const CalcTexMtxFunc funcTable[] = {
+            ProductTexSrtMtx_SRT, // 0 0 0
+            ProductTexSrtMtx_RT,  // 0 0 1
+            ProductTexSrtMtx_ST,  // 0 1 0
+            ProductTexSrtMtx_T,   // 0 1 1
+            ProductTexSrtMtx_SR,  // 1 0 0
+            ProductTexSrtMtx_R,   // 1 0 1
+            ProductTexSrtMtx_S    // 1 1 0
+        };
+
+        funcTable[index](pMtx, rSrt);
     }
 
-    pMtx->m[2][0] = 0.0f;
-    pMtx->m[2][1] = 0.0f;
-    pMtx->m[2][2] = 1.0f;
-    pMtx->m[2][3] = 0.0f;
+    pMtx->_20 = 0.0f;
+    pMtx->_21 = 0.0f;
+    pMtx->_22 = 1.0f;
+    pMtx->_23 = 0.0f;
 
     return true;
 }

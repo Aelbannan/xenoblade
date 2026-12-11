@@ -11,8 +11,6 @@ namespace g3d {
 namespace detail {
 namespace dcc {
 
-typedef void (*TexSrtMtxFunc)(math::MTX34* pMtx, const TexSrt& rSrt);
-
 bool CalcTexMtx_Maya(math::MTX34* pMtx, bool set, const TexSrt& rSrt,
                      TexSrt::Flag flag);
 

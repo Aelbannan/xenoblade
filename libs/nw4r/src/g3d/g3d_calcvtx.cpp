@@ -1,59 +1,51 @@
 #include <nw4r/g3d.h>
-
-// Struct member offset constants for ASM blocks
-#define VEC3_X(p) 0(p)
-#define VEC3_Y(p) 4(p)
-#define VEC3_Z(p) 8(p)
-#define COLOR_R(p) 0(p)
-#define COLOR_B(p) 2(p)
+#include <nw4r/math.h>
 
 namespace nw4r {
 namespace g3d {
 
-void CalcVtx(ResMdl mdl, AnmObjShp* pAnmShp, ResVtxPosData** ppVtxPosTable,
-             ResVtxNrmData** ppVtxNrmTable, ResVtxClrData** ppVtxClrTable) {
+void CalcVtx(
+    ResMdl mdl, AnmObjShp *pAnmShp, ResVtxPosData **ppVtxPosTable, ResVtxNrmData **ppVtxNrmTable,
+    ResVtxClrData **ppVtxClrTable
+) {
+    // Allows struct offsets inside assembly
     using nw4r::math::VEC3;
+    using nw4r::ut::Color;
 
-    u32 numEntries = mdl.GetResVtxPosNumEntries();
+    u32 numVtxPos = mdl.GetResVtxPosNumEntries();
 
-    for (u32 idx = 0; idx < numEntries; idx++) {
-        if (!pAnmShp->TestExistence(idx)) {
+    for (u32 id = 0; id < numVtxPos; id++) {
+        if (!pAnmShp->TestExistence(id)) {
             continue;
         }
 
         ShpAnmResult result;
-        const ShpAnmResult* pResult = pAnmShp->GetResult(&result, idx);
+        const ShpAnmResult *pResult = pAnmShp->GetResult(&result, id);
 
         if (!(pResult->flags & ShpAnmResult::FLAG_ANM_EXISTS)) {
             continue;
         }
 
-        // =================== POSITIONS ===================
         if (pResult->flags & ShpAnmResult::FLAG_ANM_VTXPOS) {
             struct KeyShape {
-                const void* pVtx;
-                f32 weight;
+                const math::VEC3 *pVtx; // at 0x0
+                f32 weight;             // at 0x4
             };
 
             ResVtxPos basePos = pResult->baseShapeVtxSet.resVtxPos;
+
             KeyShape keyShape[ShpAnmResult::MAX_KEY_SHAPE + 1];
             int numKeyShape = 0;
 
-            ResVtxPosData* pVtxPosData = ppVtxPosTable[idx];
-            s32 toPosOfs = pVtxPosData->toVtxPosArray;
-            f32* pVtxPosBuf;
-
-            if (toPosOfs == 0) {
-                pVtxPosBuf = NULL;
-            } else {
-                pVtxPosBuf = reinterpret_cast<f32*>(
-                    reinterpret_cast<u8*>(pVtxPosData) + toPosOfs);
-            }
+            ResVtxPos vtxPos(ppVtxPosTable[id]);
+            math::VEC3 *pVtxPosBuf = static_cast<math::VEC3 *>(vtxPos.GetData());
 
             if (pResult->baseShapeWeight != 0.0f) {
-                const void* pBase;
+                const math::VEC3 *pBase;
                 u8 stride;
-                basePos.GetArray(&pBase, &stride);
+
+                basePos.GetArray(reinterpret_cast<const void **>(&pBase), &stride);
+
                 keyShape[numKeyShape].pVtx = pBase;
                 keyShape[numKeyShape].weight = pResult->baseShapeWeight;
                 numKeyShape++;
@@ -64,102 +56,115 @@ void CalcVtx(ResMdl mdl, AnmObjShp* pAnmShp, ResVtxPosData** ppVtxPosTable,
                     continue;
                 }
 
-                ResVtxPos key = pResult->keyShape[i].vtxSet.resVtxPos;
-                keyShape[numKeyShape].pVtx = key.GetData();
+                ResVtxPos key(pResult->keyShape[i].vtxSet.resVtxPos);
+                const void *pData = key.GetData();
+
+                keyShape[numKeyShape].pVtx = static_cast<const math::VEC3 *>(pData);
                 keyShape[numKeyShape].weight = pResult->keyShape[i].weight;
                 numKeyShape++;
             }
 
-            u16 numVtx = basePos.GetNumVtxPos();
-            f32* const pVtxPosBufEnd =
-                reinterpret_cast<f32*>(reinterpret_cast<u8*>(pVtxPosBuf) +
-                                       numVtx * sizeof(VEC3));
-            const KeyShape* const pKeyEnd = keyShape + numKeyShape;
+            u32 numVtx = basePos.GetNumVtxPos();
 
-            for (; pVtxPosBuf < pVtxPosBufEnd;
-                 pVtxPosBuf = reinterpret_cast<f32*>(
-                     reinterpret_cast<u8*>(pVtxPosBuf) + sizeof(VEC3))) {
+            // clang-format off
+            const math::VEC3* const pVtxPosBufEnd = reinterpret_cast<const math::VEC3*>(
+                reinterpret_cast<const u8*>(pVtxPosBuf) + numVtx * sizeof(math::VEC3));
+            // clang-format on
+
+            const KeyShape *const pKeyEnd = keyShape + numKeyShape;
+
+#if defined(__MWERKS__) && !defined(NONMATCHING)
+            for (; pVtxPosBuf < pVtxPosBufEnd; pVtxPosBuf++) {
                 register f32 xy, z_;
 
-                KeyShape& rFirst = keyShape[0];
+                KeyShape &rFirst = keyShape[0];
                 register f32 firstWeight = rFirst.weight;
-                register const void* pVtx = rFirst.pVtx;
+                register const void *pVtx = rFirst.pVtx;
 
-                ASM(
-                    psq_l xy, VEC3_X(pVtx), 1, 0
-                    psq_l z_, VEC3_Z(pVtx), 1, 0
+                // clang-format off
+                asm {
+                    psq_l  xy, VEC3.x(pVtx), 0, 0
+                    psq_l  z_, VEC3.z(pVtx), 1, 0
                     ps_mul xy, xy, firstWeight
                     ps_mul z_, z_, firstWeight
-                )
+                }
+                // clang-format on
 
-                rFirst.pVtx = reinterpret_cast<const void*>(
-                    reinterpret_cast<const u8*>(rFirst.pVtx) + sizeof(VEC3));
+                // clang-format off
+                rFirst.pVtx = reinterpret_cast<const math::VEC3*>(
+                    reinterpret_cast<const u8*>(rFirst.pVtx) + sizeof(math::VEC3));
+                // clang-format on
 
-                for (KeyShape* pKey = &keyShape[1]; pKey < pKeyEnd; pKey++) {
+                for (KeyShape *pKey = &keyShape[1]; pKey < pKeyEnd; pKey++) {
                     register f32 keyWeight = pKey->weight;
-                    register const void* pKeyVtx = pKey->pVtx;
+                    register const void *pKeyVtx = pKey->pVtx;
                     register f32 key_xy, key_z_;
 
-                    ASM(
-                        psq_l key_xy, VEC3_X(pKeyVtx), 1, 0
-                        psq_l key_z_, VEC3_Z(pKeyVtx), 1, 0
+                    // clang-format off
+                    asm {
+                        psq_l   key_xy, VEC3.x(pKeyVtx), 0, 0
+                        psq_l   key_z_, VEC3.z(pKeyVtx), 1, 0
                         ps_madd xy, key_xy, keyWeight, xy
                         ps_madd z_, key_z_, keyWeight, z_
-                    )
+                    }
+                    // clang-format on
 
-                    pKey->pVtx = reinterpret_cast<const void*>(
-                        reinterpret_cast<const u8*>(pKey->pVtx) +
-                        sizeof(VEC3));
+                    // clang-format off
+                    pKey->pVtx = reinterpret_cast<const math::VEC3*>(
+                        reinterpret_cast<const u8*>(pKey->pVtx) + sizeof(math::VEC3));
+                    // clang-format on
                 }
 
-                register void* pDst = pVtxPosBuf;
+                register void *pDst = pVtxPosBuf;
 
-                ASM(
-                    psq_st xy, VEC3_X(pDst), 1, 0
-                    psq_st z_, VEC3_Z(pDst), 1, 0
-                )
+                // clang-format off
+                asm {
+                    psq_st xy, VEC3.x(pDst), 0, 0
+                    psq_st z_, VEC3.z(pDst), 1, 0
+                }
+                // clang-format on
             }
+#else
+            for (; pVtxPosBuf < pVtxPosBufEnd; pVtxPosBuf++) {
+                f32 x = 0.0f;
+                f32 y = 0.0f;
+                f32 z = 0.0f;
+                for (KeyShape *pKey = keyShape; pKey < pKeyEnd; pKey++) {
+                    x += pKey->pVtx->x * pKey->weight;
+                    y += pKey->pVtx->y * pKey->weight;
+                    z += pKey->pVtx->z * pKey->weight;
+                    pKey->pVtx++;
+                }
 
-            if (toPosOfs != 0) {
-                DCStoreRange(reinterpret_cast<f32*>(
-                    reinterpret_cast<u8*>(pVtxPosData) + toPosOfs),
-                    numVtx * sizeof(VEC3));
+                pVtxPosBuf->x = x;
+                pVtxPosBuf->y = y;
+                pVtxPosBuf->z = z;
             }
+#endif
+
+            DC::StoreRange(vtxPos.GetData(), numVtx * sizeof(math::VEC3));
         }
 
-        // =================== NORMALS ===================
-        if ((pResult->flags & ShpAnmResult::FLAG_ANM_VTXNRM) &&
-            ppVtxNrmTable != NULL) {
+        if ((pResult->flags & ShpAnmResult::FLAG_ANM_VTXNRM) && ppVtxNrmTable != NULL) {
             struct KeyShape {
-                const void* pVtx;
-                f32 weight;
+                const math::VEC3 *pVtx; // at 0x0
+                f32 weight;             // at 0x4
             };
 
             ResVtxNrm baseNrm = pResult->baseShapeVtxSet.resVtxNrm;
 
-            ResVtxNrmData* pBaseNrmData = baseNrm.ptr();
-            if (pBaseNrmData == NULL) {
-                goto check_clr;
-            }
-
-            ResVtxNrmData* pVtxNrmData = ppVtxNrmTable[pBaseNrmData->id];
             KeyShape keyShape[ShpAnmResult::MAX_KEY_SHAPE + 1];
             int numKeyShape = 0;
 
-            s32 toNrmOfs = pVtxNrmData->toVtxNrmArray;
-            f32* pVtxNrmBuf;
-
-            if (toNrmOfs == 0) {
-                pVtxNrmBuf = NULL;
-            } else {
-                pVtxNrmBuf = reinterpret_cast<f32*>(
-                    reinterpret_cast<u8*>(pVtxNrmData) + toNrmOfs);
-            }
+            ResVtxNrm vtxNrm(ppVtxNrmTable[baseNrm.GetID()]);
+            math::VEC3 *pVtxNrmBuf = static_cast<math::VEC3 *>(vtxNrm.GetData());
 
             if (pResult->baseShapeWeight != 0.0f) {
-                const void* pBase;
+                const math::VEC3 *pBase;
                 u8 stride;
-                baseNrm.GetArray(&pBase, &stride);
+
+                baseNrm.GetArray(reinterpret_cast<const void **>(&pBase), &stride);
+
                 keyShape[numKeyShape].pVtx = pBase;
                 keyShape[numKeyShape].weight = pResult->baseShapeWeight;
                 numKeyShape++;
@@ -170,102 +175,115 @@ void CalcVtx(ResMdl mdl, AnmObjShp* pAnmShp, ResVtxPosData** ppVtxPosTable,
                     continue;
                 }
 
-                ResVtxNrm key = pResult->keyShape[i].vtxSet.resVtxNrm;
-                keyShape[numKeyShape].pVtx = key.GetData();
+                ResVtxNrm key(pResult->keyShape[i].vtxSet.resVtxNrm);
+                const void *pData = key.GetData();
+
+                keyShape[numKeyShape].pVtx = static_cast<const math::VEC3 *>(pData);
                 keyShape[numKeyShape].weight = pResult->keyShape[i].weight;
                 numKeyShape++;
             }
 
-            u16 numNrm = baseNrm.GetNumVtxNrm();
-            f32* const pVtxNrmBufEnd =
-                reinterpret_cast<f32*>(reinterpret_cast<u8*>(pVtxNrmBuf) +
-                                       numNrm * sizeof(VEC3));
-            const KeyShape* const pKeyEnd = keyShape + numKeyShape;
+            u32 numVtx = baseNrm.GetNumVtxNrm();
 
-            for (; pVtxNrmBuf < pVtxNrmBufEnd;
-                 pVtxNrmBuf = reinterpret_cast<f32*>(
-                     reinterpret_cast<u8*>(pVtxNrmBuf) + sizeof(VEC3))) {
+            // clang-format off
+            const math::VEC3* const pVtxNrmBufEnd = reinterpret_cast<const math::VEC3*>(
+                reinterpret_cast<const u8*>(pVtxNrmBuf) + numVtx * sizeof(math::VEC3));
+            // clang-format on
+
+            const KeyShape *const pKeyEnd = keyShape + numKeyShape;
+
+#if defined(__MWERKS__) && !defined(NONMATCHING)
+            for (; pVtxNrmBuf < pVtxNrmBufEnd; pVtxNrmBuf++) {
                 register f32 xy, z_;
 
-                KeyShape& rFirst = keyShape[0];
+                KeyShape &rFirst = keyShape[0];
                 register f32 firstWeight = rFirst.weight;
-                register const void* pVtx = rFirst.pVtx;
+                register const void *pVtx = rFirst.pVtx;
 
-                ASM(
-                    psq_l xy, VEC3_X(pVtx), 1, 0
-                    psq_l z_, VEC3_Z(pVtx), 1, 0
+                // clang-format off
+                asm {
+                    psq_l  xy, VEC3.x(pVtx), 0, 0
+                    psq_l  z_, VEC3.z(pVtx), 1, 0
                     ps_mul xy, xy, firstWeight
                     ps_mul z_, z_, firstWeight
-                )
+                }
+                // clang-format on
 
-                rFirst.pVtx = reinterpret_cast<const void*>(
-                    reinterpret_cast<const u8*>(rFirst.pVtx) + sizeof(VEC3));
+                // clang-format off
+                rFirst.pVtx = reinterpret_cast<const math::VEC3*>(
+                    reinterpret_cast<const u8*>(rFirst.pVtx) + sizeof(math::VEC3));
+                // clang-format on
 
-                for (KeyShape* pKey = &keyShape[1]; pKey < pKeyEnd; pKey++) {
+                for (KeyShape *pKey = &keyShape[1]; pKey < pKeyEnd; pKey++) {
                     register f32 keyWeight = pKey->weight;
-                    register const void* pKeyVtx = pKey->pVtx;
+                    register const void *pKeyVtx = pKey->pVtx;
                     register f32 key_xy, key_z_;
 
-                    ASM(
-                        psq_l key_xy, VEC3_X(pKeyVtx), 1, 0
-                        psq_l key_z_, VEC3_Z(pKeyVtx), 1, 0
+                    // clang-format off
+                    asm {
+                        psq_l   key_xy, VEC3.x(pKeyVtx), 0, 0
+                        psq_l   key_z_, VEC3.z(pKeyVtx), 1, 0
                         ps_madd xy, key_xy, keyWeight, xy
                         ps_madd z_, key_z_, keyWeight, z_
-                    )
+                    }
+                    // clang-format on
 
-                    pKey->pVtx = reinterpret_cast<const void*>(
-                        reinterpret_cast<const u8*>(pKey->pVtx) +
-                        sizeof(VEC3));
+                    // clang-format off
+                    pKey->pVtx = reinterpret_cast<const math::VEC3*>(
+                        reinterpret_cast<const u8*>(pKey->pVtx) + sizeof(math::VEC3));
+                    // clang-format on
                 }
 
-                register void* pDst = pVtxNrmBuf;
+                register void *pDst = pVtxNrmBuf;
 
-                ASM(
-                    psq_st xy, VEC3_X(pDst), 1, 0
-                    psq_st z_, VEC3_Z(pDst), 1, 0
-                )
+                // clang-format off
+                asm {
+                    psq_st xy, VEC3.x(pDst), 0, 0
+                    psq_st z_, VEC3.z(pDst), 1, 0
+                }
+                // clang-format on
             }
+#else
+            for (; pVtxNrmBuf < pVtxNrmBufEnd; pVtxNrmBuf++) {
+                f32 x = 0.0f;
+                f32 y = 0.0f;
+                f32 z = 0.0f;
+                for (KeyShape *pKey = keyShape; pKey < pKeyEnd; pKey++) {
+                    x += pKey->pVtx->x * pKey->weight;
+                    y += pKey->pVtx->y * pKey->weight;
+                    z += pKey->pVtx->z * pKey->weight;
+                    pKey->pVtx++;
+                }
 
-            if (toNrmOfs != 0) {
-                DCStoreRange(reinterpret_cast<f32*>(
-                    reinterpret_cast<u8*>(pVtxNrmData) + toNrmOfs),
-                    numNrm * sizeof(VEC3));
+                pVtxNrmBuf->x = x;
+                pVtxNrmBuf->y = y;
+                pVtxNrmBuf->z = z;
             }
+#endif
+
+            DC::StoreRange(vtxNrm.GetData(), numVtx * sizeof(math::VEC3));
         }
 
-    check_clr:
-        // =================== COLORS ===================
-        if ((pResult->flags & ShpAnmResult::FLAG_ANM_VTXCLR) &&
-            ppVtxClrTable != NULL) {
+        if ((pResult->flags & ShpAnmResult::FLAG_ANM_VTXCLR) && ppVtxClrTable != NULL) {
             struct KeyShape {
-                const void* pVtx;
-                f32 weight;
+                const ut::Color *pVtx; // at 0x0
+                f32 weight;            // at 0x4
             };
 
             ResVtxClr baseClr = pResult->baseShapeVtxSet.resVtxClr;
 
-            ResVtxClrData* pBaseClrData = baseClr.ptr();
-            if (pBaseClrData == NULL) {
-                goto next_entry;
-            }
-
-            ResVtxClrData* pVtxClrData = ppVtxClrTable[pBaseClrData->id];
             KeyShape keyShape[ShpAnmResult::MAX_KEY_SHAPE + 1];
             int numKeyShape = 0;
 
-            s32 toClrOfs = pVtxClrData->toVtxClrArray;
-            u8* pVtxClrBuf;
-
-            if (toClrOfs == 0) {
-                pVtxClrBuf = NULL;
-            } else {
-                pVtxClrBuf = reinterpret_cast<u8*>(pVtxClrData) + toClrOfs;
-            }
+            ResVtxClr vtxClr(ppVtxClrTable[baseClr.GetID()]);
+            ut::Color *pVtxClrBuf = static_cast<ut::Color *>(vtxClr.GetData());
 
             if (pResult->baseShapeWeight != 0.0f) {
-                const void* pBase;
+                const ut::Color *pBase;
                 u8 stride;
-                baseClr.GetArray(&pBase, &stride);
+
+                baseClr.GetArray(reinterpret_cast<const void **>(&pBase), &stride);
+
                 keyShape[numKeyShape].pVtx = pBase;
                 keyShape[numKeyShape].weight = pResult->baseShapeWeight;
                 numKeyShape++;
@@ -276,64 +294,97 @@ void CalcVtx(ResMdl mdl, AnmObjShp* pAnmShp, ResVtxPosData** ppVtxPosTable,
                     continue;
                 }
 
-                ResVtxClr key = pResult->keyShape[i].vtxSet.resVtxClr;
-                keyShape[numKeyShape].pVtx = key.GetData();
+                ResVtxClr key(pResult->keyShape[i].vtxSet.resVtxClr);
+                const void *pData = key.GetData();
+
+                keyShape[numKeyShape].pVtx = static_cast<const ut::Color *>(pData);
                 keyShape[numKeyShape].weight = pResult->keyShape[i].weight;
                 numKeyShape++;
             }
 
-            u16 numClr = baseClr.GetNumVtxClr();
-            u8* const pVtxClrBufEnd = pVtxClrBuf + numClr * 4;
-            const KeyShape* const pKeyEnd = keyShape + numKeyShape;
+            u32 numVtx = baseClr.GetNumVtxClr();
 
-            for (; pVtxClrBuf < pVtxClrBufEnd; pVtxClrBuf += 4) {
+            // clang-format off
+            const ut::Color* const pVtxClrBufEnd = reinterpret_cast<const ut::Color*>(
+                reinterpret_cast<const u8*>(pVtxClrBuf) + numVtx * sizeof(ut::Color));
+            // clang-format on
+
+            const KeyShape *const pKeyEnd = keyShape + numKeyShape;
+
+#if defined(__MWERKS__) && !defined(NONMATCHING)
+            for (; pVtxClrBuf < pVtxClrBufEnd; pVtxClrBuf++) {
                 register f32 rg, ba;
 
-                KeyShape& rFirst = keyShape[0];
+                KeyShape &rFirst = keyShape[0];
                 register f32 firstWeight = rFirst.weight;
-                register const void* pVtx = rFirst.pVtx;
+                register const void *pVtx = rFirst.pVtx;
 
-                ASM(
-                    psq_l rg, COLOR_R(pVtx), 1, 2
-                    psq_l ba, COLOR_B(pVtx), 1, 2
+                // clang-format off
+                asm {
+                    psq_l  rg, Color.r(pVtx), 0, 2
+                    psq_l  ba, Color.b(pVtx), 0, 2
                     ps_mul rg, rg, firstWeight
                     ps_mul ba, ba, firstWeight
-                )
+                }
+                // clang-format on
 
-                rFirst.pVtx = reinterpret_cast<const void*>(
-                    reinterpret_cast<const u8*>(rFirst.pVtx) + 4);
+                // clang-format off
+                rFirst.pVtx = reinterpret_cast<const ut::Color*>(
+                    reinterpret_cast<const u8*>(rFirst.pVtx) + sizeof(ut::Color));
+                // clang-format on
 
-                for (KeyShape* pKey = &keyShape[1]; pKey < pKeyEnd; pKey++) {
+                for (KeyShape *pKey = &keyShape[1]; pKey < pKeyEnd; pKey++) {
                     register f32 keyWeight = pKey->weight;
-                    register const void* pKeyVtx = pKey->pVtx;
+                    register const void *pKeyVtx = pKey->pVtx;
                     register f32 key_rg, key_ba;
 
-                    ASM(
-                        psq_l key_rg, COLOR_R(pKeyVtx), 1, 2
-                        psq_l key_ba, COLOR_B(pKeyVtx), 1, 2
+                    // clang-format off
+                    asm {
+                        psq_l   key_rg, Color.r(pKeyVtx), 0, 2
+                        psq_l   key_ba, Color.b(pKeyVtx), 0, 2
                         ps_madd rg, key_rg, keyWeight, rg
                         ps_madd ba, key_ba, keyWeight, ba
-                    )
+                    }
+                    // clang-format on
 
-                    pKey->pVtx = reinterpret_cast<const void*>(
-                        reinterpret_cast<const u8*>(pKey->pVtx) + 4);
+                    // clang-format off
+                    pKey->pVtx = reinterpret_cast<const ut::Color*>(
+                        reinterpret_cast<const u8*>(pKey->pVtx) + sizeof(ut::Color));
+                    // clang-format on
                 }
 
-                register void* pDst = pVtxClrBuf;
+                register void *pDst = pVtxClrBuf;
 
-                ASM(
-                    psq_st rg, COLOR_R(pDst), 1, 2
-                    psq_st ba, COLOR_B(pDst), 1, 2
-                )
+                // clang-format off
+                asm {
+                    psq_st rg, Color.r(pDst), 0, 2
+                    psq_st ba, Color.b(pDst), 0, 2
+                }
+                // clang-format on
             }
+#else
+            for (; pVtxClrBuf < pVtxClrBufEnd; pVtxClrBuf++) {
+                f32 r = 0.0f;
+                f32 g = 0.0f;
+                f32 b = 0.0f;
+                f32 a = 0.0f;
+                for (KeyShape *pKey = keyShape; pKey < pKeyEnd; pKey++) {
+                    r += pKey->pVtx->r * pKey->weight;
+                    g += pKey->pVtx->g * pKey->weight;
+                    b += pKey->pVtx->b * pKey->weight;
+                    a += pKey->pVtx->a * pKey->weight;
+                    pKey->pVtx++;
+                }
 
-            if (toClrOfs != 0) {
-                DCStoreRange(reinterpret_cast<u8*>(pVtxClrData) + toClrOfs,
-                             numClr * 4);
+                pVtxClrBuf->r = static_cast<u8>(r);
+                pVtxClrBuf->g = static_cast<u8>(g);
+                pVtxClrBuf->b = static_cast<u8>(b);
+                pVtxClrBuf->a = static_cast<u8>(a);
             }
+#endif
+
+            DC::StoreRange(vtxClr.GetData(), numVtx * sizeof(ut::Color));
         }
-
-    next_entry:;
     }
 }
 

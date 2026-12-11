@@ -19,10 +19,4 @@ bool CalcTexMtx_3dsmax(math::MTX34* pMtx, bool set, const TexSrt& rSrt,
 } // namespace g3d
 } // namespace nw4r
 
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-typedef void (*TexSrtMtxFunc)(nw4r::math::MTX34* pMtx,
-                              const nw4r::g3d::TexSrt& rSrt);
-extern "C" const TexSrtMtxFunc TexSrtMtxSetDispatch[];
-extern "C" const TexSrtMtxFunc TexSrtMtxProductDispatch[];
-
 #endif

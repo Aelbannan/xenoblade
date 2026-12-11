@@ -1,11 +1,4 @@
-// g3d_resmat.h only declares the 2-param GXGetIndTexMtx; this TU also matches
-// the retail 3-param overload GXGetIndTexMtx(id, pMtx, pScaleExp).  The header
-// is outside this session's writable scope, so inject the missing const-member
-// declaration while the header is included (the original 2-param declaration is
-// preserved by the trailing token).
-#define GXGetIndTexMtx GXGetIndTexMtx(GXIndTexMtxID id, math::MTX34* pMtx, s8* pScaleExp) const; bool GXGetIndTexMtx
 #include <nw4r/g3d.h>
-#undef GXGetIndTexMtx
 
 namespace nw4r {
 namespace g3d {
@@ -535,12 +528,12 @@ ResMatMisc ResMatMisc::CopyTo(void* pDst) const {
  ******************************************************************************/
 f32 ResMatFur::GetLyrRate(u32 layer) const {
     if (IsValid()) {
-        u32 value = ref().value;
+        u32 value = ref().lyrSize;
 
-        switch (ref().type) {
-        case 0:
+        switch (ref().lyrInterval) {
+        case ResMatFurData::UNIFORM:
             return (f32)(layer + 1) / (f32)value;
-        case 1:
+        case ResMatFurData::TIP:
             return (f32)pow((f32)(layer + 1) / (f32)value, 0.6f);
         default:
             return 0.0f;

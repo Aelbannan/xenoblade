@@ -1,7 +1,5 @@
-// g3d_draw1mat1shp.cpp
-// Decompile of LoadMaterial and Draw1Mat1ShpDirectly for nw4r::g3d.
-
 #include <nw4r/g3d.h>
+
 #include <nw4r/ut.h>
 
 #include <revolution/BASE.h>
@@ -11,405 +9,309 @@
 
 namespace nw4r {
 namespace g3d {
-
 namespace detail {
 
-// ---------------------------------------------------------------------------
-// LoadMaterial
-// Loads all material subsystems into GX state. For each resource, uses
-// pSwap override when available, otherwise falls back to resMat defaults.
-// ---------------------------------------------------------------------------
-void LoadMaterial(ResMat resMat, u32 ctrl, Draw1Mat1ShpSwap* pSwap,
-                  G3DState::IndMtxOp* pIndMtxOp, bool lightOff) {
+void LoadMaterial(ResMat mat, u32 ctrl, Draw1Mat1ShpSwap *pSwap, G3DState::IndMtxOp *pIndMtxOp, bool bIgnoreMaterial) {
+    if (!bIgnoreMaterial) {
+        ResMatMisc misc;
 
-    if (lightOff) {
-        // lightOff path: only process IndMtxOp if present
-        if (pIndMtxOp != NULL) {
-            if (pSwap != NULL && pSwap->indMtxAndScale.IsValid()) {
-                G3DState::LoadResMatIndMtxAndScale(pSwap->indMtxAndScale,
-                                                   *pIndMtxOp);
+        if (pSwap == NULL || !pSwap->misc.IsValid()) {
+            misc = mat.GetResMatMisc();
+        } else {
+            misc = pSwap->misc;
+        }
+
+        int fogID = misc.GetFogIdx();
+        G3DState::LoadFog(fogID);
+        G3DState::LoadResMatMisc(misc);
+
+        if (pSwap == NULL || !pSwap->tlutObj.IsValid()) {
+            G3DState::LoadResTlutObj(mat.GetResTlutObj());
+        } else {
+            G3DState::LoadResTlutObj(pSwap->tlutObj);
+        }
+
+        if (pSwap == NULL || !pSwap->texObj.IsValid()) {
+            G3DState::LoadResTexObj(mat.GetResTexObj());
+        } else {
+            G3DState::LoadResTexObj(pSwap->texObj);
+        }
+
+        if (pSwap == NULL || !pSwap->genMode.IsValid()) {
+            G3DState::LoadResGenMode(mat.GetResGenMode());
+        } else {
+            G3DState::LoadResGenMode(pSwap->genMode);
+        }
+
+        if (pSwap == NULL || !pSwap->tev.IsValid()) {
+            G3DState::LoadResTev(mat.GetResTev());
+        } else {
+            G3DState::LoadResTev(pSwap->tev);
+        }
+
+        if (pSwap == NULL || !pSwap->pix.IsValid()) {
+            G3DState::LoadResMatPix(mat.GetResMatPix());
+        } else {
+            G3DState::LoadResMatPix(pSwap->pix);
+        }
+
+        if (pSwap == NULL || !pSwap->tevColor.IsValid()) {
+            G3DState::LoadResMatTevColor(mat.GetResMatTevColor());
+        } else {
+            G3DState::LoadResMatTevColor(pSwap->tevColor);
+        }
+
+        if (pSwap == NULL || !pSwap->indMtxAndScale.IsValid()) {
+            if (pIndMtxOp != NULL) {
+                G3DState::LoadResMatIndMtxAndScale(mat.GetResMatIndMtxAndScale(), *pIndMtxOp);
             } else {
-                G3DState::IndTexMtxInfo info;
-                (*pIndMtxOp)(&info);
-                info.FifoSend();
+                G3DState::LoadResMatIndMtxAndScale(mat.GetResMatIndMtxAndScale());
+            }
+        } else {
+            if (pIndMtxOp != NULL) {
+                G3DState::LoadResMatIndMtxAndScale(pSwap->indMtxAndScale, *pIndMtxOp);
+            } else {
+                G3DState::LoadResMatIndMtxAndScale(pSwap->indMtxAndScale);
             }
         }
-        return;
-    }
 
-    // --- ResMatMisc ---
-    ResMatMisc misc;
-    if (pSwap != NULL && pSwap->misc.IsValid()) {
-        misc = pSwap->misc;
-    } else {
-        misc = resMat.GetResMatMisc();
-    }
+        u32 diffColorMask, diffAlphaMask;
+        u32 specColorMask, specAlphaMask;
 
-    G3DState::LoadFog(misc.GetFogIdx());
-    G3DState::LoadResMatMisc(misc);
+        GXColor ambColor;
+        AmbLightObj ambLight;
 
-    // --- ResTlutObj ---
-    if (pSwap != NULL && pSwap->tlutObj.IsValid()) {
-        G3DState::LoadResTlutObj(pSwap->tlutObj);
-    } else {
-        G3DState::LoadResTlutObj(resMat.GetResTlutObj());
-    }
+        G3DState::LoadLightSet(
+            misc.GetLightSetIdx(), &diffColorMask, &diffAlphaMask, &specColorMask, &specAlphaMask, &ambLight
+        );
 
-    // --- ResTexObj ---
-    if (pSwap != NULL && pSwap->texObj.IsValid()) {
-        G3DState::LoadResTexObj(pSwap->texObj);
-    } else {
-        G3DState::LoadResTexObj(resMat.GetResTexObj());
-    }
+        ambColor.r = ambLight.r;
+        ambColor.g = ambLight.g;
+        ambColor.b = ambLight.b;
+        ambColor.a = ambLight.a;
 
-    // --- ResGenMode ---
-    if (pSwap != NULL && pSwap->genMode.IsValid()) {
-        G3DState::LoadResGenMode(pSwap->genMode);
-    } else {
-        G3DState::LoadResGenMode(resMat.GetResGenMode());
-    }
-
-    // --- ResTev ---
-    if (pSwap != NULL && pSwap->tev.IsValid()) {
-        G3DState::LoadResTev(pSwap->tev);
-    } else {
-        G3DState::LoadResTev(resMat.GetResTev());
-    }
-
-    // --- ResMatPix ---
-    if (pSwap != NULL && pSwap->pix.IsValid()) {
-        G3DState::LoadResMatPix(pSwap->pix);
-    } else {
-        G3DState::LoadResMatPix(resMat.GetResMatPix());
-    }
-
-    // --- ResMatTevColor ---
-    if (pSwap != NULL && pSwap->tevColor.IsValid()) {
-        G3DState::LoadResMatTevColor(pSwap->tevColor);
-    } else {
-        G3DState::LoadResMatTevColor(resMat.GetResMatTevColor());
-    }
-
-    // --- ResMatIndMtxAndScale ---
-    if (pSwap != NULL && pSwap->indMtxAndScale.IsValid()) {
-        if (pIndMtxOp != NULL) {
-            G3DState::LoadResMatIndMtxAndScale(pSwap->indMtxAndScale,
-                                               *pIndMtxOp);
+        if (pSwap == NULL || !pSwap->chan.IsValid()) {
+            G3DState::LoadResMatChan(
+                mat.GetResMatChan(), diffColorMask, diffAlphaMask, specColorMask, specAlphaMask, ambColor,
+                (ctrl & DRAW1MAT1SHP_CTRL_FORCE_LIGHTOFF) ? true : false
+            );
         } else {
-            G3DState::LoadResMatIndMtxAndScale(pSwap->indMtxAndScale);
+            G3DState::LoadResMatChan(
+                pSwap->chan, diffColorMask, diffAlphaMask, specColorMask, specAlphaMask, ambColor,
+                (ctrl & DRAW1MAT1SHP_CTRL_FORCE_LIGHTOFF) ? true : false
+            );
         }
-    } else {
-        if (pIndMtxOp != NULL) {
-            G3DState::LoadResMatIndMtxAndScale(
-                resMat.GetResMatIndMtxAndScale(), *pIndMtxOp);
+
+        if (pSwap == NULL || !pSwap->texCoordGen.IsValid()) {
+            G3DState::LoadResMatTexCoordGen(mat.GetResMatTexCoordGen());
         } else {
-            G3DState::LoadResMatIndMtxAndScale(
-                resMat.GetResMatIndMtxAndScale());
+            G3DState::LoadResMatTexCoordGen(pSwap->texCoordGen);
         }
-    }
 
-    // --- Light set ---
-    u32 diffColorMask;
-    u32 diffAlphaMask;
-    u32 specColorMask;
-    u32 specAlphaMask;
-    GXColor ambColor;
-    AmbLightObj ambLight;
-
-    G3DState::LoadLightSet(misc.GetLightSetIdx(), &diffColorMask,
-                           &diffAlphaMask, &specColorMask, &specAlphaMask,
-                           &ambLight);
-
-    ambColor.r = ambLight.r;
-    ambColor.g = ambLight.g;
-    ambColor.b = ambLight.b;
-    ambColor.a = ambLight.a;
-
-    // --- ResMatChan ---
-    if (pSwap != NULL && pSwap->chan.IsValid()) {
-        G3DState::LoadResMatChan(
-            pSwap->chan, diffColorMask, diffAlphaMask, specColorMask,
-            specAlphaMask, ambColor,
-            (ctrl & DRAW1MAT1SHP_CTRL_FORCE_LIGHTOFF) ? true : false);
-    } else {
-        G3DState::LoadResMatChan(
-            resMat.GetResMatChan(), diffColorMask, diffAlphaMask,
-            specColorMask, specAlphaMask, ambColor,
-            (ctrl & DRAW1MAT1SHP_CTRL_FORCE_LIGHTOFF) ? true : false);
-    }
-
-    // --- ResMatTexCoordGen ---
-    if (pSwap != NULL && pSwap->texCoordGen.IsValid()) {
-        G3DState::LoadResMatTexCoordGen(pSwap->texCoordGen);
-    } else {
-        G3DState::LoadResMatTexCoordGen(resMat.GetResMatTexCoordGen());
-    }
-
-    // --- ResTexSrt ---
-    if (pSwap != NULL && pSwap->texSrt.IsValid()) {
-        G3DState::LoadResTexSrt(pSwap->texSrt);
-    } else {
-        G3DState::LoadResTexSrt(resMat.GetResTexSrt());
+        if (pSwap == NULL || !pSwap->texSrt.IsValid()) {
+            G3DState::LoadResTexSrt(mat.GetResTexSrt());
+        } else {
+            G3DState::LoadResTexSrt(pSwap->texSrt);
+        }
+    } else if (pIndMtxOp != NULL) {
+        if (pSwap == NULL || !pSwap->indMtxAndScale.IsValid()) {
+            G3DState::IndTexMtxInfo info;
+            (*pIndMtxOp)(&info);
+            info.FifoSend();
+        } else {
+            G3DState::LoadResMatIndMtxAndScale(pSwap->indMtxAndScale, *pIndMtxOp);
+        }
     }
 }
 
 } // namespace detail
 
-// ---------------------------------------------------------------------------
-// Draw1Mat1ShpDirectly
-// Draws a single material + shape pair. Handles fur layering when the
-// material has fur data attached.
-// ---------------------------------------------------------------------------
-void Draw1Mat1ShpDirectly(ResMat mat, ResShp shp, const math::MTX34* pViewPos,
-                          const math::MTX34* pViewNrm, u32 ctrl,
-                          Draw1Mat1ShpSwap* pSwap,
-                          G3DState::IndMtxOp* pIndMtxOp) {
-
-    // PPC sync unless suppressed
+void Draw1Mat1ShpDirectly(
+    ResMat mat, ResShp shp, const math::MTX34 *pViewPos, const math::MTX34 *pViewNrm, u32 ctrl, Draw1Mat1ShpSwap *pSwap,
+    G3DState::IndMtxOp *pIndMtxOp
+) {
     if (!(ctrl & DRAW1MAT1SHP_CTRL_NOPPCSYNC)) {
-        LCQueueWait(0);
+        ut::LC::QueueWait(0);
         PPCSync();
     }
 
-    bool forceLightOff = false;
-    bool hasFur = false;
-    ResMatFur furData;
-
+    bool bIgnoreMaterial = false;
+    bool bFur = false;
+    ResMatFur fur;
     if (mat.IsValid()) {
-        if (ctrl & DRAW1MAT1SHP_CTRL_FORCE_LIGHTOFF) {
-            forceLightOff = true;
+        if (ctrl & DRAW1MAT1SHP_CTRL_IGNORE_MAT) {
+            bIgnoreMaterial = true;
         }
-
-        furData = mat.GetResMatFur();
-        if (furData.IsValid()) {
-            hasFur = true;
+        fur = mat.GetResMatFur();
+        if (fur.IsValid()) {
+            bFur = true;
         }
     } else {
-        forceLightOff = true;
+        bIgnoreMaterial = true;
     }
 
-    // Load all material state
-    detail::LoadMaterial(mat, ctrl, pSwap, pIndMtxOp, forceLightOff);
+    detail::LoadMaterial(mat, ctrl, pSwap, pIndMtxOp, bIgnoreMaterial);
 
-    // Shape must be valid and visible
-    if (!shp.IsValid()) {
-        return;
-    }
-    if (!shp.IsVisible()) {
-        return;
-    }
+    if (shp.IsValid() && shp.IsVisible()) {
+        if (bFur) {
+            f32 rateBright, rateAlpha, rateSpec;
+            f32 alphaCurve, specCurve;
+            f32 rate, rateInv;
 
-    // -----------------------------------------------------------------------
-    // FUR PATH
-    // -----------------------------------------------------------------------
-    if (hasFur) {
+            GXColor rootColor, tipColor, kcolor2;
 
-        const GXChannelID sChanIDs[4] = {
-            GX_COLOR0, GX_ALPHA0, GX_COLOR1, GX_ALPHA1,
-        };
+            u8 brightness;
+            GXColorSrc matSrc[4];
+            GXAttnFn attnFunc[4];
+            GXColor matColor[2];
 
-        // ResMatFurData is defined in g3d_resmat.h (u32 size/value/type);
-        // the fur params used here live at +0xC/+0x10 of the resource data.
-        f32 furParam1 = *(f32*)((u8*)&furData.ref() + 0xC);
-        f32 furParam2 = *(f32*)((u8*)&furData.ref() + 0x10);
+            bool bIndTexMtx[3];
+            math::MTX34 itm[3];
+            s8 scale_exp[3];
 
-        // ---- TEV colour source (swap or material default) ----
-        ResMatTevColor tevColor;
-        if (pSwap == NULL || !pSwap->tevColor.IsValid()) {
-            tevColor = mat.GetResMatTevColor();
-        } else {
-            tevColor = pSwap->tevColor;
-        }
+            const GXChannelID targetChan[4] = {GX_COLOR0, GX_ALPHA0, GX_COLOR1, GX_ALPHA1};
 
-        GXColor kcolor[3];
-        tevColor.GXGetTevKColor(GX_KCOLOR0, &kcolor[0]);
-        tevColor.GXGetTevKColor(GX_KCOLOR1, &kcolor[1]);
-        tevColor.GXGetTevKColor(GX_KCOLOR2, &kcolor[2]);
+            alphaCurve = fur.ref().alphaCurve;
+            specCurve = fur.ref().specCurve;
 
-        // ---- Channel control (4 channels) ----
-        // Store enable and attn for 4 channels into compact u32 arrays
-        GXColor matColor[2];
-        u8 chanInfo[4][2]; // [ch][0]=enable, [ch][1]=attn
+            const ResMatTevColor tevColor =
+                (!pSwap || !pSwap->tevColor.IsValid()) ? mat.GetResMatTevColor() : pSwap->tevColor;
 
-        // Determine channel source (swap or default)
-        bool useSwapChan =
-            (pSwap != NULL && pSwap->misc.IsValid() && pSwap->chan.IsValid());
-        ResMatChan chan = useSwapChan ? pSwap->chan : mat.GetResMatChan();
+            tevColor.GXGetTevKColor(GX_KCOLOR0, &rootColor);
+            tevColor.GXGetTevKColor(GX_KCOLOR1, &tipColor);
+            tevColor.GXGetTevKColor(GX_KCOLOR2, &kcolor2);
 
-        chan.GXGetChanMatColor(GX_COLOR0, &matColor[0]);
-        chan.GXGetChanMatColor(GX_COLOR1, &matColor[1]);
+            brightness = kcolor2.g;
 
-        for (int i = 0; i < 4; i++) {
-            GXAttnFn attn;
-            chan.GXGetChanCtrl(sChanIDs[i], &chanInfo[i][0], NULL, NULL,
-                               NULL, NULL, &attn);
-            chanInfo[i][1] = static_cast<u8>(attn);
-        }
+            const ResMatChan chan = (!pSwap || !pSwap->chan.IsValid()) ? mat.GetResMatChan() : pSwap->chan;
 
-        // ---- Indirect tex info ----
-        ResMatMisc misc =
-            (pSwap != NULL && pSwap->misc.IsValid()) ? pSwap->misc
-                                                     : mat.GetResMatMisc();
-        ResMatIndMtxAndScale indMtx =
-            (pSwap != NULL && pSwap->indMtxAndScale.IsValid())
-                ? pSwap->indMtxAndScale
-                : mat.GetResMatIndMtxAndScale();
-
-        bool useIndTex[3] = {false, false, false};
-        math::MTX34 indTexMtx[3];
-        s8 indTexScale[3] = {0, 0, 0};
-
-        for (int i = 0; i < 3; i++) {
-            ResMatMiscData::IndirectMethod method;
-            s8 lightRef;
-            misc.GetIndirectTexMtxCalcMethod(
-                static_cast<GXIndTexMtxID>(GX_ITM_0 + i), &method, &lightRef);
-            if (method == ResMatMiscData::FUR) {
-                useIndTex[i] = true;
-                indMtx.GXGetIndTexMtx(
-                    static_cast<GXIndTexMtxID>(GX_ITM_0 + i), &indTexMtx[i]);
-            }
-        }
-
-        // ---- Pre-primitive + cull mode ----
-        G3DState::LoadResShpPrePrimitive(shp);
-        if (ctrl & DRAW1MAT1SHP_CTRL_CULL_FRONT) {
-            fifo::GDSetCullMode(GX_CULL_FRONT);
-            G3DState::Invalidate(G3DState::INVALIDATE_SHP);
-        }
-
-        // ---- Fur position data ----
-        ResVtxFurPos furPos = shp.GetResVtxFurPos();
-        u32 numLayer = furPos.ref().numLayer;
-
-        // ---- Layer loop ----
-        for (u16 layer = 0; layer < numLayer; layer++) {
-            f32 lyrRate = furData.GetLyrRate(static_cast<u16>(layer));
-            f32 oneMinusLyr = 1.0f - lyrRate;
-
-            f32 alphaPow =
-                static_cast<f32>(pow(lyrRate, furParam1));
-            f32 colorPow =
-                static_cast<f32>(pow(lyrRate, furParam2));
-            f32 thirdPow =
-                static_cast<f32>(pow(lyrRate, furParam2));
-
-            // Set TEV kcolor 2 for fur layer blending
-            GXColor furKColor;
-            furKColor.r =
-                static_cast<u8>(static_cast<int>(255.0f * lyrRate));
-            furKColor.g = static_cast<u8>(static_cast<int>(
-                static_cast<f32>(kcolor[2].a) * thirdPow));
-            furKColor.b = 0;
-            furKColor.a = 0;
-            GXSetTevKColor(GX_KCOLOR2, furKColor);
-
-            // Scale indirect tex matrices by layer rate for FUR stages
-            for (int i = 0; i < 3; i++) {
-                if (!useIndTex[i]) continue;
-                math::MTX34 scaledMtx;
-                for (int r = 0; r < 3; r++)
-                    for (int c = 0; c < 4; c++)
-                        scaledMtx[r][c] = indTexMtx[i][r][c] * lyrRate;
-                GXSetIndTexMtx(
-                    static_cast<GXIndTexMtxID>(GX_ITM_0 + i),
-                    reinterpret_cast<const f32(*)[3]>(&scaledMtx),
-                    indTexScale[i]);
+            chan.GXGetChanMatColor(GX_COLOR0, &matColor[0]);
+            chan.GXGetChanMatColor(GX_COLOR1, &matColor[1]);
+            for (u8 chanIdx = 0; chanIdx < 4; chanIdx++) {
+                chan.GXGetChanCtrl(targetChan[chanIdx], NULL, NULL, &matSrc[chanIdx], NULL, NULL, &attnFunc[chanIdx]);
             }
 
-            // Compute and write fur TEV colour per channel.
-            // Write to XF registers 0x100C/0x100D via GX FIFO
-            // for indirect TEV colour used in fur blending.
-            volatile u8* fifo8 =
-                reinterpret_cast<volatile u8*>(0xCC008000);
-            volatile u16* fifo16 =
-                reinterpret_cast<volatile u16*>(0xCC008000);
-            volatile u32* fifo32 =
-                reinterpret_cast<volatile u32*>(0xCC008000);
+            ResMatMisc misc = (!pSwap || !pSwap->misc.IsValid()) ? mat.GetResMatMisc() : pSwap->misc;
+            ResMatIndMtxAndScale indMtxAndScale =
+                (!pSwap || !pSwap->indMtxAndScale.IsValid()) ? mat.GetResMatIndMtxAndScale() : pSwap->indMtxAndScale;
 
-            for (int ch = 0; ch < 2; ch++) {
-                GXColor furColor;
-                if (chanInfo[ch][0] ||
-                    chanInfo[ch][1] == static_cast<u8>(GX_AF_SPEC)) {
-                    furColor.r = static_cast<u8>(static_cast<int>(
-                        static_cast<f32>(kcolor[0].r) * lyrRate +
-                        static_cast<f32>(kcolor[1].r) * oneMinusLyr));
-                    furColor.g = static_cast<u8>(static_cast<int>(
-                        static_cast<f32>(kcolor[0].g) * lyrRate +
-                        static_cast<f32>(kcolor[1].g) * oneMinusLyr));
-                    furColor.b = static_cast<u8>(static_cast<int>(
-                        static_cast<f32>(kcolor[0].b) * colorPow));
-                    furColor.a = static_cast<u8>(static_cast<int>(
-                        static_cast<f32>(kcolor[0].a) * colorPow));
+            for (u32 itmIdx = 0; itmIdx < 3; itmIdx++) {
+                ResMatMiscData::IndirectMethod method;
+                s8 ref_light;
+                const GXIndTexMtxID id = static_cast<GXIndTexMtxID>(itmIdx + GX_ITM_0);
+                misc.GetIndirectTexMtxCalcMethod(id, &method, &ref_light);
+                if (method == ResMatMiscData::FUR) {
+                    bIndTexMtx[itmIdx] = true;
+                    indMtxAndScale.GXGetIndTexMtx(id, &itm[itmIdx], &scale_exp[itmIdx]);
                 } else {
-                    furColor.r = static_cast<u8>(static_cast<int>(
-                        static_cast<f32>(matColor[ch].r) * lyrRate));
-                    furColor.g = static_cast<u8>(static_cast<int>(
-                        static_cast<f32>(matColor[ch].g) * lyrRate));
-                    furColor.b = 0;
-                    furColor.a = static_cast<u8>(static_cast<int>(
-                        static_cast<f32>(kcolor[2].a) * thirdPow));
+                    bIndTexMtx[itmIdx] = false;
                 }
-                // GX XF register write: cmd 0x10, count 0,
-                // addr 0x100C+ch, data = packed color
-                u32 packed = *reinterpret_cast<u32*>(&furColor);
-                *fifo8 = 0x10;
-                *fifo16 = 0x0000;
-                *fifo16 = static_cast<u16>(0x100C + ch);
-                *fifo32 = packed;
             }
 
-            // Set fur position array for this layer and draw
-            furPos.SetArray(layer);
+            G3DState::LoadResShpPrePrimitive(shp);
+            if (ctrl & DRAW1MAT1SHP_CTRL_CULL_FRONT) {
+                fifo::GDSetCullMode(GX_CULL_FRONT);
+                G3DState::Invalidate(G3DState::INVALIDATE_SHP);
+            }
+
+            ResVtxFurPos furPos = shp.GetResVtxFurPos();
+            const u32 numLayer = furPos.ref().numLayer;
+            for (u16 i = 0; i < numLayer; i++) {
+                rate = fur.GetLyrRate(i);
+                rateInv = 1.f - rate;
+                rateAlpha = pow(rate, alphaCurve);
+                rateSpec = pow(rate, specCurve);
+                rateBright = pow(rate, 4.f);
+
+                kcolor2.r = 255 * rate;
+                kcolor2.g = brightness * rateBright;
+                GXSetTevKColor(GX_KCOLOR2, kcolor2);
+
+                for (u8 itmIdx = 0; itmIdx < 3; itmIdx++) {
+                    if (bIndTexMtx[itmIdx]) {
+                        f32 newItm[2][3] = {
+                            {
+                             itm[itmIdx]._00 * rate,
+                             itm[itmIdx]._01 * rate,
+                             itm[itmIdx]._02,
+                             },
+                            {
+                             itm[itmIdx]._10 * rate,
+                             itm[itmIdx]._11 * rate,
+                             itm[itmIdx]._12,
+                             }
+                        };
+                        GXSetIndTexMtx(static_cast<GXIndTexMtxID>(itmIdx + GX_ITM_0), newItm, scale_exp[itmIdx]);
+                    }
+                }
+
+                GXColor diffColor = {
+                    rootColor.r * rateInv + tipColor.r * rate, rootColor.g * rateInv + tipColor.g * rate,
+                    rootColor.b * rateInv + tipColor.b * rate, rootColor.a * (1.f - rateAlpha) + tipColor.a * rateAlpha
+                };
+
+                for (u8 colorIdx = 0; colorIdx < 2; colorIdx++) {
+                    u8 chanIdx = colorIdx * 2;
+                    GXColor newMatColor;
+
+                    if (matSrc[chanIdx] == GX_SRC_REG || matSrc[chanIdx + 1] == GX_SRC_REG) {
+                        if (attnFunc[chanIdx] == GX_AF_SPEC) {
+                            newMatColor.r = matColor[colorIdx].r * rateSpec;
+                            newMatColor.g = matColor[colorIdx].g * rateSpec;
+                            newMatColor.b = matColor[colorIdx].b * rateSpec;
+                        } else {
+                            newMatColor.r = diffColor.r;
+                            newMatColor.g = diffColor.g;
+                            newMatColor.b = diffColor.b;
+                        }
+                        newMatColor.a = attnFunc[chanIdx + 1] == GX_AF_SPEC ? matColor[colorIdx].a : diffColor.a;
+
+                        fifo::GDSetChanMatColor(targetChan[chanIdx], newMatColor);
+                    }
+                }
+                furPos.SetArray(i);
+                G3DState::LoadResShpPrimitive(shp, pViewPos, pViewNrm);
+            }
+
+        } else {
+            if (!(ctrl & DRAW1MAT1SHP_CTRL_NOSWAPSHP)) {
+                G3DState::LoadResShpPrePrimitive(shp);
+
+                if (pSwap != NULL) {
+                    if (pSwap->vtxPosTable != NULL) {
+                        ResVtxPos(pSwap->vtxPosTable[shp.ref().idVtxPosition]).SetArray();
+                    }
+
+                    if (pSwap->vtxNrmTable != NULL) {
+                        int idVtxNormal = shp.ref().idVtxNormal;
+
+                        if (idVtxNormal >= 0) {
+                            ResVtxNrm(pSwap->vtxNrmTable[idVtxNormal]).SetArray();
+                        }
+                    }
+
+                    if (pSwap->vtxClrTable != NULL) {
+                        int idVtxColor = shp.ref().idVtxColor[0];
+
+                        if (idVtxColor >= 0) {
+                            ResVtxClr(pSwap->vtxClrTable[idVtxColor]).SetArray(GX_VA_CLR0);
+                        }
+
+                        idVtxColor = shp.ref().idVtxColor[1];
+
+                        if (idVtxColor >= 0) {
+                            ResVtxClr(pSwap->vtxClrTable[idVtxColor]).SetArray(GX_VA_CLR1);
+                        }
+                    }
+                }
+            }
+            if (ctrl & DRAW1MAT1SHP_CTRL_CULL_FRONT) {
+                fifo::GDSetCullMode(GX_CULL_FRONT);
+                G3DState::Invalidate(G3DState::INVALIDATE_SHP);
+            }
+
             G3DState::LoadResShpPrimitive(shp, pViewPos, pViewNrm);
         }
-
-    // -------------------------------------------------------------------
-    // NORMAL (NON-FUR) PATH
-    // -------------------------------------------------------------------
-    } else {
-
-        if (!(ctrl & DRAW1MAT1SHP_CTRL_NOSWAPSHP)) {
-            G3DState::LoadResShpPrePrimitive(shp);
-
-            if (pSwap != NULL) {
-                if (pSwap->vtxPosTable != NULL) {
-                    ResVtxPos(pSwap->vtxPosTable[shp.ref().idVtxPosition])
-                        .SetArray();
-                }
-
-                if (pSwap->vtxNrmTable != NULL) {
-                    int nrmID = shp.ref().idVtxNormal;
-
-                    if (nrmID >= 0) {
-                        ResVtxNrm(pSwap->vtxNrmTable[nrmID]).SetArray();
-                    }
-                }
-
-                if (pSwap->vtxClrTable != NULL) {
-                    int clrID = shp.ref().idVtxColor[0];
-
-                    if (clrID >= 0) {
-                        ResVtxClr(pSwap->vtxClrTable[clrID])
-                            .SetArray(GX_VA_CLR0);
-                    }
-
-                    clrID = shp.ref().idVtxColor[1];
-
-                    if (clrID >= 0) {
-                        ResVtxClr(pSwap->vtxClrTable[clrID])
-                            .SetArray(GX_VA_CLR1);
-                    }
-                }
-            }
-        }
-
-        if (ctrl & DRAW1MAT1SHP_CTRL_CULL_FRONT) {
-            fifo::GDSetCullMode(GX_CULL_FRONT);
-            G3DState::Invalidate(G3DState::INVALIDATE_SHP);
-        }
-
-        G3DState::LoadResShpPrimitive(shp, pViewPos, pViewNrm);
     }
 }
 

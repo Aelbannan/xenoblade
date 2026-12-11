@@ -11,16 +11,16 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 6862 |
+| extern "C" (total lines) | 6856 |
 | extern "C" declarations (non-lbl_*, imports) | 2853 |
 | extern "C" definitions (forced names) | 1646 |
 | `self`/register-style params | 8009 |
-| `void*` (params + locals) | 5918 |
-| raw pointer offset arithmetic | 1457 |
+| `void*` (params + locals) | 5915 |
+| raw pointer offset arithmetic | 1455 |
 | deref-through-cast arithmetic | 287 |
-| inline asm / `register` | 110 |
+| inline asm / `register` | 132 |
 | rN-named params | 25 |
-| goto | 3063 |
+| goto | 3061 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
 | assignment inside cast / init-list (fakematch candidate) | 1 |
@@ -93,15 +93,15 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 2732  |  inside accepted functions: **493**  |  unmatched: 2239
+- expression sites: 2722  |  inside accepted functions: **493**  |  unmatched: 2229
 
 | expression shape | sites | accepted |
 |---|---|---|
 | `cast_byte_ptr_arith` | 1053 | 227 |
 | `ptr_offset_deref` | 643 | 90 |
-| `cast_byte_offset_deref` | 442 | 69 |
+| `cast_byte_offset_deref` | 440 | 69 |
 | `subscript_on_cast` | 299 | 37 |
-| `reinterpret_arith` | 274 | 60 |
+| `reinterpret_arith` | 266 | 60 |
 | `cast_int_arith` | 21 | 10 |
 
 Top TUs by raw offsets inside accepted functions:
@@ -288,8 +288,8 @@ Top TUs by view debt:
 | libs/nw4r/src/g3d/g3d_anmtexpat.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/nw4r/src/g3d/g3d_anmtexsrt.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/nw4r/src/g3d/g3d_calcview.cpp | 0 | 0 | 6 | 0 | 0 | 0 | 17 | 6 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/g3d/g3d_calcvtx.cpp | 0 | 0 | 0 | 15 | 0 | 0 | 21 | 0 | 2 | 0 | 0 | 0 | 8 | 0 |
-| libs/nw4r/src/g3d/g3d_draw1mat1shp.cpp | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
+| libs/nw4r/src/g3d/g3d_calcvtx.cpp | 0 | 0 | 0 | 12 | 0 | 0 | 30 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/g3d/g3d_calcworld.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/nw4r/src/g3d/g3d_fog.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/nw4r/src/g3d/g3d_scnmdl.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/nw4r/src/g3d/g3d_scnmdlexpand.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -2286,15 +2286,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "self_params": 6
  },
  "libs/nw4r/src/g3d/g3d_calcvtx.cpp": {
-  "asm_code": 21,
+  "asm_code": 30,
   "asm_insn_shim": 0,
-  "goto_count": 2,
   "init_side_effect": 0,
-  "ptr_sites": 8,
   "schedule_pragma": 0,
-  "void_ptr": 15
+  "void_ptr": 12
  },
  "libs/nw4r/src/g3d/g3d_calcworld.cpp": {
+  "asm_code": 13,
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "schedule_pragma": 0
@@ -2317,8 +2316,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "libs/nw4r/src/g3d/g3d_draw1mat1shp.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
-  "ptr_arith": 2,
-  "ptr_sites": 2,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/g3d/g3d_fog.cpp": {

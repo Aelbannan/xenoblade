@@ -1,3 +1,4 @@
+#include "monolib/math/Utility.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/menu/code_8018C5FC.hpp"
 #include "kyoshin/cf/chain/CChainApi.hpp"
@@ -125,8 +126,7 @@ void CfObjectActor::CActorParam_setHp(float val) {
     float f = (float)(int)val;
     if ((gmGameFlags & 0x10000000) == 0 && (gmPauseFlags & 0x800) == 0) {
         if (f < 1.0f) {
-            void* bm = cf::CBattleManager::getInstance();
-            if (CChain_ProbeActorReady((cf::CChain*)((u8*)bm + 0x1A8), (CChainBattleObjTail*)this) != 0) {
+            if (CChain_ProbeActorReady(&cf::CBattleManager::getInstance()->mChain, (CChainBattleObjTail*)this) != 0) {
                 f = 1.0f;
             }
         }
@@ -141,13 +141,13 @@ void CfObjectActor::CActorParam_applyDamage(float value, int a, int b, int c) {
     if ((gmPauseFlags & 0x800) != 0) return;
     int v27 = 0;
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) != 0) {
-        if (cf::CBattleManager::getInstance()->mVision.isState(&cf::CVision::openVisionPairEngage)) {
+        if (cf::CBattleManager::isVisionState(&cf::CVision::openVisionPairEngage)) {
             v27 = 1;
         }
     }
     if (v27 != 0) return;
 
-    c &= ~3;   // low 2 flag bits are cleared in place (retail clrlwi r31, r31, 2)
+    c &= 0x3FFFFFFF;   // top 2 flag bits are cleared in place (retail clrlwi r31, r31, 2)
     if (f > 0.0f) {
         BtlDmg_SetField779((c & (0x80000000 | 0x200)) != 0);
         BtlDmg_SetByte778(0);
@@ -185,15 +185,16 @@ void CfObjectActor::CActorParam_applyDamage(float value, int a, int b, int c) {
                     if (0.0f == f) return;
                 } else {
                     if (f <= 0.0f) {
-                        ep->field_0x14 = (s16)((float)(s16)ep->field_0x14 + f);
+                        ep->field_0x14 -= -f;
                         BtlDmg_FilterNotifyDamage((void*)field_0x74, 3, 0x10);
-                        if ((s16)ep->field_0x14 > 0) {
+                        if ((s16)ep->field_0x14 <= 0) {
+                            f = (float)(s16)ep->field_0x14;
+                            CBattleState_applyEventEntry((cf::CBattleStateEntry*)ep);
+                            if (0.0f == f) return;
+                        } else {
                             releaseVisionSlot(this, 0);
                             return;
                         }
-                        f = (float)(s16)ep->field_0x14;
-                        CBattleState_applyEventEntry((cf::CBattleStateEntry*)ep);
-                        if (0.0f == f) return;
                     }
                 }
             }
@@ -201,30 +202,23 @@ void CfObjectActor::CActorParam_applyDamage(float value, int a, int b, int c) {
     }
     if (f > 0.0f && this->CBattleState_isStatusActive(0x120) != 0) return;
     // Round the gauge to the nearest int (half away from zero), then clamp.
-    float v = unk17E4.field_04 + f;
-    unk17E4.field_04 = v;
-    double round;
-    if (v > 0.0f) {
-        round = 0.5;
-    } else {
-        round = -0.5;
-    }
-    v = (float)(s32)((double)v + round);
-    unk17E4.field_04 = v;
-    if (v < 1.0f) {
+    unk17E4.field_04 += f;
+    unk17E4.field_04 = ml::math::round(unk17E4.field_04);
+    if (unk17E4.field_04 < 1.0f) {
         unk17E4.field_04 = 0.0f;
     }
-    v = unk17E4.field_04;
+    float v = unk17E4.field_04;
+    float mx = unk17E4.field_10;
     if (v < 0.0f) {
         unk17E4.field_04 = 0.0f;
-    } else if (v > unk17E4.field_10) {
-        unk17E4.field_04 = unk17E4.field_10;
+    } else if (v > mx) {
+        unk17E4.field_04 = mx;
     }
     BtlDmg_SetDamageType((u8)a);
     BtlDmg_SetDamageDir((u8)b);
     if (f <= 0.0f) {
         BtlDmg_NotifyDamage((void*)field_0x74, (u32)(s32)-f);
-        CChain_AccumGaugeDelta((cf::CChain*)((u8*)cf::CBattleManager::getInstance() + 0x1A8), (cf::CChainFlag*)this, -f);
+        CChain_AccumGaugeDelta(&cf::CBattleManager::getInstance()->mChain, (cf::CChainFlag*)this, -f);
     } else {
         BtlDmg_NotifyDamage((void*)field_0x74, (u32)(s32)f);
     }
@@ -235,8 +229,7 @@ void CfObjectActor::CActorParam_applyDamage(float value, int a, int b, int c) {
             if (ep != 0) {
                 f = 1.0f;
                 if (ep->field_0x10 != 0) {
-                    float g = this->CActorParam_getDamageScale();
-                    f = (float)(s32)ep->field_0x10 * (g / 100.0f);
+                    f = (float)(s32)ep->field_0x10 * (this->CActorParam_getDamageScale() / 100.0f);
                 }
                 if (this->CActorParam_getHp() < f) {
                     this->CActorParam_setHp(f);
@@ -245,15 +238,7 @@ void CfObjectActor::CActorParam_applyDamage(float value, int a, int b, int c) {
         }
         // Status 0x92: party-list length gated proc.
         if (this->CBattleState_isStatusActive(0x92) != 0) {
-            void* bm = cf::CBattleManager::getInstance();
-            u8* base = *(u8**)((u8*)bm + 8);
-            u8* node = *(u8**)base;
-            int count = 0;
-            while (node != base) {
-                node = *(u8**)node;
-                count++;
-            }
-            if (count != 0) {
+            if (cf::CBattleManager::getInstance()->mActorList1.size() != 0) {
                 int v27b = 0;
                 if (this->CBattleState_isStatusActive(0xA1) != 0) {
                     v27b = ((cf::CfStatusEntry*)this->CBattleState_findStatusEntry(0xA1))->field_0x10;
@@ -283,7 +268,7 @@ void CfObjectActor::CActorParam_applyDamage(float value, int a, int b, int c) {
                     f *= calcBattleDamage(0, this, 0);
                     this->CActorParam_addHp(f);
                     CBattleState_clearStatusId(0xFC);
-                    cf::PartyGaugeAddClamped(reinterpret_cast<cf::UnkClass_8018C5FC*>((u8*)cf::CBattleManager::getInstance() + 0x194), 0x32);
+                    cf::PartyGaugeAddClamped(&cf::CBattleManager::getInstance()->unk194, 0x32);
                 }
             }
         }
@@ -303,10 +288,10 @@ void CfObjectActor::CActorParam_applyDamage(float value, int a, int b, int c) {
                 }
             }
         }
-    }
-    if (this->CActorParam_getHp() < 1.0f) {
-        if (CChain_ProbeActorReady((cf::CChain*)((u8*)cf::CBattleManager::getInstance() + 0x1A8), (CChainBattleObjTail*)this) != 0) {
-            this->CActorParam_setHp(1.0f);
+        if (this->CActorParam_getHp() < 1.0f) {
+            if (CChain_ProbeActorReady(&cf::CBattleManager::getInstance()->mChain, (CChainBattleObjTail*)this) != 0) {
+                this->CActorParam_setHp(1.0f);
+            }
         }
     }
     releaseVisionSlot(this, 0);

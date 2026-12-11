@@ -1843,50 +1843,25 @@ L_chainEnd:
 // ids 0xEA/0xF0/0x10A and chains to CfObjectImplMove::dispatchEvent.
 void cf::CfObjectImplPc::dispatchEvent(cf::CBattleStateEntry* param)
 {
-    CfObjectImplPcEvt* evt = (CfObjectImplPcEvt*)param;
     if (pcActor(this)->field_3F60 == 0) {
         return;
     }
-    gateEventCmd(evt->field_0C);
-    // Retail lowers the dispatch as a linear equality chain with the case
-    // bodies appended out-of-line in order (KB 1379); express it literally.
-    if (evt->id() == 0xea) {
-        goto L_ea;
-    }
-    if (evt->id() == 0xeb) {
-        goto L_eb;
-    }
-    if (evt->id() == 0xef) {
-        goto L_ef;
-    }
-    if (evt->id() == 0xf0) {
-        goto L_f0;
-    }
-    if (evt->id() == 0xf1) {
-        goto L_f1;
-    }
-    if (evt->id() == 0xf8) {
-        goto L_f8;
-    }
-    if (evt->id() == 0x10a) {
-        goto L_10a;
-    }
-    goto L_default;
-L_ea:
-    // Battle start: clear the idle flag word via vtable 0x27C.
-    if (pcActor(this)->field_3F28 == 1) {
-        pcActor(this)->vf27C()->field_00 = 0;
-    }
-    goto L_default;
-L_eb:
-    if (reinterpret_cast<cf::CfObjectImplPcSub3E9CData*>(&pcActor(this)->mSub)->field_8C == 2 &&
-        reinterpret_cast<cf::CfObjectImplPcSub3E9CData*>(&pcActor(this)->mSub)
-            ->field_C4->field_374 != 0xb) {
-        CfObjectMove_setAnimModeArgs(&pcActor(this)->mSub, 0x31, 0, -1, 1);
-    }
-    goto L_default;
-L_ef:
-    {
+    gateEventCmd(param->unk0C);
+    switch (param->unk0C) {
+    case 0xea:
+        // Battle start: clear the idle flag word via vtable 0x27C.
+        if (pcActor(this)->field_3F28 == 1) {
+            pcActor(this)->vf27C()->field_00 = 0;
+        }
+        break;
+    case 0xeb:
+        if (reinterpret_cast<cf::CfObjectImplPcSub3E9CData*>(&pcActor(this)->mSub)->field_8C == 2 &&
+            reinterpret_cast<cf::CfObjectImplPcSub3E9CData*>(&pcActor(this)->mSub)
+                ->field_C4->field_374 != 0xb) {
+            CfObjectMove_setAnimModeArgs(&pcActor(this)->mSub, 0x31, 0, -1, 1);
+        }
+        break;
+    case 0xef: {
         cf::CfObjectImplPcSub3E9CData* sub = reinterpret_cast<cf::CfObjectImplPcSub3E9CData*>(
             &pcActor(this)->mSub);
         if (sub->field_8C == 5) {
@@ -1899,91 +1874,60 @@ L_ef:
                 }
             }
         }
+        break;
     }
-    goto L_default;
-L_f0:
-    {
+    case 0xf0: {
         cf::CfObjectImplPcSub3E9CData* sub = reinterpret_cast<cf::CfObjectImplPcSub3E9CData*>(
             &pcActor(this)->mSub);
         if (sub->field_8C == 5 && sub->field_C4->field_374 != 0xb) {
             CfObjectMove_setAnimModeArgs(sub, 0x31, 0, -1, 1);
             CCharVoiceMan_EnqueuePcStateVoice(pcActor(this));
         }
+        break;
     }
-    goto L_default;
-L_f1:
-    {
-        cf::CfObjectImplPcSub3E9CData* const sub = reinterpret_cast<cf::CfObjectImplPcSub3E9CData*>(
+    case 0xf1: {
+        cf::CfObjectImplPcSub3E9CData* sub = reinterpret_cast<cf::CfObjectImplPcSub3E9CData*>(
             &pcActor(this)->mSub);
         if (sub->field_8C == 5 && sub->field_C4->field_374 != 0xb) {
             CfObjectMove_setAnimModeArgs(sub, 0x31, 0, -1, 1);
         }
+        break;
     }
-    goto L_default;
-L_f8:
-    {
-        cf::CfObjectImplPc18* obj = pcActor(this);
-        if (obj->v2BC() == 0) {
-            CfObjectMove_setAnimModeArgs(&obj->mSub, 0x2f, 0, -1, 1);
+    case 0xf8:
+        if (pcActor(this)->v2BC() == 0) {
+            CfObjectMove_setAnimModeArgs(&pcActor(this)->mSub, 0x2f, 0, -1, 1);
             // Re-dispatch a synthetic 0x93 event (float payload swapped)
             // into the battle manager.
-            CfObjectImplPcEvt copy = *evt;
-            copy.field_0C = 0x93;
-            copy.field_20 = 15.0f;
-            cf::CBattleManager* mgr = cf::CBattleManager::getInstance();
-            CBattleMan_RunBattleEvent((u32)mgr, (u32)obj, &copy, 0);
-            mgr = cf::CBattleManager::getInstance();
-            // Count nodes in the intrusive list rooted at +0x48; skip when
-            // any actor holds a chain entry.
-            cf::CfBattleChainNode* head = (cf::CfBattleChainNode*)&mgr->mActorList3.mStartNodePtr;
-            u32 count = 0;
-            for (cf::CfBattleChainNode* n = head->mNext; n != head;
-                 n = n->mNext) {
-                count++;
-            }
-            if (count == 0) {
-                // Fresh reload of field_18 (retail: lwz 0x18(r30)); also
-                // forces the sub-object pointer's definition after the
-                // calls above.
-                cf::CfObjectImplPc18* obj2 = pcActor(this);
-                // Retail keeps the null-check on the battle object before
-                // stepping into the embedded sub-object.
-                cf::CfObjectImplPcSub3E9C* me = obj2 ? &obj2->mSub : 0;
+            cf::CBattleStateEntry copy = *param;
+            copy.unk0C = 0x93;
+            copy.unk20 = 15.0f;
+            CBattleMan_RunBattleEvent((u32)cf::CBattleManager::getInstance(), (u32)pcActor(this), &copy, 0);
+            // Skip when any actor holds a chain entry.
+            if (cf::CBattleManager::getInstance()->mActorList3.size() == 0) {
+                cf::CfObjectImplPc18* obj = pcActor(this);
+                cf::CfObjectImplPcSub3E9C* me = obj ? &obj->mSub : 0;
                 if (cf::CfGameManager::getPlayer(0) ==
                     reinterpret_cast<cf::CfObjectMove*>(me)) {
-                    // Retail re-derives the sub-object from self for the
-                    // dispatch (reload + update-indexed vtable load).
                     pcActor(this)->mSub.v08(0x200);
                 }
             }
         }
+        break;
+    case 0x10a:
+        pcActor(this)->vf154(-10.0f);
+        break;
     }
-    goto L_default;
-L_10a:
-    pcActor(this)->vf154(-10.0f);
-L_default:
-    // Three ids share the same body; retail emits them as duplicated
-    // out-of-line blocks after an equality chain (KB 1379), so keep the
-    // bodies separate via explicit gotos.
-    if (evt->id() == 0xea) {
-        goto L_refresh66_a;
+    switch (param->unk0C) {
+    case 0xea:
+        CfObjectMove_relaySubB0Slot58(&pcActor(this)->mSub, 0x66, 0);
+        break;
+    case 0xf0:
+        CfObjectMove_relaySubB0Slot58(&pcActor(this)->mSub, 0x66, 0);
+        break;
+    case 0x10a:
+        CfObjectMove_relaySubB0Slot58(&pcActor(this)->mSub, 0x66, 0);
+        break;
     }
-    if (evt->id() == 0xf0) {
-        goto L_refresh66_b;
-    }
-    if (evt->id() == 0x10a) {
-        goto L_refresh66_c;
-    }
-    goto L_chain;
-L_refresh66_a:
-    CfObjectMove_relaySubB0Slot58(&pcActor(this)->mSub, 0x66, 0);
-    goto L_chain;
-L_refresh66_b:
-    CfObjectMove_relaySubB0Slot58(&pcActor(this)->mSub, 0x66, 0);
-    goto L_chain;
-L_refresh66_c:
-    CfObjectMove_relaySubB0Slot58(&pcActor(this)->mSub, 0x66, 0);
-L_chain:
     CfObjectImplMove::dispatchEvent(param);
 }
 

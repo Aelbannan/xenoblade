@@ -279,7 +279,8 @@ struct CfMoveVf29CItem {
     u16 field_0x48;               // 0x48 (state halfword)
     u8 _4A_4F[0x50 - 0x4a];
     void* field_0x50;             // 0x50 (chained item pointer)
-    u8 _54_77[0x78 - 0x54];
+    u8 _54_73[0x74 - 0x54];
+    u32 field_0x74;               // 0x74 (flag word; dispatchEvent clears bit groups)
     u32 field_0x78;               // 0x78 (flag word)
 };
 
@@ -420,7 +421,7 @@ struct CfMoveF139Result {
 // (CfObjectImplMove::dispatchEvent probes bit 0x2 of its +0x4ec word).
 struct CfMoveC4Obj {
     u8 _00_73[0x374];
-    u32 field_374;                // 0x374 (compared against 5)
+    s32 field_374;                // 0x374 (compared against 5)
     u8 _378_E8[0x4ec - 0x378];
     u32 field_4EC;
 };
@@ -530,19 +531,14 @@ struct CfMoveAcReqBody {
 };
 
 struct CfMoveAcReq {
+    u32 field_0;                  // 0x00
     union {
         CfMoveAcReqBody body;     // named-field view of 0x04..0x11
         u8 raw[0xe];              // memset target (0x04-0x11)
     } at4;
-    u16 field_12;                 // 0x12
+    s16 field_12;                 // 0x12
     f32 field_14;                 // 0x14 (float constant)
     u8 _18_1F[8];
-};
-
-// Wide view of the vf29C() item (CfObjectImplMove::dispatchEvent clears bit groups of +0x74).
-struct CfMoveVf29CX74 {
-    u8 _00_73[0x74];
-    u32 field_74;
 };
 
 // Move-state bookkeeping block embedded in CfActorObj at +0x3380.
@@ -672,7 +668,7 @@ public:
     CfActorObj4* field_04;                 // 0x04
     u8 field_08[8];                        // 0x08 (handler block probed by isBattleStatusActive)
     u8 _pad10[0x74 - 0x10];
-    u32 field_74;                          // 0x74 (bit-group clear target)
+    u32 field_74;                          // 0x74
     u8 _pad78b[0x3374 - 0x78];
     u32 field_3374;                        // 0x3374
     u8 _pad78[0x3380 - 0x3378];

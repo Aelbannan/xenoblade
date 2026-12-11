@@ -77,6 +77,10 @@ namespace cf{
         void* CBattleMan_FetchVisionObj();
 
         static CBattleManager* getInstance();
+        // name-guess: isVisionState. Static helper; retail copies the ptmf
+        // argument before calling getInstance and folds mVision.mState into
+        // one offset (applyDamage).
+        static bool isVisionState(CVision::StateFunc state) { return getInstance()->mVision.mState == state; }
         static CBattleManager* spInstance;
         // TUs that cannot include this class reach the same retail symbol
 

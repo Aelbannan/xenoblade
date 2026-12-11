@@ -96,6 +96,13 @@ void cf::CfObjectImplMove::pushEventId() {
 
 void cf::CfObjectImplMove::onBattleChange() {}
 
+// name-guess: actorHasStatus. Reads the actor's status-holder id word and
+// tests `id` against it (retail re-reads the actor per call).
+static inline s32 actorHasStatus(CfActorObj* actor, u32 id) {
+    u32 v = actor->field_04->b30()->field_0;
+    return testActorStatus(actor, &v, id);
+}
+
 // Move-start dispatcher: plays the entry sound for ids 0x111/0x112, then
 // runs the per-id jump-table body (embedded-handler teardown, driver state
 // resets, and move-state requests), and finally forwards the param through
@@ -103,13 +110,15 @@ void cf::CfObjectImplMove::onBattleChange() {}
 // (0x10, 0xf, 9/0xb, 0xa/0xc-0xe) so MWCC's jump table and body placement
 // match.
 void cf::CfObjectImplMove::dispatchStart(cf::CBattleStateEntry* param) {
-    u16 id = param->unk0C;
+    u32 id = param->unk0C;
     CfObjectImplMove::dispatch204(id);
-    if (id == 0x111) {
+    switch (id) {
+    case 0x111:
         cf::CfSoundMan::playActorSound(0, 0x1c8, 0, 0, 1.0f);
-    }
-    if (id == 0x112) {
+        break;
+    case 0x112:
         cf::CfSoundMan::playActorSound(0, 0x1c7, 0, 0, 1.0f);
+        break;
     }
     switch (id) {
     case 0x10:
@@ -123,37 +132,31 @@ void cf::CfObjectImplMove::dispatchStart(cf::CBattleStateEntry* param) {
             ((CfMoveHandler8*)mActor->field_08)->h20(0xf1);
         CfObjectMove_setAnimModeArgs((u8*)&mActor->sub, 0xb, 0, -1, 1);
         break;
-    case 6:
-        // Retail body for id 6 sits between the case-0xf tail and the exit
-        // gate; reconstructed as a registration-probe body.
-        {
-            CfActorObj* a6 = mActor;
-            u32 v6 = a6->field_04->b30()->field_0;
-            if (testActorStatus(a6, &v6, 0x805) == 0)
-                CfObjectMove_setAnimModeArgs((u8*)&mActor->sub, 0xb, 0, -1, 1);
-        }
-        break;
     case 0xf:
-        cf::CfSoundMan::playActorSound(0, 0x194, 0, 0, 1.0f);
+        if ((param->unk30 & 8) == 0)
+            cf::CfSoundMan::playActorSound(0, 0x194, 0, 0, 1.0f);
         // Reset driver state and re-init the move buffer (retail reloads
         // mActor for each of these stores).
-        mActor->mst.field_214 = 0;
-        mActor->mst.field_210 = 0;
+        {
+            CfActorMstBlock* mst = &mActor->mst;
+            mst->field_214 = 0;
+            mst->field_210 = 0;
+        }
         aiRingCompact(mActor->mst.buf);
         mActor->field_3E98 = 0;
         mActor->mst.field_8 &= ~0x10;
         // Retail caches the actor in r29 for exactly this probe pair.
         {
-            CfActorObj* actor = mActor;
-            u32 v805 = actor->field_04->b30()->field_0;
-            if (testActorStatus(actor, &v805, 0x805) == 0) {
+            if (actorHasStatus(mActor, 0x805) == 0) {
                 // Re-request the base move state unless the c4 object
                 // reports 5.
-                if (((CfMoveC4Obj*)mActor->sub.field_C4)->field_374 != 5) {
-                    CfObjectMove_setAnimModeArgs((u8*)&mActor->sub, 0xc, 0, -1, 1);
-                    if (((CfMoveC4Obj*)mActor->sub.field_C4)->field_374 != 5)
-                        CfObjectMove_setAnimModeArgs((u8*)&mActor->sub, 0x31, 0, -1, 1);
-                }
+            CfEmbeddedSubObj_3E9C* sub = &mActor->sub;
+            if (((CfMoveC4Obj*)sub->field_C4)->field_374 != 5) {
+                CfObjectMove_setAnimModeArgs((u8*)sub, 0xc, 0, -1, 1);
+                sub = &mActor->sub;
+                if (((CfMoveC4Obj*)sub->field_C4)->field_374 != 5)
+                    CfObjectMove_setAnimModeArgs((u8*)sub, 0x31, 0, -1, 1);
+            }
             } else {
                 aiActionClearBlockADC(mActor->mst.buf);
             }
@@ -178,26 +181,25 @@ void cf::CfObjectImplMove::dispatchStart(cf::CBattleStateEntry* param) {
             ((CfMoveHandlerWide*)mActor->field_08)->w20(
                 ((CfMoveHandlerWide*)mActor->field_08)->field_0x1528);
         break;
+    case 6:
+        // Registration probe 0x802: on success push command 0x100 into the
+        // embedded sub-object.
+        if (actorHasStatus(mActor, 0x802) != 0)
+            mActor->sub.vfn00(0x100);
+        break;
     case 9:
     case 0xb:
-        // Registration probe 0x802: on success push command 0x100 into the
-        // embedded sub-object (retail caches the actor for the probe pair).
-        {
-            CfActorObj* a9 = mActor;
-            u32 v802 = a9->field_04->b30()->field_0;
-            if (testActorStatus(a9, &v802, 0x802) != 0)
-                mActor->sub.vfn00(0x100);
-        }
-        break;
+        // Clear the request word and presentation bit and tear down the
+        // buffer, then share the 0xa/0xc-0xe sub-object teardown.
+        mActor->field_3E98 = 0;
+        mActor->mst.field_8 &= ~0x10;
+        aiActionClearBlockADC(mActor->mst.buf);
+        // fallthrough
     case 0xa:
     case 0xc:
     case 0xd:
     case 0xe:
-        // Clear the request word and presentation bit, tear down the buffer,
-        // then run the sub-object teardown entry point.
-        mActor->field_3E98 = 0;
-        mActor->mst.field_8 &= ~0x10;
-        aiActionClearBlockADC(mActor->mst.buf);
+        // Run the sub-object teardown entry point.
         mActor->sub.f03();
         if (id == 0xc) {
             // Bit 1 of the +0x3f00 flag word selects which registration
@@ -205,18 +207,14 @@ void cf::CfObjectImplMove::dispatchStart(cf::CBattleStateEntry* param) {
             // arms as separate bodies.
             CfActorObj* ac = mActor;
             if ((ac->sub.field_64 & 2) != 0) {
-                u32 vA = ac->field_04->b30()->field_0;
-                if (testActorStatus(ac, &vA, 0xa) == 0)
+                if (actorHasStatus(ac, 0xa) != 0)
                     CfObjectMove_setAnimModeArgs((u8*)&mActor->sub, 0x31, 0, -1, 1);
             } else {
-                u32 vB = ac->field_04->b30()->field_0;
-                if (testActorStatus(ac, &vB, 0xa) == 0)
+                if (actorHasStatus(ac, 0xa) != 0)
                     CfObjectMove_setAnimModeArgs((u8*)&mActor->sub, 0x31, 0, -1, 1);
             }
         } else {
-            CfActorObj* ae = mActor;
-            u32 v805b = ae->field_04->b30()->field_0;
-            if (testActorStatus(ae, &v805b, 0x805) == 0)
+            if (actorHasStatus(mActor, 0x805) == 0)
                 CfObjectMove_setAnimModeArgs((u8*)&mActor->sub, 0x31, 0, -1, 1);
         }
         // Release handlers 0xee..0xf8.
@@ -237,7 +235,7 @@ void cf::CfObjectImplMove::dispatchStart(cf::CBattleStateEntry* param) {
         break;
     }
     // Presentation tail: forward the param unless both gate bits are set.
-    if (param->unk2E == 0 || (param->unk30 & 2) == 0) {
+    if (param->unk2E == 0 || (param->unk30 & 2) != 0) {
         releaseVisionSlot(mActor, (int)param);
     }
 }
@@ -316,14 +314,15 @@ void cf::CfObjectImplMove::dispatchEvent(cf::CBattleStateEntry* param) {
         memset(&req.at4.raw, 0, 0xe);
         memset(&req, 0, sizeof(req));
         if (src != nullptr) {
+            u8 id = ((u8*)src)[0x77];
             req.at4.body.field_D = 0x5a;
-            req.field_12 = ((u8*)src)[0x77];
+            req.field_12 = id;
             req.field_14 = 0.0f;
             req.at4.body.field_10 = 0;
             req.at4.body.field_6 = 6;
         } else {
             req.at4.body.field_D = 4;
-            req.field_12 = 0xFFFF;
+            req.field_12 = -1;
             req.field_14 = 0.0f;
             req.at4.body.field_10 = 0;
             req.at4.body.field_6 = 6;
@@ -335,18 +334,18 @@ void cf::CfObjectImplMove::dispatchEvent(cf::CBattleStateEntry* param) {
         // Handler re-registration: all three probes must come back empty;
         // then request state 0x30 unless the driver flag (or its +0x4ec
         // mirror on the +0xc4 object) blocks it.
-        u32 v1a = mActor->field_04->b30()->field_0;
-        if (testActorStatus(mActor, &v1a, 0x1a) != 0)
+        if (actorHasStatus(mActor, 0x1a) != 0)
             break;
-        u32 v19 = mActor->field_04->b30()->field_0;
-        if (testActorStatus(mActor, &v19, 0x19) != 0)
+        if (actorHasStatus(mActor, 0x19) != 0)
             break;
         if (mActor->f173() != 0)
             break;
         CfEmbeddedSubObj_3E9C* sub = &mActor->sub;
-        if ((sub->field_64 & 2) == 0) {
-            CfObjectMove_setAnimModeArgs((u8*)sub, 0x30, 0, -1, 1);
-        } else if ((((CfMoveC4Obj*)sub->field_C4)->field_4EC & 2) == 0) {
+        if ((sub->field_64 & 2) != 0) {
+            if ((((CfMoveC4Obj*)sub->field_C4)->field_4EC & 2) == 0) {
+                CfObjectMove_setAnimModeArgs((u8*)sub, 0x30, 0, -1, 1);
+            }
+        } else {
             CfObjectMove_setAnimModeArgs((u8*)sub, 0x30, 0, -1, 1);
         }
         break;
@@ -354,40 +353,38 @@ void cf::CfObjectImplMove::dispatchEvent(cf::CBattleStateEntry* param) {
     case 0xf: {
         mActor->f43();
         CfSoundMan_StopSlotByMode(0, 0x194, 0);
-        if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
-            CfMoveBMId* bmId = (CfMoveBMId*)cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
-            if (bmId != nullptr &&
-                mActor->sub.field_74 == bmId->field_0) {
-                void* src = CfCode_GetSubObject();
-                CfMoveAcReq req;
-                memset(&req.at4.raw, 0, 0xe);
-                memset(&req, 0, sizeof(req));
-                if (src != nullptr) {
-                    req.at4.body.field_D = 0x5a;
-                    req.field_12 = ((u8*)src)[0x77];
-                    req.field_14 = 0.0f;
-                    req.at4.body.field_10 = 0;
-                    req.at4.body.field_6 = 6;
-                } else {
-                    req.at4.body.field_D = 4;
-                    req.field_12 = 0xFFFF;
-                    req.field_14 = 0.0f;
-                    req.at4.body.field_10 = 0;
-                    req.at4.body.field_6 = 6;
-                }
-                aiRingPrepend(mActor->mst.buf, &req);
+        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000))
+            break;
+        CfMoveBMId* bmId = (CfMoveBMId*)cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+        if (bmId != nullptr &&
+            mActor->sub.field_74 == bmId->field_0) {
+            void* src = CfCode_GetSubObject();
+            CfMoveAcReq req;
+            memset(&req.at4.raw, 0, 0xe);
+            memset(&req, 0, sizeof(req));
+            if (src != nullptr) {
+                u8 id = ((u8*)src)[0x77];
+                req.at4.body.field_D = 0x5a;
+                req.field_12 = id;
+                req.field_14 = 0.0f;
+                req.at4.body.field_10 = 0;
+                req.at4.body.field_6 = 6;
+            } else {
+                req.at4.body.field_D = 4;
+                req.field_12 = -1;
+                req.field_14 = 0.0f;
+                req.at4.body.field_10 = 0;
+                req.at4.body.field_6 = 6;
             }
+            aiRingPrepend(mActor->mst.buf, &req);
         }
         // Handler probes (ids 0x805/0x1a/0x19), then a conditional 0x31
         // move-state request gated on the driver flag word.
-        u32 v805 = mActor->field_04->b30()->field_0;
-        if (testActorStatus(mActor, &v805, 0x805) != 0)
+        if (actorHasStatus(mActor, 0x805) != 0)
             break;
-        u32 v1a = mActor->field_04->b30()->field_0;
-        if (testActorStatus(mActor, &v1a, 0x1a) != 0)
+        if (actorHasStatus(mActor, 0x1a) != 0)
             break;
-        u32 v19 = mActor->field_04->b30()->field_0;
-        if (testActorStatus(mActor, &v19, 0x19) != 0)
+        if (actorHasStatus(mActor, 0x19) != 0)
             break;
         if (mActor->f173() != 0)
             break;
@@ -397,18 +394,16 @@ void cf::CfObjectImplMove::dispatchEvent(cf::CBattleStateEntry* param) {
         break;
     }
     case 0x33:
-        // Eight vf29C dispatches whose results are discarded; each pass
-        // clears bit mask 0x8000 of the actor's own +0x74 word.
+        // Clear bit 0x8000 of the +0x74 flag word on each of the eight
+        // vf29C items.
         for (int i = 0; i < 8; i++) {
-            mActor->vf29C(i);
-            mActor->field_74 &= 0xFFFF7FFF;
+            mActor->vf29C(i)->field_0x74 &= ~0x8000;
         }
         break;
     case 0xf7:
-        // Same sweep clearing bit mask 0x00c0 instead.
+        // Same sweep clearing bit 0x80 instead.
         for (int i = 0; i < 8; i++) {
-            mActor->vf29C(i);
-            mActor->field_74 &= 0xFFFFFF3F;
+            mActor->vf29C(i)->field_0x74 &= ~0x80;
         }
     }
     // Presentation tail: forward the param unless both gate bits are set.

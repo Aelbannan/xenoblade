@@ -1334,18 +1334,11 @@ void collepediaCreateItemMulti(CCollepedia* this_) {
     if (!this_->mSysWin.isActive()) return;
 
     this_->field_49 = 12;
-
-    // Force lhzx into r3 (retail) by keeping the table entry as the sole
-    // live result of the index expression before the +1 / fmt setup.
-    u32 idx = clpGetPageCat(&this_->mCatalog);
-    s32 d9 = (s8)this_->field_D9;
-    u16 entry = sClpPageCategoryTable[idx & 0xFF];
-    u32 count = (u32)entry + 1;
-    u32 result = BdatGetU16Direct(gpClpCollectMsgTable, "itemID",
-        (u32)(u16)count + d9);
-
-    u32 zero = 0;
-    UIWin_CreateItemMulti((u16)result, 0, 0, 0, 0, 0, 0, 0, zero);
+    u8 cat = clpGetPageCat(&this_->mCatalog);
+    s8 row = this_->field_D9;
+    u16 base = sClpPageCategoryTable[cat] + 1;
+    u16 itemId = BdatGetU16Direct(gpClpCollectMsgTable, "itemID", base + row);
+    UIWin_CreateItemMulti(itemId, 0, 0, 0, 0, 0, 0, 0, 0);
 }
 
 // us-80257d9c

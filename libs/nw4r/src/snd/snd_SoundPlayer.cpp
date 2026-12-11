@@ -9,12 +9,12 @@ SoundPlayer::SoundPlayer() {
     mPlayableCount = 1;
     mPlayableLimit = 0x7FFFFFFF;
     mVolume = 1.0f; // 1.0f
-    mUnk0x30 = 0.0f; // 0.0f
+    mLpfFreq = 0.0f;
     mOutputLineFlag = OUTPUT_LINE_MAIN;
     mMainOutVolume = 1.0f; // 1.0f
-    mOutputLineFlagEnable = 0;
-    mUnk0x40 = 0.0f; // 0.0f
-    mUnk0x54 = 0.0f; // 0.0f
+    mBiquadType = 0;
+    mBiquadValue = 0.0f;
+    mMainSend = 0.0f;
 
     for (int i = 0; i < WPAD_MAX_CONTROLLERS; i++) {
         mRemoteOutVolume[i] = 1.0f; // 1.0f

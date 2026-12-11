@@ -23,16 +23,28 @@ inline u8 ReadByte(const void* pAddr) {
 namespace BankFile {
 
 struct InstParam {
-    s32 waveIndex; // at 0x0
-    u8 attack;     // at 0x4
-    u8 decay;      // at 0x5
-    u8 sustain;    // at 0x6
-    u8 release;    // at 0x7
-    char UNK_0x8[0x4];
-    u8 originalKey; // at 0xC
-    u8 volume;      // at 0xD
-    u8 pan;         // at 0xE
-    f32 tune;       // at 0x10
+    union {
+        s32 waveIndex;
+        const WaveInfo* waveInfoAddress;
+        WaveDataLocationCallback* waveDataLocationCallback;
+    };                       // at 0x0
+    u8 attack;               // at 0x4
+    u8 decay;                // at 0x5
+    u8 sustain;              // at 0x6
+    u8 release;              // at 0x7
+    u8 hold;                 // at 0x8
+    u8 waveDataLocationType; // at 0x9
+    u8 noteOffType;          // at 0xA
+    u8 alternateAssign;      // at 0xB
+    u8 originalKey;          // at 0xC
+    u8 volume;               // at 0xD
+    u8 pan;                  // at 0xE
+    u8 padding2;             // at 0xF
+    f32 tune;                // at 0x10
+    Util::DataRef<void> lfoTableRef;        // at 0x14
+    Util::DataRef<void> graphEnvTablevRef;  // at 0x1C
+    Util::DataRef<void> randomizerTableRef; // at 0x24
+    u32 reserved;                           // at 0x2C
 };
 
 struct RangeTable {
@@ -77,8 +89,18 @@ struct WaveBlock {
  ******************************************************************************/
 struct InstInfo {
     struct WaveDataLocation {
-        s32 location;  // at 0x0
-        s32 waveIndex; // at 0x4
+        enum WaveDataLocationType {
+            WAVE_DATA_LOCATION_INDEX,
+            WAVE_DATA_LOCATION_ADDRESS,
+            WAVE_DATA_LOCATION_CALLBACK
+        };
+
+        WaveDataLocationType type; // at 0x0
+        union {
+            s32 index;
+            const WaveInfo* address;
+            WaveDataLocationCallback* callback;
+        }; // at 0x4
     };
 
     WaveDataLocation waveDataLocation; // at 0x0

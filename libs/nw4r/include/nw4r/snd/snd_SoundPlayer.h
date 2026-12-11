@@ -48,8 +48,20 @@ public:
     int detail_GetOutputLine() const {
         return mOutputLineFlag;
     }
-    bool detail_IsEnabledOutputLine() const {
-        return mOutputLineFlagEnable;
+    f32 GetLpfFreq() const {
+        return mLpfFreq;
+    }
+    int GetBiquadFilterType() const {
+        return mBiquadType;
+    }
+    f32 GetBiquadFilterValue() const {
+        return mBiquadValue;
+    }
+    f32 GetMainSend() const {
+        return mMainSend;
+    }
+    f32 GetFxSend(int idx) const {
+        return mFxSend[idx];
     }
 
     f32 GetRemoteOutVolume(int idx) const;
@@ -160,13 +172,13 @@ private:
     u32 mPlayableLimit; // at 0x28
 
     f32 mVolume;                                // at 0x2C
-    f32 mUnk0x30;                               // at 0x30
+    f32 mLpfFreq;                               // at 0x30
     int mOutputLineFlag;                        // at 0x34
     f32 mMainOutVolume;                         // at 0x38
-    int mOutputLineFlagEnable;                  // at 0x3C
-    f32 mUnk0x40;                               // at 0x40
+    int mBiquadType;                            // at 0x3C
+    f32 mBiquadValue;                           // at 0x40
     f32 mRemoteOutVolume[WPAD_MAX_CONTROLLERS]; // at 0x44
-    f32 mUnk0x54;                               // at 0x54
+    f32 mMainSend;                              // at 0x54
     f32 mFxSend[AUX_BUS_NUM];                   // at 0x58
 };
 

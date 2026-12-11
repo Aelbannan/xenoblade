@@ -15,7 +15,7 @@ namespace snd {
 namespace detail {
 
 // Forward declarations
-class DisposeCallback;
+class WaveDataLocationCallback;
 struct WaveInfo;
 
 class Channel {
@@ -173,10 +173,9 @@ public:
     void SetReleaseIgnore(int ignore) {
         mReleaseIgnore = ignore;
     }
-    void SetDisposeCallback(DisposeCallback* pCallback) {
-        mpDisposeCallback = pCallback;
-    }
-    void SetWaveInfo(const WaveInfo* pWaveInfo) {
+    void SetWaveDataLocationCallback(WaveDataLocationCallback* pCallback,
+                                     const WaveInfo* pWaveInfo) {
+        mpWaveDataLocationCallback = pCallback;
         mpWaveInfo = pWaveInfo;
     }
 
@@ -278,8 +277,8 @@ private:
     ChannelCallback mCallback; // at 0xE0
     u32 mCallbackData;         // at 0xE4
 
-    DisposeCallback* mpDisposeCallback; // at 0xE8
-    const WaveInfo* mpWaveInfo;         // at 0xEC
+    WaveDataLocationCallback* mpWaveDataLocationCallback; // at 0xE8
+    const WaveInfo* mpWaveInfo;                           // at 0xEC
     Voice* mVoice;                      // at 0xF0
     Channel* mNextTrackChannel; // at 0xF4
 

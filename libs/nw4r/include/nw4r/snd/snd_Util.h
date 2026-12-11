@@ -138,7 +138,7 @@ public:
     static f32 CalcVolumeRatio(f32 db);
     static f32 CalcPanRatio(f32 pan, const PanInfo& rInfo);
     static f32 CalcSurroundPanRatio(f32 pan, const PanInfo& rInfo);
-    static int CalcLpfFreq(f32 scale);
+    static u16 CalcLpfFreq(f32 scale);
     static void GetRemoteFilterCoefs(int filter, u16* pB0, u16* pB1, u16* pB2,
                                      u16* pA1, u16* pA2);
     static u16 CalcRandom();

@@ -1,18 +1,5 @@
 #include <nw4r/snd.h>
 
-// Retail InitParam pools its 0.0f/1.0f literals under these sdata2 labels.
-
-// Mirror of DisposeCallback used by Channel::Stop/VoiceCallbackFunc: retail
-// invokes vtable slot 0xC with a SINGLE argument (no r5 ever set), so the
-// callee is declared here with one parameter.
-class DisposeCallbackShim {
-public:
-    virtual ~DisposeCallbackShim() {}                              // at 0x8
-    virtual void InvalidateData(const void* pStart) {}             // at 0xC
-    virtual void InvalidateWaveData(const void* pStart,
-                                    const void* pEnd) {} // at 0x10
-};
-
 #include <revolution/AX.h>
 
 namespace nw4r {
@@ -87,7 +74,7 @@ void Channel::InitParam(ChannelCallback pCallback, u32 callbackArg) {
 
     mCallback = pCallback;
     mCallbackData = callbackArg;
-    mpDisposeCallback = NULL;
+    mpWaveDataLocationCallback = NULL;
     mpWaveInfo = NULL;
 
     mPauseFlag = false;
@@ -208,10 +195,11 @@ void Channel::Update(bool periodic) {
     surroundPan += mInitSurroundPan;
     surroundPan += mUserSurroundPan;
 
-    f32 lpfFreq = 0.0f;
+    f32 lpfFreq = 1.0f;
     lpfFreq += mUserLpfFreq;
 
-    int remoteFilter = mRemoteFilter;
+    int remoteFilter = 0;
+    remoteFilter += mRemoteFilter;
 
     f32 mainOutVolume = 1.0f;
     mainOutVolume *= mMainOutVolume;
@@ -338,9 +326,8 @@ void Channel::Stop() {
             mCallback(this, CALLBACK_STATUS_STOPPED, mCallbackData);
         }
 
-        if (mpDisposeCallback != NULL) {
-            reinterpret_cast<DisposeCallbackShim*>(mpDisposeCallback)
-                ->InvalidateData(reinterpret_cast<const void*>(mpWaveInfo));
+        if (mpWaveDataLocationCallback != NULL) {
+            mpWaveDataLocationCallback->ReleaseWaveInfo(mpWaveInfo);
         }
 
         if (mAllocFlag) {
@@ -421,10 +408,9 @@ void Channel::VoiceCallbackFunc(Voice* pDropVoice,
         pChannel->mCallback(pChannel, channelStatus, pChannel->mCallbackData);
     }
 
-    if (pChannel->mpDisposeCallback != NULL) {
-        reinterpret_cast<DisposeCallbackShim*>(pChannel->mpDisposeCallback)
-            ->InvalidateData(
-                reinterpret_cast<const void*>(pChannel->mpWaveInfo));
+    if (pChannel->mpWaveDataLocationCallback != NULL) {
+        pChannel->mpWaveDataLocationCallback->ReleaseWaveInfo(
+            pChannel->mpWaveInfo);
     }
 
     pChannel->mVoice = NULL;

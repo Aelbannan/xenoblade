@@ -73,7 +73,7 @@ f32 Util::CalcSurroundPanRatio(f32 pan, const PanInfo& rInfo) {
     return ut::Clamp(ratio, 0.0f, 2.0f);
 }
 
-int Util::CalcLpfFreq(f32 scale) {
+u16 Util::CalcLpfFreq(f32 scale) {
     scale = ut::Clamp(scale, 0.0f, 1.0f);
 
     if (scale < 0.13561438f) {

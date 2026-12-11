@@ -55,12 +55,10 @@ Channel* Bank::NoteOn(const NoteOnInfo& rInfo) const {
     pChannel->SetAlternateAssign(instInfo.alternateAssign);
     pChannel->SetReleaseIgnore(instInfo.noteOffType == 1);
 
-    if (instInfo.waveDataLocation.location == 2) {
-        const WaveInfo* pInfo = pWaveInfo;
-        s32 waveIndex = instInfo.waveDataLocation.waveIndex;
-        pChannel->SetDisposeCallback(
-            reinterpret_cast<DisposeCallback*>(waveIndex));
-        pChannel->SetWaveInfo(pInfo);
+    if (instInfo.waveDataLocation.type ==
+        InstInfo::WaveDataLocation::WAVE_DATA_LOCATION_CALLBACK) {
+        pChannel->SetWaveDataLocationCallback(
+            instInfo.waveDataLocation.callback, pWaveInfo);
     }
 
     pChannel->Start(waveInfo, rInfo.length, 0);

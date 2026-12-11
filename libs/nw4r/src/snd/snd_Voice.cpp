@@ -104,25 +104,12 @@ void Voice::StopFinished() {
 }
 
 void Voice::Calc() {
-    // Direct member access (no VoiceLayout& local): retail keeps `this` in
-    // r31 and materializes no extra pointer pseudo, so a bound reference
-    // here costs an integer register and shifts the whole allocation.
     if (!mIsStarting) {
         return;
     }
 
     if (mSyncFlag & SYNC_AX_SRC) {
-        for (int i = 0; i < mVoiceOutCount; i++) {
-            f32 pitch = mPitch;
-            if (!mVoiceOutParamPitchDisableFlag) {
-                pitch *= mVoiceOutParam[i].pitch;
-            }
-            for (int j = 0; j < mChannelCount; j++) {
-                if (mAxVoice[j][i] != NULL) {
-                    mAxVoice[j][i]->SetSrc(pitch, false);
-                }
-            }
-        }
+        CalcAxSrc(false);
         mSyncFlag &= ~SYNC_AX_SRC;
     }
 
@@ -132,127 +119,82 @@ void Voice::Calc() {
     }
 
     if (mSyncFlag & SYNC_AX_MIX) {
-        if (!CalcAxMix()) {
+        bool nextUpdateFlag = CalcAxMix();
+
+        if (!nextUpdateFlag) {
             mSyncFlag &= ~SYNC_AX_MIX;
         }
     }
 
     if (mSyncFlag & SYNC_AX_LPF) {
-        // CalcAxLpf(): per-voice LPF cutoff scaled by voiceOutParam.lpf.
-        for (int i = 0; i < mVoiceOutCount; i++) {
-            u16 freq = static_cast<u16>(
-                Util::CalcLpfFreq(mLpfFreq + mVoiceOutParam[i].lpfFreq));
-            for (int j = 0; j < mChannelCount; j++) {
-                if (mAxVoice[j][i] != NULL) {
-                    mAxVoice[j][i]->SetLpf(freq);
-                }
-            }
-        }
+        CalcAxLpf();
         mSyncFlag &= ~SYNC_AX_LPF;
     }
 
     if (mSyncFlag & SYNC_AX_BIQUAD) {
-        for (int i = 0; i < mVoiceOutCount; i++) {
-            for (int j = 0; j < mChannelCount; j++) {
-                if (mAxVoice[j][i] != NULL) {
-                    mAxVoice[j][i]->SetBiquad(mBiquadType, mBiquadFreq);
-                }
-            }
-        }
+        CalcAxBiquadFilter();
         mSyncFlag &= ~SYNC_AX_BIQUAD;
     }
 
     if (mSyncFlag & SYNC_AX_REMOTE) {
-        // CalcAxRemoteFilter(): broadcast the remote filter flag.
-        for (int i = 0; i < mVoiceOutCount; i++) {
-            for (int j = 0; j < mChannelCount; j++) {
-                if (mAxVoice[j][i] != NULL) {
-                    mAxVoice[j][i]->SetRemoteFilter(mRemoteFilter);
-                }
-            }
-        }
+        CalcAxRemoteFilter();
         mSyncFlag &= ~SYNC_AX_REMOTE;
     }
 }
 
 void Voice::Update() {
-
-    u32 ints = OSDisableInterrupts();
+    ut::AutoInterruptLock lock;
 
     if (!mIsActive) {
-        OSRestoreInterrupts(ints);
         return;
     }
 
-    // state: 0 = no action, 1 = run all, 2 = stop all (retail r31 dispatch).
-    int state = 0;
+    enum {
+        NONE,
 
-    if ((mSyncFlag & SYNC_AX_SRC_INITIAL) != 0 && mIsStarting &&
-        !mIsStarted) {
-        // CalcAxSrc(true): pitch x voiceOutParam.pitch gate, SetSrc every voice.
-        for (int i = 0; i < mVoiceOutCount; i++) {
-            f32 pitch = mPitch;
-            if (!mVoiceOutParamPitchDisableFlag) {
-                pitch *= mVoiceOutParam[i].pitch;
-            }
-            for (int j = 0; j < mChannelCount; j++) {
-                if (mAxVoice[j][i] != NULL) {
-                    mAxVoice[j][i]->SetSrc(pitch, true);
-                }
-            }
-        }
+        RUN,
+        STOP
+    } runFlag = NONE;
 
-        state = 1;
+    if ((mSyncFlag & SYNC_AX_SRC_INITIAL) && mIsStarting && !mIsStarted) {
+        CalcAxSrc(true);
+
+        runFlag = RUN;
+
         mIsStarted = true;
+
         mSyncFlag &= ~SYNC_AX_SRC_INITIAL;
         mSyncFlag &= ~SYNC_AX_SRC;
     }
 
     if (mIsStarted) {
-        if ((mSyncFlag & SYNC_AX_VOICE) != 0 && mIsStarting) {
+        if ((mSyncFlag & SYNC_AX_VOICE) && mIsStarting) {
             if (mIsPause) {
                 mIsPausing = true;
-                state = 2;
+                runFlag = STOP;
             } else {
                 mIsPausing = false;
-                state = 1;
+                runFlag = RUN;
             }
+
             mSyncFlag &= ~SYNC_AX_VOICE;
         }
 
-        // SyncAxVoice(): sync every live voice.
-        for (int i = 0; i < mChannelCount; i++) {
-            for (int j = 0; j < mVoiceOutCount; j++) {
-                if (mAxVoice[i][j] != NULL) {
-                    mAxVoice[i][j]->Sync();
-                }
-            }
-        }
+        SyncAxVoice();
     }
 
-    switch (state) {
-    case 1: // RUN / start the voices.
-        for (int i = 0; i < mChannelCount; i++) {
-            for (int j = 0; j < mVoiceOutCount; j++) {
-                if (mAxVoice[i][j] != NULL) {
-                    mAxVoice[i][j]->Run();
-                }
-            }
-        }
+    switch (runFlag) {
+    case NONE:
         break;
 
-    case 2: // STOP (pause request or disk error).
-        for (int i = 0; i < mChannelCount; i++) {
-            for (int j = 0; j < mVoiceOutCount; j++) {
-                if (mAxVoice[i][j] != NULL) {
-                    mAxVoice[i][j]->Stop();
-                }
-            }
-        }
+    case RUN:
+        RunAllAxVoice();
+        break;
+
+    case STOP:
+        StopAllAxVoice();
         break;
     }
-
-    OSRestoreInterrupts(ints);
 }
 
 bool Voice::Acquire(int channels, int voices, int priority,
@@ -759,6 +701,22 @@ void Voice::SetVoiceType(AxVoice::VoiceType type) {
     }
 }
 
+void Voice::CalcAxSrc(bool initialUpdate) {
+    for (int i = 0; i < mVoiceOutCount; i++) {
+        f32 ratio = mPitch;
+
+        if (!mVoiceOutParamPitchDisableFlag) {
+            ratio *= mVoiceOutParam[i].pitch;
+        }
+
+        for (int j = 0; j < mChannelCount; j++) {
+            if (AxVoice* pAxVoice = mAxVoice[j][i]) {
+                pAxVoice->SetSrc(ratio, initialUpdate);
+            }
+        }
+    }
+}
+
 void Voice::CalcAxVe() {
     f32 baseVolume = 1.0f;
     baseVolume *= mVolume;
@@ -807,6 +765,48 @@ bool Voice::CalcAxMix() {
     }
 
     return nextUpdate;
+}
+
+void Voice::CalcAxLpf() {
+    for (int i = 0; i < mVoiceOutCount; i++) {
+        u16 freq = Util::CalcLpfFreq(mLpfFreq + mVoiceOutParam[i].lpfFreq);
+
+        for (int j = 0; j < mChannelCount; j++) {
+            if (AxVoice* pAxVoice = mAxVoice[j][i]) {
+                pAxVoice->SetLpf(freq);
+            }
+        }
+    }
+}
+
+void Voice::CalcAxBiquadFilter() {
+    for (int i = 0; i < mVoiceOutCount; i++) {
+        for (int j = 0; j < mChannelCount; j++) {
+            if (AxVoice* pAxVoice = mAxVoice[j][i]) {
+                pAxVoice->SetBiquad(mBiquadType, mBiquadFreq);
+            }
+        }
+    }
+}
+
+void Voice::CalcAxRemoteFilter() {
+    for (int i = 0; i < mVoiceOutCount; i++) {
+        for (int j = 0; j < mChannelCount; j++) {
+            if (AxVoice* pAxVoice = mAxVoice[j][i]) {
+                pAxVoice->SetRemoteFilter(mRemoteFilter);
+            }
+        }
+    }
+}
+
+void Voice::SyncAxVoice() {
+    for (int i = 0; i < mChannelCount; i++) {
+        for (int j = 0; j < mVoiceOutCount; j++) {
+            if (mAxVoice[i][j] != NULL) {
+                mAxVoice[i][j]->Sync();
+            }
+        }
+    }
 }
 
 void Voice::ResetDelta() {
@@ -1204,12 +1204,21 @@ void Voice::CalcMixParam(int channel, int voice, AxVoice::MixParam* pMix,
     pRmtMix->vAux3 = 0;
 }
 
-void Voice::StopAllAxVoice() {
-
+void Voice::RunAllAxVoice() {
     for (int i = 0; i < mChannelCount; i++) {
         for (int j = 0; j < mVoiceOutCount; j++) {
-            if (mAxVoice[i][j] != NULL) {
-                mAxVoice[i][j]->Stop();
+            if (AxVoice* pAxVoice = mAxVoice[i][j]) {
+                pAxVoice->Run();
+            }
+        }
+    }
+}
+
+void Voice::StopAllAxVoice() {
+    for (int i = 0; i < mChannelCount; i++) {
+        for (int j = 0; j < mVoiceOutCount; j++) {
+            if (AxVoice* pAxVoice = mAxVoice[i][j]) {
+                pAxVoice->Stop();
             }
         }
     }

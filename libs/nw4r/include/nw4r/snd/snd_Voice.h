@@ -133,6 +133,7 @@ public:
     void CalcAxVe();
     bool CalcAxMix();
     void CalcAxLpf();
+    void CalcAxBiquadFilter();
     void CalcAxRemoteFilter();
 
 private:

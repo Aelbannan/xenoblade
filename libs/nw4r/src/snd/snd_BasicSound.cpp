@@ -79,7 +79,6 @@ void BasicSound::UpdateMoveValue() {
 }
 
 void BasicSound::UpdateParam() {
-    // Volume: 1.0 * init * player * move/fade chains * ambient * unk54.
     f32 volume = 1.0f;
     volume *= mInitVolume;
     volume *= mSoundPlayer->GetVolume();
@@ -103,67 +102,65 @@ void BasicSound::UpdateParam() {
     pitch *= mAmbientParam.pitch;
     pitch *= mActorParam.pitch;
 
-    f32 lpfFreq = mUnk0xBC;
+    f32 lpfFreq = mLpfFreq;
     lpfFreq += mAmbientParam.lpf;
-    lpfFreq += mSoundPlayer->mUnk0x30;
+    lpfFreq += mSoundPlayer->GetLpfFreq();
 
-    // Biquad filter id/value: the sound's own, else the player's, else the
-    // ambient info's (retail reads the player fields directly).
-    u32 filter = mOutputLineFlagEnable;
-    f32 filterValue = mUnk0xC0;
-    if (filter == 0) {
-        filter = mSoundPlayer->mOutputLineFlagEnable;
-        filterValue = mSoundPlayer->mUnk0x40;
-        if (filter == 0) {
-            filter = mAmbientParam.biquadFilterType;
-            filterValue = mAmbientParam.biquadFilterValue;
+    int biquadFilterType = mBiquadFilterType;
+    f32 biquadFilterValue = mBiquadFilterValue;
+
+    if (biquadFilterType == 0) {
+        biquadFilterType = mSoundPlayer->GetBiquadFilterType();
+        biquadFilterValue = mSoundPlayer->GetBiquadFilterValue();
+
+        if (biquadFilterType == 0) {
+            biquadFilterType = mAmbientParam.biquadFilterType;
+            biquadFilterValue = mAmbientParam.biquadFilterValue;
         }
     }
 
-    f32 mainOutVol = 1.0f;
-    mainOutVol *= mMainOutVolume;
-    mainOutVol *= mSoundPlayer->detail_GetMainOutVolume();
+    int outputLineFlag = mOutputLineFlag;
 
-    // Retail loads the output-line flag before the loops and reuses it after.
-    int outputLine = mOutputLineFlag;
+    f32 mainOutVolume = 1.0f;
+    mainOutVolume *= mMainOutVolume;
+    mainOutVolume *= mSoundPlayer->detail_GetMainOutVolume();
 
-    f32 remoteOutVol[WPAD_MAX_CONTROLLERS];
+    f32 remoteOutVolume[WPAD_MAX_CONTROLLERS];
     for (int i = 0; i < WPAD_MAX_CONTROLLERS; i++) {
-        remoteOutVol[i] = 1.0f;
-        remoteOutVol[i] *= mSoundPlayer->GetRemoteOutVolume(i);
-        remoteOutVol[i] *= mRemoteOutVolume[i];
+        remoteOutVolume[i] = 1.0f;
+        remoteOutVolume[i] *= mSoundPlayer->GetRemoteOutVolume(i);
+        remoteOutVolume[i] *= mRemoteOutVolume[i];
     }
 
-    // Main send + aux sends: sound's own (mUnk0xCC) + player sends + ambient.
-    f32 zero = 0.0f;
-    f32 mainSend = zero;
-    f32 fxSend[AUX_BUS_NUM] = { zero, zero,
-                                zero };
-    mainSend += mUnk0xCC[0];
-    fxSend[0] += mUnk0xCC[1];
-    fxSend[1] += mUnk0xCC[2];
-    fxSend[2] += mUnk0xCC[3];
-    mainSend += mSoundPlayer->mUnk0x54;
-    fxSend[0] += mSoundPlayer->mFxSend[0];
-    fxSend[1] += mSoundPlayer->mFxSend[1];
-    fxSend[2] += mSoundPlayer->mFxSend[2];
-    fxSend[0] += mAmbientParam.fxSend;
+    f32 mainSend = 0.0f;
+    mainSend += mMainSend;
+    mainSend += mSoundPlayer->GetMainSend();
 
-    // Retail fetches the player only once all values are computed.
+    f32 fxSend[AUX_BUS_NUM];
+    for (int i = 0; i < AUX_BUS_NUM; i++) {
+        fxSend[i] = 0.0f;
+        fxSend[i] += mFxSend[i];
+        fxSend[i] += mSoundPlayer->GetFxSend(i);
+    }
+
+    fxSend[AUX_A] += mAmbientParam.fxSend;
+
     BasicPlayer& rPlayer = GetBasicPlayer();
-
     rPlayer.SetVolume(volume);
     rPlayer.SetPan(pan);
     rPlayer.SetSurroundPan(surroundPan);
     rPlayer.SetPitch(pitch);
     rPlayer.SetLpfFreq(lpfFreq);
-    rPlayer.SetBiquadFilter(static_cast<int>(filter), filterValue);
-    rPlayer.SetOutputLine(outputLine);
-    rPlayer.SetMainOutVolume(mainOutVol);
+    rPlayer.SetBiquadFilter(biquadFilterType, biquadFilterValue);
+    rPlayer.SetOutputLine(outputLineFlag);
+    rPlayer.SetMainOutVolume(mainOutVolume);
+
     for (int i = 0; i < WPAD_MAX_CONTROLLERS; i++) {
-        rPlayer.SetRemoteOutVolume(i, remoteOutVol[i]);
+        rPlayer.SetRemoteOutVolume(i, remoteOutVolume[i]);
     }
+
     rPlayer.SetMainSend(mainSend);
+
     for (int i = 0; i < AUX_BUS_NUM; i++) {
         rPlayer.SetFxSend(static_cast<AuxBus>(i), fxSend[i]);
     }
@@ -190,17 +187,18 @@ void BasicSound::InitParam() {
     mExtSurroundPan = 0.0f;
     mExtMoveVolume.InitValue(1.0f);
 
-    mUnk0xBC = 0.0f;
-    mOutputLineFlagEnable = false;
-    mUnk0xC0 = 0.0f;
+    mLpfFreq = 0.0f;
+    mBiquadFilterType = 0;
+    mBiquadFilterValue = 0.0f;
 
     mOutputLineFlag =
         (mSoundPlayer != NULL) ? mSoundPlayer->detail_GetOutputLine()
                                : OUTPUT_LINE_MAIN;
 
     mMainOutVolume = 1.0f;
-    for (int i = 0; i < 4; i++) {
-        mUnk0xCC[i] = 0.0f;
+    mMainSend = 0.0f;
+    for (int i = 0; i < AUX_BUS_NUM; i++) {
+        mFxSend[i] = 0.0f;
     }
     for (int i = 0; i < WPAD_MAX_CONTROLLERS; i++) {
         mRemoteOutVolume[i] = 1.0f;
@@ -510,16 +508,11 @@ void BasicSound::SetSurroundPan(f32 pan) {
 }
 
 void BasicSound::SetLpfFreq(f32 freq) {
-    GetBasicPlayer().SetLpfFreq(freq);
+    mLpfFreq = freq;
 }
 
 void BasicSound::SetOutputLine(int flag) {
     mOutputLineFlag = flag;
-    mOutputLineFlagEnable = true;
-}
-
-bool BasicSound::IsEnabledOutputLine() const {
-    return mOutputLineFlagEnable;
 }
 
 int BasicSound::GetOutputLine() const {
@@ -535,7 +528,7 @@ void BasicSound::SetRemoteOutVolume(int remote, f32 vol) {
 }
 
 void BasicSound::SetFxSend(AuxBus bus, f32 send) {
-    GetBasicPlayer().SetFxSend(bus, send);
+    mFxSend[bus] = send;
 }
 
 void BasicSound::SetRemoteFilter(int filter) {

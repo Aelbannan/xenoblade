@@ -85,6 +85,15 @@ struct WaveInfo {
     ChannelParam channelParam[CHANNEL_MAX]; // at 0x18
 };
 
+// User-supplied wave source for bank instruments whose wave data location is
+// WAVE_DATA_LOCATION_CALLBACK (SS DWARF: vtable-only class, size 0x4, slot
+// names not preserved).
+class WaveDataLocationCallback {
+public:
+    virtual WaveInfo* GetWaveInfo() = 0;                         // at 0x8
+    virtual void ReleaseWaveInfo(const WaveInfo* pWaveInfo) = 0; // at 0xC
+};
+
 /******************************************************************************
  *
  * WaveFileReader

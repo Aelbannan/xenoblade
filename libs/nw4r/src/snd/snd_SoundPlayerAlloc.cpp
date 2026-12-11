@@ -12,7 +12,7 @@ namespace snd {
 void SoundPlayer::InitParam() {
     mOutputLineFlag = OUTPUT_LINE_MAIN;
     mVolume = 1.0f;
-    mOutputLineFlagEnable = false;
+    mBiquadType = 0;
 
     mMainOutVolume = 1.0f;
     for (int i = 0; i < WPAD_MAX_CONTROLLERS; i++) {

@@ -220,7 +220,6 @@ public:
     f32 GetPitch() const;
 
     void SetOutputLine(int flag);
-    bool IsEnabledOutputLine() const;
     int GetOutputLine() const;
 
     f32 GetMainOutVolume() const;
@@ -264,7 +263,7 @@ private:
     u32 mUpdateCounter;                   // at 0x90
     u8 mPriority;                         // at 0x94
     u8 mVoiceOutCount;                    // at 0x95
-    bool mOutputLineFlagEnable;           // at 0x96
+    u8 mBiquadFilterType;                 // at 0x96
     u8 mPad0x97;                          // at 0x97
     u32 mId;                              // at 0x98
 
@@ -273,11 +272,12 @@ private:
     f32 mExtPan;                        // at 0xB0
     f32 mExtSurroundPan;                // at 0xB4
     f32 mExtPitch;                      // at 0xB8
-    f32 mUnk0xBC;                       // at 0xBC
-    f32 mUnk0xC0;                       // at 0xC0
+    f32 mLpfFreq;                       // at 0xBC
+    f32 mBiquadFilterValue;             // at 0xC0
     int mOutputLineFlag;                // at 0xC4
     f32 mMainOutVolume;                 // at 0xC8
-    f32 mUnk0xCC[4];                    // at 0xCC
+    f32 mMainSend;                      // at 0xCC
+    f32 mFxSend[AUX_BUS_NUM];           // at 0xD0
     f32 mRemoteOutVolume[WPAD_MAX_CONTROLLERS]; // at 0xDC
 
 public:

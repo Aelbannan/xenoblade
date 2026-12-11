@@ -1,41 +1,9 @@
 #include <nw4r/snd.h>
 #include <nw4r/ut.h>
 
-// Retail .sdata2 pool constant 1.0f referenced by ReadInstInfo's legacy
-// (pre-1.1) path; referenced by name so the SDA21 float reloc matches the
-// stripped retail object.
-
 namespace nw4r {
 namespace snd {
 namespace detail {
-
-// On-disk InstParam layout as the reader touches it (the header InstParam
-// packs bytes 0x8..0xb into one padded array).
-struct InstParamData {
-    s32 waveIndex;     // at 0x0
-    u8 attack;         // at 0x4
-    u8 decay;          // at 0x5
-    u8 sustain;        // at 0x6
-    u8 release;        // at 0x7
-    u8 field_0x8;      // at 0x8
-    u8 waveIndexRange; // at 0x9
-    u8 field_0xa;      // at 0xA
-    u8 field_0xb;      // at 0xB
-    u8 originalKey;    // at 0xC
-    u8 volume;         // at 0xD
-    u8 pan;            // at 0xE
-    u8 field_0xf;      // at 0xF
-    f32 tune;          // at 0x10
-};
-
-// External wave-data source behind WaveDataLocation::location == 2: retail
-// calls a no-arg virtual at vtable slot 2 (offset 8) that returns the
-// runtime WaveInfo. The concrete retail type lives outside this unit; this
-// reproduces the call shape only (MWCC reserves two leading vtable slots,
-// so a single declared virtual lands at slot 2).
-struct WaveDataProvider {
-    virtual const WaveInfo* GetWaveInfo() const = 0;
-};
 
 // See BankFile::Region
 enum {
@@ -130,8 +98,7 @@ const BankFile::InstParam* BankFileReader::GetInstParam(int prgNo, int key,
 
 bool BankFileReader::ReadInstInfo(InstInfo* pInfo, int prgNo, int key,
                                   int velocity) const {
-    const InstParamData* pData =
-        reinterpret_cast<const InstParamData*>(GetInstParam(prgNo, key, velocity));
+    const BankFile::InstParam* pData = GetInstParam(prgNo, key, velocity);
     if (pData == nullptr) {
         return false;
     }
@@ -140,30 +107,36 @@ bool BankFileReader::ReadInstInfo(InstInfo* pInfo, int prgNo, int key,
 
     // Wave-index resolution: linear equality chain (retail lowers this as
     // cmpwi/cmplwi/cmplwi tests, not as a range-checked switch).
-    if (pData->waveIndexRange == 0) {
+    if (pData->waveDataLocationType ==
+        InstInfo::WaveDataLocation::WAVE_DATA_LOCATION_INDEX) {
         if (pData->waveIndex < 0) {
             return false;
         }
-        pOut->waveDataLocation.location = 0;
-        pOut->waveDataLocation.waveIndex = pData->waveIndex;
-    } else if (pData->waveIndexRange == 1) {
-        if (pData->waveIndex == 0) {
+        pOut->waveDataLocation.type =
+            InstInfo::WaveDataLocation::WAVE_DATA_LOCATION_INDEX;
+        pOut->waveDataLocation.index = pData->waveIndex;
+    } else if (pData->waveDataLocationType ==
+               InstInfo::WaveDataLocation::WAVE_DATA_LOCATION_ADDRESS) {
+        if (pData->waveInfoAddress == nullptr) {
             return false;
         }
-        pOut->waveDataLocation.location = 1;
-        pOut->waveDataLocation.waveIndex = pData->waveIndex;
-    } else if (pData->waveIndexRange == 2) {
-        if (pData->waveIndex == 0) {
+        pOut->waveDataLocation.type =
+            InstInfo::WaveDataLocation::WAVE_DATA_LOCATION_ADDRESS;
+        pOut->waveDataLocation.address = pData->waveInfoAddress;
+    } else if (pData->waveDataLocationType ==
+               InstInfo::WaveDataLocation::WAVE_DATA_LOCATION_CALLBACK) {
+        if (pData->waveDataLocationCallback == nullptr) {
             return false;
         }
-        pOut->waveDataLocation.location = 2;
-        pOut->waveDataLocation.waveIndex = pData->waveIndex;
+        pOut->waveDataLocation.type =
+            InstInfo::WaveDataLocation::WAVE_DATA_LOCATION_CALLBACK;
+        pOut->waveDataLocation.callback = pData->waveDataLocationCallback;
     } else {
         return false;
     }
 
     pOut->attack = pData->attack;
-    pOut->hold = pData->field_0x8;
+    pOut->hold = pData->hold;
     pOut->decay = pData->decay;
     pOut->sustain = pData->sustain;
     pOut->release = pData->release;
@@ -178,7 +151,7 @@ bool BankFileReader::ReadInstInfo(InstInfo* pInfo, int prgNo, int key,
         pOut->tune = 1.0f;
     }
 
-    switch (pData->field_0xa) {
+    switch (pData->noteOffType) {
     case 0:
         pOut->noteOffType = 0;
         break;
@@ -191,7 +164,7 @@ bool BankFileReader::ReadInstInfo(InstInfo* pInfo, int prgNo, int key,
         return false;
     }
 
-    pOut->alternateAssign = pData->field_0xb;
+    pOut->alternateAssign = pData->alternateAssign;
     return true;
 }
 
@@ -277,8 +250,8 @@ bool BankFileReader::ReadWaveInfo(
     // tests, not a range-checked switch). Case 0 hoists waveIndex into a
     // callee-saved register before the archive reader calls (retail: lwz
     // r30,4(r5) ahead of the mWaveBlock branch).
-    if (location.location == 0) {
-        u32 waveIndex = location.waveIndex;
+    if (location.type == InstInfo::WaveDataLocation::WAVE_DATA_LOCATION_INDEX) {
+        u32 waveIndex = location.index;
 
         if (mWaveBlock == nullptr) {
             WaveArchiveReader archiveReader(pWaveData);
@@ -306,25 +279,25 @@ bool BankFileReader::ReadWaveInfo(
 
         WaveFileReader wfReader(pInfo);
         return wfReader.ReadWaveInfo(pWaveInfo, pWaveData);
-    } else if (location.location == 1) {
-        if (location.waveIndex == 0) {
+    } else if (location.type ==
+               InstInfo::WaveDataLocation::WAVE_DATA_LOCATION_ADDRESS) {
+        if (location.address == nullptr) {
             return false;
         }
 
         if (ppWaveInfo != nullptr) {
-            *ppWaveInfo = reinterpret_cast<const WaveInfo*>(location.waveIndex);
+            *ppWaveInfo = location.address;
         }
 
-        *pWaveInfo = *reinterpret_cast<const WaveInfo*>(location.waveIndex);
+        *pWaveInfo = *location.address;
         return true;
-    } else if (location.location == 2) {
-        if (location.waveIndex == 0) {
+    } else if (location.type ==
+               InstInfo::WaveDataLocation::WAVE_DATA_LOCATION_CALLBACK) {
+        if (location.callback == nullptr) {
             return false;
         }
 
-        const WaveInfo* pInfo =
-            reinterpret_cast<const WaveDataProvider*>(location.waveIndex)
-                ->GetWaveInfo();
+        const WaveInfo* pInfo = location.callback->GetWaveInfo();
         if (pInfo == nullptr) {
             return false;
         }

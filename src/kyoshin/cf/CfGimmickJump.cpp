@@ -332,6 +332,7 @@ void CfGimmickJump::waitLift() {
 
 // State 3: raise the players on the pad to the top, then release them.
 void CfGimmickJump::runLift() {
+    CActParamAnimGame* anim;
     bool finished = false;
     updateLiftSound(this);
 
@@ -366,7 +367,7 @@ void CfGimmickJump::runLift() {
             CfObjectActor* actor = static_cast<CfObjectActor*>(CfGameManager::getPlayer(i));
             if (actor != 0) {
                 mRiderY[i] += step;
-                CActParamAnimGame* anim = (CActParamAnimGame*)actor->mTarget[0];
+                anim = (CActParamAnimGame*)actor->mTarget[0];
                 if (anim != 0) {
                     ml::CVec3 pos(actor->CfObject_getPosVector()->x, mRiderY[i],
                                   actor->CfObject_getPosVector()->z);

@@ -1066,9 +1066,11 @@ void FloorMap_PlaceFloorMarker(CFloorMapMarkerLayout* self, u32 idx) {
     pos = tmp;
     f32 py = pos.y;
 
+    u8 i;
+    u8 count;
     u8 found = 0;
-    u8 count = (u8)Bdat_GetMaxRow_B1EC((void*)spFloorDataTable);
-    for (u8 i = 1; i <= count; i++) {
+    count = (u8)Bdat_GetMaxRow_B1EC((void*)spFloorDataTable);
+    for (i = 1; i <= count; i++) {
         if (BdatGetS16Direct((const void*)spFloorDataTable, "height", i) > py) {
             if (i == self->field_0C) found = 1;
             break;
@@ -1079,8 +1081,8 @@ void FloorMap_PlaceFloorMarker(CFloorMapMarkerLayout* self, u32 idx) {
     // Project onto the map pane coordinate system for the current world.
     s16 vx = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painx", sCurrentMapId);
     s16 vy = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painy", sCurrentMapId);
-    center.x = vy;
-    center.y = vx;
+    center.x = vx;
+    center.y = vy;
     center.z = 0.0f;
     f32 denom = (f32)(u8)BdatGetU8Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
     denom *= 0.1f;

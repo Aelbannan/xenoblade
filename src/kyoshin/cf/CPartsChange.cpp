@@ -1356,12 +1356,12 @@ void CPartsChange_ResolveSlotReplayIds(u8* self) {
     }
     u16 replay = 0;
     void* bdat = ::cf::CfBdat::spCurBtlEneListFileData;
-    const char* col = sPartsChangeColumnNames;
     for (s32 i = 0; i < 16; i++) {
         cf::CfObjectActor* act = PcActorOf(*(u32*)(self + i * 8));
         if (act != 0) {
             replay = act->unk8C_3;
-            u32 val = getBdatStringColumnValue(bdat, col + 0x40, (s32)replay);
+            u32 val = getBdatStringColumnValue(
+                bdat, sPartsChangeColumnNames + 0x40, (s32)replay);
             u8 b = *(u8*)&val;
             if (b == 2) {
                 *(u16*)(self + 0x9A) = replay;

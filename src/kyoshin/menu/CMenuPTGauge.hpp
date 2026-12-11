@@ -7,41 +7,34 @@
 #include "monolib/scn.hpp"
 #include "monolib/work/CProcess.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
+#include "kyoshin/CUIBattleManager.hpp"
+#include "monolib/work/IWorkEvent.hpp"
+#include "monolib/scn/IScnRender.hpp"
 
 // PTGauge widget state machine:
 //   mPhase 0 = entry/appear, 1 = appearing anim, 2 = active, 3 = disappearing anim
 //   mActionIdx indexes into the PTMF dispatch table sPTGaugeActionDispatch
 
-// novtable: retail's dtor emits NO class-vtable store.
-// Intermediate base mirroring the CTTask<IUICf> tail (ptmf slots at
-// 0x3C/0x48). Deliberately does NOT inherit CProcess: its destructor calls
-// __dt__8CProcessFv explicitly under a doubled self-check, so when MWCC
-// inlines it into ~CMenuPTGauge we get retail's dead doubled beq before the
-// base-dtor call, with no implicit duplicate.
-class __declspec(novtable) PTGaugeTaskMid {
+// PT gauge battle widget. Retail vtable lbl_eu_80532450: CTTask<IUIBattle>
+// primary, IWorkEvent@0x58, IScnRender@0x5C. Size 0xA4.
+class CMenuPTGauge : public IUIBattle, public IWorkEvent, public IScnRender {
 public:
-    // Declared only; defined in the TU.
-    virtual ~PTGaugeTaskMid();
-    // MWCC 3-word pointer-to-member-function shape (func/this/delta).
-    struct Ptmf {
-        void* func;
-        void* thisAdj;
-        s32 delta;
-    };
-    u8 _04[0x38];   // 0x04-0x3C: CProcess body (vtable-relative region)
-    Ptmf mMoveFunc; // 0x3C
-    Ptmf mDrawFunc; // 0x48
-};
+    CMenuPTGauge(CScn* scene);
+    virtual ~CMenuPTGauge();
+    virtual void Init();
+    virtual void Term();
+    virtual void Move();
+    virtual void cbRenderBefore(CScn* scene);
 
-class __declspec(novtable) CMenuPTGauge : public PTGaugeTaskMid {
-public:
-    void Init();
-    void Move();
-    void cbRenderBefore(CScn* scene);
+    // PTMF dispatch targets (sPTGaugeActionDispatch / sPTGaugeValueDispatch).
+    void PTGaugeDispat(s32 partyVal);
+    void PTGaugeTickDn(s32 partyVal);
+    void PTGaugeSpecUp(s32 partyVal);
+    void PTGaugeClsAct(s32 partyVal);
+    void PTGaugeEntAct(s32 partyVal);
+    void PTGaugeClsAnm(s32 partyVal);
+    void PTGaugeIdlAct(s32 partyVal);
 
-    // 0x00: base classes (CProcess at +0x00, CTTask<IUICf> region, IWorkEvent,
-    // IScnRender vtable slot at +0x5c)
-    u8 unk54[0xC]; // 0x54-0x60: IWorkEvent/IScnRender vtable slots
     CScn* mScn; // 0x60 -- owning scene; addRenderCB target in Init
     UnkClass_8045F564 mLayoutMem; // 0x64 -- layout memory region
     nw4r::lyt::Layout* mLayout; // 0x74 -- layout draw target
@@ -56,8 +49,6 @@ public:
     s32 mGaugePrev; // 0x98 -- gauge display / previous value
     s32 unk9C; // 0x9C -- unused
     s32 mGaugeInit; // 0xA0 -- gauge panel initialised flag (non-zero = needs layout fixup)
-    virtual ~CMenuPTGauge();
-    void Term();
 };
 
 // Minimal abstract mirror of the font object returned by
@@ -86,5 +77,5 @@ extern CMenuPTGaugePtmf sPTGaugeActionDispatch[];
 extern CMenuPTGaugePtmf sPTGaugeValueDispatch[];
 
 // Free functions defined in this TU (real C++ linkage, retail-mangled names).
-CMenuPTGauge* PTGaugeCreate(CProcess* parent, CProcess* ctorArg);
+CMenuPTGauge* PTGaugeCreate(CProcess* parent, CScn* scene);
 void PTGaugeTickSP();

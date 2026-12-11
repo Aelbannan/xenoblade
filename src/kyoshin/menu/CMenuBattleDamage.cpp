@@ -1,3 +1,6 @@
+#define CTTASK_INLINE_DTOR
+#define IWORK_EVENT_INLINE_DTOR
+
 // Auto-scaffolded catalog TU for kyoshin/menu/CMenuBattleDamage
 // Replace stubs with high-level C/C++ during decomp.
 
@@ -29,128 +32,24 @@
 #include "monolib/util/FixStr.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 
-extern "C" void* __dt__17CMenuBattleDamageFv(void*, int);
 
 // Defined below in this TU (damage-slot enqueue; also called by BtlDmg_NotifyDamage).
 // (memberized: BtlDmg_SpawnPopup -> CMenuBattleDamage::BtlDmg_SpawnPopup; declaration moved into class CMenuBattleDamage)
 //
 
-// Unmangled retail ctor symbol; takes the owning scene (stored at +0x60).
-// Zero-fills the entries twice: first directly, then by copying a
-// zero-initialized stack local into each entry (retail order).
-extern "C" CMenuBattleDamage* __ct__CMenuBattleDamage(
-    CMenuBattleDamage* obj, CScn* scene) {
-    char* vtFinal;
-    char* vtWork;
-    char* vtRender;
-    u32 ptmfWord0;
-    u32 ptmfWord1;
-    u32 ptmfWord2;
-    u32 z;
-
-    __ct__8CProcessFv(reinterpret_cast<CProcess*>(obj));
-
-    obj->mProcessVt = reinterpret_cast<u32>(lbl_eu_8052C1C0);
-    vtFinal = lbl_eu_8052C230;
-    ptmfWord0 = lbl_eu_80535AD0[0];
-    vtWork = vtFinal + 0x24;
-    vtRender = vtFinal + 0xac;
-    z = 0;
-    ptmfWord1 = lbl_eu_80535AD0[1];
-    obj->ptmfMove[1] = ptmfWord1;
-    obj->ptmfMove[0] = ptmfWord0;
-    ptmfWord2 = lbl_eu_80535AD0[2];
-    obj->ptmfMove[2] = ptmfWord2;
-    ptmfWord0 = lbl_eu_80535AD0[0];
-    ptmfWord1 = lbl_eu_80535AD0[1];
-    obj->ptmfDraw[1] = ptmfWord1;
-    obj->ptmfDraw[0] = ptmfWord0;
-    ptmfWord2 = lbl_eu_80535AD0[2];
-    obj->ptmfDraw[2] = ptmfWord2;
-    obj->mField_54 = (u8)z;
-    obj->mField_55 = (u8)z;
-    obj->mProcessVt = reinterpret_cast<u32>(vtFinal);
-    obj->mIWorkEventVt = reinterpret_cast<u32>(vtWork);
-    obj->mIScnRenderVt = reinterpret_cast<u32>(vtRender);
-    obj->mScn = scene;
-    __ct__17UnkClass_8045F564Fv(&obj->mMemRegion);
-
-    const f32 zeroF = lbl_eu_80666F68;
-    CMenuBattleDamageEntry* e = obj->mEntries;
-    do {
-        e->mLayout0 = NULL;
-        e->field_04 = 0;
-        e->mAnim0 = NULL;
-        e->mAnim1 = NULL;
-        e->mAnim2 = NULL;
-        e->mLayout1 = NULL;
-        e->mAnim3 = NULL;
-        e->mActive = 0;
-        e->field_20 = 0;
-        e->field_24 = 0;
-        e->field_28 = zeroF;
-        e->field_2C = zeroF;
-        e->field_30 = 0;
-        e->field_31 = 0;
-        e->field_32 = 0;
-        e->field_34 = zeroF;
-        ++e;
-    } while (e != obj->mEntries + 0x20);
-    obj->mDamageType = (u8)z;
-    obj->mDamageDir = (u8)z;
-    obj->mActiveCount = (u8)z;
-    obj->mByte777 = (u8)z;
-    obj->mByte778 = (u8)z;
-    obj->field_0x779 = (u8)z;
-
-    // Pass 2: retail assigns an explicit stack local, then copies it into
-    // each entry (MWCC keeps the dead local stores alongside the copies).
+CMenuBattleDamage::CMenuBattleDamage(CScn* scene) : mScn(scene) {
+    mDamageType = 0;
+    mDamageDir = 0;
+    mActiveCount = 0;
+    mByte777 = 0;
+    mByte778 = 0;
+    field_0x779 = 0;
     for (u8 i = 0; i < 0x20; i++) {
-        CMenuBattleDamageEntry e;
-        e.mLayout0 = NULL;
-        e.field_04 = 0;
-        e.mAnim0 = NULL;
-        e.mAnim1 = NULL;
-        e.mAnim2 = NULL;
-        e.mLayout1 = NULL;
-        e.mAnim3 = NULL;
-        e.mActive = 0;
-        e.field_20 = 0;
-        e.field_24 = 0;
-        e.field_28 = lbl_eu_80666F68;
-        e.field_2C = lbl_eu_80666F68;
-        e.field_30 = 0;
-        e.field_31 = 0;
-        e.field_32 = 0;
-        e.field_34 = lbl_eu_80666F68;
-        obj->mEntries[i] = e;
+        mEntries[i] = CMenuBattleDamageEntry();
     }
-    return obj;
 }
 
-// The retail dtor is the full implicit D1 of the real class (CProcess +
-// IWorkEvent/IScnRender bases + mMemRegion member). The header models the
-// bases as storage, so the symbol is defined as a freestanding extern "C"
-// function with the exact retail structure: member (flag -1) first, then the
-// base with a NON-deleting flag 0 behind the D2-inlined-into-D1 double
-// null-check (retail cmpi r30,0 x2), then delete-on-flag, returning self.
-// The C++ dtor stays declared (header) so the `this->~CMenuBattleDamage()`
-// thunk calls resolve to this symbol at link time.
-extern "C" void* __dt__17CMenuBattleDamageFv(void* self, int flag) {
-    CMenuBattleDamage* this_ = reinterpret_cast<CMenuBattleDamage*>(self);
-    if (this_ != 0) {
-        this_->mMemRegion.~UnkClass_8045F564();
-        if (this_ != 0) {
-            if (this_ != 0) {
-                __dt__8CProcessFv(reinterpret_cast<CProcess*>(this_), 0);
-            }
-        }
-        if (flag > 0) {
-            ::operator delete(this_);
-        }
-    }
-    return self;
-}
+CMenuBattleDamage::~CMenuBattleDamage() {}
 
 void CMenuBattleDamage::Init() {
     mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
@@ -196,11 +95,7 @@ void CMenuBattleDamage::Init() {
         e.mLayout1->Animate(0);
     }
 
-    IScnRender* cb = reinterpret_cast<IScnRender*>(this);
-    if (this != NULL) {
-        cb = reinterpret_cast<IScnRender*>(&mIScnRenderVt);
-    }
-    mScn->addRenderCB(cb, 0x9, 0x0);
+    mScn->addRenderCB(this, 0x9, 0x0);
     mMemRegion.validateHeap();
 }
 
@@ -209,11 +104,7 @@ void CMenuBattleDamage::Init() {
 // the singleton pointer.
 void CMenuBattleDamage::Term() {
     CDeviceVI::waitForDrawDone();
-    IScnRender* render = reinterpret_cast<IScnRender*>(this);
-    if (this != NULL) {
-        render = reinterpret_cast<IScnRender*>(&mIScnRenderVt);
-    }
-    mScn->removeRenderCB(render);
+    mScn->removeRenderCB(this);
     for (u8 i = 0; i < 0x20; i++) {
         if (mEntries[i].mLayout0 != NULL) {
             delete mEntries[i].mLayout0;
@@ -329,8 +220,8 @@ void CMenuBattleDamage::Move() {
         layout->Animate(0);
     }
 
-    if (mField_55 != 0) {
-        mField_54 = 1;
+    if (unk55 != 0) {
+        unk54 = 1;
     }
 }
 
@@ -404,18 +295,6 @@ body:
     }
 }
 
-void CMenuBattleDamage::thunk_IWorkEvent_dtor() {
-    this->~CMenuBattleDamage();
-}
-
-void CMenuBattleDamage::thunk_IScnRender_cbRenderBefore(CScn* scene) {
-    this->cbRenderBefore(scene);
-}
-
-void CMenuBattleDamage::thunk_IScnRender_dtor() {
-    this->~CMenuBattleDamage();
-}
-
 extern CMenuBattleDamage* spBattleDamageMenu;
 
 void BtlDmg_SetByte777(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->mByte777 = val; }
@@ -430,16 +309,9 @@ CMenuBattleDamage* BtlDmg_Create(CProcess* parent, CScn* scene) {
     if (spBattleDamageMenu != 0) {
         return 0;
     }
-    CMenuBattleDamage* obj = (CMenuBattleDamage*)mtl::MemManager::allocate(
-        0x77c, CWorkThreadSystem::getWorkMem());
-    if (obj != 0) {
-        // The retail ctor returns `this` in r3, so threading the return value
-        // back into obj keeps it live in r3 across the call (no spill).
-        obj = __ct__CMenuBattleDamage(obj, scene);
-    }
+    CMenuBattleDamage* obj = new (CWorkThreadSystem::getWorkMem()) CMenuBattleDamage(scene);
     spBattleDamageMenu = obj;
-    (reinterpret_cast<CProcess*>(obj))->Regist(parent,
-                                  false);
+    obj->Regist(parent, false);
     return spBattleDamageMenu;
 }
 
@@ -477,12 +349,6 @@ extern "C" void BtlDmg_FilterNotifyDamage(int actorId, int value, u32 flags) {
     spBattleDamageMenu->BtlDmg_SpawnPopup(actorId, value, flags);
 }
 
-void BtlDmg_ThunkEventDtor(void* self) { ((void(*)(void*))__dt__17CMenuBattleDamageFv)((char*)self - 0x58); }
-
-extern "C" void cbRenderBefore__17CMenuBattleDamageFP4CScn(void*);
-void BtlDmg_ThunkRenderBefore(void* self) { ((void(*)(void*))cbRenderBefore__17CMenuBattleDamageFP4CScn)((char*)self - 0x5c); }
-
-void BtlDmg_ThunkRenderDtor(void* self) { ((void(*)(void*))__dt__17CMenuBattleDamageFv)((char*)self - 0x5c); }
 
 
 // Spawn a battle-damage popup. Finds a free slot (first 8 only), picks the

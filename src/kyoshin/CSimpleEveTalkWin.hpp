@@ -5,6 +5,8 @@
 #include "monolib/work/CProcess.hpp"
 #include "monolib/lib/UnkClass_8045F564.hpp"
 #include "monolib/scn/IScnRender.hpp"
+#include "monolib/work/IWorkEvent.hpp"
+#include "kyoshin/IUIWindow.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 
 #include <nw4r/lyt.h>
@@ -17,55 +19,10 @@ class CScn;
 
 /*
  * CSimpleEveTalkWin - simple event-talk window process (singleton factory
- * eveTalkWinCreateRegister).
+ * eveTalkWinCreateRegister). Vtable: CTTask<IUIWindow>
+ * primary, IWorkEvent@0x6C, IScnRender@0x70. Size 0xB0.
  *
- * PROBLEM: retail 0x801A29B4/B/C/C4 are 8B thunks
- *   subi r3,r3,-0x6c   ; b __dt__17CSimpleEveTalkWinFv
- *   subi r3,r3,-0x70   ; b cbRenderBefore__17CSimpleEveTalkWinFP4CScn
- *   subi r3,r3,-0x70   ; b __dt__17CSimpleEveTalkWinFv
- * next to the vtable. They are not hand-written `self-0x6c` wrappers   
- * they are MWCC `this`-adjustment thunks for the IWorkEvent@0x6C and
- * IScnRender@0x70 subobjects. With `struct CSimpleEveTalkWin { CProcess at 0,
- *   IWorkEvent at 0x6C, IScnRender at 0x70 }` MWCC would emit them for free.
- *
- * WHY WE DON'T DO THAT HERE (yet): This TU is deliberately NON-polymorphic
- * (plain struct, same idiom as CSystemWindow). Retail's `__ct__CSimpleEveTalkWin`
- * is `extern "C"` and manually double-writes the CProcess vtable at +0x10
- * (temp IUIWindow vt then composite vt), copies `__ptmf_null` into 0x3C/0x48,
- * and manually installs `mWorkEvent = compVt+0x24` and `mScnRender = compVt+0xAC`.
- * If we make `CSimpleEveTalkWin : CProcess, IWorkEvent, IScnRender`,
- * `CSimpleEveTalkWinPre` (CProcess +0x30 bytes ptmf/layout) pushes the bases
- * to the right offsets (Pre=0x6C, IWorkEvent@0x6C, IScnRender@0x70, then
- * `mMemRegion`@0x74    total 0xB0, as retail), but MWCC then also auto-generates
- * its own thunks and prologue (saves, vtable init, D2  1 inline) which blows
- * `__ct__`/`__dt__`/`Init`/`Move`/`Term` from 8/12 to 4/12 matches and thunks
- * from 0x8 to 0x20/0x9c (`hexdiff --all` 0x1324 vs 0x1170, +440B).
- *
- * SOLUTION (current, byte-matching): keep the plain-struct layout
- * (`mProcHead/mVtable/mProcTail/mWorkEvent/mScnRender` explicit) and spoof
- * the thunks as tail calls. `p->~Class()` lowers to a null-checked outline
- * (`stwu/mfspr/addic./beq/bl`, 0x50) not the retail `subi/b`. The spoof
- * `((void(*)(void*))__dt__17CSimpleEveTalkWinFv)((char*)self-off)` is
- * high-level C++ per   17.6 (`extern "C"` flat name    REL24, no asm/register)
- * and is the repo idiom (CSysWinSave, CCol6Invite, CTaskREvent etc.). With
- * real bases the ideal is:
- *   void eveTalkWinDtorThunk6C(IWorkEvent* self){ static_cast<CSimpleEveTalkWin*>(self)->~CSimpleEveTalkWin(); }
- * which *would* be `subi; b` if the class were truly polymorphic, but today
- * that lowers to 0x20. Keeping the spoof preserves `100% 0x8/0x8` while the
- * header comment records the faithful layout.
- *
- * Field layout (from ctor / Term / cbRenderBefore ASM):
- *   0x00  CProcess storage (vtable at +0x10, written twice by the ctor: the
- *         temp IUIWindow vtable, then the composite vtable)
- *   0x3C  two null pointer-to-member-function callback slots
- *   0x54  nw4r layout (drawn by cbRenderBefore, deleted by Term)
- *   0x60  index, init -1
- *   0x67  active flag, init 1
- *   0x68  message text id/pointer (ctor arg; init 0 then overwritten)
- *   0x6C  IWorkEvent vtable slot (composite vtable + 0x24)
- *   0x70  IScnRender vtable slot (composite vtable + 0xac)
- *   0x74  UnkClass_8045F564 layout-build region
- *   0x84  owning CScn (ctor arg)
+ *   0x68  (IUIWindow::mField68) message text id (ctor arg)
  *   0x88  tag-processor object (0x840-byte heap block; deleted via vtable in
  *         Term, viewed as AnimTransform* so the delete goes through its vtable
  *         dtor slot like the retail code)
@@ -76,26 +33,16 @@ class CScn;
  *   0xAD  window state (1 intro / 2 advance / 3 close; init 1)
  *   0xAE  page-animation state (4..7; init 4)
  */
-struct CSimpleEveTalkWin {
-    u8    mProcHead[0x10];              // 0x00 CProcess storage head
-    u32   mVtable;                      // 0x10 CProcess vtable slot
-    u8    mProcTail[0x28];              // 0x14 CProcess storage tail
-    u32   ptmf0[3];                     // 0x3C null pointer-to-member-function
-    u32   ptmf1[3];                     // 0x48 null pointer-to-member-function
-    nw4r::lyt::Layout* mpLayout;        // 0x54
-    u32   field_58;                     // 0x58
-    u32   field_5C;                     // 0x5C
-    s32   field_60;                     // 0x60 (init -1)
-    u8    field_64;                     // 0x64
-    u8    field_65;                     // 0x65
-    u8    field_66;                     // 0x66
-    u8    field_67;                     // 0x67 (init 1)
-    u32   field_68;                     // 0x68 message text id/pointer
-    u32   mWorkEvent;                   // 0x6C IWorkEvent vtable slot
-    u32   mScnRender;                   // 0x70 IScnRender vtable slot
-    u8    mMemRegion[0x10];             // 0x74 UnkClass_8045F564 storage (raw
-                                        //      buffer: retail drives its
-                                        //      ctor/dtor via C-linkage calls)
+class CSimpleEveTalkWin : public IUIWindow, public IWorkEvent, public IScnRender {
+public:
+    CSimpleEveTalkWin(CScn* scene, u32 text, u8* msgBuf, u8 flag);
+    virtual ~CSimpleEveTalkWin();
+    virtual void Init();
+    virtual void Term();
+    virtual void Move();
+    virtual void cbRenderBefore(CScn* scene);
+
+    UnkClass_8045F564 mMemRegion;       // 0x74 layout-build region
     CScn* mScene;                       // 0x84 owning scene
     nw4r::lyt::AnimTransform* field_88; // 0x88 tag processor (0x840 heap block)
     nw4r::lyt::AnimTransform* field_8C; // 0x8C layout animation 1
@@ -106,12 +53,6 @@ struct CSimpleEveTalkWin {
     u8    field_AC;                     // 0xAC (ctor arg)
     u8    field_AD;                     // 0xAD (init 1)
     u8    field_AE;                     // 0xAE (init 4)
-
-    ~CSimpleEveTalkWin();
-    void Init();
-    void Term();
-    void Move();
-    void cbRenderBefore(CScn* scene);
 };
 
 // --- Local opaque views used by Init / Move / eveTalkWinAdvancePage / eveTalkWinSetReuseText.
@@ -224,5 +165,3 @@ void* findObjectById(int id);
 extern CSimpleEveTalkWin* spEveTalkWinInstance;  // singleton instance (.sbss)
 extern u8 sEveTalkWinTerminated;                  // Term flag (.sbss)
 extern u32 gmPauseFlags;                 // cbRenderBefore flag (.sbss)
-extern u32 __ptmf_null[3];                  // null pointer-to-member-function
-extern char lbl_eu_8052D238[];              // temp base vtable (DEBT-CSIMPLEEVETALK-TEMPVT: hand store, needs real IUIWindow base ctor)

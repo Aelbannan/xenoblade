@@ -1,3 +1,6 @@
+#define CTTASK_INLINE_DTOR
+#define IWORK_EVENT_INLINE_DTOR
+
 // Catalog TU for kyoshin/menu/CMenuBattleCommu
 // Battle commu menu screen process reconstruction.
 
@@ -21,87 +24,13 @@
 #include <revolution/GX.h>
 #include "monolib/scn/CScn.hpp"
 
-// Forward declarations for scaffold thunk references (member symbols emitted
-// by the definitions in this TU). extern "C" keeps the `__dt__`-prefixed
-// names unmangled so the thunk tail-call relocs match retail.
-extern "C" void __dt__16CMenuBattleCommuFv(void*, int);
-extern "C" void cbRenderBefore__16CMenuBattleCommuFP4CScn(void*);
-
 CMenuBattleCommu* spMenuBattleCommuInstance = 0;
 
-// ---------------------------------------------------------------------------
-// Constructor
-// CProcess-style region by hand (temp vtable, run-time ptmf hooks, dispatch
-// sub-vtables, state fields) and constructs the embedded MEM2 layout region.
-// r3 = this, r4 = owning scene (stored at +0x60).
-// ---------------------------------------------------------------------------
-extern "C" CMenuBattleCommu* __ct__CMenuBattleCommu(CMenuBattleCommu* self, CScn* scene) {
-    __ct__8CProcessFv((CProcess*)self);
+CMenuBattleCommu::CMenuBattleCommu(CScn* scene)
+    : mScene(scene), mField74(0), mField78(0), mField7C(0), mField80(0),
+      mField84(0), mField88(0), mField8C(0), mField90(0) {}
 
-    self->mVtable10 = (u32)lbl_eu_8052C1C0;
-
-    // Post-increment pointer form: MWCC folds the base @l into a single
-    // `lwzu` for the first load and keeps the base register for the rest;
-    // the second triple re-reads the same elements through the folded
-    // negative offsets (retail re-loads ptmf[0..2] after the first stores).
-    // q-locals declared first so MWCC colors q0 into r7 and the ptmf base
-    // into r8 (retail allocation; declaration order drives Chaitin).
-    u32 q0, q1, q2;
-    const u32* ptmf = __ptmf_null;
-    u32 p0, p1, p2;
-    p0 = *ptmf++;
-    p1 = *ptmf++;
-    self->mPtMf3C[1] = p1;
-    self->mPtMf3C[0] = p0;
-    p2 = *ptmf++;
-    self->mPtMf3C[2] = p2;
-    q0 = ptmf[-3];
-    q1 = ptmf[-2];
-    self->mPtMf48[1] = q1;
-    self->mPtMf48[0] = q0;
-    q2 = ptmf[-1];
-    self->mPtMf48[2] = q2;
-
-    self->mField54 = 0;
-    self->mField55 = 0;
-
-    // Retail re-stores +0x10 with the composite vtable after the temp
-    // (CProcess) vtable; +0x24/+0xac are the IWorkEvent / IScnRender
-    // dispatch slots inside that cluster.
-    self->mVtable10 = (u32)lbl_eu_80533638;
-    self->mWorkEventVt = (u32)lbl_eu_80533638 + 0x24;
-    self->mScnRenderVt = (u32)lbl_eu_80533638 + 0xac;
-    self->mScene = scene;
-
-    __ct__17UnkClass_8045F564Fv(&self->mMemRegion[0]);
-
-    self->mField74 = 0;
-    self->mField78 = 0;
-    self->mField7C = 0;
-    self->mField80 = 0;
-    self->mField84 = 0;
-    self->mField88 = 0;
-    self->mField8C = 0;
-    self->mField90 = 0;
-
-    return self;
-}
-
-// ---------------------------------------------------------------------------
-// Destructor. The embedded MEM2 region runs its member dtor (flag -1), then
-// the CProcess subobject is destroyed OOL (flag 0) under the nested double
-// null-check (MWCC keeps one beq per source-level if). The deleting wrapper
-// (null check + conditional operator delete) is auto-generated for the
-// virtual dtor.
-// ---------------------------------------------------------------------------
-CMenuBattleCommu::~CMenuBattleCommu() {
-    __dt__17UnkClass_8045F564Fv(&mMemRegion[0], -1);
-    if (this) {
-        if (this) {
-            __dt__8CProcessFv(reinterpret_cast<CProcess*>(this), 0);
-        }
-    }
-}
+CMenuBattleCommu::~CMenuBattleCommu() {}
 
 // ---------------------------------------------------------------------------
 // Init: allocate the MEM2 layout region, build the layout + six animation
@@ -111,10 +40,10 @@ CMenuBattleCommu::~CMenuBattleCommu() {
 // ---------------------------------------------------------------------------
 void CMenuBattleCommu::Init() {
     mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
-    reinterpret_cast<UnkClass_8045F564*>(&mMemRegion)->createRegion(
+    mMemRegion.createRegion(
         handle, 0x14000, "MenuBattleCommu", 0);
     // Scoped region guard - destructor releases the region when Init finishes.
-    Class_8045F858 regionGuard(reinterpret_cast<UnkClass_8045F564*>(&mMemRegion));
+    Class_8045F858 regionGuard(&mMemRegion);
 
     nw4r::lyt::ArcResourceAccessor* accessor = CUICfManager_getArcResourceAccessor();
     buildLayout(reinterpret_cast<nw4r::lyt::Layout**>(&mField74), accessor,
@@ -202,12 +131,7 @@ void CMenuBattleCommu::Init() {
         }
     }
 
-    // Register the IScnRender dispatch slot (+0x5C) as the draw callback.
-    IScnRender* render = reinterpret_cast<IScnRender*>(this);
-    if (this != NULL) {
-        render = reinterpret_cast<IScnRender*>(&mScnRenderVt);
-    }
-    mScene->addRenderCB(render, 10, 0);
+    mScene->addRenderCB(this, 10, 0);
 }
 
 // ---------------------------------------------------------------------------
@@ -218,12 +142,7 @@ void CMenuBattleCommu::Init() {
 void CMenuBattleCommu::Term() {
     CDeviceVI::waitForDrawDone();
 
-    // The `if (this)` is the MWCC idiom that splits mr r4,r31 / beq / addi +0x5c.
-    IScnRender* render = reinterpret_cast<IScnRender*>(this);
-    if (this != NULL) {
-        render = reinterpret_cast<IScnRender*>(&mScnRenderVt);
-    }
-    mScene->removeRenderCB(render);
+    mScene->removeRenderCB(this);
 
     if (mField74 != 0) {
         if (mField74 != 0) {
@@ -232,7 +151,7 @@ void CMenuBattleCommu::Term() {
         mField74 = 0;
     }
 
-    reinterpret_cast<UnkClass_8045F564*>(&mMemRegion)->deleteRegion();
+    mMemRegion.deleteRegion();
     spMenuBattleCommuInstance = 0;
 }
 
@@ -541,15 +460,9 @@ CMenuBattleCommu* battleCommuCreateRegister(CProcess* parent, CScn* scene) {
         return 0;
     }
 
-    CMenuBattleCommu* obj = (CMenuBattleCommu*)mtl::MemManager::allocate(
-        0x94, CWorkThreadSystem::getWorkMem());
-    if (obj != 0) {
-        // Reassign from the ctor return so obj stays in volatile r3 (retail
-        // never spills it to a callee-saved register).
-        obj = __ct__CMenuBattleCommu(obj, scene);
-    }
+    CMenuBattleCommu* obj = new (CWorkThreadSystem::getWorkMem()) CMenuBattleCommu(scene);
     spMenuBattleCommuInstance = obj;
-    reinterpret_cast<CProcess*>(obj)->Regist(parent, false);
+    obj->Regist(parent, false);
     return spMenuBattleCommuInstance;
 }
 
@@ -855,9 +768,3 @@ void battleCommuAdvanceAnim80(CMenuBattleCommu* self) {
     self->mField84->SetFrame(0.0f);
     self->mField90 = 4;
 }
-
-void battleCommuDtorThunk58(void* self) { ((void(*)(void*))__dt__16CMenuBattleCommuFv)((char*)self - 0x58); }
-
-void battleCommuRenderBeforeThunk(void* self) { ((void(*)(void*))cbRenderBefore__16CMenuBattleCommuFP4CScn)((char*)self - 0x5c); }
-
-void battleCommuDtorThunk5C(void* self) { ((void(*)(void*))__dt__16CMenuBattleCommuFv)((char*)self - 0x5c); }

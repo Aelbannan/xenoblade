@@ -1,3 +1,6 @@
+#define CTTASK_INLINE_DTOR
+#define IWORK_EVENT_INLINE_DTOR
+
 // CTaskGame_setLoadScreen must be declared extern "C" before any include chain pulls
 // in functions.hpp's plain C++ copy (MWCC rejects the reverse redeclaration),
 // so this header goes first.
@@ -28,9 +31,6 @@
 #include "monolib/util/MemManager.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp"
 
-// Compile-only placeholder removed: __ct__CMenuPTGauge is an import - the
-// real retail ctor body lives outside this TU and must not be redefined here.
-
 #include "decomp.h"
 #include <revolution/GX.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
@@ -43,19 +43,26 @@ extern "C" {
 extern u32 gmPauseFlags; // Secondary mode bitfield (bit 21/IBM bit 10 = realtime event busy)
 extern char lbl_eu_805039C8[]; // String table base; offsets used for layout/animation/pane names
 
-// Ctor imports
-// (retail unmangled names; storage lives elsewhere).
-void __ct__8CProcessFv(CProcess*);
-void __ct__17UnkClass_8045F564Fv(UnkClass_8045F564*);
-extern char lbl_eu_8052C1C0[]; // interim CProcess-region vtable
-extern char lbl_eu_80532450[]; // final composite vtable set
-extern u32 __ptmf_null[3];     // runtime ptmf.o null member-fn descriptor
 // Unmangled retail names (distinct from C++-mangled decls in code_80135FDC.hpp).
 // Layout/anim helpers: declared extern "C" where the retail symbol is unmangled.
 }
 
 extern void playUISound(u32);
 
+
+// Per-action / per-value PTMF dispatch tables (indexed by mActionIdx and
+// mGaugeBase).
+CMenuPTGaugePtmf sPTGaugeActionDispatch[] = {
+    &CMenuPTGauge::PTGaugeDispat,
+    &CMenuPTGauge::PTGaugeTickDn,
+    &CMenuPTGauge::PTGaugeSpecUp,
+};
+CMenuPTGaugePtmf sPTGaugeValueDispatch[] = {
+    &CMenuPTGauge::PTGaugeClsAct,
+    &CMenuPTGauge::PTGaugeEntAct,
+    &CMenuPTGauge::PTGaugeClsAnm,
+    &CMenuPTGauge::PTGaugeIdlAct,
+};
 
 /**
  * Initialises the PT Gauge layout, loads five animations, binds the default
@@ -109,14 +116,7 @@ void CMenuPTGauge::Init() {
     mLayout->BindAnimation(mAnimDefault);
     mLayout->SetAnimationEnable(mAnimDefault, true);
 
-    // MI adjust: IScnRender at +0x5c (null-this safe), same pattern as
-    // CMenuArtsSelect::Term.
-    IScnRender* cb = reinterpret_cast<IScnRender*>(this);
-    if (this != NULL) {
-        // Access IScnRender subobject at unk00[0x5c] via member offset
-        cb = reinterpret_cast<IScnRender*>(&this->unk54[0x8]);
-    }
-    mScn->addRenderCB(cb, 0xa, 0); // priority 0xa = HUD render layer
+    mScn->addRenderCB(this, 0xa, 0); // priority 0xa = HUD render layer
 
     mLayoutMem.validateHeap();
 }
@@ -328,41 +328,7 @@ done:
 int getPTGaugeWord() {
     return (int)spPTGaugeInstance;
 }
-// Complete-object destructor (retail __dt__12CMenuPTGaugeFv). Written as the
-// real member dtor so MWCC supplies the this-null guard, the embedded-member
-// -1 flag, and the flags>0 operator-delete tail from the dtor shape itself.
-// The base CProcess dtor is called explicitly (no recovered C++ base chain);
-// the doubled null re-check reproduces retail's dead doubled beq.
-// Complete-object destructor: body empty; MWCC supplies the this-null guard,
-// the member destruction, the base __dt__8CProcessFv call and the delete tail.
-extern "C" void __dt__12CMenuPTGaugeFv(void*);
-extern "C" void __dt__8CProcessFv(void* self, int flags); // CProcess base destructor
-// Empty-body mid-base dtor: the doubled self-check + explicit CProcess base
-// call reproduce retail's dead doubled beq; MWCC inlines this into the
-// derived dtor (no implicit CProcess chain exists on PTGaugeTaskMid).
-PTGaugeTaskMid::~PTGaugeTaskMid() {
-    if (reinterpret_cast<void*>(this) != NULL) {
-        __dt__8CProcessFv(reinterpret_cast<void*>(this), 0);
-    }
-}
-CMenuPTGauge::~CMenuPTGauge() {
-    // mLayoutMem is destroyed implicitly (MWCC passes the -1 embedded-member
-    // flag), then the CProcess base dtor is emitted automatically from the
-    // real CProcess base; MWCC appends the flags>0 operator-delete tail.
-}
-// IWorkEvent dtor this-adjusting thunk (retail: subi r3,-0x58; b __dt__12CMenuPTGaugeFv;
-// resolves to the member dtor's mangled symbol above)
-void CMenuPTGauge_dtorAdj58(void* self){
-    __dt__12CMenuPTGaugeFv((char*)self - 0x58);
-}
-extern "C" void CMenuPTGauge_renderBeforeAdj5C(void* self) {
-    extern void cbRenderBefore__12CMenuPTGaugeFP4CScn(void*);
-    cbRenderBefore__12CMenuPTGaugeFP4CScn((char*)self - 0x5c);
-}
-void CMenuPTGauge_dtorAdj5C(void* p) {
-    // Adjust from IScnRender subobject (+0x5c) back to CMenuPTGauge
-    __dt__12CMenuPTGaugeFv(static_cast<char*>(p) - 0x5c);
-}
+CMenuPTGauge::~CMenuPTGauge() {}
 
 /**
  * Teardown: wait for VI draw done, unregister the render callback, free the
@@ -371,12 +337,7 @@ void CMenuPTGauge_dtorAdj5C(void* p) {
  */
 void CMenuPTGauge::Term() {
     CDeviceVI::waitForDrawDone();
-    // Null-this-safe IScnRender subobject at +0x5c, same idiom as Init.
-    IScnRender* render = reinterpret_cast<IScnRender*>(this);
-    if (this != NULL) {
-        render = reinterpret_cast<IScnRender*>(&this->unk54[0x8]);
-    }
-    mScn->removeRenderCB(render);
+    mScn->removeRenderCB(this);
 
     if (mLayout != NULL) {
         // Retail re-checks the pointer before the deleting-dtor dispatch
@@ -390,105 +351,21 @@ void CMenuPTGauge::Term() {
 }
 
 
-// Byte-window over CMenuPTGauge covering everything the retail ctor touches:
-// base vtable (+0x10), two null PTMF blocks (+0x3c/+0x48), interface flags
-// bytes (+0x54/+0x55), MI subobject vtables (+0x58/+0x5c), scene ptr (+0x60).
-struct CMenuPTGaugeCtorShim {
-    u8 unk00[0x10];
-    u32 unk10;       // CProcess-region / final composite vtable
-    u8 unk14[0x28];
-    u32 ptmfMove[3]; // +0x3c
-    u32 ptmfDraw[3]; // +0x48
-    u8 flag54;
-    u8 flag55;
-    u8 unk56[2];
-    u32 vt58;        // +0x58 (final vtable + 0x24)
-    u32 vt5c;        // +0x5c (final vtable + 0xac)
-    u32 scene;       // +0x60
-};
+CMenuPTGauge::CMenuPTGauge(CScn* scene)
+    : mScn(scene), mLayout(NULL), mAnimDefault(NULL), mAnimOpen(NULL),
+      mAnimClose(NULL), mAnimIdle(NULL), mAnimSpecial(NULL), mPhase(0),
+      mActionIdx(0), mGaugeBase(0), mGaugePrev(0), unk9C(0), mGaugeInit(-1) {}
 
-// Retail constructs the gauge via the unmangled symbol __ct__CMenuPTGauge
-// (not a MWCC-mangled member ctor); extern "C" keeps the exact retail name
-// and avoids MWCC's auto-vtable/RTTI emission (CMdlAnmEye.cpp recipe).
-extern "C" CMenuPTGauge* __ct__CMenuPTGauge(CMenuPTGauge* self, CProcess* arg) {
-    // Byte-window alias over the object for the CProcess-region fields the
-    // retail ctor fills by hand.
-    CMenuPTGaugeCtorShim* p = reinterpret_cast<CMenuPTGaugeCtorShim*>(self);
-    __ct__8CProcessFv(reinterpret_cast<CProcess*>(p));
-
-    p->unk10 = (u32)lbl_eu_8052C1C0;
-
-    // Post-increment pointer form: MWCC folds the base @l into a single
-    // `lwzu` for the first load and keeps the base register for the rest;
-    // the second triple re-reads through folded negative offsets (retail
-    // re-loads ptmf[0..2] after the first stores). q-locals declared first
-    // so MWCC colors q0 into r7 and the ptmf base into r8 (CMenuBattleCommu
-    // ctor recipe).
-    u32 q0, q1, q2;
-    const u32* ptmf = __ptmf_null;
-    u32 p0, p1, p2;
-    p0 = *ptmf++;
-    p1 = *ptmf++;
-    p->ptmfMove[1] = p1;
-    p->ptmfMove[0] = p0;
-    p2 = *ptmf++;
-    p->ptmfMove[2] = p2;
-    q0 = ptmf[-3];
-    q1 = ptmf[-2];
-    p->ptmfDraw[1] = q1;
-    p->ptmfDraw[0] = q0;
-    q2 = ptmf[-1];
-    p->ptmfDraw[2] = q2;
-
-    p->flag54 = 0;
-    p->flag55 = 0;
-
-    // Retail re-stores +0x10 with the composite vtable after the temp
-    // (CProcess) vtable; +0x24/+0xac are the IWorkEvent / IScnRender
-    // dispatch slots inside that cluster.
-    p->unk10 = (u32)lbl_eu_80532450;
-    p->vt58 = (u32)lbl_eu_80532450 + 0x24;
-    p->vt5c = (u32)lbl_eu_80532450 + 0xac;
-    p->scene = (u32)arg;
-
-    __ct__17UnkClass_8045F564Fv(&self->mLayoutMem);
-
-    self->mLayout = NULL;
-    self->mAnimDefault = NULL;
-    self->mAnimOpen = NULL;
-    self->mAnimClose = NULL;
-    self->mAnimIdle = NULL;
-    self->mAnimSpecial = NULL;
-    self->mPhase = 0;
-    self->mActionIdx = 0;
-    self->mGaugeBase = 0;
-    self->mGaugePrev = 0;
-    self->unk9C = 0;
-    self->mGaugeInit = -1;
-    return self;
-}
-
-typedef CMenuPTGauge* (*PTGaugeCtorFn)(CMenuPTGauge*, CProcess*);
-
-// Singleton factory: creates the PT Gauge on the work-thread heap (0xA4 = full
-// object size), registers it as a child of `parent`, and caches it in the
-// global pointer. Returns NULL when the gauge already exists.
-CMenuPTGauge* PTGaugeCreate(CProcess* parent, CProcess* ctorArg) {
+// Singleton factory: creates the PT Gauge on the work-thread heap, registers
+// it as a child of `parent`, and caches it in the global pointer. Returns
+// NULL when the gauge already exists.
+CMenuPTGauge* PTGaugeCreate(CProcess* parent, CScn* scene) {
     if (spPTGaugeInstance != NULL) {
         return NULL;
     }
-    mtl::ALLOC_HANDLE mem = CWorkThreadSystem::getWorkMem();
-    // Retail chains the allocation result through the ctor call (r3 -> r3),
-    // so the ctor is invoked through a pointer-typed cast returning the
-    // object; this also stops MWCC eliding the empty stub.
-    CMenuPTGauge* gauge = static_cast<CMenuPTGauge*>(mtl::MemManager::allocate(0xA4, mem));
-    if (gauge != NULL) {
-        gauge = ((PTGaugeCtorFn)__ct__CMenuPTGauge)(gauge, ctorArg);  // DEBT(callcast): retail ctor call returns the object in r3; plain ctor call is elided by MWCC
-    }
+    CMenuPTGauge* gauge = new (CWorkThreadSystem::getWorkMem()) CMenuPTGauge(scene);
     spPTGaugeInstance = gauge;
-    // PTGaugeTaskMid deliberately does not inherit CProcess; retail still
-    // dispatches CProcess::Regist with the gauge as this.
-    reinterpret_cast<CProcess*>(gauge)->Regist(parent, false);
+    gauge->Regist(parent, false);
     return spPTGaugeInstance;
 }
 void PTGaugeTickSP() {
@@ -510,20 +387,20 @@ void PTGaugeTickSP() {
 
 // the .sdata2 double path, clamp at zero (resetting action/base state), then
 // when the value changed resize the gauge pane proportionally.
-void PTGaugeTickDn(CMenuPTGauge* self) {
-    s32 v = (s32)((f32)self->unk9C - 30.0f);
-    self->unk9C = v;
+void CMenuPTGauge::PTGaugeTickDn(s32 partyVal) {
+    s32 v = (s32)((f32)unk9C - 30.0f);
+    unk9C = v;
     if (v < 0) {
-        self->mActionIdx = 0;
-        self->mGaugeBase = 0;
-        self->unk9C = 0;
+        mActionIdx = 0;
+        mGaugeBase = 0;
+        unk9C = 0;
     }
     // Cached in a local (retail keeps it in r31 across the pane lookup).
-    s32 cur = self->unk9C;
-    if (self->mLayout != NULL && self->mGaugeInit != cur) {
-        self->mGaugeInit = cur;
+    s32 cur = unk9C;
+    if (mLayout != NULL && mGaugeInit != cur) {
+        mGaugeInit = cur;
         nw4r::lyt::Pane* pane =
-            self->mLayout->GetRootPane()->FindPaneByName(lbl_eu_805039C8 + 0xd8, true); // +0xd8 = gauge pane name
+            mLayout->GetRootPane()->FindPaneByName(lbl_eu_805039C8 + 0xd8, true); // +0xd8 = gauge pane name
         if (pane != NULL) {
             nw4r::lyt::Size size;
             // 128.0f scaled by cur / 300.0f.
@@ -533,9 +410,9 @@ void PTGaugeTickDn(CMenuPTGauge* self) {
         }
     }
 }
-void PTGaugeSpecUp(CMenuPTGauge* self, s32 partyVal) {
+void CMenuPTGauge::PTGaugeSpecUp(s32 partyVal) {
     // Advance the special animation one frame (result unused).
-    advanceAnimTransform(self->mAnimSpecial, 1.0f);
+    advanceAnimTransform(mAnimSpecial, 1.0f);
 
     // Chain gate (shared with Move case 2): when the chain counter is 5,
     // keep the special animation running and skip the reset below.
@@ -568,97 +445,97 @@ after_five:
     if (flag == 0) {
         // Reset to the default action and re-bind the gauge animation for the
         // current party gauge value: >= 300 idle, 200..299 close, < 200 open.
-        self->mActionIdx = 0;
-        self->mAnimSpecial->SetFrame(0.0f);
-        self->mLayout->Animate(0);
-        self->mGaugeBase = self->mGaugePrev;
+        mActionIdx = 0;
+        mAnimSpecial->SetFrame(0.0f);
+        mLayout->Animate(0);
+        mGaugeBase = mGaugePrev;
 
         if (partyVal >= 300) {
-            self->mLayout->Animate(0);
-            self->mLayout->UnbindAllAnimation();
-            self->mLayout->BindAnimation(self->mAnimIdle);
-            self->mLayout->SetAnimationEnable(self->mAnimIdle, true);
-            self->mAnimIdle->SetFrame(0.0f);
-            self->mLayout->Animate(0);
+            mLayout->Animate(0);
+            mLayout->UnbindAllAnimation();
+            mLayout->BindAnimation(mAnimIdle);
+            mLayout->SetAnimationEnable(mAnimIdle, true);
+            mAnimIdle->SetFrame(0.0f);
+            mLayout->Animate(0);
         } else if (partyVal >= 200) {
-            self->mLayout->Animate(0);
-            self->mLayout->UnbindAllAnimation();
-            self->mLayout->BindAnimation(self->mAnimClose);
-            self->mLayout->SetAnimationEnable(self->mAnimClose, true);
-            self->mAnimClose->SetFrame(0.0f);
-            self->mLayout->Animate(0);
+            mLayout->Animate(0);
+            mLayout->UnbindAllAnimation();
+            mLayout->BindAnimation(mAnimClose);
+            mLayout->SetAnimationEnable(mAnimClose, true);
+            mAnimClose->SetFrame(0.0f);
+            mLayout->Animate(0);
         } else {
-            self->mLayout->Animate(0);
-            self->mLayout->UnbindAllAnimation();
-            self->mLayout->BindAnimation(self->mAnimOpen);
-            self->mLayout->SetAnimationEnable(self->mAnimOpen, true);
-            self->mAnimOpen->SetFrame(0.0f);
-            self->mLayout->Animate(0);
+            mLayout->Animate(0);
+            mLayout->UnbindAllAnimation();
+            mLayout->BindAnimation(mAnimOpen);
+            mLayout->SetAnimationEnable(mAnimOpen, true);
+            mAnimOpen->SetFrame(0.0f);
+            mLayout->Animate(0);
         }
     }
 }
-void PTGaugeClsAnm(CMenuPTGauge* self, s32 partyVal) {
+void CMenuPTGauge::PTGaugeClsAnm(s32 partyVal) {
     // Advance the close animation one frame (result unused).
-    advanceAnimTransform(self->mAnimClose, 1.0f);
+    advanceAnimTransform(mAnimClose, 1.0f);
 
     if ((float)partyVal >= 300.0f) {
-        self->mGaugeBase = 3;
-        self->mLayout->Animate(0);
-        self->mLayout->UnbindAllAnimation();
-        self->mLayout->BindAnimation(self->mAnimIdle);
-        self->mLayout->SetAnimationEnable(self->mAnimIdle, true);
-        self->mAnimIdle->SetFrame(0.0f);
-        self->mLayout->Animate(0);
+        mGaugeBase = 3;
+        mLayout->Animate(0);
+        mLayout->UnbindAllAnimation();
+        mLayout->BindAnimation(mAnimIdle);
+        mLayout->SetAnimationEnable(mAnimIdle, true);
+        mAnimIdle->SetFrame(0.0f);
+        mLayout->Animate(0);
         playUISound(0x66);
     } else {
         if (partyVal < 200) {
-            self->mGaugeBase = 1;
-            self->mLayout->Animate(0);
-            self->mLayout->UnbindAllAnimation();
-            self->mLayout->BindAnimation(self->mAnimOpen);
-            self->mLayout->SetAnimationEnable(self->mAnimOpen, true);
-            self->mAnimOpen->SetFrame(0.0f);
-            self->mLayout->Animate(0);
+            mGaugeBase = 1;
+            mLayout->Animate(0);
+            mLayout->UnbindAllAnimation();
+            mLayout->BindAnimation(mAnimOpen);
+            mLayout->SetAnimationEnable(mAnimOpen, true);
+            mAnimOpen->SetFrame(0.0f);
+            mLayout->Animate(0);
         }
     }
 }
 // Close-action dispatch entry
 // reset the gauge base state to 1 and re-bind the open animation from frame 0
 // with SE 0x65.
-void PTGaugeClsAct(CMenuPTGauge* self, s32 partyVal) {
+void CMenuPTGauge::PTGaugeClsAct(s32 partyVal) {
     if ((float)partyVal >= 100.0f) {
-        self->mGaugeBase = 1;
-        self->mLayout->Animate(0);
-        self->mLayout->UnbindAllAnimation();
-        self->mLayout->BindAnimation(self->mAnimOpen);
-        self->mLayout->SetAnimationEnable(self->mAnimOpen, true);
-        self->mAnimOpen->SetFrame(0.0f);
-        self->mLayout->Animate(0);
+        mGaugeBase = 1;
+        mLayout->Animate(0);
+        mLayout->UnbindAllAnimation();
+        mLayout->BindAnimation(mAnimOpen);
+        mLayout->SetAnimationEnable(mAnimOpen, true);
+        mAnimOpen->SetFrame(0.0f);
+        mLayout->Animate(0);
         playUISound(0x65); // SE
     }
 }
 // Entry-action dispatch entry
 // switch between close state (value >= 200.0f) or reset-to-entry
 // (value < 100) with SE 0x65.
-void PTGaugeEntAct(CMenuPTGauge* self, s32 partyVal) {
+void CMenuPTGauge::PTGaugeEntAct(s32 partyVal) {
     // Retail seeds this frame through the out-of-line helper, not the inline
     // SetFrame accessor.
-    advanceAnimTransform(self->mAnimOpen, 1.0f);
+    advanceAnimTransform(mAnimOpen, 1.0f);
     // MWCC emits the 0x4330000080000000 s32->double correction constant for
     // the plain (float) cast; it is not a source subtraction.
     if ((float)partyVal >= 200.0f) {
-        self->mGaugeBase = 2;
-        self->mLayout->Animate(0);
-        self->mLayout->UnbindAllAnimation();
-        self->mLayout->BindAnimation(self->mAnimClose);
-        self->mLayout->SetAnimationEnable(self->mAnimClose, true);
-        self->mAnimClose->SetFrame(0.0f);
-        self->mLayout->Animate(0);
+        mGaugeBase = 2;
+        mLayout->Animate(0);
+        mLayout->UnbindAllAnimation();
+        mLayout->BindAnimation(mAnimClose);
+        mLayout->SetAnimationEnable(mAnimClose, true);
+        mAnimClose->SetFrame(0.0f);
+        mLayout->Animate(0);
         playUISound(0x65); // SE
     } else {
         if (partyVal < 100) {
-            self->mGaugeBase = 0;
-            self->mAnimOpen->SetFrame(0.0f);
+            mGaugeBase = 0;
+            mAnimOpen->SetFrame(0.0f);
         }
     }
 }
@@ -666,11 +543,11 @@ void PTGaugeEntAct(CMenuPTGauge* self, s32 partyVal) {
 // Gauge refresh
 // the gauge pane proportionally to the party value, then always dispatch the
 // per-state handler selected by mGaugeBase.
-void PTGaugeDispat(CMenuPTGauge* self, s32 partyVal) {
-    if (self->mLayout != NULL && self->mGaugeInit != partyVal) {
-        self->mGaugeInit = partyVal;
+void CMenuPTGauge::PTGaugeDispat(s32 partyVal) {
+    if (mLayout != NULL && mGaugeInit != partyVal) {
+        mGaugeInit = partyVal;
         nw4r::lyt::Pane* pane =
-            self->mLayout->GetRootPane()->FindPaneByName(lbl_eu_805039C8 + 0xd8, true); // +0xd8 = gauge pane name
+            mLayout->GetRootPane()->FindPaneByName(lbl_eu_805039C8 + 0xd8, true); // +0xd8 = gauge pane name
         if (pane != NULL) {
             nw4r::lyt::Size size;
             // 128.0f scaled by partyVal / 300.0f. The int->float cast expands
@@ -680,23 +557,23 @@ void PTGaugeDispat(CMenuPTGauge* self, s32 partyVal) {
             pane->SetSize(size);
         }
     }
-    (self->*sPTGaugeValueDispatch[self->mGaugeBase])(partyVal);
+    (this->*sPTGaugeValueDispatch[mGaugeBase])(partyVal);
 }
 // PTMF dispatch entry: advance the idle animation, then when the party value
 // drops below 300 switch the gauge base state to 2 and re-bind the close
 // animation from frame 0.
-void PTGaugeIdlAct(CMenuPTGauge* self, s32 partyVal) {
+void CMenuPTGauge::PTGaugeIdlAct(s32 partyVal) {
     // Advance the idle animation one frame (result unused).
-    advanceAnimTransform(self->mAnimIdle, 1.0f);
+    advanceAnimTransform(mAnimIdle, 1.0f);
 
     if (partyVal < 300) {
-        self->mGaugeBase = 2;
-        self->mLayout->Animate(0);
-        self->mLayout->UnbindAllAnimation();
-        self->mLayout->BindAnimation(self->mAnimClose);
-        self->mLayout->SetAnimationEnable(self->mAnimClose, true);
-        self->mAnimClose->SetFrame(0.0f);
-        self->mLayout->Animate(0);
+        mGaugeBase = 2;
+        mLayout->Animate(0);
+        mLayout->UnbindAllAnimation();
+        mLayout->BindAnimation(mAnimClose);
+        mLayout->SetAnimationEnable(mAnimClose, true);
+        mAnimClose->SetFrame(0.0f);
+        mLayout->Animate(0);
     }
 }
 

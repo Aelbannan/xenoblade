@@ -1,6 +1,7 @@
 #pragma once
 
 #include "kyoshin/IUICf.hpp"
+#include "kyoshin/CUIBattleManager.hpp"
 #include "kyoshin/menu/CMenuBattleDamageSymbols.hpp"
 #include "monolib/lib/UnkClass_8045F564.hpp"
 #include "monolib/scn/CScn.hpp"
@@ -31,6 +32,12 @@ class CScn;
 // a small label layout (+0x14) with one anim transform, plus position/state
 // fields used by Move. Layout from the ctor zero-fill and Init.
 struct CMenuBattleDamageEntry {
+    CMenuBattleDamageEntry()
+        : mLayout0(NULL), field_04(NULL), mAnim0(NULL), mAnim1(NULL),
+          mAnim2(NULL), mLayout1(NULL), mAnim3(NULL), mActive(0), field_20(0),
+          field_24(0), field_28(0.0f), field_2C(0.0f), field_30(0),
+          field_31(0), field_32(0), field_34(0.0f) {}
+
     nw4r::lyt::Layout* mLayout0;      // 0x00 damage layout
     nw4r::lyt::AnimTransform* field_04; // 0x04 selected anim (from mAnim0/1/2)
     nw4r::lyt::AnimTransform* mAnim0; // 0x08
@@ -39,7 +46,6 @@ struct CMenuBattleDamageEntry {
     nw4r::lyt::Layout* mLayout1;      // 0x14 label layout
     nw4r::lyt::AnimTransform* mAnim3; // 0x18
     u8 mActive;                       // 0x1C nonzero = slot in use
-    u8 _pad1D[3];                     // 0x1D-0x1F
     u32 field_20;                     // 0x20 damage value (BtlDmg_SpawnPopup arg)
     u32 field_24;                     // 0x24 actor/target id
     f32 field_28;                     // 0x28 x position
@@ -47,64 +53,22 @@ struct CMenuBattleDamageEntry {
     s8 field_30;                      // 0x30 direction (signed in retail comparisons)
     u8 field_31;                      // 0x31 z-order (cbRenderBefore sort key)
     u8 field_32;                      // 0x32 which layout to draw
-    u8 _pad33;                        // 0x33
     f32 field_34;                     // 0x34 anim frame
 };
 
-// Layout for MI subobject offset computation (IWorkEvent at +0x58, IScnRender at +0x5c)
-struct CMenuBattleDamageLayout {
-    u8 _00[0x58];
-    IWorkEvent mIWorkEvent;
-    IScnRender mIScnRender;
-};
-
-/*
- * Battle damage singleton process.
- *
- * Deliberately NON-polymorphic (the CMenuGetItem / CMenuZeal idiom): the
- * CProcess base region is embedded at +0x00 and the composite vtable lives at
- * +0x10 (written by the factory ctor). The dtor drives the UnkClass_8045F564
- * region at +0x64 and the CProcess base destruction by hand (via their retail
- * dtor symbols); a C++ CProcess base would make MWCC emit an extra vptr store
- * / duplicate subobject destruction that the retail dtor does not have.
- *
- * Layout (from the dtor and the byte setters):
- *   0x00  CProcess region (link nodes, vtable at 0x10, child list, flags)
- *   0x3C  ptmfMove[3] / 0x48 ptmfDraw[3] (__ptmf_null callback slots)
- *   0x54/0x55 state bytes
- *   0x58/0x5C IWorkEvent / IScnRender subobject vtable slots
- *   0x60  CScn* mScn (owning scene)
- *   0x64  UnkClass_8045F564 scratch region (0x10 bytes)
- *   0x774/0x775 byte fields (BtlDmg_SetDamageType / BtlDmg_SetDamageDir setters)
- */
-class CMenuBattleDamage {
+// Battle damage-popup singleton. Retail vtable lbl_eu_8052C230:
+// CTTask<IUIBattle> primary, IWorkEvent@0x58, IScnRender@0x5C. Size 0x77C.
+class CMenuBattleDamage : public IUIBattle, public IWorkEvent, public IScnRender {
 public:
-    CMenuBattleDamage();
-    ~CMenuBattleDamage();
-    void Init();
-    void Term();
-    void Move();
-    void cbRenderBefore(CScn* scene);
+    CMenuBattleDamage(CScn* scene);
+    virtual ~CMenuBattleDamage();
+    virtual void Init();
+    virtual void Term();
+    virtual void Move();
+    virtual void cbRenderBefore(CScn* scene);
 
-    void thunk_IWorkEvent_dtor();
-    void thunk_IScnRender_cbRenderBefore(CScn* scene);
-    void thunk_IScnRender_dtor();
-
-    u8 mProcess[0x10];            // 0x00 CProcess storage head (CDoubleListNode)
-    u32 mProcessVt;               // 0x10 vtable slot (composite)
-    u8 mProcRest[0x39 - 0x14];    // 0x14..0x38 CProcess tail (CChildListNode)
-    u8 mIsRemove;                 // 0x39 CProcess::mIsRemove
-    u8 mIsDisableMove;            // 0x3A
-    u8 mIsDisableDraw;            // 0x3B
-    u32 ptmfMove[3];              // 0x3C null pointer-to-member-function
-    u32 ptmfDraw[3];              // 0x48 null pointer-to-member-function
-    u8 mField_54;                 // 0x54
-    u8 mField_55;                 // 0x55
-    u8 _pad56[2];                 // 0x56-0x57
-    u32 mIWorkEventVt;            // 0x58 IWorkEvent subobject vtable slot
-    u32 mIScnRenderVt;            // 0x5C IScnRender subobject vtable slot
     CScn* mScn;                   // 0x60 owning scene
-    UnkClass_8045F564 mMemRegion; // 0x64 UnkClass_8045F564 storage (manual dtor)
+    UnkClass_8045F564 mMemRegion; // 0x64 layout memory region
     CMenuBattleDamageEntry mEntries[0x20]; // 0x74..0x773 damage entries
     u8 mDamageType;               // 0x774 (BtlDmg_SetDamageType setter)
     u8 mDamageDir;                // 0x775 (BtlDmg_SetDamageDir setter)
@@ -240,11 +204,6 @@ struct CMenuBattleDamageFontView {
 // Battle-damage singleton instance (retail SDA symbol).
 extern CMenuBattleDamage* spBattleDamageMenu;
 
-// Unmangled retail ctor symbol (retail `__ct__CMenuBattleDamage`, takes the
-// owning scene which is stored at +0x60). Defined as an extern "C" function
-// so MWCC emits the exact linker name; returns `this` like the retail ctor.
-extern "C" CMenuBattleDamage* __ct__CMenuBattleDamage(CMenuBattleDamage* obj,
-                                                      CScn* scene);
 
 // CProcess::Regist is declared in <monolib/work/CProcess.hpp>; this unit
 // calls the real member on CProcess directly.
@@ -283,8 +242,6 @@ CMenuBattleDamageActor* findObjectById(int id);  // findObjectById__Fi
 
 // Shared data symbols (global-scope plain externs keep the unmangled names).
 extern char lbl_eu_804FD524[];
-extern char lbl_eu_8052C1C0[];
-extern char lbl_eu_8052C230[];
 extern u32 lbl_eu_80535AD0[3]; // retail name of the null PMF triple
 extern u32 gmPauseFlags;
 extern const f32 lbl_eu_80666F68; // 0.0f (zero-fill constant)

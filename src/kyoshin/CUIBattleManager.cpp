@@ -97,7 +97,7 @@ CUIBattleManager* CUIBattleManager::spInstance;
 void __ct__8CProcessFv(CProcess*);
 void* createVisionMenu(void* proc, void* scn);
 class CMenuPTGauge;
-CMenuPTGauge* PTGaugeCreate(CProcess* proc, CProcess* scn);
+CMenuPTGauge* PTGaugeCreate(CProcess* proc, CScn* scn);
 void* CMenuArtsSelect_CreateMenu(void* proc, void* scn);
 
 void BpsStateFlag7C9Set();
@@ -354,7 +354,7 @@ void CUIBattleManager::Move() {
                 CUIBattleManager::spInstance->unk82 &= 0xef;
                 retCreate87694 =
                     PTGaugeCreate(CUIBattleManager::spInstance->unk7C,
-                                  reinterpret_cast<CProcess*>(CUIBattleManager::spInstance->unk58));
+                                  (CScn*)CUIBattleManager::spInstance->unk58);
                 if (retCreate87694 != NULL) {
                     inst = CUIBattleManager::spInstance;
                     i = 0;

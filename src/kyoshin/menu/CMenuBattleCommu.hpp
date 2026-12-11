@@ -7,9 +7,13 @@
 #include "kyoshin/CUICfManager_Res.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp" // MapFx_ResolveOwner owner declaration
 
+#include "kyoshin/CUIBattleManager.hpp"
+#include "monolib/work/IWorkEvent.hpp"
+#include "monolib/scn/IScnRender.hpp"
+#include "monolib/lib/UnkClass_8045F564.hpp"
+
 class CScn;
 class CProcess;
-class IScnRender;
 
 namespace nw4r {
 namespace lyt {
@@ -104,49 +108,21 @@ struct CBattleCommuPlayer {
 };
 
 /*
- * Battle commu menu screen process (singleton, built by the
- * __ct__CMenuBattleCommu factory).
- *
- * Manual CProcess-style layout (NOT a C++ subclass - the vtable is stored at
- * +0x10 by the factory; novtable so MWCC never writes the +0x00 compiler
- * vptr):
- *   0x00  compiler vptr (never written; novtable)
- *   0x04  CDoubleListNode
- *   0x10  CProcess vtable (temp lbl_eu_8052C1C0, then composite
- *         lbl_eu_80533638)
- *   0x3C  null pointer-to-member-function triple (2x)
- *   0x54/0x55  state bytes
- *   0x58  IWorkEvent dispatch vtable slot (lbl_eu_80533638 + 0x24)
- *   0x5C  IScnRender dispatch vtable slot (lbl_eu_80533638 + 0xac)
- *   0x60  owning CScn (stored by factory, used by Term removeRenderCB)
- *   0x64  UnkClass_8045F564 scratch region (0x10)
- *   0x74  layout/task object (created in Init, deleted in Term)
- *   0x78..0x8C  nw4r animation layers (created in Init)
- *   0x90  state word (init 0)
- *   size 0x94
+ * Battle commu menu screen process (singleton, built by
+ * battleCommuCreateRegister). Retail vtable lbl_eu_80533638: CTTask<IUIBattle>
+ * primary, IWorkEvent@0x58, IScnRender@0x5C. Size 0x94.
  */
-class __declspec(novtable) CMenuBattleCommu {
+class CMenuBattleCommu : public IUIBattle, public IWorkEvent, public IScnRender {
 public:
-    CMenuBattleCommu();
+    CMenuBattleCommu(CScn* scene);
     virtual ~CMenuBattleCommu();
-    void Init();
-    void Term();
-    void Move();
-    void cbRenderBefore(CScn* scene);
+    virtual void Init();
+    virtual void Term();
+    virtual void Move();
+    virtual void cbRenderBefore(CScn* scene);
 
-    // 0x04-0x0F: CDoubleListNode
-    u8 _04[0x10 - 0x04];            // 0x04..0x0F
-    u32 mVtable10;                  // 0x10: CProcess vtable (set in factory)
-    u8 _14[0x3C - 0x14];            // 0x14..0x3B: rest of CProcess
-    u32 mPtMf3C[3];                 // 0x3C..0x47: null PMF copy
-    u32 mPtMf48[3];                 // 0x48..0x53: null PMF copy
-    u8 mField54;                    // 0x54
-    u8 mField55;                    // 0x55
-    u8 _56[0x58 - 0x56];            // 0x56..0x57
-    u32 mWorkEventVt;               // 0x58: IWorkEvent dispatch vtable slot
-    u32 mScnRenderVt;               // 0x5C: IScnRender dispatch vtable slot
     CScn* mScene;                   // 0x60: owning scene
-    u8 mMemRegion[0x10];            // 0x64: UnkClass_8045F564 storage
+    UnkClass_8045F564 mMemRegion;   // 0x64: MEM2 layout region
     CMenuBattleCommuLayout* mField74; // 0x74: layout object (deleted in Term)
     nw4r::lyt::AnimTransform* mField78;  // 0x78: animation layer
     nw4r::lyt::AnimTransform* mField7C;  // 0x7C: animation layer
@@ -183,8 +159,6 @@ CBattleCommuFontObj* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(u32 arg);
 // Global data imports (MWCC does not mangle global-scope data names).
 extern CMenuBattleCommu* spMenuBattleCommuInstance;   // singleton instance pointer (.sbss)
 extern u32 __ptmf_null[3];                  // null pointer-to-member-function
-extern char lbl_eu_8052C1C0[];              // temp CProcess vtable
-extern char lbl_eu_80533638[];              // CMenuBattleCommu composite vtable
 extern u32 gmPauseFlags;                 // global state flags (bit 21 = event busy)
 
 // UI sound effect cue (mangles to playUISound__FUl).

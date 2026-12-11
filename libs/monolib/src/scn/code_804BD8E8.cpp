@@ -49,7 +49,7 @@ void segVolumePass(void* state, const void* a1, const void* a2,
                    u32 a3, u32 a4, u32 a5);
 void updownRayPass(void* state, const void* pos, u32 filterA,
                    u32 mode, u32 flag);
-void updownRayFlag(char* state);
+void updownRayFlag(char* state, const ml::CVec3* pos, u32 filterA, u32 mode, f32 rayLen, f32 yBound);
 void ScnEnvLgt_noopF59C(void* obj, void* other);
 
 void scanVertQuery(void* state, void* a1, void* a2, void* a3, void* a4,
@@ -323,10 +323,11 @@ void ScnRes_Notify4Word_E3E0(u32 a1, u32 a2, u32 a3, u32 a4) {
 
 // Run the mover ray pass variant, then project the tracked position when
 // any resource entry is active.
-s32 ScnRes_MoverRayProject(void* a1) {
-    updownRayFlag(lbl_eu_8065F32C);
+s32 ScnRes_MoverRayProject(ml::CVec3* out, const ml::CVec3* pos, u32 filter, u32 mode, f32 rayLen,
+                            f32 yBound) {
+    updownRayFlag(lbl_eu_8065F32C, pos, filter, mode, rayLen, yBound);
     if (lbl_eu_80665988 != 0) {
-        return ScnRes_ProjectTracked((ml::CVec3*)a1);
+        return ScnRes_ProjectTracked(out);
     }
     return 0;
 }
@@ -955,5 +956,5 @@ u32 lbl_eu_80665988;
 u32 lbl_eu_8066598C;
 u32 lbl_eu_80665990;
 u32 lbl_eu_80665994;
-u32 lbl_eu_80665998;
+u32 sScnEnvLgtFalloffIdx;
 u32 lbl_eu_8066599C;

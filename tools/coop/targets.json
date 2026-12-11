@@ -535185,7 +535185,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "ScnRes_MoverRayProject",
-      "symbol": "ScnRes_MoverRayProject__FPv",
+      "symbol": "ScnRes_MoverRayProject__FPQ22ml5CVec3PCQ22ml5CVec3UlUlff",
       "address": "0x804C2564",
       "size": "0x50",
       "unit": "monolib/src/scn/code_804BD8E8",

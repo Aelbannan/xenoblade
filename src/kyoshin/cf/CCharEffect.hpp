@@ -165,7 +165,9 @@ struct CCharEffectData {
 // Manager/owner object view (CfObjectMove-derived) for the two offsets this
 // unit touches: effect data source at +0x98 and a data holder at +0xC4.
 struct CCharEffectMgr {
-    u8 pad_00[0x98];
+    u8 pad_00[0x70];
+    u32 field_70;           // 0x70  packed resource token (Tok_Unpack)
+    u8 pad_74[0x98 - 0x74];
     void* field_98;         // 0x98
     u8 pad_9C[0xC4 - 0x9C];
     u8* field_C4;           // 0xC4

@@ -35,9 +35,9 @@ public:
     // 8 nw4r::g3d::LightObj objects (0x44 bytes each).
     nw4r::g3d::LightObj mLightObjs[8];
     // Directional color base (vec3 at 0x420, defaults to 0).
-    f32 mDirColorBase2[3]; // 0x420
+    ml::CVec3 mDirColorBase2; // 0x420
     // Directional color multiplier (vec3 at 0x42C, defaults to 1).
-    f32 mDirColorMul[3]; // 0x42C
+    ml::CVec3 mDirColorMul; // 0x42C
     // Ambient color base (vec3 at 0x438).
     f32 mAmbColorBase[3]; // 0x438
     // Ambient multiplier (vec3 at 0x444).
@@ -103,7 +103,7 @@ extern "C" void ScnEnvLgt_ApplyFalloff(CScnEnvLgtData* self);
 // the relevant control bits. The interpolation path lerps mAmbMul
 // toward mDirColorMul at rate mLerpSpeed, updating mLerpT. 'vec' is a
 // directional color sample consumed when bit 6 of mFlags is set.
-extern "C" void scnVlUpdateShape(CScnEnvLgtData* self, const ml::CVec3* vec, int mode, int reset);
+extern "C" void scnVlUpdateShape(CScnEnvLgtData* self, const ml::CVec3* vec, int mode, int reset, f32 height);
 
 
 // Sets bit 0x80 of mFlags when 'enable' is non-zero, and clears bit 0x100

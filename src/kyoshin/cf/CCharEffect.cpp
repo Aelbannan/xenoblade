@@ -48,7 +48,32 @@ cf::CCharEffect::CCharEffect() {
     memset(mEffects2, 0, 0xb0);
 }
 
-void CharEffInit(){}
+// Binds the manager / battle object, clears every per-slot table (slot ids to
+// -1) and latches flag 4 when the manager's resource token is a 4/7/1/1..6 one.
+// The params stay untyped (shared C import decl in CfObjectImplPc.hpp); typed
+// locals reorder the callee-saved registers, so each use casts.
+extern "C" void CharEffInit(void* effect, void* manager, void* battleObj) {
+    static_cast<CCharEffect*>(effect)->mManager = manager;
+    static_cast<CCharEffect*>(effect)->mBattleObj = static_cast<cf::CCharEffectBattleObj*>(battleObj);
+    gmScene->getAllocHandle();
+    memset(&static_cast<CCharEffect*>(effect)->mSlots[1], 0, 0xb0);
+    memset(static_cast<CCharEffect*>(effect)->mSlots2, 0, 0xb0);
+    memset(static_cast<CCharEffect*>(effect)->mSlotList2, 0, 0x20);
+    memset(static_cast<CCharEffect*>(effect)->pad_2EC, 0, 0x10);
+    memset(static_cast<CCharEffect*>(effect)->mField_214, 0, 0x58);
+    memset(static_cast<CCharEffect*>(effect)->mField_26E, 0, 0x2c);
+    for (int i = 0; i < 44; i++) {
+        static_cast<CCharEffect*>(effect)->mField_164[i] = -1;
+        static_cast<CCharEffect*>(effect)->mField_1BC[i] = -1;
+    }
+    if (manager != NULL) {
+        u32 a, b, c, d;
+        Tok_Unpack(static_cast<CCharEffectMgr*>(manager)->field_70, &a, &b, &c, &d);
+        if (a == 4 && b == 7 && c == 1 && d >= 1 && d <= 6) {
+            static_cast<CCharEffect*>(effect)->mFlags |= 4;
+        }
+    }
+}
 
 // CharEffSetPointEnabled: walk the 44 effect slots (mSlots[1..44]) and forward a
 // value to each non-NULL slot via cf::CfObject slot 0x158

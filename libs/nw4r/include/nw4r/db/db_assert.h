@@ -15,6 +15,12 @@ namespace nw4r
 
         #define NW4R_WARNING(...) nw4r::db::Warning(__FILE__, __LINE__, __VA_ARGS__)
         #define NW4R_PANIC(...) nw4r::db::Panic(__FILE__, __LINE__, __VA_ARGS__)
+        // Release libraries (nw4r, SDK) are built with NDEBUG: the header
+        // asserts compile out there, while game code keeps them inlined.
+        #ifdef NDEBUG
+        #define NW4R_DB_ASSERT(exp, ...) ((void)0)
+        #define NW4R_DB_ASSERT_WARN(exp, ...) ((void)0)
+        #else
         #define NW4R_DB_ASSERT(exp, ...) \
             if(!(exp))                \
             nw4r::db::Panic(__FILE__, __LINE__, __VA_ARGS__)
@@ -22,6 +28,7 @@ namespace nw4r
         #define NW4R_DB_ASSERT_WARN(exp, ...) \
             if(!(exp))                \
             nw4r::db::Warning(__FILE__, __LINE__, __VA_ARGS__)
+        #endif
 
         // Release libraries (nw4r, SDK) are built with NDEBUG; game code is not.
         #ifdef NDEBUG

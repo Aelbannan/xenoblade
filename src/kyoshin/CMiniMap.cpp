@@ -1889,6 +1889,17 @@ void MiniMapUpdateSubobject(CMiniMap* self) {
 // four-state machine on mField8D4 (0 off / 1 fade-in / 2 active / 3 fade-out)
 // that arms the clock+minimap animations, followed by the clock layout state
 // machine (mClock.field_0x18) that advances the clock hand to the game time.
+// Snap the clock hand animation to the current play time.
+static inline void SyncClockHand(CMMClock& clock) {
+    u16 a = 0;
+    u16 b = 0;
+    CfT_GetPlayClock(&a, &b);
+    f32 frame = sClockFrameStep * (f32)(a * 60 + b) + sClockFrameBase;
+    f32 maxF = (f32)((u16)clock.mAnimTrans1->GetFrameSize());
+    if (frame > maxF) frame -= maxF;
+    clock.mAnimTrans1->SetFrame(frame);
+}
+
 void CMenuMiniMap2::Move() {
     // Gate chain: game is rendering, no menu overlay, no cutscene - two
     // short-circuit OR guards so MWCC emits the retail branch alternation
@@ -1912,13 +1923,12 @@ void CMenuMiniMap2::Move() {
         mClock.field_0x19 = 0;
         mMiniMap.field_0x18 = 1;
         mMiniMap.field_0x19 = 0;
-        // Short-circuit && so MWCC branches past the res-merge copy on the
-        // cached-resource path (retail: bne merge; fetch; beq exit; mr).
-        if (res == 0 &&
-            (res = (u8*)mMiniMap.mAccessor->GetResource(0x74696D67,
-                                                        "mf00_com00_dmy.tpl",
-                                                        0)) == 0)
-            break;
+        if (res == 0) {
+            u8* fetched = (u8*)mMiniMap.mAccessor->GetResource(0x74696D67,
+                                                       "mf00_com00_dmy.tpl", 0);
+            if (fetched == 0) break;
+            res = fetched;
+        }
         PaneSetTexPaletteByName(mMiniMap.mLayout0C, "pic_map", (TPLPalette*)res);
         break;
     }
@@ -1967,37 +1977,19 @@ void CMenuMiniMap2::Move() {
     if (mClock.mLayout != 0) {
         switch (mClock.field_0x18) {
         case 1: {
-            u16 a;
-            u16 b;
             if (advanceAnimTransform(mClock.mAnimTrans0, 1.0f) != 0) {
                 mClock.field_0x18 = 2;
                 mClock.field_0x19 = 1;
                 mClock.mLayout->SetAnimationEnable(mClock.mAnimTrans0, 0);
                 mClock.mLayout->SetAnimationEnable(mClock.mAnimTrans1, 1);
                 mClock.mLayout->Animate(0);
-                a = 0;
-                b = 0;
-                CfT_GetPlayClock(&a, &b);
-                f32 frame =
-                    sClockFrameStep * (f32)(a * 60 + b) + sClockFrameBase;
-                f32 maxF = (f32)((u16)mClock.mAnimTrans1->GetFrameSize());
-                if (frame > maxF) frame -= maxF;
-                mClock.mAnimTrans1->SetFrame(frame);
+                SyncClockHand(mClock);
             }
             break;
         }
-        case 2: {
-            u16 a;
-            u16 b;
-            a = 0;
-            b = 0;
-            CfT_GetPlayClock(&a, &b);
-            f32 frame = sClockFrameStep * (f32)(a * 60 + b) + sClockFrameBase;
-            f32 maxF = (f32)((u16)mClock.mAnimTrans1->GetFrameSize());
-            if (frame > maxF) frame -= maxF;
-            mClock.mAnimTrans1->SetFrame(frame);
+        case 2:
+            SyncClockHand(mClock);
             break;
-        }
         case 3:
             if (AnimRewindFrame(mClock.mAnimTrans0, 1.0f) != 0) {
                 mClock.field_0x18 = 0;

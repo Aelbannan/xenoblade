@@ -1172,13 +1172,13 @@ bool cf::CActParamAnimGame::startMoveGate(u32 type, u32 state) {
     cf::CActParamAnimGame* self = reinterpret_cast<cf::CActParamAnimGame*>(this);
     if (state == 0) {
         if (probeGroundAt(this)) {
-            field530 = (field530 | 4) & ~0x100;
+            field530 = (field530 | 4) & 0xFEFF;
             ((void (*)(void*, u32))startAnimDual)(this, type);
             return true;
         }
     } else if (state == 1) {
         if (refineHitNorm(this)) {
-            field530 = (field530 | 8) & ~0x100;
+            field530 = (field530 | 8) & 0xFEFF;
             if (((cf::CBattleState*)self->owner08)->CObjectParam_getParamPtr() == 0 && isSpeedBelow(this) == 0) {
                 field530 |= 0x200;
             }

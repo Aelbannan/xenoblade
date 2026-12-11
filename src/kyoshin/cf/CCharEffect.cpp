@@ -320,8 +320,8 @@ void CharEffRemoveByPtr(CCharEffect* self, void* p) {
     }
 }
 
-bool CharEffIsSlotOccupied(unsigned int* param1, int param2) {
-    return param1[param2 + 1] != 0;
+bool CharEffIsSlotOccupied(cf::CCharEffect* self, int idx) {
+    return self->mEffects[idx] != 0;
 }
 
 // CharEffApplyToTarget: apply an effect to a target object. Resolves the effect

@@ -212,7 +212,10 @@ extern "C" void CharEffSetSlotFloat(void* self, float value);
 // Retail CfObjectModel_UnkVirtualFunc18 / CfObjectMove_isEffectSlotUsed
 // forward the +0x38 sub-object's vtable +0xE4 query result leftover in r3
 // plus the incoming r4 (same scheme as the CharEffSetSlotBit family above).
-bool CharEffIsSlotOccupied(unsigned int* param1, int param2);
+namespace cf {
+class CCharEffect;
+}
+bool CharEffIsSlotOccupied(cf::CCharEffect* self, int idx);
 // CCharEffect slot-detach helper (defined in kyoshin/cf/CCharEffect.cpp
 // with (CCharEffect*, CCharEffectvtable*); CCharEffect.hpp is not
 // included here, so the canonical typed form is not visible). C linkage

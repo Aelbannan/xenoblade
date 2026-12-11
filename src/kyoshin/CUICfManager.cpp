@@ -1508,9 +1508,7 @@ extern "C" int CUICfManager_tryResetFreeSlot(u8* base) {
     } else if (hasQuestWindow() != 0) {
         flag = 1;
     } else {
-        // Branchless booleanize of the last gate (neg/or/srwi in retail).
-        u32 v = reinterpret_cast<u32>(SysWinGetSingleton());
-        flag = (-v | v) >> 31;
+        flag = SysWinGetSingleton() != 0;
     }
     if (flag != 0) {
         flag = 1;
@@ -1679,9 +1677,7 @@ int CUICfManager_claimFreeSlotByIds(u8* base, u16 a1, u16 a2, u16 a3, u16 a4, u1
     } else if (hasQuestWindow() != 0) {
         gateBusy = 1;
     } else {
-        // Branchless booleanize of the last gate (retail: neg/or/srwi).
-        u32 v = reinterpret_cast<u32>(SysWinGetSingleton());
-        gateBusy = (-v | v) >> 31;
+        gateBusy = SysWinGetSingleton() != 0;
     }
     if (gateBusy != 0) {
         flag = 1;

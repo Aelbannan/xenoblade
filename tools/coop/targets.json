@@ -133201,7 +133201,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "CharEffIsSlotOccupied",
-      "symbol": "CharEffIsSlotOccupied__FPUii",
+      "symbol": "CharEffIsSlotOccupied__FPQ22cf11CCharEffecti",
       "address": "0x8015D364",
       "size": "0x1C",
       "unit": "kyoshin/cf/CCharEffect",

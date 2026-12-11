@@ -14,7 +14,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" (total lines) | 6936 |
 | extern "C" declarations (non-lbl_*, imports) | 2878 |
 | extern "C" definitions (forced names) | 1652 |
-| `self`/register-style params | 8041 |
+| `self`/register-style params | 8042 |
 | `void*` (params + locals) | 5961 |
 | raw pointer offset arithmetic | 1475 |
 | deref-through-cast arithmetic | 291 |
@@ -444,7 +444,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/CActParamAnimGame.cpp | 36 | 1 | 62 | 13 | 6 | 4 | 0 | 0 | 21 | 0 | 0 | 0 | 6 | 0 |
 | src/kyoshin/cf/CArtsParam.cpp | 2 | 8 | 12 | 30 | 14 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 19 | 3 |
 | src/kyoshin/cf/CBattleManager.cpp | 76 | 8 | 277 | 301 | 122 | 43 | 0 | 0 | 130 | 0 | 0 | 0 | 123 | 11 |
-| src/kyoshin/cf/CCharEffect.cpp | 1 | 2 | 13 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CCharEffect.cpp | 1 | 2 | 14 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CCharEffectEne.cpp | 1 | 0 | 5 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
 | src/kyoshin/cf/CHelpListHolder.cpp | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CHelpManager.cpp | 0 | 3 | 8 | 34 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -3853,7 +3853,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
   "schedule_pragma": 0,
-  "self_params": 13,
+  "self_params": 14,
   "void_ptr": 2
  },
  "src/kyoshin/cf/CCharEffectEne.cpp": {

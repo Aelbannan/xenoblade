@@ -2008,9 +2008,7 @@ extern "C" int cfCam_getBit9_04(void* self) { return (*reinterpret_cast<u32*>(re
 // CfGameManager::isGlobalCamFlagSet: flag-bit probe.  Retail codegen is the branchless idiom
 // r0 = flag; r3 = r0 & mask; r3 = -r3; r0 = r0 | r3; return r0 & 1.
 bool cf::CfGameManager::isGlobalCamFlagSet(int mask) {
-    unsigned int flag = gmGameFlags;
-    unsigned int x = flag & (unsigned int)mask;
-    return ((((unsigned int)-(int)x | x) >> 31) & 1) != 0;
+    return (gmGameFlags & mask) != 0;
 }
 
 
@@ -2305,9 +2303,7 @@ int cfCam_selectCamTarget(cf::CfCamFollow* self, void* arg, float* out1, float* 
 // cfCam_testGlobalE24: flag-bit probe on gmGameFlags with a fixed mask.
 // Branchless idiom: r0 = flag; r3 = r0 & mask; r3 = -r3; r0 = r0 | r3; return r0 & 1.
 extern "C" bool cfCam_testGlobalE24() {
-    unsigned int flag = gmGameFlags;
-    unsigned int x = flag & 0xAFA40000u;
-    return ((((unsigned int)-(int)x | x) >> 31) & 1) != 0;
+    return (gmGameFlags & 0xAFA40000) != 0;
 }
 // cfCam_syncFollowSnapshot: follow-cam state snapshot/restore driver. With the 0x40
 // flag: claim 0x20, clear 0x40, chain-copy the position vec3 slots from

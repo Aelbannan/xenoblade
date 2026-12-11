@@ -74,11 +74,7 @@ int isReloadInUse(const cf::CfResReloadImpl* self) {
             }
         }
     }
-    // Tail: normalized (>= 3) test. NOTE (open item): retail colors the
-    // shift term into r0 and emits li r3,3 + orc for the or-term; every
-    // source shape tried converges to li r0,-4 + or with opposite colors.
-    u16 tv = self->field_08;
-    return (int)(((tv | 0xFFFFFFFCu) - ((tv - 3u) >> 1)) >> 31);
+    return 3 <= self->field_08;
 }
 
 // FULL_MATCH: vtable slot 6 - returns constant resource type identifier
@@ -238,9 +234,7 @@ extern "C" int tryResolveReloadSlot30(cf::CfResReloadImpl* self, int arg2) {
         p = 4;
     }
     int ret = CfRes_tryResolveType0(v, arg2, p);
-    // retail computes the != 0 test as a 0/1 value (neg/or/rlwinm) once and
-    // reuses it for the branch and the return value.
-    int ok = (u32)(-ret | ret) >> 31;
+    int ok = ret != 0;
     if (ok) {
         self->field_00->field_6C |= 0x30;
     }
@@ -257,9 +251,7 @@ extern "C" int tryResolveReloadSlot10(cf::CfResReloadImpl* self, int arg2) {
         p = 3;
     }
     int ret = CfRes_tryResolveType0(v, arg2, p);
-    // retail computes the != 0 test as a 0/1 value (neg/or/srwi) once and
-    // reuses it for the branch and the return value.
-    int ok = (u32)(-ret | ret) >> 31;
+    int ok = ret != 0;
     if (ok) {
         self->field_00->field_6C |= 0x10;
     }

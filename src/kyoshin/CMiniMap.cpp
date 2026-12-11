@@ -2158,8 +2158,7 @@ CMenuMiniMap2* CMenuMiniMap2::create(CProcess* parent, CScn* scene) {
 
 extern u32 spMiniMap2;
 s32 MiniMapHasGlobalData() {
-    u32 v = spMiniMap2;
-    return ((-v) | v) >> 31;
+    return spMiniMap2 != 0;
 }
 
 void MiniMapResetLayoutAnims(void) {

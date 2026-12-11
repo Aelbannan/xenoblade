@@ -420,7 +420,7 @@ if (cond == 0 && this->CfObject_checkSubReady() != 0 && effReady != 0 && scaleHi
                     pointEnable = 1;
                 }
                 int q = ((cf::CfSubObj38Slots*)this->mSubObj38)->getCharEffect();
-                CharEffSetPointEnabled((CCharEffect*)q, pointEnable);
+                CharEffSetPointEnabled((::CCharEffect*)q, pointEnable);
             }
         }
     }
@@ -496,7 +496,7 @@ void cf::CfObjectMove::CfObjectModel_releaseModelSub() {
     if (sub != 0 && this->mFieldC0 != 0) {
         if (((cf::CfSubObj38Slots*)sub)->getCharEffect() != 0) {
             int r = ((cf::CfSubObj38Slots*)this->mSubObj38)->getCharEffect();
-            CharEffDetachBySubId((CCharEffect*)r, (CScnItemModel*)this->mSubObj98);
+            CharEffDetachBySubId((::CCharEffect*)r, (CScnItemModel*)this->mSubObj98);
         }
     }
     this->CfObjectModel::CfObjectModel_UnkVirtualFunc1();
@@ -1968,7 +1968,7 @@ void cf::CfObjectMove::CfObjectMove_attachEffectSlot(u32 a, u32 b, u32 c, u32 d,
             int r = ((cf::CfSubObj38Slots*)mSubObj38)->getCharEffect();
             // c is widened here so the int->short conversion emits the retail
             // extsh at the call site (MWCC defers it after the plain moves).
-CharEffRegisterSlot((CCharEffect*)r, a, (CCharEffectSlot*)b, (u16)(s16)c, (u16)d, (u8)e);
+CharEffRegisterSlot((::CCharEffect*)r, a, (CCharEffectSlot*)b, (u16)(s16)c, (u16)d, (u8)e);
         }
     }
 }
@@ -1987,7 +1987,7 @@ void cf::CfObjectMove::CfObjectMove_setEffectSlotBit(u32 arg) {
     if (sub != 0) {
         if (((cf::CfSubObj38Slots*)sub)->getCharEffect() != 0) {
             int r = ((cf::CfSubObj38Slots*)mSubObj38)->getCharEffect();
-            CharEffSetSlotBit((CCharEffect*)r, arg);
+            CharEffSetSlotBit((::CCharEffect*)r, arg);
         }
     }
 }
@@ -2000,7 +2000,7 @@ void cf::CfObjectMove::CfObjectMove_transferSlotBits(u32 arg) {
     if (sub != 0) {
         if (((cf::CfSubObj38Slots*)sub)->getCharEffect() != 0) {
             int r = ((cf::CfSubObj38Slots*)mSubObj38)->getCharEffect();
-            CharEffMoveBit((CCharEffect*)r, arg);
+            CharEffMoveBit((::CCharEffect*)r, arg);
         }
     }
 }
@@ -2015,7 +2015,7 @@ void cf::CfObjectMove::CfObjectMove_flushEffectSlots() {
     cf::CfObject* sub = (cf::CfObject*)mSubObj38;
     if (sub != 0) {
         if (((cf::CfSubObj38Slots*)sub)->getCharEffect() != 0) {
-            CharEffReleaseSlots0A10((CCharEffect*)((cf::CfSubObj38Slots*)mSubObj38)->getCharEffect());
+            CharEffReleaseSlots0A10((::CCharEffect*)((cf::CfSubObj38Slots*)mSubObj38)->getCharEffect());
         }
     }
 }
@@ -2042,7 +2042,7 @@ int cf::CfObjectMove::CfObjectMove_isEffectSlotUsed(u32 arg) {
     if (sub != 0) {
         if (((cf::CfSubObj38Slots*)sub)->getCharEffect() != 0) {
             int r = ((cf::CfSubObj38Slots*)mSubObj38)->getCharEffect();
-            return CharEffIsSlotOccupied((unsigned int*)r, arg);
+            return CharEffIsSlotOccupied((cf::CCharEffect*)r, arg);
         }
     }
     return 0;
@@ -2056,7 +2056,7 @@ void cf::CfObjectMove::CfObjectMove_signalEffectSlot(u32 arg) {
     if (sub != 0) {
         if (((cf::CfSubObj38Slots*)sub)->getCharEffect() != 0) {
             int r = ((cf::CfSubObj38Slots*)mSubObj38)->getCharEffect();
-            CharEffSetPointEnabled((CCharEffect*)r, arg);
+            CharEffSetPointEnabled((::CCharEffect*)r, arg);
         }
     }
 }
@@ -2077,7 +2077,7 @@ void cf::CfObjectMove::CfObjectModel_detachEffectSlot(void* arg) {
     if (sub != 0) {
         if (((cf::CfSubObj38Slots*)sub)->getCharEffect() != 0) {
             int r = ((cf::CfSubObj38Slots*)this->mSubObj38)->getCharEffect();
-            CharEffRemoveByPtr((CCharEffect*)r, (void*)arg);
+            CharEffRemoveByPtr((::CCharEffect*)r, (void*)arg);
         }
     }
 }
@@ -2310,7 +2310,7 @@ void cf::CfObjectMove::CfObjectMove_releaseSlotById(int index) {
             if (sub38 != 0) {
                 if (((cf::CfSubObj38Slots*)sub38)->getCharEffect() != 0) {
                     int q = ((cf::CfSubObj38Slots*)self->mSubObj38)->getCharEffect();
-                    CharEffDetachBySubId((CCharEffect*)q, (CScnItemModel*)self->mField6F8[index]);
+                    CharEffDetachBySubId((::CCharEffect*)q, (CScnItemModel*)self->mField6F8[index]);
                 }
             }
             Scn_IsAnimActiveOrNull((CScnItemModel*)self->mField6F8[index]);

@@ -6,12 +6,6 @@
 
 #include "monolib/util/CPathUtil.hpp"
 
-extern "C" {
-extern const u8 lbl_eu_805283B0[];
-extern char lbl_eu_80572C80[0x44];
-extern char lbl_eu_80661A40;
-}
-
 struct FormatEntry {
     u16 id;
     u8 formatType;
@@ -21,84 +15,73 @@ struct FormatEntry {
     const char* suffix;
 };
 
+extern "C" {
+extern FormatEntry sTokFormatTable[0x1F]; // token format table (.data)
+extern char lbl_eu_80572C80[0x44];
+extern char lbl_eu_80661A40;
+}
+
 static inline char* fixstr_buf(ml::FixStr<64>& buf) {
     return const_cast<char*>(buf.c_str());
 }
 
 void Tok_AppendTxt(ml::FixStr<64>& buf, int type, u32 arg1, u32 arg2, u32 arg3) {
-    char tmp[0x100];
-    memset(tmp, 0, sizeof(tmp));
+    char tmp[0x100] = "";
 
     switch (type) {
+    case 2:
+        sprintf(tmp, "%02d%02d%02d", arg1, arg2, arg3);
+        break;
     case 0:
-        sprintf(tmp, "%02d%02d%02d");
+        sprintf(tmp, "%03d", arg1);
+        break;
+    case 8:
+        sprintf(tmp, "%02d", arg1);
         break;
     case 1:
-        sprintf(tmp, "%03d");
-        break;
-    case 2:
-        sprintf(tmp, "%02d");
-        break;
-    case 3:
-    case 4:
-        sprintf(tmp, "%03d%03d");
+        sprintf(tmp, "%03d%03d", arg1, arg2);
         break;
     case 5:
         sprintf(tmp, "%03d%03d", arg2, arg3);
         break;
     case 6:
-        sprintf(tmp, "%02d%03d%03d");
+        sprintf(tmp, "%02d%03d%03d", arg1, arg2, arg3);
+        break;
+    case 3:
+        sprintf(tmp, "%02d%03d", arg1, arg2);
+        break;
+    case 4:
+        sprintf(tmp, "%02d%02d", arg1, arg2);
         break;
     case 7:
-        sprintf(tmp, "%02d%03d");
-        break;
-    default:
-        if ((type) == 8) {
-            sprintf(tmp, "%02d%02d");
+        if (arg3 == 0) {
+            sprintf(tmp, "%02d%02d", arg1, arg2);
         } else {
-            if (arg3 != 0) {
-                sprintf(tmp, "%02d%02d%02d");
-            } else {
-                sprintf(tmp, "%02d%02d");
-            }
+            sprintf(tmp, "%02d%02d%02d", arg1, arg2, arg3);
         }
         break;
     }
 
     buf += tmp;
 }
-
 int ParseDigitStr(const char* str, int digitCount, int* out) {
+    int result = 0;
     *out = 0;
-    if (str == nullptr) return 0;
-
-    switch (digitCount) {
-    case 1:
-        *out = str[0] - '0';
-        break;
-    case 2: {
-        int val = (str[0] - '0') * 10;
-        val += str[1] - '0';
-        *out = val;
-        break;
+    if (str != nullptr) {
+        result = 1;
+        if (digitCount == 1) {
+            *out = str[0] - '0';
+        } else if (digitCount == 2) {
+            *out = (str[0] - '0') * 10 + (str[1] - '0');
+        } else if (digitCount == 3) {
+            *out = (str[0] - '0') * 100 + (str[1] - '0') * 10 + (str[2] - '0');
+        } else if (digitCount == 4) {
+            *out = (str[0] - '0') * 1000 + (str[1] - '0') * 100 + (str[2] - '0') * 10 + (str[3] - '0');
+        } else {
+            result = 0;
+        }
     }
-    case 3: {
-        int val = (str[0] - '0') * 100;
-        val += (str[1] - '0') * 10;
-        val += str[2] - '0';
-        *out = val;
-        break;
-    }
-    case 4: {
-        int val = (str[0] - '0') * 1000;
-        val += (str[1] - '0') * 100;
-        val += (str[2] - '0') * 10;
-        val += str[3] - '0';
-        *out = val;
-        break;
-    }
-    }
-    return 1;
+    return result;
 }
 
 u32 Tok_Pack08(u32 a, u32 b) {
@@ -133,6 +116,7 @@ void Tok_Unpack(u32 packedToken, u32* outEntryId, u32* outParam1, u32* outParam2
 }
 
 int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag) {
+    int result = 0;
     buf.clear();
 
     if (packed == 0) return 0;
@@ -142,12 +126,11 @@ int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFla
     u32 field2 = (packed >> 10) & 0x3FF;
     u32 field3 = packed & 0x3FF;
 
-    const FormatEntry* entry = reinterpret_cast<const FormatEntry*>(lbl_eu_805283B0) + id;
+    const FormatEntry* entry = &sTokFormatTable[id];
     u32 idx = id;
 
-    int result = 0;
     while (idx < 0x1F) {
-        if (entry->id == id) {
+        if (id == entry->id) {
             if (prefixFlag != 0) {
                 buf = entry->template_;
             }
@@ -192,18 +175,12 @@ extern "C" ml::FixStr<64>* Tok_FormatRes(void* arg) {
 }
 
 u32 Tok_GetPrefix(const char* str) {
-    if (str == nullptr) return 0;
-
-    const u32* table = reinterpret_cast<const u32*>(lbl_eu_805283B0);
-    const FormatEntry* entry = reinterpret_cast<const FormatEntry*>(lbl_eu_805283B0) + 1;
-    for (int i = 0; i < 10; i++) {
-        if (str[0] == entry[0].name[0] && str[1] == entry[0].name[1])
-            return table[(entry[0].name[1] & 0xF0) / 4];
-        if (str[0] == entry[1].name[0] && str[1] == entry[1].name[1])
-            return table[(entry[1].name[1] & 0xF0) / 4];
-        if (str[0] == entry[2].name[0] && str[1] == entry[2].name[1])
-            return table[(entry[2].name[1] & 0xF0) / 4];
-        entry += 3;
+    if (str != nullptr) {
+        for (u32 i = 1; i < 0x1F; i++) {
+            if (str[0] == sTokFormatTable[i].name[0] && str[1] == sTokFormatTable[i].name[1]) {
+                return sTokFormatTable[i].id;
+            }
+        }
     }
     return 0;
 }
@@ -249,7 +226,7 @@ found_ext:
     u32 result = 0;
     u8 firstChar = (u8)nameBuf[0];
     u8 secondChar = (u8)nameBuf[1];
-    const FormatEntry* entry = reinterpret_cast<const FormatEntry*>(lbl_eu_805283B0) + 1;
+    const FormatEntry* entry = &sTokFormatTable[1];
     for (int i = 0; i < 0x1E; i++) {
         if ((u8)entry->name[0] == firstChar && (u8)entry->name[1] == secondChar) {
             u32 entryId = entry->id;

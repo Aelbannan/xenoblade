@@ -933,11 +933,13 @@ void* cf::CfObject::CfObject_getPosTriple() { return &mPos; }
 // Retail Fv spelling: the three floats arrive in f1..f3 and are stored to
 // +0x3C/0x40/0x44 in that order. Kept as the counted Fv stub until the retail
 // symbol can be renamed to the real (float, float, float) signature.
+// Retail stores x, z, y in that order.
 extern "C" void CfObject_setPosXYZ__Q22cf8CfObjectFv(cf::CfObject* self, float a, float b, float c) {
     self->mPos.x = a;
-    self->mPos.y = b;
     self->mPos.z = c;
+    self->mPos.y = b;
 }
+
 
 int cf::CfObject::CfObject_checkTargetState() { return 1; }
 

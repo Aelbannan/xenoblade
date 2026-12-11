@@ -14,6 +14,7 @@
 #include "kyoshin/TagProcCompareIds.hpp"
 #include "monolib/device/CDeviceFile.hpp"
 #include "monolib/work/IWorkEvent.hpp"
+#include "monolib/math/CVec3.hpp"
 
 struct CFileHandle;  // monolib/device/CFileHandle.hpp
 class CEventFile;    // monolib/work/CEventFile.hpp
@@ -501,9 +502,7 @@ struct UnkKizunaSelfCE00 {
     u8 _4C[0x68-0x4C];
     UnkKizunaSelf57D90 sub68;  // 0x68
     u8 _74[0x80-0x74];
-    u32 field80;               // 0x80
-    u32 field84;               // 0x84
-    u32 field88;               // 0x88
+    nw4r::math::VEC3 vec80;    // 0x80
 };
 
 // ---------------------------------------------------------------------------

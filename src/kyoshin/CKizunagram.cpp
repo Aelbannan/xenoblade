@@ -1893,23 +1893,17 @@ extern "C" void tickKizLine(UnkKizunaSelfC874* self) {
     }
 }
 
-// If the sub-state at +0x68 reports active, scale the stored int bit patterns
-// at +0x80..0x88 down by the constant and publish the results. The u32 words
-// are routed through a stack array so MWCC emits the retail lwz/stw/lfs
-// bit-cast round-trips for +0x88 without consuming its result.
+// If the sub-state at +0x68 reports active, publish the +0x80 vector's x/y
+// scaled down by 3 (and the divisor itself) into +0x40..+0x48.
+// Residual: retail interleaves the stack copy of +0x80 with the y divide
+// (y computed and stored first); ours copies, then divides x first.
 void publishKizScaledVals(UnkKizunaSelfCE00* self) {
     if (tickKizMarker(reinterpret_cast<UnkKizunaSelf5949C*>(&self->sub68)) != 0) {
-        u32 raw[3];
-        raw[0] = self->field80;
-        raw[1] = self->field84;
-        f32 denom = 3.0f;
-        // retail computes the +0x44 division before the dead +0x88 store
-        f32 v44 = *(f32*)&raw[1] / denom;
-        raw[2] = self->field88;   // dead store (never read) - retail keeps it
-        self->field48 = denom;
+        nw4r::math::VEC3 v = self->vec80;
+        self->field48 = 3.0f;
         self->field3A = 1;
-        self->field44 = v44;
-        self->field40 = *(f32*)&raw[0] / denom;
+        self->field44 = v.y / 3.0f;
+        self->field40 = v.x / 3.0f;
     }
 }
 

@@ -57,7 +57,6 @@ CTTask<CUIWindowManager::CTest>::~CTTask() {}
 CFlagBuffer sWindowFlagBuffer;
 
 extern "C" {
-cf::IFlagEvent* CtrlRemote_ResetSlotArrayObj(cf::IFlagEvent*);
 // MWCC rejects an explicit constructor call on this shim (10409), and a
 // qualified base-dtor call changes registers / adds an EH record, so both
 // pre-mangled C-ABI ctor/dtor imports remain here.
@@ -75,6 +74,7 @@ extern void* __dynamic_cast(void* obj, long offset, const void* srcType,
 extern const void* lbl_eu_80662170; // __dynamic_cast src typeinfo
 extern const void* __RTTI__9IUIWindow; // __dynamic_cast dst typeinfo
 }
+void CtrlRemote_ResetSlotArrayObj(void* obj);
 
 // Object type reached through the dynamic_cast in UIWin_ShowTalkWindow; only the
 // +0xAC show flag is written.

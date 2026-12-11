@@ -960,7 +960,7 @@ extern "C" void CtrlObjectParam_RefreshCharEntry(cf::CtrlObjectParamEntry* self,
             u32 vCE = getBdatStringColumnValue(bdat, &strBase[0xCE], self->field_00[0]);
             u32 vD5 = getBdatStringColumnValue(bdat, &strBase[0xD5], self->field_00[0]);
             MapItemStoreBytes567(&view->unk3358, (u8)vD5, (u8)vCE, (u8)vC6);
-            initItemNotch(&view->unk3358);
+            initItemNotch((CfMapItem*)&view->unk3358);
             u32 vDC = getBdatStringColumnValue(bdat, &strBase[0xDC], self->field_00[0]);
             if ((u8)vDC != 0) view->unk15F0 = 1;
             dispatchItemLoad(&self->mParam, 3);
@@ -1019,7 +1019,7 @@ extern "C" void CtrlObjectParam_RefreshCharEntry(cf::CtrlObjectParamEntry* self,
             u32 vCE = getBdatStringColumnValue(bdat, &strBase[0xCE], self->field_00[0]);
             u32 vD5 = getBdatStringColumnValue(bdat, &strBase[0xD5], self->field_00[0]);
             MapItemStoreBytes567(&view->unk3358, (u8)vD5, (u8)vCE, (u8)vC6);
-            initItemNotch(&view->unk3358);
+            initItemNotch((CfMapItem*)&view->unk3358);
             u32 vDC = getBdatStringColumnValue(bdat, &strBase[0xDC], self->field_00[0]);
             if ((u8)vDC != 0) view->unk15F0 = 1;
             CtrlObjectParam_RampEntryArtsLevel(reinterpret_cast<cf::CtrlObjectParamEntry*>(self),

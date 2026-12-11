@@ -8,6 +8,16 @@ class CException;
 
 //Device
 class CFileHandle;
+
+// File call mode passed to CFileHandle::call and CEventFile.
+enum CBM {
+    CBM_0,
+    CBM_1,
+    CBM_2,
+    CBM_3,
+    CBM_4,
+    CBM_5
+};
 class CDeviceFileJob;
 
 //Math

@@ -158,7 +158,7 @@ void cf::CfObjectImplEne::onBattleChange() {
         }
         if (*(float*)battleObj->bh34() > 0.0f) {
             if (testActorStatus(battleObj, &idD, 0x40000000) == 0) {
-                UIWin_BuildFlagBuf(1, battleObj->field_3F28, 0);
+                UIWin_BuildFlagBufRec(1, battleObj->field_3F28, 0);
                 dispatchItemLoad(battleObj, 0x40000000);
             }
         }

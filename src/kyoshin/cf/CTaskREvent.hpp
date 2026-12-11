@@ -327,7 +327,6 @@ extern "C" {
     extern "C" void __ct__Q22cf8CREvtMemFv(cf::CREvtMem* p);
     // IFlagEvent registration helper (mirror of CtrlRemote_ResetSlotArrayByIndex used by the
     // dtor; retail C-ABI name).
-    cf::IFlagEvent* CtrlRemote_ResetSlotArrayObj(cf::IFlagEvent* p);
     // Imports for evtStartSeqFromPath
     // Spawns the realtime-event task for `name` under `parent` and returns
     // its gate object (same signature as CTaskREvtSequence.hpp).
@@ -339,7 +338,6 @@ extern "C" {
 
     // (Class_80296898::getInstance() is declared in its own header.)
     bool TalkWin_IsActive_CD24();
-    void ScnCamDepthUp(CScnItemCamera* obj);
     // Imports for Move (CRI player state / frame timing / object lists)
 
     u32 isMoviePlaying__7CLibCriFv(CLibCri* self);
@@ -355,6 +353,8 @@ extern "C" {
     // (CDeviceFile::readFile is declared in CDeviceFile.hpp.)
     //
 }
+void CtrlRemote_ResetSlotArrayObj(void* obj);
+bool ScnCamDepthUp(CScnItemCamera* obj);
 u16 getReloadParam0();
 void CTaskGame_resetStream();
 int CTaskGame_playTimeGate();

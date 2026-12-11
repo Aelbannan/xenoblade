@@ -165,7 +165,7 @@ extern "C" void* Bdat_GetTable_AA34();                    // bdat refresh (paire
 // and notify the item system.
 extern "C" void CItemData_lookupOrAlloc(CItemExt* entry, u32 flags);
 extern "C" void CItem_thunkAllocRecord(u32 id, u32 flags);
-extern "C" void UIWin_BuildFlagBuf(u32 a, u32 id, u32 b);
+extern "C" void UIWin_BuildFlagBufRec(u32 a, u32 id, u32 b);
 // Slot-window name source used by GetItemMulti_HandlePad's A-press open (no args).
 // Cursor position + window selection helpers (pad-input handlers).
 // cursor visibility setter

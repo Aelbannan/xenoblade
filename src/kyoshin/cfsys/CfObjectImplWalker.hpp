@@ -907,7 +907,6 @@ void* CfObjectMove_getSelfIfActive(void* objParam);
 void CfObjectMove_relaySubB0Slot58(void* sub, u32 a, u32 b, u32 c); // 4-arg form (this TU passes st; def CfObjectMove.cpp takes void*)
 // Shop-exchange flag (CMenuItemExchange.cpp): bare retail symbol, so C linkage.
 // Defined in CMenuItemExchange.cpp (C++ linkage).
-u8 ItemEx_GetFlagByte();
 // Enum-list helpers: get__16CfEnumListHolderFv is the extern "C" void* form
 // from CVision.hpp / CtrlPc.hpp (already in scope); the rest are TU-local.
 void startEnumObjects(void* list, u32 type, u32 filter);
@@ -981,6 +980,7 @@ void* __ct__800FB044(void* list, f32 a, void* obj, int b);
 void* __ct__800FA9B4(void* list, void* obj, int b);
 
 }
+u8 ItemEx_GetFlagByte(); // CMenuItemExchange.cpp
 bool Scn_IsDefaultScale(class CScn* scene);
 
 // sdata2 literals referenced by this unit (global scope: not mangled).

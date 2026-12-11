@@ -749,7 +749,7 @@ struct E1B5C_Workspace {
 // (via the vision enum list or the 2x8 target-slot scan + chain handoff), then
 // re-runs the 16-slot fallback building per-target event workspaces.
 extern "C" void CChain_RegisterCombo(void*, void*);
-extern "C" void ChainTmr_CheckArts_D478(void*, void*);
+void ChainTmr_CheckArts_D478(cf::CChainState* self, cf::CChainBattleObj* obj);
 extern "C" void SysWinBuff_EmptyStubB24(void*, void*);
 extern "C" void CCharVoiceMan_HookBattleSlotVoice(void*, void*);
 void dispatchBattleMove(void*, void*, void*, void*);
@@ -5527,7 +5527,7 @@ scan2:
             }
             if (ok) {
                 CChain_RegisterCombo((u8*)&((cf::CBattleManager*)mgr)->mChain, actor);
-                ChainTmr_CheckArts_D478((u8*)&((cf::CBattleManager*)mgr)->unk20C8, actor);
+                ChainTmr_CheckArts_D478((cf::CChainState*)&((cf::CBattleManager*)mgr)->unk20C8, (cf::CChainBattleObj*)actor);
             }
             SysWinBuff_EmptyStubB24(&((cf::CBattleManager*)mgr)->mSuddenCommu.unk28, actor);
             CCharVoiceMan_HookBattleSlotVoice(actor, action);

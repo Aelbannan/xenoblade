@@ -58,8 +58,8 @@ int CfGimmick_CheckStateFlag2CC8(int v);
 
 // cf::CfGameManager::getQueuedFileEventCount() declared in CfGameManager.hpp.
 void* CItem_thunkAllocRecord(int v);
-int UIWin_BuildFlagBuf(int a, int b, int c, int d);
-void setInputMaskByAmount__Q22cf13CfGameManagerFv(u32 v, f32 amount);
+void UIWin_BuildFlagBufRec(u32 a, u32 b, u32 c);
+void setInputMaskByAmount__Q22cf13CfGameManagerFv(f32 amount);
 void hikariInitRecordTimers(u32 h);
 u32 hikariAddRecord(u8* a, u32* b, int c);
 // cf::CfGameManager::getPlayer(int) declared in CfGameManager.hpp.
@@ -739,7 +739,8 @@ void CfMapItemManager::tryPickupMapItem() {
             rec->field_18 = (rec->field_18 & 0xFFFF) & ~0x2000;
         }
     }
-    setInputMaskByAmount__Q22cf13CfGameManagerFv(UIWin_BuildFlagBuf(2, kind, 0, 0), 6.0f);
+    UIWin_BuildFlagBufRec(2, kind, 0);
+    setInputMaskByAmount__Q22cf13CfGameManagerFv(6.0f);
 }
 
 // cf::CfValueItemManager +0x0C override: an event is always active.

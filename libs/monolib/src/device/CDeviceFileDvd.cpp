@@ -156,15 +156,6 @@ void CDeviceFileDvd::isRequestFile(const char* pPath) {
 // Local views of the resource/event classes used by CFileHandle. Declared
 // here (exact retail names/signatures) so the calls resolve to the retail
 // mangled symbols without pulling in their full headers.
-enum CBM {
-    CBM_0,
-    CBM_1,
-    CBM_2,
-    CBM_3,
-    CBM_4,
-    CBM_5
-};
-
 // KEEP: owner-side copy of ::CEventFile (canonical layout in
 // monolib/work/CEventFile.hpp). This TU keeps private CBM/CFileHandle copies
 // that conflict with the monolib headers, and it needs the CBM ctor.

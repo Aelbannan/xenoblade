@@ -332,7 +332,7 @@ struct CColiScan {
     s32 field_0x74;       // 0x74
 };
 
-void ColiQueryBoxBvh(CColiScan* self, const Vec* a, const Vec* b);
+extern "C" void ColiQueryBoxBvh(CColiScan* self, const Vec* a, const Vec* b);
 // C linkage so the bl relocs carry the retail plain symbol names.
 bool Coli_PointInSlab(const Vec3* a, const Vec3* b);
 bool Coli_PointInBox(const Vec3* a, const Vec3* b);
@@ -342,7 +342,7 @@ void resolveHitFwd(CColiSrc* a, CColiMover* b);
 void resolveHitBwd(CColiSrc* a, CColiMover* b);
 
 // Sibling-unit helpers (global scope: MWCC emits C names).
-u32 Coli_CheckFlag(CColiMoverState* self);
+extern "C" u32 Coli_CheckFlag(CColiMoverState* self);
 void ColiQuerySphere(CColiMoverState* self, const Vec* src, u32 idx, f32 radius);
 void ColiQuerySegmentSweep(CColiMoverState* self, CColiMgr* mgr, const Vec* src, u32 idx);
 void ColiQueryBoxPt(CColiMoverState* self, const Vec* src, u32 idx, f32 radius);

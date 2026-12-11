@@ -183,7 +183,6 @@ u32 bdatPcPartsRes(u32, s16, u32, u32);
 
 int Bdat_GetMaxRow_B1EC(void*);
 extern "C" void CItem_initSlot(void* self, u32 family, u32 row, u16 kind);
-void crystalListResetAnim4Play(void*);
 // OnFileEvent constructor/helper imports (retail reloc names)
 void __ct__16CMCCylinderGaugeFPQ34nw4r3lyt19ArcResourceAccessor(void*, nw4r::lyt::ArcResourceAccessor*);
 void __ct__17CMCCrystalSupportFPQ34nw4r3lyt19ArcResourceAccessor(void*, nw4r::lyt::ArcResourceAccessor*);
@@ -243,6 +242,7 @@ void __dt__14CMCCrystalListFv(void*, int);
 void __dt__16CMCCylinderGaugeFv(void*, int);
 void __dt__17UnkClass_8045F564Fv(void*, int);
 }
+void crystalListResetAnim4Play(CMCCrystalList* self);
 int isFinished(void* effect); // CMCEffStart.cpp (C++ linkage)
 void MakeCrystal_SpawnCrystalItem(void*, int, u8);
 int CfRes_isGridLoadIdle();
@@ -2521,7 +2521,7 @@ void MakeCrystal_AppendItemSteps(void* selfp)
     reinterpret_cast<CMCCrystalParamTable*>(entries)->refreshCount();
     MakeCrystal_ResetSlotList(reinterpret_cast<CModelDispMakeCrystal*>(selfp), 0);
     reinterpret_cast<CScrollBar*>(base + 0xe38)->UpdateThumb(8, entries[0]);
-    crystalListResetAnim4Play(base + 0xc18);
+    crystalListResetAnim4Play((CMCCrystalList*)(base + 0xc18));
 }
 
 // Retail 0x802225D4: teardown of the make-crystal UI state. Waits for the

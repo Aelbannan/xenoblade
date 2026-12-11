@@ -417,7 +417,6 @@ CfEnumActor* func_800BBC0C(CfEnumObject*);
 int isSpeedAbove(CfEnumActorAux*);
 
 CfEnumObject* CollObjHasFlag64Bit15(CfEnumObject*);
-CfEnumObject* Selector_GetInstance();
 CfEnumObject* findObjectById__Fi(int);
 CfEnumObject* getPlayer__Q22cf13CfGameManagerFi(int);
 // In-TU definition later (list-rebuild partner check); C-linkage so the
@@ -429,6 +428,8 @@ void* Scn_SetCamIndex(void* scene, int flag);    // scene view frame
 int CamMan_ProjectToScreen(void* out, void* pose, void* pos); // view-space transform
 int ColiCheckStateGate(void* self, void* a, void* b); // aux cone probe (two vecs)
 }
+
+CfEnumObject* Selector_GetInstance();
 int probePartnerSegment(cf::CfObjEnumList* list, CfEnumActor* aux,
 ml::CVec3* spot);
 CfEnumObject* resetMgrReslist();

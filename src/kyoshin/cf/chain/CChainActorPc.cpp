@@ -130,7 +130,7 @@ void CChainActorPc::detach() {
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 extern u8* getListB28();
-extern float calcBattleDamage(int, u8*, int);
+extern "C" float calcBattleDamage(void* obj, void* target, void* source);
 
 namespace cf {
 

@@ -2,15 +2,7 @@
 
 #include <types.h>
 #include "monolib/util.hpp"
-
-enum CBM {
-    CBM_0,
-    CBM_1,
-    CBM_2,
-    CBM_3,
-    CBM_4,
-    CBM_5
-};
+#include "monolib/monolib_types.hpp"
 
 struct CFileHandle {
     int unk0;

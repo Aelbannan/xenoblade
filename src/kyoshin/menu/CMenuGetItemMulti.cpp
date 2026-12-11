@@ -2531,7 +2531,7 @@ void GetItemMulti_PruneEntries(CMenuGetItemMulti* self) {
                 if (GetItemMulti_CanStoreItem(id, cat)) {
                     CItemData_lookupOrAlloc(entry, 0);
                     self->mVisibleEntries[i] = 0;
-                    UIWin_BuildFlagBuf(2, entry->field_00 >> 20, 0);
+                    UIWin_BuildFlagBufRec(2, entry->field_00 >> 20, 0);
                 }
             }
         } else {
@@ -2547,7 +2547,7 @@ void GetItemMulti_PruneEntries(CMenuGetItemMulti* self) {
                 if (GetItemMulti_CanStoreItem(id, cat)) {
                     CItem_thunkAllocRecord(id, 1);
                     self->mVisibleItemIds[i] = 0;
-                    UIWin_BuildFlagBuf(2, id, 0);
+                    UIWin_BuildFlagBufRec(2, id, 0);
                 }
             }
         }
@@ -2592,7 +2592,7 @@ void GetItemMulti_PruneEntries(CMenuGetItemMulti* self) {
         if (self->mPaneVisible[(s8)self->mMaxVisibleItems] == 0) {
             CItemData_lookupOrAlloc(entry, 0);
             self->mVisibleEntries[(s8)self->mMaxVisibleItems] = 0;
-            UIWin_BuildFlagBuf(2, entry->field_00 >> 20, 0);
+            UIWin_BuildFlagBufRec(2, entry->field_00 >> 20, 0);
             GetItemMulti_RefreshList(self);
             {
                 char buf[32];
@@ -2678,7 +2678,7 @@ void GetItemMulti_PruneEntries(CMenuGetItemMulti* self) {
     if (self->mPaneVisible[(s8)self->mMaxVisibleItems] == 0) {
         CItem_thunkAllocRecord(id, 1);
         self->mVisibleItemIds[(s8)self->mMaxVisibleItems] = 0;
-        UIWin_BuildFlagBuf(2, id, 0);
+        UIWin_BuildFlagBufRec(2, id, 0);
         GetItemMulti_RefreshList(self);
         {
             char buf[32];

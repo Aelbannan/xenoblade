@@ -5,10 +5,13 @@
 
 namespace cf {
     class CfObjectPc;
+}
 
-    // Find the containing CfObjectPc for a CfObjectMove subobject.
-    CfObjectPc* getCfObjectPc(CfObjectMove* objMove);
+// Find the containing CfObjectPc for a CfObjectMove subobject (global scope:
+// retail getCfObjectPc__FPQ22cf12CfObjectMove).
+cf::CfObjectPc* getCfObjectPc(cf::CfObjectMove* objMove);
 
+namespace cf {
     // 0x71C CfObjectMove base (mField718 at 0x718-0x71B) + u16 field_71C
     // This TU owns __vt__Q22cf11CfObjectObj and its RTTI (key function:
     // the out-of-line virtual destructor).

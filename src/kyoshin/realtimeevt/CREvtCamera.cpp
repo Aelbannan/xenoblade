@@ -15,7 +15,6 @@ extern "C" {
     void cfCam_setClear04(void* mgr, u32 mask, int flag);
     CScnItemModel* Scn_SetupAnim(u32 global, u8* handle, int flag, int flag2);
     void* Scn_InitGlobalA(void* mgr, void* param, int flag);
-    void ScnCamLoadMtx(CREvtCamObj* camObj, const f32 mtx[3][4]);
     CREvtCamObj* Scn_FindCamItem(u32 mgr, int a);
     float simGetLeafAnimDist2(void* obj);
     void simBindChrAnim(void* obj, void* param, int a, int b, int c, int d, int e);
@@ -27,6 +26,7 @@ extern "C" {
     u32 REvtCam_IsMode2B0Eq2();
     int atoi(const char* str);
 }
+void ScnCamLoadMtx(CScnItemCamera* self, const ml::CMat34* mtx);
 u32 evtGetManagerAddr();
 
 CREvtCamera* cf::CREvtCamera::sInstance;
@@ -242,7 +242,7 @@ void cf::CREvtCamera::vfunc_1C() {
     camObj->field_0x1EC = mMatrix28[0][3];
     camObj->field_0x1F0 = mMatrix28[1][3];
     ScnCamDepthUp((CScnItemCamera*)camObj);
-ScnCamLoadMtx((CREvtCamObj*)camObj, (const f32 (*)[4])mMatrix58);
+ScnCamLoadMtx((CScnItemCamera*)camObj, (const ml::CMat34*)mMatrix58);
     mFieldA4 = 1;
 }
 

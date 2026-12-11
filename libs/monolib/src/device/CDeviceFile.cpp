@@ -64,16 +64,6 @@ public:
 extern "C" void* __ct__CDeviceFileDvd(CWorkThread* pObj, const char* pName, CWorkThread* pParent);
 extern "C" void* __ct__CDeviceFileCri(CWorkThread* pObj, const char* pName, CWorkThread* pParent);
 
-// File call mode (see monolib/device/CFileHandle.hpp)
-enum CBM {
-    CBM_0,
-    CBM_1,
-    CBM_2,
-    CBM_3,
-    CBM_4,
-    CBM_5
-};
-
 class CFileHandle {
 public:
     ~CFileHandle();

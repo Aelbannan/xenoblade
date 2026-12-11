@@ -64,7 +64,7 @@ s32 gflagGateMask8();
 void* CfRes_findKypEntryB(ResInfoEntry*, u32*);
 
 // Main per-entry update tick (defined below).
-bool CfRes_updateEntry(ResInfoEntry* self, bool paramLoad, bool paramFade, bool paramCancel);
+extern "C" bool CfRes_updateEntry(ResInfoEntry* self, bool paramLoad, bool paramFade, bool paramCancel);
 
 // Named wrappers (forward decls)
 extern "C" bool testResInfoFlag(u32 flags);

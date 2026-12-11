@@ -537,7 +537,7 @@ void CfObjectMove_setMoveSpeed(void* player, float value);
 void spreadChainArtsHits(void* self, void* target, void* attacker, void* move);
 void unregisterBattleActor(void* mgr, void* target);
 void CPartsChange_ResetBattleEntry(void* obj, int a, int b);
-void UIWin_BuildFlagBuf(u32 a, u32 b, u32 c);
+void UIWin_BuildFlagBufRec(u32 a, u32 b, u32 c);
 void UIWin_CreateItemMulti(u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7, u32 a8, u32 a9);
 void startEnumObjects(void* list, u32 type, u32 filter);
 void* getObjectAt(void* list, u32 idx);

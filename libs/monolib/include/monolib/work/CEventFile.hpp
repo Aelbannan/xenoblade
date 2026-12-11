@@ -5,11 +5,11 @@
 
 // Async file event CDeviceFile hands to IWorkEvent::OnFileEvent. Layout from
 // the owner ctor (CDeviceFile.cpp, CEventFile::CEventFile(CBM, CFileHandle*)),
-// which copies these fields out of the file handle. The ctor is not declared
-// here: only CDeviceFile constructs events, and its TU keeps a private copy
-// (it cannot include the monolib headers; see the KEEP note there).
+// which copies these fields out of the file handle.
 class CEventFile {
 public:
+    CEventFile(CBM cbm, CFileHandle* handle);
+
     BOOL unk0;                 //0x0 call mode (CBM); 1 = load finished
     CFileHandle* mFileHandle;  //0x4
     u32 field_08;              //0x8

@@ -91,7 +91,7 @@ extern "C" void KizunagramStoreTotalEntry(void* artsSet, u32 row, u32 slot, u32 
 extern "C" void KizunagramStoreChartEntry(void* artsSet, u32 row, u32 slot);            // slot clear
 void SysWinLog_SweepSlotPressure();                                            // post-scan tick
 
-extern "C" void initItemNotch(void* self);                                  // CfMapItemManager.cpp (row-sync helper)
+void initItemNotch(struct CfMapItem* self);                                 // CfMapItemManager.cpp (row-sync helper)
 void MapItemStoreBytes567(void* self, u8 a, u8 b, u8 c);               // CfMapItemManager.cpp (row-sync helper)
 
 struct CPcKizunagramBig;  // defined in src/kyoshin/CPcKizunagram.hpp (only used through a pointer here)

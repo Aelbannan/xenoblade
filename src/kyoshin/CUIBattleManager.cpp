@@ -97,7 +97,6 @@ CUIBattleManager* CUIBattleManager::spInstance;
 void __ct__8CProcessFv(CProcess*);
 void* createVisionMenu(void* proc, void* scn);
 class CMenuPTGauge;
-CMenuPTGauge* PTGaugeCreate(CProcess* proc, CScn* scn);
 void* CMenuArtsSelect_CreateMenu(void* proc, void* scn);
 
 void BpsStateFlag7C9Set();
@@ -110,6 +109,7 @@ int func_801042B4();
 // code_802B8A3C.hpp (see the 10197 note in CTaskGame.hpp).
 
 }
+CMenuPTGauge* PTGaugeCreate(CProcess* proc, CScn* scn);
 void* BpsStateSingletonToInt();
 int CMainMenu_IsOpen();
 

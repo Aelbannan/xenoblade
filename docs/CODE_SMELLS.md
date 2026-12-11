@@ -15,7 +15,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" declarations (non-lbl_*, imports) | 2859 |
 | extern "C" definitions (forced names) | 1646 |
 | `self`/register-style params | 8023 |
-| `void*` (params + locals) | 5935 |
+| `void*` (params + locals) | 5934 |
 | raw pointer offset arithmetic | 1458 |
 | deref-through-cast arithmetic | 287 |
 | inline asm / `register` | 99 |
@@ -172,7 +172,6 @@ Top TUs by view debt:
 | libs/monolib/src/core/code_804DEDA8.cpp | 16 | 28 | 9 | 36 | 21 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 99 | 8 |
 | libs/monolib/src/core/code_804EE558.cpp | 18 | 6 | 5 | 33 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 2 |
 | libs/monolib/src/core/code_804F0258.cpp | 15 | 8 | 5 | 29 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/device/CDevice.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/device/CDeviceClock.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/device/CDeviceFile.cpp | 4 | 5 | 1 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 16 | 0 |
 | libs/monolib/src/device/CDeviceFileCri.cpp | 0 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 2 | 1 |
@@ -988,8 +987,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "libs/monolib/src/device/CDevice.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
-  "schedule_pragma": 0,
-  "void_ptr": 1
+  "schedule_pragma": 0
  },
  "libs/monolib/src/device/CDeviceClock.cpp": {
   "asm_insn_shim": 0,

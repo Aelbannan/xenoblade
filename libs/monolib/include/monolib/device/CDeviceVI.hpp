@@ -103,6 +103,7 @@ public:
     u32 mTargetFramerate; //0x2B8
     float mSecPerFrame; //0x2BC
     u32 unk2C0; //0x2C0
+    u32 unk2C4; //0x2C4 (retail allocates sizeof 0x2C8)
 
     //General screen dimensions
     static const int SCREEN_WIDTH = 640;

@@ -151,37 +151,13 @@ bool CDevice::isInitialized(){
     return result;
 }
 
-// NOTE (open item): decomp's CDeviceVI is 4 bytes short (sizeof 0x2c4); retail
-// allocates 0x2c8 per device (likely one more tail word / align-8 member in the
-// retail class). Fixing it needs a one-line CDeviceVI.hpp change (add
-// `u32 unk2C4;` at the class tail), which is outside this session's writable
-// scope; initDevices therefore keeps one size-constant diff on the VI block.
-// Placement-new overload letting a call site pass the allocation size
-// explicitly: used by initDevices because retail allocates 0x2c8 bytes for
-// CDeviceVI while the frozen shared header layout sums to sizeof 0x2c4.
-inline void* operator new(size_t size, mtl::ALLOC_HANDLE handle, size_t overrideSize){
-    return mtl::MemManager::allocate(overrideSize, handle);
-}
-
-// Mirror of the CDeviceVI DECL_WORKTHREAD_CREATE body with the retail 0x2c8
-// allocation size passed explicitly (the shared header layout is 4 bytes
-// short); the parameterized inline keeps the retail register allocation.
-static inline CDeviceVI* createDeviceVI(const char* pName, CWorkThread* pParent){
-    CDeviceVI* device = new (CWorkThreadSystem::getWorkMem(), 0x2C8) CDeviceVI(pName, pParent);
-    CWorkUtil::entryWork(device, pParent, false);
-    device->mFlags |= CDeviceBase::FLAG_CREATED;
-    return device;
-}
-
 void CDevice::initDevices(){
     // Device creation order fixes the TU literal-pool layout (retail
     // lbl_eu_80522AD0): VI, GX, Font, RemotePAD, Clock, SC, File, Cri.
     // VI/GX/Clock/SC use custom create() bodies that set FLAG_CREATED after
     // entryWork; Font/RemotePad/File/Cri use the plain WORKTHREAD macro.
     if(CDeviceVI::getInstance() == nullptr){
-        // Retail allocates 0x2c8 bytes for CDeviceVI here; see the operator
-        // new overload above (the shared header layout is 4 bytes short).
-        createDeviceVI("CDeviceVI", spInstance);
+        CDeviceVI::create("CDeviceVI", spInstance);
     }
     if(CDeviceGX::getInstance() == nullptr){
         CDeviceGX::create("CDeviceGX", spInstance);

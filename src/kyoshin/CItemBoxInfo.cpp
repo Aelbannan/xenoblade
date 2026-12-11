@@ -5090,10 +5090,10 @@ void CItemBoxInfo2::RenderDetail(u16 arg2, void* arg3, u16 arg4) {
             }
         }
         if (flag != 0 && (arg3 != NULL || arg2 != 0)) {
-            u8 slot = (u8)GetCollectedFlagByte((u8)i);
+            int slot = GetCollectedFlagByte((u8)i);
             if (slot != 0) {
                 void* member = CtrlObjectParam_GetCharEntry(slot);
-                u16 category = (u16)BdatGetItemType((u32)arg2);
+                u16 category = BdatGetItemType((u32)arg2);
                 s16 value = -1;
                 switch (category) {
                     case 4: value = ((CItemBoxCharEntry*)member)->slotIds[0]; break;
@@ -5102,12 +5102,12 @@ void CItemBoxInfo2::RenderDetail(u16 arg2, void* arg3, u16 arg4) {
                     case 7: value = ((CItemBoxCharEntry*)member)->slotIds[3]; break;
                     case 8: value = ((CItemBoxCharEntry*)member)->slotIds[4]; break;
                 }
-                void* item = CItem_kindPtr(category, value);
+                void* item = CItem_kindPtr((u16)category, value);
                 if (item != NULL && *(u32*)item != 0) {
                     if (arg3 == item || arg2 == (*(u32*)item >> 20)) {
                         sprintf(bufName, "pic_eq%02d", (u8)i + 1);
                         u32 tex;
-                        if (slot == (u8)GetCollectedFlagByte(arg4)) {
+                        if (slot == GetCollectedFlagByte(arg4)) {
                             tex = (u32)mArcResAcc->GetResource(tagHi + 0x6d67, "mf00_reg00_eq01.tpl", NULL);
                         } else {
                             tex = (u32)mArcResAcc->GetResource(tagHi + 0x6d67, "mf00_reg00_eq00.tpl", NULL);
@@ -5221,7 +5221,7 @@ void CItemBoxInfo2::RenderKind3(u16 arg2, void* arg3, u16 arg4) {
 
     u16 cat;
     if (arg3 != NULL) {
-        cat = (u16)CItem_initItemImplInstances((CItemData*)item)->vf54((CItemData*)item);
+        cat = CItem_initItemImplInstances((CItemData*)item)->vf54((CItemData*)item);
     } else {
         cat = BdatGetItemId(arg2);
     }
@@ -5243,7 +5243,7 @@ void CItemBoxInfo2::RenderKind3(u16 arg2, void* arg3, u16 arg4) {
             }
         }
         if (arg3 == NULL) continue;
-        u8 slot = (u8)GetCollectedFlagByte((u8)i);
+        int slot = GetCollectedFlagByte((u8)i);
         if (slot == 0) continue;
         CItemBoxCharEntry* member = (CItemBoxCharEntry*)CtrlObjectParam_GetCharEntry(slot);
         // Equipment kinds and the member's equipped ids, weapon first.
@@ -5255,13 +5255,13 @@ void CItemBoxInfo2::RenderKind3(u16 arg2, void* arg3, u16 arg4) {
             if (cand == NULL || *(u32*)cand == 0) continue;
             u8 cnt = CItem_initItemImplInstances((CItemData*)cand)->vf30((CItemData*)cand);
             for (u32 k = 0; (u8)k < cnt; k++) {
-                s16 itemVal =
+                int itemVal =
                     CItem_initItemImplInstances((CItemData*)cand)->vf40((CItemData*)cand, (u8)k);
                 void* hit = CItem_kindPtr(3, itemVal);
-                if (hit == NULL || *(u32*)hit == 0 || hit != arg3) continue;
+                if (hit == NULL || *(u32*)hit == 0 || arg3 != hit) continue;
                 sprintf(buf2, "pic_eq%02d", idx);
                 u32 tex;
-                if (slot == (u8)GetCollectedFlagByte(arg4)) {
+                if (slot == GetCollectedFlagByte(arg4)) {
                     tex = (u32)mArcResAcc->GetResource(0x74696d67, "mf00_reg00_eq01.tpl", NULL);
                 } else {
                     tex = (u32)mArcResAcc->GetResource(0x74696d67, "mf00_reg00_eq00.tpl", NULL);

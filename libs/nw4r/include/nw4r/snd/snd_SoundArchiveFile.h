@@ -350,26 +350,45 @@ private:
         }
     }
 
-    SoundArchiveFile::SoundInfoOffset impl_GetSoundInfoOffset(u32 id) const;
-
-    // Retail standalone overload: fills *pOffset and reports success. The
-    // by-value form above is retail-inlined at every call site; only this
-    // overload exists as an out-of-line symbol.
     bool impl_GetSoundInfoOffset(
         u32 id, SoundArchiveFile::SoundInfoOffset* pOffset) const;
 
     const SoundArchiveFile::SeqSoundInfo* impl_GetSeqSoundInfo(u32 id) const {
-        SoundArchiveFile::SoundInfoOffset offset = impl_GetSoundInfoOffset(id);
+        if (GetSoundType(id) != SOUND_TYPE_SEQ) {
+            return NULL;
+        }
+
+        SoundArchiveFile::SoundInfoOffset offset;
+        if (!impl_GetSoundInfoOffset(id, &offset)) {
+            return NULL;
+        }
+
         return Util::GetDataRefAddress1(offset, mInfo);
     }
 
     const SoundArchiveFile::StrmSoundInfo* impl_GetStrmSoundInfo(u32 id) const {
-        SoundArchiveFile::SoundInfoOffset offset = impl_GetSoundInfoOffset(id);
+        if (GetSoundType(id) != SOUND_TYPE_STRM) {
+            return NULL;
+        }
+
+        SoundArchiveFile::SoundInfoOffset offset;
+        if (!impl_GetSoundInfoOffset(id, &offset)) {
+            return NULL;
+        }
+
         return Util::GetDataRefAddress2(offset, mInfo);
     }
 
     const SoundArchiveFile::WaveSoundInfo* impl_GetWaveSoundInfo(u32 id) const {
-        SoundArchiveFile::SoundInfoOffset offset = impl_GetSoundInfoOffset(id);
+        if (GetSoundType(id) != SOUND_TYPE_WAVE) {
+            return NULL;
+        }
+
+        SoundArchiveFile::SoundInfoOffset offset;
+        if (!impl_GetSoundInfoOffset(id, &offset)) {
+            return NULL;
+        }
+
         return Util::GetDataRefAddress3(offset, mInfo);
     }
 

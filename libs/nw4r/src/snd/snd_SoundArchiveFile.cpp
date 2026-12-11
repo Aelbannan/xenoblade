@@ -195,14 +195,6 @@ bool SoundArchiveFileReader::ReadSoundInfo(
 bool SoundArchiveFileReader::ReadSeqSoundInfo(
     u32 id, SoundArchive::SeqSoundInfo* pInfo) const {
 
-    // NOTE(pi-batch): retail locates the seq info through the out-parameter
-    // form of impl_GetSoundInfoOffset preceded by a GetSoundType check; the
-    // shared header only declares the by-value form, so the sequence is
-    // reproduced through impl_GetSeqSoundInfo instead.
-    if (GetSoundType(id) != SOUND_TYPE_SEQ) {
-        return false;
-    }
-
     const SoundArchiveFile::SeqSoundInfo* pSrc = impl_GetSeqSoundInfo(id);
 
     if (pSrc == NULL) {
@@ -226,45 +218,8 @@ bool SoundArchiveFileReader::ReadSeqSoundInfo(
 bool SoundArchiveFileReader::ReadStrmSoundInfo(
     u32 id, SoundArchive::StrmSoundInfo* pInfo) const {
 
-    // The retail reader locates the strm info through impl_GetSoundInfoOffset
-    // (a real call site). This build cannot emit that call: the shared header
-    // declares impl_GetSoundInfoOffset with a by-value return, so the offset
-    // computation is inlined here instead. Converting to the retail call
-    // requires changing that header declaration to the out-parameter form.
-    const StrmSoundInfoLayout* pSrc;
-
-    if (GetSoundType(id) != SOUND_TYPE_STRM) {
-        pSrc = NULL;
-    } else {
-        const SoundArchiveFile::SoundCommonTable* pTable =
-            Util::GetDataRefAddress0(mInfo->soundTableRef, mInfo);
-
-        if (pTable != NULL && id < pTable->count) {
-            SoundArchiveFile::SoundInfoOffset offset;
-
-            if (GetVersion() >= NW4R_VERSION(1, 1)) {
-                const SoundCommonInfoLayout* pCmnInfo =
-                    reinterpret_cast<const SoundCommonInfoLayout*>(
-                        Util::GetDataRefAddress0(pTable->items[id], mInfo));
-
-                if (pCmnInfo != NULL) {
-                    offset = pCmnInfo->soundInfoRef;
-                    pSrc = reinterpret_cast<const StrmSoundInfoLayout*>(
-                        Util::GetDataRefAddress2(offset, mInfo));
-                } else {
-                    pSrc = NULL;
-                }
-            } else {
-                offset.refType = pTable->items[id].refType;
-                offset.dataType = pTable->items[id].dataType;
-                offset.value = pTable->items[id].value + 0x1C;
-                pSrc = reinterpret_cast<const StrmSoundInfoLayout*>(
-                    Util::GetDataRefAddress2(offset, mInfo));
-            }
-        } else {
-            pSrc = NULL;
-        }
-    }
+    const StrmSoundInfoLayout* pSrc =
+        reinterpret_cast<const StrmSoundInfoLayout*>(impl_GetStrmSoundInfo(id));
 
     if (pSrc == NULL) {
         return false;
@@ -277,19 +232,19 @@ bool SoundArchiveFileReader::ReadStrmSoundInfo(
     if (GetVersion() >= NW4R_VERSION(1, 4)) {
         pOut->channelCount = pSrc->channelCount;
     } else {
-        // Pre-1.4 archives packed the channel count as 15-bit flag words:
+        // Pre-1.4 archives store the channel count as a bit mask:
         // a set low bit counts one channel; a clear low bit with any
         // remaining data is an invalid encoding.
         pOut->channelCount = 0;
 
-        u32 flag = pSrc->channelCount;
-        while (flag & 0xFFFF) {
+        u16 flag = pSrc->channelCount;
+        while (flag != 0) {
             if (flag & 1) {
                 pOut->channelCount++;
-            } else if (flag & 0xFFFF) {
+            } else if (flag != 0) {
                 return false;
             }
-            flag = (flag >> 16) & 0x7FFF;
+            flag >>= 1;
         }
     }
 
@@ -299,19 +254,7 @@ bool SoundArchiveFileReader::ReadStrmSoundInfo(
 bool SoundArchiveFileReader::ReadWaveSoundInfo(
     u32 id, SoundArchive::WaveSoundInfo* pInfo) const {
 
-    if (GetSoundType(id) != SOUND_TYPE_WAVE) {
-        return false;
-    }
-
-    // NOTE(pi-batch): retail fetches the offset through the out-parameter
-    // form of impl_GetSoundInfoOffset (bool return, SoundInfoOffset* result).
-    // Emitting that exact symbol requires redeclaring the header's by-value
-    // overload; until the header changes, the by-value helper is called
-    // directly here to keep the two-call shape.
-    SoundArchiveFile::SoundInfoOffset offset = impl_GetSoundInfoOffset(id);
-
-    const SoundArchiveFile::WaveSoundInfo* pSrc =
-        Util::GetDataRefAddress3(offset, mInfo);
+    const SoundArchiveFile::WaveSoundInfo* pSrc = impl_GetWaveSoundInfo(id);
 
     if (pSrc == NULL) {
         return false;
@@ -613,42 +556,6 @@ u32 SoundArchiveFileReader::ConvertLabelStringToId(
     }
 
     return SoundArchive::INVALID_ID;
-}
-
-// By-value form (shared header declaration); MWCC uses a hidden sret
-// pointer for the 12-byte SoundInfoOffset result.
-SoundArchiveFile::SoundInfoOffset
-SoundArchiveFileReader::impl_GetSoundInfoOffset(u32 id) const {
-    const SoundArchiveFile::SoundCommonTable* pTable =
-        Util::GetDataRefAddress0(mInfo->soundTableRef, mInfo);
-
-    if (pTable == NULL) {
-        return SoundArchiveFile::SoundInfoOffset();
-    }
-
-    if (id >= pTable->count) {
-        return SoundArchiveFile::SoundInfoOffset();
-    }
-
-    if (GetVersion() >= NW4R_VERSION(1, 1)) {
-        const SoundArchiveFile::SoundCommonInfo* pInfo =
-            Util::GetDataRefAddress0(pTable->items[id], mInfo);
-
-        if (pInfo == NULL) {
-            return SoundArchiveFile::SoundInfoOffset();
-        }
-
-        return pInfo->soundInfoRef;
-    }
-
-    SoundArchiveFile::SoundInfoOffset ref;
-
-    // TODO(kiwi) Why is the offset changed?
-    ref.refType = pTable->items[id].refType;
-    ref.dataType = pTable->items[id].dataType;
-    ref.value = pTable->items[id].value + 0x1C;
-
-    return ref;
 }
 
 // Retail standalone overload (bool return, SoundInfoOffset* result).

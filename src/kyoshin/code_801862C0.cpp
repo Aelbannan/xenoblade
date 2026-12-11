@@ -118,32 +118,18 @@ extern "C" void* __ct__80186578(void* self){
     return self;
 }
 
-// ArtsSelect_Lookup: widget id lookup. Fast path: field_1700 == id returns
-// field_1704. Otherwise a hash-indexed table search: index =
-// ((((id>>4)&0xF) - sign) << 4) + sign (sign = bit 31), stride 0x170, 46
-// entries of 8 bytes; miss falls back to findObjectById(id).
+// ArtsSelect_Lookup: widget id lookup. Fast path: the last-hit id returns
+// its cached object; otherwise search bucket (id % 16); a miss falls back to
+// findObjectById(id).
 void* ArtsSelect_Lookup(void* pObj, int slot) {
-    u8* self = (u8*)pObj;
-    u32 id = (u32)slot;
-    u32 t;
-    u32 sign;
-    u32 off;
-    if (*(u32*)(self + 0x1700) == id) {
-        return *(void**)(self + 0x1704);
+    CArtsSelectContainer* self = (CArtsSelectContainer*)pObj;
+    if (self->field_1700 == slot) {
+        return (void*)self->field_1704;
     }
-    // Retail hash: t = rotl((id << 28) - bit31(id), 4) + bit31(id).
-    sign = (id >> 31) & 1;
-    t = (id << 28) - sign;
-    t = (t << 4) | (t >> 28);
-    t += sign;
-    off = t * 0x170;
-    u8* base = self + off;
-    int j;
-    for (j = 0; j < 46; j++) {
-        if (id == *(u32*)(base + j * 8)) {
-            // Recompute the entry address from the base (retail add chain).
-            u8* hit = (u8*)self + off;
-            return *(void**)(hit + (j << 3) + 4);
+    for (int j = 0; j < 46; j++) {
+        CArtsSelectSlot* e = &self->buckets[slot % 16].slots[j];
+        if (e->unk00 == slot) {
+            return (void*)self->buckets[slot % 16].slots[j].unk04;
         }
     }
     void* r = findObjectById(slot);

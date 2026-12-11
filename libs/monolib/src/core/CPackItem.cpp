@@ -197,11 +197,10 @@ int CPackItem::findHashIndex(int startIndex, int endIndex){
         // Linear scan over the small range.
         u32* entry = (u32*)(mFileHashTable + startIndex);
         int i;
-        for(i = startIndex; i < endIndex; i++){
+        for(i = startIndex; i < endIndex; i++, entry += 2){
             if(entry[0] == mHashLowerHalf && entry[1] == mHashUpperHalf){
                 return i;
             }
-            entry += 2;
         }
 
         //If the hash couldn't be found, return -1
@@ -223,10 +222,12 @@ int CPackItem::findHashIndex(int startIndex, int endIndex){
         if(entry[0] > mHashLowerHalf){
             return findHashIndex(startIndex, midIndex);
         }
+        return findHashIndex(midIndex, endIndex);
     }else if(entry[1] > mHashUpperHalf){
         return findHashIndex(startIndex, midIndex);
+    }else{
+        return findHashIndex(midIndex, endIndex);
     }
-    return findHashIndex(midIndex, endIndex);
 }
 
 bool CPackItem::isNotLoaded(){

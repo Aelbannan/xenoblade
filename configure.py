@@ -778,7 +778,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/ErrMesData.cpp", shift_jis = False, extra_cflags=["-enc UTF8"]), #JP only
             Object(NonMatching, "kyoshin/CErrMes.cpp"), #EU/US only
             Object(NonMatching, "kyoshin/plugin/pluginHelp.cpp"),
-            Object(NonMatching, "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN.cpp"),
+            Object(NonMatching, "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN.cpp", extra_cflags=["-inline noauto"]),  # retail keeps the BmVoice_FindPool* selectors outlined in their same-TU callers
             Object(Matching, "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN.cpp"),
             Object(NonMatching, "kyoshin/menu/CMenuGCItem.cpp"),
             Object(NonMatching, "kyoshin/menu/CMenuGameClear.cpp"),

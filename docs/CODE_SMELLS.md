@@ -16,11 +16,11 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" definitions (forced names) | 1652 |
 | `self`/register-style params | 8046 |
 | `void*` (params + locals) | 5961 |
-| raw pointer offset arithmetic | 1475 |
-| deref-through-cast arithmetic | 291 |
+| raw pointer offset arithmetic | 1468 |
+| deref-through-cast arithmetic | 288 |
 | inline asm / `register` | 103 |
 | rN-named params | 25 |
-| goto | 3126 |
+| goto | 3116 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
 | assignment inside cast / init-list (fakematch candidate) | 1 |
@@ -93,13 +93,13 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 2814  |  inside accepted functions: **511**  |  unmatched: 2303
+- expression sites: 2803  |  inside accepted functions: **511**  |  unmatched: 2292
 
 | expression shape | sites | accepted |
 |---|---|---|
-| `cast_byte_ptr_arith` | 1095 | 245 |
-| `ptr_offset_deref` | 651 | 90 |
-| `cast_byte_offset_deref` | 448 | 69 |
+| `cast_byte_ptr_arith` | 1094 | 245 |
+| `ptr_offset_deref` | 644 | 90 |
+| `cast_byte_offset_deref` | 445 | 69 |
 | `subscript_on_cast` | 302 | 37 |
 | `reinterpret_arith` | 297 | 60 |
 | `cast_int_arith` | 21 | 10 |
@@ -539,7 +539,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN.cpp | 3 | 2 | 5 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END.cpp | 0 | 0 | 3 | 1 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END_SP.cpp | 1 | 0 | 1 | 1 | 2 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 3 | 0 |
-| src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN.cpp | 9 | 0 | 28 | 1 | 6 | 3 | 0 | 0 | 34 | 0 | 0 | 0 | 10 | 1 |
+| src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN.cpp | 9 | 0 | 28 | 1 | 0 | 0 | 0 | 0 | 24 | 0 | 0 | 0 | 4 | 1 |
 | src/kyoshin/cf/voice/cvsys/CVS_THREAD_BUF.cpp | 3 | 0 | 2 | 4 | 1 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/cf/voice/cvsys/CVS_THREAD_CHAIN.cpp | 0 | 2 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/cf/voice/cvsys/CVS_THREAD_DOWN.cpp | 0 | 0 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -563,7 +563,7 @@ Top TUs by view debt:
 | src/kyoshin/code_800AA008.cpp | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/code_800B06A4.cpp | 43 | 34 | 190 | 295 | 60 | 11 | 0 | 0 | 78 | 0 | 0 | 0 | 98 | 7 |
 | src/kyoshin/code_80135FDC.cpp | 9 | 98 | 12 | 126 | 4 | 3 | 0 | 0 | 38 | 0 | 0 | 0 | 7 | 0 |
-| src/kyoshin/code_801862C0.cpp | 0 | 2 | 14 | 21 | 3 | 2 | 1 | 2 | 0 | 0 | 0 | 0 | 9 | 2 |
+| src/kyoshin/code_801862C0.cpp | 0 | 2 | 14 | 21 | 2 | 2 | 1 | 2 | 0 | 0 | 0 | 0 | 4 | 2 |
 | src/kyoshin/code_801A929C.cpp | 5 | 10 | 7 | 6 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/code_801F3BE0.cpp | 1 | 0 | 32 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
 | src/kyoshin/code_802405F4.cpp | 0 | 3 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 |
@@ -4850,12 +4850,10 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN.cpp": {
   "asm_insn_shim": 0,
-  "deref_arith": 3,
   "extern_c_nonlbl_decl": 9,
-  "goto_count": 34,
+  "goto_count": 24,
   "init_side_effect": 0,
-  "ptr_arith": 6,
-  "ptr_sites": 10,
+  "ptr_sites": 4,
   "ptr_sites_accepted": 1,
   "schedule_pragma": 0,
   "self_params": 28,
@@ -5087,8 +5085,8 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "deref_arith": 2,
   "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
-  "ptr_arith": 3,
-  "ptr_sites": 9,
+  "ptr_arith": 2,
+  "ptr_sites": 4,
   "ptr_sites_accepted": 2,
   "rn_params": 2,
   "schedule_pragma": 0,

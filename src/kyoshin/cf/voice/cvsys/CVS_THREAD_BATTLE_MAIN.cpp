@@ -178,161 +178,6 @@ VoiceIdListEntry bmVoiceIdTable[24] = {
     { 0, { 0, 0, 0, 0 }, { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, { 0, 0 } },
 };
 
-// Scan the 60-stride list at bmVoiceIdTable for the entry whose id matches
-// the owner's +0x3F28 sub-state, then draw a random voice from pool A.
-// Goto shapes pin MWCC's branch layout: two-way exit at 'top' (bne/b) and a
-// pre-tested walk loop whose counter is tested before each pool halfword.
-int BmVoice_FindPoolA(CVoiceHandle* owner) {
-    VoiceIdListEntry* e = bmVoiceIdTable;
-    int cur;
-    // Structured scan: the shared 'cur' feeds both the terminator test and
-    // the match compare; the continue-arm pins retail's bne/b branch split.
-    while ((cur = e->id) != 0) {
-        // Two-way exit; MWCC canonicalizes this pair into a single inverted
-        // branch regardless of syntactic form (goto pairs, continue,
-        // switch, volatile) - see open-item notes.
-        if (cur != (s32)owner->field_0x3F28)
-            e++;
-        else
-            goto found;
-    }
-    e = NULL;
-found:
-    if (e == NULL)
-        return -1;
-
-    // Walk the leading positive run of pool A (one step max).
-    char* c = (char*)e;
-    int i = 0;
-    goto wcheck;
-winc:
-    c += 2;
-    i++;
-wcheck:
-    if (i >= 1)
-        goto wdone;
-    if (*(s16*)(c + 4) > 0)
-        goto winc;
-wdone:
-    int n = i < 1 ? 1 : i;
-    return *(s16*)((char*)e + ml::math::mtRand(n) * 2 + 4);
-}
-
-// Battle-main play helper (0x0A-byte variant): when the owner passes the
-// +0x3F00 bit-2 gate, aim the embedded voice at +0x3E9C, fetch the voice id
-// from the selector, and call the playback helper.
-// Defined BEFORE BmVoice_FindPoolB so MWCC cannot see the callee body and
-// inline it (retail keeps the bl).
-int BmVoice_Play0A(CVoiceHandle* self) {
-    if (!(self->field_0x3F00 & 4))
-        return 0;
-    cf::CCharVoice* voicePtr = (cf::CCharVoice*)self;
-    if (self != NULL) {
-        voicePtr = &self->voice;
-    }
-    // File-scope extern "C" decl (above) + on the
-    // definition keep this call a bl (matches retail); MWCC rejects
-    // block-scope extern "C", so no local re-declaration here.
-    int voiceId = BmVoice_FindPoolB((CVoiceHandle*)self);
-    RequestVoicePlayback(voicePtr, voiceId, 0xA);
-    return 0;
-}
-
-// : retail keeps this selector outlined (callers emit
-// bl); without it MWCC's -O4 inliner copies the body into BmVoice_Play0A.
-// Same goto-shaped body as BmVoice_FindPoolA (pool B at +0x0C); inlining the
-// walk here instead of via the helper keeps MWCC's register colours equal
-// to retail.
-int BmVoice_FindPoolB(CVoiceHandle* owner) {
-    VoiceIdListEntry* e = bmVoiceIdTable;
-    int cur;
-    // Terminator on the freshly loaded word; negated match arm uses
-    // continue-in-block so the two-way exit survives (any goto out of the
-    // loop re-triggers MWCC's branch fold into one inverted conditional).
-    for (;;) {
-        cur = e->id;
-        if (cur == 0) {
-            e = NULL;
-            break;
-        }
-        if (cur != (s32)owner->field_0x3F28) {
-            e++;
-            continue;
-        }
-        break;
-    }
-found:
-    if (e == NULL)
-        return -1;
-
-    // Walk the leading positive run of pool B (one step max).
-    char* c = (char*)e;
-    int i = 0;
-    goto wcheck;
-winc:
-    c += 2;
-    i++;
-wcheck:
-    if (i >= 1)
-        goto wdone;
-    if (*(s16*)(c + 12) > 0)
-        goto winc;
-wdone:
-    int n = i < 1 ? 1 : i;
-    return *(s16*)((char*)e + ml::math::mtRand(n) * 2 + 12);
-}
-
-// Same scan as BmVoice_FindPoolA, drawing from pool C.
-// : retail keeps this selector outlined; without it
-// MWCC's -O4 inliner copies the body into BmVoice_Play32.
-// : retail keeps this selector outlined; without it
-// MWCC's -O4 inliner copies the body into BmVoice_Play32.
-// Same goto-shaped body as BmVoice_FindPoolA (pool C at +0x38).
-int BmVoice_FindPoolC(CVoiceHandle* owner) {
-    VoiceIdListEntry* e = bmVoiceIdTable;
-    int cur;
-    // Terminator on the freshly loaded word; negated match arm uses
-    // continue-in-block (best-known shape for retail's branch layout -
-    // see open-item notes on the loop-exit branch polarity wall).
-    for (;;) {
-        cur = e->id;
-        if (cur == 0) {
-            e = NULL;
-            break;
-        }
-        if (cur != (s32)owner->field_0x3F28) {
-            e++;
-            continue;
-        }
-        break;
-    }
-found:
-    if (e == NULL)
-        return -1;
-
-    // Walk the leading positive run of pool C (one step max).
-    char* c = (char*)e;
-    int i = 0;
-    goto wcheck;
-winc:
-    c += 2;
-    i++;
-wcheck:
-    if (i >= 1)
-        goto wdone;
-    if (*(s16*)(c + 0x38) > 0)
-        goto winc;
-wdone:
-    int n = i < 1 ? 1 : i;
-    return *(s16*)((char*)e + ml::math::mtRand(n) * 2 + 0x38);
-}
-
-// ── us-802b1a9c (BmVoice_FindEquip) ─────────────────────────────────────────────
-// Scan the 60-stride list at bmVoiceIdTable for the entry matching the
-// owner's +0x3F28 sub-state, validate the 0x3F60 -> 0x08 -> 0x18 chain
-// (value must lie in [0x10,0x18]), fetch the equipment-data pool selected
-// by the work object's byte at +0x77, and draw a random halfword from the
-// leading run of positive entries (capped at 2).
 // Same-TU inline search helper (btm_bda_to_acl pattern): the inlined
 // `return p` lowers to retail's branch-over-branch `bne next; b found`
 // split, which every direct loop form folds into a single beq.
@@ -347,6 +192,68 @@ static __inline VoiceIdListEntry* bmFindEntry(CVoiceHandle* owner) {
     return NULL;
 }
 
+// Scan the 60-stride list at bmVoiceIdTable for the entry whose id matches
+// the owner's +0x3F28 sub-state, then draw a random voice from pool A.
+int BmVoice_FindPoolA(CVoiceHandle* owner) {
+    VoiceIdListEntry* e = bmFindEntry(owner);
+    if (e == NULL)
+        return -1;
+    // Count the leading positive run of pool A (one step max).
+    int i;
+    for (i = 0; i < 1 && e->valsA[i] > 0; i++) {
+    }
+    int n = i < 1 ? 1 : i;
+    return e->valsA[ml::math::mtRand(n)];
+}
+
+// Battle-main play helper (0x0A-byte variant): when the owner passes the
+// +0x3F00 bit-2 gate, aim the embedded voice at +0x3E9C, fetch the voice id
+// from the selector, and call the playback helper.
+int BmVoice_Play0A(CVoiceHandle* self) {
+    if (!(self->field_0x3F00 & 4))
+        return 0;
+    cf::CCharVoice* voicePtr = (cf::CCharVoice*)self;
+    if (self != NULL) {
+        voicePtr = &self->voice;
+    }
+    int voiceId = BmVoice_FindPoolB((CVoiceHandle*)self);
+    RequestVoicePlayback(voicePtr, voiceId, 0xA);
+    return 0;
+}
+
+// Same scan as BmVoice_FindPoolA, drawing from pool B. Retail keeps the
+// selectors outlined (callers emit bl): the unit builds with -inline noauto.
+int BmVoice_FindPoolB(CVoiceHandle* owner) {
+    VoiceIdListEntry* e = bmFindEntry(owner);
+    if (e == NULL)
+        return -1;
+    // Count the leading positive run of pool B (one step max).
+    int i;
+    for (i = 0; i < 1 && e->valsB[i] > 0; i++) {
+    }
+    int n = i < 1 ? 1 : i;
+    return e->valsB[ml::math::mtRand(n)];
+}
+
+// Same scan as BmVoice_FindPoolA, drawing from pool C.
+int BmVoice_FindPoolC(CVoiceHandle* owner) {
+    VoiceIdListEntry* e = bmFindEntry(owner);
+    if (e == NULL)
+        return -1;
+    // Count the leading positive run of pool C (one step max).
+    int i;
+    for (i = 0; i < 1 && e->valsC[i] > 0; i++) {
+    }
+    int n = i < 1 ? 1 : i;
+    return e->valsC[ml::math::mtRand(n)];
+}
+
+// ── us-802b1a9c (BmVoice_FindEquip) ─────────────────────────────────────────────
+// Scan the 60-stride list at bmVoiceIdTable for the entry matching the
+// owner's +0x3F28 sub-state, validate the 0x3F60 -> 0x08 -> 0x18 chain
+// (value must lie in [0x10,0x18]), fetch the equipment-data pool selected
+// by the work object's byte at +0x77, and draw a random halfword from the
+// leading run of positive entries (capped at 2).
 int BmVoice_FindEquip(CVoiceHandle* owner) {
     VoiceIdListEntry* p = bmFindEntry(owner);
     if (p == NULL)
@@ -729,21 +636,8 @@ int CVS_THREAD_BATTLE_MAIN::GetPriority() { return 270; }
 // bucket the ratio against four descending float thresholds (each must also
 // exceed the third virtual's value), and return the halfword pooled at
 // entry+0x2E+bucket*2.
-// Same-TU inline search helper (bmFindEntry pattern): the inlined `return p`
-// lowers to retail's branch-over-branch `bne next; b found` split.
-static __inline VoiceIdListEntry* bmFindEntryBM(CVoiceHandle* owner) {
-    VoiceIdListEntry* p = bmVoiceIdTable;
-    int cur;
-    while ((cur = p->id) != 0) {
-        if (cur == (s32)owner->field_0x3F28)
-            return p;
-        p++;
-    }
-    return NULL;
-}
-
 int BmVoice_FindRatio(CVoiceHandle* owner, int arg) {
-    VoiceIdListEntry* p = bmFindEntryBM(owner);
+    VoiceIdListEntry* p = bmFindEntry(owner);
     if (p == NULL)
         return -1;
 

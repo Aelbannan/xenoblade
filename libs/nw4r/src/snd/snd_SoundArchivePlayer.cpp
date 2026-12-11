@@ -11,11 +11,7 @@
 #include <nw4r/snd/snd_MmlSeqTrack.h>
 #include <nw4r/snd/snd_NoteOnCallback.h>
 #include <nw4r/snd/snd_SeqSound.h>
-// Retail SoundInfo carries an extra field at 0xC (volume sits at 0x10, not
-// 0xC as the shared header declares). Inject it while parsing.
-#define playerPriority playerPriority_; int field_0x0C
 #include <nw4r/snd/snd_SoundArchive.h>
-#undef playerPriority
 #include <nw4r/snd/snd_SoundArchiveLoader.h>
 #include <nw4r/snd/snd_SoundHandle.h>
 #include <nw4r/snd/snd_BasicSound.h>
@@ -36,94 +32,9 @@
 
 #include <revolution/OS.h>
 
-namespace nw4r {
-namespace snd {
-namespace detail {
-
-// TU-local stand-in for WsdPlayer: the nested name is preserved so override
-// symbols keep their retail mangling while the shared-header callback stays a
-// bare vtable-pointer base (reference lands at 0x4, as in retail).
-struct WsdPlayer_X : WsdPlayer {
-    struct WsdCallback : ::nw4r::snd::detail::WsdPlayer::WsdCallback {};
-};
-
-} // namespace detail
-} // namespace snd
-} // namespace nw4r
-
-// Rename the base while parsing the player header so the WsdCallback member
-// picks up the padded TU-local layout above.
-// Rewrite CreatePlayerHeap to its retail signature while parsing the player
-// header (the shared header still carries the upstream two-parameter shape).
-#define CreatePlayerHeap(unused1, unused2) \
-    CreatePlayerHeap(void** ppBuffer, void* pEnd, u32 bufferSize)
-// Retail layout carries three extra pointer slots between mSoundPlayers and
-// mSoundPlayerCount (everything from the instance managers onward sits 12
-// bytes higher than the shared header declares). Inject them while parsing.
-#define mSoundPlayers mSoundPlayers_; void* field_0x38; void* field_0x3C; void* field_0x40
-// The retail-named PrepareWaveSoundImpl entry point below is a free function
-// (locked header carries a stale 'voices' parameter), so open access to the
-// private members while parsing the class definition.
-#define private public
 #include <nw4r/snd/snd_SoundArchivePlayer.h>
-#undef private
-#undef CreatePlayerHeap
-#undef mSoundPlayers
 
 #include <nw4r/snd/snd_SoundSystem.h>
-
-// Retail-named entry points (see definitions further below for why they are
-// free functions with C linkage).
-extern "C" nw4r::snd::SoundStartable::StartResult
-PrepareWaveSoundImpl__Q34nw4r3snd18SoundArchivePlayerFPQ44nw4r3snd6detail9WaveSoundPCQ44nw4r3snd12SoundArchive9SoundInfoPCQ44nw4r3snd12SoundArchive13WaveSoundInfoQ54nw4r3snd14SoundStartable9StartInfo15StartOffsetTypei(
-    nw4r::snd::SoundArchivePlayer* self, nw4r::snd::detail::WaveSound* pSound,
-    const nw4r::snd::SoundArchive::SoundInfo* pSndInfo,
-    const nw4r::snd::SoundArchive::WaveSoundInfo* pWsdInfo,
-    nw4r::snd::SoundStartable::StartInfo::StartOffsetType startType,
-    int startOffset);
-
-// Defined in snd_BasicSound.cpp under its retail mangled name (the locked
-// header does not declare SetAmbientInfo).
-
-
-
-
-
-// Retail-named entry points (see definitions further below for why they are
-// free functions with C linkage).
-extern "C" nw4r::snd::SoundStartable::StartResult
-PrepareStrmImpl__Q34nw4r3snd18SoundArchivePlayerFPQ44nw4r3snd6detail9StrmSoundPCQ44nw4r3snd12SoundArchive9SoundInfoPCQ44nw4r3snd12SoundArchive13StrmSoundInfoQ54nw4r3snd14SoundStartable9StartInfo15StartOffsetTypei(
-    nw4r::snd::SoundArchivePlayer* self, nw4r::snd::detail::StrmSound* pSound,
-    const nw4r::snd::SoundArchive::SoundInfo* pSndInfo,
-    const nw4r::snd::SoundArchive::StrmSoundInfo* pStrmInfo,
-    nw4r::snd::SoundStartable::StartInfo::StartOffsetType startType,
-    int startOffset);
-
-// The retail-named StrmSound constructor takes (manager*, int, int); the
-// locked header declares only the single-argument form, so the three-argument
-// retail symbol is provided here as a thin wrapper over the declared ctor.
-extern "C" nw4r::snd::detail::StrmSound*
-__ct__Q44nw4r3snd6detail9StrmSoundFPQ44nw4r3snd6detail50SoundInstanceManagerIQ44nw4r3snd6detail9StrmSoundEii(
-    nw4r::snd::detail::StrmSound* self,
-    nw4r::snd::detail::SoundInstanceManager<nw4r::snd::detail::StrmSound>*
-        pManager,
-    int priority, int ambientPriority);
-
-extern "C" void
-AttachSoundActor__Q44nw4r3snd6detail10BasicSoundFPQ34nw4r3snd10SoundActor(
-    nw4r::snd::detail::BasicSound* self, nw4r::snd::SoundActor* pActor);
-
-namespace nw4r {
-namespace snd {
-
-extern "C" SoundStartable::StartResult PrepareSeqImpl__Q34nw4r3snd18SoundArchivePlayerFPQ44nw4r3snd6detail8SeqSoundPCQ44nw4r3snd12SoundArchive9SoundInfoPCQ44nw4r3snd12SoundArchive12SeqSoundInfoQ54nw4r3snd14SoundStartable9StartInfo15StartOffsetTypeiPCvPCc(
-    SoundArchivePlayer* thisPtr, detail::SeqSound* pSound,
-    const SoundArchive::SoundInfo* pSndInfo,
-    const SoundArchive::SeqSoundInfo* pSeqInfo,
-    SoundStartable::StartInfo::StartOffsetType startType, int startOffset,
-    const void* pSeqBin, const char* pLabelStr);
-} // namespace snd
-} // namespace nw4r
 
 namespace nw4r {
 namespace snd {
@@ -131,14 +42,14 @@ namespace snd {
 SoundArchivePlayer::SoundArchivePlayer()
     : mSoundArchive(NULL),
       mGroupTable(NULL),
+      mFileTable(NULL),
       mFileManager(NULL),
-      mSeqTrackAllocator(NULL),
       mSeqCallback(*this),
       mWsdCallback(*this),
-      mSoundPlayers_(NULL),
-      field_0x38(NULL),
-      field_0x3C(NULL),
-      field_0x40(NULL),
+      mSeqUserprocCallback(NULL),
+      mSeqUserprocCallbackArg(NULL),
+      mSoundPlayerCount(0),
+      mSoundPlayers(NULL),
       mMmlSeqTrackAllocator(&mMmlParser),
       mSetupBufferAddress(NULL),
       mSetupBufferSize(0) {
@@ -192,12 +103,7 @@ bool SoundArchivePlayer::Setup(const SoundArchive* pArchive, void* pMramBuffer,
             channels = info.strmChannelCount;
         }
 
-        // Retail member offsets differ from the shared-header layout here:
-        // the stream pool lives at 0xC8 and the allocator pointer slot at
-        // 0x30.
-        reinterpret_cast<detail::StrmBufferPool*>(
-            reinterpret_cast<char*>(this) + 0xC8)
-            ->Setup(pStrmBuffer, strmBufferSize, channels);
+        mStrmBufferPool.Setup(pStrmBuffer, strmBufferSize, channels);
 
         result = true;
     }
@@ -206,10 +112,7 @@ bool SoundArchivePlayer::Setup(const SoundArchive* pArchive, void* pMramBuffer,
         return false;
     }
 
-    *reinterpret_cast<detail::SeqTrackAllocator**>(
-        reinterpret_cast<char*>(this) + 0x30) =
-        reinterpret_cast<detail::SeqTrackAllocator*>(
-            reinterpret_cast<char*>(this) + 0xBC);
+    mSeqTrackAllocator = &mMmlSeqTrackAllocator;
 
     return true;
 }
@@ -236,64 +139,32 @@ public:
     OSMutex mMutex;              // at 0x10
 };
 
-// Retail SoundArchivePlayer layout touched by Shutdown; the shared header
-// member offsets are not byte-compatible.
-struct SapShutdownLayout {
-    char field_0x0[0x10];
-    /*0x10*/ const SoundArchive* mSoundArchive;
-    /*0x14*/ detail::Util::Table<SoundArchivePlayer::Group>* mGroupTable;
-    /*0x18*/ SoundArchivePlayer_FileManager* mFileManager;
-    /*0x1C*/ void* field_0x1C;
-    char field_0x20[0x10];
-    /*0x30*/ detail::SeqTrackAllocator* mSeqTrackAllocator;
-    char field_0x34[0x08];
-    /*0x3C*/ u32 mSoundPlayerCount;
-    /*0x40*/ SoundPlayer* mSoundPlayers;
-    /*0x44*/ SapInstanceManager<detail::SeqSound> mSeqSoundMgr;
-    /*0x6C*/ SapInstanceManager<detail::StrmSound> mStrmSoundMgr;
-    /*0x94*/ SapInstanceManager<detail::WaveSound> mWaveSoundMgr;
-    char field_0xBC[0x28];
-    /*0xE4*/ void* mSetupBufferAddress;
-    /*0xE8*/ u32 mSetupBufferSize;
-};
-
 void SoundArchivePlayer::Shutdown() {
-    SapShutdownLayout* pSelf = reinterpret_cast<SapShutdownLayout*>(this);
+    mSoundArchive = NULL;
+    mGroupTable = NULL;
+    mFileTable = NULL;
+    mFileManager = NULL;
+    mSeqTrackAllocator = NULL;
 
-    pSelf->mSoundArchive = NULL;
-    pSelf->mGroupTable = NULL;
-    pSelf->mFileManager = NULL;
-    pSelf->field_0x1C = NULL;
-    pSelf->mSeqTrackAllocator = NULL;
-
-    for (int i = 0; i < pSelf->mSoundPlayerCount; i++) {
-        pSelf->mSoundPlayers[i].~SoundPlayer();
+    for (int i = 0; i < mSoundPlayerCount; i++) {
+        mSoundPlayers[i].~SoundPlayer();
     }
 
-    pSelf->mSoundPlayerCount = 0;
-    pSelf->mSoundPlayers = NULL;
+    mSoundPlayerCount = 0;
+    mSoundPlayers = NULL;
 
-    // Retail member offsets for the stream pool / instance heaps differ
-    // from the shared-header layout.
-    reinterpret_cast<detail::StrmBufferPool*>(reinterpret_cast<char*>(this) +
-                                              0xC8)
-        ->Shutdown();
+    mStrmBufferPool.Shutdown();
 
-    // The stream buffer heap is only torn down when it was allocated.
-    if (pSelf->mSetupBufferAddress != NULL) {
-        pSelf->mSeqSoundMgr.Destroy(pSelf->mSetupBufferAddress,
-                                    pSelf->mSetupBufferSize);
-        pSelf->mStrmSoundMgr.Destroy(pSelf->mSetupBufferAddress,
-                                     pSelf->mSetupBufferSize);
-        pSelf->mWaveSoundMgr.Destroy(pSelf->mSetupBufferAddress,
-                                     pSelf->mSetupBufferSize);
+    if (mSetupBufferAddress != NULL) {
+        mSeqSoundInstanceManager.Destroy(mSetupBufferAddress, mSetupBufferSize);
+        mStrmSoundInstanceManager.Destroy(mSetupBufferAddress,
+                                          mSetupBufferSize);
+        mWaveSoundInstanceManager.Destroy(mSetupBufferAddress,
+                                          mSetupBufferSize);
+        mMmlSeqTrackAllocator.Destroy(mSetupBufferAddress, mSetupBufferSize);
 
-        reinterpret_cast<detail::MmlSeqTrackAllocator*>(
-            reinterpret_cast<char*>(this) + 0xBC)
-            ->Destroy(pSelf->mSetupBufferAddress, pSelf->mSetupBufferSize);
-
-        pSelf->mSetupBufferAddress = NULL;
-        pSelf->mSetupBufferSize = 0;
+        mSetupBufferAddress = NULL;
+        mSetupBufferSize = 0;
     }
 }
 
@@ -356,81 +227,6 @@ u32 SoundArchivePlayer::GetRequiredStrmBufferSize(
 // Single-call-site stage helpers: retail compiles each of these inlined
 // into SetupMram (bounds-check first, then carve the block off *ppBuffer).
 namespace {
-
-bool SapSetupGroupAddressTable(SoundArchivePlayer* pPlayer,
-                               const SoundArchive* pArchive, void** ppBuffer,
-                               void* pEnd) {
-    // clang-format off
-    u32 requireSize =
-        pArchive->GetGroupCount() * sizeof(SoundArchivePlayer::Group) +
-        (sizeof(SoundArchivePlayer::GroupTable) -
-         sizeof(SoundArchivePlayer::Group));
-    // clang-format on
-
-    void* pTableEnd =
-        ut::RoundUp(ut::AddOffsetToPtr(*ppBuffer, requireSize), 4);
-
-    if (ut::ComparePtr(pTableEnd, pEnd) > 0) {
-        return false;
-    }
-
-    pPlayer->mGroupTable = static_cast<SoundArchivePlayer::GroupTable*>(*ppBuffer);
-    *ppBuffer = pTableEnd;
-
-    pPlayer->mGroupTable->count = pArchive->GetGroupCount();
-
-    for (int i = 0; i < pPlayer->mGroupTable->count; i++) {
-        pPlayer->mGroupTable->items[i].address = NULL;
-        pPlayer->mGroupTable->items[i].waveDataAddress = NULL;
-    }
-
-    return true;
-}
-
-// File-level twin of the group table; retail keeps it in the slot the
-// shared header names mFileManager.
-bool SapSetupFileAddressTable(SoundArchivePlayer* pPlayer,
-                              const SoundArchive* pArchive, void** ppBuffer,
-                              void* pEnd) {
-    // clang-format off
-    u32 requireSize =
-        pArchive->detail_GetFileCount() *
-            sizeof(SoundArchivePlayer::Group) +
-        (sizeof(SoundArchivePlayer::GroupTable) -
-         sizeof(SoundArchivePlayer::Group));
-    // clang-format on
-
-    void* pTableEnd =
-        ut::RoundUp(ut::AddOffsetToPtr(*ppBuffer, requireSize), 4);
-
-    if (ut::ComparePtr(pTableEnd, pEnd) > 0) {
-        return false;
-    }
-
-    reinterpret_cast<SoundArchivePlayer::GroupTable*&>(
-        pPlayer->mFileManager) =
-        static_cast<SoundArchivePlayer::GroupTable*>(*ppBuffer);
-    *ppBuffer = pTableEnd;
-
-    reinterpret_cast<SoundArchivePlayer::GroupTable*&>(
-        pPlayer->mFileManager)
-        ->count = pArchive->detail_GetFileCount();
-
-    for (int i = 0;
-         i < reinterpret_cast<SoundArchivePlayer::GroupTable*&>(
-                 pPlayer->mFileManager)
-                 ->count;
-         i++) {
-        reinterpret_cast<SoundArchivePlayer::GroupTable*&>(
-            pPlayer->mFileManager)
-            ->items[i].address = NULL;
-        reinterpret_cast<SoundArchivePlayer::GroupTable*&>(
-            pPlayer->mFileManager)
-            ->items[i].waveDataAddress = NULL;
-    }
-
-    return true;
-}
 
 // Pool stages: the instance-manager Create locks its own mutex; the pool
 // receives the raw byte count while the rounded size only drives the
@@ -515,11 +311,11 @@ bool SoundArchivePlayer::SetupMram(const SoundArchive* pArchive, void* pBuffer,
         return false;
     }
 
-    if (!SapSetupGroupAddressTable(this, pArchive, &pPtr, pEnd)) {
+    if (!CreateGroupAddressTable(pArchive, &pPtr, pEnd)) {
         return false;
     }
 
-    if (!SapSetupFileAddressTable(this, pArchive, &pPtr, pEnd)) {
+    if (!CreateFileAddressTable(pArchive, &pPtr, pEnd)) {
         return false;
     }
 
@@ -557,26 +353,8 @@ bool SoundArchivePlayer::SetupMram(const SoundArchive* pArchive, void* pBuffer,
     return true;
 }
 
-// Retail member offsets for the SoundArchivePlayer fields touched by
-// SetupSoundPlayer and PrepareSeqImpl; the shared header layout is not
-// byte-compatible.
-struct SapFields {
-    char field_0x0[0x10];
-    /*0x10*/ const SoundArchive* mSoundArchive;
-    char field_0x14[0x0C];
-    /*0x20*/ char mSeqCallback[8]; // SeqNoteOnCallback (vtable + player ref)
-    char field_0x28[0x08];
-    detail::SeqTrackAllocator* mSeqTrackAllocator;   // at 0x30
-    SeqUserprocCallback mSeqUserprocCallback;       // at 0x34
-    void* mSeqUserprocData;                          // at 0x38
-    u32 mSoundPlayerCount;                           // at 0x3C
-    SoundPlayer* mSoundPlayers;                      // at 0x40
-};
-
 bool SoundArchivePlayer::SetupSoundPlayer(const SoundArchive* pArchive,
                                           void** ppBuffer, void* pEnd) {
-    SapFields& rFields = *reinterpret_cast<SapFields*>(this);
-
     u32 playerCount = pArchive->GetPlayerCount();
     u32 requireSize = playerCount * sizeof(SoundPlayer);
 
@@ -590,8 +368,8 @@ bool SoundArchivePlayer::SetupSoundPlayer(const SoundArchive* pArchive,
     u8* pPtr = static_cast<u8*>(*ppBuffer);
     *ppBuffer = pPlayerEnd;
 
-    rFields.mSoundPlayers = reinterpret_cast<SoundPlayer*>(pPtr);
-    rFields.mSoundPlayerCount = playerCount;
+    mSoundPlayers = reinterpret_cast<SoundPlayer*>(pPtr);
+    mSoundPlayerCount = playerCount;
 
     for (u32 i = 0; i < playerCount; i++, pPtr += sizeof(SoundPlayer)) {
         SoundPlayer* pPlayer = new (pPtr) SoundPlayer();
@@ -693,6 +471,33 @@ bool SoundArchivePlayer::CreateGroupAddressTable(const SoundArchive* pArchive,
     return true;
 }
 
+bool SoundArchivePlayer::CreateFileAddressTable(const SoundArchive* pArchive,
+                                                void** ppBuffer, void* pEnd) {
+    // clang-format off
+    u32 requireSize = 
+        pArchive->detail_GetFileCount() * sizeof(File) + (sizeof(FileTable) - sizeof(File));
+    // clang-format on
+
+    void* pTableEnd =
+        ut::RoundUp(ut::AddOffsetToPtr(*ppBuffer, requireSize), 4);
+
+    if (ut::ComparePtr(pTableEnd, pEnd) > 0) {
+        return false;
+    }
+
+    mFileTable = static_cast<FileTable*>(*ppBuffer);
+    *ppBuffer = pTableEnd;
+
+    mFileTable->count = pArchive->detail_GetFileCount();
+
+    for (int i = 0; i < mFileTable->count; i++) {
+        mFileTable->items[i].address = NULL;
+        mFileTable->items[i].waveDataAddress = NULL;
+    }
+
+    return true;
+}
+
 bool SoundArchivePlayer::SetupSeqSound(const SoundArchive* pArchive, int sounds,
                                        void** ppBuffer, void* pEnd) {
 #pragma unused(pArchive)
@@ -789,21 +594,13 @@ bool SoundArchivePlayer::SetupStrmBuffer(const SoundArchive* pArchive,
 }
 
 void SoundArchivePlayer::Update() {
-    SapShutdownLayout* pSelf = reinterpret_cast<SapShutdownLayout*>(this);
-
-    for (u32 i = 0; i < pSelf->mSoundPlayerCount; i++) {
-        pSelf->mSoundPlayers[i].Update();
+    for (u32 i = 0; i < mSoundPlayerCount; i++) {
+        GetSoundPlayer(i).Update();
     }
 
-    reinterpret_cast<detail::SoundInstanceManager<detail::SeqSound>*>(
-        &pSelf->mSeqSoundMgr)
-        ->SortPriorityList();
-    reinterpret_cast<detail::SoundInstanceManager<detail::StrmSound>*>(
-        &pSelf->mStrmSoundMgr)
-        ->SortPriorityList();
-    reinterpret_cast<detail::SoundInstanceManager<detail::WaveSound>*>(
-        &pSelf->mWaveSoundMgr)
-        ->SortPriorityList();
+    mSeqSoundInstanceManager.SortPriorityList();
+    mStrmSoundInstanceManager.SortPriorityList();
+    mWaveSoundInstanceManager.SortPriorityList();
 }
 
 const SoundArchive& SoundArchivePlayer::GetSoundArchive() const {
@@ -811,98 +608,46 @@ const SoundArchive& SoundArchivePlayer::GetSoundArchive() const {
 }
 
 SoundPlayer& SoundArchivePlayer::GetSoundPlayer(u32 idx) {
-    SoundPlayer* players = *(SoundPlayer**)((u8*)this + 0x40);
-    return players[idx];
+    return mSoundPlayers[idx];
 }
-
-namespace {
-
-// Retail SoundArchivePlayer layout touched by detail_GetFileAddress; the
-// shared header lacks the file address table member at 0x18.
-struct SapFileAddressLayout {
-    u32 field_0x0[0x4];
-    /*0x10*/ const SoundArchive* mSoundArchive;
-    /*0x14*/ detail::Util::Table<SoundArchivePlayer::Group>* mGroupTable;
-    /*0x18*/ detail::Util::Table<SoundArchivePlayer::Group>* mFileTable;
-    /*0x1C*/ SoundArchivePlayer_FileManager* mFileManager;
-};
-
-// GetFileAddress-style table lookup, inlined at both call sites below.
-inline const void* SapLookupTableAddress(
-    const detail::Util::Table<SoundArchivePlayer::Group>* pTable, u32 id) {
-    if (pTable == NULL) {
-        return NULL;
-    }
-    if (id >= pTable->count) {
-        return NULL;
-    }
-    return pTable->items[id].address;
-}
-
-// Wave-data twin of the lookup above.
-inline const void* SapLookupTableWaveDataAddress(
-    const detail::Util::Table<SoundArchivePlayer::Group>* pTable, u32 id) {
-    if (pTable == NULL) {
-        return NULL;
-    }
-    if (id >= pTable->count) {
-        return NULL;
-    }
-    return pTable->items[id].waveDataAddress;
-}
-
-// Accessor for the retail layout fields touched by detail_GetFileAddress.
-// Kept as a plain cast expression so the compiler schedules the member
-// loads directly off the incoming this-pointer.
-#define SAP_LAYOUT(pPlayer) \
-    (reinterpret_cast<const SapFileAddressLayout*>(pPlayer))
-
-} // namespace
 
 const void* SoundArchivePlayer::detail_GetFileAddress(u32 id) const {
-    SoundArchivePlayer_FileManager* pFileManager =
-        SAP_LAYOUT(this)->mFileManager;
-
-    if (pFileManager != NULL) {
-        const void* pAddr = pFileManager->GetFileAddress(id);
+    if (mFileManager != NULL) {
+        const void* pAddr = mFileManager->GetFileAddress(id);
         if (pAddr != NULL) {
             return pAddr;
         }
     }
 
-    const void* pAddr =
-        SAP_LAYOUT(this)->mSoundArchive->detail_GetFileAddress(id);
+    const void* pAddr = mSoundArchive->detail_GetFileAddress(id);
     if (pAddr != NULL) {
         return pAddr;
     }
 
-    // Direct file address table lookup, keyed by fileId
-    const void* pDirect = SapLookupTableAddress(SAP_LAYOUT(this)->mFileTable, id);
-    if (pDirect != NULL) {
-        return pDirect;
+    pAddr = GetFileAddress(id);
+    if (pAddr != NULL) {
+        return pAddr;
     }
 
     SoundArchive::FileInfo file;
-    if (!SAP_LAYOUT(this)->mSoundArchive->detail_ReadFileInfo(id, &file)) {
+    if (!mSoundArchive->detail_ReadFileInfo(id, &file)) {
         return NULL;
     }
 
     for (unsigned int i = 0; i < file.filePosCount; i++) {
         SoundArchive::FilePos pos;
-        if (!SAP_LAYOUT(this)->mSoundArchive->detail_ReadFilePos(id, i, &pos)) {
+        if (!mSoundArchive->detail_ReadFilePos(id, i, &pos)) {
             continue;
         }
 
-        // GetGroupAddress, inlined
-        const void* pGroup =
-            SapLookupTableAddress(SAP_LAYOUT(this)->mGroupTable, pos.groupId);
+        const void* pGroup = GetGroupAddress(pos.groupId);
         if (pGroup == NULL) {
             continue;
         }
 
         SoundArchive::GroupItemInfo item;
-        if (SAP_LAYOUT(this)->mSoundArchive->detail_ReadGroupItemInfo(
-                pos.groupId, pos.index, &item)) {
+        if (mSoundArchive->detail_ReadGroupItemInfo(pos.groupId, pos.index,
+                                                    &item)) {
             return static_cast<const u8*>(pGroup) + item.offset;
         }
     }
@@ -910,52 +655,43 @@ const void* SoundArchivePlayer::detail_GetFileAddress(u32 id) const {
     return NULL;
 }
 
-// Retail member offsets again diverge from the shared header: the manager
-// sits at 0x1C and a second (file-level) wave-data table occupies 0x18.
 const void* SoundArchivePlayer::detail_GetFileWaveDataAddress(u32 id) const {
-    if (SAP_LAYOUT(this)->mFileManager != NULL) {
-        const void* pAddr =
-            SAP_LAYOUT(this)->mFileManager->GetFileWaveDataAddress(id);
+    if (mFileManager != NULL) {
+        const void* pAddr = mFileManager->GetFileWaveDataAddress(id);
         if (pAddr != NULL) {
             return pAddr;
         }
     }
 
-    const void* pAddr =
-        SAP_LAYOUT(this)->mSoundArchive->detail_GetWaveDataFileAddress(id);
+    const void* pAddr = mSoundArchive->detail_GetWaveDataFileAddress(id);
     if (pAddr != NULL) {
         return pAddr;
     }
 
-    // Direct file wave-data table lookup, keyed by fileId
-    const void* pDirect = SapLookupTableWaveDataAddress(
-        SAP_LAYOUT(this)->mFileTable, id);
-    if (pDirect != NULL) {
-        return pDirect;
+    pAddr = GetFileWaveDataAddress(id);
+    if (pAddr != NULL) {
+        return pAddr;
     }
 
     SoundArchive::FileInfo file;
-    if (!SAP_LAYOUT(this)->mSoundArchive->detail_ReadFileInfo(id, &file)) {
+    if (!mSoundArchive->detail_ReadFileInfo(id, &file)) {
         return NULL;
     }
 
     for (unsigned int i = 0; i < file.filePosCount; i++) {
         SoundArchive::FilePos pos;
-        if (!SAP_LAYOUT(this)->mSoundArchive->detail_ReadFilePos(id, i, &pos)) {
+        if (!mSoundArchive->detail_ReadFilePos(id, i, &pos)) {
             continue;
         }
 
-        // GetGroupWaveDataAddress, inlined
-        const void* pGroup = SapLookupTableWaveDataAddress(
-            SAP_LAYOUT(this)->mGroupTable, pos.groupId);
-
+        const void* pGroup = GetGroupWaveDataAddress(pos.groupId);
         if (pGroup == NULL) {
             continue;
         }
 
         SoundArchive::GroupItemInfo item;
-        if (SAP_LAYOUT(this)->mSoundArchive->detail_ReadGroupItemInfo(
-                pos.groupId, pos.index, &item)) {
+        if (mSoundArchive->detail_ReadGroupItemInfo(pos.groupId, pos.index,
+                                                    &item)) {
             return static_cast<const u8*>(pGroup) + item.waveDataOffset;
         }
     }
@@ -1005,42 +741,34 @@ void SoundArchivePlayer::SetGroupWaveDataAddress(u32 id, const void* pAddr) {
     mGroupTable->items[id].waveDataAddress = pAddr;
 }
 
+const void* SoundArchivePlayer::GetFileAddress(u32 id) const {
+    if (mFileTable == NULL) {
+        return NULL;
+    }
+
+    if (id >= mFileTable->count) {
+        return NULL;
+    }
+
+    return mFileTable->items[id].address;
+}
+
+const void* SoundArchivePlayer::GetFileWaveDataAddress(u32 id) const {
+    if (mFileTable == NULL) {
+        return NULL;
+    }
+
+    if (id >= mFileTable->count) {
+        return NULL;
+    }
+
+    return mFileTable->items[id].waveDataAddress;
+}
+
 SoundStartable::StartResult SoundArchivePlayer::detail_SetupSound(
     SoundHandle* pHandle, u32 id, bool hold, const StartInfo* pStartInfo) {
     return detail_SetupSoundImpl(pHandle, id, NULL, NULL, hold, pStartInfo);
 }
-
-// Retail SoundInfo layout (extra field at 0x8 selects an actor player;
-// see SoundInfoLayout in snd_SoundArchiveFile.cpp).
-struct SapSetupSndInfo {
-    u32 fileId;         // at 0x0
-    u32 playerId;       // at 0x4
-    int unk0x8;         // at 0x8 (default external-player selector)
-    int playerPriority; // at 0xC
-};
-
-// Retail StartInfo extends the locked header's struct: bit 2 = player
-// priority, bit 3 = player id, bit 4 = actor-player index + sequence
-// override pair.
-struct SapSetupStartInfo {
-    u32 enableFlag;      // at 0x0
-    int startOffsetType; // at 0x4
-    int startOffset;     // at 0x8
-    int playerPriority;  // at 0xC
-    u32 playerId;        // at 0x10
-    int unk0x14;         // at 0x14 (external-player selector)
-    const void* pSeqBin; // at 0x18
-    const char* pLabelStr; // at 0x1C
-};
-
-// Retail instance-manager block: pool at +0x00, priority list at +0x04,
-// mutex at +0x10. The three managers sit at this+0x44 / 0x6C / 0x94.
-struct SapMgrBlock {
-    char pool[4];                   // at 0x0 (detail::PoolImpl)
-    u32 listSize;                   // at 0x4
-    ut::LinkListNode listHead; // at 0x8
-    OSMutex mutex;                  // at 0x10
-};
 
 SoundStartable::StartResult SoundArchivePlayer::detail_SetupSoundImpl(
     SoundHandle* pHandle, u32 id, detail::BasicSound::AmbientInfo* pArgInfo,
@@ -1059,46 +787,40 @@ SoundStartable::StartResult SoundArchivePlayer::detail_SetupSoundImpl(
         return SoundStartable::START_ERR_INVALID_SOUNDID;
     }
 
-    const SapSetupSndInfo& rInfo =
-        *reinterpret_cast<const SapSetupSndInfo*>(&sndInfo);
-
-    u32 playerId = rInfo.playerId;
-    int playerPriority = rInfo.playerPriority;
-    int extPlayerIdx = rInfo.unk0x8;
-
     SoundStartable::StartInfo::StartOffsetType startType =
         SoundStartable::StartInfo::START_OFFSET_TYPE_MILLISEC;
     int startOffset = 0;
-    const void* pSeqBinOverride = NULL;
-    const char* pLabelStrOverride = NULL;
+    int playerPriority = sndInfo.playerPriority;
+    u32 playerId = sndInfo.playerId;
+    int actorPlayerId = sndInfo.actorPlayerId;
+    const void* pSeqData = NULL;
+    const char* pSeqLabel = NULL;
 
     if (pStartInfo != NULL) {
-        const SapSetupStartInfo& rStart =
-            *reinterpret_cast<const SapSetupStartInfo*>(pStartInfo);
+        if (pStartInfo->enableFlag & StartInfo::ENABLE_START_OFFSET) {
+            startType = pStartInfo->startOffsetType;
+            startOffset = pStartInfo->startOffset;
+        }
 
-        // Retail enable-flag bits: 1<<0 offset, 1<<2 priority, 1<<3 id,
-        // 1<<4 actor-player index + sequence override pair.
-        if (rStart.enableFlag & (1 << 0)) {
-            startType = static_cast<SoundStartable::StartInfo::StartOffsetType>(
-                rStart.startOffsetType);
-            startOffset = rStart.startOffset;
+        if (pStartInfo->enableFlag & StartInfo::ENABLE_PLAYER_PRIORITY) {
+            playerPriority = pStartInfo->playerPriority;
         }
-        if (rStart.enableFlag & (1 << 2)) {
-            playerPriority = rStart.playerPriority;
+
+        if (pStartInfo->enableFlag & StartInfo::ENABLE_PLAYER_ID) {
+            playerId = pStartInfo->playerId;
         }
-        if (rStart.enableFlag & (1 << 3)) {
-            playerId = rStart.playerId;
+
+        if (pStartInfo->enableFlag & StartInfo::ENABLE_ACTOR_PLAYER_ID) {
+            actorPlayerId = pStartInfo->actorPlayerId;
         }
-        if (rStart.enableFlag & (1 << 4)) {
-            extPlayerIdx = rStart.unk0x14;
-            pSeqBinOverride = rStart.pSeqBin;
-            pLabelStrOverride = rStart.pLabelStr;
+
+        if (pStartInfo->enableFlag & StartInfo::ENABLE_SEQ_SOUND_INFO) {
+            pSeqData = pStartInfo->seqSoundInfo.seqDataAddress;
+            pSeqLabel = pStartInfo->seqSoundInfo.startLocationLabel;
         }
     }
 
-    int startPriority = hold ? playerPriority - 1 : playerPriority;
-
-    SoundPlayer& rPlayer = GetSoundPlayer(playerId);
+    int priority = hold ? playerPriority - 1 : playerPriority;
 
     int ambientPriority = 0;
     if (pArgInfo != NULL) {
@@ -1106,112 +828,41 @@ SoundStartable::StartResult SoundArchivePlayer::detail_SetupSoundImpl(
             detail::BasicSound::GetAmbientPriority(*pArgInfo, id);
     }
 
-    int prioritySum = startPriority + ambientPriority;
-    int priority = ut::Clamp(prioritySum, 0, detail::BasicSound::PRIORITY_MAX);
+    int allocPriority = ut::Clamp(priority + ambientPriority, 0,
+                                  detail::BasicSound::PRIORITY_MAX);
 
-    // The sound always plays through one of the actor's external players;
-// a missing actor or out-of-range selector is a parameter error.
     detail::ExternalSoundPlayer* pExtPlayer = NULL;
-    if (pActor != NULL && extPlayerIdx >= 0 && extPlayerIdx < 4) {
-        pExtPlayer = reinterpret_cast<detail::ExternalSoundPlayer*>(
-            reinterpret_cast<char*>(pActor) + extPlayerIdx * 16 + 8);
+    if (pActor != NULL) {
+        pExtPlayer = pActor->detail_GetActorSoundPlayer(actorPlayerId);
+
+        if (pExtPlayer == NULL) {
+            return SoundStartable::START_ERR_INVALID_PARAMETER;
+        }
     }
 
-    if (pExtPlayer == NULL) {
-        return SoundStartable::START_ERR_INVALID_PARAMETER;
-    }
+    detail::SoundThread::AutoLock lock;
 
-    OSLockMutex(reinterpret_cast<OSMutex*>(
-        reinterpret_cast<char*>(&detail::SoundThread::GetInstance()) + 0x354));
+    SoundPlayer& rPlayer = GetSoundPlayer(playerId);
 
-    if (!rPlayer.detail_CanPlaySound(priority)) {
-        OSUnlockMutex(reinterpret_cast<OSMutex*>(
-            reinterpret_cast<char*>(&detail::SoundThread::GetInstance()) +
-            0x354));
+    if (!rPlayer.detail_CanPlaySound(allocPriority)) {
         return SoundStartable::START_ERR_LOW_PRIORITY;
     }
 
-    if (!pExtPlayer->detail_CanPlaySound(priority)) {
-        OSUnlockMutex(reinterpret_cast<OSMutex*>(
-            reinterpret_cast<char*>(&detail::SoundThread::GetInstance()) +
-            0x354));
+    if (pExtPlayer != NULL && !pExtPlayer->detail_CanPlaySound(allocPriority)) {
         return SoundStartable::START_ERR_LOW_PRIORITY;
     }
 
-    detail::BasicSound* pSound = NULL;
+    detail::BasicSound* pSound;
     detail::SeqSound* pSeqSound = NULL;
     detail::StrmSound* pStrmSound = NULL;
     detail::WaveSound* pWaveSound = NULL;
 
     switch (mSoundArchive->GetSoundType(id)) {
     case SOUND_TYPE_SEQ: {
-        priority = ut::Clamp(prioritySum, 0, detail::BasicSound::PRIORITY_MAX);
+        pSeqSound = AllocSound(&mSeqSoundInstanceManager, id, priority,
+                               ambientPriority, pArgInfo);
 
-        SapMgrBlock* pMgr = reinterpret_cast<SapMgrBlock*>(
-            reinterpret_cast<char*>(this) + 0x44);
-        OSLockMutex(&pMgr->mutex);
-
-        while (pSeqSound == NULL) {
-            void* pBuffer = reinterpret_cast<detail::PoolImpl*>(pMgr)
-                                ->AllocImpl();
-
-            if (pBuffer != NULL) {
-                pSeqSound = new (pBuffer) detail::SeqSound(
-                    reinterpret_cast<detail::SoundInstanceManager<
-                        detail::SeqSound>*>(pMgr),
-                    startPriority, ambientPriority);
-            } else {
-                // Pool exhausted: consider stopping the lowest-priority
-                // sound and retrying.
-                detail::BasicSound* pLowest = NULL;
-                if (pMgr->listSize != 0) {
-                    pLowest = reinterpret_cast<detail::BasicSound*>(
-                        reinterpret_cast<char*>(pMgr->listHead.GetNext()) -
-                        0xEC);
-                }
-
-                if (pLowest == NULL ||
-                    priority < pLowest->CalcCurrentPlayerPriority()) {
-                    OSUnlockMutex(&pMgr->mutex);
-                    break;
-                }
-
-                OSUnlockMutex(&pMgr->mutex);
-                pLowest->Stop(0);
-                OSLockMutex(&pMgr->mutex);
-            }
-        }
-
-        if (pSeqSound != NULL) {
-            // Sorted insert into the manager priority list.
-            ut::LinkListNode* it = pMgr->listHead.GetNext();
-            ut::LinkListNode* end = &pMgr->listHead;
-
-            while (it != end) {
-                detail::BasicSound* pCur =
-                    reinterpret_cast<detail::BasicSound*>(
-                        reinterpret_cast<char*>(it) - 0xEC);
-                if (priority < pCur->CalcCurrentPlayerPriority()) {
-                    break;
-                }
-                it = it->GetNext();
-            }
-
-            reinterpret_cast<ut::detail::LinkListImpl*>(&pMgr->listSize)
-                ->Insert(ut::detail::LinkListImpl::Iterator(it),
-                         reinterpret_cast<ut::LinkListNode*>(
-                             reinterpret_cast<char*>(pSeqSound) + 0xEC));
-
-            OSUnlockMutex(&pMgr->mutex);
-
-            pSeqSound->SetId(id);
-            if (pArgInfo != NULL) {
-                pSeqSound->SetAmbientInfo(*pArgInfo);
-            }
-        } else {
-            OSUnlockMutex(reinterpret_cast<OSMutex*>(
-                reinterpret_cast<char*>(&detail::SoundThread::GetInstance()) +
-                0x354));
+        if (pSeqSound == NULL) {
             return SoundStartable::START_ERR_NOT_ENOUGH_INSTANCE;
         }
 
@@ -1220,72 +871,10 @@ SoundStartable::StartResult SoundArchivePlayer::detail_SetupSoundImpl(
     }
 
     case SOUND_TYPE_STRM: {
-        priority = ut::Clamp(prioritySum, 0, detail::BasicSound::PRIORITY_MAX);
+        pStrmSound = AllocSound(&mStrmSoundInstanceManager, id, priority,
+                                ambientPriority, pArgInfo);
 
-        SapMgrBlock* pMgr = reinterpret_cast<SapMgrBlock*>(
-            reinterpret_cast<char*>(this) + 0x6C);
-        OSLockMutex(&pMgr->mutex);
-
-        while (pStrmSound == NULL) {
-            void* pBuffer = reinterpret_cast<detail::PoolImpl*>(pMgr)
-                                ->AllocImpl();
-
-            if (pBuffer != NULL) {
-                pStrmSound =
-                    __ct__Q44nw4r3snd6detail9StrmSoundFPQ44nw4r3snd6detail50SoundInstanceManagerIQ44nw4r3snd6detail9StrmSoundEii(
-                        static_cast<detail::StrmSound*>(pBuffer),
-                        reinterpret_cast<detail::SoundInstanceManager<
-                            detail::StrmSound>*>(pMgr),
-                        startPriority, ambientPriority);
-            } else {
-                detail::BasicSound* pLowest = NULL;
-                if (pMgr->listSize != 0) {
-                    pLowest = reinterpret_cast<detail::BasicSound*>(
-                        reinterpret_cast<char*>(pMgr->listHead.GetNext()) -
-                        0xEC);
-                }
-
-                if (pLowest == NULL ||
-                    priority < pLowest->CalcCurrentPlayerPriority()) {
-                    OSUnlockMutex(&pMgr->mutex);
-                    break;
-                }
-
-                OSUnlockMutex(&pMgr->mutex);
-                pLowest->Stop(0);
-                OSLockMutex(&pMgr->mutex);
-            }
-        }
-
-        if (pStrmSound != NULL) {
-            ut::LinkListNode* it = pMgr->listHead.GetNext();
-            ut::LinkListNode* end = &pMgr->listHead;
-
-            while (it != end) {
-                detail::BasicSound* pCur =
-                    reinterpret_cast<detail::BasicSound*>(
-                        reinterpret_cast<char*>(it) - 0xEC);
-                if (priority < pCur->CalcCurrentPlayerPriority()) {
-                    break;
-                }
-                it = it->GetNext();
-            }
-
-            reinterpret_cast<ut::detail::LinkListImpl*>(&pMgr->listSize)
-                ->Insert(ut::detail::LinkListImpl::Iterator(it),
-                         reinterpret_cast<ut::LinkListNode*>(
-                             reinterpret_cast<char*>(pStrmSound) + 0xEC));
-
-            OSUnlockMutex(&pMgr->mutex);
-
-            pStrmSound->SetId(id);
-            if (pArgInfo != NULL) {
-                pStrmSound->SetAmbientInfo(*pArgInfo);
-            }
-        } else {
-            OSUnlockMutex(reinterpret_cast<OSMutex*>(
-                reinterpret_cast<char*>(&detail::SoundThread::GetInstance()) +
-                0x354));
+        if (pStrmSound == NULL) {
             return SoundStartable::START_ERR_NOT_ENOUGH_INSTANCE;
         }
 
@@ -1294,71 +883,10 @@ SoundStartable::StartResult SoundArchivePlayer::detail_SetupSoundImpl(
     }
 
     case SOUND_TYPE_WAVE: {
-        priority = ut::Clamp(prioritySum, 0, detail::BasicSound::PRIORITY_MAX);
+        pWaveSound = AllocSound(&mWaveSoundInstanceManager, id, priority,
+                                ambientPriority, pArgInfo);
 
-        SapMgrBlock* pMgr = reinterpret_cast<SapMgrBlock*>(
-            reinterpret_cast<char*>(this) + 0x94);
-        OSLockMutex(&pMgr->mutex);
-
-        while (pWaveSound == NULL) {
-            void* pBuffer = reinterpret_cast<detail::PoolImpl*>(pMgr)
-                                ->AllocImpl();
-
-            if (pBuffer != NULL) {
-                pWaveSound = new (pBuffer)
-                    detail::WaveSound(
-                        reinterpret_cast<detail::SoundInstanceManager<
-                            detail::WaveSound>*>(pMgr),
-                        startPriority, ambientPriority);
-            } else {
-                detail::BasicSound* pLowest = NULL;
-                if (pMgr->listSize != 0) {
-                    pLowest = reinterpret_cast<detail::BasicSound*>(
-                        reinterpret_cast<char*>(pMgr->listHead.GetNext()) -
-                        0xEC);
-                }
-
-                if (pLowest == NULL ||
-                    priority < pLowest->CalcCurrentPlayerPriority()) {
-                    OSUnlockMutex(&pMgr->mutex);
-                    break;
-                }
-
-                OSUnlockMutex(&pMgr->mutex);
-                pLowest->Stop(0);
-                OSLockMutex(&pMgr->mutex);
-            }
-        }
-
-        if (pWaveSound != NULL) {
-            ut::LinkListNode* it = pMgr->listHead.GetNext();
-            ut::LinkListNode* end = &pMgr->listHead;
-
-            while (it != end) {
-                detail::BasicSound* pCur =
-                    reinterpret_cast<detail::BasicSound*>(
-                        reinterpret_cast<char*>(it) - 0xEC);
-                if (priority < pCur->CalcCurrentPlayerPriority()) {
-                    break;
-                }
-                it = it->GetNext();
-            }
-
-            reinterpret_cast<ut::detail::LinkListImpl*>(&pMgr->listSize)
-                ->Insert(ut::detail::LinkListImpl::Iterator(it),
-                         reinterpret_cast<ut::LinkListNode*>(
-                             reinterpret_cast<char*>(pWaveSound) + 0xEC));
-
-            OSUnlockMutex(&pMgr->mutex);
-
-            pWaveSound->SetId(id);
-            if (pArgInfo != NULL) {
-                pWaveSound->SetAmbientInfo(*pArgInfo);
-            }
-        } else {
-            OSUnlockMutex(reinterpret_cast<OSMutex*>(
-                reinterpret_cast<char*>(&detail::SoundThread::GetInstance()) +
-                0x354));
+        if (pWaveSound == NULL) {
             return SoundStartable::START_ERR_NOT_ENOUGH_INSTANCE;
         }
 
@@ -1367,44 +895,32 @@ SoundStartable::StartResult SoundArchivePlayer::detail_SetupSoundImpl(
     }
 
     default: {
-        OSUnlockMutex(reinterpret_cast<OSMutex*>(
-            reinterpret_cast<char*>(&detail::SoundThread::GetInstance()) +
-            0x354));
         return SoundStartable::START_ERR_INVALID_SOUNDID;
     }
     }
 
     if (!rPlayer.detail_AppendSound(pSound)) {
         pSound->Shutdown();
-        OSUnlockMutex(reinterpret_cast<OSMutex*>(
-            reinterpret_cast<char*>(&detail::SoundThread::GetInstance()) +
-            0x354));
         return SoundStartable::START_ERR_UNKNOWN;
     }
 
     switch (mSoundArchive->GetSoundType(id)) {
     case SOUND_TYPE_SEQ: {
-        rPlayer.detail_AllocPlayerHeap(pSound);
+        rPlayer.detail_AllocPlayerHeap(pSeqSound);
 
         SoundArchive::SeqSoundInfo seqInfo;
         if (!mSoundArchive->ReadSeqSoundInfo(id, &seqInfo)) {
-            pSound->Shutdown();
-            OSUnlockMutex(reinterpret_cast<OSMutex*>(reinterpret_cast<char*>(
-                &detail::SoundThread::GetInstance()) +
-                0x354));
+            pSeqSound->Shutdown();
             return SoundStartable::START_ERR_INVALID_SOUNDID;
         }
 
         SoundStartable::StartResult result =
-            PrepareSeqImpl__Q34nw4r3snd18SoundArchivePlayerFPQ44nw4r3snd6detail8SeqSoundPCQ44nw4r3snd12SoundArchive9SoundInfoPCQ44nw4r3snd12SoundArchive12SeqSoundInfoQ54nw4r3snd14SoundStartable9StartInfo15StartOffsetTypeiPCvPCc(
-                this, pSeqSound, &sndInfo, &seqInfo, startType, startOffset,
-                pSeqBinOverride, pLabelStrOverride);
+            PrepareSeqImpl(
+                pSeqSound, &sndInfo, &seqInfo, startType, startOffset,
+                pSeqData, pSeqLabel);
 
         if (result != SoundStartable::START_SUCCESS) {
-            pSound->Shutdown();
-            OSUnlockMutex(reinterpret_cast<OSMutex*>(reinterpret_cast<char*>(
-                &detail::SoundThread::GetInstance()) +
-                0x354));
+            pSeqSound->Shutdown();
             return result;
         }
         break;
@@ -1413,22 +929,16 @@ SoundStartable::StartResult SoundArchivePlayer::detail_SetupSoundImpl(
     case SOUND_TYPE_STRM: {
         SoundArchive::StrmSoundInfo strmInfo;
         if (!mSoundArchive->detail_ReadStrmSoundInfo(id, &strmInfo)) {
-            pSound->Shutdown();
-            OSUnlockMutex(reinterpret_cast<OSMutex*>(reinterpret_cast<char*>(
-                &detail::SoundThread::GetInstance()) +
-                0x354));
+            pStrmSound->Shutdown();
             return SoundStartable::START_ERR_INVALID_SOUNDID;
         }
 
         SoundStartable::StartResult result =
-            PrepareStrmImpl__Q34nw4r3snd18SoundArchivePlayerFPQ44nw4r3snd6detail9StrmSoundPCQ44nw4r3snd12SoundArchive9SoundInfoPCQ44nw4r3snd12SoundArchive13StrmSoundInfoQ54nw4r3snd14SoundStartable9StartInfo15StartOffsetTypei(
-                this, pStrmSound, &sndInfo, &strmInfo, startType, startOffset);
+            PrepareStrmImpl(
+                pStrmSound, &sndInfo, &strmInfo, startType, startOffset);
 
         if (result != SoundStartable::START_SUCCESS) {
-            pSound->Shutdown();
-            OSUnlockMutex(reinterpret_cast<OSMutex*>(reinterpret_cast<char*>(
-                &detail::SoundThread::GetInstance()) +
-                0x354));
+            pStrmSound->Shutdown();
             return result;
         }
         break;
@@ -1437,22 +947,16 @@ SoundStartable::StartResult SoundArchivePlayer::detail_SetupSoundImpl(
     case SOUND_TYPE_WAVE: {
         SoundArchive::WaveSoundInfo waveInfo;
         if (!mSoundArchive->detail_ReadWaveSoundInfo(id, &waveInfo)) {
-            pSound->Shutdown();
-            OSUnlockMutex(reinterpret_cast<OSMutex*>(reinterpret_cast<char*>(
-                &detail::SoundThread::GetInstance()) +
-                0x354));
+            pWaveSound->Shutdown();
             return SoundStartable::START_ERR_INVALID_SOUNDID;
         }
 
         SoundStartable::StartResult result =
-            PrepareWaveSoundImpl__Q34nw4r3snd18SoundArchivePlayerFPQ44nw4r3snd6detail9WaveSoundPCQ44nw4r3snd12SoundArchive9SoundInfoPCQ44nw4r3snd12SoundArchive13WaveSoundInfoQ54nw4r3snd14SoundStartable9StartInfo15StartOffsetTypei(
-                this, pWaveSound, &sndInfo, &waveInfo, startType, startOffset);
+            PrepareWaveSoundImpl(
+                pWaveSound, &sndInfo, &waveInfo, startType, startOffset);
 
         if (result != SoundStartable::START_SUCCESS) {
-            pSound->Shutdown();
-            OSUnlockMutex(reinterpret_cast<OSMutex*>(reinterpret_cast<char*>(
-                &detail::SoundThread::GetInstance()) +
-                0x354));
+            pWaveSound->Shutdown();
             return result;
         }
         break;
@@ -1460,24 +964,17 @@ SoundStartable::StartResult SoundArchivePlayer::detail_SetupSoundImpl(
 
     default: {
         pSound->Shutdown();
-        OSUnlockMutex(reinterpret_cast<OSMutex*>(
-            reinterpret_cast<char*>(&detail::SoundThread::GetInstance()) +
-            0x354));
         return SoundStartable::START_ERR_INVALID_SOUNDID;
     }
     }
 
-    if (!pExtPlayer->AppendSound(pSound)) {
+    if (pExtPlayer != NULL && !pExtPlayer->AppendSound(pSound)) {
         pSound->Shutdown();
-        OSUnlockMutex(reinterpret_cast<OSMutex*>(
-            reinterpret_cast<char*>(&detail::SoundThread::GetInstance()) +
-            0x354));
         return SoundStartable::START_ERR_UNKNOWN;
     }
 
     if (pActor != NULL) {
-        AttachSoundActor__Q44nw4r3snd6detail10BasicSoundFPQ34nw4r3snd10SoundActor(
-            pSound, pActor);
+        pSound->AttachSoundActor(pActor);
     }
 
     if (hold) {
@@ -1485,95 +982,27 @@ SoundStartable::StartResult SoundArchivePlayer::detail_SetupSoundImpl(
     }
 
     pHandle->detail_AttachSound(pSound);
-
-    OSUnlockMutex(reinterpret_cast<OSMutex*>(
-        reinterpret_cast<char*>(&detail::SoundThread::GetInstance()) + 0x354));
     return SoundStartable::START_SUCCESS;
 }
 
-namespace {
-
-// Retail SoundArchive::SoundInfo layout (an extra field at 0x8 shifts the
-// tail by 4; see SoundInfoLayout in snd_SoundArchiveFile.cpp).
-struct SoundInfoLayout {
-    u32 fileId;         // at 0x0
-    u32 playerId;       // at 0x4
-    int field_0x8;      // at 0x8
-    int playerPriority; // at 0xC
-    int volume;         // at 0x10
-    int remoteFilter;   // at 0x14
-    PanMode panMode;    // at 0x18
-    PanCurve panCurve;  // at 0x1C
-};
-
-// Retail StrmSoundInfo carries two u16s consumed by StrmSound::Setup (the
-// shared header declares the struct empty).
-struct StrmSoundInfoLayout {
-    char field_0x0[4];
-    u16 field_0x4; // voices
-    u16 field_0x6; // setup flag
-};
-
-// Priority-list bookkeeping of the retail StrmSound instance manager (based
-// at this+0x6C): state word at 0x70, front node link at 0x74. The list node
-// sits 0xEC bytes into its owning StrmSound.
-struct StrmMgrState {
-    char field_0x0[0x70];
-    u32 field_0x70;   // 0 = empty list, 1 = allocation blocked
-    char* field_0x74; // front node link
-};
-
-} // namespace
-
-// Retail SeqSoundInfo layout (the shared header's field offsets differ).
-struct SeqSoundInfoLayout {
-    u32 dataOffset;            // at 0x0
-    u32 field_0x04;
-    u32 allocTrack;            // at 0x8
-    int channelPriority;       // at 0xC
-    u8 releasePriorityFixFlag; // at 0x10
-};
-
-// Retail SeqSound prefix touched by PrepareSeqImpl: player heap pointer at
-// 0x4 and the sequence file-stream buffer at 0x2AC.
-struct SeqSoundLayout {
-    char field_0x00[0x04];
-    /*0x04*/ detail::PlayerHeap* mPlayerHeap;
-    char field_0x08[0x2A4];
-    /*0x2AC*/ char mFileStreamBuffer[0x200];
-};
-
-extern "C" SoundStartable::StartResult PrepareSeqImpl__Q34nw4r3snd18SoundArchivePlayerFPQ44nw4r3snd6detail8SeqSoundPCQ44nw4r3snd12SoundArchive9SoundInfoPCQ44nw4r3snd12SoundArchive12SeqSoundInfoQ54nw4r3snd14SoundStartable9StartInfo15StartOffsetTypeiPCvPCc(
-    SoundArchivePlayer* thisPtr, detail::SeqSound* pSound,
+SoundStartable::StartResult SoundArchivePlayer::PrepareSeqImpl(
+    detail::SeqSound* pSound,
     const SoundArchive::SoundInfo* pSndInfo,
     const SoundArchive::SeqSoundInfo* pSeqInfo,
     SoundStartable::StartInfo::StartOffsetType startType, int startOffset,
     const void* pSeqBin, const char* pLabelStr) {
 
-    // Layout accessors (macro forms keep these out of register coloring).
-    SapFields& rFields = *reinterpret_cast<SapFields*>(thisPtr);
-    const SoundInfoLayout& rInfo =
-        *reinterpret_cast<const SoundInfoLayout*>(pSndInfo);
-    const SeqSoundInfoLayout& rSeqInfo =
-        *reinterpret_cast<const SeqSoundInfoLayout*>(pSeqInfo);
-    SeqSoundLayout& rSeqSound = *reinterpret_cast<SeqSoundLayout*>(pSound);
-
-    // Priority-list bookkeeping of the retail SeqSound instance manager
-    // (based at this+0x44): state word at 0x48, front node link at 0x4C.
-    // The list node sits 0xEC bytes into its owning BasicSound.
-    u32& rMgrState = *reinterpret_cast<u32*>(reinterpret_cast<char*>(thisPtr) + 0x48);
-    char*& rMgrFrontLink =
-        *reinterpret_cast<char**>(reinterpret_cast<char*>(thisPtr) + 0x4C);
 
     const void* pFileAddress = NULL;
-    ut::FileStream* pFileStream = NULL;
     u32 seqDataOffset = 0;
-    u32 allocTrack = rSeqInfo.allocTrack;
+    u32 allocTrack = pSeqInfo->allocTrack;
+    ut::FileStream* pFileStream = NULL;
 
     if (pSeqBin != NULL) {
         pFileAddress = pSeqBin;
+        seqDataOffset = 0;
 
-        detail::SeqFileReader reader(pSeqBin);
+        detail::SeqFileReader reader(pFileAddress);
 
         if (pLabelStr != NULL) {
             // Resolve the start position from a label inside the sequence
@@ -1588,9 +1017,11 @@ extern "C" SoundStartable::StartResult PrepareSeqImpl__Q34nw4r3snd18SoundArchive
         seqDataOffset =
             detail::MmlParser::ParseAllocTrack(
                 reader.GetBaseAddress(), seqDataOffset, &allocTrack);
-    } else {
-        pFileAddress = thisPtr->detail_GetFileAddress(rInfo.fileId);
-        seqDataOffset = rSeqInfo.dataOffset;
+    }
+
+    if (pFileAddress == NULL) {
+        pFileAddress = detail_GetFileAddress(pSndInfo->fileId);
+        seqDataOffset = pSeqInfo->dataOffset;
 
         if (pLabelStr != NULL) {
             detail::SeqFileReader reader(pFileAddress);
@@ -1605,14 +1036,14 @@ extern "C" SoundStartable::StartResult PrepareSeqImpl__Q34nw4r3snd18SoundArchive
     // Sequence data not memory-resident: stream it through the sound's own
     // file stream buffer backed by the player heap.
     if (pFileAddress == NULL) {
-        detail::PlayerHeap* pHeap = rSeqSound.mPlayerHeap;
+        detail::PlayerHeap* pHeap = pSound->GetPlayerHeap();
         if (pHeap == NULL) {
             return SoundStartable::START_ERR_NOT_DATA_LOADED;
         }
 
-        pFileStream = rFields.mSoundArchive->detail_OpenFileStream(
-            rInfo.fileId, rSeqSound.mFileStreamBuffer,
-            sizeof(rSeqSound.mFileStreamBuffer));
+        pFileStream = mSoundArchive->detail_OpenFileStream(
+            pSndInfo->fileId, pSound->GetFileStreamBuffer(),
+            pSound->GetFileStreamBufferSize());
 
         if (pFileStream == NULL) {
             return SoundStartable::START_ERR_CANNOT_OPEN_FILE;
@@ -1625,56 +1056,45 @@ extern "C" SoundStartable::StartResult PrepareSeqImpl__Q34nw4r3snd18SoundArchive
     }
 
     detail::SeqPlayer::SetupResult result =
-        pSound->Setup(
-            rFields.mSeqTrackAllocator, allocTrack,
-            reinterpret_cast<detail::NoteOnCallback*>(rFields.mSeqCallback));
+        pSound->Setup(mSeqTrackAllocator, allocTrack, &mSeqCallback);
 
     // Retry while tracks cannot be allocated: drop the lowest-priority
     // sound until either we fit or this sound is itself the drop target.
     while (result != detail::SeqPlayer::SETUP_SUCCESS) {
-        if (result != detail::SeqPlayer::SETUP_ERR_CANNOT_ALLOCATE_TRACK) {
+        if (result == detail::SeqPlayer::SETUP_ERR_CANNOT_ALLOCATE_TRACK) {
+            if (mSeqSoundInstanceManager.GetActiveCount() == 1) {
+                if (pFileStream != NULL) {
+                    pFileStream->Close();
+                }
+                return SoundStartable::START_ERR_NOT_ENOUGH_INSTANCE;
+            }
+
+            detail::SeqSound* pDropSound =
+                mSeqSoundInstanceManager.GetLowestPrioritySound();
+
+            if (pSound == pDropSound) {
+                if (pFileStream != NULL) {
+                    pFileStream->Close();
+                }
+                return SoundStartable::START_ERR_NOT_ENOUGH_INSTANCE;
+            }
+
+            pDropSound->Stop(0);
+            result =
+                pSound->Setup(mSeqTrackAllocator, allocTrack, &mSeqCallback);
+        } else {
             return SoundStartable::START_ERR_UNKNOWN;
         }
-
-        if (rMgrState == 1) {
-            if (pFileStream != NULL) {
-                pFileStream->Close();
-            }
-            return SoundStartable::START_ERR_NOT_ENOUGH_INSTANCE;
-        }
-
-        detail::BasicSound* pDropSound;
-        if (rMgrState == 0) {
-            pDropSound = NULL;
-        } else {
-            // front node link sits 0xEC bytes into its owning BasicSound
-            pDropSound = reinterpret_cast<detail::BasicSound*>(
-                rMgrFrontLink - 0xEC);
-        }
-
-        if (pDropSound == pSound) {
-            if (pFileStream != NULL) {
-                pFileStream->Close();
-            }
-            return SoundStartable::START_ERR_NOT_ENOUGH_INSTANCE;
-        }
-
-        pDropSound->Stop(0);
-        result =
-            pSound->Setup(
-                rFields.mSeqTrackAllocator, allocTrack,
-                reinterpret_cast<detail::NoteOnCallback*>(
-                    rFields.mSeqCallback));
     }
 
-    pSound->SetInitialVolume(rInfo.volume / 127.0f);
-    pSound->SetRemoteFilter(rInfo.remoteFilter);
-    pSound->SetPanMode(rInfo.panMode);
-    pSound->SetPanCurve(rInfo.panCurve);
-    pSound->SetChannelPriority(rSeqInfo.channelPriority);
-    pSound->SetReleasePriorityFix(rSeqInfo.releasePriorityFixFlag);
+    pSound->SetInitialVolume(pSndInfo->volume / 127.0f);
+    pSound->SetRemoteFilter(pSndInfo->remoteFilter);
+    pSound->SetPanMode(pSndInfo->panMode);
+    pSound->SetPanCurve(pSndInfo->panCurve);
+    pSound->SetChannelPriority(pSeqInfo->channelPriority);
+    pSound->SetReleasePriorityFix(pSeqInfo->releasePriorityFixFlag);
     pSound->SetSeqUserprocCallback(
-        rFields.mSeqUserprocCallback, rFields.mSeqUserprocData);
+        mSeqUserprocCallback, mSeqUserprocCallbackArg);
 
     detail::SeqPlayer::OffsetType seqOffsetType;
 
@@ -1717,38 +1137,28 @@ extern "C" SoundStartable::StartResult PrepareSeqImpl__Q34nw4r3snd18SoundArchive
 // Retail PrepareStrmImpl has no 'voices' parameter (locked header declares
 // one), so like snd_WaveSound.cpp the retail-mangled entry point is defined
 // here as a free function with C linkage.
-extern "C" SoundStartable::StartResult
-PrepareStrmImpl__Q34nw4r3snd18SoundArchivePlayerFPQ44nw4r3snd6detail9StrmSoundPCQ44nw4r3snd12SoundArchive9SoundInfoPCQ44nw4r3snd12SoundArchive13StrmSoundInfoQ54nw4r3snd14SoundStartable9StartInfo15StartOffsetTypei(
-    SoundArchivePlayer* self, detail::StrmSound* pSound,
+SoundStartable::StartResult SoundArchivePlayer::PrepareStrmImpl(
+    detail::StrmSound* pSound,
     const SoundArchive::SoundInfo* pSndInfo,
     const SoundArchive::StrmSoundInfo* pStrmInfo,
     SoundStartable::StartInfo::StartOffsetType startType, int startOffset) {
 
-    const StrmMgrState& rMgr = *reinterpret_cast<const StrmMgrState*>(self);
-
     // Setup may fail while every stream slot is busy; stop one sound and
     // retry until it succeeds or the situation proves unrecoverable.
     int setupResult = pSound->Setup(
-        &self->mStrmBufferPool,
-        reinterpret_cast<const StrmSoundInfoLayout*>(pStrmInfo)->field_0x4,
-        reinterpret_cast<const StrmSoundInfoLayout*>(pStrmInfo)->field_0x6);
+        &mStrmBufferPool,
+        pStrmInfo->allocChannelCount,
+        pStrmInfo->allocTrackFlag);
 
     while (setupResult != 0) {
         if (setupResult == 1) {
             // All instances busy: stop the lowest-priority sound and retry.
-            u32 mgrState = rMgr.field_0x70;
-            if (mgrState == 1) {
+            if (mStrmSoundInstanceManager.GetActiveCount() == 1) {
                 return SoundStartable::START_ERR_NOT_ENOUGH_INSTANCE;
             }
 
-            // front node link sits 0xEC bytes into its owning StrmSound
-            detail::StrmSound* pLowest;
-            if (mgrState == 0) {
-                pLowest = NULL;
-            } else {
-                pLowest = reinterpret_cast<detail::StrmSound*>(
-                    rMgr.field_0x74 - 0xEC);
-            }
+            detail::StrmSound* pLowest =
+                mStrmSoundInstanceManager.GetLowestPrioritySound();
             if (pSound == pLowest) {
                 return SoundStartable::START_ERR_NOT_ENOUGH_INSTANCE;
             }
@@ -1756,11 +1166,9 @@ PrepareStrmImpl__Q34nw4r3snd18SoundArchivePlayerFPQ44nw4r3snd6detail9StrmSoundPC
             pLowest->Stop(0);
 
             setupResult = pSound->Setup(
-                &self->mStrmBufferPool,
-                reinterpret_cast<const StrmSoundInfoLayout*>(pStrmInfo)
-                    ->field_0x4,
-                reinterpret_cast<const StrmSoundInfoLayout*>(pStrmInfo)
-                    ->field_0x6);
+                &mStrmBufferPool,
+                pStrmInfo->allocChannelCount,
+                pStrmInfo->allocTrackFlag);
         } else {
             return SoundStartable::START_ERR_UNKNOWN;
         }
@@ -1792,7 +1200,7 @@ PrepareStrmImpl__Q34nw4r3snd18SoundArchivePlayerFPQ44nw4r3snd6detail9StrmSoundPC
     }
     }
 
-    ut::FileStream* pFileStream = self->mSoundArchive->detail_OpenFileStream(
+    ut::FileStream* pFileStream = mSoundArchive->detail_OpenFileStream(
         pSndInfo->fileId,
         reinterpret_cast<char*>(pSound) + 0xED0, // file stream buffer
         pSound->GetFileStreamBufferSize());
@@ -1828,14 +1236,13 @@ extern "C" bool Prepare__Q44nw4r3snd6detail9WaveSoundFPCvlQ54nw4r3snd6detail9Wsd
 // Retail PrepareWaveSoundImpl has no 'voices' parameter either (locked header
 // declares one), so like snd_WaveSound.cpp the retail-mangled entry point is
 // defined here as a free function with C linkage.
-extern "C" SoundStartable::StartResult
-PrepareWaveSoundImpl__Q34nw4r3snd18SoundArchivePlayerFPQ44nw4r3snd6detail9WaveSoundPCQ44nw4r3snd12SoundArchive9SoundInfoPCQ44nw4r3snd12SoundArchive13WaveSoundInfoQ54nw4r3snd14SoundStartable9StartInfo15StartOffsetTypei(
-    SoundArchivePlayer* self, detail::WaveSound* pSound,
+SoundStartable::StartResult SoundArchivePlayer::PrepareWaveSoundImpl(
+    detail::WaveSound* pSound,
     const SoundArchive::SoundInfo* pSndInfo,
     const SoundArchive::WaveSoundInfo* pWsdInfo,
     SoundStartable::StartInfo::StartOffsetType startType, int startOffset) {
 
-    const void* pWsdBin = self->detail_GetFileAddress(pSndInfo->fileId);
+    const void* pWsdBin = detail_GetFileAddress(pSndInfo->fileId);
     if (pWsdBin == NULL) {
         return SoundStartable::START_ERR_NOT_DATA_LOADED;
     }
@@ -1868,7 +1275,7 @@ PrepareWaveSoundImpl__Q34nw4r3snd18SoundArchivePlayerFPQ44nw4r3snd6detail9WaveSo
 
     if (!Prepare__Q44nw4r3snd6detail9WaveSoundFPCvlQ54nw4r3snd6detail9WsdPlayer15StartOffsetTypelPCQ54nw4r3snd6detail9WsdPlayer11WsdCallbackUl(
             pSound, pWsdBin, pWsdInfo->subNo, wsdOffsetType, startOffset,
-            &self->mWsdCallback, pSndInfo->fileId)) {
+            &mWsdCallback, pSndInfo->fileId)) {
         return SoundStartable::START_ERR_UNKNOWN;
     }
 
@@ -1933,14 +1340,14 @@ bool SoundArchivePlayer::LoadGroup(const char* pLabel,
 // {address, waveDataAddress} pairs guarded by a leading count.
 
 void SoundArchivePlayer::InvalidateData(const void* pStart, const void* pEnd) {
-    if (reinterpret_cast<GroupTable*>(mFileManager) != NULL) {
+    if (mFileTable != NULL) {
         for (int i = 0;
-             i < reinterpret_cast<GroupTable*>(mFileManager)->count; i++) {
+             i < mFileTable->count; i++) {
             const void* pAddr =
-                reinterpret_cast<GroupTable*>(mFileManager)->items[i].address;
+                mFileTable->items[i].address;
 
             if (pStart <= pAddr && pAddr <= pEnd) {
-                reinterpret_cast<GroupTable*>(mFileManager)->items[i].address =
+                mFileTable->items[i].address =
                     NULL;
             }
         }
@@ -1961,15 +1368,15 @@ void SoundArchivePlayer::InvalidateData(const void* pStart, const void* pEnd) {
 
 void SoundArchivePlayer::InvalidateWaveData(const void* pStart,
                                             const void* pEnd) {
-    if (reinterpret_cast<GroupTable*>(mFileManager) != NULL) {
+    if (mFileTable != NULL) {
         for (int i = 0;
-             i < reinterpret_cast<GroupTable*>(mFileManager)->count; i++) {
+             i < mFileTable->count; i++) {
             const void* pAddr =
-                reinterpret_cast<GroupTable*>(mFileManager)
+                mFileTable
                     ->items[i].waveDataAddress;
 
             if (pStart <= pAddr && pAddr <= pEnd) {
-                reinterpret_cast<GroupTable*>(mFileManager)
+                mFileTable
                     ->items[i].waveDataAddress = NULL;
             }
         }
@@ -2066,29 +1473,3 @@ bool SoundArchivePlayer::WsdCallback::GetWaveSoundData(
 
 } // namespace snd
 } // namespace nw4r
-
-// ---------------------------------------------------------------------------
-// Retail-named symbols the locked headers cannot declare (see declarations at
-// the top of this file).
-// ---------------------------------------------------------------------------
-
-extern "C" nw4r::snd::detail::StrmSound*
-__ct__Q44nw4r3snd6detail9StrmSoundFPQ44nw4r3snd6detail50SoundInstanceManagerIQ44nw4r3snd6detail9StrmSoundEii(
-    nw4r::snd::detail::StrmSound* self,
-    nw4r::snd::detail::SoundInstanceManager<nw4r::snd::detail::StrmSound>*
-        pManager,
-    int priority, int ambientPriority) {
-    (void)priority;
-    (void)ambientPriority;
-    return new (self) nw4r::snd::detail::StrmSound(pManager);
-}
-
-extern "C" void
-AttachSoundActor__Q44nw4r3snd6detail10BasicSoundFPQ34nw4r3snd10SoundActor(
-    nw4r::snd::detail::BasicSound* self, nw4r::snd::SoundActor* pActor) {
-    // Retail stores the actor pointer into a BasicSound slot the locked
-    // header does not model; nothing in this session reads it back.
-    (void)self;
-    (void)pActor;
-}
-

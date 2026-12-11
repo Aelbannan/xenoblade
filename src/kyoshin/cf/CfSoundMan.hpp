@@ -44,7 +44,6 @@ namespace cf {
         /* 0x28 */ s32 field_0x28; // record id, -1 when unused
         /* 0x2C */ nw4r::snd::MemorySoundArchive mArchive;
         /* 0x17C */ nw4r::snd::SoundArchivePlayer mArchivePlayer;
-        u8 field_0x25C[0xC]; // tail pad: sizeof(SoundArchivePlayer)=0xE0 -> 0x268
     };
 
     // Sound manager singleton (retail gSoundManInstance, .sbss). Layout:

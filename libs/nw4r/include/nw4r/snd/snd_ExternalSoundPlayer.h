@@ -23,9 +23,6 @@ public:
         return mSoundList.GetSize();
     }
 
-    f32 detail_GetVolume() const {
-        return mVolume;
-    }
     BasicSound* GetLowestPrioritySound() {
         int priority = BasicSound::PRIORITY_MAX + 1;
         BasicSound* pLowest = NULL;
@@ -81,7 +78,6 @@ public:
 private:
     BasicSoundExtPlayList mSoundList; // at 0x0
     int mPlayableCount;                // at 0xC
-    f32 mVolume;                      // at 0x10
 };
 
 } // namespace detail

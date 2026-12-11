@@ -51,7 +51,7 @@ public:
     }
 
 private:
-    static const int ACTOR_PLAYER_COUNT = 8;
+    static const int ACTOR_PLAYER_COUNT = 4;
 
 private:
     SoundStartable& mStartable;                           // at 0x4

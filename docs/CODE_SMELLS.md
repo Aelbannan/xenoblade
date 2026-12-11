@@ -11,12 +11,12 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 6891 |
-| extern "C" declarations (non-lbl_*, imports) | 2859 |
+| extern "C" (total lines) | 6881 |
+| extern "C" declarations (non-lbl_*, imports) | 2857 |
 | extern "C" definitions (forced names) | 1646 |
-| `self`/register-style params | 8023 |
-| `void*` (params + locals) | 5934 |
-| raw pointer offset arithmetic | 1458 |
+| `self`/register-style params | 8013 |
+| `void*` (params + locals) | 5920 |
+| raw pointer offset arithmetic | 1457 |
 | deref-through-cast arithmetic | 287 |
 | inline asm / `register` | 99 |
 | rN-named params | 25 |
@@ -48,8 +48,8 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 11511 | 1403328 |
-| **clean** | 4218 | 538752 |
-| accepted but dirty | 3575 | 548460 |
+| **clean** | 4220 | 538788 |
+| accepted but dirty | 3573 | 548424 |
 | accepted, body unlocated | 3718 | 316116 |
 
 - Clean TUs (every target clean): **70** / 665
@@ -58,12 +58,12 @@ Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| self | 2172 |
-| void* | 1327 |
+| self | 2171 |
+| void* | 1326 |
 | extC-def | 1026 |
 | extC-decl | 237 |
 | goto | 208 |
-| ptr-arith | 151 |
+| ptr-arith | 150 |
 | deref-arith | 41 |
 | asm | 26 |
 | rN | 17 |
@@ -93,15 +93,15 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 2754  |  inside accepted functions: **493**  |  unmatched: 2261
+- expression sites: 2737  |  inside accepted functions: **493**  |  unmatched: 2244
 
 | expression shape | sites | accepted |
 |---|---|---|
 | `cast_byte_ptr_arith` | 1053 | 227 |
 | `ptr_offset_deref` | 643 | 90 |
-| `cast_byte_offset_deref` | 443 | 69 |
+| `cast_byte_offset_deref` | 442 | 69 |
 | `subscript_on_cast` | 299 | 37 |
-| `reinterpret_arith` | 295 | 60 |
+| `reinterpret_arith` | 279 | 60 |
 | `cast_int_arith` | 21 | 10 |
 
 Top TUs by raw offsets inside accepted functions:
@@ -351,7 +351,7 @@ Top TUs by view debt:
 | libs/nw4r/src/snd/snd_SoundArchive.cpp | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/nw4r/src/snd/snd_SoundArchiveFile.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/nw4r/src/snd/snd_SoundArchiveLoader.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_SoundArchivePlayer.cpp | 3 | 0 | 11 | 81 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 18 | 0 |
+| libs/nw4r/src/snd/snd_SoundArchivePlayer.cpp | 1 | 0 | 1 | 67 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/nw4r/src/snd/snd_SoundHeap.cpp | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/nw4r/src/snd/snd_SoundPlayerAlloc.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/nw4r/src/snd/snd_SoundSystem.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -2921,13 +2921,12 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/nw4r/src/snd/snd_SoundArchivePlayer.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 3,
+  "extern_c_nonlbl_decl": 1,
   "init_side_effect": 0,
-  "ptr_arith": 1,
-  "ptr_sites": 18,
+  "ptr_sites": 1,
   "schedule_pragma": 0,
-  "self_params": 11,
-  "void_ptr": 81
+  "self_params": 1,
+  "void_ptr": 67
  },
  "libs/nw4r/src/snd/snd_SoundHandle.cpp": {
   "asm_insn_shim": 0,

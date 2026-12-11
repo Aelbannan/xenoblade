@@ -68,7 +68,11 @@ struct SeqSoundInfo {
     u8 releasePriorityFix; // at 0xD
 };
 
-struct StrmSoundInfo {};
+struct StrmSoundInfo {
+    u32 startPosition;     // at 0x0
+    u16 allocChannelCount; // at 0x4
+    u16 allocTrackFlag;    // at 0x6
+};
 
 struct WaveSoundInfo {
     s32 subNo;             // at 0x0
@@ -98,6 +102,7 @@ struct SoundCommonInfo {
     u32 userParam[2];                       // at 0x20
     u8 panMode;                             // at 0x28
     u8 panCurve;                            // at 0x29
+    u8 actorPlayerId;                       // at 0x2A
 };
 typedef Util::Table<Util::DataRef<SoundCommonInfo> > SoundCommonTable;
 

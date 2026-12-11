@@ -36,7 +36,9 @@ public:
         enum EnableFlag {
             ENABLE_START_OFFSET = (1 << 0),
             ENABLE_PLAYER_ID = (1 << 1),
-            ENABLE_PLAYER_PRIORITY = (1 << 2)
+            ENABLE_PLAYER_PRIORITY = (1 << 2),
+            ENABLE_ACTOR_PLAYER_ID = (1 << 3),
+            ENABLE_SEQ_SOUND_INFO = (1 << 4)
         };
 
         enum StartOffsetType {
@@ -45,12 +47,18 @@ public:
             START_OFFSET_TYPE_SAMPLE
         };
 
+        struct SeqSoundInfo {
+            const void* seqDataAddress;     // at 0x0
+            const char* startLocationLabel; // at 0x4
+        };
+
         u32 enableFlag;                  // at 0x0
         StartOffsetType startOffsetType; // at 0x4
         int startOffset;                 // at 0x8
         u32 playerId;                    // at 0xC
         int playerPriority;              // at 0x10
-        int voiceOutCount;               // at 0x14
+        int actorPlayerId;               // at 0x14
+        SeqSoundInfo seqSoundInfo;       // at 0x18
     };
 
 public:

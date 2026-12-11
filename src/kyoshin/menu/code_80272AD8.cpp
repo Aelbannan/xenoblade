@@ -66,8 +66,9 @@ void PlayAward_BuildEntries(CPlayAwardEntryArray* self) {
     }
 
     const char* const s = "JNL_playaward";
+    void* fp;
     void* bdat = sPlayAwardBdat;
-    void* fp = getFP(s);
+    fp = getFP(s);
     self->field_1001 = (u8)Bdat_GetMaxRow_B1EC(fp);
 
     // Count the award types present in the BDAT award table (row 0x312c +
@@ -82,25 +83,26 @@ void PlayAward_BuildEntries(CPlayAwardEntryArray* self) {
     self->field_1004 =
         (float)self->field_1000 / (float)self->field_1001 * 100.0f;
 
-    CPlayAwardEntry entry;
     u8 buf[0x100];
-    u8 count = self->field_1001;
     // Fill the sort buffer with the award indices 1..count.
+    u8 count = self->field_1001;
     for (u8 j = 0; j < count; j++) {
         buf[j] = j + 1;
     }
 
-    // Bubble-sort the indices by their BDAT sort key (column +0xe).
+    // Bubble-sort the indices by their BDAT "order" column (XOR swap).
     for (u8 outer = 0; outer < self->field_1001 - 1; outer++) {
         int swapped = 0;
         for (u8 inner = 0; inner < (self->field_1001 - 1) - outer; inner++) {
-            u8 a = buf[inner];
-            u8 b = buf[inner + 1];
-            if (BdatGetU8Direct((const void*)bdat, "order", a) >
-                BdatGetU8Direct((const void*)bdat, "order", b)) {
-                buf[inner] = b;
-                buf[inner + 1] = a;
+            u8* p = &buf[inner];
+            u8 oa = BdatGetU8Direct(bdat, "order", p[0]);
+            u8 b = p[1];
+            u8 ob = BdatGetU8Direct(bdat, "order", b);
+            if (oa > ob) {
                 swapped = 1;
+                p[0] ^= b;
+                p[1] ^= p[0];
+                p[0] ^= p[1];
             }
         }
         if (swapped == 0) break;
@@ -109,7 +111,7 @@ void PlayAward_BuildEntries(CPlayAwardEntryArray* self) {
     // Build the per-page award entries: bind the text for each award and
     // append it to the page indexed by its type key.
     char* def = BdatTouchStringCell("MNU_update", "info", 0x10);
-    for (u8 k = 0; k < count; k++) {
+    for (u8 k = 0; k < self->field_1001; k++) {
         u8 val = buf[k];
         u8 page = (u8)(BdatGetU8Direct((const void*)bdat, "genre", val) - 1);
         int has = CtrlRemote_TouchBitByArg(0x312c + val % 200) != 0;
@@ -126,19 +128,21 @@ void PlayAward_BuildEntries(CPlayAwardEntryArray* self) {
         if (has != 0) {
             s1 = BdatGetPtrDirect(fp, "title", val);
             s2 = BdatGetPtrDirect(bdat, "comment2", val);
-        } else if (flag != 0) {
-            s1 = def;
-            s2 = BdatGetPtrDirect(bdat, "comment1", val);
         } else {
             s1 = def;
-            s2 = def;
+            if (flag != 0) {
+                s2 = BdatGetPtrDirect(bdat, "comment1", val);
+            } else {
+                s2 = def;
+            }
         }
 
+        CPlayAwardEntry entry;
         entry.word0 = (u32)s1;
         entry.word1 = (u32)s2;
         u8 cnt = self->field_1008[page];
         self->field_1008[page] = cnt + 1;
-        PlayAward_CopyEntry(&self->mEntries[page * 0x200 + cnt], &entry);
+        PlayAward_CopyEntry(&self->mEntries[page][cnt], &entry);
 
         // Remember the scroll position for the entry the player is on.
         u8 cur = code80135FDC_getByte_6407F();
@@ -158,11 +162,10 @@ void PlayAward_BuildEntries(CPlayAwardEntryArray* self) {
 // Copy an 8-byte award entry (load both words before storing, like entries[i] = src).
 void PlayAward_CopyEntry(CPlayAwardEntry* dst, const CPlayAwardEntry* src) { *dst = *src; }
 
-// Entry lookup: array base + (pageIndex << 11) + ((param & 0xFF) << 3);
-// returns 0 when param >= 0x100.
+// Entry lookup on the current page; returns 0 when param >= 0x100.
 u8* PlayAward_FindEntry(CPlayAwardEntryArray* self, int param) {
     if (param >= 256) return 0;
-    return (u8*)&self->mEntries[0] + (self->mPageIndex << 11) + ((param & 0xFF) << 3);
+    return (u8*)&self->mEntries[self->mPageIndex][param & 0xFF];
 }
 
 CPlayAwardList::CPlayAwardList(int)

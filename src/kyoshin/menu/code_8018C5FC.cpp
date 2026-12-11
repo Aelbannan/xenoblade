@@ -79,7 +79,7 @@ void PartyGaugeTickDecay(UnkClass_8018C5FC* _this) {
     if (cf::CfGameManager::isSceneLoading()) return;
     if (gmGameFlags & 0xafa40000) return;
 
-    f32 scale = Scn_GetFrameDelta(&gmScene);
+    f32 scale = Scn_GetFrameDelta(gmScene);
     if ((_this->tickAccum += CDeviceVI::getSecPerFrame() * scale) >= lbl_eu_80667A34) {
         _this->tickAccum = lbl_eu_80667A30;
 

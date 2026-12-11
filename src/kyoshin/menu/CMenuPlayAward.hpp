@@ -34,13 +34,13 @@ public:
     u32 word1;
 };
 
-// Entry-array region of CPlayAwardList (+0x94): 512 entries (0x1000 bytes)
+// Entry-array region of CPlayAwardList (+0x94): 2 pages x 256 entries (0x1000 bytes)
 // followed by the trailing state fields (page index for entry lookup at +0x100A).
 class CPlayAwardEntryArray {
 public:
     CPlayAwardEntryArray();
 
-    CPlayAwardEntry mEntries[0x200]; // 0x00-0xFFF
+    CPlayAwardEntry mEntries[2][0x100]; // 0x00-0xFFF: [page][entry]
     u8 field_1000;                   // 0x1000
     u8 field_1001;                   // 0x1001
     f32 field_1004;                  // 0x1004

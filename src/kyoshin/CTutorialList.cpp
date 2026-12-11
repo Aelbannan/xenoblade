@@ -71,26 +71,29 @@ CTutorialIdTable::~CTutorialIdTable() {}
 void CTutorialIdTable::Rebuild(u16 target, int filter) {
     if (sTutorialListBdatData == 0) return;
     mCount = 0;
+    int i;
+    int j;
+    int id;
     void* table = sTutorialListBdatData;
     int total = Bdat_GetMaxRow_B1EC(table);
-    const int catFilter = filter - 1;
-    for (int id = 1; id <= total; id++) {
+    for (id = 1; id <= total; id++) {
         if (CtrlRemote_TouchBitByArg(id + 0x333f) == 0) continue;
         if (filter != 0 &&
-            (int)(u8)BdatGetU8Direct((const void*)table, (const char*)("type_cat"), id) != catFilter)
+            BdatGetU8Direct(table, "type_cat", id) != filter - 1)
             continue;
         mIds[mCount++] = id;
     }
-    // Bubble-sort ascending by each entry's name lookup key; stop as soon as
+    // Bubble-sort ascending by each entry's "order" column; stop as soon as
     // a full pass performs no swap.
-    for (int i = 0; i < mCount; i++) {
+    for (i = 0; i < mCount; i++) {
         int swapped = 0;
-        for (int j = 0; j < (int)(mCount - 1 - i); j++) {
-            u16 a = mIds[j];
+        for (j = 0; j < (int)(mCount - 1 - i); j++) {
             u16* p = &mIds[j];
+            u16 a = mIds[j];
             u16 b = p[1];
-            if ((u8)BdatGetU8Direct((const void*)table, (const char*)("order"), a) >
-                (u8)BdatGetU8Direct((const void*)table, (const char*)("order"), b)) {
+            u8 oa = BdatGetU8Direct(table, "order", a);
+            u8 ob = BdatGetU8Direct(table, "order", b);
+            if (oa > ob) {
                 swapped = 1;
                 const u16 x = p[1] ^ p[0];
                 const u16 nb = p[1] ^ x;
@@ -103,13 +106,11 @@ void CTutorialIdTable::Rebuild(u16 target, int filter) {
     if (target != 0) {
         // Locate the target id and derive its page row / scroll base.
         int pos = 0;
-        const u16* e = &mIds[0];
         for (int idx = 0; idx < mCount; idx++) {
-            if (*e == target) {
+            if (target == mIds[idx]) {
                 pos = idx;
                 break;
             }
-            ++e;
         }
         mSelRow = pos >= 10 ? 9 : pos;
         // Retail assigns the raw split then clamps negatives with a second
@@ -121,6 +122,8 @@ void CTutorialIdTable::Rebuild(u16 target, int filter) {
         }
     }
 }
+
+
 
 u16 CTutorialIdTable::GetEntryIdAt(u16 index) {
     if (index >= mCount)

@@ -4,6 +4,7 @@
 
 #include "kyoshin/cf/CItemBlockApi.hpp"
 #include <types.h>
+#include <string.h>
 #include "kyoshin/plugin/ocBdat.hpp"  // getBdatStringColumnValue (owner)
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
@@ -144,10 +145,47 @@ extern s8 sTwoColPickLenInit;
 // Item data types (unit kyoshin/cf/CItem)
 // ---------------------------------------------------------------------------
 
+// Packed item word at +0x00 of every item record. PPC bitfields allocate
+// from the MSB: the item id is the top 12 bits (retail `srwi 20`).
+struct CItemWord {
+    /* bits  0-11 */ u32 mId : 12;    // item family id (ITM itemList row)
+    /* bits 12-15 */ u32 mKind : 4;   // item category (CItem_catSize key)
+    /* bits 16-26 */ u32 mRow : 11;   // per-category BDAT row
+    /* bits 27-29 */ u32 mCat : 3;    // rank / sub-category
+    /* bits 30-31 */ u32 mLow : 2;
+};
+
+// Byte +0x07 of an item record: 6-bit attribute type over 2 state bits.
+struct CItemByte7 {
+    u8 mAtr : 6;
+    u8 mState : 2;
+};
+
+// 16-bit slot entry (gem/skill slots, CItemRec +4): 12-bit id, 3-bit rank, flag.
+struct CItemSlotFlags {
+    u16 hi : 12;
+    u16 rank : 3;
+    u16 lo : 1;
+};
+
+// Packed word of an 8-byte CItemRec: 11/11/3/7 bit fields.
+struct CItemRecWord {
+    u32 mA : 11;
+    u32 mB : 11;
+    u32 mC : 3;
+    u32 mD : 7;
+};
+
 // 8-byte item record written by CItemRec_packFromBdat (u32 packed word + u16 flags).
 struct CItemRec {
-    /* 0x00 */ u32 field_00;
-    /* 0x04 */ u16 field_04;
+    /* 0x00 */ union {
+        u32 field_00;
+        CItemRecWord mWord;
+    };
+    /* 0x04 */ union {
+        u16 field_04;
+        CItemSlotFlags mSlot;
+    };
 };
 
 // Bitfield view over CItemData::field_00: bits 2-4 (LSB, i.e. MSB 27-29)
@@ -166,15 +204,36 @@ struct ItemWordCat {
 // Item record: 32-bit packed word at 0x00, record buffer at 0x08.
 // CItemData_setCatAndPack / CItemData_setRowAndPack pack bitfields into field_00; CItemRec_packFromBdat
 // fills the 8-byte record at field_08.
+struct CItemHalf18 {
+    u16 mFlag : 1;
+    u16 mVal : 15;
+};
+
 struct CItemData {
-    /* 0x00 */ u32 field_00;
+    /* 0x00 */ union {
+        u32 field_00;
+        CItemWord mWord;
+    };
     /* 0x04 */ u8 field_04;
     /* 0x05 */ u8 field_05;
     /* 0x06 */ u8 field_06;
-    /* 0x07 */ u8 field_07;
+    /* 0x07 */ union {
+        u8 field_07;
+        CItemByte7 mByte7;
+    };
     /* 0x08 */ u8 field_08[0x10];
-    /* 0x18 */ u16 field_18;
+    /* 0x18 */ union {
+        u16 field_18;
+        CItemHalf18 mHalf18;
+    };
     /* 0x1A */ u16 field_1A;
+
+    // Packs the item id, category and per-category row into the item word.
+    void SetIdent(u32 id, u32 kind, u32 row) {
+        mWord.mId = id;
+        mWord.mKind = kind;
+        mWord.mRow = row;
+    }
 
     // Kind-9 items whose low state bits are both set (names show MNU_item
     // row 0x9C instead of their own).
@@ -191,6 +250,8 @@ struct CItemData {
 // CItem_clearUsedSubs clears the 0x08 sub-records and the entries in place.
 // Category-sized record copy (CItem.cpp); backs CItemExt's copy constructor.
 void* CItem_copyRecordByCat(void* dst, const void* src);
+// Record stride for an item category (CItem.cpp).
+int CItem_catSize(u32 kind);
 
 struct CItemExt {
     // Default ctor zeroes the flag halfword (+4) then the packed word (+0).
@@ -201,10 +262,23 @@ struct CItemExt {
     // Copies only the category-sized prefix of the source record.
     CItemExt(const CItemExt& other) { CItem_copyRecordByCat(this, &other); }
 
-    /* 0x00 */ u32 field_00;
+    // Packs the item id, category and per-category row into the item word.
+    void SetIdent(u32 id, u32 kind, u32 row) {
+        mWord.mId = id;
+        mWord.mKind = kind;
+        mWord.mRow = row;
+    }
+
+    /* 0x00 */ union {
+        u32 field_00;
+        CItemWord mWord;
+    };
     /* 0x04 */ u16 field_04;
     /* 0x06 */ u8 field_06;
-    /* 0x07 */ u8 field_07;
+    /* 0x07 */ union {
+        u8 field_07;
+        CItemByte7 mByte7;
+    };
     /* 0x08 */ u8 field_08[0x20];
     /* 0x28 */ s16 mEntries[4];
     /* 0x30 */ u8 mCount;
@@ -225,6 +299,12 @@ struct CItemFour {
     // after the record loop (retail 0x801B2690), which the body-assignment
     // form does not.
     CItemFour() : mCount(0) {}
+
+    // Appends a copy of the category-sized prefix of rec.
+    void Append(const CItemExt* rec) {
+        CItemExt* dst = &mItems[mCount++];
+        memcpy(dst, rec, (u32)CItem_catSize(rec->mWord.mKind));
+    }
 };
 
 // Shared four-record item block used by CItem_openAreaEventBox / CItem_createBoxContents.
@@ -301,7 +381,10 @@ struct CItemBlockCounters {
 // u16 halfword at 0x18.
 struct CItemParam {
     u8 field_00[0xC];
-    /* 0x0C */ u16 field_0C;
+    /* 0x0C */ union {
+        u16 field_0C;
+        CItemSlotFlags mSlot;
+    };
     /* 0x0E */ u16 field_0E;
     /* 0x10 */ u16 field_10;
     u8 field_12[6];

@@ -1410,10 +1410,8 @@ void GetItemMulti_ShowDetail(CMenuGetItemMulti* self, int arg2, CItemExt* arg3) 
         pane->SetVisible(arg2 != 0);
     }
     if (arg2 != 0) {
-        u16 id = (arg3 != 0) ? (arg3->field_00 >> 20) : arg2;
-        setLayoutTextBoxNumber(self->mLayout, "txt_havenum", CItem_sumFamilyByte6(id));
-        u8 cat = (arg3 != 0) ? (u16)((arg3->field_00 >> 16) & 0xf)
-                             : BdatGetItemType(arg2);
+        setLayoutTextBoxNumber(self->mLayout, "txt_havenum", CItem_sumFamilyByte6((u16)((arg3 != 0) ? arg3->mWord.mId : arg2)));
+        u8 cat = (arg3 != 0) ? (u16)arg3->mWord.mKind : BdatGetItemType(arg2);
         switch (cat) {
         case 2:
             GetItemMulti_ShowEquipped(self, arg2, arg3);

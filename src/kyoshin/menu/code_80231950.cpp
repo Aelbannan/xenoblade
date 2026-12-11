@@ -1564,7 +1564,8 @@ void artsCursorFix(SArts322BC* self) {
         self->field_0x20 = count == 0 ? 0 : count - 1;
         self->field_0x21 = 0;
     }
-    reinterpret_cast<CScrollBar*>(self->field_0x28)->PlaceThumb((u16)(s8)self->field_0x21);
+    s8 row = self->field_0x21;
+    reinterpret_cast<CScrollBar*>(self->field_0x28)->PlaceThumb(row);
     ArtsTableCursor_refresh((SArts327B0*)self);
     artsRenderRow((SArts327B0*)self);
 }

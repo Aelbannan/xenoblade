@@ -3519,8 +3519,8 @@ void CEquipItemBox::rebuildEIBKind48Page(int kind, int item) {
     setLayoutTextBoxNumber(field_38, "txt_value22", (u8)nameC);
     // Retail reloads ::cf::CfBdat::spItmEquipListFileData here: the three setLayoutTextBoxNumber calls
     // above are opaque, so the global must not be cached across them.
-    g = (u32)::cf::CfBdat::spItmEquipListFileData;
-    u8 v = BdatGetU8Direct((const void*)g, "arm_type", (u16)BdatGetItemId(kind));
+    const void* g2 = ::cf::CfBdat::spItmEquipListFileData;
+    u8 v = BdatGetU8Direct(g2, "arm_type", (u16)BdatGetItemId(kind));
     char* str;
     switch (v) {
     case 3: str = BdatTouchStringCell("MNU_item", "name", 0x32); break;
@@ -3534,7 +3534,6 @@ void CEquipItemBox::rebuildEIBKind48Page(int kind, int item) {
     LayoutSetTextBoxFmtValue(field_38, "txt_para24", str, 0);
     u8 b2 = (u8)v;
     char* str2 = 0;
-    if ((u32)(b2 - 4) <= 8) {
         switch (b2) {
         case 4: str2 = BdatTouchStringCell("pc_arts", "name", 0x77); break;
         case 5: str2 = BdatTouchStringCell("pc_arts", "name", 0x78); break;
@@ -3546,7 +3545,6 @@ void CEquipItemBox::rebuildEIBKind48Page(int kind, int item) {
         case 11: str2 = BdatTouchStringCell("pc_arts", "name", 0x7e); break;
         case 12: str2 = BdatTouchStringCell("pc_arts", "name", 0x7f); break;
         }
-    }
     LayoutSetTextBoxFmtValue(field_38, "txt_para25", str2, 0);
     PaneMatSetTevColorsByName(field_38, "txt_para01", &equipItemBox_cellLabelMutedTop, &equipItemBox_cellLabelMutedBottom);
     PaneMatSetTevColorsByName(field_38, "txt_para10", &equipItemBox_cellLabelNeutralTop, &equipItemBox_cellLabelNeutralBottom);

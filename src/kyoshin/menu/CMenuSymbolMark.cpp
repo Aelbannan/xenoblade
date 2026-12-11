@@ -795,11 +795,8 @@ void CMenuSymbolMark::SymMark_RebuildIdsB() {
         if (CheckViewAngle60((const nw4r::math::VEC3*)&anchor, (const nw4r::math::VEC3*)&extent, (const nw4r::math::VEC3*)pos) == 0) {
             continue;
         }
-        u32 n = this->mField_8A8;
-        this->mArray6A8[n] = obj->field_0x74;
-        u32 next = n + 1;
-        this->mField_8A8 = next;
-        if (next >= 0x80) {
+        this->mArray6A8[this->mField_8A8++] = obj->field_0x74;
+        if (this->mField_8A8 >= 0x80) {
             return;
         }
     }

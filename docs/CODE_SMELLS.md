@@ -15,7 +15,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" declarations (non-lbl_*, imports) | 2853 |
 | extern "C" definitions (forced names) | 1645 |
 | `self`/register-style params | 8009 |
-| `void*` (params + locals) | 5911 |
+| `void*` (params + locals) | 5912 |
 | raw pointer offset arithmetic | 1453 |
 | deref-through-cast arithmetic | 287 |
 | inline asm / `register` | 132 |
@@ -381,7 +381,7 @@ Top TUs by view debt:
 | src/kyoshin/CCollepedia.cpp | 6 | 2 | 10 | 13 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 2 |
 | src/kyoshin/CCur.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CEquipChange.cpp | 0 | 0 | 0 | 32 | 12 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 13 | 0 |
-| src/kyoshin/CEquipItemBox.cpp | 0 | 1 | 0 | 30 | 2 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 2 | 0 |
+| src/kyoshin/CEquipItemBox.cpp | 0 | 1 | 0 | 31 | 2 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/CErrMes.cpp | 2 | 1 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CExchangeWin.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CFade.cpp | 0 | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -3243,7 +3243,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 2,
   "ptr_sites": 2,
   "schedule_pragma": 0,
-  "void_ptr": 30
+  "void_ptr": 31
  },
  "src/kyoshin/CErrMes.cpp": {
   "asm_insn_shim": 0,

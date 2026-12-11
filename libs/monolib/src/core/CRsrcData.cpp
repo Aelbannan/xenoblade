@@ -99,11 +99,11 @@ int CRsrcData::isSameName(const char* name) const {
 
     if (unk4E0 != 0) {
         cmp = strcmp(mAltPath, name);
-        return static_cast<u32>(__cntlzw(cmp)) >> 5;
+        return cmp == 0;
     }
 
     cmp = strcmp(mAltPath, ml::CPathUtil::getFilePtrFromPath(name));
-    return static_cast<u32>(__cntlzw(cmp)) >> 5;
+    return cmp == 0;
 }
 
 void CRsrcData::wkUpdate() {

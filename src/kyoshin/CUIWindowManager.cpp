@@ -2878,16 +2878,14 @@ int UIWin_QueryItemAvail(CItemQuery* self, u32 arg1, u32 arg2) {
     if (self->field_0x00 & 1) {
         return 0;
     }
-    // No explicit local: MWCC CSEs the field_0x04 load until the
-    // CItem_sumFamilyByte6 call forces a reload in the type-2 tail.
     // No explicit item-id local: MWCC CSEs the field_0x04 load until the
     // CItem_sumFamilyByte6 call forces a reload in the type-2 tail.
     if ((u32)(self->field_0x04 - 0xFC) <= 3) {
         return 1;
     }
+    // Dispatch on the per-row entry type; cases 3/5/6 share a body.
+    u16 rowType = self->field_0x6E[arg1].field_0x02[arg2];
     CItemQueryRow* row = &self->field_0x6E[arg1];
-    // Dispatch on the per-row entry type; cases 3/0x104/0x105 share a body.
-    u16 rowType = row->field_0x02[arg2];
     if (rowType == 2) {
         if ((s8)self->field_0xC4[arg1 * 4 + arg2] >= 1) {
             return 1;
@@ -2896,64 +2894,36 @@ int UIWin_QueryItemAvail(CItemQuery* self, u32 arg1, u32 arg2) {
             (int)row->field_0x12[arg2]) {
             return 1;
         }
-        if (row->field_0x01 == 0) {
-            return 0;
+        if (row->field_0x01 != 0 && lbl_804FC260[arg2][arg1] <= self->field_0x04) {
+            // Not available while the item is already listed in the other column.
+            for (int i = 0; i < 4; i++) {
+                if (self->field_0x04 == lbl_804FC260[i][!arg1]) {
+                    return 0;
+                }
+            }
+            return 1;
         }
-        if (*(u32*)&lbl_804FC260[arg1 * 4 + arg2 * 8] >
-            self->field_0x04) {
-            return 0;
-        }
-        // Table selected by cntlzw(arg1)'s rotate-mask (arg1==0 -> +4,
-        // arg1!=0 -> +0 bytes); four-entry scan of that table.
-        u32 cz = __cntlzw(arg1);
-        u32* t = (u32*)((u8*)lbl_804FC260 +
-                        (((cz << 29) | (cz >> 3)) & 0x1FFFFFFC));
-        if (self->field_0x04 == t[0]) {
-            return 0;
-        }
-        if (self->field_0x04 == t[2]) {
-            return 0;
-        }
-        if (self->field_0x04 == t[4]) {
-            return 0;
-        }
-        if (self->field_0x04 == t[6]) {
-            return 0;
-        }
-        return 1;
+        return 0;
     }
-    if (rowType == 3 || rowType == 0x104 || rowType == 0x105) {
+    if (rowType == 3 || rowType == 5 || rowType == 6) {
         if ((s8)self->field_0xC4[arg1 * 4 + arg2] >= 1) {
             return 1;
         }
-        if (row->field_0x01 == 0) {
-            return 0;
+        if (row->field_0x01 != 0 && lbl_804FC260[arg2][arg1] <= self->field_0x04) {
+            // Not available while the item is already listed in the other column.
+            for (int i = 0; i < 4; i++) {
+                if (self->field_0x04 == lbl_804FC260[i][!arg1]) {
+                    return 0;
+                }
+            }
+            return 1;
         }
-        if (*(u32*)&lbl_804FC260[arg1 * 4 + arg2 * 8] >
-            self->field_0x04) {
-            return 0;
-        }
-        u32 cz3 = __cntlzw(arg1);
-        u32* t3 = (u32*)((u8*)lbl_804FC260 +
-                         (((cz3 << 29) | (cz3 >> 3)) & 0x1FFFFFFC));
-        if (self->field_0x04 == t3[0]) {
-            return 0;
-        }
-        if (self->field_0x04 == t3[2]) {
-            return 0;
-        }
-        if (self->field_0x04 == t3[4]) {
-            return 0;
-        }
-        if (self->field_0x04 == t3[6]) {
-            return 0;
-        }
-        return 1;
+        return 0;
     }
     if (rowType == 4) {
         // Flag-memory id: values >= 0x3E8 mean "no query" (kept as -1).
         int flagId = -1;
-        if (row->field_0x0A[arg2] < 0x3E8) {
+        if ((int)row->field_0x0A[arg2] < 0x3E8) {
             flagId = row->field_0x0A[arg2] + 0x220;
         }
         if (flagId == -1) {
@@ -2961,7 +2931,7 @@ int UIWin_QueryItemAvail(CItemQuery* self, u32 arg1, u32 arg2) {
         }
         // Accept unless the flag-memory byte is 0xFE or 0xFF.
         u32 res = CtrlRemote_TouchBitByArg((u32)flagId);
-        return res != 0xFE && res != 0xFF;
+        return res - 0xFE >= 2;
     }
     return (s8)self->field_0xC4[arg1 * 4 + arg2] >=
            (int)row->field_0x12[arg2];

@@ -3730,12 +3730,9 @@ u8 CPassiveSkill_pickOpenState(UI::CPassiveSkill* self) {
     }
     u8 b = code80135FDC_getByte_64077();
     int flag = (int)((u32)(1 - b) >> 31);
-    // Retail zero-tests CtrlRemote_TouchBitByArg(0x3372) via the cntlzw/srwi idiom.
-#undef __cntlzw
     {
-        u32 cf8cVal = (u32)CtrlRemote_TouchBitByArg(0x3372);
-        u32 cntlz = (u32)__cntlzw(cf8cVal);
-        if ((cntlz >> 5) != 0 ||
+        bool off = CtrlRemote_TouchBitByArg(0x3372) == 0;
+        if (off ||
             (CtrlRemote_TouchBitByArg(0x3508) != 0 && CtrlRemote_TouchBitByArg(0x20) < 0x38)) {
             u8 cell = self->mLine.field_E8;
             if (cell == 0xf) {

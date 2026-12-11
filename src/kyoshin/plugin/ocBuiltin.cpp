@@ -10,7 +10,7 @@ int isExistProperty(VMThread* pThread, int handle, OCData* pOC) {
     VMArg* ptr = vmArgPtrGet(pThread, 1);
     const char* name = vmArgStringGet(2, ptr);
     u32 result = vmPropertySearch(pOC, name);
-    arg.type = ((u32)__cntlzw((result >> 31) ^ 1) >> 5) + 1;
+    arg.type = !((result >> 31) ^ 1) + VM_TYPE_TRUE;
     vmRetValSet(pThread, &arg);
     return 1;
 }
@@ -20,7 +20,7 @@ int isExistSelector(VMThread* pThread, int handle, OCData* pOC) {
     VMArg* ptr = vmArgPtrGet(pThread, 1);
     const char* name = vmArgStringGet(2, ptr);
     u32 result = vmSelectorSearch(pOC, name);
-    arg.type = ((u32)__cntlzw((result >> 31) ^ 1) >> 5) + 1;
+    arg.type = !((result >> 31) ^ 1) + VM_TYPE_TRUE;
     vmRetValSet(pThread, &arg);
     return 1;
 }

@@ -908,9 +908,7 @@ int delAttr(VMThread* pThread) {
 int setMono(VMThread* pThread) {
     VMArg* arg = vmArgPtrGet(pThread, 1);
     int val = vmArgBoolGet(2, arg);
-    int neg = -val;
-    int orVal = neg | val;
-    setMonoFlag((unsigned int)orVal >> 31);
+    setMonoFlag(val != 0);
     return 0;
 }
 
@@ -982,10 +980,7 @@ int isMainParty(VMThread* pThread) {
     int* data = CtrlObjectParam_GetSlotTableBase();
     CtrlObjectParam_FindSlotTypeIndex((void*)data, val, &out[0], &out[1]);
     
-    int result = out[0];
-    int orVal = (1 - result) | (result - 1);
-    
-    *(u8*)&ret.type = ((unsigned int)orVal >> 31) + 1;
+    ret.type = (out[0] != 1) + VM_TYPE_TRUE;
     vmRetValSet(pThread, &ret);
     return 1;
 }
@@ -1002,10 +997,7 @@ int isResvParty(VMThread* pThread) {
     int* data = CtrlObjectParam_GetSlotTableBase();
     CtrlObjectParam_FindSlotTypeIndex((void*)data, val, &out[0], &out[1]);
     
-    int result = out[0];
-    int orVal = (2 - result) | (result - 2);
-    
-    *(u8*)&ret.type = ((unsigned int)orVal >> 31) + 1;
+    ret.type = (out[0] != 2) + VM_TYPE_TRUE;
     vmRetValSet(pThread, &ret);
     return 1;
 }
@@ -1022,7 +1014,7 @@ int addParty(VMThread* pThread) {
     CtrlObjectParam_FindSlotTypeIndex(CtrlObjectParam_GetSlotTableBase(), v31, &out[0], &out[1]);
 
     // count==2 (or the folded duplicate test) skips the group bookkeeping
-    int isEq = ((unsigned)__cntlzw(out[0] - 2)) >> 5;
+    int isEq = out[0] == 2;
     if (isEq != 1 && isEq != 2) {
         UnkClass_8009ECB0* data2 = (UnkClass_8009ECB0*)CtrlObjectParam_GetSlotTableBase();
         int group = 0;
@@ -1225,13 +1217,8 @@ int addItem(VMThread* pThread) {
     int val = vmArgIntGet(2, arg);
     int result = CItem_thunkAllocRecord(val & 0xFFFF, 1);
     
-    int neg = -result;
-    int orVal = neg | result;
-    int boolVal = (unsigned int)orVal >> 31;
-    int clz = __cntlzw(boolVal);
-    
     VMArg ret;
-    *(u8*)&ret.type = ((unsigned int)clz >> 5) + 1;
+    ret.type = !((u32)(-result | result) >> 31) + VM_TYPE_TRUE;
     vmRetValSet(pThread, &ret);
     return 1;
 }
@@ -1788,12 +1775,10 @@ int partyMember(VMThread* vmThread) {
     }
 
     int* partyData = CtrlObjectParam_GetSlotTableBase();
-    int offset = (memberIdx - 1) * 4;
     int memberVal = *(partyData + 1 + (memberIdx - 1));
-    int clz = __cntlzw(memberVal);
 
     VMArg ret;
-    *(u8*)&ret.type = ((unsigned int)clz >> 5) + 1;
+    ret.type = !memberVal + VM_TYPE_TRUE;
     vmRetValSet(vmThread, &ret);
     return 1;
 }
@@ -1972,19 +1957,16 @@ int isPal(VMThread* vmThread) {
 int setIgnorePal(VMThread* vmThread) {
     VMArg* arg = vmArgPtrGet(vmThread, 1);
     int val = vmArgBoolGet(2, arg);
-    int neg = -val;
-    int orVal = neg | val;
-    Scn_SetPalFixFlag((int)gmScene, (unsigned int)orVal >> 31);
+    Scn_SetPalFixFlag((int)gmScene, val != 0);
     return 0;
 }
 
 // --- isVoiceJP (us-8004b5f4) ---
 int isVoiceJP(VMThread* vmThread) {
     int lang = Class_80296898::getInstance()->mConfigData[0x0C];
-    int orVal = (1 - lang) | (lang - 1);
 
     VMArg ret;
-    ret.type = ((unsigned int)orVal >> 31) + 1;
+    ret.type = (lang != 1) + VM_TYPE_TRUE;
     vmRetValSet(vmThread, &ret);
     return 1;
 }

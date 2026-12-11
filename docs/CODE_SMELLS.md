@@ -16,7 +16,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" definitions (forced names) | 1646 |
 | `self`/register-style params | 8019 |
 | `void*` (params + locals) | 5936 |
-| raw pointer offset arithmetic | 1462 |
+| raw pointer offset arithmetic | 1458 |
 | deref-through-cast arithmetic | 287 |
 | inline asm / `register` | 99 |
 | rN-named params | 25 |
@@ -48,8 +48,8 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 11511 | 1403328 |
-| **clean** | 4214 | 538208 |
-| accepted but dirty | 3579 | 549004 |
+| **clean** | 4218 | 538752 |
+| accepted but dirty | 3575 | 548460 |
 | accepted, body unlocated | 3718 | 316116 |
 
 - Clean TUs (every target clean): **70** / 665
@@ -63,7 +63,7 @@ Dirty accepted functions by smell family (a function can hit several):
 | extC-def | 1026 |
 | extC-decl | 237 |
 | goto | 208 |
-| ptr-arith | 155 |
+| ptr-arith | 151 |
 | deref-arith | 41 |
 | asm | 26 |
 | rN | 17 |
@@ -646,7 +646,7 @@ Top TUs by view debt:
 | src/kyoshin/plugin/ocUnit.cpp | 13 | 2 | 14 | 113 | 10 | 1 | 0 | 0 | 9 | 0 | 0 | 0 | 11 | 0 |
 | src/kyoshin/plugin/pluginBtl.cpp | 9 | 0 | 3 | 30 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 2 |
 | src/kyoshin/plugin/pluginCam.cpp | 2 | 7 | 0 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/plugin/pluginCfs.cpp | 36 | 1 | 0 | 15 | 5 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
+| src/kyoshin/plugin/pluginCfs.cpp | 36 | 1 | 0 | 15 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/plugin/pluginEve.cpp | 4 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/plugin/pluginHelp.cpp | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/plugin/pluginSnd.cpp | 11 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -5949,7 +5949,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 36,
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
-  "ptr_arith": 5,
+  "ptr_arith": 1,
   "ptr_sites": 1,
   "schedule_pragma": 0,
   "void_ptr": 15

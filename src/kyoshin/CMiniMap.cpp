@@ -1009,10 +1009,8 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
         {
             gimmickView = (void*)((CMiniMapGimmickData*)self->m17C)->FillMarkerEntry();
             {
-#undef __cntlzw
-                u32 cf8cVal = (u32)CtrlRemote_TouchBitByArg(0x3334);
-                u32 cntlz = (u32)__cntlzw(cf8cVal);
-                if ((cntlz >> 5) != 0) {
+                bool off = CtrlRemote_TouchBitByArg(0x3334) == 0;
+                if (off) {
                 for (u32 i = 0;
                      i < ((MiniMapEnumList*)holder.get())->count; i++) {
                                         u32 id = (u32)getObjectIdAt(holder.get(), i);

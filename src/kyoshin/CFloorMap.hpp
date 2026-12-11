@@ -534,15 +534,6 @@ struct CFloorMapFloorBlock {
     u8 field_514;             // +0x514 row count
 };
 
-// Translate view of an nw4r::lyt::Pane used by FloorMap_RefreshLayoutBlock's marker
-// placement (writes +0x2C/+0x30/+0x34 directly).
-struct CFloorMapPaneTransXYZ {
-    u8 _00[0x2C];
-    f32 trans2C; // +0x2C
-    f32 trans30; // +0x30
-    f32 trans34; // +0x34
-};
-
 
 // (CCur18 cursors dispatch through CBaseCur::initLayout/cleanup/
 // setRootPaneTranslate at +0x08/+0x0C/+0x10; see kyoshin/CBaseCur.hpp.)
@@ -671,30 +662,6 @@ extern GXColorS10 sFloorRowColor1;
 extern GXColorS10 sFoundRowColor0;
 extern GXColorS10 sFoundRowColor1;
 extern u32 gCurFldMapRow;   // current world/map id (full word)
-
-// Pane flag-byte view (Pane::mFlag is protected; retail reads/writes it
-// directly at pane+0xBB).
-struct CFloorMapPaneFlag {
-    u8 _00[0xBB];
-    u8 mFlag; // +0xBB
-};
-
-// Translate-x/y view of an nw4r::lyt::Pane (mTranslate at +0x2C is protected;
-// retail rewrites only x/y of the marker picture, leaving z untouched).
-struct CFloorMapPaneTransXY {
-    u8 _00[0x2C];
-    f32 transX; // +0x2C
-    f32 transY; // +0x30
-};
-
-// Rotate view of an nw4r::lyt::Pane (mRotate at +0x38; retail stores the
-// current-position marker's zoom scale into rotate.z).
-struct CFloorMapPaneRotate {
-    u8 _00[0x38];
-    f32 rotX; // +0x38
-    f32 rotY; // +0x3C
-    f32 rotZ; // +0x40
-};
 
 // C-ABI helpers used by FloorMap_RefreshFloorRows (defined in code_80135FDC.cpp).
 extern u32 spFloorDataTable;

@@ -571,8 +571,7 @@ void FloorMap_RefreshFloorRows(void* self) {
     for (u8 k = 0; k < 10; k++) {
         sprintf(buf3, "pic_flr%02d", k + 1);
         nw4r::lyt::Pane* pane = cur->mData->GetRootPane()->FindPaneByName(buf3, 1);
-        CFloorMapPaneFlag* pf = (CFloorMapPaneFlag*)pane;
-        pf->mFlag = (pf->mFlag & 0x7F) | (k < count);
+        pane->SetVisible(k < count);
     }
 
     // Pick the current floor entry: the first entry whose floor id matches
@@ -622,12 +621,10 @@ void FloorMap_RefreshFloorRows(void* self) {
 
     nw4r::lyt::Pane* paneA =
         cur->mData->GetRootPane()->FindPaneByName("pic_god00", 1);
-    CFloorMapPaneFlag* pfa = (CFloorMapPaneFlag*)paneA;
-    pfa->mFlag = (pfa->mFlag & 0x7F) | !flag;
+    paneA->SetVisible(!flag);
     nw4r::lyt::Pane* paneB =
         cur->mData->GetRootPane()->FindPaneByName("pic_god01", 1);
-    CFloorMapPaneFlag* pfb = (CFloorMapPaneFlag*)paneB;
-    pfb->mFlag = (pfb->mFlag & 0x7F) | flag;
+    paneB->SetVisible(flag);
 }
 
 // Rebuild the floor-map marker lists: read the marker table from the current
@@ -781,8 +778,7 @@ void FloorMap_RefreshLayoutBlock(CFloorMapLayoutBlock* self) {
     // pos@0x1C, snap@0x10, out@0x08).
     u16 utf16[0x10];
     char buf[0x20];
-    f32 ry;
-    f32 rx;
+    nw4r::math::VEC2 trans;
     f32 fvy;
     f32 fvx;
     nw4r::math::VEC3 pos;
@@ -865,18 +861,15 @@ void FloorMap_RefreshLayoutBlock(CFloorMapLayoutBlock* self) {
         u8 region = BdatGetU8Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
         f32 denom = ((f32)(u8)region) * 0.1f;
 
-        rx = fvx + (pos.x / denom) * 1.5f;
-        ry = fvy - (pos.z / denom) * 1.5f;
+        trans.y = fvx + (pos.x / denom) * 1.5f;
+        trans.x = fvy - (pos.z / denom) * 1.5f;
 
         // Per-row pixel offsets from the map table nudge the projected point.
-        ry = ry + (f32)(s8)BdatGetS8Direct((const void*)fp, "UI_posX", i);
-        rx = rx + (f32)(s8)BdatGetS8Direct((const void*)fp, "UI_posY", i);
+        trans.x = trans.x + (f32)(s8)BdatGetS8Direct((const void*)fp, "UI_posX", i);
+        trans.y = trans.y + (f32)(s8)BdatGetS8Direct((const void*)fp, "UI_posY", i);
 
         nw4r::lyt::Pane* mark = e->layout->GetRootPane()->FindPaneByName("nul_all", 1);
-        CFloorMapPaneTransXYZ* mt = (CFloorMapPaneTransXYZ*)mark;
-        mt->trans2C = ry;
-        mt->trans30 = rx;
-        mt->trans34 = 0.0f;
+        mark->SetTranslate(trans);
 
         // Convert the marker name to UTF-16 for the text measurement helper.
         sprintf(buf, "%s", name);
@@ -892,19 +885,19 @@ void FloorMap_RefreshLayoutBlock(CFloorMapLayoutBlock* self) {
         // Clear all three status-pane visible bits, then light the one whose
         // height band contains the measured text position.
         nw4r::lyt::Pane* pA = e->layout->GetRootPane()->FindPaneByName("pic_areabs00", 1);
-        ((CFloorMapPaneFlag*)pA)->mFlag &= 0xFE;
+        pA->SetVisible(false);
         nw4r::lyt::Pane* pB = e->layout->GetRootPane()->FindPaneByName("pic_areabs01", 1);
-        ((CFloorMapPaneFlag*)pB)->mFlag &= 0xFE;
+        pB->SetVisible(false);
         nw4r::lyt::Pane* pC = e->layout->GetRootPane()->FindPaneByName("pic_areabs02", 1);
-        ((CFloorMapPaneFlag*)pC)->mFlag &= 0xFE;
+        pC->SetVisible(false);
 
         f32 z = out.x;
         if (z >= 130.0f) {
-            ((CFloorMapPaneFlag*)pA)->mFlag |= 1;
+            pA->SetVisible(true);
         } else if (z >= 75.0f) {
-            ((CFloorMapPaneFlag*)pB)->mFlag |= 1;
+            pB->SetVisible(true);
         } else {
-            ((CFloorMapPaneFlag*)pC)->mFlag |= 1;
+            pC->SetVisible(true);
         }
     }
 }
@@ -1031,15 +1024,13 @@ void FloorMap_ReloadMarkerPanes(void* self, u8 arg2, u32 arg3, f32 arg4) {
     FloorMap_ReleaseGroup(slots, "ico_pc");
 
     // Rebuild each marker pane's visible bit from the map table lookup.
-    // Retail stores bit0 as bit 4 of cntlzw(result), i.e. result < 0x10000.
     for (u32 idx = 1; idx <= 0x240; idx++) {
         int found = GetMapItemBitFlag(sCurrentMapId, slots->field_0C, (u16)idx);
         char buf[0x20];
         sprintf(buf, "pic_mask%02d", (u16)idx);
         nw4r::lyt::Pane* pane =
             ((nw4r::lyt::Layout*)slots->mpLayout)->GetRootPane()->FindPaneByName(buf, 1);
-        CFloorMapPaneFlag* pf = (CFloorMapPaneFlag*)pane;
-        pf->mFlag = (pf->mFlag & 0xFE) | ((__cntlzw((u32)found) >> 4) & 1);
+        pane->SetVisible(found == 0);
     }
 
     FloorMap_PlacePlayerMarkerScaled((CFloorMapFull*)self);
@@ -1760,7 +1751,7 @@ void FloorMap_PlaceTypedMarkers(CFloorMapMarkerLayout* slots) {
 
     // Light the map highlight pane while markers are being placed.
     nw4r::lyt::Pane* hl = slots->pane->FindPaneByName("ico_scene", true);
-    ((CFloorMapPaneFlag*)hl)->mFlag |= 1;
+    hl->SetVisible(true);
 
     // Current world id, read fresh after the pane lookup and kept live across
     // the whole marker walk.
@@ -1787,7 +1778,7 @@ void FloorMap_PlaceTypedMarkers(CFloorMapMarkerLayout* slots) {
         case 1: {
             // Gimmick-object list: first object whose map-row id matches.
             CFloorMapObjList* glist = (CFloorMapObjList*)getReslistB68();
-            u8 found = 0;
+            bool found = false;
             for (CFloorMapObjNode* node = glist->head->next; node != glist->head;
                  node = node->next) {
                 CFloorMapObj* obj = (CFloorMapObj*)node->object;
@@ -1961,7 +1952,7 @@ void FloorMap_PlaceTypedMarkers(CFloorMapMarkerLayout* slots) {
         rowPane->AppendChild((nw4r::lyt::Pane*)pic);
 
         nw4r::lyt::Pane* hl2 = slots->pane->FindPaneByName("ico_scene", true);
-        ((CFloorMapPaneFlag*)hl2)->mFlag &= 0xFE;
+        hl2->SetVisible(false);
     }
 }
 
@@ -2314,17 +2305,15 @@ void FloorMap_PlacePlayerMarker(void* self) {
     // Re-apply the picture translate: x cleared and y scaled by the layout
     // constant (z left untouched).
     f32 picH = picPane->GetSize().height;
-    CFloorMapPaneTransXY* picXY = (CFloorMapPaneTransXY*)picPane;
-    picXY->transX = 0.0f;
-    picXY->transY = picH * 0.5f;
+    picPane->SetSRTElement(0, 0.0f);
+    picPane->SetSRTElement(1, picH * 0.5f);
 
     // Wrapper pane that owns the picture and carries the projected position.
     nw4r::lyt::Pane* holder =
         new (CLibLayout::getAllocHandle()) nw4r::lyt::Pane();
     holder->SetName("ico_rot");
 
-    CFloorMapPaneFlag* pf = (CFloorMapPaneFlag*)holder;
-    pf->mFlag = (pf->mFlag & 0xFE) | 1;
+    holder->SetVisible(true);
 
     holder->SetTranslate(*(nw4r::math::VEC3*)&result);
 
@@ -2335,10 +2324,7 @@ void FloorMap_PlacePlayerMarker(void* self) {
         f32 scale =
             180.0f * ((CFloorMapMgr*)mgr)->getScaleSrc()->scale04 /
             ml::pi;
-        CFloorMapPaneRotate* rot = (CFloorMapPaneRotate*)holder;
-        rot->rotX = 0.0f;
-        rot->rotY = 0.0f;
-        rot->rotZ = scale;
+        holder->SetRotate(nw4r::math::VEC3(0.0f, 0.0f, scale));
     }
 
     holder->AppendChild(picPane);
@@ -2502,8 +2488,7 @@ void FloorMap_SetRowTexPalette(CFloorMapRowLayout* self, void* arg2, u32 arg3, u
         nw4r::lyt::Pane* pane =
             self->mpLayout->GetRootPane()->FindPaneByName("pic_obj00", 1);
         if (pane) {
-            u32 v = CtrlRemote_TouchBitByArg(0x20) ^ 0x166;
-            pane->SetVisible(((0x166 << __cntlzw(v)) & 0x80000000ul) != 0);
+            pane->SetVisible(CtrlRemote_TouchBitByArg(0x20) < 0x166);
         }
     } else if (arg5 == 5) {
         nw4r::lyt::Pane* pane =
@@ -2767,20 +2752,19 @@ void CFloorMap::UpdateFrame() {
     // floor whose height is above the layout's stored marker height.
     if (p->mLayoutBlock.slots[0].layout != 0) {
         for (u8 i = 0; i < p->mLayoutBlock.count; i++) {
-            u8 found = 0;
+            bool found = false;
             f32 y = p->mLayoutBlock.slots[i].posY;
 
             u8 count = (u8)Bdat_GetMaxRow_B1EC((void*)spFloorDataTable);
             for (u8 j = 1; j <= count; j++) {
                 s16 hv = BdatGetS16Direct((const void*)spFloorDataTable, "height", j);
                 if ((f32)(s16)(u32)hv > y) {
-                    if (j == p->mLayoutBlock.curFloor) found = 1;
+                    if (j == p->mLayoutBlock.curFloor) found = true;
                     break;
                 }
             }
 
-            CFloorMapPaneFlag* pf = (CFloorMapPaneFlag*)((CFloorMapLayoutHolder*)p->mLayoutBlock.slots[i].layout)->pane;
-            pf->mFlag = (pf->mFlag & 0xFE) | found;
+            ((CFloorMapLayoutHolder*)p->mLayoutBlock.slots[i].layout)->pane->SetVisible(found);
             ((nw4r::lyt::Layout*)p->mLayoutBlock.slots[i].layout)->Animate(0);
         }
     }
@@ -3943,9 +3927,7 @@ void CFloorMap::SetMapTable(u8 id) {
 
 // name-guess: CFloorMap::ClassifyByte41
 u32 CFloorMap::ClassifyByte41() {
-    u8 val = field_41;
-    u32 result = __cntlzw(val - 2);
-    return result >> 5;
+    return field_41 == 2;
 }
 
 // name-guess: CFloorMap::GetU16Field5A

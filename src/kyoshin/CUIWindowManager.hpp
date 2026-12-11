@@ -81,7 +81,7 @@ struct CFlagBuffer {
 struct CItemQuery {
     u8  field_0x00;               //0x00 - bit0: active flag
     u8  field_0x01[3];            //0x01-0x03
-    u32 field_0x04;               //0x04 - item id
+    int field_0x04;               //0x04 - item id
     u8  field_0x08[0x6E - 0x08];  //0x08-0x6D
     CItemQueryRow field_0x6E[2];  //0x6E,0x98 - per-item rows
     u8  field_0xC2[2];            //0xC2-0xC3
@@ -259,7 +259,7 @@ extern char sBdatColumnNames[];  // bdat column-name blob (getBdatStringColumnVa
 
 // bdat pointer used by the flag-buffer column reads (.sdata, other split).
 // rodata flag table (other split), byte-offset indexed by UIWin_QueryItemAvail.
-extern u8 lbl_804FC260[];
+extern const int lbl_804FC260[4][2];
 
 // Per-entry time thresholds (rodata lbl_804FC240): two slots per entry,
 // selected by the query slot id. Values gate per-entry updates in

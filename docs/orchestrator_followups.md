@@ -1700,3 +1700,15 @@ spot, but the callers sit inside the file's `#pragma dont_inline on` region (326
 directly. Turning inlining back on for the callers inlines the ctor too. The region itself is an
 approximation; settle how retail kept getInstance/ctors out of line but `operator new` inline before
 converting these (then rename the five symbols to their mangled names).
+
+## CMenuEnemyState: Pane overlays (ObjBBFlag/PanePosLayout) not yet replaceable by nw4r API (2026-12-11)
+
+Tried retyping the cursor/menu/panel pane fields (`field28..3C`, `field7C..A0`, panel `obj1..3`,
+`unk38..48`) to `nw4r::lyt::Pane*` and replacing the `+0xBB` flag-byte overlays with
+`SetVisible`/`IsVisible`. Net regression (CursorUpdate 87.7->82.2, SearchHighlightTexture 89.8->80.6,
+HighlightPane lost its match under alternate SetBit forms). Cause: in large functions (EneSt_CursorUpdate
+once `arrow->SetVisible(false)` follows `arrow->SetVisible(true)`), our `detail::SetBit` form
+(`&= mask; |= (v?1:0)<<pos`) leaves `ori r0,r0,0` (a nop) after every constant-false SetVisible;
+retail has none. The `if (v) |= else &=` SetBit form removes the nops but regresses everything else.
+The same SetVisible conversion was a clean win in CFloorMap (smaller functions). Open question: the
+retail nw4r SetBit shape for this compiler, or Monolith's own visibility helper in CMenuEnemyState.

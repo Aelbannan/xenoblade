@@ -187,8 +187,7 @@ int isEnd(VMThread* pThread) {
             result = 1;
         }
     }
-    // unsigned cast forces MWCC's rotate-form shift (rlwinm), matching retail
-    arg.type = ((unsigned)__cntlzw(result) >> 5) + 1;
+    arg.type = !result + VM_TYPE_TRUE;
     vmRetValSet(pThread, &arg);
     return 1;
 }
@@ -322,10 +321,9 @@ int isVoiceEvent(VMThread* pThread) {
             result = 1;
         }
     }
-    // Only the bool type byte is written; the value field stays uninitialized
-    // in retail (cntlzw/srwi bool-to-0-1 idiom).
+    // Only the bool type byte is written; the value field stays uninitialized.
     VMArg arg;
-    arg.type = (((u32)__cntlzw(result)) >> 5) + 1;
+    arg.type = !result + VM_TYPE_TRUE;
     vmRetValSet(pThread, &arg);
     return 1;
 }

@@ -9,9 +9,10 @@
 #include <monolib/device/CDeviceVI.hpp>
 #include <functions.hpp>
 
-// __cntlzw is a compiler builtin available as an intrinsic; drop the macro
-// wrapper so we can call it directly to reproduce retail's cntlzw+srwi guard.
-#undef __cntlzw
+// Flag-memory bit 0x3357 unlocks the party gauge.
+static inline bool PartyGaugeLocked() {
+    return CtrlRemote_TouchBitByArg(0x3357) == 0;
+}
 
 // Global-scope lbl_* (data imports); declaring them outside namespace cf keeps
 // their global (unmangled) symbol name instead of cf::-mangling them.
@@ -73,9 +74,7 @@ UnkClass_8018C5FC::UnkClass_8018C5FC() : gaugeValue(0) {
 // When the timer elapses and there are no active battles, the counter
 // decrements by 1 (if a qualifying party member is present) or by 2.
 void PartyGaugeTickDecay(UnkClass_8018C5FC* _this) {
-    u32 cf8cVal = CtrlRemote_TouchBitByArg(0x3357);
-    u32 cntlz = (u32)__cntlzw(cf8cVal);
-    if ((cntlz >> 5) != 0) return;
+    if (PartyGaugeLocked()) return;
     if (cf::CfGameManager::isSceneLoading()) return;
     if (gmGameFlags & 0xafa40000) return;
 
@@ -129,9 +128,7 @@ void PartyGaugeTickDecay(UnkClass_8018C5FC* _this) {
             // gaugeValue+adjust into a reg ahead of the call); oldVal is reloaded
             // only after the guard passes.
             s32 newVal = _this->gaugeValue + adjust;
-            u32 cf8cVal2 = CtrlRemote_TouchBitByArg(0x3357);
-            u32 cntlz2 = (u32)__cntlzw(cf8cVal2);
-            if ((cntlz2 >> 5) != 0) return;
+            if (PartyGaugeLocked()) return;
 
             s32 oldVal = _this->gaugeValue;
             _this->gaugeValue = newVal;
@@ -158,9 +155,7 @@ void PartyGaugeTickDecay(UnkClass_8018C5FC* _this) {
 s32 PartyGaugeAddClamped(UnkClass_8018C5FC* _this, s32 delta) {
     s32 newVal = _this->gaugeValue + delta;
 
-    u32 cf8cVal = CtrlRemote_TouchBitByArg(0x3357);
-    u32 cntlz = (u32)__cntlzw(cf8cVal);
-    if ((cntlz >> 5) != 0) return _this->gaugeValue;
+    if (PartyGaugeLocked()) return _this->gaugeValue;
 
     s32 oldVal = _this->gaugeValue;
     _this->gaugeValue = newVal;
@@ -185,9 +180,7 @@ s32 PartyGaugeAddClamped(UnkClass_8018C5FC* _this, s32 delta) {
 
 // Set the party gauge counter
 s32 PartyGaugeSetClamped(UnkClass_8018C5FC* _this, s32 val) {
-    u32 cf8cVal = CtrlRemote_TouchBitByArg(0x3357);
-    u32 cntlz = (u32)__cntlzw(cf8cVal);
-    if ((cntlz >> 5) != 0) return _this->gaugeValue;
+    if (PartyGaugeLocked()) return _this->gaugeValue;
 
     s32 oldVal = _this->gaugeValue;
     _this->gaugeValue = val;

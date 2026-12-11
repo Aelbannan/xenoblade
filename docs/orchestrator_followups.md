@@ -1677,3 +1677,15 @@ finding what stops the threading (try the oracle on ApplySlotGain).
   oversized), so it was not landed. Do it together with the sdata2 order (retail starts with an 8-byte
   lbl_eu_80667088, probably the "CMMTex" RTTI name) and the create() EH frame (ours saves sp for cleanup).
   Script used: reorder top-level definition blocks by anchor line + brace matching, then add forward decls.
+
+## 2026-12-11 CPassiveSkill: lbl_eu_80668904 is the TU's 0.0f pool literal
+
+`CPassiveSkillLine_refreshGridAlpha` matches 100% with the natural clamp
+`f32 f = v; f /= 255.0f; if (f > 1.0f) f = 1.0f; else if (f < 0.0f) f = 0.0f;`.
+`lbl_eu_80668904` is retail `.float 0` in this TU's .sdata2. Writing `0.0f` in
+that one function creates a second pool entry (-72 identical .sdata2 bytes).
+Replacing all 13 uses in the TU loses 8 ✓ (ctor, stepState*), because the pool
+order differs. Spelling the clamp with the extern label raises the label counter.
+The function stays on its old shape until the TU's .sdata2 pool order is
+reproduced from real literals. After that, convert every `lbl_eu_80668904` use
+to `0.0f` in one change.

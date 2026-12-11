@@ -946,9 +946,7 @@ void CPassiveSkillLine_setCellMessage(UI::CPassiveSkillLine* self, int charId, i
         sprintf(errBuf, "%s%s%s%s", msg19, msg4, msg19, msgE);
         LayoutSetTextBoxText(self->field_8, "txt_value02", errBuf, 0);
     } else {
-        u32 table = (u32)gpPassiveSkillBdat;
-        u8 v = (u8)(row * 5 + slot + (charId - 1) * 0x19 + 1);
-        u8 result = BdatGetU8Direct((const void*)table, "point_PP", v);
+        u8 result = BdatGetU8Direct(gpPassiveSkillBdat, "point_PP", (u8)(1 + slot + row * 5 + (charId - 1) * 0x19));
         u16 v100 = (u16)(result * 100);
         u16 cost = 0;
         if (slot == 0) {
@@ -2945,7 +2943,6 @@ void CPassiveSkillLine_refreshLearnGrid(UI::CPassiveSkillLine* self) {
     setPaneVisible(self->field_18->GetRootPane()->FindPaneByName("nul_pt06", true), 0);
     u32 t = id - 1;
     u32 catBase = (t & 0x1F) * 8;
-    f32 scale = 43.0f;
     const u8* table = &sPassiveSkillCharRows[t * 8];
     char buf[0x28];
     u8 slotCount = 0;
@@ -2954,7 +2951,7 @@ void CPassiveSkillLine_refreshLearnGrid(UI::CPassiveSkillLine* self) {
         if (entry == id) {
             continue;
         }
-        u8 slot = slotCount + 1;
+        int slot = slotCount + 1;
         sprintf(buf, "nul_pt%02d", slot);
         setPaneVisible(self->field_18->GetRootPane()->FindPaneByName(buf, true), 1);
         u16 msgId = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "tag_icon", entry);
@@ -3044,8 +3041,7 @@ void CPassiveSkillLine_refreshLearnGrid(UI::CPassiveSkillLine* self) {
         sprintf(buf, "pic_line_pt%02d", slot);
         nw4r::lyt::Pane* pane = self->field_18->GetRootPane()->FindPaneByName(buf, true);
         nw4r::lyt::Size pos = pane->GetSize();
-        f32 countF = (f32)learnedCount;
-        pos.height = self->field_100 + scale * countF;
+        pos.height = self->field_100 + 43.0f * learnedCount;
         pane->SetSize(pos);
 
         slotCount++;
@@ -3371,13 +3367,11 @@ void CPassiveSkillLine_syncEquipState(UI::CPassiveSkillLine* self) {
 // that position and advance the cell layout animation.
 void CPassiveSkillLine_refreshGridPositions(UI::CPassiveSkillLine* self) {
     char buf[0x28];
-    UI::CPSkillGridCell* cellRow;
     u8 row;
     u8 col;
     for (row = 0; row < 5; row++) {
-        cellRow = &self->cells[row][0];
         for (col = 0; col < 5; col++) {
-            UI::CPSkillGridCell* cell = cellRow + col;
+            UI::CPSkillGridCell* cell = &self->cells[row][col];
             sprintf(buf, "pic_icbs_sl%02d_%02d", row + 1, col + 1);
             nw4r::lyt::Pane* pane =
                 self->field_8->GetRootPane()->FindPaneByName(buf, true);

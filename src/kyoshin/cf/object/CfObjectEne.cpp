@@ -51,9 +51,9 @@ namespace cf {
 // subobject (the upcast carries the retail null guard).
 CfObjectEne::CfObjectEne()
     : field_0x45c0(0), field_0x45c6(0), field_0x45c8(0), field_0x45ca(0), field_0x45cc(0.0f) {
-    void* mem = mtl::MemManager::allocate(0x20, CfRes_getAllocHandle());
+    CfResReloadImpl* mem = (CfResReloadImpl*)mtl::MemManager::allocate(0x20, CfRes_getAllocHandle());
     if (mem != 0) {
-        mem = __ct__cf_CfResReloadImpl((CfResReloadImpl*)mem,
+        mem = __ct__cf_CfResReloadImpl(mem,
                                        (CfResReloadParent*)static_cast<CfObjectMove*>(this));
     }
     mSubObjB0 = mem;
@@ -1187,7 +1187,7 @@ void cf::CActorParam::CActorParam_UnkVirtualFunc77(float val) { this->unk17E4.fi
 
 
 
-extern "C" void* CActorParam_UnkVirtualFunc75__Q22cf11CActorParamFi(cf::CActorParam* self) { return &self->unk17E4.field_44; }
+void* cf::CActorParam::CActorParam_UnkVirtualFunc75(int) { return &this->unk17E4.field_44; }
 
 
 

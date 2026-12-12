@@ -87,8 +87,8 @@ CScnFogMan::CScnFogMan(u32 param) {
 CScnFogMan::~CScnFogMan() {}
 
 
-void FogManSetValue08(u8* self, u32 val) {
-    reinterpret_cast<CScnFogMan*>(self)->value08 = val;
+void FogManSetValue08(u8* fogMan, u32 val) {
+    reinterpret_cast<CScnFogMan*>(fogMan)->value08 = val;
 }
 
 
@@ -97,8 +97,8 @@ void FogManSetValue08(u8* self, u32 val) {
 // Retail symbol is unmangled (C linkage); other TUs' relocs target
 // `FogManApplyFog` directly.
 // (memberized: FogManApplyFog -> CScnFogMan::ApplyFog; declaration moved into class CScnFogMan)
-bool FogManIsFogEnabled(CScnFogMan* self) {
-    return self->ApplyFog();
+bool FogManIsFogEnabled(CScnFogMan* fogMan) {
+    return fogMan->ApplyFog();
 }
 
 
@@ -107,23 +107,23 @@ bool FogManIsFogEnabled(CScnFogMan* self) {
 // field_0x50, the four floats into 0x54-0x60, and the source word-vector is
 // mirrored into both 0x64-0x70 and 0xc-0x18. The word copies are bit-reinterpreted
 // integer stores so they compile to lwz/stw (retail has no float conversion).
-extern "C" void FogManCopyFogParams(CScnFogMan* self, u32 value, const SWordVec* src,
+extern "C" void FogManCopyFogParams(CScnFogMan* fogMan, u32 value, const SWordVec* src,
                               f32 p0, f32 p1, f32 p2, f32 p3) {
-    self->field_0x50 = value;
-    self->field_0x54 = p0;
-    self->field_0x58 = p1;
-    self->field_0x5c = p2;
-    self->field_0x60 = p3;
-    *(u32*)&self->field_0x64 = src->v0;
-    *(u32*)&self->field_0x68 = src->v1;
-    *(u32*)&self->field_0x6c = src->v2;
-    *(u32*)&self->field_0x70 = src->v3;
-    *(u32*)&self->field_0xC = src->v0;
-    *(u32*)&self->field_0x10 = src->v1;
-    *(u32*)&self->field_0x14 = src->v2;
-    *(u32*)&self->field_0x18 = src->v3;
-    self->field_0x1c = p1;
-    self->field_0x20 = p0;
+    fogMan->field_0x50 = value;
+    fogMan->field_0x54 = p0;
+    fogMan->field_0x58 = p1;
+    fogMan->field_0x5c = p2;
+    fogMan->field_0x60 = p3;
+    *(u32*)&fogMan->field_0x64 = src->v0;
+    *(u32*)&fogMan->field_0x68 = src->v1;
+    *(u32*)&fogMan->field_0x6c = src->v2;
+    *(u32*)&fogMan->field_0x70 = src->v3;
+    *(u32*)&fogMan->field_0xC = src->v0;
+    *(u32*)&fogMan->field_0x10 = src->v1;
+    *(u32*)&fogMan->field_0x14 = src->v2;
+    *(u32*)&fogMan->field_0x18 = src->v3;
+    fogMan->field_0x1c = p1;
+    fogMan->field_0x20 = p0;
 }
 
 
@@ -268,8 +268,8 @@ bool CScnFogMan::ApplyFog() {
 
 
 
-void FogManCopyFogWords(u8* self, const void* src) {
-    CScnFogMan* fog = reinterpret_cast<CScnFogMan*>(self);
+void FogManCopyFogWords(u8* fogMan, const void* src) {
+    CScnFogMan* fog = reinterpret_cast<CScnFogMan*>(fogMan);
     const u32* words = static_cast<const u32*>(src);
     *(u32*)&fog->field_0xC = words[0];
     *(u32*)&fog->field_0x10 = words[1];
@@ -279,8 +279,8 @@ void FogManCopyFogWords(u8* self, const void* src) {
 
 
 
-void FogManSetNearFar(u8* self, float a, float b) {
-    CScnFogMan* fog = reinterpret_cast<CScnFogMan*>(self);
+void FogManSetNearFar(u8* fogMan, float a, float b) {
+    CScnFogMan* fog = reinterpret_cast<CScnFogMan*>(fogMan);
     fog->field_0x20 = a;
     fog->field_0x1c = b;
 }

@@ -39,132 +39,132 @@ CLoad::~CLoad() {
 
 
 // Begin the file load request.
-void CLoadBeginFileRequest(CLoad* self) {
+void CLoadBeginFileRequest(CLoad* pLoad) {
     mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
-    self->mFileHandle = CDeviceFile::readFile(
-        handle, lbl_eu_80510CC8, self, 0, 0);
-    CDeviceFile::tryUpdateJobPriority(self->mFileHandle, 3);
-    CDeviceFile::setHandleFlag2(self->mFileHandle);
+    pLoad->mFileHandle = CDeviceFile::readFile(
+        handle, lbl_eu_80510CC8, pLoad, 0, 0);
+    CDeviceFile::tryUpdateJobPriority(pLoad->mFileHandle, 3);
+    CDeviceFile::setHandleFlag2(pLoad->mFileHandle);
 }
 
 
 
 // Per-frame state-driven layout update: advances the animation state
 // machine, then ticks the layout once.
-void CLoadUpdateLayout(CLoad* self) {
-    if (self->mIsLoaded != 0 && self->mAnimStep != 0) {
-        switch (self->mAnimStep) {
+void CLoadUpdateLayout(CLoad* pLoad) {
+    if (pLoad->mIsLoaded != 0 && pLoad->mAnimStep != 0) {
+        switch (pLoad->mAnimStep) {
         case 1:
-            CLoadAdvanceFadeHold(self);
+            CLoadAdvanceFadeHold(pLoad);
             break;
         case 2:
-            advanceAnimTransform(self->mAnimTrans1, 1.0f);
+            advanceAnimTransform(pLoad->mAnimTrans1, 1.0f);
             break;
         case 3:
-            CLoadFinishRetryIdle(self);
+            CLoadFinishRetryIdle(pLoad);
             break;
         }
-        self->mLayout->Animate(0);
+        pLoad->mLayout->Animate(0);
     }
 }
 
 
 
 // Draw the loading layout when loaded and visible.
-void CLoadDrawIfVisible(CLoad* self, nw4r::lyt::DrawInfo* drawInfo) {
+void CLoadDrawIfVisible(CLoad* pLoad, nw4r::lyt::DrawInfo* drawInfo) {
     // short-circuit || lowers as test-return + branch-over-return (retail shape)
-    if (self->mIsLoaded == 0 || self->field_29 == 0)
+    if (pLoad->mIsLoaded == 0 || pLoad->field_29 == 0)
         return;
-    if (self->mAnimStep != 0)
-        drawLayout(self->mLayout, drawInfo, 0, 1);
+    if (pLoad->mAnimStep != 0)
+        drawLayout(pLoad->mLayout, drawInfo, 0, 1);
 }
 
 
 // retail frame: stmw/lmw size form
 
 // Tear down the loaded layout, accessor and mem region.
-void CLoadTeardownLayout(CLoad* self) {
+void CLoadTeardownLayout(CLoad* pLoad) {
     CDeviceVI::waitForDrawDone();
-    closeFileHandle(&self->mFileHandle);
-    self->mIsLoaded = 0;
+    closeFileHandle(&pLoad->mFileHandle);
+    pLoad->mIsLoaded = 0;
     // Redundant inner null check: MWCC CSEs the delete's repeated test into
     // one cmpi and re-tests it, reproducing the retail's second (dead) beq.
-    if (self->mLayout != nullptr) {
-        delete self->mLayout;
-        self->mLayout = nullptr;
+    if (pLoad->mLayout != nullptr) {
+        delete pLoad->mLayout;
+        pLoad->mLayout = nullptr;
     }
-    releaseArcResourceAccessor(self->mAccessor);
-    self->mAccessor = nullptr;
-    self->mMemRegion.deleteRegion();
+    releaseArcResourceAccessor(pLoad->mAccessor);
+    pLoad->mAccessor = nullptr;
+    pLoad->mMemRegion.deleteRegion();
 }
 
 
-int CLoadIsLoadReady(CLoad* self) { return self->field_2B; }
+int CLoadIsLoadReady(CLoad* pLoad) { return pLoad->field_2B; }
 
 
-int CLoadIsLoaded(CLoad* self) { return self->mIsLoaded; }
+int CLoadIsLoaded(CLoad* pLoad) { return pLoad->mIsLoaded; }
 
 
 
-int CLoadIsAnimSettled(CLoad* self) { return self->field_2C; }
+int CLoadIsAnimSettled(CLoad* pLoad) { return pLoad->field_2C; }
 
 
 
 // Begin the fade-in animation (step 1).
-void CLoadStartFadeInStep(CLoad* self) {
-    if (self->mAnimStep == 0) {
-        self->mAnimStep = 1;
-        self->mLayout->SetAnimationEnable(self->mAnimTrans1, 0);
-        self->mLayout->SetAnimationEnable(self->mAnimTrans0, 1);
-        self->mLayout->Animate(0);
-        self->field_2C = 0;
+void CLoadStartFadeInStep(CLoad* pLoad) {
+    if (pLoad->mAnimStep == 0) {
+        pLoad->mAnimStep = 1;
+        pLoad->mLayout->SetAnimationEnable(pLoad->mAnimTrans1, 0);
+        pLoad->mLayout->SetAnimationEnable(pLoad->mAnimTrans0, 1);
+        pLoad->mLayout->Animate(0);
+        pLoad->field_2C = 0;
     }
 }
 
 
 
 // Restart as the retry animation (step 3).
-void CLoadStartRetryStep(CLoad* self) {
-    if (self->mAnimStep == 2) {
-        self->mAnimStep = 3;
-        self->mLayout->SetAnimationEnable(self->mAnimTrans1, 0);
-        self->mLayout->SetAnimationEnable(self->mAnimTrans0, 1);
-        self->mLayout->Animate(0);
-        self->field_2C = 0;
+void CLoadStartRetryStep(CLoad* pLoad) {
+    if (pLoad->mAnimStep == 2) {
+        pLoad->mAnimStep = 3;
+        pLoad->mLayout->SetAnimationEnable(pLoad->mAnimTrans1, 0);
+        pLoad->mLayout->SetAnimationEnable(pLoad->mAnimTrans0, 1);
+        pLoad->mLayout->Animate(0);
+        pLoad->field_2C = 0;
     }
 }
 
 
 
 // Step 1 -> 2: fade-in finished; swap to mAnimTrans1 held on its last frame.
-void CLoadAdvanceFadeHold(CLoad* self) {
-    if (advanceAnimTransform(self->mAnimTrans0, 1.0f) == 0) {
+void CLoadAdvanceFadeHold(CLoad* pLoad) {
+    if (advanceAnimTransform(pLoad->mAnimTrans0, 1.0f) == 0) {
         return;
     }
-    self->mAnimStep = 2;
-    self->mLayout->SetAnimationEnable(self->mAnimTrans0, 0);
-    self->mLayout->SetAnimationEnable(self->mAnimTrans1, 1);
-    self->mAnimTrans1->SetFrame(0.0f);
-    self->mLayout->Animate(0);
-    self->field_2C = 1;
+    pLoad->mAnimStep = 2;
+    pLoad->mLayout->SetAnimationEnable(pLoad->mAnimTrans0, 0);
+    pLoad->mLayout->SetAnimationEnable(pLoad->mAnimTrans1, 1);
+    pLoad->mAnimTrans1->SetFrame(0.0f);
+    pLoad->mLayout->Animate(0);
+    pLoad->field_2C = 1;
 }
 
 
 
 // Step 3 -> idle: retry animation finished.
-void CLoadFinishRetryIdle(CLoad* self) {
-    if (AnimRewindFrame(self->mAnimTrans0, 1.0f) != 0) {
-        self->mAnimStep = 0;
-        self->field_2C = 1;
+void CLoadFinishRetryIdle(CLoad* pLoad) {
+    if (AnimRewindFrame(pLoad->mAnimTrans0, 1.0f) != 0) {
+        pLoad->mAnimStep = 0;
+        pLoad->field_2C = 1;
     }
 }
 
 
 
-void CLoadMarkFileArrived(CLoad* self) {
-    if (self->mLayout != 0) {
-        self->field_2B = 1;
-        self->mIsLoaded = 1;
+void CLoadMarkFileArrived(CLoad* pLoad) {
+    if (pLoad->mLayout != 0) {
+        pLoad->field_2B = 1;
+        pLoad->mIsLoaded = 1;
     }
 }
 

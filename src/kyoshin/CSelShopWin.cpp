@@ -21,6 +21,7 @@
 // they operate on a CSelShopWin; only ctor/dtor/OnFileEvent stay C++ mangled.
 // (memberized: advanceShopWinOpen -> CSelShopWin::advanceShopWinOpen; declaration moved into class CSelShopWin)
 // (memberized: rewindShopWinClose -> CSelShopWin::rewindShopWinClose; declaration moved into class CSelShopWin)
+// (memberized: markShopWinBuilt -> CSelShopWin::markShopWinBuilt; declaration already in class CSelShopWin)
 
 // Opaque resource-object layout used by OnFileEvent.
 struct UnkCoords {
@@ -157,11 +158,10 @@ void CSelShopWin::rewindShopWinClose() {
 
 // Retail reaches this through a `bl` (reloc at OnFileEvent+0x3a4), so the
 // definition sits in the same out-of-line region as the two anim steps above.
-extern "C" void markShopWinBuilt(void* self) {
-    CSelShopWin* window = static_cast<CSelShopWin*>(self);
-    if (window->mLayout != 0) {
-        window->mIsLoaded = 1;
-        window->mIsLayoutBuilt = 1;
+void CSelShopWin::markShopWinBuilt() {
+    if (mLayout != 0) {
+        mIsLoaded = 1;
+        mIsLayoutBuilt = 1;
     }
 }
 #pragma pop
@@ -175,7 +175,7 @@ bool CSelShopWin::OnFileEvent(CEventFile* pEventFile) {
         mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
         mMemRegion.createRegion(handle, 0x8000, "CSelShopWin", 0);
         Class_8045F858 sp8(&mMemRegion);
-        void* archive = mFileHandle->getData();
+        u8* archive = static_cast<u8*>(mFileHandle->getData());
         mtl::MemManager::setMemInitFlag(false);
         mAccessor = CLibLayout::createArcResourceAccessor();
         mAccessor->Attach(archive, "arc");
@@ -259,7 +259,7 @@ bool CSelShopWin::OnFileEvent(CEventFile* pEventFile) {
             }
         }
 
-        ::markShopWinBuilt(this);
+        markShopWinBuilt();
         mFileHandle = nullptr;
         mMemRegion.validateHeap();
         return true;

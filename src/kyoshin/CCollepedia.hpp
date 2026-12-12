@@ -175,9 +175,9 @@ void clpCursorRght(CCollepedia* self);
 void clpCursorUp(CCollepedia* self);
 void clpCursorDown(CCollepedia* self);
 void clpOnCancel(CCollepedia* self);
-int clpCanClaim(CCollepedia* self);
+int clpCanClaim(CCollepedia* this_);
 // int (not u8): callers test the flag with a full-word cmpwi.
-int clpWinIsReady(CCollepedia* self);
+int clpWinIsReady(CCollepedia* this_);
 void clpBeginOpenS(u8* p);
 void clpDrawWindow(CCollepedia* self, nw4r::lyt::DrawInfo* drawInfo);
 void clpSetPageVis(CCollepedia* self);

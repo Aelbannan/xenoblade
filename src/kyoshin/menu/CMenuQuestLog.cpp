@@ -177,19 +177,19 @@ body:
 // ---------------------------------------------------------------------------
 // ---- createQuestLogMenu (us-8011d7bc) ------------------------------------------
 // Factory: lazily allocate + construct the single quest-log menu instance and
-// register it as a child of `self`. Returns the stored singleton (or 0 if it
+// register it as a child of `owner`. Returns the stored singleton (or 0 if it
 // already exists). Regist is called even when the allocation failed, matching
 // retail.
 // ---------------------------------------------------------------------------
 // CProcess::Regist is declared in monolib/work/CProcess.hpp.
 
-extern "C" CMenuQuestLog* createQuestLogMenu(CProcess* self, CProcess* parent, u32 arg2) {
+extern "C" CMenuQuestLog* createQuestLogMenu(CProcess* owner, CProcess* parent, u32 arg2) {
     if (spQuestLogMenuInstance[0] != 0) {
         return 0;
     }
     CMenuQuestLog* obj = new (CWorkThreadSystem::getWorkMem()) CMenuQuestLog(parent, arg2);
     spQuestLogMenuInstance[0] = obj;
-    obj->Regist(self, false);
+    obj->Regist(owner, false);
     return spQuestLogMenuInstance[0];
 }
 
@@ -199,14 +199,14 @@ extern "C" bool isQuestLogMenuActive() { return spQuestLogMenuInstance[0] != 0; 
 // State-machine step for state 1: once the background layout, title help,
 // list and info widget are all ready, open the title help + list, set state 1
 // and play sound 0x6d.
-void openQuestLogMenu(CMenuQuestLog* self) {
-    if (self->mBgTex.BgTex_IsLoaded_3E34()) {
-        if (self->mTitleAHelp.isInitialized()) {
-            if (self->mQstLogList.ScrollFlag()) {
-                if (self->mQstLogInfo.QstLogInfo_GetLoadedMark()) {
-                    self->mTitleAHelp.func_801C412C();
-                    self->mQstLogList.BeginSortOpen();
-                    self->mState = 1;
+void openQuestLogMenu(CMenuQuestLog* questLog) {
+    if (questLog->mBgTex.BgTex_IsLoaded_3E34()) {
+        if (questLog->mTitleAHelp.isInitialized()) {
+            if (questLog->mQstLogList.ScrollFlag()) {
+                if (questLog->mQstLogInfo.QstLogInfo_GetLoadedMark()) {
+                    questLog->mTitleAHelp.func_801C412C();
+                    questLog->mQstLogList.BeginSortOpen();
+                    questLog->mState = 1;
                     playUISound(0x6d);
                 }
             }
@@ -216,9 +216,9 @@ void openQuestLogMenu(CMenuQuestLog* self) {
 
 // Gate the quest-log list state: when the help sub-object is idle and the
 // list accepts input, raise the state byte to 2.
-void gateQuestLogList(CMenuQuestLog* self) {
-    if (self->mTitleAHelp.func_801C4124() && self->mQstLogList.IsSortEnabled())
-        self->mState = 2;
+void gateQuestLogList(CMenuQuestLog* questLog) {
+    if (questLog->mTitleAHelp.func_801C4124() && questLog->mQstLogList.IsSortEnabled())
+        questLog->mState = 2;
 }
 
 // Retail handleQuestLogInput is a large real handler (us-8011d920); keep this
@@ -227,7 +227,7 @@ void gateQuestLogList(CMenuQuestLog* self) {
 // and drives the list widget: confirm opens the info pane, up/down scroll,
 // cancel/dir/confirm/menu shortcuts, and the sort trigger re-sorts + updates
 // the title-help mode depending on whether sorting is available.
-void handleQuestLogInput(CMenuQuestLog* self) {
+void handleQuestLogInput(CMenuQuestLog* questLog) {
     CQuestLogPadData* pad = (CQuestLogPadData*)cf::CfGameManager::getCfPadData();
     int cancel, trigger3, trigger1, trigger2, confirm, menu, dir;
     // The bit positions differ between Classic Controller and Wiimote.
@@ -254,46 +254,46 @@ void handleQuestLogInput(CMenuQuestLog* self) {
     }
 
     if (trigger1) {
-        self->mQstLogList.ApplySortSelection();
-        if (!self->mQstLogList.IsSortEnabled()) {
-            self->mTitleAHelp.markReplayClose();
-            self->mQstLogList.EndSortMode(0);
-            self->mState = 4;
+        questLog->mQstLogList.ApplySortSelection();
+        if (!questLog->mQstLogList.IsSortEnabled()) {
+            questLog->mTitleAHelp.markReplayClose();
+            questLog->mQstLogList.EndSortMode(0);
+            questLog->mState = 4;
         } else {
-            self->mTitleAHelp.layoutHelpRow(0x3c);
+            questLog->mTitleAHelp.layoutHelpRow(0x3c);
         }
     } else if (trigger2) {
-        if (self->mQstLogList.IsSortDescending()) {
-            self->mQstLogList.ConfirmSort(0);
-            self->mTitleAHelp.layoutHelpRow(0x3c);
+        if (questLog->mQstLogList.IsSortDescending()) {
+            questLog->mQstLogList.ConfirmSort(0);
+            questLog->mTitleAHelp.layoutHelpRow(0x3c);
         } else {
-            self->mTitleAHelp.beginClose();
-            self->mQstLogList.EndSortMode(1);
-            self->mState = 3;
+            questLog->mTitleAHelp.beginClose();
+            questLog->mQstLogList.EndSortMode(1);
+            questLog->mState = 3;
         }
     } else if (cancel) {
-        self->mQstLogList.ScrollUp();
+        questLog->mQstLogList.ScrollUp();
     } else if (dir) {
-        self->mQstLogList.ScrollDown();
+        questLog->mQstLogList.ScrollDown();
     } else if (confirm) {
-        self->mQstLogList.PageUp();
+        questLog->mQstLogList.PageUp();
     } else if (menu) {
-        self->mQstLogList.PageDown();
+        questLog->mQstLogList.PageDown();
     } else if (trigger3) {
-        self->mQstLogList.ToggleSort();
-        self->mTitleAHelp.layoutHelpRow(self->mQstLogList.IsSortDescending() ? 0x3e : 0x3c);
+        questLog->mQstLogList.ToggleSort();
+        questLog->mTitleAHelp.layoutHelpRow(questLog->mQstLogList.IsSortDescending() ? 0x3e : 0x3c);
     }
 }
 
 // Same gate as gateQuestLogList but toggles the +0x54 byte to 1.
-void flagQuestLogReady(CMenuQuestLog* self) {
-    if (self->mTitleAHelp.func_801C4124() && self->mQstLogList.IsSortEnabled())
-        self->mField54 = 1;
+void flagQuestLogReady(CMenuQuestLog* questLog) {
+    if (questLog->mTitleAHelp.func_801C4124() && questLog->mQstLogList.IsSortEnabled())
+        questLog->mField54 = 1;
 }
 
-void selectQuestLogEntry(CMenuQuestLog* self)
+void selectQuestLogEntry(CMenuQuestLog* questLog)
 {
-    CMenuQuestLog* base = self;
+    CMenuQuestLog* base = questLog;
     if (base->mTitleAHelp.func_801C4124() && base->mQstLogList.IsSortEnabled()) {
         unsigned int value = base->mQstLogList.GetSelectedQuestLo();
         base->mQstLogInfo.QstLogInfo_SetQuestIdSlot(static_cast<unsigned short>(value));
@@ -307,12 +307,12 @@ void selectQuestLogEntry(CMenuQuestLog* self)
 // When the quest log info is done, set the title-help mode to 0x3d, close the
 // title help, finish the log info and advance to state 6.
 // ---------------------------------------------------------------------------
-void startQuestLogInfo(CMenuQuestLog* self) {
-    if (self->mQstLogInfo.QstLogInfo_GetLoadedMark()) {
-        self->mTitleAHelp.layoutHelpRow(0x3d);
-        self->mTitleAHelp.reopenFromClose();
-        QstLogInfo_Start(&self->mQstLogInfo);
-        self->mState = 6;
+void startQuestLogInfo(CMenuQuestLog* questLog) {
+    if (questLog->mQstLogInfo.QstLogInfo_GetLoadedMark()) {
+        questLog->mTitleAHelp.layoutHelpRow(0x3d);
+        questLog->mTitleAHelp.reopenFromClose();
+        QstLogInfo_Start(&questLog->mQstLogInfo);
+        questLog->mState = 6;
     }
 }
 
@@ -321,9 +321,9 @@ void startQuestLogInfo(CMenuQuestLog* self) {
 // When the title help is idle and the quest log info is done, advance to
 // state 7.
 // ---------------------------------------------------------------------------
-void finishQuestLogInfo(CMenuQuestLog* self) {
-    if (self->mTitleAHelp.func_801C4124() && self->mQstLogInfo.QstLogInfo_GetReadyMark()) {
-        self->mState = 7;
+void finishQuestLogInfo(CMenuQuestLog* questLog) {
+    if (questLog->mTitleAHelp.func_801C4124() && questLog->mQstLogInfo.QstLogInfo_GetReadyMark()) {
+        questLog->mState = 7;
     }
 }
 
@@ -332,7 +332,7 @@ void finishQuestLogInfo(CMenuQuestLog* self) {
 // State 7 handler: on a close-button press (classic bit 23 / wii bit 10),
 // close the title help, finish the log info and advance to state 8.
 // ---------------------------------------------------------------------------
-void closeQuestLogMenu(CMenuQuestLog* self) {
+void closeQuestLogMenu(CMenuQuestLog* questLog) {
     CPad* pad = cf::CfGameManager::getCurrentPad();
     // Close-button press: classic-controller bits 22-23 vs wii bits 4-5,
     // normalized to bool (retail's rlwinm + subic/subfe shape).
@@ -343,9 +343,9 @@ void closeQuestLogMenu(CMenuQuestLog* self) {
         close = pad->mPressedButtonFlags & 0x30;
     }
     if (close) {
-        self->mTitleAHelp.markReplayClose();
-        QstLogInfo_Resume(&self->mQstLogInfo);
-        self->mState = 8;
+        questLog->mTitleAHelp.markReplayClose();
+        QstLogInfo_Resume(&questLog->mQstLogInfo);
+        questLog->mState = 8;
     }
 }
 
@@ -355,12 +355,12 @@ void closeQuestLogMenu(CMenuQuestLog* self) {
 // title-help mode to 0x3c, close the title help, re-sort the list and advance
 // to state 9.
 // ---------------------------------------------------------------------------
-void resortQuestLogList(CMenuQuestLog* self) {
-    if (self->mTitleAHelp.func_801C4124() && self->mQstLogInfo.QstLogInfo_GetReadyMark()) {
-        self->mTitleAHelp.layoutHelpRow(0x3c);
-        self->mTitleAHelp.reopenFromClose();
-        self->mQstLogList.BeginSortOpen();
-        self->mState = 9;
+void resortQuestLogList(CMenuQuestLog* questLog) {
+    if (questLog->mTitleAHelp.func_801C4124() && questLog->mQstLogInfo.QstLogInfo_GetReadyMark()) {
+        questLog->mTitleAHelp.layoutHelpRow(0x3c);
+        questLog->mTitleAHelp.reopenFromClose();
+        questLog->mQstLogList.BeginSortOpen();
+        questLog->mState = 9;
     }
 }
 
@@ -368,9 +368,9 @@ void resortQuestLogList(CMenuQuestLog* self) {
 // ---- reopenQuestLogList (us-8011dd74) ------------------------------------------
 // When the title help is idle and sorting is enabled, advance to state 2.
 // ---------------------------------------------------------------------------
-void reopenQuestLogList(CMenuQuestLog* self) {
-    if (self->mTitleAHelp.func_801C4124() && self->mQstLogList.IsSortEnabled()) {
-        self->mState = 2;
+void reopenQuestLogList(CMenuQuestLog* questLog) {
+    if (questLog->mTitleAHelp.func_801C4124() && questLog->mQstLogList.IsSortEnabled()) {
+        questLog->mState = 2;
     }
 }
 

@@ -27,12 +27,12 @@ void CFade_Update(CFade* self);
 
 
 // World-map phase helpers (retail-unmangled callee names).
-void MapSelectSCResetFloorMapIdle(CMenuMapSelectSC* self);
-void MapSelectSCCommitCursorIdle(CMenuMapSelectSC* self);
-void MapSelectSCBeginFadeIn(CMenuMapSelectSC* self);
-void MapSelectSCPrepFloorMap(CMenuMapSelectSC* self);
-void MapSelectSCShowMapText(CMenuMapSelectSC* self);
-void MapSelectSCHandleInput(CMenuMapSelectSC* self);
+void MapSelectSCResetFloorMapIdle(CMenuMapSelectSC* menu);
+void MapSelectSCCommitCursorIdle(CMenuMapSelectSC* menu);
+void MapSelectSCBeginFadeIn(CMenuMapSelectSC* menu);
+void MapSelectSCPrepFloorMap(CMenuMapSelectSC* menu);
+void MapSelectSCShowMapText(CMenuMapSelectSC* menu);
+void MapSelectSCHandleInput(CMenuMapSelectSC* menu);
 
 // ---------------------------------------------------------------------------
 // Additional retail-unmangled callee names for the world-map (SC) screen.
@@ -234,42 +234,42 @@ bool MapSelectSCIsCreated() { return CMenuMapSelectSC::sInstance != 0; }
 
 // World-map phase 0: wait for the title/help bar and fade to be ready, then
 // start the fade-in animation and advance to phase 1.
-void MapSelectSCBeginFadeIn(CMenuMapSelectSC* self) {
-    if (self->mTitleAHelp.isInitialized() && CFade_IsReady(&self->mFade)) {
-        (&self->mFade)->In();
-        self->mState = 1;
+void MapSelectSCBeginFadeIn(CMenuMapSelectSC* menu) {
+    if (menu->mTitleAHelp.isInitialized() && CFade_IsReady(&menu->mFade)) {
+        (&menu->mFade)->In();
+        menu->mState = 1;
     }
 }
 
 // World-map phase 2: once the fade has finished hiding, prepare the floor map
 // for the current map id, start its file loads, advance to phase 3 and play
 // the confirm sound.
-void MapSelectSCPrepFloorMap(CMenuMapSelectSC* self) {
-    if (CFade_IsVisible(&self->mFade) != 0) {
-        Scn_SetPauseFlag(reinterpret_cast<CScn*>(self->mParentRef), 0);
-        (&self->mFloorMap)->SetMapTable((u8)gCurFldMapRow);
-        self->mFloorMap.LoadMapFiles();
-        self->mState = 2;
+void MapSelectSCPrepFloorMap(CMenuMapSelectSC* menu) {
+    if (CFade_IsVisible(&menu->mFade) != 0) {
+        Scn_SetPauseFlag(reinterpret_cast<CScn*>(menu->mParentRef), 0);
+        (&menu->mFloorMap)->SetMapTable((u8)gCurFldMapRow);
+        menu->mFloorMap.LoadMapFiles();
+        menu->mState = 2;
         UIWin_ControlWindowLists(1, 0);
     }
 }
 
 // World-map phase 2: once the scrollbar is visible, populate the title/help
 // bar text for the current map, start its animation and advance to phase 3.
-void MapSelectSCShowMapText(CMenuMapSelectSC* self) {
-    if (self->mFloorMap.GetField42Gated() != 0) {
-        self->mTitleAHelp.setTitleVisible(false);
+void MapSelectSCShowMapText(CMenuMapSelectSC* menu) {
+    if (menu->mFloorMap.GetField42Gated() != 0) {
+        menu->mTitleAHelp.setTitleVisible(false);
         char* name = BdatTouchStringCell("MNU_map", "name", 3);
-        self->mTitleAHelp.setInfoText(name);
+        menu->mTitleAHelp.setInfoText(name);
         if (CtrlRemote_TouchBitByArg(0x3212) != 0) {
-            self->mTitleAHelp.setCautionVisible(true);
+            menu->mTitleAHelp.setCautionVisible(true);
         }
-        self->mTitleAHelp.layoutHelpRow(0);
-        self->mTitleAHelp.func_801C412C();
-        self->mFloorMap.LoadStageLayout();
+        menu->mTitleAHelp.layoutHelpRow(0);
+        menu->mTitleAHelp.func_801C412C();
+        menu->mFloorMap.LoadStageLayout();
         playUISound(0x6d);
-        CFade_FadeOut(&self->mFade);
-        self->mState = 3;
+        CFade_FadeOut(&menu->mFade);
+        menu->mState = 3;
     }
 }
 
@@ -277,195 +277,195 @@ void MapSelectSCShowMapText(CMenuMapSelectSC* self) {
 // then dispatches the current pad state to the cursor/selection helpers. The
 // pad layout differs between Classic (bits 21-23/25-26) and Wiimote/Nunchuk
 // (bits 4-5/10/12) controllers.
-void MapSelectSCHandleInput(CMenuMapSelectSC* self) {
-    if (self->mFloorMap.ClassifyByte41() != 0) {
+void MapSelectSCHandleInput(CMenuMapSelectSC* menu) {
+    if (menu->mFloorMap.ClassifyByte41() != 0) {
         return;
     }
 
-    self->mTimer += 1.0f;
-    if (self->mTimer > 10.0f) {
-        self->mTimer = 10.0f;
+    menu->mTimer += 1.0f;
+    if (menu->mTimer > 10.0f) {
+        menu->mTimer = 10.0f;
     }
 
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         // Classic controller layout.
-        if (self->mFloorMap.CheckRowVisited() != 0) {
-            if (self->mFloorMap.GetBdatMaxRow() > 1 && self->mFloorMap.GetField208Plain() != 0) {
-                self->mTitleAHelp.layoutHelpRow(0x4b);
+        if (menu->mFloorMap.CheckRowVisited() != 0) {
+            if (menu->mFloorMap.GetBdatMaxRow() > 1 && menu->mFloorMap.GetField208Plain() != 0) {
+                menu->mTitleAHelp.layoutHelpRow(0x4b);
             } else {
-                self->mTitleAHelp.layoutHelpRow(0x4c);
+                menu->mTitleAHelp.layoutHelpRow(0x4c);
             }
         } else {
-            if (self->mFloorMap.GetBdatMaxRow() > 1 && self->mFloorMap.GetField208Plain() != 0) {
-                self->mTitleAHelp.layoutHelpRow(0x4d);
+            if (menu->mFloorMap.GetBdatMaxRow() > 1 && menu->mFloorMap.GetField208Plain() != 0) {
+                menu->mTitleAHelp.layoutHelpRow(0x4d);
             } else {
-                self->mTitleAHelp.layoutHelpRow(0x4e);
+                menu->mTitleAHelp.layoutHelpRow(0x4e);
             }
         }
-        self->mFloorMap.SetPaneFlag(0);
+        menu->mFloorMap.SetPaneFlag(0);
 
         CPad* pad = cf::CfGameManager::getCurrentPad();
         if ((pad->mTurboPressButtonFlags & 0x02000000) != 0 &&
-            self->mFloorMap.GetBdatMaxRow() > 1 &&
-            self->mFloorMap.GetField208Gated() != 0 &&
-            self->mFloorMap.IsSysWinBusy() == 0) {
-            self->mFloorMap.UpdateRowPanePos();
+            menu->mFloorMap.GetBdatMaxRow() > 1 &&
+            menu->mFloorMap.GetField208Gated() != 0 &&
+            menu->mFloorMap.IsSysWinBusy() == 0) {
+            menu->mFloorMap.UpdateRowPanePos();
             return;
         }
         if ((pad->mTurboPressButtonFlags & 0x04000000) != 0 &&
-            self->mFloorMap.GetBdatMaxRow() > 1 &&
-            self->mFloorMap.GetField208Gated() != 0 &&
-            self->mFloorMap.IsSysWinBusy() == 0) {
-            self->mFloorMap.CursorNextFloor();
+            menu->mFloorMap.GetBdatMaxRow() > 1 &&
+            menu->mFloorMap.GetField208Gated() != 0 &&
+            menu->mFloorMap.IsSysWinBusy() == 0) {
+            menu->mFloorMap.CursorNextFloor();
             return;
         }
 
         if ((pad->mPressedButtonFlags & 0x00200000) != 0) {
-            self->mFloorMap.OpenRowWindow();
-            if (self->mFloorMap.GetU16Field5A() != 0) {
-                (&self->mFade)->In();
-                self->mState = 6;
+            menu->mFloorMap.OpenRowWindow();
+            if (menu->mFloorMap.GetU16Field5A() != 0) {
+                (&menu->mFade)->In();
+                menu->mState = 6;
             }
         } else if ((pad->mPressedButtonFlags & 0x00400000) != 0) {
-            if (self->mFloorMap.GetActiveFlag58() != 0) {
-                self->mFloorMap.ConfirmSelect();
-            } else if (self->mFloorMap.IsSysWinBusy() == 0) {
-                (&self->mFade)->In();
-                self->mState = 5;
+            if (menu->mFloorMap.GetActiveFlag58() != 0) {
+                menu->mFloorMap.ConfirmSelect();
+            } else if (menu->mFloorMap.IsSysWinBusy() == 0) {
+                (&menu->mFade)->In();
+                menu->mState = 5;
                 playUISound(6);
             } else {
-                self->mFloorMap.OpenRowWindow();
+                menu->mFloorMap.OpenRowWindow();
             }
         } else if ((pad->mPressedButtonFlags & 0x00800000) != 0) {
-            if (self->mFloorMap.IsSysWinBusy() == 0) {
-                (&self->mFade)->In();
-                self->mState = 5;
+            if (menu->mFloorMap.IsSysWinBusy() == 0) {
+                (&menu->mFade)->In();
+                menu->mState = 5;
                 playUISound(6);
             }
         } else if ((pad->mTurboPressButtonFlags & 0x4) != 0) {
-            self->mFloorMap.UpdateCursorMove();
+            menu->mFloorMap.UpdateCursorMove();
         } else if ((pad->mTurboPressButtonFlags & 0x8) != 0) {
-            self->mFloorMap.UpdateWorldMap();
+            menu->mFloorMap.UpdateWorldMap();
         } else if ((pad->mTurboPressButtonFlags & 0x1) != 0) {
-            self->mFloorMap.HandleMapDown();
+            menu->mFloorMap.HandleMapDown();
         } else if ((pad->mTurboPressButtonFlags & 0x2) != 0) {
-            self->mFloorMap.NormalizeMapPos();
+            menu->mFloorMap.NormalizeMapPos();
         } else if ((pad->mPressedButtonFlags & 0x01000000) != 0) {
-            self->mFloorMap.Log2Field208();
+            menu->mFloorMap.Log2Field208();
         } else if ((pad->mPressedButtonFlags & 0x200) != 0) {
-            self->mFloorMap.Log2Field333C();
+            menu->mFloorMap.Log2Field333C();
         } else {
             // D-pad held: each direction moves the cursor once per press
             // transition; when no direction is held, confirm the selection.
             u32 flag = 1;
             if ((pad->mHeldButtonFlags & 0x8000) != 0) {
-                self->mFloorMap.ScrollDown();
+                menu->mFloorMap.ScrollDown();
                 flag = 0;
             }
             if ((pad->mHeldButtonFlags & 0x10000) != 0) {
-                self->mFloorMap.ScrollUp();
+                menu->mFloorMap.ScrollUp();
                 flag = 0;
             }
             if ((pad->mHeldButtonFlags & 0x2000) != 0) {
-                self->mFloorMap.ScrollRight();
+                menu->mFloorMap.ScrollRight();
                 flag = 0;
             }
             if ((pad->mHeldButtonFlags & 0x4000) != 0) {
-                self->mFloorMap.ScrollLeft();
+                menu->mFloorMap.ScrollLeft();
                 flag = 0;
             }
             if (flag != 0) {
-                self->mFloorMap.MoveToCursorRow();
+                menu->mFloorMap.MoveToCursorRow();
             }
         }
     } else {
         // Wiimote/Nunchuk layout.
-        if (self->mFloorMap.CheckRowVisited() != 0) {
-            if (self->mFloorMap.GetBdatMaxRow() > 1 && self->mFloorMap.GetField208Plain() != 0) {
-                self->mTitleAHelp.layoutHelpRow(0x4b);
+        if (menu->mFloorMap.CheckRowVisited() != 0) {
+            if (menu->mFloorMap.GetBdatMaxRow() > 1 && menu->mFloorMap.GetField208Plain() != 0) {
+                menu->mTitleAHelp.layoutHelpRow(0x4b);
             } else {
-                self->mTitleAHelp.layoutHelpRow(0x4c);
+                menu->mTitleAHelp.layoutHelpRow(0x4c);
             }
         } else {
-            if (self->mFloorMap.GetBdatMaxRow() > 1 && self->mFloorMap.GetField208Plain() != 0) {
-                self->mTitleAHelp.layoutHelpRow(0x4d);
+            if (menu->mFloorMap.GetBdatMaxRow() > 1 && menu->mFloorMap.GetField208Plain() != 0) {
+                menu->mTitleAHelp.layoutHelpRow(0x4d);
             } else {
-                self->mTitleAHelp.layoutHelpRow(0x4e);
+                menu->mTitleAHelp.layoutHelpRow(0x4e);
             }
         }
-        self->mFloorMap.SetPaneFlag(0);
+        menu->mFloorMap.SetPaneFlag(0);
 
         CPad* pad = cf::CfGameManager::getCurrentPad();
         if ((pad->mHeldButtonFlags & 0x1000) != 0 &&
-            self->mFloorMap.GetBdatMaxRow() > 1 &&
-            self->mFloorMap.GetField208Gated() != 0 &&
-            self->mFloorMap.IsSysWinBusy() == 0) {
-            self->mTitleAHelp.layoutHelpRow(0x4f);
-            if (self->mTimer > 1.0f) {
+            menu->mFloorMap.GetBdatMaxRow() > 1 &&
+            menu->mFloorMap.GetField208Gated() != 0 &&
+            menu->mFloorMap.IsSysWinBusy() == 0) {
+            menu->mTitleAHelp.layoutHelpRow(0x4f);
+            if (menu->mTimer > 1.0f) {
                 playUISound(2);
             }
-            self->mTimer = 0.0f;
-            self->mFloorMap.SetPaneFlag(1);
+            menu->mTimer = 0.0f;
+            menu->mFloorMap.SetPaneFlag(1);
             if ((pad->mTurboPressButtonFlags & 0x4) != 0) {
-                self->mFloorMap.UpdateRowPanePos();
+                menu->mFloorMap.UpdateRowPanePos();
             } else if ((pad->mTurboPressButtonFlags & 0x8) != 0) {
-                self->mFloorMap.CursorNextFloor();
+                menu->mFloorMap.CursorNextFloor();
             }
         } else {
             if ((pad->mPressedButtonFlags & 0x10) != 0) {
-                self->mFloorMap.OpenRowWindow();
-                if (self->mFloorMap.GetU16Field5A() != 0) {
-                    (&self->mFade)->In();
-                    self->mState = 6;
+                menu->mFloorMap.OpenRowWindow();
+                if (menu->mFloorMap.GetU16Field5A() != 0) {
+                    (&menu->mFade)->In();
+                    menu->mState = 6;
                 }
             } else if ((pad->mPressedButtonFlags & 0x20) != 0) {
-                if (self->mFloorMap.GetActiveFlag58() != 0) {
-                    self->mFloorMap.ConfirmSelect();
-                } else if (self->mFloorMap.IsSysWinBusy() == 0) {
-                    (&self->mFade)->In();
-                    self->mState = 5;
+                if (menu->mFloorMap.GetActiveFlag58() != 0) {
+                    menu->mFloorMap.ConfirmSelect();
+                } else if (menu->mFloorMap.IsSysWinBusy() == 0) {
+                    (&menu->mFade)->In();
+                    menu->mState = 5;
                     playUISound(6);
                 } else {
-                    self->mFloorMap.OpenRowWindow();
+                    menu->mFloorMap.OpenRowWindow();
                 }
             } else if ((pad->mPressedButtonFlags & 0x400) != 0) {
-                if (self->mFloorMap.IsSysWinBusy() == 0) {
-                    (&self->mFade)->In();
-                    self->mState = 5;
+                if (menu->mFloorMap.IsSysWinBusy() == 0) {
+                    (&menu->mFade)->In();
+                    menu->mState = 5;
                     playUISound(6);
                 }
             } else if ((pad->mTurboPressButtonFlags & 0x4) != 0) {
-                self->mFloorMap.UpdateCursorMove();
+                menu->mFloorMap.UpdateCursorMove();
             } else if ((pad->mTurboPressButtonFlags & 0x8) != 0) {
-                self->mFloorMap.UpdateWorldMap();
+                menu->mFloorMap.UpdateWorldMap();
             } else if ((pad->mTurboPressButtonFlags & 0x1) != 0) {
-                self->mFloorMap.HandleMapDown();
+                menu->mFloorMap.HandleMapDown();
             } else if ((pad->mTurboPressButtonFlags & 0x2) != 0) {
-                self->mFloorMap.NormalizeMapPos();
+                menu->mFloorMap.NormalizeMapPos();
             } else if ((pad->mPressedButtonFlags & 0x800) != 0) {
-                self->mFloorMap.Log2Field208();
+                menu->mFloorMap.Log2Field208();
             } else if ((pad->mPressedButtonFlags & 0x200) != 0) {
-                self->mFloorMap.Log2Field333C();
+                menu->mFloorMap.Log2Field333C();
             } else {
                 u32 flag = 1;
                 if ((pad->mHeldButtonFlags & 0x8000) != 0) {
-                    self->mFloorMap.ScrollDown();
+                    menu->mFloorMap.ScrollDown();
                     flag = 0;
                 }
                 if ((pad->mHeldButtonFlags & 0x10000) != 0) {
-                    self->mFloorMap.ScrollUp();
+                    menu->mFloorMap.ScrollUp();
                     flag = 0;
                 }
                 if ((pad->mHeldButtonFlags & 0x2000) != 0) {
-                    self->mFloorMap.ScrollRight();
+                    menu->mFloorMap.ScrollRight();
                     flag = 0;
                 }
                 if ((pad->mHeldButtonFlags & 0x4000) != 0) {
-                    self->mFloorMap.ScrollLeft();
+                    menu->mFloorMap.ScrollLeft();
                     flag = 0;
                 }
                 if (flag != 0) {
-                    self->mFloorMap.MoveToCursorRow();
+                    menu->mFloorMap.MoveToCursorRow();
                 }
             }
         }
@@ -474,18 +474,18 @@ void MapSelectSCHandleInput(CMenuMapSelectSC* self) {
 
 // World-map phase 6: wait for the fade to finish hiding, then reset the
 // floor map and move to phase 7 (idle).
-void MapSelectSCResetFloorMapIdle(CMenuMapSelectSC* self) {
-    if (CFade_IsVisible(&self->mFade)) {
-        self->mFloorMap.Teardown();
-        self->mState = 7;
+void MapSelectSCResetFloorMapIdle(CMenuMapSelectSC* menu) {
+    if (CFade_IsVisible(&menu->mFade)) {
+        menu->mFloorMap.Teardown();
+        menu->mState = 7;
     }
 }
 
 // World-map phase 6 variant: after the fade completes, hand the selected
 // floor-map cursor index to the game manager and move to phase 7 (idle).
-void MapSelectSCCommitCursorIdle(CMenuMapSelectSC* self) {
-    if (CFade_IsVisible(&self->mFade)) {
-        cf::CfGameManager::func_8008413C(self->mFloorMap.GetU16Field5A(), 0);
-        self->mState = 7;
+void MapSelectSCCommitCursorIdle(CMenuMapSelectSC* menu) {
+    if (CFade_IsVisible(&menu->mFade)) {
+        cf::CfGameManager::func_8008413C(menu->mFloorMap.GetU16Field5A(), 0);
+        menu->mState = 7;
     }
 }

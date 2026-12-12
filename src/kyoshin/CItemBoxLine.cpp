@@ -313,17 +313,17 @@ void ItemBoxLine_BuildTabEntries(CIBLTab* self, u8 kind, u16 row, u8 pc) {
 // ============================================================================
 
 // ItemBoxLine_GetTabEntryLock: locked flag at +0x8
-bool ItemBoxLine_GetTabEntryLock(const CIBLTab* self, unsigned int index) {
-    if (index < self->count) {
-        return self->entries[index].f8;
+bool ItemBoxLine_GetTabEntryLock(const CIBLTab* tab, unsigned int index) {
+    if (index < tab->count) {
+        return tab->entries[index].f8;
     }
     return false;
 }
 
 // ItemBoxLine_GetTabEntryValue: u32 at +0x4
-u32 ItemBoxLine_GetTabEntryValue(const CIBLTab* self, unsigned int index) {
-    if (index < self->count) {
-        return self->entries[index].f4;
+u32 ItemBoxLine_GetTabEntryValue(const CIBLTab* tab, unsigned int index) {
+    if (index < tab->count) {
+        return tab->entries[index].f4;
     }
     return 0;
 }
@@ -335,10 +335,10 @@ u32 ItemBoxLine_GetTabEntryValue(const CIBLTab* self, unsigned int index) {
 // page's item offset rounded via the float path; finally clamp against the
 // kind-owner count (field92 == 0xD uses the item-name owner table instead).
 // ============================================================================
-u8 ItemBoxLine_ProbePageSlot(CIBLTab* self, u32 index) {
+u8 ItemBoxLine_ProbePageSlot(CIBLTab* tab, u32 index) {
     int result = 0x63;
-    if (index < self->count) {
-        CIBLTabEntry* entry = &self->entries[index];
+    if (index < tab->count) {
+        CIBLTabEntry* entry = &tab->entries[index];
         u16 f0 = entry->f0;
         u32 cur = (u32)CItemBlock_getPtr20E8();
         for (u8 i = 1; i < 100; i++) {
@@ -353,8 +353,8 @@ u8 ItemBoxLine_ProbePageSlot(CIBLTab* self, u32 index) {
                 break;
             }
         }
-        if (self->field92 != 0xd) {
-            int v = CItemBlock_countEmpty(self->field92);
+        if (tab->field92 != 0xd) {
+            int v = CItemBlock_countEmpty(tab->field92);
             if (v < result) result = v;
         } else {
             int v = 0x63 - CItem_sumFamilyByte6(f0);
@@ -365,18 +365,18 @@ u8 ItemBoxLine_ProbePageSlot(CIBLTab* self, u32 index) {
 }
 
 // ItemBoxLine_GetTabEntryItem: u16 at +0x0
-u16 ItemBoxLine_GetTabEntryItem(const CIBLTab* self, unsigned int index) {
-    if (index < self->count) {
-        return self->entries[index].f0;
+u16 ItemBoxLine_GetTabEntryItem(const CIBLTab* tab, unsigned int index) {
+    if (index < tab->count) {
+        return tab->entries[index].f0;
     }
     return 0;
 }
 
 // ItemBoxLine_GetTabEntryReady: ready flag at +0x9 (default true)
 // Retail calls this accessor out-of-line from ItemBoxLine_OpenLine/ItemBoxLine_RefreshPageList.
-bool ItemBoxLine_GetTabEntryReady(const CIBLTab* self, unsigned int index) {
-    if (index < self->count) {
-        return self->entries[index].f9;
+bool ItemBoxLine_GetTabEntryReady(const CIBLTab* tab, unsigned int index) {
+    if (index < tab->count) {
+        return tab->entries[index].f9;
     }
     return true;
 }
@@ -412,10 +412,10 @@ void CItemBoxLine::ResetTabBytes() {
 // ItemBoxLine_FormatTabEntryName: format the entry index's name into the trailing FixStr<32>
 // buffer (pool+0x57 "%s"); null if the index is out of range.
 // ============================================================================
-ml::FixStr<32>* ItemBoxLine_FormatTabEntryName(CIBLTab* self, unsigned int index) {
-    if (index < self->count) {
-        self->str94.format("%s", BuildItemNameStr(self->entries[index].f0));
-        return &self->str94;
+ml::FixStr<32>* ItemBoxLine_FormatTabEntryName(CIBLTab* tab, unsigned int index) {
+    if (index < tab->count) {
+        tab->str94.format("%s", BuildItemNameStr(tab->entries[index].f0));
+        return &tab->str94;
     }
     return 0;
 }
@@ -516,13 +516,13 @@ char* ItemBoxLine_FormatDisplayName(CIBLTab* self, u16 index) {
     return &self->strB8.mString[0];
 }
 
-void ItemBoxLine_AllocEntryStock(CIBLTab* self, u32 index, u32 count) {
-    if (index >= self->count) return;
-    CIBLTabEntry* entry = &self->entries[index];
+void ItemBoxLine_AllocEntryStock(CIBLTab* tab, u32 index, u32 count) {
+    if (index >= tab->count) return;
+    CIBLTabEntry* entry = &tab->entries[index];
     LookupItemTypeTable(entry->f0);
     BdatGetItemType(entry->f0);
     BdatGetItemId(entry->f0);
-    if (self->field92 != 0xd) {
+    if (tab->field92 != 0xd) {
         for (u8 i = 0; i < count; i++) {
             CItem_thunkAllocRecord(entry->f0, 1);
         }
@@ -541,15 +541,15 @@ void ItemBoxLine_AllocEntryStock(CIBLTab* self, u32 index, u32 count) {
 // The goto chain reproduces retail's test ladder: the search body sits in the
 // fall-through after the tests, with both ret-0 tails kept separate.
 // ============================================================================
-int ItemBoxLine_ProbeNameSlot(CIBLTab* self, u32 index) {
+int ItemBoxLine_ProbeNameSlot(CIBLTab* tab, u32 index) {
     u16 f0;
     u16 v;
     u8 sel;
-    if (index >= self->count) goto ret0;
-    f0 = self->entries[index].f0;
+    if (index >= tab->count) goto ret0;
+    f0 = tab->entries[index].f0;
     if (f0 == 0) goto ret0;
     v = BdatGetItemId(f0);
-    sel = self->field92;
+    sel = tab->field92;
     if ((u32)(sel - 4) <= 4) goto search;
     if ((int)sel == 2) goto search;
     if ((int)sel == 0xd) goto retSel13;
@@ -2549,8 +2549,8 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
                       (nw4r::lyt::ArcResourceAccessor*)this->field38,
                       "mf02_box01_boxsh_info_in.brlan");
         nw4r::lyt::Pane* root = this->field40->GetRootPane();
-        void* fontObj = CDeviceFont::getFontInfo(1, this->field40);
-        ApplyFontToTxtPanes(root, (const nw4r::ut::Font*)(((IDeviceFontInfo*)fontObj)->getFont()));
+        IDeviceFontInfo* fontObj = (IDeviceFontInfo*)CDeviceFont::getFontInfo(1, this->field40);
+        ApplyFontToTxtPanes(root, (const nw4r::ut::Font*)(fontObj->getFont()));
 
         // Seed the seven slot-name textboxes with the line text.
         char* text = (char*)CUICfManager_getPackedFont9C();

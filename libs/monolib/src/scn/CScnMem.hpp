@@ -53,5 +53,5 @@ public:
 
 
 // Free functions in this TU (retail kept plain unmangled names).
-void allocScnMem(CScnMem* self, u32 a, u32 b, u32 c);
-nw4r::g3d::ScnGroup* getScnGroupChild(CScn* self, u32 idx);
+void allocScnMem(CScnMem* mem, u32 a, u32 b, u32 c);
+nw4r::g3d::ScnGroup* getScnGroupChild(CScn* scn, u32 idx);

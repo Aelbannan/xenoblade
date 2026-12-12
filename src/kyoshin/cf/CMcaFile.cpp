@@ -5,18 +5,15 @@
 #include "kyoshin/cf/CMcaFile.hpp"
 
 struct McaHeadView { u8 magic[4]; u32 dataOff; };
-extern "C" void __ct__CMcaFile(u8* self, void* data) {
-    u8* s = (u8*)self;
-    u8* d = (u8*)data;
+extern "C" void __ct__CMcaFile(CMcaFile* mcaFile, u8* data) {
+    *(void**)mcaFile = (void*)lbl_eu_80526348;
+    mcaFile->mFlag = 0;
+    mcaFile->mData = data;
+    mcaFile->mDataAdj = data;
 
-    *(void**)self = (void*)lbl_eu_80526348;
-    s[4] = 0;
-    *(void**)(s + 8) = data;
-    *(void**)(s + 12) = data;
-
-    if ((s8)d[0] == 0x6D && (s8)d[1] == 0x63 && (s8)d[2] == 0x61 && (s8)d[3] == 0) {
-        s[4] = 1;
-        *(void**)(s + 12) = d + ((McaHeadView*)d)->dataOff;
+    if ((s8)data[0] == 0x6D && (s8)data[1] == 0x63 && (s8)data[2] == 0x61 && (s8)data[3] == 0) {
+        mcaFile->mFlag = 1;
+        mcaFile->mDataAdj = data + ((McaHeadView*)data)->dataOff;
     }
 }
 
@@ -45,23 +42,22 @@ void* lbl_eu_80526348[3] = {
     (void*)__dt__8CMcaFileFv,
 };
 
-extern "C" void initMcaFile(u8* self, void* data, const char* name) {
-    u8* d = (u8*)data;
+extern "C" void initMcaFile(u8* global, u8* data, const char* name) {
     s32 hasMagic = 0;
-    void* dataAdj = data;
+    u8* dataAdj = data;
 
-    if ((s8)d[0] == 0x6D && (s8)d[1] == 0x63 && (s8)d[2] == 0x61 && (s8)d[3] == 0) {
+    if ((s8)data[0] == 0x6D && (s8)data[1] == 0x63 && (s8)data[2] == 0x61 && (s8)data[3] == 0) {
         hasMagic = 1;
-        dataAdj = (u8*)data + ((McaHeadView*)d)->dataOff;
+        dataAdj = data + ((McaHeadView*)data)->dataOff;
     }
 
     if (hasMagic != 0) {
         u8 buf[68];
         ml::CPathUtil::getNoPathExtName(*(ml::FixStr<64>*)buf, name);
-        Scn_InitGlobalA(self, dataAdj, *(ml::FixStr<64>*)buf);
+        Scn_InitGlobalA(global, dataAdj, *(ml::FixStr<64>*)buf);
     } else {
         u8 buf[68];
         ml::CPathUtil::getNoPathExtName(*(ml::FixStr<64>*)buf, name);
-        Scn_InitGlobalA(self, data, *(ml::FixStr<64>*)buf);
+        Scn_InitGlobalA(global, data, *(ml::FixStr<64>*)buf);
     }
 }

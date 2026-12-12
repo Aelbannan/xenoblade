@@ -255,17 +255,17 @@ void requestItemLoad(CfMapItemLoader* self, u32 id) {
 // than ids 6/0x13/0xd, also reset the 0x7c0 range with id 0x40); ids below
 // 0x7c0 open the 0x7c0 range. Every id is then loaded.
 extern "C" void dispatchItemLoad(void* actor, u32 id) {
-    CfMapItemLoader* self = static_cast<CfMapItemLoader*>(actor);
+    CfMapItemLoader* loader = static_cast<CfMapItemLoader*>(actor);
     if (id < 0x3f) {
-        self->mpLoad->beginRange(0x3f);
+        loader->mpLoad->beginRange(0x3f);
         if (id != 6 && id != 0x13 && id != 0xd) {
-            self->mpLoad->beginRange(0x7c0);
-            self->mpLoad->loadId(0x40);
+            loader->mpLoad->beginRange(0x7c0);
+            loader->mpLoad->loadId(0x40);
         }
     } else if (id < 0x7c0) {
-        self->mpLoad->beginRange(0x7c0);
+        loader->mpLoad->beginRange(0x7c0);
     }
-    self->mpLoad->loadId(id);
+    loader->mpLoad->loadId(id);
 }
 
 //  - id >= 0xfff or outside the [0x800,0x807] category window: raw bitmask
@@ -2714,10 +2714,10 @@ void cf::CActorParam::CBattleState_getLinkedActorId(CBattleStateEntry* entry) {
     }
     if (isBattleEventKind3(arg->field_0xC) != 0) {
         if (this->CBattleState_isStatusActive(0x90) != 0) {
-            void* r = matchBattleStatusEntry(&static_cast<cf::CBattleState&>(*this), 0x34,
+            cf::CBattleStateEntry* r = matchBattleStatusEntry(&static_cast<cf::CBattleState&>(*this), 0x34,
                 ((cf::CfObjectActor*)CBattleState_getOwner())->field_0x74, 0x90, 0);
             if (r != NULL) {
-                CBattleState_applyEventEntry((cf::CBattleStateEntry*)r);
+                CBattleState_applyEventEntry(r);
             }
         }
     }
@@ -3115,8 +3115,8 @@ void cf::CActorParam::CActorParam_accumulateTension(int arg) {
     if (arg < 0) {
         void* obj = this->CBattleState_getOwner();
         if (obj != NULL) {
-            void* obj2 = this->CBattleState_getOwner();
-            if (((cf::CActorParam*)obj2)->CBattleState_isStatusActive(0xBF) != 0) {
+            cf::CActorParam* obj2 = (cf::CActorParam*)this->CBattleState_getOwner();
+            if (obj2->CBattleState_isStatusActive(0xBF) != 0) {
                 return;
             }
         }
@@ -3164,8 +3164,8 @@ void cf::CActorParam::CActorParam_raiseTensionValue(int val) {
     if (val < (s16)this->unk3358) {
         void* obj = this->CBattleState_getOwner();
         if (obj != NULL) {
-            void* obj2 = this->CBattleState_getOwner();
-            if (((cf::CActorParam*)obj2)->CBattleState_isStatusActive(0xBF) != 0) {
+            cf::CActorParam* obj2 = (cf::CActorParam*)this->CBattleState_getOwner();
+            if (obj2->CBattleState_isStatusActive(0xBF) != 0) {
                 return;
             }
         }
@@ -3183,8 +3183,8 @@ void cf::CActorParam::CActorParam_resetTensionState(int arg) {
     if (arg < orig) {
         void* obj = this->CBattleState_getOwner();
         if (obj != NULL) {
-            void* obj2 = this->CBattleState_getOwner();
-            if (((cf::CActorParam*)obj2)->CBattleState_isStatusActive(0xBF) != 0) {
+            cf::CActorParam* obj2 = (cf::CActorParam*)this->CBattleState_getOwner();
+            if (obj2->CBattleState_isStatusActive(0xBF) != 0) {
                 return;
             }
         }
@@ -3255,8 +3255,8 @@ void cf::CActorParam::CActorParam_UnkVirtualFunc159(int arg) {
     s16 clamped;
     void* obj = this->CBattleState_getOwner();
     if (obj != NULL) {
-        void* obj2 = this->CBattleState_getOwner();
-        if (((cf::CActorParam*)obj2)->CBattleState_isStatusActive(0xBF) != 0) {
+        cf::CActorParam* obj2 = (cf::CActorParam*)this->CBattleState_getOwner();
+        if (obj2->CBattleState_isStatusActive(0xBF) != 0) {
             return;
         }
     }

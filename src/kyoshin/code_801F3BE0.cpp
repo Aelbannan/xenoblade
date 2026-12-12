@@ -203,55 +203,55 @@ void GimSpawnAll(CGimmickGlobal* self, void* obj) {
 // shared state reset runs first (0 on the empty-table path, row-1 otherwise)
 // and the ctor registers each object into the tail of the container via the
 // (row, &mGimmicks[count0], count-count0, column-buf) argument bundle.
-bool GimSpawnObjects(CGimmickGlobal* self) {
-    self->field_0x208 = 0;
+bool GimSpawnObjects(CGimmickGlobal* gimmickGlobal) {
+    gimmickGlobal->field_0x208 = 0;
     u8* bdat = (u8*)::cf::CfBdat::spCurGimListFileData;
     if (bdat == NULL) {
         CfGimmick_SetGlobalB8Value(0);
         return true;
     }
-    self->mFlags |= 0x100;
+    gimmickGlobal->mFlags |= 0x100;
     Bdat_GetTable_AA34();
     u32 row = Bdat_GetRowBase_B41C(bdat);
     s32 n = (s32)Bdat_GetMaxRow_B1EC(bdat);
     u8 buf[0x20];
     memset(buf, 0, 0x20);
     CfGimmick_SetGlobalB8Value(row - 1);
-    s32 count0 = self->mGimmickCount;
+    s32 count0 = gimmickGlobal->mGimmickCount;
     for (s32 i = 0; i < n; i++) {
         CGimmickEntry* obj =
             (CGimmickEntry*)mtl::MemManager::allocate(0x19c, CfRes_getAllocHandle());
         if (obj)
-            obj = __ct__cf_CfGimmickObject(obj, row, &self->mGimmicks[count0],
-                                           self->mGimmickCount - count0, buf);
-        self->mGimmicks[self->mGimmickCount] = obj;
-        self->mGimmickCount++;
-        if (self->mGimmickCount >= 0x80) {
-            self->field_0x208 = self->mGimmickCount;
+            obj = __ct__cf_CfGimmickObject(obj, row, &gimmickGlobal->mGimmicks[count0],
+                                           gimmickGlobal->mGimmickCount - count0, buf);
+        gimmickGlobal->mGimmicks[gimmickGlobal->mGimmickCount] = obj;
+        gimmickGlobal->mGimmickCount++;
+        if (gimmickGlobal->mGimmickCount >= 0x80) {
+            gimmickGlobal->field_0x208 = gimmickGlobal->mGimmickCount;
             return false;
         }
         row++;
     }
-    self->field_0x208 = self->mGimmickCount;
+    gimmickGlobal->field_0x208 = gimmickGlobal->mGimmickCount;
     return true;
 }
 
 // GimSpawnLocks: spawn the lock gimmicks from the lock bdat table. Returns
 // false if the 0x80-slot container fills up mid-spawn.
-bool GimSpawnLocks(CGimmickGlobal* self) {
+bool GimSpawnLocks(CGimmickGlobal* gimmickGlobal) {
     u8* bdat = (u8*)::cf::CfBdat::spCurFieldLockFileData;
     if (bdat == NULL)
         return true;
-    self->mFlags |= 0x200;
+    gimmickGlobal->mFlags |= 0x200;
     Bdat_GetTable_AA34();
     u32 row = Bdat_GetRowBase_B41C(bdat);
     s32 n = (s32)Bdat_GetMaxRow_B1EC(bdat);
     for (s32 i = 0; i < n; i++) {
         CGimmickEntry* obj =
             (CGimmickEntry*)new (CfRes_getAllocHandle()) cf::CfGimmickLock(row);
-        self->mGimmicks[self->mGimmickCount] = obj;
-        self->mGimmickCount++;
-        if (self->mGimmickCount >= 0x80)
+        gimmickGlobal->mGimmicks[gimmickGlobal->mGimmickCount] = obj;
+        gimmickGlobal->mGimmickCount++;
+        if (gimmickGlobal->mGimmickCount >= 0x80)
             return false;
         row++;
     }
@@ -260,20 +260,20 @@ bool GimSpawnLocks(CGimmickGlobal* self) {
 
 // GimSpawnElevators: spawn the elevator gimmicks from the elevator bdat table;
 // same shape as GimSpawnLocks with the 0x400 flag and 0x1d8-byte objects.
-bool GimSpawnElevators(CGimmickGlobal* self) {
+bool GimSpawnElevators(CGimmickGlobal* gimmickGlobal) {
     u8* bdat = (u8*)::cf::CfBdat::spCurElvGmFileData;
     if (bdat == NULL)
         return true;
-    self->mFlags |= 0x400;
+    gimmickGlobal->mFlags |= 0x400;
     Bdat_GetTable_AA34();
     u32 row = Bdat_GetRowBase_B41C(bdat);
     s32 n = (s32)Bdat_GetMaxRow_B1EC(bdat);
     for (s32 i = 0; i < n; i++) {
         CGimmickEntry* obj =
             (CGimmickEntry*)new (CfRes_getAllocHandle()) cf::CfGimmickElv(row);
-        self->mGimmicks[self->mGimmickCount] = obj;
-        self->mGimmickCount++;
-        if (self->mGimmickCount >= 0x80)
+        gimmickGlobal->mGimmicks[gimmickGlobal->mGimmickCount] = obj;
+        gimmickGlobal->mGimmickCount++;
+        if (gimmickGlobal->mGimmickCount >= 0x80)
             return false;
         row++;
     }
@@ -282,20 +282,20 @@ bool GimSpawnElevators(CGimmickGlobal* self) {
 
 // GimSpawnWarps: spawn the warp gimmicks from the warp bdat table; same shape
 // as GimSpawnLocks with the 0x800 flag and 0x10c-byte objects.
-bool GimSpawnWarps(CGimmickGlobal* self) {
+bool GimSpawnWarps(CGimmickGlobal* gimmickGlobal) {
     u8* bdat = (u8*)::cf::CfBdat::spCurWarpGmFileData;
     if (bdat == NULL)
         return true;
-    self->mFlags |= 0x800;
+    gimmickGlobal->mFlags |= 0x800;
     Bdat_GetTable_AA34();
     u32 row = Bdat_GetRowBase_B41C(bdat);
     s32 n = (s32)Bdat_GetMaxRow_B1EC(bdat);
     for (s32 i = 0; i < n; i++) {
         CGimmickEntry* obj =
             (CGimmickEntry*)new (CfRes_getAllocHandle()) cf::CfGimmickWarp(row);
-        self->mGimmicks[self->mGimmickCount] = obj;
-        self->mGimmickCount++;
-        if (self->mGimmickCount >= 0x80)
+        gimmickGlobal->mGimmicks[gimmickGlobal->mGimmickCount] = obj;
+        gimmickGlobal->mGimmickCount++;
+        if (gimmickGlobal->mGimmickCount >= 0x80)
             return false;
         row++;
     }
@@ -304,20 +304,20 @@ bool GimSpawnWarps(CGimmickGlobal* self) {
 
 // GimSpawnJumps: spawn the jump gimmicks from the jump bdat table; same
 // shape as GimSpawnLocks with the 0x1000 flag and 0x170-byte objects.
-bool GimSpawnJumps(CGimmickGlobal* self) {
+bool GimSpawnJumps(CGimmickGlobal* gimmickGlobal) {
     u8* bdat = (u8*)::cf::CfBdat::spCurJumpGmFileData;
     if (bdat == NULL)
         return true;
-    self->mFlags |= 0x1000;
+    gimmickGlobal->mFlags |= 0x1000;
     Bdat_GetTable_AA34();
     u32 row = Bdat_GetRowBase_B41C(bdat);
     s32 n = (s32)Bdat_GetMaxRow_B1EC(bdat);
     for (s32 i = 0; i < n; i++) {
         CGimmickEntry* obj =
             (CGimmickEntry*)new (CfRes_getAllocHandle()) cf::CfGimmickJump(row);
-        self->mGimmicks[self->mGimmickCount] = obj;
-        self->mGimmickCount++;
-        if (self->mGimmickCount >= 0x80)
+        gimmickGlobal->mGimmicks[gimmickGlobal->mGimmickCount] = obj;
+        gimmickGlobal->mGimmickCount++;
+        if (gimmickGlobal->mGimmickCount >= 0x80)
             return false;
         row++;
     }
@@ -326,20 +326,20 @@ bool GimSpawnJumps(CGimmickGlobal* self) {
 
 // GimSpawnItems: spawn the item gimmicks from the item bdat table; same shape
 // as GimSpawnLocks with the 0x2000 flag and 0xa4-byte objects.
-bool GimSpawnItems(CGimmickGlobal* self) {
+bool GimSpawnItems(CGimmickGlobal* gimmickGlobal) {
     u8* bdat = (u8*)::cf::CfBdat::spCurItemGmFileData;  // item bdat table (CfGimmickItem.hpp)
     if (bdat == NULL)
         return true;
-    self->mFlags |= 0x2000;
+    gimmickGlobal->mFlags |= 0x2000;
     Bdat_GetTable_AA34();
     u32 row = Bdat_GetRowBase_B41C(bdat);
     s32 n = (s32)Bdat_GetMaxRow_B1EC(bdat);
     for (s32 i = 0; i < n; i++) {
         CGimmickEntry* obj =
             (CGimmickEntry*)new (CfRes_getAllocHandle()) cf::CfGimmickItem(row);
-        self->mGimmicks[self->mGimmickCount] = obj;
-        self->mGimmickCount++;
-        if (self->mGimmickCount >= 0x80)
+        gimmickGlobal->mGimmicks[gimmickGlobal->mGimmickCount] = obj;
+        gimmickGlobal->mGimmickCount++;
+        if (gimmickGlobal->mGimmickCount >= 0x80)
             return false;
         row++;
     }
@@ -349,31 +349,31 @@ bool GimSpawnItems(CGimmickGlobal* self) {
 // GimSpawnEnemies: spawn the enemy gimmicks from the enemy bdat table. When the
 // table is non-empty the enemy run window [0x200, 0x204) is opened at the
 // current count; it is re-closed at the final count on both exit paths.
-bool GimSpawnEnemies(CGimmickGlobal* self) {
+bool GimSpawnEnemies(CGimmickGlobal* gimmickGlobal) {
     u8* bdat = (u8*)::cf::CfBdat::spCurGimEneFileData;
     if (bdat == NULL)
         return true;
-    self->mFlags |= 0x4000;
+    gimmickGlobal->mFlags |= 0x4000;
     Bdat_GetTable_AA34();
     u32 row = Bdat_GetRowBase_B41C(bdat);
     s32 n = (s32)Bdat_GetMaxRow_B1EC(bdat);
     if (n != 0) {
-        self->mFlags |= 0x4;
-        self->field_0x200 = self->mGimmickCount;
-        self->field_0x204 = self->mGimmickCount;
+        gimmickGlobal->mFlags |= 0x4;
+        gimmickGlobal->field_0x200 = gimmickGlobal->mGimmickCount;
+        gimmickGlobal->field_0x204 = gimmickGlobal->mGimmickCount;
     }
     for (s32 i = 0; i < n; i++) {
         CGimmickEntry* obj =
             (CGimmickEntry*)new (CfRes_getAllocHandle()) cf::CfGimmickEne(row);
-        self->mGimmicks[self->mGimmickCount] = obj;
-        self->mGimmickCount++;
-        if (self->mGimmickCount >= 0x80) {
-            self->field_0x204 = self->mGimmickCount;
+        gimmickGlobal->mGimmicks[gimmickGlobal->mGimmickCount] = obj;
+        gimmickGlobal->mGimmickCount++;
+        if (gimmickGlobal->mGimmickCount >= 0x80) {
+            gimmickGlobal->field_0x204 = gimmickGlobal->mGimmickCount;
             return false;
         }
         row++;
     }
-    self->field_0x204 = self->mGimmickCount;
+    gimmickGlobal->field_0x204 = gimmickGlobal->mGimmickCount;
     return true;
 }
 
@@ -381,21 +381,21 @@ bool GimSpawnEnemies(CGimmickGlobal* self) {
 // window are reset first, then every stored gimmick's teardown slot (retail
 // vtable + 0x08) is invoked with 1 and the slot cleared, then the shared
 // state reset helper runs.
-void GimTeardownAll(CGimmickGlobal* self) {
-    self->mFlags = 0;
-    self->field_0x200 = 0;
-    self->field_0x21C = 0.0f;
-    for (s32 i = 0; i < self->mGimmickCount; i++) {
-        CGimmickEntry* g = self->mGimmicks[i];
+void GimTeardownAll(CGimmickGlobal* gimmickGlobal) {
+    gimmickGlobal->mFlags = 0;
+    gimmickGlobal->field_0x200 = 0;
+    gimmickGlobal->field_0x21C = 0.0f;
+    for (s32 i = 0; i < gimmickGlobal->mGimmickCount; i++) {
+        CGimmickEntry* g = gimmickGlobal->mGimmicks[i];
         if (g == NULL)
             continue;
         if (g)
             ((CGimmickDispatch*)g)->d0(1);
-        self->mGimmicks[i] = 0;
+        gimmickGlobal->mGimmicks[i] = 0;
     }
-    self->mGimmickCount = 0;
-    self->field_0x218 = 0;
-    self->field_0x210 = 0;
+    gimmickGlobal->mGimmickCount = 0;
+    gimmickGlobal->field_0x218 = 0;
+    gimmickGlobal->field_0x210 = 0;
     CfGimmick_InitPartyGlobals();
 }
 
@@ -408,15 +408,15 @@ void cf::CfGimmick::CfGimmick_Update() {}
 // flag is already clear). While enabled, every gimmick-list battle object and
 // every player gets the value pushed into its vtable slot 0x5C4, gated on the
 // testActorStatus actor-id check (flag 3).
-void GimSetVisionResumeDist(CGimmickGlobal* self, f32 value) {
+void GimSetVisionResumeDist(CGimmickGlobal* gimmickGlobal, f32 value) {
     if (0.0f == value) {
-        self->mFlags |= 0x20;
+        gimmickGlobal->mFlags |= 0x20;
     } else {
-        if (!(self->mFlags & 0x20))
+        if (!(gimmickGlobal->mFlags & 0x20))
             return;
         // volatile deref keeps the retail fresh reload (retail reloads mFlags
         // for the clear instead of reusing the test's value)
-        *(volatile u32*)&self->mFlags &= ~0x20;
+        *(volatile u32*)&gimmickGlobal->mFlags &= ~0x20;
     }
     CfGimmickList* list = getReslistB48();
     cf::CfObjectActor* obj;
@@ -437,9 +437,9 @@ void GimSetVisionResumeDist(CGimmickGlobal* self, f32 value) {
 
 // Dispatch slot 0x14 on every eligible (state bit 15) gimmick whose bdat row
 // id matches.
-void GimDispatch14ByRow(CGimmickGlobal* self, s32 id) {
-    for (s32 i = 0; i < self->mGimmickCount; i++) {
-        CGimmickEntry* g = self->mGimmicks[i];
+void GimDispatch14ByRow(CGimmickGlobal* gimmickGlobal, s32 id) {
+    for (s32 i = 0; i < gimmickGlobal->mGimmickCount; i++) {
+        CGimmickEntry* g = gimmickGlobal->mGimmicks[i];
         if ((g->field_66 & 0x8000) && id == g->bdatRowId)
             ((CGimmickDispatch*)g)->vf14();
     }
@@ -449,9 +449,9 @@ void cf::CfGimmick::GimNoopB() {}
 
 // Dispatch slot 0x18 on every eligible (state bit 15) gimmick whose bdat row
 // id matches.
-void GimDispatch18ByRow(CGimmickGlobal* self, s32 id) {
-    for (s32 i = 0; i < self->mGimmickCount; i++) {
-        CGimmickEntry* g = self->mGimmicks[i];
+void GimDispatch18ByRow(CGimmickGlobal* gimmickGlobal, s32 id) {
+    for (s32 i = 0; i < gimmickGlobal->mGimmickCount; i++) {
+        CGimmickEntry* g = gimmickGlobal->mGimmicks[i];
         if ((g->field_66 & 0x8000) && id == g->bdatRowId)
             ((CGimmickDispatch*)g)->vf18();
     }
@@ -460,9 +460,9 @@ void GimDispatch18ByRow(CGimmickGlobal* self, s32 id) {
 void cf::CfGimmick::GimNoopC() {}
 
 // Dispatch slot 0x1C on the type-1 gimmick whose bdat row id matches.
-void GimDispatch1CType1(CGimmickGlobal* self, s32 id) {
-    for (s32 i = 0; i < self->mGimmickCount; i++) {
-        CGimmickEntry* g = self->mGimmicks[i];
+void GimDispatch1CType1(CGimmickGlobal* gimmickGlobal, s32 id) {
+    for (s32 i = 0; i < gimmickGlobal->mGimmickCount; i++) {
+        CGimmickEntry* g = gimmickGlobal->mGimmicks[i];
         if (g->typeId == 1 && id == g->bdatRowId)
             ((CGimmickDispatch*)g)->vf1C();
     }
@@ -472,21 +472,21 @@ void cf::CfGimmick::GimNoopD() {}
 
 // Look up the type-3 (elevator) gimmick with the given bdat row id and toggle
 // its LOD visibility (tail-call into CfGimmickElv::setLodVisible).
-void GimToggleElevatorLod(CGimmickGlobal* self, s32 id, int show) {
+void GimToggleElevatorLod(CGimmickGlobal* gimmickGlobal, s32 id, int show) {
     CGimmickEntry* g;
     s32 i;
-    for (i = 0; i < self->mGimmickCount; i++) {
-        g = self->mGimmicks[i];
+    for (i = 0; i < gimmickGlobal->mGimmickCount; i++) {
+        g = gimmickGlobal->mGimmicks[i];
         if (g->typeId == 3 && id == g->bdatRowId) {
-            return ((cf::CfGimmickElv*)self->mGimmicks[i])->setLodVisible(show);
+            return ((cf::CfGimmickElv*)gimmickGlobal->mGimmicks[i])->setLodVisible(show);
         }
     }
 }
 
 // Deactivate every type-2 (lock) gimmick in the container.
-void GimDeactivateLocks(CGimmickGlobal* self) {
-    for (s32 i = 0; i < self->mGimmickCount; i++) {
-        CGimmickEntry* g = self->mGimmicks[i];
+void GimDeactivateLocks(CGimmickGlobal* gimmickGlobal) {
+    for (s32 i = 0; i < gimmickGlobal->mGimmickCount; i++) {
+        CGimmickEntry* g = gimmickGlobal->mGimmicks[i];
         if (g->typeId == 2)
             gimmickLockClearBinding((cf::CfGimmickLock*)g);
     }
@@ -494,10 +494,10 @@ void GimDeactivateLocks(CGimmickGlobal* self) {
 
 // Bind an actor to the enemy (type-7) gimmicks in the [0x200, 0x204) range;
 // iteration stops at the first non-enemy gimmick.
-void GimBindEnemyActor(CGimmickGlobal* self, cf::CfObjectEne* actor) {
-    if (self->mFlags & 0x4) {
-        for (s32 i = self->field_0x200; i < self->field_0x204; i++) {
-            CGimmickEntry* g = self->mGimmicks[i];
+void GimBindEnemyActor(CGimmickGlobal* gimmickGlobal, cf::CfObjectEne* actor) {
+    if (gimmickGlobal->mFlags & 0x4) {
+        for (s32 i = gimmickGlobal->field_0x200; i < gimmickGlobal->field_0x204; i++) {
+            CGimmickEntry* g = gimmickGlobal->mGimmicks[i];
             if (g->typeId != 7)
                 break;
             ((cf::CfGimmickEne*)g)->bindActor(actor);
@@ -507,10 +507,10 @@ void GimBindEnemyActor(CGimmickGlobal* self, cf::CfObjectEne* actor) {
 
 // Unbind the actor from the enemy (type-7) gimmicks starting at field_0x200;
 // iteration stops at the first non-enemy gimmick.
-void GimUnbindEnemyActor(CGimmickGlobal* self, cf::CfObjectEne* actor) {
-    if (self->mFlags & 0x4) {
-        for (s32 i = self->field_0x200; i < self->mGimmickCount; i++) {
-            CGimmickEntry* g = self->mGimmicks[i];
+void GimUnbindEnemyActor(CGimmickGlobal* gimmickGlobal, cf::CfObjectEne* actor) {
+    if (gimmickGlobal->mFlags & 0x4) {
+        for (s32 i = gimmickGlobal->field_0x200; i < gimmickGlobal->mGimmickCount; i++) {
+            CGimmickEntry* g = gimmickGlobal->mGimmicks[i];
             if (g->typeId != 7)
                 break;
             ((cf::CfGimmickEne*)g)->unbindActor(actor);
@@ -520,12 +520,12 @@ void GimUnbindEnemyActor(CGimmickGlobal* self, cf::CfObjectEne* actor) {
 
 // Find the gimmick whose bdat row id matches and return its base position;
 // falls back to a zero vector.
-CGimmickVec3* GimFindPosByRow(const CGimmickGlobal* self, s32 id) {
-    if (self->mFlags & 0x100) {
-        for (s32 i = 0; i < self->field_0x208; i++) {
-            CGimmickEntry* g = self->mGimmicks[i];
+CGimmickVec3* GimFindPosByRow(const CGimmickGlobal* gimmickGlobal, s32 id) {
+    if (gimmickGlobal->mFlags & 0x100) {
+        for (s32 i = 0; i < gimmickGlobal->field_0x208; i++) {
+            CGimmickEntry* g = gimmickGlobal->mGimmicks[i];
             if (id == g->bdatRowId)
-                return &self->mGimmicks[i]->pos;
+                return &gimmickGlobal->mGimmicks[i]->pos;
         }
     }
     CGimmickVec3 zero = { lbl_eu_80668158, lbl_eu_80668158, lbl_eu_80668158 };
@@ -533,9 +533,9 @@ CGimmickVec3* GimFindPosByRow(const CGimmickGlobal* self, s32 id) {
 }
 
 // Probe every type-2 (lock) gimmick; return 1 as soon as one accepts the id.
-int GimProbeLockAccept(CGimmickGlobal* self, const ml::CVec3* pos) {
-    for (s32 i = 0; i < self->mGimmickCount; i++) {
-        CGimmickEntry* g = self->mGimmicks[i];
+int GimProbeLockAccept(CGimmickGlobal* gimmickGlobal, const ml::CVec3* pos) {
+    for (s32 i = 0; i < gimmickGlobal->mGimmickCount; i++) {
+        CGimmickEntry* g = gimmickGlobal->mGimmicks[i];
         if (g->typeId == 2 && gimmickLockDispatchState((cf::CfGimmickLock*)g, (void*)pos))
             return 1;
     }

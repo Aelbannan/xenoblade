@@ -134,8 +134,8 @@ void LOD::LODG3dMgr::reloadChildGxLights(int childIdx) {
 // block when at least 10240 bytes remain, and a pointer past the header is
 // returned.
 // ---------------------------------------------------------------------------
-u8* LOD::LODMemMan::allocatePoolBlock(LODPoolBlock* self, u32 size, int id) {
-    LODPoolBlock* cur = self;
+u8* LOD::LODMemMan::allocatePoolBlock(LODPoolBlock* head, u32 size, int id) {
+    LODPoolBlock* cur = head;
     s32 end = (s32)size + 32;
     while (cur) {
         u32 fl = cur->mFlags;
@@ -200,8 +200,8 @@ void LOD::LODMemMan::mergeElementList(LODElem20* list, u32 target) {
 // findPoolBlockById: walk the 0x20-strided block list and return the first block
 // whose flag bit 0 is set and whose id matches, or null.
 // ---------------------------------------------------------------------------
-LODPoolBlock* LOD::LODMemMan::findPoolBlockById(LODPoolBlock* self, int id) {
-    LODPoolBlock* cur = self;
+LODPoolBlock* LOD::LODMemMan::findPoolBlockById(LODPoolBlock* head, int id) {
+    LODPoolBlock* cur = head;
     while (cur) {
         if ((cur->mFlags & 1) && id == (int)cur->mId) {
             return cur;
@@ -434,7 +434,7 @@ void LOD::LODMemMan::allocSecondaryBuffers(u32 count20, u32 count18, u32 count48
 // ---------------------------------------------------------------------------
 // ---------------------------------------------------------------------------
 // adjustBufferOffsets: when the +0x4 buffer is present, adjust the +0xC and +0x18
-// offsets by `delta` (retail: r4 = self->field_0x1C reload, r6 = delta; r5 is
+// offsets by `delta` (retail: r4 = this->field_0x1C reload, r6 = delta; r5 is
 // an unused caller-leftover) and tail-call initElementList with the new base
 // and the remaining size.
 // ---------------------------------------------------------------------------
@@ -480,8 +480,8 @@ u8* LOD::LODMemMan::getOrCreatePoolData(int id) {
 
 // retail: lwz r3,0xC(r3); b mergeElementList -- delegates to the element-list
 // header stored at +0xC of the LODMemMan.
-void LOD::LODMemMan::delegateMergeToSub(LOD::LODMemMan* self, u32 target) {
-    LOD::LODMemMan::mergeElementList((LODElem20*)self->mElementList, target);
+void LOD::LODMemMan::delegateMergeToSub(LOD::LODMemMan* manager, u32 target) {
+    LOD::LODMemMan::mergeElementList((LODElem20*)manager->mElementList, target);
 }
 
 void LOD::LODMemMan::setArchiveReadyFlag() {
@@ -506,7 +506,6 @@ struct LODArchiveHdr {
 // phase mask instead.
 // ---------------------------------------------------------------------------
 void LOD::LODMemMan::driveArchiveLoadState() {
-    LOD::LODMemMan* self = this;
     u32 flags = mFlags;
     if (flags & 0x80000000u) return;
     if (flags & 0x40000000u) return;
@@ -519,7 +518,7 @@ void LOD::LODMemMan::driveArchiveLoadState() {
         } else {
             mFlags = flags | 0x10000;
             mFile = CDeviceFile::readCommonArchiveFile(
-                (mtl::ALLOC_HANDLE)mData, mName.c_str(), (IWorkEvent*)self, 0, 0xC00);
+                (mtl::ALLOC_HANDLE)mData, mName.c_str(), (IWorkEvent*)this, 0, 0xC00);
         }
     }
     flags = mFlags;
@@ -533,7 +532,7 @@ void LOD::LODMemMan::driveArchiveLoadState() {
             LODArchiveHdr* hdr = (LODArchiveHdr*)mData;
             if (hdr->mMagic == 0x4C4F4449u && hdr->mVersion >= 0x3ED) {
                 mFile = CDeviceFile::readCommonArchiveFile(
-                    (mtl::ALLOC_HANDLE)hdr->mPayload, mName.c_str(), (IWorkEvent*)self,
+                    (mtl::ALLOC_HANDLE)hdr->mPayload, mName.c_str(), (IWorkEvent*)this,
                     0xC00, hdr->mSize - 0xC00);
             } else {
                 if (mFile) {
@@ -560,7 +559,7 @@ void LOD::LODMemMan::driveArchiveLoadState() {
         } else {
             mFlags = flags | 0x10000;
             mFile = CDeviceFile::readCommonArchiveFile(
-                (u32)mBlock, mName.c_str(), (IWorkEvent*)self, mBlockOffset, mBlockSize);
+                (u32)mBlock, mName.c_str(), (IWorkEvent*)this, mBlockOffset, mBlockSize);
         }
     }
 }

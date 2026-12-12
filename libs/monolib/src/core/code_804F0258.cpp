@@ -838,8 +838,8 @@ void streamGradStrip(s32 texMap, void* drawCtx, const ml::CVec3* pos, const f32*
     }
 }
 
-void DbgZeroTriple(void* self) {
-    u32* words = (u32*)self;
+void DbgZeroTriple(void* obj) {
+    u32* words = (u32*)obj;
     words[2] = 0;
     words[0] = 0;
     words[1] = 0;
@@ -890,13 +890,13 @@ struct CAnim {
     virtual bool v23() = 0; // vptr + 0x64: player availability check
 };
 
-extern "C" void DbgBindAnimPlayer(CAnimPlayerRef* self, CAnim* anim, u32 id) {
-    self->mAnim = anim;
-    self->mId = id;
-    self->mPlayer = 0;
+extern "C" void DbgBindAnimPlayer(CAnimPlayerRef* player, CAnim* anim, u32 id) {
+    player->mAnim = anim;
+    player->mId = id;
+    player->mPlayer = 0;
     if (anim != 0 && id != 0) {
         if (anim->v23()) {
-            self->mPlayer = self->mAnim->v13(self->mId);
+            player->mPlayer = player->mAnim->v13(player->mId);
         }
     }
 }
@@ -972,9 +972,9 @@ extern "C" bool getAnimRotMtx(CAnimPlayerRef* self, nw4r::math::MTX34* out) {
     return true;
 }
 
-extern "C" s32 getAnimPos(const CAnimPlayerRef* self, ml::CVec3* out) {
-    if (self->mPlayer == 0) return 0;
-    const CAnimPlayer* p = self->mPlayer;
+extern "C" s32 getAnimPos(const CAnimPlayerRef* player, ml::CVec3* out) {
+    if (player->mPlayer == 0) return 0;
+    const CAnimPlayer* p = player->mPlayer;
     // Translation column of the player's world matrix.
     f32 z = p->m[2][3];
     f32 y = p->m[1][3];

@@ -32,85 +32,85 @@ CFade::~CFade() {}
 #pragma pop
 
 // start an async read of the fade layout arc.
-void CFade_StartLoad(CFade* self) {
-    self->mFileHandle = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
-        lbl_eu_8050B5A0, self, 0, 0);
-    CDeviceFile::setHandleFlag2(self->mFileHandle);
+void CFade_StartLoad(CFade* fade) {
+    fade->mFileHandle = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
+        lbl_eu_8050B5A0, fade, 0, 0);
+    CDeviceFile::setHandleFlag2(fade->mFileHandle);
 }
 
 // per-frame update. Drive the fade-in/out animations, then refresh
 // the layout's animation once loaded and not idle. The s32 copy of the byte
 // state makes MWCC emit signed cmpi (retail), and the sparse switch gives the
 // beq/fallthrough dispatch shape (if/else-if would invert the branches).
-void CFade_Update(CFade* self) {
-    if (self->mIsLoaded == 0) return;
-    s32 state = self->mFadeState;
+void CFade_Update(CFade* fade) {
+    if (fade->mIsLoaded == 0) return;
+    s32 state = fade->mFadeState;
     if (state == 0) return;
     switch (state) {
     case 1:
-        CFade_StepFadeIn(self);
+        CFade_StepFadeIn(fade);
         break;
     case 3:
-        CFade_StepFadeOut(self);
+        CFade_StepFadeOut(fade);
         break;
     }
-    self->mLayout->Animate(0);
+    fade->mLayout->Animate(0);
 }
 
 // render the fade layout once loaded and fading.
-void CFade_Draw(CFade* self, nw4r::lyt::DrawInfo* drawInfo) {
-    if (self->mIsLoaded == 0) return;
-    if (self->mFadeState == 0) return;
-    drawLayout(self->mLayout, drawInfo, 0, 1);
+void CFade_Draw(CFade* fade, nw4r::lyt::DrawInfo* drawInfo) {
+    if (fade->mIsLoaded == 0) return;
+    if (fade->mFadeState == 0) return;
+    drawLayout(fade->mLayout, drawInfo, 0, 1);
 }
 
 // unload, freeing the file handle, layout and arc resources.
 void CFade::Unload() {
-    closeFileHandle(&this->mFileHandle);
-    nw4r::lyt::Layout* layout = this->mLayout;
-    this->mIsLoaded = 0;
+    closeFileHandle(&mFileHandle);
+    nw4r::lyt::Layout* layout = mLayout;
+    mIsLoaded = 0;
     if (layout != nullptr) {
         delete layout;
-        this->mLayout = nullptr;
+        mLayout = nullptr;
     }
-    releaseArcResourceAccessor(this->mArcResAcc);
-    this->mArcResAcc = nullptr;
-    this->mMemRegion.deleteRegion();
+    releaseArcResourceAccessor(mArcResAcc);
+    mArcResAcc = nullptr;
+    mMemRegion.deleteRegion();
 }
 
-int CFade_IsReady(CFade* self) { return self->mReady; }
+int CFade_IsReady(CFade* fade) { return fade->mReady; }
 
-int CFade_IsVisible(CFade* self) { return self->mVisible; }
+int CFade_IsVisible(CFade* fade) { return fade->mVisible; }
 
 // start fading in if currently idle.
 void CFade::In() {
-    if (this->mFadeState == 0) {
-        this->mFadeState = 1;
-        this->mVisible = 0;
+    if (mFadeState == 0) {
+        mFadeState = 1;
+        mVisible = 0;
     }
 }
 
 // start fading out if fully faded in.
-void CFade_FadeOut(CFade* self) {
-    if (self->mFadeState == 2) {
-        self->mFadeState = 3;
-        self->mVisible = 0;
+void CFade_FadeOut(CFade* fade) {
+    if (fade->mFadeState == 2) {
+        fade->mFadeState = 3;
+        fade->mVisible = 0;
     }
 }
 // once the fade-in animation reaches the target frame, mark faded-in.
 // once the fade-out animation rewinds, return to idle.
 // noinline keeps the retail `bl` instead of inlining the body into
 // CFade_Update. C linkage via CFade.hpp declarations (see above).
-void CFade_StepFadeIn(CFade* self) {
-    if (advanceAnimTransform(self->mAnimTrans, lbl_eu_80668750) == 0) return;
-    self->mFadeState = 2;
-    self->mVisible = 1;
+void CFade_StepFadeIn(CFade* fade) {
+    if (advanceAnimTransform(fade->mAnimTrans, lbl_eu_80668750) == 0) return;
+    fade->mFadeState = 2;
+    fade->mVisible = 1;
 }
 
-void CFade_StepFadeOut(CFade* self) {
-    if (AnimRewindFrame(self->mAnimTrans, lbl_eu_80668750) != 0) {
-        self->mFadeState = 0;
-        self->mVisible = 1;
+void CFade_StepFadeOut(CFade* fade) {
+    if (AnimRewindFrame(fade->mAnimTrans, lbl_eu_80668750) != 0) {
+        fade->mFadeState = 0;
+        fade->mVisible = 1;
     }
 }
 
@@ -118,10 +118,10 @@ void CFade_StepFadeOut(CFade* self) {
 // noinline: retail keeps these as standalone `bl` targets (CFade_MarkLoaded is
 // called from OnFileEvent; the others from CFade_Update). C linkage comes
 // from the extern "C" declarations in CFade.hpp (unmangled retail reloc names).
-void CFade_MarkLoaded(CFade* self) {
-    if (self->mLayout != nullptr) {
-        self->mReady = 1;
-        self->mIsLoaded = 1;
+void CFade_MarkLoaded(CFade* fade) {
+    if (fade->mLayout != nullptr) {
+        fade->mReady = 1;
+        fade->mIsLoaded = 1;
     }
 }
 

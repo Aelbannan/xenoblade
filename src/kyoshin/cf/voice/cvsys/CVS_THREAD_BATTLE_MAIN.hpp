@@ -30,9 +30,9 @@ public:
 } // namespace cf
 
 // Canonical C++ declarations (definitions live in CVS_THREAD_BATTLE_MAIN.cpp).
-int BmVoice_PlayA0(CVoiceHandle* self);
-int BmVoice_Play12C(CVoiceHandle* self, CVoiceHandle* handle, int id);
-int BmVoice_Play0A(CVoiceHandle* self);
-int BmVoice_PlayReqB4(CVoiceHandle* self, int param);
-int BmVoice_Play32(CVoiceHandle* self);
-int BmVoice_PlayGated(CVoiceHandle* self, int param, int size);
+int BmVoice_PlayA0(CVoiceHandle* owner);
+int BmVoice_Play12C(CVoiceHandle* owner, CVoiceHandle* handle, int id);
+int BmVoice_Play0A(CVoiceHandle* owner);
+int BmVoice_PlayReqB4(CVoiceHandle* owner, int param);
+int BmVoice_Play32(CVoiceHandle* owner);
+int BmVoice_PlayGated(CVoiceHandle* owner, int param, int size);

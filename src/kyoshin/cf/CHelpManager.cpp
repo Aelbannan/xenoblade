@@ -249,43 +249,43 @@ void destroyHelpManager() {
 cf::CHelpManager::~CHelpManager() {}
 
 // Bind the item array whose key matches the current scenario sequence.
-static inline void bindScenarioHelp(cf::CHelpManager* self) {
+static inline void bindScenarioHelp(cf::CHelpManager* manager) {
     for (int i = 0; sScenarioHelpTable[i].mKey != 0; i++) {
-        if (self->mField10 == sScenarioHelpTable[i].mKey) {
-            bindHelpListItems(&self->mLists[0], sScenarioHelpTable[i].mItems, 0);
+        if (manager->mField10 == sScenarioHelpTable[i].mKey) {
+            bindHelpListItems(&manager->mLists[0], sScenarioHelpTable[i].mItems, 0);
             return;
         }
     }
-    bindHelpListItems(&self->mLists[0], NULL, 0);
+    bindHelpListItems(&manager->mLists[0], NULL, 0);
 }
 
-void resetHelpManager(cf::CHelpManager* self) {
-    self->mField10 = -1;
-    self->mLearnArtsFlag = 0;
-    self->mField17 = 0;
-    self->mField18 = 0;
-    bindHelpListItems(&self->mLists[0], NULL, 0);
-    bindHelpListItems(&self->mLists[1], NULL, 0);
-    self->mField10 = cf::CfGameManager::getQueuedFileEventCount();
-    bindHelpListItems(&self->mLists[1], sDefaultHelpItemList, 1);
-    bindScenarioHelp(self);
+void resetHelpManager(cf::CHelpManager* manager) {
+    manager->mField10 = -1;
+    manager->mLearnArtsFlag = 0;
+    manager->mField17 = 0;
+    manager->mField18 = 0;
+    bindHelpListItems(&manager->mLists[0], NULL, 0);
+    bindHelpListItems(&manager->mLists[1], NULL, 0);
+    manager->mField10 = cf::CfGameManager::getQueuedFileEventCount();
+    bindHelpListItems(&manager->mLists[1], sDefaultHelpItemList, 1);
+    bindScenarioHelp(manager);
 }
 
-void updateHelpManager(cf::CHelpManager* self) {
+void updateHelpManager(cf::CHelpManager* manager) {
     if (gmPauseFlags & 0x1000000) return;
     // Re-sync the list when the scenario sequence moved on.
-    if (self->mField10 != (s32)cf::CfGameManager::getQueuedFileEventCount()) {
-        self->mField10 = (s32)cf::CfGameManager::getQueuedFileEventCount();
-        bindHelpListItems(&self->mLists[1], sDefaultHelpItemList, 1);
-        bindScenarioHelp(self);
+    if (manager->mField10 != (s32)cf::CfGameManager::getQueuedFileEventCount()) {
+        manager->mField10 = (s32)cf::CfGameManager::getQueuedFileEventCount();
+        bindHelpListItems(&manager->mLists[1], sDefaultHelpItemList, 1);
+        bindScenarioHelp(manager);
     }
-    clearHelpList(&self->mLists[0]);
-    clearHelpList(&self->mLists[1]);
+    clearHelpList(&manager->mLists[0]);
+    clearHelpList(&manager->mLists[1]);
     // Refresh the "learned arts" popup state (mirrors isHelpPopupReady).
-    self->mField14 = 0;
-    self->mField15 = 0;
+    manager->mField14 = 0;
+    manager->mField15 = 0;
     int cond;
-    if (self->mField17 == 0) {
+    if (manager->mField17 == 0) {
         cond = 0;
     } else if (cf::CfGameManager::isSceneReadyForInput() == 0) {
         cond = 0;
@@ -293,7 +293,7 @@ void updateHelpManager(cf::CHelpManager* self) {
         cond = (int)(((*(u32*)&gmGameFlags >> 22) & 1) ^ 1);
     }
     if (cond != 0) {
-        self->mField17 = 0;
+        manager->mField17 = 0;
     }
 }
 
@@ -305,15 +305,15 @@ void cf::CHelpManager::fireArtsLearnedHint() {
     }
 }
 
-extern "C" void dispatchScenarioHelp(cf::CHelpManager* self) {
-    if (self->mField10 == 3) {
+extern "C" void dispatchScenarioHelp(cf::CHelpManager* manager) {
+    if (manager->mField10 == 3) {
         // bool local: MWCC's -O4,p idiom for the != 0 check (neg/or/srwi).
         bool isActive = CtrlRemote_TouchBitByArg(sHelp04.mOwner) != 0;
         if (!isActive) {
             sHelp04.dispatchHelp();
         }
     }
-    if (self->mField10 == 5) {
+    if (manager->mField10 == 5) {
         bool isActive = CtrlRemote_TouchBitByArg(sHelp07.mOwner) != 0;
         if (!isActive) {
             sHelp07.dispatchHelp();
@@ -325,19 +325,19 @@ extern "C" void dispatchScenarioHelp(cf::CHelpManager* self) {
     }
 }
 
-extern "C" void updateBattleHelpState(cf::CHelpManager* self, cf::CVoiceActorState* obj) {
+extern "C" void updateBattleHelpState(cf::CHelpManager* manager, cf::CVoiceActorState* obj) {
     // During battle: record whether the actor list is non-empty.
     if (obj->field_3F08 & 0x10000) {
         // During battle: record whether the actor list (mActorList3) is
         // non-empty via the inlined reslist size walk.
-        self->mField18 = (u8)(cf::CBattleManager::getInstance()->mActorList3.size() != 0);
+        manager->mField18 = (u8)(cf::CBattleManager::getInstance()->mActorList3.size() != 0);
     }
 }
 
-int isHelpPopupReady(cf::CHelpManager* self) {
+int isHelpPopupReady(cf::CHelpManager* manager) {
     // Two separate early-return guards, matching retail's branch-per-guard
     // shape (the pointer read keeps MWCC from if-converting the guards).
-    if (self->mField17 == 0)
+    if (manager->mField17 == 0)
         return 0;
     if (cf::CfGameManager::isSceneReadyForInput() == 0)
         return 0;

@@ -49,7 +49,7 @@ extern u32 gmPauseFlags;
 u32 __ptmf_null[3];
 // Dead CProcess / UnkClass ctor decls removed; headers own those ctors.
 // Base dtor keeps its retail flag-carrying spelling (see destructor).
-void* __dt__22CMenuBattlePlayerStateFv(CMenuBattlePlayerState* self, int deleteFlag);
+CMenuBattlePlayerState* __dt__22CMenuBattlePlayerStateFv(CMenuBattlePlayerState* obj, int deleteFlag);
 // findObjB28ById is declared (extern "C", s32) by CAIAction.hpp, included
 // transitively via CfObjectActor.hpp -> CBattleManager.hpp.
 // (memberized: BpsStateUpdateSlotArts -> CMenuBattlePlayerState::BpsStateUpdateSlotArts; declaration moved into class CMenuBattlePlayerState)
@@ -907,9 +907,9 @@ extern "C" void sinit_8010E9F8() { sBpsPaneColorWhite.a = 0xff; sBpsPaneColorWhi
 // (thunk-recovery pilot: kept hand-written (named) so hexdiff pairs by name;
 // the weak compiler @88@/@92@ twins pair only by offset, which needs exact
 // tiling -- re-delete once this TU tiles exactly; padding keeps line count.)
-void* BpsStateDtorThunk58(void* self, int deleteFlag) {
+CMenuBattlePlayerState* BpsStateDtorThunk58(void* base, int deleteFlag) {
     return __dt__22CMenuBattlePlayerStateFv(
-        reinterpret_cast<CMenuBattlePlayerState*>((char*)self - 0x58),
+        reinterpret_cast<CMenuBattlePlayerState*>((char*)base - 0x58),
         deleteFlag);
 }
 // IScnRender cbRenderBefore thunk (free-pointer call: member is now virtual,
@@ -919,9 +919,9 @@ extern "C" void cbRenderBefore__22CMenuBattlePlayerStateFP4CScn(); extern "C" vo
 // This-adjusting deleting-dtor thunk (IScnRender base at +0x5c):
 // retail emits `subi r3, r3, 0x5c; b __dt__22CMenuBattlePlayerStateFv`.
 // Forwarding deleteFlag untouched keeps the tail call (no li/bl). Pad pad pad.
-void* BpsStateDtorThunk5C(void* self, int deleteFlag) {
+CMenuBattlePlayerState* BpsStateDtorThunk5C(void* base, int deleteFlag) {
     return __dt__22CMenuBattlePlayerStateFv(
-        reinterpret_cast<CMenuBattlePlayerState*>((char*)self - 0x5c),
+        reinterpret_cast<CMenuBattlePlayerState*>((char*)base - 0x5c),
         deleteFlag);
 }
 
@@ -959,7 +959,7 @@ struct MenuBpsModeEntry {
 
 // Default mode: the BpsStateRefreshSlot caller passes no third argument (retail
 // leaves r5 stale from an earlier callee), so the parameter defaults.
-void BpsStateSelectSlotAnim(CMenuBattlePlayerState* self,
+void BpsStateSelectSlotAnim(CMenuBattlePlayerState* state,
                               CMenuBattlePlayerStateSlot* slot, s32 mode = 0) {
     MenuBpsModeEntry* table =
         reinterpret_cast<MenuBpsModeEntry*>(UIBattleGetTableB8());

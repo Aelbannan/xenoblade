@@ -327,15 +327,15 @@ void CMenuVision::cbRenderBefore(CScn*) {
 }
 
 // Lazy singleton factory: allocate a CMenuVision from the work-thread heap,
-// construct it with the given parent, register it on `self`, and stash the
-// result in the global singleton slot. Only the first call sticks.
-extern "C" CMenuVision* createVisionMenu(CProcess* self, CProcess* parent) {
+// construct it with the given scene, register it under `parent`, and stash
+// the result in the global singleton slot. Only the first call sticks.
+extern "C" CMenuVision* createVisionMenu(CProcess* parent, CScn* scn) {
     if (sVisionMenuInstance != 0) {
         return 0;
     }
-    CMenuVision* obj = new (CWorkThreadSystem::getWorkMem()) CMenuVision(reinterpret_cast<CScn*>(parent));
+    CMenuVision* obj = new (CWorkThreadSystem::getWorkMem()) CMenuVision(scn);
     sVisionMenuInstance = obj;
-    reinterpret_cast<CProcess*>(obj)->Regist(self, false);
+    reinterpret_cast<CProcess*>(obj)->Regist(parent, false);
     return sVisionMenuInstance;
 }
 
@@ -993,14 +993,14 @@ void resetVisionSlots(int sel) {
 }
 
 // Mangled linker names used by adjustor thunks below
-extern "C" void* __dt__11CMenuVisionFv(void* self, int flags);
-extern "C" void cbRenderBefore__11CMenuVisionFP4CScn(void* self);
+extern "C" void* __dt__11CMenuVisionFv(void* obj, int flags);
+extern "C" void cbRenderBefore__11CMenuVisionFP4CScn(void* obj);
 
-void fwdVisionDtor58(void* self) { ((void(*)(void*))__dt__11CMenuVisionFv)((char*)self - 0x58); }
+void fwdVisionDtor58(void* cb58) { ((void(*)(void*))__dt__11CMenuVisionFv)((char*)cb58 - 0x58); }
 
-void fwdVisionCbRender5C(void* self) { ((void(*)(void*))cbRenderBefore__11CMenuVisionFP4CScn)((char*)self - 0x5c); }
+void fwdVisionCbRender5C(void* cb5c) { ((void(*)(void*))cbRenderBefore__11CMenuVisionFP4CScn)((char*)cb5c - 0x5c); }
 
-void fwdVisionDtor5C(void* self) { ((void(*)(void*))__dt__11CMenuVisionFv)((char*)self - 0x5c); }
+void fwdVisionDtor5C(void* cb5c) { ((void(*)(void*))__dt__11CMenuVisionFv)((char*)cb5c - 0x5c); }
 
 // Static initializer: seed the ten .sbss colour quads above.
 void sinit_801AFCE8() {
@@ -1073,7 +1073,7 @@ void CMenuVision::Move() {
         return;
     }
 
-    void* bmObj;
+    ScMain* bmObj;
     for (u8 i = 0; i < 6; i++) {
         CMenuVisionEntry* e = &mEntries[i];
 
@@ -1086,14 +1086,14 @@ void CMenuVision::Move() {
             break;
 
         case 2: {
-            bmObj = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+            bmObj = static_cast<ScMain*>(cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj());
             if (bmObj != NULL) {
                 // While the HP-bar pane is visible, track the target position.
                 nw4r::lyt::Pane* pane1 = e->mLayout->GetRootPane()->FindPaneByName(lbl_eu_80504268 + 0x195, true);
                 if (pane1->IsVisible()) {
                     nw4r::lyt::Pane* posPane = e->mLayout->GetRootPane()->FindPaneByName(lbl_eu_80504268 + 0x215, true);
                     nw4r::lyt::Size size = posPane->GetSize();
-                    size.width = 298.0f * ScMain_GetRatio((ScMain*)bmObj);
+                    size.width = 298.0f * ScMain_GetRatio(bmObj);
                     posPane = e->mLayout->GetRootPane()->FindPaneByName(lbl_eu_80504268 + 0x215, true);
                     posPane->SetSize(size);
                 }

@@ -184,8 +184,8 @@ void clpSetupDetPg(CLPPageInfo* pg) {
     // Bind the device font: root pane first (retail loads it before the
     // CDeviceFont call), then fetch the font handle from vtable slot 9.
     nw4r::lyt::Pane* rootPane = pg->mpLayout->GetRootPane();
-    void* fontObj = CDeviceFont::getFontInfo(1, pg->mpLayout);
-    u32 fontHandle = (u32)((IDeviceFontInfo*)fontObj)->getFont();
+    IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, pg->mpLayout));
+    u32 fontHandle = (u32)fontObj->getFont();
     ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontHandle);
 
     char* tagStr = (char*)CUICfManager_getPackedFont9C();
@@ -325,10 +325,10 @@ void clpCalcCurPos(nw4r::math::VEC3* out, CLPPageInfo* container, int arg3) {
 }
 
 // Check if the open animation is finished; if so, set state to 2
-void clpPgOpenDone(CLPPageInfo* self) {
-    if (advanceAnimTransform(self->mpAnimTrans, lbl_eu_80668800) != 0) {
-        self->mState = 2;
-        self->field_0D = 1;
+void clpPgOpenDone(CLPPageInfo* pg) {
+    if (advanceAnimTransform(pg->mpAnimTrans, lbl_eu_80668800) != 0) {
+        pg->mState = 2;
+        pg->field_0D = 1;
     }
 }
 
@@ -530,8 +530,8 @@ void clpPrevPageIx(CLPCatalog* obj) {
     }
 }
 
-char* clpGetPageNam(CLPCatalog* self) {
-    u8 val = self->mPageTable.mPages[(s8)self->mCurrentPage].mCategory;
+char* clpGetPageNam(CLPCatalog* catalog) {
+    u8 val = catalog->mPageTable.mPages[(s8)catalog->mCurrentPage].mCategory;
     if (val == 0x1a) {
         return BdatTouchStringCell("MNU_collect", "name", 0x14);
     } else {
@@ -544,9 +544,9 @@ u8 clpGetPageCat(CLPCatalog* thisPtr) {
 }
 
 // Return a formatted string for the row's sub-category if it is set.
-char* clpGetRowName(CLPCatalog* self, u32 index) {
+char* clpGetRowName(CLPCatalog* catalog, u32 index) {
     if (index >= 6) return 0;
-    u8 val = self->mPageTable.mPages[(s8)self->mCurrentPage].mRows[index].mSubCategory;
+    u8 val = catalog->mPageTable.mPages[(s8)catalog->mCurrentPage].mRows[index].mSubCategory;
     if (val != 0) {
         return BdatTouchStringCell("MNU_collect", "name", val);
     }
@@ -558,10 +558,10 @@ u32 func_80254144(CLPCatalog* ptr) {
 }
 
 // Return the cell's unlock-state byte.
-u8 clpGetCelStat(CLPCatalog* self, u32 arg2, u32 arg3) {
+u8 clpGetCelStat(CLPCatalog* catalog, u32 arg2, u32 arg3) {
     if (arg2 >= 6) return 0;
     if (arg3 >= 5) return 0;
-    return self->mPageTable.mPages[(s8)self->mCurrentPage].mRows[arg2].mCells[arg3].mState;
+    return catalog->mPageTable.mPages[(s8)catalog->mCurrentPage].mRows[arg2].mCells[arg3].mState;
 }
 
 u16 func_80254204(CLPCatalog* p1, u32 arg2, u32 arg3) {
@@ -616,11 +616,11 @@ char* clpGetItemName(CLPCatalog* self_, u32 arg2, u32 arg3) {
 
 // Read u16 at offset 0xE within the indexed sub-array entry
 // If non-zero, resolve via CItem_sumFamilyByte6 and return as u8
-// The sub-array is indexed by: (s8)self[1] * 0x140 + arg2 * 0x34 + arg3 * 0xA + 0xE
-u8 clpGetCellCnt(CLPCatalog* self, u32 arg2, u32 arg3) {
+// The sub-array is indexed by: (s8)catalog->mCurrentPage * 0x140 + arg2 * 0x34 + arg3 * 0xA + 0xE
+u8 clpGetCellCnt(CLPCatalog* catalog, u32 arg2, u32 arg3) {
     if (arg2 >= 6) return 0;
     if (arg3 >= 5) return 0;
-    u16 val = self->mPageTable.mPages[(s8)self->mCurrentPage].mRows[arg2].mCells[arg3].mItemId;
+    u16 val = catalog->mPageTable.mPages[(s8)catalog->mCurrentPage].mRows[arg2].mCells[arg3].mItemId;
     if (val != 0) {
         return (u8)CItem_sumFamilyByte6(val);
     }
@@ -917,9 +917,9 @@ void clpFreeAllRes(CCollepedia* this_) {
     this_->mCur18.cleanup();
 }
 
-int clpWinIsReady(CCollepedia* self) {
-    if (self->mSysWin.isReady()) {
-        return self->field_50;
+int clpWinIsReady(CCollepedia* this_) {
+    if (this_->mSysWin.isReady()) {
+        return this_->field_50;
     }
     return 0;
 }
@@ -933,8 +933,8 @@ struct CCollepediaState {
     u8 condition;
 };
 
-extern "C" unsigned char clpGetInputOk(u8* self) {
-    CCollepediaState* state = (CCollepediaState*)self;
+extern "C" unsigned char clpGetInputOk(u8* pCollepedia) {
+    CCollepediaState* state = (CCollepediaState*)pCollepedia;
     return state->condition ? state->field51 : 0;
 }
 
@@ -1236,15 +1236,15 @@ void clpOnConfirm(CCollepedia* this_) {
     playUISound(3);
 }
 
-int clpCanClaim(CCollepedia* self) {
-    return clpIsClaimabl(&self->mCatalog, self->field_D9, self->field_D8);
+int clpCanClaim(CCollepedia* this_) {
+    return clpIsClaimabl(&this_->mCatalog, this_->field_D9, this_->field_D8);
 }
 
-u8 clpIsOverlay(CCollepedia* self) {
-    if (self->mSysWin.isOpened()) {
+u8 clpIsOverlay(CCollepedia* this_) {
+    if (this_->mSysWin.isOpened()) {
         return 1;
     }
-    return self->mPageInfo.field_0E;
+    return this_->mPageInfo.field_0E;
 }
 
 // Returns 1 if any block condition is active, otherwise calls GetItemMulti_IsActiveFlag
@@ -1398,26 +1398,26 @@ void clpTryShow(CCollepedia* this_) {
 // Load the texture resource for the detail pane selected by `mode` and show it.
 // -O4,s gives the retail stmw/lmw block-save frame.
 void clpSetSlotTex(CCollepedia* this_, const char* name, int mode) {
-    void* res = NULL;
+    TPLPalette* res = NULL;
     // Mode 3 intentionally shares mode 2's resource and falls through without break.
     switch (mode) {
     case 0:
-        res = this_->field_30->GetResource(0x74696D67, "mf55_sys01_icbsno00.tpl", NULL);
+        res = static_cast<TPLPalette*>(this_->field_30->GetResource(0x74696D67, "mf55_sys01_icbsno00.tpl", NULL));
         break;
     case 1:
-        res = this_->field_30->GetResource(0x74696D67, "mf55_sys01_icbsof00.tpl", NULL);
+        res = static_cast<TPLPalette*>(this_->field_30->GetResource(0x74696D67, "mf55_sys01_icbsof00.tpl", NULL));
         break;
     case 2:
-        res = this_->field_30->GetResource(0x74696D67, "mf55_sys01_icbs00.tpl", NULL);
+        res = static_cast<TPLPalette*>(this_->field_30->GetResource(0x74696D67, "mf55_sys01_icbs00.tpl", NULL));
         break;
     case 3:
-        res = this_->field_30->GetResource(0x74696D67, "mf55_sys01_icbs00.tpl", NULL);
+        res = static_cast<TPLPalette*>(this_->field_30->GetResource(0x74696D67, "mf55_sys01_icbs00.tpl", NULL));
     }
 
     if (res != NULL) {
         char buf[0x28];
         sprintf(buf, "pic_btnbs%02d", name + 1);
-        PaneSetTexPaletteByName(this_->field_38, (const char*)buf, (TPLPalette*)res);
+        PaneSetTexPaletteByName(this_->field_38, (const char*)buf, res);
     }
 }
 
@@ -1425,21 +1425,21 @@ void clpSetSlotTex(CCollepedia* this_, const char* name, int mode) {
 // Like clpSetSlotTex but mode 3 resolves the resource name from an item id.
 // -O4,s gives the retail stmw/lmw block-save frame (three call sites total).
 void clpSetSlotIcn(CCollepedia* this_, const char* name, u32 mode, int id) {
-    void* tex;
+    TPLPalette* tex;
     if (mode == 3) {
         if (id != 0)
             // Detail view: resolve the texture name from the item id via the second accessor.
-            tex = this_->field_34->GetResource(0x74696D67, MakeTplNameSysFile(id), NULL);
+            tex = static_cast<TPLPalette*>(this_->field_34->GetResource(0x74696D67, MakeTplNameSysFile(id), NULL));
         else
-            tex = this_->field_30->GetResource(0x74696D67, "mf00_com00_dmy.tpl", NULL);
+            tex = static_cast<TPLPalette*>(this_->field_30->GetResource(0x74696D67, "mf00_com00_dmy.tpl", NULL));
     } else {
-        tex = this_->field_30->GetResource(0x74696D67, "mf00_com00_dmy.tpl", NULL);
+        tex = static_cast<TPLPalette*>(this_->field_30->GetResource(0x74696D67, "mf00_com00_dmy.tpl", NULL));
     }
 
     if (tex != NULL) {
         char buf[0x28];
         sprintf(buf, "pic_icon%02d", name + 1);
-        PaneSetTexPaletteByName(this_->field_38, (const char*)buf, (TPLPalette*)tex);
+        PaneSetTexPaletteByName(this_->field_38, (const char*)buf, tex);
     }
 }
 

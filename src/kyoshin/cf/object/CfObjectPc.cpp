@@ -209,16 +209,16 @@ void cf::CfObjectPc::scanArtsEntries() {
 // constructs the payload (dest), fills the entry object embedded at
 // artsData+0x17C through its vtable slot 0x20C, feeds the result to this
 // object's slot 0x21C, then runs slot 0x28C and stores via CActorParam_copyAll.
-void CfObjectPc_applyArtsEntry(cf::CfObjectPc* self, void* dest, s32 itemId) {
-    if ((u32)itemId == (u32)((CfObjectPcSubFields*)self)->field_0x3F28) {
+void CfObjectPc_applyArtsEntry(cf::CfObjectPc* obj, void* dest, s32 itemId) {
+    if ((u32)itemId == (u32)((CfObjectPcSubFields*)obj)->field_0x3F28) {
         CtrlObjectParam_CopyCharRow((u32)dest, itemId);
         CfObjectPcArtsData* data =
             (CfObjectPcArtsData*)CtrlObjectParam_GetCharEntry(itemId & 0xFFFF);
-        self->CActorParam_copyArtsBlock17E4(
+        obj->CActorParam_copyArtsBlock17E4(
             reinterpret_cast<cf::CActorParam*>(&data->field_0x17C)->CActorParam_getArtsDataBlock());
         // Copies the arts entry INTO this object's CActorParam (opposite
         // direction of syncArtsEntry).
-        CActorParam_copyAll(reinterpret_cast<cf::CActorParam*>(self->CActorParam_getCopyParam()),
+        CActorParam_copyAll(reinterpret_cast<cf::CActorParam*>(obj->CActorParam_getCopyParam()),
             reinterpret_cast<cf::CActorParam*>(&data->field_0x17C));
     }
 }
@@ -299,7 +299,7 @@ void cf::CfObjectPc::setupActionTable() {
 // (Class_-qualified CfObjectMove::UnkVirtualFunc4 for a direct bl).
 
 // Retail helper defined below (stub): gate check feeding the cancel path.
-int CfObjectPc_refreshGauge(cf::CfObjectPc* self, int flag);
+int CfObjectPc_refreshGauge(cf::CfObjectPc* obj, int flag);
 
 // Retail symbol is the arg-less Fv member; defined as a free function with
 // C linkage so the first gate probe reads the state pointer straight off
@@ -534,23 +534,23 @@ int cf::CfObjectPc::CActorParam_UnkVirtualFunc178() {
 // damage to the gauge (+0x45C0) with sound feedback. Returns 1 when the
 // matched row was applied.
 // C linkage: retail's symbol is the unmangled CfObjectPc_refreshGauge.
-int CfObjectPc_refreshGauge(cf::CfObjectPc* self, int flag) {
+int CfObjectPc_refreshGauge(cf::CfObjectPc* obj, int flag) {
     if ((gmGameFlags & 0xAFA40000u) != 0) {
         return 0;
     }
-    if (((CfObjectPcSubFields*)self)->mPtr3F60 != NULL) {
-        if (((CfObjectPcSubFields*)self)->mPtr3F60->field_0x4EC & 0x100000) {
+    if (((CfObjectPcSubFields*)obj)->mPtr3F60 != NULL) {
+        if (((CfObjectPcSubFields*)obj)->mPtr3F60->field_0x4EC & 0x100000) {
             // slot 0x210 false -> primary slot 0x608 cancel call
-            if (!self->CfObjectMove_isEffectSlotUsed(0x25)) {
-                self->CfObjectMove_attachEffectSlot(0x25, 0, -1, 0, 0);
+            if (!obj->CfObjectMove_isEffectSlotUsed(0x25)) {
+                obj->CfObjectMove_attachEffectSlot(0x25, 0, -1, 0, 0);
             }
         } else {
-            if (self->CfObjectMove_isEffectSlotUsed(0x25)) {
-                self->CfObjectMove_transferSlotBits(0x25);
+            if (obj->CfObjectMove_isEffectSlotUsed(0x25)) {
+                obj->CfObjectMove_transferSlotBits(0x25);
             }
         }
-        if ((((CfObjectPcSubFields*)self)->mPtr3F60->field_0x4EC & 0x100) == 0 ||
-            self->CActorParam_isBattleLocked() != 0) {
+        if ((((CfObjectPcSubFields*)obj)->mPtr3F60->field_0x4EC & 0x100) == 0 ||
+            obj->CActorParam_isBattleLocked() != 0) {
             goto resetGauge;
         }
         cf::CBattleManager* bm =
@@ -567,7 +567,7 @@ int CfObjectPc_refreshGauge(cf::CfObjectPc* self, int flag) {
             return 0;
         }
         u32 fourB0 =
-            ((CfObjectPcSubFields*)self)->mPtr3F60->field_0x4B0;
+            ((CfObjectPcSubFields*)obj)->mPtr3F60->field_0x4B0;
         // key lookup mirrors CfObjectEne.cpp: area word indexes a table at
         // gmGlobalFlag44 with a x100 byte stride; result adds the offset back.
         u32 modeOff = (u32)gmGlobalFlag42 * 100;
@@ -583,40 +583,40 @@ int CfObjectPc_refreshGauge(cf::CfObjectPc* self, int flag) {
             u32 vB = getBdatStringColumnValue(mgr, names + 0x45, i);
             if ((int)(u16)vB != channel) continue;
             u32 vC = getBdatStringColumnValue(mgr, names + 0x49, i);
-            float sv = self->CfObject_getMoveSpeedRate();
+            float sv = obj->CfObject_getMoveSpeedRate();
             float newGauge = Scn_GetFrameDelta(gmScene) * sv +
-                ((CfObjectPcSubFields*)self)->field_0x45C0;
-            ((CfObjectPcSubFields*)self)->field_0x45C0 = newGauge;
+                ((CfObjectPcSubFields*)obj)->field_0x45C0;
+            ((CfObjectPcSubFields*)obj)->field_0x45C0 = newGauge;
             if (newGauge < (float)(int)((u8)vC * 30)) return 1;
             u32 vD = getBdatStringColumnValue(mgr, names + 0x52, i);
-            float dmg = 0.01f * ((float)(u8)vD * self->CActorParam_getDamageScale());
-            if (((cf::CActorParam*)self)->CBattleState_isStatusActive(0xE9)) {
-                cf::CBattleStateEntry* e = static_cast<cf::CBattleStateEntry*>(((cf::CActorParam*)self)->CBattleState_findStatusEntry(0xE9));
+            float dmg = 0.01f * ((float)(u8)vD * obj->CActorParam_getDamageScale());
+            if (((cf::CActorParam*)obj)->CBattleState_isStatusActive(0xE9)) {
+                cf::CBattleStateEntry* e = static_cast<cf::CBattleStateEntry*>(((cf::CActorParam*)obj)->CBattleState_findStatusEntry(0xE9));
                 dmg = dmg * (1.0f - (float)(int)e->unk10 / 100.0f);
             }
             float dv = (float)(int)dmg;
             if (dv == 0.0f) dv = 1.0f;
-            u8* moveSub = (u8*)self;
-            if (self != NULL) {
+            u8* moveSub = (u8*)obj;
+            if (obj != NULL) {
                 moveSub += 0x3E9C;
             }
             if (moveSub != (u8*)cf::CfGameManager::getPlayer(0)) {
-                float hp = self->CActorParam_getHp();
+                float hp = obj->CActorParam_getHp();
                 if (hp <= dv) {
-                    dv = self->CActorParam_getHp() -
+                    dv = obj->CActorParam_getHp() -
                         1.0f;
                 }
             }
             if (dv != 0.0f) {
-                self->CActorParam_addHp(-dv);
+                obj->CActorParam_addHp(-dv);
                 cf::CfSoundMan::playActorSound(0, 0x1AE, 0, 0, 1.0f);
             }
-            ((CfObjectPcSubFields*)self)->field_0x45C0 = 0.0f;
+            ((CfObjectPcSubFields*)obj)->field_0x45C0 = 0.0f;
             return 1;
         }
     }
 resetGauge:
-    ((CfObjectPcSubFields*)self)->field_0x45C0 = 0.0f;
+    ((CfObjectPcSubFields*)obj)->field_0x45C0 = 0.0f;
     return 0;
 }
 

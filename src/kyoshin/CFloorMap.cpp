@@ -95,34 +95,34 @@ CFloorMapWinLayout::~CFloorMapWinLayout() {}
 // row panes: each pane name is formatted from the shared prefix string at
 // 0x17/0x1F and the row index (0xB..0x14), and LayoutSetTextBoxFmtValue updates the
 // pane addressed by the string at 0x24 + 9*(row-0xB).
-void FloorMap_BuildLayoutBaseArc(CFloorMapWinLayout* self) {
-    buildLayout(&self->mpLayout, self->mpArcResAcc, "mf03_map01_win01.brlyt");
+void FloorMap_BuildLayoutBaseArc(CFloorMapWinLayout* winLayout) {
+    buildLayout(&winLayout->mpLayout, winLayout->mpArcResAcc, "mf03_map01_win01.brlyt");
 
-    nw4r::lyt::Pane* rootPane = self->mpLayout->GetRootPane();
-    void* fontObj = CDeviceFont::getFontInfo(1, self->mpLayout);
-    u32 fontResult = (u32)((IDeviceFontInfo*)fontObj)->getFont();
+    nw4r::lyt::Pane* rootPane = winLayout->mpLayout->GetRootPane();
+    IDeviceFontInfo* fontObj = (IDeviceFontInfo*)CDeviceFont::getFontInfo(1, winLayout->mpLayout);
+    u32 fontResult = (u32)fontObj->getFont();
     ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
 
     const char* text = BdatTouchStringCell("MNU_map", "name", 0xB);
-    LayoutSetTextBoxFmtValue(self->mpLayout, "txt_ic00", text, 0);
+    LayoutSetTextBoxFmtValue(winLayout->mpLayout, "txt_ic00", text, 0);
     text = BdatTouchStringCell("MNU_map", "name", 0xC);
-    LayoutSetTextBoxFmtValue(self->mpLayout, "txt_ic01", text, 0);
+    LayoutSetTextBoxFmtValue(winLayout->mpLayout, "txt_ic01", text, 0);
     text = BdatTouchStringCell("MNU_map", "name", 0xD);
-    LayoutSetTextBoxFmtValue(self->mpLayout, "txt_ic02", text, 0);
+    LayoutSetTextBoxFmtValue(winLayout->mpLayout, "txt_ic02", text, 0);
     text = BdatTouchStringCell("MNU_map", "name", 0xE);
-    LayoutSetTextBoxFmtValue(self->mpLayout, "txt_ic03", text, 0);
+    LayoutSetTextBoxFmtValue(winLayout->mpLayout, "txt_ic03", text, 0);
     text = BdatTouchStringCell("MNU_map", "name", 0xF);
-    LayoutSetTextBoxFmtValue(self->mpLayout, "txt_ic04", text, 0);
+    LayoutSetTextBoxFmtValue(winLayout->mpLayout, "txt_ic04", text, 0);
     text = BdatTouchStringCell("MNU_map", "name", 0x10);
-    LayoutSetTextBoxFmtValue(self->mpLayout, "txt_ic05", text, 0);
+    LayoutSetTextBoxFmtValue(winLayout->mpLayout, "txt_ic05", text, 0);
     text = BdatTouchStringCell("MNU_map", "name", 0x11);
-    LayoutSetTextBoxFmtValue(self->mpLayout, "txt_ic06", text, 0);
+    LayoutSetTextBoxFmtValue(winLayout->mpLayout, "txt_ic06", text, 0);
     text = BdatTouchStringCell("MNU_map", "name", 0x12);
-    LayoutSetTextBoxFmtValue(self->mpLayout, "txt_ic07", text, 0);
+    LayoutSetTextBoxFmtValue(winLayout->mpLayout, "txt_ic07", text, 0);
     text = BdatTouchStringCell("MNU_map", "name", 0x13);
-    LayoutSetTextBoxFmtValue(self->mpLayout, "txt_ic08", text, 0);
+    LayoutSetTextBoxFmtValue(winLayout->mpLayout, "txt_ic08", text, 0);
     text = BdatTouchStringCell("MNU_map", "name", 0x14);
-    LayoutSetTextBoxFmtValue(self->mpLayout, "txt_ic09", text, 0);
+    LayoutSetTextBoxFmtValue(winLayout->mpLayout, "txt_ic09", text, 0);
 }
 
 // Load the map layout + animation transforms, bind the font, hide the four
@@ -286,8 +286,8 @@ void CFloorMapCursor::UpdateFloorCur() {
                   BdatGetPtrDirect((const void*)::cf::CfBdat::spFldMapListFileData, "name", sCurrentMapId), 0);
 }
 
-void FloorMap_CursorUp(void* self) {
-    CFloorMapCursor* cur = (CFloorMapCursor*)self;
+void FloorMap_CursorUp(void* cursor) {
+    CFloorMapCursor* cur = (CFloorMapCursor*)cursor;
     u8 count = cur->mEntries[cur->field_09].mRowCount;
     // Page up by one row; wrap to the previous page once the row index
     // underflows, then to the last page/row of the floor.
@@ -337,8 +337,8 @@ void FloorMap_CursorUp(void* self) {
 
 // Move the map cursor down one row on the current page, wrapping through
 // pages and resetting to the first row once the last visible row is passed.
-void FloorMap_CursorDown(void* self) {
-    CFloorMapCursor* cur = (CFloorMapCursor*)self;
+void FloorMap_CursorDown(void* cursor) {
+    CFloorMapCursor* cur = (CFloorMapCursor*)cursor;
     u8 count = cur->mEntries[cur->field_09].mRowCount;
     if (count >= 5) {
         cur->field_0A = cur->field_0A + 1;
@@ -390,8 +390,8 @@ void FloorMap_CursorDown(void* self) {
 }
 
 // Retail keeps this helper's symbol unmangled.
-void FloorMap_CursorPageDown(void* self) {
-    CFloorMapCursor* cur = (CFloorMapCursor*)self;
+void FloorMap_CursorPageDown(void* cursor) {
+    CFloorMapCursor* cur = (CFloorMapCursor*)cursor;
     CFloorMapFloorEntry* entries = cur->mEntries;
     u8 count = cur->mEntries[cur->field_09].mRowCount;
     if (count >= 5) {
@@ -442,8 +442,8 @@ void FloorMap_CursorPageDown(void* self) {
 // Select the floor-map row whose map-row id matches val
 // that row (clamped to a page of 5), reposition the target pane, and notify
 // the UI when the cursor actually moved.
-void FloorMap_SetCursorState(void* self, u16 val) {
-    CFloorMapCursor* cur = (CFloorMapCursor*)self;
+void FloorMap_SetCursorState(void* cursor, u16 val) {
+    CFloorMapCursor* cur = (CFloorMapCursor*)cursor;
     if (!val) {
         cur->field_0A = -1;
         cur->field_0B = 0;
@@ -461,7 +461,7 @@ void FloorMap_SetCursorState(void* self, u16 val) {
     i = 0;
     oldA = cur->field_0A;
     oldB = cur->field_0B;
-    FloorMapEntrySlot* slots = (FloorMapEntrySlot*)self;
+    FloorMapEntrySlot* slots = (FloorMapEntrySlot*)cursor;
     base = slots[fi].bytes;
     count = base[0x318];
 
@@ -734,8 +734,8 @@ void FloorMap_RebuildMarkers(void* self) {
 // (name built from the page index) gets its string from the merged marker
 // list, and its color dimmed when the marker is flagged or the region flag
 // at 0x3212 is set.
-void FloorMap_RefreshCursorRows(void* self) {
-    CFloorMapCursor* cur = (CFloorMapCursor*)self;
+void FloorMap_RefreshCursorRows(void* cursor) {
+    CFloorMapCursor* cur = (CFloorMapCursor*)cursor;
     CFloorMapFloorEntry* floor = &cur->mEntries[(s8)cur->field_09];
     u8 count = floor->mRowCount;
     char buf[0x20];
@@ -2460,13 +2460,13 @@ void FloorMap_AccumPaneTranslate(nw4r::math::VEC3* output, void* data, nw4r::lyt
 // Retail symbol: unnamed __dt__8024B6B8.
 CFloorMapRowLayout::~CFloorMapRowLayout() {}
 
-void FloorMap_SetRowTexPalette(CFloorMapRowLayout* self, void* arg2, u32 arg3, u32 arg4, u32 arg5) {
-    if (arg2 == 0)
+void FloorMap_SetRowTexPalette(CFloorMapRowLayout* rowLayout, void* texPalette, u32 arg3, u32 arg4, u32 arg5) {
+    if (texPalette == 0)
         return;
-    if (self->mpLayout == 0)
+    if (rowLayout->mpLayout == 0)
         return;
 
-    PaneSetTexPaletteByName(self->mpLayout, "pic_map", (TPLPalette*)arg2);
+    PaneSetTexPaletteByName(rowLayout->mpLayout, "pic_map", (TPLPalette*)texPalette);
 
     // Tag each row pane: panes within the 8 rows above the current row are
     // shown, the rest are hidden.
@@ -2474,7 +2474,7 @@ void FloorMap_SetRowTexPalette(CFloorMapRowLayout* self, void* arg2, u32 arg3, u
         char buf[0x20];
         sprintf(buf, "nul_f%02d", i);
         nw4r::lyt::Pane* pane =
-            self->mpLayout->GetRootPane()->FindPaneByName(buf, 1);
+            rowLayout->mpLayout->GetRootPane()->FindPaneByName(buf, 1);
         if (pane)
             pane->SetVisible(i == arg3);
     }
@@ -2482,13 +2482,13 @@ void FloorMap_SetRowTexPalette(CFloorMapRowLayout* self, void* arg2, u32 arg3, u
     // Random visibility for the two special row kinds.
     if (arg5 == 0xC) {
         nw4r::lyt::Pane* pane =
-            self->mpLayout->GetRootPane()->FindPaneByName("pic_obj00", 1);
+            rowLayout->mpLayout->GetRootPane()->FindPaneByName("pic_obj00", 1);
         if (pane) {
             pane->SetVisible(CtrlRemote_TouchBitByArg(0x20) < 0x166);
         }
     } else if (arg5 == 5) {
         nw4r::lyt::Pane* pane =
-            self->mpLayout->GetRootPane()->FindPaneByName("pic_obj00", 1);
+            rowLayout->mpLayout->GetRootPane()->FindPaneByName("pic_obj00", 1);
         if (pane) {
             pane->SetVisible(CtrlRemote_TouchBitByArg(0x20) >= 0x171);
         }

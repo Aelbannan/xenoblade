@@ -178,7 +178,7 @@ u32 cf::ICamControlClassic::isLongHold11(int arg) {
 // Pad-type dispatcher: one instance per controller kind, constructed on first
 // use (function-local statics; the inlined ctor is the vptr store), selected
 // by the active pad's type. The camPad* helpers forward the controller id
-// (self) through the chosen instance's virtual slots.
+// (padId, passed as void* by retail callers) through the chosen instance's virtual slots.
 // ---------------------------------------------------------------------------
 cf::ICamControl* initCamControlInstances() {
     static cf::ICamControlRemote sDefault;
@@ -198,11 +198,11 @@ cf::ICamControl* initCamControlInstances() {
     return sTable[index];
 }
 
-int camPadPress12(void* self) { return initCamControlInstances()->isPressed12(reinterpret_cast<int>(self)); }
-int camPadBit4Reg(void* self) { return initCamControlInstances()->isPadBit4(reinterpret_cast<int>(self)); }
-int camPadBit5Reg(void* self) { return initCamControlInstances()->isPadBit5(reinterpret_cast<int>(self)); }
-int camPadIsHeld2(void* self) { return initCamControlInstances()->isHeld2(reinterpret_cast<int>(self)); }
-int camPadIsHeld3(void* self) { return initCamControlInstances()->isHeld3(reinterpret_cast<int>(self)); }
-int camPadIsHeld0(void* self) { return initCamControlInstances()->isHeld0(reinterpret_cast<int>(self)); }
-int camPadIsHeld1(void* self) { return initCamControlInstances()->isHeld1(reinterpret_cast<int>(self)); }
-int camPadLngHld11(void* self) { return initCamControlInstances()->isLongHold11(reinterpret_cast<int>(self)); }
+int camPadPress12(void* padId) { return initCamControlInstances()->isPressed12(reinterpret_cast<int>(padId)); }
+int camPadBit4Reg(void* padId) { return initCamControlInstances()->isPadBit4(reinterpret_cast<int>(padId)); }
+int camPadBit5Reg(void* padId) { return initCamControlInstances()->isPadBit5(reinterpret_cast<int>(padId)); }
+int camPadIsHeld2(void* padId) { return initCamControlInstances()->isHeld2(reinterpret_cast<int>(padId)); }
+int camPadIsHeld3(void* padId) { return initCamControlInstances()->isHeld3(reinterpret_cast<int>(padId)); }
+int camPadIsHeld0(void* padId) { return initCamControlInstances()->isHeld0(reinterpret_cast<int>(padId)); }
+int camPadIsHeld1(void* padId) { return initCamControlInstances()->isHeld1(reinterpret_cast<int>(padId)); }
+int camPadLngHld11(void* padId) { return initCamControlInstances()->isLongHold11(reinterpret_cast<int>(padId)); }

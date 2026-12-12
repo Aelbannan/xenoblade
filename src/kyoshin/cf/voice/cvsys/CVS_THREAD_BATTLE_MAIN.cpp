@@ -54,12 +54,12 @@ extern "C" CVoiceHandle* HpVoice_PickIdleVoice(CVoiceHandle* handle);
 //
 
 extern "C" int BmVoice_FindPoolA(CVoiceHandle* owner);
-int BmVoice_PlayA0(CVoiceHandle* self);
-int BmVoice_Play12C(CVoiceHandle* self, CVoiceHandle* handle, int id);
-int BmVoice_Play0A(CVoiceHandle* self);
-int BmVoice_PlayReqB4(CVoiceHandle* self, int param);
-int BmVoice_Play32(CVoiceHandle* self);
-int BmVoice_PlayGated(CVoiceHandle* self, int param, int size);
+int BmVoice_PlayA0(CVoiceHandle* owner);
+int BmVoice_Play12C(CVoiceHandle* owner, CVoiceHandle* handle, int id);
+int BmVoice_Play0A(CVoiceHandle* owner);
+int BmVoice_PlayReqB4(CVoiceHandle* owner, int param);
+int BmVoice_Play32(CVoiceHandle* owner);
+int BmVoice_PlayGated(CVoiceHandle* owner, int param, int size);
 extern "C" int BmVoice_FindPoolB(CVoiceHandle* owner);
 // C-linkage so the retail unmangled symbol BmVoice_FindPoolC is referenced.
 extern "C" int BmVoice_FindPoolC(CVoiceHandle* owner);
@@ -125,14 +125,14 @@ int BmVoice_FindPoolA(CVoiceHandle* owner) {
 // Battle-main play helper (0x0A-byte variant): when the owner passes the
 // +0x3F00 bit-2 gate, aim the embedded voice at +0x3E9C, fetch the voice id
 // from the selector, and call the playback helper.
-int BmVoice_Play0A(CVoiceHandle* self) {
-    if (!(self->field_0x3F00 & 4))
+int BmVoice_Play0A(CVoiceHandle* owner) {
+    if (!(owner->field_0x3F00 & 4))
         return 0;
-    cf::CCharVoice* voicePtr = (cf::CCharVoice*)self;
-    if (self != NULL) {
-        voicePtr = &self->voice;
+    cf::CCharVoice* voicePtr = (cf::CCharVoice*)owner;
+    if (owner != NULL) {
+        voicePtr = &owner->voice;
     }
-    int voiceId = BmVoice_FindPoolB((CVoiceHandle*)self);
+    int voiceId = BmVoice_FindPoolB((CVoiceHandle*)owner);
     RequestVoicePlayback(voicePtr, voiceId, 0xA);
     return 0;
 }
@@ -211,37 +211,37 @@ int BmVoice_FindEquip(CVoiceHandle* owner) {
 
 // Bit-2 gate on +0x3F00, then scan the 60-stride list at bmVoiceIdTable for
 // an entry matching the +0x3F28 id; returns whether a match was found.
-int BmVoice_HasEntry(CVoiceHandle* self) {
-    if (!(self->field_0x3F00 & 4))
+int BmVoice_HasEntry(CVoiceHandle* owner) {
+    if (!(owner->field_0x3F00 & 4))
         return 0;
-    return bmFindEntry(self) != NULL;
+    return bmFindEntry(owner) != NULL;
 }
 
 // Battle-main play helper (0xA0-byte variant): when the owner passes the
 // +0x3F00 bit-2 gate, aim the embedded voice at +0x3E9C, fetch the voice id
 // from the selector, and call the playback helper.
-int BmVoice_PlayA0(CVoiceHandle* self) {
-    if (!(self->field_0x3F00 & 4))
+int BmVoice_PlayA0(CVoiceHandle* owner) {
+    if (!(owner->field_0x3F00 & 4))
         return 0;
-    cf::CCharVoice* voicePtr = (cf::CCharVoice*)self;
-    if (self != NULL) {
-        voicePtr = &self->voice;
+    cf::CCharVoice* voicePtr = (cf::CCharVoice*)owner;
+    if (owner != NULL) {
+        voicePtr = &owner->voice;
     }
-    int voiceId = BmVoice_FindEquip((CVoiceHandle*)self);
+    int voiceId = BmVoice_FindEquip((CVoiceHandle*)owner);
     RequestVoicePlayback(voicePtr, voiceId, 0xA0);
     return 0;
 }
 
 // Same shape as BmVoice_PlayA0 with the gated selector and buffer size; the
 // handle and sub-state id are forwarded to the selector untouched.
-int BmVoice_Play12C(CVoiceHandle* self, CVoiceHandle* handle, int id) {
-    if (!(self->field_0x3F00 & 4))
+int BmVoice_Play12C(CVoiceHandle* owner, CVoiceHandle* handle, int id) {
+    if (!(owner->field_0x3F00 & 4))
         return 0;
-    cf::CCharVoice* voicePtr = (cf::CCharVoice*)self;
-    if (self != NULL) {
-        voicePtr = &self->voice;
+    cf::CCharVoice* voicePtr = (cf::CCharVoice*)owner;
+    if (owner != NULL) {
+        voicePtr = &owner->voice;
     }
-    int voiceId = BmVoice_FindGated(self, handle, id);
+    int voiceId = BmVoice_FindGated(owner, handle, id);
     RequestVoicePlayback(voicePtr, voiceId, 0x12C);
     return 0;
 }
@@ -306,29 +306,29 @@ extern "C" int BmVoice_FindGated(CVoiceHandle* thread,
 // Playback helper gated on a negative request parameter: only when param < 0
 // and the +0x3F00 bit-2 gate passes is a voice drawn from the local selector
 // and played through the embedded cf::CCharVoice with a 0xB4 buffer.
-int BmVoice_PlayReqB4(CVoiceHandle* self, int param) {
+int BmVoice_PlayReqB4(CVoiceHandle* owner, int param) {
     if (param >= 0)
         return 0;
-    if (!(self->field_0x3F00 & 4))
+    if (!(owner->field_0x3F00 & 4))
         return 0;
-    cf::CCharVoice* voicePtr = (cf::CCharVoice*)self;
-    if (self != NULL) {
-        voicePtr = &self->voice;
+    cf::CCharVoice* voicePtr = (cf::CCharVoice*)owner;
+    if (owner != NULL) {
+        voicePtr = &owner->voice;
     }
     // Retail forwards the request parameter into the selector unchanged.
-    int voiceId = BmVoice_FindRatio((CVoiceHandle*)self, param);
+    int voiceId = BmVoice_FindRatio((CVoiceHandle*)owner, param);
     RequestVoicePlayback(voicePtr, voiceId, 0xB4);
     return 0;
 }
 
-int BmVoice_Play32(CVoiceHandle* self) {
-    if (!(self->field_0x3F00 & 4))
+int BmVoice_Play32(CVoiceHandle* owner) {
+    if (!(owner->field_0x3F00 & 4))
         return 0;
-    cf::CCharVoice* voicePtr = (cf::CCharVoice*)self;
-    if (self != NULL) {
-        voicePtr = &self->voice;
+    cf::CCharVoice* voicePtr = (cf::CCharVoice*)owner;
+    if (owner != NULL) {
+        voicePtr = &owner->voice;
     }
-    int voiceId = BmVoice_FindPoolC((CVoiceHandle*)self);
+    int voiceId = BmVoice_FindPoolC((CVoiceHandle*)owner);
     RequestVoicePlayback(voicePtr, voiceId, 0x32);
     return 0;
 }
@@ -507,16 +507,16 @@ int BmVoice_FindRatio(CVoiceHandle* owner, int arg) {
     return (&p->valsB[17])[idx];
 }
 
-int BmVoice_PlayGated(CVoiceHandle* self, int param, int size) {
-    if (!(self->field_0x3F00 & 2))
+int BmVoice_PlayGated(CVoiceHandle* owner, int param, int size) {
+    if (!(owner->field_0x3F00 & 2))
         return 0;
-    if (((cf::CActorParam*)self)->CActorParam_isBattleLocked() != 0)
+    if (((cf::CActorParam*)owner)->CActorParam_isBattleLocked() != 0)
         return 0;
     if (CCharVoiceMan_DispatchById(size, 1) == NULL)
         return 0;
-    cf::CCharVoice* voicePtr = (cf::CCharVoice*)self;
-    if (self != NULL) {
-        voicePtr = &self->voice;
+    cf::CCharVoice* voicePtr = (cf::CCharVoice*)owner;
+    if (owner != NULL) {
+        voicePtr = &owner->voice;
     }
     RequestVoicePlayback(voicePtr, param, size);
     return 0;

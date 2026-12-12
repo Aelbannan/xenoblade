@@ -73,7 +73,7 @@ struct CErrMesEntry {
 // Error-message sub-object update (defined in this TU; declared extern "C" +
 // noinline so ErrWin_ResetRecord_4B84's call stays a direct `bl func_802B5148` instead
 // of an inlined stub body).
-extern "C" __declspec(noinline) void func_802B5148(CErrMesSub* self);
+extern "C" __declspec(noinline) void func_802B5148(CErrMesSub* sub);
 
 // Layout DrawInfo setup helper - retail emits the mangled name
 // SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo, so it is a plain C++ declaration.

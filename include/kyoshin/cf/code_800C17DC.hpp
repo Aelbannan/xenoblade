@@ -68,14 +68,18 @@ struct TextKeyword {
 extern TextKeyword sCmTextKeywords[6];
 
 // cf cue-script decoder routines (this TU).  Retail symbols are unmangled C
-// names, so the declarations use C linkage.
-// name-guess: the four CmText_* names are behavioural names for flat symbols in
+// names, so the declarations use C linkage and the definitions in the TU
+// below are written without a redundant extern "C".
+// name-guess: the CmText_* names are behavioural names for flat symbols in
 // config/{us,eu,jp}/symbols.txt (0x800C2224/2460/2578/270C in US); no original
 // source spelling or C++ mangling survives, so the roles come from their bodies.
 extern "C" {
 int CmText_DecodeSjisChar(const char* str, int* type, int* len);
 int func_800C1900(char* str, char** out, int maxLen);
-int CmText_ReadWord(CmTextProc* self, char* out, int maxLen);
-void CmText_RegisterEntry(CmTextProc* self, int key, const char* name, const char* value);
-void CmText_ParseTextBuffer(CmTextProc* self, const char* text, CmTextTable* buf);
+int CmText_ReadWord(CmTextProc* proc, char* out, int maxLen);
+void CmText_RegisterEntry(CmTextProc* proc, int key, const char* name, const char* value);
+void CmText_ParseWithStaticProc(const char* text, CmTextTable* buf);
+void CmText_ParseTextBuffer(CmTextProc* proc, const char* text, CmTextTable* buf);
+void CmText_RegisterCallback(void (*callback)(void), u8 flag);
+void sinit_800C1F2C();
 }

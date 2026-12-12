@@ -35,14 +35,14 @@ void* chainResolveMemberFromSrc(u32 cls, u32* src) {
 }
 
 // Bind a chain effect (target 8). When `a` is non-zero, unlink the previous
-// owner (if any) and link `self` to the resolved object; when `a` is zero,
+// owner (if any) and link `effect` to the resolved object; when `a` is zero,
 // tear down the current link and clear.
-void chainBindEffectLink(cf::CChainEffect* self, int a, int b, int c, int d, int e) {
+void chainBindEffectLink(cf::CChainEffect* effect, int a, int b, int c, int d, int e) {
     if (a != 0) {
-        if (self->unk8 != (u32)d) {
-            chainBindEffectLink(self, 0, 0, 0, 0, 0);
+        if (effect->unk8 != (u32)d) {
+            chainBindEffectLink(effect, 0, 0, 0, 0, 0);
         }
-        if (self->unk4 != 0) {
+        if (effect->unk4 != 0) {
             return;
         }
         // Resolve the member pointer encoded in c (0x3E9C rebase).
@@ -51,18 +51,18 @@ void chainBindEffectLink(cf::CChainEffect* self, int a, int b, int c, int d, int
             member += 0x3E9C;
         }
         CChainObj* obj = (CChainObj*)bindIndexedEffect(b, (void*)member);
-        self->unk4 = (u32)obj;
+        effect->unk4 = (u32)obj;
         if (obj != 0) {
-            obj->field_b0 = self;
+            obj->field_b0 = effect;
         }
         if (d != 0) {
             u32 m2 = *(u32*)d;
             if (m2 != 0) {
                 m2 += 0x3E9C;
             }
-            setTargetObj_((cf::CfObjectEff*)(void*)self->unk4, (u8*)(void*)m2);
+            setTargetObj_((cf::CfObjectEff*)(void*)effect->unk4, (u8*)(void*)m2);
         }
-        self->unk8 = (u32)d;
+        effect->unk8 = (u32)d;
         if (e != 0) {
             cf::CfSoundMan::playActorSound(0, (u32)e, 0, 0, 0.6f);
         }
@@ -70,16 +70,16 @@ void chainBindEffectLink(cf::CChainEffect* self, int a, int b, int c, int d, int
     }
 
     // Release: unbind the linked object and clear the effect fields.
-    if (self->unk4 != 0) {
-        ((CChainObj*)self->unk4)->field_b0 = 0;
-        if (((CChainObj*)self->unk4)->field_98 != 0) {
-            setTargetObj_((cf::CfObjectEff*)(void*)self->unk4, (u8*)0);
-            setChildB59__((void*)self->unk4, 1);
+    if (effect->unk4 != 0) {
+        ((CChainObj*)effect->unk4)->field_b0 = 0;
+        if (((CChainObj*)effect->unk4)->field_98 != 0) {
+            setTargetObj_((cf::CfObjectEff*)(void*)effect->unk4, (u8*)0);
+            setChildB59__((void*)effect->unk4, 1);
         } else {
-            removeManagedObject((UnkClass_805764CC*)getInstance(), (void*)self->unk4);
+            removeManagedObject((UnkClass_805764CC*)getInstance(), (void*)effect->unk4);
         }
-        self->unk4 = 0;
-        self->unk8 = 0;
+        effect->unk4 = 0;
+        effect->unk8 = 0;
     }
 }
 
@@ -92,34 +92,30 @@ void cf::CChainEffect::releaseEffect(CfObjectEff* eff) {
     unk8 = 0;
 }
 
-void chainUnlinkOnOwnerMatch(cf::CChainEffect* self, u32 obj) {
-    if (self->unk4 == 0) {
+void chainUnlinkOnOwnerMatch(cf::CChainEffect* effect, u32 obj) {
+    if (effect->unk4 == 0) {
         return;
     }
-    if (self->unk8 == 0) {
+    if (effect->unk8 == 0) {
         return;
     }
-    if (*(u32*)(self->unk8) != obj) {
+    if (*(u32*)(effect->unk8) != obj) {
         return;
     }
-    chainBindEffectLink(self, 0, 0, 0, 0, 0);
+    chainBindEffectLink(effect, 0, 0, 0, 0, 0);
 }
 
-void chainTeardownLinkClear(cf::CChainEffect* self) {
-    chainBindEffectLink(self, 0, 0, 0, 0, 0);
-    self->unk4 = 0;
-    self->unk8 = 0;
+void chainTeardownLinkClear(cf::CChainEffect* effect) {
+    chainBindEffectLink(effect, 0, 0, 0, 0, 0);
+    effect->unk4 = 0;
+    effect->unk8 = 0;
 }
 
-// Word view of the link head cleared by chainClearTwoWords (+0x04/+0x08).
-struct ChainClearWords {
-    u8 _pad00[4];
-    u32 word04;
-    u32 word08;
-};
-void chainClearTwoWords(void* self) {
-    ((ChainClearWords*)self)->word04 = 0;
-    ((ChainClearWords*)self)->word08 = 0;
+// Clear the two link words (+0x04/+0x08) of the effect linkage object.
+// Callers pass a cf::CChainEffect (retail signature is void*).
+void chainClearTwoWords(void* effect) {
+    ((cf::CChainEffect*)effect)->unk4 = 0;
+    ((cf::CChainEffect*)effect)->unk8 = 0;
 }
 
 // Scan the manager's circular object list and bind-remove every object matching

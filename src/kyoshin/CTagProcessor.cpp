@@ -1369,7 +1369,7 @@ finish:
 }
 
 // same-TU body like this would otherwise be folded into the call site.
-extern "C" void copyVEC2(float *dst, const float *src) {
+void copyVEC2(float *dst, const float *src) {
     dst[0] = src[0];
     dst[1] = src[1];
 }
@@ -1397,8 +1397,8 @@ const wchar_t** getContextStrPtr(u8* self) { return (const wchar_t**)(self + 0x4
 // Pane-list iterator dereference: the out-of-line copy of
 // nw4r::lyt::Pane::PaneList::Iterator::operator->() (GetPointerFromNode's
 // LinkList.h:573 assert, node - 4). The callers still hand it a raw iterator.
-void* TagCtxGetNodeHeader(void* self) {
-    return static_cast<nw4r::lyt::Pane::PaneList::Iterator*>(self)->operator->();
+void* TagCtxGetNodeHeader(void* iter) {
+    return static_cast<nw4r::lyt::Pane::PaneList::Iterator*>(iter)->operator->();
 }
 
 
@@ -1410,9 +1410,9 @@ int TagProcCompareIds(const void* a, const void* b) {
     return *(const u32*)b != *(const u32*)a;
 }
 
-extern "C" void* TagCtxAdvanceHead(void* self, int a) {
-    void* p = *(void**)self;
-    *(u32*)self = *(u32*)p;
+void* TagCtxAdvanceHead(void* iter, int a) {
+    void* p = *(void**)iter;
+    *(u32*)iter = *(u32*)p;
     return p;
 }
 
@@ -1596,7 +1596,7 @@ void TagProcRenderPage(CTagProcMsg* msg, nw4r::lyt::TextBox* a, nw4r::lyt::TextB
 // The y-transform and clamp must be written with the constants INLINE (no
 // f32 temps): named temps shift MWCC's FPR birth order and swap c34/c30
 // between f2/f3 (6 reg_swap).
-void TagProcCalcPageLayout(void* unused, nw4r::lyt::TextBox* msg, nw4r::lyt::Pane* out) {
+void TagProcCalcPageLayout(void* tagProc, nw4r::lyt::TextBox* msg, nw4r::lyt::Pane* out) {
     wchar_t buf[0x400];
     f32 xy[2];
     wcscpy(buf, msg->GetStringBuffer());

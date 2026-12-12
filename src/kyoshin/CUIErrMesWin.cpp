@@ -25,10 +25,9 @@
 // All three keep C linkage so call-site relocs emit the retail unmangled names.
 // (memberized: ErrWin_UpdateSub_515C -> CErrMesSub::Win_UpdateSub; declaration moved into class CErrMesSub)
 // (memberized: ErrWin_ClearAllLists_58A4 -> CErrMesSub::Win_ClearAllLists; declaration moved into class CErrMesSub)
-__declspec(noinline) void ErrWin_PlayVoice_5254(CErrMesSub* self,
+__declspec(noinline) void ErrWin_PlayVoice_5254(CErrMesSub* sub,
                                                     CErrMesObjView* player,
                                                     void* candidate, void* d80);
-
 // ErrWin_PickOwnerRand_5AC8 is defined later in this TU; forward-declared so ErrWin_PlayBattleVoice_5970
 // (defined before it) can call it. C linkage: the retail symbol is the
 // unmangled global name ErrWin_PickOwnerRand_5AC8.
@@ -38,12 +37,12 @@ int ErrWin_PickOwnerRand_5AC8(CErrMesOwner* a, CErrMesOwner* b, CErrMesOwner* c)
 // embedded sub-object to func_802B5148. Defined BEFORE func_802B5148's body so
 // MWCC keeps the call out-of-line (retail emits `bl func_802B5148`; placing it
 // after the stub definition would inline the empty stub away).
-void ErrWin_ResetRecord_4B84(CErrMesEntry* self) {
+void ErrWin_ResetRecord_4B84(CErrMesEntry* entry) {
     cf::CfGameManager::lookupEffectForResource(0, 0, 0);
-    self->field_0 = 0;
-    self->field_4 = 0;
-    self->field_8 = 0;
-    func_802B5148(&self->sub);
+    entry->field_0 = 0;
+    entry->field_4 = 0;
+    entry->field_8 = 0;
+    func_802B5148(&entry->sub);
 }
 
 // Dispatch the window-state ptmf table (lbl_eu_8053AEB0, indexed by the state
@@ -93,61 +92,61 @@ CUIErrMesWin* ErrWin_Create(CProcess* parent, u32 scene, u16 msgId, u8 kind) {
     return (CUIErrMesWin*)lbl_eu_80664C28;
 }
 
-void ErrWin_SetState1_4EF4(CUIErrMesWin* self) { self->field_0x9C = 1; }
+void ErrWin_SetState1_4EF4(CUIErrMesWin* win) { win->field_0x9C = 1; }
 
 // ErrWin_MarkReady_4F00 (us-802b7970) - once the embedded CSysWin is ready, mark the
 // window state byte as "ready" (2).
-void ErrWin_MarkReady_4F00(CUIErrMesWin* self) {
-    if (self->mSysWin.isReady()) {
-        self->field_0x9C = 2;
+void ErrWin_MarkReady_4F00(CUIErrMesWin* win) {
+    if (win->mSysWin.isReady()) {
+        win->field_0x9C = 2;
     }
 }
 
 // ErrWin_LoadText_4F40 (us-802b79b0) - load the error message text for field_0x9E
 // from the string pool, hand it to the embedded CSysWin with the window kind
 // from field_0xA0, open it and advance the state byte to 3.
-void ErrWin_LoadText_4F40(CUIErrMesWin* self) {
-    char* msg = BdatTouchStringCell(lbl_eu_805135E0, lbl_eu_805135E0 + 0xb, self->field_0x9E);
-    self->mSysWin.setKindContent(reinterpret_cast<char*>(msg), 0);
-    self->mSysWin.applyKind(self->field_0xA0);
-    self->mSysWin.openPhase1();
-    self->field_0x9C = 3;
+void ErrWin_LoadText_4F40(CUIErrMesWin* win) {
+    char* msg = BdatTouchStringCell(lbl_eu_805135E0, lbl_eu_805135E0 + 0xb, win->field_0x9E);
+    win->mSysWin.setKindContent(reinterpret_cast<char*>(msg), 0);
+    win->mSysWin.applyKind(win->field_0xA0);
+    win->mSysWin.openPhase1();
+    win->field_0x9C = 3;
 }
 
 // ErrWin_MarkActive4_4FA8 (us-802b7a18) - once the embedded CSysWin is active, mark the
 // window state byte as "active" (4).
-void ErrWin_MarkActive4_4FA8(CUIErrMesWin* self) {
-    if (self->mSysWin.isActive()) {
-        self->field_0x9C = 4;
+void ErrWin_MarkActive4_4FA8(CUIErrMesWin* win) {
+    if (win->mSysWin.isActive()) {
+        win->field_0x9C = 4;
     }
 }
 
 // ErrWin_OnConfirm_4FE8 (us-802b7a58) - on a confirm press (A on Wii pads / X on the
 // classic controller mask when isClassicController reports classic), close the
 // embedded CSysWin and advance the state byte to 5.
-void ErrWin_OnConfirm_4FE8(CUIErrMesWin* self) {
+void ErrWin_OnConfirm_4FE8(CUIErrMesWin* win) {
     CPad* pad = cf::CfGameManager::getCurrentPad();
     // Classic-controller button bit is 0x200000 (retail lis r3, 0x20).
     if (pad->mPressedButtonFlags & (cf::CfGameManager::isClassicController(-1) ? 0x200000 : 0x10)) {
-        self->mSysWin.advancePhase3();
-        self->field_0x9C = 5;
+        win->mSysWin.advancePhase3();
+        win->field_0x9C = 5;
     }
 }
 
-void ErrWin_MarkActive6_5054(CUIErrMesWin* self) {
-    if (self->mSysWin.isActive()) {
-        self->field_0x9C = 6;
+void ErrWin_MarkActive6_5054(CUIErrMesWin* win) {
+    if (win->mSysWin.isActive()) {
+        win->field_0x9C = 6;
     }
 }
 
 // CProcess::mIsRemove is the +0x39 byte this retail helper sets.
-void ErrWin_SetFlag39_5094(CProcess* self) { self->SetRemove(); }
+void ErrWin_SetFlag39_5094(CProcess* proc) { proc->SetRemove(); }
 
 // func_802B5148 (us-802b7bb8) - if the sub-object's active flag is set, run its
 // update (ErrWin_ClearAllLists_58A4); otherwise do nothing.
-void func_802B5148(CErrMesSub* self) {
-    if (self->field_0 != 0) {
-        self->Win_ClearAllLists();
+void func_802B5148(CErrMesSub* sub) {
+    if (sub->field_0 != 0) {
+        sub->Win_ClearAllLists();
     }
 }
 
@@ -195,10 +194,9 @@ void CErrMesSub::Win_UpdateSub(int flag) {
 
 // ErrWin_PlayVoice_5254 (us-802b7cc4) - play the error-message voice. Stub (matched in
 // a separate session); noinline keeps ErrWin_UpdateSub_515C's call a direct bl.
-__declspec(noinline) void ErrWin_PlayVoice_5254(CErrMesSub* self,
+__declspec(noinline) void ErrWin_PlayVoice_5254(CErrMesSub* sub,
                                                     CErrMesObjView* player,
                                                     void* candidate, void* d80) {}
-
 // ErrWin_ClearAllLists_58A4 (us-802b8314) - clear the active flag on every live record in
 // the voice/actor list, the gimmick list and the enemy list, then clear this
 // sub-object's own active flag. The actor-list items point at the embedded
@@ -306,36 +304,36 @@ template<> void CTTask<CUIErrMesWin>::Draw() {
 }
 // func_802B48A0 (us-802b7310) - reset an error-message record, then hand the
 // embedded sub-object to func_802B5148.
-void func_802B48A0(CErrMesEntry* self) {
-    self->field_0 = 0;
-    self->field_4 = 0;
-    self->field_8 = 0;
-    func_802B5148(&self->sub);
+void func_802B48A0(CErrMesEntry* entry) {
+    entry->field_0 = 0;
+    entry->field_4 = 0;
+    entry->field_8 = 0;
+    func_802B5148(&entry->sub);
 }
 
 // func_802B48B8 (us-802b7328) - forward the record's sub-object to
 // ErrWin_UpdateSub_515C, passing 1 if the record is marked active (byte 8) in state 2
 // (word 4), else 0.
-void func_802B48B8(CErrMesEntry* self) {
+void func_802B48B8(CErrMesEntry* entry) {
     int flag = 0;
-    if (self->field_8 != 0 && self->field_4 == 2) {
+    if (entry->field_8 != 0 && entry->field_4 == 2) {
         flag = 1;
     }
-    self->sub.Win_UpdateSub(flag);
+    entry->sub.Win_UpdateSub(flag);
 }
 // ErrWin_RegEntryS1_48E4 (us-802b7354) - (re)register an error-message entry against
 // `owner`: keep the record untouched when it is already registered for the
 // same owner word; otherwise store the owner word, mark the record active and
 // snapshot the battle-active bit. On a fresh registration dispatch 0x29 (or
 // 0x24 when battle is not active) with the owner's +0x3E9C sub-object.
-void ErrWin_RegEntryS1_48E4(CErrMesEntry* self, CErrMesOwner* owner) {
+void ErrWin_RegEntryS1_48E4(CErrMesEntry* entry, CErrMesOwner* owner) {
     int flag;
-    if (self->field_4 == 1 && self->field_0 == owner->field_0x3F10) {
+    if (entry->field_4 == 1 && entry->field_0 == owner->field_0x3F10) {
         flag = 0;
     } else {
-        self->field_0 = owner->field_0x3F10;
-        self->field_4 = 1;
-        self->field_8 = (u8)((owner->field_0x3F00 >> 1) & 1);
+        entry->field_0 = owner->field_0x3F10;
+        entry->field_4 = 1;
+        entry->field_8 = (u8)((owner->field_0x3F00 >> 1) & 1);
         flag = 1;
     }
     if (flag != 0) {
@@ -358,14 +356,14 @@ void ErrWin_RegEntryS1_48E4(CErrMesEntry* self, CErrMesOwner* owner) {
 // registration, snapshot the battle-active bit and dispatch 0x27 (or 0x11
 // when the actor's battle counter is below 4) with the owner's +0x3E9C
 // sub-object.
-void ErrWin_RegEntryS2_4968(CErrMesEntry* self, CErrMesOwner* owner) {
+void ErrWin_RegEntryS2_4968(CErrMesEntry* entry, CErrMesOwner* owner) {
     int flag;
-    if (self->field_4 == 2 && self->field_0 == owner->field_0x3F10) {
+    if (entry->field_4 == 2 && entry->field_0 == owner->field_0x3F10) {
         flag = 0;
     } else {
-        self->field_0 = owner->field_0x3F10;
-        self->field_4 = 2;
-        self->field_8 = (u8)((owner->field_0x3F00 >> 1) & 1);
+        entry->field_0 = owner->field_0x3F10;
+        entry->field_4 = 2;
+        entry->field_8 = (u8)((owner->field_0x3F00 >> 1) & 1);
         flag = 1;
     }
     if (flag != 0) {
@@ -399,14 +397,14 @@ void ErrWin_RegEntryS2_4968(CErrMesEntry* self, CErrMesOwner* owner) {
 // registration, snapshot the battle-active bit; when battle is active dispatch
 // 0x28 (or 0x12 when the actor's battle counter is below 4) with the owner's
 // +0x3E9C sub-object, otherwise dispatch 0x25.
-void ErrWin_RegEntryS3_4A68(CErrMesEntry* self, CErrMesOwner* owner) {
+void ErrWin_RegEntryS3_4A68(CErrMesEntry* entry, CErrMesOwner* owner) {
     int flag;
-    if (self->field_4 == 3 && self->field_0 == owner->field_0x3F10) {
+    if (entry->field_4 == 3 && entry->field_0 == owner->field_0x3F10) {
         flag = 0;
     } else {
-        self->field_0 = owner->field_0x3F10;
-        self->field_4 = 3;
-        self->field_8 = (u8)((owner->field_0x3F00 >> 1) & 1);
+        entry->field_0 = owner->field_0x3F10;
+        entry->field_4 = 3;
+        entry->field_8 = (u8)((owner->field_0x3F00 >> 1) & 1);
         flag = 1;
     }
     if (flag != 0) {

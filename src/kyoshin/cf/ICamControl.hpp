@@ -94,14 +94,14 @@ public:
 } // namespace cf
 
 // Pad-type dispatcher (kyoshin/cf/ICamControl.cpp): the active controller's
-// camera-control instance, and helpers forwarding the controller id (self)
-// through its virtual slots.
+// camera-control instance, and helpers forwarding the controller id
+// (padId, passed as void* by retail callers) through its virtual slots.
 cf::ICamControl* initCamControlInstances();
-int camPadPress12(void* self);
-int camPadBit4Reg(void* self);
-int camPadBit5Reg(void* self);
-int camPadIsHeld2(void* self);
-int camPadIsHeld3(void* self);
-int camPadIsHeld0(void* self);
-int camPadIsHeld1(void* self);
-int camPadLngHld11(void* self);
+int camPadPress12(void* padId);
+int camPadBit4Reg(void* padId);
+int camPadBit5Reg(void* padId);
+int camPadIsHeld2(void* padId);
+int camPadIsHeld3(void* padId);
+int camPadIsHeld0(void* padId);
+int camPadIsHeld1(void* padId);
+int camPadLngHld11(void* padId);

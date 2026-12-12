@@ -33,7 +33,7 @@ public:
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
 
-    static CMenuKizunaTalkList* create(CProcess* self, CProcess* parent);
+    static CMenuKizunaTalkList* create(CProcess* registParent, CProcess* parent);
 
     static CMenuKizunaTalkList* sInstance;
 

@@ -49,11 +49,11 @@ extern "C" void startAnimDual(void*);
 // Forward decls for the state-gate probes defined below.
 // Retail symbols are unmangled C-ABI globals; extern "C" keeps the call-site
 // relocs on the retail names (same precedent as trackGroundAt below).
-bool probeStandGnd(cf::CActParamAnimGame* self);
-bool snapActorDown(cf::CActParamAnimGame* self);
-bool probeGroundAt(cf::CActParamAnimGame* self);
-bool refineHitNorm(cf::CActParamAnimGame* self);
-bool probeWallPair(cf::CActParamAnimGame* self);
+bool probeStandGnd(cf::CActParamAnimGame* actor);
+bool snapActorDown(cf::CActParamAnimGame* actor);
+bool probeGroundAt(cf::CActParamAnimGame* actor);
+bool refineHitNorm(cf::CActParamAnimGame* actor);
+bool probeWallPair(cf::CActParamAnimGame* actor);
 
 void cf::CActParamAnimGame::resetAnimGame() {
     CActParamAnim::initAnimState();
@@ -79,18 +79,18 @@ void cf::CActParamAnimGame::resetAnimGame() {
 // Stubs for retail C-linkage functions that func_8005D2C4 tail-calls;
 // extern "C" so the call-site reloc keeps the retail unmangled name (same precedent as runBattleMove in this file).
 // trackGroundAt is defined below (after the collision-query typedefs).
-void trackGroundAt(cf::CActParamAnimGame* self);
+void trackGroundAt(cf::CActParamAnimGame* actor);
 
 // Forward decls for applyFallMove below (C-linkage retail names; most are
 // also declared in the shared block further down).
 extern "C" {
-void addAnimHeight(CActParamAnim* self, f32 amount);
-void shiftAnimPos(CActParamAnim* self);
-void mulAnimHeight(CActParamAnim* self, f32 param);
-void clampAnimMove(CActParamAnim* self);
+void addAnimHeight(CActParamAnim* anim, f32 amount);
+void shiftAnimPos(CActParamAnim* anim);
+void mulAnimHeight(CActParamAnim* anim, f32 param);
+void clampAnimMove(CActParamAnim* anim);
 void steerAnimHead(void*);
-void setActiveBit(CActParamAnim* self, u32 param);
-void stopAnimMove(CActParamAnim* self);
+void setActiveBit(CActParamAnim* anim, u32 param);
+void stopAnimMove(CActParamAnim* anim);
 
 }
 
@@ -202,15 +202,15 @@ f32 PSVECMag(const Vec*);
 
 
 void setAnimPosVec(void*, const ml::CVec3*);
-void addAnimHeight(CActParamAnim* self, f32 amount);
-void shiftAnimPos(CActParamAnim* self);
-void mulAnimHeight(CActParamAnim* self, f32 param);
-void clampAnimMove(CActParamAnim* self);
+void addAnimHeight(CActParamAnim* anim, f32 amount);
+void shiftAnimPos(CActParamAnim* anim);
+void mulAnimHeight(CActParamAnim* anim, f32 param);
+void clampAnimMove(CActParamAnim* anim);
 void steerAnimHead(void*);
-void setActiveBit(CActParamAnim* self, u32 param);
-int isSpeedBelow(CActParamAnim* self);
-void stopAnimMove(CActParamAnim* self);
-f32 getAnimWalkKmh(CActParamAnim* self);
+void setActiveBit(CActParamAnim* anim, u32 param);
+int isSpeedBelow(CActParamAnim* anim);
+void stopAnimMove(CActParamAnim* anim);
+f32 getAnimWalkKmh(CActParamAnim* anim);
 f32 getAnimMinSpeed();
 u32 ScnRes_SegQueryForward_E348(const void* a1, const void* a2, u32 a3, u32 a4, u32 a5);
 u32 ScnRes_EntryFlagThunk_E5A4(u32, u32);
@@ -223,7 +223,7 @@ void* ScnRes_GetEntryPtr_E50C(u32);
 extern "C" void scnImN4DynStop(void*, void*);
 int ColiResolveNodeMove(void*, ml::CVec3*, ml::CVec3*, ml::CVec3*);
 int Coli_WalkReport(void*, ml::CVec3*, ml::CVec3*, ml::CVec3*, ml::CVec3*);
-void setAnimHeight(CActParamAnim* self, f32 val);
+void setAnimHeight(CActParamAnim* anim, f32 val);
 void ScnRes_XCrossCbThunk_E628(int);
 extern "C" void* getGimmickListHead__Q22cf13CfGameManagerFv(void);
 void ColiSetAxisBlockInverse(void*, const ml::CVec3*);
@@ -635,9 +635,9 @@ shared:
 
 // Sets flag bits on the actor object: 0x160 in the +0xC word and bit 0 in
 // the +0x4EC word (retail: two independent read-modify-write pairs).
-void AnimGame_SetStateFlags(cf::CActParamAnimGame* self) {
-    self->field0C |= 0x160;
-    self->field4EC |= 1;
+void AnimGame_SetStateFlags(cf::CActParamAnimGame* actor) {
+    actor->field0C |= 0x160;
+    actor->field4EC |= 1;
 }
 
 void runBattleMove(void* selfV) {
@@ -2187,10 +2187,10 @@ void cf::CActParamAnimGame::aimAtActorPos() {
 // +0x4E8 (tail call; retail keeps no stack frame). Real virtual dispatch
 // (CfObject_setMoveHeadAngle) so MWCC emits the r12 vtable load.
 void cf::CActParamAnimGame::syncYawToLink() {
-    cf::CActParamAnimGame* self = reinterpret_cast<cf::CActParamAnimGame*>(this);
-    cf::CfObject* region = (cf::CfObject*)self->field4E8;
+    cf::CActParamAnimGame* game = reinterpret_cast<cf::CActParamAnimGame*>(this);
+    cf::CfObject* region = (cf::CfObject*)game->field4E8;
     if (region == 0) return;
-    f32 value = self->field444;
+    f32 value = game->field444;
     region->CfObject_setMoveHeadAngle(value);
 }
 

@@ -19,7 +19,7 @@
 // Segment-query helpers imported from the sibling coli unit (stubs there).
 extern "C" void ColiInitPointSpec(void*, const void*, int);
 extern "C" void ColiCopyPointPair(void*, const void*);
-extern "C" int ColiQueryNodePoint(const void*, const void*, const void*);
+extern "C" int ColiQueryNodePoint(const void*, const void*, u32);
 extern "C" void ColiInitPointRadius(void*, const Vec*, void*, f32);
 extern "C" void ColiMakeAabbRadius(void*, const Vec*, f32);
 extern "C" int ColiProcessSegmentPair(const CColiQueryNode*, const void*, int);
@@ -155,13 +155,13 @@ CTaskColiManager::~CTaskColiManager() {
 // mHead (+0x5C), next (+0x9C), prev (+0xA0), swept-distance (+0xA4) and
 // status flags (+0xA8) are the fields these helpers touch.
 
-// Append `node` to the back of the list owned by `self`, conditioning it with
+// Append `node` to the back of the list owned by `manager`, conditioning it with
 // ColiSetMoveEnableFlag first. If the node is already present it is left untouched.
 // Newly-linked nodes have their forward link cleared and their swept-distance
 // accumulator (+0xA4) reset to zero.
-extern "C" void ColiListAppend(CTaskColiManager* self, CColiQueryNode* node) {
+extern "C" void ColiListAppend(CTaskColiManager* manager, CColiQueryNode* node) {
     ColiSetMoveEnableFlag(node, 1);
-    CColiQueryNode* cur = self->mHead;
+    CColiQueryNode* cur = manager->mHead;
     if (cur != 0) {
         CColiQueryNode* tail = cur;
         while (cur != 0) {
@@ -174,18 +174,18 @@ extern "C" void ColiListAppend(CTaskColiManager* self, CColiQueryNode* node) {
         node->next = 0;
         node->f_a4 = 0.0f;
     } else {
-        self->mHead = node;
+        manager->mHead = node;
         node->next = 0;
         node->prev = 0;
         node->f_a4 = 0.0f;
     }
 }
 
-// Remove `findNode` from the list owned by `self`, relinking neighbours and
+// Remove `findNode` from the list owned by `manager`, relinking neighbours and
 // fixing the head when the removed node was the head. Goto-shaped to match
 // the retail control flow: pre-check on the head value, entry jump to the
 // tail condition, and the found path falling out to the common epilogue.
-extern "C" void Coli_ListRemoveNode(CTaskColiManager* self, CColiQueryNode* findNode) {
+extern "C" void Coli_ListRemoveNode(CTaskColiManager* manager, CColiQueryNode* findNode) {
     ColiSetMoveEnableFlag(findNode, 0);
     // Declared at function top so the allocator colours prev/next before the
     // loop variable: retail keeps cur in r4 with prev/next sharing r3.
@@ -193,9 +193,9 @@ extern "C" void Coli_ListRemoveNode(CTaskColiManager* self, CColiQueryNode* find
     CColiQueryNode* next;
     CColiQueryNode* cur;
     // `head` stays loop-invariant (r0) for the final branch's comparison;
-    // the middle branches re-read self->head because the relink stores may
+    // the middle branches re-read manager->head because the relink stores may
     // alias it. `cur` is assigned after the pre-check like retail.
-    CColiQueryNode* head = self->mHead;
+    CColiQueryNode* head = manager->mHead;
     if (head == 0) goto done;
     cur = head;
     goto cond;
@@ -206,15 +206,15 @@ body:
         if (prev != 0) {
             prev->next = next;
             if (next != 0) next->prev = prev;
-            if (self->mHead == findNode) self->mHead = prev;
+            if (manager->mHead == findNode) manager->mHead = prev;
             goto done;
         }
         if (next != 0) {
             next->prev = 0;
-            if (self->mHead == findNode) self->mHead = next;
+            if (manager->mHead == findNode) manager->mHead = next;
             goto done;
         }
-        if (head == findNode) self->mHead = 0;
+        if (head == findNode) manager->mHead = 0;
         goto done;
     }
 advance:
@@ -266,7 +266,7 @@ void CTaskColiManager::Draw() {
     // Empty override - no draw-time work required.
 }
 
-extern "C" int Coli_WalkQuery(CTaskColiManager* self, CColiQueryNode* owner, const Vec* a,
+extern "C" int Coli_WalkQuery(CTaskColiManager* manager, CColiQueryNode* owner, const Vec* a,
                   u32 mask, int arg, int isFirst, f32 val) {
     // val survives every helper call in an FP saved register.
     const f32 v = val;
@@ -307,12 +307,12 @@ extern "C" int Coli_WalkQuery(CTaskColiManager* self, CColiQueryNode* owner, con
         vs->bbMin[2] = zero;
         vs->bbMax[0] = zero;
         vs->bbMax[1] = zero;
-        self->mAabbMin[0] = zero;
-        self->mAabbMin[1] = zero;
-        self->mAabbMin[2] = zero;
-        self->mAabbMax[0] = zero;
-        self->mAabbMax[1] = zero;
-        self->mAabbMax[2] = zero;
+        manager->mAabbMin[0] = zero;
+        manager->mAabbMin[1] = zero;
+        manager->mAabbMin[2] = zero;
+        manager->mAabbMax[0] = zero;
+        manager->mAabbMax[1] = zero;
+        manager->mAabbMax[2] = zero;
     }
 
     char seg[0x318];
@@ -360,9 +360,9 @@ extern "C" int Coli_WalkQuery(CTaskColiManager* self, CColiQueryNode* owner, con
         if (sColiWalkState.flag != 0) {
             // Word copies of the accumulated AABB via the pipelined
             // two-word struct-copy expansion (y stored before x, trailing z).
-            *(CColiPairCopy*)&self->mAabbMin[0] =
+            *(CColiPairCopy*)&manager->mAabbMin[0] =
                 *(const CColiPairCopy*)&sColiWalkState.bbMin[0];
-            *(CColiPairCopy*)&self->mAabbMax[0] =
+            *(CColiPairCopy*)&manager->mAabbMax[0] =
                 *(const CColiPairCopy*)&sColiWalkState.bbMax[0];
             return 1;
         }
@@ -375,7 +375,7 @@ extern "C" int Coli_WalkQuery(CTaskColiManager* self, CColiQueryNode* owner, con
 
 // Walk the segment query: reject degenerate (equal) vectors, otherwise run
 // the segment build + node query and expand the result AABB.
-extern "C" int ColiQuerySegment(CTaskColiManager* self, const Vec* a, const Vec* b,
+extern "C" int ColiQuerySegment(CTaskColiManager* manager, const Vec* a, const Vec* b,
                    u32 filter, int isFirst) {
     // Materialized boolean: retail keeps the && chain result in a temp
     // (li r0,0 / li r0,1 / cmpwi r0,0) instead of short-circuiting straight
@@ -410,12 +410,12 @@ extern "C" int ColiQuerySegment(CTaskColiManager* self, const Vec* a, const Vec*
         st->bbMin[2] = zero;
         st->bbMax[0] = zero;
         st->bbMax[1] = zero;
-        self->mAabbMin[0] = zero;
-        self->mAabbMin[1] = zero;
-        self->mAabbMin[2] = zero;
-        self->mAabbMax[0] = zero;
-        self->mAabbMax[1] = zero;
-        self->mAabbMax[2] = zero;
+        manager->mAabbMin[0] = zero;
+        manager->mAabbMin[1] = zero;
+        manager->mAabbMin[2] = zero;
+        manager->mAabbMax[0] = zero;
+        manager->mAabbMax[1] = zero;
+        manager->mAabbMax[2] = zero;
     }
 
     char seg[0x318];
@@ -424,7 +424,7 @@ extern "C" int ColiQuerySegment(CTaskColiManager* self, const Vec* a, const Vec*
     int found = 0;
     ColiMakeAabbMinMax(query, a, b);
 
-    CColiQueryNode* n = self->mHead;
+    CColiQueryNode* n = manager->mHead;
     while (n != 0) {
         if (!(filter & n->filter)) {
             if (ColiTestAabbContains(query, n) != 0 &&
@@ -442,7 +442,7 @@ extern "C" int ColiQuerySegment(CTaskColiManager* self, const Vec* a, const Vec*
         // pipelined pair (load x/y, store y/x) plus a trailing z word.
         const CColiSrcVec* smin =
             (const CColiSrcVec*)&sColiWalkState.bbMin[0];
-        CColiSrcVec* dmin = (CColiSrcVec*)&self->mAabbMin[0];
+        CColiSrcVec* dmin = (CColiSrcVec*)&manager->mAabbMin[0];
         u32 mlo = smin->x;
         u32 mhi = smin->y;
         dmin->y = mhi;
@@ -450,7 +450,7 @@ extern "C" int ColiQuerySegment(CTaskColiManager* self, const Vec* a, const Vec*
         dmin->z = smin->z;
         const CColiSrcVec* smax =
             (const CColiSrcVec*)&sColiWalkState.bbMax[0];
-        CColiSrcVec* dmax = (CColiSrcVec*)&self->mAabbMax[0];
+        CColiSrcVec* dmax = (CColiSrcVec*)&manager->mAabbMax[0];
         u32 xlo = smax->x;
         u32 xhi = smax->y;
         dmax->y = xhi;
@@ -461,7 +461,7 @@ extern "C" int ColiQuerySegment(CTaskColiManager* self, const Vec* a, const Vec*
     return found;
 }
 
-extern "C" int ColiWalkSegment(CTaskColiManager* self, CColiQueryNode* owner, const Vec* a,
+extern "C" int ColiWalkSegment(CTaskColiManager* manager, CColiQueryNode* owner, const Vec* a,
                   const Vec* b, u32 mask, int arg, int isFirst) {
     // Distinct web for `b`: retail materializes it into a callee-saved
     // register at entry (it must survive the first helper call).
@@ -500,12 +500,12 @@ extern "C" int ColiWalkSegment(CTaskColiManager* self, CColiQueryNode* owner, co
         vs->bbMin[2] = zero;
         vs->bbMax[0] = zero;
         vs->bbMax[1] = zero;
-        self->mAabbMin[0] = zero;
-        self->mAabbMin[1] = zero;
-        self->mAabbMin[2] = zero;
-        self->mAabbMax[0] = zero;
-        self->mAabbMax[1] = zero;
-        self->mAabbMax[2] = zero;
+        manager->mAabbMin[0] = zero;
+        manager->mAabbMin[1] = zero;
+        manager->mAabbMin[2] = zero;
+        manager->mAabbMax[0] = zero;
+        manager->mAabbMax[1] = zero;
+        manager->mAabbMax[2] = zero;
     }
 
     char seg[0x318];
@@ -557,7 +557,7 @@ extern "C" int ColiWalkSegment(CTaskColiManager* self, CColiQueryNode* owner, co
     {
         const CColiSrcVec* smin =
             (const CColiSrcVec*)&sColiWalkState.bbMin[0];
-        CColiSrcVec* dmin = (CColiSrcVec*)&self->mAabbMin[0];
+        CColiSrcVec* dmin = (CColiSrcVec*)&manager->mAabbMin[0];
         u32 mlo = smin->x;
         u32 mhi = smin->y;
         dmin->y = mhi;
@@ -567,7 +567,7 @@ extern "C" int ColiWalkSegment(CTaskColiManager* self, CColiQueryNode* owner, co
     {
         const CColiSrcVec* smax =
             (const CColiSrcVec*)&sColiWalkState.bbMax[0];
-        CColiSrcVec* dmax = (CColiSrcVec*)&self->mAabbMax[0];
+        CColiSrcVec* dmax = (CColiSrcVec*)&manager->mAabbMax[0];
         u32 xlo = smax->x;
         u32 xhi = smax->y;
         dmax->y = xhi;
@@ -583,13 +583,13 @@ struct CColiSeg {
     Vec b; //0xC
 };
 
-// Sweep a query segment over the node list: walk forward from self->next
+// Sweep a query segment over the node list: walk forward from owner->next
 // while the segment start is past each node's max bound, then backward from
-// self->prev while the segment end is before each node's min bound. A node
+// owner->prev while the segment end is before each node's min bound. A node
 // that survives the filter/bounds/level checks and both query tests wins.
-extern "C" int Coli_SweepSegNodes(u32 unused, CColiQueryNode* self, const CColiSeg* src,
-                  u32 mask, void* arg) {
-    if (!(self->flags & 4) || !(self->flags & 2)) return 0;
+extern "C" int Coli_SweepSegNodes(u32 unused, CColiQueryNode* owner, const CColiSeg* src,
+                  u32 mask, u32 flag) {
+    if (!(owner->flags & 4) || !(owner->flags & 2)) return 0;
 
     u8 big[0x320];
     Vec query[2];
@@ -597,23 +597,23 @@ extern "C" int Coli_SweepSegNodes(u32 unused, CColiQueryNode* self, const CColiS
     ColiInitPointSpec(big, src, 0);
     ColiCopyPointPair(query, src);
 
-    for (CColiQueryNode* n = self->next; n != 0; n = n->next) {
+    for (CColiQueryNode* n = owner->next; n != 0; n = n->next) {
         if (mask & n->filter) continue;
         // Only nodes whose max bound is at/below the segment start qualify.
         if (query[0].x >= n->maxX) {
-            if ((int)self->level > (int)n->level) continue;
+            if ((int)owner->level > (int)n->level) continue;
             if (ColiTestAabbContains((const void*)query, n) == 0) continue;
-            if (ColiQueryNodePoint(n, big, arg) == 0) continue;
+            if (ColiQueryNodePoint(n, big, flag) == 0) continue;
             return 1;
         }
     }
 
-    for (CColiQueryNode* n = self->prev; n != 0; n = n->prev) {
+    for (CColiQueryNode* n = owner->prev; n != 0; n = n->prev) {
         if (mask & n->filter) continue;
         if (query[1].x <= n->minX) {
-            if ((int)self->level > (int)n->level) continue;
+            if ((int)owner->level > (int)n->level) continue;
             if (ColiTestAabbContains((const void*)query, n) == 0) continue;
-            if (ColiQueryNodePoint(n, big, arg) == 0) continue;
+            if (ColiQueryNodePoint(n, big, flag) == 0) continue;
             return 1;
         }
         // Sweep stop: past the node's tail, abandon the search (falls out of
@@ -628,12 +628,12 @@ extern "C" int Coli_SweepSegNodes(u32 unused, CColiQueryNode* self, const CColiS
 // (equal) vectors, then run the shared segment query over the node list and
 // report the accumulated AABB through out1 (min) / out2 (max).
 // ---------------------------------------------------------------------------
-extern "C" int Coli_WalkReport(CTaskColiManager* self, Vec* out1, Vec* out2,
+extern "C" int Coli_WalkReport(CTaskColiManager* manager, Vec* out1, Vec* out2,
                   Vec* a, Vec* b) {
     // Single-exit shape: every zero path breaks to one shared return block
     // (retail merges all li r3,0 sites), success falls out of the block.
     // Nested guards with one shared zero exit (retail's single li r3,0).
-    if (self->mFlags & 2) {
+    if (manager->mFlags & 2) {
         // Materialized boolean:
         // (li r0,0 / li r0,1 / cmpwi r0,0) instead of short-circuiting.
         int eq = a->x == b->x && a->y == b->y && a->z == b->z;
@@ -669,7 +669,7 @@ extern "C" int Coli_WalkReport(CTaskColiManager* self, Vec* out1, Vec* out2,
     ColiInitSegment(seg, a, b, st);
     ColiMakeAabbMinMax(query, a, b);
 
-    for (CColiQueryNode* n = self->mHead; n != 0; n = n->next) {
+    for (CColiQueryNode* n = manager->mHead; n != 0; n = n->next) {
         if (n->flags & 0x2000) {
             if (ColiTestAabbContains(query, n) != 0) {
                 ColiProcessSegmentSelect(n, seg, 1);

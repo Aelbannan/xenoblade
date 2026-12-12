@@ -83,9 +83,9 @@ void CSimpleEveTalkWin::Init() {
         texName = "mf00_com00_btn30_anim00.tpl";
     else
         texName = "mf00_com00_btn00_anim00.tpl";
-    void* tex = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, texName, 0);
+    TPLPalette* tex = (TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, texName, 0);
     if (tex != 0) {
-        PaneSetTexPaletteByName(mLayout, (const char*)"pic_cursor00", (TPLPalette*)tex);
+        PaneSetTexPaletteByName(mLayout, (const char*)"pic_cursor00", tex);
     }
 
     if (mField68 != 0) {
@@ -156,9 +156,10 @@ void CSimpleEveTalkWin::Move() {
         // Intro animation finished: play the message voice, then cross-fade
         // to the cursor animation set and enter the advance state.
         if (advanceAnimTransform(field_8C, 1.0f) != 0) {
-            void* src = findObjectById(mField68);
+            CSimpleTalkFields* src = reinterpret_cast<CSimpleTalkFields*>(
+                findObjectById(mField68));
             if (src != 0) {
-                reinterpret_cast<CSimpleTalkFields*>(src)->voice98->play(1, 0);
+                src->voice98->play(1, 0);
             }
             mLayout->SetAnimationEnable(field_94, 0);
             mLayout->SetAnimationEnable(field_8C, 0);
@@ -318,9 +319,9 @@ void eveTalkWinSetReuseText(CSimpleEveTalkWin* owner,
         texName = "mf00_com00_btn30_anim00.tpl";
     else
         texName = "mf00_com00_btn00_anim00.tpl";
-    void* tex = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, texName, 0);
+    TPLPalette* tex = (TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, texName, 0);
     if (tex != 0) {
-        PaneSetTexPaletteByName(owner->mLayout, (const char*)"pic_cursor00", (TPLPalette*)tex);
+        PaneSetTexPaletteByName(owner->mLayout, (const char*)"pic_cursor00", tex);
     }
 
     if (owner->mField68 != 0) {
@@ -334,9 +335,10 @@ void eveTalkWinSetReuseText(CSimpleEveTalkWin* owner,
         LayoutSetTextBoxFmtValue(owner->mLayout, "txt_name_l", msgText, 0);
         LayoutSetTextBoxFmtValue(owner->mLayout, "txt_name_o", msgText, 0);
         LayoutSetTextBoxFmtValue(owner->mLayout, "txt_name_u", msgText, 0);
-        void* src = findObjectById(owner->mField68);
+        CSimpleTalkFields* src = reinterpret_cast<CSimpleTalkFields*>(
+            findObjectById(owner->mField68));
         if (src != 0) {
-            reinterpret_cast<CSimpleTalkFields*>(src)->voice98->play(1, 0);
+            src->voice98->play(1, 0);
         }
     } else {
         // No talk source: leave the name fields empty.
@@ -377,9 +379,9 @@ void eveTalkWinSetReuseText(CSimpleEveTalkWin* owner,
 // Message-advance step (window state 2): re-fetch the message text box, ask
 // the tag processor which page action the confirm button triggered and run it
 // (4 = select accepted, 2 = page animation, 0/1/3 = page/close logic).
-void eveTalkWinAdvancePage(CSimpleEveTalkWin* self) {
+void eveTalkWinAdvancePage(CSimpleEveTalkWin* owner) {
     nw4r::lyt::Pane* pane =
-        self->mLayout->GetRootPane()->FindPaneByName("txt_mes",
+        owner->mLayout->GetRootPane()->FindPaneByName("txt_mes",
                                                       1);
     CPad* pad = cf::CfGameManager::getCurrentPad();
 
@@ -394,69 +396,71 @@ void eveTalkWinAdvancePage(CSimpleEveTalkWin* self) {
 
     int state;
     if (confirmBtn != 0)
-        state = TagProcPumpSEMessage(self->field_88, pane);
+        state = TagProcPumpSEMessage(owner->field_88, pane);
     else
-        state = TagProcStepSEMessage(self->field_88, pane);
+        state = TagProcStepSEMessage(owner->field_88, pane);
 
     if (state == 4) {
         // Selection accepted: play the confirm voice.
-        TagProcStartMessage(self->field_88, pane);
-        void* src = findObjectById(self->mField68);
+        TagProcStartMessage(owner->field_88, pane);
+        CSimpleTalkFields* src = reinterpret_cast<CSimpleTalkFields*>(
+            findObjectById(owner->mField68));
         if (src != 0) {
-            reinterpret_cast<CSimpleTalkFields*>(src)->voice98->play(1, 0);
+            src->voice98->play(1, 0);
         }
     } else if (state == 2) {
         // Page transition animations (4 -> 5 -> 6 -> 7 -> 4 loop).
-        switch (self->field_AE) {
+        switch (owner->field_AE) {
         case 4:
-            self->mLayout->SetAnimationEnable(self->field_8C, 0);
-            self->mLayout->SetAnimationEnable(self->field_94, 0);
-            self->mLayout->SetAnimationEnable(self->field_90, 1);
-            self->field_90->SetFrame(0.0f);
-            self->field_AE = 5;
+            owner->mLayout->SetAnimationEnable(owner->field_8C, 0);
+            owner->mLayout->SetAnimationEnable(owner->field_94, 0);
+            owner->mLayout->SetAnimationEnable(owner->field_90, 1);
+            owner->field_90->SetFrame(0.0f);
+            owner->field_AE = 5;
             break;
         case 5:
-            if (advanceAnimTransform(self->field_90, 1.0f) != 0) {
-                self->mLayout->SetAnimationEnable(self->field_8C, 0);
-                self->mLayout->SetAnimationEnable(self->field_90, 0);
-                self->mLayout->SetAnimationEnable(self->field_94, 1);
-                self->field_94->SetFrame(0.0f);
-                self->field_AE = 6;
+            if (advanceAnimTransform(owner->field_90, 1.0f) != 0) {
+                owner->mLayout->SetAnimationEnable(owner->field_8C, 0);
+                owner->mLayout->SetAnimationEnable(owner->field_90, 0);
+                owner->mLayout->SetAnimationEnable(owner->field_94, 1);
+                owner->field_94->SetFrame(0.0f);
+                owner->field_AE = 6;
             }
             break;
         case 6:
-            advanceAnimTransform(self->field_94, 1.0f);
+            advanceAnimTransform(owner->field_94, 1.0f);
             break;
         case 7:
-            if (AnimRewindFrame(self->field_90, 1.0f) != 0) {
-                self->mLayout->SetAnimationEnable(self->field_8C, 0);
-                self->mLayout->SetAnimationEnable(self->field_94, 0);
-                self->mLayout->SetAnimationEnable(self->field_90, 1);
-                self->field_90->SetFrame(0.0f);
-                self->field_AE = 4;
+            if (AnimRewindFrame(owner->field_90, 1.0f) != 0) {
+                owner->mLayout->SetAnimationEnable(owner->field_8C, 0);
+                owner->mLayout->SetAnimationEnable(owner->field_94, 0);
+                owner->mLayout->SetAnimationEnable(owner->field_90, 1);
+                owner->field_90->SetFrame(0.0f);
+                owner->field_AE = 4;
             }
             break;
         }
-    } else if (state == 0 || self->mField65 != 0 || self->mField66 != 0) {
+    } else if (state == 0 || owner->mField65 != 0 || owner->mField66 != 0) {
         // Page advance: stop the current voice, switch to the next page's
         // animation set and let the window close when the page ends.
-        void* src = findObjectById(self->mField68);
+        CSimpleTalkFields* src = reinterpret_cast<CSimpleTalkFields*>(
+            findObjectById(owner->mField68));
         if (src != 0) {
-            reinterpret_cast<CSimpleTalkFields*>(src)->voice98->play(0, 0);
+            src->voice98->play(0, 0);
         }
-        self->mLayout->SetAnimationEnable(self->field_94, 0);
-        self->mLayout->SetAnimationEnable(self->field_90, 0);
-        self->mLayout->SetAnimationEnable(self->field_8C, 1);
-        self->field_AD = 3;
+        owner->mLayout->SetAnimationEnable(owner->field_94, 0);
+        owner->mLayout->SetAnimationEnable(owner->field_90, 0);
+        owner->mLayout->SetAnimationEnable(owner->field_8C, 1);
+        owner->field_AD = 3;
     } else {
         // Still waiting on the page: re-arm the cursor (state 1) or close the
         // window (state 3). The redundant mField65 re-check is retail shape.
         if (state == 1) {
-            if (self->mField65 == 0) {
-                self->mField65 = 1;
+            if (owner->mField65 == 0) {
+                owner->mField65 = 1;
             }
         } else if (state == 3) {
-            self->mField67 = 0;
+            owner->mField67 = 0;
         }
     }
 }

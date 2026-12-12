@@ -42,27 +42,27 @@ cf::CfTFile::CfTFile() {
 
 // Cancel the active file (if any), wipe the payload and reset the file-event
 // flag word down to its top nibble.
-void CfTFile_CancelResetNibble(CfTFile* self) {
-    if (self->mFile != 0) {
-        CDeviceFile::cancel(self->mFile);
-        self->mFile = 0;
-        memset(&self->mData, 0, sizeof(cf::CfTFileData));
+void CfTFile_CancelResetNibble(CfTFile* file) {
+    if (file->mFile != 0) {
+        CDeviceFile::cancel(file->mFile);
+        file->mFile = 0;
+        memset(&file->mData, 0, sizeof(cf::CfTFileData));
     }
-    self->mField830 = 0;
+    file->mField830 = 0;
     // Top-nibble mask keeps only bits 28-31 of the flag word (wrap-form
     // rlwinm encoding, matching the retail instruction).
-    self->mField82C = DECOMP_PPC_RLWINM(self->mField82C, 0, 31, 28);
+    file->mField82C = DECOMP_PPC_RLWINM(file->mField82C, 0, 31, 28);
 }
 
 // Cancel the active file (if any), wipe the payload and reset the counters.
-void CfTFile_CancelResetFull(CfTFile* self) {
-    if (self->mFile != 0) {
-        CDeviceFile::cancel(self->mFile);
-        self->mFile = 0;
-        memset(&self->mData, 0, sizeof(cf::CfTFileData));
+void CfTFile_CancelResetFull(CfTFile* file) {
+    if (file->mFile != 0) {
+        CDeviceFile::cancel(file->mFile);
+        file->mFile = 0;
+        memset(&file->mData, 0, sizeof(cf::CfTFileData));
     }
-    self->mField830 = 0;
-    self->mField82C = 0;
+    file->mField830 = 0;
+    file->mField82C = 0;
 }
 
 // Copy the payload block and the current-entry counter from src.
@@ -79,18 +79,18 @@ void CfTFile_CopyPayload(CfTFile* dst, CfTFile* src) {
 // the static format string otherwise), then opens the common archive through
 // the device layer. Returns 1 on success (token recorded in mField830), 0 on
 // failure (flag word gets its bit 2 set).
-int CfTFile_LoadEventArchive(CfTFile* self, u32 param) {
-    if (self->mField830 == param) {
+int CfTFile_LoadEventArchive(CfTFile* file, u32 param) {
+    if (file->mField830 == param) {
         return 1;
     }
-    if (self->mFile != 0) {
-        CDeviceFile::cancel(self->mFile);
-        self->mFile = 0;
-        memset(&self->mData, 0, sizeof(cf::CfTFileData));
+    if (file->mFile != 0) {
+        CDeviceFile::cancel(file->mFile);
+        file->mFile = 0;
+        memset(&file->mData, 0, sizeof(cf::CfTFileData));
     }
-    self->mField830 = 0;
+    file->mField830 = 0;
     // Clear the completed/error flags (bits 1-2) of the event flag word.
-    self->mField82C &= ~6;
+    file->mField82C &= ~6;
 
     // Decode the token's upper fields; the format path consumes them as
     // varargs, while the token formatter takes its own hard-coded flags.
@@ -105,31 +105,31 @@ int CfTFile_LoadEventArchive(CfTFile* self, u32 param) {
     }
 
     if (CDeviceFile::getFileSize(buf.mString, 1) < 0) {
-        self->mField82C |= 4;
+        file->mField82C |= 4;
         return 0;
     }
 
-    memset(&self->mPad004, 0, sizeof(self->mPad004));
-    self->mFile = CDeviceFile::readCommonArchiveFile(
-        (mtl::ALLOC_HANDLE)(u32)self->mDataAligned, buf.mString,
-        (IWorkEvent*)self, 0, 0);
-    CDeviceFile::tryUpdateJobPriority(self->mFile, 3);
-    if (self->mFile == 0) {
-        self->mField82C |= 4;
+    memset(&file->mPad004, 0, sizeof(file->mPad004));
+    file->mFile = CDeviceFile::readCommonArchiveFile(
+        (mtl::ALLOC_HANDLE)(u32)file->mDataAligned, buf.mString,
+        (IWorkEvent*)file, 0, 0);
+    CDeviceFile::tryUpdateJobPriority(file->mFile, 3);
+    if (file->mFile == 0) {
+        file->mField82C |= 4;
         return 0;
     }
-    self->mField830 = param;
+    file->mField830 = param;
     return 1;
 }
 
-u32 CfTFile_TestField828(u8* self) {
-    u32 x = (u32)((CfTFile*)self)->mFile;
+u32 CfTFile_TestField828(u8* fileBytes) {
+    u32 x = (u32)((CfTFile*)fileBytes)->mFile;
     return !(0 - x);
 }
 
 // First non-null entry of the mData+0x400 file-event section.
-cf::CfTFileEntry* CfTFile_FirstEntry3(CfTFile* self) {
-    cf::CfTFileData* data = &self->mData;
+cf::CfTFileEntry* CfTFile_FirstEntry3(CfTFile* file) {
+    cf::CfTFileData* data = &file->mData;
     if (data != 0) {
         u16 count = data->mCount3;
         for (int i = 0; i < count; i++) {
@@ -177,12 +177,12 @@ static inline cf::CfTFileEntry* findEventEntry(cf::CfTFileData* data, int key) {
     return 0;
 }
 
-cf::CfTFileEntry* CfTFile_FindEntryByKey(CfTFile* self, int key) {
+cf::CfTFileEntry* CfTFile_FindEntryByKey(CfTFile* file, int key) {
     union {
         cf::CfTFileData* p;
         u32 w;
     } tables;
-    tables.p = &self->mData;
+    tables.p = &file->mData;
     return findEventEntry(tables.p, key);
 }
 
@@ -471,8 +471,8 @@ u32 CfT_FrameTimerGet() {
     return gCfTFrameTimerRaw[0];
 }
 
-void CfT_FrameTimerSet(u32* self) {
-    gCfTFrameTimerRaw[0] = *self;
+void CfT_FrameTimerSet(u32* value) {
+    gCfTFrameTimerRaw[0] = *value;
 }
 
 // Reset the file-event state: clear the shared counters/flags and restart the

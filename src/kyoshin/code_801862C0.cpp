@@ -37,8 +37,8 @@ void* ArtsSelect_GetContainer(void) {
    (id, ptr) each) and the fast-path cache pair at 0x1700/0x1704. Returns no value.
    Note: tbl/bucket declared before i/j pins register colors (bucket=r6,
    counter=r7). */
-void ArtsSelect_Clear(void* p) {
-    CArtsSelectContainer* tbl = (CArtsSelectContainer*)p;
+void ArtsSelect_Clear(void* container) {
+    CArtsSelectContainer* tbl = (CArtsSelectContainer*)container;
     CArtsSelectBucket* bucket = tbl->buckets;
     int i;
     int j;
@@ -70,10 +70,10 @@ void* ArtsSelect_Insert(void* self, void* src) {
 }
 
 void* ArtsSelect_CacheEntry(void* dst, void* src) {
-    const u8* srcBytes = static_cast<const u8*>(src);
-    u32 id = *reinterpret_cast<const u32*>(srcBytes + 0x74);
-    *(u32*)((u8*)dst + 0x1700) = id;
-    *(u32*)((u8*)dst + 0x1704) = reinterpret_cast<u32>(src);
+    CArtsSelectContainer* container = static_cast<CArtsSelectContainer*>(dst);
+    u32 id = static_cast<CArtsSelectSrc*>(src)->id;
+    container->field_1700 = id;
+    container->field_1704 = reinterpret_cast<u32>(src);
     return reinterpret_cast<void*>(id);
 }
 
@@ -123,14 +123,14 @@ extern "C" void* __ct__80186578(void* self){
 // its cached object; otherwise search bucket (id % 16); a miss falls back to
 // findObjectById(id).
 void* ArtsSelect_Lookup(void* pObj, int slot) {
-    CArtsSelectContainer* self = (CArtsSelectContainer*)pObj;
-    if (self->field_1700 == slot) {
-        return (void*)self->field_1704;
+    CArtsSelectContainer* tbl = (CArtsSelectContainer*)pObj;
+    if (tbl->field_1700 == slot) {
+        return (void*)tbl->field_1704;
     }
     for (int j = 0; j < 46; j++) {
-        CArtsSelectSlot* e = &self->buckets[slot % 16].slots[j];
+        CArtsSelectSlot* e = &tbl->buckets[slot % 16].slots[j];
         if (e->unk00 == slot) {
-            return (void*)self->buckets[slot % 16].slots[j].unk04;
+            return (void*)tbl->buckets[slot % 16].slots[j].unk04;
         }
     }
     void* r = findObjectById(slot);
@@ -178,9 +178,9 @@ extern "C" void* __dt__801865C4(void* self, int flags) {
 // armed slot: run the check helper (lookupWorkAtAddr) and, when it passes, the
 // free helper (gmFileObject); both the slot pointer and the slot's halfword
 // flag at +0x100 are cleared on the armed path only.
-void ArtsSelect_FreeSlots(u8* self) {
-    void** p = (void**)self;
-    u16* f = (u16*)self;
+void ArtsSelect_FreeSlots(u8* slotBase) {
+    void** p = (void**)slotBase;
+    u16* f = (u16*)slotBase;
     s32 i;
     // Retail clears the flag only when the slot was armed (the ptr==0 branch
     // skips both stores).
@@ -282,7 +282,7 @@ void ArtsSelect_SpawnRow(MapProxy** objects, int row) {
    (getResourceFromTable); otherwise a second counter (getQueuedFileEventCount) must fall in
    either the [c4,c5] or [c6,c7] window (a zero upper bound disables a
    window). Returns 1 when any applicable window contains the counter. */
-int ArtsSelect_CheckAvail(void* p, s32 row, const char* c1, const char* c2,
+int ArtsSelect_CheckAvail(void* object, s32 row, const char* c1, const char* c2,
                   const char* c3, const char* c4, const char* c5,
                   const char* c6, const char* c7) {
     void* bdat;
@@ -324,23 +324,23 @@ int ArtsSelect_CheckAvail(void* p, s32 row, const char* c1, const char* c2,
     return 0;
 }
 
-// ArtsSelect_GetEntry: look up entry `p` in the arts-select container's entry
+// ArtsSelect_GetEntry: look up entry `id` in the arts-select container's entry
 // array, restricted to the bdat table's valid row range
 // [rowBase, rowBase + rowCount). Returns NULL when the container singleton,
 // the requested index, or the slot itself is absent.
-void* ArtsSelect_GetEntry(int p) {
+void* ArtsSelect_GetEntry(int id) {
     void* bdat;
     void** entries;
     int rowBase;
     int rowCount;
     int i;
-    if (lbl_eu_806642D0 != 0 && p != 0) {
+    if (lbl_eu_806642D0 != 0 && id != 0) {
         bdat = ::cf::CfBdat::spCurMapObjListFileData;
         rowBase = (int)Bdat_GetRowBase_B41C(bdat);
         rowCount = (int)Bdat_GetMaxRow_B1EC(bdat) + rowBase;
         entries = (void**)lbl_eu_806642D0;
         for (i = rowBase; i < rowCount; i++) {
-            if (entries[i] != NULL && i == p) {
+            if (entries[i] != NULL && i == id) {
                 return entries[i];
             }
         }
@@ -354,7 +354,7 @@ void* ArtsSelect_GetEntry(int p) {
 // 0x10000000 is set AND the argument is non-zero, else 0. The container
 // pointer is re-read from the singleton each iteration (retail reloads it;
 // the virtual call may mutate it).
-void ArtsSelect_NotifyAll(void* p) {
+void ArtsSelect_NotifyAll(void* context) {
     if (lbl_eu_806642D0 != 0) {
         s32 i;
         for (i = 0; i < 64; i++) {
@@ -370,7 +370,7 @@ void ArtsSelect_NotifyAll(void* p) {
             }
             int armed = 0;
             u32 flag6C = reinterpret_cast<ArtsWidgetView*>(widget)->field_6C;
-            if ((flag6C & 0x10000000) != 0 && p != NULL) {
+            if ((flag6C & 0x10000000) != 0 && context != NULL) {
                 armed = 1;
             }
             notifier->vfunc88(armed);

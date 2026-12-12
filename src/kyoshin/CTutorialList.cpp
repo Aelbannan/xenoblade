@@ -626,7 +626,7 @@ bool CTutorialList::OnFileEvent(CEventFile* event) {
         Class_8045F858 regionHost(&mRegion);
 
         // getData() reads and clears the handle's buffer pointer.
-        void* fileData = mFileHandle0->getData();
+        u8* fileData = static_cast<u8*>(mFileHandle0->getData());
         mtl::MemManager::setMemInitFlag(false);
 
         mAccessor = CLibLayout::createArcResourceAccessor();
@@ -660,7 +660,7 @@ bool CTutorialList::OnFileEvent(CEventFile* event) {
         CTutorialMsgObj* obj =
             (CTutorialMsgObj*)CUICfManager_getArcResourceAccessor()->GetResource(0x74696d67, texName, 0);
         if (obj != 0) {
-            PaneSetTexPaletteByName(mLayout, (const char*)((void*)"pic_soatbtn"), (TPLPalette*)obj);
+            PaneSetTexPaletteByName(mLayout, "pic_soatbtn", (TPLPalette*)obj);
             // Row/col counts are lhz-loaded before the pane lookup; the
             // u16->f32 stores expand to MWCC's 0x4330-magic int-to-double
             // sequence against the .sdata2 pool constant.
@@ -690,7 +690,7 @@ bool CTutorialList::OnFileEvent(CEventFile* event) {
     }
     if (mFileHandle1 == event->mFileHandle) {
         // Shared archive hit: release its buffered data into the BDAT layer.
-        void* data2 = mFileHandle1->getData();
+        u8* data2 = static_cast<u8*>(mFileHandle1->getData());
         CBdat::setBdatEntry(4, data2);
         Bdat_GetTable_AA34();
         sTutorialListBdatData = getFP("MNU_ttrl");
@@ -705,13 +705,13 @@ bool CTutorialList::OnFileEvent(CEventFile* event) {
 // voice-idle virtual (CActorParam_isBattleLocked, +0x2BC), the battle-state mapping and a 0xA0
 // handle-buffer allocation, then play voice 0xDD2 through the embedded
 // +0x3E9C sub-object. Always returns 0.
-extern "C" int TutorialList_PlayTutorialVoice(CVoiceHandle* self) {
-    if ((self->field_0x3F00 & 0x2) == 0) return 0;
-    if (((cf::CActorParam*)self)->CActorParam_isBattleLocked() != 0) return 0;
-    if (HpVoice_MapSubState((CVoiceHandle*)self) != 5) return 0;
+extern "C" int TutorialList_PlayTutorialVoice(CVoiceHandle* handle) {
+    if ((handle->field_0x3F00 & 0x2) == 0) return 0;
+    if (((cf::CActorParam*)handle)->CActorParam_isBattleLocked() != 0) return 0;
+    if (HpVoice_MapSubState(handle) != 5) return 0;
     if (CCharVoiceMan_DispatchById(0xa0, 1) == 0) return 0;
-    cf::CCharVoice* voice = (cf::CCharVoice*)self;
-    if (self != 0) voice = &self->voice;
+    cf::CCharVoice* voice = (cf::CCharVoice*)handle;
+    if (handle != 0) voice = &handle->voice;
     RequestVoicePlayback(voice, 0xdd2, 0xa0);
     return 0;
 }

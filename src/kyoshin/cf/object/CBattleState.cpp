@@ -549,9 +549,6 @@ kind_done:
         u32* s;
         u32 a;
         u32 b;
-        void* clearPtr;
-        int clearVal;
-        int clearLen;
         int trip;
         int g;
         cf::CBattleStateEntryArray* v;
@@ -1869,20 +1866,20 @@ cf::CBattleStateEntry* cf::CBattleState::CBattleState_findTopStatusEntry(u32 id)
     }
     return 0;
 }
-// matchBattleStatusEntry: r3 = self, r4 = id, r5 = a, r6 = b, r7 = c. Scans the
-// 0x68 status slots at self+0x8 (stride 0x34) for the first slot whose
+// matchBattleStatusEntry: r3 = battleState, r4 = id, r5 = a, r6 = b, r7 = c. Scans the
+// 0x68 status slots at battleState+0x8 (stride 0x34) for the first slot whose
 // unk0C == id, unk00 == a, unk04 == b and (c == 0 || unk08 == c); returns
 // &slot or 0. ids >= 0x12f return 0. Retail keeps an mtctr/bdnz loop
 // (26 groups x 4 entries) with a running entry index recomputed via
 // mulli/add/addi on success.
-cf::CBattleStateEntry* matchBattleStatusEntry(void* self, u32 id, u32 a, u32 b, u32 c) {
+cf::CBattleStateEntry* matchBattleStatusEntry(void* battleState, u32 id, u32 a, u32 b, u32 c) {
     unsigned int i;
 
     if (id >= 0x12f) {
         return 0;
     }
 
-    cf::CBattleStateEntryArray* v = (cf::CBattleStateEntryArray*)self;
+    cf::CBattleStateEntryArray* v = (cf::CBattleStateEntryArray*)battleState;
     for (i = 0; i < 0x68; i++) {
         if (v->entries[i].unk0C == id && v->entries[i].unk00 == a && v->entries[i].unk04 == b && (c == 0 || v->entries[i].unk08 == c)) {
             return &v->entries[i];

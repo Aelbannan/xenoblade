@@ -52,7 +52,7 @@ cf::CCharEffect::CCharEffect() {
 // -1) and latches flag 4 when the manager's resource token is a 4/7/1/1..6 one.
 // The params stay untyped (shared C import decl in CfObjectImplPc.hpp); typed
 // locals reorder the callee-saved registers, so each use casts.
-extern "C" void CharEffInit(void* effect, void* manager, void* battleObj) {
+void CharEffInit(void* effect, void* manager, void* battleObj) {
     static_cast<CCharEffect*>(effect)->mManager = manager;
     static_cast<CCharEffect*>(effect)->mBattleObj = static_cast<cf::CCharEffectBattleObj*>(battleObj);
     gmScene->getAllocHandle();
@@ -82,9 +82,9 @@ extern "C" void CharEffInit(void* effect, void* manager, void* battleObj) {
 // dispatch goes through the cf::CfObject base (heterogeneous dynamic
 // types share this slot; the former CCharEffectSlot::v158 pad is folded
 // onto it, same offset and arity).
-void CharEffSetPointEnabled(CCharEffect* self, u32 param) {
+void CharEffSetPointEnabled(CCharEffect* effect, u32 param) {
     for (u32 i = 0; i < 0x2c; i++) {
-        cf::CfObject* obj = (cf::CfObject*)self->mSlots[i + 1];
+        cf::CfObject* obj = (cf::CfObject*)effect->mSlots[i + 1];
         if (obj != NULL) {
             obj->setPointEnabled((int)param);
         }
@@ -102,9 +102,9 @@ void CharEffSetPointEnabled(CCharEffect* self, u32 param) {
 // 4-slot walk (same shape as CharEffSetSlotFloat) is kept by the retail
 // build, so it is kept here too. Slots are re-read from the array for the
 // flag update (retail reloads the pointer after the back-pointer store).
-void CharEffDetachAllSlots(CCharEffect* self) {
-    void** p = self->mSlots;
-    void** t = self->mSlots2;
+void CharEffDetachAllSlots(CCharEffect* effect) {
+    void** p = effect->mSlots;
+    void** t = effect->mSlots2;
     for (u32 i = 0; i < 0x21; i += 3) {
         for (u32 k = 0; k < 4; k++) {
             CCharEffectSlot* s = (CCharEffectSlot*)p[k + 1];
@@ -118,7 +118,7 @@ void CharEffDetachAllSlots(CCharEffect* self) {
         p += 4;
         t += 4;
     }
-    void** q = self->mSlotList2;
+    void** q = effect->mSlotList2;
     for (u32 i = 0; i < 0x6; i += 3) {
         for (u32 k = 0; k < 4; k++) {
             CCharEffectSlot* s = (CCharEffectSlot*)q[k];
@@ -138,18 +138,18 @@ void CharEffDetachAllSlots(CCharEffect* self) {
 // cleared, and unless the slot's removal-guard byte (+0xB4) is set (or the
 // index is above 9) the matching bit is set in the 0x2A8/0x2BC word. Falls
 // back to the 8-entry list at 0x2CC.
-void CharEffRemoveSlot(CCharEffect* self, CCharEffectSlot* p) {
+void CharEffRemoveSlot(CCharEffect* effect, CCharEffectSlot* p) {
     p->field_B0 = NULL;
     for (u32 i = 0; i < 0x2c; i++) {
-        if (self->mSlots[i + 1] == p) {
+        if (effect->mSlots[i + 1] == p) {
             u32 bit = 1u << i;
-            u32* dst = &self->mField2A8;
+            u32* dst = &effect->mField2A8;
             if (i >= 0x20) {
                 bit = 1u << (i - 0x20);
-                dst = &self->mField2BC;
+                dst = &effect->mField2BC;
             }
-            self->mSlots[i + 1] = NULL;
-            self->mSlots2[i] = NULL;
+            effect->mSlots[i + 1] = NULL;
+            effect->mSlots2[i] = NULL;
             if (p->field_B4 != 0) return;
             if (i > 9) return;
             *dst |= bit;
@@ -157,8 +157,8 @@ void CharEffRemoveSlot(CCharEffect* self, CCharEffectSlot* p) {
         }
     }
     for (u32 i = 0; i < 8; i++) {
-        if (self->mSlotList2[i] == p) {
-            self->mSlotList2[i] = NULL;
+        if (effect->mSlotList2[i] == p) {
+            effect->mSlotList2[i] = NULL;
             return;
         }
     }
@@ -169,16 +169,16 @@ void CharEffRemoveSlot(CCharEffect* self, CCharEffectSlot* p) {
 // (0x2B0/0x2B4 or 0x2C4/0x2C8), defaulting a NULL value to
 // lbl_eu_80664228. Also stores the per-slot u16/u8 data and latches
 // mFlags bit 1.
-void CharEffRegisterSlot(CCharEffect* self, u32 idx, CCharEffectSlot* value, s16 a, u16 b, u8 c) {
+void CharEffRegisterSlot(CCharEffect* effect, u32 idx, CCharEffectSlot* value, s16 a, u16 b, u8 c) {
     u32 bit = 1u << idx;
-    u32* dstOr = &self->mField2AC;
-    u32* dstClr1 = &self->mField2B0;
-    u32* dstClr2 = &self->mField2B4;
+    u32* dstOr = &effect->mField2AC;
+    u32* dstClr1 = &effect->mField2B0;
+    u32* dstClr2 = &effect->mField2B4;
     if (idx >= 0x20) {
         bit = 1u << (idx - 0x20);
-        dstOr = &self->mField2C0;
-        dstClr1 = &self->mField2C4;
-        dstClr2 = &self->mField2C8;
+        dstOr = &effect->mField2C0;
+        dstClr1 = &effect->mField2C4;
+        dstClr2 = &effect->mField2C8;
     }
     *dstOr |= bit;
     *dstClr1 &= ~bit;
@@ -186,43 +186,43 @@ void CharEffRegisterSlot(CCharEffect* self, u32 idx, CCharEffectSlot* value, s16
     if (value == NULL) {
         value = (CCharEffectSlot*)lbl_eu_80664228;
     }
-    self->mSlots2[idx] = value;
-    self->mField_164[idx] = a;
-    self->mField_214[idx] = b;
-    self->mField_26E[idx] = c;
-    self->mFlags |= 2;
+    effect->mSlots2[idx] = value;
+    effect->mField_164[idx] = a;
+    effect->mField_214[idx] = b;
+    effect->mField_26E[idx] = c;
+    effect->mFlags |= 2;
 }
 
 // CharEffSetSlotBit: set one bit of the effect bitmap. Bits 0-31 live in the
 // word at 0x2B4, bits 32+ in the word at 0x2C8; mFlags bit1 is latched.
-void CharEffSetSlotBit(CCharEffect* self, u32 idx) {
+void CharEffSetSlotBit(CCharEffect* effect, u32 idx) {
     u32 bit = 1u << idx;
-    u32* dst = &self->mField2B4;
+    u32* dst = &effect->mField2B4;
     if (idx >= 0x20) {
         idx -= 0x20;
         bit = 1u << idx;
-        dst = &self->mField2C8;
+        dst = &effect->mField2C8;
     }
     *dst |= bit;
-    self->mFlags |= 2;
+    effect->mFlags |= 2;
 }
 
 // CharEffMoveBit: clear a bit in one word and set it in another. For
 // idx < 32 the clear/set words are at 0x2AC/0x2B0, for idx >= 32 at
 // 0x2C0/0x2C4; mFlags bit1 is latched.
-void CharEffMoveBit(CCharEffect* self, u32 idx) {
+void CharEffMoveBit(CCharEffect* effect, u32 idx) {
     u32 bit = 1u << idx;
-    u32* set = &self->mField2B0;
-    u32* clr = &self->mField2AC;
+    u32* set = &effect->mField2B0;
+    u32* clr = &effect->mField2AC;
     if (idx >= 0x20) {
         idx -= 0x20;
         bit = 1u << idx;
-        set = &self->mField2C4;
-        clr = &self->mField2C0;
+        set = &effect->mField2C4;
+        clr = &effect->mField2C0;
     }
     *clr &= ~bit;
     *set |= bit;
-    self->mFlags |= 2;
+    effect->mFlags |= 2;
 }
 
 // CharEffReleaseSlots0A10: release the effect slots 0x0A..0x10. For each index the
@@ -231,68 +231,68 @@ void CharEffMoveBit(CCharEffect* self, u32 idx) {
 // two s16 tables, 0 for the third and the u8 table), and the five bitmap
 // words (0x2A4/0x2B4/0x2A8/0x2AC/0x2B0 or the 0x2B8/0x2C8/0x2BC/0x2C0/
 // 0x2C4 mirror set) have the bit cleared.
-void CharEffReleaseSlots0A10(CCharEffect* self) {
+void CharEffReleaseSlots0A10(CCharEffect* effect) {
     for (u32 idx = 0xa; idx < 0x11; idx++) {
         u32 bit = 1u << idx;
-        u32* w2 = &self->mField2B4;
-        u32* w1 = &self->mField2A4;
-        u32* w3 = &self->mField2A8;
-        u32* w4 = &self->mField2AC;
-        u32* w5 = &self->mField2B0;
+        u32* w2 = &effect->mField2B4;
+        u32* w1 = &effect->mField2A4;
+        u32* w3 = &effect->mField2A8;
+        u32* w4 = &effect->mField2AC;
+        u32* w5 = &effect->mField2B0;
         if (idx >= 0x20) {
             bit = 1u << (idx - 0x20);
-            w1 = &self->mField2B8;
-            w2 = &self->mField2C8;
-            w3 = &self->mField2BC;
-            w4 = &self->mField2C0;
-            w5 = &self->mField2C4;
+            w1 = &effect->mField2B8;
+            w2 = &effect->mField2C8;
+            w3 = &effect->mField2BC;
+            w4 = &effect->mField2C0;
+            w5 = &effect->mField2C4;
         }
-        CCharEffectSlot* slot = (CCharEffectSlot*)self->mSlots[idx + 1];
+        CCharEffectSlot* slot = (CCharEffectSlot*)effect->mSlots[idx + 1];
         if (slot != NULL) {
-            ((CCharEffectSlot*)self->mSlots[idx + 1])->field_B0 = NULL;
-            ((CCharEffectSlot*)self->mSlots[idx + 1])->field_68 |= 0x40;
-            self->mSlots[idx + 1] = NULL;
+            ((CCharEffectSlot*)effect->mSlots[idx + 1])->field_B0 = NULL;
+            ((CCharEffectSlot*)effect->mSlots[idx + 1])->field_68 |= 0x40;
+            effect->mSlots[idx + 1] = NULL;
         }
-        self->mSlots2[idx] = NULL;
-        self->mField_1BC[idx] = -1;
-        self->mField_164[idx] = -1;
+        effect->mSlots2[idx] = NULL;
+        effect->mField_1BC[idx] = -1;
+        effect->mField_164[idx] = -1;
         *w1 &= ~bit;
         *w2 &= ~bit;
         *w3 &= ~bit;
         *w4 &= ~bit;
         *w5 &= ~bit;
-        self->mField_214[idx] = 0;
-        self->mField_26E[idx] = 0;
+        effect->mField_214[idx] = 0;
+        effect->mField_26E[idx] = 0;
     }
 }
 
 // CharEffSetSlotFloat: for each of the 11 slot groups (4 slots per 0x10 block)
 // push f1 into each non-NULL slot's sub-object float at +0x4C. The EU build
 // keeps a step-3 trip counter alongside the 4-slot group walk.
-extern "C" void CharEffSetSlotFloat(CCharEffect* self, f32 f1) {
+extern "C" void CharEffSetSlotFloat(CCharEffect* effect, f32 f1) {
     for (u32 i = 0, j = 0; i < 0x21; i += 3, j += 4) {
-        CCharEffectSlot* obj = (CCharEffectSlot*)self->mSlots[j + 1];
+        CCharEffectSlot* obj = (CCharEffectSlot*)effect->mSlots[j + 1];
         if (obj != NULL) {
             CCharEffectSlotSub* sub = (CCharEffectSlotSub*)obj->field_94;
             if (sub != NULL) {
                 sub->field_4C = f1;
             }
         }
-        obj = (CCharEffectSlot*)self->mSlots[j + 2];
+        obj = (CCharEffectSlot*)effect->mSlots[j + 2];
         if (obj != NULL) {
             CCharEffectSlotSub* sub = (CCharEffectSlotSub*)obj->field_94;
             if (sub != NULL) {
                 sub->field_4C = f1;
             }
         }
-        obj = (CCharEffectSlot*)self->mSlots[j + 3];
+        obj = (CCharEffectSlot*)effect->mSlots[j + 3];
         if (obj != NULL) {
             CCharEffectSlotSub* sub = (CCharEffectSlotSub*)obj->field_94;
             if (sub != NULL) {
                 sub->field_4C = f1;
             }
         }
-        obj = (CCharEffectSlot*)self->mSlots[j + 4];
+        obj = (CCharEffectSlot*)effect->mSlots[j + 4];
         if (obj != NULL) {
             CCharEffectSlotSub* sub = (CCharEffectSlotSub*)obj->field_94;
             if (sub != NULL) {
@@ -304,24 +304,24 @@ extern "C" void CharEffSetSlotFloat(CCharEffect* self, f32 f1) {
 
 // CharEffRemoveByPtr: remove p from the 44-slot list (clearing the matching
 // twin entry), else from the 8-slot list at 0x2CC.
-void CharEffRemoveByPtr(CCharEffect* self, void* p) {
+void CharEffRemoveByPtr(CCharEffect* effect, void* p) {
     for (u32 i = 0; i < 0x2c; i++) {
-        if (self->mSlots[i + 1] == p) {
-            self->mSlots[i + 1] = NULL;
-            self->mSlots2[i] = NULL;
+        if (effect->mSlots[i + 1] == p) {
+            effect->mSlots[i + 1] = NULL;
+            effect->mSlots2[i] = NULL;
             return;
         }
     }
     for (u32 i = 0; i < 8; i++) {
-        if (self->mSlotList2[i] == p) {
-            self->mSlotList2[i] = NULL;
+        if (effect->mSlotList2[i] == p) {
+            effect->mSlotList2[i] = NULL;
             return;
         }
     }
 }
 
-bool CharEffIsSlotOccupied(cf::CCharEffect* self, int idx) {
-    return self->mEffects[idx] != 0;
+bool CharEffIsSlotOccupied(cf::CCharEffect* effect, int idx) {
+    return effect->mEffects[idx] != 0;
 }
 
 // CharEffApplyToTarget: apply an effect to a target object. Resolves the effect
@@ -331,32 +331,32 @@ bool CharEffIsSlotOccupied(cf::CCharEffect* self, int idx) {
 // with the flag, and dispatches a per-type handler (byte table
 // sCharEffTypeAction: 1 = copy the data string into the target, 2 = scale
 // the target via CfObject_setObjScale by 0.25f * data->field_2E8).
-void CharEffApplyToTarget(CCharEffect* self, cf::CfObjectEff* eff, u32 type, u32 flags) {
-    CCharEffectData* data = (CCharEffectData*)((CCharEffectMgr*)self->mManager)->field_98;
+void CharEffApplyToTarget(CCharEffect* effect, cf::CfObjectEff* eff, u32 type, u32 flags) {
+    CCharEffectData* data = (CCharEffectData*)((CCharEffectMgr*)effect->mManager)->field_98;
     if (data == NULL) return;
 
-    u8* p = ((CCharEffectMgr*)self->mManager)->field_C4;
+    u8* p = ((CCharEffectMgr*)effect->mManager)->field_C4;
     p += 0x10;
     u32 x = ((flags >> 7) & 1) | hasParamByteVal(p, type & 0xFF);
     bool bitFlag = (x != 0);
-    const char* name = ((CScnItemModel*)((CCharEffectMgr*)self->mManager)->field_98)->getName();
+    const char* name = ((CScnItemModel*)((CCharEffectMgr*)effect->mManager)->field_98)->getName();
     if (strstr(name, lbl_eu_80501E38) != NULL && type == 3) {
         bitFlag = 1;
     }
 
-    bindPartnerO_((cf::CfObjectEff*)eff, (u8*)(CCharEffectMgr*)self->mManager, (u8*)0);
+    bindPartnerO_((cf::CfObjectEff*)eff, (u8*)(CCharEffectMgr*)effect->mManager, (u8*)0);
     eff->setEffLockFg_(bitFlag);
 
     s8 v = sCharEffTypeAction[type];
     if (v == 1) {
-        CCharEffectData* d = (CCharEffectData*)((CCharEffectMgr*)self->mManager)->field_98;
+        CCharEffectData* d = (CCharEffectData*)((CCharEffectMgr*)effect->mManager)->field_98;
         setChild34Sc_(eff, &d->field_304);
     } else if (v == 2) {
-        CCharEffectData* d = (CCharEffectData*)((CCharEffectMgr*)self->mManager)->field_98;
+        CCharEffectData* d = (CCharEffectData*)((CCharEffectMgr*)effect->mManager)->field_98;
         eff->CfObject_setObjScale(0.25f * d->field_2E8);
     }
 
-    setChildF50G_(eff, simGetLeafDist7B0((CScnItemModel*)(((CCharEffectMgr*)self->mManager)->field_98)));
+    setChildF50G_(eff, simGetLeafDist7B0((CScnItemModel*)(((CCharEffectMgr*)effect->mManager)->field_98)));
 }
 
 void CharEffUpdateSlot(){}
@@ -365,10 +365,10 @@ void CharEffUpdateSlot(){}
 // matches the manager's vtable-0xA8 result. Each match clears the slot
 // back-pointer and sub-object id, sets slot flag 0x40, and NULLs the slot
 // pointer. Returns early when no manager is given.
-void CharEffDetachBySubId(CCharEffect* self, CScnItemModel* manager) {
+void CharEffDetachBySubId(CCharEffect* effect, CScnItemModel* manager) {
     u32 id;
     if (manager == NULL) return;
-    void** p = (void**)self;
+    void** p = (void**)effect;
     for (u32 i = 0; i < 0x2c; i++) {
         CCharEffectSlot* slot = (CCharEffectSlot*)p[1];
         if (slot != NULL) {
@@ -404,8 +404,8 @@ int CharEffIsTime4() {
 // CharEffGetBattleActorId: resolve the current actor id from the battle object's
 // sub-object (vtable 0x30) and query its flags via testActorStatus
 // (selector 0x802). Returns 1 when no battle object is present.
-int CharEffGetBattleActorId(CCharEffect* self) {
-    cf::CCharEffectBattleObj* battleObj = self->mBattleObj;
+int CharEffGetBattleActorId(CCharEffect* effect) {
+    cf::CCharEffectBattleObj* battleObj = effect->mBattleObj;
     if (battleObj != NULL) {
         int id = *battleObj->field_04->vf30();
         return testActorStatus(battleObj, &id, 0x802);
@@ -415,8 +415,8 @@ int CharEffGetBattleActorId(CCharEffect* self) {
 
 // CharEffGetActorId803: like CharEffGetBattleActorId but queries selector 0x803 and returns
 // 0 when no battle object is present.
-int CharEffGetActorId803(CCharEffect* self) {
-    cf::CCharEffectBattleObj* battleObj = self->mBattleObj;
+int CharEffGetActorId803(CCharEffect* effect) {
+    cf::CCharEffectBattleObj* battleObj = effect->mBattleObj;
     if (battleObj != NULL) {
         int id = *battleObj->field_04->vf30();
         return testActorStatus(battleObj, &id, 0x803);

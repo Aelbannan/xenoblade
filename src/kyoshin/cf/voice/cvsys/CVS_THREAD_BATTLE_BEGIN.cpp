@@ -87,14 +87,13 @@ CVS_THREAD_BATTLE_BEGIN* CVS_THREAD_BATTLE_BEGIN::create(CVoiceHandle* handle, C
 // (capacity 3), then dispatch to the process virtual when the slot count is
 // non-positive.
 void CVS_THREAD_BATTLE_BEGIN::initSlots() {
-    CVS_THREAD_BATTLE_BEGIN* self = this;
     mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_BATTLE_BEGIN::reinitSlots);
 
-    int cnt = HpVoice_CollectIdle((CVoiceHandle**)&self->field_0x28[0], 3, 0);
+    int cnt = HpVoice_CollectIdle((CVoiceHandle**)&field_0x28[0], 3, 0);
     s16 scnt = (s16)cnt;
-    self->field_0x38 = scnt;
+    field_0x38 = scnt;
     if (scnt > 0) return;
-    self->PlayThreadVoice();
+    PlayThreadVoice();
 }
 
 void CVS_THREAD_BATTLE_BEGIN::reinitSlots(){
@@ -105,40 +104,38 @@ void CVS_THREAD_BATTLE_BEGIN::reinitSlots(){
 // Advance the active-slot counter (up or down, per the direction flag).  When
 // the counter wraps back to 0 the process virtual is dispatched again.
 void CVS_THREAD_BATTLE_BEGIN::advanceSlot() {
-    CVS_THREAD_BATTLE_BEGIN* self = this;
-    if (IsThreadVoiceActive(self) != 0) return;
+    if (IsThreadVoiceActive(this) != 0) return;
 
     mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_BATTLE_BEGIN::reinitSlots);
 
-    if (self->field_0x3a == 0) {
+    if (field_0x3a == 0) {
         // forward direction: bump the counter, wrap to 0 at the limit
-        int nv = self->field_0x36 + 1;
-        self->field_0x36 = (s16)nv;
-        if (self->field_0x38 <= (s16)nv) self->field_0x36 = 0;
+        int nv = field_0x36 + 1;
+        field_0x36 = (s16)nv;
+        if (field_0x38 <= (s16)nv) field_0x36 = 0;
     } else {
         // reverse direction: decrement, wrap to limit-1 on underflow
-        s16 newv = (s16)(self->field_0x36 - 1);
-        self->field_0x36 = newv;
-        if (newv < 0) self->field_0x36 = (s16)(self->field_0x38 - 1);
+        s16 newv = (s16)(field_0x36 - 1);
+        field_0x36 = newv;
+        if (newv < 0) field_0x36 = (s16)(field_0x38 - 1);
     }
 
-    if (self->field_0x36 != 0) return;
-    self->PlayThreadVoice();
+    if (field_0x36 != 0) return;
+    PlayThreadVoice();
 }
 
 // us-802b2c20 (BtlBeg_RemoveVoice_01B0)
 // Remove a released voice from the slot array (and the dedicated slot) by
 // matching the embedded CCharVoice pointer against the one being freed.
 void CVS_THREAD_BATTLE_BEGIN::DetachThreadVoice(CCharVoice* voicePtr) {
-    CVS_THREAD_BATTLE_BEGIN* self = this;
     CVS_THREAD::DetachThreadVoice(voicePtr);
     CVoiceHandle* handle;
     CCharVoice* vp;
     // Word-walk over the object so the slot loads fold the 0x28 field offset
-    // (retail walks with base = self, load offset 0x28, step 4).
-    u32* w = (u32*)self;
+    // (retail walks with base = this, load offset 0x28, step 4).
+    u32* w = (u32*)this;
     int i = 0;
-    while (i < self->field_0x38) {
+    while (i < field_0x38) {
         handle = *(CVoiceHandle**)(w + 0xA);
         vp = (CCharVoice*)handle;
         if (handle != NULL) {
@@ -150,13 +147,13 @@ void CVS_THREAD_BATTLE_BEGIN::DetachThreadVoice(CCharVoice* voicePtr) {
         w++;
         i++;
     }
-    handle = self->field_0x24;
+    handle = field_0x24;
     vp = (CCharVoice*)handle;
     if (handle != NULL) {
         vp = &handle->voice;
     }
     if (vp == voicePtr) {
-        self->field_0x24 = NULL;
+        field_0x24 = NULL;
     }
 }
 
@@ -221,19 +218,19 @@ int CVS_THREAD_BATTLE_BEGIN::GetPriority() {
 // us-802b2db4 (BtlBeg_PlayLine_0344)
 // Play a battle-start line: when the manager flags are active, compute the
 // embedded voice pointer and play the 0x1E-byte voice for the current ID.
-extern "C" int BtlBeg_PlayLine_0344(CVoiceHandle* self) {
-    if (!(self->field_0x3F00 & 0x04)) return 0;
-    CVoiceHandle* h = self;
+extern "C" int BtlBeg_PlayLine_0344(CVoiceHandle* handle) {
+    if (!(handle->field_0x3F00 & 0x04)) return 0;
+    CVoiceHandle* h = handle;
     cf::CCharVoice* vp = (cf::CCharVoice*)h;
     if (h != NULL) vp = &h->voice;
-    RequestVoicePlayback(vp, BmVoice_FindPoolA(self), 0x1e);
+    RequestVoicePlayback(vp, BmVoice_FindPoolA(handle), 0x1e);
     return 0;
 }
 
 // us-802b2e14 (BtlBeg_IsVoiceBit_03A4)
 // Bit test on the shared voice-ID helper: report whether its second-lowest
 // bit is set.
-extern "C" int BtlBeg_IsVoiceBit_03A4(CVoiceHandle* self) {
-    int x = BmVoice_FindPoolA(self);
+extern "C" int BtlBeg_IsVoiceBit_03A4(CVoiceHandle* handle) {
+    int x = BmVoice_FindPoolA(handle);
     return (int)((((u32)(-x) & (u32)(~x)) >> 31) & 1);
 }

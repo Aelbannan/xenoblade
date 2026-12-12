@@ -14,8 +14,8 @@
 #undef ScnEnvLgt_noopF940
 
 // Arms/disarms the light environment (+0x1174).
-extern "C" void setLightEnvEnable(CLightEnv* self, u8 val) {
-    self->mByte1174 = val;
+extern "C" void setLightEnvEnable(CLightEnv* env, u8 val) {
+    env->mByte1174 = val;
 }
 
 // ---------------------------------------------------------------------------
@@ -160,20 +160,20 @@ void initLightEnv(CLightEnv* self) {
 // every CLight referenced by the slot's bank, reset the slot state, and (for
 // the first slot) release the shared "current" index.
 // ---------------------------------------------------------------------------
-void selectLightSlot(CLightEnv* self, u32 idx) {
-    self->mField1180 = 0;
-    self->mSlotColors[idx].x = lbl_eu_8066AAA8;
-    self->mSlotColors[idx].y = lbl_eu_8066AAA8;
-    self->mSlotColors[idx].z = lbl_eu_8066AAA8;
-    self->mSlotColors[idx].w = lbl_eu_8066AA98;
-    for (s32 i = 0; i < (s32)self->mSlotCounts[idx]; i++) {
-        LightCtlSetAttnMode(&self->mSlotPtrs[idx][i], 0);
+void selectLightSlot(CLightEnv* env, u32 idx) {
+    env->mField1180 = 0;
+    env->mSlotColors[idx].x = lbl_eu_8066AAA8;
+    env->mSlotColors[idx].y = lbl_eu_8066AAA8;
+    env->mSlotColors[idx].z = lbl_eu_8066AAA8;
+    env->mSlotColors[idx].w = lbl_eu_8066AA98;
+    for (s32 i = 0; i < (s32)env->mSlotCounts[idx]; i++) {
+        LightCtlSetAttnMode(&env->mSlotPtrs[idx][i], 0);
     }
-    self->mSlotFields[idx] = 0;
+    env->mSlotFields[idx] = 0;
     if (idx == 0) {
-        self->mField1170 = -1;
+        env->mField1170 = -1;
     }
-    self->mField117C = idx;
+    env->mField117C = idx;
 }
 
 void resetLightSlotIndex(CLightEnv* self) { self->mField117C = -1; }
@@ -185,17 +185,17 @@ void resetLightSlotIndex(CLightEnv* self) { self->mField117C = -1; }
 // then (for slot 0 with no armed light) records the light index in
 // mField1170 and bumps the slot's field counter.
 // ---------------------------------------------------------------------------
-void bindOrientedLight(CLightEnv* self, u32 a, f32 f1, f32 f2) {
-    u32 n = self->mSlotFields[self->mField117C];
-    CLight* light = self->mSlotPtrs[self->mField117C] + n;
+void bindOrientedLight(CLightEnv* env, u32 a, f32 f1, f32 f2) {
+    u32 n = env->mSlotFields[env->mField117C];
+    CLight* light = env->mSlotPtrs[env->mField117C] + n;
     LightCtlSetAttnMode(light, 1);
     LightCtlSetColor(light, (const ml::CCol4*)a);
     LightCtlSetDirFromAngle(light, f1, f2);
-    LightCtlSetEnable(light, self->mByte1174);
-    if (self->mField117C == 0 && self->mField1170 < 0) {
-        self->mField1170 = n;
+    LightCtlSetEnable(light, env->mByte1174);
+    if (env->mField117C == 0 && env->mField1170 < 0) {
+        env->mField1170 = n;
     }
-    self->mSlotFields[self->mField117C]++;
+    env->mSlotFields[env->mField117C]++;
 }
 
 // ---------------------------------------------------------------------------
@@ -204,33 +204,33 @@ void bindOrientedLight(CLightEnv* self, u32 a, f32 f1, f32 f2) {
 // color, sets distance attenuation with the given brightness, applies the
 // slot enable byte and bumps the slot's field counter.
 // ---------------------------------------------------------------------------
-void bindAttenuatedLight(CLightEnv* self, u32 a, u32 b, f32 f) {
-    u32 n = self->mSlotFields[self->mField117C];
-    CLight* light = self->mSlotPtrs[self->mField117C] + n;
+void bindAttenuatedLight(CLightEnv* env, u32 a, u32 b, f32 f) {
+    u32 n = env->mSlotFields[env->mField117C];
+    CLight* light = env->mSlotPtrs[env->mField117C] + n;
     LightCtlSetAttnMode(light, 3);
     LightCtlSetColor(light, (const ml::CCol4*)a);
     LightCtlSetPos(light, (const ml::CVec3*)b);
     LightCtlInitDistAttn(light, f, lbl_eu_8066AAAC, GX_DA_MEDIUM);
-    LightCtlSetEnable(light, self->mByte1174);
-    self->mSlotFields[self->mField117C]++;
+    LightCtlSetEnable(light, env->mByte1174);
+    env->mSlotFields[env->mField117C]++;
 }
 
 // ---------------------------------------------------------------------------
 // bindSpotLight: full light setup for the slot's next light: reset, color,
 // direction, second color, distance attenuation, spot cutoff and enable.
 // ---------------------------------------------------------------------------
-extern "C" void bindSpotLight(CLightEnv* self, u32 a, u32 b, f32 f1, f32 f2,
+extern "C" void bindSpotLight(CLightEnv* env, u32 a, u32 b, f32 f1, f32 f2,
                               f32 f3, f32 f4) {
-    u32 n = self->mSlotFields[self->mField117C];
-    CLight* light = self->mSlotPtrs[self->mField117C] + n;
+    u32 n = env->mSlotFields[env->mField117C];
+    CLight* light = env->mSlotPtrs[env->mField117C] + n;
     LightCtlSetAttnMode(light, 4);
     LightCtlSetColor(light, (const ml::CCol4*)a);
     LightCtlSetDirFromAngle(light, f1, f2);
     LightCtlSetPos(light, (const ml::CVec3*)b);
     LightCtlInitDistAttn(light, f3, lbl_eu_8066AAAC, GX_DA_MEDIUM);
     LightCtlInitSpot(light, f4, GX_SP_COS);
-    LightCtlSetEnable(light, self->mByte1174);
-    self->mSlotFields[self->mField117C]++;
+    LightCtlSetEnable(light, env->mByte1174);
+    env->mSlotFields[env->mField117C]++;
 }
 
 // ---------------------------------------------------------------------------
@@ -241,25 +241,25 @@ extern "C" void bindSpotLight(CLightEnv* self, u32 a, u32 b, f32 f1, f32 f2,
 // light selected by `idx` (via the LightSetting's LightSet) is uploaded with
 // SetAmbLightObj.
 // ---------------------------------------------------------------------------
-extern "C" void uploadLightEnv(CLightEnv* self, int idx) {
+extern "C" void uploadLightEnv(CLightEnv* env, int idx) {
     nw4r::g3d::LightObj* pLight;
-    u32 bound = self->mSlotCounts[idx];
+    u32 bound = env->mSlotCounts[idx];
     u32 count = 0;
     for (int k = 0; k < 4; k++) {
         if (idx == k) {
             break;
         }
-        count += self->mSlotCounts[k];
+        count += env->mSlotCounts[k];
     }
     nw4r::g3d::G3DState::Invalidate(0x200);
-    pLight = &self->mGxLights[count];
+    pLight = &env->mGxLights[count];
     int lightIdx = count;
     for (int i = 0; i < (int)bound; i++) {
         nw4r::g3d::G3DState::SetLightObj(*pLight, lightIdx);
         pLight++;
         lightIdx++;
     }
-    nw4r::g3d::LightSet lightSet = self->mLightSetting.GetLightSet(idx);
+    nw4r::g3d::LightSet lightSet = env->mLightSetting.GetLightSet(idx);
     nw4r::g3d::AmbLightObj* amb = lightSet.GetAmbLightObj();
     nw4r::g3d::G3DState::SetAmbLightObj(*amb, idx);
 }

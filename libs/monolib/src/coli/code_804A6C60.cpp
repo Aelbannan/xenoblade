@@ -29,7 +29,7 @@ void ColiBuildXformRotateOff(f32* out, const struct CColiXformSrc* src, const st
 
 void ColiBuildXformRotScaleOff(f32* out, const struct CColiXformSrc* src, const struct CColiXformExtra804A70F8* extra);
 
-void ColiBuildAxisFrameMixed(CColiObject* self, CColiObject* src, CColiObject* other);
+void ColiBuildAxisFrameMixed(CColiObject* out, CColiObject* src, CColiObject* other);
 
 void ColiBuildXformRotate(f32* out, const struct CColiXformSrc* src);
 
@@ -107,8 +107,8 @@ struct CColiXformExtra804A70F8 {
 // pair list to write each cache record's distance value into
 // buf[rec->field_0x4], dispatch through the per-record table at
 // sColiXformDispatch with (matrix, buf, record), and - when record bit 1 is
-// set - premultiply self by the record's +0x2c matrix.
-extern "C" void ColiLodBuildRecordMatrix(f32* self, CColiLodRecA6C60* obj) {
+// set - premultiply mtx by the record's +0x2c matrix.
+extern "C" void ColiLodBuildRecordMatrix(f32* mtx, CColiLodRecA6C60* obj) {
     u16 idx = obj->field_0x6;
     u32 entry = sLodPairOffsets[idx];
     u16* pair = &sLodPairTable[entry];
@@ -128,15 +128,15 @@ extern "C" void ColiLodBuildRecordMatrix(f32* self, CColiLodRecA6C60* obj) {
         pair++;
         i++;
     }
-    ((LodA6C60Fn)sColiXformDispatch[obj->field_0x2])(self, buf, obj);
+    ((LodA6C60Fn)sColiXformDispatch[obj->field_0x2])(mtx, buf, obj);
     if (obj->field_0x0 & 0x2) {
-        PSMTXConcat(obj->field_0x2c, (const f32 (*)[4])self,
-                    (f32 (*)[4])self);
+        PSMTXConcat(obj->field_0x2c, (const f32 (*)[4])mtx,
+                    (f32 (*)[4])mtx);
     }
 }
 
-s32 ColiLodLookupRecordBin(void* self) {
-    u32 idx = ((LODRec1C*)self)->field_0x4;
+s32 ColiLodLookupRecordBin(void* record) {
+    u32 idx = ((LODRec1C*)record)->field_0x4;
     u32 n = sLodPairOffsets[idx];
     u16 h = sLodPairTable[n + 1];
     LOD::CLODCacheManagerS* rec =
@@ -364,26 +364,26 @@ void ColiBuildXformRotScaleOff(f32* out, const CColiXformSrc* src,
 // of other's axis vectors. The four corner rows are written as whole VEC3
 // copies so MWCC keeps all twelve stores (retail overwrites three with the
 // axis slots instead of dropping the earlier k fills).
-void ColiBuildAxisFrameMixed(CColiObject* self, CColiObject* src, CColiObject* other) {
+void ColiBuildAxisFrameMixed(CColiObject* out, CColiObject* src, CColiObject* other) {
     f32 x, y, z;
     z = src->field_0x00[2].z;
     y = src->field_0x00[2].y;
     x = src->field_0x00[2].x;
-    self->field_0x00[0].x = x;
-    self->field_0x00[0].y = 0.0f;
-    self->field_0x00[0].z = 0.0f;
-    self->field_0x00[1].x = 0.0f;
-    self->field_0x00[1].y = 0.0f;
-    self->field_0x00[1].z = y;
-    self->field_0x00[2].x = 0.0f;
-    self->field_0x00[2].y = 0.0f;
-    self->field_0x00[2].z = 0.0f;
-    self->field_0x00[3].x = 0.0f;
-    self->field_0x00[3].y = z;
-    self->field_0x00[3].z = 0.0f;
-    self->field_0x00[1].x = src->field_0x00[0].x + other->field_0x00[0].z;
-    self->field_0x00[2].y = src->field_0x00[0].y + other->field_0x00[1].x;
-    self->field_0x00[3].z = src->field_0x00[0].z + other->field_0x00[1].y;
+    out->field_0x00[0].x = x;
+    out->field_0x00[0].y = 0.0f;
+    out->field_0x00[0].z = 0.0f;
+    out->field_0x00[1].x = 0.0f;
+    out->field_0x00[1].y = 0.0f;
+    out->field_0x00[1].z = y;
+    out->field_0x00[2].x = 0.0f;
+    out->field_0x00[2].y = 0.0f;
+    out->field_0x00[2].z = 0.0f;
+    out->field_0x00[3].x = 0.0f;
+    out->field_0x00[3].y = z;
+    out->field_0x00[3].z = 0.0f;
+    out->field_0x00[1].x = src->field_0x00[0].x + other->field_0x00[0].z;
+    out->field_0x00[2].y = src->field_0x00[0].y + other->field_0x00[1].x;
+    out->field_0x00[3].z = src->field_0x00[0].z + other->field_0x00[1].y;
 }
 
 // Euler rotation composition (Rx * Ry * Rz)

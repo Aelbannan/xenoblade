@@ -148,8 +148,8 @@ struct MenuLvUpObjPos {
 extern "C" {
 void registerLvUpAction(CMenuLvUp* a, CMenuLvUp* b, int c);
 
-void placeLvUpEntry(CMenuLvUp* self, CMenuLvUpEntry* entry);
-void driveLvUpEntryState(CMenuLvUp* self, CMenuLvUpEntry* entry);
+void placeLvUpEntry(CMenuLvUp* menu, CMenuLvUpEntry* entry);
+void driveLvUpEntryState(CMenuLvUp* menu, CMenuLvUpEntry* entry);
 void* Scn_FindCamItem(void* scene, int index);
 void CamMan_ProjectToScreen(nw4r::math::VEC3* out, MenuLvUpPose* pose,
                    const nw4r::math::VEC3* in);
@@ -160,7 +160,7 @@ void CamMan_ProjectToScreen(nw4r::math::VEC3* out, MenuLvUpPose* pose,
 
 }
 void CCharVoiceMan_PlayLevelUpVoice(int id);
-void teardownLvUpEntry(CMenuLvUp* self, CMenuLvUpEntry* entry);
+void teardownLvUpEntry(CMenuLvUp* menu, CMenuLvUpEntry* entry);
 
 // C++-linkage imports (retail symbols are the Itanium-mangled forms).
 void* findObjectById(int id);
@@ -350,25 +350,25 @@ CMenuLvUp* CMenuLvUp::create(CProcess* parent, CScn* scene) {
     return sInstance;
 }
 
-extern "C" void fireLvUpCombo(CMenuLvUp* self, u32 flag) {
+extern "C" void fireLvUpCombo(CMenuLvUp* actor, u32 flag) {
     if (CMenuLvUp::sInstance != 0) {
-        registerLvUpAction(CMenuLvUp::sInstance, self, 1);
-        registerLvUpAction(CMenuLvUp::sInstance, self, 2);
+        registerLvUpAction(CMenuLvUp::sInstance, actor, 1);
+        registerLvUpAction(CMenuLvUp::sInstance, actor, 2);
         if (flag != 0) {
-            registerLvUpAction(CMenuLvUp::sInstance, self, 3);
+            registerLvUpAction(CMenuLvUp::sInstance, actor, 3);
         }
     }
 }
 
-extern "C" void fireLvUpMode2(CMenuLvUp* self) {
+extern "C" void fireLvUpMode2(CMenuLvUp* actor) {
     if (CMenuLvUp::sInstance != 0) {
-        registerLvUpAction(CMenuLvUp::sInstance, self, 2);
+        registerLvUpAction(CMenuLvUp::sInstance, actor, 2);
     }
 }
 
-extern "C" void fireLvUpMode4(CMenuLvUp* self) {
+extern "C" void fireLvUpMode4(CMenuLvUp* actor) {
     if (CMenuLvUp::sInstance != 0) {
-        registerLvUpAction(CMenuLvUp::sInstance, self, 4);
+        registerLvUpAction(CMenuLvUp::sInstance, actor, 4);
     }
 }
 
@@ -427,7 +427,7 @@ void registerLvUpAction(CMenuLvUp* a, CMenuLvUp* b, int c) {
 // recorded at +0x15 and its slot cleared. An exhausted list resets the entry
 // (actor id and state cleared).
 // ---------------------------------------------------------------------------
-void driveLvUpEntryState(CMenuLvUp* self, CMenuLvUpEntry* entry) {
+void driveLvUpEntryState(CMenuLvUp* menu, CMenuLvUpEntry* entry) {
     for (u8 i = 0; i < 0x20; i++) {
         // Retail keeps the slot ADDRESS (entry+i) in a callee-saved register
         // across the state handling (the index itself only feeds i++).
@@ -532,7 +532,7 @@ static inline Fn vslot(void* obj, u32 offset) {
 // through the scene camera and post-scaled into the pane translate. A facing
 // test on the camera anchors hides the panes when the actor is out of view.
 // ---------------------------------------------------------------------------
-void placeLvUpEntry(CMenuLvUp* self, CMenuLvUpEntry* entry) {
+void placeLvUpEntry(CMenuLvUp* menu, CMenuLvUpEntry* entry) {
     if (entry->field_0x10 == 0) return;
 
     // MWCC allocates locals in reverse declaration order to ascending slots:
@@ -574,7 +574,7 @@ void placeLvUpEntry(CMenuLvUp* self, CMenuLvUpEntry* entry) {
         world.y = src->y;
         world.z = src->z;
 
-        MenuLvUpPose* pose = (MenuLvUpPose*)Scn_FindCamItem(self->mScene, -1);
+        MenuLvUpPose* pose = (MenuLvUpPose*)Scn_FindCamItem(menu->mScene, -1);
         CamMan_ProjectToScreen(&screen, pose, &world);
         screen.x -= 320.0f;
         screen.y -= 224.0f;
@@ -604,7 +604,7 @@ void placeLvUpEntry(CMenuLvUp* self, CMenuLvUpEntry* entry) {
 // clear the id, drop the root panes' visible flag bit, and wipe the state
 // bytes.
 // ---------------------------------------------------------------------------
-void teardownLvUpEntry(CMenuLvUp* self, CMenuLvUpEntry* entry) {
+void teardownLvUpEntry(CMenuLvUp* menu, CMenuLvUpEntry* entry) {
     if (entry->field_0x10 != 0) {
         MenuLvUpActor* src = (MenuLvUpActor*)findObjectById((int)entry->field_0x10);
         if (src != 0 && (src->field_0x64 & 2)) {

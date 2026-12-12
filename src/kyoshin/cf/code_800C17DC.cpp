@@ -108,33 +108,33 @@ int func_800C1900(char* str, char** out, int maxLen) {
 }
 
 
-/// Read the next whitespace-delimited word out of the cursor at `self->cursor`
+/// Read the next whitespace-delimited word out of the cursor at `proc->cursor`
 /// into `out`, stopping at a newline or when `maxLen` characters have been
 /// consumed.  Returns 1 if something was consumed, 0 if the cursor is empty.
-int CmText_ReadWord(CmTextProc* self, char* out, int maxLen) {
+int CmText_ReadWord(CmTextProc* proc, char* out, int maxLen) {
     char* o = out;
-    if ((u8)self->cursor[0] == 0) {
+    if ((u8)proc->cursor[0] == 0) {
         out[0] = 0;
         return 0;
     }
     int pos = 0;
     int result = 1;
-    while ((u8)self->cursor[0] != 0) {
+    while ((u8)proc->cursor[0] != 0) {
         int type, lenz;
-        u32 ch = CmText_DecodeSjisChar(self->cursor, &type, &lenz);
+        u32 ch = CmText_DecodeSjisChar(proc->cursor, &type, &lenz);
         pos += lenz;
         if (pos >= maxLen) {
             result = 0;
             break;
         }
         if (type == 1) {
-            *o++ = *self->cursor++;
+            *o++ = *proc->cursor++;
         } else if (type == 2) {
-            *o++ = *self->cursor++;
-            *o++ = *self->cursor++;
+            *o++ = *proc->cursor++;
+            *o++ = *proc->cursor++;
         } else if (type == 3) {
             if ((u16)ch == 0) break;
-            self->cursor += lenz;
+            proc->cursor += lenz;
             break;
         }
     }
@@ -148,43 +148,43 @@ int CmText_ReadWord(CmTextProc* self, char* out, int maxLen) {
 /// atoi-able id.  `key==0` writes the single-entry base set.
 ///
 /// Known residual vs retail (us-800c2578): shape and size now match (per-arm
-/// `self->buf` reload, `stwux` key==0 arm); only register coloring differs
+/// `proc->buf` reload, `stwux` key==0 arm); only register coloring differs
 /// (retail keeps `id` in r0 and the counter in r3/r4).
-void CmText_RegisterEntry(CmTextProc* self, int key, const char* name, const char* value) {
+void CmText_RegisterEntry(CmTextProc* proc, int key, const char* name, const char* value) {
     u32 hash = Tok_ParseFile(name);
     if (hash == 0) return;
-    u16 seq = self->buf->cntAll;
+    u16 seq = proc->buf->cntAll;
     u16 id = 0;
     if (value != 0) {
         id = atoi(value);
     }
     if (key == 0) {
-        TextEntry* e = &self->buf->set0[self->buf->cnt0++];
+        TextEntry* e = &proc->buf->set0[proc->buf->cnt0++];
         e->hash = hash;
         e->field4 = id;
         e->field6 = seq;
     } else if (key == 1) {
-        TextEntry* e = &self->buf->set1[self->buf->cnt1++];
+        TextEntry* e = &proc->buf->set1[proc->buf->cnt1++];
         e->hash = hash;
         e->field4 = id;
         e->field6 = seq;
     } else if (key == 2) {
-        TextEntry* e = &self->buf->set2[self->buf->cnt2++];
+        TextEntry* e = &proc->buf->set2[proc->buf->cnt2++];
         e->hash = hash;
         e->field4 = id;
         e->field6 = seq;
     } else if (key == 3) {
-        TextEntry* e = &self->buf->set3[self->buf->cnt3++];
+        TextEntry* e = &proc->buf->set3[proc->buf->cnt3++];
         e->hash = hash;
         e->field4 = id;
         e->field6 = seq;
     } else if (key == 4) {
-        TextEntry* e = &self->buf->set4[self->buf->cnt4++];
+        TextEntry* e = &proc->buf->set4[proc->buf->cnt4++];
         e->hash = hash;
         e->field4 = id;
         e->field6 = seq;
     } else if (key == 5) {
-        TextEntry* e = &self->buf->set5[self->buf->cnt5++];
+        TextEntry* e = &proc->buf->set5[proc->buf->cnt5++];
         e->hash = hash;
         e->field4 = id;
         e->field6 = seq;
@@ -193,26 +193,26 @@ void CmText_RegisterEntry(CmTextProc* self, int key, const char* name, const cha
 
 // Routes to CmText_ParseTextBuffer with the global flag record as the leading
 // argument and passes its two arguments through unchanged.
-extern "C" void CmText_ParseWithStaticProc(const char* arg0, CmTextTable* arg1) {
-    CmText_ParseTextBuffer(&sCmTextParseState, arg0, arg1);
+void CmText_ParseWithStaticProc(const char* text, CmTextTable* buf) {
+    CmText_ParseTextBuffer(&sCmTextParseState, text, buf);
 }
 
 
-/// Parse a cue-script text buffer into the table owned by `self`.  Each line is
+/// Parse a cue-script text buffer into the table owned by `proc`.  Each line is
 /// a keyword token followed by up to two parameters (`KEYWORD name value`); the
 /// keyword must appear in the sCmTextKeywords dispatch table.  `buf` receives
 /// the 0x628-byte table that gets filled.
-void CmText_ParseTextBuffer(CmTextProc* self, const char* text, CmTextTable* buf) {
+void CmText_ParseTextBuffer(CmTextProc* proc, const char* text, CmTextTable* buf) {
     if (buf == 0) return;
-    self->buf = buf;
-    memset(self->buf, 0, 0x628);
-    self->base = text;
-    self->cursor = text;
+    proc->buf = buf;
+    memset(proc->buf, 0, 0x628);
+    proc->base = text;
+    proc->cursor = text;
     char* names[0x10];
     for (;;) {
         // Token buffer sits high in the frame in retail.
         char token[0x100];
-        if (!CmText_ReadWord(self, token, 0xff)) return;
+        if (!CmText_ReadWord(proc, token, 0xff)) return;
         // Comment markers: '#' starts a comment, as does '//'.
         if ((int)(u8)token[0] == 0x23) continue;
         if ((int)(u8)token[0] == 0x2f && (int)(u8)token[1] == 0x2f) continue;
@@ -228,8 +228,8 @@ void CmText_ParseTextBuffer(CmTextProc* self, const char* text, CmTextTable* buf
             }
         }
         if (id == -1) continue;
-        if (id != 5) self->buf->cntAll++;
-        CmText_RegisterEntry(self, id, names[1], names[2]);
+        if (id != 5) proc->buf->cntAll++;
+        CmText_RegisterEntry(proc, id, names[1], names[2]);
     }
 }
 
@@ -252,7 +252,7 @@ void CmText_InitCallbackTable() {
 
 // Register a callback into the table slot selected by field20 and set the
 // continue flag that the dispatch loop CmText_DispatchCallbacks checks.
-extern "C" void CmText_RegisterCallback(void (*callback)(void), u8 flag) {
+void CmText_RegisterCallback(void (*callback)(void), u8 flag) {
     sCmTextCallbackTable.fns[sCmTextCallbackTable.field20] = callback;
     sCmTextCallbackTable.field24 = flag;
 }
@@ -283,7 +283,7 @@ void CmText_DefaultNoopCallback(void) {}
 // Default no-op callback stored in the callback table at sCmTextCallbackTable.
 // Called by CmText_DispatchCallbacks when it iterates the callback array and a slot has no
 // registered handler.  The empty body corresponds to a single blr instruction.
-extern "C" void sinit_800C1F2C() {
+void sinit_800C1F2C() {
     sCmTextCallbackTable.field20 = 0;
     sCmTextCallbackTable.field24 = 0;
 }

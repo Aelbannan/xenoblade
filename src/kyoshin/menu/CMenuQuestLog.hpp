@@ -44,16 +44,16 @@ public:
 // Move() state-machine handlers (states 0-9). US retail strips the member
 // mangling, so declare them with C linkage so calls bind the literal retail
 // symbols; definitions live in CMenuQuestLog.cpp.
-void gateQuestLogList(CMenuQuestLog* self);
-void openQuestLogMenu(CMenuQuestLog* self);
-void handleQuestLogInput(CMenuQuestLog* self);
-void flagQuestLogReady(CMenuQuestLog* self);
-void selectQuestLogEntry(CMenuQuestLog* self);
-void startQuestLogInfo(CMenuQuestLog* self);
-void finishQuestLogInfo(CMenuQuestLog* self);
-void closeQuestLogMenu(CMenuQuestLog* self);
-void resortQuestLogList(CMenuQuestLog* self);
-void reopenQuestLogList(CMenuQuestLog* self);
+void gateQuestLogList(CMenuQuestLog* questLog);
+void openQuestLogMenu(CMenuQuestLog* questLog);
+void handleQuestLogInput(CMenuQuestLog* questLog);
+void flagQuestLogReady(CMenuQuestLog* questLog);
+void selectQuestLogEntry(CMenuQuestLog* questLog);
+void startQuestLogInfo(CMenuQuestLog* questLog);
+void finishQuestLogInfo(CMenuQuestLog* questLog);
+void closeQuestLogMenu(CMenuQuestLog* questLog);
+void resortQuestLogList(CMenuQuestLog* questLog);
+void reopenQuestLogList(CMenuQuestLog* questLog);
 
 class UnkClass_8011C974 {
 public:
@@ -73,8 +73,8 @@ struct CQuestLogPadData {
     u8 _08[0x104 - 0x8];
     u32 mTurboPressButtonFlags; // +0x104
 };
-void QstLogInfo_Start(CQstLogInfo* self);
-void QstLogInfo_Resume(CQstLogInfo* self);
+void QstLogInfo_Start(CQstLogInfo* info);
+void QstLogInfo_Resume(CQstLogInfo* info);
 
 // Init() imports (retail unmangled names).
 extern "C" const char lbl_eu_804FE518[];   // menu text string pool (split1 .rodata)
@@ -84,7 +84,7 @@ extern "C" const char lbl_eu_804FE518[];   // menu text string pool (split1 .rod
 
 // Widget teardown helpers called by Term (retail unmangled names).
 // BgTex_Release_3D9C: CBgTex member (kyoshin/CBgTex.hpp)
-void QstLogInfo_TeardownLayout(CQstLogInfo* self);
+void QstLogInfo_TeardownLayout(CQstLogInfo* info);
 
 // Term tail helpers.
 extern "C" void CUICfManager_setTimeout30();
@@ -105,7 +105,7 @@ extern u32 gmPauseFlags;
 // BgTex_IsLoaded_3E34: CBgTex member (kyoshin/CBgTex.hpp)
 // BgTex_Tick_3D54: CBgTex member (kyoshin/CBgTex.hpp)
 // BgTex_Draw_3D7C: CBgTex member (kyoshin/CBgTex.hpp)
-void QstLogInfo_StepStateMachine(CQstLogInfo* self);
+void QstLogInfo_StepStateMachine(CQstLogInfo* info);
 
 // CfGameManager helpers (retail pre-mangled names).
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).

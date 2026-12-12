@@ -15,18 +15,18 @@ extern "C" {
     extern void* cacheInstance__9CDeviceGX;
 }
 
-extern "C" ExtendedTexObj* TexObj_InitExt(ExtendedTexObj* self, void* image, u16 w, u16 h, u32 fmt, void* p6) {
-    GXInitTexObj(&self->mTexObj, image, w, h, (GXTexFmt)fmt, GX_CLAMP, GX_CLAMP, 0);
-    GXInitTexObjFilter(&self->mTexObj, GX_LINEAR, GX_NEAR);
-    self->mField20 = (u32)image;
-    self->mField24 = GXGetTexBufferSize(w, h, fmt, 0, 0);
-    self->mField28 = (u32)p6;
-    return self;
+extern "C" ExtendedTexObj* TexObj_InitExt(ExtendedTexObj* texObj, u8* image, u16 w, u16 h, u32 fmt, u8* p6) {
+    GXInitTexObj(&texObj->mTexObj, image, w, h, (GXTexFmt)fmt, GX_CLAMP, GX_CLAMP, 0);
+    GXInitTexObjFilter(&texObj->mTexObj, GX_LINEAR, GX_NEAR);
+    texObj->mField20 = (u32)image;
+    texObj->mField24 = GXGetTexBufferSize(w, h, fmt, 0, 0);
+    texObj->mField28 = (u32)p6;
+    return texObj;
 }
 
 ExtendedTexObj::~ExtendedTexObj() {}
 
-void TexObj_CopyRect(ExtendedTexObj* self, ml::CRect* rect, u16 w, u16 h, GXBool p3, GXBool p4) {
+void TexObj_CopyRect(ExtendedTexObj* texObj, ml::CRect* rect, u16 w, u16 h, GXBool p3, GXBool p4) {
     // Declare (for colors) then assign (for load order): MWCC numbers
     // copy-temps by declaration order but schedules loads by assignment order.
     s16 x;
@@ -59,19 +59,19 @@ void TexObj_CopyRect(ExtendedTexObj* self, ml::CRect* rect, u16 w, u16 h, GXBool
         setAlphaBlend__8CGXCacheFv(cacheInstance__9CDeviceGX, 0, 0);
         updateCmd1Words__8CGXCacheFv(cacheInstance__9CDeviceGX, 1, 4, 5, 0, 0);
         GXSetTexCopySrc((u16)x, (u16)y, (u16)rw, (u16)rh);
-        GXSetTexCopyDst(w, h, GXGetTexObjFmt(&self->mTexObj), p3);
-        GXCopyTex((void*)self->mField20, p4);
+        GXSetTexCopyDst(w, h, GXGetTexObjFmt(&texObj->mTexObj), p3);
+        GXCopyTex((void*)texObj->mField20, p4);
         GXPixModeSync();
         GXInvalidateTexAll();
-        DCFlushRange((void*)self->mField20, self->mField24);
+        DCFlushRange((void*)texObj->mField20, texObj->mField24);
     }
 }
 
-extern "C" void TexObj_BlitRect(ExtendedTexObj* self, ml::CRect* rect, GXBool p3, GXBool p4) {
-    TexObj_CopyRect(self, rect, GXGetTexObjWidth(&self->mTexObj), GXGetTexObjHeight(&self->mTexObj), p3, p4);
+extern "C" void TexObj_BlitRect(ExtendedTexObj* texObj, ml::CRect* rect, GXBool p3, GXBool p4) {
+    TexObj_CopyRect(texObj, rect, GXGetTexObjWidth(&texObj->mTexObj), GXGetTexObjHeight(&texObj->mTexObj), p3, p4);
 }
 
-extern "C" void TexObj_BlitViewRect(ExtendedTexObj* self, GXBool p2, GXBool p3) {
+extern "C" void TexObj_BlitViewRect(ExtendedTexObj* texObj, GXBool p2, GXBool p3) {
     CView* view = CView::getCurrentView();
     if (view != 0) {
         ml::CRect rect;
@@ -80,6 +80,6 @@ extern "C" void TexObj_BlitViewRect(ExtendedTexObj* self, GXBool p2, GXBool p3) 
         if (rect.mPos.y & 1) { rect.mPos.y++; rect.mSize.y--; }
         if (rect.mSize.x & 1) { rect.mSize.x--; }
         if (rect.mSize.y & 1) { rect.mSize.y--; }
-        TexObj_CopyRect(self, &rect, GXGetTexObjWidth(&self->mTexObj), GXGetTexObjHeight(&self->mTexObj), p2, p3);
+        TexObj_CopyRect(texObj, &rect, GXGetTexObjWidth(&texObj->mTexObj), GXGetTexObjHeight(&texObj->mTexObj), p2, p3);
     }
 }

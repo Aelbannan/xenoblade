@@ -39,14 +39,14 @@ struct CtrlRemoteBuf {
 // retail binary (not decompiled in this TU) - declare only so the call sites
 // emit real `bl` relocs instead of inlining. C linkage keeps the retail
 // unmangled reloc names.
-extern "C" u32 CtrlRemote_DecodeLZSS(cf::CtrlRemote* self, CtrlRemoteBuf* buf, u32 arg);
-extern "C" u32 CtrlRemote_RunWithHeapCtx(cf::CtrlRemote* self, CtrlRemoteBuf* buf, u32 arg);
-extern "C" u32 CtrlRemote_DecodeDict(cf::CtrlRemote* self, CtrlRemoteBuf* buf, u32 arg);
+extern "C" u32 CtrlRemote_DecodeLZSS(cf::CtrlRemote* dest, CtrlRemoteBuf* buf, u32 arg);
+extern "C" u32 CtrlRemote_RunWithHeapCtx(cf::CtrlRemote* dest, CtrlRemoteBuf* buf, u32 arg);
+extern "C" u32 CtrlRemote_DecodeDict(cf::CtrlRemote* dest, CtrlRemoteBuf* buf, u32 arg);
 
 // Heap alloc/free callbacks installed into the UnkClass_80460C34Ctx below;
 // defined in this TU (C linkage so the address-of relocs match retail).
-extern "C" void* CtrlRemote_AllocZeroed(cf::CtrlRemote* self, u32 a, u32 b);
-extern "C" void CtrlRemote_FreeBuffer(cf::CtrlRemote* self, u8* ptr);
+extern "C" u8* CtrlRemote_AllocZeroed(cf::CtrlRemote* dest, u32 a, u32 b);
+extern "C" void CtrlRemote_FreeBuffer(cf::CtrlRemote* dest, u8* ptr);
 
 // Object stored in the shared control-data slots (buf + 0x1234 + 4*i);
 // vtable slot 3 (offset 0x0C) receives (index, clamped value, extracted bits)

@@ -560,9 +560,8 @@ public:
 extern "C" u32 Bdat_ReadCell_B434(void* table, const char* col, u32 colHandle,
                               s32 row, void* entryBase);
 
-// Defined later in this TU (C linkage so call-site relocs bind to the
-// retail-unmangled names).
-extern "C" int BattleWork_TestModePhase(int self, int phase, int area, int mode);
+// Defined later in this TU.
+int BattleWork_TestModePhase(UpdWork* work, int phase, int area, int mode);
 
 extern "C" void BattleWork_TickDriver(UpdWork* self) {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
@@ -722,7 +721,7 @@ extern "C" void BattleWork_TickDriver(UpdWork* self) {
                     if (modes[i] == 0) {
                         v = 1;
                     } else {
-                        v = BattleWork_TestModePhase((int)self, phase, area, modes[i]);
+                        v = BattleWork_TestModePhase(self, phase, area, modes[i]);
                     }
                 }
                 gate |= (v != 0);
@@ -802,24 +801,24 @@ extern "C" void BattleWork_TickDriver(UpdWork* self) {
     }
 }
 
-extern "C" int BattleWork_TestModePhase(int self, int b, int c, int d) {
+int BattleWork_TestModePhase(UpdWork* work, int phase, int area, int mode) {
     // Else-if chain over the mode: retail presets r3=0, exits immediately on
     // a match, and funnels the last test through the shared epilogue.
     int result = 0;
-    if (d == 1 && b == 1) result = 1;
-    else if (d == 2 && b == 2) result = 1;
-    else if (d == 3 && b == 3) result = 1;
-    else if (d == 4 && b == 4) result = 1;
-    else if (d == 5 && (unsigned int)c <= 2) result = 1;
-    else if (d == 6 && (unsigned int)(c - 3) <= 2) result = 1;
-    else if (d == 7 && (unsigned int)(c - 6) <= 2) result = 1;
-    else if (d == 8 && (unsigned int)(c - 9) <= 2) result = 1;
-    else if (d == 9 && (unsigned int)(c - 0xc) <= 2) result = 1;
-    else if (d == 0xa && (unsigned int)(c - 0xf) <= 2) result = 1;
-    else if (d == 0xb && (unsigned int)(c - 0x12) <= 2) result = 1;
-    else if (d == 0xc) {
+    if (mode == 1 && phase == 1) result = 1;
+    else if (mode == 2 && phase == 2) result = 1;
+    else if (mode == 3 && phase == 3) result = 1;
+    else if (mode == 4 && phase == 4) result = 1;
+    else if (mode == 5 && (unsigned int)area <= 2) result = 1;
+    else if (mode == 6 && (unsigned int)(area - 3) <= 2) result = 1;
+    else if (mode == 7 && (unsigned int)(area - 6) <= 2) result = 1;
+    else if (mode == 8 && (unsigned int)(area - 9) <= 2) result = 1;
+    else if (mode == 9 && (unsigned int)(area - 0xc) <= 2) result = 1;
+    else if (mode == 0xa && (unsigned int)(area - 0xf) <= 2) result = 1;
+    else if (mode == 0xb && (unsigned int)(area - 0x12) <= 2) result = 1;
+    else if (mode == 0xc) {
         // Nested form keeps retail's bnelr/bgtlr epilogue funnelling.
-        if ((unsigned int)(c - 0x15) <= 2) result = 1;
+        if ((unsigned int)(area - 0x15) <= 2) result = 1;
     }
     return result;
 }

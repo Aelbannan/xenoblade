@@ -191,9 +191,9 @@ extern "C" int NandCheckSave(void* block);
 // the per-type result, resolves the callback arguments and finally invokes
 // the queued completion callback. The flush pump prepends the request to the
 // ring before calling it.
-void NandVerifyBlk(void* self, u16 type, u8* ok, s32* result);
-extern "C" void NandResolveOp(void* self, u16 type, u8* ok, s32* result);
-void NandDownsample(void* self);
+void NandVerifyBlk(void* manager, u16 type, u8* ok, s32* result);
+extern "C" void NandResolveOp(void* manager, u16 type, u8* ok, s32* result);
+void NandDownsample(void* manager);
 void NandImageMake(void* buf, bool flag);
 
 int CfRes_getD80Flag();
@@ -894,9 +894,9 @@ bool cf::CfNandManager::handleFileEvent(CEventFile* event) {
 // Validate the save block in the pending payload. The dummy magic marks an
 // empty (but valid) slot; the two real versions use different CRC16 routines
 // over the same 0x9C80-byte payload.
-void NandVerifyBlk(void* self, u16 type, u8* ok, s32* result) {
+void NandVerifyBlk(void* manager, u16 type, u8* ok, s32* result) {
     if (*ok != 0) {
-        CfNandSaveBlock* block = (CfNandSaveBlock*)((cf::CfNandManager*)self)->mPending.mPayload;
+        CfNandSaveBlock* block = (CfNandSaveBlock*)((cf::CfNandManager*)manager)->mPending.mPayload;
         u32 magic = block->magic;
         if (magic == 0x444D4D59) {
             *ok = 0;
@@ -928,8 +928,8 @@ void NandVerifyBlk(void* self, u16 type, u8* ok, s32* result) {
 // are the two out-parameters handed to NandResolveOp and the completion
 // callback. The request type selects which bits of the manager state are
 // updated before the callback runs.
-void NandDispatchPendingEvent(void* self) {
-    cf::CfNandManager* mgr = (cf::CfNandManager*)self;
+void NandDispatchPendingEvent(void* manager) {
+    cf::CfNandManager* mgr = (cf::CfNandManager*)manager;
     u16 type = mgr->mPending.mType;
     u8 ok;
     s32 result;
@@ -950,7 +950,7 @@ void NandDispatchPendingEvent(void* self) {
         ok = success;
         result = 0;
         if (mgr->mPending.mType == 3) {
-            NandVerifyBlk(self, type, &ok, &result);
+            NandVerifyBlk(manager, type, &ok, &result);
         } else if (mgr->mPending.mType == 18) {
             if (ok != 0) {
                 if (*(u32*)mgr->mPending.mPayload != 0x444D4D59) {
@@ -1051,10 +1051,10 @@ void NandDispatchPendingEvent(void* self) {
                         }
                     }
                 } else {
-                    NandResolveOp(self, type, &ok, &result);
+                    NandResolveOp(manager, type, &ok, &result);
                 }
             } else {
-                NandResolveOp(self, type, &ok, &result);
+                NandResolveOp(manager, type, &ok, &result);
             }
             if (type == 8 && mgr->mPending.mSubtype != 3) {
                 mgr->mPending.mCb = 0;
@@ -1083,8 +1083,8 @@ dispatchDone:
 // Pump the manager's ring: each iteration pops one request into mPending,
 // builds the NAND file name and issues the operation selected by the request
 // type. The completion callback and the state reset are shared by all types.
-void NandFlushEvts(void* self) {
-    cf::CfNandManager* mgr = (cf::CfNandManager*)self;
+void NandFlushEvts(void* manager) {
+    cf::CfNandManager* mgr = (cf::CfNandManager*)manager;
     ml::FixStr<32> fileName;
     u8 ok = 0;
     s32 result = 0;
@@ -1179,7 +1179,7 @@ void NandFlushEvts(void* self) {
             }
             u8* buf = gpCfNandManager->field_0x5C;
             if (gCfNandCaptureState == 2) {
-                NandDownsample(self);
+                NandDownsample(manager);
             }
             NandImageMake(buf, ev.mFieldF != 0);
         } else if (type == 35) {
@@ -1237,7 +1237,7 @@ void NandFlushEvts(void* self) {
     resolve:
         ok = 0;
         result = 0;
-        NandResolveOp(self, type, &ok, &result);
+        NandResolveOp(manager, type, &ok, &result);
         if (mgr->mPending.mCb != 0) {
             ((void (*)(u16, u8, u8, s32))mgr->mPending.mCb)(
                 mgr->mPending.mType, (u8)mgr->mPending.mSubtype, ok, result);
@@ -1253,14 +1253,14 @@ void NandFlushEvts(void* self) {
 
 // File-event pump: while the queue is idle, retire the pending event and
 // flush the ring.
-void NandFileEvent(void* self) {
+void NandFileEvent(void* manager) {
     s32 busy = 0;
     if (nand.mHead != nand.mTail || gCfNandFileEventPending != 0) {
         busy = 1;
     }
     if (busy == 0) {
-        NandDispatchPendingEvent(self);
-        NandFlushEvts(self);
+        NandDispatchPendingEvent(manager);
+        NandFlushEvts(manager);
     }
 }
 
@@ -1406,14 +1406,14 @@ void cf::CfNandManager::Move() {
 
 template<>
 void CTTask<cf::CfNandManager>::Move() {
-    cf::CfNandManager* self = static_cast<cf::CfNandManager*>(this);
-    if (mMoveFunc != nullptr) (self->*mMoveFunc)();
+    cf::CfNandManager* mgr = static_cast<cf::CfNandManager*>(this);
+    if (mMoveFunc != nullptr) (mgr->*mMoveFunc)();
 }
 
 template<>
 void CTTask<cf::CfNandManager>::Draw() {
-    cf::CfNandManager* self = static_cast<cf::CfNandManager*>(this);
-    if (mDrawFunc != nullptr) (self->*mDrawFunc)();
+    cf::CfNandManager* mgr = static_cast<cf::CfNandManager*>(this);
+    if (mDrawFunc != nullptr) (mgr->*mDrawFunc)();
 }
 
 // True while the save-image capture buffer (+0x5C) is present.
@@ -1425,7 +1425,7 @@ u32 NandImageLive() {
 
 // Downsample the captured EFB tile into the saved texture block. The four
 // scale/offset doubles are owned by this TU's data section.
-void NandDownsample(void* self) {
+void NandDownsample(void* manager) {
     if (gpCfNandCaptureBuf == 0) {
         return;
     }

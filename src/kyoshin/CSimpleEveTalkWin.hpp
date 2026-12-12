@@ -117,7 +117,7 @@ void TagProcBuildOpenText(void* tagProc, nw4r::lyt::Pane* pane, int flag);
 }
 int TagProcStartMessage(void* tagProc, nw4r::lyt::Pane* pane);
 void eveTalkWinSetReuseText(CSimpleEveTalkWin* owner, u32 textId, u8* msgBuf);
-void eveTalkWinAdvancePage(CSimpleEveTalkWin* self);
+void eveTalkWinAdvancePage(CSimpleEveTalkWin* owner);
 
 // C++-linkage import: retail symbol is the mangled findObjectById__Fi.
 void* findObjectById(int id);

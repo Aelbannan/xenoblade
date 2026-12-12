@@ -57,7 +57,7 @@ void CScnEffectActNw4r::EffectActNw4rStoreMgrScalePos(const void* other) {
 }
 
 // Manager's effect-act getter, act slot at +0x48.
-// const self: MWCC hoists the mpMgr load above the LR-save store (retail
+// const this: MWCC hoists the mpMgr load above the LR-save store (retail
 // prologue order lwz r3,4(r3) BEFORE stw r0,20(sp)); non-const emits stw-first.
 u8* CScnEffectActNw4r::EffectActNw4rGetAct48() const {
     return (u8*)simGetLeafActData(this->mpMgr) + 0x48;
@@ -150,16 +150,16 @@ u32 CScnEffectActNw4r::EffectActNw4rGetActPosById(u32 idx, ml::CVec3* out) const
 
 // Fills out with the act's position triplet; zero when the effect acts are
 // disabled or absent.
-void CScnEffectActNw4r::EffectActNw4rGetActPosOut(const CScnEffectActNw4r* self, u32 idx) {
+void CScnEffectActNw4r::EffectActNw4rGetActPosOut(const CScnEffectActNw4r* actNw4r, u32 idx) {
     ml::CVec3* out = (ml::CVec3*)this;
-    if ((self->mpMgr->field_0x7a4 & 0x40000000) == 0) {
+    if ((actNw4r->mpMgr->field_0x7a4 & 0x40000000) == 0) {
         out->x = ml::CVec3::zero.x;
         out->y = ml::CVec3::zero.y;
         out->z = ml::CVec3::zero.z;
         return;
     }
-    if (TexMan_FindNode_0AF4(self->mpMgr, idx)) {
-        CScnEffectAct* act = self->mpMgr->v13(idx);
+    if (TexMan_FindNode_0AF4(actNw4r->mpMgr, idx)) {
+        CScnEffectAct* act = actNw4r->mpMgr->v13(idx);
         float z = act->field_0x2c.x;
         float y = act->field_0x1c.x;
         float x = act->field_0xc.x;
@@ -168,7 +168,7 @@ void CScnEffectActNw4r::EffectActNw4rGetActPosOut(const CScnEffectActNw4r* self,
         out->z = z;
         return;
     }
-    CScnEffectAct* chain = self->mpMgr->field_0x7c4;
+    CScnEffectAct* chain = actNw4r->mpMgr->field_0x7c4;
     if (chain != 0) {
         CScnEffectAct* act = chain->v40()->v13(idx);
         float z = act->field_0x2c.x;
@@ -234,10 +234,10 @@ void CScnEffectActNw4r::EffectActNw4rCallMgrV16() { this->mpMgr->v16(); }
 // slot (0x30-byte entries from mgr->field_0x147c->field_0xec), and the digits
 // parse into the u16 id stored next to the act pointer. Then descend into the
 // node's child and next sibling.
-// C linkage: the retail symbol (and the recursive self-calls) carry the plain
+// C linkage: the retail symbol (and the recursive calls) carry the plain
 // unmangled name EffectActNw4rRegisterNodes.
-extern "C" void EffectActNw4rRegisterNodes(CScnEffectActNw4r* self, nw4r::g3d::ResNode* node);
-void EffectActNw4rRegisterNodes(CScnEffectActNw4r* self, nw4r::g3d::ResNode* node) {
+extern "C" void EffectActNw4rRegisterNodes(CScnEffectActNw4r* actNw4r, nw4r::g3d::ResNode* node);
+void EffectActNw4rRegisterNodes(CScnEffectActNw4r* actNw4r, nw4r::g3d::ResNode* node) {
     if (node->ptr() == NULL) {
         return;
     }
@@ -267,27 +267,27 @@ void EffectActNw4rRegisterNodes(CScnEffectActNw4r* self, nw4r::g3d::ResNode* nod
         goto end;
     }
     u32 mtxId = node->GetMtxID();
-    self->mActs[self->mCount] = (CScnEffectAct*)(self->mpMgr->field_0x147c->field_0xec + mtxId * 0x30);
+    actNw4r->mActs[actNw4r->mCount] = (CScnEffectAct*)(actNw4r->mpMgr->field_0x147c->field_0xec + mtxId * 0x30);
     const char* p = node->GetName();
     const char* q = node->GetName();
     u16 v = (q[2] - '0') * 100 + (node->GetName()[3] - '0') * 10 + (p[4] - '0');
-    self->mIds[self->mCount] = v;
-    self->mCount++;
+    actNw4r->mIds[actNw4r->mCount] = v;
+    actNw4r->mCount++;
 end:
     // Retail walks the next sibling first, then the child.
     nw4r::g3d::ResNode sibling = node->GetNextSibling();
-    EffectActNw4rRegisterNodes(self, &sibling);
+    EffectActNw4rRegisterNodes(actNw4r, &sibling);
     nw4r::g3d::ResNode next = node->GetChildNode();
-    EffectActNw4rRegisterNodes(self, &next);
+    EffectActNw4rRegisterNodes(actNw4r, &next);
 }
 
 // Scene-model init: stashes the manager, clears the act table, then binds the
 // model's root node into the act-manager (EffectActNw4rRegisterNodes).
-extern "C" void EffectActNw4rInitModel(CScnEffectActNw4r* self, CScnEffectActMgr* mgr) {
-    self->mpMgr = mgr;
-    self->mCount = 0;
+extern "C" void EffectActNw4rInitModel(CScnEffectActNw4r* actNw4r, CScnEffectActMgr* mgr) {
+    actNw4r->mpMgr = mgr;
+    actNw4r->mCount = 0;
     nw4r::g3d::ResMdl resMdl(mgr->field_0x146c);
     nw4r::g3d::ResNode node = resMdl.GetResNode(0);
-    EffectActNw4rRegisterNodes(self, &node);
+    EffectActNw4rRegisterNodes(actNw4r, &node);
 }
 

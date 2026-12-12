@@ -58,7 +58,7 @@ cf::CCharVoice::CCharVoice()
 }
 
 // attachOwner (0x802A32C0)
-extern "C" void attachOwner(cf::CCharVoice* self, cf::CfObjectModel* owner)
+extern "C" void attachOwner(cf::CCharVoice* voice, cf::CfObjectModel* owner)
 {
     if (owner == nullptr) return;
 
@@ -66,7 +66,7 @@ extern "C" void attachOwner(cf::CCharVoice* self, cf::CfObjectModel* owner)
 
     // Normal/battle profile selector: bit0(MSB)=0x80000000, bit30=2, bit29=4.
     if ((flags & 2) || (flags & 0x80000000)) {
-        self->mOwner = owner;
+        voice->mOwner = owner;
 
         float py;
         float px;
@@ -78,20 +78,20 @@ extern "C" void attachOwner(cf::CCharVoice* self, cf::CfObjectModel* owner)
         if (posType == 8) posType = 3;
 
         char* vp = lbl_eu_80662C98[0];
-        self->mFileNameLen = strlen(vp);
-        strcpy(self->mFileName, vp);
+        voice->mFileNameLen = strlen(vp);
+        strcpy(voice->mFileName, vp);
 
-        self->mFileName[0x0A] = '0' + (posType / 10);
-        self->mFileName[0x0B] = '0' + (posType % 10);
-        self->mFileName[0x0F] = '0' + (posType / 10);
-        self->mFileName[0x10] = '0' + (posType % 10);
+        voice->mFileName[0x0A] = '0' + (posType / 10);
+        voice->mFileName[0x0B] = '0' + (posType % 10);
+        voice->mFileName[0x0F] = '0' + (posType / 10);
+        voice->mFileName[0x10] = '0' + (posType % 10);
 
-        self->mField34     = 0x12;
-        self->mSoundHandle = -1;
+        voice->mField34     = 0x12;
+        voice->mSoundHandle = -1;
 
     } else if (flags & 4) {
-        self->mOwner           = owner;
-        self->mBattleSndHandle = 0xFFFF;
+        voice->mOwner           = owner;
+        voice->mBattleSndHandle = 0xFFFF;
     }
 }
 
@@ -134,18 +134,18 @@ bool formatVoiceFilePath(char* buffer, int index, int value)
 }
 
 // updatePosition (0x802A353C)
-extern "C" void updatePosition(cf::CCharVoice* self)
+extern "C" void updatePosition(cf::CCharVoice* voice)
 {
-    if (self->mOwner == nullptr) return;
+    if (voice->mOwner == nullptr) return;
 
-    u32 flags = self->mOwner->unk64;
+    u32 flags = voice->mOwner->unk64;
 
     if ((flags & 2) || (flags & 0x80000000)) {
-        if (self->mSoundHandle == -1) return;
+        if (voice->mSoundHandle == -1) return;
 
-        if (MenuSnd_QuerySlotLive_89A04(self->mFileName) != 0) {
-            self->mVoiceId     = -1;
-            self->mSoundHandle = -1;
+        if (MenuSnd_QuerySlotLive_89A04(voice->mFileName) != 0) {
+            voice->mVoiceId     = -1;
+            voice->mSoundHandle = -1;
             return;
         }
 
@@ -154,8 +154,8 @@ extern "C" void updatePosition(cf::CCharVoice* self)
         // Model position fetch: the sub-object word (+0x128) is read twice by retail
         // (once for the null test, once in the body) -- mirror that.
         CVoicePos pos;
-        if (self->mOwner->CfObject_getSubPosWord() != 0) {
-            CVoiceModelPos* mp = reinterpret_cast<CVoiceModelPos*>(self->mOwner->CfObject_getSubPosWord());
+        if (voice->mOwner->CfObject_getSubPosWord() != 0) {
+            CVoiceModelPos* mp = reinterpret_cast<CVoiceModelPos*>(voice->mOwner->CfObject_getSubPosWord());
             float x, y, z;   // decl order fixes FPR homes (x=f0, y=f1, z=f2)
             z = mp->z;       // retail loads z, y, x but stores x, y, z
             y = mp->y;
@@ -164,24 +164,24 @@ extern "C" void updatePosition(cf::CCharVoice* self)
             pos.f[1] = y;
             pos.f[2] = z;
         } else {
-            pos = *reinterpret_cast<CVoicePos*>(self->mOwner->CfObject_getPosVector());
+            pos = *reinterpret_cast<CVoicePos*>(voice->mOwner->CfObject_getPosVector());
         }
 
-        MenuSnd_SetSlotPan_9C40(self->mSoundHandle, (f32*)&pos, (s32)ch,
+        MenuSnd_SetSlotPan_9C40(voice->mSoundHandle, (f32*)&pos, (s32)ch,
                       10.0f, 40.0f, 0.5f);
 
     } else if (flags & 4) {
-        if (self->mBattleSndHandle == 0xFFFF) return;
+        if (voice->mBattleSndHandle == 0xFFFF) return;
 
-        if (CfSoundMan_TouchSlotById(self->mBattleSndHandle) == 0) {
-            self->mVoiceId          = -1;
-            self->mBattleSndHandle  = 0xFFFF;
+        if (CfSoundMan_TouchSlotById(voice->mBattleSndHandle) == 0) {
+            voice->mVoiceId          = -1;
+            voice->mBattleSndHandle  = 0xFFFF;
             return;
         }
 
         CVoicePos pos;
-        if (self->mOwner->CfObject_getSubPosWord() != 0) {
-            CVoiceModelPos* mp = reinterpret_cast<CVoiceModelPos*>(self->mOwner->CfObject_getSubPosWord());
+        if (voice->mOwner->CfObject_getSubPosWord() != 0) {
+            CVoiceModelPos* mp = reinterpret_cast<CVoiceModelPos*>(voice->mOwner->CfObject_getSubPosWord());
             float x, y, z;   // decl order fixes FPR homes (x=f0, y=f1, z=f2)
             z = mp->z;       // retail loads z, y, x but stores x, y, z
             y = mp->y;
@@ -190,78 +190,78 @@ extern "C" void updatePosition(cf::CCharVoice* self)
             pos.f[1] = y;
             pos.f[2] = z;
         } else {
-            pos = *reinterpret_cast<CVoicePos*>(self->mOwner->CfObject_getPosVector());
+            pos = *reinterpret_cast<CVoicePos*>(voice->mOwner->CfObject_getPosVector());
         }
 
-        CfSoundMan_WriteSlotParam(self->mBattleSndHandle, &pos);
+        CfSoundMan_WriteSlotParam(voice->mBattleSndHandle, &pos);
     }
 }
 
 // stopVoiceA (0x802A371C)
-extern "C" void stopVoiceA(cf::CCharVoice* self)
+extern "C" void stopVoiceA(cf::CCharVoice* voice)
 {
-    if (self->mOwner == nullptr) return;
+    if (voice->mOwner == nullptr) return;
 
-    u32 flags = self->mOwner->unk64;
+    u32 flags = voice->mOwner->unk64;
 
     if ((flags & 2) || (flags & 0x80000000)) {
-        if (self->mSoundHandle != -1) {
-            MenuSnd_SilenceByName_8986C(self->mFileName, 0.0f);
-            self->mVoiceId     = -1;
-            self->mSoundHandle = -1;
+        if (voice->mSoundHandle != -1) {
+            MenuSnd_SilenceByName_8986C(voice->mFileName, 0.0f);
+            voice->mVoiceId     = -1;
+            voice->mSoundHandle = -1;
         }
     } else if (flags & 4) {
-        u16 bh = self->mBattleSndHandle;
+        u16 bh = voice->mBattleSndHandle;
         if (bh != 0xFFFF) {
-            CVoiceBattleSndMgr* obj = CfObjectMove_relaySubB0Slot60(self->mOwner);
+            CVoiceBattleSndMgr* obj = CfObjectMove_relaySubB0Slot60(voice->mOwner);
             CfSoundMan_ApplySlotStop((s32)(uintptr_t)obj, bh, 0);
-            self->mVoiceId          = -1;
-            self->mBattleSndHandle  = 0xFFFF;
+            voice->mVoiceId          = -1;
+            voice->mBattleSndHandle  = 0xFFFF;
         }
     }
 }
 
 // playGated (0x802A37D0)
-extern "C" bool playGated(cf::CCharVoice* self, float volume,
+extern "C" bool playGated(cf::CCharVoice* voice, float volume,
                                 int voiceId, int priority)
 {
-    if (self->mOwner == nullptr) return false;
-    if (self->mVoiceId < 0) self->mPriorityCheck = -1;
+    if (voice->mOwner == nullptr) return false;
+    if (voice->mVoiceId < 0) voice->mPriorityCheck = -1;
     // Gate: reject if the stored check priority is <= the new one (higher
     // priority = smaller number in this system).  Retail tests the > case
     // and branches past the reject.
-    if (priority >= 0 && self->mPriorityCheck >= 0
-        && self->mPriorityCheck <= priority)
+    if (priority >= 0 && voice->mPriorityCheck >= 0
+        && voice->mPriorityCheck <= priority)
         return false;
 
-    self->mPriorityCheck = priority;
+    voice->mPriorityCheck = priority;
 
-    if (self->mOwner != 0) {
-        u32 flags = self->mOwner->unk64;
+    if (voice->mOwner != 0) {
+        u32 flags = voice->mOwner->unk64;
 
         if ((flags & 2) || (flags & 0x80000000)) {
-            if (self->mSoundHandle != -1) {
-                MenuSnd_SilenceByName_8986C(self->mFileName, 0.0f);
-                self->mVoiceId     = -1;
-                self->mSoundHandle = -1;
+            if (voice->mSoundHandle != -1) {
+                MenuSnd_SilenceByName_8986C(voice->mFileName, 0.0f);
+                voice->mVoiceId     = -1;
+                voice->mSoundHandle = -1;
             }
         } else if (flags & 4) {
-            u16 bh = self->mBattleSndHandle;
+            u16 bh = voice->mBattleSndHandle;
             if (bh != 0xFFFF) {
-                CVoiceBattleSndMgr* obj = CfObjectMove_relaySubB0Slot60(self->mOwner);
+                CVoiceBattleSndMgr* obj = CfObjectMove_relaySubB0Slot60(voice->mOwner);
                 CfSoundMan_ApplySlotStop((s32)(uintptr_t)obj, bh, 0);
-                self->mVoiceId          = -1;
-                self->mBattleSndHandle  = 0xFFFF;
+                voice->mVoiceId          = -1;
+                voice->mBattleSndHandle  = 0xFFFF;
             }
         }
     }
 
-    u32 flags2 = self->mOwner->unk64;
+    u32 flags2 = voice->mOwner->unk64;
 
     if ((flags2 & 2) || (flags2 & 0x80000000)) {
         // Format the voice id (0..9999) into the file name as four digits at
-        // indices self->mField34+{0,1,3,4} (skipping the separator at +2).  Retail
-        // reloads self->mField34 for each store, so reference the member raw, and
+        // indices voice->mField34+{0,1,3,4} (skipping the separator at +2).  Retail
+        // reloads voice->mField34 for each store, so reference the member raw, and
         // hoists the MenuSnd_TryPlayGated_97A0 volume arg load to the top of the block.
         float sndLevel = 0.0f;
         int v100 = voiceId / 100;
@@ -270,40 +270,40 @@ extern "C" bool playGated(cf::CCharVoice* self, float volume,
         int b    = (u32)v100 % 10;                       // hundreds
         int c    = (u32)rem / 10;                        // tens
         int d    = (u32)rem % 10;                        // ones
-        self->mFileName[self->mField34 + 0] = '0' + a;
+        voice->mFileName[voice->mField34 + 0] = '0' + a;
         // Stores b/c/d use integer-domain addressing: adding the loaded
-        // self->mField34 value to `this` as u32 (not pointer arithmetic) makes
+        // voice->mField34 value to `this` as u32 (not pointer arithmetic) makes
         // MWCC emit `add rD, r0, r30` (loaded value in rA) exactly like
         // retail; the pointer+subscript form would emit `add rD, r30, r0`.
         // The +0x11/+0x13/+0x14 constant is folded into the stb displacement
-        // (= self->mFileName offset 0x10 + index {1,3,4}).
-        *((char*)((u32)self->mField34 + (u32)self) + 0x11) = '0' + b;
-        *((char*)((u32)self->mField34 + (u32)self) + 0x13) = '0' + c;
-        *((char*)((u32)self->mField34 + (u32)self) + 0x14) = '0' + d;
+        // (= voice->mFileName offset 0x10 + index {1,3,4}).
+        *((char*)((u32)voice->mField34 + (u32)voice) + 0x11) = '0' + b;
+        *((char*)((u32)voice->mField34 + (u32)voice) + 0x13) = '0' + c;
+        *((char*)((u32)voice->mField34 + (u32)voice) + 0x14) = '0' + d;
 
-        s32 h = MenuSnd_TryPlayGated_97A0(self->mFileName, sndLevel, 1);
-        self->mSoundHandle = h;
+        s32 h = MenuSnd_TryPlayGated_97A0(voice->mFileName, sndLevel, 1);
+        voice->mSoundHandle = h;
 
         if (h != -1) {
-            self->mVoiceId = voiceId;
+            voice->mVoiceId = voiceId;
             return true;
         }
-        self->mVoiceId = -1;
+        voice->mVoiceId = -1;
         return false;
     }
     else if (flags2 & 4) {
-        CVoiceBattleSndMgr* man = CfObjectMove_relaySubB0Slot60(self->mOwner);
+        CVoiceBattleSndMgr* man = CfObjectMove_relaySubB0Slot60(voice->mOwner);
         if ((s32)man < 0) return false;
 
         u16 h = playActorSound__Q22cf10CfSoundManFUlUlUlUlf(
             man, voiceId, 0, 0, volume);
-        self->mBattleSndHandle = h;
+        voice->mBattleSndHandle = h;
 
         if (h != 0xFFFF) {
-            self->mVoiceId = voiceId;
+            voice->mVoiceId = voiceId;
             return true;
         }
-        self->mVoiceId = -1;
+        voice->mVoiceId = -1;
         return false;
     }
 
@@ -311,25 +311,25 @@ extern "C" bool playGated(cf::CCharVoice* self, float volume,
 }
 
 // stopVoiceB (0x802A3A38)
-extern "C" void stopVoiceB(cf::CCharVoice* self)
+extern "C" void stopVoiceB(cf::CCharVoice* voice)
 {
-    if (self->mOwner == nullptr) return;
+    if (voice->mOwner == nullptr) return;
 
-    u32 flags = self->mOwner->unk64;
+    u32 flags = voice->mOwner->unk64;
 
     if ((flags & 2) || (flags & 0x80000000)) {
-        if (self->mSoundHandle != -1) {
-            MenuSnd_SilenceByName_8986C(self->mFileName, 0.0f);
-            self->mVoiceId     = -1;
-            self->mSoundHandle = -1;
+        if (voice->mSoundHandle != -1) {
+            MenuSnd_SilenceByName_8986C(voice->mFileName, 0.0f);
+            voice->mVoiceId     = -1;
+            voice->mSoundHandle = -1;
         }
     } else if (flags & 4) {
-        u16 bh = self->mBattleSndHandle;
+        u16 bh = voice->mBattleSndHandle;
         if (bh != 0xFFFF) {
-            CVoiceBattleSndMgr* obj = CfObjectMove_relaySubB0Slot60(self->mOwner);
+            CVoiceBattleSndMgr* obj = CfObjectMove_relaySubB0Slot60(voice->mOwner);
             CfSoundMan_ApplySlotStop((s32)(uintptr_t)obj, bh, 0);
-            self->mVoiceId          = -1;
-            self->mBattleSndHandle  = 0xFFFF;
+            voice->mVoiceId          = -1;
+            voice->mBattleSndHandle  = 0xFFFF;
         }
     }
 }

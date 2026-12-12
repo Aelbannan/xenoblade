@@ -74,17 +74,17 @@ cf::UnkClass_800D8DBC::UnkClass_800D8DBC() {
 
 // Chain reset: if a chain is active, clear the global chain flag, reset the
 // embedded chain timer and wave state; then zero the whole chain state.
-extern "C" void ChainTmr_Reset_D1A4(cf::CChainState* self) {
-    if (self->field_0 != 0) {
+extern "C" void ChainTmr_Reset_D1A4(cf::CChainState* state) {
+    if (state->field_0 != 0) {
         visionSharedStateFlags &= 0xFE;
-        self->field_84.resetChainTime();
-        self->field_10 = 0;
-        self->field_14 = 0;
+        state->field_84.resetChainTime();
+        state->field_10 = 0;
+        state->field_14 = 0;
     }
-    self->field_0 = 0;
-    self->field_4 = 0;
-    self->field_8 = 0;
-    self->field_C = 0;
+    state->field_0 = 0;
+    state->field_4 = 0;
+    state->field_8 = 0;
+    state->field_C = 0;
 }
 
 // Per-frame chain-state update. Clears dead battle objects out of the state,
@@ -166,7 +166,7 @@ extern "C" void ChainTmr_Update_D20C(cf::CChainState* self) {
 // the arts-slot rate, when the arts id is usable; the count/rate block is
 // replicated per arts-id branch (0x4c/0x4d/0x41) exactly as retail lays it
 // out.
-void ChainTmr_CheckArts_D478(cf::CChainState* self, cf::CfObjectActor* obj) {
+void ChainTmr_CheckArts_D478(cf::CChainState* state, cf::CfObjectActor* obj) {
     if ((((cf::CAIActionSlot*)obj->trailer)->unk10 & 0x1000) == 0) return;
 
     cf::CActorParam_UnkStruct1* action = obj->CActorParam_getBattleStats();
@@ -408,10 +408,10 @@ void cf::CChainState::Tmr_SetActive(int val) {
 
 // Starts a chain on the state object with the two battle objects and actor
 // id, gated by the battle-manager state and the sudden-commu flag.
-int ChainTmr_Start_DE44(cf::CChainState* self, cf::CfObjectActor* p1,
+int ChainTmr_Start_DE44(cf::CChainState* state, cf::CfObjectActor* p1,
                   cf::CfObjectActor* p2, u32 p3) {
     int ok;
-    if (self->field_0 != 0) {
+    if (state->field_0 != 0) {
         ok = 0;
     } else {
         // Battle-phase gate: phases 1..0x18 block chain starts.
@@ -437,16 +437,16 @@ int ChainTmr_Start_DE44(cf::CChainState* self, cf::CfObjectActor* p1,
     }
     if (ok == 0) return 0;
 
-    self->field_0 = 1;
-    self->field_4 = p1;
-    self->field_8 = p2;
-    self->field_C = p3;
+    state->field_0 = 1;
+    state->field_4 = p1;
+    state->field_8 = p2;
+    state->field_C = p3;
     visionSharedStateFlags |= 1;
-    startChainTimer(&self->field_84, (p1->unk64 >> 1) & 1);
-    self->field_84.mTimer = 0.0f;
-    self->field_84.mEnabled = 1;
-    self->field_84.mPaused = 1;
-    self->Tmr_SetActive(1);
+    startChainTimer(&state->field_84, (p1->unk64 >> 1) & 1);
+    state->field_84.mTimer = 0.0f;
+    state->field_84.mEnabled = 1;
+    state->field_84.mPaused = 1;
+    state->Tmr_SetActive(1);
     return 1;
 }
 
@@ -477,9 +477,9 @@ extern "C" int ChainTmr_GateArts_DF38(cf::CChainState* self, cf::CfObjectActor* 
 
 // Chain-start usability gate: only allow starting a chain on obj when it
 // passes the battle-object usability check.
-extern "C" int ChainTmr_StartUsable_E018(cf::CChainState* self, cf::CfObjectActor* obj) {
-    if (self->Tmr_IsUsable(obj) == 0) return 0;
-    return self->Tmr_ScanUsable(obj, 1);
+extern "C" int ChainTmr_StartUsable_E018(cf::CChainState* state, cf::CfObjectActor* obj) {
+    if (state->Tmr_IsUsable(obj) == 0) return 0;
+    return state->Tmr_ScanUsable(obj, 1);
 }
 
 // Battle-object usability check: chainable (vtable 0x2bc), owns the actor id

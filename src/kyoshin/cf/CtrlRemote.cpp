@@ -1521,29 +1521,29 @@ u32 cf::CtrlRemote::vfunc14()
 
 // Allocate a*b bytes (4-aligned) from the default heap, zero the first b
 // bytes, and fall back to the MEM2 heap if the first allocation fails.
-// `self` is unused - the retail function still takes it in r3.
-void* CtrlRemote_AllocZeroed(cf::CtrlRemote* self, u32 a, u32 b)
+// `dest` is unused - the retail function still takes it in r3.
+u8* CtrlRemote_AllocZeroed(cf::CtrlRemote* dest, u32 a, u32 b)
 {
     u32 total = a * b;
-    void* p = mtl::MemManager::allocate_head(CfRes_getHeapHandle(), total, 4);
+    u8* p = static_cast<u8*>(mtl::MemManager::allocate_head(CfRes_getHeapHandle(), total, 4));
     if (p != NULL && b != 0) {
         memset(p, 0, b);
     }
     if (p == NULL) {
-        p = mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), total, 4);
+        p = static_cast<u8*>(mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), total, 4));
     }
     return p;
 }
 
-// Free a heap buffer when non-null. The trailing `self` guard is a no-op
+// Free a heap buffer when non-null. The trailing `dest` guard is a no-op
 // (the function returns anyway) but keeps `this` live across the deallocate
 // call, reproducing retail's r31 frame (mr r31, r3 / lwz r31).
-void CtrlRemote_FreeBuffer(cf::CtrlRemote* self, u8* ptr)
+void CtrlRemote_FreeBuffer(cf::CtrlRemote* dest, u8* ptr)
 {
     if (ptr != NULL) {
         mtl::MemManager::deallocate(ptr);
     }
-    if (self != NULL) {
+    if (dest != NULL) {
         return;
     }
 }
@@ -1554,10 +1554,10 @@ void CtrlRemote_FreeBuffer(cf::CtrlRemote* self, u8* ptr)
 // token - 12-bit back-distance ((b1 & 0xF0) << 8 | b0), 0 terminates the
 // stream - and a run length of (b1 & 0xF) + 3 bytes copied from out-dist.
 // Returns the total number of bytes written.
-u32 CtrlRemote_DecodeLZSS(cf::CtrlRemote* self, CtrlRemoteBuf* buf, u32 arg)
+u32 CtrlRemote_DecodeLZSS(cf::CtrlRemote* dest, CtrlRemoteBuf* buf, u32 arg)
 {
     u16 flags = 0;
-    u8* out = (u8*)self;
+    u8* out = (u8*)dest;
     u8* in = buf->mData;
     u32 total = 0;
     s32 bits = 1;
@@ -1593,13 +1593,13 @@ u32 CtrlRemote_DecodeLZSS(cf::CtrlRemote* self, CtrlRemoteBuf* buf, u32 arg)
 // Type-2 control-data parser: build a 0x38-byte UnkClass_80460C34Ctx around
 // the payload, initialize it via the retail stream ctor, then validate the
 // stream state (v==0/1 accepted) before returning the payload size.
-u32 CtrlRemote_RunWithHeapCtx(cf::CtrlRemote* self, CtrlRemoteBuf* buf, u32 arg)
+u32 CtrlRemote_RunWithHeapCtx(cf::CtrlRemote* dest, CtrlRemoteBuf* buf, u32 arg)
 {
     UnkClass_80460C34Ctx ctx;
     u32 size = buf->mSize;
     ctx.mSize = size;
     ctx.mArg = arg;
-    ctx.mSelf = self;
+    ctx.mSelf = dest;
     ctx.mAlloc = (void*)CtrlRemote_AllocZeroed;
     ctx.mFree = (void*)CtrlRemote_FreeBuffer;
     ctx.mZero = 0;
@@ -1633,7 +1633,7 @@ u32 CtrlRemote_RunWithHeapCtx(cf::CtrlRemote* self, CtrlRemoteBuf* buf, u32 arg)
 // tblSub[byte] and tblMain[byte] onto a small LIFO queue that is drained
 // before further input is consumed.
 // Returns the number of output bytes produced.
-u32 CtrlRemote_DecodeDict(cf::CtrlRemote* self, CtrlRemoteBuf* buf, u32 arg)
+u32 CtrlRemote_DecodeDict(cf::CtrlRemote* dest, CtrlRemoteBuf* buf, u32 arg)
 {
     // Declared so MWCC's stack layout matches retail:
     // initTbl@0x228, tblMain@0x128, tblSub@0x28, queue@0x08.
@@ -1641,7 +1641,7 @@ u32 CtrlRemote_DecodeDict(cf::CtrlRemote* self, CtrlRemoteBuf* buf, u32 arg)
     u8 tblMain[0x100]; // primary dictionary (literal/replacement map)
     u8 tblSub[0x100];  // secondary dictionary (expansion prefixes)
     u8 queue[0x20];    // pending expansion output (LIFO)
-    u8* out = (u8*)self;
+    u8* out = (u8*)dest;
     u8* in = buf->mData;
     u32 size = buf->mSize;
     u32 pos = 0;
@@ -1704,18 +1704,18 @@ u32 CtrlRemote_DecodeDict(cf::CtrlRemote* self, CtrlRemoteBuf* buf, u32 arg)
 
 // Parse a serialized control buffer into this: type 1/2/3 dispatch to the
 // typed parsers, otherwise the payload is memcpy'd and its size returned.
-u32 CtrlRemote_DispatchBufOp(cf::CtrlRemote* self, CtrlRemoteBuf* src, s32 type, u32 arg)
+u32 CtrlRemote_DispatchBufOp(cf::CtrlRemote* dest, CtrlRemoteBuf* src, s32 type, u32 arg)
 {
     if (type == 1) {
-        return CtrlRemote_DecodeLZSS(self, src, arg);
+        return CtrlRemote_DecodeLZSS(dest, src, arg);
     }
     if (type == 2) {
-        return CtrlRemote_RunWithHeapCtx(self, src, arg);
+        return CtrlRemote_RunWithHeapCtx(dest, src, arg);
     }
     if (type == 3) {
-        return CtrlRemote_DecodeDict(self, src, arg);
+        return CtrlRemote_DecodeDict(dest, src, arg);
     }
-    memcpy(self, src->mData, src->mSize);
+    memcpy(dest, src->mData, src->mSize);
     return src->mSize;
 }
 
@@ -1745,7 +1745,7 @@ u32* CtrlRemote_GetSharedBufPtr()
     return sCtrlRemoteSharedBuf;
 }
 
-int CtrlRemote_GetFixedSize1214(void* self) { return 4628; }
+int CtrlRemote_GetFixedSize1214(void*) { return 4628; }
 
 u32* CtrlRemote_MapDataIndex(u32* buffer, s32 index, s32* typeOut, s32* idxOut);
 

@@ -185,19 +185,10 @@ extern "C" CMenuFade* createFadeMenu(CProcess* parent, CScn* scn, s32 state, s32
 CMenuFade* getFadeMenu() {
     return spFadeMenu;
 }
-extern "C" u8 isFadeActive(u8* pthis) {
-    return ((CMenuFade*)pthis)->field_0x94;
+extern "C" u8 isFadeActive(CMenuFade* fade) {
+    return fade->field_0x94;
 }
-extern "C" void triggerFadeMenu(CMenuFade* pthis) {
-    pthis->mField54 = 1;
-}
-extern "C" CMenuFade* __dt__9CMenuFadeFv(CMenuFade* self, int deleteFlag);
-void fwdFadeDtor58(CMenuFade* p) {
-    ((void(*)(CMenuFade*))__dt__9CMenuFadeFv)((CMenuFade*)((char*)p - 0x58));
-}
-extern "C" void cbRenderBefore__9CMenuFadeFP4CScn(void* self);
-void fwdFadeCbRender5C(void* self) { ((void(*)(void*))cbRenderBefore__9CMenuFadeFP4CScn)((char*)self - 0x5c); }
-void fwdFadeDtor5C(void* arg0) {
-    ((void(*)(CMenuFade*))__dt__9CMenuFadeFv)((struct CMenuFade*)((char*)arg0 - 0x5C));
+extern "C" void triggerFadeMenu(CMenuFade* fade) {
+    fade->mField54 = 1;
 }
 

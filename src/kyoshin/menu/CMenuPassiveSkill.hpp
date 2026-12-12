@@ -46,14 +46,14 @@ public:
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 
 unsigned long hasPassiveSkillMenu();
-void pollPassiveSkillReady(CMenuPassiveSkill* self);
-void updatePassiveSkillMenu(CMenuPassiveSkill* self);
-void dispatchPassiveSkillInput(CMenuPassiveSkill* self);
+void pollPassiveSkillReady(CMenuPassiveSkill* menu);
+void updatePassiveSkillMenu(CMenuPassiveSkill* menu);
+void dispatchPassiveSkillInput(CMenuPassiveSkill* menu);
 // BgTex_Tick_3D54: CBgTex member (kyoshin/CBgTex.hpp)
-extern "C" void setPassiveSkillReady(CMenuPassiveSkill* self);
-void advancePassiveSkillState(CMenuPassiveSkill* self);
-void tryOpenPassiveSkill(CMenuPassiveSkill* self);
-void confirmPassiveSkillMenu(CMenuPassiveSkill* self);
+extern "C" void setPassiveSkillReady(CMenuPassiveSkill* menu);
+void advancePassiveSkillState(CMenuPassiveSkill* menu);
+void tryOpenPassiveSkill(CMenuPassiveSkill* menu);
+void confirmPassiveSkillMenu(CMenuPassiveSkill* menu);
 // Declared by kyoshin/CMainMenu.hpp.
 extern "C" void ArtsInfo_SetReadyFlag();
 

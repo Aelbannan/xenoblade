@@ -177,8 +177,9 @@ void CfObjectEff::CfObject_pushRefreshValue(float v) {
 }
 } // namespace cf
 
-extern "C" void setChildF50G_(void* self, float v) {
-    cf::CfObjectEffChild* child = static_cast<cf::CfObjectEff*>(self)->mChildEff;
+extern "C" void setChildF50G_(void* obj, float v) {
+    cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(obj);
+    cf::CfObjectEffChild* child = eff->mChildEff;
     if (child != nullptr) child->field_50 = v;
 }
 
@@ -327,14 +328,14 @@ void cf::CfObjectEff::setEffLockFg_(u32 flag) {
 // r4 = object, r5 = partner. Stores both on the owner, then when a child
 // effect exists and only the object is set, resolves the partner via
 // CfModel_GetEffOwner (a lookup) before writing it to the child.
-void bindPartnerO_(cf::CfObjectEff* self, u8* object, u8* partner) {
-    self->mFieldAC = partner;
-    self->mField9C = object;
-    if (self->mChildEff != nullptr) {
+void bindPartnerO_(cf::CfObjectEff* eff, u8* object, u8* partner) {
+    eff->mFieldAC = partner;
+    eff->mField9C = object;
+    if (eff->mChildEff != nullptr) {
         if (object != nullptr && partner == nullptr) {
             partner = static_cast<u8*>(CfModel_GetEffOwner(object));
         }
-        self->mChildEff->field_14 = partner;
+        eff->mChildEff->field_14 = partner;
     }
 }
 void setTargetObj_(cf::CfObjectEff* obj, u8* target) {
@@ -519,9 +520,9 @@ struct EffChainMgr {
 
 
 // Iterates the effect chain, downcasting each node's CfObject to CfObjectEff
-// and calling detachPrtnrA_ (slot 0x198) with `self`; the call's side effects
+// and calling detachPrtnrA_ (slot 0x198) with it; the call's side effects
 // are the point (both branches advance to the same node).
-void notifyDetach_(u8* self) {
+void notifyDetach_(u8* target) {
     // Static member called through the instance: getInstance() is still evaluated.
     EffChainMgr* mgr =
         static_cast<EffChainMgr*>(cf::CfGameManager::getInstance()->clearGimmickFlags());
@@ -529,7 +530,7 @@ void notifyDetach_(u8* self) {
     while (node != mgr->sentinel) {
         EffChainNode* next = node->next;
         cf::CfObjectEff* obj = dynamic_cast<cf::CfObjectEff*>(reinterpret_cast<cf::CfObject*>(node->object));
-        if (obj->detachPrtnrA_(self) != 0) {
+        if (obj->detachPrtnrA_(target) != 0) {
             node = next;
         } else {
             node = node->next;

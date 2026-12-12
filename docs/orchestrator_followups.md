@@ -2091,3 +2091,22 @@ virtual calls. They are not hand-placed free functions.
   `int padType` local in the dispatcher (a `PadType` field cost CPadManager::update and CfPadTask::update).
 - Gate: `land/compare.py` now accepts a full split of a deleted SRC unit (all `split:` DSTs present → SRC's
   functions checked across their union); test `test_full_split_of_deleted_src`.
+- JP `@120xx` names in FVT-ICAM were copied from the US object (same source, no region ifdefs in the TU);
+  JP is not built here, so they are unverified until a JP build exists.
+
+## FVT-CLIGHT (cp125) — CLight real polymorphic class; US .data/.sdata re-split by evidence
+
+- `CLight` has one virtual, the empty dtor (retail `__dt__6CLightFv` has no vptr store, matching an
+  inline `virtual ~CLight(){}`); the vtable is 0xC + TU-end pad (the 4th word is padding, not a pure
+  slot: CLight is built by value in arrays, so it cannot be abstract). No key function, so CLight.cpp
+  (the ctor) emits `__vt__6CLight`/`__RTTI__6CLight`/the type name; the hand vptr store is gone.
+- US splits now follow jp (which already had them): code_804BF59C owns the falloff curve
+  (.data 0x8056F940), CLight owns .data 0x8056F950 (vtable), .sdata 0x80663AE0 (RTTI) and .sdata2 up to
+  0x8066AFD0 (type name, was the auto gap unit), CScnEnvLgtCtrl's .data starts at 0x8056F960.
+- reslist<IScnEnvCtl*>/_reslist_base<IScnEnvCtl*> vtables+base list belong to CScnEnvLgtCtrl (its
+  .rodata has all four type names, its .sdata the RTTI). They stay hand tables, moved into
+  CScnEnvLgtCtrl.cpp. Open: MWCC probes (scratchpad/clt) put every vtable before weak `@STRING@`
+  inline-function strings within one TU, but retail has reslist vts → assert strings → CScnEnvLgtCtrl vt.
+  Settle that order (template instantiation point vs class declaration, -inline noauto) together with the
+  40-slot CScnEnvLgtCtrl vtable conversion. CScnVirtualLight still has its own stub CLight (strong
+  out-of-line dtor; retail's copy is weak there).

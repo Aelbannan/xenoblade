@@ -6829,7 +6829,7 @@ monolib/src/coli/code_804BAE10.cpp:
 monolib/src/scn/code_804BC9EC.cpp:
 	.bss	start:0x8065F32C end:0x8065F418
 	.ctors	start:0x804FA17C end:0x804FA180
-	.data	start:0x8056F8F0 end:0x8056F988
+	.data	start:0x8056F8F0 end:0x8056F940
 	.sbss	start:0x80665968 end:0x8066597C
 	.text	start:0x804C0B48 end:0x804C1A44
 	.sdata2     start:0x8066af10 end:0x8066af20
@@ -6837,25 +6837,28 @@ monolib/src/scn/code_804BD8E8.cpp:
 	.bss	start:0x8065F418 end:0x8065FA40
 	.ctors	start:0x804FA180 end:0x804FA184
 	.sbss	start:0x8066597C end:0x806659A0
-	.sdata	start:0x80663AD8 end:0x80663AE8
+	.sdata	start:0x80663AD8 end:0x80663AE0
 	.text	start:0x804C1A44 end:0x804C36F8
 	.sdata2     start:0x8066af24 end:0x8066af80
 monolib/src/scn/code_804BF59C.cpp:
 	extab       start:0x800200F8 end:0x80020184
 	extabindex  start:0x8003802C end:0x80038080
 	.text       start:0x804C36F8 end:0x804C43DC
+	.data       start:0x8056F940 end:0x8056F950
 	.sdata2     start:0x8066af80 end:0x8066afa8
 
 monolib/src/scn/CLight.cpp:
 	extab       start:0x80020184 end:0x800201BC
 	extabindex  start:0x80038080 end:0x800380D4
 	.text       start:0x804C43DC end:0x804C4D40
-	.sdata2     start:0x8066afa8 end:0x8066afc4
+	.data       start:0x8056F950 end:0x8056F960
+	.sdata      start:0x80663AE0 end:0x80663AE8
+	.sdata2     start:0x8066afa8 end:0x8066afd0
 
 monolib/src/scn/CScnEnvLgtCtrl.cpp:
 	.bss	start:0x8065FA40 end:0x8065FBE8
 	.ctors	start:0x804FA184 end:0x804FA188
-	.data	start:0x8056F988 end:0x8056FC10
+	.data	start:0x8056F960 end:0x8056FC10
 	.rodata	start:0x80524468 end:0x805244E0
 	.sdata	start:0x80663AE8 end:0x80663B20
 	.text	start:0x804C4D40 end:0x804CC7E0

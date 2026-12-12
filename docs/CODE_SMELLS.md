@@ -11,11 +11,11 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 6498 |
-| extern "C" declarations (non-lbl_*, imports) | 2649 |
+| extern "C" (total lines) | 6465 |
+| extern "C" declarations (non-lbl_*, imports) | 2643 |
 | extern "C" definitions (forced names) | 1599 |
-| `self`/register-style params | 7705 |
-| `void*` (params + locals) | 5731 |
+| `self`/register-style params | 7702 |
+| `void*` (params + locals) | 5727 |
 | raw pointer offset arithmetic | 1388 |
 | deref-through-cast arithmetic | 287 |
 | inline asm / `register` | 132 |
@@ -59,9 +59,9 @@ Dirty accepted functions by smell family (a function can hit several):
 | metric | dirty functions |
 |---|---|
 | self | 2355 |
-| void* | 1472 |
+| void* | 1473 |
 | extC-def | 1132 |
-| extC-decl | 254 |
+| extC-decl | 253 |
 | goto | 238 |
 | ptr-arith | 216 |
 | deref-arith | 45 |
@@ -242,7 +242,7 @@ Top TUs by view debt:
 | libs/monolib/src/scn/CScnBloomView.cpp | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnCameraMan.cpp | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnEffectActNw4r.cpp | 3 | 1 | 7 | 1 | 4 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 4 | 0 |
-| libs/monolib/src/scn/CScnEnvLgtCtrl.cpp | 5 | 7 | 108 | 23 | 21 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 59 | 12 |
+| libs/monolib/src/scn/CScnEnvLgtCtrl.cpp | 5 | 7 | 108 | 26 | 21 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 59 | 12 |
 | libs/monolib/src/scn/CScnFadeMan.cpp | 0 | 3 | 4 | 1 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
 | libs/monolib/src/scn/CScnFilter.cpp | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnFilterMan.cpp | 18 | 11 | 81 | 22 | 3 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 4 | 2 |
@@ -271,7 +271,7 @@ Top TUs by view debt:
 | libs/monolib/src/scn/UnkClass_8047E110.cpp | 15 | 5 | 18 | 1 | 0 | 0 | 0 | 0 | 27 | 0 | 0 | 0 | 4 | 0 |
 | libs/monolib/src/scn/code_8047D2AC.cpp | 13 | 4 | 20 | 19 | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 |
 | libs/monolib/src/scn/code_8049431C.cpp | 5 | 3 | 10 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/code_804BC9EC.cpp | 8 | 2 | 3 | 15 | 26 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 44 | 0 |
+| libs/monolib/src/scn/code_804BC9EC.cpp | 2 | 2 | 0 | 8 | 26 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 44 | 0 |
 | libs/monolib/src/scn/code_804BD8E8.cpp | 15 | 10 | 3 | 14 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 2 |
 | libs/monolib/src/scn/code_804BF59C.cpp | 2 | 3 | 12 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/util/CPathUtil.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
@@ -1747,7 +1747,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "schedule_pragma": 0,
   "self_params": 108,
   "view_total": 1,
-  "void_ptr": 23
+  "void_ptr": 26
  },
  "libs/monolib/src/scn/CScnFadeMan.cpp": {
   "asm_insn_shim": 0,
@@ -2025,14 +2025,13 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/scn/code_804BC9EC.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 8,
+  "extern_c_nonlbl_decl": 2,
   "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
   "ptr_arith": 26,
   "ptr_sites": 44,
   "schedule_pragma": 0,
-  "self_params": 3,
-  "void_ptr": 15
+  "void_ptr": 8
  },
  "libs/monolib/src/scn/code_804BD8E8.cpp": {
   "asm_insn_shim": 0,

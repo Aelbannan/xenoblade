@@ -332,7 +332,10 @@ extern "C" void scnVlUpdateColor(CScnEnvLgtData* self) {
     }
 }
 
-extern f32 sScnEnvLgtFalloffCurve[4];
+// [.data] 0x8056F940-0x8056F950 (jp split assigns it to this TU).
+// name-guess: 4-f32 falloff curve indexed by light mode in
+// ScnEnvLgt_ApplyFalloff (0x804C4180 lis / 0x804C41FC lfsx); no retail name.
+f32 sScnEnvLgtFalloffCurve[4] = { 0.6f, 0.2f, 0.3f, 0.1f };
 extern u32 sScnEnvLgtFalloffIdx;
 
 // Maps a scaled ambient factor through the active falloff curve pair:

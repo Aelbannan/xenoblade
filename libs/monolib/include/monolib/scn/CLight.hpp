@@ -9,9 +9,11 @@
 class CLight {
 public:
     CLight();
-    ~CLight(){}
+    // Empty virtual dtor: retail __dt__6CLightFv has no vptr store. The vtable
+    // (no key function) is emitted by CLight.cpp, which defines the ctor.
+    virtual ~CLight(){}                 // only virtual: retail vtable is 0xC (+ TU-end pad)
 
-    u32 mFlags;                         // 0x00
+    // 0x00: vptr
     ml::CVec3 mPos;                     // 0x04 - position
     ml::CCol4 mColor;                   // 0x10 - color RGBA
     ml::CVec3 mDir;                     // 0x20 - direction

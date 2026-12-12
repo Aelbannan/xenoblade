@@ -546,11 +546,11 @@ extern "C" u32 lbl_eu_8056FA58[0x10 / 4];
 
 // Base vtable for the IScnEnvCtl reslist instances (installed by the two
 // reslist destructors in this TU).
-extern u8 lbl_eu_8056F978[];
+extern void* lbl_eu_8056F978[];
 
 // Derived reslist<IScnEnvCtl> vtable (overwrites the base vtable at the end
 // of __ct__reslist_IScnEnvCtl).
-extern u8 lbl_eu_8056F960[];
+extern void* lbl_eu_8056F960[];
 
 // View of the CLightEnv light-bank layout read/written by scnLgtApplyAmbColor:
 // per-slot CLight pointers (+0x1140) and the parallel u32 slot fields

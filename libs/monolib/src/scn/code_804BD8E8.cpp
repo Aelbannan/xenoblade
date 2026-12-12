@@ -931,11 +931,9 @@ void sinit_804BF540() {
 
 // ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
 // ScnRes_RecordCrossing is defined in this TU above (plain C++ linkage, unmangled name)
-extern "C" u32 lbl_eu_8066AFC4;   // .sdata2 string
 
-// [.sdata] 0x80663AD8-0x80663AE8 (16B)
+// [.sdata] 0x80663AD8-0x80663AE0 (8B). (__RTTI__6CLight follows; CLight.cpp emits it.)
 extern "C" u32 ScnResCrossCallback[2] = { (u32)&ScnRes_RecordCrossing, 0x00000000 };
-extern "C" u32 lbl_eu_80663AE0[2] = { (u32)&lbl_eu_8066AFC4, 0x00000000 };
 
 // [.bss] 0x8065F418-0x8065FA40 (0x628 = 1576B) zero-fill
 u8 lbl_eu_8065F418[16];

@@ -221,7 +221,8 @@ def compare(before: dict, after: dict, renames: dict[str, str] | None = None,
             fns: dict = {}
             for d in splits[u]:
                 fns.update(au[d].get("fns", {}))
-            a = {"fns": fns, "extab": None}
+            # extab: the SRC's state must hold in every DST it was split into.
+            a = {"fns": fns, "extab": not any(au[d].get("extab") is False for d in splits[u])}
         if a is None:
             v.violations.append(Violation("missing", u, "unit no longer measured"))
             continue

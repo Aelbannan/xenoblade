@@ -7,9 +7,7 @@ using namespace ml;
 
 CLight::CLight(){
     u8* self = (u8*)this;
-    extern char lbl_eu_8056F950[];
     void* lp = nullptr;
-    *(void**)self = (void*)&lbl_eu_8056F950;
     *(float*)(self + 0x04) = 0.0f;
     *(float*)(self + 0x08) = 0.0f;
     *(float*)(self + 0x0C) = 0.0f;

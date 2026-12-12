@@ -4013,6 +4013,29 @@ void scnLgtDispatchEnv(CScnVirtualLightSub* sub, CLightEnv* env) {
         node = node->mPrev;
     }
 }
+// [.data] 0x8056F960-0x8056F988: reslist<IScnEnvCtl*> vtable, its RTTI base
+// list and the _reslist_base<IScnEnvCtl*> vtable (+ pad). Their RTTI
+// (lbl_sd_04/lbl_sd_06), type names (lbl_eu_80524468) and deleting dtors are
+// this TU's. Hand tables until the reslist is a real template member (that
+// needs the CScnEnvLgtCtrl vtable conversion; see followups FVT-CLIGHT).
+extern "C" u32 lbl_sd_04[2];
+extern "C" u32 lbl_sd_06[2];
+void* lbl_eu_8056F960[3] = {
+    (void*)lbl_sd_04,
+    NULL,
+    (void*)&__dt__reslist_IScnEnvCtl,
+};
+void* lbl_eu_8056F96C[3] = {
+    (void*)lbl_sd_06,
+    NULL,
+    NULL,
+};
+void* lbl_eu_8056F978[4] = {
+    (void*)lbl_sd_06,
+    NULL,
+    (void*)&__dt___reslist_base_IScnEnvCtl,
+    NULL,
+};
 // Assert strings of this TU's own scnLgtRefreshLightMan getter check. They are
 // plain (non-const) char arrays, so MWCC emits them into .data ahead of the
 // dispatch table below - exactly the retail split order (0x8056F988/0x8056F9A8).
@@ -4025,7 +4048,6 @@ char sLgtAssertFile[] = "g3d_fog.h";
 // names.
 extern "C" u32 __RTTI__14CScnEnvLgtCtrl;  // .sdata RTTI locator
 extern "C" u32 __RTTI__10IScnEnvCtl;  // .sdata locator (defined below)
-extern "C" u32 lbl_eu_8056F96C;  // .data tail object (foreign)
 extern "C" void __dt__14CScnEnvLgtCtrlFv();  // member dtor (this TU)
 // us-804c8f60: fog refresh (see body below; referenced by the vtable).
 void scnLgtRefreshFogList(CScnEnvLgtCtrl* self,

@@ -117,13 +117,6 @@ extern const f32 lbl_eu_80663AD4;  // 20.0f (pass-B/C cull margin) // 1/3
 extern u32 lbl_eu_80665968[2];
 extern u8 lbl_eu_8065F418[0x10];
 
-// Dissolved monolibdata2 .data tail owned by this TU (0x8056F940-0x8056F9B2).
-extern "C" u32 lbl_eu_80663AE0[2];
-extern "C" u32 lbl_eu_80663AF8[2];
-extern "C" u32 lbl_eu_80663B00[2];
-extern "C" void __dt__6CLightFv(void* self, int flag);
-extern "C" void __dt__reslist_IScnEnvCtl(void* self, int flag);
-extern "C" void __dt___reslist_base_IScnEnvCtl(void* self, int flag);
 
 void* getScnHandle() { return &lbl_eu_80665968; }
 
@@ -554,32 +547,6 @@ ColiQueryBounds sColiQueryBounds;
 __declspec(align(8)) u32 lbl_eu_80665968[2];
 extern "C" { u32 lbl_eu_80665970; u32 lbl_eu_80665974; u32 lbl_eu_80665978; }
 
-// [.data] 0x8056F940-0x8056F9B2: dissolved monolibdata2 tail objects.
-// name-guess: 4-f32 falloff curve indexed by light mode in
-// ScnEnvLgt_ApplyFalloff (0x804C4180 lis / 0x804C41FC lfsx); no retail name.
-f32 sScnEnvLgtFalloffCurve[4] = { 0.6f, 0.2f, 0.3f, 0.1f };
-void* lbl_eu_8056F950[4] = {
-    (void*)lbl_eu_80663AE0,
-    NULL,
-    (void*)&__dt__6CLightFv,
-    NULL,
-};
-void* lbl_eu_8056F960[3] = {
-    (void*)lbl_eu_80663AF8,
-    NULL,
-    (void*)&__dt__reslist_IScnEnvCtl,
-};
-void* lbl_eu_8056F96C[3] = {
-    (void*)lbl_eu_80663B00,
-    NULL,
-    NULL,
-};
-void* lbl_eu_8056F978[4] = {
-    (void*)lbl_eu_80663B00,
-    NULL,
-    (void*)&__dt___reslist_base_IScnEnvCtl,
-    NULL,
-};
-// (The "NW4R:Failed assertion IsValid()" / "g3d_fog.h" assert strings at
-//  0x8056F988/0x8056F9A8 belong to the CScnEnvLgtCtrl.cpp .data split.)
+// (.data 0x8056F940 onward: the falloff curve is code_804BF59C.cpp's, the
+//  CLight vtable CLight.cpp's, the reslist<IScnEnvCtl*> tables CScnEnvLgtCtrl.cpp's.)
 // data: retail sections verified via run.py data diff (no bypass)

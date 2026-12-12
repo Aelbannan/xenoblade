@@ -124,6 +124,9 @@ class CompareTests(unittest.TestCase):
         self.assertTrue(v.ok, cmp.format_verdict(v))
         lost = snap({"main/b": unit({"f": "✓"}), "main/c": unit({"g": "◇"})})
         self.assertEqual([x.kind for x in cmp.compare(b, lost, allowances=al).violations], ["lost"])
+        bad_extab = snap({"main/b": unit({"f": "✓"}, hard={"label": 1}),
+                          "main/c": unit({"g": "✓"}, extab=False, hard={"label": 1})})
+        self.assertEqual([x.kind for x in cmp.compare(b, bad_extab, allowances=al).violations], ["extab"])
 
     def test_unit_merge_inherits_src_extab(self):
         b = snap({"main/a": unit({"f": "◇"}, extab=False), "main/b": unit({"g": "✓"})})

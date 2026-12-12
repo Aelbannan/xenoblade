@@ -57,7 +57,7 @@ void setMdlLookTarget(CMdlLook* look, const ml::CVec3* vec) {
     look->field_0x34 = *vec;
 }
 
-extern "C" void setMdlLookAngles(u8* self, float a, float b) { *(float*)(self + 0x58) = a; *(float*)(self + 0x5C) = b; }
+extern "C" void setMdlLookAngles(CMdlLook* self, float a, float b) { self->field_0x58.x = a; self->field_0x58.y = b; }
 
 // Re-syncs the model-look slots: when either slot index matches the given
 // index, refresh that slot's transform/vector state.

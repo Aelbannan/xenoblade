@@ -586,11 +586,11 @@ extern "C" void ArtsInfo_SetReadyFlag(CArtsInfo* self) {
 #define MENU_SET_PANE_FLAG(self_, name_, on_, rec_)                              \
     do {                                                                         \
         if (on_) {                                                               \
-            (*(nw4r::lyt::Pane**)((u8*)(self_)->field_0x7C + 0x10))              \
+            (self_)->field_0x7C->GetRootPane()                                      \
                 ->FindPaneByName((name_), (rec_))                                \
                 ->SetVisible(true);                                              \
         } else {                                                                 \
-            (*(nw4r::lyt::Pane**)((u8*)(self_)->field_0x7C + 0x10))              \
+            (self_)->field_0x7C->GetRootPane()                                      \
                 ->FindPaneByName((name_), (rec_))                                \
                 ->SetVisible(false);                                             \
         }                                                                        \

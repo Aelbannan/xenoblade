@@ -1603,7 +1603,7 @@ u32 CtrlRemote_RunWithHeapCtx(cf::CtrlRemote* self, CtrlRemoteBuf* buf, u32 arg)
     ctx.mAlloc = (void*)CtrlRemote_AllocZeroed;
     ctx.mFree = (void*)CtrlRemote_FreeBuffer;
     ctx.mZero = 0;
-    ctx.mPayload = (u8*)buf + 8;
+    ctx.mPayload = buf->mData;
     if (isStateReady__17UnkClass_80460C34Fv(&ctx, lbl_eu_804FBC20, 0x38) != 0) {
         return 0;
     }

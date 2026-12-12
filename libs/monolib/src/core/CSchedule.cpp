@@ -129,9 +129,7 @@ int CSchedule::RebuildHandles() {
         if (handle < 0) {
             return 0;
         }
-        // Write through explicit pointer arithmetic with s16 sign-extension and the
-        // array offset last, so MWCC keeps the base+displacement sth (@REF:17).
-        *(s16*)((u8*)this + (u32)(s16)count * 2 + 0x98) = handle;
+        this->mHandles[(u32)count] = handle;
         count++;
         entry++;
         this->mEntryCount++;

@@ -68,9 +68,8 @@ void selectLodTexCoord(s32 value) {
         return;
     }
 
-    u32 offset = ((u32)value << 1) & 0x7C;
     s32 lowBit = value & 1;
-    LodTexCoordSetup handler = *(LodTexCoordSetup*)((u8*)sLodTexCoordSetupTable + offset);
+    LodTexCoordSetup handler = sLodTexCoordSetupTable[((u32)value >> 1) & 0x1F];
     s32 highByte = value >> 8;
     lbl_eu_806657D0 = value;
     handler(lowBit + 2, highByte);

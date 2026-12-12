@@ -16,7 +16,7 @@
  "max_hits_per_task": 20,
  "total_functions": 298,
  "total_units": 298,
- "total_dirty_functions": 3135,
+ "total_dirty_functions": 3134,
  "functions": [
   {
    "unit": "kyoshin/cf/CfCam",
@@ -150,25 +150,25 @@
    "capped": true,
    "evidence": [
     "[memberize:self=7,void*=19] `src/kyoshin/code_800B06A4.cpp:45` `UnkClass_800B0AD8::clearCounters`: `void UnkClass_800B0AD8::clearCounters() {`",
-    "[memberize:void*=15] `src/kyoshin/code_800B06A4.cpp:5220` `scaleAboveZero`: `void* scaleAboveZero() {`",
-    "[memberize:self=8,void*=2] `src/kyoshin/code_800B06A4.cpp:3575` `fileObjectIntoPools`: `u32 fileObjectIntoPools(UnkClass_805764CC* self, cf::CfObject* obj) {`",
-    "[memberize:self=7,void*=2] `src/kyoshin/code_800B06A4.cpp:1374` `clearAllReslists`: `void clearAllReslists(UnkClass_805764CC* self) {`",
-    "[memberize:void*=9] `src/kyoshin/code_800B06A4.cpp:5169` `tboxIterStep`: `void tboxIterStep(void* dst, void* it, int) {`",
+    "[memberize:void*=15] `src/kyoshin/code_800B06A4.cpp:5218` `scaleAboveZero`: `void* scaleAboveZero() {`",
+    "[memberize:self=8,void*=2] `src/kyoshin/code_800B06A4.cpp:3573` `fileObjectIntoPools`: `u32 fileObjectIntoPools(UnkClass_805764CC* self, cf::CfObject* obj) {`",
+    "[memberize:self=7,void*=2] `src/kyoshin/code_800B06A4.cpp:1372` `clearAllReslists`: `void clearAllReslists(UnkClass_805764CC* self) {`",
+    "[memberize:void*=9] `src/kyoshin/code_800B06A4.cpp:5167` `tboxIterStep`: `void tboxIterStep(void* dst, void* it, int) {`",
     "[memberize:self=2,void*=5] `src/kyoshin/code_800B06A4.cpp:300` `spawnObjFromRes`: `void spawnObjFromRes(cf::CfObject* obj) {`",
     "[memberize:self=4,void*=3] `src/kyoshin/code_800B06A4.cpp:617` `releasePadObjects`: `void releasePadObjects(UnkClass_805764CC* self) {`",
-    "[memberize:self=5,void*=2] `src/kyoshin/code_800B06A4.cpp:1419` `tickSpeedPass`: `void tickSpeedPass(UnkClass_805764CC* self, void* arg) {`",
-    "[memberize:self=2,void*=5] `src/kyoshin/code_800B06A4.cpp:1552` `lookupCA0BySelf`: `void* lookupCA0BySelf(void* self) {`",
-    "[memberize:self=2,extC_def=1,void*=4] `src/kyoshin/code_800B06A4.cpp:2530` `removeTboxById`: `extern \"C\" void removeTboxById(void* self) {`",
+    "[memberize:self=5,void*=2] `src/kyoshin/code_800B06A4.cpp:1417` `tickSpeedPass`: `void tickSpeedPass(UnkClass_805764CC* self, void* arg) {`",
+    "[memberize:self=2,void*=5] `src/kyoshin/code_800B06A4.cpp:1550` `lookupCA0BySelf`: `void* lookupCA0BySelf(void* self) {`",
+    "[memberize:self=2,extC_def=1,void*=4] `src/kyoshin/code_800B06A4.cpp:2528` `removeTboxById`: `extern \"C\" void removeTboxById(void* self) {`",
     "[memberize:self=5,void*=1] `src/kyoshin/code_800B06A4.cpp:347` `reslistFirstItem`: `void* reslistFirstItem(void* self) {`",
-    "[memberize:self=4,void*=2] `src/kyoshin/code_800B06A4.cpp:1691` `mapKindToSpawn`: `void* mapKindToSpawn(void* self, u32 arg) {`",
-    "[memberize:self=5,void*=1] `src/kyoshin/code_800B06A4.cpp:2343` `syncPlayerSubMgr`: `void syncPlayerSubMgr(UnkClass_805764CC* self) {`",
-    "[memberize:void*=6] `src/kyoshin/code_800B06A4.cpp:2492` `spawnVoiceActor`: `void* spawnVoiceActor(void* tag, void* argB, void* argC, float val) {`",
+    "[memberize:self=2,extC_def=1,void*=3] `src/kyoshin/code_800B06A4.cpp:1530` `lookupCA0By45C0`: `extern \"C\" void* lookupCA0By45C0(void* self) {`",
+    "[memberize:self=4,void*=2] `src/kyoshin/code_800B06A4.cpp:1689` `mapKindToSpawn`: `void* mapKindToSpawn(void* self, u32 arg) {`",
+    "[memberize:self=5,void*=1] `src/kyoshin/code_800B06A4.cpp:2341` `syncPlayerSubMgr`: `void syncPlayerSubMgr(UnkClass_805764CC* self) {`",
+    "[memberize:void*=6] `src/kyoshin/code_800B06A4.cpp:2490` `spawnVoiceActor`: `void* spawnVoiceActor(void* tag, void* argB, void* argC, float val) {`",
     "[memberize:self=1,void*=4] `src/kyoshin/code_800B06A4.cpp:390` `clearReslistLinks`: `void clearReslistLinks(void* list) {`",
-    "[memberize:self=2,void*=3] `src/kyoshin/code_800B06A4.cpp:1205` `reslistCount`: `int reslistCount(void* self) {`",
-    "[memberize:self=2,extC_def=1,void*=2] `src/kyoshin/code_800B06A4.cpp:1287` `unlinkFactoryById`: `extern \"C\" void unlinkFactoryById(u8* self, u32 targetId) {`",
-    "[memberize:self=3,extC_def=1,void*=1] `src/kyoshin/code_800B06A4.cpp:1449` `setTrackedTarget`: `extern \"C\" void setTrackedTarget(UnkClass_805764CC* self, void* arg, int flag, float value) {`",
-    "[memberize:self=1,extC_def=1,void*=3] `src/kyoshin/code_800B06A4.cpp:1532` `lookupCA0By45C0`: `extern \"C\" void* lookupCA0By45C0(void* self) {`",
-    "[memberize:self=4,void*=1] `src/kyoshin/code_800B06A4.cpp:2966` `buildSingleton`: `void buildSingleton(UnkClass_805764CC* self) {`"
+    "[memberize:self=2,void*=3] `src/kyoshin/code_800B06A4.cpp:1203` `reslistCount`: `int reslistCount(void* self) {`",
+    "[memberize:self=2,extC_def=1,void*=2] `src/kyoshin/code_800B06A4.cpp:1285` `unlinkFactoryById`: `extern \"C\" void unlinkFactoryById(u8* self, u32 targetId) {`",
+    "[memberize:self=3,extC_def=1,void*=1] `src/kyoshin/code_800B06A4.cpp:1447` `setTrackedTarget`: `extern \"C\" void setTrackedTarget(UnkClass_805764CC* self, void* arg, int flag, float value) {`",
+    "[memberize:self=4,void*=1] `src/kyoshin/code_800B06A4.cpp:2964` `buildSingleton`: `void buildSingleton(UnkClass_805764CC* self) {`"
    ]
   },
   {
@@ -399,31 +399,31 @@
    ],
    "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/makecrystal/CModelDispMakeCrystal --all`.",
    "hub_includer_threshold": 3,
-   "actionable_hits": 163,
+   "actionable_hits": 162,
    "dirty_functions": 45,
    "capped_hits": 20,
    "capped": true,
    "evidence": [
-    "[memberize:self=40] `src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp:2251` `MakeCrystal_DispatchState`: `void MakeCrystal_DispatchState(CModelDispMakeCrystal* self)`",
+    "[memberize:self=40] `src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp:2245` `MakeCrystal_DispatchState`: `void MakeCrystal_DispatchState(CModelDispMakeCrystal* self)`",
     "[memberize:self=5] `src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp:496` `MakeCrystal_InitFiles`: `void MakeCrystal_InitFiles(CModelDispMakeCrystal* self)`",
     "[memberize:self=5] `src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp:519` `MakeCrystal_TickAll`: `void MakeCrystal_TickAll(CModelDispMakeCrystal* self)`",
     "[memberize:self=3,void*=2] `src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp:827` `MakeCrystal_StateChargeStep`: `void MakeCrystal_StateChargeStep(CModelDispMakeCrystal* self)`",
     "[memberize:self=3,void*=2] `src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp:927` `MakeCrystal_NopD3E4`: `void MakeCrystal_NopD3E4(CModelDispMakeCrystal* self)`",
-    "[memberize:self=5] `src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp:1334` `MakeCrystal_DispatchTuneInput`: `void MakeCrystal_DispatchTuneInput(CModelDispMakeCrystal* self)`",
+    "[memberize:self=5] `src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp:1328` `MakeCrystal_DispatchTuneInput`: `void MakeCrystal_DispatchTuneInput(CModelDispMakeCrystal* self)`",
     "[memberize:self=2,void*=2] `src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp:665` `MakeCrystal_TickCharge`: `void MakeCrystal_TickCharge(CModelDispMakeCrystal* self)`",
     "[memberize:self=4] `src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp:696` `MakeCrystal_StateChargeWait`: `void MakeCrystal_StateChargeWait(CModelDispMakeCrystal* self)`",
     "[memberize:self=3,void*=1] `src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp:726` `MakeCrystal_StateSlotCheck`: `void MakeCrystal_StateSlotCheck(CModelDispMakeCrystal* self)`",
     "[memberize:self=3,void*=1] `src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp:745` `MakeCrystal_StateStartFx`: `void MakeCrystal_StateStartFx(CModelDispMakeCrystal* self)`",
-    "[memberize:self=4] `src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp:1110` `MakeCrystal_StateCrystalFull`: `void MakeCrystal_StateCrystalFull(CModelDispMakeCrystal* self)`",
-    "[memberize:self=3,void*=1] `src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp:1197` `MakeCrystal_StateCrystalChk`: `void MakeCrystal_StateCrystalChk(CModelDispMakeCrystal* self)`",
-    "[memberize:self=3,void*=1] `src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp:1229` `MakeCrystal_StateRankUp`: `void MakeCrystal_StateRankUp(CModelDispMakeCrystal* self)`",
-    "[memberize:self=2,void*=2] `src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp:1634` `MakeCrystal_StateChargeFinal`: `void MakeCrystal_StateChargeFinal(CModelDispMakeCrystal* self)`",
-    "[memberize:self=3,void*=1] `src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp:2532` `MakeCrystal_TeardownUI`: `void MakeCrystal_TeardownUI(CModelDispMakeCrystal* self)`",
+    "[memberize:self=4] `src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp:1104` `MakeCrystal_StateCrystalFull`: `void MakeCrystal_StateCrystalFull(CModelDispMakeCrystal* self)`",
+    "[memberize:self=3,void*=1] `src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp:1191` `MakeCrystal_StateCrystalChk`: `void MakeCrystal_StateCrystalChk(CModelDispMakeCrystal* self)`",
+    "[memberize:self=3,void*=1] `src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp:1223` `MakeCrystal_StateRankUp`: `void MakeCrystal_StateRankUp(CModelDispMakeCrystal* self)`",
+    "[memberize:self=2,void*=2] `src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp:1628` `MakeCrystal_StateChargeFinal`: `void MakeCrystal_StateChargeFinal(CModelDispMakeCrystal* self)`",
+    "[memberize:self=3,void*=1] `src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp:2526` `MakeCrystal_TeardownUI`: `void MakeCrystal_TeardownUI(CModelDispMakeCrystal* self)`",
     "[memberize:self=3] `src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp:558` `MakeCrystal_CleanupFiles`: `void MakeCrystal_CleanupFiles(CModelDispMakeCrystal* self) {`",
     "[memberize:self=3] `src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp:978` `MakeCrystal_StateChargeLoop`: `void MakeCrystal_StateChargeLoop(CModelDispMakeCrystal* self)`",
-    "[memberize:self=3] `src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp:1276` `MakeCrystal_StateCrystalDone`: `void MakeCrystal_StateCrystalDone(CModelDispMakeCrystal* self)`",
-    "[memberize:self=3] `src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp:1668` `MakeCrystal_PickPassFail`: `void MakeCrystal_PickPassFail(CModelDispMakeCrystal* self)`",
-    "[memberize:self=3] `src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp:2141` `MakeCrystal_StateConfirmDone`: `void MakeCrystal_StateConfirmDone(CModelDispMakeCrystal* self)`"
+    "[memberize:self=3] `src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp:1270` `MakeCrystal_StateCrystalDone`: `void MakeCrystal_StateCrystalDone(CModelDispMakeCrystal* self)`",
+    "[memberize:self=3] `src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp:1662` `MakeCrystal_PickPassFail`: `void MakeCrystal_PickPassFail(CModelDispMakeCrystal* self)`",
+    "[memberize:self=2] `src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp:574` `MakeCrystal_DrawAll`: `void MakeCrystal_DrawAll(CModelDispMakeCrystal* self, nw4r::lyt::DrawInfo* drawInfo)`"
    ]
   },
   {
@@ -480,7 +480,7 @@
   {
    "unit": "monolib/src/lod/code_804645CC",
    "source_path": "libs/monolib/src/lod/code_804645CC.cpp",
-   "header_path": null,
+   "header_path": "libs/monolib/include/monolib/lod/code_804645CC.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
    "symbol": "updateLodState__Q23LOD17UnkClass_804645CCFv",
@@ -491,7 +491,7 @@
    "summary": "Clean up `self`/`void*`/`extC-def` in 20/34 accepted function(s) of `monolib/src/lod/code_804645CC` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "",
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/lod/code_804645CC.hpp` (0 TUs) may be edited.",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -506,26 +506,26 @@
    "capped_hits": 20,
    "capped": true,
    "evidence": [
-    "[memberize:self=6] `libs/monolib/src/lod/code_804645CC.cpp:748` `LOD::UnkClass_80466348::tevStageTexKonstC0`: `u32 LOD::UnkClass_80466348::tevStageTexKonstC0(GXTevStageID self, GXTevRegID out_a, GXTevScale scale, GXTevKCo`",
-    "[memberize:self=6] `libs/monolib/src/lod/code_804645CC.cpp:759` `LOD::UnkClass_80466348::tevStageTexKonstSubC0`: `u32 LOD::UnkClass_80466348::tevStageTexKonstSubC0(GXTevStageID self, GXTevRegID out_a, GXTevScale scale, GXTev`",
-    "[memberize:self=6] `libs/monolib/src/lod/code_804645CC.cpp:790` `LOD::UnkClass_80466348::tevStageTexKonstOnly`: `u32 LOD::UnkClass_80466348::tevStageTexKonstOnly(GXTevStageID self, GXTevRegID out_a, GXTevScale scale, GXTevK`",
-    "[memberize:self=6] `libs/monolib/src/lod/code_804645CC.cpp:821` `LOD::UnkClass_80466348::tevStageC0C1Tex`: `u32 LOD::UnkClass_80466348::tevStageC0C1Tex(GXTevStageID self, GXTevRegID out_a, GXTevScale scale, GXTevKColor`",
-    "[memberize:self=6] `libs/monolib/src/lod/code_804645CC.cpp:832` `LOD::UnkClass_80466348::tevStageC0C1TexAlpha`: `u32 LOD::UnkClass_80466348::tevStageC0C1TexAlpha(GXTevStageID self, GXTevRegID out_a, GXTevScale scale, GXTevK`",
-    "[memberize:self=6] `libs/monolib/src/lod/code_804645CC.cpp:853` `LOD::UnkClass_80466348::tevStageKonstTexReg1`: `u32 LOD::UnkClass_80466348::tevStageKonstTexReg1(GXTevStageID self, u32, GXTevScale scale, GXTevKColorSel sel)`",
-    "[memberize:self=5] `libs/monolib/src/lod/code_804645CC.cpp:728` `LOD::UnkClass_80466348::tevStageTexRasc`: `u32 LOD::UnkClass_80466348::tevStageTexRasc(GXTevStageID self, GXTevRegID out_a, GXTevScale scale) {`",
-    "[memberize:self=5] `libs/monolib/src/lod/code_804645CC.cpp:738` `LOD::UnkClass_80466348::tevStageTexC0AlphaA0`: `u32 LOD::UnkClass_80466348::tevStageTexC0AlphaA0(GXTevStageID self, GXTevRegID out_a, GXTevScale scale) {`",
-    "[memberize:self=5] `libs/monolib/src/lod/code_804645CC.cpp:770` `LOD::UnkClass_80466348::tevStageTexMulC0`: `u32 LOD::UnkClass_80466348::tevStageTexMulC0(GXTevStageID self, GXTevRegID out_a, GXTevScale scale) {`",
-    "[memberize:self=5] `libs/monolib/src/lod/code_804645CC.cpp:780` `LOD::UnkClass_80466348::tevStageTexAlpha`: `u32 LOD::UnkClass_80466348::tevStageTexAlpha(GXTevStageID self, GXTevRegID out_a, GXTevScale scale) {`",
-    "[memberize:self=5] `libs/monolib/src/lod/code_804645CC.cpp:801` `LOD::UnkClass_80466348::tevStageTexRascReg0`: `u32 LOD::UnkClass_80466348::tevStageTexRascReg0(GXTevStageID self, u32, GXTevScale scale) {`",
-    "[memberize:self=5] `libs/monolib/src/lod/code_804645CC.cpp:811` `LOD::UnkClass_80466348::tevStageTexRascReg1`: `u32 LOD::UnkClass_80466348::tevStageTexRascReg1(GXTevStageID self, u32, GXTevScale scale) {`",
-    "[memberize:self=5] `libs/monolib/src/lod/code_804645CC.cpp:843` `LOD::UnkClass_80466348::tevStageC0TexAlphaBlend`: `u32 LOD::UnkClass_80466348::tevStageC0TexAlphaBlend(GXTevStageID self, GXTevRegID out_a, GXTevScale scale) {`",
-    "[memberize:self=5] `libs/monolib/src/lod/code_804645CC.cpp:864` `LOD::UnkClass_80466348::tevStageRascTexC0`: `u32 LOD::UnkClass_80466348::tevStageRascTexC0(GXTevStageID self, GXTevRegID out_a, GXTevScale scale) {`",
-    "[memberize:self=5] `libs/monolib/src/lod/code_804645CC.cpp:874` `LOD::UnkClass_80466348::tevStageRascTexSubC0`: `u32 LOD::UnkClass_80466348::tevStageRascTexSubC0(GXTevStageID self, GXTevRegID out_a, GXTevScale scale) {`",
-    "[memberize:self=5] `libs/monolib/src/lod/code_804645CC.cpp:919` `LOD::UnkClass_80466348::setupVtxDescPosNrmClrTex`: `void LOD::UnkClass_80466348::setupVtxDescPosNrmClrTex(GXAttrType self, s32 count) {`",
-    "[memberize:self=5] `libs/monolib/src/lod/code_804645CC.cpp:944` `LOD::UnkClass_80466348::setupVtxDescPosNrmClrTex2`: `void LOD::UnkClass_80466348::setupVtxDescPosNrmClrTex2(GXAttrType self, s32 count) {`",
-    "[memberize:self=5] `libs/monolib/src/lod/code_804645CC.cpp:1015` `LOD::UnkClass_80466348::setupVtxDescPnPosNrmClrTex`: `void LOD::UnkClass_80466348::setupVtxDescPnPosNrmClrTex(GXAttrType self, s32 count) {`",
-    "[memberize:self=5] `libs/monolib/src/lod/code_804645CC.cpp:1046` `LOD::UnkClass_80466348::setupVtxDescPnPosNrmClrTex3`: `void LOD::UnkClass_80466348::setupVtxDescPnPosNrmClrTex3(GXAttrType self, s32 count) {`",
-    "[memberize:self=4] `libs/monolib/src/lod/code_804645CC.cpp:895` `LOD::UnkClass_80466348::setupVtxDescPosClrTex`: `void LOD::UnkClass_80466348::setupVtxDescPosClrTex(GXAttrType self, s32 count) {`"
+    "[memberize:self=6] `libs/monolib/src/lod/code_804645CC.cpp:747` `LOD::UnkClass_80466348::tevStageTexKonstC0`: `u32 LOD::UnkClass_80466348::tevStageTexKonstC0(GXTevStageID self, GXTevRegID out_a, GXTevScale scale, GXTevKCo`",
+    "[memberize:self=6] `libs/monolib/src/lod/code_804645CC.cpp:758` `LOD::UnkClass_80466348::tevStageTexKonstSubC0`: `u32 LOD::UnkClass_80466348::tevStageTexKonstSubC0(GXTevStageID self, GXTevRegID out_a, GXTevScale scale, GXTev`",
+    "[memberize:self=6] `libs/monolib/src/lod/code_804645CC.cpp:789` `LOD::UnkClass_80466348::tevStageTexKonstOnly`: `u32 LOD::UnkClass_80466348::tevStageTexKonstOnly(GXTevStageID self, GXTevRegID out_a, GXTevScale scale, GXTevK`",
+    "[memberize:self=6] `libs/monolib/src/lod/code_804645CC.cpp:820` `LOD::UnkClass_80466348::tevStageC0C1Tex`: `u32 LOD::UnkClass_80466348::tevStageC0C1Tex(GXTevStageID self, GXTevRegID out_a, GXTevScale scale, GXTevKColor`",
+    "[memberize:self=6] `libs/monolib/src/lod/code_804645CC.cpp:831` `LOD::UnkClass_80466348::tevStageC0C1TexAlpha`: `u32 LOD::UnkClass_80466348::tevStageC0C1TexAlpha(GXTevStageID self, GXTevRegID out_a, GXTevScale scale, GXTevK`",
+    "[memberize:self=6] `libs/monolib/src/lod/code_804645CC.cpp:852` `LOD::UnkClass_80466348::tevStageKonstTexReg1`: `u32 LOD::UnkClass_80466348::tevStageKonstTexReg1(GXTevStageID self, u32, GXTevScale scale, GXTevKColorSel sel)`",
+    "[memberize:self=5] `libs/monolib/src/lod/code_804645CC.cpp:727` `LOD::UnkClass_80466348::tevStageTexRasc`: `u32 LOD::UnkClass_80466348::tevStageTexRasc(GXTevStageID self, GXTevRegID out_a, GXTevScale scale) {`",
+    "[memberize:self=5] `libs/monolib/src/lod/code_804645CC.cpp:737` `LOD::UnkClass_80466348::tevStageTexC0AlphaA0`: `u32 LOD::UnkClass_80466348::tevStageTexC0AlphaA0(GXTevStageID self, GXTevRegID out_a, GXTevScale scale) {`",
+    "[memberize:self=5] `libs/monolib/src/lod/code_804645CC.cpp:769` `LOD::UnkClass_80466348::tevStageTexMulC0`: `u32 LOD::UnkClass_80466348::tevStageTexMulC0(GXTevStageID self, GXTevRegID out_a, GXTevScale scale) {`",
+    "[memberize:self=5] `libs/monolib/src/lod/code_804645CC.cpp:779` `LOD::UnkClass_80466348::tevStageTexAlpha`: `u32 LOD::UnkClass_80466348::tevStageTexAlpha(GXTevStageID self, GXTevRegID out_a, GXTevScale scale) {`",
+    "[memberize:self=5] `libs/monolib/src/lod/code_804645CC.cpp:800` `LOD::UnkClass_80466348::tevStageTexRascReg0`: `u32 LOD::UnkClass_80466348::tevStageTexRascReg0(GXTevStageID self, u32, GXTevScale scale) {`",
+    "[memberize:self=5] `libs/monolib/src/lod/code_804645CC.cpp:810` `LOD::UnkClass_80466348::tevStageTexRascReg1`: `u32 LOD::UnkClass_80466348::tevStageTexRascReg1(GXTevStageID self, u32, GXTevScale scale) {`",
+    "[memberize:self=5] `libs/monolib/src/lod/code_804645CC.cpp:842` `LOD::UnkClass_80466348::tevStageC0TexAlphaBlend`: `u32 LOD::UnkClass_80466348::tevStageC0TexAlphaBlend(GXTevStageID self, GXTevRegID out_a, GXTevScale scale) {`",
+    "[memberize:self=5] `libs/monolib/src/lod/code_804645CC.cpp:863` `LOD::UnkClass_80466348::tevStageRascTexC0`: `u32 LOD::UnkClass_80466348::tevStageRascTexC0(GXTevStageID self, GXTevRegID out_a, GXTevScale scale) {`",
+    "[memberize:self=5] `libs/monolib/src/lod/code_804645CC.cpp:873` `LOD::UnkClass_80466348::tevStageRascTexSubC0`: `u32 LOD::UnkClass_80466348::tevStageRascTexSubC0(GXTevStageID self, GXTevRegID out_a, GXTevScale scale) {`",
+    "[memberize:self=5] `libs/monolib/src/lod/code_804645CC.cpp:918` `LOD::UnkClass_80466348::setupVtxDescPosNrmClrTex`: `void LOD::UnkClass_80466348::setupVtxDescPosNrmClrTex(GXAttrType self, s32 count) {`",
+    "[memberize:self=5] `libs/monolib/src/lod/code_804645CC.cpp:943` `LOD::UnkClass_80466348::setupVtxDescPosNrmClrTex2`: `void LOD::UnkClass_80466348::setupVtxDescPosNrmClrTex2(GXAttrType self, s32 count) {`",
+    "[memberize:self=5] `libs/monolib/src/lod/code_804645CC.cpp:1014` `LOD::UnkClass_80466348::setupVtxDescPnPosNrmClrTex`: `void LOD::UnkClass_80466348::setupVtxDescPnPosNrmClrTex(GXAttrType self, s32 count) {`",
+    "[memberize:self=5] `libs/monolib/src/lod/code_804645CC.cpp:1045` `LOD::UnkClass_80466348::setupVtxDescPnPosNrmClrTex3`: `void LOD::UnkClass_80466348::setupVtxDescPnPosNrmClrTex3(GXAttrType self, s32 count) {`",
+    "[memberize:self=4] `libs/monolib/src/lod/code_804645CC.cpp:894` `LOD::UnkClass_80466348::setupVtxDescPosClrTex`: `void LOD::UnkClass_80466348::setupVtxDescPosClrTex(GXAttrType self, s32 count) {`"
    ]
   },
   {
@@ -990,7 +990,7 @@
   {
    "unit": "monolib/src/scn/CMdlDynamics",
    "source_path": "libs/monolib/src/scn/CMdlDynamics.cpp",
-   "header_path": null,
+   "header_path": "libs/monolib/include/monolib/scn/CMdlDynamics.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
    "symbol": "__ct__12CMdlDynamicsFv",
@@ -1001,7 +1001,7 @@
    "summary": "Clean up `self`/`void*`/`extC-def` in 20/25 accepted function(s) of `monolib/src/scn/CMdlDynamics` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "",
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/scn/CMdlDynamics.hpp` (0 TUs) may be edited.",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -1016,26 +1016,26 @@
    "capped_hits": 20,
    "capped": true,
    "evidence": [
-    "[memberize:self=20,void*=6] `libs/monolib/src/scn/CMdlDynamics.cpp:459` `MdlDyn_NoopChrResult`: `void MdlDyn_NoopChrResult(void*) {}`",
-    "[memberize:self=17,void*=3] `libs/monolib/src/scn/CMdlDynamics.cpp:1195` `MdlDyn_UpdateAnimSpeed`: `void MdlDyn_UpdateAnimSpeed(CMdlDynModelRef* self) {`",
-    "[memberize:self=5] `libs/monolib/src/scn/CMdlDynamics.cpp:1525` `MdlDyn_GetMatrixIndex`: `u32 MdlDyn_GetMatrixIndex(const CMdlDynHolder* self) {`",
-    "[memberize:self=3,void*=1] `libs/monolib/src/scn/CMdlDynamics.cpp:144` `CMdlDynamics::~CMdlDynamics`: `CMdlDynamics::~CMdlDynamics() {}`",
-    "[memberize:self=2,void*=1] `libs/monolib/src/scn/CMdlDynamics.cpp:888` `MdlDyn_GetEntryCount`: `u32 MdlDyn_GetEntryCount(const CMdlDynHolder* self) {`",
-    "[memberize:self=2,void*=1] `libs/monolib/src/scn/CMdlDynamics.cpp:899` `MdlDyn_ClearElemBuffers`: `void MdlDyn_ClearElemBuffers(u8* self) {`",
-    "[memberize:self=2,void*=1] `libs/monolib/src/scn/CMdlDynamics.cpp:1000` `MdlDyn_InitLinkBuffer`: `u32 MdlDyn_InitLinkBuffer(u8* self, u32 a, u32 b) {`",
-    "[memberize:self=2] `libs/monolib/src/scn/CMdlDynamics.cpp:977` `MdlDyn_GetAnchorElem`: `u8* MdlDyn_GetAnchorElem(u8* self, u32 idx) {`",
-    "[memberize:self=1,void*=1] `libs/monolib/src/scn/CMdlDynamics.cpp:995` `MdlDyn_AppendWord`: `void MdlDyn_AppendWord(u8* self, const void* src) {`",
-    "[memberize:self=1,void*=1] `libs/monolib/src/scn/CMdlDynamics.cpp:1535` `MdlDyn_FetchVec3`: `void MdlDyn_FetchVec3(u8* self, void* out) {`",
-    "[memberize:self=1,void*=1] `libs/monolib/src/scn/CMdlDynamics.cpp:1554` `MdlDyn_CopyVec3`: `void MdlDyn_CopyVec3(u8* self, const void* src) {`",
-    "[memberize:self=2] `libs/monolib/src/scn/CMdlDynamics.cpp:1561` `MdlDyn_GetShapeOffset`: `u8* MdlDyn_GetShapeOffset(const CMdlDynHolder* self) {`",
-    "[memberize:self=2] `libs/monolib/src/scn/CMdlDynamics.cpp:2435` `MdlDyn_GetShapeKind`: `u32 MdlDyn_GetShapeKind(const CMdlDynHolder* self) {`",
-    "[memberize:self=2] `libs/monolib/src/scn/CMdlDynamics.cpp:2440` `MdlDyn_ResolveSubData`: `u8* MdlDyn_ResolveSubData(CMdlDynHolder* self) {`",
-    "[memberize:self=1] `libs/monolib/src/scn/CMdlDynamics.cpp:798` `MdlDyn_InitDictHolder`: `u8* MdlDyn_InitDictHolder(u8* self, u32 arg) {`",
-    "[memberize:self=1] `libs/monolib/src/scn/CMdlDynamics.cpp:824` `MdlDyn_FindDictEntry`: `u8* MdlDyn_FindDictEntry(const CMdlDynHolder* self, const char* name) {`",
-    "[memberize:self=1] `libs/monolib/src/scn/CMdlDynamics.cpp:845` `MdlDyn_GetEntryDataUnchecked`: `u8* MdlDyn_GetEntryDataUnchecked(CMdlDynHolder* self) {`",
-    "[memberize:self=1] `libs/monolib/src/scn/CMdlDynamics.cpp:867` `MdlDyn_GetEntryData`: `u8* MdlDyn_GetEntryData(CMdlDynHolder* self) {`",
-    "[memberize:self=1] `libs/monolib/src/scn/CMdlDynamics.cpp:924` `MdlDyn_AppendElem`: `void MdlDyn_AppendElem(CMdlDynList* self, const CMdlDynElemRaw* src) {`",
-    "[memberize:self=1] `libs/monolib/src/scn/CMdlDynamics.cpp:984` `MdlDyn_GetDynElem`: `u8* MdlDyn_GetDynElem(u8* self, u32 idx) {`"
+    "[memberize:self=20,void*=6] `libs/monolib/src/scn/CMdlDynamics.cpp:460` `MdlDyn_NoopChrResult`: `void MdlDyn_NoopChrResult(void*) {}`",
+    "[memberize:self=17,void*=3] `libs/monolib/src/scn/CMdlDynamics.cpp:1201` `MdlDyn_UpdateAnimSpeed`: `void MdlDyn_UpdateAnimSpeed(CMdlDynModelRef* self) {`",
+    "[memberize:self=5] `libs/monolib/src/scn/CMdlDynamics.cpp:1531` `MdlDyn_GetMatrixIndex`: `u32 MdlDyn_GetMatrixIndex(const CMdlDynHolder* self) {`",
+    "[memberize:self=3,void*=1] `libs/monolib/src/scn/CMdlDynamics.cpp:150` `CMdlDynamics::~CMdlDynamics`: `CMdlDynamics::~CMdlDynamics() {}`",
+    "[memberize:self=2,void*=1] `libs/monolib/src/scn/CMdlDynamics.cpp:889` `MdlDyn_GetEntryCount`: `u32 MdlDyn_GetEntryCount(const CMdlDynHolder* self) {`",
+    "[memberize:self=2,void*=1] `libs/monolib/src/scn/CMdlDynamics.cpp:900` `MdlDyn_ClearElemBuffers`: `void MdlDyn_ClearElemBuffers(u8* self) {`",
+    "[memberize:self=2,void*=1] `libs/monolib/src/scn/CMdlDynamics.cpp:1005` `MdlDyn_InitLinkBuffer`: `u32 MdlDyn_InitLinkBuffer(u8* self, u32 a, u32 b) {`",
+    "[memberize:self=2] `libs/monolib/src/scn/CMdlDynamics.cpp:978` `MdlDyn_GetAnchorElem`: `u8* MdlDyn_GetAnchorElem(u8* self, u32 idx) {`",
+    "[memberize:self=1,void*=1] `libs/monolib/src/scn/CMdlDynamics.cpp:999` `MdlDyn_AppendWord`: `void MdlDyn_AppendWord(u8* self, const void* src) {`",
+    "[memberize:self=1,void*=1] `libs/monolib/src/scn/CMdlDynamics.cpp:1541` `MdlDyn_FetchVec3`: `void MdlDyn_FetchVec3(u8* self, void* out) {`",
+    "[memberize:self=1,void*=1] `libs/monolib/src/scn/CMdlDynamics.cpp:1562` `MdlDyn_CopyVec3`: `void MdlDyn_CopyVec3(u8* self, const void* src) {`",
+    "[memberize:self=2] `libs/monolib/src/scn/CMdlDynamics.cpp:1569` `MdlDyn_GetShapeOffset`: `u8* MdlDyn_GetShapeOffset(const CMdlDynHolder* self) {`",
+    "[memberize:self=2] `libs/monolib/src/scn/CMdlDynamics.cpp:2443` `MdlDyn_GetShapeKind`: `u32 MdlDyn_GetShapeKind(const CMdlDynHolder* self) {`",
+    "[memberize:self=2] `libs/monolib/src/scn/CMdlDynamics.cpp:2448` `MdlDyn_ResolveSubData`: `u8* MdlDyn_ResolveSubData(CMdlDynHolder* self) {`",
+    "[memberize:self=1] `libs/monolib/src/scn/CMdlDynamics.cpp:799` `MdlDyn_InitDictHolder`: `u8* MdlDyn_InitDictHolder(u8* self, u32 arg) {`",
+    "[memberize:self=1] `libs/monolib/src/scn/CMdlDynamics.cpp:825` `MdlDyn_FindDictEntry`: `u8* MdlDyn_FindDictEntry(const CMdlDynHolder* self, const char* name) {`",
+    "[memberize:self=1] `libs/monolib/src/scn/CMdlDynamics.cpp:846` `MdlDyn_GetEntryDataUnchecked`: `u8* MdlDyn_GetEntryDataUnchecked(CMdlDynHolder* self) {`",
+    "[memberize:self=1] `libs/monolib/src/scn/CMdlDynamics.cpp:868` `MdlDyn_GetEntryData`: `u8* MdlDyn_GetEntryData(CMdlDynHolder* self) {`",
+    "[memberize:self=1] `libs/monolib/src/scn/CMdlDynamics.cpp:925` `MdlDyn_AppendElem`: `void MdlDyn_AppendElem(CMdlDynList* self, const CMdlDynElemRaw* src) {`",
+    "[memberize:self=1] `libs/monolib/src/scn/CMdlDynamics.cpp:986` `MdlDyn_GetDynElem`: `u8* MdlDyn_GetDynElem(u8* self, u32 idx) {`"
    ]
   },
   {
@@ -1376,7 +1376,7 @@
    "header_path": "src/kyoshin/menu/parts/CModelDispEquip.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
-   "symbol": "ModelDispEquip_ClearFileSlot__FPUc",
+   "symbol": "ModelDispEquip_ClearFileSlot__FP8FileSlot",
    "size": 20,
    "pct": 100.0,
    "root_cause": "cleanup_memberize",
@@ -1802,18 +1802,18 @@
    ],
    "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/CPartyState --all`.",
    "hub_includer_threshold": 3,
-   "actionable_hits": 50,
+   "actionable_hits": 48,
    "dirty_functions": 22,
    "capped_hits": 20,
    "capped": true,
    "evidence": [
     "[memberize:self=6] `src/kyoshin/CPartyState.cpp:656` `advancePartyPanel`: `void advancePartyPanel(CPartyState* self) {`",
     "[memberize:self=5] `src/kyoshin/CPartyState.cpp:110` `cancelPartySelect`: `void cancelPartySelect(CPartyState* self) {`",
-    "[memberize:self=3,extC_def=1,void*=1] `src/kyoshin/CPartyState.cpp:158` `func_801FD5C4`: `extern \"C\" int func_801FD5C4(void* self) {`",
     "[memberize:self=5] `src/kyoshin/CPartyState.cpp:172` `confirmPartySelect`: `void confirmPartySelect(CPartyState* self) {`",
-    "[memberize:self=2,void*=1] `src/kyoshin/CPartyState.cpp:152` `func_801FD594`: `void func_801FD594(void* self) {`",
+    "[memberize:self=3,void*=1] `src/kyoshin/CPartyState.cpp:152` `func_801FD594`: `void func_801FD594(void* self) {`",
     "[memberize:self=2] `src/kyoshin/CPartyState.cpp:50` `pageDownPartySelect`: `void pageDownPartySelect(CPartyState* self) {`",
     "[memberize:self=2] `src/kyoshin/CPartyState.cpp:84` `pageUpPartySelect`: `void pageUpPartySelect(CPartyState* self) {`",
+    "[memberize:self=1,extC_def=1] `src/kyoshin/CPartyState.cpp:158` `func_801FD5C4`: `extern \"C\" int func_801FD5C4(CPartyState* self) {`",
     "[memberize:self=2] `src/kyoshin/CPartyState.cpp:255` `refreshPartyPanel`: `void refreshPartyPanel(CPartyState* self) {`",
     "[memberize:self=2] `src/kyoshin/CPartyState.cpp:272` `finishPartyIntroAnim`: `void finishPartyIntroAnim(CPartyState* self) {`",
     "[memberize:self=2] `src/kyoshin/CPartyState.cpp:316` `stepPartySelectBack`: `void stepPartySelectBack(CPartyState* self) {`",
@@ -1922,7 +1922,7 @@
   {
    "unit": "monolib/src/scn/CScnItemPool",
    "source_path": "libs/monolib/src/scn/CScnItemPool.cpp",
-   "header_path": null,
+   "header_path": "libs/monolib/include/monolib/scn/CScnItemPool.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
    "symbol": "__ct__12CScnItemPoolFP4CScnUlUlUlUlUl",
@@ -1933,7 +1933,7 @@
    "summary": "Clean up `self`/`void*`/`extC-def` in 19/19 accepted function(s) of `monolib/src/scn/CScnItemPool` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "",
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/scn/CScnItemPool.hpp` (0 TUs) may be edited.",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -2476,7 +2476,7 @@
   {
    "unit": "monolib/src/effect/code_804CC2B8",
    "source_path": "libs/monolib/src/effect/code_804CC2B8.cpp",
-   "header_path": null,
+   "header_path": "libs/monolib/include/monolib/effect/code_804CC2B8.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
    "symbol": "EffFxInitStructLinks__FP12EffectStruct",
@@ -2487,7 +2487,7 @@
    "summary": "Clean up `self`/`void*`/`extC-def` in 14/14 accepted function(s) of `monolib/src/effect/code_804CC2B8` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "",
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/effect/code_804CC2B8.hpp` (0 TUs) may be edited.",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -2840,7 +2840,7 @@
   {
    "unit": "monolib/src/core/code_804DEDA8",
    "source_path": "libs/monolib/src/core/code_804DEDA8.cpp",
-   "header_path": null,
+   "header_path": "libs/monolib/include/monolib/core/code_804DEDA8.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
    "symbol": "SchedRes_ZeroEntry__FP9CResEntry",
@@ -2851,7 +2851,7 @@
    "summary": "Clean up `self`/`void*`/`extC-def` in 19/19 accepted function(s) of `monolib/src/core/code_804DEDA8` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "",
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/core/code_804DEDA8.hpp` (0 TUs) may be edited.",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -2883,8 +2883,8 @@
     "[memberize:extC_def=1] `libs/monolib/src/core/code_804DEDA8.cpp:1892` `SchedAnim_AdvanceCursor`: `extern \"C\" void SchedAnim_AdvanceCursor(CSchedAnimItem* item, CEntryElem* entries, u8* arg4, f32 f1) {`",
     "[memberize:extC_def=1] `libs/monolib/src/core/code_804DEDA8.cpp:1947` `SchedAnim_RefreshSlotHandles`: `extern \"C\" void SchedAnim_RefreshSlotHandles(CScheduleItem* item, CEntryElem* entries, u8* arg3, f32 f1) {`",
     "[memberize:extC_def=1] `libs/monolib/src/core/code_804DEDA8.cpp:2068` `SchedAnim_AdvanceScale4`: `extern \"C\" void SchedAnim_AdvanceScale4(CSchedAnimItem* item, CEntryElem* entries, u8* arg3, f32 f1) {`",
-    "[memberize:extC_def=1] `libs/monolib/src/core/code_804DEDA8.cpp:2204` `SchedAnim_LerpVec24`: `extern \"C\" void SchedAnim_LerpVec24(CSchedAnimItem* item, CEntryElem* entries, u8* arg3, f32 f1) {`",
-    "[memberize:extC_def=1] `libs/monolib/src/core/code_804DEDA8.cpp:2587` `SchedAnim_RefreshScaleVec`: `extern \"C\" void SchedAnim_RefreshScaleVec(CSchedAnimItem* item, CEntryElem* entries, u8* arg3, f32 f1) {`"
+    "[memberize:extC_def=1] `libs/monolib/src/core/code_804DEDA8.cpp:2205` `SchedAnim_LerpVec24`: `extern \"C\" void SchedAnim_LerpVec24(CSchedAnimItem* item, CEntryElem* entries, u8* arg3, f32 f1) {`",
+    "[memberize:extC_def=1] `libs/monolib/src/core/code_804DEDA8.cpp:2588` `SchedAnim_RefreshScaleVec`: `extern \"C\" void SchedAnim_RefreshScaleVec(CSchedAnimItem* item, CEntryElem* entries, u8* arg3, f32 f1) {`"
    ]
   },
   {
@@ -2985,7 +2985,7 @@
   {
    "unit": "monolib/src/coli/code_804B59C8",
    "source_path": "libs/monolib/src/coli/code_804B59C8.cpp",
-   "header_path": null,
+   "header_path": "libs/monolib/include/monolib/coli/code_804B59C8.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
    "symbol": "Coli_GetBitTable_5A68",
@@ -2996,7 +2996,7 @@
    "summary": "Clean up `self`/`void*`/`extC-def` in 13/13 accepted function(s) of `monolib/src/coli/code_804B59C8` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "",
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/coli/code_804B59C8.hpp` (0 TUs) may be edited.",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -3901,7 +3901,7 @@
   {
    "unit": "monolib/src/scn/CScnTexWorkMan",
    "source_path": "libs/monolib/src/scn/CScnTexWorkMan.cpp",
-   "header_path": null,
+   "header_path": "libs/monolib/include/monolib/scn/CScnTexWorkMan.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
    "symbol": "__dt__14CScnTexWorkManFv",
@@ -3912,7 +3912,7 @@
    "summary": "Clean up `self`/`void*`/`extC-def` in 7/7 accepted function(s) of `monolib/src/scn/CScnTexWorkMan` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "",
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/scn/CScnTexWorkMan.hpp` (0 TUs) may be edited.",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -4442,13 +4442,13 @@
    "capped_hits": 7,
    "capped": false,
    "evidence": [
-    "[memberize:self=2,extC_def=1] `libs/monolib/src/core/CSchedule.cpp:305` `schedClearFlag15Update`: `extern \"C\" void schedClearFlag15Update(CSchedule* self) {`",
-    "[memberize:self=1,extC_def=1,void*=1] `libs/monolib/src/core/CSchedule.cpp:323` `schedFindEntryByKey`: `extern \"C\" void* schedFindEntryByKey(CSchedule* self) {`",
-    "[memberize:self=1,extC_def=1] `libs/monolib/src/core/CSchedule.cpp:267` `schedReleaseAllItems`: `extern \"C\" void schedReleaseAllItems(CSchedule* self) {`",
-    "[memberize:self=1,extC_def=1] `libs/monolib/src/core/CSchedule.cpp:311` `schedSetStepIntervals`: `extern \"C\" void schedSetStepIntervals(CSchedule* self, f32 accumulator, f32 interval) {`",
-    "[memberize:self=1,extC_def=1] `libs/monolib/src/core/CSchedule.cpp:328` `schedAttachChildSlot`: `extern \"C\" void schedAttachChildSlot(CSchedule* self, CScheduleChild* child) {`",
-    "[memberize:self=1,extC_def=1] `libs/monolib/src/core/CSchedule.cpp:338` `schedDetachChildSlot`: `extern \"C\" void schedDetachChildSlot(CSchedule* self, CScheduleChild* child) {`",
-    "[memberize:void*=1] `libs/monolib/src/core/CSchedule.cpp:493` `CScheduleItem::FeedDistance`: `void CScheduleItem::FeedDistance(f32 delta, CSchedule* sched) {`"
+    "[memberize:self=2,extC_def=1] `libs/monolib/src/core/CSchedule.cpp:303` `schedClearFlag15Update`: `extern \"C\" void schedClearFlag15Update(CSchedule* self) {`",
+    "[memberize:self=1,extC_def=1,void*=1] `libs/monolib/src/core/CSchedule.cpp:321` `schedFindEntryByKey`: `extern \"C\" void* schedFindEntryByKey(CSchedule* self) {`",
+    "[memberize:self=1,extC_def=1] `libs/monolib/src/core/CSchedule.cpp:265` `schedReleaseAllItems`: `extern \"C\" void schedReleaseAllItems(CSchedule* self) {`",
+    "[memberize:self=1,extC_def=1] `libs/monolib/src/core/CSchedule.cpp:309` `schedSetStepIntervals`: `extern \"C\" void schedSetStepIntervals(CSchedule* self, f32 accumulator, f32 interval) {`",
+    "[memberize:self=1,extC_def=1] `libs/monolib/src/core/CSchedule.cpp:326` `schedAttachChildSlot`: `extern \"C\" void schedAttachChildSlot(CSchedule* self, CScheduleChild* child) {`",
+    "[memberize:self=1,extC_def=1] `libs/monolib/src/core/CSchedule.cpp:336` `schedDetachChildSlot`: `extern \"C\" void schedDetachChildSlot(CSchedule* self, CScheduleChild* child) {`",
+    "[memberize:void*=1] `libs/monolib/src/core/CSchedule.cpp:491` `CScheduleItem::FeedDistance`: `void CScheduleItem::FeedDistance(f32 delta, CSchedule* sched) {`"
    ]
   },
   {
@@ -4482,12 +4482,12 @@
    "evidence": [
     "[memberize:self=1,void*=1] `src/kyoshin/CFloorMap.cpp:98` `FloorMap_BuildLayoutBaseArc`: `void FloorMap_BuildLayoutBaseArc(CFloorMapWinLayout* self) {`",
     "[memberize:self=1,void*=1] `src/kyoshin/CFloorMap.cpp:289` `FloorMap_CursorUp`: `void FloorMap_CursorUp(void* self) {`",
-    "[memberize:self=1,void*=1] `src/kyoshin/CFloorMap.cpp:342` `FloorMap_CursorDown`: `void FloorMap_CursorDown(void* self) {`",
-    "[memberize:self=1,void*=1] `src/kyoshin/CFloorMap.cpp:395` `FloorMap_CursorPageDown`: `void FloorMap_CursorPageDown(void* self) {`",
-    "[memberize:self=1,void*=1] `src/kyoshin/CFloorMap.cpp:449` `FloorMap_SetCursorState`: `void FloorMap_SetCursorState(void* self, u16 val) {`",
-    "[memberize:self=1,void*=1] `src/kyoshin/CFloorMap.cpp:743` `FloorMap_RefreshCursorRows`: `void FloorMap_RefreshCursorRows(void* self) {`",
-    "[memberize:self=1,void*=1] `src/kyoshin/CFloorMap.cpp:2469` `FloorMap_SetRowTexPalette`: `void FloorMap_SetRowTexPalette(CFloorMapRowLayout* self, void* arg2, u32 arg3, u32 arg4, u32 arg5) {`",
-    "[memberize:void*=1] `src/kyoshin/CFloorMap.cpp:4141` `FloorMap_FindFloorRow`: `u8 FloorMap_FindFloorRow(void*) {`"
+    "[memberize:self=1,void*=1] `src/kyoshin/CFloorMap.cpp:340` `FloorMap_CursorDown`: `void FloorMap_CursorDown(void* self) {`",
+    "[memberize:self=1,void*=1] `src/kyoshin/CFloorMap.cpp:393` `FloorMap_CursorPageDown`: `void FloorMap_CursorPageDown(void* self) {`",
+    "[memberize:self=1,void*=1] `src/kyoshin/CFloorMap.cpp:445` `FloorMap_SetCursorState`: `void FloorMap_SetCursorState(void* self, u16 val) {`",
+    "[memberize:self=1,void*=1] `src/kyoshin/CFloorMap.cpp:737` `FloorMap_RefreshCursorRows`: `void FloorMap_RefreshCursorRows(void* self) {`",
+    "[memberize:self=1,void*=1] `src/kyoshin/CFloorMap.cpp:2463` `FloorMap_SetRowTexPalette`: `void FloorMap_SetRowTexPalette(CFloorMapRowLayout* self, void* arg2, u32 arg3, u32 arg4, u32 arg5) {`",
+    "[memberize:void*=1] `src/kyoshin/CFloorMap.cpp:4135` `FloorMap_FindFloorRow`: `u8 FloorMap_FindFloorRow(void*) {`"
    ]
   },
   {
@@ -4649,7 +4649,7 @@
   {
    "unit": "monolib/src/scn/code_804BF59C",
    "source_path": "libs/monolib/src/scn/code_804BF59C.cpp",
-   "header_path": null,
+   "header_path": "libs/monolib/include/monolib/scn/code_804BF59C.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
    "symbol": "ScnEnvLgt_noopF59C",
@@ -4660,7 +4660,7 @@
    "summary": "Clean up `self`/`void*`/`extC-def` in 7/7 accepted function(s) of `monolib/src/scn/code_804BF59C` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "",
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/scn/code_804BF59C.hpp` (0 TUs) may be edited.",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -5140,7 +5140,7 @@
   {
    "unit": "monolib/src/scn/code_804BD8E8",
    "source_path": "libs/monolib/src/scn/code_804BD8E8.cpp",
-   "header_path": null,
+   "header_path": "libs/monolib/include/monolib/scn/code_804BD8E8.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
    "symbol": "__dt__804BD8E8",
@@ -5151,7 +5151,7 @@
    "summary": "Clean up `self`/`void*`/`extC-def` in 8/8 accepted function(s) of `monolib/src/scn/code_804BD8E8` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "",
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/scn/code_804BD8E8.hpp` (0 TUs) may be edited.",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -5831,7 +5831,7 @@
   {
    "unit": "monolib/src/coli/code_804A6C60",
    "source_path": "libs/monolib/src/coli/code_804A6C60.cpp",
-   "header_path": null,
+   "header_path": "libs/monolib/include/monolib/coli/code_804A6C60.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
    "symbol": "ColiLodBuildRecordMatrix",
@@ -5842,7 +5842,7 @@
    "summary": "Clean up `self`/`void*`/`extC-def` in 3/3 accepted function(s) of `monolib/src/coli/code_804A6C60` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "",
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/coli/code_804A6C60.hpp` (0 TUs) may be edited.",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -5860,46 +5860,6 @@
     "[memberize:self=4,extC_def=1] `libs/monolib/src/coli/code_804A6C60.cpp:111` `ColiLodBuildRecordMatrix`: `extern \"C\" void ColiLodBuildRecordMatrix(f32* self, CColiLodRecA6C60* obj) {`",
     "[memberize:self=2,void*=1] `libs/monolib/src/coli/code_804A6C60.cpp:138` `ColiLodLookupRecordBin`: `s32 ColiLodLookupRecordBin(void* self) {`",
     "[memberize:self=1] `libs/monolib/src/coli/code_804A6C60.cpp:367` `ColiBuildAxisFrameMixed`: `void ColiBuildAxisFrameMixed(CColiObject* self, CColiObject* src, CColiObject* other) {`"
-   ]
-  },
-  {
-   "unit": "monolib/src/scn/CLight",
-   "source_path": "libs/monolib/src/scn/CLight.cpp",
-   "header_path": "libs/monolib/src/scn/CLight.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__6CLightFv",
-   "size": 100,
-   "pct": 100.0,
-   "root_cause": "cleanup_memberize",
-   "group_key": "cleanup::cleanup_memberize::monolib/src/scn/CLight",
-   "summary": "Clean up `self`/`void*`/`extC-def` in 9/9 accepted function(s) of `monolib/src/scn/CLight` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Paired non-hub header `libs/monolib/src/scn/CLight.hpp` (0 TUs) may be edited.",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:self_params",
-    "smell:extern_c_nonlbl_def",
-    "smell:void_ptr"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/scn/CLight --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 9,
-   "dirty_functions": 9,
-   "capped_hits": 9,
-   "capped": false,
-   "evidence": [
-    "[memberize:void*=1] `libs/monolib/src/scn/CLight.cpp:8` `CLight::CLight`: `CLight::CLight(){`",
-    "[memberize:self=1] `libs/monolib/src/scn/CLight.cpp:42` `LightCtlSetObj`: `void LightCtlSetObj(CLight* self, int lightObjPtr) {`",
-    "[memberize:self=1] `libs/monolib/src/scn/CLight.cpp:45` `LightCtlSetAttnMode`: `void LightCtlSetAttnMode(CLight* self, int mode) {`",
-    "[memberize:self=1] `libs/monolib/src/scn/CLight.cpp:65` `LightCtlSetPos`: `void LightCtlSetPos(CLight* self, const ml::CVec3* pos) {`",
-    "[memberize:self=1] `libs/monolib/src/scn/CLight.cpp:72` `LightCtlSetDir`: `void LightCtlSetDir(CLight* self, const ml::CVec3* dir) {`",
-    "[memberize:self=1] `libs/monolib/src/scn/CLight.cpp:164` `LightCtlSetEnable`: `void LightCtlSetEnable(CLight* self, int enable) {`",
-    "[memberize:self=1] `libs/monolib/src/scn/CLight.cpp:175` `LightCtlInitSpot`: `void LightCtlInitSpot(CLight* self, float cutoff, _GXSpotFn spotFn) {`",
-    "[memberize:self=1] `libs/monolib/src/scn/CLight.cpp:188` `LightCtlInitDistAttn`: `void LightCtlInitDistAttn(CLight* self, f32 refDist, f32 refBright, GXDistAttnFn fn) {`",
-    "[memberize:self=1] `libs/monolib/src/scn/CLight.cpp:193` `LightCtlInitGXLight`: `void LightCtlInitGXLight(CLight* self, GXLightObj* pOut, const Mtx mtx) {`"
    ]
   },
   {
@@ -6049,7 +6009,7 @@
   {
    "unit": "monolib/src/coli/CTaskColiManager",
    "source_path": "libs/monolib/src/coli/CTaskColiManager.cpp",
-   "header_path": null,
+   "header_path": "libs/monolib/include/monolib/coli/CTaskColiManager.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
    "symbol": "__dt__26CTTask<16CTaskColiManager>Fv",
@@ -6060,7 +6020,7 @@
    "summary": "Clean up `self`/`void*`/`extC-def` in 5/5 accepted function(s) of `monolib/src/coli/CTaskColiManager` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "",
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/coli/CTaskColiManager.hpp` (0 TUs) may be edited.",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -6080,6 +6040,45 @@
     "[memberize:self=1,void*=1] `libs/monolib/src/coli/CTaskColiManager.cpp:590` `Coli_SweepSegNodes`: `extern \"C\" int Coli_SweepSegNodes(u32 unused, CColiQueryNode* self, const CColiSeg* src,`",
     "[memberize:self=1] `libs/monolib/src/coli/CTaskColiManager.cpp:269` `Coli_WalkQuery`: `extern \"C\" int Coli_WalkQuery(CTaskColiManager* self, CColiQueryNode* owner, const Vec* a,`",
     "[memberize:self=1] `libs/monolib/src/coli/CTaskColiManager.cpp:631` `Coli_WalkReport`: `extern \"C\" int Coli_WalkReport(CTaskColiManager* self, Vec* out1, Vec* out2,`"
+   ]
+  },
+  {
+   "unit": "monolib/src/scn/CLight",
+   "source_path": "libs/monolib/src/scn/CLight.cpp",
+   "header_path": "libs/monolib/src/scn/CLight.hpp",
+   "excluded_header": null,
+   "excluded_header_includers": 0,
+   "symbol": "__ct__6CLightFv",
+   "size": 100,
+   "pct": 100.0,
+   "root_cause": "cleanup_memberize",
+   "group_key": "cleanup::cleanup_memberize::monolib/src/scn/CLight",
+   "summary": "Clean up `self`/`void*`/`extC-def` in 8/8 accepted function(s) of `monolib/src/scn/CLight` (zero byte change).",
+   "confidence": "high",
+   "est_gain": 0,
+   "collateral_note": "Paired non-hub header `libs/monolib/src/scn/CLight.hpp` (0 TUs) may be edited.",
+   "mechanical": false,
+   "validated": false,
+   "target_counters": [
+    "smell:self_params",
+    "smell:extern_c_nonlbl_def",
+    "smell:void_ptr"
+   ],
+   "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/scn/CLight --all`.",
+   "hub_includer_threshold": 3,
+   "actionable_hits": 8,
+   "dirty_functions": 8,
+   "capped_hits": 8,
+   "capped": false,
+   "evidence": [
+    "[memberize:self=1] `libs/monolib/src/scn/CLight.cpp:40` `LightCtlSetObj`: `void LightCtlSetObj(CLight* self, int lightObjPtr) {`",
+    "[memberize:self=1] `libs/monolib/src/scn/CLight.cpp:43` `LightCtlSetAttnMode`: `void LightCtlSetAttnMode(CLight* self, int mode) {`",
+    "[memberize:self=1] `libs/monolib/src/scn/CLight.cpp:63` `LightCtlSetPos`: `void LightCtlSetPos(CLight* self, const ml::CVec3* pos) {`",
+    "[memberize:self=1] `libs/monolib/src/scn/CLight.cpp:70` `LightCtlSetDir`: `void LightCtlSetDir(CLight* self, const ml::CVec3* dir) {`",
+    "[memberize:self=1] `libs/monolib/src/scn/CLight.cpp:162` `LightCtlSetEnable`: `void LightCtlSetEnable(CLight* self, int enable) {`",
+    "[memberize:self=1] `libs/monolib/src/scn/CLight.cpp:173` `LightCtlInitSpot`: `void LightCtlInitSpot(CLight* self, float cutoff, _GXSpotFn spotFn) {`",
+    "[memberize:self=1] `libs/monolib/src/scn/CLight.cpp:186` `LightCtlInitDistAttn`: `void LightCtlInitDistAttn(CLight* self, f32 refDist, f32 refBright, GXDistAttnFn fn) {`",
+    "[memberize:self=1] `libs/monolib/src/scn/CLight.cpp:191` `LightCtlInitGXLight`: `void LightCtlInitGXLight(CLight* self, GXLightObj* pOut, const Mtx mtx) {`"
    ]
   },
   {
@@ -6413,7 +6412,7 @@
   {
    "unit": "monolib/src/lod/LODMemMan",
    "source_path": "libs/monolib/src/lod/LODMemMan.cpp",
-   "header_path": null,
+   "header_path": "libs/monolib/include/monolib/lod/LODMemMan.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
    "symbol": "__ct__Q23LOD17UnkClass_8046D144Fv",
@@ -6424,7 +6423,7 @@
    "summary": "Clean up `self`/`void*`/`extC-def` in 5/5 accepted function(s) of `monolib/src/lod/LODMemMan` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "",
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/lod/LODMemMan.hpp` (0 TUs) may be edited.",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -6590,7 +6589,7 @@
   {
    "unit": "monolib/src/effect/CETrail",
    "source_path": "libs/monolib/src/effect/CETrail.cpp",
-   "header_path": null,
+   "header_path": "libs/monolib/include/monolib/effect/CETrail.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
    "symbol": "EffFxAllocCubicTable",
@@ -6601,7 +6600,7 @@
    "summary": "Clean up `self`/`void*`/`extC-def` in 2/2 accepted function(s) of `monolib/src/effect/CETrail` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "",
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/effect/CETrail.hpp` (0 TUs) may be edited.",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -7130,12 +7129,12 @@
    "capped_hits": 6,
    "capped": false,
    "evidence": [
-    "[memberize:self=1] `src/kyoshin/menu/CMenuPassiveSkill.cpp:199` `pollPassiveSkillReady`: `void pollPassiveSkillReady(CMenuPassiveSkill* self) {`",
-    "[memberize:self=1] `src/kyoshin/menu/CMenuPassiveSkill.cpp:220` `updatePassiveSkillMenu`: `void updatePassiveSkillMenu(CMenuPassiveSkill* self) {`",
-    "[memberize:self=1] `src/kyoshin/menu/CMenuPassiveSkill.cpp:347` `setPassiveSkillReady`: `void setPassiveSkillReady(CMenuPassiveSkill* self) {`",
-    "[memberize:self=1] `src/kyoshin/menu/CMenuPassiveSkill.cpp:356` `advancePassiveSkillState`: `void advancePassiveSkillState(CMenuPassiveSkill* self) {`",
-    "[memberize:self=1] `src/kyoshin/menu/CMenuPassiveSkill.cpp:369` `tryOpenPassiveSkill`: `void tryOpenPassiveSkill(CMenuPassiveSkill* self) {`",
-    "[memberize:self=1] `src/kyoshin/menu/CMenuPassiveSkill.cpp:382` `confirmPassiveSkillMenu`: `void confirmPassiveSkillMenu(CMenuPassiveSkill* self) {`"
+    "[memberize:self=1] `src/kyoshin/menu/CMenuPassiveSkill.cpp:173` `pollPassiveSkillReady`: `void pollPassiveSkillReady(CMenuPassiveSkill* self) {`",
+    "[memberize:self=1] `src/kyoshin/menu/CMenuPassiveSkill.cpp:194` `updatePassiveSkillMenu`: `void updatePassiveSkillMenu(CMenuPassiveSkill* self) {`",
+    "[memberize:self=1] `src/kyoshin/menu/CMenuPassiveSkill.cpp:321` `setPassiveSkillReady`: `void setPassiveSkillReady(CMenuPassiveSkill* self) {`",
+    "[memberize:self=1] `src/kyoshin/menu/CMenuPassiveSkill.cpp:330` `advancePassiveSkillState`: `void advancePassiveSkillState(CMenuPassiveSkill* self) {`",
+    "[memberize:self=1] `src/kyoshin/menu/CMenuPassiveSkill.cpp:343` `tryOpenPassiveSkill`: `void tryOpenPassiveSkill(CMenuPassiveSkill* self) {`",
+    "[memberize:self=1] `src/kyoshin/menu/CMenuPassiveSkill.cpp:356` `confirmPassiveSkillMenu`: `void confirmPassiveSkillMenu(CMenuPassiveSkill* self) {`"
    ]
   },
   {
@@ -7177,7 +7176,7 @@
   {
    "unit": "monolib/src/coli/CColiProc",
    "source_path": "libs/monolib/src/coli/CColiProc.cpp",
-   "header_path": null,
+   "header_path": "libs/monolib/include/monolib/coli/CColiProc.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
    "symbol": "__ct__9CColiProcFv",
@@ -7188,7 +7187,7 @@
    "summary": "Clean up `self`/`void*`/`extC-def` in 3/3 accepted function(s) of `monolib/src/coli/CColiProc` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "",
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/coli/CColiProc.hpp` (0 TUs) may be edited.",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -7211,7 +7210,7 @@
   {
    "unit": "monolib/src/effect/code_804D854C",
    "source_path": "libs/monolib/src/effect/code_804D854C.cpp",
-   "header_path": null,
+   "header_path": "libs/monolib/include/monolib/effect/code_804D854C.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
    "symbol": "pushEffectFog__Fii",
@@ -7222,7 +7221,7 @@
    "summary": "Clean up `self`/`void*`/`extC-def` in 3/3 accepted function(s) of `monolib/src/effect/code_804D854C` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "",
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/effect/code_804D854C.hpp` (0 TUs) may be edited.",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -7408,8 +7407,8 @@
    "capped_hits": 2,
    "capped": false,
    "evidence": [
-    "[memberize:self=1,void*=2] `src/kyoshin/cf/object/CfObjectMap.cpp:107` `CfObjectMap_refreshRegion`: `void CfObjectMap_refreshRegion(void* self) {`",
-    "[memberize:void*=2] `src/kyoshin/cf/object/CfObjectMap.cpp:40` `cf::CfObjectMap::checkTarget`: `void* cf::CfObjectMap::checkTarget() {`"
+    "[memberize:self=1,void*=2] `src/kyoshin/cf/object/CfObjectMap.cpp:108` `CfObjectMap_refreshRegion`: `void CfObjectMap_refreshRegion(void* self) {`",
+    "[memberize:void*=2] `src/kyoshin/cf/object/CfObjectMap.cpp:41` `cf::CfObjectMap::checkTarget`: `void* cf::CfObjectMap::checkTarget() {`"
    ]
   },
   {
@@ -7550,7 +7549,7 @@
   {
    "unit": "monolib/src/coli/code_804B2FF0",
    "source_path": "libs/monolib/src/coli/code_804B2FF0.cpp",
-   "header_path": null,
+   "header_path": "libs/monolib/include/monolib/coli/code_804B2FF0.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
    "symbol": "Coli_FindNodeByName",
@@ -7561,7 +7560,7 @@
    "summary": "Clean up `self`/`void*`/`extC-def` in 4/4 accepted function(s) of `monolib/src/coli/code_804B2FF0` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "",
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/coli/code_804B2FF0.hpp` (0 TUs) may be edited.",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -8367,7 +8366,7 @@
   {
    "unit": "monolib/src/device/CDeviceFileDvd",
    "source_path": "libs/monolib/src/device/CDeviceFileDvd.cpp",
-   "header_path": null,
+   "header_path": "libs/monolib/include/monolib/device/CDeviceFileDvd.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
    "symbol": "__ct__14CDeviceFileDvdFPCcP11CWorkThread",
@@ -8378,7 +8377,7 @@
    "summary": "Clean up `self`/`void*`/`extC-def` in 2/2 accepted function(s) of `monolib/src/device/CDeviceFileDvd` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "",
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/device/CDeviceFileDvd.hpp` (0 TUs) may be edited.",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -8533,7 +8532,7 @@
   {
    "unit": "monolib/src/scn/CScnItemCamera",
    "source_path": "libs/monolib/src/scn/CScnItemCamera.cpp",
-   "header_path": null,
+   "header_path": "libs/monolib/include/monolib/scn/CScnItemCamera.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
    "symbol": "__ct__20CScnItemCameraSubObjFv",
@@ -8544,7 +8543,7 @@
    "summary": "Clean up `self`/`void*`/`extC-def` in 3/3 accepted function(s) of `monolib/src/scn/CScnItemCamera` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "",
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/scn/CScnItemCamera.hpp` (0 TUs) may be edited.",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -9165,7 +9164,7 @@
   {
    "unit": "monolib/src/core/CPadManager",
    "source_path": "libs/monolib/src/core/CPadManager.cpp",
-   "header_path": null,
+   "header_path": "libs/monolib/include/monolib/core/CPadManager.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
    "symbol": "getWpadStatus__11CPadManagerFi",
@@ -9176,7 +9175,7 @@
    "summary": "Clean up `self`/`void*`/`extC-def` in 2/2 accepted function(s) of `monolib/src/core/CPadManager` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "",
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/core/CPadManager.hpp` (0 TUs) may be edited.",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -9264,7 +9263,7 @@
   {
    "unit": "monolib/src/device/CDeviceFontLayer",
    "source_path": "libs/monolib/src/device/CDeviceFontLayer.cpp",
-   "header_path": null,
+   "header_path": "libs/monolib/include/monolib/device/CDeviceFontLayer.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
    "symbol": "__ct__16CDeviceFontLayerFPCcP11CWorkThreadi",
@@ -9275,7 +9274,7 @@
    "summary": "Clean up `self`/`void*`/`extC-def` in 2/2 accepted function(s) of `monolib/src/device/CDeviceFontLayer` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "",
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/device/CDeviceFontLayer.hpp` (0 TUs) may be edited.",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -9297,7 +9296,7 @@
   {
    "unit": "monolib/src/device/CGXCache",
    "source_path": "libs/monolib/src/device/CGXCache.cpp",
-   "header_path": null,
+   "header_path": "libs/monolib/include/monolib/device/CGXCache.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
    "symbol": "__dt__11IStateCacheFv",
@@ -9308,7 +9307,7 @@
    "summary": "Clean up `self`/`void*`/`extC-def` in 1/1 accepted function(s) of `monolib/src/device/CGXCache` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "",
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/device/CGXCache.hpp` (0 TUs) may be edited.",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -9362,7 +9361,7 @@
   {
    "unit": "monolib/src/mpfsys/MPFDrawBillLayTex",
    "source_path": "libs/monolib/src/mpfsys/MPFDrawBillLayTex.cpp",
-   "header_path": null,
+   "header_path": "libs/monolib/include/monolib/mpfsys/MPFDrawBillLayTex.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
    "symbol": "getInstance__Q26mpfsys17MPFDrawBillLayTexFv",
@@ -9373,7 +9372,7 @@
    "summary": "Clean up `self`/`void*`/`extC-def` in 1/1 accepted function(s) of `monolib/src/mpfsys/MPFDrawBillLayTex` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "",
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/mpfsys/MPFDrawBillLayTex.hpp` (0 TUs) may be edited.",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -9394,7 +9393,7 @@
   {
    "unit": "monolib/src/mpfsys/MPFDrawDisplayList",
    "source_path": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
-   "header_path": null,
+   "header_path": "libs/monolib/include/monolib/mpfsys/MPFDrawDisplayList.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
    "symbol": "updateSlotChain__Q26mpfsys18MPFDrawDisplayListFUl",
@@ -9405,7 +9404,7 @@
    "summary": "Clean up `self`/`void*`/`extC-def` in 1/1 accepted function(s) of `monolib/src/mpfsys/MPFDrawDisplayList` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "",
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/mpfsys/MPFDrawDisplayList.hpp` (0 TUs) may be edited.",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -10077,7 +10076,7 @@
   {
    "unit": "monolib/src/core/CPackItem",
    "source_path": "libs/monolib/src/core/CPackItem.cpp",
-   "header_path": null,
+   "header_path": "libs/monolib/include/monolib/core/CPackItem.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
    "symbol": "__dt__9CPackItemFv",
@@ -10088,7 +10087,7 @@
    "summary": "Clean up `self`/`void*`/`extC-def` in 1/1 accepted function(s) of `monolib/src/core/CPackItem` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "",
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/core/CPackItem.hpp` (0 TUs) may be edited.",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -10109,7 +10108,7 @@
   {
    "unit": "monolib/src/core/CRsrc",
    "source_path": "libs/monolib/src/core/CRsrc.cpp",
-   "header_path": null,
+   "header_path": "libs/monolib/include/monolib/core/CRsrc.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
    "symbol": "convertToRsrcData__5CRsrcFP11CWorkThread",
@@ -10120,7 +10119,7 @@
    "summary": "Clean up `self`/`void*`/`extC-def` in 1/1 accepted function(s) of `monolib/src/core/CRsrc` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "",
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/core/CRsrc.hpp` (0 TUs) may be edited.",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -10237,7 +10236,7 @@
   {
    "unit": "monolib/src/lib/CLibHbm",
    "source_path": "libs/monolib/src/lib/CLibHbm.cpp",
-   "header_path": null,
+   "header_path": "libs/monolib/include/monolib/lib/CLibHbm.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
    "symbol": "__ct__7CLibHbmFPCcP11CWorkThread",
@@ -10248,7 +10247,7 @@
    "summary": "Clean up `self`/`void*`/`extC-def` in 1/1 accepted function(s) of `monolib/src/lib/CLibHbm` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "",
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/lib/CLibHbm.hpp` (0 TUs) may be edited.",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -10333,7 +10332,7 @@
   {
    "unit": "monolib/src/scn/CScnFilter",
    "source_path": "libs/monolib/src/scn/CScnFilter.cpp",
-   "header_path": null,
+   "header_path": "libs/monolib/include/monolib/scn/CScnFilter.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
    "symbol": "__ct__10CScnFilterFv",
@@ -10344,7 +10343,7 @@
    "summary": "Clean up `self`/`void*`/`extC-def` in 1/1 accepted function(s) of `monolib/src/scn/CScnFilter` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "",
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/scn/CScnFilter.hpp` (0 TUs) may be edited.",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -10429,7 +10428,7 @@
   {
    "unit": "monolib/src/scn/CVirtualLightDir",
    "source_path": "libs/monolib/src/scn/CVirtualLightDir.cpp",
-   "header_path": null,
+   "header_path": "libs/monolib/include/monolib/scn/CVirtualLightDir.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
    "symbol": "__ct__16CVirtualLightDirFv",
@@ -10440,7 +10439,7 @@
    "summary": "Clean up `self`/`void*`/`extC-def` in 1/1 accepted function(s) of `monolib/src/scn/CVirtualLightDir` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "",
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/scn/CVirtualLightDir.hpp` (0 TUs) may be edited.",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -10461,7 +10460,7 @@
   {
    "unit": "monolib/src/scn/UnkClass_8047CD0C",
    "source_path": "libs/monolib/src/scn/UnkClass_8047CD0C.cpp",
-   "header_path": null,
+   "header_path": "libs/monolib/include/monolib/scn/UnkClass_8047CD0C.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
    "symbol": "initFromConfig__17UnkClass_8047CD0CFv",
@@ -10472,7 +10471,7 @@
    "summary": "Clean up `self`/`void*`/`extC-def` in 1/1 accepted function(s) of `monolib/src/scn/UnkClass_8047CD0C` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "",
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/scn/UnkClass_8047CD0C.hpp` (0 TUs) may be edited.",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -10525,7 +10524,7 @@
   {
    "unit": "monolib/src/work/CWorkSystemPack",
    "source_path": "libs/monolib/src/work/CWorkSystemPack.cpp",
-   "header_path": null,
+   "header_path": "libs/monolib/include/monolib/work/CWorkSystemPack.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
    "symbol": "__ct__15CWorkSystemPackFPCcP11CWorkThread",
@@ -10536,7 +10535,7 @@
    "summary": "Clean up `self`/`void*`/`extC-def` in 1/1 accepted function(s) of `monolib/src/work/CWorkSystemPack` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "",
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/work/CWorkSystemPack.hpp` (0 TUs) may be edited.",
    "mechanical": false,
    "validated": false,
    "target_counters": [

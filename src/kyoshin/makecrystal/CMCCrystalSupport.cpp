@@ -60,7 +60,7 @@ extern "C" void CrySupUnloadLayout(CMCCrystalSupport* self) {
 
 extern "C" void CrySupStartState(CMCCrystalSupport* self) {
     self->mState = 1;
-    *(float*)((u8*)self->mAnimTransform + 0x10) = 0.0f;
+    self->mAnimTransform->SetFrame(0.0f);
     self->mFinished = 0;
     playUISound(0x8e);
 }

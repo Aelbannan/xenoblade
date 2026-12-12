@@ -435,7 +435,7 @@ extern "C" void ScnFilterMan_toggleFilter(CScnFilterMan* man, u32 val) {
 
 void ScnFilterListIter_advance(u32* self) { *self = *(u32*)(*(u32**)self); }
 
-void* ScnFilterListIter_getItem(void* self){ return (void*)((char*)*(void**)self + 8); }
+void* ScnFilterListIter_getItem(void* self) { return &static_cast<CScnFilterListIter*>(self)->mNode->mItem; }
 
 // iter = first node (retail: lwz r4,0x4(r4); lwz r4,0x0(r4); b ScnFilterListIter_setNode)
 void ScnFilterList_getBegin(CScnFilterListIter* self, CScnFilterList* list) {
@@ -614,7 +614,7 @@ void ScnFilterIterList_getBegin(CScnFilterListIter* self, CScnFilterList* list) 
     ScnFilterIterListIter_setNode(self, (u32)list->mStartNodePtr->mNext);
 }
 
-void* ScnFilterIterListIter_getItem(void* self){ return (void*)((char*)*(void**)self + 8); }
+void* ScnFilterIterListIter_getItem(void* self) { return &static_cast<CScnFilterIterator*>(self)->mNode->mItem; }
 
 // Copy src into dst, then advance src by one node (ScnFilterIterListIter_copy copy +
 // ScnFilterIterListIter_advance advance pair).

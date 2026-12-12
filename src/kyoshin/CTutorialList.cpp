@@ -640,7 +640,7 @@ bool CTutorialList::OnFileEvent(CEventFile* event) {
 
         // Bind the device font onto the layout's root pane. Retail hoists
         // the root-pane fetch (+0x10 raw field) above the font lookup.
-        nw4r::lyt::Pane* rootPane = *(nw4r::lyt::Pane**)((char*)mLayout + 0x10);
+        nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
         u32 fontResult = (u32)static_cast<IDeviceFontInfo*>(
             CDeviceFont::getFontInfo(1, mLayout))->getFont();
         ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
@@ -666,7 +666,7 @@ bool CTutorialList::OnFileEvent(CEventFile* event) {
             // sequence against the .sdata2 pool constant.
             u16 row = obj->chain->pCoords->c2;
             u16 col = obj->chain->pCoords->c0;
-            nw4r::lyt::Pane* pane = *(nw4r::lyt::Pane**)((char*)mLayout + 0x10);
+            nw4r::lyt::Pane* pane = mLayout->GetRootPane();
             pane = pane->FindPaneByName("pic_soatbtn", true);
             if (pane != 0) {
                 CTutorialPaneView* sz = reinterpret_cast<CTutorialPaneView*>(pane);

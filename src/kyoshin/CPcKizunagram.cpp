@@ -413,7 +413,7 @@ void KizunagramStepRow(CPcKizunagram* self, u32 arg) {
             idx = idx + 1;
             if (idx > 7) idx = 0;
         }
-        if (KizunagramCheckRowAvailable(self, table, (u8)(((u8*)order)[idx] + 1)) != 0) {
+        if (KizunagramCheckRowAvailable(self, table, (u8)(order[idx] + 1)) != 0) {
             self->mField28 = ((u8*)order)[idx];
             break;
         }

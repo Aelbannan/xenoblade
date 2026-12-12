@@ -20,8 +20,8 @@ class CActorParam;
 
 // Forward decls: the UnkFunc helpers call each other (kept in cpp - unit-local
 // retail symbols, symbol map links them).
-void* CtrlEnemy_UnkFunc_80088620(cf::CtrlEnemy* ctrlEnemy);
-void* CtrlEnemy_UnkFunc_80087EEC(cf::CtrlEnemy* self);
+int CtrlEnemy_UnkFunc_80088620(cf::CtrlEnemy* ctrlEnemy);
+int CtrlEnemy_UnkFunc_80087EEC(cf::CtrlEnemy* self);
 
 // Retail 0x80087F80: build the CtrlAct base, construct the +0x84 enemy
 // move controller (owned by this controller), then cache the battle actor
@@ -70,7 +70,7 @@ void cf::CtrlEnemy::decideAction() {
     u32 w0C;
     u32 w08;
     cf::CfObjectActor* actor;
-    void* enemy;
+    int enemy;
     int kept;
 
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000) != 0) goto fail;
@@ -140,11 +140,11 @@ L_88468:
         goto L_8854C;
     }
     if (this->field_0x200 & 0x9000) goto L_8854C;
-    enemy = (void*)this->field_0x80->CObjectParam_getSelfObjectId();
+    enemy = this->field_0x80->CObjectParam_getSelfObjectId();
     if (enemy != 0) goto L_8852C;
     enemy = CtrlEnemy_UnkFunc_80087EEC(this);
     if (enemy != 0) goto L_88518;
-    enemy = this->field_0x80->CActorParam_findMaxGaugeEntry();
+    enemy = (int)this->field_0x80->CActorParam_findMaxGaugeEntry();
 L_88518:
     if (enemy != 0) goto L_8852C;
     enemy = CtrlEnemy_UnkFunc_80088620(this);
@@ -156,10 +156,10 @@ L_8854C:
             if (cf::CfGameManager::isSceneReadyForInput() == 0) kept = 0;
         }
         if (kept != 0) {
-            this->field_0x80->CObjectParam_signalActionEnd((int)enemy);
+            this->field_0x80->CObjectParam_signalActionEnd(enemy);
             if (this->field_0x80->checkStateFlags(0x100) == 0) {
                 this->field_0x80->setStateBitMask(0x100);
-                void* obj = MapFx_ResolveOwner(findObjectById((int)enemy));
+                void* obj = MapFx_ResolveOwner(findObjectById(enemy));
                 this->field_0x80->CActorParam_addHate(obj, 10.0f, 0.0f,
                                        0.0f);
             }
@@ -227,7 +227,7 @@ float cf::CfObjectMove::CfObject_getMoveFactor() {
 // flags and the battle manager, builds a state-filtered candidate list, then
 // scans it for the nearest eligible enemy (distance / arts-power wall) and
 // returns its id.
-void* CtrlEnemy_UnkFunc_80087EEC(cf::CtrlEnemy* self) {
+int CtrlEnemy_UnkFunc_80087EEC(cf::CtrlEnemy* self) {
     // Anchor-position buffers. Declaration order mirrors the retail frame
     // (MWCC allocates locals downward): u32 cmdWord @0x08, holder @0x10,
     // diff @0x18, sumTmp @0x24, distSqTmp @0x30, lifted @0x3c, upVec @0x48,
@@ -386,7 +386,7 @@ void* CtrlEnemy_UnkFunc_80087EEC(cf::CtrlEnemy* self) {
         if (obj->CActorParam_isBattleLocked() != 0) {
             continue;
         }
-        return (void*)id;
+        return id;
     }
     return 0;
 }
@@ -397,7 +397,7 @@ void* CtrlEnemy_UnkFunc_80087EEC(cf::CtrlEnemy* self) {
 // must report a nonzero +0x260 state and the battle manager must be idle
 // (slot 0x28 with 0x1000). The list is filtered to 0x80000000 entries and
 // the sub-object slot-0xAC position feeds the 800FB044 target ctor first.
-void* CtrlEnemy_UnkFunc_80088620(cf::CtrlEnemy* ctrlEnemy) {
+int CtrlEnemy_UnkFunc_80088620(cf::CtrlEnemy* ctrlEnemy) {
     if (ctrlEnemy->field_0x80->CActorParam_UnkVirtualFunc115() == 0) return 0;
     if (((cf::CBattleManager*)cf::CBattleManager::getInstance())->CheckUnk84Flag(0x1000) !=
         0) {
@@ -420,7 +420,7 @@ void* CtrlEnemy_UnkFunc_80088620(cf::CtrlEnemy* ctrlEnemy) {
         // keeps the same saved register across the dtor call (retail puts
         // both values in r31).
         objId = (int)obj->CActorParam_findMaxGaugeEntry();
-        return (void*)objId;
+        return objId;
     }
     return 0;
 }

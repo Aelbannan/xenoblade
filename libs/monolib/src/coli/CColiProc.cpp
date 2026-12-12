@@ -203,8 +203,8 @@ static inline s32 colisize(u32 type) { return ColiSpecEntrySize[type]; }
 static inline s32 coliclass(u32 type) { return ColiSpecDispatchClass[type]; }
 
 // Sibling helpers (defined in the code_804A6C60 unit).
-extern "C" void ColiRegisterSubObjects(void* unused, CColiSpecHead* spec);
-extern "C" u32 ColiSetDispatchIndex(void* unused, u32 val);
+extern "C" void ColiRegisterSubObjects(CColiObjDispatch* obj, CColiSpecHead* spec);
+extern "C" u32 ColiSetDispatchIndex(CColiObjDispatch* obj, u32 val);
 extern "C" int ColiDispatchByIndex(CColiDispatchTarget* target, u32 val);
 
 // Instance record head at the start of one work-buffer entry

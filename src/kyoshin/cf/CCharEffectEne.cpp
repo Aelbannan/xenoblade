@@ -117,14 +117,13 @@ cf::CfObjectEff* ChEff_LoadNpcBind_CED0(CCharEffectEne* effect, u32 index, s32 m
 void ChEff_Dispatch_CF90(CCharEffectEne* effect, void* target, u32 type, u32 flags) {
     cf::CfObjectMove* mgr;
     cf::CfObjectImplPcTgt* data;
-    void* dataSrc;
+    u32 dataSrc;
     u32 bitFlag, subtype;
     mgr = effect->mManager;
-    dataSrc = mgr->mSubObj98;
-    if (dataSrc == nullptr) return;
+    if (mgr->mSubObj98 == nullptr) return;
     bitFlag = (flags >> 7) & 1;
     subtype = flags & 0x7F;
-    dataSrc = nullptr;
+    dataSrc = 0;
     if (mgr != nullptr) {
         mgr = (cf::CfObjectMove*)((u8*)mgr - 0x3E9C);
     }
@@ -135,9 +134,9 @@ void ChEff_Dispatch_CF90(CCharEffectEne* effect, void* target, u32 type, u32 fla
         data = ((cf::CfObjectImplPc18*)mgr)->field_4598;
     }
     if (data != nullptr) {
-        dataSrc = reinterpret_cast<void*>(data->vfA8());
+        dataSrc = data->vfA8();
     }
-    bindPartnerO_((cf::CfObjectEff*)target, (u8*)effect->mManager, (u8*)(u32)(uintptr_t)dataSrc);
+    bindPartnerO_((cf::CfObjectEff*)target, (u8*)effect->mManager, (u8*)dataSrc);
     reinterpret_cast<cf::CfObjectEff*>(target)->setEffLockFg_(bitFlag);
     setChild34Sc_(target, &effect->mManager->mSubObj98->mScale304);
     setChildF50G_(target, simGetLeafDist7B0((CScnItemModel*)effect->mManager->mSubObj98));

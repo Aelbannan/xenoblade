@@ -16,7 +16,7 @@ u8 sStandbyLoginDoneFlag = 0x01;   // standby-login done flag
 s8 sLanguageOverride = -1;     // language override (-1 = auto)
 u32 sDeviceFileInstance;   // CDeviceFile singleton pointer (.sbss)
 int sSubstLangPathCount;   // filename-substitution table entry count (.sbss)
-void* sSubstLangPathTable[16]; // filename-substitution table (.bss, 64B)
+const char* const* sSubstLangPathTable[16]; // filename-substitution table (.bss, 64B)
 extern u8 sDeviceFileStaticState[0x108]; // .bss 264B (defined at bottom)
 
 // Minimal class views
@@ -703,7 +703,7 @@ bool CDeviceFile::wkStandbyLogout() {
     return false;
 }
 
-extern "C" void func_eu_804520B0(void* fileName) {
+extern "C" void func_eu_804520B0(const char* const* fileName) {
     // Register the path in the next free slot and advance the count.
     sSubstLangPathTable[sSubstLangPathCount++] = fileName;
 }
@@ -733,12 +733,12 @@ void DevFile_SubstLangPath(char* pPath) {
     }
 
     count = sSubstLangPathCount;
-    pTable = (const char* const**)sSubstLangPathTable;
+    pTable = sSubstLangPathTable;
     for (i = 0; i < count; i++) {
         search = pTable[0][0];
         found = strstr(pPath, search);
         if (found != NULL) {
-            memcpy(found, ((const char* const*)sSubstLangPathTable[i])[lang + 1], strlen(search));
+            memcpy(found, sSubstLangPathTable[i][lang + 1], strlen(search));
             return;
         }
         pTable++;

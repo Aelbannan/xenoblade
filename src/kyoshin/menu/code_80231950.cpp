@@ -675,7 +675,7 @@ void ArtsBusyPane_showPrimary(SArts30D18* pane) {
     do {                                                                       \
         CtrlObjectParam_SyncParamFromActorEx((root), 1);                                              \
         __ct__8009F8B8((root));                                                \
-        void* player = cf::CfGameManager::getPlayer(0);                        \
+        cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);                        \
         if (player != 0) {                                                     \
             SArtsPlayerRefresh* pc =                                           \
                 (SArtsPlayerRefresh*)getCfObjectPc__FPQ22cf12CfObjectMove(     \
@@ -2778,7 +2778,7 @@ bool CArtsList::OnFileEvent(CEventFile* pEventFile) {
     nw4r::ut::Font* font =
         static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, field_0x1C))->getFont();
     ApplyFontToTxtPanes(pane, font);
-    void* text = CUICfManager_getPackedFont9C();
+    nw4r::ut::PackedFont* text = CUICfManager_getPackedFont9C();
     if (text != 0) {
         setLayoutTextBoxFont(field_0x1C,
                                                 lbl_eu_8050AC70 + 0x6F, (u32)text);

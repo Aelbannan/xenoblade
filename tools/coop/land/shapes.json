@@ -273,6 +273,18 @@
   "why": "semantic: steering vs natural temp depends on intent. A single-use-temp counter (store pass-through / operand feeding another local / pointer copy of a global) rises on all 4 held examples but also on landed W4-26 (x8/x16), and has ~8.6k pre-existing tree hits incl. genuine retail source (nw4r ut_TextWriterBase `f32 width = CalcLineWidth(..)`, BTE btm_inq.c `UINT8 *p_cond = condition_buf;`). Only the literal-reused temp (W3-29) is textually narrow (8 tree hits) and it covers 1 of 4 held examples (curator W4, 2026-11-25).",
   "added": "W3"
  },
+ "typeof-smell-dodge": {
+  "desc": "A `void*` local respelled as `__typeof__(expr)` (still void*) so the void_ptr counter drops while the type is unchanged; type the source member instead.",
+  "example": "__typeof__(other->field_04) f = other->field_04;   // field_04 is void*",
+  "counter": null,
+  "added": "WV2"
+ },
+ "u32-pointer-launder": {
+  "desc": "A `void*` decl/local retyped to `u32` although every use casts the value back to a pointer, so the void_ptr counter drops while the pointer is now laundered through an integer; type the real pointee (and the source global) instead.",
+  "example": "u32 Coli_GetBitTable_5A68(void);  ...  u32* bits = (u32*)Coli_GetBitTable_5A68();",
+  "counter": null,
+  "added": "WV2"
+ },
  "unbound-vtable-slots": {
   "desc": "Real-class conversion that declares the vtable slots (on the class or an invented base) but not the derived overriders, so the emitted vtable relocs point at base no-ops / __pure_virtual_called (or at new empty overrides retail never had) instead of the retail targets.",
   "example": "e.g. `class __declspec(novtable) Base { virtual void clearAnimPtrInBase(u32) = 0; ... };  class D : private Base { /* no overrides */ };`",

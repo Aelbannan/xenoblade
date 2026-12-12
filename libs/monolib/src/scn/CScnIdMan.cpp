@@ -2,12 +2,13 @@
 
 #include <types.h>
 #include "libs/monolib/src/scn/CScnIdMan.hpp"
+#include "monolib/scn/CScnItemCamera.hpp"
 #include "monolib/scn/code_804BC9EC.hpp"
 
 extern "C" {
     extern CScnIdPoolSlot* CScnItemPool_lookupSubPool(CScnItemPool* pPool, int slotIdx);
-    void* Scn_FindCamItem(CScn* pScn, s32 id);
-    void* Scn_GetCamItem9C(CScn* pScn, s32 id);
+    CScnItemCamera* Scn_FindCamItem(CScn* pScn, s32 id);
+    ml::CMat34* Scn_GetCamItem9C(CScn* pScn, s32 id);
     extern void CamMan_BuildPerspective(void* pOut, void* pCamItem);
     extern void Coli_RenderChunks(void* pScnHandle, void* pCamItem, void* pStack);
 }
@@ -43,10 +44,10 @@ extern "C" int func_8049E51C(const CScnIdMan* idMan) {
 
 void CScnIdMan::cbRenderBefore(CScn*) {
     if (mFlag) {
-        void* camItem = Scn_FindCamItem(mScn, -1);
+        CScnItemCamera* camItem = Scn_FindCamItem(mScn, -1);
         u8 stackbuf[0x38];
         CamMan_BuildPerspective(stackbuf, camItem);
-        void* camMtx = Scn_GetCamItem9C(mScn, -1);
+        ml::CMat34* camMtx = Scn_GetCamItem9C(mScn, -1);
         Coli_RenderChunks(getScnHandle(), camMtx, stackbuf);
     }
 }

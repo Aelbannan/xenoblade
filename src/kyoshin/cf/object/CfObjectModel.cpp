@@ -175,9 +175,9 @@ u32 cf::CfObjectModel::CfObject_readKindFlagWord() {
     Object70* obj = (Object70*)this;
     u32 result = this->unk64 & 0xFFFF;
     u32 word = obj->field_70;
-    void* p = this->CfObjectModel_getModelName();  // vtable +0x180
+    const char* p = reinterpret_cast<const char*>(this->CfObjectModel_getModelName());  // vtable +0x180
     if (p != 0) {
-        u32 q = Tok_ParseFile(reinterpret_cast<const char*>(p));
+        u32 q = Tok_ParseFile(p);
         if (q != 0) {
             word = q;
         }

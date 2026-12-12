@@ -41,9 +41,9 @@ struct CVoiceVf167Res {
 
 // C++-mangled imports (MWCC emits findObjectById__Fi /
 // getCfObjectPc__FPQ22cf12CfObjectMove, matching the retail symbols).
-namespace cf { class CfObjectMove; }
+namespace cf { class CfObjectMove; class CfObjectPc; }
 void* findObjectById(int id);
-void* getCfObjectPc(cf::CfObjectMove* objMove);
+cf::CfObjectPc* getCfObjectPc(cf::CfObjectMove* objMove);
 
 // cf::CVS_THREAD::CVS_THREAD (0x802A61B4): vptr, clear the node link and
 // the voice target, then draw a fresh voice-event id. The id helper keeps
@@ -218,7 +218,7 @@ extern "C" cf::CVS_THREAD* FindThreadVoiceNode(CVoiceHandle* actor) {
 }
 
 extern "C" int PickVoiceTarget(CVoiceHandle* actor) {
-    void* pc = getCfObjectPc((cf::CfObjectMove*)findObjectById(((CVoiceVf167Res*)((cf::CActorParam*)actor)->CActorParam_getMoveRecord())->field_04));
+    cf::CfObjectPc* pc = getCfObjectPc((cf::CfObjectMove*)findObjectById(((CVoiceVf167Res*)((cf::CActorParam*)actor)->CActorParam_getMoveRecord())->field_04));
     if (pc == NULL) {
         return -1;
     }

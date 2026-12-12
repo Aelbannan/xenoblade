@@ -57,7 +57,7 @@ public:
     u8 _pad7C[0x80 - 0x7C];          // 0x7C-0x7F
     CfObjectActor* field_0x80;       // 0x80 (MapFx_ResolveOwner result, set by ctor)
     u8 mSub84[0x1E0 - 0x84];         // 0x84 move-controller sub-object (CtrlMoveEne)
-    void* field_0x1E0;               // 0x1E0
+    int field_0x1E0;                 // 0x1E0 (kept target actor id)
     u8 _pad1E4[0x200 - 0x1E4];       // 0x1E4-0x1FF
     u32 field_0x200;                 // 0x200 (flags)
     u8 _pad204[0x224 - 0x204];       // 0x204-0x223 (CfObjectMove allocates 0x224)
@@ -86,7 +86,7 @@ void unregisterBattleActor(void* mgr, void* target);
 void CtrlMoveEne_UpdateBattleMove(void* sub);
 void CtrlMoveEne_DispatchMoveHook(void* sub);
 void CtrlMoveEne_UpdateBattleAI(void* sub);
-int CtrlMoveEne_TryLatchTargetActor(void* sub, void* obj);
+int CtrlMoveEne_TryLatchTargetActor(void* sub, int obj);
 int CtrlMoveEne_ConsumeTargetResolve(void* sub);
 }
 #include "kyoshin/code_801F3BE0.hpp"

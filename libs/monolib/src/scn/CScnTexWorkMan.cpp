@@ -46,7 +46,7 @@ void TexMan_ClampBoxes(CScnTexWorkMan* work,
                                   ml::CVec3* pMin, ml::CVec3* pMax);
 nw4r::g3d::ResNode TexMan_NodeFromNode_090C(nw4r::g3d::ResNode* node);
 nw4r::g3d::ResNode TexMan_NodeFromMdl_09A8(nw4r::g3d::ResNode* node);
-extern "C" void* TexObj_InitExt(u8* obj, u8* image, u16 w, u16 h, u32 fmt,
+extern "C" ExtendedTexObj* TexObj_InitExt(ExtendedTexObj* obj, u8* image, u16 w, u16 h, u32 fmt,
                                u8* p6);
 
 // Texture-work memory-pool state (retail .sdata/.sbss).
@@ -123,15 +123,15 @@ extern "C" u8* TexMan_AllocBuffer_0208(CScnTexWorkMan* work, u16 w, u16 h, u32 f
         sTexWorkAllocCursor = cursor;
         return 0;
     }
-    u8* obj = (u8*)mtl::MemManager::allocate(
+    ExtendedTexObj* obj = (ExtendedTexObj*)mtl::MemManager::allocate(
         0x2c, CWorkThreadSystem::getWorkMem());
     if (obj != 0) {
         // TexObj_InitExt returns its first argument, so r3 keeps the object
         // across the call in both paths.
-        obj = (u8*)TexObj_InitExt(obj, (u8*)aligned, w, h, fmt, (u8*)cursor);
+        obj = TexObj_InitExt(obj, (u8*)aligned, w, h, fmt, (u8*)cursor);
     }
     sTexWorkLastObject = (u32)obj;
-    return obj;
+    return (u8*)obj;
 }
 
 // name-guess: the node's world matrix (entry table indexed by the node's mtxID).

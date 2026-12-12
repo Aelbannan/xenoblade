@@ -70,10 +70,7 @@ extern "C" void CPartsChange_LoadBdatTables(unsigned long a, void* b);
 extern "C" void CPartsChange_UpdatePartyState(unsigned long a, float b);
 
 // Forward declarations for callees used by my targets
-struct CfMapMineManager {
-    void ScanPoints();
-};
-// (memberized: mineScanPoints -> CfMapMineManager::ScanPoints; declaration moved into class CfMapMineManager)
+#include "kyoshin/cf/CfMapMineManager.hpp"  // cf::CfMapMineManager (ScanPoints, ctor/dtor)
 void fillReslistC28(UnkClass_805764CC* self, void* arg); // retail unmangled
 extern "C" void* getEffOwner____FPv(void* data);
 extern void* func_800B61FFC();
@@ -637,7 +634,7 @@ void init_20B4(){}
 // is set, drive mineScanPoints with it.
 void tickMineSubobject(UnkClass_805764CC* self) {
     if (cf::CfGameManager::getEffectFlagState() && self->field_0xCAC) {
-        ((CfMapMineManager*)self->field_0xCAC)->ScanPoints();
+        ((cf::CfMapMineManager*)self->field_0xCAC)->ScanPoints();
     }
 }
 u32 UnkClass_805764CC::get_u32_04(){return mObjList.field_0x04;}
@@ -2990,9 +2987,8 @@ void buildSingleton(UnkClass_805764CC* self) {
     self->field_0xD00 =
         (u32)new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) cf::CfHikariItemManager;
 
-    p = mtl::MemManager::allocate(0x554, CfRes_getAllocHandle());
     self->field_0xCAC =
-        (u32)(p != 0 ? __ct__80205A7C(p) : p);
+        (u32)new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) cf::CfMapMineManager;
 
     self->field_0xD0E = 0;
     self->field_0xD10 = 0;
@@ -3037,7 +3033,7 @@ void teardownGameMgr(UnkClass_805764CC* self) {
     FactoryEventIter itEnd;
 
     if (self->field_0xCAC != 0) {
-        __dt__80206170((void*)self->field_0xCAC, 1);
+        delete (cf::CfMapMineManager*)self->field_0xCAC;
         self->field_0xCAC = 0;
     }
     if (self->mValueItemManager != nullptr) {

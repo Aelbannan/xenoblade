@@ -1877,8 +1877,6 @@ void setFieldD08Hi(void* self);
 u32 wordsDiffer(void* a, void* b);
 
 // Sub-object ctors/dtors driven by func_800B1120 / teardownGameMgr.
-extern "C" void __dt__80206170(void* self, int flags);
-extern "C" void* __ct__80205A7C(void* self);
 extern "C" void* __ct__cf_CfHikariItemManager(void* self);
 extern "C" void* func_800AD860__FPv(void* data);
 void CfRes_callFunc_68254();

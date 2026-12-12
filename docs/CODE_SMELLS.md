@@ -11,11 +11,11 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 6695 |
+| extern "C" (total lines) | 6690 |
 | extern "C" declarations (non-lbl_*, imports) | 2795 |
-| extern "C" definitions (forced names) | 1613 |
-| `self`/register-style params | 7876 |
-| `void*` (params + locals) | 5796 |
+| extern "C" definitions (forced names) | 1610 |
+| `self`/register-style params | 7867 |
+| `void*` (params + locals) | 5792 |
 | raw pointer offset arithmetic | 1397 |
 | deref-through-cast arithmetic | 287 |
 | inline asm / `register` | 132 |
@@ -35,7 +35,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | src/kyoshin/cf/CBattleManager.cpp | 1364 |
 | src/kyoshin/CArtsInfo.cpp | 1226 |
 | src/kyoshin/menu/code_80231950.cpp | 1220 |
-| src/kyoshin/code_800B06A4.cpp | 1165 |
+| src/kyoshin/code_800B06A4.cpp | 1164 |
 | src/kyoshin/cf/CtrlMovePC.cpp | 1061 |
 | src/kyoshin/cf/object/CfObjectMove.cpp | 985 |
 | src/kyoshin/action/CActParamData.cpp | 972 |
@@ -48,9 +48,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 12868 | 1949272 |
-| **clean** | 4621 | 728732 |
-| accepted but dirty | 3998 | 764104 |
-| accepted, body unlocated | 4249 | 456436 |
+| **clean** | 4620 | 728684 |
+| accepted but dirty | 3994 | 763316 |
+| accepted, body unlocated | 4254 | 457272 |
 
 - Clean TUs (every target clean): **77** / 667
 
@@ -58,9 +58,9 @@ Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| self | 2376 |
+| self | 2372 |
 | void* | 1489 |
-| extC-def | 1144 |
+| extC-def | 1142 |
 | extC-decl | 256 |
 | goto | 238 |
 | ptr-arith | 218 |
@@ -93,11 +93,11 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 2615  |  inside accepted functions: **582**  |  unmatched: 2033
+- expression sites: 2609  |  inside accepted functions: **582**  |  unmatched: 2027
 
 | expression shape | sites | accepted |
 |---|---|---|
-| `cast_byte_ptr_arith` | 1010 | 252 |
+| `cast_byte_ptr_arith` | 1004 | 252 |
 | `ptr_offset_deref` | 597 | 119 |
 | `cast_byte_offset_deref` | 434 | 75 |
 | `subscript_on_cast` | 295 | 61 |
@@ -475,7 +475,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/CfHikariItemManager.cpp | 1 | 2 | 21 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfMapEffectManager.cpp | 1 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfMapItemManager.cpp | 12 | 0 | 0 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CfMapMineManager.cpp | 0 | 5 | 18 | 14 | 6 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 15 | 0 |
+| src/kyoshin/cf/CfMapMineManager.cpp | 0 | 2 | 9 | 10 | 6 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 9 | 0 |
 | src/kyoshin/cf/CfNandManager.cpp | 12 | 4 | 16 | 23 | 30 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 51 | 4 |
 | src/kyoshin/cf/CfObjectEnumList.cpp | 21 | 22 | 25 | 50 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 0 |
 | src/kyoshin/cf/CfObjectSelectorObj.cpp | 11 | 1 | 10 | 16 | 0 | 0 | 0 | 0 | 12 | 0 | 0 | 0 | 0 | 0 |
@@ -4182,13 +4182,13 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "src/kyoshin/cf/CfMapMineManager.cpp": {
   "asm_insn_shim": 0,
   "deref_arith": 3,
-  "extern_c_nonlbl_def": 5,
+  "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
   "ptr_arith": 6,
-  "ptr_sites": 15,
+  "ptr_sites": 9,
   "schedule_pragma": 0,
-  "self_params": 18,
-  "void_ptr": 14
+  "self_params": 9,
+  "void_ptr": 10
  },
  "src/kyoshin/cf/CfNandManager.cpp": {
   "asm_insn_shim": 0,

@@ -25,80 +25,11 @@
 // Types
 // ---------------------------------------------------------------------------
 
-// Mine point payload (0x24 bytes). Lives inside each reslist node at +0x08.
-struct MinePoint {
-    void* mObj0;      // 0x00  scene object A
-    void* mObj4;      // 0x04  scene object B
-    f32 mPosX;        // 0x08
-    f32 mPosY;        // 0x0C
-    f32 mPosZ;        // 0x10
-    f32 mTimer14;     // 0x14
-    u16 mId18;        // 0x18
-    s16 mCounter1A;   // 0x1A
-    u16 mPointId1C;   // 0x1C
-    u8 mArea1E;       // 0x1E
-    u8 mAreaSub1F;    // 0x1F
-    union {
-        u32 mFlags;   // 0x20  raw
-        struct {
-            u32 mFlagId : 10;    // value bits 22-31
-            u32 mFlagKind : 6;   // value bits 16-21
-            u32 mFlagCount : 8;  // value bits 8-15
-            u32 mFlagLow : 8;    // value bits 0-7
-        };
-    };
-};
-
-// Intrusive reslist node: {next, prev, item}; stride 0x2C.
-struct MineNode {
-    MineNode* mNext;   // 0x00
-    MineNode* mPrev;   // 0x04
-    MinePoint mItem;   // 0x08
-};
-
-// Standalone reslist<MinePoint> layout (0x40 bytes).
-struct MineListBase {
-    void* mVtable;         // 0x00
-    MineNode* mStartPtr;   // 0x04  (= &mStartNode)
-    MineNode mStartNode;   // 0x08  (0x2C bytes -> ends at 0x34)
-    MineNode* mList;       // 0x34
-    u32 mCapacity;         // 0x38
-    u8 mUnk03C;            // 0x3C
-    u8 mPad03D[3];         // 0x3D
-
-    // name-guess: clearList - reslist clear shared by teardown/reset paths.
-    void clearList();
-};
-
-// One on-screen mine message (ring-buffer slot, 0x48 bytes).
-struct MineMsg {
-    char mText[0x40];  // 0x00
-    u32 mLen;          // 0x40
-    f32 mTime;         // 0x44
-};
-
-// Sound-effect timeout entry.
-struct MineSoundTimer {
-    u32 mId;           // 0x0
-    f32 mTime;         // 0x4
-};
-
-// Ring buffer of 16 messages, embedded at +0x44 of the manager.
-struct MineMsgRing {
-    MineMsg mSlots[16];    // 0x000..0x480
-    MineMsg* mBase;        // 0x480  (= &mSlots[0])
-    u32 mReadIdx;          // 0x484
-    u32 mCount;            // 0x488
-    u32 mCapacity;         // 0x48C  (= 16)
-};
-
-struct CfMapMineManager {
-    f32 mTime;             // 0x000
-    MineListBase mPoints;  // 0x004  (0x40 bytes -> ends at 0x44)
-    MineMsgRing mMsgs;     // 0x044  (0x490 bytes -> ends at 0x4D4)
-    MineSoundTimer mSnd[16]; // 0x4D4..0x554
-    void ScanPoints();
-};
+// Types: cf::CfMapMineManager (+ MinePoint, MineMsgRing, MineSoundTimer) live in
+// CfMapMineManager.hpp. Retail RTTI names reslist<cf::CfMapMineManager::MinePoint>.
+typedef cf::CfMapMineManager::MinePoint MinePoint;
+typedef _reslist_node<MinePoint> MineNode;
+using cf::CfMapMineManager;
 
 // MineSceneObjectIf was a fake vtable pad. Retail tables at
 // lbl_eu_80528600 (CfObjectColl) and __vt__Q22cf8CfObject (CfObject base)
@@ -116,350 +47,42 @@ struct MineSceneObjData {
     u8 unk90;
 };
 
-static inline MineNode* ListHead(CfMapMineManager* m) { return m->mPoints.mStartPtr; }
 
-// _reslist_base::clearList() - mark every slot free, reset the sentinel.
-static inline void ListClearBase(MineListBase* L) {
-    MineNode* start = L->mStartPtr;
-    MineNode* n = start->mNext;
-    while (n != start) {
-        MineNode* cur = n;
-        n = n->mNext;
-        cur->mNext = 0;
+// ---------------------------------------------------------------------------
+// CfMapMineManager::CfMapMineManager
+// ---------------------------------------------------------------------------
+CfMapMineManager::CfMapMineManager() : mTime(0.0f) {
+    sMineManagerInstance = this;
+    mPoints.reserve(CfRes_getAllocHandle(), 150);
+    reset();
+}
+
+// ---------------------------------------------------------------------------
+// CfMapMineManager::~CfMapMineManager
+// ---------------------------------------------------------------------------
+CfMapMineManager::~CfMapMineManager() {
+    mPoints.clearList();
+    if (mPoints.unk1C == false && mPoints.mList != nullptr) {
+        delete[] mPoints.mList;
+        mPoints.mList = nullptr;
     }
-    start->mNext = start;
-    start->mPrev = start;
-}
-
-static inline void ListClear(CfMapMineManager* m) { ListClearBase(&m->mPoints); }
-
-// First free slot index (mNext == NULL); appends at mCapacity when full.
-static inline u32 ListFindFree(CfMapMineManager* m) {
-    u32 i = 0;
-    while (i < m->mPoints.mCapacity) {
-        if (((MineNode*)((u8*)m->mPoints.mList + i * 0x2C))->mNext == 0) break;
-        i++;
-    }
-    return i;
-}
-
-// ---------------------------------------------------------------------------
-// mineNodeCtorClear - default constructor of a reslist array element (node).
-// Zeroes the item's runtime fields, preserves mFlags id bits partially.
-// ---------------------------------------------------------------------------
-void mineNodeCtorClear(MineNode* node) {
-    node->mItem.mObj0 = 0;
-    node->mItem.mObj4 = 0;
-    node->mItem.mTimer14 = 0.0f;
-    node->mItem.mId18 = 0;
-    node->mItem.mPointId1C = 0;
-    node->mItem.mFlags &= 0x003FFFFF;
-    node->mItem.mFlags &= 0xFFFF00FF;
-}
-
-// ---------------------------------------------------------------------------
-// __dt___reslist_base_cf_CfMapMineManager_MinePoint - base list destructor.
-// ---------------------------------------------------------------------------
-extern "C" MineListBase*
-__dt___reslist_base_cf_CfMapMineManager_MinePoint(MineListBase* self,
-                                                  s32 flags) {
-    if (self != 0) {
-        self->mVtable = lbl_eu_80535744;
-        {
-            MineNode* cur = self->mStartPtr->mNext;
-            while (cur != self->mStartPtr) {
-                MineNode* prev = cur;
-                cur = cur->mNext;
-                prev->mNext = 0;
-            }
-            self->mStartPtr->mNext = self->mStartPtr;
-            self->mStartPtr->mPrev = self->mStartPtr;
-        }
-        if (self->mUnk03C == 0 && self->mList != 0) {
-            // Doubled null check mirrors retail: MWCC keeps the dead second
-            // beq (same shape as the derived-list dtor below).
-            if (self->mList != 0) {
-                operator delete[]((u8*)self->mList - 0x10);
-            }
-            self->mList = 0;
-        }
-        if (flags > 0) {
-            operator delete(self);
-        }
-    }
-    return self;
-}
-
-inline void MineListBase::clearList() {
-    MineNode* prev;
-    MineNode* cur;
-    cur = mStartPtr->mNext;
-    while (cur != mStartPtr) {
-        prev = cur;
-        cur = cur->mNext;
-        prev->mNext = 0;
-    }
-    mStartPtr->mNext = mStartPtr;
-    mStartPtr->mPrev = mStartPtr;
-}
-
-// ---------------------------------------------------------------------------
-// __dt__reslist_cf_CfMapMineManager_MinePoint - derived list destructor.
-// ---------------------------------------------------------------------------
-extern "C" MineListBase*
-__dt__reslist_cf_CfMapMineManager_MinePoint(MineListBase* self, s32 flags) {
-    // Doubled null check mirrors retail: MWCC keeps the dead second beq
-    // (same shape as the matched base-list dtor above).
-    if (self != 0) {
-        if (self != 0) {
-            self->mVtable = lbl_eu_80535744;
-            self->clearList();
-            if (self->mUnk03C == 0 && self->mList != 0) {
-                // Doubled null check mirrors retail: MWCC keeps the dead
-                // second beq before the array-free call.
-                if (self->mList != 0) {
-                    operator delete[]((u8*)self->mList - 0x10);
-                }
-                self->mList = 0;
-            }
-        }
-        if (flags > 0) {
-            operator delete(self);
-        }
-    }
-    return self;
-}
-
-// ---------------------------------------------------------------------------
-// __dt__80206124 - MineMsgRing destructor: resets the read cursor.
-// ---------------------------------------------------------------------------
-extern "C" MineMsgRing* __dt__80206124(MineMsgRing* self, s32 flags) {
-    if (self != 0) {
-        self->mCount = 0;
-        self->mReadIdx = 0;
-        if (flags > 0) {
-            operator delete(self);
-        }
-    }
-    return self;
-}
-
-// ---------------------------------------------------------------------------
-// __dt__80206170 - full CfMapMineManager destructor.
-// ---------------------------------------------------------------------------
-extern "C" CfMapMineManager* __dt__80206170(CfMapMineManager* self, s32 flags) {
-    if (self != 0) {
-        // Inlined derived reslist<MinePoint> teardown on the embedded list.
-        // The sentinel is re-loaded through the manager on every test (the
-        // node stores may alias it), matching retail's reload-per-iteration.
-        {
-            MineNode* n = self->mPoints.mStartPtr->mNext;
-            while (n != self->mPoints.mStartPtr) {
-                MineNode* cur = n;
-                n = n->mNext;
-                cur->mNext = 0;
-            }
-            self->mPoints.mStartPtr->mNext = self->mPoints.mStartPtr;
-            self->mPoints.mStartPtr->mPrev = self->mPoints.mStartPtr;
-        }
-        if (self->mPoints.mUnk03C == false) {
-            if (self->mPoints.mList != 0) {
-                // Doubled null check mirrors retail: MWCC keeps the dead
-                // second beq before the array-free call.
-                if (self->mPoints.mList != 0) {
-                    operator delete[]((u8*)self->mPoints.mList - 0x10);
-                }
-                self->mPoints.mList = 0;
-            }
-        }
-        self->mPoints.mCapacity = 0;
-        sMineManagerInstance = 0;
-        // Inlined ~MineMsgRing(&self->mMsgs, 0): MWCC retains the inlined
-        // destructor's null-this branch even though the address is constant,
-        // and keeps the member stores relative to the manager itself.
-        if (&self->mMsgs != 0) {
-            self->mMsgs.mCount = 0;
-            self->mMsgs.mReadIdx = 0;
-        }
-        // Inlined ~_reslist_base on the +0x04 base subobject.
-        MineListBase* pts = &self->mPoints;
-        if (pts != 0) {
-            if (pts != 0) {
-                pts->mVtable = lbl_eu_80535744;
-                MineNode* n = pts->mStartPtr->mNext;
-                while (n != pts->mStartPtr) {
-                    MineNode* cur = n;
-                    n = n->mNext;
-                    cur->mNext = 0;
-                }
-                pts->mStartPtr->mNext = pts->mStartPtr;
-                pts->mStartPtr->mPrev = pts->mStartPtr;
-                if (pts->mUnk03C == false) {
-                    if (pts->mList != 0) {
-                        if (pts->mList != 0) {
-                            operator delete[]((u8*)pts->mList - 0x10);
-                        }
-                        pts->mList = 0;
-                    }
-                }
-            }
-        }
-        if (flags > 0) {
-            operator delete(self);
-        }
-    }
-    return self;
-}
-
-// ---------------------------------------------------------------------------
-// Address-taken zero-timer init; taking the address keeps the aggregate's
-// memory home slots (retail stores dead home copies at sp+8/sp+0xC).
-// ---------------------------------------------------------------------------
-static inline void InitTimerZero(MineSoundTimer* t) {
-    t->mId = 0;
-    t->mTime = 0.0f;
-}
-
-// ---------------------------------------------------------------------------
-// Inlined slot/timer clearing helpers. Taking the bounds as parameters keeps
-// MWCC from folding the trip count, which is what retail's div-based
-// countdown loops require.
-// ---------------------------------------------------------------------------
-static inline void ClearMsgSlots(MineMsg* p, MineMsg* end) {
-    for (; p < end; ++p) {
-        p->mText[0] = 0;
-        p->mLen = 0;
-    }
-}
-
-static inline void ClearTimers(MineSoundTimer* p, MineSoundTimer* end, u32 id,
-                               f32 time) {
-    for (; p < end; ++p) {
-        p->mId = id;
-        p->mTime = time;
-    }
-}
-
-static inline void ClearNodes(MineNode* p, MineNode* end) {
-    for (; p < end; ++p) {
-        p->mNext = 0;
-    }
-}
-
-// ---------------------------------------------------------------------------
-// __ct__80205A7C - CfMapMineManager constructor.
-// Store order mirrors retail exactly (scheduler-sensitive).
-// ---------------------------------------------------------------------------
-extern "C" CfMapMineManager* __ct__80205A7C(CfMapMineManager* self) {
-    // Retail reads the sentinel item's flags first and applies the two
-    // inlined element-ctor masks as separate operations.
-    u32 flags = self->mPoints.mStartNode.mItem.mFlags;
-    flags &= 0x003FFFFF;
-
-    f32 zero = 0.0f;
-    self->mPoints.mVtable = lbl_eu_80535744;
-    self->mTime = zero;
-
-    self->mPoints.mStartNode.mItem.mObj0 = 0;
-    self->mPoints.mStartNode.mItem.mObj4 = 0;
-    self->mPoints.mStartNode.mItem.mTimer14 = zero;
-    self->mPoints.mStartNode.mItem.mId18 = 0;
-    self->mPoints.mStartNode.mItem.mPointId1C = 0;
-    flags &= 0xFFFF00FF;
-    self->mPoints.mStartNode.mItem.mFlags = flags;
-
-    self->mPoints.mList = 0;
-    self->mPoints.mCapacity = 0;
-    self->mPoints.mUnk03C = false;
-    self->mPoints.mStartPtr = &self->mPoints.mStartNode;
-    self->mPoints.mStartNode.mNext = &self->mPoints.mStartNode;
-    self->mPoints.mStartNode.mPrev = &self->mPoints.mStartNode;
-    self->mPoints.mVtable = lbl_eu_8053572C;
-
-    // Message slots: slot 0 is left untouched here; slots 1..15 get their
-    // text head and length cleared.
-    ClearMsgSlots(&self->mMsgs.mSlots[1], &self->mMsgs.mSlots[16]);
-
-    // MineMsgRing header.
-    self->mMsgs.mCapacity = 16;
-    self->mMsgs.mBase = self->mMsgs.mSlots;
-    self->mMsgs.mCount = 0;
-    self->mMsgs.mReadIdx = 0;
-
-    // Sound timers: timer 0 scalar, timers 1..15 via loop.
-    self->mSnd[0].mId = 0;
-    self->mSnd[0].mTime = zero;
-    ClearTimers(&self->mSnd[1], &self->mSnd[16], 0, zero);
-
-    sMineManagerInstance = self;
-
-    // Allocate the node array (150 nodes x 0x2C).
-    u32 handle = CfRes_getAllocHandle();
-    void* mem = mtl::MemManager::allocate_array(0x19D8, handle);
-    self->mPoints.mList = (MineNode*)__construct_new_array(mem, (void*)mineNodeCtorClear, 0,
-                                                           0x2C, 0x96);
-    MineNode* nodes = self->mPoints.mList;
-    ClearNodes(nodes, &nodes[150]);
-    self->mPoints.mCapacity = 0x96;
-
-    // Reset the message ring and sound timers through the singleton global
-    // (retail re-reads sMineManagerInstance between every store). The zeroed
-    // timer pair lives in stack homes like the InitTimerZero helper shape.
-    CfMapMineManager* mgr = sMineManagerInstance;
-    if (mgr != 0) {
-        MineNode* start = mgr->mPoints.mStartPtr;
-        MineNode* n = start->mNext;
-        while (n != start) {
-            MineNode* cur = n;
-            n = n->mNext;
-            cur->mNext = 0;
-        }
-        start->mNext = start;
-        start->mPrev = start;
-
-        MineSoundTimer init;
-        InitTimerZero(&init);
-
-        sMineManagerInstance->mMsgs.mCount = init.mId;
-        sMineManagerInstance->mMsgs.mReadIdx = init.mId;
-        sMineManagerInstance->mTime = init.mTime;
-        ClearTimers(&mgr->mSnd[0], &mgr->mSnd[16], init.mId, init.mTime);
-    }
-    return self;
+    mPoints.mCapacity = 0;
+    sMineManagerInstance = 0;
 }
 
 // ---------------------------------------------------------------------------
 // mineResetAll - global reset via the singleton.
 // ---------------------------------------------------------------------------
 void mineResetAll() {
-    MineSoundTimer init;
-    CfMapMineManager* mgr = sMineManagerInstance;
-    if (mgr == 0) return;
-
-    // Shared reslist clear: the sentinel pointer is re-read through the
-    // manager on every iteration (the node stores may alias it).
-    mgr->mPoints.clearList();
-
-    InitTimerZero(&init);
-
-    // Retail re-reads the singleton global between every store (the list-node
-    // stores above may alias it), so keep the explicit global references.
-    sMineManagerInstance->mMsgs.mCount = init.mId;
-    sMineManagerInstance->mMsgs.mReadIdx = init.mId;
-    sMineManagerInstance->mTime = init.mTime;
-
-    MineSoundTimer* snd = sMineManagerInstance->mSnd;
-    for (int i = 0; i < 16; i++) {
-        snd[i] = init;
-    }
+    CfMapMineManager::reset();
 }
 
 // ---------------------------------------------------------------------------
 // mineReleasePoints - release every point's scene objects and reset state.
 // ---------------------------------------------------------------------------
 extern "C" void mineReleasePoints(CfMapMineManager* self) {
-    MineNode* n = self->mPoints.mStartPtr->mNext;
-    while (n != self->mPoints.mStartPtr) {
+    MineNode* n = self->mPoints.mStartNodePtr->mNext;
+    while (n != self->mPoints.mStartNodePtr) {
         if (n->mItem.mObj0 != 0) {
             if (lookupWorkAtAddr(n->mItem.mObj0) != 0) {
                 gmFileObject(n->mItem.mObj0);
@@ -477,9 +100,7 @@ extern "C" void mineReleasePoints(CfMapMineManager* self) {
         n = n->mNext;
     }
 
-    // Address-taken temp keeps the dead home slots at sp+8/sp+0xC (retail).
     MineSoundTimer t;
-    InitTimerZero(&t);
 
     self->mMsgs.mCount = 0;
     self->mMsgs.mReadIdx = 0;
@@ -582,7 +203,7 @@ int mineRespawnPoint(CfMapMineManager* self, MinePoint* pt) {
     }
 
     MineNameBuf name;
-    void* obj = spawnMaskedObject(getInstance__Fv(), 0x4000, 0, 0);
+    void* obj = spawnMaskedObject(getInstance(), 0x4000, 0, 0);
     if (obj != 0) {
         pt->mObj4 = obj;
 
@@ -612,7 +233,7 @@ int mineHasNoActivePoint(u32 pointId, int area, int sub) {
     if (sMineManagerInstance == 0 || pointId == 0) {
         return 1;
     }
-    MineNode* head = sMineManagerInstance->mPoints.mStartPtr;
+    MineNode* head = sMineManagerInstance->mPoints.mStartNodePtr;
     MineNode* n = head->mNext;
     while (n != head) {
         if (n->mItem.mId18 != 0 && (n->mItem.mFlagKind & 1) != 0 &&
@@ -639,8 +260,8 @@ struct MineSnapshot {
 
 void mineSnapshotActivePoints(u8* out) {
     memset(out, 0, 0x384);
-    MineNode* n = sMineManagerInstance->mPoints.mStartPtr->mNext;
-    while (n != sMineManagerInstance->mPoints.mStartPtr) {
+    MineNode* n = sMineManagerInstance->mPoints.mStartNodePtr->mNext;
+    while (n != sMineManagerInstance->mPoints.mStartNodePtr) {
         MineSnapshot* snapshot = (MineSnapshot*)out;
         snapshot->mTimer = (s16)n->mItem.mTimer14;
         snapshot->mCount = (u8)((n->mItem.mFlags >> 8) & 0xFF);
@@ -761,10 +382,7 @@ void mineUpdateMsgRing(CfMapMineManager* self) {
         self->mMsgs.mCount = count - 1;
         self->mMsgs.mReadIdx = rem;
         MineMsg* msg = &self->mMsgs.mBase[rd];
-        MineMsg old;
-        old.mLen = strlen(msg->mText);
-        strcpy(old.mText, msg->mText);
-        old.mTime = msg->mTime;
+        MineMsg old(*msg);
     }
 }
 
@@ -775,7 +393,7 @@ void mineUpdateMsgRing(CfMapMineManager* self) {
 // bdat range, then compare horizontal distance (X/Z only; Y is only used as
 // an absolute threshold of 50).
 void mineFindNearestPoint(MineNode** out, CfMapMineManager* mgr,
-                              MineListBase* list, f32* pos) {
+                              reslist<MinePoint>* list, f32* pos) {
     BdatFilePointer* file = (BdatFilePointer*)::cf::CfBdat::spCurMineListFileData;
     u16 area = gmGlobalFlag42;
     u16 sub = gmGlobalFlag44;
@@ -792,9 +410,9 @@ void mineFindNearestPoint(MineNode** out, CfMapMineManager* mgr,
 
     const char* cols = lbl_eu_80508424;
     void* released = 0;
-    MineNode* n = list->mStartPtr->mNext;
+    MineNode* n = list->mStartNodePtr->mNext;
     // Retail re-reads the sentinel from the list object on every iteration.
-    while (n != list->mStartPtr) {
+    while (n != list->mStartNodePtr) {
         n->mItem.mFlags &= ~0x00060000u;
         if (n->mItem.mTimer14 > 0.0f ||
             ((n->mItem.mFlags >> 8) & 0xFF) == 0) {
@@ -855,7 +473,7 @@ void CfMapMineManager::ScanPoints() {
     u16 area = gmGlobalFlag42;
     u16 sub = gmGlobalFlag44;
 
-    MineNode* start = this->mPoints.mStartPtr;
+    MineNode* start = this->mPoints.mStartNodePtr;
     MineNode* n = start->mNext;
     while (n != start) {
         if (n->mItem.mObj0 != 0) {
@@ -886,7 +504,7 @@ void CfMapMineManager::ScanPoints() {
     MinePoint tmp;
     for (u32 row = rowBegin; row < rowEnd; row++) {
         MineNode* found = 0;
-        MineNode* s2 = this->mPoints.mStartPtr;
+        MineNode* s2 = this->mPoints.mStartNodePtr;
         MineNode* m = s2->mNext;
         while (m != s2) {
             if ((m->mItem.mFlags >> 22) == (row & 0xFFFF) &&
@@ -934,27 +552,7 @@ void CfMapMineManager::ScanPoints() {
         } else {
             if (mineFillPointFromRow(this, row, &tmp, 1) != 0) {
                 mineRespawnPoint(this, &tmp);
-                u32 idx = ListFindFree(this);
-                MineNode* slot = (MineNode*)((u8*)this->mPoints.mList + idx * 0x2C);
-                MinePoint* dst = &slot->mItem;
-                dst->mObj0 = tmp.mObj0;
-                dst->mObj4 = tmp.mObj4;
-                dst->mPosX = tmp.mPosX;
-                dst->mPosY = tmp.mPosY;
-                dst->mPosZ = tmp.mPosZ;
-                dst->mTimer14 = tmp.mTimer14;
-                dst->mId18 = tmp.mId18;
-                dst->mCounter1A = tmp.mCounter1A;
-                dst->mPointId1C = tmp.mPointId1C;
-                dst->mArea1E = tmp.mArea1E;
-                dst->mAreaSub1F = tmp.mAreaSub1F;
-                dst->mFlags = tmp.mFlags;
-                // push_back into the intrusive list
-                MineNode* head = this->mPoints.mStartPtr;
-                slot->mNext = head;
-                slot->mPrev = head->mPrev;
-                head->mPrev->mNext = slot;
-                head->mPrev = slot;
+                mPoints.push_back(tmp);
             }
         }
     }
@@ -1314,34 +912,7 @@ extern "C" void mineUpdateAll(CfMapMineManager* self) {
 // not touch them either).
 // ---------------------------------------------------------------------------
 void mineLoadFromSave(u8* rec) {
-    CfMapMineManager* mgr = sMineManagerInstance;
-    if (mgr != 0) {
-        // Inlined reslist clear; the sentinel is re-read through the manager
-        // on every test (the node stores may alias it).
-        MineNode* n = mgr->mPoints.mStartPtr->mNext;
-        while (n != mgr->mPoints.mStartPtr) {
-            MineNode* cur = n;
-            n = n->mNext;
-            cur->mNext = 0;
-        }
-        mgr->mPoints.mStartPtr->mNext = mgr->mPoints.mStartPtr;
-        mgr->mPoints.mStartPtr->mPrev = mgr->mPoints.mStartPtr;
-
-        // Sound-timer reset goes through an address-taken local pair
-        // (retail keeps the zero id / zero time in stack homes r31+8/0xC
-        // and re-reads the singleton global between every store).
-        MineSoundTimer init;
-        InitTimerZero(&init);
-
-        sMineManagerInstance->mMsgs.mCount = init.mId;
-        sMineManagerInstance->mMsgs.mReadIdx = init.mId;
-        sMineManagerInstance->mTime = init.mTime;
-
-        for (int i = 0; i < 16; i++) {
-            mgr->mSnd[i].mId = init.mId;
-            mgr->mSnd[i].mTime = init.mTime;
-        }
-    }
+    CfMapMineManager::reset();
 
     // Scratch point template; position/timer fields are overwritten per
     // record below (timer) or left as garbage (position), matching retail.
@@ -1376,7 +947,7 @@ void mineLoadFromSave(u8* rec) {
 
         // Singleton is re-read from the global every iteration.
         CfMapMineManager* m = sMineManagerInstance;
-        MineNode* head = m->mPoints.mStartPtr;
+        MineNode* head = m->mPoints.mStartNodePtr;
         tmp.mArea1E = area;
         tmp.mAreaSub1F = sub;
 

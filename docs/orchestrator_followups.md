@@ -1904,3 +1904,18 @@ the collision region (`mField63C/640/644`), and `CamEvtCalcAimPoint` takes `cf::
   after OpenWindow; weak `__as__7CEIBCur` follows CopyEquipChange). Needs CModelDispSub's real member
   layout (0xFC8 pair + 4 word pairs, CActParamAnimGame members assigned via the weak __as__) and the
   CModelDisp `_pad2FD9` removed, then rename the Copy* symbols to their `__as__` names.
+- CModelDispEquip ctor regain, flag matrix (2026-12-12; holder ctor inlined? / SetActParamParent bl count, retail = yes / 2):
+  `-ipa off -O4,s` no/1; `-ipa file -O4,s` (any -inline mode, incl. noauto) yes/0 (ctor 94.7%, BuildPartyModel 98.6%);
+  `-O4,p` variants break 18 functions. Retail SetActParamParent is also called from CModelDispMakeCrystal (+8 sub
+  object), so it is a cross-TU global; no flag combo gives both. Next idea: a source-side reason it is not
+  inlinable under -ipa file (e.g. a member/virtual of the act-param class, or larger retail body).
+- CPartyStateWin OpenWindow as `self->mX = CX(...)` (tried 2026-12-12, reverted): compiles; with the unit's
+  `-ipa file -O4,s` MWCC inlines every top-level implicit operator= into OpenWindow (0xA54 vs retail 0x268);
+  with `-ipa off` OpenWindow is 0x25C and all __as__ stay out of line (CModelDisp 0x94 vs retail 0x84,
+  CPartyState 0xE8 vs 0xD0, CModelDispEquip 0x128 vs 0x190, CEquipChange 0x10C vs 0x464 — retail inlines the
+  nested CEquipItemBox/CItemBoxPage ops but not __as__7CEIBCur). So retail's inliner budget keeps the top-level
+  ops out of line while inlining nested ones; needs oracle work (inline.window) + exact member layouts.
+
+## FVT-MINE (2026-12-12)
+- CfMapMineManager -> real `cf::CfMapMineManager` (RTTI evidence: `reslist<Q32cf16CfMapMineManager9MinePoint>`) with nested `MinePoint` (default ctor = node-array element ctor), member `reslist<MinePoint>`, `MineMsgRing` (ctor/dtor), `MineMsg` (default ctor + strlen/strcpy copy ctor, proven by mineUpdateMsgRing), `MineSoundTimer` ctor. Hand reslist vtables/dtors replaced by template instantiations (all ✓); code_800B06A4 uses new/delete.
+- Remaining: ctor 7.5% (array-ctor loop shape/order vs retail), ScanPoints inlines mineReleasePoints with a non-unrolled timer copy loop while out-of-line mineReleasePoints is unrolled (likely a member inline `releasePoints()`); mineLoadFromSave/mineResetAll reset() shape.

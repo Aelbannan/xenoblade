@@ -33,7 +33,7 @@ public:
 class CfObjectColl : public CfObjectPoint {
 public:
     ~CfObjectColl();                   // +0x54 most-derived destructor
-    int resetCollTimer();               // +0x58
+    int resetCollTimer(CfObjectImpl* impl); // +0x58
     void enableCollision();              // +0x5C
     void refreshCollLink(const ml::CVec3* pos); // +0x6C
     void copyCollPosition();              // +0xB8

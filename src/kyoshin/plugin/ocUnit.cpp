@@ -359,7 +359,7 @@ int setObjYaw(VMThread* pThread, int handle) {
     return 0;
 }
 
-void cf::CfObject::CfObject_setMoveHeadAngle(float value) { mField4C = value; }
+void cf::CfObject::CfObject_setMoveHeadAngle(float value) { mRot.y = value; }
 
 int setObjName(VMThread* pThread, int handle) {
     void* ctx = ArtsSelect_GetContainer();
@@ -2179,6 +2179,6 @@ void cf::CfObject::CfObject_setMoveBusyState(int flag) {
     }
 }
 
-float cf::CfObject::CfObject_getScaledAngle() { return mField4C * ml::rad2deg; }
+float cf::CfObject::CfObject_getScaledAngle() { return mRot.y * ml::rad2deg; }
 
 void cf::CfObject::CfObject_setMoveYaw(float value) { CfObject_setMoveHeadAngle(value); }

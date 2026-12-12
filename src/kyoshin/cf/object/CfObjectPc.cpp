@@ -26,11 +26,11 @@
 const float lbl_eu_80666B08 = 32.2f;
 
 namespace cf {
-// CfObjectPoint: leaf over CfObject so slot 0x70 is CfObject_notifyEventDone
+// CfObjectPoint: leaf over CfObject so slot 0x70 is CfObject_setImpl
 // (deleted local dummy pad list). novtable - never constructed in this TU.
 class __declspec(novtable) CfObjectPoint : public CfObject {
 public:
-    int validatePointState();
+    int validatePointState(CfObjectImpl* impl);
 };
 }
 
@@ -111,10 +111,10 @@ void CfObjectPc_setupFrame(cf::CfObjectPc* obj, u32 arg) {
 // in the saved this-copy register and reassigns it to the +0x44A8 region
 // (retail reuses the same callee-saved register for both).
 // First call is a Class_-qualified direct bl to CfObjectModel's slot +0x58
-// impl (alias: CfObject_initEventState). Keep Class_ form: retail uses bl,
+// impl. Keep Class_ form: retail uses bl,
 // not virtual dispatch.
-int cf::CfObjectPc::CfObject_UnkVirtualFunc2() {
-    this->cf::CfObjectModel::CfObject_UnkVirtualFunc2();
+int cf::CfObjectPc::CfObject_initialize(CfObjectImpl* impl) {
+    this->cf::CfObjectModel::CfObject_initialize(impl);
     u8* self = (u8*)this;
     // Retail tests this with a record-form mask keeping only bit 0 (msb):
     // source shape (x & 0x80000000).
@@ -647,8 +647,8 @@ UNKTYPE* getValidObject(UNKTYPE* obj) {
     return NULL;
 }
 
-int cf::CfObjectPoint::validatePointState() {
-    CfObject_notifyEventDone();
+int cf::CfObjectPoint::validatePointState(CfObjectImpl* impl) {
+    CfObject_setImpl(impl);
     return 1;
 }
 

@@ -24,9 +24,9 @@ namespace cf {
             mPos.x = 0.0f;
             mPos.y = 0.0f;
             mPos.z = 0.0f;
-            mField48 = 0.0f;
-            mField4C = 0.0f;
-            mField50 = 0.0f;
+            mRot.x = 0.0f;
+            mRot.y = 0.0f;
+            mRot.z = 0.0f;
             mSubObj54.mPos.x = 0.0f;
             mSubObj54.mPos.y = 0.0f;
             mSubObj54.mPos.z = 0.0f;
@@ -48,7 +48,10 @@ namespace cf {
         // dtor inlines it (vptr restore + slot-0x68 cleanup); the out-of-line
         // copy is the weak one the EH cleanup actions reference.
         virtual ~CfObject() { CfObject_releaseMoveTargets(); } //0x54
-        virtual int CfObject_UnkVirtualFunc2() = 0;  //0x58 (initialise; every retail body returns 1)
+        // Slot 0x58 initialises the object around a driver impl: every retail
+        // body forwards its r4 untouched to slot 0x70 (or the parent's 0x58)
+        // and returns 1; the factory (code_800B06A4) passes the new impl.
+        virtual int CfObject_initialize(CfObjectImpl* impl) = 0;  //0x58
         virtual void CfObject_UnkVirtualFunc3() {} //0x5C
         virtual void CfObject_UnkVirtualFunc4() = 0;  //0x60
         // Wave-62: Unk primary flipped. Fv bodies in CfObjectMove keep Unk
@@ -56,7 +59,9 @@ namespace cf {
         virtual void CfObject_updateMoveRate();      //0x64 (was UnkVirtualFunc5)
         virtual void CfObject_releaseMoveTargets() {}  //0x68 (was UnkVirtualFunc6)
         virtual void CfObject_UnkVirtualFunc7() = 0;  //0x6C
-        virtual void CfObject_notifyEventDone() = 0;  //0x70
+        // Slot 0x70 replaces the +0x38 driver impl (Model/Eff: reset and
+        // delete the old one, store and bind the new one).
+        virtual void CfObject_setImpl(CfObjectImpl* impl) = 0;  //0x70
         virtual bool CfObject_isMoveActiveNow();      //0x74
         virtual void CfObject_forwardSubObject();     //0x78
         virtual int CfObject_notifyMemberRemoved();      //0x7C
@@ -81,7 +86,7 @@ namespace cf {
         // the retail bodies and the Coll TU view; Fv mangling unchanged.
         virtual void* CfObject_getPosTriple();     //0xB0
         // Retail ground-snap / moveEffOfs: (pos, scale) in r4/f1.
-        virtual void CfObject_snapMoveTarget(ml::CVec3* pos, float scale); //0xB4
+        virtual void CfObject_snapMoveTarget(const ml::CVec3* pos, float scale); //0xB4
         // Forwards to UVF19 (base) or UVF25 (Eff callVirt25). First arg is a
         // position vector (u32 casts at call sites are pointers).
         virtual void CfObject_applyMoveOffset(const ml::CVec3* vec, float amount); //0xB8
@@ -168,7 +173,7 @@ namespace cf {
         // to the renamed virtuals so other TUs keep compiling unchanged.
         void CfObject_UnkVirtualFunc26(const ml::CVec3* vec, float amount) { CfObject_applyMoveOffset(vec, amount); }
         void CfObject_UnkVirtualFunc22(const ml::CVec3* vec) { CfObject_syncMoveTarget(vec); }
-        void CfObject_UnkVirtualFunc25(ml::CVec3* pos, float scale) { CfObject_snapMoveTarget(pos, scale); }
+        void CfObject_UnkVirtualFunc25(const ml::CVec3* pos, float scale) { CfObject_snapMoveTarget(pos, scale); }
 
         // Wave-37 named forwarders (non-virtual, inline): real API spellings
         // for slots whose virtuals keep their placeholder names because C++
@@ -228,7 +233,6 @@ namespace cf {
         // spellings for the reset-hook slots used by the NPC char reset helper
         // (CtrlNpc::updateInput). Same arity; MWCC inlines them into the identical
         // virtual dispatch.
-        void CfObject_initEventState() { CfObject_UnkVirtualFunc2(); } //0x58: event-state init step (Model impl: notifyEventDone + raise 0x400000; Obj/Ene/Pc call it from initialize())
         void CfObject_syncEnableState() { CfObject_UnkVirtualFunc3(); } //0x5C: enable-state propagation hook (base: no-op; Pc: enablePcFlag on the move sub-object)
         // Wave-61 caller alias: per-frame move update (+0x60). Virtual keeps
         // UnkVirtualFunc4 (Move/Obj/Npc Class_ direct bls; hand vtables).
@@ -254,9 +258,7 @@ namespace cf {
         // CObjectParam ends at 0x38 (field_30 at +0x30, unk34 at +0x34).
         CfObjectImpl* mSubObj38;  // driver impl (owned; deleted on replace)
         ml::CVec3 mPos;         // 0x3C-0x47
-        float mField48;           // 0x48-0x4B (rotation x; setRotVec source starts here)
-        float mField4C;           // 0x4C-0x4F
-        float mField50;           // 0x50-0x53
+        ml::CVec3 mRot;           // 0x48-0x53 rotation (setRotVec / getField48)
         CfObjectSub54 mSubObj54;     // 0x54-0x5F
         float mFloat60;            // 0x60-0x63
         u32 unk64;                  // 0x64-0x67

@@ -199,7 +199,7 @@ namespace cf {
     public:
         CfObjectPc();
         virtual ~CfObjectPc();                        //0x5A0
-        virtual int CfObject_UnkVirtualFunc2();       //0x5D4 (CfObject slot 0x58: initialise)
+        virtual int CfObject_initialize(CfObjectImpl* impl);       //0x5D4 (CfObject slot 0x58: initialise)
         virtual void CfObject_UnkVirtualFunc3();      //0x5D8 (CfObject slot 0x5C: enable hook)
         virtual void CfObject_UnkVirtualFunc4();      //0x5DC (CfObject slot 0x60: per-frame update)
         virtual void CfObject_releaseMoveTargets();   //0x5E0 (CfObject slot 0x68)

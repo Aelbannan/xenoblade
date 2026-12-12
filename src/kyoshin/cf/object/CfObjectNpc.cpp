@@ -62,8 +62,8 @@ CfObjectNpc::~CfObjectNpc() {
 }
 
 // 0x800BFE74
-int CfObjectNpc::CfObject_UnkVirtualFunc2() {
-    this->CfObjectModel::CfObject_UnkVirtualFunc2();
+int CfObjectNpc::CfObject_initialize(CfObjectImpl* impl) {
+    this->CfObjectModel::CfObject_initialize(impl);
     mFlags68 |= 0x100000;
     CfObjectMove_setModelDisplayFlag((cf::CfObjectMove*)this, 1);
     CfObjectMove_setRegionAttached(this, 1);

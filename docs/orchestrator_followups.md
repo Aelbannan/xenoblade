@@ -1919,3 +1919,7 @@ the collision region (`mField63C/640/644`), and `CamEvtCalcAimPoint` takes `cf::
 ## FVT-MINE (2026-12-12)
 - CfMapMineManager -> real `cf::CfMapMineManager` (RTTI evidence: `reslist<Q32cf16CfMapMineManager9MinePoint>`) with nested `MinePoint` (default ctor = node-array element ctor), member `reslist<MinePoint>`, `MineMsgRing` (ctor/dtor), `MineMsg` (default ctor + strlen/strcpy copy ctor, proven by mineUpdateMsgRing), `MineSoundTimer` ctor. Hand reslist vtables/dtors replaced by template instantiations (all ✓); code_800B06A4 uses new/delete.
 - Remaining: ctor 7.5% (array-ctor loop shape/order vs retail), ScanPoints inlines mineReleasePoints with a non-unrolled timer copy loop while out-of-line mineReleasePoints is unrolled (likely a member inline `releasePoints()`); mineLoadFromSave/mineResetAll reset() shape.
+
+## FVT-EFF (2026-12-12)
+- cf::CfObjectEff real class (CfObject + CScheduleChild), compiler vtable + @144@ thunks, ptmf sUpdateFuncs in source; CfObject slots 0x58/0x70 take CfObjectImpl* (CfObject_initialize / CfObject_setImpl) across all overriders; CfObject 0x48 = ml::CVec3 mRot.
+- Deferred: CfObject vtable placement into CfObjectModel needs every CfObject virtual except setPosXZ/snapMoveTarget/readKindFlagWord made header-inline (weak copies in ~6 units: Coll tail 0x800ACD7C-0x800ACEF8, ocUnit, CfCam, pluginCfs, CfGameManager). CfObjectMove real class (~70 overrides) not started.

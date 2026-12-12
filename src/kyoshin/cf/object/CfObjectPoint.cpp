@@ -24,6 +24,7 @@ extern "C" void ScnRes_CopyEntryMid(void* out, int a);
 namespace cf {
 
 class CfObjectPoint; // forward declaration (field type below)
+class CfObjectImpl;
 
 // ---------------------------------------------------------------------------
 // Real class tree, recovered from the retail vtable lbl_eu_8052A3B0
@@ -108,7 +109,7 @@ public:
         releasePointLink();
     }
 
-    virtual void validatePointState(); //0x58 (overridden by CfObjectPoint)
+    virtual void validatePointState(CfObjectImpl* impl); //0x58 (overridden by CfObjectPoint)
     virtual void resetPointFlags(); //0x5C (overridden by CfObjectPoint)
     virtual void updatePointState(); //0x60 (overridden by CfObjectPoint)
     virtual void CfObject_updateMoveRate();      //0x64 (was UnkVirtualFunc5)
@@ -140,7 +141,7 @@ public:
     virtual void CfObject_syncMoveTarget(const ml::CVec3* vec); //0xA8
     virtual ml::CVec3* CfObject_getPosVector();      //0xAC
     virtual ml::CVec3* CfObject_getPosTriple(); //0xB0 (was UnkVirtualFunc24)
-    virtual void CfObject_snapMoveTarget(ml::CVec3* pos, float scale); //0xB4
+    virtual void CfObject_snapMoveTarget(const ml::CVec3* pos, float scale); //0xB4
     virtual void CfObject_applyMoveOffset(const ml::CVec3* vec, float amount); //0xB8
     virtual void CfObject_setRotVec(const ml::CVec3* vec); //0xBC (was UnkVirtualFunc27)
     // Base returns self+0x48; Model returns xform block / sub+0xC4.
@@ -217,7 +218,7 @@ class CfObjectPoint : public CfObject {
 public:
     virtual ~CfObjectPoint();
     virtual void loadPointData(); //0x48
-    virtual void validatePointState(); //0x58
+    virtual void validatePointState(CfObjectImpl* impl); //0x58
     virtual void resetPointFlags(); //0x5C
     virtual void updatePointState(); //0x60
     virtual void releasePointLink(); //0x68

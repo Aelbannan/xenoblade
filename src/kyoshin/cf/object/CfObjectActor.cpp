@@ -396,7 +396,7 @@ float CfObjectActor::CActorParam_getScale() {
 }
 
 float CfObjectActor::CfObject_getMoveHeadAngle() {
-    return mField4C;
+    return mRot.y;
 }
 
 float CfObjectActor::CfObjectActor_getAdjustedFacing() {
@@ -405,10 +405,10 @@ float CfObjectActor::CfObjectActor_getAdjustedFacing() {
     // MWCC's 2^52 double-trick, which emits the retail fsubs sequence).
     u8* p = static_cast<u8*>(mTarget[0]);
     if (p != 0) {
-        float base = mField4C;
+        float base = mRot.y;
         return base + (float)(s16)getParamSelS16((CActParamData*)(p + 16), 0);
     }
-    return mField4C;
+    return mRot.y;
 }
 
 float CfObjectActor::CfObjectActor_readActionScale() {

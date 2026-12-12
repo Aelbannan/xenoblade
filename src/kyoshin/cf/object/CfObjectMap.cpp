@@ -473,8 +473,8 @@ extern "C" {
 void CfObjectModel_releaseModelList__Q22cf13CfObjectModelFv();
 void CfObject_syncMoveHead__Q22cf13CfObjectModelFf();
 void CfObject_setRotVec__Q22cf13CfObjectModelFPCQ22ml5CVec3();
-void CfObject_snapMoveTarget__Q22cf8CfObjectFPQ22ml5CVec3f();
-void CfObject_notifyEventDone__Q22cf13CfObjectModelFv();
+void CfObject_snapMoveTarget__Q22cf8CfObjectFPCQ22ml5CVec3f();
+void CfObject_setImpl__Q22cf13CfObjectModelFPQ22cf12CfObjectImpl();
 void setStateBitMask__Q22cf12CObjectStateFUl();
 void checkStateFlags__Q22cf12CObjectStateFi();
 void setStateBitFlag__Q22cf12CObjectStateFUl();
@@ -617,7 +617,7 @@ __declspec(section ".data") __attribute__((used, aligned(8))) const void* lbl_eu
     (const void*)CfObject_updateMoveRate__Q22cf8CfObjectFv,
     (const void*)cleanupMap__Q22cf11CfObjectMapFv,
     (const void*)nopMap__Q22cf11CfObjectMapFv,
-    (const void*)CfObject_notifyEventDone__Q22cf13CfObjectModelFv,
+    (const void*)CfObject_setImpl__Q22cf13CfObjectModelFPQ22cf12CfObjectImpl,
     (const void*)isObjectMapReady__Q22cf11CfObjectMapFv,
     (const void*)CfObject_forwardSubObject__Q22cf8CfObjectFv,
     (const void*)CfObject_notifyMemberRemoved__Q22cf8CfObjectFv,
@@ -634,7 +634,7 @@ __declspec(section ".data") __attribute__((used, aligned(8))) const void* lbl_eu
     (const void*)CfObject_syncMoveTarget__Q22cf13CfObjectModelFPCQ22ml5CVec3,
     (const void*)CfObject_getPosVector__Q22cf13CfObjectModelFv,
     (const void*)CfObject_getPosTriple__Q22cf13CfObjectModelFv,
-    (const void*)CfObject_snapMoveTarget__Q22cf8CfObjectFPQ22ml5CVec3f,
+    (const void*)CfObject_snapMoveTarget__Q22cf8CfObjectFPCQ22ml5CVec3f,
     (const void*)CfObject_applyMoveOffset__Q22cf8CfObjectFPCQ22ml5CVec3f,
     (const void*)CfObject_setRotVec__Q22cf13CfObjectModelFPCQ22ml5CVec3,
     (const void*)CfObject_getField48__Q22cf13CfObjectModelFv,

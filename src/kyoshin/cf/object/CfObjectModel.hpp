@@ -139,9 +139,9 @@ namespace cf {
         u8 field_BD;          // 0xBD
         void* mFieldC0;       // 0xC0 (non-zero gates the +0x38 sub-object release in CfObjectModel_UnkVirtualFunc1)
     CfObjectModel();
-    int CfObject_UnkVirtualFunc2();  // kept: CfObjectObj.cpp calls it qualified (links to the Fv free function)
+    int CfObject_initialize(CfObjectImpl* impl);
     void CfObject_releaseMoveTargets();
-    void CfObject_notifyEventDone();
+    void CfObject_setImpl(CfObjectImpl* impl);
     virtual u32 CfObject_readKindFlagWord() override;
     ml::CVec3* CfObject_getPosVector();
 

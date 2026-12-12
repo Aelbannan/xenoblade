@@ -114,13 +114,13 @@ void CObjectParam_UnkVirtualFunc4__Q22cf12CObjectParamFv(cf::CObjectParam* self)
 BOOL CObjectParam_getSelfObjectId__Q22cf12CObjectParamFv(cf::CObjectParam* self);
 void CObjectParam_signalActionEnd__Q22cf12CObjectParamFi(cf::CObjectParam* self, int val);
 void __dt__Q22cf12CfObjectMoveFv();
-int CfObject_UnkVirtualFunc2__Q22cf13CfObjectModelFv(cf::CfObjectModel* self);
+int CfObject_initialize__Q22cf13CfObjectModelFPQ22cf12CfObjectImpl(cf::CfObjectModel* self);
 void CfObject_UnkVirtualFunc3__Q22cf8CfObjectFv(cf::CfObject* self);
 void CfObject_UnkVirtualFunc4__Q22cf12CfObjectMoveFv(cf::CfObjectMove* self);
 void CfObject_updateMoveRate__Q22cf12CfObjectMoveFv(cf::CfObjectMove* self);
 void CfObject_releaseMoveTargets__Q22cf12CfObjectMoveFv(cf::CfObjectMove* self);
 void CfObject_UnkVirtualFunc7__Q22cf12CfObjectMoveFv(cf::CfObjectMove* self);
-void CfObject_notifyEventDone__Q22cf13CfObjectModelFv();
+void CfObject_setImpl__Q22cf13CfObjectModelFPQ22cf12CfObjectImpl();
 // CfObject_isMoveActiveNow / CfObject_forwardSubObject are real members of
 // cf::CfObjectMove; CfObject_notifyMemberRemoved is a real cf::CfObject member.
 // Their hand-vtable slots use `&Class::member` directly (no Fv import).
@@ -138,7 +138,7 @@ void CfObject_setPosXYZ__Q22cf8CfObjectFv();
 void CfObject_syncMoveTarget__Q22cf12CfObjectMoveFPCQ22ml5CVec3(cf::CfObjectMove* self, const ml::CVec3* vec);
 ml::CVec3* CfObject_getPosVector__Q22cf12CfObjectMoveFv(cf::CfObjectMove* self);
 void* CfObject_getPosTriple__Q22cf13CfObjectModelFv(cf::CfObjectModel* self);
-void CfObject_snapMoveTarget__Q22cf12CfObjectMoveFPQ22ml5CVec3f(cf::CfObjectMove* self, ml::CVec3* vec, float amount);
+void CfObject_snapMoveTarget__Q22cf12CfObjectMoveFPCQ22ml5CVec3f(cf::CfObjectMove* self, const ml::CVec3* vec, float amount);
 void CfObject_applyMoveOffset__Q22cf12CfObjectMoveFPCQ22ml5CVec3f(cf::CfObjectMove* self, const ml::CVec3* vec, float amount);
 void CfObject_setRotVec__Q22cf12CfObjectMoveFPCQ22ml5CVec3(cf::CfObjectMove* self, void* src);
 void* CfObject_getField48__Q22cf13CfObjectModelFv(cf::CfObjectModel* self);
@@ -238,13 +238,13 @@ void* lbl_eu_80529690[] = {
     (void*)clearStateFlags8__Q22cf12CObjectStateFi, (void*)checkStateFlags8__Q22cf12CObjectStateFi, (void*)checkStateFlagsC__Q22cf12CObjectStateFi, (void*)setStateBitMask0__Q22cf12CObjectStateFii,
     (void*)getStateData__Q22cf12CObjectStateFv, (void*)setStateBitMask2__Q22cf12CObjectStateFv, (void*)setStateBitMask3__Q22cf12CObjectStateFv, (void*)CObjectParam_setObjectName__Q22cf12CObjectParamFPCc,
     (void*)CObjectParam_getParamPtr__Q22cf12CfObjectMoveFv, (void*)CObjectParam_hasObjectName__Q22cf12CObjectParamFv, (void*)CObjectParam_UnkVirtualFunc4__Q22cf12CObjectParamFv, (void*)CObjectParam_getSelfObjectId__Q22cf12CObjectParamFv,
-    (void*)CObjectParam_signalActionEnd__Q22cf12CObjectParamFi, (void*)__dt__Q22cf12CfObjectMoveFv, (void*)CfObject_UnkVirtualFunc2__Q22cf13CfObjectModelFv, (void*)CfObject_UnkVirtualFunc3__Q22cf8CfObjectFv,
+    (void*)CObjectParam_signalActionEnd__Q22cf12CObjectParamFi, (void*)__dt__Q22cf12CfObjectMoveFv, (void*)CfObject_initialize__Q22cf13CfObjectModelFPQ22cf12CfObjectImpl, (void*)CfObject_UnkVirtualFunc3__Q22cf8CfObjectFv,
     (void*)CfObject_UnkVirtualFunc4__Q22cf12CfObjectMoveFv, (void*)CfObject_updateMoveRate__Q22cf12CfObjectMoveFv, (void*)CfObject_releaseMoveTargets__Q22cf12CfObjectMoveFv, (void*)CfObject_UnkVirtualFunc7__Q22cf12CfObjectMoveFv,
-(void*)CfObject_notifyEventDone__Q22cf13CfObjectModelFv,
+(void*)CfObject_setImpl__Q22cf13CfObjectModelFPQ22cf12CfObjectImpl,
     (void*)CfObject_refreshSubB0__Q22cf12CfObjectMoveFv, (void*)CfObject_queryTargetState__Q22cf12CfObjectMoveFv, (void*)CfObject_pushRefreshValue__Q22cf12CfObjectMoveFf, (void*)CfObject_getMoveSpeedRate__Q22cf12CfObjectMoveFv,
     (void*)CfObject_pushRefreshExtra__Q22cf12CfObjectMoveFf, (void*)CfObject_readRefreshValue__Q22cf12CfObjectMoveFv, (void*)CfObject_checkTargetState__Q22cf12CfObjectMoveFv, (void*)CfObject_setMoveTargetVec__Q22cf12CfObjectMoveFPCQ22ml5CVec3,
     (void*)CfObject_setPosXZ__Q22cf13CfObjectModelFff, (void*)CfObject_setPosXYZ__Q22cf8CfObjectFv, (void*)CfObject_syncMoveTarget__Q22cf12CfObjectMoveFPCQ22ml5CVec3, (void*)CfObject_getPosVector__Q22cf12CfObjectMoveFv,
-    (void*)CfObject_getPosTriple__Q22cf13CfObjectModelFv, (void*)CfObject_snapMoveTarget__Q22cf12CfObjectMoveFPQ22ml5CVec3f, (void*)CfObject_applyMoveOffset__Q22cf12CfObjectMoveFPCQ22ml5CVec3f, (void*)CfObject_setRotVec__Q22cf12CfObjectMoveFPCQ22ml5CVec3,
+    (void*)CfObject_getPosTriple__Q22cf13CfObjectModelFv, (void*)CfObject_snapMoveTarget__Q22cf12CfObjectMoveFPCQ22ml5CVec3f, (void*)CfObject_applyMoveOffset__Q22cf12CfObjectMoveFPCQ22ml5CVec3f, (void*)CfObject_setRotVec__Q22cf12CfObjectMoveFPCQ22ml5CVec3,
     (void*)CfObject_getField48__Q22cf13CfObjectModelFv, (void*)CfObject_setMoveHeadAngle__Q22cf12CfObjectMoveFf, (void*)CfObject_setMoveYaw__Q22cf12CfObjectMoveFf, (void*)CfObject_getMoveHeadAngle__Q22cf13CfObjectModelFv,
     (void*)CfObject_syncMoveHead__Q22cf12CfObjectMoveFf, (void*)CfObject_applyMoveYaw__Q22cf12CfObjectMoveFf, (void*)CfObject_getScaledAngle__Q22cf13CfObjectModelFv, (void*)CfObject_setObjScale__Q22cf13CfObjectModelFf,
     (void*)CfObject_getObjScale__Q22cf13CfObjectModelFv, (void*)CfObject_resetAnimSlots__Q22cf12CfObjectMoveFUl, (void*)CfObject_clearAnimEntry__Q22cf12CfObjectMoveFUl, (void*)CfObject_armAnimSlot0__Q22cf12CfObjectMoveFUlUl,
@@ -966,7 +966,7 @@ if (self->CfObject_checkSubReady() != 0) {
             self->mSubObj54.mPos.x = delta.x;
             self->mSubObj54.mPos.y = delta.y;
             self->mSubObj54.mPos.z = delta.z;
-            self->mField4C = ((cf::CfObjectMoveTargetC4*)self->mTarget[0])->field_444;
+            self->mRot.y = ((cf::CfObjectMoveTargetC4*)self->mTarget[0])->field_444;
         } else {
             CfObjectMove_resetMoveTarget(self);
             ((bool (*)(void*, void*))setAnimLastPos)(self->mTarget[0], &self->mPos);
@@ -995,7 +995,7 @@ done_flags:
             self->mSubObj54.mPos.x = delta.x;
             self->mSubObj54.mPos.y = delta.y;
             self->mSubObj54.mPos.z = delta.z;
-            self->mField4C = ((cf::CtrlNpc*)self->mTarget6C0)->mFieldC;
+            self->mRot.y = ((cf::CtrlNpc*)self->mTarget6C0)->mFieldC;
         } else {
             // Zero the +0x54 area and reattach the position region.
             self->mSubObj54.mPos.x = 0.0f;
@@ -1066,8 +1066,8 @@ void CfObjectMove_initAnimTarget(cf::CfObjectMove* self) {
     } else {
         static_cast<cf::CfObject*>(self)->CfObject_syncMoveTarget(&self->mPos);
     }
-    self->CfObject_setMoveYaw(self->mField4C);
-    self->CfObject_setRotVec(reinterpret_cast<const ml::CVec3*>(&self->mField48));
+    self->CfObject_setMoveYaw(self->mRot.y);
+    self->CfObject_setRotVec(&self->mRot);
     if (self->mTarget[0] != 0) {
         if (wasC4Null) {
             if (self->mTarget6C0 != 0) {
@@ -1454,7 +1454,7 @@ namespace cf {
 // (an amount) - forced-name form carrying the hidden args (same scheme as
 // CfObject_setMoveTargetVec/22/26). Each unk64 bit test is normalized through
 // the double-cntlzw booleanize idiom (retail booleanizes twice).
-void cf::CfObjectMove::CfObject_snapMoveTarget(ml::CVec3* vec, float amount) {
+void cf::CfObjectMove::CfObject_snapMoveTarget(const ml::CVec3* vec, float amount) {
     u32 flags = this->unk64;
     if ((((u32)__cntlzw((u32)__cntlzw(flags & 0x08000000) >> 5)) >> 5) == 0) {
         // Positive &&-chain: each guard emits its own compare-and-branch

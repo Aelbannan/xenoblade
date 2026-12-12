@@ -39,6 +39,7 @@
 // other agents' guards (lbl_eu_*) remain.)
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
+#include "kyoshin/cfsys/CfObjectImpl.hpp"
 // (getCameraDataBlock__Q22cf13CfGameManagerFv: CfSoundMan.hpp now carries the
 // single winning decl from CfGameManagerApi.hpp - no pre-include rename.)
 #include "kyoshin/cf/CfSoundMan.hpp"
@@ -103,7 +104,7 @@ extern "C" void unlinkFactoryById(UnkClass_805764CC* holder, cf::IFactoryEvent* 
 // 0x2BC is CActorParam::CActorParam_isBattleLocked; call sites use the
 // real virtuals directly.)
 // (Former CBmBS27Fn manual-slot typedef removed: slot 0x70 on the
-// +0x3ED4 holder is CfObject::CfObject_notifyEventDone; call sites use the
+// +0x3ED4 holder is the CfObjectImpl (rebindHandler); call sites use the
 // real virtual directly.)
 
 // lbl_eu_8052B110 (0xC, first word of this TU's .data) is the vision
@@ -9007,10 +9008,8 @@ extern "C" s32 func_800EC918(void* self, void* pc, void* accessor, void* event, 
             return CBattleMan_ApplyHitStop10(self, (BattleObjAccessor*)acc, evt, tgt);
         }
 
-        // acc->3ED4 holder slot 0x70 (CfObject UVF8; retail passes the
-        // +0x3F10 effect-target in r4 - hidden arg, base decl is deficient
-        // and widening it breaks CfObjectModel/Eff/Pc no-arg callers).
-        ((cf::CfObject*)acc->mSubObj38)->CfObject_notifyEventDone();
+        // Rebind acc's driver impl (CfObjectImpl slot 0x70) to pc's actor id.
+        ((cf::CfObjectActor*)acc)->mSubObj38->rebindHandler((void*)((cf::CfObjectActor*)pc)->field_0x74);
 
         // If the acc's sub-identifier object == player 0 -> HUD refresh
         cf::CfObjectMove* subIdent = getObjectMove(acc);
@@ -9033,8 +9032,8 @@ extern "C" s32 func_800EC918(void* self, void* pc, void* accessor, void* event, 
                 tgt
             );
 
-            // pc->3ED4 holder slot 0x70 (CfObject UVF8; r4 hidden arg, see above).
-            ((cf::CfObject*)((void*)((cf::CfObjectActor*)pc)->mSubObj38))->CfObject_notifyEventDone();
+            // Rebind pc's driver impl to acc's actor id.
+            ((cf::CfObjectActor*)pc)->mSubObj38->rebindHandler((void*)((cf::CfObjectActor*)acc)->field_0x74);
 
             cf::CfObjectMove* pcSubIdent = getObjectMove(pc);
             if (pcSubIdent == cf::CfGameManager::getPlayer(0)) {
@@ -10220,10 +10219,9 @@ extern "C" s32 func_800EC918(void* self, void* pc, void* accessor, void* event, 
             return 0; // cmpwi r3,0; beq -> li r3,0; b .L_800F41D4
         }
 
-        // acc->mSubObj38 holder slot 0x70 called TWICE (CfObject UVF8;
-        // retail passes pc->field_3F10 in r4 - hidden arg, see above).
+        // Rebind acc's driver impl to pc's actor id
         // (retail has no null check here).
-        ((cf::CfObject*)((void*)((cf::CfObjectActor*)acc)->mSubObj38))->CfObject_notifyEventDone();
+        ((cf::CfObjectActor*)acc)->mSubObj38->rebindHandler((void*)((cf::CfObjectActor*)pc)->field_0x74);
 
         // eventType 0xEE recursion with pc=0 and acc=pc (!).
         eventWorkspace.case238PlayerEvent.eventType = 0xEE;                    // li r0,0xEE
@@ -10394,9 +10392,8 @@ extern "C" s32 func_800EC918(void* self, void* pc, void* accessor, void* event, 
             return 0; // li r3,0; b .L_800F41D4
         }
 
-        // acc->mSubObj38 holder slot 0x70 called ONCE (CfObject UVF8;
-        // retail passes pc->field_3F10 in r4 - hidden arg, see above).
-        ((cf::CfObject*)((void*)((cf::CfObjectActor*)acc)->mSubObj38))->CfObject_notifyEventDone();
+        // Rebind acc's driver impl to pc's actor id
+        ((cf::CfObjectActor*)acc)->mSubObj38->rebindHandler((void*)((cf::CfObjectActor*)pc)->field_0x74);
 
         // eventType 0x60 recursion with pc=0, acc=pc.
         eventWorkspace.case244PlayerEvent.eventType = 0x60;                    // li r3,0x60
@@ -11176,8 +11173,8 @@ CtrlObjectParam_RunPartyArtsFlow(obj, 0, (void*)(uintptr_t)((u32)acc->CActorPara
         eventWorkspace.case267SecondaryEvent.eventType = 0x11;                          // sth r14(0x11), 0x18c
         eventWorkspace.case267SecondaryEvent.field_10 = ((cf::CfObjectActor*)pc)->field_0x74;      // stw pc->3F10, 0x190
         if (!func_800EC918(self, pc, acc, &eventWorkspace.case267SecondaryEvent, tgt)) return 0;
-        // .L_800F3BC0 (acc->3ED4 holder slot 0x70: CfObject UVF8, r4 hidden).
-        ((cf::CfObject*)acc->mSubObj38)->CfObject_notifyEventDone();
+        // .L_800F3BC0: rebind acc's driver impl to pc's actor id.
+        ((cf::CfObjectActor*)acc)->mSubObj38->rebindHandler((void*)((cf::CfObjectActor*)pc)->field_0x74);
         eventWorkspace.case267PrimaryEvent.eventType = 0x62;                          // sth r3(0x62), 0x1c0
         eventWorkspace.case267PrimaryEvent.field_10 = 0x32;                           // stw r0(0x32), 0x1c4
         func_800EC918(self, pc, (cf::CfObjectActor*)pc, &eventWorkspace.case267PrimaryEvent, tgt);     // acc arg = pc

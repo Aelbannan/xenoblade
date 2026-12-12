@@ -44,11 +44,8 @@ cf::CfObjectModel::CfObjectModel() {
     mFieldC0 = 0;
 }
 
-// Retail returns 1 even though the base CfObject header declares the slot as
-// void; defined with the verbatim mangled name so the vtable slot 0x58
-// (pure-virtual override) still resolves to this symbol.
-int cf::CfObjectModel::CfObject_UnkVirtualFunc2() {
-    this->CfObject_notifyEventDone();  // vtable +0x70
+int cf::CfObjectModel::CfObject_initialize(CfObjectImpl* impl) {
+    this->CfObject_setImpl(impl);  // vtable +0x70
     this->mFlags68 |= 0x00400000;
     return 1;
 }
@@ -121,20 +118,19 @@ extern "C" void CfModel_ReleaseAll(cf::CfObjectModel* self) {
 }
 
 // Replaces the +0x38 driver impl: reset and delete the old one, store the
-// new one, bind it to this object and initialise it. Retail symbol is Fv even though the body reads the
-// new object from r4 - forced-name form.
-void CfObject_notifyEventDone__Q22cf13CfObjectModelFv(cf::CfObjectModel* self, cf::CfObjectImpl* newObj) {
-    if (self->mSubObj38 != 0) {
-        self->mSubObj38->resetFull();
+// new one, bind it to this object and initialise it.
+void cf::CfObjectModel::CfObject_setImpl(CfObjectImpl* impl) {
+    if (mSubObj38 != 0) {
+        mSubObj38->resetFull();
     }
-    if (self->mSubObj38 != 0) {
-        delete self->mSubObj38;
-        self->mSubObj38 = 0;
+    if (mSubObj38 != 0) {
+        delete mSubObj38;
+        mSubObj38 = 0;
     }
-    self->mSubObj38 = newObj;
-    if (newObj != 0) {
-        newObj->bindDriver(self);
-        self->mSubObj38->initFields();
+    mSubObj38 = impl;
+    if (impl != 0) {
+        impl->bindDriver(this);
+        mSubObj38->initFields();
     }
 }
 
@@ -260,23 +256,20 @@ void cf::CfObjectModel::CfObject_syncMoveTarget(const ml::CVec3* vec) {
 // probe vector, result vector, filter word and two floats).
 // ScnRes_VertRayForward_E398/BE4B4/BE4E0 come from CActParamAnim.hpp (retail ABI: four
 // GPR args plus two FP args on the probe).
-extern "C" int VecMath_GroundProbeDown(ml::CVec3* pos, ml::CVec3* out, int filter,
+extern "C" int VecMath_GroundProbeDown(const ml::CVec3* pos, ml::CVec3* out, int filter,
                              float f, float g);
 
-// Base ground-snap entry point. Retail symbol is Fv (the base header declares
-// slot +0xB4 parameter-less) but the body consumes the caller's r4/f1 as
-// (position, scale). Selects a collision filter word from bits 30/29 of
+// Base ground-snap entry point (slot +0xB4). Selects a collision filter word from bits 30/29 of
 // +0x64, probes downward from the position, optionally re-probes from a
 // lifted point, and finally dispatches vtable slot +0x9C with the probed
 // position still live in r4.
-extern "C" void CfObject_snapMoveTarget__Q22cf8CfObjectFPQ22ml5CVec3f(
-    cf::CfObject* self, ml::CVec3* pos, float scale) {
+void cf::CfObject::CfObject_snapMoveTarget(const ml::CVec3* pos, float scale) {
     ml::CVec3 probe;
     ml::CVec3 hitPos;
     ml::CVec3 normal;
     ml::CVec3 lifted;
 
-    u32 flags = self->unk64;
+    u32 flags = this->unk64;
     // Filter word: default mid variant; bit30 SET picks the narrow one
     // (retail pairs 0x4a05 with the taken path: the beq at +0x38 falls
     // through to the li, and the final beq takes the if-path for the same
@@ -317,7 +310,7 @@ extern "C" void CfObject_snapMoveTarget__Q22cf8CfObjectFPQ22ml5CVec3f(
         // the default 0x44a09, not a fresh 0x4a05 immediate).
         VecMath_GroundProbeDown(pos, &probe, filter, scale, 0.0f);
     }
-    self->CfObject_setMoveTargetVec(&probe);
+    this->CfObject_setMoveTargetVec(&probe);
 }
 
 // Retail symbol is Fv (no params) but the body consumes two floats in f1/f2 -
@@ -364,7 +357,7 @@ void* cf::CfObjectModel::CfObject_getField48() {
     if (mSubObj98) {
         return reinterpret_cast<void*>(reinterpret_cast<uintptr_t>(simGetLeafActData(mSubObj98)) + 0xC4);
     } else {
-        return &mField48;
+        return &mRot.x;
     }
 }
 
@@ -377,7 +370,7 @@ void cf::CfObjectModel::CfObject_setMoveHeadAngle(float value) {
         transform->mRot.y = value;
         transform->update();
     }
-    this->mField4C = value;
+    this->mRot.y = value;
 }
 
 float cf::CfObjectModel::CfObject_getMoveHeadAngle() {
@@ -386,7 +379,7 @@ float cf::CfObjectModel::CfObject_getMoveHeadAngle() {
         void* result = simGetLeafActData(ptr);
         return static_cast<ml::CAttrTransform*>(result)->mPrevRot.y;
     } else {
-        return this->mField4C;
+        return this->mRot.y;
     }
 }
 

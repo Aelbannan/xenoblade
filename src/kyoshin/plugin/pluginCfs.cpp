@@ -1167,7 +1167,7 @@ int makeParty(VMThread* pThread) {
 }
 
 float cf::CfObject::CfObject_getMoveHeadAngle() {
-    return this->mField4C;
+    return this->mRot.y;
 }
 
 void* cf::CfObjectMove::CfObject_getCurrentTarget() {

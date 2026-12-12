@@ -32,7 +32,7 @@ namespace cf {
         CfObjectNpc(int heapFlag);
         virtual ~CfObjectNpc();                       //0x54
 
-        virtual int CfObject_UnkVirtualFunc2();       //0x58 (initialise NPC flags)
+        virtual int CfObject_initialize(CfObjectImpl* impl);       //0x58 (initialise NPC flags)
         virtual void CfObject_UnkVirtualFunc4();      //0x60 (per-frame dialogue update)
         virtual void CObjectParam_UnkVirtualFunc4();  //0x48 (load NPC BDAT params)
 

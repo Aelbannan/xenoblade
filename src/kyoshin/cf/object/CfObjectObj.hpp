@@ -21,7 +21,7 @@ namespace cf {
         //0x0-71C: CfObjectMove (mField718 is the base's last field)
 
         void reset();
-        int initialize();
+        int CfObject_initialize(CfObjectImpl* impl);
         void update();
 
         CfObjectObj();

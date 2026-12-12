@@ -3271,7 +3271,7 @@ void cf::CfObject::CfObject_applyMoveYaw(float amount) {
 
 extern "C" void CfObject_syncMoveHead__Q22cf8CfObjectFf(cf::CfObject* object,
                                                              float value) {
-    object->mField4C = value * ml::deg2rad;
+    object->mRot.y = value * ml::deg2rad;
 }
 
 extern "C" Unk80338Object* __ct__80080254(Unk80338Object* self) {

@@ -417,9 +417,9 @@ extern "C" void* CollObjHasFlag64Bit15(void* self) {
 // Reset the +0x154 default value, then notify through the CfObjectPoint slot
 // at vtable +0x70 (setChildPoint). Const self so MWCC hoists the sdata2 lfs
 // above the LR-save store (load-hoist family).
-int cf::CfObjectColl::resetCollTimer() {
+int cf::CfObjectColl::resetCollTimer(CfObjectImpl* impl) {
     field_0x154 = 0.0f;
-    this->CfObject_notifyEventDone();
+    this->CfObject_setImpl(impl);
     return true;
 }
 
@@ -926,7 +926,7 @@ float cf::CfObject::CfObject_getObjScale() { return mFloat60; }
 
 void cf::CfObject::CfObject_setObjScale(float value) { mFloat60 = value; }
 
-void* cf::CfObject::CfObject_getField48() { return &mField48; }
+void* cf::CfObject::CfObject_getField48() { return &mRot.x; }
 
 void* cf::CfObject::CfObject_getPosTriple() { return &mPos; }
 

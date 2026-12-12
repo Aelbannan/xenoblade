@@ -37,9 +37,9 @@ cf::CfObjectObj::~CfObjectObj() {
 }
 
 // us-800c04d0  - simple bool/int return after a virtual init call.
-int cf::CfObjectObj::initialize() {
+int cf::CfObjectObj::CfObject_initialize(CfObjectImpl* impl) {
     // Qualified call forces direct (non-virtual) dispatch to the CfObjectModel impl.
-    this->CfObjectModel::CfObject_UnkVirtualFunc2();
+    this->CfObjectModel::CfObject_initialize(impl);
     return 1;
 }
 

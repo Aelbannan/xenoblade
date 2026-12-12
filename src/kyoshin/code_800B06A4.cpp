@@ -4376,9 +4376,9 @@ void* spawnMaskedObject(UnkClass_805764CC* self, u32 mask,
             base->mPos.x = fD8;
             base->mPos.y = fD8;
             base->mPos.z = fD8;
-            base->mField48 = fD8;
-            base->mField4C = fD8;
-            base->mField50 = fD8;
+            base->mRot.x = fD8;
+            base->mRot.y = fD8;
+            base->mRot.z = fD8;
             base->mSubObj54.mPos.x = fD8;
             base->mSubObj54.mPos.y = fD8;
             base->mSubObj54.mPos.z = fD8;
@@ -4448,9 +4448,9 @@ void* spawnMaskedObject(UnkClass_805764CC* self, u32 mask,
             base->mPos.x = fD8;
             base->mPos.y = fD8;
             base->mPos.z = fD8;
-            base->mField48 = fD8;
-            base->mField4C = fD8;
-            base->mField50 = fD8;
+            base->mRot.x = fD8;
+            base->mRot.y = fD8;
+            base->mRot.z = fD8;
             base->mSubObj54.mPos.x = fD8;
             base->mSubObj54.mPos.y = fD8;
             base->mSubObj54.mPos.z = fD8;

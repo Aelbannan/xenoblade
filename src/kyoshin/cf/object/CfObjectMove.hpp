@@ -97,7 +97,7 @@ extern "C" void setTurnAngle(void* target, f32 value);
 // CfObject member; the retail symbol is Fv but the body reads r4 as a
 // position vector). extern "C" keeps the call-site reloc at the unmangled
 // retail name (CfObject_UnkVirtualFunc26 forwards its hidden r4 through).
-extern "C" void CfObject_snapMoveTarget__Q22cf8CfObjectFPQ22ml5CVec3f(cf::CfObject* self, const ml::CVec3* vec);
+extern "C" void CfObject_snapMoveTarget__Q22cf8CfObjectFPCQ22ml5CVec3f(cf::CfObject* self, const ml::CVec3* vec);
 // Base +0x17C forced-name stub (retail symbol UnkVirtualFunc2; Model also
 // exposes it as releaseModelList). Move's override body calls this Fv so the
 // call-site reloc keeps the Unk retail name.
@@ -278,7 +278,7 @@ inline void CfObjectModel_syncMoveTarget(cf::CfObjectModel* self, const ml::CVec
     self->cf::CfObjectModel::CfObject_syncMoveTarget(vec);
 }
 inline void CfObject_snapMoveTargetBase(cf::CfObject* self, const ml::CVec3* vec) {
-    CfObject_snapMoveTarget__Q22cf8CfObjectFPQ22ml5CVec3f(self, vec);
+    CfObject_snapMoveTarget__Q22cf8CfObjectFPCQ22ml5CVec3f(self, vec);
 }
 inline void CfObjectModel_setPointEnabled(cf::CfObjectModel* self, int flag) {
     self->cf::CfObjectModel::setPointEnabled(flag);
@@ -433,7 +433,7 @@ namespace cf {
     int CfObject_checkTargetState();                        //0x98
     void CfObject_setMoveTargetVec(const ml::CVec3* vec);   //0x9C
     void CfObject_syncMoveTarget(const ml::CVec3* vec);     //0xA8
-    void CfObject_snapMoveTarget(ml::CVec3* pos, float scale); //0xB4
+    void CfObject_snapMoveTarget(const ml::CVec3* pos, float scale); //0xB4
     void CfObject_applyMoveOffset(const ml::CVec3* vec, float amount); //0xB8
     void CfObject_syncMoveHead(float deg);                  //0xD0
     void CfObject_applyMoveYaw(float deg);                  //0xD4

@@ -29,7 +29,7 @@ class CfObjectEne : public CfObjectActor {
 public:
     CfObjectEne();
     virtual ~CfObjectEne();                       //0x5A0 (CfObject slot 0x54)
-    virtual int CfObject_UnkVirtualFunc2();       //0x5D4 (CfObject slot 0x58: initialise)
+    virtual int CfObject_initialize(CfObjectImpl* impl);       //0x5D4 (CfObject slot 0x58: initialise)
     virtual void CfObject_UnkVirtualFunc4();      //0x5D8 (CfObject slot 0x60: per-frame update)
     virtual void CObjectParam_UnkVirtualFunc4();  //0x5DC (CObjectParam slot 0x48: load parameters)
     virtual void initEnemyBdatParams();           //0x5E0

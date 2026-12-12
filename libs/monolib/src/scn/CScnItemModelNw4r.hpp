@@ -412,7 +412,7 @@ public:
     virtual void vfunc5C();                                         // 0x5C
     virtual u32 vfunc60();                                          // 0x60
     virtual void vfunc64(u32 param);                                // 0x64
-    virtual void* vfunc68();                                        // 0x68
+    virtual int vfunc68();                                          // 0x68
     virtual void vfunc6C(u32 param);                                // 0x6C
     virtual void vfunc70();                                         // 0x70
     virtual u32 vfunc74();                                          // 0x74
@@ -596,7 +596,6 @@ s32 RootNw4r_AttachCamOne(CScnRootNw4r* self, CScnCamLayout* cam);
 
 // Anim sub-object helpers used by scnImN4PoseHook (defined in
 // CScn_80496B0C.cpp / CMdlAnmUV.cpp / CMdlMouth.cpp).
-extern "C" int UVAnm_PushPairSRT(void* self, u32 arg2, void* res);
 
 
 // scnImN4UpdateVis per-frame anim helpers (defined in CMdlAnmEye.cpp /
@@ -744,7 +743,6 @@ u32 getScnRootPtr(CScn* self);
 extern "C" void MdlDyn_BuildLists(void* self, void* model);
 extern "C" void setupFromModel(void* self, void* model);
 extern "C" void scanNodeUserData(void* self, void* node, void* mtx);
-extern "C" void UVAnm_RegisterPairs(void* self, void* model);
 extern "C" void EyeAnm_RegisterMats(void* self, void* model);
 extern "C" void buildMdlLookMatrices(void* self, void* model);
 extern "C" void MaruShadowBuildScaleTable(void* self, u32* out, void* model);

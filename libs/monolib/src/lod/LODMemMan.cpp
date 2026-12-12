@@ -281,32 +281,6 @@ struct LODElem48Full {
 };
 
 
-// carry an 8-byte RTTI header, so declared slot 0 sits at vtable+0x8 and the
-// slot destroyAllG3dObjects dispatches through (vtable+0x3C) is the 14th virtual.
-struct LODG3dMgrVt {
-    virtual void vf00(nw4r::g3d::G3dObj*) = 0;  // vtable+0x08
-    virtual void vf01(nw4r::g3d::G3dObj*) = 0;  // vtable+0x0C
-    virtual void vf02(nw4r::g3d::G3dObj*) = 0;  // vtable+0x10
-    virtual void vf03(nw4r::g3d::G3dObj*) = 0;  // vtable+0x14
-    virtual void vf04(nw4r::g3d::G3dObj*) = 0;  // vtable+0x18
-    virtual void vf05(nw4r::g3d::G3dObj*) = 0;  // vtable+0x1C
-    virtual void vf06(nw4r::g3d::G3dObj*) = 0;  // vtable+0x20
-    virtual void vf07(nw4r::g3d::G3dObj*) = 0;  // vtable+0x24
-    virtual void vf08(nw4r::g3d::G3dObj*) = 0;  // vtable+0x28
-    virtual void vf09(nw4r::g3d::G3dObj*) = 0;  // vtable+0x2C
-    virtual void vf0A(nw4r::g3d::G3dObj*) = 0;  // vtable+0x30
-    virtual void vf0B(u32, nw4r::g3d::G3dObj*) = 0;  // vtable+0x34
-    virtual void vf0C(nw4r::g3d::G3dObj*) = 0;  // vtable+0x38
-    virtual void vf0D(nw4r::g3d::G3dObj*) = 0;  // vtable+0x3C (called slot)
-};
-
-// Data view of the g3d manager object (LODMemMan+0x0): bindModelToSlot hands
-// the word at +0xE4 to the vtable+0x34 callback.
-struct LODMgrObj {
-    u8  mPad_00[0xE4];
-    u32 field_0xE4;              // 0xE4
-};
-
 // 0xc-byte bind slot used by bindModelToSlot (overlay of LODMemMan+0xC8).
 struct LODBindSlot {
     nw4r::g3d::ScnMdl* field_0x0;  // 0x00 ScnMdl
@@ -391,7 +365,7 @@ struct LODRec1C {
 
 // Full field overlay for the LODMemMan targets in this TU.
 struct LODMemManLayout {
-    /* 0x00 */ nw4r::g3d::G3dObj* field_0x0;  // g3d manager object
+    /* 0x00 */ nw4r::g3d::ScnGroup* field_0x0;  // scene group holding the models
     /* 0x04 */ LODElem20* field_0x4;          // 0x20-strided element list
     /* 0x08 */ u8* field_0x8;                 // secondary buffer (released on reset)
     /* 0x0C */ u8* field_0xC;                 // pool / descriptor region
@@ -426,8 +400,8 @@ struct LODMemManLayout {
     /* 0x9C */ LODDesc74* field_0x9C;         // 0x74-strided type descriptors
     /* 0xA0 */ u8* field_0xA0;                // descriptor-array base
     /* 0xA4 */ s32 field_0xA4;                // type-descriptor count
-    /* 0xA8 */ nw4r::g3d::G3dObj* field_0xA8;  // g3d object (destroyed on reset)
-    /* 0xAC */ nw4r::g3d::G3dObj* field_0xAC;  // g3d object (destroyed on reset)
+    /* 0xA8 */ nw4r::g3d::ScnProc* field_0xA8;  // g3d object (destroyed on reset)
+    /* 0xAC */ nw4r::g3d::ScnProc* field_0xAC;  // g3d object (destroyed on reset)
     /* 0xB0 */ u32 field_0xB0;                // cleared on reset
     /* 0xB4 */ u8* field_0xB4;                 // scene hook (set by attachSceneObjects)
     /* 0xB8 */ u16 field_0xB8;                // setter target (setTimeParams)
@@ -466,7 +440,7 @@ u32 ScnRes_Notify2Word_E458(u32 a1, u32 a2);
 extern "C" CScn* Scn_GetCurrentScene();
 extern "C" LODViewFrame* Scn_HasCamItem(CScn* camera, CView* view);
 u32 getScnRootPtr(CScn* self);
-nw4r::g3d::ScnObj* getScnGroupChild(CScn* self, u32 idx);
+nw4r::g3d::ScnGroup* getScnGroupChild(CScn* self, u32 idx);
 void* getScnRoot44C(CScn* self);
 // CLight::LightCtlInitGXLight (retail keeps the plain unmangled call).  Retail
 // passes the incoming mtx pointer as a third argument; r5 already holds it,
@@ -553,19 +527,19 @@ inline LOD::LODMemMan::~LODMemMan() {}
 // when the deleting flag is positive.
 LOD::UnkClass_8046D144::~UnkClass_8046D144() {
     LODMemManLayout* l = (LODMemManLayout*)this;
-    nw4r::g3d::G3dObj* group;
+    nw4r::g3d::ScnGroup* group;
     if (l->field_0xA8 != 0) {
         group = getScnGroupChild((CScn*)l->mView_1C, 7);
-        if (((LODMgrObj*)group)->field_0xE4 != 0) {
-            ((LODG3dMgrVt*)group)->vf0D(l->field_0xA8);
+        if (!group->Empty()) {
+            group->Remove(l->field_0xA8);
         }
         l->field_0xA8->Destroy();
         l->field_0xA8 = 0;
     }
     if (l->field_0xAC != 0) {
         group = getScnGroupChild((CScn*)l->mView_1C, 8);
-        if (((LODMgrObj*)group)->field_0xE4 != 0) {
-            ((LODG3dMgrVt*)group)->vf0D(l->field_0xAC);
+        if (!group->Empty()) {
+            group->Remove(l->field_0xAC);
         }
         l->field_0xAC->Destroy();
         l->field_0xAC = 0;
@@ -633,17 +607,17 @@ void LOD::UnkClass_8046D144::rebuildFromSharedBuffer(u32 arg) {
 
     // Detach and destroy both g3d objects through their scene groups.
     if (field_0xA8 != 0) {
-        nw4r::g3d::G3dObj* group = getScnGroupChild((CScn*)mView_1C, 7);
-        if (((LODMgrObj*)group)->field_0xE4 != 0) {
-            ((LODG3dMgrVt*)group)->vf0D(field_0xA8);
+        nw4r::g3d::ScnGroup* group = getScnGroupChild((CScn*)mView_1C, 7);
+        if (group->Size() != 0) {
+            group->Remove(field_0xA8);
         }
         field_0xA8->Destroy();
         field_0xA8 = 0;
     }
     if (field_0xAC != 0) {
-        nw4r::g3d::G3dObj* group = getScnGroupChild((CScn*)mView_1C, 8);
-        if (((LODMgrObj*)group)->field_0xE4 != 0) {
-            ((LODG3dMgrVt*)group)->vf0D(field_0xAC);
+        nw4r::g3d::ScnGroup* group = getScnGroupChild((CScn*)mView_1C, 8);
+        if (group->Size() != 0) {
+            group->Remove(field_0xAC);
         }
         field_0xAC->Destroy();
         field_0xAC = 0;
@@ -820,10 +794,8 @@ void LOD::UnkClass_8046D144::rebuildFromSharedBuffer(u32 arg) {
     ((LODScnProcUD*)field_0xAC)->mUserData = this;
 
     // Register both procs in the scene groups.
-    nw4r::g3d::G3dObj* grp1 = getScnGroupChild(scene, 7);
-    ((LODG3dMgrVt*)grp1)->vf0B(((LODMgrObj*)grp1)->field_0xE4, field_0xA8);
-    nw4r::g3d::G3dObj* grp2 = getScnGroupChild(scene, 8);
-    ((LODG3dMgrVt*)grp2)->vf0B(((LODMgrObj*)grp2)->field_0xE4, field_0xAC);
+    getScnGroupChild(scene, 7)->PushBack(field_0xA8);
+    getScnGroupChild(scene, 8)->PushBack(field_0xAC);
 
     ((LOD::UnkClass_8046A530*)&this->mSubObject)->initLodState();
 
@@ -849,17 +821,17 @@ void LOD::UnkClass_8046D144::rebuildFromSharedBuffer(u32 arg) {
 bool LOD::UnkClass_8046D144::resetAndReload(u32 arg, u8* view) {
     if (field_0x6C & 4) {
         if (field_0xA8 != 0) {
-            nw4r::g3d::G3dObj* group = getScnGroupChild((CScn*)mView_1C, 7);
-            if (((LODMgrObj*)group)->field_0xE4 != 0) {
-                ((LODG3dMgrVt*)group)->vf0D(field_0xA8);
+            nw4r::g3d::ScnGroup* group = getScnGroupChild((CScn*)mView_1C, 7);
+            if (!group->Empty()) {
+                group->Remove(field_0xA8);
             }
             field_0xA8->Destroy();
             field_0xA8 = 0;
         }
         if (field_0xAC != 0) {
-            nw4r::g3d::G3dObj* group = getScnGroupChild((CScn*)mView_1C, 8);
-            if (((LODMgrObj*)group)->field_0xE4 != 0) {
-                ((LODG3dMgrVt*)group)->vf0D(field_0xAC);
+            nw4r::g3d::ScnGroup* group = getScnGroupChild((CScn*)mView_1C, 8);
+            if (!group->Empty()) {
+                group->Remove(field_0xAC);
             }
             field_0xAC->Destroy();
             field_0xAC = 0;
@@ -1219,20 +1191,18 @@ void LOD::UnkClass_8046D144::attachSceneObjects(u32 param) {
     LOD::UnkClass_8046D144* self = this;
     if (param) {
         if (field_0xA8) {
-            nw4r::g3d::G3dObj* group = getScnGroupChild((CScn*)mView_1C, 7);
-            LODMgrObj* mgr = (LODMgrObj*)group;
-            if (mgr->field_0xE4) {
-                ((LODG3dMgrVt*)group)->vf0D(field_0xA8);
+            nw4r::g3d::ScnGroup* group = getScnGroupChild((CScn*)mView_1C, 7);
+            if (!group->Empty()) {
+                group->Remove(field_0xA8);
             }
-            ((LODG3dMgrVt*)group)->vf0B(mgr->field_0xE4, field_0xA8);
+            group->PushBack(field_0xA8);
         }
         if (field_0xAC) {
-            nw4r::g3d::G3dObj* group = getScnGroupChild((CScn*)mView_1C, 8);
-            LODMgrObj* mgr = (LODMgrObj*)group;
-            if (mgr->field_0xE4) {
-                ((LODG3dMgrVt*)group)->vf0D(field_0xAC);
+            nw4r::g3d::ScnGroup* group = getScnGroupChild((CScn*)mView_1C, 8);
+            if (!group->Empty()) {
+                group->Remove(field_0xAC);
             }
-            ((LODG3dMgrVt*)group)->vf0B(mgr->field_0xE4, field_0xAC);
+            group->PushBack(field_0xAC);
         }
         field_0xB4 = (u8*)param;
         field_0x6C = (field_0x6C | 0x800) & ~0x1000;
@@ -2774,8 +2744,8 @@ void LOD::LODG3dMgr::initSceneGroup(u8* resBuf, CScn* scene) {
     u32 size;
     nw4r::g3d::ScnGroup* grp = nw4r::g3d::ScnGroup::Construct(alloc, &size, 0x10);
     mGroup = grp;
-    nw4r::g3d::G3dObj* group = getScnGroupChild(scene, 7);
-    ((LODG3dMgrVt*)group)->vf0B(((LODMgrObj*)group)->field_0xE4, grp);
+    nw4r::g3d::ScnGroup* group = getScnGroupChild(scene, 7);
+    group->PushBack(grp);
     if (resBuf != 0) {
         // The resource base must be 32-byte aligned.
         if ((u32)resBuf & 0x1F) {
@@ -2892,8 +2862,7 @@ int LOD::LODMemMan::bindModelToSlot(
             nw4r::g3d::ScnMdl* scnMdl = (v->mSlots[i].field_0x0 =
                 nw4r::g3d::ScnMdl::Construct(
                     (MEMAllocator*)getScnRoot44C(archive), &p, resMdl, 0, 2));
-            ((LODG3dMgrVt*)l->field_0x0)->vf0B(
-                ((LODMgrObj*)l->field_0x0)->field_0xE4, scnMdl);
+            l->field_0x0->PushBack(scnMdl);
             nw4r::math::MTX34 mtx;
             mtx._03 = mtxSrc[0];
             mtx._13 = mtxSrc[1];
@@ -2934,12 +2903,12 @@ void LOD::LODG3dMgr::teardownSubEntries(LOD::LODMemMan* sub) {
             u16 flags = mSlots[i].mFlags;
             if (flags & 4) {
                 mSlots[i].mObject->Destroy();
-                mSlots[i].mObject = (nw4r::g3d::G3dObj*)zero;
+                mSlots[i].mObject = (nw4r::g3d::ScnObj*)zero;
                 mSlots[i].mFlags = zero;
             } else {
                 if (!(flags & 1)) {
                     mSlots[i].mFlags = flags | 4;
-                    ((LODG3dMgrVt*)mGroup)->vf0D(mSlots[i].mObject);
+                    mGroup->Remove(mSlots[i].mObject);
                 } else {
                     mSlots[i].mFlags = flags & 0xFFFD;
                 }
@@ -2981,7 +2950,7 @@ void LOD::LODG3dMgr::destroyAllG3dObjects() {
     int i = 0;
     while (i < 16) {
         if (mSlots[i].mObject) {
-            ((LODG3dMgrVt*)mGroup)->vf0D(mSlots[i].mObject);
+            mGroup->Remove(mSlots[i].mObject);
             mSlots[i].mObject->Destroy();
             mSlots[i].mObject = 0;
         }
@@ -3006,7 +2975,7 @@ void LOD::LODG3dMgr::notifyG3dManager(CScn* scene) {
         int i = 0;
         do {
             if (p->mSlot.mObject != 0) {
-                ((LODG3dMgrVt*)mGroup)->vf0D(p->mSlot.mObject);
+                mGroup->Remove(p->mSlot.mObject);
             }
             i++;
             p = (LODSlotStep*)((u8*)p + sizeof(LODG3dSlot));
@@ -3014,8 +2983,7 @@ void LOD::LODG3dMgr::notifyG3dManager(CScn* scene) {
     }
     if (scene != 0) {
         if (mGroup != 0) {
-            ((nw4r::g3d::ScnGroup*)getScnGroupChild(scene, 7))
-                ->Remove((nw4r::g3d::ScnObj*)mGroup);
+            getScnGroupChild(scene, 7)->Remove(mGroup);
         }
     }
 }

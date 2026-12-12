@@ -28,7 +28,7 @@ int Scn_GetCurrentScene();
 void* getScnHandle();
 void* getScnRoot45C(CScn* self);
 CScnRootNw4r* getScnRootPtr(CScn* self);
-nw4r::g3d::ScnObj* getScnGroupChild(CScn* self, u32 idx);
+nw4r::g3d::ScnGroup* getScnGroupChild(CScn* self, u32 idx);
 
 // Motion states, indexed by mMode.
 static void (cf::CfGimmickEne::*sStateFuncs[])() = {
@@ -141,7 +141,7 @@ CfGimmickEne::CfGimmickEne(int row) {
 
 inline void CfGimmickEne::releaseProc() {
     if (mProc != 0) {
-        nw4r::g3d::ScnGroup* group = (nw4r::g3d::ScnGroup*)getScnGroupChild(gmScene, 8);
+        nw4r::g3d::ScnGroup* group = getScnGroupChild(gmScene, 8);
         if (!group->Empty()) {
             group->Remove(mProc);
             mProc->Destroy();
@@ -198,7 +198,7 @@ void CfGimmickEne::start() {
                                                    true, 0);
             mProc->SetUserData(this);
             nw4r::g3d::ScnObj* proc = mProc;
-            ((nw4r::g3d::ScnGroup*)getScnGroupChild(scn, 8))->PushBack(proc);
+            getScnGroupChild(scn, 8)->PushBack(proc);
         }
     }
     if (mEffect != 0) {

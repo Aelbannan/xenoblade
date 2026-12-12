@@ -1772,3 +1772,12 @@ the collision region (`mField63C/640/644`), and `CamEvtCalcAimPoint` takes `cf::
   Left: `SArtsPlayerRefresh` (+0x32C = `cf::CfObjectPc::CActorParam_UnkVirtualFunc166`, field = CfObjectModel::unk8C_3 at +0x3E9C):
   including `CfObjectPc.hpp` in code_80231950 hits MWCC 10197 — C-linkage `__ct__8009F8B8(u8*)` and
   `CtrlObjectParam_SyncParamFromActorEx(u8*, int)` signatures clash between headers; reconcile imports first.
+- 2026-12-12 FVT-MONOLIB landed: LODMemMan fake `LODG3dMgrVt`/`LODMgrObj` → `nw4r::g3d::ScnGroup` (`getScnGroupChild` returns `ScnGroup*`);
+  CMdlAnmUV fake model vtables → `CScnItemModelNw4r*` (`vfunc68` returns int per retail `cmpwi r3,1`).
+  Parked: **CScnEnvLgtCtrl** real `IScnEnvCtl` base + 37 member virtuals (`.scratch/fvt_parked/monolib_CScnEnvLgtCtrl_parked.patch`,
+  39 renames in `lgt_renames.txt`): functions 93/127 hold, but .data 0x288→0x280 (compiler base list 0xC; retail's first
+  ptmf constant 8-aligned at 0xE0), .rodata 0x78→0x73 (RTTI names after the mode/mask tables; retail has them first),
+  .sdata 2 diffs (gErrMesInitFlag order). Same RTTI-ordering family as CWorkControl. code_804BC9EC's `reslist<IScnEnvCtl*>`
+  hand vtables depend on it. **CDeviceFileDvd** `CDeviceFileJobVtbl`: blocked on three different CFileHandle definitions
+  (TU-local in CDeviceFileDvd.cpp and CDeviceFile.cpp vs incomplete `CFileHandle.hpp`, 52 includers) — unify CFileHandle first.
+  Not attempted: CGXCache, CETrail, CScnFilterMan (hand RTTI/vtables; expect the same ordering losses).

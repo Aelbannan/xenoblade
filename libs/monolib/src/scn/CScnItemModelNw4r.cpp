@@ -735,14 +735,14 @@ struct VTarget {
     virtual void v21() = 0;
     virtual void v22() = 0;
     virtual void v23() = 0;
-    virtual void* v24() = 0;
+    virtual int v24() = 0;
     virtual ~VTarget() {}
 };
 
-void* CScnItemModelNw4r::vfunc68() {
+int CScnItemModelNw4r::vfunc68() {
     void* obj = this->field_0x7C4;
     if (obj != 0) return ((VTarget*)obj)->v24();
-    return (void*)this->field_0x1770.value2C;
+    return this->field_0x1770.value2C;
 }
 
 // Shared tail of scnImN4UpdateVis's flag-dispatch (retail inlines it three times):

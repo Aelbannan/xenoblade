@@ -185,7 +185,7 @@ extern f32 lbl_eu_8065841C[3];
 
 // Scene-root child lookup defined in monolib/src/scn/CScnMem.cpp; retail kept
 // the unmangled name getScnGroupChild, so C linkage is required for the reloc.
-nw4r::g3d::ScnObj* getScnGroupChild(CScn* self, u32 idx);
+nw4r::g3d::ScnGroup* getScnGroupChild(CScn* self, u32 idx);
 
 // MWCC's operator-delete runtime symbol; C linkage keeps the unmangled name
 // (same pattern as CNBanner.cpp).
@@ -331,8 +331,7 @@ extern "C" int initMpfSystem__17UnkClass_8047BB54Fv(UnkClass_8047BB54* self,
         proc->SetUserData(self);
         nw4r::g3d::ScnObj* procCopy =
             (nw4r::g3d::ScnObj*)layout->field_0x2E38;
-        nw4r::g3d::ScnGroup* group =
-            (nw4r::g3d::ScnGroup*)getScnGroupChild(cscn, 8);
+        nw4r::g3d::ScnGroup* group = getScnGroupChild(cscn, 8);
         group->PushBack(procCopy);
         return 1;
     }

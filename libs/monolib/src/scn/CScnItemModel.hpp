@@ -110,7 +110,7 @@ public:
     virtual void vfunc5C() = 0;
     virtual u32 vfunc60() = 0;           // 0x60 Nw4r: mouth state word
     virtual void vfunc64(u32 a) = 0;     // 0x64 (1-arg notify, see simAttachModel)
-    virtual void* vfunc68() = 0;         // 0x68 Nw4r: anim chain handle
+    virtual int vfunc68() = 0;           // 0x68 Nw4r: eye-anim state (CMdlAnmEye value2C)
     virtual void vfunc6C(u32 param) = 0; // 0x6C Nw4r: scnImN4LookBind
     virtual void vfunc70() = 0;
     virtual u32 vfunc74() = 0;           // 0x74 Nw4r: has attached model

@@ -11,11 +11,11 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 6837 |
-| extern "C" declarations (non-lbl_*, imports) | 2848 |
+| extern "C" (total lines) | 6836 |
+| extern "C" declarations (non-lbl_*, imports) | 2847 |
 | extern "C" definitions (forced names) | 1644 |
 | `self`/register-style params | 8001 |
-| `void*` (params + locals) | 5900 |
+| `void*` (params + locals) | 5896 |
 | raw pointer offset arithmetic | 1434 |
 | deref-through-cast arithmetic | 287 |
 | inline asm / `register` | 132 |
@@ -48,8 +48,8 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 12868 | 1949272 |
-| **clean** | 4637 | 728304 |
-| accepted but dirty | 4075 | 771840 |
+| **clean** | 4638 | 728368 |
+| accepted but dirty | 4074 | 771776 |
 | accepted, body unlocated | 4156 | 449128 |
 
 - Clean TUs (every target clean): **77** / 667
@@ -59,7 +59,7 @@ Dirty accepted functions by smell family (a function can hit several):
 | metric | dirty functions |
 |---|---|
 | self | 2438 |
-| void* | 1531 |
+| void* | 1530 |
 | extC-def | 1169 |
 | extC-decl | 261 |
 | goto | 240 |
@@ -231,7 +231,7 @@ Top TUs by view debt:
 | libs/monolib/src/nand/CNand.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CLight.cpp | 0 | 0 | 11 | 1 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 14 | 14 |
 | libs/monolib/src/scn/CMdlAnmEye.cpp | 0 | 2 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CMdlAnmUV.cpp | 2 | 1 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/scn/CMdlAnmUV.cpp | 1 | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CMdlDynamics.cpp | 31 | 2 | 103 | 48 | 28 | 19 | 0 | 0 | 2 | 0 | 0 | 0 | 48 | 33 |
 | libs/monolib/src/scn/CMdlLook.cpp | 2 | 2 | 1 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
 | libs/monolib/src/scn/CMdlMaterial.cpp | 4 | 7 | 3 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | 0 |
@@ -255,7 +255,7 @@ Top TUs by view debt:
 | libs/monolib/src/scn/CScnItemLight.cpp | 3 | 0 | 2 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnItemLightNw4r.cpp | 4 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnItemModel.cpp | 7 | 27 | 42 | 8 | 3 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 3 |
-| libs/monolib/src/scn/CScnItemModelNw4r.cpp | 5 | 9 | 37 | 24 | 6 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 13 | 1 |
+| libs/monolib/src/scn/CScnItemModelNw4r.cpp | 5 | 9 | 37 | 22 | 6 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 13 | 1 |
 | libs/monolib/src/scn/CScnItemPool.cpp | 15 | 7 | 45 | 11 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | 7 |
 | libs/monolib/src/scn/CScnLightMan.cpp | 4 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnMaruShadowNw4r.cpp | 1 | 3 | 5 | 11 | 10 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 21 | 0 |
@@ -1629,12 +1629,11 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/scn/CMdlAnmUV.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 2,
+  "extern_c_nonlbl_decl": 1,
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "schedule_pragma": 0,
-  "self_params": 2,
-  "void_ptr": 2
+  "self_params": 2
  },
  "libs/monolib/src/scn/CMdlDynamics.cpp": {
   "asm_insn_shim": 0,
@@ -1872,7 +1871,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "schedule_pragma": 0,
   "self_params": 37,
   "view_total": 1,
-  "void_ptr": 24
+  "void_ptr": 22
  },
  "libs/monolib/src/scn/CScnItemPool.cpp": {
   "asm_insn_shim": 0,

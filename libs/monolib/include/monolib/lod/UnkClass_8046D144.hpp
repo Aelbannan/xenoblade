@@ -21,7 +21,8 @@ struct LODChildDesc;  // TU-local child descriptor (LODMemMan.cpp)
 
 namespace nw4r {
 namespace g3d {
-class G3dObj;
+class ScnObj;
+class ScnProc;
 class ScnGroup;
 }
 }
@@ -33,7 +34,7 @@ class UnkClass_8046D144;
 
 /** One g3d object slot of the sub-manager (0xC bytes). */
 struct LODG3dSlot {
-    /* 0x00 */ nw4r::g3d::G3dObj* mObject; // g3d scene object
+    /* 0x00 */ nw4r::g3d::ScnObj* mObject; // g3d scene object
     /* 0x04 */ s32 mId;                    // -1 while the slot is free
     /* 0x08 */ u16 field_0x08;             // (only ever cleared)
     /* 0x0A */ u16 mFlags;                 // bit 0: busy, bit 2: torn down
@@ -169,7 +170,7 @@ public:
     static void dispatchViewUpdate(UnkClass_8046D144* self, int task);
 
 public:
-    /* 0x000 */ nw4r::g3d::G3dObj* field_0x0;    // g3d manager object
+    /* 0x000 */ nw4r::g3d::ScnGroup* field_0x0;    // scene group holding the models
     /* 0x004 */ LODElem20* field_0x4;             // 0x20-strided element list
     /* 0x008 */ u8* field_0x8;                    // element-record buffer
     /* 0x00C */ u8* field_0xC;                    // descriptor/pool region
@@ -211,8 +212,8 @@ public:
     /* 0x09C */ LODDesc74* field_0x9C;            // 0x74-strided type descriptors
     /* 0x0A0 */ u8* field_0xA0;                   // descriptor-array base
     /* 0x0A4 */ s32 field_0xA4;                   // type-descriptor count
-    /* 0x0A8 */ nw4r::g3d::G3dObj* field_0xA8;    // scene proc (destroyed on reset)
-    /* 0x0AC */ nw4r::g3d::G3dObj* field_0xAC;    // scene proc (destroyed on reset)
+    /* 0x0A8 */ nw4r::g3d::ScnProc* field_0xA8;    // scene proc (destroyed on reset)
+    /* 0x0AC */ nw4r::g3d::ScnProc* field_0xAC;    // scene proc (destroyed on reset)
     /* 0x0B0 */ u32 field_0xB0;                   // cleared on reset
     /* 0x0B4 */ u8* field_0xB4;                   // scene hook (attachSceneObjects)
     /* 0x0B8 */ u16 field_0xB8;                   // time param (setTimeParams)

@@ -10,12 +10,12 @@
 #include <string.h>
 #include <monolib/util/FixStr.hpp>
 #include "libs/monolib/src/scn/CMdlAnmUV.hpp"
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
 // Node / material name prefixes for UVAnm_RegisterPairs.
 const char* lbl_eu_80663C70 = "JUview";
 const char* lbl_eu_80663C74 = "mtIris";
 
-extern "C" nw4r::g3d::ResMdl scnImN4AddFrameId(void* model, int flag);  // CScnItemModel.cpp: model -> ResMdl accessor
 
 
 CMdlAnmUV::CMdlAnmUV() {
@@ -27,54 +27,19 @@ CMdlAnmUV::CMdlAnmUV() {
 
 CMdlAnmUV::~CMdlAnmUV() {}
 
-// Owner-model views for UVAnm_PushPairSRT: the ScnMdl pointer (+0x147C) and the
-// two vtable slots it calls (0x60, 0x68; declared virtual N lands at 8+4*N).
-struct CMdlAnmUVModelVt {
-    virtual void v00() = 0;
-    virtual void v01() = 0;
-    virtual void v02() = 0;
-    virtual void v03() = 0;
-    virtual void v04() = 0;
-    virtual void v05() = 0;
-    virtual void v06() = 0;
-    virtual void v07() = 0;
-    virtual void v08() = 0;
-    virtual void v09() = 0;
-    virtual void v10() = 0;
-    virtual void v11() = 0;
-    virtual void v12() = 0;
-    virtual void v13() = 0;
-    virtual void v14() = 0;
-    virtual void v15() = 0;
-    virtual void v16() = 0;
-    virtual void v17() = 0;
-    virtual void v18() = 0;
-    virtual void v19() = 0;
-    virtual void v20() = 0;
-    virtual void v21() = 0;
-    virtual u32 v22() = 0;   // vtable 0x60
-    virtual void v23() = 0;
-    virtual int v24() = 0;   // vtable 0x68
-};
-
-struct CMdlAnmUVModel {
-    u8 pad_00[0x147C];
-    void* field_0x147C;      // g3d ScnMdl
-};
-
 // Per-frame UV SRT push. For every registered (node,material) pair whose node
 // id matches, fetch the node translation and push a flip/scale effect matrix
 // (diag lbl_eu_8066B350 / off-diag lbl_eu_8066B354, negated translation) into
 // the material's texture SRT. Returns whether any pair was processed.
-extern "C" bool UVAnm_PushPairSRT(CMdlAnmUV* self, u32 nodeId,
-                              const nw4r::g3d::ChrAnmResult* result) {
+extern "C" int UVAnm_PushPairSRT(CMdlAnmUV* self, u32 nodeId,
+                                 const nw4r::g3d::ChrAnmResult* result) {
     s32 count = 0;
     nw4r::g3d::ResTexSrt texSrt(NULL);
     for (u32 i = 0; i < self->field_38; i++) {
         if (self->field_08[i] != nodeId) {
             continue;
         }
-        if (i == 2 && ((CMdlAnmUVModelVt*)self->field_04)->v22() != 0) {
+        if (i == 2 && self->field_04->vfunc60() != 0) {
             continue;
         }
         nw4r::math::VEC3 t;
@@ -93,12 +58,12 @@ extern "C" bool UVAnm_PushPairSRT(CMdlAnmUV* self, u32 nodeId,
                     allSmall = 1;
                 }
             }
-            if (allSmall != 0 && ((CMdlAnmUVModelVt*)self->field_04)->v24() != 1) {
+            if (allSmall != 0 && self->field_04->vfunc68() != 1) {
                 continue;
             }
         }
         nw4r::g3d::ScnMdl::CopiedMatAccess cma(
-            (nw4r::g3d::ScnMdl*)((CMdlAnmUVModel*)self->field_04)->field_0x147C,
+            (nw4r::g3d::ScnMdl*)self->field_04->field_0x147C,
             self->field_18[i]);
         texSrt = cma.GetResTexSrt(false);
         if (!texSrt.IsValid()) {
@@ -133,30 +98,16 @@ extern "C" bool UVAnm_PushPairSRT(CMdlAnmUV* self, u32 nodeId,
 // against hexdiff). "pc06"-prefixed models flag name-mode and bail;
 // "np705011" models flag name-mode and register the base pair plus every
 // node/mat pair sharing the prefix and trailing two-digit index.
-struct CMdlAnmUVRegVt {
-    virtual void v00() = 0;
-    virtual void v01() = 0;
-    virtual void v02() = 0;
-    virtual void v03() = 0;
-    virtual const char* v06() = 0;   // vtable 0x18: model name query
-};
-
-struct CMdlAnmUVResModel {
-    u8 pad_00[0x146C];
-    nw4r::g3d::ResMdlData* field_0x146C;
-};
-
-extern "C" void UVAnm_RegisterPairs(CMdlAnmUV* self, CMdlAnmUVResModel* model) {
+extern "C" void UVAnm_RegisterPairs(CMdlAnmUV* self, CScnItemModelNw4r* model) {
     self->field_04 = model;
     // Two model families animate UVs by name: "pc06xxxx" and "np705011".
-    CMdlAnmUVRegVt* vt = (CMdlAnmUVRegVt*)model;
-    if (strlen(vt->v06()) == 8) {
-        if (vt->v06()[0] == 'p' && vt->v06()[1] == 'c' && vt->v06()[2] == '0' &&
-            vt->v06()[3] == '6') {
+    if (strlen(model->getName()) == 8) {
+        if (model->getName()[0] == 'p' && model->getName()[1] == 'c' && model->getName()[2] == '0' &&
+            model->getName()[3] == '6') {
             self->field_3d = 1;
-        } else if (vt->v06()[0] == 'n' && vt->v06()[1] == 'p' && vt->v06()[2] == '7' &&
-                   vt->v06()[3] == '5' && vt->v06()[4] == '0' && vt->v06()[5] == '1' &&
-                   vt->v06()[6] == '0' && vt->v06()[7] == '1') {
+        } else if (model->getName()[0] == 'n' && model->getName()[1] == 'p' && model->getName()[2] == '7' &&
+                   model->getName()[3] == '5' && model->getName()[4] == '0' && model->getName()[5] == '1' &&
+                   model->getName()[6] == '0' && model->getName()[7] == '1') {
             self->field_3d = 1;
         }
     }

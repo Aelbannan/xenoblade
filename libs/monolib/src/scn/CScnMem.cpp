@@ -43,7 +43,7 @@ CScnNw4r::~CScnNw4r() {}
 // operator[]/Begin() wrappers): the array pointer is a distinct lowering
 // object, which delays the idx saved-copy web past the group web so retail's
 // group->r31 / idx->r30 coloring is reproduced byte-for-byte.
-nw4r::g3d::ScnObj* getScnGroupChild(CScn* self, u32 idx) {
+nw4r::g3d::ScnGroup* getScnGroupChild(CScn* self, u32 idx) {
     nw4r::g3d::ScnGroup* group = ((CScnRootNw4rLayout*)self->mUnk8C)->mRootGroup;
 
     if (idx >= group->Size()) {
@@ -62,7 +62,7 @@ nw4r::g3d::ScnObj* getScnGroupChild(CScn* self, u32 idx) {
         }
     }
     if (isGroup) {
-        return obj;
+        return static_cast<nw4r::g3d::ScnGroup*>(obj);
     }
     return NULL;
 }

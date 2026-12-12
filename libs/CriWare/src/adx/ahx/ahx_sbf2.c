@@ -42,21 +42,24 @@ AHXSBF_SynthFunc pfn_ahxsbf_mult_float_win[16] = {
 
 
 typedef struct {
-    u8 pad_[0x14];
-    s32 w[(0x1000 - 0x14) / sizeof(s32)];
-} AHXSBF_SynthSlot;
+    u8 unk00[4];
+    s32 pos[2];
+    s32 ftbl;
+    s32 wtbl;
+    s32 buf[0x400];
+} AHXSBF_Work; // name-guess: type/member names; layout from AHXSBF_Create init stores and Synthesize strides
 
 void AHXSBF_Synthesize(s32 *base, s32 pcm, s32 idx, s32 *out) {
-    s32 *hdr = base + idx;
-    s32 cursor = hdr[1] - 0x40;
-    hdr[1] = cursor & 0x3FF;
-    s32 *buf = ((AHXSBF_SynthSlot *)base + idx)->w;
-    s32 *dst = buf + (cursor & 0x3FF);
-    s32 coeff = base[3];
+    AHXSBF_Work *work = (AHXSBF_Work *)base;
+    work->pos[idx] -= 0x40;
+    work->pos[idx] &= 0x3FF;
+    s32 *buf = work->buf + idx * 0x400;
+    s32 *dst = buf + work->pos[idx];
+    s32 coeff = work->ftbl;
     if ((pcm & 0x1F) != 0 || (coeff & 0x1F) != 0) {
         while (1) { }
     }
     ahxsbf_mult_flt_ex((float *)pcm, (float *)coeff, (float *)dst);
-    AHXSBF_SynthFunc synth = pfn_ahxsbf_mult_float_win[hdr[1] >> 6];
-    synth(buf + hdr[1], base[4], out);
+    AHXSBF_SynthFunc synth = pfn_ahxsbf_mult_float_win[work->pos[idx] >> 6];
+    synth(buf + work->pos[idx], work->wtbl, out);
 }

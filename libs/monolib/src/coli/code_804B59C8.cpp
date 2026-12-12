@@ -1298,15 +1298,15 @@ public:
 // holds the base pointer of the shared bit array) and invoke the dispatch
 // callback for each newly reserved entry.
 void CColiBitObj::setSeenBitLst(u16* list, int count) {
-    for (int i = 0; i < count; i++) {
-        int n = this->field_0x6C + list[i];
+    for (int i = 0; i < count; i++, list++) {
+        int n = *list + this->field_0x6C;
         u32* bits = (u32*)spColiSeenBits;
-        // Word fetched before the mask so the scheduler matches retail.
-        u32 word = bits[n >> 5];
-        u32 mask = 1u << (n & 0x1F);
-        if (!(word & mask)) {
-            bits[n >> 5] = word | mask;
-            (this->*(this->field_0x88))(&this->field_0x3C[list[i]]);
+        // Test and set the bit inline; the callback fires only for a
+        // newly reserved index.
+
+        if ((bits[n >> 5] & (1u << (n & 0x1F))) == 0) {
+            bits[n >> 5] |= (1u << (n & 0x1F));
+            (this->*(this->field_0x88))(&this->field_0x3C[*list]);
         }
     }
 }

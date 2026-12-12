@@ -1431,32 +1431,12 @@ static u32 getCurrentField(void) {
 }
 
 u32 VIGetNextField(void) {
-    u32 hcount;
-    u32 vcount;
-    u32 prev;
-    u32 halfLine;
-    u32 nh;
     u32 field;
     BOOL enabled;
 
     enabled = OSDisableInterrupts();
-
-    // Poll until two consecutive DPV reads agree.
-    hcount = VI_HW_REGS[VI_DPV] & 0x7FF;
-    do {
-        vcount = VI_HW_REGS[VI_DPH] & 0x7FF;
-        prev = hcount;
-        hcount = VI_HW_REGS[VI_DPV] & 0x7FF;
-    } while (prev != hcount);
-
-    nh = CurrTiming->nhlines;
-    halfLine = ((hcount - 1) << 1) + ((vcount - 1) / CurrTiming->hlw);
-
-    halfLine = ((prev - 1) << 1) + ((vcount - 1) / CurrTiming->hlw);
-    nh = (u32)CurrTiming->nhlines;
-    field = ((nh << __cntlzw(nh ^ halfLine)) >> 31);
+    field = getCurrentField();
     OSRestoreInterrupts(enabled);
-
     return ((field ^ 1) ^ (HorVer.AdjustedDispPosY & 1));
 }
 

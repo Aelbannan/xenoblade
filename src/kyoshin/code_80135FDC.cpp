@@ -233,16 +233,16 @@ u32 Utf8ToWcsCopyFix(const char* src, u16* dst, u32 destLen) {
                reinterpret_cast<const wchar_t*>(gSjisTablePtr));
         return 1;
     }
+    // The conversion length comes back in destLen. Terminate dst there,
+    // then walk the converted text replacing '@' (0x40) with a newline
+    // (0x0A) in place. The explicit terminator keeps the scan bounded
+    // even when the converted string fills the whole destination.
+
     dst[destLen] = 0;
-    int i;
-    int len;
-    i = 0;
-    len = (int)destLen;
-    while (*dst != 0 && i < len) {
-        if (*dst == 0x40u)
-            *dst = 0x0Au;
-        dst++;
-        i++;
+    int len = (int)destLen;
+    for (int i = 0; dst[i] != 0 && i < len; i++) {
+        if (dst[i] == 0x40u)
+            dst[i] = 0x0Au;
     }
     return 1;
 }

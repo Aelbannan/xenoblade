@@ -144,48 +144,36 @@ cf::CfTFileEntry* CfTFile_FirstEntry3(CfTFile* file) {
 // Match a file-event key against the five event tables (mEntries0..4) in
 // order, returning a pointer to the first entry whose mKey equals `key`.
 // Returns null when the key is zero or not present in any table.
-// Retail inlines this section scan into the wrapper; keeping it as a
-// parameterised helper preserves the unfused parameter guards.
-static inline cf::CfTFileEntry* findEventEntry(cf::CfTFileData* data, int key) {
+cf::CfTFileEntry* CfTFile_FindEntryByKey(CfTFile* file, int key) {
     u16 count;
-    int i;
+    cf::CfTFileData* data = &file->mData;
     if (data == 0) {
         return 0;
     }
     if (key != 0) {
         count = data->mCount0;
-        for (i = 0; i < count; i++) {
+        for (int i = 0; i < count; i++) {
             if (key == data->mEntries0[i].mKey) return &data->mEntries0[i];
         }
         count = data->mCount1;
-        for (i = 0; i < count; i++) {
+        for (int i = 0; i < count; i++) {
             if (key == data->mEntries1[i].mKey) return &data->mEntries1[i];
         }
         count = data->mCount2;
-        for (i = 0; i < count; i++) {
+        for (int i = 0; i < count; i++) {
             if (key == data->mEntries2[i].mKey) return &data->mEntries2[i];
         }
         count = data->mCount3;
-        for (i = 0; i < count; i++) {
+        for (int i = 0; i < count; i++) {
             if (key == data->mEntries3[i].mKey) return &data->mEntries3[i];
         }
         count = data->mCount4;
-        for (i = 0; i < count; i++) {
+        for (int i = 0; i < count; i++) {
             if (key == data->mEntries4[i].mKey) return &data->mEntries4[i];
         }
     }
     return 0;
 }
-
-cf::CfTFileEntry* CfTFile_FindEntryByKey(CfTFile* file, int key) {
-    union {
-        cf::CfTFileData* p;
-        u32 w;
-    } tables;
-    tables.p = &file->mData;
-    return findEventEntry(tables.p, key);
-}
-
 // Dispatch a completed file-event to the shared handler: fires only when the
 // event's handle matches the active file and the payload byte is pending
 // (field_14 non-zero), then clears the handle and reports success.

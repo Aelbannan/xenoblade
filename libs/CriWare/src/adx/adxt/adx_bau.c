@@ -42,7 +42,7 @@ struct ADXB_AU {
     s32 field_0x30;
     s32 field_0x34;
     u8 pad_0x38[4];
-    s32 field_0x3C;
+    u8* field_0x3C;
     s32 field_0x40;
     s32 field_0x44;
     void* field_0x48;
@@ -198,19 +198,12 @@ s16 ADXB_DecodeHeaderAu(void* self, u8* data, s32 maxBytes) {
     p->field_0x28 = 0;
     p->field_0x20 = 0;
 
-    s32 ch = (s8)p->field_0x0E;
-    s32 blk = (s8)p->field_0x0F;
-    s32 v10 = p->field_0x10;
-    s32 v3c = p->field_0x3C;
-    s32 v40 = p->field_0x40;
-    s32 v44 = p->field_0x44;
-
-    p->field_0x50 = ch;
-    p->field_0x54 = blk;
-    p->field_0x58 = v10;
-    p->field_0x5C = (u8*)v3c;
-    p->field_0x60 = v40;
-    p->field_0x64 = v44;
+    p->field_0x50 = (s8)p->field_0x0E;
+    p->field_0x54 = (s8)p->field_0x0F;
+    p->field_0x58 = p->field_0x10;
+    p->field_0x5C = p->field_0x3C;
+    p->field_0x60 = p->field_0x40;
+    p->field_0x64 = p->field_0x44;
     p->field_0x8C = 0;
     p->field_0x88 = 0;
     p->field_0x98 = 4;

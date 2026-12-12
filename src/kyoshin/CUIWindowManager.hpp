@@ -301,7 +301,7 @@ public:
     CScn* unk58; //0x58 - scene passed to the window factories
     reslist<IUIWindow*> mWindowList1; //0x5C - primary window queue
     reslist<IUIWindow*> mWindowList2; //0x7C - secondary window queue
-    IUIWindow* unk9C; //0x9C - child window flagged for removal on Term
+    CProcess* unk9C; //0x9C - child CTest process flagged for removal on Term
     bool unkA0; //0xA0 - request: remove flagged/all windows in both queues
     bool unkA1; //0xA1 - request: force update-mark on all windows in both queues
     char unkA2[0xA4 - 0xA2]; //0xA2

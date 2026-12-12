@@ -11,11 +11,11 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 6207 |
-| extern "C" declarations (non-lbl_*, imports) | 2584 |
+| extern "C" (total lines) | 6202 |
+| extern "C" declarations (non-lbl_*, imports) | 2583 |
 | extern "C" definitions (forced names) | 1430 |
-| `self`/register-style params | 2907 |
-| `void*` (params + locals) | 4929 |
+| `self`/register-style params | 2906 |
+| `void*` (params + locals) | 4926 |
 | raw pointer offset arithmetic | 1278 |
 | deref-through-cast arithmetic | 251 |
 | inline asm / `register` | 132 |
@@ -48,8 +48,8 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 12868 | 1949272 |
-| **clean** | 6084 | 1035400 |
-| accepted but dirty | 2458 | 448256 |
+| **clean** | 6085 | 1035404 |
+| accepted but dirty | 2457 | 448252 |
 | accepted, body unlocated | 4326 | 465616 |
 
 - Clean TUs (every target clean): **79** / 665
@@ -58,7 +58,7 @@ Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| void* | 1093 |
+| void* | 1092 |
 | extC-def | 1002 |
 | self | 434 |
 | extC-decl | 238 |
@@ -80,7 +80,7 @@ Top TUs by accepted-but-dirty bytes:
 | src/kyoshin/plugin/ocUnit.cpp | 58 | 10176 | 16 | 2840 |
 | src/kyoshin/code_800B06A4.cpp | 107 | 8732 | 45 | 5848 |
 | src/kyoshin/CUICfManager.cpp | 50 | 8096 | 11 | 1180 |
-| src/kyoshin/CUIWindowManager.cpp | 38 | 8092 | 7 | 752 |
+| src/kyoshin/CUIWindowManager.cpp | 37 | 8088 | 8 | 756 |
 | src/kyoshin/CKizunagram.cpp | 55 | 7976 | 9 | 824 |
 | src/kyoshin/CEquipItemBox.cpp | 12 | 7924 | 73 | 19856 |
 | src/kyoshin/cf/CfRes.cpp | 82 | 6884 | 57 | 5004 |
@@ -421,7 +421,7 @@ Top TUs by view debt:
 | src/kyoshin/CUIBattleManager.cpp | 6 | 1 | 22 | 31 | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | 4 |
 | src/kyoshin/CUICfManager.cpp | 27 | 32 | 15 | 25 | 13 | 0 | 0 | 0 | 199 | 0 | 0 | 0 | 55 | 26 |
 | src/kyoshin/CUIErrMesWin.cpp | 0 | 1 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CUIWindowManager.cpp | 12 | 23 | 21 | 20 | 0 | 0 | 0 | 0 | 101 | 0 | 0 | 0 | 33 | 27 |
+| src/kyoshin/CUIWindowManager.cpp | 11 | 23 | 20 | 17 | 0 | 0 | 0 | 0 | 101 | 0 | 0 | 0 | 33 | 27 |
 | src/kyoshin/action/CActParamAnim.cpp | 2 | 50 | 62 | 6 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 0 |
 | src/kyoshin/action/CActParamData.cpp | 0 | 2 | 0 | 230 | 2 | 2 | 0 | 0 | 56 | 0 | 0 | 0 | 16 | 6 |
 | src/kyoshin/cf/CActParamAnimGame.cpp | 36 | 1 | 34 | 13 | 6 | 4 | 0 | 0 | 19 | 0 | 0 | 0 | 6 | 0 |
@@ -3628,16 +3628,16 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/CUIWindowManager.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 12,
+  "extern_c_nonlbl_decl": 11,
   "extern_c_nonlbl_def": 23,
   "goto_count": 101,
   "init_side_effect": 0,
   "ptr_sites": 33,
   "ptr_sites_accepted": 27,
   "schedule_pragma": 0,
-  "self_params": 21,
+  "self_params": 20,
   "view_total": 1,
-  "void_ptr": 20
+  "void_ptr": 17
  },
  "src/kyoshin/ErrMesData.cpp": {
   "asm_insn_shim": 0,

@@ -57,13 +57,8 @@ CTTask<CUIWindowManager::CTest>::~CTTask() {}
 CFlagBuffer sWindowFlagBuffer;
 
 extern "C" {
-// MWCC rejects an explicit constructor call on this shim (10409), and a
-// qualified base-dtor call changes registers / adds an EH record, so both
-// pre-mangled C-ABI ctor/dtor imports remain here.
-extern void __ct__8CProcessFv(void* self);
-extern u32 __ptmf_null[3];
-extern const u8 lbl_eu_8052E670[0x10];
-extern const u8 lbl_eu_8052E628[0x10];
+// A qualified base-dtor call changes registers / adds an EH record, so the
+// pre-mangled C-ABI dtor import remains here.
 CUIWindowManager* CUIWindowManager::spInstance;
 s16 lbl_eu_8066408C;
 
@@ -121,50 +116,16 @@ typedef _reslist_node<IUIWindow*> WindowNode;
 void CUIWindowManager::CTest::Term() {}
 void CUIWindowManager::CTest::Move() {}
 
-// Init support: temp CProcess vtables + null PTMF callback slots are
-// declared in the extern "C" block above.
-
-// Byte-offset view of the CTTask prefix fields Init lays out by hand.
-struct CUIWindowManagerInitShim {
-    u8 unk00[0x10];
-    void* vtable;          //0x10 - CTTask vtable
-    u8 unk14[0x3C - 0x14];
-    u32 callbacks[6];      //0x3C-0x53 - __ptmf_null callback slots
-    u8 unk54[0x9C - 0x54];
-    void* child;           //0x9C - stored into unk9C
-};
+// Init constructs the child CTest task (CProcess base ctor, CTTask<CTest>
+// interim vtable, null PTMF callbacks, CTest vtable) in work memory.
 
 void CUIWindowManager::Init() {
-    // Allocate the 0x54-byte CTTask body from work memory; the result is
-    // stored into unk9C even when NULL (retail keeps r31 live past the
-    // guard).
-    CUIWindowManagerInitShim* inst =
-        (CUIWindowManagerInitShim*)mtl::MemManager::allocate(
-            0x54, CWorkThreadSystem::getWorkMem());
-    if (inst != NULL) {
-        __ct__8CProcessFv(inst);
-        // Temp vtable, then the two null PTMF callback slots (retail loads
-        // __ptmf_null[1]/[0]/[2] per slot), then the vtable again.
-        inst->vtable = (void*)&lbl_eu_8052E670;
-        const u32* ptmf = __ptmf_null;
-        u32 w0 = ptmf[0];
-        u32 w1 = ptmf[1];
-        inst->callbacks[0] = w0;
-        inst->callbacks[1] = w1;
-        u32 w2 = ptmf[2];
-        inst->callbacks[2] = w2;
-        w1 = ptmf[1];
-        w0 = ptmf[0];
-        inst->callbacks[3] = w0;
-        inst->callbacks[4] = w1;
-        w2 = ptmf[2];
-        inst->callbacks[5] = w2;
-        inst->vtable = (void*)&lbl_eu_8052E628;
-    }
-    unk9C = (IUIWindow*)inst;
-    this->Regist(CUIWindowManager::spInstance, false);
+    CTest* inst = new (CWorkThreadSystem::getWorkMem()) CTest();
+    unk9C = inst;
+    inst->Regist(CUIWindowManager::spInstance, false);
+    cf::IFlagEvent* flagEvent = this; // implicit MI conversion -- do not static_cast / ternary / if
     CtrlRemote_FetchSharedBufPtr();
-    CtrlRemote_ResetSlotArrayObj(this);
+    CtrlRemote_ResetSlotArrayObj(flagEvent);
 }
 
 void CUIWindowManager::Term() {

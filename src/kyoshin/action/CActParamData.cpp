@@ -34,11 +34,11 @@ ActParamTbl1Fn sActParamTbl1[0x2A];
 CActParamData::CActParamData() {
     void* self = this;
     *(void**)self = &lbl_eu_80526338;
-    *(u32*)((u32)self + 0x260) = 0;
-    *(u32*)((u32)self + 0x264) = 0;
-    *(u32*)((u32)self + 0x2E0) = 0;
-    *(u32*)((u32)self + 0x2E4) = 0;
-    *(u8*)((u32)self + 0x215) = 0;
+    this->mSubA.mField00 = 0;
+    this->mSubA.mField04 = 0;
+    this->mSubB.mField00 = 0;
+    this->mSubB.mField04 = 0;
+    this->_pad215 = 0;
     initActParamData(this, 0, 0, 0, 0);
 }
 

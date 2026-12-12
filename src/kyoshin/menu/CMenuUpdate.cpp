@@ -37,7 +37,7 @@ extern "C" void* Scn_QueryUnk80State();
 
 CMenuUpdate* lbl_eu_80664198;
 // Out-of-line accessor helpers (defined further down; retail calls them via bl)
-extern "C" u32 getField10(u8* self);
+extern "C" nw4r::lyt::Pane* getField10(nw4r::lyt::Layout* self);
 void setField67(u8* self, u8 val);
 void setField64(u8* self, u8 val);
 int getField64(u8* self);
@@ -99,7 +99,7 @@ void CMenuUpdate::Init() {
     // One-arg call: retail carries &mAnim2 into r4 from the preceding
     // bindLayoutAnimTransform argument setup instead of recomputing it here.
     IDeviceFontInfo* fontInfo = (IDeviceFontInfo*)getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(1);
-    ApplyFontToTxtPanes((nw4r::lyt::Pane*)((void*)::getField10((u8*)mLayout)), fontInfo->getFont());
+    ApplyFontToTxtPanes(::getField10(mLayout), fontInfo->getFont());
 
     // Disable the alt animation, enable the main one, then tick the layout.
     mLayout->SetAnimationEnable(mAnim2, false);
@@ -166,9 +166,9 @@ void CMenuUpdate::cbRenderBefore(CScn*) {
 }
 
 // Helper accessors
-extern "C" u32 getField10(u8* self) { return *(u32*)(self + 0x10); }
+extern "C" nw4r::lyt::Pane* getField10(nw4r::lyt::Layout* self) { return self->GetRootPane(); }
 void setField67(u8* self, u8 val) { self[0x67] = val; }
-extern "C" u32 func_80142954(u8* self) { return *(u32*)(self + 0x10); }
+extern "C" nw4r::lyt::Pane* func_80142954(nw4r::lyt::Layout* self) { return self->GetRootPane(); }
 extern "C" void func_8014295C(u8* self, u8 val) { self[0x67] = val; }
 extern "C" void func_80142C98(u8* self, u8 val) { self[0x64] = val; }
 void setField64(u8* self, u8 val) { self[0x64] = val; }
@@ -176,10 +176,10 @@ extern "C" u8 func_80143F4C(u8* self) { return self[0x64]; }
 int getField64(u8* self) { return self[0x64]; }
 void* getGlobalA10() { return (void*)cf::CHelpManager::sInstance; }
 int getGlobal0E0() { return (u32)::cf::CfBdat::spBtlBuffListFileData; }
-void MenuUpdate_MarkByte15Ready(void* self) { ((u8*)self)[0x15] = 1; }
+void MenuUpdate_MarkByte15Ready(void* self) { static_cast<cf::CHelpManager*>(self)->mField15 = 1; }
 extern "C" void MenuUpdate_SignalGlobalField64() { if (lbl_eu_80664198) { ((void(*)(void*, u8))setField64)(lbl_eu_80664198, 1); } }
 void* noop_80142D5C(void* self) { return self; }
-void* setVec2(void* self, f32 a, f32 b) { *(f32*)self = a; *(f32*)((u8*)self + 4) = b; return self; }
+void* setVec2(void* self, f32 a, f32 b) { static_cast<nw4r::lyt::Size*>(self)->width = a; static_cast<nw4r::lyt::Size*>(self)->height = b; return self; }
 void setFieldFloat10(void* self, f32 val) { static_cast<nw4r::lyt::AnimTransform*>(self)->SetFrame(val); }
 extern "C" void func_80143AC8(void* self, f32 a, f32 b) { setVec2(self, a, b); }
 extern "C" void func_80143AD4(void* self, f32 val) { setFieldFloat10(self, val); }
@@ -280,19 +280,19 @@ void MenuUpdate_RebindLayout(void* self) {
         h = ((CMenuUpdateTexObj*)tex)->mChain->mDims->mH;
         w = ((CMenuUpdateTexObj*)tex)->mChain->mDims->mW;
 
-        nw4r::lyt::Pane* pane = ((nw4r::lyt::Pane*)getField10((u8*)obj->mLayout))
+        nw4r::lyt::Pane* pane = getField10(obj->mLayout)
                                     ->FindPaneByName("pic_button_q", true);
         if (pane != NULL) {
             nw4r::lyt::Size v(h, w);
             pane->SetSize(v);
         }
-        pane = ((nw4r::lyt::Pane*)getField10((u8*)obj->mLayout))
+        pane = getField10(obj->mLayout)
                    ->FindPaneByName("pic_button_g", true);
         if (pane != NULL) {
             nw4r::lyt::Size v(h, w);
             pane->SetSize(v);
         }
-        pane = ((nw4r::lyt::Pane*)getField10((u8*)obj->mLayout))
+        pane = getField10(obj->mLayout)
                    ->FindPaneByName("pic_button_b", true);
         if (pane != NULL) {
             nw4r::lyt::Size v(h, w);
@@ -308,13 +308,13 @@ void MenuUpdate_RebindLayout(void* self) {
     LayoutSetTextBoxFmtValue(obj->mLayout, "txt_kakunin_g", animName, 0);
     LayoutSetTextBoxFmtValue(obj->mLayout, "txt_kakunin_b", animName, 0);
 
-    paneA = ((nw4r::lyt::Pane*)getField10((u8*)obj->mLayout))
+    paneA = getField10(obj->mLayout)
                                  ->FindPaneByName("nul_kizuna", true);
-    paneB = ((nw4r::lyt::Pane*)getField10((u8*)obj->mLayout))
+    paneB = getField10(obj->mLayout)
                                  ->FindPaneByName("nul_quest", true);
-    paneC = ((nw4r::lyt::Pane*)getField10((u8*)obj->mLayout))
+    paneC = getField10(obj->mLayout)
                                  ->FindPaneByName("nul_gram", true);
-    paneD = ((nw4r::lyt::Pane*)getField10((u8*)obj->mLayout))
+    paneD = getField10(obj->mLayout)
                                  ->FindPaneByName("nul_buf", true);
     setPaneVisible(paneA, 0);
     setPaneVisible(paneB, 0);
@@ -377,16 +377,16 @@ void MenuUpdate_RebindLayout(void* self) {
         // Counter sign selects the countdown vs count-up gauge group; the
         // magnitude picks the number-strip texture bound to the gauge pane.
         if (obj->mCounter < 0) {
-            setPaneVisible(((nw4r::lyt::Pane*)getField10((u8*)obj->mLayout))
+            setPaneVisible(getField10(obj->mLayout)
                               ->FindPaneByName("nul_anim_b", true),
                           1);
-            setPaneVisible(((nw4r::lyt::Pane*)getField10((u8*)obj->mLayout))
+            setPaneVisible(getField10(obj->mLayout)
                               ->FindPaneByName("nul_anim_g", true),
                           0);
-            setPaneVisible(((nw4r::lyt::Pane*)getField10((u8*)obj->mLayout))
+            setPaneVisible(getField10(obj->mLayout)
                               ->FindPaneByName("pic_kiz_b", true),
                           0);
-            setPaneVisible(((nw4r::lyt::Pane*)getField10((u8*)obj->mLayout))
+            setPaneVisible(getField10(obj->mLayout)
                               ->FindPaneByName("pic_rp_b", true),
                           1);
             if (obj->mCounter <= -200) {
@@ -400,16 +400,16 @@ void MenuUpdate_RebindLayout(void* self) {
                 PaneSetTexPaletteByName(obj->mLayout, "pic_rp_b", (TPLPalette*)res);
             }
         } else {
-            setPaneVisible(((nw4r::lyt::Pane*)getField10((u8*)obj->mLayout))
+            setPaneVisible(getField10(obj->mLayout)
                               ->FindPaneByName("nul_anim_b", true),
                           0);
-            setPaneVisible(((nw4r::lyt::Pane*)getField10((u8*)obj->mLayout))
+            setPaneVisible(getField10(obj->mLayout)
                               ->FindPaneByName("nul_anim_g", true),
                           1);
-            setPaneVisible(((nw4r::lyt::Pane*)getField10((u8*)obj->mLayout))
+            setPaneVisible(getField10(obj->mLayout)
                               ->FindPaneByName("pic_kiz_g", true),
                           0);
-            setPaneVisible(((nw4r::lyt::Pane*)getField10((u8*)obj->mLayout))
+            setPaneVisible(getField10(obj->mLayout)
                               ->FindPaneByName("pic_rp_g", true),
                           1);
             if (obj->mCounter >= 500) {
@@ -454,16 +454,16 @@ void MenuUpdate_RebindLayout(void* self) {
         PaneSetVtxColorByName(obj->mLayout, "pic_face00", -1);
 
         if (obj->mCounter < 0) {
-            setPaneVisible(((nw4r::lyt::Pane*)getField10((u8*)obj->mLayout))
+            setPaneVisible(getField10(obj->mLayout)
                               ->FindPaneByName("nul_anim_b", true),
                           1);
-            setPaneVisible(((nw4r::lyt::Pane*)getField10((u8*)obj->mLayout))
+            setPaneVisible(getField10(obj->mLayout)
                               ->FindPaneByName("nul_anim_g", true),
                           0);
-            setPaneVisible(((nw4r::lyt::Pane*)getField10((u8*)obj->mLayout))
+            setPaneVisible(getField10(obj->mLayout)
                               ->FindPaneByName("pic_kiz_b", true),
                           1);
-            setPaneVisible(((nw4r::lyt::Pane*)getField10((u8*)obj->mLayout))
+            setPaneVisible(getField10(obj->mLayout)
                               ->FindPaneByName("pic_rp_b", true),
                           0);
             if (obj->mCounter <= -50) {
@@ -477,16 +477,16 @@ void MenuUpdate_RebindLayout(void* self) {
                 PaneSetTexPaletteByName(obj->mLayout, "pic_kiz_b", (TPLPalette*)res);
             }
         } else {
-            setPaneVisible(((nw4r::lyt::Pane*)getField10((u8*)obj->mLayout))
+            setPaneVisible(getField10(obj->mLayout)
                               ->FindPaneByName("nul_anim_b", true),
                           0);
-            setPaneVisible(((nw4r::lyt::Pane*)getField10((u8*)obj->mLayout))
+            setPaneVisible(getField10(obj->mLayout)
                               ->FindPaneByName("nul_anim_g", true),
                           1);
-            setPaneVisible(((nw4r::lyt::Pane*)getField10((u8*)obj->mLayout))
+            setPaneVisible(getField10(obj->mLayout)
                               ->FindPaneByName("pic_kiz_g", true),
                           1);
-            setPaneVisible(((nw4r::lyt::Pane*)getField10((u8*)obj->mLayout))
+            setPaneVisible(getField10(obj->mLayout)
                               ->FindPaneByName("pic_rp_g", true),
                           0);
             if (obj->mCounter >= 300) {

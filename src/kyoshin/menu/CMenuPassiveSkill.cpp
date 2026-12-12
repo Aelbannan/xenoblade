@@ -38,42 +38,16 @@ void CMenuPassiveSkill::Init() {
     cf::CfGameManager::setPresentationFlag(1);
 
     // --- Re-initialise the background CBgTex via a temporary ---
-    // No cached temp/sub pointers: every access folds to a sp/r31-relative
-    // address so retail's single-saved-register prologue holds.
-    u8 tempBgTex[0x20];
-    __ct__6CBgTexFUc((CBgTex*)tempBgTex, 0);
-
-    __as__17UnkClass_8045F564FRC17UnkClass_8045F564(&mBgTex.mMemRegion, tempBgTex + 0x4);
-    mBgTex.mFileHandle = *(CFileHandle**)(tempBgTex + 0x14);
-    mBgTex.mLayout = *(nw4r::lyt::Layout**)(tempBgTex + 0x18);
-    mBgTex.mLayoutReady = *(bool*)(tempBgTex + 0x1c);
-    mBgTex.mLoaded = *(u8*)(tempBgTex + 0x1d);
-    mBgTex.mPtmMode = *(u8*)(tempBgTex + 0x1e);
-    ((CBgTex*)tempBgTex)->CBgTex::~CBgTex();
+    // Construct a CBgTex temporary and assign it over the embedded widget
+    // (generated assignment copies the body, vtable word skipped).
+    mBgTex = CBgTex(0);
 
     mBgTex.BgTex_Acquire_3C14();
 
     // --- Re-initialise the embedded CTitleAHelp ---
     char* name = BdatTouchStringCell("MNU_passive", "name", 1);
 
-    u8 tempTitle[0x38];
-    __ct__11CTitleAHelpFPcUc((CTitleAHelp*)tempTitle, name, 0x5a);
-
-    __as__17UnkClass_8045F564FRC17UnkClass_8045F564(&mTitleAHelp.unk4, tempTitle + 0x4);
-    mTitleAHelp.mFileHandle = *(CFileHandle**)(tempTitle + 0x14);
-    mTitleAHelp.mArcResourceAccessor =
-        *(nw4r::lyt::ArcResourceAccessor**)(tempTitle + 0x18);
-    mTitleAHelp.mLayout = *(nw4r::lyt::Layout**)(tempTitle + 0x1c);
-    mTitleAHelp.mAnimTrans20 = *(nw4r::lyt::AnimTransform**)(tempTitle + 0x20);
-    mTitleAHelp.mAnimTrans24 = *(nw4r::lyt::AnimTransform**)(tempTitle + 0x24);
-    mTitleAHelp.unk28 = *(u8*)(tempTitle + 0x28);
-    mTitleAHelp.unk2c = *(s32*)(tempTitle + 0x2c);
-    mTitleAHelp.mName = *(char**)(tempTitle + 0x30);
-    mTitleAHelp.unk34 = *(u8*)(tempTitle + 0x34);
-    mTitleAHelp.unk35 = *(u8*)(tempTitle + 0x35);
-    mTitleAHelp.unk36 = *(u8*)(tempTitle + 0x36);
-    mTitleAHelp.unk37 = *(u8*)(tempTitle + 0x37);
-    ((CTitleAHelp*)tempTitle)->CTitleAHelp::~CTitleAHelp();
+    mTitleAHelp = CTitleAHelp(name, 0x5a);
 
     mTitleAHelp.CTitleAHelp_load();
 

@@ -170,8 +170,8 @@ check:
     if (!scnVlWordsNe(b, c)) {
         goto end;
     }
-    u32 cur = *scnVlNodeItem(b);
-    if (cur == *d) {
+    CVirtualLightObj* cur = *scnVlNodeItem(b);
+    if ((u32)cur == *d) {
         goto end;
     }
     goto body;
@@ -185,13 +185,13 @@ void scnVlLoadValue(CScnVirtualLightData* self, CScnVirtualLightValueSrc* src) {
     scnVlSetValue(self, *src->mValue);
 }
 
-u32* scnVlNodeItem(void* self){ return (u32*)((char*)*(void**)self + 8); }
+CVirtualLightObj** scnVlNodeItem(void* self){ return &(*(CScnVirtualLightNode**)self)->mItem; }
 
 void scnVlAdvance(u32* self) { *self = *(u32*)(*(u32**)self); }
 
 // retail: lwz r4,0x4(r4); b scnVlSetValue (r3 passes through). The bl from
 // scnVlInsertItem stays out-of-line (retail calls it).
-void scnVlCopyValue(void* self, void* src) { scnVlSetValue(self, *(u32*)((char*)src + 4)); }
+void scnVlCopyValue(void* self, void* src) { scnVlSetValue(self, (u32)((CScnVirtualLightValueSrc*)src)->mValue); }
 
 // Word-compare helper (retail scnVlWordsNe): returns *a != *b. The bl from
 // scnVlFindNode stays out-of-line (retail calls it).
@@ -546,7 +546,7 @@ int* scnVlCopyInt(int* dst, int* src){
     return dst;
 }
 
-void* scnVlIterItem(void* self){ return (void*)((char*)*(void**)self + 8); }
+void* scnVlIterItem(void* self){ return &(*(CScnVirtualLightNode**)self)->mItem; }
 
 void scnVlIterNext(u32* self) { *self = *(u32*)(*(u32**)self); }
 
@@ -887,7 +887,7 @@ s32 scnVlTestBit0(CScnVirtualLightData* self) {
 
 u32 scnVlGetCount(void* self) { return ((CScnVirtualLightData*)self)->value480; }
 
-void* scnVlSlotAt(void* self, u32 idx){ return (void*)((char*)self + idx * 64); }
+void* scnVlSlotAt(void* self, u32 idx){ CLight* slots = (CLight*)self; return &slots[idx]; }
 
 // Retail scnVlDispatchNode: dispatch a light-environment slot setup on the type
 // of the light object at *scnVlNodeItem(node) (+0x2C). The light's position

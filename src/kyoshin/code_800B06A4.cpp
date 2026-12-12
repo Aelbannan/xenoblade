@@ -676,8 +676,7 @@ void poolInsertBack(FactoryPoolList* self, void* payloadSrc) {
         idx++;
     }
     // Base is re-read after the search (retail reloads mList a third time).
-    void* poolBase = self->mList;
-    FactoryPoolEntry* entry = (FactoryPoolEntry*)poolBase + idx;
+    FactoryPoolEntry* entry = self->mList + idx;
     void** slot = &entry->data;
     if (slot != 0) {
         // reslist setItem wraps its store in try/catch; under C++ exceptions
@@ -835,8 +834,7 @@ void poolInsertFront(FactoryPoolList* self, void* payloadSrc) {
         idx++;
     }
     // Base is re-read after the search (retail reloads mList a third time).
-    void* poolBase = self->mList;
-    FactoryPoolEntry* entry = (FactoryPoolEntry*)poolBase + idx;
+    FactoryPoolEntry* entry = self->mList + idx;
     void** slot = &entry->data;
     if (slot != 0) {
         // reslist setItem wraps its store in try/catch; under C++ exceptions
@@ -1530,7 +1528,7 @@ void* lookupCA0ById(u32 id) {
 // Same singleton pattern as lookupCA0ById, but reads a u16 from
 // this->field_0x45C0 and passes it as the id to CPartsChange_FindActorById.
 extern "C" void* lookupCA0By45C0(void* self) {
-    u16 id = *(u16*)((u8*)self + 0x45C0);
+    u16 id = ((UnkClass_805764CC*)self)->field_0x45C0;
     void* result = NULL;
 
     if (sFactoryMgrInitialized == 0) {
@@ -2057,17 +2055,17 @@ void* call47A8flag0(void* self, void* a1, void* a2, void* a3, void* a4, void* a5
 // us-800ba308 - unlinkNodesByKey: walk the sentinel list at +4 and
 // unlink every node whose +8 field equals *(u32*)arg.
 void unlinkNodesByKey(void* list, void* arg) {
-    u32 sentinel = *(u32*)((u32*)list + 1);
-    u32 next;
-    u32 cur = *(u32*)sentinel;
-    u32 zero = 0;
+    CfReslistNode* sentinel = ((FactoryPoolList*)list)->mStartNodePtr;
+    CfReslistNode* next;
+    CfReslistNode* cur = sentinel->mNext;
+    CfReslistNode* zero = 0;
     while (cur != sentinel) {
-        next = *(u32*)cur;
-        if (*(u32*)(cur + 8) == *(u32*)arg) {
-            u32 prev = *(u32*)(cur + 4);
-            *(u32*)prev = next;
-            *(u32*)(next + 4) = prev;
-            *(u32*)cur = zero;
+        next = cur->mNext;
+        if (cur->mItem == *(void**)arg) {
+            CfReslistNode* prev = cur->mPrev;
+            prev->mNext = next;
+            next->mPrev = prev;
+            cur->mNext = zero;
         }
         cur = next;
     }
@@ -2833,9 +2831,9 @@ loop:
         B7410Node* nSrc = (B7410Node*)tboxIterItem(&cursor);
         IDispB7410* obj = (IDispB7410*)spawnVoiceActor(
             (void*)nSrc->field_14, (void*)(u32)nId->field_18,
-            (u8*)nTag + 4, nVol->field_10);
+            nTag->field_04, nVol->field_10);
         // Retail uses the spawn result without a null guard.
-        obj->unk39((u8*)tboxIterItem(&cursor) + 4);
+        obj->unk39(((B7410Node*)tboxIterItem(&cursor))->field_04);
         obj->unk49(((B7410Node*)tboxIterItem(&cursor))->field_10);
         obj->unk55(lbl_eu_80666A10);
         ((UnkClass_805764CC*)obj)->maskField_6C(0x20000000, 1);
@@ -5160,8 +5158,8 @@ void* copyIterFrom(void* dst, void* src) {
     return dst;
 }
 void tboxIterBegin(void* dst, void* list) {
-    u32* head = *(u32**)((u8*)list + 4);
-    *(u32*)dst = *head;
+    CfReslistNode* head = ((reslist<cf::TboxInfo>*)list)->mStartNodePtr;
+    *(u32*)dst = (u32)head->mNext;
 }
 void* tboxIterItem(void* it) {
     return (void*)(*(u32*)it + 8);
@@ -5206,15 +5204,15 @@ void** sortBufEnd(void* buf) {
     return (void**)(sort->mRecords + sort->mCount);
 }
 u32* sortBufAt(void* it, u32 index) {
-    return (u32*)((u8*)it + index * 4);
+    return &((u32*)it)[index];
 }
 int cmpFloatAt4(const void* a, const void* b) {
     return ((const float*)a)[1] < ((const float*)b)[1];
 }
 int reslistIsBusy(void* self) {
-    u32 head = *(u32*)((u8*)self + 4);
-    u32 next = *(u32*)head;
-    return (head - next) == 0;
+    CfReslistNode* head = ((FactoryPoolList*)self)->mStartNodePtr;
+    CfReslistNode* next = head->mNext;
+    return (u32)head - (u32)next == 0;
 }
 
 void* scaleAboveZero() {

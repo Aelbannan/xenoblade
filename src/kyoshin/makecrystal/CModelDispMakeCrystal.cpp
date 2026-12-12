@@ -1087,17 +1087,11 @@ void MakeCrystal_TrySlots(void* selfp)
 void setCrystalPosEntry(
     void* entries, unsigned short index, short a, short b)
 {
-    struct Entry {
-        char _pad0[4];
-        short x;
-        short y;
-        char _pad8;
-        unsigned char flag;
-    };
-    Entry* entry = (Entry*)((char*)entries + ((unsigned int)index << 3));
-    entry->x = a;
-    entry->y = b;
-    entry->flag = 1;
+    CMCCrystalBoxParam* entry =
+        &((CMCCrystalParamTable*)entries)->mSlots[index];
+    entry->m2 = a;
+    entry->m4 = b;
+    entry->m7 = 1;
 }
 
 // View of the crystal-list head pointer at +0xE1C: active byte at +0,
@@ -1490,7 +1484,7 @@ void MakeCrystal_DispatchTuneInput(CModelDispMakeCrystal* self)
             // Selection key: open the dialog with the help text of the entry
             // under the cursor.
             s32 idx = self->mRow + self->mPage;
-            u16 ev = *(u16*)(self->mEntries + ((u32)((u16)idx << 3)) + 2);
+            u16 ev = ((CMCCrystalParamTable*)self->mEntries)->mSlots[(u16)idx].m0;
             char* s = BdatTouchStringCell(&lbl_eu_805090FC[0x38], &lbl_eu_805090FC[0x42], ev);
             self->mSysWin.switchKindPane(0);
             self->mSysWin.setKindContent(s, 0);
@@ -2141,7 +2135,7 @@ void MakeCrystal_ReadResultInput(CModelDispMakeCrystal* self)
 void MakeCrystal_StateConfirmDone(CModelDispMakeCrystal* self)
 {
     CModelDispMakeCrystalFull* full = reinterpret_cast<CModelDispMakeCrystalFull*>(self);
-    if (reinterpret_cast<CSysWin*>(reinterpret_cast<u8*>(self) + 0xe78)->isActive()) {
+    if (self->mSysWin.isActive()) {
         full->field_BDC = 3;
         if (full->field_2DD1 == 0) {
             full->field_2DD2 = 1;

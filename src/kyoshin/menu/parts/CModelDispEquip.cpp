@@ -19,7 +19,7 @@ extern "C" void ModelDispEquip_StepFadeOut(CModelDispEquip*);
 void ModelDispEquip_StepIdleBuildOrTick(CModelDispEquip*);
 void ModelDispEquip_StepFadeIn(CModelDispEquip*);
 extern "C" void ModelDispEquip_StartFadeOut(CModelDispEquip*);
-void ModelDispEquip_ClearFileSlot(u8* ptr);
+void ModelDispEquip_ClearFileSlot(FileSlot* ptr);
 // (memberized: ModelDispEquip_LoadModelArc -> CModelDispEquip::LoadModelArc; declaration moved into class CModelDispEquip)
 extern "C" void ModelDispEquip_SetActParamParent(void* self, u32 val);
 void ModelDispEquip_TeardownHolder(CModelDispEquip*, CActParamHolder*);
@@ -42,7 +42,7 @@ CModelDispEquip::CModelDispEquip(u32 somePtr, s32 equipSlot)
     state21 = 1;
     FileSlot* slot = &this->fileSlots[0];
     do {
-        ModelDispEquip_ClearFileSlot(reinterpret_cast<u8*>(slot));
+        ModelDispEquip_ClearFileSlot(slot);
         slot++;
     } while (slot < &this->fileSlots[9]);
     modelFileHandle = 0;
@@ -69,7 +69,7 @@ CModelDispEquip::CModelDispEquip(u32 somePtr, s32 equipSlot)
     // (lwz/stw x2 + lbz/stb), not as one struct assignment.
     FileSlot tmp;
     for (u8 j = 0; j < 9; j++) {
-        ModelDispEquip_ClearFileSlot(reinterpret_cast<u8*>(&tmp));
+        ModelDispEquip_ClearFileSlot(&tmp);
         this->fileSlots[j].handle = tmp.handle;
         this->fileSlots[j].data = tmp.data;
         this->fileSlots[j].flag = tmp.flag;
@@ -79,10 +79,10 @@ CModelDispEquip::CModelDispEquip(u32 somePtr, s32 equipSlot)
 // ============================================================
 // us-802013cc | ModelDispEquip_ClearFileSlot
 // ============================================================
-void ModelDispEquip_ClearFileSlot(u8* ptr) {
-    *(u32*)ptr = 0;
-    *(u32*)(ptr + 4) = 0;
-    *(u8*)(ptr + 8) = 0;
+void ModelDispEquip_ClearFileSlot(FileSlot* ptr) {
+    ptr->handle = 0;
+    ptr->data = 0;
+    ptr->flag = 0;
 }
 
 // ============================================================

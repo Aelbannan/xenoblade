@@ -141,11 +141,17 @@ CMdlDynamics::CMdlDynamics() {
     buf18.field_0xC = -1;
 }
 
+// Model resource root; the ResMdl data word used for node lookups sits at 0x146C.
+struct MdlResRoot {
+    u8 field_0x0[0x146C];
+    u32 field_0x146C;
+};
+
 CMdlDynamics::~CMdlDynamics() {}
 
 // MdlDyn_GetResMdlData (inline getter at 0x804E9FC8) defined once - all harness stubs
 // mapping to the same symbol reference it rather than redefining.
-u32 MdlDyn_GetResMdlData(u8* self) { return *(u32*)((u8*)self + 0x146c); }
+u32 MdlDyn_GetResMdlData(u8* self) { return ((MdlResRoot*)self)->field_0x146C; }
 
 // (mapped to MdlDyn_GetResMdlData above)
 
@@ -214,11 +220,6 @@ u32 MdlDyn_GetListBase(u8* self) { return (u32)((CMdlDynBuffer*)self)->field_0x0
 
 void* MdlDyn_GetListEnd(u8* self) { return (char*)*(void**)self + (*(u32*)((u8*)self + 4) << 2); }
 
-// Model resource root; the ResMdl data word used for node lookups sits at 0x146C.
-struct MdlResRoot {
-    u8 field_0x0[0x146C];
-    u32 field_0x146C;
-};
 
 // Sub-object reachable from the holder's field_0x0 (getters below).
 struct CMdlDynSub {
@@ -826,7 +827,7 @@ u8* MdlDyn_FindDictEntry(const CMdlDynHolder* self, const char* name) {
         nw4r::db::Panic(lbl_eu_80530D18, 0x57, lbl_eu_80530CFC, lbl_eu_80530CF0,
                         lbl_eu_80663CC0);
     }
-    u8* pDic = (u8*)self->field_0x0 + 4;
+    u8* pDic = (u8*)&self->field_0x0->field_0x4;
     nw4r::g3d::ResDic dic(pDic);
     if (((u32)pDic & 3) != 0) {
         nw4r::db::Panic(lbl_eu_80530F08, 0x54, lbl_eu_80530EE0);
@@ -897,14 +898,14 @@ u32 MdlDyn_GetEntryCount(const CMdlDynHolder* self) {
 void MdlDyn_StoreDictHolder(u8* self, const void* src) { *(u32*)self = *(const u32*)src; }
 
 void MdlDyn_ClearElemBuffers(u8* self) {
-    u8* s = (u8*)self;
-    *(u32*)(s + 0x8C) = 0;
-    *(u32*)(s + 0x90) = 0;
-    *(u32*)(s + 0x94) = 0;
-    *(u32*)(s + 0x9C) = -1;
-    *(u32*)(s + 0xA0) = 0;
-    *(u32*)(s + 0xA4) = 0;
-    *(u32*)(s + 0xAC) = -1;
+    CMdlDynElem* e = (CMdlDynElem*)self;
+    e->field_0x8C = 0;
+    e->buf90.field_0x0 = 0;
+    e->buf90.field_0x4 = 0;
+    e->buf90.field_0xC = -1;
+    e->bufA0.field_0x0 = 0;
+    e->bufA0.field_0x4 = 0;
+    e->bufA0.field_0xC = -1;
 }
 
 void MdlDyn_StoreEntryPtr(u8* self, const void* src) { *(u32*)self = *(const u32*)src; }
@@ -975,32 +976,37 @@ void MdlDyn_AppendElem(CMdlDynList* self, const CMdlDynElemRaw* src) {
 
 // Returns a pointer to element idx of a 0x98-byte-stride array stored at self+0.
 u8* MdlDyn_GetAnchorElem(u8* self, u32 idx) {
-    return *(u8**)self + idx * 0x98;
+    CMdlDynElem98* base = *(CMdlDynElem98**)self;
+    return (u8*)&base[idx];
 }
 
 u32 MdlDyn_GetAnchorCount(u8* self) { return ((CMdlDynBuffer*)self)->field_0x4; }
 
 // Returns a pointer to element idx of a 0xB0-byte-stride array stored at self+0.
 u8* MdlDyn_GetDynElem(u8* self, u32 idx) {
-    return *(u8**)self + idx * 0xB0;
+    CMdlDynList* list = (CMdlDynList*)self;
+    return (u8*)&list->field_0x0[idx];
 }
 
 u32 MdlDyn_InitIdBuffer(u8* self, u32 a, u32 b) {
-    *(u32*)((u8*)self + 0) = a;
-    *(u32*)((u8*)self + 4) = 0;
-    *(u32*)((u8*)self + 8) = b;
+    CMdlDynBuffer* buf = (CMdlDynBuffer*)self;
+    buf->field_0x0 = (u8*)a;
+    buf->field_0x4 = 0;
+    buf->field_0x8 = b;
     return b << 2;
 }
 
 void MdlDyn_AppendWord(u8* self, const void* src) {
     CMdlDynBuffer* buf = (CMdlDynBuffer*)self;
-    ((u32*)buf->field_0x0)[buf->field_0x4++] = *(const u32*)src;
+    u32* words = (u32*)buf->field_0x0;
+    words[buf->field_0x4++] = *(const u32*)src;
 }
 
 u32 MdlDyn_InitLinkBuffer(u8* self, u32 a, u32 b) {
-    *(u32*)((u8*)self + 0) = a;
-    *(u32*)((u8*)self + 4) = 0;
-    *(u32*)((u8*)self + 8) = b;
+    CMdlDynBuffer* buf = (CMdlDynBuffer*)self;
+    buf->field_0x0 = (u8*)a;
+    buf->field_0x4 = 0;
+    buf->field_0x8 = b;
     return b * 12;
 }
 
@@ -1540,15 +1546,17 @@ void MdlDyn_FetchVec3(u8* self, void* out) {
     c = m->_23;
     b = m->_13;
     a = m->_03;
-    *(float*)((u8*)out + 0) = a;
-    *(float*)((u8*)out + 4) = b;
-    *(float*)((u8*)out + 8) = c;
+    nw4r::math::VEC3* vec = (nw4r::math::VEC3*)out;
+    vec->x = a;
+    vec->y = b;
+    vec->z = c;
 }
 
 void MdlDyn_SetVec3(u8* self, float a, float b, float c) {
-    *(float*)((u8*)self + 0) = a;
-    *(float*)((u8*)self + 4) = b;
-    *(float*)((u8*)self + 8) = c;
+    nw4r::math::VEC3* vec = (nw4r::math::VEC3*)self;
+    vec->x = a;
+    vec->y = b;
+    vec->z = c;
 }
 
 void MdlDyn_CopyVec3(u8* self, const void* src) {

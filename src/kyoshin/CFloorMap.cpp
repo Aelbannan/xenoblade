@@ -323,12 +323,10 @@ void FloorMap_CursorUp(void* self) {
     nw4r::lyt::Pane* scalePane =
         cur->mData->GetRootPane()->FindPaneByName("nul_proportion", 1);
     apos.x = apos.x * scalePane->GetScale().x;
-
-    // Word-wise copy so MWCC keeps the retail integer-register copy instead
-    // of forwarding apos into the inlined SetTranslate (FloorMap_SetCursorState idiom).
     ((u32*)&dest)[0] = ((u32*)&apos)[0];
     ((u32*)&dest)[1] = ((u32*)&apos)[1];
     ((u32*)&dest)[2] = ((u32*)&apos)[2];
+
     if (cur->mLandCur.mpLayout) {
         nw4r::lyt::Layout* target = cur->mLandCur.mpLayout;
         target->GetRootPane()->SetTranslate(dest);
@@ -341,7 +339,7 @@ void FloorMap_CursorUp(void* self) {
 // pages and resetting to the first row once the last visible row is passed.
 void FloorMap_CursorDown(void* self) {
     CFloorMapCursor* cur = (CFloorMapCursor*)self;
-    u8 count = *(u8*)((u8*)self + cur->field_09 * 0x30C + 0x318);
+    u8 count = cur->mEntries[cur->field_09].mRowCount;
     if (count >= 5) {
         cur->field_0A = cur->field_0A + 1;
         if ((s8)cur->field_0A >= 5) {
@@ -395,7 +393,7 @@ void FloorMap_CursorDown(void* self) {
 void FloorMap_CursorPageDown(void* self) {
     CFloorMapCursor* cur = (CFloorMapCursor*)self;
     CFloorMapFloorEntry* entries = cur->mEntries;
-    u8 count = *(u8*)((u8*)self + cur->field_09 * 0x30C + 0x318);
+    u8 count = cur->mEntries[cur->field_09].mRowCount;
     if (count >= 5) {
         // Page down by one row; wrap to the next page once the row index
         // passes the last visible row on this page.
@@ -430,8 +428,6 @@ void FloorMap_CursorPageDown(void* self) {
         cur->mData->GetRootPane()->FindPaneByName("nul_proportion", 1);
     pos.x = pos.x * scalePane->GetScale().x;
 
-    // Word-wise copy so MWCC keeps the retail integer-register copy instead
-    // of forwarding pos into the inlined SetTranslate (FloorMap_SetCursorState idiom).
     ((u32*)&dest)[0] = ((u32*)&pos)[0];
     ((u32*)&dest)[1] = ((u32*)&pos)[1];
     ((u32*)&dest)[2] = ((u32*)&pos)[2];
@@ -498,8 +494,6 @@ void FloorMap_SetCursorState(void* self, u16 val) {
                 cur->mData->GetRootPane()->FindPaneByName("nul_proportion", 1);
             pos.x = scalePane->GetScale().x * pos.x;
 
-            // Word-wise copy so MWCC keeps the retail integer-register copy
-            // instead of forwarding pos into the inlined SetTranslate.
             ((u32*)&dest)[0] = ((u32*)&pos)[0];
             ((u32*)&dest)[1] = ((u32*)&pos)[1];
             ((u32*)&dest)[2] = ((u32*)&pos)[2];
@@ -4160,7 +4154,7 @@ u8 FloorMap_FindFloorRow(void*) {
         }
     } else {
         if (spFloorDataTable != 0) {
-            u16 rowId = ((u16*)&sMapIdToBdatRow)[curMap];
+            u16 rowId = sMapIdToBdatRow[curMap];
             if (rowId != 0) {
                 ml::CVec3 pos;
                 ml::CVec3 tmp;

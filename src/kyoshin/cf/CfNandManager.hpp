@@ -205,9 +205,9 @@ extern u8 gCfNandFileEventPending;
 // and by NandFileEvent's file-event handling.
 extern u16 gNandEventStatus;
 // NAND resource teardown globals (.sbss) cleared by NandTeardown.
-extern void* gpCfNandCaptureBuf;  // heap buffer freed via MemManager::deallocate
+extern u8* gpCfNandCaptureBuf;  // heap buffer freed via MemManager::deallocate
 
-extern void* gpCfNandCaptureBufTail;
+extern u8* gpCfNandCaptureBufTail;
 
 extern u16 gCfNandCaptureState;   // u16 counter cleared on teardown
 

@@ -136,7 +136,7 @@ extern "C" u32 scnVlWordsNe(const u32* a, const u32* b);
 // a node to its successor, scnVlCopyWord copies one word. Declared here so
 // scnVlFindNode (defined before them in the TU) can call them with flat
 // relocs.
-u32* scnVlNodeItem(void* self);
+class CVirtualLightObj; CVirtualLightObj** scnVlNodeItem(void* self);
 void scnVlAdvance(u32* self);
 int* scnVlCopyWord(int* dst, int* src);  // returns dst (retail keeps r3)
 

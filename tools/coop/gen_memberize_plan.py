@@ -59,8 +59,12 @@ def _load_target_index() -> dict[str, tuple[str, str, int]]:
 
 def _paired_header(src: str, includers: dict[str, int]) -> tuple[str | None, str | None, int]:
     stem = src.rsplit(".", 1)[0]
+    cands = [stem, stem.replace("src/", "include/", 1)]
+    if stem.startswith("libs/monolib/src/"):
+        cands.append(stem.replace("libs/monolib/src/", "libs/monolib/include/monolib/", 1))
     for ext in (".hpp", ".h"):
-        for cand in (stem + ext, stem.replace("src/", "include/", 1) + ext):
+        for base in cands:
+            cand = base + ext
             p = ROOT / cand
             if p.is_file():
                 n = includers.get(cand, 0)

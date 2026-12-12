@@ -939,7 +939,7 @@ void mpfsys::UnkClass_80471EC8::updateLayers() {
             rec, 1.0f);
         rec++;
     }
-    rec = (MpfsysLayerRec*)((u8*)this + 0x1680);
+    rec = &mLayers[32];
     for (int i = 0x20; i < 0x40; i++) {
         simulateLayer(
             rec, 0.4f);

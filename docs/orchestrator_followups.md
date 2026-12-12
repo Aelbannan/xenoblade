@@ -52,6 +52,8 @@ Reviewers append here; the orchestrator never edits source for these.
 - (W10 planner) nw4r g3d_state: sViewMtxPtrs/sViewNrmMtx are char blobs + reinterpret_cast; reconstruct the typed G3DState statics (.bss) per the ogws shape.
 - (WUNIT1 planner) CMenuMapSelectSC MapSelectSCHandleInput (98.7%, 9 structural): every diff is a CFloorMap getter called on self+0xC0 whose result retail tests with `cmpi r3,0` (int return). Decomp has u8 (`rlwinm.`). Retype the getter (GetField208*/CheckRowVisited family in CFloorMap.hpp/.cpp) to int with evidence. callee-signature prestep; it should finish the unit.
 
+- (WP1 planner) `tools/coop/gen_ptr_arith_plan.py` reports "0 TUs" for every paired header (it calls `pack.header_includers()`, which does not exist, so `includers` is `{}`). As a result, hub headers (CScn ~84 direct TUs, CBattleState, CActorParam, CUICfManager …) are labelled "non-hub, may be edited". Fix it to use pack's `owned_files` counts, then regenerate `ptr_arith_plan.json` (`gen_memberize_plan.py:77` has the same bug) before the next S2/S3 wave.
+
 ## Tasks parked from earlier waves
 - NW4HBM-LINKLIST-INIT, CAMMAN-VIEWFALLOFF, OPEN-CFTFILE-FMTSTR.
 - CtrlPc: regain after the approved revert (faithful 17 -> 26).
@@ -2157,3 +2159,12 @@ virtual calls. They are not hand-placed free functions.
 - WC2 review (2026-12-12): `faithful.py` `view_struct` regex (`\w*View\s*\*`) false-positives on the real
   monolib class `CView*` (WC2-54 typed `CView::getCurrentView()`'s result as `CView*`, +1). Exempt real
   class names (at least `CView`, `CViewFrame`) from the pattern; until then land such hits with an `--allow`.
+
+- WP1 review (2026-12-12): the S3 ptr_arith auto-screen dropped 6 DONE rows (WP1-01 CfCam 24 sites, -15, -25,
+  -38, -51, -56) because offset_cast/smell:ptr_arith/smell:deref_arith did not move, although their diffs
+  remove real byte-offset casts (e.g. WP1-25 `((u32*)memStat)[1] = …` on a local double array → scalar
+  doubles). Check the smell counters for blind spots: cast-subscript on local arrays, `(T*)((u8*)b+off)`
+  inside small helpers. Then re-run those rows.
+- WP1 review: nw4r `PackedFont` is declared only inside `libs/nw4r/src/ut/ut_PackedFont.cpp`. Add a real
+  `nw4r/ut/ut_PackedFont.h` (the retail lineage has one) so consumers (CDeviceFontInfoExt `_1C`) can embed
+  `PackedFont mFont` without a mirror. This blocks WP1-59.

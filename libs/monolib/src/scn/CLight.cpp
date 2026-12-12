@@ -6,22 +6,20 @@ using namespace ml;
 
 
 CLight::CLight(){
-    u8* self = (u8*)this;
-    void* lp = nullptr;
-    *(float*)(self + 0x04) = 0.0f;
-    *(float*)(self + 0x08) = 0.0f;
-    *(float*)(self + 0x0C) = 0.0f;
-    *(float*)(self + 0x10) = 0.5f;
-    *(float*)(self + 0x14) = 0.5f;
-    *(float*)(self + 0x18) = 0.5f;
-    *(float*)(self + 0x1C) = 1.0f;
-    *(float*)(self + 0x20) = 0.0f;
-    *(float*)(self + 0x24) = 0.0f;
-    *(float*)(self + 0x28) = 1.0f;
-    *(u32*)(self + 0x2C) = (u32)lp;
-    *(u32*)(self + 0x34) = (u32)lp;
-    *(float*)(self + 0x38) = 1.0f;
-    *(float*)(self + 0x3C) = 10000.0f;
+    mPos.x = 0.0f;
+    mPos.y = 0.0f;
+    mPos.z = 0.0f;
+    mColor.r = 0.5f;
+    mColor.g = 0.5f;
+    mColor.b = 0.5f;
+    mColor.a = 1.0f;
+    mDir.x = 0.0f;
+    mDir.y = 0.0f;
+    mDir.z = 1.0f;
+    mpLightObj = nullptr;
+    unk34 = 0;
+    mIntensity = 1.0f;
+    unk3C = 10000.0f;
     this->unk30 = (u32)this->mpLightObj | 0xF;
 }
 

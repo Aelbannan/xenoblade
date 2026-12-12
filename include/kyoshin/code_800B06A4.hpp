@@ -39,11 +39,11 @@ struct CfReslistNode {
 // Mirror of the reslist<cf::IFactoryEvent*> pool list (0x20 bytes) walked by
 // the flattened dtors (__dt__800B151C/__dt__800B18CC) and the pool-insert
 // helpers (poolInsertBack/poolInsertFront).
-struct FactoryPoolList {
+struct FactoryPoolEntry; struct FactoryPoolList {
     void* mVtable;                // 0x00
     CfReslistNode* mStartNodePtr; // 0x04 inline sentinel node
     CfReslistNode mStartNode;     // 0x08 (0xc bytes)
-    void* mList;                  // 0x14 pool array base
+    FactoryPoolEntry* mList; // 0x14 pool array base
     u32 mCapacity;                // 0x18 entry count
     u8 field_0x1C;                // 0x1C owns-pool-array flag
 };
@@ -909,8 +909,8 @@ public:
     u16 _pad_D0C;       // 0xD0C..0xD0D
     u16 field_0xD0E;    // 0xD0E
     u16 field_0xD10;    // 0xD10
-    u8 _pad_D12_to_15EF[0x15F0 - 0xD12];   // 0xD12 .. 0x15F0
-    u32 field_0x15F0;   // exactly 0x15F0
+    u8 _pad_D12_to_15EF[0x15F0 - 0xD12]; u32 field_0x15F0; u8 _pad_15F4_to_45BF[0x45C0 - 0x15F4]; u16 field_0x45C0; // field_0x15F0 exactly 0x15F0; 0x45C0 id word (get_u16_45C0); name-guess: offset-named
+    // (packed on the line above to keep includer line numbers stable)
 };
 
 // --- triggerObjsByType support: circular object-list iteration ---
@@ -2080,7 +2080,7 @@ struct B8D5CObj {
 // TboxInfo reslist payload view used while spawning voice objects.
 struct B7410Node {
     u32 field_00;          // +0x00 occupied guard (0 == free to spawn)
-    u8 _pad04[0x10 - 0x04];
+    u8 field_04[0x10 - 0x04]; // +0x04 sub-record passed to spawnVoiceActor/obj->unk39
     float field_10;        // +0x10 volume/position float
     u32 field_14;          // +0x14 resource tag
     u16 field_18;          // +0x18 id argument

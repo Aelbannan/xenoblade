@@ -42,8 +42,8 @@ unsigned short gNandTeardownFlag;
 unsigned short gCfNandRestoredEventFlag;
 unsigned short gNandSbssGap64776;
 unsigned int gNandDirEntryCount; // name-guess: nand.readdir entry count; no retail name at 0x80664778
-void* gpCfNandCaptureBuf;
-void* gpCfNandCaptureBufTail;
+u8* gpCfNandCaptureBuf;
+u8* gpCfNandCaptureBufTail;
 unsigned int gNandSbssPad64780;
 
 #pragma section code_type ".text" ".text"
@@ -896,22 +896,22 @@ bool cf::CfNandManager::handleFileEvent(CEventFile* event) {
 // over the same 0x9C80-byte payload.
 void NandVerifyBlk(void* self, u16 type, u8* ok, s32* result) {
     if (*ok != 0) {
-        u8* block = (u8*)((cf::CfNandManager*)self)->mPending.mPayload;
-        u32 magic = *(u32*)block;
+        CfNandSaveBlock* block = (CfNandSaveBlock*)((cf::CfNandManager*)self)->mPending.mPayload;
+        u32 magic = block->magic;
         if (magic == 0x444D4D59) {
             *ok = 0;
             *result = 0;
         } else {
-            u32 version = *(u32*)(block + 0xC);
+            u32 version = block->field_0C;
             if (version == 0x70002) {
-                u16 crc = OSCalcCRC16(block + 0x20, 0x9C80);
-                if (crc != *(u32*)(block + 0x1C)) {
+                u16 crc = OSCalcCRC16(block->data, 0x9C80);
+                if (crc != block->field_1C) {
                     *ok = 0;
                     *result = 3;
                 }
             } else if (version == 0x70001) {
-                u16 crc = mtl::MemManager::calculateCrc(block + 0x20, 0x9C80);
-                if (crc != *(u32*)(block + 0x1C)) {
+                u16 crc = mtl::MemManager::calculateCrc(block->data, 0x9C80);
+                if (crc != block->field_1C) {
                     *ok = 0;
                     *result = 3;
                 }
@@ -1432,7 +1432,7 @@ void NandDownsample(void* self) {
     double scale = (lbl_eu_806686F8 + 1.0) / (lbl_eu_80668700 + 1.0);
     double xOffset = lbl_eu_806686E8 + scale;
     double yOffset = -lbl_eu_806686E8 + scale;
-    u8* out = (u8*)gpCfNandCaptureBuf;
+    u8* out = gpCfNandCaptureBuf;
     for (u32 y = 0; y < 0x74; y++) {
         u8* row = out + (u32)(y * yOffset) * 0xA4;
         for (u32 x = 0; x < 0xA4; x++) {
@@ -1450,8 +1450,8 @@ void NandAllocBufs() {
         u16 width = CDeviceVI::getRenderModeObj()->fbWidth;
         u32 size2 = GXGetTexBufferSize(width, height, (GXTexFmt)6, (GXBool)0, (GXBool)0);
         u32 handle = mtl::MemManager::getHandleMEM2();
-        gpCfNandCaptureBuf = mtl::MemManager::allocate_tail(handle, size1 + size2, 0x20);
-        gpCfNandCaptureBufTail = (u8*)gpCfNandCaptureBuf + size1;
+        gpCfNandCaptureBuf = (u8*)mtl::MemManager::allocate_tail(handle, size1 + size2, 0x20);
+        gpCfNandCaptureBufTail = gpCfNandCaptureBuf + size1;
     }
     gCfNandCaptureState = 1;
     ::CScn* scn = (::CScn*)CfRes_getD80Flag();

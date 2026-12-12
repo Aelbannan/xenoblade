@@ -1070,11 +1070,11 @@ void initMCGetItemBoxList(CMCGetItemBox* self, u16 arg, void* unk, u8 byte) {
     // Retail reloads the layout/root pane before every FindPaneByName call
     // (no root local), keeping pressure at 3 callee-saved registers.
     if (arg == 9) {
-        setPaneVisible((*(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10))->FindPaneByName("nul_bxbc_c", true), 0);
-        setPaneVisible((*(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10))->FindPaneByName("nul_bxbc_s", true), 1);
+        setPaneVisible(self->layout40->GetRootPane()->FindPaneByName("nul_bxbc_c", true), 0);
+        setPaneVisible(self->layout40->GetRootPane()->FindPaneByName("nul_bxbc_s", true), 1);
     } else {
-        setPaneVisible((*(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10))->FindPaneByName("nul_bxbc_c", true), 1);
-        setPaneVisible((*(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10))->FindPaneByName("nul_bxbc_s", true), 0);
+        setPaneVisible(self->layout40->GetRootPane()->FindPaneByName("nul_bxbc_c", true), 1);
+        setPaneVisible(self->layout40->GetRootPane()->FindPaneByName("nul_bxbc_s", true), 0);
     }
     refreshMCGetItemBoxSlots(self);
     refreshMCGetItemBoxTexts(self);
@@ -1145,17 +1145,17 @@ void moveMCGetItemBoxCursor(CMCGetItemBox* self) {
     nw4r::lyt::Pane* p2;
     s8 page = (s8)self->field_301;
     if (page == -1) {
-        p1 = (*(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10))->FindPaneByName("nul_button00", true);
-        p2 = (*(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10))->FindPaneByName("nul_proportion", true);
-        ScalePaneWorldPos(&posIf, p1, p2, *(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10));
+        p1 = self->layout40->GetRootPane()->FindPaneByName("nul_button00", true);
+        p2 = self->layout40->GetRootPane()->FindPaneByName("nul_proportion", true);
+        ScalePaneWorldPos(&posIf, p1, p2, self->layout40->GetRootPane());
         self->subObj_88.setRootPaneTranslate(&posIf);
         self->subObj_88.SetVisible(1);
         self->subObj_58.SetVisible(0);
     } else {
         sprintf(nameBuf, "pic_icon%02d", (int)(s8)self->field_300 + (int)page * 10 + 1);
-        p1 = (*(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10))->FindPaneByName(nameBuf, true);
-        p2 = (*(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10))->FindPaneByName("nul_proportion", true);
-        ScalePaneWorldPos(&posElse, p1, p2, *(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10));
+        p1 = self->layout40->GetRootPane()->FindPaneByName(nameBuf, true);
+        p2 = self->layout40->GetRootPane()->FindPaneByName("nul_proportion", true);
+        ScalePaneWorldPos(&posElse, p1, p2, self->layout40->GetRootPane());
         self->subObj_58.setRootPaneTranslate(&posElse);
         self->subObj_88.SetVisible(0);
         self->subObj_58.SetVisible(1);

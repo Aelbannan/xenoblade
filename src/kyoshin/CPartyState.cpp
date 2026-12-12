@@ -150,15 +150,15 @@ int CPartyState::isPartyHighlightSet() {
 }
 
 void func_801FD594(void* self) {
-    *(s8*)((u8*)self + 0x4D) = -1;
+    ((CPartyState*)self)->field_0x4D = -1;
     refreshPartyCursor((CPartyState*)self);
     playUISound(6);
 }
 
-extern "C" int func_801FD5C4(void* self) {
-    s8 a = (s8)((u8*)self)[0x4D];
+extern "C" int func_801FD5C4(CPartyState* self) {
+    s8 a = self->field_0x4D;
     if (a < 0) return 0;
-    s8 b = (s8)((u8*)self)[0x4C];
+    s8 b = (s8)self->field_0x4C;
     return (a - b) != 0 ? 1 : 2;
 }
 

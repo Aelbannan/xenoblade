@@ -918,7 +918,7 @@ extern "C" void* SchedItem_AllocPool(u32 size, s32 count) {
         off += 0x58;
         i++;
     }
-    return (u8*)aligned + count * 0x58;
+    return (CScheduleItem*)aligned + count;
 }
 
 // Entry-blob resolver for allocated schedule items (retail symbol
@@ -1018,7 +1018,7 @@ extern "C" void* SchedFx_AllocPool(u32 size, s32 count) {
         off += 0x22c;
         i++;
     }
-    return (u8*)aligned + count * 0x22c;
+    return (CEffectObject*)aligned + count;
 }
 
 // Claim a free effect object from the pool ring for the given init args:
@@ -2074,8 +2074,9 @@ extern "C" void SchedAnim_AdvanceScale4(CSchedAnimItem* item, CEntryElem* entrie
     if (rate < 0.0f) {
         return;
     }
-    CEVec4LerpPS(&item->mField0C, (u8*)ret + 4,
-                  (u8*)ret + (item->mField06 - item->mField05) * 0x14 + 4,
+    CEntryWide4Elem* wide = (CEntryWide4Elem*)ret;
+    CEVec4LerpPS(&item->mField0C, &wide->mVec,
+                  &wide[item->mField06 - item->mField05].mVec,
                   rate);
     // deviate bit 5: x/y
     u8 devXY = 0;

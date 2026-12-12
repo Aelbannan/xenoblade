@@ -15,6 +15,7 @@
 #include "libs/monolib/src/scn/CScnEnvLgtCtrl.hpp"  // real CScnEnvLgtCtrlListItem owner (v25/v31/v32/v33/v35)
 #include "kyoshin/cf/CTaskCulling.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
+#include "monolib/scn/CScnItemCamera.hpp"  // Scn_HasCamItem result (mTransform.mLocalMat)
 
 // (Local CResLookup deleted: uses real cf::IResInfo in kyoshin/cf/IResInfo.hpp.)
 // (Local CScnEnvLgtCtrlListItem deleted: uses real owner in
@@ -105,9 +106,10 @@ extern "C" void* Scn_HasCamItem(void*, void*);
 // When the +0x6C bit-15 flag is set, refresh the region pairing through the
 // shared scene-view globals and re-bind the +0xF0 sub-object's +0x9C offset.
 void CfObjectMap_refreshRegion(void* self) {
-    if (*(u32*)((u8*)self + 0x6C) & 0x8000) {
+    cf::CfObjectMap* map = (cf::CfObjectMap*)self;
+    if (map->field_0x6C & 0x8000) {
         void* r = Scn_HasCamItem((void*)gmScene, (void*)gmCurrentView);
-        checkMpfFlags__17UnkClass_8047BB54Fv((u8*)self + 0xF0, (u8*)r + 0x9C);
+        checkMpfFlags__17UnkClass_8047BB54Fv(&map->field_0xF0, &((CScnItemCamera*)r)->mTransform.mLocalMat);
     }
 }
 

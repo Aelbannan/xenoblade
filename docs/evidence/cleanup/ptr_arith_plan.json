@@ -14,65 +14,10 @@
  ],
  "hub_includer_threshold": 3,
  "max_hits_per_task": 25,
- "total_functions": 113,
- "total_units": 113,
- "total_actionable_sites": 564,
+ "total_functions": 105,
+ "total_units": 105,
+ "total_actionable_sites": 455,
  "functions": [
-  {
-   "unit": "monolib/src/scn/CMdlDynamics",
-   "source_path": "libs/monolib/src/scn/CMdlDynamics.cpp",
-   "header_path": null,
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__12CMdlDynamicsFv",
-   "size": 52,
-   "pct": 100.0,
-   "root_cause": "cleanup_ptr_arith",
-   "group_key": "cleanup::cleanup_ptr_arith::monolib/src/scn/CMdlDynamics",
-   "summary": "Clean up 25/33 accepted raw pointer-arithmetic site(s) in `monolib/src/scn/CMdlDynamics` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "offset_cast",
-    "smell:ptr_arith",
-    "smell:deref_arith"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/scn/CMdlDynamics --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 33,
-   "capped_hits": 25,
-   "capped": true,
-   "evidence": [
-    "[ptr_arith:cast_byte_offset_deref] `libs/monolib/src/scn/CMdlDynamics.cpp:148` in `CMdlDynamics::~CMdlDynamics`: `u32 MdlDyn_GetResMdlData(u8* self) { return *(u32*)((u8*)self + 0x146c); }`",
-    "[ptr_arith:cast_byte_ptr_arith] `libs/monolib/src/scn/CMdlDynamics.cpp:829` in `MdlDyn_FindDictEntry`: `u8* pDic = (u8*)self->field_0x0 + 4;`",
-    "[ptr_arith:cast_byte_ptr_arith] `libs/monolib/src/scn/CMdlDynamics.cpp:860` in `MdlDyn_GetEntryDataUnchecked`: `return (u8*)sub + off;`",
-    "[ptr_arith:cast_byte_ptr_arith] `libs/monolib/src/scn/CMdlDynamics.cpp:883` in `MdlDyn_GetEntryData`: `return (u8*)sub + off;`",
-    "[ptr_arith:ptr_offset_deref] `libs/monolib/src/scn/CMdlDynamics.cpp:901` in `MdlDyn_ClearElemBuffers`: `*(u32*)(s + 0x8C) = 0;`",
-    "[ptr_arith:ptr_offset_deref] `libs/monolib/src/scn/CMdlDynamics.cpp:902` in `MdlDyn_ClearElemBuffers`: `*(u32*)(s + 0x90) = 0;`",
-    "[ptr_arith:ptr_offset_deref] `libs/monolib/src/scn/CMdlDynamics.cpp:903` in `MdlDyn_ClearElemBuffers`: `*(u32*)(s + 0x94) = 0;`",
-    "[ptr_arith:ptr_offset_deref] `libs/monolib/src/scn/CMdlDynamics.cpp:904` in `MdlDyn_ClearElemBuffers`: `*(u32*)(s + 0x9C) = -1;`",
-    "[ptr_arith:ptr_offset_deref] `libs/monolib/src/scn/CMdlDynamics.cpp:905` in `MdlDyn_ClearElemBuffers`: `*(u32*)(s + 0xA0) = 0;`",
-    "[ptr_arith:ptr_offset_deref] `libs/monolib/src/scn/CMdlDynamics.cpp:906` in `MdlDyn_ClearElemBuffers`: `*(u32*)(s + 0xA4) = 0;`",
-    "[ptr_arith:ptr_offset_deref] `libs/monolib/src/scn/CMdlDynamics.cpp:907` in `MdlDyn_ClearElemBuffers`: `*(u32*)(s + 0xAC) = -1;`",
-    "[ptr_arith:cast_byte_ptr_arith] `libs/monolib/src/scn/CMdlDynamics.cpp:978` in `MdlDyn_GetAnchorElem`: `return *(u8**)self + idx * 0x98;`",
-    "[ptr_arith:cast_byte_ptr_arith] `libs/monolib/src/scn/CMdlDynamics.cpp:985` in `MdlDyn_GetDynElem`: `return *(u8**)self + idx * 0xB0;`",
-    "[ptr_arith:cast_byte_offset_deref] `libs/monolib/src/scn/CMdlDynamics.cpp:989` in `MdlDyn_InitIdBuffer`: `*(u32*)((u8*)self + 0) = a;`",
-    "[ptr_arith:cast_byte_offset_deref] `libs/monolib/src/scn/CMdlDynamics.cpp:990` in `MdlDyn_InitIdBuffer`: `*(u32*)((u8*)self + 4) = 0;`",
-    "[ptr_arith:cast_byte_offset_deref] `libs/monolib/src/scn/CMdlDynamics.cpp:991` in `MdlDyn_InitIdBuffer`: `*(u32*)((u8*)self + 8) = b;`",
-    "[ptr_arith:subscript_on_cast] `libs/monolib/src/scn/CMdlDynamics.cpp:997` in `MdlDyn_AppendWord`: `((u32*)buf->field_0x0)[buf->field_0x4++] = *(const u32*)src;`",
-    "[ptr_arith:cast_byte_offset_deref] `libs/monolib/src/scn/CMdlDynamics.cpp:1001` in `MdlDyn_InitLinkBuffer`: `*(u32*)((u8*)self + 0) = a;`",
-    "[ptr_arith:cast_byte_offset_deref] `libs/monolib/src/scn/CMdlDynamics.cpp:1002` in `MdlDyn_InitLinkBuffer`: `*(u32*)((u8*)self + 4) = 0;`",
-    "[ptr_arith:cast_byte_offset_deref] `libs/monolib/src/scn/CMdlDynamics.cpp:1003` in `MdlDyn_InitLinkBuffer`: `*(u32*)((u8*)self + 8) = b;`",
-    "[ptr_arith:cast_byte_ptr_arith] `libs/monolib/src/scn/CMdlDynamics.cpp:1110` in `MdlDyn_FreeAll`: `e = (CMdlDynElem*)((u8*)lst->field_0x0 + off);`",
-    "[ptr_arith:cast_byte_offset_deref] `libs/monolib/src/scn/CMdlDynamics.cpp:1543` in `MdlDyn_FetchVec3`: `*(float*)((u8*)out + 0) = a;`",
-    "[ptr_arith:cast_byte_offset_deref] `libs/monolib/src/scn/CMdlDynamics.cpp:1544` in `MdlDyn_FetchVec3`: `*(float*)((u8*)out + 4) = b;`",
-    "[ptr_arith:cast_byte_offset_deref] `libs/monolib/src/scn/CMdlDynamics.cpp:1545` in `MdlDyn_FetchVec3`: `*(float*)((u8*)out + 8) = c;`",
-    "[ptr_arith:cast_byte_offset_deref] `libs/monolib/src/scn/CMdlDynamics.cpp:1549` in `MdlDyn_SetVec3`: `*(float*)((u8*)self + 0) = a;`"
-   ]
-  },
   {
    "unit": "kyoshin/cf/CfCam",
    "source_path": "src/kyoshin/cf/CfCam.cpp",
@@ -239,58 +184,6 @@
    ]
   },
   {
-   "unit": "kyoshin/CFloorMap",
-   "source_path": "src/kyoshin/CFloorMap.cpp",
-   "header_path": "src/kyoshin/CFloorMap.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__dt__18CFloorMapWinLayoutFv",
-   "size": 64,
-   "pct": 100.0,
-   "root_cause": "cleanup_ptr_arith",
-   "group_key": "cleanup::cleanup_ptr_arith::kyoshin/CFloorMap",
-   "summary": "Clean up 22/22 accepted raw pointer-arithmetic site(s) in `kyoshin/CFloorMap` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Paired non-hub header `src/kyoshin/CFloorMap.hpp` (0 TUs) may be edited with line-neutral padding replacements.",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "offset_cast",
-    "smell:ptr_arith",
-    "smell:deref_arith"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/CFloorMap --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 22,
-   "capped_hits": 22,
-   "capped": false,
-   "evidence": [
-    "[ptr_arith:subscript_on_cast] `src/kyoshin/CFloorMap.cpp:329` in `FloorMap_CursorUp`: `((u32*)&dest)[0] = ((u32*)&apos)[0];`",
-    "[ptr_arith:subscript_on_cast] `src/kyoshin/CFloorMap.cpp:329` in `FloorMap_CursorUp`: `((u32*)&dest)[0] = ((u32*)&apos)[0];`",
-    "[ptr_arith:subscript_on_cast] `src/kyoshin/CFloorMap.cpp:330` in `FloorMap_CursorUp`: `((u32*)&dest)[1] = ((u32*)&apos)[1];`",
-    "[ptr_arith:subscript_on_cast] `src/kyoshin/CFloorMap.cpp:330` in `FloorMap_CursorUp`: `((u32*)&dest)[1] = ((u32*)&apos)[1];`",
-    "[ptr_arith:subscript_on_cast] `src/kyoshin/CFloorMap.cpp:331` in `FloorMap_CursorUp`: `((u32*)&dest)[2] = ((u32*)&apos)[2];`",
-    "[ptr_arith:subscript_on_cast] `src/kyoshin/CFloorMap.cpp:331` in `FloorMap_CursorUp`: `((u32*)&dest)[2] = ((u32*)&apos)[2];`",
-    "[ptr_arith:cast_byte_offset_deref] `src/kyoshin/CFloorMap.cpp:344` in `FloorMap_CursorDown`: `u8 count = *(u8*)((u8*)self + cur->field_09 * 0x30C + 0x318);`",
-    "[ptr_arith:cast_byte_offset_deref] `src/kyoshin/CFloorMap.cpp:398` in `FloorMap_CursorPageDown`: `u8 count = *(u8*)((u8*)self + cur->field_09 * 0x30C + 0x318);`",
-    "[ptr_arith:subscript_on_cast] `src/kyoshin/CFloorMap.cpp:435` in `FloorMap_CursorPageDown`: `((u32*)&dest)[0] = ((u32*)&pos)[0];`",
-    "[ptr_arith:subscript_on_cast] `src/kyoshin/CFloorMap.cpp:435` in `FloorMap_CursorPageDown`: `((u32*)&dest)[0] = ((u32*)&pos)[0];`",
-    "[ptr_arith:subscript_on_cast] `src/kyoshin/CFloorMap.cpp:436` in `FloorMap_CursorPageDown`: `((u32*)&dest)[1] = ((u32*)&pos)[1];`",
-    "[ptr_arith:subscript_on_cast] `src/kyoshin/CFloorMap.cpp:436` in `FloorMap_CursorPageDown`: `((u32*)&dest)[1] = ((u32*)&pos)[1];`",
-    "[ptr_arith:subscript_on_cast] `src/kyoshin/CFloorMap.cpp:437` in `FloorMap_CursorPageDown`: `((u32*)&dest)[2] = ((u32*)&pos)[2];`",
-    "[ptr_arith:subscript_on_cast] `src/kyoshin/CFloorMap.cpp:437` in `FloorMap_CursorPageDown`: `((u32*)&dest)[2] = ((u32*)&pos)[2];`",
-    "[ptr_arith:cast_int_arith] `src/kyoshin/CFloorMap.cpp:475` in `FloorMap_SetCursorState`: `(CFloorMapMarkerEntry*)((u32)roff + (u32)base);`",
-    "[ptr_arith:subscript_on_cast] `src/kyoshin/CFloorMap.cpp:503` in `FloorMap_SetCursorState`: `((u32*)&dest)[0] = ((u32*)&pos)[0];`",
-    "[ptr_arith:subscript_on_cast] `src/kyoshin/CFloorMap.cpp:503` in `FloorMap_SetCursorState`: `((u32*)&dest)[0] = ((u32*)&pos)[0];`",
-    "[ptr_arith:subscript_on_cast] `src/kyoshin/CFloorMap.cpp:504` in `FloorMap_SetCursorState`: `((u32*)&dest)[1] = ((u32*)&pos)[1];`",
-    "[ptr_arith:subscript_on_cast] `src/kyoshin/CFloorMap.cpp:504` in `FloorMap_SetCursorState`: `((u32*)&dest)[1] = ((u32*)&pos)[1];`",
-    "[ptr_arith:subscript_on_cast] `src/kyoshin/CFloorMap.cpp:505` in `FloorMap_SetCursorState`: `((u32*)&dest)[2] = ((u32*)&pos)[2];`",
-    "[ptr_arith:subscript_on_cast] `src/kyoshin/CFloorMap.cpp:505` in `FloorMap_SetCursorState`: `((u32*)&dest)[2] = ((u32*)&pos)[2];`",
-    "[ptr_arith:subscript_on_cast] `src/kyoshin/CFloorMap.cpp:4163` in `FloorMap_FindFloorRow`: `u16 rowId = ((u16*)&sMapIdToBdatRow)[curMap];`"
-   ]
-  },
-  {
    "unit": "monolib/src/core/CView",
    "source_path": "libs/monolib/src/core/CView.cpp",
    "header_path": "libs/monolib/src/core/CView.hpp",
@@ -341,6 +234,55 @@
    ]
   },
   {
+   "unit": "kyoshin/CFloorMap",
+   "source_path": "src/kyoshin/CFloorMap.cpp",
+   "header_path": "src/kyoshin/CFloorMap.hpp",
+   "excluded_header": null,
+   "excluded_header_includers": 0,
+   "symbol": "__dt__18CFloorMapWinLayoutFv",
+   "size": 64,
+   "pct": 100.0,
+   "root_cause": "cleanup_ptr_arith",
+   "group_key": "cleanup::cleanup_ptr_arith::kyoshin/CFloorMap",
+   "summary": "Clean up 19/19 accepted raw pointer-arithmetic site(s) in `kyoshin/CFloorMap` (zero byte change).",
+   "confidence": "high",
+   "est_gain": 0,
+   "collateral_note": "Paired non-hub header `src/kyoshin/CFloorMap.hpp` (0 TUs) may be edited with line-neutral padding replacements.",
+   "mechanical": false,
+   "validated": false,
+   "target_counters": [
+    "offset_cast",
+    "smell:ptr_arith",
+    "smell:deref_arith"
+   ],
+   "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/CFloorMap --all`.",
+   "hub_includer_threshold": 3,
+   "actionable_hits": 19,
+   "capped_hits": 19,
+   "capped": false,
+   "evidence": [
+    "[ptr_arith:subscript_on_cast] `src/kyoshin/CFloorMap.cpp:326` in `FloorMap_CursorUp`: `((u32*)&dest)[0] = ((u32*)&apos)[0];`",
+    "[ptr_arith:subscript_on_cast] `src/kyoshin/CFloorMap.cpp:326` in `FloorMap_CursorUp`: `((u32*)&dest)[0] = ((u32*)&apos)[0];`",
+    "[ptr_arith:subscript_on_cast] `src/kyoshin/CFloorMap.cpp:327` in `FloorMap_CursorUp`: `((u32*)&dest)[1] = ((u32*)&apos)[1];`",
+    "[ptr_arith:subscript_on_cast] `src/kyoshin/CFloorMap.cpp:327` in `FloorMap_CursorUp`: `((u32*)&dest)[1] = ((u32*)&apos)[1];`",
+    "[ptr_arith:subscript_on_cast] `src/kyoshin/CFloorMap.cpp:328` in `FloorMap_CursorUp`: `((u32*)&dest)[2] = ((u32*)&apos)[2];`",
+    "[ptr_arith:subscript_on_cast] `src/kyoshin/CFloorMap.cpp:328` in `FloorMap_CursorUp`: `((u32*)&dest)[2] = ((u32*)&apos)[2];`",
+    "[ptr_arith:subscript_on_cast] `src/kyoshin/CFloorMap.cpp:431` in `FloorMap_CursorPageDown`: `((u32*)&dest)[0] = ((u32*)&pos)[0];`",
+    "[ptr_arith:subscript_on_cast] `src/kyoshin/CFloorMap.cpp:431` in `FloorMap_CursorPageDown`: `((u32*)&dest)[0] = ((u32*)&pos)[0];`",
+    "[ptr_arith:subscript_on_cast] `src/kyoshin/CFloorMap.cpp:432` in `FloorMap_CursorPageDown`: `((u32*)&dest)[1] = ((u32*)&pos)[1];`",
+    "[ptr_arith:subscript_on_cast] `src/kyoshin/CFloorMap.cpp:432` in `FloorMap_CursorPageDown`: `((u32*)&dest)[1] = ((u32*)&pos)[1];`",
+    "[ptr_arith:subscript_on_cast] `src/kyoshin/CFloorMap.cpp:433` in `FloorMap_CursorPageDown`: `((u32*)&dest)[2] = ((u32*)&pos)[2];`",
+    "[ptr_arith:subscript_on_cast] `src/kyoshin/CFloorMap.cpp:433` in `FloorMap_CursorPageDown`: `((u32*)&dest)[2] = ((u32*)&pos)[2];`",
+    "[ptr_arith:cast_int_arith] `src/kyoshin/CFloorMap.cpp:471` in `FloorMap_SetCursorState`: `(CFloorMapMarkerEntry*)((u32)roff + (u32)base);`",
+    "[ptr_arith:subscript_on_cast] `src/kyoshin/CFloorMap.cpp:497` in `FloorMap_SetCursorState`: `((u32*)&dest)[0] = ((u32*)&pos)[0];`",
+    "[ptr_arith:subscript_on_cast] `src/kyoshin/CFloorMap.cpp:497` in `FloorMap_SetCursorState`: `((u32*)&dest)[0] = ((u32*)&pos)[0];`",
+    "[ptr_arith:subscript_on_cast] `src/kyoshin/CFloorMap.cpp:498` in `FloorMap_SetCursorState`: `((u32*)&dest)[1] = ((u32*)&pos)[1];`",
+    "[ptr_arith:subscript_on_cast] `src/kyoshin/CFloorMap.cpp:498` in `FloorMap_SetCursorState`: `((u32*)&dest)[1] = ((u32*)&pos)[1];`",
+    "[ptr_arith:subscript_on_cast] `src/kyoshin/CFloorMap.cpp:499` in `FloorMap_SetCursorState`: `((u32*)&dest)[2] = ((u32*)&pos)[2];`",
+    "[ptr_arith:subscript_on_cast] `src/kyoshin/CFloorMap.cpp:499` in `FloorMap_SetCursorState`: `((u32*)&dest)[2] = ((u32*)&pos)[2];`"
+   ]
+  },
+  {
    "unit": "kyoshin/cf/object/CBattleState",
    "source_path": "src/kyoshin/cf/object/CBattleState.cpp",
    "header_path": "src/kyoshin/cf/object/CBattleState.hpp",
@@ -387,96 +329,9 @@
    ]
   },
   {
-   "unit": "monolib/src/scn/CLight",
-   "source_path": "libs/monolib/src/scn/CLight.cpp",
-   "header_path": "libs/monolib/src/scn/CLight.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__6CLightFv",
-   "size": 100,
-   "pct": 100.0,
-   "root_cause": "cleanup_ptr_arith",
-   "group_key": "cleanup::cleanup_ptr_arith::monolib/src/scn/CLight",
-   "summary": "Clean up 14/14 accepted raw pointer-arithmetic site(s) in `monolib/src/scn/CLight` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Paired non-hub header `libs/monolib/src/scn/CLight.hpp` (0 TUs) may be edited with line-neutral padding replacements.",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "offset_cast",
-    "smell:ptr_arith",
-    "smell:deref_arith"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/scn/CLight --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 14,
-   "capped_hits": 14,
-   "capped": false,
-   "evidence": [
-    "[ptr_arith:ptr_offset_deref] `libs/monolib/src/scn/CLight.cpp:11` in `CLight::CLight`: `*(float*)(self + 0x04) = 0.0f;`",
-    "[ptr_arith:ptr_offset_deref] `libs/monolib/src/scn/CLight.cpp:12` in `CLight::CLight`: `*(float*)(self + 0x08) = 0.0f;`",
-    "[ptr_arith:ptr_offset_deref] `libs/monolib/src/scn/CLight.cpp:13` in `CLight::CLight`: `*(float*)(self + 0x0C) = 0.0f;`",
-    "[ptr_arith:ptr_offset_deref] `libs/monolib/src/scn/CLight.cpp:14` in `CLight::CLight`: `*(float*)(self + 0x10) = 0.5f;`",
-    "[ptr_arith:ptr_offset_deref] `libs/monolib/src/scn/CLight.cpp:15` in `CLight::CLight`: `*(float*)(self + 0x14) = 0.5f;`",
-    "[ptr_arith:ptr_offset_deref] `libs/monolib/src/scn/CLight.cpp:16` in `CLight::CLight`: `*(float*)(self + 0x18) = 0.5f;`",
-    "[ptr_arith:ptr_offset_deref] `libs/monolib/src/scn/CLight.cpp:17` in `CLight::CLight`: `*(float*)(self + 0x1C) = 1.0f;`",
-    "[ptr_arith:ptr_offset_deref] `libs/monolib/src/scn/CLight.cpp:18` in `CLight::CLight`: `*(float*)(self + 0x20) = 0.0f;`",
-    "[ptr_arith:ptr_offset_deref] `libs/monolib/src/scn/CLight.cpp:19` in `CLight::CLight`: `*(float*)(self + 0x24) = 0.0f;`",
-    "[ptr_arith:ptr_offset_deref] `libs/monolib/src/scn/CLight.cpp:20` in `CLight::CLight`: `*(float*)(self + 0x28) = 1.0f;`",
-    "[ptr_arith:ptr_offset_deref] `libs/monolib/src/scn/CLight.cpp:21` in `CLight::CLight`: `*(u32*)(self + 0x2C) = (u32)lp;`",
-    "[ptr_arith:ptr_offset_deref] `libs/monolib/src/scn/CLight.cpp:22` in `CLight::CLight`: `*(u32*)(self + 0x34) = (u32)lp;`",
-    "[ptr_arith:ptr_offset_deref] `libs/monolib/src/scn/CLight.cpp:23` in `CLight::CLight`: `*(float*)(self + 0x38) = 1.0f;`",
-    "[ptr_arith:ptr_offset_deref] `libs/monolib/src/scn/CLight.cpp:24` in `CLight::CLight`: `*(float*)(self + 0x3C) = 10000.0f;`"
-   ]
-  },
-  {
-   "unit": "monolib/src/core/code_804DEDA8",
-   "source_path": "libs/monolib/src/core/code_804DEDA8.cpp",
-   "header_path": null,
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "SchedRes_ZeroEntry__FP9CResEntry",
-   "size": 36,
-   "pct": 100.0,
-   "root_cause": "cleanup_ptr_arith",
-   "group_key": "cleanup::cleanup_ptr_arith::monolib/src/core/code_804DEDA8",
-   "summary": "Clean up 13/13 accepted raw pointer-arithmetic site(s) in `monolib/src/core/code_804DEDA8` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "offset_cast",
-    "smell:ptr_arith",
-    "smell:deref_arith"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/core/code_804DEDA8 --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 13,
-   "capped_hits": 13,
-   "capped": false,
-   "evidence": [
-    "[ptr_arith:cast_byte_ptr_arith] `libs/monolib/src/core/code_804DEDA8.cpp:346` in `SchedRes_EntryByIndex`: `ResTableIndex* entries = (ResTableIndex*)((u8*)base + base->indexOffset);`",
-    "[ptr_arith:cast_byte_ptr_arith] `libs/monolib/src/core/code_804DEDA8.cpp:347` in `SchedRes_EntryByIndex`: `return (u8*)base + entries[index].offset;`",
-    "[ptr_arith:cast_byte_ptr_arith] `libs/monolib/src/core/code_804DEDA8.cpp:372` in `SchedRes_FindValueByKey`: `CResLookupEntry* entry = (CResLookupEntry*)((u8*)self->mEntries + off);`",
-    "[ptr_arith:cast_byte_ptr_arith] `libs/monolib/src/core/code_804DEDA8.cpp:917` in `SchedItem_AllocPool`: `((CScheduleItem*)((u8*)sScheduleItemPool.base + off))->ClearSlots();`",
-    "[ptr_arith:cast_byte_ptr_arith] `libs/monolib/src/core/code_804DEDA8.cpp:921` in `SchedItem_AllocPool`: `return (u8*)aligned + count * 0x58;`",
-    "[ptr_arith:cast_byte_ptr_arith] `libs/monolib/src/core/code_804DEDA8.cpp:1017` in `SchedFx_AllocPool`: `EffSys_InitRoot((CEffectObj*)((u8*)sEffectPool.mBase + off));`",
-    "[ptr_arith:cast_byte_ptr_arith] `libs/monolib/src/core/code_804DEDA8.cpp:1021` in `SchedFx_AllocPool`: `return (u8*)aligned + count * 0x22c;`",
-    "[ptr_arith:cast_byte_ptr_arith] `libs/monolib/src/core/code_804DEDA8.cpp:1131` in `SchedNode_AllocPool`: `EffFxInitStructLinks(reinterpret_cast<EffectStruct*>((u8*)sEffectNodePool.mBase + off));`",
-    "[ptr_arith:cast_byte_ptr_arith] `libs/monolib/src/core/code_804DEDA8.cpp:1138` in `SchedNode_AllocPool`: `return (void*)((u8*)spEffectNodeWork + sz);`",
-    "[ptr_arith:ptr_offset_deref] `libs/monolib/src/core/code_804DEDA8.cpp:1235` in `SchedEntry_PickRandom`: `u16 first = *(u16*)(base + stride * start);`",
-    "[ptr_arith:ptr_offset_deref] `libs/monolib/src/core/code_804DEDA8.cpp:1931` in `SchedAnim_InitSlots`: `u16 w = *(u16*)(base + idx * 8);`",
-    "[ptr_arith:cast_byte_ptr_arith] `libs/monolib/src/core/code_804DEDA8.cpp:2077` in `SchedAnim_AdvanceScale4`: `CEVec4LerpPS(&item->mField0C, (u8*)ret + 4,`",
-    "[ptr_arith:cast_byte_ptr_arith] `libs/monolib/src/core/code_804DEDA8.cpp:2078` in `SchedAnim_AdvanceScale4`: `(u8*)ret + (item->mField06 - item->mField05) * 0x14 + 4,`"
-   ]
-  },
-  {
    "unit": "monolib/src/coli/CColiProc",
    "source_path": "libs/monolib/src/coli/CColiProc.cpp",
-   "header_path": null,
+   "header_path": "libs/monolib/include/monolib/coli/CColiProc.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
    "symbol": "__ct__9CColiProcFv",
@@ -487,7 +342,7 @@
    "summary": "Clean up 12/12 accepted raw pointer-arithmetic site(s) in `monolib/src/coli/CColiProc` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "",
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/coli/CColiProc.hpp` (0 TUs) may be edited with line-neutral padding replacements.",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -518,7 +373,7 @@
   {
    "unit": "monolib/src/device/CDeviceFileDvd",
    "source_path": "libs/monolib/src/device/CDeviceFileDvd.cpp",
-   "header_path": null,
+   "header_path": "libs/monolib/include/monolib/device/CDeviceFileDvd.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
    "symbol": "__ct__14CDeviceFileDvdFPCcP11CWorkThread",
@@ -529,7 +384,7 @@
    "summary": "Clean up 12/12 accepted raw pointer-arithmetic site(s) in `monolib/src/device/CDeviceFileDvd` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "",
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/device/CDeviceFileDvd.hpp` (0 TUs) may be edited with line-neutral padding replacements.",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -597,131 +452,6 @@
     "[ptr_arith:cast_byte_offset_deref] `src/kyoshin/cf/CBattleManager.cpp:7570` in `spreadChainArtsHits`: `void* holder4 = *(void**)((u8*)target + 0x04);`",
     "[ptr_arith:cast_byte_offset_deref] `src/kyoshin/cf/CBattleManager.cpp:11632` in `CBattleMan_RefreshChainEnum`: `*(u32*)((u8*)result + 0x3f08) |= 0x8000000;`",
     "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/cf/CBattleManager.cpp:11647` in `CBattleMan_RefreshChainEnum`: `CfObjectMove_setAnimModeArgs((u8*)actor + 0x3e9c, 0x31, 0, -1, 1);`"
-   ]
-  },
-  {
-   "unit": "kyoshin/code_800B06A4",
-   "source_path": "src/kyoshin/code_800B06A4.cpp",
-   "header_path": "include/kyoshin/code_800B06A4.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "storeScaleSquare__Ff",
-   "size": 36,
-   "pct": 100.0,
-   "root_cause": "cleanup_ptr_arith",
-   "group_key": "cleanup::cleanup_ptr_arith::kyoshin/code_800B06A4",
-   "summary": "Clean up 12/12 accepted raw pointer-arithmetic site(s) in `kyoshin/code_800B06A4` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Paired non-hub header `include/kyoshin/code_800B06A4.hpp` (0 TUs) may be edited with line-neutral padding replacements.",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "offset_cast",
-    "smell:ptr_arith",
-    "smell:deref_arith"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/code_800B06A4 --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 12,
-   "capped_hits": 12,
-   "capped": false,
-   "evidence": [
-    "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/code_800B06A4.cpp:672` in `poolInsertBack`: `if (((FactoryPoolEntry*)((u8*)self->mList + off))->next == 0) {`",
-    "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/code_800B06A4.cpp:831` in `poolInsertFront`: `if (((FactoryPoolEntry*)((u8*)self->mList + off))->next == 0) {`",
-    "[ptr_arith:cast_byte_offset_deref] `src/kyoshin/code_800B06A4.cpp:1533` in `lookupCA0By45C0`: `u16 id = *(u16*)((u8*)self + 0x45C0);`",
-    "[ptr_arith:ptr_offset_deref] `src/kyoshin/code_800B06A4.cpp:2060` in `unlinkNodesByKey`: `u32 sentinel = *(u32*)((u32*)list + 1);`",
-    "[ptr_arith:ptr_offset_deref] `src/kyoshin/code_800B06A4.cpp:2066` in `unlinkNodesByKey`: `if (*(u32*)(cur + 8) == *(u32*)arg) {`",
-    "[ptr_arith:ptr_offset_deref] `src/kyoshin/code_800B06A4.cpp:2067` in `unlinkNodesByKey`: `u32 prev = *(u32*)(cur + 4);`",
-    "[ptr_arith:ptr_offset_deref] `src/kyoshin/code_800B06A4.cpp:2069` in `unlinkNodesByKey`: `*(u32*)(next + 4) = prev;`",
-    "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/code_800B06A4.cpp:2836` in `scanTboxByXY`: `(u8*)nTag + 4, nVol->field_10);`",
-    "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/code_800B06A4.cpp:2838` in `scanTboxByXY`: `obj->unk39((u8*)tboxIterItem(&cursor) + 4);`",
-    "[ptr_arith:cast_byte_offset_deref] `src/kyoshin/code_800B06A4.cpp:5163` in `tboxIterBegin`: `u32* head = *(u32**)((u8*)list + 4);`",
-    "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/code_800B06A4.cpp:5209` in `sortBufAt`: `return (u32*)((u8*)it + index * 4);`",
-    "[ptr_arith:cast_byte_offset_deref] `src/kyoshin/code_800B06A4.cpp:5215` in `reslistIsBusy`: `u32 head = *(u32*)((u8*)self + 4);`"
-   ]
-  },
-  {
-   "unit": "kyoshin/menu/CMenuPassiveSkill",
-   "source_path": "src/kyoshin/menu/CMenuPassiveSkill.cpp",
-   "header_path": "src/kyoshin/menu/CMenuPassiveSkill.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__17CMenuPassiveSkillFP4CScn",
-   "size": 208,
-   "pct": 100.0,
-   "root_cause": "cleanup_ptr_arith",
-   "group_key": "cleanup::cleanup_ptr_arith::kyoshin/menu/CMenuPassiveSkill",
-   "summary": "Clean up 12/12 accepted raw pointer-arithmetic site(s) in `kyoshin/menu/CMenuPassiveSkill` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Paired non-hub header `src/kyoshin/menu/CMenuPassiveSkill.hpp` (0 TUs) may be edited with line-neutral padding replacements.",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "offset_cast",
-    "smell:ptr_arith",
-    "smell:deref_arith"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/menu/CMenuPassiveSkill --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 12,
-   "capped_hits": 12,
-   "capped": false,
-   "evidence": [
-    "[ptr_arith:ptr_offset_deref] `src/kyoshin/menu/CMenuPassiveSkill.cpp:47` in `CMenuPassiveSkill::Init`: `mBgTex.mFileHandle = *(CFileHandle**)(tempBgTex + 0x14);`",
-    "[ptr_arith:ptr_offset_deref] `src/kyoshin/menu/CMenuPassiveSkill.cpp:49` in `CMenuPassiveSkill::Init`: `mBgTex.mLayoutReady = *(bool*)(tempBgTex + 0x1c);`",
-    "[ptr_arith:ptr_offset_deref] `src/kyoshin/menu/CMenuPassiveSkill.cpp:50` in `CMenuPassiveSkill::Init`: `mBgTex.mLoaded = *(u8*)(tempBgTex + 0x1d);`",
-    "[ptr_arith:ptr_offset_deref] `src/kyoshin/menu/CMenuPassiveSkill.cpp:51` in `CMenuPassiveSkill::Init`: `mBgTex.mPtmMode = *(u8*)(tempBgTex + 0x1e);`",
-    "[ptr_arith:ptr_offset_deref] `src/kyoshin/menu/CMenuPassiveSkill.cpp:63` in `CMenuPassiveSkill::Init`: `mTitleAHelp.mFileHandle = *(CFileHandle**)(tempTitle + 0x14);`",
-    "[ptr_arith:ptr_offset_deref] `src/kyoshin/menu/CMenuPassiveSkill.cpp:69` in `CMenuPassiveSkill::Init`: `mTitleAHelp.unk28 = *(u8*)(tempTitle + 0x28);`",
-    "[ptr_arith:ptr_offset_deref] `src/kyoshin/menu/CMenuPassiveSkill.cpp:70` in `CMenuPassiveSkill::Init`: `mTitleAHelp.unk2c = *(s32*)(tempTitle + 0x2c);`",
-    "[ptr_arith:ptr_offset_deref] `src/kyoshin/menu/CMenuPassiveSkill.cpp:71` in `CMenuPassiveSkill::Init`: `mTitleAHelp.mName = *(char**)(tempTitle + 0x30);`",
-    "[ptr_arith:ptr_offset_deref] `src/kyoshin/menu/CMenuPassiveSkill.cpp:72` in `CMenuPassiveSkill::Init`: `mTitleAHelp.unk34 = *(u8*)(tempTitle + 0x34);`",
-    "[ptr_arith:ptr_offset_deref] `src/kyoshin/menu/CMenuPassiveSkill.cpp:73` in `CMenuPassiveSkill::Init`: `mTitleAHelp.unk35 = *(u8*)(tempTitle + 0x35);`",
-    "[ptr_arith:ptr_offset_deref] `src/kyoshin/menu/CMenuPassiveSkill.cpp:74` in `CMenuPassiveSkill::Init`: `mTitleAHelp.unk36 = *(u8*)(tempTitle + 0x36);`",
-    "[ptr_arith:ptr_offset_deref] `src/kyoshin/menu/CMenuPassiveSkill.cpp:75` in `CMenuPassiveSkill::Init`: `mTitleAHelp.unk37 = *(u8*)(tempTitle + 0x37);`"
-   ]
-  },
-  {
-   "unit": "kyoshin/action/CActParamData",
-   "source_path": "src/kyoshin/action/CActParamData.cpp",
-   "header_path": "src/kyoshin/action/CActParamData.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__13CActParamDataFv",
-   "size": 100,
-   "pct": 100.0,
-   "root_cause": "cleanup_ptr_arith",
-   "group_key": "cleanup::cleanup_ptr_arith::kyoshin/action/CActParamData",
-   "summary": "Clean up 11/11 accepted raw pointer-arithmetic site(s) in `kyoshin/action/CActParamData` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Paired non-hub header `src/kyoshin/action/CActParamData.hpp` (0 TUs) may be edited with line-neutral padding replacements.",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "offset_cast",
-    "smell:ptr_arith",
-    "smell:deref_arith"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/action/CActParamData --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 11,
-   "capped_hits": 11,
-   "capped": false,
-   "evidence": [
-    "[ptr_arith:cast_int_arith] `src/kyoshin/action/CActParamData.cpp:37` in `CActParamData::CActParamData`: `*(u32*)((u32)self + 0x260) = 0;`",
-    "[ptr_arith:cast_int_arith] `src/kyoshin/action/CActParamData.cpp:38` in `CActParamData::CActParamData`: `*(u32*)((u32)self + 0x264) = 0;`",
-    "[ptr_arith:cast_int_arith] `src/kyoshin/action/CActParamData.cpp:39` in `CActParamData::CActParamData`: `*(u32*)((u32)self + 0x2E0) = 0;`",
-    "[ptr_arith:cast_int_arith] `src/kyoshin/action/CActParamData.cpp:40` in `CActParamData::CActParamData`: `*(u32*)((u32)self + 0x2E4) = 0;`",
-    "[ptr_arith:cast_int_arith] `src/kyoshin/action/CActParamData.cpp:41` in `CActParamData::CActParamData`: `*(u8*)((u32)self + 0x215) = 0;`",
-    "[ptr_arith:reinterpret_arith] `src/kyoshin/action/CActParamData.cpp:742` in `evalParamBySlot`: `reinterpret_cast<u8*>(targetP) + 4);                               \\`",
-    "[ptr_arith:reinterpret_arith] `src/kyoshin/action/CActParamData.cpp:1120` in `walkParamType9`: `*reinterpret_cast<u16*>(reinterpret_cast<u8*>(targetP) + 4);       \\`",
-    "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/action/CActParamData.cpp:1627` in `unlinkParamRecs`: `rec = (CActParamRec*)((u8*)rec + rec->mOffset0);`",
-    "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/action/CActParamData.cpp:2173` in `bindParamNode`: `node = (CActParamNode*)((u8*)node + node->mOffset0);`",
-    "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/action/CActParamData.cpp:2190` in `linkParamSlots`: `CActParamRec* next = (CActParamRec*)((u8*)rec + rec->mOffset0);`",
-    "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/action/CActParamData.cpp:2200` in `linkParamSlots`: `rec = (CActParamRec*)((u8*)rec + rec->mOffset0);`"
    ]
   },
   {
@@ -806,20 +536,20 @@
    ]
   },
   {
-   "unit": "kyoshin/makecrystal/CMCGetItemBox",
-   "source_path": "src/kyoshin/makecrystal/CMCGetItemBox.cpp",
-   "header_path": "src/kyoshin/makecrystal/CMCGetItemBox.hpp",
+   "unit": "monolib/src/core/code_804DEDA8",
+   "source_path": "libs/monolib/src/core/code_804DEDA8.cpp",
+   "header_path": "libs/monolib/include/monolib/core/code_804DEDA8.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
-   "symbol": "__dt__13CMCItemBoxSubFv",
-   "size": 64,
+   "symbol": "SchedRes_ZeroEntry__FP9CResEntry",
+   "size": 36,
    "pct": 100.0,
    "root_cause": "cleanup_ptr_arith",
-   "group_key": "cleanup::cleanup_ptr_arith::kyoshin/makecrystal/CMCGetItemBox",
-   "summary": "Clean up 10/10 accepted raw pointer-arithmetic site(s) in `kyoshin/makecrystal/CMCGetItemBox` (zero byte change).",
+   "group_key": "cleanup::cleanup_ptr_arith::monolib/src/core/code_804DEDA8",
+   "summary": "Clean up 9/9 accepted raw pointer-arithmetic site(s) in `monolib/src/core/code_804DEDA8` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "Paired non-hub header `src/kyoshin/makecrystal/CMCGetItemBox.hpp` (0 TUs) may be edited with line-neutral padding replacements.",
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/core/code_804DEDA8.hpp` (0 TUs) may be edited with line-neutral padding replacements.",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -827,67 +557,66 @@
     "smell:ptr_arith",
     "smell:deref_arith"
    ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/makecrystal/CMCGetItemBox --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 10,
-   "capped_hits": 10,
-   "capped": false,
-   "evidence": [
-    "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/makecrystal/CMCGetItemBox.cpp:1073` in `initMCGetItemBoxList`: `setPaneVisible((*(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10))->FindPaneByName(\"nul_bxbc_c\", true), 0);`",
-    "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/makecrystal/CMCGetItemBox.cpp:1074` in `initMCGetItemBoxList`: `setPaneVisible((*(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10))->FindPaneByName(\"nul_bxbc_s\", true), 1);`",
-    "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/makecrystal/CMCGetItemBox.cpp:1076` in `initMCGetItemBoxList`: `setPaneVisible((*(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10))->FindPaneByName(\"nul_bxbc_c\", true), 1);`",
-    "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/makecrystal/CMCGetItemBox.cpp:1077` in `initMCGetItemBoxList`: `setPaneVisible((*(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10))->FindPaneByName(\"nul_bxbc_s\", true), 0);`",
-    "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/makecrystal/CMCGetItemBox.cpp:1148` in `moveMCGetItemBoxCursor`: `p1 = (*(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10))->FindPaneByName(\"nul_button00\", true);`",
-    "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/makecrystal/CMCGetItemBox.cpp:1149` in `moveMCGetItemBoxCursor`: `p2 = (*(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10))->FindPaneByName(\"nul_proportion\", true);`",
-    "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/makecrystal/CMCGetItemBox.cpp:1150` in `moveMCGetItemBoxCursor`: `ScalePaneWorldPos(&posIf, p1, p2, *(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10));`",
-    "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/makecrystal/CMCGetItemBox.cpp:1156` in `moveMCGetItemBoxCursor`: `p1 = (*(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10))->FindPaneByName(nameBuf, true);`",
-    "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/makecrystal/CMCGetItemBox.cpp:1157` in `moveMCGetItemBoxCursor`: `p2 = (*(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10))->FindPaneByName(\"nul_proportion\", true);`",
-    "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/makecrystal/CMCGetItemBox.cpp:1158` in `moveMCGetItemBoxCursor`: `ScalePaneWorldPos(&posElse, p1, p2, *(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10));`"
-   ]
-  },
-  {
-   "unit": "monolib/src/scn/CScnVirtualLight",
-   "source_path": "libs/monolib/src/scn/CScnVirtualLight.cpp",
-   "header_path": "libs/monolib/src/scn/CScnVirtualLight.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__16CScnVirtualLightFP19CScnVirtualLightSrc",
-   "size": 444,
-   "pct": 100.0,
-   "root_cause": "cleanup_ptr_arith",
-   "group_key": "cleanup::cleanup_ptr_arith::monolib/src/scn/CScnVirtualLight",
-   "summary": "Clean up 9/9 accepted raw pointer-arithmetic site(s) in `monolib/src/scn/CScnVirtualLight` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Paired non-hub header `libs/monolib/src/scn/CScnVirtualLight.hpp` (0 TUs) may be edited with line-neutral padding replacements.",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "offset_cast",
-    "smell:ptr_arith",
-    "smell:deref_arith"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/scn/CScnVirtualLight --all`.",
+   "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/core/code_804DEDA8 --all`.",
    "hub_includer_threshold": 3,
    "actionable_hits": 9,
    "capped_hits": 9,
    "capped": false,
    "evidence": [
-    "[ptr_arith:cast_byte_ptr_arith] `libs/monolib/src/scn/CScnVirtualLight.cpp:188` in `scnVlLoadValue`: `u32* scnVlNodeItem(void* self){ return (u32*)((char*)*(void**)self + 8); }`",
-    "[ptr_arith:cast_byte_offset_deref] `libs/monolib/src/scn/CScnVirtualLight.cpp:194` in `scnVlLoadValue`: `void scnVlCopyValue(void* self, void* src) { scnVlSetValue(self, *(u32*)((char*)src + 4)); }`",
-    "[ptr_arith:cast_byte_ptr_arith] `libs/monolib/src/scn/CScnVirtualLight.cpp:549` in `scnVlCopyInt`: `void* scnVlIterItem(void* self){ return (void*)((char*)*(void**)self + 8); }`",
-    "[ptr_arith:cast_byte_offset_deref] `libs/monolib/src/scn/CScnVirtualLight.cpp:746` in `scnVlGetCamId`: `u32 scnVlGetSlotFld(void* self, u32 idx) { return *(u32*)((u8*)self + idx*4 + 0x1160); }`",
-    "[ptr_arith:cast_byte_offset_deref] `libs/monolib/src/scn/CScnVirtualLight.cpp:748` in `scnVlGetCamId`: `u32 scnVlGetSlotCnt(void* self, u32 idx) { return *(u32*)((u8*)self + idx*4 + 0x1150); }`",
-    "[ptr_arith:cast_byte_offset_deref] `libs/monolib/src/scn/CScnVirtualLight.cpp:750` in `scnVlGetCamId`: `u32 scnVlGetSlotPtr(void* self, u32 idx) { return *(u32*)((u8*)self + idx*4 + 0x1140); }`",
-    "[ptr_arith:cast_byte_ptr_arith] `libs/monolib/src/scn/CScnVirtualLight.cpp:782` in `scnVlGetOff10C`: `return func_80493C10((void*)((u8*)self + 0x54));`",
-    "[ptr_arith:cast_byte_offset_deref] `libs/monolib/src/scn/CScnVirtualLight.cpp:787` in `scnVlGetOff10C`: `void scnVlSetSlotFld(void* self, u32 val, u32 idx) { *(u32*)((u8*)self + idx*4 + 0x1160) = val; }`",
-    "[ptr_arith:cast_byte_ptr_arith] `libs/monolib/src/scn/CScnVirtualLight.cpp:890` in `scnVlTestBit0`: `void* scnVlSlotAt(void* self, u32 idx){ return (void*)((char*)self + idx * 64); }`"
+    "[ptr_arith:cast_byte_ptr_arith] `libs/monolib/src/core/code_804DEDA8.cpp:346` in `SchedRes_EntryByIndex`: `ResTableIndex* entries = (ResTableIndex*)((u8*)base + base->indexOffset);`",
+    "[ptr_arith:cast_byte_ptr_arith] `libs/monolib/src/core/code_804DEDA8.cpp:347` in `SchedRes_EntryByIndex`: `return (u8*)base + entries[index].offset;`",
+    "[ptr_arith:cast_byte_ptr_arith] `libs/monolib/src/core/code_804DEDA8.cpp:372` in `SchedRes_FindValueByKey`: `CResLookupEntry* entry = (CResLookupEntry*)((u8*)self->mEntries + off);`",
+    "[ptr_arith:cast_byte_ptr_arith] `libs/monolib/src/core/code_804DEDA8.cpp:917` in `SchedItem_AllocPool`: `((CScheduleItem*)((u8*)sScheduleItemPool.base + off))->ClearSlots();`",
+    "[ptr_arith:cast_byte_ptr_arith] `libs/monolib/src/core/code_804DEDA8.cpp:1017` in `SchedFx_AllocPool`: `EffSys_InitRoot((CEffectObj*)((u8*)sEffectPool.mBase + off));`",
+    "[ptr_arith:cast_byte_ptr_arith] `libs/monolib/src/core/code_804DEDA8.cpp:1131` in `SchedNode_AllocPool`: `EffFxInitStructLinks(reinterpret_cast<EffectStruct*>((u8*)sEffectNodePool.mBase + off));`",
+    "[ptr_arith:cast_byte_ptr_arith] `libs/monolib/src/core/code_804DEDA8.cpp:1138` in `SchedNode_AllocPool`: `return (void*)((u8*)spEffectNodeWork + sz);`",
+    "[ptr_arith:ptr_offset_deref] `libs/monolib/src/core/code_804DEDA8.cpp:1235` in `SchedEntry_PickRandom`: `u16 first = *(u16*)(base + stride * start);`",
+    "[ptr_arith:ptr_offset_deref] `libs/monolib/src/core/code_804DEDA8.cpp:1931` in `SchedAnim_InitSlots`: `u16 w = *(u16*)(base + idx * 8);`"
+   ]
+  },
+  {
+   "unit": "monolib/src/scn/CMdlDynamics",
+   "source_path": "libs/monolib/src/scn/CMdlDynamics.cpp",
+   "header_path": "libs/monolib/include/monolib/scn/CMdlDynamics.hpp",
+   "excluded_header": null,
+   "excluded_header_includers": 0,
+   "symbol": "__ct__12CMdlDynamicsFv",
+   "size": 52,
+   "pct": 100.0,
+   "root_cause": "cleanup_ptr_arith",
+   "group_key": "cleanup::cleanup_ptr_arith::monolib/src/scn/CMdlDynamics",
+   "summary": "Clean up 9/9 accepted raw pointer-arithmetic site(s) in `monolib/src/scn/CMdlDynamics` (zero byte change).",
+   "confidence": "high",
+   "est_gain": 0,
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/scn/CMdlDynamics.hpp` (0 TUs) may be edited with line-neutral padding replacements.",
+   "mechanical": false,
+   "validated": false,
+   "target_counters": [
+    "offset_cast",
+    "smell:ptr_arith",
+    "smell:deref_arith"
+   ],
+   "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/scn/CMdlDynamics --all`.",
+   "hub_includer_threshold": 3,
+   "actionable_hits": 9,
+   "capped_hits": 9,
+   "capped": false,
+   "evidence": [
+    "[ptr_arith:cast_byte_ptr_arith] `libs/monolib/src/scn/CMdlDynamics.cpp:861` in `MdlDyn_GetEntryDataUnchecked`: `return (u8*)sub + off;`",
+    "[ptr_arith:cast_byte_ptr_arith] `libs/monolib/src/scn/CMdlDynamics.cpp:884` in `MdlDyn_GetEntryData`: `return (u8*)sub + off;`",
+    "[ptr_arith:cast_byte_ptr_arith] `libs/monolib/src/scn/CMdlDynamics.cpp:1116` in `MdlDyn_FreeAll`: `e = (CMdlDynElem*)((u8*)lst->field_0x0 + off);`",
+    "[ptr_arith:cast_byte_offset_deref] `libs/monolib/src/scn/CMdlDynamics.cpp:1563` in `MdlDyn_CopyVec3`: `*(float*)((u8*)self + 0) = *(float*)((u8*)src + 0);`",
+    "[ptr_arith:cast_byte_offset_deref] `libs/monolib/src/scn/CMdlDynamics.cpp:1563` in `MdlDyn_CopyVec3`: `*(float*)((u8*)self + 0) = *(float*)((u8*)src + 0);`",
+    "[ptr_arith:cast_byte_offset_deref] `libs/monolib/src/scn/CMdlDynamics.cpp:1564` in `MdlDyn_CopyVec3`: `*(float*)((u8*)self + 4) = *(float*)((u8*)src + 4);`",
+    "[ptr_arith:cast_byte_offset_deref] `libs/monolib/src/scn/CMdlDynamics.cpp:1564` in `MdlDyn_CopyVec3`: `*(float*)((u8*)self + 4) = *(float*)((u8*)src + 4);`",
+    "[ptr_arith:cast_byte_offset_deref] `libs/monolib/src/scn/CMdlDynamics.cpp:1565` in `MdlDyn_CopyVec3`: `*(float*)((u8*)self + 8) = *(float*)((u8*)src + 8);`",
+    "[ptr_arith:cast_byte_offset_deref] `libs/monolib/src/scn/CMdlDynamics.cpp:1565` in `MdlDyn_CopyVec3`: `*(float*)((u8*)self + 8) = *(float*)((u8*)src + 8);`"
    ]
   },
   {
    "unit": "monolib/src/lod/LODMemMan",
    "source_path": "libs/monolib/src/lod/LODMemMan.cpp",
-   "header_path": null,
+   "header_path": "libs/monolib/include/monolib/lod/LODMemMan.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
    "symbol": "__ct__Q23LOD17UnkClass_8046D144Fv",
@@ -898,7 +627,7 @@
    "summary": "Clean up 8/8 accepted raw pointer-arithmetic site(s) in `monolib/src/lod/LODMemMan` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "",
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/lod/LODMemMan.hpp` (0 TUs) may be edited with line-neutral padding replacements.",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -963,7 +692,7 @@
   {
    "unit": "monolib/src/scn/CScnItemPool",
    "source_path": "libs/monolib/src/scn/CScnItemPool.cpp",
-   "header_path": null,
+   "header_path": "libs/monolib/include/monolib/scn/CScnItemPool.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
    "symbol": "__ct__12CScnItemPoolFP4CScnUlUlUlUlUl",
@@ -974,7 +703,7 @@
    "summary": "Clean up 7/7 accepted raw pointer-arithmetic site(s) in `monolib/src/scn/CScnItemPool` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "",
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/scn/CScnItemPool.hpp` (0 TUs) may be edited with line-neutral padding replacements.",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -1074,7 +803,7 @@
   {
    "unit": "monolib/src/device/CDeviceFontLayer",
    "source_path": "libs/monolib/src/device/CDeviceFontLayer.cpp",
-   "header_path": null,
+   "header_path": "libs/monolib/include/monolib/device/CDeviceFontLayer.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
    "symbol": "__ct__16CDeviceFontLayerFPCcP11CWorkThreadi",
@@ -1085,7 +814,7 @@
    "summary": "Clean up 6/6 accepted raw pointer-arithmetic site(s) in `monolib/src/device/CDeviceFontLayer` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "",
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/device/CDeviceFontLayer.hpp` (0 TUs) may be edited with line-neutral padding replacements.",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -1105,6 +834,42 @@
     "[ptr_arith:cast_byte_offset_deref] `libs/monolib/src/device/CDeviceFontLayer.cpp:358` in `CDeviceFontLayer::setFontScale`: `if (*(void**)((u8*)list->mList + byteOff) == NULL)`",
     "[ptr_arith:cast_byte_ptr_arith] `libs/monolib/src/device/CDeviceFontLayer.cpp:389` in `CDeviceFontLayer::setFontId`: `LAYER_QUE* cmd = (LAYER_QUE*)((u8*)sFontCommandBuffer + cursor - 8);`",
     "[ptr_arith:cast_byte_offset_deref] `libs/monolib/src/device/CDeviceFontLayer.cpp:402` in `CDeviceFontLayer::setFontId`: `if (*(void**)((u8*)list->mList + byteOff) == NULL)`"
+   ]
+  },
+  {
+   "unit": "kyoshin/action/CActParamData",
+   "source_path": "src/kyoshin/action/CActParamData.cpp",
+   "header_path": "src/kyoshin/action/CActParamData.hpp",
+   "excluded_header": null,
+   "excluded_header_includers": 0,
+   "symbol": "__ct__13CActParamDataFv",
+   "size": 100,
+   "pct": 100.0,
+   "root_cause": "cleanup_ptr_arith",
+   "group_key": "cleanup::cleanup_ptr_arith::kyoshin/action/CActParamData",
+   "summary": "Clean up 6/6 accepted raw pointer-arithmetic site(s) in `kyoshin/action/CActParamData` (zero byte change).",
+   "confidence": "high",
+   "est_gain": 0,
+   "collateral_note": "Paired non-hub header `src/kyoshin/action/CActParamData.hpp` (0 TUs) may be edited with line-neutral padding replacements.",
+   "mechanical": false,
+   "validated": false,
+   "target_counters": [
+    "offset_cast",
+    "smell:ptr_arith",
+    "smell:deref_arith"
+   ],
+   "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/action/CActParamData --all`.",
+   "hub_includer_threshold": 3,
+   "actionable_hits": 6,
+   "capped_hits": 6,
+   "capped": false,
+   "evidence": [
+    "[ptr_arith:reinterpret_arith] `src/kyoshin/action/CActParamData.cpp:742` in `evalParamBySlot`: `reinterpret_cast<u8*>(targetP) + 4);                               \\`",
+    "[ptr_arith:reinterpret_arith] `src/kyoshin/action/CActParamData.cpp:1120` in `walkParamType9`: `*reinterpret_cast<u16*>(reinterpret_cast<u8*>(targetP) + 4);       \\`",
+    "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/action/CActParamData.cpp:1627` in `unlinkParamRecs`: `rec = (CActParamRec*)((u8*)rec + rec->mOffset0);`",
+    "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/action/CActParamData.cpp:2173` in `bindParamNode`: `node = (CActParamNode*)((u8*)node + node->mOffset0);`",
+    "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/action/CActParamData.cpp:2190` in `linkParamSlots`: `CActParamRec* next = (CActParamRec*)((u8*)rec + rec->mOffset0);`",
+    "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/action/CActParamData.cpp:2200` in `linkParamSlots`: `rec = (CActParamRec*)((u8*)rec + rec->mOffset0);`"
    ]
   },
   {
@@ -1216,42 +981,6 @@
    ]
   },
   {
-   "unit": "kyoshin/menu/code_80231950",
-   "source_path": "src/kyoshin/menu/code_80231950.cpp",
-   "header_path": null,
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__21SArtsSub8022FA58ShortFUlUl",
-   "size": 56,
-   "pct": 100.0,
-   "root_cause": "cleanup_ptr_arith",
-   "group_key": "cleanup::cleanup_ptr_arith::kyoshin/menu/code_80231950",
-   "summary": "Clean up 6/6 accepted raw pointer-arithmetic site(s) in `kyoshin/menu/code_80231950` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "offset_cast",
-    "smell:ptr_arith",
-    "smell:deref_arith"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/menu/code_80231950 --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 6,
-   "capped_hits": 6,
-   "capped": false,
-   "evidence": [
-    "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/menu/code_80231950.cpp:1344` in `artsFillTable`: `(u32)BdatTouchStringCell((char*)lbl_eu_8050AC70 + 0x1C8, lbl_eu_8050AC70 + 0x5B,`",
-    "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/menu/code_80231950.cpp:1435` in `ArtsTable_bumpUsage`: `u8* p = (u8*)base + arts * 0x49 + ((u8)row[1] << 1);`",
-    "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/menu/code_80231950.cpp:1461` in `ArtsTable_bumpUsage`: `u8* p = (u8*)base + arts * 0x49 + ((u8)row[1] << 1);`",
-    "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/menu/code_80231950.cpp:1893` in `artsStepState`: `ArtsTableLayout_advancePhases((SArts306F0*)((u8*)&self->mSubObj148 + 0x2C));`",
-    "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/menu/code_80231950.cpp:1922` in `CMenuArtsSet_draw`: `ArtsTableDrawBox_draw((SArtsDrawBox*)((u8*)&self->mSubObj148 + 0x2C), info);`",
-    "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/menu/code_80231950.cpp:2421` in `artsStepAhead`: `artsFillTable((SArts322BC*)((u8*)&self->mSubObj148 + 0x2C), v);`"
-   ]
-  },
-  {
    "unit": "monolib/src/scn/CScnEnvLgtCtrl",
    "source_path": "libs/monolib/src/scn/CScnEnvLgtCtrl.cpp",
    "header_path": "libs/monolib/src/scn/CScnEnvLgtCtrl.hpp",
@@ -1284,6 +1013,41 @@
     "[ptr_arith:ptr_offset_deref] `libs/monolib/src/scn/CScnEnvLgtCtrl.cpp:854` in `scnLgtDispatchFadeEntries`: `if (*(u32*)(p + 4) & 0x10000) {`",
     "[ptr_arith:ptr_offset_deref] `libs/monolib/src/scn/CScnEnvLgtCtrl.cpp:865` in `scnLgtDispatchFadeEntries`: `if (*(u32*)(p + 4) & 0x10000) {`",
     "[ptr_arith:cast_byte_ptr_arith] `libs/monolib/src/scn/CScnEnvLgtCtrl.cpp:893` in `scnLgtDispatchFadeEntries`: `scnLgtEvalSlotFade((u8*)self->field_0x14_ptr + (u32)p,`"
+   ]
+  },
+  {
+   "unit": "monolib/src/scn/CScnVirtualLight",
+   "source_path": "libs/monolib/src/scn/CScnVirtualLight.cpp",
+   "header_path": "libs/monolib/src/scn/CScnVirtualLight.hpp",
+   "excluded_header": null,
+   "excluded_header_includers": 0,
+   "symbol": "__ct__16CScnVirtualLightFP19CScnVirtualLightSrc",
+   "size": 444,
+   "pct": 100.0,
+   "root_cause": "cleanup_ptr_arith",
+   "group_key": "cleanup::cleanup_ptr_arith::monolib/src/scn/CScnVirtualLight",
+   "summary": "Clean up 5/5 accepted raw pointer-arithmetic site(s) in `monolib/src/scn/CScnVirtualLight` (zero byte change).",
+   "confidence": "high",
+   "est_gain": 0,
+   "collateral_note": "Paired non-hub header `libs/monolib/src/scn/CScnVirtualLight.hpp` (0 TUs) may be edited with line-neutral padding replacements.",
+   "mechanical": false,
+   "validated": false,
+   "target_counters": [
+    "offset_cast",
+    "smell:ptr_arith",
+    "smell:deref_arith"
+   ],
+   "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/scn/CScnVirtualLight --all`.",
+   "hub_includer_threshold": 3,
+   "actionable_hits": 5,
+   "capped_hits": 5,
+   "capped": false,
+   "evidence": [
+    "[ptr_arith:cast_byte_offset_deref] `libs/monolib/src/scn/CScnVirtualLight.cpp:746` in `scnVlGetCamId`: `u32 scnVlGetSlotFld(void* self, u32 idx) { return *(u32*)((u8*)self + idx*4 + 0x1160); }`",
+    "[ptr_arith:cast_byte_offset_deref] `libs/monolib/src/scn/CScnVirtualLight.cpp:748` in `scnVlGetCamId`: `u32 scnVlGetSlotCnt(void* self, u32 idx) { return *(u32*)((u8*)self + idx*4 + 0x1150); }`",
+    "[ptr_arith:cast_byte_offset_deref] `libs/monolib/src/scn/CScnVirtualLight.cpp:750` in `scnVlGetCamId`: `u32 scnVlGetSlotPtr(void* self, u32 idx) { return *(u32*)((u8*)self + idx*4 + 0x1140); }`",
+    "[ptr_arith:cast_byte_ptr_arith] `libs/monolib/src/scn/CScnVirtualLight.cpp:782` in `scnVlGetOff10C`: `return func_80493C10((void*)((u8*)self + 0x54));`",
+    "[ptr_arith:cast_byte_offset_deref] `libs/monolib/src/scn/CScnVirtualLight.cpp:787` in `scnVlGetOff10C`: `void scnVlSetSlotFld(void* self, u32 val, u32 idx) { *(u32*)((u8*)self + idx*4 + 0x1160) = val; }`"
    ]
   },
   {
@@ -1495,40 +1259,6 @@
    ]
   },
   {
-   "unit": "kyoshin/cf/CfNandManager",
-   "source_path": "src/kyoshin/cf/CfNandManager.cpp",
-   "header_path": "src/kyoshin/cf/CfNandManager.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__dt__16CfNandEventQueueFv",
-   "size": 76,
-   "pct": 100.0,
-   "root_cause": "cleanup_ptr_arith",
-   "group_key": "cleanup::cleanup_ptr_arith::kyoshin/cf/CfNandManager",
-   "summary": "Clean up 4/4 accepted raw pointer-arithmetic site(s) in `kyoshin/cf/CfNandManager` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Paired non-hub header `src/kyoshin/cf/CfNandManager.hpp` (0 TUs) may be edited with line-neutral padding replacements.",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "offset_cast",
-    "smell:ptr_arith",
-    "smell:deref_arith"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/CfNandManager --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 4,
-   "capped_hits": 4,
-   "capped": false,
-   "evidence": [
-    "[ptr_arith:ptr_offset_deref] `src/kyoshin/cf/CfNandManager.cpp:905` in `NandVerifyBlk`: `u32 version = *(u32*)(block + 0xC);`",
-    "[ptr_arith:ptr_offset_deref] `src/kyoshin/cf/CfNandManager.cpp:908` in `NandVerifyBlk`: `if (crc != *(u32*)(block + 0x1C)) {`",
-    "[ptr_arith:ptr_offset_deref] `src/kyoshin/cf/CfNandManager.cpp:914` in `NandVerifyBlk`: `if (crc != *(u32*)(block + 0x1C)) {`",
-    "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/cf/CfNandManager.cpp:1454` in `NandAllocBufs`: `gpCfNandCaptureBufTail = (u8*)gpCfNandCaptureBuf + size1;`"
-   ]
-  },
-  {
    "unit": "kyoshin/cf/chain/CChain",
    "source_path": "src/kyoshin/cf/chain/CChain.cpp",
    "header_path": "src/kyoshin/cf/chain/CChain.hpp",
@@ -1631,40 +1361,6 @@
    ]
   },
   {
-   "unit": "kyoshin/menu/CMenuUpdate",
-   "source_path": "src/kyoshin/menu/CMenuUpdate.cpp",
-   "header_path": "src/kyoshin/menu/CMenuUpdate.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__11CMenuUpdateFP4CScnUlUlUlUl",
-   "size": 260,
-   "pct": 100.0,
-   "root_cause": "cleanup_ptr_arith",
-   "group_key": "cleanup::cleanup_ptr_arith::kyoshin/menu/CMenuUpdate",
-   "summary": "Clean up 4/4 accepted raw pointer-arithmetic site(s) in `kyoshin/menu/CMenuUpdate` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Paired non-hub header `src/kyoshin/menu/CMenuUpdate.hpp` (0 TUs) may be edited with line-neutral padding replacements.",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "offset_cast",
-    "smell:ptr_arith",
-    "smell:deref_arith"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/menu/CMenuUpdate --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 4,
-   "capped_hits": 4,
-   "capped": false,
-   "evidence": [
-    "[ptr_arith:ptr_offset_deref] `src/kyoshin/menu/CMenuUpdate.cpp:169` in `CMenuUpdate::cbRenderBefore`: `extern \"C\" u32 getField10(u8* self) { return *(u32*)(self + 0x10); }`",
-    "[ptr_arith:ptr_offset_deref] `src/kyoshin/menu/CMenuUpdate.cpp:171` in `CMenuUpdate::cbRenderBefore`: `extern \"C\" u32 func_80142954(u8* self) { return *(u32*)(self + 0x10); }`",
-    "[ptr_arith:subscript_on_cast] `src/kyoshin/menu/CMenuUpdate.cpp:179` in `CMenuUpdate::cbRenderBefore`: `void MenuUpdate_MarkByte15Ready(void* self) { ((u8*)self)[0x15] = 1; }`",
-    "[ptr_arith:cast_byte_offset_deref] `src/kyoshin/menu/CMenuUpdate.cpp:182` in `CMenuUpdate::cbRenderBefore`: `void* setVec2(void* self, f32 a, f32 b) { *(f32*)self = a; *(f32*)((u8*)self + 4) = b; return self; }`"
-   ]
-  },
-  {
    "unit": "kyoshin/menu/code_80187F14",
    "source_path": "src/kyoshin/menu/code_80187F14.cpp",
    "header_path": null,
@@ -1696,39 +1392,6 @@
     "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/menu/code_80187F14.cpp:295` in `MenuSnd_SetMasterAndPush_9510`: `if (b != nullptr) s = (SoundSlot*)((u8*)b + off);`",
     "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/menu/code_80187F14.cpp:313` in `MenuSnd_SetMasterAndPush_9510`: `if (b != nullptr) s2 = (SoundSlot*)((u8*)b + off);`",
     "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/menu/code_80187F14.cpp:341` in `MenuSnd_SetSeVolPush_95F4`: `if (b != nullptr) s = (SoundSlot*)((u8*)b + off);`"
-   ]
-  },
-  {
-   "unit": "monolib/src/mpfsys/UnkClass_80471EC8",
-   "source_path": "libs/monolib/src/mpfsys/UnkClass_80471EC8.cpp",
-   "header_path": "libs/monolib/src/mpfsys/UnkClass_80471EC8.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "tryAttach__Q26mpfsys17UnkClass_80471EC8FPvP19MpfsysResFileHandlePvUl",
-   "size": 256,
-   "pct": 100.0,
-   "root_cause": "cleanup_ptr_arith",
-   "group_key": "cleanup::cleanup_ptr_arith::monolib/src/mpfsys/UnkClass_80471EC8",
-   "summary": "Clean up 3/3 accepted raw pointer-arithmetic site(s) in `monolib/src/mpfsys/UnkClass_80471EC8` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Paired non-hub header `libs/monolib/src/mpfsys/UnkClass_80471EC8.hpp` (0 TUs) may be edited with line-neutral padding replacements.",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "offset_cast",
-    "smell:ptr_arith",
-    "smell:deref_arith"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/mpfsys/UnkClass_80471EC8 --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 3,
-   "capped_hits": 3,
-   "capped": false,
-   "evidence": [
-    "[ptr_arith:cast_byte_ptr_arith] `libs/monolib/src/mpfsys/UnkClass_80471EC8.cpp:208` in `mpfsys::UnkClass_80471EC8::tryAttach`: `nw4r::g3d::ResFile resFile((u8*)a4 + d->field_0x14);`",
-    "[ptr_arith:cast_byte_ptr_arith] `libs/monolib/src/mpfsys/UnkClass_80471EC8.cpp:252` in `mpfsys::UnkClass_80471EC8::submitDraw`: `inst, (u8*)a4 + d->field_0x10, s->field_0x2E10, a7);`",
-    "[ptr_arith:cast_byte_ptr_arith] `libs/monolib/src/mpfsys/UnkClass_80471EC8.cpp:942` in `mpfsys::UnkClass_80471EC8::updateLayers`: `rec = (MpfsysLayerRec*)((u8*)this + 0x1680);`"
    ]
   },
   {
@@ -1828,72 +1491,6 @@
     "[ptr_arith:cast_byte_ptr_arith] `libs/monolib/src/scn/CScn_80496B0C.cpp:505` in `scn80496RefreshChildTag`: `walk = (CScnChild80496B0C*)((u8*)walk + 4);`",
     "[ptr_arith:cast_byte_ptr_arith] `libs/monolib/src/scn/CScn_80496B0C.cpp:890` in `scn80496ReleaseChildren`: `for (i = 0, walk = self; i < 3; i++, walk = (CScn80496B0C*)((u8*)walk + 4)) {`",
     "[ptr_arith:cast_byte_ptr_arith] `libs/monolib/src/scn/CScn_80496B0C.cpp:896` in `scn80496ReleaseChildren`: `for (i = 0, walk = self; i < 3; i++, walk = (CScn80496B0C*)((u8*)walk + 4)) {`"
-   ]
-  },
-  {
-   "unit": "kyoshin/CPartyState",
-   "source_path": "src/kyoshin/CPartyState.cpp",
-   "header_path": "src/kyoshin/CPartyState.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__11CPartyStateFv",
-   "size": 140,
-   "pct": 100.0,
-   "root_cause": "cleanup_ptr_arith",
-   "group_key": "cleanup::cleanup_ptr_arith::kyoshin/CPartyState",
-   "summary": "Clean up 3/3 accepted raw pointer-arithmetic site(s) in `kyoshin/CPartyState` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Paired non-hub header `src/kyoshin/CPartyState.hpp` (0 TUs) may be edited with line-neutral padding replacements.",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "offset_cast",
-    "smell:ptr_arith",
-    "smell:deref_arith"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/CPartyState --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 3,
-   "capped_hits": 3,
-   "capped": false,
-   "evidence": [
-    "[ptr_arith:cast_byte_offset_deref] `src/kyoshin/CPartyState.cpp:153` in `func_801FD594`: `*(s8*)((u8*)self + 0x4D) = -1;`",
-    "[ptr_arith:subscript_on_cast] `src/kyoshin/CPartyState.cpp:159` in `func_801FD5C4`: `s8 a = (s8)((u8*)self)[0x4D];`",
-    "[ptr_arith:subscript_on_cast] `src/kyoshin/CPartyState.cpp:161` in `func_801FD5C4`: `s8 b = (s8)((u8*)self)[0x4C];`"
-   ]
-  },
-  {
-   "unit": "kyoshin/cf/CArtsParam",
-   "source_path": "src/kyoshin/cf/CArtsParam.cpp",
-   "header_path": "src/kyoshin/cf/CArtsParam.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__Q22cf9_sArtsSetFv",
-   "size": 68,
-   "pct": 100.0,
-   "root_cause": "cleanup_ptr_arith",
-   "group_key": "cleanup::cleanup_ptr_arith::kyoshin/cf/CArtsParam",
-   "summary": "Clean up 3/3 accepted raw pointer-arithmetic site(s) in `kyoshin/cf/CArtsParam` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Paired non-hub header `src/kyoshin/cf/CArtsParam.hpp` (0 TUs) may be edited with line-neutral padding replacements.",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "offset_cast",
-    "smell:ptr_arith",
-    "smell:deref_arith"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/CArtsParam --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 3,
-   "capped_hits": 3,
-   "capped": false,
-   "evidence": [
-    "[ptr_arith:ptr_offset_deref] `src/kyoshin/cf/CArtsParam.cpp:110` in `getArtsSlotByFlatIdx`: `return *(u16*)(p + 0x4);`",
-    "[ptr_arith:reinterpret_arith] `src/kyoshin/cf/CArtsParam.cpp:152` in `getArtsParamAtCnt`: `reinterpret_cast<unsigned char*>(set) + 0x38 + count * 0x460 + index * 0x8c);`",
-    "[ptr_arith:reinterpret_arith] `src/kyoshin/cf/CArtsParam.cpp:217` in `getAtkParam`: `return reinterpret_cast<char*>(set) + index * 0x88 + 0x10;`"
    ]
   },
   {
@@ -2029,20 +1626,20 @@
    ]
   },
   {
-   "unit": "kyoshin/cf/object/CfObjectMap",
-   "source_path": "src/kyoshin/cf/object/CfObjectMap.cpp",
-   "header_path": "src/kyoshin/cf/object/CfObjectMap.hpp",
+   "unit": "kyoshin/code_800B06A4",
+   "source_path": "src/kyoshin/code_800B06A4.cpp",
+   "header_path": "include/kyoshin/code_800B06A4.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
-   "symbol": "checkTarget__Q22cf11CfObjectMapFv",
-   "size": 68,
+   "symbol": "storeScaleSquare__Ff",
+   "size": 36,
    "pct": 100.0,
    "root_cause": "cleanup_ptr_arith",
-   "group_key": "cleanup::cleanup_ptr_arith::kyoshin/cf/object/CfObjectMap",
-   "summary": "Clean up 3/3 accepted raw pointer-arithmetic site(s) in `kyoshin/cf/object/CfObjectMap` (zero byte change).",
+   "group_key": "cleanup::cleanup_ptr_arith::kyoshin/code_800B06A4",
+   "summary": "Clean up 3/3 accepted raw pointer-arithmetic site(s) in `kyoshin/code_800B06A4` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "Paired non-hub header `src/kyoshin/cf/object/CfObjectMap.hpp` (0 TUs) may be edited with line-neutral padding replacements.",
+   "collateral_note": "Paired non-hub header `include/kyoshin/code_800B06A4.hpp` (0 TUs) may be edited with line-neutral padding replacements.",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -2050,15 +1647,15 @@
     "smell:ptr_arith",
     "smell:deref_arith"
    ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/object/CfObjectMap --all`.",
+   "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/code_800B06A4 --all`.",
    "hub_includer_threshold": 3,
    "actionable_hits": 3,
    "capped_hits": 3,
    "capped": false,
    "evidence": [
-    "[ptr_arith:cast_byte_offset_deref] `src/kyoshin/cf/object/CfObjectMap.cpp:108` in `CfObjectMap_refreshRegion`: `if (*(u32*)((u8*)self + 0x6C) & 0x8000) {`",
-    "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/cf/object/CfObjectMap.cpp:110` in `CfObjectMap_refreshRegion`: `checkMpfFlags__17UnkClass_8047BB54Fv((u8*)self + 0xF0, (u8*)r + 0x9C);`",
-    "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/cf/object/CfObjectMap.cpp:110` in `CfObjectMap_refreshRegion`: `checkMpfFlags__17UnkClass_8047BB54Fv((u8*)self + 0xF0, (u8*)r + 0x9C);`"
+    "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/code_800B06A4.cpp:672` in `poolInsertBack`: `if (((FactoryPoolEntry*)((u8*)self->mList + off))->next == 0) {`",
+    "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/code_800B06A4.cpp:830` in `poolInsertFront`: `if (((FactoryPoolEntry*)((u8*)self->mList + off))->next == 0) {`",
+    "[ptr_arith:subscript_on_cast] `src/kyoshin/code_800B06A4.cpp:5207` in `sortBufAt`: `return &((u32*)it)[index];`"
    ]
   },
   {
@@ -2128,39 +1725,6 @@
    ]
   },
   {
-   "unit": "kyoshin/makecrystal/CModelDispMakeCrystal",
-   "source_path": "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp",
-   "header_path": "src/kyoshin/makecrystal/CModelDispMakeCrystal.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "initCrystalSubStruct__21CModelDispMakeCrystalFv",
-   "size": 20,
-   "pct": 100.0,
-   "root_cause": "cleanup_ptr_arith",
-   "group_key": "cleanup::cleanup_ptr_arith::kyoshin/makecrystal/CModelDispMakeCrystal",
-   "summary": "Clean up 3/3 accepted raw pointer-arithmetic site(s) in `kyoshin/makecrystal/CModelDispMakeCrystal` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Paired non-hub header `src/kyoshin/makecrystal/CModelDispMakeCrystal.hpp` (0 TUs) may be edited with line-neutral padding replacements.",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "offset_cast",
-    "smell:ptr_arith",
-    "smell:deref_arith"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/makecrystal/CModelDispMakeCrystal --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 3,
-   "capped_hits": 3,
-   "capped": false,
-   "evidence": [
-    "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp:1097` in `setCrystalPosEntry`: `Entry* entry = (Entry*)((char*)entries + ((unsigned int)index << 3));`",
-    "[ptr_arith:ptr_offset_deref] `src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp:1493` in `MakeCrystal_DispatchTuneInput`: `u16 ev = *(u16*)(self->mEntries + ((u32)((u16)idx << 3)) + 2);`",
-    "[ptr_arith:reinterpret_arith] `src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp:2144` in `MakeCrystal_StateConfirmDone`: `if (reinterpret_cast<CSysWin*>(reinterpret_cast<u8*>(self) + 0xe78)->isActive()) {`"
-   ]
-  },
-  {
    "unit": "kyoshin/menu/CMenuFade",
    "source_path": "src/kyoshin/menu/CMenuFade.cpp",
    "header_path": "src/kyoshin/menu/CMenuFade.hpp",
@@ -2227,20 +1791,20 @@
    ]
   },
   {
-   "unit": "kyoshin/menu/parts/CModelDispEquip",
-   "source_path": "src/kyoshin/menu/parts/CModelDispEquip.cpp",
-   "header_path": "src/kyoshin/menu/parts/CModelDispEquip.hpp",
+   "unit": "kyoshin/menu/code_80231950",
+   "source_path": "src/kyoshin/menu/code_80231950.cpp",
+   "header_path": null,
    "excluded_header": null,
    "excluded_header_includers": 0,
-   "symbol": "ModelDispEquip_ClearFileSlot__FPUc",
-   "size": 20,
+   "symbol": "__ct__21SArtsSub8022FA58ShortFUlUl",
+   "size": 56,
    "pct": 100.0,
    "root_cause": "cleanup_ptr_arith",
-   "group_key": "cleanup::cleanup_ptr_arith::kyoshin/menu/parts/CModelDispEquip",
-   "summary": "Clean up 3/3 accepted raw pointer-arithmetic site(s) in `kyoshin/menu/parts/CModelDispEquip` (zero byte change).",
+   "group_key": "cleanup::cleanup_ptr_arith::kyoshin/menu/code_80231950",
+   "summary": "Clean up 3/3 accepted raw pointer-arithmetic site(s) in `kyoshin/menu/code_80231950` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "Paired non-hub header `src/kyoshin/menu/parts/CModelDispEquip.hpp` (0 TUs) may be edited with line-neutral padding replacements.",
+   "collateral_note": "",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -2248,21 +1812,21 @@
     "smell:ptr_arith",
     "smell:deref_arith"
    ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/menu/parts/CModelDispEquip --all`.",
+   "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/menu/code_80231950 --all`.",
    "hub_includer_threshold": 3,
    "actionable_hits": 3,
    "capped_hits": 3,
    "capped": false,
    "evidence": [
-    "[ptr_arith:ptr_offset_deref] `src/kyoshin/menu/parts/CModelDispEquip.cpp:84` in `ModelDispEquip_ClearFileSlot`: `*(u32*)(ptr + 4) = 0;`",
-    "[ptr_arith:ptr_offset_deref] `src/kyoshin/menu/parts/CModelDispEquip.cpp:85` in `ModelDispEquip_ClearFileSlot`: `*(u8*)(ptr + 8) = 0;`",
-    "[ptr_arith:reinterpret_arith] `src/kyoshin/menu/parts/CModelDispEquip.cpp:311` in `ModelDispEquip_TeardownHolder`: `parent = reinterpret_cast<CScheduleChild*>(reinterpret_cast<u8*>(self) + 8);`"
+    "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/menu/code_80231950.cpp:1344` in `artsFillTable`: `(u32)BdatTouchStringCell((char*)lbl_eu_8050AC70 + 0x1C8, lbl_eu_8050AC70 + 0x5B,`",
+    "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/menu/code_80231950.cpp:1435` in `ArtsTable_bumpUsage`: `u8* p = (u8*)base + arts * 0x49 + ((u8)row[1] << 1);`",
+    "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/menu/code_80231950.cpp:1461` in `ArtsTable_bumpUsage`: `u8* p = (u8*)base + arts * 0x49 + ((u8)row[1] << 1);`"
    ]
   },
   {
    "unit": "monolib/src/coli/code_804B59C8",
    "source_path": "libs/monolib/src/coli/code_804B59C8.cpp",
-   "header_path": null,
+   "header_path": "libs/monolib/include/monolib/coli/code_804B59C8.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
    "symbol": "Coli_GetBitTable_5A68",
@@ -2273,7 +1837,7 @@
    "summary": "Clean up 2/2 accepted raw pointer-arithmetic site(s) in `monolib/src/coli/code_804B59C8` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "",
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/coli/code_804B59C8.hpp` (0 TUs) may be edited with line-neutral padding replacements.",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -2422,7 +1986,7 @@
   {
    "unit": "monolib/src/effect/code_804CC2B8",
    "source_path": "libs/monolib/src/effect/code_804CC2B8.cpp",
-   "header_path": null,
+   "header_path": "libs/monolib/include/monolib/effect/code_804CC2B8.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
    "symbol": "EffFxInitStructLinks__FP12EffectStruct",
@@ -2433,7 +1997,7 @@
    "summary": "Clean up 2/2 accepted raw pointer-arithmetic site(s) in `monolib/src/effect/code_804CC2B8` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "",
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/effect/code_804CC2B8.hpp` (0 TUs) may be edited with line-neutral padding replacements.",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -2449,6 +2013,38 @@
    "evidence": [
     "[ptr_arith:ptr_offset_deref] `libs/monolib/src/effect/code_804CC2B8.cpp:1016` in `EffFxTestSegmentRegionB`: `u8 b = fo ? *(u8*)(fo - 0xd) : 0;`",
     "[ptr_arith:ptr_offset_deref] `libs/monolib/src/effect/code_804CC2B8.cpp:1085` in `EffFxTestSegmentRegionA`: `s32 v = (fo != 0) ? *(u8*)(fo - 0xa) : 0;`"
+   ]
+  },
+  {
+   "unit": "monolib/src/mpfsys/UnkClass_80471EC8",
+   "source_path": "libs/monolib/src/mpfsys/UnkClass_80471EC8.cpp",
+   "header_path": "libs/monolib/src/mpfsys/UnkClass_80471EC8.hpp",
+   "excluded_header": null,
+   "excluded_header_includers": 0,
+   "symbol": "tryAttach__Q26mpfsys17UnkClass_80471EC8FPvP19MpfsysResFileHandlePvUl",
+   "size": 256,
+   "pct": 100.0,
+   "root_cause": "cleanup_ptr_arith",
+   "group_key": "cleanup::cleanup_ptr_arith::monolib/src/mpfsys/UnkClass_80471EC8",
+   "summary": "Clean up 2/2 accepted raw pointer-arithmetic site(s) in `monolib/src/mpfsys/UnkClass_80471EC8` (zero byte change).",
+   "confidence": "high",
+   "est_gain": 0,
+   "collateral_note": "Paired non-hub header `libs/monolib/src/mpfsys/UnkClass_80471EC8.hpp` (0 TUs) may be edited with line-neutral padding replacements.",
+   "mechanical": false,
+   "validated": false,
+   "target_counters": [
+    "offset_cast",
+    "smell:ptr_arith",
+    "smell:deref_arith"
+   ],
+   "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/mpfsys/UnkClass_80471EC8 --all`.",
+   "hub_includer_threshold": 3,
+   "actionable_hits": 2,
+   "capped_hits": 2,
+   "capped": false,
+   "evidence": [
+    "[ptr_arith:cast_byte_ptr_arith] `libs/monolib/src/mpfsys/UnkClass_80471EC8.cpp:208` in `mpfsys::UnkClass_80471EC8::tryAttach`: `nw4r::g3d::ResFile resFile((u8*)a4 + d->field_0x14);`",
+    "[ptr_arith:cast_byte_ptr_arith] `libs/monolib/src/mpfsys/UnkClass_80471EC8.cpp:252` in `mpfsys::UnkClass_80471EC8::submitDraw`: `inst, (u8*)a4 + d->field_0x10, s->field_0x2E10, a7);`"
    ]
   },
   {
@@ -2518,7 +2114,7 @@
   {
    "unit": "monolib/src/scn/code_804BD8E8",
    "source_path": "libs/monolib/src/scn/code_804BD8E8.cpp",
-   "header_path": null,
+   "header_path": "libs/monolib/include/monolib/scn/code_804BD8E8.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
    "symbol": "__dt__804BD8E8",
@@ -2529,7 +2125,7 @@
    "summary": "Clean up 2/2 accepted raw pointer-arithmetic site(s) in `monolib/src/scn/code_804BD8E8` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "",
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/scn/code_804BD8E8.hpp` (0 TUs) may be edited with line-neutral padding replacements.",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -2737,6 +2333,38 @@
    "evidence": [
     "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/CTutorialList.cpp:643` in `CTutorialList::OnFileEvent`: `nw4r::lyt::Pane* rootPane = *(nw4r::lyt::Pane**)((char*)mLayout + 0x10);`",
     "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/CTutorialList.cpp:669` in `CTutorialList::OnFileEvent`: `nw4r::lyt::Pane* pane = *(nw4r::lyt::Pane**)((char*)mLayout + 0x10);`"
+   ]
+  },
+  {
+   "unit": "kyoshin/cf/CArtsParam",
+   "source_path": "src/kyoshin/cf/CArtsParam.cpp",
+   "header_path": "src/kyoshin/cf/CArtsParam.hpp",
+   "excluded_header": null,
+   "excluded_header_includers": 0,
+   "symbol": "__ct__Q22cf9_sArtsSetFv",
+   "size": 68,
+   "pct": 100.0,
+   "root_cause": "cleanup_ptr_arith",
+   "group_key": "cleanup::cleanup_ptr_arith::kyoshin/cf/CArtsParam",
+   "summary": "Clean up 2/2 accepted raw pointer-arithmetic site(s) in `kyoshin/cf/CArtsParam` (zero byte change).",
+   "confidence": "high",
+   "est_gain": 0,
+   "collateral_note": "Paired non-hub header `src/kyoshin/cf/CArtsParam.hpp` (0 TUs) may be edited with line-neutral padding replacements.",
+   "mechanical": false,
+   "validated": false,
+   "target_counters": [
+    "offset_cast",
+    "smell:ptr_arith",
+    "smell:deref_arith"
+   ],
+   "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/CArtsParam --all`.",
+   "hub_includer_threshold": 3,
+   "actionable_hits": 2,
+   "capped_hits": 2,
+   "capped": false,
+   "evidence": [
+    "[ptr_arith:ptr_offset_deref] `src/kyoshin/cf/CArtsParam.cpp:110` in `getArtsSlotByFlatIdx`: `return *(u16*)(p + 0x4);`",
+    "[ptr_arith:reinterpret_arith] `src/kyoshin/cf/CArtsParam.cpp:152` in `getArtsParamAtCnt`: `reinterpret_cast<unsigned char*>(set) + 0x38 + count * 0x460 + index * 0x8c);`"
    ]
   },
   {
@@ -2998,7 +2626,7 @@
   {
    "unit": "monolib/src/core/CPadManager",
    "source_path": "libs/monolib/src/core/CPadManager.cpp",
-   "header_path": null,
+   "header_path": "libs/monolib/include/monolib/core/CPadManager.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
    "symbol": "getWpadStatus__11CPadManagerFi",
@@ -3009,7 +2637,7 @@
    "summary": "Clean up 1/1 accepted raw pointer-arithmetic site(s) in `monolib/src/core/CPadManager` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "",
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/core/CPadManager.hpp` (0 TUs) may be edited with line-neutral padding replacements.",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -3122,7 +2750,7 @@
   {
    "unit": "monolib/src/device/CDeviceVI",
    "source_path": "libs/monolib/src/device/CDeviceVI.cpp",
-   "header_path": null,
+   "header_path": "libs/monolib/include/monolib/device/CDeviceVI.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
    "symbol": "__ct__9CDeviceVIFPCcP11CWorkThread",
@@ -3133,7 +2761,7 @@
    "summary": "Clean up 1/1 accepted raw pointer-arithmetic site(s) in `monolib/src/device/CDeviceVI` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "",
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/device/CDeviceVI.hpp` (0 TUs) may be edited with line-neutral padding replacements.",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -3153,7 +2781,7 @@
   {
    "unit": "monolib/src/lod/code_804645CC",
    "source_path": "libs/monolib/src/lod/code_804645CC.cpp",
-   "header_path": null,
+   "header_path": "libs/monolib/include/monolib/lod/code_804645CC.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
    "symbol": "updateLodState__Q23LOD17UnkClass_804645CCFv",
@@ -3164,7 +2792,7 @@
    "summary": "Clean up 1/1 accepted raw pointer-arithmetic site(s) in `monolib/src/lod/code_804645CC` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "",
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/lod/code_804645CC.hpp` (0 TUs) may be edited with line-neutral padding replacements.",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -3215,7 +2843,7 @@
   {
    "unit": "monolib/src/mpfsys/MPFDrawDisplayList",
    "source_path": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
-   "header_path": null,
+   "header_path": "libs/monolib/include/monolib/mpfsys/MPFDrawDisplayList.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
    "symbol": "updateSlotChain__Q26mpfsys18MPFDrawDisplayListFUl",
@@ -3226,7 +2854,7 @@
    "summary": "Clean up 1/1 accepted raw pointer-arithmetic site(s) in `monolib/src/mpfsys/MPFDrawDisplayList` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
-   "collateral_note": "",
+   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/mpfsys/MPFDrawDisplayList.hpp` (0 TUs) may be edited with line-neutral padding replacements.",
    "mechanical": false,
    "validated": false,
    "target_counters": [
@@ -3892,6 +3520,37 @@
    "capped": false,
    "evidence": [
     "[ptr_arith:cast_byte_ptr_arith] `src/kyoshin/menu/CMenuSymbolMark.cpp:2070` in `CArrow3D::Term`: `render = reinterpret_cast<IScnRender*>((char*)this + 0x54);`"
+   ]
+  },
+  {
+   "unit": "kyoshin/menu/parts/CModelDispEquip",
+   "source_path": "src/kyoshin/menu/parts/CModelDispEquip.cpp",
+   "header_path": "src/kyoshin/menu/parts/CModelDispEquip.hpp",
+   "excluded_header": null,
+   "excluded_header_includers": 0,
+   "symbol": "ModelDispEquip_ClearFileSlot__FP8FileSlot",
+   "size": 20,
+   "pct": 100.0,
+   "root_cause": "cleanup_ptr_arith",
+   "group_key": "cleanup::cleanup_ptr_arith::kyoshin/menu/parts/CModelDispEquip",
+   "summary": "Clean up 1/1 accepted raw pointer-arithmetic site(s) in `kyoshin/menu/parts/CModelDispEquip` (zero byte change).",
+   "confidence": "high",
+   "est_gain": 0,
+   "collateral_note": "Paired non-hub header `src/kyoshin/menu/parts/CModelDispEquip.hpp` (0 TUs) may be edited with line-neutral padding replacements.",
+   "mechanical": false,
+   "validated": false,
+   "target_counters": [
+    "offset_cast",
+    "smell:ptr_arith",
+    "smell:deref_arith"
+   ],
+   "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/menu/parts/CModelDispEquip --all`.",
+   "hub_includer_threshold": 3,
+   "actionable_hits": 1,
+   "capped_hits": 1,
+   "capped": false,
+   "evidence": [
+    "[ptr_arith:reinterpret_arith] `src/kyoshin/menu/parts/CModelDispEquip.cpp:311` in `ModelDispEquip_TeardownHolder`: `parent = reinterpret_cast<CScheduleChild*>(reinterpret_cast<u8*>(self) + 8);`"
    ]
   },
   {

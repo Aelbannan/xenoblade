@@ -1890,7 +1890,7 @@ void artsStepState(CArtsList* self) {
         reinterpret_cast<CSysWin*>(&self->mSysWinE8)->dispatchPhase();
         ArtsLayoutPair_advance((SArts2FDF4*)&self->mSubObj124);
         ArtsLayoutPair_advancePhases((SArts306F0*)&self->mSubObj148);
-        ArtsTableLayout_advancePhases((SArts306F0*)((u8*)&self->mSubObj148 + 0x2C));
+        ArtsTableLayout_advancePhases((SArts306F0*)&self->mSubObj174);
     }
 }
 
@@ -1919,7 +1919,7 @@ void CMenuArtsSet_draw(CArtsList* self, nw4r::lyt::DrawInfo* info) {
         drawLayout((nw4r::lyt::Layout*)self->mSubObj124.field_0x08, info, 0, 1);
     }
     ArtsDrawBox_draw((SArtsDrawBox*)&self->mSubObj148, info);
-    ArtsTableDrawBox_draw((SArtsDrawBox*)((u8*)&self->mSubObj148 + 0x2C), info);
+    ArtsTableDrawBox_draw((SArtsDrawBox*)&self->mSubObj174, info);
     CArtsInfo_Draw(&self->mSubObj74, info);
     reinterpret_cast<CSysWin*>(&self->mSysWinE8)->drawLayout(reinterpret_cast<nw4r::lyt::DrawInfo*>(info));
 }
@@ -2418,7 +2418,7 @@ void artsStepAhead(CArtsList* self) {
     u8 v = ArtsCharList_getId((SArtsSub8022FA58*)&self->mSubObj124, self->mSubObj124.field_0x14);
     artsSyncSlots((SArtsSub8022FA58*)&self->mSubObj148, v);
     v = ArtsCharList_getId((SArtsSub8022FA58*)&self->mSubObj124, self->mSubObj124.field_0x14);
-    artsFillTable((SArts322BC*)((u8*)&self->mSubObj148 + 0x2C), v);
+    artsFillTable((SArts322BC*)&self->mSubObj174, v);
     CMenuArtsSet_refreshArtsInfo(self);
     playUISound(10);
 }

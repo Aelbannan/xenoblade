@@ -129,7 +129,7 @@ public:
     // IActParamEvent overrides (+0x10..+0x28).
     virtual void onBattleEntry(void* src);
     virtual void driveRequest(void* src, CfMoveParam* param);
-    virtual void dispatchRequest(void* src, CfMoveReqParam* param);
+    virtual void dispatchRequest(void* src, const CfMoveReqParam* param);
     virtual void driveMoveSounds(void* src, CfMoveSndParam* param);
     virtual void triggerCamShake(void* src, CfMoveCd460Arg* param);
     virtual void matchIdSetRegion(void* src, u32 region);
@@ -196,7 +196,7 @@ public:
     virtual void runEffectVirtuals(u32 arg);         // +0xE8
     virtual void actParamNop0(CModelDispParent* parent, int kind, int index); // +0x0C
     virtual void driveRequest(void* src, CfMoveParam* param);       // +0x14
-    virtual void dispatchRequest(void* src, CfMoveReqParam* param); // +0x18
+    virtual void dispatchRequest(void* src, const CfMoveReqParam* param); // +0x18
     virtual void driveTransition(void* src, u32 kind, u32 arg2, u32 chainId, u32 extra); // +0x28
     virtual void sweepReposition();                  // +0x78
     virtual void resetStateDriver();                 // +0x7C
@@ -296,7 +296,7 @@ public:
     CfObjectImplObj() {}
     virtual ~CfObjectImplObj();
 
-    virtual void dispatchRequest(void* src, CfMoveReqParam* param); // +0x18
+    virtual void dispatchRequest(void* src, const CfMoveReqParam* param); // +0x18
     virtual void initFields();                                      // +0xA0
     virtual void pushEventId();                                     // +0xB0
     virtual void onBattleChange();                                  // +0xD4

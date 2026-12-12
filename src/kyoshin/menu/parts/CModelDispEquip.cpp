@@ -1,6 +1,8 @@
 // CModelDispEquip - Equipment display model
 // High-level C/C++ reconstruction
 
+// Inline-empty ~IWorkEvent: the derived dtor elides the base call (retail shape).
+#define IWORK_EVENT_INLINE_DTOR
 #include "kyoshin/menu/parts/CModelDispEquip.hpp"
 #include "monolib/work/CEventFile.hpp"
 
@@ -26,20 +28,11 @@ void ModelDispEquip_StoreFloat4(float* dest, float a, float b, float c, float d)
 // ============================================================
 // us-80201254 | __ct__CModelDispEquip (constructor)
 // ============================================================
-CModelDispEquip::CModelDispEquip(u32 somePtr, s32 equipSlot) {
+CModelDispEquip::CModelDispEquip(u32 somePtr, s32 equipSlot)
+    : somePtr(somePtr) {
     // No self alias: retail keeps only self(r31), holder and the equipSlot
     // param in the saved pool (r31/r29/r28) - an extra live value shifts
     // _savegpr_27 vs _savegpr_28.
-    this->somePtr = somePtr;
-    _vtable = (u32)lbl_eu_805354C8;
-    // Early holder alias: retail materializes self+0x10 once here (r29); it
-    // dies after __construct_array so the file-slot walk can reuse the reg.
-    CActParamHolder* holder = &this->actParamHolder;
-    _vtable2 = (u32)lbl_eu_805354C8 + 0x88;
-    _vtable3 = (u32)lbl_eu_805354C8 + 0xB4;
-    __ct__Q22cf17CActParamAnimGameFv(reinterpret_cast<cf::CActParamAnimGame*>(&holder->actParam));
-    __construct_array(&holder->actParams[0], (void*)__ct__Q22cf17CActParamAnimGameFv,
-                      (void*)__dt__Q22cf17CActParamAnimGameFv, 0x53C, 2);
     weaponId = 0;
     this->equipSlot = equipSlot;
     state = 0;
@@ -93,28 +86,17 @@ void ModelDispEquip_ClearFileSlot(u8* ptr) {
 }
 
 // ============================================================
-// us-802013e0 | __dt__801FF6F0
+// us-802013e0 | CActParamHolder::~CActParamHolder
 // ============================================================
-// Destroys the holder's act-param array via __destroy_arr, then the act-param
-// object, then frees the holder if flag > 0 (retail order: array, obj, delete).
-extern "C" void* __dt__801FF6F0(CActParamHolder* self, int flag) {
-    if (!self)
-        goto done;
-    __destroy_arr(self->actParams, (ConstructorDestructor*)__dt__Q22cf17CActParamAnimGameFv, 0x53C, 2);
-    __dt__Q22cf17CActParamAnimGameFv(reinterpret_cast<cf::CActParamAnimGame*>(&self->actParam), -1);
-    if (flag > 0)
-        ::operator delete(self);
-done:
-    return self;
-}
+// Empty body: the compiler destroys actParams[] (__destroy_arr) and then
+// actParam, then frees the holder when the delete flag is set.
+CActParamHolder::~CActParamHolder() {}
 
 // ============================================================
 // us-8020144c | __dt__15CModelDispEquipFv
 // ============================================================
 // NOTE: retail prologue is `stmw r30` (shape a, -O4,s unit).
-CModelDispEquip::~CModelDispEquip() {
-    __dt__801FF6F0(&this->actParamHolder, -1);
-}
+CModelDispEquip::~CModelDispEquip() {}
 
 // ============================================================
 // us-802014a0 | ModelDispEquip_SyncScalePose
@@ -443,10 +425,10 @@ if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 
                 attachAnimObj(&holder->actParam, reinterpret_cast<CScnItemModel*>(holder->field_0x00),
                               holder->field_0x08, reinterpret_cast<u32>(reinterpret_cast<cf::CfObjectModel*>(&actor->move)->CfObjectModel_getAnimState()));
                 pushAnimNode(&holder->actParam, holder->field_0x04, actor->field_3F30);
-                holder->actParam.field_0x0C &= ~0x100;
+                holder->actParam.field0C &= ~0x100;
                 setAnimSubPos((CActParamAnim*)&holder->actParam, (const CActParamAnimData3*)
                     (const f32*)writeVec3f(tmpB, 0.2f, 0.0f, 0.0f));
-                holder->actParam.field_0x0C |= 0x160;
+                holder->actParam.field0C |= 0x160;
                 // Copy-then-adjust shape (retail cmpwi/mr/beq/addi): default
                 // is self itself, not null.
                 u32 parentArg = reinterpret_cast<u32>(self);
@@ -491,7 +473,7 @@ if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 
                                 reinterpret_cast<CScnItemModel*>(holder->animModelPtrs[i]);
                             if (am == 0 || holder->unk_55C == 0)
                                 continue;
-                            holder->actParams[i].field_0x378 = i;
+                            holder->actParams[i].field378 = i;
                             AnimGame_SetStateFlags((cf::CActParamAnimGame*)&holder->actParams[i]);
                             attachAnimObj(&holder->actParams[i], am, holder->unk_55C,
                                           reinterpret_cast<cf::CfObjectModel*>(&actor->move)->CfObjectModel_getAnimFlags());
@@ -725,10 +707,10 @@ void ModelDispEquip_BuildEquipModel(CModelDispEquip* self) {
     attachAnimObj(&holder->actParam, reinterpret_cast<CScnItemModel*>(holder->field_0x00),
                   holder->field_0x08, f6);
     pushAnimNode(&holder->actParam, holder->field_0x04, f7);
-    holder->actParam.field_0x0C &= ~0x100;
+    holder->actParam.field0C &= ~0x100;
     setAnimSubPos((CActParamAnim*)&holder->actParam, (const CActParamAnimData3*)
                   (const f32*)writeVec3f(tmpB, 0.2f, 0.0f, 0.0f));
-    holder->actParam.field_0x0C |= 0x160;
+    holder->actParam.field0C |= 0x160;
     // Copy-then-adjust shape (retail cmpwi/mr/beq/addi): default is self
     // itself, not null.
     u32 parentArg = reinterpret_cast<u32>(self);
@@ -752,7 +734,7 @@ void ModelDispEquip_BuildEquipModel(CModelDispEquip* self) {
     for (u8 i = 0; i < 2; i++) {
         CScnItemModel* am = reinterpret_cast<CScnItemModel*>(holder->animModelPtrs[i]);
         if (am != 0 && holder->unk_55C != 0) {
-            holder->actParams[i].field_0x378 = i;
+            holder->actParams[i].field378 = i;
             AnimGame_SetStateFlags((cf::CActParamAnimGame*)&holder->actParams[i]);
             attachAnimObj(&holder->actParams[i], am, holder->unk_55C, f8);
             startAnimSlot(reinterpret_cast<CActParamAnim*>(&holder->actParams[i]), (int)(u32)getAnimModelId(&holder->actParam), 0, -1, 0);
@@ -825,8 +807,8 @@ void ModelDispEquip_TickAnim(CModelDispEquip* self) {
         u32 r = ml::MTRand::getInstance()->rand31();
         s32 sign = (s32)(((r & 1) ^ (r >> 31)) - (r >> 31));
         s32 anim = equipSignAnimTable[sign];
-        if ((anim == 0x12 && holder->actParam.field_0x374 == 0) ||
-            (anim == 0x7 && holder->actParam.field_0x374 == 0xb)) {
+        if ((anim == 0x12 && holder->actParam.field374 == 0) ||
+            (anim == 0x7 && holder->actParam.field374 == 0xb)) {
             startAnimSlot(reinterpret_cast<CActParamAnim*>(&holder->actParam), (int)anim, 0, -1, 0);
         }
         holder->timer = 0x96;
@@ -846,7 +828,7 @@ void ModelDispEquip_TickAnim(CModelDispEquip* self) {
 // event's file handle, hand the loaded buffer to the slot, and clear the
 // handle. The 9-slot scan falls back to the dedicated model slot (0x1090),
 // whose buffer becomes modelData (only for event type 1).
-int CModelDispEquip::OnFileEvent(CEventFile* event) {
+bool CModelDispEquip::OnFileEvent(CEventFile* event) {
     // h declared before d: MWCC colors locals in declaration order here, and
     // retail wants the buffer temp (d) in r4 with the lbl pointer in r5.
     CFileHandle* h;
@@ -1022,13 +1004,14 @@ void ModelDispEquip_BuildDisplay(CModelDispEquip* self) {
 }
 
 // ============================================================
-// us-80202c94 | ModelDispEquip_RefreshEquipRef
+// us-80202c94 | CModelDispEquip::actParamNop0 (IActParamEvent slot 0)
 // ============================================================
-void ModelDispEquip_RefreshEquipRef(CModelDispEquip* self) {
-    if (self->equipSlot < 3)
-        ((void(*)(CModelDispEquip*))ModelDispEquip_SwapPartyEquip)(self);
+// Party slots (0-2) swap the party member's equipment, the rest the weapon.
+void CModelDispEquip::actParamNop0(CModelDispParent* parent, int kind, int index) {
+    if (equipSlot < 3)
+        ModelDispEquip_SwapPartyEquip(this, parent, kind, index);
     else
-        ((void(*)(CModelDispEquip*))ModelDispEquip_SwapWeaponEquip)(self);
+        ModelDispEquip_SwapWeaponEquip(this, reinterpret_cast<u32>(parent), kind, index);
 }
 
 // ============================================================
@@ -1042,28 +1025,28 @@ void ModelDispEquip_StepIdleBuildOrTick(CModelDispEquip* self) {
 }
 
 // ============================================================
-// us-80202f90 | ModelDispEquip_ReplaySlotAnims
+// us-80202f90 | CModelDispEquip::driveTransition (IActParamEvent slot 7)
 // ============================================================
 // For each occupied animation-model slot: pull the next chain object off the
 // act-param, cache it at actParams[i]+0x4B4, and replay animation `arg`.
-void ModelDispEquip_ReplaySlotAnims(CModelDispEquip* self, u32 unused, void* arg) {
-    CActParamHolder* holder = &self->actParamHolder;
+void CModelDispEquip::driveTransition(void* src, u32 kind, u32, u32, u32) {
+    CActParamHolder* holder = &actParamHolder;
     for (u8 i = 0; i < 2; i++) {
         if (holder->animModelPtrs[i] != 0) {
             void* p = getAnimChain(&holder->actParam);
-            holder->actParams[i].field_0x4B4 = p;
-            startAnimSlot(reinterpret_cast<CActParamAnim*>(&holder->actParams[i]), (int)(u32)arg, 0, -1, 0);
+            holder->actParams[i].field4B4 = reinterpret_cast<u32>(p);
+            startAnimSlot(reinterpret_cast<CActParamAnim*>(&holder->actParams[i]), kind, 0, -1, 0);
         }
     }
 }
 
 // ============================================================
-// us-80203010 | ModelDispEquip_Noop1318 (empty)
+// us-80203010 | CModelDispEquip::driveRequest (empty override)
 // ============================================================
-void ModelDispEquip_Noop1318() {}
+void CModelDispEquip::driveRequest(void*, CfMoveParam*) {}
 
 // ============================================================
-// us-80203014 | ModelDispEquip_HandleSlotCmd
+// us-80203014 | CModelDispEquip::dispatchRequest (IActParamEvent slot 3)
 // ============================================================
 // Handle a model-slot command: cmd 2 loads the anim model into the first free
 // slot (creating an effect from the model arc, wiring it via the second-base
@@ -1072,30 +1055,24 @@ void ModelDispEquip_Noop1318() {}
 // Retail passes the command buffer in r5: the vtable entry forwards
 // (this, unused, cmd), so the middle parameter is part of the signature.
 // Retail symbol is unmangled (global), so the free function has C linkage.
-void ModelDispEquip_HandleSlotCmd(CModelDispEquip* self, u32 unused,
-                              const CModelDispEquipCmd* cmd) {
-    CActParamHolder* holder = &self->actParamHolder;
-    if (cmd->field_0x0A == 2) {
+void CModelDispEquip::dispatchRequest(void* src, const CfMoveReqParam* cmd) {
+    CActParamHolder* holder = &actParamHolder;
+    if (cmd->field_A == 2) {
         int val = 0xb;
-        u8 c = cmd->field_0x1C;
+        u8 c = cmd->field_1C[0];
         if ((u8)(c - '0') <= 9)
-            val = atoi(&cmd->field_0x1C);
+            val = atoi(cmd->field_1C);
         for (u8 i = 0; i < 2; i++) {
             if (holder->animModelPtrs[i] != 0 &&
                 holder->animPtrs[i] == 0) {
                 CSchedule* effect =
-                    EffRoot_AddSchedReq(gEffectSystem, self->modelData, self->somePtr,
+                    EffRoot_AddSchedReq(gEffectSystem, modelData, somePtr,
                                   val - 1, 1, 0);
                 holder->animPtrs[i] = effect;
                 if (effect != 0) {
-                    // Copy-then-adjust shape: retail passes self itself when
-                    // null (mr r4,r26; beq skips the +8).
-                    CScheduleChild* parent =
-                        reinterpret_cast<CScheduleChild*>(self);
-                    if (parent != 0)
-                        parent = reinterpret_cast<CScheduleChild*>(
-                            reinterpret_cast<u8*>(parent) + 8);
-                    schedAttachChildSlot(effect, parent);
+                    // Register as a schedule child: the base conversion
+                    // emits retail's null-checked this+8.
+                    schedAttachChildSlot(effect, this);
                     void* chain =
                         reinterpret_cast<void*>(reinterpret_cast<CScnItemModel*>(holder->animModelPtrs[i])->vfuncA8());
                     reinterpret_cast<CSchedule*>(
@@ -1104,7 +1081,7 @@ void ModelDispEquip_HandleSlotCmd(CModelDispEquip* self, u32 unused,
                 }
             }
         }
-    } else if (cmd->field_0x0A == 3) {
+    } else if (cmd->field_A == 3) {
         // effect declared before the index for retail scratch coloring.
         CSchedule* effect;
         for (u8 i = 0; i < 2; i++) {
@@ -1117,19 +1094,21 @@ void ModelDispEquip_HandleSlotCmd(CModelDispEquip* self, u32 unused,
 }
 
 // ============================================================
-// us-80203138 | ModelDispEquip_Noop1440 (empty)
+// us-80203138 | CModelDispEquip::driveMoveSounds (empty override)
 // ============================================================
-void ModelDispEquip_Noop1440() {}
+void CModelDispEquip::driveMoveSounds(void*, CfMoveSndParam*) {}
 
 // ============================================================
-// us-8020313c | ModelDispEquip_ClearAnimPtr
+// us-8020313c | CModelDispEquip::OnScheduleDelete (CScheduleChild)
 // ============================================================
-void ModelDispEquip_ClearAnimPtr(CModelDispEquip* self, u32 val) {
+// A registered effect schedule is being destroyed: forget its slot.
+void CModelDispEquip::OnScheduleDelete(CSchedule* pSchedule) {
+    CModelDispEquip* self = this;
     // Holder-base addressing (addi r6,r3,16 + 0xff4(rX) like retail) plus
     // -O4,s keeps the 2-iteration loop rolled as the mtlr/bdnz countdown.
     CActParamHolder* holder = &self->actParamHolder;
     for (u8 i = 0; i < 2; i++) {
-        if (holder->animPtrs[i] == (void*)val) {
+        if (holder->animPtrs[i] == pSchedule) {
             holder->animPtrs[i] = 0;
         }
     }
@@ -1175,9 +1154,9 @@ extern "C" void ModelDispEquip_PrevEquipSlot(CModelDispEquip* self) {
 extern "C" void ModelDispEquip_FadeAlphaUp(CModelDispEquip* self) {
     if (self->actParamHolder.field_0x00 != 0) {
         self->colorA += 0.1f;
-        self->actParamHolder.actParam.field_0x0C &= ~0x20;
+        self->actParamHolder.actParam.field0C &= ~0x20;
         setTurnScale((CActParamAnim*)&self->actParamHolder.actParam, self->colorA);
-        self->actParamHolder.actParam.field_0x0C |= 0x20;
+        self->actParamHolder.actParam.field0C |= 0x20;
     }
 }
 
@@ -1188,9 +1167,9 @@ extern "C" void ModelDispEquip_FadeAlphaUp(CModelDispEquip* self) {
 extern "C" void ModelDispEquip_FadeAlphaDown(CModelDispEquip* self) {
     if (self->actParamHolder.field_0x00 != 0) {
         self->colorA -= 0.1f;
-        self->actParamHolder.actParam.field_0x0C &= ~0x20;
+        self->actParamHolder.actParam.field0C &= ~0x20;
         setTurnScale((CActParamAnim*)&self->actParamHolder.actParam, self->colorA);
-        self->actParamHolder.actParam.field_0x0C |= 0x20;
+        self->actParamHolder.actParam.field0C |= 0x20;
     }
 }
 
@@ -1260,11 +1239,11 @@ void ModelDispEquip_ResetColorStep(CModelDispEquip* self) {
         writeVec3f(tmp, 0.2f, 0.0f, 0.0f);
         *(V3*)&self->colorR = *(const V3*)tmp;
         self->colorA = 0.0f;
-        self->actParamHolder.actParam.field_0x0C &= ~0x20;
+        self->actParamHolder.actParam.field0C &= ~0x20;
         setTurnScale((CActParamAnim*)&self->actParamHolder.actParam, self->colorA);
-        self->actParamHolder.actParam.field_0x0C = (self->actParamHolder.actParam.field_0x0C | 0x20) & ~0x100;
+        self->actParamHolder.actParam.field0C = (self->actParamHolder.actParam.field0C | 0x20) & ~0x100;
         setAnimSubPos((CActParamAnim*)&self->actParamHolder.actParam, (const CActParamAnimData3*)&self->colorR);
-        self->actParamHolder.actParam.field_0x0C |= 0x100;
+        self->actParamHolder.actParam.field0C |= 0x100;
     }
     struct V3 {
         u32 w[3];
@@ -1288,11 +1267,11 @@ void ModelDispEquip_ResetColorWhite(CModelDispEquip* self) {
         writeVec3f(tmp, 0.0f, 0.0f, 0.0f);
         *(V3*)&self->colorR = *(const V3*)tmp;
         self->colorA = 0.0f;
-        self->actParamHolder.actParam.field_0x0C &= ~0x20;
+        self->actParamHolder.actParam.field0C &= ~0x20;
         setTurnScale((CActParamAnim*)&self->actParamHolder.actParam, self->colorA);
-        self->actParamHolder.actParam.field_0x0C = (self->actParamHolder.actParam.field_0x0C | 0x20) & ~0x100;
+        self->actParamHolder.actParam.field0C = (self->actParamHolder.actParam.field0C | 0x20) & ~0x100;
         setAnimSubPos((CActParamAnim*)&self->actParamHolder.actParam, (const CActParamAnimData3*)&self->colorR);
-        self->actParamHolder.actParam.field_0x0C |= 0x100;
+        self->actParamHolder.actParam.field0C |= 0x100;
     }
     struct V3 {
         u32 w[3];
@@ -1319,14 +1298,3 @@ void CModelDispEquip::resetBase() {
     ((unsigned char*)this)[8] = 0;
 }
 
-void CModelDispEquip::thunk8_dtor() {
-    ((void(*)(void*))__dt__15CModelDispEquipFv)((char*)this - 8);
-}
-// Retail: subi r3,r3,-4; b <target> (extern "C" free thunks, unmangled).
-// The tail-call only adjusts r3; the callee's other params are left as-is,
-// so the callees are cast to single-argument function pointers.
-void ModelDispEquip_ThunkReplayAnims(void* self) { ((void(*)(void*))ModelDispEquip_ReplaySlotAnims)((char*)self - 4); }
-void ModelDispEquip_ThunkSlotCmd(void* self) { ((void(*)(void*))ModelDispEquip_HandleSlotCmd)((char*)self - 4); }
-void ModelDispEquip_ThunkRefreshRef(void* self) { ((void(*)(void*))ModelDispEquip_RefreshEquipRef)((char*)self - 4); }
-// Retail: subi r3,r3,-8; b ModelDispEquip_ClearAnimPtr
-void ModelDispEquip_ThunkClearAnimPtr(void* self) { ((void(*)(void*))ModelDispEquip_ClearAnimPtr)((char*)self - 8); }

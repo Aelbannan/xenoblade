@@ -44,7 +44,7 @@ CPartyStateWin::CPartyStateWin(u32 arg1, u32 arg2) {
     __ct__11CTitleAHelpFPcUc(reinterpret_cast<CTitleAHelp*>(&_pad18), 0, 0);
     __ct__CModelDisp(reinterpret_cast<CModelDisp*>(&_pad50), 0);
     __ct__11CPartyStateFv(reinterpret_cast<CPartyState*>(&_pad3038));
-    __ct__CModelDispEquip(&mModelDispEquip, 0, 0);
+    __ct__15CModelDispEquipFUll(&mModelDispEquip, 0, 0);
     __ct__12CEquipChangeFv(reinterpret_cast<CEquipChange*>(&_pad4150));
     __ct__7CSysWinFUc(reinterpret_cast<CSysWin*>(&_pad6BA8), 0);
     field_6BE4 = 0;
@@ -1400,7 +1400,7 @@ void PartyStateWin_OpenWindow(CPartyStateWin* self) {
     __dt__11CPartyStateFv(reinterpret_cast<CPartyState*>(partyStateTmp), -1);
     loadPartyLayoutArc(reinterpret_cast<CPartyState*>(&self->_pad3038));
 
-    __ct__CModelDispEquip(reinterpret_cast<CModelDispEquipView*>(equipViewTmp),
+    __ct__15CModelDispEquipFUll(reinterpret_cast<CModelDispEquipView*>(equipViewTmp),
                           (u32)scn, 0);
     PartyStateWin_CopyBlob10C0(reinterpret_cast<CPartyStateWinBlob10C0*>(&self->mModelDispEquip),
                   reinterpret_cast<CPartyStateWinBlob10C0*>(equipViewTmp));

@@ -900,7 +900,7 @@ void cf::CfObjectImplPc::driveRequest(void* src, CfMoveParam* moveParam)
 // findObjectById over field_3E5C), battle-manager notifications, arts
 // queries and status-effect structs. Every exit shares one tail that
 // replays the landing sound for battle state 4.
-void cf::CfObjectImplPc::dispatchRequest(void* src, CfMoveReqParam* reqParam)
+void cf::CfObjectImplPc::dispatchRequest(void* src, const CfMoveReqParam* reqParam)
 {
     cf::CfObjectImplPcEvtCmd* evt = (cf::CfObjectImplPcEvtCmd*)reqParam;
     CfObjectImplMove::dispatchRequest(src, reqParam);

@@ -781,7 +781,7 @@ void cf::CfObjectImplMove::driveRequest(void* src, CfMoveParam* param) {
 // CfMoveReqParam (CfObjectImplMove.hpp) mirrors the raw retail layout: mode
 // byte +0xa, flag byte +0xb, float +0xc (loaded with lfs) and an ASCII digit
 // string at +0x1c fed to atoi.
-void cf::CfObjectImplMove::dispatchRequest(void* src, CfMoveReqParam* param) {
+void cf::CfObjectImplMove::dispatchRequest(void* src, const CfMoveReqParam* param) {
     if (src != mDriver->mSomeId) {
         return;
     }

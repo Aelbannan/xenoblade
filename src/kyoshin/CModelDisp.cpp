@@ -236,7 +236,7 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
         // Retail tests actor twice: once branching on the pointer itself,
         // once materializing ok via the subic/subfe carry trick.
         int ok = actor != NULL;
-        CActParamAnimView* ap;
+        cf::CActParamAnimGame* ap;
         u32 charId = 0;
         if (actor != NULL) {
             charId = actor->field_3F2C;
@@ -369,12 +369,12 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
                     CScnItemModel* mp = (CScnItemModel*)h->animModelPtrs[j];
                     if (mp != NULL && h->unk_55C != NULL) {
                         ap = &h->actParams[j];
-                        ap->field_0x378 = j;
-                        AnimGame_SetStateFlags((cf::CActParamAnimGame*)ap);
+                        ap->field378 = j;
+                        AnimGame_SetStateFlags(ap);
                         attachAnimObj(
                             ap, mp, h->unk_55C,
                             reinterpret_cast<cf::CfObjectModel*>(&actor->move[0])->CfObjectModel_getAnimFlags());
-                        startAnimSlot(reinterpret_cast<CActParamAnim*>(ap), 1, 0, -1, 0);
+                        startAnimSlot(ap, 1, 0, -1, 0);
                     }
                 }
             }
@@ -438,7 +438,7 @@ __declspec(noinline) void ModelDispFlushSlotAnims(CModelDisp* self) {
             startAnimSlot(reinterpret_cast<CActParamAnim*>(&realSub->mObj0C), 1, 0, -1, 0);
             realSub->mTimer548 = 150;
         }
-        tickAnimFrame((CActParamAnimView*)((u8*)sub + 0x14));
+        tickAnimFrame((CActParamAnim*)((u8*)sub + 0x14));
     }
 }
 #pragma pop

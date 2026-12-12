@@ -870,11 +870,5 @@ struct CfMoveSndParam {
 
 // Request parameter handed to the +0x18 slot (CfObjectImplMove::dispatchRequest and
 // the leaf overrides): mode byte at +0xA, an ASCII digit at +0x1C.
-struct CfMoveReqParam {
-    u8 _00_09[0xa];
-    u8 field_A;
-    u8 field_B;
-    f32 field_C_f;                // 0x0c (float-loaded)
-    u8 _10_1B[0xc];
-    char field_1C[8];             // 0x1c (ASCII digit)
-};
+// CfMoveReqParam: defined with its interface in kyoshin/cf/IActParamEvent.hpp.
+#include "kyoshin/cf/IActParamEvent.hpp"

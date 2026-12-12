@@ -21,12 +21,15 @@
 // Scn_FindCamItem: unified on `void*(void*, int)` (CActParamAnim.hpp was s32)
 // Scn_IsAnimActiveOrNull: unified on `bool(void*)` (CScn.cpp definition)
 #include "kyoshin/action/CActParamAnim.hpp"
+#include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "kyoshin/cf/IResInfo.hpp"
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
+#include "monolib/work/IWorkEvent.hpp"
+#include "kyoshin/cf/IActParamEvent.hpp"
 
 namespace cf { class CActParamAnimGame; class CfObjectMove; }
 
@@ -67,16 +70,6 @@ struct CActParamAnimView {
     u8 _37C[0x13C - 0x4];
     void* field_0x4B4; // +0x4B4 model/next-chain-obj pointer (getAnimChain result)
     u8 _4B8[0x84];
-};
-
-// Command buffer passed to ModelDispEquip_HandleSlotCmd: byte +0xA selects the command
-// (2 = load model slot, 3 = mark active); +0x1C holds an optional numeric
-// string that is atoi'd when its first byte is a digit.
-struct CModelDispEquipCmd {
-    u8 _00[0x0A];
-    u8 field_0x0A;  // +0x0A command
-    u8 _0B[0x11];   // +0x0B..0x1B
-    char field_0x1C; // +0x1C string start
 };
 
 // (was a +0x48 float-setter pad here: virtual dispatch at vtable offset +0x48 taking one
@@ -199,25 +192,41 @@ struct CModelDispSlot {
 // Sub-object at CModelDispEquip+0x10: 3 vtable words + act-param objects.
 // The animModelPtrs array sits at the holder's tail (+0xFC8) - retail code
 // addresses it through the holder base (e.g. ModelDispEquip_RearmAnimSlot's lwz 0xfc8(r31)).
+// Retail __dt__801FF6F0 is this struct's out-of-line (global) destructor: an
+// empty body whose extab destroys actParams[] then actParam. The ctor is the
+// implicit one, inlined into CModelDispEquip's ctor.
 struct CActParamHolder {
+    CActParamHolder() {}
+    ~CActParamHolder();
     void* field_0x00; // +0x00 object pointer (vtable dispatch at 0xC4/0xC8)
     CModelDispObj* field_0x04; // +0x04 anim object (initMcaFile result)
     CModelDispObj* field_0x08; // +0x08 anim object (initMcaFile result)
-    CActParamAnimView actParam;    // +0x0C (0x53C bytes)
+    cf::CActParamAnimGame actParam; // +0x0C (0x53C bytes)
     s32 timer;        // +0x548
     CModelDispObj* unk_55C; // +0x54C loaded-model record (Scn_InitGlobalA result)
-    CActParamAnimView actParams[2]; // +0x550 (0xA78 bytes)
+    cf::CActParamAnimGame actParams[2]; // +0x550 (0xA78 bytes)
     void* animModelPtrs[2]; // +0xFC8 animation model slot pointers (indexed by r5/i)
     u32 equipPtrs[8];       // +0xFD0
     u32 currentModelPtr;    // +0xFF0
     void* animPtrs[2];      // +0xFF4 effect-slot color targets (== equip+0x1004)
 };
 
-class CModelDispEquip {
+// Real retail class. The base list (lbl_eu_805355A4) names only IWorkEvent,
+// so IActParamEvent (+0x4) and CScheduleChild (+0x8) are private bases. The
+// overrides are declared in retail vtable-append order (actParamNop0,
+// driveTransition, dispatchRequest, driveMoveSounds, driveRequest,
+// OnScheduleDelete); MWCC emits the @4@/@8@ this-adjust thunks.
+class CModelDispEquip : public IWorkEvent, IActParamEvent, CScheduleChild {
 public:
     CModelDispEquip(u32 somePtr, s32 equipSlot);
-    ~CModelDispEquip();
-    int OnFileEvent(CEventFile* event);
+    virtual ~CModelDispEquip();
+    virtual bool OnFileEvent(CEventFile* event);
+    virtual void actParamNop0(CModelDispParent* parent, int kind, int index);
+    virtual void driveTransition(void* src, u32 kind, u32 arg2, u32 chainId, u32 extra);
+    virtual void dispatchRequest(void* src, const CfMoveReqParam* cmd);
+    virtual void driveMoveSounds(void* src, CfMoveSndParam* param);
+    virtual void driveRequest(void* src, CfMoveParam* param);
+    virtual void OnScheduleDelete(CSchedule* pSchedule);
 
     void resetBase();
     u8 getState20();
@@ -226,15 +235,8 @@ public:
     void setState14_3();
     static void storeFloats(float* dest, float a, float b, float c, float d);
 
-    void thunk8_dtor();
-
     // ---- Layout ----
-    // The retail has 3 vtable pointers (multiple inheritance), assigned
-    // manually - the class has no C++ virtuals, so the dtor does not
-    // auto-write a vtable. All 3 are plain words.
-    u32 _vtable;  // 0x00 - first vtable pointer
-    u32 _vtable2; // 0x04 - second vtable
-    u32 _vtable3; // 0x08 - third vtable
+    // +0x00/+0x04/+0x08: IWorkEvent / IActParamEvent / CScheduleChild vptrs.
     u32 somePtr;  // 0x0C
     CActParamHolder actParamHolder; // 0x10 (extends to 0x100C, covers the
                                     // equipPtrs/currentModelPtr/animPtrs tail)
@@ -261,16 +263,11 @@ public:
 
 // C-linkage imports (retail unmangled symbols).
 extern "C" void* writeVec3f(void*, f32, f32, f32);
-// Forward decl so the -4/-8 thunks can reference the dtor symbol.
-extern "C" void* __dt__15CModelDispEquipFv(CModelDispEquip*, int);
 
 // Data written by sinit_802019F8 (set-vector helper args); read back as raw
 // 32-bit words by ModelDispEquip_SyncScalePose (lwzu/lwz word copies into scale1/scale2).
 extern u32 equipScaleBaseA[3];
 extern u32 equipScaleBaseB[3];
-// Vtable base written by the ctor into _vtable/_vtable2/_vtable3
-// (offsets +0x0 / +0x88 / +0xB4 within the vtable block).
-extern u32 lbl_eu_805354C8[];
 // 3 state filter values selected by equipSlot (ModelDispEquip_BuildPartyModel / ModelDispEquip_SwapPartyEquip).
 extern u32 equipFilterTripleAlt[];
 extern u32 equipFilterTriple[];
@@ -286,7 +283,7 @@ extern u32 gEffectSystem[];
 extern const u32 equipSignAnimTable[2];
 // Imports used by this unit's functions. Retail C symbols: extern "C" keeps
 // MWCC from C++-mangling the call relocs (plain decls emit tickAnimFrame__FP..).
-extern "C" void tickAnimFrame(CActParamAnimView* self);
+extern "C" void tickAnimFrame(CActParamAnim* self);
 
 extern "C" CSchedule* EffRoot_AddSchedReq(const u32* mgr, u8* bdat, u32 global, int r6, int r7, int r8);
 extern "C" void schedAttachChildSlot(CSchedule* effect, CScheduleChild* parent);
@@ -334,10 +331,10 @@ extern "C" int CfObjectMove_getSubB0FieldA(cf::CfObjectMove* move); // int retur
 // into an s16 local, forcing the extsh into the home register at assignment.
 extern "C" CModelDispParamSlot* CfRes_getPcGridEntry(s16 id, int a);
 extern "C" CModelDispParamSlot* CfRes_getArrayElem18Idx(s16 id);
-extern "C" void releaseAnimObj(CActParamAnimView* self, CModelDispObj* obj);
-extern "C" void pushAnimNode(CActParamAnimView* self, CModelDispObj* obj, u32 param);
-extern "C" void attachAnimObj(CActParamAnimView* self, CScnItemModel* model, CModelDispObj* anim, u32 param);
-extern "C" CModelDispObj* getAnimModelId(CActParamAnimView* self);
+extern "C" void releaseAnimObj(CActParamAnim* self, CModelDispObj* obj);
+extern "C" void pushAnimNode(CActParamAnim* self, CModelDispObj* obj, u32 param);
+extern "C" void attachAnimObj(CActParamAnim* self, CScnItemModel* model, CModelDispObj* anim, u32 param);
+extern "C" CModelDispObj* getAnimModelId(CActParamAnim* self);
 // Defined in kyoshin/cf/CActParamAnimGame.cpp with C++ linkage.
 void AnimGame_SetStateFlags(cf::CActParamAnimGame* self);
 extern "C" void simAttachModel(CScnItemModel* model, CModelDispNameParam* param);

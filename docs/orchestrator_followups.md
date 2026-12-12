@@ -1858,3 +1858,19 @@ the collision region (`mField63C/640/644`), and `CamEvtCalcAimPoint` takes `cf::
   fix = real CfRes class with ResInfoTable member and the +0x54 storage subobject, vtable lbl_eu_80526830);
   `ResInfoEntryTable` is an invented base for ctor store order; hand reslist<unsigned short> tables
   lbl_eu_80526920/2C/38 remain.
+
+## FVT-MDEQUIP (2026-12-12) — CModelDispEquip real MI class
+- `class CModelDispEquip : public IWorkEvent, IActParamEvent, CScheduleChild` (retail base list names only
+  IWorkEvent, so the other two are private). Six overrides memberized in vtable-append order; MWCC emits the
+  vtable (`__vt__15CModelDispEquip`, was lbl_eu_805354C8) and the @4@/@8@ thunks in retail order.
+- `CActParamHolder` is real: typed `cf::CActParamAnimGame` members, out-of-line `~CActParamHolder() {}`
+  (retail `__dt__801FF6F0`, global, extab destroys the members). `IWORK_EVENT_INLINE_DTOR` in the unit.
+- `IActParamEvent::dispatchRequest` now takes `const CfMoveReqParam*` (hierarchy-wide; the const restores the
+  retail hoisted lbz in CModelDispEquip). CfMoveReqParam moved into IActParamEvent.hpp.
+- LOST (allowed) `__ct__15CModelDispEquipFUll`: with the unit's `-ipa off -O4,s`, MWCC will not inline the
+  implicit CActParamHolder ctor (warning 10342); retail inlines it. Without `-ipa off`, the ctor is one r29/r30 swap away,
+  but SetActParamParent gets inlined into BuildPartyModel (retail calls it). Regain: find the flag/pragma combo
+  that does both (oracle inline.window), or retail-shape SetActParamParent as a CActParamAnim member.
+- Hard allowance in CPartyStateWin (+1 premangled_c_decl etc.): the ctor decl now carries the real mangled
+  name. Remove by converting CPartyStateWin to a real class with real sub-object members (next unit).
+- IResInfo base lists shifted @17378.. -> @17404.. (header-driven @N renumbering).

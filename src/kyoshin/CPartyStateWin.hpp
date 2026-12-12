@@ -346,7 +346,7 @@ extern "C" void __dt__11CTitleAHelpFv(CTitleAHelp*, int);
 extern "C" void __ct__11CTitleAHelpFPcUc(CTitleAHelp*, char* name, u8 arg);
 extern "C" void __ct__CModelDisp(CModelDisp*, u32 arg);
 extern "C" void __ct__11CPartyStateFv(CPartyState*);
-extern "C" void __ct__CModelDispEquip(CModelDispEquipView*, u32 arg1, u32 arg2);
+extern "C" void __ct__15CModelDispEquipFUll(CModelDispEquipView*, u32 arg1, u32 arg2);
 extern "C" void __ct__12CEquipChangeFv(CEquipChange*);
 extern "C" void __ct__7CSysWinFUc(void*, int arg);
 

@@ -30,7 +30,7 @@ void cf::CfObjectImplObj::onBattleChange() {}
 
 // Requests addressed to this driver with mode 0x10 or 0x11 carry a digit
 // ('0'-'9', else -1) that is forwarded as driver command 0x23.
-void cf::CfObjectImplObj::dispatchRequest(void* src, CfMoveReqParam* param) {
+void cf::CfObjectImplObj::dispatchRequest(void* src, const CfMoveReqParam* param) {
     if (src != mDriver->mSomeId) {
         return;
     }

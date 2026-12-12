@@ -1,10 +1,21 @@
 #pragma once
 
+#include <types.h>
+
 struct CModelDispParent;
 struct CfMoveParam;
-struct CfMoveReqParam;
 struct CfMoveCd460Arg;
 struct CfMoveSndParam;
+
+// Request record passed to IActParamEvent::dispatchRequest.
+struct CfMoveReqParam {
+    u8 _00_09[0xa];
+    u8 field_A;
+    u8 field_B;
+    f32 field_C_f;                // 0x0c (float-loaded)
+    u8 _10_1B[0xc];
+    char field_1C[8];             // 0x1c (ASCII digit)
+};
 
 // Retail interface at the +4 base of CModelDispMakeCrystal / CModelDispEquip /
 // CModelDisp, and the primary base of the cf::CfObjectImpl* classes. Its RTTI
@@ -33,7 +44,7 @@ public:
     // mTarget, a void*), so it is kept as void*.
     virtual void onBattleEntry(void* src);                               // +0x10
     virtual void driveRequest(void* src, CfMoveParam* param);            // +0x14
-    virtual void dispatchRequest(void* src, CfMoveReqParam* param);      // +0x18
+    virtual void dispatchRequest(void* src, const CfMoveReqParam* param);      // +0x18
     virtual void driveMoveSounds(void* src, CfMoveSndParam* param);      // +0x1C
     virtual void triggerCamShake(void* src, CfMoveCd460Arg* param);      // +0x20
     virtual void matchIdSetRegion(void* src, u32 region);                // +0x24

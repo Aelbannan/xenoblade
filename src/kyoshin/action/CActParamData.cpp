@@ -281,7 +281,7 @@ void callBlockAt2E0(void* self) { processBlockCore((u8*)static_cast<CActParamDat
 
 void IActParamEvent::onBattleEntry(void*) {}
 void IActParamEvent::driveRequest(void*, CfMoveParam*) {}
-void IActParamEvent::dispatchRequest(void*, CfMoveReqParam*) {}
+void IActParamEvent::dispatchRequest(void*, const CfMoveReqParam*) {}
 void IActParamEvent::driveMoveSounds(void*, CfMoveSndParam*) {}
 
 void processWithFlag24(){}

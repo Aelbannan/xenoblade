@@ -782,7 +782,7 @@ void CfResPcImpl_advance(cf::CfResPcImpl* self) {
             int v2 = (self)->CfResPcImpl_getSlotTableEntry(i);
             if (v2 != 0) {
                 cf::CfResPcLookupEntry* e = (cf::CfResPcLookupEntry*)&a[i];
-                if ((e->field_2C)->isInUse(e) == 0) {
+                if ((e->field_2C)->isInUse((ResInfoEntry*)e) == 0) {
                     ok = 0;
                     break;
                 }
@@ -790,17 +790,17 @@ void CfResPcImpl_advance(cf::CfResPcImpl* self) {
         }
     }
     if (self->field_00->field_0x6C & 0x10) {
-        if ((b->field_2C)->isInUse(b) == 0) {
+        if ((b->field_2C)->isInUse((ResInfoEntry*)b) == 0) {
             ok = 0;
         }
     }
     if (self->field_00->field_0x6C & 0x10000) {
-        if ((f->field_2C)->isInUse(f) == 0) {
+        if ((f->field_2C)->isInUse((ResInfoEntry*)f) == 0) {
             ok = 0;
         }
     }
     if (self->field_00->field_0x6C & 0x40000) {
-        if ((c->field_2C)->isInUse(c) == 0) {
+        if ((c->field_2C)->isInUse((ResInfoEntry*)c) == 0) {
             ok = 0;
         }
     }
@@ -825,8 +825,7 @@ void CfResPcImpl_advance(cf::CfResPcImpl* self) {
                 h = 0;
             } else {
                 cf::CfResPcTableEntry* a2 = CfRes_getPcGridEntry(st, 0);
-                h = (u8*)(a2[1].field_2C)->getResourceBase(
-                    (cf::CfResPcLookupEntry*)&a2[1], slot);
+                h = (u8*)(a2[1].field_2C)->getResourceBase((ResInfoEntry*)((cf::CfResPcLookupEntry*)&a2[1]), slot);
             }
         }
         self->field_00->field_0x90 = (u8*)h;
@@ -841,7 +840,7 @@ void CfResPcImpl_advance(cf::CfResPcImpl* self) {
         for (int i = 2; i <= 5; i++) {
             int v2 = (self)->CfResPcImpl_getSlotTableEntry(i);
             if (v2 != 0) {
-                u8* res = (u8*)(a[i].field_2C)->getResourceBase((cf::CfResPcLookupEntry*)&a[i], slot);
+                u8* res = (u8*)(a[i].field_2C)->getResourceBase((ResInfoEntry*)((cf::CfResPcLookupEntry*)&a[i]), slot);
                 if (*(u32*)res != 0) {
                     simAttachModel(self->field_00->mSubObj98, res);
                 }
@@ -857,7 +856,7 @@ void CfResPcImpl_advance(cf::CfResPcImpl* self) {
         name.mLength = 0;
         if (self->field_00->field_0x9C == 0) {
             Tok_FormatStr(name, (u32)b->field_04, 1, 0);
-            self->field_00->field_0x94 = (s32)(b->field_2C)->getResourceBase(b, slot);
+            self->field_00->field_0x94 = (s32)(b->field_2C)->getResourceBase((ResInfoEntry*)b, slot);
             self->field_00->field_0x9C = (u32)initMcaFile(CfRes_getD80Flag(),
                                                          (u32)self->field_00->field_0x94,
                                                          (const char*)&name);
@@ -865,7 +864,7 @@ void CfResPcImpl_advance(cf::CfResPcImpl* self) {
         if (self->field_00->field_0x6C & 0x10000) {
             if (self->field_00->mField6D4 == 0) {
                 Tok_FormatStr(name, (u32)f->field_04, 1, 0);
-                self->field_00->mField708 = (u32)(f->field_2C)->getResourceBase(f, slot);
+                self->field_00->mField708 = (u32)(f->field_2C)->getResourceBase((ResInfoEntry*)f, slot);
                 self->field_00->mField6D4 = initMcaFile(CfRes_getD80Flag(),
                                                               (u32)self->field_00->mField708,
                                                               (const char*)&name);
@@ -985,15 +984,15 @@ void CfResPcImpl_open(cf::CfResPcImpl* self) {
     cf::CfResPcPosTableEntry table[11];
     *(cf::CfResPcPosTable*)(table + 1) = cfResPcPosTableData;
     if ((self->field_00->field_0x6C & 0x3000) &&
-        (entry_d->field_2C)->isInUse(entry_d) == 0) {
+        (entry_d->field_2C)->isInUse((ResInfoEntry*)entry_d) == 0) {
         ok = 0;
     }
     if ((self->field_00->field_0x6C & 0x20000) &&
-        (entry_e->field_2C)->isInUse(entry_e) == 0) {
+        (entry_e->field_2C)->isInUse((ResInfoEntry*)entry_e) == 0) {
         ok = 0;
     }
     if ((self->field_00->field_0x6C & 0x200000) &&
-        (entry_c->field_2C)->isInUse(entry_c) == 0) {
+        (entry_c->field_2C)->isInUse((ResInfoEntry*)entry_c) == 0) {
         ok = 0;
     }
     if (ok != 0) {
@@ -1002,7 +1001,7 @@ void CfResPcImpl_open(cf::CfResPcImpl* self) {
         mtl::MemManager::setMemInitFlag(false);
         CScnItemModel* obj98 = reinterpret_cast<CScnItemModel*>(self->field_00->mSubObj98);
         if ((self->field_00->field_0x6C & 0x1000) && self->field_00->mField6F8[0] == 0) {
-            self->field_00->mField700 = (u32)(entry_d->field_2C)->getResourceBase(entry_d, slot);
+            self->field_00->mField700 = (u32)(entry_d->field_2C)->getResourceBase((ResInfoEntry*)entry_d, slot);
             if (((cf::CfResPc700Obj*)self->field_00->mField700)->field_00 != 0) {
                 self->field_00->mField6F8[0] = (CScnItemModel*)scnImN4BuildByIdx((u8*)gmScene, (u8*)self->field_00->mField700, -1, 0, 0, 0x70);
                 if (self->field_00->mField6F8[0] != 0) {
@@ -1029,7 +1028,7 @@ u32 bdat = (u32)cf::CfBdat::getBdatStringEntry(self->field_00->field_70C[0]);
             }
         }
         if ((self->field_00->field_0x6C & 0x2000) && self->field_00->mField6F8[1] == 0) {
-            self->field_00->mField700 = (u32)(entry_d->field_2C)->getResourceBase(entry_d, slot);
+            self->field_00->mField700 = (u32)(entry_d->field_2C)->getResourceBase((ResInfoEntry*)entry_d, slot);
             if (((cf::CfResPc700Obj*)self->field_00->mField700)->field_00 != 0) {
                 self->field_00->mField6F8[1] = (CScnItemModel*)scnImN4BuildByIdx((u8*)gmScene, (u8*)self->field_00->mField700, -1, 0, 0, 0x70);
                 if (self->field_00->mField6F8[1] != 0) {
@@ -1058,7 +1057,7 @@ u32 bdat2 = (u32)cf::CfBdat::getBdatStringEntry(self->field_00->field_70C[1]);
         if ((self->field_00->field_0x6C & 0x20000) && self->field_00->mField6D8 == 0) {
             ml::FixStr<64> buf;
             Tok_FormatStr(buf, (u32)entry_e->field_04, 1, 0);
-            self->field_00->mField704 = (entry_e->field_2C)->getResourceBase(entry_e, slot);
+            self->field_00->mField704 = (entry_e->field_2C)->getResourceBase((ResInfoEntry*)entry_e, slot);
             CfResPcMca mca;
             __ct__CMcaFile((CMcaFile*)&mca, self->field_00->mField704);
             self->field_00->mField6D8 = Scn_InitGlobalA((void*)CfRes_getD80Flag(), mca.field_0C, (void*)&buf);

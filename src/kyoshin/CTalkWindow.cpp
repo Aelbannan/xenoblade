@@ -28,6 +28,7 @@
 #include <new>
 #include <string.h>
 #include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/CTagProcessorBase.hpp"
 // .data (retail 0x8052DF70): page-pane names indexed by field_A4. The two
 // short literals are also spelled directly in Init, hence the duplicate
 // .sdata2 copies retail carries.
@@ -116,27 +117,21 @@ void CTalkWindow::Init() {
 
     gTalkWinLiveCount++;
 
-    void* tagMem = mtl::MemManager::allocate(
-        0x858, CLibLayout::getAllocHandle());
-    if (tagMem != 0) {
-        tagMem = __ct__CTagProcessor(tagMem);
-    }
-    mField5C = reinterpret_cast<nw4r::lyt::AnimTransform*>(tagMem);
-    CTalkWinTagProc* tagProc = reinterpret_cast<CTalkWinTagProc*>(tagMem);
-    tagProc->Proc(reinterpret_cast<u8*>(field_9C), 38.0f,
-                  38.0f, mField68);
+    CTagProcessor* tagProc = new (CLibLayout::getAllocHandle()) CTagProcessor();
+    mField5C = reinterpret_cast<nw4r::lyt::AnimTransform*>(tagProc);
+    tagProc->Proc(field_9C, mField68, 38.0f, 38.0f);
 
     // Early-init dispatch on the tag-processor mode byte (+0x814). Modes 0-6
     // are small setups; mode 7 builds the layout; 3/8 just mark ready.
-    u8 type = tagProc->field_0x814;
+    u8 type = tagProc->field_814.field_00;
     switch (type) {
     case 0:
-        CUICfManager_queueFadeMenu(tagProc->field_0x81A, 0, tagProc->field_0x81C,
+        CUICfManager_queueFadeMenu(tagProc->field_814.field_06, 0, tagProc->field_814.field_08,
                       -1.0f, -1.0f);
         mField64 = 1;
         break;
     case 1:
-        UIWin_CreateQuestWin(tagProc->field_0x818, 0, 0);
+        UIWin_CreateQuestWin(tagProc->field_814.field_04, 0, 0);
         mField64 = 1;
         break;
     case 2: {
@@ -161,7 +156,7 @@ void CTalkWindow::Init() {
         break;
     }
     case 5:
-        UIWin_CreateShopWin(tagProc->field_0x818);
+        UIWin_CreateShopWin(tagProc->field_814.field_04);
         mField64 = 1;
         break;
     case 6:
@@ -172,7 +167,7 @@ void CTalkWindow::Init() {
         // Full layout build: page index, layout + 5 animations from the
         // shared arc (re-acquired per build call), font binding, then the
         // message / corner panes.
-        field_A4 = tagProc->field_0x816;
+        field_A4 = tagProc->field_814.field_02;
 
         buildLayout(&mLayout, CUICfManager_getArcResourceAccessor(), "mf70_cf00_twin00.brlyt");
         bindLayoutAnimTransform(mLayout, &field_88, CUICfManager_getArcResourceAccessor(), "mf70_cf00_twin00_in.brlan");
@@ -248,7 +243,7 @@ void CTalkWindow::Init() {
         mLayout->Animate(0);
 
         // Page-mode banner panes + the shared 'timg' page texture.
-        u8 opt = tagProc->field_0x815;
+        u8 opt = tagProc->field_814.field_01;
         mLayout->GetRootPane()->
             FindPaneByName("win_n", true)->SetVisible(true);
         mLayout->GetRootPane()->
@@ -308,7 +303,7 @@ void CTalkWindow::Init() {
                     FindPaneByName("pic_tail_under", true)->SetVisible(false);
             }
             if ((opt & 0x2) != 0) {
-                field_A8 = tagProc->field_0x817;
+                field_A8 = tagProc->field_814.field_03;
             }
         }
 

@@ -9,7 +9,7 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "monolib/util/FixStr.hpp"  // ml::FixStr<64> for Tok_FormatStr (matches IResInfo.hpp)
 #include "monolib/mpfsys/code_8047BB54.hpp"
-class CResLookup;
+namespace cf { class IResInfo; }
 class CScnEnvLgtCtrlListItem;
 
 class CScn;
@@ -28,7 +28,7 @@ struct UnkRes866A0 {
     u32 field_0x20;        // 0x20
     u32 field_0x24;        // 0x24
     u32 field_0x28;        // 0x28
-    CResLookup* field_0x2C; // 0x2C
+    cf::IResInfo* field_0x2C; // 0x2C
 };
 
 // Node-pool manager embedded at +0x2F2C (UnkClass_8047CD0C in retail).

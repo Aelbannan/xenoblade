@@ -11,12 +11,12 @@
 #include "monolib/math/CVec3.hpp"
 #include "monolib/math/CVec4.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
-#include "kyoshin/cf/IResInfo.hpp"  // real CResLookup owner (getResourceBase/isInUse/cmpField4Eq)
+#include "kyoshin/cf/IResInfo.hpp"  // real cf::IResInfo owner (getResourceBase/isInUse/cmpField4Eq)
 #include "libs/monolib/src/scn/CScnEnvLgtCtrl.hpp"  // real CScnEnvLgtCtrlListItem owner (v25/v31/v32/v33/v35)
 #include "kyoshin/cf/CTaskCulling.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 
-// (Local CResLookup deleted: uses real owner in kyoshin/cf/IResInfo.hpp.)
+// (Local CResLookup deleted: uses real cf::IResInfo in kyoshin/cf/IResInfo.hpp.)
 // (Local CScnEnvLgtCtrlListItem deleted: uses real owner in
 // libs/monolib/src/scn/CScnEnvLgtCtrl.hpp.)
 
@@ -144,7 +144,7 @@ int CfObjectMap_resolveResource(cf::CfObjectMap* self, u32 a, u32 b) {
         if (size > 0) {
             u32 rounded = (size + 0x7FF) & ~0x7FF;
             UnkRes866A0* res = CfRes_getInstPtr134();
-            if (res->field_0x2C->cmpField4Eq(res, Tok_Pack08(a, b)) != 0 && KyoshinHeap_GetField18() != 0) {
+            if (res->field_0x2C->cmpField4Eq((ResInfoEntry*)res, Tok_Pack08(a, b)) != 0 && KyoshinHeap_GetField18() != 0) {
                 self->field_0xE4 = KyoshinHeap_GetField18();
                 self->field_0x2F40 = 1;
             } else {
@@ -182,8 +182,8 @@ void CfObjectMap_updateEvents(cf::CfObjectMap* self) {
 
     if ((resB->field_0x0 & 0x10) != 0) {
         // Per-frame map event processing (model-space delegate list).
-        if (resA->field_0x2C->isInUse(resA) != 0) {
-            void* iter = resA->field_0x2C->getResourceBase(resA, 0);
+        if (resA->field_0x2C->isInUse((ResInfoEntry*)resA) != 0) {
+            void* iter = resA->field_0x2C->getResourceBase((ResInfoEntry*)resA, 0);
             u32 count = CfRes_getNameRecCount();
             for (s32 i = 0; i < (s32)count; i++) {
                 u32 type;
@@ -194,7 +194,7 @@ void CfObjectMap_updateEvents(cf::CfObjectMap* self) {
                 u32 flag = 0;
                 if (type == 1) {
                     KyoshinHeap_AllocFld10(outC);
-                    obj = resB->field_0x2C->getResourceBase(resB, 0);
+                    obj = resB->field_0x2C->getResourceBase((ResInfoEntry*)resB, 0);
                 } else if (type == 2) {
                     obj = KyoshinHeap_AllocFld14(outC);
                     self->field_0xE0 = obj;
@@ -229,16 +229,16 @@ void CfObjectMap_updateEvents(cf::CfObjectMap* self) {
     }
 
     // Map re-entry / setup path.
-    if (resB->field_0x2C->isInUse(resB) == 0) {
+    if (resB->field_0x2C->isInUse((ResInfoEntry*)resB) == 0) {
         goto done;
     }
-    if (self->field_0xDC == 0 && resC->field_0x2C->isInUse(resC) == 0) {
+    if (self->field_0xDC == 0 && resC->field_0x2C->isInUse((ResInfoEntry*)resC) == 0) {
         goto done;
     }
     int loadedFlag;
     if (self->field_0x2F40 != 0) {
         UnkRes866A0* res = CfRes_getInstPtr134();
-        loadedFlag = res->field_0x2C->isInUse(res);
+        loadedFlag = res->field_0x2C->isInUse((ResInfoEntry*)res);
     } else {
         loadedFlag = 1;
     }

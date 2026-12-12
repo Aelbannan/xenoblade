@@ -9,7 +9,7 @@
 #include "monolib/lib/UnkClass_8045F564.hpp"
 #include "monolib/work/CEventFile.hpp"
 
-class CTagProcessor;
+struct CTagProcessor;
 
 /*
  * CSysWin - system message window widget.

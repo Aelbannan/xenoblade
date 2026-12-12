@@ -31,6 +31,7 @@
 #include "monolib/core/CPadManager.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/CTagProcessorBase.hpp"
 
 // name-guess: no JP map name; cached scenario-log singleton pointer.
 CSysWinScenarioLog* sSysWinScenarioLogInstance;
@@ -322,11 +323,7 @@ bool SysWinLog_BuildLayout(CSysWinScenarioLog* self, CFileHandle* fh) {
         Class_8045F858 memHost(&self->mMemRegion);
         void* fileData = self->mFileHandle74->getData();
         mtl::MemManager::setMemInitFlag(false);
-        void* tag = mtl::MemManager::allocate(0x858, CLibLayout::getAllocHandle());
-        if (tag != 0) {
-            tag = __ct__CTagProcessor(tag);
-        }
-        self->mpTagProcessor = static_cast<nw4r::ut::WideTagProcessor*>(tag);
+        self->mpTagProcessor = new (CLibLayout::getAllocHandle()) CTagProcessor();
         self->mpAccessor = CLibLayout::createArcResourceAccessor();
         self->mpAccessor->Attach(fileData, "arc");
         buildLayout(&self->mpLayout, self->mpAccessor, "mf70_cf60_syswin14.brlyt");

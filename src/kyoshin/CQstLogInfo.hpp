@@ -38,7 +38,6 @@ extern u32 gQuestBdatTables[];  // quest-name table (split1 .rodata)
 // UIWin_BuildFlagBuf is owned by kyoshin/CUIWindowManager.hpp.
 
 // Layout-build helpers (retail unmangled).
-extern "C" void* __ct__CTagProcessor(void*);
 // BDAT manager (C-linkage free function; the CBdat:: form would mangle).
 extern "C" void* Bdat_GetTable_AA34();
 

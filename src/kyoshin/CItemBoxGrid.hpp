@@ -449,7 +449,6 @@ extern "C" void UIWin_BuildFlagBufRec(u32, u32, u32);
 extern "C" void CtrlObjectParam_ClaimArtsSlotRow(void*, u8);
 // UIWin_BuildFlagBuf is owned by kyoshin/CUIWindowManager.hpp.
 
-extern "C" void* __ct__CTagProcessor(void*);
  extern "C" CBaseCur* __ct__CCur07(void*, void*);
 extern "C" void __ct__CNumSelect(void*, int);
 extern "C" void __ct__CPresentWin(void*);

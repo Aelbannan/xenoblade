@@ -61,11 +61,11 @@ struct CModelDispMakeCrystalFull {
 // sites now use the owning class directly.)
 
 // (was CMCCryParamObj: virtual dispatch at +0x8 on the per-crystal param
-// object. The +0x2C word is a ::CResLookup (cf. CfResPcTableEntry in
+// object. The +0x2C word is a cf::IResInfo (cf. CfResPcTableEntry in
 // CfResPcImpl.hpp and CModelDispEquip.hpp); its first virtual is
 // getResourceBase(void*, int) at +0x8. Call sites now use the owning class
 // directly.)
-class CResLookup;
+namespace cf { class IResInfo; }
 
 // Crystal-charged actor container: CfObjectMove embedded at +0x3e9c.
 struct CMCCryChgActor {
@@ -91,10 +91,10 @@ struct CMCryVec3 {
 };
 
 
-// Per-crystal param slot (stride 0x3c); +0x2c holds a CResLookup.
+// Per-crystal param slot (stride 0x3c); +0x2c holds a cf::IResInfo.
 struct CMCCryParamSlot {
     u8 _00[0x2c];
-    CResLookup* field_2c;            // +0x2c
+    cf::IResInfo* field_2c;            // +0x2c
     u8 _30[0x3c - 0x30];
 };
 

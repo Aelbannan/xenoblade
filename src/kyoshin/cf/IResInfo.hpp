@@ -22,37 +22,146 @@ struct ResContainer {
     u8* findResEntry(u32 id, u32* outIndex, u32* outValue);
 };
 
-// Object referenced by ResInfoEntry::field_0x2C. Exact class identity unknown
-// (set externally by the resource manager); only the vtable slots this unit
-// calls are declared. With -RTTI on, MWCC adds 2 leading vtable slots, so the
-// first declared virtual lands at vtable offset +8 (matching retail).
-class CResLookup {
+struct ResInfoEntry;
+
+namespace cf {
+
+// Per-category resource policy object referenced by ResInfoEntry::field_0x2C.
+// The objects are stateless (vptr only) and live embedded in the resource
+// table (ResInfoTable). Retail evidence for the shape:
+// - vtables 0x80526944..0x80526DD0 (IResInfo.o .data) are compiler-emitted in
+//   reverse declaration order of the classes below, base lists after each;
+// - the inline virtuals (getFlags overrides, the base stubs) are weak copies:
+//   the ones a CfRes.cpp function calls virtually sit right after that caller
+//   (vcall04 -> lookupNameSlot0, vcall34 -> onRelease, ...), the rest close
+//   IResInfo.o in vtable-walk order;
+// - every class's key function (first non-inline virtual) is defined in
+//   IResInfo.cpp, except EneNpcEvent, whose only override is inline (weak
+//   vtable, emitted by the table constructor).
+// With -RTTI on the first virtual lands at vtable +0x8.
+class IResInfo {
 public:
-    virtual void* getResourceBase(void* entry, int arg); // vtable +8
-    virtual u32 getFlags();                              // vtable +0xC - state flags (masked with 0x18E / 0x10000)
-    virtual ~CResLookup();                               // vtable +0x10 (unused)
-    virtual void* vfunc01(void* entry);                  // vtable +0x14
-    virtual u8* getResHandle18(void* entry);             // vtable +0x18
-    virtual u8* getResHandle1C(void* entry);             // vtable +0x1C
-    virtual void* vfunc04(void* entry);                  // vtable +0x20
-    virtual void* vfunc05(void* entry);                  // vtable +0x24
-    virtual int isResActive28(void* entry);              // vtable +0x28
-    virtual void* vfunc07(void* entry);                  // vtable +0x2C
-    virtual u8* getResHandle30(void* entry);             // vtable +0x30
-    virtual void* vfunc09(void* entry);                // vtable +0x34 (outer dispatch)
-    virtual void* vfunc0A(void* entry);                // vtable +0x38 (outer dispatch, widened)
-    virtual void* vfunc0B(void* entry);                  // vtable +0x3C - resolution probe (1 arg)
-    virtual int isInUse(void* entry);                      // vtable +0x40
-    virtual int cmpField4Eq(void* entry, u32 val);       // vtable +0x44 - was m17 (field_04 compare)
-    virtual int checkFlag48(void* entry);                // vtable +0x48 - was m16 / CfRes_isEntryValid
-    virtual int checkFlag4C(void* entry);                // vtable +0x4C - was isResFlag0 / CfRes_checkLimit
-    virtual void cleanup50(void* entry);                 // vtable +0x50 - was CfRes_abortEntryIO
-    // Wrappers keep call sites stable after _v rename
-    inline u8* getHandle18(void* e) { return getResHandle18(e); }
-    inline u8* getHandle1C(void* e) { return getResHandle1C(e); }
-    inline int isActive28(void* e) { return isResActive28(e); }
-    inline u8* getHandle30(void* e) { return getResHandle30(e); }
+    virtual void* getResourceBase(ResInfoEntry* entry, int arg) = 0;    // +0x08
+    virtual u32 getFlags() = 0;                                          // +0x0C kind mask
+    virtual bool isResFlag1(ResInfoEntry* entry) { return false; }      // +0x10
+    virtual void resNoop(ResInfoEntry* entry) {}                         // +0x14
+    virtual u8* lookupNameSlot0(ResInfoEntry* entry) { return 0; }    // +0x18 model data
+    virtual u8* lookupNameSlot1(ResInfoEntry* entry) { return 0; }    // +0x1C motion data
+    virtual u32 lookupNameSlot1b(ResInfoEntry* entry) { return 0; }     // +0x20
+    virtual u8* lookupNameSlot4(ResInfoEntry* entry) { return 0; }    // +0x24
+    virtual int lookupNameSlot2cached(ResInfoEntry* entry) { return 0; } // +0x28
+    virtual u32 lookupNameSlot2(ResInfoEntry* entry) { return 0; }      // +0x2C
+    virtual u8* lookupNameSlot3(ResInfoEntry* entry) { return 0; }    // +0x30 collision data
+    virtual void onRelease(ResInfoEntry* entry) {}                       // +0x34
+    virtual void onLoaded(ResInfoEntry* entry) {}                        // +0x38
+    virtual int isReading(ResInfoEntry* entry);                          // +0x3C
+    virtual int isInUse(ResInfoEntry* entry);                            // +0x40
+    virtual int cmpField4Eq(ResInfoEntry* entry, u32 val);               // +0x44
+    virtual int isAvailable(ResInfoEntry* entry) { return 1; }      // +0x48
+    virtual bool checkLimit(ResInfoEntry* entry, u32 value, u32 param) { return false; } // +0x4C
 };
+
+class IResInfoMap : public IResInfo {
+public:
+    virtual void* getResourceBase(ResInfoEntry* entry, int arg);
+    virtual u32 getFlags() { return 0x200; }
+    virtual int isInUse(ResInfoEntry* entry);
+    virtual int isAvailable(ResInfoEntry* entry);
+};
+
+class IResInfoPreloadMap : public IResInfo {
+public:
+    virtual void* getResourceBase(ResInfoEntry* entry, int arg);
+    virtual u32 getFlags() { return 0x200; }
+    virtual void onRelease(ResInfoEntry* entry);
+    virtual void onLoaded(ResInfoEntry* entry);
+};
+
+class IResInfoID : public IResInfo {
+public:
+    virtual void* getResourceBase(ResInfoEntry* entry, int arg);
+    virtual u32 getFlags() { return 0x200; }
+};
+
+class IResInfoLOD : public IResInfo {
+public:
+    virtual void* getResourceBase(ResInfoEntry* entry, int arg);
+    virtual u32 getFlags() { return 0x200; }
+};
+
+class IResInfoEffect : public IResInfo {
+public:
+    virtual void* getResourceBase(ResInfoEntry* entry, int arg);
+    virtual u32 getFlags() { return 0x20; }
+    virtual void onRelease(ResInfoEntry* entry);
+    virtual void onLoaded(ResInfoEntry* entry);
+    virtual u32 lookupNameSlot2(ResInfoEntry* entry);
+};
+
+class IResInfoSe : public IResInfo {
+public:
+    virtual void* getResourceBase(ResInfoEntry* entry, int arg);
+    virtual u32 getFlags() { return 0x200; }
+    virtual void onRelease(ResInfoEntry* entry);
+    virtual void onLoaded(ResInfoEntry* entry);
+};
+
+class IResInfoTBox : public IResInfo {
+public:
+    virtual void* getResourceBase(ResInfoEntry* entry, int arg);
+    virtual u32 getFlags() { return 0x200; }
+};
+
+class IResInfoObj : public IResInfo {
+public:
+    virtual void* getResourceBase(ResInfoEntry* entry, int arg);
+    virtual u32 getFlags() { return 0x200; }
+    virtual void onRelease(ResInfoEntry* entry);
+    virtual void onLoaded(ResInfoEntry* entry);
+};
+
+class IResInfoMapBdat : public IResInfo {
+public:
+    virtual void* getResourceBase(ResInfoEntry* entry, int arg);
+    virtual u32 getFlags() { return 0x200; }
+    virtual void onRelease(ResInfoEntry* entry);
+    virtual void onLoaded(ResInfoEntry* entry);
+};
+
+class IResInfoPc : public IResInfo {
+public:
+    virtual void* getResourceBase(ResInfoEntry* entry, int arg);
+    virtual u32 getFlags() { return 2; }
+    virtual u32 lookupNameSlot1b(ResInfoEntry* entry);
+    virtual int lookupNameSlot2cached(ResInfoEntry* entry);
+    virtual u32 lookupNameSlot2(ResInfoEntry* entry);
+    virtual void onRelease(ResInfoEntry* entry);
+    virtual void onLoaded(ResInfoEntry* entry);
+    virtual bool checkLimit(ResInfoEntry* entry, u32 value, u32 param);
+};
+
+class IResInfoEneNpc : public IResInfo {
+public:
+    virtual void* getResourceBase(ResInfoEntry* entry, int arg);
+    virtual u32 getFlags() { return 4; }
+    virtual u8* lookupNameSlot0(ResInfoEntry* entry);
+    virtual u8* lookupNameSlot1(ResInfoEntry* entry);
+    virtual u32 lookupNameSlot1b(ResInfoEntry* entry);
+    virtual u8* lookupNameSlot4(ResInfoEntry* entry);
+    virtual int lookupNameSlot2cached(ResInfoEntry* entry);
+    virtual u32 lookupNameSlot2(ResInfoEntry* entry);
+    virtual u8* lookupNameSlot3(ResInfoEntry* entry);
+    virtual void onRelease(ResInfoEntry* entry);
+    virtual void onLoaded(ResInfoEntry* entry);
+    virtual void abortRead(ResInfoEntry* entry);                         // +0x50
+};
+
+class IResInfoEneNpcEvent : public IResInfoEneNpc {
+public:
+    virtual u32 getFlags() { return 0x10004; }
+};
+
+} // namespace cf
 
 // 0x3C-byte resource record operated on by the IResInfo accessors.
 // Only the fields the accessors touch are declared.
@@ -68,7 +177,7 @@ struct ResInfoEntry {
     u32 field_0x20;             // 0x20
     u32 field_0x24;             // 0x24
     CFileHandle* field_0x28;    // 0x28 - device file handle (CDeviceFile::cancel)
-    CResLookup* field_0x2C;     // 0x2C - resource object (virtual lookup)
+    cf::IResInfo* field_0x2C;   // 0x2C - per-category policy object
     u16 field_0x30;             // 0x30 - logical id (lhz)
     u8 field_0x32;              // 0x32 - subtype
     u8 field_0x33;              // 0x33 - type
@@ -77,6 +186,27 @@ struct ResInfoEntry {
     u16 field_0x38;             // 0x38
     u16 field_0x3A;             // 0x3A
 };
+
+// Resource-table entry cleaned up by CfRes_cancelPendingRead (sibling of
+// cf::CfResPcLookupEntry in CfResPcImpl.hpp, which declares only the fields
+// other units touch; this mirrors the full cleanup access pattern).
+struct CfResCleanupEntry {
+    u32 field_00;           // 0x00
+    u32 field_04;           // 0x04
+    u32 field_08;           // 0x08
+    u8  _0C[0x8];           // 0x0C - 0x13
+    u32 field_14;           // 0x14
+    u8  _18[0x8];           // 0x18 - 0x1F
+    u32 field_20;           // 0x20
+    u32 field_24;           // 0x24
+    CFileHandle* field_28;  // 0x28 - pending device file handle (cancelled then cleared)
+    u8  _2C[0x10];          // 0x2C - 0x3B (record stride 0x3C)
+};
+
+// Cleanup helper: cancels the parent's pending file handle and clears its
+// state fields (defined in IResInfo.cpp; the first arg is the +0x2C resource
+// object, passed through but unused by the cleanup).
+void CfRes_cancelPendingRead(CfResCleanupEntry* child, CfResCleanupEntry* parent);
 
 // Doubly-linked list node used by the reslist-style container at 0x1EB0
 // (next at +0, prev at +4, 4-byte item at +8 -> node stride 0xC).
@@ -147,8 +277,8 @@ struct ResCtorEntry {
     u16 field_0x3A;
 };
 
-// Constructor view of the IResInfo container - see ResCtorLayout below.
-struct ResCtorLayout;
+// Constructor view of the IResInfo container - see ResInfoTable below.
+struct ResInfoTable;
 
 // reslist<unsigned short> / _reslist_base<unsigned short> layout mirror
 // (monolib util/reslist.hpp). The retail dtor symbols use the old flat
@@ -169,18 +299,41 @@ struct ResListUS {
     u8 mOwnsList;               // 0x1C - 0 => slot array is owned
 };
 
-// Constructor view of the IResInfo container: flag word, then 130
-// 0x3C-stride records from +0x04 up to the scratch slot table.
-struct ResCtorLayout {
+// The IResInfo resource table (constructor at 0x80067974): flag word, 130
+// 0x3C-stride records from +0x04, the 13 embedded per-category policy
+// objects (Pc is used by two categories), then the reslist<u16> ring.
+// Flag word + the 130 records; its constructor clears them before the
+// policy objects and the reslist of ResInfoTable are constructed (retail
+// store order in __ct__12ResInfoTableFv).
+struct ResInfoEntryTable {
     u32 flags;                    // 0x00
     ResCtorEntry entries[0x82];   // 0x04 - 0x1E7C
-    void* slots[13];              // 0x1E7C - 0x1EB0 - per-category vtables
+
+    ResInfoEntryTable();
+};
+
+struct ResInfoTable : ResInfoEntryTable {
+    cf::IResInfoMap mInfoMap;                 // 0x1E7C
+    cf::IResInfoPreloadMap mInfoPreloadMap;   // 0x1E80
+    cf::IResInfoID mInfoID;                   // 0x1E84
+    cf::IResInfoLOD mInfoLOD;                 // 0x1E88
+    cf::IResInfoObj mInfoObj;                 // 0x1E8C
+    cf::IResInfoMapBdat mInfoMapBdat;         // 0x1E90
+    cf::IResInfoPc mInfoPc;                   // 0x1E94
+    cf::IResInfoPc mInfoPc2;                  // 0x1E98
+    cf::IResInfoEneNpc mInfoEneNpc;           // 0x1E9C
+    cf::IResInfoEneNpcEvent mInfoEneNpcEvent; // 0x1EA0
+    cf::IResInfoEffect mInfoEffect;           // 0x1EA4
+    cf::IResInfoSe mInfoSe;                   // 0x1EA8
+    cf::IResInfoTBox mInfoTBox;               // 0x1EAC
     void* vtable;                 // 0x1EB0 - embedded reslist vtable
     ResInfoListNode* mStartNodePtr; // 0x1EB4
     ResInfoListNode mStartNode;   // 0x1EB8 - sentinel
     ResListUSNode* mList;         // 0x1EC4 - node pool (allocated here)
     int mCapacity;                // 0x1EC8
     u8 mOwnsList;                 // 0x1ECC
+
+    ResInfoTable();
 };
 
 // 0x3C-byte entry in the resource grid tables at 0x14DC / 0x16BC (indices
@@ -194,7 +347,7 @@ struct ResGridEntry {
     u32 field_0x10;         // 0x10
     u8 _14[0x18];           // 0x14 - 0x2B
     CFileHandle* handle;    // 0x2C - cancel handle (CDeviceFile::cancel)
-    CResLookup* lookup;     // 0x30 - resource object (virtual lookup)
+    cf::IResInfo* lookup;   // 0x30 - per-category policy object
     u8 _34[2];              // 0x34 - 0x35
     u8 value;               // 0x36
     u8 _37[3];              // 0x37 - 0x39

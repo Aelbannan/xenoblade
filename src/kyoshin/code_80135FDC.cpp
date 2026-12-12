@@ -70,16 +70,7 @@ static inline void* getBdatStringColumnValue_str(void* bdat, const char* col,
 #define getBdatStringColumnValue(bdat, col, row) \
     getBdatStringColumnValue_str(bdat, col, row)
 
-// Tag-proc owner for LayoutSetTextBoxText/SetLayoutSelfText's slot-0x14 dispatch.
-// The full CTagProcessorBase lives in kyoshin/CTagProcessor.hpp, which
-// cannot be included here: it defines its own byte-wise nw4r::ut::Color
-// that clashes with the real lyt headers used by this TU. Only the vtable
-// prefix matters for the virtual call below (the base provides slots
-// 0x08/0x0C/0x10, so Proc lands at retail slot 0x14 = TagProcPreprocessMessage);
-// keep this in sync with CTagProcessor.hpp. No TU may include both headers.
-struct CTagProcessorBase : public nw4r::ut::TagProcessorBase<wchar_t> {
-    virtual const wchar_t* Proc(wchar_t* text, int param, float a, float b); // 0x14
-};
+#include "kyoshin/CTagProcessorBase.hpp"
 
 
 
@@ -480,11 +471,9 @@ extern "C" void LayoutSetTextBoxText(
     }
 
     if (tagProc != 0) {
-        // CTagProcessorBase::Proc (slot 0x14, retail TagProcPreprocessMessage)
-        const wchar_t* res = reinterpret_cast<CTagProcessorBase*>(tagProc)->Proc(
-            reinterpret_cast<wchar_t*>(buf), 0,
-            38.0f, 38.0f);
-        wcscpy(reinterpret_cast<wchar_t*>(buf), res);
+        const u16* res = reinterpret_cast<CTagProcessorBase*>(tagProc)->Proc(
+            buf, 0, 38.0f, 38.0f);
+        wcscpy(reinterpret_cast<wchar_t*>(buf), reinterpret_cast<const wchar_t*>(res));
     }
 
     static_cast<nw4r::lyt::TextBox*>(pane)->SetString(
@@ -536,12 +525,9 @@ extern "C" void SetLayoutSelfText(
     }
 
     if (tagProc != 0) {
-        // CTagProcessorBase::Proc (slot 0x14, retail TagProcPreprocessMessage);
-        // retail passes the same float in f1 and f2
-        const wchar_t* res = reinterpret_cast<CTagProcessorBase*>(tagProc)->Proc(
-            reinterpret_cast<wchar_t*>(buf), 0,
-            38.0f, 38.0f);
-        wcscpy(reinterpret_cast<wchar_t*>(buf), res);
+        const u16* res = reinterpret_cast<CTagProcessorBase*>(tagProc)->Proc(
+            buf, 0, 38.0f, 38.0f);
+        wcscpy(reinterpret_cast<wchar_t*>(buf), reinterpret_cast<const wchar_t*>(res));
     }
 
     // TextBox::SetString (slot 0x7C); the target is a text pane

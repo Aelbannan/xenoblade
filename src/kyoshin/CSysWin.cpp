@@ -25,10 +25,6 @@
 
 // C-linkage helpers defined in code_80135FDC.cpp (retail keeps them unmangled).
 
-// CTagProcessor lives in its own TU (kyoshin/CTagProcessor.cpp); its ctor is
-// referenced by its literal retail symbol.
-class CTagProcessor;
-extern "C" void* __ct__CTagProcessor(void*);
 
 // cf::CfGameManager helper. Retail's symbol carries the no-arg Fv suffix but
 // the call site passes an argument (the active window kind), so declare the
@@ -465,12 +461,7 @@ bool CSysWin::OnFileEvent(CEventFile* pEventFile) {
         Class_8045F858 regionGuard(&mMemRegion);
         void* archive = mFileHandle->getData();
         mtl::MemManager::setMemInitFlag(false);
-        CTagProcessor* tag = (CTagProcessor*)mtl::MemManager::allocate(
-            0x858, CLibLayout::getAllocHandle());
-        if (tag != 0) {
-            tag = (CTagProcessor*)__ct__CTagProcessor(tag);
-        }
-        mTagProcessor = tag;
+        mTagProcessor = new (CLibLayout::getAllocHandle()) CTagProcessor();
         mArcAccessor = CLibLayout::createArcResourceAccessor();
         mArcAccessor->Attach(archive, "arc");
         buildLayout(&mLayout, mArcAccessor, "mf70_cf60_syswin01.brlyt");

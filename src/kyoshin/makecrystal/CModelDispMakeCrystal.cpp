@@ -43,12 +43,12 @@
 // +0x48/+0x9C/+0xA8 model slots -> CScnItemModel::vfunc48/vfunc9C/vfuncA8
 // (retail lbl_eu_8056DD70 words 18/39/42); +0xE0 act-param flush ->
 // CActParamAnim::initAnimState; +0x74/+0x148 move slots ->
-// cf::CfObject UVF9/UVF62; +0x08 param slot -> CResLookup::getResourceBase;
+// cf::CfObject UVF9/UVF62; +0x08 param slot -> cf::IResInfo::getResourceBase;
 // +0x88 syswin slot -> CSysWin::loadSystemArc (retail lbl_eu_80536510).
 // The canonical headers declare these symbols with a different arity/type
 // than this TU's byte-exact retail decls (same scheme as
 // CModelDispEquip.hpp): hide the header copies so the class definitions
-// (CActParamAnim, CScnItemModel, CfObject, CResLookup, CSysWin) come through
+// (CActParamAnim, CScnItemModel, CfObject, cf::IResInfo, CSysWin) come through
 // intact while this TU keeps its own prototypes.
 // writeVec3f: unified to `void*` (decl matches the CActParamAnim.cpp definition)
 
@@ -2805,7 +2805,7 @@ void MakeCrystal_BuildCrystalList(CModelDispMakeCrystal* self, CMCrystalDispSub*
         u8 idx = 2;
         do {
             if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 0) {
-                void* obj = params[idx].field_2c->getResourceBase(&params[idx], actor->field_3f28);
+                void* obj = params[idx].field_2c->getResourceBase((ResInfoEntry*)&params[idx], actor->field_3f28);
                 simAttachModel(sub->field_00, obj);
                 sub->mCrystalVals[idx] =
                     (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) >>

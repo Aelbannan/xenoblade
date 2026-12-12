@@ -35,6 +35,7 @@
 #include "kyoshin/CTitleAHelpImports.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "monolib/device/CDeviceFont.hpp"
+#include "kyoshin/CTagProcessor.hpp"
 
 CPlayAwardEntry::CPlayAwardEntry() {
     word0 = 0;
@@ -611,12 +612,7 @@ bool CPlayAwardList::OnFileEvent(CEventFile* event) {
         mtl::MemManager::setMemInitFlag(false);
 
         // Allocate the tag processor (0x858 bytes, layout memory pool).
-        void* tagProc = mtl::MemManager::allocate(
-            0x858, CLibLayout::getAllocHandle());
-        if (tagProc != 0) {
-            tagProc = __ct__CTagProcessor(tagProc);
-        }
-        field_0x2C = (u32)tagProc;
+        field_0x2C = (u32)new (CLibLayout::getAllocHandle()) CTagProcessor();
 
         // Build the layout + forward/reverse anim transforms from the arc.
         mArcAccessor1C = (nw4r::lyt::ArcResourceAccessor*)

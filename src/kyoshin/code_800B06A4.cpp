@@ -38,6 +38,7 @@ extern "C" u32 getEneBdatColumn__Q22cf11CfObjectEneFPCc(void* self, const char* 
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include <kyoshin/cf/CfGameManager.hpp>
 #include "kyoshin/cf/object/CBattleState.hpp"
+#include "kyoshin/cf/CPartsChange.hpp"
 extern u32 gEventSequenceFlags;
 void* findObjectById(int id);
 
@@ -2979,14 +2980,10 @@ void buildSingleton(UnkClass_805764CC* self) {
     allocTboxPool(&self->field_0xC48, CfRes_getAllocHandle(), 0x14);
     ((UnkClass_800B0AD8*)&self->field_0x20)->clearCounters();
 
-    // Retail relies on each ctor returning its argument (r3) so the store
-    // sits on the join path without a saved temp.
-    void* p = mtl::MemManager::allocate(0xB27C, CfRes_getAllocHandle());
-    self->field_0xCA0 =
-        (u32)(p != 0 ? __ct__80193270(p) : p);
+    self->field_0xCA0 = (u32)new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) cf::CPartsChangeMan;
     self->mMapItemManager = new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) cf::CfMapItemManager;
     self->mValueItemManager = new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) cf::CfValueItemManager;
-    p = mtl::MemManager::allocate(0x220, CfRes_getAllocHandle());
+    void* p = mtl::MemManager::allocate(0x220, CfRes_getAllocHandle());
     self->field_0xCFC =
         p != 0 ? __ct__801F3BE8((CGimmickGlobal*)p) : (CGimmickGlobal*)p;
 
@@ -3052,7 +3049,7 @@ void teardownGameMgr(UnkClass_805764CC* self) {
         self->mMapItemManager = nullptr;
     }
     if (self->field_0xCA0 != 0) {
-        __dt__80193538((void*)self->field_0xCA0, 1);
+        delete (cf::CPartsChangeMan*)self->field_0xCA0;
         self->field_0xCA0 = 0;
     }
     if (self->field_0xCFC != 0) {

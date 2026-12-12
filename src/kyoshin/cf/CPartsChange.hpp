@@ -2,6 +2,7 @@
 
 #include <types.h>
 #include <monolib/math/CVec3.hpp>
+#include "monolib/util/reslist.hpp"
 
 namespace cf {
 
@@ -33,6 +34,30 @@ struct CfPartyInfo {
 
     void SetField2D(u8 val);
     void InitRecord(const ml::CVec3* pos, float f1, int poseIdx, int count, float f2, float f3);
+};
+
+// Party-change manager (0xB27C heap block owned by the game manager at
+// +0xCA0; name is a placeholder, retail symbols are unnamed). Registers itself
+// in spPartsActorTable / spPartsLandmarkTable. Only the members its ctor/dtor
+// touch are named; the rest of the TU still addresses it by offset.
+class CPartsChangeMan {
+public:
+    CPartsChangeMan();
+    ~CPartsChangeMan();
+
+    /* 0x0000 */ u8 mPad0000[0x9800];
+    /* 0x9800 */ u32 mField9800;
+    /* 0x9804 */ u8 mPad9804[0x1000];
+    /* 0xA804 */ u32 mFieldA804;
+    /* 0xA808 */ reslist<CfPartyInfo*> mPartyList;
+    /* 0xA828 */ u8 mWork[0xA40];
+    /* 0xB268 */ f32 mFieldB268;
+    /* 0xB26C */ f32 mFieldB26C;
+    /* 0xB270 */ u16 mFieldB270;
+    /* 0xB272 */ u16 mFieldB272;
+    /* 0xB274 */ u16 mFieldB274;
+    /* 0xB276 */ u16 mFieldB276;
+    /* 0xB278 */ u16 mFieldB278;
 };
 
 // Comparator key struct for CompareSortKey

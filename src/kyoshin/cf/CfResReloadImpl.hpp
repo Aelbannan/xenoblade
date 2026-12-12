@@ -15,7 +15,7 @@
 // Defined in CfResReloadImpl.cpp; canonical declaration for all callers.
 u16 getReloadParam0();
 
-class CResLookup;
+namespace cf { class IResInfo; }
 class CScnItemModel; // fwd; real owner of parent+0x98 model (vfunc64/vfunc88)
 namespace cf { class CfObjectModel; }  // CfModel_ReattachTrg operand
 
@@ -135,7 +135,7 @@ struct CfResLookupEntry {
     /* 0x00 */ u32 field_00;  // flags (bit 0x800 = present, bit 0x1000 = sound)
     /* 0x04 */ u8* field_04;  // resource pointer (compared against parent +0x70)
     u8 field_08[0x24];        // 0x08..0x2B
-    /* 0x2C */ ::CResLookup* field_2C;  // resource object (virtual +0x40 in-use test)
+    /* 0x2C */ cf::IResInfo* field_2C;  // resource object (virtual +0x40 in-use test)
     u8 field_30[0x2];         // 0x30..0x31
     /* 0x32 */ u8 field_32;   // attribute id
 };

@@ -258,13 +258,12 @@ void BtlDmg_CursorSetFlag(CPcSelectCursor01* self, u8 value);
 void PTGaugeTickSP();
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
+#include "kyoshin/CTagProcessorBase.hpp"
 extern "C" char lbl_eu_80661E08[8];  // sdata: empty-name fallback (fixed size keeps @sda21)
 extern "C" u32 lbl_eu_80666F48;  // 4-byte talent table header
 extern "C" u8 lbl_eu_80666F4C;   // 5th byte of talent table
 // (the 100.0f talent-gauge gate is declared below with the other floats)
 
-// Init-only declaration (CDeviceFont::getFontInfo is declared by its header).
-void __ct__CTagProcessor(void*);
 
 u32 func_801392C0();
 extern const f32 lbl_eu_80666F2C; // 1.0f
@@ -364,11 +363,7 @@ void CMenuArtsSelect::Init() {
     Class_8045F858 regionGuard(&unk6C);
 
     mtl::MemManager::setMemInitFlag(0);
-    void* tagProc = mtl::MemManager::allocate(0x858, CLibLayout::getAllocHandle());
-    if (tagProc != NULL) {
-        __ct__CTagProcessor(tagProc);
-    }
-    unk294 = static_cast<nw4r::lyt::Layout*>(tagProc);
+    unk294 = new (CLibLayout::getAllocHandle()) CTagProcessor();
 
     unk68 = reinterpret_cast<u32>(CUICfManager_getArcResourceAccessor());
 

@@ -827,12 +827,7 @@ bool CQstLogInfo::OnFileEvent(CEventFile* event) {
         Class_8045F858 guard(&mMemRegion);
         void* fileData = mFileHandle->getData();
         mtl::MemManager::setMemInitFlag(false);
-        void* tagMem = mtl::MemManager::allocate(
-            0x858, CLibLayout::getAllocHandle());
-        if (tagMem != 0) {
-            tagMem = __ct__CTagProcessor(tagMem);
-        }
-        field_0x2C = (u32)tagMem;
+        field_0x2C = (u32)new (CLibLayout::getAllocHandle()) CTagProcessor();
         field_0x1C = (u32)CLibLayout::createArcResourceAccessor();
         ((nw4r::lyt::ArcResourceAccessor*)field_0x1C)->Attach(
             fileData, "arc");

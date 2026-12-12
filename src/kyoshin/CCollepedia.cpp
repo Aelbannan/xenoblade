@@ -1599,11 +1599,7 @@ bool CCollepedia::OnFileEvent(CEventFile* pEventFile) {
         void* fileData = reinterpret_cast<CFileHandle*>(field_24)->getData();
         mtl::MemManager::setMemInitFlag(false);
 
-        void* tagMem = mtl::MemManager::allocate(
-            CLibLayout::getAllocHandle(), 0x858);
-        if (tagMem != NULL) {
-            tagMem = __ct__CTagProcessor(tagMem);
-        }
+        CTagProcessor* tagMem = new (CLibLayout::getAllocHandle()) CTagProcessor();
         field_4C = (u32)tagMem;
 
         field_30 = CLibLayout::createArcResourceAccessor();
@@ -1637,8 +1633,7 @@ bool CCollepedia::OnFileEvent(CEventFile* pEventFile) {
         nw4r::lyt::Pane* textBox =
             field_38->GetRootPane()->FindPaneByName("txt_comment", true);
         if (textBox != NULL) {
-            static_cast<nw4r::lyt::TextBox*>(textBox)->SetTagProcessor(
-                reinterpret_cast<nw4r::ut::WideTagProcessor*>(tagMem));
+            static_cast<nw4r::lyt::TextBox*>(textBox)->SetTagProcessor(tagMem);
         }
 
         // Stack-build the +0x6C cursor, copy its body (everything after the

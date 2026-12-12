@@ -429,9 +429,9 @@ void ModelDispEquip_BuildPartyModel(CModelDispEquip* self) {
                 // u8 index: retail emits clrlwi/mulli address math + cmplwi/ble
                 for (u8 idx = 2; idx <= 5; idx++) {
 if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 0) {
-                        CResLookup* obj = param[idx].field_2C;
+                        cf::IResInfo* obj = param[idx].field_2C;
                         simAttachModel(reinterpret_cast<CScnItemModel*>(holder->field_0x00),
-                                      reinterpret_cast<CModelDispNameParam*>(obj->getResourceBase(&param[idx], actor->field_3F28)));
+                                      reinterpret_cast<CModelDispNameParam*>(obj->getResourceBase((ResInfoEntry*)&param[idx], actor->field_3F28)));
                         holder->equipPtrs[idx] =
 ((u32)reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) >> 10) & 0x3FF;
                     }
@@ -464,7 +464,7 @@ if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 
                 CModelDispParamSlot* mainSlot = CfRes_getArrayElem18Idx(be);
                 if ((actor->field_3F08 & 0x1000) != 0) {
                     holder->animModelPtrs[0] = Scn_SetupAnimDefault(self->somePtr,
-                        reinterpret_cast<CModelDispNameParam*>(mainSlot->field_2C->getResourceBase(mainSlot, 0)));
+                        reinterpret_cast<CModelDispNameParam*>(mainSlot->field_2C->getResourceBase((ResInfoEntry*)mainSlot, 0)));
                     if (holder->animModelPtrs[0] != 0) {
                         reinterpret_cast<CScnItemModel*>(holder->field_0x00)->vfuncC4(
                             reinterpret_cast<CScnItemModel*>(holder->animModelPtrs[0]),
@@ -473,7 +473,7 @@ if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 
                 }
                 if ((actor->field_3F08 & 0x2000) != 0) {
                     holder->animModelPtrs[1] = Scn_SetupAnimDefault(self->somePtr,
-                        reinterpret_cast<CModelDispNameParam*>(mainSlot->field_2C->getResourceBase(mainSlot, 0)));
+                        reinterpret_cast<CModelDispNameParam*>(mainSlot->field_2C->getResourceBase((ResInfoEntry*)mainSlot, 0)));
                     if (holder->animModelPtrs[1] != 0) {
                         reinterpret_cast<CScnItemModel*>(holder->field_0x00)->vfuncC4(
                             reinterpret_cast<CScnItemModel*>(holder->animModelPtrs[1]),

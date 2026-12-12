@@ -345,7 +345,7 @@ void TagParamInitCode(TagParam* p, u8 a) {
 // record destroys field_814 through it.
 TagParam::~TagParam() {}
 
-// Tag-processor base constructor (retail __ct__17CTagProcessorBaseFv): the member
+// Tag-processor base constructor: the member
 // ctor provides the compiler-generated nw4r base-ctor call and the vptr store
 // to the compiler-emitted vtable -- placement new would add a null beq the
 // retail does not have.
@@ -392,13 +392,12 @@ __declspec(noinline) CTagProcessorBase::~CTagProcessorBase() {}  // noinline-ok:
 // falls back to the base TagProcessor, a matching tag dispatches to the
 // handler object's Process override (vtable slot 3). The byte offset keeps
 // MWCC's base+offset induction shape (retail: add r8,r7,r6 / addi r6,r6,0xC).
-nw4r::ut::TagProcessorBase<wchar_t>::Operation TagProcDispatchProcess(
-    nw4r::ut::TagProcessorBase<wchar_t>* self, u16 tag,
-    nw4r::ut::PrintContext<wchar_t>* ctx) {
+nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagProcessorBase::Process(
+    u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx) {
     for (int i = 0;; i++) {
         const TagTableEntry* e = &s_tagTable[i];
         if (e->name == 0) {
-            return self->TagProcessorBase<wchar_t>::Process(tag, ctx);
+            return TagProcessorBase<wchar_t>::Process(tag, ctx);
         }
         if (tag == e->tag) {
             return e->obj->Process(tag, ctx);
@@ -413,13 +412,12 @@ nw4r::ut::TagProcessorBase<wchar_t>::Operation ITagCode::Process(u16 tag, nw4r::
 // Tag-code dispatch for CalcRect:
 // falls back to the base TagProcessor, a matching tag dispatches to the
 // handler object's CalcRect override (vtable slot 4).
-nw4r::ut::TagProcessorBase<wchar_t>::Operation TagProcDispatchCalcRect(
-    nw4r::ut::TagProcessorBase<wchar_t>* self, nw4r::ut::Rect* rect,
-    u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx) {
+nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagProcessorBase::CalcRect(
+    nw4r::ut::Rect* rect, u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx) {
     for (int i = 0;; i++) {
         const TagTableEntry* e = &s_tagTable[i];
         if (e->name == 0) {
-            return self->TagProcessorBase<wchar_t>::CalcRect(rect, tag, ctx);
+            return TagProcessorBase<wchar_t>::CalcRect(rect, tag, ctx);
         }
         if (tag == e->tag) {
             return e->obj->CalcRect(rect, tag, ctx);
@@ -437,16 +435,16 @@ nw4r::ut::TagProcessorBase<wchar_t>::Operation ITagCode::CalcRect(nw4r::ut::Rect
 // the saved tail (everything past '>') is then copied down over the consumed
 // text. An unmatched tag name is stripped the same way (the handler loop just
 // falls through). Returns the buffer.
-u16* TagProcPreprocessMessage(CTagProcessorBase* self, const void* src, f32 a, f32 b, u32 c) {
+u16* CTagProcessorBase::Proc(const void* src, u32 c, f32 a, f32 b) {
     wchar_t bigbuf[0x400];
     u16 scratchA[0x80];
     wchar_t* tokens[16];
-    memcpy(self->mBuf, src, 0x800);
-    self->field_804 = c;
-    wchar_t* p = (wchar_t*)self->mBuf;
-    self->field_808 = a;
-    self->field_80c = b;
-    self->field_810 = 0;
+    memcpy(mBuf, src, 0x800);
+    field_804 = c;
+    wchar_t* p = (wchar_t*)mBuf;
+    field_808 = a;
+    field_80c = b;
+    field_810 = 0;
     while (*p != 0) {
         u32 count = 0;
         u32 off = 0;
@@ -473,7 +471,7 @@ u16* TagProcPreprocessMessage(CTagProcessorBase* self, const void* src, f32 a, f
                     break;
                 if (wcscmp(name, e->name) == 0) {
                     p = (wchar_t*)e->obj->v14((u16*)p, (const wchar_t*)tokens[1],
-                                              &self->field_814);
+                                              &field_814);
                     break;
                 }
             }
@@ -482,7 +480,7 @@ u16* TagProcPreprocessMessage(CTagProcessorBase* self, const void* src, f32 a, f
         }
         p++;
     }
-    return self->mBuf;
+    return mBuf;
 }
 
 // Text-position measurement for the tag-writer family: walk the message buffer from
@@ -623,23 +621,19 @@ void TagProcMeasureText(f32* out, nw4r::lyt::TextBox* msg, wchar_t* buf) {
 
 // Tag-proc constructor for the full processor: base-construct, then the
 // CTagProcessor-specific fields. The 0x838 block is zeroed via memset.
-void* __ct__CTagProcessor(void* self) {
-    CTagProcessor* p = (CTagProcessor*)self;
-    __ct__17CTagProcessorBaseFv(p);
-    *(void**)p = (void*)lbl_eu_8052DA38;
-    p->field_820 = 0;
-    p->field_824 = lbl_eu_806671F0;
-    p->field_828 = 0;
-    p->field_82c = 0;
-    p->field_830 = 0;
-    p->field_834 = -1;
-    p->field_844 = 10;
-    p->field_848 = 0;
-    p->field_84c = 0;
-    p->field_850 = 0;
-    p->field_854 = 0;
-    memset(p->m838, 0, sizeof(p->m838));
-    return p;
+CTagProcessor::CTagProcessor() {
+    field_820 = 0;
+    field_824 = lbl_eu_806671F0;
+    field_828 = 0;
+    field_82c = 0;
+    field_830 = 0;
+    field_834 = -1;
+    field_844 = 10;
+    field_848 = 0;
+    field_84c = 0;
+    field_850 = 0;
+    field_854 = 0;
+    memset(m838, 0, sizeof(m838));
 }
 
 // Deleting destructor for CTagProcessor (retail __dt__13CTagProcessorFv): genuine C++
@@ -1720,21 +1714,17 @@ void TagProcResetPage(nw4r::lyt::AnimTransform* tag, nw4r::lyt::Pane* a,
     msg->field_820 = 0;
 }
 
-// Sound-effect variant of the tag processor (retail __ct__CTagProcessorSE):
+// Sound-effect variant of the tag processor:
 // base-construct, then the SE-specific fields (byte at +0x834, u32 at +0x838).
-void* __ct__CTagProcessorSE(void* self) {
-    CTagProcessorSE* p = (CTagProcessorSE*)self;
-    __ct__17CTagProcessorBaseFv(p);
-    p->field_820 = 0;
-    *(void**)p = (void*)lbl_eu_8052DA08;
-    p->field_824 = lbl_eu_806671F0;
-    p->field_828 = 0;
-    p->field_82c = 0;
-    p->field_830 = 0;
-    p->field_834 = 0;
-    p->field_838 = 0;
-    p->field_83c = 0;
-    return p;
+CTagProcessorSE::CTagProcessorSE() {
+    field_820 = 0;
+    field_824 = lbl_eu_806671F0;
+    field_828 = 0;
+    field_82c = 0;
+    field_830 = 0;
+    field_834 = 0;
+    field_838 = 0;
+    field_83c = 0;
 }
 
 // Deleting destructor for CTagProcessorSE (retail __dt__15CTagProcessorSEFv): member

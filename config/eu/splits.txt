@@ -175,14 +175,14 @@ kyoshin/plugin/pluginPad.cpp:
 	.text       start:0x80061DE0 end:0x80061F70
 
 kyoshin/cf/CfRes.cpp:
-	extab       start:0x800079FC end:0x80007D48
-	extabindex  start:0x80022C6C end:0x800230E0
-	.text       start:0x80061F70 end:0x800668A8
+	extab       start:0x800079FC end:0x80007D30
+	extabindex  start:0x80022C6C end:0x800230BC
+	.text       start:0x80061F70 end:0x800665CC
 
 kyoshin/cf/IResInfo.cpp:
-	extab       start:0x80007D48 end:0x80007E8C
-	extabindex  start:0x800230E0 end:0x800232A8
-	.text       start:0x800668A8 end:0x80069430
+	extab       start:0x80007D30 end:0x80007E8C
+	extabindex  start:0x800230BC end:0x800232A8
+	.text       start:0x800665CC end:0x80069430
 
 kyoshin/cf/CfScript.cpp:
 	extab       start:0x80007E8C end:0x80007F88

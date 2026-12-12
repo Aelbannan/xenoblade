@@ -543,16 +543,10 @@ void sinit_800696C8() {
 // ============================================================================
 // Retail data sections (wave DL class C rebuild, byte-faithful).
 //
-// The retail unit owns .rodata (0x50) / .data (0x350) / .bss (0x15C) /
+// The retail unit owns .rodata (0x50) / .data (0xB0) / .bss (0x15C) /
 // .sdata (0x18) / .sbss (0x8); the decomp TU previously emitted none of
 // them, so every data label was a link-frontier row. Shapes decoded from
 // the retail object (objdump -dr) and from the consumers:
-// - .data 0x50 tables: hand-rolled resource-descriptor tables (NOT C++
-//   vtables: all 19 function slots point at CfRes/IResInfo externals, and
-//   the TU defines no key function). IResInfo.cpp stores their ADDRESSES
-//   into its ctor slots ("resource-object vtable") and CfRes.o's own
-//   .data tables point at the companion 0x10 descriptors, so the honest
-//   shape is arrays of pointers (same idiom as CfBdat/CfGimmickItem).
 // - .data 0x18: the CfScript waitLoad/update PMF pair (2 x 12 bytes:
 //   {0, -1, func}) dispatched by updateScript via __ptmf_scall.
 // - .data 0x88/0x10 tail: the CfScript IWorkEvent vtable and its base
@@ -569,93 +563,6 @@ void sinit_800696C8() {
 // - .ctors: {sinit_800696C8} (retail static-init entry).
 // ============================================================================
 
-extern "C" {
-// Resource-table function slots (all defined in the linked CfRes.o /
-// IResInfo.o retail objects under these bare names; signatures are opaque
-// to the tables, so plain void(void) declarations carry the relocs).
-
-
-
-
-
-
-
-
-
-
-
-
-
-void CfRes_isField40NonZero(void);
-void CfRes_checkObjState(void);
-void CfRes_cmpField4Eq(void);
-
-
-void CfRes_dispatchTypeA(void);
-
-void CfRes_dispatchTypeB(void);
-extern "C" void CfRes_cacheSoundBase(void);
-
-
-void CfRes_getField24(void);
-
-extern "C" void CfRes_cacheEffectBase(void);
-
-
-
-
-
-
-
-
-
-extern "C" void CfRes_checkEntryReady(void);
-void CfRes_vcall16(void);
-void getResMaxCount(void);
-// The CfScript vtable slots (inherited IWorkEvent handlers, the OnFileEvent
-// override and the virtual dtor) are emitted by MWCC from the real class in
-// CfScript.hpp; no hand-declared slot functions are needed here.
-} // extern "C"
-void CfRes_getLazyField50(void);
-void CfRes_stubFalse_64388(void);
-void CfRes_stubFalse_643A8(void);
-void CfRes_stubFalse_643E8(void);
-void CfRes_stubFalse_643C8(void);
-void CfRes_stub_63C2C(void);
-void CfRes_stub_63C78(void);
-void CfRes_getLazyFieldAC(void);
-void CfRes_stub_65D8C(void);
-void CfRes_getLazyField18(void);
-void CfRes_getLazyField20b(void);
-void CfRes_getLazyDeviceBuf(void);
-void CfRes_stub_65D78(void);
-void CfRes_stub_65D7C(void);
-void CfRes_getLazyField10b(void);
-void CfRes_getLimit512b(void);
-void isResFlag1(void);
-void resNoop(void);
-void isResFlag4(void);
-void isResFlag3(void);
-void isResFlag2(void);
-void CfRes_isEntryValid(void);
-void isResFlag0(void);
-void CfRes_getLimit512c(void);
-void CfRes_getLimit32(void);
-void CfRes_getLimit512d(void);
-void CfRes_getLimit512e(void);
-void CfRes_getLimit512f(void);
-
-// CfRes-owned .sdata descriptor words referenced by the tables below
-// (8-byte objects; array-of-u32 is the neutral spelling, cf. IResInfo.cpp).
-extern u32 __RTTI__Q22cf12IResInfoTBox[2];
-extern u32 __RTTI__Q22cf10IResInfoSe[2];
-extern u32 __RTTI__Q22cf14IResInfoEffect[2];
-extern u32 __RTTI__Q22cf11IResInfoLOD[2];
-extern u32 __RTTI__Q22cf10IResInfoID[2];
-extern u32 __RTTI__Q22cf18IResInfoPreloadMap[2];
-extern u32 __RTTI__Q22cf11IResInfoMap[2];
-extern u32 __RTTI__Q22cf8IResInfo[2];
-
 // --- .rodata (retail 0x50): dir prefix + compiler-emitted typeinfo name + pool ---
 // NOTE: no aligned() attributes here: an alignment attribute rounds the
 // object's footprint up. MWCC packs these in source order; the typeinfo name
@@ -671,112 +578,7 @@ __declspec(section ".sdata") __attribute__((used))
 // CfGimmickItem's rodata pad). Auditor is offset-only; the gate needs.
 char lbl_eu_80661AD0[8] = ".";
 
-// --- .data (retail 0x350): descriptor tables in retail order ---
-__attribute__((used, aligned(8)))
-void* lbl_eu_80526B30[20] = {
-    __RTTI__Q22cf12IResInfoTBox, 0,
-    (void*)&CfRes_getLazyField50, (void*)&CfRes_getLimit512b,
-    (void*)&isResFlag1, (void*)&resNoop,
-    (void*)&CfRes_stubFalse_64388, (void*)&CfRes_stubFalse_643A8,
-    (void*)&isResFlag4, (void*)&CfRes_stubFalse_643E8,
-    (void*)&CfRes_stubFalse_643C8, (void*)&isResFlag3,
-    (void*)&isResFlag2, (void*)&CfRes_stub_63C2C,
-    (void*)&CfRes_stub_63C78, (void*)&CfRes_isField40NonZero,
-    (void*)&CfRes_checkObjState, (void*)&CfRes_cmpField4Eq,
-    (void*)&CfRes_isEntryValid, (void*)&isResFlag0,
-};
-__attribute__((used))
-void* lbl_eu_80526B80[4] = { __RTTI__Q22cf8IResInfo, 0, 0, 0 };
-__attribute__((used))
-void* lbl_eu_80526B90[20] = {
-    __RTTI__Q22cf10IResInfoSe, 0,
-    (void*)&CfRes_dispatchTypeA, (void*)&CfRes_getLimit512c,
-    (void*)&isResFlag1, (void*)&resNoop,
-    (void*)&CfRes_stubFalse_64388, (void*)&CfRes_stubFalse_643A8,
-    (void*)&isResFlag4, (void*)&CfRes_stubFalse_643E8,
-    (void*)&CfRes_stubFalse_643C8, (void*)&isResFlag3,
-    (void*)&isResFlag2, (void*)&CfRes_dispatchTypeB,
-    (void*)&CfRes_cacheSoundBase, (void*)&CfRes_isField40NonZero,
-    (void*)&CfRes_checkObjState, (void*)&CfRes_cmpField4Eq,
-    (void*)&CfRes_isEntryValid, (void*)&isResFlag0,
-};
-__attribute__((used))
-void* lbl_eu_80526BE0[4] = { __RTTI__Q22cf8IResInfo, 0, 0, 0 };
-__attribute__((used))
-void* lbl_eu_80526BF0[20] = {
-    __RTTI__Q22cf14IResInfoEffect, 0,
-    (void*)&CfRes_getLazyFieldAC, (void*)&CfRes_getLimit32,
-    (void*)&isResFlag1, (void*)&resNoop,
-    (void*)&CfRes_stubFalse_64388, (void*)&CfRes_stubFalse_643A8,
-    (void*)&isResFlag4, (void*)&CfRes_stubFalse_643E8,
-    (void*)&CfRes_stubFalse_643C8, (void*)&CfRes_getField24,
-    (void*)&isResFlag2, (void*)&CfRes_stub_65D8C,
-    (void*)&CfRes_cacheEffectBase, (void*)&CfRes_isField40NonZero,
-    (void*)&CfRes_checkObjState, (void*)&CfRes_cmpField4Eq,
-    (void*)&CfRes_isEntryValid, (void*)&isResFlag0,
-};
-__attribute__((used))
-void* lbl_eu_80526C40[4] = { __RTTI__Q22cf8IResInfo, 0, 0, 0 };
-__attribute__((used))
-void* lbl_eu_80526C50[20] = {
-    __RTTI__Q22cf11IResInfoLOD, 0,
-    (void*)&CfRes_getLazyField18, (void*)&CfRes_getLimit512d,
-    (void*)&isResFlag1, (void*)&resNoop,
-    (void*)&CfRes_stubFalse_64388, (void*)&CfRes_stubFalse_643A8,
-    (void*)&isResFlag4, (void*)&CfRes_stubFalse_643E8,
-    (void*)&CfRes_stubFalse_643C8, (void*)&isResFlag3,
-    (void*)&isResFlag2, (void*)&CfRes_stub_63C2C,
-    (void*)&CfRes_stub_63C78, (void*)&CfRes_isField40NonZero,
-    (void*)&CfRes_checkObjState, (void*)&CfRes_cmpField4Eq,
-    (void*)&CfRes_isEntryValid, (void*)&isResFlag0,
-};
-__attribute__((used))
-void* lbl_eu_80526CA0[4] = { __RTTI__Q22cf8IResInfo, 0, 0, 0 };
-__attribute__((used))
-void* lbl_eu_80526CB0[20] = {
-    __RTTI__Q22cf10IResInfoID, 0,
-    (void*)&CfRes_getLazyField20b, (void*)&CfRes_getLimit512e,
-    (void*)&isResFlag1, (void*)&resNoop,
-    (void*)&CfRes_stubFalse_64388, (void*)&CfRes_stubFalse_643A8,
-    (void*)&isResFlag4, (void*)&CfRes_stubFalse_643E8,
-    (void*)&CfRes_stubFalse_643C8, (void*)&isResFlag3,
-    (void*)&isResFlag2, (void*)&CfRes_stub_63C2C,
-    (void*)&CfRes_stub_63C78, (void*)&CfRes_isField40NonZero,
-    (void*)&CfRes_checkObjState, (void*)&CfRes_cmpField4Eq,
-    (void*)&CfRes_isEntryValid, (void*)&isResFlag0,
-};
-__attribute__((used))
-void* lbl_eu_80526D00[4] = { __RTTI__Q22cf8IResInfo, 0, 0, 0 };
-__attribute__((used))
-void* lbl_eu_80526D10[20] = {
-    __RTTI__Q22cf18IResInfoPreloadMap, 0,
-    (void*)&CfRes_getLazyDeviceBuf, (void*)&CfRes_getLimit512f,
-    (void*)&isResFlag1, (void*)&resNoop,
-    (void*)&CfRes_stubFalse_64388, (void*)&CfRes_stubFalse_643A8,
-    (void*)&isResFlag4, (void*)&CfRes_stubFalse_643E8,
-    (void*)&CfRes_stubFalse_643C8, (void*)&isResFlag3,
-    (void*)&isResFlag2, (void*)&CfRes_stub_65D78,
-    (void*)&CfRes_stub_65D7C, (void*)&CfRes_isField40NonZero,
-    (void*)&CfRes_checkObjState, (void*)&CfRes_cmpField4Eq,
-    (void*)&CfRes_isEntryValid, (void*)&isResFlag0,
-};
-__attribute__((used))
-void* lbl_eu_80526D60[4] = { __RTTI__Q22cf8IResInfo, 0, 0, 0 };
-__attribute__((used))
-void* lbl_eu_80526D70[20] = {
-    __RTTI__Q22cf11IResInfoMap, 0,
-    (void*)&CfRes_getLazyField10b, (void*)&getResMaxCount,
-    (void*)&isResFlag1, (void*)&resNoop,
-    (void*)&CfRes_stubFalse_64388, (void*)&CfRes_stubFalse_643A8,
-    (void*)&isResFlag4, (void*)&CfRes_stubFalse_643E8,
-    (void*)&CfRes_stubFalse_643C8, (void*)&isResFlag3,
-    (void*)&isResFlag2, (void*)&CfRes_stub_63C2C,
-    (void*)&CfRes_stub_63C78, (void*)&CfRes_isField40NonZero,
-    (void*)&CfRes_checkEntryReady, (void*)&CfRes_cmpField4Eq,
-    (void*)&CfRes_vcall16, (void*)&isResFlag0,
-};
-__attribute__((used))
-void* lbl_eu_80526DC0[4] = { __RTTI__Q22cf8IResInfo, 0, 0, 0 };
+// --- .data (retail 0xB0) ---
 // PMF dispatch pair selected by mWaitCount (retail bytes {0,-1,func} x2).
 __attribute__((used))
 cf::CfScriptPMF cf::CfScriptManager::sWaitHandlers[2] = { &cf::CfScript::waitLoad, &cf::CfScript::update };  // name-guess: PMF pair indexed by mWaitCount

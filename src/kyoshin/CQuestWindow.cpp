@@ -112,14 +112,7 @@ bool onQuestFileEvent(CQuestWindow* self, CEventFile* event) {
 
         u8* fileData = (u8*)self->field_0x88->getData();
         mtl::MemManager::setMemInitFlag(false);
-        CTagProcessor* tag = (CTagProcessor*)mtl::MemManager::allocate(
-            0x858, CLibLayout::getAllocHandle());
-        if (tag != 0) {
-            // Retail keeps the tag in r3 across the ctor call: __ct__CTagProcessor
-            // returns its object pointer, which feeds the +0x90 store directly.
-            tag = (CTagProcessor*)__ct__CTagProcessor(tag);
-        }
-        self->field_0x90 = (CQuestWinRes*)tag;
+        self->field_0x90 = (CQuestWinRes*)new (CLibLayout::getAllocHandle()) CTagProcessor();
         self->field_0x94 = CLibLayout::createArcResourceAccessor();
         self->field_0x94->Attach(fileData, &lbl_eu_804FEC84[0xd]);
         buildLayout(&self->mLayout, self->field_0x94, &lbl_eu_804FEC84[0x11]);

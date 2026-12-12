@@ -9,7 +9,7 @@
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 
-class CResLookup;
+namespace cf { class IResInfo; }
 
 namespace cf {
 class CfGameManager;
@@ -31,7 +31,7 @@ struct CfResPcLookupEntry {
     /* 0x00 */ u32 field_00;
     /* 0x04 */ u8* field_04;
     u8 field_08[0x2C - 0x08];
-    /* 0x2C */ CResLookup* field_2C;
+    /* 0x2C */ cf::IResInfo* field_2C;
 };
 
 // 0x3C-byte resource-table entry returned by CfRes_getPcGridEntry: an array base
@@ -41,7 +41,7 @@ struct CfResPcTableEntry {
     /* 0x00 */ u32 field_00;
     /* 0x04 */ u8* field_04;
     u8 field_08[0x2C - 0x08];
-    /* 0x2C */ CResLookup* field_2C;
+    /* 0x2C */ cf::IResInfo* field_2C;
     u8 field_30[0x3C - 0x30];
 };
 

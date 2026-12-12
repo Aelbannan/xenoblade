@@ -257,22 +257,23 @@ kyoshin/plugin/pluginPad.cpp:
 	.rodata        start:0x804fb1d8 end:0x804fb1e0
 	.sdata2        start:0x806661e0 end:0x806661f0
 kyoshin/cf/CfRes.cpp:
-	extab       start:0x800079FC end:0x80007D48
-	extabindex  start:0x80022C6C end:0x800230E0
-	.text       start:0x80061F70 end:0x800668A8
+	extab       start:0x800079FC end:0x80007D30
+	extabindex  start:0x80022C6C end:0x800230BC
+	.text       start:0x80061F70 end:0x800665CC
 
 	.data        start:0x805266a8 end:0x805268c8
-	.rodata        start:0x804fb1e0 end:0x804fb380
+	.rodata        start:0x804fb1e0 end:0x804fb258
 	.sbss        start:0x80663d78 end:0x80663d88
-	.sdata        start:0x80661a20 end:0x80661ac0
+	.sdata        start:0x80661a20 end:0x80661a48
 	.sdata2        start:0x806661f0 end:0x80666200
 kyoshin/cf/IResInfo.cpp:
-	extab       start:0x80007D48 end:0x80007E8C
-	extabindex  start:0x800230E0 end:0x800232A8
-	.text       start:0x800668A8 end:0x80069430
+	extab       start:0x80007D30 end:0x80007E8C
+	extabindex  start:0x800230BC end:0x800232A8
+	.text       start:0x800665CC end:0x80069430
 
-	.data        start:0x805268c8 end:0x80526b30
-	.rodata        start:0x804fb380 end:0x804fb388
+	.data        start:0x805268c8 end:0x80526dd0
+	.rodata        start:0x804fb258 end:0x804fb388
+	.sdata        start:0x80661a48 end:0x80661ac0
 	.sdata2        start:0x80666200 end:0x80666210
 kyoshin/cf/CfScript.cpp:
 	extab       start:0x80007E8C end:0x80007F88
@@ -281,7 +282,7 @@ kyoshin/cf/CfScript.cpp:
 	.ctors      start:0x804F9FD4 end:0x804F9FD8
 
 	.bss        start:0x805708d0 end:0x80570a2c
-	.data        start:0x80526b30 end:0x80526e80
+	.data        start:0x80526dd0 end:0x80526e80
 	.rodata        start:0x804fb388 end:0x804fb3d8
 	.sbss        start:0x80663d88 end:0x80663d90
 	.sdata        start:0x80661ac0 end:0x80661ad8

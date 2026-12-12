@@ -140,7 +140,7 @@ public:
     nw4r::lyt::AnimTransform* field48;  // +0x48: animation transform 2
     u8 field4C;                         // +0x4C
     int field50;                        // +0x50: navigation state machine
-    nw4r::ut::WideTagProcessor* field54; // +0x54: owned tag processor (ctored by __ct__CTagProcessor)
+    nw4r::ut::WideTagProcessor* field54; // +0x54: owned CTagProcessor
     u8 field58;                 // +0x58
     u8 unk59;               // +0x59: read by ItemBoxLine_IsReadyFlag
     u8 tabEntries[9];           // 0x5A..0x62: entry bytes, cleared by ItemBoxLine_ResetTabBytes

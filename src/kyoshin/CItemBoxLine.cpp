@@ -2535,11 +2535,7 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
         Class_8045F858 host((&mRegion04));
         void* data = ((CFileHandle*)this->field24)->getData();
         mtl::MemManager::setMemInitFlag(false);
-        void* tpMem = mtl::MemManager::allocate(0x858,
-                                                CLibLayout::getAllocHandle());
-        // The ctor returns self in r3, so the store can reuse r3 after the call
-        // (retail: cmpwi/beq/bl __ct__CTagProcessor; stw r3).
-        this->field54 = (nw4r::ut::WideTagProcessor*)(tpMem != 0 ? __ct__CTagProcessor(tpMem) : tpMem);
+        this->field54 = new (CLibLayout::getAllocHandle()) CTagProcessor();
         nw4r::lyt::ArcResourceAccessor* acc =
             CLibLayout::createArcResourceAccessor();
         this->field38 = acc;

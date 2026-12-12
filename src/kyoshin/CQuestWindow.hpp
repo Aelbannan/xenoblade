@@ -230,10 +230,7 @@ extern "C" {
 // Class_8045F858::Class_8045F858(UnkClass_8045F564*) is its real ctor.
 // Class_8045F858::~Class_8045F858() is its real dtor.
 
-// CTagProcessor ctor (retail symbol is unmangled __ct__CTagProcessor; the
-// C++ class ctor would mangle to __ct__11CTagProcessorFv).
-class CTagProcessor;
-void* __ct__CTagProcessor(void*);
+struct CTagProcessor;
 
 // CfGameManager pad helpers are real static members of the class declared
 // in kyoshin/cf/CfGameManager.hpp; the C++ calls emit the retail mangled

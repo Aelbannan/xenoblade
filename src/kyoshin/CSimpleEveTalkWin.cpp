@@ -6,6 +6,7 @@
 // eveTalkWinCreateRegister). See CSimpleEveTalkWin.hpp for the layout notes.
 
 #include "kyoshin/CSimpleEveTalkWin.hpp"
+#include "kyoshin/CTagProcessorBase.hpp"
 
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/code_80135FDC.hpp"
@@ -41,27 +42,19 @@ void CSimpleEveTalkWin::Init() {
     __ct__14Class_8045F858FP17UnkClass_8045F564(
         regionGuard, &mMemRegion);
 
-    // Build the tag processor on a 0x840-byte heap block (retail ctor is
-    // C-ABI: __ct__CTagProcessorSE, no class-length mangling; it returns this
-    // in r3, which the retail code reuses directly for the message setup).
-    void* tagMem = mtl::MemManager::allocate(0x840, mem);
-    void* tagProc = tagMem;
-    if (tagMem != 0) {
-        tagProc = __ct__CTagProcessorSE(tagMem);
-    }
+    CTagProcessorSE* tagProc = new (mem) CTagProcessorSE();
     field_88 = (nw4r::lyt::AnimTransform*)tagProc;
 
-    reinterpret_cast<CSimpleTagProc*>(tagProc)
-        ->Proc(mMsgBuf, 38.0f, 38.0f, mField68);
+    tagProc->Proc(mMsgBuf, mField68, 38.0f, 38.0f);
 
-    CSimpleTagProc* tagFields =
-        reinterpret_cast<CSimpleTagProc*>(field_88);
-    if (tagFields->field_0x814 == 1) {
+    CTagProcessorSE* tagFields =
+        reinterpret_cast<CTagProcessorSE*>(field_88);
+    if (tagFields->field_814.field_00 == 1) {
         // Tag processor claims the message needs no layout: play its voice
         // and finish without building the window. Retail loads the 0x81C
         // float before the 0x81A byte.
-        f32 voiceVol = tagFields->field_0x81C;
-        u8 voiceId = tagFields->field_0x81A;
+        f32 voiceVol = tagFields->field_814.field_08;
+        u8 voiceId = tagFields->field_814.field_06;
         CUICfManager_queueFadeMenu(voiceId, 0, voiceVol, -1.0f,
                       -1.0f);
         mField64 = 1;
@@ -276,22 +269,16 @@ void eveTalkWinSetReuseText(CSimpleEveTalkWin* owner,
     __ct__14Class_8045F858FP17UnkClass_8045F564(
         regionGuard, &owner->mMemRegion);
 
-    void* tagMem = mtl::MemManager::allocate(0x840, mem);
-    void* tagProc = tagMem;
-    if (tagMem != 0) {
-        tagProc = __ct__CTagProcessorSE(tagMem);
-    }
+    CTagProcessorSE* tagProc = new (mem) CTagProcessorSE();
     owner->field_88 = (nw4r::lyt::AnimTransform*)tagProc;
 
-    reinterpret_cast<CSimpleTagProc*>(tagProc)
-        ->Proc(owner->mMsgBuf, 38.0f, 38.0f,
-               owner->mField68);
+    tagProc->Proc(owner->mMsgBuf, owner->mField68, 38.0f, 38.0f);
 
-    CSimpleTagProc* tagFields =
-        reinterpret_cast<CSimpleTagProc*>(owner->field_88);
-    if (tagFields->field_0x814 == 1) {
-        f32 voiceVol = tagFields->field_0x81C;
-        u8 voiceId = tagFields->field_0x81A;
+    CTagProcessorSE* tagFields =
+        reinterpret_cast<CTagProcessorSE*>(owner->field_88);
+    if (tagFields->field_814.field_00 == 1) {
+        f32 voiceVol = tagFields->field_814.field_08;
+        u8 voiceId = tagFields->field_814.field_06;
         CUICfManager_queueFadeMenu(voiceId, 0, voiceVol, -1.0f,
                       -1.0f);
         owner->mField64 = 1;

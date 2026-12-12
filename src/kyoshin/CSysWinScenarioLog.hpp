@@ -287,7 +287,6 @@ extern "C" u32 Bdat_GetMaxRow_B1EC(void* fp);               // BDAT row count
 // BdatGetPtrDirect's third arg is the u16 row key; declared int so call sites
 // control the clrlwi with an explicit cast.
 extern "C" void* Bdat_GetTable_AA34();
-extern "C" void* __ct__CTagProcessor(void* self);
 
 
 // CSysWinScenarioLog::Move helpers.

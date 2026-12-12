@@ -1,6 +1,8 @@
 #pragma once
 
 #include <types.h>
+
+struct CTagProcessor;
 #include "monolib/lib/UnkClass_8045F564.hpp"
 #include "monolib/scn.hpp"
 #include <nw4r/lyt/lyt_layout.h>
@@ -123,7 +125,7 @@ public:
     u8 unk289[8]; // 0x289..0x290 - ctor clears per-slot bytes
     u8 unk291; // 0x291
     u8 unk292[0x294 - 0x292];
-    nw4r::lyt::Layout* unk294; // 0x294
+    CTagProcessor* unk294; // 0x294 message tag processor
     s32 unk298; // 0x298 - main FSM / cbRenderBefore loop-1 gate (drawn when > 1)
     s32 unk29C; // 0x29C - secondary FSM when unk328 == 4
     s32 unk2A0[8]; // 0x2A0 - per-art slot substate (9/10/11)

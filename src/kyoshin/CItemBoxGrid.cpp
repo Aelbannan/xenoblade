@@ -41,6 +41,7 @@
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "monolib/util/MemManager.hpp"  // canonical mtl::MemManager::allocate
 #include "kyoshin/CTitleAHelp.hpp"  // setGXColorS10 (defined in CTitleAHelp.cpp)
+#include "kyoshin/CTagProcessorBase.hpp"
 
 // Retail helper forms used by this TU (kept out of CItemBoxGrid.hpp: owners
 // that also include CItemBoxInfo.hpp declare them with other parameter types).
@@ -2500,12 +2501,7 @@ void CItemBoxGrid::UnloadItemBox() {
 
     void* obj5c = this->field_5C;
     if (obj5c) {
-        // CTagProcessor (built by __ct__CTagProcessor above) derives from
-        // CTagProcessorBase : nw4r::ut::TagProcessorBase<wchar_t> (virtual
-        // dtor at +0x08); deleting through the nw4r base keeps the retail
-        // deleting-dtor dispatch without pulling CTagProcessor.hpp (whose
-        // C++ AccumPaneWorldPos decl clashes with this TU's extern "C" one).
-        delete (nw4r::ut::TagProcessorBase<wchar_t>*)obj5c;
+        delete (CTagProcessor*)obj5c;
         this->field_5C = 0;
     }
 
@@ -5091,10 +5087,7 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
     void* fileBuf = (void*)fileData[1];
     fileData[1] = 0;
     mtl::MemManager::setMemInitFlag(false);
-    mtl::ALLOC_HANDLE allocHandle = CLibLayout::getAllocHandle();
-    void* tpMem = mtl::MemManager::allocate(0x858, allocHandle);
-    if (tpMem != NULL) __ct__CTagProcessor(tpMem);
-    field_5C = tpMem;
+    field_5C = new (CLibLayout::getAllocHandle()) CTagProcessor();
     nw4r::lyt::ArcResourceAccessor* arcRes = CLibLayout::createArcResourceAccessor();
     field_3C = arcRes;
     arcRes->Attach(fileBuf, "arc");

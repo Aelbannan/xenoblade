@@ -111,8 +111,8 @@ struct CfObjectEffChild {
 
 // Effect sources are ResInfoEntry records (cf. CfRes_getInstPtr170's
 // ResInfoEntry* cast in CfResObjImpl.cpp): +0x0C is the validity word
-// gating the 0x10/0x11 types, +0x2C is the CResLookup whose vtable slot
-// 0x40 (CResLookup::isInUse) validates the entry.
+// gating the 0x10/0x11 types, +0x2C is the cf::IResInfo whose vtable slot
+// 0x40 (cf::IResInfo::isInUse) validates the entry.
 
 class __declspec(novtable) CfObjectEff : public CfObject {
 public:

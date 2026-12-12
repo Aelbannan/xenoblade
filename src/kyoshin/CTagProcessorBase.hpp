@@ -1,0 +1,90 @@
+#ifndef KYOSHIN_CTAGPROCESSORBASE_HPP
+#define KYOSHIN_CTAGPROCESSORBASE_HPP
+
+// Tag-processor class declarations (kyoshin/CTagProcessor.cpp). Kept lean so
+// window/menu units can construct a CTagProcessor without pulling in the
+// tag-writer internals declared in CTagProcessor.hpp.
+
+#include <types.h>
+#include <nw4r/ut/ut_TagProcessorBase.h>
+#include <nw4r/ut/ut_Rect.h>
+
+/* Tag parameter block (12 bytes, retail tag-proc layout). */
+struct TagParam {
+    u8 field_00;   // +0x00
+    u8 field_01;   // +0x01
+    u8 field_02;   // +0x02
+    u8 field_03;   // +0x03
+    u16 field_04;  // +0x04
+    u8 field_06;   // +0x06
+    u8 field_07;   // +0x07 (unused/padding)
+    f32 field_08;  // +0x08
+
+    ~TagParam();
+};
+
+/* Tag-processor objects (0x858 / 0x840 heap blocks). Layout: vtable pointer
+ * at +0x00 (the nw4r TagProcessorBase subobject), then the 0x800-byte message
+ * buffer, then state fields. Vtables are emitted in reverse declaration order
+ * (SE, CTagProcessor, Base), matching retail .data. */
+struct CTagProcessorBase
+    : public nw4r::ut::TagProcessorBase<wchar_t> {
+    CTagProcessorBase();
+    virtual ~CTagProcessorBase();
+    virtual Operation Process(u16 ch, nw4r::ut::PrintContext<wchar_t>* pCtx);
+    virtual Operation CalcRect(nw4r::ut::Rect* pRect, u16 ch,
+                               nw4r::ut::PrintContext<wchar_t>* pCtx);
+    // 0x14: message pre-processor (copy the raw message, strip CRLF, consume
+    // '<name=value>' tags); returns the buffer.
+    virtual u16* Proc(const void* src, u32 flags, f32 a, f32 b);
+
+    u16 mBuf[0x400];    // +0x04 message buffer (0x800 bytes)
+    u32 field_804;      // +0x804
+    f32 field_808;      // +0x808
+    f32 field_80c;      // +0x80c
+    u16 field_810;      // +0x810 next-tag write position
+    u8  pad_812[2];     // +0x812
+    TagParam field_814; // +0x814
+};
+
+struct CTagProcessor : public CTagProcessorBase {
+    CTagProcessor();
+    virtual ~CTagProcessor();
+
+    u16 field_820;       // +0x820 text-done flag
+    u8  pad_822[2];      // +0x822
+    f32 field_824;       // +0x824
+    u32 field_828;       // +0x828
+    u8  field_82c;       // +0x82c
+    u8  pad_82d[3];      // +0x82d
+    u32 field_830;       // +0x830
+    u32 field_834;       // +0x834 (init -1)
+    u8  m838[0xC];       // +0x838 zeroed block (memset 0xc)
+    u32 field_844;       // +0x844 (init 10)
+    u32 field_848;       // +0x848
+    u8  field_84c;       // +0x84c
+    u8  pad_84d[3];      // +0x84d
+    u32 field_850;       // +0x850
+    u8  field_854;       // +0x854
+    u8  pad_855[3];      // +0x855
+};
+
+struct CTagProcessorSE : public CTagProcessorBase {
+    CTagProcessorSE();
+    virtual ~CTagProcessorSE();
+
+    u16 field_820;       // +0x820 text-done flag
+    u8  pad_822[2];      // +0x822
+    f32 field_824;       // +0x824
+    u32 field_828;       // +0x828
+    u8  field_82c;       // +0x82c
+    u8  pad_82d[3];      // +0x82d
+    u32 field_830;       // +0x830
+    u8  field_834;       // +0x834
+    u8  pad_835[3];      // +0x835
+    u32 field_838;       // +0x838
+    u8  field_83c;       // +0x83c
+    u8  pad_83d[3];      // +0x83d
+};
+
+#endif

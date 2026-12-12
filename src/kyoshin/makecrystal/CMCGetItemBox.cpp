@@ -1180,9 +1180,7 @@ bool CMCGetItemBox::OnFileEvent(CEventFile* pEventFile) {
         h1->mData = 0;
         mtl::MemManager::setMemInitFlag(false);
 
-        void* tagMem = mtl::MemManager::allocate(0x858, (mtl::ALLOC_HANDLE)CLibLayout::getAllocHandle());
-        if (tagMem != 0) tagMem = __ct__CTagProcessor(tagMem);
-        this->objAt50 = (u8*)tagMem;
+        this->objAt50 = (u8*)new (CLibLayout::getAllocHandle()) CTagProcessor();
 
         this->arcAcc1 = CLibLayout::createArcResourceAccessor();
         this->arcAcc1->Attach(fileData, "arc");

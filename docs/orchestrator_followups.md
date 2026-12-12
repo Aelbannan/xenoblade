@@ -1822,3 +1822,39 @@ the collision region (`mField63C/640/644`), and `CamEvtCalcAimPoint` takes `cf::
 - FVT-CFRESIMPL (2026-12-12, helper patch): CfResObjImpl/CfResTboxImpl/CfResPcImpl parent views (CfResObjParent, CfResObjModel98Data, CfResPcParent/PlayerBase/ResObj, TboxFwd38View) -> real `cf::CfObjectMove*` / `CfObject::mSubObj38` (CfObjectImpl, slot 0xB0 = pushEventId); Pc `-0x3E9C` arithmetic -> static_cast<CfObjectActor*>. Still open: hand vtables lbl_eu_80530F44/80535204/80532774 (vptr +0x10 behind a prefix) + hand RTTI lbl_eu_806623D8 need a real `cf::CfResImpl` base across Obj/Tbox/Pc/Reload together; the CfObjectMove `CfResObj_*` default bodies (+ unwritten unk48/4C/3C/5C) are weak inline virtuals of that base. lbl_eu_80535204 lies past the Tbox split end (split question).
 - CfGimmickObject (parked 2026-12-12): should become `class CfGimmickObject : public CfGimmick` (retail vtable lbl_eu_80534F70 = {dtor, CfGimmick::releaseEffect, Update=GimObjDriveStepMachine 0x801F77BC, B=GimObjSetBusyBit, C=GimObjClearStepBits, D=GimObjFinishStep, UpdateColliderMatrix=GimObjRebuildColliders}; the vf_801F5xxx names are JP addresses, EU = JP+0x1CBC; JP has __vt__Q22cf15CfGimmickObject). Blocker: base `CfGimmick::field_78` is typed CfGameManager* but holds a createBattleActor object (compared with CfObjectEff* in releaseEffect, +0xB0 = CfObjectModel::mSubObjB0, released via the fake member CfGameManager::clearPlayerEffect). Resolve that real type first (it touches every CfGimmick sibling), then fold the replicated 0x04..0x84 fields into the base.
 - FVT-CTITLE (2026-12-12): CTitle/CTitleMenu/CTitleLogo hand vptr stores + extern state tables -> real ctors (CTitle mem-initializer list in declaration order), `CTitle::~CTitle() {}` with inline-empty ~CTitleLogo/~CTitleMenu and IWORK_EVENT_INLINE_DTOR (retail dtor destroys only mCur/mMemRegion), 18 state handlers memberized and the three PMF tables defined as `sStateFuncs` static members ahead of the vtables. 65/65 kept; +392 .data.
+
+### FVT-TAGPROC (2026-12-12, landed)
+- CTagProcessor/CTagProcessorSE: hand C-ABI ctors (`__ct__CTagProcessor`, `__ct__CTagProcessorSE`) with explicit
+  `lbl_eu_8052DA38/DA08` vptr stores -> real `CTagProcessor()` / `CTagProcessorSE()` ctors; vtables renamed to
+  `__vt__13CTagProcessor` / `__vt__15CTagProcessorSE` / `__vt__17CTagProcessorBase` (JP already had these names).
+- Free `TagProcDispatchProcess` / `TagProcDispatchCalcRect` / `TagProcPreprocessMessage` (the three shared vtable
+  slots) -> `CTagProcessorBase::Process` / `CalcRect` / `Proc(const void*, u32, f32, f32)` overrides.
+  `Proc` is a placeholder name (retail name unknown; JP symbols are hand labels too).
+- Classes moved to lean `kyoshin/CTagProcessorBase.hpp` so callers can construct them without the tag-writer
+  internals; all 15 callers now use `new (CLibLayout::getAllocHandle()) CTagProcessor()` (retail shows the
+  standard cmpwi/beq/bl ctor/stw r3 new-expression everywhere). Removed caller-local views CTalkWinTagProc,
+  CSimpleTagProc and code_80135FDC's duplicate CTagProcessorBase (+0x814 fields are `field_814` TagParam).
+- Still fake: many caller field types (AnimTransform*/u32/WideTagProcessor*) holding the tag processor.
+
+### FVT-PARTSMAN (2026-12-12, landed with data allowance)
+- The unnamed 0xB27C party-change manager (game manager +0xCA0) is now a real class `cf::CPartsChangeMan`
+  (placeholder name; retail symbols were `__ct__80193270` / `__dt__80193538`) with a real
+  `reslist<cf::CfPartyInfo*> mPartyList` at +0xA808. The hand `lbl_eu_80532ACC/AE4` vptr stores and hand
+  `__dt__reslist_cf_CfPartyInfo` / `__dt___reslist_base_cf_CfPartyInfo` are now compiler template instances
+  (all 4 functions ✓; the manager dtor matches only with destroyList's body spelled out at member level).
+- code_800B06A4 uses `new (CfRes_getAllocHandle()) cf::CPartsChangeMan` / `delete`.
+- Residual: CPartsChange .data (-184) / .rodata (-296) identical bytes. The unit's data is still hand tail
+  blobs; retail emits the template vtables/RTTI strings *before* the bdat column-name literals
+  (`sPartsChangeColumnNames`, really pooled string literals) and the PTMF pose table `lbl_eu_80532AF0`
+  (function-level data). Regain = turn those into real literals/local statics so they are emitted after the ctor.
+
+### FVT-IRESINFO (2026-12-12, landed; helper patch)
+- Real `cf::IResInfo` base + 12 subclasses (Map, PreloadMap, ID, LOD, Effect, Se, TBox, Obj, MapBdat, Pc,
+  EneNpc, EneNpcEvent) replace the hand vtables/RTTI in CfRes/CfScript and the `CResLookup` views; 81 renames,
+  IResInfo .data/.rodata/.sdata identical (+616 .data), split moved 23 fns CfRes -> IResInfo.
+- Base-list objects are named by compiler sequence numbers (`@17378`..`@17400`, us/eu, scope:local); they
+  shift whenever IResInfo.cpp's includes change -- re-derive from `nm` if IResInfo .data drops.
+- Open: `__ct__Q22cf5CfResFv` (✗, 84.8% -> 3.0%: placement `new (&base54[1]) ResInfoTable` adds a null check;
+  fix = real CfRes class with ResInfoTable member and the +0x54 storage subobject, vtable lbl_eu_80526830);
+  `ResInfoEntryTable` is an invented base for ctor store order; hand reslist<unsigned short> tables
+  lbl_eu_80526920/2C/38 remain.

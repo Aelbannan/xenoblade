@@ -158,23 +158,6 @@ struct CTalkActorId {
     u16 msgId8C;                       // 0x8C message id (case 4)
 };
 
-// CTagProcessor field view for Init's early-init switch: vtable+0x14 is the
-// message-setup call (retail word: TagProcPreprocessMessage, same (src, a, b, c) arity
-// as its free-function signature), +0x814..+0x81C the mode/flag/message
-// fields. Deriving from the real nw4r base puts Proc at 0x14 with no filler.
-class CTalkWinTagProc : public nw4r::ut::TagProcessorBase<wchar_t> {
-public:
-    virtual u16* Proc(const void* src, f32 a, f32 b, u32 c);  // 0x14
-    u8  _04[0x814 - 0x04];   // 0x04..0x813 (vptr at 0x0)
-    u8  field_0x814;                   // 0x814 switch type (0..8)
-    u8  field_0x815;                   // 0x815 option bits (Init reads bits 0/1/2)
-    u8  field_0x816;                   // 0x816 page index -> field_A4
-    u8  field_0x817;                   // 0x817 page-loop flag -> field_A8
-    u16 field_0x818;                   // 0x818 message id (cases 1/5)
-    u8  field_0x81A;                   // 0x81A case-0 flag
-    u8  _81B;                          // 0x81B
-    f32 field_0x81C;                   // 0x81C case-0 scale
-};
 
 // Opaque Scn_FindCamItem(scene, -1) pose block passed to CamMan_ProjectToScreen.
 struct CTalkWinPose;
@@ -204,7 +187,6 @@ void UIWin_CreateShopWin(u16 id);
 void UIWin_CreateBEDE0Win(u16 id);
 void TagProcRenderPage(void* tagProc, nw4r::lyt::Pane* a, nw4r::lyt::Pane* b,
                     nw4r::lyt::Pane* c, int flag);
-void* __ct__CTagProcessor(void* self);
 CTalkWinPose* Scn_FindCamItem(CScn* scene, int index);
 void CamMan_ProjectToScreen(nw4r::math::VEC3* out, CTalkWinPose* pose,
                    const nw4r::math::VEC3* in);

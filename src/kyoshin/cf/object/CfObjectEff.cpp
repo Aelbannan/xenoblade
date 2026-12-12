@@ -492,7 +492,7 @@ void createEffect_(cf::CfObjectEff* self) {
         return;
     }
     bool valid = true;
-    if (reinterpret_cast<ResInfoEntry*>(source)->field_0x2C->isInUse(source) == 0) {
+    if (reinterpret_cast<ResInfoEntry*>(source)->field_0x2C->isInUse((ResInfoEntry*)source) == 0) {
         valid = false;
     }
     if (!valid) return;

@@ -120,7 +120,7 @@ struct CfResManager {
     u32 mMoveFunc[3];       // 0x3C - ptmf (__ptmf_null)
     u32 mDrawFunc[3];       // 0x48 - ptmf (__ptmf_null)
     u32 storageVtable;      // 0x54 - storage subobject vtable (lbl_eu_80526830)
-    u8  storage[0x1E78];    // 0x58 - storage container (ctor __ct__80066F9C)
+    u8  storage[0x1E78];    // 0x58 - storage container (ResInfoTable, constructed in place)
     u8  _1ED0[0x5C];        // 0x1ED0 - gap
     u32 tbl1Header[3];      // 0x1F2C
     CfResSlot tbl1[2];      // 0x1F38
@@ -141,7 +141,6 @@ extern u32 __ptmf_null[3];
 // relocs carrying the retail unmangled names (plain global declarations get
 // an `__F...` arg suffix appended by the MWCC mangler).
 extern "C" void __ct__8CProcessFv(CProcess* p);
-extern "C" void __ct__80066F9C(u8* self);
 
 namespace cf {
 
@@ -315,7 +314,7 @@ void CfResEntry_setHandle(u8* self, u32 val);
 // +0x28 pending-load word.
 struct CfResCleanupEntry;
 
-// vtable +0x38 dispatch over the resource-entry lookup object (CResLookup::vfunc0A at +0x38).
+// vtable +0x38 dispatch over the resource-entry lookup object (cf::IResInfo::onLoaded at +0x38).
 
 // Same-unit resource-table accessor (stub defined in CfRes.cpp; C linkage so
 // call relocs carry the retail unmangled name).
@@ -411,26 +410,7 @@ struct CFileHandle; // full definition in monolib/device/CFileHandle.hpp
 // carry the retail unmangled symbol name.
 extern "C" void* __dt__8006754C(u8* self, int mode);
 
-// Resource-table entry cleaned up by CfRes_cancelPendingRead (sibling of
-// cf::CfResPcLookupEntry in CfResPcImpl.hpp, which declares only the fields
-// other units touch; this mirrors the full cleanup access pattern).
-struct CfResCleanupEntry {
-    u32 field_00;           // 0x00
-    u32 field_04;           // 0x04
-    u32 field_08;           // 0x08
-    u8  _0C[0x8];           // 0x0C - 0x13
-    u32 field_14;           // 0x14
-    u8  _18[0x8];           // 0x18 - 0x1F
-    u32 field_20;           // 0x20
-    u32 field_24;           // 0x24
-    CFileHandle* field_28;  // 0x28 - pending device file handle (cancelled then cleared)
-    u8  _2C[0x10];          // 0x2C - 0x3B (record stride 0x3C)
-};
-
-// Cleanup helper: cancels the parent's pending file handle and clears its
-// state fields (defined in CfRes.cpp; the first arg is the +0x2C resource
-// object, passed through but unused by the cleanup).
-void CfRes_cancelPendingRead(CfResCleanupEntry* child, CfResCleanupEntry* parent);
+// CfResCleanupEntry / CfRes_cancelPendingRead: see kyoshin/cf/IResInfo.hpp.
 
 // Layout of the object addressed by the singleton at gCfResInstance. The
 // ctor stores the address of CfResManager's +0x54 storage-vtable subobject,

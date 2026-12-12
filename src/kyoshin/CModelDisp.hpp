@@ -71,7 +71,7 @@ struct CDispHolderWordView {
 };
 
 // (was CDispVt40 here: fake +0x40 dispatch pad on the equipment param
-// objects. Retail slot +0x40 is CResLookup::isInUse (idx14); call sites
+// objects. Retail slot +0x40 is cf::IResInfo::isInUse (idx14); call sites
 // now use the owning class directly.)
 
 // C++-linkage helpers owned by kyoshin/CModelDisp.

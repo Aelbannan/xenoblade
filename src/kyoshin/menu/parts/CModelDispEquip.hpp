@@ -114,14 +114,14 @@ struct CModelDispParamSlot;
 
 // (was a +0x08 lookup pad here: virtual dispatch at +0x08 on the equipment param-slot
 // objects (param[idx].field_2C), taking the owning slot and the weapon id.
-// The +0x2C word is a ::CResLookup (cf. CfResPcTableEntry in CfResPcImpl.hpp),
+// The +0x2C word is a cf::IResInfo (cf. CfResPcTableEntry in CfResPcImpl.hpp),
 // whose first virtual is getResourceBase(void*, int) at +0x08; call sites now
 // use the owning class directly.)
 
 // Per-equipment param slot (stride 0x3C); +0x2C holds a vtable-slot-0x8 obj.
 struct CModelDispParamSlot {
     u8 _00[0x2C];
-    CResLookup* field_2C; // +0x2C
+    cf::IResInfo* field_2C; // +0x2C
     u8 _30[0x3C - 0x30];
 };
 

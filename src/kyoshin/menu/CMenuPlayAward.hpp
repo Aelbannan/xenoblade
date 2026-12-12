@@ -298,7 +298,6 @@ extern "C" void __dt__14Class_8045F858Fv(void*, int);
 
 // OnFileEvent / Init layout-build imports (retail-unmangled C symbols).
 extern "C" void setMemInitFlag__Q23mtl10MemManagerFb(bool);
-extern "C" void* __ct__CTagProcessor(void*);
 extern "C" void* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(u32, nw4r::lyt::Layout*);
 extern "C" u32 Bdat_GetMaxRow_B1EC(void*);
 #include "kyoshin/cf/CtrlRemoteApi.hpp"

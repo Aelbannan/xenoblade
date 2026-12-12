@@ -7,6 +7,7 @@
 #include "monolib/util/MemManager.hpp"  // canonical mtl::MemManager::allocate
 
 #include <revolution/os/OSCache.h>  // DCFlushRange (C linkage)
+#include <new>
 
 #include "kyoshin/cf/CfRes.hpp"
 #include "monolib/device/CDeviceFile.hpp"
@@ -16,7 +17,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"  // real cf::CfGameManager::isSceneLoading declaration
 char* getEntryPtrGrid(char* self, int a, int b);
 
-// Out-of-line CResLookup vtable thunks (retail shares one dispatcher per slot).
+// Out-of-line cf::IResInfo virtual-call thunks (retail shares one dispatcher per slot).
 void* CfRes_vcall02(void* self, int arg);
 u8* CfRes_vcall04(void* self);
 u8* CfRes_vcall05(void* self);
@@ -1284,11 +1285,11 @@ int CfRes_tryLoadFromCache(void* a, void* b, u32 c, void* d, int size, void* e) 
                 CfRes_streq(str.mString, (const char*)namePtr) != 0) {
                 CfRes_initFields4((u8*)e, (int)c, 0, (int)(uintptr_t)b, size);
                 CfRes_setBits1_2((u8*)e);
-                if (((ResInfoEntry*)e)->field_0x2C != 0) ((ResInfoEntry*)e)->field_0x2C->vfunc09((ResInfoEntry*)e);
+                CfRes_vcall34(e);
                 memcpy(b, (void*)dataPtr, (size_t)size);
                 DCFlushRange(b, (u32)size);
                 CfRes_resetState2((u8*)e);
-                if (((ResInfoEntry*)e)->field_0x2C != 0) ((ResInfoEntry*)e)->field_0x2C->vfunc0A((ResInfoEntry*)e);
+                CfRes_vcall38(e);
                 return 1;
             }
         }
@@ -1309,9 +1310,17 @@ void CfRes_setBits1_2(u8* self) {
     *(int*)self = (val & ~2) | 1;
 }
 
+// CfRes_vcall34/38: out-of-line, null-guarded thunks for the entry's
+// cf::IResInfo onRelease/onLoaded slots (retail returns on a null lookup).
+// Each is followed by the weak copy of the base-class inline it dispatches to.
+void CfRes_vcall34(void* self) {
+    cf::IResInfo* lookup = ((ResInfoEntry*)self)->field_0x2C;
+    if (lookup == 0) return;
+    lookup->onRelease((ResInfoEntry*)self);
+}
 
 
-void CfRes_stub_63C2C() {}
+
 
 void CfRes_resetState2(u8* self) {
     ResInfoEntry* e = (ResInfoEntry*)self;
@@ -1323,9 +1332,14 @@ void CfRes_resetState2(u8* self) {
     e->field_0x00 = r;
 }
 
+void CfRes_vcall38(void* self) {
+    cf::IResInfo* lookup = ((ResInfoEntry*)self)->field_0x2C;
+    if (lookup == 0) return;
+    lookup->onLoaded((ResInfoEntry*)self);
+}
 
 
-void CfRes_stub_63C78() {}
+
 
 // CfRes_stripExtension: copy src into dest, then strip the file extension: scan
 // backward from the end of the string for the last '.' (the lbl_eu_80661A40
@@ -1378,9 +1392,16 @@ int CfRes_getE24Bit18() {
     return (gmGameFlags >> 18) & 1;
 }
 
-// folded isInUse
-
-// folded to getResourceBase
+// CfRes_vcall14/02: out-of-line thunks for cf::IResInfo isInUse /
+// getResourceBase (vtable +0x8), shared by the resolve* helpers.
+int CfRes_vcall14(void* self) {
+    cf::IResInfo* lookup = ((ResInfoEntry*)self)->field_0x2C;
+    return lookup->isInUse((ResInfoEntry*)self);
+}
+void* CfRes_vcall02(void* self, int arg) {
+    cf::IResInfo* lookup = ((ResInfoEntry*)self)->field_0x2C;
+    return lookup->getResourceBase((ResInfoEntry*)self, arg);
+}
 
 u32 CfRes_extractBits27_5(void* self) { return ((u32)(uintptr_t)self >> 27) & 0x1F; }
 
@@ -1490,7 +1511,7 @@ int CfRes_onFileEventDone(CfRes* self, CEventFile* evt, u32 field) {
                     entry->field_0x00 = (entry->field_0x00 & 0xFFFFFFAEu) | 2;
                     entry->field_0x28 = 0;
                     if (entry->field_0x2C != 0) {
-                        ((CResLookup*)entry->field_0x2C)->vfunc0A(entry);
+                        entry->field_0x2C->onLoaded(entry);
                     }
                 } else {
                     entry->field_0x00 = (entry->field_0x00 & 0xFFFFFFACu);
@@ -1564,28 +1585,28 @@ int CfRes_resolveTokenEntry(void* inst, u32 packed, u32* out) {
             if (bits - 3 <= 0x13) {
                 switch (bits - 3) {
                 case 1:   // bits 4
-                    result = (int)(uintptr_t)((ResInfoEntry*)entry)->field_0x2C->getResHandle18(entry);
+                    result = (int)(uintptr_t)CfRes_vcall04(entry);
                     break;
-                case 5:   // bits 8: pure form -> getResourceBase, else getResHandle1C
+                case 5:   // bits 8: pure form -> getResourceBase, else lookupNameSlot1
                     if (vcflag != 0) {
-                        result = (int)(uintptr_t)((ResInfoEntry*)entry)->field_0x2C->getResourceBase(entry, 0);
+                        result = (int)(uintptr_t)CfRes_vcall02(entry, 0);
                     } else {
-                        result = (int)(uintptr_t)((ResInfoEntry*)entry)->field_0x2C->getResHandle1C(entry);
+                        result = (int)(uintptr_t)CfRes_vcall05(entry);
                     }
                     break;
                 case 0xF:   // bits 0x12
-                    result = ((ResInfoEntry*)entry)->field_0x2C->isResActive28(entry);
+                    result = CfRes_vcall08(entry);
                     break;
                 case 0x10:  // bits 0x13
-                    result = (int)(uintptr_t)((ResInfoEntry*)entry)->field_0x2C->vfunc05(entry);
+                    result = (int)(uintptr_t)CfRes_vcall07(entry);
                     break;
                 default:
-                    result = (int)(uintptr_t)((ResInfoEntry*)entry)->field_0x2C->getResourceBase(entry, (int)CfRes_extractBits20_7((void*)(uintptr_t)packed));
+                    result = (int)(uintptr_t)CfRes_vcall02(entry, (int)CfRes_extractBits20_7((void*)(uintptr_t)packed));
                     break;
                 }
             }
         } else {
-            result = (int)(uintptr_t)((ResInfoEntry*)entry)->field_0x2C->getResourceBase(entry, (int)CfRes_extractBits20_7((void*)(uintptr_t)packed));
+            result = (int)(uintptr_t)CfRes_vcall02(entry, (int)CfRes_extractBits20_7((void*)(uintptr_t)packed));
         }
     }
     return result;
@@ -1595,27 +1616,25 @@ unsigned long CfRes_packShift27(unsigned long a, unsigned long b) {
     return (a & 0x7FFFFFF) | (b << 27);
 }
 
-// folded
+// CfRes_vcall04/05/08/07: out-of-line thunks for the cf::IResInfo name
+// lookup slots, each followed by the weak base-class inline it dispatches to.
+u8* CfRes_vcall04(void* self) {
+    cf::IResInfo* lookup = ((ResInfoEntry*)self)->field_0x2C;
+    return lookup->lookupNameSlot0((ResInfoEntry*)self);
+}
+u8* CfRes_vcall05(void* self) {
+    cf::IResInfo* lookup = ((ResInfoEntry*)self)->field_0x2C;
+    return lookup->lookupNameSlot1((ResInfoEntry*)self);
+}
+int CfRes_vcall08(void* self) {
+    cf::IResInfo* lookup = ((ResInfoEntry*)self)->field_0x2C;
+    return lookup->lookupNameSlot2cached((ResInfoEntry*)self);
+}
+void* CfRes_vcall07(void* self) {
+    cf::IResInfo* lookup = ((ResInfoEntry*)self)->field_0x2C;
+    return lookup->lookupNameSlot4((ResInfoEntry*)self);
+}
 
-bool CfRes_stubFalse_64388() { return false; }
-
-// C++ virtual thunk with struct access (5 dummies + RTTI = offset 28).
-// int-returning so callers can capture r3.
-// folded getResHandle1C
-
-bool CfRes_stubFalse_643A8() { return false; }
-
-// C++ virtual thunk with struct access (8 dummies + RTTI = offset 40).
-// int-returning so callers can capture r3.
-// folded
-
-bool CfRes_stubFalse_643C8() { return false; }
-
-// C++ virtual thunk with struct access (7 dummies + RTTI = offset 36).
-// int-returning so callers can capture r3.
-// folded
-
-bool CfRes_stubFalse_643E8() { return false; }
 
 // CfRes_dispatchLoad: resource-load dispatcher. `packed` is the packed resource
 // token; a jump table keyed on its bits-27-31 field selects a pre-check
@@ -1955,7 +1974,11 @@ int CfRes_resolveTokenByBits(int inst, int a, int b, int c) {
     return CfRes_resolveGridToken(inst, a, b, d, c);
 }
 
-// folded cmpField4Eq
+// CfRes_vcall17: out-of-line thunk for cf::IResInfo::cmpField4Eq.
+int CfRes_vcall17(void* self, u32 val) {
+    cf::IResInfo* lookup = ((ResInfoEntry*)self)->field_0x2C;
+    return lookup->cmpField4Eq((ResInfoEntry*)self, val);
+}
 
 // CfRes_resolveTokenType0: resolve a packed resource token when its bits-27 field is
 // one of the supported types (2-8 or 11); otherwise 0. `b` is returned
@@ -1984,8 +2007,6 @@ int CfRes_resolveTokenType0(int inst, int a, int b, int c) {
     }
     return CfRes_resolveTableToken(inst, a, b, d, c);
 }
-
-int CfRes_vcall17(void* self, u32 val);
 
 // CfRes_reregisterTableEntry: re-register the resource-table entry at `index` for the
 // packed token `ptr`: detach the old registration, then repack (entry id,
@@ -2053,16 +2074,6 @@ void CfRes_setBits11_64F60(u8* self) {
     u32 val = *(u32*)self;
     *(u32*)self = (val & ~0x42) | 0x11;
 }
-
-void* CfRes_vcall02(void* self, int arg);
-u8* CfRes_vcall04(void* self);
-u8* CfRes_vcall05(void* self);
-void* CfRes_vcall07(void* self);
-int CfRes_vcall08(void* self);
-int CfRes_vcall14(void* self);
-int CfRes_vcall17(void* self, u32 val);
-void CfRes_vcall34(void* self);
-void CfRes_vcall38(void* self);
 
 // CfRes_resolveAndLinkB8 (0x80065748): resolve the packed id via CfRes_resolveSlotB8 and,
 // when the target grid entries are valid, link them into the resolved record.
@@ -2162,54 +2173,6 @@ int CfRes_resolveSlot130(int inst, int a, int b, int c, int d) {
 
 unsigned long CfRes_packThreeFields(unsigned long a, unsigned long b, unsigned long c) {
     return ((a & 0x1F) << 27) | ((b & 0xFFF) << 20) | ((c & 0x3FFFFF) << 10);
-}
-
-// CfRes_vcall02 (0x800645D4): out-of-line thunk for CResLookup vtable +0x8
-// (getResourceBase). Kept as a real call in callers so the lookup object is
-// materialized in r3 and the entry/arg forwarded through r4/r5.
-void* CfRes_vcall02(void* self, int arg) {
-    CResLookup* lookup = ((ResInfoEntry*)self)->field_0x2C;
-    return lookup->getResourceBase(self, arg);
-}
-
-// CfRes_vcall04/05/07/08/14/17 (0x80064B3C..): out-of-line thunks for the
-// repeated CResLookup vtable slots. Retail keeps one shared dispatcher per slot
-// and calls it from every resolve* helper; keep the member-call shape inside so
-// the thunk body matches.
-u8* CfRes_vcall04(void* self) {
-    CResLookup* lookup = ((ResInfoEntry*)self)->field_0x2C;
-    return lookup->getResHandle18(self);
-}
-u8* CfRes_vcall05(void* self) {
-    CResLookup* lookup = ((ResInfoEntry*)self)->field_0x2C;
-    return lookup->getResHandle1C(self);
-}
-void* CfRes_vcall07(void* self) {
-    CResLookup* lookup = ((ResInfoEntry*)self)->field_0x2C;
-    return lookup->vfunc05(self);
-}
-int CfRes_vcall08(void* self) {
-    CResLookup* lookup = ((ResInfoEntry*)self)->field_0x2C;
-    return lookup->isResActive28(self);
-}
-int CfRes_vcall14(void* self) {
-    CResLookup* lookup = ((ResInfoEntry*)self)->field_0x2C;
-    return lookup->isInUse(self);
-}
-int CfRes_vcall17(void* self, u32 val) {
-    CResLookup* lookup = ((ResInfoEntry*)self)->field_0x2C;
-    return lookup->cmpField4Eq(self, val);
-}
-// vcall34/38 are null-guarded void tail calls (retail returns on a null lookup).
-void CfRes_vcall34(void* self) {
-    CResLookup* lookup = ((ResInfoEntry*)self)->field_0x2C;
-    if (lookup == 0) return;
-    lookup->vfunc09(self);
-}
-void CfRes_vcall38(void* self) {
-    CResLookup* lookup = ((ResInfoEntry*)self)->field_0x2C;
-    if (lookup == 0) return;
-    lookup->vfunc0A(self);
 }
 
 // CfRes_updateSlot16C (0x80065AEC): run the archive-update step for the manager's
@@ -2517,7 +2480,7 @@ CfResManager* __ct__Q22cf5CfResFv(CProcess* parent, int archiveId) {
         *(PTMF12*)&mgr->mDrawFunc[0] = *(PTMF12*)(uintptr_t)__ptmf_null;
         mgr->vtable = (u32)lbl_eu_805267A4;
         *base54 = (u32)lbl_eu_80526830;
-        __ct__80066F9C((u8*)&base54[1]);
+        new (&base54[1]) ResInfoTable;
         // Entry tables live past the storage blob; deriving their addresses
         // from the +0x54 pointer keeps the retail r30-relative offsets.
         u32* tbl1 = base54 + 0x7B6;   // abs 0x1F2C
@@ -2548,150 +2511,6 @@ char* CfRes_strcatAppend(char* buffer, const char* suffix) {
     return buffer;
 }
 
-extern "C" int CfRes_isField40NonZero(int dummy, void* self) {
-    return ((CfResCleanupEntry*)self)->field_28 != 0 ? 1 : 0;
-}
-
-extern "C" int CfRes_checkObjState(u8* self, void* obj) {
-    int ret = 0;
-    if (((CfResCleanupEntry*)obj)->field_04) {
-        if (((CfResCleanupEntry*)obj)->field_28 == 0) {
-            ret = 1;
-        }
-    }
-    return ret;
-}
-
-extern "C" int CfRes_cmpField4Eq(void* unused, const void* obj, u32 val) {
-    u32 field = *(const u32*)((const u8*)obj + 4);
-    if (field != 0 && field == val) return 1;
-    return 0;
-}
-
-// CfRes_cancelPendingRead: cancel the parent entry's pending device-file handle (if
-// any), clear its state fields, then reset the load-progress field. The
-// `child` resource object is passed through by callers but not used here.
-void CfRes_cancelPendingRead(CfResCleanupEntry* child, CfResCleanupEntry* parent) {
-    if (parent->field_28 != 0) {
-        CDeviceFile::cancel(parent->field_28);
-        parent->field_04 = 0;
-        parent->field_08 = 0;
-        parent->field_28 = 0;
-        parent->field_00 = 0;
-        parent->field_24 = 0;
-        parent->field_20 = 0;
-    }
-    parent->field_14 = 0;
-}
-
-extern "C" void* CfRes_getLazyField20() { return KyoshinHeap_GetField20(); }
-extern "C" void* CfRes_getLazyField10() { return KyoshinHeap_GetField10(); }
-void* CfRes_getLazyField10b() { return KyoshinHeap_GetField10(); }
-
-// Bit-4/bit-3/bit-6 mask gates on the +0 flags word, then the +4 word must
-// be non-zero and the +0x28 word zero.
-extern "C" int CfRes_checkEntryReady(void* a1, CfResCleanupEntry* self) {
-    u32 flags = self->field_00;
-    if (flags & 0x10)
-        return 0;
-    if (flags & 0x8)
-        return 0;
-    if (flags & 0x40)
-        return 0;
-    // Retail hoists the zero result into r3 before the compares (beqlr/bnelr
-    // tail returns), which is the shape MWCC emits for a result variable that
-    // starts at 0 and is conditionally set to 1.
-    int result = 0;
-    if (self->field_04 != 0 && self->field_28 == 0)
-        result = 1;
-    return result;
-}
-
-// C++ virtual call forces MWCC to use r12 for vtable dispatch
-// 14 dummies + RTTI overhead = offset 64 at vtable+0x40
-// folded isInUse direct
-
-void* CfRes_getLazyDeviceBuf() { return KyoshinHeap_GetActive54(); }
-
-void CfRes_stub_65D78() {}
-
-void CfRes_stub_65D7C() {}
-
-// tail branches to lazily-initialised globals (retail: b func_800Axxxx)
-void* CfRes_getLazyField20b() { return KyoshinHeap_GetField20(); }
-
-void* CfRes_getLazyField18() { return KyoshinHeap_GetField18(); }
-
-void* CfRes_getLazyFieldAC() { return KyoshinHeap_GetFieldAC(); }
-
-void CfRes_stub_65D8C() {}
-
-// CfRes_cacheEffectBase: lazily resolve the resource base of a ResInfoEntry through
-// its +0x2C lookup object, cache it in field_0x10, and register it with the
-// effect-singleton list (EffSched_LookupA). The retail first arg (r3) is
-// unused (same convention as CfRes_acquireSoundEntry in IResInfo.cpp).
-extern "C" void CfRes_cacheEffectBase(int unused, ResInfoEntry* self) {
-    if (self->field_0x10 == 0) {
-        void* r = self->field_0x2C->getResourceBase(self, 0);
-        if (r != 0) {
-            u32* fc18 = gEffectSystem;
-            if (fc18 != 0) {
-                self->field_0x10 = (u32)r;
-                EffSched_LookupA(fc18, r);
-            }
-        }
-    }
-}
-
-extern "C" u32 CfRes_getField24(u32 unused, void* obj) { return ((ResInfoEntry*)obj)->field_0x18; }
-
-extern "C" void* CfRes_dispatchTypeA(void* unused, const void* obj) {
-    u8 val = ((const ResInfoEntry*)obj)->field_0x32;
-    if (val == 10) {
-        return KyoshinHeap_GetField38();
-    }
-    if (val == 7) {
-        return KyoshinHeap_GetField3C();
-    }
-    return 0;
-}
-
-extern "C" int CfRes_dispatchTypeB(u8* self, void* param) {
-    u8 val = ((ResInfoEntry*)param)->field_0x32;
-    if (val == 10) {
-        return CfSoundMan_CloseRecord(0);
-    }
-    if (val == 7) {
-        return CfSoundMan_CloseRecord(1);
-    }
-    return (int)self;
-}
-
-// CfRes_cacheSoundBase: lazily resolve the resource base of an entry through its
-// +0x2C lookup object, cache it in field_0x14, and publish it to the sound
-// manager (subtype 10 -> slot 0, subtype 7 -> slot 1).
-extern "C" void CfRes_cacheSoundBase(int unused, ResInfoEntry* self) {
-    if (*(u32*)self->field_0x14 == 0) {
-        void* result = self->field_0x2C->getResourceBase(self, 0);
-        if (result != 0) {
-            u8 type = self->field_0x32;
-            *(u32*)self->field_0x14 = (u32)(uintptr_t)result;
-            if (type == 10) {
-                CfSoundMan_BindRecordBuffer(0, (u32)(uintptr_t)result, self->field_0x18, 0x106000);
-                CfSoundMan_OpenRecordPlayer(0, 7, 0, 0);
-            } else if (type == 7) {
-                CfSoundMan_BindRecordBuffer(1, (u32)(uintptr_t)result, self->field_0x18, 0x1A0000);
-                CfSoundMan_OpenRecordPlayer(1, 8, 0, 0);
-            }
-        }
-    }
-}
-
-void* CfRes_getLazyField50() { return KyoshinHeap_GetField50(); }
-
-void* CfRes_getLazyField34() { return KyoshinHeap_GetField34(); }
-
-void CfRes_stub_65F20() {}
 
 // --- hard-symbol stubs (scaffold_hard_symbols) ---
 // CTTask<CfResTask> is declared in kyoshin/cf/CfRes.hpp; the out-of-line
@@ -2734,68 +2553,17 @@ const char lbl_eu_804FB208[0x0C] = "cf::CfRes";
 // .rodata 0x44: bdat column-name block + map path template.
 __declspec(section ".rodata") __attribute__((used))
 char lbl_eu_804FB214[0x44] = "map\0" "mpf\0" "id\0" "lgt\0" "kp\0" "occ\0" "bin\0" ".id\0" ".lod\0" "mapbdat/jp/bdat_ma%02d%02d.bin";
-__attribute__((used))
-const char lbl_eu_804FB258[0x18] = "reslist<unsigned short>";
-__attribute__((used))
-const char lbl_eu_804FB270[0x20] = "_reslist_base<unsigned short>";
-__attribute__((used))
-const char lbl_eu_804FB290[0x18] = "cf::IResInfoEneNpcEvent";
-__attribute__((used))
-// NOTE: MWCC pads any lone 20-byte .rodata object to 24 (literals, braces
-// and u32 words alike), shifting every follower +4; each 20+16 label pair is
-// therefore one 36-byte blob (Elv pattern) with offset defines. The sdata
-// inits below consume the defines (reloc+addend, zero bytes in-file).
-__attribute__((used))
-const char rodata_pair_B2A8[0x24] = "cf::IResInfoEneNpc\0\0cf::IResInfoPc";
-#define lbl_eu_804FB2A8 (rodata_pair_B2A8 + 0x00)
-#define lbl_eu_804FB2BC (rodata_pair_B2A8 + 0x14)
-
-__attribute__((used))
-const char rodata_pair_B2CC[0x24] = "cf::IResInfoMapBdat\0cf::IResInfoObj";
-#define lbl_eu_804FB2CC (rodata_pair_B2CC + 0x00)
-#define lbl_eu_804FB2E0 (rodata_pair_B2CC + 0x14)
-
-__attribute__((used))
-const char rodata_pair_B2F0[0x24] = "cf::IResInfoTBox\0\0\0\0cf::IResInfoSe";
-#define lbl_eu_804FB2F0 (rodata_pair_B2F0 + 0x00)
-#define lbl_eu_804FB304 (rodata_pair_B2F0 + 0x14)
-
-__attribute__((used))
-const char rodata_pair_B314[0x24] = "cf::IResInfoEffect\0\0cf::IResInfoLOD";
-#define lbl_eu_804FB314 (rodata_pair_B314 + 0x00)
-#define lbl_eu_804FB328 (rodata_pair_B314 + 0x14)
-
-const char lbl_eu_804FB338[0x10] = "cf::IResInfoID";
-__attribute__((used))
-const char lbl_eu_804FB348[0x18] = "cf::IResInfoPreloadMap";
-__attribute__((used))
-const char lbl_eu_804FB360[0x10] = "cf::IResInfoMap";
-__attribute__((used))
-const char lbl_eu_804FB370[0x10] = "cf::IResInfo";
 // .sdata2 archive keys (defined before the .sdata pointers below).
 __declspec(section ".sdata2") __attribute__((aligned(8), used))
 const char lbl_eu_806661F0[4] = "KYP";
 __declspec(section ".sdata2") __attribute__((used))
 const char lbl_eu_806661F4[0x0C] = "DAP1";
-// Forward views of .data tables (this TU's compiler-emitted vtable/RTTI area
-// + sibling-TU descriptors): UNDEF here, addresses only, zero bytes in-file.
+// Forward views of .data tables (this TU's compiler-emitted vtable/RTTI area):
+// UNDEF here, addresses only, zero bytes in-file.
 extern const void* lbl_eu_805267C8[];
 extern const void* lbl_eu_80526810[];
 extern const void* lbl_eu_805268B8[];
-extern const void* lbl_eu_8052692C[];
-extern const void* lbl_eu_80526998[];
-extern const void* lbl_eu_80526A00[];
-extern const void* lbl_eu_80526A60[];
-extern const void* lbl_eu_80526AC0[];
-extern const void* lbl_eu_80526B20[];
-extern const void* lbl_eu_80526B80[];
-extern const void* lbl_eu_80526BE0[];
-extern const void* lbl_eu_80526C40[];
-extern const void* lbl_eu_80526CA0[];
-extern const void* lbl_eu_80526D00[];
-extern const void* lbl_eu_80526D60[];
-extern const void* lbl_eu_80526DC0[];
-// .sdata 0xA0: archive-key pointers + RTTI typeinfo pairs + "." separator.
+// .sdata 0x28: archive-key pointers + RTTI typeinfo pairs + "." separator.
 __attribute__((aligned(8), used))
 const char* gResKeyKyp = lbl_eu_806661F0;
 __attribute__((used))
@@ -2808,36 +2576,6 @@ __attribute__((used))
 const void* __RTTI__Q22cf5CfRes[2] = { lbl_eu_804FB208, lbl_eu_805268B8 };
 __attribute__((used))
 char sCfResExtSep[8] = ".";
-__attribute__((used))
-const void* lbl_eu_80661A48[2] = { lbl_eu_804FB258, lbl_eu_8052692C };
-__attribute__((used))
-const void* lbl_eu_80661A50[2] = { lbl_eu_804FB270, 0 };
-__attribute__((used))
-const void* __RTTI__Q22cf19IResInfoEneNpcEvent[2] = { lbl_eu_804FB290, lbl_eu_80526998 };
-__attribute__((used))
-const void* __RTTI__Q22cf14IResInfoEneNpc[2] = { lbl_eu_804FB2A8, lbl_eu_80526A00 };
-__attribute__((used))
-const void* __RTTI__Q22cf10IResInfoPc[2] = { lbl_eu_804FB2BC, lbl_eu_80526A60 };
-__attribute__((used))
-const void* __RTTI__Q22cf15IResInfoMapBdat[2] = { lbl_eu_804FB2CC, lbl_eu_80526AC0 };
-__attribute__((used))
-const void* __RTTI__Q22cf11IResInfoObj[2] = { lbl_eu_804FB2E0, lbl_eu_80526B20 };
-__attribute__((used))
-const void* __RTTI__Q22cf12IResInfoTBox[2] = { lbl_eu_804FB2F0, lbl_eu_80526B80 };
-__attribute__((used))
-const void* __RTTI__Q22cf10IResInfoSe[2] = { lbl_eu_804FB304, lbl_eu_80526BE0 };
-__attribute__((used))
-const void* __RTTI__Q22cf14IResInfoEffect[2] = { lbl_eu_804FB314, lbl_eu_80526C40 };
-__attribute__((used))
-const void* __RTTI__Q22cf11IResInfoLOD[2] = { lbl_eu_804FB328, lbl_eu_80526CA0 };
-__attribute__((used))
-const void* __RTTI__Q22cf10IResInfoID[2] = { lbl_eu_804FB338, lbl_eu_80526D00 };
-__attribute__((used))
-const void* __RTTI__Q22cf18IResInfoPreloadMap[2] = { lbl_eu_804FB348, lbl_eu_80526D60 };
-__attribute__((used))
-const void* __RTTI__Q22cf11IResInfoMap[2] = { lbl_eu_804FB360, lbl_eu_80526DC0 };
-__attribute__((used))
-const void* __RTTI__Q22cf8IResInfo[2] = { lbl_eu_804FB370, 0 };
 // .sbss 0x10: manager/instance state (retail sizes; 80663D84 has no named
 // users, covered by the static pad word).
 u32 gCfResManager;

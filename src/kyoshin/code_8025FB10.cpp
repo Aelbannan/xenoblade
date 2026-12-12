@@ -1449,15 +1449,8 @@ extern "C" void IdTable_DeepCopy(CUnkCopyObj8025FB10* dst, CUnkCopyObj8025FB10* 
     }
 }
 
-// CTagProcessor ctor (retail symbol is unmangled; C linkage keeps the reloc name).
-class CTagProcessor;
-extern "C" void* __ct__CTagProcessor(void*);
-
 // us-80263b68 - init the shared text globals and allocate the tag
-// processor + text buffer on the lib-layout alloc handle. The ctor is called
-// by its literal retail symbol (unmangled __ct__CTagProcessor) so the call
-// reloc name matches retail; its return value (this) flows back into tagMem
-// so MWCC keeps it in r3 across the call like retail.
+// processor + text buffer on the lib-layout alloc handle.
 // These globals are owned by this TU: the -1 initializer puts the index in
 // .sdata; the rest are .sbss in retail's declaration order.
 void* textStateFontLayer;
@@ -1475,12 +1468,7 @@ void TextState_Init(u8* arg) {
     textStateMessageText = 0;
     textStateFontLayer = arg;
 
-    u32 handle = CLibLayout::getAllocHandle();
-    u8* tagMem = (u8*)mtl::MemManager::allocate(0x858, handle);
-    if (tagMem != NULL) {
-        tagMem = (u8*)__ct__CTagProcessor(tagMem);
-    }
-    textStateTagProcessor = (nw4r::ut::TagProcessorBase<wchar_t>*)tagMem;
+    textStateTagProcessor = new (CLibLayout::getAllocHandle()) CTagProcessor();
 
     u32 handle2 = CLibLayout::getAllocHandle();
     textStateTextBuffer = (u8*)mtl::MemManager::allocate_head(handle2, 0x400, 0x20);

@@ -35,10 +35,7 @@ class CScn;
 // pair copy inline (a u32 loop would degrade to sequential loads/stores).
 
 // LayoutSetTextBoxText/SetLayoutSelfText dispatch through real classes (no local pads):
-// - tagProc slot 0x14 is CTagProcessorBase::Proc (kyoshin/CTagProcessor.hpp,
-//   retail TagProcPreprocessMessage); the TU-local decl lives in code_80135FDC.cpp
-//   (CTagProcessor.hpp cannot be included here: its byte-wise ut::Color
-//   clashes with the lyt headers above).
+// - tagProc slot 0x14 is CTagProcessorBase::Proc (kyoshin/CTagProcessorBase.hpp).
 // - the slot-0x7C string setter is nw4r::lyt::TextBox::SetString.
 
 struct CViewFrame37038 {

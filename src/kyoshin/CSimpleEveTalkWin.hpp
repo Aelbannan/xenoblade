@@ -59,22 +59,6 @@ public:
 // The retail objects these describe live in other TUs; only the vtable
 // offsets and fields below are accessed from this one.
 
-// CTagProcessorSE view: vtable+0x14 is the message-setup call (retail word:
-// TagProcPreprocessMessage, same (src, a, b, c) arity as its free-function signature).
-// The retail ctor is C-ABI (__ct__CTagProcessorSE, no class-length mangling)
-// and the object is a raw 0x840-byte heap block, so this is a plain cast
-// view, never constructed here. Deriving from the real nw4r base puts Proc
-// at 0x14 with no filler.
-class CSimpleTagProc : public nw4r::ut::TagProcessorBase<wchar_t> {
-public:
-    virtual u16* Proc(const void* src, f32 a, f32 b, u32 c);  // 0x14
-    u8  _04[0x814 - 0x04];
-    u8  field_0x814;              // 0x814 layout-needed flag (== 1 -> early out)
-    u8  _pad1[0x81A - 0x815];
-    u8  field_0x81A;              // 0x81A
-    u8  _pad2[0x81C - 0x81B];
-    f32 field_0x81C;              // 0x81C
-};
 
 // findObjectById(id) result (retail CfObject-ish "talk source"): the
 // vtable+0x40 getter is the talk text (CObjectParam_getParamPtr), and
@@ -127,7 +111,6 @@ void deleteRegion__17UnkClass_8045F564Fv(UnkClass_8045F564* self);
 // does not set r3 for the call).
 
 
-void* __ct__CTagProcessorSE(void* self);  // returns this (r3 survives)
 void __ct__14Class_8045F858FP17UnkClass_8045F564(void* self,
                                                   UnkClass_8045F564* base);
 void __dt__14Class_8045F858Fv(void* self, int flags);

@@ -69,7 +69,7 @@ int isReloadInUse(const cf::CfResReloadImpl* self) {
         if (e->field_04 == q->field_70) {
             // slot +0x40 takes the owning entry as r4 (same convention as
             // advanceReload's CfResEntry dispatches)
-            if (e->field_2C->isInUse(e) != 0) {
+            if (e->field_2C->isInUse((ResInfoEntry*)e) != 0) {
                 return 1;
             }
         }
@@ -394,7 +394,7 @@ void advanceReload(cf::CfResReloadImpl* self) {
         return;
     }
     if (f6c & 0x20) {
-        if (entry->field_2C->isInUse(entry) == 0) {
+        if (entry->field_2C->isInUse((ResInfoEntry*)entry) == 0) {
             ok = 0;
         }
     }
@@ -434,7 +434,7 @@ void advanceReload(cf::CfResReloadImpl* self) {
     mtl::MemManager::setMemInitFlag(false);
     if (self->field_00->field_6C & 0x20) {
         if (self->field_00->field_98 == 0) {
-            u8* slot18 = entry->field_2C->getHandle18(entry);
+            u8* slot18 = entry->field_2C->lookupNameSlot0((ResInfoEntry*)entry);
             self->field_00->field_90 = slot18;
             u8* h = scnImN4BuildByIdx((u8*)gmScene, self->field_00->field_90, -1, 1, 0, 0x76);
             CfModel_InstallSub((cf::CfObjectModel*)self->field_00, (cf::CfObjectModelSub98*)h);
@@ -453,14 +453,14 @@ void advanceReload(cf::CfResReloadImpl* self) {
             wp[0] = 0;
             work.tail = 0;
             Tok_FormatStr(reinterpret_cast<ml::FixStr<64>&>(wp), (u32)(uintptr_t)entry->field_04, 1, 0);
-            u8* slot1C = entry->field_2C->getHandle1C(entry);
+            u8* slot1C = entry->field_2C->lookupNameSlot1((ResInfoEntry*)entry);
             self->field_00->field_94 = slot1C;
             // three-arg call: getD80Flag result lands in r3 like retail
             self->field_00->field_9C =
                 initMcaFile((u32)CfRes_getD80Flag(), (u32)self->field_00->field_94, (const char*)work.buf);
         }
     }
-    if (entry->field_2C->isActive28(entry) != 0) {
+    if (entry->field_2C->lookupNameSlot2cached((ResInfoEntry*)entry) != 0) {
         self->field_00->field_6DC = entry;
         cf::CfResReloadParent* par = self->field_00;
         if (par->field_64 & 0x8) {
@@ -487,7 +487,7 @@ reinterpret_cast<cf::CfObject*>(self->field_00)->CfObject_syncModelRate(1.0f);
     if (gmGameFlags & 0x40000) {
         CfObjectMove_setRegionAttached(self->field_00, 0);
     } else if (self->field_00->field_C4 != 0) {
-        u8* slot30 = entry->field_2C->getHandle30(entry);
+        u8* slot30 = entry->field_2C->lookupNameSlot3((ResInfoEntry*)entry);
         if (slot30 != 0) {
             ColiNodeSetWord0Rebuild(self->field_00->field_60C, slot30);
         }

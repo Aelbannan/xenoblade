@@ -1113,9 +1113,20 @@ def screen(
             for f in all_files:
                 bc = _counts(orig.get(f, ""))
                 ac = _counts(final.get(f, orig.get(f, "")))
+                bs = None
+                as_ = None
                 for k in req:
-                    before_tot[k] += bc.get(k, 0)
-                    after_tot[k] += ac.get(k, 0)
+                    if k.startswith("smell:"):
+                        if bs is None:
+                            from tools.coop import smell_scan as _ss
+                            bs = _ss.scan_text(orig.get(f, ""))
+                            as_ = _ss.scan_text(final.get(f, orig.get(f, "")))
+                        attr = k.split(":", 1)[1]
+                        before_tot[k] += int(getattr(bs, attr, 0))
+                        after_tot[k] += int(getattr(as_, attr, 0))
+                    else:
+                        before_tot[k] += bc.get(k, 0)
+                        after_tot[k] += ac.get(k, 0)
             decreases = [
                 f"{k} -{before_tot[k] - after_tot[k]}"
                 for k in req

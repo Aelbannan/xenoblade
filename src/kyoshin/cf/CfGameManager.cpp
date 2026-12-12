@@ -20,6 +20,7 @@
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 
 #include "monolib/scn/CScn.hpp"
+#include "monolib/scn/CScnNw4r.hpp"
 #undef __ct__Q22cf17UnkClass_8018EF3CFv
 #include "kyoshin/cf/CfPadData.hpp"
 #include "kyoshin/cf/CfPadTask.hpp"
@@ -380,13 +381,13 @@ extern "C" void bdatTotalRows();
 extern "C" void bdatSetResRow(u32, u32);
 // CtrlObjectParam helpers: retail calls them by flat name (cf. CfObjectPc.cpp
 // calling RefreshCharEntry the same way); signatures match the defining TU.
-extern "C" void CtrlObjectParam_RefreshCharEntry(void* self, u32 arg2);
+extern "C" void CtrlObjectParam_RefreshCharEntry(void* entry, u32 arg2);
 extern "C" int CtrlObjectParam_ValidateSlotRange();
-extern "C" int CtrlObjectParam_InsertSlotEntry(cf::CtrlObjectParamSlots* self, int value, int type, int index);
-void CtrlObjectParam_CompactSlotArrays(u8* self);
-void CtrlObjectParam_RampEntryArtsLevel(void* self, u16 val);
-extern "C" void CtrlObjectParam_ApplyArtsRankUp(void* self, u32 value, u32 a, u32 b);
-void CtrlObjectParam_WriteArtsCounter(void* self, u16 arg2);
+extern "C" int CtrlObjectParam_InsertSlotEntry(cf::CtrlObjectParamSlots* slots, int value, int type, int index);
+void CtrlObjectParam_CompactSlotArrays(u8* data);
+void CtrlObjectParam_RampEntryArtsLevel(void* entry, u16 val);
+extern "C" void CtrlObjectParam_ApplyArtsRankUp(void* entry, u32 value, u32 a, u32 b);
+void CtrlObjectParam_WriteArtsCounter(void* entry, u16 arg2);
 void mineResetAll();
 void resetHelpManager(cf::CHelpManager* object);
 extern float lbl_eu_806669C8;
@@ -1288,7 +1289,7 @@ extern u16 gNandTeardownFlag;
 // Retail .text:0x80142524, unmangled global (the CfBdat static of the same name
 // is a different, mangled symbol). Called with `this` in r3 at both retail call
 // sites; no definition exists in this tree yet, so it stays a link-frontier item.
-extern "C" void* bdatFetchCache(void* self);
+extern "C" void* bdatFetchCache(cf::CfGameManager* manager);
 
 // cf::CfGameManager::func_8007C8C8 - per-frame scene/presentation tick and
 // the scene-load / object-queue dump. Returns the CfCmd_PumpRingBuf result.
@@ -1358,8 +1359,8 @@ struct UnkClass_8018EF3CObj {
     u8 field_0x0[0x408];
     cf::CfGameManager* field_0x408;
 };
-extern "C" void func_8007C6C0__Q22cf13CfGameManagerFv(cf::CfGameManager* self,
-                                                      void* scene);
+extern "C" void func_8007C6C0__Q22cf13CfGameManagerFv(cf::CfGameManager* manager,
+                                                      CScn* scene);
 // Battle BGM priority table: a running track whose 3-character stem ranks
 // higher is not interrupted by a lower-ranked battle theme.
 struct BattleBgmRank {
@@ -1624,9 +1625,9 @@ void cf::CfGameManager::func_8007C6C0() {}
 // slot, then allocates the per-player file streams, camera manager, map-
 // effect manager and the remaining subsystems. Declared extern "C" because
 // the retail signature carries a hidden r4 scene argument under an Fv name.
-extern "C" void func_8007C6C0__Q22cf13CfGameManagerFv(cf::CfGameManager* self, void* scene) {
-    gmScene = static_cast<CScn*>(scene);
-    self->resetManagerState();
+extern "C" void func_8007C6C0__Q22cf13CfGameManagerFv(cf::CfGameManager* manager, CScn* scene) {
+    gmScene = scene;
+    manager->resetManagerState();
 
     // rlwinm-mask flag clears (retail: two separate rlwinms with the E24
     // oris interleaved; mixed =/&= forms keep the two ANDs distinct)
@@ -1636,7 +1637,7 @@ extern "C" void func_8007C6C0__Q22cf13CfGameManagerFv(cf::CfGameManager* self, v
     float zero = 0.0f;
     gmBaseTimeScale = zero;
     gmCurrentPad = nullptr;
-    self->mMapName.clear();
+    manager->mMapName.clear();
     gmBdatNameText.text[0] = 0;
     gmBdatNameText.textLength = 0;
     gmEventQueue.clear();
@@ -1651,7 +1652,7 @@ extern "C" void func_8007C6C0__Q22cf13CfGameManagerFv(cf::CfGameManager* self, v
     gmFlagPairs48[1] = 0;
     gmFlagPairs4C[0] = 0;
     gmFlagPairs4C[1] = 0;
-    self->unk80 = 0;
+    manager->unk80 = 0;
     gmCommandCounter = 0;
     gmGlobalFlag34 = 0;
     gmEventFlag35 = 0;
@@ -1667,7 +1668,7 @@ extern "C" void func_8007C6C0__Q22cf13CfGameManagerFv(cf::CfGameManager* self, v
         if (memory != nullptr) {
             object = new (memory) CfTFile();
         }
-        self->unk94[i] = static_cast<cf::CfObjectMove*>(object);
+        manager->unk94[i] = static_cast<cf::CfObjectMove*>(object);
     }
 
     u32 heap = CfRes_getAllocHandle();
@@ -1676,11 +1677,11 @@ extern "C" void func_8007C6C0__Q22cf13CfGameManagerFv(cf::CfGameManager* self, v
     if (memory != nullptr) {
         object = __ct__80075298(memory);
     }
-    self->unkB4 = static_cast<CfCamEventManager*>(object);
+    manager->unkB4 = static_cast<CfCamEventManager*>(object);
 
     heap = CfRes_getAllocHandle();
     memory = allocate__Q23mtl10MemManagerFUlUl(0x13C, heap);
-    self->unkA0 = new (memory) cf::CfMapEffectManager;
+    manager->unkA0 = new (memory) cf::CfMapEffectManager;
 
     heap = CfRes_getAllocHandle();
     memory = allocate__Q23mtl10MemManagerFUlUl(0x180, heap);
@@ -1688,7 +1689,7 @@ extern "C" void func_8007C6C0__Q22cf13CfGameManagerFv(cf::CfGameManager* self, v
     if (memory != nullptr) {
         object = __ct__80186578(memory);
     }
-    self->field_0xA4 = static_cast<u8*>(object);
+    manager->field_0xA4 = static_cast<u8*>(object);
 
     heap = CfRes_getAllocHandle();
     memory = allocate__Q23mtl10MemManagerFUlUl(0x2944, heap);
@@ -1712,7 +1713,7 @@ extern "C" void func_8007C6C0__Q22cf13CfGameManagerFv(cf::CfGameManager* self, v
     if (memory != nullptr) {
         BattleWork_InitStateWork(memory);
     }
-    self->unkA8 = static_cast<UnkClass_8007E864*>(object);
+    manager->unkA8 = static_cast<UnkClass_8007E864*>(object);
 
     if (sEneColiProbe != nullptr) {
         reinterpret_cast<Unk65958Object*>(sEneColiProbe)->field_0x7C =

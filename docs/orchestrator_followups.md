@@ -55,6 +55,7 @@ Reviewers append here; the orchestrator never edits source for these.
 - (WUNIT1 planner) CMenuMapSelectSC MapSelectSCHandleInput (98.7%, 9 structural): every diff is a CFloorMap getter called on self+0xC0 whose result retail tests with `cmpi r3,0` (int return). Decomp has u8 (`rlwinm.`). Retype the getter (GetField208*/CheckRowVisited family in CFloorMap.hpp/.cpp) to int with evidence. callee-signature prestep; it should finish the unit.
 
 - (WP1 planner) `tools/coop/gen_ptr_arith_plan.py` reports "0 TUs" for every paired header (it calls `pack.header_includers()`, which does not exist, so `includers` is `{}`). As a result, hub headers (CScn ~84 direct TUs, CBattleState, CActorParam, CUICfManager …) are labelled "non-hub, may be edited". Fix it to use pack's `owned_files` counts, then regenerate `ptr_arith_plan.json` (`gen_memberize_plan.py:77` has the same bug) before the next S2/S3 wave.
+- (WM5 planner) `tools/coop/smell_scan.py` `self_params` over-counts: `RE_PARAM_BY_NAME` matches `r3..r31` in `//` comments and inline-asm operand lines (e.g. `nw4r/g3d_calcview` asm `r12`, `code_801862C0` register comments), so units with no real `self` params still get selected for self-param cleanup waves. Skip comment/asm lines in the scanner (a measurement change: land it on its own with a snapshot refresh).
 
 ## Tasks parked from earlier waves
 - NW4HBM-LINKLIST-INIT, CAMMAN-VIEWFALLOFF, OPEN-CFTFILE-FMTSTR.
@@ -2198,3 +2199,7 @@ virtual calls. They are not hand-placed free functions.
   but every caller passes a data pointer, so settle the real key type (WV1-29 held).
   WV1-07: the reviewer stripped the `CView* view` hunk only to avoid the view_struct screen false positive
   (see WC2/WM3 notes). Re-apply it once the screen uses the faithful.py exemptions.
+
+- 2026-12-13 (WM5 review): `faithful.py` HARD `view_struct` regex flags the real monolib class `CView*`
+  (`CView* view = CView::getCurrentView();` in code_80135FDC). Add `CView` to the real-class exemption
+  list so typing `void*` locals to `CView*` does not auto-hold (WM5-06 was overridden to land).

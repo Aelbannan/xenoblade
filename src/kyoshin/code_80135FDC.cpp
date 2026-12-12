@@ -111,7 +111,7 @@ struct AnimLinkItemView {
 };
 
 // ---------- init ----------
-extern "C" void MenuStateInitFlags() {
+void MenuStateInitFlags() {
     gMenuStateMain = 0;
     gMenuNotifyFlag = 0;
     gMenuStateSecondary = 0;
@@ -123,25 +123,25 @@ extern "C" void MenuStateInitFlags() {
     gMenuSubStateFlag = 0;
 }
 
-extern "C" void MenuStateSet64058() {
+void MenuStateSet64058() {
     gMenuStateMain = 1;
 }
 
-extern "C" void MenuStateClear6405A() {
+void MenuStateClear6405A() {
     gMenuStateSecondary = 0;
     gMenuStateReady = 0;
     gMenuParamA = 0;
     gMenuParamB = 0;
 }
 
-extern "C" void MenuStateSet6405A() {
+void MenuStateSet6405A() {
     gMenuStateReady = 0;
     gMenuParamA = 0;
     gMenuParamB = 0;
     gMenuStateSecondary = 1;
 }
 
-extern "C" u8 GetCollectedFlagByte(u32 idx) {
+u8 GetCollectedFlagByte(u32 idx) {
     return gCollectedFlags[idx];
 }
 
@@ -204,27 +204,27 @@ u16 BdatGetU16Direct(const void* bdat, const char* column, int row) {
     return *(u16*)&result;
 }
 
-extern "C" int BdatGetS8Direct(const void* bdat, const char* column, int row) {
+int BdatGetS8Direct(const void* bdat, const char* column, int row) {
     if (bdat == 0) return 0;
     Bdat_GetTable_AA34((const char*)bdat);
     u32 result = (getBdatStringColumnValue)((void*)bdat, column, row);
     return (s8)(*(u8*)&result);
 }
 
-extern "C" s16 BdatGetS16Direct(const void* bdat, const char* column, int row) {
+s16 BdatGetS16Direct(const void* bdat, const char* column, int row) {
     if (bdat == 0) return 0;
     Bdat_GetTable_AA34((const char*)bdat);
     u32 result = (getBdatStringColumnValue)((void*)bdat, column, row);
     return *(s16*)&result;
 }
 
-extern "C" char* BdatGetPtrDirect(const void* bdat, const char* column, int row) {
+char* BdatGetPtrDirect(const void* bdat, const char* column, int row) {
     if (bdat == 0) return 0;
     Bdat_GetTable_AA34((const char*)bdat);
     return (char*)getBdatStringColumnValue((void*)bdat, column, (const void*)row);
 }
 
-extern "C" u32 Utf8ToWcsCopyFix(const char* src, u16* dst, u32 destLen) {
+u32 Utf8ToWcsCopyFix(const char* src, u16* dst, u32 destLen) {
     u32 srcLen = strlen(src);
     ENCResult result = ENCConvertStringUtf8ToUtf16(
         dst, &destLen, reinterpret_cast<const u8*>(src), &srcLen);
@@ -251,7 +251,7 @@ extern "C" u32 Utf8ToWcsCopyFix(const char* src, u16* dst, u32 destLen) {
 // comparison of each pair is commuted (constant-first), which blocks MWCC's
 // subi/cmpli range fusion while emitting the same cmpi+bgt/bng.
 // (An optimize_for_size pragma was tried here and has no effect on fusion.)
-extern "C" void SjisDotToCommaEU(char* str) {
+void SjisDotToCommaEU(char* str) {
     // EU locales (2..4) use ',' as the decimal separator. Skip the trail
     // byte of SJIS double-byte characters (lead 0x81-0x9F / 0xE0-0xEF).
     u8 lang = CDeviceSC::getLanguage();
@@ -268,7 +268,7 @@ extern "C" void SjisDotToCommaEU(char* str) {
     }
 }
 
-extern "C" int SplitStringTrim(char* src, char delim, char** outTokens) {
+int SplitStringTrim(char* src, char delim, char** outTokens) {
     // Token slots via scaled subscript outTokens[count++] (explicit scale
     // keeps a byte offset IV and stwx; a stepped byte offset or u32-slots
     // word index strength-reduces to a walking pointer). count parallels it
@@ -333,7 +333,7 @@ next:
     return count;
 }
 
-extern "C" int SplitWStringTrim(u16* src, u16 delim, u16** outTokens) {
+int SplitWStringTrim(u16* src, u16 delim, u16** outTokens) {
     // Mirrors SplitStringTrim: scaled subscript keeps byte-IV + stwx;
     // test-first space skip via hand goto (beq-to-body, no guard);
     // delim-first comparison matches retail cmpl order.
@@ -379,7 +379,7 @@ wnextp:
     return count;
 }
 
-extern "C" void WcsToUpperInPlace(u16* str) {
+void WcsToUpperInPlace(u16* str) {
     int len = wcslen((wchar_t*)str);
     u16* p = str;
     while (len > 0) {
@@ -389,7 +389,7 @@ extern "C" void WcsToUpperInPlace(u16* str) {
     }
 }
 
-extern "C" void ApplyFontToTxtPanes(nw4r::lyt::Pane* node, const nw4r::ut::Font* font) {
+void ApplyFontToTxtPanes(nw4r::lyt::Pane* node, const nw4r::ut::Font* font) {
     if (node == NULL) return;
     char buf[32];
     // tokens is oversized in retail (stack frame reserves 18 entries);
@@ -431,7 +431,7 @@ void setLayoutTextBoxNumber(
     LayoutSetTextBoxText(layout, name, buf, 0);
 }
 
-extern "C" void LayoutSetTextBoxText(
+void LayoutSetTextBoxText(
     nw4r::lyt::Layout* layout, const char* name, const char* text, u32 tagProc) {
     nw4r::lyt::Pane* pane = layout->GetRootPane()->FindPaneByName(name, true);
     if (pane == NULL) return;
@@ -472,7 +472,7 @@ extern "C" void LayoutSetTextBoxText(
         reinterpret_cast<const wchar_t*>(buf), 0);
 }
 
-extern "C" void LayoutSetTextBoxFmtValue(
+void LayoutSetTextBoxFmtValue(
     nw4r::lyt::Layout* layout, const char* name, const char* text, u32 tagProc) {
     // Retail ignores the fmt param (r5 is never read) and formats with the
     // constant string-table extern lbl_eu_80500664 (lis/@l relocs, offset 0).
@@ -484,13 +484,13 @@ extern "C" void LayoutSetTextBoxFmtValue(
     LayoutSetTextBoxText(layout, name, buf, tagProc);
 }
 
-extern "C" void LayoutSetTextBoxInt(nw4r::lyt::Layout* layout, u32 value) {
+void LayoutSetTextBoxInt(nw4r::lyt::Layout* layout, u32 value) {
     char buf[512];
     sprintf(buf, &lbl_eu_80500664[7], value);
     SetLayoutSelfText(layout, buf, 0);
 }
 
-extern "C" void SetLayoutSelfText(
+void SetLayoutSelfText(
     nw4r::lyt::Layout* layout, const char* text, u32 tagProc) {
     u16 buf[1024];
     u32 destLen = 1024;
@@ -546,7 +546,7 @@ void bindLayoutAnimTransform(
     layout->BindAnimation(animTrans);
 }
 
-extern "C" void LayoutBindAnimResource(
+void LayoutBindAnimResource(
     nw4r::lyt::Layout* layout,
     void** ppAnimRes,
     nw4r::lyt::ArcResourceAccessor* accessor,
@@ -574,8 +574,8 @@ void drawLayout(
     nw4r::ut::Rect rect = layout->GetLayoutRect();
 
     if (useProjection) {
-        void* camera = reinterpret_cast<void*>(gmScene);
-        void* view = CView::getCurrentView();
+        CScn* camera = gmScene;
+        CView* view = CView::getCurrentView();
         CViewFrame37038* viewFrame =
             reinterpret_cast<CViewFrame37038*>(Scn_HasCamItem(camera, view));
         GXSetProjection(viewFrame->projection, GX_PERSPECTIVE);
@@ -617,7 +617,7 @@ void SetWideLocAdjust(nw4r::lyt::DrawInfo* drawInfo) {
     drawInfo->SetLocationAdjust(adj);
 }
 
-extern "C" u8 MapValueToRank6(int value) {
+u8 MapValueToRank6(int value) {
     // Range lookup via shared result labels so each value emits exactly one
     // li/blr block, laid out in retail's ascending order.
     if (value < 11) {
@@ -649,7 +649,7 @@ ret0:
     return 0;
 }
 
-extern "C" u32 BdatGetRankByName(u32 row) {
+u32 BdatGetRankByName(u32 row) {
     // BDAT lookup: row index from one table keyed by the caller row, then a u8 column
     // from another table keyed by that index; the byte maps through a range
     // tree identical to MapValueToRank6's (inlined here in retail).
@@ -725,7 +725,7 @@ u32 advanceAnimTransform(
     return result;
 }
 
-extern "C" u32 AnimRewindFrame(nw4r::lyt::AnimTransform* anim, float delta) {
+u32 AnimRewindFrame(nw4r::lyt::AnimTransform* anim, float delta) {
     // Single-exit form: result flag stays in a saved register and the frame
     // is stored once at the end (retail has no early return).
     float newFrame = anim->GetFrame() - delta;
@@ -748,7 +748,7 @@ extern "C" u32 AnimRewindFrame(nw4r::lyt::AnimTransform* anim, float delta) {
     return result;
 }
 
-extern "C" void AccumPaneWorldPos(nw4r::math::VEC3* output, nw4r::lyt::Pane* pane) {
+void AccumPaneWorldPos(nw4r::math::VEC3* output, nw4r::lyt::Pane* pane) {
     output->x = 0.0f;
     output->y = 0.0f;
     output->z = 0.0f;
@@ -800,19 +800,19 @@ add_out:
 
 // These helpers stay out-of-line in retail (bl relocs at every call site).
 // The TU's -inline noauto flag expresses that policy for all same-TU helpers.
-extern "C" nw4r::math::VEC3* code80135FDC_setVec3(nw4r::math::VEC3* self, float a, float b, float c) {
-    self->x = a;
-    self->y = b;
-    self->z = c;
-    return self;
+nw4r::math::VEC3* code80135FDC_setVec3(nw4r::math::VEC3* out, float x, float y, float z) {
+    out->x = x;
+    out->y = y;
+    out->z = z;
+    return out;
 }
 
-extern "C" void Vec3AddInto(nw4r::math::VEC3* output,
+void Vec3AddInto(nw4r::math::VEC3* output,
                              const nw4r::math::VEC3* value) {
     nw4r::math::VEC3Add(output, output, value);
 }
 
-extern "C" void AccumPaneWorldPosB(nw4r::math::VEC3* output, nw4r::lyt::Pane* node) {
+void AccumPaneWorldPosB(nw4r::math::VEC3* output, nw4r::lyt::Pane* node) {
     // Single load: retail keeps the zero constant live in f1 across the whole
     // function (one lfs up front, stfs at every init site).
     float z = 0.0f;
@@ -877,7 +877,7 @@ extern "C" void AccumPaneWorldPosB(nw4r::math::VEC3* output, nw4r::lyt::Pane* no
 done:;
 }
 
-extern "C" void ScalePaneWorldPos(nw4r::math::VEC3* output, nw4r::lyt::Pane* node,
+void ScalePaneWorldPos(nw4r::math::VEC3* output, nw4r::lyt::Pane* node,
                               nw4r::lyt::Pane* scale, nw4r::lyt::Pane* offset) {
     output->x = 0.0f;
     output->y = 0.0f;
@@ -948,14 +948,14 @@ static inline void setPaneVtxGradient(nw4r::lyt::Pane* pane, u32 top, u32 bottom
     pane->SetVtxColor(nw4r::lyt::VERTEXCOLOR_RB, bottom);
 }
 
-extern "C" void PaneSetVtxColorByName(nw4r::lyt::Layout* a, const char* b, u32 c) {
+void PaneSetVtxColorByName(nw4r::lyt::Layout* a, const char* b, u32 c) {
     if (a == NULL) return;
     nw4r::lyt::Pane* result = a->GetRootPane()->FindPaneByName(b, true);
     if (result == NULL) return;
     setPaneVtxGradient(result, c, c);
 }
 
-extern "C" void PaneSetVtxColorAll(nw4r::lyt::Pane* obj, u32 value) {
+void PaneSetVtxColorAll(nw4r::lyt::Pane* obj, u32 value) {
     if (obj == NULL) return;
     obj->SetVtxColor(nw4r::lyt::VERTEXCOLOR_LT, value);
     obj->SetVtxColor(nw4r::lyt::VERTEXCOLOR_LB, value);
@@ -963,14 +963,14 @@ extern "C" void PaneSetVtxColorAll(nw4r::lyt::Pane* obj, u32 value) {
     obj->SetVtxColor(nw4r::lyt::VERTEXCOLOR_RB, value);
 }
 
-extern "C" void PaneSetVtxColorPairsByName(nw4r::lyt::Layout* a, const char* b, u32 c, u32 d) {
+void PaneSetVtxColorPairsByName(nw4r::lyt::Layout* a, const char* b, u32 c, u32 d) {
     if (a == NULL) return;
     nw4r::lyt::Pane* result = a->GetRootPane()->FindPaneByName(b, true);
     if (result == NULL) return;
     setPaneVtxGradient(result, c, d);
 }
 
-extern "C" void PaneSetVtxColorPairs(nw4r::lyt::Pane* a, u32 b, u32 c) {
+void PaneSetVtxColorPairs(nw4r::lyt::Pane* a, u32 b, u32 c) {
     if (a == NULL) return;
     a->SetVtxColor(nw4r::lyt::VERTEXCOLOR_LT, b);
     a->SetVtxColor(nw4r::lyt::VERTEXCOLOR_LB, c);
@@ -978,7 +978,7 @@ extern "C" void PaneSetVtxColorPairs(nw4r::lyt::Pane* a, u32 b, u32 c) {
     a->SetVtxColor(nw4r::lyt::VERTEXCOLOR_RB, c);
 }
 
-extern "C" void PaneSetTexPaletteByName(nw4r::lyt::Layout* a, const char* b, TPLPalette* palette) {
+void PaneSetTexPaletteByName(nw4r::lyt::Layout* a, const char* b, TPLPalette* palette) {
     if (a == NULL) return;
     nw4r::lyt::Pane* res = a->GetRootPane()->FindPaneByName(b, true);
     if (res == NULL) return;
@@ -991,7 +991,7 @@ extern "C" void PaneSetTexPaletteByName(nw4r::lyt::Layout* a, const char* b, TPL
     mat->SetTexture(0, texMap);
 }
 
-extern "C" void PaneSetTexPalette(nw4r::lyt::Pane* a, TPLPalette* palette) {
+void PaneSetTexPalette(nw4r::lyt::Pane* a, TPLPalette* palette) {
     if (a == NULL || palette == NULL) return;
     nw4r::lyt::Material* mat = a->GetMaterial();
     nw4r::lyt::TexMap texMap(palette, 0);
@@ -1002,7 +1002,7 @@ void playUISound(u32 arg) {
     cf::CfSoundMan::playActorSound(0, arg, 0, 0, 0.6f);
 }
 
-extern "C" void code80135FDC_thunk_BFE8C(u8* arg) {
+void code80135FDC_thunk_BFE8C(u8* arg) {
     CfSoundMan_StopSlotByMode(0, (u32)(uintptr_t)arg, 0);
 }
 
@@ -1010,7 +1010,7 @@ struct Table_80500188 {
     u32 words[14];
 };
 
-extern "C" u16 GetU16PairEntry(u32 idx) {
+u16 GetU16PairEntry(u32 idx) {
     struct Table_80500188 t;
     u32 n = idx - 1;
     t = sThresholdPairTable;
@@ -1020,7 +1020,7 @@ extern "C" u16 GetU16PairEntry(u32 idx) {
 // Retail keeps the table copy as a CTR loop (no unroll) but unrolls the
 // search 7x: size-leaning codegen for the straight-line copy.
 #pragma optimize_for_size on
-extern "C" u32 SearchThresholdIdx(u32 val) {
+u32 SearchThresholdIdx(u32 val) {
     u32 words[28];
     // Two-per-iteration 1-indexed walking copy from -1 (retail -4 bias
     // with lwz+4/lwzu+8 and stw+4/stwu+8 under CTR-14).
@@ -1058,7 +1058,7 @@ static inline u8 readBdatU8(const char* name, const char* col, u32 id) {
     return *(u8*)&result;
 }
 
-extern "C" u32 CheckEntryConditions(const char* name, u32 id) {
+u32 CheckEntryConditions(const char* name, u32 id) {
     if (CtrlRemote_TouchBitByArg(id + 0x220) != 0) return 0;
 
     const char* c1 = &lbl_eu_80500664[0x2A];
@@ -1115,7 +1115,7 @@ extern "C" u32 CheckEntryConditions(const char* name, u32 id) {
     return (v8 - cur) == 0;
 }
 
-extern "C" u32 func_80138574(const char* name, u32 id) {
+u32 func_80138574(const char* name, u32 id) {
     void* player = cf::CfGameManager::getPlayer(0);
     if (player == NULL) return 0;
 
@@ -1328,7 +1328,7 @@ extern "C" u32 func_80138574(const char* name, u32 id) {
     return 1;
 }
 
-extern "C" char* GetBdatNameByNumId(const char* str) {
+char* GetBdatNameByNumId(const char* str) {
     int v = atoi(str);
     if (v <= 0) return (char*)str;
     const char* base = lbl_eu_80500664;
@@ -1339,7 +1339,7 @@ extern "C" char* GetBdatNameByNumId(const char* str) {
     return (char*)(getBdatStringColumnValue)(fp, col, v);
 }
 
-extern "C" int BdatGetSexFlag(u32 row) {
+int BdatGetSexFlag(u32 row) {
     const char* col = &lbl_eu_80500664[0x18A];
     u8* src = (u8*)::cf::CfBdat::spFldNpcListFileData;
     if (src == 0) {
@@ -1350,7 +1350,7 @@ extern "C" int BdatGetSexFlag(u32 row) {
     return *(u8*)&result;
 }
 
-extern "C" u32 MapSexFlagGroup(u32 row) {
+u32 MapSexFlagGroup(u32 row) {
     u8 v = 0;
     if (::cf::CfBdat::spFldNpcListFileData != 0) {
         Bdat_GetTable_AA34((const char*)row);
@@ -1388,7 +1388,7 @@ extern "C" u32 MapSexFlagGroup(u32 row) {
     return result;
 }
 
-extern "C" char* MakeTplNameSysFile(u32 row) {
+char* MakeTplNameSysFile(u32 row) {
     if (gSysFileListBdat == 0) {
         Bdat_GetTable_AA34((const char*)row);
         gSysFileListBdat = (u32)getFP(&lbl_eu_80500664[0x192]);
@@ -1408,7 +1408,7 @@ extern "C" char* MakeTplNameSysFile(u32 row) {
     return &gTplNameBuffer[0];
 }
 
-extern "C" char* MakeIconTplName(u32 row) {
+char* MakeIconTplName(u32 row) {
     if (gSysIconListBdat == 0) {
         (Bdat_GetTable_AA34)();
         gSysIconListBdat = (u32)getFP(&lbl_eu_80500664[0x1AF]);
@@ -1466,7 +1466,7 @@ struct ListData {
 // Collect up to 7 u32 entries from the global list; entries > 0 (filtered by
 // the per-item flag when arg is set) are appended to the u8 list, then the 3
 // trailing words are appended to the u16 list.
-extern "C" void BuildSlotItemLists(int arg) {
+void BuildSlotItemLists(int arg) {
     gCollectedFlagCount = 0;
     gSlotItemCount = 0;
     ListData* list = (ListData*)((u8*)CtrlObjectParam_GetSlotTableBase() + 4);
@@ -1518,17 +1518,17 @@ extern "C" void BuildSlotItemLists(int arg) {
 
 
 extern u8 gCollectedFlagCount;
-extern "C" u8 code80135FDC_getByte_64077() { return gCollectedFlagCount; }
+u8 code80135FDC_getByte_64077() { return gCollectedFlagCount; }
 
-extern "C" u8 GetCollectedFlagWord8(u32 idx) {
+u8 GetCollectedFlagWord8(u32 idx) {
     extern u16 gSlotItemIds[3];
     return (u8)(gSlotItemIds[(u8)idx]);
 }
 
 extern u8 gSlotItemCount;
-extern "C" u8 code80135FDC_getByte_6407E() { return gSlotItemCount; }
+u8 code80135FDC_getByte_6407E() { return gSlotItemCount; }
 
-extern "C" u16 BdatGetItemType(u32 row) {
+u16 BdatGetItemType(u32 row) {
     const char* col = &lbl_eu_80500664[0x1D2];
     u8* src = (u8*)::cf::CfBdat::spItmItemListFileData;
     if (src == 0) {
@@ -1539,7 +1539,7 @@ extern "C" u16 BdatGetItemType(u32 row) {
     return *(u16*)&result;
 }
 
-extern "C" u16 BdatGetItemId(u32 row) {
+u16 BdatGetItemId(u32 row) {
     const char* col = &lbl_eu_80500664[0x1DB];
     u8* src = (u8*)::cf::CfBdat::spItmItemListFileData;
     if (src == 0) {
@@ -1550,7 +1550,7 @@ extern "C" u16 BdatGetItemId(u32 row) {
     return *(u16*)&result;
 }
 
-extern "C" u32 LookupItemTypeTable(u32 row) {
+u32 LookupItemTypeTable(u32 row) {
     u32 v = 0;
     if (::cf::CfBdat::spItmItemListFileData != 0) {
         Bdat_GetTable_AA34((const char*)row);
@@ -1577,7 +1577,7 @@ extern "C" u32 LookupItemTypeTable(u32 row) {
     return v;
 }
 
-extern "C" char* BuildItemNameStr(u32 row) {
+char* BuildItemNameStr(u32 row) {
     u32 a = LookupItemTypeTable(row);
     const char* col1DB = &lbl_eu_80500664[0x1DB];
     u16 b;
@@ -1625,7 +1625,7 @@ extern "C" char* BuildItemNameStr(u32 row) {
     return &gItemNameBuffer[0];
 }
 
-extern "C" GXColorS10 PaneMatGetS16QuadByName(nw4r::lyt::Layout* layout, const char* name, u8 idx) {
+GXColorS10 PaneMatGetS16QuadByName(nw4r::lyt::Layout* layout, const char* name, u8 idx) {
     GXColorS10 color;
     nw4r::lyt::Pane* owner = layout->GetRootPane();
     nw4r::lyt::Pane* cur = owner->FindPaneByName(name, true);
@@ -1648,7 +1648,7 @@ extern "C" GXColorS10 PaneMatGetS16QuadByName(nw4r::lyt::Layout* layout, const c
     return r;
 }
 
-extern "C" GXColorS10 PaneMatGetS16Quad(nw4r::lyt::Pane* owner, u8 idx) {
+GXColorS10 PaneMatGetS16Quad(nw4r::lyt::Pane* owner, u8 idx) {
     GXColorS10 color;
     if (owner == NULL) {
         GXColorS10 r;
@@ -1669,7 +1669,7 @@ extern "C" GXColorS10 PaneMatGetS16Quad(nw4r::lyt::Pane* owner, u8 idx) {
     return r;
 }
 
-extern "C" void PaneMatSetS16QuadByName(nw4r::lyt::Layout* layout, const char* name, const GXColorS10* src, u8 idx) {
+void PaneMatSetS16QuadByName(nw4r::lyt::Layout* layout, const char* name, const GXColorS10* src, u8 idx) {
     nw4r::lyt::Pane* owner = layout->GetRootPane();
     nw4r::lyt::Pane* res = owner->FindPaneByName(name, true);
     if (res == 0) return;
@@ -1679,14 +1679,14 @@ extern "C" void PaneMatSetS16QuadByName(nw4r::lyt::Layout* layout, const char* n
     mat->SetTevColor(idx, *src);
 }
 
-extern "C" void PaneMatSetS16Quad(nw4r::lyt::Pane* owner, const GXColorS10* src, u8 idx) {
+void PaneMatSetS16Quad(nw4r::lyt::Pane* owner, const GXColorS10* src, u8 idx) {
     if (owner == NULL) return;
     nw4r::lyt::Material* mat = owner->GetMaterial();
     if (mat == NULL) return;
     mat->SetTevColor(idx, *src);
 }
 
-extern "C" void PaneMatSetTevColorsByName(nw4r::lyt::Layout* layout, const char* name, const GXColorS10* src1,
+void PaneMatSetTevColorsByName(nw4r::lyt::Layout* layout, const char* name, const GXColorS10* src1,
                                           const GXColorS10* src2) {
     nw4r::lyt::Pane* owner = layout->GetRootPane();
     nw4r::lyt::Pane* res = owner->FindPaneByName(name, true);
@@ -1706,7 +1706,7 @@ extern "C" void PaneMatSetTevColorsByName(nw4r::lyt::Layout* layout, const char*
     data[15] = s2[3];
 }
 
-extern "C" void PaneMatSetTevColors(nw4r::lyt::Pane* owner, const GXColorS10* src1, const GXColorS10* src2) {
+void PaneMatSetTevColors(nw4r::lyt::Pane* owner, const GXColorS10* src1, const GXColorS10* src2) {
     if (owner == NULL) return;
     s16* data = (s16*)owner->GetMaterial();
     if (data == NULL) return;
@@ -1722,9 +1722,9 @@ extern "C" void PaneMatSetTevColors(nw4r::lyt::Pane* owner, const GXColorS10* sr
     data[15] = s2[3];
 }
 
-extern "C" void PaneSetColorFieldSingle(nw4r::lyt::Layout* layout, const char* name, u32 src) {
+void PaneSetColorFieldSingle(nw4r::lyt::Layout* layout, const char* name, u32 src) {
     nw4r::lyt::Pane* owner = layout->GetRootPane();
-    void* result = owner->FindPaneByName(name, true);
+    nw4r::lyt::Pane* result = owner->FindPaneByName(name, true);
     // Retail emits THREE beq's on the same null test (dead-duplicated-test
     // family); the tripled condition reproduces it.
     if (result != NULL) {
@@ -1747,9 +1747,9 @@ extern "C" void PaneSetColorFieldSingle(nw4r::lyt::Layout* layout, const char* n
     }
 }
 
-extern "C" void PaneSetColorFieldPair(nw4r::lyt::Layout* layout, const char* name, u32 a, u32 b) {
+void PaneSetColorFieldPair(nw4r::lyt::Layout* layout, const char* name, u32 a, u32 b) {
     nw4r::lyt::Pane* owner = layout->GetRootPane();
-    void* result = owner->FindPaneByName(name, true);
+    nw4r::lyt::Pane* result = owner->FindPaneByName(name, true);
     // Retail emits the null test three times (three beq to the epilogue).
     if (result != NULL) {
         if (result != NULL) {
@@ -1776,7 +1776,7 @@ extern "C" void PaneSetColorFieldPair(nw4r::lyt::Layout* layout, const char* nam
     }
 }
 
-extern "C" f32 BlendFloatAvgScale(u32 a, u32 b, u32 c, f32 d) {
+f32 BlendFloatAvgScale(u32 a, u32 b, u32 c, f32 d) {
     f32 fa = (f32)a;
     f32 fb = (f32)b;
     f32 fc = (f32)c;
@@ -2056,7 +2056,7 @@ extern "C" void InitCol6LodTables(const char* arg) {
     }
 }
 
-extern "C" int CheckViewAngle60(const nw4r::math::VEC3* a, const nw4r::math::VEC3* b,
+int CheckViewAngle60(const nw4r::math::VEC3* a, const nw4r::math::VEC3* b,
                             const nw4r::math::VEC3* c) {
     if (b->x == 0.0f && b->z == 0.0f) return 0;
 
@@ -2095,7 +2095,7 @@ extern "C" int CheckViewAngle60(const nw4r::math::VEC3* a, const nw4r::math::VEC
     return (nw4r::math::AcosRad(t) * ml::rad2deg) <= 60.0f;
 }
 
-extern "C" u16 LookupRelateValue(u16 arg1, u16 arg2) {
+u16 LookupRelateValue(u16 arg1, u16 arg2) {
     const char* col204 = &lbl_eu_80500664[0x204];
     int flag = 0;
     const char* fpName = &lbl_eu_80500664[0x20B];
@@ -2135,7 +2135,7 @@ extern "C" u16 LookupRelateValue(u16 arg1, u16 arg2) {
     return (u16)result;
 }
 
-extern "C" void AdjustRelateValue(u16 arg1, u16 arg2, s8 delta) {
+void AdjustRelateValue(u16 arg1, u16 arg2, s8 delta) {
     const char* col204 = &lbl_eu_80500664[0x204];
     int flag = 0;
     const char* fpName = &lbl_eu_80500664[0x20B];
@@ -2177,7 +2177,7 @@ extern "C" void AdjustRelateValue(u16 arg1, u16 arg2, s8 delta) {
     }
 }
 
-extern "C" void FetchRelatePair(u8* out1, u8* out2, int idx) {
+void FetchRelatePair(u8* out1, u8* out2, int idx) {
     // Retail derives every table/column name from the string-table base
     // lbl_eu_80500664 (no 4th param); the base address is re-materialized
     // per use (no persistent copy). The four column-name words are read
@@ -2224,7 +2224,7 @@ extern "C" void FetchRelatePair(u8* out1, u8* out2, int idx) {
 // (memcpy emits bl memcpy instead).
 struct XBMapTableAC3C { u32 w[31]; };
 
-extern "C" int GetMapItemBitFlag(u8 max, u8 count, u32 off) {
+int GetMapItemBitFlag(u8 max, u8 count, u32 off) {
     XBMapTableAC3C table = *(const XBMapTableAC3C*)&sMinimapPtrTablePlain[0];
     (Bdat_GetTable_AA34)();
     u32 sum = 0;
@@ -2239,7 +2239,7 @@ extern "C" int GetMapItemBitFlag(u8 max, u8 count, u32 off) {
     return CtrlObjectParam_GetItemBitFlag(sum + off);
 }
 
-extern "C" void RevealMinimapArea() {
+void RevealMinimapArea() {
     // retail materializes the table base once (r22) and derives every
     // sub-table (+0x418/+0x378/+0x2F0) and column name from it
     const u8* tbl = sSjisWordTable;
@@ -2384,7 +2384,7 @@ extern "C" void SetMapAllBits(u32 v) {
     }
 }
 
-extern "C" void ItemBlockSetDefaultFlags() {
+void ItemBlockSetDefaultFlags() {
     CItemBlock_setFlag120EC(2, 2);
     CItemBlock_setFlag120EC(4, 2);
     CItemBlock_setFlag120EC(5, 2);
@@ -2399,7 +2399,7 @@ extern "C" void ItemBlockSetDefaultFlags() {
     CItemBlock_setFlag120EC(0xC, 0);
 }
 
-extern "C" f32 GetFloatTableEntry(u32 idx) {
+f32 GetFloatTableEntry(u32 idx) {
     // Retail computes idx - 1 up front, then struct-copies the whole
     // 13-entry table to the stack, then scales the index.
     u32 i = idx - 1;
@@ -2476,12 +2476,12 @@ void incrementEventCounter(u32 value) {
 }
 
 extern u8 gMenuSubStateFlag;
-extern "C" u8 code80135FDC_setByte_6407F(u8 val) { gMenuSubStateFlag = val; return val; }
+u8 code80135FDC_setByte_6407F(u8 val) { gMenuSubStateFlag = val; return val; }
 
 extern u8 gMenuSubStateFlag;
-extern "C" u8 code80135FDC_getByte_6407F() { return gMenuSubStateFlag; }
+u8 code80135FDC_getByte_6407F() { return gMenuSubStateFlag; }
 
-extern "C" void TryRevealMapArea(u8 v) {
+void TryRevealMapArea(u8 v) {
     if (v == 0) {
         return;
     } else if (v <= 0x1D) {
@@ -2510,14 +2510,14 @@ extern "C" void TryRevealMapArea(u8 v) {
     }
 }
 
-extern "C" unsigned char code80135FDC_postIncByte_64080() {
+unsigned char code80135FDC_postIncByte_64080() {
     extern unsigned char gMenuDepth[8];
     unsigned char v = gMenuDepth[0];
     gMenuDepth[0] = v + 1;
     return v;
 }
 
-extern "C" u8 DecMenuCounter64080() {
+u8 DecMenuCounter64080() {
     u8 val = gMenuDepth[0];
     u8 dec = val - 1;
     gMenuDepth[0] = dec;
@@ -2526,87 +2526,87 @@ extern "C" u8 DecMenuCounter64080() {
 }
 
 extern u8 gMenuDepth[8];
-extern "C" u8 code80135FDC_getByte_64080() { return gMenuDepth[0]; }
+u8 code80135FDC_getByte_64080() { return gMenuDepth[0]; }
 
 // Find the anim item matching arg: returns the first non-NULL result from the
 // direct item list / vt58 slot, recursing into child lists. The retail returns
 // the raw call result (nonzero) rather than a literal 1.
-extern "C" nw4r::lyt::AnimationLink* FindAnimLink(nw4r::lyt::Pane* self, const nw4r::lyt::AnimResource* arg) {
-    nw4r::lyt::Pane* owner = self;
-    nw4r::lyt::AnimationLink* found = owner->FindAnimationLinkSelf(*arg);
+nw4r::lyt::AnimationLink* FindAnimLink(nw4r::lyt::Pane* pane, const nw4r::lyt::AnimResource* res) {
+    nw4r::lyt::Pane* owner = pane;
+    nw4r::lyt::AnimationLink* found = owner->FindAnimationLinkSelf(*res);
     if (found != 0) return found;
     u8 n = owner->GetMaterialNum();
     for (u8 i = 0; i < n; i++) {
         nw4r::lyt::Material* item = owner->GetMaterial(i);
-        nw4r::lyt::AnimationLink* r = item->FindAnimationLink(*arg);
+        nw4r::lyt::AnimationLink* r = item->FindAnimationLink(*res);
         if (r != 0) return r;
     }
-    for (nw4r::lyt::Pane::PaneList::Iterator it = self->GetChildList().GetBeginIter();
-         it != self->GetChildList().GetEndIter(); ++it) {
-        nw4r::lyt::AnimationLink* r2 = FindAnimLink(&*it, arg);
+    for (nw4r::lyt::Pane::PaneList::Iterator it = pane->GetChildList().GetBeginIter();
+         it != pane->GetChildList().GetEndIter(); ++it) {
+        nw4r::lyt::AnimationLink* r2 = FindAnimLink(&*it, res);
         if (r2 != 0) return r2;
     }
     return 0;
 }
 
-extern "C" void SetAnimLinkFrame(nw4r::lyt::Pane* self, const nw4r::lyt::AnimResource* arg, f32 val) {
-    nw4r::lyt::Pane* owner = self;
-    void* r0 = owner->FindAnimationLinkSelf(*arg);
+void SetAnimLinkFrame(nw4r::lyt::Pane* pane, const nw4r::lyt::AnimResource* res, f32 val) {
+    nw4r::lyt::Pane* owner = pane;
+    nw4r::lyt::AnimationLink* r0 = owner->FindAnimationLinkSelf(*res);
     if (r0 != 0) {
         *(f32*)(*(u32*)((u8*)r0 + 8) + 0x10) = val;
     }
     u8 n = owner->GetMaterialNum();
     for (u8 i = 0; i < n; i++) {
         nw4r::lyt::Material* item = owner->GetMaterial(i);
-        if (item->FindAnimationLink(*arg) != 0) {
+        if (item->FindAnimationLink(*res) != 0) {
             *(f32*)(*(u32*)((u8*)item + 8) + 0x10) = val;
         }
     }
-    for (nw4r::lyt::Pane::PaneList::Iterator it = self->GetChildList().GetBeginIter();
-         it != self->GetChildList().GetEndIter(); ++it) {
-        SetAnimLinkFrame(&*it, arg, val);
+    for (nw4r::lyt::Pane::PaneList::Iterator it = pane->GetChildList().GetBeginIter();
+         it != pane->GetChildList().GetEndIter(); ++it) {
+        SetAnimLinkFrame(&*it, res, val);
     }
 }
 
-extern "C" int StepAnimLinkFrame(nw4r::lyt::Pane* self, const nw4r::lyt::AnimResource* arg) {
-    void* t = (void*)FindAnimLink(self, arg);
+int StepAnimLinkFrame(nw4r::lyt::Pane* pane, const nw4r::lyt::AnimResource* res) {
+    nw4r::lyt::AnimationLink* t = FindAnimLink(pane, res);
     if (t != 0) {
-        nw4r::lyt::AnimTransform* anim = ((nw4r::lyt::AnimationLink*)t)->GetAnimTransform();
+        nw4r::lyt::AnimTransform* anim = t->GetAnimTransform();
         f32 f = anim->GetFrame();
         u16 fs = anim->GetFrameSize();
         f32 limit = (f32)(u32)(fs - 1);
         if (f >= limit) return 1;
         f32 d = f + 1.0f;
         if (d > limit) d = limit;
-        SetAnimLinkFrame(self, arg, d);
+        SetAnimLinkFrame(pane, res, d);
         return 0;
     }
     return 1;
 }
 
-extern "C" void AnimResetToFirst(nw4r::lyt::Pane* self, const nw4r::lyt::AnimResource* arg) {
-    if (FindAnimLink(self, arg) != 0) {
-        SetAnimLinkFrame(self, arg, 0.0f);
+void AnimResetToFirst(nw4r::lyt::Pane* pane, const nw4r::lyt::AnimResource* res) {
+    if (FindAnimLink(pane, res) != 0) {
+        SetAnimLinkFrame(pane, res, 0.0f);
     }
 }
 
-extern "C" void AnimJumpToLast(nw4r::lyt::Pane* self, const nw4r::lyt::AnimResource* arg) {
-    void* t = (void*)FindAnimLink(self, arg);
+void AnimJumpToLast(nw4r::lyt::Pane* pane, const nw4r::lyt::AnimResource* res) {
+    nw4r::lyt::AnimationLink* t = FindAnimLink(pane, res);
     if (t != 0) {
-        nw4r::lyt::AnimTransform* anim = ((nw4r::lyt::AnimationLink*)t)->GetAnimTransform();
+        nw4r::lyt::AnimTransform* anim = t->GetAnimTransform();
         // Signed conversion (retail xoris r0,r3,0x8000): (u32) would emit the
         // unsigned double-trick without the sign flip.
         f32 f = (f32)(s32)(anim->GetFrameSize() - 1);
-        SetAnimLinkFrame(self, arg, f);
+        SetAnimLinkFrame(pane, res, f);
     }
 }
 
 
 extern u8 gMenuStateMain;
-extern "C" void code80135FDC_clearByte_64058() { gMenuStateMain = 0; }
+void code80135FDC_clearByte_64058() { gMenuStateMain = 0; }
 
 extern u8 gMenuStateMain;
-extern "C" int code80135FDC_getByte_64058() { return gMenuStateMain; }
+int code80135FDC_getByte_64058() { return gMenuStateMain; }
 
 // retail: li r0,1; stb gMenuNotifyFlag; li r3,0; li r4,0; b UIWin_ControlWindowLists
 extern "C" void MenuStateSet64059Notify() {
@@ -2616,97 +2616,97 @@ extern "C" void MenuStateSet64059Notify() {
 }
 
 extern u8 gMenuNotifyFlag;
-extern "C" void code80135FDC_clearByte_64059() { gMenuNotifyFlag = 0; }
+void code80135FDC_clearByte_64059() { gMenuNotifyFlag = 0; }
 
 extern u8 gMenuNotifyFlag;
-extern "C" int code80135FDC_getByte_64059() { return gMenuNotifyFlag; }
+int code80135FDC_getByte_64059() { return gMenuNotifyFlag; }
 
 
 extern u8 gMenuStateReady;
-extern "C" void code80135FDC_setByte_6405B() { gMenuStateReady = 1; }
+void code80135FDC_setByte_6405B() { gMenuStateReady = 1; }
 
 extern u8 gMenuStateSecondary;
-extern "C" u8 code80135FDC_getByte_6405A() { return gMenuStateSecondary; }
+u8 code80135FDC_getByte_6405A() { return gMenuStateSecondary; }
 
 extern u8 gMenuStateReady;
-extern "C" u8 code80135FDC_getByte_6405B() { return gMenuStateReady; }
+u8 code80135FDC_getByte_6405B() { return gMenuStateReady; }
 
-extern "C" void code80135FDC_setPair_6405C_64060(u32 a, u32 b) {
+void code80135FDC_setPair_6405C_64060(u32 a, u32 b) {
     extern u32 gMenuParamA;
     extern u32 gMenuParamB;
     gMenuParamA = a;
     gMenuParamB = b;
 }
 
-extern "C" u32 code80135FDC_getWord_6405C(void) {
+u32 code80135FDC_getWord_6405C(void) {
     extern u32 gMenuParamA;
     return gMenuParamA;
 }
 
-extern "C" u32 code80135FDC_getWord_64060(void) {
+u32 code80135FDC_getWord_64060(void) {
     extern u32 gMenuParamB;
     return gMenuParamB;
 }
 
 
 extern u8 gSysMenuActive;
-extern "C" int IsMenuState621F0() { return gSysMenuActive; }
+int IsMenuState621F0() { return gSysMenuActive; }
 
-extern "C" int GetSysStateFlag11(){
+int GetSysStateFlag11(){
     unsigned char byte = ((unsigned char*)Class_80296898::getInstance())[0x11];
     return byte != 0 ? 1 : 0;
 }
 
-extern "C" bool GetSysStateFlag10(){
-    void* inst = Class_80296898::getInstance();
-    unsigned char b = ((unsigned char*)inst)[0x10];
+bool GetSysStateFlag10(){
+    u8* inst = (u8*)Class_80296898::getInstance();
+    unsigned char b = inst[0x10];
     return b != 0;
 }
 
-extern "C" int GetSysStateFlag21(){
+int GetSysStateFlag21(){
     unsigned char* p = (unsigned char*)Class_80296898::getInstance();
     return p[0x21] != 0 ? 1 : 0;
 }
 
-extern "C" int GetSysStateFlag20() {
-    void* inst = Class_80296898::getInstance();
-    u8 b = static_cast<u8*>(inst)[0x20];
+int GetSysStateFlag20() {
+    u8* inst = (u8*)Class_80296898::getInstance();
+    u8 b = inst[0x20];
     return (b != 0) ? 1 : 0;
 }
 
 extern u8 gMenuBlockedFlag;
-extern "C" void code80135FDC_setByte_64064() { gMenuBlockedFlag = 1; }
+void code80135FDC_setByte_64064() { gMenuBlockedFlag = 1; }
 
 extern u8 gMenuBlockedFlag;
-extern "C" void MenuStateClear64064() { gMenuBlockedFlag = 0; }
+void MenuStateClear64064() { gMenuBlockedFlag = 0; }
 
-extern "C" int MenuStateCheck64064or30() {
+int MenuStateCheck64064or30() {
     if (gMenuBlockedFlag != 0) return 1;
     return ((u8*)Class_80296898::getInstance())[0x30] != 0;
 }
 
-extern "C" int GetSysStateFlag23() {
+int GetSysStateFlag23() {
     return ((u8*)Class_80296898::getInstance())[0x23] != 0;
 }
 
-extern "C" int GetSysStateFlag31() {
+int GetSysStateFlag31() {
     return ((u8*)Class_80296898::getInstance())[0x31] != 0;
 }
 
-extern "C" int GetSysStateFlag22(){
-    void* obj = Class_80296898::getInstance();
-    return (static_cast<unsigned char*>(obj)[0x22] != 0) ? 1 : 0;
+int GetSysStateFlag22(){
+    u8* obj = (u8*)Class_80296898::getInstance();
+    return (obj[0x22] != 0) ? 1 : 0;
 }
 
-extern "C" int GetSysStateFlag24() {
+int GetSysStateFlag24() {
     return ((u8*)Class_80296898::getInstance())[0x24] != 0;
 }
 
-extern "C" int GetSysStateFlag25() {
+int GetSysStateFlag25() {
     return ((u8*)Class_80296898::getInstance())[0x25] != 0;
 }
 
-extern "C" int CheckState2CC8Active(u32 id) {
+int CheckState2CC8Active(u32 id) {
     int v = (int)CtrlRemote_TouchBitByArg(id + 0x2CC8);
     return (v == 1) ? 1 : 0;
 }

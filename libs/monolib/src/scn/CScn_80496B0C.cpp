@@ -222,7 +222,7 @@ void scn80496RefreshBlendTag(CScn80496B0C* root, u32 tag) {
     }
 }
 
-u32 scn80496HasChild1Node(u8* self) { return ((CScn80496B0C*)self)->field_0x8->field_0x84[0] != 0; }
+u32 scn80496HasChild1Node(u8* root) { return ((CScn80496B0C*)root)->field_0x8->field_0x84[0] != 0; }
 
 // Returns whether the +0x14 ids of the two chains' nodes differ, or 0 when
 // either chain is missing.

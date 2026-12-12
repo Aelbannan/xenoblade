@@ -1015,15 +1015,15 @@ unsigned int lbl_eu_80663F00_tail[1];
 namespace cf {
 void applyBattleDamage(CfObjectPc* pObjectPc, CfObjectEne* pObjectEne);
 }
-bool CBattleMan_ListHasValue(void* self, unsigned int value);
+bool CBattleMan_ListHasValue(void* mgr, unsigned int value);
 void* CBattleMan_NextListItem(void* listHolder);
 void* CBattleMan_FindNextActorRef(void* listHolder, void* val);
-void CBattleMan_RunBattleEvent(u32 a, u32 b, void* c, u32 d);
+void CBattleMan_RunBattleEvent(u32 mgr, u32 accessor, void* event, u32 target);
 extern "C" s32 func_800EC918(void* self, void* pc, void* accessor, void* event, void* target);
-void CBattleMan_ClearActorStatus(void* ignored, void* actor, void* arg);
-int CBattleMan_GetUnk94Count(void* self, int key);
-void CBattleMan_MarkList48Flag40(void* this_);
-s32 findFreeBattleSlot(D7D24_Obj* self);
+void CBattleMan_ClearActorStatus(void* ignored, void* actor, void* id);
+int CBattleMan_GetUnk94Count(void* mgr, int key);
+void CBattleMan_MarkList48Flag40(void* holder);
+s32 findFreeBattleSlot(D7D24_Obj* obj);
 f32 CBattleMan_ApplyStatusRate(u8* obj, void* target);
 extern "C" float calcBattleDamage(void* obj, void* target, void* source);
 void updateBattleManager(cf::CBattleManager* self);
@@ -1033,7 +1033,7 @@ extern "C" void initBattleActorState(void* self_, void* actor_, u32 param);
 void dispatchBattleAI(void* mgr, void* obj, void* enemy, void* arg4);
 void setupBattleMove(void* mgr, void* obj, void* enemyArg, void* arg4);
 void handleBattleMoveEvent(void* mgr, void* attacker, void* enemyArg, void* arg4);
-void CBattleMan_HandleMoveType45(void* mgr, BattleObjAccessor* obj, void* arg1, BattleMoveObjAccessor* arg2);
+void CBattleMan_HandleMoveType45(void* mgr, BattleObjAccessor* obj, void* enemy, BattleMoveObjAccessor* move);
 void func_800DCB54(void* self, void* attacker, void* target, BattleMoveData* move);
 void emitBattleEvents(void* self_, void* attacker_, void* target_, void* move_);
 extern "C" void previewBattleDamage(cf::CBattleManager* mgr, ScMain* actor, cf::CActorParam* obj, f32* outDamage, s32* outFlag);
@@ -1047,10 +1047,10 @@ void dispatchBattleMove(void* self, void* actor, void* target, void* move);
 void broadcastBattleDamage(void* mgr, void* target, s32 arg2, s32 arg3, s32 arg4, s32 checkId, void* id);
 void CBattleMan_SendActorEvent(cf::CBattleManager* mgr, BattleObjAccessor* arg1);
 extern "C" void refreshBattleActors(cf::CBattleManager* mgr, f32 value, int flags);
-void CBattleMan_FireActorEvent918(void* mgr, BattleObjAccessor* arg4, Func800EA9A8_Arg5* arg5, void* arg6);
+void CBattleMan_FireActorEvent918(void* ignored, BattleObjAccessor* actor, Func800EA9A8_Arg5* event, void* id);
 s32 emitBattleMoveEvents(void* mgr , void* actorA , void* actorB , void* evtArg , void* statArg );
-s32 CBattleMan_ApplyHitStop9(void* arg1, BattleObjAccessor* accessor, void* arg3, void* arg4);
-s32 CBattleMan_ApplyHitStop10(void* arg1, BattleObjAccessor* accessor, void* arg3, void* arg4);
+s32 CBattleMan_ApplyHitStop9(void* ignored, BattleObjAccessor* accessor, void* event, void* targetArg);
+s32 CBattleMan_ApplyHitStop10(void* ignored, BattleObjAccessor* accessor, void* event, void* targetArg);
 void CBattleMan_ClearEventNotify(void* mgr, u32 arg2, u16 arg3);
 void func_800F3970(void* self, void* obj1, void* obj2, s32 idx, s32 addVal);
 void CBattleMan_SetPartyFlagReset(cf::CBattleManager* mgr, u32 arg);
@@ -2156,7 +2156,7 @@ namespace cf {
 // Searches for a matching value in this->field_B8 entries and this->+8 array.
 // Returns 1 if field_78 bit 0 is clear, or if a matching non-zero element is
 // found without a live actor bound to it. Returns 0 otherwise.
-s32 findFreeBattleSlot(D7D24_Obj* self) {
+s32 findFreeBattleSlot(D7D24_Obj* obj) {
     s32 result = 0;
     s32 i;
     u8* p;
@@ -2168,16 +2168,16 @@ s32 findFreeBattleSlot(D7D24_Obj* self) {
     // cursor (p) stay distinct locals so the match flag lands in r0; the
     // loop-exit goto keeps that r0 allocation (see MWCC_PATTERNS
     // "Counted loop unrolls to CTR + dead induction counter"). The second
-    // pass keeps the self+j*4 entry temp (e) for the retail rlwinm/add shape.
+    // pass keeps the obj+j*4 entry temp (e) for the retail rlwinm/add shape.
     // kp mirrors entryBase (fixed key base); p is the advancing scan cursor.
     // i is the counted-loop index MWCC converts to CTR (dead update kept).
     // s holds the per-check scan word so the scan side loads first.
 
     // If bit 0 of field_78 is clear, report 1
-    if ((self->field_78 & 1) == 0) {
+    if ((obj->field_78 & 1) == 0) {
         result = 1;
     } else {
-        entryBase = self->field_B8;
+        entryBase = obj->field_B8;
         if (entryBase != nullptr) {
             u32 found;
             kp = entryBase;
@@ -2190,14 +2190,14 @@ s32 findFreeBattleSlot(D7D24_Obj* self) {
             found = 0;
         out:
             if (!found || findObjectById((s32)kp[1]) == 0) {
-                // Second pass: walk the u32 array at self+8 (up to 16 entries); stop at
-                // the first non-zero word and report whether it equals self->field_4.
+                // Second pass: walk the u32 array at obj+8 (up to 16 entries); stop at
+                // the first non-zero word and report whether it equals obj->field_4.
                 {
-                    u8* scan = (u8*)self;
+                    u8* scan = (u8*)obj;
                     for (s32 j = 0; j < 16; j++) {
                         if (*(u32*)(scan + 8) != 0) {
-                            u8* e = (u8*)self + j * 4;
-                            if (*(u32*)(e + 8) == self->field_4) {
+                            u8* e = (u8*)obj + j * 4;
+                            if (*(u32*)(e + 8) == obj->field_4) {
                                 result = 1;
                             }
                             break;
@@ -2247,28 +2247,28 @@ f32 CBattleMan_ApplyStatusRate(u8* obj, void* target) {
 
     // Fetch the stat object through CActorParam_getStatusTable (vtable slot
     // 0x290); each IdTable_GetSum receives its return value as arg1
-    if (((cf::CActorParam*)(void*)obj)->CActorParam_getStatusTable() != nullptr) {
+    if (((cf::CActorParam*)obj)->CActorParam_getStatusTable() != nullptr) {
         // Reload flags from target (retail: lwz r0, 0x78(r31))
         if (targetData->field_78 & 0xC00) {
-            if (IdTable_GetSum(((cf::CActorParam*)(void*)obj)->CActorParam_getStatusTable(), 0x64, &stackVal)) {
+            if (IdTable_GetSum(((cf::CActorParam*)obj)->CActorParam_getStatusTable(), 0x64, &stackVal)) {
                 result -= 0.01f * (f32)(s32)stackVal;
             }
         }
 
         if (targetData->field_5C > 0.0f) {
-            if (IdTable_GetSum(((cf::CActorParam*)(void*)obj)->CActorParam_getStatusTable(), 0x6F, &stackVal)) {
+            if (IdTable_GetSum(((cf::CActorParam*)obj)->CActorParam_getStatusTable(), 0x6F, &stackVal)) {
                 result += 0.01f * (f32)(s32)stackVal;
             }
         }
 
-        if (IdTable_GetSum(((cf::CActorParam*)(void*)obj)->CActorParam_getStatusTable(), 0x71, &stackVal)) {
+            if (IdTable_GetSum(((cf::CActorParam*)obj)->CActorParam_getStatusTable(), 0x71, &stackVal)) {
             if (((cf::CfObjectActor*)obj)->unk1528 != 0) {
                 result -= 0.01f * (f32)(s32)stackVal;
             }
         }
 
-        if (IdTable_GetSum(((cf::CActorParam*)(void*)obj)->CActorParam_getStatusTable(), 0x70, &stackVal)) {
-            if (((cf::CActorParam*)(void*)obj)->unk3374 & 0x200000) {
+            if (IdTable_GetSum(((cf::CActorParam*)obj)->CActorParam_getStatusTable(), 0x70, &stackVal)) {
+            if (((cf::CActorParam*)obj)->unk3374 & 0x200000) {
                 result += 0.01f * (f32)(s32)stackVal;
             }
         }
@@ -2678,7 +2678,7 @@ void unregisterBattleActor(void* mgrV, void* targetV){
     resetEnumeratedBattleActors();
 }
 
-bool CBattleMan_ListHasValue(void* self, unsigned int value) { struct Node { Node* next; unsigned int unused; unsigned int value; }; struct Manager { unsigned char unused[8]; Node* list; }; Manager* manager = static_cast<Manager*>(self); Node* sentinel = manager->list; Node* current = sentinel->next; while (current != sentinel && current->value != value) current = current->next; return current != sentinel; }
+bool CBattleMan_ListHasValue(void* mgr, unsigned int value) { struct Node { Node* next; unsigned int unused; unsigned int value; }; struct Manager { unsigned char unused[8]; Node* list; }; Manager* manager = static_cast<Manager*>(mgr); Node* sentinel = manager->list; Node* current = sentinel->next; while (current != sentinel && current->value != value) current = current->next; return current != sentinel; }
 
 extern "C" void initBattleActorState(void* self_, void* actor_, u32 param) {
     cf::CBattleManager* mgr = (cf::CBattleManager*)self_;
@@ -3221,13 +3221,13 @@ void handleBattleMoveEvent(void* mgr, void* attacker, void* enemyArg, void* arg4
     emitBattleEvents(mgr, attacker, enemyArg, arg4);
 }
 
-void CBattleMan_HandleMoveType45(void* mgr, BattleObjAccessor* obj, void* arg1, BattleMoveObjAccessor* arg2) {
-    BattleSubObjAccessor* subObj = static_cast<BattleSubObjAccessor*>(arg2->field_50);
+void CBattleMan_HandleMoveType45(void* mgr, BattleObjAccessor* obj, void* enemy, BattleMoveObjAccessor* move) {
+    BattleSubObjAccessor* subObj = static_cast<BattleSubObjAccessor*>(move->field_50);
     if (subObj == nullptr) return;
     
     if (obj->field_3f00 & 0x2) {
         if (obj->field_3f28 == 7) {
-            if (arg2->field_78 & 0x400) {
+            if (move->field_78 & 0x400) {
                 int result = getFirstFreeSlot();
                 if (result != -1) {
                     spawnPcEffect(subObj->field_40, -1);
@@ -3239,7 +3239,7 @@ void CBattleMan_HandleMoveType45(void* mgr, BattleObjAccessor* obj, void* arg1, 
     switch (subObj->type_3c) {
     case 5:
     case 6:
-        setupBattleMove(mgr, obj, arg1, arg2);
+        setupBattleMove(mgr, obj, enemy, move);
         break;
     }
 }
@@ -7772,7 +7772,7 @@ void* CBattleMan_FindNextActorRef(void* listHolder, void* val) {
     if (val == nullptr) return nullptr;
 
     SimpleListNode* sentinel = static_cast<Func800EA384_Self*>(listHolder)->listHead;
-    void* data;
+    u8* data;
     SimpleListNode* cur = sentinel->next;
     
     goto cond;
@@ -7782,14 +7782,14 @@ void* CBattleMan_FindNextActorRef(void* listHolder, void* val) {
     
     cond:
     if (cur != sentinel) {
-        data = cur->data;
+        data = (u8*)cur->data;
         if (data != nullptr) {
             data = &((ActorSub3E9CView*)data)->sub;
         }
         if (data != val) goto loop;
     }
     if (cur != sentinel) {
-        data = (void*)cur->next;
+        data = (u8*)cur->next;
         if ((SimpleListNode*)data != sentinel) {
             return ((SimpleListNode*)data)->data;
         }
@@ -7949,18 +7949,18 @@ extern "C" void refreshBattleActors(cf::CBattleManager* mgr, f32 value, int flag
 
     }
 }
-void cf::CBattleManager::CBattleMan_EmitVisionEvent(void* arg) {
-    mVision.detachVisionEffect(static_cast<cf::CVisionEffect*>(arg));
+void cf::CBattleManager::CBattleMan_EmitVisionEvent(void* effect) {
+    mVision.detachVisionEffect(static_cast<cf::CVisionEffect*>(effect));
 }
 
-void CBattleMan_FireActorEvent918(void* mgr, BattleObjAccessor* arg4, Func800EA9A8_Arg5* arg5, void* arg6) {
-    arg5->field_00 = (u32)arg4->field_3f10;
-    arg5->field_04 = (u32)arg6;
-    arg5->field_08 = 0x1000;
-    arg5->field_30 |= 0x1800;
-    func_800EC918((void*)cf::CBattleManager::spInstance, 0, (void*)arg4, (void*)arg5, 0);
-    if (arg6 != nullptr) {
-        BtlDmg_FilterNotifyDamage(arg4->field_3f10, (u32)arg6, 9);
+void CBattleMan_FireActorEvent918(void* ignored, BattleObjAccessor* actor, Func800EA9A8_Arg5* event, void* id) {
+    event->field_00 = (u32)actor->field_3f10;
+    event->field_04 = (u32)id;
+    event->field_08 = 0x1000;
+    event->field_30 |= 0x1800;
+    func_800EC918((void*)cf::CBattleManager::spInstance, 0, (void*)actor, (void*)event, 0);
+    if (id != nullptr) {
+        BtlDmg_FilterNotifyDamage(actor->field_3f10, (u32)id, 9);
     }
 }
 
@@ -8648,8 +8648,8 @@ fail_1000:
     return 0;
 }
 
-void CBattleMan_RunBattleEvent(u32 a, u32 b, void* c, u32 d) {
-    func_800EC918((void*)a, 0, (void*)b, c, (void*)d);
+void CBattleMan_RunBattleEvent(u32 mgr, u32 accessor, void* event, u32 target) {
+    func_800EC918((void*)mgr, 0, (void*)accessor, event, (void*)target);
 }
 #pragma push
 #pragma inline_max_size(10000)
@@ -11314,19 +11314,19 @@ CtrlObjectParam_RunPartyArtsFlow(obj, 0, (void*)(uintptr_t)((u32)acc->CActorPara
 // Handles battle event. Sets flags on arg4, checks arg3 conditions,
 // and updates the battle damage display.
 // Returns 0 always (retail: li r3, 0 before blr).
-s32 CBattleMan_ApplyHitStop9(void* arg1, BattleObjAccessor* accessor, void* arg3, void* arg4) {
-    // arg1 (r3) is unused by the logic but was stored in r31 per retail
-    BattleEvent* evt = (BattleEvent*)arg3;
-    BattleTargetData* target = (BattleTargetData*)arg4;
+s32 CBattleMan_ApplyHitStop9(void* ignored, BattleObjAccessor* accessor, void* event, void* targetArg) {
+    // ignored (r3) is unused by the logic but was stored in r31 per retail
+    BattleEvent* evt = (BattleEvent*)event;
+    BattleTargetData* target = (BattleTargetData*)targetArg;
 
     if (target != nullptr) {
         u32* flags = &target->field_74;
         *flags = *flags | 0x80000000 | 0x1000;
     }
 
-    u32 arg3Flags = evt->field_30;
-    if (arg3Flags & 0x800) return 0;
-    if (arg3Flags & 0x2000) return 0;
+    u32 evtFlags = evt->field_30;
+    if (evtFlags & 0x800) return 0;
+    if (evtFlags & 0x2000) return 0;
 
     BattleSrcObjAccessor* subObj = (target != nullptr) ? (BattleSrcObjAccessor*)target->artsData : nullptr;
     if (subObj == nullptr || (s32)subObj->type_3c == 3) {
@@ -11340,12 +11340,12 @@ s32 CBattleMan_ApplyHitStop9(void* arg1, BattleObjAccessor* accessor, void* arg3
     return 0;
 }
 
-// Similar to CBattleMan_ApplyHitStop9 but with additional checks on arg3->+0x2e and arg3->+0x30.
-// Sets flags on arg4, checks conditions, and updates the battle damage display.
+// Similar to CBattleMan_ApplyHitStop9 but with additional checks on event->+0x2e and event->+0x30.
+// Sets flags on targetArg, checks conditions, and updates the battle damage display.
 // Returns 0 always.
-s32 CBattleMan_ApplyHitStop10(void* arg1, BattleObjAccessor* accessor, void* arg3, void* arg4) {
-    BattleEvent* evt = (BattleEvent*)arg3;
-    BattleTargetData* target = (BattleTargetData*)arg4;
+s32 CBattleMan_ApplyHitStop10(void* ignored, BattleObjAccessor* accessor, void* event, void* targetArg) {
+    BattleEvent* evt = (BattleEvent*)event;
+    BattleTargetData* target = (BattleTargetData*)targetArg;
 
     if (target != nullptr) {
         u32* flags = &target->field_74;
@@ -11355,13 +11355,13 @@ s32 CBattleMan_ApplyHitStop10(void* arg1, BattleObjAccessor* accessor, void* arg
         if (*flags & 0x1000) return 0;
     }
 
-    u32 arg3Flags = evt->field_30;
-    if (arg3Flags & 0x800) return 0;
-    if (arg3Flags & 0x2000) return 0;
+    u32 evtFlags = evt->field_30;
+    if (evtFlags & 0x800) return 0;
+    if (evtFlags & 0x2000) return 0;
 
-    // Check arg3->+0x2e: if non-zero AND 0x402 bits not set, skip to ret0
+    // Check evt->+0x2e: if non-zero AND 0x402 bits not set, skip to ret0
     u16 val2e = evt->field_2E;
-    if (val2e != 0 && (arg3Flags & 0x402) == 0) {
+    if (val2e != 0 && (evtFlags & 0x402) == 0) {
         // goto ret0 (skip function calls)
     } else {
         BattleSrcObjAccessor* subObj = (target != nullptr) ? (BattleSrcObjAccessor*)target->artsData : nullptr;
@@ -11378,18 +11378,18 @@ s32 CBattleMan_ApplyHitStop10(void* arg1, BattleObjAccessor* accessor, void* arg
     return 0;
 }
 
-void CBattleMan_ClearEventNotify(void* mgr, u32 arg2, u16 arg3) {
+void CBattleMan_ClearEventNotify(void* mgr, u32 id, u16 subId) {
     Func800F38E0_StackBuf buf;
     std::memset(&buf, 0, sizeof(buf));
-    buf.field_0C = arg3;
+    buf.field_0C = subId;
     buf.field_30 |= 1;
-    func_800EC918(mgr, 0, (void*)arg2, &buf, 0);
+    func_800EC918(mgr, 0, (void*)id, &buf, 0);
 }
 
 // Thunk: dispatch through secondary vtable at +0x8, calling vtable[0x20] on
-// the sub-object, passing (subobj, arg).
-void CBattleMan_ClearActorStatus(void* ignored, void* actor, void* arg) {
-    static_cast<cf::CfObjectActor*>(actor)->CBattleState_clearStatusId((u32)(uintptr_t)arg);
+// the sub-object, passing (subobj, id).
+void CBattleMan_ClearActorStatus(void* ignored, void* actor, void* id) {
+    static_cast<cf::CfObjectActor*>(actor)->CBattleState_clearStatusId((u32)(uintptr_t)id);
 }
 void func_800F3970(void* self, void* obj1, void* obj2, s32 idx, s32 addVal) {
     // Declaration order drives the saved-register colors. Signed selector so
@@ -11503,7 +11503,7 @@ void CBattleMan_BumpUnk94Key(cf::CBattleManager* mgr, s32 key) {
     chosen->key = key;
     chosen->count++;
 }
-int CBattleMan_GetUnk94Count(void* self, int key) { const unsigned char* item = static_cast<const unsigned char*>(self) + 0x94; for (int i = 0; i < 32; ++i) { if (*reinterpret_cast<const int*>(item) == key) return item[4]; item += 8; } return 0; }
+int CBattleMan_GetUnk94Count(void* mgr, int key) { const unsigned char* item = static_cast<const unsigned char*>(mgr) + 0x94; for (int i = 0; i < 32; ++i) { if (*reinterpret_cast<const int*>(item) == key) return item[4]; item += 8; } return 0; }
 // Searches for an actor with field_0x15F0 matching arg1.
 // Pass 1 scans mActorList3 directly; pass 2 counts mActorList3 (empty list
 // falls through); pass 3 scans mActorList1, resolving each actor's move
@@ -11562,11 +11562,11 @@ void CBattleMan_DropBattleFlag10(cf::CBattleManager* mgr) {
     mgr->CBattleMan_ClearStateMask(0x10);
     gmGameFlags &= ~0x10000000;
 }
-void CBattleMan_MarkList48Flag40(void* this_) {
-    Func800F4004_Self* self = static_cast<Func800F4004_Self*>(this_);
-    SimpleListNode* anchor = self->listHead;
+void CBattleMan_MarkList48Flag40(void* holder) {
+    Func800F4004_Self* listHolder = static_cast<Func800F4004_Self*>(holder);
+    SimpleListNode* anchor = listHolder->listHead;
     SimpleListNode* node = anchor->next;
-    while (node != self->listHead) {
+    while (node != listHolder->listHead) {
         unsigned char* object = static_cast<unsigned char*>(node->data);
         *reinterpret_cast<unsigned int*>(object + 0x3f04) |= 0x40;
         node = node->next;

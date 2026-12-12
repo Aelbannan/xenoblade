@@ -639,16 +639,16 @@ extern u32 gCurFldMapRow;
 // 0xA0: re-seed one party-change element: clear flag 0x4, read the BDAT row
 // (0 means 1), set the 0x14 delay to 1800 and the 0x10 timer to 60 * 30 *
 // (float)row, then wipe the 9-byte name at +0x42.
-void CPartsChange_ReseedElemTimer(CfPartsElem4C* self) {
-    self->field_1E &= (u16)~0x4u;
+void CPartsChange_ReseedElemTimer(CfPartsElem4C* elem) {
+    elem->field_1E &= (u16)~0x4u;
     u32 val = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, sPartsChangeColumnNames,
                                        (s32)gCurFldMapRow);
     u8 row = *(u8*)&val;
     if (row == 0) row = 1;
     f32 v = 60.0f * (30.0f * (f32)row);
-    self->field_10 = v;
-    self->field_14 = 1800.0f;
-    memset(self->field_42, 0, 9);
+    elem->field_10 = v;
+    elem->field_14 = 1800.0f;
+    memset(elem->field_42, 0, 9);
 }
 
 // Per-frame speed decay across the party-change element array.
@@ -682,10 +682,10 @@ u32 CfActorAccessors::TestFlag400() { return (reinterpret_cast<cf::CActorParam*>
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 
-// Retail bl's CtrlRemote_TouchBitByArg(self+0x1D44), then cntlzw/rlwinm bool coerce.
-int CPartsChange_IsSubStateClear(u8* self) {
-    if (self == 0) return 0;
-    return CtrlRemote_TouchBitByArg((u32)(self + 0x1D44)) == 0;
+// Retail bl's CtrlRemote_TouchBitByArg(obj+0x1D44), then cntlzw/rlwinm bool coerce.
+int CPartsChange_IsSubStateClear(u8* obj) {
+    if (obj == 0) return 0;
+    return CtrlRemote_TouchBitByArg((u32)(obj + 0x1D44)) == 0;
 }
 
 // 0xB8: one-shot collection bookkeeping when the 0x400000 gate is clear:
@@ -1159,7 +1159,7 @@ extern "C" cf::CfObjectActor* CPartsChange_ResolveLinkedObj(int* idPtr) {
     return PcActorOf(*idPtr);
 }
 
-int CPartsChange_HasAnyEntry(u8* self) {
+int CPartsChange_HasAnyEntry(u8* slots) {
     // Scan 16 eight-byte {id, data} records for a live id. The 16-count loop
     // unrolls 8x into the retail two-trip CTR form and keeps the dead
     // per-iteration induction update (li r4,0 / addi r4,r4,7).
@@ -1167,7 +1167,7 @@ int CPartsChange_HasAnyEntry(u8* self) {
         u32 id;
         u32 data;
     };
-    Entry* e = (Entry*)self;
+    Entry* e = (Entry*)slots;
     for (s32 i = 0; i < 16; i++) {
         if (e[i].id != 0) return 1;
     }

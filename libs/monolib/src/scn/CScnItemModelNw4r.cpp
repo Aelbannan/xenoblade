@@ -587,10 +587,10 @@ extern "C" void scnImN4SetShadFlg(u8* model) {
     m->shadowNodes[1].field_0x1E |= 1;
 }
 
-extern "C" void scnImN4DynStart(u8* self) { MdlDyn_MarkAllDynamic(reinterpret_cast<CMdlDynSet*>(&((CScnItemModelNw4r*)self)->mDynamics)); }
+extern "C" void scnImN4DynStart(u8* model) { MdlDyn_MarkAllDynamic(reinterpret_cast<CMdlDynSet*>(&((CScnItemModelNw4r*)model)->mDynamics)); }
 
-void MdlDyn_AddVecAll(u8* self);
-extern "C" void scnImN4DynStop(u8* self) { ((void(*)(void*))MdlDyn_AddVecAll)(&((CScnItemModelNw4r*)self)->mDynamics); }
+void MdlDyn_AddVecAll(u8* model);
+extern "C" void scnImN4DynStop(u8* model) { ((void(*)(void*))MdlDyn_AddVecAll)(&((CScnItemModelNw4r*)model)->mDynamics); }
 
 // scnImN4RefreshVis: refresh per-node visibility for this model's node table.
 // The +0x7A4 bit-30 (with bit-16 clear) enables the pass, further gated on
@@ -1338,8 +1338,8 @@ void scnImN4NotifyMat(CScnItemModelNw4r* model, u32 param, CScnItemModelNw4r* ot
     notifyGroupChain(&other->mMaterial, param, model);
 }
 
-extern "C" void applyCullByGroup(u8* self);
-extern "C" void scnImN4MatFn(u8* self) { ((void(*)(void*))applyCullByGroup)((u8*)&((CScnItemModelNw4r*)self)->mMaterial); }
+extern "C" void applyCullByGroup(u8* material);
+extern "C" void scnImN4MatFn(u8* model) { ((void(*)(void*))applyCullByGroup)((u8*)&((CScnItemModelNw4r*)model)->mMaterial); }
 
 // scnImN4OnMatArg: like scnImN4OnMatAct, but the chain notify carries an argument.
 void CScnItemModelNw4r::vfunc8C(u32 param) {
@@ -2718,8 +2718,8 @@ int CScnItemModelNw4r::vfunc44(const char* name) const {
     return node.GetID();
 }
 
-extern "C" void scn80496FindChrAnm(u8* self);
-extern "C" void scnImN4AnimFn(u8* self) { ((void(*)(void*))scn80496FindChrAnm)(&((CScnItemModelNw4r*)self)->mChrAnim); }
+extern "C" void scn80496FindChrAnm(u8* model);
+extern "C" void scnImN4AnimFn(u8* model) { ((void(*)(void*))scn80496FindChrAnm)(&((CScnItemModelNw4r*)model)->mChrAnim); }
 
 // scnImN4SyncVisFlg: model-visible flag sync. Syncs the +0x7A4 bit-21 flag to
 // `param` (simSetFlag200000), then - when the "action" combination (bit 21 |

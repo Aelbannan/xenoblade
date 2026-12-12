@@ -9,7 +9,7 @@
 // Unmangled retail symbols called by code_800B06A4.cpp.
 namespace cf { class CfObjectPc; }
 void CfObjectPc_setupFrame(cf::CfObjectPc* obj, u32 arg);
-void CfObjectMap_refreshRegion(void* self);
+void CfObjectMap_refreshRegion(void* obj);
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/IFactoryEvent.hpp"
 
@@ -1014,7 +1014,7 @@ struct SpeedSortBuffer {
 void qsortEntriesIndirect(void** first, void** last, SortEntryCompare& cmp);
 extern "C" void selectSortEntries(SortEntry* start, SortEntry* end, SortEntryCompare& compare);
 extern "C" void insertSortTriple(SortEntry* a, SortEntry* b, SortEntry* c, SortEntryCompare& compare);
-s32 removeRingEntry(UnkClass_800B0AD8* self, cf::CfObject** itemPtr);
+s32 removeRingEntry(UnkClass_800B0AD8* ring, cf::CfObject** itemPtr);
 
 // Pivot-jitter statics rotated by the sort drivers (retail .data).
 extern int sQsortDirectPivotJitter;
@@ -1189,8 +1189,8 @@ struct B20B4Payload {
 
 // Imports used by func_800B20B4 (retail symbol names).
 extern "C" void* func_80061FE8();
-extern "C" void __ct__Q22cf13CfObjectModelFv(void* self);
-extern "C" void __ct__Q22cf10CfObjectPcFv(void* self);
+extern "C" void __ct__Q22cf13CfObjectModelFv(void* obj);
+extern "C" void __ct__Q22cf10CfObjectPcFv(void* obj);
 extern "C" void CfObjectMove_setSubB0FieldC(void* obj, u16 id);
 extern "C" void CfObjectMove_setSubB0FieldA(void* obj, s32 a);
 extern "C" void CfObjectMove_setSubB0FieldE(void* obj, s32 a);
@@ -1210,8 +1210,8 @@ extern u8 __vt__Q22cf8CfObject[];
 extern void* lbl_eu_80529128[];
 extern void* lbl_eu_80528600[];
 // Flat constructors/dtor called from the spawner (retail symbol names).
-extern "C" void __ct__Q22cf11CfObjectEffFv(void* self);
-extern "C" void* spawnMaskedObject(UnkClass_805764CC* self, u32 mask,
+extern "C" void __ct__Q22cf11CfObjectEffFv(void* obj);
+extern "C" void* spawnMaskedObject(UnkClass_805764CC* mgr, u32 mask,
                                 const B20B4Payload* payload, u32 arg);
 
 // Slot 21 (+0x54): failure teardown hook used when a spawned npc/pc cannot
@@ -1544,8 +1544,8 @@ public:
 };
 
 // Object type-id / trigger helpers (CfObjectMove.cpp).
-u16 CfObjectMove_getSubB0FieldC(void* self);
-extern "C" void CfObjectMove_relaySubB0Slot28(void* self);
+u16 CfObjectMove_getSubB0FieldC(void* obj);
+extern "C" void CfObjectMove_relaySubB0Slot28(void* obj);
 
 // Circular object-list accessors (defined in this unit's retail span).
 reslist<cf::CfObject*>* getReslistB48();
@@ -1554,8 +1554,8 @@ void* getReslistB88();
 cf::CfObject* resetMgrReslist();
 extern "C" void* insertReslistB88(void* obj);
 void gflagNandMask(int mask);
-void factoryEventNopA(UnkClass_805764CC* self);
-void factoryEventNopB(UnkClass_805764CC* self);
+void factoryEventNopA(UnkClass_805764CC* mgr);
+void factoryEventNopB(UnkClass_805764CC* mgr);
 void gmCallInit1120();
 void gmCallNopA();
 void gmCallNopB();
@@ -1566,10 +1566,10 @@ void gmSpawnAfterAA2(u32 first, u32 second);
 unsigned long gflagTestBit6();
 s32 gflagHasMask(u32 mask);
 void* reslistFindObj(void* reslist, void* obj);
-void resetSubManagers(UnkClass_805764CC* self);
-extern "C" void poolInsertThunk(void* self, void* arg);
-void poolInsertBack(FactoryPoolList* self, void* payloadSrc);
-void poolInsertFront(FactoryPoolList* self, void* payloadSrc);
+void resetSubManagers(UnkClass_805764CC* mgr);
+extern "C" void poolInsertThunk(void* obj, void* arg);
+void poolInsertBack(FactoryPoolList* list, void* payloadSrc);
+void poolInsertFront(FactoryPoolList* list, void* payloadSrc);
 void setMgrFixStrName(const char* name);
 void gflagClearMask(int mask);
 extern "C" void CfScript_CopyName(void* dst, const char* src);
@@ -1577,15 +1577,15 @@ void clearFixStrBuf(void* dst);
 extern "C" void gflag_setBits__FUl(int mask);
 // Split1 .rodata string table; the compared name sits at +0x35.
 extern char lbl_eu_804FC4D8[];
-extern "C" void teardownGameMgr(UnkClass_805764CC* self);
-extern "C" void __dt__800B151C(FactoryPoolList* self);
-extern "C" void __dt__800B18CC(FactoryPoolList* self);
-void notifyObjCA0(UnkClass_805764CC* self, void* arg);
+extern "C" void teardownGameMgr(UnkClass_805764CC* mgr);
+extern "C" void __dt__800B151C(FactoryPoolList* list);
+extern "C" void __dt__800B18CC(FactoryPoolList* list);
+void notifyObjCA0(UnkClass_805764CC* mgr, void* arg);
 extern "C" void gmInsertObject(void* obj);
 extern "C" void gmNotifyCA0(void* obj);
 void* mapKindToSpawn(void* record, u32 arg);
 extern "C" void gmFileObject(void* obj);
-void* findWorkById(UnkClass_805764CC* self, int arg);
+void* findWorkById(UnkClass_805764CC* mgr, int arg);
 void gflagSetOrClear(int arg, void* ptr);
 extern "C" void CfObjectMove_setMoveSpeedGated(void* obj, float val);
 // Owner declaration for the C++-linkage actor-id lookup defined in this unit
@@ -1602,25 +1602,25 @@ unsigned long CfRes_getAllocHandle();
 void* copyIterFrom(void* a, void* b);
 void unlinkListNode(void* a, void* b, void* c);
 extern "C" void __dt__8047BDA8(void*);
-void allocNodePool(UnkClass_805764CC* self, unsigned long handle, s32 count);
+void allocNodePool(UnkClass_805764CC* mgr, unsigned long handle, s32 count);
 void walkReslistByMask(void* object, u32 arg);
 void walkReslistByType(void* object, u32 arg);
-void allocEventPool(void* self, unsigned long handle, unsigned long count);
-extern "C" void* spawnMaskedObject(UnkClass_805764CC* self, u32 arg1,
+void allocEventPool(void* obj, unsigned long handle, unsigned long count);
+extern "C" void* spawnMaskedObject(UnkClass_805764CC* mgr, u32 arg1,
                                 const B20B4Payload* arg2, u32 arg3);
 // CfRes.cpp import (retail exports the unmangled name).
-u32 CfRes_extractBits27_5(void* self);
-extern "C" void allocFactoryPool(UnkClass_805764CC* self, unsigned long count);
+u32 CfRes_extractBits27_5(void* obj);
+extern "C" void allocFactoryPool(UnkClass_805764CC* mgr, unsigned long count);
 extern "C" void func_801742D4(void* obj);
 extern "C" void func_80173C6C(void* obj, void* arg);
-extern "C" void tickPadSubobjects(UnkClass_805764CC* self);
-void notifyObjCA0D48(UnkClass_805764CC* self, void* obj);
-void tickMineSubobject(UnkClass_805764CC* self);
-void notifyObjCFCccc(UnkClass_805764CC* self, void* obj);
+extern "C" void tickPadSubobjects(UnkClass_805764CC* mgr);
+void notifyObjCA0D48(UnkClass_805764CC* mgr, void* obj);
+void tickMineSubobject(UnkClass_805764CC* mgr);
+void notifyObjCFCccc(UnkClass_805764CC* mgr, void* obj);
 void releasePadObjects(UnkClass_805764CC* mgr);
-extern "C" void runMgrTeardownSeq(UnkClass_805764CC* self);
-void runMgrTeardownSeq(UnkClass_805764CC* self);
-void bindPadSubobjects(UnkClass_805764CC* self);
+extern "C" void runMgrTeardownSeq(UnkClass_805764CC* mgr);
+void runMgrTeardownSeq(UnkClass_805764CC* mgr);
+void bindPadSubobjects(UnkClass_805764CC* mgr);
 
 // --- imports for func_800B655C (us-800b6e58) ---
 // Returns the raw flag word so callers can use the value-context !=0 idiom.
@@ -1628,7 +1628,7 @@ extern "C" int testResInfoFlag(unsigned long mask);
 extern "C" void* func_8006A6D0();
 extern "C" u8 func_800AF7E4(void* container, const char* name);
 extern "C" int CPartsChange_CheckReloadGate(void* ctx);
-extern "C" int cfCam_queryVoxArts(cf::CVoiceRec* self, int flags);  // canonical CfCam.hpp view
+extern "C" int cfCam_queryVoxArts(cf::CVoiceRec* obj, int flags);  // canonical CfCam.hpp view
 void CfObjectMove_setRegionAttached(void* data, int flag);
 void orObj68bit6(void* data);
 void orObj68bits5_6(void* data);
@@ -1846,9 +1846,9 @@ int cmpFloatAt4(const void* a, const void* b);
 void qsortEntries(void** first, void** last, int (*cmp)(const void*, const void*));
 void* testCamBit15(void* p);
 unsigned short getGlobalU16_4314();
-u32 getObjField70(void* self);
-void setObj6Cbit1(void* self);
-void setObj6Cbit0(void* self);
+u32 getObjField70(void* obj);
+void setObj6Cbit1(void* target);
+void setObj6Cbit0(void* target);
 void orObj6Cmask(void* obj, u32 mask);
 int testObj6Cmask(void* obj, u32 flag);
 extern "C" int isObjectFlagMaskSet__Q22cf13CfGameManagerFv(void* obj);
@@ -1871,13 +1871,13 @@ void* CfRes_getArrayElem20Idx(int arg);
 void* CfRes_getArrayElem21Idx(int arg);
 void* CfRes_getArrayElem22Idx(int arg);
 void CfRes_runUpdatePipeline();
-void setFieldD08Hi(void* self);
+void setFieldD08Hi(void* mgr);
 
 // Factory-event queue iterator primitives (retail names).
 u32 wordsDiffer(void* a, void* b);
 
 // Sub-object ctors/dtors driven by func_800B1120 / teardownGameMgr.
-extern "C" void* __ct__cf_CfHikariItemManager(void* self);
+extern "C" void* __ct__cf_CfHikariItemManager(void* obj);
 extern "C" void* func_800AD860__FPv(void* data);
 void CfRes_callFunc_68254();
 
@@ -2375,14 +2375,14 @@ int testObj64bit16(void* obj);
 int testObj68mask(void* obj, u32 mask);
 extern "C" void func_8004CB80(void* dst, void* a, void* b);
 extern "C" float cfCam_xzLength(const ml::CVec3* v);  // canonical CfCam.hpp view
-void refreshCamItems(void* self);
+void refreshCamItems(void* owner);
 void* CfRes_getInstanceField();
 extern "C" void func_80067DB4();
 extern "C" void* func_800BBC0C(void* data);
 extern "C" void CfObjectMove_setMoveSpeed(void* obj, float val);
 extern "C" void func_8004CF00();
 cf::CfObject* firstReslistBA8();
-s32 scanAcquireTarget(UnkClass_805764CC* self, class IB7Arg* arg);
+s32 scanAcquireTarget(UnkClass_805764CC* mgr, class IB7Arg* arg);
 extern "C" void func_800B9C14(void* obj);
 extern "C" void func_80068358(void* obj);
 // (getCameraDataBlock__Q22cf13CfGameManagerFv: single winning decl on
@@ -2405,9 +2405,9 @@ extern "C" void func_80197BA4(void* container, int a, int b);
 extern "C" u32* set_u32_00__17UnkClass_805764CCFUl(void* iter, int arg);
 void* copyIterWord(void* dst, void* src);
 void copyIterWord2(void* dst, void* src);
-void removeManagedObject(UnkClass_805764CC* self, void* obj);
-void tickObjectLists(UnkClass_805764CC* self, void* arg, void* other);
-void applyProximitySpeed(UnkClass_805764CC* self, void* partner,
+void removeManagedObject(UnkClass_805764CC* owner, void* obj);
+void tickObjectLists(UnkClass_805764CC* mgr, void* arg, void* other);
+void applyProximitySpeed(UnkClass_805764CC* mgr, void* partner,
                               const void* listv, int flag, float limit);
 u32 checkAudibleDistance(int modeScale, float scale, const B47Vec3* posA,
                              const B47Vec3* posB, int modeFade, int modeNear,
@@ -2582,8 +2582,8 @@ public:
 };
 
 // --- imports for func_800B5994 dispatch (retail symbol names) ---
-void emitSpeedEvent(SpeedSortBuffer* src, void* rec);
-extern "C" float cfCam_absFloat(const f32* self);  // canonical CfCam.hpp view
+void emitSpeedEvent(SpeedSortBuffer* buf, void* rec);
+extern "C" float cfCam_absFloat(const f32* obj);  // canonical CfCam.hpp view
 B5994Obj* getObjField98(void* obj);
 int testObj64bit26(void* obj);
 #endif

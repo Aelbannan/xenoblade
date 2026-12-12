@@ -224,14 +224,14 @@ struct CResLookup {
 
 // Indexed key accessor: index must be < 0x100 and within the entry count.
 // extern "C" keeps the call-site reloc name matching retail.
-DECOMP_DONT_INLINE void* SchedRes_LookupKeyIndexed(CResLookup* self, u32 index) {  // noinline-ok: retail bl 0x804E3AE4 targets this in-TU copy; -ipa off, -inline noauto (loses 3 *_ReleaseHandle), -O4,s (loses AdvanceVec28/B), `static` all tried
+DECOMP_DONT_INLINE u32 SchedRes_LookupKeyIndexed(CResLookup* lookup, u32 index) {  // noinline-ok: retail bl 0x804E3AE4 targets this in-TU copy; -ipa off, -inline noauto (loses 3 *_ReleaseHandle), -O4,s (loses AdvanceVec28/B), `static` all tried
     if (index >= 0x100) {
-        return NULL;
+        return 0;
     }
-    if (self->mCount <= index) {
-        return NULL;
+    if (lookup->mCount <= index) {
+        return 0;
     }
-    return self->mEntries[index].mKey;
+    return (u32)lookup->mEntries[index].mKey;
 }
 
 // One 0x18-byte schedule-resource entry. SchedRes_FindEntryValue matches the key at
@@ -341,8 +341,8 @@ struct ResTable {
     u32 indexOffset;
 };
 
-extern "C" u8* SchedRes_EntryByIndex(CResLookup* self, int index) {
-    ResTable* base = self->mResTable;
+extern "C" u8* SchedRes_EntryByIndex(CResLookup* lookup, int index) {
+    ResTable* base = lookup->mResTable;
     ResTableIndex* entries = (ResTableIndex*)((u8*)base + base->indexOffset);
     return (u8*)base + entries[index].offset;
 }
@@ -353,8 +353,8 @@ extern "C" int Scn_ResetAnim(int a, int b, int c);
 // Look up mTable[index]; a non-zero entry is forwarded to Scn_ResetAnim along
 // with the caller's argument. The -1 third argument is dead at the callee
 // (Scn_ResetAnim hard-codes 8 into r5) but kept for byte-identical codegen.
-extern "C" int SchedRes_ResetAnimViaTable(CResLookup* self, int a, int index) {
-    u32 entry = self->mTable[index];
+extern "C" int SchedRes_ResetAnimViaTable(CResLookup* lookup, int a, int index) {
+    u32 entry = lookup->mTable[index];
     if (entry != 0) {
         return Scn_ResetAnim(a, entry, -1);
     }
@@ -362,16 +362,16 @@ extern "C" int SchedRes_ResetAnimViaTable(CResLookup* self, int a, int index) {
 }
 
 // Search the entry table for a matching key and return its value.
-extern "C" void* SchedRes_FindValueByKey(CResLookup* self, ScheduleEntry* key) {
+extern "C" void* SchedRes_FindValueByKey(CResLookup* lookup, ScheduleEntry* key) {
     if (key != NULL) {
-        int count = self->mCount;
+        int count = lookup->mCount;
         int off;             // byte offset of the current entry
         int i = 0;
         off = 0;
         for (; i < count; i++) {
-            CResLookupEntry* entry = (CResLookupEntry*)((u8*)self->mEntries + off);
+            CResLookupEntry* entry = (CResLookupEntry*)((u8*)lookup->mEntries + off);
             if (entry->mKey == key) {
-                return self->mEntries[i].mValue;
+                return lookup->mEntries[i].mValue;
             }
             off += 8;
         }
@@ -677,7 +677,7 @@ extern "C" s32 SchedRes_FindEntryValue(CResEntry** outEntry, u32* outValue, u32 
     while (i < sSchedResCount) {
         CResEntry* entry = &spSchedResTable[i];
         if (entry->mKey != 0 && key == entry->mKey) {
-            u32 v = (u32)SchedRes_LookupKeyIndexed((CResLookup*)entry, index);
+            u32 v = SchedRes_LookupKeyIndexed((CResLookup*)entry, index);
             *outValue = v;
             if (v != 0) {
                 *outEntry = entry;

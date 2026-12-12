@@ -62,67 +62,67 @@ const u8 sPassiveSkillCharRows[0x40] = {
 // Skill-info sub-struct copier / second-layout init (defined later in this
 // TU). C linkage so the call relocs from CPassiveSkillInfo_init are the plain retail
 // names.
-extern "C" void CPassiveSkillLayoutInit_init(UI_PassiveSkillInit* self);
+extern "C" void CPassiveSkillLayoutInit_init(UI_PassiveSkillInit* obj);
 
 // Skill-info update for the embedded CPassiveSkillInfo.
-void CPassiveSkillInfo_toggleNamePanes(UI::CPassiveSkillInfo* self);
+void CPassiveSkillInfo_toggleNamePanes(UI::CPassiveSkillInfo* obj);
 
 // Line update tail (defined later in this TU). C linkage so the call relocs from
 // CPassiveSkillLine_enterState14 / CPassiveSkillLine_stepState14 are the plain retail
 // name.
-extern "C" void CPassiveSkillLine_updateLearnGrid(UI::CPassiveSkillLine* self);
+extern "C" void CPassiveSkillLine_updateLearnGrid(UI::CPassiveSkillLine* obj);
 
 // State-0xB line step (defined later in this TU). C linkage so the call reloc
 // from CPassiveSkillLine_stepStateB is the plain retail name.
-void CPassiveSkillLine_enterStateB(UI::CPassiveSkillLine* self);
+void CPassiveSkillLine_enterStateB(UI::CPassiveSkillLine* obj);
 
 // Cursor step helper (defined later in this TU).
-void CPassiveSkillCur_finishOpenAnim(UI::CPassiveSkillCur* self);
-extern "C" void CPassiveSkillCur_stepAnim(UI::CPassiveSkillCur* self);
+void CPassiveSkillCur_finishOpenAnim(UI::CPassiveSkillCur* obj);
+extern "C" void CPassiveSkillCur_stepAnim(UI::CPassiveSkillCur* obj);
 
 void CPassiveSkillLine_decCharIdx(UI::CPassiveSkillLine* line);
-void CPassiveSkillLine_cursorUp(UI::CPassiveSkillLine* self);
+void CPassiveSkillLine_cursorUp(UI::CPassiveSkillLine* obj);
 void CPassiveSkillLine_cursorLeft(UI::CPassiveSkillLine* line);
 void CPassiveSkillLine_closeDispatch(UI::CPassiveSkillLine* line);
-void CPassiveSkillLine_handleInput(UI::CPassiveSkillLine* self);
-void CPassiveSkillLine_confirmAcquire(void* self);
+void CPassiveSkillLine_handleInput(UI::CPassiveSkillLine* obj);
+void CPassiveSkillLine_confirmAcquire(void* obj);
 
 // State-step helpers defined later in this TU. C linkage so the call relocs
 // are the plain retail names (CPassiveSkillLine_enterState8 / CPassiveSkillLine_enterState3 / CPassiveSkillLine_updateSkillTabs).
 // CPassiveSkillRegion_syncSlotPanes is a plain global (MWCC does not mangle global-scope names).
-void CPassiveSkillLine_enterState8(UI::CPassiveSkillLine* self);
-void CPassiveSkillLine_enterState3(UI::CPassiveSkillLine* self);
-void CPassiveSkillLine_updateSkillTabs(UI::CPassiveSkillLine* self);
-void CPassiveSkillRegion_syncSlotPanes(UI::CPassiveSkillCur* self, u8 arg);
+void CPassiveSkillLine_enterState8(UI::CPassiveSkillLine* obj);
+void CPassiveSkillLine_enterState3(UI::CPassiveSkillLine* obj);
+void CPassiveSkillLine_updateSkillTabs(UI::CPassiveSkillLine* obj);
+void CPassiveSkillRegion_syncSlotPanes(UI::CPassiveSkillCur* obj, u8 arg);
 
 // Cursor/skill-info step forward declarations (defined later in this TU).
-extern "C" void CPassiveSkillCur_stepToState2(UI::CPassiveSkillInfo* self);
-extern "C" void CPassiveSkillCur_stepToState3(UI::CPassiveSkillInfo* self);
-extern "C" void CPassiveSkillCur_stepToState5(UI::CPassiveSkillInfo* self);
-extern "C" void CPassiveSkillCur_stepToState0(UI::CPassiveSkillInfo* self);
-extern "C" void CPassiveSkillInfo_stepToState3(UI::CPassiveSkillInfo* self);
-extern "C" void CPassiveSkillInfo_stepToState3Alt(UI::CPassiveSkillInfo* self);
+extern "C" void CPassiveSkillCur_stepToState2(UI::CPassiveSkillInfo* obj);
+extern "C" void CPassiveSkillCur_stepToState3(UI::CPassiveSkillInfo* obj);
+extern "C" void CPassiveSkillCur_stepToState5(UI::CPassiveSkillInfo* obj);
+extern "C" void CPassiveSkillCur_stepToState0(UI::CPassiveSkillInfo* obj);
+extern "C" void CPassiveSkillInfo_stepToState3(UI::CPassiveSkillInfo* obj);
+extern "C" void CPassiveSkillInfo_stepToState3Alt(UI::CPassiveSkillInfo* obj);
 extern "C" void CPassiveSkillInit_step(UI_PassiveSkillInit* init);
 // Cursor/skill-menu step helpers called by the menu-close targets below. C linkage so
 // the call relocs are the plain retail names; the plain-C++ definitions later in this
 // TU inherit the linkage.
-extern "C" void CPassiveSkillCur_bindAnim1(UI::CPassiveSkillInfo* self);
-extern "C" void CPassiveSkillLine_enterState4(UI::CPassiveSkillLine* self);
-extern "C" void CPassiveSkillLine_enterState9(UI::CPassiveSkillLine* self);
-extern "C" void CPassiveSkillLine_enterState14(UI::CPassiveSkillLine* self);
-extern "C" void CPassiveSkillLine_refreshNameTex(UI::CPassiveSkillLine* self);
-extern "C" void CPassiveSkillLine_updateStatePanes(UI::CPassiveSkillLine* self);
-extern "C" void CPassiveSkillLine_refreshGridPositions(UI::CPassiveSkillLine* self);
-extern "C" void CPassiveSkillLine_refreshGridAlpha(UI::CPassiveSkillLine* self);
+extern "C" void CPassiveSkillCur_bindAnim1(UI::CPassiveSkillInfo* obj);
+extern "C" void CPassiveSkillLine_enterState4(UI::CPassiveSkillLine* obj);
+extern "C" void CPassiveSkillLine_enterState9(UI::CPassiveSkillLine* obj);
+extern "C" void CPassiveSkillLine_enterState14(UI::CPassiveSkillLine* obj);
+extern "C" void CPassiveSkillLine_refreshNameTex(UI::CPassiveSkillLine* obj);
+extern "C" void CPassiveSkillLine_updateStatePanes(UI::CPassiveSkillLine* obj);
+extern "C" void CPassiveSkillLine_refreshGridPositions(UI::CPassiveSkillLine* obj);
+extern "C" void CPassiveSkillLine_refreshGridAlpha(UI::CPassiveSkillLine* obj);
 
 // +0x28 sub-object updates (learned-close / enter-state-A / syswin advance).
 void CPassiveSkillLine_learnedClose(UI::CPassiveSkillLine* line);
-extern "C" void CPassiveSkillLine_enterStateA(UI::CPassiveSkillLine* self);
-void CPassiveSkillLine_syswinAdvance(UI::CPassiveSkillLine* self);
+extern "C" void CPassiveSkillLine_enterStateA(UI::CPassiveSkillLine* obj);
+void CPassiveSkillLine_syswinAdvance(UI::CPassiveSkillLine* obj);
 // C linkage so the call reloc is the plain retail name.
-void CPassiveSkillLine_refreshLearnGrid(UI::CPassiveSkillLine* self);
-void CPassiveSkill_markClosing(UI::CPassiveSkill* self);
-void CPassiveSkill_markClosed(UI::CPassiveSkill* self);
+void CPassiveSkillLine_refreshLearnGrid(UI::CPassiveSkillLine* obj);
+void CPassiveSkill_markClosing(UI::CPassiveSkill* obj);
+void CPassiveSkill_markClosed(UI::CPassiveSkill* obj);
 
 
 
@@ -137,61 +137,61 @@ UI::CPassiveSkillCur::~CPassiveSkillCur() {}
 // Cursor layout init: create the layout from the shared arc resource accessor, bind
 // the two animation transforms, then start with the second transform disabled and the
 // first enabled before animating once.
-void CPassiveSkillCur_initLayout(UI::CPassiveSkillCur* self) {
-    buildLayout(&self->mpLayout, self->mArcResAcc, "mf00_reg00_curs05.brlyt");
-    bindLayoutAnimTransform(self->mpLayout, &self->mpAnimTrans0, self->mArcResAcc, "mf00_reg00_curs05_roop.brlan");
-    bindLayoutAnimTransform(self->mpLayout, &self->mpAnimTrans1, self->mArcResAcc, "mf00_reg00_curs05_on.brlan");
-    self->mpLayout->SetAnimationEnable(self->mpAnimTrans1, 0);
-    self->mpLayout->SetAnimationEnable(self->mpAnimTrans0, 1);
-    self->mpLayout->Animate(0);
+void CPassiveSkillCur_initLayout(UI::CPassiveSkillCur* obj) {
+    buildLayout(&obj->mpLayout, obj->mArcResAcc, "mf00_reg00_curs05.brlyt");
+    bindLayoutAnimTransform(obj->mpLayout, &obj->mpAnimTrans0, obj->mArcResAcc, "mf00_reg00_curs05_roop.brlan");
+    bindLayoutAnimTransform(obj->mpLayout, &obj->mpAnimTrans1, obj->mArcResAcc, "mf00_reg00_curs05_on.brlan");
+    obj->mpLayout->SetAnimationEnable(obj->mpAnimTrans1, 0);
+    obj->mpLayout->SetAnimationEnable(obj->mpAnimTrans0, 1);
+    obj->mpLayout->Animate(0);
 }
 // Cursor animation step: skip when no layout; dispatch on mActive as a real switch
 // (retail lowers the two-case byte test to a cmpi/beq compare chain; sequential ifs
 // produce inverted bne-over bodies).
-void CPassiveSkillCur_stepAnim(UI::CPassiveSkillCur* self) {
-    if (self->mpLayout == 0) {
+void CPassiveSkillCur_stepAnim(UI::CPassiveSkillCur* obj) {
+    if (obj->mpLayout == 0) {
         return;
     }
-    switch (self->mActive) {
+    switch (obj->mActive) {
     case 0:
-        advanceAnimTransform(self->mpAnimTrans0, 1.0f);
+        advanceAnimTransform(obj->mpAnimTrans0, 1.0f);
         break;
     case 1:
-        CPassiveSkillCur_finishOpenAnim(self);
+        CPassiveSkillCur_finishOpenAnim(obj);
         break;
     }
-    self->mpLayout->Animate(0);
+    obj->mpLayout->Animate(0);
 }
 // Release the cursor's primary layout: drop it through the layout vtable's delete slot
 // (index 0 at vtable+0x8 with flag 1) and null the pointer.
-void CPassiveSkillCur_releaseLayout(UI::CPassiveSkillCur* self) {
-    if (self->mpLayout != 0) {
-        delete self->mpLayout;
-        self->mpLayout = 0;
+void CPassiveSkillCur_releaseLayout(UI::CPassiveSkillCur* obj) {
+    if (obj->mpLayout != 0) {
+        delete obj->mpLayout;
+        obj->mpLayout = 0;
     }
 }
 
 // Pane/region helper (retail CPassiveSkillRegion_syncSlotPanes): for each of the two
 // pane names ("nul_curs00" / "nul_curs01"), look the pane up in the
 // region layout's root pane and show it only when arg matches the slot index.
-void CPassiveSkillRegion_syncSlotPanes(UI::CPassiveSkillCur* self, u8 arg) {
+void CPassiveSkillRegion_syncSlotPanes(UI::CPassiveSkillCur* obj, u8 arg) {
     const char* names[2] = {"nul_curs00", "nul_curs01"};
     for (u8 i = 0; i < 2; i++) {
         nw4r::lyt::Pane* pane =
-            self->mpLayout->GetRootPane()->FindPaneByName(names[i], true);
+            obj->mpLayout->GetRootPane()->FindPaneByName(names[i], true);
         setPaneVisible(pane, i == arg);
     }
 }
 // Cursor step helper (retail CPassiveSkillCur_finishOpenAnim): frame check succeeds,
 // deactivate/hide the cursor, swap the enabled transform back to mpAnimTrans0 and
 // rewind its frame.
-void CPassiveSkillCur_finishOpenAnim(UI::CPassiveSkillCur* self) {
-    if (advanceAnimTransform(self->mpAnimTrans1, 1.0f) != 0) {
-        self->mActive = 0;
-        self->mVisible = 1;
-        self->mpLayout->SetAnimationEnable(self->mpAnimTrans1, 0);
-        self->mpLayout->SetAnimationEnable(self->mpAnimTrans0, 1);
-        self->mpAnimTrans0->SetFrame(lbl_eu_80668904);
+void CPassiveSkillCur_finishOpenAnim(UI::CPassiveSkillCur* obj) {
+    if (advanceAnimTransform(obj->mpAnimTrans1, 1.0f) != 0) {
+        obj->mActive = 0;
+        obj->mVisible = 1;
+        obj->mpLayout->SetAnimationEnable(obj->mpAnimTrans1, 0);
+        obj->mpLayout->SetAnimationEnable(obj->mpAnimTrans0, 1);
+        obj->mpAnimTrans0->SetFrame(lbl_eu_80668904);
     }
 }
 // Init a 0x1C-byte structure: caller pointer at +0x0, zeroed words, byte flags with
@@ -203,29 +203,29 @@ UI_PassiveSkillInit::UI_PassiveSkillInit(nw4r::lyt::ArcResourceAccessor* accesso
 // from the accessor, bind the two animation transforms (second disabled, first
 // enabled), animate once, then find the three panes (hiding the first) and store the
 // other two finders at +0x10/+0x14.
-void CPassiveSkillLayoutInit_init(UI_PassiveSkillInit* self) {
-    buildLayout(&self->field_4, self->mArcResAcc, "mf00_reg00_curs01.brlyt");
-    bindLayoutAnimTransform(self->field_4, &self->field_8, self->mArcResAcc, "mf00_reg00_curs01_roop.brlan");
-    bindLayoutAnimTransform(self->field_4, &self->field_C, self->mArcResAcc, "mf00_reg00_curs01_on.brlan");
-    self->field_4->SetAnimationEnable(self->field_C, 0);
-    self->field_4->SetAnimationEnable(self->field_8, 1);
-    self->field_4->Animate(0);
+void CPassiveSkillLayoutInit_init(UI_PassiveSkillInit* obj) {
+    buildLayout(&obj->field_4, obj->mArcResAcc, "mf00_reg00_curs01.brlyt");
+    bindLayoutAnimTransform(obj->field_4, &obj->field_8, obj->mArcResAcc, "mf00_reg00_curs01_roop.brlan");
+    bindLayoutAnimTransform(obj->field_4, &obj->field_C, obj->mArcResAcc, "mf00_reg00_curs01_on.brlan");
+    obj->field_4->SetAnimationEnable(obj->field_C, 0);
+    obj->field_4->SetAnimationEnable(obj->field_8, 1);
+    obj->field_4->Animate(0);
     nw4r::lyt::Pane* pane0 =
-        self->field_4->GetRootPane()->FindPaneByName("nul_00", true);
+        obj->field_4->GetRootPane()->FindPaneByName("nul_00", true);
     setPaneVisible(pane0, 0);
-    self->field_10 =
-        self->field_4->GetRootPane()->FindPaneByName("pic_arrow01_l01", true);
-    self->field_14 =
-        self->field_4->GetRootPane()->FindPaneByName("pic_arrow01_r01", true);
-    setPaneVisible(self->field_10, 0);
-    setPaneVisible(self->field_14, 0);
+    obj->field_10 =
+        obj->field_4->GetRootPane()->FindPaneByName("pic_arrow01_l01", true);
+    obj->field_14 =
+        obj->field_4->GetRootPane()->FindPaneByName("pic_arrow01_r01", true);
+    setPaneVisible(obj->field_10, 0);
+    setPaneVisible(obj->field_14, 0);
 }
 // Release the layout pointer at +0x4 of the second-layout holder (aliases
 // CPassiveSkillCur.field_24 when called on the +0x20 region).
-void CPassiveSkillLayoutRef_release(UI_PassiveSkillInit* self) {
-    if (self->field_4 != 0) {
-        delete self->field_4;
-        self->field_4 = 0;
+void CPassiveSkillLayoutRef_release(UI_PassiveSkillInit* obj) {
+    if (obj->field_4 != 0) {
+        delete obj->field_4;
+        obj->field_4 = 0;
     }
 }
 
@@ -249,31 +249,31 @@ void CPassiveSkillInit_step(UI_PassiveSkillInit* init) {
 
 // Animation trigger: when the init flag is 1, rewind the anim transform, mark the
 // sub-state active and show the skill pane.
-void CPassiveSkillInit_triggerPane14(UI_PassiveSkillInit* self) {
+void CPassiveSkillInit_triggerPane14(UI_PassiveSkillInit* obj) {
     // Animation trigger: when the init flag is 1, rewind the anim transform,
     // mark the sub-state active and show the skill pane.
-    if (self->field_1B == 1) {
-        self->field_C->SetFrame(lbl_eu_80668904);
-        self->field_1A = 1;
-        setPaneVisible(self->field_14, 1);
+    if (obj->field_1B == 1) {
+        obj->field_C->SetFrame(lbl_eu_80668904);
+        obj->field_1A = 1;
+        setPaneVisible(obj->field_14, 1);
     } else {
-        self->field_19 = 0;
-        self->field_1A = 1;
-        setPaneVisible(self->field_14, 0);
+        obj->field_19 = 0;
+        obj->field_1A = 1;
+        setPaneVisible(obj->field_14, 0);
     }
 }
 
 // Same trigger as CPassiveSkillInit_triggerPane14 but drives the other pane (+0x10).
-void CPassiveSkillInit_triggerPane10(UI_PassiveSkillInit* self) {
+void CPassiveSkillInit_triggerPane10(UI_PassiveSkillInit* obj) {
     // Same trigger as CPassiveSkillInit_triggerPane14 but drives the other pane (+0x10).
-    if (self->field_1B == 1) {
-        self->field_C->SetFrame(lbl_eu_80668904);
-        self->field_1A = 0;
-        setPaneVisible(self->field_10, 1);
+    if (obj->field_1B == 1) {
+        obj->field_C->SetFrame(lbl_eu_80668904);
+        obj->field_1A = 0;
+        setPaneVisible(obj->field_10, 1);
     } else {
-        self->field_19 = 0;
-        self->field_1A = 0;
-        setPaneVisible(self->field_10, 0);
+        obj->field_19 = 0;
+        obj->field_1A = 0;
+        setPaneVisible(obj->field_10, 0);
     }
 }
 
@@ -281,19 +281,19 @@ void CPassiveSkillInit_triggerPane10(UI_PassiveSkillInit* self) {
 // flag is clear, run the frame-check on the +0x8 anim transform (result
 // discarded), then disable the +0x8 transform, enable and rewind the +0xC one,
 // set the mode byte, and show the +0x14/+0x10 pane depending on the +0x1A flag.
-void CPassiveSkillInit_stepMode0(UI_PassiveSkillInit* self) {
-    advanceAnimTransform(self->field_8, 1.0f);
-    if (self->field_19 != 0) {
+void CPassiveSkillInit_stepMode0(UI_PassiveSkillInit* obj) {
+    advanceAnimTransform(obj->field_8, 1.0f);
+    if (obj->field_19 != 0) {
         return;
     }
-    self->field_4->SetAnimationEnable(self->field_8, 0);
-    self->field_4->SetAnimationEnable(self->field_C, 1);
-    self->field_C->SetFrame(lbl_eu_80668904);
-    self->field_1B = 1;
-    if (self->field_1A != 0) {
-        setPaneVisible(self->field_14, 1);
+    obj->field_4->SetAnimationEnable(obj->field_8, 0);
+    obj->field_4->SetAnimationEnable(obj->field_C, 1);
+    obj->field_C->SetFrame(lbl_eu_80668904);
+    obj->field_1B = 1;
+    if (obj->field_1A != 0) {
+        setPaneVisible(obj->field_14, 1);
     } else {
-        setPaneVisible(self->field_10, 1);
+        setPaneVisible(obj->field_10, 1);
     }
 }
 
@@ -301,15 +301,15 @@ void CPassiveSkillInit_stepMode0(UI_PassiveSkillInit* self) {
 // transform's frame check succeeds, disable it, enable and rewind the +0x8
 // transform, clear the mode byte, set the active flag, then hide the
 // +0x10/+0x14 panes.
-void CPassiveSkillInit_stepMode1(UI_PassiveSkillInit* self) {
-    if (advanceAnimTransform(self->field_C, 1.0f) != 0) {
-        self->field_4->SetAnimationEnable(self->field_C, 0);
-        self->field_4->SetAnimationEnable(self->field_8, 1);
-        self->field_8->SetFrame(lbl_eu_80668904);
-        self->field_1B = 0;
-        self->field_19 = 1;
-        setPaneVisible(self->field_10, 0);
-        setPaneVisible(self->field_14, 0);
+void CPassiveSkillInit_stepMode1(UI_PassiveSkillInit* obj) {
+    if (advanceAnimTransform(obj->field_C, 1.0f) != 0) {
+        obj->field_4->SetAnimationEnable(obj->field_C, 0);
+        obj->field_4->SetAnimationEnable(obj->field_8, 1);
+        obj->field_8->SetFrame(lbl_eu_80668904);
+        obj->field_1B = 0;
+        obj->field_19 = 1;
+        setPaneVisible(obj->field_10, 0);
+        setPaneVisible(obj->field_14, 0);
     }
 }
 
@@ -333,47 +333,47 @@ __declspec(noinline) UI::CPassiveSkillInfo::~CPassiveSkillInfo() {}  // noinline
 // then set the skill-name pane flag and text, attach the character name texture and
 // size its pane from the texture dimensions, and hide the party-count panes when the
 // party has at most one member.
-void CPassiveSkillInfo_init(UI::CPassiveSkillInfo* self) {
-    buildLayout(&self->mpLayout,
-                  self->mArcResAcc,
+void CPassiveSkillInfo_init(UI::CPassiveSkillInfo* obj) {
+    buildLayout(&obj->mpLayout,
+                  obj->mArcResAcc,
                   "mf20_skl02_inf.brlyt");
-    bindLayoutAnimTransform(self->mpLayout,
-                  &self->mpAnimTrans0,
-                  self->mArcResAcc,
+    bindLayoutAnimTransform(obj->mpLayout,
+                  &obj->mpAnimTrans0,
+                  obj->mArcResAcc,
                   "mf20_skl02_inf_in.brlan");
-    bindLayoutAnimTransform(self->mpLayout,
-                  &self->mpAnimTrans1,
-                  self->mArcResAcc,
+    bindLayoutAnimTransform(obj->mpLayout,
+                  &obj->mpAnimTrans1,
+                  obj->mArcResAcc,
                   "mf20_skl02_inf_info_in.brlan");
-    bindLayoutAnimTransform(self->mpLayout, &self->mpAnimTrans2,
-                  self->mArcResAcc,
+    bindLayoutAnimTransform(obj->mpLayout, &obj->mpAnimTrans2,
+                  obj->mArcResAcc,
                   "mf20_skl02_inf_change.brlan");
     // Bind the font handle into the layout's root pane.
-    nw4r::lyt::Pane* rootPane = self->mpLayout->GetRootPane();
-    IDeviceFontInfo* font = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, self->mpLayout));
+    nw4r::lyt::Pane* rootPane = obj->mpLayout->GetRootPane();
+    IDeviceFontInfo* font = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, obj->mpLayout));
     ApplyFontToTxtPanes(rootPane, font->getFont());
     u32 textVal = (u32)CUICfManager_getPackedFont9C();
     if (textVal != 0) {
-        setLayoutTextBoxFont(self->mpLayout, "txt_value01", textVal);
-        setLayoutTextBoxFont(self->mpLayout, "txt_value02", textVal);
-        setLayoutTextBoxFont(self->mpLayout, "txt_value02_01", textVal);
-        setLayoutTextBoxFont(self->mpLayout, "txt_value03", textVal);
-        setLayoutTextBoxFont(self->mpLayout, "txt_value04", textVal);
-        setLayoutTextBoxFont(self->mpLayout, "txt_value05", textVal);
+        setLayoutTextBoxFont(obj->mpLayout, "txt_value01", textVal);
+        setLayoutTextBoxFont(obj->mpLayout, "txt_value02", textVal);
+        setLayoutTextBoxFont(obj->mpLayout, "txt_value02_01", textVal);
+        setLayoutTextBoxFont(obj->mpLayout, "txt_value03", textVal);
+        setLayoutTextBoxFont(obj->mpLayout, "txt_value04", textVal);
+        setLayoutTextBoxFont(obj->mpLayout, "txt_value05", textVal);
     }
-    self->mpLayout->SetAnimationEnable(
-        reinterpret_cast<nw4r::lyt::AnimTransform*>(self->mpAnimTrans1), 0);
-    self->mpLayout->SetAnimationEnable(self->mpAnimTrans2, 0);
-    self->mpLayout->SetAnimationEnable(
-        reinterpret_cast<nw4r::lyt::AnimTransform*>(self->mpAnimTrans0), 1);
-    self->mpLayout->Animate(0);
-    self->mpLayout->UnbindAllAnimation();
-    LayoutSetTextBoxFmtValue(self->mpLayout, "txt_exp06",
+    obj->mpLayout->SetAnimationEnable(
+        reinterpret_cast<nw4r::lyt::AnimTransform*>(obj->mpAnimTrans1), 0);
+    obj->mpLayout->SetAnimationEnable(obj->mpAnimTrans2, 0);
+    obj->mpLayout->SetAnimationEnable(
+        reinterpret_cast<nw4r::lyt::AnimTransform*>(obj->mpAnimTrans0), 1);
+    obj->mpLayout->Animate(0);
+    obj->mpLayout->UnbindAllAnimation();
+    LayoutSetTextBoxFmtValue(obj->mpLayout, "txt_exp06",
                   "", 0);
-    LayoutSetTextBoxFmtValue(self->mpLayout, "txt_exp07",
+    LayoutSetTextBoxFmtValue(obj->mpLayout, "txt_exp07",
                   "", 0);
-    self->mInit = UI_PassiveSkillInit(self->mArcResAcc);
-    CPassiveSkillLayoutInit_init(&self->mInit);
+    obj->mInit = UI_PassiveSkillInit(obj->mArcResAcc);
+    CPassiveSkillLayoutInit_init(&obj->mInit);
     bool flag = false;
     u32 isZero = (CtrlRemote_TouchBitByArg(0x3372) == 0);
     if (isZero) {
@@ -387,11 +387,11 @@ void CPassiveSkillInfo_init(UI::CPassiveSkillInfo* self) {
             flag = true;
         }
     }
-    nw4r::lyt::Pane* pane = self->mpLayout->GetRootPane()->FindPaneByName(
+    nw4r::lyt::Pane* pane = obj->mpLayout->GetRootPane()->FindPaneByName(
         "nul_sort", true);
     setPaneVisible(pane, flag);
     char* text = BdatTouchStringCell("MNU_kyeassign", "help", 0x87);
-    LayoutSetTextBoxFmtValue(self->mpLayout, "txt_soat01", text, 0);
+    LayoutSetTextBoxFmtValue(obj->mpLayout, "txt_soat01", text, 0);
     const char* sel = cf::CfGameManager::isClassicController(-1) != 0
                           ? "fileID_2"
                           : "fileID_1";
@@ -399,7 +399,7 @@ void CPassiveSkillInfo_init(UI::CPassiveSkillInfo* self) {
     char* texName = MakeTplNameSysFile(msgId);
     TPLPalette* res = (TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(0x74696d67, texName, 0);
     if (res != 0) {
-        PaneSetTexPaletteByName(self->mpLayout, "pic_soatbtn", res);
+        PaneSetTexPaletteByName(obj->mpLayout, "pic_soatbtn", res);
         // Hoist the texture dimension reads ahead of the pane lookup so they
         // stay in the saved registers across the virtual call (retail keeps
         // c2 in r29 / c0 in r30 during the FindPaneByName dispatch).
@@ -407,7 +407,7 @@ void CPassiveSkillInfo_init(UI::CPassiveSkillInfo* self) {
             reinterpret_cast<CPSkillTexRes*>(res)->chain->pCoords;
         u16 c2 = coords->c2;
         u16 c0 = coords->c0;
-        nw4r::lyt::Pane* pane2 = self->mpLayout->GetRootPane()->FindPaneByName(
+        nw4r::lyt::Pane* pane2 = obj->mpLayout->GetRootPane()->FindPaneByName(
             "pic_soatbtn", true);
         if (pane2 != 0) {
             nw4r::lyt::Size out(c2, c0);
@@ -415,10 +415,10 @@ void CPassiveSkillInfo_init(UI::CPassiveSkillInfo* self) {
         }
     }
     if ((u8)code80135FDC_getByte_64077() <= 1) {
-        nw4r::lyt::Pane* paneA = self->mpLayout->GetRootPane()->FindPaneByName(
+        nw4r::lyt::Pane* paneA = obj->mpLayout->GetRootPane()->FindPaneByName(
             "pic_pcbs01", true);
         setPaneVisible(paneA, 0);
-        nw4r::lyt::Pane* paneB = self->mpLayout->GetRootPane()->FindPaneByName(
+        nw4r::lyt::Pane* paneB = obj->mpLayout->GetRootPane()->FindPaneByName(
             "pic_pcbs02", true);
         setPaneVisible(paneB, 0);
     }
@@ -461,66 +461,66 @@ void CPassiveSkillCur_dispatch(UI::CPassiveSkillInfo* info) {
 // anything when the main layout at +0x8 is null; otherwise draw it, then require both
 // gate flags (+0x1B and +0x38) via separate early returns before drawing the +0x24
 // second layout.
-void CPassiveSkillInfo_draw(UI::CPassiveSkillInfo* self, nw4r::lyt::DrawInfo* drawInfo) {
-    if (self->mpLayout == 0) {
+void CPassiveSkillInfo_draw(UI::CPassiveSkillInfo* obj, nw4r::lyt::DrawInfo* drawInfo) {
+    if (obj->mpLayout == 0) {
         return;
     }
-    drawLayout(self->mpLayout, drawInfo, 0, 1);
-    if (self->field_1B == 0) {
+    drawLayout(obj->mpLayout, drawInfo, 0, 1);
+    if (obj->field_1B == 0) {
         return;
     }
-    if (self->mInit.field_18 == 0) {
+    if (obj->mInit.field_18 == 0) {
         return;
     }
-    drawLayout(self->mInit.field_4, drawInfo, 0, 1);
+    drawLayout(obj->mInit.field_4, drawInfo, 0, 1);
 }
 
 // Release both cursor layouts: drop the primary layout at +0x8 through its vtable
 // delete slot, then release the second-layout holder at +0x20 via the +0x4 release
 // helper (CPassiveSkillLayoutRef_release).
-void CPassiveSkillCur_releaseBoth(UI::CPassiveSkillInfo* self) {
-    if (self->mpLayout != 0) {
-        delete self->mpLayout;
-        self->mpLayout = 0;
+void CPassiveSkillCur_releaseBoth(UI::CPassiveSkillInfo* obj) {
+    if (obj->mpLayout != 0) {
+        delete obj->mpLayout;
+        obj->mpLayout = 0;
     }
-    CPassiveSkillLayoutRef_release(&self->mInit);
+    CPassiveSkillLayoutRef_release(&obj->mInit);
 }
 
 // Cursor step: set the state byte to 1, clear the +0x19/+0x1A flags, then
 // bind and enable the +0xC animation transform on the layout at +0x8.
-void CPassiveSkillCur_bindAnim0(UI::CPassiveSkillInfo* self) {
-    self->mState = 1;
-    self->field_19 = 0;
-    self->field_1A = 0;
-    self->mpLayout->BindAnimation(self->mpAnimTrans0);
-    self->mpLayout->SetAnimationEnable(self->mpAnimTrans0, 1);
+void CPassiveSkillCur_bindAnim0(UI::CPassiveSkillInfo* obj) {
+    obj->mState = 1;
+    obj->field_19 = 0;
+    obj->field_1A = 0;
+    obj->mpLayout->BindAnimation(obj->mpAnimTrans0);
+    obj->mpLayout->SetAnimationEnable(obj->mpAnimTrans0, 1);
 }
 
 // Cursor step: same as CPassiveSkillCur_bindAnim0 but with state 4 and the +0x10
 // animation transform.
-void CPassiveSkillCur_bindAnim1(UI::CPassiveSkillInfo* self) {
-    self->mState = 4;
-    self->field_19 = 0;
-    self->field_1A = 0;
-    self->mpLayout->BindAnimation(self->mpAnimTrans1);
-    self->mpLayout->SetAnimationEnable(self->mpAnimTrans1, 1);
+void CPassiveSkillCur_bindAnim1(UI::CPassiveSkillInfo* obj) {
+    obj->mState = 4;
+    obj->field_19 = 0;
+    obj->field_1A = 0;
+    obj->mpLayout->BindAnimation(obj->mpAnimTrans1);
+    obj->mpLayout->SetAnimationEnable(obj->mpAnimTrans1, 1);
 }
 
 // Cursor step: set the state byte to 6, clear the +0x19 flag, then bind and enable the
 // +0x14 animation transform on the layout at +0x8.
-void CPassiveSkillStep_bindState6(UI::CPassiveSkillInfo* self) {
-    self->mState = 6;
-    self->field_19 = 0;
-    self->mpLayout->BindAnimation(self->mpAnimTrans2);
-    self->mpLayout->SetAnimationEnable(self->mpAnimTrans2, 1);
+void CPassiveSkillStep_bindState6(UI::CPassiveSkillInfo* obj) {
+    obj->mState = 6;
+    obj->field_19 = 0;
+    obj->mpLayout->BindAnimation(obj->mpAnimTrans2);
+    obj->mpLayout->SetAnimationEnable(obj->mpAnimTrans2, 1);
 }
 
 // Cursor step: same as CPassiveSkillStep_bindState6 but with state 7.
-void CPassiveSkillStep_bindState7(UI::CPassiveSkillInfo* self) {
-    self->mState = 7;
-    self->field_19 = 0;
-    self->mpLayout->BindAnimation(self->mpAnimTrans2);
-    self->mpLayout->SetAnimationEnable(self->mpAnimTrans2, 1);
+void CPassiveSkillStep_bindState7(UI::CPassiveSkillInfo* obj) {
+    obj->mState = 7;
+    obj->field_19 = 0;
+    obj->mpLayout->BindAnimation(obj->mpAnimTrans2);
+    obj->mpLayout->SetAnimationEnable(obj->mpAnimTrans2, 1);
 }
 
 // Set the skill-name textures for the embedded info object's two slots: look up the
@@ -550,16 +550,16 @@ void CPassiveSkillInfo_setNameTex(UI::CPassiveSkillInfo* info, u8 id1, u8 id2) {
 
 // Forward declarations for the skill-pane setters called by CPassiveSkillLine_refreshSkillCell
 // (defined later in this TU).
-void CPassiveSkillLine_refreshSP(UI::CPassiveSkillLine* self, int id);
-void CPassiveSkillLine_setCellMessage(UI::CPassiveSkillLine* self, int charId, int row, int slot);
-void CPassiveSkill_linearizeGridSlot(UI::CPassiveSkillLine* self, u8 row, u8 col, u8 slot);
-extern "C" void CPassiveSkillLine_setSlotNamePanes(UI::CPassiveSkillLine* self, u8 index);
+void CPassiveSkillLine_refreshSP(UI::CPassiveSkillLine* obj, int id);
+void CPassiveSkillLine_setCellMessage(UI::CPassiveSkillLine* obj, int charId, int row, int slot);
+void CPassiveSkill_linearizeGridSlot(UI::CPassiveSkillLine* obj, u8 row, u8 col, u8 slot);
+extern "C" void CPassiveSkillLine_setSlotNamePanes(UI::CPassiveSkillLine* obj, u8 index);
 
 // Skill-menu selection state handler (retail CPassiveSkillLine_refreshSkillCell): dispatch on the
 // menu state byte to refresh the name/desc/cost/icon panes for a selected
 // skill-grid cell. Each state uses a different BDAT table set and ends with
 // the shared summary refresh (CPassiveSkillLine_refreshSP + a grid-slot setter).
-void CPassiveSkillLine_refreshSkillCell(UI::CPassiveSkillLine* self, int state, int id,
+void CPassiveSkillLine_refreshSkillCell(UI::CPassiveSkillLine* obj, int state, int id,
                               int row, int col, int spId) {
     char buf3[0x20];  // slot-name buffer (sp+0x68)
     char buf2[0x20];  // slot-name buffer (sp+0x48)
@@ -569,15 +569,15 @@ void CPassiveSkillLine_refreshSkillCell(UI::CPassiveSkillLine* self, int state, 
     case 0: {
         u8 idx = (u8)(row + (id - 1) * 5 + 1);
         char* text = BdatGetPtrDirect(gpPassiveSkillCharBdat, "name", idx);
-        LayoutSetTextBoxFmtValue(self->field_8, "txt_nm01", text, 0);
+        LayoutSetTextBoxFmtValue(obj->field_8, "txt_nm01", text, 0);
         text = BdatGetPtrDirect(gpPassiveSkillCharBdat, "help", idx);
-        LayoutSetTextBoxFmtValue(self->field_8, "txt_exp01", text, 0);
+        LayoutSetTextBoxFmtValue(obj->field_8, "txt_exp01", text, 0);
         text = BdatTouchStringCell("MNU_passive", "name", 0x15);
-        LayoutSetTextBoxFmtValue(self->field_8, "txt_exp02", text, 0);
-        LayoutSetTextBoxFmtValue(self->field_8, "txt_value03", "", 0);
+        LayoutSetTextBoxFmtValue(obj->field_8, "txt_exp02", text, 0);
+        LayoutSetTextBoxFmtValue(obj->field_8, "txt_value03", "", 0);
         u8 v1 = BdatGetU8Direct((const void*)gpPassiveSkillValueBdat, "skill", idx);
         text = BdatGetPtrDirect(gpPassiveSkillEffectBdat, "name", (u8)v1);
-        LayoutSetTextBoxFmtValue(self->field_8, "txt_exp03", text, 0);
+        LayoutSetTextBoxFmtValue(obj->field_8, "txt_exp03", text, 0);
         u8 v2 = BdatGetU8Direct((const void*)gpPassiveSkillEffectBdat, "val_type", (u8)v1);
         UI::CPSkillRecord* rec = reinterpret_cast<UI::CPSkillRecord*>(
             (u8*)CtrlObjectParam_GetCharEntry(id) + row * 0xc4 + 0x3534);
@@ -589,17 +589,17 @@ void CPassiveSkillLine_refreshSkillCell(UI::CPassiveSkillLine* self, int state, 
                 if (v3 != 0 && rec->slots[i].word != 0xe && rec->slots[i].word != 0x4b &&
                     rec->slots[i].word != 0xa5 && rec->slots[i].word != 0xc8) {
                     char* t12 = BdatTouchStringCell("MNU_passive", "name", 0x12);
-                    LayoutSetTextBoxFmtValue(self->field_8, "txt_exp04", t12, 0);
+                    LayoutSetTextBoxFmtValue(obj->field_8, "txt_exp04", t12, 0);
                     char* t6 = BdatTouchStringCell("MNU_passive", "name", 0x6);
                     if (v2 == 1) {
                         sprintf(buf3, "%d", (u8)v3);
                     } else {
                         sprintf(buf3, "%d%s", (u8)v3, t6);
                     }
-                    LayoutSetTextBoxText(self->field_8, "txt_value04", buf3, 0);
+                    LayoutSetTextBoxText(obj->field_8, "txt_value04", buf3, 0);
                 } else {
-                    LayoutSetTextBoxFmtValue(self->field_8, "txt_exp04", "", 0);
-                    LayoutSetTextBoxFmtValue(self->field_8, "txt_value04", "", 0);
+                    LayoutSetTextBoxFmtValue(obj->field_8, "txt_exp04", "", 0);
+                    LayoutSetTextBoxFmtValue(obj->field_8, "txt_value04", "", 0);
                 }
                 found = 0;
                 break;
@@ -609,173 +609,173 @@ void CPassiveSkillLine_refreshSkillCell(UI::CPassiveSkillLine* self, int state, 
             u8 v3 = BdatGetU8Direct((const void*)gpPassiveSkillValueBdat, "val6", idx);
             if (v3 != 0) {
                 char* t12 = BdatTouchStringCell("MNU_passive", "name", 0x12);
-                LayoutSetTextBoxFmtValue(self->field_8, "txt_exp04", t12, 0);
+                LayoutSetTextBoxFmtValue(obj->field_8, "txt_exp04", t12, 0);
                 char* t6 = BdatTouchStringCell("MNU_passive", "name", 0x6);
                 if (v2 == 1) {
                     sprintf(buf3, "%d", (u8)v3);
                 } else {
                     sprintf(buf3, "%d%s", (u8)v3, t6);
                 }
-                LayoutSetTextBoxText(self->field_8, "txt_value04", buf3, 0);
+                LayoutSetTextBoxText(obj->field_8, "txt_value04", buf3, 0);
             } else {
-                LayoutSetTextBoxFmtValue(self->field_8, "txt_exp04", "", 0);
-                LayoutSetTextBoxFmtValue(self->field_8, "txt_value04", "", 0);
+                LayoutSetTextBoxFmtValue(obj->field_8, "txt_exp04", "", 0);
+                LayoutSetTextBoxFmtValue(obj->field_8, "txt_value04", "", 0);
             }
         }
-        LayoutSetTextBoxFmtValue(self->field_8, "txt_exp05", "", 0);
-        LayoutSetTextBoxFmtValue(self->field_8, "txt_value05", "", 0);
-        CPassiveSkillLine_refreshSP(self, id);
-        CPassiveSkillLine_setCellMessage(self, 0, row, col);
+        LayoutSetTextBoxFmtValue(obj->field_8, "txt_exp05", "", 0);
+        LayoutSetTextBoxFmtValue(obj->field_8, "txt_value05", "", 0);
+        CPassiveSkillLine_refreshSP(obj, id);
+        CPassiveSkillLine_setCellMessage(obj, 0, row, col);
         break;
     }
     case 1:
     case 2: {
         u8 idx = (u8)(col + row * 5 + (id - 1) * 0x19 + 1);
         char* text = BdatGetPtrDirect(gpPassiveSkillBdat, "name", idx);
-        LayoutSetTextBoxFmtValue(self->field_8, "txt_nm01", text, 0);
+        LayoutSetTextBoxFmtValue(obj->field_8, "txt_nm01", text, 0);
         text = BdatGetPtrDirect(gpPassiveSkillHelpBdat, "help", idx);
-        LayoutSetTextBoxFmtValue(self->field_8, "txt_exp01", text, 0);
+        LayoutSetTextBoxFmtValue(obj->field_8, "txt_exp01", text, 0);
         u8 v0 = BdatGetU8Direct((const void*)gpPassiveSkillHelpBdat, "type", idx);
         char* tSel = BdatTouchStringCell("MNU_passive", "name", v0 == 1 ? 0x15 : 0x14);
-        LayoutSetTextBoxFmtValue(self->field_8, "txt_exp02", tSel, 0);
+        LayoutSetTextBoxFmtValue(obj->field_8, "txt_exp02", tSel, 0);
         u8 v1 = BdatGetU8Direct((const void*)gpPassiveSkillBdat, "val2", idx);
         char* t6 = BdatTouchStringCell("MNU_passive", "name", 0x6);
         if (v1 == 0) {
-            LayoutSetTextBoxFmtValue(self->field_8, "txt_value03", "", 0);
+            LayoutSetTextBoxFmtValue(obj->field_8, "txt_value03", "", 0);
         } else {
             sprintf(buf2, "%d%s", (u8)v1, t6);
-            LayoutSetTextBoxText(self->field_8, "txt_value03", buf2, 0);
+            LayoutSetTextBoxText(obj->field_8, "txt_value03", buf2, 0);
         }
         u8 v2 = BdatGetU8Direct((const void*)gpPassiveSkillBdat, "skill", idx);
         text = BdatGetPtrDirect(gpPassiveSkillEffectBdat, "name", (u8)v2);
-        LayoutSetTextBoxFmtValue(self->field_8, "txt_exp03", text, 0);
+        LayoutSetTextBoxFmtValue(obj->field_8, "txt_exp03", text, 0);
         u8 v3 = BdatGetU8Direct((const void*)gpPassiveSkillEffectBdat, "val_type", (u8)v2);
         u8 v4 = BdatGetU8Direct((const void*)gpPassiveSkillBdat, "val1", idx);
         if (v4 != 0 && idx != 0xe && idx != 0x4b && idx != 0xa5 && idx != 0xc8) {
             char* t12 = BdatTouchStringCell("MNU_passive", "name", 0x12);
-            LayoutSetTextBoxFmtValue(self->field_8, "txt_exp04", t12, 0);
+            LayoutSetTextBoxFmtValue(obj->field_8, "txt_exp04", t12, 0);
             if (v3 == 1) {
                 sprintf(buf2, "%d", (u8)v4);
             } else {
                 sprintf(buf2, "%d%s", (u8)v4, t6);
             }
-            LayoutSetTextBoxText(self->field_8, "txt_value04", buf2, 0);
+            LayoutSetTextBoxText(obj->field_8, "txt_value04", buf2, 0);
         } else {
-            LayoutSetTextBoxFmtValue(self->field_8, "txt_exp04", "", 0);
-            LayoutSetTextBoxFmtValue(self->field_8, "txt_value04", "", 0);
+            LayoutSetTextBoxFmtValue(obj->field_8, "txt_exp04", "", 0);
+            LayoutSetTextBoxFmtValue(obj->field_8, "txt_value04", "", 0);
         }
         u8 v5 = BdatGetU8Direct((const void*)gpPassiveSkillBdat, "time", idx);
         if (v5 != 0) {
             char* t13 = BdatTouchStringCell("MNU_passive", "name", 0x13);
-            LayoutSetTextBoxFmtValue(self->field_8, "txt_exp05", t13, 0);
+            LayoutSetTextBoxFmtValue(obj->field_8, "txt_exp05", t13, 0);
             char* t5 = BdatTouchStringCell("MNU_passive", "name", 0x5);
             sprintf(buf2, "%d%s", (u8)v5, t5);
-            LayoutSetTextBoxText(self->field_8, "txt_value05", buf2, 0);
+            LayoutSetTextBoxText(obj->field_8, "txt_value05", buf2, 0);
         } else {
-            LayoutSetTextBoxFmtValue(self->field_8, "txt_exp05", "", 0);
-            LayoutSetTextBoxFmtValue(self->field_8, "txt_value05", "", 0);
+            LayoutSetTextBoxFmtValue(obj->field_8, "txt_exp05", "", 0);
+            LayoutSetTextBoxFmtValue(obj->field_8, "txt_value05", "", 0);
         }
         if (state == 1) {
-            CPassiveSkillLine_refreshSP(self, id);
-            CPassiveSkillLine_setCellMessage(self, id, row, col);
+            CPassiveSkillLine_refreshSP(obj, id);
+            CPassiveSkillLine_setCellMessage(obj, id, row, col);
         } else {
-            CPassiveSkillLine_refreshSP(self, spId);
-            CPassiveSkill_linearizeGridSlot(self, (u8)id, (u8)row, (u8)col);
+            CPassiveSkillLine_refreshSP(obj, spId);
+            CPassiveSkill_linearizeGridSlot(obj, (u8)id, (u8)row, (u8)col);
         }
         break;
     }
     default: {
         if (col != 0) {
             char* t19 = BdatTouchStringCell("MNU_passive", "name", 0x19);
-            LayoutSetTextBoxFmtValue(self->field_8, "txt_nm01", t19, 0);
-            LayoutSetTextBoxFmtValue(self->field_8, "txt_exp01", t19, 0);
-            LayoutSetTextBoxFmtValue(self->field_8, "txt_exp02", t19, 0);
-            LayoutSetTextBoxFmtValue(self->field_8, "txt_value03", "", 0);
-            LayoutSetTextBoxFmtValue(self->field_8, "txt_exp03", t19, 0);
-            LayoutSetTextBoxFmtValue(self->field_8, "txt_exp04", "", 0);
-            LayoutSetTextBoxFmtValue(self->field_8, "txt_value04", "", 0);
-            LayoutSetTextBoxFmtValue(self->field_8, "txt_exp05", "", 0);
-            LayoutSetTextBoxFmtValue(self->field_8, "txt_value05", "", 0);
+            LayoutSetTextBoxFmtValue(obj->field_8, "txt_nm01", t19, 0);
+            LayoutSetTextBoxFmtValue(obj->field_8, "txt_exp01", t19, 0);
+            LayoutSetTextBoxFmtValue(obj->field_8, "txt_exp02", t19, 0);
+            LayoutSetTextBoxFmtValue(obj->field_8, "txt_value03", "", 0);
+            LayoutSetTextBoxFmtValue(obj->field_8, "txt_exp03", t19, 0);
+            LayoutSetTextBoxFmtValue(obj->field_8, "txt_exp04", "", 0);
+            LayoutSetTextBoxFmtValue(obj->field_8, "txt_value04", "", 0);
+            LayoutSetTextBoxFmtValue(obj->field_8, "txt_exp05", "", 0);
+            LayoutSetTextBoxFmtValue(obj->field_8, "txt_value05", "", 0);
             char* t18 = BdatTouchStringCell("MNU_passive", "name", 0x18);
-            LayoutSetTextBoxFmtValue(self->field_8, "txt_exp07", t18, 0);
+            LayoutSetTextBoxFmtValue(obj->field_8, "txt_exp07", t18, 0);
             void* res = 0;
             switch (spId) {
-            case 0: res = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf40_kiz_pcicon_e00.tpl", 0); break;
-            case 1: res = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf40_kiz_pcicon_d00.tpl", 0); break;
-            case 2: res = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf40_kiz_pcicon_c00.tpl", 0); break;
-            case 3: res = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf40_kiz_pcicon_b00.tpl", 0); break;
-            case 4: res = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf40_kiz_pcicon_a00.tpl", 0); break;
+            case 0: res = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf40_kiz_pcicon_e00.tpl", 0); break;
+            case 1: res = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf40_kiz_pcicon_d00.tpl", 0); break;
+            case 2: res = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf40_kiz_pcicon_c00.tpl", 0); break;
+            case 3: res = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf40_kiz_pcicon_b00.tpl", 0); break;
+            case 4: res = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf40_kiz_pcicon_a00.tpl", 0); break;
             }
             if (res != 0) {
-                PaneSetTexPaletteByName(self->field_8, "pic_kizicon", (TPLPalette*)res);
-                setPaneVisible(self->field_8->GetRootPane()->FindPaneByName("pic_kizicon", true), 1);
+                PaneSetTexPaletteByName(obj->field_8, "pic_kizicon", (TPLPalette*)res);
+                setPaneVisible(obj->field_8->GetRootPane()->FindPaneByName("pic_kizicon", true), 1);
             }
-            LayoutSetTextBoxFmtValue(self->field_8, "txt_exp06", "", 0);
+            LayoutSetTextBoxFmtValue(obj->field_8, "txt_exp06", "", 0);
         } else if (row != 0) {
             char* text = BdatGetPtrDirect(gpPassiveSkillBdat, "name", row);
-            LayoutSetTextBoxFmtValue(self->field_8, "txt_nm01", text, 0);
+            LayoutSetTextBoxFmtValue(obj->field_8, "txt_nm01", text, 0);
             text = BdatGetPtrDirect(gpPassiveSkillHelpBdat, "help", row);
-            LayoutSetTextBoxFmtValue(self->field_8, "txt_exp01", text, 0);
+            LayoutSetTextBoxFmtValue(obj->field_8, "txt_exp01", text, 0);
             u8 v0 = BdatGetU8Direct((const void*)gpPassiveSkillHelpBdat, "type", row);
             char* tSel = BdatTouchStringCell("MNU_passive", "name", v0 == 1 ? 0x15 : 0x14);
-            LayoutSetTextBoxFmtValue(self->field_8, "txt_exp02", tSel, 0);
+            LayoutSetTextBoxFmtValue(obj->field_8, "txt_exp02", tSel, 0);
             u8 v1 = BdatGetU8Direct((const void*)gpPassiveSkillBdat, "val2", row);
             char* t6 = BdatTouchStringCell("MNU_passive", "name", 0x6);
             if (v1 == 0) {
-                LayoutSetTextBoxFmtValue(self->field_8, "txt_value03", "", 0);
+                LayoutSetTextBoxFmtValue(obj->field_8, "txt_value03", "", 0);
             } else {
                 sprintf(buf0, "%d%s", (u8)v1, t6);
-                LayoutSetTextBoxText(self->field_8, "txt_value03", buf0, 0);
+                LayoutSetTextBoxText(obj->field_8, "txt_value03", buf0, 0);
             }
             u8 v2 = BdatGetU8Direct((const void*)gpPassiveSkillBdat, "skill", row);
             text = BdatGetPtrDirect(gpPassiveSkillEffectBdat, "name", (u8)v2);
-            LayoutSetTextBoxFmtValue(self->field_8, "txt_exp03", text, 0);
+            LayoutSetTextBoxFmtValue(obj->field_8, "txt_exp03", text, 0);
             u8 v3 = BdatGetU8Direct((const void*)gpPassiveSkillEffectBdat, "val_type", (u8)v2);
             u8 v4 = BdatGetU8Direct((const void*)gpPassiveSkillBdat, "val1", row);
             if (v4 != 0 && row != 0xe && row != 0x4b && row != 0xa5 && row != 0xc8) {
                 char* t12 = BdatTouchStringCell("MNU_passive", "name", 0x12);
-                LayoutSetTextBoxFmtValue(self->field_8, "txt_exp04", t12, 0);
+                LayoutSetTextBoxFmtValue(obj->field_8, "txt_exp04", t12, 0);
                 if (v3 == 1) {
                     sprintf(buf0, "%d", (u8)v4);
                 } else {
                     sprintf(buf0, "%d%s", (u8)v4, t6);
                 }
-                LayoutSetTextBoxText(self->field_8, "txt_value04", buf0, 0);
+                LayoutSetTextBoxText(obj->field_8, "txt_value04", buf0, 0);
             } else {
-                LayoutSetTextBoxFmtValue(self->field_8, "txt_exp04", "", 0);
-                LayoutSetTextBoxFmtValue(self->field_8, "txt_value04", "", 0);
+                LayoutSetTextBoxFmtValue(obj->field_8, "txt_exp04", "", 0);
+                LayoutSetTextBoxFmtValue(obj->field_8, "txt_value04", "", 0);
             }
             u8 v5 = BdatGetU8Direct((const void*)gpPassiveSkillBdat, "time", row);
             if (v5 != 0) {
                 char* t13 = BdatTouchStringCell("MNU_passive", "name", 0x13);
-                LayoutSetTextBoxFmtValue(self->field_8, "txt_exp05", t13, 0);
+                LayoutSetTextBoxFmtValue(obj->field_8, "txt_exp05", t13, 0);
                 char* t5 = BdatTouchStringCell("MNU_passive", "name", 0x5);
                 sprintf(buf0, "%d%s", (u8)v5, t5);
-                LayoutSetTextBoxText(self->field_8, "txt_value05", buf0, 0);
+                LayoutSetTextBoxText(obj->field_8, "txt_value05", buf0, 0);
             } else {
-                LayoutSetTextBoxFmtValue(self->field_8, "txt_exp05", "", 0);
-                LayoutSetTextBoxFmtValue(self->field_8, "txt_value05", "", 0);
+                LayoutSetTextBoxFmtValue(obj->field_8, "txt_exp05", "", 0);
+                LayoutSetTextBoxFmtValue(obj->field_8, "txt_value05", "", 0);
             }
             char* t16 = BdatTouchStringCell("MNU_passive", "name", 0x16);
-            LayoutSetTextBoxFmtValue(self->field_8, "txt_exp06", t16, 0);
+            LayoutSetTextBoxFmtValue(obj->field_8, "txt_exp06", t16, 0);
         } else {
             char* t19 = BdatTouchStringCell("MNU_passive", "name", 0x19);
-            LayoutSetTextBoxFmtValue(self->field_8, "txt_nm01", t19, 0);
-            LayoutSetTextBoxFmtValue(self->field_8, "txt_exp01", t19, 0);
-            LayoutSetTextBoxFmtValue(self->field_8, "txt_exp02", t19, 0);
-            LayoutSetTextBoxFmtValue(self->field_8, "txt_value03", "", 0);
-            LayoutSetTextBoxFmtValue(self->field_8, "txt_exp03", t19, 0);
-            LayoutSetTextBoxFmtValue(self->field_8, "txt_exp04", "", 0);
-            LayoutSetTextBoxFmtValue(self->field_8, "txt_value04", "", 0);
-            LayoutSetTextBoxFmtValue(self->field_8, "txt_exp05", "", 0);
-            LayoutSetTextBoxFmtValue(self->field_8, "txt_value05", "", 0);
+            LayoutSetTextBoxFmtValue(obj->field_8, "txt_nm01", t19, 0);
+            LayoutSetTextBoxFmtValue(obj->field_8, "txt_exp01", t19, 0);
+            LayoutSetTextBoxFmtValue(obj->field_8, "txt_exp02", t19, 0);
+            LayoutSetTextBoxFmtValue(obj->field_8, "txt_value03", "", 0);
+            LayoutSetTextBoxFmtValue(obj->field_8, "txt_exp03", t19, 0);
+            LayoutSetTextBoxFmtValue(obj->field_8, "txt_exp04", "", 0);
+            LayoutSetTextBoxFmtValue(obj->field_8, "txt_value04", "", 0);
+            LayoutSetTextBoxFmtValue(obj->field_8, "txt_exp05", "", 0);
+            LayoutSetTextBoxFmtValue(obj->field_8, "txt_value05", "", 0);
             char* t17 = BdatTouchStringCell("MNU_passive", "name", 0x17);
-            LayoutSetTextBoxFmtValue(self->field_8, "txt_exp06", t17, 0);
+            LayoutSetTextBoxFmtValue(obj->field_8, "txt_exp06", t17, 0);
         }
-        LayoutSetTextBoxFmtValue(self->field_8, "txt_exp07", "", 0);
-        setPaneVisible(self->field_8->GetRootPane()->FindPaneByName("pic_kizicon", true), 0);
-        CPassiveSkillLine_refreshSP(self, id);
-        CPassiveSkillLine_setSlotNamePanes(self, row);
+        LayoutSetTextBoxFmtValue(obj->field_8, "txt_exp07", "", 0);
+        setPaneVisible(obj->field_8->GetRootPane()->FindPaneByName("pic_kizicon", true), 0);
+        CPassiveSkillLine_refreshSP(obj, id);
+        CPassiveSkillLine_setSlotNamePanes(obj, row);
         break;
     }
     }
@@ -783,65 +783,65 @@ void CPassiveSkillLine_refreshSkillCell(UI::CPassiveSkillLine* self, int state, 
 
 // Skill-info update for the embedded CPassiveSkillInfo (retail
 // CPassiveSkillInfo_toggleNamePanes).
-void CPassiveSkillInfo_toggleNamePanes(UI::CPassiveSkillInfo* self) {
+void CPassiveSkillInfo_toggleNamePanes(UI::CPassiveSkillInfo* obj) {
     // Toggle both skill-name panes: find them by name in the main layout's
     // root pane, then flip each pane's visibility to its current inverse,
     // and finally toggle the +0x1B mode byte.
     nw4r::lyt::Pane* pane0 =
-        self->mpLayout->GetRootPane()->FindPaneByName("nul_sort", true);
+        obj->mpLayout->GetRootPane()->FindPaneByName("nul_sort", true);
     nw4r::lyt::Pane* pane1 =
-        self->mpLayout->GetRootPane()->FindPaneByName("nul_chsele", true);
+        obj->mpLayout->GetRootPane()->FindPaneByName("nul_chsele", true);
     setPaneVisible(pane0, !isPaneVisible(pane0));
     setPaneVisible(pane1, !isPaneVisible(pane1));
     // Retail flips the byte with the `!= 1` idiom (xori/addic/subfe).
-    self->field_1B = (u8)((self->field_1B ^ 1) != 0);
+    obj->field_1B = (u8)((obj->field_1B ^ 1) != 0);
 }
 
 // Set the cursor's skill-name pane text: look up message 135 from the shared string
 // table, then push it into the layout pane named at pool+0x1a9.
-void CPassiveSkillCur_setNameMsg135(UI::CPassiveSkillInfo* self) {
+void CPassiveSkillCur_setNameMsg135(UI::CPassiveSkillInfo* obj) {
     char* text = BdatTouchStringCell("MNU_kyeassign", "help", 135);
-    LayoutSetTextBoxFmtValue(self->mpLayout, "txt_soat01", text, 0);
+    LayoutSetTextBoxFmtValue(obj->mpLayout, "txt_soat01", text, 0);
 }
 
 // Set the cursor's skill-name pane text using message 136 from the shared string table
 // (variant of CPassiveSkillCur_setNameMsg135's 135 lookup).
-void CPassiveSkillCur_setNameMsg136(UI::CPassiveSkillInfo* self) {
+void CPassiveSkillCur_setNameMsg136(UI::CPassiveSkillInfo* obj) {
     char* text = BdatTouchStringCell("MNU_kyeassign", "help", 0x88);
-    LayoutSetTextBoxFmtValue(self->mpLayout, "txt_soat01", text, 0);
+    LayoutSetTextBoxFmtValue(obj->mpLayout, "txt_soat01", text, 0);
 }
 
 // Drive the cursor's second layout root pane with a translation. Retail takes the
 // translation by value and re-materializes it into a frame local before handing the
 // address to the layout translate helper.
-void CPassiveSkillCur_setRootPos(UI::CPassiveSkillInfo* self, nw4r::math::VEC3 pos) {
+void CPassiveSkillCur_setRootPos(UI::CPassiveSkillInfo* obj, nw4r::math::VEC3 pos) {
     nw4r::math::VEC3 local = pos;
-    CBaseCur::SetPaneTranslate(self->mInit.field_4->GetRootPane(), &local);
+    CBaseCur::SetPaneTranslate(obj->mInit.field_4->GetRootPane(), &local);
 }
 
 // Cursor step (state 2): when the first anim transform's frame check
 // succeeds, set the step state to 2, clear the +0x1A flag, advance the layout
 // animation, bind the first anim transform, then unbind and re-enable the
 // second one.
-void CPassiveSkillCur_stepToState2(UI::CPassiveSkillInfo* self) {
-    if (advanceAnimTransform(self->mpAnimTrans0, 1.0f) != 0) {
-        self->mState = 2;
-        self->field_1A = 1;
-        self->mpLayout->Animate(0);
-        self->mpLayout->UnbindAnimation(self->mpAnimTrans0);
-        self->mpLayout->BindAnimation(self->mpAnimTrans1);
-        self->mpLayout->SetAnimationEnable(self->mpAnimTrans1, 1);
+void CPassiveSkillCur_stepToState2(UI::CPassiveSkillInfo* obj) {
+    if (advanceAnimTransform(obj->mpAnimTrans0, 1.0f) != 0) {
+        obj->mState = 2;
+        obj->field_1A = 1;
+        obj->mpLayout->Animate(0);
+        obj->mpLayout->UnbindAnimation(obj->mpAnimTrans0);
+        obj->mpLayout->BindAnimation(obj->mpAnimTrans1);
+        obj->mpLayout->SetAnimationEnable(obj->mpAnimTrans1, 1);
     }
 }
 
 // Cursor step: when the second anim transform's frame check succeeds, set the
 // step state to 3, advance the layout animation, and unbind the transform.
-void CPassiveSkillCur_stepToState3(UI::CPassiveSkillInfo* self) {
-    if (advanceAnimTransform(self->mpAnimTrans1, 1.0f) != 0) {
-        self->mState = 3;
-        self->field_19 = 1;
-        self->mpLayout->Animate(0);
-        self->mpLayout->UnbindAnimation(self->mpAnimTrans1);
+void CPassiveSkillCur_stepToState3(UI::CPassiveSkillInfo* obj) {
+    if (advanceAnimTransform(obj->mpAnimTrans1, 1.0f) != 0) {
+        obj->mState = 3;
+        obj->field_19 = 1;
+        obj->mpLayout->Animate(0);
+        obj->mpLayout->UnbindAnimation(obj->mpAnimTrans1);
     }
 }
 
@@ -849,58 +849,58 @@ void CPassiveSkillCur_stepToState3(UI::CPassiveSkillInfo* self) {
 // succeeds, set the step state to 5, clear the +0x1A flag, advance the layout
 // animation, then unbind the second transform and bind/re-enable the first
 // one (mirror of CPassiveSkillCur_stepToState2).
-void CPassiveSkillCur_stepToState5(UI::CPassiveSkillInfo* self) {
-    if (AnimRewindFrame(self->mpAnimTrans1, 1.0f) != 0) {
-        self->mState = 5;
-        self->field_1A = 1;
-        self->mpLayout->Animate(0);
-        self->mpLayout->UnbindAnimation(self->mpAnimTrans1);
-        self->mpLayout->BindAnimation(self->mpAnimTrans0);
-        self->mpLayout->SetAnimationEnable(self->mpAnimTrans0, 1);
+void CPassiveSkillCur_stepToState5(UI::CPassiveSkillInfo* obj) {
+    if (AnimRewindFrame(obj->mpAnimTrans1, 1.0f) != 0) {
+        obj->mState = 5;
+        obj->field_1A = 1;
+        obj->mpLayout->Animate(0);
+        obj->mpLayout->UnbindAnimation(obj->mpAnimTrans1);
+        obj->mpLayout->BindAnimation(obj->mpAnimTrans0);
+        obj->mpLayout->SetAnimationEnable(obj->mpAnimTrans0, 1);
     }
 }
 
 // Cursor step: when the first anim transform's frame check succeeds, set the
 // step state to 0, advance the layout animation, and unbind the transform.
-void CPassiveSkillCur_stepToState0(UI::CPassiveSkillInfo* self) {
-    if (AnimRewindFrame(self->mpAnimTrans0, 1.0f) != 0) {
-        self->mState = 0;
-        self->field_19 = 1;
-        self->mpLayout->Animate(0);
-        self->mpLayout->UnbindAnimation(self->mpAnimTrans0);
+void CPassiveSkillCur_stepToState0(UI::CPassiveSkillInfo* obj) {
+    if (AnimRewindFrame(obj->mpAnimTrans0, 1.0f) != 0) {
+        obj->mState = 0;
+        obj->field_19 = 1;
+        obj->mpLayout->Animate(0);
+        obj->mpLayout->UnbindAnimation(obj->mpAnimTrans0);
     }
 }
 
 // Skill-info step: when the +0x14 anim transform's frame check succeeds, set
 // the step state to 3, advance the layout animation and unbind the transform;
 // then copy the anim transform's current frame into the +0x1C float.
-void CPassiveSkillInfo_stepToState3(UI::CPassiveSkillInfo* self) {
-    if (advanceAnimTransform(self->mpAnimTrans2, 1.0f) != 0) {
-        self->mState = 3;
-        self->field_19 = 1;
-        self->mpLayout->Animate(0);
-        self->mpLayout->UnbindAnimation(self->mpAnimTrans2);
+void CPassiveSkillInfo_stepToState3(UI::CPassiveSkillInfo* obj) {
+    if (advanceAnimTransform(obj->mpAnimTrans2, 1.0f) != 0) {
+        obj->mState = 3;
+        obj->field_19 = 1;
+        obj->mpLayout->Animate(0);
+        obj->mpLayout->UnbindAnimation(obj->mpAnimTrans2);
     }
-    self->field_1C = self->mpAnimTrans2->GetFrame();
+    obj->field_1C = obj->mpAnimTrans2->GetFrame();
 }
 
 // Skill-info step: same as CPassiveSkillInfo_stepToState3 but using the other frame-check
 // helper (AnimRewindFrame).
-void CPassiveSkillInfo_stepToState3Alt(UI::CPassiveSkillInfo* self) {
-    if (AnimRewindFrame(self->mpAnimTrans2, 1.0f) != 0) {
-        self->mState = 3;
-        self->field_19 = 1;
-        self->mpLayout->Animate(0);
-        self->mpLayout->UnbindAnimation(self->mpAnimTrans2);
+void CPassiveSkillInfo_stepToState3Alt(UI::CPassiveSkillInfo* obj) {
+    if (AnimRewindFrame(obj->mpAnimTrans2, 1.0f) != 0) {
+        obj->mState = 3;
+        obj->field_19 = 1;
+        obj->mpLayout->Animate(0);
+        obj->mpLayout->UnbindAnimation(obj->mpAnimTrans2);
     }
-    self->field_1C = self->mpAnimTrans2->GetFrame();
+    obj->field_1C = obj->mpAnimTrans2->GetFrame();
 }
 
 // Skill-points summary (retail CPassiveSkillLine_refreshSP): sum the message ids of
 // the character's learned secondary-record slots, format the remaining/total SP into
 // the +0x12d pane via sprintf, then set the +0x328/+0x332 panes to the 0x10/0xF
 // messages.
-void CPassiveSkillLine_refreshSP(UI::CPassiveSkillLine* self, int id) {
+void CPassiveSkillLine_refreshSP(UI::CPassiveSkillLine* obj, int id) {
     // Declared at the top so the retail allocator keeps its web across the
     // loop (spill-list coloring) and reuses the dead charSkills register (r30) for
     // the post-loop total load; declaring it after the loop colors it last
@@ -922,11 +922,11 @@ void CPassiveSkillLine_refreshSP(UI::CPassiveSkillLine* self, int id) {
     char* text = BdatTouchStringCell("MNU_passive", "name", 4);
     char buf[0x1C];
     sprintf(buf, "%d%s%d", total - sum, text, total);
-    LayoutSetTextBoxText(self->field_8, "txt_value01", buf, 0);
+    LayoutSetTextBoxText(obj->field_8, "txt_value01", buf, 0);
     char* text2 = BdatTouchStringCell("MNU_passive", "name", 0x10);
-    LayoutSetTextBoxFmtValue(self->field_8, "txt_unt01", text2, 0);
+    LayoutSetTextBoxFmtValue(obj->field_8, "txt_unt01", text2, 0);
     char* text3 = BdatTouchStringCell("MNU_passive", "name", 0xf);
-    LayoutSetTextBoxFmtValue(self->field_8, "txt_hd01", text3, 0);
+    LayoutSetTextBoxFmtValue(obj->field_8, "txt_hd01", text3, 0);
 }
 
 // Skill-learn slot display (retail CPassiveSkillLine_setCellMessage): when the
@@ -934,7 +934,7 @@ void CPassiveSkillLine_refreshSP(UI::CPassiveSkillLine* self, int id) {
 // the generic error message; otherwise compute the grid index for the slot, look up
 // its message and SP cost, and push the formatted text into the +0x139 pane. Always
 // refresh the three summary panes.
-void CPassiveSkillLine_setCellMessage(UI::CPassiveSkillLine* self, int charId, int row, int slot) {
+void CPassiveSkillLine_setCellMessage(UI::CPassiveSkillLine* obj, int charId, int row, int slot) {
     UI::CPSkillCharState* charSkills = reinterpret_cast<UI::CPSkillCharState*>(
         (u8*)CtrlObjectParam_GetCharEntry(charId) + 0x3534);
     UI::CPSkillRecord* rec = &charSkills->records[row];
@@ -944,7 +944,7 @@ void CPassiveSkillLine_setCellMessage(UI::CPassiveSkillLine* self, int charId, i
         char* msg19 = BdatTouchStringCell("MNU_passive", "name", 0x19);
         char errBuf[0x28];
         sprintf(errBuf, "%s%s%s%s", msg19, msg4, msg19, msgE);
-        LayoutSetTextBoxText(self->field_8, "txt_value02", errBuf, 0);
+        LayoutSetTextBoxText(obj->field_8, "txt_value02", errBuf, 0);
     } else {
         u8 result = BdatGetU8Direct(gpPassiveSkillBdat, "point_PP", (u8)(1 + slot + row * 5 + (charId - 1) * 0x19));
         u16 v100 = (u16)(result * 100);
@@ -958,24 +958,24 @@ void CPassiveSkillLine_setCellMessage(UI::CPassiveSkillLine* self, int charId, i
         char* msgE = BdatTouchStringCell("MNU_passive", "name", 0xe);
         char buf[0x20];
         sprintf(buf, "%d%s%d%s", cost, msg4, v100, msgE);
-        LayoutSetTextBoxText(self->field_8, "txt_value02", buf, 0);
+        LayoutSetTextBoxText(obj->field_8, "txt_value02", buf, 0);
     }
     char* msgD = BdatTouchStringCell("MNU_passive", "name", 0xd);
-    LayoutSetTextBoxFmtValue(self->field_8, "txt_hd02", msgD, 0);
-    LayoutSetTextBoxFmtValue(self->field_8, "txt_value02_01", "", 0);
-    LayoutSetTextBoxFmtValue(self->field_8, "txt_unt02", "", 0);
+    LayoutSetTextBoxFmtValue(obj->field_8, "txt_hd02", msgD, 0);
+    LayoutSetTextBoxFmtValue(obj->field_8, "txt_value02_01", "", 0);
+    LayoutSetTextBoxFmtValue(obj->field_8, "txt_unt02", "", 0);
 }
 
 // Skill-name pane setter for the +0x28 line (retail
 // CPassiveSkillLine_setSlotNamePanes): the layout it drives is the line's +0x8 field.
 // C linkage so the definition symbol and CPassiveSkill_linearizeGridSlot's call reloc
 // are the plain retail name.
-extern "C" void CPassiveSkillLine_setSlotNamePanes(UI::CPassiveSkillLine* self,
+extern "C" void CPassiveSkillLine_setSlotNamePanes(UI::CPassiveSkillLine* obj,
                                                    u8 index);
 
 // Linearize a 5x5 skill grid into a slot index: (row-1)*25 + col*5 + slot + 1.
-void CPassiveSkill_linearizeGridSlot(UI::CPassiveSkillLine* self, u8 row, u8 col, u8 slot) {
-    return CPassiveSkillLine_setSlotNamePanes(self,
+void CPassiveSkill_linearizeGridSlot(UI::CPassiveSkillLine* obj, u8 row, u8 col, u8 slot) {
+    return CPassiveSkillLine_setSlotNamePanes(obj,
                          (u8)(1 + slot + col * 5 + (row - 1) * 25));
 }
 
@@ -984,19 +984,19 @@ void CPassiveSkill_linearizeGridSlot(UI::CPassiveSkillLine* self, u8 row, u8 col
 // and either push the id text into the +0x145 pane or set the pane's text from message
 // 0x19; then set the +0x35f pane to message 0x10's text and the +0x139 pane to the
 // fixed +0x182 string.
-void CPassiveSkillLine_setSlotNamePanes(UI::CPassiveSkillLine* self, u8 index) {
+void CPassiveSkillLine_setSlotNamePanes(UI::CPassiveSkillLine* obj, u8 index) {
     char* text = BdatTouchStringCell("MNU_passive", "name", 0x11);
-    LayoutSetTextBoxFmtValue(self->field_8, "txt_hd02", text, 0);
+    LayoutSetTextBoxFmtValue(obj->field_8, "txt_hd02", text, 0);
     u16 id = BdatGetU16Direct(gpPassiveSkillBdat, "point_SP", index);
     if (id == 0) {
         char* text2 = BdatTouchStringCell("MNU_passive", "name", 0x19);
-        LayoutSetTextBoxFmtValue(self->field_8, "txt_value02_01", text2, 0);
+        LayoutSetTextBoxFmtValue(obj->field_8, "txt_value02_01", text2, 0);
     } else {
-        setLayoutTextBoxNumber(self->field_8, "txt_value02_01", id);
+        setLayoutTextBoxNumber(obj->field_8, "txt_value02_01", id);
     }
     char* text3 = BdatTouchStringCell("MNU_passive", "name", 0x10);
-    LayoutSetTextBoxFmtValue(self->field_8, "txt_unt02", text3, 0);
-    LayoutSetTextBoxFmtValue(self->field_8, "txt_value02", "", 0);
+    LayoutSetTextBoxFmtValue(obj->field_8, "txt_unt02", text3, 0);
+    LayoutSetTextBoxFmtValue(obj->field_8, "txt_value02", "", 0);
 }
 
 // Line sub-object constructor (retail symbol __ct__UI_CPassiveSkillLine). Installs the
@@ -1025,110 +1025,110 @@ UI::CPassiveSkillLine::~CPassiveSkillLine() {}
 // then reconstructs the embedded mInfo/mCur/CCur18 sub-objects from the loaded
 // resources and seeds the category table by character id.
 
-void CPassiveSkillLine_rebuildLayouts(UI::CPassiveSkillLine* self) {
+void CPassiveSkillLine_rebuildLayouts(UI::CPassiveSkillLine* obj) {
     nw4r::lyt::ArcResourceAccessor* arc;
-    buildLayout(&self->field_8, (nw4r::lyt::ArcResourceAccessor*)self->mArg, "mf20_skl00_slf.brlyt");
-    bindLayoutAnimTransform(self->field_8, &self->field_C,
-                            (nw4r::lyt::ArcResourceAccessor*)self->mArg, "mf20_skl00_slf_in.brlan");
-    bindLayoutAnimTransform(self->field_8, &self->field_10,
-                            (nw4r::lyt::ArcResourceAccessor*)self->mArg, "mf20_skl00_slf_fade_out.brlan");
-    bindLayoutAnimTransform(self->field_8, &self->field_14,
-                            (nw4r::lyt::ArcResourceAccessor*)self->mArg, "mf20_skl00_slf_roop.brlan");
-    nw4r::lyt::Pane* rootPane = self->field_8->GetRootPane();
-    IDeviceFontInfo* font = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, self->field_8));
+    buildLayout(&obj->field_8, (nw4r::lyt::ArcResourceAccessor*)obj->mArg, "mf20_skl00_slf.brlyt");
+    bindLayoutAnimTransform(obj->field_8, &obj->field_C,
+                            (nw4r::lyt::ArcResourceAccessor*)obj->mArg, "mf20_skl00_slf_in.brlan");
+    bindLayoutAnimTransform(obj->field_8, &obj->field_10,
+                            (nw4r::lyt::ArcResourceAccessor*)obj->mArg, "mf20_skl00_slf_fade_out.brlan");
+    bindLayoutAnimTransform(obj->field_8, &obj->field_14,
+                            (nw4r::lyt::ArcResourceAccessor*)obj->mArg, "mf20_skl00_slf_roop.brlan");
+    nw4r::lyt::Pane* rootPane = obj->field_8->GetRootPane();
+    IDeviceFontInfo* font = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, obj->field_8));
     ApplyFontToTxtPanes(rootPane, font->getFont());
-    self->field_8->SetAnimationEnable(self->field_10, 0);
-    self->field_8->SetAnimationEnable(self->field_14, 0);
-    self->field_8->SetAnimationEnable(self->field_C, 1);
-    self->field_8->Animate(0);
-    self->field_8->UnbindAllAnimation();
+    obj->field_8->SetAnimationEnable(obj->field_10, 0);
+    obj->field_8->SetAnimationEnable(obj->field_14, 0);
+    obj->field_8->SetAnimationEnable(obj->field_C, 1);
+    obj->field_8->Animate(0);
+    obj->field_8->UnbindAllAnimation();
 
-    buildLayout(&self->field_18, (nw4r::lyt::ArcResourceAccessor*)self->mArg, "mf20_skl01_frnd.brlyt");
-    bindLayoutAnimTransform(self->field_18, &self->field_1C,
-                            (nw4r::lyt::ArcResourceAccessor*)self->mArg, "mf20_skl01_frnd_fade_in.brlan");
-    self->field_18->SetAnimationEnable(self->field_1C, 1);
-    self->field_18->Animate(0);
-    self->field_18->UnbindAllAnimation();
+    buildLayout(&obj->field_18, (nw4r::lyt::ArcResourceAccessor*)obj->mArg, "mf20_skl01_frnd.brlyt");
+    bindLayoutAnimTransform(obj->field_18, &obj->field_1C,
+                            (nw4r::lyt::ArcResourceAccessor*)obj->mArg, "mf20_skl01_frnd_fade_in.brlan");
+    obj->field_18->SetAnimationEnable(obj->field_1C, 1);
+    obj->field_18->Animate(0);
+    obj->field_18->UnbindAllAnimation();
 
     BuildSlotItemLists(1);
     for (u8 row = 0; row < 5; row++) {
         for (u8 col = 0; col < 5; col++) {
-            buildLayout(&self->cells[row][col].mpLayout, (nw4r::lyt::ArcResourceAccessor*)self->mArg,
+            buildLayout(&obj->cells[row][col].mpLayout, (nw4r::lyt::ArcResourceAccessor*)obj->mArg,
                         "mf20_skl03_msk.brlyt");
-            bindLayoutAnimTransform(self->cells[row][col].mpLayout, &self->cells[row][col].mpAnimTrans,
-                                    (nw4r::lyt::ArcResourceAccessor*)self->mArg, "mf20_skl03_msk_full.brlan");
-            self->cells[row][col].mpLayout->SetAnimationEnable(self->cells[row][col].mpAnimTrans, 1);
-            self->cells[row][col].mpLayout->Animate(0);
+            bindLayoutAnimTransform(obj->cells[row][col].mpLayout, &obj->cells[row][col].mpAnimTrans,
+                                    (nw4r::lyt::ArcResourceAccessor*)obj->mArg, "mf20_skl03_msk_full.brlan");
+            obj->cells[row][col].mpLayout->SetAnimationEnable(obj->cells[row][col].mpAnimTrans, 1);
+            obj->cells[row][col].mpLayout->Animate(0);
             char buf[0x20];
             sprintf(buf, "pic_icbs_sl%02d_%02d", row + 1, col + 1);
-            nw4r::lyt::Pane* pane = self->field_8->GetRootPane()->FindPaneByName(buf, true);
+            nw4r::lyt::Pane* pane = obj->field_8->GetRootPane()->FindPaneByName(buf, true);
             nw4r::math::VEC3 pos;
             AccumPaneWorldPosB(&pos, pane);
             CBaseCur::SetPaneTranslate(
-                self->cells[row][col].mpLayout->GetRootPane()->FindPaneByName("pic_lock00", true), &pos);
+                obj->cells[row][col].mpLayout->GetRootPane()->FindPaneByName("pic_lock00", true), &pos);
             CBaseCur::SetPaneTranslate(
-                self->cells[row][col].mpLayout->GetRootPane()->FindPaneByName("pic_lock01", true), &pos);
+                obj->cells[row][col].mpLayout->GetRootPane()->FindPaneByName("pic_lock01", true), &pos);
             CBaseCur::SetPaneTranslate(
-                self->cells[row][col].mpLayout->GetRootPane()->FindPaneByName("pic_lock02", true), &pos);
+                obj->cells[row][col].mpLayout->GetRootPane()->FindPaneByName("pic_lock02", true), &pos);
             CBaseCur::SetPaneTranslate(
-                self->cells[row][col].mpLayout->GetRootPane()->FindPaneByName("pic_lock03", true), &pos);
+                obj->cells[row][col].mpLayout->GetRootPane()->FindPaneByName("pic_lock03", true), &pos);
             CBaseCur::SetPaneTranslate(
-                self->cells[row][col].mpLayout->GetRootPane()->FindPaneByName("pic_lock04", true), &pos);
-            self->cells[row][col].mpLayout->Animate(0);
+                obj->cells[row][col].mpLayout->GetRootPane()->FindPaneByName("pic_lock04", true), &pos);
+            obj->cells[row][col].mpLayout->Animate(0);
         }
     }
 
-    self->mInfo = UI::CPassiveSkillInfo(self->mArg);
-    CPassiveSkillInfo_init(&self->mInfo);
-    self->mSlotCur = UI::CPassiveSkillCur(self->mArg);
-    CPassiveSkillCur_initLayout(&self->mSlotCur);
-    CPassiveSkillRegion_syncSlotPanes(&self->mSlotCur, 0xff);
-    self->mCur = CCur18(CUICfManager_getArcResourceAccessor());
-    self->mCur.initLayout();
+    obj->mInfo = UI::CPassiveSkillInfo(obj->mArg);
+    CPassiveSkillInfo_init(&obj->mInfo);
+    obj->mSlotCur = UI::CPassiveSkillCur(obj->mArg);
+    CPassiveSkillCur_initLayout(&obj->mSlotCur);
+    CPassiveSkillRegion_syncSlotPanes(&obj->mSlotCur, 0xff);
+    obj->mCur = CCur18(CUICfManager_getArcResourceAccessor());
+    obj->mCur.initLayout();
 
     u16 level = CtrlRemote_TouchBitByArg(0x20);
     if (CtrlRemote_TouchBitByArg(0x3508) != 0) {
-        self->field_EA[0] = 1; self->field_EA[1] = 2; self->field_EA[2] = 5; self->field_EA[3] = 4;
-        self->field_EA[4] = 7; self->field_EA[5] = 6; self->field_EA[6] = 8; self->field_EA[7] = 0;
-        self->field_F2 = 7;
+        obj->field_EA[0] = 1; obj->field_EA[1] = 2; obj->field_EA[2] = 5; obj->field_EA[3] = 4;
+        obj->field_EA[4] = 7; obj->field_EA[5] = 6; obj->field_EA[6] = 8; obj->field_EA[7] = 0;
+        obj->field_F2 = 7;
     } else if (level >= 275) {
-        self->field_EA[0] = 1; self->field_EA[1] = 2; self->field_EA[2] = 5; self->field_EA[3] = 4;
-        self->field_EA[4] = 7; self->field_EA[5] = 6; self->field_EA[6] = 8; self->field_EA[7] = 0;
-        self->field_F2 = 7;
+        obj->field_EA[0] = 1; obj->field_EA[1] = 2; obj->field_EA[2] = 5; obj->field_EA[3] = 4;
+        obj->field_EA[4] = 7; obj->field_EA[5] = 6; obj->field_EA[6] = 8; obj->field_EA[7] = 0;
+        obj->field_F2 = 7;
     } else if (level >= 137) {
-        self->field_EA[0] = 1; self->field_EA[1] = 2; self->field_EA[2] = 5; self->field_EA[3] = 4;
-        self->field_EA[4] = 7; self->field_EA[5] = 6; self->field_EA[6] = 0; self->field_EA[7] = 0;
-        self->field_F2 = 6;
+        obj->field_EA[0] = 1; obj->field_EA[1] = 2; obj->field_EA[2] = 5; obj->field_EA[3] = 4;
+        obj->field_EA[4] = 7; obj->field_EA[5] = 6; obj->field_EA[6] = 0; obj->field_EA[7] = 0;
+        obj->field_F2 = 6;
     } else if (level >= 128) {
-        self->field_EA[0] = 1; self->field_EA[1] = 2; self->field_EA[2] = 5; self->field_EA[3] = 4;
-        self->field_EA[4] = 7; self->field_EA[5] = 0; self->field_EA[6] = 0; self->field_EA[7] = 0;
-        self->field_F2 = 5;
+        obj->field_EA[0] = 1; obj->field_EA[1] = 2; obj->field_EA[2] = 5; obj->field_EA[3] = 4;
+        obj->field_EA[4] = 7; obj->field_EA[5] = 0; obj->field_EA[6] = 0; obj->field_EA[7] = 0;
+        obj->field_F2 = 5;
     } else if (level >= 100) {
-        self->field_EA[0] = 1; self->field_EA[1] = 2; self->field_EA[2] = 5; self->field_EA[3] = 4;
-        self->field_EA[4] = 0; self->field_EA[5] = 0; self->field_EA[6] = 0; self->field_EA[7] = 0;
-        self->field_F2 = 4;
+        obj->field_EA[0] = 1; obj->field_EA[1] = 2; obj->field_EA[2] = 5; obj->field_EA[3] = 4;
+        obj->field_EA[4] = 0; obj->field_EA[5] = 0; obj->field_EA[6] = 0; obj->field_EA[7] = 0;
+        obj->field_F2 = 4;
     } else if (level >= 69) {
-        self->field_EA[0] = 1; self->field_EA[1] = 2; self->field_EA[2] = 5; self->field_EA[3] = 0;
-        self->field_EA[4] = 0; self->field_EA[5] = 0; self->field_EA[6] = 0; self->field_EA[7] = 0;
-        self->field_F2 = 3;
+        obj->field_EA[0] = 1; obj->field_EA[1] = 2; obj->field_EA[2] = 5; obj->field_EA[3] = 0;
+        obj->field_EA[4] = 0; obj->field_EA[5] = 0; obj->field_EA[6] = 0; obj->field_EA[7] = 0;
+        obj->field_F2 = 3;
     } else if (level >= 42) {
-        self->field_EA[0] = 1; self->field_EA[1] = 2; self->field_EA[2] = 0; self->field_EA[3] = 0;
-        self->field_EA[4] = 0; self->field_EA[5] = 0; self->field_EA[6] = 0; self->field_EA[7] = 0;
-        self->field_F2 = 2;
+        obj->field_EA[0] = 1; obj->field_EA[1] = 2; obj->field_EA[2] = 0; obj->field_EA[3] = 0;
+        obj->field_EA[4] = 0; obj->field_EA[5] = 0; obj->field_EA[6] = 0; obj->field_EA[7] = 0;
+        obj->field_F2 = 2;
     } else if (level >= 11) {
-        self->field_EA[0] = 1; self->field_EA[1] = 2; self->field_EA[2] = 3; self->field_EA[3] = 0;
-        self->field_EA[4] = 0; self->field_EA[5] = 0; self->field_EA[6] = 0; self->field_EA[7] = 0;
-        self->field_F2 = 3;
+        obj->field_EA[0] = 1; obj->field_EA[1] = 2; obj->field_EA[2] = 3; obj->field_EA[3] = 0;
+        obj->field_EA[4] = 0; obj->field_EA[5] = 0; obj->field_EA[6] = 0; obj->field_EA[7] = 0;
+        obj->field_F2 = 3;
     } else {
-        self->field_EA[0] = 1; self->field_EA[1] = 2; self->field_EA[2] = 0; self->field_EA[3] = 0;
-        self->field_EA[4] = 0; self->field_EA[5] = 0; self->field_EA[6] = 0; self->field_EA[7] = 0;
-        self->field_F2 = 2;
+        obj->field_EA[0] = 1; obj->field_EA[1] = 2; obj->field_EA[2] = 0; obj->field_EA[3] = 0;
+        obj->field_EA[4] = 0; obj->field_EA[5] = 0; obj->field_EA[6] = 0; obj->field_EA[7] = 0;
+        obj->field_F2 = 2;
     }
 
-    nw4r::lyt::Pane* line = self->field_18->GetRootPane()->FindPaneByName("pic_line_pt01", true);
+    nw4r::lyt::Pane* line = obj->field_18->GetRootPane()->FindPaneByName("pic_line_pt01", true);
     nw4r::lyt::Size size = line->GetSize();
-    self->field_100 = size.height;
-    setPaneVisible(self->field_8->GetRootPane()->FindPaneByName("nul_fc_slpt", true), false);
+    obj->field_100 = size.height;
+    setPaneVisible(obj->field_8->GetRootPane()->FindPaneByName("nul_fc_slpt", true), false);
 }
 
 // Copy a UI::CPassiveSkillInfo's non-vtable state (words +0x4.+0x14, bytes +0x18.+0x1B,
@@ -1140,19 +1140,19 @@ void CPassiveSkillLine_rebuildLayouts(UI::CPassiveSkillLine* self) {
 // later in this TU).
 // extern "C" on all dispatch targets: the retail call relocs from
 // CPassiveSkillLine_update use the plain (unmangled) names.
-void CPassiveSkillLine_maybeEnterState2(UI::CPassiveSkillLine* self);
+void CPassiveSkillLine_maybeEnterState2(UI::CPassiveSkillLine* obj);
 void CPassiveSkillLine_stepOpenTo5(UI::CPassiveSkillLine* line);
-void CPassiveSkillLine_stepToState7(UI::CPassiveSkillLine* self);
-void CPassiveSkillLine_resetToState0(UI::CPassiveSkillLine* self);
+void CPassiveSkillLine_stepToState7(UI::CPassiveSkillLine* obj);
+void CPassiveSkillLine_resetToState0(UI::CPassiveSkillLine* obj);
 void CPassiveSkillLine_stepState8(UI::CPassiveSkillLine* line);
-void CPassiveSkillLine_stepState6(UI::CPassiveSkillLine* self);
+void CPassiveSkillLine_stepState6(UI::CPassiveSkillLine* obj);
 void CPassiveSkillLine_stepState4(UI::CPassiveSkillLine* line);
 void CPassiveSkillLine_stepState3(UI::CPassiveSkillLine* line);
 void CPassiveSkillLine_stepState14(UI::CPassiveSkillLine* line);
-void CPassiveSkillLine_stepState9(UI::CPassiveSkillLine* self);
+void CPassiveSkillLine_stepState9(UI::CPassiveSkillLine* obj);
 void CPassiveSkillLine_stepStateB(UI::CPassiveSkillLine* line);
-void CPassiveSkillLine_stepStateC(UI::CPassiveSkillLine* self);
-void CPassiveSkillLine_closeMoveCur(UI::CPassiveSkillLine* self);
+void CPassiveSkillLine_stepStateC(UI::CPassiveSkillLine* obj);
+void CPassiveSkillLine_closeMoveCur(UI::CPassiveSkillLine* obj);
 
 // +0x28 sub-object update (retail CPassiveSkillLine_update): dispatch on the +0xE8 menu
 // state byte (jump table over 0..0x10; states 0, 0xC and 0xF have no step), then always
@@ -1220,32 +1220,32 @@ void CPassiveSkillLine_update(UI::CPassiveSkillLine* line) {
 // then the 5x5 skill grid when the menu state is in {1,2,4.8}, then the embedded info
 // sub-object, an extra region layout when the window is closed, and finally the syswin
 // + cursor.
-void CPassiveSkillLine_draw(UI::CPassiveSkillLine* self,
+void CPassiveSkillLine_draw(UI::CPassiveSkillLine* obj,
                                                    nw4r::lyt::DrawInfo* drawInfo) {
-    if (self->field_8 == 0) {
+    if (obj->field_8 == 0) {
         return;
     }
-    drawLayout(self->field_8, drawInfo, 0, 1);
-    drawLayout(self->field_18, drawInfo, 0, 1);
-    u8 state = self->field_E8;
+    drawLayout(obj->field_8, drawInfo, 0, 1);
+    drawLayout(obj->field_18, drawInfo, 0, 1);
+    u8 state = obj->field_E8;
     if ((u8)(state + 0xFC) <= 4 || (u8)(state + 0xFF) <= 1) {
         for (u8 row = 0; row < 5; row++) {
             for (u8 col = 0; col < 5; col++) {
-                drawLayout(self->cells[row][col].mpLayout, drawInfo, 0, 1);
+                drawLayout(obj->cells[row][col].mpLayout, drawInfo, 0, 1);
             }
         }
     }
-    CPassiveSkillInfo_draw(&self->mInfo, drawInfo);
-    if (self->mInfo.mInit.field_18 == 0 && self->mpSysWin != 0 &&
-        reinterpret_cast<CSysWin*>(self->mpSysWin)->isOpened() == 0 &&
-        self->mSlotCur.mpLayout != 0) {
-        drawLayout(self->mSlotCur.mpLayout, drawInfo, 0, 1);
+    CPassiveSkillInfo_draw(&obj->mInfo, drawInfo);
+    if (obj->mInfo.mInit.field_18 == 0 && obj->mpSysWin != 0 &&
+        reinterpret_cast<CSysWin*>(obj->mpSysWin)->isOpened() == 0 &&
+        obj->mSlotCur.mpLayout != 0) {
+        drawLayout(obj->mSlotCur.mpLayout, drawInfo, 0, 1);
     }
-    if (self->mpSysWin != 0) {
-        reinterpret_cast<CSysWin*>(self->mpSysWin)->drawLayout(reinterpret_cast<nw4r::lyt::DrawInfo*>(drawInfo));
-        if (reinterpret_cast<CSysWin*>(self->mpSysWin)->isOpened() != 0 &&
-            reinterpret_cast<CSysWin*>(self->mpSysWin)->isActive() != 0) {
-            self->mCur.DrawLayout(drawInfo);
+    if (obj->mpSysWin != 0) {
+        reinterpret_cast<CSysWin*>(obj->mpSysWin)->drawLayout(reinterpret_cast<nw4r::lyt::DrawInfo*>(drawInfo));
+        if (reinterpret_cast<CSysWin*>(obj->mpSysWin)->isOpened() != 0 &&
+            reinterpret_cast<CSysWin*>(obj->mpSysWin)->isActive() != 0) {
+            obj->mCur.DrawLayout(drawInfo);
         }
     }
 }
@@ -1254,32 +1254,32 @@ void CPassiveSkillLine_draw(UI::CPassiveSkillLine* self,
 // skill grid (through its virtual dtor), then the +0x18 secondary and +0x8 primary
 // layouts, release the embedded info layouts (+0x120 cursor pair / +0x15C region) and
 // run the embedded CCur18 cursor's +0xC teardown virtual.
-void CPassiveSkillLine_teardown(UI::CPassiveSkillLine* self) {
+void CPassiveSkillLine_teardown(UI::CPassiveSkillLine* obj) {
     for (u8 row = 0; row < 5; row++) {
         for (u8 col = 0; col < 5; col++) {
-            if (self->cells[row][col].mpLayout != 0) {
-                delete self->cells[row][col].mpLayout;
-                self->cells[row][col].mpLayout = 0;
+            if (obj->cells[row][col].mpLayout != 0) {
+                delete obj->cells[row][col].mpLayout;
+                obj->cells[row][col].mpLayout = 0;
             }
         }
     }
-    if (self->field_18 != 0) {
-        delete self->field_18;
-        self->field_18 = 0;
+    if (obj->field_18 != 0) {
+        delete obj->field_18;
+        obj->field_18 = 0;
     }
-    if (self->field_8 != 0) {
-        delete self->field_8;
-        self->field_8 = 0;
+    if (obj->field_8 != 0) {
+        delete obj->field_8;
+        obj->field_8 = 0;
     }
-    CPassiveSkillCur_releaseBoth(&self->mInfo);
-    CPassiveSkillCur_releaseLayout(reinterpret_cast<UI::CPassiveSkillCur*>(&self->mSlotCur));
-    self->mCur.cleanup();
+    CPassiveSkillCur_releaseBoth(&obj->mInfo);
+    CPassiveSkillCur_releaseLayout(reinterpret_cast<UI::CPassiveSkillCur*>(&obj->mSlotCur));
+    obj->mCur.cleanup();
 }
 
 // Busy probe forwarded to the +0x28 line sub-object.
-u32 CPassiveSkillLine_isBusy(UI::CPassiveSkillLine* self) {
-    if (self->mInfo.field_19 != 0) {
-        return self->field_E9;
+u32 CPassiveSkillLine_isBusy(UI::CPassiveSkillLine* obj) {
+    if (obj->mInfo.field_19 != 0) {
+        return obj->field_E9;
     }
     return 0;
 }
@@ -1379,14 +1379,14 @@ void CPassiveSkillLine_openRefresh(UI::CPassiveSkillLine* line) {
 // transform to the +0xC one, then step the embedded info cursor at +0x120 and
 // push 0xff into the +0x3C info region. C linkage so the call reloc from
 // CPassiveSkill_close is the plain retail name.
-void CPassiveSkillLine_startClose(UI::CPassiveSkillLine* self) {
-    self->field_E8 = 6;
-    self->field_E9 = 0;
-    self->field_8->UnbindAnimation(self->field_14);
-    self->field_8->BindAnimation(self->field_C);
-    self->field_8->SetAnimationEnable(self->field_C, 1);
-    CPassiveSkillCur_bindAnim1(&self->mInfo);
-    CPassiveSkillRegion_syncSlotPanes(&self->mSlotCur, 0xff);
+void CPassiveSkillLine_startClose(UI::CPassiveSkillLine* obj) {
+    obj->field_E8 = 6;
+    obj->field_E9 = 0;
+    obj->field_8->UnbindAnimation(obj->field_14);
+    obj->field_8->BindAnimation(obj->field_C);
+    obj->field_8->SetAnimationEnable(obj->field_C, 1);
+    CPassiveSkillCur_bindAnim1(&obj->mInfo);
+    CPassiveSkillRegion_syncSlotPanes(&obj->mSlotCur, 0xff);
 }
 
 // Menu-close line update (retail CPassiveSkillLine_incCharIdx): when the menu state is
@@ -1772,19 +1772,19 @@ void CPassiveSkillLine_closeDispatch(UI::CPassiveSkillLine* line) {
 // C linkage so the call relocs are the plain retail names.
 using UI::CPSkillCharState;
 using UI::CPSkillSlot;
-extern "C" void CPassiveSkillLine_syncEquipState(UI::CPassiveSkillLine* self);
-extern "C" u8 CPassiveSkill_getCellFlag(UI::CPassiveSkillLine* self);
-extern "C" u8 CPassiveSkillLine_isLearned(UI::CPassiveSkillLine* self);
-extern "C" u8 CPassiveSkillLine_isOccupied(UI::CPassiveSkillLine* self);
-extern "C" void CPassiveSkillLine_enterStateD(UI::CPassiveSkillLine* self);
-extern "C" void CPassiveSkillLine_enterStateA(UI::CPassiveSkillLine* self);
-void CPassiveSkillLine_refreshSkillCell(UI::CPassiveSkillLine* self, int state, int id,
+extern "C" void CPassiveSkillLine_syncEquipState(UI::CPassiveSkillLine* obj);
+extern "C" u8 CPassiveSkill_getCellFlag(UI::CPassiveSkillLine* obj);
+extern "C" u8 CPassiveSkillLine_isLearned(UI::CPassiveSkillLine* obj);
+extern "C" u8 CPassiveSkillLine_isOccupied(UI::CPassiveSkillLine* obj);
+extern "C" void CPassiveSkillLine_enterStateD(UI::CPassiveSkillLine* obj);
+extern "C" void CPassiveSkillLine_enterStateA(UI::CPassiveSkillLine* obj);
+void CPassiveSkillLine_refreshSkillCell(UI::CPassiveSkillLine* obj, int state, int id,
                             int row, int col, int spId);
 // Kizuna-chart helpers (defined in CPcKizunagram.cpp) called with the
 // character skill charSkills. KizunagramClearChartEntry's trailing argument registers are left
 // unset by retail, so only the charSkills pointer is passed.
 // (memberized: KizunagramSetActiveSlot -> CPcKizunagramBig::SetActiveSlot; declaration moved into class CPcKizunagramBig)
-void SysWinLog_ScanSegmentSlots(u8* self);
+void SysWinLog_ScanSegmentSlots(u8* obj);
 
 // Main input/update handler for the +0x28 skill-line sub-object (retail
 // CPassiveSkillLine_handleInput). When the lazily-attached syswin is armed and active it
@@ -1795,51 +1795,51 @@ void SysWinLog_ScanSegmentSlots(u8* self);
 //   12 - learn-check dispatch (CPassiveSkillLine_isLearned/CD44 -> confirm handler),
 //   15 - confirm on the selected grid cell: push the acquisition messages
 //        (item-category 0x85/0x84 variants) or mark the skill learned.
-void CPassiveSkillLine_handleInput(UI::CPassiveSkillLine* self) {
-    if (self->mpSysWin != 0 && reinterpret_cast<CSysWin*>(self->mpSysWin)->isOpened() != 0) {
-        if (reinterpret_cast<CSysWin*>(self->mpSysWin)->isActive() != 0) {
-            if ((s8)self->field_11D == 0) {
-                CPassiveSkillLine_syncEquipState(self);
-                if (self->field_11E == 0) {
+void CPassiveSkillLine_handleInput(UI::CPassiveSkillLine* obj) {
+    if (obj->mpSysWin != 0 && reinterpret_cast<CSysWin*>(obj->mpSysWin)->isOpened() != 0) {
+        if (reinterpret_cast<CSysWin*>(obj->mpSysWin)->isActive() != 0) {
+            if ((s8)obj->field_11D == 0) {
+                CPassiveSkillLine_syncEquipState(obj);
+                if (obj->field_11E == 0) {
                     // Buy flow: reload the selected cell and set the learned
                     // marker on the character's secondary record slot.
-                    u8 ch = GetCollectedFlagByte(self->field_F3);
-                    u8 f4 = self->field_F4;
+                    u8 ch = GetCollectedFlagByte(obj->field_F3);
+                    u8 f4 = obj->field_F4;
                     CPSkillCharState* charSkills = reinterpret_cast<CPSkillCharState*>(
                         (u8*)CtrlObjectParam_GetCharEntry(ch) + 0x3534);
-                    s8 fe = (s8)self->field_FE;
+                    s8 fe = (s8)obj->field_FE;
                     u8 row = sPassiveSkillCharRows[(ch - 1) * 8 + f4 - 1];
-                    ((CPcKizunagramBig*)charSkills)->KizunagramStoreWorkEntry(row, fe + 1, self->field_F8 + self->field_F7 * 5 + (f4 - 1) * 0x19 + 1);
+                    ((CPcKizunagramBig*)charSkills)->KizunagramStoreWorkEntry(row, fe + 1, obj->field_F8 + obj->field_F7 * 5 + (f4 - 1) * 0x19 + 1);
                     CPSkillSlot* slot = &charSkills->records2[row].slots[fe + 1];
                     slot->byte14 |= 1;
                     SysWinLog_ScanSegmentSlots((u8*)charSkills);
-                    CPassiveSkillLine_enterStateA(self);
+                    CPassiveSkillLine_enterStateA(obj);
                     playUISound(0x93);
-                } else if (self->field_11E == 1) {
+                } else if (obj->field_11E == 1) {
                     // Learn-all flow: walk the grid column entries, find the
                     // field_FD-th non-matching entry, and pay its SP cost.
-                    u8 ch = GetCollectedFlagByte(self->field_F3);
+                    u8 ch = GetCollectedFlagByte(obj->field_F3);
                     CPSkillCharState* charSkills = reinterpret_cast<CPSkillCharState*>(
                         (u8*)CtrlObjectParam_GetCharEntry(ch) + 0x3534);
-                    s8 fe = (s8)self->field_FE;
-                    u8 f2 = self->field_F2;
+                    s8 fe = (s8)obj->field_FE;
+                    u8 f2 = obj->field_F2;
                     u32 costLo = 0;
                     u32 freeFlag = 0;
                     u8 j = 0;
                     for (u8 i = 0; i < f2;) {
-                        if (self->field_EA[i] != ch) {
-                            if (j == self->field_FD) {
+                        if (obj->field_EA[i] != ch) {
+                            if (j == obj->field_FD) {
                                 u8 row = sPassiveSkillCharRows[(ch - 1) * 8 + i];
                                 CPSkillSlot* slot =
                                     &charSkills->records2[row].slots[fe + 1];
                                 costLo = slot->word & 0xFF;
                                 freeFlag = (slot->byte14 & 1) == 0;
                                 if (freeFlag != 0 && costLo != 0) {
-                                    self->field_11F = 0;
+                                    obj->field_11F = 0;
                                     ((CPcKizunagramBig*)charSkills)->KizunagramClearChartEntry(row, fe + 1);
                                     slot->byte14 |= 1;
-                                    CPassiveSkillLine_updateSkillTabs(self);
-                                    CPassiveSkillLine_refreshLearnGrid(self);
+                                    CPassiveSkillLine_updateSkillTabs(obj);
+                                    CPassiveSkillLine_refreshLearnGrid(obj);
                                     costLo = 0;
                                     freeFlag = (slot->byte14 & 1) == 0;
                                     playUISound(0x77);
@@ -1854,58 +1854,58 @@ void CPassiveSkillLine_handleInput(UI::CPassiveSkillLine* self) {
                         i++;
                     }
                     CPassiveSkillLine_refreshSkillCell(
-                        reinterpret_cast<UI::CPassiveSkillLine*>(&self->mInfo),
-                        3, ch, costLo, freeFlag, self->field_FE);
+                        reinterpret_cast<UI::CPassiveSkillLine*>(&obj->mInfo),
+                        3, ch, costLo, freeFlag, obj->field_FE);
                 }
             } else {
                 playUISound(6);
             }
-            self->mCur.SetVisible(0);
-            reinterpret_cast<CSysWin*>(self->mpSysWin)->advancePhase3();
+            obj->mCur.SetVisible(0);
+            reinterpret_cast<CSysWin*>(obj->mpSysWin)->advancePhase3();
         }
         return;
     }
-    if (self->field_E8 == 5) {
+    if (obj->field_E8 == 5) {
         // SP-summary refresh: if the stored total still matches the current
         // one there is nothing to update.
-        u8 ch = GetCollectedFlagByte(self->field_F3);
+        u8 ch = GetCollectedFlagByte(obj->field_F3);
         CPSkillCharState* charSkills = reinterpret_cast<CPSkillCharState*>(
             (u8*)CtrlObjectParam_GetCharEntry(ch) + 0x3534);
-        if ((s8)self->field_F5 == (s32)charSkills->costs[5]) {
+        if ((s8)obj->field_F5 == (s32)charSkills->costs[5]) {
             playUISound(5);
             return;
         }
-        ((CPcKizunagramBig*)charSkills)->SetActiveSlot((s8)self->field_F5);
-        CPassiveSkillLine_updateSkillTabs(self);
+        ((CPcKizunagramBig*)charSkills)->SetActiveSlot((s8)obj->field_F5);
+        CPassiveSkillLine_updateSkillTabs(obj);
         playUISound(0x12);
         return;
     }
-    if (self->field_E8 == 12) {
-        if (CPassiveSkillLine_isLearned(self) != 0) {
-            if (CPassiveSkillLine_isOccupied(self) != 0) {
-                CPassiveSkillLine_confirmAcquire(self);
+    if (obj->field_E8 == 12) {
+        if (CPassiveSkillLine_isLearned(obj) != 0) {
+            if (CPassiveSkillLine_isOccupied(obj) != 0) {
+                CPassiveSkillLine_confirmAcquire(obj);
                 return;
             }
-            CPassiveSkillLine_enterStateD(self);
+            CPassiveSkillLine_enterStateD(obj);
             playUISound(3);
             return;
         }
         playUISound(5);
         return;
     }
-    if (self->field_E8 != 15) {
+    if (obj->field_E8 != 15) {
         return;
     }
-    if (CPassiveSkill_getCellFlag(self) == 0) {
+    if (CPassiveSkill_getCellFlag(obj) == 0) {
         playUISound(5);
         return;
     }
     {
-        u8 ch = GetCollectedFlagByte(self->field_F3);
-        u8 f4 = self->field_F4;
+        u8 ch = GetCollectedFlagByte(obj->field_F3);
+        u8 f4 = obj->field_F4;
         CPSkillCharState* charSkills = reinterpret_cast<CPSkillCharState*>(
             (u8*)CtrlObjectParam_GetCharEntry(ch) + 0x3534);
-        s8 fe = (s8)self->field_FE;
+        s8 fe = (s8)obj->field_FE;
         u8 skillId = sPassiveSkillCharRows[(ch - 1) * 8 + f4 - 1];
         CPSkillSlot* slot = &charSkills->records2[skillId].slots[fe + 1];
         if (slot->word != 0) {
@@ -1914,10 +1914,10 @@ void CPassiveSkillLine_handleInput(UI::CPassiveSkillLine* self) {
             // acquisition directly.
             u8 itemCat = BdatGetU8Direct((const void*)gpPassiveSkillBdat,
                                        "skill", slot->word);
-            self->field_11F = itemCat;
+            obj->field_11F = itemCat;
             if (itemCat == 0x85 || itemCat == 0x84) {
-                self->field_E8 = 0x10;
-                self->field_11E = 0;
+                obj->field_E8 = 0x10;
+                obj->field_11E = 0;
                 char* msgA = BdatTouchStringCell("MNU_passive",
                                            "name",
                                            itemCat == 0x85 ? 0x1a : 0x1b);
@@ -1925,29 +1925,29 @@ void CPassiveSkillLine_handleInput(UI::CPassiveSkillLine* self) {
                                            "name", 0x1c);
                 char* msgC = BdatTouchStringCell("MNU_passive",
                                            "name", 0x1d);
-                reinterpret_cast<CSysWin*>(self->mpSysWin)->setKindContent(reinterpret_cast<char*>(msgA), 0);
-                reinterpret_cast<CSysWin*>(self->mpSysWin)->setTwoTextValues(reinterpret_cast<char*>(msgB), reinterpret_cast<char*>(msgC));
-                reinterpret_cast<CSysWin*>(static_cast<CSysWin*>(self->mpSysWin))->applyKind(0);
-                reinterpret_cast<CSysWin*>(self->mpSysWin)->openPhase1();
-                self->mCur.SetVisible(0);
+                reinterpret_cast<CSysWin*>(obj->mpSysWin)->setKindContent(reinterpret_cast<char*>(msgA), 0);
+                reinterpret_cast<CSysWin*>(obj->mpSysWin)->setTwoTextValues(reinterpret_cast<char*>(msgB), reinterpret_cast<char*>(msgC));
+                reinterpret_cast<CSysWin*>(static_cast<CSysWin*>(obj->mpSysWin))->applyKind(0);
+                reinterpret_cast<CSysWin*>(obj->mpSysWin)->openPhase1();
+                obj->mCur.SetVisible(0);
                 playUISound(3);
                 return;
             }
-            self->field_11F = 0;
-            ((CPcKizunagramBig*)charSkills)->KizunagramStoreWorkEntry(skillId, fe + 1, self->field_F8 + self->field_F7 * 5 + (f4 - 1) * 0x19 + 1);
+            obj->field_11F = 0;
+            ((CPcKizunagramBig*)charSkills)->KizunagramStoreWorkEntry(skillId, fe + 1, obj->field_F8 + obj->field_F7 * 5 + (f4 - 1) * 0x19 + 1);
             CPSkillSlot* slot2 = &charSkills->records2[skillId].slots[fe + 1];
             slot2->byte14 |= 1;
             SysWinLog_ScanSegmentSlots((u8*)charSkills);
-            CPassiveSkillLine_enterStateA(self);
+            CPassiveSkillLine_enterStateA(obj);
             playUISound(0x93);
             return;
         }
         // Empty slot: acquire without the message flow.
-        self->field_11F = 0;
-        ((CPcKizunagramBig*)charSkills)->KizunagramStoreWorkEntry(skillId, fe + 1, self->field_F8 + self->field_F7 * 5 + (f4 - 1) * 0x19 + 1);
+        obj->field_11F = 0;
+        ((CPcKizunagramBig*)charSkills)->KizunagramStoreWorkEntry(skillId, fe + 1, obj->field_F8 + obj->field_F7 * 5 + (f4 - 1) * 0x19 + 1);
         slot->byte14 |= 1;
         SysWinLog_ScanSegmentSlots((u8*)charSkills);
-        CPassiveSkillLine_enterStateA(self);
+        CPassiveSkillLine_enterStateA(obj);
         playUISound(0x93);
     }
     return;
@@ -1975,7 +1975,7 @@ void CPassiveSkillLine_learnedClose(UI::CPassiveSkillLine* line) {
 
 // Callee declarations (retail names; also declared in CCol6System.hpp /
 // CCollepedia.hpp / CPcKizunagram.hpp for their TUs).
-u8 CPassiveSkillLine_countSkillId(UI::CPassiveSkillLine* self, int id);
+u8 CPassiveSkillLine_countSkillId(UI::CPassiveSkillLine* obj, int id);
 
 // Skill-acquisition confirm handler (retail CPassiveSkillLine_confirmAcquire): with the syswin
 // present and its +0x34 query clear, requires menu state 12. Scans the grid's
@@ -1988,7 +1988,7 @@ u8 CPassiveSkillLine_countSkillId(UI::CPassiveSkillLine* self, int id);
 // flag, run the state-15 helper, play the sounds and run the update tail.
 // Callee declarations (retail names; also declared in CCol6System.hpp /
 // CCollepedia.hpp / CPcKizunagram.hpp for their TUs).
-u8 CPassiveSkillLine_countSkillId(UI::CPassiveSkillLine* self, int id);
+u8 CPassiveSkillLine_countSkillId(UI::CPassiveSkillLine* obj, int id);
 
 // Skill-acquisition confirm handler (retail CPassiveSkillLine_confirmAcquire): with the syswin
 // present and its +0x34 query clear, requires menu state 12. Scans the grid's
@@ -1998,25 +1998,25 @@ u8 CPassiveSkillLine_countSkillId(UI::CPassiveSkillLine* self, int id);
 // Learned entries with SP cost: set state 16, push three messages, open the
 // syswin close sequence and quiet the cursor (two message-set variants by
 // item category 0x85/0x84). Unlearned or free: play a sound, run the state-15
-void CPassiveSkillLine_confirmAcquire(void* selfRaw) {
-    UI::CPassiveSkillLine* self = static_cast<UI::CPassiveSkillLine*>(selfRaw);
-    if (self->mpSysWin != 0) {
-        if (reinterpret_cast<CSysWin*>(self->mpSysWin)->isOpened() != 0) {
+void CPassiveSkillLine_confirmAcquire(void* rawObj) {
+    UI::CPassiveSkillLine* obj = static_cast<UI::CPassiveSkillLine*>(rawObj);
+    if (obj->mpSysWin != 0) {
+        if (reinterpret_cast<CSysWin*>(obj->mpSysWin)->isOpened() != 0) {
             return;
         }
     }
-    if (self->field_E8 != 12) {
+    if (obj->field_E8 != 12) {
         return;
     }
-    u8 ch = GetCollectedFlagByte(self->field_F3);
+    u8 ch = GetCollectedFlagByte(obj->field_F3);
     u8* learnBase = (u8*)CtrlObjectParam_GetCharEntry(ch) + 0x3534;
     u8 catIdx = 0;
-    for (u8 i7 = 0; i7 < self->field_F2;) {
-        if (self->field_EA[i7] == ch) {
+    for (u8 i7 = 0; i7 < obj->field_F2;) {
+        if (obj->field_EA[i7] == ch) {
             i7++;
             continue;
         }
-        if ((u8)catIdx != (u8)(s8)self->field_FD) {
+        if ((u8)catIdx != (u8)(s8)obj->field_FD) {
             catIdx++;
             if (catIdx >= 6) {
                 break;
@@ -2024,8 +2024,8 @@ void CPassiveSkillLine_confirmAcquire(void* selfRaw) {
             continue;
         }
         u8 row = reinterpret_cast<const u8*>(gpPassiveSkillBdat)[
-            (u8)(ch - 1) * 8 + self->field_EA[i7] - 1];
-        u8* entry = learnBase + row * 0xC4 + (((s8)self->field_FE + 1) << 5);
+            (u8)(ch - 1) * 8 + obj->field_EA[i7] - 1];
+        u8* entry = learnBase + row * 0xC4 + (((s8)obj->field_FE + 1) << 5);
         u32 cost = *reinterpret_cast<const u32*>(entry + 0x3D4);
         u8 learnedBit = *(entry + 0x3E8) & 1;
         if (learnedBit == 0) {
@@ -2039,13 +2039,13 @@ void CPassiveSkillLine_confirmAcquire(void* selfRaw) {
         u16 msgId =
             BdatGetU8Direct((const void*)gpPassiveSkillBdat, "skill", cost);
         u8 itemCat = (u8)msgId;
-        u8 count = CPassiveSkillLine_countSkillId(self, 0);
+        u8 count = CPassiveSkillLine_countSkillId(obj, 0);
         char* msgA;
         char* msgB;
         char* msgC;
         if (itemCat == 0x85 && count <= 1) {
-            self->field_E8 = 0x10;
-            self->field_11E = 1;
+            obj->field_E8 = 0x10;
+            obj->field_11E = 1;
             msgA = BdatTouchStringCell("MNU_passive",
                                  "name", 0x1a);
             msgB = BdatTouchStringCell("MNU_passive",
@@ -2053,7 +2053,7 @@ void CPassiveSkillLine_confirmAcquire(void* selfRaw) {
             msgC = BdatTouchStringCell("MNU_passive",
                                  "name", 0x1d);
         } else if (itemCat == 0x84 && count <= 1) {
-            self->field_E8 = 0x10;
+            obj->field_E8 = 0x10;
             msgA = BdatTouchStringCell("MNU_passive",
                                  "name", 0x1b);
             msgB = BdatTouchStringCell("MNU_passive",
@@ -2061,38 +2061,38 @@ void CPassiveSkillLine_confirmAcquire(void* selfRaw) {
             msgC = BdatTouchStringCell("MNU_passive",
                                  "name", 0x1d);
         } else {
-            self->field_11F = 0;
+            obj->field_11F = 0;
             break;
         }
-        reinterpret_cast<CSysWin*>(self->mpSysWin)->setKindContent(reinterpret_cast<char*>(msgA), 0);
-        reinterpret_cast<CSysWin*>(self->mpSysWin)->setTwoTextValues(reinterpret_cast<char*>(msgB), reinterpret_cast<char*>(msgC));
-        reinterpret_cast<CSysWin*>(static_cast<CSysWin*>(self->mpSysWin))->applyKind(0);
-        reinterpret_cast<CSysWin*>(self->mpSysWin)->openPhase1();
-        self->mCur.SetVisible(0);
+        reinterpret_cast<CSysWin*>(obj->mpSysWin)->setKindContent(reinterpret_cast<char*>(msgA), 0);
+        reinterpret_cast<CSysWin*>(obj->mpSysWin)->setTwoTextValues(reinterpret_cast<char*>(msgB), reinterpret_cast<char*>(msgC));
+        reinterpret_cast<CSysWin*>(static_cast<CSysWin*>(obj->mpSysWin))->applyKind(0);
+        reinterpret_cast<CSysWin*>(obj->mpSysWin)->openPhase1();
+        obj->mCur.SetVisible(0);
         break;
     }
 }
 // +0x28 sub-object update used by CPassiveSkill_confirm's fallback path: when the
 // lazily-attached CSysWin (mpSysWin) is armed and active, play the open SFX,
 // quiet the embedded cursor, and advance the system window.
-void CPassiveSkillLine_syswinAdvance(UI::CPassiveSkillLine* self) {
-    if (self->mpSysWin == 0) {
+void CPassiveSkillLine_syswinAdvance(UI::CPassiveSkillLine* obj) {
+    if (obj->mpSysWin == 0) {
         return;
     }
-    if (reinterpret_cast<CSysWin*>(self->mpSysWin)->isOpened() == 0) {
+    if (reinterpret_cast<CSysWin*>(obj->mpSysWin)->isOpened() == 0) {
         return;
     }
-    if (reinterpret_cast<CSysWin*>(self->mpSysWin)->isActive() == 0) {
+    if (reinterpret_cast<CSysWin*>(obj->mpSysWin)->isActive() == 0) {
         return;
     }
     playUISound(6);
-    self->mCur.SetVisible(0);
-    reinterpret_cast<CSysWin*>(self->mpSysWin)->advancePhase3();
+    obj->mCur.SetVisible(0);
+    reinterpret_cast<CSysWin*>(obj->mpSysWin)->advancePhase3();
 }
 
-void CPassiveSkillLine_maybeEnterState2(UI::CPassiveSkillLine* self){
-    if (self->mInfo.field_1A != 0) {
-        self->field_E8 = 2;
+void CPassiveSkillLine_maybeEnterState2(UI::CPassiveSkillLine* obj){
+    if (obj->mInfo.field_1A != 0) {
+        obj->field_E8 = 2;
     }
 }
 
@@ -2134,22 +2134,22 @@ void CPassiveSkillLine_stepOpenTo5(UI::CPassiveSkillLine* line) {
 // transform's frame check succeeds, set the menu state to 7, animate and
 // unbind it; then always animate the +0x8 layout and run the line tail.
 // C linkage so the emitted symbol is the plain retail name.
-void CPassiveSkillLine_stepToState7(UI::CPassiveSkillLine* self) {
-    if (AnimRewindFrame(self->field_C, 1.0f) != 0) {
-        self->field_E8 = 7;
-        self->field_8->Animate(0);
-        self->field_8->UnbindAnimation(self->field_C);
+void CPassiveSkillLine_stepToState7(UI::CPassiveSkillLine* obj) {
+    if (AnimRewindFrame(obj->field_C, 1.0f) != 0) {
+        obj->field_E8 = 7;
+        obj->field_8->Animate(0);
+        obj->field_8->UnbindAnimation(obj->field_C);
     }
-    self->field_8->Animate(0);
-    CPassiveSkillLine_refreshGridPositions(self);
+    obj->field_8->Animate(0);
+    CPassiveSkillLine_refreshGridPositions(obj);
 }
 
-void CPassiveSkillLine_resetToState0(UI::CPassiveSkillLine* self) {
-    if (self->mInfo.field_19 == 0) {
+void CPassiveSkillLine_resetToState0(UI::CPassiveSkillLine* obj) {
+    if (obj->mInfo.field_19 == 0) {
         return;
     }
-    self->field_E8 = 0;
-    self->field_E9 = 1;
+    obj->field_E8 = 0;
+    obj->field_E9 = 1;
 }
 
 // Skill-menu update (retail CPassiveSkillLine_stepState8): while the embedded info's frame
@@ -2181,14 +2181,14 @@ void CPassiveSkillLine_stepState8(UI::CPassiveSkillLine* line) {
 // set, move the menu to state 0xC, animate and unbind the +0x18 layout's
 // transform, then run the line update tail. C linkage so the emitted symbol
 // is the plain retail name.
-void CPassiveSkillLine_stepState6(UI::CPassiveSkillLine* self) {
-    if (advanceAnimTransform(self->field_1C, 1.0f) != 0) {
-        if (self->mInfo.field_19 != 0) {
-            self->field_E8 = 0xC;
-            self->field_E9 = 1;
-            self->field_18->Animate(0);
-            self->field_18->UnbindAnimation(self->field_1C);
-            CPassiveSkillLine_updateStatePanes(self);
+void CPassiveSkillLine_stepState6(UI::CPassiveSkillLine* obj) {
+    if (advanceAnimTransform(obj->field_1C, 1.0f) != 0) {
+        if (obj->mInfo.field_19 != 0) {
+            obj->field_E8 = 0xC;
+            obj->field_E9 = 1;
+            obj->field_18->Animate(0);
+            obj->field_18->UnbindAnimation(obj->field_1C);
+            CPassiveSkillLine_updateStatePanes(obj);
         }
     }
 }
@@ -2262,14 +2262,14 @@ void CPassiveSkillLine_stepState14(UI::CPassiveSkillLine* line) {
 // embedded info's active flag is set, move the menu to state 0xF, animate and
 // unbind the +0x8 primary layout's transform, then run the line update tail.
 // C linkage so the emitted symbol is the plain retail name.
-void CPassiveSkillLine_stepState9(UI::CPassiveSkillLine* self) {
-    if (AnimRewindFrame(self->field_10, 1.0f) != 0) {
-        if (self->mInfo.field_19 != 0) {
-            self->field_E8 = 0xF;
-            self->field_E9 = 1;
-            self->field_8->Animate(0);
-            self->field_8->UnbindAnimation(self->field_10);
-            CPassiveSkillLine_updateStatePanes(self);
+void CPassiveSkillLine_stepState9(UI::CPassiveSkillLine* obj) {
+    if (AnimRewindFrame(obj->field_10, 1.0f) != 0) {
+        if (obj->mInfo.field_19 != 0) {
+            obj->field_E8 = 0xF;
+            obj->field_E9 = 1;
+            obj->field_8->Animate(0);
+            obj->field_8->UnbindAnimation(obj->field_10);
+            CPassiveSkillLine_updateStatePanes(obj);
         }
     }
 }
@@ -2299,14 +2299,14 @@ void CPassiveSkillLine_stepStateB(UI::CPassiveSkillLine* line) {
 // set, move the menu to state 0xC, animate and unbind the +0x18 layout's
 // transform, then run the line update tail. C linkage so the emitted symbol
 // is the plain retail name.
-void CPassiveSkillLine_stepStateC(UI::CPassiveSkillLine* self) {
-    if (advanceAnimTransform(self->field_1C, 1.0f) != 0) {
-        if (self->mInfo.field_19 != 0) {
-            self->field_E8 = 0xC;
-            self->field_E9 = 1;
-            self->field_18->Animate(0);
-            self->field_18->UnbindAnimation(self->field_1C);
-            CPassiveSkillLine_updateStatePanes(self);
+void CPassiveSkillLine_stepStateC(UI::CPassiveSkillLine* obj) {
+    if (advanceAnimTransform(obj->field_1C, 1.0f) != 0) {
+        if (obj->mInfo.field_19 != 0) {
+            obj->field_E8 = 0xC;
+            obj->field_E9 = 1;
+            obj->field_18->Animate(0);
+            obj->field_18->UnbindAnimation(obj->field_1C);
+            CPassiveSkillLine_updateStatePanes(obj);
         }
     }
 }
@@ -2315,18 +2315,18 @@ void CPassiveSkillLine_stepStateC(UI::CPassiveSkillLine* self) {
 // (mpSysWin) is active, pick the close state from the +0x11E selector
 // byte, mark +0x11D, build the cursor target position from the syswin and
 // move the embedded CCur18 cursor there, then quiet the cursor.
-void CPassiveSkillLine_closeMoveCur(UI::CPassiveSkillLine* self) {
-    if (self->mpSysWin != 0 && reinterpret_cast<CSysWin*>(self->mpSysWin)->isActive() != 0) {
-        if (self->field_11E == 1) {
-            self->field_E8 = 0xC;
+void CPassiveSkillLine_closeMoveCur(UI::CPassiveSkillLine* obj) {
+    if (obj->mpSysWin != 0 && reinterpret_cast<CSysWin*>(obj->mpSysWin)->isActive() != 0) {
+        if (obj->field_11E == 1) {
+            obj->field_E8 = 0xC;
         } else {
-            self->field_E8 = 0xF;
+            obj->field_E8 = 0xF;
         }
-        self->field_11D = 1;
+        obj->field_11D = 1;
         nw4r::math::VEC3 pos;
-        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&pos), reinterpret_cast<CSysWin*>(self->mpSysWin), 1);
-        self->mCur.setRootPaneTranslate(&pos);
-        self->mCur.SetVisible(1);
+        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&pos), reinterpret_cast<CSysWin*>(obj->mpSysWin), 1);
+        obj->mCur.setRootPaneTranslate(&pos);
+        obj->mCur.SetVisible(1);
     }
 }
 
@@ -2335,96 +2335,96 @@ void CPassiveSkillLine_closeMoveCur(UI::CPassiveSkillLine* self) {
 // +0x28 state machine): set the menu state to 8, clear +0xE9, animate the +0x8 layout,
 // then unbind the +0x14 transform and bind/enable the +0x10 one; step the embedded
 // skill-info cursor at +0x120 and push 0xff into the +0x3C info region.
-void CPassiveSkillLine_enterState8(UI::CPassiveSkillLine* self) {
-    self->field_E8 = 8;
-    self->field_E9 = 0;
-    self->field_8->Animate(0);
-    self->field_8->UnbindAnimation(self->field_14);
-    self->field_8->BindAnimation(self->field_10);
-    self->field_8->SetAnimationEnable(self->field_10, 1);
-    CPassiveSkillStep_bindState6(&self->mInfo);
-    CPassiveSkillRegion_syncSlotPanes(&self->mSlotCur, 0xff);
+void CPassiveSkillLine_enterState8(UI::CPassiveSkillLine* obj) {
+    obj->field_E8 = 8;
+    obj->field_E9 = 0;
+    obj->field_8->Animate(0);
+    obj->field_8->UnbindAnimation(obj->field_14);
+    obj->field_8->BindAnimation(obj->field_10);
+    obj->field_8->SetAnimationEnable(obj->field_10, 1);
+    CPassiveSkillStep_bindState6(&obj->mInfo);
+    CPassiveSkillRegion_syncSlotPanes(&obj->mSlotCur, 0xff);
 }
 
 // Skill-menu state step: set the +0xE8 menu-state byte to 4, bind and enable the +0x10
 // animation transform on the +0x8 layout, then refresh the skill name text on the
 // embedded cursor at +0x120 (layout-compatible with CPassiveSkillCur: Layout* at
 // +0x8).
-void CPassiveSkillLine_enterState4(UI::CPassiveSkillLine* self) {
-    self->field_E8 = 4;
-    self->field_8->BindAnimation(self->field_10);
-    self->field_8->SetAnimationEnable(self->field_10, 1);
-    CPassiveSkillCur_setNameMsg135(&self->mInfo);
+void CPassiveSkillLine_enterState4(UI::CPassiveSkillLine* obj) {
+    obj->field_E8 = 4;
+    obj->field_8->BindAnimation(obj->field_10);
+    obj->field_8->SetAnimationEnable(obj->field_10, 1);
+    CPassiveSkillCur_setNameMsg135(&obj->mInfo);
 }
 
 // Skill-menu state step: set the +0xE8 menu-state byte to 3, clear +0xE9, bind/enable
 // the +0x1C animation transform on the +0x18 layout, then step the embedded skill-info
 // cursor at +0x120 (the embedded CPassiveSkillInfo) and push 0xff into the +0x3C info region
 // via CPassiveSkillRegion_syncSlotPanes.
-void CPassiveSkillLine_enterState3(UI::CPassiveSkillLine* self) {
-    self->field_E8 = 3;
-    self->field_E9 = 0;
-    self->field_18->BindAnimation(self->field_1C);
-    self->field_18->SetAnimationEnable(self->field_1C, 1);
-    CPassiveSkillStep_bindState7(&self->mInfo);
-    CPassiveSkillRegion_syncSlotPanes(&self->mSlotCur, 0xff);
+void CPassiveSkillLine_enterState3(UI::CPassiveSkillLine* obj) {
+    obj->field_E8 = 3;
+    obj->field_E9 = 0;
+    obj->field_18->BindAnimation(obj->field_1C);
+    obj->field_18->SetAnimationEnable(obj->field_1C, 1);
+    CPassiveSkillStep_bindState7(&obj->mInfo);
+    CPassiveSkillRegion_syncSlotPanes(&obj->mSlotCur, 0xff);
 }
 
 // Line state step: set the +0xE8 menu-state byte to 9, bind and enable the +0x1C
 // animation transform on the +0x18 layout, refresh the skill-name pane on the embedded
 // cursor at +0x120, then run the line update tail.
-void CPassiveSkillLine_enterState9(UI::CPassiveSkillLine* self) {
-    self->field_E8 = 9;
-    self->field_18->BindAnimation(self->field_1C);
-    self->field_18->SetAnimationEnable(self->field_1C, 1);
-    CPassiveSkillCur_setNameMsg136(&self->mInfo);
-    CPassiveSkillLine_refreshLearnGrid(self);
+void CPassiveSkillLine_enterState9(UI::CPassiveSkillLine* obj) {
+    obj->field_E8 = 9;
+    obj->field_18->BindAnimation(obj->field_1C);
+    obj->field_18->SetAnimationEnable(obj->field_1C, 1);
+    CPassiveSkillCur_setNameMsg136(&obj->mInfo);
+    CPassiveSkillLine_refreshLearnGrid(obj);
 }
 
 // Skill-menu state step: same shape as CPassiveSkillLine_enterState3 but with menu state 0xD.
-void CPassiveSkillLine_enterStateD(UI::CPassiveSkillLine* self) {
-    self->field_E8 = 0xD;
-    self->field_E9 = 0;
-    self->field_18->BindAnimation(self->field_1C);
-    self->field_18->SetAnimationEnable(self->field_1C, 1);
-    CPassiveSkillStep_bindState7(&self->mInfo);
-    CPassiveSkillRegion_syncSlotPanes(&self->mSlotCur, 0xff);
+void CPassiveSkillLine_enterStateD(UI::CPassiveSkillLine* obj) {
+    obj->field_E8 = 0xD;
+    obj->field_E9 = 0;
+    obj->field_18->BindAnimation(obj->field_1C);
+    obj->field_18->SetAnimationEnable(obj->field_1C, 1);
+    CPassiveSkillStep_bindState7(&obj->mInfo);
+    CPassiveSkillRegion_syncSlotPanes(&obj->mSlotCur, 0xff);
 }
 
 // Skill-menu state step: set the +0xE8 menu-state byte to 0xB, bind/enable the +0x1C
 // animation transform on the +0x18 layout, then run the skill-info update, the
 // state-0xB helper and the line update tail.
-void CPassiveSkillLine_enterStateB(UI::CPassiveSkillLine* self) {
-    self->field_E8 = 0xB;
-    self->field_18->BindAnimation(self->field_1C);
-    self->field_18->SetAnimationEnable(self->field_1C, 1);
-    CPassiveSkillInfo_toggleNamePanes(&self->mInfo);
-    CPassiveSkillLine_updateSkillTabs(self);
-    CPassiveSkillLine_refreshLearnGrid(self);
+void CPassiveSkillLine_enterStateB(UI::CPassiveSkillLine* obj) {
+    obj->field_E8 = 0xB;
+    obj->field_18->BindAnimation(obj->field_1C);
+    obj->field_18->SetAnimationEnable(obj->field_1C, 1);
+    CPassiveSkillInfo_toggleNamePanes(&obj->mInfo);
+    CPassiveSkillLine_updateSkillTabs(obj);
+    CPassiveSkillLine_refreshLearnGrid(obj);
 }
 
 // Skill-menu state step: set the +0xE8 menu-state byte to 0xA, clear +0xE9,
 // bind/enable the +0x10 animation transform on the +0x8 layout, then step the embedded
 // skill-info cursor at +0x120 (state-6 step) and push 0xff into the +0x3C info region
 // via CPassiveSkillRegion_syncSlotPanes.
-void CPassiveSkillLine_enterStateA(UI::CPassiveSkillLine* self) {
-    self->field_E8 = 0xA;
-    self->field_E9 = 0;
-    self->field_8->BindAnimation(self->field_10);
-    self->field_8->SetAnimationEnable(self->field_10, 1);
-    CPassiveSkillStep_bindState6(&self->mInfo);
-    CPassiveSkillRegion_syncSlotPanes(&self->mSlotCur, 0xff);
+void CPassiveSkillLine_enterStateA(UI::CPassiveSkillLine* obj) {
+    obj->field_E8 = 0xA;
+    obj->field_E9 = 0;
+    obj->field_8->BindAnimation(obj->field_10);
+    obj->field_8->SetAnimationEnable(obj->field_10, 1);
+    CPassiveSkillStep_bindState6(&obj->mInfo);
+    CPassiveSkillRegion_syncSlotPanes(&obj->mSlotCur, 0xff);
 }
 
 // Skill-menu state step: set the +0xE8 menu-state byte to 14, bind and enable the
 // +0x10 animation transform on the +0x8 layout, then run the skill-info update and the
 // line update tail.
-void CPassiveSkillLine_enterState14(UI::CPassiveSkillLine* self) {
-    self->field_E8 = 14;
-    self->field_8->BindAnimation(self->field_10);
-    self->field_8->SetAnimationEnable(self->field_10, 1);
-    CPassiveSkillInfo_toggleNamePanes(&self->mInfo);
-    CPassiveSkillLine_updateLearnGrid(self);
+void CPassiveSkillLine_enterState14(UI::CPassiveSkillLine* obj) {
+    obj->field_E8 = 14;
+    obj->field_8->BindAnimation(obj->field_10);
+    obj->field_8->SetAnimationEnable(obj->field_10, 1);
+    CPassiveSkillInfo_toggleNamePanes(&obj->mInfo);
+    CPassiveSkillLine_updateLearnGrid(obj);
 }
 
 // Line update step (retail CPassiveSkillLine_refreshNameTex): refresh the skill-name
@@ -2432,8 +2432,8 @@ void CPassiveSkillLine_enterState14(UI::CPassiveSkillLine* self) {
 // shared byte's bounds), resolve the current character's name texture from the BDAT
 // table and attach it to the +0x4bf/+0x4cb primary and +0x4d7 secondary layout panes,
 // then update the embedded info's two skill-name panes.
-void CPassiveSkillLine_refreshNameTex(UI::CPassiveSkillLine* self) {
-    u8 v = self->field_F3;
+void CPassiveSkillLine_refreshNameTex(UI::CPassiveSkillLine* obj) {
+    u8 v = obj->field_F3;
     s8 up = (s8)(v + 1);
     s8 down = (s8)(v - 1);
     if (up >= code80135FDC_getByte_64077()) {
@@ -2447,15 +2447,15 @@ void CPassiveSkillLine_refreshNameTex(UI::CPassiveSkillLine* self) {
     u8 idDown = GetCollectedFlagByte((u8)down);
     u16 msgId = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2", id);
     char* text = MakeTplNameSysFile(msgId);
-    u32 resU = (u32)(reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)
+    u32 resU = (u32)(reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)
                          ->GetResource(0x74696d67, text, 0));
     if (resU != 0) {
         TPLPalette* res = (TPLPalette*)resU;
-        PaneSetTexPaletteByName(self->field_8, "pic_fc_sl00", res);
-        PaneSetTexPaletteByName(self->field_8, "pic_fc_sl02", res);
-        PaneSetTexPaletteByName(self->field_18, "pic_fc_sl01", res);
+        PaneSetTexPaletteByName(obj->field_8, "pic_fc_sl00", res);
+        PaneSetTexPaletteByName(obj->field_8, "pic_fc_sl02", res);
+        PaneSetTexPaletteByName(obj->field_18, "pic_fc_sl01", res);
     }
-    CPassiveSkillInfo_setNameTex(&self->mInfo, idUp, idDown);
+    CPassiveSkillInfo_setNameTex(&obj->mInfo, idUp, idDown);
 }
 
 // State-0xB line helper (called by CPassiveSkillLine_enterStateB). Skill-grid tab
@@ -2464,22 +2464,22 @@ void CPassiveSkillLine_refreshNameTex(UI::CPassiveSkillLine* self) {
 // for each grid cell pick the icon/name textures by the slot category ladder, drive
 // the cell layout animation frame from the SP cost ratio, and show the pane matching
 // the category.
-void CPassiveSkillLine_updateSkillTabs(UI::CPassiveSkillLine* self) {
+void CPassiveSkillLine_updateSkillTabs(UI::CPassiveSkillLine* obj) {
     char bufTab[0x20];
     char buf[0x20];
-    setPaneVisible(self->field_8->GetRootPane()->FindPaneByName("nul_fc_slpt", true), 0);
-    setPaneVisible(self->field_8->GetRootPane()->FindPaneByName("pic_fcbs_sl00", true), 1);
-    u8 id = GetCollectedFlagByte(self->field_F3);
+    setPaneVisible(obj->field_8->GetRootPane()->FindPaneByName("nul_fc_slpt", true), 0);
+    setPaneVisible(obj->field_8->GetRootPane()->FindPaneByName("pic_fcbs_sl00", true), 1);
+    u8 id = GetCollectedFlagByte(obj->field_F3);
     for (u8 i = 1; i <= 5; i++) {
         sprintf(bufTab, "mf20_skl01_pc%02dcat%02d.tpl", id, i);
-        void* res = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, bufTab, 0);
+        void* res = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, bufTab, 0);
         if (res != 0) {
             sprintf(bufTab, "pic_cat%02d", i);
-            PaneSetTexPaletteByName(self->field_8, (const char*)bufTab, (TPLPalette*)res);
+            PaneSetTexPaletteByName(obj->field_8, (const char*)bufTab, (TPLPalette*)res);
         }
     }
-    self->field_F9 = 0;
-    self->field_FA = 0;
+    obj->field_F9 = 0;
+    obj->field_FA = 0;
     u32 t16 = (u32)((u8)id - 1);
     // Retail indexes the BDAT table words by the entry number (byte-scaled
     // indexed lwz off the sda21 base) instead of passing the table base.
@@ -2487,44 +2487,44 @@ void CPassiveSkillLine_updateSkillTabs(UI::CPassiveSkillLine* self) {
     int idxB = (int)(id * 5);
     u8 v = BdatGetU8Direct((const void*)gpPassiveSkillValueBdat, "flag", (u8)idxA);
     if (CtrlRemote_TouchBitByArg((u8)v + 0x3509) != 0) {
-        setPaneVisible(self->field_8->GetRootPane()->FindPaneByName("nul_cat04", true), 1);
-        void* res = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl00_plbs02.tpl", 0);
+        setPaneVisible(obj->field_8->GetRootPane()->FindPaneByName("nul_cat04", true), 1);
+        void* res = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl00_plbs02.tpl", 0);
         if (res != 0) {
-            PaneSetTexPaletteByName(self->field_8, "pic_bis02", (TPLPalette*)res);
+            PaneSetTexPaletteByName(obj->field_8, "pic_bis02", (TPLPalette*)res);
         }
         for (u8 i = 0; i < 5; i++) {
-            setPaneVisible(self->cells[3][i].mpLayout->GetRootPane(), 1);
+            setPaneVisible(obj->cells[3][i].mpLayout->GetRootPane(), 1);
         }
-        self->field_F9 = 1;
+        obj->field_F9 = 1;
     } else {
-        setPaneVisible(self->field_8->GetRootPane()->FindPaneByName("nul_cat04", true), 0);
-        void* res = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl00_plbs04.tpl", 0);
+        setPaneVisible(obj->field_8->GetRootPane()->FindPaneByName("nul_cat04", true), 0);
+        void* res = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl00_plbs04.tpl", 0);
         if (res != 0) {
-            PaneSetTexPaletteByName(self->field_8, "pic_bis02", (TPLPalette*)res);
+            PaneSetTexPaletteByName(obj->field_8, "pic_bis02", (TPLPalette*)res);
         }
         for (u8 i = 0; i < 5; i++) {
-            setPaneVisible(self->cells[3][i].mpLayout->GetRootPane(), 0);
+            setPaneVisible(obj->cells[3][i].mpLayout->GetRootPane(), 0);
         }
     }
     u8 v2 = BdatGetU8Direct((const void*)gpPassiveSkillValueBdat, "flag", (u8)idxB);
     if (CtrlRemote_TouchBitByArg(v2 + 0x3509) != 0) {
-        setPaneVisible(self->field_8->GetRootPane()->FindPaneByName("nul_cat05", true), 1);
-        void* res = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl00_plbs03.tpl", 0);
+        setPaneVisible(obj->field_8->GetRootPane()->FindPaneByName("nul_cat05", true), 1);
+        void* res = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl00_plbs03.tpl", 0);
         if (res != 0) {
-            PaneSetTexPaletteByName(self->field_8, "pic_bis03", (TPLPalette*)res);
+            PaneSetTexPaletteByName(obj->field_8, "pic_bis03", (TPLPalette*)res);
         }
         for (u8 i = 0; i < 5; i++) {
-            setPaneVisible(self->cells[4][i].mpLayout->GetRootPane(), 1);
+            setPaneVisible(obj->cells[4][i].mpLayout->GetRootPane(), 1);
         }
-        self->field_FA = 1;
+        obj->field_FA = 1;
     } else {
-        setPaneVisible(self->field_8->GetRootPane()->FindPaneByName("nul_cat05", true), 0);
-        void* res = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl00_plbs05.tpl", 0);
+        setPaneVisible(obj->field_8->GetRootPane()->FindPaneByName("nul_cat05", true), 0);
+        void* res = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl00_plbs05.tpl", 0);
         if (res != 0) {
-            PaneSetTexPaletteByName(self->field_8, "pic_bis03", (TPLPalette*)res);
+            PaneSetTexPaletteByName(obj->field_8, "pic_bis03", (TPLPalette*)res);
         }
         for (u8 i = 0; i < 5; i++) {
-            setPaneVisible(self->cells[4][i].mpLayout->GetRootPane(), 0);
+            setPaneVisible(obj->cells[4][i].mpLayout->GetRootPane(), 0);
         }
     }
     cf::CtrlObjectParamEntry* data = reinterpret_cast<cf::CtrlObjectParamEntry*>(CtrlObjectParam_GetCharEntry(id));
@@ -2532,9 +2532,9 @@ void CPassiveSkillLine_updateSkillTabs(UI::CPassiveSkillLine* self) {
     UI::CPSkillCharState* charSkills = reinterpret_cast<UI::CPSkillCharState*>(data->artsGroups);
     for (u8 row = 0; row < 5; row++) {
         sprintf(buf, "pic_ef%02d_00", row + 1);
-        nw4r::lyt::Pane* paneA = self->field_8->GetRootPane()->FindPaneByName(buf, true);
+        nw4r::lyt::Pane* paneA = obj->field_8->GetRootPane()->FindPaneByName(buf, true);
         sprintf(buf, "pic_ef%02d_01", row + 1);
-        nw4r::lyt::Pane* paneB = self->field_8->GetRootPane()->FindPaneByName(buf, true);
+        nw4r::lyt::Pane* paneB = obj->field_8->GetRootPane()->FindPaneByName(buf, true);
         setPaneVisible(paneA, row == cur);
         setPaneVisible(paneB, row == cur);
     }
@@ -2553,42 +2553,42 @@ void CPassiveSkillLine_updateSkillTabs(UI::CPassiveSkillLine* self) {
             void* res2 = 0;
             if (word == 0) {
                 switch (v1) {
-                case 1: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c00.tpl", 0); break;
-                case 2: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c01.tpl", 0); break;
-                case 3: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c02.tpl", 0); break;
-                case 4: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c03.tpl", 0); break;
-                case 5: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c04.tpl", 0); break;
+                case 1: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c00.tpl", 0); break;
+                case 2: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c01.tpl", 0); break;
+                case 3: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c02.tpl", 0); break;
+                case 4: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c03.tpl", 0); break;
+                case 5: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c04.tpl", 0); break;
                 }
             } else if (v2b == 1) {
                 switch (v1) {
-                case 1: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a00.tpl", 0); break;
-                case 2: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a01.tpl", 0); break;
-                case 3: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a02.tpl", 0); break;
-                case 4: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a03.tpl", 0); break;
-                case 5: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a04.tpl", 0); break;
+                case 1: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a00.tpl", 0); break;
+                case 2: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a01.tpl", 0); break;
+                case 3: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a02.tpl", 0); break;
+                case 4: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a03.tpl", 0); break;
+                case 5: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a04.tpl", 0); break;
                 }
             } else {
                 switch (v1) {
-                case 1: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b00.tpl", 0); break;
-                case 2: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b01.tpl", 0); break;
-                case 3: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b02.tpl", 0); break;
-                case 4: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b03.tpl", 0); break;
-                case 5: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b04.tpl", 0); break;
+                case 1: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b00.tpl", 0); break;
+                case 2: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b01.tpl", 0); break;
+                case 3: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b02.tpl", 0); break;
+                case 4: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b03.tpl", 0); break;
+                case 5: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b04.tpl", 0); break;
                 }
             }
             if (res2 != 0) {
                 sprintf(buf, "pic_icbs_sl%02d_%02d", rowP1, i);
-                PaneSetTexPaletteByName(self->field_8, (const char*)buf, (TPLPalette*)res2);
+                PaneSetTexPaletteByName(obj->field_8, (const char*)buf, (TPLPalette*)res2);
             }
             u32 msgId = BdatGetU16Direct(gpPassiveSkillHelpBdat, "icon", (u8)gridIdx);
             char* text = MakeTplNameSysFile((u16)msgId);
-            void* res3 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, text, 0);
+            void* res3 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, text, 0);
             if (res3 != 0) {
                 sprintf(buf, "pic_ic_sl%02d_%02d", rowP1, i);
-                PaneSetTexPaletteByName(self->field_8, (const char*)buf, (TPLPalette*)res3);
-                GXColorS10 fs0 = PaneMatGetS16QuadByName(self->field_8, buf, 0);
+                PaneSetTexPaletteByName(obj->field_8, (const char*)buf, (TPLPalette*)res3);
+                GXColorS10 fs0 = PaneMatGetS16QuadByName(obj->field_8, buf, 0);
                 GXColorS10 fs1 = fs0;
-                GXColorS10 fs2 = PaneMatGetS16QuadByName(self->field_8, buf, 1);
+                GXColorS10 fs2 = PaneMatGetS16QuadByName(obj->field_8, buf, 1);
                 GXColorS10 fs3 = fs2;
                 // Each branch declares its own colour pair so MWCC gives
                 // them distinct stack slots (retail r1+0x20/0x18 vs
@@ -2597,18 +2597,18 @@ void CPassiveSkillLine_updateSkillTabs(UI::CPassiveSkillLine* self) {
                     GXColorS10 c1, c2;
                     GXColorS10* col1 = setGXColorS10(&c1, 0xf0, 0xf0, 0xeb, fs3.a);
                     GXColorS10* col2 = setGXColorS10(&c2, 0xf0, 0xf0, 0xeb, fs1.a);
-                    PaneMatSetTevColorsByName(self->field_8, buf, col2, col1);
+                    PaneMatSetTevColorsByName(obj->field_8, buf, col2, col1);
                 } else {
                     GXColorS10 c1, c2;
                     GXColorS10* col1 = setGXColorS10(&c1, 0x2a, 0x22, 0x18, fs3.a);
                     GXColorS10* col2 = setGXColorS10(&c2, 0x2a, 0x22, 0x18, fs1.a);
-                    PaneMatSetTevColorsByName(self->field_8, buf, col2, col1);
+                    PaneMatSetTevColorsByName(obj->field_8, buf, col2, col1);
                 }
             }
             sprintf(buf, "pic_msk_sl%02d_%02d", rowP1, i);
-            setPaneVisible(self->field_8->GetRootPane()->FindPaneByName(buf, true), 0);
-            nw4r::lyt::Layout* cellLayout = self->cells[row][i - 1].mpLayout;
-            nw4r::lyt::AnimTransform* anim = self->cells[row][i - 1].mpAnimTrans;
+            setPaneVisible(obj->field_8->GetRootPane()->FindPaneByName(buf, true), 0);
+            nw4r::lyt::Layout* cellLayout = obj->cells[row][i - 1].mpLayout;
+            nw4r::lyt::AnimTransform* anim = obj->cells[row][i - 1].mpAnimTrans;
             anim->SetFrame(lbl_eu_80668904);
             cellLayout->Animate(0);
             if (word == 0) {
@@ -2641,7 +2641,7 @@ void CPassiveSkillLine_updateSkillTabs(UI::CPassiveSkillLine* self) {
                 cellLayout->Animate(0);
             }
             sprintf(buf, "pic_curs_sl%02d_%02d", rowP1, i);
-            setPaneVisible(self->field_8->GetRootPane()->FindPaneByName(buf, true), 0);
+            setPaneVisible(obj->field_8->GetRootPane()->FindPaneByName(buf, true), 0);
             setPaneVisible(cellLayout->GetRootPane()->FindPaneByName("pic_lock00", true), 0);
             setPaneVisible(cellLayout->GetRootPane()->FindPaneByName("pic_lock01", true), 0);
             setPaneVisible(cellLayout->GetRootPane()->FindPaneByName("pic_lock02", true), 0);
@@ -2663,28 +2663,28 @@ void CPassiveSkillLine_updateSkillTabs(UI::CPassiveSkillLine* self) {
 // and the five tab slots, set the row-availability flags, then for each grid
 // cell attach the category icon/name textures and drive the pane visibility
 // from the learned state and the remaining-SP affordability check.
-void CPassiveSkillLine_updateLearnGrid(UI::CPassiveSkillLine* self) {
-    setPaneVisible(self->field_8->GetRootPane()->FindPaneByName("nul_fc_slpt", true), 1);
-    setPaneVisible(self->field_8->GetRootPane()->FindPaneByName("pic_fcbs_sl00", true), 0);
+void CPassiveSkillLine_updateLearnGrid(UI::CPassiveSkillLine* obj) {
+    setPaneVisible(obj->field_8->GetRootPane()->FindPaneByName("nul_fc_slpt", true), 1);
+    setPaneVisible(obj->field_8->GetRootPane()->FindPaneByName("pic_fcbs_sl00", true), 0);
     // Buffer size/order and statement order matter: MWCC lays the two 0x20
     // scratch buffers at sp+0xa8/sp+0xc8 inside the 0x140 frame, and the
     // entry2 -> catBase -> v -> cnt sequence fixes the r16/r14/r17/r6 alloc.
     char bufB[0x20];
     char bufA[0x20];
-    u8 id = GetCollectedFlagByte(self->field_F3);
+    u8 id = GetCollectedFlagByte(obj->field_F3);
     u8 entry2 = id;
     u32 catBase = ((u32)((u8)id - 1) & 0x1F) * 8;
     u8 v = 0;
     u8 cnt = 0;
-    for (u8 idx = 0; idx < self->field_F2; idx++) {
-        u8 entry = self->field_EA[idx];
+    for (u8 idx = 0; idx < obj->field_F2; idx++) {
+        u8 entry = obj->field_EA[idx];
         if (entry == id) {
             continue;
         }
-        if ((u8)cnt == (s8)self->field_FD) {
+        if ((u8)cnt == (s8)obj->field_FD) {
             entry2 = entry;
             for (u8 i = 1; i <= 5; i++) {
-                if ((u8)i == (s8)self->field_FE + 1) {
+                if ((u8)i == (s8)obj->field_FE + 1) {
                     sprintf(bufB, "rvs_effect%02d", i);
                     v = BdatGetU8Direct((const void*)gpPassiveSkillIconBdat, (const char*)bufB, catBase + entry);
                     break;
@@ -2697,63 +2697,63 @@ void CPassiveSkillLine_updateLearnGrid(UI::CPassiveSkillLine* self) {
             break;
         }
     }
-    self->field_F4 = entry2;
+    obj->field_F4 = entry2;
     u32 msgId = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "tag_icon", entry2);
     char* text = MakeTplNameSysFile((u16)msgId);
     void* res = CUICfManager_getArcResourceAccessor()->GetResource(0x74696d67, text, 0);
     if (res != 0) {
-        PaneSetTexPaletteByName(self->field_8, "pic_fc_pt00", (TPLPalette*)res);
+        PaneSetTexPaletteByName(obj->field_8, "pic_fc_pt00", (TPLPalette*)res);
     }
     for (u8 i = 1; i <= 5; i++) {
         sprintf(bufA, "mf20_skl01_pc%02dcat%02d.tpl", entry2, i);
-        void* res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, bufA, 0);
+        void* res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, bufA, 0);
         if (res2 != 0) {
             sprintf(bufA, "pic_cat%02d", i);
-            PaneSetTexPaletteByName(self->field_8, (const char*)bufA, (TPLPalette*)res2);
+            PaneSetTexPaletteByName(obj->field_8, (const char*)bufA, (TPLPalette*)res2);
         }
     }
-    self->field_FB = 0;
-    self->field_FC = 0;
+    obj->field_FB = 0;
+    obj->field_FC = 0;
     u32 t16 = (u32)((u8)entry2 - 1);
     u8 r0 = (u8)(t16 * 5 + 4);
     u8 nextRow = (u8)(entry2 * 5);
     u8 vv = BdatGetU8Direct((const void*)gpPassiveSkillValueBdat, "flag", r0);
     if (CtrlRemote_TouchBitByArg((u8)vv + 0x3509) != 0) {
-        setPaneVisible(self->field_8->GetRootPane()->FindPaneByName("nul_cat04", true), 1);
-        void* res3 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl00_plbs02.tpl", 0);
+        setPaneVisible(obj->field_8->GetRootPane()->FindPaneByName("nul_cat04", true), 1);
+        void* res3 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl00_plbs02.tpl", 0);
         if (res3 != 0) {
-            PaneSetTexPaletteByName(self->field_8, "pic_bis02", (TPLPalette*)res3);
+            PaneSetTexPaletteByName(obj->field_8, "pic_bis02", (TPLPalette*)res3);
         }
-        self->field_FB = 1;
+        obj->field_FB = 1;
     } else {
-        setPaneVisible(self->field_8->GetRootPane()->FindPaneByName("nul_cat04", true), 0);
-        void* res3 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl00_plbs04.tpl", 0);
+        setPaneVisible(obj->field_8->GetRootPane()->FindPaneByName("nul_cat04", true), 0);
+        void* res3 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl00_plbs04.tpl", 0);
         if (res3 != 0) {
-            PaneSetTexPaletteByName(self->field_8, "pic_bis02", (TPLPalette*)res3);
+            PaneSetTexPaletteByName(obj->field_8, "pic_bis02", (TPLPalette*)res3);
         }
     }
     u8 vv2 = BdatGetU8Direct((const void*)gpPassiveSkillValueBdat, "flag", nextRow);
     if (CtrlRemote_TouchBitByArg(vv2 + 0x3509) != 0) {
-        setPaneVisible(self->field_8->GetRootPane()->FindPaneByName("nul_cat05", true), 1);
-        void* res3 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl00_plbs03.tpl", 0);
+        setPaneVisible(obj->field_8->GetRootPane()->FindPaneByName("nul_cat05", true), 1);
+        void* res3 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl00_plbs03.tpl", 0);
         if (res3 != 0) {
-            PaneSetTexPaletteByName(self->field_8, "pic_bis03", (TPLPalette*)res3);
+            PaneSetTexPaletteByName(obj->field_8, "pic_bis03", (TPLPalette*)res3);
         }
-        self->field_FC = 1;
+        obj->field_FC = 1;
     } else {
-        setPaneVisible(self->field_8->GetRootPane()->FindPaneByName("nul_cat05", true), 0);
-        void* res3 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl00_plbs05.tpl", 0);
+        setPaneVisible(obj->field_8->GetRootPane()->FindPaneByName("nul_cat05", true), 0);
+        void* res3 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl00_plbs05.tpl", 0);
         if (res3 != 0) {
-            PaneSetTexPaletteByName(self->field_8, "pic_bis03", (TPLPalette*)res3);
+            PaneSetTexPaletteByName(obj->field_8, "pic_bis03", (TPLPalette*)res3);
         }
     }
     UI::CPSkillCharState* charSkills = reinterpret_cast<UI::CPSkillCharState*>(
         (u8*)CtrlObjectParam_GetCharEntry((u8)entry2) + 0x3534);
     for (u8 row = 0; row < 5; row++) {
         sprintf(bufB, "pic_ef%02d_00", row + 1);
-        nw4r::lyt::Pane* paneA = self->field_8->GetRootPane()->FindPaneByName(bufB, true);
+        nw4r::lyt::Pane* paneA = obj->field_8->GetRootPane()->FindPaneByName(bufB, true);
         sprintf(bufB, "pic_ef%02d_01", row + 1);
-        nw4r::lyt::Pane* paneB = self->field_8->GetRootPane()->FindPaneByName(bufB, true);
+        nw4r::lyt::Pane* paneB = obj->field_8->GetRootPane()->FindPaneByName(bufB, true);
         setPaneVisible(paneA, 0);
         setPaneVisible(paneB, 0);
     }
@@ -2772,72 +2772,72 @@ void CPassiveSkillLine_updateLearnGrid(UI::CPassiveSkillLine* self) {
             void* res2 = 0;
             if (word == 0) {
                 switch (v1) {
-                case 1: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c00.tpl", 0); break;
-                case 2: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c01.tpl", 0); break;
-                case 3: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c02.tpl", 0); break;
-                case 4: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c03.tpl", 0); break;
-                case 5: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c04.tpl", 0); break;
+                case 1: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c00.tpl", 0); break;
+                case 2: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c01.tpl", 0); break;
+                case 3: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c02.tpl", 0); break;
+                case 4: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c03.tpl", 0); break;
+                case 5: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c04.tpl", 0); break;
                 }
             } else if (v2 == 1) {
                 switch (v1) {
-                case 1: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a00.tpl", 0); break;
-                case 2: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a01.tpl", 0); break;
-                case 3: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a02.tpl", 0); break;
-                case 4: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a03.tpl", 0); break;
-                case 5: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a04.tpl", 0); break;
+                case 1: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a00.tpl", 0); break;
+                case 2: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a01.tpl", 0); break;
+                case 3: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a02.tpl", 0); break;
+                case 4: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a03.tpl", 0); break;
+                case 5: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a04.tpl", 0); break;
                 }
             } else {
                 switch (v1) {
-                case 1: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b00.tpl", 0); break;
-                case 2: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b01.tpl", 0); break;
-                case 3: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b02.tpl", 0); break;
-                case 4: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b03.tpl", 0); break;
-                case 5: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b04.tpl", 0); break;
+                case 1: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b00.tpl", 0); break;
+                case 2: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b01.tpl", 0); break;
+                case 3: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b02.tpl", 0); break;
+                case 4: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b03.tpl", 0); break;
+                case 5: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b04.tpl", 0); break;
                 }
             }
             if (res2 != 0) {
                 sprintf(bufB, "pic_icbs_sl%02d_%02d", rowP1, i);
-                PaneSetTexPaletteByName(self->field_8, (const char*)bufB, (TPLPalette*)res2);
+                PaneSetTexPaletteByName(obj->field_8, (const char*)bufB, (TPLPalette*)res2);
             }
             u32 msgId2 = BdatGetU16Direct(gpPassiveSkillHelpBdat, "icon", gridIdx);
             char* text2 = MakeTplNameSysFile((u16)msgId2);
-            void* res3 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, text2, 0);
+            void* res3 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, text2, 0);
             if (res3 != 0) {
                 sprintf(bufB, "pic_ic_sl%02d_%02d", rowP1, i);
-                PaneSetTexPaletteByName(self->field_8, (const char*)bufB, (TPLPalette*)res3);
-                GXColorS10 fs0 = PaneMatGetS16QuadByName(self->field_8, bufB, 0);
+                PaneSetTexPaletteByName(obj->field_8, (const char*)bufB, (TPLPalette*)res3);
+                GXColorS10 fs0 = PaneMatGetS16QuadByName(obj->field_8, bufB, 0);
                 GXColorS10 fs1 = fs0;
-                GXColorS10 fs2 = PaneMatGetS16QuadByName(self->field_8, bufB, 1);
+                GXColorS10 fs2 = PaneMatGetS16QuadByName(obj->field_8, bufB, 1);
                 GXColorS10 fs3 = fs2;
                 GXColorS10 c1, c2;
                 if (word == 0) {
                     GXColorS10* col1 = setGXColorS10(&c1, 0xf0, 0xf0, 0xeb, fs3.a);
                     GXColorS10* col2 = setGXColorS10(&c2, 0xf0, 0xf0, 0xeb, fs1.a);
-                    PaneMatSetTevColorsByName(self->field_8, bufB, col2, col1);
+                    PaneMatSetTevColorsByName(obj->field_8, bufB, col2, col1);
                 } else {
                     GXColorS10* col1 = setGXColorS10(&c1, 0x2a, 0x22, 0x18, fs3.a);
                     GXColorS10* col2 = setGXColorS10(&c2, 0x2a, 0x22, 0x18, fs1.a);
-                    PaneMatSetTevColorsByName(self->field_8, bufB, col2, col1);
+                    PaneMatSetTevColorsByName(obj->field_8, bufB, col2, col1);
                 }
             }
             sprintf(bufB, "pic_msk_sl%02d_%02d", rowP1, i);
-            nw4r::lyt::Pane* pane6 = self->field_8->GetRootPane()->FindPaneByName(bufB, true);
+            nw4r::lyt::Pane* pane6 = obj->field_8->GetRootPane()->FindPaneByName(bufB, true);
             setPaneVisible(pane6, (u32)(word == 0));
             void* res4 = 0;
             switch (v1) {
-            case 1: res4 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_lck00.tpl", 0); break;
-            case 2: res4 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_lck01.tpl", 0); break;
-            case 3: res4 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_lck02.tpl", 0); break;
-            case 4: res4 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_lck03.tpl", 0); break;
-            case 5: res4 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_lck04.tpl", 0); break;
+            case 1: res4 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_lck00.tpl", 0); break;
+            case 2: res4 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_lck01.tpl", 0); break;
+            case 3: res4 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_lck02.tpl", 0); break;
+            case 4: res4 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_lck03.tpl", 0); break;
+            case 5: res4 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_lck04.tpl", 0); break;
             }
             if (res4 != 0) {
-                nw4r::lyt::Pane* pane2 = self->field_8->GetRootPane()->FindPaneByName(bufB, true);
+                nw4r::lyt::Pane* pane2 = obj->field_8->GetRootPane()->FindPaneByName(bufB, true);
                 if (pane2 != 0) {
-                    PaneSetTexPaletteByName(self->field_8, (const char*)bufB, (TPLPalette*)res4);
-                    GXColorS10 fs0 = PaneMatGetS16QuadByName(self->field_8, bufB, 0);
+                    PaneSetTexPaletteByName(obj->field_8, (const char*)bufB, (TPLPalette*)res4);
+                    GXColorS10 fs0 = PaneMatGetS16QuadByName(obj->field_8, bufB, 0);
                     GXColorS10 fs1 = fs0;
-                    GXColorS10 fs2 = PaneMatGetS16QuadByName(self->field_8, bufB, 1);
+                    GXColorS10 fs2 = PaneMatGetS16QuadByName(obj->field_8, bufB, 1);
                     GXColorS10 fs3 = fs2;
                     GXColorS10 c1, c2;
                     GXColorS10* col1 = setGXColorS10(&c1, 0, 0, 0, fs3.a);
@@ -2847,27 +2847,27 @@ void CPassiveSkillLine_updateLearnGrid(UI::CPassiveSkillLine* self) {
                 }
             }
             sprintf(bufB, "pic_curs_sl%02d_%02d", rowP1, i);
-            nw4r::lyt::Pane* pane3 = self->field_8->GetRootPane()->FindPaneByName(bufB, true);
+            nw4r::lyt::Pane* pane3 = obj->field_8->GetRootPane()->FindPaneByName(bufB, true);
             setPaneVisible(pane3, (u32)(v0 == v1));
-            u8 id3 = GetCollectedFlagByte(self->field_F3);
-            u8 id2b = self->field_F4;
+            u8 id3 = GetCollectedFlagByte(obj->field_F3);
+            u8 id2b = obj->field_F4;
             u8* data3 = (u8*)CtrlObjectParam_GetCharEntry(id3);
             u8 rowR = sPassiveSkillCharRows[(u8)id3 * 8 + (u8)id2b - 9];
             u32* cellWords = reinterpret_cast<u32*>(data3 + rowR * 0xc4 + 0x3908);
             u8 found = 0;
             for (u8 i2 = 1; i2 <= 5; i2++) {
                 if (cellWords[i2 * 8] == gridIdx) {
-                    setPaneVisible(self->field_8->GetRootPane()->FindPaneByName(bufB, true), 1);
+                    setPaneVisible(obj->field_8->GetRootPane()->FindPaneByName(bufB, true), 1);
                     found = 1;
                     break;
                 }
             }
-            self->field_104[row * 5 + i - 1] = 0;
+            obj->field_104[row * 5 + i - 1] = 0;
             if (isPaneVisible(pane3) != 0) {
                 sprintf(bufB, "pic_curs_sl%02d_%02d", rowP1, i);
-                nw4r::lyt::Pane* pane5 = self->field_8->GetRootPane()->FindPaneByName(bufB, true);
+                nw4r::lyt::Pane* pane5 = obj->field_8->GetRootPane()->FindPaneByName(bufB, true);
                 if (found != 0) {
-                    void* res5 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl00_curs03.tpl", 0);
+                    void* res5 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl00_curs03.tpl", 0);
                     if (res5 != 0) {
                         PaneSetTexPalette(pane5, (TPLPalette*)(reinterpret_cast<u32>(res5)));
                         GXColorS10 c1, c2;
@@ -2885,20 +2885,20 @@ void CPassiveSkillLine_updateLearnGrid(UI::CPassiveSkillLine* self) {
                             }
                         }
                     }
-                    u8 id3b = GetCollectedFlagByte(self->field_F3);
-                    u8 rowR2 = sPassiveSkillCharRows[(u8)id3b * 8 + (u8)self->field_F4 - 9];
+                    u8 id3b = GetCollectedFlagByte(obj->field_F3);
+                    u8 rowR2 = sPassiveSkillCharRows[(u8)id3b * 8 + (u8)obj->field_F4 - 9];
                     UI::CPSkillRecord* rec3 = &charSkills->records2[rowR2];
-                    if (rec3->slots[(s8)self->field_FE + 1].word != 0) {
-                        sum -= BdatGetU16Direct(gpPassiveSkillBdat, "point_SP", rec3->slots[(s8)self->field_FE + 1].word);
+                    if (rec3->slots[(s8)obj->field_FE + 1].word != 0) {
+                        sum -= BdatGetU16Direct(gpPassiveSkillBdat, "point_SP", rec3->slots[(s8)obj->field_FE + 1].word);
                     }
                     s32 remaining = (s32)charSkills->totalSP - (s32)sum;
-                    u8 costIdx = (u8)(((u32)(u8)self->field_F4 - 1) * 0x19 + rowIdxBase + i);
+                    u8 costIdx = (u8)(((u32)(u8)obj->field_F4 - 1) * 0x19 + rowIdxBase + i);
                     u32 costId = BdatGetU16Direct(gpPassiveSkillBdat, "point_SP", costIdx);
                     sprintf(bufB, "pic_msk_sl%02d_%02d", rowP1, i);
                     if (remaining >= (s32)(u16)(u16)costId) {
-                        nw4r::lyt::Pane* pane6b = self->field_8->GetRootPane()->FindPaneByName(bufB, true);
+                        nw4r::lyt::Pane* pane6b = obj->field_8->GetRootPane()->FindPaneByName(bufB, true);
                         if (isPaneVisible(pane6b) == 0) {
-                            void* res6 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl00_curs01.tpl", 0);
+                            void* res6 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl00_curs01.tpl", 0);
                             if (res6 != 0) {
                                 PaneSetTexPalette(pane6b, (TPLPalette*)(reinterpret_cast<u32>(res6)));
                                 GXColorS10 c1, c2;
@@ -2906,10 +2906,10 @@ void CPassiveSkillLine_updateLearnGrid(UI::CPassiveSkillLine* self) {
                                 GXColorS10* col2 = setGXColorS10(&c2, 0xff, 0xff, 0xfa, 0);
                                 PaneMatSetTevColors(pane6b, col2, col1);
                             }
-                            self->field_104[row * 5 + i - 1] = 1;
+                            obj->field_104[row * 5 + i - 1] = 1;
                         }
                     } else {
-                        void* res7 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl00_curs02.tpl", 0);
+                        void* res7 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl00_curs02.tpl", 0);
                         if (res7 != 0) {
                             PaneSetTexPalette(pane5, (TPLPalette*)(reinterpret_cast<u32>(res7)));
                             GXColorS10 c1, c2;
@@ -2931,35 +2931,35 @@ void CPassiveSkillLine_updateLearnGrid(UI::CPassiveSkillLine* self) {
 // slot category ladder (unlearned / learned-empty / learned-type1 /
 // learned-type2), set the slot colours from the pane animation vectors, and
 // finally position the slot pane by the learned-slot count.
-void CPassiveSkillLine_refreshLearnGrid(UI::CPassiveSkillLine* self) {
-    u8 id = GetCollectedFlagByte(self->field_F3);
+void CPassiveSkillLine_refreshLearnGrid(UI::CPassiveSkillLine* obj) {
+    u8 id = GetCollectedFlagByte(obj->field_F3);
     UI::CPSkillCharState* charSkills = reinterpret_cast<UI::CPSkillCharState*>(
         (u8*)CtrlObjectParam_GetCharEntry((u8)id) + 0x3534);
-    setPaneVisible(self->field_18->GetRootPane()->FindPaneByName("nul_pt01", true), 0);
-    setPaneVisible(self->field_18->GetRootPane()->FindPaneByName("nul_pt02", true), 0);
-    setPaneVisible(self->field_18->GetRootPane()->FindPaneByName("nul_pt03", true), 0);
-    setPaneVisible(self->field_18->GetRootPane()->FindPaneByName("nul_pt04", true), 0);
-    setPaneVisible(self->field_18->GetRootPane()->FindPaneByName("nul_pt05", true), 0);
-    setPaneVisible(self->field_18->GetRootPane()->FindPaneByName("nul_pt06", true), 0);
+    setPaneVisible(obj->field_18->GetRootPane()->FindPaneByName("nul_pt01", true), 0);
+    setPaneVisible(obj->field_18->GetRootPane()->FindPaneByName("nul_pt02", true), 0);
+    setPaneVisible(obj->field_18->GetRootPane()->FindPaneByName("nul_pt03", true), 0);
+    setPaneVisible(obj->field_18->GetRootPane()->FindPaneByName("nul_pt04", true), 0);
+    setPaneVisible(obj->field_18->GetRootPane()->FindPaneByName("nul_pt05", true), 0);
+    setPaneVisible(obj->field_18->GetRootPane()->FindPaneByName("nul_pt06", true), 0);
     u32 t = id - 1;
     u32 catBase = (t & 0x1F) * 8;
     const u8* table = &sPassiveSkillCharRows[t * 8];
     char buf[0x28];
     u8 slotCount = 0;
-    for (u8 idx = 0; idx < self->field_F2; idx++) {
-        u8 entry = self->field_EA[idx];
+    for (u8 idx = 0; idx < obj->field_F2; idx++) {
+        u8 entry = obj->field_EA[idx];
         if (entry == id) {
             continue;
         }
         int slot = slotCount + 1;
         sprintf(buf, "nul_pt%02d", slot);
-        setPaneVisible(self->field_18->GetRootPane()->FindPaneByName(buf, true), 1);
+        setPaneVisible(obj->field_18->GetRootPane()->FindPaneByName(buf, true), 1);
         u16 msgId = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "tag_icon", entry);
         char* text = MakeTplNameSysFile(msgId);
         void* res = CUICfManager_getArcResourceAccessor()->GetResource(0x74696d67, text, 0);
         if (res != 0) {
             sprintf(buf, "pic_fc_pt%02d", slot);
-            PaneSetTexPaletteByName(self->field_18, (const char*)buf, (TPLPalette*)res);
+            PaneSetTexPaletteByName(obj->field_18, (const char*)buf, (TPLPalette*)res);
         }
         u8 row = table[entry - 1];
         UI::CPSkillRecord* rec = &charSkills->records2[row];
@@ -2973,65 +2973,65 @@ void CPassiveSkillLine_refreshLearnGrid(UI::CPassiveSkillLine* self) {
             void* res3;
             if ((slotPtr->byte14 & 1) == 0) {
                 switch (v) {
-                case 1: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_e00.tpl", 0); break;
-                case 2: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_e01.tpl", 0); break;
-                case 3: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_e02.tpl", 0); break;
-                case 4: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_e03.tpl", 0); break;
-                case 5: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_e04.tpl", 0); break;
+                case 1: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_e00.tpl", 0); break;
+                case 2: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_e01.tpl", 0); break;
+                case 3: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_e02.tpl", 0); break;
+                case 4: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_e03.tpl", 0); break;
+                case 5: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_e04.tpl", 0); break;
                 }
-                res3 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0);
+                res3 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0);
             } else if (slotPtr->word != 0) {
                 u8 v2 = BdatGetU8Direct((const void*)gpPassiveSkillBdat, "target", slotPtr->word);
                 if (v2 == 1) {
                     switch (v) {
-                    case 1: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a00.tpl", 0); break;
-                    case 2: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a01.tpl", 0); break;
-                    case 3: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a02.tpl", 0); break;
-                    case 4: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a03.tpl", 0); break;
-                    case 5: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a04.tpl", 0); break;
+                    case 1: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a00.tpl", 0); break;
+                    case 2: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a01.tpl", 0); break;
+                    case 3: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a02.tpl", 0); break;
+                    case 4: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a03.tpl", 0); break;
+                    case 5: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a04.tpl", 0); break;
                     }
                 } else if (v2 == 2) {
                     switch (v) {
-                    case 1: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b00.tpl", 0); break;
-                    case 2: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b01.tpl", 0); break;
-                    case 3: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b02.tpl", 0); break;
-                    case 4: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b03.tpl", 0); break;
-                    case 5: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b04.tpl", 0); break;
+                    case 1: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b00.tpl", 0); break;
+                    case 2: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b01.tpl", 0); break;
+                    case 3: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b02.tpl", 0); break;
+                    case 4: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b03.tpl", 0); break;
+                    case 5: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b04.tpl", 0); break;
                     }
                 }
                 msgId = BdatGetU16Direct(gpPassiveSkillHelpBdat, "icon", slotPtr->word);
                 text = MakeTplNameSysFile(msgId);
-                res3 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, text, 0);
+                res3 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, text, 0);
             } else {
                 switch (v) {
-                case 1: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_d00.tpl", 0); break;
-                case 2: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_d01.tpl", 0); break;
-                case 3: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_d02.tpl", 0); break;
-                case 4: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_d03.tpl", 0); break;
-                case 5: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_d04.tpl", 0); break;
+                case 1: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_d00.tpl", 0); break;
+                case 2: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_d01.tpl", 0); break;
+                case 3: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_d02.tpl", 0); break;
+                case 4: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_d03.tpl", 0); break;
+                case 5: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_d04.tpl", 0); break;
                 }
-                res3 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0);
+                res3 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0);
             }
             if (res2 != 0) {
                 sprintf(buf, "pic_icbs_pt%02d_%02d", slot, s);
-                PaneSetTexPaletteByName(self->field_18, (const char*)buf, (TPLPalette*)res2);
+                PaneSetTexPaletteByName(obj->field_18, (const char*)buf, (TPLPalette*)res2);
             }
             if (res3 != 0) {
                 sprintf(buf, "pic_ic_pt%02d_%02d", slot, s);
-                PaneSetTexPaletteByName(self->field_18, (const char*)buf, (TPLPalette*)res3);
-                GXColorS10 fs0 = PaneMatGetS16QuadByName(self->field_18, buf, 0);
+                PaneSetTexPaletteByName(obj->field_18, (const char*)buf, (TPLPalette*)res3);
+                GXColorS10 fs0 = PaneMatGetS16QuadByName(obj->field_18, buf, 0);
                 GXColorS10 fs1 = fs0;
-                GXColorS10 fs2 = PaneMatGetS16QuadByName(self->field_18, buf, 1);
+                GXColorS10 fs2 = PaneMatGetS16QuadByName(obj->field_18, buf, 1);
                 GXColorS10 fs3 = fs2;
                 GXColorS10 c1, c2;
                 if ((slotPtr->byte14 & 1) == 0) {
                     GXColorS10* col1 = setGXColorS10(&c1, 0xf0, 0xf0, 0xeb, fs3.a);
                     GXColorS10* col2 = setGXColorS10(&c2, 0xf0, 0xf0, 0xeb, fs1.a);
-                    PaneMatSetTevColorsByName(self->field_18, buf, col2, col1);
+                    PaneMatSetTevColorsByName(obj->field_18, buf, col2, col1);
                 } else {
                     GXColorS10* col1 = setGXColorS10(&c1, 0x2a, 0x22, 0x18, fs3.a);
                     GXColorS10* col2 = setGXColorS10(&c2, 0x2a, 0x22, 0x18, fs1.a);
-                    PaneMatSetTevColorsByName(self->field_18, buf, col2, col1);
+                    PaneMatSetTevColorsByName(obj->field_18, buf, col2, col1);
                 }
             }
             if (s > 1 && (slotPtr->byte14 & 1) != 0) {
@@ -3039,9 +3039,9 @@ void CPassiveSkillLine_refreshLearnGrid(UI::CPassiveSkillLine* self) {
             }
         }
         sprintf(buf, "pic_line_pt%02d", slot);
-        nw4r::lyt::Pane* pane = self->field_18->GetRootPane()->FindPaneByName(buf, true);
+        nw4r::lyt::Pane* pane = obj->field_18->GetRootPane()->FindPaneByName(buf, true);
         nw4r::lyt::Size pos = pane->GetSize();
-        pos.height = self->field_100 + 43.0f * learnedCount;
+        pos.height = obj->field_100 + 43.0f * learnedCount;
         pane->SetSize(pos);
 
         slotCount++;
@@ -3053,49 +3053,49 @@ void CPassiveSkillLine_refreshLearnGrid(UI::CPassiveSkillLine* self) {
 
 // Line update tail (retail CPassiveSkillLine_updateStatePanes); body lives at
 // 0x8026C4A4, not yet matched.
-void CPassiveSkillLine_updateStatePanes(UI::CPassiveSkillLine* self) {
+void CPassiveSkillLine_updateStatePanes(UI::CPassiveSkillLine* obj) {
     char buf[0x50];
 
-    if (self->field_E8 <= 5) {
+    if (obj->field_E8 <= 5) {
     // States 1..5.
-    if ((s8)self->field_F6 == 0) {
-        sprintf(buf, "pic_cat%02d", (s8)self->field_F5 + 1);
-        CPassiveSkillRegion_syncSlotPanes(&self->mSlotCur, 0);
+    if ((s8)obj->field_F6 == 0) {
+        sprintf(buf, "pic_cat%02d", (s8)obj->field_F5 + 1);
+        CPassiveSkillRegion_syncSlotPanes(&obj->mSlotCur, 0);
     } else {
-        sprintf(buf, "pic_icbs_sl%02d_%02d", (s8)self->field_F5 + 1);
-        CPassiveSkillRegion_syncSlotPanes(&self->mSlotCur, 1);
+        sprintf(buf, "pic_icbs_sl%02d_%02d", (s8)obj->field_F5 + 1);
+        CPassiveSkillRegion_syncSlotPanes(&obj->mSlotCur, 1);
     }
     nw4r::lyt::Pane* paneE =
-        self->field_8->GetRootPane()->FindPaneByName(buf, true);
-    nw4r::lyt::Pane* paneF = self->field_8->GetRootPane()->FindPaneByName(
+        obj->field_8->GetRootPane()->FindPaneByName(buf, true);
+    nw4r::lyt::Pane* paneF = obj->field_8->GetRootPane()->FindPaneByName(
         "nul_proportion", true);
     nw4r::math::VEC3 pos;
-    ScalePaneWorldPos(&pos, paneE, paneF, self->field_8->GetRootPane());
-    CBaseCur::SetPaneTranslate(self->mInfo.mInit.field_4->GetRootPane(), &pos);
-    if ((s8)self->field_F6 != 0) {
-        u8 chId = GetCollectedFlagByte((s8)self->field_F3);
-        CPassiveSkillLine_refreshSkillCell(self, 1, chId, (u8)(chId - 1), (s8)self->field_F5,
+    ScalePaneWorldPos(&pos, paneE, paneF, obj->field_8->GetRootPane());
+    CBaseCur::SetPaneTranslate(obj->mInfo.mInit.field_4->GetRootPane(), &pos);
+    if ((s8)obj->field_F6 != 0) {
+        u8 chId = GetCollectedFlagByte((s8)obj->field_F3);
+        CPassiveSkillLine_refreshSkillCell(obj, 1, chId, (u8)(chId - 1), (s8)obj->field_F5,
                       0);
         return;
     }
-    u8 slotId = GetCollectedFlagByte((s8)self->field_F3);
-    int row5v = (s8)self->field_F5 - 1;
+    u8 slotId = GetCollectedFlagByte((s8)obj->field_F3);
+    int row5v = (s8)obj->field_F5 - 1;
         u8 v = (u8)(slotId + row5v * 5 + 1);
     char* msg = BdatGetPtrDirect(gpPassiveSkillCharBdat, "name", v);
-    LayoutSetTextBoxFmtValue(self->mInfo.mpLayout, "txt_nm01", msg, 0);
+    LayoutSetTextBoxFmtValue(obj->mInfo.mpLayout, "txt_nm01", msg, 0);
     char* msg2 = BdatGetPtrDirect(gpPassiveSkillCharBdat, "name", v);
-    LayoutSetTextBoxFmtValue(self->mInfo.mpLayout, "txt_exp01", msg2, 0);
+    LayoutSetTextBoxFmtValue(obj->mInfo.mpLayout, "txt_exp01", msg2, 0);
     char* msg3 = BdatTouchStringCell("MNU_passive", "name", 0x15);
-    LayoutSetTextBoxFmtValue(self->mInfo.mpLayout, "txt_exp02", msg3, 0);
-    LayoutSetTextBoxFmtValue(self->mInfo.mpLayout, "txt_value03",
+    LayoutSetTextBoxFmtValue(obj->mInfo.mpLayout, "txt_exp02", msg3, 0);
+    LayoutSetTextBoxFmtValue(obj->mInfo.mpLayout, "txt_value03",
                   "", 0);
     u16 cost = BdatGetU8Direct((const void*)gpPassiveSkillValueBdat, "skill", v);
     char* msg4 = BdatGetPtrDirect(gpPassiveSkillEffectBdat, "name", cost);
-    LayoutSetTextBoxFmtValue(self->mInfo.mpLayout, "txt_exp03", msg4, 0);
+    LayoutSetTextBoxFmtValue(obj->mInfo.mpLayout, "txt_exp03", msg4, 0);
     u16 v100 = BdatGetU8Direct((const void*)gpPassiveSkillEffectBdat, "val_type", cost);
     CtrlObjectParam_GetCharEntry((u8)slotId);
     UI::CPSkillRecord* rec = &reinterpret_cast<UI::CPSkillCharState*>(
-        (u8*)CtrlObjectParam_GetCharEntry((u8)slotId) + 0x3534)->records[(s8)self->field_F5];
+        (u8*)CtrlObjectParam_GetCharEntry((u8)slotId) + 0x3534)->records[(s8)obj->field_F5];
     for (u8 si = 1; si <= 5; si++) {
         u32 word = rec->slots[si].word;
         if (word != 0) {
@@ -3105,7 +3105,7 @@ void CPassiveSkillLine_updateStatePanes(UI::CPassiveSkillLine* self) {
             if (sp != 0 && sp != 0xe && sp != 0x4b && sp != 0xa5 && sp != 0xc8) {
                 char* msgA = BdatTouchStringCell("MNU_passive",
                                            "name", 0x12);
-                LayoutSetTextBoxFmtValue(self->mInfo.mpLayout, "txt_exp04",
+                LayoutSetTextBoxFmtValue(obj->mInfo.mpLayout, "txt_exp04",
                               msgA, 0);
                 char* msgB = BdatTouchStringCell("MNU_passive",
                                            "name", 6);
@@ -3114,54 +3114,54 @@ void CPassiveSkillLine_updateStatePanes(UI::CPassiveSkillLine* self) {
                 } else {
                     sprintf(buf, "%d%s", v100);
                 }
-                LayoutSetTextBoxText(self->mInfo.mpLayout, "txt_value04",
+                LayoutSetTextBoxText(obj->mInfo.mpLayout, "txt_value04",
                               buf, 0);
             } else {
-                LayoutSetTextBoxFmtValue(self->mInfo.mpLayout, "txt_exp04",
+                LayoutSetTextBoxFmtValue(obj->mInfo.mpLayout, "txt_exp04",
                               "", 0);
-                LayoutSetTextBoxFmtValue(self->mInfo.mpLayout, "txt_value04",
+                LayoutSetTextBoxFmtValue(obj->mInfo.mpLayout, "txt_value04",
                               "", 0);
             }
             break;
         }
     }
-    LayoutSetTextBoxFmtValue(self->mInfo.mpLayout, "txt_exp05",
+    LayoutSetTextBoxFmtValue(obj->mInfo.mpLayout, "txt_exp05",
                   "", 0);
-    LayoutSetTextBoxFmtValue(self->mInfo.mpLayout, "txt_value05",
+    LayoutSetTextBoxFmtValue(obj->mInfo.mpLayout, "txt_value05",
                   "", 0);
-    CPassiveSkillLine_refreshSP(self, (u8)slotId);
-    CPassiveSkillLine_setCellMessage(self, 0, (s8)self->field_F5, 0);
+    CPassiveSkillLine_refreshSP(obj, (u8)slotId);
+    CPassiveSkillLine_setCellMessage(obj, 0, (s8)obj->field_F5, 0);
         return;
     }
-    if (self->field_E8 <= 0xC) {
+    if (obj->field_E8 <= 0xC) {
 // States 6..0xC: rebuild the +0xFD/+0xFE pane pair and sweep the
 // character's field_EA category table.
-sprintf(buf, "pic_icbs_pt%02d_%02d", (s8)self->field_FD + 1,
-    (s8)self->field_FE + 1);
-CPassiveSkillRegion_syncSlotPanes(&self->mSlotCur, 1);
+sprintf(buf, "pic_icbs_pt%02d_%02d", (s8)obj->field_FD + 1,
+    (s8)obj->field_FE + 1);
+CPassiveSkillRegion_syncSlotPanes(&obj->mSlotCur, 1);
 nw4r::lyt::Pane* paneC =
-self->field_8->GetRootPane()->FindPaneByName(buf, true);
-nw4r::lyt::Pane* paneD = self->field_8->GetRootPane()->FindPaneByName(
+obj->field_8->GetRootPane()->FindPaneByName(buf, true);
+nw4r::lyt::Pane* paneD = obj->field_8->GetRootPane()->FindPaneByName(
 "nul_proportion", true);
 nw4r::math::VEC3 pos;
-ScalePaneWorldPos(&pos, paneC, paneD, self->field_8->GetRootPane());
-CBaseCur::SetPaneTranslate(self->mInfo.mInit.field_4->GetRootPane(), &pos);
-u8 ch = GetCollectedFlagByte((s8)self->field_F3);
+ScalePaneWorldPos(&pos, paneC, paneD, obj->field_8->GetRootPane());
+CBaseCur::SetPaneTranslate(obj->mInfo.mInit.field_4->GetRootPane(), &pos);
+u8 ch = GetCollectedFlagByte((s8)obj->field_F3);
 CtrlObjectParam_GetCharEntry(ch);
 const u8* rowTab = &sPassiveSkillCharRows[(u8)(ch - 1) * 8];
 u8 found = 0;
 u8 cat = 0;
 u8 cost = 0;
-for (u8 i2 = 0; i2 < (s8)self->field_F3; i2++) {
-if (self->field_EA[i2] == ch) {
+for (u8 i2 = 0; i2 < (s8)obj->field_F3; i2++) {
+if (obj->field_EA[i2] == ch) {
     continue;
 }
-if ((s8)self->field_FD != i2) {
+if ((s8)obj->field_FD != i2) {
     continue;
 }
-u8 row = rowTab[self->field_EA[i2]];
+u8 row = rowTab[obj->field_EA[i2]];
 cost = row;
-cat = (u8)(self->field_FE + 1);
+cat = (u8)(obj->field_FE + 1);
 UI::CPSkillSlot* rec = &reinterpret_cast<UI::CPSkillCharState*>(
     (u8*)CtrlObjectParam_GetCharEntry(ch) + 0x3534)->records2[row].slots[1];
 u8 flag = rec->byte14;
@@ -3169,32 +3169,32 @@ found = (u8)(((flag & 1) == 0) ? 0 : (u32)((~(u32)(flag & 1) >> 24) & 0xFF));
 found = (u8)(rec->byte14 & 1) == 0 ? 0 : found;
 break;
 }
-CPassiveSkillLine_refreshSkillCell(self, 3, found, ch, cat, cost);
+CPassiveSkillLine_refreshSkillCell(obj, 3, found, ch, cat, cost);
 return;
         return;
     }
 // States 0xD..0xF: refresh the +0xF7/+0xF8 cell panes.
-sprintf(buf, "pic_icbs_sl%02d_%02d", (s8)self->field_F7 + 1,
-        (s8)self->field_F8 + 1);
-CPassiveSkillRegion_syncSlotPanes(&self->mSlotCur, 1);
+sprintf(buf, "pic_icbs_sl%02d_%02d", (s8)obj->field_F7 + 1,
+        (s8)obj->field_F8 + 1);
+CPassiveSkillRegion_syncSlotPanes(&obj->mSlotCur, 1);
 nw4r::lyt::Pane* paneA =
-    self->field_8->GetRootPane()->FindPaneByName(buf, true);
-nw4r::lyt::Pane* paneB = self->field_8->GetRootPane()->FindPaneByName(
+    obj->field_8->GetRootPane()->FindPaneByName(buf, true);
+nw4r::lyt::Pane* paneB = obj->field_8->GetRootPane()->FindPaneByName(
     "nul_proportion", true);
 nw4r::math::VEC3 pos;
-ScalePaneWorldPos(&pos, paneA, paneB, self->field_8->GetRootPane());
-    CBaseCur::SetPaneTranslate(self->mInfo.mInit.field_4->GetRootPane(), &pos);
-CPassiveSkillLine_refreshSkillCell(self, 2, 0, GetCollectedFlagByte((s8)self->field_F3),
-              (s8)self->field_F7, (s8)self->field_F8);
+ScalePaneWorldPos(&pos, paneA, paneB, obj->field_8->GetRootPane());
+    CBaseCur::SetPaneTranslate(obj->mInfo.mInit.field_4->GetRootPane(), &pos);
+CPassiveSkillLine_refreshSkillCell(obj, 2, 0, GetCollectedFlagByte((s8)obj->field_F3),
+              (s8)obj->field_F7, (s8)obj->field_F8);
         return;
 }
 
 
 // Skill-grid cell flag lookup: the cell byte at +0x104 for the signed row/col cursor
 // (row*5 + col).
-u8 CPassiveSkill_getCellFlag(UI::CPassiveSkillLine* self) {
-    s32 off = (s8)self->field_F7 * 5;
-    return self->field_104[off + (s8)self->field_F8];
+u8 CPassiveSkill_getCellFlag(UI::CPassiveSkillLine* obj) {
+    s32 off = (s8)obj->field_F7 * 5;
+    return obj->field_104[off + (s8)obj->field_F8];
 }
 
 // Skill-learn check (retail CPassiveSkillLine_isLearned): scan the line's grid column
@@ -3203,23 +3203,23 @@ u8 CPassiveSkill_getCellFlag(UI::CPassiveSkillLine* self) {
 // and test the learned-flag bit at the row's slot (bit 0 of the byte at +0x14 of the
 // (fe+1)th 0x20-byte slot of record row+5). Returns 1 on the first learned row, 0 when
 // the slot counter exhausts 6 non-matching entries or the grid ends.
-u8 CPassiveSkillLine_isLearned(UI::CPassiveSkillLine* self) {
-    u8 id = GetCollectedFlagByte(self->field_F3);
+u8 CPassiveSkillLine_isLearned(UI::CPassiveSkillLine* obj) {
+    u8 id = GetCollectedFlagByte(obj->field_F3);
     UI::CPSkillCharState* charSkills = reinterpret_cast<UI::CPSkillCharState*>(
         (u8*)CtrlObjectParam_GetCharEntry(id) + 0x3534);
     const u8* table = &sPassiveSkillCharRows[(id - 1) * 8];
-    u8 count = self->field_F2;
+    u8 count = obj->field_F2;
     u8 i = 0;
     for (u8 j = 0; j < count; j++) {
-        u8 entry = self->field_EA[j];
+        u8 entry = obj->field_EA[j];
         if (entry == id) {
             continue;
         }
-        if (i == (s8)self->field_FD) {
+        if (i == (s8)obj->field_FD) {
             u8 row = table[entry - 1];
             UI::CPSkillSlot* slot = reinterpret_cast<UI::CPSkillSlot*>(
                 reinterpret_cast<u8*>(&charSkills->records2[row]) +
-                (u32)((s8)self->field_FE + 1) * sizeof(UI::CPSkillSlot));
+                (u32)((s8)obj->field_FE + 1) * sizeof(UI::CPSkillSlot));
             if ((slot->byte14 & 1) != 0) {
                 return 1;
             }
@@ -3235,23 +3235,23 @@ u8 CPassiveSkillLine_isLearned(UI::CPassiveSkillLine* self) {
 // Skill-learn check (retail CPassiveSkillLine_isOccupied): same shape as
 // CPassiveSkillLine_isLearned but tests the slot word at +0x0 of the row's slot
 // instead of the flag byte's bit 0.
-u8 CPassiveSkillLine_isOccupied(UI::CPassiveSkillLine* self) {
-    u8 id = GetCollectedFlagByte(self->field_F3);
+u8 CPassiveSkillLine_isOccupied(UI::CPassiveSkillLine* obj) {
+    u8 id = GetCollectedFlagByte(obj->field_F3);
     UI::CPSkillCharState* charSkills = reinterpret_cast<UI::CPSkillCharState*>(
         (u8*)CtrlObjectParam_GetCharEntry(id) + 0x3534);
     const u8* table = &sPassiveSkillCharRows[(id - 1) * 8];
-    u8 count = self->field_F2;
+    u8 count = obj->field_F2;
     u8 i = 0;
     for (u8 j = 0; j < count; j++) {
-        u8 entry = self->field_EA[j];
+        u8 entry = obj->field_EA[j];
         if (entry == id) {
             continue;
         }
-        if (i == (s8)self->field_FD) {
+        if (i == (s8)obj->field_FD) {
             u8 row = table[entry - 1];
             UI::CPSkillSlot* slot = reinterpret_cast<UI::CPSkillSlot*>(
                 reinterpret_cast<u8*>(&charSkills->records2[row]) +
-                (u32)((s8)self->field_FE + 1) * sizeof(UI::CPSkillSlot));
+                (u32)((s8)obj->field_FE + 1) * sizeof(UI::CPSkillSlot));
             if (slot->word != 0) {
                 return 1;
             }
@@ -3291,8 +3291,8 @@ void CfObjectPc_setupFrame(cf::CfObjectPc* obj, u32 arg);
 // equipped slot through the per-category setter; then wake the character bdat row, and
 // for the first three grid rows rebuild the scene's enemy list from the shared
 // scene-name table and clear the first matching CfObjectMove.
-void CPassiveSkillLine_syncEquipState(UI::CPassiveSkillLine* self) {
-    u8 charId = GetCollectedFlagByte(self->field_F3);
+void CPassiveSkillLine_syncEquipState(UI::CPassiveSkillLine* obj) {
+    u8 charId = GetCollectedFlagByte(obj->field_F3);
     cf::CtrlObjectParamEntry* data =
         reinterpret_cast<cf::CtrlObjectParamEntry*>(CtrlObjectParam_GetCharEntry(charId));
     s16 ids[5];
@@ -3315,11 +3315,11 @@ void CPassiveSkillLine_syncEquipState(UI::CPassiveSkillLine* self) {
         u16 cat = BdatGetItemId(item->word >> 20);
         u8 flag = 0;
         u8 result = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "arm_type", cat);
-        if (self->field_11F == 0x85) {
+        if (obj->field_11F == 0x85) {
             if (result == 3) {
                 flag = 1;
             }
-        } else if (self->field_11F == 0x84 && result == 2) {
+        } else if (obj->field_11F == 0x84 && result == 2) {
             flag = 1;
         }
         if (flag != 0) {
@@ -3343,10 +3343,10 @@ void CPassiveSkillLine_syncEquipState(UI::CPassiveSkillLine* self) {
         }
     }
     CtrlObjectParam_SyncParamFromActor(data);
-    if ((s8)self->field_F3 < 3) {
+    if ((s8)obj->field_F3 < 3) {
         u32 names[3] = {0x10, 0x100000, 0x200000};
         CfEnumListHolder holder;
-        startEnumObjects(holder.get(), names[(s8)self->field_F3], 0);
+        startEnumObjects(holder.get(), names[(s8)obj->field_F3], 0);
         if (holder.get()->mPtrCount >= 1) {
             CPSkillEnumListSlot* slot = getEntryAt(holder.get(), 0);
             cf::CfObjectMove* move = slot->move;
@@ -3365,16 +3365,16 @@ void CPassiveSkillLine_syncEquipState(UI::CPassiveSkillLine* self) {
 // pane in the primary layout root, compute its translated position via
 // AccumPaneWorldPosB, then translate the five name panes of the cell layout to
 // that position and advance the cell layout animation.
-void CPassiveSkillLine_refreshGridPositions(UI::CPassiveSkillLine* self) {
+void CPassiveSkillLine_refreshGridPositions(UI::CPassiveSkillLine* obj) {
     char buf[0x28];
     u8 row;
     u8 col;
     for (row = 0; row < 5; row++) {
         for (col = 0; col < 5; col++) {
-            UI::CPSkillGridCell* cell = &self->cells[row][col];
+            UI::CPSkillGridCell* cell = &obj->cells[row][col];
             sprintf(buf, "pic_icbs_sl%02d_%02d", row + 1, col + 1);
             nw4r::lyt::Pane* pane =
-                self->field_8->GetRootPane()->FindPaneByName(buf, true);
+                obj->field_8->GetRootPane()->FindPaneByName(buf, true);
             nw4r::math::VEC3 pos;
             AccumPaneWorldPosB(&pos, pane);
             CBaseCur::SetPaneTranslate(
@@ -3408,8 +3408,8 @@ void CPassiveSkillLine_refreshGridPositions(UI::CPassiveSkillLine* self) {
 // it to a step function at 0, scale and truncate to a byte, then write that
 // byte into the five name panes of every skill-grid cell layout and advance
 // each cell animation.
-void CPassiveSkillLine_refreshGridAlpha(UI::CPassiveSkillLine* self) {
-    u8 v = self->field_8->GetRootPane()
+void CPassiveSkillLine_refreshGridAlpha(UI::CPassiveSkillLine* obj) {
+    u8 v = obj->field_8->GetRootPane()
                 ->FindPaneByName("nul_all", true)
                 ->GetAlpha();
     // The pane alpha is a byte fraction of 255.
@@ -3422,7 +3422,7 @@ void CPassiveSkillLine_refreshGridAlpha(UI::CPassiveSkillLine* self) {
     UI::CPSkillGridCell* cellRow;
     s32 scaled = (s32)(160.0f * f);
     for (u8 row = 0; row < 5; row++) {
-        cellRow = &self->cells[row][0];
+        cellRow = &obj->cells[row][0];
         for (u8 col = 0; col < 5; col++) {
             cellRow[col].mpLayout->GetRootPane()
                 ->FindPaneByName("pic_lock00", true)
@@ -3448,9 +3448,9 @@ void CPassiveSkillLine_refreshGridAlpha(UI::CPassiveSkillLine* self) {
 // cells in the character skill charSkills's primary (rows 0-4) and secondary (rows 5-10)
 // record areas hold the given skill id (a non-zero word with a matching halfword id at
 // +4).
-u8 CPassiveSkillLine_countSkillId(UI::CPassiveSkillLine* self, int id) {
+u8 CPassiveSkillLine_countSkillId(UI::CPassiveSkillLine* obj, int id) {
     UI::CPSkillCharState* charSkills = reinterpret_cast<UI::CPSkillCharState*>(
-        (u8*)CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(self->field_F3)) + 0x3534);
+        (u8*)CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(obj->field_F3)) + 0x3534);
     u8 count = 0;
     UI::CPSkillRecord* rec;
     for (u8 row = 0; row < 5; row++) {
@@ -3499,16 +3499,16 @@ UI::CPassiveSkill::~CPassiveSkill() {}
 // through a temp-construct/copy/destroy cycle, then for characters 0x29..0x3D
 // split each grid entry via FetchRelatePair and set the learned bit of the
 // entry's 32 per-slot records in the char-data learn table at +0x3534.
-extern "C" void CPassiveSkill_loadSkillData(UI::CPassiveSkill* self) {
-    self->field_18 = (u32)CDeviceFile::readFile(
+extern "C" void CPassiveSkill_loadSkillData(UI::CPassiveSkill* obj) {
+    obj->field_18 = (u32)CDeviceFile::readFile(
         (mtl::ALLOC_HANDLE)mtl::MemManager::getHandleMEM2(), "menu/jp/PassiveSkill.arc",
-        (IWorkEvent*)self, 0, 0);
-    self->field_1C = (u32)CDeviceFile::readCommonArchiveFile(
+        (IWorkEvent*)obj, 0, 0);
+    obj->field_1C = (u32)CDeviceFile::readCommonArchiveFile(
         (mtl::ALLOC_HANDLE)KyoshinHeap_GetField44(), "common/jp/bdat_menu_psv.bin",
-        (IWorkEvent*)self, 0, 0);
+        (IWorkEvent*)obj, 0, 0);
 
-    self->mSysWin = CSysWin(2);
-    self->mSysWin.loadSystemArc();
+    obj->mSysWin = CSysWin(2);
+    obj->mSysWin.loadSystemArc();
     for (u8 i = 1; i <= 0x15; i++) {
         u8 ch = (u8)(i + 0x28);
         u16 v = CtrlRemote_TouchBitByArg(ch);
@@ -3580,7 +3580,7 @@ extern "C" void CPassiveSkill_loadSkillData(UI::CPassiveSkill* self) {
     }
 }
 
-void CPassiveSkill_update(UI::CPassiveSkill* self) {
+void CPassiveSkill_update(UI::CPassiveSkill* obj) {
     // Visibility-gated update: while the menu is open (both gates set), drive
     // the +0x28 sub-object update and, depending on the window state byte
     // (1 = normal, 3 = closing), run the matching +0x28 state transition first.
@@ -3590,32 +3590,32 @@ void CPassiveSkill_update(UI::CPassiveSkill* self) {
     // NB: two separate early-returns (compound || gives the second test
     // inverted bne-over polarity) and a real switch for the state dispatch -
     // retail emits beq-into-case-body chains with break-jumps.
-    if (self->field_24 == 0) {
+    if (obj->field_24 == 0) {
         return;
     }
-    if (self->field_25 == 0) {
+    if (obj->field_25 == 0) {
         return;
     }
-    switch (self->field_25) {
+    switch (obj->field_25) {
     case 1:
-        CPassiveSkill_markClosing(self);
+        CPassiveSkill_markClosing(obj);
         break;
     case 3:
-        CPassiveSkill_markClosed(self);
+        CPassiveSkill_markClosed(obj);
         break;
     }
-    CPassiveSkillLine_update(&self->mLine);
+    CPassiveSkillLine_update(&obj->mLine);
 }
 
-extern "C" void CPassiveSkill_draw(UI::CPassiveSkill* self, nw4r::lyt::DrawInfo* drawInfo) {
-    if (self->field_24 == 0) {
+extern "C" void CPassiveSkill_draw(UI::CPassiveSkill* obj, nw4r::lyt::DrawInfo* drawInfo) {
+    if (obj->field_24 == 0) {
         return;
     }
-    if (self->field_25 == 0) {
+    if (obj->field_25 == 0) {
         return;
     }
     // Tail-call the +0x28 sub-object's update, forwarding arg2 (DrawInfo-like).
-    return CPassiveSkillLine_draw(&self->mLine, drawInfo);
+    return CPassiveSkillLine_draw(&obj->mLine, drawInfo);
 }
 
 // Callee declarations (retail plain/mangled names; also declared in
@@ -3625,62 +3625,62 @@ extern "C" void CtrlObjectParam_SyncParamFromActorEx(void*, u32);
 // reader, release the two file handles and the arc resource accessor, tear
 // down the embedded line sub-object and syswin, release the mem-region
 // object, then clear each character's skill-charSkills pointer (rows 1..8).
-extern "C" void CPassiveSkill_teardown(UI::CPassiveSkill* self) {
+extern "C" void CPassiveSkill_teardown(UI::CPassiveSkill* obj) {
     CBdat::getEntry(2);
-    closeFileHandle((CFileHandle**)&self->field_18);
-    closeFileHandle((CFileHandle**)&self->field_1C);
-    self->field_24 = 0;
-    CPassiveSkillLine_teardown(&self->mLine);
-    reinterpret_cast<CSysWin*>(&self->mSysWin)->termLayout();
-    releaseArcResourceAccessor((nw4r::lyt::ArcResourceAccessor*)self->field_20);
-    self->field_20 = 0;
-    self->mUnk8.deleteRegion();
+    closeFileHandle((CFileHandle**)&obj->field_18);
+    closeFileHandle((CFileHandle**)&obj->field_1C);
+    obj->field_24 = 0;
+    CPassiveSkillLine_teardown(&obj->mLine);
+    reinterpret_cast<CSysWin*>(&obj->mSysWin)->termLayout();
+    releaseArcResourceAccessor((nw4r::lyt::ArcResourceAccessor*)obj->field_20);
+    obj->field_20 = 0;
+    obj->mUnk8.deleteRegion();
     for (u8 i = 1; i <= 8; i++) {
         CtrlObjectParam_SyncParamFromActorEx(CtrlObjectParam_GetCharEntry(i), 1);
     }
 }
 // Return the +0x26 visibility byte once the +0x1B8 system window is ready.
-int CPassiveSkill_getVisibleIfReady(UI::CPassiveSkill* self) {
-    if (self->mSysWin.isReady() != 0) {
-        return self->field_26;
+int CPassiveSkill_getVisibleIfReady(UI::CPassiveSkill* obj) {
+    if (obj->mSysWin.isReady() != 0) {
+        return obj->field_26;
     }
     return 0;
 }
 
 // Return the +0x27 byte once the +0x28 sub-object reports active.
-int CPassiveSkill_getActiveIfBusy(UI::CPassiveSkill* self) {
-    if (CPassiveSkillLine_isBusy(&self->mLine) != 0) {
-        return self->field_27;
+int CPassiveSkill_getActiveIfBusy(UI::CPassiveSkill* obj) {
+    if (CPassiveSkillLine_isBusy(&obj->mLine) != 0) {
+        return obj->field_27;
     }
     return 0;
 }
 
 // Flag helper: 1 when the byte at +0x110 is >= 8.
-u32 CPassiveSkill_cellAtLeast8(UI::CPassiveSkill* self) {
-    return (u32)self->mLine.field_E8 >= 8;
+u32 CPassiveSkill_cellAtLeast8(UI::CPassiveSkill* obj) {
+    return (u32)obj->mLine.field_E8 >= 8;
 }
 
 // Open the skill menu: lazily attach the +0x1B8 CSysWin sub-object pointer at
 // +0x19C, mark visible, then tail-call the +0x28 sub-object's update.
-void CPassiveSkill_open(UI::CPassiveSkill* self) {
-    if (self->field_25 != 0) {
+void CPassiveSkill_open(UI::CPassiveSkill* obj) {
+    if (obj->field_25 != 0) {
         return;
     }
-    if (self->mLine.mpSysWin == 0) {
-        self->mLine.mpSysWin = &self->mSysWin;
+    if (obj->mLine.mpSysWin == 0) {
+        obj->mLine.mpSysWin = &obj->mSysWin;
     }
-    self->field_25 = 1;
-    self->field_27 = 0;
-    CPassiveSkillLine_openRefresh(&self->mLine);
+    obj->field_25 = 1;
+    obj->field_27 = 0;
+    CPassiveSkillLine_openRefresh(&obj->mLine);
 }
 
 // Close the skill menu: when the visibility gate is in state 2, bump it to 3,
 // clear the +0x27 flag, run the +0x28 sub-object update, and play UI SFX 6.
-void CPassiveSkill_close(UI::CPassiveSkill* self) {
-    if (self->field_25 == 2) {
-        self->field_25 = 3;
-        self->field_27 = 0;
-        CPassiveSkillLine_startClose(&self->mLine);
+void CPassiveSkill_close(UI::CPassiveSkill* obj) {
+    if (obj->field_25 == 2) {
+        obj->field_25 = 3;
+        obj->field_27 = 0;
+        CPassiveSkillLine_startClose(&obj->mLine);
         playUISound(6);
     }
 }
@@ -3700,20 +3700,20 @@ void CPassiveSkill_confirm(UI::CPassiveSkill* skill) {
 
 
 // this-adjusting thunk: forward to the sub-object at +0x28 (retail `UI_CPassiveSkill_thunk28_68594`).
-void UI_CPassiveSkill_thunk28_68594(UI::CPassiveSkill* self) { CPassiveSkillLine_handleInput(&self->mLine); }
-void UI_CPassiveSkill_thunk28_67CE0(UI::CPassiveSkill* self) { CPassiveSkillLine_cursorDown(&self->mLine); }
+void UI_CPassiveSkill_thunk28_68594(UI::CPassiveSkill* obj) { CPassiveSkillLine_handleInput(&obj->mLine); }
+void UI_CPassiveSkill_thunk28_67CE0(UI::CPassiveSkill* obj) { CPassiveSkillLine_cursorDown(&obj->mLine); }
 
-void UI_CPassiveSkill_thunk28_67E2C(UI::CPassiveSkill* self) { CPassiveSkillLine_cursorUp(&self->mLine); }
+void UI_CPassiveSkill_thunk28_67E2C(UI::CPassiveSkill* obj) { CPassiveSkillLine_cursorUp(&obj->mLine); }
 
-void UI_CPassiveSkill_thunk28_67F88(UI::CPassiveSkill* self) { CPassiveSkillLine_cursorRight(&self->mLine); }
+void UI_CPassiveSkill_thunk28_67F88(UI::CPassiveSkill* obj) { CPassiveSkillLine_cursorRight(&obj->mLine); }
 
-void UI_CPassiveSkill_thunk28_68250(UI::CPassiveSkill* self) { CPassiveSkillLine_cursorLeft(&self->mLine); }
+void UI_CPassiveSkill_thunk28_68250(UI::CPassiveSkill* obj) { CPassiveSkillLine_cursorLeft(&obj->mLine); }
 
-void UI_CPassiveSkill_thunk28_67BA0(UI::CPassiveSkill* self) { CPassiveSkillLine_incCharIdx(&self->mLine); }
+void UI_CPassiveSkill_thunk28_67BA0(UI::CPassiveSkill* obj) { CPassiveSkillLine_incCharIdx(&obj->mLine); }
 
-void UI_CPassiveSkill_thunk28_67C44(UI::CPassiveSkill* self) { CPassiveSkillLine_decCharIdx(&self->mLine); }
+void UI_CPassiveSkill_thunk28_67C44(UI::CPassiveSkill* obj) { CPassiveSkillLine_decCharIdx(&obj->mLine); }
 
-void UI_CPassiveSkill_thunk28_68518(UI::CPassiveSkill* self) { CPassiveSkillLine_closeDispatch(&self->mLine); }
+void UI_CPassiveSkill_thunk28_68518(UI::CPassiveSkill* obj) { CPassiveSkillLine_closeDispatch(&obj->mLine); }
 
 // Pick the skill-menu open state
 // system window is armed or the +0x180 byte is set, return the closed marker 0/0x5f;
@@ -3754,37 +3754,37 @@ u8 CPassiveSkill_pickOpenState(UI::CPassiveSkill* skill) {
     }
 }
 
-extern "C" void UI_CPassiveSkill_setByte180(UI::CPassiveSkill* self, u8 val) { self->mLine.mInfo.mInit.field_18 = val; }
+extern "C" void UI_CPassiveSkill_setByte180(UI::CPassiveSkill* obj, u8 val) { obj->mLine.mInfo.mInit.field_18 = val; }
 
-void UI_CPassiveSkill_thunk28_68C38(UI::CPassiveSkill* self) { CPassiveSkillLine_confirmAcquire(&self->mLine); }
+void UI_CPassiveSkill_thunk28_68C38(UI::CPassiveSkill* obj) { CPassiveSkillLine_confirmAcquire(&obj->mLine); }
 
-s32 CPassiveSkill_isSyswinOrLearned(UI::CPassiveSkill* self) {
+s32 CPassiveSkill_isSyswinOrLearned(UI::CPassiveSkill* obj) {
     // Once the +0x1B8 CSysWin reports ready the menu is considered open.
-    if (UI_CPassiveSkill_thunk1b8_CSysWin_getUnk34(self) != 0) {
+    if (UI_CPassiveSkill_thunk1b8_CSysWin_getUnk34(obj) != 0) {
         return 1;
     }
     // Otherwise report whether the skill cell at +0x110 holds the "learned" marker (15).
-    return (self->mLine.field_E8 == 15) ? 1 : 0;
+    return (obj->mLine.field_E8 == 15) ? 1 : 0;
 }
 
 // This +0x1B8 this-adjusting thunk is a linker symbol in retail (0x8 bytes: load
 // the sub-object and tail-branch), so every call must stay a real `bl`;
 // -ipa file folds the 1-line body into its callers otherwise.
-__declspec(noinline) int UI_CPassiveSkill_thunk1b8_CSysWin_getUnk34(UI::CPassiveSkill* self) { return self->mSysWin.isOpened(); }  // noinline-ok: order already retail (caller above); header decl attribute dropped; -O4,s unit flag set; -ipa off/on is the only remaining lever and costs CPassiveSkillLine_stepOpenTo5
+__declspec(noinline) int UI_CPassiveSkill_thunk1b8_CSysWin_getUnk34(UI::CPassiveSkill* obj) { return obj->mSysWin.isOpened(); }  // noinline-ok: order already retail (caller above); header decl attribute dropped; -O4,s unit flag set; -ipa off/on is the only remaining lever and costs CPassiveSkillLine_stepOpenTo5
 
 // Mark the window closing (menu busy) / closed.
-void CPassiveSkill_markClosing(UI::CPassiveSkill* self) {
-    if ((s32)CPassiveSkillLine_isBusy(&self->mLine) != 0) {
-        self->field_25 = 2;
-        self->field_27 = 1;
+void CPassiveSkill_markClosing(UI::CPassiveSkill* obj) {
+    if ((s32)CPassiveSkillLine_isBusy(&obj->mLine) != 0) {
+        obj->field_25 = 2;
+        obj->field_27 = 1;
     }
 }
 
 // Mark the window closing (menu busy) / closed.
-void CPassiveSkill_markClosed(UI::CPassiveSkill* self) {
-    if ((s32)CPassiveSkillLine_isBusy(&self->mLine) != 0) {
-        self->field_25 = 0;
-        self->field_27 = 1;
+void CPassiveSkill_markClosed(UI::CPassiveSkill* obj) {
+    if ((s32)CPassiveSkillLine_isBusy(&obj->mLine) != 0) {
+        obj->field_25 = 0;
+        obj->field_27 = 1;
     }
 }
 
@@ -3793,12 +3793,12 @@ void CPassiveSkill_markClosed(UI::CPassiveSkill* self) {
 // slots 0x29.0x3D, splitting each slot into (character, entry) via FetchRelatePair and
 // setting the learned bit of both the character's entry and the entry's character in
 // the char-data learn table at +0x393C.
-void CPassiveSkill_learnAllSkills(UI::CPassiveSkill* self) {
-    if (self->field_20 == 0 || self->field_1C != 0) {
+void CPassiveSkill_learnAllSkills(UI::CPassiveSkill* obj) {
+    if (obj->field_20 == 0 || obj->field_1C != 0) {
         return;
     }
-    self->field_26 = 1;
-    self->field_24 = 1;
+    obj->field_26 = 1;
+    obj->field_24 = 1;
     for (u8 i = 1; i <= 0x15; i++) {
             u8 ch = (u8)(i + 0x28);
             CtrlRemote_TouchBitByArg(ch);

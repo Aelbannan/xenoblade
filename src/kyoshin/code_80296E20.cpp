@@ -18,17 +18,17 @@
 // C++ linkage: retail's symbols are the C++ mangled initChainGauge__FPv /
 // resetChainGauge__FPv (both take the gauge as void*).
 void initChainGauge(void* p) {
-    float* self = (float*)p;
+    float* gauge = (float*)p;
     float v = 0.0f;
-    self[0] = v;
-    self[1] = v;
+    gauge[0] = v;
+    gauge[1] = v;
 }
 
 void resetChainGauge(void* p) {
-    float* self = (float*)p;
+    float* gauge = (float*)p;
     float v = 0.0f;
-    self[0] = v;
-    self[1] = v;
+    gauge[0] = v;
+    gauge[1] = v;
 }
 
 // ---------------------------------------------------------------------------
@@ -38,20 +38,20 @@ void resetChainGauge(void* p) {
 //   corrected = C * (param - A) - A
 // to both slots (the whole point: clamp/recentre toward a target).
 // ---------------------------------------------------------------------------
-extern "C" void setChainGauge(float* self, float param) {
+extern "C" void setChainGauge(float* gauge, float param) {
     // Birth order b,a (Rule A: first-declared variable takes the lowest
     // FPR, so b lands f0 and a lands f2); assignment order keeps retail's
     // load sequence (BA4 into f2 before BA0 into f0).
     float b, a;
     a = 1.0f;
     b = 0.0f;
-    self[0] = b;
-    self[1] = b;
+    gauge[0] = b;
+    gauge[1] = b;
     if (a < param) {
         param -= a;
         float c = 2.0;
         float r = (c * param) - a;
-        self[1] = r;
-        self[0] = r;
+        gauge[1] = r;
+        gauge[0] = r;
     }
 }

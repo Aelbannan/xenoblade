@@ -133,13 +133,13 @@ struct FuncHostMgrView {
 
 // Party-rebuild event: reposition/notify all players from the shared offset
 // table, refresh the nine party slots, then raise the rebuild task events.
-int CfCmd_PartyRebuild(CFuncHost* self, u32 p1, u32 p2, u32 p3, u32 p4) {
+int CfCmd_PartyRebuild(CFuncHost* host, u32 p1, u32 p2, u32 p3, u32 p4) {
     // Selector byte defaults to 0 and is only loaded when bit20 is set.
     u32 selectId = 0;
     if (gmGameFlags & 0x100000) {
         selectId = gNandTeardownByte;
     }
-    FuncHostMgrView* mgr = reinterpret_cast<FuncHostMgrView*>(self->manager);
+    FuncHostMgrView* mgr = reinterpret_cast<FuncHostMgrView*>(host->manager);
     cf::CfObjectMove* found = func_8007FF6C__Q22cf13CfGameManagerFv(
         gmInitArg, mgr->field_0xC, selectId, mgr->field_0x24);
     if (gmGameFlags & 0x100000) {
@@ -195,7 +195,7 @@ int CfCmd_PartyRebuild(CFuncHost* self, u32 p1, u32 p2, u32 p3, u32 p4) {
     }
 
     if (found != 0) {
-        pushBackwards((u32)self, 0xe, 1, 1, 0, 0);
+        pushBackwards((u32)host, 0xe, 1, 1, 0, 0);
         assignCameraTarget__Q22cf13CfGameManagerFv(reinterpret_cast<u32>(found));
     }
     if (gmGameFlags & 0x80000) {
@@ -214,11 +214,11 @@ int CfCmd_LookupResKeys(void*, void*, cf::CfGameManager* gm, u32* p3) {
     return 0;
 }
 
-int CfCmd_PartyMove(CFuncHost* self, u32 a, u32 b, u32 c, u32 d) {
-    // The manager pointer is intentionally re-read from self (+0x408) at every
+int CfCmd_PartyMove(CFuncHost* host, u32 a, u32 b, u32 c, u32 d) {
+    // The manager pointer is intentionally re-read from host (+0x408) at every
     // use site; retail reloads it each time rather than caching it in one
     // register, which is what fixes the callee-saved register allocation.
-    if (self->manager->unk94[0] != 0) {
+    if (host->manager->unk94[0] != 0) {
         CtrlObjectParam_GetSlotTableBase();
         if (gmGameFlags & 0x100000) {
             // Fixed setup: force players 0..2 into-or-out-of "command" mode
@@ -266,12 +266,12 @@ int CfCmd_PartyMove(CFuncHost* self, u32 a, u32 b, u32 c, u32 d) {
             // Scratch matches retail's sp+0x2c..0x38 window (vec3 + pad).
             float stk[4];
             for (int i = 1; i < 3; i++) {
-                cf::CfObjectMove* p = self->manager->unk94[i];
+                cf::CfObjectMove* p = host->manager->unk94[i];
                 if (p != 0) {
-                    func_8008064C__Q22cf13CfGameManagerFv(self->manager->unk94[0], i, stk);
+                    func_8008064C__Q22cf13CfGameManagerFv(host->manager->unk94[0], i, stk);
                     if (!(gmPauseFlags & 0x100)) {
                         static_cast<cf::CfObject*>(p)->CfObject_syncMoveTarget(reinterpret_cast<const ml::CVec3*>(stk));
-                        float ccRet90940 = self->manager->unk94[0]->CfObject_getMoveHeadAngle();
+                        float ccRet90940 = host->manager->unk94[0]->CfObject_getMoveHeadAngle();
                         p->CfObject_setMoveYaw(ccRet90940);
                     }
                 }
@@ -279,9 +279,9 @@ int CfCmd_PartyMove(CFuncHost* self, u32 a, u32 b, u32 c, u32 d) {
         }
     }
 
-    cf::CfObjectMove* e0 = self->manager->unk94[0];
+    cf::CfObjectMove* e0 = host->manager->unk94[0];
     if (e0 != 0 && e0->CfObject_isMoveActiveNow() == 0) {
-        pushBackwards((u32)self, 4, a, b, c, d);
+        pushBackwards((u32)host, 4, a, b, c, d);
         return 1;
     }
 
@@ -293,18 +293,18 @@ int CfCmd_PartyMove(CFuncHost* self, u32 a, u32 b, u32 c, u32 d) {
         // rlwinm 19,17 clears BOTH bits 0x2000 and 0x1000.
         gmGameFlags &= ~0x3000;
     } else {
-        if (b == 0) CfRes_pushRec((u32)self, 0x25, 0, 0, 0, 0);
+        if (b == 0) CfRes_pushRec((u32)host, 0x25, 0, 0, 0, 0);
     }
     if (gmGameFlags & 0x100000) {
-        pushBackwards((u32)self, 0x24, 0, 0, 0, 0);
-        pushBackwards((u32)self, 6, 2, 0, 0, 0);
-        CfRes_pushRec((u32)self, 0x1f, 0, 0, 0, 0);
+        pushBackwards((u32)host, 0x24, 0, 0, 0, 0);
+        pushBackwards((u32)host, 6, 2, 0, 0, 0);
+        CfRes_pushRec((u32)host, 0x1f, 0, 0, 0, 0);
     }
     gmGameFlags = (gmGameFlags & 0xffefbfff) | 0x80;
     gmPauseFlags &= ~0x200;
     CfRes_tryRefreshSlot298(0x35300001, 5);
-    CfRes_pushRec((u32)self, 6, 0xf, 0, 0, 0);
-    pushBackwards((u32)self, 0xf, 0, 0, 0, 0);
+    CfRes_pushRec((u32)host, 6, 0xf, 0, 0, 0);
+    pushBackwards((u32)host, 0xf, 0, 0, 0, 0);
     cf::CfGameManager::stubEmptyC(1);
     return 0;
 }
@@ -316,9 +316,9 @@ int CfCmd_Call82C48(CFuncHost* host) {
     return 0;
 }
 
-int CfCmd_Stub0060(void* self) { return 0; }
+int CfCmd_Stub0060(void*) { return 0; }
 
-int CfCmd_Stub0068(void* self) { return 0; }
+int CfCmd_Stub0068(void*) { return 0; }
 
 int CfCmd_FwdCmd6(u32 p0, int p1, u32 p2, u32 p3, u32 p4) {
     int r = 0;
@@ -379,7 +379,7 @@ int CfCmd_FadeColor(u32 p0, u32 p1, u32 color) {
 
 int CfCmd_CallC0094(int a, int b) { CfSoundMan_StopAllModes(b); return 0; }
 
-int CfCmd_Stub027C(void* self) { return 0; }
+int CfCmd_Stub027C(void*) { return 0; }
 
 unsigned long CfCmd_SetFlag8() {
     gmGameFlags |= 8;
@@ -620,11 +620,11 @@ static int probeGate90940(FuncActorRef* actor, u32 gate) {
 // against a long chain of state gates, then sweeps the enum-list of nearby
 // actors (tracking distance to each candidate), and finally runs a
 // mode-specific selection pass over the closest candidates.
-extern "C" int CfCmd_PickChain(FuncResultRef* self, FuncActorRef* actor, int mode,
-                  FuncActorRef* filter) {
-    self->field_0004 = 0;
-    self->field_0008 = 0;
-    self->field_000c = NULL;
+extern "C" int CfCmd_PickChain(FuncResultRef* result, FuncActorRef* actor, int mode,
+                 FuncActorRef* filter) {
+    result->field_0004 = 0;
+    result->field_0008 = 0;
+    result->field_000c = NULL;
 
     if (probeGate90940(actor, 0x802) == 0) return 0;
     if (probeGate90940(actor, 1) == 0) return 0;
@@ -678,7 +678,7 @@ extern "C" int CfCmd_PickChain(FuncResultRef* self, FuncActorRef* actor, int mod
         return 0;
     }
 
-    self->field_0008 = 0;
+    result->field_0008 = 0;
     CfEnumListHolder holder(0x20, 0);
 
     float dists[2];       // sp+0x38
@@ -729,9 +729,9 @@ extern "C" int CfCmd_PickChain(FuncResultRef* self, FuncActorRef* actor, int mod
 
 #define ACCEPT(v, subFlagSet)                                                  \
     do {                                                                       \
-        self->field_000c = cand;                                               \
-        if (subFlagSet) self->field_0008 = 1;                                  \
-        self->field_0004 = (v);                                                \
+        result->field_000c = cand;                                             \
+        if (subFlagSet) result->field_0008 = 1;                                \
+        result->field_0004 = (v);                                              \
         return (v);                                                            \
     } while (0)
 
@@ -805,7 +805,7 @@ extern "C" int CfCmd_PickChain(FuncResultRef* self, FuncActorRef* actor, int mod
         }
         if (gate == 2) {
             if (count == 0) {
-                self->field_0004 = 0;
+                result->field_0004 = 0;
                 return 0;
             }
             for (int k = 0; k < count; k++) {
@@ -837,7 +837,7 @@ extern "C" int CfCmd_PickChain(FuncResultRef* self, FuncActorRef* actor, int mod
 #undef ACCEPT
 
     {
-        int res = self->field_0004;
+        int res = result->field_0004;
         return res;
     }
 }

@@ -394,7 +394,7 @@ CGXCache::~CGXCache() {}
 // r5. Retail symbol is Fv-mangled although r4/r5 are live register params
 // (same pattern as dispatchCmdGX / findRingEntry).
 extern "C" u32 VIGetNextField(void);
-extern "C" void* getCmdPayload__8CGXCacheFv(void* self, u32 cmd);
+extern "C" u32* getCmdPayload__8CGXCacheFv(CStateCacheMsg* ring, u32 cmd);
 
 static inline s32 minS32(s32 a, s32 b) { return a < b ? a : b; }
 static inline s32 maxS32(s32 a, s32 b) { return a > b ? a : b; }
@@ -1526,8 +1526,7 @@ extern "C" void dispatchCmdGX__8CGXCacheFv(void* self, u32 cmd) {
     owner->execGXCmd(cmd, &entry->wid);
 }
 
-extern "C" void* getCmdPayload__8CGXCacheFv(void* self, u32 cmd) {
-    CStateCacheMsg* ring = static_cast<CStateCacheMsg*>(self);
+extern "C" u32* getCmdPayload__8CGXCacheFv(CStateCacheMsg* ring, u32 cmd) {
     u32 i = msgRingFind(ring, cmd);
     u32 idx = ring->mMsg.mRing.mFront + i;
     u32 slot = idx % ring->mMsg.mRing.mCapacity;

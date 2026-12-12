@@ -176,7 +176,7 @@ void selectLightSlot(CLightEnv* env, u32 idx) {
     env->mField117C = idx;
 }
 
-void resetLightSlotIndex(CLightEnv* self) { self->mField117C = -1; }
+void resetLightSlotIndex(CLightEnv* env) { env->mField117C = -1; }
 
 // ---------------------------------------------------------------------------
 // bindOrientedLight: bind the slot's next light, orient it and arm slot 0.

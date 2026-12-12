@@ -96,7 +96,7 @@ extern "C" void fetchSampleXY__Q23LOD17CLODCacheManagerSFv(s32* outA,
                                                            s32* outB);
 
 struct CScnEnvLgtCtrlResList;  // scene env-controller list owner (scnLgtEnterMode20 target)
-extern "C" nw4r::g3d::ScnGroup* getScnRootSlot10(CScn* self);
+extern "C" nw4r::g3d::ScnGroup* getScnRootSlot10(CScn* scn);
 extern "C" void scnLgtEnterMode20(CScnEnvLgtCtrlResList* ctrl);
 
 typedef void (*LodCallFn)();  // no-arg dispatch-table entry
@@ -573,10 +573,10 @@ struct UnkClass_80466348 {
     static void setBlendModeAdd();
     static void setBlendModeReplace();
     static void setBlendModeSubtract();
-    static void setTexGenMtx2x4Field(UnkClass_80466348* self);
-    static void setTexGenMtx3x4Nrm(UnkClass_80466348* self);
-    static void setTexGenMtx3x4Pos(UnkClass_80466348* self);
-    static void loadTexMtxAndSetGen(UnkClass_80466348* self, const UnkClass_8046368C* arg);
+    static void setTexGenMtx2x4Field(UnkClass_80466348* texCoordId);
+    static void setTexGenMtx3x4Nrm(UnkClass_80466348* texCoordId);
+    static void setTexGenMtx3x4Pos(UnkClass_80466348* texCoordId);
+    static void loadTexMtxAndSetGen(UnkClass_80466348* texCoordId, const UnkClass_8046368C* arg);
     void loadTexMtxImmPos();
     void loadTexMtxConcat();
     static void setAmbColorScaled1(GXColor* color);
@@ -585,9 +585,9 @@ struct UnkClass_80466348 {
     static void setAmbColorScaledAlpha1(GXColor* color);
     static void setAmbColorAlphaSimple(GXColor* color);
     static void setAmbColorScaledAlpha2(GXColor* color);
-    static void setAmbColorWithAlpha1(UnkClass_80466348* self);
-    static void setAmbColorWithAlpha0(UnkClass_80466348* self);
-    static void setAmbColorWithAlpha2(UnkClass_80466348* self);
+    static void setAmbColorWithAlpha1(UnkClass_80466348* obj);
+    static void setAmbColorWithAlpha0(UnkClass_80466348* obj);
+    static void setAmbColorWithAlpha2(UnkClass_80466348* obj);
     static void setAmbColorComposite1(GXColor* color);
     static void setAmbColorComposite2(GXColor* color);
     static void setAmbColorComposite3(GXColor* color);
@@ -636,7 +636,7 @@ struct LOD::UnkClass_8046368C {
 // LOD record-pair dispatcher (defined in CLODCacheManagerS.cpp). Declared
 // with C linkage to keep the retail mangled name; the extra ABI args are
 // explicit per the MWCC_CASES "Fv ABI note".
-extern "C" void dispatchLodPair__Q23LOD17UnkClass_8046368CFv(UnkClass_8046368C* self, u16 index);
+extern "C" void dispatchLodPair__Q23LOD17UnkClass_8046368CFv(UnkClass_8046368C* obj, u16 index);
 
 void LOD::UnkClass_80466348::setColorChanRegReg1() {
     // Latch the "diffuse channel setup" state, then emit it once.
@@ -1096,33 +1096,33 @@ void LOD::UnkClass_80466348::setBlendModeSubtract() {
     GXSetBlendMode(GX_BM_SUBTRACT, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
 }
 
-void LOD::UnkClass_80466348::setTexGenMtx2x4Field(UnkClass_80466348* self) {
-    // Tex-gen: mtx2x4; the texcoord id is `self` and the source is the
+void LOD::UnkClass_80466348::setTexGenMtx2x4Field(UnkClass_80466348* texCoordId) {
+    // Tex-gen: mtx2x4; the texcoord id is `texCoordId` and the source is the
     // address of field_0x4.
-    GXSetTexCoordGen2((GXTexCoordID)self, GX_TG_MTX2x4, (GXTexGenSrc)&self->field_0x4, 0x3C, GX_DISABLE, 0x7D);
+    GXSetTexCoordGen2((GXTexCoordID)texCoordId, GX_TG_MTX2x4, (GXTexGenSrc)&texCoordId->field_0x4, 0x3C, GX_DISABLE, 0x7D);
 }
 
-void LOD::UnkClass_80466348::setTexGenMtx3x4Nrm(UnkClass_80466348* self) {
-    // Tex-gen: normal source, mtx3x4, normalized (texcoord id in `self`).
-    GXSetTexCoordGen2((GXTexCoordID)self, GX_TG_MTX3x4, GX_TG_NRM, 0x1E, GX_ENABLE, 0x40);
+void LOD::UnkClass_80466348::setTexGenMtx3x4Nrm(UnkClass_80466348* texCoordId) {
+    // Tex-gen: normal source, mtx3x4, normalized (texcoord id in `texCoordId`).
+    GXSetTexCoordGen2((GXTexCoordID)texCoordId, GX_TG_MTX3x4, GX_TG_NRM, 0x1E, GX_ENABLE, 0x40);
 }
 
-void LOD::UnkClass_80466348::setTexGenMtx3x4Pos(UnkClass_80466348* self) {
-    // Fixed tex-gen setup; the texcoord id is carried in via `self` (as in
-    // setTexGenMtx2x4Field/BC which pass `self` straight to GXSetTexCoordGen2).
-    GXSetTexCoordGen2((GXTexCoordID)self, GX_TG_MTX3x4, GX_TG_POS, 0x1E, GX_DISABLE, 0x7D);
+void LOD::UnkClass_80466348::setTexGenMtx3x4Pos(UnkClass_80466348* texCoordId) {
+    // Fixed tex-gen setup; the texcoord id is carried in via `texCoordId` (as in
+    // setTexGenMtx2x4Field/BC which pass `texCoordId` straight to GXSetTexCoordGen2).
+    GXSetTexCoordGen2((GXTexCoordID)texCoordId, GX_TG_MTX3x4, GX_TG_POS, 0x1E, GX_DISABLE, 0x7D);
 }
 
 // Matrix-upload helper: build the LOD pair matrix via the record dispatcher,
 // upload it as tex-mtx 0x21, and bind tex-gen with the caller's texcoord id.
-void LOD::UnkClass_80466348::loadTexMtxAndSetGen(UnkClass_80466348* self,
+void LOD::UnkClass_80466348::loadTexMtxAndSetGen(UnkClass_80466348* texCoordId,
                                                    const UnkClass_8046368C* arg) {
     // Build the LOD matrix in a scratch buffer, upload it, and bind tex-gen.
     s32 index = arg->field_0x8;
     Mtx mtx;
     dispatchLodPair__Q23LOD17UnkClass_8046368CFv((UnkClass_8046368C*)&mtx, index);
     GXLoadTexMtxImm(mtx, 0x21, GX_MTX_2x4);
-    GXSetTexCoordGen2((GXTexCoordID)self, GX_TG_MTX2x4, (GXTexGenSrc)&self->field_0x4, 0x21,
+    GXSetTexCoordGen2((GXTexCoordID)texCoordId, GX_TG_MTX2x4, (GXTexGenSrc)&texCoordId->field_0x4, 0x21,
                       GX_DISABLE, 0x7D);
 }
 
@@ -1216,12 +1216,12 @@ void LOD::UnkClass_80466348::setAmbColorScaledAlpha2(GXColor* color) {
     GXSetChanAmbColor(GX_COLOR0A0, out);
 }
 
-void LOD::UnkClass_80466348::setAmbColorWithAlpha1(UnkClass_80466348* self) {
+void LOD::UnkClass_80466348::setAmbColorWithAlpha1(UnkClass_80466348* obj) {
     // Ambient color: each RGB byte is scaled by its LUT factor and 806657E4,
     // then clamped to 255; alpha is the latch scaled by 80665808.
-    s32 r = (s32)((f32)(u8)self->field_0x0 * sAmbientScaleLut[0] * sAmbientIntensityScale);
-    s32 g = (s32)((f32)(u8)self->field_0x1 * sAmbientScaleLut[1] * sAmbientIntensityScale);
-    s32 b = (s32)((f32)(u8)self->field_0x2 * sAmbientScaleLut[2] * sAmbientIntensityScale);
+    s32 r = (s32)((f32)(u8)obj->field_0x0 * sAmbientScaleLut[0] * sAmbientIntensityScale);
+    s32 g = (s32)((f32)(u8)obj->field_0x1 * sAmbientScaleLut[1] * sAmbientIntensityScale);
+    s32 b = (s32)((f32)(u8)obj->field_0x2 * sAmbientScaleLut[2] * sAmbientIntensityScale);
     if (r > 255) r = 255;
     if (g > 255) g = 255;
     if (b > 255) b = 255;
@@ -1234,24 +1234,24 @@ void LOD::UnkClass_80466348::setAmbColorWithAlpha1(UnkClass_80466348* self) {
     GXSetChanAmbColor(GX_COLOR0A0, out);
 }
 
-void LOD::UnkClass_80466348::setAmbColorWithAlpha0(UnkClass_80466348* self) {
+void LOD::UnkClass_80466348::setAmbColorWithAlpha0(UnkClass_80466348* obj) {
     f32 conv = s32ToF_a628((s32)sAmbientAlpha);
     f32 scaled = conv * sAmbientAlphaScale;
     GXColor color = {
-        self->field_0x0,
-        self->field_0x1,
-        self->field_0x2,
+        obj->field_0x0,
+        obj->field_0x1,
+        obj->field_0x2,
         (u8)(s32)scaled,
     };
     GXSetChanAmbColor(GX_COLOR0A0, color);
 }
 
-void LOD::UnkClass_80466348::setAmbColorWithAlpha2(UnkClass_80466348* self) {
+void LOD::UnkClass_80466348::setAmbColorWithAlpha2(UnkClass_80466348* obj) {
     // Ambient color: each RGB byte is scaled by its LUT factor and 806657E4,
     // then clamped to 255; alpha is the latch scaled by 80665808.
-    s32 r = (s32)((f32)(u8)self->field_0x0 * sAmbientAltScaleLut[0] * sAmbientIntensityScale);
-    s32 g = (s32)((f32)(u8)self->field_0x1 * sAmbientAltScaleLut[1] * sAmbientIntensityScale);
-    s32 b = (s32)((f32)(u8)self->field_0x2 * sAmbientAltScaleLut[2] * sAmbientIntensityScale);
+    s32 r = (s32)((f32)(u8)obj->field_0x0 * sAmbientAltScaleLut[0] * sAmbientIntensityScale);
+    s32 g = (s32)((f32)(u8)obj->field_0x1 * sAmbientAltScaleLut[1] * sAmbientIntensityScale);
+    s32 b = (s32)((f32)(u8)obj->field_0x2 * sAmbientAltScaleLut[2] * sAmbientIntensityScale);
     if (r > 255) r = 255;
     if (g > 255) g = 255;
     if (b > 255) b = 255;

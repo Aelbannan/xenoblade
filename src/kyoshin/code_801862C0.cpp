@@ -55,8 +55,8 @@ void ArtsSelect_Clear(void* container) {
 
 // Insert (id, src) into the first free slot of bucket id % 16.
 // OPEN ITEM: retail colors off/bucket as r8/r6 (ours r6/r8); 98.9%.
-void* ArtsSelect_Insert(void* self, void* src) {
-    CArtsSelectContainer* tbl = static_cast<CArtsSelectContainer*>(self);
+void* ArtsSelect_Insert(void* container, void* src) {
+    CArtsSelectContainer* tbl = static_cast<CArtsSelectContainer*>(container);
     s32 id = static_cast<CArtsSelectSrc*>(src)->id;
     CArtsSelectBucket* bucket = &tbl->buckets[id % 16];
     for (int i = 0; i < 46; i++) {
@@ -81,7 +81,7 @@ void* ArtsSelect_CacheEntry(void* dst, void* src) {
 // Bucket index = rotl((id<<28) - bit31(id), 4) + bit31(id); each of the 46
 // slots holds an (id, ptr) pair. On hit both words are cleared and the slot
 // address is returned; a miss returns the container itself.
-void* ArtsSelect_Remove(void* self, void* src){
+void* ArtsSelect_Remove(void* container, void* src){
     CArtsSelectSlot* slot;
     CArtsSelectSlot* slots;
     u32 srcId = *reinterpret_cast<const u32*>(static_cast<const u8*>(src) + 0x74);
@@ -96,27 +96,27 @@ void* ArtsSelect_Remove(void* self, void* src){
     t = (t << 4) | (t >> 28);
     t += sign;
     off = t * 0x170;
-    slots = reinterpret_cast<CArtsSelectSlot*>(static_cast<u8*>(self) + off);
+    slots = reinterpret_cast<CArtsSelectSlot*>(static_cast<u8*>(container) + off);
     slot = slots;
     for (i = 0; i < 46; i++) {
         if (slot->unk00 == srcId) {
             CArtsSelectSlot* hit = reinterpret_cast<CArtsSelectSlot*>(
-                static_cast<u8*>(self) + off + i * 8);
+                static_cast<u8*>(container) + off + i * 8);
             slots[i].unk00 = 0;
             hit->unk04 = 0;
             return hit;
         }
         slot++;
     }
-    return self;
+    return container;
 }
 
 // Constructor: clears structure and stores this pointer to singleton
-extern "C" void* __ct__80186578(void* self){
-    lbl_eu_806642D0 = reinterpret_cast<u32>(self);
-    memset(self, 0, 0x100);
-    memset(reinterpret_cast<u8*>(self) + 0x100, 0, 0x80);
-    return self;
+extern "C" void* __ct__80186578(void* container){
+    lbl_eu_806642D0 = reinterpret_cast<u32>(container);
+    memset(container, 0, 0x100);
+    memset(reinterpret_cast<u8*>(container) + 0x100, 0, 0x80);
+    return container;
 }
 
 // ArtsSelect_Lookup: widget id lookup. Fast path: the last-hit id returns
@@ -144,13 +144,13 @@ void* ArtsSelect_Lookup(void* pObj, int slot) {
 // ArtsSelect_FreeSlots (free armed slots, clear pointer + halfword flag at
 // +0x100), then clear the singleton pointer and delete the object when the
 // scalar-deleting flag is set (> 0). Body guarded by a null-this check.
-extern "C" void* __dt__801865C4(void* self, int flags) {
+extern "C" void* __dt__801865C4(void* container, int flags) {
     s32 i;
     void** p;
     u16* f;
-    if (self != NULL) {
-        p = (void**)self;
-        f = (u16*)self;
+    if (container != NULL) {
+        p = (void**)container;
+        f = (u16*)container;
         for (i = 0; i < 64; i++) {
             void* ptr = *p;
             if (ptr != 0) {
@@ -168,10 +168,10 @@ extern "C" void* __dt__801865C4(void* self, int flags) {
         }
         lbl_eu_806642D0 = 0;
         if (flags > 0) {
-            operator delete(self);
+            operator delete(container);
         }
     }
-    return self;
+    return container;
 }
 
 // ArtsSelect_FreeSlots (recovered): teardown loop over 64 widget slots.  For each
@@ -385,12 +385,12 @@ void ArtsSelect_NotifyAll(void* context) {
    then optionally apply a state id read from the bdat columns, gated on the
    global flag words gmGameFlags/28 and a second availability window. */
 void ArtsSelect_SyncRows(void* p) {
-    void* bdat = ::cf::CfBdat::spCurMapObjListFileData;
+    BdatFileData* bdat = static_cast<BdatFileData*>(::cf::CfBdat::spCurMapObjListFileData);
     const char* gateCol;
     const char* cols;
     MapProxy** slots;
     u16* slotFlags;
-    void* curTable;
+    BdatFileData* curTable;
     s32 end;
     s32 row;
 
@@ -419,7 +419,7 @@ void ArtsSelect_SyncRows(void* p) {
             // Bits 6/10 of the global flag word gate the state refresh.
             int flag = ((((gmGameFlags >> 6) & 1) |
                          ((gmGameFlags >> 10) & 1)) != 0);
-            curTable = ::cf::CfBdat::spCurMapObjListFileData;
+            curTable = static_cast<BdatFileData*>(::cf::CfBdat::spCurMapObjListFileData);
             u8 hasName = (u8)getBdatStringColumnValue(curTable, cols + 0x45, row);
             if (hasName != 0) {
                 (*slots)->unk158(!flag); // retail slot 0x158, takes !flag

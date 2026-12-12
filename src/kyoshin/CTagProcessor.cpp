@@ -1380,7 +1380,7 @@ void copyVEC2(float *dst, const float *src) {
 // the RHS color is materialized on the stack) - -ipa would otherwise fold
 // the 4-byte copy into the call sites and drop the color temps.
 
-// TagContext struct for the u8*-self functions
+// TagContext struct for the u8* context helpers
 struct TagContext {
     u8 _pad00[0x04];
     const wchar_t* contextStr;
@@ -1390,9 +1390,9 @@ struct TagContext {
     void addToCharSpace(float val) { charSpace = *(float*)((u8*)this + 4) + val; }
 };
 
-const wchar_t* getContextStr(u8* self) { return ((const TagContext*)self)->contextStr; }
+const wchar_t* getContextStr(u8* ctx) { return ((const TagContext*)ctx)->contextStr; }
 
-const wchar_t** getContextStrPtr(u8* self) { return (const wchar_t**)(self + 0x4); }
+const wchar_t** getContextStrPtr(u8* ctx) { return (const wchar_t**)(ctx + 0x4); }
 
 // Pane-list iterator dereference: the out-of-line copy of
 // nw4r::lyt::Pane::PaneList::Iterator::operator->() (GetPointerFromNode's

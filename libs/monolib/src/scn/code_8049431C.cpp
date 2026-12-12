@@ -5,12 +5,11 @@
 #include <monolib/core/CViewFrame.hpp>
 #include "libs/monolib/src/scn/ExtendedTexObj.hpp"
 #include "monolib/core/CView.hpp"
+#include "monolib/device/CDeviceGX.hpp"
+#include "monolib/device/CGXCache.hpp"
 
 extern "C" {
 
-    extern void insetRectToView__5CViewFRQ22ml5CRectP5CView(ml::CRect& rect, void* view);
-    extern void setZWriteMode__8CGXCacheFii(void* self, int, int);
-    extern void setZCompareMD__8CGXCacheFii(void* self, int, int);
     extern void setAlphaBlend__8CGXCacheFv(void* self, int, int);
     extern void updateCmd1Words__8CGXCacheFv(void* self, int, int, int, int, int);
     extern void* cacheInstance__9CDeviceGX;
@@ -55,8 +54,8 @@ void TexObj_CopyRect(ExtendedTexObj* self, ml::CRect* rect, u16 w, u16 h, GXBool
     if ((rh & 1) != 0)
         rh = rh - 1;
     if (rw != 0 && rh != 0) {
-        setZWriteMode__8CGXCacheFii(cacheInstance__9CDeviceGX, 0, 0);
-        setZCompareMD__8CGXCacheFii(cacheInstance__9CDeviceGX, 0, 0);
+        CDeviceGX::getCacheInstance()->setZWriteMode(0, 0);
+        CDeviceGX::getCacheInstance()->setZCompareMD(0, 0);
         setAlphaBlend__8CGXCacheFv(cacheInstance__9CDeviceGX, 0, 0);
         updateCmd1Words__8CGXCacheFv(cacheInstance__9CDeviceGX, 1, 4, 5, 0, 0);
         GXSetTexCopySrc((u16)x, (u16)y, (u16)rw, (u16)rh);
@@ -73,10 +72,10 @@ extern "C" void TexObj_BlitRect(ExtendedTexObj* self, ml::CRect* rect, GXBool p3
 }
 
 extern "C" void TexObj_BlitViewRect(ExtendedTexObj* self, GXBool p2, GXBool p3) {
-    void* view = CView::getCurrentView();
+    CView* view = CView::getCurrentView();
     if (view != 0) {
         ml::CRect rect;
-        insetRectToView__5CViewFRQ22ml5CRectP5CView(rect, view);
+        CView::insetRectToView(rect, view);
         if (rect.mPos.x & 1) { rect.mPos.x++; rect.mSize.x--; }
         if (rect.mPos.y & 1) { rect.mPos.y++; rect.mSize.y--; }
         if (rect.mSize.x & 1) { rect.mSize.x--; }

@@ -186,7 +186,7 @@ struct CMenuBattleDamageObjPos {
 struct CMenuBattleDamagePose;
 
 // Cast-only mirror of the font object returned by
-// getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout. With RTTI on, MWCC
+// CDeviceFont::getFontInfo. With RTTI on, MWCC
 // places two hidden slots before the first declared virtual, so the 8th
 // declared virtual sits at vtable offset 0x24 and yields the u32 bound into
 // the layout's font pane. Never instantiated (no ctor -> no vtable emitted).
@@ -210,13 +210,9 @@ extern CMenuBattleDamage* spBattleDamageMenu;
 //
 //
 
-// C-linkage imports kept here are the base/member ctors and the CProcess
-// base dtor: MWCC cannot emit explicit ctor calls on non-base storage, and
-// a base dtor member call would pass -1 instead of retail's 0 flag.
+// C-linkage imports kept here:
+
 extern "C" {
-void __ct__8CProcessFv(CProcess* self);
-void __dt__8CProcessFv(CProcess* self, int flags);
-void __ct__17UnkClass_8045F564Fv(UnkClass_8045F564* self);
 //
 //
 //

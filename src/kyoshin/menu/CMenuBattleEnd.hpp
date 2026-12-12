@@ -78,15 +78,6 @@ public:
 // queue helpers are globals, not members).
 extern "C" {
 CMenuBattleEnd* createBattleEndMenu(CProcess* parent, CScn* scene, u8 mode, u32 param);
-
-
-void __ct__17UnkClass_8045F564Fv(void*);
-void __dt__17UnkClass_8045F564Fv(void*, int);
-void deleteRegion__17UnkClass_8045F564Fv(void*);
-void addRenderCB__4CScnFP10IScnRenderUlUl(CScn*, IScnRender*, u32, u32);
-
-
-void Regist__8CProcessFP8CProcessb(void*, void*, bool);
 }
 void advanceBattleEndQueue(CMenuBattleEnd* obj);
 void queueBattleEndEntry(CMenuBattleEnd* obj, u8 flag, u32 param);

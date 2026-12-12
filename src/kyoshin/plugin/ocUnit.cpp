@@ -1859,7 +1859,7 @@ int chkRange(VMThread* pThread, int handle) {
         void* ctx2 = ArtsSelect_GetContainer();
         target = (cf::CfObject*)ArtsSelect_Lookup(ctx2, ((OcUnitHandle*)target)->mObjId04);
     } else {
-        target = (cf::CfObject*)getPlayerContainerForCam__Q22cf13CfGameManagerFv();
+        target = (cf::CfObject*)cf::CfGameManager::getPlayerContainerForCam();
     }
     void* ctx = ArtsSelect_GetContainer();
     cf::CfObject* self = (cf::CfObject*)ArtsSelect_Lookup(ctx, handle);

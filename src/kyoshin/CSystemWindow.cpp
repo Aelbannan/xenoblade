@@ -319,7 +319,7 @@ extern "C" CSysWinSelect* SysWinSelectCreate(CProcess* parent, void* a2, void* a
 // both arms, so keep them out of shared locals or MWCC hoists them above the
 // branch and the function grows an extra saved register.
 void SysWinSelectHandleInput(CSysWinSelect* self) {
-    CSysPadData* pad = (CSysPadData*)getCfPadData__Q22cf13CfGameManagerFv();
+    CSysPadData* pad = (CSysPadData*)cf::CfGameManager::getCfPadData();
     int confirm, up, down;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         // Co-op: D-pad rows read from the turbo-press flags, confirm from bit 21.

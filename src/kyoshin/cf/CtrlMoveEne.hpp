@@ -545,7 +545,6 @@ extern "C" int CPartsChange_GetEnemySlotAt(void* self, int index);
 // NOTE: deliberately no extern "C" - matches the plain-C++-linkage form
 // used by CPartsChange.hpp / CfGimmickObject.hpp / CtrlEnemy.hpp; an
 // extern "C" duplicate here collides when those headers are visible.
-void* getPlayer__Q22cf13CfGameManagerFi(int index);
 #include "kyoshin/code_801F3BE0.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"

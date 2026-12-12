@@ -33,7 +33,6 @@ extern void simMarkTree100000(void* model, int flag);
 extern "C" void simSetValue7E8(void* model, int value);
 
 
-extern void* GetResUserData__Q34nw4r3g3d9ResAnmChrFv(void* self);
 extern void* __vc__Q34nw4r3g3d6ResDicCFPCc(void* self, const char* key);
 // nw4r panic file/format strings (shared .data pool of another unit).
 }
@@ -234,7 +233,7 @@ void CREvtModel::applyHideParts(void* pAnim, CScnItemModel* pModel, int flag) {
     for (int i = 0; i < numAnmChr; i++) {
         void* anmChrData = resFile.GetResAnmChr(i).ptr();
         nw4r::g3d::ResAnmChr anmChr(anmChrData);
-        void* userData = GetResUserData__Q34nw4r3g3d9ResAnmChrFv(&anmChr);
+        void* userData = anmChr.GetResUserData();
         if (userData == 0) continue;
         void* dic = (char*)userData + 4;
         if ((u32)dic & 3) { nw4r::db::Panic(lbl_eu_80530F08, 0x54, lbl_eu_80530EE0); }

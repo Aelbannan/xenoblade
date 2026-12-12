@@ -58,9 +58,6 @@ public:
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim).
 // These mirror the declarations used by the sibling menu TUs (CMenuQstCnt,
 // CMenuUpdate, CSysWinSelect).
-extern "C" void __dt__11CSelShopWinFv(void*, int);
-extern "C" void __dt__17UnkClass_8045F564Fv(void*, int);
-extern "C" void __dt__9IUIWindowFv(void*, int);
 
 
 extern "C" void getShopWinPanePos(nw4r::math::VEC3*, CSelShopWin*, int);
@@ -80,8 +77,6 @@ int MenuShopSellIsCreated();
 // defines a minimal local CLibHbm view that clashes with the full CLibHbm
 // pulled in by CSelShopWin.hpp -> monolib/lib.hpp (same scheme as
 // CMenuUpdate / CMenuShopBuy). isFlag01Set takes the task-game instance.
-extern "C" void __ct__8CProcessFv(void*);
-extern "C" void addRenderCB__4CScnFP10IScnRenderUlUl(CScn*, IScnRender*, u32, u32);
 
 // State-machine handlers (retail C-ABI helpers taking the menu object).
 void ShopSel_State0Show(CMenuSelectShop*);

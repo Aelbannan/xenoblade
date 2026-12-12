@@ -8,6 +8,8 @@ Reviewers append here; the orchestrator never edits source for these.
 - gpCullingFrustum .sbss: US gives it to g3d_scnroot, JP to g3d_scnobj. Ambiguous; needs evidence before moving.
 - Split UNIT_RULES keys by path (nw4r/nw4hbm share basename keys).
 - Pre-existing debt under the new ban counters: scalar_ptr_alias 84, cast_addr_alias 77, addr_extern 25, single_use_inline 109.
+- (WC2 planner) The cleanup census (`docs/evidence/cleanup/cleanup_plan.json`) reports placeholder-`Fv` members as "member declared=YES (exact sig)" because it compares only mangled names. 62 of the 80 WC2 rows were false positives of this kind. The selector should skip a symbol when its extern decl has more params than the mangled name, or when a non-static member is called with no object.
+- (WC2 planner) `MenuTutorialIsCreated` decl conflict: CSysWinBuff.hpp:41 says `s32`, CUICfManager.hpp:56 says `u32`. Reconcile both to the definition's type (CMenuTutorial.cpp). That unblocks the `CSysWinBuff::getInstance()` cleanups (WC1-06, WC2-24).
 
 - (W2 planner) String-pool order debt: CFloorMap (FloorMap_FindFloorRow +0x84: retail +346 vs decomp +28), CEquipItemBox (refreshEIBItemList 703 vs 233), CKizunagram (tickKizMarker 164 vs 72) — literal order/missing literals in those TUs.
 - (W2 planner) MPV_Finish: retail `dcbi` but decomp uses `__dcbz` intrinsic — semantically wrong instruction; needs the original cache-op idiom decided (not a worker task).
@@ -2152,3 +2154,6 @@ virtual calls. They are not hand-placed free functions.
 - Followup: `CScnEnvLgtCtrlListItem` in `CScnEnvLgtCtrl.hpp` is still kept for `CfObjectMap.cpp`/`CREvtLight.cpp`
   (because `CfObjectMap.cpp` calls 3-arg `v33` where `scnLgtWriteSlotScale` takes a 4th `float`).
 
+- WC2 review (2026-12-12): `faithful.py` `view_struct` regex (`\w*View\s*\*`) false-positives on the real
+  monolib class `CView*` (WC2-54 typed `CView::getCurrentView()`'s result as `CView*`, +1). Exempt real
+  class names (at least `CView`, `CViewFrame`) from the pattern; until then land such hits with an `--allow`.

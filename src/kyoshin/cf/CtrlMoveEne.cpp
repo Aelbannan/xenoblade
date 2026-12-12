@@ -519,7 +519,7 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
                     }
                 }
                 // Player proximity scan.
-                void* pl = getPlayer__Q22cf13CfGameManagerFi(0);
+                void* pl = cf::CfGameManager::getPlayer(0);
                 if (pl != 0) {
                     void* c4 = static_cast<cf::CfObjectMove*>(pl)->mTarget[0];
                     if (c4 != 0 &&
@@ -610,7 +610,7 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
                         f32 f29z = 0.0f;
                         for (int i = 0; i < 3; i++) {
                             void* p =
-                                getPlayer__Q22cf13CfGameManagerFi(i);
+                                cf::CfGameManager::getPlayer(i);
                             if (p == 0) continue;
                             cf::CFunc8008B580Obj* pobj =
                                 (cf::CFunc8008B580Obj*)((u8*)p - 0x3E9C);
@@ -632,7 +632,7 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
                             int timerActive = 0;
                             for (int i = 1; i < 3; i++) {
                                 void* p =
-                                    getPlayer__Q22cf13CfGameManagerFi(i);
+                                    cf::CfGameManager::getPlayer(i);
                                 if (p == 0) continue;
                                 cf::CFunc8008B580Obj* pobj =
                                     (cf::CFunc8008B580Obj*)((u8*)p -

@@ -154,7 +154,7 @@ extern void fn_803AFFB4(void);
 extern void fn_803B00B8(void);
 extern void fn_803B01BC(void);
 extern u32 lbl_eu_80602A90[];
-extern u32 lbl_eu_80602A50[];
+extern u32 mpvbdec_zigzag_idct[];
 
 /* MPV header-decode work table: five contiguous function-pointer blocks
  * (0x28 + 0x50 + 0x28 + 0x28 + 0x28 = 0xF0 bytes total). */
@@ -362,7 +362,7 @@ s32 mpvhdec_GetCodec(void* self, s32* param) {
     return h->cfc;
 }
 
-extern u32 lbl_eu_80602A5C[];
+extern u32 mpvbdec_dfl_iqm[];
 extern void UTY_MemcpyDword(void* dst, const void* src, s32 n);
 extern void UTY_MemsetDword(void* dst, u32 val, s32 n);
 
@@ -604,7 +604,7 @@ s32 mpvhdec_DecShcSj(void* selfp, void* sj) {
     self->d58 = 1;
     self->d00 = 0;
     self->d38 = 0;
-    self->t9ac = *(u32*)((char*)lbl_eu_80602A50 + 8);
+    self->t9ac = *(u32*)((char*)mpvbdec_zigzag_idct + 8);
     self->b90 += 1;
     self->d9c = 0;
     self->da0 = 0;
@@ -639,7 +639,7 @@ s32 mpvhdec_DecShcSj(void* selfp, void* sj) {
             self->intraQuant[(s32)(s8)((u8*)(intptr_t)self->t9ac)[i + 1]] = (u8)v;
         }
     } else {
-        UTY_MemcpyDword(self->intraQuant, (const char*)lbl_eu_80602A5C + 8, 16);
+        UTY_MemcpyDword(self->intraQuant, (const char*)mpvbdec_dfl_iqm + 8, 16);
     }
 
     /* optional non-intra-quantisation matrix (defaults to a flat 16 table) */

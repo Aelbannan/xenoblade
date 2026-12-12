@@ -5,7 +5,7 @@
 #include "kyoshin/code_8025FB10.hpp"
 
 #include "kyoshin/cf/CfMapItemManager.hpp"
-#include "kyoshin/cf/CBattleManagerApi.hpp"
+#include "kyoshin/cf/CBattleManager.hpp"
 
 namespace cf { class CBattleManager; class CfObjectMove; class CfGameManager; class CChain; }
 
@@ -36,7 +36,7 @@ struct BattleMeterView {
 // Fills the party gauge to its 300 cap (the stock hasStock tests and
 // clearStock empties).
 void fillChainStock() {
-    cf::PartyGaugeSetClamped(reinterpret_cast<cf::UnkClass_8018C5FC*>(&reinterpret_cast<BattleMeterView*>(getInstance__Q22cf14CBattleManagerFv())->meter), 0x12c);
+    cf::PartyGaugeSetClamped(reinterpret_cast<cf::UnkClass_8018C5FC*>(&reinterpret_cast<BattleMeterView*>(cf::CBattleManager::getInstance())->meter), 0x12c);
 }
 
 // testActorStatus against the actor's current state word (the CfObjectMove
@@ -171,7 +171,7 @@ arg0:
             for (CErrMesListNode* node = list->sentinel->next; node != list->sentinel; node = node->next) {
                 CfObjectActor* actor = static_cast<CfObjectActor*>((CfObjectMove*)node->object);
                 if (actor->CActorParam_isBattleLocked() == 0) {
-                    getInstance__Q22cf14CBattleManagerFv();
+                    cf::CBattleManager::getInstance();
                     float f31 = calcBattleDamage(0, actor, 0);
                     float dmg = f30 * actor->CActorParam_getDamageScale();
                     actor->CActorParam_addHp(dmg * f31);
@@ -217,11 +217,11 @@ int CChainActorPc::isPrimary() const {
 
 // True once the party gauge (CBattleManager+0x194) reaches 300.
 int CChainActorPc::hasStock() const {
-    return reinterpret_cast<BattleMeterView*>(getInstance__Q22cf14CBattleManagerFv())->meter >= 0x12c;
+    return reinterpret_cast<BattleMeterView*>(cf::CBattleManager::getInstance())->meter >= 0x12c;
 }
 
 void CChainActorPc::clearStock() const {
-    PartyGaugeSetClamped(reinterpret_cast<UnkClass_8018C5FC*>(&reinterpret_cast<BattleMeterView*>(getInstance__Q22cf14CBattleManagerFv())->meter), 0);
+    PartyGaugeSetClamped(reinterpret_cast<UnkClass_8018C5FC*>(&reinterpret_cast<BattleMeterView*>(cf::CBattleManager::getInstance())->meter), 0);
 }
 
 // Compares the halfword at this->unk0 + 0x3f28 against the result of

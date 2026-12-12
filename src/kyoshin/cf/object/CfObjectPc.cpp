@@ -69,7 +69,7 @@ void CfObjectPc_setupFrame(cf::CfObjectPc* obj, u32 arg) {
     if (obj != NULL) {
         moveSub = (u8*)&static_cast<cf::CfObjectMove&>(*obj);
     }
-    if (moveSub == (u8*)getPlayer__Q22cf13CfGameManagerFi(0)) {
+    if (moveSub == (u8*)cf::CfGameManager::getPlayer(0)) {
         UIBattleReleaseAll();
     }
     if (f->field_0x3F28 == 4) {
@@ -252,7 +252,7 @@ void cf::CfObjectPc::dispatchPlayerBranch() {
     if (this != NULL) {
         target += 0x3E9C;
     }
-    if (target == (u8*)getPlayer__Q22cf13CfGameManagerFi(0)) {
+    if (target == (u8*)cf::CfGameManager::getPlayer(0)) {
         this->resetActionTable();
     } else {
         this->setupActionTable();
@@ -369,7 +369,7 @@ void cf::CfObjectPc::CfObject_UnkVirtualFunc4() {
     if (this != NULL) {
         moveSub += 0x3E9C;
     }
-    if (moveSub == (u8*)getPlayer__Q22cf13CfGameManagerFi(0)) {
+    if (moveSub == (u8*)cf::CfGameManager::getPlayer(0)) {
         if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x100000)) {
             // Distinct fake types per +0x3E9C dispatch so MWCC re-materializes
             // addi r3, r31, 0x3E9C like retail instead of caching one temp.
@@ -600,7 +600,7 @@ int CfObjectPc_refreshGauge(cf::CfObjectPc* self, int flag) {
             if (self != NULL) {
                 moveSub += 0x3E9C;
             }
-            if (moveSub != (u8*)getPlayer__Q22cf13CfGameManagerFi(0)) {
+            if (moveSub != (u8*)cf::CfGameManager::getPlayer(0)) {
                 float hp = self->CActorParam_getHp();
                 if (hp <= dv) {
                     dv = self->CActorParam_getHp() -

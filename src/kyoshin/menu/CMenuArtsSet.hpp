@@ -657,11 +657,7 @@ void CMenuArtsSet_beginOpen(CArtsList* self);
 // ---------------------------------------------------------------------------
 // Sub-object ctor/dtor/body-copy imports for CArtsList::CArtsList's temp
 // copy-init (retail emits the unmangled names at the call sites).
-extern "C" void __ct__10CScrollBarFUc(void* self, int arg);
-extern "C" void __dt__10CScrollBarFv(void* self, int flags);
 extern "C" void __dt__9CArtsInfoFv(void* self, int flags);
-extern "C" void __ct__7CSysWinFUc(void* self, int arg);
-extern "C" void __dt__7CSysWinFv(void* self, int flags);
 extern "C" void __as__17UnkClass_8045F564FRC17UnkClass_8045F564(void* dest, void* src);
 // OnFileEvent imports: mem-region resize / font / layout-text helpers
 // (retail emits the unmangled names at the call sites).
@@ -670,7 +666,6 @@ extern "C" void __as__17UnkClass_8045F564FRC17UnkClass_8045F564(void* dest, void
 extern "C" void __ct__8009F8B8(void* self);
 // Actor-param refresh + player resolution tail of artsClaimSlot.
 extern "C" void CtrlObjectParam_SyncParamFromActorEx(void* self, u32 flag);
-extern "C" void* getPlayer__Q22cf13CfGameManagerFi(int index);
 extern "C" void* getCfObjectPc__FPQ22cf12CfObjectMove(void* objMove);
 
 // Player object returned by getCfObjectPc in artsClaimSlot's tail: the u16

@@ -102,11 +102,6 @@ struct CSimpleTalkFields {        // findObjectById(id) result data
 // C-ABI imports (retail symbols are unmangled or pre-mangled; C linkage stops
 // MWCC appending a __F<argtypes> suffix to the emitted reloc names).
 extern "C" {
-void __ct__8CProcessFv(CProcess* self);
-void __dt__8CProcessFv(CProcess* self, int flags);
-void __ct__17UnkClass_8045F564Fv(UnkClass_8045F564* self);
-void __dt__17UnkClass_8045F564Fv(UnkClass_8045F564* self, int flags);
-void deleteRegion__17UnkClass_8045F564Fv(UnkClass_8045F564* self);
 // arg1 is the singleton pointer left in r3 by the caller's flag test (retail
 // does not set r3 for the call).
 
@@ -115,8 +110,6 @@ void __ct__14Class_8045F858FP17UnkClass_8045F564(void* self,
                                                   UnkClass_8045F564* base);
 void __dt__14Class_8045F858Fv(void* self, int flags);
 void CUICfManager_queueFadeMenu(u8 a, int b, float c, float d, float e);
-void* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(
-    u32, nw4r::lyt::Layout*);
 int TagProcPumpSEMessage(void* tagProc, nw4r::lyt::Pane* pane);
 int TagProcStepSEMessage(nw4r::lyt::AnimTransform* tag, nw4r::lyt::Pane* paneArg);
 

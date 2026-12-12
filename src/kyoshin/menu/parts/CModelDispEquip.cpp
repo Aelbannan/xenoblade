@@ -559,7 +559,7 @@ void ModelDispEquip_BuildEquipModel(CModelDispEquip* self) {
             }
             int size = CDeviceFile::getFileSize(buf1, 1);
             u32 alloc = PartyStateWin_PickAllocHandle(&ctx, (u32)size);
-            CFileHandle* fh = (CFileHandle*)readFile__11CDeviceFileFUlPCcP10IWorkEventii(alloc, buf1, self, 0, 0);
+            CFileHandle* fh = CDeviceFile::readFile(alloc, buf1, self, 0, 0);
             self->fileSlots[6].handle = fh;
             CDeviceFile::setHandleFlag1(fh);
         }
@@ -575,7 +575,7 @@ void ModelDispEquip_BuildEquipModel(CModelDispEquip* self) {
             }
             int size = CDeviceFile::getFileSize(buf2, 1);
             u32 alloc = PartyStateWin_PickAllocHandle(&ctx, (u32)size);
-            CFileHandle* fh = (CFileHandle*)readFile__11CDeviceFileFUlPCcP10IWorkEventii(alloc, buf2, self, 0, 0);
+            CFileHandle* fh = CDeviceFile::readFile(alloc, buf2, self, 0, 0);
             self->fileSlots[7].handle = fh;
             CDeviceFile::setHandleFlag1(fh);
         }
@@ -597,7 +597,7 @@ void ModelDispEquip_BuildEquipModel(CModelDispEquip* self) {
             int size = CDeviceFile::getFileSize(buf3, 1);
             if (size >= 0) {
                 u32 alloc = PartyStateWin_PickAllocHandle(&ctx, (u32)size);
-                CFileHandle* fh = (CFileHandle*)readFile__11CDeviceFileFUlPCcP10IWorkEventii(alloc, buf3, self, 0, 0);
+                CFileHandle* fh = CDeviceFile::readFile(alloc, buf3, self, 0, 0);
                 self->fileSlots[8].handle = fh;
                 CDeviceFile::setHandleFlag1(fh);
             }
@@ -628,7 +628,7 @@ void ModelDispEquip_BuildEquipModel(CModelDispEquip* self) {
             if (fs->handle != 0) continue;
             int size = CDeviceFile::getFileSize(buf.mString, 1);
             u32 alloc = PartyStateWin_PickAllocHandle(&ctx, (u32)size);
-            CFileHandle* fh = (CFileHandle*)readFile__11CDeviceFileFUlPCcP10IWorkEventii(alloc, buf.mString, self, 0, 0);
+            CFileHandle* fh = CDeviceFile::readFile(alloc, buf.mString, self, 0, 0);
             fs->handle = fh;
             CDeviceFile::setHandleFlag1(fh);
         } else {
@@ -782,8 +782,7 @@ int CModelDispEquip::LoadModelArc(u32 param) {
         int size = CDeviceFile::getFileSize(buf.mString, 1);
         if (size >= 0) {
             u32 alloc = PartyStateWin_PickAllocHandle(&ctx, (u32)size);
-            CFileHandle* fh =
-                (CFileHandle*)readFile__11CDeviceFileFUlPCcP10IWorkEventii(alloc, buf.mString, this, 0, 0);
+            CFileHandle* fh = CDeviceFile::readFile(alloc, buf.mString, this, 0, 0);
             this->modelFileHandle = fh;
             CDeviceFile::setHandleFlag1(fh);
         }

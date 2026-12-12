@@ -18,13 +18,13 @@ extern void fn_803A7770(void);
 extern void fn_803BDF3C(void* a, s32 b);
 extern void DCT_IsrInit(void);
 extern void DCT_IsrInitScaleTbl(void* tbl);
-extern volatile u32 lbl_eu_80602A68[];
-extern volatile u32 lbl_eu_80602A6C[];
+extern volatile u32 mpvcdec_ixa[];
+extern volatile u32 mpvcdec_funcs_idct[];
 
 void MPVCDEC_Init(MpvHn* self) {
-    u32* arr = (u32*)lbl_eu_80602A6C;
+    u32* arr = (u32*)mpvcdec_funcs_idct;
     u32 val = (u32)&sMpvCdecIntraBlocks;
-    lbl_eu_80602A68[0] = (u32)self;
+    mpvcdec_ixa[0] = (u32)self;
     fn_803BDF3C((void*)fn_803A7770, 0);
     DCT_IsrInit();
     DCT_IsrInitScaleTbl((u8*)self + 0x1160);
@@ -38,10 +38,10 @@ extern void DCT_IsrTrans(void* self, s32 val);
 void MPVCDEC_StartFrame(MpvHn* self) {
     MpvHn *dec = self;
     dec->dctTransFn = DCT_IsrTrans;
-    dec->dctBlockBase = lbl_eu_80602A68[0] + 0x1160;
+    dec->dctBlockBase = mpvcdec_ixa[0] + 0x1160;
     /* Table entry re-read for each store (matches retail's double load). */
-    *(u32*)((u8*)self + 0xc68) = ((u32*)lbl_eu_80602A6C[2])[0];
-    *(u32*)((u8*)self + 0xc6c) = ((volatile u32*)lbl_eu_80602A6C[2])[1];
+    *(u32*)((u8*)self + 0xc68) = ((u32*)mpvcdec_funcs_idct[2])[0];
+    *(u32*)((u8*)self + 0xc6c) = ((volatile u32*)mpvcdec_funcs_idct[2])[1];
 }
 
 /* Process intra blocks (non-zeroing flavour).  The block descriptor is the

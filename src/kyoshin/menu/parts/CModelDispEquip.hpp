@@ -220,15 +220,12 @@ extern "C" void ScnCamPointAt(void*, f32, void*, void*);
 extern "C" void* getAnimChain(void* self);
 // __destroy_arr is declared once by the MWCC runtime owner header above.
 
-extern "C" void __ct__Q22cf17CActParamAnimGameFv(cf::CActParamAnimGame* self);
-extern "C" void __dt__Q22cf17CActParamAnimGameFv(cf::CActParamAnimGame*, int);
 
 // ---- Cross-TU imports (retail C/verbatim-mangled symbol names) ----
 extern "C" int CfModel_UpdateBdat(void* arg);
 extern "C" int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
 extern "C" void PartyStateWin_InitMemCounters(CModelDispFileCtx* ctx);
 extern "C" u32 PartyStateWin_PickAllocHandle(CModelDispFileCtx* ctx, u32 size);
-extern "C" void* readFile__11CDeviceFileFUlPCcP10IWorkEventii(u32 allocHandle, const char* path, void* workEvent, int, int);
 extern "C" void EffSched_LookupA(void* mgr, void* data);
 extern "C" void EffSched_LookupB(void* arg, void* data); // (manager, buffer): the
 // buffer rides in r4 from the null-check load - keeps the check color r4.

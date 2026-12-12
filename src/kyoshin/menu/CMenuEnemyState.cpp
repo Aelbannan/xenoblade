@@ -392,10 +392,6 @@ extern void playUISound(u32);
 void EneSt_SearchHighlightTexture(CMenuEnemyState* self, u8* panelData, void* actor);
 // (memberized: EneSt_ScanSlotHighlight -> CMenuEnemyState::EneSt_ScanSlotHighlight; declaration moved into class CMenuEnemyState)
 extern "C" {
-// CfGameManager::isSceneActive is not declared in CfGameManager.hpp (owned
-// by other batch targets); call the mangled linker name directly instead of
-// touching that shared header.
-int isSceneActive__Q22cf13CfGameManagerFv();
 
 extern u8 sEnemyMenuOnceFlag;        // once-guard byte
 extern f32 sEnemyPulseVector[];    // mutable pulse vector (shake/scale-like)
@@ -974,7 +970,7 @@ void CMenuEnemyState::Move() {
     if (gmGameFlags & 0xAFA40000u) {
         return;
     }
-    if (isSceneActive__Q22cf13CfGameManagerFv()) {
+    if (cf::CfGameManager::isSceneActive()) {
         return;
     }
 

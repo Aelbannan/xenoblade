@@ -65,8 +65,6 @@ u32 clpIsBusy(CCollepedia* self);
 
 // Widget ctor/dtor and Init helper calls (US retail strips these names).
 extern "C" void __ct__CCollepedia(CCollepedia* self);
-extern "C" void __dt__11CCollepediaFv(CCollepedia* self, int dealloc);
-extern "C" void __as__17UnkClass_8045F564FRC17UnkClass_8045F564(void* dst, void* src);
 // CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
 // BgTex_Acquire_3C14: CBgTex member (kyoshin/CBgTex.hpp)
 

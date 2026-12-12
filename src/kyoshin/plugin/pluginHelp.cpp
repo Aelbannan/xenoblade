@@ -1,6 +1,7 @@
 // Decompiled functions for kyoshin/plugin/pluginHelp.
 // Help system plugin registrations - checks resource availability,
 // creates help entries, and manages pad input gating.
+#include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/plugin/pluginHelp.hpp"
 #include "monolib/vm/yvm2.h"
@@ -12,7 +13,6 @@ extern "C" {
     u32 CUICfManager_queueTutorialMenu(u32 a0, u32 a1, u32 a2);
 
 
-    void enablePadFlags__Q22cf13CfGameManagerFUlb(u32 inputFlags, bool enable);
 }
 extern u32 MenuTutorialIsCreated();
 
@@ -57,7 +57,7 @@ int PlugHelp_OpenPTChangeMenu(VMThread* pThread) {
         return 0;
     }
 
-    enablePadFlags__Q22cf13CfGameManagerFUlb(-1, 1);
+    cf::CfGameManager::enablePadFlags(-1, true);
     UIWin_CreatePTChange(0);
     return 0;
 }

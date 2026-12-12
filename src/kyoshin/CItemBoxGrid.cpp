@@ -42,10 +42,6 @@
 // that also include CItemBoxInfo.hpp declare them with other parameter types).
 
 
-// Forward declarations for external functions
-void* __dt__13CArtsBookItemFv(void* self, int mode);
-void* __dt__11CVisionItemFv(void* self, int mode);
-void* __dt__10CQuestItemFv(void* self, int mode);
 
 
 // Forward declarations for functions defined later in this file

@@ -143,10 +143,6 @@ struct CSysWinData {
     u8    f_39;    // 0x39
 };
 
-// C-ABI import used by SysWinSaveHandleInput.
-extern "C" {
-void* getCfPadData__Q22cf13CfGameManagerFv();
-}
 
 // DrawInfo helper (retail mangled name SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo).
 

@@ -7,6 +7,7 @@
 #include <math.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/menu/CMenuPause.hpp"
 
 using namespace cf;
 
@@ -157,7 +158,7 @@ u32 CfSoundMan_PlayRequest(u32 a, u32 b, u32 c, float volume) {
     if ((gmGameFlags & 0x400000) != 0 &&
         cf::CfGameManager::isSceneActive() != 0) {
         if (SysWinSaveIsCreated() != 0 || isSaveMenuActive() != 0 ||
-            ClearMenu_IsPresent() != 0 || isInitialized__10CMenuPauseFv() != 0) {
+            ClearMenu_IsPresent() != 0 || CMenuPause::isInitialized() != 0) {
             goto lookup;
         }
         return 0xFFFF;
@@ -201,7 +202,7 @@ u32 cf::CfSoundMan::playActorSound(u32 idx, u32 a, u32 b, u32 c, float volume) {
             // During an event, any active UI layer (movie wipe, talk window,
             // staff roll, pause menu) cancels the request.
             if (SysWinSaveIsCreated() == 0 && isSaveMenuActive() == 0 &&
-                ClearMenu_IsPresent() == 0 && !isInitialized__10CMenuPauseFv()) {
+                ClearMenu_IsPresent() == 0 && !CMenuPause::isInitialized()) {
                 return 0xFFFF;
             }
         } else if ((gmPauseFlags & 0x1000000) == 0) {
@@ -815,7 +816,7 @@ int CfSoundMan_LookupSoundByParam(CfSoundRecord* rec, s32 target) {
         // lo declared first (allocates r31) but assigned after the count call
         // so MWCC emits li r31,0 after it (retail scheduling/alloc).
         int lo;
-        int hi = GetSoundCount__Q34nw4r3snd12SoundArchiveCFv(&rec->mArchive);
+        int hi = rec->mArchive.GetSoundCount();
         lo = 0;
         while (lo <= hi) {
             int mid = (lo + hi) >> 1;

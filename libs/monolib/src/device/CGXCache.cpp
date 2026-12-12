@@ -646,12 +646,6 @@ void CGXCache::execGXCmd(u32 sel, void* data) {
     }
 }
 
-// CDeviceVI static helpers used by the projection builders. The proper
-// CDeviceVI.hpp header cannot be included here (it pulls CMsgParam.hpp,
-// which collides with the local CMsgParam<N> template below), so the retail
-// mangled names are imported directly like the other extern "C" imports in
-// this file.
-extern "C" f32 getWidthScale__9CDeviceVIFv(void);
 
 // Ring search helper: the explicit `inline` keyword is what makes -ipa off
 // expand the loop at every call site (retail expands it). The inlined
@@ -1139,7 +1133,7 @@ void CGXCache::setOrthoProj() {
 // scale for a letterboxed viewport).
 void CGXCache::setPerspProj(f32 fovy, f32 znear, f32 zfar) {
     f32 aspect = 0.947f * (s32ToF(mScissorDeltaX) / s32ToF(mScissorDeltaY));
-    C_MTXPerspective(mProjMtx, fovy, aspect * getWidthScale__9CDeviceVIFv(), znear, zfar);
+    C_MTXPerspective(mProjMtx, fovy, aspect * CDeviceVI::getWidthScale(), znear, zfar);
     if (mAdjustProj) {
         f32 r = s32ToF((s32)mRectRight - (s32)((u32)CDeviceVI::getRenderModeObj()->fbWidth >> 1));
         f32 l = s32ToF((s32)mRectLeft - (s32)((u32)CDeviceVI::getRenderModeObj()->fbWidth >> 1));
@@ -1165,7 +1159,7 @@ extern "C" void makePerspProj__8CGXCacheFv(CGXCache* self, f32 projOut[4][4], f3
     // nearZ/farZ: retail passes float param 2 as C_MTXPerspective's near
     // plane and scales IT by lbl_eu_8066A39C; param 3 is the far plane.
     f32 aspect = 0.947f * (s32ToF(self->mScissorDeltaX) / s32ToF(self->mScissorDeltaY));
-    C_MTXPerspective(projOut, fovy, aspect * getWidthScale__9CDeviceVIFv(), nearZ, farZ);
+    C_MTXPerspective(projOut, fovy, aspect * CDeviceVI::getWidthScale(), nearZ, farZ);
     if (self->mAdjustProj) {
         f32 r = s32ToF((s32)self->mRectRight - (s32)((u32)CDeviceVI::getRenderModeObj()->fbWidth >> 1));
         f32 l = s32ToF((s32)self->mRectLeft - (s32)((u32)CDeviceVI::getRenderModeObj()->fbWidth >> 1));

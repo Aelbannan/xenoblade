@@ -35,7 +35,6 @@ extern "C" {
 void CfRes_getInstPtrBC();
 
 
-void __dt__8CProcessFv(CProcess* self, int flags);
 // BgTex_Acquire_3C14: CBgTex member (kyoshin/CBgTex.hpp)
 // BgTex_SetupRegion_3A24: CBgTex member (kyoshin/CBgTex.hpp)
 // CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.

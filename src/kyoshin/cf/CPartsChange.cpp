@@ -133,7 +133,6 @@ void awardCollectCount(void* self);
 int isCollepediaId(void* self);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 void CtrlObjectParam_BumpArtsCounter(void* p, int flag);
-void* getPlayer__Q22cf13CfGameManagerFi(int idx);
 void fireLvUpMode2(void* p);
 
 // Manager-instance globals.
@@ -704,7 +703,7 @@ void CPartsChange_UpdateCollectionState(u8* self) {
         }
     }
     for (s32 j = 0; j < 3; j++) {
-        u8* player = (u8*)getPlayer__Q22cf13CfGameManagerFi(j);
+        u8* player = (u8*)cf::CfGameManager::getPlayer(j);
         if (player != 0) {
             fireLvUpMode2(reinterpret_cast<cf::CActorParam*>(player)->mField74);
         }

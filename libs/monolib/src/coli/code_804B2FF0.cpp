@@ -27,9 +27,6 @@ extern "C" int ColiQueryNodePoint(const void*, const void*, const void*);
 extern "C" void ColiInitPointRadius(void*, const Vec*, void*, f32);
 extern "C" void ColiMakeAabbRadius(void*, const Vec*, f32);
 extern "C" int ColiProcessSegmentPair(const CColiQueryNode*, const void*, int);
-// CProcess is abstract (pure virtuals), so the base ctor is invoked via its
-// pre-mangled retail symbol like the sibling sinit helpers do.
-extern "C" void __ct__8CProcessFv(CProcess* self);
 
 
 // Model resource holder: nw4r ResMdl handle at +0x146C (node-table source).

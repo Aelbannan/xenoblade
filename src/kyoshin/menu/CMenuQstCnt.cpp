@@ -280,7 +280,7 @@ CMenuQstCnt* QstCnt_GetOrCreate(CProcess* parent, CScn* scene, u16 a, u16 b, uns
     }
     CMenuQstCnt* obj = new (CWorkThreadSystem::getWorkMem()) CMenuQstCnt(scene, a, b, c, d, e);
     CMenuQstCnt::sInstance = obj;
-    Regist__8CProcessFP8CProcessb(obj, parent, 0);
+    obj->Regist(parent, false);
     return CMenuQstCnt::sInstance;
 }
 

@@ -27,7 +27,6 @@
 extern "C" {
 }
 
-extern "C" UnkClass_8045F564* __ct__17UnkClass_8045F564Fv(UnkClass_8045F564* self);
 
 // Retail 0x80224580: constructor. Flat C-linkage free function (retail symbol
 // is the unmangled __ct__CMCCrystalList, called as such from
@@ -55,8 +54,6 @@ CMCCrystalList::CMCCrystalList()
     }
 }
 
-// UnkClass_8045F564 member dtor and operator delete (retail names).
-extern "C" void __dt__17UnkClass_8045F564Fv(void* self, int flags);
 
 // Real destructor: the two embedded region members are typed members, so MWCC
 // destroys them (+0x14 then +0x04) and runs the retail delete-flag epilogue.

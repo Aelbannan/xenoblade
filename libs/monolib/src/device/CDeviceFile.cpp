@@ -11,7 +11,7 @@
 // of the file).  The three 1/1/6-byte .sdata bytes (language override +
 // standby flag) are separate u8 objects so references emit the retail
 // per-address symbols (chars have 1-byte alignment, so packing matches).
-extern "C" u8 sStandbyReadyFlag = 0x01;
+extern "C" bool sStandbyReadyFlag = true;
 u8 sStandbyLoginDoneFlag = 0x01;   // standby-login done flag
 s8 sLanguageOverride = -1;     // language override (-1 = auto)
 u32 sDeviceFileInstance;   // CDeviceFile singleton pointer (.sbss)
@@ -42,11 +42,11 @@ void DevFile_SubstLangPath(char* pPath);
 int hasPackFile(const char* pName);
 extern "C" bool func_804DDD54(const char* pName, const char* pPath, char** outPkbPath,
                               u32* outB, u32* outC, u32* outD);
-
 // Job ctor is old-MWCC-mangled; called through its retail name.
 extern "C" void* __ct__21CDeviceFileJobReadDvdFPCcP11CWorkThread(void* self,
                                                                  const char* pName,
                                                                  CWorkThread* pParent);
+
 
 class CDevice {
 public:
@@ -169,6 +169,7 @@ public:
     CFileHandle* mHandle;  //0x1C4 (current job's file handle)
 };
 
+
 // KEEP: owner-side copy of ::CEventFile (canonical layout in
 // monolib/work/CEventFile.hpp). This TU keeps private CBM/CFileHandle copies
 // that conflict with the monolib headers, and it needs the CBM ctor.
@@ -258,7 +259,7 @@ int CDeviceFile::isInitialized() {
     return isDeviceFileReady(CDeviceFileCri::getInstance()) ? 1 : 0;
 }
 
-extern "C" u8 isStandbyReady__11CDeviceFileFv() { return sStandbyReadyFlag; }
+bool CDeviceFile::isStandbyReady() { return sStandbyReadyFlag; }
 
 int CDeviceFile::setParent(CWorkThread* parent) {
     // spInstance (sDeviceFileInstance)->field_1C8 = parent; return true

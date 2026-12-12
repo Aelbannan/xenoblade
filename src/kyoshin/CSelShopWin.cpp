@@ -196,8 +196,7 @@ bool CSelShopWin::OnFileEvent(CEventFile* pEventFile) {
         info->SetVisible(false);
 
         char* text = NULL;
-        cf::CfObjectMove* player = static_cast<cf::CfObjectMove*>(
-            getPlayer__Q22cf13CfGameManagerFi(0));
+        cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
         if (player != NULL) {
             int actorId = player->CObjectParam_getSelfObjectId();
             if (actorId != 0) {

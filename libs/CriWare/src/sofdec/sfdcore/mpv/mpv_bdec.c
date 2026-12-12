@@ -20,7 +20,7 @@ typedef struct MPVBDEC_CTX {
     u32 vlc_param[12];        /* 0x1200 six (table ptr, size) pairs */
 } MPVBDEC_CTX;
 
-/* Sofdec work area laid out at lbl_eu_80602A10. */
+/* Sofdec work area laid out at mpvbdec_dfl_iqm_general. */
 typedef struct MPVBDEC_WORK {
     u8 field_0x00[0x48];
     u32 p_block_tbl;          /* 0x48 -> ctx->block_tbl */
@@ -31,7 +31,7 @@ typedef struct MPVBDEC_WORK {
 extern int UTY_MemcpyDword(u32 *, const u32 *, int);
 extern void MPVABDEC_Init(void);
 
-extern u32 lbl_eu_80602A10[];  /* work area */
+extern u32 mpvbdec_dfl_iqm_general[];  /* work area */
 extern u32 mpvvlc_run_level_4[];
 extern u32 mpvvlc_run_level_2[];
 extern u32 mpvvlc_run_level_1[];
@@ -52,7 +52,7 @@ extern u32 mpvvlc2_c_dcsiz[];
 void MPVBDEC_Init(MPVBDEC_CTX *ctx) {
     u8 table[0x40];
     u8 *tbl = (u8 *)sMpvBdecRefTables;     /* reference tables (live across calls) */
-    MPVBDEC_WORK *work = (MPVBDEC_WORK *)lbl_eu_80602A10;
+    MPVBDEC_WORK *work = (MPVBDEC_WORK *)mpvbdec_dfl_iqm_general;
     int i, j;
     int k;   /* identity-fill cursor; dead after the fill loop */
     u8 *pp;

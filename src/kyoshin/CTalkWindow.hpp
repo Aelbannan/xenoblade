@@ -166,9 +166,6 @@ struct CTalkWinPose;
 // pre-mangled name), so they must be declared `extern "C"` to stop MWCC
 // appending a __F<argtypes> suffix to the emitted reloc names.
 extern "C" {
-void __ct__8CProcessFv(CProcess* self);
-void __dt__8CProcessFv(CProcess* self, int flags);
-
 void driveTalkIntro(CTalkWindow* self);
 void driveTalkMessage(CTalkWindow* self);
 void layoutTalkPanes(CTalkWindow* self);

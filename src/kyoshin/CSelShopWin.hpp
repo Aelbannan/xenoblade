@@ -28,11 +28,6 @@ extern const double lbl_eu_80668608;
 // Fire a per-window sound/effect event by id.
 // Sum the translate of a pane and its ancestors into an output VEC3. C-ABI.
 
-// OnFileEvent imports (retail symbols, unmangled / pre-mangled C-ABI names).
-extern "C" {
-void* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(u32, nw4r::lyt::Layout*);
-void* getPlayer__Q22cf13CfGameManagerFi(int);
-}
 // C++-mangled retail helper (actor id -> action source).
 void* findObjectById(int id);
 

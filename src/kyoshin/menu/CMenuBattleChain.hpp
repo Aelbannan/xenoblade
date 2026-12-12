@@ -183,8 +183,6 @@ struct CArtsSelectStateView {
 
 // C-linkage imports (retail unmangled symbols - keep linkage verbatim).
 extern "C" {
-void __ct__17UnkClass_8045F564Fv(UnkClass_8045F564* self);
-
 
 void sinit_802AAF24();
 

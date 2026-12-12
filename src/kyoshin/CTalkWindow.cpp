@@ -8,7 +8,7 @@
 
 #include <nw4r/lyt/lyt_drawInfo.h>
 
-// The retail CTalkWindow destructor calls __dt__8CProcessFv directly: the
+// The retail CTalkWindow destructor calls the CProcess destructor directly: the
 // IUIWindow / CTTask<IUIWindow> / IWorkEvent destructor bodies are inlined
 // into this TU (cs. CSysWinBuff / CSysWinSave).
 #define IWORK_EVENT_INLINE_DTOR

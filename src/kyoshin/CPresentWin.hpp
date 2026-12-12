@@ -33,11 +33,6 @@ struct CPresentTexObj {
 
 // BDAT table handle (sda21) used by the item-name/message lookups
 
-// Retail symbols that ARE the Itanium-mangled C++ names: declare under C
-// linkage so calls bind to the literal mangled identifier.
-extern "C" {
-void* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(u32, nw4r::lyt::Layout*);
-}
 
 void repaintPresentItemA(CPresentWin* self);
 void repaintPresentItemB(CPresentWin* self);

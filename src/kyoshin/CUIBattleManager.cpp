@@ -94,7 +94,6 @@ u32 gmPauseFlags;
 
 CUIBattleManager* CUIBattleManager::spInstance;
 
-void __ct__8CProcessFv(CProcess*);
 void* createVisionMenu(void* proc, void* scn);
 class CMenuPTGauge;
 void* CMenuArtsSelect_CreateMenu(void* proc, void* scn);

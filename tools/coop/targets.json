@@ -69685,7 +69685,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "cf::CfObject::CfObject_UnkVirtualFunc21()",
-      "symbol": "CfObject_setPosXYZ__Q22cf8CfObjectFv",
+      "symbol": "CfObject_setPosXYZ__Q22cf8CfObjectFfff",
       "address": "0x800ACE74",
       "size": "0x10",
       "unit": "kyoshin/cf/object/CfObjectColl",

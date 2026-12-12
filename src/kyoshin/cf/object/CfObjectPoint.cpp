@@ -8,6 +8,7 @@
 #include <types.h>
 #include <decomp.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cfsys/CfObjectImpl.hpp"
 
 // C-ABI import from the UI window manager (retail .text:0x8013F594, unmangled;
 // cf/object/CfObjectPc.hpp declares the same prototype).
@@ -134,10 +135,8 @@ public:
     virtual void CfObject_setMoveTargetVec(const ml::CVec3* pos); //0x9C (overridden by CfObjectPoint)
     // True body takes hidden (x, z) floats (see setPointPosition below).
     virtual void setPointPosition(); //0xA0 (overridden by CfObjectPoint)
-    // True body stores (x, y, z) floats to +0x3C/0x40/0x44; the Point
-    // update path calls it with ambient registers (no setup, bctrl tail).
-    // Mirrors CfObject_setPosXZ at +0xA0; Coll body is UnkVirtualFunc21.
-    virtual void CfObject_setPosXYZ();     //0xA4 (was UnkVirtualFunc21)
+    // Stores (x, y, z) to +0x3C/0x40/0x44 (in-class inline on the real CfObject).
+    virtual void CfObject_setPosXYZ(float x, float y, float z); //0xA4
     virtual void CfObject_syncMoveTarget(const ml::CVec3* vec); //0xA8
     virtual ml::CVec3* CfObject_getPosVector();      //0xAC
     virtual ml::CVec3* CfObject_getPosTriple(); //0xB0 (was UnkVirtualFunc24)
@@ -329,8 +328,10 @@ main_body:
         setStateBitFlag(1);
     }
 
+    // +0x38 is the CfObjectImpl driver (real CfObject layout): its +0xA4 slot
+    // takes no arguments, unlike CfObject's own +0xA4 setPosXYZ.
     if (mSubObj38 != nullptr) {
-        mSubObj38->CfObject_setPosXYZ();
+        reinterpret_cast<CfObjectImpl*>(mSubObj38)->updateState();
     }
 
 done:

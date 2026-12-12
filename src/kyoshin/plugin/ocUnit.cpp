@@ -61,7 +61,7 @@ int isTalkBlocked(void* obj) {
     int bit;
     int talkable;
     void* cur;
-    cf::CfObject* ca;
+    cf::CfObjectMove* ca;
     s32 v1;
     s32 v2;
     s32 ok;
@@ -83,7 +83,7 @@ int isTalkBlocked(void* obj) {
     if (!(((cf::CfObject*)cur)->unk64 & 8)) {
         goto done;
     }
-    ca = (cf::CfObject*)cur;
+    ca = (cf::CfObjectMove*)cur;
     v1 = ca->CfObject_getNpcActionState();
     v2 = ca->CfObject_getNpcTargetAction();
     ok = 0;
@@ -108,9 +108,6 @@ int isTalkBlocked(void* obj) {
 done:
     return result;
 }
-
-// (Wave-54: CfObjectMove no longer declares UVF50/51; the base CfObject
-// slot impl lives below and call sites use the getNpc* aliases.)
 
 // us-8003c2f8: spawns/looks up an object by bdat name and returns it as an
 // OC-reference retval. Third parameter is stored raw into the retval.
@@ -192,8 +189,6 @@ int getPosX(VMThread* pThread, int handle) {
     vmRetValSet(pThread, &retVal);
     return 1;
 }
-
-ml::CVec3* cf::CfObject::CfObject_getPosVector() { return &mPos; }
 
 int getPosY(VMThread* pThread, int handle) {
     void* ctx = ArtsSelect_GetContainer();
@@ -304,14 +299,6 @@ int setPosX(VMThread* pThread, int handle) {
     return 0;
 }
 
-// copy 3 u32 into +0x3C. Retail Fv linker name for slot 0xA8; virtual decl is
-// CfObject_syncMoveTarget (alias UnkVirtualFunc22).
-// Move-target triple at CfObject+0x3C (copied word-wise by
-// CfObject_UnkVirtualFunc22 / CfObject_setMoveTargetVec).
-void cf::CfObject::CfObject_syncMoveTarget(const ml::CVec3* vec) {
-    mPos = *vec;
-}
-
 // us-8003cadc: same shape as setPosX but writes the computed angle to
 // the vector's Y component.
 int setPosY(VMThread* pThread, int handle) {
@@ -359,8 +346,6 @@ int setObjYaw(VMThread* pThread, int handle) {
     return 0;
 }
 
-void cf::CfObject::CfObject_setMoveHeadAngle(float value) { mRot.y = value; }
-
 int setObjName(VMThread* pThread, int handle) {
     void* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ctx, handle);
@@ -401,19 +386,6 @@ int applyPos(VMThread* pThread, int handle) {
         cf::CfGameManager::cleanupMapEffects();
     }
     return 0;
-}
-
-// Base UVF26: forward the position vector into UVF19, then mark interacted.
-void cf::CfObject::CfObject_applyMoveOffset(const ml::CVec3* vec, float amount) {
-    (void)amount;
-    CfObject_setMoveTargetVec(vec);
-    mFlags68 |= 0x100;
-}
-
-// Base +0x9C implementation: word copy of the vector into +0x3C (same body
-// as CfObject_syncMoveTarget).
-void cf::CfObject::CfObject_setMoveTargetVec(const ml::CVec3* vec) {
-    mPos = *vec;
 }
 
 int dispOn(VMThread* pThread, int handle) {
@@ -531,8 +503,6 @@ int execNpcAction(VMThread* pThread, int handle) {
     return 0;
 }
 
-void cf::CfObject::CfObject_forwardNpcAction(int value) { (void)value; }
-
 int getNpcAction(VMThread* pThread, int handle) {
     void* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ctx, handle);
@@ -542,18 +512,6 @@ int getNpcAction(VMThread* pThread, int handle) {
     vmRetValSet(pThread, &retVal);
     return 1;
 }
-
-// Retail linker name for base slot 0x118 (hand-built tables). Virtual decl is
-// CfObject_getNpcActionState.
-int cf::CfObject::CfObject_getNpcActionState() { return -1; }
-
-// CfObjectMove UVF50/51 overrides (retail 0x8003C2E0/0x8003C2EC, 0xC each:
-// lbz r3,0x6CE/0x6CF(r3); extsb; blr). Decls were removed from
-// CfObjectMove.hpp by another wave, so the out-of-line cf::CfObjectMove::
-// defs no longer compile there; TU-local extern "C" wrappers emit the same
-// retail symbols without needing the class decls (field offsets from header).
-int cf::CfObjectMove::CfObject_getNpcActionState() { return this->field_6CE; }
-int cf::CfObjectMove::CfObject_getNpcTargetAction() { return this->field_6CF; }
 
 extern int isTalkBlocked(void* obj);
 int canTalk(VMThread* pThread, int handle) {
@@ -1004,7 +962,7 @@ int setAct(VMThread* pThread, int handle) {
         fixedParam = vmArgFixedGet(3, arg2);
     }
     void* ctx = ArtsSelect_GetContainer();
-    cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ctx, handle);
+    cf::CfObjectMove* obj = (cf::CfObjectMove*)ArtsSelect_Lookup(ctx, handle);
     // CfObjectMove_setAnimModeArgs is header-declared as the 4-arg form; retail call sites
     // pass a 5th arg (r7=1) the callee ignores -- cast to keep the r3-r7 setup.
     ((void (*)(void*, int, int, int, int))&CfObjectMove_setAnimModeArgs)(obj, actionId, 0, -1, 1);
@@ -1021,7 +979,7 @@ int setRefreshVal(VMThread* pThread, int handle) {
     VMArg* arg1 = vmArgPtrGet(pThread, 1);
     int fixedVal = vmArgFixedGet(2, arg1);
     void* ctx = ArtsSelect_GetContainer();
-    cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ctx, handle);
+    cf::CfObjectMove* obj = (cf::CfObjectMove*)ArtsSelect_Lookup(ctx, handle);
     float f = (float)(s32)fixedVal / 4096.0f;
     obj->CfObject_pushRefreshValue(f);
     return 0;
@@ -1071,7 +1029,7 @@ int lookAt(VMThread* pThread, int handle) {
     cf::CfObject* self = (cf::CfObject*)ArtsSelect_Lookup(ArtsSelect_GetContainer(), handle);
     if (targetOC != 0) {
         cf::CfObject* target = (cf::CfObject*)ArtsSelect_Lookup(ArtsSelect_GetContainer(), ((OcUnitHandle*)targetOC)->mObjId04);
-        cf::CfObject* actor = (cf::CfObject*)__dynamic_cast(target, 0, __RTTI__Q22cf13CfObjectModel, __RTTI__Q22cf8CfObject, 0);
+        cf::CfObjectModel* actor = (cf::CfObjectModel*)__dynamic_cast(target, 0, __RTTI__Q22cf13CfObjectModel, __RTTI__Q22cf8CfObject, 0);
         if (actor == NULL) {
             // Target is not an actor: aim straight at its position vector.
             ml::CVec3* pos = target->CfObject_getPosVector();
@@ -1080,11 +1038,11 @@ int lookAt(VMThread* pThread, int handle) {
             // Talkable/event actor: only look when the self object has a bone
             // target set and the actor owns one of the known attach bones.
             if (((cf::CfObjectMove*)self)->mTarget[0] != NULL) {
-                if (((cf::CfObject*)actor)->CfObject_findNodeMatrix(&lbl_eu_804FA74C[0x3C])) {
+                if (actor->CfObject_findNodeMatrix(&lbl_eu_804FA74C[0x3C])) {
                     lookAtBone(self, (cf::CfObject*)actor, snap, &lbl_eu_804FA74C[0x3C]);
-                } else if (((cf::CfObject*)actor)->CfObject_findNodeMatrix(&lbl_eu_804FA74C[0x43])) {
+                } else if (actor->CfObject_findNodeMatrix(&lbl_eu_804FA74C[0x43])) {
                     lookAtBone(self, (cf::CfObject*)actor, snap, &lbl_eu_804FA74C[0x43]);
-                } else if (((cf::CfObject*)actor)->CfObject_findNodeMatrix(&lbl_eu_804FA74C[0x4B])) {
+                } else if (actor->CfObject_findNodeMatrix(&lbl_eu_804FA74C[0x4B])) {
                     lookAtBone(self, (cf::CfObject*)actor, snap, &lbl_eu_804FA74C[0x4B]);
                 }
             }
@@ -1389,7 +1347,7 @@ int setGrav(VMThread* pThread, int handle) {
     VMArg* ptr = vmArgPtrGet(pThread, 1);
     int enable = vmArgBoolGet(2, ptr);
     void* ctx = ArtsSelect_GetContainer();
-    cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ctx, handle);
+    cf::CfObjectMove* obj = (cf::CfObjectMove*)ArtsSelect_Lookup(ctx, handle);
     if (obj) {
         obj->CfObject_setMoveBusyState(enable ? 0 : 1);
     }
@@ -2158,27 +2116,3 @@ void cf::CfObjectModel::CfObjectModel_setBoneRotate(int val) { static_cast<cf::C
 
 BOOL cf::CObjectParam::CObjectParam_getSelfObjectId() { return unk34; }
 
-// us-8003f6d8: 12-byte word copy src -> this+0x48. Retail symbol is
-// Fv-mangled but the body consumes a pointer in r4. Element-wise u32 copy;
-// MWCC groups it into load-all/store-all (lwz r6/r5/r0 + stw
-// 0x48/0x4C/0x50), same scheme as CfObject_UnkVirtualFunc22. Defined as a
-// global whose name IS the retail mangled name so the vtable slot 0xBC and
-// the virtual call sites resolve.
-extern "C" void CfObject_setRotVec__Q22cf8CfObjectFPCQ22ml5CVec3(void* self, const void* src) {
-    ((u32*)((u8*)self + 0x48))[0] = *(const u32*)((const u8*)src + 0);
-    ((u32*)((u8*)self + 0x48))[1] = *(const u32*)((const u8*)src + 4);
-    ((u32*)((u8*)self + 0x48))[2] = *(const u32*)((const u8*)src + 8);
-}
-
-void cf::CfObject::CfObject_setMoveBusyState(int flag) {
-    u32* field = &mFlags68;
-    if (flag) {
-        *field |= 0x01000000;
-    } else {
-        *field &= ~0x01000000;
-    }
-}
-
-float cf::CfObject::CfObject_getScaledAngle() { return mRot.y * ml::rad2deg; }
-
-void cf::CfObject::CfObject_setMoveYaw(float value) { CfObject_setMoveHeadAngle(value); }

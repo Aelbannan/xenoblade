@@ -1305,7 +1305,6 @@ void CmText_RegisterCallback(void (*fn)(), int);
 // (memberized: KizunagramSetActiveSlot -> CPcKizunagramBig::SetActiveSlot; declaration moved into class CPcKizunagramBig)
 void MiniMapResetLayoutAnims();
 
-extern u32 gObjectMoveRateScale;
 // lwz getters - return global vars
 extern u32 gCachedFldMapRow;
 extern u32 gCurFldMapRow;
@@ -3268,10 +3267,8 @@ void cf::CfObject::CfObject_applyMoveYaw(float amount) {
     CfObject_syncMoveHead(amount);
 }
 
-
-extern "C" void CfObject_syncMoveHead__Q22cf8CfObjectFf(cf::CfObject* object,
-                                                             float value) {
-    object->mRot.y = value * ml::deg2rad;
+void cf::CfObject::CfObject_syncMoveHead(float deg) {
+    mRot.y = deg * ml::deg2rad;
 }
 
 extern "C" Unk80338Object* __ct__80080254(Unk80338Object* self) {
@@ -5882,12 +5879,6 @@ void cf::CfObjectImpl::dispatchObjectFunc53(u32 idx) {
     mObject->CfObject_getIndexedNodeMatrix(idx);
 }
 
-// Slot +0x124 base: retail returns nullptr from the real virtual member.
-void* cf::CfObject::CfObject_getIndexedNodeMatrix(u32) const {
-    return nullptr;
-}
-
-
 void cf::CfObjectImpl::dispatchObjectFunc48() {
     mObject->CfObject_getCurrentTarget();
 }
@@ -5897,28 +5888,14 @@ void cf::CfObjectImpl::dispatchObjectFunc46(void* arg) {
     mObject->CfObject_setMoveTargetPtr(arg);
 }
 
-void cf::CfObject::CfObject_setMoveTargetPtr(void*) {}
-
-
 void cf::CfObjectImpl::dispatchObjectFunc56() {
     mObject->CfObject_getHeightDiff();
-}
-
-
-// Slot +0x130 base: retail returns the shared float const.
-float cf::CfObject::CfObject_getHeightDiff() const {
-    return 0.0f;
 }
 
 
 void cf::CfObjectImpl::dispatchObjectFunc58() {
     mObject->CfObject_getMoveRateScale();
 }
-
-u32* cf::CfObject::CfObject_getMoveRateScale() {
-    return &gObjectMoveRateScale;
-}
-
 
 cf::CfObjectSub54* cf::CfObjectImpl::getObjectSub54Ptr() {
     return &mObject->mSubObj54;

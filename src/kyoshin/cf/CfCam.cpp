@@ -774,7 +774,6 @@ void cfCam_setClear1D4(cf::CfCamFollow* self, u32 mask, int flag) {
     else
         *word &= ~mask;
 }
-u32 cf::CfObject::CfObject_getSubPosWord() { return 0; }
 extern "C" void* cfCam_loadUnkC4(void* self) { return *reinterpret_cast<void**>(reinterpret_cast<char*>(self) + 196); }
 extern "C" int cfCam_testBit0530(void* self) { return *reinterpret_cast<unsigned short*>(reinterpret_cast<char*>(self) + 1328) & 1; }
 extern "C" int cfCam_testBitsC530(void* self) {
@@ -901,7 +900,6 @@ extern "C" void cfCam_updFollowPos(cf::CfCamFollow* self, void* arg2, float f1) 
                   copyVec3Words(&self->field_0x34, copyVec3Words(&self->mEye, &local2)));
     self->mTarget.y += self->unk1DC;
 }
-bool cf::CfObject::CfObject_isMoveActiveNow() { return true; }
 // cfCam_prepFollowVec: follow-cam vector prep. Reads the follow target handle at
 // +0x164; when present, its vtable slot 0xCC supplies a float (else 0). arg4
 // selects scaleByGlobal(cfCamVar_7p5f) vs the shared camera-relative vec3's
@@ -3909,8 +3907,6 @@ extern "C" int cfCam_getBit19_0C(void* self) {
 extern "C" int cfCam_getE24Bit6() {
     return (gmGameFlags >> 6) & 1;
 }
-// cf::CfObject base virtuals (retail: li r3,0; blr / li r3,1; blr)
-void* cf::CfObject::CfObject_getCurrentTarget() { return 0; }
 extern "C" f32 cfCam_getFloat14(void* self) { return *reinterpret_cast<f32*>(reinterpret_cast<char*>(self) + 20); }
 // cfCam_buildOffset: follow-camera offset vector builder. With the 0x200 script
 // gate set (nonzero), out just copies the +0x34 position. Otherwise dir is blended
@@ -4310,7 +4306,6 @@ extern "C" void cfCam_pickFollowAim(ml::CVec3* out, cf::CfObject* src, ml::CVec3
                   reinterpret_cast<nw4r::math::VEC3*>(&cur),
                   reinterpret_cast<nw4r::math::VEC3*>(pos), src->CfObject_getMoveHeadAngle());
 }
-void* cf::CfObject::CfObject_getPosSample(int) const { return 0; }
 
 // cfCam_extractTrans: copy the translation column of a 3x4 matrix (row-major) into a vec3.
 // Declare x/y/z first (FPR coloring x->f0, y->f1, z->f2), assign in reverse
@@ -4325,7 +4320,6 @@ extern "C" void cfCam_extractTrans(float* dst, const float* src) {
     dst[1] = y;
     dst[2] = z;
 }
-void* cf::CfObject::CfObject_findNodeMatrix(const char*) const { return 0; }
 // cfCam_xformAimPairInv: transform two aim vectors by the inverse camera matrix of a
 // camera-position source. Builds an MTX34 on the stack, scales it by the
 // source's vtable-slot-0xCC factor (cfCam_makeYRotMtx), stamps the slot-0xAC aim

@@ -3,6 +3,10 @@
 #include <types.h>
 #include "kyoshin/cf/object/CObjectParam.hpp"
 #include "monolib/math/CVec3.hpp"
+#include "monolib/math/MathConstants.hpp"
+
+// Shared move-rate scale word handed out by the base CfObject slot 0x138.
+extern u32 gObjectMoveRateScale;
 
 namespace cf {
     struct CfObjectSub54 {
@@ -56,94 +60,117 @@ namespace cf {
         virtual void CfObject_UnkVirtualFunc4() = 0;  //0x60
         // Wave-62: Unk primary flipped. Fv bodies in CfObjectMove keep Unk
         // linker names (hand-built tables / CREvtModel); Unk aliases below.
-        virtual void CfObject_updateMoveRate();      //0x64 (was UnkVirtualFunc5)
+        virtual void CfObject_updateMoveRate() {} //0x64 (was UnkVirtualFunc5)
         virtual void CfObject_releaseMoveTargets() {}  //0x68 (was UnkVirtualFunc6)
         virtual void CfObject_UnkVirtualFunc7() = 0;  //0x6C
         // Slot 0x70 replaces the +0x38 driver impl (Model/Eff: reset and
         // delete the old one, store and bind the new one).
         virtual void CfObject_setImpl(CfObjectImpl* impl) = 0;  //0x70
-        virtual bool CfObject_isMoveActiveNow();      //0x74
-        virtual void CfObject_forwardSubObject();     //0x78
-        virtual int CfObject_notifyMemberRemoved();      //0x7C
-        virtual void CfObject_refreshSubB0();         //0x80 (was UnkVirtualFunc12)
-        virtual int CfObject_queryTargetState();     //0x84
-        virtual void CfObject_pushRefreshValue(float value);     //0x88
-        virtual float CfObject_getMoveSpeedRate();    //0x8C (Move/Coll return float; retail Fv)
-        virtual void CfObject_pushRefreshExtra(float value);     //0x90
-        virtual float CfObject_readRefreshValue();     //0x94
-        virtual int CfObject_checkTargetState();     //0x98
+        virtual bool CfObject_isMoveActiveNow() { return true; } //0x74
+        virtual void CfObject_forwardSubObject() { CfObject_isMoveActiveNow(); } //0x78
+        virtual int CfObject_notifyMemberRemoved() { return field_0x6C & 1; } //0x7C
+        virtual void CfObject_refreshSubB0() {} //0x80 (was UnkVirtualFunc12)
+        virtual int CfObject_queryTargetState() { return 1; } //0x84
+        virtual void CfObject_pushRefreshValue(float value) {} //0x88
+        virtual float CfObject_getMoveSpeedRate() { return 0.0f; } //0x8C (Move/Coll return float; retail Fv)
+        virtual void CfObject_pushRefreshExtra(float value) {} //0x90
+        virtual float CfObject_readRefreshValue() { return 0.0f; } //0x94
+        virtual int CfObject_checkTargetState() { return 1; } //0x98
         // Retail bodies read r4 as a position vector (setEffPosVec_ /
         // Model/Move/ocUnit UVF19). Fv linker names are uneducated.
-        virtual void CfObject_setMoveTargetVec(const ml::CVec3* vec); //0x9C
+        virtual void CfObject_setMoveTargetVec(const ml::CVec3* vec) { mPos = *vec; } //0x9C
         virtual void CfObject_setPosXZ(float a, float b);     //0xA0
-        virtual void CfObject_setPosXYZ();     //0xA4
+        virtual void CfObject_setPosXYZ(float x, float y, float z) { //0xA4 (retail stores x, z, y)
+            mPos.x = x;
+            mPos.z = z;
+            mPos.y = y;
+        }
         // Same ABI as UVF19 (copy vec into +0x3C). Eff's override is a pure
         // forward to UVF19 (callVirt19); Model/Move override with extra work.
-        virtual void CfObject_syncMoveTarget(const ml::CVec3* vec); //0xA8
-        virtual ml::CVec3* CfObject_getPosVector();      //0xAC
+        virtual void CfObject_syncMoveTarget(const ml::CVec3* vec) { mPos = *vec; } //0xA8
+        virtual ml::CVec3* CfObject_getPosVector() { return &mPos; } //0xAC
         // Retail returns the position-triplet pointer (+0x3C; Model override
         // returns +0x98+0x310 when the sub-object is present). void* matches
         // the retail bodies and the Coll TU view; Fv mangling unchanged.
-        virtual void* CfObject_getPosTriple();     //0xB0
+        virtual void* CfObject_getPosTriple() { return &mPos; } //0xB0
         // Retail ground-snap / moveEffOfs: (pos, scale) in r4/f1.
         virtual void CfObject_snapMoveTarget(const ml::CVec3* pos, float scale); //0xB4
         // Forwards to UVF19 (base) or UVF25 (Eff callVirt25). First arg is a
         // position vector (u32 casts at call sites are pointers).
-        virtual void CfObject_applyMoveOffset(const ml::CVec3* vec, float amount); //0xB8
-        virtual void CfObject_setRotVec(const ml::CVec3* vec);     //0xBC (was UnkVirtualFunc27; typed: Model codegen needs a CVec3 param)
-        virtual void* CfObject_getField48();     //0xC0
-        virtual void CfObject_setMoveHeadAngle(float value);     //0xC4
-        virtual void CfObject_setMoveYaw(float value);     //0xC8 (was UnkVirtualFunc30)
-        virtual float CfObject_getMoveHeadAngle();     //0xCC
+        virtual void CfObject_applyMoveOffset(const ml::CVec3* vec, float amount) { //0xB8
+            (void)amount;
+            CfObject_setMoveTargetVec(vec);
+            mFlags68 |= 0x100;
+        }
+        virtual void CfObject_setRotVec(const ml::CVec3* vec) { mRot = *vec; } //0xBC (was UnkVirtualFunc27; typed: Model codegen needs a CVec3 param)
+        virtual void* CfObject_getField48() { return &mRot.x; } //0xC0
+        virtual void CfObject_setMoveHeadAngle(float value) { mRot.y = value; } //0xC4
+        virtual void CfObject_setMoveYaw(float value) { CfObject_setMoveHeadAngle(value); } //0xC8 (was UnkVirtualFunc30)
+        virtual float CfObject_getMoveHeadAngle();     //0xCC (out of line: pluginCfs)
         // Wave-64: Unk primary flipped. Fv bodies in CfObjectMove keep Unk
         // linker names (hand-built tables / CREvtModel); Unk aliases below.
+        // 0xD0/0xD4/0x10C stay out of line in CfGameManager.cpp: retail emits
+        // them there after their virtual callers (func_8007FF6C, ...), which
+        // are not decompiled yet, so an inline body would not be emitted.
         virtual void CfObject_syncMoveHead(float deg);     //0xD0 (degrees -> setMoveHeadAngle)
         virtual void CfObject_applyMoveYaw(float amount); //0xD4 (was UnkVirtualFunc33)
-        virtual float CfObject_getScaledAngle();     //0xD8
+        virtual float CfObject_getScaledAngle() { return mRot.y * ml::rad2deg; } //0xD8
         // Retail setEffScale_ / Coll UVF35: float in f1 -> +0x60.
-        virtual void CfObject_setObjScale(float value); //0xDC
+        virtual void CfObject_setObjScale(float value) { mFloat60 = value; } //0xDC
         // Retail: lfs f1,0x60(r3); blr - scale getter used to feed UVF35.
-        virtual float CfObject_getObjScale();     //0xE0
+        virtual float CfObject_getObjScale() { return mFloat60; } //0xE0
         // One word in, one word out: the base bodies return 0; CfObjectMove's
         // overrides forward the argument to CfObjectModel_checkTargetNode
         // (0xE4) / the +0xB0 sub-object's slot 0x4C (0xE8) and return that
         // call's result.
-        virtual int CfObject_resetAnimSlots(u32 arg);     //0xE4
-        virtual int CfObject_clearAnimEntry(u32 arg);     //0xE8
+        virtual int CfObject_resetAnimSlots(u32 arg) { return 0; } //0xE4
+        virtual int CfObject_clearAnimEntry(u32 arg) { return 0; } //0xE8
         // Wave-64: Unk primary flipped. Fv bodies in CfObjectMove keep Unk
         // linker names (hand-built tables / CREvtModel); Unk aliases below.
-        virtual int CfObject_armAnimSlot0(u32 id, u32 tag);     //0xEC (bdat arm, slot 0)
+        virtual int CfObject_armAnimSlot0(u32 id, u32 tag) { return 0; } //0xEC (bdat arm, slot 0)
         // Wave-64: Unk primary flipped. Fv bodies in CfObjectMove keep Unk
         // linker names (hand-built tables / CREvtModel). Move's Fv override
         // is the named bdat arm for slot 0 (armAnimSlot0N alias); float
         // callers use getActorScale (CfResReloadImpl). Same Fv arity.
-        virtual int CfObject_armAnimSlot0N(u32 id, u32 nameIdx);     //0xF0 (named bdat arm, slot 0)
-        virtual int CfObject_UnkVirtualFunc41();      //0xF4
-        virtual int CfObject_armAnimSlot1(u32 id, u32 tag);     //0xF8 (bdat arm, slot 1)
-        virtual int CfObject_armAnimSlot1N(u32 id, u32 nameIdx);     //0xFC (named bdat arm, slot 1)
-        virtual int CfObject_UnkVirtualFunc44();      //0x100
-        virtual void CfObject_rearmAnimSlot(u32 value, u32 index);     //0x104
-        virtual void CfObject_setMoveTargetPtr(void* arg);     //0x108
+        virtual int CfObject_armAnimSlot0N(u32 id, u32 nameIdx) { return 0; } //0xF0 (named bdat arm, slot 0)
+        virtual int CfObject_UnkVirtualFunc41() { return 0; } //0xF4
+        virtual int CfObject_armAnimSlot1(u32 id, u32 tag) { return 0; } //0xF8 (bdat arm, slot 1)
+        virtual int CfObject_armAnimSlot1N(u32 id, u32 nameIdx) { return 0; } //0xFC (named bdat arm, slot 1)
+        virtual int CfObject_UnkVirtualFunc44() { return 0; } //0x100
+        virtual void CfObject_rearmAnimSlot(u32 value, u32 index) {} //0x104
+        virtual void CfObject_setMoveTargetPtr(void* arg) {} //0x108
         virtual void CfObject_createMoveTarget(int kind);     //0x10C
         // Move override returns target object pointer (pluginCfs: +0xC4/+0x6C0).
-        virtual void* CfObject_getCurrentTarget();     //0x110
-        virtual void CfObject_forwardNpcAction(int action);     //0x114
-        virtual int CfObject_getNpcActionState();     //0x118 (was UnkVirtualFunc50)
-        virtual int CfObject_getNpcTargetAction();     //0x11C (was UnkVirtualFunc51)
-        virtual void* CfObject_findNodeMatrix(const char* name) const;     //0x120
-        virtual void* CfObject_getIndexedNodeMatrix(u32 idx) const; //0x124
-        virtual u32 CfObject_getSubPosWord();     //0x128
-        virtual void* CfObject_getPosSample(int arg) const;     //0x12C
-        virtual float CfObject_getHeightDiff() const;     //0x130 (was UnkVirtualFunc56)
-        virtual void CfObject_setMoveValue(float value);     //0x134
-        virtual u32* CfObject_getMoveRateScale();     //0x138
-        virtual void CfObject_setMoveScale(float value); //0x13C (Move stores f1; retail Fv)
-        virtual float CfObject_getMoveFactor();     //0x140
-        virtual void CfObject_setAnimSlotEntry(u32 a, u32 b);     //0x144
-        virtual u32 CfObject_getSlotBits(u32 arg);     //0x148 (retail takes an index, returns bits)
+        virtual void* CfObject_getCurrentTarget() { return 0; } //0x110
+        virtual void CfObject_forwardNpcAction(int action) { (void)action; } //0x114
+        virtual int CfObject_getNpcActionState() { return -1; } //0x118 (was UnkVirtualFunc50)
+        virtual int CfObject_getNpcTargetAction() { return -1; } //0x11C (was UnkVirtualFunc51)
+        virtual void* CfObject_findNodeMatrix(const char* name) const { return 0; } //0x120
+        virtual void* CfObject_getIndexedNodeMatrix(u32 idx) const { return nullptr; } //0x124
+        virtual u32 CfObject_getSubPosWord() { return 0; } //0x128
+        virtual void* CfObject_getPosSample(int arg) const { return 0; } //0x12C
+        virtual float CfObject_getHeightDiff() const { return 0.0f; } //0x130 (was UnkVirtualFunc56)
+        virtual void CfObject_setMoveValue(float value) {} //0x134
+        virtual u32* CfObject_getMoveRateScale() { return &gObjectMoveRateScale; } //0x138
+        virtual void CfObject_setMoveScale(float value) {} //0x13C (Move stores f1; retail Fv)
+        virtual float CfObject_getMoveFactor() { return 0.0f; } //0x140
+        virtual void CfObject_setAnimSlotEntry(u32 a, u32 b) {} //0x144
+        virtual u32 CfObject_getSlotBits(u32 arg) { return 0; } //0x148 (retail takes an index, returns bits)
         virtual u32 CfObject_readKindFlagWord();     //0x14C
-        virtual void CfObject_setMoveBusyState(int flag);     //0x150
-        virtual void CfObject_setMoveReadyFlag(int flag);     //0x154
+        virtual void CfObject_setMoveBusyState(int flag) { //0x150
+            if (flag) {
+                mFlags68 |= 0x01000000;
+            } else {
+                mFlags68 &= ~0x01000000;
+            }
+        }
+        virtual void CfObject_setMoveReadyFlag(int flag) { //0x154
+            if (flag != 0) {
+                mFlags68 |= 0x02000000;
+            } else {
+                mFlags68 &= ~0x02000000;
+            }
+        }
 
         // Slot 0x158: display/point enable flag (Model toggles mFlags68
         // 0x100000 and forwards to the renderer sub-object; Point does the
@@ -156,17 +183,23 @@ namespace cf {
         // it into the identical virtual dispatch.
         void CfObject_UnkVirtualFunc66(int flag) { setPointEnabled(flag); } //0x158
         void update();
-        virtual void CfObject_setVisibleFlag(int flag);     //0x15C
+        virtual void CfObject_setVisibleFlag(int flag) { //0x15C
+            if (flag != 0) {
+                mFlags68 |= 0x00400000;
+            } else {
+                mFlags68 &= ~0x00400000;
+            }
+        }
         virtual int CfObject_UnkVirtualFunc68(const ml::CVec3* vec = nullptr) = 0; //0x160 (pure: retail CfObject slot is 0)
-        virtual u32 CfObject_isVisibleFlag();     //0x164
+        virtual u32 CfObject_isVisibleFlag() { return 0; } //0x164
         // Wave-64: Unk primary flipped. Fv bodies in CfObjectMove keep Unk
         // linker names (hand-built tables / CREvtModel); Unk aliases below.
-        virtual void CfObject_syncModelRate(float value); //0x168 (was UnkVirtualFunc70)
+        virtual void CfObject_syncModelRate(float value) {} //0x168 (was UnkVirtualFunc70)
         // Retail: return float in f1 (Model reads +0xA0; Coll returns const).
         // CfResPcImpl forwards that into CScnItemModel::setModelFloatRate.
-        virtual float CfObject_getProgressLow();     //0x16C
-        virtual void CfObject_setProgressHigh(float value);     //0x170 (Model stores +0xA4; read back by getProgressHigh)
-        virtual float CfObject_getProgressHigh();     //0x174
+        virtual float CfObject_getProgressLow() { return 0.0f; } //0x16C
+        virtual void CfObject_setProgressHigh(float value) {} //0x170 (Model stores +0xA4; read back by getProgressHigh)
+        virtual float CfObject_getProgressHigh() { return 1.0f; } //0x174
 
         // Wave-37 caller aliases (non-virtual, inline): legacy UnkVirtual
         // spellings for the 0x16C/0x174 float queries. Same arity; forward

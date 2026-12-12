@@ -1166,6 +1166,8 @@ int makeParty(VMThread* pThread) {
     return 0;
 }
 
+// Kept out of line here: retail's cfCam_nop2194 reaches this body through a
+// direct bl, which an in-class inline would fold away.
 float cf::CfObject::CfObject_getMoveHeadAngle() {
     return this->mRot.y;
 }

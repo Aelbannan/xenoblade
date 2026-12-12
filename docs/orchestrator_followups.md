@@ -2017,3 +2017,11 @@ the collision region (`mField63C/640/644`), and `CamEvtCalcAimPoint` takes `cf::
     delete gives no cleanup action. That is the likely retail shape, but this tree's `<new>` declares the deletes.
 - Revisit if a Monolith-side placement operator (no delete) turns up, or if `initMcaFile` turns out to be a
   separate TU.
+
+## FVT-CFOBJVT (cp122) — cf::CfObject vtable emitted in CfObjectModel
+
+- `__vt__Q22cf8CfObject` is now compiler-emitted (key function after slot 0xA0) in CfObjectModel.o only; base stubs moved in-class in CfObject.hpp.
+- Seven virtuals stay out of line because retail calls them with direct `bl` or emits them after an undecompiled caller: readKindFlagWord, snapMoveTarget, setPosXZ, getMoveHeadAngle, syncMoveHead, applyMoveYaw, createMoveTarget. createMoveTarget placement (after loadBdatTableCache) still unexplained.
+- Text-order drift not seen by the gate (units incomplete): CfCam small `cfCam_*` helpers (setClear1D4/getSubPosWord/loadUnkC4, getBit19_0C/getE24Bit6/getCurrentTarget, getPosSample/extractTrans/findNodeMatrix) — retail order = first-use order, so these were likely inline functions emitted out of line; plain `inline` gets them inlined, so the declaration shape is still open. CfObjectColl weak block lands after isCollEnabled/CollObjHasFlag64Bit5, and the armAnimSlot0/1 groups come out reversed (probably overload sets; real signatures unknown).
+- CfObjectPoint's local stand-in CfObject still types mSubObj38 as CfObjectPoint*; the slot-0xA4 call uses reinterpret_cast<CfObjectImpl*> until that stand-in is replaced by the real header.
+- CtrlNpc extab 96.12 → 94.49 (nine base-inline weak copies; link unaffected).

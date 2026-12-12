@@ -510,7 +510,7 @@ void CfObject_getMoveSpeedRate__Q22cf8CfObjectFv();
 void CfObject_pushRefreshExtra__Q22cf8CfObjectFf();
 void CfObject_readRefreshValue__Q22cf8CfObjectFv();
 void CfObject_checkTargetState__Q22cf8CfObjectFv();
-void CfObject_setPosXYZ__Q22cf8CfObjectFv();
+void CfObject_setPosXYZ__Q22cf8CfObjectFfff();
 void CfObject_applyMoveOffset__Q22cf8CfObjectFPCQ22ml5CVec3f();
 void CfObject_resetAnimSlots__Q22cf8CfObjectFUl();
 u32 CfObject_readKindFlagWord__Q22cf13CfObjectModelFv();
@@ -630,7 +630,7 @@ __declspec(section ".data") __attribute__((used, aligned(8))) const void* lbl_eu
     (const void*)CfObject_checkTargetState__Q22cf8CfObjectFv,
     (const void*)CfObject_setMoveTargetVec__Q22cf13CfObjectModelFPCQ22ml5CVec3,
     (const void*)CfObject_setPosXZ__Q22cf13CfObjectModelFff,
-    (const void*)CfObject_setPosXYZ__Q22cf8CfObjectFv,
+    (const void*)CfObject_setPosXYZ__Q22cf8CfObjectFfff,
     (const void*)CfObject_syncMoveTarget__Q22cf13CfObjectModelFPCQ22ml5CVec3,
     (const void*)CfObject_getPosVector__Q22cf13CfObjectModelFv,
     (const void*)CfObject_getPosTriple__Q22cf13CfObjectModelFv,

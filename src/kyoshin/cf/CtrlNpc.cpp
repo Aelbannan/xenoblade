@@ -190,7 +190,7 @@ bodyStart:
 
         if ((this->mField2C & 0x10) != 0) {
             // retail keeps this as an int tested with cmpi, not a bool.
-            int ready = reinterpret_cast<cf::CfObject*>(this->mField28)->CfObject_checkTargetState();
+            int ready = this->mField28->CfObject_checkTargetState();
             if (ready == 0) {
                 cf::CCtrlNpcSearch* s = NpcCharView(this->mField28)->field_98;
                 if (s != 0 && (s->field_7A4 & 0x00010000) != 0)
@@ -237,14 +237,14 @@ bodyStart:
             }
             if (NpcCharView(this->mField28)->field_98 != 0) {
                 cf::CfObjectMove* o = this->mField28;
-                if (lbl_eu_80666698 >= reinterpret_cast<cf::CfObject*>(o)->CfObject_getProgressHigh())
+                if (lbl_eu_80666698 >= o->CfObject_getProgressHigh())
                     goto chk3;
-                if (reinterpret_cast<cf::CfObject*>(o)->CfObject_getProgressHigh() < lbl_eu_806666A4)
+                if (o->CfObject_getProgressHigh() < lbl_eu_806666A4)
                     goto settle3;
             chk3:
-                if (lbl_eu_80666698 >= reinterpret_cast<cf::CfObject*>(o)->CfObject_getProgressLow())
+                if (lbl_eu_80666698 >= o->CfObject_getProgressLow())
                     goto tail;
-                if (reinterpret_cast<cf::CfObject*>(o)->CfObject_getProgressLow() >= lbl_eu_806666A4)
+                if (o->CfObject_getProgressLow() >= lbl_eu_806666A4)
                     goto tail;
             settle3:
                 scnImN4DynStart(reinterpret_cast<cf::CfObjectModelSub98*>(NpcCharView(o)->field_98));
@@ -263,14 +263,14 @@ bodyStart:
             }
             if (NpcCharView(this->mField28)->field_98 != 0) {
                 cf::CfObjectMove* o = this->mField28;
-                if (lbl_eu_80666698 >= reinterpret_cast<cf::CfObject*>(o)->CfObject_getProgressHigh())
+                if (lbl_eu_80666698 >= o->CfObject_getProgressHigh())
                     goto chk4;
-                if (reinterpret_cast<cf::CfObject*>(o)->CfObject_getProgressHigh() < lbl_eu_806666A4)
+                if (o->CfObject_getProgressHigh() < lbl_eu_806666A4)
                     goto settle4;
             chk4:
-                if (lbl_eu_80666698 >= reinterpret_cast<cf::CfObject*>(o)->CfObject_getProgressLow())
+                if (lbl_eu_80666698 >= o->CfObject_getProgressLow())
                     goto tail;
-                if (reinterpret_cast<cf::CfObject*>(o)->CfObject_getProgressLow() >= lbl_eu_806666A4)
+                if (o->CfObject_getProgressLow() >= lbl_eu_806666A4)
                     goto tail;
             settle4:
                 scnImN4DynStart(reinterpret_cast<cf::CfObjectModelSub98*>(NpcCharView(o)->field_98));
@@ -285,14 +285,14 @@ bodyStart:
             }
             if (NpcCharView(this->mField28)->field_98 != 0) {
                 cf::CfObjectMove* o = this->mField28;
-                if (lbl_eu_80666698 >= reinterpret_cast<cf::CfObject*>(o)->CfObject_getProgressHigh())
+                if (lbl_eu_80666698 >= o->CfObject_getProgressHigh())
                     goto chk5;
-                if (reinterpret_cast<cf::CfObject*>(o)->CfObject_getProgressHigh() < lbl_eu_806666A4)
+                if (o->CfObject_getProgressHigh() < lbl_eu_806666A4)
                     goto settle5;
             chk5:
-                if (lbl_eu_80666698 >= reinterpret_cast<cf::CfObject*>(o)->CfObject_getProgressLow())
+                if (lbl_eu_80666698 >= o->CfObject_getProgressLow())
                     goto tail;
-                if (reinterpret_cast<cf::CfObject*>(o)->CfObject_getProgressLow() >= lbl_eu_806666A4)
+                if (o->CfObject_getProgressLow() >= lbl_eu_806666A4)
                     goto tail;
             settle5:
                 scnImN4DynStart(reinterpret_cast<cf::CfObjectModelSub98*>(NpcCharView(o)->field_98));
@@ -809,9 +809,9 @@ void CtrlNpcFireAnimMode16CorE(cf::CtrlNpc* self) {
 void CtrlNpcFireAnimModeIdleE(cf::CtrlNpc* self) {
     cf::CfObjectMove* obj = self->mField28;
     CfMoveC4Obj* flag = static_cast<CfMoveC4Obj*>(obj->mTarget[0]);
-    if (flag != 0 && (reinterpret_cast<cf::CfObject*>(obj)->CfObject_queryTargetState() != 0 || getAnimModelId(flag) == 1)) {
+    if (flag != 0 && (obj->CfObject_queryTargetState() != 0 || getAnimModelId(flag) == 1)) {
         if (self->field_16E != 0) {
-            int zero = (reinterpret_cast<cf::CfObject*>(self->mField28)->CfObject_getNpcTargetAction() == 0);
+            int zero = (self->mField28->CfObject_getNpcTargetAction() == 0);
             CfObjectMove_setAnimModeArgs((u8*)self->mField28, self->field_16E, zero, -1, 1);
         }
         self->field_BE += 1;
@@ -926,7 +926,7 @@ void CtrlNpcUpdateMovement(cf::CtrlNpc* self) {
         self->field_B8 -= 1;
         self->field_BA -= 1;
     }
-    self->mField14 = reinterpret_cast<cf::CfObject*>(self->mField28)->CfObject_getMoveFactor();
+    self->mField14 = self->mField28->CfObject_getMoveFactor();
     if (self->field_B8 <= 0) {
         // Retail loads field_DE once and reuses it for both the store and
         // the zero test.
@@ -1042,7 +1042,7 @@ void CtrlNpcRestartMoveTimer(cf::CtrlNpc* self) {
 
     // Minimum progress implied by the character's movement rate.
     f32 scale = *reinterpret_cast<const float*>(reinterpret_cast<cf::CfObject*>(ch)->CfObject_getMoveRateScale());
-    f32 prog = reinterpret_cast<cf::CfObject*>(ch)->CfObject_getMoveFactor();
+    f32 prog = ch->CfObject_getMoveFactor();
     f32 adj = 1000.0f *
               (f32)((f64)(int)self->field_16A * (prog * scale)) /
               3600.0f;
@@ -1169,7 +1169,7 @@ void CtrlNpcRestartMoveTimer(cf::CtrlNpc* self) {
         return;
     }
 
-    f32 p = reinterpret_cast<cf::CfObject*>(ch)->CfObject_getMoveFactor();
+    f32 p = ch->CfObject_getMoveFactor();
     self->field_D8 = p;
     if (p < 0.1f)
         self->field_D8 = 0.1f;
@@ -1237,14 +1237,14 @@ void CtrlNpcAdvanceWaypoint(cf::CtrlNpc* self) {
     if (!(distSq <= threshold) &&
         !((f32)__fabs((f64)(threshold - distSq)) < 0.3f)) {
         // Not arrived yet.
-        f32 prog = reinterpret_cast<cf::CfObject*>(self->mField28)->CfObject_getMoveFactor();
+        f32 prog = self->mField28->CfObject_getMoveFactor();
         self->field_D8 = prog;
         if (self->field_15C - 1 != idx) {
-            f32 f30 = 0.3f * reinterpret_cast<cf::CfObject*>(self->mField28)->CfObject_getMoveFactor();
+            f32 f30 = 0.3f * self->mField28->CfObject_getMoveFactor();
             if (!(f30 >= 0.1f))
                 f30 = 0.1f;
-            if (reinterpret_cast<cf::CfObject*>(self->mField28)->CfObject_getMoveFactor() >= lbl_eu_806666A4) {
-                f30 = 0.09f * reinterpret_cast<cf::CfObject*>(self->mField28)->CfObject_getMoveFactor();
+            if (self->mField28->CfObject_getMoveFactor() >= lbl_eu_806666A4) {
+                f30 = 0.09f * self->mField28->CfObject_getMoveFactor();
                 if (!(f30 >= 0.1f))
                     f30 = 0.1f;
                 speed = 2.0f;
@@ -1253,7 +1253,7 @@ void CtrlNpcAdvanceWaypoint(cf::CtrlNpc* self) {
                 f32 ratio =
                     (speed - (f32)VecMath_SafeSqrtF(distSq)) / speed;
                 f32 newProg = lbl_eu_806666A4 - ratio;
-                f32 prog2 = reinterpret_cast<cf::CfObject*>(self->mField28)->CfObject_getMoveFactor();
+                f32 prog2 = self->mField28->CfObject_getMoveFactor();
                 self->field_D8 = (prog2 - f30) * newProg + f30;
             }
         }

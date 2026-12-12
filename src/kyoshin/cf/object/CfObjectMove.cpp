@@ -13,6 +13,7 @@
 #include "kyoshin/cf/CfTFile.hpp"
 
 #include "kyoshin/cf/CfResObjImpl.hpp"
+#include "kyoshin/cfsys/CfObjectImpl.hpp"
 // no shield needed (CfResObjImpl.hpp decl spelling aligned).
 // Owning-class virtuals for the +0xC4 target (CActParamAnim family: this TU's
 // mTargetC4 is the +0xD0 CActParamAnimGame). The former three declaration
@@ -211,9 +212,9 @@ void cf::CfObjectMove::CfObject_UnkVirtualFunc4() {
             cond = 0;
         }
         if (cond == 0) {
-            ((cf::CfObject*)this->mSubObj38)->CfObject_setPosXYZ();
+            this->mSubObj38->updateState();
         } else if (((this->unk64 & 0x8) != 0 || (this->unk64 & 0x4) != 0) && (g1 & 0x40000) != 0) {
-            ((cf::CfObject*)this->mSubObj38)->CfObject_setPosXYZ();
+            this->mSubObj38->updateState();
         }
         if ((this->unk64 & 0x2) != 0 || (this->unk64 & 0x4) != 0) {
             if (this->mSubObj98 != 0) {

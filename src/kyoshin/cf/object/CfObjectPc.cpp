@@ -167,13 +167,11 @@ void cf::CfObjectPc::CObjectParam_UnkVirtualFunc4() {
     ((CfObjectPcSubFields*)this)->field_0x15E0 = (u32)data2 + 0x3534;
     CtrlObjectParam_RefreshCharEntry(data, 0);
     this->dispatchPlayerBranch();
-    // NOTE: retail re-materializes addi r3, r30, 0x3E9C before EACH of the
-    // three calls below, but MWCC value-numbers the identical receiver
-    // conversions into one callee-saved temp regardless of spelling (see
-    // MWCC_PATTERNS.md 7j negative result). Known unmatchable residual.
-    this->cf::CfObject::CfObject_setMoveValue(lbl_eu_80666B08);
-    this->cf::CfObject::CfObject_setMoveScale(5.0f / lbl_eu_80666B08);
-    this->cf::CfObjectMove::CfObjectMove_recordMoveValue(0.5f * lbl_eu_80666B08);
+    // Plain virtual calls: they dispatch through the CfObjectMove base at
+    // +0x3E9C (retail re-materializes addi r3, r30, 0x3E9C for each).
+    this->CfObject_setMoveValue(lbl_eu_80666B08);
+    this->CfObject_setMoveScale(5.0f / lbl_eu_80666B08);
+    this->CfObjectMove_recordMoveValue(0.5f * lbl_eu_80666B08);
 }
 
 
@@ -379,8 +377,8 @@ void cf::CfObjectPc::CfObject_UnkVirtualFunc4() {
                 if (f->field_0x3F34 != NULL) {
                     f->field_0x3F34->field_0x7A4 |= 0x8000;
                 }
-                this->cf::CfObject::CfObject_refreshSubB0();
-                this->cf::CfObject::CfObject_updateMoveRate();
+                this->CfObject_refreshSubB0();
+                this->CfObject_updateMoveRate();
                 return;
             }
         } else {

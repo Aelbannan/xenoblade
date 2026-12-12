@@ -304,8 +304,8 @@ namespace cf {
         virtual void CfObject_createMoveTarget(int kind);               //0x10C
         virtual void* CfObject_getCurrentTarget();                      //0x110
         virtual void CfObject_forwardNpcAction(int action);             //0x114
-        virtual int CfObject_getNpcActionState();                       //0x118
-        virtual int CfObject_getNpcTargetAction();                      //0x11C
+        virtual int CfObject_getNpcActionState() { return field_6CE; }  //0x118
+        virtual int CfObject_getNpcTargetAction() { return field_6CF; } //0x11C
         virtual void CfObject_setMoveValue(float value);                //0x134
         virtual u32* CfObject_getMoveRateScale();                       //0x138
         virtual void CfObject_setMoveScale(float value);                //0x13C

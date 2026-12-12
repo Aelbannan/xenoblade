@@ -84,7 +84,7 @@ void CfObjectMove_writeTargetField__Q22cf12CfObjectMoveFi(void);
 void CfObject_notifyMemberRemoved__Q22cf8CfObjectFv(void);
 void CfObject_refreshSubB0__Q22cf12CfObjectMoveFv(void);
 void CfObject_setPosXZ__Q22cf13CfObjectModelFff(void);
-void CfObject_setPosXYZ__Q22cf8CfObjectFv(void);
+void CfObject_setPosXYZ__Q22cf8CfObjectFfff(void);
 void CfObject_syncMoveTarget__Q22cf12CfObjectMoveFPCQ22ml5CVec3(void);
 void CfObject_getPosTriple__Q22cf13CfObjectModelFv(void);
 void CfObject_snapMoveTarget__Q22cf12CfObjectMoveFPCQ22ml5CVec3f(void);
@@ -324,7 +324,7 @@ const void* lbl_eu_80534FB8[138] = {
     (const void*)CfObject_setImpl__Q22cf13CfObjectModelFPQ22cf12CfObjectImpl, (const void*)CfObject_isMoveActiveNow__Q22cf12CfObjectMoveFv, (const void*)CfObject_forwardSubObject__Q22cf12CfObjectMoveFv, (const void*)CfObject_notifyMemberRemoved__Q22cf8CfObjectFv,
     (const void*)CfObject_refreshSubB0__Q22cf12CfObjectMoveFv, (const void*)CfObject_queryTargetState__Q22cf12CfObjectMoveFv, (const void*)CfObject_pushRefreshValue__Q22cf12CfObjectMoveFf, (const void*)CfObject_getMoveSpeedRate__Q22cf12CfObjectMoveFv,
     (const void*)CfObject_pushRefreshExtra__Q22cf12CfObjectMoveFf, (const void*)CfObject_readRefreshValue__Q22cf12CfObjectMoveFv, (const void*)CfObject_checkTargetState__Q22cf12CfObjectMoveFv, (const void*)CfObject_setMoveTargetVec__Q22cf12CfObjectMoveFPCQ22ml5CVec3,
-    (const void*)CfObject_setPosXZ__Q22cf13CfObjectModelFff, (const void*)CfObject_setPosXYZ__Q22cf8CfObjectFv, (const void*)CfObject_syncMoveTarget__Q22cf12CfObjectMoveFPCQ22ml5CVec3, (const void*)CfObject_getPosVector__Q22cf12CfObjectMoveFv,
+    (const void*)CfObject_setPosXZ__Q22cf13CfObjectModelFff, (const void*)CfObject_setPosXYZ__Q22cf8CfObjectFfff, (const void*)CfObject_syncMoveTarget__Q22cf12CfObjectMoveFPCQ22ml5CVec3, (const void*)CfObject_getPosVector__Q22cf12CfObjectMoveFv,
     (const void*)CfObject_getPosTriple__Q22cf13CfObjectModelFv, (const void*)CfObject_snapMoveTarget__Q22cf12CfObjectMoveFPCQ22ml5CVec3f, (const void*)CfObject_applyMoveOffset__Q22cf12CfObjectMoveFPCQ22ml5CVec3f, (const void*)CfObject_setRotVec__Q22cf12CfObjectMoveFPCQ22ml5CVec3,
     (const void*)CfObject_getField48__Q22cf13CfObjectModelFv, (const void*)CfObject_setMoveHeadAngle__Q22cf12CfObjectMoveFf, (const void*)CfObject_setMoveYaw__Q22cf12CfObjectMoveFf, (const void*)CfObject_getMoveHeadAngle__Q22cf13CfObjectModelFv,
     (const void*)CfObject_syncMoveHead__Q22cf12CfObjectMoveFf, (const void*)CfObject_applyMoveYaw__Q22cf12CfObjectMoveFf, (const void*)CfObject_getScaledAngle__Q22cf13CfObjectModelFv, (const void*)CfObject_setObjScale__Q22cf13CfObjectModelFf,

@@ -115,7 +115,7 @@ void cf::CtrlMoveEne::startStateMachine() {
 // Dispatches the +0x12C move hook when the movement sub-object's +0x8C slot
 // reports a nonzero rate, the +0x12C hook is set, and CtrlMoveEne_CheckKeepMoving accepts.
 extern "C" void CtrlMoveEne_DispatchMoveHook(cf::CtrlMoveEne* self) {
-    if (self->mpDataPtr->mPosObj->CfObject_getMoveSpeedRate() != 0.0f) {
+    if (static_cast<cf::CfObjectMove*>(self->mpDataPtr->mPosObj)->CfObject_getMoveSpeedRate() != 0.0f) {
         moveBaseSyncVel((cf::CtrlMoveBase*)self);
         CtrlMoveEne_TickMoveControl(self);
         if (__ptmf_test(&self->mMoveHook) != 0) {
@@ -338,7 +338,7 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
                 f60->field_4EC |= 4;
             }
             // Heading / pursuit gates.
-            f32 f29 = reinterpret_cast<cf::CfObject*>(&obj->mSub2)->CfObject_getMoveSpeedRate();
+            f32 f29 = reinterpret_cast<cf::CfObjectMove*>(&obj->mSub2)->CfObject_getMoveSpeedRate();
             f32 f31 = Scn_GetFrameDelta(gmScene) * f29;
             int resetTimer = 0;
             if (actorStateOk != 0) {
@@ -431,7 +431,7 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
             u8 b1aa = bm->field_1AA;
             if (1 <= b1aa && b1aa <= 0x18) return;
             // Battle-state / damage gate.
-            f32 f29b = reinterpret_cast<cf::CfObject*>(&obj->mSub2)->CfObject_getMoveSpeedRate();
+            f32 f29b = reinterpret_cast<cf::CfObjectMove*>(&obj->mSub2)->CfObject_getMoveSpeedRate();
             f32 f28 = Scn_GetFrameDelta(gmScene) * f29b;
             if (f28 == 0.0f) {
                 f28 = 1.0f;
@@ -1515,7 +1515,7 @@ int CtrlMoveEne_CheckKeepMoving(cf::CtrlMoveEne* self) {
                 setSnapFlags(f60, 1, 0, view->mVec144.y);
             }
         }
-        f32 f31 = reinterpret_cast<cf::CfObject*>(&obj->mSub)->CfObject_getMoveSpeedRate();
+        f32 f31 = reinterpret_cast<cf::CfObjectMove*>(&obj->mSub)->CfObject_getMoveSpeedRate();
         view->field_0x168 =
             Scn_GetFrameDelta(gmScene) * f31 + view->field_0x168;
         if (view->field_0x168 >= 150.0f) {
@@ -2127,7 +2127,7 @@ check:
 void cf::CtrlMoveEne::UpdatePursuit() {
     cf::CFunc8008FE8CSub* sub = (cf::CFunc8008FE8CSub*)this->mpDataPtr->mPosObj;
     if (sub->field_C4 != 0) {
-    if (((cf::CfObject*)sub)->CfObject_checkTargetState() != 0) {
+    if (((cf::CfObjectMove*)sub)->CfObject_checkTargetState() != 0) {
     if ((*(u32*)&this->field_0x4C & 4u) != 0) {
         // Re-dispatch request: run the state record and rescale its timer.
         *(u32*)&this->field_0x4C = (*(u32*)&this->field_0x4C & ~4u) | 8;
@@ -2288,7 +2288,7 @@ void cf::CtrlMoveEne::UpdateFleeWander() {
     cf::CfObjectMove* sub =
         static_cast<cf::CfObjectMove*>(this->mpDataPtr->mPosObj);
     if (sub->mTarget[0] != 0) {
-    if (((cf::CfObject*)sub)->CfObject_checkTargetState() != 0) {
+    if (sub->CfObject_checkTargetState() != 0) {
     if ((this->field_0x17C & 0x20u) == 0) {
         // Wander: refresh the movement-rate divisor, then either pick a
         // random direction (when the +0x5C-scaled probe succeeds) or idle.

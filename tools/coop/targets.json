@@ -85923,7 +85923,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "cf::CfObjectMove::CfObjectMove_queryNpcAdvance()",
-      "symbol": "CfObjectMove_queryNpcAdvance__Q22cf12CfObjectMoveFv",
+      "symbol": "CfObjectMove_queryNpcAdvance__Q22cf12CfObjectMoveCFv",
       "address": "0x800BEC0C",
       "size": "0x38",
       "unit": "kyoshin/cf/object/CfObjectMove",

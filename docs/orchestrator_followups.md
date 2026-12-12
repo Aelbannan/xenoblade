@@ -1939,3 +1939,14 @@ the collision region (`mField63C/640/644`), and `CamEvtCalcAimPoint` takes `cf::
   across TUs whose call shapes (e.g. CMenuArtsSet's one-arg `CItem_kindPtr(8)`) are load-bearing.
 - JP keeps its `CMakeCrystalWin_hierarchy` base-list name (same precedent as CPartyStateWin).
 - Still open: `mkCrystalBuildWin` (stub, pre-existing ✗); extab size 0x15C vs 0x184 (BuildWin record).
+
+## FVT-MOVE (2026-12-12) — cf::CfObjectMove real class
+
+- Hand 138-entry vtable + ~120 premangled decls + both hand vptr stores removed; all 55 overrides and
+  the 0x1C8–0x220 new virtuals are real `virtual` members in retail slot order; MWCC now emits
+  `__vt__Q22cf12CfObjectMove` byte-identical (.data +552). premangled 275→4, mangled_c 139→5.
+- Slot 0x1E8 `CfObject_queryNpcAdvance` is a `const` member (retail scheduling only matches const).
+- Open: real members at +0xD0 (CActParamAnimGame) and +0x60C (unnamed coli node shared with
+  CfGimmickLock) — retail extab has member-destroy actions there; needs +0xC4 split out of
+  `mTarget[3]` (213 uses). `CfObject_isMoveActiveNow` (0x74) stays premangled until CfResObjImpl
+  slot 0x14 (returns int) is a real class.

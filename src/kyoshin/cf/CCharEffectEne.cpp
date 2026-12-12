@@ -38,7 +38,7 @@ struct CCharEffectEne {
     u8 pad_000[0x26C];
     u16 mFlags;
     u8 pad_26E[0x2E];
-    cf::CfObjectMove* mManager; // +0x29C: CfObjectMove sub-object (vtable lbl_eu_80529690); +0x220 = CfObjectMove_loadResourceById
+    cf::CfObjectMove* mManager; // +0x29C: CfObjectMove sub-object (vtable __vt__Q22cf12CfObjectMove); +0x220 = CfObjectMove_loadResourceById
 };
 
 cf::CCharEffectEne::CCharEffectEne() {

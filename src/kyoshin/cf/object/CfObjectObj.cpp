@@ -53,10 +53,9 @@ int cf::CfObjectObj::setup(u32 arg4, u32 arg5) {
     // 0x17c then 0x178 virtual init calls on the model.
     CfObjectModel_releaseModelList();
     CfObjectModel_releaseModelSub();
-    // Clear helper-id / dispatch flags (0x90, 0x94 live in locked base padding).
-    cf::CfObjectMove90View* flags90 = (cf::CfObjectMove90View*)this;
-    flags90->field_90 = 0;
-    flags90->field_94 = 0;
+    // Clear the resource handle / object type pair.
+    field_0x90 = 0;
+    field_0x94 = 0;
     // vtable+0x144 helper dispatch (CfObject_setAnimSlotEntry, retail
     // 2-arg slot); genuine virtual dispatch reproduces the r12
     // double-load with args-then-dispatch ordering.

@@ -10,7 +10,6 @@
 namespace cf {
 class CtrlNpc;
 class CActParamAnimGame;
-struct CfObjectMoveTargetC4;
 class CfObjectMove;
 }
 
@@ -19,11 +18,6 @@ struct CVec3;
 }
 
 #include "monolib/scn/CScn.hpp"  // canonical scene type
-
-// Base +0x9C implementation (defined in CfObjectModel.cpp as a forced-name
-// free function: the retail symbol is Fv but the body reads r4 as a position
-// vector). Plain global so the call-site reloc references the retail name
-// (CfObjectMove::CfObject_setMoveTargetVec forwards its hidden r4 through).
 
 // Cross-TU dispatch targets for the CfObjectMove mTarget6C0 wrappers (defined
 // in kyoshin/cf/CtrlNpc.cpp, retail CtrlNpcInitMoveWindow family). extern "C" keeps
@@ -46,9 +40,6 @@ extern "C" void ColiNodeInit(void* region);
 extern "C" void ColiListAppend(void* manager, void* region);
 extern "C" void Coli_ListRemoveNode(void* manager, void* region);
 #include "monolib/coli/code_804B2FF0.hpp"
-// CfObjectMove vtable (data TU; the destructor stores it explicitly, same
-// scheme as CfGimmickLock.hpp's lbl_eu_80535900).
-extern void* lbl_eu_80529690[];
 // Destructor-chain imports (defined in the region library, in
 // kyoshin/cf/CActParamAnimGame.cpp and in CfObjectModel.cpp). extern "C"
 // keeps the bl relocs at the unmangled retail names (same scheme as
@@ -93,14 +84,6 @@ u32 CfRes_getAllocHandle();
 // as extern "C"). Retail CfObject_UnkVirtualFunc27 / UnkVirtualFunc29 call it
 // with the +0xC4 target; C linkage keeps the retail unmangled name.
 extern "C" void setTurnAngle(void* target, f32 value);
-// Base +0xB4 forced-name implementation (defined in CfObjectModel.cpp as the
-// CfObject member; the retail symbol is Fv but the body reads r4 as a
-// position vector). extern "C" keeps the call-site reloc at the unmangled
-// retail name (CfObject_UnkVirtualFunc26 forwards its hidden r4 through).
-extern "C" void CfObject_snapMoveTarget__Q22cf8CfObjectFPCQ22ml5CVec3f(cf::CfObject* self, const ml::CVec3* vec);
-// Base +0x17C forced-name stub (retail symbol UnkVirtualFunc2; Model also
-// exposes it as releaseModelList). Move's override body calls this Fv so the
-// call-site reloc keeps the Unk retail name.
 // Region-library helpers (retail unmangled names, defined outside this unit):
 // ColiNodeReleaseBuffer is the +0x60C region sub-object release called from
 // CfObjectModel_UnkVirtualFunc1 (CfObjectMove); CfModel_SyncVisFlag forwards a
@@ -260,32 +243,6 @@ extern "C" void setAnimOwner(void* self, void* value);// Battle-status setter (r
 // body only consumes r3-r6). Declared here so the CfObjectMove.cpp
 // definition inherits C linkage without a local extern "C".
 extern "C" void CfObjectMove_setAnimModeArgs(u8* obj, int a, int b, int c, int d);
-// Base +0x9C / +0x64 forced-name implementations (defined in
-// CfObjectModel.cpp as plain globals). extern "C" keeps the call-site
-// relocs at the unmangled retail names (a plain C++ declaration makes MWCC
-// append a __FP<params> mangling at the call site).
-
-// plain global). extern "C" keeps the call-site reloc at the unmangled
-// retail name (a plain C++ declaration inside namespace cf makes MWCC
-// append a __2cfF<params> mangling at the call site).
-
-// plain global taking the hidden float arg).
-
-// Call-site aliases onto already-real virtual names: the Model/Object base
-// impls keep their UnkVirtual Fv linker symbols (hand-built vtables), but
-// Move call sites spell the recovered slot names. Same arity; MWCC inlines.
-inline void CfObjectModel_syncMoveTarget(cf::CfObjectModel* self, const ml::CVec3* vec) {
-    self->cf::CfObjectModel::CfObject_syncMoveTarget(vec);
-}
-inline void CfObject_snapMoveTargetBase(cf::CfObject* self, const ml::CVec3* vec) {
-    CfObject_snapMoveTarget__Q22cf8CfObjectFPCQ22ml5CVec3f(self, vec);
-}
-inline void CfObjectModel_setPointEnabled(cf::CfObjectModel* self, int flag) {
-    self->cf::CfObjectModel::setPointEnabled(flag);
-}
-inline void CfObjectModel_syncModelRate(cf::CfObjectModel* self, float value) {
-    self->cf::CfObjectModel::CfObject_syncModelRate(value);
-}
 
 namespace cf {
     // Byte view of CfObjectMove::mFlags6C9 as bitfields (MWCC lays out the
@@ -301,51 +258,98 @@ namespace cf {
         u8 b0 : 1;     // word bit 31
     };
     //min size: 0x71c
-    // The retail vtable lives in a data TU (lbl_eu_80529690); the
-    // compiler-generated __vt__Q22cf12CfObjectMove reloc name would drift,
-    // so novtable suppresses the implicit vptr store and the ctor/dtor
-    // assign the retail label explicitly (same scheme as COccCulling /
-    // CfGimmickLock).
-    class __declspec(novtable) CfObjectMove : public CfObjectModel {
+    // Key function: the out-of-line virtual destructor, so this TU owns
+    // __vt__Q22cf12CfObjectMove.
+    class CfObjectMove : public CfObjectModel {
     public:
         CfObjectMove();
-        //vtable 1 (CfObject)
-        virtual ~CfObjectMove();
-        void* CObjectParam_getParamPtr(); // CObjectParam 0x40 override
-        //vtable 1 (CfObjectMove)
+        virtual ~CfObjectMove();                                        //0x54
+
+        // CObjectParam / CfObject / CfObjectModel overrides (slot order).
+        virtual void* CObjectParam_getParamPtr();                       //0x40
+        virtual void CfObject_UnkVirtualFunc4();                        //0x60
+        virtual void CfObject_updateMoveRate();                         //0x64
+        virtual void CfObject_releaseMoveTargets();                     //0x68
+        virtual void CfObject_UnkVirtualFunc7();                        //0x6C
+        // Body is the extern "C" CfObject_isMoveActiveNow__Q22cf12CfObjectMoveFv
+        // in CfObjectMove.cpp: retail tail-calls the +0xB0 impl's int query,
+        // which a bool member cannot reproduce without a conversion.
+        virtual bool CfObject_isMoveActiveNow();                        //0x74
+        virtual void CfObject_forwardSubObject();                       //0x78
+        virtual void CfObject_refreshSubB0();                           //0x80
+        virtual int CfObject_queryTargetState();                        //0x84
+        virtual void CfObject_pushRefreshValue(float value);            //0x88
+        virtual float CfObject_getMoveSpeedRate();                      //0x8C
+        virtual void CfObject_pushRefreshExtra(float value);            //0x90
+        virtual float CfObject_readRefreshValue();                      //0x94
+        virtual int CfObject_checkTargetState();                        //0x98
+        virtual void CfObject_setMoveTargetVec(const ml::CVec3* vec);   //0x9C
+        virtual void CfObject_syncMoveTarget(const ml::CVec3* vec);     //0xA8
+        virtual ml::CVec3* CfObject_getPosVector();                     //0xAC
+        virtual void CfObject_snapMoveTarget(const ml::CVec3* pos, float scale); //0xB4
+        virtual void CfObject_applyMoveOffset(const ml::CVec3* vec, float amount); //0xB8
+        virtual void CfObject_setRotVec(const ml::CVec3* vec);          //0xBC
+        virtual void CfObject_setMoveHeadAngle(float value);            //0xC4
+        virtual void CfObject_setMoveYaw(float value);                  //0xC8
+        virtual void CfObject_syncMoveHead(float deg);                  //0xD0
+        virtual void CfObject_applyMoveYaw(float deg);                  //0xD4
+        virtual int CfObject_resetAnimSlots(u32 arg);                   //0xE4
+        virtual int CfObject_clearAnimEntry(u32 arg);                   //0xE8
+        virtual int CfObject_armAnimSlot0(u32 id, u32 tag);             //0xEC
+        virtual int CfObject_armAnimSlot0N(u32 id, u32 nameIdx);        //0xF0
+        virtual int CfObject_armAnimSlot1(u32 id, u32 tag);             //0xF8
+        virtual int CfObject_armAnimSlot1N(u32 id, u32 nameIdx);        //0xFC
+        virtual void CfObject_rearmAnimSlot(u32 value, u32 index);      //0x104
+        virtual void CfObject_setMoveTargetPtr(void* arg);              //0x108
+        virtual void CfObject_createMoveTarget(int kind);               //0x10C
+        virtual void* CfObject_getCurrentTarget();                      //0x110
+        virtual void CfObject_forwardNpcAction(int action);             //0x114
+        virtual int CfObject_getNpcActionState();                       //0x118
+        virtual int CfObject_getNpcTargetAction();                      //0x11C
+        virtual void CfObject_setMoveValue(float value);                //0x134
+        virtual u32* CfObject_getMoveRateScale();                       //0x138
+        virtual void CfObject_setMoveScale(float value);                //0x13C
+        virtual float CfObject_getMoveFactor();                         //0x140
+        virtual void CfObject_setAnimSlotEntry(u32 a, u32 b);           //0x144
+        virtual u32 CfObject_getSlotBits(u32 idx);                      //0x148
+        virtual void CfObject_setMoveBusyState(int flag);               //0x150
+        virtual void CfObject_setMoveReadyFlag(int flag);               //0x154
+        virtual void setPointEnabled(int flag);                         //0x158
+        virtual void CfObject_syncModelRate(float value);               //0x168
+        virtual void CfObjectModel_releaseModelSub();                   //0x178
+        virtual void CfObjectModel_releaseModelList();                  //0x17C
+        virtual void* CfObjectModel_getAnimState();                     //0x184
+        virtual u32 CfObjectModel_getAnimFlags();                       //0x188
+        virtual void* CfObjectModel_checkTargetNode(void* arg);         //0x18C
+        virtual void CfObjectModel_detachEffectSlot(void* arg);         //0x1BC
+        virtual void CfObjectModel_setModelVisible(int flag);           //0x1C0
+
+        // New CfObjectMove virtuals (0x1C8..0x220).
         virtual void CfObjectMove_dropMoveRequest();  //0x1C8
         virtual void CfObjectMove_detachModelList();  //0x1CC
         virtual void CfObjectMove_releaseSlotById(int arg);  //0x1D0
         virtual void CfObjectMove_recordMoveValue(float value);  //0x1D4
         virtual void* CfObjectMove_getMovementRate();  //0x1D8
-        // Base body is emitted in CtrlNpc.cpp (retail 0x800942FC).
         virtual void CfObjectMove_setTargetC4Arg(u32 arg);  //0x1DC
         // Retail ocUnit call sites leave args live into these bctrs (walkR
         // f1, CED0 mullw r4, CF48 stack vec r4, D060 r4-r7/f1, D570 r4,
         // D5DC r4-r6); the impls ignore them (CtrlNpc tails / direct
-        // stores). Decls carry the retail arity; impls stay Fv-named free
-        // functions with hidden args (recordMoveValue precedent).
+        // stores).
         virtual void CfObjectMove_refreshNpcState(int modeA, int modeB, int count, const ml::CVec3* start, double angle);  //0x1E0
         // Retail ocUnit moveTo leaves r4/f1/r5 live into this bctr (vec,
         // frames*secPerFrame step, booleanized flag, angle as float); forwarded
         // unchanged to CtrlNpcSetupAction on the movement target.
         virtual void CfObjectMove_updateNpcTarget(const ml::CVec3* vec, float step, int flag, float angle);  //0x1E4
-        virtual int CfObjectMove_queryNpcAdvance();   //0x1E8 (retail returns int: 1 or the CtrlNpc action-advance query)
-        // Wave-61: Unk primary flipped. Fv body
-        // CfObjectMove_setNpcMoveRange__Q22cf12CfObjectMoveFf keeps Unk name.
+        virtual int CfObjectMove_queryNpcAdvance() const;  //0x1E8 (1, or the CtrlNpc action-advance query)
         virtual void CfObjectMove_setNpcMoveRange(float value); //0x1EC
-        // Wave-61 Unk aliases (non-virtual, inline): legacy Unk spellings for
-        // the three Move slots renamed above. Same arity; MWCC inlines each
-        // into the identical virtual dispatch.
-        void CfObjectMove_UnkVirtualFunc10(float value) { CfObjectMove_setNpcMoveRange(value); } //0x1EC
+        // Legacy Unk spelling (non-virtual inline alias): same-arity forwarder.
         void CfObjectMove_UnkVirtualFunc6(u32 arg) { CfObjectMove_setTargetC4Arg(arg); } //0x1DC
         virtual void CfObjectMove_writeTargetField(int value); //0x1F0
         virtual void CfObjectMove_advanceNpcTarget(const ml::CVec3* vec); //0x1F4
         virtual void CfObjectMove_commandNpcTarget(int arg); //0x1F8
         virtual void CfObjectMove_restartNpcTarget(int a, int b, int c); //0x1FC
         // Base body (returns 0) is emitted in code_800B06A4.cpp (retail 0x800B5400).
-        virtual int CfObjectMove_hasActorScale(); //0x200 (retail returns int: tested != 0 in syncReloadObjectNameScale)
-        int CfObjectMove_UnkVirtualFunc15() { return CfObjectMove_hasActorScale(); } //0x200
+        virtual int CfObjectMove_hasActorScale(); //0x200 (tested != 0 in syncReloadObjectNameScale)
         virtual void CfObjectMove_attachEffectSlot(int a, u32 b, int c, u16 d, u8 e); //0x204
         virtual void CfObjectMove_setEffectSlotBit(u32 arg); //0x208
         virtual void CfObjectMove_transferSlotBits(u32 flag); //0x20C
@@ -353,7 +357,7 @@ namespace cf {
         virtual void CfObjectMove_signalEffectSlot(u32 arg); //0x214
         virtual void CfObjectMove_flushEffectSlots(); //0x218
         virtual void CfObjectMove_setAllEffectBits(); //0x21C
-        virtual void* CfObjectMove_loadResourceById(u32 id); //0x220: retail 0x800BF1C4 takes id in r4, returns loader result (0 when mField6DC/mField6E0 NULL); forced-name impl CfObjectMove_loadResourceById__Q22cf12CfObjectMoveFUl
+        virtual void* CfObjectMove_loadResourceById(u32 id); //0x220 (loader result; 0 when mField6DC/mField6E0 NULL)
 
         //0x0: vtable
         //0x0-C3: CfObjectModel (mFieldC0 at +0xC0)
@@ -402,202 +406,7 @@ namespace cf {
         u8 _714;                 // 0x714
         u8 unk715[3];            // 0x715-0x717
         float mField718;         // 0x718-0x71B (ctor stores lbl_eu_80666A88)
-    // Wave-63: Fv bodies keep Unk linker names (lbl_eu_80529690). Do NOT
-    // redeclare base behavior aliases (releaseModelSub/setModelVisible/...)
-    // as Move members - that hides the base inline and breaks UVF6. Do NOT
-    // declare C++ members whose mangled names collide with the Unk Fv bodies.
-    // Wave-62: Unk primaries flipped on CfObject; Fv bodies keep Unk names.
-    void CfObject_updateMoveRate();
-    void CfObject_releaseMoveTargets();
-    // Wave-61: CfObjectModel_UnkVirtualFunc2 override folded onto base
-    // CfObjectModel_releaseModelList (+0x17C). Body remains the Fv free
-    // function CfObjectModel_releaseModelList__Q22cf12CfObjectMoveFv.
-    void CfObject_setMoveTargetPtr(void* arg);
-    void CfObject_setMoveBusyState(int flag);
-    ml::CVec3* CfObject_getPosVector();
-    void CfObject_setRotVec(const ml::CVec3* vec);
-    void CfObject_setMoveYaw(float value);
-    // Unk* below are non-colliding aliases onto base behavior names (base
-    // still owns the Unk virtual / Fv linker symbol for these slots).
-    int CfObject_queryTargetState();
-    void CfObject_pushRefreshValue(float value);
-    float CfObject_getMoveSpeedRate();
-    bool CfObject_isMoveActiveNow();
-    void CfObject_setAnimSlotEntry(u32 a, u32 b);
-    void CfObject_refreshSubB0();
-    // CfObject / CfObjectModel slot overrides (retail CfObjectMove symbols in
-    // the CfObjectMove-derived vtables).
-    void CfObject_forwardSubObject();                       //0x78
-    void CfObject_pushRefreshExtra(float value);           //0x90
-    float CfObject_readRefreshValue();                      //0x94
-    int CfObject_checkTargetState();                        //0x98
-    void CfObject_setMoveTargetVec(const ml::CVec3* vec);   //0x9C
-    void CfObject_syncMoveTarget(const ml::CVec3* vec);     //0xA8
-    void CfObject_snapMoveTarget(const ml::CVec3* pos, float scale); //0xB4
-    void CfObject_applyMoveOffset(const ml::CVec3* vec, float amount); //0xB8
-    void CfObject_syncMoveHead(float deg);                  //0xD0
-    void CfObject_applyMoveYaw(float deg);                  //0xD4
-    int CfObject_resetAnimSlots(u32 arg);                 //0xE4
-    int CfObject_clearAnimEntry(u32 arg);                 //0xE8
-    int CfObject_armAnimSlot0(u32 id, u32 tag);             //0xEC
-    int CfObject_armAnimSlot0N(u32 id, u32 nameIdx);        //0xF0
-    int CfObject_armAnimSlot1(u32 id, u32 tag);             //0xF8
-    int CfObject_armAnimSlot1N(u32 id, u32 nameIdx);        //0xFC
-    void CfObject_rearmAnimSlot(u32 value, u32 index);      //0x104
-    void CfObject_createMoveTarget(int kind);               //0x10C
-    void* CfObject_getCurrentTarget();                      //0x110
-    void CfObject_forwardNpcAction(int action);             //0x114
-    int CfObject_getNpcActionState();                       //0x118
-    int CfObject_getNpcTargetAction();                      //0x11C
-    void CfObject_setMoveValue(float value);            //0x134 (base override)
-    u32* CfObject_getMoveRateScale();                       //0x138
-    void CfObject_setMoveScale(float value);            //0x13C
-    float CfObject_getMoveFactor();                      //0x140
-    u32 CfObject_getSlotBits(u32 idx);                 //0x148
-    void CfObject_setMoveReadyFlag(int flag);               //0x154
-    void CfObject_syncModelRate(float value);               //0x168
-    void CfObjectModel_releaseModelSub();                   //0x178
-    void CfObjectModel_releaseModelList();                  //0x17C
-    void* CfObjectModel_getAnimState();                     //0x184
-    u32 CfObjectModel_getAnimFlags();                       //0x188
-    void* CfObjectModel_checkTargetNode(void* arg);         //0x18C
-    void CfObjectModel_detachEffectSlot(void* arg);         //0x1BC
-    void CfObjectModel_setModelVisible(int flag);           //0x1C0
-    // Pure-virtual completions for CfObject base (W63 Model dropped these
-    // as "vestigial"; Pc View embeds need Move non-abstract). Bodies are the
-    // existing Fv free functions with matching mangled names.
-    void CfObject_UnkVirtualFunc4(); //0x60
-    void CfObject_UnkVirtualFunc7(); //0x6C
-    void setPointEnabled(int flag); //0x158 override (base renamed; keeps CfObjectMove non-abstract)
-    void CfObject_setMoveHeadAngle(float value);
-    void setMoveSpeed(float value);
-    void resetMoveSpeed();
-    void updatePos();
-    void* getUnk54();
-    int getSubState();
-    void freeSub();
-    void setSubFieldC(unsigned short val);
-    int getSubFieldA();
-    void setSubFieldA(unsigned short val);
-    int getSubFieldE();
-    void setSubFieldE(unsigned short val);
-    int isActive();
-    void setBit6c9(unsigned long bit);
-    cf::CfObjectMove* testFlag8();
     };
-    // vtable proxy for calling cf-chain vtable slot +0xC8 as a float-taking
-    // virtual (retail CfObject_applyMoveYaw tail-calls it with a scaled
-    // value; the base header declares the slot void). Extends the +0xB4
-    // proxy; dummy slots pin the offset.
-    // Layout of the object behind CfObjectMove::mTargetC4 (fields written by
-    // CfObject_UnkVirtualFunc4 / 14 / 57 and read by 15 / 17).
-    struct CfObjectMoveTargetC4 {
-        u8 _pad000[0x388];      // 0x00-0x387
-        float field_388;        // 0x388 (CfObject_pushRefreshValue write / 15 read)
-        float field_38C;        // 0x38C (CfObject_readRefreshValue read / 16 write)
-        u8 _pad390[0x3A8 - 0x390];  // 0x390-0x3A7
-        float field_3A8;        // 0x3A8 (CfObject_getPosVector returns &field_3A8)
-        float field_3AC;        // 0x3AC (CfObjectMove_refreshPosition position copy)
-        float field_3B0;        // 0x3B0 (CfObjectMove_refreshPosition position copy)
-        u8 _pad3B4[0x430 - 0x3B4];  // 0x3B4-0x42F
-        float field_430;        // 0x430 (CfObject_setMoveValue)
-        float field_434;        // 0x434 (CfObject_UnkVirtualFunc4)
-        float field_438;        // 0x438 (CfObject_setMoveValue)
-        float field_43C;        // 0x43C (CfObject_setMoveValue)
-        u8 _pad440[0x444 - 0x440];  // 0x440-0x443
-        float field_444;        // 0x444 (CfObjectMove_refreshPosition writes to mField4C)
-    };
-    // View of the CtrlNpc movement-target fields CfObject_forwardNpcAction
-    // reads (the +0xC0 action-id word). CtrlNpc.hpp is not included here:
-    // its CfObjectMove_setAnimModeArgs 5-arg declaration conflicts with the 4-arg form
-    // this unit needs, so a local view is used (same scheme as
-    // CfObjectMoveTargetC4).
-    // CfObject_queryTargetState now calls CActParamAnim's real slot.
-
-    // explicit int arg: retail CfObjectMove_setMoveModeField forwards a 4-bit flag extracted
-    // from mFlags6C9 (the base CfObjectModelSub98vt proxy declares the slot
-    // no-arg). Dummy slots pin the offset.
-    // vtable proxy for calling the CfObjectMove slot +0x108
-    // (CfObject_setMoveTargetPtr) with an explicit pointer arg (retail
-    // CfObject_createMoveTarget dispatches the newly constructed target
-    // through it; the base header declares the slot Fv). Dummy slots pin
-    // the offset (same scheme as CfObjectMoveC4vt80).
-    // vtable proxy for calling the CfObjectMove slot +0x208 as an int-taking
-    // virtual (retail CfObjectMove_setAllEffectBits loops a counter through
-    // it; the base header declares the slot Fv). Inherits CfObjectModel so
-    // the new virtuals land in the CfObjectMove vtable range; the dummy slots
-    // pin 0x1C8..0x204 and m208 lands at +0x208.
-    // vtable proxy for calling a CfObjectMove vtable slot +0x144 with two
-    // explicit args (retail CfObject_UnkVirtualFunc39/42 dispatch the bdat
-    // result through it; the base header declares CfObject_setAnimSlotEntry
-    // no-arg). Extends the cf-chain sub-object proxy (CObjectParam root,
-    // last slot +0xA8); dummy slots pin +0xAC..+0x140.
-    // View of the CfObjectModel field_0x90 area: retail
-    // CfObject_clearAnimEntry clears the +0x94 word. Cast on `self` with
-    // the full offset pad, so field_94 lands at 0x94 (same scheme as
-    // CfObjectMoveC4Flags).
-    struct CfObjectMove90View {
-        u8 _pad90[0x90];     // 0x00-0x8F
-        u32 field_90;        // 0x90-0x93
-        u32 field_94;        // 0x94-0x97
-    };
-    // View of the CfObjectMove +0xA4/+0xA8/+0xAC floats (inside
-    // CfObjectModel's opaque 0xA4-0xAF pad): CfObjectMove_updateSpeedA8 reads/writes
-    // field_A8 as a movement speed; CfObjectMove_tickSpeed and
-    // CfObject_updateMoveRate use all three as approach-rate terms.
-    // Layout of the +0xC8/+0xCC target objects CfObjectMove_ensureAnimTargets constructs and
-    // initializes (CActParamAnimGame(CActParamAnimGameLink*) ctor): +0x4/+0x34 receive the +0x38
-    // sub-object pointer, +0x378 the slot index, +0x4F4 the owner.
-    // Base pad that places the vptr at object+0x10 (retail double-hop reads
-    // the vtable via lwz r12, 0x10(r3); same scheme as the file-scope
-    // ObjReal view in CfObjectMove.cpp).
-    // vtable proxy for the +0xB0 sub-object's slot +0x4C with an explicit
-    // arg (retail CfObject_clearAnimEntry forwards its hidden r4; the
-    // file-scope ObjReal view declares the slot no-arg, so this typed slot
-    // is a separate class). Dummy slots pin the offset.
-    // vtable proxy for the +0xB0 sub-object's slot +0x3C with two explicit
-    // args (retail CfObject_UnkVirtualFunc39/42 forward the bdat result and
-    // a 0/1 flag; the file-scope ObjReal view declares the slot no-arg).
-    // Dummy slots pin the offset (same scheme as CfObjectMoveSubB0Real4C).
-    // View of the CfObjectMove flags word at +0x68 (CfObject_updateMoveRate
-    // clears bits through this separate view type so MWCC's alias analysis
-    // treats the clamp-path clear as a fresh read - retail reloads mFlags68
-    // (lwz r0,0x68) at each clamp-path clear).
-    // vtable proxy for the +0x98 sub-object's slot +0x48 with an explicit
-    // float arg (retail CfObjectMove_tickSpeed forwards the movement value to the
-    // slot; the CObjectParam base header declares it no-arg). Dummy slots
-    // pin the offset (same scheme as CfObjectMoveSub98vt64).
-    // vtable proxy for the +0x98 sub-object's slot +0x50 with an explicit
-    // int arg (retail CfObjectMove_setModelDisplayFlag forwards its flag to the slot; the
-    // CObjectParam base header declares it no-arg). Dummy slots pin the
-    // offset (same scheme as CfObjectMoveSub98vt64).
-    // vtable proxy for the +0x98 sub-object's slots +0xC4/+0xC8 (the sub's
-    // retail vtable is the CModelDisp family layout): CfObject_UnkVirtualFunc45
-    // stops the slot's animation model (mC8, one arg) then re-arms it with
-    // the name and a 0 flag (mC4). Extends CfObjectModelSub98vt (pins +0x54
-    // .. +0xA8); dummy slots pin +0xAC..+0xC0.
-    // vtable view of the CfObject-family sub-object at CfObjectModel+0x38
-    // (mSubObj38): slots 0x8 (release-with-delete-flag), 0x2C (attach parent),
-    // 0xA0 (activate) and 0xAC (release) are called by
-    // CfObject_UnkVirtualFunc6 / CfObject_notifyEventDone. Dummy slots pin
-    // the offsets (MWCC puts the Nth declared virtual at (N+1)*4).
-    // vtable proxy for the mSubObj38 object's slot +0xE4 (an int-returning
-    // query): retail CfObjectMove_flushEffectSlots calls it, tests the
-    // result, then re-calls it. CfObject +0xAC getPosVector; former Sub38 pad deleted
-    // slots pin the range up to +0xE4.
-    // View of the +0xD0 CActParamAnimGame sub-object fields CfObjectMove_initAnimTarget
-    // touches: owner at +0x4E8, flag word at +0x4EC, speeds at +0x504/+0x50C,
-    // and the u16 at +0x530.
-    // View of the +0x6C0 movement-target object's float fields CfObjectMove_resetMoveTarget
-    // reads/writes (+0xC angle, +0x14 speed).
-    // View of the +0xC4 target's flag word (CfObject_UnkVirtualFunc27 ORs in
-    // the 0x20 bit when the incoming position moved on Z only).
-    struct CfObjectMoveC4FlagsView {
-        u8 _pad[0xC];           // 0x00-0x0B
-        u32 flags;              // 0x0C
-    };
-    // View of the +0x6B4 word inside the +0x60C region (CfObjectMove_testMoveProximity toggles
-    // bit 12 around the ColiCheckMoveRadius call).
     // View of the scene object Scn_FindCamItem returns: its +0x10C position
     // vector is read by CfObjectMove_testMoveProximity (the ColiCheckMoveRadius target).
     struct CfResScene10C {
@@ -606,25 +415,10 @@ namespace cf {
         float y;                // 0x110
         float z;                // 0x114
     };
-    // View of the CfObjectModel +0xB4/+0xB8 words (CfObject_UnkVirtualFunc4
-    // forwards them to the vtable +0x1AC slot; CfObjectModel declares the
-    // range as opaque padding).
-    // View of the CfObjectModel +0x94/+0x9C words (CfObjectMove_initAnimTarget forwards them
-    // to the CActParamAnim helpers; CfObjectModel declares both opaque).
-    // View of the CfObjectMove +0x54 diff-vector area (CfObjectMove_refreshPosition /
-    // CfObjectMove_resetMoveTarget store a position difference there as integer words;
-    // CfObjectModel declares 0x54 as CfObjectSub54).
     // View of the getEffOwner result's +0x45CA u16 (CfObjectMove_resetMoveTarget tests its
     // bit 0).
     struct CfObjectMoveAD86View {
         u8 _pad[0x45CA];        // 0x00-0x45C9
         u16 field_45CA;         // 0x45CA
     };
-    // Views of the +0x98 sub-object's +0x7A0/+0x7EC words and the object behind
-    // +0x7EC (CfObjectMove_initAnimTarget clears a bit at +0x7A0, writes a byte at +0x2A of
-    // the +0x7EC target and calls its vtable +0x1C).
-    // +0xB0 sub-object: cf::CfResObjImpl (vptr at +0x10).
-    // getCameraDataBlock result: cf::CfCam::cfCam_loadUnk164 (+0x60).
-    // +0x7EC target: CActParam7ECTarget::func08 (u32, float).
-
 }

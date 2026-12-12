@@ -77,7 +77,6 @@ _DATA_INPUTS = (
 )
 _TOOL_GLOBAL_INPUTS = (
     "tools/coop/hexdiff.py",
-    "tools/postprocess_reloc_names.py",
     "tools/coop/lib/*.py",
 )
 _GLOBAL_INPUTS = _ROOT_GLOBAL_INPUTS + _TOOL_GLOBAL_INPUTS

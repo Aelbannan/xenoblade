@@ -23,6 +23,7 @@ struct VTarget {
 #include "monolib/scn/IScnRender.hpp"
 #include "libs/monolib/src/scn/CScn.hpp"
 #include "libs/monolib/src/scn/CScnCameraMan.hpp"
+#include "libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"
 #include "monolib/core/CView.hpp"
@@ -471,7 +472,7 @@ void CScn::Term() {
     }
     // Direct destructor call, not a virtual dispatch.
     if (mLgtCtrl != NULL) {
-        __dt__804C0E48(mLgtCtrl, 1);
+        delete mLgtCtrl;
         mLgtCtrl = NULL;
     }
     if (mCamWork != NULL) {

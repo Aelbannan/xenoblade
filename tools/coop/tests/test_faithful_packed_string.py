@@ -102,13 +102,11 @@ class PackedAttribution(unittest.TestCase):
 
     def test_source_header_and_pseudo_unit_counts(self):
         from tools.coop.lib import weak_dedup as W
-        import tools.postprocess_reloc_names as P
         with mock.patch.object(f, "ROOT", self.root), \
              mock.patch.object(f, "foreign_data_counts", return_value={}), \
              mock.patch.object(f, "rtti_off_units", return_value=set()), \
              mock.patch.object(W, "_layout", return_value=({}, None)), \
-             mock.patch.object(W, "resolve_unit", return_value=None), \
-             mock.patch.object(P, "unit_has_rules", return_value=False):
+             mock.patch.object(W, "resolve_unit", return_value=None):
             res = f.measure("us")
             headers = f.measure_unpaired_headers(res)
         self.assertEqual(res["A"]["hard"]["packed_string"], 2)

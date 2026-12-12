@@ -329,6 +329,7 @@ static BOOL __InitParams(AXFX_CHORUS_EXP* fx) {
         }
     }
 
+    fx->lfo.depthSamp = (s32)(65536.0f * depthSamp);
     {
         phaseAdd = (256.0f * fx->rate) / 32000.0f;
         step = (32000.0f / fx->rate) * 0.00390625f;
@@ -340,7 +341,6 @@ static BOOL __InitParams(AXFX_CHORUS_EXP* fx) {
     fx->lfo.lastValue = 0;
     fx->lfo.grad = 0;
 
-    fx->lfo.depthSamp = (s32)(65536.0f * depthSamp);
     fx->lfo.phaseAdd = (s32)(65536.0f * phaseAdd);
     fx->lfo.stepSamp = (s32)(65536.0f * step);
     fx->lfo.gradFactor = (s32)(65536.0f * (depthSamp / step));

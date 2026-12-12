@@ -1384,7 +1384,6 @@ def rtti_off_units(root: Path | None = None) -> set[str]:
 
 
 def measure(region: str = "us", root: Path | None = None) -> dict[str, dict]:
-    import tools.postprocess_reloc_names as P
     from tools.coop.lib import weak_dedup as W
 
     base_root = ROOT if root is None else root
@@ -1406,8 +1405,7 @@ def measure(region: str = "us", root: Path | None = None) -> dict[str, dict]:
                 hard[k] += h2[k]
             for k in soft:
                 soft[k] += s2[k]
-        base = u.get("base_path") or ""
-        hard["rule"] = 1 if base and P.unit_has_rules(base) else 0
+        hard["rule"] = 0
         hard["rtti_off"] = 1 if any(sp.endswith("/" + n) for n in no_rtti) else 0
         split = W.resolve_unit(ranges, u["name"])
         hard["foreign_data"] = foreign.get(split, 0) if split else 0

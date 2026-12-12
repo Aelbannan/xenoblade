@@ -289,12 +289,6 @@ def build_ppc_test(test: BehaviourTest) -> PpcBuildResult:
         if not path.is_file():
             raise FileNotFoundError(f"Missing object for PPC link: {path}")
 
-    obj_name = Path(f"{test.unit}.o").name
-    if obj_name in {"MTRand.o", "CfPadTask.o", "CDeviceGX.o"}:
-        postprocess = root / "tools" / "postprocess_reloc_names.py"
-        if postprocess.is_file():
-            subprocess.run([sys.executable, str(postprocess), str(decomp_obj)], cwd=root, check=False)
-
     retail_prefixed = obj_dir / "retail_prefixed.o"
     decomp_prefixed = obj_dir / "decomp_prefixed.o"
     _prefix_object(objcopy, retail_obj, retail_prefixed, "rb_")

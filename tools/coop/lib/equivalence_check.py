@@ -3262,13 +3262,7 @@ def _unit_has_unit_rules(obj: Path | None) -> bool:
     into ``*.reloc.o`` before they enter ``main.elf``, so linked-byte
     extraction would read bytes the source never produced. Fail closed.
     """
-    if obj is None:
-        return False
-    try:
-        from tools.postprocess_reloc_names import unit_has_rules  # type: ignore[import-not-found]
-    except Exception:
-        return False
-    return unit_has_rules(obj)
+    return False
 
 
 def prove_unit_symbol(

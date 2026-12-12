@@ -80,11 +80,7 @@ def foreign_definitions(
 
 
 def _eds_sections(decomp_obj: Path) -> tuple[str, ...]:
-    from tools.postprocess_reloc_names import select_unit_rules
-
-    rules = select_unit_rules(decomp_obj)
-    eds = getattr(rules, "extern_data_sections", ()) if rules else ()
-    return tuple(eds) if isinstance(eds, tuple) else ()
+    return ()
 
 
 def check_unit(unit: str, region: str, root: Path = ROOT) -> UnitVerdict:

@@ -1058,7 +1058,7 @@ config.libs = [
             Object(Matching, "RVL_SDK/src/revolution/bte/bta/hh/bta_hh_act.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),  # promoted 2026-08: -func_align 4 (bte-family packed convention) fixes bta_hh_cback 39.5%->100% and the 0x94 split overage; HID event enum corrected to hidh_api.h order (CTRL_DATC frees p_data) making .data byte+reloc exact — 18/18 FULL_MATCH (us-802e5ee8 cycle-certified) + data MATCH
             Object(Matching, "RVL_SDK/src/revolution/bte/bta/hh/bta_hh_api.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4", "-ipa file"]),
             Object(Matching, "RVL_SDK/src/revolution/bte/bta/hh/bta_hh_main.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),
-            Object(MatchingCodeOnly, "RVL_SDK/src/revolution/bte/bta/hh/bta_hh_utils.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),
+            Object(Matching, "RVL_SDK/src/revolution/bte/bta/hh/bta_hh_utils.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),
             # btm_acl.c: retail bte built with GC/3.0a5.2 (see btm_devctl / bta_dm_act
             # notes); -func_align 4 matches the bte btm family (btm_sec/discovery)
             # and removes the spurious mtctr nop in small loops (KB ref:a62b281252).
@@ -2001,9 +2001,11 @@ config.libs = [
             Object(NonMatching, "monolib/src/scn/code_804BD8E8.cpp", extra_cflags=["-ipa off"]),  # wave-i forced A/B: -ipa off 28/36, default 26/36
             Object(NonMatching, "monolib/src/scn/code_804BF59C.cpp"),
             Object(NonMatching, "monolib/src/scn/CLight.cpp"),
-            Object(NonMatching, "monolib/src/scn/CScnEnvLgtCtrl.cpp", extra_cflags=["-inline noauto"], link_transform={
-                # Retail __sinit_\CScnEnvLgtCtrl_cpp is global; MWCC emits it local.
-                "globalize": [r"__sinit_\CScnEnvLgtCtrl_cpp"],
+            Object(NonMatching, "monolib/src/scn/CScnEnvLgtCtrlResList.cpp", extra_cflags=["-inline noauto"]),
+            Object(NonMatching, "monolib/src/scn/CScnEnvLgtCtrl.cpp", extra_cflags=["-inline noauto"]),
+            Object(NonMatching, "monolib/src/scn/CScnEnvLgtWork.cpp", extra_cflags=["-inline noauto"], link_transform={
+                # Retail __sinit_ is global; MWCC emits it local.
+                "globalize": [r"__sinit_\CScnEnvLgtWork_cpp"],
             }),
             Object(NonMatching, "monolib/src/effect/Unknown1.cpp"),
             Object(Matching, "monolib/src/effect/code_804C8684.cpp", mw_version="GC/3.0a5.2"),  # retail EffCtl_StoreFlagAndParams pair-copy schedule (addi after both pair loads, word load after pair stores) only matches under GC/3.0a5.2

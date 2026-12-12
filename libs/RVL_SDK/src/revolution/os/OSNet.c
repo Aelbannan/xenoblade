@@ -59,6 +59,8 @@ void __OSInitNet(void) {
 #pragma push
 #pragma auto_inline off  // noinline-ok: the NWC24 shutdown chain must stay out of line; -ipa off drops 4 fns from 100% to <10%
 
+__declspec(align(4)) char _nwc24_prepare_shutdown_fn[] = "NWC24iPrepareShutdown";
+
 NWC24Err NWC24iPrepareShutdown() {
     s32 result;
 
@@ -163,7 +165,6 @@ NWC24Err NWC24iRequestShutdown(u32 param_1, s32* resultOut) {
     // Pooled here: MWCC keeps discarded-value casts only in the later
     // pool groups, and this lands right between the OSReport messages and
     // "/dev/net/kd/request" like retail.
-    (void)"NWC24iPrepareShutdown";
     (void)"NWC24SuspendScheduler";
     (void)"NWC24ResumeScheduler";
     (void)"NWC24iRequestShutdown";

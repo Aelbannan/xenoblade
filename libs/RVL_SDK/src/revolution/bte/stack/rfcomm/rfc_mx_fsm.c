@@ -307,7 +307,6 @@ void rfc_mx_sm_state_disc_wait_ua(tRFC_MCB* channel, u16 event, void* data) {
         PORT_CloseInd(channel);
         break;
     case RFC_MX_EVENT_CLOSE_REQ:
-    case RFC_MX_EVENT_QOS_VIOLATION_IND:
         return;
     default:
         RFCOMM_TRACE_EVENT2("RFCOMM MX ignored - evt:%d in state:%d", event, channel->state);

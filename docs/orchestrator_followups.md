@@ -2128,3 +2128,27 @@ virtual calls. They are not hand-placed free functions.
   CPartyStateWin .rodata split (with CfGimmickObject's RTTI). Those split boundaries look wrong.
 - Override names lost their Tbox-specific names: ResTbox_GetFixedSize256 → ResObj_DefaultParam_C880,
   ResTbox_NegInUseState → ResObj_PollActive_C950, ResTbox_CacheNullPtmfOnce → ResObj_DispatchState_CCE0.
+
+## FVT-LGTCTRL — CScnEnvLgtCtrl real 40-slot polymorphic class + reslist<IScnEnvCtl*> + retail 3-TU split
+
+- Converted `IScnEnvCtl` (abstract interface, inline `virtual ~IScnEnvCtl() {}` + 37 pure virtuals) and
+  `CScnEnvLgtCtrl : public IScnEnvCtl` (real ctor `CScnEnvLgtCtrl(const u32*, void*)`, key fn `~CScnEnvLgtCtrl()`,
+  all 37 virtual overrides). Hand 40-slot vtable (`lbl_eu_8056F9B8`), base list (`lbl_eu_8056FA58` → `@14407`),
+  hand RTTI (`lbl_sd_08`/`lbl_sd_10`), hand `IScnEnvCtl` dtor (`__dt__804C1054`), and `CScnEnvLgtCtrlVt` removed.
+- Embedded real `reslist<IScnEnvCtl*>` in `CScnEnvLgtCtrlResList` (`CScnEnvLgtCtrlResList.hpp`), with real
+  ctor/dtor (`CScn::Term` now calls `delete mLgtCtrl`). Hand `reslist`/`_reslist_base` vtables, base list, RTTI,
+  type strings, and dtors removed.
+- Settled the `FVT-CLIGHT` `.data` ordering puzzle: retail `CScnEnvLgtCtrl.cpp` is actually three TUs with
+  clean boundaries across `.text`, `.data`, `.rodata`, `.sdata`, `.sdata2`, `.bss`, `.ctors`:
+  1. `monolib/src/scn/CScnEnvLgtCtrlResList.cpp` (`0x804C4D40..0x804C6AFC`): `reslist<IScnEnvCtl*>` vtables/RTTI/strings,
+     `SetNearFar` weak `@STRING@` assert strings after the vtables, own `.sdata2` pool (`0x8066AFD0..0x8066B010`).
+  2. `monolib/src/scn/CScnEnvLgtCtrl.cpp` (`0x804C6AFC..0x804CAD04`): `__vt__14CScnEnvLgtCtrl` + base list + RTTI/strings,
+     own `.sdata2` pool (`0x8066B010..0x8066B058`, `0.0f` pooled with `FSqrt`).
+  3. `monolib/src/scn/CScnEnvLgtWork.cpp` (`0x804CAD04..0x804CC7E0`): `CScnEnvLgtCtrlWorkBlob` + `sLgtTargetModeTable`/
+     `sLgtTargetMaskTable` + 35 PTMF constants + 3 `.bss` tables + `__sinit_\CScnEnvLgtWork_cpp`, own `.sdata2` pool.
+- All three TUs report `VERDICT: MATCH` across every data section (`.data`, `.rodata`, `.sdata`, `.sdata2`, `.bss`,
+  `.sdata2` +184 identical bytes), and `+3` newly matched functions (`__dt__22reslist<P10IScnEnvCtl>Fv`,
+  `scnLgtDispatchEnv`, `__sinit_\CScnEnvLgtWork_cpp`).
+- Followup: `CScnEnvLgtCtrlListItem` in `CScnEnvLgtCtrl.hpp` is still kept for `CfObjectMap.cpp`/`CREvtLight.cpp`
+  (because `CfObjectMap.cpp` calls 3-arg `v33` where `scnLgtWriteSlotScale` takes a 4th `float`).
+

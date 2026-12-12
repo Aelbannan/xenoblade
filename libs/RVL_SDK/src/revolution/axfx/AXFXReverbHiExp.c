@@ -27,6 +27,7 @@ BOOL AXFXReverbHiExpInit(AXFX_REVERBHI_EXP* reverb) {
 
     reverb->active = 1;
 
+    (void)32000.0f;
     if (reverb->preDelayTimeMax < 0.0f) {
         AXFXReverbHiExpShutdown(reverb);
         OSRestoreInterrupts(mask);

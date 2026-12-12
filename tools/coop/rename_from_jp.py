@@ -92,7 +92,7 @@ CPP_KEYWORDS = frozenset(
 
 SOURCE_ROOTS = ("src", "include", "libs")
 SOURCE_EXT = (".c", ".cc", ".cpp", ".cp", ".h", ".hpp", ".inl")
-GUARD_FILES = ("tools/postprocess_reloc_names.py", "configure.py")
+GUARD_FILES = ("configure.py",)
 
 
 @dataclass(frozen=True)

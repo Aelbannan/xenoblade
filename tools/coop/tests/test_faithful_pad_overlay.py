@@ -243,13 +243,11 @@ class Attribution(unittest.TestCase):
 
     def measure(self):
         from tools.coop.lib import weak_dedup as W
-        import tools.postprocess_reloc_names as P
         with mock.patch.object(f, "ROOT", self.root), \
              mock.patch.object(f, "foreign_data_counts", return_value={}), \
              mock.patch.object(f, "rtti_off_units", return_value=set()), \
              mock.patch.object(W, "_layout", return_value=({}, None)), \
-             mock.patch.object(W, "resolve_unit", return_value=None), \
-             mock.patch.object(P, "unit_has_rules", return_value=False):
+             mock.patch.object(W, "resolve_unit", return_value=None):
             return f.measure("us")
 
     def test_source_and_paired_header_counts(self):

@@ -19,8 +19,14 @@ struct CScnEnvLgtCtrlLgtGate;
 class CScnVirtualLight;      // CScnVirtualLight.hpp
 class CScnCameraMan;         // CScnCameraMan.hpp (+0x68 camera work / findItem)
 class CLightEnv;             // CVirtualLightObj.hpp
+class CScnEnvLgtData;        // code_804BF59C.hpp
 struct CScnVirtualLightSub;  // CScnVirtualLight.hpp
+struct CScnEnvLgtCtrlLightEnvView;
+struct CScnEnvLgtCtrlLgtData;
+struct CScnEnvLgtCtrlLgtEnv484;
+struct CScnEnvLgtCtrlLgtTarget;
 namespace ml { struct CVec3; struct CVec4; }  // monolib/math
+namespace nw4r { namespace g3d { class ScnRoot; } }
 
 // 0x30-byte light-slot entry in the array at CScnEnvLgtCtrl+0x24.
 // scnLgtClearSlotEn / 5FB0 / 6010 poke the u16 word at +0x28 (control flags:
@@ -69,38 +75,50 @@ struct CScnEnvLgtCtrlLgtSlot {
     u16 field_0x2E;                     // +0x2e
 };
 
-// Vtable-view of CScnEnvLgtCtrl itself for the slot-0x70 virtual dispatch in
-// scnLgtFrameStep (self's own vtable). Declared virtual N sits at vtable offset
-// (N+2)*4 (RTTI slots 0-1), so v26 -> 0x70. The two args are the s16 field_0xBC
-// (sign-extended) and a literal 0. Abstract - never instantiated.
-struct CScnEnvLgtCtrlVt {
-    virtual void v0() = 0;
-    virtual void v1() = 0;
-    virtual void v2() = 0;
-    virtual void v3() = 0;
-    virtual void v4() = 0;
-    virtual void v5() = 0;
-    virtual void v6() = 0;
-    virtual void v7() = 0;
-    virtual void v8() = 0;
-    virtual void v9() = 0;
-    virtual void v10() = 0;
-    virtual void v11() = 0;
-    virtual void v12() = 0;
-    virtual void v13() = 0;
-    virtual void v14() = 0;
-    virtual void v15() = 0;
-    virtual void v16() = 0;
-    virtual void v17() = 0;
-    virtual void v18() = 0;
-    virtual void v19() = 0;
-    virtual void v20() = 0;
-    virtual void v21() = 0;
-    virtual void v22() = 0;
-    virtual void v23() = 0;
-    virtual void v24() = 0;
-    virtual void v25() = 0;
-    virtual void v26(int a, int b) = 0;  // vtable slot 28 (0x70)
+// Real abstract base interface for environment light controllers (40-slot
+// vtable: 2 RTTI slots + virtual dtor + 37 pure virtual methods). No vtable
+// is emitted for IScnEnvCtl itself; its RTTI (__RTTI__10IScnEnvCtl) and weak
+// deleting destructor (__dt__10IScnEnvCtlFv) are emitted via CScnEnvLgtCtrl.
+class IScnEnvCtl {
+public:
+    virtual ~IScnEnvCtl() {}                                                                                              // slot  2 (+0x08)
+    virtual void scnLgtFrameStep(float f1) = 0;                                                                           // slot  3 (+0x0C)
+    virtual void scnLgtBlendCurveSlots(const CScnEnvLgtCtrlLgtVec3* src) = 0;                                             // slot  4 (+0x10)
+    virtual void scnLgtSetDelta(float val) = 0;                                                                           // slot  5 (+0x14)
+    virtual float scnLgtGetDelta() = 0;                                                                                   // slot  6 (+0x18)
+    virtual float scnLgtGetTime() = 0;                                                                                    // slot  7 (+0x1C)
+    virtual void scnLgtSetTime(float val) = 0;                                                                            // slot  8 (+0x20)
+    virtual float scnLgtGetLimit() = 0;                                                                                   // slot  9 (+0x24)
+    virtual void scnLgtSetBound(u32 val) = 0;                                                                             // slot 10 (+0x28)
+    virtual void scnLgtRebuildSlots(CLightEnv* env) = 0;                                                                  // slot 11 (+0x2C)
+    virtual void scnLgtApplyAmbColor(CLightEnv* env, const u32* data) = 0;                                                // slot 12 (+0x30)
+    virtual void scnLgtRefreshFogList(nw4r::g3d::ScnRoot* root, u32 flag) = 0;                                            // slot 13 (+0x34)
+    virtual bool scnLgtReadLightDataWords(CScnEnvLgtCtrlLgtData* out) = 0;                                                // slot 14 (+0x38)
+    virtual bool scnLgtReadLightDataRaw(void* out) = 0;                                                                   // slot 15 (+0x3C)
+    virtual void scnLgtCopyAmbBase(CScnEnvLgtData* data) = 0;                                                             // slot 16 (+0x40)
+    virtual u32 scnLgtRefreshSlot(CScnEnvLgtCtrlLgtEnv484* env, const u32* color, u32 index, float f1) = 0;               // slot 17 (+0x44)
+    virtual void scnLgtPushFogView0(nw4r::g3d::ScnRoot* root) = 0;                                                        // slot 18 (+0x48)
+    virtual void scnLgtPushFogView1(nw4r::g3d::ScnRoot* root) = 0;                                                        // slot 19 (+0x4C)
+    virtual void scnLgtPushFogSlot0(nw4r::g3d::ScnRoot* root, float f) = 0;                                               // slot 20 (+0x50)
+    virtual int scnLgtBindType1Entry(CScnEnvLgtCtrlLgtTarget* arg, int row) = 0;                                          // slot 21 (+0x54)
+    virtual int scnLgtBindType2Entry(CScnEnvLgtCtrlLgtTarget* arg, int row) = 0;                                          // slot 22 (+0x58)
+    virtual int scnLgtBindType3Entry(CScnEnvLgtCtrlLgtTarget* arg, int row) = 0;                                          // slot 23 (+0x5C)
+    virtual void scnLgtSetFlashSlot(int enable, int slot, float f1) = 0;                                                  // slot 24 (+0x60)
+    virtual u32 scnLgtIsStepping() = 0;                                                                                   // slot 25 (+0x64)
+    virtual void scnLgtSetFlag31(int flag) = 0;                                                                           // slot 26 (+0x68)
+    virtual void scnLgtSetFlag30(int flag) = 0;                                                                           // slot 27 (+0x6C)
+    virtual void scnLgtSetLightBit(int bit, int clear) = 0;                                                               // slot 28 (+0x70)
+    virtual void scnLgtStartFlash(int slot, int dir, float f1) = 0;                                                       // slot 29 (+0x74)
+    virtual void scnLgtGetFogCount(u32* out, int flag) = 0;                                                               // slot 30 (+0x78)
+    virtual int scnLgtGetFlag28() = 0;                                                                                    // slot 31 (+0x7C)
+    virtual u32 scnLgtGetFlag29() = 0;                                                                                    // slot 32 (+0x80)
+    virtual void scnLgtSetSlotBits(int set, int bit) = 0;                                                                 // slot 33 (+0x84)
+    virtual void scnLgtWriteSlotVecs(int unit, int sub, const CScnEnvLgtCtrlLgtVec3* pos, const CScnEnvLgtCtrlLgtVec3* base) = 0; // slot 34 (+0x88)
+    virtual void scnLgtWriteSlotScale(int unit, int sub, const CScnEnvLgtCtrlLgtVec3* base, float f1) = 0;                // slot 35 (+0x8C)
+    virtual void scnLgtClearSlotEn(int unit, int sub) = 0;                                                                // slot 36 (+0x90)
+    virtual void scnLgtSetSlotCurve(int unit, int sub, int base0, int idx0, int base1, int idx1, int raw) = 0;            // slot 37 (+0x94)
+    virtual void scnLgtClrSlotCurve(int unit, int sub) = 0;                                                               // slot 38 (+0x98)
+    virtual void scnLgtToggleItemBit(int set) = 0;                                                                        // slot 39 (+0x9C)
 };
 
 // Virtual-dispatch view of the light-ring items (the objects linked at
@@ -393,12 +411,49 @@ struct CScnEnvLgtCtrlRow1C;   // 0x1c-stride row array installed at +0x10
 // CScnLightMan, CScnFogMan). Still views here: the +0x38..+0xB8 light-row block,
 // the light-slot / 0xD8-stride entry work structs, and the ptmf target blob
 // (owning class unidentified; the scnLgtPtmf* adapters set its words).
-class CScnEnvLgtCtrl {
+class CScnEnvLgtCtrl : public IScnEnvCtl {
 public:
-    CScnEnvLgtCtrl();
-    ~CScnEnvLgtCtrl();
+    CScnEnvLgtCtrl(const u32* data, void* arg);
+    virtual ~CScnEnvLgtCtrl();
 
-    void* mVtable;                          // +0x00 vtable pointer (dtor installs lbl_eu_8056F9B8) /* 0x00 */
+    virtual void scnLgtFrameStep(float f1);
+    virtual void scnLgtBlendCurveSlots(const CScnEnvLgtCtrlLgtVec3* src);
+    virtual void scnLgtSetDelta(float val);
+    virtual float scnLgtGetDelta();
+    virtual float scnLgtGetTime();
+    virtual void scnLgtSetTime(float val);
+    virtual float scnLgtGetLimit();
+    virtual void scnLgtSetBound(u32 val);
+    virtual void scnLgtRebuildSlots(CLightEnv* env);
+    virtual void scnLgtApplyAmbColor(CLightEnv* env, const u32* data);
+    virtual void scnLgtRefreshFogList(nw4r::g3d::ScnRoot* root, u32 flag);
+    virtual bool scnLgtReadLightDataWords(CScnEnvLgtCtrlLgtData* out);
+    virtual bool scnLgtReadLightDataRaw(void* out);
+    virtual void scnLgtCopyAmbBase(CScnEnvLgtData* data);
+    virtual u32 scnLgtRefreshSlot(CScnEnvLgtCtrlLgtEnv484* env, const u32* color, u32 index, float f1);
+    virtual void scnLgtPushFogView0(nw4r::g3d::ScnRoot* root);
+    virtual void scnLgtPushFogView1(nw4r::g3d::ScnRoot* root);
+    virtual void scnLgtPushFogSlot0(nw4r::g3d::ScnRoot* root, float f);
+    virtual int scnLgtBindType1Entry(CScnEnvLgtCtrlLgtTarget* arg, int row);
+    virtual int scnLgtBindType2Entry(CScnEnvLgtCtrlLgtTarget* arg, int row);
+    virtual int scnLgtBindType3Entry(CScnEnvLgtCtrlLgtTarget* arg, int row);
+    virtual void scnLgtSetFlashSlot(int enable, int slot, float f1);
+    virtual u32 scnLgtIsStepping();
+    virtual void scnLgtSetFlag31(int flag);
+    virtual void scnLgtSetFlag30(int flag);
+    virtual void scnLgtSetLightBit(int bit, int clear);
+    virtual void scnLgtStartFlash(int slot, int dir, float f1);
+    virtual void scnLgtGetFogCount(u32* out, int flag);
+    virtual int scnLgtGetFlag28();
+    virtual u32 scnLgtGetFlag29();
+    virtual void scnLgtSetSlotBits(int set, int bit);
+    virtual void scnLgtWriteSlotVecs(int unit, int sub, const CScnEnvLgtCtrlLgtVec3* pos, const CScnEnvLgtCtrlLgtVec3* base);
+    virtual void scnLgtWriteSlotScale(int unit, int sub, const CScnEnvLgtCtrlLgtVec3* base, float f1);
+    virtual void scnLgtClearSlotEn(int unit, int sub);
+    virtual void scnLgtSetSlotCurve(int unit, int sub, int base0, int idx0, int base1, int idx1, int raw);
+    virtual void scnLgtClrSlotCurve(int unit, int sub);
+    virtual void scnLgtToggleItemBit(int set);
+
     u32 field_0x04;                         // +0x04 control flags (0x800/0x1000 light bits, scnLgtSetSlotBits) /* 0x04 */
     void* field_0x08;                       // +0x08 owned buffer (dtor deallocates) /* 0x08 */
     CScnEnvLgtCtrlListNode* field_0x0C;     // +0x0C light-list ring sentinel /* 0x0C */
@@ -538,19 +593,6 @@ public:
     u8 field_0x160[8];                      // +0x160 recorded light row selectors /* 0x160 */
     void StepWorkBlob(float f);
 };
-
-// Retail vtable data blob installed at CScnEnvLgtCtrl+0x00 by the dtor.
-extern "C" u32 lbl_eu_8056F9B8[0xA0 / 4];
-// The class's __RTTIBaseList (0x10: the IScnEnvCtl base entry plus its terminator).
-extern "C" u32 lbl_eu_8056FA58[0x10 / 4];
-
-// Base vtable for the IScnEnvCtl reslist instances (installed by the two
-// reslist destructors in this TU).
-extern void* lbl_eu_8056F978[];
-
-// Derived reslist<IScnEnvCtl> vtable (overwrites the base vtable at the end
-// of __ct__reslist_IScnEnvCtl).
-extern void* lbl_eu_8056F960[];
 
 // View of the CLightEnv light-bank layout read/written by scnLgtApplyAmbColor:
 // per-slot CLight pointers (+0x1140) and the parallel u32 slot fields
@@ -1321,12 +1363,6 @@ extern char lbl_eu_8056EC10[];
 // Panic strings referenced by scnLgtRefreshLightMan's fog block (retail .data).
 extern char sLgtAssertFile[];
 extern char sLgtAssertMsg[];
-
-// CScnEnvLgtCtrl constructor (retail symbol is the unmangled short form).
-// Builds the controller from an 'STGL' resource header plus an opaque arg.
-// -inline noauto matches the retail out-of-line call from scnLgtFactoryCreate.
-extern "C" CScnEnvLgtCtrl* __ct__CScnEnvLgtCtrl(
-    CScnEnvLgtCtrl* self, const u32* data, void* arg);
 
 // 'STGL' env-light factory (defined in this TU; separate target
 // us-804cabcc): validates the magic word, allocates the 0x168-byte object

@@ -223,7 +223,7 @@ void rfc_port_sm_orig_wait_sec_check(tPORT *p_port, u16 event, void *p_data)
     case RFC_EVENT_OPEN:               /* 9 */
         RFCOMM_TRACE_ERROR2("Port error state %d event %d", p_port->rfc.state, event);
         return;
-    case RFC_EVENT_CLEAR:         /* 13 */
+    case RFC_EVENT_CLOSE:         /* 12 */
         btm_sec_abort_access_req(p_port->rfc.p_mcb->bd_addr);
         rfc_port_closed(p_port);
         return;

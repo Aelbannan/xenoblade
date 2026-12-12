@@ -74,7 +74,7 @@ Region: `us` · acceptance bar: `EQUIVALENT_MATCH` or `FULL_MATCH` (policy `equi
 | — `FULL_MATCH` bytes | 2823296 (57.3%) |
 | — `EQUIVALENT_MATCH` bytes | 936 (0.0%) |
 | Active (in progress) | 2208 |
-| Code-only units (`MatchingCodeOnly`: code linked, data owned elsewhere; not counted as data) | 3 (`bta_hh_utils`, `snd_Task`, `CLib`) |
+| Code-only units (`MatchingCodeOnly`: code linked, data owned elsewhere; not counted as data) | 2 (`snd_Task`, `CLib`) |
 
 <!-- END GENERATED COOP STATUS -->
 

@@ -6855,14 +6855,26 @@ monolib/src/scn/CLight.cpp:
 	.sdata      start:0x80663AE0 end:0x80663AE8
 	.sdata2     start:0x8066afa8 end:0x8066afd0
 
+monolib/src/scn/CScnEnvLgtCtrlResList.cpp:
+	.data	start:0x8056F960 end:0x8056F9B8
+	.rodata	start:0x80524468 end:0x805244A0
+	.sdata	start:0x80663AE8 end:0x80663B08
+	.text	start:0x804C4D40 end:0x804C6AFC
+	.sdata2	start:0x8066afd0 end:0x8066b010
 monolib/src/scn/CScnEnvLgtCtrl.cpp:
+	.data	start:0x8056F9B8 end:0x8056FA68
+	.rodata	start:0x805244A0 end:0x805244C0
+	.sdata	start:0x80663B08 end:0x80663B18
+	.text	start:0x804C6AFC end:0x804CAD04
+	.sdata2	start:0x8066b010 end:0x8066b058
+monolib/src/scn/CScnEnvLgtWork.cpp:
 	.bss	start:0x8065FA40 end:0x8065FBE8
 	.ctors	start:0x804FA184 end:0x804FA188
-	.data	start:0x8056F960 end:0x8056FC10
-	.rodata	start:0x80524468 end:0x805244E0
-	.sdata	start:0x80663AE8 end:0x80663B20
-	.text	start:0x804C4D40 end:0x804CC7E0
-	.sdata2     start:0x8066afd0 end:0x8066b088
+	.data	start:0x8056FA68 end:0x8056FC10
+	.rodata	start:0x805244C0 end:0x805244E0
+	.sdata	start:0x80663B18 end:0x80663B20
+	.text	start:0x804CAD04 end:0x804CC7E0
+	.sdata2	start:0x8066b058 end:0x8066b088
 monolib/src/effect/code_804C8684.cpp:
 	.bss	start:0x8065FBE8 end:0x8065FCA0
 	.ctors	start:0x804FA188 end:0x804FA18C

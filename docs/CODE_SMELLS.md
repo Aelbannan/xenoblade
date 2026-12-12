@@ -7,17 +7,17 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 ## Summary
 
-- Files scanned: 690 C++ TUs across `src/kyoshin`, `libs/monolib/src`, `libs/nw4r/src`
+- Files scanned: 692 C++ TUs across `src/kyoshin`, `libs/monolib/src`, `libs/nw4r/src`
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 6453 |
-| extern "C" declarations (non-lbl_*, imports) | 2642 |
-| extern "C" definitions (forced names) | 1588 |
-| `self`/register-style params | 7696 |
-| `void*` (params + locals) | 5718 |
-| raw pointer offset arithmetic | 1388 |
-| deref-through-cast arithmetic | 287 |
+| extern "C" (total lines) | 6433 |
+| extern "C" declarations (non-lbl_*, imports) | 2639 |
+| extern "C" definitions (forced names) | 1585 |
+| `self`/register-style params | 7650 |
+| `void*` (params + locals) | 5704 |
+| raw pointer offset arithmetic | 1387 |
+| deref-through-cast arithmetic | 286 |
 | inline asm / `register` | 132 |
 | rN-named params | 25 |
 | goto | 3053 |
@@ -48,9 +48,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 12868 | 1949272 |
-| **clean** | 4610 | 729344 |
-| accepted but dirty | 3960 | 759644 |
-| accepted, body unlocated | 4298 | 460284 |
+| **clean** | 4622 | 730256 |
+| accepted but dirty | 3926 | 754160 |
+| accepted, body unlocated | 4320 | 464856 |
 
 - Clean TUs (every target clean): **75** / 665
 
@@ -58,10 +58,10 @@ Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| self | 2347 |
-| void* | 1470 |
-| extC-def | 1122 |
-| extC-decl | 253 |
+| self | 2313 |
+| void* | 1462 |
+| extC-def | 1117 |
+| extC-decl | 250 |
 | goto | 238 |
 | ptr-arith | 216 |
 | deref-arith | 45 |
@@ -93,13 +93,13 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 2588  |  inside accepted functions: **571**  |  unmatched: 2017
+- expression sites: 2587  |  inside accepted functions: **564**  |  unmatched: 2023
 
 | expression shape | sites | accepted |
 |---|---|---|
-| `cast_byte_ptr_arith` | 997 | 249 |
+| `cast_byte_ptr_arith` | 997 | 245 |
 | `ptr_offset_deref` | 591 | 119 |
-| `cast_byte_offset_deref` | 434 | 75 |
+| `cast_byte_offset_deref` | 433 | 72 |
 | `subscript_on_cast` | 295 | 61 |
 | `reinterpret_arith` | 250 | 57 |
 | `cast_int_arith` | 21 | 10 |
@@ -119,10 +119,10 @@ Top TUs by raw offsets inside accepted functions:
 | libs/monolib/src/core/code_804DEDA8.cpp | 13 |
 | libs/monolib/src/coli/CColiProc.cpp | 12 |
 | libs/monolib/src/device/CDeviceFileDvd.cpp | 12 |
-| libs/monolib/src/scn/CScnEnvLgtCtrl.cpp | 12 |
 | src/kyoshin/cf/CBattleManager.cpp | 12 |
 | src/kyoshin/code_800B06A4.cpp | 12 |
 | src/kyoshin/menu/CMenuPassiveSkill.cpp | 12 |
+| src/kyoshin/action/CActParamData.cpp | 11 |
 
 ## TU-local view structs (debt audit)
 
@@ -242,7 +242,9 @@ Top TUs by view debt:
 | libs/monolib/src/scn/CScnBloomView.cpp | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnCameraMan.cpp | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnEffectActNw4r.cpp | 3 | 1 | 7 | 1 | 4 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 4 | 0 |
-| libs/monolib/src/scn/CScnEnvLgtCtrl.cpp | 5 | 7 | 108 | 26 | 21 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 59 | 12 |
+| libs/monolib/src/scn/CScnEnvLgtCtrl.cpp | 0 | 0 | 36 | 6 | 19 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 42 | 5 |
+| libs/monolib/src/scn/CScnEnvLgtCtrlResList.cpp | 2 | 4 | 25 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/scn/CScnEnvLgtWork.cpp | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 16 | 0 |
 | libs/monolib/src/scn/CScnFadeMan.cpp | 0 | 3 | 4 | 1 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
 | libs/monolib/src/scn/CScnFilter.cpp | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnFilterMan.cpp | 18 | 11 | 81 | 22 | 3 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 4 | 2 |
@@ -1736,17 +1738,32 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/scn/CScnEnvLgtCtrl.cpp": {
   "asm_insn_shim": 0,
-  "deref_arith": 4,
-  "extern_c_nonlbl_decl": 5,
-  "extern_c_nonlbl_def": 7,
+  "deref_arith": 3,
   "init_side_effect": 0,
-  "ptr_arith": 21,
-  "ptr_sites": 59,
-  "ptr_sites_accepted": 12,
+  "ptr_arith": 19,
+  "ptr_sites": 42,
+  "ptr_sites_accepted": 5,
   "schedule_pragma": 0,
-  "self_params": 108,
+  "self_params": 36,
+  "void_ptr": 6
+ },
+ "libs/monolib/src/scn/CScnEnvLgtCtrlResList.cpp": {
+  "asm_insn_shim": 0,
+  "extern_c_nonlbl_decl": 2,
+  "extern_c_nonlbl_def": 4,
+  "init_side_effect": 0,
+  "schedule_pragma": 0,
+  "self_params": 25,
   "view_total": 1,
-  "void_ptr": 26
+  "void_ptr": 6
+ },
+ "libs/monolib/src/scn/CScnEnvLgtWork.cpp": {
+  "asm_insn_shim": 0,
+  "init_side_effect": 0,
+  "ptr_arith": 1,
+  "ptr_sites": 16,
+  "schedule_pragma": 0,
+  "self_params": 1
  },
  "libs/monolib/src/scn/CScnFadeMan.cpp": {
   "asm_insn_shim": 0,

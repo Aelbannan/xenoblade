@@ -186,8 +186,8 @@ def _build_fixture(root: Path) -> None:
         "void* get_foo() { return lbl_eu_80521000[0] ? lbl_eu_80661008 : lbl_eu_80661000[0]; }\n",
     )
     _write(
-        root / "tools" / "postprocess_reloc_names.py",
-        "UNIT_RULES = {'mod.o': [('lbl_eu_805E0008', 'something')]}\n",
+        root / "configure.py",
+        "# guard file reference: lbl_eu_805E0008\n",
     )
 
 

@@ -14,6 +14,7 @@
 #include "kyoshin/CUICfManager.hpp"
 
 class CScn;
+class CProcess;
 
 /*
  * Select-shop menu screen object.
@@ -37,7 +38,7 @@ class CScn;
  */
 class CMenuSelectShop : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
-    CMenuSelectShop(void* scene, void* a3);
+    CMenuSelectShop(CScn* scene, u32 id);
     virtual ~CMenuSelectShop();
 
     virtual void Init();
@@ -45,6 +46,12 @@ public:
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
 
+    // name-guess: mState dispatch helpers called by Move() (memberized from
+    // the ShopSel_State* free helpers).
+    void State0Show();
+    void State1Cursor();
+    void State2Input();
+    void State3Done();
     CScn* mScene;                   // 0x74
     UnkClass_8045F564 mMemRegion;   // 0x78
     CSelShopWin mSelShop;           // 0x88
@@ -62,6 +69,9 @@ public:
 
 extern "C" void getShopWinPanePos(nw4r::math::VEC3*, CSelShopWin*, int);
 
+// Singleton factory (retail unmangled symbol; C linkage declared here).
+extern "C" CMenuSelectShop* ShopSel_CreateSingleton(CProcess* parent, CScn* pScene, u32 id);
+
 // Shop-window widget hooks. Retail keeps these unmangled (C linkage); they take
 // the CSelShopWin explicitly. The is-loaded/animation-active queries return an
 // int so the caller's `!= 0` emits a plain cmpi (no u8 zero-extend).
@@ -77,12 +87,6 @@ int MenuShopSellIsCreated();
 // defines a minimal local CLibHbm view that clashes with the full CLibHbm
 // pulled in by CSelShopWin.hpp -> monolib/lib.hpp (same scheme as
 // CMenuUpdate / CMenuShopBuy). isFlag01Set takes the task-game instance.
-
-// State-machine handlers (retail C-ABI helpers taking the menu object).
-void ShopSel_State0Show(CMenuSelectShop*);
-void ShopSel_State1Cursor(CMenuSelectShop*);
-void ShopSel_State2Input(CMenuSelectShop*);
-void ShopSel_State3Done(CMenuSelectShop*);
 
 // Shop-window close animation hook + select-shop selection actions (retail
 // unmangled C-ABI symbols; defined in CSelShopWin/CUICfManager TUs).

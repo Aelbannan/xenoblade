@@ -94,23 +94,23 @@ void CScnFadeMan::cbRenderBefore(CScn*) {
 
 // --- startFade -----------------------------------------------------------
 
-extern "C" void startFade(CScnFadeMan* self, u32 count, const ml::CCol4* src) {
+extern "C" void startFade(CScnFadeMan* fadeMan, u32 count, const ml::CCol4* src) {
     if (CDeviceVI::isTvFormatPal() && count > 1) {
         count = (u32)((f32)count / 1.2f);
     }
-    self->mStartColor = self->mCurrentColor;
-    self->mDestColor = *src;
+    fadeMan->mStartColor = fadeMan->mCurrentColor;
+    fadeMan->mDestColor = *src;
     u32 shift = count << 8;
-    self->mCurrentFrame = shift;
-    self->mFrameCount = shift;
+    fadeMan->mCurrentFrame = shift;
+    fadeMan->mFrameCount = shift;
     if (count == 0) {
-        self->mCurrentColor = *src;
+        fadeMan->mCurrentColor = *src;
     }
 }
 
 // --- isFadeSettled ------------------------------------------------------------
 
-u32 isFadeSettled(CScnFadeMan* self) {
-    return (1.0f == self->mCurrentColor.a && self->mCurrentFrame == 0) ||
-           (1.0f == self->mDestColor.a && self->mCurrentFrame != 0);
+u32 isFadeSettled(CScnFadeMan* fadeMan) {
+    return (1.0f == fadeMan->mCurrentColor.a && fadeMan->mCurrentFrame == 0) ||
+           (1.0f == fadeMan->mDestColor.a && fadeMan->mCurrentFrame != 0);
 }

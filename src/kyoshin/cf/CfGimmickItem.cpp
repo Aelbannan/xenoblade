@@ -152,33 +152,33 @@ void cf::CfGimmickItem::CfGimmick_Update() {
     }
 }
 
-void GimItem_WorkFrameUpdate(cf::CfGimmickItem* self) {
+void GimItem_WorkFrameUpdate(cf::CfGimmickItem* item) {
     // Only run while the current sequence counter sits inside the item's
     // active window [field_6C, field_6E] (either bound non-zero enables it).
-    if (self->field_6C != 0 || self->field_6E != 0) {
+    if (item->field_6C != 0 || item->field_6E != 0) {
         u32 seq = cf::CfGameManager::getQueuedFileEventCount();
-        if (self->field_6C > seq || seq > self->field_6E)
+        if (item->field_6C > seq || seq > item->field_6E)
             return;
     }
 
     // Respawn-gate: when field_94 is set, the current count must sit inside
     // the [field_96, field_97] window or the spawn is skipped.
-    if (self->field_94 != 0) {
-        int count = (int)cf::CfGameManager::getResourceFromTable(self->field_94);
-        if (self->field_97 > count || self->field_96 < count)
+    if (item->field_94 != 0) {
+        int count = (int)cf::CfGameManager::getResourceFromTable(item->field_94);
+        if (item->field_97 > count || item->field_96 < count)
             return;
     }
 
-    self->field_74 |= 0x10;
-    if (CfGimmick_CheckTriggerGated((u32)self->field_66, &self->mCollider, &self->field_04,
-                      &self->field_10.x, (u32)self->field_7C.field_00) == 0)
+    item->field_74 |= 0x10;
+    if (CfGimmick_CheckTriggerGated((u32)item->field_66, &item->mCollider, &item->field_04,
+                      &item->field_10.x, (u32)item->field_7C.field_00) == 0)
         return;
 
     // Every non-empty item slot must be collectible, otherwise abort.
     int ok = 0;
     for (int i = 0; i < 3; ++i) {
-        if (self->field_84[i] != 0) {
-            if (CItem_findRecByFamily(self->field_84[i]) == 0) {
+        if (item->field_84[i] != 0) {
+            if (CItem_findRecByFamily(item->field_84[i]) == 0) {
                 ok = 0;
                 break;
             }
@@ -187,20 +187,20 @@ void GimItem_WorkFrameUpdate(cf::CfGimmickItem* self) {
     }
 
     // While toggled-on, fire the per-frame effect at the placement point.
-    if (self->field_66 & 1) {
-        if (self->field_8E != 0) {
-            CfGimmick_PlaySoundAtPos((u32)self->field_8E, &self->field_04);
+    if (item->field_66 & 1) {
+        if (item->field_8E != 0) {
+            CfGimmick_PlaySoundAtPos((u32)item->field_8E, &item->field_04);
         }
     }
 
     if (ok) {
-        self->field_9E = 2;
+        item->field_9E = 2;
     } else {
-        self->field_9E = 1;
+        item->field_9E = 1;
     }
 }
 
-void GimItem_BusyActivate(cf::CfGimmickItem* self) {
+void GimItem_BusyActivate(cf::CfGimmickItem* item) {
     CfGimmick_SetGlobalFlagC0042();
 
     // a busy actor only stays when CfGimmick_IsMessageSystemBusy still reports work, and an
@@ -208,19 +208,19 @@ void GimItem_BusyActivate(cf::CfGimmickItem* self) {
     // paths branch to the shared `zero` merge (single `li r3,0`); the ready
     // paths set ok=1 and jump straight to the test.
     u32 ok;
-    if ((ok = self->field_6A) == 0) {
+    if ((ok = item->field_6A) == 0) {
         goto st4;
     }
-    if (self->field_74 & kItemFlagBusy) {
+    if (item->field_74 & kItemFlagBusy) {
         if (CfGimmick_IsMessageSystemBusy() != 0) {
             ok = 1;
         } else {
-            self->field_74 &= ~kItemFlagBusy;
+            item->field_74 &= ~kItemFlagBusy;
             goto zero;
         }
     } else {
-        CfGimmick_PostGimmickName(self->field_6A);
-        self->field_74 |= kItemFlagBusy;
+        CfGimmick_PostGimmickName(item->field_6A);
+        item->field_74 |= kItemFlagBusy;
         ok = 1;
     }
     goto test;
@@ -230,19 +230,19 @@ zero:
 test:
     if (ok == 0) {
 st4:
-        self->field_9E = 4;
+        item->field_9E = 4;
     }
 }
 
-void GimItem_LodFxUpdate(cf::CfGimmickItem* self) {
+void GimItem_LodFxUpdate(cf::CfGimmickItem* item) {
     CfGimmick_SetGlobalFlagC0042();
 
     // While the 0x8 busy flag is clear, run the per-frame LOD filters, fire
     // the field_90 effect, link the area manager and play the field_92 sound.
-    if ((self->field_74 & 8) == 0) {
+    if ((item->field_74 & 8) == 0) {
         u8 fc;
         u8 lod;
-        if ((lod = self->mLod[0]) != 0 && (fc = self->field_9C) != 0) {
+        if ((lod = item->mLod[0]) != 0 && (fc = item->field_9C) != 0) {
             // Mode bits 0..3 select the CTaskLOD filter calls (same shape as
             // the CfGimmickEne per-LOD filter block).
             if ((fc & 4) != 0) {
@@ -264,48 +264,48 @@ void GimItem_LodFxUpdate(cf::CfGimmickItem* self) {
             } else {
                 CTaskLOD::addLODEntry(lod, 1);
             }
-            CTaskLOD::setLODObject(lod, self->field_99);
+            CTaskLOD::setLODObject(lod, item->field_99);
         }
 
-        self->field_74 |= 8;
-        if (self->field_90 != 0) {
-            CfGimmick_PlaySoundAtPos((u32)self->field_90, &self->field_04);
+        item->field_74 |= 8;
+        if (item->field_90 != 0) {
+            CfGimmick_PlaySoundAtPos((u32)item->field_90, &item->field_04);
         }
 
-        if (self->field_9B != 0) {
+        if (item->field_9B != 0) {
             cf::CfGimmickItemMgr* obj =
-                (cf::CfGimmickItemMgr*)cf::CfGameManager::createBattleActor(self->field_9B, 0);
-            self->field_78 = (cf::CfGameManager*)obj;
+                (cf::CfGimmickItemMgr*)cf::CfGameManager::createBattleActor(item->field_9B, 0);
+            item->field_78 = (cf::CfGameManager*)obj;
             if (obj != 0) {
-                obj->field_B0 = self;
+                obj->field_B0 = item;
             }
         }
 
-        if (self->field_92 != 0) {
-            CamEvtProgramEventCam(self->field_92);
+        if (item->field_92 != 0) {
+            CamEvtProgramEventCam(item->field_92);
         }
     }
 
     // Countdown: while field_A0 < field_98 just increment; once the window
     // expires, keep the item alive only if a busy actor still reports work
     // (same ok/zero merge as GimItem_BusyActivate), otherwise reset to state 3.
-    if (self->field_A0 < self->field_98) {
-        self->field_A0++;
+    if (item->field_A0 < item->field_98) {
+        item->field_A0++;
     } else {
         int ok;
-        if (self->field_8C == 0) {
+        if (item->field_8C == 0) {
             goto rst;
         }
-        if (self->field_74 & kItemFlagBusy) {
+        if (item->field_74 & kItemFlagBusy) {
             if (CfGimmick_IsMessageSystemBusy() != 0) {
                 ok = 1;
             } else {
-                self->field_74 &= ~kItemFlagBusy;
+                item->field_74 &= ~kItemFlagBusy;
                 goto zero;
             }
         } else {
-            CfGimmick_PostGimmickName(self->field_8C);
-            self->field_74 |= kItemFlagBusy;
+            CfGimmick_PostGimmickName(item->field_8C);
+            item->field_74 |= kItemFlagBusy;
             ok = 1;
         }
         goto test;
@@ -314,42 +314,42 @@ void GimItem_LodFxUpdate(cf::CfGimmickItem* self) {
     test:
         if (ok == 0) {
     rst:
-            self->field_74 &= ~8;
-            self->field_A0 = 0;
-            self->field_9E = 3;
+            item->field_74 &= ~8;
+            item->field_A0 = 0;
+            item->field_9E = 3;
         }
     }
 }
 
-void GimItem_CollectScan(cf::CfGimmickItem* self) {
+void GimItem_CollectScan(cf::CfGimmickItem* item) {
     for (int i = 0; i < 3; ++i) {
-        if (self->field_84[i] != 0 && (self->field_74 & (1 << i))) {
-            CItem_consumeFamilyCnt(self->field_84[i], 1);
+        if (item->field_84[i] != 0 && (item->field_74 & (1 << i))) {
+            CItem_consumeFamilyCnt(item->field_84[i], 1);
         }
     }
 
-    if (self->field_8A != 0) {
-        CItem_thunkAllocRecord(self->field_8A, 1);
+    if (item->field_8A != 0) {
+        CItem_thunkAllocRecord(item->field_8A, 1);
     }
 
-    if (self->field_9C == 3) {
-        self->field_9E = 5;
-    } else if (self->field_9C == 2) {
-        self->field_9E = 5;
+    if (item->field_9C == 3) {
+        item->field_9E = 5;
+    } else if (item->field_9C == 2) {
+        item->field_9E = 5;
     } else {
-        self->field_9E = 4;
+        item->field_9E = 4;
     }
 
-    if (self->field_64 != 0) {
-        CfGimmick_TriggerSound2CC8(self->field_64, 1);
+    if (item->field_64 != 0) {
+        CfGimmick_TriggerSound2CC8(item->field_64, 1);
     }
 }
 
-void GimItem_PlaceDispatch(cf::CfGimmickItem* self) {
-    if ((self->field_66 & 1) != 0 ||
-        jumptable_eu_80535830[self->mCollider.kind](
-            &self->mCollider, &gGimmickAnchorPoint, &self->field_04) == 0) {
-        self->field_9E = 0;
+void GimItem_PlaceDispatch(cf::CfGimmickItem* item) {
+    if ((item->field_66 & 1) != 0 ||
+        jumptable_eu_80535830[item->mCollider.kind](
+            &item->mCollider, &gGimmickAnchorPoint, &item->field_04) == 0) {
+        item->field_9E = 0;
     }
 }
 

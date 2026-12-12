@@ -105,11 +105,11 @@ extern "C" void* checkMpfFlags__17UnkClass_8047BB54Fv(void*, void*);
 extern "C" void* Scn_HasCamItem(void*, void*);
 // When the +0x6C bit-15 flag is set, refresh the region pairing through the
 // shared scene-view globals and re-bind the +0xF0 sub-object's +0x9C offset.
-void CfObjectMap_refreshRegion(void* self) {
-    cf::CfObjectMap* map = (cf::CfObjectMap*)self;
+void CfObjectMap_refreshRegion(void* mapObj) {
+    cf::CfObjectMap* map = (cf::CfObjectMap*)mapObj;
     if (map->field_0x6C & 0x8000) {
-        void* r = Scn_HasCamItem((void*)gmScene, (void*)gmCurrentView);
-        checkMpfFlags__17UnkClass_8047BB54Fv(&map->field_0xF0, &((CScnItemCamera*)r)->mTransform.mLocalMat);
+        CScnItemCamera* camera = (CScnItemCamera*)Scn_HasCamItem(gmScene, gmCurrentView);
+        checkMpfFlags__17UnkClass_8047BB54Fv(&map->field_0xF0, &camera->mTransform.mLocalMat);
     }
 }
 

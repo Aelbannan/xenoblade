@@ -44,7 +44,7 @@ void cf::CfObjectTbox::initTbox() {
     this->update();
 }
 
-extern "C" void CfObjectTbox_ForwardToImpl(cf::CfObjectTbox* self, s16 flag) {
-    cf::CfObjectImpl* ptr = self->mSubObj38;
+extern "C" void CfObjectTbox_ForwardToImpl(cf::CfObjectTbox* tbox, s16 flag) {
+    cf::CfObjectImpl* ptr = tbox->mSubObj38;
     if (ptr != 0) static_cast<cf::CfObjectImplTbox*>(ptr)->syncChildState(flag);
 }

@@ -198,29 +198,29 @@ int CVS_THREAD_HP::GetPriority() {
 // Player-voice init: only when the handle's voice is the first player's and
 // the handle is idle, allocate a voice buffer and play a random HP-change
 // voice (base 0xED9). Always returns 0.
-int HpVoice_InitPlayerVoice(CVoiceHandle* self) {
-    if (self == NULL) {
+int HpVoice_InitPlayerVoice(CVoiceHandle* handle) {
+    if (handle == NULL) {
         return 0;
     }
     // Bias the handle to its embedded CCharVoice (voice lives at +0x3E9C).
-    cf::CCharVoice* biased = (cf::CCharVoice*)self;
-    if (self != NULL) {
-        biased = &self->voice;
+    cf::CCharVoice* biased = (cf::CCharVoice*)handle;
+    if (handle != NULL) {
+        biased = &handle->voice;
     }
     if (biased != (cf::CCharVoice*)cf::CfGameManager::getPlayer(0)) {
         return 0;
     }
-    if (((cf::CActorParam*)self)->CActorParam_isBattleLocked() != 0) {
+    if (((cf::CActorParam*)handle)->CActorParam_isBattleLocked() != 0) {
         return 0;
     }
     if (CCharVoiceMan_DispatchById(0x136, 1) == NULL) {
         return 0;
     }
-    cf::CCharVoice* selfBiased = (cf::CCharVoice*)self;
-    if (self != NULL) {
-        selfBiased = &self->voice;
+    cf::CCharVoice* handleBiased = (cf::CCharVoice*)handle;
+    if (handle != NULL) {
+        handleBiased = &handle->voice;
     }
-    RequestVoicePlayback(selfBiased, ml::math::mtRand(2) + 0xED9, 0x136);
+    RequestVoicePlayback(handleBiased, ml::math::mtRand(2) + 0xED9, 0x136);
     return 0;
 }
 
@@ -228,11 +228,11 @@ int HpVoice_InitPlayerVoice(CVoiceHandle* self) {
 // Voice-ID init helper. If the handle has its manager flag set, is not
 // actively playing, and a handle buffer can be allocated, play a random
 // HP-change voice (base 0xC81) through the sound system. Always returns 0.
-int HpVoice_InitVoiceId(CVoiceHandle* self) {
-    if ((self->field_0x3F00 & 2) == 0) {
+int HpVoice_InitVoiceId(CVoiceHandle* handle) {
+    if ((handle->field_0x3F00 & 2) == 0) {
         return 0;
     }
-    if (((cf::CActorParam*)self)->CActorParam_isBattleLocked() != 0) {
+    if (((cf::CActorParam*)handle)->CActorParam_isBattleLocked() != 0) {
         return 0;
     }
     if (CCharVoiceMan_DispatchById(0x41, 1) == NULL) {
@@ -240,9 +240,9 @@ int HpVoice_InitVoiceId(CVoiceHandle* self) {
     }
 
     // Bias the handle to its embedded CCharVoice (voice lives at +0x3E9C).
-    cf::CCharVoice* biased = (cf::CCharVoice*)self;
-    if (self != NULL) {
-        biased = &self->voice;
+    cf::CCharVoice* biased = (cf::CCharVoice*)handle;
+    if (handle != NULL) {
+        biased = &handle->voice;
     }
     RequestVoicePlayback(biased, ml::math::mtRand(3) + 0xC81, 0x41);
     return 0;

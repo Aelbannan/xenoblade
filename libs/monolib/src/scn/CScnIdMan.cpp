@@ -5,9 +5,9 @@
 #include "monolib/scn/code_804BC9EC.hpp"
 
 extern "C" {
-    extern CScnIdPoolSlot* CScnItemPool_lookupSubPool(void* pPool, int slotIdx);
-    void* Scn_FindCamItem(CScn* self, s32 id);
-    void* Scn_GetCamItem9C(CScn* self, s32 id);
+    extern CScnIdPoolSlot* CScnItemPool_lookupSubPool(CScnItemPool* pPool, int slotIdx);
+    void* Scn_FindCamItem(CScn* pScn, s32 id);
+    void* Scn_GetCamItem9C(CScn* pScn, s32 id);
     extern void CamMan_BuildPerspective(void* pOut, void* pCamItem);
     extern void Coli_RenderChunks(void* pScnHandle, void* pCamItem, void* pStack);
 }
@@ -22,14 +22,14 @@ CScnIdMan::~CScnIdMan() {
     mScn->removeRenderCB(this);
 }
 
-extern "C" int func_8049E51C(const CScnIdMan* self) {
+extern "C" int func_8049E51C(const CScnIdMan* idMan) {
     // Fetch the scene-id pool slot and count its live nodes; return 1 if empty.
-    // const self: MWCC hoists the first load (lwz r3,4(r3)) above the LR save
+    // const idMan: MWCC hoists the first load (lwz r3,4(r3)) above the LR save
     // (load-hoist family lever; non-const emits stw-first - 3 structural).
     CScnIdNode* node;
     u32 count;
     CScnIdNode* anchor;
-    CScnIdPoolSlot* slot = CScnItemPool_lookupSubPool(self->mScn->mItemPool, 5);
+    CScnIdPoolSlot* slot = CScnItemPool_lookupSubPool(idMan->mScn->mItemPool, 5);
 
     anchor = slot->mAnchor;
     count = 0;
@@ -43,10 +43,10 @@ extern "C" int func_8049E51C(const CScnIdMan* self) {
 
 void CScnIdMan::cbRenderBefore(CScn*) {
     if (mFlag) {
-        void* a = Scn_FindCamItem(mScn, -1);
+        void* camItem = Scn_FindCamItem(mScn, -1);
         u8 stackbuf[0x38];
-        CamMan_BuildPerspective(stackbuf, a);
-        void* b = Scn_GetCamItem9C(mScn, -1);
-        Coli_RenderChunks(getScnHandle(), b, stackbuf);
+        CamMan_BuildPerspective(stackbuf, camItem);
+        void* camMtx = Scn_GetCamItem9C(mScn, -1);
+        Coli_RenderChunks(getScnHandle(), camMtx, stackbuf);
     }
 }

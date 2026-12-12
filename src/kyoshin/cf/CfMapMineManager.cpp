@@ -276,7 +276,7 @@ void mineSnapshotActivePoints(u8* out) {
 // ---------------------------------------------------------------------------
 // minePlayCollectSfx - play a collection sound effect based on drop kind.
 // ---------------------------------------------------------------------------
-void minePlayCollectSfx(CfMapMineManager* self, u32 kind, void* pos) {
+void minePlayCollectSfx(CfMapMineManager* mgr, u32 kind, void* pos) {
     int sfx = 0;
     if (kind == 4) sfx = 0xB;
     else if (kind == 5) sfx = 0xC;
@@ -285,11 +285,12 @@ void minePlayCollectSfx(CfMapMineManager* self, u32 kind, void* pos) {
     else if (kind == 8) sfx = 0xF;
     else if (kind == 9) sfx = 0x10;
 
-    void* player = cf::CfGameManager::getPlayer(0);
+    cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player == 0) return;
-    void* obj = cf::CfGameManager::createNpcActor(sfx);
+    cf::CfObjectEff* obj =
+        static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(sfx));
     if (obj == 0) return;
-    bindPartnerO_((cf::CfObjectEff*)obj, (u8*)player, (u8*)0);
+    bindPartnerO_(obj, (u8*)player, (u8*)0);
     ((cf::CfObject*)obj)->CfObject_setMoveTargetVec((const ml::CVec3*)pos);
 }
 
@@ -350,14 +351,14 @@ void mineUpdatePoint(CfMapMineManager* self, MinePoint* pt) {
 // ---------------------------------------------------------------------------
 // mineUpdateMsgRing - advance message-ring timers, pop the oldest when expired.
 // ---------------------------------------------------------------------------
-void mineUpdateMsgRing(CfMapMineManager* self) {
+void mineUpdateMsgRing(CfMapMineManager* mgr) {
     f32 dt = Scn_GetFrameDelta((void*)CfRes_getD80Flag());
 
     int changed = 0;
-    s32 cnt = self->mMsgs.mCount;
+    s32 cnt = mgr->mMsgs.mCount;
     for (s32 i = 0; i < cnt; i++) {
         MineMsg* slot =
-            &self->mMsgs.mBase[(self->mMsgs.mReadIdx + i) % self->mMsgs.mCapacity];
+            &mgr->mMsgs.mBase[(mgr->mMsgs.mReadIdx + i) % mgr->mMsgs.mCapacity];
         if (slot->mTime >= 0.0f) {
             slot->mTime -= dt;
             if (slot->mTime < sMineZeroD) {
@@ -371,17 +372,17 @@ void mineUpdateMsgRing(CfMapMineManager* self) {
         // Pop the oldest entry: the read cursor selects the slot to hand
         // back, then advances by one modulo the ring capacity.
         MineMsg* oldSlot =
-            &self->mMsgs.mBase[self->mMsgs.mReadIdx % self->mMsgs.mCapacity];
+            &mgr->mMsgs.mBase[mgr->mMsgs.mReadIdx % mgr->mMsgs.mCapacity];
         CUICfManager_queueGetItemMenuById((u32)(uintptr_t)oldSlot);
         // The expiring slot is addressed from a fresh read of the cursor.
-        s32 cap = self->mMsgs.mCapacity;
-        s32 count = self->mMsgs.mCount;
-        s32 rd = self->mMsgs.mReadIdx;
+        s32 cap = mgr->mMsgs.mCapacity;
+        s32 count = mgr->mMsgs.mCount;
+        s32 rd = mgr->mMsgs.mReadIdx;
         s32 next = rd + 1;
         s32 rem = next % cap;
-        self->mMsgs.mCount = count - 1;
-        self->mMsgs.mReadIdx = rem;
-        MineMsg* msg = &self->mMsgs.mBase[rd];
+        mgr->mMsgs.mCount = count - 1;
+        mgr->mMsgs.mReadIdx = rem;
+        MineMsg* msg = &mgr->mMsgs.mBase[rd];
         MineMsg old(*msg);
     }
 }

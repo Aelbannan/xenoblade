@@ -76,7 +76,7 @@ const char* sMatGroupIdKey = "PID";
 
 
 // CScnItemModelNw4r helper (retail unmangled symbol).
-extern "C" void scnImN4MatFn(void* owner, void* arg, s32 subIdx);
+extern "C" void scnImN4MatFn(void* owner, u32 param, s32 subIdx);
 
 // ===========================================================================
 // Local layout views / context structs for the helpers below.
@@ -513,14 +513,13 @@ extern "C" bool applyAmbientArray(MdlMatApplier* ap) {
 // notifyGroupChain: for each flag byte whose group id (byte / 10) equals the
 // owner material's accumulated value, invoke the chain-notify helper with
 // the byte's sub-index (byte % 10).
-extern "C" void notifyGroupChain(CMdlMaterial* selfPtr, void* arg, MdlMaterialOwner* owner) {
-    CMdlMaterial* self = reinterpret_cast<CMdlMaterial*>(selfPtr);
-    for (u32 i = 0; i < self->field_0x30; i++) {
-        s32 b = self->field_0x28[i];
+extern "C" void notifyGroupChain(CMdlMaterial* material, u32 param, MdlMaterialOwner* owner) {
+    for (u32 i = 0; i < material->field_0x30; i++) {
+        s32 b = material->field_0x28[i];
         s32 subIdx = b % 10;
 
         if ((u32)(b / 10) == owner->material.field_0x14) {
-            scnImN4MatFn(owner, arg, subIdx);
+            scnImN4MatFn(owner, param, subIdx);
         }
     }
 }

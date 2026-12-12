@@ -196,9 +196,9 @@ void CMenuZeal::Move() {
             const char* texName = cf::CfGameManager::isClassicController(-1)
                                       ? "mf71_btl90_chn_btn_c01.tpl"
                                       : "mf71_btl90_chn_btn_r01.tpl";
-            void* tex = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, texName, 0);
+            TPLPalette* tex = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, texName, 0));
             if (tex != 0) {
-                PaneSetTexPaletteByName(mLayout1, "pic_button_r", static_cast<TPLPalette*>(tex));
+                PaneSetTexPaletteByName(mLayout1, "pic_button_r", tex);
             }
             mField_94 = 50.0f;
         }
@@ -472,10 +472,10 @@ extern "C" int GetZealResult(CMenuZeal* self) {
 // mField_9C and routes the effect lookup through the 0xc1 (or 0xc2 when
 // arg2 is zero) effect table entry.
 // ---------------------------------------------------------------------------
-extern "C" void AddZealEffect(CMenuZeal* self, int arg2) {
+extern "C" void AddZealEffect(CMenuZeal* zeal, int arg2) {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player != 0) {
-        self->mField_9C = 34.0f;
+        zeal->mField_9C = 34.0f;
         if (arg2 != 0) {
             bindIndexedEffect(0xc1, player);
         } else {

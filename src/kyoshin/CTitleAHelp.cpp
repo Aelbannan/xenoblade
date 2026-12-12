@@ -230,8 +230,8 @@ void CTitleAHelp::layoutHelpRow(u8 arg) {
     }
 }
 
-bool isPaneVisible(nw4r::lyt::Pane* self) {
-    return self->IsVisible();
+bool isPaneVisible(nw4r::lyt::Pane* pane) {
+    return pane->IsVisible();
 }
 
 void CTitleAHelp::setTitleVisible(bool visible) {
@@ -310,7 +310,7 @@ bool CTitleAHelp::OnFileEvent(CEventFile* pEventFile) {
         unk4.createRegion(allocHandle, 0x3200, "CTitleAHelp", 1);
 
         Class_8045F858 memRegion(&unk4);
-        void* data = mFileHandle->getData();
+        u8* data = static_cast<u8*>(mFileHandle->getData());
         mtl::MemManager::setMemInitFlag(false);
 
         mArcResourceAccessor = CLibLayout::createArcResourceAccessor();

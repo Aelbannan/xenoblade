@@ -21,9 +21,9 @@ void cf::CfObjectImplObj::pushEventId() {
     CPartsChange_ResolveSlotNames(&mPartsChange, 0, (PartsChangeIf*)mDriver->field_0x98);
 }
 
-extern "C" void CPartsChange_SyncSlotState(void* a, void* b, int c);
-extern "C" void ObjImplSyncSlotState(void* self, void* b) {
-    CPartsChange_SyncSlotState(&static_cast<cf::CfObjectImplObj*>(self)->mPartsChange, b, 1);
+extern "C" void CPartsChange_SyncSlotState(cf::CPartsChange* partsChange, u32 idx, int flag);
+extern "C" void ObjImplSyncSlotState(cf::CfObjectImplObj* impl, u32 idx) {
+    CPartsChange_SyncSlotState(&impl->mPartsChange, idx, 1);
 }
 
 void cf::CfObjectImplObj::onBattleChange() {}

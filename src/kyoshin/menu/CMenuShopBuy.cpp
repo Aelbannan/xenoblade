@@ -46,7 +46,7 @@ void CMenuShopBuy::Init() {
     // Build a temporary CBgTex (retail unmangled ctor) and copy its data
     // fields into the member, then destroy the temp (CMenuMapSelect pattern).
     // All member/temp addresses stay inline so MWCC recomputes the addi per
-    // use (retail keeps only r31=self and r30 scratch - no cached pointers).
+    // use (retail keeps only r31=this and r30 scratch - no cached pointers).
     mBgTex = CBgTex(0);
 
     mBgTex.BgTex_Acquire_3C14();
@@ -136,7 +136,7 @@ void CMenuShopBuy::cbRenderBefore(CScn*) {
 // the work heap, construct the CMenuShopBuy, publish it to the singleton flag
 // and register it as a CProcess child of `parent`. Returns the singleton (or 0
 // when one already exists).
-extern "C" CMenuShopBuy* ShopBuy_CreateMenu(CProcess* parent, CScn* scene, u32 arg) {
+CMenuShopBuy* ShopBuy_CreateMenu(CProcess* parent, CScn* scene, u32 arg) {
     if (CMenuShopBuy::sInstance != 0)
         return 0;
 
@@ -152,13 +152,13 @@ bool ShopBuy_HasInstance() { return CMenuShopBuy::sInstance != 0; }
 // Phase 0 -> 1 (open): once the background, title bar and item box line are
 // all ready, run the open sequence (title bar + item box line) and play the
 // open sound, then advance the phase byte at 0x6F8.
-void ShopBuy_OpenPhase(CMenuShopBuy* self) {
-    if (self->mBgTex.BgTex_IsLoaded_3E34() != 0) {
-        if (self->mTitleAHelp.isInitialized() != 0) {
-            if (self->mItemBoxLine.GetSelectReady() != 0) {
-                self->mTitleAHelp.func_801C412C();
-                self->mItemBoxLine.OpenLine();
-                self->mState = 1;
+void ShopBuy_OpenPhase(CMenuShopBuy* menu) {
+    if (menu->mBgTex.BgTex_IsLoaded_3E34() != 0) {
+        if (menu->mTitleAHelp.isInitialized() != 0) {
+            if (menu->mItemBoxLine.GetSelectReady() != 0) {
+                menu->mTitleAHelp.func_801C412C();
+                menu->mItemBoxLine.OpenLine();
+                menu->mState = 1;
                 playUISound(0x6d);
             }
         }
@@ -167,10 +167,10 @@ void ShopBuy_OpenPhase(CMenuShopBuy* self) {
 
 // Phase 1 -> 2 (advance): once the title bar is idle and the item box line
 // is ready, move to the next phase.
-void ShopBuy_AdvancePhase(CMenuShopBuy* self) {
-    if (self->mTitleAHelp.func_801C4124() != 0) {
-        if (self->mItemBoxLine.IsReadyFlag() != 0) {
-            self->mState = 2;
+void ShopBuy_AdvancePhase(CMenuShopBuy* menu) {
+    if (menu->mTitleAHelp.func_801C4124() != 0) {
+        if (menu->mItemBoxLine.IsReadyFlag() != 0) {
+            menu->mState = 2;
         }
     }
 }
@@ -178,98 +178,98 @@ void ShopBuy_AdvancePhase(CMenuShopBuy* self) {
 // Phase 2 (interaction): poll the pad and drive the item-box line. The two
 // branches differ only in the flag layout (input-enabled vs pointer-input
 // controller); each handler ends by jumping to the shared focus-refresh.
-void ShopBuy_HandleInput(CMenuShopBuy* self) {
+void ShopBuy_HandleInput(CMenuShopBuy* menu) {
     if (MenuTutorialIsCreated() != 0) return;
 
     // Timer clamped to 10.0f, reset to 0.0f on confirm.
-    self->mFloat6FC += 1.0f;
-    if (self->mFloat6FC > 10.0f) self->mFloat6FC = 10.0f;
+    menu->mFloat6FC += 1.0f;
+    if (menu->mFloat6FC > 10.0f) menu->mFloat6FC = 10.0f;
 
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         // Pointer input enabled: turbo flags move the cursor, pressed flags
         // run the confirm/cancel flow. The item-box pointer is recomputed per
         // call (addi r3,r31,0xbc) exactly like retail - no cached local.
-        self->mItemBoxLine.ResetCursorB8(0);
+        menu->mItemBoxLine.ResetCursorB8(0);
         if ((pad->mTurboPressButtonFlags & 0x02000000) &&
-            self->mItemBoxLine.IsBusy() == 0 &&
+            menu->mItemBoxLine.IsBusy() == 0 &&
             code80135FDC_getByte_64077() > 1) {
-            self->mItemBoxLine.Info2SelectPrev();
+            menu->mItemBoxLine.Info2SelectPrev();
         } else if ((pad->mTurboPressButtonFlags & 0x04000000) &&
-                   self->mItemBoxLine.IsBusy() == 0 &&
+                   menu->mItemBoxLine.IsBusy() == 0 &&
                    code80135FDC_getByte_64077() > 1) {
-            self->mItemBoxLine.Info2SelectNext();
+            menu->mItemBoxLine.Info2SelectNext();
         } else if (pad->mPad.mPressedButtonFlags & 0x00200000) {
-            self->mItemBoxLine.ResolveEntry();
+            menu->mItemBoxLine.ResolveEntry();
         } else if (pad->mPad.mPressedButtonFlags & 0x00400000) {
-            if (self->mItemBoxLine.IsBusy() != 0) {
-                self->mItemBoxLine.ConfirmOverlayOrHint();
+            if (menu->mItemBoxLine.IsBusy() != 0) {
+                menu->mItemBoxLine.ConfirmOverlayOrHint();
             } else {
-                self->mTitleAHelp.beginClose();
-                self->mItemBoxLine.LeaveState3();
-                self->mState = 3;
+                menu->mTitleAHelp.beginClose();
+                menu->mItemBoxLine.LeaveState3();
+                menu->mState = 3;
             }
         } else if (pad->mTurboPressButtonFlags & 0x8004) {
-            self->mItemBoxLine.CursorPageBack();
+            menu->mItemBoxLine.CursorPageBack();
         } else if (pad->mTurboPressButtonFlags & 0x10008) {
-            self->mItemBoxLine.CursorPageDown();
+            menu->mItemBoxLine.CursorPageDown();
         } else if (pad->mTurboPressButtonFlags & 0x2001) {
-            self->mItemBoxLine.CursorPageUp();
+            menu->mItemBoxLine.CursorPageUp();
         } else if (pad->mTurboPressButtonFlags & 0x4002) {
-            self->mItemBoxLine.CursorPageDownRow();
+            menu->mItemBoxLine.CursorPageDownRow();
         } else if (pad->mPad.mPressedButtonFlags & 0x200) {
-            self->mItemBoxLine.ShowDetailWin();
+            menu->mItemBoxLine.ShowDetailWin();
         } else if (pad->mPad.mPressedButtonFlags & 0x400) {
-            self->mItemBoxLine.RefreshTabSelect();
+            menu->mItemBoxLine.RefreshTabSelect();
         }
     } else {
         // Pointer input disabled: pad-held/pressed bits drive the flow, and
         // the inner A/B chain exits straight to the shared refresh.
-        self->mItemBoxLine.ResetCursorB8(0);
+        menu->mItemBoxLine.ResetCursorB8(0);
         if ((pad->mPad.mHeldButtonFlags & 0x1000) &&
-            self->mItemBoxLine.IsBusy() == 0 &&
+            menu->mItemBoxLine.IsBusy() == 0 &&
             code80135FDC_getByte_64077() > 1) {
-            if (self->mFloat6FC > 1.0f) playUISound(2);
-            self->mFloat6FC = 0.0f;
-            self->mItemBoxLine.ResetCursorB8(1);
+            if (menu->mFloat6FC > 1.0f) playUISound(2);
+            menu->mFloat6FC = 0.0f;
+            menu->mItemBoxLine.ResetCursorB8(1);
             if (pad->mTurboPressButtonFlags & 0x2001) {
-                self->mItemBoxLine.Info2SelectPrev();
+                menu->mItemBoxLine.Info2SelectPrev();
             } else if (pad->mTurboPressButtonFlags & 0x4002) {
-                self->mItemBoxLine.Info2SelectNext();
+                menu->mItemBoxLine.Info2SelectNext();
             }
         } else if (pad->mPad.mPressedButtonFlags & 0x10) {
-            self->mItemBoxLine.ResolveEntry();
+            menu->mItemBoxLine.ResolveEntry();
         } else if (pad->mPad.mPressedButtonFlags & 0x20) {
-            if (self->mItemBoxLine.IsBusy() != 0) {
-                self->mItemBoxLine.ConfirmOverlayOrHint();
+            if (menu->mItemBoxLine.IsBusy() != 0) {
+                menu->mItemBoxLine.ConfirmOverlayOrHint();
             } else {
-                self->mTitleAHelp.beginClose();
-                self->mItemBoxLine.LeaveState3();
-                self->mState = 3;
+                menu->mTitleAHelp.beginClose();
+                menu->mItemBoxLine.LeaveState3();
+                menu->mState = 3;
             }
         } else if (pad->mTurboPressButtonFlags & 0x8004) {
-            self->mItemBoxLine.CursorPageBack();
+            menu->mItemBoxLine.CursorPageBack();
         } else if (pad->mTurboPressButtonFlags & 0x10008) {
-            self->mItemBoxLine.CursorPageDown();
+            menu->mItemBoxLine.CursorPageDown();
         } else if (pad->mTurboPressButtonFlags & 0x2001) {
-            self->mItemBoxLine.CursorPageUp();
+            menu->mItemBoxLine.CursorPageUp();
         } else if (pad->mTurboPressButtonFlags & 0x4002) {
-            self->mItemBoxLine.CursorPageDownRow();
+            menu->mItemBoxLine.CursorPageDownRow();
         } else if (pad->mPad.mPressedButtonFlags & 0x200) {
-            self->mItemBoxLine.ShowDetailWin();
+            menu->mItemBoxLine.ShowDetailWin();
         } else if (pad->mPad.mPressedButtonFlags & 0x40) {
-            self->mItemBoxLine.RefreshTabSelect();
+            menu->mItemBoxLine.RefreshTabSelect();
         }
     }
-    self->mTitleAHelp.layoutHelpRow(self->mItemBoxLine.ResolveFocusId());
+    menu->mTitleAHelp.layoutHelpRow(menu->mItemBoxLine.ResolveFocusId());
 }
 
 // Close: same idle+ready guard as ShopBuy_AdvancePhase, but marks the closing state
 // byte at 0x54 instead of advancing the phase byte.
-void ShopBuy_MarkClosing(CMenuShopBuy* self) {
-    if (self->mTitleAHelp.func_801C4124() != 0) {
-        if (self->mItemBoxLine.IsReadyFlag() != 0) {
-            self->mField54 = 1;
+void ShopBuy_MarkClosing(CMenuShopBuy* menu) {
+    if (menu->mTitleAHelp.func_801C4124() != 0) {
+        if (menu->mItemBoxLine.IsReadyFlag() != 0) {
+            menu->mField54 = 1;
         }
     }
 }

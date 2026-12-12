@@ -22,10 +22,10 @@ CScnItemAnim::~CScnItemAnim() {
 // matches `name`. Returns the index, or -1 when no entry matches. A null
 // entry is a data assert (Panic, retail line 0x27).
 // ===========================================================================
-int ItemAnim_FindIndex_E648(CScnItemAnim* self, const char* name) {
-    int count = (int)self->mResFile.GetResAnmChrNumEntries();
+int ItemAnim_FindIndex_E648(CScnItemAnim* pAnim, const char* name) {
+    int count = (int)pAnim->mResFile.GetResAnmChrNumEntries();
     for (int i = 0; i < count; i++) {
-        const char* chrName = ResAnmChrName(self->mResFile.GetResAnmChr(i));
+        const char* chrName = ResAnmChrName(pAnim->mResFile.GetResAnmChr(i));
         if (std::strcmp(chrName, name) == 0) {
             return i;
         }
@@ -40,15 +40,15 @@ int ItemAnim_FindIndex_E648(CScnItemAnim* self, const char* name) {
  * nw4r::g3d::ResFile::GetResAnmChr(int).  Implemented as a tail
  * call in the original binary.
  */
-extern "C" nw4r::g3d::ResAnmChr ItemAnim_GetChr_E708(CScnItemAnim* self, int index) {
-    return self->mResFile.GetResAnmChr(index);
+extern "C" nw4r::g3d::ResAnmChr ItemAnim_GetChr_E708(CScnItemAnim* pAnim, int index) {
+    return pAnim->mResFile.GetResAnmChr(index);
 }
 
 // __ct__8049E710 - scene animation item factory (retail placeholder symbol).
 // Binds the ResFile, creates a CScnItemAnim (kind 2) in the host's item pool
 // and registers it back into the pool. Returns the item, or null when the
 // file has no chr-anm data.
-extern "C" CScnItemAnim* __ct__8049E710(CScnItemAnimHost* self, nw4r::g3d::ResFileData* data, u32 param) {
+extern "C" CScnItemAnim* __ct__8049E710(CScnItemAnimHost* pHost, nw4r::g3d::ResFileData* data, u32 param) {
     ResFileAC resFile(data);
     if (!resFile.HasResAnmChr()) {
         return 0;
@@ -57,8 +57,8 @@ extern "C" CScnItemAnim* __ct__8049E710(CScnItemAnimHost* self, nw4r::g3d::ResFi
     resFile.Bind(resFile);
 
     CScnItemAnim* item =
-        new (CScnItemPool_allocSmallSlot((u8*)self->mPool)) CScnItemAnim(self, data);
+        new (CScnItemPool_allocSmallSlot((u8*)pHost->mPool)) CScnItemAnim(pHost, data);
 
-    ((u32 (*)(u8*, void*, u32))CScnItemPool_registerOtherList)((u8*)self->mPool, item, param);
+    ((u32 (*)(u8*, void*, u32))CScnItemPool_registerOtherList)((u8*)pHost->mPool, item, param);
     return item;
 }

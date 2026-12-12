@@ -204,5 +204,5 @@ int CMenuArtsSelect_isNotReady();
 void CMenuArtsSelect_CreateArtsRef();
 void CMenuArtsSelect_ResetSlotAnims();
 CArtsSelectStateView* CMenuArtsSelect_getSelectState();
-void tickChainCounter(CMenuBattleChain* self);
-void applyChainColorScheme(CMenuBattleChain* self);
+void tickChainCounter(CMenuBattleChain* menu);
+void applyChainColorScheme(CMenuBattleChain* menu);

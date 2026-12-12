@@ -22,7 +22,7 @@ public:
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
 
-    static CMenuSkipTimer* create(CProcess* self, CProcess* parent);
+    static CMenuSkipTimer* create(CProcess* registParent, CProcess* parent);
     static CMenuSkipTimer* sInstance;
 
     // --- member fields ---
@@ -37,7 +37,7 @@ public:
 extern u32 gmPauseFlags;
 
 // Free functions defined in this TU (retail keeps their bare C names).
-void SkipTimer_Phase0Init(CMenuSkipTimer* self);
-void SkipTimer_Phase1Mark2(CMenuSkipTimer* self);
-void SkipTimer_Phase2PollPad(CMenuSkipTimer* self);
-void SkipTimer_Phase3Handle(CMenuSkipTimer* self);
+void SkipTimer_Phase0Init(CMenuSkipTimer* skipTimer);
+void SkipTimer_Phase1Mark2(CMenuSkipTimer* skipTimer);
+void SkipTimer_Phase2PollPad(CMenuSkipTimer* skipTimer);
+void SkipTimer_Phase3Handle(CMenuSkipTimer* skipTimer);

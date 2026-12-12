@@ -94,8 +94,8 @@ class CBattleManager;  // forward decl only (list head at +0x8 via CBattleListHe
 // linkage; __dt__14CMenuLandTelopFv satisfies the member dtor at link time.
 extern "C" {
 CMenuLandTelop* createLandTelop(CProcess* parent, CScn* scene, u16 opt, u8 param);
-int consumeTelopEntry(CMenuLandTelop* self);
-void retargetLandTelop(CMenuLandTelop* self, u16 opt, u8 param);
+int consumeTelopEntry(CMenuLandTelop* telop);
+void retargetLandTelop(CMenuLandTelop* telop, u16 opt, u8 param);
 
 int QstCnt_HasInstance_6B94();
 // getBdatStringColumnValue / getInstance__Q22cf14CBattleManagerFv come from

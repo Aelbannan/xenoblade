@@ -25,11 +25,6 @@
 
 extern "C" u32 hasOptionMenu();
 
-// Option-menu helper entry points (retail-unmangled callee names).
-extern "C" void advanceOptionPhase2(CMenuOption* self);
-extern "C" void flagOptionPhase1(CMenuOption* self);
-extern "C" void advanceOptionPhase1(CMenuOption* self);
-extern "C" void handleOptionInput(CMenuOption* self);
 
 // Move()/cbRenderBefore() callees.
 
@@ -129,10 +124,10 @@ void CMenuOption::Move() {
         return;
 
     switch (mState) {
-    case 0: advanceOptionPhase1(this); break;
-    case 1: advanceOptionPhase2(this); break;
-    case 2: handleOptionInput(this); break;
-    case 3: flagOptionPhase1(this); break;
+    case 0: advanceOptionPhase1(); break;
+    case 1: advanceOptionPhase2(); break;
+    case 2: handleOptionInput(); break;
+    case 3: flagOptionPhase1(); break;
     }
 
     mBgTex.BgTex_Tick_3D54();
@@ -171,21 +166,21 @@ CMenuOption* createOptionMenu(CProcess* registParent, CProcess* parent, u32 arg)
 /* Advance the option menu to phase 1 once the background texture, title bar
  * and option panel are all ready, then start the panel intro animations and
  * play the confirm sound effect (writes the state byte at 0x1BC). */
-void advanceOptionPhase1(CMenuOption* self) {
-    if (self->mBgTex.BgTex_IsLoaded_3E34() != 0 && self->mTitleAHelp.isInitialized() != 0 &&
-        self->mOption.isWindowReady() != 0) {
-        self->mTitleAHelp.func_801C412C();
-        self->mOption.beginScrollSetup();
-        self->mState = 1;
+void CMenuOption::advanceOptionPhase1() {
+    if (mBgTex.BgTex_IsLoaded_3E34() != 0 && mTitleAHelp.isInitialized() != 0 &&
+        mOption.isWindowReady() != 0) {
+        mTitleAHelp.func_801C412C();
+        mOption.beginScrollSetup();
+        mState = 1;
         playUISound(0x6d);
     }
 }
 
 /* Advance the option menu to phase 2 once the title bar is idle and the
  * option panel has finished its intro (writes the state byte at 0x1BC). */
-void advanceOptionPhase2(CMenuOption* self) {
-    if (self->mTitleAHelp.func_801C4124() != 0 && self->mOption.getLiveFlag() != 0) {
-        self->mState = 2;
+void CMenuOption::advanceOptionPhase2() {
+    if (mTitleAHelp.func_801C4124() != 0 && mOption.getLiveFlag() != 0) {
+        mState = 2;
     }
 }
 
@@ -194,8 +189,8 @@ void advanceOptionPhase2(CMenuOption* self) {
  * depending on which control the player pressed this frame, then repaints the
  * title/help bar with the option's current index and advances the phase state
  * machine (mState / mField54). */
-void handleOptionInput(CMenuOption* self) {
-    if (self->mOption.isWindowReady() == 0) {
+void CMenuOption::handleOptionInput() {
+    if (mOption.isWindowReady() == 0) {
         return;
     }
 
@@ -237,46 +232,46 @@ void handleOptionInput(CMenuOption* self) {
     }
 
     if (left) {
-        self->mOption.handleLeft();
+        mOption.handleLeft();
     } else if (right) {
-        self->mOption.handleRightAccept(0);
+        mOption.handleRightAccept(0);
     } else if (up) {
-        self->mOption.cursorUp();
+        mOption.cursorUp();
     } else if (down) {
-        self->mOption.cursorDown();
+        mOption.cursorDown();
     } else if (pageUp) {
-        self->mOption.pageUp();
+        mOption.pageUp();
     } else if (pageDown) {
-        self->mOption.pageDown();
+        mOption.pageDown();
     } else if (pageLeft) {
-        self->mOption.openConfigDialog();
+        mOption.openConfigDialog();
     } else if (pageRight) {
-        self->mOption.handleRightAccept(1);
+        mOption.handleRightAccept(1);
     }
 
-    int navCode = self->mOption.getNavCode();
-    self->mTitleAHelp.layoutHelpRow((u8)navCode);
+    int navCode = mOption.getNavCode();
+    mTitleAHelp.layoutHelpRow((u8)navCode);
 
-    if (self->mOption.getConfirmGate() != 0) {
-        if (self->mOption.getSecondConfirm() != 0) {
+    if (mOption.getConfirmGate() != 0) {
+        if (mOption.getSecondConfirm() != 0) {
             if (CMainMenu_GetInstancePtr() != 0) {
                 ArtsInfo_SetReadyFlag();
             }
-            self->mState = 4;
-            self->mField54 = 1;
+            mState = 4;
+            mField54 = 1;
         } else {
-            self->mTitleAHelp.beginClose();
-            self->mOption.confirmSelection();
-            self->mState = 3;
+            mTitleAHelp.beginClose();
+            mOption.confirmSelection();
+            mState = 3;
         }
     }
 }
 
 /* Same idle+advance check as advanceOptionPhase2, but advances the option menu to
  * phase 1 (writes the state byte at offset 0x54). */
-void flagOptionPhase1(CMenuOption* self) {
-    if (self->mTitleAHelp.func_801C4124() != 0 && self->mOption.getLiveFlag() != 0) {
-        self->mField54 = 1;
+void CMenuOption::flagOptionPhase1() {
+    if (mTitleAHelp.func_801C4124() != 0 && mOption.getLiveFlag() != 0) {
+        mField54 = 1;
     }
 }
 

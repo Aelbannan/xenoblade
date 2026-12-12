@@ -27,8 +27,8 @@ void CScnItemLight::update() {
     scnVlPushFrame(scn->mVirtualLight, &mEnv, scn);
 }
 
-CScnItemLight* constructItemLightNw4r(u8* self, int val) {
-    return __ct__CScnItemLightNw4r((CScnLightItemHost*)self, (s16)val);
+CScnItemLight* constructItemLightNw4r(u8* pHost, int val) {
+    return __ct__CScnItemLightNw4r((CScnLightItemHost*)pHost, (s16)val);
 }
 
 const char* CScnItemLight::getName() { return mName.c_str(); }

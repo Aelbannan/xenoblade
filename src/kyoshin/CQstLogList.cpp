@@ -482,14 +482,14 @@ void CQstLogList::RefreshHeader() {
 
 // Constructor for the 0x22-byte quest-log entry records; called as the array
 // element ctor by sinit_80229378 via __construct_array. Retail symbol is
-// unmangled (C linkage) - extern "C" keeps the sinit reloc bound to the
-// retail name, and the entry ctor returns self (retail `mr r3, r31`).
-CQstLogListEntry* QstLogList_InitEntry(CQstLogListEntry* self) {
-    self->mField0 = -1;  // retail li r5,-1 (signed constant); 0xFF would emit li r5,255
-    self->mField1 = 0x00;
+// the C++-mangled free function QstLogList_InitEntry__FP16CQstLogListEntry,
+// and the entry ctor returns its argument (retail `mr r3, r31`).
+CQstLogListEntry* QstLogList_InitEntry(CQstLogListEntry* pEntry) {
+    pEntry->mField0 = -1;  // retail li r5,-1 (signed constant); 0xFF would emit li r5,255
+    pEntry->mField1 = 0x00;
     // "%s" (lbl_eu_80509AB4 + 0x10) with a null pointer - clears the text.
-    sprintf((char*)&self->mData[0], &lbl_eu_80509AB4[0x10], 0);
-    return self;
+    sprintf((char*)&pEntry->mData[0], &lbl_eu_80509AB4[0x10], 0);
+    return pEntry;
 }
 
 // --- hard-symbol stubs (scaffold_hard_symbols) ---
@@ -498,7 +498,7 @@ CQstLogListEntry* QstLogList_InitEntry(CQstLogListEntry* self) {
 // use C linkage and the runtime's canonical (array, ctor, dtor, size, count)
 // signature; C++ linkage double-mangles the call-site reloc.
 extern "C" void __construct_array(void*, void*, void*, u32, u32);
-extern "C" void sinit_80229378() {
+void sinit_80229378() {
     __construct_array(sQuestLogEntries, (void*)QstLogList_InitEntry, 0, 0x22, 0x20);
 }
 

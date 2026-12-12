@@ -149,6 +149,11 @@ public:
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
 
+    void PlayAward_Phase0_ShowHelp();
+    void PlayAward_Phase1_Advance();
+    void PlayAward_Phase2_HandleInput();
+    void PlayAward_Phase3_RequestClose();
+
     static CMenuPlayAward* create(CProcess* parent, CScn* scene);
     static CMenuPlayAward* sInstance;
 
@@ -233,13 +238,8 @@ extern "C" void PlayAward_BuildEntries(CPlayAwardEntryArray* self);
 extern "C" void PlayAward_DrawList(CPlayAwardList* self, nw4r::lyt::DrawInfo* drawInfo);
 extern "C" u8* PlayAward_FindEntry(CPlayAwardEntryArray* self, int param);
 
-// Menu phase handlers + per-frame list update (retail-unmangled names; same
-// C-linkage scheme as the rest of this unit -- keeps call relocs on the bare
-// retail names).
-extern "C" void PlayAward_Phase0_ShowHelp(CMenuPlayAward* self);
-extern "C" void PlayAward_Phase1_Advance(CMenuPlayAward* self);
-extern "C" void PlayAward_Phase2_HandleInput(CMenuPlayAward* self);
-extern "C" void PlayAward_Phase3_RequestClose(CMenuPlayAward* self);
+// Per-frame list update (retail-unmangled name; same C-linkage scheme as
+// the rest of this unit).
 extern "C" void PlayAward_UpdateList(CPlayAwardList* self);
 extern "C" void PlayAward_LoadLayouts(CPlayAwardList* self);
 extern "C" void PlayAward_CopyEntry(CPlayAwardEntry* dst, const CPlayAwardEntry* src);

@@ -9,7 +9,7 @@
 #include "monolib/math/Random.hpp"
 
 // TU-local helper declarations (moved from CVS_THREAD_FAINT.hpp).
-extern "C" int playFaintVoice(CVoiceHandle* self);
+extern "C" int playFaintVoice(CVoiceHandle* handle);
 
 namespace cf {
 
@@ -27,10 +27,10 @@ CVS_THREAD_FAINT* CVS_THREAD_FAINT::create(CVoiceHandle* owner1, CVoiceHandle* o
     void* mem = CCharVoiceMan_AllocVoiceArena(sizeof(CVS_THREAD_FAINT));
     if (mem == NULL) return NULL;
 
-    CVS_THREAD_FAINT* self = new (mem) CVS_THREAD_FAINT(owner1, owner2);
-    self->mState = static_cast<void (CVS_THREAD::*)()>(
+    CVS_THREAD_FAINT* thread = new (mem) CVS_THREAD_FAINT(owner1, owner2);
+    thread->mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_FAINT::advanceSlot1);
-    return self;
+    return thread;
 }
 
 // us-802a92e4 (advanceFaintSlot1)
@@ -145,14 +145,14 @@ int CVS_THREAD_FAINT::GetPriority() {
 // Owner-level voice play: requires factory flags set, allocates a throwaway
 // handle, bails if the owner voice is already the current one (0xA), and
 // otherwise plays the 0x2BF line.
-extern "C" int playFaintVoice(CVoiceHandle* self) {
-    if (!(self->field_0x3F00 & 2)) return 0;
+extern "C" int playFaintVoice(CVoiceHandle* handle) {
+    if (!(handle->field_0x3F00 & 2)) return 0;
     if (CCharVoiceMan_DispatchById(0xa, 1) == NULL) return 0;
-    if (func_800BE8F4(&self->voice) == 0xa) return 0;
+    if (func_800BE8F4(&handle->voice) == 0xa) return 0;
 
-    cf::CCharVoice* voice = (cf::CCharVoice*)self;
-    if (self != NULL) {
-        voice = &self->voice;
+    cf::CCharVoice* voice = (cf::CCharVoice*)handle;
+    if (handle != NULL) {
+        voice = &handle->voice;
     }
     RequestVoicePlayback(voice, 0x2bf, 0xa);
     return 0;

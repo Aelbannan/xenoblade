@@ -47,7 +47,7 @@ CVoiceHandle* HpVoice_PickIdleVoice(CVoiceHandle* exclude);
 CVoiceHandleList* getReslistB48();
 
 int selectEhpVoicePair(int a, int b);
-extern "C" int playEhpStartVoice(CVoiceHandle* self);
+extern "C" int playEhpStartVoice(CVoiceHandle* voiceHandle);
 
 namespace cf {
 
@@ -98,9 +98,9 @@ CVS_THREAD_EHP* CVS_THREAD_EHP::create(CVoiceHandle* handle, CVoiceHandle* owner
         return NULL;
     }
 
-    CVS_THREAD_EHP* self = new (mem) CVS_THREAD_EHP(handle, owner2, hp);
-    self->mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_EHP::selectEhpVoiceByHp);
-    return self;
+    CVS_THREAD_EHP* thread = new (mem) CVS_THREAD_EHP(handle, owner2, hp);
+    thread->mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_EHP::selectEhpVoiceByHp);
+    return thread;
 }
 
 // us-802a88b0 (selectEhpVoiceByHp)
@@ -427,17 +427,17 @@ int selectEhpVoicePair(int a, int b) {
 // testActorStatus gate; if none qualifies nothing plays. Otherwise allocates
 // the 0x28-byte playback buffer and plays voice 0xA8D on this handle's
 // embedded CCharVoice. Returns 0 in all paths.
-extern "C" int playEhpStartVoice(CVoiceHandle* self) {
+extern "C" int playEhpStartVoice(CVoiceHandle* voiceHandle) {
     CVoiceHandle* handle;
     CVoiceHandleListNode* node;
     int played;
     CVoiceHandleList* list;
     played = 0;
 
-    if ((((CVoiceHandleFlags*)self)->field_0x3F08 & 0x10000) == 0) {
+    if ((((CVoiceHandleFlags*)voiceHandle)->field_0x3F08 & 0x10000) == 0) {
         return 0;
     }
-    if (((cf::CActorParam*)self)->CActorParam_isBattleLocked() != 0) {
+    if (((cf::CActorParam*)voiceHandle)->CActorParam_isBattleLocked() != 0) {
         return 0;
     }
 
@@ -469,13 +469,13 @@ extern "C" int playEhpStartVoice(CVoiceHandle* self) {
     if (CCharVoiceMan_DispatchById(0x28, 1) == NULL) {
         return 0;
     }
-    if (HpVoice_CheckIdleGate(self) != 0) {
+    if (HpVoice_CheckIdleGate(voiceHandle) != 0) {
         return 0;
     }
-    // Bias self to its embedded CCharVoice and play.
-    cf::CCharVoice* voicePtr = (cf::CCharVoice*)self;
-    if (self != NULL) {
-        voicePtr = &self->voice;
+    // Bias voiceHandle to its embedded CCharVoice and play.
+    cf::CCharVoice* voicePtr = (cf::CCharVoice*)voiceHandle;
+    if (voiceHandle != NULL) {
+        voicePtr = &voiceHandle->voice;
     }
     RequestVoicePlayback(voicePtr, 0xA8D, 0x28);
     return 0;

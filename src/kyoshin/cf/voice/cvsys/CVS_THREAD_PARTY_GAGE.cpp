@@ -48,10 +48,10 @@ CVS_THREAD_PARTY_GAGE* CVS_THREAD_PARTY_GAGE::create(int owner1, int owner2) {
     void* mem = CCharVoiceMan_AllocVoiceArena(sizeof(CVS_THREAD_PARTY_GAGE));
     if (mem == NULL) return NULL;
 
-    CVS_THREAD_PARTY_GAGE* self = new (mem) CVS_THREAD_PARTY_GAGE(member, gauge, (u32)level);
-    self->mState = static_cast<void (CVS_THREAD::*)()>(
+    CVS_THREAD_PARTY_GAGE* thread = new (mem) CVS_THREAD_PARTY_GAGE(member, gauge, (u32)level);
+    thread->mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_PARTY_GAGE::advanceA);
-    return self;
+    return thread;
 }
 
 
@@ -203,14 +203,14 @@ int CVS_THREAD_PARTY_GAGE::GetPriority() {
 // Voice-ID init helper.  If the handle has its manager flag set, is not
 // actively playing, and a handle buffer can be allocated, play a random
 // party-gauge voice (base 0x385) through the sound system.
-extern "C" int PartyGage_InitVoiceId_8628(CVoiceHandle* self) {
-    if ((self->field_0x3F00 & 2) == 0) return 0;
-    if (((cf::CActorParam*)self)->CActorParam_isBattleLocked() != 0) return 0;
+extern "C" int PartyGage_InitVoiceId_8628(CVoiceHandle* handle) {
+    if ((handle->field_0x3F00 & 2) == 0) return 0;
+    if (((cf::CActorParam*)handle)->CActorParam_isBattleLocked() != 0) return 0;
     if (CCharVoiceMan_DispatchById(0xc8, 1) == NULL) return 0;
 
-    cf::CCharVoice* voicePtr = (cf::CCharVoice*)self;
-    if (self != NULL) {
-        voicePtr = &self->voice;
+    cf::CCharVoice* voicePtr = (cf::CCharVoice*)handle;
+    if (handle != NULL) {
+        voicePtr = &handle->voice;
     }
     RequestVoicePlayback(voicePtr, ml::math::mtRand(2) + 0x385, 0xc8);
     return 0;

@@ -64,10 +64,10 @@ extern "C" void setChildF50G_(void* self, float v);
 
 // Forward decls for the slot-array construction in CVision::CVision(). The
 // retail names are address-mangled (__ct__801A33AC / __dt__801A36D0), so they
-// are kept as C-linkage free functions with typed `self` params (same idiom
+// are kept as C-linkage free functions with typed pointer params (same idiom
 // as __dt__801A3728 below) to keep the __construct_array reloc names exact.
 extern "C" void* __ct__801A33AC(cf::CVisionSlot* self);
-extern "C" void* __dt__801A36D0(cf::CVisionSlot* self, int deleting);
+extern "C" cf::CVisionSlot* __dt__801A36D0(cf::CVisionSlot* slot, int deleting);
 
 // ---------------------------------------------------------------------------
 // Include-order workarounds (CMenuArtsSelect.cpp idiom: rename the later
@@ -513,17 +513,17 @@ extern "C" void* __ct__801A33AC(CVisionSlot* self) {
 // us-801a4df0: UnkClass_801A36D0 deleting destructor (__dt__801A36D0).
 // Clears the sub-object at +0x3d8c (fields at +0x3f90/+0x3f94), then frees.
 // ---------------------------------------------------------------------------
-extern "C" void* __dt__801A36D0(CVisionSlot* self, int deleting) {
-    if (self != 0) {
-        if (&self->unk3D8C[0] != 0) {
-            self->field_3F94 = 0;
-            self->field_3F90 = 0;
+extern "C" CVisionSlot* __dt__801A36D0(CVisionSlot* slot, int deleting) {
+    if (slot != 0) {
+        if (&slot->unk3D8C[0] != 0) {
+            slot->field_3F94 = 0;
+            slot->field_3F90 = 0;
         }
         if (deleting > 0) {
-            operator delete(self);
+            operator delete(slot);
         }
     }
-    return self;
+    return slot;
 }
 
 
@@ -1497,14 +1497,14 @@ void CVision::driveSubVisionFx() {
 // us-801a819c: Validate a battle object / slot and, when it passes, install
 // the state-change callback (retail installVisionStateCallback).
 // ---------------------------------------------------------------------------
-extern "C" int installVisionStateCallback(CVision* self, CVisionObj* obj) {
-    if (!self->mState) {
+extern "C" int installVisionStateCallback(CVision* vision, CVisionObj* obj) {
+    if (!vision->mState) {
         return 0;
     }
     if ((obj->field_3F00 & 0x4) == 0) {
         return 0;
     }
-    CVisionSub* sub = (self->sub.field_00 == 0) ? 0 : &self->sub;
+    CVisionSub* sub = (vision->sub.field_00 == 0) ? 0 : &vision->sub;
     if (sub == 0) {
         return 0;
     }
@@ -1519,7 +1519,7 @@ extern "C" int installVisionStateCallback(CVision* self, CVisionObj* obj) {
     if ((sub->field_824 & 0x4000) == 0) {
         return 0;
     }
-    self->setState(&CVision::driveSubVisionFx);
+    vision->setState(&CVision::driveSubVisionFx);
     return 1;
 }
 
@@ -2228,10 +2228,10 @@ void routeVisionSlotFx(CVision* self, void* slotPtr, int mode, int voiceEnabled,
 // us-801aa050: Release an arbitrary slot of the battle manager's vision
 // sub-object (retail releaseVisionSlot). Args are forwarded untouched.
 // ---------------------------------------------------------------------------
-void releaseVisionSlot(void* a, int b) {
+void releaseVisionSlot(void* actor, int param) {
     if (CBattleManager::getInstance() &&
         &CBattleManager::getInstance()->mVision) {
-        manageVisionSlotFx(&CBattleManager::getInstance()->mVision, a, (void*)b);
+        manageVisionSlotFx(&CBattleManager::getInstance()->mVision, actor, (void*)param);
     }
 }
 

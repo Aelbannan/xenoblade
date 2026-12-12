@@ -8,5 +8,5 @@ struct TexSrc;
 
 // Real C++ entry points defined in code_804D854C.cpp (retail mangles them).
 void pushEffectFog(int type, int flag);
-void releaseEffectDrawTex(CDrawCtx* self);
+void releaseEffectDrawTex(CDrawCtx* draw);
 int setupEffectDrawCtx(CDrawCtx* draw, TexSrc* desktop, void* material);

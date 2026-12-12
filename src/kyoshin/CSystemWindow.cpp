@@ -299,13 +299,13 @@ void CSysWinSelect::cbRenderBefore(CScn*) {
 // Allocate the CSysWinSelect singleton (0x250 bytes) from work memory, run its
 // constructor, store it in the .sbss global, and register it as a CProcess
 // child of `parent`. Returns 0 when the singleton already exists.
-extern "C" CSysWinSelect* SysWinSelectCreate(CProcess* parent, void* a2, void* a3, void* a4,
-                                        void* a5) {
+extern "C" CSysWinSelect* SysWinSelectCreate(CProcess* parent, CScn* scene, char* str1,
+                                        char* str2, char* str3) {
     if (spSysWinSelect != 0)
         return 0;
 
     CSysWinSelect* obj = new (CWorkThreadSystem::getWorkMem())
-        CSysWinSelect(a2, a3, a4, a5);
+        CSysWinSelect(scene, str1, str2, str3);
     spSysWinSelect = obj;
     reinterpret_cast<CProcess*>(obj)->Regist(parent, 0);
     return spSysWinSelect;
@@ -318,7 +318,7 @@ extern "C" CSysWinSelect* SysWinSelectCreate(CProcess* parent, void* a2, void* a
 // The pad fields are read inside each mode branch - retail emits the loads in
 // both arms, so keep them out of shared locals or MWCC hoists them above the
 // branch and the function grows an extra saved register.
-void SysWinSelectHandleInput(CSysWinSelect* self) {
+void SysWinSelectHandleInput(CSysWinSelect* window) {
     CSysPadData* pad = (CSysPadData*)cf::CfGameManager::getCfPadData();
     int confirm, up, down;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
@@ -335,26 +335,26 @@ void SysWinSelectHandleInput(CSysWinSelect* self) {
 
     if (confirm != 0) {
         // Confirm: close the window and record the chosen row index.
-        self->mState = 3;
-        self->mSysWin.advancePhase3();
-        self->mField60 = (s8)self->mCursorSel + 1;
-        self->mCur18.SetVisible(0);
+        window->mState = 3;
+        window->mSysWin.advancePhase3();
+        window->mField60 = (s8)window->mCursorSel + 1;
+        window->mCur18.SetVisible(0);
         playUISound(3);
     } else if (up != 0) {
         // Up: move the cursor up one row, wrapping below 0 to 1.
-        self->mCursorSel = (u8)(self->mCursorSel - 1);
-        if ((s8)self->mCursorSel < 0) self->mCursorSel = 1;
+        window->mCursorSel = (u8)(window->mCursorSel - 1);
+        if ((s8)window->mCursorSel < 0) window->mCursorSel = 1;
         nw4r::math::VEC3 tmp;
-        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&tmp), &self->mSysWin, self->mCursorSel);
-        self->mCur18.setRootPaneTranslate(&tmp);
+        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&tmp), &window->mSysWin, window->mCursorSel);
+        window->mCur18.setRootPaneTranslate(&tmp);
         playUISound(1);
     } else if (down != 0) {
         // Down: move the cursor down one row, wrapping over 1 to 0.
-        self->mCursorSel = (u8)(self->mCursorSel + 1);
-        if ((s8)self->mCursorSel > 1) self->mCursorSel = 0;
+        window->mCursorSel = (u8)(window->mCursorSel + 1);
+        if ((s8)window->mCursorSel > 1) window->mCursorSel = 0;
         nw4r::math::VEC3 tmp;
-        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&tmp), &self->mSysWin, self->mCursorSel);
-        self->mCur18.setRootPaneTranslate(&tmp);
+        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&tmp), &window->mSysWin, window->mCursorSel);
+        window->mCur18.setRootPaneTranslate(&tmp);
         playUISound(1);
     }
 }

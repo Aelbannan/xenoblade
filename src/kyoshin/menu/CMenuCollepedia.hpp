@@ -41,6 +41,8 @@ public:
     void Colle_CloseMenu();
     void Colle_OpenMenu();
     void Colle_HandleInput();
+    void Colle_BeginOpen();
+    void Colle_MarkClosing();
 
     CScn* mScene;                 // 0x5C: owning scene
     CBgTex mBgTex;                // 0x60

@@ -478,7 +478,7 @@ void CfMapEffectManager::pushFlash(float first, float second) {
 }
 void CfMapEffectManager::setGlobalFloat(float val) { gMapEffectFlashScale = val; }
 
-extern "C" void* MapFx_ResolveOwner(void* effectObj) {
+void* MapFx_ResolveOwner(void* effectObj) {
     cf::CfObjectMove* move = static_cast<cf::CfObjectMove*>(effectObj);
     if (move != 0) {
         u32 flags = move->unk64;

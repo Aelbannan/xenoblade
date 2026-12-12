@@ -256,18 +256,18 @@ cleanup:
 
 // Deactivate the lock: clear the active/linked flags, detach the manager,
 // release the outer region if it was registered, and reset the radius.
-void gimmickLockClearBinding(cf::CfGimmickLock* self) {
-    if (self->field_74 & 2) {
+void gimmickLockClearBinding(cf::CfGimmickLock* lock) {
+    if (lock->field_74 & 2) {
         // volatile re-read forces the retail lwz (MWCC would otherwise CSE
         // the two adjacent flag reads into one register).
-        *(volatile u32*)&self->field_74 &= ~0x802;
-        CfGimmick_ClearManagerBinding(self);
-        if (self->field_74 & 0x1000) {
+        *(volatile u32*)&lock->field_74 &= ~0x802;
+        CfGimmick_ClearManagerBinding(lock);
+        if (lock->field_74 & 0x1000) {
             if (sEneColiProbe != 0) {
-                Coli_ListRemoveNode(sEneColiProbe, &self->subB);
+                Coli_ListRemoveNode(sEneColiProbe, &lock->subB);
             }
-            self->field_74 &= ~0x1000;
-            self->field_1F4 = 2.0f;
+            lock->field_74 &= ~0x1000;
+            lock->field_1F4 = 2.0f;
         }
     }
 }
@@ -525,9 +525,9 @@ void CfGimmickLock_MarkSlots(cf::CfGimmickLock* self, int flag) {
 
 // Active-lock probe: tail-call the placement checker for the lock's kind,
 // passing the scale matrix, the caller's target and the position vector.
-int gimmickLockDispatchState(cf::CfGimmickLock* self, void* target) {
-    if (self->field_74 & 2) {
-        return jumptable_eu_80535830[self->mCollider.kind](&self->mCollider, (const ml::CVec3*)target, &self->field_04);
+int gimmickLockDispatchState(cf::CfGimmickLock* lock, void* target) {
+    if (lock->field_74 & 2) {
+        return jumptable_eu_80535830[lock->mCollider.kind](&lock->mCollider, (const ml::CVec3*)target, &lock->field_04);
     }
     return 0;
 }

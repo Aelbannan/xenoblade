@@ -108,16 +108,16 @@ body:
     // Phase state machine (dispatch on the help-display byte 0x1160).
     switch (mField1160) {
     case 0:
-        PlayAward_Phase0_ShowHelp(this);
+        PlayAward_Phase0_ShowHelp();
         break;
     case 1:
-        PlayAward_Phase1_Advance(this);
+        PlayAward_Phase1_Advance();
         break;
     case 2:
-        PlayAward_Phase2_HandleInput(this);
+        PlayAward_Phase2_HandleInput();
         break;
     case 3:
-        PlayAward_Phase3_RequestClose(this);
+        PlayAward_Phase3_RequestClose();
         break;
     }
 
@@ -170,29 +170,29 @@ unsigned long PlayAward_IsActive(void) { return CMenuPlayAward::sInstance != 0; 
 
 // Help-bar show: when the background, title/help bar and award list are all
 // ready, display the help bar, play its sound, and flag the menu (0x1160 = 1).
-void PlayAward_Phase0_ShowHelp(CMenuPlayAward* self) {
-    if (self->mBgTex.BgTex_IsLoaded_3E34() != 0
-        && self->mTitleAHelp.isInitialized() != 0
-        && PlayAward_IsListReady(&self->mPlayAwardList) != 0) {
-        self->mTitleAHelp.func_801C412C();
-        PlayAward_RequestOpen(&self->mPlayAwardList);
-        self->mField1160 = 1;
+void CMenuPlayAward::PlayAward_Phase0_ShowHelp() {
+    if (mBgTex.BgTex_IsLoaded_3E34() != 0
+        && mTitleAHelp.isInitialized() != 0
+        && PlayAward_IsListReady(&mPlayAwardList) != 0) {
+        mTitleAHelp.func_801C412C();
+        PlayAward_RequestOpen(&mPlayAwardList);
+        mField1160 = 1;
         playUISound(0x6d);
     }
 }
 
 // Help-bar show: when the title/help bar is idle and the award list is in its
 // "ready" state, display the help bar (byte at 0x1160 = 2).
-void PlayAward_Phase1_Advance(CMenuPlayAward* self) {
-    if (self->mTitleAHelp.func_801C4124() != 0 && PlayAward_IsReadyFlag(&self->mPlayAwardList) != 0) {
-        self->mField1160 = 2;
+void CMenuPlayAward::PlayAward_Phase1_Advance() {
+    if (mTitleAHelp.func_801C4124() != 0 && PlayAward_IsReadyFlag(&mPlayAwardList) != 0) {
+        mField1160 = 2;
     }
 }
 
-void PlayAward_Phase2_HandleInput(CMenuPlayAward* self) {
-    self->mField115C += lbl_eu_8066899C;
-    if (self->mField115C > lbl_eu_806689A0) {
-        self->mField115C = lbl_eu_806689A0;
+void CMenuPlayAward::PlayAward_Phase2_HandleInput() {
+    mField115C += lbl_eu_8066899C;
+    if (mField115C > lbl_eu_806689A0) {
+        mField115C = lbl_eu_806689A0;
     }
 
     CPlayAwardPadData* pad =
@@ -231,28 +231,28 @@ void PlayAward_Phase2_HandleInput(CMenuPlayAward* self) {
     if (left) {
         // nothing -- blocks the remaining input handlers
     } else if (right) {
-        self->mTitleAHelp.beginClose();
-        PlayAward_RequestClose(&self->mPlayAwardList);
-        self->mField1160 = 3;
+        mTitleAHelp.beginClose();
+        PlayAward_RequestClose(&mPlayAwardList);
+        mField1160 = 3;
     } else if (up) {
-        PlayAward_MoveCursorUp(&self->mPlayAwardList);
+        PlayAward_MoveCursorUp(&mPlayAwardList);
     } else if (down) {
-        PlayAward_MoveCursorDown(&self->mPlayAwardList);
+        PlayAward_MoveCursorDown(&mPlayAwardList);
     } else if (pageUp) {
-        PlayAward_ScrollPageUp(&self->mPlayAwardList);
+        PlayAward_ScrollPageUp(&mPlayAwardList);
     } else if (pageDown) {
-        PlayAward_ScrollPageDown(&self->mPlayAwardList);
+        PlayAward_ScrollPageDown(&mPlayAwardList);
     } else if (pageLeft) {
-        PlayAward_FlipPage(&self->mPlayAwardList);
+        PlayAward_FlipPage(&mPlayAwardList);
     }
-    s32 page = PlayAward_GetPageCue(&self->mPlayAwardList);
-    self->mTitleAHelp.layoutHelpRow((u8)page);
+    s32 page = PlayAward_GetPageCue(&mPlayAwardList);
+    mTitleAHelp.layoutHelpRow((u8)page);
 }
 
 // Help-bar hide: when the title/help bar is idle and the award list is in its
 // "ready" state, mark the menu as closing (byte at 0x54 = 1).
-void PlayAward_Phase3_RequestClose(CMenuPlayAward* self) {
-    if (self->mTitleAHelp.func_801C4124() != 0 && PlayAward_IsReadyFlag(&self->mPlayAwardList) != 0) {
-        self->mField54 = 1;
+void CMenuPlayAward::PlayAward_Phase3_RequestClose() {
+    if (mTitleAHelp.func_801C4124() != 0 && PlayAward_IsReadyFlag(&mPlayAwardList) != 0) {
+        mField54 = 1;
     }
 }

@@ -865,15 +865,15 @@ fail:
 // State-machine check before segment processing: the object must have a
 // non-zero kind, and the +0xa8 flag combination must be (bit 8 set) or
 // (bit 1 clear) or (bit 2 clear), with bit 4 set. On success, construct a
-// local object via ColiInitFlatSegment, link it to self, seed a local proc and
+// local object via ColiInitFlatSegment, link it to obj, seed a local proc and
 // forward both to ColiProc_CheckEntries, returning its status.
-extern "C" bool ColiCheckStateGate(CColiObject* self, const VEC3* a, const VEC3* b, f32 f) {
+extern "C" bool ColiCheckStateGate(CColiObject* obj, const VEC3* a, const VEC3* b, f32 f) {
     CColiProcLocal proc;   // +0x8
     CColiObject local;     // +0x18 (0x318 bytes)
-    if (self->field_0x04 == 0) goto fail;
+    if (obj->field_0x04 == 0) goto fail;
     int v = 1;
     int w = 1;
-    u32 flags = self->field_0xa8;
+    u32 flags = obj->field_0xa8;
     if (!(flags & 0x100)) {
         if (flags & 0x2) {
             w = 0;
@@ -888,9 +888,9 @@ extern "C" bool ColiCheckStateGate(CColiObject* self, const VEC3* a, const VEC3*
     if (!(flags & 0x8)) goto fail;
 
     ColiInitFlatSegment(&local, a, b, f);
-    local.field_0x314 = (u32)self;
-    CColiObject* tgt = self->field_0x00_obj;
-    proc.InitQuad((CColiProcTarget*)tgt, self->field_0x08, self->field_0x04);
+    local.field_0x314 = (u32)obj;
+    CColiObject* tgt = obj->field_0x00_obj;
+    proc.InitQuad((CColiProcTarget*)tgt, obj->field_0x08, obj->field_0x04);
     if (ColiProc_CheckEntries(&proc, &local) == 0) goto fail;
     return true;
 fail:

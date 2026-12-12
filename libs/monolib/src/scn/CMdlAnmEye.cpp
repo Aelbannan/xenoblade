@@ -89,60 +89,60 @@ extern "C" void EyeAnm_RegisterMats(CMdlAnmEye* self, CMdlAnmEyeModel* model) {
 }
 
 // Eye-anim state setter (called from CScnItemModelNw4r.cpp).
-void EyeAnm_SetState(CMdlAnmEye* self, u32 val) {
-    self->value2C = val;
+void EyeAnm_SetState(CMdlAnmEye* ths, u32 val) {
+    ths->value2C = val;
 }
 
 // Per-frame blink update: integrate the owner model's scale*delta into the
 // anim offset, run the blink state machine, then push the resulting eye
 // offset (per-eye angle table indexed by field_20) into each registered
 // eye's texture SRT effect matrix.
-extern "C" void EyeAnm_TickBlink(CMdlAnmEye* self) {
-    if (self->value2C == 4) return;
-    if (self->field_1C == 0) return;
-    f32 scale = simGetLeafDist7B0((CScnItemModel*)self->field_04);
-    if (self->field_04->field_0x7A8 & 4) {
+extern "C" void EyeAnm_TickBlink(CMdlAnmEye* ths) {
+    if (ths->value2C == 4) return;
+    if (ths->field_1C == 0) return;
+    f32 scale = simGetLeafDist7B0((CScnItemModel*)ths->field_04);
+    if (ths->field_04->field_0x7A8 & 4) {
         scale = 1.0f;
     }
-    f32 dt = Scn_GetFrameDelta(self->field_04->field_04);
-    f32 v = self->field_28 + scale * dt;
-    self->field_28 = v;
-    switch (self->field_20) {
+    f32 dt = Scn_GetFrameDelta(ths->field_04->field_04);
+    f32 v = ths->field_28 + scale * dt;
+    ths->field_28 = v;
+    switch (ths->field_20) {
     case 0:
-        if (self->value2C == 1) return;
-        if (v >= 10.0f || self->value2C == 2 || self->value2C == 3) {
-            self->field_28 = 0.0f;
-            if (ml::math::mtRand(10) != 4 && self->value2C == 0) {
+        if (ths->value2C == 1) return;
+        if (v >= 10.0f || ths->value2C == 2 || ths->value2C == 3) {
+            ths->field_28 = 0.0f;
+            if (ml::math::mtRand(10) != 4 && ths->value2C == 0) {
                 s32 r = ml::math::mtRand(7) + 12;
-                self->field_24 = self->field_24 + 1;
-                if (self->field_24 < r) return;
+                ths->field_24 = ths->field_24 + 1;
+                if (ths->field_24 < r) return;
             }
-            self->field_24 = 0;
-            self->field_20 = self->field_20 + 1;
+            ths->field_24 = 0;
+            ths->field_20 = ths->field_20 + 1;
         }
         break;
     case 1:
-        if (self->value2C != 3 && v >= 0.2f) {
-            self->field_28 = 0.0f;
-            self->field_20 = self->field_20 + 1;
+        if (ths->value2C != 3 && v >= 0.2f) {
+            ths->field_28 = 0.0f;
+            ths->field_20 = ths->field_20 + 1;
         }
         break;
     case 2:
-        if (v > 0.2f && self->value2C != 2) {
-            self->field_28 = 0.0f;
-            self->field_20 = 0;
+        if (v > 0.2f && ths->value2C != 2) {
+            ths->field_28 = 0.0f;
+            ths->field_20 = 0;
         }
         break;
     }
-    for (s32 i = 0; i < self->field_1C; i++) {
+    for (s32 i = 0; i < ths->field_1C; i++) {
         nw4r::g3d::ScnMdl::CopiedMatAccess cma(
-            self->field_04->field_0x147C,
-            self->field_08[i]);
+            ths->field_04->field_0x147C,
+            ths->field_08[i]);
         nw4r::g3d::ResTexSrt texSrt = cma.GetResTexSrt(false);
         if (!texSrt.IsValid()) continue;
         nw4r::math::MTX34 mtx;
-        if (self->field_18[i] == 0) {
-            f32 ang = sLeftEyeBlinkAngles[self->field_20];
+        if (ths->field_18[i] == 0) {
+            f32 ang = sLeftEyeBlinkAngles[ths->field_20];
             mtx._00 = 1.0f; mtx._01 = 0.0f; mtx._02 = 0.0f;
             mtx._03 = 0.0f;
             mtx._10 = 0.0f; mtx._11 = 1.0f; mtx._12 = 0.0f;
@@ -150,7 +150,7 @@ extern "C" void EyeAnm_TickBlink(CMdlAnmEye* self) {
             mtx._20 = 0.0f; mtx._21 = 0.0f; mtx._22 = 1.0f;
             mtx._23 = 0.0f;
         } else {
-            f32 ang = sRightEyeBlinkAngles[self->field_20];
+            f32 ang = sRightEyeBlinkAngles[ths->field_20];
             mtx._00 = 1.0f; mtx._01 = 0.0f; mtx._02 = 0.0f;
             mtx._03 = -ang;
             mtx._10 = 0.0f; mtx._11 = 1.0f; mtx._12 = 0.0f;

@@ -27,10 +27,10 @@
 #include <nw4r/math/math_triangular.h>
 namespace nw4r { namespace db { void Panic(const char* file, int line, const char* fmt, ...); } }
 
-void MaruShadowDrawQuad(CScnMaruShadowNw4r* self, ShadowCtx* ctx, float f1, float f2, u32 unk);
+void MaruShadowDrawQuad(CScnMaruShadowNw4r* shadow, ShadowCtx* ctx, float f1, float f2, u32 unk);
 
 // MaruShadowSetupTexturePipe support: static-data loader + nw4r g3d texture accessors.
-extern "C" void Scn_CopyCamProjMatrix(void* self, void* mtx, int id);
+extern "C" void Scn_CopyCamProjMatrix(void* scene, void* mtx, int id);
 
 extern const char lbl_eu_8052637C[];  // panic site file
 extern const char lbl_eu_80526354[];  // panic site fmt
@@ -85,7 +85,7 @@ CScnMaruShadowNw4r::~CScnMaruShadowNw4r() {}
 // Shadow-texture GX pipeline setup: loads the shadow texture from static data,
 // builds a GXTexObj, configures the fixed-function pipeline (1 TEV stage,
 // alpha blend, texcoord gen), and returns 1 when the path is ready.
-int MaruShadowSetupTexturePipe(void* self) {
+int MaruShadowSetupTexturePipe(void* scene) {
     // NOTE: MWCC allocates stack homes per size-class in REVERSE declaration
     // order; this order reproduces the retail frame layout
     // (bias@8, w@10, h@12, resTex@16, img@20, minLod@24, maxLod@28,
@@ -149,7 +149,7 @@ int MaruShadowSetupTexturePipe(void* self) {
                           125);
         GXLoadTexObj(&texObj, (GXTexMapID)0);
 
-        Scn_CopyCamProjMatrix(self, projMtx, -1);
+        Scn_CopyCamProjMatrix(scene, projMtx, -1);
         GXSetProjection(projMtx, (GXProjectionType)0);
         GXSetCurrentMtx(0);
         return 1;
@@ -392,9 +392,9 @@ void MaruShadowStreamVerts(void* entries, const float* head, u32 count, float of
 
 // us-80491d8c: MaruShadowDrawQuad (0x5E0 bytes)
 // Draws one maru-shadow quad: either the projected shadow-map path or the
-// billboard path depending on self->field_0x28 bit 0x10.
-void MaruShadowDrawQuad(CScnMaruShadowNw4r* self, ShadowCtx* ctx, float f1, float f2, u32 unk) {
-    u32 flags = self->field_0x28;
+// billboard path depending on shadow->field_0x28 bit 0x10.
+void MaruShadowDrawQuad(CScnMaruShadowNw4r* shadow, ShadowCtx* ctx, float f1, float f2, u32 unk) {
+    u32 flags = shadow->field_0x28;
     float shadowScale = lbl_eu_80663964;
     u8* recBase = *(u8**)((char*)ctx->field_0x147C + 0xEC);
     u8* rec = recBase + (flags & 0x10);
@@ -442,7 +442,7 @@ void MaruShadowDrawQuad(CScnMaruShadowNw4r* self, ShadowCtx* ctx, float f1, floa
     mlCVec3 up;
     mlCVec3 dir;
     if ((flags & 0x100) != 0) {
-        self->field_0x28 &= ~0x100;
+        shadow->field_0x28 &= ~0x100;
         dir.x = v2[0]; dir.y = v2[1]; dir.z = v2[2];
         up = unitY__Q22ml5CVec3;
     } else {
@@ -452,7 +452,7 @@ void MaruShadowDrawQuad(CScnMaruShadowNw4r* self, ShadowCtx* ctx, float f1, floa
             return;
         }
         ScnRes_CopyEntryMid(&up, 0);
-        if (((flags & 0x8000) != 0) && !(up.y >= self->field_0x24)) {
+        if (((flags & 0x8000) != 0) && !(up.y >= shadow->field_0x24)) {
             return;
         }
         ScnRes_CopyEntryHead(&dir, 0);

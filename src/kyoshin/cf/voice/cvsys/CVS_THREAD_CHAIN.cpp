@@ -20,10 +20,10 @@ cf::CVS_THREAD_CHAIN* cf::CVS_THREAD_CHAIN::create() {
         return NULL;
     }
 
-    CVS_THREAD_CHAIN* self = new (mem) CVS_THREAD_CHAIN();
-    self->mState = static_cast<void (CVS_THREAD::*)()>(
+    CVS_THREAD_CHAIN* thread = new (mem) CVS_THREAD_CHAIN();
+    thread->mState = static_cast<void (CVS_THREAD::*)()>(
         &cf::CVS_THREAD_CHAIN::clearIdleSlot);
-    return self;
+    return thread;
 }
 
 // us-802a802c (chainVoiceClearIdleSlot)
@@ -82,30 +82,30 @@ int cf::CVS_THREAD_CHAIN::GetPriority() {
 // voice is not already active (vtable[0x2BC/4]), and that the previous sound
 // is not the chain-stop marker; then reserves a 0x12C buffer and plays either
 // a random chain voice (flag==0) or a fixed chain voice (flag!=0). Returns 0.
-extern "C" int chainVoiceLifetimeHandler(CVoiceHandle* self, int flag) {
-    if ((self->field_0x3F00 & 2) == 0) {
+extern "C" int chainVoiceLifetimeHandler(CVoiceHandle* handle, int flag) {
+    if ((handle->field_0x3F00 & 2) == 0) {
         return 0;
     }
     // Idle-check via the handle's vtable slot at 0x2BC (real r12 chain).
-    if (((cf::CActorParam*)self)->CActorParam_isBattleLocked() != 0) {
+    if (((cf::CActorParam*)handle)->CActorParam_isBattleLocked() != 0) {
         return 0;
     }
-    if (func_800BE8F4(&self->voice) == 0x12C) {
+    if (func_800BE8F4(&handle->voice) == 0x12C) {
         return 0;
     }
     if (CCharVoiceMan_DispatchById(0x12C, 1) == nullptr) {
         return 0;
     }
     if (flag == 0) {
-        cf::CCharVoice* embedded = (cf::CCharVoice*)self;
-        if (self != nullptr) {
-            embedded = &self->voice;
+        cf::CCharVoice* embedded = (cf::CCharVoice*)handle;
+        if (handle != nullptr) {
+            embedded = &handle->voice;
         }
         RequestVoicePlayback(embedded, ml::math::mtRand(2) + 0x2BD, 0x12C);
     } else {
-        cf::CCharVoice* embedded = (cf::CCharVoice*)self;
-        if (self != nullptr) {
-            embedded = &self->voice;
+        cf::CCharVoice* embedded = (cf::CCharVoice*)handle;
+        if (handle != nullptr) {
+            embedded = &handle->voice;
         }
         RequestVoicePlayback(embedded, 0x2BF, 0x12C);
     }
@@ -119,16 +119,16 @@ extern "C" int chainVoiceLifetimeHandler(CVoiceHandle* self, int flag) {
 // flag (bit 1 of the 0x3F00 manager word) set; a thread buffer (0xA) is
 // reserved, then a random chain voice (mtRand(2) + 0x321) is played. Always
 // returns 0.
-extern "C" int chainVoiceActorTrigger(CVoiceHandle* self, int flag) {
-    if ((self->field_0x3F00 & 2) == 0) {
+extern "C" int chainVoiceActorTrigger(CVoiceHandle* handle, int flag) {
+    if ((handle->field_0x3F00 & 2) == 0) {
         return 0;
     }
     if (CCharVoiceMan_DispatchById(0xA, 1) == nullptr) {
         return 0;
     }
-    cf::CCharVoice* embedded = (cf::CCharVoice*)self;
-    if (self != nullptr) {
-        embedded = &self->voice;
+    cf::CCharVoice* embedded = (cf::CCharVoice*)handle;
+    if (handle != nullptr) {
+        embedded = &handle->voice;
     }
     RequestVoicePlayback(embedded, ml::math::mtRand(2) + 0x321, 0xA);
     return 0;

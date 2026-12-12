@@ -205,7 +205,7 @@ static inline s32 coliclass(u32 type) { return ColiSpecDispatchClass[type]; }
 // Sibling helpers (defined in the code_804A6C60 unit).
 extern "C" void ColiRegisterSubObjects(void* unused, CColiSpecHead* spec);
 extern "C" u32 ColiSetDispatchIndex(void* unused, u32 val);
-extern "C" int ColiDispatchByIndex(CColiDispatchTarget* self, u32 val);
+extern "C" int ColiDispatchByIndex(CColiDispatchTarget* target, u32 val);
 
 // Instance record head at the start of one work-buffer entry
 // CColiHead: signed bone index + flag halfword). The matrix handlers take the
@@ -289,7 +289,7 @@ extern "C" void ColiProc_RefreshAxes(CColiWork* work, CColiBounds* bounds,
 }
 // Prepare the shared CColiProc instance against a work object, pass it to the
 // generic position update, then (on success) add the instance's offet vector.
-extern "C" u32 ColiProc_RunCollideScan(CColiWork* self, nw4r::math::VEC3* pVec,
+extern "C" u32 ColiProc_RunCollideScan(CColiWork* work, nw4r::math::VEC3* pVec,
                              CColiLinkObj* pLink, s32 flag) {
     CColiResCall* pColi = &g_coliResCall;
     f32 zero = 0.0f;
@@ -307,11 +307,11 @@ extern "C" u32 ColiProc_RunCollideScan(CColiWork* self, nw4r::math::VEC3* pVec,
     }
 
     if (flag != 0) {
-        self->field_0xC |= 1;
+        work->field_0xC |= 1;
     }
 
     typedef int (*F2AA4)(CColiWork*, CColiLinkObj*);
-    if (((F2AA4)ColiProc_ProcessSegments)(self, pLink) != 0) {  // DEBT(callcast): C symbol; canonical decl uses CColiObjDispatch*, caller passes local CColiLinkObj* view
+    if (((F2AA4)ColiProc_ProcessSegments)(work, pLink) != 0) {  // DEBT(callcast): C symbol; canonical decl uses CColiObjDispatch*, caller passes local CColiLinkObj* view
         nw4r::math::VEC3* pG =
             &g_coliResCall.acc;
         nw4r::math::VEC3Add(pVec, pVec, pG);
@@ -477,7 +477,7 @@ extern "C" int ColiProc_DispatchSpec(CColiWork* work,
 // through the two bone matrices, fold the delta into the accumulated offset,
 // then add the linear offset component. Both stages notify the target object.
 // ---------------------------------------------------------------------------
-extern "C" void ColiTranslatePoints(void* self);
+extern "C" void ColiTranslatePoints(void* target);
 
 // CColiResCall's virtual slot 0 (retail ColiMoverUpdate): the object itself,
 // reached through the CColiProc members pos (+0x0C) / off (+0x24) and the

@@ -83,7 +83,7 @@ void CItemBoxGridSubMenu::GridSubMenu_InitLayout(nw4r::lyt::ArcResourceAccessor*
     }
 }
 
-// retail: if (field_20) tail drawLayout(*(self+8), drawInfo passthrough, 0, 1)
+// retail: if (field_20) tail drawLayout(mLayout, drawInfo passthrough, 0, 1)
 void CItemBoxGridSubMenu::GridSubMenu_Move() {
     if (mIsVisible) {
         switch (mAnimState) {
@@ -249,22 +249,22 @@ void CItemBoxGridSubMenu::GridSubMenu_SetupOptions(int arg) {
 // Select one of the three +0x14/+0x18/+0x1C pointers by the sign-extended
 // +0x24 index and forward the pair through ScalePaneWorldPos. The VEC3
 // destination is r3 and the submenu r4, so this stays a free function.
-void GridSubMenu_GetCursorPos(void* self, CItemBoxGridSubMenu* src) {
+void GridSubMenu_GetCursorPos(void* outPos, CItemBoxGridSubMenu* src) {
     nw4r::lyt::Pane* options[3] = { src->mTxtBoxA, src->mTxtBoxB, src->mTxtBoxC };
     nw4r::lyt::Pane* sel = options[(s8)src->mSelectedIdx];
-    ScalePaneWorldPos((nw4r::math::VEC3*)self, sel, src->mRootPane,
+    ScalePaneWorldPos((nw4r::math::VEC3*)outPos, sel, src->mRootPane,
                       src->mLayout->GetRootPane());
 }
 
 // Option count for the current sub-action (+0x23) and selection (+0x24).
-u8 GridSubMenu_GetOptionCount(CItemBoxGridSubMenu* self) {
+u8 GridSubMenu_GetOptionCount(CItemBoxGridSubMenu* subMenu) {
     u8 count = 0;
-    switch (self->mSubState) {
+    switch (subMenu->mSubState) {
     case 1:
         count = 1;
         break;
     case 2:
-        switch (self->mSelectedIdx) {
+        switch (subMenu->mSelectedIdx) {
         case 0:
             count = 2;
             break;
@@ -274,7 +274,7 @@ u8 GridSubMenu_GetOptionCount(CItemBoxGridSubMenu* self) {
         }
         break;
     case 3:
-        switch (self->mSelectedIdx) {
+        switch (subMenu->mSelectedIdx) {
         case 0:
             count = 2;
             break;

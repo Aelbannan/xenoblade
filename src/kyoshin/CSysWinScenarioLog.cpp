@@ -244,7 +244,7 @@ CSysWinScenarioLog* SysWinLog_GetInstance() {
     return sSysWinScenarioLogInstance;
 }
 
-bool SysWinLog_BuildLayout(CSysWinScenarioLog* self, CFileHandle* fh);
+bool SysWinLog_BuildLayout(CSysWinScenarioLog* window, CFileHandle* fh);
 
 // ---------------------------------------------------------------------------
 // SysWinLog_OpenContent (us-80280ef0)
@@ -315,39 +315,40 @@ void SysWinLog_OpenContent(CSysWinScenarioLog* self) {
 // mFileHandle78 instead: release the BDAT archive and store the loaded FP in
 // sSysWinScenarioLogBdat, return 1. Otherwise return 0.
 // ---------------------------------------------------------------------------
-bool SysWinLog_BuildLayout(CSysWinScenarioLog* self, CFileHandle* fh) {
-    void* data = fh->mData;
-    if (self->mFileHandle74 == data) {
-        self->mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x8000,
+bool SysWinLog_BuildLayout(CSysWinScenarioLog* window, CFileHandle* fh) {
+    // The event's file handle sits at +4 of the CEventFile the kernel hands
+    // OnFileEvent (CEventFile::mFileHandle), seen here through fh->mData.
+    CFileHandle* handle = (CFileHandle*)fh->mData;
+    if (window->mFileHandle74 == handle) {
+        window->mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x8000,
                                       "CSysWinScenarioLog", 0);
-        Class_8045F858 memHost(&self->mMemRegion);
-        void* fileData = self->mFileHandle74->getData();
+        Class_8045F858 memHost(&window->mMemRegion);
+        u8* fileData = (u8*)window->mFileHandle74->getData();
         mtl::MemManager::setMemInitFlag(false);
-        self->mpTagProcessor = new (CLibLayout::getAllocHandle()) CTagProcessor();
-        self->mpAccessor = CLibLayout::createArcResourceAccessor();
-        self->mpAccessor->Attach(fileData, "arc");
-        buildLayout(&self->mpLayout, self->mpAccessor, "mf70_cf60_syswin14.brlyt");
-        bindLayoutAnimTransform(self->mpLayout, &self->mpAnim, self->mpAccessor, "mf70_cf60_syswin14_in.brlan");
-        nw4r::lyt::Pane* rootPane = self->mpLayout->GetRootPane();
+        window->mpTagProcessor = new (CLibLayout::getAllocHandle()) CTagProcessor();
+        window->mpAccessor = CLibLayout::createArcResourceAccessor();
+        window->mpAccessor->Attach(fileData, "arc");
+        buildLayout(&window->mpLayout, window->mpAccessor, "mf70_cf60_syswin14.brlyt");
+        bindLayoutAnimTransform(window->mpLayout, &window->mpAnim, window->mpAccessor, "mf70_cf60_syswin14_in.brlan");
+        nw4r::lyt::Pane* rootPane = window->mpLayout->GetRootPane();
         IDeviceFontInfo* fontObj =
-            static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, self->mpLayout));
+            static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, window->mpLayout));
         nw4r::ut::Font* fontHandle = fontObj->getFont();
         ApplyFontToTxtPanes(rootPane, fontHandle);
-        self->mpLayout->SetAnimationEnable(self->mpAnim, true);
-        self->mpLayout->Animate(0);
-        nw4r::lyt::Pane* pane = self->mpLayout->GetRootPane()
+        window->mpLayout->SetAnimationEnable(window->mpAnim, true);
+        window->mpLayout->Animate(0);
+        nw4r::lyt::Pane* pane = window->mpLayout->GetRootPane()
                                     ->FindPaneByName("txt_sysmes01", 1);
-        static_cast<nw4r::lyt::TextBox*>(pane)->SetTagProcessor(self->mpTagProcessor);
-        self->mFileHandle74 = 0;
-        self->mMemRegion.validateHeap();
+        static_cast<nw4r::lyt::TextBox*>(pane)->SetTagProcessor(window->mpTagProcessor);
+        window->mFileHandle74 = 0;
+        window->mMemRegion.validateHeap();
         return 1;
     }
-    if (self->mFileHandle78 == data) {
-        void* fileData78 = self->mFileHandle78->getData();
-        CBdat::setBdatEntry(2, fileData78);
+    if (window->mFileHandle78 == handle) {
+        CBdat::setBdatEntry(2, window->mFileHandle78->getData());
         Bdat_GetTable_AA34();
         sSysWinScenarioLogBdat = getFP("MNU_scenario");
-        self->mFileHandle78 = 0;
+        window->mFileHandle78 = 0;
         return 1;
     }
     return 0;

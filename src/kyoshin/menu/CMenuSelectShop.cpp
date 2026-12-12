@@ -30,14 +30,13 @@
 // ctor, store it in the .sbss global and register it as a CProcess child of
 // `parent`. Returns 0 when the singleton already exists.
 // ---------------------------------------------------------------------------
-extern "C" CMenuSelectShop* ShopSel_CreateSingleton(CProcess* parent, void* a2,
-                                          void* a3) {
+CMenuSelectShop* ShopSel_CreateSingleton(CProcess* parent, CScn* pScene, u32 id) {
     if (lbl_eu_806642E8 != 0)
         return 0;
 
     CMenuSelectShop* obj =
         new (CWorkThreadSystem::getWorkMem())
-            CMenuSelectShop(a2, a3);
+            CMenuSelectShop(pScene, id);
     lbl_eu_806642E8 = (u32)obj;
     reinterpret_cast<CProcess*>(obj)->Regist(parent, 0);
     return (CMenuSelectShop*)lbl_eu_806642E8;
@@ -48,11 +47,11 @@ extern "C" CMenuSelectShop* ShopSel_CreateSingleton(CProcess* parent, void* a2,
 // The -O4,s unit gives retail's `stmw r28,16(sp)` and keeps the ctor out of
 // line (retail 0x8018b39c; the factory is a 0x7C `bl __ct__...`).
 // ---------------------------------------------------------------------------
-CMenuSelectShop::CMenuSelectShop(void* scene, void* a3)
-    : mScene((CScn*)scene), mMemRegion(), mSelShop(), mCursor(0) {
+CMenuSelectShop::CMenuSelectShop(CScn* scene, u32 id)
+    : mScene(scene), mMemRegion(), mSelShop(), mCursor(0) {
     mState = 0;
     mSelIndex = 0;
-    mFieldD0 = (u32)a3;
+    mFieldD0 = id;
 }
 
 // ---------------------------------------------------------------------------
@@ -148,16 +147,16 @@ void CMenuSelectShop::Move() {
     // Compare-chain switch (retail groups all tests, then the case bodies).
     switch (mState) {
     case 0:
-        ShopSel_State0Show(this);
+        State0Show();
         break;
     case 1:
-        ShopSel_State1Cursor(this);
+        State1Cursor();
         break;
     case 2:
-        ShopSel_State2Input(this);
+        State2Input();
         break;
     case 3:
-        ShopSel_State3Done(this);
+        State3Done();
         break;
     }
 
@@ -166,35 +165,35 @@ void CMenuSelectShop::Move() {
 }
 
 // ---------------------------------------------------------------------------
-// ShopSel_State0Show  (us-8018b7b4)
+// CMenuSelectShop::State0Show  (us-8018b7b4)
 // When the shop window has finished loading, start its show animation and flag
 // the menu state.
 // ---------------------------------------------------------------------------
-void ShopSel_State0Show(CMenuSelectShop* self) {
-    if (self->mSelShop.isShopWinLoaded() != 0) {
-        self->mSelShop.showShopWin();
-        self->mState = 1;
+void CMenuSelectShop::State0Show() {
+    if (mSelShop.isShopWinLoaded() != 0) {
+        mSelShop.showShopWin();
+        mState = 1;
     }
 }
 
 // ---------------------------------------------------------------------------
-// ShopSel_State1Cursor  (us-8018b7fc)
+// CMenuSelectShop::State1Cursor  (us-8018b7fc)
 // When the shop window animation is running: activate the cursor, resolve the
 // selected item's screen position into a stack VEC3 (getShopWinPanePos), hand it to
 // the cursor move virtual, and advance the menu state.
 // ---------------------------------------------------------------------------
-void ShopSel_State1Cursor(CMenuSelectShop* self) {
-    if (self->mSelShop.isShopWinAnimActive() != 0) {
-        self->mCursor.SetVisible(1);
+void CMenuSelectShop::State1Cursor() {
+    if (mSelShop.isShopWinAnimActive() != 0) {
+        mCursor.SetVisible(1);
         nw4r::math::VEC3 out;
-        getShopWinPanePos(&out, &self->mSelShop, (u8)self->mSelIndex);
-        self->mCursor.setRootPaneTranslate(&out);
-        self->mState = 2;
+        getShopWinPanePos(&out, &mSelShop, (u8)mSelIndex);
+        mCursor.setRootPaneTranslate(&out);
+        mState = 2;
     }
 }
 
 // ---------------------------------------------------------------------------
-// ShopSel_State2Input  (us-8018b874)
+// CMenuSelectShop::State2Input  (us-8018b874)
 // Select-shop input state 2 (interactive). Reads the current CfPadData once;
 // which dpad bit positions to test depends on the controller type (retail
 // re-runs the extraction per type). Dispatch order: dir button (turbo & 0x8004)
@@ -204,7 +203,7 @@ void ShopSel_State1Cursor(CMenuSelectShop* self) {
 // + rlwimi(28,28); the dpad bits are MSB-relative in retail (extrwi 1,10/1,9
 // and 1,27/1,26), i.e. LSB bits 21/22 and 4/5.
 // ---------------------------------------------------------------------------
-void ShopSel_State2Input(CMenuSelectShop* self) {
+void CMenuSelectShop::State2Input() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
 
     u32 dirButton, cancelButton, okButton, closeButton;
@@ -232,26 +231,26 @@ void ShopSel_State2Input(CMenuSelectShop* self) {
     if (dirButton != 0) {
         // DPAD left: decrease the selection, wrapping 0 -> 2.
         nw4r::math::VEC3 out;
-        s32 v = (s32)self->mSelIndex - 1;
-        self->mSelIndex = (u32)v;
-        if (v < 0) self->mSelIndex = 2;
+        s32 v = (s32)mSelIndex - 1;
+        mSelIndex = (u32)v;
+        if (v < 0) mSelIndex = 2;
         playUISound(1);
-        getShopWinPanePos(&out, &self->mSelShop, (u8)self->mSelIndex);
-        self->mCursor.setRootPaneTranslate(&out);
+        getShopWinPanePos(&out, &mSelShop, (u8)mSelIndex);
+        mCursor.setRootPaneTranslate(&out);
     } else if (cancelButton != 0) {
         // DPAD right: increase the selection, wrapping 2 -> 0.
         nw4r::math::VEC3 out;
-        s32 v = (s32)self->mSelIndex + 1;
-        self->mSelIndex = (u32)v;
-        if (v > 2) self->mSelIndex = 0;
+        s32 v = (s32)mSelIndex + 1;
+        mSelIndex = (u32)v;
+        if (v > 2) mSelIndex = 0;
         playUISound(1);
-        getShopWinPanePos(&out, &self->mSelShop, (u8)self->mSelIndex);
-        self->mCursor.setRootPaneTranslate(&out);
+        getShopWinPanePos(&out, &mSelShop, (u8)mSelIndex);
+        mCursor.setRootPaneTranslate(&out);
     } else if (okButton != 0) {
         // Confirm: act on the selected shop entry (signed compare like retail).
-        switch ((s32)self->mSelIndex) {
+        switch ((s32)mSelIndex) {
         case 0:
-            CUICfManager_queueShopBuyMenu(self->mFieldD0);
+            CUICfManager_queueShopBuyMenu(mFieldD0);
             playUISound(3);
             break;
         case 1:
@@ -259,28 +258,28 @@ void ShopSel_State2Input(CMenuSelectShop* self) {
             playUISound(3);
             break;
         case 2:
-            self->mState = 3;
-            self->mSelShop.hideShopWin();
-            self->mCursor.SetVisible(0);
+            mState = 3;
+            mSelShop.hideShopWin();
+            mCursor.SetVisible(0);
             break;
         }
     } else if (closeButton != 0) {
         // Other dpad direction: close the shop window and leave this state.
-        self->mState = 3;
-        self->mSelShop.hideShopWin();
-        self->mCursor.SetVisible(0);
+        mState = 3;
+        mSelShop.hideShopWin();
+        mCursor.SetVisible(0);
     }
 }
 
 // ---------------------------------------------------------------------------
-// ShopSel_State3Done  (us-8018ba54)
+// CMenuSelectShop::State3Done  (us-8018ba54)
 // When the shop window animation is running, mark the menu state and the field
 // 0x64 busy flag.
 // ---------------------------------------------------------------------------
-void ShopSel_State3Done(CMenuSelectShop* self) {
-    if (self->mSelShop.isShopWinAnimActive() != 0) {
-        self->mState = 4;
-        self->mField64 = 1;
+void CMenuSelectShop::State3Done() {
+    if (mSelShop.isShopWinAnimActive() != 0) {
+        mState = 4;
+        mField64 = 1;
     }
 }
 

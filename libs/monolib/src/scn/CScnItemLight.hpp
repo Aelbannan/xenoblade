@@ -49,4 +49,4 @@ public:
 }; // 0x1224
 
 // Light factory wrapper (retail-catalog name).
-CScnItemLight* constructItemLightNw4r(u8* self, int val);
+CScnItemLight* constructItemLightNw4r(u8* pHost, int val);

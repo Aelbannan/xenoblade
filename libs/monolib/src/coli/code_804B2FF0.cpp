@@ -369,19 +369,19 @@ extern "C" void ColiXformRigid(CColiNode*, const CColiMgr*, const CColiRigid*);
 // the index and set flag bit 1 so the matrix-source selectors fall back to
 // the root matrix.
 // ---------------------------------------------------------------------------
-void Coli_FindNodeByName(CColiHead* self, const char* name, const CModelRes* model) {
-    self->flags = 0;
+void Coli_FindNodeByName(CColiHead* head, const char* name, const CModelRes* model) {
+    head->flags = 0;
     int num = (int)nw4r::g3d::ResMdl(model->resMdl).GetResNodeNumEntries();
     for (int i = 0; i < num; i++) {
         nw4r::g3d::ResNode node =
             nw4r::g3d::ResMdl(model->resMdl).GetResNode(i);
         if (strcmp(name, node.GetName()) == 0) {
-            self->index = (s16)node.GetMtxID();
+            head->index = (s16)node.GetMtxID();
             return;
         }
     }
-    self->index = 0;
-    self->flags |= 2;
+    head->index = 0;
+    head->flags |= 2;
 }
 
 // ---------------------------------------------------------------------------
@@ -533,7 +533,7 @@ extern "C" void ColiXformEllipsoid(CColiEllipsoidOb*, const CColiMgr*,
 // node's matrix id into the shared master-node index and folds a source
 // vector's x/y/z into the shared half-extent (ay = y - z).
 // ---------------------------------------------------------------------------
-void Coli_FindNodeRecord(CColiHead* self, const char* name, const CModelRes* model,
+void Coli_FindNodeRecord(CColiHead* head, const char* name, const CModelRes* model,
                    const CColiPosVec* v) {
     int num = (int)nw4r::g3d::ResMdl(model->resMdl).GetResNodeNumEntries();
     for (int i = 0; i < num; i++) {

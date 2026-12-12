@@ -535,19 +535,19 @@ void mpfsys::UnkClass_80471EC8::setFlag(int index) {
 
 // Colour quads owned by the bound animation object: two RGBA f32 quads at
 // +0x11A8 / +0x11C8 behind the pointer chain self->0x2E08 -> +0x64 -> +0x8.
-struct MpfsysAnimObj64 {
-    u8 field_0x0[0x64];
-    void* field_0x64;
-};
-struct MpfsysColorSrcPtr {
-    u8 field_0x0[0x8];
-    void* field_0x8;
-};
 struct MpfsysColorBlock {
     u8 field_0x0[0x11A8];
     f32 quad0[4]; // 0x11A8
     u8 gap[0x11C8 - 0x11B8];
     f32 quad1[4]; // 0x11C8
+};
+struct MpfsysColorSrcPtr {
+    u8 field_0x0[0x8];
+    MpfsysColorBlock* field_0x8;
+};
+struct MpfsysAnimObj64 {
+    u8 field_0x0[0x64];
+    MpfsysColorSrcPtr* field_0x64;
 };
 
 // Scale one RGBA f32 quad by `scale` and truncate each component to a byte.
@@ -567,8 +567,8 @@ void mpfsys::UnkClass_80471EC8::getLayerColors(GXColor* outMat, GXColor* outFog)
     // are forced to 0xFF only after both colours have been copied out.
     MpfsysResState* s = (MpfsysResState*)this;
     MpfsysAnimObj64* obj = (MpfsysAnimObj64*)s->field_0x2E08;
-    MpfsysColorSrcPtr* src = (MpfsysColorSrcPtr*)obj->field_0x64;
-    MpfsysColorBlock* cb = (MpfsysColorBlock*)src->field_0x8;
+    MpfsysColorSrcPtr* src = obj->field_0x64;
+    MpfsysColorBlock* cb = src->field_0x8;
     f32 scale = lbl_eu_8066A740;
 
     // Copies are named ahead of their sources so MWCC places each colour copy

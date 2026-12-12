@@ -56,5 +56,5 @@ public:
 }; // size: 0x12E60
 
 // Cursor input handlers for the two confirm windows (states 3 and 7).
-void ClearMenu_ConfirmInput(CMenuGameClear* self);
-void ClearMenu_CancelInput(CMenuGameClear* self);
+void ClearMenu_ConfirmInput(CMenuGameClear* menu);
+void ClearMenu_CancelInput(CMenuGameClear* menu);

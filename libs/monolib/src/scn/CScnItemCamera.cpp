@@ -117,7 +117,7 @@ extern "C" void makePerspProj__8CGXCacheFv(CGXCache* cache, f32* projOut,
 // C-linkage declarations reproduce them; the retail map resolves the symbols).
 struct CScnCameraItemHost;
 
-u8* CScnItemPool_allocBigSlot(u8* self);
+u8* CScnItemPool_allocBigSlot(u8* owner);
 
 
 // Host object for ScnCamFactory: a scene-item pool at +0x60.
@@ -134,8 +134,8 @@ struct CScnCameraItemHost {
 //   tan(halfFov) = tan(A * fovY * B * C * D) with B = pi/180
 //   (A, C, D are shared .sdata2 pool constants, product 0.5).
 // ============================================================
-void ScnCamDepthUp(CScnItemCamera* self) {
-    CScnItemCameraLayout* cam = (CScnItemCameraLayout*)self;
+void ScnCamDepthUp(CScnItemCamera* camera) {
+    CScnItemCameraLayout* cam = (CScnItemCameraLayout*)camera;
 
     f32 rad = lbl_eu_8066AC10 * cam->mFovY;
     f32 scaled = rad * ml::deg2rad;
@@ -145,12 +145,12 @@ void ScnCamDepthUp(CScnItemCamera* self) {
     cam->mUnk1E4 = inv;
 
     f32 near = -cam->mNearZ / inv;
-    self->mDepthNear = near;
+    camera->mDepthNear = near;
 
-    self->mDepthMid = -near;
-    self->mDepthFarNear = near * cam->mAspectRatio;
+    camera->mDepthMid = -near;
+    camera->mDepthFarNear = near * cam->mAspectRatio;
     // Retail rounds -near through double (frsp) before the Far multiply.
-    self->mDepthFar = (f32)(-(f64)near) * cam->mAspectRatio;
+    camera->mDepthFar = (f32)(-(f64)near) * cam->mAspectRatio;
 }
 
 // ============================================================
@@ -247,12 +247,12 @@ void ScnCamPlaceAt(CScnItemCamera* self, const ml::CVec3* v) {
 // (mTransform.mMtx1 at 0x6C) with `mtx` and set FLAG_0, then
 // refresh via vtable slot 9.
 // ============================================================
-void ScnCamLoadMtx(CScnItemCamera* self, const ml::CMat34* mtx) {
-    self->mTransform.mMtx1 = *mtx;
-    self->mTransform.mFlags |= ml::CAttrTransform::FLAG_0;
+void ScnCamLoadMtx(CScnItemCamera* camera, const ml::CMat34* mtx) {
+    camera->mTransform.mMtx1 = *mtx;
+    camera->mTransform.mFlags |= ml::CAttrTransform::FLAG_0;
 
     // Interface-cast virtual dispatch (same shape as the ctor/F8E4 calls).
-    self->rebuild();
+    camera->rebuild();
 }
 
 // ============================================================

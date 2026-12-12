@@ -594,7 +594,7 @@ unsigned long ClearMenu_IsPresent() {
 // ClearMenu_CancelInput backs out -> state 8). Reads the cf pad button word:
 // bit21/bit27 of +0x04 (port-dependent) is the confirm stroke, 0x8004 moves
 // the cursor up, bits 15/28 move it down.
-void ClearMenu_ConfirmInput(CMenuGameClear* self) {
+void ClearMenu_ConfirmInput(CMenuGameClear* menu) {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     u32 buttons;
     int dirBit;
@@ -613,30 +613,30 @@ void ClearMenu_ConfirmInput(CMenuGameClear* self) {
     }
 
     if (dirBit != 0) {
-        self->mField70 = 4;
-        self->mSysWin.advancePhase3();
-        self->mCursor.SetVisible(0);
+        menu->mField70 = 4;
+        menu->mSysWin.advancePhase3();
+        menu->mCursor.SetVisible(0);
         playUISound(3);
     } else if (up != 0) {
-        if ((s8)(u8)(self->mField71 = self->mField71 - 1) < 0) {
-            self->mField71 = 1;
+        if ((s8)(u8)(menu->mField71 = menu->mField71 - 1) < 0) {
+            menu->mField71 = 1;
         }
         nw4r::math::VEC3 pos;
-        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&pos), &self->mSysWin, self->mField71);
-        ((CBaseCur*)&self->mCursor)->setRootPaneTranslate(&pos);
+        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&pos), &menu->mSysWin, menu->mField71);
+        ((CBaseCur*)&menu->mCursor)->setRootPaneTranslate(&pos);
         playUISound(1);
     } else if (down != 0) {
-        if ((s8)(u8)(self->mField71 = self->mField71 + 1) > 1) {
-            self->mField71 = 0;
+        if ((s8)(u8)(menu->mField71 = menu->mField71 + 1) > 1) {
+            menu->mField71 = 0;
         }
         nw4r::math::VEC3 pos;
-        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&pos), &self->mSysWin, self->mField71);
-        ((CBaseCur*)&self->mCursor)->setRootPaneTranslate(&pos);
+        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&pos), &menu->mSysWin, menu->mField71);
+        ((CBaseCur*)&menu->mCursor)->setRootPaneTranslate(&pos);
         playUISound(1);
     }
 }
 
-void ClearMenu_CancelInput(CMenuGameClear* self) {
+void ClearMenu_CancelInput(CMenuGameClear* menu) {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     u32 buttons;
     int dirBit;
@@ -655,25 +655,25 @@ void ClearMenu_CancelInput(CMenuGameClear* self) {
     }
 
     if (dirBit != 0) {
-        self->mField70 = 8;
-        self->mSysWin.advancePhase3();
-        self->mCursor.SetVisible(0);
+        menu->mField70 = 8;
+        menu->mSysWin.advancePhase3();
+        menu->mCursor.SetVisible(0);
         playUISound(3);
     } else if (up != 0) {
-        if ((s8)(u8)(self->mField71 = self->mField71 - 1) < 0) {
-            self->mField71 = 1;
+        if ((s8)(u8)(menu->mField71 = menu->mField71 - 1) < 0) {
+            menu->mField71 = 1;
         }
         nw4r::math::VEC3 pos;
-        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&pos), &self->mSysWin, self->mField71);
-        ((CBaseCur*)&self->mCursor)->setRootPaneTranslate(&pos);
+        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&pos), &menu->mSysWin, menu->mField71);
+        ((CBaseCur*)&menu->mCursor)->setRootPaneTranslate(&pos);
         playUISound(1);
     } else if (down != 0) {
-        if ((s8)(u8)(self->mField71 = self->mField71 + 1) > 1) {
-            self->mField71 = 0;
+        if ((s8)(u8)(menu->mField71 = menu->mField71 + 1) > 1) {
+            menu->mField71 = 0;
         }
         nw4r::math::VEC3 pos;
-        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&pos), &self->mSysWin, self->mField71);
-        ((CBaseCur*)&self->mCursor)->setRootPaneTranslate(&pos);
+        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&pos), &menu->mSysWin, menu->mField71);
+        ((CBaseCur*)&menu->mCursor)->setRootPaneTranslate(&pos);
         playUISound(1);
     }
 }

@@ -42,10 +42,10 @@ extern "C" {
 CMenuQstCnt* QstCnt_GetOrCreate(CProcess* parent, CScn* scene, u16 a, u16 b, unsigned char c, unsigned char d, unsigned char e);
 int QstCnt_HasInstance_6B94();
 void invalidateQstFlag();
-void QstCnt_SignalReady_6BBC(QstMenuData* self);
-void QstCnt_AdvanceToOpen_6C18(QstMenuData* self);
-void QstCnt_TickToOpened_6C5C(QstMenuData* self);
-void QstCnt_FinishAnim(CMenuQstCnt* self);
+void QstCnt_SignalReady_6BBC(QstMenuData* menu);
+void QstCnt_AdvanceToOpen_6C18(QstMenuData* menu);
+void QstCnt_TickToOpened_6C5C(QstMenuData* menu);
+void QstCnt_FinishAnim(CMenuQstCnt* menu);
 // (memberized: QstCnt_RefreshDisplay -> CMenuQstCnt::RefreshDisplay; declaration moved into class CMenuQstCnt)
 }
 
@@ -293,27 +293,27 @@ void invalidateQstFlag() {
 
 // Quest-log gating: when the CF-game resource gate reports the scene is open
 // (not mid-load) and the input state allows it, play the sound and set state 1.
-void QstCnt_SignalReady_6BBC(QstMenuData* self) {
+void QstCnt_SignalReady_6BBC(QstMenuData* menu) {
     if (isLandTelopIdle() == 0 || cf::CfGameManager::isSceneLoading() || getLandTelopE0()) {
         playUISound(0x1f);
-        self->mState8C = 1;
+        menu->mState8C = 1;
     }
 }
 
 // Advance the open/close animation at 0x88 by one frame; when it finishes the
 // animation (advanceAnimTransform returns 1), move to state 2.
-void QstCnt_AdvanceToOpen_6C18(QstMenuData* self) {
-    if (advanceAnimTransform(self->mAnim88, 1.0f) != 0) {
-        self->mState8C = 2;
+void QstCnt_AdvanceToOpen_6C18(QstMenuData* menu) {
+    if (advanceAnimTransform(menu->mAnim88, 1.0f) != 0) {
+        menu->mState8C = 2;
     }
 }
 
 // Per-frame timer: 0x90 counts frames (1 per call); once it reaches 90 frames
 // it clamps to state 3. Uses >= (cror eq,gt,eq; bnelr returns while below).
-void QstCnt_TickToOpened_6C5C(QstMenuData* self) {
-    self->mValue90 += 1.0f;
-    if (self->mValue90 >= 90.0f) {
-        self->mState8C = 3;
+void QstCnt_TickToOpened_6C5C(QstMenuData* menu) {
+    menu->mValue90 += 1.0f;
+    if (menu->mValue90 >= 90.0f) {
+        menu->mState8C = 3;
     }
 }
 
@@ -321,17 +321,17 @@ void QstCnt_TickToOpened_6C5C(QstMenuData* self) {
 // compact the entry list (keeping only non-zero quest ids), and refresh the
 // displayed quest info.
 // Retail's prologue is -O4,s shaped (_savegpr_29 at 3 saved regs, elf-vector frame).
-void QstCnt_FinishAnim(CMenuQstCnt* self) {
-    if (AnimRewindFrame(self->mAnim88, 1.0f) == 0) return;
-    if (self->mEntries[0].f0 == 0) {
-        self->mField64 = 1;
+void QstCnt_FinishAnim(CMenuQstCnt* menu) {
+    if (AnimRewindFrame(menu->mAnim88, 1.0f) == 0) return;
+    if (menu->mEntries[0].f0 == 0) {
+        menu->mField64 = 1;
         return;
     }
-    self->mValue90 = 0.0f;
-    self->mState8C = 0;
-    self->mSelEntry = QstEntry(self->mEntries[0]);
-    self->mEntries[0] = QstEntry(0, 0, 0, 0, 0);
-    self->RefreshDisplay();
+    menu->mValue90 = 0.0f;
+    menu->mState8C = 0;
+    menu->mSelEntry = QstEntry(menu->mEntries[0]);
+    menu->mEntries[0] = QstEntry(0, 0, 0, 0, 0);
+    menu->RefreshDisplay();
 
     QstEntry scratch[32];
     u8 i, j;
@@ -339,12 +339,12 @@ void QstCnt_FinishAnim(CMenuQstCnt* self) {
         scratch[i] = QstEntry(0, 0, 0, 0, 0);
     }
     for (i = 0, j = 0; i < 32; i++) {
-        if (self->mEntries[i].f0 != 0) {
-            scratch[j++] = QstEntry(self->mEntries[i]);
+        if (menu->mEntries[i].f0 != 0) {
+            scratch[j++] = QstEntry(menu->mEntries[i]);
         }
     }
     for (j = 0; j < 32; j++) {
-        self->mEntries[j] = QstEntry(scratch[j]);
+        menu->mEntries[j] = QstEntry(scratch[j]);
     }
 }
 

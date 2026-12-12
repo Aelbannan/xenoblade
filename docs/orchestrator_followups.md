@@ -2177,3 +2177,8 @@ virtual calls. They are not hand-placed free functions.
   but declared as `u32(u16)`, `void*(u16)` and `unsigned int(unsigned short)` in CCollepedia/CfGimmickObject/
   CfGimmickItem headers. `CfObjectMove_getSelfIfActive` is still `void*(void*)` in CMenuKeyAssign/ocUnit/
   CfObjectImplWalker. Point them all at one owner header in a cleanup pass.
+- WM3 review (2026-12-12): the S2 auto-screen's `view_struct` hint uses the raw regex without the
+  real-class exemptions in `faithful.py`, so retyping to the real monolib `CView` auto-held WM3-02
+  (screen said +4, while the gate counter measured 1->1). Route the screen's view_struct delta through
+  `faithful.count_smells(..., root=…)`. WM3-19 follow-up: `getNonZeroSlot1` really returns `CVisionSub*`
+  (`&vision->sub` when `field_00 != 0`). Fix the CVision.cpp def and the CBattleManager.cpp decl together.

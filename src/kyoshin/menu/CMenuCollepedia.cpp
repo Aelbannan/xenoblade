@@ -28,10 +28,10 @@ CMenuCollepedia* spCollepediaInstance;
 // relocs bare (retail keeps the unmangled names at these call sites).
 // (memberized: Colle_NavigateBack -> CMenuCollepedia::Colle_NavigateBack; declaration moved into class CMenuCollepedia)
 // (memberized: Colle_CloseMenu -> CMenuCollepedia::Colle_CloseMenu; declaration moved into class CMenuCollepedia)
-extern "C" void Colle_BeginOpen(CMenuCollepedia* self);
+// (memberized: Colle_BeginOpen -> CMenuCollepedia::Colle_BeginOpen; declaration moved into class CMenuCollepedia)
 // (memberized: Colle_OpenMenu -> CMenuCollepedia::Colle_OpenMenu; declaration moved into class CMenuCollepedia)
 // (memberized: Colle_HandleInput -> CMenuCollepedia::Colle_HandleInput; declaration moved into class CMenuCollepedia)
-extern "C" void Colle_MarkClosing(CMenuCollepedia* self);
+// (memberized: Colle_MarkClosing -> CMenuCollepedia::Colle_MarkClosing; declaration moved into class CMenuCollepedia)
 void clpDoFrameUpd(CCollepedia* self);
 
 
@@ -87,7 +87,7 @@ void CMenuCollepedia::Term() {
 void CMenuCollepedia::Move() {
     switch (mState) {
     case 0:
-        Colle_BeginOpen(this);
+        this->Colle_BeginOpen();
         break;
     case 1:
         this->Colle_OpenMenu();
@@ -96,7 +96,7 @@ void CMenuCollepedia::Move() {
         this->Colle_HandleInput();
         break;
     case 3:
-        Colle_MarkClosing(this);
+        this->Colle_MarkClosing();
         break;
     default:
         break;
@@ -141,17 +141,17 @@ int Colle_HasInstance(void) { return spCollepediaInstance != 0; }
 // Once the bg texture, title bar and collepedia window are all ready, pick
 // the help prompt (claimable or not), start the panel intro, open the
 // window, enter state 1 and play the open cue (sound 0x6d).
-void Colle_BeginOpen(CMenuCollepedia* self) {
-    if (self->mBgTex.BgTex_IsLoaded_3E34() != 0 && self->mTitleAHelp.isInitialized() != 0 &&
-        clpWinIsReady(&self->mCollepedia) != 0) {
-        if (clpCanClaim(&self->mCollepedia) != 0) {
-            self->mTitleAHelp.layoutHelpRow(0x50);
+void CMenuCollepedia::Colle_BeginOpen() {
+    if (this->mBgTex.BgTex_IsLoaded_3E34() != 0 && this->mTitleAHelp.isInitialized() != 0 &&
+        clpWinIsReady(&this->mCollepedia) != 0) {
+        if (clpCanClaim(&this->mCollepedia) != 0) {
+            this->mTitleAHelp.layoutHelpRow(0x50);
         } else {
-            self->mTitleAHelp.layoutHelpRow(0x51);
+            this->mTitleAHelp.layoutHelpRow(0x51);
         }
-        self->mTitleAHelp.func_801C412C();
-        clpBeginOpenS((u8*)&self->mCollepedia);
-        self->mState = 1;
+        this->mTitleAHelp.func_801C412C();
+        clpBeginOpenS((u8*)&this->mCollepedia);
+        this->mState = 1;
         playUISound(0x6d);
     }
 }
@@ -245,10 +245,10 @@ void CMenuCollepedia::Colle_HandleInput() {
 
 // Same idle+advance check as Colle_OpenMenu, but marks the menu as closing
 // (mField54 = 1) instead of opening.
-void Colle_MarkClosing(CMenuCollepedia* self) {
-    if (self->mTitleAHelp.func_801C4124() != 0) {
-        if (clpGetInputOk(&self->mCollepedia) != 0) {
-            self->mField54 = 1;
+void CMenuCollepedia::Colle_MarkClosing() {
+    if (this->mTitleAHelp.func_801C4124() != 0) {
+        if (clpGetInputOk(&this->mCollepedia) != 0) {
+            this->mField54 = 1;
         }
     }
 }

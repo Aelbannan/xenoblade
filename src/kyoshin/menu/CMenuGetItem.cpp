@@ -44,8 +44,8 @@ extern "C" u8 isLandTelopActive();
 // Already-open get-item handlers (stubs below; the factories call them). The
 // noinline keeps the retail `bl` at the call sites (empty bodies would be
 // inlined away by MWCC); extern "C" keeps the call relocs unmangled.
-__declspec(noinline) void CMenuGetItem_RefreshSingle(CMenuGetItem* self, u32 arg);
-__declspec(noinline) void CMenuGetItem_RefreshVariant(CMenuGetItem* self, u32 arg);
+__declspec(noinline) void CMenuGetItem_RefreshSingle(CMenuGetItem* menu, u32 arg);
+__declspec(noinline) void CMenuGetItem_RefreshVariant(CMenuGetItem* menu, u32 arg);
 __declspec(noinline) void CMenuGetItem_AppendEntry(CMenuGetItem* self, int arg0, int arg1);
 void CMenuGetItem_TickDisplay(CMenuGetItem* self);
 
@@ -331,13 +331,13 @@ void CMenuGetItem_SetField54() {
     }
 }
 
-void CMenuGetItem_RefreshSingle(CMenuGetItem* self, u32 arg) {
+void CMenuGetItem_RefreshSingle(CMenuGetItem* menu, u32 arg) {
     // Compact the pending entries, then append an item entry (kind 1) named
     // after item row `arg`. Dropped when the queue is full.
     GetItemEntry buf[8];
     u8 count = 0;
-    for (u8 i = 0; i < self->mField_2AE; i++) {
-        GetItemEntry* item = &self->mItems[i];
+    for (u8 i = 0; i < menu->mField_2AE; i++) {
+        GetItemEntry* item = &menu->mItems[i];
         if (item->type != 0) {
             GetItemEntry* dst = &buf[count];
             dst->type = item->type;
@@ -348,27 +348,27 @@ void CMenuGetItem_RefreshSingle(CMenuGetItem* self, u32 arg) {
     }
 
     if (count < 8) {
-        self->mField_2AE = count;
+        menu->mField_2AE = count;
         for (u8 i = 0; i < count; i++) {
-            GetItemEntry* item = &self->mItems[i];
+            GetItemEntry* item = &menu->mItems[i];
             item->type = buf[i].type;
             sprintf(item->name, "%s", buf[i].name);
             item->field_0x41 = buf[i].field_0x41;
         }
 
-        GetItemEntry* item = &self->mItems[self->mField_2AE++];
+        GetItemEntry* item = &menu->mItems[menu->mField_2AE++];
         item->type = 1;
         sprintf(item->name, "%s", BuildItemNameStr(arg));
         item->field_0x41 = 0;
     }
 }
 
-void CMenuGetItem_RefreshVariant(CMenuGetItem* self, u32 arg) {
+void CMenuGetItem_RefreshVariant(CMenuGetItem* menu, u32 arg) {
     // Same as CMenuGetItem_RefreshSingle, but `arg` is the entry text itself.
     GetItemEntry buf[8];
     u8 count = 0;
-    for (u8 i = 0; i < self->mField_2AE; i++) {
-        GetItemEntry* item = &self->mItems[i];
+    for (u8 i = 0; i < menu->mField_2AE; i++) {
+        GetItemEntry* item = &menu->mItems[i];
         if (item->type != 0) {
             GetItemEntry* dst = &buf[count];
             dst->type = item->type;
@@ -379,15 +379,15 @@ void CMenuGetItem_RefreshVariant(CMenuGetItem* self, u32 arg) {
     }
 
     if (count < 8) {
-        self->mField_2AE = count;
+        menu->mField_2AE = count;
         for (u8 i = 0; i < count; i++) {
-            GetItemEntry* item = &self->mItems[i];
+            GetItemEntry* item = &menu->mItems[i];
             item->type = buf[i].type;
             sprintf(item->name, "%s", buf[i].name);
             item->field_0x41 = buf[i].field_0x41;
         }
 
-        GetItemEntry* item = &self->mItems[self->mField_2AE++];
+        GetItemEntry* item = &menu->mItems[menu->mField_2AE++];
         item->type = 1;
         sprintf(item->name, "%s", (const char*)arg);
         item->field_0x41 = 0;

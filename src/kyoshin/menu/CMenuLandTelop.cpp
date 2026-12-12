@@ -300,18 +300,18 @@ unsigned char getLandTelopE0(void) {
 // landmark that is already showing or queued is dropped. The queue is
 // compacted (pending entries moved to the front) and the new entry appended
 // when there is room.
-void retargetLandTelop(CMenuLandTelop* self, u16 opt, u8 param) {
+void retargetLandTelop(CMenuLandTelop* telop, u16 opt, u8 param) {
     if (param == 1) {
-        if (opt == self->field_8C) return;
+        if (opt == telop->field_8C) return;
         for (u8 i = 0; i < 16; i++) {
-            if (opt == self->mEntries[i].f0) return;
+            if (opt == telop->mEntries[i].f0) return;
         }
     }
 
     CLandTelopEntry pending[16];
     u8 count = 0;
     for (u8 i = 0; i < 16; i++) {
-        CLandTelopEntry& e = self->mEntries[i];
+        CLandTelopEntry& e = telop->mEntries[i];
         if (e.f0 != 0) {
             pending[count++] = e;
         }
@@ -320,46 +320,46 @@ void retargetLandTelop(CMenuLandTelop* self, u16 opt, u8 param) {
 
     for (u8 i = 0; i < 16; i++) {
         if (i >= count) {
-            self->mEntries[i] = CLandTelopEntry();
+            telop->mEntries[i] = CLandTelopEntry();
         } else {
-            self->mEntries[i] = pending[i];
+            telop->mEntries[i] = pending[i];
         }
     }
-    self->mEntries[count].f0 = opt;
-    self->mEntries[count].f2 = param;
-    self->mEntries[count].f2 = param;
-    self->mEntries[count].f2 = param;
+    telop->mEntries[count].f0 = opt;
+    telop->mEntries[count].f2 = param;
+    telop->mEntries[count].f2 = param;
+    telop->mEntries[count].f2 = param;
 }
 
 // Scan the entry table for the first pending entry (nonzero f0): move it to
 // the display fields, reset the slot, then reset the layout/animation state
 // and rebuild the screen via the Init helper. Returns 1 when an entry was
 // consumed, 0 otherwise.
-int consumeTelopEntry(CMenuLandTelop* self) {
+int consumeTelopEntry(CMenuLandTelop* telop) {
     int found = 0;
     for (u8 i = 0; i < 16; i++) {
-        u16 v = self->mEntries[i].f0;
+        u16 v = telop->mEntries[i].f0;
         if (v != 0) {
-            self->field_8C = v;
-            self->field_8E = self->mEntries[i].f2;
-            self->mEntries[i].f0 = 0;
-            self->mEntries[i].f2 = 0;
+            telop->field_8C = v;
+            telop->field_8E = telop->mEntries[i].f2;
+            telop->mEntries[i].f0 = 0;
+            telop->mEntries[i].f2 = 0;
             found = 1;
             break;
         }
     }
     if (found == 0) return 0;
     // Same delete shape as Term() (vtable-slot +8 dispatch + D2 artifact).
-    if (self->mLayout) {
-        delete self->mLayout;
-        self->mLayout = 0;
+    if (telop->mLayout) {
+        delete telop->mLayout;
+        telop->mLayout = 0;
     }
     f32 v = 0.0f;
-    self->field_88 = 0;
-    UnkClass_8045F564* mem = &self->mMemRegion;
-    self->field_94 = v;
+    telop->field_88 = 0;
+    UnkClass_8045F564* mem = &telop->mMemRegion;
+    telop->field_94 = v;
     mem->deleteRegion();
-    buildTelopLayout(self);
+    buildTelopLayout(telop);
     return 1;
 }
 

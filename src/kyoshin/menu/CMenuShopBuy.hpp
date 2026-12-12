@@ -110,10 +110,10 @@ int MenuTutorialIsCreated();
 // the factory (retail unmangled name). stops
 // -inline auto from inlining the small phase handlers into Move (retail keeps
 // real bls; see MWCC_CASES -inline auto same-TU helpers).
-void ShopBuy_OpenPhase(CMenuShopBuy* self);
-void ShopBuy_AdvancePhase(CMenuShopBuy* self);
-void ShopBuy_HandleInput(CMenuShopBuy* self);
-void ShopBuy_MarkClosing(CMenuShopBuy* self);
+void ShopBuy_OpenPhase(CMenuShopBuy* menu);
+void ShopBuy_AdvancePhase(CMenuShopBuy* menu);
+void ShopBuy_HandleInput(CMenuShopBuy* menu);
+void ShopBuy_MarkClosing(CMenuShopBuy* menu);
 extern "C" CMenuShopBuy* ShopBuy_CreateMenu(CProcess* parent, CScn* scene, u32 arg);
 
 // Other retail-named helpers.

@@ -21,12 +21,12 @@ cf::CInfoCf* gpInfoCfInstance;
 // convention as __ct__cf_CfTFile / __ct__Q22cf8CREvtMemFv). It installs the
 // externally-defined vtable, zeroes the flag word and the cached setting, and
 // records the instance in the singleton global for the rest of the TU.
-cf::CInfoCf* __ct__cf_CInfoCf(cf::CInfoCf* self) {
-    self->vtable = lbl_eu_805309B0;
-    self->mFlags = 0;
-    self->mField08 = 0;
-    gpInfoCfInstance = self;
-    return self;
+cf::CInfoCf* __ct__cf_CInfoCf(cf::CInfoCf* infoCf) {
+    infoCf->vtable = lbl_eu_805309B0;
+    infoCf->mFlags = 0;
+    infoCf->mField08 = 0;
+    gpInfoCfInstance = infoCf;
+    return infoCf;
 }
 
 // Destructor: clear the singleton pointer. The null check and delete-flag
@@ -35,9 +35,9 @@ cf::CInfoCf::~CInfoCf() {
     gpInfoCfInstance = 0;
 }
 
-void* InfoCfGetUnk0C() { return (void*)gpInfoCfInstance->mField0C; }
+u32 InfoCfGetUnk0C() { return gpInfoCfInstance->mField0C; }
 
-void* InfoCfGetUnk10() { return (void*)gpInfoCfInstance->mField10; }
+u32 InfoCfGetUnk10() { return gpInfoCfInstance->mField10; }
 
 // FULL_MATCH - no-op virtual function (vtable slot 2).  Immediately returns.
 void InfoCfNoopVirt() {
@@ -52,21 +52,21 @@ void InfoCfSetBit2ClearBit1() {
     gpInfoCfInstance->mFlags &= ~0x1;
 }
 
-void InfoCfRefreshSettings(cf::CInfoCf* self) {
+void InfoCfRefreshSettings(cf::CInfoCf* infoCf) {
     // Refresh the cached setting state: re-read the UI flag word, the option
     // and timer values, then rewrite the flag word (clear bit 0x1; set it back
     // when the cached setting matches the option-flag/pause combo).
     cf::CfGameManager::getInstance();
-    self->mField08 = InfoCfGetUiFlags();
+    infoCf->mField08 = InfoCfGetUiFlags();
     CfRes_getInstPtrBC();
-    self->mField0C = (u32)KyoshinHeap_GetActive54();
+    infoCf->mField0C = (u32)KyoshinHeap_GetActive54();
     u32 v = KyoshinHeap_GetSize500000();
-    u32 flags = self->mFlags & ~1;
-    u32 f08 = self->mField08;
-    self->mField10 = v;
-    self->mFlags = flags;
+    u32 flags = infoCf->mFlags & ~1;
+    u32 f08 = infoCf->mField08;
+    infoCf->mField10 = v;
+    infoCf->mFlags = flags;
     if ((f08 & 0x30800) == 0x30800 && (f08 & 0x65000004) == 0) {
-        self->mFlags = flags | 1;
+        infoCf->mFlags = flags | 1;
     }
 }
 

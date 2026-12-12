@@ -21,6 +21,15 @@ public:
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
 
+private:
+    // Phase helpers dispatched by Move() on mState.
+    void openSaveMenu();
+    void advanceSaveMenuPhase();
+    void handleSaveMenuInput();
+    void flagSaveMenuReady();
+
+public:
+
     // Only one save menu exists at a time (subsequent calls return NULL).
     static CMenuSave* create(CProcess* parent, CProcess* parentRef, u32 arg208,
                              u32 arg209, u32 arg20A);

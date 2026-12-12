@@ -33,12 +33,6 @@ extern u32 gmPauseFlags;
 void NandTeardown();
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 
-// Additional C-ABI imports used by the Move/cbRenderBefore/Init handlers
-// (retail symbols are unmangled / non-namespace, so C linkage is required).
-void openSaveMenu(CMenuSave* self);
-void advanceSaveMenuPhase(CMenuSave* self);
-void handleSaveMenuInput(CMenuSave* self);
-void flagSaveMenuReady(CMenuSave* self);
 
 
 
@@ -138,16 +132,16 @@ void CMenuSave::Move() {
 
     switch (mState) {
     case 0:
-        openSaveMenu(this);
+        openSaveMenu();
         break;
     case 1:
-        advanceSaveMenuPhase(this);
+        advanceSaveMenuPhase();
         break;
     case 2:
-        handleSaveMenuInput(this);
+        handleSaveMenuInput();
         break;
     case 3:
-        flagSaveMenuReady(this);
+        flagSaveMenuReady();
         break;
     }
 
@@ -200,25 +194,25 @@ unsigned long isSaveMenuActive(void) { return CMenuSave::sInstance != nullptr; }
 
 /* Once the background, title bar and save-load panel are all ready, pull the
  * save-slot data, update the title bar, and play the open sound. */
-void openSaveMenu(CMenuSave* self) {
-    if (self->mBgTex.BgTex_IsLoaded_3E34() != 0 &&
-        self->mTitleAHelp.isInitialized() != 0 &&
-        self->mSaveLoad.isReady() != 0) {
-        u8 slot = self->mSaveLoad.getHelpKind();
-        self->mTitleAHelp.layoutHelpRow(slot);
-        self->mTitleAHelp.func_801C412C();
-        self->mSaveLoad.open();
-        self->mState = 1;
+void CMenuSave::openSaveMenu() {
+    if (mBgTex.BgTex_IsLoaded_3E34() != 0 &&
+        mTitleAHelp.isInitialized() != 0 &&
+        mSaveLoad.isReady() != 0) {
+        u8 slot = mSaveLoad.getHelpKind();
+        mTitleAHelp.layoutHelpRow(slot);
+        mTitleAHelp.func_801C412C();
+        mSaveLoad.open();
+        mState = 1;
         playUISound(0x6d);
     }
 }
 
 /* Advance the save menu to phase 2 once the title bar is idle and the
  * save-load panel has finished its intro (writes the state byte at 0x20B). */
-void advanceSaveMenuPhase(CMenuSave* self) {
-    if (self->mTitleAHelp.func_801C4124() != 0 &&
-        self->mSaveLoad.getIdle() != 0) {
-        self->mState = 2;
+void CMenuSave::advanceSaveMenuPhase() {
+    if (mTitleAHelp.func_801C4124() != 0 &&
+        mSaveLoad.getIdle() != 0) {
+        mState = 2;
     }
 }
 
@@ -229,17 +223,17 @@ void advanceSaveMenuPhase(CMenuSave* self) {
  * the (inverted) == 0 form for the turbo-flag masks, matching retail's
  * subic/subfe bool idiom.
  */
-void handleSaveMenuInput(CMenuSave* self) {
-    if (self->mSaveLoad.isReady() == 0) {
+void CMenuSave::handleSaveMenuInput() {
+    if (mSaveLoad.isReady() == 0) {
         return;
     }
 
-    if (self->mSaveLoad.getDone() != 0) {
+    if (mSaveLoad.getDone() != 0) {
         if (CMainMenu_GetInstancePtr() != 0) {
             ArtsInfo_SetReadyFlag();
         }
-        self->mState = 4;
-        self->mField54 = 1;
+        mState = 4;
+        mField54 = 1;
     }
 
     // Read the frame's inputs for the current controller layout, then act on
@@ -274,45 +268,45 @@ void handleSaveMenuInput(CMenuSave* self) {
     }
 
     if (confirm) {
-        self->mSaveLoad.confirm();
+        mSaveLoad.confirm();
     } else if (cancel) {
-        if (self->mSaveLoad.isBusy() != 0) {
-            self->mSaveLoad.cancel();
+        if (mSaveLoad.isBusy() != 0) {
+            mSaveLoad.cancel();
         } else {
-            self->mTitleAHelp.beginClose();
-            self->mSaveLoad.close();
-            self->mState = 3;
+            mTitleAHelp.beginClose();
+            mSaveLoad.close();
+            mState = 3;
         }
     } else if (erase) {
-        self->mSaveLoad.openDel();
+        mSaveLoad.openDel();
     } else if (up) {
-        self->mSaveLoad.curUp();
+        mSaveLoad.curUp();
     } else if (down) {
-        self->mSaveLoad.curDown();
+        mSaveLoad.curDown();
     } else if (pageUp) {
-        self->mSaveLoad.pageUp();
+        mSaveLoad.pageUp();
     } else if (pageDown) {
-        self->mSaveLoad.pageDown();
+        mSaveLoad.pageDown();
     } else if (finish) {
-        if (self->mField209 == 0 && self->mSaveLoad.isBusy() == 0) {
+        if (mField209 == 0 && mSaveLoad.isBusy() == 0) {
             if (CMainMenu_GetInstancePtr() != 0) {
                 ArtsInfo_SetReadyFlag();
             }
             playUISound(6);
-            self->mState = 4;
-            self->mField54 = 1;
+            mState = 4;
+            mField54 = 1;
         }
     }
 
-    u8 helpKind = self->mSaveLoad.getHelpKind();
-    self->mTitleAHelp.layoutHelpRow(helpKind);
+    u8 helpKind = mSaveLoad.getHelpKind();
+    mTitleAHelp.layoutHelpRow(helpKind);
 }
 
 /* Same idle+advance check as advanceSaveMenuPhase, but advances the phase flag at
  * 0x54 instead of the state byte. */
-void flagSaveMenuReady(CMenuSave* self) {
-    if (self->mTitleAHelp.func_801C4124() != 0 &&
-        self->mSaveLoad.getIdle() != 0) {
-        self->mField54 = 1;
+void CMenuSave::flagSaveMenuReady() {
+    if (mTitleAHelp.func_801C4124() != 0 &&
+        mSaveLoad.getIdle() != 0) {
+        mField54 = 1;
     }
 }

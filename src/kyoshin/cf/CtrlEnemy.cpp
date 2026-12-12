@@ -20,7 +20,7 @@ class CActorParam;
 
 // Forward decls: the UnkFunc helpers call each other (kept in cpp - unit-local
 // retail symbols, symbol map links them).
-void* CtrlEnemy_UnkFunc_80088620(cf::CtrlEnemy* self);
+void* CtrlEnemy_UnkFunc_80088620(cf::CtrlEnemy* ctrlEnemy);
 void* CtrlEnemy_UnkFunc_80087EEC(cf::CtrlEnemy* self);
 
 // Retail 0x80087F80: build the CtrlAct base, construct the +0x84 enemy
@@ -397,24 +397,24 @@ void* CtrlEnemy_UnkFunc_80087EEC(cf::CtrlEnemy* self) {
 // must report a nonzero +0x260 state and the battle manager must be idle
 // (slot 0x28 with 0x1000). The list is filtered to 0x80000000 entries and
 // the sub-object slot-0xAC position feeds the 800FB044 target ctor first.
-void* CtrlEnemy_UnkFunc_80088620(cf::CtrlEnemy* self) {
-    if (self->field_0x80->CActorParam_UnkVirtualFunc115() == 0) return 0;
+void* CtrlEnemy_UnkFunc_80088620(cf::CtrlEnemy* ctrlEnemy) {
+    if (ctrlEnemy->field_0x80->CActorParam_UnkVirtualFunc115() == 0) return 0;
     if (((cf::CBattleManager*)cf::CBattleManager::getInstance())->CheckUnk84Flag(0x1000) !=
         0) {
         return 0;
     }
     CfEnumListHolder holder;
-    self->field_0x80->CActorParam_UnkVirtualFunc113();
+    ctrlEnemy->field_0x80->CActorParam_UnkVirtualFunc113();
     startEnumObjects(holder.get(), 0x80000000, 0);
-    void* pos = self->field_0x80->CfObject_getPosVector();
-    f32 gauge = *self->field_0x80->CActorParam_UnkVirtualFunc117();
+    ml::CVec3* pos = ctrlEnemy->field_0x80->CfObject_getPosVector();
+    f32 gauge = *ctrlEnemy->field_0x80->CActorParam_UnkVirtualFunc117();
     __ct__800FB044(holder.get(), gauge, pos, 0);
     for (u32 i = 0; i < ((cf::CVisionEnumList*)holder.get())->count; i++) {
         cf::CfObjectActor* obj = (cf::CfObjectActor*)MapFx_ResolveOwner(
             findObjectById((int)getObjectIdAt(holder.get(), i)));
         if (obj == 0) continue;
         int objId = obj->CActorParam_getActorType();
-        int battleId = self->field_0x80->CActorParam_getActorType();
+        int battleId = ctrlEnemy->field_0x80->CActorParam_getActorType();
         if (battleId != objId) continue;
         // Reuse objId's (now-dead) register web for the v2E8 result so it
         // keeps the same saved register across the dtor call (retail puts
@@ -455,7 +455,8 @@ int cf::CtrlEnemy::checkBlockedProbe(ml::CVec3* out) {
     return moveBaseScnCmd((cf::CtrlMoveBase*)mSub84);
 }
 
-int CBattleManager_CheckUnk84Flag(cf::CBattleManager* self, u32 mask) {
-    return (self->unk84 & mask) != 0;
+int CBattleManager_CheckUnk84Flag(cf::CBattleManager* mgr, u32 mask) {
+    return (mgr->unk84 & mask) != 0;
 }
+
 

@@ -28,7 +28,7 @@ typedef void (*GXSetFogPtr)(GXFogType, const GXColor*, f32, f32, f32, f32);
 extern "C" {
 void TexMan_ReleaseArg_02D8(const void* p, s32 handle);
 void* TexMan_AllocBuffer_0208(void* p, u16 w, u16 h, u32 fmt);
-void insetRectToView__5CViewFRQ22ml5CRectP5CView(ml::CRect& rect, void* view);
+void insetRectToView__5CViewFRQ22ml5CRectP5CView(ml::CRect& rect, CView* view);
 void TexObj_BlitRect(GXTexObj* self, ml::CRect* rect, u8 p3, u8 p4);
 }
 
@@ -85,7 +85,7 @@ struct ScnObj {
     void* field_0x0c;
 };
 extern "C" ScnObj* Scn_FindCamItem(void* src, s32 index);
-extern "C" void* Scn_SetCamIndex(void* self, s32 index);
+extern "C" CView* Scn_SetCamIndex(void* scene, s32 index);
 
 // Source object owning a texture-work pointer at +0x6c.
 struct TexSrc {
@@ -215,28 +215,28 @@ void pushEffectFog(int p1, int UNUSED_p2) {
 }
 
 // releaseEffectDrawTex: release the draw-context texture object and clear the owner.
-void releaseEffectDrawTex(CDrawCtx* self) {
-    if (self->field_0x04 != 0) {
+void releaseEffectDrawTex(CDrawCtx* draw) {
+    if (draw->field_0x04 != 0) {
         // handle passed through as a dead 2nd arg; its load is CSE'd with the
         // guard compare, which is what puts the tested value in r4 like retail.
-        TexMan_ReleaseArg_02D8(self->field_0x00->field_0x6c, self->field_0x04);
-        self->field_0x04 = 0;
+        TexMan_ReleaseArg_02D8(draw->field_0x00->field_0x6c, draw->field_0x04);
+        draw->field_0x04 = 0;
     }
-    self->field_0x00 = 0;
+    draw->field_0x00 = 0;
 }
 
 // initEffectDrawCtx: init a draw context.
-extern "C" void initEffectDrawCtx(CDrawCtx* self) {
-    self->field_0x00 = 0;
-    self->field_0x04 = 0;
-    self->field_0x08 = 0;
+extern "C" void initEffectDrawCtx(CDrawCtx* draw) {
+    draw->field_0x00 = 0;
+    draw->field_0x04 = 0;
+    draw->field_0x08 = 0;
 }
 
 // setupEffectDrawCtx: establish the draw context for a desktop/material, computing
 //       the target texture size from the owning view's rect.
 int setupEffectDrawCtx(CDrawCtx* draw, TexSrc* desktop, void* material) {
     ScnObj* obj = Scn_FindCamItem(desktop, -1);
-    void* view = Scn_SetCamIndex(desktop, (s32)obj->field_0x0c);
+    CView* view = Scn_SetCamIndex(desktop, (s32)obj->field_0x0c);
     ml::CRect rect;
     insetRectToView__5CViewFRQ22ml5CRectP5CView(rect, view);
     draw->field_0x00 = (TexSrc*)desktop;
@@ -259,7 +259,7 @@ int setupEffectDrawCtx(CDrawCtx* draw, TexSrc* desktop, void* material) {
 // blitEffectViewRect: load the draw-context texture and blit the view rect into it.
 extern "C" void blitEffectViewRect(CDrawCtx* draw, GXTexMapID p2, const ml::CVec2* p3) {
     ScnObj* obj = Scn_FindCamItem(draw->field_0x00, -1);
-    void* view = Scn_SetCamIndex(draw->field_0x00, (s32)obj->field_0x0c);
+    CView* view = Scn_SetCamIndex(draw->field_0x00, (s32)obj->field_0x0c);
     ml::CRect rect;
     insetRectToView__5CViewFRQ22ml5CRectP5CView(rect, view);
     s32 w = rect.mSize.x;

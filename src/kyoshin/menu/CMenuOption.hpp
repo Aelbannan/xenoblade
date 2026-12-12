@@ -37,6 +37,15 @@ public:
     // Render callback (dispatched through the IScnRender subobject)
     virtual void cbRenderBefore(CScn* scene);
 
+private:
+    // Phase/input helpers dispatched by Move() on mState.
+    void advanceOptionPhase1();
+    void advanceOptionPhase2();
+    void handleOptionInput();
+    void flagOptionPhase1();
+
+public:
+
     CProcess* mParentRef;         // 0x5C: parent process reference
     CBgTex mBgTex;                // 0x60
     CTitleAHelp mTitleAHelp;      // 0x80

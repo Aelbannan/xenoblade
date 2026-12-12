@@ -220,7 +220,7 @@ struct ResInfoListNode {
 // Embedded reslist-style container (mirrors _reslist_base<T> layout; the
 // vtable slot at +0x1EB0 is not touched by this unit).
 struct ResInfoStorage {
-    u8 _00[0x1EB0];
+    union { u8 _00[0x1EB0]; struct { u8 _hdr[4]; ResInfoEntry entries[0x82]; }; };
     void* vtable;               // 0x1EB0 - reslist vtable (unused here)
     ResInfoListNode* mStartNodePtr; // 0x1EB4 - &mStartNode
     ResInfoListNode mStartNode;     // 0x1EB8 - sentinel node

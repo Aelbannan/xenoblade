@@ -48,7 +48,6 @@ public:
 
 extern "C" {
 UnkCamIntf* getCameraDataBlock__Q22cf13CfGameManagerFv();
-int isCameraReady__Q22cf13CfGameManagerFv();
 }
 
 static inline f32 fixedToFloat(s32 fixed) {
@@ -401,13 +400,13 @@ int isKeyMove(VMThread* pThread) {
     // is moving, VM_TYPE_FALSE (2) otherwise. `!x + 1` reproduces the
     // branchless cntlzw/srwi/addi idiom.
     VMArg ret;
-    ret.type = !isCameraReady__Q22cf13CfGameManagerFv() + 1;
+    ret.type = !cf::CfGameManager::isCameraReady() + 1;
     vmRetValSet(pThread, &ret);
     return 1;
 }
 
 int waitKeyMove(VMThread* pThread) {
-    if (isCameraReady__Q22cf13CfGameManagerFv()) {
+    if (cf::CfGameManager::isCameraReady()) {
         vmWaitModeSet(pThread);
     }
     return 0;

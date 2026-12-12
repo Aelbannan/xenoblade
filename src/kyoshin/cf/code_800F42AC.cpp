@@ -187,9 +187,8 @@ extern "C" cf::CfUnknownSub* CfCode_GetSubObject(cf::CfCode800F42AC* self) {
     return self->subObject;
 }
 
-struct CfCode0CView { u8 _pad[0xc]; void* p0c; };
 void* CfCode_GetOptPtr0C(void* self) {
-    void* v = ((CfCode0CView*)self)->p0c;
+    void* v = ((cf::CfCode800F42AC*)self)->subObject;
     return v ? v : 0;
 }
 

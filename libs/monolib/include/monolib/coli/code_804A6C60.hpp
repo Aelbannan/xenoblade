@@ -71,7 +71,7 @@ struct CColiObject {
     VEC3 field_0x44;          // 0x44
     VEC3 field_0x50;          // 0x50
     union {
-        u8 _5c[0x150 - 0x5c];  // 0x5c..0x14f
+        u8 _5c[0x150 - 0x5c]; struct { u8 _5c_pad[0x10]; Mtx field_0x6c; }; // 0x5c..0x14f
         struct {
             f32 field_0x5c;            // 0x5c radius / scalar
             f32 field_0x60;            // 0x60 (ColiInitScaledSpec: sdata2 const * f2)

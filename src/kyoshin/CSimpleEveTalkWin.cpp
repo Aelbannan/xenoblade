@@ -18,6 +18,7 @@
 #include <revolution/gx/GXPixel.h>
 #include <string.h>
 #include "monolib/device/CDeviceFont.hpp"
+#include "kyoshin/menu/CMenuPause.hpp"
 
 // ----- typified retail data -----
 // .sbss singletons (MWCC auto-routes zero-init small data here).
@@ -148,7 +149,7 @@ void CSimpleEveTalkWin::Move() {
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
     if (IsMenuState621F0() == 0) return;
-    if (isInitialized__10CMenuPauseFv()) return;
+    if (CMenuPause::isInitialized()) return;
 
     switch (field_AD) {
     case 1:

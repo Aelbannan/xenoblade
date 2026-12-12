@@ -1,2 +1,2 @@
 title: Wave orchestrator
-agent: { provider: pi, model: opencode-go/deepseek-v4.1-flash, thinking: high }
+agent: { provider: omp, model: opencode-go/muse-ember-1.1-free, thinking: high }

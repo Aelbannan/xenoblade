@@ -33,8 +33,6 @@ extern "C" mtl::ALLOC_HANDLE Scn_CallUnk8C_V10(void* src);
 // already-accepted helpers below. Offsets are exact by construction (array
 // indexing / explicit holes); every address computation still compiles to a
 // plain addi and every field access to a single d-form lwz/stw.
-struct CfResEntryBaseView { u8 pad_00[4]; char entries[1]; }; // inst+4 entry-table base
-struct CfResTableBaseView { u8 pad_00[0xbc]; ResInfoEntry entries[1]; }; // self+0xbc entry table
 
 // Two-word ring record built on the caller's frame by CfRes_pushRec; both
 // members stay memory-resident in retail (header at 0x8(sp), data at 0xC(sp)).
@@ -1502,7 +1500,7 @@ ResInfoEntry* CfRes_scanTableById(ResInfoEntry* base, int value, int start, int 
 // was updated, 0 otherwise.
 int CfRes_onFileEventDone(CfRes* self, CEventFile* evt, u32 field) {
     if (field != 0) {
-        ResInfoEntry* table = ((CfResTableBaseView*)self)->entries;
+        ResInfoEntry* table = ((cf::CfRes*)self)->mStorage.entries + 3;
         int n = 0x7f;
         for (u32 idx = 3; n > 0; idx++, n--) {
             ResInfoEntry* entry = (idx < 0x82 && idx <= 0x81) ? table : 0;
@@ -2016,7 +2014,7 @@ void CfRes_reregisterTableEntry(int inst, int index, u8* ptr) {
     if (ptr == 0) {
         return;
     }
-    ResInfoEntry* entry = (ResInfoEntry*)getEntryPtr(((CfResEntryBaseView*)inst)->entries, index, 0);
+    ResInfoEntry* entry = (ResInfoEntry*)getEntryPtr((char*)&((cf::CfRes*)inst)->mStorage, index, 0);
     if (entry == 0) {
         return;
     }
@@ -2050,7 +2048,7 @@ int CfRes_resolveTableToken(int inst, int a, int b, int d, int e) {
     if (b == 0) {
         return b;
     }
-    ResInfoEntry* entry = (ResInfoEntry*)getEntryPtr(((CfResEntryBaseView*)inst)->entries, a, d);
+    ResInfoEntry* entry = (ResInfoEntry*)getEntryPtr((char*)&((cf::CfRes*)inst)->mStorage, a, d);
     if (CfRes_vcall17(entry, (u32)(uintptr_t)b) != 0) {
         if (CfRes_vcall14(entry) != 0) {
             CfRes_vcall38(entry);

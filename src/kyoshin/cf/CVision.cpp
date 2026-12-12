@@ -163,8 +163,8 @@ extern u8 visionSharedStateFlags;
 extern u32 gmPauseFlags;
 
 // Same-TU siblings defined below with C linkage.
-extern "C" void manageVisionSlotFx(cf::CVision* self, void* slot, void* r28);
-extern "C" void routeVisionSlotFx(cf::CVision* self, void* r25, int r26, int r27, int r28);
+extern "C" void manageVisionSlotFx(cf::CVision* self, void* slot, void* dataArg);
+extern "C" void routeVisionSlotFx(cf::CVision* self, void* slotPtr, int mode, int voiceEnabled, int voiceArg);
 
 // Slot sub-object constructors and vtables used by the slot constructor
 // (retail __ct__801A33AC). resetMapMarker is a C-linkage constructor in

@@ -273,6 +273,12 @@
   "counter": null,
   "added": "WREG7"
  },
+ "void-return-view-cast": {
+  "desc": "A premangled call replaced by the real member whose header return is still a placeholder `void*`, with a `static_cast<LocalView*>` at every call site, instead of typing the member's real return in the owning header.",
+  "example": "e.g. `REvtMgrView* gf = static_cast<REvtMgrView*>(cf::CfGameManager::getGimmickListHead());` (view_struct +10)",
+  "counter": null,
+  "added": "WC1"
+ },
  "volatile-steer": {
   "desc": "A game global/member retyped `volatile` (e.g. `CtrlStateWork* volatile gpX;`) only to force MWCC to re-load it; this changes the codegen of every access in the TU instead of fixing the reading function's shape.",
   "example": "Example: `CtrlStateWork* volatile gpBattleCtrlStateWork;` so that `if (gp == 0) return; dst = gp;` emits two lwz @sda21.",

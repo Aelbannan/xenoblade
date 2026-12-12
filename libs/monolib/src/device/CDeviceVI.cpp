@@ -10,24 +10,6 @@
 using namespace ml;
 
 
-extern "C" {
-    // IWorkEvent / CWorkThread virtuals referenced by the compiler-emitted
-    // vtable.
-
-    bool WorkEvent3__10IWorkEventFPv(IWorkEvent* self, UNKTYPE*);
-    bool WorkEvent4__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent6__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent7__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent8__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent9__10IWorkEventFv(IWorkEvent* self);
-
-    void wkRender__11CWorkThreadFv(CWorkThread* self);
-    void wkRenderAfter__11CWorkThreadFv(CWorkThread* self);
-
-
-    bool wkStandbyExceptionRetry__11CWorkThreadFUl(CWorkThread* self, WORK_ID wid);
-
-}
 
 // rodata strings with correct align and order (retail 0x80522A08, 0x80522A14, 0x80522A2C)
 // Defined after gammaLevels to preserve .rodata order: int table (0x78) first, then strings.
@@ -613,17 +595,4 @@ extern "C" {
     extern GXRenderModeObj GXMpal480Int;
     extern GXRenderModeObj GXMpal480Prog;
     extern GXRenderModeObj GXMpal480ProgSoft;
-    bool WorkEvent3__10IWorkEventFPv(IWorkEvent* self, UNKTYPE*);
-    bool WorkEvent4__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent6__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent7__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent8__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent9__10IWorkEventFv(IWorkEvent* self);
-
-    void wkRender__11CWorkThreadFv(CWorkThread* self);
-    void wkRenderAfter__11CWorkThreadFv(CWorkThread* self);
-
-
-    bool wkStandbyExceptionRetry__11CWorkThreadFUl(CWorkThread* self, WORK_ID wid);
-
 }

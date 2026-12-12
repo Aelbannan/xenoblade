@@ -21,7 +21,7 @@ extern s16 visionBreakEarlyVoiceIds[4]; // Voice IDs for field_0x24 < 3 phase
 // C-linkage imports from sibling voice TUs (retail-unmangled names).
 extern "C" {
     int           RequestVoicePlayback(cf::CCharVoice* voicePtr, int voiceId, int arg);
-    void*         MapFx_ResolveOwner(void* r3);
+    void*         MapFx_ResolveOwner(void* obj);
     void          CfObjectMove_releaseVoiceHandle(void* voice);
 }
 CVoiceHandle* HpVoice_FindBySubState(int arg);

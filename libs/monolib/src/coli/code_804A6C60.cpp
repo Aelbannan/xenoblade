@@ -75,11 +75,10 @@ struct CLODCacheManagerS {
 // LOD cache-record lookup for the +4 index: entry table → pair table →
 // record table, then tail-call the member distance-bin lookup (retail
 // `b findCutBinIdx`).
-// LOD-record index lens for ColiLodLookupRecordBin: the pair-table index at
-// +0x04 of the LODRec1C record (cf. LODMemMan.cpp).
-struct CColiLodIdxView {
-    u8 _00[4]; // 0x00..0x03
-    u32 idx04; // 0x04
+// 0x1c-strided LOD record (cf. LODMemMan.cpp); +0x04 is the pair-table index.
+struct LODRec1C {
+    u32 field_0x0; // 0x00 flags
+    u32 field_0x4; // 0x04 pair-table index
 };
 
 // (ColiBuildXformTranslate defined below, after CColiXformExtra804A70F8)
@@ -137,7 +136,7 @@ extern "C" void ColiLodBuildRecordMatrix(f32* self, CColiLodRecA6C60* obj) {
 }
 
 s32 ColiLodLookupRecordBin(void* self) {
-    u32 idx = ((CColiLodIdxView*)self)->idx04;
+    u32 idx = ((LODRec1C*)self)->field_0x4;
     u32 n = sLodPairOffsets[idx];
     u16 h = sLodPairTable[n + 1];
     LOD::CLODCacheManagerS* rec =

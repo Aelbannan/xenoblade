@@ -9,6 +9,7 @@
 #include "monolib/math/CCol4.hpp"
 #include "monolib/math/CMat34.hpp"
 #include "monolib/work/CMsgParam.hpp"
+#include "monolib/device/CDeviceVI.hpp"
 
 // .rodata and the .sdata tail hold the RTTI names / records MWCC emits for
 // CGXCache, CMsgParam<32> and IStateCache; .data holds the execGXCmd jump
@@ -393,7 +394,6 @@ CGXCache::~CGXCache() {}
 // r5. Retail symbol is Fv-mangled although r4/r5 are live register params
 // (same pattern as dispatchCmdGX / findRingEntry).
 extern "C" u32 VIGetNextField(void);
-extern "C" GXRenderModeObj* getRenderModeObj__9CDeviceVIFv(void);
 extern "C" void* getCmdPayload__8CGXCacheFv(void* self, u32 cmd);
 
 static inline s32 minS32(s32 a, s32 b) { return a < b ? a : b; }
@@ -560,7 +560,7 @@ void CGXCache::execGXCmd(u32 sel, void* data) {
     case 0xb:
         // Viewport from the 4 s16s; jitter when interlaced. The conversions
         // live inside the branches so MWCC does not spill the f32s to FPRs.
-        rmo = getRenderModeObj__9CDeviceVIFv();
+        rmo = CDeviceVI::getRenderModeObj();
         if (rmo->field_rendering) {
             u32 field = VIGetNextField();
             GXSetViewportJitter(s32ToF(vp[0]), s32ToF(vp[1]), s32ToF(vp[2]),
@@ -576,9 +576,9 @@ void CGXCache::execGXCmd(u32 sel, void* data) {
         // result has no area. The overflow test reproduces retail's
         // xor/srawi/and/subf sign idiom for `(fbWidth+w) < width`. The rect
         // is stored in order [2],[0],[1],[3] (retail byte order).
-        rmo = getRenderModeObj__9CDeviceVIFv();
+        rmo = CDeviceVI::getRenderModeObj();
         s32 h = (s16)rmo->efbHeight;
-        rmo = getRenderModeObj__9CDeviceVIFv();
+        rmo = CDeviceVI::getRenderModeObj();
         s32 w = (s16)rmo->fbWidth;
         rect4A0[2] = (s16)w;
         rect4A0[0] = 0;
@@ -1093,25 +1093,25 @@ void CGXCache::setOrthoProj() {
         ss.w[0] = 0x43300000u;
         s32 dx = cacheInstance__9CDeviceGX->mScissorDeltaX;
         f32 right, left, bottom, top;
-        rmo = getRenderModeObj__9CDeviceVIFv();
+        rmo = CDeviceVI::getRenderModeObj();
         f32 den = cvtU32Slot(&su, rmo->fbWidth);
         f32 num = cvtS32Slot(&ss, mRectRight);
         f32 del = cvtS32Slot(&su, dx);
         right = num / den * del;
         dx = cacheInstance__9CDeviceGX->mScissorDeltaY;
-        rmo = getRenderModeObj__9CDeviceVIFv();
+        rmo = CDeviceVI::getRenderModeObj();
         den = cvtU32Slot(&su, rmo->fbWidth);
         num = cvtS32Slot(&ss, mRectLeft);
         del = cvtS32Slot(&su, dx);
         left = num / den * del;
         dx = cacheInstance__9CDeviceGX->mScissorDeltaY;
-        rmo = getRenderModeObj__9CDeviceVIFv();
+        rmo = CDeviceVI::getRenderModeObj();
         den = cvtU32Slot(&su, rmo->efbHeight);
         num = cvtS32Slot(&ss, mRectBottom);
         del = cvtS32Slot(&su, dx);
         bottom = num / den * del;
         dx = cacheInstance__9CDeviceGX->mScissorDeltaY;
-        rmo = getRenderModeObj__9CDeviceVIFv();
+        rmo = CDeviceVI::getRenderModeObj();
         den = cvtU32Slot(&su, rmo->efbHeight);
         num = cvtS32Slot(&ss, mRectTop);
         del = cvtS32Slot(&su, dx);
@@ -1141,17 +1141,17 @@ void CGXCache::setPerspProj(f32 fovy, f32 znear, f32 zfar) {
     f32 aspect = 0.947f * (s32ToF(mScissorDeltaX) / s32ToF(mScissorDeltaY));
     C_MTXPerspective(mProjMtx, fovy, aspect * getWidthScale__9CDeviceVIFv(), znear, zfar);
     if (mAdjustProj) {
-        f32 r = s32ToF((s32)mRectRight - (s32)((u32)getRenderModeObj__9CDeviceVIFv()->fbWidth >> 1));
-        f32 l = s32ToF((s32)mRectLeft - (s32)((u32)getRenderModeObj__9CDeviceVIFv()->fbWidth >> 1));
-        f32 t = s32ToF((s32)mRectTop - (s32)((u32)getRenderModeObj__9CDeviceVIFv()->efbHeight >> 1));
-        f32 b = s32ToF((s32)mRectBottom - (s32)((u32)getRenderModeObj__9CDeviceVIFv()->efbHeight >> 1));
+        f32 r = s32ToF((s32)mRectRight - (s32)((u32)CDeviceVI::getRenderModeObj()->fbWidth >> 1));
+        f32 l = s32ToF((s32)mRectLeft - (s32)((u32)CDeviceVI::getRenderModeObj()->fbWidth >> 1));
+        f32 t = s32ToF((s32)mRectTop - (s32)((u32)CDeviceVI::getRenderModeObj()->efbHeight >> 1));
+        f32 b = s32ToF((s32)mRectBottom - (s32)((u32)CDeviceVI::getRenderModeObj()->efbHeight >> 1));
         mProjMtx[0][2] = (r + l) / (r - l);
         // Overwrite znear in place: retail reuses the param's own callee-save
         // (fmuls f31,f0,f31) rather than giving the scaled copy a new range.
         znear = 2.0f * znear;
         mProjMtx[1][2] = (t + b) / (t - b);
-        mProjMtx[0][0] = znear / (znear / mProjMtx[0][0] * (s32ToF((s32)mRectRight - (s32)mRectLeft) / u32ToF(getRenderModeObj__9CDeviceVIFv()->fbWidth)));
-        mProjMtx[1][1] = znear / (znear / mProjMtx[1][1] * (s32ToF((s32)mRectBottom - (s32)mRectTop) / u32ToF(getRenderModeObj__9CDeviceVIFv()->efbHeight)));
+        mProjMtx[0][0] = znear / (znear / mProjMtx[0][0] * (s32ToF((s32)mRectRight - (s32)mRectLeft) / u32ToF(CDeviceVI::getRenderModeObj()->fbWidth)));
+        mProjMtx[1][1] = znear / (znear / mProjMtx[1][1] * (s32ToF((s32)mRectBottom - (s32)mRectTop) / u32ToF(CDeviceVI::getRenderModeObj()->efbHeight)));
     }
     GXSetProjection(mProjMtx, GX_ORTHOGRAPHIC);
 }
@@ -1167,10 +1167,10 @@ extern "C" void makePerspProj__8CGXCacheFv(CGXCache* self, f32 projOut[4][4], f3
     f32 aspect = 0.947f * (s32ToF(self->mScissorDeltaX) / s32ToF(self->mScissorDeltaY));
     C_MTXPerspective(projOut, fovy, aspect * getWidthScale__9CDeviceVIFv(), nearZ, farZ);
     if (self->mAdjustProj) {
-        f32 r = s32ToF((s32)self->mRectRight - (s32)((u32)getRenderModeObj__9CDeviceVIFv()->fbWidth >> 1));
-        f32 l = s32ToF((s32)self->mRectLeft - (s32)((u32)getRenderModeObj__9CDeviceVIFv()->fbWidth >> 1));
-        f32 t = s32ToF((s32)self->mRectTop - (s32)((u32)getRenderModeObj__9CDeviceVIFv()->efbHeight >> 1));
-        f32 b = s32ToF((s32)self->mRectBottom - (s32)((u32)getRenderModeObj__9CDeviceVIFv()->efbHeight >> 1));
+        f32 r = s32ToF((s32)self->mRectRight - (s32)((u32)CDeviceVI::getRenderModeObj()->fbWidth >> 1));
+        f32 l = s32ToF((s32)self->mRectLeft - (s32)((u32)CDeviceVI::getRenderModeObj()->fbWidth >> 1));
+        f32 t = s32ToF((s32)self->mRectTop - (s32)((u32)CDeviceVI::getRenderModeObj()->efbHeight >> 1));
+        f32 b = s32ToF((s32)self->mRectBottom - (s32)((u32)CDeviceVI::getRenderModeObj()->efbHeight >> 1));
         projOut[0][2] = (r + l) / (r - l);
         // Overwrite the near plane in place: retail reuses the param's own
         // callee-save (fmuls f31,f0,f31) rather than giving the scaled copy
@@ -1180,10 +1180,10 @@ extern "C" void makePerspProj__8CGXCacheFv(CGXCache* self, f32 projOut[4][4], f3
         // Retail evaluates each ratio's getRenderModeObj() call before
         // touching the matrix diagonal, so hoist the ratios.
         f32 xr = s32ToF((s32)self->mRectRight - (s32)self->mRectLeft) /
-                 u32ToF(getRenderModeObj__9CDeviceVIFv()->fbWidth);
+                 u32ToF(CDeviceVI::getRenderModeObj()->fbWidth);
         projOut[0][0] = nearZ / (nearZ / projOut[0][0] * xr);
         f32 yr = s32ToF((s32)self->mRectBottom - (s32)self->mRectTop) /
-                 u32ToF(getRenderModeObj__9CDeviceVIFv()->efbHeight);
+                 u32ToF(CDeviceVI::getRenderModeObj()->efbHeight);
         projOut[1][1] = nearZ / (nearZ / projOut[1][1] * yr);
     }
 }
@@ -1375,16 +1375,16 @@ void CGXCache::resetGXFull() {
     // Render-target setup; each field access re-fetches the render mode
     // object (nested calls) so nothing is held across the bls.
     yScale =
-        (u16)GXSetDispCopyYScale(GXGetYScaleFactor(getRenderModeObj__9CDeviceVIFv()->efbHeight,
-                                                   getRenderModeObj__9CDeviceVIFv()->xfbHeight));
-    halfVi = getRenderModeObj__9CDeviceVIFv()->xfbHeight << 1;
-    fieldMode = getRenderModeObj__9CDeviceVIFv()->viHeight == halfVi;
-    rmo = getRenderModeObj__9CDeviceVIFv();
+        (u16)GXSetDispCopyYScale(GXGetYScaleFactor(CDeviceVI::getRenderModeObj()->efbHeight,
+                                                   CDeviceVI::getRenderModeObj()->xfbHeight));
+    halfVi = CDeviceVI::getRenderModeObj()->xfbHeight << 1;
+    fieldMode = CDeviceVI::getRenderModeObj()->viHeight == halfVi;
+    rmo = CDeviceVI::getRenderModeObj();
     GXSetFieldMode(rmo->field_rendering, fieldMode);
     GXSetDispCopySrc(0, 0,
-                     getRenderModeObj__9CDeviceVIFv()->fbWidth,
-                     getRenderModeObj__9CDeviceVIFv()->efbHeight);
-    rmo = getRenderModeObj__9CDeviceVIFv();
+                     CDeviceVI::getRenderModeObj()->fbWidth,
+                     CDeviceVI::getRenderModeObj()->efbHeight);
+    rmo = CDeviceVI::getRenderModeObj();
     GXSetDispCopyDst(rmo->fbWidth, yScale);
     GXSetDispCopyGamma(cache->unk50C);
 
@@ -1399,8 +1399,8 @@ void CGXCache::resetGXFull() {
 
     // Full-screen rect copy: both render-mode fields are loaded before any
     // store (retail keeps them in r27/r0 across the second call).
-    s16 fullH = (s16)getRenderModeObj__9CDeviceVIFv()->efbHeight;
-    s16 fullW = (s16)getRenderModeObj__9CDeviceVIFv()->fbWidth;
+    s16 fullH = (s16)CDeviceVI::getRenderModeObj()->efbHeight;
+    s16 fullW = (s16)CDeviceVI::getRenderModeObj()->fbWidth;
     stack4A8[0] = 0;
     stack4A8[1] = 0;
     stack4A8[2] = fullW;
@@ -1898,10 +1898,10 @@ u32 packColorU32(ml::CCol4& c) {
 // Height is a parameter so the caller controls which callee-saved register
 // each rect group's height lives in (retail splits r30/r31).
 static inline s16 getEFBHeight(void) {
-    return *(s16*)&getRenderModeObj__9CDeviceVIFv()->efbHeight;   // retail lha
+    return *(s16*)&CDeviceVI::getRenderModeObj()->efbHeight;   // retail lha
 }
 static inline void* initFullRect(void* dst, s16 h) {
-    s16 w = *(s16*)&getRenderModeObj__9CDeviceVIFv()->fbWidth;     // retail lha
+    s16 w = *(s16*)&CDeviceVI::getRenderModeObj()->fbWidth;     // retail lha
     return __ct__80449534(dst, 0, 0, w, h);
 }
 

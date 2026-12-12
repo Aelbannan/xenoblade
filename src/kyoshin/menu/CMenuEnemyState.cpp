@@ -10,7 +10,7 @@
 
 // Unit-private imports (retail symbol names - keep linkage/signatures verbatim)
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern "C" void* MapFx_ResolveOwner(void* r3);
+extern "C" void* MapFx_ResolveOwner(void* obj);
 // Shared-arc text value (unmangled retail symbol); feeds setLayoutTextBoxFont.
 // 4-short colour pairs read off a pane (unmangled retail symbol).
 void EneSt_RegisterPanel(CMenuEnemyState* self, u32 actorId);

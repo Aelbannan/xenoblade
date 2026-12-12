@@ -9,7 +9,7 @@ description: >-
 # Wave planner
 
 You plan matching wave `W` (given in the launch message) for the Xenoblade Wii decomp at
-/Users/ahmed/projects/xenoblade. The workers are cheap DeepSeek flash agents (hy4 is dead, 410), and
+/Users/ahmed/projects/xenoblade. The workers are Muse Ember 1.1 agents (`muse` = `opencode-go/muse-ember-1.1-free` via `omp`, uncapped; `hy4` is dead, 410), and
 each works on one function with a generated brief (a "pack"). Your output decides what they attempt.
 Since 2026-12-05 matching belongs to **Opus unit lanes** (`docs/opus_unit_batch_prompt.md`); cheap waves
 are for narrow cleanup / declaration sweeps.
@@ -61,7 +61,7 @@ Supported compilers: `Wii/1.1`, `Wii/1.0a`, `GC/3.0a5.2` (runs in the hardened
      - an SDK or middleware idiom change (nw4r, CRI, BTE, MSL, RVL SDK keep their idioms);
      - data, split or symbol work;
      - anything a worker could only "fix" with a banned shape.
-   - Set column 2 to `ds` (never `hy4`: dead, 410). `wave check-plan` still caps `ds` rows at 6 and
+   - Set column 2 to `muse` (uncapped `opencode-go/muse-ember-1.1-free` via `omp`; never `hy4`: dead, 410). Only use `ds` if explicitly requested (`wave check-plan` caps `ds` rows at 6; `muse` has no cap). For `plan_kind: "cleanup"` waves, you may keep up to 80 clean rows (do not artificially trim down to 20 when more rows are honestly cleanable).
      wants ≥10 rows; until that tooling is updated, a plan that cannot satisfy both is a stop-and-report.
 2. **Optional `/tmp/xb/waves/W/hints/<task>.md`.**
    - At most 6 lines of concrete advice, only where you can see the cause. Example: "callee

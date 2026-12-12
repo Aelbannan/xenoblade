@@ -74,7 +74,11 @@ CLEANUP_DEFAULT_COUNTERS = (
     "mangled_c",
 )
 
-MODELS = {"hy4": "opencode-go/hy4-flash-free", "ds": "opencode-go/deepseek-v4.1-flash"}
+MODELS = {
+    "hy4": "opencode-go/hy4-flash-free",
+    "ds": "opencode-go/deepseek-v4.1-flash",
+    "muse": "opencode-go/muse-ember-1.1-free",
+}
 
 PROMPT = """\
 You are a decompilation matching agent on a Wii game decomp (MWCC compiler, PowerPC).
@@ -1484,7 +1488,7 @@ def main(argv: list[str]) -> int:
     s.add_argument("--lo", type=float, default=None); s.add_argument("--hi", type=float, default=None)
     s.add_argument("--max-size", type=lambda x: int(x, 0), default=0x400)
     s.add_argument("--max-unit-size", type=lambda x: int(x, 0), default=0x800)
-    s.add_argument("--model", default="hy4")
+    s.add_argument("--model", default="muse")
     s.add_argument("--dry", action="store_true", help="print selection without writing targets.tsv")
     s.add_argument("--census", type=Path, default=None, help="override census JSON path")
     s = sub.add_parser("prep"); s.add_argument("wave")

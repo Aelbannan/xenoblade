@@ -135,14 +135,6 @@ extern "C" int ColiProcessSegmentPair(CColiObject* self, CColiObject* v, u32 fla
 
 // Node query helper (sibling of ColiProcessSegmentPair): shared flag gate, then the
 // proc-seeded classify pass, then an argument-gated geometry dispatch -
-// Box-frame matrix lens for ColiQueryNodePoint: the +0x6c matrix of a box-kind
-// object (overlaps the segment-kind 0x68..0x90 fields, so it lives here rather
-// than in CColiObject).
-struct CColiBoxMtxView {
-    u8 _00[0x6c]; // 0x00..0x6c
-    Mtx mtx6c;    // 0x6c..0x9c
-};
-
 u32 g_coliSpecTable;
 
 extern "C" CColiNode804B09C8* ColiNodeInit(CColiNode804B09C8* self) {
@@ -1185,7 +1177,7 @@ extern "C" int ColiQueryNodePoint(CColiObject* self, CColiObject* v, u32 flag) {
         }
         if (a8 & 0x20) {
             return ColiTestPointInBoxHalf(v, (const VEC3*)&self->field_0x30,
-                                 ((CColiBoxMtxView*)self)->mtx6c,
+                                 self->field_0x6c,
                                  (const VEC3*)&self->field_0x00[1],
                                  (const VEC3*)&self->field_0x00[2]);
         }

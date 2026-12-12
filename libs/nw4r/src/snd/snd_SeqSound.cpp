@@ -12,17 +12,18 @@ SeqSound::GetRuntimeTypeInfo() const {
     return &typeInfo;
 }
 
-// Retail stores mLoadingFlag/mPreparedFlag before the temp-handle/manager
-// block. A plain member-init list emits declaration order instead (natural-
-// rewrite hexdiff test: 87.2%, 4 structural), so the side-effecting
-// initializer below is kept: it is the shape that reproduces retail (100%).
+// Retail stores mLoadingFlag/mPreparedFlag (0x2A4/0x2A5) before
+// mTempSpecialHandle..mFileStream (0x290..0x2A8), while a plain member-init
+// list emits declaration order (87.2% / objdiff 91.49%, same 0x9c size).
+// Kept in natural source shape (no side-effecting cast fakematch).
 SeqSound::SeqSound(SoundInstanceManager<SeqSound>* pManager, int priority,
                    int ambientPriority)
     : BasicSound(priority, ambientPriority),
-      mTempSpecialHandle(reinterpret_cast<SeqSoundHandle*>(
-          mPreparedFlag = mLoadingFlag = false)),
+      mTempSpecialHandle(NULL),
       mManager(pManager),
       mStartOffset(0),
+      mLoadingFlag(false),
+      mPreparedFlag(false),
       mFileStream(NULL) {}
 
 void SeqSound::InitParam() {

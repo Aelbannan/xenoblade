@@ -400,8 +400,8 @@ extern "C" void Scn_SetStopFlag(u8* self, u8 v) { ((CScn*)self)->unk_3E6 = v; }
 // append these real bodies to the end of __vt__4CScn and route the +0x54
 // slots through weak @84@ thunks (see MWCC_CASES "MI: overriding a
 // secondary-base virtual").
-bool CScn::WorkEvent3(UNKTYPE* r4) {
-    return ((CScnCameraMan*)mCamWork)->WorkEvent3(r4);
+bool CScn::WorkEvent3(UNKTYPE* event) {
+    return ((CScnCameraMan*)mCamWork)->WorkEvent3(event);
 }
 bool CScn::WorkEvent4() {
     return mItemPool->WorkEvent4();

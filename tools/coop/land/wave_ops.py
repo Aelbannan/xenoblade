@@ -15,8 +15,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import shutil
+import signal
 import subprocess
 import tempfile
 import time
@@ -26,6 +28,7 @@ from tools.coop.land import compare as cmp
 from tools.coop.land import shapes, wave
 
 PASEO = "/Applications/Paseo.app/Contents/Resources/bin/paseo"
+OMP = shutil.which("omp") or "/Users/ahmed/.local/bin/omp"
 WORKSPACE = "wks_5ac8e57131b986e1"
 ORCH = Path("/tmp/xb/orch")
 TASK_TIMEOUT = 2 * 3600
@@ -42,6 +45,44 @@ def _paseo(*args: str) -> subprocess.CompletedProcess:
     return subprocess.run([PASEO, *args], capture_output=True, text=True)
 
 
+def _pid_alive(pid: int) -> bool:
+    try:
+        wpid, _ = os.waitpid(pid, os.WNOHANG)
+        if wpid == pid:
+            return False
+    except ChildProcessError:
+        pass
+    try:
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+
+
+def _stop_pid(pid: int) -> None:
+    try:
+        os.killpg(pid, signal.SIGTERM)
+    except OSError:
+        try:
+            os.kill(pid, signal.SIGTERM)
+        except OSError:
+            pass
+
+
+def _spawn_omp(model_id: str, prompt_text: str, log_path: Path) -> int:
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    with log_path.open("wb") as lf:
+        proc = subprocess.Popen(
+            [OMP, "-p", "--model", model_id, "--thinking", "high", "--no-title",
+             "--cwd", str(wave.ROOT), prompt_text],
+            stdout=lf,
+            stderr=subprocess.STDOUT,
+            stdin=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+    return proc.pid
+
+
 def _has_result(w: str, task: str) -> bool:
     return (_wd(w) / f"{task}.result").is_file()
 
@@ -56,8 +97,8 @@ def _agents(w: str) -> dict[str, dict]:
     return json.loads(f.read_text()) if f.is_file() else {}
 
 
-def launch(w: str, ds_max: int = 2, dry_run: bool = False, runner=_paseo) -> list[str]:
-    """Start every hy4 task not yet launched and up to ``ds_max`` concurrent ds tasks."""
+def launch(w: str, ds_max: int = 2, dry_run: bool = False, runner=_paseo, harness: str = "auto") -> list[str]:
+    """Start every uncapped (muse/hy4) task not yet launched and up to ``ds_max`` concurrent ds tasks."""
     agents = _agents(w)
     started = []
     ds_running = sum(1 for t, a in agents.items() if a["model"] == "ds" and not _has_result(w, t))
@@ -74,15 +115,33 @@ def launch(w: str, ds_max: int = 2, dry_run: bool = False, runner=_paseo) -> lis
             raise SystemExit(f"ERROR: {prompt} missing (run `wave prep {w}` first)")
         title = f"{task} {t['symbol']}"[:60]
         model_id = wave.MODELS.get(t["model"], t["model"])
+        use_harness = harness
+        if use_harness == "auto":
+            use_harness = "omp" if (runner is _paseo and t["model"] == "muse") else "paseo"
         if dry_run:
-            started.append(f"{task}\t{model_id}\t(dry run)")
+            started.append(f"{task}\t{model_id}\t({use_harness} dry run)")
+            continue
+        if use_harness == "omp":
+            log_path = _wd(w) / f"{task}.omp.log"
+            pid = _spawn_omp(model_id, prompt.read_text(), log_path)
+            aid = f"pid:{pid}"
+            agents[task] = {
+                "id": aid,
+                "pid": pid,
+                "harness": "omp",
+                "model": t["model"],
+                "started": time.time(),
+                "log": str(log_path),
+            }
+            _agents_file(w).write_text(json.dumps(agents, indent=1))
+            started.append(f"{task}\t{model_id}\t{aid}")
             continue
         r = runner("run", "--no-wait", "-q", "--provider", "pi", "--model", model_id, "--thinking", "high",
                    "--workspace", WORKSPACE, "--title", title, "--label", f"wave={w}", prompt.read_text())
         aid = (r.stdout.strip().splitlines() or [""])[-1].strip()
         if r.returncode != 0 or not aid:
             raise SystemExit(f"ERROR: launch {task} failed: {(r.stderr or r.stdout).strip()[:200]}")
-        agents[task] = {"id": aid, "model": t["model"], "started": time.time()}
+        agents[task] = {"id": aid, "harness": "paseo", "model": t["model"], "started": time.time()}
         _agents_file(w).write_text(json.dumps(agents, indent=1))
         started.append(f"{task}\t{model_id}\t{aid}")
     return started
@@ -165,18 +224,32 @@ def handle_permissions(w: str, runner=_paseo) -> list[str]:
 
 
 # --------------------------------------------------------------------------- manage
-def manage(w: str, timeout: int = 1200, poll: int = 30, ds_max: int = 2, runner=_paseo) -> int:
+def manage(w: str, timeout: int = 1200, poll: int = 30, ds_max: int = 2, runner=_paseo, harness: str = "auto") -> int:
     end = time.time() + timeout
     tasks = [t["task"] for t in wave._targets(w)]
     while True:
-        for line in launch(w, ds_max, runner=runner):
+        for line in launch(w, ds_max, runner=runner, harness=harness):
             print("launched", line)
-        for line in handle_permissions(w, runner):
-            print("permission", line)
         agents = _agents(w)
+        has_paseo = any(a.get("harness", "paseo") == "paseo" and not _has_result(w, t) for t, a in agents.items())
+        if has_paseo:
+            for line in handle_permissions(w, runner):
+                print("permission", line)
         for task, a in agents.items():
-            if not _has_result(w, task) and time.time() - a["started"] > TASK_TIMEOUT:
-                runner("stop", a["id"])
+            if _has_result(w, task):
+                continue
+            if a.get("harness") == "omp" and "pid" in a and not _pid_alive(int(a["pid"])):
+                log_p = a.get("log", "")
+                (_wd(w) / f"{task}.result").write_text(
+                    f"BLOCKED {task}: omp worker exited without writing .result (see {log_p})\n"
+                )
+                print("exited", task)
+                continue
+            if time.time() - a["started"] > TASK_TIMEOUT:
+                if a.get("harness") == "omp" and "pid" in a:
+                    _stop_pid(int(a["pid"]))
+                else:
+                    runner("stop", a["id"])
                 (_wd(w) / f"{task}.result").write_text(f"BLOCKED {task}: timeout (stopped after 2h)\n")
                 print("timeout", task)
         pending = [t for t in tasks if not _has_result(w, t)]
@@ -201,9 +274,17 @@ def check_plan(w: str, max_ds: int = 6) -> list[str]:
     rows = _rows(d / "targets.tsv", 8)
     if not sel:
         errs.append("targets.sel.tsv missing (run `wave select` again)")
-    min_rows = 1 if (d / wave.PLAN_META).is_file() and 0 < len(sel) < 10 else 10
-    if not min_rows <= len(rows) <= 24:
-        errs.append(f"targets.tsv has {len(rows)} rows (want {min_rows}-24)")
+    plan_meta_p = d / wave.PLAN_META
+    is_cleanup = False
+    if plan_meta_p.is_file():
+        try:
+            is_cleanup = json.loads(plan_meta_p.read_text()).get("plan_kind") == "cleanup"
+        except (OSError, json.JSONDecodeError):
+            pass
+    min_rows = 1 if (plan_meta_p.is_file() and (is_cleanup or 0 < len(sel) < 10)) else 10
+    max_rows = 80 if is_cleanup else 24
+    if not min_rows <= len(rows) <= max_rows:
+        errs.append(f"targets.tsv has {len(rows)} rows (want {min_rows}-{max_rows})")
     seen = set()
     for r in rows:
         if len(r) != 8:
@@ -455,9 +536,11 @@ def record_alarm(w: str, alarms: dict[str, list[str]], followups: Path | None = 
 # --------------------------------------------------------------------------- CLI
 def add_parsers(sub) -> None:
     s = sub.add_parser("launch"); s.add_argument("wave"); s.add_argument("--ds-max", type=int, default=2)
+    s.add_argument("--harness", choices=("auto", "omp", "paseo"), default="auto")
     s.add_argument("--dry-run", action="store_true")
     s = sub.add_parser("manage"); s.add_argument("wave"); s.add_argument("--timeout", type=int, default=1200)
     s.add_argument("--ds-max", type=int, default=2)
+    s.add_argument("--harness", choices=("auto", "omp", "paseo"), default="auto")
     s = sub.add_parser("check-plan"); s.add_argument("wave")
     s = sub.add_parser("check-review"); s.add_argument("wave")
     s = sub.add_parser("decide"); s.add_argument("wave")
@@ -473,11 +556,11 @@ def run(a) -> int:
         print(f"ERROR: {_wd(w) / 'targets.tsv'} missing (wrong wave name, or `wave select` not run)")
         return 1
     if a.cmd == "launch":
-        for line in launch(a.wave, a.ds_max, a.dry_run):
+        for line in launch(a.wave, a.ds_max, a.dry_run, harness=a.harness):
             print(line)
         return 0
     if a.cmd == "manage":
-        return manage(a.wave, a.timeout, ds_max=a.ds_max)
+        return manage(a.wave, a.timeout, ds_max=a.ds_max, harness=a.harness)
     if a.cmd in ("check-plan", "check-review"):
         errs = (check_plan if a.cmd == "check-plan" else check_review)(a.wave)
         for e in errs:

@@ -367,7 +367,13 @@ namespace cf {
         void* mFieldC0;         // 0xC0-0xC3 (non-zero gates the +0x38 sub-object release in CfObjectModel_UnkVirtualFunc1)
         void* mTarget[3];        // 0xC4-0xCF (primary + 2 sub anim targets)
         u8 _D0[0x53C];           // 0xD0-0x60B
-        u8 _60C_region[0xA8];   // 0x60C-0x6B3 collision region
+        // 0x60C-0x6B3 collision region (ColiNode* APIs take &_60C_region and
+        // index the whole 0xA8 block; the region continues past this array).
+        u8 _60C_region[0x30];   // 0x60C-0x63B
+        f32 mField63C;          // 0x63C region extent x (camera follow limit, CamEvtSolveAimPair)
+        f32 mField640;          // 0x640 region extent y
+        f32 mField644;          // 0x644 region extent z
+        u8 _648_region[0x6B4 - 0x648]; // 0x648-0x6B3
         u32 mField6B4;          // 0x6B4 region flag word
         u8 unk6B8[8];           // 0x6B8-0x6BF
         void* mTarget6C0;         // 0x6C0-0x6C3

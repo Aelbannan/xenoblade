@@ -689,9 +689,11 @@ ml::CPnt16 CViewFrame::getFrame2ViewOffset() const {
         return out;
     }
 
+    s16 x = out.x;
     apply = 0;
-    out.x = (s16)(out.x + mBorder);
-    out.y = (s16)(out.y + mBorder);
+    s16 b = mBorder;
+    out.x = (s16)(x + b);
+    out.y = (s16)(out.y + b);
 
     owner = mOwner;
     if ((owner->unk27C & 2) != 0) {

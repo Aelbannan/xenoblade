@@ -1064,97 +1064,56 @@ extern "C" u32 SearchThresholdIdx(u32 val) {
     return 0;
 }
 #pragma optimize_for_size off
+static inline u16 readBdatU16(const char* name, const char* col, u32 id) {
+    if (name == NULL) {
+        return 0;
+    }
+    (Bdat_GetTable_AA34)();
+    void* result = getBdatStringColumnValue((void*)name, col, (const char*)id);
+    return *(u16*)&result;
+}
+
+static inline u8 readBdatU8(const char* name, const char* col, u32 id) {
+    if (name == NULL) {
+        return 0;
+    }
+    (Bdat_GetTable_AA34)();
+    void* result = getBdatStringColumnValue((void*)name, col, (const char*)id);
+    return *(u8*)&result;
+}
 
 extern "C" u32 CheckEntryConditions(const char* name, u32 id) {
-    u32 flag = 0;
     if (CtrlRemote_TouchBitByArg(id + 0x220) != 0) return 0;
 
-    // One reusable column pointer: retail rematerializes the table base per
-    // block and cycles a single register for the column offset.
-    // Eight BDAT cells; declared up front so frame slots match retail.
-    u16 v1;
-    u16 v2;
-    u8 v3;
-    u16 v4;
-    u16 v5;
-    u16 v6;
-    u16 v7;
-    u8 v8;
-
-    const char* col = &lbl_eu_80500664[0x2A];
-    if (name == NULL) {
-        v1 = 0;
-    } else {
-        (Bdat_GetTable_AA34)();
-        void* result = getBdatStringColumnValue((void*)name, col, (const char*)id);
-        v1 = *(u16*)&result;
-    }
-    col = &lbl_eu_80500664[0x30];
-    if (name == NULL) {
-        v2 = 0;
-    } else {
-        (Bdat_GetTable_AA34)();
-        void* result = getBdatStringColumnValue((void*)name, col, (const char*)id);
-        v2 = *(u16*)&result;
-    }
-    col = &lbl_eu_80500664[0x3C];
-    if (name == NULL) {
-        v3 = 0;
-    } else {
-        (Bdat_GetTable_AA34)();
-        void* result = getBdatStringColumnValue((void*)name, col, (const char*)id);
-        v3 = *(u8*)&result;
-    }
-    col = &lbl_eu_80500664[0x47];
-    if (name == NULL) {
-        v4 = 0;
-    } else {
-        (Bdat_GetTable_AA34)();
-        void* result = getBdatStringColumnValue((void*)name, col, (const char*)id);
-        v4 = *(u16*)&result;
-    }
-    col = &lbl_eu_80500664[0x52];
-    if (name == NULL) {
-        v5 = 0;
-    } else {
-        (Bdat_GetTable_AA34)();
-        void* result = getBdatStringColumnValue((void*)name, col, (const char*)id);
-        v5 = *(u16*)&result;
-    }
-    col = &lbl_eu_80500664[0x5D];
-    if (name == NULL) {
-        v6 = 0;
-    } else {
-        (Bdat_GetTable_AA34)();
-        void* result = getBdatStringColumnValue((void*)name, col, (const char*)id);
-        v6 = *(u16*)&result;
-    }
-    col = &lbl_eu_80500664[0x68];
-    if (name == NULL) {
-        v7 = 0;
-    } else {
-        (Bdat_GetTable_AA34)();
-        void* result = getBdatStringColumnValue((void*)name, col, (const char*)id);
-        v7 = *(u16*)&result;
-    }
-    col = &lbl_eu_80500664[0x73];
-    if (name == NULL) {
-        v8 = 0;
-    } else {
-        (Bdat_GetTable_AA34)();
-        void* result = getBdatStringColumnValue((void*)name, col, (const char*)id);
-        v8 = *(u8*)&result;
-    }
+    const char* c1 = &lbl_eu_80500664[0x2A];
+    u16 v1 = readBdatU16(name, c1, id);
+    const char* c2 = &lbl_eu_80500664[0x30];
+    u16 v2 = readBdatU16(name, c2, id);
+    const char* c3 = &lbl_eu_80500664[0x3C];
+    u8 v3 = readBdatU8(name, c3, id);
+    const char* c4 = &lbl_eu_80500664[0x47];
+    u16 v4 = readBdatU16(name, c4, id);
+    const char* c5 = &lbl_eu_80500664[0x52];
+    u16 v5 = readBdatU16(name, c5, id);
+    const char* c6 = &lbl_eu_80500664[0x5D];
+    u16 v6 = readBdatU16(name, c6, id);
+    const char* c7 = &lbl_eu_80500664[0x68];
+    u16 v7 = readBdatU16(name, c7, id);
+    const char* c8 = &lbl_eu_80500664[0x73];
+    u8 v8 = readBdatU8(name, c8, id);
 
     // Retail sums the eight cells in this exact pairwise grouping.
     if (((u32)(v5 + v4) + (u32)(v8 + v2)) + ((u32)(v6 + v3) + (u32)(v7 + v1)) == 0) {
         return 0;
     }
     if ((u16)CtrlRemote_TouchBitByArg(0x20) < v1) return 0;
-    if (v2 != 0 && (u8)CtrlRemote_TouchBitByArg(v2 + 0x220) < 0xFE) return 0;
+    {
+        u8 bit = (u8)CtrlRemote_TouchBitByArg(v2 + 0x220);
+        if (v2 != 0 && bit < 0xFE) return 0;
+    }
     if ((u16)CtrlRemote_TouchBitByArg(v3 + 0x21) < v4) return 0;
 
-    flag = 0;
+    u32 flag = 0;
     if (v5 != 0) {
         void* result = getBdatStringColumnValue((void*)::cf::CfBdat::spFldNpcListFileData, &lbl_eu_80500664[0x7E], (const char*)v5);
         u16 val = *(u16*)&result;
@@ -1164,18 +1123,20 @@ extern "C" u32 CheckEntryConditions(const char* name, u32 id) {
     }
     if (flag != 0) return 0;
 
-    flag = 0;
-    if (v6 != 0) {
-        void* result = getBdatStringColumnValue((void*)::cf::CfBdat::spFldNpcListFileData, &lbl_eu_80500664[0x7E], (const char*)v6);
-        u16 val = *(u16*)&result;
-        if (CtrlRemote_TouchBitByArg(val + 0xA20) == 0) {
-            flag = 1;
+    {
+        u32 flag2 = 0;
+        if (v6 != 0) {
+            void* result = getBdatStringColumnValue((void*)::cf::CfBdat::spFldNpcListFileData, &lbl_eu_80500664[0x7E], (const char*)v6);
+            u16 val = *(u16*)&result;
+            if (CtrlRemote_TouchBitByArg(val + 0xA20) == 0) {
+                flag2 = 1;
+            }
         }
+        if (flag2 != 0) return 0;
     }
-    if (flag != 0) return 0;
 
-    // subf/cntlzw/srwi booleanization, as in retail
-    return ((u16)CtrlRemote_TouchBitByArg(v7 + 0x608) - v8) == 0;
+    u16 cur = (u16)CtrlRemote_TouchBitByArg(v7 + 0x608);
+    return (v8 - cur) == 0;
 }
 
 extern "C" u32 func_80138574(const char* name, u32 id) {

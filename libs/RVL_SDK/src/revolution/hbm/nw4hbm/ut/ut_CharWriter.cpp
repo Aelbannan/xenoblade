@@ -14,32 +14,6 @@ void FillColorsWhite(GXColor* colors) {
 
 } // namespace
 
-namespace nw4hbm {
-namespace ut {
-
-/* Defined inline here so MWCC inlines away all ~Color calls in this TU
- * (retail CharWriter emits no dtor calls; the strong ~Color symbol lives
- * in lyt_bounding.cpp). */
-inline Color::~Color() {}
-
-CharWriter::LoadingTexture CharWriter::mLoadingTexture;
-
-CharWriter::CharWriter()
-    : mAlpha((FillColorsWhite(reinterpret_cast<GXColor*>(&mColorMapping)),
-              255)),
-      mIsWidthFixed(false), mFixedWidth(0.0f), mFont(NULL) {
-
-    mLoadingTexture.Reset();
-    ResetColorMapping();
-    SetGradationMode(GRADMODE_NONE);
-    SetTextColor(Color::WHITE);
-    SetScale(1.0f, 1.0f);
-    SetCursor(0.0f, 0.0f, 0.0f);
-    EnableLinearFilter(true, true);
-}
-
-CharWriter::~CharWriter() {}
-
 namespace {
 
 // Mirror of ut::Color without the non-trivial destructor: the guarded static
@@ -72,6 +46,32 @@ static void SetupGXCommon() {
 }
 
 } // namespace
+
+namespace nw4hbm {
+namespace ut {
+
+/* Defined inline here so MWCC inlines away all ~Color calls in this TU
+ * (retail CharWriter emits no dtor calls; the strong ~Color symbol lives
+ * in lyt_bounding.cpp). */
+inline Color::~Color() {}
+
+CharWriter::LoadingTexture CharWriter::mLoadingTexture;
+
+CharWriter::CharWriter()
+    : mAlpha((FillColorsWhite(reinterpret_cast<GXColor*>(&mColorMapping)),
+              255)),
+      mIsWidthFixed(false), mFixedWidth(0.0f), mFont(NULL) {
+
+    mLoadingTexture.Reset();
+    ResetColorMapping();
+    SetGradationMode(GRADMODE_NONE);
+    SetTextColor(Color::WHITE);
+    SetScale(1.0f, 1.0f);
+    SetCursor(0.0f, 0.0f, 0.0f);
+    EnableLinearFilter(true, true);
+}
+
+CharWriter::~CharWriter() {}
 
 void CharWriter::SetFont(const Font& rFont) {
         mFont = &rFont;

@@ -1816,8 +1816,6 @@ public:
     virtual void unk07();
     virtual void unk08();
     virtual void unk09();
-    virtual void unk0A();
-    virtual void unk0B();
     // slot 0x30: returns a pointer to the copy source record
     virtual void* unk0C();
 };

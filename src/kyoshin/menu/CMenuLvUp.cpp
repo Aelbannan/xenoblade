@@ -451,7 +451,7 @@ void driveLvUpEntryState(CMenuLvUp* self, CMenuLvUpEntry* entry) {
                 ->SetVisible(true);
             entry->field_0x08->GetRootPane()
                 ->FindPaneByName("pic_ps00", true)
-                ->SetVisible(true);
+                ->SetVisible(false);
             entry->field_0x08->GetRootPane()
                 ->FindPaneByName("pic_ps01", true)
                 ->SetVisible(false);
@@ -476,7 +476,7 @@ void driveLvUpEntryState(CMenuLvUp* self, CMenuLvUpEntry* entry) {
                 ->SetVisible(false);
             entry->field_0x08->GetRootPane()
                 ->FindPaneByName("pic_ps01", true)
-                ->SetVisible(true);
+                ->SetVisible(false);
             entry->field_0x08->GetRootPane()
                 ->FindPaneByName("pic_at00", true)
                 ->SetVisible(true);
@@ -489,19 +489,19 @@ void driveLvUpEntryState(CMenuLvUp* self, CMenuLvUpEntry* entry) {
             entry->field_0x14 = 2;
             entry->field_0x08->GetRootPane()
                 ->FindPaneByName("pic_kiz00", true)
-                ->SetVisible(true);
+                ->SetVisible(false);
             entry->field_0x08->GetRootPane()
                 ->FindPaneByName("pic_kiz01", true)
-                ->SetVisible(true);
+                ->SetVisible(false);
             entry->field_0x08->GetRootPane()
                 ->FindPaneByName("pic_ps00", true)
                 ->SetVisible(true);
             entry->field_0x08->GetRootPane()
                 ->FindPaneByName("pic_ps01", true)
-                ->SetVisible(false);
+                ->SetVisible(true);
             entry->field_0x08->GetRootPane()
                 ->FindPaneByName("pic_at00", true)
-                ->SetVisible(true);
+                ->SetVisible(false);
             entry->field_0x08->GetRootPane()
                 ->FindPaneByName("pic_at01", true)
                 ->SetVisible(false);

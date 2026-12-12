@@ -793,8 +793,8 @@ struct CfWalkBattleObjSync {
     virtual void g38() = 0;     virtual void g39() = 0;     virtual void g3A() = 0;     virtual void g3B() = 0;
     virtual void g3C() = 0;     virtual void g3D() = 0;     virtual void g3E() = 0;     virtual void g3F() = 0;
     virtual void g40() = 0;     virtual void g41() = 0;     virtual void g42() = 0;     virtual void g43() = 0;
-    virtual void g44() = 0;     virtual void g45() = 0;     virtual void g46() = 0;
-    virtual void vf11C(f32 hook) = 0;    // index 71 -> vtable offset 0x11C (f32 arg)
+    virtual void g44() = 0;
+    virtual void vf11C(f32 hook) = 0;    // index 69 -> vtable offset 0x11C (8 + 69*4)
     virtual void g048() = 0;     virtual void g049() = 0;     virtual void g04A() = 0;     virtual void g04B() = 0;
     virtual void g04C() = 0;     virtual void g04D() = 0;     virtual void g04E() = 0;     virtual void g04F() = 0;
     virtual void g050() = 0;     virtual void g051() = 0;     virtual void g052() = 0;     virtual void g053() = 0;
@@ -999,7 +999,7 @@ extern char lbl_eu_804FC694[];  // .rodata string/buffer
 // 4-byte pointers so MWCC treats them as sdata2 (emits li @sda21, not lis/addi).
 extern const void* lbl_eu_80661CB0;
 extern const void* __RTTI__Q22cf8CfObject;
-extern char lbl_eu_80573E18;  // .data string/buffer
+extern char lbl_eu_80573E18[];  // .data CItemFour block (non-SDA)
 
 // Random helper (C++ linkage; mangles to retail mtRand__Q22ml4mathFi).
 namespace ml {

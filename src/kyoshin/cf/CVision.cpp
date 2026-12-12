@@ -261,126 +261,10 @@ public:
     u8 pad8[0x834 - 0x8];
 };
 
-// Result of MapFx_ResolveOwner (per-model battle state). The retail v20 call
-// dispatches at vtable offset 0x20; the vtable carries 2 leading slots plus
-// 7 declared virtuals (v20 = 7th, index 8).
-class CVisionFusionSub {
-public:
-    virtual void v08();
-    virtual void v0C();
-    virtual void v10();
-    virtual void v14();
-    virtual void v18();
-    virtual void v1C();
-    virtual void v20(u32 flags);   // 0x20
-    // Filler slots keep the named entry at its retail vtable offset
-    // (declared index N -> vtable offset (N+2)*4).
-    virtual void f024(); virtual void f028(); virtual void f02C(); virtual void f030();
-    virtual void f034(); virtual void f038(); virtual void f03C(); virtual void f040();
-    virtual void f044(); virtual void f048(); virtual void f04C(); virtual void f050();
-    virtual void f054(); virtual void f058(); virtual void f05C(); virtual void f060();
-    virtual void f064(); virtual void f068(); virtual void f06C(); virtual void f070();
-    virtual void f074(); virtual void f078(); virtual void f07C(); virtual void f080();
-    virtual void f084(); virtual void f088(); virtual void f08C(); virtual void f090();
-    virtual void f094(); virtual void f098(); virtual void f09C(); virtual void f0A0();
-    virtual void f0A4(); virtual void f0A8(); virtual void f0AC(); virtual void f0B0();
-    virtual void f0B4(); virtual void f0B8(); virtual void f0BC(); virtual void f0C0();
-    virtual void f0C4(); virtual void f0C8(); virtual void f0CC(); virtual void f0D0();
-    virtual void f0D4(); virtual void f0D8(); virtual void f0DC(); virtual void f0E0();
-    virtual void f0E4(); virtual void f0E8(); virtual void f0EC(); virtual void f0F0();
-    virtual void f0F4(); virtual void f0F8(); virtual void f0FC(); virtual void f100();
-    virtual void f104(); virtual void f108(); virtual void f10C(); virtual void f110();
-    virtual void f114(); virtual void f118(); virtual void f11C(); virtual void f120();
-    virtual void f124(); virtual void f128(); virtual void f12C(); virtual void f130();
-    virtual void f134(); virtual void f138(); virtual void f13C(); virtual void f140();
-    virtual void f144(); virtual void f148(); virtual void f14C(); virtual void f150();
-    virtual void f154(); virtual void f158(); virtual void f15C(); virtual void f160();
-    virtual void f164(); virtual void f168(); virtual void f16C(); virtual void f170();
-    virtual void f174(); virtual void f178(); virtual void f17C(); virtual void f180();
-    virtual void f184(); virtual void f188(); virtual void f18C(); virtual void f190();
-    virtual void f194(); virtual void f198(); virtual void f19C(); virtual void f1A0();
-    virtual void f1A4(); virtual void f1A8(); virtual void f1AC(); virtual void f1B0();
-    virtual void f1B4(); virtual void f1B8(); virtual void f1BC(); virtual void f1C0();
-    virtual void f1C4(); virtual void f1C8(); virtual void f1CC(); virtual void f1D0();
-    virtual void f1D4(); virtual void f1D8(); virtual void f1DC(); virtual void f1E0();
-    virtual void f1E4(); virtual void f1E8(); virtual void f1EC(); virtual void f1F0();
-    virtual void f1F4(); virtual void f1F8(); virtual void f1FC(); virtual void f200();
-    virtual void f204(); virtual void f208(); virtual void f20C(); virtual void f210();
-    virtual void f214(); virtual void f218(); virtual void f21C(); virtual void f220();
-    virtual void f224(); virtual void f228(); virtual void f22C(); virtual void f230();
-    virtual void f234(); virtual void f238(); virtual void f23C(); virtual void f240();
-    virtual void f244(); virtual void f248(); virtual void f24C(); virtual void f250();
-    virtual void f254(); virtual void f258(); virtual void f25C(); virtual void f260();
-    virtual void f264(); virtual void f268(); virtual void f26C(); virtual void f270();
-    virtual void f274(); virtual void f278(); virtual void f27C(); virtual void f280();
-    virtual void f284(); virtual void f288(); virtual void f28C();
-    virtual void* vf290();      // 0x290
-    virtual void f294(); virtual void f298(); virtual void f29C(); virtual void f2A0();
-    // Named slots used by gateVisionByFusionParam (declared index N -> vtable (N+2)*4).
-    virtual CVisionPrmHolder* vf2A4();  // 0x2A4 -> index 167
-    virtual s32 vf2A8(CVisionPrm* prm); // 0x2A8 -> index 169
-    virtual void f2AC(); virtual void f2B0(); virtual void f2B4(); virtual void f2B8();
-    virtual s32 vf2BC();        // 0x2BC -> index 175
-    // Fillers up to the slots used by resumeVisionFromFader.
-    virtual void f2C0(); virtual void f2C4(); virtual void f2C8(); virtual void f2CC();
-    virtual void f2D0(); virtual void f2D4(); virtual void f2D8(); virtual void f2DC();
-    virtual void f2E0(); virtual void f2E4(); virtual void f2E8(); virtual void f2EC();
-    virtual void f2F0(); virtual void f2F4(); virtual void f2F8(); virtual void f2FC();
-    virtual void f300(); virtual void f304(); virtual void f308(); virtual void f30C();
-    virtual void f310(); virtual void f314(); virtual void f318(); virtual void f31C();
-    virtual void f320(); virtual void f324(); virtual void f328(); virtual void f32C();
-    virtual void f330(); virtual void f334(); virtual void f338(); virtual void f33C();
-    virtual void f340(); virtual void f344(); virtual void f348(); virtual void f34C();
-    virtual void f350(); virtual void f354(); virtual void f358(); virtual void f35C();
-    virtual void f360(); virtual void f364(); virtual void f368(); virtual void f36C();
-    virtual void f370(); virtual void f374(); virtual void f378(); virtual void f37C();
-    virtual void f380(); virtual void f384(); virtual void f388(); virtual void f38C();
-    virtual void f390(); virtual void f394(); virtual void f398(); virtual void f39C();
-    virtual void f3A0(); virtual void f3A4(); virtual void f3A8(); virtual void f3AC();
-    virtual void f3B0(); virtual void f3B4(); virtual void f3B8(); virtual void f3BC();
-    virtual void f3C0(); virtual void f3C4(); virtual void f3C8(); virtual void f3CC();
-    virtual void f3D0(); virtual void f3D4(); virtual void f3D8(); virtual void f3DC();
-    virtual void f3E0(); virtual void f3E4(); virtual void f3E8(); virtual void f3EC();
-    virtual void f3F0(); virtual void f3F4(); virtual void f3F8(); virtual void f3FC();
-    virtual void f400(); virtual void f404(); virtual void f408(); virtual void f40C();
-    virtual void f410(); virtual void f414(); virtual void f418(); virtual void f41C();
-    virtual void f420(); virtual void f424(); virtual void f428(); virtual void f42C();
-    virtual void f430(); virtual void f434(); virtual void f438(); virtual void f43C();
-    virtual void f440(); virtual void f444(); virtual void f448(); virtual void f44C();
-    virtual void f450(); virtual void f454(); virtual void f458(); virtual void f45C();
-    virtual void f460(); virtual void f464(); virtual void f468(); virtual void f46C();
-    virtual void f470(); virtual void f474(); virtual void f478(); virtual void f47C();
-    virtual void f480(); virtual void f484(); virtual void f488(); virtual void f48C();
-    virtual void f490(); virtual void f494(); virtual void f498(); virtual void f49C();
-    virtual void f4A0(); virtual void f4A4(); virtual void f4A8(); virtual void f4AC();
-    virtual void f4B0(); virtual void f4B4(); virtual void f4B8(); virtual void f4BC();
-    virtual void f4C0(); virtual void f4C4(); virtual void f4C8(); virtual void f4CC();
-    virtual void f4D0(); virtual void f4D4(); virtual void f4D8(); virtual void f4DC();
-    virtual void f4E0(); virtual void f4E4(); virtual void f4E8(); virtual void f4EC();
-    virtual void f4F0(); virtual void f4F4(); virtual void f4F8(); virtual void f4FC();
-    virtual void f500(); virtual void f504(); virtual void f508(); virtual void f50C();
-    virtual void f510(); virtual void f514(); virtual void f518(); virtual void f51C();
-    virtual void f520(); virtual void f524(); virtual void f528(); virtual void f52C();
-    virtual void f530(); virtual void f534(); virtual void f538(); virtual void f53C();
-    virtual void f540(); virtual void f544(); virtual void f548(); virtual void f54C();
-    virtual void f550(); virtual void f554(); virtual void f558(); virtual void f55C();
-    virtual void f560(); virtual void f564(); virtual void f568(); virtual void f56C();
-    virtual void f570(); virtual void f574(); virtual void f578(); virtual void f57C();
-    virtual void f580(); virtual void f584(); virtual void f588(); virtual void f58C();
-    virtual void f590(); virtual void f594(); virtual void f598(); virtual void f59C();
-    virtual void f5A0(); virtual void f5A4(); virtual void f5A8(); virtual void f5AC();
-    virtual void f5B0(); virtual void f5B4(); virtual void f5B8();
-    // Slots dispatched by resumeVisionFromFader.
-    virtual f32 vf5BC();        // 0x5BC
-    virtual void f5C0();        // unnamed slot @0x5C0
-    virtual void vf5C4(f32 a);  // 0x5C4
-    virtual void vf5C8(u32 a);  // 0x5C8
-};
-
 
 struct CVisionFusion {
     u8 unk0[0x4];
-    CVisionFusionSub* field_04; //0x4 vtable-holder
+    cf::CObjectState* field_04; //0x4 vtable-holder
     u8 unk08[0x3380 - 0x08];
     void* field_3380;           //0x3380
     u8 unk3384[0x3388 - 0x3384];
@@ -1113,16 +997,16 @@ void CVision::resumeVisionFromFader() {
     if (isStateTimeReached(0.0f)) {
         // Virtual dispatches through the retail vtable slots (typed casts so
         // MWCC emits the standard r12 mtctr/bctrl member-call sequence).
-        ((CVisionFusionSub*)p1)->vf5C4(1.0f);
+        ((cf::CfObjectActor*)p1)->CfObject_pushRefreshValue(1.0f);
         if (sub->field_824 & 0x20000) {
-            ((CVisionFusionSub*)p1)->vf5C8(1);
+            ((cf::CfObjectActor*)p1)->CfObjectMove_setTargetC4Arg(1);
             CfObjectMove_setAnimModeArgs((u8*)p1 + 0x3e9c, 0x11, 1, -1, 1);
         } else {
             CfObjectMove_setAnimModeArgs((u8*)p1 + 0x3e9c, 0x1, 1, -1, 1);
         }
         dispatchItemLoad(p1, 0x4000);
         if (p1 != p2) {
-            ((CVisionFusionSub*)p2)->vf5C4(1.0f);
+            ((cf::CfObjectActor*)p2)->CfObject_pushRefreshValue(1.0f);
             CfObjectMove_setAnimModeArgs((u8*)p2 + 0x3e9c, 0x1, 1, -1, 1);
             dispatchItemLoad(p2, 0x4000);
             p2->field_3388 |= 0x2;
@@ -1136,7 +1020,7 @@ void CVision::resumeVisionFromFader() {
     if (isStateTimeReached(0.33333334f)) {
         driveVisionUpdate(1);
     }
-    f32 f = ((CVisionFusionSub*)p1)->vf5BC();
+    f32 f = ((cf::CfObjectActor*)p1)->CfObjectActor_readActionScale();
     if (f == 0.0f) {
         setState(&CVision::checkSecondFusionVision);
     }
@@ -1345,10 +1229,10 @@ void CVision::gateVisionByFusionParam() {
     }
     // The MapFx_ResolveOwner object carries its vtable at +0; dispatch through
     // the typed sub view while keeping CVisionFusion for the data fields.
-    CVisionPrmHolder* a = ((CVisionFusionSub*)p)->vf2A4();
+    CVisionPrmHolder* a = (CVisionPrmHolder*)((cf::CActorParam*)p)->CActorParam_getMoveRecord();
     CVisionPrm* prm = a->field_50;
     byte = prm->b_44;
-    s32 result = ((CVisionFusionSub*)p)->vf2A8(prm);
+    s32 result = ((cf::CActorParam*)p)->CActorParam_getStatsSlot();
     // Retail r29 flag: subfc/adde idiom for `byte <= result` (byte is the
     // zero-extended lbz value, so the compare is signed vs [0,255]).
     changed = byte <= result;
@@ -1369,7 +1253,7 @@ void CVision::gateVisionByFusionParam() {
     if (cv->isStateTimeReached(0.415f)) {
         // Without the flag, bail out early unless vt2BC says otherwise.
         if (!changed) {
-            if (((CVisionFusionSub*)p)->vf2BC() == 0) {
+            if (((cf::CActorParam*)p)->CActorParam_isBattleLocked() == 0) {
                 return;
             }
         }
@@ -1485,10 +1369,10 @@ void CVision::evalVisionTrigger() {
     if (isStateTimeReached(0.0f)) {
         refreshBattleActors(CBattleManager::getInstance(), 1.0f, 0x13);
         fr->field_3388 &= 0xFFFD;
-        fr->field_04->v20(0x4000);
+        fr->field_04->clearStateFlags8(0x4000);
         if (fr != fr2) {
             fr2->field_3388 &= 0xFFFD;
-            fr2->field_04->v20(0x4000);
+            fr2->field_04->clearStateFlags8(0x4000);
         }
         sub->field_0C->field_7C = ScMain_GetRoundedMetric(reinterpret_cast<ScMain*>(sub));
         this->checkVisionCallbackState();
@@ -2073,11 +1957,11 @@ void CVision::teardownVisionFx(int releaseFx) {
         CVisionFusion* p2 = (CVisionFusion*)MapFx_ResolveOwner((void*)findObjectById(sub->field_04));
         if (p1 != 0) {
             p1->field_3388 &= 0xFFFD;
-            p1->field_04->v20(0x4000);
+            p1->field_04->clearStateFlags8(0x4000);
         }
         if (p2 != 0) {
             p2->field_3388 &= 0xFFFD;
-            p2->field_04->v20(0x4000);
+            p2->field_04->clearStateFlags8(0x4000);
         }
         ScMain_Reset((ScMain*)sub);
     }
@@ -2086,7 +1970,7 @@ void CVision::teardownVisionFx(int releaseFx) {
         void* elem = getObjectAt(vdlist.get(), i);
         CVisionFusion* actor = (CVisionFusion*)dynamic_cast<cf::CfObjectActor*>(static_cast<cf::CfObject*>(elem));
         actor->field_3388 &= 0xFFFD;
-        actor->field_04->v20(0x4000);
+        actor->field_04->clearStateFlags8(0x4000);
     }
     this->field_26194 = 0.0f;
     CfSoundMan_ClearFxEffect(0, 0);

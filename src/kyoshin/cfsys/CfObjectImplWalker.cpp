@@ -154,8 +154,8 @@ L2DE0:
     // Accumulate elapsed time against one target-frame window.
     mField3A0 = mField3A0 + Scn_GetFrameDelta(gmScene);
     {
-        f64 frames = CDeviceVI::getTargetFramerate() * 0x3c;
-        if ((f64)mField3A0 < frames) goto L2EA0;
+        f32 frames = (f32)(CDeviceVI::getTargetFramerate() * 0x3c);
+        if (!(mField3A0 >= frames)) goto L2EA0;
     }
     func_80084654__Q22cf13CfGameManagerFv(0);
     mField3A0 = 0.0f;
@@ -179,23 +179,16 @@ L2EE8:
 
         // Battle-start candidate gate: player-side battle object, no party
         // member fighting, non-empty enum list.
-        cf::CfWalkBattleObj* bo = walkActor(this);
-        if ((uintptr_t)bo->field_3F60 == 0) goto L3030;
-        if (((cf::CfWalkBfObj*)(uintptr_t)bo->field_3F60)->vf80(0) == 0)
+        if ((uintptr_t)walkActor(this)->field_3F60 == 0) goto L3030;
+        if (((cf::CfWalkBfObj*)(uintptr_t)walkActor(this)->field_3F60)->vf80(0) == 0)
             goto L3030;
-        if (((cf::CfWalkBfObj*)(uintptr_t)bo->field_3F60)->field_4EC & 0x40)
+        if (((cf::CfWalkBfObj*)(uintptr_t)walkActor(this)->field_3F60)->field_4EC & 0x100)
             goto L3030;
-        if (walkActor(this)->field_3374 & 0x20) goto L3030;
+        if (walkActor(this)->field_3374 & 0x02000000) goto L3030;
         if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x200) != 0) goto L3030;
         {
             cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-            u32 count = 0;
-            _reslist_node<cf::CfObjectActor*>* head = bm->mActorList3.mStartNodePtr;
-            _reslist_node<cf::CfObjectActor*>* cur;
-            for (cur = head->mNext; cur != head; cur = cur->mNext) {
-                count++;
-            }
-            if (count != 0) goto L3030;
+            if (bm->mActorList3.size() != 0) goto L3030;
         }
         if (((cf::CfWalkEnumList*)holder.get())->field_620 == 0) goto L3030;
 
@@ -221,14 +214,8 @@ L3030:
         if (((cf::CfWalkEnumList*)holder.get())->field_620 == 0) goto L30C4;
         // Count live battles on the second list; an empty chain or the
         // multi-battle flag disarms.
-        bm = (CfWalkBMView*)cf::CBattleManager::getInstance();
-        u32 count = 0;
-        CfWalkChainNode* head = bm->field_28;
-        CfWalkChainNode* cur;
-        for (cur = head->next; cur != head; cur = cur->next) {
-            count++;
-        }
-        if (count != 0 && !(walkActor(this)->field_3374 & 0x20)) goto L30CC;
+        if (cf::CBattleManager::getInstance()->mActorList2.size() != 0 &&
+            !(walkActor(this)->field_3374 & 0x02000000)) goto L30CC;
     }
 L30C4:
     func_80084654__Q22cf13CfGameManagerFv(0);
@@ -236,7 +223,7 @@ L30CC:
     // Battle-object flag word still armed?
     if (walkActor(this)->field_3F60 == 0) goto L30F0;
     if (!(((cf::CfWalkBfObj*)(uintptr_t)walkActor(this)->field_3F60)->field_4EC &
-          0x40)) {
+          0x100)) {
         goto L30F0;
     }
     func_80084654__Q22cf13CfGameManagerFv(0);
@@ -1073,48 +1060,34 @@ reset:
 // syncs the battle object and resets the walker's state word).
 void cf::CfObjectImplWalker::tryStartBattle() {
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-    // Retail counts the chain with the list pointer kept live in a register
-    // across the whole walk.
-    u32 count = 0;
-    _reslist_node<cf::CfObjectActor*>* cur = bm->mActorList1.mStartNodePtr->mNext;
-    _reslist_node<cf::CfObjectActor*>* head = bm->mActorList1.mStartNodePtr;
-    while (cur != head) {
-        cur = cur->mNext;
-        count++;
-    }
-    if (count != 0) return;
+    if (bm->mActorList1.size() != 0) return;
     if (gmGameFlags & 0x9048000) return;
     cf::CfWalkTalkSrc* actor =
         (cf::CfWalkTalkSrc*)findObjectById((int)((cf::CfWalkGlobal*)Selector_GetInstance())->field_90E4);
     if (actor == 0) return;
     if (QstCnt_HasInstance_6B94() != 0) return;
-    // Retail spills only the hours half to a callee-saved register; the
-    // minutes half is masked inline into the add.
-    u32 h = (u16)cf::CfGameManager::getControllerWordA33C();
-    u32 t = h * 60 + (u16)cf::CfGameManager::getControllerWordA37C();
-    // WALL (MWCC_CASES "Range-test normalization"): retail keeps two
-    // un-fused cmplwi pairs; the OR'd form keeps the SECOND range un-fused
-    // (best observed). Separate statements fuse both.
+    u16 h = cf::CfGameManager::getControllerWordA33C();
+    u16 m = cf::CfGameManager::getControllerWordA37C();
+    u32 t = (u32)m + (u32)h * 60;
     if ((0x167 <= t && t <= 0x169) || (0x437 <= t && t <= 0x439)) return;
 
     if (((cf::CfWalkActorObj*)actor)->field_64 & 8) {
         cf::CfWalkTalkSrc* mgr = (cf::CfWalkTalkSrc*)CfObjectMove_getSelfIfActive(
             (void*)(uintptr_t)actor);
-        if (mgr->vf228() != 2) return;
+        if ((s32)mgr->vf228() != 2) return;
         if (mgr->vf174() < 1.0f) return;
-        if (!(mgr->field_68 & 0x100000)) return;
-        if (mgr->field_68 & 0x6000) return;
+        if (!(mgr->field_68 & 0x100000) || (mgr->field_68 & 0x6000)) return;
         if (mgr->t1C(0x1000) != 0) return;
         UIWin_ControlWindowLists(1, 1);
-        if (isQuestLogMenuActive() != 0) return;
-        if (KizunagramIsCreated() != 0) return;
-        if (CMenuTutorialList_IsActive() != 0) return;
-        if (getInstance__11CSysWinBuffFv() != 0) return;
+        if (isQuestLogMenuActive() != 0 ||
+            KizunagramIsCreated() != 0 ||
+            CMenuTutorialList_IsActive() != 0 ||
+            getInstance__11CSysWinBuffFv() != 0) return;
         MenuUpdate_SignalGlobalField64();
         mgr->t00(1);
         mgr->t48(walkActor(this)->mSub.field_74);
-        toggleObjectMask8(0x80000000, true);
-        gmGameFlags |= 0x90000000;
+        toggleObjectMask8(0x00080000, true);
+        gmGameFlags |= 0x09000000;
         walkActor(this)->mSub.m1AC((u32)(uintptr_t)actor, "JUhead");
 
         // Sweep the party list; clamp the sight-line of every talk source
@@ -1139,11 +1112,11 @@ void cf::CfObjectImplWalker::tryStartBattle() {
                     ->field_C4->field_3B4);
         }
         // Scan the 9-slot weapon/arts table; flag the entry-0x8F marker.
-        u32 found = 0;
-        u32* p = (u32*)CtrlObjectParam_GetSlotTableBase() + 1;
-        for (u32 j = 0; j < 9; j++, p++) {
-            if (*p != 0 &&
-                Counter_TestBit((u8*)CtrlObjectParam_GetCharEntry((u16)*p) + 0x3534, 0x8f) != 0) {
+        int found = 0;
+        u32* base = (u32*)CtrlObjectParam_GetSlotTableBase() + 1;
+        for (int j = 0; j < 9; j++) {
+            if (base[j] != 0 &&
+                Counter_TestBit((u8*)CtrlObjectParam_GetCharEntry((u16)base[j]) + 0x3534, 0x8f) != 0) {
                 found = 1;
             }
         }
@@ -1456,9 +1429,7 @@ void cf::CfObjectImplWalker::bindBattleObj() {
 // flags, detach) or commits it (play the exit voice, bump area sequence
 // counters, clear the battle binding).
 void cf::CfObjectImplWalker::finishLeave() {
-    if (gmGameFlags & 0x0D048000) return;
-    if (UIWin_HasPendingUpdate(1) != 0) return;
-    if (mField39C == 0) return;
+    if ((gmGameFlags & 0x0D048000) || UIWin_HasPendingUpdate(1) != 0 || mField39C == 0) return;
     if ((gmGameFlags & 0x200000) == 0) return;
     cf::CfWalkActorObj* obj = (cf::CfWalkActorObj*)findObjectById(
         (int)(uintptr_t)((CfWalkGameMgr*)cf::CfGameManager::getInstance())->field_80);
@@ -1468,9 +1439,7 @@ void cf::CfObjectImplWalker::finishLeave() {
     u32 ok = 1;
     cf::CfWalkPlayerRec* rec = (cf::CfWalkPlayerRec*)MapFx_ResolveOwner(
         cf::CfGameManager::getPlayer(0));
-    if (rec == nullptr) {
-        ok = 0;
-    } else if (rec->CActorParam_isBattleLocked() != 0) {
+    if (rec == nullptr || rec->CActorParam_isBattleLocked() != 0) {
         ok = 0;
     } else if (obj == nullptr) {
         ok = 0;
@@ -1494,12 +1463,9 @@ void cf::CfObjectImplWalker::finishLeave() {
             // Named temp forces MWCC to load the float constant between the two
             // virtual calls, matching retail's instruction order.
             f32 dist = sub->vf14() - 1.0f;
-            if (dist == sub->vf0C()) {
+            if (sub->vf0C() == dist) {
                 CItem_openAreaEventBox(obj->field_734, obj->field_738);
-                // Local pointer makes MWCC materialize the address with a
-                // lis/addi pair instead of an SDA21 reference.
-                char* str = &lbl_eu_80573E18;
-                UIWin_CreateB4790Win((u32)str, 0);
+                UIWin_CreateB4790Win((u32)lbl_eu_80573E18, 0);
                 gmGameFlags &= ~0x200000;
                 mField39C = 0;
                 // Bump the area step counters for the leaving area.

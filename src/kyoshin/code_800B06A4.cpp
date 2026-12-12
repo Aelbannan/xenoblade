@@ -2778,31 +2778,28 @@ void insertSortTriple(SortEntry* a, SortEntry* b, SortEntry* c, SortEntryCompare
 // trigger sub-object; finally mark the controller reloaded.
 // extern "C": retail exports this helper under the unmangled name.
 void refreshPartyStatus() {
-    if (cf::CfGameManager::isSceneLoading() != 0) {
+    if (cf::CfGameManager::isSceneLoading() != 0 || cf::CfGameManager::isTimerActive() != 0) {
         return;
     }
-    if (cf::CfGameManager::isTimerActive() == 0) {
-        void* party = CtrlObjectParam_GetSlotTableBase();
-        const float threshold = lbl_eu_806669D8;
-        // Retail walks a cursor based at party+4 and reads the slot at +0xc
-        // from it (member words start at base+0x10).
-        s32* it = (s32*)((u8*)party + 4);
-        for (int i = 0; i < 6; i++) {
-            s32 slotVal = it[3];
-            if (slotVal > 0 && slotVal <= 13) {
-                B83ACCharObj* chr = (B83ACCharObj*)CtrlObjectParam_GetCharEntry((u16)slotVal);
-                u32 src = *(u32*)((B83ACSrc180*)chr->field_180)->unk0C();
-                if (testActorStatus(&chr->m17c, &src, 0x1c) == 0 && chr->m17c.unk74() <= threshold) {
-                    chr->m17c.unk2D(1);
-                    chr->m17c.unk2E();
-                    chr->m17c.unk30();
-                } else if (((cf::CBattleState*)(&chr->m184))->CBattleState_isStatusActive(0x35) == 0) {
-                    chr->m184.unk05(0x35);
-                }
-                CActorParam_updateTick(&chr->m17c, Scn_GetFrameDelta((void*)CfRes_getD80Flag()), 1);
-            }
-            it++;
+    void* party = CtrlObjectParam_GetSlotTableBase();
+    const float threshold = lbl_eu_806669D8;
+    // Retail walks a cursor based at party+4 and reads the slot at +0xc
+    // from it (member words start at base+0x10).
+    s32* it = (s32*)((u8*)party + 4);
+    for (int i = 0; i < 6; i++, it++) {
+        s32 slotVal = it[3];
+        if (slotVal <= 0) continue;
+        if (slotVal > 13) continue;
+        B83ACCharObj* chr = (B83ACCharObj*)CtrlObjectParam_GetCharEntry((u16)slotVal);
+        u32 src = *(u32*)((B83ACSrc180*)chr->field_180)->unk0C();
+        if (testActorStatus(&chr->m17c, &src, 0x1c) == 0 && chr->m17c.unk74() <= threshold) {
+            chr->m17c.unk2D(1);
+            chr->m17c.unk2E();
+            chr->m17c.unk30();
+        } else if (((cf::CBattleState*)(&chr->m184))->CBattleState_isStatusActive(0x35) == 0) {
+            chr->m184.unk05(0x35);
         }
+        CActorParam_updateTick(&chr->m17c, Scn_GetFrameDelta((void*)CfRes_getD80Flag()), 1);
     }
 }
 
@@ -3675,7 +3672,6 @@ u32 fileObjectIntoPools(UnkClass_805764CC* self, cf::CfObject* obj) {
 // compacting from whichever side of the removal point is closer.
 // Returns the removed index, or -1 when not found.
 s32 removeRingEntry(UnkClass_800B0AD8* self, cf::CfObject** itemPtr) {
-    // Scan newest-to-oldest for the entry matching *itemPtr.
     s32 idx;
     for (idx = self->unkB00 - 1; idx >= 0; idx--) {
         cf::CfObject** buf = (cf::CfObject**)self->unkAF8;
@@ -3694,16 +3690,17 @@ found:
         // advance the head past the freed low slot.
         for (s32 i = idx - 1; i >= 0; i--) {
             u32 src = (self->unkAFC + i) % self->unkB04;
-            ((cf::CfObject**)self->unkAF8)[(src - 1) % self->unkB04] =
+            ((cf::CfObject**)self->unkAF8)[(src + 1) % self->unkB04] =
                 ((cf::CfObject**)self->unkAF8)[src];
         }
         self->unkAFC = (self->unkAFC + 1) % self->unkB04;
     } else {
-        // Compact toward the tail: shift [idx+1, count) up one slot.
+        // Compact toward the tail: shift [idx+1, count) down one slot.
         for (u32 j = idx; j < self->unkB00; j++) {
-            u32 src = (self->unkAFC + j) % self->unkB04;
-            ((cf::CfObject**)self->unkAF8)[(src + 1) % self->unkB04] =
-                ((cf::CfObject**)self->unkAF8)[src];
+            u32 cap = self->unkB04;
+            u32 dst = (self->unkAFC + j) % cap;
+            cf::CfObject* val = ((cf::CfObject**)self->unkAF8)[(dst + 1) % cap];
+            ((cf::CfObject**)self->unkAF8)[dst] = val;
         }
     }
     return idx;

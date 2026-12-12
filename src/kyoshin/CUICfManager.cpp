@@ -4227,50 +4227,35 @@ CUICfManager::~CUICfManager() {
 // in the .hpp so the exact Fv symbol name is produced; the class's member
 // `void OnFileEvent()` stays declared-only and the thunk's bl binds here.
 // ---------------------------------------------------------------------------
+static inline void loadPackedFont(CUICfManager* self, nw4r::ut::PackedFont& target,
+                                  int nameOff, u8*& fd) {
+    fd = static_cast<u8*>(self->mArcResourceAccessor->GetResource(
+        0x666e7461, reinterpret_cast<const char*>(lbl_eu_805000A8) + nameOff, NULL));
+    u32 fb = nw4r::ut::PackedFont::GetRequireBufferSize(fd, lbl_8066DCF8, 1.0f);
+    u8* fbuf = static_cast<u8*>(mtl::MemManager::allocate_head(
+        CDevice::getDevSys2Handle(), fb, 0x20));
+    target.Construct(fbuf, fb, fd, lbl_8066DCF8);
+}
+
 extern "C" bool OnFileEvent__12CUICfManagerFv(CUICfManager* self, CEventFile* evt) {
-    // getData() detaches the buffer: retail reads +4 then stores NULL back.
-    // Body nested under the equality check so MWCC branches on inequality
-    // (bne -> trailing return false), matching retail layout.
     CFileHandle* handle = self->mFileHandle;
     if (handle == evt->mFileHandle) {
-    // Retail reuses ONE resource-pointer web (r27) across all three blocks,
-    // one buffer web (r28), keeps the label base in r30 and a zero in r29.
-    u8* fontData;
-    u8* fileData;
-    u32 fontBytes;
-    mtl::ALLOC_HANDLE devMem;
-    u8* fontBuf;
-
-    fileData = static_cast<u8*>(handle->getData());
-
-    self->mArcResourceAccessor = CLibLayout::createArcResourceAccessor();
-    self->mArcResourceAccessor->Attach(fileData,
-                                       reinterpret_cast<const char*>(lbl_eu_805000A8) + 3);
-
-    // Font blocks are independent: resource -> size -> buffer -> Construct,
-    // reloading the accessor from self like retail (lwz r3, 0x5c(r26)).
-#define UICF_FONT_BLOCK(ctorTarget, nameOff)                                  \
-    do {                                                                       \
-        u8* fd = static_cast<u8*>(self->mArcResourceAccessor->GetResource(     \
-            0x666e7461,                                                        \
-            reinterpret_cast<const char*>(lbl_eu_805000A8) + (nameOff), NULL));\
-        u32 fb = nw4r::ut::PackedFont::GetRequireBufferSize(                   \
-            fd, lbl_8066DCF8, 1.0f);                                            \
-        u8* fbuf = static_cast<u8*>(mtl::MemManager::allocate_head(            \
-            CDevice::getDevSys2Handle(), fb, 0x20));                           \
-        ctorTarget.Construct(fbuf, fb, fd, lbl_8066DCF8);                      \
-    } while (0)
-    UICF_FONT_BLOCK(self->mPackedFont60, 7);
-    UICF_FONT_BLOCK(self->mPackedFont9C, 0x1b);
-    UICF_FONT_BLOCK(self->mPackedFontD8, 0x2f);
-#undef UICF_FONT_BLOCK
+        u8* fileData = static_cast<u8*>(handle->getData());
+        self->mArcResourceAccessor = CLibLayout::createArcResourceAccessor();
+        self->mArcResourceAccessor->Attach(fileData,
+                                           reinterpret_cast<const char*>(lbl_eu_805000A8) + 3);
+        u8* fd;
+        loadPackedFont(self, self->mPackedFont60, 7, fd);
+        loadPackedFont(self, self->mPackedFont9C, 0x1b, fd);
+        loadPackedFont(self, self->mPackedFontD8, 0x2f, fd);
 
     // Best-known tail shape: the null-guarded +0x58 IFlagEvent adjust is
     // computed inside the call (retail hoists it before CtrlRemote_FetchSharedBufPtr by
     // destroying its self copy - not reproducible without extra liveness).
     self->mFileHandle = NULL;
+    cf::IFlagEvent* ev = static_cast<cf::IFlagEvent*>(self);
     CtrlRemote_FetchSharedBufPtr();
-    CtrlRemote_ResetSlotArrayObj(static_cast<cf::IFlagEvent*>(self));
+    CtrlRemote_ResetSlotArrayObj(ev);
     return true;
     }
     return false;

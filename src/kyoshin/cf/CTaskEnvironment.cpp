@@ -42,73 +42,11 @@ void copyWord4Offset(u32* dst, const u32* src);
 // UNIT_RULES["CTaskEnvironment.o"] inject_relocs (CTaskManager precedent).
 // ---------------------------------------------------------------------------
 
-// .rodata: RTTI names.
-__attribute__((aligned(8))) __attribute__((used))
-const char lbl_eu_804FB098[] = "CTaskEnvironment";
-__attribute__((used))
-const char lbl_eu_804FB0AC[] = "CTTask<CTaskEnvironment>";
-
-// Foreign slots/labels referenced by the tables below. Reset/Tail and the
-// monolib RTTI pairs live in other TUs (CTaskManager.cpp precedent); the
-// Draw slot names the empty CTaskEnvironment::Draw (defined below) through
-// this C-linkage declaration of its mangled symbol, so the .data word gets
-// a real reloc without an inject_relocs entry.
-extern "C" {
-void Reset__14CChildListNodeFv(CChildListNode* self);
-void Tail__8CProcessFv(CProcess* self);
-void Draw__16CTaskEnvironmentFv(CTaskEnvironment* self);
-extern u32 __RTTI__15CDoubleListNode[2];
-extern u32 __RTTI__14CChildListNode[2];
-extern u32 __RTTI__8CProcess[2];
-}
-// Forward declarations: the .sdata pairs below are referenced by the .data
-// vtables above (CMCEffStart.cpp precedent).
-extern "C" u32 __RTTI__16CTaskEnvironment[2];
-extern "C" u32 lbl_eu_806619D0[2];
-
 // .data: NW4R assert strings.
 __attribute__((aligned(8))) __attribute__((used))
 char lbl_eu_80526354[] = "NW4R:Failed assertion !((u32)p & 0x1f)";
 __attribute__((used))
 char lbl_eu_8052637C[] = "g3d_resfile_ac.h";
-
-// .data: CTaskEnvironment vtable (0x24). Member slots that MWCC did not
-// auto-emit are zero here and bound by inject_relocs; the Draw slot uses
-// its extern "C" declaration above.
-extern "C" u32 lbl_eu_80526390[9] = {
-    (u32)&__RTTI__16CTaskEnvironment, 0,
-    0, /* +0x44 __dt__16CTaskEnvironmentFv (injected) */
-    (u32)&Reset__14CChildListNodeFv,
-    0, /* +0x4C Init__16CTaskEnvironmentFv (injected) */
-    0, /* +0x50 Term__16CTaskEnvironmentFv (injected) */
-    0, /* +0x54 Move__16CTaskEnvironmentFv (injected) */
-    (u32)&Draw__16CTaskEnvironmentFv,
-    (u32)&Tail__8CProcessFv
-};
-// .data: CProcess-family RTTI base table (0x24).
-extern "C" u32 lbl_eu_805263B4[9] = {
-    (u32)&__RTTI__15CDoubleListNode, 0, (u32)&__RTTI__14CChildListNode, 0, (u32)&__RTTI__8CProcess, 0,
-    (u32)&lbl_eu_806619D0, 0, 0
-};
-// .data: interim CTTask<CTaskEnvironment> vtable (0x24). Template slots
-// ('<'-unspellable) are zero here and injected.
-extern "C" u32 lbl_eu_805263D8[9] = {
-    (u32)&lbl_eu_806619D0, 0,
-    0, /* +0x8C __dt__26CTTask<16CTaskEnvironment>Fv (injected) */
-    (u32)&Reset__14CChildListNodeFv,
-    0, 0,
-    0, /* +0x9C Move__26CTTask<16CTaskEnvironment>Fv (injected) */
-    0, /* +0xA0 Draw__26CTTask<16CTaskEnvironment>Fv (injected) */
-    (u32)&Tail__8CProcessFv
-};
-// .data: CTTask RTTI base table (0x1C).
-extern "C" u32 lbl_eu_805263FC[7] = {
-    (u32)&__RTTI__15CDoubleListNode, 0, (u32)&__RTTI__14CChildListNode, 0, (u32)&__RTTI__8CProcess, 0, 0
-};
-
-// .sdata: RTTI typeinfo pairs { name, base }.
-extern "C" u32 __RTTI__16CTaskEnvironment[2] = { (u32)&lbl_eu_804FB098, (u32)&lbl_eu_805263B4 };
-extern "C" u32 lbl_eu_806619D0[2] = { (u32)&lbl_eu_804FB0AC, (u32)&lbl_eu_805263FC };
 
 // .sbss: global environment manager pointer (CTaskManager.cpp precedent:
 // the zero initializer makes this the definition, zero-fill -> .sbss).
@@ -125,90 +63,56 @@ extern double lbl_eu_80665FB8;
 // Retail constructs CTaskEnvironment through a C-linkage out-of-line ctor
 // entry point taking (self, arg) and returning self (CSysWinSave /
 // CREvtModelMap precedent). noinline keeps the create-site call a real bl.
-__declspec(noinline) CTaskEnvironment* __ct__CTaskEnvironment(
-    CTaskEnvironment* self, CProcess* pArg) {
+CTaskEnvironment::CTaskEnvironment(CProcess* pArg) {
     const CTaskEnvWorld* pWorld;
     CTaskEnvScene* scene = reinterpret_cast<CTaskEnvScene*>(pArg);
-    __ct__8CProcessFv(self);
+    mScene = scene;
+    field_0x58 = (u8)0;
+    field_0x5C = 2000;
+    field_0x60 = 0;
+    field_0x64 = 0;
+    field_0x68 = 0x10;
+    field_0x6C = 0;
+    field_0x70 = 0.0f;
+    field_0x74 = 23.4f;
+    field_0x78 = 30.0f;
+    field_0x7C = 0.0f;
+    field_0x80 = 0.0f;
+    field_0x84 = 1.0f;
+    field_0x88 = 0.0f;
+    field_0x8C = 0.0f;
+    field_0xA8 = (u8)0;
+    mLgtAC = 0;
+    mLgtB0 = 0;
+    mPadB4 = 0;
+    mLgtB8 = 0;
+    mLgtBC = 0;
+    mLgtC0 = 0;
+    mLgtC4 = 0;
+    mLgtC8 = 0;
+    mPadCC = 0;
+    mPadD0 = 0;
+    mLgtD4 = 0;
+    mLgtD8 = 0;
+    mLgtDC = 0;
+    mUnkE0 = 0;
+    mUnkE4 = 0;
+    field_0xE8 = 0;
+    field_0xE9 = 0;
+    field_0xEA = 0;
 
-    // Word view of the object; kept as a named local like the matched
-    // CTaskGameEvt ctor so MWCC allocates it identically.
-    u32* p = reinterpret_cast<u32*>(self);
-
-    // Interim CTTask<CTaskEnvironment> vtable (overwritten below).
-    p[4] = reinterpret_cast<u32>(lbl_eu_805263D8);
-
-    // NULL PTMF -> mMoveFunc (0x3C) / mDrawFunc (0x48). Post-increment derefs
-    // of a local pointer fold the first access into `lwzu` and force the retail
-    // per-slot reloads (CTaskGameEvt precedent).
-    const u32* src = __ptmf_null;
-    u32 w0 = *src++;
-    u32 w1 = *src++;
-    p[0x10] = w1;        // 0x40 mMoveFunc[1]
-    p[0xF] = w0;         // 0x3C mMoveFunc[0]
-    u32 w2 = *src++;     // load [2] after the 0x3C store (retail order)
-    p[0x11] = w2;        // 0x44 mMoveFunc[2]
-    src = __ptmf_null;
-    w1 = *src++;
-    w0 = *src++;
-    p[0x13] = w0;        // 0x4C mDrawFunc[1]
-    p[0x12] = w1;        // 0x48 mDrawFunc[0]
-    w2 = *src++;
-    p[0x14] = w2;        // 0x50 mDrawFunc[2]
-
-    // Final CTaskEnvironment vtable, then scalar member init.
-    p[4] = reinterpret_cast<u32>(lbl_eu_80526390);
-    self->mScene = scene;
-    self->field_0x58 = (u8)0;
-    self->field_0x5C = 2000;
-    self->field_0x60 = 0;
-    self->field_0x64 = 0;
-    self->field_0x68 = 0x10;
-    self->field_0x6C = 0;
-    self->field_0x70 = 0.0f;
-    self->field_0x74 = 23.4f;
-    self->field_0x78 = 30.0f;
-    self->field_0x7C = 0.0f;
-    self->field_0x80 = 0.0f;
-    self->field_0x84 = 1.0f;
-    self->field_0x88 = 0.0f;
-    self->field_0x8C = 0.0f;
-    self->field_0xA8 = (u8)0;
-    p[0x2B] = 0;   // 0xAC
-    p[0x2C] = 0;   // 0xB0
-    p[0x2D] = 0;   // 0xB4
-    p[0x2E] = 0;   // 0xB8
-    p[0x2F] = 0;   // 0xBC
-    p[0x30] = 0;   // 0xC0
-    p[0x31] = 0;   // 0xC4
-    p[0x32] = 0;   // 0xC8
-    p[0x33] = 0;   // 0xCC
-    p[0x34] = 0;   // 0xD0
-    p[0x35] = 0;   // 0xD4
-    p[0x36] = 0;   // 0xD8
-    p[0x37] = 0;   // 0xDC
-    p[0x38] = 0;   // 0xE0
-    p[0x39] = 0;   // 0xE4
-    self->field_0xE8 = 0;
-    self->field_0xE9 = 0;
-    self->field_0xEA = 0;
-
-    // Register as the global environment manager and snapshot the world clock.
-    spTaskEnvironmentManager = reinterpret_cast<CTaskEnvGlobal*>(self);
-    // World pointer cached for the integer fields, then re-dereferenced for
-    // each float copy (retail reloads 0x78 twice).
+    spTaskEnvironmentManager = reinterpret_cast<CTaskEnvGlobal*>(this);
     pWorld = scene->field_0x78;
     u32 day = pWorld->field_0x64;
     u32 hour = pWorld->field_0x68;
-    self->field_0x94 = hour;
-    self->field_0x90 = day;
+    field_0x94 = hour;
+    field_0x90 = day;
     u32 minute = pWorld->field_0x6C;
     u32 sec = pWorld->field_0x70;
-    self->field_0x9C = sec;
-    self->field_0x98 = minute;
-    self->field_0xA0 = scene->field_0x78->field_0x54;
-    self->field_0xA4 = scene->field_0x78->field_0x58;
-    return self;
+    field_0x9C = sec;
+    field_0x98 = minute;
+    field_0xA0 = scene->field_0x78->field_0x54;
+    field_0xA4 = scene->field_0x78->field_0x58;
 }
 
 void copyWord4(u32* dst, const u32* src) {
@@ -232,18 +136,8 @@ extern "C" f32 Env_GetFloat58(CTaskEnvWorld* self) { return self->field_0x58; }
 // clears the global manager pointer; single inner null-guard (retail has one
 // beq, unlike the double-nest in the CCol6 family) around the CProcess base
 // dtor; default -O4,p (retail keeps separate stw r31/stw r30 saves).
-extern "C" void __dt__8CProcessFv(void* self, int flags);
-extern "C" void* __dt__16CTaskEnvironmentFv(CTaskEnvironment* self, int flags) {
-    if (self != 0) {
-        spTaskEnvironmentManager = 0;
-        if (self != 0) {
-            __dt__8CProcessFv(reinterpret_cast<CProcess*>(self), 0);
-        }
-        if (flags > 0) {
-            operator delete(self);
-        }
-    }
-    return self;
+CTaskEnvironment::~CTaskEnvironment() {
+    spTaskEnvironmentManager = 0;
 }
 
 void* getGlobalSda() { return spTaskEnvironmentManager; }
@@ -919,11 +813,7 @@ u32 Env_RegionCode() {
 // Allocate from the work-thread heap, construct (skipped when allocation
 // fails) and register under 'parent'; the object is returned even when null.
 CTaskEnvironment* Env_CreateTask(CProcess* parent, CProcess* arg) {
-    CTaskEnvironment* obj =
-        (CTaskEnvironment*)mtl::MemManager::allocate(0xEC, CWorkThreadSystem::getWorkMem());
-    if (obj != NULL) {
-        obj = __ct__CTaskEnvironment(obj, arg);
-    }
+    CTaskEnvironment* obj = new (CWorkThreadSystem::getWorkMem()) CTaskEnvironment(arg);
     obj->Regist(parent, false);
     return obj;
 }

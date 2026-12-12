@@ -34,77 +34,7 @@ extern "C" {
     int BmVoice_HasEntry(CVoiceHandle* a);
 }
 
-// Virtual-dispatch view over a CVoiceHandle's vtable (vtable pointer at
-// offset 0).  Exposes the size getter at raw vtable slot 66 (offset 0x108);
-// MWCC reserves 2 implicit leading vtable slots, so the getter is declared
-// at index 64 (the 64 dummy virtuals pad the declared slots).
-struct CVoiceHandleSizeView {
-    virtual void vf00();
-    virtual void vf01();
-    virtual void vf02();
-    virtual void vf03();
-    virtual void vf04();
-    virtual void vf05();
-    virtual void vf06();
-    virtual void vf07();
-    virtual void vf08();
-    virtual void vf09();
-    virtual void vf10();
-    virtual void vf11();
-    virtual void vf12();
-    virtual void vf13();
-    virtual void vf14();
-    virtual void vf15();
-    virtual void vf16();
-    virtual void vf17();
-    virtual void vf18();
-    virtual void vf19();
-    virtual void vf20();
-    virtual void vf21();
-    virtual void vf22();
-    virtual void vf23();
-    virtual void vf24();
-    virtual void vf25();
-    virtual void vf26();
-    virtual void vf27();
-    virtual void vf28();
-    virtual void vf29();
-    virtual void vf30();
-    virtual void vf31();
-    virtual void vf32();
-    virtual void vf33();
-    virtual void vf34();
-    virtual void vf35();
-    virtual void vf36();
-    virtual void vf37();
-    virtual void vf38();
-    virtual void vf39();
-    virtual void vf40();
-    virtual void vf41();
-    virtual void vf42();
-    virtual void vf43();
-    virtual void vf44();
-    virtual void vf45();
-    virtual void vf46();
-    virtual void vf47();
-    virtual void vf48();
-    virtual void vf49();
-    virtual void vf50();
-    virtual void vf51();
-    virtual void vf52();
-    virtual void vf53();
-    virtual void vf54();
-    virtual void vf55();
-    virtual void vf56();
-    virtual void vf57();
-    virtual void vf58();
-    virtual void vf59();
-    virtual void vf60();
-    virtual void vf61();
-    virtual void vf62();
-    virtual void vf63();
-    virtual int getSize();   // raw vtable slot 66 (offset 0x108)
-};
+#include "kyoshin/cf/object/CActorParam.hpp"
 
 namespace cf {
 
@@ -132,10 +62,10 @@ CVS_THREAD_BATTLE_BEGIN* CVS_THREAD_BATTLE_BEGIN::create(CVoiceHandle* handle, C
     // is written as the right operand to land its +/-6 boundary between the
     // two virtual calls.
     int count;
-    if (((CVoiceHandleSizeView*)A)->getSize() <= ((CVoiceHandleSizeView*)handle)->getSize() - 6)
+    if ((int)((cf::CActorParam*)A)->CActorParam_getActorLevel() <= (int)((cf::CActorParam*)handle)->CActorParam_getActorLevel() - 6)
         count = 0;
     else
-        count = (int)(((CVoiceHandleSizeView*)A)->getSize() < ((CVoiceHandleSizeView*)handle)->getSize() + 6 ? 1 : 2);
+        count = (int)((int)((cf::CActorParam*)A)->CActorParam_getActorLevel() < (int)((cf::CActorParam*)handle)->CActorParam_getActorLevel() + 6 ? 1 : 2);
 
     // Reserve the priority slot, then placement-construct the object in the
     // voice arena and install the first voice-event handler.

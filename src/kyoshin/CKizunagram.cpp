@@ -1876,8 +1876,8 @@ void publishKizScaledVals(UnkKizunaSelfCE00* self) {
         nw4r::math::VEC3 v = self->vec80;
         self->field48 = 3.0f;
         self->field3A = 1;
-        self->field44 = v.y / 3.0f;
         self->field40 = v.x / 3.0f;
+        self->field44 = v.y / 3.0f;
     }
 }
 

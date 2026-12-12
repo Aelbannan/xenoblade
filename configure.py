@@ -498,7 +498,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/code_800A3B24.cpp"),
             Object(Matching, "kyoshin/code_800A75FC.cpp"),
             Object(NonMatching, "kyoshin/code_800AA008.cpp"),
-            Object(NonMatching, "kyoshin/cf/object/CfObjectColl.cpp", extra_cflags=["-RTTI off"]),
+            Object(NonMatching, "kyoshin/cf/object/CfObjectColl.cpp"),
             Object(NonMatching, "kyoshin/cf/object/CfObjectEff.cpp"),
             Object(NonMatching, "kyoshin/cf/object/CfObjectEne.cpp"),
             Object(NonMatching, "kyoshin/code_800B06A4.cpp", extra_cflags=["-inline noauto"]),  # library default Wii/1.1 (census_compiler_version 2026-12-05: Wii/1.x matches 7 more functions than GC/3.0a5.2 - reslist ctors/dtors, buildSingleton, clearAllReslists, fileObjectIntoPools, tickSpeedPass; the 3 GC-only matches were range-check fusion (const-first compares, MWCC_PATTERNS) and a virtual delete). -inline noauto: without it ~75 retail out-of-line helpers get auto-inlined.

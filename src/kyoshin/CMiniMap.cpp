@@ -21,6 +21,7 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
+#include "kyoshin/cf/object/CfObject.hpp"
 
 // Retail minimap row-id table (owned by this TU in retail .data at 0x8052C740).
 u16 sMiniMapRowIds[0x24] = {
@@ -1742,27 +1743,6 @@ void CMenuMiniMap2::Term() {
     spMiniMap2 = 0;
 }
 
-// Player view with GetPos at the retail vtable slot (+0xAC): MWCC reserves a
-// two-slot dtor pair ahead of these SI-view virtuals, so GetPos needs 41
-// declared entries before it (v000..v0A0).
-struct MiniMapPlayer {
-    virtual void v000(); virtual void v004(); virtual void v008();
-    virtual void v00C(); virtual void v010(); virtual void v014();
-    virtual void v018(); virtual void v01C(); virtual void v020();
-    virtual void v024(); virtual void v028(); virtual void v02C();
-    virtual void v030(); virtual void v034(); virtual void v038();
-    virtual void v03C(); virtual void v040(); virtual void v044();
-    virtual void v048(); virtual void v04C(); virtual void v050();
-    virtual void v054(); virtual void v058(); virtual void v05C();
-    virtual void v060(); virtual void v064(); virtual void v068();
-    virtual void v06C(); virtual void v070(); virtual void v074();
-    virtual void v078(); virtual void v07C(); virtual void v080();
-    virtual void v084(); virtual void v088(); virtual void v08C();
-    virtual void v090(); virtual void v094(); virtual void v098();
-    virtual void v09C(); virtual void v0A0();
-    virtual ml::CVec3* GetPos();     // vtable+0xAC
-};
-
 // ============================================================================
 // MiniMapUpdateSubobject - per-frame minimap subobject update: while visible (states
 // 2/5/7) recompute the player's floor-height band and the row's unlock flags,
@@ -1775,11 +1755,11 @@ void MiniMapUpdateSubobject(CMiniMap* self) {
     if (state == 2 || state == 5 || state == 7) {
         // Player's height band = first BDAT floor-threshold row above player y.
         u8 band = 0;
-        MiniMapPlayer* player = (MiniMapPlayer*)cf::CfGameManager::getPlayer(0);
+        cf::CfObject* player = (cf::CfObject*)cf::CfGameManager::getPlayer(0);
         if (player == NULL) {
             band = 0;
         } else {
-            ml::CVec3 ppos = *player->GetPos();
+            ml::CVec3 ppos = *player->CfObject_getPosVector();
             u8 count = (u8)Bdat_GetMaxRow_B1EC(spMiniMapBdat);
             f32 py = ppos.y;
             for (u8 i = 1; i <= count; i++) {
@@ -2317,21 +2297,6 @@ void CMiniMapGimmickData::InitGimmickTables(u32 table, void* layout, f32 scale) 
 // set are radius-clamped (Warning/FrSqrt idiom shared with the Move sections);
 // rows without it just drop out of range (clear the entry's enable bit).
 // Both paths then store integer-truncated grid coords into the pane record.
-struct MiniMapSubObj {
-    virtual void v000(); virtual void v004(); virtual void v008();
-    virtual void v00C(); virtual void v010(); virtual void v014(); virtual void v018();
-    virtual void v01C(); virtual void v020(); virtual void v024(); virtual void v028();
-    virtual void v02C(); virtual void v030(); virtual void v034(); virtual void v038();
-    virtual void v03C(); virtual void v040(); virtual void v044(); virtual void v048();
-    virtual void v04C(); virtual void v050(); virtual void v054(); virtual void v058();
-    virtual void v05C(); virtual void v060(); virtual void v064(); virtual void v068();
-    virtual void v06C(); virtual void v070(); virtual void v074(); virtual void v078();
-    virtual void v07C(); virtual void v080(); virtual void v084(); virtual void v088();
-    virtual void v08C(); virtual void v090(); virtual void v094(); virtual void v098();
-    virtual void v09C(); virtual void v0A0();
-    virtual ml::CVec3* GetPos();     // vtable+0xAC
-};
-
 // ============================================================================
 // MiniMapRequestMapImage - map-image loader request (retail symbol unmangled).
 // Cancels any pending load and frees the previous buffer, selects the BDAT row
@@ -2346,11 +2311,11 @@ void CMMMapImg::MiniMapRequestMapImage() {
     }
 
     u8 best = 0;
-    MiniMapSubObj* player = (MiniMapSubObj*)cf::CfGameManager::getPlayer(0);
+    cf::CfObject* player = (cf::CfObject*)cf::CfGameManager::getPlayer(0);
     if (player == NULL) {
         best = 0;
     } else {
-        ml::CVec3 ppos = *player->GetPos();
+        ml::CVec3 ppos = *player->CfObject_getPosVector();
         u8 count = (u8)Bdat_GetMaxRow_B1EC(spMiniMapBdat);
         f32 py = ppos.y;
         for (u8 i = 1; i <= count; i++) {
@@ -2423,7 +2388,7 @@ void MiniMapUpdateGimmickRows(CMiniMapGimmickData* self) {
         return;
     }
 
-    ml::CVec3* pposPtr = ((MiniMapSubObj*)((u8*)player + 0x3E9C))->GetPos();
+    ml::CVec3* pposPtr = ((cf::CfObject*)((u8*)player + 0x3E9C))->CfObject_getPosVector();
 
     // Retail computes the scale-derived constants between the position fetch
     // and the copy into locals.

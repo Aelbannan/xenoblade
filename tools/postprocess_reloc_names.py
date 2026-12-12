@@ -1112,25 +1112,6 @@ UNIT_RULES: dict[str, UnitRules] = {
     # OSStateTM.o: DELETED 2026-09-09 raw MATCH — string-pack resize
     # (removed 2 explicit NULs from the STM handler assert string;
     # MWCC now emits the retail 0xC6 slice with no tail). No postprocess.
-    "kyoshin/cf/CTaskEnvironment.o": UnitRules(
-        # The hand-built .data vtables (see the data block in
-        # CTaskEnvironment.cpp) reference member/template slots MWCC did
-        # not auto-emit. Bind the zero placeholder words to the real
-        # (local) symbols for the link (CTaskManager.o precedent for the
-        # '<'-unspellable CTTask<> slots); the gate only needs zero bytes.
-        inject_relocs=(
-            (".data", 0x44, "__dt__16CTaskEnvironmentFv"),
-            (".data", 0x4C, "Init__16CTaskEnvironmentFv"),
-            (".data", 0x50, "Term__16CTaskEnvironmentFv"),
-            (".data", 0x54, "Move__16CTaskEnvironmentFv"),
-            (".data", 0x8C, "__dt__26CTTask<16CTaskEnvironment>Fv"),
-            (".data", 0x9C, "Move__26CTTask<16CTaskEnvironment>Fv"),
-            (".data", 0xA0, "Draw__26CTTask<16CTaskEnvironment>Fv"),
-        ),
-        # Retail .rodata carries linker alignment padding after the last
-        # RTTI name (MWCC packs the two explicit names contiguously); pad
-        # the section back to the retail 0x30.
-    ),
     "monolib/src/effect/code_804CC2B8.o": UnitRules(
         # pool-coupled: lone unsigned int->double magic constant
         # (43300000_00000000) MWCC materializes in .sdata2 for a f64

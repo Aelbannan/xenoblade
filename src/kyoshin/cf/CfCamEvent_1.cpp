@@ -668,15 +668,15 @@ void CamEvtCopyBlk(CfCamEventManager* dst, CfCamEventCopySrc* src) {
 // Body/anchor coordinates are staged through locals so MWCC emits the
 // retail stfs-to-stack + GPR block-copy schedule; the follow-snap block is
 // textually duplicated because retail emits two identical copies.
-void CamEvtCalcAimPoint(ml::CVec3* out, CinemCamSrc* src) {
+void CamEvtCalcAimPoint(ml::CVec3* out, cf::CfObjectMove* src) {
     CinemAimBody* body;
     CinemAimBody* anchor;
 
     if (src == nullptr)
         goto zero_init;
 
-    body = ((CinemCamSrcI*)src)->getBody(100);
-    anchor = ((CinemCamSrcI*)src)->getAnchor();
+    body = (CinemAimBody*)src->CfObject_getPosSample(100);
+    anchor = (CinemAimBody*)src->CfObject_getSubPosWord();
 
     // Two independent ifs (no shared diamond join): keeps retail's
     // duplicated follow-snap block from being tail-merged.
@@ -691,8 +691,8 @@ void CamEvtCalcAimPoint(ml::CVec3* out, CinemCamSrc* src) {
         pos.z = body->z;
         *out = pos;
 
-        if (anchor != nullptr && (src->field_0x64 & 4) &&
-            src->field_0x70 == Tok_Pack20(5, 4, 1)) {
+        if (anchor != nullptr && (src->unk64 & 4) &&
+            (u32)src->mTarget70 == Tok_Pack20(5, 4, 1)) {
             CamTripletLocals av;
             f32 az = anchor->z;
             f32 ay = anchor->y;
@@ -700,14 +700,14 @@ void CamEvtCalcAimPoint(ml::CVec3* out, CinemCamSrc* src) {
             av.x = ax;
             av.y = ay;
             av.z = az;
-            f32 d = av.y - ((CinemCamSrcI*)src)->getVecOut()->v.y;
+            f32 d = av.y - src->CfObject_getPosVector()->y;
             if (d > lbl_eu_8066641C)
                 out->y += d;
         }
 
-        CinemVecOut* vo = ((CinemCamSrcI*)src)->getVecOut();
+        CinemVecOut* vo = (CinemVecOut*)src->CfObject_getPosVector();
         if (out->y > vo->v.y) {
-            if (src->field_0x64 & 2) {
+            if (src->unk64 & 2) {
                 out->y -= 0.25f;
             } else {
                 f32 rel = out->y - vo->v.y;
@@ -723,7 +723,7 @@ void CamEvtCalcAimPoint(ml::CVec3* out, CinemCamSrc* src) {
         }
     } else {
         // No body: snap straight to the voice vector plus follow offset.
-        CinemVecOut* vo = ((CinemCamSrcI*)src)->getVecOut();
+        CinemVecOut* vo = (CinemVecOut*)src->CfObject_getPosVector();
         *out = vo->v;
         out->y += 1.5f;
     }
@@ -743,9 +743,9 @@ zero_init:
 //    the v1/v2 vectors (dead-end stack temps in retail);
 //  - finally out1/out2 are produced by cfCam_applyBasis blends selected by
 //    c1/c2, with demo-mode y-corrections applied at the tail.
-void CamEvtSolveAimPair(ml::CVec3* out1, ml::CVec3* out2, CamCamSrc* a, CamCamSrc* b,
+void CamEvtSolveAimPair(ml::CVec3* out1, ml::CVec3* out2, cf::CfObjectActor* a, cf::CfObjectActor* b,
                    ml::CVec3* v1, ml::CVec3* v2, u16 c1, u16 c2, u8 s0, u8 s1) {
-    f32 scale = a->getScale5B4();
+    f32 scale = a->CfObject_getMoveHeadAngle();
     if (c1 == 4) {
         *out1 = *v1;
         *out2 = *v2;
@@ -754,13 +754,12 @@ void CamEvtSolveAimPair(ml::CVec3* out1, ml::CVec3* out2, CamCamSrc* a, CamCamSr
 
     // Blended aim accumulator; CamEvtCalcAimPoint fills it from source a.
     CamTripletLocals aimA; // retail stack slot 0x1E8
-    CamEvtCalcAimPoint((ml::CVec3*)&aimA,
-                  a ? (CinemCamSrc*)&a->voice : (CinemCamSrc*)a);
+    CamEvtCalcAimPoint((ml::CVec3*)&aimA, static_cast<cf::CfObjectMove*>(a));
 
     CamTripletLocals anchB; // b's follow limits snapshot (retail 0x1F4)
     if (b != 0) {
         CamTripletLocals aimB; // retail stack slot 0x194
-        CamEvtCalcAimPoint((ml::CVec3*)&aimB, (CinemCamSrc*)&b->voice);
+        CamEvtCalcAimPoint((ml::CVec3*)&aimB, static_cast<cf::CfObjectMove*>(b));
 
         // Sum the two aims, then scale by the constant yaw factor.
         CamTripletLocals sum; // retail stack slot 0x110
@@ -775,24 +774,24 @@ void CamEvtSolveAimPair(ml::CVec3* out1, ml::CVec3* out2, CamCamSrc* a, CamCamSr
         aimA.y = sc.y;
         aimA.z = sc.z;
 
-        CinemVecOut* va = (CinemVecOut*)((CamEventVoice*)&a->voice)->getVecOut();
-        CinemVecOut* vb = (CinemVecOut*)((CamEventVoice*)&b->voice)->getVecOut();
+        CinemVecOut* va = (CinemVecOut*)a->CfObject_getPosVector();
+        CinemVecOut* vb = (CinemVecOut*)b->CfObject_getPosVector();
         CamTripletLocals diff; // retail stack slot 0xF8
         diff.x = vb->v.x - va->v.x;
         diff.y = vb->v.y - va->v.y;
         diff.z = vb->v.z - va->v.z;
         scale = 0.024543693f * Atan2FIdx(diff.x, diff.z);
 
-        if (a != b) scale = a->getScale5B4();
+        if (a != b) scale = a->CfObject_getMoveHeadAngle();
         if (c1 == 1 && c2 == 1) {
-            scale = a->getScale5B4();
+            scale = a->CfObject_getMoveHeadAngle();
         } else if (c1 == 2 && c2 == 2) {
-            scale = b->getScale5B4();
+            scale = b->CfObject_getMoveHeadAngle();
         }
 
-        anchB.x = b->f_44D8;
-        anchB.y = b->f_44DC;
-        anchB.z = b->f_44E0;
+        anchB.x = static_cast<cf::CfObjectMove*>(b)->mField63C;
+        anchB.y = static_cast<cf::CfObjectMove*>(b)->mField640;
+        anchB.z = static_cast<cf::CfObjectMove*>(b)->mField644;
     }
 
     // Working copies of both input vectors; s1 mirrors x of the second.
@@ -810,7 +809,7 @@ void CamEvtSolveAimPair(ml::CVec3* out1, ml::CVec3* out2, CamCamSrc* a, CamCamSr
         CamTripletLocals w;
         w.x = p1.x; w.y = p1.y; w.z = p1.z;
         if (flags & 3) {
-            f32 lim = a->f_44D8;
+            f32 lim = static_cast<cf::CfObjectMove*>(a)->mField63C;
             if (__fabs(w.x) < lim) {
                 if (w.x >= lbl_eu_8066641C) w.x += lim;
                 else w.x -= lim;
@@ -818,14 +817,14 @@ void CamEvtSolveAimPair(ml::CVec3* out1, ml::CVec3* out2, CamCamSrc* a, CamCamSr
         }
         flags = g->field_0x4C;
         if (flags & 5) w.y = lbl_eu_8066641C;
-        if (flags & 8) w.y -= 0.3f * a->f_44DC;
+        if (flags & 8) w.y -= 0.3f * static_cast<cf::CfObjectMove*>(a)->mField640;
     } else if (c2 == 1) {
         CfCamEventGlobal* g = cfCamEventManagerPtr;
         u32 flags = g->field_0x4C;
         CamTripletLocals w;
         w.x = p2.x; w.y = p2.y; w.z = p2.z;
         if (flags & 3) {
-            f32 lim = a->f_44D8;
+            f32 lim = static_cast<cf::CfObjectMove*>(a)->mField63C;
             if (__fabs(w.x) < lim) {
                 if (w.x >= lbl_eu_8066641C) w.x += lim;
                 else w.x -= lim;
@@ -833,7 +832,7 @@ void CamEvtSolveAimPair(ml::CVec3* out1, ml::CVec3* out2, CamCamSrc* a, CamCamSr
         }
         flags = g->field_0x4C;
         if (flags & 5) w.y = lbl_eu_8066641C;
-        if (flags & 8) w.y -= 0.3f * a->f_44DC;
+        if (flags & 8) w.y -= 0.3f * static_cast<cf::CfObjectMove*>(a)->mField640;
     } else if (c1 == 2) {
         CfCamEventGlobal* g = cfCamEventManagerPtr;
         u32 flags = g->field_0x4C;
@@ -868,10 +867,10 @@ void CamEvtSolveAimPair(ml::CVec3* out1, ml::CVec3* out2, CamCamSrc* a, CamCamSr
 
     // Build out1 from c1.
     if (c1 == 1 || c1 == 2) {
-        CamCamSrc* src = (c1 == 1) ? a : b;
+        cf::CfObjectActor* src = (c1 == 1) ? a : b;
         CamTripletLocals in;  // retail 0xE0 / 0xC8
         ml::CVec3 res; // retail 0xEC / 0xD4
-        CinemCamSrc* v = src ? (CinemCamSrc*)&src->voice : (CinemCamSrc*)src;
+        cf::CfObjectMove* v = static_cast<cf::CfObjectMove*>(src);
         if (v != 0) {
             CamEvtCalcAimPoint((ml::CVec3*)&in, v);
             cfCam_applyBasis(&res, &in, &p1, scale);
@@ -887,10 +886,10 @@ void CamEvtSolveAimPair(ml::CVec3* out1, ml::CVec3* out2, CamCamSrc* a, CamCamSr
 
     // Build out2 from c2.
     if (c2 == 1 || c2 == 2) {
-        CamCamSrc* src = (c2 == 1) ? a : b;
+        cf::CfObjectActor* src = (c2 == 1) ? a : b;
         CamTripletLocals in;  // retail 0xB0 / 0x98
         ml::CVec3 res; // retail 0xBC / 0xA4
-        CinemCamSrc* v = src ? (CinemCamSrc*)&src->voice : (CinemCamSrc*)src;
+        cf::CfObjectMove* v = static_cast<cf::CfObjectMove*>(src);
         if (v != 0) {
             CamEvtCalcAimPoint((ml::CVec3*)&in, v);
             cfCam_applyBasis(&res, &in, &p2, scale);
@@ -912,9 +911,9 @@ void CamEvtSolveAimPair(ml::CVec3* out1, ml::CVec3* out2, CamCamSrc* a, CamCamSr
         void* sel = Selector_GetInstance();
         void* handle = findObjectById__Fi((int)((CfObj90E4*)sel)->mField90E4);
         if (handle != 0) {
-            f32 ya = ((CinemVecOut*)((CamEventVoice*)&a->voice)->getVecOut())->v.y;
-            CinemVecOut* vb = (CinemVecOut*)((CamEventVoice*)handle)
-                                  ->getVecOut();
+            f32 ya = a->CfObject_getPosVector()->y;
+            CinemVecOut* vb = (CinemVecOut*)((cf::CfObject*)handle)
+                                  ->CfObject_getPosVector();
             if (vb->v.y - ya >= 1.0f) {
                 if (((CamGroundQueryFn)ScnRes_VertRayForward_E398)(  // DEBT(callcast): C symbol; retail callers use several incompatible arities / GPR-vs-FPR arg views
                         (float*)out2, 0x4044a05, 0, 0,
@@ -1019,7 +1018,7 @@ int CamEvtAdvanceEvent(CfCamEventManager* self) {
         // No marked element: rework the last one.
         idx--;
         if (idx < 0) return 1;
-        CamEvtSolveAimPair(&o1, &o2, (CamCamSrc*)sa, (CamCamSrc*)sb, &v[2], &v[3],
+        CamEvtSolveAimPair(&o1, &o2, (cf::CfObjectActor*)sa, (cf::CfObjectActor*)sb, &v[2], &v[3],
                       h0E, h10,
                       (u8)((self->field_0x48 & 2) != 0),
                       (u8)((self->field_0x48 & 0x10000) != 0));
@@ -1029,7 +1028,7 @@ int CamEvtAdvanceEvent(CfCamEventManager* self) {
     }
 
     if (self->field_0x48 & 0x1) {
-        CamEvtSolveAimPair(&o1, &o2, (CamCamSrc*)sa, (CamCamSrc*)sb, &v[0], &v[1],
+        CamEvtSolveAimPair(&o1, &o2, (cf::CfObjectActor*)sa, (cf::CfObjectActor*)sb, &v[0], &v[1],
                       h0A, h0C,
                       (u8)((self->field_0x48 & 2) != 0),
                       (u8)((self->field_0x48 & 0x10000) != 0));
@@ -1037,7 +1036,7 @@ int CamEvtAdvanceEvent(CfCamEventManager* self) {
                           &self->shake[0].u.elems[idx]);
         idx++;
     }
-    CamEvtSolveAimPair(&o1, &o2, (CamCamSrc*)sa, (CamCamSrc*)sb, &v[2], &v[3],
+    CamEvtSolveAimPair(&o1, &o2, (cf::CfObjectActor*)sa, (cf::CfObjectActor*)sb, &v[2], &v[3],
                   h0E, h10,
                   (u8)((self->field_0x48 & 2) != 0),
                   (u8)((self->field_0x48 & 0x10000) != 0));
@@ -1107,7 +1106,7 @@ int CamEvtMatchTypeFlag(int type_, int flags) {
 // each column's byte weight from a rand(100) draw until one is hit. Stores the
 // winning row and column byte into *outRow / *outCol and returns 1.
 // Declared in CfCamEvent_1.hpp; retail calls it with a bare unmangled bl.
-int CamEvtPickWeightedRow(int unused, int type_, CamEventSrc* src, CamEventTargetInfo* other,
+int CamEvtPickWeightedRow(int unused, int type_, cf::CfObjectActor* src, CamEventTargetInfo* other,
                   u32* outRow, u32* outCol) {
     char* buf2;                             // inner-loop column buffer
     const char* colBase;                    // base of the type-column names
@@ -1126,7 +1125,7 @@ int CamEvtPickWeightedRow(int unused, int type_, CamEventSrc* src, CamEventTarge
     *outCol = 0;
     if (type_ == 0x2b) return 0;
 
-    CamEventBody* body = ((CamEventSrc*)src)->unk298();
+    CamEventBody* body = (CamEventBody*)src->CActorParam_getBattleStats();
     state = 1;
     typeB = 0;
     typeA = 2;
@@ -1181,19 +1180,17 @@ cf::CActorParam_UnkStruct1* cf::CActorParam::CActorParam_getBattleStats() {
 // Retail calls it outlined from CamEvtCreateSlotObj.
 void* CamEvtSetupFollowCam(CfCamEventManager* self, int unk34,
                                 void* srcArg, CfCamDataTable* cam) {
-    CamEventSrc* src = (CamEventSrc*)MapFx_ResolveOwner(srcArg);
-    u32 field_0x3F10 = (u32)src->field_0x3F10;
-    CamEventBody* body = ((CamEventSrc*)src)->unk298();
+    cf::CfObjectActor* src = (cf::CfObjectActor*)MapFx_ResolveOwner(srcArg);
+    u32 field_0x3F10 = static_cast<cf::CfObjectMove*>(src)->field_0x74;
+    CamEventBody* body = (CamEventBody*)src->CActorParam_getBattleStats();
     void* p31 = body->field_0x04;
     // Pointer selects written init + conditional overwrite so MWCC emits
     // retail's mr/beq/addi shape instead of a branch-around ternary.
-    void* followObj = src;
-    if (src != 0) followObj = &src->voice;
+    void* followObj = static_cast<cf::CfObjectMove*>(src);
     if (p31 == 0) {
         followObj = func_800BBC0C(findObjectById__Fi((int)field_0x3F10));
     }
-    void* srcSel = src;
-    if (src != 0) srcSel = &src->voice;
+    void* srcSel = static_cast<cf::CfObjectMove*>(src);
     void* srcVoice = MapFx_ResolveOwner(srcSel);
     int otherVoice = (int)MapFx_ResolveOwner(followObj);
 
@@ -1205,7 +1202,7 @@ void* CamEvtSetupFollowCam(CfCamEventManager* self, int unk34,
         cam->h0E == 2 || cam->h0E == 3 ||
         (u16)(cam->h10 - 2) <= 1) {
         if (p31 == 0) {
-        void* v = (void*)(uintptr_t)((cf::CObjectParam*)&src->voice)->CObjectParam_getSelfObjectId();
+        void* v = (void*)src->CObjectParam_getSelfObjectId();
         followObj = func_800BBC0C(findObjectById__Fi((int)v));
         if (unk34 == 0x2B) {
             void* p0 = cf::CfGameManager::getPlayer(0);
@@ -1213,7 +1210,7 @@ void* CamEvtSetupFollowCam(CfCamEventManager* self, int unk34,
                 followObj = 0;
             } else {
                 followObj = 0;
-                void* q = ((CamEventVoice*)p0)->unk4C();
+                void* q = (void*)((cf::CObjectParam*)p0)->CObjectParam_getSelfObjectId();
                 if (q != 0) followObj = func_800BBC0C(findObjectById__Fi((int)q));
                 if (followObj == 0) followObj = cf::CfGameManager::getPlayer(1);
             }
@@ -1258,7 +1255,7 @@ void* CamEvtSetupFollowCam(CfCamEventManager* self, int unk34,
     cfCamEventDataTable.f48 = cam->f48;
 
     void* voice = src;
-    if (src != 0) voice = &src->voice;
+    if (src != 0) voice = static_cast<cf::CfObjectMove*>(src);
 
     // Reset the manager's three shake groups (id 1, default speeds).
     {
@@ -1298,7 +1295,7 @@ void* CamEvtSetupFollowCam(CfCamEventManager* self, int unk34,
         aim->field_0x0C = voice;
         aim->field_0x10 = ((CamEventAimObj*)voice)->field_0x74;
         ml::CVec3 tmp;
-        CamEvtCalcAimPoint(&tmp, (CinemCamSrc*)voice);
+        CamEvtCalcAimPoint(&tmp, (cf::CfObjectMove*)voice);
         aim->vec14 = tmp;
     } else {
         aim->field_0x0C = 0;
@@ -1308,7 +1305,7 @@ void* CamEvtSetupFollowCam(CfCamEventManager* self, int unk34,
         aim->field_0x20 = followObj;
         aim->field_0x24 = ((CamEventAimObj*)followObj)->field_0x74;
         ml::CVec3 tmp;
-        CamEvtCalcAimPoint(&tmp, (CinemCamSrc*)followObj);
+        CamEvtCalcAimPoint(&tmp, (cf::CfObjectMove*)followObj);
         aim->vec28 = tmp;
     } else {
         aim->field_0x20 = 0;
@@ -1324,8 +1321,8 @@ void* CamEvtSetupFollowCam(CfCamEventManager* self, int unk34,
     self->field_0x48 = cam->h02;
     self->field_0x4C = cam->h04;
     CfCamEventCopySrc* blk = (CfCamEventCopySrc*)((CfCamEventSlot*)self->slots[0])->field_0x0C;
-    void* va = ((CamEventVoice*)followObj)->getVecOut();
-    void* vb = ((cf::CfObject*)&src->voice)->CfObject_getPosVector();
+    void* va = ((cf::CfObject*)followObj)->CfObject_getPosVector();
+    void* vb = src->CfObject_getPosVector();
     if (VecMath_IsTurnLeftXZ(*(const ml::CVec3*)&blk->v_10C, *(const ml::CVec3*)vb, *(const ml::CVec3*)va) != 0 &&
         (self->field_0x48 & 0x10) == 0) {
         self->field_0x48 |= 0x10000;
@@ -1352,8 +1349,8 @@ void* CamEvtSetupFollowCam(CfCamEventManager* self, int unk34,
 
     CamTripletLocals o1, o2;
     if ((self->field_0x48 & 0x4) == 0) {
-        CamEvtSolveAimPair((ml::CVec3*)&o1, (ml::CVec3*)&o2, (CamCamSrc*)srcVoice,
-                      (CamCamSrc*)otherVoice,
+        CamEvtSolveAimPair((ml::CVec3*)&o1, (ml::CVec3*)&o2, (cf::CfObjectActor*)srcVoice,
+                      (cf::CfObjectActor*)otherVoice,
                       (ml::CVec3*)&cam->f1C, (ml::CVec3*)&cam->f28,
                       cam->h0A, cam->h0C,
                       (u8)((self->field_0x48 >> 1) & 1),
@@ -1362,8 +1359,8 @@ void* CamEvtSetupFollowCam(CfCamEventManager* self, int unk34,
                       0, cam->f14);
         stateArg += cam->h06;
     }
-    CamEvtSolveAimPair((ml::CVec3*)&o1, (ml::CVec3*)&o2, (CamCamSrc*)srcVoice,
-                  (CamCamSrc*)otherVoice,
+    CamEvtSolveAimPair((ml::CVec3*)&o1, (ml::CVec3*)&o2, (cf::CfObjectActor*)srcVoice,
+                  (cf::CfObjectActor*)otherVoice,
                   (ml::CVec3*)&cam->f34, (ml::CVec3*)&cam->f40,
                   cam->h0E, cam->h10,
                   (u8)((self->field_0x48 >> 1) & 1),
@@ -1488,9 +1485,9 @@ void* CamEvtBuildFollowState(
     const char* colBase;
 
 
-    CamEventSrc* src = (CamEventSrc*)MapFx_ResolveOwner(srcArg);
-    u32 field3F10 = (u32)src->field_0x3F10;
-    CamEventBody* body = ((CamEventSrc*)src)->unk298();
+    cf::CfObjectActor* src = (cf::CfObjectActor*)MapFx_ResolveOwner(srcArg);
+    u32 field3F10 = static_cast<cf::CfObjectMove*>(src)->field_0x74;
+    CamEventBody* body = (CamEventBody*)src->CActorParam_getBattleStats();
     void* follow = body->field_0x04;
     if (follow == 0)
         follow = (void*)field3F10;
@@ -1499,9 +1496,8 @@ void* CamEvtBuildFollowState(
     if (other == 0)
         return 0;
 
-    CinemCamSrc* voice =
-        (src != 0) ? (CinemCamSrc*)&src->voice : (CinemCamSrc*)src;
-    CamEventSrc* voiceSrc = (CamEventSrc*)MapFx_ResolveOwner(voice);
+    cf::CfObject* voice = static_cast<cf::CfObjectMove*>(src);
+    cf::CfObjectActor* voiceSrc = (cf::CfObjectActor*)MapFx_ResolveOwner(voice);
     CamEventTargetInfo* otherArg = (CamEventTargetInfo*)MapFx_ResolveOwner(other);
 
     // NOTE: retail reads the winning row back from the SIXTH argument slot,
@@ -1708,11 +1704,11 @@ void CamEvtDispatchState(CfCamEventManager* self, u32 a, u32 b, CamEventVecSrc* 
         v2.y = c->v1.y;
         v2.z = c->v1.z;
         if (self->field_0x34 != 0) {
-            CinemCamSrc* src34 = (CinemCamSrc*)(void*)self->field_0x34;
+            cf::CfObject* src34 = (cf::CfObject*)(void*)self->field_0x34;
             nw4r::math::VEC3* pv1 = (nw4r::math::VEC3*)&v1;
             nw4r::math::VEC3* pv2 = (nw4r::math::VEC3*)&v2;
             const nw4r::math::VEC3* pd =
-                (const nw4r::math::VEC3*)&src34->getVecOut()->v;
+                (const nw4r::math::VEC3*)src34->CfObject_getPosVector();
             nw4r::math::VEC3Sub(pv1, pv1, pd);
             nw4r::math::VEC3Sub(pv2, pv2, pd);
         }
@@ -2422,8 +2418,8 @@ int CamEvtUpdateFrame(CfCamEventManager* self) {
             out2.y = Vy;
             out2.z = Vz;
             if (self->field_0x34 != 0) {
-                CinemCamSrc* src = (CinemCamSrc*)(void*)self->field_0x34;
-                ml::CVec3* rv = &src->getVecOut()->v;
+                cf::CfObject* src = (cf::CfObject*)(void*)self->field_0x34;
+                ml::CVec3* rv = src->CfObject_getPosVector();
                 out1.x += rv->x;
                 out1.y += rv->y;
                 out1.z += rv->z;

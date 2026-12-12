@@ -1726,3 +1726,24 @@ lever) until the stripped function is reconstructed with evidence; all other flo
 - Landed as G3DCALCVIEW with `hard:ban:asm +3`, approved by the user. 11/11 matched.
 - Follow-ups: the `nw4r/src/g3d/g3d_calcview.o` entry in `tools/postprocess_reloc_names.py` is now dead (the object emits `bbFunc` and by-value `ResMdl` mangling directly). Drop it in a standalone tools landing with a refreshed snapshot. Port the SS inline-virtual `g3d_rtti.h` (removes static-helper `IsDerivedFrom` in ~12 g3d units). Move MSL `std::sort` into `<algorithm>` and drop the local copies in g3d_draw/g3d_scnroot.
 - 2026-12-11 (cont.): g3d_calcworld (`CalcSkinning`, +3) and g3d_calcvtx (+9) landed as G3DCALCSKIN with user-approved `ban:asm` allowances. Both are SS paired-single asm inside the `__MWERKS__ && !NONMATCHING` guard with scalar fallbacks. The calcvtx blocks already existed behind the `ASM()` macro in `include/compat.h`, which the ban counter misses. Follow-up: teach `tools.coop.land.bans` to count `ASM(` macro uses (a measurement change, so land it on its own).
+
+## 2026-12-12 — fake-vtable sweep: parked conversions (patches in `.scratch/fvt_parked/`)
+The "Fake vtables left?" sweep (Gemini omp chat, quota-stopped) left real-class conversions that the land
+gate rejected. Landed the rest as FVT-INHERIT (4 gains); parked these, restoring HEAD:
+- **CScnItemPool** (real `IWorkEvent`+`CDeviceVICb` bases, `reslist<CScnItem*>` members): retail ctor
+  calls an out-of-line base ctor `__ct__IWorkEvent` (0x80143140, size 0x10, only 2 callers in retail);
+  implicit inline base ctor costs ctor ✓→✗ and +8 split. Needs the real owner of 0x80143140 first.
+  `data_vtables.hpp` stays until CScnItemPool + CWorkControl both convert.
+- **CWorkControl** (compiler vtable/RTTI): .rodata 0x8D vs 0x90 — MWCC emits the RTTI name after the
+  0x80 flow-name pool; retail has it first. The pool holds names of flows this TU no longer references
+  (likely stripped callers), so it can't become literals yet.
+- **CMcaFile** (real ctor `CMcaFile(void*)`): 3 callers (CModelDisp, CfResPcImpl, CModelDispEquip) use
+  stack view structs; retail calls no `~CMcaFile` there, so a stack `CMcaFile` would add dtor calls.
+  Needs the original caller shape (member object / placement) before renaming `__ct__CMcaFile`.
+- **CChainActorList / CfObjectPoint / HBMBase** `-RTTI off` removal: data losses (CChainActorList
+  .rodata −168/.sdata −48, CfObjectPoint ✓→◇ + .rodata/.sdata2 −16, HBMBase .data −0xD18). Point's weak
+  RTTI belongs in CfObjectColl's ranges — revisit with the §8.11 splits moves. Kept CfObjectColl's removal (dtor → ✓).
+- **CScnTexWorkMan** (compiler vtable): 4 ✓ lost (renames `onViAfterDrawDone`→`viAfterDrawDone` not applied,
+  ◇ from .rodata RTTI-name reorder) + .data −152.
+CfCamEvent_1's pad removal landed after typing the raw reads: `CfObjectMove` now names 0x63C..0x644 inside
+the collision region (`mField63C/640/644`), and `CamEvtCalcAimPoint` takes `cf::CfObjectMove*`.

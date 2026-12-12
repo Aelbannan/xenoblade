@@ -30,7 +30,7 @@ public:
     int isCollEnabled();                          // +0x160 retail spelling
 };
 
-class __declspec(novtable) CfObjectColl : public CfObjectPoint {
+class CfObjectColl : public CfObjectPoint {
 public:
     ~CfObjectColl();                   // +0x54 most-derived destructor
     int resetCollTimer();               // +0x58

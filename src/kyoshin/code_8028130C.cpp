@@ -243,9 +243,9 @@ void SysWinLog_CheckOpenGate() {
         // First usable-gate call takes the base pointer as a pure argument
         // expression (retail keeps it in the caller-temp r3, not a
         // callee-saved); only the arts-state half below materializes it.
-        if (((CSysWinDevView*)(node->object != 0 ? node->object - 0x3E9C
-                                                 : node->object))
-                ->mAt2BC() == 0) {
+        if (((cf::CActorParam*)(node->object != 0 ? node->object - 0x3E9C
+                                                  : node->object))
+                ->CActorParam_isBattleLocked() == 0) {
             result = 0;
             goto done;
         }
@@ -253,8 +253,8 @@ void SysWinLog_CheckOpenGate() {
         if (base != 0) {
             base -= 0x3E9C;
         }
-        u32 x = ((CSysWinSubObjView*)((CSysWinOwnerSubView*)base)->field_0x4)
-                    ->mAt30()->field_0;
+        u32 x = ((CSysWinSubResult*)((cf::CObjectState*)((CSysWinOwnerSubView*)base)->field_0x4)
+                    ->getStateData())->field_0;
         if (testActorStatus(base, &x, 0x1d) != 0) {
             result = 0;
             goto done;
@@ -643,12 +643,12 @@ void SysWinLog_DriveCounters(CSysWinDevice* arg0, void* arg1) {
 // ---------------------------------------------------------------------------
 void SysWinLog_LatchOneShot(CSysWinDevice* self) {
     int flag = 0;
-    if (((CSysWinDevView*)self)->mAt9C() != 0 &&
-        ((((CSysWinDevView*)self)->mAt9C())->field_0x3F00 & 4)) {
+    if (((cf::CActorParam*)self)->CBattleState_getOwner() != 0 &&
+        (((CScenarioLogOwner*)((cf::CActorParam*)self)->CBattleState_getOwner())->field_0x3F00 & 4)) {
         flag = 1;
     }
     if (flag != 0) {
-        sSysWinLogDeviceLatches[0] = (u8)((CSysWinDevView*)self)->mAt2BC();
+        sSysWinLogDeviceLatches[0] = (u8)((cf::CActorParam*)self)->CActorParam_isBattleLocked();
     }
 }
 
@@ -662,8 +662,8 @@ void SysWinLog_LatchOneShot(CSysWinDevice* self) {
 // ---------------------------------------------------------------------------
 void SysWinLog_GateDevice(CSysWinDevice* self) {
     bool flag = false;
-    if (((CSysWinDevView*)self)->mAt9C() != 0 &&
-        ((((CSysWinDevView*)self)->mAt9C())->field_0x3F00 & 0x4)) {
+    if (((cf::CActorParam*)self)->CBattleState_getOwner() != 0 &&
+        (((CScenarioLogOwner*)((cf::CActorParam*)self)->CBattleState_getOwner())->field_0x3F00 & 0x4)) {
         flag = true;
     }
     // Branch-over-branch (MWCC_CASES uusb_ppc pattern): exit label BEFORE
@@ -674,7 +674,7 @@ void SysWinLog_GateDevice(CSysWinDevice* self) {
     if (sSysWinLogDeviceLatches[0] != 0) {
         goto gate_done;
     }
-    if (((CSysWinDevView*)self)->mAt2BC() != 0) {
+    if (((cf::CActorParam*)self)->CActorParam_isBattleLocked() != 0) {
         goto walk;
     }
     goto gate_done;
@@ -705,15 +705,15 @@ walk:
 
 extern "C" void SysWinLog_ScanDeviceOwners(CSysWinDevice* self) {
     int flag = 0;
-    if (((CSysWinDevView*)self)->mAt9C() != 0 &&
-        ((((CSysWinDevView*)self)->mAt9C())->field_0x3F00 & 4)) {
+    if (((cf::CActorParam*)self)->CBattleState_getOwner() != 0 &&
+        (((CScenarioLogOwner*)((cf::CActorParam*)self)->CBattleState_getOwner())->field_0x3F00 & 4)) {
         flag = 1;
     }
     // One || chain for all three guards: the flag recheck stays (mid-chain
     // disjuncts can't be folded past the lbl byte read) and the final test
     // renders as retail's branch-over-branch (bne body; b epilogue).
     if (flag == 0 || sSysWinLogDeviceLatches[0] != 0 ||
-        ((CSysWinDevView*)self)->mAt2BC() == 0) {
+        ((cf::CActorParam*)self)->CActorParam_isBattleLocked() == 0) {
         return;
     }
     CSysWinActorList* list = getListB28();

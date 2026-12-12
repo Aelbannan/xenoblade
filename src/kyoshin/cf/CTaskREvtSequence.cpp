@@ -1372,10 +1372,10 @@ void EvtSeqUpdateSequence(cf::CTaskREvtSequence* self) {
         }
         const u32* src = &sUpdateSequenceCallbacks0[0];
         u32 w0 = *src++;
-        flag1 = true;
         self->field_0x40 = *src++;
         self->field_0x3C = w0;
         self->field_0x44 = *src++;
+        flag1 = true;
     } else {
         flag1 = false;
     }
@@ -1392,14 +1392,13 @@ void EvtSeqUpdateSequence(cf::CTaskREvtSequence* self) {
     // cond (retail r31): unsigned field_0x100 >= entry->field_0xC, kept in a
     // callee-saved register across the walks and re-tested before BB38.
     u32 cond;
-    UnkStateTable_D0* entry;
     if (flag2 != 0) {
         Scn_SetTimeScale(gmScene, 0.00001f);
         cond = 0;
     } else {
         Scn_SetTimeScale(gmScene, 1.0f);
         UnkStateTable_D0* d0 = self->field_0xD0;
-        entry = reinterpret_cast<UnkStateTable_D0*>(
+        UnkStateTable_D0* entry = reinterpret_cast<UnkStateTable_D0*>(
             reinterpret_cast<u8*>(d0) + d0->field_0x4 * self->field_0xF8);
         if (Scn_GetFrameDelta(gmScene) > 0.0f) {
             self->field_0x104 += 1;
@@ -2314,20 +2313,18 @@ int EvtSeqResolveAnmChr(u8* data, const char* name, s32* out) {
     // negative assert inside so MWCC fuses the compare and emits the retail
     // beq-past / bne-over-panic pair.
     int numAnmChr;
-    int i;
     numAnmChr =
         reinterpret_cast<const nw4r::g3d::ResFile*>(data + 0xC)->GetResAnmChrNumEntries();
-    for (i = 0; i < numAnmChr; i++) {
+    for (int i = 0; i < numAnmChr; i++) {
         nw4r::g3d::ResAnmChr anmChr(ItemAnim_GetChr_E708(data, i));
         u8* userData = reinterpret_cast<u8*>(anmChr.GetResUserData());
         if (userData == 0) {
             continue;
-        }
-        if (userData == 0) {
+        } else if (userData == 0) {
             nw4r::db::Panic(lbl_eu_80530D18, 0x57, lbl_eu_80530CFC,
                             lbl_eu_80530CF0, lbl_eu_806623C4);
         }
-        u8* dic = reinterpret_cast<u8*>(userData) + 4;
+        u8* dic = userData + 4;
         nw4r::g3d::ResDic resDic(dic);
         if ((reinterpret_cast<u32>(dic) & 3) != 0) {
             nw4r::db::Panic(lbl_eu_80530F08, 0x54, lbl_eu_80530EE0);
@@ -2336,35 +2333,33 @@ int EvtSeqResolveAnmChr(u8* data, const char* name, s32* out) {
         if ((reinterpret_cast<u32>(result) & 3) != 0) {
             nw4r::db::Panic(lbl_eu_80530D54, 0x26, lbl_eu_80530D2C);
         }
-        if (result == 0) {
-            return 0;
+#define EVTSEQ_ASSERT_RES_PTR(p)                                               \
+    if ((p) == 0) {                                                            \
+        nw4r::db::Panic(lbl_eu_80530DC4, 0x26, lbl_eu_80530DA8,                \
+                        lbl_eu_80530D68, lbl_eu_806623CC);                     \
+    }
+        if (result != 0) {
+            EVTSEQ_ASSERT_RES_PTR(result);
+        } else {
+            break;
         }
-        if (result == 0) {
-            nw4r::db::Panic(lbl_eu_80530DC4, 0x26, lbl_eu_80530DA8,
-                            lbl_eu_80530D68, lbl_eu_806623C8);
-        }
-        if (result == 0) {
-            nw4r::db::Panic(lbl_eu_80530DC4, 0x26, lbl_eu_80530DA8,
-                            lbl_eu_80530D68, lbl_eu_806623C8);
-        }
-        if (result == 0) {
-            nw4r::db::Panic(lbl_eu_80530DC4, 0x26, lbl_eu_80530DA8,
-                            lbl_eu_80530D68, lbl_eu_806623C8);
-        }
-        EvtSeqResEntry* entry = reinterpret_cast<EvtSeqResEntry*>(result);
-        if (entry->field_0xC != 0) {
+        EVTSEQ_ASSERT_RES_PTR(result);
+        EVTSEQ_ASSERT_RES_PTR(result);
+        if (reinterpret_cast<EvtSeqResEntry*>(result)->field_0xC != 0) {
             nw4r::db::Panic(lbl_eu_80530E1C, 0x36, lbl_eu_80530DD8);
         }
         if (result == 0) {
             nw4r::db::Panic(lbl_eu_80530D94, 0x26, lbl_eu_80530D78,
                             lbl_eu_80530D68, lbl_eu_806623C8);
         }
-        EvtSeqIdWord* p = 0;
-        if (entry->field_0x4 != 0) {
-            p = reinterpret_cast<EvtSeqIdWord*>(
-                reinterpret_cast<u8*>(result) + entry->field_0x4);
+        u32 addr;
+        if (reinterpret_cast<EvtSeqResEntry*>(result)->field_0x4 != 0) {
+            addr = reinterpret_cast<u32>(result) +
+                   reinterpret_cast<EvtSeqResEntry*>(result)->field_0x4;
+        } else {
+            addr = 0;
         }
-        *out = static_cast<s32>(p->field_0x0);
+        *out = *reinterpret_cast<s32*>(addr);
         return 1;
     }
     return 0;
@@ -2377,56 +2372,51 @@ int EvtSeqResolveAnmChr2(u8* data, const char* name, s32* out, s32* out2) {
     // (or 0 when field_0x4 is null) goes into `out`. `userData` is reused for
     // the dictionary result so MWCC keeps both in one callee-saved register
     // (retail reuses r31).
-    u8* userData;
     int numAnmChr;
-    int i;
     numAnmChr =
         reinterpret_cast<const nw4r::g3d::ResFile*>(data + 0xC)->GetResAnmChrNumEntries();
-    for (i = 0; i < numAnmChr; i++) {
+    for (int i = 0; i < numAnmChr; i++) {
         nw4r::g3d::ResAnmChr anmChr(ItemAnim_GetChr_E708(data, i));
-        userData = reinterpret_cast<u8*>(anmChr.GetResUserData());
+        u8* userData = reinterpret_cast<u8*>(anmChr.GetResUserData());
         if (userData == 0) {
             continue;
-        }
-        if (userData == 0) {
+        } else if (userData == 0) {
             nw4r::db::Panic(lbl_eu_80530D18, 0x57, lbl_eu_80530CFC,
                             lbl_eu_80530CF0, lbl_eu_806623C4);
         }
-        u8* dic = reinterpret_cast<u8*>(userData) + 4;
+        u8* dic = userData + 4;
         nw4r::g3d::ResDic resDic(dic);
         if ((reinterpret_cast<u32>(dic) & 3) != 0) {
             nw4r::db::Panic(lbl_eu_80530F08, 0x54, lbl_eu_80530EE0);
         }
-        userData = reinterpret_cast<u8*>(resDic[name]);
-        if ((reinterpret_cast<u32>(userData) & 3) != 0) {
+        u8* result = reinterpret_cast<u8*>(resDic[name]);
+        if ((reinterpret_cast<u32>(result) & 3) != 0) {
             nw4r::db::Panic(lbl_eu_80530D54, 0x26, lbl_eu_80530D2C);
         }
-        if (userData == 0) {
-            return 0;
+        if (result != 0) {
+            EVTSEQ_ASSERT_RES_PTR(result);
+        } else {
+            break;
         }
-        if (userData == 0) {
-            nw4r::db::Panic(lbl_eu_80530DC4, 0x26, lbl_eu_80530DA8,
-                            lbl_eu_80530D68, lbl_eu_806623CC);
-        }
-        EvtSeqResEntry* entry = reinterpret_cast<EvtSeqResEntry*>(userData);
-        *out2 = entry->field_0x8;
-        if (userData == 0) {
-            nw4r::db::Panic(lbl_eu_80530DC4, 0x26, lbl_eu_80530DA8,
-                            lbl_eu_80530D68, lbl_eu_806623CC);
-        }
-        if (entry->field_0xC != 0) {
+        EVTSEQ_ASSERT_RES_PTR(result);
+        *out2 = reinterpret_cast<EvtSeqResEntry*>(result)->field_0x8;
+        EVTSEQ_ASSERT_RES_PTR(result);
+#undef EVTSEQ_ASSERT_RES_PTR
+        if (reinterpret_cast<EvtSeqResEntry*>(result)->field_0xC != 0) {
             nw4r::db::Panic(lbl_eu_80530E1C, 0x36, lbl_eu_80530DD8);
         }
-        if (userData == 0) {
+        if (result == 0) {
             nw4r::db::Panic(lbl_eu_80530D94, 0x26, lbl_eu_80530D78,
                             lbl_eu_80530D68, lbl_eu_806623C8);
         }
-        EvtSeqIdWord* p = 0;
-        if (entry->field_0x4 != 0) {
-            p = reinterpret_cast<EvtSeqIdWord*>(
-                reinterpret_cast<u8*>(userData) + entry->field_0x4);
+        u32 addr;
+        if (reinterpret_cast<EvtSeqResEntry*>(result)->field_0x4 != 0) {
+            addr = reinterpret_cast<u32>(result) +
+                   reinterpret_cast<EvtSeqResEntry*>(result)->field_0x4;
+        } else {
+            addr = 0;
         }
-        *out = static_cast<s32>(p->field_0x0);
+        *out = static_cast<s32>(addr);
         return 1;
     }
     return 0;

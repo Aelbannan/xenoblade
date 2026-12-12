@@ -45,7 +45,7 @@ void CVS_THREAD_TENSION_UP::update() {
 
     if (handle != NULL) {
         // Voice still active: nothing to do.
-        if (((CVS_THREAD_TENSION_UP_Vtbl*)handle)->isVoiceActive() != 0) {
+        if (((cf::CActorParam*)handle)->CActorParam_isBattleLocked() != 0) {
             goto tail;
         }
 

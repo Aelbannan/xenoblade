@@ -11,32 +11,7 @@
 // TU-local helper declarations (moved from CVS_THREAD_BATTLE_END_SP.hpp).
 // Phantom vtable view over CVoiceHandle so the is-active check is emitted as a
 // true r12-chained indirect virtual call (`lwz r12,0(rS); lwz r12,0x2BC(r12); ...`),
-// matching retail. Never instantiated (only cast + slot call), so no vtable is
-// emitted and no method needs a definition. MWCC places declared slot P at
-// vtable offset (P+2)*4 (2 implicit leading slots), so declared slot 173 lands
-// at 0x2BC (is-active check).
-#define CBESP_PAD4(n)  virtual void v##n##0(); virtual void v##n##1(); virtual void v##n##2(); virtual void v##n##3();
-#define CBESP_PAD8(n)  CBESP_PAD4(n##0) CBESP_PAD4(n##1)
-#define CBESP_PAD16(n) CBESP_PAD8(n##0) CBESP_PAD8(n##1)
-#define CBESP_PAD32(n) CBESP_PAD16(n##0) CBESP_PAD16(n##1)
-#define CBESP_PAD64(n) CBESP_PAD32(n##0) CBESP_PAD32(n##1)
-
-struct CVS_THREAD_BATTLE_END_SP_Vtbl {
-    CBESP_PAD64(0)   // slots 0-63
-    CBESP_PAD64(1)   // slots 64-127
-    CBESP_PAD32(2)   // slots 128-159
-    CBESP_PAD8(3)    // slots 160-167
-    CBESP_PAD4(4)    // slots 168-171
-    virtual void v172();              // slot 172
-    virtual int isVoiceActive();      // slot 173 -> vtable offset 0x2BC
-};
-
-#undef CBESP_PAD4
-#undef CBESP_PAD8
-#undef CBESP_PAD16
-#undef CBESP_PAD32
-#undef CBESP_PAD64
-
+#include "kyoshin/cf/object/CActorParam.hpp"
 // Circular voice-node list returned by the voice manager getListB28().
 // Each node's field_8 points at the CCharVoice embedded in the handle
 // (i.e. handle + 0x3E9C).
@@ -221,7 +196,7 @@ CVS_THREAD_BATTLE_END_SP* CVS_THREAD_BATTLE_END_SP::create() {
         if (handle != NULL) {
             handle = (CVoiceHandle*)((u8*)handle - 0x3E9C);
         }
-        if (((CVS_THREAD_BATTLE_END_SP_Vtbl*)handle)->isVoiceActive() == 0) {
+        if (((cf::CActorParam*)handle)->CActorParam_isBattleLocked() == 0) {
             active[count++] = handle;
         }
         node = node->field_0;
@@ -355,7 +330,7 @@ matched:
             return;
         }
 
-        if (((CVS_THREAD_BATTLE_END_SP_Vtbl*)found)->isVoiceActive() == 0) {
+        if (((cf::CActorParam*)found)->CActorParam_isBattleLocked() == 0) {
             // Voice inactive -- bias the handle to its embedded CCharVoice
             // and play the command's voice ID (|param| + 0xCE4).
             int voiceId = labs(self->cmdString[1]);

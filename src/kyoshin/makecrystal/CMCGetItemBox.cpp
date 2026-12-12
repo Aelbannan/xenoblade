@@ -54,6 +54,7 @@ void* sCrystalMesTable = 0;
 void* sItemMesTable = 0;
 
 #include "kyoshin/KyoshinHeap.hpp"
+extern "C" void CopyTabSlotVec(nw4r::math::VEC3*, const u16*, u32);
 // retail reloc is unmangled
 // (the CSysWin slot-0x88 virtual goes through CSysWin::loadSystemArc --
 // see kyoshin/CSysWin.hpp.)

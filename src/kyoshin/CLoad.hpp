@@ -8,23 +8,13 @@
 class CFileHandle;
 class CEventFile;
 
-// Accessor view of the trailing CLoad flag bytes used by CLoadMarkFileArrived.
-struct CLoadFull {
-    u8 _00[0x1C];
-    u32 field_1C; // CLoad::mLayout
-    u8 _20[0x28 - 0x20];
-    u8 field_28; // CLoad::mIsLoaded
-    u8 _29[0x2B - 0x29];
-    u8 field_2B;
-    u8 field_2C;
-};
-
 // Loading-screen layout controller: owns the lyt layout + animations used
 // while a file request completes, driven by CEventFile callbacks.
 // IWorkEvent is the retail base: __vt__5CLoad's slots are the base's 32
 // event handlers, with ~CLoad and OnFileEvent overriding slots 0 and 2.
 class CLoad : public IWorkEvent {
 public:
+    CLoad(u8 arg);
     virtual ~CLoad();
     virtual bool OnFileEvent(CEventFile* pEventFile);
 
@@ -55,4 +45,4 @@ extern "C" void CLoadStartFadeInStep(CLoad* self);
 extern "C" void CLoadStartRetryStep(CLoad* self);
 void CLoadAdvanceFadeHold(CLoad* self);
 void CLoadFinishRetryIdle(CLoad* self);
-void CLoadMarkFileArrived(CLoadFull* self);
+void CLoadMarkFileArrived(CLoad* self);

@@ -60,9 +60,6 @@ void MakeCrystalCopyStateRecord(void* dst, const void* src);            // state
 
 
 
-void* __dt__15CMakeCrystalWinFv(void*, int); // Init's stack temporary
-// CBgTex's destructor is emitted by the temporary's scope.
-void __ct__CMakeCrystalWin(void* self, u32 arg4, u32 arg5);
 }
 void MakeCrystalInitWin(CMenuMakeCrystal* self);
 void CTaskGame_stopVision();
@@ -130,8 +127,7 @@ struct MCRecTail {
 // Builds the IUICf task base (CProcess + composite vtables + null PTMF callbacks
 // are done by the compiler), stores the owning scene, constructs CBgTex and the
 // raw CMakeCrystalWin block, then arms the state bytes.
-CMenuMakeCrystal::CMenuMakeCrystal(CScn* scene) : mScene(scene), mBgTex(0) {
-    __ct__CMakeCrystalWin(&mCrystalWin, 0, 0);
+CMenuMakeCrystal::CMenuMakeCrystal(CScn* scene) : mScene(scene), mBgTex(0), mCrystalWin(0, 0) {
     mField43E4 = 0;
     mField43E5 = 1;
 }
@@ -161,31 +157,20 @@ void CMenuMakeCrystal::Init() {
     // Build a temporary CMakeCrystalWin seeded from this object, harvest its
     // four words into this+0x88..+0x94, hand the rest to ItemEx_CopyTitle, then
     // destroy the temp.
-    MCWinTemp win;
-    __ct__CMakeCrystalWin(
-        &win, reinterpret_cast<u32>(this),
-        *reinterpret_cast<u32*>(reinterpret_cast<u8*>(this) + 0x5C));
-    *reinterpret_cast<u32*>(reinterpret_cast<u8*>(this) + 0x88) = win.field_0x08;
-    *reinterpret_cast<u32*>(reinterpret_cast<u8*>(this) + 0x8C) = win.field_0x0C;
-    *reinterpret_cast<u32*>(reinterpret_cast<u8*>(this) + 0x90) = win.field_0x10;
-    *reinterpret_cast<u32*>(reinterpret_cast<u8*>(this) + 0x94) = win.field_0x14;
-
-    // Large uninitialized stack buffers copied wholesale into the window state
-    // (retail copies them before any initialization). Kept as one aggregate so
-    // the stack slots stay sequential after the win temp.
-    struct {
-        u8 mid[0x2DD8];
-        u8 upper[0x1508];
-        u8 rec[0x32];
-    } bufs;
-
-    __as__11CTitleAHelpFRC11CTitleAHelp(reinterpret_cast<u8*>(this) + 0x98, win.tail);
-    MakeCrystalCopyDispArea(reinterpret_cast<u8*>(this) + 0xD0, bufs.mid);
-    MakeCrystalCopyBox(reinterpret_cast<u8*>(this) + 0x2EA8, bufs.upper);
-    MakeCrystalCopyStateRecord(reinterpret_cast<u8*>(this) + 0x43B0, bufs.rec);
-    reinterpret_cast<MCTailState*>(this)->ready0 = bufs.rec[0x30];
-    reinterpret_cast<MCTailState*>(this)->ready1 = bufs.rec[0x31];
-    __dt__15CMakeCrystalWinFv(&win, -1);
+    {
+        CMakeCrystalWin win(reinterpret_cast<u32>(this),
+                            *reinterpret_cast<u32*>(reinterpret_cast<u8*>(this) + 0x5C));
+        mCrystalWin.field_08 = win.field_08;
+        mCrystalWin.field_0C = win.field_0C;
+        mCrystalWin.mScene = win.mScene;
+        mCrystalWin.mThread = win.mThread;
+        __as__11CTitleAHelpFRC11CTitleAHelp(&mCrystalWin.mTitleAHelp, &win.mTitleAHelp);
+        MakeCrystalCopyDispArea(&mCrystalWin.mModelDisp, &win.mModelDisp);
+        MakeCrystalCopyBox(&mCrystalWin.mCrystalBox, &win.mCrystalBox);
+        MakeCrystalCopyStateRecord(&mCrystalWin.mLoad, &win.mLoad);
+        mCrystalWin.field_4360 = win.field_4360;
+        mCrystalWin.field_4361 = win.field_4361;
+    }
 
     // Register the render callback (the IScnRender sub-object at +0x58) with
     // the owning scene.

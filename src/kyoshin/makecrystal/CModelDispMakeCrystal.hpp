@@ -4,6 +4,7 @@
 #define IWORK_EVENT_INLINE_DTOR
 #include "monolib/work/IWorkEvent.hpp"
 #include "kyoshin/cf/IActParamEvent.hpp"
+#include "monolib/core/CSchedule.hpp"
 
 // their ctors/dtors run from the compiler-generated ctor/dtor).
 #include "monolib/lib/UnkClass_8045F564.hpp"
@@ -137,34 +138,20 @@ struct CMCCrySelfFields {
     f32 field_be0;             // +0xbe0
 };
 
-void MakeCrystal_ClearAnimSlot(void*, u32);
-
-// Secondary interfaces of the crystal display (the retail object stores
-// their vptrs at +4 and +8). Slot names come from the retail vtable words.
-// The +4 base is the real IActParamEvent, declared in kyoshin/cf/IActParamEvent.hpp.
-class CModelDispCrystalAnimBase {
-public:
-    virtual ~CModelDispCrystalAnimBase() {}
-    // The base subobject starts 8 bytes into the owner; the retail slots are
-    // the this-adjusted release/clear calls.
-    virtual void releaseCrystalDisp() = 0;
-    virtual void clearAnimSlot() = 0;
-};
-
-class CModelDispMakeCrystal : public IWorkEvent,
-                              public IActParamEvent,
-                              public CModelDispCrystalAnimBase {
+// Bases: public IWorkEvent (+0x0), private IActParamEvent (+0x4) and private
+// CScheduleChild (+0x8); the retail RTTI base list names only IWorkEvent.
+class CModelDispMakeCrystal : public IWorkEvent, IActParamEvent, CScheduleChild {
 public:
     CModelDispMakeCrystal(CScn* scene);
     ~CModelDispMakeCrystal();
     virtual bool OnFileEvent(CEventFile* ev);
+    virtual void OnScheduleDelete(CSchedule* pSchedule);
 
     void initCrystalSubStruct();
     u32 getCrystalStateA();
     u32 getCrystalStateB();
     u32 getCrystalStateC();
     void setCrystalCursor(u32 val);
-    void releaseCrystalDispThunk();
 
     // Retail layout. The class is not polymorphic in retail (the dtor resets no
     // vptr, cf. CModelDisp::mVtbl): the three vtable pointers are plain data
@@ -242,7 +229,8 @@ extern "C" u8 sCrystalProbState[0x8]; // name-guess: crystal-probability state b
 struct CMCryColorRow { u8 c[3]; };
 extern "C" const CMCryColorRow sCrystalColorTable[]; // name-guess: 8 color rows indexed by collected-flag byte
 // Retail hard symbols with C linkage (defined in this TU's retail .o).
-extern "C" void __ct__Q22cf17CActParamAnimGameFv(void* p);
+namespace cf { class CActParamAnimGame; }
+extern "C" void __ct__Q22cf17CActParamAnimGameFv(cf::CActParamAnimGame* self);
 
 
 // Plain-C-linkage functions defined in this TU (retail symbol = plain name).
@@ -256,7 +244,6 @@ void MakeCrystal_SpawnCrystalItem(void*, int, u8);
 // item-step-list setup and scrollbar refresh.
 extern "C" void CItem_initKind9Rec(void* item, int mode);
 extern "C" void CItemData_callVf0C(void* item, u8 flag);
-extern "C" void CItem_copyRecMasked(void* dst, const void* src);
 // CItem_initItemImplInstances: canonical CItemImpl*(CItemData*) declaration
 // comes from kyoshin/cf/CfGameManager.hpp.
 

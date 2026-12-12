@@ -21,32 +21,10 @@ extern char lbl_eu_80510CC8[];
 // nw4r layout animation helpers (retail names; resolved by symbol tooling).
 
 
-#pragma push
-// Retail-evidence shadow: __ct__CLoad bls the member ctor directly with no
-// placement-new null guard, so the TU calls it by its retail mangled name.
-extern "C" void __ct__17UnkClass_8045F564Fv(UnkClass_8045F564* self);
-// MWCC emits the vtable from the real IWorkEvent inheritance; the retail
-// flat-named ctor installs its address at +0 before constructing members.
-extern void* __vt__5CLoad[34];
-void CLoadMarkFileArrived(CLoadFull* self);
-
-extern "C" CLoad* __ct__CLoad(CLoad* self, u8 arg) {
-    *(void**)self = __vt__5CLoad;
-    __ct__17UnkClass_8045F564Fv(&self->mMemRegion);
-    self->mFileHandle = nullptr;
-    self->mAccessor = nullptr;
-    self->mLayout = nullptr;
-    self->mAnimTrans0 = nullptr;
-    self->mAnimTrans1 = nullptr;
-    self->mIsLoaded = 0;
-    self->field_29 = 1;
-    self->mAnimStep = 0;
-    self->field_2B = 0;
-    self->field_2C = 1;
-    self->field_2D = arg;
-    return self;
-}
-#pragma pop
+CLoad::CLoad(u8 arg)
+    : mFileHandle(nullptr), mAccessor(nullptr), mLayout(nullptr), mAnimTrans0(nullptr),
+      mAnimTrans1(nullptr), mIsLoaded(0), field_29(1), mAnimStep(0), field_2B(0), field_2C(1),
+      field_2D(arg) {}
 
 
 
@@ -64,7 +42,7 @@ CLoad::~CLoad() {
 void CLoadBeginFileRequest(CLoad* self) {
     mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
     self->mFileHandle = CDeviceFile::readFile(
-        handle, lbl_eu_80510CC8, reinterpret_cast<IWorkEvent*>(self), 0, 0);
+        handle, lbl_eu_80510CC8, self, 0, 0);
     CDeviceFile::tryUpdateJobPriority(self->mFileHandle, 3);
     CDeviceFile::setHandleFlag2(self->mFileHandle);
 }
@@ -183,10 +161,10 @@ void CLoadFinishRetryIdle(CLoad* self) {
 
 
 
-void CLoadMarkFileArrived(CLoadFull* self) {
-    if (self->field_1C != 0) {
+void CLoadMarkFileArrived(CLoad* self) {
+    if (self->mLayout != 0) {
         self->field_2B = 1;
-        self->field_28 = 1;
+        self->mIsLoaded = 1;
     }
 }
 
@@ -224,7 +202,7 @@ bool CLoad::OnFileEvent(CEventFile* pEventFile) {
         mLayout->SetAnimationEnable(mAnimTrans0, true);
         mLayout->Animate(0);
 
-        CLoadMarkFileArrived(reinterpret_cast<CLoadFull*>(this));
+        CLoadMarkFileArrived(this);
 
         mFileHandle = nullptr;
         mMemRegion.validateHeap();

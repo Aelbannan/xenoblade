@@ -6,21 +6,9 @@
 #include "kyoshin/CBgTex.hpp"
 #include "monolib/scn/IScnRender.hpp"
 #include "monolib/work/CProcess.hpp"
+#include "kyoshin/makecrystal/CMakeCrystalWinClass.hpp"
 
 class CScn;
-
-// Opaque view of the crafting window (the full class lives in
-// makecrystal/CMakeCrystalWin.hpp, which cannot be co-included here yet
-// because of its flat import declarations). Only the size and the
-// out-of-line destructor matter to the menu.
-class CMakeCrystalWin {
-public:
-    ~CMakeCrystalWin();
-    int mkCrystalIsBusyState();
-
-private:
-    u32 mStorage[0x4364 / 4];
-};
 
 // Main menu UI for the crystal crafting system.
 // Common IUICf task base at 0x00; IScnRender subobject at 0x58 (requires this-adjusting thunks).

@@ -1923,3 +1923,19 @@ the collision region (`mField63C/640/644`), and `CamEvtCalcAimPoint` takes `cf::
 ## FVT-EFF (2026-12-12)
 - cf::CfObjectEff real class (CfObject + CScheduleChild), compiler vtable + @144@ thunks, ptmf sUpdateFuncs in source; CfObject slots 0x58/0x70 take CfObjectImpl* (CfObject_initialize / CfObject_setImpl) across all overriders; CfObject 0x48 = ml::CVec3 mRot.
 - Deferred: CfObject vtable placement into CfObjectModel needs every CfObject virtual except setPosXZ/snapMoveTarget/readKindFlagWord made header-inline (weak copies in ~6 units: Coll tail 0x800ACD7C-0x800ACEF8, ocUnit, CfCam, pluginCfs, CfGameManager). CfObjectMove real class (~70 overrides) not started.
+
+## FVT-CLOAD (2026-12-12) — CLoad real ctor, CMakeCrystalWin real class
+
+- `CLoad::CLoad(u8)` init-list ctor replaces the hand `__ct__CLoad` + `CLoadFull` view; CTaskGame and
+  CMenuKizunagram now construct `CLoad`/`CFade` as real members/`new` (CLoad 15/15, extab MATCH).
+- `CModelDispMakeCrystal` gets its real third base `CScheduleChild` (private, with IActParamEvent);
+  `MakeCrystal_ClearAnimSlot`/`releaseCrystalDispThunk` are the real `OnScheduleDelete` + its `@8@` thunk.
+- `CMakeCrystalWin` is a real `IWorkEvent + IScnRender` class in the lean header
+  `makecrystal/CMakeCrystalWinClass.hpp` (compiler vtable, `@4@` thunks, init-list ctor, empty dtor);
+  `CMenuMakeCrystal` embeds it by value and builds the temp in Init as a real scoped local.
+- Retail-faithful choice: TU-local import decls that leaked through headers (`CItem_kindPtr` in
+  CMCCrystalBox.hpp, `CopyTabSlotVec` in CMCGetItemBox.hpp, `CItem_copyRecMasked` in
+  CModelDispMakeCrystal.hpp) moved into the one .cpp that uses them, rather than unifying signatures
+  across TUs whose call shapes (e.g. CMenuArtsSet's one-arg `CItem_kindPtr(8)`) are load-bearing.
+- JP keeps its `CMakeCrystalWin_hierarchy` base-list name (same precedent as CPartyStateWin).
+- Still open: `mkCrystalBuildWin` (stub, pre-existing ✗); extab size 0x15C vs 0x184 (BuildWin record).

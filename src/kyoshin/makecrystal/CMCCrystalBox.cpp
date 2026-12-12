@@ -41,6 +41,8 @@ unsigned long gpCrystalBoxSkillBdat;
 
 #include <math.h>
 #include "kyoshin/makecrystal/CMCCrystalData.hpp"
+struct CItemExt;
+extern "C" CItemExt* CItem_kindPtr(u32 kind, s16 idx); // canonical: kyoshin/cf/CItem.hpp
 
 // ---------------------------------------------------------------------------
 // CMCCrystalData (retail 0x802152E0..0x80215710, formerly the code_80213488

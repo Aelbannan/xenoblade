@@ -422,11 +422,6 @@ extern u32 gCSaveLoadInstance;
 extern const f32 lbl_eu_80665D78;
 
 // CLoad helpers: declared by CLoad.hpp (proper C++ linkage).
-// CLoad constructor with the stripped retail name (the C++ ctor emits a
-// mangled symbol; retail call sites use the flat one). Declared returning
-// CLoad* (PPC ctors return self in r3) so callers can chain the register
-// value instead of keeping the local live across the call.
-extern "C" CLoad* __ct__CLoad(CLoad* self, u8 arg);
 // Scene render-callback removal + teardown helpers called by Term
 // (retail verbatim symbols).
 extern "C" void removeRenderCB__4CScnFP10IScnRender(CScn* scn, IScnRender* cb);

@@ -1,3 +1,5 @@
+#define IWORK_EVENT_INLINE_DTOR
+
 // Auto-scaffolded catalog TU for kyoshin/makecrystal/CMakeCrystalWin
 // Replace stubs with high-level C/C++ during decomp.
 
@@ -18,50 +20,14 @@
 #include "kyoshin/cf/CfPadData.hpp"
 #include "monolib/core/CView.hpp"
 
-/*
- * Constructor (retail unmangled `__ct__CMakeCrystalWin`). Written as a
- * C-ABI global like __ct__CSystemWindow because the retail symbol carries no
- * class-length mangling. Sets the primary + IScnRender sub-vtables, stores
- * the two ctor args, zeroes the scene/thread slots, then constructs the four
- * subobjects (CTitleAHelp/CModelDispMakeCrystal/CMCCrystalBox/CLoad) and
- * clears the two state bytes.
- */
-extern "C" CMakeCrystalWin* __ct__CMakeCrystalWin(CMakeCrystalWin* _this, u32 arg4, u32 arg5) {
-    _this->field_08 = arg4;
-    _this->field_0C = arg5;
-    _this->mVtbl = (u32)lbl_eu_80535B70;
-    _this->mScnRenderVtbl = (u32)lbl_eu_80535B70 + 0x88;
-    _this->mScene = 0;
-    _this->mThread = 0;
-    __ct__11CTitleAHelpFPcUc(&_this->mTitleAHelp, 0, 0);
-    __ct__21CModelDispMakeCrystalFP4CScn(reinterpret_cast<CModelDispMakeCrystal*>(&_this->mModelDispArea[0]), 0);
-    __ct__13CMCCrystalBoxFUc(&_this->mCrystalBox, 0);
-    __ct__CLoad(&_this->mLoad, 0);
-    _this->field_4360 = 0;
-    _this->field_4361 = 0;
-    return _this;
+CMakeCrystalWin::CMakeCrystalWin(u32 arg4, u32 arg5)
+    : field_08(arg4), field_0C(arg5), mScene(0), mThread(0), mTitleAHelp(0, 0), mModelDisp(0),
+      mCrystalBox(0), mLoad(0) {
+    field_4360 = 0;
+    field_4361 = 0;
 }
 
-/*
- * Destructor. Written as a free function with an explicit flags parameter
- * (same scheme as CMenuSave's dtor), because callers in CMenuMakeCrystal.cpp
- * still invoke the flat retail name. The four embedded objects are destroyed
- * with real qualified C++ dtor calls in reverse construction order, then
- * conditional operator delete when flags > 0. Qualified calls preserve the
- * direct bl to each subobject dtor.
- */
-extern "C" CMakeCrystalWin* __dt__15CMakeCrystalWinFv(CMakeCrystalWin* _this, int flags) {
-    if (_this != 0) {
-        _this->mLoad.CLoad::~CLoad();
-        _this->mCrystalBox.CMCCrystalBox::~CMCCrystalBox();
-        reinterpret_cast<CModelDispMakeCrystal*>(&_this->mModelDispArea)->CModelDispMakeCrystal::~CModelDispMakeCrystal();
-        _this->mTitleAHelp.CTitleAHelp::~CTitleAHelp();
-        if (flags > 0) {
-            operator delete(_this);
-        }
-    }
-    return _this;
-}
+CMakeCrystalWin::~CMakeCrystalWin() {}
 
 extern "C" void mkCrystalBuildWin(){}
 
@@ -75,15 +41,11 @@ extern "C" void mkCrystalTeardown(CMakeCrystalWin* self) {
     if (scene != 0) {
         // The `if (self)` splits mr r4,r30 / beq / addi r4,+0x4 (MWCC idiom
         // for the IScnRender subobject at +0x04).
-        IScnRender* render = reinterpret_cast<IScnRender*>(self);
-        if (self != 0) {
-            render = reinterpret_cast<IScnRender*>(&self->mScnRenderVtbl);
-        }
-        scene->removeRenderCB(render);
+        scene->removeRenderCB(self);
     }
 
     self->mTitleAHelp.teardown();
-    MakeCrystal_CleanupFiles(reinterpret_cast<CModelDispMakeCrystal*>(&self->mModelDispArea[0]));
+    MakeCrystal_CleanupFiles(&self->mModelDisp);
     self->mCrystalBox.teardownCrystalBox();
     CLoadTeardownLayout(&self->mLoad);
 
@@ -140,7 +102,7 @@ extern "C" void mkCrystalTick(CMakeCrystalWin* self) {
                 PartyStateWin_BuildS16Quad(&quad, &zero, &obj->mPair1C8)));
     }
     self->mTitleAHelp.updateHelp();
-    MakeCrystal_TickAll(reinterpret_cast<CModelDispMakeCrystal*>(&self->mModelDispArea[0]));
+    MakeCrystal_TickAll(&self->mModelDisp);
     self->mCrystalBox.updateCrystalBoxState();
     CLoadUpdateLayout(&self->mLoad);
 }
@@ -358,11 +320,11 @@ void mkCrystalToState8Box(CMakeCrystalWin* self) {
         if (self->mCrystalBox.getCrystalBoxActive() != 0) {
             self->mCrystalBox.teardownCrystalBox();
             u32 cursor = (u32)self->mCrystalBox.rebuildCrystalBoxSelTable();
-            reinterpret_cast<CModelDispMakeCrystal*>(&self->mModelDispArea[0])->setCrystalCursor(cursor);
+            self->mModelDisp.setCrystalCursor(cursor);
 
             u8 a = self->mCrystalBox.getCrystalBoxKindA();
             u8 b = self->mCrystalBox.getCrystalBoxKindB();
-            MakeCrystal_UnlinkFileSlot(reinterpret_cast<CModelDispMakeCrystal*>(&self->mModelDispArea[0]), a, b);
+            MakeCrystal_UnlinkFileSlot(&self->mModelDisp, a, b);
             if ((u32)a >= 3 || (u32)b >= 3) {
                 CLoadStartFadeInStep(&self->mLoad);
             }
@@ -375,8 +337,8 @@ void mkCrystalToState8Box(CMakeCrystalWin* self) {
 // Retail 0x80215058: when the model display is ready, show it, advance the
 // loading overlay animation, and set the window state to 9.
 void mkCrystalToState9Ready(CMakeCrystalWin* self) {
-    if (MakeCrystal_CheckReady(reinterpret_cast<CModelDispMakeCrystal*>(&self->mModelDispArea)) != 0) {
-        MakeCrystal_StartCharge(reinterpret_cast<CModelDispMakeCrystal*>(&self->mModelDispArea));
+    if (MakeCrystal_CheckReady(&self->mModelDisp) != 0) {
+        MakeCrystal_StartCharge(&self->mModelDisp);
         CLoadStartRetryStep(&self->mLoad);
         self->field_4360 = 9;
     }
@@ -386,7 +348,7 @@ void mkCrystalToState9Ready(CMakeCrystalWin* self) {
 // display is ready, mark the window state as 0xa.
 void mkCrystalToStateAReady(CMakeCrystalWin* self) {
     if (self->mTitleAHelp.func_801C4124() != 0) {
-        if (reinterpret_cast<CModelDispMakeCrystal*>(&self->mModelDispArea)->getCrystalStateA() != 0) {
+        if (self->mModelDisp.getCrystalStateA() != 0) {
             self->field_4360 = 0xa;
         }
     }
@@ -396,11 +358,11 @@ void mkCrystalToStateAReady(CMakeCrystalWin* self) {
 // window as 0xb and start the banner; always forward the display mode to the
 // banner afterwards.
 void mkCrystalToStateBCharge(CMakeCrystalWin* self) {
-    if (reinterpret_cast<CModelDispMakeCrystal*>(&self->mModelDispArea)->getCrystalStateB() != 0) {
+    if (self->mModelDisp.getCrystalStateB() != 0) {
         self->field_4360 = 0xb;
         self->mTitleAHelp.beginClose();
     }
-    int mode = MakeCrystal_GetPromptState(reinterpret_cast<CModelDispMakeCrystal*>(&self->mModelDispArea));
+    int mode = MakeCrystal_GetPromptState(&self->mModelDisp);
     self->mTitleAHelp.layoutHelpRow((u8)mode);
 }
 
@@ -410,9 +372,9 @@ void mkCrystalToStateBCharge(CMakeCrystalWin* self) {
 // as not ready.
 void mkCrystalRebuildOnChargeC(CMakeCrystalWin* self) {
     if (self->mTitleAHelp.func_801C4124() != 0) {
-        if (reinterpret_cast<CModelDispMakeCrystal*>(&self->mModelDispArea[0])->getCrystalStateC() != 0) {
+        if (self->mModelDisp.getCrystalStateC() != 0) {
             self->field_4360 = 0;
-            MakeCrystal_CleanupFiles(reinterpret_cast<CModelDispMakeCrystal*>(self->mModelDispArea));
+            MakeCrystal_CleanupFiles(&self->mModelDisp);
 
             // Rebuild the crystal box
             // MWCC assigns stack slots in reverse declaration order, so the
@@ -427,9 +389,9 @@ void mkCrystalRebuildOnChargeC(CMakeCrystalWin* self) {
             // Rebuild the model display the same way (temp constructed with
             // the owning scene, copied in, destroyed).
             __ct__21CModelDispMakeCrystalFP4CScn(reinterpret_cast<CModelDispMakeCrystal*>(dispTemp), self->mScene);
-            MakeCrystalCopyDispArea(&self->mModelDispArea[0], &dispTemp[0]);
+            MakeCrystalCopyDispArea(reinterpret_cast<u8*>(&self->mModelDisp), &dispTemp[0]);
             reinterpret_cast<CModelDispMakeCrystal*>(dispTemp)->CModelDispMakeCrystal::~CModelDispMakeCrystal();
-            MakeCrystal_InitFiles(reinterpret_cast<CModelDispMakeCrystal*>(self->mModelDispArea));
+            MakeCrystal_InitFiles(&self->mModelDisp);
             self->mTitleAHelp.layoutHelpRow(0x30);
         } else {
             self->field_4361 = 1;
@@ -450,14 +412,8 @@ void CMakeCrystalWin::cbRenderBefore(CScn*) {
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
-    MakeCrystal_DrawAll(reinterpret_cast<CModelDispMakeCrystal*>(&mModelDispArea[0]), &drawInfo);
+    MakeCrystal_DrawAll(&mModelDisp, &drawInfo);
     mCrystalBox.drawCrystalBox(&drawInfo);
     CLoadDrawIfVisible(&mLoad, &drawInfo);
     mTitleAHelp.drawHelp(&drawInfo);
 }
-
-void cbRenderBefore__15CMakeCrystalWinFP4CScn(void*);
-
-void mkCrystalRenderBeforeThunk(void* self) { ((void(*)(void*))cbRenderBefore__15CMakeCrystalWinFP4CScn)((char*)self - 0x4); }
-
-void mkCrystalDtorThunk04(void* self) { ((void(*)(void*))__dt__15CMakeCrystalWinFv)((char*)self - 0x4); }

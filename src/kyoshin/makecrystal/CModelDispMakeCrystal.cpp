@@ -179,6 +179,7 @@ void* CfRes_getPcGridEntry(short, int);
 extern "C" void* CfRes_tryResolveToken(u32, void*);
 short CfObjectMove_getSubB0FieldA(void*);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
+extern "C" void CItem_copyRecMasked(void* dst, const void* src);
 u32 bdatPcPartsRes(u32, s16, u32, u32);
 
 int Bdat_GetMaxRow_B1EC(void*);
@@ -469,7 +470,7 @@ void CModelDispMakeCrystal::initCrystalSubStruct() {
 CMCrystalDispSub::CMCrystalDispSub()
 {
     u8* base = reinterpret_cast<u8*>(this);
-    __ct__Q22cf17CActParamAnimGameFv(base + 0x8);
+    __ct__Q22cf17CActParamAnimGameFv(reinterpret_cast<cf::CActParamAnimGame*>(base + 0x8));
     u8* p = base + 0x564;
     do {
         reinterpret_cast<CModelDispMakeCrystal*>(p)->initCrystalSubStruct();
@@ -3237,35 +3238,20 @@ int MakeCrystal_GetPromptState(CModelDispMakeCrystal* self)
 
 // Anim-callback slot: buffered ids at +0x10/+0x14 (+0x08 is address-taken
 // embedded data, still formed raw). Per-statement use only.
-// Slot record: the detachable anim-wrapper subobject at +0x08 (forwarded to
-// schedDetachChildSlot) and the registered anim ids at +0x10/+0x14.
-struct MCCryAnimSlot { u8 _00[8]; void* anim08; u8 _0C[4]; u32 id10; u32 id14; };
-
-// Release a registered anim callback by id: if the id matches the buffered
-// object (+0x10 / +0x14), flush it with the anim wrapper (+0x8, or the object
-// itself when null) and clear the slot.
-void MakeCrystal_ClearAnimSlot(void* obj, u32 id)
-{
-    u32 e1 = ((MCCryAnimSlot*)obj)->id10;
-    if (id == e1) {
-        void* arg = obj;
-        if (obj) arg = &((MCCryAnimSlot*)obj)->anim08;
-        schedDetachChildSlot(reinterpret_cast<void*>(e1), arg);
-        ((MCCryAnimSlot*)obj)->id10 = 0;
-    } else {
-    u32 e2 = ((MCCryAnimSlot*)obj)->id14;
-    if (id == e2) {
-        void* arg = obj;
-        if (obj) arg = &((MCCryAnimSlot*)obj)->anim08;
-            schedDetachChildSlot(reinterpret_cast<void*>(e2), arg);
-            ((MCCryAnimSlot*)obj)->id14 = 0;
-        }
+// CScheduleChild: a registered schedule (+0x10 / +0x14) is being destroyed;
+// detach this child from it and clear the slot.
+void CModelDispMakeCrystal::OnScheduleDelete(CSchedule* pSchedule) {
+    if (pSchedule == mField10) {
+        schedDetachChildSlot(mField10, static_cast<CScheduleChild*>(this));
+        mField10 = 0;
+    } else if (pSchedule == mField14) {
+        schedDetachChildSlot(mField14, static_cast<CScheduleChild*>(this));
+        mField14 = 0;
     }
 }
 
 // (initCrystalData is a retail hard-symbol; not defined here so it stays a call)
 
-extern "C" void releaseCrystalDispThunk(CModelDispMakeCrystal* self) { ((void(*)(void*))MakeCrystal_ClearAnimSlot)((char*)self - 0x8); }
 
 void sinit_80221DDC() {
     initCrystalData(sCrystalProbState);
@@ -3306,10 +3292,8 @@ extern void WorkEvent28__10IWorkEventFv();
 extern void WorkEvent29__10IWorkEventFv();
 extern void WorkEvent30__10IWorkEventFv();
 extern void WorkEvent31__10IWorkEventFv();
-extern "C" void releaseCrystalDispThunk(CModelDispMakeCrystal* self);
 
 } // extern "C"
-void MakeCrystal_ClearAnimSlot(void*, u32);
 
 // The three vtables, RTTI and base lists are emitted by MWCC from the real
 // CModelDispMakeCrystal class and its base classes.

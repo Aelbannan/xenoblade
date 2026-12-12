@@ -31,9 +31,6 @@
 class CScn;
 class CTaskGame;
 
-// Raw-storage slots of the CLoad / CFade members (constructed by hand).
-static inline CLoad* loadOf(CMenuKizunagram* self) { return reinterpret_cast<CLoad*>(self->mLoad); }
-static inline CFade* fadeOf(CMenuKizunagram* self) { return reinterpret_cast<CFade*>(self->mFade); }
 
 // Retail-unmangled callee names (US strips mangling for these func_ helpers);
 // declared extern "C" so call sites emit the literal retail reloc names.
@@ -53,8 +50,6 @@ extern "C" int kizChartReady(CKizunagram* self);
 extern "C" void kizStartChart(CKizunagram* self);
 
 
-extern "C" void __dt__5CFadeFv(CFade* _this, int flags);
-extern "C" void __dt__5CLoadFv(CLoad* _this, int flags);
 
 
 // C++-linkage helper - retail emits the mangled form playUISound__FUl.
@@ -114,7 +109,6 @@ void CFade_Update(CFade* self);
 extern "C" void ArtsInfo_SetReadyFlag();
 
 
-extern "C" void __ct__5CFadeFv(CFade* self);
 
 // Ctor tail helpers (retail-unmangled).
 void CTaskGame_deleteLoad();
@@ -138,9 +132,7 @@ extern u32 gmPauseFlags;    // global mode bitfield (bit 0x200000 = kizuna gate)
 // address order.
 // ---------------------------------------------------------------------------
 CMenuKizunagram::CMenuKizunagram(CProcess* parentRef, int b)
-    : mParentRef(parentRef), mTitleAHelp(0, 0), mKizunagram(0) {
-    __ct__CLoad(loadOf(this), 0);
-    __ct__5CFadeFv(fadeOf(this));
+    : mParentRef(parentRef), mTitleAHelp(0, 0), mKizunagram(0), mLoad(0) {
 
     field_0x21C = 0;
     field_0x21D = 1;
@@ -154,10 +146,7 @@ CMenuKizunagram::CMenuKizunagram(CProcess* parentRef, int b)
 // reverse construction order; the compiler then destroys mTitleAHelp and the
 // IUICf / IScnRender bases.
 // ---------------------------------------------------------------------------
-CMenuKizunagram::~CMenuKizunagram() {
-    __dt__5CFadeFv(fadeOf(this), -1);
-    __dt__5CLoadFv(loadOf(this), -1);
-}
+CMenuKizunagram::~CMenuKizunagram() {}
 
 void CMenuKizunagram::Init() {}
 
@@ -170,8 +159,8 @@ void CMenuKizunagram::Term() {
     mTitleAHelp.teardown();
     teardownKizuna((UnkKizunaSelfC6F0*)&mKizunagram);
     KizunagramTerm(&mPcKizunagram);
-    CLoadTeardownLayout(loadOf(this));
-    (fadeOf(this))->Unload();
+    CLoadTeardownLayout(&mLoad);
+    mFade.Unload();
 
     sKizunaInstance = 0;
     DecMenuCounter64080();
@@ -232,8 +221,8 @@ body:
     mTitleAHelp.updateHelp();
     tickKizMain(&mKizunagram);
     KizunagramUpdateMainState(&mPcKizunagram);
-    CLoadUpdateLayout(loadOf(this));
-    CFade_Update(fadeOf(this));
+    CLoadUpdateLayout(&mLoad);
+    CFade_Update(&mFade);
 }
 
 void CMenuKizunagram::cbRenderBefore(CScn*) {
@@ -252,8 +241,8 @@ void CMenuKizunagram::cbRenderBefore(CScn*) {
     if (field_0x21D != 0 || field_0x21C >= 8) {
         mTitleAHelp.drawHelp(&drawInfo);
     }
-    CFade_Draw(fadeOf(this), &drawInfo);
-    CLoadDrawIfVisible(loadOf(this), &drawInfo);
+    CFade_Draw(&mFade, &drawInfo);
+    CLoadDrawIfVisible(&mLoad, &drawInfo);
 }
 
 // ---------------------------------------------------------------------------
@@ -281,9 +270,9 @@ extern "C" CMenuKizunagram* KizunagramCreateSingleton(CProcess* parent, int a, i
 // and start the fade-in animation.
 // ---------------------------------------------------------------------------
 void KizunagramBeginFadeIn(CMenuKizunagram* self) {
-    if (CFade_IsReady(fadeOf(self)) != 0) {
+    if (CFade_IsReady(&self->mFade) != 0) {
         self->field_0x21C = 1;
-        (fadeOf(self))->In();
+        self->mFade.In();
     }
 }
 
@@ -292,9 +281,9 @@ void KizunagramBeginFadeIn(CMenuKizunagram* self) {
 // both ready, start the fade-out (state 2) and dismiss the overlay.
 // ---------------------------------------------------------------------------
 void func_80257360(CMenuKizunagram* self) {
-    if (CLoadIsLoadReady(loadOf(self)) != 0 && CFade_IsVisible(fadeOf(self)) != 0) {
+    if (CLoadIsLoadReady(&self->mLoad) != 0 && CFade_IsVisible(&self->mFade) != 0) {
         self->field_0x21C = 2;
-        CLoadStartFadeInStep(loadOf(self));
+        CLoadStartFadeInStep(&self->mLoad);
     }
 }
 
@@ -308,8 +297,8 @@ void KizunagramConfirmChartAdvance(CMenuKizunagram* self) {
         self->mTitleAHelp.layoutHelpRow(kizChartStatus((UnkKizunaSelfCBCC*)&self->mKizunagram));
         self->mTitleAHelp.func_801C412C();
         kizStartChart(&self->mKizunagram);
-        CLoadStartRetryStep(loadOf(self));
-        CFade_FadeOut(fadeOf(self));
+        CLoadStartRetryStep(&self->mLoad);
+        CFade_FadeOut(&self->mFade);
         self->field_0x21C = 3;
         playUISound(0x6d);
     }

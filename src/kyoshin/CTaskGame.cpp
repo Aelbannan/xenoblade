@@ -2199,22 +2199,13 @@ void CTaskGame_setLoadScreen(int a, int b) {
         // Create path. Retail skips entirely when a loader already exists
         // (bne to epilogue). Fresh + b == 0 is plain MEM2; fresh + b != 0
         // is MEM1 tail-aligned.
-        CLoad* load;
         if (gLoadScreen == nullptr) {
             if (b == 0) {
                 mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
-                load = static_cast<CLoad*>(mtl::MemManager::allocate(0x30, handle));
-                if (load != nullptr) {
-                    load = __ct__CLoad(load, 0);
-                }
-                gLoadScreen = load;
+                gLoadScreen = new (handle) CLoad(0);
             } else {
                 mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM1();
-                load = static_cast<CLoad*>(mtl::MemManager::allocate_ex(0x30, handle, -0x20));
-                if (load != nullptr) {
-                    load = __ct__CLoad(load, 0);
-                }
-                gLoadScreen = load;
+                gLoadScreen = new (-0x20, handle) CLoad(0);
             }
             CLoadBeginFileRequest(gLoadScreen);
             gLoadStep = 0;

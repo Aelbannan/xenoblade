@@ -7,6 +7,8 @@
 #include "kyoshin/CTitleAHelp.hpp"
 #include "kyoshin/CKizunagram.hpp"
 #include "kyoshin/CPcKizunagram.hpp"
+#include "kyoshin/CLoad.hpp"
+#include "kyoshin/CFade.hpp"
 
 class CProcess;
 
@@ -20,8 +22,8 @@ class CProcess;
 //   0x60: CTitleAHelp
 //   0x98: CKizunagram (the chart)
 //  0x178: CPcKizunagram
-//  0x1C4: CLoad (raw storage, 0x30)
-//  0x1F4: CFade (raw storage, 0x28)
+//  0x1C4: CLoad
+//  0x1F4: CFade
 //  0x21C: u8 state
 class CMenuKizunagram : public IUICf, public IScnRender {
 public:
@@ -37,8 +39,8 @@ public:
     /* 0x60 */ CTitleAHelp mTitleAHelp;
     /* 0x98 */ CKizunagram mKizunagram;
     /* 0x178 */ CPcKizunagram mPcKizunagram;
-    /* 0x1C4 */ u8 mLoad[0x30];
-    /* 0x1F4 */ u8 mFade[0x28];
+    /* 0x1C4 */ CLoad mLoad;
+    /* 0x1F4 */ CFade mFade;
     /* 0x21C */ u8 field_0x21C;
     /* 0x21D */ u8 field_0x21D;
     /* 0x21E */ u8 field_0x21E;

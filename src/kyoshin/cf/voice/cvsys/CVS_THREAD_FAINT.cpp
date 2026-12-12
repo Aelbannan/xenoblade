@@ -5,6 +5,7 @@
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_FAINT.hpp"
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_CHAIN.hpp"
+#include "kyoshin/cf/object/CActorParam.hpp"
 #include "monolib/math/Random.hpp"
 
 // TU-local helper declarations (moved from CVS_THREAD_FAINT.hpp).
@@ -44,9 +45,9 @@ void CVS_THREAD_FAINT::advanceSlot1() {
 
     CVoiceHandle* handle20 = self->slot1;
     if (handle20 != NULL) {
-        // Call vtable method at offset 0x2BC (is-active check) via the
-        // phantom vtable view so MWCC emits the r12-chained virtual call.
-        if (((CVoiceChainVTV*)handle20)->isActive() == 0) {
+        // Is-active check: CActorParam_isBattleLocked (vtable +0x2BC) on
+        // the handle's actor.
+        if (((cf::CActorParam*)handle20)->CActorParam_isBattleLocked() == 0) {
             // Voice is not active -- try to play a random faint voice.
             handle20 = self->slot1;
             CCharVoice* voicePtr = (CCharVoice*)handle20;
@@ -76,9 +77,9 @@ void CVS_THREAD_FAINT::advanceSlot2() {
 
     CVoiceHandle* handle24 = self->slot2;
     if (handle24 != NULL) {
-        // Call vtable method at offset 0x2BC (is-active check) via the
-        // phantom vtable view so MWCC emits the r12-chained virtual call.
-        if (((CVoiceChainVTV*)handle24)->isActive() == 0) {
+        // Is-active check: CActorParam_isBattleLocked (vtable +0x2BC) on
+        // the handle's actor.
+        if (((cf::CActorParam*)handle24)->CActorParam_isBattleLocked() == 0) {
             // Voice is not active -- play a weighted random voice.
             // Retail computes the random voice ID first, then reloads the
             // slot handle so it is NOT live across the mtRand call.

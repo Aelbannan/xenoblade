@@ -1763,3 +1763,12 @@ the collision region (`mField63C/640/644`), and `CamEvtCalcAimPoint` takes `cf::
   Likely the real signature has no such parameter; needs a hub fix checked across all callers. `MiniMapObj`
   (v160/v228) stays until then. `CActParamData::mField24` should become `IActParamEvent*` (setters in
   CfObjectMove.cpp/CModelDispEquip.cpp). `fireOpenGate2/3` got a guessed `u16 index` 2nd param (retail truncates r5).
+- 2026-12-12 FVT-VOICE landed: all macro-generated voice pads (CVTV_N/CVT_PAD*/CHAIN_VTV_N/BM_VTV_N…) → `cf::CActorParam`/`CObjectState`/`CfObjectModel` real slots; `CCharVoice::mOwner` is `cf::CfObjectModel*`.
+  Open: `CVoiceOwnerIntf` (CCharVoice.hpp) has no callers left; only consumers are 4 members in `CUIErrMesWin.hpp`
+  (3 are scaffolding for the unwritten 4-byte stub `ErrWin_PlayVoice_5254`). `CfObjectMove.hpp` can't be included
+  from CCharVoice.cpp: `Scn_FindCamItem` C vs C++ linkage clash (CUIErrMesWin.hpp:206 vs CfObjectMove.hpp:126) and
+  `extern "C" bool playGated(void* self)` (CfObjectMove.hpp:182) has the wrong arity (definition takes 4 args).
+- 2026-12-12 FVT-ARTSSET landed: 11/12 CMenuArtsSet pads → nw4r::lyt::Layout/Pane/ArcResourceAccessor, cf::CActorParam, CSysWin, IDeviceFontInfo.
+  Left: `SArtsPlayerRefresh` (+0x32C = `cf::CfObjectPc::CActorParam_UnkVirtualFunc166`, field = CfObjectModel::unk8C_3 at +0x3E9C):
+  including `CfObjectPc.hpp` in code_80231950 hits MWCC 10197 — C-linkage `__ct__8009F8B8(u8*)` and
+  `CtrlObjectParam_SyncParamFromActorEx(u8*, int)` signatures clash between headers; reconcile imports first.

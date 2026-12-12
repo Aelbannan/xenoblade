@@ -4,6 +4,7 @@
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/cf/object/CActorParam.hpp"
 #include "monolib/math/Random.hpp"
 
 // C-linkage imports from sibling modules (no compatible declaring header in
@@ -37,34 +38,6 @@ struct VoiceIdListEntry {
 };
 extern VoiceIdListEntry bmVoiceIdTable[];
 
-// Phantom vtable view over a CVoiceHandle vtable (vptr at +0x00) so the
-// idle-check slot at byte offset 0x2BC (declared slot 173, MWCC places
-// declared slot P at vtable offset (P+2)*4) dispatches as the retail
-// r12-chained virtual call. Only cast + call, so no vtable is emitted.
-struct CVoiceVTV {
-#define CVTV_N(n) virtual void s##n();
-    CVTV_N(0) CVTV_N(1) CVTV_N(2) CVTV_N(3) CVTV_N(4) CVTV_N(5) CVTV_N(6) CVTV_N(7) CVTV_N(8) CVTV_N(9)
-    CVTV_N(10) CVTV_N(11) CVTV_N(12) CVTV_N(13) CVTV_N(14) CVTV_N(15) CVTV_N(16) CVTV_N(17) CVTV_N(18) CVTV_N(19)
-    CVTV_N(20) CVTV_N(21) CVTV_N(22) CVTV_N(23) CVTV_N(24) CVTV_N(25) CVTV_N(26) CVTV_N(27) CVTV_N(28) CVTV_N(29)
-    CVTV_N(30) CVTV_N(31) CVTV_N(32) CVTV_N(33) CVTV_N(34) CVTV_N(35) CVTV_N(36) CVTV_N(37) CVTV_N(38) CVTV_N(39)
-    CVTV_N(40) CVTV_N(41) CVTV_N(42) CVTV_N(43) CVTV_N(44) CVTV_N(45) CVTV_N(46) CVTV_N(47) CVTV_N(48) CVTV_N(49)
-    CVTV_N(50) CVTV_N(51) CVTV_N(52) CVTV_N(53) CVTV_N(54) CVTV_N(55) CVTV_N(56) CVTV_N(57) CVTV_N(58) CVTV_N(59)
-    CVTV_N(60) CVTV_N(61) CVTV_N(62) CVTV_N(63) CVTV_N(64) CVTV_N(65) CVTV_N(66) CVTV_N(67) CVTV_N(68) CVTV_N(69)
-    CVTV_N(70) CVTV_N(71) CVTV_N(72) CVTV_N(73) CVTV_N(74) CVTV_N(75) CVTV_N(76) CVTV_N(77) CVTV_N(78) CVTV_N(79)
-    CVTV_N(80) CVTV_N(81) CVTV_N(82) CVTV_N(83) CVTV_N(84) CVTV_N(85) CVTV_N(86) CVTV_N(87) CVTV_N(88) CVTV_N(89)
-    CVTV_N(90) CVTV_N(91) CVTV_N(92) CVTV_N(93) CVTV_N(94) CVTV_N(95) CVTV_N(96) CVTV_N(97) CVTV_N(98) CVTV_N(99)
-    CVTV_N(100) CVTV_N(101) CVTV_N(102) CVTV_N(103) CVTV_N(104) CVTV_N(105) CVTV_N(106) CVTV_N(107) CVTV_N(108) CVTV_N(109)
-    CVTV_N(110) CVTV_N(111) CVTV_N(112) CVTV_N(113) CVTV_N(114) CVTV_N(115) CVTV_N(116) CVTV_N(117) CVTV_N(118) CVTV_N(119)
-    CVTV_N(120) CVTV_N(121) CVTV_N(122) CVTV_N(123) CVTV_N(124) CVTV_N(125) CVTV_N(126) CVTV_N(127) CVTV_N(128) CVTV_N(129)
-    CVTV_N(130) CVTV_N(131) CVTV_N(132) CVTV_N(133) CVTV_N(134) CVTV_N(135) CVTV_N(136) CVTV_N(137) CVTV_N(138) CVTV_N(139)
-    CVTV_N(140) CVTV_N(141) CVTV_N(142) CVTV_N(143) CVTV_N(144) CVTV_N(145) CVTV_N(146) CVTV_N(147) CVTV_N(148) CVTV_N(149)
-    CVTV_N(150) CVTV_N(151) CVTV_N(152) CVTV_N(153) CVTV_N(154) CVTV_N(155) CVTV_N(156) CVTV_N(157) CVTV_N(158) CVTV_N(159)
-    CVTV_N(160) CVTV_N(161) CVTV_N(162) CVTV_N(163) CVTV_N(164) CVTV_N(165) CVTV_N(166) CVTV_N(167) CVTV_N(168) CVTV_N(169)
-    CVTV_N(170) CVTV_N(171) CVTV_N(172)
-#undef CVTV_N
-    virtual int idle();               // slot 173 -> vtable offset 0x2BC
-};
-
 // Sibling voice-id selectors implemented below.
 extern "C" int BmVoice_FindEquip(CVoiceHandle* owner);
 extern "C" int BmVoice_FindGated(CVoiceHandle* thread, CVoiceHandle* handle, int id);
@@ -75,63 +48,6 @@ int BmVoice_FindRatio(CVoiceHandle* owner, int arg);
 // Import without a declaring header (compile-only scaffolding).
 extern "C" CVoiceHandle* HpVoice_PickIdleVoice(CVoiceHandle* handle);
 
-// Phantom view over the owner object's vtable exposing the slot at byte
-// offset 0x2A4 (declared slot 166), which returns the work object whose
-// field_0x50 points at the equipment data consumed below.
-struct BmOwnerVTV {
-#define BM_VTV_N(n) virtual void s##n();
-    BM_VTV_N(0) BM_VTV_N(1) BM_VTV_N(2) BM_VTV_N(3) BM_VTV_N(4) BM_VTV_N(5) BM_VTV_N(6) BM_VTV_N(7) BM_VTV_N(8) BM_VTV_N(9)
-    BM_VTV_N(10) BM_VTV_N(11) BM_VTV_N(12) BM_VTV_N(13) BM_VTV_N(14) BM_VTV_N(15) BM_VTV_N(16) BM_VTV_N(17) BM_VTV_N(18) BM_VTV_N(19)
-    BM_VTV_N(20) BM_VTV_N(21) BM_VTV_N(22) BM_VTV_N(23) BM_VTV_N(24) BM_VTV_N(25) BM_VTV_N(26) BM_VTV_N(27) BM_VTV_N(28) BM_VTV_N(29)
-    BM_VTV_N(30) BM_VTV_N(31) BM_VTV_N(32) BM_VTV_N(33) BM_VTV_N(34) BM_VTV_N(35) BM_VTV_N(36) BM_VTV_N(37) BM_VTV_N(38) BM_VTV_N(39)
-    BM_VTV_N(40) BM_VTV_N(41) BM_VTV_N(42) BM_VTV_N(43) BM_VTV_N(44) BM_VTV_N(45) BM_VTV_N(46) BM_VTV_N(47) BM_VTV_N(48) BM_VTV_N(49)
-    BM_VTV_N(50) BM_VTV_N(51) BM_VTV_N(52) BM_VTV_N(53) BM_VTV_N(54) BM_VTV_N(55) BM_VTV_N(56) BM_VTV_N(57) BM_VTV_N(58) BM_VTV_N(59)
-    BM_VTV_N(60) BM_VTV_N(61) BM_VTV_N(62) BM_VTV_N(63) BM_VTV_N(64) BM_VTV_N(65) BM_VTV_N(66) BM_VTV_N(67) BM_VTV_N(68) BM_VTV_N(69)
-    BM_VTV_N(70) BM_VTV_N(71) BM_VTV_N(72) BM_VTV_N(73) BM_VTV_N(74) BM_VTV_N(75) BM_VTV_N(76) BM_VTV_N(77) BM_VTV_N(78) BM_VTV_N(79)
-    BM_VTV_N(80) BM_VTV_N(81) BM_VTV_N(82) BM_VTV_N(83) BM_VTV_N(84) BM_VTV_N(85) BM_VTV_N(86) BM_VTV_N(87) BM_VTV_N(88) BM_VTV_N(89)
-    BM_VTV_N(90) BM_VTV_N(91) BM_VTV_N(92) BM_VTV_N(93) BM_VTV_N(94) BM_VTV_N(95) BM_VTV_N(96) BM_VTV_N(97) BM_VTV_N(98) BM_VTV_N(99)
-    BM_VTV_N(100) BM_VTV_N(101) BM_VTV_N(102) BM_VTV_N(103) BM_VTV_N(104) BM_VTV_N(105) BM_VTV_N(106) BM_VTV_N(107) BM_VTV_N(108) BM_VTV_N(109)
-    BM_VTV_N(110) BM_VTV_N(111) BM_VTV_N(112) BM_VTV_N(113) BM_VTV_N(114) BM_VTV_N(115) BM_VTV_N(116) BM_VTV_N(117) BM_VTV_N(118) BM_VTV_N(119)
-    BM_VTV_N(120) BM_VTV_N(121) BM_VTV_N(122) BM_VTV_N(123) BM_VTV_N(124) BM_VTV_N(125) BM_VTV_N(126) BM_VTV_N(127) BM_VTV_N(128) BM_VTV_N(129)
-    BM_VTV_N(130) BM_VTV_N(131) BM_VTV_N(132) BM_VTV_N(133) BM_VTV_N(134) BM_VTV_N(135) BM_VTV_N(136) BM_VTV_N(137) BM_VTV_N(138) BM_VTV_N(139)
-    BM_VTV_N(140) BM_VTV_N(141) BM_VTV_N(142) BM_VTV_N(143) BM_VTV_N(144) BM_VTV_N(145) BM_VTV_N(146) BM_VTV_N(147) BM_VTV_N(148) BM_VTV_N(149)
-    BM_VTV_N(150) BM_VTV_N(151) BM_VTV_N(152) BM_VTV_N(153) BM_VTV_N(154) BM_VTV_N(155) BM_VTV_N(156) BM_VTV_N(157) BM_VTV_N(158) BM_VTV_N(159)
-    BM_VTV_N(160) BM_VTV_N(161) BM_VTV_N(162) BM_VTV_N(163) BM_VTV_N(164) BM_VTV_N(165) BM_VTV_N(166)
-#undef BM_VTV_N
-    virtual UnkWorkObj* getWork(); // slot 167 -> vtable offset 0x2A4
-};
-
-// Phantom view exposing the float-returning pair at slots 73/74
-// (byte offsets 0x128/0x12C) used by the ratio selector.
-struct BmOwnerFloatVTV {
-#define BMF_VTV_N(n) virtual void s##n();
-    BMF_VTV_N(0) BMF_VTV_N(1) BMF_VTV_N(2) BMF_VTV_N(3) BMF_VTV_N(4) BMF_VTV_N(5) BMF_VTV_N(6) BMF_VTV_N(7) BMF_VTV_N(8) BMF_VTV_N(9)
-    BMF_VTV_N(10) BMF_VTV_N(11) BMF_VTV_N(12) BMF_VTV_N(13) BMF_VTV_N(14) BMF_VTV_N(15) BMF_VTV_N(16) BMF_VTV_N(17) BMF_VTV_N(18) BMF_VTV_N(19)
-    BMF_VTV_N(20) BMF_VTV_N(21) BMF_VTV_N(22) BMF_VTV_N(23) BMF_VTV_N(24) BMF_VTV_N(25) BMF_VTV_N(26) BMF_VTV_N(27) BMF_VTV_N(28) BMF_VTV_N(29)
-    BMF_VTV_N(30) BMF_VTV_N(31) BMF_VTV_N(32) BMF_VTV_N(33) BMF_VTV_N(34) BMF_VTV_N(35) BMF_VTV_N(36) BMF_VTV_N(37) BMF_VTV_N(38) BMF_VTV_N(39)
-    BMF_VTV_N(40) BMF_VTV_N(41) BMF_VTV_N(42) BMF_VTV_N(43) BMF_VTV_N(44) BMF_VTV_N(45) BMF_VTV_N(46) BMF_VTV_N(47) BMF_VTV_N(48) BMF_VTV_N(49)
-    BMF_VTV_N(50) BMF_VTV_N(51) BMF_VTV_N(52) BMF_VTV_N(53) BMF_VTV_N(54) BMF_VTV_N(55) BMF_VTV_N(56) BMF_VTV_N(57) BMF_VTV_N(58) BMF_VTV_N(59)
-    BMF_VTV_N(60) BMF_VTV_N(61) BMF_VTV_N(62) BMF_VTV_N(63) BMF_VTV_N(64) BMF_VTV_N(65) BMF_VTV_N(66) BMF_VTV_N(67) BMF_VTV_N(68) BMF_VTV_N(69)
-    BMF_VTV_N(70) BMF_VTV_N(71)
-#undef BMF_VTV_N
-    virtual float get128(); // slot 72 -> 0x128
-    virtual float get12C(); // slot 73 -> 0x12C
-    virtual float get130(); // slot 74 -> 0x130
-};
-
-// View over the sub-object hanging off the voice handle at +0x04: its
-// vtable slot at byte offset 0x30 (declared slot 10) is probed before the
-// capture, and its leading word is re-read afterwards.
-struct BmSubResult {
-    u32 word0;               // +0x00: word captured into the frame local
-};
-struct BmSubVTV {
-#define BSUB_N(n) virtual void s##n();
-    BSUB_N(0) BSUB_N(1) BSUB_N(2) BSUB_N(3) BSUB_N(4) BSUB_N(5)
-    BSUB_N(6) BSUB_N(7) BSUB_N(8) BSUB_N(9)
-#undef BSUB_N
-    virtual BmSubResult* getResult(); // slot 10 -> vtable offset 0x30
-};
 // BmHandleSubView retired -> CVoiceHandle::unk4 (declared in CVS_THREAD.hpp).
 // (was: address-view struct over handle+0x04; the member exists, untyped.)
 // (kept as 4 comment lines to preserve downstream line numbers.)
@@ -272,8 +188,9 @@ int BmVoice_FindEquip(CVoiceHandle* owner) {
     if (!(0x10 <= state && state <= 0x18))
         return -1;
 
-    // Slot 0x2A4 yields the work object; its +0x50 selects the pool byte.
-    UnkEquipData* equip = ((BmOwnerVTV*)owner)->getWork()->field_0x50;
+    // The move record (CActorParam +0x2A4) is the work object; its +0x50
+    // selects the pool byte.
+    UnkEquipData* equip = ((UnkWorkObj*)((cf::CActorParam*)owner)->CActorParam_getMoveRecord())->field_0x50;
     if (equip == NULL)
         return -1;
 
@@ -432,15 +349,15 @@ CVS_THREAD_BATTLE_MAIN* CVS_THREAD_BATTLE_MAIN::create(int arg) {
     if (handle == NULL)
         return NULL;
 
-    // The sub-object's slot-0x30 virtual returns a result node; its leading
-    // word is the value captured into the frame local.
+    // The actor's +0x04 Move sub-object (CObjectState::getStateData, +0x30)
+    // returns a node whose leading word is captured into the frame local.
     u32 captured =
-        ((BmSubVTV*)handle->unk4)->getResult()->word0;
+        *(u32*)((cf::CObjectState*)handle->unk4)->getStateData();
     if (testActorStatus(handle, &captured, 0x803) == 0)
         return NULL;
 
     // Idle check via the handle's vtable slot at 0x2BC.
-    if (((CVoiceVTV*)handle)->idle() != 0)
+    if (((cf::CActorParam*)handle)->CActorParam_isBattleLocked() != 0)
         return NULL;
 
     // Reserve the priority slot, then placement-construct the thread in the
@@ -471,7 +388,7 @@ void CVS_THREAD_BATTLE_MAIN::refreshBase() {
     if (voice != NULL) {
         handle = (CVoiceHandle*)((u8*)voice - 0x3E9C);
     }
-    if (handle != NULL && ((CVoiceVTV*)handle)->idle() == 0) {
+    if (handle != NULL && ((cf::CActorParam*)handle)->CActorParam_isBattleLocked() == 0) {
         if (self->field_0x20 != 0) {
             cf::CCharVoice* v = (cf::CCharVoice*)handle;
             if (handle != NULL) {
@@ -508,7 +425,7 @@ void CVS_THREAD_BATTLE_MAIN::refreshRemap() {
     }
     // Remap the handle, requiring both the input and the result non-null.
     CVoiceHandle* mapped = HpVoice_PickIdleVoice(handle);
-    if (handle != NULL && mapped != NULL && ((CVoiceVTV*)mapped)->idle() == 0) {
+    if (handle != NULL && mapped != NULL && ((cf::CActorParam*)mapped)->CActorParam_isBattleLocked() == 0) {
         if (self->field_0x20 != 0) {
             cf::CCharVoice* v = (cf::CCharVoice*)mapped;
             if (mapped != NULL) {
@@ -555,9 +472,9 @@ int BmVoice_FindRatio(CVoiceHandle* owner, int arg) {
     if (p == NULL)
         return -1;
 
-    BmOwnerFloatVTV* vtv = (BmOwnerFloatVTV*)owner;
-    float num = vtv->get12C();
-    float den = vtv->get128();
+    cf::CActorParam* vtv = (cf::CActorParam*)owner;
+    float num = vtv->CActorParam_getDamageScale();
+    float den = vtv->CActorParam_getHp();
     // Builtin int->float cast: MWCC lowers this to the 0x4330 trick whose
     // final single-rounded fsubs both removes the bias and rounds. The
     // thresholds are plain source literals; MWCC pools them in first-use
@@ -565,7 +482,7 @@ int BmVoice_FindRatio(CVoiceHandle* owner, int arg) {
     float ratio = ((float)arg + den) / num;
     // Third virtual is fetched after the ratio; each threshold must also
     // exceed this value for its bucket to win.
-    float c = vtv->get130();
+    float c = vtv->CActorParam_UnkVirtualFunc39();
 
     int idx;
     // Guard shape: test1 is a plain inverted `ratio < T` branch (bge);
@@ -593,7 +510,7 @@ int BmVoice_FindRatio(CVoiceHandle* owner, int arg) {
 int BmVoice_PlayGated(CVoiceHandle* self, int param, int size) {
     if (!(self->field_0x3F00 & 2))
         return 0;
-    if (((CVoiceVTV*)self)->idle() != 0)
+    if (((cf::CActorParam*)self)->CActorParam_isBattleLocked() != 0)
         return 0;
     if (CCharVoiceMan_DispatchById(size, 1) == NULL)
         return 0;

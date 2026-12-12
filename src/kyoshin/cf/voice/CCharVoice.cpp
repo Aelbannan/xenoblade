@@ -5,6 +5,7 @@
 #include <string.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/cf/CfSoundMan.hpp"
+#include "kyoshin/cf/object/CfObjectModel.hpp"
 
 // ---------------------------------------------------------------------
 // Imported linker symbols (data).  At global scope MWCC does not mangle
@@ -23,7 +24,7 @@ extern "C" {
     CVoicePoseBlock* Scn_FindCamItem(CScn*, s32);      // scene pose/xform block lookup
     s32   MenuSnd_TryPlayGated_97A0(const char*, float, s32);            // start archive voice
     void  MenuSnd_SilenceByName_8986C(const char*, float);                 // stop archive voice
-    CVoiceBattleSndMgr* CfObjectMove_relaySubB0Slot60(CVoiceOwnerIntf*);     // battle sound manager from owner
+    CVoiceBattleSndMgr* CfObjectMove_relaySubB0Slot60(cf::CfObjectModel*);     // battle sound manager from owner
     s32   CfSoundMan_TouchSlotById(u16);                                // battle sound busy check
     void  CfSoundMan_WriteSlotParam(u16, CVoicePos*);                    // update battle sound position
 
@@ -46,7 +47,7 @@ cf::CCharVoice::CCharVoice()
 {
     int zero = 0;
     char* name = "";
-    mOwner          = (CVoiceOwnerIntf*)zero;
+    mOwner          = (cf::CfObjectModel*)zero;
     mVoiceId        = -1;
     mPriorityCheck  = -1;
     mSoundHandle    = -1;
@@ -56,17 +57,12 @@ cf::CCharVoice::CCharVoice()
     mBattleSndHandle = 0xFFFF;
 }
 
-// Data-word view over the voice owner's flag/token area (+0x64/+0x70 live in
-// the concrete owner's data; the CVoiceOwnerIntf lens is vtable-only there).
-// Per-statement use only: never hoist into a named local.
-struct CVoiceOwnerData { u8 _00[0x64]; u32 flags64; u32 _pad68; u32 _pad6C; u32 token70; };
-
 // attachOwner (0x802A32C0)
-extern "C" void attachOwner(cf::CCharVoice* self, CVoiceOwnerIntf* owner)
+extern "C" void attachOwner(cf::CCharVoice* self, cf::CfObjectModel* owner)
 {
     if (owner == nullptr) return;
 
-    u32 flags = ((CVoiceOwnerData*)owner)->flags64;
+    u32 flags = owner->unk64;
 
     // Normal/battle profile selector: bit0(MSB)=0x80000000, bit30=2, bit29=4.
     if ((flags & 2) || (flags & 0x80000000)) {
@@ -76,7 +72,7 @@ extern "C" void attachOwner(cf::CCharVoice* self, CVoiceOwnerIntf* owner)
         float px;
         u32   posType;
         float pz;
-        Tok_Unpack(((CVoiceOwnerData*)owner)->token70,
+        Tok_Unpack((u32)owner->mTarget70,
                       (u32*)&pz, &posType, (u32*)&px, (u32*)&py);
 
         if (posType == 8) posType = 3;
@@ -142,7 +138,7 @@ extern "C" void updatePosition(cf::CCharVoice* self)
 {
     if (self->mOwner == nullptr) return;
 
-    u32 flags = ((CVoiceOwnerData*)self->mOwner)->flags64;
+    u32 flags = self->mOwner->unk64;
 
     if ((flags & 2) || (flags & 0x80000000)) {
         if (self->mSoundHandle == -1) return;
@@ -155,11 +151,11 @@ extern "C" void updatePosition(cf::CCharVoice* self)
 
         CVoicePoseBlock* ch = Scn_FindCamItem(gmScene, -1);
 
-        // Model position fetch: getModelPos is called twice by retail
+        // Model position fetch: the sub-object word (+0x128) is read twice by retail
         // (once for the null test, once in the body) -- mirror that.
         CVoicePos pos;
-        if (self->mOwner->getModelPos() != nullptr) {
-            CVoiceModelPos* mp = self->mOwner->getModelPos();
+        if (self->mOwner->CfObject_getSubPosWord() != 0) {
+            CVoiceModelPos* mp = reinterpret_cast<CVoiceModelPos*>(self->mOwner->CfObject_getSubPosWord());
             float x, y, z;   // decl order fixes FPR homes (x=f0, y=f1, z=f2)
             z = mp->z;       // retail loads z, y, x but stores x, y, z
             y = mp->y;
@@ -168,7 +164,7 @@ extern "C" void updatePosition(cf::CCharVoice* self)
             pos.f[1] = y;
             pos.f[2] = z;
         } else {
-            pos = *self->mOwner->getPosition();
+            pos = *reinterpret_cast<CVoicePos*>(self->mOwner->CfObject_getPosVector());
         }
 
         MenuSnd_SetSlotPan_9C40(self->mSoundHandle, (f32*)&pos, (s32)ch,
@@ -184,8 +180,8 @@ extern "C" void updatePosition(cf::CCharVoice* self)
         }
 
         CVoicePos pos;
-        if (self->mOwner->getModelPos() != nullptr) {
-            CVoiceModelPos* mp = self->mOwner->getModelPos();
+        if (self->mOwner->CfObject_getSubPosWord() != 0) {
+            CVoiceModelPos* mp = reinterpret_cast<CVoiceModelPos*>(self->mOwner->CfObject_getSubPosWord());
             float x, y, z;   // decl order fixes FPR homes (x=f0, y=f1, z=f2)
             z = mp->z;       // retail loads z, y, x but stores x, y, z
             y = mp->y;
@@ -194,7 +190,7 @@ extern "C" void updatePosition(cf::CCharVoice* self)
             pos.f[1] = y;
             pos.f[2] = z;
         } else {
-            pos = *self->mOwner->getPosition();
+            pos = *reinterpret_cast<CVoicePos*>(self->mOwner->CfObject_getPosVector());
         }
 
         CfSoundMan_WriteSlotParam(self->mBattleSndHandle, &pos);
@@ -206,7 +202,7 @@ extern "C" void stopVoiceA(cf::CCharVoice* self)
 {
     if (self->mOwner == nullptr) return;
 
-    u32 flags = ((CVoiceOwnerData*)self->mOwner)->flags64;
+    u32 flags = self->mOwner->unk64;
 
     if ((flags & 2) || (flags & 0x80000000)) {
         if (self->mSoundHandle != -1) {
@@ -241,7 +237,7 @@ extern "C" bool playGated(cf::CCharVoice* self, float volume,
     self->mPriorityCheck = priority;
 
     if (self->mOwner != 0) {
-        u32 flags = ((CVoiceOwnerData*)self->mOwner)->flags64;
+        u32 flags = self->mOwner->unk64;
 
         if ((flags & 2) || (flags & 0x80000000)) {
             if (self->mSoundHandle != -1) {
@@ -260,7 +256,7 @@ extern "C" bool playGated(cf::CCharVoice* self, float volume,
         }
     }
 
-    u32 flags2 = ((CVoiceOwnerData*)self->mOwner)->flags64;
+    u32 flags2 = self->mOwner->unk64;
 
     if ((flags2 & 2) || (flags2 & 0x80000000)) {
         // Format the voice id (0..9999) into the file name as four digits at
@@ -319,7 +315,7 @@ extern "C" void stopVoiceB(cf::CCharVoice* self)
 {
     if (self->mOwner == nullptr) return;
 
-    u32 flags = ((CVoiceOwnerData*)self->mOwner)->flags64;
+    u32 flags = self->mOwner->unk64;
 
     if ((flags & 2) || (flags & 0x80000000)) {
         if (self->mSoundHandle != -1) {

@@ -8,9 +8,9 @@
 #include "monolib/math/Random.hpp"
 
 // TU-local helper declarations (moved from CVS_THREAD_VISION_TELL.hpp).
-// Phantom vtable view over CVoiceHandle so virtual dispatch is emitted as a
-// true r12-chained indirect call (`lwz r12,0(rS); lwz r12,0x2BC(r12); ...`),
-// matching retail. Never instantiated (only cast + slot call), so no vtable
+// The handle is-active check is cf::CActorParam::CActorParam_isBattleLocked
+// (vtable +0x2BC), dispatched through the real class.
+//
 #include "kyoshin/cf/object/CActorParam.hpp"
 // Voice-ID tables indexed by mtRand(4)/mtRand(3).
 extern s16 visionTellActiveVoiceIds[4];

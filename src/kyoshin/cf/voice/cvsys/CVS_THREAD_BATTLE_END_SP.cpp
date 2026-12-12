@@ -9,8 +9,8 @@
 #include "monolib/math/Random.hpp"
 
 // TU-local helper declarations (moved from CVS_THREAD_BATTLE_END_SP.hpp).
-// Phantom vtable view over CVoiceHandle so the is-active check is emitted as a
-// true r12-chained indirect virtual call (`lwz r12,0(rS); lwz r12,0x2BC(r12); ...`),
+// The handle is-active check is cf::CActorParam::CActorParam_isBattleLocked
+// (vtable +0x2BC), dispatched through the real class.
 #include "kyoshin/cf/object/CActorParam.hpp"
 // Circular voice-node list returned by the voice manager getListB28().
 // Each node's field_8 points at the CCharVoice embedded in the handle

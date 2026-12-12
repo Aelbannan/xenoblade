@@ -4,6 +4,7 @@
 // RTTI and state PMF constant are emitted by the compiler.
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_CHAIN.hpp"
+#include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "monolib/math/Random.hpp"
 
@@ -86,7 +87,7 @@ extern "C" int chainVoiceLifetimeHandler(CVoiceHandle* self, int flag) {
         return 0;
     }
     // Idle-check via the handle's vtable slot at 0x2BC (real r12 chain).
-    if (((CVoiceChainVTV*)self)->isActive() != 0) {
+    if (((cf::CActorParam*)self)->CActorParam_isBattleLocked() != 0) {
         return 0;
     }
     if (func_800BE8F4(&self->voice) == 0x12C) {

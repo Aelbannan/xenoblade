@@ -702,12 +702,12 @@ bool CTutorialList::OnFileEvent(CEventFile* event) {
 }
 
 // Play the tutorial voice: gate on the handle's +0x3F00 bit-1 flag, the
-// voice-idle virtual (vtable slot 0x2BC), the battle-state mapping and a 0xA0
+// voice-idle virtual (CActorParam_isBattleLocked, +0x2BC), the battle-state mapping and a 0xA0
 // handle-buffer allocation, then play voice 0xDD2 through the embedded
 // +0x3E9C sub-object. Always returns 0.
 extern "C" int TutorialList_PlayTutorialVoice(CVoiceHandle* self) {
     if ((self->field_0x3F00 & 0x2) == 0) return 0;
-    if (((CVoiceHandleVTV*)self)->isActive() != 0) return 0;
+    if (((cf::CActorParam*)self)->CActorParam_isBattleLocked() != 0) return 0;
     if (HpVoice_MapSubState((CVoiceHandle*)self) != 5) return 0;
     if (CCharVoiceMan_DispatchById(0xa0, 1) == 0) return 0;
     cf::CCharVoice* voice = (cf::CCharVoice*)self;

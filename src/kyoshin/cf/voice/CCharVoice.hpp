@@ -7,9 +7,9 @@ struct CVoiceSndMgr;        // sound-manager singleton (gmScene)
 struct CVoicePoseBlock;     // scene pose/xform block (Scn_FindCamItem result)
 struct CVoiceBattleSndMgr;  // battle sound manager (CfObjectMove_relaySubB0Slot60 result)
 
-struct CVoiceOwnerIntf;
-
 namespace cf {
+
+class CfObjectModel;  // voice owner: an actor's CfObjectMove base / an NPC or enemy driver
 
 /**
  * cf::CCharVoice -- single character voice playback instance.
@@ -25,7 +25,7 @@ namespace cf {
  * data members (0x3C), as in retail.
  *
  * Field layout (total size 0x40 = 64 bytes):
- *   0x00  mOwner            parent/owner object (CVoiceOwnerIntf)
+ *   0x00  mOwner            owning object (its CfObjectMove base)
  *   0x04  mVoiceId          current voice ID
  *   0x08  mPriorityCheck    priority value for play-through gate
  *   0x0C  mSoundHandle      handle from archive-voice sound system
@@ -37,7 +37,7 @@ namespace cf {
  */
 class CCharVoice {
 public:
-    ::CVoiceOwnerIntf* mOwner; // 0x00
+    CfObjectModel* mOwner;     // 0x00
     s32   mVoiceId;          // 0x04
     s32   mPriorityCheck;    // 0x08
     s32   mSoundHandle;      // 0x0C
@@ -71,7 +71,8 @@ union CVoicePos {
     u32   u[3];
 };
 
-// Model transform returned by the owner's getModelPos virtual (slot 72):
+// Model transform behind the owner's sub-object word
+// (cf::CfObject::CfObject_getSubPosWord, +0x128; null when absent):
 // a 3x4 matrix whose translation sits at m[0][3], m[1][3], m[2][3]
 // (offsets 0x0C, 0x1C, 0x2C).
 struct CVoiceModelPos {
@@ -83,10 +84,12 @@ struct CVoiceModelPos {
     float z;  // 0x2C
 };
 
-// Owner-object interface used by updatePosition.  The owner vtable places
-// getPosition at raw slot 41 (offset 0xac) and getModelPos at raw slot 72
-// (offset 0x128); MWCC adds 2 implicit leading vtable slots, so declared
-// slot P lands at offset (P+2)*4.  The padding virtuals keep offsets exact.
+// Legacy embedded-object stand-in, now used only by the CUIErrMesWin.hpp
+// record views (CErrMesVoiceHandle / CErrMesVoiceRecord / CErrMesGimmickSub /
+// CErrMesEnemyRec) prepared for the not-yet-decompiled ErrWin_PlayVoice_5254.
+// The real class behind it is cf::CfObject (an actor's +0x3E9C CfObjectMove
+// base): getPosition = CfObject_getPosVector (+0xAC), getModelPos =
+// CfObject_getSubPosWord (+0x128). CCharVoice itself uses the real class.
 struct CVoiceOwnerIntf {
     virtual void v00();  virtual void v01();  virtual void v02();  virtual void v03();
     virtual void v04();  virtual void v05();  virtual void v06();  virtual void v07();

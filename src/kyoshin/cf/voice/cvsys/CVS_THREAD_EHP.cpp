@@ -7,6 +7,7 @@
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_EHP.hpp"
 #include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
+#include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "monolib/math/Random.hpp"
 #include <string.h>
@@ -24,54 +25,6 @@ struct CVoiceHandleFlags {
 struct CVSlotWalk {
     u8 _00[0x2C];
     CVoiceHandle* slot;
-};
-
-// Phantom vtable view over a CVoiceHandle so the is-active check at vtable
-// byte offset 0x2BC dispatches as a real r12-chained virtual call matching
-// retail. Only cast + call a slot, so no vtable is emitted in this TU.
-struct CVoiceChainVTV {
-#define EHP_VTV_N(n) virtual void s##n();
-    EHP_VTV_N(0) EHP_VTV_N(1) EHP_VTV_N(2) EHP_VTV_N(3) EHP_VTV_N(4) EHP_VTV_N(5) EHP_VTV_N(6) EHP_VTV_N(7) EHP_VTV_N(8) EHP_VTV_N(9)
-    EHP_VTV_N(10) EHP_VTV_N(11) EHP_VTV_N(12) EHP_VTV_N(13) EHP_VTV_N(14) EHP_VTV_N(15) EHP_VTV_N(16) EHP_VTV_N(17) EHP_VTV_N(18) EHP_VTV_N(19)
-    EHP_VTV_N(20) EHP_VTV_N(21) EHP_VTV_N(22) EHP_VTV_N(23) EHP_VTV_N(24) EHP_VTV_N(25) EHP_VTV_N(26) EHP_VTV_N(27) EHP_VTV_N(28) EHP_VTV_N(29)
-    EHP_VTV_N(30) EHP_VTV_N(31) EHP_VTV_N(32) EHP_VTV_N(33) EHP_VTV_N(34) EHP_VTV_N(35) EHP_VTV_N(36) EHP_VTV_N(37) EHP_VTV_N(38) EHP_VTV_N(39)
-    EHP_VTV_N(40) EHP_VTV_N(41) EHP_VTV_N(42) EHP_VTV_N(43) EHP_VTV_N(44) EHP_VTV_N(45) EHP_VTV_N(46) EHP_VTV_N(47) EHP_VTV_N(48) EHP_VTV_N(49)
-    EHP_VTV_N(50) EHP_VTV_N(51) EHP_VTV_N(52) EHP_VTV_N(53) EHP_VTV_N(54) EHP_VTV_N(55) EHP_VTV_N(56) EHP_VTV_N(57) EHP_VTV_N(58) EHP_VTV_N(59)
-    EHP_VTV_N(60) EHP_VTV_N(61) EHP_VTV_N(62) EHP_VTV_N(63) EHP_VTV_N(64) EHP_VTV_N(65) EHP_VTV_N(66) EHP_VTV_N(67) EHP_VTV_N(68) EHP_VTV_N(69)
-    EHP_VTV_N(70) EHP_VTV_N(71)
-    virtual float getMax();  // effective slot 74 @ 0x128: maximum gauge value
-    virtual float getCur();  // effective slot 75 @ 0x12C: current gauge value
-    EHP_VTV_N(74) EHP_VTV_N(75) EHP_VTV_N(76) EHP_VTV_N(77) EHP_VTV_N(78) EHP_VTV_N(79)
-    EHP_VTV_N(80) EHP_VTV_N(81) EHP_VTV_N(82) EHP_VTV_N(83) EHP_VTV_N(84) EHP_VTV_N(85) EHP_VTV_N(86) EHP_VTV_N(87) EHP_VTV_N(88) EHP_VTV_N(89)
-    EHP_VTV_N(90) EHP_VTV_N(91) EHP_VTV_N(92) EHP_VTV_N(93) EHP_VTV_N(94) EHP_VTV_N(95) EHP_VTV_N(96) EHP_VTV_N(97) EHP_VTV_N(98) EHP_VTV_N(99)
-    EHP_VTV_N(100) EHP_VTV_N(101) EHP_VTV_N(102) EHP_VTV_N(103) EHP_VTV_N(104) EHP_VTV_N(105) EHP_VTV_N(106) EHP_VTV_N(107) EHP_VTV_N(108) EHP_VTV_N(109)
-    EHP_VTV_N(110) EHP_VTV_N(111) EHP_VTV_N(112) EHP_VTV_N(113) EHP_VTV_N(114) EHP_VTV_N(115) EHP_VTV_N(116) EHP_VTV_N(117) EHP_VTV_N(118) EHP_VTV_N(119)
-    EHP_VTV_N(120) EHP_VTV_N(121) EHP_VTV_N(122) EHP_VTV_N(123) EHP_VTV_N(124) EHP_VTV_N(125) EHP_VTV_N(126) EHP_VTV_N(127) EHP_VTV_N(128) EHP_VTV_N(129)
-    EHP_VTV_N(130) EHP_VTV_N(131) EHP_VTV_N(132) EHP_VTV_N(133) EHP_VTV_N(134) EHP_VTV_N(135) EHP_VTV_N(136) EHP_VTV_N(137) EHP_VTV_N(138) EHP_VTV_N(139)
-    EHP_VTV_N(140) EHP_VTV_N(141) EHP_VTV_N(142) EHP_VTV_N(143) EHP_VTV_N(144) EHP_VTV_N(145) EHP_VTV_N(146) EHP_VTV_N(147) EHP_VTV_N(148) EHP_VTV_N(149)
-    EHP_VTV_N(150) EHP_VTV_N(151) EHP_VTV_N(152) EHP_VTV_N(153) EHP_VTV_N(154) EHP_VTV_N(155) EHP_VTV_N(156) EHP_VTV_N(157) EHP_VTV_N(158) EHP_VTV_N(159)
-    EHP_VTV_N(160) EHP_VTV_N(161) EHP_VTV_N(162) EHP_VTV_N(163) EHP_VTV_N(164) EHP_VTV_N(165) EHP_VTV_N(166) EHP_VTV_N(167) EHP_VTV_N(168) EHP_VTV_N(169)
-    EHP_VTV_N(170) EHP_VTV_N(171) EHP_VTV_N(172)
-#undef EHP_VTV_N
-    virtual int isActive();  // slot 173 @ 0x2BC: handle is-active check
-};
-
-// Phantom vtable view over the polymorphic sub-object reached through a
-// voice handle (CVoiceHandle+0x04): slot 12 (@ 0x30) returns a pointer that
-// the caller dereferences for the category check. Only cast + call a slot,
-// so no vtable is emitted in this TU.
-struct CVSubChainVTV {
-#define EHP_SUB_N(n) virtual void s##n();
-    EHP_SUB_N(0) EHP_SUB_N(1) EHP_SUB_N(2) EHP_SUB_N(3) EHP_SUB_N(4) EHP_SUB_N(5)
-    EHP_SUB_N(6) EHP_SUB_N(7) EHP_SUB_N(8) EHP_SUB_N(9)
-#undef EHP_SUB_N
-    virtual u32* getRef();   // dispatches @ 0x30 with this layout
-};
-
-// Forward declaration of a polymorphic sub-object reached through a voice
-// handle (CVoiceHandle+0x04). Only the vtable pointer at offset 0 is used.
-struct CVSubObj {
-    void** vtable;               // 0x00: vtable pointer
 };
 
 // Voice-handle type. The actual CCharVoice is embedded at offset 0x3E9C
@@ -117,17 +70,17 @@ CVS_THREAD_EHP* CVS_THREAD_EHP::create(CVoiceHandle* handle, CVoiceHandle* owner
     // Gauge test (same shape as selectEhpVoiceByHp): ratio = (max - hp) / cur,
     // frac = max / cur; first against 0.0, then against 0.3.
     {
-        CVoiceChainVTV* gauge = (CVoiceChainVTV*)handle;
-        float cur = gauge->getCur();
-        float ratio = (gauge->getMax() - hp) / cur;
-        cur = gauge->getCur();
-        float frac = gauge->getMax() / cur;
+        cf::CActorParam* gauge = (cf::CActorParam*)handle;
+        float cur = gauge->CActorParam_getDamageScale();
+        float ratio = (gauge->CActorParam_getHp() - hp) / cur;
+        cur = gauge->CActorParam_getDamageScale();
+        float frac = gauge->CActorParam_getHp() / cur;
         int ok = frac <= 0.0f && 0.0f < ratio;
         if (ok == 0) {
-            float cur = gauge->getCur();
-            float ratio = (gauge->getMax() - hp) / cur;
-            cur = gauge->getCur();
-            float frac = gauge->getMax() / cur;
+            float cur = gauge->CActorParam_getDamageScale();
+            float ratio = (gauge->CActorParam_getHp() - hp) / cur;
+            cur = gauge->CActorParam_getDamageScale();
+            float frac = gauge->CActorParam_getHp() / cur;
             int ok = frac <= 0.3f && 0.3f < ratio;
             if (ok == 0) {
                 return NULL;
@@ -153,22 +106,22 @@ CVS_THREAD_EHP* CVS_THREAD_EHP::create(CVoiceHandle* handle, CVoiceHandle* owner
 // us-802a88b0 (selectEhpVoiceByHp)
 // EHP playback selector driven by the owner's HP gauge. Gates on both owner
 // slots being live, reads the HP ratio through the gauge object's float
-// getters (slots 74/75), and either collects free rotating slots (low-gauge
+// getters (CActorParam +0x128/+0x12C), and either collects free rotating slots (low-gauge
 // case) or plays a random damage voice on slot 0x24's embedded CCharVoice
 // (high-gauge case). Falls back to the playback-start virtual otherwise.
 void CVS_THREAD_EHP::selectEhpVoiceByHp() {
     CVS_THREAD_EHP* self = this;
     if (self->field_0x20 != NULL && self->field_0x24 != NULL &&
-        ((CVoiceChainVTV*)self->field_0x24)->isActive() == 0) {
+        ((cf::CActorParam*)self->field_0x24)->CActorParam_isBattleLocked() == 0) {
         // Gauge computation (textually duplicated in retail):
         //   ratio = (max - hp) / cur, then cur is re-fetched and
         //   frac = max / cur.
         float hp = (float)self->field_0x28;
         CVoiceHandle* gauge = self->field_0x20;
-        float cur = ((CVoiceChainVTV*)gauge)->getCur();
-        float ratio = (((CVoiceChainVTV*)gauge)->getMax() - hp) / cur;
-        cur = ((CVoiceChainVTV*)gauge)->getCur();
-        float frac = ((CVoiceChainVTV*)gauge)->getMax() / cur;
+        float cur = ((cf::CActorParam*)gauge)->CActorParam_getDamageScale();
+        float ratio = (((cf::CActorParam*)gauge)->CActorParam_getHp() - hp) / cur;
+        cur = ((cf::CActorParam*)gauge)->CActorParam_getDamageScale();
+        float frac = ((cf::CActorParam*)gauge)->CActorParam_getHp() / cur;
 
         // Retail materializes the branch condition into a boolean.
         int lowGauge = frac <= 0.0f && 0.0f < ratio;
@@ -191,10 +144,10 @@ void CVS_THREAD_EHP::selectEhpVoiceByHp() {
             // threshold, then play a random damage voice on slot 0x24.
             float hp = (float)self->field_0x28;
             CVoiceHandle* gauge = self->field_0x20;
-            float cur = ((CVoiceChainVTV*)gauge)->getCur();
-            float ratio = (((CVoiceChainVTV*)gauge)->getMax() - hp) / cur;
-            cur = ((CVoiceChainVTV*)gauge)->getCur();
-            float frac = ((CVoiceChainVTV*)gauge)->getMax() / cur;
+            float cur = ((cf::CActorParam*)gauge)->CActorParam_getDamageScale();
+            float ratio = (((cf::CActorParam*)gauge)->CActorParam_getHp() - hp) / cur;
+            cur = ((cf::CActorParam*)gauge)->CActorParam_getDamageScale();
+            float frac = ((cf::CActorParam*)gauge)->CActorParam_getHp() / cur;
 
             int highGauge = frac <= 0.3f && 0.3f < ratio;
             if (highGauge != 0) {
@@ -230,9 +183,9 @@ void CVS_THREAD_EHP::startEhpVoice() {
 
     int voiceId = -1;
 
-    if (owner != NULL && ((CVoiceChainVTV*)owner)->isActive() == 0) {
+    if (owner != NULL && ((cf::CActorParam*)owner)->CActorParam_isBattleLocked() == 0) {
         CVoiceHandle* rot = self->field_0x2c[self->field_0x38];
-        if (rot != NULL && ((CVoiceChainVTV*)rot)->isActive() == 0) {
+        if (rot != NULL && ((cf::CActorParam*)rot)->CActorParam_isBattleLocked() == 0) {
             switch (HpVoice_MapSubState(self->field_0x24)) {
             case 1:
                 voiceId = 0xAF1;
@@ -341,7 +294,7 @@ void CVS_THREAD_EHP::playEhpSlot2() {
 
     handle = HpVoice_PickIdleVoice(handle);
     if (handle != NULL) {
-        if (((CVoiceChainVTV*)handle)->isActive() == 0) {
+        if (((cf::CActorParam*)handle)->CActorParam_isBattleLocked() == 0) {
             // Voice is not active -- play a random voice ID. Bias the handle
             // to its embedded CCharVoice in place (retail reuses the handle
             // register for the biased pointer).
@@ -431,15 +384,15 @@ int selectEhpVoicePair(int a, int b) {
     }
 
     CVoiceHandle* handle = HpVoice_PickIdleVoice(NULL);
-    if (handle == NULL || ((CVoiceChainVTV*)handle)->isActive() != 0) {
+    if (handle == NULL || ((cf::CActorParam*)handle)->CActorParam_isBattleLocked() != 0) {
         // Handle unusable (free-list miss or voice still active).
         return 0;
     }
 
-    // Call the sub-object's virtual (slot 12 @ 0x30); it returns a pointer to
-    // the category value used by the testActorStatus gate.
-    CVSubObj* subobj = (CVSubObj*)handle->unk4;
-    u32 value = *((CVSubChainVTV*)subobj)->getRef();
+    // The actor's +0x04 Move sub-object (CObjectState::getStateData, +0x30)
+    // yields the category value used by the testActorStatus gate.
+    cf::CObjectState* subobj = (cf::CObjectState*)handle->unk4;
+    u32 value = *(u32*)subobj->getStateData();
     if (testActorStatus(handle, &value, 0x803) == 0) {
         return 0;
     }
@@ -484,7 +437,7 @@ extern "C" int playEhpStartVoice(CVoiceHandle* self) {
     if ((((CVoiceHandleFlags*)self)->field_0x3F08 & 0x10000) == 0) {
         return 0;
     }
-    if (((CVoiceChainVTV*)self)->isActive() != 0) {
+    if (((cf::CActorParam*)self)->CActorParam_isBattleLocked() != 0) {
         return 0;
     }
 
@@ -497,11 +450,11 @@ extern "C" int playEhpStartVoice(CVoiceHandle* self) {
         if (handle != NULL) {
             handle = (CVoiceHandle*)((u8*)handle - 0x3E9C);
         }
-        if (((CVoiceChainVTV*)handle)->isActive() == 0) {
-            // Category check through the polymorphic sub-object reached via
-            // handle+0x04 (virtual slot 12 @ 0x30).
-            CVSubObj* subobj = (CVSubObj*)handle->unk4;
-            u32 value = *((CVSubChainVTV*)subobj)->getRef();
+        if (((cf::CActorParam*)handle)->CActorParam_isBattleLocked() == 0) {
+            // Category check through the actor's +0x04 Move sub-object
+            // (CObjectState::getStateData, +0x30).
+            cf::CObjectState* subobj = (cf::CObjectState*)handle->unk4;
+            u32 value = *(u32*)subobj->getStateData();
             if (testActorStatus(handle, &value, 0x803) != 0) {
                 played = 1;
                 break;

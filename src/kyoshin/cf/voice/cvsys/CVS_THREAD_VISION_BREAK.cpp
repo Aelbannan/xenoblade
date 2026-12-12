@@ -5,38 +5,11 @@
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_BREAK.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
+#include "kyoshin/cf/object/CActorParam.hpp"
 #include "monolib/math/Random.hpp"
 #include "monolib/util/reslist.hpp"
 
 // TU-local helper declarations (moved from CVS_THREAD_VISION_BREAK.hpp).
-// Phantom vtable view over CVoiceHandle so virtual dispatch is emitted as a
-// true r12-chained indirect call (`lwz r12,0(rS); lwz r12,0x2BC(r12); ...`),
-// matching retail. Never instantiated (only cast + slot call), so no vtable
-// is emitted and no method needs a definition. MWCC places declared slot P at
-// vtable offset (P+2)*4 (2 implicit leading slots), so declared slot 173
-// lands at 0x2BC (is-active check).
-#define CVT_PAD4(n)  virtual void v##n##0(); virtual void v##n##1(); virtual void v##n##2(); virtual void v##n##3();
-#define CVT_PAD8(n)  CVT_PAD4(n##0) CVT_PAD4(n##1)
-#define CVT_PAD16(n) CVT_PAD8(n##0) CVT_PAD8(n##1)
-#define CVT_PAD32(n) CVT_PAD16(n##0) CVT_PAD16(n##1)
-#define CVT_PAD64(n) CVT_PAD32(n##0) CVT_PAD32(n##1)
-
-struct CVoiceHandleVTable {
-    CVT_PAD64(0)   // slots 0-63
-    CVT_PAD64(1)   // slots 64-127
-    CVT_PAD32(2)   // slots 128-159
-    CVT_PAD8(3)    // slots 160-167
-    CVT_PAD4(4)    // slots 168-171
-    virtual void v172();              // slot 172
-    virtual int isVoiceActive();      // slot 173 -> vtable offset 0x2BC
-};
-
-#undef CVT_PAD4
-#undef CVT_PAD8
-#undef CVT_PAD16
-#undef CVT_PAD32
-#undef CVT_PAD64
-
 // Global object-manager list accessor (C++ linkage; retail mangled name
 // getListB28__Fv). Returns a reslist of CfObject pointers.
 reslist<cf::CfObject*>* getListB28();
@@ -67,8 +40,8 @@ CVS_THREAD_VISION_BREAK* CVS_THREAD_VISION_BREAK::create(CVoiceHandle* handle, i
     if (param <= 0) return NULL;
     if ((handle->field_0x3F00 & 2) == 0) return NULL;
 
-    // Is-active check: CVoiceHandle vtable slot at 0x2BC.
-    if (((CVoiceHandleVTable*)handle)->isVoiceActive() != 0) return NULL;
+    // Voice-idle check (CActorParam +0x2BC).
+    if (((cf::CActorParam*)handle)->CActorParam_isBattleLocked() != 0) return NULL;
 
     if (CCharVoiceMan_DispatchById(0xF, 1) == NULL) return NULL;
 
@@ -99,9 +72,8 @@ void CVS_THREAD_VISION_BREAK::dispatchPlayback() {
         return;
     }
 
-    // Check if the handle is already active. Phantom-vtable view so the
-    // dispatch emits the retail lwz r12 chain (slot 173 = offset 0x2BC).
-    if (((CVoiceHandleVTable*)handle)->isVoiceActive() != 0) {
+    // The handle must be voice-idle (CActorParam +0x2BC).
+    if (((cf::CActorParam*)handle)->CActorParam_isBattleLocked() != 0) {
         return;
     }
 

@@ -33,8 +33,8 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | src/kyoshin/cf/CfCam.cpp | 1920 |
 | src/kyoshin/CPassiveSkill.cpp | 1688 |
 | src/kyoshin/cf/CBattleManager.cpp | 1364 |
-| src/kyoshin/menu/code_80231950.cpp | 1238 |
 | src/kyoshin/CArtsInfo.cpp | 1226 |
+| src/kyoshin/menu/code_80231950.cpp | 1220 |
 | src/kyoshin/code_800B06A4.cpp | 1167 |
 | src/kyoshin/cf/CtrlMovePC.cpp | 1061 |
 | src/kyoshin/cf/object/CfObjectMove.cpp | 989 |

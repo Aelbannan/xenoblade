@@ -5,6 +5,7 @@
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_REVIVE.hpp"
 #include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
+#include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "monolib/math/Random.hpp"
 
@@ -47,8 +48,8 @@ void CVS_THREAD_REVIVE::playSlot1() {
     if (handle20 == NULL) return;
     if (self->field_0x24 == NULL) return;
 
-    // Check if slot 1 voice is still active (virtual dispatch -> r12 chain)
-    if (((CVoiceHandleVTV*)handle20)->isActive() != 0) return;
+    // Slot-1 owner must be voice-idle (CActorParam +0x2BC)
+    if (((cf::CActorParam*)handle20)->CActorParam_isBattleLocked() != 0) return;
 
     // Get voice iterator from slot 2 handle
     int iter = HpVoice_MapSubState(self->field_0x24);
@@ -80,7 +81,7 @@ void CVS_THREAD_REVIVE::playSlot1() {
 
 // us-802ab038 (ReviveVxPlaySlot2)
 // Advance/play function for voice slot 2 (field_0x24). Copies init data from
-// lbl_eu_80539CB0, checks the slot-2 voice state (vtable method at 0x308);
+// lbl_eu_80539CB0, checks the slot-2 status count (CActorParam +0x308);
 // if >= 3 plays 0x711, otherwise a random voice (0x714 when mtRand==0, else
 // 0x710).
 void CVS_THREAD_REVIVE::playSlot2() {
@@ -94,8 +95,8 @@ void CVS_THREAD_REVIVE::playSlot2() {
     CVoiceHandle* handle24 = self->field_0x24;
 
     if (handle24 != NULL) {
-        // State check at vtable 0x308 via virtual dispatch (r12 chain).
-        if (((CVoiceHandleVTV*)handle24)->state() >= 3) {
+        // Status-count check (CActorParam +0x308).
+        if (((cf::CActorParam*)handle24)->CActorParam_getStatusCount() >= 3) {
             // High state -- play 0x711
             CVoiceHandle* tmpHandle = self->field_0x24;
             CCharVoice* voicePtr = (CCharVoice*)tmpHandle;
@@ -168,8 +169,8 @@ extern "C" int ReviveVxInitVoice6E(CVoiceHandle* self, int arg) {
     // Handle must have its 0x3F00 field's bit 1 set
     if (!(self->field_0x3F00 & 2)) return 0;
 
-    // Handle must not be active (virtual dispatch -> r12 chain)
-    if (((CVoiceHandleVTV*)self)->isActive() != 0) return 0;
+    // Handle must be voice-idle (CActorParam +0x2BC)
+    if (((cf::CActorParam*)self)->CActorParam_isBattleLocked() != 0) return 0;
 
     // Allocate voice-handle buffer (0x6E bytes)
     if (CCharVoiceMan_DispatchById(0x6E, 1) == NULL) return 0;
@@ -189,8 +190,8 @@ extern "C" int ReviveVxInitVoice3C(CVoiceHandle* self) {
     // Handle must have its 0x3F00 field's bit 1 set
     if (!(self->field_0x3F00 & 2)) return 0;
 
-    // Handle must not be active (virtual dispatch -> r12 chain)
-    if (((CVoiceHandleVTV*)self)->isActive() != 0) return 0;
+    // Handle must be voice-idle (CActorParam +0x2BC)
+    if (((cf::CActorParam*)self)->CActorParam_isBattleLocked() != 0) return 0;
 
     // Allocate voice-handle buffer (0x3C bytes)
     if (CCharVoiceMan_DispatchById(0x3C, 1) == NULL) return 0;

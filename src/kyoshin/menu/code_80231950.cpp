@@ -97,48 +97,48 @@ void artsRebuildUI(SArtsSub8022FA58* selfRaw) {
 
     ArtsCharList_build(selfRaw);
 
-    buildLayout((nw4r::lyt::Layout**)&self->field_0x08, self->field_0x04,
+    buildLayout(&self->field_0x08, self->field_0x04,
                   lbl_eu_8050AC70);
     char* base = lbl_eu_8050AC70;
-    bindLayoutAnimTransform((nw4r::lyt::Layout*)self->field_0x08, &self->field_0x0C,
+    bindLayoutAnimTransform(self->field_0x08, &self->field_0x0C,
                   self->field_0x04, base + 0x18);
-    bindLayoutAnimTransform((nw4r::lyt::Layout*)self->field_0x08, &self->field_0x10,
+    bindLayoutAnimTransform(self->field_0x08, &self->field_0x10,
                   self->field_0x04, base + 0x35);
-    self->field_0x08->v11(self->field_0x10, 0);
-    self->field_0x08->v11(self->field_0x0C, 1);
-    self->field_0x08->v14(0);
+    self->field_0x08->SetAnimationEnable(self->field_0x10, 0);
+    self->field_0x08->SetAnimationEnable(self->field_0x0C, 1);
+    self->field_0x08->Animate(0);
 
     // Title textbox: fixed-width name buffer, no formatting.
     char* name = BdatTouchStringCell(base + 0x50, base + 0x5b, 0x17);
-    LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)self->field_0x00, base + 0x60, name, 0);
+    LayoutSetTextBoxFmtValue(self->field_0x00, base + 0x60, name, 0);
 
     // Info textbox: formatted entry label via sprintf.
     char* label = BdatTouchStringCell(base + 0x50, base + 0x5b, 0x18);
     char buf[0x18];
     sprintf(buf, base + 0x6a, 0, label);
-    LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)self->field_0x00, base + 0x6f, label, 0);
+    LayoutSetTextBoxFmtValue(self->field_0x00, base + 0x6f, label, 0);
 
     // Static caption textboxes on the main layout.
-    setPaneVisible(self->field_0x08->field_0x10->v13(base + 0x78, 1), 0);
-    setPaneVisible(self->field_0x08->field_0x10->v13(base + 0x7f, 1), 0);
-    setPaneVisible(self->field_0x08->field_0x10->v13(base + 0x8f, 1), 0);
+    setPaneVisible(self->field_0x08->GetRootPane()->FindPaneByName(base + 0x78, 1), 0);
+    setPaneVisible(self->field_0x08->GetRootPane()->FindPaneByName(base + 0x7f, 1), 0);
+    setPaneVisible(self->field_0x08->GetRootPane()->FindPaneByName(base + 0x8f, 1), 0);
 
     // Cursor anchor: resolve both panes on the label layout and convert the
     // first pane's position into root-pane space; retail copies the result
     // temp into pos.
     nw4r::lyt::Pane* anchor =
-        (nw4r::lyt::Pane*)self->field_0x00->field_0x10->v13(base + 0x9f, 1);
+        self->field_0x00->GetRootPane()->FindPaneByName(base + 0x9f, 1);
     nw4r::lyt::Pane* rootPane =
-        (nw4r::lyt::Pane*)self->field_0x00->field_0x10->v13(base + 0xa6, 1);
+        self->field_0x00->GetRootPane()->FindPaneByName(base + 0xa6, 1);
     nw4r::math::VEC3 tmp;
-    ScalePaneWorldPos(&tmp, anchor, rootPane, (nw4r::lyt::Pane*)self->field_0x00->field_0x10);
+    ScalePaneWorldPos(&tmp, anchor, rootPane, self->field_0x00->GetRootPane());
     nw4r::math::VEC3 pos = tmp;
-    CBaseCur::SetPaneTranslate((nw4r::lyt::Pane*)self->field_0x08->field_0x10, &pos);
+    CBaseCur::SetPaneTranslate(self->field_0x08->GetRootPane(), &pos);
 
     // Single-player builds also refresh the two help captions.
     if (code80135FDC_getByte_64077() <= 1) {
-        setPaneVisible(self->field_0x00->field_0x10->v13(base + 0xb5, 1), 0);
-        setPaneVisible(self->field_0x00->field_0x10->v13(base + 0xc0, 1), 0);
+        setPaneVisible(self->field_0x00->GetRootPane()->FindPaneByName(base + 0xb5, 1), 0);
+        setPaneVisible(self->field_0x00->GetRootPane()->FindPaneByName(base + 0xc0, 1), 0);
     }
 
     ArtsCharList_refreshDisplay(selfRaw);
@@ -149,8 +149,7 @@ void ArtsLayoutPair_completeLayoutIn(SArts30070* self);
 
 void ArtsLayoutPair_release(SArts2FDF4* self) {
     if (self->field_0x8) {
-        if (self->field_0x8)
-            self->field_0x8->v2(1);
+        delete self->field_0x8;
         self->field_0x8 = 0;
     }
 }
@@ -160,7 +159,7 @@ void ArtsLayoutPair_advance(SArts2FDF4* self) {
         case 0: ArtsLayoutPair_completeLayoutOut((SArts2FF74*)self); break;
         case 1: ArtsLayoutPair_completeLayoutIn((SArts30070*)self); break;
     }
-    self->field_0x8->v14(0);
+    self->field_0x8->Animate(0);
 }
 
 
@@ -192,44 +191,41 @@ void artsGoPrevItem(SArtsSub8022FA58* self) {
     return ArtsCharList_refreshDisplay(self);
 }
 
-// vtable +0x200 slot on the +0x17C manager sub-object, result discarded.
-// NOTE: the header's SArtsManager vtable is mid-edit -- v128 currently maps
-// to +0x208 (MWCC +2 leading slots); the retail +0x200 slot needs 2 fewer
-// fillers before v126. Manual casts add an extra indirection.
+// CActorParam_getSecondCurrency (vtable +0x200) on the +0x17C CActorParam.
 int ArtsCharList_getProgress(SArtsSub8022FA58* self) {
     SArtsManagerRoot* root =
         (SArtsManagerRoot*)CtrlObjectParam_GetCharEntry(ArtsCharList_getId(self, self->field_0x14));
-    SArtsManager* obj = &root->mObj17C;
-    return obj->v128();
+    cf::CActorParam* obj = &root->mObj17C;
+    return obj->CActorParam_getSecondCurrency();
 }
 
 void artsShiftProg(SArtsSub8022FA58* self, int arg2) {
     SArtsManagerRoot* root =
         (SArtsManagerRoot*)CtrlObjectParam_GetCharEntry(ArtsCharList_getId(self, self->field_0x14));
-    SArtsManager* obj = &root->mObj17C;
-    s32 prev = obj->v128();               // vtable +0x200
-    obj->v126(prev - arg2);               // vtable +0x1F8
+    cf::CActorParam* obj = &root->mObj17C;
+    s32 prev = obj->CActorParam_getSecondCurrency();
+    obj->CActorParam_setSecondCurrency(prev - arg2);
     ArtsCharList_refreshDisplay(self);
 }
 
 // Layout-out completion handler (case-0 sibling of ArtsLayoutPair_advance's switch):
 // run the AnimTransform at 0x0C; when the 0x16 flag is clear, drive both
-// sub-panes via the 0x08 driver, reset the 0x10 float, mark the 0x18 state,
-// then load the 0x17-dependent window label through the driver's field_0x10
-// pane interface and show it. (0x0C/0x10 roles are swapped vs the matched
+// sub-panes via the 0x08 layout, reset the 0x10 frame, mark the 0x18 state,
+// then show the 0x17-dependent window label found under the layout's root
+// pane. (0x0C/0x10 roles are swapped vs the matched
 // ArtsLayoutPair_completeLayoutIn twin.)
 void ArtsLayoutPair_completeLayoutOut(SArts2FF74* self) {
     float duration = 1.0f;
     advanceAnimTransform(self->field_0x0C, duration);
     if (self->field_0x16 == 0) {
-        self->field_0x08->v11(self->field_0x0C, 0);
-        self->field_0x08->v11(self->field_0x10, 1);
-        self->field_0x10->field_0x10 = 0.0f;
+        self->field_0x08->SetAnimationEnable(self->field_0x0C, 0);
+        self->field_0x08->SetAnimationEnable(self->field_0x10, 1);
+        self->field_0x10->SetFrame(0.0f);
         self->field_0x18 = 1;
         if (self->field_0x17 != 0) {
-            setPaneVisible(((SArts3CObj*)self->field_0x08->field_0x10)->v13(lbl_eu_8050AC70 + 0x8F, 1), 1);
+            setPaneVisible(self->field_0x08->GetRootPane()->FindPaneByName(lbl_eu_8050AC70 + 0x8F, 1), 1);
         } else {
-            setPaneVisible(((SArts3CObj*)self->field_0x08->field_0x10)->v13(lbl_eu_8050AC70 + 0x7F, 1), 1);
+            setPaneVisible(self->field_0x08->GetRootPane()->FindPaneByName(lbl_eu_8050AC70 + 0x7F, 1), 1);
         }
     }
 }
@@ -237,17 +233,17 @@ void ArtsLayoutPair_completeLayoutOut(SArts2FF74* self) {
 // Layout-in completion handler (case-1 sibling of ArtsLayoutPair_advance's switch):
 // when the AnimTransform at 0x10 finishes, drive both sub-panes via the
 // 0x08 driver, reset the 0x0C float, mark the 0x18/0x16 state, then load
-// both window labels through the driver's field_0x10 pane interface.
+// hide both window labels found under the layout's root pane.
 void ArtsLayoutPair_completeLayoutIn(SArts30070* self) {
     float duration = 1.0f;
     if (advanceAnimTransform(self->field_0x10, duration) != 0) {
-        self->field_0x08->v11(self->field_0x10, 0);
-        self->field_0x08->v11(self->field_0x0C, 1);
-        self->field_0x0C->field_0x10 = 0.0f;
+        self->field_0x08->SetAnimationEnable(self->field_0x10, 0);
+        self->field_0x08->SetAnimationEnable(self->field_0x0C, 1);
+        self->field_0x0C->SetFrame(0.0f);
         self->field_0x18 = 0;
         self->field_0x16 = 1;
-        setPaneVisible(((SArts3CObj*)self->field_0x08->field_0x10)->v13(lbl_eu_8050AC70 + 0x7F, 1), 0);
-        setPaneVisible(((SArts3CObj*)self->field_0x08->field_0x10)->v13(lbl_eu_8050AC70 + 0x8F, 1), 0);
+        setPaneVisible(self->field_0x08->GetRootPane()->FindPaneByName(lbl_eu_8050AC70 + 0x7F, 1), 0);
+        setPaneVisible(self->field_0x08->GetRootPane()->FindPaneByName(lbl_eu_8050AC70 + 0x8F, 1), 0);
     }
 }
 
@@ -289,10 +285,10 @@ void ArtsCharList_refreshDisplay(SArtsSub8022FA58* self) {
             MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, lbl_eu_8050AC70 + 0xcb,
                                         id) &
                           0xFFFF);
-        void* res = ((nw4r::lyt::ArcResourceAccessor*)self->field_0x04)
+        void* res = self->field_0x04
                         ->GetResource(0x74696D67u, tex, 0);
         if (res != 0) {
-            PaneSetTexPaletteByName((nw4r::lyt::Layout*)self->field_0x00,
+            PaneSetTexPaletteByName(self->field_0x00,
                           lbl_eu_8050AC70 + 0xd6, (TPLPalette*)res);
         }
     }
@@ -311,7 +307,7 @@ void ArtsCharList_refreshDisplay(SArtsSub8022FA58* self) {
                           0xFFFF);
         void* res = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67u, tex, 0);
         if (res != 0) {
-            PaneSetTexPaletteByName((nw4r::lyt::Layout*)self->field_0x00,
+            PaneSetTexPaletteByName(self->field_0x00,
                           lbl_eu_8050AC70 + 0xea, (TPLPalette*)res);
         }
     }
@@ -329,7 +325,7 @@ void ArtsCharList_refreshDisplay(SArtsSub8022FA58* self) {
                           0xFFFF);
         void* res = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67u, tex, 0);
         if (res != 0) {
-            PaneSetTexPaletteByName((nw4r::lyt::Layout*)self->field_0x00,
+            PaneSetTexPaletteByName(self->field_0x00,
                           lbl_eu_8050AC70 + 0xf5, (TPLPalette*)res);
         }
     }
@@ -340,9 +336,9 @@ void ArtsCharList_refreshDisplay(SArtsSub8022FA58* self) {
     char* buf = BdatTouchStringCell(lbl_eu_8050AC70 + 0x50, lbl_eu_8050AC70 + 0x5b,
                               0x18);
     setLayoutTextBoxNumber(
-        (nw4r::lyt::Layout*)self->field_0x00, lbl_eu_8050AC70 + 0x6f,
-        root->mObj17C.v128());
-    LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)self->field_0x00, lbl_eu_8050AC70 + 0x100,
+        self->field_0x00, lbl_eu_8050AC70 + 0x6f,
+        root->mObj17C.CActorParam_getSecondCurrency());
+    LayoutSetTextBoxFmtValue(self->field_0x00, lbl_eu_8050AC70 + 0x100,
                   buf, 0);
 }
 
@@ -370,47 +366,43 @@ SArts3042C::~SArts3042C() {}
 
 // Load the layout-pair object (twin of ArtsTableLayout_load): bind the 0x08/0x14
 // layout drivers to the arc accessor, attach the four AnimTransforms, park
-// both panes via v11, reset the state machine via v14, show the two label
-// panes (v13 at +0x3C) then refresh the cursor drivers (ArtsSlotCursor_refresh).
+// both panes via SetAnimationEnable, reset via Animate, hide the two label
+// panes (FindPaneByName) then refresh the cursor drivers (ArtsSlotCursor_refresh).
 void ArtsLayoutPair_loadSlots(SArts304C4* self) {
-    buildLayout((nw4r::lyt::Layout**)&self->field_0x08, self->field_0x04,
+    buildLayout(&self->field_0x08, self->field_0x04,
                   lbl_eu_8050AC70 + 0x109);
-    bindLayoutAnimTransform((nw4r::lyt::Layout*)self->field_0x08, &self->field_0x0C,
+    bindLayoutAnimTransform(self->field_0x08, &self->field_0x0C,
                   self->field_0x04, lbl_eu_8050AC70 + 0x122);
-    bindLayoutAnimTransform((nw4r::lyt::Layout*)self->field_0x08, &self->field_0x10,
+    bindLayoutAnimTransform(self->field_0x08, &self->field_0x10,
                   self->field_0x04, lbl_eu_8050AC70 + 0x140);
-    self->field_0x08->v11(self->field_0x10, 0);
-    self->field_0x08->v11(self->field_0x0C, 1);
-    self->field_0x08->v14(0);
-    setPaneVisible(self->field_0x08->field_0x10->v13(lbl_eu_8050AC70 + 0x15C, 1), 0);
-    setPaneVisible(self->field_0x08->field_0x10->v13(lbl_eu_8050AC70 + 0x16A, 1), 0);
-    buildLayout((nw4r::lyt::Layout**)&self->field_0x14, self->field_0x04,
+    self->field_0x08->SetAnimationEnable(self->field_0x10, 0);
+    self->field_0x08->SetAnimationEnable(self->field_0x0C, 1);
+    self->field_0x08->Animate(0);
+    setPaneVisible(self->field_0x08->GetRootPane()->FindPaneByName(lbl_eu_8050AC70 + 0x15C, 1), 0);
+    setPaneVisible(self->field_0x08->GetRootPane()->FindPaneByName(lbl_eu_8050AC70 + 0x16A, 1), 0);
+    buildLayout(&self->field_0x14, self->field_0x04,
                   lbl_eu_8050AC70 + 0x178);
-    bindLayoutAnimTransform((nw4r::lyt::Layout*)self->field_0x14, &self->field_0x18,
+    bindLayoutAnimTransform(self->field_0x14, &self->field_0x18,
                   self->field_0x04, lbl_eu_8050AC70 + 0x190);
-    bindLayoutAnimTransform((nw4r::lyt::Layout*)self->field_0x14, &self->field_0x1C,
+    bindLayoutAnimTransform(self->field_0x14, &self->field_0x1C,
                   self->field_0x04, lbl_eu_8050AC70 + 0x1AD);
-    self->field_0x14->v11(self->field_0x1C, 0);
-    self->field_0x14->v11(self->field_0x18, 1);
-    self->field_0x14->v14(0);
-    setPaneVisible((nw4r::lyt::Pane*)self->field_0x14->field_0x10, 0);
+    self->field_0x14->SetAnimationEnable(self->field_0x1C, 0);
+    self->field_0x14->SetAnimationEnable(self->field_0x18, 1);
+    self->field_0x14->Animate(0);
+    setPaneVisible(self->field_0x14->GetRootPane(), 0);
     ArtsSlotCursor_refresh((SArtsSub8022FA58*)self);
 }
 
 // Release helper for the mSubObj148 pair (called from CMenuArtsSet_teardown).
-// Doubly-nested guard reproduces retail's duplicated dead beq (MWCC CSEs
-// the re-tested condition into one cmpwi + two beq).
+// `delete` on the virtual-dtor Layout adds its own null test, which MWCC
+// merges with the outer guard into retail's one cmpwi + two beq.
 void ArtsLayoutPair_releaseSlots(SArts3066C* self) {
     if (self->field_0x08 != 0) {
-        if (self->field_0x08 != 0) {
-            self->field_0x08->v2(1);
-        }
+        delete self->field_0x08;
         self->field_0x08 = 0;
     }
     if (self->field_0x14 != 0) {
-        if (self->field_0x14 != 0) {
-            self->field_0x14->v2(1);
-        }
+        delete self->field_0x14;
         self->field_0x14 = 0;
     }
 }
@@ -431,8 +423,8 @@ void ArtsLayoutPair_advancePhases(SArts306F0* self) {
             case 2: ArtsLayout_runTwinLayoutOut((SArts315BC*)self); break;
             case 3: ArtsLayout_runTwinLayoutIn((SArts31648*)self); break;
         }
-        self->field_0x08->v12(0);
-        self->field_0x14->v12(0);
+        self->field_0x08->Animate(0);
+        self->field_0x14->Animate(0);
     }
 }
 
@@ -445,7 +437,7 @@ void ArtsDrawBox_draw(SArtsDrawBox* self, nw4r::lyt::DrawInfo* info) {
 
 void ArtsSubCursor_setVisible(SArtsSub8022FA58* self, bool val) {
     if (self->field_0x27 != 0) {
-        setPaneVisible((nw4r::lyt::Pane*)((SArts080C*)(self->field_0x08))->field_0x10, val);
+        setPaneVisible(self->field_0x08->GetRootPane(), val);
     } else {
         self->field_0x22 = val;
         return ArtsSlotCursor_refresh(self);
@@ -478,7 +470,7 @@ void ArtsSlotCursor_moveUp(SArtsSub8022FA58* self, int a) {
 // Arts-slot pane refresh (artsSyncSlots). Stores the character id, reloads
 // the object's 8-word pane-name block and a stack copy of the icon-name
 // table, then for each of the 8 slots asks the arts receiver
-// (SArtsManager::v157 result) for the current record and binds or hides its
+// (CActorParam_getArtsSet result) for the current record and binds or hides its
 // panes; finally maps the character id through the message tables to a
 // help-text id and binds that text onto both panes.
 // name-guess: these static arrays define the retail .rodata pane-name tables.
@@ -494,11 +486,11 @@ void artsSyncSlots(SArtsSub8022FA58* self, u8 v) {
     self->field_0x26 = v;
     // Reload the two 8-word label tables onto the stack (MWCC counted
     // word-copy loops): the AB88 table feeds PaneSetTexPaletteByName resource binds,
-    // the AB08 table feeds the pane-fetch v13 calls.
+    // the AB08 table feeds the FindPaneByName calls.
     SArts308B0Block panes = sArtsPaneNamePtrs;
     SArts308B0Block names = sArtsIconNamePtrs;
 
-    cf::CArtsSet* recv = ((SArtsManagerRoot*)CtrlObjectParam_GetCharEntry(v))->mObj17C.v157();
+    cf::CArtsSet* recv = ((SArtsManagerRoot*)CtrlObjectParam_GetCharEntry(v))->mObj17C.CActorParam_getArtsSet();
     char* base = lbl_eu_8050AC70;
 
     u32 msg;
@@ -515,13 +507,13 @@ void artsSyncSlots(SArtsSub8022FA58* self, u8 v) {
         if ((u16)id != 0) {
             char* name = MakeTplNameSysFile((u16)id);
             void* res =
-                ((SArtsFindObj*)self->field_0x04)->vfind(0x74696D67, name, 0);
+                self->field_0x04->GetResource(0x74696D67, name, 0);
             if (res != NULL) {
-                PaneSetTexPaletteByName((nw4r::lyt::Layout*)self->field_0x00,
+                PaneSetTexPaletteByName(self->field_0x00,
                               (char*)names.w[i], (TPLPalette*)res);
                 setPaneVisible(
-                    ((SArts308B0Layout*)self->field_0x00)->field_0x10->v13(
-                        (void*)panes.w[i], 1),
+                    self->field_0x00->GetRootPane()->FindPaneByName(
+                        panes.w[i], 1),
                     1);
                 // Second label (level/counter text): re-queries the slot
                 // record and binds over the same pane.
@@ -529,23 +521,22 @@ void artsSyncSlots(SArtsSub8022FA58* self, u8 v) {
                                         recv->getArtsSlotRC(sel, i));
                 if ((u16)id2 != 0) {
                     char* name2 = MakeTplNameSysFile((u16)id2);
-                    void* res2 = ((SArtsFindObj*)self->field_0x04)
-                                     ->vfind(0x74696D67, name2, 0);
+                    void* res2 = self->field_0x04->GetResource(0x74696D67, name2, 0);
                     if (res2 != NULL) {
-                        PaneSetTexPaletteByName((nw4r::lyt::Layout*)self->field_0x00,
+                        PaneSetTexPaletteByName(self->field_0x00,
                                       (char*)panes.w[i], (TPLPalette*)res2);
                     }
                 }
             } else {
                 setPaneVisible(
-                    ((SArts308B0Layout*)self->field_0x00)->field_0x10->v13(
-                        (void*)panes.w[i], 1),
+                    self->field_0x00->GetRootPane()->FindPaneByName(
+                        panes.w[i], 1),
                     0);
             }
         } else {
             setPaneVisible(
-                ((SArts308B0Layout*)self->field_0x00)->field_0x10->v13(
-                    (void*)panes.w[i], 1),
+                self->field_0x00->GetRootPane()->FindPaneByName(
+                    panes.w[i], 1),
                 0);
         }
     }
@@ -646,9 +637,9 @@ void artsSyncSlots(SArtsSub8022FA58* self, u8 v) {
         if ((u16)id != 0) {
             char* name = MakeTplNameSysFile((u16)id);
             void* res =
-                ((SArtsFindObj*)self->field_0x04)->vfind(0x74696D67, name, 0);
+                self->field_0x04->GetResource(0x74696D67, name, 0);
             if (res != NULL) {
-                PaneSetTexPaletteByName((nw4r::lyt::Layout*)self->field_0x00,
+                PaneSetTexPaletteByName(self->field_0x00,
                               (char*)lbl_eu_8050AC70 + 0x1e8, (TPLPalette*)res);
             }
         }
@@ -657,9 +648,9 @@ void artsSyncSlots(SArtsSub8022FA58* self, u8 v) {
         if ((u16)id2 != 0) {
             char* name2 = MakeTplNameSysFile((u16)id2);
             void* res =
-                ((SArtsFindObj*)self->field_0x04)->vfind(0x74696D67, name2, 0);
+                self->field_0x04->GetResource(0x74696D67, name2, 0);
             if (res != NULL) {
-                PaneSetTexPaletteByName((nw4r::lyt::Layout*)self->field_0x00,
+                PaneSetTexPaletteByName(self->field_0x00,
                               (char*)lbl_eu_8050AC70 + 0x1f3, (TPLPalette*)res);
             }
         }
@@ -671,8 +662,8 @@ void artsSyncSlots(SArtsSub8022FA58* self, u8 v) {
 void ArtsBusyPane_showPrimary(SArts30D18* self) {
     if (self->field_0x23 != 0) {
         self->field_0x24 = 0;
-        setPaneVisible((nw4r::lyt::Pane*)self->field_0x08->field_0x10, 1);
-        setPaneVisible((nw4r::lyt::Pane*)self->field_0x14->field_0x10, 0);
+        setPaneVisible(self->field_0x08->GetRootPane(), 1);
+        setPaneVisible(self->field_0x14->GetRootPane(), 0);
     }
 }
 
@@ -790,7 +781,7 @@ void ArtsElem_setDataByte(SArtsSubDElem* self, u8 val, u32 idx, u32 sub, u32 off
 // when the byte-table gate and the mode byte are both valid).
 u8 artsReadSelId(SArtsSub8022FA58* self) {
     SArtsManagerRoot* root = (SArtsManagerRoot*)CtrlObjectParam_GetCharEntry(self->field_0x26);
-    root->mObj17C.v157();
+    root->mObj17C.CActorParam_getArtsSet();
     SArtsSubDElem* elems = &root->mElemsE8[0];
     u8 arts = (u8)CtrlObjectParam_GetCurrentRowKey(root);
     u8 result = 0;
@@ -874,7 +865,7 @@ u8 artsReadSelId(SArtsSub8022FA58* self) {
 // flagged offset.
 u8 artsAvailFlag(SArtsSub8022FA58* self) {
     SArtsManagerRoot* root = (SArtsManagerRoot*)CtrlObjectParam_GetCharEntry(self->field_0x26);
-    root->mObj17C.v157();
+    root->mObj17C.CActorParam_getArtsSet();
     SArtsSubDElem* elems = &root->mElemsE8[0];
     u8 arts = (u8)CtrlObjectParam_GetCurrentRowKey(root);
     u8 result = 0;
@@ -905,7 +896,7 @@ u8 artsAvailFlag(SArtsSub8022FA58* self) {
 // Returns 1 when all scanned bytes are zero.
 u32 ArtsSlot_isWindowEmpty(SArtsSub8022FA58* self) {
     SArtsManagerRoot* root = (SArtsManagerRoot*)CtrlObjectParam_GetCharEntry(self->field_0x26);
-    root->mObj17C.v157();
+    root->mObj17C.CActorParam_getArtsSet();
     SArtsSubDElem* base = &root->mElemsE8[0];
     u8 arts = (u8)CtrlObjectParam_GetCurrentRowKey(root);
     u8 b = 0;
@@ -927,13 +918,13 @@ u32 ArtsSlot_isWindowEmpty(SArtsSub8022FA58* self) {
 void ArtsBusyPane_toggle(SArts313E0* self) {
     if (self->field_0x27 != 0) {
         self->field_0x27 = 0;
-        setPaneVisible((nw4r::lyt::Pane*)self->field_0x08->field_0x10, 1);
-        setPaneVisible((nw4r::lyt::Pane*)self->field_0x14->field_0x10, 0);
+        setPaneVisible(self->field_0x08->GetRootPane(), 1);
+        setPaneVisible(self->field_0x14->GetRootPane(), 0);
     } else {
         self->field_0x27 = 1;
         self->field_0x21 = self->field_0x20;
         ArtsBusyPane_refreshCursor(self);
-        setPaneVisible((nw4r::lyt::Pane*)self->field_0x14->field_0x10, 1);
+        setPaneVisible(self->field_0x14->GetRootPane(), 1);
     }
 }
 
@@ -973,42 +964,40 @@ void ArtsSlotCursor_refresh(SArtsSub8022FA58* self) {
         {lbl_eu_80668650, lbl_eu_80668650}, {lbl_eu_80668650, lbl_eu_80668650},
     };
     nw4r::lyt::Pane* pane =
-        (nw4r::lyt::Pane*)((SArts3CObj*)((SArts3150CDriver*)self->field_0x00)->field_0x10)
-            ->v13((void*)tmp.w[self->field_0x20], 1);
+        self->field_0x00->GetRootPane()->FindPaneByName(tmp.w[self->field_0x20], 1);
     AccumPaneWorldPos(&pos, pane);
-    pane = (nw4r::lyt::Pane*)((SArts3CObj*)((SArts3150CDriver*)self->field_0x00)->field_0x10)
-               ->v13((void*)(lbl_eu_8050AC70 + 0xA6), 1);
+    pane = self->field_0x00->GetRootPane()->FindPaneByName(lbl_eu_8050AC70 + 0xA6, 1);
     pos.x *= pane->GetScale().x;
-    CBaseCur::SetPaneTranslate((nw4r::lyt::Pane*)((SArts3150CDriver*)self->field_0x08)->field_0x10, &pos);
-    CMenuArtsSet_setPaneScale((SArtsPaneScaleObj*)((SArts3150CDriver*)self->field_0x08)->field_0x10,
+    CBaseCur::SetPaneTranslate(self->field_0x08->GetRootPane(), &pos);
+    CMenuArtsSet_setPaneScale((SArtsPaneScaleObj*)self->field_0x08->GetRootPane(),
                   &vecs[self->field_0x20]);
 }
 
 // Run the layout-out animation; when the busy flag (0x23) is clear, drive
-// both sub-panels via vtable slot 0x2C (v11) then bump the 0x24 state.
+// both sub-panels via SetAnimationEnable then bump the 0x24 state.
 // Layout-in driver twin of ArtsLayout_runLayoutIn's shape (0x08/0x0C/0x10 fields).
 void ArtsLayout_runLayoutOut(SArts31480* self) {
     float duration = 1.0f;
     advanceAnimTransform(self->field_0x0C, duration);
     if (self->field_0x23 == 0) {
-        self->field_0x08->v11(self->field_0x0C, 0);
-        self->field_0x08->v11(self->field_0x10, 1);
-        self->field_0x10->field_0x10 = 0.0f;
+        self->field_0x08->SetAnimationEnable(self->field_0x0C, 0);
+        self->field_0x08->SetAnimationEnable(self->field_0x10, 1);
+        self->field_0x10->SetFrame(0.0f);
         self->field_0x24 = 1;
     }
 }
 
 // Twin driver: run the AnimTransform at 0x10; when the frame check reports
-// the animation finished, drive both sub-panes (v11 at +0x2C), reset the
+// the animation finished, drive both sub-panes (SetAnimationEnable), reset the
 // 0x0C float, show the panes, and bump the 0x23/0x24 state.
 void ArtsLayout_runLayoutIn(SArts3150C* self) {
     float duration = 1.0f;
     if (advanceAnimTransform(self->field_0x10, duration) != 0) {
-        self->field_0x08->v11(self->field_0x10, 0);
-        self->field_0x08->v11(self->field_0x0C, 1);
-        self->field_0x0C->field_0x10 = 0.0f;
-        setPaneVisible((nw4r::lyt::Pane*)self->field_0x08->field_0x10, 0);
-        setPaneVisible((nw4r::lyt::Pane*)self->field_0x14->field_0x10, 1);
+        self->field_0x08->SetAnimationEnable(self->field_0x10, 0);
+        self->field_0x08->SetAnimationEnable(self->field_0x0C, 1);
+        self->field_0x0C->SetFrame(0.0f);
+        setPaneVisible(self->field_0x08->GetRootPane(), 0);
+        setPaneVisible(self->field_0x14->GetRootPane(), 1);
         self->field_0x24 = 2;
         self->field_0x23 = 1;
     }
@@ -1020,25 +1009,25 @@ void ArtsLayout_runTwinLayoutOut(SArts315BC* self) {
     float duration = 1.0f;
     advanceAnimTransform(self->field_0x18, duration);
     if (self->field_0x23 == 0) {
-        self->field_0x14->v11(self->field_0x18, 0);
-        self->field_0x14->v11(self->field_0x1C, 1);
-        self->field_0x1C->field_0x10 = 0.0f;
+        self->field_0x14->SetAnimationEnable(self->field_0x18, 0);
+        self->field_0x14->SetAnimationEnable(self->field_0x1C, 1);
+        self->field_0x1C->SetFrame(0.0f);
         self->field_0x24 = 3;
     }
 }
 
 // Layout-out completion driver for the mSubObj148+0x2C twin: run the
 // AnimTransform at 0x1C; when finished, drive both panes via the 0x14
-// driver's v11 slot, reset the 0x18 float, show/hide via the 0x08/0x14 pane
+// layout's SetAnimationEnable, reset the 0x18 frame, show/hide via the 0x08/0x14 pane
 // pointees, and mark state 0x24=0 / busy 0x23=1.
 void ArtsLayout_runTwinLayoutIn(SArts31648* self) {
     float duration = 1.0f;
     if (advanceAnimTransform(self->field_0x1C, duration) != 0) {
-        self->field_0x14->v11(self->field_0x1C, 0);
-        self->field_0x14->v11(self->field_0x18, 1);
-        self->field_0x18->field_0x10 = 0.0f;
-        setPaneVisible((nw4r::lyt::Pane*)self->field_0x08->field_0x10, 1);
-        setPaneVisible((nw4r::lyt::Pane*)self->field_0x14->field_0x10, 0);
+        self->field_0x14->SetAnimationEnable(self->field_0x1C, 0);
+        self->field_0x14->SetAnimationEnable(self->field_0x18, 1);
+        self->field_0x18->SetFrame(0.0f);
+        setPaneVisible(self->field_0x08->GetRootPane(), 1);
+        setPaneVisible(self->field_0x14->GetRootPane(), 0);
         self->field_0x24 = 0;
         self->field_0x23 = 1;
     }
@@ -1068,14 +1057,12 @@ void ArtsBusyPane_refreshCursor(SArts313E0* self) {
         {lbl_eu_80668650, lbl_eu_80668650}, {lbl_eu_80668650, lbl_eu_80668650},
     };
     nw4r::lyt::Pane* pane =
-        (nw4r::lyt::Pane*)((SArts3CObj*)((SArts3150CDriver*)self->field_0x00)->field_0x10)
-            ->v13((void*)tmp.w[self->field_0x21], 1);
+        self->field_0x00->GetRootPane()->FindPaneByName(tmp.w[self->field_0x21], 1);
     AccumPaneWorldPos(&pos, pane);
-    pane = (nw4r::lyt::Pane*)((SArts3CObj*)((SArts3150CDriver*)self->field_0x00)->field_0x10)
-               ->v13((void*)(lbl_eu_8050AC70 + 0xA6), 1);
+    pane = self->field_0x00->GetRootPane()->FindPaneByName(lbl_eu_8050AC70 + 0xA6, 1);
     pos.x *= pane->GetScale().x;
-    CBaseCur::SetPaneTranslate((nw4r::lyt::Pane*)self->field_0x14->field_0x10, &pos);
-    CMenuArtsSet_setPaneScale((SArtsPaneScaleObj*)self->field_0x14->field_0x10, &vecs[self->field_0x21]);
+    CBaseCur::SetPaneTranslate(self->field_0x14->GetRootPane(), &pos);
+    CMenuArtsSet_setPaneScale((SArtsPaneScaleObj*)self->field_0x14->GetRootPane(), &vecs[self->field_0x21]);
 }
 
 SArts319AC::SArts319AC(u32 a, u32 b, u32 c) {
@@ -1104,50 +1091,46 @@ SArts319AC::~SArts319AC() {}
 
 // Layout-pair init twin of ArtsLayoutPair_loadSlots with different label strings
 // (+0x202/+0x210): after parking both panes, reset the pane translate of
-// each layout's SArts3CObj to (0,0) via CMenuArtsSet_setPaneScale, then refresh the
+// each layout's root pane scale via CMenuArtsSet_setPaneScale, then refresh the
 // cursor drivers (ArtsTableCursor_refresh).
 void ArtsTableLayout_load(SArts304C4* self) {
-    buildLayout((nw4r::lyt::Layout**)&self->field_0x08, self->field_0x04,
+    buildLayout(&self->field_0x08, self->field_0x04,
                   lbl_eu_8050AC70 + 0x109);
-    bindLayoutAnimTransform((nw4r::lyt::Layout*)self->field_0x08, &self->field_0x0C,
+    bindLayoutAnimTransform(self->field_0x08, &self->field_0x0C,
                   self->field_0x04, lbl_eu_8050AC70 + 0x122);
-    bindLayoutAnimTransform((nw4r::lyt::Layout*)self->field_0x08, &self->field_0x10,
+    bindLayoutAnimTransform(self->field_0x08, &self->field_0x10,
                   self->field_0x04, lbl_eu_8050AC70 + 0x140);
-    self->field_0x08->v11(self->field_0x10, 0);
-    self->field_0x08->v11(self->field_0x0C, 1);
-    self->field_0x08->v14(0);
-    setPaneVisible(self->field_0x08->field_0x10->v13(lbl_eu_8050AC70 + 0x202, 1), 0);
-    setPaneVisible(self->field_0x08->field_0x10->v13(lbl_eu_8050AC70 + 0x210, 1), 0);
+    self->field_0x08->SetAnimationEnable(self->field_0x10, 0);
+    self->field_0x08->SetAnimationEnable(self->field_0x0C, 1);
+    self->field_0x08->Animate(0);
+    setPaneVisible(self->field_0x08->GetRootPane()->FindPaneByName(lbl_eu_8050AC70 + 0x202, 1), 0);
+    setPaneVisible(self->field_0x08->GetRootPane()->FindPaneByName(lbl_eu_8050AC70 + 0x210, 1), 0);
     SArtsVec2 v1 = {lbl_eu_80668658, lbl_eu_80668658};
-    CMenuArtsSet_setPaneScale((SArtsPaneScaleObj*)self->field_0x08->field_0x10, &v1);
-    buildLayout((nw4r::lyt::Layout**)&self->field_0x14, self->field_0x04,
+    CMenuArtsSet_setPaneScale((SArtsPaneScaleObj*)self->field_0x08->GetRootPane(), &v1);
+    buildLayout(&self->field_0x14, self->field_0x04,
                   lbl_eu_8050AC70 + 0x178);
-    bindLayoutAnimTransform((nw4r::lyt::Layout*)self->field_0x14, &self->field_0x18,
+    bindLayoutAnimTransform(self->field_0x14, &self->field_0x18,
                   self->field_0x04, lbl_eu_8050AC70 + 0x190);
-    bindLayoutAnimTransform((nw4r::lyt::Layout*)self->field_0x14, &self->field_0x1C,
+    bindLayoutAnimTransform(self->field_0x14, &self->field_0x1C,
                   self->field_0x04, lbl_eu_8050AC70 + 0x1AD);
-    self->field_0x14->v11(self->field_0x1C, 0);
-    self->field_0x14->v11(self->field_0x18, 1);
-    self->field_0x14->v14(0);
-    setPaneVisible((nw4r::lyt::Pane*)self->field_0x14->field_0x10, 0);
+    self->field_0x14->SetAnimationEnable(self->field_0x1C, 0);
+    self->field_0x14->SetAnimationEnable(self->field_0x18, 1);
+    self->field_0x14->Animate(0);
+    setPaneVisible(self->field_0x14->GetRootPane(), 0);
     SArtsVec2 v2 = {lbl_eu_80668658, lbl_eu_80668658};
-    CMenuArtsSet_setPaneScale((SArtsPaneScaleObj*)self->field_0x14->field_0x10, &v2);
+    CMenuArtsSet_setPaneScale((SArtsPaneScaleObj*)self->field_0x14->GetRootPane(), &v2);
     ArtsTableCursor_refresh((SArts327B0*)self);
 }
 
-// Release both SArts2FObj pointees via their vtable slot 0x08 (v2), then
-// null each field (retail keeps the redundant null-check branch).
+// Delete both layouts (virtual Layout dtor, vtable +0x08), then null each
+// field (delete's own null test is retail's redundant null-check branch).
 void ArtsTableLayout_release(SArts3066C* self) {
     if (self->field_0x08 != 0) {
-        if (self->field_0x08 != 0) {
-            self->field_0x08->v2(1);
-        }
+        delete self->field_0x08;
         self->field_0x08 = 0;
     }
     if (self->field_0x14 != 0) {
-        if (self->field_0x14 != 0) {
-            self->field_0x14->v2(1);
-        }
+        delete self->field_0x14;
         self->field_0x14 = 0;
     }
 }
@@ -1171,8 +1154,8 @@ void ArtsTableLayout_advancePhases(SArts306F0* self) {
             case 2: ArtsTableLayout_runTwinLayoutOut((SArts315BC*)self); break;
             case 3: ArtsTableLayout_runTwinLayoutIn((SArts31648*)self); break;
         }
-        self->field_0x08->v12(0);
-        self->field_0x14->v12(0);
+        self->field_0x08->Animate(0);
+        self->field_0x14->Animate(0);
     }
 }
 
@@ -1443,7 +1426,7 @@ void ArtsTable_bumpUsage(SArts322BC* self, int key) {
         // pointer locals top-down, so this ordering yields root=r29/base=r30.
         SArtsSubDElem* base;
         SArtsManagerRoot* root = (SArtsManagerRoot*)CtrlObjectParam_GetCharEntry(self->field_0x26);
-        root->mObj17C.v157();
+        root->mObj17C.CActorParam_getArtsSet();
         base = &root->mElemsE8[0];
         u8 arts = (u8)CtrlObjectParam_GetCurrentRowKey(root);
         u8* row = &self->mTable[((int)self->field_0x21 + (int)self->field_0x20) << 4];
@@ -1460,7 +1443,7 @@ void ArtsTable_bumpUsage(SArts322BC* self, int key) {
         SArtsManagerRoot* root;
         SArtsSubDElem* base;
         root = (SArtsManagerRoot*)CtrlObjectParam_GetCharEntry(self->field_0x26);
-        root->mObj17C.v157();
+        root->mObj17C.CActorParam_getArtsSet();
         base = &root->mElemsE8[0];
         // Call first, truncate after reading count: retail emits the count
         // load ahead of the arts clrlwi.
@@ -1575,12 +1558,12 @@ void artsCursorFix(SArts322BC* self) {
 void ArtsTable_toggleBusyPanes(SArts32888* self) {
     if (self->field_0x12D != 0) {
         self->field_0x12D = 0;
-        setPaneVisible((nw4r::lyt::Pane*)self->field_0x08->field_0x10, 1);
-        setPaneVisible((nw4r::lyt::Pane*)self->field_0x14->field_0x10, 0);
+        setPaneVisible(self->field_0x08->GetRootPane(), 1);
+        setPaneVisible(self->field_0x14->GetRootPane(), 0);
     } else {
         self->field_0x12D = 1;
-        setPaneVisible((nw4r::lyt::Pane*)self->field_0x08->field_0x10, 0);
-        setPaneVisible((nw4r::lyt::Pane*)self->field_0x14->field_0x10, 1);
+        setPaneVisible(self->field_0x08->GetRootPane(), 0);
+        setPaneVisible(self->field_0x14->GetRootPane(), 1);
     }
 }
 
@@ -1589,9 +1572,9 @@ void ArtsTableLayout_runLayoutOut(SArts31480* self) {
     float duration = 1.0f;
     advanceAnimTransform(self->field_0x0C, duration);
     if (self->field_0x23 == 0) {
-        self->field_0x08->v11(self->field_0x0C, 0);
-        self->field_0x08->v11(self->field_0x10, 1);
-        self->field_0x10->field_0x10 = 0.0f;
+        self->field_0x08->SetAnimationEnable(self->field_0x0C, 0);
+        self->field_0x08->SetAnimationEnable(self->field_0x10, 1);
+        self->field_0x10->SetFrame(0.0f);
         self->field_0x24 = 1;
     }
 }
@@ -1602,11 +1585,11 @@ void ArtsTableLayout_runLayoutOut(SArts31480* self) {
 void ArtsTableLayout_runLayoutIn(SArts3150C* self) {
     float duration = 1.0f;
     if (advanceAnimTransform(self->field_0x10, duration) != 0) {
-        self->field_0x08->v11(self->field_0x10, 0);
-        self->field_0x08->v11(self->field_0x0C, 1);
-        self->field_0x0C->field_0x10 = 0.0f;
-        setPaneVisible((nw4r::lyt::Pane*)self->field_0x08->field_0x10, 0);
-        setPaneVisible((nw4r::lyt::Pane*)self->field_0x14->field_0x10, 1);
+        self->field_0x08->SetAnimationEnable(self->field_0x10, 0);
+        self->field_0x08->SetAnimationEnable(self->field_0x0C, 1);
+        self->field_0x0C->SetFrame(0.0f);
+        setPaneVisible(self->field_0x08->GetRootPane(), 0);
+        setPaneVisible(self->field_0x14->GetRootPane(), 1);
         self->field_0x24 = 2;
         self->field_0x23 = 1;
     }
@@ -1617,9 +1600,9 @@ void ArtsTableLayout_runTwinLayoutOut(SArts315BC* self) {
     float duration = 1.0f;
     advanceAnimTransform(self->field_0x18, duration);
     if (self->field_0x23 == 0) {
-        self->field_0x14->v11(self->field_0x18, 0);
-        self->field_0x14->v11(self->field_0x1C, 1);
-        self->field_0x1C->field_0x10 = 0.0f;
+        self->field_0x14->SetAnimationEnable(self->field_0x18, 0);
+        self->field_0x14->SetAnimationEnable(self->field_0x1C, 1);
+        self->field_0x1C->SetFrame(0.0f);
         self->field_0x24 = 3;
     }
 }
@@ -1628,11 +1611,11 @@ void ArtsTableLayout_runTwinLayoutOut(SArts315BC* self) {
 void ArtsTableLayout_runTwinLayoutIn(SArts31648* self) {
     float duration = 1.0f;
     if (advanceAnimTransform(self->field_0x1C, duration) != 0) {
-        self->field_0x14->v11(self->field_0x1C, 0);
-        self->field_0x14->v11(self->field_0x18, 1);
-        self->field_0x18->field_0x10 = 0.0f;
-        setPaneVisible((nw4r::lyt::Pane*)self->field_0x08->field_0x10, 1);
-        setPaneVisible((nw4r::lyt::Pane*)self->field_0x14->field_0x10, 0);
+        self->field_0x14->SetAnimationEnable(self->field_0x1C, 0);
+        self->field_0x14->SetAnimationEnable(self->field_0x18, 1);
+        self->field_0x18->SetFrame(0.0f);
+        setPaneVisible(self->field_0x08->GetRootPane(), 1);
+        setPaneVisible(self->field_0x14->GetRootPane(), 0);
         self->field_0x24 = 0;
         self->field_0x23 = 1;
     }
@@ -1647,14 +1630,12 @@ void ArtsTableCursor_refresh(SArts327B0* self) {
     SArtsB88Block tmp;
     tmp = lbl_eu_8050AC4C;
     nw4r::lyt::Pane* pane =
-        (nw4r::lyt::Pane*)((SArts3CObj*)self->field_0x00->field_0x10)
-            ->v13((void*)tmp.w[self->field_0x20], 1);
+        self->field_0x00->GetRootPane()->FindPaneByName(tmp.w[self->field_0x20], 1);
     AccumPaneWorldPos(&pos, pane);
-    pane = (nw4r::lyt::Pane*)((SArts3CObj*)self->field_0x00->field_0x10)
-               ->v13((void*)(lbl_eu_8050AC70 + 0xA6), 1);
+    pane = self->field_0x00->GetRootPane()->FindPaneByName(lbl_eu_8050AC70 + 0xA6, 1);
     pos.x *= pane->GetScale().x;
-    CBaseCur::SetPaneTranslate((nw4r::lyt::Pane*)self->field_0x08->field_0x10, &pos);
-    CBaseCur::SetPaneTranslate((nw4r::lyt::Pane*)self->field_0x14->field_0x10, &pos);
+    CBaseCur::SetPaneTranslate(self->field_0x08->GetRootPane(), &pos);
+    CBaseCur::SetPaneTranslate(self->field_0x14->GetRootPane(), &pos);
 }
 
 // Arts-list 5-row refresh (artsRenderRow). The /100 stays a literal divw
@@ -1675,7 +1656,7 @@ void artsRenderRow(SArts327B0* selfRaw) {
 
     for (int i = 0; i < 5; i++) {
         sprintf(buf, base + 0x24b, i + 9);
-        nw4r::lyt::Pane* pane = ((SArts308B0Layout*)self->field_0x00)->field_0x10->v13(buf, 1);
+        nw4r::lyt::Pane* pane = self->field_0x00->GetRootPane()->FindPaneByName(buf, 1);
         if ((s8)self->field_0x21 + i >= (int)self->field_0x12C) {
             // Row past the end of the table: hide its label pane entirely.
             setPaneVisible(pane, 0);
@@ -1685,24 +1666,24 @@ void artsRenderRow(SArts327B0* selfRaw) {
         SArts32C78Row* row = &self->mRows[(s8)self->field_0x21 + i];
 
         char* name = MakeTplNameSysFile(row->field_0x04);
-        void* res = self->field_0x04->vfind(0x74696D67, name, 0);
+        void* res = self->field_0x04->GetResource(0x74696D67, name, 0);
         if (res != NULL) {
             sprintf(buf, base + 0x257, i + 9);
-            PaneSetTexPaletteByName((nw4r::lyt::Layout*)self->field_0x00, (const char*)buf, (TPLPalette*)res);
+            PaneSetTexPaletteByName(self->field_0x00, (const char*)buf, (TPLPalette*)res);
         }
         char* name2 = MakeTplNameSysFile(row->field_0x06);
-        void* res2 = self->field_0x04->vfind(0x74696D67, name2, 0);
+        void* res2 = self->field_0x04->GetResource(0x74696D67, name2, 0);
         if (res2 != NULL) {
             sprintf(buf, base + 0x264, i + 9);
-            PaneSetTexPaletteByName((nw4r::lyt::Layout*)self->field_0x00, (const char*)buf, (TPLPalette*)res2);
+            PaneSetTexPaletteByName(self->field_0x00, (const char*)buf, (TPLPalette*)res2);
         }
 
         sprintf(buf, base + 0x271, i + 9);
         LayoutSetTextBoxFmtValue(
-            (nw4r::lyt::Layout*)self->field_0x00, buf, row->field_0x0C, 0);
+            self->field_0x00, buf, row->field_0x0C, 0);
 
         sprintf(buf, base + 0x27e, i + 9);
-        nw4r::lyt::Pane* pane2 = ((SArts308B0Layout*)self->field_0x00)->field_0x10->v13(buf, 1);
+        nw4r::lyt::Pane* pane2 = self->field_0x00->GetRootPane()->FindPaneByName(buf, 1);
         if (pane2 != NULL) {
             setPaneVisible(pane2, 0);
         }
@@ -1710,7 +1691,7 @@ void artsRenderRow(SArts327B0* selfRaw) {
         // Find which of the 8 slots currently holds this row's art; when
         // found, re-show the slot pane fetched above.
         cf::CArtsSet* recv =
-            ((SArtsManagerRoot*)CtrlObjectParam_GetCharEntry(self->field_0x26))->mObj17C.v157();
+            ((SArtsManagerRoot*)CtrlObjectParam_GetCharEntry(self->field_0x26))->mObj17C.CActorParam_getArtsSet();
         for (int j = 0; j < 8; j++) {
             int flag = (sArtsDemoModeFlag[0] != 0 || self->field_0x26 != 1);
             int sel = (flag == 0);
@@ -1735,23 +1716,23 @@ void artsRenderRow(SArts327B0* selfRaw) {
             }
             sprintf(buf, base + 0x28a, i + 9);
             setLayoutTextBoxNumber(
-                (nw4r::lyt::Layout*)self->field_0x00, buf, pct);
+                self->field_0x00, buf, pct);
             char* txt = BdatTouchStringCell(
                 base + 0x50, base + 0x5b, 0x18);
             sprintf(buf, base + 0x295, i + 9);
             LayoutSetTextBoxFmtValue(
-                (nw4r::lyt::Layout*)self->field_0x00, buf, txt, 0);
+                self->field_0x00, buf, txt, 0);
         } else {
             sprintf(buf, base + 0x28a, i + 9);
             char* big = BdatTouchStringCell(
                 base + 0x50, base + 0x5b, 0x1e);
             LayoutSetTextBoxFmtValue(
-                (nw4r::lyt::Layout*)self->field_0x00, buf, big, 0);
+                self->field_0x00, buf, big, 0);
             char* mid = BdatTouchStringCell(
                 base + 0x50, base + 0x5b, 0x18);
             sprintf(buf, base + 0x295, i + 9);
             LayoutSetTextBoxFmtValue(
-                (nw4r::lyt::Layout*)self->field_0x00, buf, mid, 0);
+                self->field_0x00, buf, mid, 0);
         }
 
         // Position pass: read y from the first pane, derive x from the row
@@ -1759,16 +1740,14 @@ void artsRenderRow(SArts327B0* selfRaw) {
         // the flag-selected offsets to a third.
         sprintf(buf, base + 0x2a0, i + 9);
         SArts32C78Pane* p3 =
-            (SArts32C78Pane*)(((SArts308B0Layout*)self->field_0x00)
-                                  ->field_0x10->v13(buf, 1));
+            (SArts32C78Pane*)(self->field_0x00->GetRootPane()->FindPaneByName(buf, 1));
         pos[1] = p3->xy[1];
         pos[0] = (float)(
             (double)(row->field_0x02 - 1) * lbl_eu_8066865C + lbl_eu_8066865C);
         copyVEC2(p3->xy, pos);
         sprintf(buf, base + 0x2ab, i + 9);
         SArts32C78Pane* p4 =
-            (SArts32C78Pane*)(((SArts308B0Layout*)self->field_0x00)
-                                  ->field_0x10->v13(buf, 1));
+            (SArts32C78Pane*)(self->field_0x00->GetRootPane()->FindPaneByName(buf, 1));
         copyVEC2(p4->xy, pos);
         pos[0] = lbl_eu_80668660;
         if (row->field_0x08 != 0) {
@@ -1778,8 +1757,7 @@ void artsRenderRow(SArts327B0* selfRaw) {
             pos[0] = lbl_eu_80668668;
         }
         SArts32C78Pane* p5 =
-            (SArts32C78Pane*)(((SArts308B0Layout*)self->field_0x00)
-                                  ->field_0x10->v13(buf, 1));
+            (SArts32C78Pane*)(self->field_0x00->GetRootPane()->FindPaneByName(buf, 1));
         copyVEC2(p5->xy, pos);
     }
 }
@@ -1894,7 +1872,7 @@ void CArtsList_startLoad(CArtsList* self) {
         (u32)handle, lbl_eu_8050AC70 + 0x2ba, self, 0, 0);
     self->mScrollBar.loadLayoutArc();
     CArtsInfo_LoadFiles(&self->mSubObj74);
-    ((SArtsWinE8*)&self->mSysWinE8)->v32();
+    self->mSysWinE8.loadSystemArc();
 }
 
 void artsStepState(CArtsList* self) {
@@ -1906,7 +1884,7 @@ void artsStepState(CArtsList* self) {
             case 5: CMenuArtsSet_finishCloseAnim((SArts3506C*)self); break;
             case 6: CMenuArtsSet_returnFromInfo(self); break;
         }
-        self->field_0x1C->v14(0);
+        self->field_0x1C->Animate(0);
         self->mScrollBar.UpdateDispatch();
         CArtsInfo_UpdateAnims(&self->mSubObj74);
         reinterpret_cast<CSysWin*>(&self->mSysWinE8)->dispatchPhase();
@@ -1925,7 +1903,7 @@ void artsStepState(CArtsList* self) {
 void CMenuArtsSet_draw(CArtsList* self, nw4r::lyt::DrawInfo* info) {
     if (self->field_0x28 == 0) return;
     if (self->field_0x2C == 0) return;
-    drawLayout((nw4r::lyt::Layout*)self->field_0x1C, info, 0, 1);
+    drawLayout(self->field_0x1C, info, 0, 1);
     self->mScrollBar.draw(info);
     u8 v = 0;
     if (reinterpret_cast<CSysWin*>(&self->mSysWinE8)->isOpened() == 0) {
@@ -1947,8 +1925,8 @@ void CMenuArtsSet_draw(CArtsList* self, nw4r::lyt::DrawInfo* info) {
 }
 
 // Teardown: release the file handle, reset the ready flag, drop the three
-// sub-objects, release the field_0x1C pane pair (nested null guards reproduce
-// retail's double beq on one CR0 test - same D2-inline artifact as COption),
+// sub-objects, delete the field_0x1C layout (delete's null test plus the
+// outer guard give retail's double beq on one CR0 test, as in COption),
 // release the arc accessor, and clean up the mem region / scroll bar /
 // info / syswin sub-objects.
 void CMenuArtsSet_teardown(CArtsList* self) {
@@ -1958,9 +1936,7 @@ void CMenuArtsSet_teardown(CArtsList* self) {
     ArtsLayoutPair_releaseSlots((SArts3066C*)&self->mSubObj148);
     ArtsTableLayout_release((SArts3066C*)(SArts322BC*)&self->mSubObj174);
     if (self->field_0x1C != 0) {
-        if (self->field_0x1C != 0) {
-            self->field_0x1C->v0(1);
-        }
+        delete self->field_0x1C;
         self->field_0x1C = 0;
     }
     releaseArcResourceAccessor(self->field_0x18);
@@ -2042,8 +2018,8 @@ void CMenuArtsSet_cursorUp(CArtsList* self) {
     }
     if (CArtsInfo_IsStateGE6(&self->mSubObj74) != 0) return;
     if (self->mSubObj148.field_0x27 != 0) {
-        if (isPaneVisible((nw4r::lyt::Pane*)((SArts313E0*)&self->mSubObj148)
-                              ->field_0x08->field_0x10) != 0) {
+        if (isPaneVisible(((SArts313E0*)&self->mSubObj148)
+                              ->field_0x08->GetRootPane()) != 0) {
             ArtsSubCursor_setVisible((SArtsSub8022FA58*)&self->mSubObj148, 0);
             artsCursorFix((SArts322BC*)&self->mSubObj174);
             self->mSubObj174.field_0x22 = 1;
@@ -2095,8 +2071,8 @@ void CMenuArtsSet_cursorDown(CArtsList* self) {
     }
     if (CArtsInfo_IsStateGE6(&self->mSubObj74) != 0) return;
     if (self->mSubObj148.field_0x27 != 0) {
-        if (isPaneVisible((nw4r::lyt::Pane*)((SArts313E0*)&self->mSubObj148)
-                              ->field_0x08->field_0x10) != 0) {
+        if (isPaneVisible(((SArts313E0*)&self->mSubObj148)
+                              ->field_0x08->GetRootPane()) != 0) {
             ArtsSubCursor_setVisible((SArtsSub8022FA58*)&self->mSubObj148, 0);
             ArtsTable_resetCursor((SArts327B0*)(SArts322BC*)&self->mSubObj174);
             self->mSubObj174.field_0x22 = 1;
@@ -2142,7 +2118,7 @@ void CMenuArtsSet_slotCursorUp(CArtsList* self) {
     if (self->mSubObj148.field_0x23 == 0) return;
     if (reinterpret_cast<CSysWin*>(&self->mSysWinE8)->isOpened() != 0) return;
     if (self->mSubObj148.field_0x27 != 0) {
-        if (isPaneVisible((nw4r::lyt::Pane*)((SArts080C*)self->mSubObj148.field_0x08)->field_0x10) != 0) {
+        if (isPaneVisible(((nw4r::lyt::Layout*)self->mSubObj148.field_0x08)->GetRootPane()) != 0) {
             ArtsSlotCursor_moveUp((SArtsSub8022FA58*)&self->mSubObj148, self->mSubObj148.field_0x27);
             CMenuArtsSet_refreshArtsInfo(self);
             goto L_Sound;
@@ -2169,7 +2145,7 @@ void CMenuArtsSet_slotCursorDown(CArtsList* self) {
     if (self->mSubObj148.field_0x23 == 0) return;
     if (reinterpret_cast<CSysWin*>(&self->mSysWinE8)->isOpened() != 0) return;
     if (self->mSubObj148.field_0x27 != 0) {
-        if (isPaneVisible((nw4r::lyt::Pane*)((SArts080C*)self->mSubObj148.field_0x08)->field_0x10) != 0) {
+        if (isPaneVisible(((nw4r::lyt::Layout*)self->mSubObj148.field_0x08)->GetRootPane()) != 0) {
             ArtsSlotCursor_moveDown((SArtsSub8022FA58*)&self->mSubObj148, self->mSubObj148.field_0x27);
             CMenuArtsSet_refreshArtsInfo(self);
             goto L_Sound;
@@ -2307,8 +2283,8 @@ void artsDriveMenu(CArtsList* self) {
         u32 cur = ArtsTable_getSelectedId((SArts322BC*)&self->mSubObj174);
         if (cur == (u8)artsReadSelId((SArtsSub8022FA58*)&self->mSubObj148) &&
             isPaneVisible(
-                (nw4r::lyt::Pane*)((SArts313E0*)&self->mSubObj148)
-                    ->field_0x14->field_0x10) == 0) {
+                ((SArts313E0*)&self->mSubObj148)
+                    ->field_0x14->GetRootPane()) == 0) {
             matched = 1;
         }
         if (matched == 0) {
@@ -2556,8 +2532,8 @@ void CMenuArtsSet_confirmSelect(CArtsList* self) {
             cur = ArtsTable_getSelectedId((SArts322BC*)&self->mSubObj174);
             u8 r = artsReadSelId((SArtsSub8022FA58*)&self->mSubObj148);
             if (r == cur) {
-                if (isPaneVisible((nw4r::lyt::Pane*)((SArts313E0*)&self->mSubObj148)
-                                      ->field_0x14->field_0x10) == 0) {
+                if (isPaneVisible(((SArts313E0*)&self->mSubObj148)
+                                      ->field_0x14->GetRootPane()) == 0) {
                     matched = 1;
                 }
             }
@@ -2680,8 +2656,8 @@ u32 CMenuArtsSet_getHelpMode(CArtsList* self) {
 // 3-float init vector, then kick the scrollbar tick.
 void CMenuArtsSet_completeLayoutIn(CArtsList* self) {
     if (advanceAnimTransform(self->field_0x20, 1.0f) == 0) return;
-    self->field_0x1C->v11(self->field_0x20, 0);
-    self->field_0x1C->v11(self->field_0x24, 1);
+    self->field_0x1C->SetAnimationEnable(self->field_0x20, 0);
+    self->field_0x1C->SetAnimationEnable(self->field_0x24, 1);
     self->field_0x2C = 2;
     u8 v = ArtsCharList_getId((SArtsSub8022FA58*)&self->mSubObj124, self->mSubObj124.field_0x14);
     artsFillTable((SArts322BC*)&self->mSubObj174, v);
@@ -2708,8 +2684,8 @@ void CMenuArtsSet_enterInteract(CArtsList* self) {
 void CMenuArtsSet_completeLayoutOut(CArtsList* self) {
     float duration = 1.0f;
     if (AnimRewindFrame(self->field_0x24, duration) != 0) {
-        self->field_0x1C->v11(self->field_0x24, 0);
-        self->field_0x1C->v11(self->field_0x20, 1);
+        self->field_0x1C->SetAnimationEnable(self->field_0x24, 0);
+        self->field_0x1C->SetAnimationEnable(self->field_0x20, 1);
         self->field_0x2C = 5;
         ArtsSubCursor_setVisible((SArtsSub8022FA58*)&self->mSubObj148, 0);
         self->mScrollBar.requestScrollOut();
@@ -2798,47 +2774,46 @@ bool CArtsList::OnFileEvent(CEventFile* pEventFile) {
     field_0x18 = CLibLayout::createArcResourceAccessor();
     field_0x18->Attach(fileData,
                        lbl_eu_8050AC70 + 0x2D9);
-    buildLayout((nw4r::lyt::Layout**)&field_0x1C, field_0x18,
+    buildLayout(&field_0x1C, field_0x18,
                   lbl_eu_8050AC70 + 0x2DD);
-    bindLayoutAnimTransform((nw4r::lyt::Layout*)field_0x1C, &field_0x20, field_0x18,
+    bindLayoutAnimTransform(field_0x1C, &field_0x20, field_0x18,
                   lbl_eu_8050AC70 + 0x2F7);
-    bindLayoutAnimTransform((nw4r::lyt::Layout*)field_0x1C, &field_0x24, field_0x18,
+    bindLayoutAnimTransform(field_0x1C, &field_0x24, field_0x18,
                   lbl_eu_8050AC70 + 0x314);
-    SArts3CObj* pane = field_0x1C->field_0x10;
-    u32 fontHandle = ((SDevFontV*)CDeviceFont::getFontInfo(
-                          1, (nw4r::lyt::Layout*)field_0x1C))
-                         ->v7();
-    ApplyFontToTxtPanes((nw4r::lyt::Pane*)pane, (const nw4r::ut::Font*)fontHandle);
+    nw4r::lyt::Pane* pane = field_0x1C->GetRootPane();
+    nw4r::ut::Font* font =
+        static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, field_0x1C))->getFont();
+    ApplyFontToTxtPanes(pane, font);
     void* text = CUICfManager_getPackedFont9C();
     if (text != 0) {
-        setLayoutTextBoxFont((nw4r::lyt::Layout*)field_0x1C,
+        setLayoutTextBoxFont(field_0x1C,
                                                 lbl_eu_8050AC70 + 0x6F, (u32)text);
-        setLayoutTextBoxFont((nw4r::lyt::Layout*)field_0x1C,
+        setLayoutTextBoxFont(field_0x1C,
                                                 lbl_eu_8050AC70 + 0x336, (u32)text);
-        setLayoutTextBoxFont((nw4r::lyt::Layout*)field_0x1C,
+        setLayoutTextBoxFont(field_0x1C,
                                                 lbl_eu_8050AC70 + 0x33F, (u32)text);
-        setLayoutTextBoxFont((nw4r::lyt::Layout*)field_0x1C,
+        setLayoutTextBoxFont(field_0x1C,
                                                 lbl_eu_8050AC70 + 0x348, (u32)text);
-        setLayoutTextBoxFont((nw4r::lyt::Layout*)field_0x1C,
+        setLayoutTextBoxFont(field_0x1C,
                                                 lbl_eu_8050AC70 + 0x351, (u32)text);
-        setLayoutTextBoxFont((nw4r::lyt::Layout*)field_0x1C,
+        setLayoutTextBoxFont(field_0x1C,
                                                 lbl_eu_8050AC70 + 0x35A, (u32)text);
-        setLayoutTextBoxFont((nw4r::lyt::Layout*)field_0x1C,
+        setLayoutTextBoxFont(field_0x1C,
                                                 lbl_eu_8050AC70 + 0x100, (u32)text);
-        setLayoutTextBoxFont((nw4r::lyt::Layout*)field_0x1C,
+        setLayoutTextBoxFont(field_0x1C,
                                                 lbl_eu_8050AC70 + 0x363, (u32)text);
-        setLayoutTextBoxFont((nw4r::lyt::Layout*)field_0x1C,
+        setLayoutTextBoxFont(field_0x1C,
                                                 lbl_eu_8050AC70 + 0x36C, (u32)text);
-        setLayoutTextBoxFont((nw4r::lyt::Layout*)field_0x1C,
+        setLayoutTextBoxFont(field_0x1C,
                                                 lbl_eu_8050AC70 + 0x375, (u32)text);
-        setLayoutTextBoxFont((nw4r::lyt::Layout*)field_0x1C,
+        setLayoutTextBoxFont(field_0x1C,
                                                 lbl_eu_8050AC70 + 0x37E, (u32)text);
-        setLayoutTextBoxFont((nw4r::lyt::Layout*)field_0x1C,
+        setLayoutTextBoxFont(field_0x1C,
                                                 lbl_eu_8050AC70 + 0x387, (u32)text);
     }
-    field_0x1C->v11(field_0x24, 0);
-    field_0x1C->v11(field_0x20, 1);
-    field_0x1C->v14(0);
+    field_0x1C->SetAnimationEnable(field_0x24, 0);
+    field_0x1C->SetAnimationEnable(field_0x20, 1);
+    field_0x1C->Animate(0);
     mSubObj124 = SArtsSub8022FA58Short((u32)field_0x1C, (u32)field_0x18);
     artsRebuildUI((SArtsSub8022FA58*)&mSubObj124);
     mSubObj148 = SArts3042C((u32)field_0x1C, (u32)field_0x18);

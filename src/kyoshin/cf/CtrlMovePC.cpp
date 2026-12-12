@@ -1,6 +1,6 @@
 // Translation unit for kyoshin/cf/CtrlMovePC
 //
-// CCtrlMovePC - player-character movement controller. A state machine driven
+// CtrlMovePC - player-character movement controller. A state machine driven
 // by a pointer-to-member-function (ptmf) at +0x108, dispatched each tick.
 // Reconstructed from retail assembly (build/us/asm/kyoshin/cf/CtrlMovePC.s).
 //
@@ -36,9 +36,9 @@ void CfObjectMove_setMoveSpeedGated(void* a, f32 b);
 #include <monolib/math/CVec3.hpp>
 namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 
-using cf::CCtrlMovePC;
+using cf::CtrlMovePC;
 
-typedef int (CCtrlMovePC::*MoveFn)();
+typedef int (CtrlMovePC::*MoveFn)();
 struct MoveFnTable {
     MoveFn mEntries[36];
 };
@@ -46,11 +46,11 @@ struct MoveFnTable {
 // ---- external runtime / engine symbols (exact retail names) ----
 extern "C" {
 
-// CCtrlMoveBase helpers.
-void moveBaseUnlink(CCtrlMovePC* self);
+// CtrlMoveBase helpers.
+void moveBaseUnlink(CtrlMovePC* self);
 
 // ptmf runtime.
-extern int (CCtrlMovePC::*const __ptmf_null)();
+extern int (CtrlMovePC::*const __ptmf_null)();
 long __ptmf_test(PTMF* ptmf);
 void __ptmf_scall(...);
 
@@ -65,20 +65,19 @@ void  releaseNode__17UnkClass_8047CD0CFv(void* unk, void* task); // UnkClass_804
 
 
 // Data labels (vtables / ptmf constants).
-extern const char lbl_eu_80532D58[];  // secondary vtable
-extern int (CCtrlMovePC::*const lbl_eu_80532B60)();
-extern int (CCtrlMovePC::*const lbl_eu_80532B78)();
-extern int (CCtrlMovePC::*const lbl_eu_80532B84)();
-extern int (CCtrlMovePC::*const lbl_eu_80532C14)();
-extern int (CCtrlMovePC::*const lbl_eu_80532C20)();
-extern int (CCtrlMovePC::*const lbl_eu_80532C98)();
-extern int (CCtrlMovePC::*const lbl_eu_80532D28)();
-extern int (CCtrlMovePC::*const lbl_eu_80532D34)();
-extern int (CCtrlMovePC::*const lbl_eu_80532D40)();
-extern int (CCtrlMovePC::*const lbl_eu_80532D4C)();
+extern int (CtrlMovePC::*const lbl_eu_80532B60)();
+extern int (CtrlMovePC::*const lbl_eu_80532B78)();
+extern int (CtrlMovePC::*const lbl_eu_80532B84)();
+extern int (CtrlMovePC::*const lbl_eu_80532C14)();
+extern int (CtrlMovePC::*const lbl_eu_80532C20)();
+extern int (CtrlMovePC::*const lbl_eu_80532C98)();
+extern int (CtrlMovePC::*const lbl_eu_80532D28)();
+extern int (CtrlMovePC::*const lbl_eu_80532D34)();
+extern int (CtrlMovePC::*const lbl_eu_80532D40)();
+extern int (CtrlMovePC::*const lbl_eu_80532D4C)();
 
-extern int (CCtrlMovePC::*const lbl_eu_80532CC8)();
-extern int (CCtrlMovePC::*const lbl_eu_80532CD4)();
+extern int (CtrlMovePC::*const lbl_eu_80532CC8)();
+extern int (CtrlMovePC::*const lbl_eu_80532CD4)();
 
 // Kept label spellings in fully matched functions: turning these frozen
 // constant-pool references into literals gives anonymous reloc targets there.
@@ -89,10 +88,9 @@ extern const f32 lbl_eu_80667C40;    // 36.0f
 }
 
 // ============================================================================
-// CCtrlMovePC::CCtrlMovePC - constructor
+// CtrlMovePC::CtrlMovePC - constructor
 // ============================================================================
-CCtrlMovePC::CCtrlMovePC(void* owner, void* obj) : CCtrlMoveBase(owner) {
-    setVtable(lbl_eu_80532D58);
+CtrlMovePC::CtrlMovePC(void* owner, void* obj) : CtrlMoveBase(owner) {
 
     mStateFunc = __ptmf_null;
     maskMoveBaseFlags((void*)this);
@@ -140,7 +138,7 @@ CCtrlMovePC::CCtrlMovePC(void* owner, void* obj) : CCtrlMoveBase(owner) {
 
 // movePcReleaseTaskReset - release active task, reset base (0x60 bytes)
 // ============================================================================
-extern "C" void movePcReleaseTaskReset(CCtrlMovePC* self) {
+extern "C" void movePcReleaseTaskReset(CtrlMovePC* self) {
     if (self->mTask != 0) {
         void* gm = cf::CfGameManager::getGameSubManager();
         if (gm != 0) {
@@ -157,7 +155,7 @@ extern "C" void movePcReleaseTaskReset(CCtrlMovePC* self) {
 // ============================================================================
 // movePcTickCounterWrap - tick counter; on wrap set data flag + transition (0x5C)
 // ============================================================================
-extern "C" int movePcTickCounterWrap(CCtrlMovePC* self) {
+extern "C" int movePcTickCounterWrap(CtrlMovePC* self) {
     s16 v = self->mArr124[1];          // 0x126
     self->mArr124[1] = (s16)(v + 1);
     if (v >= 8) {
@@ -173,7 +171,7 @@ extern "C" int movePcTickCounterWrap(CCtrlMovePC* self) {
 // ============================================================================
 // movePcFlagTransitionReset - flag-driven state transition + counter reset (0xB0)
 // ============================================================================
-extern "C" int movePcFlagTransitionReset(CCtrlMovePC* self) {
+extern "C" int movePcFlagTransitionReset(CtrlMovePC* self) {
     u32 f = self->mFlags4C;
     if ((f & 0x00200000u) == 0) {      // rlwinm. bit 10
         self->mStateFunc = lbl_eu_80532D34;
@@ -198,7 +196,7 @@ extern "C" int movePcFlagTransitionReset(CCtrlMovePC* self) {
 // ============================================================================
 // movePcFacingSinCosUpdate - facing sin/cos update or ptmf transition (0xC4)
 // ============================================================================
-extern "C" int movePcFacingSinCosUpdate(CCtrlMovePC* self) {
+extern "C" int movePcFacingSinCosUpdate(CtrlMovePC* self) {
     if (self->mFlags4C & 0x00040000u) {        // rlwinm. bit 13
         self->mVec90.y = lbl_eu_80667B60;      // 0x94 = 0.0
         cf::CfObjectActor* w = (cf::CfObjectActor*)self->mObject;
@@ -206,7 +204,7 @@ extern "C" int movePcFacingSinCosUpdate(CCtrlMovePC* self) {
         self->mVec90.x = nw4r::math::SinFIdx(lbl_eu_80667B9C * s);
         f32 c = ((cf::CfObjectActor*)self->mObject)->CfObject_getMoveHeadAngle();
         self->mVec90.z = nw4r::math::CosFIdx(lbl_eu_80667B9C * c);
-        setMoveFacing((cf::CCtrlMoveBase*)self, (const ml::CVec3*)&self->mVec90, lbl_eu_80667B68);
+        setMoveFacing((cf::CtrlMoveBase*)self, (const ml::CVec3*)&self->mVec90, lbl_eu_80667B68);
     } else {
         self->mStateFunc = lbl_eu_80532C98;
         self->mpDataPtr->field_0x14 = lbl_eu_80667B60;
@@ -217,7 +215,7 @@ extern "C" int movePcFacingSinCosUpdate(CCtrlMovePC* self) {
 // ============================================================================
 // movePcCounterFacingUpdate
 // ============================================================================
-extern "C" int movePcCounterFacingUpdate(CCtrlMovePC* self) {
+extern "C" int movePcCounterFacingUpdate(CtrlMovePC* self) {
     s16 old = self->mArr124[15];               // 0x142
     self->mArr124[15] = (s16)(old + 1);
     if (old < 30) {
@@ -229,7 +227,7 @@ extern "C" int movePcCounterFacingUpdate(CCtrlMovePC* self) {
             self->mVec90.x = nw4r::math::SinFIdx(lbl_eu_80667B9C * a);
             f32 b = ((cf::CfObjectActor*)self->mObject)->CfObject_getMoveHeadAngle();
             self->mVec90.z = nw4r::math::CosFIdx(lbl_eu_80667B9C * b);
-            setMoveFacing((cf::CCtrlMoveBase*)self, (const ml::CVec3*)&self->mVec90, lbl_eu_80667B68);
+            setMoveFacing((cf::CtrlMoveBase*)self, (const ml::CVec3*)&self->mVec90, lbl_eu_80667B68);
             return 0;
         }
     }
@@ -249,7 +247,7 @@ struct CfWrapMoveAnchor {
 // movePcTopTickDispatch - top-level tick: query object, gate on battle state, run the
 // state-machine dispatch loop (0xAC).
 // ============================================================================
-extern "C" void movePcTopTickDispatch(CCtrlMovePC* self) {
+extern "C" void movePcTopTickDispatch(CtrlMovePC* self) {
     cf::CfObject* emb = (cf::CfObject*)&((CfWrapMoveAnchor*)self->mObject)->moveObj;
     f32 v = emb->CfObject_getMoveSpeedRate();
     if (0.0f == v) {
@@ -275,7 +273,7 @@ extern "C" void movePcTopTickDispatch(CCtrlMovePC* self) {
 }
 
 // Zero the 18-short array at 0x124..0x146 (retail emits 18 explicit sth).
-static inline void zeroArr(CCtrlMovePC* s) {
+static inline void zeroArr(CtrlMovePC* s) {
     s->mArr124[17]=0; s->mArr124[16]=0; s->mArr124[15]=0; s->mArr124[14]=0;
     s->mArr124[13]=0; s->mArr124[12]=0; s->mArr124[11]=0; s->mArr124[10]=0;
     s->mArr124[9]=0;  s->mArr124[8]=0;  s->mArr124[7]=0;  s->mArr124[6]=0;
@@ -284,7 +282,7 @@ static inline void zeroArr(CCtrlMovePC* s) {
 }
 
 // Release mTask through the game manager (shared by reset paths).
-static inline void releaseTask(CCtrlMovePC* s) {
+static inline void releaseTask(CtrlMovePC* s) {
     void* gm = cf::CfGameManager::getGameSubManager();
     if (gm != 0) {
         void* p = (char*)gm + 0x2f2c;
@@ -299,7 +297,7 @@ static inline void releaseTask(CCtrlMovePC* s) {
 // movePcCondFullReset - conditional full reset + task release (0x198)
 // ============================================================================
 void movePcCondFullReset(void* selfv, int flag) {
-    CCtrlMovePC* self = (CCtrlMovePC*)selfv;
+    CtrlMovePC* self = (CtrlMovePC*)selfv;
     if (flag != 0) {
         maskMoveBaseFlags((void*)self);
         self->mStateFunc = lbl_eu_80532B78;
@@ -327,7 +325,7 @@ void movePcCondFullReset(void* selfv, int flag) {
 // ============================================================================
 // movePcResetAndSetPos - reset (gated on flag bit) then set position (0x1B0)
 // ============================================================================
-extern "C" void movePcResetAndSetPos(CCtrlMovePC* self, const Vec* pos) {
+extern "C" void movePcResetAndSetPos(CtrlMovePC* self, const Vec* pos) {
     if (self->mFlags4C & 0x00800000u) {        // rlwinm. bit 8
         maskMoveBaseFlags((void*)self);
         self->mStateFunc = lbl_eu_80532B84;
@@ -361,7 +359,7 @@ extern "C" void movePcResetAndSetPos(CCtrlMovePC* self, const Vec* pos) {
 // the move-sub flag word, the battle-mode bail-out, the follow-anchor book-
 // keeping and finally the party-spot planning + move-task commit.
 // ============================================================================
-void func_8019A9C4(cf::CCtrlMovePC* self) {
+void func_8019A9C4(cf::CtrlMovePC* self) {
     cf::CfObjectMove* p0 = cf::CfGameManager::getPlayer(0);
     self->mPlayer = (p0 != 0) ? (char*)p0 - 0x3e9c : 0;
     if ((self->mFlags4C & 0x100u) != 0) {
@@ -655,7 +653,7 @@ void func_8019A9C4(cf::CCtrlMovePC* self) {
 // Common tail drives the move task contact handling (wall slide) or the
 // steering helper moveBaseUpdate.
 // ============================================================================
-int movePcUpdateWalk(cf::CCtrlMovePC* self) {
+int movePcUpdateWalk(cf::CtrlMovePC* self) {
     typedef int (*Probe2Fn)(void*, void*);
     ml::CVec3* goalPtr = &self->mVec54;   // r24 alias: vec fed to the tail helpers
     cf::CfObjWrap* plW = (cf::CfObjWrap*)self->mPlayer;
@@ -675,7 +673,7 @@ int movePcUpdateWalk(cf::CCtrlMovePC* self) {
             ml::CVec3 dir = self->mVec90 * 2.0f;
             ml::CVec3 sum = tgt + dir;
             if (ColiWalkSegment(sEneColiProbe, (char*)self->mObject + 0x44a8,
-                              &tgt, &sum, 0, 0, sEneColiProbeBuffer) == 0) {
+                              &tgt, &sum, 0, 0, &sEneColiProbeBuffer) == 0) {
                 self->mArr124[3] = 0;
             } else {
                 s16 cnt = self->mArr124[3];
@@ -767,7 +765,7 @@ int movePcUpdateWalk(cf::CCtrlMovePC* self) {
                 ml::CVec3 side = dir * sideScale;
                 ml::CVec3 dest = probe + side;
                 if (ColiWalkSegment(sEneColiProbe, (char*)self->mObject + 0x44a8,
-                                  &probe, &dest, 0, 0, sEneColiProbeBuffer) != 0) {
+                                  &probe, &dest, 0, 0, &sEneColiProbeBuffer) != 0) {
                     continue;
                 }
                 if (moveBaseRoute(self, &dest, 1) == 0) {
@@ -893,7 +891,7 @@ int movePcUpdateWalk(cf::CCtrlMovePC* self) {
 // manager's node pool and start it toward the goal. Finally advance to the
 // walk-update state.
 // ============================================================================
-int movePcEnterApproach(cf::CCtrlMovePC* self) {
+int movePcEnterApproach(cf::CtrlMovePC* self) {
     u32 f50 = self->mFlags50;
     self->mArr124[7] = 0;
     self->mFlags4C &= ~0x10000u;
@@ -958,8 +956,8 @@ int movePcEnterApproach(cf::CCtrlMovePC* self) {
 // toward movePcUpdateFollow) or runs the walk-speed selection, obstacle probe and
 // steering (setMoveFacing) logic below.
 // ============================================================================
-int movePcUpdateApproach(cf::CCtrlMovePC* self) {
-    typedef int (cf::CCtrlMovePC::*MoveFn)();
+int movePcUpdateApproach(cf::CtrlMovePC* self) {
+    typedef int (cf::CtrlMovePC::*MoveFn)();
 
     s16 cnt = self->mArr124[7];              // 0x132 tick counter
     self->mArr124[7] = (s16)(cnt + 1);
@@ -1200,7 +1198,7 @@ int movePcUpdateApproach(cf::CCtrlMovePC* self) {
                 spd = 0.0f;
             }
 
-            setMoveFacing((cf::CCtrlMoveBase*)self, (const ml::CVec3*)&self->mVec90, spd);
+            setMoveFacing((cf::CtrlMoveBase*)self, (const ml::CVec3*)&self->mVec90, spd);
             return 0;
         }
     } else {
@@ -1209,7 +1207,7 @@ int movePcUpdateApproach(cf::CCtrlMovePC* self) {
             f32 ang = movePcProbeGoalAngle(self);
             self->mVec90.x = nw4r::math::SinFIdx(40.7436637878418f * ang);
             self->mVec90.z = nw4r::math::CosFIdx(40.7436637878418f * ang);
-            setMoveFacing((cf::CCtrlMoveBase*)self, (const ml::CVec3*)&self->mVec90, 0.20000000298023224f);
+            setMoveFacing((cf::CtrlMoveBase*)self, (const ml::CVec3*)&self->mVec90, 0.20000000298023224f);
             return 0;
         }
         self->mArr124[4] = 0;
@@ -1233,8 +1231,8 @@ int movePcUpdateApproach(cf::CCtrlMovePC* self) {
 // transitions (mode gates + timers) and finally decide the camera-facing
 // side. Returns 1 when the actor is ready to move this tick.
 // ============================================================================
-int movePcUpdateTop(cf::CCtrlMovePC* self) {
-    typedef int (cf::CCtrlMovePC::*MoveFn)();
+int movePcUpdateTop(cf::CtrlMovePC* self) {
+    typedef int (cf::CtrlMovePC::*MoveFn)();
     const MoveFnTable* tbl = (const MoveFnTable*)&lbl_eu_80532B60;   // ptmf constant table
 
     if ((self->mFlags4C & 0x800000u) == 0) {
@@ -1709,7 +1707,7 @@ int movePcUpdateTop(cf::CCtrlMovePC* self) {
 // distance-gated state transitions and finally steers the facing direction
 // toward the movement vector (setMoveFacing).
 // ============================================================================
-int movePcSteerToGoal(cf::CCtrlMovePC* self) {
+int movePcSteerToGoal(cf::CtrlMovePC* self) {
     if ((self->mFlags50 & 0x2u) == 0) {
         self->mStateFunc = lbl_eu_80532CA4;
         self->mArr124[15] = 0;
@@ -1951,7 +1949,7 @@ int movePcSteerToGoal(cf::CCtrlMovePC* self) {
         }
         self->mVec90.x = right.x * inv2 + self->mVec90.x;
         self->mVec90.z = right.z * inv2 + self->mVec90.z;
-        setMoveFacing((cf::CCtrlMoveBase*)self, (const ml::CVec3*)&self->mVec90, spd);
+        setMoveFacing((cf::CtrlMoveBase*)self, (const ml::CVec3*)&self->mVec90, spd);
         return 0;
     }
 
@@ -1968,7 +1966,7 @@ int movePcSteerToGoal(cf::CCtrlMovePC* self) {
 // our personal space (within mDistFC of mPos), aim the goal at it, and run
 // the distance-gated flag transitions / steering helper.
 // ============================================================================
-int movePcUpdateFollow(cf::CCtrlMovePC* self) {
+int movePcUpdateFollow(cf::CtrlMovePC* self) {
     if ((self->mFlags4C & 0x1000u) && !(self->mFlags50 & 0x2u)) {
         ml::CVec3 goal = self->mVec78;
         f32 bestLen = self->mDistFC;
@@ -2019,7 +2017,7 @@ int movePcUpdateFollow(cf::CCtrlMovePC* self) {
                 ml::CVec3 out(delta);
                 if (moveBaseRoute(self, &out, 1) != 0) {
                     moveBaseChase(self, &self->mVec90, &out);
-                    setMoveFacing((cf::CCtrlMoveBase*)self, (const ml::CVec3*)&self->mVec90, 0.20000000298023224f);
+                    setMoveFacing((cf::CtrlMoveBase*)self, (const ml::CVec3*)&self->mVec90, 0.20000000298023224f);
                     return 0;
                 }
             } else if (bestLen < 2.200000047683716f) {
@@ -2044,7 +2042,7 @@ int movePcUpdateFollow(cf::CCtrlMovePC* self) {
 // leader (or in front), steer the candidate toward it, and commit the move
 // (0x9BC bytes). Returns 0 on every path.
 // ============================================================================
-int movePcUpdateReposition(cf::CCtrlMovePC* self) {
+int movePcUpdateReposition(cf::CtrlMovePC* self) {
     self->mFlags4C |= 0x8;
     self->mpDataPtr->field_0x14 = 0.0f;
 
@@ -2260,8 +2258,8 @@ int movePcUpdateReposition(cf::CCtrlMovePC* self) {
 // logic: turn toward the target, collision-check the goal, and lerp the
 // velocity toward the facing direction (moveBaseLerp).
 // ============================================================================
-void movePcTickState(cf::CCtrlMovePC* self) {
-    typedef int (cf::CCtrlMovePC::*MoveFn)();
+void movePcTickState(cf::CtrlMovePC* self) {
+    typedef int (cf::CtrlMovePC::*MoveFn)();
     const MoveFnTable* tbl = (const MoveFnTable*)&lbl_eu_80532B60;   // ptmf constant table
     int flag = 1;
     int blocked = 0;
@@ -2310,7 +2308,7 @@ void movePcTickState(cf::CCtrlMovePC* self) {
                                     *vp = scaled;
                                     moveBaseLerp(self, vp);
                                     self->mVec90 = *vp;
-                                    setMoveFacing((cf::CCtrlMoveBase*)self, (const ml::CVec3*)&self->mVec90, 1.0f);
+                                    setMoveFacing((cf::CtrlMoveBase*)self, (const ml::CVec3*)&self->mVec90, 1.0f);
                                     flag = 0;
                                 }
                             }
@@ -2374,7 +2372,7 @@ void movePcTickState(cf::CCtrlMovePC* self) {
                 }
             }
             if (blocked != 0) {
-                setMoveFacing((cf::CCtrlMoveBase*)self, (const ml::CVec3*)&self->mVec90, 0.20000000298023224f);
+                setMoveFacing((cf::CtrlMoveBase*)self, (const ml::CVec3*)&self->mVec90, 0.20000000298023224f);
                 self->mArr124[13] = 0;
                 self->mFlags4C &= ~0x40u;
                 flag = 0;
@@ -2425,7 +2423,7 @@ void movePcTickState(cf::CCtrlMovePC* self) {
 // hit, return the surface normal converted to degrees (negated components
 // on the first pass). If no ray hits anything, return the facing angle.
 // ============================================================================
-f32 movePcProbeGoalAngle(cf::CCtrlMovePC* self) {
+f32 movePcProbeGoalAngle(cf::CtrlMovePC* self) {
     ml::CVec3 goal(self->mVec54.x, self->mVec54.y + 1.0f, self->mVec54.z);
     ml::CVec3 dir;
     ml::CVec3 n;
@@ -2467,7 +2465,7 @@ f32 movePcProbeGoalAngle(cf::CCtrlMovePC* self) {
 // low 3 bits = direction step, high bits = ring radius), raycasts each
 // candidate, and on a valid free ground spot commits it via moveBaseRoute.
 // ============================================================================
-void movePcUpdatePairFollow(cf::CCtrlMovePC* self) {
+void movePcUpdatePairFollow(cf::CtrlMovePC* self) {
     u32 f50 = self->mFlags50;
 
     if (f50 & 0x4000u) {

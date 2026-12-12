@@ -652,7 +652,7 @@ void* CtrlPc_FindSyncSource(cf::CtrlPc* self) {
 }
 
 // Retail 0x80099178 (CtrlPad_QueryMoveBase): with the gate set, clear the
-// caller's flag byte and aim the embedded CCtrlMovePC at the target;
+// caller's flag byte and aim the embedded CtrlMovePC at the target;
 // otherwise run its seek query.
 int cf::CtrlPc::computeAimVec(ml::CVec3* out, u8* outFlag, const ml::CVec3* src,
                               int flag, int gate) {
@@ -664,7 +664,7 @@ int cf::CtrlPc::computeAimVec(ml::CVec3* out, u8* outFlag, const ml::CVec3* src,
     return moveBaseSeekTo(&mMovePc, out, outFlag, src, flag);
 }
 
-// Move-base delegates on the embedded CCtrlMovePC (retail 0x800991C4..0x800991E0).
+// Move-base delegates on the embedded CtrlMovePC (retail 0x800991C4..0x800991E0).
 int cf::CtrlPc::aimAtTarget(ml::CVec3* out, const CVoicePos* pos) {
     return cachedMoveReq(&mMovePc, out, (void*)pos, 30.0f);
 }

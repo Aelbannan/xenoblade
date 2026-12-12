@@ -3,19 +3,28 @@
 #include <types.h>
 #include <revolution/MTX.h>
 #include "monolib/math/CVec3.hpp"
+#include "monolib/coli/CColiProc.hpp"
 
 namespace cf {
 
     class CfObject; // real owner of position slot at +0xAC (CfObject_getPosVector)
     struct CCtrlMoveData;
 
-    // CCtrlMoveBase layout: 0x48 bytes of data (field_0x00..field_0x46) then
-    // the vptr for its single virtual unk08 at +0x48. Retail secondary table
-    // lbl_eu_80527808 is the vtable for this class (RTTI,0,emptyMoveBaseHook).
-    // Using __declspec(novtable) and manual vptr store keeps the vptr at +0x48
-    // and makes this->unk08() dispatch via lwz 72(r31); lwz 8(r12) with
-    // primary this (or r3,r31) exactly like retail.
-    struct CCtrlMoveBaseFields {
+    // Collision callback for the enemy/PC wall-steer probes (retail RTTI
+    // "cf::CtrlEneAiCall"); one static instance, sEneColiProbeBuffer.
+    class CtrlEneAiCall : public CColiProc {
+    public:
+        virtual void Update();
+    };
+
+    // CtrlMoveBase layout: 0x48 bytes of data (field_0x00..field_0x46) then
+    // the vptr for its single virtual initMove at +0x48 (retail RTTI name
+    // "cf::CtrlMoveBase"; vtable {RTTI, 0, initMove}).
+
+    class CtrlMoveBase {
+    public:
+        CtrlMoveBase(void* dataPtr);
+
         ml::CVec3 field_0x00;    // 0x00
         ml::CVec3 mPosition;     // 0x0C
         ml::CVec3 mVelocity;     // 0x18
@@ -29,19 +38,11 @@ namespace cf {
         u8 mByte1;               // 0x44
         u8 mByte2;               // 0x45
         u8 field_0x46[2];        // 0x46
-    };
 
-    class __declspec(novtable) CCtrlMoveBase : public CCtrlMoveBaseFields {
-    public:
-        CCtrlMoveBase(void* dataPtr);
-        virtual void unk08(); // +0x08 in secondary vtable -> lbl_eu_80527808[2]
-
-    protected:
-        // novtable hierarchy: each ctor installs its retail vtable label in
-        // the vptr slot (+0x48) by hand.
-        void setVtable(const void* vtable) {
-            *(const void**)((u8*)this + 0x48) = vtable;
-        }
+        // Declared after the data so MWCC places the vptr at +0x48.
+        // Called once by moveBaseSyncVel after the first position sync.
+        // Empty in the base; CtrlMoveEne overrides it (battle-move setup).
+        virtual void initMove();
     };
 
     struct CCtrlMoveData {
@@ -53,10 +54,6 @@ namespace cf {
         CfObject* mPosObj;          // 0x28 real type is CfObject (vtable +0xAC is CfObject_getPosVector)
     };
 
-    // Interface dispatched through the secondary vtable pointer at
-    // CCtrlMoveBase+0x48 (retail label lbl_eu_80527808). Only slot 0x08 is
-    // ever called; modeled as raw function pointers so MWCC emits the direct
-    // lwz/lwz/mtctr/bctrl sequence.
     // Sub-object at CfGameManager's instance slot +0x2F2C: its first word
     // decides whether the per-object move instance is created lazily.
     struct CCtrlMoveMgr2F2C {
@@ -64,6 +61,8 @@ namespace cf {
     };
 
 } // namespace cf
+
+extern cf::CtrlEneAiCall sEneColiProbeBuffer;
 
 // ---------------------------------------------------------------------------
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
@@ -78,7 +77,6 @@ extern "C" int ScnRes_VertRayForward_E398(void* vec, int a, int b, int c, f32 d,
 extern "C" void ScnRes_CopyEntryHead(void* out, int a);
 extern "C" void ScnRes_CopyEntryMid(void* out, int a);
 
-extern "C" void* lbl_eu_80527808[];
 extern "C" int findWalkRoute__17UnkClass_8047D2ACFv(void* a, void* b, void* c,
                                                      f32 d, f32 e, f32 f, int g);
 extern "C" int solveWalkPair__17UnkClass_8047D2ACFv(void* a, void* b,
@@ -96,11 +94,11 @@ extern f32 lbl_eu_8066AF20;
 namespace ml { struct CVec3; }
 struct maskMoveChildFlags_obj;
 
-void moveBaseSyncVel(cf::CCtrlMoveBase* self);
+void moveBaseSyncVel(cf::CtrlMoveBase* self);
 void maskMoveBaseFlags(void* self);
-void setMoveFacing(cf::CCtrlMoveBase* self, const ml::CVec3* vec, f32 speed);
+void setMoveFacing(cf::CtrlMoveBase* self, const ml::CVec3* vec, f32 speed);
 void maskMoveChildFlags(maskMoveChildFlags_obj* self);
 void writeMoveSlotFloat(void* obj, f32 value);
-int moveBaseScnCmd(cf::CCtrlMoveBase* self);
-int moveBaseQuery(cf::CCtrlMoveBase* self, ml::CVec3* out);
-int moveBaseRoute(cf::CCtrlMoveBase* self, const ml::CVec3* src, int flag);
+int moveBaseScnCmd(cf::CtrlMoveBase* self);
+int moveBaseQuery(cf::CtrlMoveBase* self, ml::CVec3* out);
+int moveBaseRoute(cf::CtrlMoveBase* self, const ml::CVec3* src, int flag);

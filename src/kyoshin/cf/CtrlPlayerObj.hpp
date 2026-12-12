@@ -10,11 +10,11 @@
 #include "kyoshin/cf/voice/CCharVoice.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 
-namespace cf { class CCtrlMovePC; }
+namespace cf { class CtrlMovePC; }
 // Declared fully in CtrlMovePC.hpp (not includable here - conflicting views);
-// retail C-ABI names for the CCtrlMovePC tick helpers used by CtrlPc_UpdatePadState.
-extern "C" void movePcTopTickDispatch(cf::CCtrlMovePC* self);
-void func_8019A9C4(cf::CCtrlMovePC* self);
+// retail C-ABI names for the CtrlMovePC tick helpers used by CtrlPc_UpdatePadState.
+extern "C" void movePcTopTickDispatch(cf::CtrlMovePC* self);
+void func_8019A9C4(cf::CtrlMovePC* self);
 
 // ---------------------------------------------------------------------------
 // Small layout views shared by the pad-handler functions (defined before the
@@ -69,12 +69,12 @@ struct CfObj90E4 {
 };
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern "C" int moveBaseSway(cf::CCtrlMoveBase* self, ml::CVec3* out);
-extern "C" void aimMoveTarget(cf::CCtrlMoveBase* self, ml::CVec3* dst,
+extern "C" int moveBaseSway(cf::CtrlMoveBase* self, ml::CVec3* out);
+extern "C" void aimMoveTarget(cf::CtrlMoveBase* self, ml::CVec3* dst,
                               const ml::CVec3* src, int flag);
-extern "C" int moveBaseSeekTo(cf::CCtrlMoveBase* self, ml::CVec3* out, u8* outFlag,
+extern "C" int moveBaseSeekTo(cf::CtrlMoveBase* self, ml::CVec3* out, u8* outFlag,
                              const ml::CVec3* src, int flag);
-extern "C" int cachedMoveReq(cf::CCtrlMoveBase* self, ml::CVec3* out, void* arg, f32 val);
+extern "C" int cachedMoveReq(cf::CtrlMoveBase* self, ml::CVec3* out, void* arg, f32 val);
 // CfObjEnumList stack-holder helpers (retail C-ABI names).
 extern "C" void startEnumObjects(void* list, u32 type, u32 filter);
 extern "C" void* __ct__800FB044(void* list, f32 radius, void* pos, int arg);

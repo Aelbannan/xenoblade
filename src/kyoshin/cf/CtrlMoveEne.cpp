@@ -54,8 +54,7 @@ static void (cf::CtrlMoveEne::*sRateSelectors[])(u32* timer, f32* rate) = {
 // halfword / vector fields, seeds field_0x18A from mtRand(60), installs the
 // +0x12C dispatch hook, forwards the move sub-object's +0xCC result to
 // field_0x4C and raises the +0x800 flag.
-cf::CtrlMoveEne::CtrlMoveEne(cf::CtrlEnemy* owner) : CCtrlMoveBase(owner) {
-    setVtable(lbl_eu_805279FC);
+cf::CtrlMoveEne::CtrlMoveEne(cf::CtrlEnemy* owner) : CtrlMoveBase(owner) {
     mMoveHook = 0;
     field_0x17C = 0;
     field_0x180 = 0;
@@ -117,7 +116,7 @@ void cf::CtrlMoveEne::startStateMachine() {
 // reports a nonzero rate, the +0x12C hook is set, and CtrlMoveEne_CheckKeepMoving accepts.
 extern "C" void CtrlMoveEne_DispatchMoveHook(cf::CtrlMoveEne* self) {
     if (self->mpDataPtr->mPosObj->CfObject_getMoveSpeedRate() != 0.0f) {
-        moveBaseSyncVel((cf::CCtrlMoveBase*)self);
+        moveBaseSyncVel((cf::CtrlMoveBase*)self);
         CtrlMoveEne_TickMoveControl(self);
         if (__ptmf_test(&self->mMoveHook) != 0) {
             if (CtrlMoveEne_CheckKeepMoving(self) != 0) {
@@ -157,7 +156,7 @@ static void A2C8CopyPos(cf::CtrlMoveEne* view,
 // +0x8000 / +0x4 / +0x5 flag paths and finally the +0x31 battle event.
 extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
     cf::CtrlMoveEne* view = self;
-    moveBaseSyncVel((cf::CCtrlMoveBase*)self);
+    moveBaseSyncVel((cf::CtrlMoveBase*)self);
     view->field_0x17C &= 0x7F613E7F;
     if ((view->field_0x17C & 0x1000u) == 0) {
         if ((view->field_0x17C & 0x08000000u) == 0) {
@@ -749,7 +748,7 @@ void* cf::CActorParam::CActorParam_getMoveRecord() { return (void*)&this->unk329
 
 extern "C" void CtrlMoveEne_UpdateBattleMove(cf::CtrlMoveEne* self) {
     cf::CtrlMoveEne* v = self;
-    moveBaseSyncVel((cf::CCtrlMoveBase*)self);
+    moveBaseSyncVel((cf::CtrlMoveBase*)self);
     u32 flags = self->field_0x17C & 0x7F613E7Fu;
     self->field_0x17C = flags;
     if ((flags & 0x1000u) != 0) return;
@@ -833,9 +832,9 @@ extern "C" void CtrlMoveEne_UpdateBattleMove(cf::CtrlMoveEne* self) {
 
 // Trampoline: CtrlMoveEne_ForwardBaseRefresh forwards to the base refresh helper (retail
 // references the unmangled C-ABI name, hence the extern "C" decl).
-struct CCtrlMoveNpc;
+struct CtrlMoveNpc;
 extern "C" void moveBaseUnlink(void* self);
-extern "C" void CtrlMoveEne_ForwardBaseRefresh(CCtrlMoveNpc* self) { moveBaseUnlink(self); }
+extern "C" void CtrlMoveEne_ForwardBaseRefresh(CtrlMoveNpc* self) { moveBaseUnlink(self); }
 
 // Flag-guarded set of the +0x8000 flag bit and the +0x15C actor id; returns
 // 0 when the +0x2 bit is set (1 otherwise).
@@ -987,7 +986,7 @@ int CtrlMoveEne_ProbeApproachPoint(cf::CtrlMoveEne* self,
         }
         if (any) {
             pos.y = lo;
-            if (moveBaseQuery((cf::CCtrlMoveBase*)self, &pos) != 0) {
+            if (moveBaseQuery((cf::CtrlMoveBase*)self, &pos) != 0) {
                 if (moveBaseUpdate(self, out, &pos, 0, 0) != 0) {
                     v->mPosition = pos;
                     self->field_0x17C |= 0x20;
@@ -1250,7 +1249,7 @@ extern "C" int CtrlMoveEne_CheckPursuitStop(cf::CtrlMoveEne* self, ml::CVec3* ou
         ml::CVec3 dest;
         ml::CVec3::add(dest, base, offset);
         if (ColiWalkSegment(sEneColiProbe, static_cast<cf::CfObjectMove*>(sub)->_60C_region,
-                            &base, &dest, 2, 1, sEneColiProbeBuffer) == 0) {
+                            &base, &dest, 2, 1, &sEneColiProbeBuffer) == 0) {
             ml::CVec3 route;
             ml::CVec3::add(route, *sub->CfObject_getPosVector(), offset);
             if (moveBaseRoute(self, &route, 1) != 0) {
@@ -1296,7 +1295,7 @@ extern "C" int CtrlMoveEne_CheckPursuitStop(cf::CtrlMoveEne* self, ml::CVec3* ou
             ml::CVec3 dest;
             ml::CVec3::add(dest, base, offset);
             if (ColiWalkSegment(sEneColiProbe, static_cast<cf::CfObjectMove*>(sub)->_60C_region,
-                                &base, &dest, 2, 1, sEneColiProbeBuffer) != 0) {
+                                &base, &dest, 2, 1, &sEneColiProbeBuffer) != 0) {
                 self->field_0x18A = 9;
                 self->field_0x17C |= 0x20000;
             } else {
@@ -1398,7 +1397,7 @@ void CtrlMoveEne_TrackMoveTarget(cf::CtrlMoveEne* self, ml::CVec3* out, f32 f1) 
         ml::CVec3 scaled = dir * (1.5f + f1);
         ml::CVec3 dest = tgt + scaled;
         if (ColiWalkSegment(sEneColiProbe, static_cast<cf::CfObjectMove*>(sub)->_60C_region, &tgt, &dest, 2, 1,
-                          sEneColiProbeBuffer) == 0) {
+                          &sEneColiProbeBuffer) == 0) {
             ml::CVec3 dest2 = *sub->CfObject_getPosVector() + scaled;
             if (moveBaseRoute(self, &dest2, 1) != 0) {
                 v->mVec150 = *sub->CfObject_getPosVector() + scaled;
@@ -1426,7 +1425,7 @@ void CtrlMoveEne_TrackMoveTarget(cf::CtrlMoveEne* self, ml::CVec3* out, f32 f1) 
             ml::CVec3 scaled = *out * f1;
             ml::CVec3 dest = tgt + scaled;
             if (ColiWalkSegment(sEneColiProbe, static_cast<cf::CfObjectMove*>(sub)->_60C_region, &tgt, &dest,
-                              2, 1, sEneColiProbeBuffer) != 0) {
+                              2, 1, &sEneColiProbeBuffer) != 0) {
                 v->field_0x18A = 0;
                 v->field_0x17C |= 0x20000;
             } else {
@@ -1597,7 +1596,7 @@ int CtrlMoveEne_CheckKeepMoving(cf::CtrlMoveEne* self) {
                     0.25f) {
                     f32 rate = 40.0f /
                                *(float*)reinterpret_cast<cf::CfObject*>(sub2)->CfObject_getMoveRateScale();
-                    setMoveFacing((cf::CCtrlMoveBase*)self, &dir, rate);
+                    setMoveFacing((cf::CtrlMoveBase*)self, &dir, rate);
                 } else {
                     self->mpDataPtr->field_0x14 =
                         0.0f;
@@ -1607,7 +1606,7 @@ int CtrlMoveEne_CheckKeepMoving(cf::CtrlMoveEne* self) {
                 moveBaseUpdate(self, &dir, &view->mVec144, 1, 0);
                 f32 rate = 40.0f /
                            *(float*)reinterpret_cast<cf::CfObject*>(sub2)->CfObject_getMoveRateScale();
-                setMoveFacing((cf::CCtrlMoveBase*)self, &dir, rate);
+                setMoveFacing((cf::CtrlMoveBase*)self, &dir, rate);
             }
         }
     } else {
@@ -1837,7 +1836,8 @@ void cf::CtrlMoveEne::InitMoveList() {
 // CtrlMoveEne_InitMoveList by the +0x58 bdat column. The shared tail then resolves the
 // +0x18E mode from the parts element, computes the +0x160/+0x16C scale
 // values from the bdat columns and commits the position to mVec144.
-void CtrlMoveEne_InitBattleMove(cf::CtrlMoveEne* self) {
+void cf::CtrlMoveEne::initMove() {
+    cf::CtrlMoveEne* self = this;
     cf::CtrlMoveEne* view = self;
     cf::CfObject* sub = self->mpDataPtr->mPosObj;
     // Retail branches around the subtraction only (no null-materialising
@@ -2250,7 +2250,7 @@ check:
         stuck = 0;
     latched:
         if (stuck == 0) {
-            setMoveFacing((cf::CCtrlMoveBase*)this, &dir, *(f32*)&this->field_0x58);
+            setMoveFacing((cf::CtrlMoveBase*)this, &dir, *(f32*)&this->field_0x58);
             return;
         }
     }
@@ -2314,7 +2314,7 @@ void cf::CtrlMoveEne::UpdateFleeWander() {
                 40.7436637878418f * ((cf::CfObject*)sub)->CfObject_getMoveHeadAngle());
             dir.y = 0.0f;
             dir.z = cz;
-            setMoveFacing((cf::CCtrlMoveBase*)this, &dir, *(f32*)&v->field_0x58);
+            setMoveFacing((cf::CtrlMoveBase*)this, &dir, *(f32*)&v->field_0x58);
         } else {
             this->mpDataPtr->field_0x14 =
                 0.0f;
@@ -2365,7 +2365,7 @@ void cf::CtrlMoveEne::UpdateFleeWander() {
             }
         }
     }
-    setMoveFacing((cf::CCtrlMoveBase*)this, &dir, *(f32*)&v->field_0x58);
+    setMoveFacing((cf::CtrlMoveBase*)this, &dir, *(f32*)&v->field_0x58);
     if (cont != 0) {
         // Pinned-proximity gate: count consecutive frames spent near mVec138.
         ml::CVec3* pos = this->mpDataPtr->mPosObj->CfObject_getPosVector();
@@ -2678,9 +2678,9 @@ void cf::CtrlMoveEne::StepMoveList() {
         r0 = 0;
     }
     if (r0 != 0) {
-        setMoveFacing((cf::CCtrlMoveBase*)this, &dir74, 1.0f);
+        setMoveFacing((cf::CtrlMoveBase*)this, &dir74, 1.0f);
     } else {
-        setMoveFacing((cf::CCtrlMoveBase*)this, &dir74, view->field_0x6C);
+        setMoveFacing((cf::CtrlMoveBase*)this, &dir74, view->field_0x6C);
     }
     if (beyondReach != 0) {
         if ((this->field_0x180 & 0x8u) != 0) {
@@ -2956,7 +2956,7 @@ void cf::CtrlMoveEne::StepMoveEntry() {
                 view->field_0x184 = 0;
             }
             if (done == 0) {
-                setMoveFacing((cf::CCtrlMoveBase*)this, &z, view->field_0x6C);
+                setMoveFacing((cf::CtrlMoveBase*)this, &z, view->field_0x6C);
                 return;
             }
         }
@@ -2995,7 +2995,7 @@ void cf::CtrlMoveEne::ScanGimmickTargets() {
         if (dx * dx + dz * dz > 1.0f) {
             ml::CVec3 zero(0.0f, 0.0f, 0.0f);
             moveBaseUpdate(this, &zero, &this->mPosition, 1, 0);
-            setMoveFacing((cf::CCtrlMoveBase*)this, &zero, 1.0f);
+            setMoveFacing((cf::CtrlMoveBase*)this, &zero, 1.0f);
             return;
         }
         // Close: honour the +0x70 event bits, then step the +0x72 gate.
@@ -3644,7 +3644,7 @@ void cf::CtrlMoveEne::RunMoveStateMachine() {
 
     ml::CVec3 commitDir = dir;
     moveBaseLerp(this, &commitDir);
-    setMoveFacing((cf::CCtrlMoveBase*)this, &commitDir, speed);
+    setMoveFacing((cf::CtrlMoveBase*)this, &commitDir, speed);
 
     ml::CVec3* ep2 = reinterpret_cast<cf::CfObject*>(&ene->mSub)
                          ->CfObject_getPosVector();

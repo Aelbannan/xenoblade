@@ -18,17 +18,17 @@ struct PTMF {
 
 namespace cf {
 
-// CCtrlMovePC - player-character movement controller (state machine).
+// CtrlMovePC - player-character movement controller (state machine).
 //
-// Derived from CCtrlMoveBase (base occupies 0x00..0x4B; secondary vtable at
+// Derived from CtrlMoveBase (base occupies 0x00..0x4B; secondary vtable at
 // 0x48 is overwritten by the derived ctor). Own fields begin at 0x4C.
 // mStateFunc (0x108) is a ptmf updated on transitions and dispatched per tick.
 // Layout recovered from the retail ctor and the state update functions.
-class __declspec(novtable) CCtrlMovePC : public CCtrlMoveBase {
+class CtrlMovePC : public CtrlMoveBase {
 public:
-    CCtrlMovePC(void* owner, void* obj);
+    CtrlMovePC(void* owner, void* obj);
 
-    // --- CCtrlMovePC own fields ---
+    // --- CtrlMovePC own fields ---
     u32 mFlags4C;              // 0x4C state/condition flags
     u32 mFlags50;              // 0x50 secondary flags
     ml::CVec3 mVec54;          // 0x54 goal position
@@ -48,7 +48,7 @@ public:
     f32 mDistFC;               // 0xFC
     f32 mFloat100;             // 0x100
     char mPad104[0x4];         // 0x104..0x107
-    int (CCtrlMovePC::*mStateFunc)();  // 0x108 state dispatch ptmf (12 bytes)
+    int (CtrlMovePC::*mStateFunc)();  // 0x108 state dispatch ptmf (12 bytes)
     void* mPlayer;             // 0x114 player wrapper (CfObject @ +0x3e9c)
     void* mObject;             // 0x118 controlled object wrapper
     void* mTask;               // 0x11C active move task
@@ -95,7 +95,7 @@ struct CfObjState {
     s16 mField1AC;            // 0x1AC
 };
 
-// Object referenced by CCtrlMovePC::mpSomePtr (u16 at +0x22).
+// Object referenced by CtrlMovePC::mpSomePtr (u16 at +0x22).
 struct CfBase30Obj {
     u8 pad_00[0x22];
     u16 mField22;             // 0x22
@@ -124,8 +124,8 @@ extern "C" {
 int  ScnRes_VertRayForward_E398(void* vec, int a, int b, int c, f32 d, f32 e);
 void PSVECNormalize(const Vec* a, Vec* b);
 int  moveBaseUpdate(void* self, ml::CVec3* out, ml::CVec3* pos, int a, int b);
-void moveBaseChase(cf::CCtrlMovePC* self, ml::CVec3* a, const ml::CVec3* b);
-void moveBaseLerp(cf::CCtrlMovePC* self, ml::CVec3* v);
+void moveBaseChase(cf::CtrlMovePC* self, ml::CVec3* a, const ml::CVec3* b);
+void moveBaseLerp(cf::CtrlMovePC* self, ml::CVec3* v);
 int  ScnRes_EntryFlagThunk_E5A4(int a, int b);
 
 // Additional engine helpers (retail C names).
@@ -142,12 +142,11 @@ namespace cf { struct CfPartyInfo; }
 // non-const form); do not redeclare here.
 
 // Wall-steer helper shared with CtrlMoveEne (retail name).
-extern u8 sEneColiProbeBuffer[0x38];
 
 // ptmf constants for state transitions (12-byte ptr-to-member triples).
-extern int (cf::CCtrlMovePC::*const lbl_eu_80532CA4)();
-extern int (cf::CCtrlMovePC::*const lbl_eu_80532CB0)();
-extern int (cf::CCtrlMovePC::*const lbl_eu_80532CBC)();
+extern int (cf::CtrlMovePC::*const lbl_eu_80532CA4)();
+extern int (cf::CtrlMovePC::*const lbl_eu_80532CB0)();
+extern int (cf::CtrlMovePC::*const lbl_eu_80532CBC)();
 
 // nw4r assert strings.
 
@@ -182,35 +181,35 @@ struct CfPartyInfoOut {
 
 // The 20 retail functions (placeholder symbols). Implemented in CtrlMovePC.cpp.
 extern "C" {
-void movePcTopTickDispatch(cf::CCtrlMovePC* self);
-void movePcReleaseTaskReset(cf::CCtrlMovePC* self);
+void movePcTopTickDispatch(cf::CtrlMovePC* self);
+void movePcReleaseTaskReset(cf::CtrlMovePC* self);
 
-void movePcResetAndSetPos(cf::CCtrlMovePC* self, const Vec* pos);
-
-
-
-
-
-int  movePcFacingSinCosUpdate(cf::CCtrlMovePC* self);
+void movePcResetAndSetPos(cf::CtrlMovePC* self, const Vec* pos);
 
 
 
 
-int  movePcTickCounterWrap(cf::CCtrlMovePC* self);
-int  movePcFlagTransitionReset(cf::CCtrlMovePC* self);
-int  movePcCounterFacingUpdate(cf::CCtrlMovePC* self);
+
+int  movePcFacingSinCosUpdate(cf::CtrlMovePC* self);
+
+
+
+
+int  movePcTickCounterWrap(cf::CtrlMovePC* self);
+int  movePcFlagTransitionReset(cf::CtrlMovePC* self);
+int  movePcCounterFacingUpdate(cf::CtrlMovePC* self);
 
 
 }
 void movePcCondFullReset(void* ctrl, int flag); // matches CfGameManager.hpp / CfGimmickObject.hpp
-int  movePcUpdateTop(cf::CCtrlMovePC* self);
-void func_8019A9C4(cf::CCtrlMovePC* self);
-int  movePcUpdateWalk(cf::CCtrlMovePC* self);
-int  movePcEnterApproach(cf::CCtrlMovePC* self);
-int  movePcUpdateApproach(cf::CCtrlMovePC* self);
-int  movePcSteerToGoal(cf::CCtrlMovePC* self);
-int  movePcUpdateFollow(cf::CCtrlMovePC* self);
-int  movePcUpdateReposition(cf::CCtrlMovePC* self);
-void movePcTickState(cf::CCtrlMovePC* self);
-f32 movePcProbeGoalAngle(cf::CCtrlMovePC* self);
-void movePcUpdatePairFollow(cf::CCtrlMovePC* self);
+int  movePcUpdateTop(cf::CtrlMovePC* self);
+void func_8019A9C4(cf::CtrlMovePC* self);
+int  movePcUpdateWalk(cf::CtrlMovePC* self);
+int  movePcEnterApproach(cf::CtrlMovePC* self);
+int  movePcUpdateApproach(cf::CtrlMovePC* self);
+int  movePcSteerToGoal(cf::CtrlMovePC* self);
+int  movePcUpdateFollow(cf::CtrlMovePC* self);
+int  movePcUpdateReposition(cf::CtrlMovePC* self);
+void movePcTickState(cf::CtrlMovePC* self);
+f32 movePcProbeGoalAngle(cf::CtrlMovePC* self);
+void movePcUpdatePairFollow(cf::CtrlMovePC* self);

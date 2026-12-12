@@ -37,9 +37,11 @@ struct CfMoveSubEntry {
 
 class CtrlEnemy;
 
-class __declspec(novtable) CtrlMoveEne : public CCtrlMoveBase {
+class CtrlMoveEne : public CtrlMoveBase {
 public:
     CtrlMoveEne(CtrlEnemy* owner);
+    // Battle-move (re)initialisation (vtable slot 2; was CtrlMoveEne_InitBattleMove).
+    virtual void initMove();
 
     f32 field_0x4C;                    // 0x4C move-sub heading word / rate-flag word
     u32 field_0x50;                    // 0x50 bdat-derived state word
@@ -497,7 +499,6 @@ extern "C" int ColiWalkSegment(void* a, void* b, void* c, void* d, int e, int f,
 // CtrlMoveEne_TrackMoveTarget passes to ColiWalkSegment.
 // Its typed C-linkage declaration lives in the monolib coli owner header.
 #include "monolib/coli/code_804B2FF0.hpp"
-extern u8 sEneColiProbeBuffer[0x38];
 // Collision-list height probe API used by CtrlMoveEne_ProbeApproachPoint (retail C-ABI names;
 // same declarations as CtrlAct.hpp). ScnRes_VertRayForward_E398's canonical declaration
 // lives in cfsys/CfObjectImplMove.hpp (visible via harness_catalog); its ABI
@@ -578,7 +579,6 @@ extern "C" void unregisterBattleActor(void* self, void* obj);
 // CtrlMoveEne_CheckKeepMoving bdat-state pointer (retail .sdata word).
 
 // Secondary vtable installed at +0x48 by the ctor.
-extern const u8 lbl_eu_805279FC[];
 
 // Imports for the ctor / CtrlMoveEne_TickMoveControl / CtrlMoveEne_InitMoveHook call sites (retail
 // unmangled names). extern "C" keeps the call-site relocs unmangled - a plain

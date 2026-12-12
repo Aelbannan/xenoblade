@@ -13,7 +13,7 @@ struct CVec3;
 
 namespace cf {
 
-class CCtrlMoveBase;
+class CtrlMoveBase;
 
 // Position block returned by sub-object vtable slots: x/y/z floats.
 struct CtrlEnemyPos {
@@ -74,10 +74,10 @@ extern "C" {
 void __ct__Q22cf11CtrlMoveEneFPQ22cf9CtrlEnemy(void* self, cf::CtrlEnemy* parent);  // +0x84 sub-object ctor (CtrlMoveEne::CtrlMoveEne(CtrlEnemy*); free-function owner ctor cannot member-init it yet)
 void* MapFx_ResolveOwner(void* source);              // voice/battle-list resolve
 void CtrlMoveEne_ForwardBaseRefresh(void* self);                 // +0x84 sub-object dtor (blr)
-int cachedMoveReq(cf::CCtrlMoveBase* self, ml::CVec3* out, void* arg, f32 val);
-void aimMoveTarget(cf::CCtrlMoveBase* self, ml::CVec3* dst,
+int cachedMoveReq(cf::CtrlMoveBase* self, ml::CVec3* out, void* arg, f32 val);
+void aimMoveTarget(cf::CtrlMoveBase* self, ml::CVec3* dst,
                    const ml::CVec3* src, int flag);
-int moveBaseSeekTo(cf::CCtrlMoveBase* self, ml::CVec3* out, u8* outFlag,
+int moveBaseSeekTo(cf::CtrlMoveBase* self, ml::CVec3* out, u8* outFlag,
                   const ml::CVec3* src, int flag);
 // getInstance__Q22cf14CBattleManagerFv is declared by
 // kyoshin/cf/CBattleManager.hpp (via cf/CtrlPc.hpp's include chain).

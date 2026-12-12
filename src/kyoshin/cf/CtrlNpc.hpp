@@ -8,6 +8,7 @@
 #include "kyoshin/cf/CtrlNpcApi.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/CtrlBase.hpp"
+#include "kyoshin/cf/CtrlMoveNpc.hpp"
 
 struct CfMoveC4Obj;  // real +0x4EC owner (kyoshin/cfsys/CfObjectImplMove.hpp)
 
@@ -56,7 +57,7 @@ struct CCtrlNpcChar {
 inline CCtrlNpcChar* NpcCharView(void* obj) { return reinterpret_cast<CCtrlNpcChar*>(obj); }
 
 // NPC controller: drives a talkable NPC's action/talk state through the
-// embedded NPC move controller (CCtrlMoveNpc at +0x30). Size 0x180.
+// embedded NPC move controller (CtrlMoveNpc at +0x30). Size 0x180.
 class CtrlNpc : public CtrlBase {
 public:
     CtrlNpc(void* owner);
@@ -66,10 +67,7 @@ public:
     virtual void updateAction();        // 0x58
     virtual void updateTalk();          // 0x5C
 
-    // The 0x30 region holds a CCtrlMoveNpc movement sub-object (see
-    // CtrlMoveNpc.cpp; that family is still novtable, so the ctor builds it
-    // by an explicit call); only the fields the CtrlNpc unit touches are named.
-    u8 _sub30[0xAC - 0x30];        // 0x30..0xAB (CCtrlMoveNpc sub-object at 0x30)
+    CtrlMoveNpc mMove;             // 0x30..0xAB NPC move controller
     // Raw-word / float views of the movement-target words (ctor stores floats,
     // func_80094E44 / CtrlNpcArmMoveTarget5 copy the position getter's raw words).
     union { f32 f; u32 u; } field_AC;  // 0xAC
@@ -134,7 +132,7 @@ namespace cf { class CfObject; }
 
 // Cross-unit imports (unmangled retail names; global scope keeps the MWCC
 // symbol/reloc name unmangled at the call sites).
-namespace cf { class CCtrlMoveNpc; }
+namespace cf { class CtrlMoveNpc; }
 
 // Closest-point-on-segment projection helper (retail VecMath_IsNearSegXZ, defined
 // in code_800A3B24.cpp); the retail symbol is an unmangled C name.
@@ -199,16 +197,12 @@ extern const char* gNpcTimeColumnNamesAlt[];     // per-row column names (index 
 // Signature matches the CfCam/CfCamEvent family form (void*(void*)) so the
 // declarations coexist when those headers are visible; call sites cast.
 extern "C" void* func_800BBC0C(void* obj);
-// CCtrlMoveNpc::CCtrlMoveNpc(void* owner) (kyoshin/cf/CtrlMoveNpc.hpp). The
-// move-controller family is still novtable, so CtrlNpc builds its +0x30
-// sub-object with an explicit call to the real mangled ctor.
-extern "C" void __ct__Q22cf12CCtrlMoveNpcFPv(cf::CCtrlMoveNpc* self, void* owner);
 // Talk/page helper: takes the character object's field_C4 word, returns a
 // page id (unsigned compare at the call site).
 extern "C" u32 getAnimModelId(void* arg);
 
-extern "C" void beginNpcMove(cf::CCtrlMoveNpc* self, const ml::CVec3* vec, f32 scale, f32 paramB);
-extern "C" int NpcMove_DispatchState(cf::CCtrlMoveNpc* self);
+extern "C" void beginNpcMove(cf::CtrlMoveNpc* self, const ml::CVec3* vec, f32 scale, f32 paramB);
+extern "C" int NpcMove_DispatchState(cf::CtrlMoveNpc* self);
 extern "C" void CtrlNpcSetupMoveAction(cf::CtrlNpc* self, const ml::CVec3* vec,
                               f32 scale, f32 paramB);
 extern "C" int VecMath_CircleOverlapXZ(const ml::CVec3* sub, const ml::CVec3* v, f32 f1, f32 f2);

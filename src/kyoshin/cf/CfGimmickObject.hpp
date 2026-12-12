@@ -23,7 +23,7 @@ struct CfGimmickTableSet {
     u8* mObjectGimmickBdatTable;   // name-guess: object-gimmick bdat table
 };
 
-// NOTE: CtrlMovePC.hpp is not included here; only cf::CCtrlMovePC /
+// NOTE: CtrlMovePC.hpp is not included here; only cf::CtrlMovePC /
 // movePcCondFullReset are needed, declared below.
 #include "types.h"
 #include "kyoshin/cf/CfSoundMan.hpp"
@@ -287,7 +287,7 @@ void CfGimmick_SetGlobalFlag8();
 void CfGimmick_SetGlobalFlagC0002();
 void CfGimmick_SetGlobalFlag400000();
 void CamEvtProgramEventCam(int idx);
-void movePcCondFullReset(void* ctrl, int flag);  // CCtrlMovePC helper (CtrlMoveBase)
+void movePcCondFullReset(void* ctrl, int flag);  // CtrlMovePC helper (CtrlMoveBase)
 
 // ---------------------------------------------------------------------------
 // Small-data globals read by this TU (retail @sda21 accesses; global-scope

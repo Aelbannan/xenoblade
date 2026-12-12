@@ -1799,3 +1799,16 @@ the collision region (`mField63C/640/644`), and `CamEvtCalcAimPoint` takes `cf::
   (76.9→76.8%) and rotateActPose (80.8→79.9%) moved slightly (both ✗): the Move-base conversion on a cached actor pointer now
   takes a saved GPR. Left: PlayerTable/ArtsTable fn-pointer tables, CtrlSub3ED4Remote (CfObjectImplPc 0xF0/0xF4), data views,
   raw −0x3E9C rebases in CtrlAct updateActMain/aimNearestFoe/aimVoiceOwner.
+- 2026-12-12 FVT-CTRLMOVE landed: novtable `CCtrlMoveBase/Npc/PC` + hand `setVtable` → real `cf::CtrlMoveBase/CtrlMoveNpc/CtrlMovePC/
+  CtrlMoveEne` (names from retail RTTI strings and JP `__vt__` symbols; 26 renames incl. `lbl_eu_*` → `__vt__Q22cf1xCtrlMove*`).
+  The one virtual is `initMove()` (slot 2, empty in the base, CtrlMoveEne's old CtrlMoveEne_InitBattleMove overrides it).
+  Layout fact: MWCC puts the vptr where the first virtual is *declared*, so declaring `initMove` after the 0x48 bytes of data
+  gives vptr +0x48 with no base class (the old `CCtrlMoveBaseFields` base emitted a bogus base RTTI entry). CtrlNpc now owns
+  `CtrlMoveNpc mMove` at +0x30 (ctor init list) instead of an extern "C" mangled ctor call. Polymorphic ptmf form fixed
+  beginNpcMove; tickNpcMove re-tuned (`(len - 0.2f) / 2.0f`, v2 declared first). Open: our PC/Npc `__vt__` are weak, retail global
+  (bytes identical; linked-view keeps them); Npc column-name pool is a hand
+  array placed after the compiler RTTI name (retail has the name first; literal order would put "model" before "questID").
+- 2026-12-12 FVT-ENEAICALL landed: `cf::CtrlEneAiCall : CColiProc` (retail RTTI) with empty `Update()` override replaces the hand
+  sinit (`__ct__9CColiProcFv` + vptr poke) and `emptyMoveBaseHookTail`; `sEneColiProbeBuffer` is now a real static instance
+  (compiler `__sinit_\CtrlMoveBase_cpp`). MWCC emits vtables/RTTI in reverse class-declaration order, so CtrlEneAiCall is declared
+  before CtrlMoveBase in CtrlMoveBase.hpp to get retail's CtrlMoveBase-first order. +40 .data, +24 .sdata.

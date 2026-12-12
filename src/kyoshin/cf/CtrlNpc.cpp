@@ -51,8 +51,7 @@ const Sdata2_CtrlNpc sdata2_CtrlNpc = {
 
 // 0x80093D74: build the CtrlBase part, then the +0x30 NPC move controller,
 // then reset the target/talk state.
-cf::CtrlNpc::CtrlNpc(void* owner) : CtrlBase(owner) {
-    __ct__Q22cf12CCtrlMoveNpcFPv((cf::CCtrlMoveNpc*)_sub30, this);
+cf::CtrlNpc::CtrlNpc(void* owner) : CtrlBase(owner), mMove(this) {
     field_AC.f = lbl_eu_80666698;
     field_B0.f = lbl_eu_80666698;
     field_B4.f = lbl_eu_80666698;
@@ -660,7 +659,7 @@ void CtrlNpcSetupMoveAction(cf::CtrlNpc* self,
 #define lbl_eu_806666B0 sdata2_CtrlNpc.f6
 
 // 0x800956C0: store the action-setup fields, then dispatch: a zero action id
-// arms the movement sub-object (CCtrlMoveNpc at +0x30), anything else runs
+// arms the movement sub-object (CtrlMoveNpc at +0x30), anything else runs
 // the generic action setup.
 void CtrlNpcSetupAction(cf::CtrlNpc* self, const ml::CVec3* vec, int val, f32 scale, f32 paramB) {
     self->field_C0 = 6;
@@ -670,7 +669,7 @@ void CtrlNpcSetupAction(cf::CtrlNpc* self, const ml::CVec3* vec, int val, f32 sc
     if (val != 0)
         CtrlNpcSetupMoveAction(self, vec, scale, paramB);
     else
-        beginNpcMove((cf::CCtrlMoveNpc*)self->_sub30, vec, scale, paramB);
+        beginNpcMove(&self->mMove, vec, scale, paramB);
 }
 
 // 0x800956F4: action-advance query - whether the NPC may advance from its
@@ -1379,7 +1378,7 @@ void CtrlNpcAdvanceBehavior(cf::CtrlNpc* self) {
         if (self->mActC6.mAction != 0)
             armed = CtrlNpcApproachTarget(self);
         else
-            armed = NpcMove_DispatchState((cf::CCtrlMoveNpc*)self->_sub30);
+            armed = NpcMove_DispatchState(&self->mMove);
         if (armed != 0) {
             self->field_BE = 1;
         } else if (self->field_158 < lbl_eu_80666714) {

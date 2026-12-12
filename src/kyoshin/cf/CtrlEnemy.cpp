@@ -433,26 +433,26 @@ void* CtrlEnemy_UnkFunc_80088620(cf::CtrlEnemy* self) {
 int cf::CtrlEnemy::computeAimVec(ml::CVec3* out, u8* outFlag, const ml::CVec3* src, int flag, int gate) {
     if (gate != 0) {
         *outFlag = 0;
-        aimMoveTarget((cf::CCtrlMoveBase*)&this->mSub84, out, src, flag);
+        aimMoveTarget((cf::CtrlMoveBase*)&this->mSub84, out, src, flag);
         return 1;
     }
-    return moveBaseSeekTo((cf::CCtrlMoveBase*)&this->mSub84, out, outFlag, src, flag);
+    return moveBaseSeekTo((cf::CtrlMoveBase*)&this->mSub84, out, outFlag, src, flag);
 }
 
 int cf::CtrlEnemy::aimAtTarget(ml::CVec3* out, const CVoicePos* pos) {
-    return cachedMoveReq((cf::CCtrlMoveBase*)mSub84, out, (void*)pos, 30.0f);
+    return cachedMoveReq((cf::CtrlMoveBase*)mSub84, out, (void*)pos, 30.0f);
 }
 
 int cf::CtrlEnemy::faceTargetVec(ml::CVec3* out) {
-    return moveBaseSway((cf::CCtrlMoveBase*)mSub84, out);
+    return moveBaseSway((cf::CtrlMoveBase*)mSub84, out);
 }
 
 int cf::CtrlEnemy::probeTargetReset(ml::CVec3* out, int flag) {
-    return moveBaseRoute((cf::CCtrlMoveBase*)mSub84, out, flag);
+    return moveBaseRoute((cf::CtrlMoveBase*)mSub84, out, flag);
 }
 
 int cf::CtrlEnemy::checkBlockedProbe(ml::CVec3* out) {
-    return moveBaseScnCmd((cf::CCtrlMoveBase*)mSub84);
+    return moveBaseScnCmd((cf::CtrlMoveBase*)mSub84);
 }
 
 int CBattleManager_CheckUnk84Flag(cf::CBattleManager* self, u32 mask) {

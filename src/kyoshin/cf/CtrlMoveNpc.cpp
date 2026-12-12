@@ -1,6 +1,6 @@
 // Decompiled unit kyoshin/cf/CtrlMoveNpc.
 //
-// CCtrlMoveNpc - NPC movement controller. Derived from CCtrlMoveBase (base
+// CtrlMoveNpc - NPC movement controller. Derived from CtrlMoveBase (base
 // occupies 0x00..0x4B; secondary vtable at 0x48 overwritten by the derived
 // ctor). Own fields begin at 0x4C; mStateFunc (0x4C) is a ptmf, null by
 // default and set to a real state function by beginNpcMove.
@@ -33,7 +33,7 @@ struct PTMF {
 };
 
 
-using cf::CCtrlMoveNpc;
+using cf::CtrlMoveNpc;
 
 // ---------------------------------------------------------------------------
 // Imports
@@ -62,9 +62,9 @@ int isNpcRowUsable(u32 idx, const char* p1, const char* p2, const char* p3,
                   const char* p4, const char* p5, const char* p6, const char* p7);
 
 // Movement base helpers / npc move helpers (unmangled global symbols).
-void moveBaseUpdate(CCtrlMoveNpc* ths, const ml::CVec3* a, const ml::CVec3* b,
+void moveBaseUpdate(CtrlMoveNpc* ths, const ml::CVec3* a, const ml::CVec3* b,
                    int c, int d);
-void moveBaseUnlink(CCtrlMoveNpc* ths);
+void moveBaseUnlink(CtrlMoveNpc* ths);
 int  VecMath_CircleOverlapXZ(const ml::CVec3* sub, const ml::CVec3* v, f32 f1, f32 f2);
 
 
@@ -76,14 +76,11 @@ void CtrlMoveEne_CommitHeadAngle(cf::CCtrlMoveData* data, f32 f);
 
 // Linker-label data imports. MWCC emits global-variable names unmangled.
 
-// CCtrlMoveNpc secondary vtable (address-taken word table, so an array
-// of pointers; the retail words are an sdata locator, zero, and a hook).
-extern void* lbl_eu_80532DB4[];
 
 // Warning() file / format rodata strings.
 
 // ptr member-function null constant (3 words).
-extern int (CCtrlMoveNpc::*const __ptmf_null)();
+extern int (CtrlMoveNpc::*const __ptmf_null)();
 
 // sdata2 float literals referenced by beginNpcMove / tickNpcMove.
 extern const f32 lbl_eu_80667C78[2];
@@ -94,12 +91,11 @@ extern u32 sNpcRowUsableBitmap[];
 extern u32 gCfTEventFrameCounter;     // global value copied into mField78
 
 // ---------------------------------------------------------------------------
-// CCtrlMoveNpc::CCtrlMoveNpc - constructor
+// CtrlMoveNpc::CtrlMoveNpc - constructor
 // ---------------------------------------------------------------------------
 namespace cf {
 
-CCtrlMoveNpc::CCtrlMoveNpc(void* owner) : CCtrlMoveBase(owner) {
-    setVtable(lbl_eu_80532DB4);
+CtrlMoveNpc::CtrlMoveNpc(void* owner) : CtrlMoveBase(owner) {
     this->mStateFunc = __ptmf_null;
 }
 
@@ -110,7 +106,7 @@ CCtrlMoveNpc::CCtrlMoveNpc(void* owner) : CCtrlMoveBase(owner) {
 // ---------------------------------------------------------------------------
 namespace cf {
 
-extern "C" void beginNpcMove(CCtrlMoveNpc* ths, const ml::CVec3* vec, f32 scale, f32 paramB) {
+extern "C" void beginNpcMove(CtrlMoveNpc* ths, const ml::CVec3* vec, f32 scale, f32 paramB) {
     ths->mField64 = 4;
     ths->mField58 = *vec;
     ths->mField68 = scale;
@@ -139,9 +135,9 @@ extern "C" void beginNpcMove(CCtrlMoveNpc* ths, const ml::CVec3* vec, f32 scale,
         ths->mField70 = (v < 0.1f) ? 0.1f : (v > 1.0f) ? 1.0f : v;
     }
 
-    maskMoveChildFlags((maskMoveChildFlags_obj*)(cf::CCtrlMoveBase*)ths);
+    maskMoveChildFlags((maskMoveChildFlags_obj*)(cf::CtrlMoveBase*)ths);
     ths->mVelocity = ml::CVec3::zero;
-    ths->mStateFunc = *reinterpret_cast<int (CCtrlMoveNpc::*const*)()>(sNpcMoveInitialStateFunc);
+    ths->mStateFunc = *reinterpret_cast<int (CtrlMoveNpc::*const*)()>(sNpcMoveInitialStateFunc);
 }
 
 }
@@ -152,7 +148,7 @@ extern "C" void beginNpcMove(CCtrlMoveNpc* ths, const ml::CVec3* vec, f32 scale,
 // ---------------------------------------------------------------------------
 namespace cf {
 
-extern "C" int NpcMove_DispatchState(CCtrlMoveNpc* ths) {
+extern "C" int NpcMove_DispatchState(CtrlMoveNpc* ths) {
     if (ths->mStateFunc) {
         (ths->*ths->mStateFunc)();
     }
@@ -224,31 +220,29 @@ int isNpcRowUsable(u32 idx, const char* p1, const char* p2, const char* p3,
 // fn) once the target is nearly reached or approach no longer applies.
 // ---------------------------------------------------------------------------
 namespace cf {
-void tickNpcMove(CCtrlMoveNpc* ths) {
+void tickNpcMove(CtrlMoveNpc* ths) {
     const ml::CVec3* pos =
         ths->mpDataPtr->mPosObj->CfObject_getPosVector();
 
     // PS vector subtraction: delta = target - current position.
-    ml::CVec3 diff = ths->mField58 - *pos;
-    ml::CVec3 v = diff;
+    ml::CVec3 v2;
+    ml::CVec3 v = ths->mField58 - *pos;
 
     // Horizontal (XZ) distance squared to the target.
     const f32 len2 = v.x * v.x + v.z * v.z;
 
     if (len2 > 0.040000003f) {
-        ml::CVec3 v2;
         f32 speed = ths->mField70;
         if (len2 < 4.0f) {
             // Norm the horizontal distance, guarding the epsilon case.
             f32 len;
             len = nw4r::math::FSqrt(len2);
-            speed = (ths->mField70 - 0.1f) * (len - 0.2f)
-                    * 0.5f + 0.1f;
+            speed = (ths->mField70 - 0.1f) * ((len - 0.2f) / 2.0f) + 0.1f;
         }
 
         v2.set(0.0f, 0.0f, 0.0f);
         moveBaseUpdate(ths, &v2, &ths->mField58, 1, 0);
-        setMoveFacing((cf::CCtrlMoveBase*)ths, &v2, speed);
+        setMoveFacing((cf::CtrlMoveBase*)ths, &v2, speed);
         if (VecMath_CircleOverlapXZ(pos, &ths->mField58, speed, 0.2f) == 0) {
             return;
         }
@@ -323,11 +317,6 @@ void refreshNpcRowFlags() {
 // the functions above is unaffected.
 // ============================================================================
 
-// Cross-TU data slots (flat retail names).
-void emptyMoveBaseHook();
-extern u32 __RTTI__Q22cf12CtrlMoveBase;
-extern u32 __RTTI__Q22cf11CtrlMoveNpc[];  // sdata word pair (defined below).
-
 // [.data] 0x80532DA8-0x80532DB4 (12B): ptmf-shaped triple {0, -1, tickNpcMove}.
 // Named with the retail label: the word-typed declaration above round-trips
 // the 12-byte copy into mStateFunc with identical codegen.
@@ -335,29 +324,13 @@ u32 sNpcMoveInitialStateFunc[3] = {
     0x00000000, 0xFFFFFFFF, (u32)&cf::tickNpcMove,
 };
 
-// [.data] 0x80532DB4-0x80532DC0 (12B): secondary vtable (sdata locator,
-// zero, base hook); stored at +0x48 by the ctor.
-void* lbl_eu_80532DB4[3] = {
-    (void*)&__RTTI__Q22cf11CtrlMoveNpc, (void*)0, (void*)&emptyMoveBaseHook,
-};
-
-// [.data] 0x80532DC0-0x80532DD0 (16B): sdata-referenced word + zero fill.
-u32 lbl_eu_80532DC0[4] = {
-    (u32)&__RTTI__Q22cf12CtrlMoveBase, 0x00000000, 0x00000000, 0x00000000,
-};
-
 // [.bss] 0x805757E0-0x805757F0 (16B). The bss that follows belongs to
 // COccCulling, CTaskCulling, CMenuVision and CSuddenCommu (JP splits).
 u32 sNpcRowUsableBitmap[4];
 
-// [.rodata] 0x80503D20-0x80503D70 (80B): class-name string (unreferenced pool
-// bytes, kept under the retail label) + the bdat column-name table.
-__attribute__((used, aligned(8)))
-const char lbl_eu_80503D20[0x10] = {
-    0x63,0x66,0x3A,0x3A,0x43,0x74,0x72,0x6C,0x4D,0x6F,0x76,0x65,0x4E,0x70,0x63,0x00,
-};
-__attribute__((used, aligned(8)))
+// [.rodata] bdat column-name table (after the compiler-emitted RTTI name).
 // name-guess: nine BDAT column names used only by isNpcRowUsable / refreshNpcRowFlags
+__attribute__((used, aligned(8)))
 const char sNpcRowColumnNames[0x40] = {
     0x65,0x72,0x61,0x73,0x65,0x00,0x71,0x75,0x65,0x73,0x74,0x49,0x44,0x00,0x71,0x73,
     0x74,0x5F,0x73,0x66,0x6C,0x67,0x00,0x71,0x73,0x74,0x5F,0x65,0x66,0x6C,0x67,0x00,
@@ -365,8 +338,6 @@ const char sNpcRowColumnNames[0x40] = {
     0x32,0x00,0x65,0x66,0x6C,0x67,0x32,0x00,0x6D,0x6F,0x64,0x65,0x6C,0x00,0x00,0x00,
 };
 
-// [.sdata] 0x80662548-0x80662550 (8B): rodata-name + data-tail locator pair.
-extern __declspec(section ".sdata") u32 __RTTI__Q22cf11CtrlMoveNpc[2] = { (u32)&lbl_eu_80503D20, (u32)&lbl_eu_80532DC0 };
 
 // [.sdata2] 0x80667C58-0x80667C80 (40B): movement float table in retail order
 // (splits .sdata2 80667C58-80): 0.1/0.0/0.2/3.6/1.0/~0.04/4.0/0.5/360.0+0.0.

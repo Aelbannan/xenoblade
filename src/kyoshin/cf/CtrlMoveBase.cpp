@@ -1,4 +1,4 @@
-// Translation unit for kyoshin/cf/CCtrlMoveBase
+// Translation unit for kyoshin/cf/CtrlMoveBase
 // This file implements the CtrlMoveBase class - base for move-control objects.
 // Two virtual stubs are FULL_MATCH (100% instruction match, semantically equivalent).
 //
@@ -17,12 +17,12 @@
 #include "monolib/math/Random.hpp"
 #include <nw4r/math.h>
 
-using cf::CCtrlMoveBase;
+using cf::CtrlMoveBase;
 
 // Position source: data->mPosObj is a CfObject (vtable slot 0xAC is
 // CfObject_getPosVector). Real owning class is CfObject, not a TU-local
 // pad with _vNNN dummies. Call the real virtual directly.
-static inline ml::CVec3* getPos(CCtrlMoveBase* self) {
+static inline ml::CVec3* getPos(CtrlMoveBase* self) {
     cf::CCtrlMoveData* data = self->mpDataPtr;
     return data->mPosObj->CfObject_getPosVector();
 }
@@ -48,7 +48,7 @@ static inline void normalizeOrZero(ml::CVec3* v) {
 // Move the horizontal velocity toward a target direction with the +0x3C
 // lerp factor, then export it back to the direction vector (moveBaseLerp
 // shape: y is left untouched).
-static inline void lerpVel(CCtrlMoveBase* self, ml::CVec3* dir) {
+static inline void lerpVel(CtrlMoveBase* self, ml::CVec3* dir) {
     self->mVelocity.x = self->mFloatParam2 * (dir->x - self->mVelocity.x) + self->mVelocity.x;
     self->mVelocity.z = self->mFloatParam2 * (dir->z - self->mVelocity.z) + self->mVelocity.z;
     dir->x = self->mVelocity.x;
@@ -56,12 +56,8 @@ static inline void lerpVel(CCtrlMoveBase* self, ml::CVec3* dir) {
     dir->z = self->mVelocity.z;
 }
 
-// Constructor: stores the secondary vtable label at +0x48 (class is
-// __declspec(novtable) so no compiler vtable is emitted). The secondary
-// base CCtrlMoveSecondary's vptr is at +0x48, so we write the retail label
-// there directly (same as CToken pattern).
-CCtrlMoveBase::CCtrlMoveBase(void* dataPtr) {
-    setVtable(lbl_eu_80527808);
+// Constructor (the compiler stores the vptr at +0x48).
+CtrlMoveBase::CtrlMoveBase(void* dataPtr) {
     // Interleaving matters: retail loads param1 before the mpSomePtr store
     // and param2 after it.
     f32 param2;
@@ -83,7 +79,7 @@ CCtrlMoveBase::CCtrlMoveBase(void* dataPtr) {
 // ============================================================================
 // moveBaseUpdate - main per-frame move update (0x734 bytes)
 // ============================================================================
-extern "C" int moveBaseUpdate(CCtrlMoveBase* self, ml::CVec3* out, const ml::CVec3* src,
+extern "C" int moveBaseUpdate(CtrlMoveBase* self, ml::CVec3* out, const ml::CVec3* src,
                   int flagA, int flagB) {
     // Declared up front so MWCC assigns the lazy-init locals the low
     // callee-saved slots (retail reuses them for src/flagB after init).
@@ -233,7 +229,7 @@ extern "C" int moveBaseUpdate(CCtrlMoveBase* self, ml::CVec3* out, const ml::CVe
 // ============================================================================
 // moveBaseSeekTo - move-toward-target with instance setup + fallback (0x2F0)
 // ============================================================================
-extern "C" int moveBaseSeekTo(CCtrlMoveBase* self, ml::CVec3* out, u8* outFlag,
+extern "C" int moveBaseSeekTo(CtrlMoveBase* self, ml::CVec3* out, u8* outFlag,
                   const ml::CVec3* src, int flag) {
     // Lazy-init +0x30, written as an explicit branch lattice so MWCC keeps
     // one shared "ok = 1" site and two separate "ok = 0" blocks (retail
@@ -328,7 +324,7 @@ fail:
 // ============================================================================
 // aimMoveTarget - horizontal direction toward a source point (0x210)
 // ============================================================================
-extern "C" void aimMoveTarget(CCtrlMoveBase* self, ml::CVec3* dst, const ml::CVec3* src,
+extern "C" void aimMoveTarget(CtrlMoveBase* self, ml::CVec3* dst, const ml::CVec3* src,
                    int flag) {
     ml::CVec3* pos = self->mpDataPtr->mPosObj->CfObject_getPosVector();
     ml::CVec3 diff = *src - *pos;
@@ -353,36 +349,33 @@ struct SyncBlob {
     u8 tail[0x48];
 };
 
-static inline ml::CVec3* getSyncDst(CCtrlMoveBase* self) {
+static inline ml::CVec3* getSyncDst(CtrlMoveBase* self) {
     return &((SyncBlob*)self)->head;
 }
 
 // Lazily sync velocity from the entity position (once, guarded by flag bit 0),
 // then notify through the +0x48 interface.
 // (volatile member keeps the dispatch load below the copy stores)
-void moveBaseSyncVel(CCtrlMoveBase* self) {
+void moveBaseSyncVel(CtrlMoveBase* self) {
     u16 flags = self->mFlagsU16_1;
     if ((flags & 1) == 0) {
         self->mFlagsU16_1 = flags | 1;
         self->field_0x00 = *getPos(self);
-        self->unk08();
+        self->initMove();
     }
 }
 
 // (lazy-init logic is duplicated inline in moveBaseScnCmd / moveBaseQuery)
 
-// FULL_MATCH: no-op virtual stub (CCtrlMoveBase::emptyMoveBaseHook)
-void emptyMoveBaseHook() {}
-
 namespace cf {
-void CCtrlMoveBase::unk08() {}
+void CtrlMoveBase::initMove() {}
 }
 
 // Dispatch the pending +0x30 slot through the manager's +0x2F2C sub-object,
 // then clear it.
 extern "C" void releaseNode__17UnkClass_8047CD0CFv(void*, void*);
 extern "C" void moveBaseUnlink(void* self) {
-    cf::CCtrlMoveBase* move = (cf::CCtrlMoveBase*)self;
+    cf::CtrlMoveBase* move = (cf::CtrlMoveBase*)self;
     if (move->mpSomePtr != 0) {
         void* gm = cf::CfGameManager::getGameSubManager();
         if (gm && (u8*)gm + 0x2F2C) {
@@ -393,14 +386,14 @@ extern "C" void moveBaseUnlink(void* self) {
 }
 
 void maskMoveBaseFlags(void* self) {
-    cf::CCtrlMoveBase* move = (cf::CCtrlMoveBase*)self;
+    cf::CtrlMoveBase* move = (cf::CtrlMoveBase*)self;
     move->mFlagsU16_1 &= 1;
 }
 
 // Cache facing angle (atan2 of x/z scaled) and the passed-in scalar into the
 // move data block. mpDataPtr is re-read per store, matching the two retail
 // loads at +0x34.
-void setMoveFacing(CCtrlMoveBase* self, const ml::CVec3* vec, f32 speed) {
+void setMoveFacing(CtrlMoveBase* self, const ml::CVec3* vec, f32 speed) {
     self->mpDataPtr->field_0x0C =
         nw4r::math::Atan2FIdx(vec->x, vec->z) * 0.024543693f;
     self->mpDataPtr->field_0x14 = speed;
@@ -411,7 +404,7 @@ void setMoveFacing(CCtrlMoveBase* self, const ml::CVec3* vec, f32 speed) {
 // The shared normalize-or-zero tail reloads the 0.0f literal at each site,
 // keeping the FPR live ranges identical to the other move controllers.
 // The velocity blend stays between the two normalization steps.
-extern "C" void moveBaseChase(CCtrlMoveBase* self, ml::CVec3* dst, const ml::CVec3* src) {
+extern "C" void moveBaseChase(CtrlMoveBase* self, ml::CVec3* dst, const ml::CVec3* src) {
     ml::CVec3* pos = getPos(self);
     *dst = *src - *pos;
     normalizeOrZero(dst);
@@ -426,7 +419,7 @@ extern "C" void moveBaseChase(CCtrlMoveBase* self, ml::CVec3* dst, const ml::CVe
 // The shared normalize-or-zero tail reloads the 0.0f literal at each site
 // rather than caching it in a register, and keeps the guard branch lattice
 // identical to the other move controllers.
-extern "C" void moveBaseLerp(CCtrlMoveBase* self, ml::CVec3* dir) {
+extern "C" void moveBaseLerp(CtrlMoveBase* self, ml::CVec3* dir) {
     self->mVelocity.x += self->mFloatParam2 * (dir->x - self->mVelocity.x);
     self->mVelocity.z += self->mFloatParam2 * (dir->z - self->mVelocity.z);
     *dir = self->mVelocity;
@@ -456,7 +449,7 @@ void writeMoveSlotFloat(void* obj, float val) {
 // Move request with a short cache: for up to 30 frames after a successful
 // pathing update, replay the cached direction from field_0x24 instead of
 // querying the path instance again.
-extern "C" int cachedMoveReq(CCtrlMoveBase* self, ml::CVec3* out, void* arg, f32 val) {
+extern "C" int cachedMoveReq(CtrlMoveBase* self, ml::CVec3* out, void* arg, f32 val) {
     // Lazy-init +0x30, written as an explicit branch lattice so MWCC keeps
     // one shared "ok = 1" site and two separate "ok = 0" sites (retail
     // layout); both hard failures and the failed pathing call share the
@@ -521,7 +514,7 @@ ret0:
 // ============================================================================
 // moveBaseSway - wobbly move update: timer re-roll + angle jitter (0x364)
 // ============================================================================
-extern "C" int moveBaseSway(CCtrlMoveBase* self, ml::CVec3* out) {
+extern "C" int moveBaseSway(CtrlMoveBase* self, ml::CVec3* out) {
     // Declared up front so MWCC assigns it the low stack slot (retail
     // layout: up@0x14, goal@0x20, tmp@0x2c).
     ml::CVec3 up;
@@ -632,7 +625,7 @@ haveOk:
 
 // Path-follow request through the lazily created instance; passes both extra
 // arguments straight through to the pathing helper.
-int moveBaseRoute(CCtrlMoveBase* self, const ml::CVec3* src, int flag) {
+int moveBaseRoute(CtrlMoveBase* self, const ml::CVec3* src, int flag) {
     // Lazy-init +0x30, written as an explicit branch lattice so MWCC keeps
     // one shared "ok = 1" site and two separate "ok = 0" blocks (retail
     // layout). Only the two hard failures clear ok.
@@ -679,7 +672,7 @@ ret0:
     return 0;
 }
 
-int moveBaseScnCmd(CCtrlMoveBase* self) {
+int moveBaseScnCmd(CtrlMoveBase* self) {
     // Lazy-init +0x30, written as an explicit branch lattice so MWCC keeps
     // one shared "ok = 1" site and two separate "ok = 0" blocks (retail
     // layout). Only the two hard failures clear ok.
@@ -718,7 +711,7 @@ haveOk:
     return 0;
 }
 
-int moveBaseQuery(CCtrlMoveBase* self, ml::CVec3* out) {
+int moveBaseQuery(CtrlMoveBase* self, ml::CVec3* out) {
     // Lazy-init +0x30, written as an explicit branch lattice so MWCC keeps
     // one shared "ok = 1" site and two separate "ok = 0" blocks (retail
     // layout). Only the two hard failures clear ok.
@@ -755,16 +748,6 @@ haveOk:
     return 0;
 }
 
-// FULL_MATCH: no-op virtual stub (CCtrlMoveBase::emptyMoveBaseHookTail)
-void emptyMoveBaseHookTail() {}
+void cf::CtrlEneAiCall::Update() {}
 
-// --- hard-symbol stubs (scaffold_hard_symbols) ---
-extern "C" void sinit_8008A0C8() {
-    extern void __ct__9CColiProcFv(void*);   // pre-mangled retail ctor symbol (MWCC keeps __ names unmangled)
-    extern char sEneColiProbeBuffer[];
-    extern const void lbl_eu_80527814;
-
-    __ct__9CColiProcFv(sEneColiProbeBuffer);
-    *(void**)sEneColiProbeBuffer = (void*)&lbl_eu_80527814;
-}
-
+cf::CtrlEneAiCall sEneColiProbeBuffer;

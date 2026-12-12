@@ -11,11 +11,11 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 6834 |
+| extern "C" (total lines) | 6832 |
 | extern "C" declarations (non-lbl_*, imports) | 2845 |
-| extern "C" definitions (forced names) | 1644 |
-| `self`/register-style params | 7999 |
-| `void*` (params + locals) | 5891 |
+| extern "C" definitions (forced names) | 1643 |
+| `self`/register-style params | 7998 |
+| `void*` (params + locals) | 5889 |
 | raw pointer offset arithmetic | 1419 |
 | deref-through-cast arithmetic | 287 |
 | inline asm / `register` | 132 |
@@ -48,9 +48,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 12868 | 1949272 |
-| **clean** | 4638 | 728368 |
-| accepted but dirty | 4074 | 771776 |
-| accepted, body unlocated | 4156 | 449128 |
+| **clean** | 4636 | 728360 |
+| accepted but dirty | 4070 | 771092 |
+| accepted, body unlocated | 4162 | 449820 |
 
 - Clean TUs (every target clean): **77** / 667
 
@@ -59,8 +59,8 @@ Dirty accepted functions by smell family (a function can hit several):
 | metric | dirty functions |
 |---|---|
 | self | 2438 |
-| void* | 1528 |
-| extC-def | 1169 |
+| void* | 1525 |
+| extC-def | 1168 |
 | extC-decl | 261 |
 | goto | 240 |
 | ptr-arith | 220 |
@@ -490,9 +490,9 @@ Top TUs by view debt:
 | src/kyoshin/cf/CfTFile.cpp | 0 | 4 | 9 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CtrlAct.cpp | 0 | 0 | 26 | 30 | 8 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 12 | 0 |
 | src/kyoshin/cf/CtrlEnemy.cpp | 0 | 0 | 5 | 10 | 0 | 0 | 0 | 0 | 34 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CtrlMoveBase.cpp | 4 | 6 | 36 | 12 | 9 | 0 | 0 | 0 | 45 | 0 | 0 | 0 | 9 | 6 |
-| src/kyoshin/cf/CtrlMoveEne.cpp | 1 | 8 | 45 | 18 | 12 | 7 | 0 | 0 | 9 | 0 | 0 | 0 | 15 | 2 |
-| src/kyoshin/cf/CtrlMoveNpc.cpp | 9 | 2 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CtrlMoveBase.cpp | 4 | 5 | 36 | 12 | 9 | 0 | 0 | 0 | 45 | 0 | 0 | 0 | 9 | 6 |
+| src/kyoshin/cf/CtrlMoveEne.cpp | 1 | 8 | 44 | 18 | 12 | 7 | 0 | 0 | 9 | 0 | 0 | 0 | 15 | 2 |
+| src/kyoshin/cf/CtrlMoveNpc.cpp | 9 | 2 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CtrlMovePC.cpp | 15 | 7 | 57 | 42 | 68 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 71 | 1 |
 | src/kyoshin/cf/CtrlNpc.cpp | 1 | 1 | 27 | 8 | 0 | 0 | 0 | 0 | 33 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CtrlObjectParam.cpp | 11 | 37 | 64 | 105 | 2 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 30 | 5 |
@@ -4348,7 +4348,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "src/kyoshin/cf/CtrlMoveBase.cpp": {
   "asm_insn_shim": 0,
   "extern_c_nonlbl_decl": 4,
-  "extern_c_nonlbl_def": 6,
+  "extern_c_nonlbl_def": 5,
   "goto_count": 45,
   "init_side_effect": 0,
   "ptr_arith": 9,
@@ -4369,7 +4369,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_sites": 15,
   "ptr_sites_accepted": 2,
   "schedule_pragma": 0,
-  "self_params": 45,
+  "self_params": 44,
   "void_ptr": 18
  },
  "src/kyoshin/cf/CtrlMoveNpc.cpp": {
@@ -4378,7 +4378,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
   "schedule_pragma": 0,
-  "void_ptr": 7
+  "void_ptr": 5
  },
  "src/kyoshin/cf/CtrlMovePC.cpp": {
   "asm_insn_shim": 0,

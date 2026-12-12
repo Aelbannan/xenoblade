@@ -53,7 +53,7 @@ public:
 
     ml::CVec3 mPos7C;          // 0x7C owner position at construction
     u32 mField88;              // 0x88
-    CCtrlMovePC mMovePc;       // 0x8C
+    CtrlMovePC mMovePc;       // 0x8C
     CPad* mPad;                // 0x1D4 pad cached by the ctor
     int mField1D8;             // 0x1D8 ctor argument
 };

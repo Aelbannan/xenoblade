@@ -7,7 +7,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 ## Summary
 
-- Files scanned: 692 C++ TUs across `src/kyoshin`, `libs/monolib/src`, `libs/nw4r/src`
+- Files scanned: 690 C++ TUs across `src/kyoshin`, `libs/monolib/src`, `libs/nw4r/src`
 
 | metric | count |
 |---|---|
@@ -15,7 +15,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" declarations (non-lbl_*, imports) | 2649 |
 | extern "C" definitions (forced names) | 1599 |
 | `self`/register-style params | 7705 |
-| `void*` (params + locals) | 5737 |
+| `void*` (params + locals) | 5731 |
 | raw pointer offset arithmetic | 1388 |
 | deref-through-cast arithmetic | 287 |
 | inline asm / `register` | 132 |
@@ -48,18 +48,18 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 12868 | 1949272 |
-| **clean** | 4611 | 728716 |
-| accepted but dirty | 3974 | 760752 |
+| **clean** | 4612 | 728768 |
+| accepted but dirty | 3973 | 760700 |
 | accepted, body unlocated | 4283 | 459804 |
 
-- Clean TUs (every target clean): **77** / 667
+- Clean TUs (every target clean): **75** / 665
 
 Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
 | self | 2355 |
-| void* | 1473 |
+| void* | 1472 |
 | extC-def | 1132 |
 | extC-decl | 254 |
 | goto | 238 |
@@ -498,7 +498,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/CtrlObjectParam.cpp | 11 | 37 | 64 | 105 | 2 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 30 | 5 |
 | src/kyoshin/cf/CtrlPc.cpp | 0 | 0 | 2 | 9 | 1 | 0 | 0 | 0 | 24 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/cf/CtrlRemote.cpp | 2 | 1 | 13 | 9 | 4 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 4 | 1 |
-| src/kyoshin/cf/ICamControlRemote.cpp | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/ICamControl.cpp | 1 | 0 | 8 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/IResInfo.cpp | 11 | 20 | 49 | 47 | 3 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 8 | 5 |
 | src/kyoshin/cf/chain/CChain.cpp | 1 | 5 | 103 | 10 | 0 | 0 | 1 | 0 | 5 | 0 | 0 | 0 | 4 | 4 |
 | src/kyoshin/cf/chain/CChainActorEne.cpp | 4 | 0 | 0 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -563,7 +563,6 @@ Top TUs by view debt:
 | src/kyoshin/code_801F3BE0.cpp | 1 | 0 | 32 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/code_802405F4.cpp | 0 | 3 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 1 |
 | src/kyoshin/code_8025FB10.cpp | 3 | 4 | 0 | 3 | 1 | 0 | 0 | 0 | 339 | 0 | 0 | 0 | 1 | 0 |
-| src/kyoshin/code_8027513C.cpp | 0 | 0 | 8 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/code_8028130C.cpp | 0 | 4 | 31 | 3 | 5 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 4 | 2 |
 | src/kyoshin/code_80296E20.cpp | 0 | 1 | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/code_802B8A3C.cpp | 0 | 0 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
@@ -4431,22 +4430,13 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "self_params": 13,
   "void_ptr": 9
  },
- "src/kyoshin/cf/ICamControlClassic.cpp": {
-  "asm_insn_shim": 0,
-  "init_side_effect": 0,
-  "schedule_pragma": 0
- },
- "src/kyoshin/cf/ICamControlGc.cpp": {
-  "asm_insn_shim": 0,
-  "init_side_effect": 0,
-  "schedule_pragma": 0
- },
- "src/kyoshin/cf/ICamControlRemote.cpp": {
+ "src/kyoshin/cf/ICamControl.cpp": {
   "asm_insn_shim": 0,
   "extern_c_nonlbl_decl": 1,
   "init_side_effect": 0,
   "schedule_pragma": 0,
-  "void_ptr": 1
+  "self_params": 8,
+  "void_ptr": 8
  },
  "src/kyoshin/cf/IResInfo.cpp": {
   "asm_insn_shim": 0,
@@ -4975,6 +4965,11 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "schedule_pragma": 0,
   "void_ptr": 14
  },
+ "src/kyoshin/cfsys/CfObjectImplTbox.cpp": {
+  "asm_insn_shim": 0,
+  "init_side_effect": 0,
+  "schedule_pragma": 0
+ },
  "src/kyoshin/cfsys/CfObjectImplWalker.cpp": {
   "asm_insn_shim": 0,
   "extern_c_nonlbl_decl": 2,
@@ -5093,13 +5088,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_sites": 1,
   "schedule_pragma": 0,
   "void_ptr": 3
- },
- "src/kyoshin/code_8027513C.cpp": {
-  "asm_insn_shim": 0,
-  "init_side_effect": 0,
-  "schedule_pragma": 0,
-  "self_params": 8,
-  "void_ptr": 13
  },
  "src/kyoshin/code_8028130C.cpp": {
   "asm_insn_shim": 0,

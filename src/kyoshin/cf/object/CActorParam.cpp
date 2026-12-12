@@ -15,7 +15,7 @@
 #include "kyoshin/cf/CVision.hpp"  // TU imports formerly reached via the fat CBattleManager/chain headers
 #include "kyoshin/cf/chain/CChainActorListImports.hpp"  // TU imports formerly reached via the fat CBattleManager/chain headers
 #include "kyoshin/CfEnumListHolder.hpp"
-#include "kyoshin/code_8027513C.hpp"  // UnkTargetData (CfObjectMove::mTargetC4 pointee)
+#include "kyoshin/cfsys/CfObjectImplTbox.hpp"  // UnkTargetData (CfObjectMove::mTargetC4 pointee)
 #include "kyoshin/code_8028130C.hpp"  // scenario-log helpers (owning header)
 #include "kyoshin/cf/CfMapItemManager.hpp"
 
@@ -1168,7 +1168,7 @@ unk28_done:
                 if (!this->CBattleState_getOwner()) break;
                 if (((cf::CfObjectActor*)this->CBattleState_getOwner())->mTarget[0] == 0) break;
                 // mTargetC4 points at the move-target data (UnkTargetData,
-                // declared by code_8027513C.cpp).
+                // declared by CfObjectImplTbox.cpp).
                 UnkTargetData* target = (UnkTargetData*)
                     ((cf::CfObjectActor*)this->CBattleState_getOwner())->mTarget[0];
                 if (!(target->field_0x4EC & 2)) break;

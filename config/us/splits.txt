@@ -2145,34 +2145,25 @@ kyoshin/CSysWinBuff.cpp:
 
 	.data        start:0x80537DC0 end:0x80537EC0
 	.rodata        start:0x8050ebb8 end:0x8050ebf0
-	.sbss        start:0x806648e0 end:0x80664900
+	.sbss        start:0x806648e0 end:0x806648E8
 	.sdata        start:0x806629E8 end:0x806629F0
-kyoshin/cf/ICamControlRemote.cpp:
-	extab       start:0x80018568 end:0x800185B0
-	extabindex  start:0x80030D78 end:0x80030DE4
-	.text       start:0x80276FAC end:0x8027725C
+kyoshin/cf/ICamControl.cpp:
+	extab       start:0x80018568 end:0x80018660
+	extabindex  start:0x80030D78 end:0x80030EEC
+	.text       start:0x80276FAC end:0x8027787C
+	.rodata     start:0x8050EBF0 end:0x8050EC48
+	.data       start:0x80537EC0 end:0x80537F98
+	.sdata      start:0x806629F0 end:0x80662A10
+	.sbss       start:0x806648E8 end:0x80664900
 
-	.data        start:0x80537ec0 end:0x80537ed0
-	.rodata        start:0x8050ebf0 end:0x8050ec48
-	.sdata        start:0x806629f0 end:0x80662a10
-kyoshin/cf/ICamControlGc.cpp:
-	extab       start:0x800185B0 end:0x800185D0
-	extabindex  start:0x80030DE4 end:0x80030E14
-	.text       start:0x8027725C end:0x8027732C
-
-kyoshin/cf/ICamControlClassic.cpp:
-	extab       start:0x800185D0 end:0x80018618
-	extabindex  start:0x80030E14 end:0x80030E80
-	.text       start:0x8027732C end:0x802775C0
-
-kyoshin/code_8027513C.cpp:
-	extab       start:0x80018618 end:0x80018688
-	extabindex  start:0x80030E80 end:0x80030F28
-	.text       start:0x802775C0 end:0x80277E4C
-
-	.data        start:0x80537ED0 end:0x805380C8
-	.sdata2        start:0x806689d8 end:0x80668a00
+kyoshin/cfsys/CfObjectImplTbox.cpp:
+	extab       start:0x80018660 end:0x80018688
+	extabindex  start:0x80030EEC end:0x80030F28
+	.text       start:0x8027787C end:0x80277E4C
+	.data       start:0x80537F98 end:0x805380C8
 	.sdata      start:0x80662A10 end:0x80662A18
+	.sdata2     start:0x806689D8 end:0x80668A00
+
 kyoshin/menu/CMenuLvUp.cpp:
 	extab       start:0x80018688 end:0x80018758
 	extabindex  start:0x80030F28 end:0x80030FAC

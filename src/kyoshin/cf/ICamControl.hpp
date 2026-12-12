@@ -34,9 +34,11 @@
  * table's word (Remote is the default pad, index 0 in initCamControlInstances);
  * Gc/Classic bodies keep their logic under that name as true overrides.
  *
- * All classes are novtable: retail instances live in .data/.sbss, never
- * constructed from these TUs, so no TU may emit a __vt__ (same pattern as
- * cf::CHelp in kyoshin/help/CHelp.hpp).
+ * Retail base lists: Remote and Classic derive from cf::ICamControl, Gc from
+ * cf::ICamControlRemote (its list names both). The abstract base has no
+ * retail vtable (novtable); the leaves' vtables are emitted by
+ * kyoshin/cf/ICamControl.cpp, whose dispatcher owns the three instances as
+ * function-local statics.
  */
 
 #include <types.h>
@@ -59,7 +61,7 @@ public:
     virtual u32 isLongHold11(int); // vtable +0x2C
 };
 
-class __declspec(novtable) ICamControlRemote : public ICamControl {
+class ICamControlRemote : public ICamControl {
 public:
     virtual u32 isHeld2(int); // vtable +0x1C override
     virtual u32 isHeld3(int); // vtable +0x20 override
@@ -67,7 +69,7 @@ public:
     virtual u32 isHeld1(int); // vtable +0x28 override
 };
 
-class __declspec(novtable) ICamControlGc : public ICamControl {
+class ICamControlGc : public ICamControlRemote {
 public:
     virtual u32 isHeld2(int); // vtable +0x1C override (retail DD8 body)
     virtual u32 isHeld3(int); // vtable +0x20 override (retail E0C body)
@@ -75,7 +77,7 @@ public:
     virtual u32 isHeld1(int); // vtable +0x28 override (retail E74 body)
 };
 
-class __declspec(novtable) ICamControlClassic : public ICamControl {
+class ICamControlClassic : public ICamControl {
 public:
     virtual CPad* fetchPad(); // vtable +0x08 override (retail EA8 body)
     virtual u32 isShortPress11(); // vtable +0x0C override (retail EB0 body)
@@ -90,3 +92,16 @@ public:
 };
 
 } // namespace cf
+
+// Pad-type dispatcher (kyoshin/cf/ICamControl.cpp): the active controller's
+// camera-control instance, and helpers forwarding the controller id (self)
+// through its virtual slots.
+cf::ICamControl* initCamControlInstances();
+int camPadPress12(void* self);
+int camPadBit4Reg(void* self);
+int camPadBit5Reg(void* self);
+int camPadIsHeld2(void* self);
+int camPadIsHeld3(void* self);
+int camPadIsHeld0(void* self);
+int camPadIsHeld1(void* self);
+int camPadLngHld11(void* self);

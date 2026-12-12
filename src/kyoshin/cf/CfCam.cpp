@@ -3,7 +3,7 @@
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "monolib/scn/code_804BD8E8.hpp"
 #include "kyoshin/cf/CfCamEventApi.hpp"
-#include "kyoshin/code_8027513C.hpp" // cam-control dispatch helpers (owning header)
+#include "kyoshin/cf/ICamControl.hpp" // cam-control dispatch helpers (owning header)
 #include "kyoshin/cf/CfTFile.hpp"
 #include "monolib/coli/code_804B2FF0.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"

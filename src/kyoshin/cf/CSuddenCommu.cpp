@@ -241,7 +241,7 @@ extern "C" {
 }
 
 // Commu camera/trigger globals (.sdata). E14's CScn* matches CfObjectMove.hpp
-// / CTaskGame.hpp / code_8027513C.hpp; a void* decl here would clash with
+// / CTaskGame.hpp / CfObjectImplTbox.hpp; a void* decl here would clash with
 // those in any TU that includes both this header and the scene headers.
 
 // Voice/id tables owned by this TU (retail .sdata 0x806625E8..0x80662608;

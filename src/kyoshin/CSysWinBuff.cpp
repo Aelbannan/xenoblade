@@ -18,25 +18,6 @@ extern u32 gmPauseFlags;
 CSysWinBuff* lbl_eu_806648E0 = 0;
 // name-guess: getFP("MNU_buff") result, used by Move for the two BDAT lookups
 u32 sBuffMenuBdat = 0;
-// .sbss flag pool (MWCC rejects __declspec(section ".sbss") (33044), so
-// plain tentatives auto-route; explicit pad bytes reproduce the retail gaps
-// (EveTalkWin precedent). Unreferenced by code (size-only). Single defs
-// (no forwards) to dodge the scalar tentative+extern 10322 fault.
-u8 lbl_eu_806648E8 = 0;
-u8 buff_sbss_padE9a = 0;
-u8 buff_sbss_padE9b = 0;
-u8 buff_sbss_padE9c = 0;
-u32 camControlDefault = 0;
-u8 lbl_eu_806648F0 = 0;
-u8 buff_sbss_padF1a = 0;
-u8 buff_sbss_padF1b = 0;
-u8 buff_sbss_padF1c = 0;
-u32 camControlClassic = 0;
-u8 lbl_eu_806648F8 = 0;
-u8 buff_sbss_padF9a = 0;
-u8 buff_sbss_padF9b = 0;
-u8 buff_sbss_padF9c = 0;
-u32 camControlGc = 0;
 // CBdat / CfGameManager callees: mangled names as extern "C" (declared in
 // CSysWinBuff.hpp). MWCC-1.1 rejects true member-call spelling (10322).
 #include "monolib/scn/CScn.hpp"

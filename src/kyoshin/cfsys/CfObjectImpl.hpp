@@ -333,8 +333,8 @@ public:
     CSchedule* mArrowEffect;  // 0x36C (direction-arrow effect, name-guess)
 };
 
-// Treasure-box impl (code_8027513C). Adds no slots; the destructor is the key
-// function, so the vtable is emitted in code_8027513C.cpp. Member names past
+// Treasure-box impl (CfObjectImplTbox.cpp). Adds no slots; the destructor is the key
+// function, so the vtable is emitted in CfObjectImplTbox.cpp. Member names past
 // the base overrides are name-guesses.
 class CfObjectImplTbox : public CfObjectImplMove {
 public:

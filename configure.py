@@ -704,10 +704,10 @@ config.libs = [
             Object(NonMatching, "kyoshin/menu/CMenuKizunaTalkList.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/CKizunaTalkList.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/CSysWinBuff.cpp"),
-            Object(NonMatching, "kyoshin/cf/ICamControlRemote.cpp"),
-            Object(Matching, "kyoshin/cf/ICamControlGc.cpp"),
-            Object(Matching, "kyoshin/cf/ICamControlClassic.cpp"),
-            Object(NonMatching, "kyoshin/code_8027513C.cpp"),
+            # One retail TU: ICamControl base + Remote/Gc/Classic leaves + the
+            # pad-type dispatcher (vtables emitted together, reverse order).
+            Object(NonMatching, "kyoshin/cf/ICamControl.cpp"),
+            Object(NonMatching, "kyoshin/cfsys/CfObjectImplTbox.cpp"),
             Object(NonMatching, "kyoshin/menu/CMenuLvUp.cpp"),
             Object(NonMatching, "kyoshin/cf/chain/CChain.cpp"),
             Object(Matching, "kyoshin/cf/chain/CChainActorList.cpp", extra_cflags=["-RTTI off"]),  # DL4-t3 experiment: retail carries manual vtables/RTTI pairs, no __RTTI__; -RTTI off drops weak typeinfo so .rodata/.sdata start empty for hand-built tables

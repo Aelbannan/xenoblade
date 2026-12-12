@@ -215,6 +215,13 @@ def compare(before: dict, after: dict, renames: dict[str, str] | None = None,
         a = au.get(u)
         if a is None and u in merges and merges[u] in au:
             a = {"fns": au[merges[u]].get("fns", {}), "extab": None}
+        if a is None and u in splits and all(d in au for d in splits[u]):
+            # SRC was split completely into its DSTs (the SRC unit is gone): its
+            # functions are checked across the DSTs' union.
+            fns: dict = {}
+            for d in splits[u]:
+                fns.update(au[d].get("fns", {}))
+            a = {"fns": fns, "extab": None}
         if a is None:
             v.violations.append(Violation("missing", u, "unit no longer measured"))
             continue

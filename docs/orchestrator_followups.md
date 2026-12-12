@@ -2077,3 +2077,17 @@ virtual calls. They are not hand-placed free functions.
   dead-strip (-1288), but `land check` used a cached data measurement and passed. It surfaced only when the
   splits.txt change invalidated every data cache. Fixed here by renaming @17389..@17415 to the next +10
   numbers. The data cache key should include headers (or the .o hash).
+
+## FVT-ICAM (cp124) — ICamControl unit merge (user-approved 2026-12-12)
+
+- One retail TU: `kyoshin/cf/ICamControl.cpp` = base + Remote/Gc/Classic leaves + `initCamControlInstances`
+  dispatcher (function-local `static` Remote/Classic/Gc objects + `sTable[4]`) + camPad* forwarders.
+  Evidence: .data order dispatch table → Classic/Gc/Remote vtables (reverse decl order) with base lists;
+  .sbss guard+object pairs are `@GUARD@`/`@LOCAL@` statics; CfObjectImplTbox's `sStateFuncs` (user data)
+  follows the vtables, so Tbox is a separate TU (`kyoshin/cfsys/CfObjectImplTbox.cpp`, ex code_8027513C).
+  ICamControlGc derives from ICamControlRemote (retail base list names both). 33/33 ✓, extab MATCH.
+- Dispatcher compares the pad type signed (retail `cmpwi`) while CPadManager's `updateMotor` switch is
+  unsigned (`cmplwi`) and CfPadTask needs `u32 mPadType`: kept the field `u32` and read it into an
+  `int padType` local in the dispatcher (a `PadType` field cost CPadManager::update and CfPadTask::update).
+- Gate: `land/compare.py` now accepts a full split of a deleted SRC unit (all `split:` DSTs present → SRC's
+  functions checked across their union); test `test_full_split_of_deleted_src`.

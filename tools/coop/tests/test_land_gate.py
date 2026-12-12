@@ -114,6 +114,17 @@ class CompareTests(unittest.TestCase):
         lost = snap({"main/b": unit({"f": "◇", "g": "✓"}, hard={"label": 3})})
         self.assertEqual([x.kind for x in cmp.compare(b, lost, allowances=[al]).violations], ["lost"])
 
+    def test_full_split_of_deleted_src(self):
+        b = snap({"main/a": unit({"f": "✓", "g": "✓"}, hard={"label": 2})})
+        a = snap({"main/b": unit({"f": "✓"}, hard={"label": 1}), "main/c": unit({"g": "✓"}, hard={"label": 1})})
+        self.assertIn("missing", [x.kind for x in cmp.compare(b, a).violations])
+        al = [cmp.Allowance.parse("main/a split:main/b 0 -- one TU"),
+              cmp.Allowance.parse("main/a split:main/c 0 -- other TU")]
+        v = cmp.compare(b, a, allowances=al)
+        self.assertTrue(v.ok, cmp.format_verdict(v))
+        lost = snap({"main/b": unit({"f": "✓"}), "main/c": unit({"g": "◇"})})
+        self.assertEqual([x.kind for x in cmp.compare(b, lost, allowances=al).violations], ["lost"])
+
     def test_unit_merge_inherits_src_extab(self):
         b = snap({"main/a": unit({"f": "◇"}, extab=False), "main/b": unit({"g": "✓"})})
         a = snap({"main/b": unit({"f": "◇", "g": "✓"}, extab=False)})

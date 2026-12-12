@@ -1,19 +1,19 @@
-// Auto-scaffolded catalog TU for kyoshin/code_8027513C
-// Replace stubs with high-level C/C++ during decomp.
+// cf::CfObjectImplTbox - treasure-box object driver (state ticks, effect
+// release, destructor; the destructor is the key function, so its vtable is
+// emitted here).
 
 // CfObjectMove.hpp redeclares cf::CfGameManager::getPlayer with extern "C",
 // which conflicts with the static member declaration in CfGameManager.hpp
 // (MWCC err 10505) when both headers land in one TU. Rename the stale
 // declaration away for this TU only - nothing here calls it and the retail
 // symbol is unaffected.
-#define getPlayer__Q22cf13CfGameManagerFi getPlayer_staleDecl_8027513C
+#define getPlayer__Q22cf13CfGameManagerFi getPlayer_staleDecl_CfObjectImplTbox
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #undef getPlayer__Q22cf13CfGameManagerFi
 
 #include "kyoshin/harness_catalog.hpp"
 
-#include "kyoshin/code_8027513C.hpp"
-#include "kyoshin/cf/ICamControl.hpp"
+#include "kyoshin/cfsys/CfObjectImplTbox.hpp"
 #include "libs/monolib/src/scn/CScn_8049603C.hpp" // Scn_QueryUnk80State (single owner decl)
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
@@ -30,102 +30,12 @@
 class CScn;
 
 // createNpcActor/setChildV40__/bindPartnerO_/CfSoundMan_PlayLinkedParam: declared in
-// code_8027513C.hpp with retail-accurate linkage. Scn_QueryUnk80State: single owner
+// CfObjectImplTbox.hpp with retail-accurate linkage. Scn_QueryUnk80State: single owner
 // decl in libs/monolib/src/scn/CScn_8049603C.hpp.
 
 // (No vtable helper structs: the position slots are real CfObject virtuals
 // with retail arity - UVF23 at +0xAC returns the position vector, UVF19 at
 // +0x9C takes it by const pointer - so both sites call this->method(...).)
-
-// ---------------------------------------------------------------------------
-// Camera-control registration helpers: fetch the shared camera-control
-// instance (initCamControlInstances, a cf::ICamControl subclass object whose
-// vtable is one of lbl_eu_80537F58/80537ED0/80537F10) and forward (self) as
-// the controller id through its vtable slots 2..9 (see ICamControl.hpp).
-// Retail: bl initCamControlInstances; lwz r12,0(r3); mr r4,r31;
-// lwz r12,slot(r12); mtctr; bcctrl.
-// ---------------------------------------------------------------------------
-
-// One-time-init flag / instance-pointer pairs for the three camera-control
-// singleton slots (retail .sbss/.sdata).
-extern s8 lbl_eu_806648E8;
-extern void* camControlDefault;
-extern s8 lbl_eu_806648F0;
-extern void* camControlClassic;
-extern s8 lbl_eu_806648F8;
-extern void* camControlGc;
-
-// Camera-control instance blobs (retail .data) handed to the registrars.
-extern u8 lbl_eu_80537F58[];
-extern u8 lbl_eu_80537ED0[];
-extern u8 lbl_eu_80537F10[];
-
-// Pad-type -> control-instance dispatch table {default, classic, GC}.
-extern void* camControlTable[];
-
-// Pad controller state read by initCamControlInstances (type word at 0xE8).
-class CPad {
-public:
-    u8 field_0x0[0xE8];
-    s32 mPadType; // 0xE8 (signed: retail uses cmpi)
-};
-enum PadType {
-    PAD_TYPE_NONE,
-    PAD_TYPE_GC,
-    PAD_TYPE_CORE,
-    PAD_TYPE_FS,
-    PAD_TYPE_CLASSIC,
-    PAD_TYPE_5,
-    PAD_TYPE_6,
-    PAD_TYPE_7
-};
-
-
-void* initCamControlInstances() {
-    if (lbl_eu_806648E8 == 0) {
-        camControlDefault = lbl_eu_80537F58;
-        lbl_eu_806648E8 = 1;
-    }
-    if (lbl_eu_806648F0 == 0) {
-        camControlClassic = lbl_eu_80537ED0;
-        lbl_eu_806648F0 = 1;
-    }
-    if (lbl_eu_806648F8 == 0) {
-        camControlGc = lbl_eu_80537F10;
-        lbl_eu_806648F8 = 1;
-    }
-
-    // Select the control instance by active pad type:
-    // classic controller -> slot 1, GC pad -> slot 2, otherwise default.
-    // Index lives across the getCurrentPad call (retail keeps it in r31).
-    int index = 0;
-    CPad* pad = cf::CfGameManager::getCurrentPad();
-    if (pad->mPadType == PAD_TYPE_CLASSIC) {
-        index = 1;
-    } else if (pad->mPadType == PAD_TYPE_GC) {
-        index = 2;
-    }
-
-    return camControlTable[index];
-}
-
-int camPadPress12(void* self) { return static_cast<cf::ICamControl*>(initCamControlInstances())->isPressed12(reinterpret_cast<int>(self)); }
-int camPadBit4Reg(void* self) { return static_cast<cf::ICamControl*>(initCamControlInstances())->isPadBit4(reinterpret_cast<int>(self)); }
-int camPadBit5Reg(void* self) { return static_cast<cf::ICamControl*>(initCamControlInstances())->isPadBit5(reinterpret_cast<int>(self)); }
-int camPadIsHeld2(void* self) { return static_cast<cf::ICamControl*>(initCamControlInstances())->isHeld2(reinterpret_cast<int>(self)); }
-int camPadIsHeld3(void* self) { return static_cast<cf::ICamControl*>(initCamControlInstances())->isHeld3(reinterpret_cast<int>(self)); }
-int camPadIsHeld0(void* self) { return static_cast<cf::ICamControl*>(initCamControlInstances())->isHeld0(reinterpret_cast<int>(self)); }
-int camPadIsHeld1(void* self) { return static_cast<cf::ICamControl*>(initCamControlInstances())->isHeld1(reinterpret_cast<int>(self)); }
-int camPadLngHld11(void* self) { return static_cast<cf::ICamControl*>(initCamControlInstances())->isLongHold11(reinterpret_cast<int>(self)); }
-
-
-
-
-
-
-
-
-
 
 // The bound driver seen as a CfObjectMove. Retail has one driver class
 // behind mDriver; the views are not unified yet, so each use casts.

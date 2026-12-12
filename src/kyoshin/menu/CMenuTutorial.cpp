@@ -136,14 +136,9 @@ void CMenuTutorial::Term() {
 void CMenuTutorial::Move() {
     CTaskGame::getInstance();
     // Gate: skip the whole move when the task is busy or the global mode bit
-    // (0x200000) is set. The &&-chain + goto body + return shape reproduces
-    // retail's branch-over-branch `beq body; b exit` (MWCC_CASES §8960).
-    if (CTaskGame::isFlag01Set() == 0 &&
-        (gmPauseFlags & (1u << 21)) == 0) {
-        goto body;
-    }
-    return;
-body:
+    // (0x200000) is set.
+    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
+        return;
     switch (mIsInitialised) {
     case 0:
         MenuTutorialHandlePhase0(this);
@@ -169,13 +164,9 @@ body:
 void CMenuTutorial::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     // Gate: skip the render when the task is busy or the global mode bit
-    // (0x200000) is set. Same branch-over-branch shape as Move().
-    if (CTaskGame::isFlag01Set() == 0 &&
-        (gmPauseFlags & (1u << 21)) == 0) {
-        goto body;
-    }
-    return;
-body:
+    // (0x200000) is set.
+    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
+        return;
     if (IsMenuState621F0() == 0) {
         return;
     }

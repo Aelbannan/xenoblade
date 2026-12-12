@@ -1410,13 +1410,9 @@ void CtrlNpcAdvanceBehavior(cf::CtrlNpc* npc) {
 // 0x800971D0: returns whether the NPC is active - either the "busy" flag is
 // set, or the character object's state query (vtable +0x24) reports active.
 extern "C" int CtrlNpcIsActive(cf::CtrlNpc* npc) {
-    if (npc->field_174 != 0)
-        goto ret1;
-    if (reinterpret_cast<cf::CObjectState*>(npc->mField28)->checkStateFlags8(0x1000) == 0)
-        goto ret0;
-ret1:
-    return 1;
-ret0:
+    if (npc->field_174 != 0 ||
+        reinterpret_cast<cf::CObjectState*>(npc->mField28)->checkStateFlags8(0x1000) != 0)
+        return 1;
     return 0;
 }
 

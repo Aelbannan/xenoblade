@@ -53,10 +53,8 @@ void CfObjectMove_setRegionAttached(void* obj, int flag);
 // Checks whether the current OC context object can start a battle/talk
 // interaction. Returns 1 to block, 0 to allow.
 int isTalkBlocked(void* obj) {
-    // Declaration order controls MWCC's r28/r29 naming (cur -> r28).
-    // All locals are declared up front: MWCC forbids jumping past a
-    // declaration/initializer (10211), so the late decls live here bare
-    // and are assigned at their original points below.
+    // Declaration order controls MWCC's r28/r29 naming (cur -> r28); all
+    // locals are declared up front and assigned at their original points.
     s32 result = 1;
     int bit;
     int talkable;
@@ -67,45 +65,35 @@ int isTalkBlocked(void* obj) {
     s32 ok;
     s32 is12;
     cur = func_800BBC0C();
-    if (cur == NULL) {
-        goto done;
-    }
-    if (gmPauseFlags & 0x04000000) {
-        goto done;
-    }
-    // Booleanize the state byte's low bit (MWCC clrlwi/neg/or/srwi idiom).
-    bit = ((cf::CfObjectMove*)cur)->mFlags6C9 & 1;
-    talkable = (u32)(-bit | bit) >> 31;
-    CfObjectMove_setFlag6C9Bit0(cur, 0);
-    if (gmGameFlags & 0x00400000) {
-        goto done;
-    }
-    if (!(((cf::CfObject*)cur)->unk64 & 8)) {
-        goto done;
-    }
-    ca = (cf::CfObjectMove*)cur;
-    v1 = ca->CfObject_getNpcActionState();
-    v2 = ca->CfObject_getNpcTargetAction();
-    ok = 0;
-    if (gmGlobalFlag42 == 4 && gmGlobalFlag44 == 1) {
-        ok = 1;
-    }
-    if (ok == 0) {
-        talkable = 0;
-    }
-    // Two separate compares in retail (not range-folded).
-    is12 = (v2 == 1 || v2 == 2) ? 1 : 0;
-    if (is12 != 0) {
-        // Busy states 4/5 always block; state 3 blocks only when talkable.
-        if (v1 == 4 || v1 == 5 || (talkable != 0 && v1 == 3)) {
-            return 1;
+    if (cur != NULL && !(gmPauseFlags & 0x04000000)) {
+        // Booleanize the state byte's low bit (MWCC clrlwi/neg/or/srwi idiom).
+        bit = ((cf::CfObjectMove*)cur)->mFlags6C9 & 1;
+        talkable = (u32)(-bit | bit) >> 31;
+        CfObjectMove_setFlag6C9Bit0(cur, 0);
+        if (!(gmGameFlags & 0x00400000) && (((cf::CfObject*)cur)->unk64 & 8)) {
+            ca = (cf::CfObjectMove*)cur;
+            v1 = ca->CfObject_getNpcActionState();
+            v2 = ca->CfObject_getNpcTargetAction();
+            ok = 0;
+            if (gmGlobalFlag42 == 4 && gmGlobalFlag44 == 1) {
+                ok = 1;
+            }
+            if (ok == 0) {
+                talkable = 0;
+            }
+            // Two separate compares in retail (not range-folded).
+            is12 = (v2 == 1 || v2 == 2) ? 1 : 0;
+            if (is12 != 0) {
+                // Busy states 4/5 always block; state 3 blocks only when talkable.
+                if (v1 == 4 || v1 == 5 || (talkable != 0 && v1 == 3)) {
+                    return 1;
+                }
+            }
+            if (!(is12 == 0 && !(v2 == 3 && (u32)(v1 - 1) <= 1))) {
+                result = 0;
+            }
         }
     }
-    if (is12 == 0 && !(v2 == 3 && (u32)(v1 - 1) <= 1)) {
-        goto done;
-    }
-    result = 0;
-done:
     return result;
 }
 

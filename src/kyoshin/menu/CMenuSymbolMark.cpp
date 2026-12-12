@@ -437,14 +437,7 @@ void CMenuSymbolMark::Move() {
 // (0xAFA4 mask), entry count, then render all visible entries through a
 // DrawInfo.
 void CMenuSymbolMark::cbRenderBefore(CScn*) {
-    // Nested guard reproduces retail's beq-body/b-exit branch pair.
-    if (CTaskGame::getInstance()->isFlag01Set() == 0) {
-        if (!(gmPauseFlags & 0x200000)) {
-            goto cont;
-        }
-    }
-    return;
-cont:
+    if (CTaskGame::getInstance()->isFlag01Set() || (gmPauseFlags & 0x200000)) return;
     if (mArchiveFP == 0) return;
     if (IsMenuState621F0() == 0) return;
     if (getUnk80664658()->mFlags & 0x100000) return;

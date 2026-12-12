@@ -183,18 +183,10 @@ void CMenuBattleChain::Move() {
 
 void CMenuBattleChain::cbRenderBefore(CScn*) {
     // Gate: skip when the task game is busy or the global mode bit (0x200000)
-    // is set. The if-&&-goto body / goto end / end: return chain keeps the
-    // body off the fallthrough so MWCC emits retail's branch-over-branch:
-    // `bne end` for the first disjunct, `beq body; b end` for the second
-    // (same scheme as CSysWinSelect::cbRenderBefore).
-    if (CTaskGame::getInstance()->isFlag01Set() == 0 &&
-        (gmPauseFlags & 0x200000) == 0) {
-        goto body;
+    // is set.
+    if (CTaskGame::getInstance()->isFlag01Set() || (gmPauseFlags & 0x200000)) {
+        return;
     }
-    goto end;
-end:
-    return;
-body:
     if (IsMenuState621F0() == 0) {
         return;
     }

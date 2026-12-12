@@ -581,15 +581,14 @@ void GimObjRefreshLodTasks(cf::CfGimmickObject* gimObj, int mode) {
 // snapshot the first) and raise the 0x10 working bit. Separate if-statements
 // keep MWCC from folding the ==2/==3 tests into a subi range check.
 void GimObjRefreshLodTimer(cf::CfGimmickObject* gimObj, u8 lod, int mode) {
-    if ((gimObj->field_74 & 0x10000000) != 0)
-        goto refresh;
-    if ((gimObj->field_66 & 0x20) == 0)
-        return;
-    if (gimObj->field_188 == 2)
-        goto refresh;
-    if (gimObj->field_188 != 3)
-        return;
-refresh:
+    if ((gimObj->field_74 & 0x10000000) == 0) {
+        if ((gimObj->field_66 & 0x20) == 0)
+            return;
+        if (gimObj->field_188 != 2) {
+            if (gimObj->field_188 != 3)
+                return;
+        }
+    }
     if ((gimObj->field_74 & 0x10) != 0)
         return;
     if (mode != 0) {

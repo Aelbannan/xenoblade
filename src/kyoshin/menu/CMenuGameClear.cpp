@@ -527,26 +527,12 @@ void CMenuGameClear::Move() {
 }
 
 /*
- * Render the game-clear screen through a stack DrawInfo. The empty if/else-if
- * branches reproduce the retail `bne`/`beq + b` gate shape (task busy bit,
- * then the global flag word, then the scene-active check).
+ * Render the game-clear screen through a stack DrawInfo.
  */
 void CMenuGameClear::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    // Gate: skip when the task is busy or the global mode bit (0x200000) is
-    // set. The `if (A && B) goto body; goto end; end: return; body:` chain
-    // (exit label BEFORE the body label) keeps the body off the fallthrough
-    // so MWCC emits retail's branch-over-branch: `bne end` for the first
-    // disjunct, `beq body; b end` for the second (MWCC_CASES
-    // sec.&&-gate branch-over-branch).
-    if (CTaskGame::isFlag01Set() == 0 &&
-        (gmPauseFlags & 0x200000) == 0) {
-        goto body;
-    }
-    goto end;
-end:
-    return;
-body:
+    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
+        return;
     if (IsMenuState621F0() != 0) {
         GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
         nw4r::lyt::DrawInfo drawInfo;

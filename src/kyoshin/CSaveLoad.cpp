@@ -1569,12 +1569,10 @@ u32 chkAwardFlags98() {
     b = CtrlRemote_TouchBitByArg(0xa34);
     if (!b) return 0;
     b = CtrlRemote_TouchBitByArg(0xa4b);
-    if (b) goto ret1;
-    b = CtrlRemote_TouchBitByArg(0xac5);
-    if (b) goto ret1;
-    return 0;
-
-ret1:
+    if (!b) {
+        b = CtrlRemote_TouchBitByArg(0xac5);
+        if (!b) return 0;
+    }
     return 1;
 }
 

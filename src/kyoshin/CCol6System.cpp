@@ -344,13 +344,9 @@ void CCol6Hint::Move() {
 // layout (col6HintBuild), flag it ready and register the render callback with
 // the parent scene (the +0x84 slot holds the stored parent pointer).
 int Col6_HintOnFile_DB08(CCol6Hint* hint, CEventFile* event) {
-    // Retail branches to a late failure label (bne) rather than skipping the
-    // body with a forward beq.
-    if (hint->mField88 != event->mFileHandle) goto fail;
-
-    // Host's scope ends before the failure label so the fail path skips the
-    // Class_8045F858 destructor (retail has no dtor call on that path).
-    {
+    if (hint->mField88 == event->mFileHandle) {
+        // Host is scoped to this block: the fail path below skips the
+        // Class_8045F858 destructor (retail has no dtor call there).
         // Retail holds three values in callee-saved regs across the body
         // (hint r29, detached buffer r30, string-pool base r31); name them
         // as locals. The pool base is materialized after getHandleMEM2.
@@ -380,38 +376,23 @@ int Col6_HintOnFile_DB08(CCol6Hint* hint, CEventFile* event) {
 
         hint->mField88 = 0;
         hint->mMemRegion.validateHeap();
+        return 1;
     }
-    return 1;
-fail:
     return 0;
 }
 
 // CCol6Hint::cbRenderBefore() - draw the hint layout, scroll bar and cursor
 // through a stack DrawInfo. The gate chain mirrors retail: task-game ready /
-// mode bit 0x400000 / game running / arc loaded / bar visible; the goto-body
-// form emits the bne-end + beq-body/b-end pair (CSysWinSelect precedent).
+// mode bit 0x400000 / game running / arc loaded / bar visible.
 void CCol6Hint::cbRenderBefore(CScn*) {
-    // First two gates use the if-&&-goto-body / goto-end chain (bne end +
-    // beq body/b end); the running/loaded checks are early returns; the
-    // visibility check positively wraps the draw block.
-    if (CTaskGame::getInstance()->isFlag01Set() == 0 &&
-        (gmPauseFlags & 0x200000) == 0) {
-        goto body;
+    if (CTaskGame::getInstance()->isFlag01Set() ||
+        (gmPauseFlags & 0x200000) != 0) {
+        return;
     }
-    goto end;
-end:
-    return;
-body:
-    // Splitting running/loaded checks from the visibility check keeps the
-    // visibility branch as bne-draw / b-over-return (a flat ||-chain would
-    // collapse it to a single beq like the other gates).
-    if (IsMenuState621F0() != 0 && mFlag98 != 0) {
-        if (mScrollBar.isVisible() != 0) {
-            goto draw;
-        }
+    if (IsMenuState621F0() == 0 || mFlag98 == 0 ||
+        mScrollBar.isVisible() == 0) {
+        return;
     }
-    return;
-draw:
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
 
     nw4r::lyt::DrawInfo drawInfo;
@@ -1351,12 +1332,9 @@ void CCol6System::Move() {
 // scratch region + host, detach the arc buffer into a fresh accessor, build
 // the layout (col6SysLayout), flag it ready and register the render callback.
 int Col6_SysOnFile_0118(CCol6System* sys, CEventFile* event) {
-    // Same shape as Col6_HintOnFile_DB08: late failure label (no dtor on that
-    // path), host scoped to the success block, pool base materialized after
-    // getHandleMEM2.
-    if (sys->mFileHandle != event->mFileHandle) goto fail;
-
-    {
+    // Same shape as Col6_HintOnFile_DB08: host scoped to the success block,
+    // pool base materialized after getHandleMEM2.
+    if (sys->mFileHandle == event->mFileHandle) {
         u8* data;
 
         mtl::ALLOC_HANDLE mem = mtl::MemManager::getHandleMEM2();
@@ -1381,25 +1359,17 @@ int Col6_SysOnFile_0118(CCol6System* sys, CEventFile* event) {
 
         sys->mFileHandle = 0;
         sys->mMemRegion.validateHeap();
+        return 1;
     }
-    return 1;
-fail:
     return 0;
 }
 
 // cbRenderBefore - draw both embedded windows through a stack DrawInfo.
-// Gates 1-3 are single beq-to-exit branches; gate 4 must stay as the
-// two-instruction bne-body / b-exit pair, so use the goto-body/goto-end
-// split (CCol6Hint::cbRenderBefore precedent).
 void CCol6System::cbRenderBefore(CScn*) {
-    if (IsMenuState621F0() == 0) goto end;
-    if (mFlagA0 == 0) goto end;
-    if (mSysWin1.isReady() == 0) goto end;
-    if (mSysWin2.isReady() != 0) goto draw;
-    goto end;
-end:
-    return;
-draw:
+    if (IsMenuState621F0() == 0 || mFlagA0 == 0 ||
+        mSysWin1.isReady() == 0 || mSysWin2.isReady() == 0) {
+        return;
+    }
     GXSetZMode((GXBool)0, GX_NEVER, (GXBool)0);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);

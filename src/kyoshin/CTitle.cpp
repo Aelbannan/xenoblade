@@ -93,29 +93,21 @@ __declspec(noinline) void CTitleLogo_build(CTitleLogo* logo, nw4r::lyt::ArcResou
 #pragma optimize_for_size off
 
 // CTitleLogo per-frame update: run the state-machine entry selected by
-// field_0x1A, then advance the layout animation. The exit-before-body label
-// shape reproduces the retail branch-over-branch gate (MWCC_CASES
-// sjrbf_PutChunk pattern).
+// field_0x1A, then advance the layout animation.
 // extern "C": retail keeps these callsites as unmangled R_PPC_REL24 relocs
 // from CTitle_update.
 void CTitleLogo_update(CTitleLogo* logo) {
-    if (logo->mLayout != 0 && logo->field_0x18 != 0) {
-        goto body;
+    if (logo->mLayout == 0 || logo->field_0x18 == 0) {
+        return;
     }
-    goto exit;
-exit:
-    return;
-body:
     (logo->*CTitleLogo::sStateFuncs[logo->field_0x1A])();
     logo->mLayout->Animate(0);
 }
 void CTitleLogo_draw(void* pLogo, void* drawInfo) {  // noinline: retail keeps bl from CTitle_draw
     CTitleLogo* logo = (CTitleLogo*)pLogo;
-    if (logo->mLayout != 0 && logo->field_0x18 != 0) {
-        goto call;
+    if (logo->mLayout == 0 || logo->field_0x18 == 0) {
+        return;
     }
-    return;
-call:
     drawLayout(
         logo->mLayout, (nw4r::lyt::DrawInfo*)drawInfo, 0, 1);
 }
@@ -266,24 +258,18 @@ __declspec(noinline) void CTitleMenu_build(CTitleMenu* menu, nw4r::lyt::ArcResou
 // field_0x26, then advance the layout animation (same gate shape as
 // CTitleLogo_update).
 void CTitleMenu_update(CTitleMenu* menu) {
-    if (menu->mLayout != 0 && menu->field_0x24 != 0) {
-        goto body;
+    if (menu->mLayout == 0 || menu->field_0x24 == 0) {
+        return;
     }
-    goto exit;
-exit:
-    return;
-body:
     (menu->*CTitleMenu::sStateFuncs[menu->field_0x26])();
     menu->mLayout->Animate(0);
 }
 
 void CTitleMenu_draw(void* pMenu, void* drawInfo) {  // noinline: retail keeps bl from CTitle_draw
     CTitleMenu* menu = (CTitleMenu*)pMenu;
-    if (menu->mLayout != 0 && menu->field_0x24 != 0) {
-        goto call;
+    if (menu->mLayout == 0 || menu->field_0x24 == 0) {
+        return;
     }
-    return;
-call:
     drawLayout(
         menu->mLayout, (nw4r::lyt::DrawInfo*)drawInfo, 0, 1);
 }

@@ -540,11 +540,10 @@ void tickReloadState(cf::CfResReloadImpl* reloadImpl) {
     if (obj != 0 && (obj->field_45CA & 0x2)) {
         if (reinterpret_cast<cf::CfObject*>(reloadImpl->field_00)->CfObject_checkTargetState() != 0) {
             reloadImpl->field_1C = 0;
-            goto eee4;
+        } else {
+            return;
         }
-        return;
     }
-eee4:
     // r5: parent +0x64 bit 27, forced to 1 when the +0xC4 sub-object's +0x0C
     // has bit 16 or bit 6 set.
     int skipReload = (reloadImpl->field_00->field_64 >> 27) & 1;
@@ -554,51 +553,41 @@ eee4:
             skipReload = 1;
         }
     }
-    if (obj == 0) {
-        goto effc;
-    }
-    if (!(reloadImpl->field_00->field_68 & 0x100000)) {
-        goto effc;
-    }
-    if (skipReload != 0) {
-        goto effc;
-    }
-    // volatile read: retail re-loads 45CA before the clear (first load is
-    // clobbered by the rlwinm.), so the CSE must be broken.
-    if (*(volatile u16*)&obj->field_45CA & 0x6) {
-        goto effc;
-    }
-    //
-    obj->field_45CA &= 0xFFFE;    // Set flag bit 0 unless the +0xC4 sub-object (+0x0C bit 1) or the object's
-    // own +0x3374 bit 15 suppresses it (nested early-exit shape, like retail).
-    if (reloadImpl->field_00->field_C4 != 0 &&
-        (reloadImpl->field_00->field_C4->field_0C & 0x2)) {
-        goto ef7c;
-    }
-    if (obj->field_3374 & 0x10000) {
-        goto ef7c;
-    }
-    obj->field_45CA |= 0x1;
-ef7c:
-    // The +0xC4 sub-object's +0x4EC bit 1 clears the bit again.
-    if (reloadImpl->field_00->field_C4 != 0 && (reloadImpl->field_00->field_C4->field_4EC & 0x2)) {
-        obj->field_45CA &= 0xFFFE;
-    }
-    if (!(obj->field_45CA & 0x1)) {
-        u8 v = reloadImpl->field_1E;
-        reloadImpl->field_1E = (u8)(v - 1);
-        if ((s8)v <= 0) {
-            goto efe8;
+    if (obj != 0) {
+        if (reloadImpl->field_00->field_68 & 0x100000) {
+            if (skipReload == 0) {
+                // volatile read: retail re-loads 45CA before the clear (first load is
+                // clobbered by the rlwinm.), so the CSE must be broken.
+                if (!(*(volatile u16*)&obj->field_45CA & 0x6)) {
+                    obj->field_45CA &= 0xFFFE;    // Set flag bit 0 unless the +0xC4 sub-object (+0x0C bit 1) or the object's
+                    // own +0x3374 bit 15 suppresses it.
+                    if (!(reloadImpl->field_00->field_C4 != 0 &&
+                          (reloadImpl->field_00->field_C4->field_0C & 0x2))) {
+                        if (!(obj->field_3374 & 0x10000)) {
+                            obj->field_45CA |= 0x1;
+                        }
+                    }
+                    // The +0xC4 sub-object's +0x4EC bit 1 clears the bit again.
+                    if (reloadImpl->field_00->field_C4 != 0 && (reloadImpl->field_00->field_C4->field_4EC & 0x2)) {
+                        obj->field_45CA &= 0xFFFE;
+                    }
+                    if (!(obj->field_45CA & 0x1)) {
+                        u8 v = reloadImpl->field_1E;
+                        reloadImpl->field_1E = (u8)(v - 1);
+                        if ((s8)v <= 0) {
+                            goto efe8;
+                        }
+                    }
+                    CfObjectMove_resetMoveSpeed((cf::CfObjectMove*)reloadImpl->field_00);
+                    reinterpret_cast<cf::CfObject*>(reloadImpl->field_00)->CfObject_syncModelRate(0.999f);
+                    return;
+                efe8:
+                    reloadImpl->field_1E = 0;
+                    obj->field_45CA &= 0xFFFE;
+                }
+            }
         }
     }
-    CfObjectMove_resetMoveSpeed((cf::CfObjectMove*)reloadImpl->field_00);
-reinterpret_cast<cf::CfObject*>(reloadImpl->field_00)->CfObject_syncModelRate(0.999f);
-    return;
-efe8:
-    reloadImpl->field_1E = 0;
-    obj->field_45CA &= 0xFFFE;
-    // fall through to the effc tail
-effc:
     if (obj != 0) {
         obj->field_45CA &= 0xFFF9;
     }

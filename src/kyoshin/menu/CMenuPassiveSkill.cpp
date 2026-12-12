@@ -86,33 +86,22 @@ void CMenuPassiveSkill::Term() {
 // ---------------------------------------------------------------------------
 void CMenuPassiveSkill::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() != 0) goto exit;
-    // Branch-over-branch guard keeps MWCC from folding the bit test into a
-    // single conditional branch (see cbRenderBefore).
-    if (gmPauseFlags & (1u << 21)) goto exit;
-    goto body;
-exit:
-    return;
-body:
+    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) return;
     int state = field_2AC;
-    if (state == 0) goto case0;
-    if (state == 1) goto case1;
-    if (state == 2) goto case2;
-    if (state == 3) goto case3;
-    goto tick;
-case0:
-    pollPassiveSkillReady(this);
-    goto tick;
-case1:
-    updatePassiveSkillMenu(this);
-    goto tick;
-case2:
-    dispatchPassiveSkillInput(this);
-    goto tick;
-case3:
-    setPassiveSkillReady(this);
-tick:
-
+    switch (state) {
+    case 0:
+        pollPassiveSkillReady(this);
+        break;
+    case 1:
+        updatePassiveSkillMenu(this);
+        break;
+    case 2:
+        dispatchPassiveSkillInput(this);
+        break;
+    case 3:
+        setPassiveSkillReady(this);
+        break;
+    }
     mBgTex.BgTex_Tick_3D54();
     mTitleAHelp.updateHelp();
     CPassiveSkill_update(&mPassiveSkill);
@@ -124,16 +113,8 @@ __declspec(noinline) void CMenuPassiveSkill::cbRenderBefore(CScn*) {
     // Draw only while the game task is idle and the realtime-event busy bit
     // (bit 21 of the shared mode word) is clear.
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() != 0) goto exit;
-    // Branch-over-branch guard: the exit label + return placed BEFORE `body`
-    // keeps MWCC from folding the bit test to a single `bne` -- it emits
-    // retail's `beq body; b exit` (see CMenuZeal::cbRenderBefore).
-    if (gmPauseFlags & (1u << 21)) goto exit;
-    goto body;
-exit:
-    return;
-body:
-    if (IsMenuState621F0() == 0) goto exit;
+    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) return;
+    if (IsMenuState621F0() == 0) return;
 
     // Inner block: scope-exit dtor auto-emits the retail direct
     // `bl __dt__Q34nw4r3lyt8DrawInfoFv(drawInfo, -1)`; an explicit

@@ -12,45 +12,11 @@
  ],
  "hub_includer_threshold": 3,
  "max_hits_per_task": 15,
- "total_functions": 87,
- "total_units": 87,
- "total_dirty_functions": 207,
- "total_gotos": 1251,
+ "total_functions": 37,
+ "total_units": 37,
+ "total_dirty_functions": 109,
+ "total_gotos": 595,
  "functions": [
-  {
-   "unit": "kyoshin/cf/object/CBattleState",
-   "source_path": "src/kyoshin/cf/object/CBattleState.cpp",
-   "header_path": "src/kyoshin/cf/object/CBattleState.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__Q22cf12CBattleStateFv",
-   "size": 0,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/cf/object/CBattleState",
-   "summary": "Restructure `goto` chains in 5/5 accepted function(s) (301 gotos) in `kyoshin/cf/object/CBattleState` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/object/CBattleState --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 301,
-   "dirty_functions": 5,
-   "capped_hits": 5,
-   "capped": false,
-   "evidence": [
-    "[goto:65] `src/kyoshin/cf/object/CBattleState.cpp:365-636` `cf::CBattleState::CBattleState_applyEventEntry`: `void cf::CBattleState::CBattleState_applyEventEntry(cf::CBattleStateEntry* entry) {`",
-    "[goto:65] `src/kyoshin/cf/object/CBattleState.cpp:637-849` `cf::CBattleState::CBattleState_removeKeyedEntries`: `void cf::CBattleState::CBattleState_removeKeyedEntries(cf::CBattleStateEntry* arg) {`",
-    "[goto:65] `src/kyoshin/cf/object/CBattleState.cpp:1402-1564` `isBattleEventKind3`: `bool isBattleEventKind3(int value) {`",
-    "[goto:65] `src/kyoshin/cf/object/CBattleState.cpp:1565-1727` `isBattleEventKind1`: `bool isBattleEventKind1(int value) {`",
-    "[goto:41] `src/kyoshin/cf/object/CBattleState.cpp:1008-1362` `cf::CBattleState::CBattleState_enterStatusEntry`: `void cf::CBattleState::CBattleState_enterStatusEntry(cf::CBattleStateEntry* arg) {`"
-   ]
-  },
   {
    "unit": "kyoshin/code_8025FB10",
    "source_path": "src/kyoshin/code_8025FB10.cpp",
@@ -174,37 +140,6 @@
    ]
   },
   {
-   "unit": "kyoshin/CPartyStateWin",
-   "source_path": "src/kyoshin/CPartyStateWin.cpp",
-   "header_path": "src/kyoshin/CPartyStateWin.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__14CPartyStateWinFUlUl",
-   "size": 180,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/CPartyStateWin",
-   "summary": "Restructure `goto` chains in 2/2 accepted function(s) (51 gotos) in `kyoshin/CPartyStateWin` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/CPartyStateWin --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 51,
-   "dirty_functions": 2,
-   "capped_hits": 2,
-   "capped": false,
-   "evidence": [
-    "[goto:49] `src/kyoshin/CPartyStateWin.cpp:672-1006` `PartyStateWin_StateEquipInput`: `void PartyStateWin_StateEquipInput(CPartyStateWin* win) {`",
-    "[goto:2] `src/kyoshin/CPartyStateWin.cpp:1260-1294` `CPartyStateWin::cbRenderBefore`: `void CPartyStateWin::cbRenderBefore(CScn*) {`"
-   ]
-  },
-  {
    "unit": "kyoshin/CSaveLoad",
    "source_path": "src/kyoshin/CSaveLoad.cpp",
    "header_path": "src/kyoshin/CSaveLoad.hpp",
@@ -215,7 +150,7 @@
    "pct": 100.0,
    "root_cause": "cleanup_goto",
    "group_key": "cleanup::cleanup_goto::kyoshin/CSaveLoad",
-   "summary": "Restructure `goto` chains in 2/2 accepted function(s) (30 gotos) in `kyoshin/CSaveLoad` (zero byte change).",
+   "summary": "Restructure `goto` chains in 1/1 accepted function(s) (28 gotos) in `kyoshin/CSaveLoad` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
    "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
@@ -226,13 +161,12 @@
    ],
    "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/CSaveLoad --all`.",
    "hub_includer_threshold": 3,
-   "actionable_hits": 30,
-   "dirty_functions": 2,
-   "capped_hits": 2,
+   "actionable_hits": 28,
+   "dirty_functions": 1,
+   "capped_hits": 1,
    "capped": false,
    "evidence": [
-    "[goto:28] `src/kyoshin/CSaveLoad.cpp:2031-2131` `isCollepediaId`: `extern \"C\" int isCollepediaId(int v) {`",
-    "[goto:2] `src/kyoshin/CSaveLoad.cpp:1553-1582` `chkAwardFlags98`: `u32 chkAwardFlags98() {`"
+    "[goto:28] `src/kyoshin/CSaveLoad.cpp:2029-2129` `isCollepediaId`: `extern \"C\" int isCollepediaId(int v) {`"
    ]
   },
   {
@@ -266,38 +200,6 @@
     "[goto:7] `src/kyoshin/cf/CtrlMoveBase.cpp:627-673` `moveBaseRoute`: `int moveBaseRoute(CtrlMoveBase* move, const ml::CVec3* src, int flag) {`",
     "[goto:6] `src/kyoshin/cf/CtrlMoveBase.cpp:674-712` `moveBaseScnCmd`: `int moveBaseScnCmd(CtrlMoveBase* move) {`",
     "[goto:6] `src/kyoshin/cf/CtrlMoveBase.cpp:713-749` `moveBaseQuery`: `int moveBaseQuery(CtrlMoveBase* move, ml::CVec3* out) {`"
-   ]
-  },
-  {
-   "unit": "monolib/src/scn/CScnVirtualLight",
-   "source_path": "libs/monolib/src/scn/CScnVirtualLight.cpp",
-   "header_path": "libs/monolib/src/scn/CScnVirtualLight.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__16CScnVirtualLightFP19CScnVirtualLightSrc",
-   "size": 444,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::monolib/src/scn/CScnVirtualLight",
-   "summary": "Restructure `goto` chains in 3/3 accepted function(s) (20 gotos) in `monolib/src/scn/CScnVirtualLight` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/scn/CScnVirtualLight --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 20,
-   "dirty_functions": 3,
-   "capped_hits": 3,
-   "capped": false,
-   "evidence": [
-    "[goto:8] `libs/monolib/src/scn/CScnVirtualLight.cpp:592-739` `scnVlPushFrame`: `extern \"C\" void scnVlPushFrame(CScnVirtualLight* lightMgr, CLightEnv* env) {`",
-    "[goto:8] `libs/monolib/src/scn/CScnVirtualLight.cpp:1087-1256` `scnVlResetMgr`: `void scnVlResetMgr(CScnVirtualLight* lightMgr, int arg) {`",
-    "[goto:4] `libs/monolib/src/scn/CScnVirtualLight.cpp:165-183` `scnVlFindNode`: `void scnVlFindNode(int* a, u32* b, const u32* c, const u32* d) {`"
    ]
   },
   {
@@ -335,105 +237,6 @@
    ]
   },
   {
-   "unit": "kyoshin/code_800B06A4",
-   "source_path": "src/kyoshin/code_800B06A4.cpp",
-   "header_path": "include/kyoshin/code_800B06A4.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "storeScaleSquare__Ff",
-   "size": 36,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/code_800B06A4",
-   "summary": "Restructure `goto` chains in 6/6 accepted function(s) (19 gotos) in `kyoshin/code_800B06A4` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/code_800B06A4 --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 19,
-   "dirty_functions": 6,
-   "capped_hits": 6,
-   "capped": false,
-   "evidence": [
-    "[goto:6] `src/kyoshin/code_800B06A4.cpp:3025-3121` `teardownGameMgr`: `void teardownGameMgr(UnkClass_805764CC* self) {`",
-    "[goto:5] `src/kyoshin/code_800B06A4.cpp:2806-2862` `scanTboxByXY`: `void scanTboxByXY() {`",
-    "[goto:2] `src/kyoshin/code_800B06A4.cpp:390-480` `clearReslistLinks`: `void clearReslistLinks(void* list) {`",
-    "[goto:2] `src/kyoshin/code_800B06A4.cpp:1372-1416` `clearAllReslists`: `void clearAllReslists(UnkClass_805764CC* mgr) {`",
-    "[goto:2] `src/kyoshin/code_800B06A4.cpp:2528-2559` `removeTboxById`: `extern \"C\" void removeTboxById(void* obj) {`",
-    "[goto:2] `src/kyoshin/code_800B06A4.cpp:2964-3016` `buildSingleton`: `void buildSingleton(UnkClass_805764CC* mgr) {`"
-   ]
-  },
-  {
-   "unit": "kyoshin/code_80135FDC",
-   "source_path": "src/kyoshin/code_80135FDC.cpp",
-   "header_path": "src/kyoshin/code_80135FDC.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "MenuStateInitFlags",
-   "size": 48,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/code_80135FDC",
-   "summary": "Restructure `goto` chains in 3/3 accepted function(s) (18 gotos) in `kyoshin/code_80135FDC` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/code_80135FDC --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 18,
-   "dirty_functions": 3,
-   "capped_hits": 3,
-   "capped": false,
-   "evidence": [
-    "[goto:8] `src/kyoshin/code_80135FDC.cpp:630-661` `MapValueToRank6`: `extern \"C\" u8 MapValueToRank6(int value) {`",
-    "[goto:7] `src/kyoshin/code_80135FDC.cpp:276-343` `SplitStringTrim`: `extern \"C\" int SplitStringTrim(char* src, char delim, char** outTokens) {`",
-    "[goto:3] `src/kyoshin/code_80135FDC.cpp:1735-1758` `PaneSetColorFieldSingle`: `extern \"C\" void PaneSetColorFieldSingle(nw4r::lyt::Layout* layout, const char* name, u32 src) {`"
-   ]
-  },
-  {
-   "unit": "kyoshin/cf/CItem",
-   "source_path": "src/kyoshin/cf/CItem.cpp",
-   "header_path": "include/kyoshin/cf/CItem.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "CItem_rollBoxContents__FUlUl",
-   "size": 500,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/cf/CItem",
-   "summary": "Restructure `goto` chains in 3/3 accepted function(s) (17 gotos) in `kyoshin/cf/CItem` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/CItem --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 17,
-   "dirty_functions": 3,
-   "capped_hits": 3,
-   "capped": false,
-   "evidence": [
-    "[goto:14] `src/kyoshin/cf/CItem.cpp:983-1082` `CItemBlock_setKindFlag`: `u32 CItemBlock_setKindFlag(u32 v, u32 set, u32 kind) {`",
-    "[goto:2] `src/kyoshin/cf/CItem.cpp:1083-1116` `CItemBlock_testKindFlag`: `extern \"C\" u32 CItemBlock_testKindFlag(u32 v, u32 kind) {`",
-    "[goto:1] `src/kyoshin/cf/CItem.cpp:2387-2450` `CItem_consumeFamilyCnt`: `extern \"C\" s32 CItem_consumeFamilyCnt(u32 family, s32 count) {`"
-   ]
-  },
-  {
    "unit": "monolib/src/core/CView",
    "source_path": "libs/monolib/src/core/CView.cpp",
    "header_path": "libs/monolib/src/core/CView.hpp",
@@ -467,17 +270,17 @@
    ]
   },
   {
-   "unit": "kyoshin/cf/CBattleManager",
-   "source_path": "src/kyoshin/cf/CBattleManager.cpp",
-   "header_path": "src/kyoshin/cf/CBattleManager.hpp",
+   "unit": "kyoshin/code_80135FDC",
+   "source_path": "src/kyoshin/code_80135FDC.cpp",
+   "header_path": "src/kyoshin/code_80135FDC.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
-   "symbol": "applyBattleDamage__2cfFPQ22cf10CfObjectPcPQ22cf11CfObjectEne",
-   "size": 800,
+   "symbol": "MenuStateInitFlags",
+   "size": 48,
    "pct": 100.0,
    "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/cf/CBattleManager",
-   "summary": "Restructure `goto` chains in 4/4 accepted function(s) (14 gotos) in `kyoshin/cf/CBattleManager` (zero byte change).",
+   "group_key": "cleanup::cleanup_goto::kyoshin/code_80135FDC",
+   "summary": "Restructure `goto` chains in 2/2 accepted function(s) (12 gotos) in `kyoshin/code_80135FDC` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
    "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
@@ -486,140 +289,15 @@
    "target_counters": [
     "smell:goto_count"
    ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/CBattleManager --all`.",
+   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/code_80135FDC --all`.",
    "hub_includer_threshold": 3,
-   "actionable_hits": 14,
-   "dirty_functions": 4,
-   "capped_hits": 4,
+   "actionable_hits": 12,
+   "dirty_functions": 2,
+   "capped_hits": 2,
    "capped": false,
    "evidence": [
-    "[goto:5] `src/kyoshin/cf/CBattleManager.cpp:7775-7805` `CBattleMan_FindNextActorRef`: `void* CBattleMan_FindNextActorRef(void* listHolder, void* val) {`",
-    "[goto:4] `src/kyoshin/cf/CBattleManager.cpp:11654-11706` `CBattleMan_OnActorsEmpty`: `void CBattleMan_OnActorsEmpty(cf::CBattleManager* mgr) {`",
-    "[goto:3] `src/kyoshin/cf/CBattleManager.cpp:2158-2221` `findFreeBattleSlot`: `s32 findFreeBattleSlot(D7D24_Obj* self) {`",
-    "[goto:2] `src/kyoshin/cf/CBattleManager.cpp:11584-11653` `CBattleMan_RefreshChainEnum`: `void CBattleMan_RefreshChainEnum(cf::CBattleManager* mgr) {`"
-   ]
-  },
-  {
-   "unit": "kyoshin/menu/CMenuPassiveSkill",
-   "source_path": "src/kyoshin/menu/CMenuPassiveSkill.cpp",
-   "header_path": "src/kyoshin/menu/CMenuPassiveSkill.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__17CMenuPassiveSkillFP4CScn",
-   "size": 208,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/menu/CMenuPassiveSkill",
-   "summary": "Restructure `goto` chains in 1/1 accepted function(s) (11 gotos) in `kyoshin/menu/CMenuPassiveSkill` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/menu/CMenuPassiveSkill --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 11,
-   "dirty_functions": 1,
-   "capped_hits": 1,
-   "capped": false,
-   "evidence": [
-    "[goto:11] `src/kyoshin/menu/CMenuPassiveSkill.cpp:87-122` `CMenuPassiveSkill::Move`: `void CMenuPassiveSkill::Move() {`"
-   ]
-  },
-  {
-   "unit": "kyoshin/CCol6System",
-   "source_path": "src/kyoshin/CCol6System.cpp",
-   "header_path": "src/kyoshin/CCol6System.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "Col6_ClearGlobals_D0B8__Fv",
-   "size": 28,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/CCol6System",
-   "summary": "Restructure `goto` chains in 4/4 accepted function(s) (10 gotos) in `kyoshin/CCol6System` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/CCol6System --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 10,
-   "dirty_functions": 4,
-   "capped_hits": 4,
-   "capped": false,
-   "evidence": [
-    "[goto:5] `src/kyoshin/CCol6System.cpp:1394-1417` `CCol6System::cbRenderBefore`: `void CCol6System::cbRenderBefore(CScn*) {`",
-    "[goto:3] `src/kyoshin/CCol6System.cpp:393-432` `CCol6Hint::cbRenderBefore`: `void CCol6Hint::cbRenderBefore(CScn*) {`",
-    "[goto:1] `src/kyoshin/CCol6System.cpp:346-392` `Col6_HintOnFile_DB08`: `int Col6_HintOnFile_DB08(CCol6Hint* hint, CEventFile* event) {`",
-    "[goto:1] `src/kyoshin/CCol6System.cpp:1353-1393` `Col6_SysOnFile_0118`: `int Col6_SysOnFile_0118(CCol6System* sys, CEventFile* event) {`"
-   ]
-  },
-  {
-   "unit": "kyoshin/cf/CSuddenCommu",
-   "source_path": "src/kyoshin/cf/CSuddenCommu.cpp",
-   "header_path": "src/kyoshin/cf/CSuddenCommu.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__Q22cf12CSuddenCommuFv",
-   "size": 144,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/cf/CSuddenCommu",
-   "summary": "Restructure `goto` chains in 1/1 accepted function(s) (10 gotos) in `kyoshin/cf/CSuddenCommu` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/CSuddenCommu --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 10,
-   "dirty_functions": 1,
-   "capped_hits": 1,
-   "capped": false,
-   "evidence": [
-    "[goto:10] `src/kyoshin/cf/CSuddenCommu.cpp:674-796` `SuddenCommuRearmTimer`: `extern \"C\" void SuddenCommuRearmTimer(CSuddenCommu* commu) {`"
-   ]
-  },
-  {
-   "unit": "kyoshin/menu/CMenuGetItemMulti",
-   "source_path": "src/kyoshin/menu/CMenuGetItemMulti.cpp",
-   "header_path": "src/kyoshin/menu/CMenuGetItemMulti.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__17CMenuGetItemMultiFP4CScnUlUlUlUlUlUlUc",
-   "size": 496,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/menu/CMenuGetItemMulti",
-   "summary": "Restructure `goto` chains in 1/1 accepted function(s) (9 gotos) in `kyoshin/menu/CMenuGetItemMulti` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/menu/CMenuGetItemMulti --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 9,
-   "dirty_functions": 1,
-   "capped_hits": 1,
-   "capped": false,
-   "evidence": [
-    "[goto:9] `src/kyoshin/menu/CMenuGetItemMulti.cpp:1671-1808` `GetItemMulti_ShowEntryDetailPanes`: `void GetItemMulti_ShowEntryDetailPanes(CMenuGetItemMulti* menu, int arg2, CItemExt* arg3) {`"
+    "[goto:8] `src/kyoshin/code_80135FDC.cpp:627-658` `MapValueToRank6`: `extern \"C\" u8 MapValueToRank6(int value) {`",
+    "[goto:4] `src/kyoshin/code_80135FDC.cpp:276-340` `SplitStringTrim`: `extern \"C\" int SplitStringTrim(char* src, char delim, char** outTokens) {`"
    ]
   },
   {
@@ -654,160 +332,6 @@
    ]
   },
   {
-   "unit": "kyoshin/cf/CfGameManager",
-   "source_path": "src/kyoshin/cf/CfGameManager.cpp",
-   "header_path": "include/kyoshin/cf/CfGameManager.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "clearBdatTextEntries__Q22cf13CfGameManagerFv",
-   "size": 72,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/cf/CfGameManager",
-   "summary": "Restructure `goto` chains in 1/1 accepted function(s) (8 gotos) in `kyoshin/cf/CfGameManager` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/CfGameManager --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 8,
-   "dirty_functions": 1,
-   "capped_hits": 1,
-   "capped": false,
-   "evidence": [
-    "[goto:8] `src/kyoshin/cf/CfGameManager.cpp:3947-3983` `cf::CfGameManager::getCamManagerData`: `void cf::CfGameManager::getCamManagerData(u32 mode) {`"
-   ]
-  },
-  {
-   "unit": "kyoshin/cf/CfResReloadImpl",
-   "source_path": "src/kyoshin/cf/CfResReloadImpl.cpp",
-   "header_path": "src/kyoshin/cf/CfResReloadImpl.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "isReloadTypeOk",
-   "size": 32,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/cf/CfResReloadImpl",
-   "summary": "Restructure `goto` chains in 1/1 accepted function(s) (8 gotos) in `kyoshin/cf/CfResReloadImpl` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/CfResReloadImpl --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 8,
-   "dirty_functions": 1,
-   "capped_hits": 1,
-   "capped": false,
-   "evidence": [
-    "[goto:8] `src/kyoshin/cf/CfResReloadImpl.cpp:532-608` `tickReloadState`: `void tickReloadState(cf::CfResReloadImpl* reloadImpl) {`"
-   ]
-  },
-  {
-   "unit": "kyoshin/CItemBoxLine",
-   "source_path": "src/kyoshin/CItemBoxLine.cpp",
-   "header_path": "src/kyoshin/CItemBoxLine.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__7CIBLTabFv",
-   "size": 180,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/CItemBoxLine",
-   "summary": "Restructure `goto` chains in 1/1 accepted function(s) (7 gotos) in `kyoshin/CItemBoxLine` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/CItemBoxLine --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 7,
-   "dirty_functions": 1,
-   "capped_hits": 1,
-   "capped": false,
-   "evidence": [
-    "[goto:7] `src/kyoshin/CItemBoxLine.cpp:544-593` `ItemBoxLine_ProbeNameSlot`: `int ItemBoxLine_ProbeNameSlot(CIBLTab* tab, u32 index) {`"
-   ]
-  },
-  {
-   "unit": "kyoshin/CMainMenu",
-   "source_path": "src/kyoshin/CMainMenu.cpp",
-   "header_path": "src/kyoshin/CMainMenu.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__dt__8CMainCurFv",
-   "size": 88,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/CMainMenu",
-   "summary": "Restructure `goto` chains in 2/2 accepted function(s) (7 gotos) in `kyoshin/CMainMenu` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/CMainMenu --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 7,
-   "dirty_functions": 2,
-   "capped_hits": 2,
-   "capped": false,
-   "evidence": [
-    "[goto:6] `src/kyoshin/CMainMenu.cpp:1212-1269` `CMainMenu_IsInputBlocked`: `int CMainMenu_IsInputBlocked(CMainMenu* menu) {`",
-    "[goto:1] `src/kyoshin/CMainMenu.cpp:599-876` `CMainMenu_DispatchState`: `void CMainMenu_DispatchState(CMainMenu* menu) {`"
-   ]
-  },
-  {
-   "unit": "kyoshin/action/CActParamData",
-   "source_path": "src/kyoshin/action/CActParamData.cpp",
-   "header_path": "src/kyoshin/action/CActParamData.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__13CActParamDataFv",
-   "size": 100,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/action/CActParamData",
-   "summary": "Restructure `goto` chains in 4/4 accepted function(s) (7 gotos) in `kyoshin/action/CActParamData` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/action/CActParamData --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 7,
-   "dirty_functions": 4,
-   "capped_hits": 4,
-   "capped": false,
-   "evidence": [
-    "[goto:3] `src/kyoshin/action/CActParamData.cpp:1087-1145` `walkParamType9`: `void walkParamType9(ActParamWalkHost* host) {`",
-    "[goto:2] `src/kyoshin/action/CActParamData.cpp:608-766` `evalParamBySlot`: `u32 evalParamBySlot(CActParamData* data, u32* out, u32 paramIdx, u8 initFlag,`",
-    "[goto:1] `src/kyoshin/action/CActParamData.cpp:1595-1606` `fireParamPhaseA`: `int fireParamPhaseA(u32 flags, void* a, void* b, void* c) {`",
-    "[goto:1] `src/kyoshin/action/CActParamData.cpp:2572-2587` `copyS16ToFlt`: `u32 copyS16ToFlt(u32 flag, void* a2, void* dst, const void* src) {`"
-   ]
-  },
-  {
    "unit": "kyoshin/cf/CfCamEvent_1",
    "source_path": "src/kyoshin/cf/CfCamEvent_1.cpp",
    "header_path": "src/kyoshin/cf/CfCamEvent_1.hpp",
@@ -836,319 +360,6 @@
    "evidence": [
     "[goto:6] `src/kyoshin/cf/CfCamEvent_1.cpp:1602-1614` `CamEvtMapActionToCampaign`: `int CamEvtMapActionToCampaign(int action, int param) {`",
     "[goto:1] `src/kyoshin/cf/CfCamEvent_1.cpp:2621-2628` `CamEvtForwardShakeFlag`: `int CamEvtForwardShakeFlag(int arg0, int arg1) {`"
-   ]
-  },
-  {
-   "unit": "kyoshin/cf/CfRes",
-   "source_path": "src/kyoshin/cf/CfRes.cpp",
-   "header_path": "src/kyoshin/cf/CfRes.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "popRecord__11CfResBufferFPUlPUl",
-   "size": 208,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/cf/CfRes",
-   "summary": "Restructure `goto` chains in 3/3 accepted function(s) (7 gotos) in `kyoshin/cf/CfRes` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/CfRes --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 7,
-   "dirty_functions": 3,
-   "capped_hits": 3,
-   "capped": false,
-   "evidence": [
-    "[goto:5] `src/kyoshin/cf/CfRes.cpp:2311-2367` `CfRes_lookupNameByType`: `int CfRes_lookupNameByType(int a, int type, int* out) {`",
-    "[goto:1] `src/kyoshin/cf/CfRes.cpp:492-501` `CfRes_runUpdatePipeline`: `void CfRes_runUpdatePipeline() {`",
-    "[goto:1] `src/kyoshin/cf/CfRes.cpp:708-716` `CfRes_getPcGridEntry`: `extern \"C\" CfResCleanupEntry* CfRes_getPcGridEntry(int id, int a) {`"
-   ]
-  },
-  {
-   "unit": "kyoshin/cf/object/CfObjectModel",
-   "source_path": "src/kyoshin/cf/object/CfObjectModel.cpp",
-   "header_path": "src/kyoshin/cf/object/CfObjectModel.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__Q22cf13CfObjectModelFv",
-   "size": 280,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/cf/object/CfObjectModel",
-   "summary": "Restructure `goto` chains in 1/1 accepted function(s) (7 gotos) in `kyoshin/cf/object/CfObjectModel` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/object/CfObjectModel --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 7,
-   "dirty_functions": 1,
-   "capped_hits": 1,
-   "capped": false,
-   "evidence": [
-    "[goto:7] `src/kyoshin/cf/object/CfObjectModel.cpp:800-820` `func_800BBC0C`: `extern \"C\" cf::CfObject* func_800BBC0C(cf::CfObject* object) {`"
-   ]
-  },
-  {
-   "unit": "kyoshin/code_8028130C",
-   "source_path": "src/kyoshin/code_8028130C.cpp",
-   "header_path": "src/kyoshin/code_8028130C.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "SysWinLog_BumpEventValue",
-   "size": 108,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/code_8028130C",
-   "summary": "Restructure `goto` chains in 3/3 accepted function(s) (7 gotos) in `kyoshin/code_8028130C` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/code_8028130C --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 7,
-   "dirty_functions": 3,
-   "capped_hits": 3,
-   "capped": false,
-   "evidence": [
-    "[goto:4] `src/kyoshin/code_8028130C.cpp:664-706` `SysWinLog_GateDevice`: `void SysWinLog_GateDevice(CSysWinDevice* device) {`",
-    "[goto:2] `src/kyoshin/code_8028130C.cpp:235-288` `SysWinLog_CheckOpenGate`: `void SysWinLog_CheckOpenGate() {`",
-    "[goto:1] `src/kyoshin/code_8028130C.cpp:707-761` `SysWinLog_ScanDeviceOwners`: `extern \"C\" void SysWinLog_ScanDeviceOwners(CSysWinDevice* device) {`"
-   ]
-  },
-  {
-   "unit": "kyoshin/menu/CMenuPlayAward",
-   "source_path": "src/kyoshin/menu/CMenuPlayAward.cpp",
-   "header_path": "src/kyoshin/menu/CMenuPlayAward.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__14CMenuPlayAwardFP4CScn",
-   "size": 212,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/menu/CMenuPlayAward",
-   "summary": "Restructure `goto` chains in 2/2 accepted function(s) (7 gotos) in `kyoshin/menu/CMenuPlayAward` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/menu/CMenuPlayAward --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 7,
-   "dirty_functions": 2,
-   "capped_hits": 2,
-   "capped": false,
-   "evidence": [
-    "[goto:4] `src/kyoshin/menu/CMenuPlayAward.cpp:129-157` `CMenuPlayAward::cbRenderBefore`: `void CMenuPlayAward::cbRenderBefore(CScn*) {`",
-    "[goto:3] `src/kyoshin/menu/CMenuPlayAward.cpp:75-128` `CMenuPlayAward::Move`: `void CMenuPlayAward::Move() {`"
-   ]
-  },
-  {
-   "unit": "kyoshin/menu/CMenuQuestLog",
-   "source_path": "src/kyoshin/menu/CMenuQuestLog.cpp",
-   "header_path": "src/kyoshin/menu/CMenuQuestLog.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__13CMenuQuestLogFP8CProcessUl",
-   "size": 224,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/menu/CMenuQuestLog",
-   "summary": "Restructure `goto` chains in 2/2 accepted function(s) (7 gotos) in `kyoshin/menu/CMenuQuestLog` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/menu/CMenuQuestLog --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 7,
-   "dirty_functions": 2,
-   "capped_hits": 2,
-   "capped": false,
-   "evidence": [
-    "[goto:4] `src/kyoshin/menu/CMenuQuestLog.cpp:149-185` `CMenuQuestLog::cbRenderBefore`: `void CMenuQuestLog::cbRenderBefore(CScn*) {`",
-    "[goto:3] `src/kyoshin/menu/CMenuQuestLog.cpp:77-148` `CMenuQuestLog::Move`: `void CMenuQuestLog::Move() {`"
-   ]
-  },
-  {
-   "unit": "kyoshin/menu/CMenuTutorialList",
-   "source_path": "src/kyoshin/menu/CMenuTutorialList.cpp",
-   "header_path": "src/kyoshin/menu/CMenuTutorialList.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__17CMenuTutorialListFP4CScnUs",
-   "size": 236,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/menu/CMenuTutorialList",
-   "summary": "Restructure `goto` chains in 2/2 accepted function(s) (7 gotos) in `kyoshin/menu/CMenuTutorialList` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/menu/CMenuTutorialList --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 7,
-   "dirty_functions": 2,
-   "capped_hits": 2,
-   "capped": false,
-   "evidence": [
-    "[goto:4] `src/kyoshin/menu/CMenuTutorialList.cpp:177-206` `CMenuTutorialList::cbRenderBefore`: `void CMenuTutorialList::cbRenderBefore(CScn*) {`",
-    "[goto:3] `src/kyoshin/menu/CMenuTutorialList.cpp:111-176` `CMenuTutorialList::Move`: `void CMenuTutorialList::Move() {`"
-   ]
-  },
-  {
-   "unit": "monolib/src/coli/CTaskColiManager",
-   "source_path": "libs/monolib/src/coli/CTaskColiManager.cpp",
-   "header_path": "libs/monolib/include/monolib/coli/CTaskColiManager.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__dt__26CTTask<16CTaskColiManager>Fv",
-   "size": 88,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::monolib/src/coli/CTaskColiManager",
-   "summary": "Restructure `goto` chains in 1/1 accepted function(s) (6 gotos) in `monolib/src/coli/CTaskColiManager` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/coli/CTaskColiManager --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 6,
-   "dirty_functions": 1,
-   "capped_hits": 1,
-   "capped": false,
-   "evidence": [
-    "[goto:6] `libs/monolib/src/coli/CTaskColiManager.cpp:188-227` `Coli_ListRemoveNode`: `extern \"C\" void Coli_ListRemoveNode(CTaskColiManager* manager, CColiQueryNode* findNode) {`"
-   ]
-  },
-  {
-   "unit": "monolib/src/device/CGXCache",
-   "source_path": "libs/monolib/src/device/CGXCache.cpp",
-   "header_path": "libs/monolib/include/monolib/device/CGXCache.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__dt__11IStateCacheFv",
-   "size": 64,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::monolib/src/device/CGXCache",
-   "summary": "Restructure `goto` chains in 3/3 accepted function(s) (6 gotos) in `monolib/src/device/CGXCache` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/device/CGXCache --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 6,
-   "dirty_functions": 3,
-   "capped_hits": 3,
-   "capped": false,
-   "evidence": [
-    "[goto:2] `libs/monolib/src/device/CGXCache.cpp:682-710` `CGXCache::setZWriteMode`: `void CGXCache::setZWriteMode(int param1, int param2) {`",
-    "[goto:2] `libs/monolib/src/device/CGXCache.cpp:825-853` `CGXCache::setTevColorNo`: `void CGXCache::setTevColorNo(const ml::CCol4& color, int flag) {`",
-    "[goto:2] `libs/monolib/src/device/CGXCache.cpp:854-880` `CGXCache::setTevColorTx`: `void CGXCache::setTevColorTx(const ml::CCol4& color, int flag) {`"
-   ]
-  },
-  {
-   "unit": "kyoshin/CArtsInfo",
-   "source_path": "src/kyoshin/CArtsInfo.cpp",
-   "header_path": "src/kyoshin/CArtsInfo.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__9CArtsInfoFv",
-   "size": 172,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/CArtsInfo",
-   "summary": "Restructure `goto` chains in 2/2 accepted function(s) (6 gotos) in `kyoshin/CArtsInfo` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/CArtsInfo --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 6,
-   "dirty_functions": 2,
-   "capped_hits": 2,
-   "capped": false,
-   "evidence": [
-    "[goto:3] `src/kyoshin/CArtsInfo.cpp:810-836` `CArtsInfo_CalcDmg52`: `int CArtsInfo_CalcDmg52(CArtsInfo* artsInfo) {`",
-    "[goto:3] `src/kyoshin/CArtsInfo.cpp:837-867` `CArtsInfo_CalcDmg53`: `int CArtsInfo_CalcDmg53(CArtsInfo* artsInfo) {`"
-   ]
-  },
-  {
-   "unit": "kyoshin/CTitle",
-   "source_path": "src/kyoshin/CTitle.cpp",
-   "header_path": "src/kyoshin/CTitle.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__10CTitleLogoFv",
-   "size": 56,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/CTitle",
-   "summary": "Restructure `goto` chains in 4/4 accepted function(s) (6 gotos) in `kyoshin/CTitle` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/CTitle --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 6,
-   "dirty_functions": 4,
-   "capped_hits": 4,
-   "capped": false,
-   "evidence": [
-    "[goto:2] `src/kyoshin/CTitle.cpp:101-111` `CTitleLogo_update`: `void CTitleLogo_update(CTitleLogo* logo) {`",
-    "[goto:2] `src/kyoshin/CTitle.cpp:268-279` `CTitleMenu_update`: `void CTitleMenu_update(CTitleMenu* menu) {`",
-    "[goto:1] `src/kyoshin/CTitle.cpp:112-125` `CTitleLogo_draw`: `void CTitleLogo_draw(void* pLogo, void* drawInfo) {  // noinline: retail keeps bl from CTitle_draw`",
-    "[goto:1] `src/kyoshin/CTitle.cpp:280-294` `CTitleMenu_draw`: `void CTitleMenu_draw(void* pMenu, void* drawInfo) {  // noinline: retail keeps bl from CTitle_draw`"
    ]
   },
   {
@@ -1183,17 +394,17 @@
    ]
   },
   {
-   "unit": "kyoshin/menu/code_80231950",
-   "source_path": "src/kyoshin/menu/code_80231950.cpp",
-   "header_path": null,
+   "unit": "kyoshin/action/CActParamData",
+   "source_path": "src/kyoshin/action/CActParamData.cpp",
+   "header_path": "src/kyoshin/action/CActParamData.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
-   "symbol": "__ct__21SArtsSub8022FA58ShortFUlUl",
-   "size": 56,
+   "symbol": "__ct__13CActParamDataFv",
+   "size": 100,
    "pct": 100.0,
    "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/menu/code_80231950",
-   "summary": "Restructure `goto` chains in 2/2 accepted function(s) (6 gotos) in `kyoshin/menu/code_80231950` (zero byte change).",
+   "group_key": "cleanup::cleanup_goto::kyoshin/action/CActParamData",
+   "summary": "Restructure `goto` chains in 2/2 accepted function(s) (5 gotos) in `kyoshin/action/CActParamData` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
    "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
@@ -1202,78 +413,15 @@
    "target_counters": [
     "smell:goto_count"
    ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/menu/code_80231950 --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 6,
-   "dirty_functions": 2,
-   "capped_hits": 2,
-   "capped": false,
-   "evidence": [
-    "[goto:3] `src/kyoshin/menu/code_80231950.cpp:2116-2142` `CMenuArtsSet_slotCursorUp`: `void CMenuArtsSet_slotCursorUp(CArtsList* artsList) {`",
-    "[goto:3] `src/kyoshin/menu/code_80231950.cpp:2143-2173` `CMenuArtsSet_slotCursorDown`: `void CMenuArtsSet_slotCursorDown(CArtsList* artsList) {`"
-   ]
-  },
-  {
-   "unit": "kyoshin/action/CActParamAnim",
-   "source_path": "src/kyoshin/action/CActParamAnim.cpp",
-   "header_path": "src/kyoshin/action/CActParamAnim.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__13CActParamAnimFv",
-   "size": 72,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/action/CActParamAnim",
-   "summary": "Restructure `goto` chains in 2/2 accepted function(s) (5 gotos) in `kyoshin/action/CActParamAnim` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/action/CActParamAnim --all`.",
+   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/action/CActParamData --all`.",
    "hub_includer_threshold": 3,
    "actionable_hits": 5,
    "dirty_functions": 2,
    "capped_hits": 2,
    "capped": false,
    "evidence": [
-    "[goto:3] `src/kyoshin/action/CActParamAnim.cpp:178-201` `setAnimLastPos`: `bool setAnimLastPos(CActParamAnim* self, const CActParamAnimData3* value) {`",
-    "[goto:2] `src/kyoshin/action/CActParamAnim.cpp:149-165` `setAnimSubPos`: `bool setAnimSubPos(CActParamAnim* self, const CActParamAnimData3* value) {`"
-   ]
-  },
-  {
-   "unit": "kyoshin/cf/CfSoundMan",
-   "source_path": "src/kyoshin/cf/CfSoundMan.cpp",
-   "header_path": "src/kyoshin/cf/CfSoundMan.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__Q22cf10CfSoundManFv",
-   "size": 160,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/cf/CfSoundMan",
-   "summary": "Restructure `goto` chains in 3/3 accepted function(s) (5 gotos) in `kyoshin/cf/CfSoundMan` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/CfSoundMan --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 5,
-   "dirty_functions": 3,
-   "capped_hits": 3,
-   "capped": false,
-   "evidence": [
-    "[goto:2] `src/kyoshin/cf/CfSoundMan.cpp:183-247` `cf::CfSoundMan::playActorSound`: `u32 cf::CfSoundMan::playActorSound(u32 idx, u32 a, u32 b, u32 c, float volume) {`",
-    "[goto:2] `src/kyoshin/cf/CfSoundMan.cpp:485-566` `CfSoundMan_ReadSlotPosition`: `s32 CfSoundMan_ReadSlotPosition(CfSoundSlot* slot, CfSoundActorPos* out) {`",
-    "[goto:1] `src/kyoshin/cf/CfSoundMan.cpp:153-182` `CfSoundMan_PlayRequest`: `u32 CfSoundMan_PlayRequest(u32 a, u32 b, u32 c, float volume) {`"
+    "[goto:3] `src/kyoshin/action/CActParamData.cpp:1087-1145` `walkParamType9`: `void walkParamType9(ActParamWalkHost* host) {`",
+    "[goto:2] `src/kyoshin/action/CActParamData.cpp:608-766` `evalParamBySlot`: `u32 evalParamBySlot(CActParamData* data, u32* out, u32 paramIdx, u8 initFlag,`"
    ]
   },
   {
@@ -1307,17 +455,17 @@
    ]
   },
   {
-   "unit": "kyoshin/menu/CMenuArtsSelect",
-   "source_path": "src/kyoshin/menu/CMenuArtsSelect.cpp",
-   "header_path": "src/kyoshin/menu/CMenuArtsSelect.hpp",
+   "unit": "monolib/src/device/CGXCache",
+   "source_path": "libs/monolib/src/device/CGXCache.cpp",
+   "header_path": "libs/monolib/include/monolib/device/CGXCache.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
-   "symbol": "__ct__15CMenuArtsSelectFP4CScn",
-   "size": 0,
+   "symbol": "__dt__11IStateCacheFv",
+   "size": 64,
    "pct": 100.0,
    "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/menu/CMenuArtsSelect",
-   "summary": "Restructure `goto` chains in 1/1 accepted function(s) (5 gotos) in `kyoshin/menu/CMenuArtsSelect` (zero byte change).",
+   "group_key": "cleanup::cleanup_goto::monolib/src/device/CGXCache",
+   "summary": "Restructure `goto` chains in 2/2 accepted function(s) (4 gotos) in `monolib/src/device/CGXCache` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
    "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
@@ -1326,59 +474,29 @@
    "target_counters": [
     "smell:goto_count"
    ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/menu/CMenuArtsSelect --all`.",
+   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/device/CGXCache --all`.",
    "hub_includer_threshold": 3,
-   "actionable_hits": 5,
-   "dirty_functions": 1,
-   "capped_hits": 1,
-   "capped": false,
-   "evidence": [
-    "[goto:5] `src/kyoshin/menu/CMenuArtsSelect.cpp:3228-3259` `CMenuArtsSelect_CheckTalentUse`: `int CMenuArtsSelect_CheckTalentUse(CMenuArtsSelect* menu) {`"
-   ]
-  },
-  {
-   "unit": "kyoshin/menu/CMenuItemExchange",
-   "source_path": "src/kyoshin/menu/CMenuItemExchange.cpp",
-   "header_path": "src/kyoshin/menu/CMenuItemExchange.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__17CMenuItemExchangeFP4CScnUl",
-   "size": 292,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/menu/CMenuItemExchange",
-   "summary": "Restructure `goto` chains in 2/2 accepted function(s) (5 gotos) in `kyoshin/menu/CMenuItemExchange` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/menu/CMenuItemExchange --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 5,
+   "actionable_hits": 4,
    "dirty_functions": 2,
    "capped_hits": 2,
    "capped": false,
    "evidence": [
-    "[goto:3] `src/kyoshin/menu/CMenuItemExchange.cpp:118-151` `CMenuItemExchange::Move`: `void CMenuItemExchange::Move() {`",
-    "[goto:2] `src/kyoshin/menu/CMenuItemExchange.cpp:152-175` `CMenuItemExchange::cbRenderBefore`: `void CMenuItemExchange::cbRenderBefore(CScn*) {`"
+    "[goto:2] `libs/monolib/src/device/CGXCache.cpp:821-849` `CGXCache::setTevColorNo`: `void CGXCache::setTevColorNo(const ml::CCol4& color, int flag) {`",
+    "[goto:2] `libs/monolib/src/device/CGXCache.cpp:850-876` `CGXCache::setTevColorTx`: `void CGXCache::setTevColorTx(const ml::CCol4& color, int flag) {`"
    ]
   },
   {
-   "unit": "kyoshin/menu/CMenuMapSelectSC",
-   "source_path": "src/kyoshin/menu/CMenuMapSelectSC.cpp",
-   "header_path": "src/kyoshin/menu/CMenuMapSelectSC.hpp",
+   "unit": "kyoshin/cf/CfGameManager",
+   "source_path": "src/kyoshin/cf/CfGameManager.cpp",
+   "header_path": "include/kyoshin/cf/CfGameManager.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
-   "symbol": "__ct__16CMenuMapSelectSCFP8CProcess",
-   "size": 204,
+   "symbol": "clearBdatTextEntries__Q22cf13CfGameManagerFv",
+   "size": 72,
    "pct": 100.0,
    "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/menu/CMenuMapSelectSC",
-   "summary": "Restructure `goto` chains in 2/2 accepted function(s) (5 gotos) in `kyoshin/menu/CMenuMapSelectSC` (zero byte change).",
+   "group_key": "cleanup::cleanup_goto::kyoshin/cf/CfGameManager",
+   "summary": "Restructure `goto` chains in 1/1 accepted function(s) (4 gotos) in `kyoshin/cf/CfGameManager` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
    "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
@@ -1387,167 +505,14 @@
    "target_counters": [
     "smell:goto_count"
    ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/menu/CMenuMapSelectSC --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 5,
-   "dirty_functions": 2,
-   "capped_hits": 2,
-   "capped": false,
-   "evidence": [
-    "[goto:3] `src/kyoshin/menu/CMenuMapSelectSC.cpp:190-219` `CMenuMapSelectSC::cbRenderBefore`: `void CMenuMapSelectSC::cbRenderBefore(CScn*) {`",
-    "[goto:2] `src/kyoshin/menu/CMenuMapSelectSC.cpp:146-189` `CMenuMapSelectSC::Move`: `void CMenuMapSelectSC::Move() {`"
-   ]
-  },
-  {
-   "unit": "kyoshin/menu/CMenuZeal",
-   "source_path": "src/kyoshin/menu/CMenuZeal.cpp",
-   "header_path": "src/kyoshin/menu/CMenuZeal.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__9CMenuZealFP4CScnif",
-   "size": 340,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/menu/CMenuZeal",
-   "summary": "Restructure `goto` chains in 1/1 accepted function(s) (5 gotos) in `kyoshin/menu/CMenuZeal` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/menu/CMenuZeal --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 5,
-   "dirty_functions": 1,
-   "capped_hits": 1,
-   "capped": false,
-   "evidence": [
-    "[goto:5] `src/kyoshin/menu/CMenuZeal.cpp:335-373` `CMenuZeal::cbRenderBefore`: `void CMenuZeal::cbRenderBefore(CScn*) {`"
-   ]
-  },
-  {
-   "unit": "kyoshin/plugin/ocUnit",
-   "source_path": "src/kyoshin/plugin/ocUnit.cpp",
-   "header_path": "src/kyoshin/plugin/ocUnit.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "isTalkBlocked__FPv",
-   "size": 340,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/plugin/ocUnit",
-   "summary": "Restructure `goto` chains in 1/1 accepted function(s) (5 gotos) in `kyoshin/plugin/ocUnit` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/plugin/ocUnit --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 5,
-   "dirty_functions": 1,
-   "capped_hits": 1,
-   "capped": false,
-   "evidence": [
-    "[goto:5] `src/kyoshin/plugin/ocUnit.cpp:55-113` `isTalkBlocked`: `int isTalkBlocked(void* obj) {`"
-   ]
-  },
-  {
-   "unit": "monolib/src/lod/UnkClass_8046368C",
-   "source_path": "libs/monolib/src/lod/UnkClass_8046368C.cpp",
-   "header_path": null,
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "setLodRotation__Q23LOD17UnkClass_8046368CFv",
-   "size": 124,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::monolib/src/lod/UnkClass_8046368C",
-   "summary": "Restructure `goto` chains in 1/1 accepted function(s) (4 gotos) in `monolib/src/lod/UnkClass_8046368C` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/lod/UnkClass_8046368C --all`.",
+   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/CfGameManager --all`.",
    "hub_includer_threshold": 3,
    "actionable_hits": 4,
    "dirty_functions": 1,
    "capped_hits": 1,
    "capped": false,
    "evidence": [
-    "[goto:4] `libs/monolib/src/lod/UnkClass_8046368C.cpp:658-689` `isLodRangeStraddlesLimit`: `s32 isLodRangeStraddlesLimit(s32 a, s32 b) {`"
-   ]
-  },
-  {
-   "unit": "monolib/src/scn/CScnEffectActNw4r",
-   "source_path": "libs/monolib/src/scn/CScnEffectActNw4r.cpp",
-   "header_path": "libs/monolib/src/scn/CScnEffectActNw4r.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__17CScnEffectActNw4rFv",
-   "size": 24,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::monolib/src/scn/CScnEffectActNw4r",
-   "summary": "Restructure `goto` chains in 1/1 accepted function(s) (4 gotos) in `monolib/src/scn/CScnEffectActNw4r` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/scn/CScnEffectActNw4r --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 4,
-   "dirty_functions": 1,
-   "capped_hits": 1,
-   "capped": false,
-   "evidence": [
-    "[goto:4] `libs/monolib/src/scn/CScnEffectActNw4r.cpp:240-285` `EffectActNw4rRegisterNodes`: `void EffectActNw4rRegisterNodes(CScnEffectActNw4r* actNw4r, nw4r::g3d::ResNode* node) {`"
-   ]
-  },
-  {
-   "unit": "kyoshin/cf/CPartsChange",
-   "source_path": "src/kyoshin/cf/CPartsChange.cpp",
-   "header_path": "src/kyoshin/cf/CPartsChange.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__Q22cf12CPartsChangeFv",
-   "size": 88,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/cf/CPartsChange",
-   "summary": "Restructure `goto` chains in 3/3 accepted function(s) (4 gotos) in `kyoshin/cf/CPartsChange` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/CPartsChange --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 4,
-   "dirty_functions": 3,
-   "capped_hits": 3,
-   "capped": false,
-   "evidence": [
-    "[goto:2] `src/kyoshin/cf/CPartsChange.cpp:979-997` `CPartsChange_CountListNodes`: `int CPartsChange_CountListNodes(u8* list) {`",
-    "[goto:1] `src/kyoshin/cf/CPartsChange.cpp:781-810` `CPartsChange_SpawnById`: `extern \"C\" int CPartsChange_SpawnById(u32 id) {`",
-    "[goto:1] `src/kyoshin/cf/CPartsChange.cpp:1180-1188` `CPartsChange_FindVoiceIndex`: `extern \"C\" int CPartsChange_FindVoiceIndex(u32* table, u32 key) {`"
+    "[goto:4] `src/kyoshin/cf/CfGameManager.cpp:3947-3981` `cf::CfGameManager::getCamManagerData`: `void cf::CfGameManager::getCamManagerData(u32 mode) {`"
    ]
   },
   {
@@ -1581,37 +546,6 @@
    ]
   },
   {
-   "unit": "kyoshin/cf/chain/CChainActorList",
-   "source_path": "src/kyoshin/cf/chain/CChainActorList.cpp",
-   "header_path": "src/kyoshin/cf/chain/CChainActorList.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__Q22cf15CChainActorListFv",
-   "size": 432,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/cf/chain/CChainActorList",
-   "summary": "Restructure `goto` chains in 2/2 accepted function(s) (4 gotos) in `kyoshin/cf/chain/CChainActorList` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/chain/CChainActorList --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 4,
-   "dirty_functions": 2,
-   "capped_hits": 2,
-   "capped": false,
-   "evidence": [
-    "[goto:2] `src/kyoshin/cf/chain/CChainActorList.cpp:296-324` `Chain_InsertOrdered`: `void Chain_InsertOrdered(cf::CChainActorList* actorList, cf::CChainActor* actor) {`",
-    "[goto:2] `src/kyoshin/cf/chain/CChainActorList.cpp:646-684` `Chain_ReadPadAction`: `int Chain_ReadPadAction(cf::CChainAction* padState, u8* out){`"
-   ]
-  },
-  {
    "unit": "kyoshin/cf/chain/CChainEffect",
    "source_path": "src/kyoshin/cf/chain/CChainEffect.cpp",
    "header_path": "src/kyoshin/cf/chain/CChainEffect.hpp",
@@ -1642,17 +576,17 @@
    ]
   },
   {
-   "unit": "kyoshin/menu/CMenuBattleMode",
-   "source_path": "src/kyoshin/menu/CMenuBattleMode.cpp",
-   "header_path": "src/kyoshin/menu/CMenuBattleMode.hpp",
+   "unit": "kyoshin/cf/object/CBattleState",
+   "source_path": "src/kyoshin/cf/object/CBattleState.cpp",
+   "header_path": "src/kyoshin/cf/object/CBattleState.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
-   "symbol": "__dt__15CMenuBattleModeFv",
-   "size": 116,
+   "symbol": "__ct__Q22cf12CBattleStateFv",
+   "size": 0,
    "pct": 100.0,
    "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/menu/CMenuBattleMode",
-   "summary": "Restructure `goto` chains in 2/2 accepted function(s) (4 gotos) in `kyoshin/menu/CMenuBattleMode` (zero byte change).",
+   "group_key": "cleanup::cleanup_goto::kyoshin/cf/object/CBattleState",
+   "summary": "Restructure `goto` chains in 1/1 accepted function(s) (4 gotos) in `kyoshin/cf/object/CBattleState` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
    "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
@@ -1661,45 +595,14 @@
    "target_counters": [
     "smell:goto_count"
    ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/menu/CMenuBattleMode --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 4,
-   "dirty_functions": 2,
-   "capped_hits": 2,
-   "capped": false,
-   "evidence": [
-    "[goto:2] `src/kyoshin/menu/CMenuBattleMode.cpp:112-189` `CMenuBattleMode::Move`: `void CMenuBattleMode::Move() {`",
-    "[goto:2] `src/kyoshin/menu/CMenuBattleMode.cpp:190-224` `CMenuBattleMode::cbRenderBefore`: `void CMenuBattleMode::cbRenderBefore(CScn*) {`"
-   ]
-  },
-  {
-   "unit": "kyoshin/menu/CMenuEnemyState",
-   "source_path": "src/kyoshin/menu/CMenuEnemyState.cpp",
-   "header_path": "src/kyoshin/menu/CMenuEnemyState.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__15CPcSelectCursorFv",
-   "size": 132,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/menu/CMenuEnemyState",
-   "summary": "Restructure `goto` chains in 1/1 accepted function(s) (4 gotos) in `kyoshin/menu/CMenuEnemyState` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/menu/CMenuEnemyState --all`.",
+   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/object/CBattleState --all`.",
    "hub_includer_threshold": 3,
    "actionable_hits": 4,
    "dirty_functions": 1,
    "capped_hits": 1,
    "capped": false,
    "evidence": [
-    "[goto:4] `src/kyoshin/menu/CMenuEnemyState.cpp:1347-1456` `CMenuEnemyState::cbRenderBefore`: `void CMenuEnemyState::cbRenderBefore(CScn*) {`"
+    "[goto:4] `src/kyoshin/cf/object/CBattleState.cpp:622-906` `cf::CBattleState::CBattleState_enterStatusEntry`: `void cf::CBattleState::CBattleState_enterStatusEntry(cf::CBattleStateEntry* arg) {`"
    ]
   },
   {
@@ -1734,97 +637,6 @@
    ]
   },
   {
-   "unit": "kyoshin/plugin/ocBdat",
-   "source_path": "src/kyoshin/plugin/ocBdat.cpp",
-   "header_path": "src/kyoshin/plugin/ocBdat.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "Bdat_GetTable_AA34",
-   "size": 28,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/plugin/ocBdat",
-   "summary": "Restructure `goto` chains in 2/2 accepted function(s) (4 gotos) in `kyoshin/plugin/ocBdat` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/plugin/ocBdat --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 4,
-   "dirty_functions": 2,
-   "capped_hits": 2,
-   "capped": false,
-   "evidence": [
-    "[goto:3] `src/kyoshin/plugin/ocBdat.cpp:365-419` `Bdat_ReadCell_B434`: `extern \"C\" u32 Bdat_ReadCell_B434(void* table, void*, void* col, s32 row) {`",
-    "[goto:1] `src/kyoshin/plugin/ocBdat.cpp:522-567` `func_8003B748`: `u32 func_8003B748(void* table, void* col, s32 row, s32 index){`"
-   ]
-  },
-  {
-   "unit": "monolib/src/coli/code_804B0924",
-   "source_path": "libs/monolib/src/coli/code_804B0924.cpp",
-   "header_path": null,
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "ColiCheckStateGate",
-   "size": 192,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::monolib/src/coli/code_804B0924",
-   "summary": "Restructure `goto` chains in 1/1 accepted function(s) (3 gotos) in `monolib/src/coli/code_804B0924` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/coli/code_804B0924 --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 3,
-   "dirty_functions": 1,
-   "capped_hits": 1,
-   "capped": false,
-   "evidence": [
-    "[goto:3] `libs/monolib/src/coli/code_804B0924.cpp:870-904` `ColiCheckStateGate`: `extern \"C\" bool ColiCheckStateGate(CColiObject* obj, const VEC3* a, const VEC3* b, f32 f) {`"
-   ]
-  },
-  {
-   "unit": "monolib/src/lib/CLibCri",
-   "source_path": "libs/monolib/src/lib/CLibCri.cpp",
-   "header_path": "libs/monolib/include/monolib/lib/CLibCri.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "handleAxCallback__7CLibCriFv",
-   "size": 52,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::monolib/src/lib/CLibCri",
-   "summary": "Restructure `goto` chains in 1/1 accepted function(s) (3 gotos) in `monolib/src/lib/CLibCri` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/lib/CLibCri --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 3,
-   "dirty_functions": 1,
-   "capped_hits": 1,
-   "capped": false,
-   "evidence": [
-    "[goto:3] `libs/monolib/src/lib/CLibCri.cpp:211-235` `CLibCri::wkStandbyLogout`: `bool CLibCri::wkStandbyLogout() {`"
-   ]
-  },
-  {
    "unit": "monolib/src/work/CWorkThread",
    "source_path": "libs/monolib/src/work/CWorkThread.cpp",
    "header_path": "libs/monolib/include/monolib/work/CWorkThread.hpp",
@@ -1855,17 +667,17 @@
    ]
   },
   {
-   "unit": "kyoshin/cf/CActParamAnimGame",
-   "source_path": "src/kyoshin/cf/CActParamAnimGame.cpp",
-   "header_path": "src/kyoshin/cf/CActParamAnimGame.hpp",
+   "unit": "kyoshin/cf/CBattleManager",
+   "source_path": "src/kyoshin/cf/CBattleManager.cpp",
+   "header_path": "src/kyoshin/cf/CBattleManager.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
-   "symbol": "__ct__Q22cf17CActParamAnimGameFPQ22cf21CActParamAnimGameLink",
-   "size": 112,
+   "symbol": "applyBattleDamage__2cfFPQ22cf10CfObjectPcPQ22cf11CfObjectEne",
+   "size": 800,
    "pct": 100.0,
    "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/cf/CActParamAnimGame",
-   "summary": "Restructure `goto` chains in 1/1 accepted function(s) (3 gotos) in `kyoshin/cf/CActParamAnimGame` (zero byte change).",
+   "group_key": "cleanup::cleanup_goto::kyoshin/cf/CBattleManager",
+   "summary": "Restructure `goto` chains in 2/2 accepted function(s) (3 gotos) in `kyoshin/cf/CBattleManager` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
    "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
@@ -1874,28 +686,29 @@
    "target_counters": [
     "smell:goto_count"
    ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/CActParamAnimGame --all`.",
+   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/CBattleManager --all`.",
    "hub_includer_threshold": 3,
    "actionable_hits": 3,
-   "dirty_functions": 1,
-   "capped_hits": 1,
+   "dirty_functions": 2,
+   "capped_hits": 2,
    "capped": false,
    "evidence": [
-    "[goto:3] `src/kyoshin/cf/CActParamAnimGame.cpp:1094-1118` `cf::CActParamAnimGame::isActionReady`: `bool cf::CActParamAnimGame::isActionReady(u32 type) {`"
+    "[goto:2] `src/kyoshin/cf/CBattleManager.cpp:7770-7797` `CBattleMan_FindNextActorRef`: `void* CBattleMan_FindNextActorRef(void* listHolder, void* val) {`",
+    "[goto:1] `src/kyoshin/cf/CBattleManager.cpp:2158-2216` `findFreeBattleSlot`: `s32 findFreeBattleSlot(D7D24_Obj* self) {`"
    ]
   },
   {
-   "unit": "kyoshin/menu/CMenuPTGauge",
-   "source_path": "src/kyoshin/menu/CMenuPTGauge.cpp",
-   "header_path": "src/kyoshin/menu/CMenuPTGauge.hpp",
+   "unit": "kyoshin/code_8028130C",
+   "source_path": "src/kyoshin/code_8028130C.cpp",
+   "header_path": "src/kyoshin/code_8028130C.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
-   "symbol": "__ct__12CMenuPTGaugeFP4CScn",
-   "size": 236,
+   "symbol": "SysWinLog_BumpEventValue",
+   "size": 108,
    "pct": 100.0,
    "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/menu/CMenuPTGauge",
-   "summary": "Restructure `goto` chains in 1/1 accepted function(s) (3 gotos) in `kyoshin/menu/CMenuPTGauge` (zero byte change).",
+   "group_key": "cleanup::cleanup_goto::kyoshin/code_8028130C",
+   "summary": "Restructure `goto` chains in 2/2 accepted function(s) (3 gotos) in `kyoshin/code_8028130C` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
    "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
@@ -1904,44 +717,15 @@
    "target_counters": [
     "smell:goto_count"
    ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/menu/CMenuPTGauge --all`.",
+   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/code_8028130C --all`.",
    "hub_includer_threshold": 3,
    "actionable_hits": 3,
-   "dirty_functions": 1,
-   "capped_hits": 1,
+   "dirty_functions": 2,
+   "capped_hits": 2,
    "capped": false,
    "evidence": [
-    "[goto:3] `src/kyoshin/menu/CMenuPTGauge.cpp:299-327` `CMenuPTGauge::cbRenderBefore`: `void CMenuPTGauge::cbRenderBefore(CScn*) {`"
-   ]
-  },
-  {
-   "unit": "monolib/src/core/CRsrc",
-   "source_path": "libs/monolib/src/core/CRsrc.cpp",
-   "header_path": "libs/monolib/include/monolib/core/CRsrc.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "convertToRsrcData__5CRsrcFP11CWorkThread",
-   "size": 36,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::monolib/src/core/CRsrc",
-   "summary": "Restructure `goto` chains in 1/1 accepted function(s) (2 gotos) in `monolib/src/core/CRsrc` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/core/CRsrc --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 2,
-   "dirty_functions": 1,
-   "capped_hits": 1,
-   "capped": false,
-   "evidence": [
-    "[goto:2] `libs/monolib/src/core/CRsrc.cpp:129-152` `CRsrc::getRsrc`: `CRsrcData* CRsrc::getRsrc(u32 id) {`"
+    "[goto:2] `src/kyoshin/code_8028130C.cpp:235-288` `SysWinLog_CheckOpenGate`: `void SysWinLog_CheckOpenGate() {`",
+    "[goto:1] `src/kyoshin/code_8028130C.cpp:696-750` `SysWinLog_ScanDeviceOwners`: `extern \"C\" void SysWinLog_ScanDeviceOwners(CSysWinDevice* device) {`"
    ]
   },
   {
@@ -1975,368 +759,6 @@
    ]
   },
   {
-   "unit": "monolib/src/work/CWorkRoot",
-   "source_path": "libs/monolib/src/work/CWorkRoot.cpp",
-   "header_path": "libs/monolib/include/monolib/work/CWorkRoot.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "initialize__9CWorkRootFv",
-   "size": 184,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::monolib/src/work/CWorkRoot",
-   "summary": "Restructure `goto` chains in 1/1 accepted function(s) (2 gotos) in `monolib/src/work/CWorkRoot` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/work/CWorkRoot --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 2,
-   "dirty_functions": 1,
-   "capped_hits": 1,
-   "capped": false,
-   "evidence": [
-    "[goto:2] `libs/monolib/src/work/CWorkRoot.cpp:207-250` `CWorkRoot::standbyWork`: `void CWorkRoot::standbyWork(){`"
-   ]
-  },
-  {
-   "unit": "kyoshin/CPartyState",
-   "source_path": "src/kyoshin/CPartyState.cpp",
-   "header_path": "src/kyoshin/CPartyState.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__11CPartyStateFv",
-   "size": 140,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/CPartyState",
-   "summary": "Restructure `goto` chains in 2/2 accepted function(s) (2 gotos) in `kyoshin/CPartyState` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/CPartyState --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 2,
-   "dirty_functions": 2,
-   "capped_hits": 2,
-   "capped": false,
-   "evidence": [
-    "[goto:1] `src/kyoshin/CPartyState.cpp:110-145` `cancelPartySelect`: `void cancelPartySelect(CPartyState* partyState) {`",
-    "[goto:1] `src/kyoshin/CPartyState.cpp:172-208` `confirmPartySelect`: `void confirmPartySelect(CPartyState* partyState) {`"
-   ]
-  },
-  {
-   "unit": "kyoshin/CSysWinSave",
-   "source_path": "src/kyoshin/CSysWinSave.cpp",
-   "header_path": "src/kyoshin/CSysWinSave.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__dt__11CSysWinSaveFv",
-   "size": 140,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/CSysWinSave",
-   "summary": "Restructure `goto` chains in 1/1 accepted function(s) (2 gotos) in `kyoshin/CSysWinSave` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/CSysWinSave --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 2,
-   "dirty_functions": 1,
-   "capped_hits": 1,
-   "capped": false,
-   "evidence": [
-    "[goto:2] `src/kyoshin/CSysWinSave.cpp:253-284` `CSysWinSave::cbRenderBefore`: `void CSysWinSave::cbRenderBefore(CScn*) {`"
-   ]
-  },
-  {
-   "unit": "kyoshin/cf/CTaskREvent",
-   "source_path": "src/kyoshin/cf/CTaskREvent.cpp",
-   "header_path": "src/kyoshin/cf/CTaskREvent.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__dt__26CTTask<Q22cf11CTaskREvent>Fv",
-   "size": 88,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/cf/CTaskREvent",
-   "summary": "Restructure `goto` chains in 1/1 accepted function(s) (2 gotos) in `kyoshin/cf/CTaskREvent` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/CTaskREvent --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 2,
-   "dirty_functions": 1,
-   "capped_hits": 1,
-   "capped": false,
-   "evidence": [
-    "[goto:2] `src/kyoshin/cf/CTaskREvent.cpp:1266-1301` `evtThrottleTaskUpdates`: `void evtThrottleTaskUpdates(cf::CTaskREvent* task) {`"
-   ]
-  },
-  {
-   "unit": "kyoshin/cf/CfGimmickObject",
-   "source_path": "src/kyoshin/cf/CfGimmickObject.cpp",
-   "header_path": "src/kyoshin/cf/CfGimmickObject.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__dt__Q22cf15CfGimmickObjectFv",
-   "size": 116,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/cf/CfGimmickObject",
-   "summary": "Restructure `goto` chains in 1/1 accepted function(s) (2 gotos) in `kyoshin/cf/CfGimmickObject` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/CfGimmickObject --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 2,
-   "dirty_functions": 1,
-   "capped_hits": 1,
-   "capped": false,
-   "evidence": [
-    "[goto:2] `src/kyoshin/cf/CfGimmickObject.cpp:583-612` `GimObjRefreshLodTimer`: `void GimObjRefreshLodTimer(cf::CfGimmickObject* gimObj, u8 lod, int mode) {`"
-   ]
-  },
-  {
-   "unit": "kyoshin/cf/CtrlNpc",
-   "source_path": "src/kyoshin/cf/CtrlNpc.cpp",
-   "header_path": "src/kyoshin/cf/CtrlNpc.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "CfObjectMove_setTargetC4Arg__Q22cf12CfObjectMoveFUl",
-   "size": 20,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/cf/CtrlNpc",
-   "summary": "Restructure `goto` chains in 1/1 accepted function(s) (2 gotos) in `kyoshin/cf/CtrlNpc` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/CtrlNpc --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 2,
-   "dirty_functions": 1,
-   "capped_hits": 1,
-   "capped": false,
-   "evidence": [
-    "[goto:2] `src/kyoshin/cf/CtrlNpc.cpp:1412-1426` `CtrlNpcIsActive`: `extern \"C\" int CtrlNpcIsActive(cf::CtrlNpc* npc) {`"
-   ]
-  },
-  {
-   "unit": "kyoshin/cf/object/CfObjectPoint",
-   "source_path": "src/kyoshin/cf/object/CfObjectPoint.cpp",
-   "header_path": "include/kyoshin/cf/object/CfObjectPoint.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__dt__Q22cf13CfObjectPointFv",
-   "size": 176,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/cf/object/CfObjectPoint",
-   "summary": "Restructure `goto` chains in 1/1 accepted function(s) (2 gotos) in `kyoshin/cf/object/CfObjectPoint` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/object/CfObjectPoint --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 2,
-   "dirty_functions": 1,
-   "capped_hits": 1,
-   "capped": false,
-   "evidence": [
-    "[goto:2] `src/kyoshin/cf/object/CfObjectPoint.cpp:300-345` `CfObjectPoint::updatePointState`: `void CfObjectPoint::updatePointState() {`"
-   ]
-  },
-  {
-   "unit": "kyoshin/makecrystal/CMCGetItemBox",
-   "source_path": "src/kyoshin/makecrystal/CMCGetItemBox.cpp",
-   "header_path": "src/kyoshin/makecrystal/CMCGetItemBox.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__dt__13CMCItemBoxSubFv",
-   "size": 64,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/makecrystal/CMCGetItemBox",
-   "summary": "Restructure `goto` chains in 1/1 accepted function(s) (2 gotos) in `kyoshin/makecrystal/CMCGetItemBox` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/makecrystal/CMCGetItemBox --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 2,
-   "dirty_functions": 1,
-   "capped_hits": 1,
-   "capped": false,
-   "evidence": [
-    "[goto:2] `src/kyoshin/makecrystal/CMCGetItemBox.cpp:188-213` `getMCItemSubName`: `char* getMCItemSubName(CMCItemBoxSub* sub, u16 index) {`"
-   ]
-  },
-  {
-   "unit": "kyoshin/menu/CMenuBattleChain",
-   "source_path": "src/kyoshin/menu/CMenuBattleChain.cpp",
-   "header_path": "src/kyoshin/menu/CMenuBattleChain.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__16CMenuBattleChainFP4CScnUc",
-   "size": 264,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/menu/CMenuBattleChain",
-   "summary": "Restructure `goto` chains in 1/1 accepted function(s) (2 gotos) in `kyoshin/menu/CMenuBattleChain` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/menu/CMenuBattleChain --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 2,
-   "dirty_functions": 1,
-   "capped_hits": 1,
-   "capped": false,
-   "evidence": [
-    "[goto:2] `src/kyoshin/menu/CMenuBattleChain.cpp:184-212` `CMenuBattleChain::cbRenderBefore`: `void CMenuBattleChain::cbRenderBefore(CScn*) {`"
-   ]
-  },
-  {
-   "unit": "kyoshin/menu/CMenuGameClear",
-   "source_path": "src/kyoshin/menu/CMenuGameClear.cpp",
-   "header_path": "src/kyoshin/menu/CMenuGameClear.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__dt__14CMenuGameClearFv",
-   "size": 140,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/menu/CMenuGameClear",
-   "summary": "Restructure `goto` chains in 1/1 accepted function(s) (2 gotos) in `kyoshin/menu/CMenuGameClear` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/menu/CMenuGameClear --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 2,
-   "dirty_functions": 1,
-   "capped_hits": 1,
-   "capped": false,
-   "evidence": [
-    "[goto:2] `src/kyoshin/menu/CMenuGameClear.cpp:534-561` `CMenuGameClear::cbRenderBefore`: `void CMenuGameClear::cbRenderBefore(CScn*) {`"
-   ]
-  },
-  {
-   "unit": "kyoshin/menu/CMenuTutorial",
-   "source_path": "src/kyoshin/menu/CMenuTutorial.cpp",
-   "header_path": "src/kyoshin/menu/CMenuTutorial.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__13CMenuTutorialFP8CProcessUl",
-   "size": 288,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/menu/CMenuTutorial",
-   "summary": "Restructure `goto` chains in 2/2 accepted function(s) (2 gotos) in `kyoshin/menu/CMenuTutorial` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/menu/CMenuTutorial --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 2,
-   "dirty_functions": 2,
-   "capped_hits": 2,
-   "capped": false,
-   "evidence": [
-    "[goto:1] `src/kyoshin/menu/CMenuTutorial.cpp:136-168` `CMenuTutorial::Move`: `void CMenuTutorial::Move() {`",
-    "[goto:1] `src/kyoshin/menu/CMenuTutorial.cpp:169-196` `CMenuTutorial::cbRenderBefore`: `void CMenuTutorial::cbRenderBefore(CScn*) {`"
-   ]
-  },
-  {
-   "unit": "kyoshin/menu/code_80272AD8",
-   "source_path": "src/kyoshin/menu/code_80272AD8.cpp",
-   "header_path": null,
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__20CPlayAwardEntryArrayFv",
-   "size": 112,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/menu/code_80272AD8",
-   "summary": "Restructure `goto` chains in 1/1 accepted function(s) (2 gotos) in `kyoshin/menu/code_80272AD8` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/menu/code_80272AD8 --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 2,
-   "dirty_functions": 1,
-   "capped_hits": 1,
-   "capped": false,
-   "evidence": [
-    "[goto:2] `src/kyoshin/menu/code_80272AD8.cpp:580-600` `PlayAward_LoadEntries`: `void PlayAward_LoadEntries(CPlayAwardList* list) {`"
-   ]
-  },
-  {
    "unit": "monolib/src/device/CDeviceClock",
    "source_path": "libs/monolib/src/device/CDeviceClock.cpp",
    "header_path": "libs/monolib/include/monolib/device/CDeviceClock.hpp",
@@ -2364,36 +786,6 @@
    "capped": false,
    "evidence": [
     "[goto:1] `libs/monolib/src/device/CDeviceClock.cpp:58-81` `CDeviceClock::isInitialized`: `bool CDeviceClock::isInitialized(){`"
-   ]
-  },
-  {
-   "unit": "monolib/src/device/CDeviceFileCri",
-   "source_path": "libs/monolib/src/device/CDeviceFileCri.cpp",
-   "header_path": "libs/monolib/src/device/CDeviceFileCri.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__14CDeviceFileCriFPCcP11CWorkThreadi",
-   "size": 156,
-   "pct": 100.0,
-   "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::monolib/src/device/CDeviceFileCri",
-   "summary": "Restructure `goto` chains in 1/1 accepted function(s) (1 gotos) in `monolib/src/device/CDeviceFileCri` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:goto_count"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/device/CDeviceFileCri --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 1,
-   "dirty_functions": 1,
-   "capped_hits": 1,
-   "capped": false,
-   "evidence": [
-    "[goto:1] `libs/monolib/src/device/CDeviceFileCri.cpp:447-491` `CDeviceFileCri::advanceSector`: `bool CDeviceFileCri::advanceSector() {`"
    ]
   },
   {
@@ -2577,17 +969,17 @@
    ]
   },
   {
-   "unit": "monolib/src/scn/CScnItemModelNw4r",
-   "source_path": "libs/monolib/src/scn/CScnItemModelNw4r.cpp",
-   "header_path": "libs/monolib/src/scn/CScnItemModelNw4r.hpp",
+   "unit": "kyoshin/cf/CActParamAnimGame",
+   "source_path": "src/kyoshin/cf/CActParamAnimGame.cpp",
+   "header_path": "src/kyoshin/cf/CActParamAnimGame.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
-   "symbol": "scnImN4GetWord4AC__FPUc",
-   "size": 8,
+   "symbol": "__ct__Q22cf17CActParamAnimGameFPQ22cf21CActParamAnimGameLink",
+   "size": 112,
    "pct": 100.0,
    "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::monolib/src/scn/CScnItemModelNw4r",
-   "summary": "Restructure `goto` chains in 1/1 accepted function(s) (1 gotos) in `monolib/src/scn/CScnItemModelNw4r` (zero byte change).",
+   "group_key": "cleanup::cleanup_goto::kyoshin/cf/CActParamAnimGame",
+   "summary": "Restructure `goto` chains in 1/1 accepted function(s) (1 gotos) in `kyoshin/cf/CActParamAnimGame` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
    "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
@@ -2596,28 +988,28 @@
    "target_counters": [
     "smell:goto_count"
    ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/scn/CScnItemModelNw4r --all`.",
+   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/CActParamAnimGame --all`.",
    "hub_includer_threshold": 3,
    "actionable_hits": 1,
    "dirty_functions": 1,
    "capped_hits": 1,
    "capped": false,
    "evidence": [
-    "[goto:1] `libs/monolib/src/scn/CScnItemModelNw4r.cpp:1098-1117` `scnImN4PoolAlloc`: `void* scnImN4PoolAlloc(void* model, u32 amount) {`"
+    "[goto:1] `src/kyoshin/cf/CActParamAnimGame.cpp:1094-1117` `cf::CActParamAnimGame::isActionReady`: `bool cf::CActParamAnimGame::isActionReady(u32 type) {`"
    ]
   },
   {
-   "unit": "kyoshin/cf/CfGimmick",
-   "source_path": "src/kyoshin/cf/CfGimmick.cpp",
-   "header_path": "src/kyoshin/cf/CfGimmick.hpp",
+   "unit": "kyoshin/cf/CItem",
+   "source_path": "src/kyoshin/cf/CItem.cpp",
+   "header_path": "include/kyoshin/cf/CItem.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
-   "symbol": "__ct__Q22cf9CfGimmickFv",
-   "size": 76,
+   "symbol": "CItem_rollBoxContents__FUlUl",
+   "size": 500,
    "pct": 100.0,
    "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/cf/CfGimmick",
-   "summary": "Restructure `goto` chains in 1/1 accepted function(s) (1 gotos) in `kyoshin/cf/CfGimmick` (zero byte change).",
+   "group_key": "cleanup::cleanup_goto::kyoshin/cf/CItem",
+   "summary": "Restructure `goto` chains in 1/1 accepted function(s) (1 gotos) in `kyoshin/cf/CItem` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
    "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
@@ -2626,28 +1018,28 @@
    "target_counters": [
     "smell:goto_count"
    ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/CfGimmick --all`.",
+   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/CItem --all`.",
    "hub_includer_threshold": 3,
    "actionable_hits": 1,
    "dirty_functions": 1,
    "capped_hits": 1,
    "capped": false,
    "evidence": [
-    "[goto:1] `src/kyoshin/cf/CfGimmick.cpp:413-464` `CfGimmick_CheckTriggerGated`: `extern \"C\" int CfGimmick_CheckTriggerGated(u32 mask, CfGimmickCollider* gimmick, const ml::CVec3* point,`"
+    "[goto:1] `src/kyoshin/cf/CItem.cpp:2363-2426` `CItem_consumeFamilyCnt`: `extern \"C\" s32 CItem_consumeFamilyCnt(u32 family, s32 count) {`"
    ]
   },
   {
-   "unit": "kyoshin/cf/voice/CCharVoiceMan",
-   "source_path": "src/kyoshin/cf/voice/CCharVoiceMan.cpp",
-   "header_path": "src/kyoshin/cf/voice/CCharVoiceMan.hpp",
+   "unit": "kyoshin/cf/CPartsChange",
+   "source_path": "src/kyoshin/cf/CPartsChange.cpp",
+   "header_path": "src/kyoshin/cf/CPartsChange.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
-   "symbol": "__ct__Q22cf13CCharVoiceManFv",
-   "size": 148,
+   "symbol": "__ct__Q22cf12CPartsChangeFv",
+   "size": 88,
    "pct": 100.0,
    "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/cf/voice/CCharVoiceMan",
-   "summary": "Restructure `goto` chains in 1/1 accepted function(s) (1 gotos) in `kyoshin/cf/voice/CCharVoiceMan` (zero byte change).",
+   "group_key": "cleanup::cleanup_goto::kyoshin/cf/CPartsChange",
+   "summary": "Restructure `goto` chains in 1/1 accepted function(s) (1 gotos) in `kyoshin/cf/CPartsChange` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
    "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
@@ -2656,28 +1048,28 @@
    "target_counters": [
     "smell:goto_count"
    ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/voice/CCharVoiceMan --all`.",
+   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/CPartsChange --all`.",
    "hub_includer_threshold": 3,
    "actionable_hits": 1,
    "dirty_functions": 1,
    "capped_hits": 1,
    "capped": false,
    "evidence": [
-    "[goto:1] `src/kyoshin/cf/voice/CCharVoiceMan.cpp:1317-1369` `CCharVoiceMan_DispatchById`: `int CCharVoiceMan_DispatchById(int a, int b) {`"
+    "[goto:1] `src/kyoshin/cf/CPartsChange.cpp:781-810` `CPartsChange_SpawnById`: `extern \"C\" int CPartsChange_SpawnById(u32 id) {`"
    ]
   },
   {
-   "unit": "kyoshin/menu/CMenuSymbolMark",
-   "source_path": "src/kyoshin/menu/CMenuSymbolMark.cpp",
-   "header_path": "src/kyoshin/menu/CMenuSymbolMark.hpp",
+   "unit": "kyoshin/cf/CTaskREvent",
+   "source_path": "src/kyoshin/cf/CTaskREvent.cpp",
+   "header_path": "src/kyoshin/cf/CTaskREvent.hpp",
    "excluded_header": null,
    "excluded_header_includers": 0,
-   "symbol": "__dt__15CMenuSymbolMarkFv",
-   "size": 116,
+   "symbol": "__dt__26CTTask<Q22cf11CTaskREvent>Fv",
+   "size": 88,
    "pct": 100.0,
    "root_cause": "cleanup_goto",
-   "group_key": "cleanup::cleanup_goto::kyoshin/menu/CMenuSymbolMark",
-   "summary": "Restructure `goto` chains in 1/1 accepted function(s) (1 gotos) in `kyoshin/menu/CMenuSymbolMark` (zero byte change).",
+   "group_key": "cleanup::cleanup_goto::kyoshin/cf/CTaskREvent",
+   "summary": "Restructure `goto` chains in 1/1 accepted function(s) (1 gotos) in `kyoshin/cf/CTaskREvent` (zero byte change).",
    "confidence": "high",
    "est_gain": 0,
    "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
@@ -2686,14 +1078,74 @@
    "target_counters": [
     "smell:goto_count"
    ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/menu/CMenuSymbolMark --all`.",
+   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/CTaskREvent --all`.",
    "hub_includer_threshold": 3,
    "actionable_hits": 1,
    "dirty_functions": 1,
    "capped_hits": 1,
    "capped": false,
    "evidence": [
-    "[goto:1] `src/kyoshin/menu/CMenuSymbolMark.cpp:439-472` `CMenuSymbolMark::cbRenderBefore`: `void CMenuSymbolMark::cbRenderBefore(CScn*) {`"
+    "[goto:1] `src/kyoshin/cf/CTaskREvent.cpp:1266-1301` `evtThrottleTaskUpdates`: `void evtThrottleTaskUpdates(cf::CTaskREvent* task) {`"
+   ]
+  },
+  {
+   "unit": "kyoshin/cf/CfRes",
+   "source_path": "src/kyoshin/cf/CfRes.cpp",
+   "header_path": "src/kyoshin/cf/CfRes.hpp",
+   "excluded_header": null,
+   "excluded_header_includers": 0,
+   "symbol": "popRecord__11CfResBufferFPUlPUl",
+   "size": 208,
+   "pct": 100.0,
+   "root_cause": "cleanup_goto",
+   "group_key": "cleanup::cleanup_goto::kyoshin/cf/CfRes",
+   "summary": "Restructure `goto` chains in 1/1 accepted function(s) (1 gotos) in `kyoshin/cf/CfRes` (zero byte change).",
+   "confidence": "high",
+   "est_gain": 0,
+   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
+   "mechanical": false,
+   "validated": false,
+   "target_counters": [
+    "smell:goto_count"
+   ],
+   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/CfRes --all`.",
+   "hub_includer_threshold": 3,
+   "actionable_hits": 1,
+   "dirty_functions": 1,
+   "capped_hits": 1,
+   "capped": false,
+   "evidence": [
+    "[goto:1] `src/kyoshin/cf/CfRes.cpp:492-501` `CfRes_runUpdatePipeline`: `void CfRes_runUpdatePipeline() {`"
+   ]
+  },
+  {
+   "unit": "kyoshin/cf/CfResReloadImpl",
+   "source_path": "src/kyoshin/cf/CfResReloadImpl.cpp",
+   "header_path": "src/kyoshin/cf/CfResReloadImpl.hpp",
+   "excluded_header": null,
+   "excluded_header_includers": 0,
+   "symbol": "isReloadTypeOk",
+   "size": 32,
+   "pct": 100.0,
+   "root_cause": "cleanup_goto",
+   "group_key": "cleanup::cleanup_goto::kyoshin/cf/CfResReloadImpl",
+   "summary": "Restructure `goto` chains in 1/1 accepted function(s) (1 gotos) in `kyoshin/cf/CfResReloadImpl` (zero byte change).",
+   "confidence": "high",
+   "est_gain": 0,
+   "collateral_note": "Edit ONLY the TU `.cpp` (no header changes needed for control-flow restructuring).",
+   "mechanical": false,
+   "validated": false,
+   "target_counters": [
+    "smell:goto_count"
+   ],
+   "plan_acceptance": "no function/data/extab regression (gate enforces); smell:goto_count must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/CfResReloadImpl --all`.",
+   "hub_includer_threshold": 3,
+   "actionable_hits": 1,
+   "dirty_functions": 1,
+   "capped_hits": 1,
+   "capped": false,
+   "evidence": [
+    "[goto:1] `src/kyoshin/cf/CfResReloadImpl.cpp:532-597` `tickReloadState`: `void tickReloadState(cf::CfResReloadImpl* reloadImpl) {`"
    ]
   },
   {

@@ -691,14 +691,12 @@ void PartyStateWin_StateEquipInput(CPartyStateWin* win) {
                 win->mSysWin.applyKind(1);
                 win->mSysWin.openPhase1();
                 win->field_6BE4 = 0xD;
-                goto tail;
+            } else {
+                ModelDispEquip_StartFadeIn(&win->mModelDispEquip);
+                win->field_6BE4 = 0xB;
+                playUISound(0xA);
             }
-            ModelDispEquip_StartFadeIn(&win->mModelDispEquip);
-            win->field_6BE4 = 0xB;
-            playUISound(0xA);
-            goto tail;
-        }
-        if ((cfPad->mTurboPressButtonFlags & 0x04000000) != 0 &&
+        } else if ((cfPad->mTurboPressButtonFlags & 0x04000000) != 0 &&
             code80135FDC_getByte_64077() > 1 &&
             win->mEquipChange.IsSortOrSubPage() == 0 &&
             win->mEquipChange.IsWeaponRow() == 0) {
@@ -708,93 +706,67 @@ void PartyStateWin_StateEquipInput(CPartyStateWin* win) {
                 win->mSysWin.applyKind(1);
                 win->mSysWin.openPhase1();
                 win->field_6BE4 = 0xD;
-                goto tail;
+            } else {
+                ModelDispEquip_StartFadeIn(&win->mModelDispEquip);
+                win->field_6BE4 = 0xA;
+                playUISound(0xA);
             }
-            ModelDispEquip_StartFadeIn(&win->mModelDispEquip);
-            win->field_6BE4 = 0xA;
-            playUISound(0xA);
-            goto tail;
-        }
-        if ((cfPad->mPad.mPressedButtonFlags & 0x00200000) != 0) {
+        } else if ((cfPad->mPad.mPressedButtonFlags & 0x00200000) != 0) {
             win->mEquipChange.ConfirmSelect();
             if (win->mEquipChange.GetBoxCount() != 0) {
                 ModelDispEquip_StartFadeIn(&win->mModelDispEquip);
                 win->field_6BE4 = 0xC;
-                goto tail;
-            }
-            if ((u8)win->mEquipChange.GetLockedState() == 2) {
+            } else if ((u8)win->mEquipChange.GetLockedState() == 2) {
                 playUISound(0x5);
                 win->mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x84)), 0);
                 win->mSysWin.applyKind(1);
                 win->mSysWin.openPhase1();
                 win->field_6BE4 = 0xD;
-                goto tail;
-            }
-            if (win->mEquipChange.GetBoxTailByte() != 0) {
+            } else if (win->mEquipChange.GetBoxTailByte() != 0) {
                 u16 v = win->mEquipChange.GetEquippedResId(1);
                 if (v == 0x296 || v == 0x2A0) {
                     win->mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x8A)), 0);
                     win->mSysWin.applyKind(1);
                     win->mSysWin.openPhase1();
                     win->field_6BE4 = 0xD;
-                    goto tail;
                 }
             }
-            goto tail;
-        }
-        if ((cfPad->mPad.mPressedButtonFlags & 0x00400000) != 0) {
+        } else if ((cfPad->mPad.mPressedButtonFlags & 0x00400000) != 0) {
             if (win->mEquipChange.IsActiveFlag() == 0) {
                 return;
             }
             if (win->mEquipChange.CheckBoxOpen() != 0) {
                 win->mEquipChange.OpenSubPage();
-                goto tail;
+            } else {
+                win->mTitleHelp.markReplayClose();
+                win->mEquipChange.CloseScreen();
+                ModelDispEquip_StartFadeIn(&win->mModelDispEquip);
+                win->field_6BE4 = 0x8;
             }
-            win->mTitleHelp.markReplayClose();
-            win->mEquipChange.CloseScreen();
-            ModelDispEquip_StartFadeIn(&win->mModelDispEquip);
-            win->field_6BE4 = 0x8;
-            goto tail;
-        }
-        if ((cfPad->mTurboPressButtonFlags & 0x8004) != 0) {
+        } else if ((cfPad->mTurboPressButtonFlags & 0x8004) != 0) {
             win->mEquipChange.CursorPrev();
-            goto tail;
-        }
-        if ((cfPad->mTurboPressButtonFlags & 0x00010008) != 0) {
+        } else if ((cfPad->mTurboPressButtonFlags & 0x00010008) != 0) {
             win->mEquipChange.CursorNext();
-            goto tail;
-        }
-        if ((cfPad->mTurboPressButtonFlags & 0x2001) != 0) {
+        } else if ((cfPad->mTurboPressButtonFlags & 0x2001) != 0) {
             win->mEquipChange.CursorUp();
-            goto tail;
-        }
-        if ((cfPad->mTurboPressButtonFlags & 0x4002) != 0) {
+        } else if ((cfPad->mTurboPressButtonFlags & 0x4002) != 0) {
             win->mEquipChange.CursorRight();
-            goto tail;
-        }
-        if ((cfPad->mPad.mPressedButtonFlags & 0x01000000) != 0) {
+        } else if ((cfPad->mPad.mPressedButtonFlags & 0x01000000) != 0) {
             if (win->mEquipChange.CheckBoxOpen() != 0) {
                 win->mEquipChange.ConfirmSort();
-                goto tail;
             }
-            goto tail;
-        }
-        if ((cfPad->mPad.mPressedButtonFlags & 0x10000000) != 0) {
+        } else if ((cfPad->mPad.mPressedButtonFlags & 0x10000000) != 0) {
             if (win->mEquipChange.IsSortOrSubPage() == 0) {
                 u8 v = (u8)win->mEquipChange.RunMainFlow();
                 if (v == 1) {
                     ModelDispEquip_StartFadeIn(&win->mModelDispEquip);
                     win->field_6BE4 = 0xC;
-                    goto tail;
-                }
-                if (v == 2) {
+                } else if (v == 2) {
                     win->mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x84)), 0);
                     win->mSysWin.applyKind(1);
                     win->mSysWin.openPhase1();
                     win->field_6BE4 = 0xD;
-                    goto tail;
-                }
-                if (v != 3) {
+                } else if (v != 3) {
                     playUISound(0x5);
                     u16 w = win->mEquipChange.GetEquippedResId(0);
                     if (w == 0x296 || w == 0x2A0) {
@@ -802,35 +774,25 @@ void PartyStateWin_StateEquipInput(CPartyStateWin* win) {
                         win->mSysWin.applyKind(1);
                         win->mSysWin.openPhase1();
                         win->field_6BE4 = 0xD;
-                        goto tail;
                     }
                 }
             }
-            goto tail;
-        }
-        if ((cfPad->mPad.mPressedButtonFlags & 0x00000200) != 0) {
+        } else if ((cfPad->mPad.mPressedButtonFlags & 0x00000200) != 0) {
             if (win->mEquipChange.IsMenuBusy() == 0 &&
                 win->mEquipChange.CheckBoxOpen() != 0) {
                 win->mEquipChange.HandleEIBName();
-                goto tail;
             }
-            goto tail;
-        }
-        if ((cfPad->mPad.mPressedButtonFlags & 0x00000400) != 0) {
+        } else if ((cfPad->mPad.mPressedButtonFlags & 0x00000400) != 0) {
             if (win->mEquipChange.IsSortOrSubPage() == 0 &&
                 ModelDispEquip_GetState21(&win->mModelDispEquip) != 0 &&
                 win->mEquipChange.CheckBoxOpen() == 0) {
                 win->field_6BE4 = 0x10;
                 ModelDispEquip_StartFadeIn(&win->mModelDispEquip);
                 playUISound(0x2);
-                goto tail;
-            }
-            if (win->mEquipChange.CheckBoxOpen() != 0) {
+            } else if (win->mEquipChange.CheckBoxOpen() != 0) {
                 win->mEquipChange.TryCloseEIBRow();
-                goto tail;
             }
         }
-        goto tail;
     } else {
         // -- Wii-layout chain --
         win->mEquipChange.ShowSubPanes(0);
@@ -850,109 +812,80 @@ void PartyStateWin_StateEquipInput(CPartyStateWin* win) {
                     win->mSysWin.applyKind(1);
                     win->mSysWin.openPhase1();
                     win->field_6BE4 = 0xD;
-                    goto tail;
+                } else {
+                    ModelDispEquip_StartFadeIn(&win->mModelDispEquip);
+                    win->field_6BE4 = 0xB;
+                    playUISound(0xA);
                 }
-                ModelDispEquip_StartFadeIn(&win->mModelDispEquip);
-                win->field_6BE4 = 0xB;
-                playUISound(0xA);
-                goto tail;
-            }
-            if ((cfPad->mTurboPressButtonFlags & 0x4002) != 0) {
+            } else if ((cfPad->mTurboPressButtonFlags & 0x4002) != 0) {
                 if (win->mEquipChange.CheckBoxOpen() != 0 &&
                     (u8)win->mEquipChange.MapCursorToCat() == 3) {
                     win->mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x85)), 0);
                     win->mSysWin.applyKind(1);
                     win->mSysWin.openPhase1();
                     win->field_6BE4 = 0xD;
-                    goto tail;
+                } else {
+                    ModelDispEquip_StartFadeIn(&win->mModelDispEquip);
+                    win->field_6BE4 = 0xA;
+                    playUISound(0xA);
                 }
-                ModelDispEquip_StartFadeIn(&win->mModelDispEquip);
-                win->field_6BE4 = 0xA;
-                playUISound(0xA);
-                goto tail;
             }
-            goto tail;
-        }
-        if ((cfPad->mPad.mPressedButtonFlags & 0x10) != 0) {
+        } else if ((cfPad->mPad.mPressedButtonFlags & 0x10) != 0) {
             win->mEquipChange.ConfirmSelect();
             if (win->mEquipChange.GetBoxCount() != 0) {
                 ModelDispEquip_StartFadeIn(&win->mModelDispEquip);
                 win->field_6BE4 = 0xC;
-                goto tail;
-            }
-            if ((u8)win->mEquipChange.GetLockedState() == 2) {
+            } else if ((u8)win->mEquipChange.GetLockedState() == 2) {
                 playUISound(0x5);
                 win->mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x84)), 0);
                 win->mSysWin.applyKind(1);
                 win->mSysWin.openPhase1();
                 win->field_6BE4 = 0xD;
-                goto tail;
-            }
-            if (win->mEquipChange.GetBoxTailByte() != 0) {
+            } else if (win->mEquipChange.GetBoxTailByte() != 0) {
                 u16 v = win->mEquipChange.GetEquippedResId(1);
                 if (v == 0x296 || v == 0x2A0) {
                     win->mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x8A)), 0);
                     win->mSysWin.applyKind(1);
                     win->mSysWin.openPhase1();
                     win->field_6BE4 = 0xD;
-                    goto tail;
                 }
             }
-            goto tail;
-        }
-        if ((cfPad->mPad.mPressedButtonFlags & 0x20) != 0) {
+        } else if ((cfPad->mPad.mPressedButtonFlags & 0x20) != 0) {
             if (win->mEquipChange.IsActiveFlag() == 0) {
                 return;
             }
             if (win->mEquipChange.CheckBoxOpen() != 0) {
                 win->mEquipChange.OpenSubPage();
-                goto tail;
+            } else {
+                win->mTitleHelp.markReplayClose();
+                win->mEquipChange.CloseScreen();
+                ModelDispEquip_StartFadeIn(&win->mModelDispEquip);
+                win->field_6BE4 = 0x8;
             }
-            win->mTitleHelp.markReplayClose();
-            win->mEquipChange.CloseScreen();
-            ModelDispEquip_StartFadeIn(&win->mModelDispEquip);
-            win->field_6BE4 = 0x8;
-            goto tail;
-        }
-        if ((cfPad->mTurboPressButtonFlags & 0x8004) != 0) {
+        } else if ((cfPad->mTurboPressButtonFlags & 0x8004) != 0) {
             win->mEquipChange.CursorPrev();
-            goto tail;
-        }
-        if ((cfPad->mTurboPressButtonFlags & 0x00010008) != 0) {
+        } else if ((cfPad->mTurboPressButtonFlags & 0x00010008) != 0) {
             win->mEquipChange.CursorNext();
-            goto tail;
-        }
-        if ((cfPad->mTurboPressButtonFlags & 0x2001) != 0) {
+        } else if ((cfPad->mTurboPressButtonFlags & 0x2001) != 0) {
             win->mEquipChange.CursorUp();
-            goto tail;
-        }
-        if ((cfPad->mTurboPressButtonFlags & 0x4002) != 0) {
+        } else if ((cfPad->mTurboPressButtonFlags & 0x4002) != 0) {
             win->mEquipChange.CursorRight();
-            goto tail;
-        }
-        if ((cfPad->mPad.mPressedButtonFlags & 0x800) != 0) {
+        } else if ((cfPad->mPad.mPressedButtonFlags & 0x800) != 0) {
             if (win->mEquipChange.CheckBoxOpen() != 0) {
                 win->mEquipChange.ConfirmSort();
-                goto tail;
             }
-            goto tail;
-        }
-        if ((cfPad->mPad.mPressedButtonFlags & 0x80) != 0) {
+        } else if ((cfPad->mPad.mPressedButtonFlags & 0x80) != 0) {
             if (win->mEquipChange.IsSortOrSubPage() == 0) {
                 u8 v = (u8)win->mEquipChange.RunMainFlow();
                 if (v == 1) {
                     ModelDispEquip_StartFadeIn(&win->mModelDispEquip);
                     win->field_6BE4 = 0xC;
-                    goto tail;
-                }
-                if (v == 2) {
+                } else if (v == 2) {
                     win->mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x84)), 0);
                     win->mSysWin.applyKind(1);
                     win->mSysWin.openPhase1();
                     win->field_6BE4 = 0xD;
-                    goto tail;
-                }
-                if (v != 3) {
+                } else if (v != 3) {
                     playUISound(0x5);
                     u16 w = win->mEquipChange.GetEquippedResId(0);
                     if (w == 0x296 || w == 0x2A0) {
@@ -960,35 +893,26 @@ void PartyStateWin_StateEquipInput(CPartyStateWin* win) {
                         win->mSysWin.applyKind(1);
                         win->mSysWin.openPhase1();
                         win->field_6BE4 = 0xD;
-                        goto tail;
                     }
                 }
             }
-            goto tail;
-        }
-        if ((cfPad->mPad.mPressedButtonFlags & 0x00000200) != 0) {
+        } else if ((cfPad->mPad.mPressedButtonFlags & 0x00000200) != 0) {
             if (win->mEquipChange.IsMenuBusy() == 0 &&
                 win->mEquipChange.CheckBoxOpen() != 0) {
                 win->mEquipChange.HandleEIBName();
-                goto tail;
             }
-            goto tail;
-        }
-        if ((cfPad->mPad.mPressedButtonFlags & 0x40) != 0) {
+        } else if ((cfPad->mPad.mPressedButtonFlags & 0x40) != 0) {
             if (win->mEquipChange.IsSortOrSubPage() == 0 &&
                 ModelDispEquip_GetState21(&win->mModelDispEquip) != 0 &&
                 win->mEquipChange.CheckBoxOpen() == 0) {
                 win->field_6BE4 = 0x10;
                 ModelDispEquip_StartFadeIn(&win->mModelDispEquip);
                 playUISound(0x2);
-                goto tail;
-            }
-            if (win->mEquipChange.CheckBoxOpen() != 0) {
+            } else if (win->mEquipChange.CheckBoxOpen() != 0) {
                 win->mEquipChange.TryCloseEIBRow();
             }
         }
     }
-tail:
     if (win->mSysWin.isOpened() != 0) {
         win->mTitleHelp.layoutHelpRow(0);
     } else {
@@ -1259,20 +1183,9 @@ void PartyStateWin_RefreshTitleHelp(CPartyStateWin* win) {
 // cbRenderBefore is a large out-of-line function, 0xBC bytes).
 void CPartyStateWin::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    // Gate: when the task game is not ready or the global mode bit (0x200000)
-    // is set, skip the render. The if-&&-goto body / goto end / end: return
-    // chain (exit label before the body label) keeps the body off the
-    // fallthrough so MWCC emits retail's branch-over-branch: `bne end` for
-    // the first disjunct, `beq body; b end` for the second (same scheme as
-    // CMenuKizunagram::Move).
-    if (CTaskGame::isFlag01Set() == 0 &&
-        (gmPauseFlags & 0x200000) == 0) {
-        goto body;
+    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) {
+        return;
     }
-    goto end;
-end:
-    return;
-body:
     if (IsMenuState621F0() == 0) {
         return;
     }

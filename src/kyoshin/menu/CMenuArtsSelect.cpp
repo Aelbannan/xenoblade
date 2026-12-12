@@ -3226,29 +3226,20 @@ int checkArtUsable(CMenuArtsSelect* self) {
 // select slot 4, the player's art-id is 7, and its sub-object state passes.
 // ---------------------------------------------------------------------------
 int CMenuArtsSelect_CheckTalentUse(CMenuArtsSelect* menu) {
-    // Retail shares one return-1 block for the two opening guards (bne into
-    // it, beq over it) and one return-0 block (.L_80109460) for the NULL and
-    // sub-state paths; the sub==NULL and !=7 returns stay inline.
-    if (menu->unk324 != 4) goto ret1;
-    if (menu->unk328 == 4) goto body;
-ret1:
-    return 1;
-body:
+    if (menu->unk324 != 4 || menu->unk328 != 4) return 1;
     BattleActor* actor =
         getCfObjectPc__FPQ22cf12CfObjectMove(cf::CfGameManager::getPlayer(0));
-    if (actor == NULL) goto ret0;
-    if ((u8)actor->mField3F28 != 7) return 1;
-    ArtsSubObj* sub = static_cast<ArtsSubObj*>(actor->mField3F60);
-    if (sub == NULL) return 0;
-    int v = countActiveSlots();
-    if (pushYawToLink(sub) != 0) {
-        if (v <= 1) goto ret0;
-        return 1;
-    } else {
-        if (v <= 0) goto ret0;
-        return 1;
+    if (actor != NULL) {
+        if ((u8)actor->mField3F28 != 7) return 1;
+        ArtsSubObj* sub = static_cast<ArtsSubObj*>(actor->mField3F60);
+        if (sub == NULL) return 0;
+        int v = countActiveSlots();
+        if (pushYawToLink(sub) != 0) {
+            if (v > 1) return 1;
+        } else {
+            if (v > 0) return 1;
+        }
     }
-ret0:
     return 0;
 }
 // ---------------------------------------------------------------------------

@@ -1734,26 +1734,32 @@ void GetItemMulti_ShowEntryDetailPanes(CMenuGetItemMulti* menu, int arg2, CItemE
     // subi/cmplwi pair but keeps signed cmpwi for the ==3/2/1 tests.
     s32 rank = rankVal & 0xff;
     char* rankName;
-    if (rank >= 4 && rank <= 13) goto rank4_13;
-    if (rank == 3) goto rank3;
-    if (rank == 2) goto rank2;
-    if (rank == 1) goto rank1;
-    goto rankDefault;
-rank3:
-    rankName = BdatTouchStringCell("MNU_item", "name", 0x32);
-    goto rankDone;
-rank2:
-    rankName = BdatTouchStringCell("MNU_item", "name", 0x31);
-    goto rankDone;
-rank1:
-    rankName = BdatTouchStringCell("MNU_item", "name", 0x30);
-    goto rankDone;
-rank4_13:
-    rankName = BdatTouchStringCell("MNU_item", "name", 0x2e);
-    goto rankDone;
-rankDefault:
-    rankName = 0;
-rankDone:
+    switch (rank) {
+    case 3:
+        rankName = BdatTouchStringCell("MNU_item", "name", 0x32);
+        break;
+    case 2:
+        rankName = BdatTouchStringCell("MNU_item", "name", 0x31);
+        break;
+    case 1:
+        rankName = BdatTouchStringCell("MNU_item", "name", 0x30);
+        break;
+    case 4:
+    case 5:
+    case 6:
+    case 7:
+    case 8:
+    case 9:
+    case 10:
+    case 11:
+    case 12:
+    case 13:
+        rankName = BdatTouchStringCell("MNU_item", "name", 0x2e);
+        break;
+    default:
+        rankName = 0;
+        break;
+    }
     LayoutSetTextBoxFmtValue(menu->mLayout, "txt_para24", rankName, 0);
 
     // Per-rank suffix string (0x77 + rank-4), table-dispatched for ranks 4-12.

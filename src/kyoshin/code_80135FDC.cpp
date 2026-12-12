@@ -293,17 +293,14 @@ extern "C" int SplitStringTrim(char* src, char delim, char** outTokens) {
             src[i] = 0;
             char* q = &src[i] + 1;
             int j = 1;
-            // Test-first space skip (retail beq-to-body, exit falls through
-            // to the token store; while/do-while rotate or invert it).
-spctest:
-            if (' ' == *q)
-                goto spcbody;
-            outTokens[count++] = &src[i] + j;
-            goto next;
-spcbody:
-            q++;
-            j++;
-            goto spctest;
+            while (true) {
+                if (' ' != *q) {
+                    outTokens[count++] = &src[i] + j;
+                    break;
+                }
+                q++;
+                j++;
+            }
         } else {
             // Commuted 2nd comparisons block subi/cmpli fusion
             // (MWCC_CASES CItemBlock_testKindFlag); lead falls into i++.
@@ -1736,24 +1733,25 @@ extern "C" void PaneSetColorFieldSingle(nw4r::lyt::Layout* layout, const char* n
     nw4r::lyt::Pane* owner = layout->GetRootPane();
     void* result = owner->FindPaneByName(name, true);
     // Retail emits THREE beq's on the same null test (dead-duplicated-test
-    // family); the direct goto-gate with the tripled condition reproduces it.
-    if (result == NULL) goto out;
-    if (result == NULL) goto out;
-    if (result == NULL) goto out;
-    // 8-byte color field (0xDC..0xE3): both 32-bit words carry the same value
-    u32 words[2] = { (u32)src, (u32)src };
-    u8* d = (u8*)result;
-    u8* s = (u8*)words;
-    d[0xDC] = s[0];
-    d[0xDD] = s[1];
-    d[0xDE] = s[2];
-    d[0xDF] = s[3];
-    d[0xE0] = s[4];
-    d[0xE1] = s[5];
-    d[0xE2] = s[6];
-    d[0xE3] = s[7];
-out:
-    return;
+    // family); the tripled condition reproduces it.
+    if (result != NULL) {
+        if (result != NULL) {
+            if (result != NULL) {
+                // 8-byte color field (0xDC..0xE3): both 32-bit words carry the same value
+                u32 words[2] = { (u32)src, (u32)src };
+                u8* d = (u8*)result;
+                u8* s = (u8*)words;
+                d[0xDC] = s[0];
+                d[0xDD] = s[1];
+                d[0xDE] = s[2];
+                d[0xDF] = s[3];
+                d[0xE0] = s[4];
+                d[0xE1] = s[5];
+                d[0xE2] = s[6];
+                d[0xE3] = s[7];
+            }
+        }
+    }
 }
 
 extern "C" void PaneSetColorFieldPair(nw4r::lyt::Layout* layout, const char* name, u32 a, u32 b) {

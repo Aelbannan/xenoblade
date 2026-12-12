@@ -805,29 +805,29 @@ int CArtsInfo_GetGridB(CArtsInfo* artsInfo, u8 arg2, u8 arg3) {
 // clamped to 999. The final result is
 // scale2 * ((hp & 0xffff) * (skill + artLevel + 100)) masked to 16 bits.
 // Both int->float conversions use MWCC's s32 magic (xoris + pooled 2^52+2^31).
-// Single shared fail label (return 0) at the bottom, matching retail's block
-// layout (all guards jump forward to it).
 int CArtsInfo_CalcDmg52(CArtsInfo* artsInfo) {
     cf::CtrlObjectParamEntry* obj = (cf::CtrlObjectParamEntry*)CtrlObjectParam_GetCharEntry(artsInfo->field_0x54);
     s16 weapon = obj->shortArr[5];
-    if (weapon == -1) goto fail;
-    CItemExt* e = CItem_kindPtr(2, weapon);
-    if (e == 0) goto fail;
-    u32 v0 = e->field_00;
-    if (v0 == 0) goto fail;
-    u16 id = BdatGetItemId(v0 >> 20);
-    u16 hp = BdatGetU16Direct((const void*)::cf::CfBdat::spItmWpnListFileData, (char*)"dmg_low", id);
-    u8 b = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spItmWpnListFileData, (char*)"flag", id);
-    if ((b & 4) != 0) {
-        // u16 local: retail masks the scale at definition (clrlwi in r3).
-        u16 base = (u16)CtrlObjectParam_GetArtsDataWord(obj);
-        hp = 1.4f * (float)(hp * base);
-        if (hp >= 0x3e7) hp = 0x3e7;  // unsigned cmpli, clamp 999
+    if (weapon != -1) {
+        CItemExt* e = CItem_kindPtr(2, weapon);
+        if (e != 0) {
+            u32 v0 = e->field_00;
+            if (v0 != 0) {
+                u16 id = BdatGetItemId(v0 >> 20);
+                u16 hp = BdatGetU16Direct((const void*)::cf::CfBdat::spItmWpnListFileData, (char*)"dmg_low", id);
+                u8 b = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spItmWpnListFileData, (char*)"flag", id);
+                if ((b & 4) != 0) {
+                    // u16 local: retail masks the scale at definition (clrlwi in r3).
+                    u16 base = (u16)CtrlObjectParam_GetArtsDataWord(obj);
+                    hp = 1.4f * (float)(hp * base);
+                    if (hp >= 0x3e7) hp = 0x3e7;  // unsigned cmpli, clamp 999
+                }
+                // Both lookups inline: MWCC evaluates + right-to-left, so CArtsInfo_GetSkill2D
+                // (rightmost) runs first and its result survives in r31 like retail.
+                return (int)(0.01f * (float)(hp * ((int)CArtsInfo_GetEquipValue(artsInfo, 0x52) + (int)CArtsInfo_GetSkill2D(artsInfo) + 100))) & 0xffff;
+            }
+        }
     }
-    // Both lookups inline: MWCC evaluates + right-to-left, so CArtsInfo_GetSkill2D
-    // (rightmost) runs first and its result survives in r31 like retail.
-    return (int)(0.01f * (float)(hp * ((int)CArtsInfo_GetEquipValue(artsInfo, 0x52) + (int)CArtsInfo_GetSkill2D(artsInfo) + 100))) & 0xffff;
-fail:
     return 0;
 }
 
@@ -837,24 +837,26 @@ fail:
 int CArtsInfo_CalcDmg53(CArtsInfo* artsInfo) {
     cf::CtrlObjectParamEntry* obj = (cf::CtrlObjectParamEntry*)CtrlObjectParam_GetCharEntry(artsInfo->field_0x54);
     s16 weapon = obj->shortArr[5];
-    if (weapon == -1) goto fail;
-    CItemExt* e = CItem_kindPtr(2, weapon);
-    if (e == 0) goto fail;
-    u32 v0 = e->field_00;
-    if (v0 == 0) goto fail;
-    u16 id = BdatGetItemId(v0 >> 20);
-    u16 hp = BdatGetU16Direct((const void*)::cf::CfBdat::spItmWpnListFileData, (char*)"dmg_hi", id);
-    u8 b = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spItmWpnListFileData, (char*)"flag", id);
-    if ((b & 4) != 0) {
-        // u16 local: retail masks the scale at definition (clrlwi in r3).
-        u16 base = (u16)CtrlObjectParam_GetArtsDataWord(obj);
-        hp = 1.5f * (float)(hp * base);
-        if (hp >= 0x3e7) hp = 0x3e7;
+    if (weapon != -1) {
+        CItemExt* e = CItem_kindPtr(2, weapon);
+        if (e != 0) {
+            u32 v0 = e->field_00;
+            if (v0 != 0) {
+                u16 id = BdatGetItemId(v0 >> 20);
+                u16 hp = BdatGetU16Direct((const void*)::cf::CfBdat::spItmWpnListFileData, (char*)"dmg_hi", id);
+                u8 b = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spItmWpnListFileData, (char*)"flag", id);
+                if ((b & 4) != 0) {
+                    // u16 local: retail masks the scale at definition (clrlwi in r3).
+                    u16 base = (u16)CtrlObjectParam_GetArtsDataWord(obj);
+                    hp = 1.5f * (float)(hp * base);
+                    if (hp >= 0x3e7) hp = 0x3e7;
+                }
+                // Both lookups inline: MWCC evaluates + right-to-left, so CArtsInfo_GetSkill2D
+                // (rightmost) runs first and its result survives in r31 like retail.
+                return (int)(0.01f * (float)(hp * ((int)CArtsInfo_GetEquipValue(artsInfo, 0x53) + (int)CArtsInfo_GetSkill2D(artsInfo) + 100))) & 0xffff;
+            }
+        }
     }
-    // Both lookups inline: MWCC evaluates + right-to-left, so CArtsInfo_GetSkill2D
-    // (rightmost) runs first and its result survives in r31 like retail.
-    return (int)(0.01f * (float)(hp * ((int)CArtsInfo_GetEquipValue(artsInfo, 0x53) + (int)CArtsInfo_GetSkill2D(artsInfo) + 100))) & 0xffff;
-fail:
     return 0;
 }
 

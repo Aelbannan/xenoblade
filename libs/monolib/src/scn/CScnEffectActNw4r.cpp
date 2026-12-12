@@ -242,38 +242,27 @@ void EffectActNw4rRegisterNodes(CScnEffectActNw4r* actNw4r, nw4r::g3d::ResNode* 
         return;
     }
     const char* n1 = node->GetName();
-    if (strlen(n1) < 5) {
-        goto end;
-    }
-    const char* n2 = node->GetName();
-    if (memcmp(n2, lbl_eu_80663A18, strlen(lbl_eu_80663A18)) != 0) {
-        goto end;
-    }
-    u32 flag = 1;
-    for (u32 i = 2; i < 5; i++) {
-        if (node->GetName()[i] < '0') {
-            goto fail;
+    if (strlen(n1) >= 5) {
+        const char* n2 = node->GetName();
+        if (memcmp(n2, lbl_eu_80663A18, strlen(lbl_eu_80663A18)) == 0) {
+            u32 flag = 1;
+            for (u32 i = 2; i < 5; i++) {
+                if (node->GetName()[i] < '0' || node->GetName()[i] > '9') {
+                    flag = 0;
+                    break;
+                }
+            }
+            if (flag != 0) {
+                u32 mtxId = node->GetMtxID();
+                actNw4r->mActs[actNw4r->mCount] = (CScnEffectAct*)(actNw4r->mpMgr->field_0x147c->field_0xec + mtxId * 0x30);
+                const char* p = node->GetName();
+                const char* q = node->GetName();
+                u16 v = (q[2] - '0') * 100 + (node->GetName()[3] - '0') * 10 + (p[4] - '0');
+                actNw4r->mIds[actNw4r->mCount] = v;
+                actNw4r->mCount++;
+            }
         }
-        // Both digit checks share one fail tail: `<= '9'` continues, anything
-        // else falls into the shared flag-clear block (retail merges them).
-        if (node->GetName()[i] <= '9') {
-            continue;
-        }
-    fail:
-        flag = 0;
-        break;
     }
-    if (flag == 0) {
-        goto end;
-    }
-    u32 mtxId = node->GetMtxID();
-    actNw4r->mActs[actNw4r->mCount] = (CScnEffectAct*)(actNw4r->mpMgr->field_0x147c->field_0xec + mtxId * 0x30);
-    const char* p = node->GetName();
-    const char* q = node->GetName();
-    u16 v = (q[2] - '0') * 100 + (node->GetName()[3] - '0') * 10 + (p[4] - '0');
-    actNw4r->mIds[actNw4r->mCount] = v;
-    actNw4r->mCount++;
-end:
     // Retail walks the next sibling first, then the child.
     nw4r::g3d::ResNode sibling = node->GetNextSibling();
     EffectActNw4rRegisterNodes(actNw4r, &sibling);

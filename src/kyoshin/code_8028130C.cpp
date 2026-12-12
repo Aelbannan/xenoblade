@@ -667,21 +667,10 @@ void SysWinLog_GateDevice(CSysWinDevice* device) {
         (((CScenarioLogOwner*)((cf::CActorParam*)device)->CBattleState_getOwner())->field_0x3F00 & 0x4)) {
         flag = true;
     }
-    // Branch-over-branch (MWCC_CASES uusb_ppc pattern): exit label BEFORE
-    // body label plus explicit returns keeps retail's `bne walk; b done`.
-    if (flag == false) {
-        goto gate_done;
+    if (flag == false || sSysWinLogDeviceLatches[0] != 0 ||
+        ((cf::CActorParam*)device)->CActorParam_isBattleLocked() == 0) {
+        return;
     }
-    if (sSysWinLogDeviceLatches[0] != 0) {
-        goto gate_done;
-    }
-    if (((cf::CActorParam*)device)->CActorParam_isBattleLocked() != 0) {
-        goto walk;
-    }
-    goto gate_done;
-gate_done:
-    return;
-walk:
     SysWinLog_DriveCounters(device, 0);
     sSysWinLogDeviceLatches[0] = 1;
 }

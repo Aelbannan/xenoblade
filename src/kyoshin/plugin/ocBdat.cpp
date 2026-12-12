@@ -385,19 +385,12 @@ extern "C" u32 Bdat_ReadCell_B434(void* table, void*, void* col, s32 row) {
     colArg = col;
     rowArg = row;
     rowIdx = rowArg - hdr->rowBase;
-    if (hdr->maxRow < rowIdx) {
-        goto bounds_fail;
+    if (hdr->maxRow < rowIdx || rowIdx < 0) {
+        ok = 0;
+    } else {
+        rowArg = rowIdx;
+        ok = 1;
     }
-    if (rowIdx >= 0) {
-        goto bounds_success;
-    }
-bounds_fail:
-    ok = 0;
-    goto bounds_check;
-bounds_success:
-    rowArg = rowIdx;
-    ok = 1;
-bounds_check:
     if (ok == 0) {
         return 0;
     }
@@ -539,27 +532,22 @@ u32 func_8003B748(void* table, void* col, s32 row, s32 index){
     u16 colDataOff = *reinterpret_cast<u16*>(colHdr + 0x2);
     dataBase += rowStride;
     dataBase += colDataOff;
-    // Retail: (elemType-6) <= 1 (types 6/7) jumps straight into the shared
-    // 1/4, 2/5, 3 switch runs otherwise (retail `bc 4,1` = branch if NOT GT
-    // straight into the shared *4 block).
-    if (static_cast<u32>(elemType - 6) > 1) {
-        switch (elemType) {
-        case 1:
-        case 4:
-            dataBase += index;
-            break;
-        case 2:
-        case 5:
-            dataBase += index * 2;
-            break;
-        case 3:
-            goto scale4;
-        default:
-            break;
-        }
-    } else {
-    scale4:
+    switch (elemType) {
+    case 1:
+    case 4:
+        dataBase += index;
+        break;
+    case 2:
+    case 5:
+        dataBase += index * 2;
+        break;
+    case 3:
+    case 6:
+    case 7:
         dataBase += index * 4;
+        break;
+    default:
+        break;
     }
     return Bdat_DecodeValue_B6A0(table, dataBase, elemType);
 }

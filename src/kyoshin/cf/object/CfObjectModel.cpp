@@ -790,26 +790,15 @@ extern "C" const char* CfModel_GetBdatString(u16 index) {
 }
 
 // Return the object when any of the +0x64 flag bits (2, 4, 8, 0x80, 0x100)
-// is set, else 0 (retail reads cf::CfObject::unk64). The null check and the
-// last flag check share the retail return-0 tail (both beq the same block).
-// Return the object when any of the +0x64 flag bits (2, 4, 8, 0x80, 0x100)
-// is set, else 0 (retail reads cf::CfObject::unk64). Goto-gate shape: the
-// null check and the last flag test both branch to the shared return-0 tail
-// (retail: two beq to the same block; plain early returns give bclr/duplicated
-// tails).
+// is set, else 0 (retail reads cf::CfObject::unk64).
 extern "C" cf::CfObject* func_800BBC0C(cf::CfObject* object) {
-    u32 flags;
-    if (object == 0) goto ret0;
-    flags = object->unk64;
-    if ((flags & 0x2) != 0) goto found;
-    if ((flags & 0x4) != 0) goto found;
-    if ((flags & 0x8) != 0) goto found;
-    if ((flags & 0x80) != 0) goto found;
-    if ((flags & 0x100) != 0) goto found;
-    goto ret0;
-found:
-    return object;
-ret0:
+    if (object != 0) {
+        u32 flags = object->unk64;
+        if ((flags & 0x2) != 0 || (flags & 0x4) != 0 || (flags & 0x8) != 0 ||
+            (flags & 0x80) != 0 || (flags & 0x100) != 0) {
+            return object;
+        }
+    }
     return 0;
 }
 

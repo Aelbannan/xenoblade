@@ -252,21 +252,9 @@ CSysWinSave::~CSysWinSave() {}
 // ---------------------------------------------------------------------------
 void CSysWinSave::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    // Gate: when the task game is not ready or the global mode bit (0x200000)
-    // is set, skip the render. The if-&&-goto body / goto end / end: return
-    // chain keeps the body off the fallthrough so MWCC emits retail's
-    // branch-over-branch: `bne end` for the first disjunct, `beq body; b end`
-    // for the second (same scheme as CSysWinSelect::cbRenderBefore).
-    if (CTaskGame::isFlag01Set() == 0 && (gmPauseFlags & 0x200000) == 0) {
-        goto body;
-    }
-    goto end;
-end:
-    return;
-body:
-    if (IsMenuState621F0() == 0) {
+    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
-    }
+    if (IsMenuState621F0() == 0) return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);

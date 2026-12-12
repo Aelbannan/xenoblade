@@ -209,24 +209,24 @@ bool CLibCri::wkStandbyLogin() {
 // Logout cleanup sequence
 // ============================================================================
 bool CLibCri::wkStandbyLogout() {
-    if (mChildren.begin() != mChildren.end()) goto return_false;
-    if (CWorkSystem::getInstance() != nullptr) goto return_false;
-    if (CLib::getInstance() != nullptr) goto return_false;
+    if (mChildren.begin() == mChildren.end()) {
+        if (CWorkSystem::getInstance() == nullptr) {
+            if (CLib::getInstance() == nullptr) {
+                ADXT_Finish();
+                ADXM_ShutdownFramework();
 
-    ADXT_Finish();
-    ADXM_ShutdownFramework();
+                void (*cb)() = sOldAXCallback;
+                if (cb != nullptr) {
+                    AXRegisterCallback(cb);
+                }
 
-    void (*cb)() = sOldAXCallback;
-    if (cb != nullptr) {
-        AXRegisterCallback(cb);
+                MIXQuit();
+                AXQuit();
+
+                return CWorkThread::wkStandbyLogout();
+            }
+        }
     }
-
-    MIXQuit();
-    AXQuit();
-
-    return CWorkThread::wkStandbyLogout();
-
-return_false:
     return false;
 }
 

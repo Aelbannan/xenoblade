@@ -74,18 +74,8 @@ void CMenuPlayAward::Term() {
 
 void CMenuPlayAward::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set()) {
-        goto exit;
-    }
-    // Branch-over-branch guard (same shape as cbRenderBefore / CMenuTutorialList):
-    // exit label before body label emits retail's `beq body; b exit`.
-    if (!(gmPauseFlags & (1u << 21))) {
-        goto body;
-    }
-    goto exit;
-exit:
-    return;
-body:
+    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
+        return;
     // Close request: the menu's close button (classic: bit 23, wii: bit 10)
     // plays the close sound and flags the closing state (0x54) while the
     // help-display byte (0x1160) leaves the phase dispatch.
@@ -128,21 +118,9 @@ body:
 
 void CMenuPlayAward::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set()) {
-        goto exit;
-    }
-    // Branch-over-branch guard (same shape as CMenuTutorialList::cbRenderBefore):
-    // exit label before body label emits retail's `beq body; b exit`.
-    if (!(gmPauseFlags & (1u << 21))) {
-        goto body;
-    }
-    goto exit;
-exit:
-    return;
-body:
-    if (IsMenuState621F0() == 0) {
-        goto exit;
-    }
+    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
+        return;
+    if (IsMenuState621F0() == 0) return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);

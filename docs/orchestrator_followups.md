@@ -2182,3 +2182,7 @@ virtual calls. They are not hand-placed free functions.
   (screen said +4, while the gate counter measured 1->1). Route the screen's view_struct delta through
   `faithful.count_smells(..., root=…)`. WM3-19 follow-up: `getNonZeroSlot1` really returns `CVisionSub*`
   (`&vision->sub` when `field_00 != 0`). Fix the CVision.cpp def and the CBattleManager.cpp decl together.
+- (WG1 planner, 2026-12-12) isInitialized inlined-find family: CDeviceClock/GX/SC, CLibG3d/Layout/StaticData/VM
+  each hand-inline the CMsgParam<8>::find scan through a per-unit *Fields view struct with a `goto merged`
+  exit. The faithful shape calls the real inline `CMsgParam<8>::find` (FULL_MATCH in CWorkRoot.cpp) through
+  CWorkThread's queue member; do all seven together (header + view-struct removal), not as goto cleanup.

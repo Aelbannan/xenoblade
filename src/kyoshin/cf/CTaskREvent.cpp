@@ -1268,29 +1268,29 @@ void evtThrottleTaskUpdates(cf::CTaskREvent* task) {
     CGame::setTaskManagerUpdateCount(1);
     if (CTaskGame_playTimeGate() == 0) return;
     if (task->field_0xB0 == 0) return;
-    // The 800829B8 check and the global bit test form an &&-goto chain:
-    // retail emits bne end for the first disjunct and branch-over-branch
-    // (beq body; b end) for the second (CSysWinSelect/CCol6Hint scheme).
+    // The 800829B8 check and the global bit test form an && gate, laid out
+    // (beq body; b end) per the CSysWinSelect/CCol6Hint scheme. A plain
+    // if/else lets MWCC merge the return block, losing that branch.
     if (cf::CfGameManager::isSceneLoading() == 0 &&
         (gmPauseFlags & 0x01000000) == 0) {
         goto body;
     }
-    goto end;
-end:
     return;
 body:
-    int v = CTaskGame_getStreamPos();
-    if (CDeviceVI::isTvFormatPal()) v += 2;
-    if (EvtSeqGetCounter104() < v) {
-        if (EvtSeqCheckWalkGate(task->field_0xB0) != 0) {
-            int d = v - EvtSeqGetCounter104();
-            if (d > 0x3c) d = 0x3c;
-            CGame::setTaskManagerUpdateCount((u32)d);
-            task->field_0x6C |= 0x100;
-            return;
+    {
+        int v = CTaskGame_getStreamPos();
+        if (CDeviceVI::isTvFormatPal()) v += 2;
+        if (EvtSeqGetCounter104() < v) {
+            if (EvtSeqCheckWalkGate(task->field_0xB0) != 0) {
+                int d = v - EvtSeqGetCounter104();
+                if (d > 0x3c) d = 0x3c;
+                CGame::setTaskManagerUpdateCount((u32)d);
+                task->field_0x6C |= 0x100;
+                return;
+            }
         }
+        task->field_0x6C &= ~0x100;
     }
-    task->field_0x6C &= ~0x100;
 }
 
 // Async file-event handler (IWorkEvent callback via the OnFileEvent thunk):

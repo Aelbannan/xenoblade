@@ -3957,26 +3957,24 @@ void cf::CfGameManager::getCamManagerData(u32 mode) {
     if (mode == 11) {
         goto enabledSingle;
     }
-    goto done;
+    return;
 
 enabled:
     maybeCreateCameraMember__Q22cf13CfGameManagerFv(true, 0);
     cf::CfGameManager::getCameraDataBlock()->setCameraMode(mode);
-    goto done;
+    return;
 
 enabledSingle:
     maybeCreateCameraMember__Q22cf13CfGameManagerFv(true, 0);
     cf::CfGameManager::getCameraDataBlock()->setCameraMode(mode);
-    goto done;
+    return;
 
 direct:
     cf::CfGameManager::getCameraDataBlock()->setCameraMode(mode);
-    goto done;
+    return;
 
 disabled:
     maybeCreateCameraMember__Q22cf13CfGameManagerFv(false, 0);
-
-done:
     return;
 }
 

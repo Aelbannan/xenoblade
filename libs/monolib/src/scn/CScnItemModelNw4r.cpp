@@ -1099,9 +1099,9 @@ void* scnImN4PoolAlloc(void* model, u32 amount) {
     CScnItemModelNw4rAlloc* buf = (CScnItemModelNw4rAlloc*)model;
     // The +0x860 counter is read again inside the success path (retail
     // reloads it: the check and the update are separate volatile reads).
-    if (amount < 0xC00u - buf->used) goto success;
-    return 0;
-success:
+    if (amount >= 0xC00u - buf->used) {
+        return 0;
+    }
     u32 used = buf->used;
     u8* p = (u8*)buf + used;
     buf->used = used + amount;

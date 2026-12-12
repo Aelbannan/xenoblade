@@ -133,17 +133,13 @@ CRsrcData* CRsrc::getRsrc(u32 id) {
 
     // Decl order: entry before index -> retail r6/r7 coloring.
     index = 0;
-    goto check;
-loop:
-    off = (u32)index;
-    entry = sRsrcPointerList__5CRsrc[off];
-    if (id == ((RsrcNameOverlay*)entry)->id) {
-        return entry;
-    }
-    index++;
-check:
-    if (index < sRsrcCount) {
-        goto loop;
+    while (index < sRsrcCount) {
+        off = (u32)index;
+        entry = sRsrcPointerList__5CRsrc[off];
+        if (id == ((RsrcNameOverlay*)entry)->id) {
+            return entry;
+        }
+        index++;
     }
 
     return nullptr;

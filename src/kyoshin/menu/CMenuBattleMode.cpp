@@ -111,19 +111,9 @@ void CMenuBattleMode::Term() {
 
 void CMenuBattleMode::Move() {
     CTaskGame::getInstance();
-    // Gate: skip when the task is busy or the global mode bit (0x200000) is
-    // set. Exit label BEFORE the body label keeps the body off the fallthrough
-    // so MWCC emits retail's branch-over-branch: `bne end` for the first
-    // disjunct, `beq run; b end` for the second (CMenuGameClear idiom,
-    // MWCC_CASES section on &&-gate branch-over-branch).
-    if (CTaskGame::isFlag01Set() == 0 &&
-        (gmPauseFlags & 0x200000) == 0) {
-        goto run;
-    }
-    goto end;
-end:
-    return;
-run:
+    // Gate: skip when the task is busy or the global mode bit (0x200000) is set.
+    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
+        return;
     if (IsMenuState621F0() == 0) {
         return;
     }
@@ -189,19 +179,9 @@ run:
 
 void CMenuBattleMode::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    // Gate: skip when the task is busy or the global mode bit (0x200000) is
-    // set. Exit label BEFORE the body label keeps the body off the fallthrough
-    // so MWCC emits retail's branch-over-branch: `bne end` for the first
-    // disjunct, `beq draw; b end` for the second (CMenuGameClear idiom,
-    // MWCC_CASES section on &&-gate branch-over-branch).
-    if (CTaskGame::isFlag01Set() == 0 &&
-        (gmPauseFlags & 0x200000) == 0) {
-        goto draw;
-    }
-    goto end;
-end:
-    return;
-draw:
+    // Gate: skip when the task is busy or the global mode bit (0x200000) is set.
+    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
+        return;
     if (IsMenuState621F0() == 0) {
         return;
     }

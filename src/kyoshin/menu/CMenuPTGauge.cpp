@@ -306,23 +306,19 @@ void CMenuPTGauge::cbRenderBefore(CScn*) {
         return;
     }
     if (!IsMenuState621F0()) {
-        goto done;
+        return;
     }
     if (mPhase == 0) { // gauge not initialised yet
-        goto done;
+        return;
     }
     if (gmGameFlags & 0xAFA40000u) { // UI suppress composite mask (event/talk/vision)
-        goto done;
+        return;
     }
 
-    {
-        GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE); // disable Z compare, always pass
-        nw4r::lyt::DrawInfo drawInfo;
-        SetWideLocAdjust(&drawInfo);
-        drawLayout(mLayout, &drawInfo, 0, 1);
-    }
-done:
-    ;
+    GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE); // disable Z compare, always pass
+    nw4r::lyt::DrawInfo drawInfo;
+    SetWideLocAdjust(&drawInfo);
+    drawLayout(mLayout, &drawInfo, 0, 1);
 }
 
 int getPTGaugeWord() {

@@ -145,15 +145,7 @@ void CMenuMapSelectSC::Term() {
 
 void CMenuMapSelectSC::Move() {
     CTaskGame::getInstance();
-    // Same gate idiom as cbRenderBefore (see comment there).
-    if (CTaskGame::isFlag01Set() == 0 &&
-        (gmPauseFlags & 0x200000) == 0) {
-        goto body;
-    }
-    goto end;
-end:
-    return;
-body:
+    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) return;
     switch (mState) {
     case 0:
         MapSelectSCBeginFadeIn(this);
@@ -189,21 +181,8 @@ body:
 
 void CMenuMapSelectSC::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    // Gate: skip when the task is busy or the global mode bit (0x200000) is
-    // set. The combined `A == 0 && B == 0 -> goto body` chain with the exit
-    // label BEFORE the body label reproduces retail's branch-over-branch
-    // (`bne end`, then `beq body; b end`).
-    if (CTaskGame::isFlag01Set() == 0 &&
-        (gmPauseFlags & 0x200000) == 0) {
-        goto body;
-    }
-    goto end;
-end:
-    return;
-body:
-    if (IsMenuState621F0() == 0) {
-        goto end;
-    }
+    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) return;
+    if (IsMenuState621F0() == 0) return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);

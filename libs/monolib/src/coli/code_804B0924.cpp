@@ -870,30 +870,29 @@ fail:
 extern "C" bool ColiCheckStateGate(CColiObject* obj, const VEC3* a, const VEC3* b, f32 f) {
     CColiProcLocal proc;   // +0x8
     CColiObject local;     // +0x18 (0x318 bytes)
-    if (obj->field_0x04 == 0) goto fail;
-    int v = 1;
-    int w = 1;
-    u32 flags = obj->field_0xa8;
-    if (!(flags & 0x100)) {
-        if (flags & 0x2) {
-            w = 0;
+    if (obj->field_0x04 != 0) {
+        int v = 1;
+        int w = 1;
+        u32 flags = obj->field_0xa8;
+        if (!(flags & 0x100)) {
+            if (flags & 0x2) {
+                w = 0;
+            }
+        }
+        if (w == 0) {
+            if (flags & 0x4) {
+                v = 0;
+            }
+        }
+        if (v != 0) return false;
+        if (flags & 0x8) {
+            ColiInitFlatSegment(&local, a, b, f);
+            local.field_0x314 = (u32)obj;
+            CColiObject* tgt = obj->field_0x00_obj;
+            proc.InitQuad((CColiProcTarget*)tgt, obj->field_0x08, obj->field_0x04);
+            if (ColiProc_CheckEntries(&proc, &local) != 0) return true;
         }
     }
-    if (w == 0) {
-        if (flags & 0x4) {
-            v = 0;
-        }
-    }
-    if (v != 0) return false;
-    if (!(flags & 0x8)) goto fail;
-
-    ColiInitFlatSegment(&local, a, b, f);
-    local.field_0x314 = (u32)obj;
-    CColiObject* tgt = obj->field_0x00_obj;
-    proc.InitQuad((CColiProcTarget*)tgt, obj->field_0x08, obj->field_0x04);
-    if (ColiProc_CheckEntries(&proc, &local) == 0) goto fail;
-    return true;
-fail:
     return false;
 }
 

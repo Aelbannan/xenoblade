@@ -1320,47 +1320,46 @@ int CCharVoiceMan_DispatchById(int a, int b) {
 
     bool match;
     cf::CVS_THREAD* node = spCharVoiceMan->mNodeHead;
-    if (node == 0)
-        goto success;
-    while (node != 0) {
-        match = false;
-        if (__ptmf_cmpr(node, &voiceNoopPmfEntry) != 0 && __ptmf_test(node) != 0)
-            match = true;
-        if (match) {
-            if (node->GetPriority() < a)
-                return 0;
-        }
-        node = node->mNext;
-    }
-
-    node = spCharVoiceMan->mNodeHead;
-    while (node != 0) {
-        match = false;
-        if (__ptmf_cmpr(node, &voiceNoopPmfEntry) != 0 && __ptmf_test(node) != 0)
-            match = true;
-        if (match) {
-            if (node->GetPriority() == a) {
-                if (b == 1)
+    if (node != 0) {
+        while (node != 0) {
+            match = false;
+            if (__ptmf_cmpr(node, &voiceNoopPmfEntry) != 0 && __ptmf_test(node) != 0)
+                match = true;
+            if (match) {
+                if (node->GetPriority() < a)
                     return 0;
-                if (b == 0)
+            }
+            node = node->mNext;
+        }
+
+        node = spCharVoiceMan->mNodeHead;
+        while (node != 0) {
+            match = false;
+            if (__ptmf_cmpr(node, &voiceNoopPmfEntry) != 0 && __ptmf_test(node) != 0)
+                match = true;
+            if (match) {
+                if (node->GetPriority() == a) {
+                    if (b == 1)
+                        return 0;
+                    if (b == 0)
+                        node->PlayThreadVoice();
+                }
+            }
+            node = node->mNext;
+        }
+
+        node = spCharVoiceMan->mNodeHead;
+        while (node != 0) {
+            match = false;
+            if (__ptmf_cmpr(node, &voiceNoopPmfEntry) != 0 && __ptmf_test(node) != 0)
+                match = true;
+            if (match) {
+                if (a < node->GetPriority())
                     node->PlayThreadVoice();
             }
+            node = node->mNext;
         }
-        node = node->mNext;
     }
-
-    node = spCharVoiceMan->mNodeHead;
-    while (node != 0) {
-        match = false;
-        if (__ptmf_cmpr(node, &voiceNoopPmfEntry) != 0 && __ptmf_test(node) != 0)
-            match = true;
-        if (match) {
-            if (a < node->GetPriority())
-                node->PlayThreadVoice();
-        }
-        node = node->mNext;
-    }
-success:
     return 1;
 }
 // Same-TU inline search helper (MWCC_CASES 'bne next; b found' recipe): the

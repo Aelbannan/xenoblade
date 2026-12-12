@@ -657,30 +657,22 @@ ordered:
 // ===========================================================================
 s32 isLodRangeStraddlesLimit(s32 a, s32 b) {
     s32 lim;
-    if (a <= b) {
-        goto ordered;
+    if (a > b) {
+        lim = LodDistanceLimit;
+        if (a <= lim) {
+            return 1;
+        }
+        if (b >= lim) {
+            return 1;
+        }
+    } else {
+        lim = LodDistanceLimit;
+        if (a <= lim) {
+            if (b >= lim) {
+                return 1;
+            }
+        }
     }
-
-    lim = LodDistanceLimit;
-    if (a <= lim) {
-        return 1;
-    }
-    if (b < lim) {
-        goto return_zero;
-    }
-    return 1;
-
-ordered:
-    lim = LodDistanceLimit;
-    if (a > lim) {
-        goto return_zero;
-    }
-    if (b < lim) {
-        goto return_zero;
-    }
-    return 1;
-
-return_zero:
     return 0;
 }
 

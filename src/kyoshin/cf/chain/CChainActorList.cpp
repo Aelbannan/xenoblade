@@ -301,15 +301,13 @@ void Chain_InsertOrdered(cf::CChainActorList* actorList, cf::CChainActor* actor)
         if (pre->mItem->isChainableWith(actor)) {
             while (pre != actorList->mChainActorList.mStartNodePtr &&
                    pre->mItem->isChainableWith(actor)) {
-                if (myVal <
-                    pre->mItem->getSlotType()) goto place;
+                if (myVal < pre->mItem->getSlotType()) break;
                 pre = pre->mNext;
             }
-            goto place;
+            break;
         }
         pre = pre->mNext;
     }
-place:;
     // Find an empty slot in the preallocated node array and link before @p pre.
     _reslist_node<cf::CChainActor*>* temp;
     int i = actorList->mChainActorList.findFirstEmptySlotIndex();
@@ -657,23 +655,22 @@ int Chain_ReadPadAction(cf::CChainAction* padState, u8* out){
                   : (pad->mPressedButtonFlags >> 5) & 1;
     if (bit != 0) {
         int action = GetZealResult(sel);
-        // Sparse dispatch: goto-chain keeps the retail compare-chain layout with
-        // the case bodies appended after the tests (if/else-if would inline them).
-        if (action == 1) goto case1;
-        if (action == 2) goto case2;
-        padState->field_0xc = 0;
-        *out = 0;
-        return 1;
-    case1:
-        chainResolveMemberPtr(0xca, 0);
-        padState->field_0xc = 0;
-        *out = 1;
-        return 1;
-    case2:
-        chainResolveMemberPtr(0xc9, 0);
-        padState->field_0xc = 1;
-        *out = 1;
-        return 1;
+        switch (action) {
+        default:
+            padState->field_0xc = 0;
+            *out = 0;
+            return 1;
+        case 1:
+            chainResolveMemberPtr(0xca, 0);
+            padState->field_0xc = 0;
+            *out = 1;
+            return 1;
+        case 2:
+            chainResolveMemberPtr(0xc9, 0);
+            padState->field_0xc = 1;
+            *out = 1;
+            return 1;
+        }
     }
     return 0;
 }

@@ -1367,40 +1367,23 @@ void CMenuEnemyState::cbRenderBefore(CScn*) {
             indices[fill] = fill;
         }
 
-        // Outer for(left!=0) -> mtctr/bdnz. Inner bottom-tested goto keeps CTR outer.
-        // Rematerialize &indices[j] each step (retail addi r1,0x8). Load depthB before
-        // depthA so fcmpo uses f1/f0. XOR via store-reload of order[j]/pair[1].
+        // Bubble-sort the panel indices by animMarker; stop early when a
+        // pass makes no swap.
         {
-            // pass-before-order + block-scoped limit -> order=r9, j=r12, swapped=r11
-            // (retail). Peak 99.172%: pass/limit/pair still color r8/r10/r30 vs
-            // retail r10/r5/r8; XOR operand/dest Chaitin follows from that.
-            // Decl order pins colors: order=r9, pass=r10, limit=r5, left=CTR;
-            // pair rematerializes into the freed r8 each step.
-            // No alias pointer here: retail caches the bare array base in a
-            // register for indexed x[j] accesses while j+1 accesses go through
-            // a recomputed element address.
             u8 pass = 0;
             u32 left;
             for (left = 0x17; left != 0; left--) {
                 u8 swapped = 0;
-                u8 j = 0;
-                goto sort_test;
-            sort_body: {
+                u8 j;
+                for (j = 0; (s32)j < 0x17 - (s32)pass; j++) {
                     u32 idxA = indices[j];
                     u32 idxB = indices[j + 1];
                     if (panels[idxA].animMarker > panels[idxB].animMarker) {
-                        // Source-level XOR swap; retail interleaves the flag
-                        // store after the first assignment.
                         indices[j] ^= indices[j + 1];
                         swapped = 1;
                         indices[j + 1] ^= indices[j];
                         indices[j] ^= indices[j + 1];
                     }
-                    j++;
-                }
-            sort_test:
-                if ((s32)j < 0x17 - (s32)pass) {
-                    goto sort_body;
                 }
                 if (swapped == 0) {
                     break;
@@ -1421,24 +1404,19 @@ void CMenuEnemyState::cbRenderBefore(CScn*) {
             i = 0;
             do {
                 MenuEnemyPanel& p = panels[order[static_cast<u8>(i)]];
-                if (p.visible == 0) {
-                    goto draw_next;
+                if (p.visible != 0 && p.unk29 != 0) {
+                    if (p.panelType != 0) {
+                        drawLayout(unk74, &drawInfo, 0, 1);
+                    }
+                    {
+                        int drawFlag = (p.panelType == 0) ? 0 : 1;
+                        drawFlag = (drawFlag == 0) ? 1 : 0;
+                        drawLayout(p.layout2, &drawInfo, drawFlag, 1);
+                    }
+                    if (p.drawLayout0Flag == 0) {
+                        drawLayout(p.layout1, &drawInfo, 0, 1);
+                    }
                 }
-                if (p.unk29 == 0) {
-                    goto draw_next;
-                }
-                if (p.panelType != 0) {
-                    drawLayout(unk74, &drawInfo, 0, 1);
-                }
-                {
-                    int drawFlag = (p.panelType == 0) ? 0 : 1;
-                    drawFlag = (drawFlag == 0) ? 1 : 0;
-                    drawLayout(p.layout2, &drawInfo, drawFlag, 1);
-                }
-                if (p.drawLayout0Flag == 0) {
-                    drawLayout(p.layout1, &drawInfo, 0, 1);
-                }
-            draw_next:
                 i++;
             } while (i < 0x18);
         }

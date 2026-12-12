@@ -301,23 +301,17 @@ void CfObjectPoint::updatePointState() {
     setStateBitMask3();
 
     if ((gmGameFlags & 0x01000000) != 0) {
-        if (checkStateFlags8(1) != 0) {
-            goto main_body;
-        }
-        if (checkStateFlags(1) == 0) {
-            goto done;
+        if (checkStateFlags8(1) == 0 && checkStateFlags(1) == 0) {
+            return;
         }
     }
 
-main_body:
-    {
-        float dist = Scn_GetFrameDelta(gmScene);
-        if (dist > lbl_eu_80666B48) {
-            if (checkStateFlags8(1) != 0) {
-                if (checkStateFlags(1) == 0) {
-                    if (UIWin_HasPendingUpdate(1) == 0) {
-                        clearStateFlags8(1);
-                    }
+    float dist = Scn_GetFrameDelta(gmScene);
+    if (dist > lbl_eu_80666B48) {
+        if (checkStateFlags8(1) != 0) {
+            if (checkStateFlags(1) == 0) {
+                if (UIWin_HasPendingUpdate(1) == 0) {
+                    clearStateFlags8(1);
                 }
             }
         }
@@ -333,9 +327,6 @@ main_body:
     if (mSubObj38 != nullptr) {
         reinterpret_cast<CfObjectImpl*>(mSubObj38)->updateState();
     }
-
-done:
-    return;
 }
 
 } // namespace cf

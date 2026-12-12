@@ -393,14 +393,11 @@ void clearReslistLinks(void* list) {
     sentinel = ((reslist<cf::CfObject*>*)list)->field_0x04;
     cur = *(u32*)sentinel;
     zero = 0;
-    goto check;
-loop:
-    p = (u32*)cur;
-    cur = *p;
-    *p = zero;
-check:
-    sentinel = ((reslist<cf::CfObject*>*)list)->field_0x04;
-    if (cur != sentinel) goto loop;
+    while (cur != (sentinel = ((reslist<cf::CfObject*>*)list)->field_0x04)) {
+        p = (u32*)cur;
+        cur = *p;
+        *p = zero;
+    }
     *(u32*)sentinel = sentinel;
 }
 
@@ -1394,14 +1391,9 @@ void clearAllReslists(UnkClass_805764CC* mgr) {
     u32 iter[3];
     tboxIterBegin(&iter[2], &mgr->field_0xC48);
     // check-first loop shape: retail tests iterator-end before the body.
-    goto check;
-loop:
-    *(u32*)tboxIterItem(&iter[2]) = 0;
-    tboxIterStep(&iter[1], &iter[2], 0);
-check:
-    copyWordAt4(&iter[0], &mgr->field_0xC48);
-    if (iterWordsDiffer(&iter[2], &iter[0]) != 0) {
-        goto loop;
+    while ((copyWordAt4(&iter[0], &mgr->field_0xC48), iterWordsDiffer(&iter[2], &iter[0])) != 0) {
+        *(u32*)tboxIterItem(&iter[2]) = 0;
+        tboxIterStep(&iter[1], &iter[2], 0);
     }
 }
 // us-800b6fb8 - tickSpeedPass (guard-chain + event queue dispatch)
@@ -2521,8 +2513,8 @@ void* spawnVoiceActor(void* tag, void* argB, void* argC, float val) {
 // Iterate the TboxInfo reslist at singleton->field_0xC48; for each node whose
 // data's first word equals ((UnkClass_805764CC*)obj)->get_u32_74(), remove that node (via
 // unlinkListNode with a saved cursor) and return. The 4-byte list cursors are
-// local u32s; the goto/check loop shape reproduces retail's layout (body
-// first, head-check at the end, init jumps to the head). copyIterFrom is
+// local u32s; the while condition re-reads the end cursor each iteration.
+// copyIterFrom is
 // declared void* so MWCC reuses its r3 (== &saved) as arg3 of unlinkListNode
 // exactly like retail's mr r5,r3.
 extern "C" void removeTboxById(void* obj) {
@@ -2536,21 +2528,16 @@ extern "C" void removeTboxById(void* obj) {
     u32 tmpAA8;      // tboxIterStep dst (r1+0xc)
     u32 cursorEnd;   // sentinel cursor (r1+0x8)
     tboxIterBegin(&cursor, &singleton->field_0xC48);
-    goto check;
-loop:
-    u32 item = ((UnkClass_805764CC*)obj)->get_u32_74();
-    u32* data = (u32*)tboxIterItem(&cursor);
-    if (*data == item) {
-        u32* cur = (u32*)copyIterFrom(&saved, &cursor);
-        unlinkListNode(&tmp73E8, &singleton->field_0xC48, cur);
-        return;
-    } else {
-        tboxIterStep(&tmpAA8, &cursor, 0);
-    }
-check:
-    copyWordAt4(&cursorEnd, &singleton->field_0xC48);
-    if (iterWordsDiffer(&cursor, &cursorEnd) != 0) {
-        goto loop;
+    while ((copyWordAt4(&cursorEnd, &singleton->field_0xC48), iterWordsDiffer(&cursor, &cursorEnd)) != 0) {
+        u32 item = ((UnkClass_805764CC*)obj)->get_u32_74();
+        u32* data = (u32*)tboxIterItem(&cursor);
+        if (*data == item) {
+            u32* cur = (u32*)copyIterFrom(&saved, &cursor);
+            unlinkListNode(&tmp73E8, &singleton->field_0xC48, cur);
+            return;
+        } else {
+            tboxIterStep(&tmpAA8, &cursor, 0);
+        }
     }
 }
 // us-800b8334 - triggerObjsByType
@@ -2811,41 +2798,35 @@ void scanTboxByXY() {
     u32 nextCur;
     u32 endCur;
     tboxIterBegin(&cursor, &ctx->field_0xC48);
-    goto check;
-loop:
-    // Retail re-reads the current entry through tboxIterItem once per test;
-    // each failed guard jumps straight to the iterator advance.
-    if (*(u32*)tboxIterItem(&cursor) != 0) {
-        goto advance;
-    }
-    if ((u16)langA != ((B7410Node*)tboxIterItem(&cursor))->field_1A) {
-        goto advance;
-    }
-    if ((u16)langB != ((B7410Node*)tboxIterItem(&cursor))->field_1B) {
-        goto advance;
-    }
-    {
-        B7410Node* nVol = (B7410Node*)tboxIterItem(&cursor);
-        B7410Node* nTag = (B7410Node*)tboxIterItem(&cursor);
-        B7410Node* nId = (B7410Node*)tboxIterItem(&cursor);
-        B7410Node* nSrc = (B7410Node*)tboxIterItem(&cursor);
-        IDispB7410* obj = (IDispB7410*)spawnVoiceActor(
-            (void*)nSrc->field_14, (void*)(u32)nId->field_18,
-            nTag->field_04, nVol->field_10);
-        // Retail uses the spawn result without a null guard.
-        obj->unk39(((B7410Node*)tboxIterItem(&cursor))->field_04);
-        obj->unk49(((B7410Node*)tboxIterItem(&cursor))->field_10);
-        obj->unk55(lbl_eu_80666A10);
-        ((UnkClass_805764CC*)obj)->maskField_6C(0x20000000, 1);
-        CfObjectMove_setMoveSpeedGated(obj, lbl_eu_80666A08);
-        *(void**)tboxIterItem(&cursor) = (void*)((UnkClass_805764CC*)obj)->get_u32_74();
-    }
-advance:
-    tboxIterStep(&nextCur, &cursor, 0);
-check:
-    copyWordAt4(&endCur, &ctx->field_0xC48);
-    if (iterWordsDiffer(&cursor, &endCur)) {
-        goto loop;
+    for (; (copyWordAt4(&endCur, &ctx->field_0xC48), iterWordsDiffer(&cursor, &endCur)) != 0;
+         tboxIterStep(&nextCur, &cursor, 0)) {
+        // Retail re-reads the current entry through tboxIterItem once per test;
+        // each failed guard continues to the iterator advance.
+        if (*(u32*)tboxIterItem(&cursor) != 0) {
+            continue;
+        }
+        if ((u16)langA != ((B7410Node*)tboxIterItem(&cursor))->field_1A) {
+            continue;
+        }
+        if ((u16)langB != ((B7410Node*)tboxIterItem(&cursor))->field_1B) {
+            continue;
+        }
+        {
+            B7410Node* nVol = (B7410Node*)tboxIterItem(&cursor);
+            B7410Node* nTag = (B7410Node*)tboxIterItem(&cursor);
+            B7410Node* nId = (B7410Node*)tboxIterItem(&cursor);
+            B7410Node* nSrc = (B7410Node*)tboxIterItem(&cursor);
+            IDispB7410* obj = (IDispB7410*)spawnVoiceActor(
+                (void*)nSrc->field_14, (void*)(u32)nId->field_18,
+                nTag->field_04, nVol->field_10);
+            // Retail uses the spawn result without a null guard.
+            obj->unk39(((B7410Node*)tboxIterItem(&cursor))->field_04);
+            obj->unk49(((B7410Node*)tboxIterItem(&cursor))->field_10);
+            obj->unk55(lbl_eu_80666A10);
+            ((UnkClass_805764CC*)obj)->maskField_6C(0x20000000, 1);
+            CfObjectMove_setMoveSpeedGated(obj, lbl_eu_80666A08);
+            *(void**)tboxIterItem(&cursor) = (void*)((UnkClass_805764CC*)obj)->get_u32_74();
+        }
     }
 }
 
@@ -3002,14 +2983,9 @@ void buildSingleton(UnkClass_805764CC* mgr) {
     FactoryEventIter it;
     FactoryEventIter endCur;
     it.begin(mgr->field_0xC80);
-    goto check;
-loop:
-    ((IFeEventBase*)*it)->vf05();
-    ++it;
-check:
-    endCur.end(mgr->field_0xC80);
-    if (wordsDiffer(&it, &endCur) != 0) {
-        goto loop;
+    while ((endCur.end(mgr->field_0xC80), wordsDiffer(&it, &endCur)) != 0) {
+        ((IFeEventBase*)*it)->vf05();
+        ++it;
     }
 }
 
@@ -3058,29 +3034,24 @@ void teardownGameMgr(UnkClass_805764CC* self) {
     // Walk the game-manager item list: file each object into this singleton
     // via fileObjIntoReslist, fire its slot-21 reset, and clear the queue slot.
     copyItemSourceNode__Q22cf13CfGameManagerFv(&outer, (const F8C0ListSource*)self);
-    goto check;
-body:
-    if (*getObjectNodePtr__Q22cf13CfGameManagerFv(&outer) == 0) {
-        goto advance;
-    }
-    fileObjIntoReslist(self, (cf::CfObject*)*getObjectNodePtr__Q22cf13CfGameManagerFv(&outer));
-    if (*getObjectNodePtr__Q22cf13CfGameManagerFv(&outer) == 0) {
-        goto advance;
-    }
-    {
-        IDispB15A4* disp = (IDispB15A4*)*getObjectNodePtr__Q22cf13CfGameManagerFv(&outer);
-        // Retail keeps a redundant null guard ahead of the dispatch.
-        if (disp != 0) {
-            disp->vf15(1);
+    for (; (checkFlagEquality__Q22cf13CfGameManagerFv(&end, (const F8C0ListSource*)self),
+          compareFlagValues__Q22cf13CfGameManagerFv((const u32*)&outer, (const u32*)&end)) != 0;
+         linkItemNode__Q22cf13CfGameManagerFv(&mid, &outer, 0)) {
+        if (*getObjectNodePtr__Q22cf13CfGameManagerFv(&outer) == 0) {
+            continue;
         }
-    }
-    *getObjectNodePtr__Q22cf13CfGameManagerFv(&outer) = 0;
-advance:
-    linkItemNode__Q22cf13CfGameManagerFv(&mid, &outer, 0);
-check:
-    checkFlagEquality__Q22cf13CfGameManagerFv(&end, (const F8C0ListSource*)self);
-    if (compareFlagValues__Q22cf13CfGameManagerFv((const u32*)&outer, (const u32*)&end) != 0) {
-        goto body;
+        fileObjIntoReslist(self, (cf::CfObject*)*getObjectNodePtr__Q22cf13CfGameManagerFv(&outer));
+        if (*getObjectNodePtr__Q22cf13CfGameManagerFv(&outer) == 0) {
+            continue;
+        }
+        {
+            IDispB15A4* disp = (IDispB15A4*)*getObjectNodePtr__Q22cf13CfGameManagerFv(&outer);
+            // Retail keeps a redundant null guard ahead of the dispatch.
+            if (disp != 0) {
+                disp->vf15(1);
+            }
+        }
+        *getObjectNodePtr__Q22cf13CfGameManagerFv(&outer) = 0;
     }
 
     // Destroy every reslist in reverse construction order.
@@ -3100,14 +3071,9 @@ check:
 
     // Drain the queue firing slot 6, then destroy the queue list.
     it.begin(self->field_0xC80);
-    goto check2;
-loop2:
-    ((IFeEventBase*)*it)->vf06();
-    ++it;
-check2:
-    itEnd.end(self->field_0xC80);
-    if (wordsDiffer(&it, &itEnd) != 0) {
-        goto loop2;
+    while ((itEnd.end(self->field_0xC80), wordsDiffer(&it, &itEnd)) != 0) {
+        ((IFeEventBase*)*it)->vf06();
+        ++it;
     }
     __dt__800B18CC((FactoryPoolList*)&self->field_0xC80);
 }

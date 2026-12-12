@@ -334,17 +334,15 @@ void CMenuZeal::Move() {
 // ---------------------------------------------------------------------------
 void CMenuZeal::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() != 0) goto exit;
-    if (gmPauseFlags & (1u << 21)) goto exit;
-    // Branch-over-branch guard: `goto body` with the `exit` label + return
-    // placed BEFORE `body` keeps MWCC from folding the bit test to a single
-    // `bne` -- it emits retail's `beq body; b exit`.
-    goto body;
-exit:
-    return;
-body:
-    if (!IsMenuState621F0()) goto exit;
-    if (mField_BD == 0) goto exit;
+    if (CTaskGame::isFlag01Set() != 0 || (gmPauseFlags & 0x200000) != 0) {
+        return;
+    }
+    if (!IsMenuState621F0()) {
+        return;
+    }
+    if (mField_BD == 0) {
+        return;
+    }
 
     // Inner block: the DrawInfo's scope-exit dtor is auto-emitted as the
     // retail direct `bl __dt__Q34nw4r3lyt8DrawInfoFv(drawInfo, -1)`; an

@@ -152,22 +152,18 @@ extern "C" void CfSoundMan_WriteSlotParam(u32 id, const CfSoundSlotParam* param)
 // CfSoundMan_StartRecordSound, returning its result.
 u32 CfSoundMan_PlayRequest(u32 a, u32 b, u32 c, float volume) {
     // While a cutscene is running (gmGameFlags bit 22) with no blocking
-    // UI, refuse the request. A non-zero gate-function result routes straight
-    // to the record lookup, skipping the pause-state check below (retail
-    // branch layout).
+    // UI, refuse the request. Any blocking UI falls through to the record
+    // lookup, skipping the pause-state check below.
     if ((gmGameFlags & 0x400000) != 0 &&
         cf::CfGameManager::isSceneActive() != 0) {
-        if (SysWinSaveIsCreated() != 0 || isSaveMenuActive() != 0 ||
-            ClearMenu_IsPresent() != 0 || CMenuPause::isInitialized() != 0) {
-            goto lookup;
+        if (SysWinSaveIsCreated() == 0 && isSaveMenuActive() == 0 &&
+            ClearMenu_IsPresent() == 0 && CMenuPause::isInitialized() == 0) {
+            return 0xFFFF;
         }
+    } else if ((gmPauseFlags & 0x1000000) == 0 &&
+               (gmGameFlags & 0x100000) != 0) {
         return 0xFFFF;
     }
-    if ((gmPauseFlags & 0x1000000) == 0 &&
-        (gmGameFlags & 0x100000) != 0) {
-        return 0xFFFF;
-    }
-lookup:
     CfSoundRecord* rec =
         (gSoundManInstance ? gSoundManInstance->mRecords : 0) + a;
     if (rec == 0) {
@@ -215,20 +211,13 @@ u32 cf::CfSoundMan::playActorSound(u32 idx, u32 a, u32 b, u32 c, float volume) {
             if (Pause_IsActive() != 0 && idx == 0) {
                 covered = 1;
             }
-            // Skip-chain mirrors the retail branch layout: guards jump to
-            // the shared continuation label.
-            if (covered != 0) {
-                goto skipScale;
-            }
-            {
+            if (covered == 0) {
                 int scn = CfRes_getD80Flag();
-                if (scn == 0) {
-                    goto skipScale;
+                if (scn != 0) {
+                    ScnFadeColor* view = Scn_QueryUnk80State((CScn*)scn);
+                    volume = volume * (1.0f - view->field_0C);
                 }
-                ScnFadeColor* view = Scn_QueryUnk80State((CScn*)scn);
-                volume = volume * (1.0f - view->field_0C);
             }
-        skipScale:;
         }
     }
     CfSoundRecord* rec =
@@ -509,9 +498,7 @@ s32 CfSoundMan_ReadSlotPosition(CfSoundSlot* slot, CfSoundActorPos* out) {
             }
         }
         result = 0;
-        goto fallback;
-    }
-    if (slot->mSoundId != 0) {
+    } else if (slot->mSoundId != 0) {
         slot->field_0x2A |= 2;
         CfSoundActorSrc* obj =
             (CfSoundActorSrc*)findObjectById((int)slot->mSoundId);
@@ -536,10 +523,9 @@ s32 CfSoundMan_ReadSlotPosition(CfSoundSlot* slot, CfSoundActorPos* out) {
             return 1;
         }
         result = 0;
-        goto fallback;
+    } else {
+        slot->field_0x2A |= 8;
     }
-    slot->field_0x2A |= 8;
-fallback:
     // Both slot words are hoisted before the stores (retail loads r4/r0
     // back-to-back, then writes 4 then 0).
     u32 lo = slot->field_0x08;

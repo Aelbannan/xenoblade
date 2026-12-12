@@ -117,27 +117,25 @@ void cancelPartySelect(CPartyState* partyState) {
         return;
     }
     u8 cur = partyState->field_0x4C;
-    if ((s8)highlight == (s8)cur) {
-        goto same;
-    }
-    if ((s8)cur == 0) {
-        cf::CtrlObjectParamEntry* data = (cf::CtrlObjectParamEntry*)CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(highlight));
-        if (data->mParam.unk15F0 == 1) {
-            playUISound(5);
-            return;
+    if ((s8)highlight != (s8)cur) {
+        if ((s8)cur == 0) {
+            cf::CtrlObjectParamEntry* data = (cf::CtrlObjectParamEntry*)CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(highlight));
+            if (data->mParam.unk15F0 == 1) {
+                playUISound(5);
+                return;
+            }
+        } else if ((s8)highlight == 0) {
+            cf::CtrlObjectParamEntry* data = (cf::CtrlObjectParamEntry*)CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(cur));
+            if (data->mParam.unk15F0 == 1) {
+                playUISound(5);
+                return;
+            }
         }
-    } else if ((s8)highlight == 0) {
-        cf::CtrlObjectParamEntry* data = (cf::CtrlObjectParamEntry*)CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(cur));
-        if (data->mParam.unk15F0 == 1) {
-            playUISound(5);
-            return;
-        }
+        swapPartyMembers(partyState);
+        refreshPartyCursor(partyState);
+        playUISound(0x11);
+        return;
     }
-    swapPartyMembers(partyState);
-    refreshPartyCursor(partyState);
-    playUISound(0x11);
-    return;
-same:
     partyState->field_0x4D = -1;
     refreshPartyCursor(partyState);
     playUISound(6);
@@ -178,27 +176,25 @@ void confirmPartySelect(CPartyState* partyState) {
         return;
     }
     u8 cur = partyState->field_0x4C;
-    if ((s8)highlight == (s8)cur) {
-        goto same;
-    }
-    if ((s8)cur == 0) {
-        cf::CtrlObjectParamEntry* data = (cf::CtrlObjectParamEntry*)CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(highlight));
-        if (data->mParam.unk15F0 == 1) {
-            playUISound(5);
-            return;
+    if ((s8)highlight != (s8)cur) {
+        if ((s8)cur == 0) {
+            cf::CtrlObjectParamEntry* data = (cf::CtrlObjectParamEntry*)CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(highlight));
+            if (data->mParam.unk15F0 == 1) {
+                playUISound(5);
+                return;
+            }
+        } else if ((s8)highlight == 0) {
+            cf::CtrlObjectParamEntry* data = (cf::CtrlObjectParamEntry*)CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(cur));
+            if (data->mParam.unk15F0 == 1) {
+                playUISound(5);
+                return;
+            }
         }
-    } else if ((s8)highlight == 0) {
-        cf::CtrlObjectParamEntry* data = (cf::CtrlObjectParamEntry*)CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(cur));
-        if (data->mParam.unk15F0 == 1) {
-            playUISound(5);
-            return;
-        }
+        swapPartyMembers(partyState);
+        refreshPartyCursor(partyState);
+        playUISound(0x11);
+        return;
     }
-    swapPartyMembers(partyState);
-    refreshPartyCursor(partyState);
-    playUISound(0x11);
-    return;
-same:
     partyState->field_0x4D = -1;
     refreshPartyCursor(partyState);
     playUISound(6);

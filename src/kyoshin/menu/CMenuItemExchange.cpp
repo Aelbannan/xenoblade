@@ -117,15 +117,8 @@ void CMenuItemExchange::Term() {
  */
 void CMenuItemExchange::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() == 0) {
-        if ((gmPauseFlags & 0x200000) == 0) {
-            goto body;
-        }
-    }
-    goto end;
-end:
-    return;
-body:
+    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
+        return;
     switch (field_5118) {
     case 0: Phase0Load(); break;
     case 1: GateFrom1(); break;
@@ -144,21 +137,13 @@ body:
 }
 
 /*
- * Render the exchange screen through a stack DrawInfo. The empty
- * if/goto/end/body chain reproduces the retail gate shape: task-busy check
- * (`bne end`), then the global mode flag tested with branch-over-branch
- * (`beq body`; fallthrough = end).
+ * Render the exchange screen through a stack DrawInfo, gated on the task
+ * system being idle and the global mode flag being clear.
  */
 void CMenuItemExchange::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() == 0 &&
-        (gmPauseFlags & 0x200000) == 0) {
-        goto body;
-    }
-    goto end;
-end:
-    return;
-body:
+    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
+        return;
     if (IsMenuState621F0() != 0) {
         GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
         nw4r::lyt::DrawInfo drawInfo;

@@ -206,20 +206,10 @@ void CWorkRoot::updateWork(CWorkThread* pThread, bool arg1){
 
 void CWorkRoot::standbyWork(){
     CWorkRootThread* thread = CWorkRootThread::getInstance();
-    _reslist_node<CWorkThread*>* iter;
-    int count;
-    _reslist_node<CWorkThread*>* sentinel;
-    _reslist_node<CWorkThread*>* firstNode;
 
-    // Multi-exit loop laid out like retail: entry jumps to the emptiness
-    // probe below the handoff body; the probe counts list1's nodes by
-    // walking a copy of the first-node pointer to the sentinel.
-    goto check;
-
-body:
-    {
+    while (thread->mThreadList1.size() != 0) {
         CWorkThread* list2Front = thread->mThreadList2.mStartNodePtr->mNext->mItem;
-        CWorkThread* list1Front = firstNode->mItem;
+        CWorkThread* list1Front = thread->mThreadList1.front();
 
         thread->mThreadList1.pop_front();
         thread->mThreadList2.pop_front();
@@ -231,17 +221,6 @@ body:
             }
         }
     }
-
-check:
-    sentinel = thread->mThreadList1.mStartNodePtr;
-    count = 0;
-    firstNode = sentinel->mNext;
-    iter = firstNode;
-    while (iter != sentinel) {
-        iter = iter->mNext;
-        count++;
-    }
-    if (count != 0) goto body;
 
     thread->mThreadList1.clearList();
     thread->mThreadList2.clearList();

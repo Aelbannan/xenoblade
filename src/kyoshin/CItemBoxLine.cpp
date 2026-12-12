@@ -538,42 +538,47 @@ void ItemBoxLine_AllocEntryStock(CIBLTab* tab, u32 index, u32 count) {
 // ::cf::CfBdat::spItmEquipListFileData otherwise) for the entry's category key: probe slot names
 // "%s%u" until BdatGetU16Direct finds a match (0xFD), exhaust the count (0xFE),
 // or bail with 0. Selector 0xD (name-format mode) returns 0 via its own tail.
-// The goto chain reproduces retail's test ladder: the search body sits in the
-// fall-through after the tests, with both ret-0 tails kept separate.
 // ============================================================================
 int ItemBoxLine_ProbeNameSlot(CIBLTab* tab, u32 index) {
     u16 f0;
     u16 v;
     u8 sel;
-    if (index >= tab->count) goto ret0;
-    f0 = tab->entries[index].f0;
-    if (f0 == 0) goto ret0;
-    v = BdatGetItemId(f0);
-    sel = tab->field92;
-    if ((u32)(sel - 4) <= 4) goto search;
-    if ((int)sel == 2) goto search;
-    if ((int)sel == 0xd) goto retSel13;
-    goto ret0;
-search:
-    {
-        u32 obj;
-        if ((u32)sel == 2) {
-            obj = (u32)::cf::CfBdat::spItmWpnListFileData;
-        } else {
-            obj = (u32)::cf::CfBdat::spItmEquipListFileData;
+    if (index < tab->count) {
+        f0 = tab->entries[index].f0;
+        if (f0 != 0) {
+            v = BdatGetItemId(f0);
+            sel = tab->field92;
+            switch (sel) {
+            case 2:
+            case 4:
+            case 5:
+            case 6:
+            case 7:
+            case 8: {
+                u32 obj;
+                if ((u32)sel == 2) {
+                    obj = (u32)::cf::CfBdat::spItmWpnListFileData;
+                } else {
+                    obj = (u32)::cf::CfBdat::spItmEquipListFileData;
+                }
+                u8 n = BdatGetU8Direct((const void*)obj, "jwl_slot", (u16)v);
+                if (n != 0) {
+                    char buf[0x20];
+                    for (u8 i = 0; i < n; i++) {
+                        sprintf(buf, "jwl_skill%d", (u8)i + 1);
+                        if ((u16)BdatGetU16Direct((const void*)obj, (const char*)buf, (u16)v) != 0) return 0xfd;
+                    }
+                    return 0xfe;
+                }
+                break;
+            }
+            case 0xd:
+                return 0;
+            default:
+                break;
+            }
         }
-        u8 n = BdatGetU8Direct((const void*)obj, "jwl_slot", (u16)v);
-        if (n == 0) goto ret0;
-        char buf[0x20];
-        for (u8 i = 0; i < n; i++) {
-            sprintf(buf, "jwl_skill%d", (u8)i + 1);
-            if ((u16)BdatGetU16Direct((const void*)obj, (const char*)buf, (u16)v) != 0) return 0xfd;
-        }
-        return 0xfe;
     }
-retSel13:
-    return 0;
-ret0:
     return 0;
 }
 

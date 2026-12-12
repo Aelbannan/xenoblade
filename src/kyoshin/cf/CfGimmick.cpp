@@ -412,18 +412,15 @@ void CfGimmick_TriggerSound2CC8(u32 id, u32 value) { CtrlRemote_SetSharedBit(id 
 // local) to match retail's caller-saved FPR budget (f29-f31 only).
 extern "C" int CfGimmick_CheckTriggerGated(u32 mask, CfGimmickCollider* gimmick, const ml::CVec3* point,
                   const f32* ang, u32 partyId) {
-    // Party-scoped guard.  Retail keeps the (bc&1)==0 return-0 inline (block
-    // A) but shares ONE return-0 block for the b4==0 / id-mismatch fails;
-    // the pass path jumps to the rotation check (beq .L_8020B5A8).
+    // Party-scoped guard: with the party bits set, the loaded-party flag
+    // and a matching nonzero party id are required to proceed.
     if (mask & 0x21) {
         if ((gGimmickPartyFlags & 1) == 0)
             return 0;
-        if (gGimmickPartyId != 0 && partyId == gGimmickPartyId)
-            goto rotation;
-        return 0;
+        if (gGimmickPartyId == 0 || partyId != gGimmickPartyId)
+            return 0;
     }
 
-rotation:
     if (mask & 0x4) {
         // Scoped angle temporaries force retail's load schedule: the raw
         // angle is fetched by its own statement first, then the fixed scale

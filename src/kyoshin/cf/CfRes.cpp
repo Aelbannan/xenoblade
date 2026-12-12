@@ -707,10 +707,8 @@ extern "C" void CfRes_readCommonArchive(unsigned long a, const char* b, void* c)
 CfResCleanupEntry* CfRes_getPcGridEntryAt(char*, int, int);
 extern "C" CfResCleanupEntry* CfRes_getPcGridEntry(int id, int a) {
     if (!CfRes_getInstance())
-        goto ret0;
+        return 0;
     return CfRes_getPcGridEntryAt((char*)CfRes_getInstance(), id, a);
-ret0:
-    return 0;
 }
 
 // retail: addi r3,r3,4; b getEntryPtrGrid (3-arg tail call)
@@ -2325,7 +2323,7 @@ int CfRes_lookupNameByType(int a, int type, int* out) {
                 u32 val = baseEntry[idx].field_04;
                 *out = (int)val;
                 result = (int)((uintptr_t)a + rel);
-                goto ret;
+                break;
             }
         } else if (type == 1) {
             if (bits >= 7 && bits <= 11) {
@@ -2333,7 +2331,7 @@ int CfRes_lookupNameByType(int a, int type, int* out) {
                 u32 val = baseEntry[idx].field_04;
                 *out = (int)val;
                 result = (int)((uintptr_t)a + rel);
-                goto ret;
+                break;
             }
         } else if (type == 2) {
             if (bits >= 0xc && bits <= 0x11) {
@@ -2341,7 +2339,7 @@ int CfRes_lookupNameByType(int a, int type, int* out) {
                 u32 val = baseEntry[idx].field_04;
                 *out = (int)val;
                 result = (int)((uintptr_t)a + rel);
-                goto ret;
+                break;
             }
         } else if (type == 4) {
             if (bits >= 0x12 && bits <= 0x16) {
@@ -2349,7 +2347,7 @@ int CfRes_lookupNameByType(int a, int type, int* out) {
                 u32 val = baseEntry[idx].field_04;
                 *out = (int)val;
                 result = (int)((uintptr_t)a + rel);
-                goto ret;
+                break;
             }
         } else if (type == 3) {
             if (bits == 0x1e) {
@@ -2357,11 +2355,10 @@ int CfRes_lookupNameByType(int a, int type, int* out) {
                 u32 val = baseEntry[idx].field_04;
                 *out = (int)val;
                 result = (int)((uintptr_t)a + rel);
-                goto ret;
+                break;
             }
         }
     }
-ret:
     return result;
 }
 

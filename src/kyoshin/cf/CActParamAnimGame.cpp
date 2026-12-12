@@ -1097,16 +1097,15 @@ bool cf::CActParamAnimGame::isActionReady(u32 type) {
     if (owner == 0) return false;
     // Filter gate: retail folds the compare against 0x44a05 (too big for a
     // cmpli immediate) into addis(-0x40000)+cmpli(0x4a05).
-    if ((u32)(self->field4A8 - 0x40000) != 0x4a05) goto flags;
-    {
+    if ((u32)(self->field4A8 - 0x40000) == 0x4a05) {
         // Explicit bool keeps MWCC's dead mfcr/extrwi GT capture of the fcmpo.
         bool over = self->field4F8 > self->field508;
         if (over) goto fail;
     }
-flags:
-    if ((owner->field04 & 4) == 0) goto fail;
-    ((void (*)(void*, u32))startAnimDual)(this, type);
-    return true;
+    if ((owner->field04 & 4) != 0) {
+        ((void (*)(void*, u32))startAnimDual)(this, type);
+        return true;
+    }
 fail:
     return false;
 }

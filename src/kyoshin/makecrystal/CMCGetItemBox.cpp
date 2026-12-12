@@ -189,20 +189,21 @@ char* getMCItemSubName(CMCItemBoxSub* sub, u16 index) {
     CMCItemBoxEntry* base = sub->listBase;
     if (base == 0) return 0;
     u16 idx = (u16)(index + (s8)sub->counter * 30);
-    if (idx >= sub->count) goto fail;
-    CMCItemBoxEntry* p = base + sub->table[idx];
-    if (p == 0) goto fail;
-    ((ml::FixStr<64>*)&sub->shortName)->format("%s", CItem_initItemImplInstances((CItemData*)p)->vf20((CItemData*)p));
-    if (sub->pad_102 == 3) {
-        // Gems get their rank's name appended.
-        u8 rank = CItem_initItemImplInstances((CItemData*)p)->vf08((CItemData*)p);
-        char* rankName = BdatTouchStringCell("MNU_item", "name", 0x1e - (rank - 1));
-        CMCSubFixStr64 name;
-        name = sub->shortName;
-        ((ml::FixStr<64>*)&sub->shortName)->format("%s%s", name.mString, rankName);
+    if (idx < sub->count) {
+        CMCItemBoxEntry* p = base + sub->table[idx];
+        if (p != 0) {
+            ((ml::FixStr<64>*)&sub->shortName)->format("%s", CItem_initItemImplInstances((CItemData*)p)->vf20((CItemData*)p));
+            if (sub->pad_102 == 3) {
+                // Gems get their rank's name appended.
+                u8 rank = CItem_initItemImplInstances((CItemData*)p)->vf08((CItemData*)p);
+                char* rankName = BdatTouchStringCell("MNU_item", "name", 0x1e - (rank - 1));
+                CMCSubFixStr64 name;
+                name = sub->shortName;
+                ((ml::FixStr<64>*)&sub->shortName)->format("%s%s", name.mString, rankName);
+            }
+            return (char*)&sub->shortName;
+        }
     }
-    return (char*)&sub->shortName;
-fail:
     return 0;
 }
 

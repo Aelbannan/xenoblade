@@ -148,18 +148,17 @@ void CActParamAnim::initAnimState() {
 
 bool setAnimSubPos(CActParamAnim* self, const CActParamAnimData3* value) {
     CActParamAnimData3* destination;
-    if (self->object3A0 == nullptr) goto ret_false;
-    if ((self->field0C & 0x100) != 0) goto ret_false;
-    // Commit the new position to the cached state and the attached sub-object.
-    reinterpret_cast<u32&>(self->field3A8) = value->x;
-    reinterpret_cast<u32&>(self->field3AC) = value->y;
-    reinterpret_cast<u32&>(self->field3B0) = value->z;
-    destination = reinterpret_cast<CActParamAnimData3*>(simGetLeafActData(self->object3A0));
-    destination->x = value->x;
-    destination->y = value->y;
-    destination->z = value->z;
-    return true;
-ret_false:
+    if (self->object3A0 != nullptr && (self->field0C & 0x100) == 0) {
+        // Commit the new position to the cached state and the attached sub-object.
+        reinterpret_cast<u32&>(self->field3A8) = value->x;
+        reinterpret_cast<u32&>(self->field3AC) = value->y;
+        reinterpret_cast<u32&>(self->field3B0) = value->z;
+        destination = reinterpret_cast<CActParamAnimData3*>(simGetLeafActData(self->object3A0));
+        destination->x = value->x;
+        destination->y = value->y;
+        destination->z = value->z;
+        return true;
+    }
     return false;
 }
 
@@ -181,21 +180,19 @@ bool setAnimLastPos(CActParamAnim* self, const CActParamAnimData3* value) {
     self->field0C = flags;
     bool result;
     CActParamAnimData3* destination;
-    if (self->object3A0 == nullptr) goto ret_zero;
-    if ((flags & 0x100) != 0) goto ret_zero;
-    // Commit the new position to the cached state and the attached sub-object.
-    reinterpret_cast<u32&>(self->field3A8) = value->x;
-    reinterpret_cast<u32&>(self->field3AC) = value->y;
-    reinterpret_cast<u32&>(self->field3B0) = value->z;
-    destination = reinterpret_cast<CActParamAnimData3*>(simGetLeafActData(self->object3A0));
-    destination->x = value->x;
-    destination->y = value->y;
-    destination->z = value->z;
-    result = true;
-    goto ret_end;
-ret_zero:
-    result = false;
-ret_end:
+    if (self->object3A0 != nullptr && (flags & 0x100) == 0) {
+        // Commit the new position to the cached state and the attached sub-object.
+        reinterpret_cast<u32&>(self->field3A8) = value->x;
+        reinterpret_cast<u32&>(self->field3AC) = value->y;
+        reinterpret_cast<u32&>(self->field3B0) = value->z;
+        destination = reinterpret_cast<CActParamAnimData3*>(simGetLeafActData(self->object3A0));
+        destination->x = value->x;
+        destination->y = value->y;
+        destination->z = value->z;
+        result = true;
+    } else {
+        result = false;
+    }
     return result;
 }
 

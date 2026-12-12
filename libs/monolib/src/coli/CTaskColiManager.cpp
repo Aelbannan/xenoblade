@@ -182,9 +182,7 @@ extern "C" void ColiListAppend(CTaskColiManager* manager, CColiQueryNode* node) 
 }
 
 // Remove `findNode` from the list owned by `manager`, relinking neighbours and
-// fixing the head when the removed node was the head. Goto-shaped to match
-// the retail control flow: pre-check on the head value, entry jump to the
-// tail condition, and the found path falling out to the common epilogue.
+// fixing the head when the removed node was the head.
 extern "C" void Coli_ListRemoveNode(CTaskColiManager* manager, CColiQueryNode* findNode) {
     ColiSetMoveEnableFlag(findNode, 0);
     // Declared at function top so the allocator colours prev/next before the
@@ -196,33 +194,28 @@ extern "C" void Coli_ListRemoveNode(CTaskColiManager* manager, CColiQueryNode* f
     // the middle branches re-read manager->head because the relink stores may
     // alias it. `cur` is assigned after the pre-check like retail.
     CColiQueryNode* head = manager->mHead;
-    if (head == 0) goto done;
+    if (head == 0) return;
     cur = head;
-    goto cond;
-body:
-    if (findNode == cur) {
-        prev = cur->prev;
-        next = cur->next;
-        if (prev != 0) {
-            prev->next = next;
-            if (next != 0) next->prev = prev;
-            if (manager->mHead == findNode) manager->mHead = prev;
-            goto done;
+    while (cur != 0) {
+        if (findNode == cur) {
+            prev = cur->prev;
+            next = cur->next;
+            if (prev != 0) {
+                prev->next = next;
+                if (next != 0) next->prev = prev;
+                if (manager->mHead == findNode) manager->mHead = prev;
+                return;
+            }
+            if (next != 0) {
+                next->prev = 0;
+                if (manager->mHead == findNode) manager->mHead = next;
+                return;
+            }
+            if (head == findNode) manager->mHead = 0;
+            return;
         }
-        if (next != 0) {
-            next->prev = 0;
-            if (manager->mHead == findNode) manager->mHead = next;
-            goto done;
-        }
-        if (head == findNode) manager->mHead = 0;
-        goto done;
+        cur = cur->next;
     }
-advance:
-    cur = cur->next;
-cond:
-    if (cur != 0) goto body;
-done:
-    return;
 }
 
 void CTaskColiManager::Init() {

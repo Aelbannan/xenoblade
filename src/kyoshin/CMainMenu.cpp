@@ -851,27 +851,26 @@ void CMainMenu_DispatchState(CMainMenu* menu) {
             return;
         }
         default:
-            goto done;
+            break;
+        }
+    } else {
+        if (confirm != 0) {
+            // Cancel: same tail as the input-lock branch above.
+            menu->field_0x7C->SetAnimationEnable(menu->field_0x88, false);
+            menu->field_0x7C->SetAnimationEnable(menu->field_0x8C, false);
+            menu->field_0x7C->SetAnimationEnable(menu->field_0x80, false);
+            menu->field_0x7C->SetAnimationEnable(menu->field_0x84, true);
+            LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_suject", "", 0);
+            LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_helpmess", "", 0);
+            menu->mMainCur.SetVisible(0);
+            playUISound(9);
+            menu->field_0xE0 = 3;
+            return;
+        }
+        if (bPressed != 0) {
+            UIWin_CreateExtraWin();
         }
     }
-    if (confirm != 0) {
-        // Cancel: same tail as the input-lock branch above.
-        menu->field_0x7C->SetAnimationEnable(menu->field_0x88, false);
-        menu->field_0x7C->SetAnimationEnable(menu->field_0x8C, false);
-        menu->field_0x7C->SetAnimationEnable(menu->field_0x80, false);
-        menu->field_0x7C->SetAnimationEnable(menu->field_0x84, true);
-        LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_suject", "", 0);
-        LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_helpmess", "", 0);
-        menu->mMainCur.SetVisible(0);
-        playUISound(9);
-        menu->field_0xE0 = 3;
-        return;
-    }
-    if (bPressed != 0) {
-        UIWin_CreateExtraWin();
-    }
-done:
-    ;
 }
 
 void CMainMenu_AdvanceIdle(CMainMenu* menu) {
@@ -1226,16 +1225,13 @@ int CMainMenu_IsInputBlocked(CMainMenu* menu) {
         if (sub != 0) {
             int cond = (sub->field_4EC >> 15) & 1;
             if ((int)cf::CfGameManager::isSceneLoading() != 0) cond = 1;
-            // Retail shares one return-1 tail (L1C) for the flag/action/arts
-            // gates; goto anchors that shared block at its retail position.
-            if (cond == 0 && (sub->field_4EC & 2) == 0) goto ret1;
-            if (sub->field_530 & 1) goto ret1;
-            if ((sub->field_4EC & 0x100) == 0) goto battle;
-        ret1:
-            return 1;
+            if ((cond == 0 && (sub->field_4EC & 2) == 0) ||
+                (sub->field_530 & 1) != 0 ||
+                (sub->field_4EC & 0x100) != 0) {
+                return 1;
+            }
         }
     }
-battle:
     // Active battle objects (non-empty manager list). Declaration order
     // mirrors the matched SysWinLog_PollBattleStart loop so MWCC colors node r3 /
     // sentinel r5 like retail.
@@ -1253,17 +1249,15 @@ battle:
     if (hasQuestWindow()) return 1;
     if (SysWinGetSingleton()) return 1;
     if (getUnk80664658()->mFlags & 0x80000) return 1;
-    // Presentation-flag / close gates share one return-1 tail (L1BC); the
-    // volatile reads defeat MWCC's load CSE and keep both loads hoisted
-    // before the masks (retail lwz r0 + lwz r3).
+    // Presentation-flag / close gates: the volatile reads defeat MWCC's
+    // load CSE and keep both loads hoisted before the masks (retail lwz
+    // r0 + lwz r3).
     u32 ev0 = *(volatile u32*)&gmGameFlags;
     u32 ev1 = *(volatile u32*)&gmGameFlags;
-    if ((ev0 & 0x4) != 0) goto ret2;
-    if ((ev1 & 0x400000) != 0) goto ret2;
-    if (cf::CfGameManager::isAnyFieldFlagSet() == 0) goto end;
-ret2:
-    return 1;
-end:
+    if ((ev0 & 0x4) != 0 || (ev1 & 0x400000) != 0 ||
+        cf::CfGameManager::isAnyFieldFlagSet() != 0) {
+        return 1;
+    }
     return CUICfManager_hasInUseSlot();
 }
 

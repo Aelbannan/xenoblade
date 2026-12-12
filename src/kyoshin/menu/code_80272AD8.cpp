@@ -578,19 +578,16 @@ void PlayAward_RefreshPageTitles(CPlayAwardList* list) {
 // common archive has finished loading, reset the entry array and rebuild it,
 // then refresh the list.
 void PlayAward_LoadEntries(CPlayAwardList* list) {
-    if (list->mArcAccessor1C != 0 && list->mFileHandle2 == 0) {
-        goto body;
+    if (list->mArcAccessor1C == 0 || list->mFileHandle2 != 0) {
+        return;
+    } else {
+        list->field_0x8A = 1;
+        list->field_0x88 = 1;
+        list->mEntryArray = CPlayAwardEntryArray();
+        PlayAward_BuildEntries(&list->mEntryArray);
+        PlayAward_RefreshPageTitles(list);
+        PlayAward_RefreshEntryPanes(list);
     }
-    goto exit;
-exit:
-    return;
-body:
-    list->field_0x8A = 1;
-    list->field_0x88 = 1;
-    list->mEntryArray = CPlayAwardEntryArray();
-    PlayAward_BuildEntries(&list->mEntryArray);
-    PlayAward_RefreshPageTitles(list);
-    PlayAward_RefreshEntryPanes(list);
 }
 
 // File-load completion callback: when the award-list arc (mFileHandle) is

@@ -682,14 +682,12 @@ static inline u32 ringFindIndexS(CGXCache* self) {
 void CGXCache::setZWriteMode(int param1, int param2) {
     u8 val = (u8)param1;
     u32 i = ringFindIndex<0x5>(this);
-    if (param2 != 0) goto update;
-    {
+    if (param2 == 0) {
         u32 idx = unk4.mMsg.mRing.mFront + i;
         u32 slot = idx % unk4.mMsg.mRing.mCapacity;
         bool same = (memcmp(&unk4.mMsg.mRing.mArrayPtr[slot].wid, &val, 1) == 0);
-        if (same) goto end;
+        if (same) return;
     }
-update:
     {
         u32 idx = unk4.mMsg.mRing.mFront + i;
         u32 slot = idx % unk4.mMsg.mRing.mCapacity;
@@ -699,8 +697,6 @@ update:
         *(u8*)&unk4.mMsg.mRing.mArrayPtr[slot2].wid = val;
         dispatchCmdGX__8CGXCacheFv(&unk4, 0x5);
     }
-end:
-    ;
 }
 
 // Ring command-8 cache update with a one-byte wid. Retail symbol is

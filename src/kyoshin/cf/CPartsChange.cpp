@@ -985,12 +985,10 @@ int CPartsChange_CountListNodes(u8* list) {
     end = reinterpret_cast<reslist<CfPartyInfo*>*>(list)->mStartNodePtr;
     n = 0;
     cur = end->mNext;
-    goto check;
-loop:
-    cur = cur->mNext;
-    n++;
-check:
-    if (cur != end) goto loop;
+    while (cur != end) {
+        cur = cur->mNext;
+        n++;
+    }
     return n;
 }
 
@@ -1178,11 +1176,11 @@ int CPartsChange_HasAnyEntry(u8* self) {
 // 0xE4: 16-slot, 8-byte-stride search for a non-zero voice id (MWCC unrolls
 // it 8x under a 2x counted outer loop); -1 when absent.
 extern "C" int CPartsChange_FindVoiceIndex(u32* table, u32 key) {
-    if (key == 0) goto notfound;
-    for (s32 i = 0; i < 16; i++) {
-        if (table[i * 2] == key) return i;
+    if (key != 0) {
+        for (s32 i = 0; i < 16; i++) {
+            if (table[i * 2] == key) return i;
+        }
     }
-notfound:
     return -1;
 }
 

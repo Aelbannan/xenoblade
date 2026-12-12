@@ -55,6 +55,12 @@
   "enforceable": false,
   "why": "semantic/cross-TU: the shape is a declaration that disagrees with the callee's definition in another TU, which a per-file text counter cannot see. The 3 held examples share no textual feature: W10-34 switches a block-scope decl to extern \"C\", W3-05 retypes one parameter (u32->u16) of an existing extern \"C\" decl, W9-27 removes extern \"C\" decls and adds a free-function C++ decl for a member. Arity drift is covered by census_fixes.py sigs (curator, 2026-11-30)."
  },
+ "do-while0-goto": {
+  "desc": "A goto chain re-spelled as `do { ... if (c) break; ... } while (0)` (or a `do{...}while(false)` wrapper) so the jumps become `break`s: a goto in disguise, not the original structure (usually a shared inline helper with early returns, an early return, or a loop's continue).",
+  "example": "Example: `do { if (!ptr) { if (!mgr->x) { ok = 0; break; } ptr = alloc(); if (!ptr) { ok = 0; break; } } ok = 1; } while (0);`\n  -> original: an inline `bool ensureInst()` used by every caller, or plain early returns.",
+  "counter": null,
+  "added": "WG1"
+ },
  "dropped-vptr-store": {
   "desc": "Real-class conversion that deletes a flat (extern \"C\"/free-function) ctor's retail vptr store without turning it into a real ctor, so the ctor loses a store retail makes.",
   "example": "e.g. `void* __ct__cf_X(cf::X* self, ...) { __ct__base(self, p); /* *(void**)self = lbl_vt; removed */ ... }` — retail still has lis/addi/stw of the vtable after the base ctor call.",

@@ -2121,20 +2121,17 @@ void CMenuArtsSet_slotCursorUp(CArtsList* artsList) {
         if (isPaneVisible(((nw4r::lyt::Layout*)artsList->mSubObj148.field_0x08)->GetRootPane()) != 0) {
             ArtsSlotCursor_moveUp((SArtsSub8022FA58*)&artsList->mSubObj148, artsList->mSubObj148.field_0x27);
             CMenuArtsSet_refreshArtsInfo(artsList);
-            goto L_Sound;
+        } else {
+            ArtsTable_pageUp((SArts322BC*)&artsList->mSubObj174);
+            CMenuArtsSet_refreshArtsInfo(artsList);
         }
-        ArtsTable_pageUp((SArts322BC*)&artsList->mSubObj174);
-        CMenuArtsSet_refreshArtsInfo(artsList);
-        goto L_Sound;
-    }
-    if (artsList->mSubObj148.field_0x22 != 0) {
+    } else if (artsList->mSubObj148.field_0x22 != 0) {
         ArtsSlotCursor_moveUp((SArtsSub8022FA58*)&artsList->mSubObj148, artsList->mSubObj174.field_0x12D);
         CMenuArtsSet_refreshArtsInfo(artsList);
-        goto L_Sound;
+    } else {
+        ArtsTable_pageUp((SArts322BC*)&artsList->mSubObj174);
+        CMenuArtsSet_refreshArtsInfo(artsList);
     }
-    ArtsTable_pageUp((SArts322BC*)&artsList->mSubObj174);
-    CMenuArtsSet_refreshArtsInfo(artsList);
-L_Sound:
     playUISound(1);
 }
 
@@ -2148,20 +2145,17 @@ void CMenuArtsSet_slotCursorDown(CArtsList* artsList) {
         if (isPaneVisible(((nw4r::lyt::Layout*)artsList->mSubObj148.field_0x08)->GetRootPane()) != 0) {
             ArtsSlotCursor_moveDown((SArtsSub8022FA58*)&artsList->mSubObj148, artsList->mSubObj148.field_0x27);
             CMenuArtsSet_refreshArtsInfo(artsList);
-            goto L_Sound;
+        } else {
+            ArtsTable_pageDown((SArts322BC*)&artsList->mSubObj174);
+            CMenuArtsSet_refreshArtsInfo(artsList);
         }
-        ArtsTable_pageDown((SArts322BC*)&artsList->mSubObj174);
-        CMenuArtsSet_refreshArtsInfo(artsList);
-        goto L_Sound;
-    }
-    if (artsList->mSubObj148.field_0x22 != 0) {
+    } else if (artsList->mSubObj148.field_0x22 != 0) {
         ArtsSlotCursor_moveDown((SArtsSub8022FA58*)&artsList->mSubObj148, artsList->mSubObj174.field_0x12D);
         CMenuArtsSet_refreshArtsInfo(artsList);
-        goto L_Sound;
+    } else {
+        ArtsTable_pageDown((SArts322BC*)&artsList->mSubObj174);
+        CMenuArtsSet_refreshArtsInfo(artsList);
     }
-    ArtsTable_pageDown((SArts322BC*)&artsList->mSubObj174);
-    CMenuArtsSet_refreshArtsInfo(artsList);
-L_Sound:
     playUISound(1);
 }
 

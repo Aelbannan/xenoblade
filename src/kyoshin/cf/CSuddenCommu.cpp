@@ -692,7 +692,7 @@ extern "C" void SuddenCommuRearmTimer(CSuddenCommu* commu) {
             else found = !!player->field_3ED4->field_36C;
             if (found != 0) {
                 if (commu->field_18 < lbl_eu_80667E4C) commu->field_18 = lbl_eu_80667E4C;
-                goto commu_end;
+                return;
             }
         } else {
             commu->field_18 = lbl_eu_80667E50;
@@ -719,32 +719,32 @@ extern "C" void SuddenCommuRearmTimer(CSuddenCommu* commu) {
                 else if (testActorStatus(player, (int*)&(w6 = *player->field_4->vf30()), 0x19) != 0) found2 = 1;
                 else found2 = !!player->field_3ED4->field_36C;
                 if (found2 != 0) flag29 = 0;
-                if (player->field_3F28 == 0xa) goto commu_end;
+                if (player->field_3F28 == 0xa) return;
                 count28++;
             }
             if (flag29 != 0 && count28 >= 2) {
                 commu->field_24 |= 1;
             } else if (commu->field_14 == 0) {
                 bool voiceRes = (CtrlRemote_TouchBitByArg(0x335F) == 0);
-                if (voiceRes) goto commu_end;
-                if (((CSuddenCommuBmView*)cf::CBattleManager::getInstance())->field_1AA != 0) goto commu_end;
-                if (((CSuddenCommuBmView*)cf::CBattleManager::getInstance())->field_20C8 != 0) goto commu_end;
-                if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) != 0) goto commu_end;
-                if (getUnk80664658()->mFlags & 2) goto commu_end;
+                if (voiceRes) return;
+                if (((CSuddenCommuBmView*)cf::CBattleManager::getInstance())->field_1AA != 0) return;
+                if (((CSuddenCommuBmView*)cf::CBattleManager::getInstance())->field_20C8 != 0) return;
+                if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) != 0) return;
+                if (getUnk80664658()->mFlags & 2) return;
                 cf::CfObjectMove* spotG = cf::CfGameManager::getPlayer(0);
                 CSuddenCommuActor* pG = (CSuddenCommuActor*)spotG;
                 if (spotG != 0) pG = (CSuddenCommuActor*)((CSuddenCommuActorHead*)spotG - 1);
-                if (pG == 0) goto commu_end;
+                if (pG == 0) return;
                 if (lbl_eu_806625E4 == pG->field_3F28) {
                     u32 gvA;
                     u32 gvB;
                     if (testActorStatus(pG, (int*)&(gvA = *pG->field_4->vf30()), 0xa) != 0 ||
                         testActorStatus(pG, (int*)&(gvB = *pG->field_4->vf30()), 0xb) != 0) {
                         if ((s32)((cf::CActorParam*)pG)->CActorParam_getBattleStats()->unk48 >= 7 &&
-                            (s32)((cf::CActorParam*)pG)->CActorParam_getBattleStats()->unk48 <= 9) goto commu_end;
+                            (s32)((cf::CActorParam*)pG)->CActorParam_getBattleStats()->unk48 <= 9) return;
                     }
                 }
-                if (((cf::CActorParam*)pG)->CActorParam_getStatusCount() > 1) goto commu_end;
+                if (((cf::CActorParam*)pG)->CActorParam_getStatusCount() > 1) return;
                 int allFound = 1;
                 for (int i2 = 1; i2 < 3; i2++) {
                     cf::CfObjectMove* spot2 = cf::CfGameManager::getPlayer(i2);
@@ -777,7 +777,6 @@ extern "C" void SuddenCommuRearmTimer(CSuddenCommu* commu) {
     } else {
         commu->field_18 = lbl_eu_80667E50;
     }
-commu_end:
     return;
 }
 

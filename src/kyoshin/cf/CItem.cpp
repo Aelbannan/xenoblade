@@ -985,93 +985,70 @@ u32 CItemBlock_setKindFlag(u32 v, u32 set, u32 kind) {
     u32 bit;
     // Mixed-form guards: keeps two separate cmplwi branches to the shared
     // exit without folding into subi+cmpli.
-    if (v < 1) goto done;
-    if (0xb < v) goto done;
-    // Retail computes the shift AFTER testing `set` (cmpwi r4,0 sits before
-    // li r4,1/slw), reusing the set argument register for the constant.
-    bit = 1u << v;
-    if (set != 0) {
-        // Halfword arms: the test uses the full-width bit, but the merge
-        // truncates it to 16 bits first (retail clrlwi r3,r3,16 before or).
-        if (kind == 2) {
-            u32* w = &((CItemBlockCounters*)spItemBlock)->mCount0C;
-            if ((*w & bit) == 0) result = 1;
-            *w = *w | bit;
-            goto done;
-        }
-        // The halfword is re-read after the test branch (no read-modify-write
-        // folding through the pointer).
-        if (kind == 4) {
-            u16* w = &((CItemBlockCounters*)spItemBlock)->mFlag14;
-            if ((*w & bit) == 0) result = 1;
-            ((CItemBlockCounters*)spItemBlock)->mFlag14 |= (u16)bit;
-            goto done;
-        }
-        if (kind == 5) {
-            u16* w = &((CItemBlockCounters*)spItemBlock)->mFlag16;
-            if ((*w & bit) == 0) result = 1;
-            ((CItemBlockCounters*)spItemBlock)->mFlag16 |= (u16)bit;
-            goto done;
-        }
-        if (kind == 6) {
-            u16* w = &((CItemBlockCounters*)spItemBlock)->mFlag18;
-            if ((*w & bit) == 0) result = 1;
-            ((CItemBlockCounters*)spItemBlock)->mFlag18 |= (u16)bit;
-            goto done;
-        }
-        if (kind == 7) {
-            u16* w = &((CItemBlockCounters*)spItemBlock)->mFlag1A;
-            if ((*w & bit) == 0) result = 1;
-            ((CItemBlockCounters*)spItemBlock)->mFlag1A |= (u16)bit;
-            goto done;
-        }
-        if (kind == 8) {
-            u16* w = &((CItemBlockCounters*)spItemBlock)->mFlag1C;
-            if ((*w & bit) == 0) result = 1;
-            ((CItemBlockCounters*)spItemBlock)->mFlag1C |= (u16)bit;
-            goto done;
-        }
-    } else {
-        if (kind == 2) {
-            u32* w = &((CItemBlockCounters*)spItemBlock)->mCount0C;
-            if ((*w & bit) != 0) result = 1;
-            *w = *w & ~bit;
-            goto done;
-        }
-        // Clear-path halfword arms: ~bit via nor then masked to 16 bits
-        // (retail nor r3,r3,r3 + clrlwi r3,r3,16). Re-read after the branch.
-        if (kind == 4) {
-            u16* w = &((CItemBlockCounters*)spItemBlock)->mFlag14;
-            if ((*w & bit) != 0) result = 1;
-            ((CItemBlockCounters*)spItemBlock)->mFlag14 &= (u16)~bit;
-            goto done;
-        }
-        if (kind == 5) {
-            u16* w = &((CItemBlockCounters*)spItemBlock)->mFlag16;
-            if ((*w & bit) != 0) result = 1;
-            ((CItemBlockCounters*)spItemBlock)->mFlag16 &= (u16)~bit;
-            goto done;
-        }
-        if (kind == 6) {
-            u16* w = &((CItemBlockCounters*)spItemBlock)->mFlag18;
-            if ((*w & bit) != 0) result = 1;
-            ((CItemBlockCounters*)spItemBlock)->mFlag18 &= (u16)~bit;
-            goto done;
-        }
-        if (kind == 7) {
-            u16* w = &((CItemBlockCounters*)spItemBlock)->mFlag1A;
-            if ((*w & bit) != 0) result = 1;
-            ((CItemBlockCounters*)spItemBlock)->mFlag1A &= (u16)~bit;
-            goto done;
-        }
-        if (kind == 8) {
-            u16* w = &((CItemBlockCounters*)spItemBlock)->mFlag1C;
-            if ((*w & bit) != 0) result = 1;
-            ((CItemBlockCounters*)spItemBlock)->mFlag1C &= (u16)~bit;
-            goto done;
+    if (1 <= v && v <= 0xb) {
+        // Retail computes the shift AFTER testing `set` (cmpwi r4,0 sits before
+        // li r4,1/slw), reusing the set argument register for the constant.
+        bit = 1u << v;
+        if (set != 0) {
+            // Halfword arms: the test uses the full-width bit, but the merge
+            // truncates it to 16 bits first (retail clrlwi r3,r3,16 before or).
+            if (kind == 2) {
+                u32* w = &((CItemBlockCounters*)spItemBlock)->mCount0C;
+                if ((*w & bit) == 0) result = 1;
+                *w = *w | bit;
+            // The halfword is re-read after the test branch (no read-modify-write
+            // folding through the pointer).
+            } else if (kind == 4) {
+                u16* w = &((CItemBlockCounters*)spItemBlock)->mFlag14;
+                if ((*w & bit) == 0) result = 1;
+                ((CItemBlockCounters*)spItemBlock)->mFlag14 |= (u16)bit;
+            } else if (kind == 5) {
+                u16* w = &((CItemBlockCounters*)spItemBlock)->mFlag16;
+                if ((*w & bit) == 0) result = 1;
+                ((CItemBlockCounters*)spItemBlock)->mFlag16 |= (u16)bit;
+            } else if (kind == 6) {
+                u16* w = &((CItemBlockCounters*)spItemBlock)->mFlag18;
+                if ((*w & bit) == 0) result = 1;
+                ((CItemBlockCounters*)spItemBlock)->mFlag18 |= (u16)bit;
+            } else if (kind == 7) {
+                u16* w = &((CItemBlockCounters*)spItemBlock)->mFlag1A;
+                if ((*w & bit) == 0) result = 1;
+                ((CItemBlockCounters*)spItemBlock)->mFlag1A |= (u16)bit;
+            } else if (kind == 8) {
+                u16* w = &((CItemBlockCounters*)spItemBlock)->mFlag1C;
+                if ((*w & bit) == 0) result = 1;
+                ((CItemBlockCounters*)spItemBlock)->mFlag1C |= (u16)bit;
+            }
+        } else {
+            if (kind == 2) {
+                u32* w = &((CItemBlockCounters*)spItemBlock)->mCount0C;
+                if ((*w & bit) != 0) result = 1;
+                *w = *w & ~bit;
+            // Clear-path halfword arms: ~bit via nor then masked to 16 bits
+            // (retail nor r3,r3,r3 + clrlwi r3,r3,16). Re-read after the branch.
+            } else if (kind == 4) {
+                u16* w = &((CItemBlockCounters*)spItemBlock)->mFlag14;
+                if ((*w & bit) != 0) result = 1;
+                ((CItemBlockCounters*)spItemBlock)->mFlag14 &= (u16)~bit;
+            } else if (kind == 5) {
+                u16* w = &((CItemBlockCounters*)spItemBlock)->mFlag16;
+                if ((*w & bit) != 0) result = 1;
+                ((CItemBlockCounters*)spItemBlock)->mFlag16 &= (u16)~bit;
+            } else if (kind == 6) {
+                u16* w = &((CItemBlockCounters*)spItemBlock)->mFlag18;
+                if ((*w & bit) != 0) result = 1;
+                ((CItemBlockCounters*)spItemBlock)->mFlag18 &= (u16)~bit;
+            } else if (kind == 7) {
+                u16* w = &((CItemBlockCounters*)spItemBlock)->mFlag1A;
+                if ((*w & bit) != 0) result = 1;
+                ((CItemBlockCounters*)spItemBlock)->mFlag1A &= (u16)~bit;
+            } else if (kind == 8) {
+                u16* w = &((CItemBlockCounters*)spItemBlock)->mFlag1C;
+                if ((*w & bit) != 0) result = 1;
+                ((CItemBlockCounters*)spItemBlock)->mFlag1C &= (u16)~bit;
+            }
         }
     }
-done:
     return result;
 }
 
@@ -1081,32 +1058,31 @@ inline u32 flagTest(u32 m) { return (-m | m) >> 31; }
 // Retail symbol is unmangled (C linkage) - the CItem_slotCnt call-site
 // reloc references the plain name.
 extern "C" u32 CItemBlock_testKindFlag(u32 v, u32 kind) {
-    // goto keeps the two bounds checks as separate compares branching to a
-    // single shared exit (retail shape); per-arm casts keep the
-    // spItemBlock load inside each arm.
-    if (v < 1) goto end;
-    if (0xb < v) goto end;
-    u32 bit = 1u << v;
-    if (kind == 2) {
-        return flagTest(((CItemBlockCounters*)spItemBlock)->mCount0C & bit);
+    // Bounds guards stay as two separate compares branching to the shared
+    // outer exit (retail shape); per-arm casts keep the spItemBlock load
+    // inside each arm.
+    if (1 <= v && v <= 0xb) {
+        u32 bit = 1u << v;
+        if (kind == 2) {
+            return flagTest(((CItemBlockCounters*)spItemBlock)->mCount0C & bit);
+        }
+        if (kind == 4) {
+            return flagTest(((CItemBlockCounters*)spItemBlock)->mFlag14 & bit);
+        }
+        if (kind == 5) {
+            return flagTest(((CItemBlockCounters*)spItemBlock)->mFlag16 & bit);
+        }
+        if (kind == 6) {
+            return flagTest(((CItemBlockCounters*)spItemBlock)->mFlag18 & bit);
+        }
+        if (kind == 7) {
+            return flagTest(((CItemBlockCounters*)spItemBlock)->mFlag1A & bit);
+        }
+        if (kind == 8) {
+            return flagTest(((CItemBlockCounters*)spItemBlock)->mFlag1C & bit);
+        }
+        return 0;
     }
-    if (kind == 4) {
-        return flagTest(((CItemBlockCounters*)spItemBlock)->mFlag14 & bit);
-    }
-    if (kind == 5) {
-        return flagTest(((CItemBlockCounters*)spItemBlock)->mFlag16 & bit);
-    }
-    if (kind == 6) {
-        return flagTest(((CItemBlockCounters*)spItemBlock)->mFlag18 & bit);
-    }
-    if (kind == 7) {
-        return flagTest(((CItemBlockCounters*)spItemBlock)->mFlag1A & bit);
-    }
-    if (kind == 8) {
-        return flagTest(((CItemBlockCounters*)spItemBlock)->mFlag1C & bit);
-    }
-    return 0;
-end:
     return 0;
 }
 

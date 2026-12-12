@@ -1591,11 +1591,11 @@ noFire:
     return 0;
 }
 // us-80057a94: if (flags & 8) call evalParamTiming(a, b, c, 0); always return 0.
-// Goto-gate keeps the call block out-of-line with li r3, 0 on both paths.
+// Early return keeps the call block out-of-line with li r3, 0 on both paths.
 int fireParamPhaseA(u32 flags, void* a, void* b, void* c) {
-    if (flags & 8) goto call;
-    return 0;
-call:
+    if ((flags & 8) == 0) {
+        return 0;
+    }
     evalParamTiming(static_cast<CActParamData*>(a),
                   reinterpret_cast<ActParamD3CMember*>(b),
                   reinterpret_cast<ActParamD3CTimeRec*>(c), 0);
@@ -2570,9 +2570,9 @@ void CActParamData::initParamStatics() {
 // When bit 2 of the flag is set, convert the source ref's s16 to a float via
 // the signed 2^52 double-magic and store it in the destination's +0x40 slot.
 u32 copyS16ToFlt(u32 flag, void* a2, void* dst, const void* src) {
-    if ((flag & 4) != 0) goto convert;
-    return 0;
-convert:
+    if ((flag & 4) == 0) {
+        return 0;
+    }
     ((ActParamT1Dst*)dst)->mFloat40 =
         (f32)((const CActParamDataRef*)src)->mShort08 * ml::deg2rad;
     return 0;

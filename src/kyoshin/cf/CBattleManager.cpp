@@ -2164,9 +2164,8 @@ s32 findFreeBattleSlot(D7D24_Obj* self) {
     // Retail 0x800D880C shape notes: the 16-word scan is a counted loop that
     // MWCC unrolls 8x into a two-trip CTR loop, keeping the dead induction
     // update (li r4,0 / addi r4,r4,7). The key cursor (kp) and the byte scan
-    // cursor (p) stay distinct locals so the match flag lands in r0; the two
-    // forward gotos are control-flow exit gates (multi-exit guards), which
-    // let the mid/return paths read result from r31 (see MWCC_PATTERNS
+    // cursor (p) stay distinct locals so the match flag lands in r0; the
+    // loop-exit goto keeps that r0 allocation (see MWCC_PATTERNS
     // "Counted loop unrolls to CTR + dead induction counter"). The second
     // pass keeps the self+j*4 entry temp (e) for the retail rlwinm/add shape.
     // kp mirrors entryBase (fixed key base); p is the advancing scan cursor.
@@ -2189,29 +2188,25 @@ s32 findFreeBattleSlot(D7D24_Obj* self) {
             }
             found = 0;
         out:
-            if (found) {
-                if (findObjectById((s32)kp[1]) != 0) goto done;
-            }
-
-            // Second pass: walk the u32 array at self+8 (up to 16 entries); stop at
-            // the first non-zero word and report whether it equals self->field_4.
-            // Shared done gate reads result once from r31.
-            {
-                u8* scan = (u8*)self;
-                for (s32 j = 0; j < 16; j++) {
-                    if (*(u32*)(scan + 8) != 0) {
-                        u8* e = (u8*)self + j * 4;
-                        if (*(u32*)(e + 8) == self->field_4) {
-                            result = 1;
+            if (!found || findObjectById((s32)kp[1]) == 0) {
+                // Second pass: walk the u32 array at self+8 (up to 16 entries); stop at
+                // the first non-zero word and report whether it equals self->field_4.
+                {
+                    u8* scan = (u8*)self;
+                    for (s32 j = 0; j < 16; j++) {
+                        if (*(u32*)(scan + 8) != 0) {
+                            u8* e = (u8*)self + j * 4;
+                            if (*(u32*)(e + 8) == self->field_4) {
+                                result = 1;
+                            }
+                            break;
                         }
-                        goto done;
+                        scan += 4;
                     }
-                    scan += 4;
                 }
             }
         }
     }
-done:
     return result;
 }
 // NOTE: retail symbol names for these battle helpers are C-linkage
@@ -7785,22 +7780,19 @@ void* CBattleMan_FindNextActorRef(void* listHolder, void* val) {
     cur = cur->next;
     
     cond:
-    if (cur == sentinel) goto end;
-    
-    data = cur->data;
-    if (data != nullptr) {
-        data = &((ActorSub3E9CView*)data)->sub;
+    if (cur != sentinel) {
+        data = cur->data;
+        if (data != nullptr) {
+            data = &((ActorSub3E9CView*)data)->sub;
+        }
+        if (data != val) goto loop;
     }
-    if (data != val) goto loop;
-    
-    end:
-    if (cur == sentinel) goto notfound;
-    
-    data = (void*)cur->next;
-    if ((SimpleListNode*)data == sentinel) goto notfound;
-    return ((SimpleListNode*)data)->data;
-    
-    notfound:
+    if (cur != sentinel) {
+        data = (void*)cur->next;
+        if ((SimpleListNode*)data != sentinel) {
+            return ((SimpleListNode*)data)->data;
+        }
+    }
     return nullptr;
 }
 int cf::CBattleManager::CBattleMan_TickVision(cf::CVisionObjV* obj, cf::CVisionObjV* target) {
@@ -11597,20 +11589,13 @@ void CBattleMan_RefreshChainEnum(cf::CBattleManager* mgr) {
         // r30 for the counter.
         void* element = nullptr;
         u32 i = 0;
-        goto check;
-    loop:
-        {
+        while (i < holder.get()->mPtrCount) {
             element = MapFx_ResolveOwner(getObjectAt(holder.get(), i));
             // Retail uses canonical r12 virtual dispatch (slots 0xB0/0xB8/0x314).
             ((cf::CActorParam*)element)->CActorParam_setupActorState();
             ((cf::CActorParam*)element)->CActorParam_refreshBattleStatus();
             ((cf::CActorParam*)element)->CActorParam_initStatusCounter();
             i++;
-        }
-    check:
-        {
-            cf::CfObjEnumList* list = holder.get();
-            if (i < list->mPtrCount) goto loop;
         }
 
     }
@@ -11657,51 +11642,47 @@ void CBattleMan_OnActorsEmpty(cf::CBattleManager* mgr) {
     struct Player8CView { u8 _00[0x8c]; u16 field_8c; };
     if (reinterpret_cast<EECView*>(lbl_eu_80573EEC)->field_d0 == 0) return;
 
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(4)) goto early_return;
+    if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(4)) {
+        cf::CfGameManager::getInstance();
+        if (!CfRes_checkFlags_48000()) {
+            cf::CfGameManager::getInstance();
+            extern s32 CfRes_getE24Bit22();
+            if (!CfRes_getE24Bit22()) {
+                // Main path: set up enum list and iterate
+                {
+                    // __ct__16CfEnumListHolderFv / get__16CfEnumListHolderFv / __dt__16CfEnumListHolderFv come from
+                    // CVision.hpp as extern "C" (void* params); no local re-declaration.
+                    extern void startEnumObjects(void*, u32, u32);
 
-    cf::CfGameManager::getInstance();
-    if (CfRes_checkFlags_48000()) goto early_return;
+                    CfEnumListHolder holder;
+                    cf::CfObjEnumList* list = holder.get();
+                    startEnumObjects(list, 0x20, 0x800);
 
-    cf::CfGameManager::getInstance();
-    extern s32 CfRes_getE24Bit22();
-    if (CfRes_getE24Bit22()) goto early_return;
+                    list = holder.get();
+                    if (list->mPtrCount != 0) {
+                        UIWin_CreateB4790Win((u32)(uintptr_t)lbl_eu_80573EEC, 0);
 
-    // Main path: set up enum list and iterate
-    {
-        // __ct__16CfEnumListHolderFv / get__16CfEnumListHolderFv / __dt__16CfEnumListHolderFv come from
-        // CVision.hpp as extern "C" (void* params); no local re-declaration.
-        extern void startEnumObjects(void*, u32, u32);
+                        CItem_clearSharedBox();
 
-        CfEnumListHolder holder;
-        cf::CfObjEnumList* list = holder.get();
-        startEnumObjects(list, 0x20, 0x800);
-
-        list = holder.get();
-        if (list->mPtrCount != 0) {
-UIWin_CreateB4790Win((u32)(uintptr_t)lbl_eu_80573EEC, 0);
-
-            CItem_clearSharedBox();
-
-            for (int i = 0; i < 3; i++) {
-                // (real cf::CfGameManager::getPlayer(int) declaration in its header)
-                void* player = cf::CfGameManager::getPlayer(i);
-                if (player != nullptr) {
-                    if (((Player8CView*)player)->field_8c == 6) {
-                        void* action = MapFx_ResolveOwner(player);
-                        CCharVoiceMan_EnqueueItemVoice(action);
-                        goto cleanup;
+                        for (int i = 0; i < 3; i++) {
+                            // (real cf::CfGameManager::getPlayer(int) declaration in its header)
+                            void* player = cf::CfGameManager::getPlayer(i);
+                            if (player != nullptr) {
+                                if (((Player8CView*)player)->field_8c == 6) {
+                                    void* action = MapFx_ResolveOwner(player);
+                                    CCharVoiceMan_EnqueueItemVoice(action);
+                                    break;
+                                }
+                            }
+                        }
+                    } else {
+                        CItem_clearSharedBox();
                     }
                 }
+                return;
             }
-        } else {
-            CItem_clearSharedBox();
         }
-
-cleanup:;
     }
-    return;
-
-early_return:
     CItem_clearSharedBox();
 }
 void cf::CBattleManager::CBattleMan_ZeroStateMask() {

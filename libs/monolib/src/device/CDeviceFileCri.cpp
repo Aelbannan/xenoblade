@@ -466,16 +466,16 @@ bool CDeviceFileCri::advanceSector() {
         advanceReadProgress__11CFileHandleFi(handle, aligned);
 
         // Materialized-then-tested completion flag (li r3,0/1 + cmpwi).
-        int complete = handle->unk10 != 0 && handle->unk10 == handle->mLength;        if (complete == 0) {
-            goto state7;
+        int complete = handle->unk10 != 0 && handle->unk10 == handle->mLength;
+        if (complete != 0) {
+            ADXF_Stop(mADXFHandle);
+            ADXF_Close(mADXFHandle);
+            mADXFHandle = nullptr;
+            mActiveWorkID = job->mWorkID;
+            mState = 8;
+            mIdleCounter = 0;
+            return true;
         }
-        ADXF_Stop(mADXFHandle);
-        ADXF_Close(mADXFHandle);
-        mADXFHandle = nullptr;
-        mActiveWorkID = job->mWorkID;
-        mState = 8;
-        mIdleCounter = 0;
-        return true;
     } else {
         // Abort: reset the handle position and cancel the read job.
         job->mHandle->unk10 = 0;
@@ -483,12 +483,9 @@ bool CDeviceFileCri::advanceSector() {
         closeADXFAndCleanup();
         return false;
     }
-
-state7:
     mState = 7;
     return true;
 }
-
 bool CDeviceFileCri::copyTail() {    // Seed-then-null shape (retail): keeps job's web identical to child's.
     CWorkThread* child = mChildren.front();
     CDeviceFileJobReadDvd* job = (CDeviceFileJobReadDvd*)child;

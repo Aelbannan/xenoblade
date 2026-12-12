@@ -154,28 +154,14 @@ void __dt__804923A0(CScnVirtualLightReslist* obj) {
 }
 
 
-// Walk the ring from `b` while the value at scnVlNodeItem(b) differs from
-// *d (scnVlWordsNe tests the pair, scnVlAdvance advances), then copy `b`
+// Walk the ring from `b` while it differs from the end `c` and the value at
+// scnVlNodeItem(b) differs from *d (scnVlAdvance advances), then copy `b`
 // into `a` (retail scnVlFindNode).
-// Walk the ring from `b` while the value at scnVlNodeItem(b) differs from
-// *d (scnVlWordsNe tests the pair, scnVlAdvance advances), then copy `b`
-// into `a` (retail scnVlFindNode). The body/check/end labels mirror the
-// retail loop rotation (body below the head with an initial jump over); the
-// `cur` local keeps MWCC's cmplw operand order (rA = the call-derived value).
 void scnVlFindNode(int* a, u32* b, const u32* c, const u32* d) {
-    goto check;
-body:
-    scnVlAdvance(b);
-check:
-    if (!scnVlWordsNe(b, c)) {
-        goto end;
+    CVirtualLightObj* cur;
+    while (scnVlWordsNe(b, c) != 0 && (cur = *scnVlNodeItem(b), (u32)cur != *d)) {
+        scnVlAdvance(b);
     }
-    CVirtualLightObj* cur = *scnVlNodeItem(b);
-    if ((u32)cur == *d) {
-        goto end;
-    }
-    goto body;
-end:
     scnVlCopyWord(a, (int*)b);
 }
 
@@ -607,54 +593,34 @@ extern "C" void scnVlPushFrame(CScnVirtualLight* lightMgr, CLightEnv* env) {
     } else {
         selectLightSlot(env, 0);
         scnVlLoadValue((CScnVirtualLightData*)&v34, (CScnVirtualLightValueSrc*)&lightMgr->res_0C);
-        goto check1;
-    body1:
-        scnVlDispatchNode(lightMgr, env,
-                      (CScnVirtualLightNode*)scnVlCopyWord((int*)&v24, (int*)&v34));
-        scnVlAdvance(&v34);
-    check1:
-        scnVlCopyValue(&v20, &lightMgr->res_0C);
-        if (scnVlWordsNe(&v34, &v20) != 0) {
-            goto body1;
+        while ((scnVlCopyValue(&v20, &lightMgr->res_0C), scnVlWordsNe(&v34, &v20)) != 0) {
+            scnVlDispatchNode(lightMgr, env,
+                          (CScnVirtualLightNode*)scnVlCopyWord((int*)&v24, (int*)&v34));
+            scnVlAdvance(&v34);
         }
         resetLightSlotIndex(env);
         selectLightSlot(env, 1);
         scnVlLoadValue((CScnVirtualLightData*)&v30, (CScnVirtualLightValueSrc*)&lightMgr->res_4C);
-        goto check2;
-    body2:
-        scnVlDispatchNode(lightMgr, env,
-                      (CScnVirtualLightNode*)scnVlCopyWord((int*)&v1c, (int*)&v30));
-        scnVlAdvance(&v30);
-    check2:
-        scnVlCopyValue(&v18, &lightMgr->res_4C);
-        if (scnVlWordsNe(&v30, &v18) != 0) {
-            goto body2;
+        while ((scnVlCopyValue(&v18, &lightMgr->res_4C), scnVlWordsNe(&v30, &v18)) != 0) {
+            scnVlDispatchNode(lightMgr, env,
+                          (CScnVirtualLightNode*)scnVlCopyWord((int*)&v1c, (int*)&v30));
+            scnVlAdvance(&v30);
         }
         resetLightSlotIndex(env);
         selectLightSlot(env, 2);
         scnVlLoadValue((CScnVirtualLightData*)&v2c, (CScnVirtualLightValueSrc*)&lightMgr->res_2C);
-        goto check3;
-    body3:
-        scnVlDispatchNode(lightMgr, env,
-                      (CScnVirtualLightNode*)scnVlCopyWord((int*)&v14, (int*)&v2c));
-        scnVlAdvance(&v2c);
-    check3:
-        scnVlCopyValue(&v10, &lightMgr->res_2C);
-        if (scnVlWordsNe(&v2c, &v10) != 0) {
-            goto body3;
+        while ((scnVlCopyValue(&v10, &lightMgr->res_2C), scnVlWordsNe(&v2c, &v10)) != 0) {
+            scnVlDispatchNode(lightMgr, env,
+                          (CScnVirtualLightNode*)scnVlCopyWord((int*)&v14, (int*)&v2c));
+            scnVlAdvance(&v2c);
         }
         resetLightSlotIndex(env);
         selectLightSlot(env, 3);
         scnVlLoadValue((CScnVirtualLightData*)&v28, (CScnVirtualLightValueSrc*)&lightMgr->res_6C);
-        goto check4;
-    body4:
-        scnVlDispatchNode(lightMgr, env,
-                      (CScnVirtualLightNode*)scnVlCopyWord((int*)&vc, (int*)&v28));
-        scnVlAdvance(&v28);
-    check4:
-        scnVlCopyValue(&v8, &lightMgr->res_6C);
-        if (scnVlWordsNe(&v28, &v8) != 0) {
-            goto body4;
+        while ((scnVlCopyValue(&v8, &lightMgr->res_6C), scnVlWordsNe(&v28, &v8)) != 0) {
+            scnVlDispatchNode(lightMgr, env,
+                          (CScnVirtualLightNode*)scnVlCopyWord((int*)&vc, (int*)&v28));
+            scnVlAdvance(&v28);
         }
         resetLightSlotIndex(env);
     }
@@ -1121,62 +1087,42 @@ void scnVlResetMgr(CScnVirtualLight* lightMgr, int arg) {
     if (arg == 0) {
         // ---- clear walk: res_0C ----
         scnVlLoadValue((CScnVirtualLightData*)&it0, (CScnVirtualLightValueSrc*)&lightMgr->res_0C);
-        goto check0;
-    body0:
-        if (*(u32*)scnVlNodeItem(&it0) != 0) {
-            delete (CVirtualLightDispatch*)(*(void**)scnVlNodeItem(&it0));
-            *(u32*)scnVlNodeItem(&it0) = 0;
-        }
-        scnVlAdvance(&it0);
-    check0:
-        scnVlCopyValue(&e0, &lightMgr->res_0C);
-        if (scnVlWordsNe(&it0, &e0) != 0) {
-            goto body0;
+        while ((scnVlCopyValue(&e0, &lightMgr->res_0C), scnVlWordsNe(&it0, &e0)) != 0) {
+            if (*(u32*)scnVlNodeItem(&it0) != 0) {
+                delete (CVirtualLightDispatch*)(*(void**)scnVlNodeItem(&it0));
+                *(u32*)scnVlNodeItem(&it0) = 0;
+            }
+            scnVlAdvance(&it0);
         }
         scnVlClearThunk(&lightMgr->res_0C);
         // ---- res_2C ----
         scnVlLoadValue((CScnVirtualLightData*)&it1, (CScnVirtualLightValueSrc*)&lightMgr->res_2C);
-        goto check1;
-    body1:
-        if (*(u32*)scnVlNodeItem(&it1) != 0) {
-            delete (CVirtualLightDispatch*)(*(void**)scnVlNodeItem(&it1));
-            *(u32*)scnVlNodeItem(&it1) = 0;
-        }
-        scnVlAdvance(&it1);
-    check1:
-        scnVlCopyValue(&e1, &lightMgr->res_2C);
-        if (scnVlWordsNe(&it1, &e1) != 0) {
-            goto body1;
+        while ((scnVlCopyValue(&e1, &lightMgr->res_2C), scnVlWordsNe(&it1, &e1)) != 0) {
+            if (*(u32*)scnVlNodeItem(&it1) != 0) {
+                delete (CVirtualLightDispatch*)(*(void**)scnVlNodeItem(&it1));
+                *(u32*)scnVlNodeItem(&it1) = 0;
+            }
+            scnVlAdvance(&it1);
         }
         scnVlClearThunk(&lightMgr->res_2C);
         // ---- res_4C ----
         scnVlLoadValue((CScnVirtualLightData*)&it2, (CScnVirtualLightValueSrc*)&lightMgr->res_4C);
-        goto check2;
-    body2:
-        if (*(u32*)scnVlNodeItem(&it2) != 0) {
-            delete (CVirtualLightDispatch*)(*(void**)scnVlNodeItem(&it2));
-            *(u32*)scnVlNodeItem(&it2) = 0;
-        }
-        scnVlAdvance(&it2);
-    check2:
-        scnVlCopyValue(&e2, &lightMgr->res_4C);
-        if (scnVlWordsNe(&it2, &e2) != 0) {
-            goto body2;
+        while ((scnVlCopyValue(&e2, &lightMgr->res_4C), scnVlWordsNe(&it2, &e2)) != 0) {
+            if (*(u32*)scnVlNodeItem(&it2) != 0) {
+                delete (CVirtualLightDispatch*)(*(void**)scnVlNodeItem(&it2));
+                *(u32*)scnVlNodeItem(&it2) = 0;
+            }
+            scnVlAdvance(&it2);
         }
         scnVlClearThunk(&lightMgr->res_4C);
         // ---- res_6C ----
         scnVlLoadValue((CScnVirtualLightData*)&it3, (CScnVirtualLightValueSrc*)&lightMgr->res_6C);
-        goto check3;
-    body3:
-        if (*(u32*)scnVlNodeItem(&it3) != 0) {
-            delete (CVirtualLightDispatch*)(*(void**)scnVlNodeItem(&it3));
-            *(u32*)scnVlNodeItem(&it3) = 0;
-        }
-        scnVlAdvance(&it3);
-    check3:
-        scnVlCopyValue(&e3, &lightMgr->res_6C);
-        if (scnVlWordsNe(&it3, &e3) != 0) {
-            goto body3;
+        while ((scnVlCopyValue(&e3, &lightMgr->res_6C), scnVlWordsNe(&it3, &e3)) != 0) {
+            if (*(u32*)scnVlNodeItem(&it3) != 0) {
+                delete (CVirtualLightDispatch*)(*(void**)scnVlNodeItem(&it3));
+                *(u32*)scnVlNodeItem(&it3) = 0;
+            }
+            scnVlAdvance(&it3);
         }
         scnVlClearThunk(&lightMgr->res_6C);
 

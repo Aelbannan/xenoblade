@@ -41,7 +41,7 @@ public:
 };
 
 // Cross-TU / self-recursive helpers with retail unmangled reloc names.
-void TexMan_ClampBoxes(CScnTexWorkMan* self,
+void TexMan_ClampBoxes(CScnTexWorkMan* work,
                                   nw4r::g3d::ResNode* pNode,
                                   ml::CVec3* pMin, ml::CVec3* pMax);
 nw4r::g3d::ResNode TexMan_NodeFromNode_090C(nw4r::g3d::ResNode* node);
@@ -90,9 +90,9 @@ nw4r::g3d::ResNode TexMan_NodeFromMdl_09A8(nw4r::g3d::ResNode* node) {
 
 // Initialize the position/scale defaults and clamp them against the model's
 // node boxes.
-extern "C" int TexMan_GetDefaultXf_0A44(CScnTexWorkMan* self, ml::CVec3* pos,
+extern "C" int TexMan_GetDefaultXf_0A44(CScnTexWorkMan* texWork, ml::CVec3* pos,
                              ml::CVec3* scale) {
-    nw4r::g3d::ResMdl mdl = nw4r::g3d::ResMdl(self->mResMdl1);
+    nw4r::g3d::ResMdl mdl = nw4r::g3d::ResMdl(texWork->mResMdl1);
     if (mdl.GetResNode(0).IsValid() == false) {
         return 0;
     }
@@ -102,14 +102,14 @@ extern "C" int TexMan_GetDefaultXf_0A44(CScnTexWorkMan* self, ml::CVec3* pos,
     scale->x = (-1000000.0f);
     scale->y = (-1000000.0f);
     scale->z = (-1000000.0f);
-    CScnTexWorkMan* work = self->field_0x147c;
+    CScnTexWorkMan* work = texWork->field_0x147c;
     nw4r::g3d::ResNode node = mdl.GetResNode(0);
     TexMan_ClampBoxes(work, &node, pos, scale);
     return 1;
 }
 
 // Reserve texture-work memory from the pool and build a texture-work object.
-extern "C" void* TexMan_AllocBuffer_0208(void* p, u16 w, u16 h, u32 fmt) {
+extern "C" u8* TexMan_AllocBuffer_0208(CScnTexWorkMan* work, u16 w, u16 h, u32 fmt) {
     if (lbl_eu_806658FC != 0) {
         return 0;
     }
@@ -135,18 +135,18 @@ extern "C" void* TexMan_AllocBuffer_0208(void* p, u16 w, u16 h, u32 fmt) {
 }
 
 // name-guess: the node's world matrix (entry table indexed by the node's mtxID).
-static inline ml::CMat34& NodeWorldMtx(CScnTexWorkMan* self, const nw4r::g3d::ResNode& node) {
-    return self->mEntries[node.GetMtxID()];
+static inline ml::CMat34& NodeWorldMtx(CScnTexWorkMan* work, const nw4r::g3d::ResNode& node) {
+    return work->mEntries[node.GetMtxID()];
 }
 
 // Walk the node tree from pNode, growing the [pMin, pMax] box by the world
 // translation of every node that has a parent (and of that parent).
-void TexMan_ClampBoxes(CScnTexWorkMan* self, nw4r::g3d::ResNode* pNode,
+void TexMan_ClampBoxes(CScnTexWorkMan* work, nw4r::g3d::ResNode* pNode,
                                   ml::CVec3* pMin, ml::CVec3* pMax) {
     if (pNode->IsValid() && pNode->GetParentNode().IsValid()) {
         nw4r::g3d::ResNode parent = pNode->GetParentNode();
-        ml::CMat34& parentMtx = NodeWorldMtx(self, parent);
-        ml::CMat34& nodeMtx = NodeWorldMtx(self, *pNode);
+        ml::CMat34& parentMtx = NodeWorldMtx(work, parent);
+        ml::CMat34& nodeMtx = NodeWorldMtx(work, *pNode);
         if (pMin->x > parentMtx.getTranslation().x) pMin->x = parentMtx.getTranslation().x;
         if (pMin->y > parentMtx.getTranslation().y) pMin->y = parentMtx.getTranslation().y;
         if (pMin->z > parentMtx.getTranslation().z) pMin->z = parentMtx.getTranslation().z;
@@ -162,25 +162,25 @@ void TexMan_ClampBoxes(CScnTexWorkMan* self, nw4r::g3d::ResNode* pNode,
     }
     if (pNode->IsValid()) {
         nw4r::g3d::ResNode sib = TexMan_NodeFromNode_090C(pNode);
-        TexMan_ClampBoxes(self, &sib, pMin, pMax);
+        TexMan_ClampBoxes(work, &sib, pMin, pMax);
         nw4r::g3d::ResNode child = TexMan_NodeFromMdl_09A8(pNode);
-        TexMan_ClampBoxes(self, &child, pMin, pMax);
+        TexMan_ClampBoxes(work, &child, pMin, pMax);
     }
 }
 
 // ---- scaffold stubs (unmatched functions, kept as-is) ----
 
-// Release path: while the busy counter is clear, if the arg matches the last
-// allocated work object, publish its +0x28 word into the allocation cursor;
-// then delete the arg when non-null (retail tail-calls ~ExtendedTexObj). The
-// arg is the SECOND parameter (retail compares r4; r3 self is unused).
-extern "C" void TexMan_ReleaseArg_02D8(void* self, void* arg) {
+// Release path: while the busy counter is clear, if the object matches the
+// last allocated work object, publish its +0x28 word into the allocation
+// cursor; then delete the object when non-null (retail tail-calls
+// ~ExtendedTexObj). Object is the second parameter (r4; r3 work unused).
+extern "C" void TexMan_ReleaseArg_02D8(CScnTexWorkMan* work, ExtendedTexObj* obj) {
     if (lbl_eu_806658FC != 0) return;
-    if (sTexWorkLastObject == (u32)arg) {
-        sTexWorkAllocCursor = ((ExtendedTexObj*)arg)->mField28;
+    if (sTexWorkLastObject == (u32)obj) {
+        sTexWorkAllocCursor = obj->mField28;
     }
-    if (arg != 0) {
-        delete (ExtendedTexObj*)arg;
+    if (obj != 0) {
+        delete obj;
     }
 }
 
@@ -232,8 +232,8 @@ extern "C" int TexMan_ApplyCamPersp_034C(CScnTexWorkMan* scene, CDrawGX* gx, CVi
     return 1;
 }
 
-extern "C" nw4r::g3d::ResNode TexMan_FindNode_0AF4(void* self, const char* name) {
-    nw4r::g3d::ResMdl mdl = nw4r::g3d::ResMdl(((CScnTexWorkMan*)self)->mResMdl1);
+extern "C" nw4r::g3d::ResNode TexMan_FindNode_0AF4(CScnTexWorkMan* work, const char* name) {
+    nw4r::g3d::ResMdl mdl = nw4r::g3d::ResMdl(work->mResMdl1);
     return mdl.GetResNode(name);
 }
 

@@ -263,7 +263,7 @@ extern "C" {
     void evtClearMoviePause();
     float evtCalcStreamVolume();
     int evtIsMoviePaused();
-    void evtSetAutoSleepFlag(CEventMgr* self, u32 arg);
+    void evtSetAutoSleepFlag(CEventMgr* mgr, u32 arg);
     // Value-returning tail call through the CRI movie controller: CLibCri.hpp
     // declares isMovieGlobalPaused as void, but retail evtIsMoviePaused performs a
     // value tail call through it, so import the mangled symbol with an
@@ -271,7 +271,7 @@ extern "C" {
     u32 isMovieGlobalPaused__7CLibCriFv(CLibCri* self);
     void evtStopMoviePlayback();
     void evtUpdateBusyDimming(cf::CTaskREvent* self, int arg);
-    void evtSyncBusyDimming(cf::CTaskREvent* self, int arg);
+    void evtSyncBusyDimming(cf::CTaskREvent* task, int arg);
     void evtFillCharEntry(u32 index);
     // CRI movie-player setup: retail evtStartMoviePlayback passes 4 extra words even
     // though the retail symbol is Fv; declared here with the caller's shape.
@@ -290,16 +290,16 @@ extern "C" {
     // linkage and emit the retail unmangled symbol names).
     int evtIsActiveSeq();
     void evtUpdateSequenceKick();
-    void evtFillCharRange(cf::CTaskREvent* self, int type, int upper, int lower);
+    void evtFillCharRange(cf::CTaskREvent* task, int type, int upper, int lower);
     cf::CTaskREvent* evtCreateTaskRegister(CProcess* pParent, CScnNw4r* pScene, CView* pView);
     int evtLookupEntryWord(const char* key, int slot);
-    void evtThrottleTaskUpdates(cf::CTaskREvent* self);
+    void evtThrottleTaskUpdates(cf::CTaskREvent* task);
     int evtBeginShuffledSeq();
     // Targets defined in this TU: evtStartSeqFromPath (event-file load kick) and
     // evtOnFileEvent (async OnFileEvent handler) emit the retail unmangled
     // symbols through these C-linkage declarations.
     int evtStartSeqFromPath(const char* path, int arg1, int arg2);
-    int evtOnFileEvent(cf::CTaskREvent* self, CTaskREventFileEvent* ev);
+    int evtOnFileEvent(cf::CTaskREvent* task, CTaskREventFileEvent* ev);
     // Imports for evtUpdateSequenceKick
 
 

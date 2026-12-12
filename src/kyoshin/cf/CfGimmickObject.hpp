@@ -230,16 +230,16 @@ int GimObjScanIdTable(cf::CfGimmickObject* self, u16* table);
 void GimObjUpdateStep(cf::CfGimmickObject* self);
 int GimObjUpdateStepCountdowns(cf::CfGimmickObject* self);
 void GimObjCleanupStepMachine(cf::CfGimmickObject* self);
-void GimObjRefreshLodTasks(cf::CfGimmickObject* self, int mode);
+void GimObjRefreshLodTasks(cf::CfGimmickObject* gimObj, int mode);
 void GimObjDispatchStateRefresh(cf::CfGimmickObject* self, u8 arg);
-void GimObjActivateStepRange(cf::CfGimmickObject* self, int a, int b);
+void GimObjActivateStepRange(cf::CfGimmickObject* gimObj, int a, int b);
 // Sound-stop helper (CfSoundMan_ApplySlotStop) is declared in CfGimmick.hpp.
 void GimObjApplyLodFrame(cf::CfGimmickObject* self, u8 lod,
                    const CfGimmickLodFrame* frame);
 // Same-TU matched functions (raw retail names).
-int GimObjTickStepCountdown(cf::CfGimmickObject* self);
-int GimObjProbePartySlots(cf::CfGimmickObject* self);
-void GimObjRefreshLodTimer(cf::CfGimmickObject* self, u8 lod, int mode);
+int GimObjTickStepCountdown(cf::CfGimmickObject* gimObj);
+int GimObjProbePartySlots(cf::CfGimmickObject* gimObj);
+void GimObjRefreshLodTimer(cf::CfGimmickObject* gimObj, u8 lod, int mode);
 // Cross-TU imports (retail names - C linkage keeps the raw names unmangled;
 // MWCC would otherwise append __F<argtypes> to global functions).
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
@@ -322,5 +322,5 @@ struct CfGimmickListNodeRoot {
 };
 
 // Free functions defined in this TU (real C++ linkage, retail-mangled names).
-void GimObjSetBusyBit(void* self);
-void GimObjRebuildColliders(cf::CfGimmickObject* self);
+void GimObjSetBusyBit(void* gimObj);
+void GimObjRebuildColliders(cf::CfGimmickObject* gimObj);

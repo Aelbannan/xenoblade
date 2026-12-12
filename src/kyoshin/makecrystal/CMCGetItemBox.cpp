@@ -371,99 +371,99 @@ CMCGetItemBox::~CMCGetItemBox() {}
 // Load the four item-box resource files into the file-handle members, init
 // the item-box info (0xF4) and dispatch the sys-win initialiser (vtable+0x88).
 // -O4,s keeps the retail stmw r30 frame.
-void loadMCGetItemBoxFiles(CMCGetItemBox* self) {
-    self->fileHandle1 = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
-                                              "menu/jp/McGetItemBox.arc", (IWorkEvent*)self, 0, 0);
-    self->fileHandle2 = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
-                                              "menu/jp/tpl/ItemIcon.arc", (IWorkEvent*)self, 0, 0);
-    self->fileHandle3 = CDeviceFile::readCommonArchiveFile((mtl::ALLOC_HANDLE)KyoshinHeap_GetField44(),
-                                                          "common/jp/bdat_menu_item.bin", (IWorkEvent*)self, 0, 0);
-    self->fileHandle4 = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
-                                              "common/jp/bdat_menu_mes.bin", (IWorkEvent*)self, 0, 0);
-    self->itemBox.LoadFiles();
-    self->sysWin_B8.loadSystemArc();
+void loadMCGetItemBoxFiles(CMCGetItemBox* box) {
+    box->fileHandle1 = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
+                                              "menu/jp/McGetItemBox.arc", (IWorkEvent*)box, 0, 0);
+    box->fileHandle2 = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
+                                              "menu/jp/tpl/ItemIcon.arc", (IWorkEvent*)box, 0, 0);
+    box->fileHandle3 = CDeviceFile::readCommonArchiveFile((mtl::ALLOC_HANDLE)KyoshinHeap_GetField44(),
+                                                          "common/jp/bdat_menu_item.bin", (IWorkEvent*)box, 0, 0);
+    box->fileHandle4 = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
+                                              "common/jp/bdat_menu_mes.bin", (IWorkEvent*)box, 0, 0);
+    box->itemBox.LoadFiles();
+    box->sysWin_B8.loadSystemArc();
 }
 
 // Per-frame update: dispatch the layout-animation state machine (states 1/2/4/5),
 // then refresh the cursor widgets, the item-box info and the sys-win window.
-void updateMCGetItemBox(CMCGetItemBox* self) {
-    if (self->field_4C == 0) return;
-    if (self->field_4D == 0) return;
-    switch (self->field_4D) {
-        case 1: openMCGetItemBoxPhase1(self); break;
-        case 2: openMCGetItemBoxPhase2(self); break;
-        case 4: closeMCGetItemBoxPhase1(self); break;
-        case 5: closeMCGetItemBoxPhase2(self);
+void updateMCGetItemBox(CMCGetItemBox* box) {
+    if (box->field_4C == 0) return;
+    if (box->field_4D == 0) return;
+    switch (box->field_4D) {
+        case 1: openMCGetItemBoxPhase1(box); break;
+        case 2: openMCGetItemBoxPhase2(box); break;
+        case 4: closeMCGetItemBoxPhase1(box); break;
+        case 5: closeMCGetItemBoxPhase2(box);
     }
-    self->layout40->Animate(0);
-    self->subObj_58.Update();
-    self->subObj_70.Update();
-    self->subObj_88.Update();
-    self->subObj_A0.Update();
-    self->itemBox.UpdateAnims();
-    self->sysWin_B8.dispatchPhase();
+    box->layout40->Animate(0);
+    box->subObj_58.Update();
+    box->subObj_70.Update();
+    box->subObj_88.Update();
+    box->subObj_A0.Update();
+    box->itemBox.UpdateAnims();
+    box->sysWin_B8.dispatchPhase();
 }
 
 // Draw the item box: item-box info, layout, the (limit-dependent) cursor
 // widgets and the sys-win window.
 // -O4,s keeps the retail stmw r30 frame.
-void drawMCGetItemBox(CMCGetItemBox* self, nw4r::lyt::DrawInfo* di) {
-    if (self->field_4C == 0) return;
-    if (self->field_4D == 0) return;
-    self->itemBox.DrawLayout(di);
-    drawLayout(self->layout40, di, 0, 1);
-    u8 active = self->sub_314.limit ? self->sub_314.limit : 1;
-    if (active > 1) self->subObj_70.DrawLayout(di);
-    self->subObj_58.DrawLayout(di);
-    self->subObj_88.DrawLayout(di);
-    self->subObj_A0.DrawLayout(di);
-    self->sysWin_B8.drawLayout(di);
+void drawMCGetItemBox(CMCGetItemBox* box, nw4r::lyt::DrawInfo* di) {
+    if (box->field_4C == 0) return;
+    if (box->field_4D == 0) return;
+    box->itemBox.DrawLayout(di);
+    drawLayout(box->layout40, di, 0, 1);
+    u8 active = box->sub_314.limit ? box->sub_314.limit : 1;
+    if (active > 1) box->subObj_70.DrawLayout(di);
+    box->subObj_58.DrawLayout(di);
+    box->subObj_88.DrawLayout(di);
+    box->subObj_A0.DrawLayout(di);
+    box->sysWin_B8.drawLayout(di);
 }
 
 // Clean up every resource owned by the item-box widget.
 // -O4,s keeps the retail stmw r30 frame.
 #pragma push
-void teardownMCGetItemBox(CMCGetItemBox* self) {
+void teardownMCGetItemBox(CMCGetItemBox* box) {
     CBdat::getEntry(2);
     CBdat::getEntry(5);
-    closeFileHandle(&self->fileHandle1);
-    closeFileHandle(&self->fileHandle2);
-    closeFileHandle(&self->fileHandle3);
-    closeFileHandle(&self->fileHandle4);
-    self->field_4C = 0;
-    if (self->memManagerPtr != 0) {
-        mtl::MemManager::deallocate(self->memManagerPtr);
-        self->memManagerPtr = 0;
+    closeFileHandle(&box->fileHandle1);
+    closeFileHandle(&box->fileHandle2);
+    closeFileHandle(&box->fileHandle3);
+    closeFileHandle(&box->fileHandle4);
+    box->field_4C = 0;
+    if (box->memManagerPtr != 0) {
+        mtl::MemManager::deallocate(box->memManagerPtr);
+        box->memManagerPtr = 0;
     }
-    if (self->layout40 != 0) {
-        delete self->layout40;
-        self->layout40 = 0;
+    if (box->layout40 != 0) {
+        delete box->layout40;
+        box->layout40 = 0;
     }
-    releaseArcResourceAccessor((nw4r::lyt::ArcResourceAccessor*)self->arcAcc1);
-    releaseArcResourceAccessor((nw4r::lyt::ArcResourceAccessor*)self->arcAcc2);
-    void* o = self->objAt50;
-    self->arcAcc1 = 0;
-    self->arcAcc2 = 0;
+    releaseArcResourceAccessor((nw4r::lyt::ArcResourceAccessor*)box->arcAcc1);
+    releaseArcResourceAccessor((nw4r::lyt::ArcResourceAccessor*)box->arcAcc2);
+    u8* o = box->objAt50;
+    box->arcAcc1 = 0;
+    box->arcAcc2 = 0;
     if (o != 0) {
         delete (CTagProcessor*)o;
-        self->objAt50 = 0;
+        box->objAt50 = 0;
     }
-    self->memRegion1.deleteRegion();
-    self->memRegion2.deleteRegion();
-    self->subObj_58.cleanup();
-    self->subObj_70.cleanup();
-    self->subObj_88.cleanup();
-    self->subObj_A0.cleanup();
-    self->itemBox.UnloadFiles();
-    self->sysWin_B8.termLayout();
+    box->memRegion1.deleteRegion();
+    box->memRegion2.deleteRegion();
+    box->subObj_58.cleanup();
+    box->subObj_70.cleanup();
+    box->subObj_88.cleanup();
+    box->subObj_A0.cleanup();
+    box->itemBox.UnloadFiles();
+    box->sysWin_B8.termLayout();
 }
 
 // Return 0 unless the item box is active and the sys-win is ready.
 // Retail layout: first return-0 inline after the state check (bne over it),
 // then the ready!=0 path returns field_54 inline with the final return-0 at the tail.
-int isMCGetItemBoxActive(CMCGetItemBox* self) {
-    if (self->itemBox.GetState() == 0) return 0;
-    if (self->sysWin_B8.isReady() != 0) return self->field_54;
+int isMCGetItemBoxActive(CMCGetItemBox* box) {
+    if (box->itemBox.GetState() == 0) return 0;
+    if (box->sysWin_B8.isReady() != 0) return box->field_54;
     return 0;
 }
 
@@ -474,39 +474,39 @@ int CMCGetItemBox::isMCGetItemBoxGridMode() { return mField303; }
 // Open the item box from an external caller: guard on the current state, reset
 // the item-box info and refresh both the layout text and the cursor widgets.
 // -O4,s keeps the retail stmw r28 frame.
-extern "C" void openMCGetItemBox(CMCGetItemBox* self, u16 arg, void* unk, u8 byte) {
-    if (self->field_4D != 0) return;
-    self->field_4D = 1;
-    self->mField55 = 0;
-    self->field_300 = 0;
+extern "C" void openMCGetItemBox(CMCGetItemBox* box, u16 arg, void* entries, u8 byte) {
+    if (box->field_4D != 0) return;
+    box->field_4D = 1;
+    box->mField55 = 0;
+    box->field_300 = 0;
     // Signed lvalue keeps the constant negative (li r0,-1, not li r0,255).
-    (s8&)self->field_301 = -1;
-    self->itemBox.Open();
-    initMCGetItemBoxList(self, arg, unk, byte);
-    self->itemBox.HidePanes(arg);
+    (s8&)box->field_301 = -1;
+    box->itemBox.Open();
+    initMCGetItemBoxList(box, arg, entries, byte);
+    box->itemBox.HidePanes(arg);
     // Declared in this order so MWCC colors the callee-saved regs like retail
     // (entry->r31, idx->r30, sub->r29).
     CMCItemBoxEntry* entry;
     u8 idx;
     CMCItemBoxSub* sub;
-    idx = (u8)(self->field_301 * 10 + self->field_300);
-    sub = &self->sub_314;
+    idx = (u8)(box->field_301 * 10 + box->field_300);
+    sub = &box->sub_314;
     entry = getMCItemSubEntry(sub, idx);
     u16 iconId = getMCItemSubItemId(sub, idx);
-    self->itemBox.SetItem(iconId, (void*)entry, 1);
-    self->itemBox.SetNamedText(1, getMCItemSubName(sub, idx));
+    box->itemBox.SetItem(iconId, (void*)entry, 1);
+    box->itemBox.SetNamedText(1, getMCItemSubName(sub, idx));
 }
 
 // When the item-box widget is done (state 3), advance to state 4, detach the
 // helper widgets and advance the item-box state machine.
-void confirmMCGetItemBox(CMCGetItemBox* self) {
-    if (self->field_4D != 3) return;
-    self->field_4D = 4;
-    self->mField55 = 0;
-    self->subObj_58.SetVisible(0);
-    self->subObj_70.SetVisible(0);
-    self->subObj_88.SetVisible(0);
-    self->itemBox.Close();
+void confirmMCGetItemBox(CMCGetItemBox* box) {
+    if (box->field_4D != 3) return;
+    box->field_4D = 4;
+    box->mField55 = 0;
+    box->subObj_58.SetVisible(0);
+    box->subObj_70.SetVisible(0);
+    box->subObj_88.SetVisible(0);
+    box->itemBox.Close();
     playUISound(0x6);
 }
 
@@ -514,30 +514,30 @@ void confirmMCGetItemBox(CMCGetItemBox* self) {
 // non-empty slot; page mode decrements the sort column and refreshes the
 // widgets. Both paths end with the UI click sound.
 // -O4,s keeps the retail stmw r29 frame.
-extern "C" void moveMCGetItemBoxLeft(CMCGetItemBox* self) {
-    if (self->sysWin_B8.isOpened() != 0) return;
-    if (self->mField303 != 0) {
-        u16* arr = self->itemBox.mPage.mItemIds;
-        s8 idx = (s8)(self->field_305 - 1);
-        while (idx != (s8)self->field_305) {
+extern "C" void moveMCGetItemBoxLeft(CMCGetItemBox* box) {
+    if (box->sysWin_B8.isOpened() != 0) return;
+    if (box->mField303 != 0) {
+        u16* arr = box->itemBox.mPage.mItemIds;
+        s8 idx = (s8)(box->field_305 - 1);
+        while (idx != (s8)box->field_305) {
             if (idx < 0) idx = 3;
             if (ArrayGet12(arr,
-                           (u8)((s8)self->field_304 * 4 + idx)) != 0) {
-                self->field_305 = (u8)idx;
+                           (u8)((s8)box->field_304 * 4 + idx)) != 0) {
+                box->field_305 = (u8)idx;
                 break;
             }
             idx--;
         }
         nw4r::math::VEC3 tmp;
         CopyTabSlotVec(&tmp, arr,
-                      (u8)((s8)self->field_304 * 4 + self->field_305));
-        self->subObj_A0.setRootPaneTranslate(&tmp);
+                      (u8)((s8)box->field_304 * 4 + box->field_305));
+        box->subObj_A0.setRootPaneTranslate(&tmp);
     } else {
-        u8 v = (u8)(self->field_301 - 1);
-        self->field_301 = v;
-        if ((s8)v < -1) self->field_301 = 2;
-        moveMCGetItemBoxCursor(self);
-        refreshMCGetItemBoxTexts(self);
+        u8 v = (u8)(box->field_301 - 1);
+        box->field_301 = v;
+        if ((s8)v < -1) box->field_301 = 2;
+        moveMCGetItemBoxCursor(box);
+        refreshMCGetItemBoxTexts(box);
     }
     playUISound(0x1);
 }
@@ -545,108 +545,108 @@ extern "C" void moveMCGetItemBoxLeft(CMCGetItemBox* self) {
 // Advance the cursor to the next non-empty slot.
 // Cursor branch is the fall-through (retail beq jumps to the sort branch).
 // -O4,s keeps the retail stmw r29 frame.
-void moveMCGetItemBoxRight(CMCGetItemBox* self) {
-    if (self->sysWin_B8.isOpened() != 0) return;
-    if (self->mField303 != 0) {
-        u16* arr = self->itemBox.mPage.mItemIds;
-        s8 idx = (s8)(self->field_305 + 1);
-        while (idx != (s8)self->field_305) {
+void moveMCGetItemBoxRight(CMCGetItemBox* box) {
+    if (box->sysWin_B8.isOpened() != 0) return;
+    if (box->mField303 != 0) {
+        u16* arr = box->itemBox.mPage.mItemIds;
+        s8 idx = (s8)(box->field_305 + 1);
+        while (idx != (s8)box->field_305) {
             if (idx >= 4) idx = 0;
             if (ArrayGet12(arr,
-                           (u8)((s8)self->field_304 * 4 + idx)) != 0) {
-                self->field_305 = (u8)idx;
+                           (u8)((s8)box->field_304 * 4 + idx)) != 0) {
+                box->field_305 = (u8)idx;
                 break;
             }
             idx++;
         }
         nw4r::math::VEC3 tmp;
         CopyTabSlotVec(&tmp, arr,
-                      (u8)((s8)self->field_304 * 4 + self->field_305));
-        self->subObj_A0.setRootPaneTranslate(&tmp);
+                      (u8)((s8)box->field_304 * 4 + box->field_305));
+        box->subObj_A0.setRootPaneTranslate(&tmp);
     } else {
-        u8 v = self->field_301 + 1;
-        self->field_301 = v;
+        u8 v = box->field_301 + 1;
+        box->field_301 = v;
         // Signed lvalue keeps the constant negative: MWCC emits li r0,-1
         // (a plain u8 store folds it to li r0,255).
-        if ((s8)v >= 3) (s8&)self->field_301 = -1;
-        moveMCGetItemBoxCursor(self);
-        refreshMCGetItemBoxTexts(self);
+        if ((s8)v >= 3) (s8&)box->field_301 = -1;
+        moveMCGetItemBoxCursor(box);
+        refreshMCGetItemBoxTexts(box);
     }
     playUISound(0x1);
 }
 
 // -O4,s keeps the retail stmw r29 frame.
-void moveMCGetItemBoxUp(CMCGetItemBox* self) {
-    if (self->sysWin_B8.isOpened() != 0) return;
-    if (self->mField303 != 0) {
-        u16* arr = self->itemBox.mPage.mItemIds;
-        s8 idx = (s8)(self->field_304 - 1);
-        while (idx != (s8)self->field_304) {
+void moveMCGetItemBoxUp(CMCGetItemBox* box) {
+    if (box->sysWin_B8.isOpened() != 0) return;
+    if (box->mField303 != 0) {
+        u16* arr = box->itemBox.mPage.mItemIds;
+        s8 idx = (s8)(box->field_304 - 1);
+        while (idx != (s8)box->field_304) {
             if (idx < 0) idx = 2;
             if (ArrayGet12(arr,
-                           (u8)((s8)idx * 4 + self->field_305)) != 0) {
-                self->field_304 = (u8)idx;
+                           (u8)((s8)idx * 4 + box->field_305)) != 0) {
+                box->field_304 = (u8)idx;
                 break;
             }
             idx--;
         }
         nw4r::math::VEC3 tmp;
         CopyTabSlotVec(&tmp, arr,
-                      (u8)((s8)self->field_304 * 4 + self->field_305));
-        self->subObj_A0.setRootPaneTranslate(&tmp);
+                      (u8)((s8)box->field_304 * 4 + box->field_305));
+        box->subObj_A0.setRootPaneTranslate(&tmp);
     } else {
         // Retail reuses the loaded field_300 for the decrement (subi r3-based).
-        u8 s = self->field_300;
+        u8 s = box->field_300;
         if ((s8)s == 0) {
-            self->field_300 = 9;
-            self->field_301 = 0;
-            prevMCGetItemBoxPage(self);
-            moveMCGetItemBoxCursor(self);
+            box->field_300 = 9;
+            box->field_301 = 0;
+            prevMCGetItemBoxPage(box);
+            moveMCGetItemBoxCursor(box);
         } else {
             u8 n = (u8)(s - 1);
-            self->field_300 = n;
-            if ((s8)n < 0) self->field_300 = 9;
-            moveMCGetItemBoxCursor(self);
-            refreshMCGetItemBoxTexts(self);
+            box->field_300 = n;
+            if ((s8)n < 0) box->field_300 = 9;
+            moveMCGetItemBoxCursor(box);
+            refreshMCGetItemBoxTexts(box);
         }
     }
     playUISound(0x1);
 }
 
 #pragma push
-void moveMCGetItemBoxDown(CMCGetItemBox* self) {
-    if (self->sysWin_B8.isOpened() != 0) return;
-    if (self->mField303 != 0) {
-        u16* arr = self->itemBox.mPage.mItemIds;
+void moveMCGetItemBoxDown(CMCGetItemBox* box) {
+    if (box->sysWin_B8.isOpened() != 0) return;
+    if (box->mField303 != 0) {
+        u16* arr = box->itemBox.mPage.mItemIds;
         // idx walks the rows; the loop condition reloads field_304 every pass.
-        s8 idx = (s8)(self->field_304 + 1);
-        while (idx != (s8)self->field_304) {
+        s8 idx = (s8)(box->field_304 + 1);
+        while (idx != (s8)box->field_304) {
             if (idx >= 3) idx = 0;
             if (ArrayGet12(arr,
-                           (u8)((s8)idx * 4 + self->field_305)) != 0) {
-                self->field_304 = (u8)idx;
+                           (u8)((s8)idx * 4 + box->field_305)) != 0) {
+                box->field_304 = (u8)idx;
                 break;
             }
             idx++;
         }
         nw4r::math::VEC3 tmp;
         CopyTabSlotVec(&tmp, arr,
-                      (u8)((s8)self->field_304 * 4 + self->field_305));
-        self->subObj_A0.setRootPaneTranslate(&tmp);
+                      (u8)((s8)box->field_304 * 4 + box->field_305));
+        box->subObj_A0.setRootPaneTranslate(&tmp);
     } else {
         // Retail reuses the loaded field_300 for the decrement (subi r3-based).
-        u8 s = self->field_300;
+        u8 s = box->field_300;
         if ((s8)s == 9) {
-            self->field_300 = 0;
-            self->field_301 = 0;
-            nextMCGetItemBoxPage(self);
-            moveMCGetItemBoxCursor(self);
+            box->field_300 = 0;
+            box->field_301 = 0;
+            nextMCGetItemBoxPage(box);
+            moveMCGetItemBoxCursor(box);
         } else {
             u8 n = s + 1;
-            self->field_300 = n;
-            if ((s8)n >= 10) self->field_300 = 0;
-            moveMCGetItemBoxCursor(self);
-            refreshMCGetItemBoxTexts(self);
+            box->field_300 = n;
+            if ((s8)n >= 10) box->field_300 = 0;
+            moveMCGetItemBoxCursor(box);
+            refreshMCGetItemBoxTexts(box);
         }
     }
     playUISound(0x1);
@@ -655,11 +655,11 @@ void moveMCGetItemBoxDown(CMCGetItemBox* self) {
 // Increment the sub counter, refresh helper widgets, and play a sound when the
 // item-box limit is anything other than 1.
 // -O4,s keeps the retail stmw r30 frame.
-void nextMCGetItemBoxPage(CMCGetItemBox* self) {
-    CMCItemBoxSub* x = &self->sub_314;
+void nextMCGetItemBoxPage(CMCGetItemBox* box) {
+    CMCItemBoxSub* x = &box->sub_314;
     nextMCItemSubPage(x);
-    refreshMCGetItemBoxSlots(self);
-    refreshMCGetItemBoxTexts(self);
+    refreshMCGetItemBoxSlots(box);
+    refreshMCGetItemBoxTexts(box);
     // Retail: li r0,1 default, conditionally overwritten with the limit (branchy
     // select); splitting the select across blocks makes MWCC forget the byte
     // load was zero-extended, keeping the redundant clrlwi/cmpli pair.
@@ -671,11 +671,11 @@ void nextMCGetItemBoxPage(CMCGetItemBox* self) {
 
 // Decrement the sub counter, refresh helper widgets, and play a sound when the
 // item-box limit is anything other than 1.
-void prevMCGetItemBoxPage(CMCGetItemBox* self) {
-    CMCItemBoxSub* x = &self->sub_314;
+void prevMCGetItemBoxPage(CMCGetItemBox* box) {
+    CMCItemBoxSub* x = &box->sub_314;
     prevMCItemSubPage(x);
-    refreshMCGetItemBoxSlots(self);
-    refreshMCGetItemBoxTexts(self);
+    refreshMCGetItemBoxSlots(box);
+    refreshMCGetItemBoxTexts(box);
     // Retail: li r0,1 default, conditionally overwritten with the limit (branchy
     // select); the u8-local select makes MWCC forget the byte load was
     // zero-extended, keeping the redundant clrlwi/cmpli pair at the join.
@@ -685,40 +685,40 @@ void prevMCGetItemBoxPage(CMCGetItemBox* self) {
 
 // Toggle the item-box help window: close it when active, otherwise detach the
 // helper widgets when the layout flag is set.
-void toggleMCGetItemBoxSysWin(CMCGetItemBox* self) {
-    if (self->sysWin_B8.isOpened() != 0) {
-        if (self->sysWin_B8.isActive() != 0) {
-            self->sysWin_B8.advancePhase3();
-            self->subObj_A0.SetVisible(1);
+void toggleMCGetItemBoxSysWin(CMCGetItemBox* box) {
+    if (box->sysWin_B8.isOpened() != 0) {
+        if (box->sysWin_B8.isActive() != 0) {
+            box->sysWin_B8.advancePhase3();
+            box->subObj_A0.SetVisible(1);
         }
     } else {
-        if (self->mField303 != 0) {
-            self->mField303 = 0;
-            self->subObj_58.SetVisible(1);
-            self->subObj_A0.SetVisible(0);
+        if (box->mField303 != 0) {
+            box->mField303 = 0;
+            box->subObj_58.SetVisible(1);
+            box->subObj_A0.SetVisible(0);
             playUISound(0x6);
         }
     }
 }
 
 // When the sys-win is both present and active, close it and reset the A0 widget.
-void openMCGetItemBoxSysWin(CMCGetItemBox* self) {
-    if (self->sysWin_B8.isOpened() == 0) return;
-    if (self->sysWin_B8.isActive() == 0) return;
-    self->sysWin_B8.advancePhase3();
-    self->subObj_A0.SetVisible(1);
+void openMCGetItemBoxSysWin(CMCGetItemBox* box) {
+    if (box->sysWin_B8.isOpened() == 0) return;
+    if (box->sysWin_B8.isActive() == 0) return;
+    box->sysWin_B8.advancePhase3();
+    box->subObj_A0.SetVisible(1);
 }
 
 // Unless the widget is busy and the sort field is -1, report the selected
 // item-box entry's place relative to its full range: 2 when the cursor index
 // is inside the entry count, 1 otherwise.
 // -O4,s: -O4,s lowers the >= into the retail subfc carry chain.
-u32 getMCGetItemBoxPageState(CMCGetItemBox* self) {
-    if (self->field_4D == 0) return 0;
-    if ((s8)self->field_301 == -1) {
+u32 getMCGetItemBoxPageState(CMCGetItemBox* box) {
+    if (box->field_4D == 0) return 0;
+    if ((s8)box->field_301 == -1) {
         // Retail lowers the place calc to a subfc/carry/subf chain.
-        u32 v = (u16)CItemBlock_countEmpty(self->sub_314.pad_102);
-        u32 count = self->sub_314.count;
+        u32 v = (u16)CItemBlock_countEmpty(box->sub_314.pad_102);
+        u32 count = box->sub_314.count;
         if (v >= count) return 1;
         return 2;
     }
@@ -726,8 +726,8 @@ u32 getMCGetItemBoxPageState(CMCGetItemBox* self) {
 }
 
 // Visit every item-box entry and hand it to the C-linkage cleanup helper.
-void cacheMCGetItemBoxEntries(CMCGetItemBox* self) {
-    CMCItemBoxSub* x = &self->sub_314;
+void cacheMCGetItemBoxEntries(CMCGetItemBox* box) {
+    CMCItemBoxSub* x = &box->sub_314;
     for (u32 i = 0; (u32)(u16)i < x->count; i++) {
         CItemData_lookupOrAlloc(getMCItemSubEntry(x, (u16)i), 0);
     }
@@ -746,23 +746,23 @@ CMCItemBoxEntry* getMCItemSubEntry(CMCItemBoxSub* x, u32 index) {
     return 0;
 }
 
-extern "C" void forwardMCSubObj88(void* self, u8 visible) {
-    ((CMCGetItemBox*)self)->subObj_88.SetVisible(visible);
+extern "C" void forwardMCSubObj88(CMCGetItemBox* box, u8 visible) {
+    box->subObj_88.SetVisible(visible);
 }
 
 // Advance the cursor / tab selection in the item box.
 // -O4,s keeps the retail _savegpr_29/_restgpr_29 call-form prologue (three
-// callee-saved regs live across calls: self, cursor-table base, index).
-extern "C" void advanceMCGetItemBox(CMCGetItemBox* self) {
-    if (self->mField303 != 0) {
-        if (self->sysWin_B8.isOpened() != 0) {
-            if (self->sysWin_B8.isActive() != 0) {
-                self->sysWin_B8.advancePhase3();
-                self->subObj_A0.SetVisible(1);
+// callee-saved regs live across calls: box, cursor-table base, index).
+extern "C" void advanceMCGetItemBox(CMCGetItemBox* box) {
+    if (box->mField303 != 0) {
+        if (box->sysWin_B8.isOpened() != 0) {
+            if (box->sysWin_B8.isActive() != 0) {
+                box->sysWin_B8.advancePhase3();
+                box->subObj_A0.SetVisible(1);
             }
         } else {
-            CItemBoxPage* arr = &self->itemBox.mPage;
-            u8 combined = (u8)(self->field_305 + (s8)self->field_304 * 4);
+            CItemBoxPage* arr = &box->itemBox.mPage;
+            u8 combined = (u8)(box->field_305 + (s8)box->field_304 * 4);
             u16 r = ArrayGet12(arr->mItemIds, combined);
             if ((u16)r != 0) {
                 u8 v = combined < 0xc ? arr->mBytesA8[combined] : 0;
@@ -773,27 +773,27 @@ extern "C" void advanceMCGetItemBox(CMCGetItemBox* self) {
                     res = BdatTouchStringCell("MNU_skill",
                                         "help", r);
                 }
-                self->sysWin_B8.switchKindPane(0);
-                self->sysWin_B8.setKindContent(reinterpret_cast<char*>(res), 0);
-                self->sysWin_B8.applyKind(1);
-                self->sysWin_B8.openPhase1();
-                self->subObj_A0.SetVisible(0);
+                box->sysWin_B8.switchKindPane(0);
+                box->sysWin_B8.setKindContent(reinterpret_cast<char*>(res), 0);
+                box->sysWin_B8.applyKind(1);
+                box->sysWin_B8.openPhase1();
+                box->subObj_A0.SetVisible(0);
             }
         }
     } else {
-        if (self->sysWin_B8.isOpened() != 0) return;
+        if (box->sysWin_B8.isOpened() != 0) return;
         u8 v;
-        CItemBoxPage* arr = &self->itemBox.mPage;
+        CItemBoxPage* arr = &box->itemBox.mPage;
         if (arr->SelectFirstSlot()) {
             v = arr->mSelSlot;
-            self->field_304 = 0.25f * v;
-            self->mField303 = 1;
-            self->field_305 = v - (s8)self->field_304 * 4;
-            self->subObj_58.SetVisible(0);
-            self->subObj_A0.SetVisible(1);
+            box->field_304 = 0.25f * v;
+            box->mField303 = 1;
+            box->field_305 = v - (s8)box->field_304 * 4;
+            box->subObj_58.SetVisible(0);
+            box->subObj_A0.SetVisible(1);
             nw4r::math::VEC3 tmp;
             CopyTabSlotVec(&tmp, arr->mItemIds, v);
-            self->subObj_A0.setRootPaneTranslate(&tmp);
+            box->subObj_A0.setRootPaneTranslate(&tmp);
             playUISound(2);
         } else {
             playUISound(5);
@@ -803,64 +803,64 @@ extern "C" void advanceMCGetItemBox(CMCGetItemBox* self) {
 
 // Return a UI part index: 0 when the window exists, 0x36 when the layout flag
 // is set, otherwise 0x39/0x3A based on the sign of the sort field.
-u32 getMCGetItemBoxKeyCode(CMCGetItemBox* self) {
-    if (self->sysWin_B8.isOpened() != 0) return 0;
-    if (self->mField303 != 0) return 0x36;
-    return 0x39 + ((s8)self->field_301 == -1);
+u32 getMCGetItemBoxKeyCode(CMCGetItemBox* box) {
+    if (box->sysWin_B8.isOpened() != 0) return 0;
+    if (box->mField303 != 0) return 0x36;
+    return 0x39 + ((s8)box->field_301 == -1);
 }
 
 // Open the item box: advance the second layout animation and, once it has
 // finished, initialise the state/widgets and refresh the cursor.
-void openMCGetItemBoxPhase2(CMCGetItemBox* self) {
-    if (advanceAnimTransform((nw4r::lyt::AnimTransform*)self->animTrans2, lbl_eu_80668BF0) != 0) {
-        self->field_4D = 3;
-        self->mField55 = 1;
-        self->subObj_58.SetVisible(1);
-        self->subObj_70.SetVisible(1);
-        moveMCGetItemBoxCursor(self);
+void openMCGetItemBoxPhase2(CMCGetItemBox* box) {
+    if (advanceAnimTransform((nw4r::lyt::AnimTransform*)box->animTrans2, lbl_eu_80668BF0) != 0) {
+        box->field_4D = 3;
+        box->mField55 = 1;
+        box->subObj_58.SetVisible(1);
+        box->subObj_70.SetVisible(1);
+        moveMCGetItemBoxCursor(box);
     }
 }
 
 // Advance the first layout animation; when it has finished, enable the two
 // anim transforms on the layout and move to state 2.
-void openMCGetItemBoxPhase1(CMCGetItemBox* self) {
-    if (advanceAnimTransform((nw4r::lyt::AnimTransform*)self->animTrans1, lbl_eu_80668BF0) != 0) {
-        self->layout40->SetAnimationEnable((nw4r::lyt::AnimTransform*)self->animTrans1, false);
-        self->layout40->SetAnimationEnable((nw4r::lyt::AnimTransform*)self->animTrans2, true);
-        self->field_4D = 2;
+void openMCGetItemBoxPhase1(CMCGetItemBox* box) {
+    if (advanceAnimTransform((nw4r::lyt::AnimTransform*)box->animTrans1, lbl_eu_80668BF0) != 0) {
+        box->layout40->SetAnimationEnable((nw4r::lyt::AnimTransform*)box->animTrans1, false);
+        box->layout40->SetAnimationEnable((nw4r::lyt::AnimTransform*)box->animTrans2, true);
+        box->field_4D = 2;
     }
 }
 
 // Rewind the second layout animation via AnimRewindFrame; when finished, enable
 // the two anim transforms on the layout and move to state 5.
-void closeMCGetItemBoxPhase1(CMCGetItemBox* self) {
-    if (AnimRewindFrame((nw4r::lyt::AnimTransform*)self->animTrans2, lbl_eu_80668BF0) != 0) {
-        self->layout40->SetAnimationEnable((nw4r::lyt::AnimTransform*)self->animTrans2, false);
-        self->layout40->SetAnimationEnable((nw4r::lyt::AnimTransform*)self->animTrans1, true);
-        self->field_4D = 5;
+void closeMCGetItemBoxPhase1(CMCGetItemBox* box) {
+    if (AnimRewindFrame((nw4r::lyt::AnimTransform*)box->animTrans2, lbl_eu_80668BF0) != 0) {
+        box->layout40->SetAnimationEnable((nw4r::lyt::AnimTransform*)box->animTrans2, false);
+        box->layout40->SetAnimationEnable((nw4r::lyt::AnimTransform*)box->animTrans1, true);
+        box->field_4D = 5;
     }
 }
 
 // Rewind the first layout animation; when it has finished, rearm the
 // state bytes and reattach the cursor sub-object.
-void closeMCGetItemBoxPhase2(CMCGetItemBox* self) {
-    if (AnimRewindFrame(self->animTrans1, lbl_eu_80668BF0) != 0) {
-        self->mField55 = 1;
-        self->field_4D = 0;
-        self->subObj_58.SetVisible(0);
+void closeMCGetItemBoxPhase2(CMCGetItemBox* box) {
+    if (AnimRewindFrame(box->animTrans1, lbl_eu_80668BF0) != 0) {
+        box->mField55 = 1;
+        box->field_4D = 0;
+        box->subObj_58.SetVisible(0);
     }
 }
 
 // Guard: the item box only accepts input once the layout, the second arc
 // accessor and its three state words are all present. One OR-chain; MWCC
 // emits four beqlr shortcuts plus an inverted final test around the stores.
-void activateMCGetItemBox(CMCGetItemBox* self) {
-    if (self->layout40 == 0 || self->arcAcc2 == 0 || sCrystalItemTable == 0 ||
+void activateMCGetItemBox(CMCGetItemBox* box) {
+    if (box->layout40 == 0 || box->arcAcc2 == 0 || sCrystalItemTable == 0 ||
         sCrystalMesTable == 0 || sItemMesTable == 0) {
         return;
     }
-    self->field_54 = 1;
-    self->field_4C = 1;
+    box->field_54 = 1;
+    box->field_4C = 1;
 }
 
 // (uses nw4r::lyt::ArcResourceAccessor::GetResource directly -- vtable
@@ -874,7 +874,7 @@ void activateMCGetItemBox(CMCGetItemBox* self) {
 // icon database (BdatGetU8Direct) and the 0x144-0x149 icon-name chain for both
 // the gem (type 3) and item (type 9) paths, plus a %d pane-name format at
 // &lbl[0x14e].
-void setMCSlotIconTex(CMCGetItemBox* self, u32 idx, CMCItemBoxEntry* entry, u8 n) {
+void setMCSlotIconTex(CMCGetItemBox* box, u32 idx, CMCItemBoxEntry* entry, u8 n) {
     CMCItemBoxEntry* e = entry != 0 ? entry : 0;
     void* h = 0;
     if (e != 0) {
@@ -893,9 +893,9 @@ void setMCSlotIconTex(CMCGetItemBox* self, u32 idx, CMCItemBoxEntry* entry, u8 n
                 case 9: h = MakeTplNameSysFile(0x149); break;
             }
             if (h != 0)
-                h = self->arcAcc2->GetResource(0x74696d67u, (const char*)h, 0);
+                h = box->arcAcc2->GetResource(0x74696d67u, (const char*)h, 0);
             else
-                h = self->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
+                h = box->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
         } else if (type == 9) {
             CItemImpl* inst = CItem_initItemImplInstances((CItemData*)e);
             u32 cnt = inst->vf80((CItemData*)e);
@@ -903,7 +903,7 @@ void setMCSlotIconTex(CMCGetItemBox* self, u32 idx, CMCItemBoxEntry* entry, u8 n
                 // Empty slot: a bdat-managed entry uses the 0x155 chain,
                 // otherwise the gem-icon chain keyed on byte 7 >> 2.
                 if (IsSkillItem(e) != 0) {
-                    h = self->arcAcc2->GetResource(0x74696d67u, (const char*)MakeTplNameSysFile(0x155), 0);
+                    h = box->arcAcc2->GetResource(0x74696d67u, (const char*)MakeTplNameSysFile(0x155), 0);
                 } else {
                     char* s = 0;
                     switch ((e->bytes[3] >> 2) & 0x3F) {
@@ -915,9 +915,9 @@ void setMCSlotIconTex(CMCGetItemBox* self, u32 idx, CMCItemBoxEntry* entry, u8 n
                         case 9: s = MakeTplNameSysFile(0x149); break;
                     }
                     if (s != 0)
-                        h = self->arcAcc2->GetResource(0x74696d67u, s, 0);
+                        h = box->arcAcc2->GetResource(0x74696d67u, s, 0);
                     else
-                        h = self->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
+                        h = box->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
                 }
             } else {
                 char* s = 0;
@@ -930,32 +930,32 @@ void setMCSlotIconTex(CMCGetItemBox* self, u32 idx, CMCItemBoxEntry* entry, u8 n
                     case 9: s = MakeTplNameSysFile(0x149); break;
                 }
                 if (s != 0)
-                    h = self->arcAcc2->GetResource(0x74696d67u, s, 0);
+                    h = box->arcAcc2->GetResource(0x74696d67u, s, 0);
                 else
-                    h = self->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
+                    h = box->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
             }
         }
     }
     if (h == 0) {
         if (idx != 0) {
             char* name = MakeTplNameSysFile((u16)BdatGetU16Direct((void*)::cf::CfBdat::spItmItemListFileData, "icon_base", idx));
-            h = self->arcAcc2->GetResource(0x74696d67u, name, 0);
+            h = box->arcAcc2->GetResource(0x74696d67u, name, 0);
             if (h == 0)
-                h = self->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
+                h = box->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
         } else {
-            h = self->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
+            h = box->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
         }
     }
     if (h != 0) {
         char buf[0x20];
         sprintf(buf, "pic_btnbs%02d", (int)(n + 1));
-        PaneSetTexPaletteByName((nw4r::lyt::Layout*)((void*)self->layout40), (const char*)buf, (TPLPalette*)((void*)h));
+        PaneSetTexPaletteByName((nw4r::lyt::Layout*)((void*)box->layout40), (const char*)buf, (TPLPalette*)((void*)h));
     }
 }
 
 // Retail 0x80298FB4: item icon-name resolution for the grid cells.
 // -O4,s keeps the retail stmw r27 frame.
-void setMCSlotNameTex(CMCGetItemBox* self, u32 idx, CMCItemBoxEntry* entry, u8 n) {
+void setMCSlotNameTex(CMCGetItemBox* box, u32 idx, CMCItemBoxEntry* entry, u8 n) {
     CMCItemBoxEntry* e = entry != 0 ? entry : 0;
     void* h = 0;
     if (e != 0) {
@@ -972,9 +972,9 @@ void setMCSlotNameTex(CMCGetItemBox* self, u32 idx, CMCItemBoxEntry* entry, u8 n
                 case 6: h = MakeTplNameSysFile(0x192); break;
             }
             if (h != 0)
-                h = self->arcAcc2->GetResource(0x74696d67u, (const char*)h, 0);
+                h = box->arcAcc2->GetResource(0x74696d67u, (const char*)h, 0);
             else
-                h = self->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
+                h = box->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
         } else if (type == 9) {
             CItemImpl* inst = CItem_initItemImplInstances((CItemData*)e);
             if ((u16)inst->vf80((CItemData*)e) == 0) {
@@ -997,9 +997,9 @@ void setMCSlotNameTex(CMCGetItemBox* self, u32 idx, CMCItemBoxEntry* entry, u8 n
                         case 5: h = MakeTplNameSysFile(0x18d); break;
                     }
                     if (h != 0)
-                        h = self->arcAcc2->GetResource(0x74696d67u, (const char*)h, 0);
+                        h = box->arcAcc2->GetResource(0x74696d67u, (const char*)h, 0);
                     else
-                        h = self->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
+                        h = box->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
                 } while (0);
             } else {
                 // Item present: kind-keyed name chain 0x19c..
@@ -1013,30 +1013,30 @@ void setMCSlotNameTex(CMCGetItemBox* self, u32 idx, CMCItemBoxEntry* entry, u8 n
                     case 5: h = MakeTplNameSysFile(0x198); break;
                 }
                 if (h != 0)
-                    h = self->arcAcc2->GetResource(0x74696d67u, (const char*)h, 0);
+                    h = box->arcAcc2->GetResource(0x74696d67u, (const char*)h, 0);
                 else
-                    h = self->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
+                    h = box->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
             }
         }
     }
     if (h == 0) {
         if (idx != 0) {
             char* name = MakeTplNameSysFile((u16)BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "icon", idx));
-            h = self->arcAcc2->GetResource(0x74696d67u, name, 0);
+            h = box->arcAcc2->GetResource(0x74696d67u, name, 0);
             if (h == 0)
-                h = self->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
+                h = box->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
         } else {
-            h = self->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
+            h = box->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
         }
     }
     if (h != 0) {
         char buf[0x20];
         sprintf(buf, "pic_icon%02d", (int)(n + 1));
-        PaneSetTexPaletteByName((nw4r::lyt::Layout*)((void*)self->layout40), (const char*)buf, (TPLPalette*)((void*)h));
+        PaneSetTexPaletteByName((nw4r::lyt::Layout*)((void*)box->layout40), (const char*)buf, (TPLPalette*)((void*)h));
     }
 }
 // C linkage: unmangled retail reloc from refreshMCGetItemBoxSlots.
-void setMCGetItemBoxLabelText(CMCGetItemBox* self, int kind, u32 idx) {
+void setMCGetItemBoxLabelText(CMCGetItemBox* box, int kind, u32 idx) {
     char buf1[0x20];   // sp+0x28
     char buf2[0x20];   // sp+0x08
     sprintf(buf1, "txt_num%02d", idx + 1);
@@ -1047,14 +1047,14 @@ void setMCGetItemBoxLabelText(CMCGetItemBox* self, int kind, u32 idx) {
                 BdatTouchStringCell("MNU_item", "name",
                               0x1e - ((s8)kind - 1)));
     }
-    LayoutSetTextBoxText(self->layout40, buf1, buf2, 0);
+    LayoutSetTextBoxText(box->layout40, buf1, buf2, 0);
 }
 
 // Refresh layout text after index/sort change. Extra params are passed through
 // by openMCGetItemBox but ignored here (retail never reads r5/r6).
-// -O4,s keeps the retail stmw r29 frame (self/arg/sub live across calls).
-void initMCGetItemBoxList(CMCGetItemBox* self, u16 arg, void* unk, u8 byte) {
-    CMCItemBoxSub* sub = &self->sub_314;
+// -O4,s keeps the retail stmw r29 frame (box/arg/sub live across calls).
+void initMCGetItemBoxList(CMCGetItemBox* box, u16 arg, void* entries, u8 byte) {
+    CMCItemBoxSub* sub = &box->sub_314;
     // Retail calls refillMCItemSubTable with only r3 set (r4/r5/r6 carry garbage),
     // so invoke it through a 1-arg prototype to avoid li r4/r5/r6 setup.
     ((void (*)(CMCItemBoxSub*))refillMCItemSubTable)(sub);
@@ -1065,21 +1065,21 @@ void initMCGetItemBoxList(CMCGetItemBox* self, u16 arg, void* unk, u8 byte) {
     // retail li r0,1 / mr / clrlwi chain.
     {
         int count = sub->limit == 0 ? 1 : sub->limit;
-        setLayoutTextBoxNumber((nw4r::lyt::Layout*)self->layout40, "txt_pg01", (u8)count);
+        setLayoutTextBoxNumber((nw4r::lyt::Layout*)box->layout40, "txt_pg01", (u8)count);
     }
     // Retail reloads the layout/root pane before every FindPaneByName call
     // (no root local), keeping pressure at 3 callee-saved registers.
     if (arg == 9) {
-        setPaneVisible(self->layout40->GetRootPane()->FindPaneByName("nul_bxbc_c", true), 0);
-        setPaneVisible(self->layout40->GetRootPane()->FindPaneByName("nul_bxbc_s", true), 1);
+        setPaneVisible(box->layout40->GetRootPane()->FindPaneByName("nul_bxbc_c", true), 0);
+        setPaneVisible(box->layout40->GetRootPane()->FindPaneByName("nul_bxbc_s", true), 1);
     } else {
-        setPaneVisible(self->layout40->GetRootPane()->FindPaneByName("nul_bxbc_c", true), 1);
-        setPaneVisible(self->layout40->GetRootPane()->FindPaneByName("nul_bxbc_s", true), 0);
+        setPaneVisible(box->layout40->GetRootPane()->FindPaneByName("nul_bxbc_c", true), 1);
+        setPaneVisible(box->layout40->GetRootPane()->FindPaneByName("nul_bxbc_s", true), 0);
     }
-    refreshMCGetItemBoxSlots(self);
-    refreshMCGetItemBoxTexts(self);
-    if (self->itemBox.GetState() != 0) {
-        self->itemBox.HidePanes(arg);
+    refreshMCGetItemBoxSlots(box);
+    refreshMCGetItemBoxTexts(box);
+    if (box->itemBox.GetState() != 0) {
+        box->itemBox.HidePanes(arg);
     }
 }
 
@@ -1087,78 +1087,78 @@ void initMCGetItemBoxList(CMCGetItemBox* self, u16 arg, void* unk, u8 byte) {
 // exists, show the page tabs, enable the ones inside the page range, print the
 // page number and slide the page-cursor pane from its base position to the
 // current page; then restamp all 30 grid cells.
-void refreshMCGetItemBoxSlots(CMCGetItemBox* self) {
-    CMCItemBoxSub* sub = &self->sub_314;
+void refreshMCGetItemBoxSlots(CMCGetItemBox* box) {
+    CMCItemBoxSub* sub = &box->sub_314;
     u8 count = sub->limit != 0 ? sub->limit : 1;
     if (count > 1) {
-        setPaneVisible(self->layout40->GetRootPane()->FindPaneByName("nul_pg", true), true);
+        setPaneVisible(box->layout40->GetRootPane()->FindPaneByName("nul_pg", true), true);
         for (u8 i = 0; i < 3; i++) {
             char buf[0x20];
             sprintf(buf, "pic_pghole%02d", i + 1);
-            setPaneVisible(self->layout40->GetRootPane()->FindPaneByName(buf, true), i < count);
+            setPaneVisible(box->layout40->GetRootPane()->FindPaneByName(buf, true), i < count);
         }
-        setLayoutTextBoxNumber(self->layout40, "txt_pg00", (u8)(sub->counter + 1));
-        nw4r::lyt::Pane* pagePane = self->layout40->GetRootPane()->FindPaneByName("pic_pghole_on", true);
-        nw4r::math::VEC3 pos = self->mPageCursorPos;
+        setLayoutTextBoxNumber(box->layout40, "txt_pg00", (u8)(sub->counter + 1));
+        nw4r::lyt::Pane* pagePane = box->layout40->GetRootPane()->FindPaneByName("pic_pghole_on", true);
+        nw4r::math::VEC3 pos = box->mPageCursorPos;
         u8 page = sub->counter + 1;
         u8 unused = 3 - count;
         pos.x += 16.0f * unused + 16.0f * (page - 1);
         copyVEC3((void*)&pagePane->GetTranslate(), &pos);
     } else {
-        setPaneVisible(self->layout40->GetRootPane()->FindPaneByName("nul_pg", true), false);
+        setPaneVisible(box->layout40->GetRootPane()->FindPaneByName("nul_pg", true), false);
     }
     for (u8 i = 0; i < 0x1e; i++) {
         u16 icon = getMCItemSubItemId(sub, i);
         CMCItemBoxEntry* entry = getMCItemSubEntry(sub, i);
-        setMCSlotIconTex(self, icon, entry, i);
-        setMCSlotNameTex(self, icon, entry, i);
+        setMCSlotIconTex(box, icon, entry, i);
+        setMCSlotNameTex(box, icon, entry, i);
         s8 kind = getMCItemSubKind(sub, i);
-        setMCGetItemBoxLabelText(self, kind, i);
+        setMCGetItemBoxLabelText(box, kind, i);
     }
 }
 
 // Refresh the item-name texts in the layout panes and, when the item box is
 // open, re-sync the selected entry's name/icon widgets.
 // -O4,s keeps the retail stmw r28 frame.
-void refreshMCGetItemBoxTexts(CMCGetItemBox* self) {
-    CMCGetItemBox* self_ = self;
-    s8 idx = (s8)(self->field_301 * 10 + self->field_300);
-    CMCItemBoxSub* sub = &self_->sub_314;
-    LayoutSetTextBoxFmtValue(self->layout40, "txt_name", getMCItemSubName(sub, (u16)idx), 0);
-    LayoutSetTextBoxFmtValue(self->layout40, "txt_comment", getMCItemSubText(sub, (u16)idx), (u32)self->objAt50);
-    if (self->itemBox.GetState() != 0) {
+void refreshMCGetItemBoxTexts(CMCGetItemBox* box) {
+    CMCGetItemBox* box_ = box;
+    s8 idx = (s8)(box->field_301 * 10 + box->field_300);
+    CMCItemBoxSub* sub = &box_->sub_314;
+    LayoutSetTextBoxFmtValue(box->layout40, "txt_name", getMCItemSubName(sub, (u16)idx), 0);
+    LayoutSetTextBoxFmtValue(box->layout40, "txt_comment", getMCItemSubText(sub, (u16)idx), (u32)box->objAt50);
+    if (box->itemBox.GetState() != 0) {
         CMCItemBoxEntry* entry = getMCItemSubEntry(sub, (u16)idx);
         u16 iconId = getMCItemSubItemId(sub, (u16)idx);
-        self_->itemBox.SetItem(iconId, (void*)entry, 1);
-        self_->itemBox.SetNamedText(1, getMCItemSubName(sub, (u16)idx));
+        box_->itemBox.SetItem(iconId, (void*)entry, 1);
+        box_->itemBox.SetNamedText(1, getMCItemSubName(sub, (u16)idx));
     }
 }
 
 // Refresh the cursor widgets / page label.
 // -O4,s keeps the retail stmw r29 frame; the page-label buffer and the two
 // branch-local positions get disjoint stack slots (no overlay across branches).
-void moveMCGetItemBoxCursor(CMCGetItemBox* self) {
+void moveMCGetItemBoxCursor(CMCGetItemBox* box) {
     char nameBuf[0x20];
     nw4r::math::VEC3 posIf;
     nw4r::math::VEC3 posElse;
     nw4r::lyt::Pane* p1;
     nw4r::lyt::Pane* p2;
-    s8 page = (s8)self->field_301;
+    s8 page = (s8)box->field_301;
     if (page == -1) {
-        p1 = self->layout40->GetRootPane()->FindPaneByName("nul_button00", true);
-        p2 = self->layout40->GetRootPane()->FindPaneByName("nul_proportion", true);
-        ScalePaneWorldPos(&posIf, p1, p2, self->layout40->GetRootPane());
-        self->subObj_88.setRootPaneTranslate(&posIf);
-        self->subObj_88.SetVisible(1);
-        self->subObj_58.SetVisible(0);
+        p1 = box->layout40->GetRootPane()->FindPaneByName("nul_button00", true);
+        p2 = box->layout40->GetRootPane()->FindPaneByName("nul_proportion", true);
+        ScalePaneWorldPos(&posIf, p1, p2, box->layout40->GetRootPane());
+        box->subObj_88.setRootPaneTranslate(&posIf);
+        box->subObj_88.SetVisible(1);
+        box->subObj_58.SetVisible(0);
     } else {
-        sprintf(nameBuf, "pic_icon%02d", (int)(s8)self->field_300 + (int)page * 10 + 1);
-        p1 = self->layout40->GetRootPane()->FindPaneByName(nameBuf, true);
-        p2 = self->layout40->GetRootPane()->FindPaneByName("nul_proportion", true);
-        ScalePaneWorldPos(&posElse, p1, p2, self->layout40->GetRootPane());
-        self->subObj_58.setRootPaneTranslate(&posElse);
-        self->subObj_88.SetVisible(0);
-        self->subObj_58.SetVisible(1);
+        sprintf(nameBuf, "pic_icon%02d", (int)(s8)box->field_300 + (int)page * 10 + 1);
+        p1 = box->layout40->GetRootPane()->FindPaneByName(nameBuf, true);
+        p2 = box->layout40->GetRootPane()->FindPaneByName("nul_proportion", true);
+        ScalePaneWorldPos(&posElse, p1, p2, box->layout40->GetRootPane());
+        box->subObj_58.setRootPaneTranslate(&posElse);
+        box->subObj_88.SetVisible(0);
+        box->subObj_58.SetVisible(1);
     }
 }
 

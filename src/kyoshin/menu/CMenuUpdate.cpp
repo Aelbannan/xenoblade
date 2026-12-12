@@ -37,16 +37,16 @@ extern "C" void* Scn_QueryUnk80State();
 
 CMenuUpdate* lbl_eu_80664198;
 // Out-of-line accessor helpers (defined further down; retail calls them via bl)
-extern "C" nw4r::lyt::Pane* getField10(nw4r::lyt::Layout* self);
-void setField67(u8* self, u8 val);
-void setField64(u8* self, u8 val);
-int getField64(u8* self);
+extern "C" nw4r::lyt::Pane* getField10(nw4r::lyt::Layout* layout);
+void setField67(u8* bytes, u8 val);
+void setField64(u8* bytes, u8 val);
+int getField64(u8* bytes);
 
 // CMenuUpdate_8014274C ctor (retail keeps it out of line: the entry ctor has
 // nine call sites in CMenuUpdate's constructor).
-extern "C" CMenuUpdate_8014274C* __ct__8014274C(CMenuUpdate_8014274C* self) {
-    self->field_0 = 0; self->field_4 = 0; self->field_8 = 0; self->field_C = 0;
-    return self;
+extern "C" CMenuUpdate_8014274C* __ct__8014274C(CMenuUpdate_8014274C* entry) {
+    entry->field_0 = 0; entry->field_4 = 0; entry->field_8 = 0; entry->field_C = 0;
+    return entry;
 }
 
 // CMenuUpdate ctor. Member init list reproduces the retail store order (scene
@@ -166,30 +166,30 @@ void CMenuUpdate::cbRenderBefore(CScn*) {
 }
 
 // Helper accessors
-extern "C" nw4r::lyt::Pane* getField10(nw4r::lyt::Layout* self) { return self->GetRootPane(); }
-void setField67(u8* self, u8 val) { self[0x67] = val; }
-extern "C" nw4r::lyt::Pane* func_80142954(nw4r::lyt::Layout* self) { return self->GetRootPane(); }
-extern "C" void func_8014295C(u8* self, u8 val) { self[0x67] = val; }
-extern "C" void func_80142C98(u8* self, u8 val) { self[0x64] = val; }
-void setField64(u8* self, u8 val) { self[0x64] = val; }
-extern "C" u8 func_80143F4C(u8* self) { return self[0x64]; }
-int getField64(u8* self) { return self[0x64]; }
-void* getGlobalA10() { return (void*)cf::CHelpManager::sInstance; }
+nw4r::lyt::Pane* getField10(nw4r::lyt::Layout* layout) { return layout->GetRootPane(); }
+void setField67(u8* bytes, u8 val) { bytes[0x67] = val; }
+extern "C" nw4r::lyt::Pane* func_80142954(nw4r::lyt::Layout* layout) { return layout->GetRootPane(); }
+extern "C" void func_8014295C(u8* bytes, u8 val) { bytes[0x67] = val; }
+extern "C" void func_80142C98(u8* bytes, u8 val) { bytes[0x64] = val; }
+void setField64(u8* bytes, u8 val) { bytes[0x64] = val; }
+extern "C" u8 func_80143F4C(u8* bytes) { return bytes[0x64]; }
+int getField64(u8* bytes) { return bytes[0x64]; }
+cf::CHelpManager* getGlobalA10() { return cf::CHelpManager::sInstance; }
 int getGlobal0E0() { return (u32)::cf::CfBdat::spBtlBuffListFileData; }
-void MenuUpdate_MarkByte15Ready(void* self) { static_cast<cf::CHelpManager*>(self)->mField15 = 1; }
-extern "C" void MenuUpdate_SignalGlobalField64() { if (lbl_eu_80664198) { ((void(*)(void*, u8))setField64)(lbl_eu_80664198, 1); } }
-void* noop_80142D5C(void* self) { return self; }
-void* setVec2(void* self, f32 a, f32 b) { static_cast<nw4r::lyt::Size*>(self)->width = a; static_cast<nw4r::lyt::Size*>(self)->height = b; return self; }
-void setFieldFloat10(void* self, f32 val) { static_cast<nw4r::lyt::AnimTransform*>(self)->SetFrame(val); }
-extern "C" void func_80143AC8(void* self, f32 a, f32 b) { setVec2(self, a, b); }
-extern "C" void func_80143AD4(void* self, f32 val) { setFieldFloat10(self, val); }
-// Returns self (see __ct__8014274C note).
-CMenuUpdate_8014274C* init_8014274C(CMenuUpdate_8014274C* self, u32 v0, u32 v1, u32 v2, u32 v3) {
-    self->field_0 = v0; self->field_4 = v1; self->field_8 = v2; self->field_C = v3;
-    return self;
+void MenuUpdate_MarkByte15Ready(void* helpManager) { static_cast<cf::CHelpManager*>(helpManager)->mField15 = 1; }
+void MenuUpdate_SignalGlobalField64() { if (lbl_eu_80664198) { ((void(*)(void*, u8))setField64)(lbl_eu_80664198, 1); } }
+void* noop_80142D5C(void* ptr) { return ptr; }
+void* setVec2(void* size, f32 a, f32 b) { static_cast<nw4r::lyt::Size*>(size)->width = a; static_cast<nw4r::lyt::Size*>(size)->height = b; return size; }
+void setFieldFloat10(void* animTransform, f32 val) { static_cast<nw4r::lyt::AnimTransform*>(animTransform)->SetFrame(val); }
+extern "C" void func_80143AC8(void* size, f32 a, f32 b) { setVec2(size, a, b); }
+extern "C" void func_80143AD4(void* animTransform, f32 val) { setFieldFloat10(animTransform, val); }
+// Returns entry (see __ct__8014274C note).
+CMenuUpdate_8014274C* init_8014274C(CMenuUpdate_8014274C* entry, u32 v0, u32 v1, u32 v2, u32 v3) {
+    entry->field_0 = v0; entry->field_4 = v1; entry->field_8 = v2; entry->field_C = v3;
+    return entry;
 }
-extern "C" void func_80143F38(CMenuUpdate_8014274C* self, u32 v0, u32 v1, u32 v2, u32 v3) {
-    init_8014274C(self, v0, v1, v2, v3);
+extern "C" void func_80143F38(CMenuUpdate_8014274C* entry, u32 v0, u32 v1, u32 v2, u32 v3) {
+    init_8014274C(entry, v0, v1, v2, v3);
 }
 void MenuUpdate_CopyQuadWord(u32* dest, const u32* src) {
     const u32* s = src; u32* d = dest;
@@ -200,7 +200,7 @@ void MenuUpdate_CopyQuadWord(u32* dest, const u32* src) {
 // save-flag resource and marks it dirty. Reuses the existing process if one is
 // registered, otherwise allocates a CMenuUpdate (0x130 bytes from work mem).
 // The ctor result redefines obj so the pointer stays in r3 across the call.
-extern "C" void* MenuUpdate_SpawnProcessForMode(void* self, u32 pScene, int mode, int arg1, int arg2, int arg3) {
+CMenuUpdate* MenuUpdate_SpawnProcessForMode(CProcess* process, CScn* scene, int mode, int arg1, int arg2, int arg3) {
     if (mode == 2) { MenuUpdate_MarkByte15Ready(getGlobalA10()); }
     if (mode == 6) {
         int val = getGlobal0E0();
@@ -220,17 +220,17 @@ extern "C" void* MenuUpdate_SpawnProcessForMode(void* self, u32 pScene, int mode
     }
     mtl::ALLOC_HANDLE workMem = CWorkThreadSystem::getWorkMem();
     CMenuUpdate* obj = new (workMem)
-        CMenuUpdate((CScn*)pScene, mode, arg1, arg2, arg3);
+        CMenuUpdate(scene, mode, arg1, arg2, arg3);
     lbl_eu_80664198 = obj;
-    lbl_eu_80664198->Regist(static_cast<CProcess*>(self), 0);
+    lbl_eu_80664198->Regist(process, 0);
     return lbl_eu_80664198;
 }
 
 // MenuUpdate_FormatNotifyText - format a texture name into a FixStr<32> buffer and bind it
 // into the layout. The FixStr default-init is the out-of-line CfGameManager
 // helper (retail shape).
-void MenuUpdate_FormatNotifyText(void* self, void* name, void* fmtArg) {
-    CMenuUpdate* obj = (CMenuUpdate*)self;
+void MenuUpdate_FormatNotifyText(void* menuUpdate, void* name, void* fmtArg) {
+    CMenuUpdate* obj = (CMenuUpdate*)menuUpdate;
     if (!name) return;
     if (!fmtArg) return;
 
@@ -239,12 +239,12 @@ void MenuUpdate_FormatNotifyText(void* self, void* name, void* fmtArg) {
     reinterpret_cast<cf::CfGameManager*>(buf)->clearTempTextBuffer();
     reinterpret_cast<ml::FixStr<32>*>(buf)->format(
         "%s.tpl", fmtArg);
-    void* str = noop_80142D5C(buf);
+    const char* str = (const char*)noop_80142D5C(buf);
 
     nw4r::lyt::ResourceAccessor* accessor =
         (nw4r::lyt::ResourceAccessor*)CUICfManager_getArcResourceAccessor();
-    void* text = accessor->GetResource(0x74696D67, (const char*)str, NULL);
-    if (text) PaneSetTexPaletteByName(obj->mLayout, (const char*)name, (TPLPalette*)text);
+    TPLPalette* text = (TPLPalette*)accessor->GetResource(0x74696D67, str, NULL);
+    if (text) PaneSetTexPaletteByName(obj->mLayout, (const char*)name, text);
 }
 
 // MenuUpdate_RebindLayout - (re)bind the window layout's textures, animations and pane
@@ -666,8 +666,8 @@ void CMenuUpdate::UpsertEntry(int type, u32 arg1, u32 arg2, u32 arg3) {
 }
 
 // MenuUpdate_CheckBootGates - pause/transition guard; decrements a fade timer in 0x12C
-int MenuUpdate_CheckBootGates(void* self) {
-    CMenuUpdate* obj = (CMenuUpdate*)self;
+int MenuUpdate_CheckBootGates(void* menuUpdate) {
+    CMenuUpdate* obj = (CMenuUpdate*)menuUpdate;
     if (!code80135FDC_getByte_64059() && !cf::CfGameManager::isGlobalCamFlagSet(0x1000000) &&
         cf::CfGameManager::isGlobalCamFlagSet((int)0xBFE40000)) {
         return 1;
@@ -689,15 +689,15 @@ int MenuUpdate_CheckBootGates(void* self) {
 }
 
 // MenuUpdate_EnterMode1Chime
-void MenuUpdate_EnterMode1Chime(void* self) {
-    CMenuUpdate* obj = (CMenuUpdate*)self;
+void MenuUpdate_EnterMode1Chime(void* menuUpdate) {
+    CMenuUpdate* obj = (CMenuUpdate*)menuUpdate;
     playUISound(0x1F);
     obj->mMode = 1;
 }
 
 // MenuUpdate_MaintainActive
-void MenuUpdate_MaintainActive(void* self) {
-    CMenuUpdate* obj = (CMenuUpdate*)self;
+void MenuUpdate_MaintainActive(void* menuUpdate) {
+    CMenuUpdate* obj = (CMenuUpdate*)menuUpdate;
 
     if (cf::CfGameManager::isGlobalCamFlagSet(0x1000000) && obj->mState != 4 && obj->mState != 5) {
         // Active-window maintenance: compact the table around the active
@@ -797,8 +797,8 @@ f32 MenuUpdate_QueryUnk80Float() {
 // MenuUpdate_GuardFirstEntry
 // MenuUpdate_GuardFirstEntry - idle-state handler (mode 2): closes the front window and
 // compacts the remaining non-empty entries toward the front.
-void MenuUpdate_GuardFirstEntry(void* self) {
-    CMenuUpdate* obj = (CMenuUpdate*)self;
+void MenuUpdate_GuardFirstEntry(void* menuUpdate) {
+    CMenuUpdate* obj = (CMenuUpdate*)menuUpdate;
     if (cf::CfGameManager::isGlobalCamFlagSet(0x1000000) && obj->mEntries[0].field_0 != 4 &&
         obj->mEntries[0].field_0 != 5)
         return;
@@ -806,7 +806,7 @@ void MenuUpdate_GuardFirstEntry(void* self) {
         return;
 
     if (obj->mEntries[0].field_0 == 0) {
-        setField64((u8*)self, 1);
+        setField64((u8*)menuUpdate, 1);
         return;
     }
 
@@ -818,7 +818,7 @@ void MenuUpdate_GuardFirstEntry(void* self) {
         CMenuUpdate_8014274C clr;
         MenuUpdate_CopyQuadWord((u32*)&obj->mEntries[0].field_0, (u32*)__ct__8014274C(&clr));
     }
-    MenuUpdate_RebindLayout(self);
+    MenuUpdate_RebindLayout(menuUpdate);
 
     // Compact entries[1..7] down over the freed front slots.
     CMenuUpdate_8014274C tmp[8]; // sp+0x18

@@ -154,12 +154,12 @@ void ArtsLayoutPair_release(SArts2FDF4* self) {
     }
 }
 
-void ArtsLayoutPair_advance(SArts2FDF4* self) {
-    switch (self->field_0x18) {
-        case 0: ArtsLayoutPair_completeLayoutOut((SArts2FF74*)self); break;
-        case 1: ArtsLayoutPair_completeLayoutIn((SArts30070*)self); break;
+void ArtsLayoutPair_advance(SArts2FDF4* pair) {
+    switch (pair->field_0x18) {
+        case 0: ArtsLayoutPair_completeLayoutOut((SArts2FF74*)pair); break;
+        case 1: ArtsLayoutPair_completeLayoutIn((SArts30070*)pair); break;
     }
-    self->field_0x8->Animate(0);
+    pair->field_0x8->Animate(0);
 }
 
 
@@ -277,68 +277,68 @@ u8 ArtsCharList_getId(SArtsSub8022FA58* self, u32 idx) {
 // arc accessor (the shared one for the prev/next arms), bind it to the label
 // pane, then finally write the manager's progress value and the formatted
 // name into the layout.
-void ArtsCharList_refreshDisplay(SArtsSub8022FA58* self) {
+void ArtsCharList_refreshDisplay(SArtsSub8022FA58* list) {
     // Current entry: texture comes from the sub-object's own accessor.
     {
-        u8 id = ArtsCharList_getId(self, self->field_0x14);
+        u8 id = ArtsCharList_getId(list, list->field_0x14);
         char* tex =
             MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, lbl_eu_8050AC70 + 0xcb,
                                         id) &
                           0xFFFF);
-        void* res = self->field_0x04
+        TPLPalette* res = (TPLPalette*)list->field_0x04
                         ->GetResource(0x74696D67u, tex, 0);
         if (res != 0) {
-            PaneSetTexPaletteByName(self->field_0x00,
-                          lbl_eu_8050AC70 + 0xd6, (TPLPalette*)res);
+            PaneSetTexPaletteByName(list->field_0x00,
+                          lbl_eu_8050AC70 + 0xd6, res);
         }
     }
 
     // Previous entry: wraps below 0 into the entry count (count-1). Texture
     // is fetched via the shared CLibLayout accessor.
     {
-        s8 prev = self->field_0x14 - 1;
+        s8 prev = list->field_0x14 - 1;
         if (prev < 0) {
-            prev = self->field_0x21 - 1;
+            prev = list->field_0x21 - 1;
         }
-        u8 id = ArtsCharList_getId(self, (u8)prev);
+        u8 id = ArtsCharList_getId(list, (u8)prev);
         char* tex =
             MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, lbl_eu_8050AC70 + 0xe1,
                                         id) &
                           0xFFFF);
-        void* res = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67u, tex, 0);
+        TPLPalette* res = (TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67u, tex, 0);
         if (res != 0) {
-            PaneSetTexPaletteByName(self->field_0x00,
-                          lbl_eu_8050AC70 + 0xea, (TPLPalette*)res);
+            PaneSetTexPaletteByName(list->field_0x00,
+                          lbl_eu_8050AC70 + 0xea, res);
         }
     }
 
     // Next entry: wraps past the end back to entry 0.
     {
-        s8 next = self->field_0x14 + 1;
-        if ((s8)next >= self->field_0x21) {
+        s8 next = list->field_0x14 + 1;
+        if ((s8)next >= list->field_0x21) {
             next = 0;
         }
-        u8 id = ArtsCharList_getId(self, (u8)next);
+        u8 id = ArtsCharList_getId(list, (u8)next);
         char* tex =
             MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, lbl_eu_8050AC70 + 0xe1,
                                         id) &
                           0xFFFF);
-        void* res = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67u, tex, 0);
+        TPLPalette* res = (TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67u, tex, 0);
         if (res != 0) {
-            PaneSetTexPaletteByName(self->field_0x00,
-                          lbl_eu_8050AC70 + 0xf5, (TPLPalette*)res);
+            PaneSetTexPaletteByName(list->field_0x00,
+                          lbl_eu_8050AC70 + 0xf5, res);
         }
     }
 
     // Info window: format the entry name and push the manager progress.
-    u8 id = ArtsCharList_getId(self, self->field_0x14);
+    u8 id = ArtsCharList_getId(list, list->field_0x14);
     SArtsManagerRoot* root = (SArtsManagerRoot*)CtrlObjectParam_GetCharEntry(id);
     char* buf = BdatTouchStringCell(lbl_eu_8050AC70 + 0x50, lbl_eu_8050AC70 + 0x5b,
                               0x18);
     setLayoutTextBoxNumber(
-        self->field_0x00, lbl_eu_8050AC70 + 0x6f,
+        list->field_0x00, lbl_eu_8050AC70 + 0x6f,
         root->mObj17C.CActorParam_getSecondCurrency());
-    LayoutSetTextBoxFmtValue(self->field_0x00, lbl_eu_8050AC70 + 0x100,
+    LayoutSetTextBoxFmtValue(list->field_0x00, lbl_eu_8050AC70 + 0x100,
                   buf, 0);
 }
 
@@ -413,18 +413,18 @@ void ArtsLayoutPair_releaseSlots(SArts3066C* self) {
 // their vtable slot (arg 0).
 // Phase handlers driven by ArtsLayoutPair_advancePhases (defined later in this TU; C-linkage
 // retail names declared in the header).
-void ArtsLayoutPair_advancePhases(SArts306F0* self) {
-    if (self->field_0x22 != 0) {
-        switch (self->field_0x24) {
-            case 0: ArtsLayout_runLayoutOut((SArts31480*)self); break;
-            case 1: ArtsLayout_runLayoutIn((SArts3150C*)self); break;
+void ArtsLayoutPair_advancePhases(SArts306F0* pair) {
+    if (pair->field_0x22 != 0) {
+        switch (pair->field_0x24) {
+            case 0: ArtsLayout_runLayoutOut((SArts31480*)pair); break;
+            case 1: ArtsLayout_runLayoutIn((SArts3150C*)pair); break;
         }
-        switch (self->field_0x25) {
-            case 2: ArtsLayout_runTwinLayoutOut((SArts315BC*)self); break;
-            case 3: ArtsLayout_runTwinLayoutIn((SArts31648*)self); break;
+        switch (pair->field_0x25) {
+            case 2: ArtsLayout_runTwinLayoutOut((SArts315BC*)pair); break;
+            case 3: ArtsLayout_runTwinLayoutIn((SArts31648*)pair); break;
         }
-        self->field_0x08->Animate(0);
-        self->field_0x14->Animate(0);
+        pair->field_0x08->Animate(0);
+        pair->field_0x14->Animate(0);
     }
 }
 
@@ -659,11 +659,11 @@ void artsSyncSlots(SArtsSub8022FA58* self, u8 v) {
 
 // Drive both pointees when the 0x23 state is set: reset 0x24, show the
 // first pane, hide the second.
-void ArtsBusyPane_showPrimary(SArts30D18* self) {
-    if (self->field_0x23 != 0) {
-        self->field_0x24 = 0;
-        setPaneVisible(self->field_0x08->GetRootPane(), 1);
-        setPaneVisible(self->field_0x14->GetRootPane(), 0);
+void ArtsBusyPane_showPrimary(SArts30D18* pane) {
+    if (pane->field_0x23 != 0) {
+        pane->field_0x24 = 0;
+        setPaneVisible(pane->field_0x08->GetRootPane(), 1);
+        setPaneVisible(pane->field_0x14->GetRootPane(), 0);
     }
 }
 
@@ -928,12 +928,12 @@ void ArtsBusyPane_toggle(SArts313E0* self) {
     }
 }
 
-void ArtsSlotCursor_clampFromEmpty(SArtsSub8022FA58* self) {
-    if (self->field_0x20 != 4) {
+void ArtsSlotCursor_clampFromEmpty(SArtsSub8022FA58* slotCursor) {
+    if (slotCursor->field_0x20 != 4) {
         return;
     }
-    self->field_0x20 = 3;
-    return ArtsSlotCursor_refresh(self);
+    slotCursor->field_0x20 = 3;
+    return ArtsSlotCursor_refresh(slotCursor);
 }
 
 // CMenuArtsSet_setPaneScale is defined later in this TU (writes the 0x44/0x48 floats of
@@ -1124,14 +1124,14 @@ void ArtsTableLayout_load(SArts304C4* self) {
 
 // Delete both layouts (virtual Layout dtor, vtable +0x08), then null each
 // field (delete's own null test is retail's redundant null-check branch).
-void ArtsTableLayout_release(SArts3066C* self) {
-    if (self->field_0x08 != 0) {
-        delete self->field_0x08;
-        self->field_0x08 = 0;
+void ArtsTableLayout_release(SArts3066C* layout) {
+    if (layout->field_0x08 != 0) {
+        delete layout->field_0x08;
+        layout->field_0x08 = 0;
     }
-    if (self->field_0x14 != 0) {
-        delete self->field_0x14;
-        self->field_0x14 = 0;
+    if (layout->field_0x14 != 0) {
+        delete layout->field_0x14;
+        layout->field_0x14 = 0;
     }
 }
 
@@ -1144,27 +1144,27 @@ void ArtsTableLayout_runTwinLayoutOut(SArts315BC* self);
 // ArtsTableLayout_runLayoutOut/ArtsTableLayout_runLayoutIn), then the secondary one selected by 0x25
 // (ArtsTableLayout_runTwinLayoutOut/ArtsTableLayout_runTwinLayoutIn), and finally reset both +0x38 pointees via
 // their vtable slot (arg 0).
-void ArtsTableLayout_advancePhases(SArts306F0* self) {
-    if (self->field_0x22 != 0) {
-        switch (self->field_0x24) {
-            case 0: ArtsTableLayout_runLayoutOut((SArts31480*)self); break;
-            case 1: ArtsTableLayout_runLayoutIn((SArts3150C*)self); break;
+void ArtsTableLayout_advancePhases(SArts306F0* tableLayout) {
+    if (tableLayout->field_0x22 != 0) {
+        switch (tableLayout->field_0x24) {
+            case 0: ArtsTableLayout_runLayoutOut((SArts31480*)tableLayout); break;
+            case 1: ArtsTableLayout_runLayoutIn((SArts3150C*)tableLayout); break;
         }
-        switch (self->field_0x25) {
-            case 2: ArtsTableLayout_runTwinLayoutOut((SArts315BC*)self); break;
-            case 3: ArtsTableLayout_runTwinLayoutIn((SArts31648*)self); break;
+        switch (tableLayout->field_0x25) {
+            case 2: ArtsTableLayout_runTwinLayoutOut((SArts315BC*)tableLayout); break;
+            case 3: ArtsTableLayout_runTwinLayoutIn((SArts31648*)tableLayout); break;
         }
-        self->field_0x08->Animate(0);
-        self->field_0x14->Animate(0);
+        tableLayout->field_0x08->Animate(0);
+        tableLayout->field_0x14->Animate(0);
     }
 }
 
 // Draw both layouts when the box is enabled (0x22) and the arts table is
 // visible (0x12E).
-void ArtsTableDrawBox_draw(SArtsDrawBox* self, nw4r::lyt::DrawInfo* info) {
-    if (self->field_0x22 != 0 && self->field_0x12E != 0) {
-        drawLayout(self->mLayout08, info, 0, 1);
-        drawLayout(self->mLayout14, info, 0, 1);
+void ArtsTableDrawBox_draw(SArtsDrawBox* box, nw4r::lyt::DrawInfo* info) {
+    if (box->field_0x22 != 0 && box->field_0x12E != 0) {
+        drawLayout(box->mLayout08, info, 0, 1);
+        drawLayout(box->mLayout14, info, 0, 1);
     }
 }
 
@@ -1179,64 +1179,64 @@ void artsRenderRow(SArts327B0* self);
 // below 5, park the cursor with a saturating 0x20 = count-1. Then refresh the
 // scrollbar and both cursor drivers.
 // The unit is -O4,s: the saturating decrement lowers to addic/subfe.
-void ArtsTable_scrollUp(SArts322BC* self) {
+void ArtsTable_scrollUp(SArts322BC* table) {
     // Assignment-in-condition: MWCC keeps the stored value in-register and
     // re-truncates it to u8 for the sign test (clrlwi/extsb idiom).
-    if ((s8)(u8)(self->field_0x20 = self->field_0x20 - 1) < 0) {
-        self->field_0x20 = 0;
-        if ((s8)(u8)(self->field_0x21 = self->field_0x21 - 1) < 0) {
-            u8 c = self->field_0x12C;
+    if ((s8)(u8)(table->field_0x20 = table->field_0x20 - 1) < 0) {
+        table->field_0x20 = 0;
+        if ((s8)(u8)(table->field_0x21 = table->field_0x21 - 1) < 0) {
+            u8 c = table->field_0x12C;
             if (c > 5) {
-                self->field_0x20 = 4;
-                self->field_0x21 = c - 5;
+                table->field_0x20 = 4;
+                table->field_0x21 = c - 5;
             } else {
-                self->field_0x21 = 0;
+                table->field_0x21 = 0;
                 // Saturating decrement; size-opt lowers to addic/subfe/andc.
-                self->field_0x21 = 0;
+                table->field_0x21 = 0;
                 // Saturating decrement; size-opt lowers to the addic/subfe mask.
-                self->field_0x20 = c == 0 ? 0 : c - 1;
+                table->field_0x20 = c == 0 ? 0 : c - 1;
             }
         }
     }
     // Args evaluated right-to-left: cursor byte first, scrollbar second.
-    reinterpret_cast<CScrollBar*>(self->field_0x28)->PlaceThumb(self->field_0x21);
-    ArtsTableCursor_refresh((SArts327B0*)self);
-    artsRenderRow((SArts327B0*)self);
+    reinterpret_cast<CScrollBar*>(table->field_0x28)->PlaceThumb(table->field_0x21);
+    ArtsTableCursor_refresh((SArts327B0*)table);
+    artsRenderRow((SArts327B0*)table);
 }
 
-void ArtsTable_scrollDown(SArts322BC* self) {
-    u8 count = self->field_0x12C;
+void ArtsTable_scrollDown(SArts322BC* table) {
+    u8 count = table->field_0x12C;
     if (count >= 5) {
         // Row cursor forward; on overflow park at row 4 and step the page
         // offset, resetting both when the page runs past count-5.
-        u8 a = self->field_0x20 + 1;
-        self->field_0x20 = a;
+        u8 a = table->field_0x20 + 1;
+        table->field_0x20 = a;
         if ((s8)a >= 5) {
-            self->field_0x20 = 4;
-            u8 b = self->field_0x21;
+            table->field_0x20 = 4;
+            u8 b = table->field_0x21;
             // Double use of b: MWCC CSEs to one increment while keeping the
             // old value in its own register (retail r4 old / r5 sum).
-            self->field_0x21 = b + 1;
+            table->field_0x21 = b + 1;
             if ((s8)(u8)(b + 1) > (s32)(count - 5)) {
-                self->field_0x20 = 0;
-                self->field_0x21 = 0;
+                table->field_0x20 = 0;
+                table->field_0x21 = 0;
             }
         }
     } else {
-        u8 a = self->field_0x20 + 1;
-        self->field_0x20 = a;
+        u8 a = table->field_0x20 + 1;
+        table->field_0x20 = a;
         if ((s8)a >= (s32)count) {
-            self->field_0x20 = 0;
-            self->field_0x21 = 0;
+            table->field_0x20 = 0;
+            table->field_0x21 = 0;
         }
     }
     // Named in retail evaluation order: cursor byte first (lands in the
     // arg-2 register), scrollbar pointer second.
-    u16 c = self->field_0x21;
-    u8* sb = self->field_0x28;
+    u16 c = table->field_0x21;
+    u8* sb = table->field_0x28;
     reinterpret_cast<CScrollBar*>(sb)->PlaceThumb(c);
-    ArtsTableCursor_refresh((SArts327B0*)self);
-    artsRenderRow((SArts327B0*)self);
+    ArtsTableCursor_refresh((SArts327B0*)table);
+    artsRenderRow((SArts327B0*)table);
 }
 
 // Cursor-driver refresh helpers (defined below in this TU; C-linkage retail
@@ -1248,57 +1248,57 @@ void artsRenderRow(SArts327B0* self);
 // below 5 the cursor is cleared entirely; otherwise step 0x21 back by 5 and
 // wrap a negative offset into the previous page via 0x20. Then refresh the
 // scrollbar and both cursor drivers.
-void ArtsTable_pageUp(SArts322BC* self) {
-    if (self->field_0x12C >= 5) {
-        u8 a = self->field_0x21 - 5;
-        self->field_0x21 = a;
+void ArtsTable_pageUp(SArts322BC* table) {
+    if (table->field_0x12C >= 5) {
+        u8 a = table->field_0x21 - 5;
+        table->field_0x21 = a;
         if ((s8)a < 0) {
             u8 t = a + 4;
-            self->field_0x20 = t;
-            self->field_0x21 = 0;
-            if ((s8)self->field_0x20 < 0) {
-                self->field_0x20 = 0;
+            table->field_0x20 = t;
+            table->field_0x21 = 0;
+            if ((s8)table->field_0x20 < 0) {
+                table->field_0x20 = 0;
             }
         }
     } else {
-        self->field_0x20 = 0;
-        self->field_0x21 = 0;
+        table->field_0x20 = 0;
+        table->field_0x21 = 0;
     }
     // Named in retail evaluation order: cursor byte first (lands in the
     // arg-2 register), scrollbar pointer second.
-    u16 c = self->field_0x21;
-    u8* sb = self->field_0x28;
+    u16 c = table->field_0x21;
+    u8* sb = table->field_0x28;
     reinterpret_cast<CScrollBar*>(sb)->PlaceThumb(c);
-    ArtsTableCursor_refresh((SArts327B0*)self);
-    artsRenderRow((SArts327B0*)self);
+    ArtsTableCursor_refresh((SArts327B0*)table);
+    artsRenderRow((SArts327B0*)table);
 }
 
 // Scroll the arts-table cursor down one 5-row page: when the 0x12C count is
 // at least 5, step the 0x21 page offset forward by 5 and wrap any overshoot
 // back into the 0x20 row cursor (clamped at 4); otherwise the cursor is
 // simply cleared. Then refresh the scrollbar and both cursor drivers.
-void ArtsTable_pageDown(SArts322BC* self) {
-    u8 c = self->field_0x12C;
+void ArtsTable_pageDown(SArts322BC* table) {
+    u8 c = table->field_0x12C;
     if (c >= 5) {
-        u8 a = self->field_0x21 + 5;
-        self->field_0x21 = a;
+        u8 a = table->field_0x21 + 5;
+        table->field_0x21 = a;
         if ((s8)a > (s32)(c - 5)) {
             u8 t = (u8)(a - (c - 5));
-            self->field_0x20 = t;
-            self->field_0x21 = (u8)(c - 5);
-            if ((s8)t >= 5) self->field_0x20 = 4;
+            table->field_0x20 = t;
+            table->field_0x21 = (u8)(c - 5);
+            if ((s8)t >= 5) table->field_0x20 = 4;
         }
     } else {
-        self->field_0x20 = c - 1;
-        self->field_0x21 = 0;
-        if ((s8)(u8)(c - 1) < 0) self->field_0x20 = 0;
+        table->field_0x20 = c - 1;
+        table->field_0x21 = 0;
+        if ((s8)(u8)(c - 1) < 0) table->field_0x20 = 0;
     }
     // Sibling 80231F60: cursor byte first so the (s8) load births in r4.
-    s8 page = self->field_0x21;
-    u8* sb = self->field_0x28;
+    s8 page = table->field_0x21;
+    u8* sb = table->field_0x28;
     reinterpret_cast<CScrollBar*>(sb)->PlaceThumb((u16)page);
-    ArtsTableCursor_refresh((SArts327B0*)self);
-    artsRenderRow((SArts327B0*)self);
+    ArtsTableCursor_refresh((SArts327B0*)table);
+    artsRenderRow((SArts327B0*)table);
 }
 
 // Rebuild the arts table for a character: clear the cursor and row count,
@@ -1420,16 +1420,16 @@ u16 artsGetRowPct(SArts322BC* self, int key) {
 // row[2], and refresh the character data plus both list panes.
 // The whole body is written out per arm (manager fetch included): retail
 // duplicates it instead of hoisting a shared prelude/tail.
-void ArtsTable_bumpUsage(SArts322BC* self, int key) {
+void ArtsTable_bumpUsage(SArts322BC* table, int key) {
     if (key == -1) {
         // base declared ahead of root: MWCC hands out callee-saved regs to
         // pointer locals top-down, so this ordering yields root=r29/base=r30.
         SArtsSubDElem* base;
-        SArtsManagerRoot* root = (SArtsManagerRoot*)CtrlObjectParam_GetCharEntry(self->field_0x26);
+        SArtsManagerRoot* root = (SArtsManagerRoot*)CtrlObjectParam_GetCharEntry(table->field_0x26);
         root->mObj17C.CActorParam_getArtsSet();
         base = &root->mElemsE8[0];
         u8 arts = (u8)CtrlObjectParam_GetCurrentRowKey(root);
-        u8* row = &self->mTable[((int)self->field_0x21 + (int)self->field_0x20) << 4];
+        u8* row = &table->mTable[((int)table->field_0x21 + (int)table->field_0x20) << 4];
         // Usage counters live as byte pairs inside the arts element block,
         // indexed by arts*0x49 + row-slot*2; low byte mirrors into the row.
         u8* p = (u8*)base + arts * 0x49 + ((u8)row[1] << 1);
@@ -1437,22 +1437,22 @@ void ArtsTable_bumpUsage(SArts322BC* self, int key) {
         row[2] = *p;
         SysWinLog_ScanGrid((u8*)base);
         CtrlObjectParam_SyncParamFromActor(root);
-        artsRenderRow((SArts327B0*)self);
-        ArtsTableCursor_refresh((SArts327B0*)self);
+        artsRenderRow((SArts327B0*)table);
+        ArtsTableCursor_refresh((SArts327B0*)table);
     } else {
         SArtsManagerRoot* root;
         SArtsSubDElem* base;
-        root = (SArtsManagerRoot*)CtrlObjectParam_GetCharEntry(self->field_0x26);
+        root = (SArtsManagerRoot*)CtrlObjectParam_GetCharEntry(table->field_0x26);
         root->mObj17C.CActorParam_getArtsSet();
         base = &root->mElemsE8[0];
         // Call first, truncate after reading count: retail emits the count
         // load ahead of the arts clrlwi.
         int raw = CtrlObjectParam_GetCurrentRowKey(root);
-        u8 count = self->field_0x12C;
+        u8 count = table->field_0x12C;
         u8 arts = (u8)raw;
         u8* row = 0;
         for (u8 i = 0; i < count; i++) {
-            u8* r = &self->mTable[i << 4];
+            u8* r = &table->mTable[i << 4];
             if (key == (int)r[0]) {
                 row = r;
                 break;
@@ -1463,8 +1463,8 @@ void ArtsTable_bumpUsage(SArts322BC* self, int key) {
         row[2] = *p;
         SysWinLog_ScanGrid((u8*)base);
         CtrlObjectParam_SyncParamFromActor(root);
-        artsRenderRow((SArts327B0*)self);
-        ArtsTableCursor_refresh((SArts327B0*)self);
+        artsRenderRow((SArts327B0*)table);
+        ArtsTableCursor_refresh((SArts327B0*)table);
     }
 }
 
@@ -1875,22 +1875,22 @@ void CArtsList_startLoad(CArtsList* self) {
     self->mSysWinE8.loadSystemArc();
 }
 
-void artsStepState(CArtsList* self) {
-    if (self->field_0x28 != 0 && self->field_0x2C != 0) {
-        switch (self->field_0x2C) {
-            case 1: CMenuArtsSet_completeLayoutIn(self); break;
-            case 2: CMenuArtsSet_enterInteract(self); break;
-            case 4: CMenuArtsSet_completeLayoutOut(self); break;
-            case 5: CMenuArtsSet_finishCloseAnim((SArts3506C*)self); break;
-            case 6: CMenuArtsSet_returnFromInfo(self); break;
+void artsStepState(CArtsList* artsList) {
+    if (artsList->field_0x28 != 0 && artsList->field_0x2C != 0) {
+        switch (artsList->field_0x2C) {
+            case 1: CMenuArtsSet_completeLayoutIn(artsList); break;
+            case 2: CMenuArtsSet_enterInteract(artsList); break;
+            case 4: CMenuArtsSet_completeLayoutOut(artsList); break;
+            case 5: CMenuArtsSet_finishCloseAnim((SArts3506C*)artsList); break;
+            case 6: CMenuArtsSet_returnFromInfo(artsList); break;
         }
-        self->field_0x1C->Animate(0);
-        self->mScrollBar.UpdateDispatch();
-        CArtsInfo_UpdateAnims(&self->mSubObj74);
-        reinterpret_cast<CSysWin*>(&self->mSysWinE8)->dispatchPhase();
-        ArtsLayoutPair_advance((SArts2FDF4*)&self->mSubObj124);
-        ArtsLayoutPair_advancePhases((SArts306F0*)&self->mSubObj148);
-        ArtsTableLayout_advancePhases((SArts306F0*)&self->mSubObj174);
+        artsList->field_0x1C->Animate(0);
+        artsList->mScrollBar.UpdateDispatch();
+        CArtsInfo_UpdateAnims(&artsList->mSubObj74);
+        reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->dispatchPhase();
+        ArtsLayoutPair_advance((SArts2FDF4*)&artsList->mSubObj124);
+        ArtsLayoutPair_advancePhases((SArts306F0*)&artsList->mSubObj148);
+        ArtsTableLayout_advancePhases((SArts306F0*)&artsList->mSubObj174);
     }
 }
 
@@ -2006,51 +2006,51 @@ void CMenuArtsSet_beginClose(CArtsList* self) {
 // entry; otherwise page the list up. When 0x16F is clear, the 0x16A armed
 // flag picks the same three-way step on the list cursor. Each step ends
 // with the cursor sound (1).
-void CMenuArtsSet_cursorUp(CArtsList* self) {
-    if (reinterpret_cast<CSysWin*>(&self->mSysWinE8)->isOpened() != 0) return;
-    if (self->mSubObj174.field_0x12D != 0) return;
-    if (CArtsInfo_IsStateGE6(&self->mSubObj74) != 0) {
-        if (CArtsInfo_GetFlag49(&self->mSubObj74) != 0) {
-            CArtsInfo_CursorPrev(&self->mSubObj74);
+void CMenuArtsSet_cursorUp(CArtsList* artsList) {
+    if (reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->isOpened() != 0) return;
+    if (artsList->mSubObj174.field_0x12D != 0) return;
+    if (CArtsInfo_IsStateGE6(&artsList->mSubObj74) != 0) {
+        if (CArtsInfo_GetFlag49(&artsList->mSubObj74) != 0) {
+            CArtsInfo_CursorPrev(&artsList->mSubObj74);
             playUISound(1);
         }
         return;
     }
-    if (CArtsInfo_IsStateGE6(&self->mSubObj74) != 0) return;
-    if (self->mSubObj148.field_0x27 != 0) {
-        if (isPaneVisible(((SArts313E0*)&self->mSubObj148)
+    if (CArtsInfo_IsStateGE6(&artsList->mSubObj74) != 0) return;
+    if (artsList->mSubObj148.field_0x27 != 0) {
+        if (isPaneVisible(((SArts313E0*)&artsList->mSubObj148)
                               ->field_0x08->GetRootPane()) != 0) {
-            ArtsSubCursor_setVisible((SArtsSub8022FA58*)&self->mSubObj148, 0);
-            artsCursorFix((SArts322BC*)&self->mSubObj174);
-            self->mSubObj174.field_0x22 = 1;
-            ArtsTableCursor_refresh((SArts327B0*)(SArts322BC*)&self->mSubObj174);
-            CMenuArtsSet_refreshArtsInfo(self);
-        } else if (ArtsTable_isAtTop((SArts3270C*)(SArts322BC*)&self->mSubObj174) != 0) {
-            self->mSubObj174.field_0x22 = 0;
-            ArtsTableCursor_refresh((SArts327B0*)(SArts322BC*)&self->mSubObj174);
-            ArtsSubCursor_setVisible((SArtsSub8022FA58*)&self->mSubObj148, 1);
-            CMenuArtsSet_refreshArtsInfo(self);
+            ArtsSubCursor_setVisible((SArtsSub8022FA58*)&artsList->mSubObj148, 0);
+            artsCursorFix((SArts322BC*)&artsList->mSubObj174);
+            artsList->mSubObj174.field_0x22 = 1;
+            ArtsTableCursor_refresh((SArts327B0*)(SArts322BC*)&artsList->mSubObj174);
+            CMenuArtsSet_refreshArtsInfo(artsList);
+        } else if (ArtsTable_isAtTop((SArts3270C*)(SArts322BC*)&artsList->mSubObj174) != 0) {
+            artsList->mSubObj174.field_0x22 = 0;
+            ArtsTableCursor_refresh((SArts327B0*)(SArts322BC*)&artsList->mSubObj174);
+            ArtsSubCursor_setVisible((SArtsSub8022FA58*)&artsList->mSubObj148, 1);
+            CMenuArtsSet_refreshArtsInfo(artsList);
         } else {
-            ArtsTable_scrollUp((SArts322BC*)&self->mSubObj174);
-            CMenuArtsSet_refreshArtsInfo(self);
+            ArtsTable_scrollUp((SArts322BC*)&artsList->mSubObj174);
+            CMenuArtsSet_refreshArtsInfo(artsList);
         }
         playUISound(1);
         return;
     }
-    if (self->mSubObj148.field_0x22 != 0) {
-        ArtsSubCursor_setVisible((SArtsSub8022FA58*)&self->mSubObj148, 0);
-        artsCursorFix((SArts322BC*)&self->mSubObj174);
-        self->mSubObj174.field_0x22 = 1;
-        ArtsTableCursor_refresh((SArts327B0*)(SArts322BC*)&self->mSubObj174);
-        CMenuArtsSet_refreshArtsInfo(self);
-    } else if (ArtsTable_isAtTop((SArts3270C*)(SArts322BC*)&self->mSubObj174) != 0) {
-        self->mSubObj174.field_0x22 = 0;
-        ArtsTableCursor_refresh((SArts327B0*)(SArts322BC*)&self->mSubObj174);
-        ArtsSubCursor_setVisible((SArtsSub8022FA58*)&self->mSubObj148, 1);
-        CMenuArtsSet_refreshArtsInfo(self);
+    if (artsList->mSubObj148.field_0x22 != 0) {
+        ArtsSubCursor_setVisible((SArtsSub8022FA58*)&artsList->mSubObj148, 0);
+        artsCursorFix((SArts322BC*)&artsList->mSubObj174);
+        artsList->mSubObj174.field_0x22 = 1;
+        ArtsTableCursor_refresh((SArts327B0*)(SArts322BC*)&artsList->mSubObj174);
+        CMenuArtsSet_refreshArtsInfo(artsList);
+    } else if (ArtsTable_isAtTop((SArts3270C*)(SArts322BC*)&artsList->mSubObj174) != 0) {
+        artsList->mSubObj174.field_0x22 = 0;
+        ArtsTableCursor_refresh((SArts327B0*)(SArts322BC*)&artsList->mSubObj174);
+        ArtsSubCursor_setVisible((SArtsSub8022FA58*)&artsList->mSubObj148, 1);
+        CMenuArtsSet_refreshArtsInfo(artsList);
     } else {
-        ArtsTable_scrollUp((SArts322BC*)&self->mSubObj174);
-        CMenuArtsSet_refreshArtsInfo(self);
+        ArtsTable_scrollUp((SArts322BC*)&artsList->mSubObj174);
+        CMenuArtsSet_refreshArtsInfo(artsList);
     }
     playUISound(1);
 }
@@ -2059,51 +2059,51 @@ void CMenuArtsSet_cursorUp(CArtsList* self) {
 // window is stepped forwards (CArtsInfo_CursorNext) and the list cursor is
 // re-clamped with ArtsTable_resetCursor, checked against the page end with
 // ArtsTable_isAtBottom, and paged with ArtsTable_scrollDown.
-void CMenuArtsSet_cursorDown(CArtsList* self) {
-    if (reinterpret_cast<CSysWin*>(&self->mSysWinE8)->isOpened() != 0) return;
-    if (self->mSubObj174.field_0x12D != 0) return;
-    if (CArtsInfo_IsStateGE6(&self->mSubObj74) != 0) {
-        if (CArtsInfo_GetFlag49(&self->mSubObj74) != 0) {
-            CArtsInfo_CursorNext(&self->mSubObj74);
+void CMenuArtsSet_cursorDown(CArtsList* artsList) {
+    if (reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->isOpened() != 0) return;
+    if (artsList->mSubObj174.field_0x12D != 0) return;
+    if (CArtsInfo_IsStateGE6(&artsList->mSubObj74) != 0) {
+        if (CArtsInfo_GetFlag49(&artsList->mSubObj74) != 0) {
+            CArtsInfo_CursorNext(&artsList->mSubObj74);
             playUISound(1);
         }
         return;
     }
-    if (CArtsInfo_IsStateGE6(&self->mSubObj74) != 0) return;
-    if (self->mSubObj148.field_0x27 != 0) {
-        if (isPaneVisible(((SArts313E0*)&self->mSubObj148)
+    if (CArtsInfo_IsStateGE6(&artsList->mSubObj74) != 0) return;
+    if (artsList->mSubObj148.field_0x27 != 0) {
+        if (isPaneVisible(((SArts313E0*)&artsList->mSubObj148)
                               ->field_0x08->GetRootPane()) != 0) {
-            ArtsSubCursor_setVisible((SArtsSub8022FA58*)&self->mSubObj148, 0);
-            ArtsTable_resetCursor((SArts327B0*)(SArts322BC*)&self->mSubObj174);
-            self->mSubObj174.field_0x22 = 1;
-            ArtsTableCursor_refresh((SArts327B0*)(SArts322BC*)&self->mSubObj174);
-            CMenuArtsSet_refreshArtsInfo(self);
-        } else if (ArtsTable_isAtBottom((SArts322BC*)(SArts322BC*)&self->mSubObj174) != 0) {
-            self->mSubObj174.field_0x22 = 0;
-            ArtsTableCursor_refresh((SArts327B0*)(SArts322BC*)&self->mSubObj174);
-            ArtsSubCursor_setVisible((SArtsSub8022FA58*)&self->mSubObj148, 1);
-            CMenuArtsSet_refreshArtsInfo(self);
+            ArtsSubCursor_setVisible((SArtsSub8022FA58*)&artsList->mSubObj148, 0);
+            ArtsTable_resetCursor((SArts327B0*)(SArts322BC*)&artsList->mSubObj174);
+            artsList->mSubObj174.field_0x22 = 1;
+            ArtsTableCursor_refresh((SArts327B0*)(SArts322BC*)&artsList->mSubObj174);
+            CMenuArtsSet_refreshArtsInfo(artsList);
+        } else if (ArtsTable_isAtBottom((SArts322BC*)(SArts322BC*)&artsList->mSubObj174) != 0) {
+            artsList->mSubObj174.field_0x22 = 0;
+            ArtsTableCursor_refresh((SArts327B0*)(SArts322BC*)&artsList->mSubObj174);
+            ArtsSubCursor_setVisible((SArtsSub8022FA58*)&artsList->mSubObj148, 1);
+            CMenuArtsSet_refreshArtsInfo(artsList);
         } else {
-            ArtsTable_scrollDown((SArts322BC*)&self->mSubObj174);
-            CMenuArtsSet_refreshArtsInfo(self);
+            ArtsTable_scrollDown((SArts322BC*)&artsList->mSubObj174);
+            CMenuArtsSet_refreshArtsInfo(artsList);
         }
         playUISound(1);
         return;
     }
-    if (self->mSubObj148.field_0x22 != 0) {
-        ArtsSubCursor_setVisible((SArtsSub8022FA58*)&self->mSubObj148, 0);
-        ArtsTable_resetCursor((SArts327B0*)(SArts322BC*)&self->mSubObj174);
-        self->mSubObj174.field_0x22 = 1;
-        ArtsTableCursor_refresh((SArts327B0*)(SArts322BC*)&self->mSubObj174);
-        CMenuArtsSet_refreshArtsInfo(self);
-    } else if (ArtsTable_isAtBottom((SArts322BC*)(SArts322BC*)&self->mSubObj174) != 0) {
-        self->mSubObj174.field_0x22 = 0;
-        ArtsTableCursor_refresh((SArts327B0*)(SArts322BC*)&self->mSubObj174);
-        ArtsSubCursor_setVisible((SArtsSub8022FA58*)&self->mSubObj148, 1);
-        CMenuArtsSet_refreshArtsInfo(self);
+    if (artsList->mSubObj148.field_0x22 != 0) {
+        ArtsSubCursor_setVisible((SArtsSub8022FA58*)&artsList->mSubObj148, 0);
+        ArtsTable_resetCursor((SArts327B0*)(SArts322BC*)&artsList->mSubObj174);
+        artsList->mSubObj174.field_0x22 = 1;
+        ArtsTableCursor_refresh((SArts327B0*)(SArts322BC*)&artsList->mSubObj174);
+        CMenuArtsSet_refreshArtsInfo(artsList);
+    } else if (ArtsTable_isAtBottom((SArts322BC*)(SArts322BC*)&artsList->mSubObj174) != 0) {
+        artsList->mSubObj174.field_0x22 = 0;
+        ArtsTableCursor_refresh((SArts327B0*)(SArts322BC*)&artsList->mSubObj174);
+        ArtsSubCursor_setVisible((SArtsSub8022FA58*)&artsList->mSubObj148, 1);
+        CMenuArtsSet_refreshArtsInfo(artsList);
     } else {
-        ArtsTable_scrollDown((SArts322BC*)&self->mSubObj174);
-        CMenuArtsSet_refreshArtsInfo(self);
+        ArtsTable_scrollDown((SArts322BC*)&artsList->mSubObj174);
+        CMenuArtsSet_refreshArtsInfo(artsList);
     }
     playUISound(1);
 }
@@ -2113,54 +2113,54 @@ void CMenuArtsSet_cursorDown(CArtsList* self) {
 // (ArtsSlotCursor_moveUp) or, when the cursor is at the top (pane check) or the
 // 0x16A flag is clear, page the list up (ArtsTable_pageUp). Plays the cursor
 // sound after any move.
-void CMenuArtsSet_slotCursorUp(CArtsList* self) {
-    if (CArtsInfo_IsStateGE6(&self->mSubObj74) != 0) return;
-    if (self->mSubObj148.field_0x23 == 0) return;
-    if (reinterpret_cast<CSysWin*>(&self->mSysWinE8)->isOpened() != 0) return;
-    if (self->mSubObj148.field_0x27 != 0) {
-        if (isPaneVisible(((nw4r::lyt::Layout*)self->mSubObj148.field_0x08)->GetRootPane()) != 0) {
-            ArtsSlotCursor_moveUp((SArtsSub8022FA58*)&self->mSubObj148, self->mSubObj148.field_0x27);
-            CMenuArtsSet_refreshArtsInfo(self);
+void CMenuArtsSet_slotCursorUp(CArtsList* artsList) {
+    if (CArtsInfo_IsStateGE6(&artsList->mSubObj74) != 0) return;
+    if (artsList->mSubObj148.field_0x23 == 0) return;
+    if (reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->isOpened() != 0) return;
+    if (artsList->mSubObj148.field_0x27 != 0) {
+        if (isPaneVisible(((nw4r::lyt::Layout*)artsList->mSubObj148.field_0x08)->GetRootPane()) != 0) {
+            ArtsSlotCursor_moveUp((SArtsSub8022FA58*)&artsList->mSubObj148, artsList->mSubObj148.field_0x27);
+            CMenuArtsSet_refreshArtsInfo(artsList);
             goto L_Sound;
         }
-        ArtsTable_pageUp((SArts322BC*)&self->mSubObj174);
-        CMenuArtsSet_refreshArtsInfo(self);
+        ArtsTable_pageUp((SArts322BC*)&artsList->mSubObj174);
+        CMenuArtsSet_refreshArtsInfo(artsList);
         goto L_Sound;
     }
-    if (self->mSubObj148.field_0x22 != 0) {
-        ArtsSlotCursor_moveUp((SArtsSub8022FA58*)&self->mSubObj148, self->mSubObj174.field_0x12D);
-        CMenuArtsSet_refreshArtsInfo(self);
+    if (artsList->mSubObj148.field_0x22 != 0) {
+        ArtsSlotCursor_moveUp((SArtsSub8022FA58*)&artsList->mSubObj148, artsList->mSubObj174.field_0x12D);
+        CMenuArtsSet_refreshArtsInfo(artsList);
         goto L_Sound;
     }
-    ArtsTable_pageUp((SArts322BC*)&self->mSubObj174);
-    CMenuArtsSet_refreshArtsInfo(self);
+    ArtsTable_pageUp((SArts322BC*)&artsList->mSubObj174);
+    CMenuArtsSet_refreshArtsInfo(artsList);
 L_Sound:
     playUISound(1);
 }
 
 // Cursor-down handler: mirror of CMenuArtsSet_slotCursorUp but stepping the arts cursor
 // forwards (ArtsSlotCursor_moveDown) and paging the list down (ArtsTable_pageDown).
-void CMenuArtsSet_slotCursorDown(CArtsList* self) {
-    if (CArtsInfo_IsStateGE6(&self->mSubObj74) != 0) return;
-    if (self->mSubObj148.field_0x23 == 0) return;
-    if (reinterpret_cast<CSysWin*>(&self->mSysWinE8)->isOpened() != 0) return;
-    if (self->mSubObj148.field_0x27 != 0) {
-        if (isPaneVisible(((nw4r::lyt::Layout*)self->mSubObj148.field_0x08)->GetRootPane()) != 0) {
-            ArtsSlotCursor_moveDown((SArtsSub8022FA58*)&self->mSubObj148, self->mSubObj148.field_0x27);
-            CMenuArtsSet_refreshArtsInfo(self);
+void CMenuArtsSet_slotCursorDown(CArtsList* artsList) {
+    if (CArtsInfo_IsStateGE6(&artsList->mSubObj74) != 0) return;
+    if (artsList->mSubObj148.field_0x23 == 0) return;
+    if (reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->isOpened() != 0) return;
+    if (artsList->mSubObj148.field_0x27 != 0) {
+        if (isPaneVisible(((nw4r::lyt::Layout*)artsList->mSubObj148.field_0x08)->GetRootPane()) != 0) {
+            ArtsSlotCursor_moveDown((SArtsSub8022FA58*)&artsList->mSubObj148, artsList->mSubObj148.field_0x27);
+            CMenuArtsSet_refreshArtsInfo(artsList);
             goto L_Sound;
         }
-        ArtsTable_pageDown((SArts322BC*)&self->mSubObj174);
-        CMenuArtsSet_refreshArtsInfo(self);
+        ArtsTable_pageDown((SArts322BC*)&artsList->mSubObj174);
+        CMenuArtsSet_refreshArtsInfo(artsList);
         goto L_Sound;
     }
-    if (self->mSubObj148.field_0x22 != 0) {
-        ArtsSlotCursor_moveDown((SArtsSub8022FA58*)&self->mSubObj148, self->mSubObj174.field_0x12D);
-        CMenuArtsSet_refreshArtsInfo(self);
+    if (artsList->mSubObj148.field_0x22 != 0) {
+        ArtsSlotCursor_moveDown((SArtsSub8022FA58*)&artsList->mSubObj148, artsList->mSubObj174.field_0x12D);
+        CMenuArtsSet_refreshArtsInfo(artsList);
         goto L_Sound;
     }
-    ArtsTable_pageDown((SArts322BC*)&self->mSubObj174);
-    CMenuArtsSet_refreshArtsInfo(self);
+    ArtsTable_pageDown((SArts322BC*)&artsList->mSubObj174);
+    CMenuArtsSet_refreshArtsInfo(artsList);
 L_Sound:
     playUISound(1);
 }
@@ -2520,65 +2520,65 @@ void CMenuArtsSet_armSysWin(CArtsList* self) {
 // via ArtsBusyPane_toggle + artsClaimSlot. When 0x16A is clear or 0x2A1 is set,
 // toggle the 0x2A1 busy state through ArtsTable_toggleBusyPanes on the 0x174 list
 // object and either re-arm (entries differ) or re-show the entry pane.
-void CMenuArtsSet_confirmSelect(CArtsList* self) {
+void CMenuArtsSet_confirmSelect(CArtsList* artsList) {
     u32 cur;
     int matched;
-    if (reinterpret_cast<CSysWin*>(&self->mSysWinE8)->isOpened() != 0) return;
-    if (CArtsInfo_IsStateGE6(&self->mSubObj74) != 0) return;
-    if (self->mSubObj148.field_0x22 != 0 && self->mSubObj174.field_0x12D == 0) {
-        if (self->mSubObj148.field_0x20 == 4) return;
-        if (self->mSubObj148.field_0x27 != 0) {
+    if (reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->isOpened() != 0) return;
+    if (CArtsInfo_IsStateGE6(&artsList->mSubObj74) != 0) return;
+    if (artsList->mSubObj148.field_0x22 != 0 && artsList->mSubObj174.field_0x12D == 0) {
+        if (artsList->mSubObj148.field_0x20 == 4) return;
+        if (artsList->mSubObj148.field_0x27 != 0) {
             matched = 0;
-            cur = ArtsTable_getSelectedId((SArts322BC*)&self->mSubObj174);
-            u8 r = artsReadSelId((SArtsSub8022FA58*)&self->mSubObj148);
+            cur = ArtsTable_getSelectedId((SArts322BC*)&artsList->mSubObj174);
+            u8 r = artsReadSelId((SArtsSub8022FA58*)&artsList->mSubObj148);
             if (r == cur) {
-                if (isPaneVisible(((SArts313E0*)&self->mSubObj148)
+                if (isPaneVisible(((SArts313E0*)&artsList->mSubObj148)
                                       ->field_0x14->GetRootPane()) == 0) {
                     matched = 1;
                 }
             }
             if (matched == 0) {
-                if (self->mSubObj174.field_0x22 != 0) {
-                    artsClaimSlot((SArtsSub8022FA58*)&self->mSubObj148, ArtsTable_getSelectedId((SArts322BC*)&self->mSubObj174));
+                if (artsList->mSubObj174.field_0x22 != 0) {
+                    artsClaimSlot((SArtsSub8022FA58*)&artsList->mSubObj148, ArtsTable_getSelectedId((SArts322BC*)&artsList->mSubObj174));
                 } else {
-                    artsClaimSlot((SArtsSub8022FA58*)&self->mSubObj148, 0xFFFFFFFF);
+                    artsClaimSlot((SArtsSub8022FA58*)&artsList->mSubObj148, 0xFFFFFFFF);
                 }
             }
-            ArtsBusyPane_toggle((SArts313E0*)&self->mSubObj148);
-            self->mSubObj174.field_0x22 = 0;
-            ArtsTableCursor_refresh((SArts327B0*)(SArts322BC*)&self->mSubObj174);
+            ArtsBusyPane_toggle((SArts313E0*)&artsList->mSubObj148);
+            artsList->mSubObj174.field_0x22 = 0;
+            ArtsTableCursor_refresh((SArts327B0*)(SArts322BC*)&artsList->mSubObj174);
             if (matched == 0) {
-                CMenuArtsSet_refreshArtsInfo(self);
+                CMenuArtsSet_refreshArtsInfo(artsList);
                 playUISound(0x15);
             } else {
                 playUISound(6);
             }
             return;
         }
-        ArtsBusyPane_toggle((SArts313E0*)&self->mSubObj148);
+        ArtsBusyPane_toggle((SArts313E0*)&artsList->mSubObj148);
         playUISound(2);
         return;
     }
-    if (self->mSubObj174.field_0x12D != 0) {
-        if (self->mSubObj148.field_0x20 == 4) return;
-        ArtsTable_toggleBusyPanes((SArts32888*)(SArts322BC*)&self->mSubObj174);
-        self->mSubObj174.field_0x22 = 0;
-        ArtsTableCursor_refresh((SArts327B0*)(SArts322BC*)&self->mSubObj174);
-        cur = ArtsTable_getSelectedId((SArts322BC*)&self->mSubObj174);
-        u8 r = artsReadSelId((SArtsSub8022FA58*)&self->mSubObj148);
+    if (artsList->mSubObj174.field_0x12D != 0) {
+        if (artsList->mSubObj148.field_0x20 == 4) return;
+        ArtsTable_toggleBusyPanes((SArts32888*)(SArts322BC*)&artsList->mSubObj174);
+        artsList->mSubObj174.field_0x22 = 0;
+        ArtsTableCursor_refresh((SArts327B0*)(SArts322BC*)&artsList->mSubObj174);
+        cur = ArtsTable_getSelectedId((SArts322BC*)&artsList->mSubObj174);
+        u8 r = artsReadSelId((SArtsSub8022FA58*)&artsList->mSubObj148);
         if (r == cur) {
             playUISound(6);
             return;
         }
-        artsClaimSlot((SArtsSub8022FA58*)&self->mSubObj148, ArtsTable_getSelectedId((SArts322BC*)&self->mSubObj174));
-        CMenuArtsSet_refreshArtsInfo(self);
+        artsClaimSlot((SArtsSub8022FA58*)&artsList->mSubObj148, ArtsTable_getSelectedId((SArts322BC*)&artsList->mSubObj174));
+        CMenuArtsSet_refreshArtsInfo(artsList);
         playUISound(0x15);
         return;
     }
-    ArtsTable_toggleBusyPanes((SArts32888*)(SArts322BC*)&self->mSubObj174);
-    ArtsSubCursor_setVisible((SArtsSub8022FA58*)&self->mSubObj148, 1);
-    ArtsSlotCursor_clampFromEmpty((SArtsSub8022FA58*)&self->mSubObj148);
-    CMenuArtsSet_refreshArtsInfo(self);
+    ArtsTable_toggleBusyPanes((SArts32888*)(SArts322BC*)&artsList->mSubObj174);
+    ArtsSubCursor_setVisible((SArtsSub8022FA58*)&artsList->mSubObj148, 1);
+    ArtsSlotCursor_clampFromEmpty((SArtsSub8022FA58*)&artsList->mSubObj148);
+    CMenuArtsSet_refreshArtsInfo(artsList);
     playUISound(2);
 }
 
@@ -2614,20 +2614,20 @@ int CMenuArtsSet_isDemoLockedArt(SArts34D14* self) {
 // the 0x16F/0x2A1 busy pair each short-circuit to a fixed id; otherwise the
 // id depends on whether more than one arts entry is unlocked and on the
 // 0x148 sub-object / 0x168 mode / 0x16A flag state.
-u32 CMenuArtsSet_getHelpMode(CArtsList* self) {
-    if (reinterpret_cast<CSysWin*>(&self->mSysWinE8)->isOpened() != 0) return 0;
-    if (CArtsInfo_IsStateGE6(&self->mSubObj74) != 0) return 0;
-    if (self->mSubObj124.field_0x15 != 0) return 0x42;
-    if (CMenuArtsSet_isListBusy(self) != 0) return 0x40;
+u32 CMenuArtsSet_getHelpMode(CArtsList* artsList) {
+    if (reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->isOpened() != 0) return 0;
+    if (CArtsInfo_IsStateGE6(&artsList->mSubObj74) != 0) return 0;
+    if (artsList->mSubObj124.field_0x15 != 0) return 0x42;
+    if (CMenuArtsSet_isListBusy(artsList) != 0) return 0x40;
     int more = code80135FDC_getByte_64077() > 1;
-    if (self->mSubObj148.field_0x22 != 0) {          // abs 0x16A
-        if (artsReadSelId((SArtsSub8022FA58*)&self->mSubObj148) == 0) {
+    if (artsList->mSubObj148.field_0x22 != 0) {          // abs 0x16A
+        if (artsReadSelId((SArtsSub8022FA58*)&artsList->mSubObj148) == 0) {
             u8 r = 0x49;
             if (more) r = 0x48;
             return r;
         }
-        if ((int)((SArts34D14*)self)->field_0x168 != 4) {  // abs 0x168
-            if (CMenuArtsSet_isDemoLockedArt((SArts34D14*)self) != 0) {
+        if ((int)((SArts34D14*)artsList)->field_0x168 != 4) {  // abs 0x168
+            if (CMenuArtsSet_isDemoLockedArt((SArts34D14*)artsList) != 0) {
                 u8 r = 0x47;
                 if (more) r = 0x46;
                 return r;
@@ -2636,7 +2636,7 @@ u32 CMenuArtsSet_getHelpMode(CArtsList* self) {
             if (more) r = 0x3F;
             return r;
         }
-        if (CMenuArtsSet_isLockedArtOpen((SArts34D14*)self) != 0) {
+        if (CMenuArtsSet_isLockedArtOpen((SArts34D14*)artsList) != 0) {
             u8 r = 0x44;
             if (more) r = 0x43;
             return r;

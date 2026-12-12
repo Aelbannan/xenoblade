@@ -26,15 +26,15 @@ public:
 
 // Gameplay-input gate for the menu-frame dispatch (defined in this TU).
 // Takes the owner like retail (the caller emits mr r3,r31 before the call).
-int CMainMenu_IsInputBlocked(CMainMenu* self);
+int CMainMenu_IsInputBlocked(CMainMenu* menu);
 
 // Per-frame menu handlers (defined in this TU). extern "C" so every
 // referencing reloc carries the exact retail (unmangled) symbol.
-void CMainMenu_RefreshFlags(CMainMenu* self);
-extern "C" void CMainMenu_DispatchState(CMainMenu* self);
-void CMainMenu_HandleSubInput(CMainMenu* self);
-void CMainMenu_AdvanceIdle(CMainMenu* self);
-void CMainMenu_DispatchMenuState(CMainMenu* self);
+void CMainMenu_RefreshFlags(CMainMenu* menu);
+extern "C" void CMainMenu_DispatchState(CMainMenu* menu);
+void CMainMenu_HandleSubInput(CMainMenu* menu);
+void CMainMenu_AdvanceIdle(CMainMenu* menu);
+void CMainMenu_DispatchMenuState(CMainMenu* menu);
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 
@@ -293,14 +293,13 @@ void CMainMenu::moveWaitLoad() {
 }
 
 void CMainMenu::moveMain() {
-    CMainMenu* self = this;
     // Main-menu frame update: gate on the system window, refresh the menu
     // availability flags, then dispatch on the current state.
     if (IsMenuState621F0() == 0) {
         return;
     }
     if (gmGameFlags & 0xAFE40000) {
-        self->mField54 = 1;
+        mField54 = 1;
         return;
     }
     if (SysWinLog_GetInstance() != 0) return;
@@ -322,18 +321,18 @@ void CMainMenu::moveMain() {
     if (CMenuTutorialList_IsActive() != 0) return;
 
     // Refresh cursor/sub-menu availability flags.
-    CMainMenu_RefreshFlags(self);
+    CMainMenu_RefreshFlags(this);
 
-    switch ((u32)self->field_0xE0) {
+    switch ((u32)field_0xE0) {
     case 0:
         // Enter: open sound + cursor-select state.
         playUISound(8);
-        self->field_0xE0 = 1;
+        field_0xE0 = 1;
         break;
     case 1:
         // Cursor-select: once the intro animation finishes, set the current
         // cursor number (or its placeholder) and activate the cursor.
-        if (advanceAnimTransform(self->field_0x80, 1.0f) == 0) {
+        if (advanceAnimTransform(field_0x80, 1.0f) == 0) {
             break;
         }
         // Strings hoisted above the branch like retail; MWCC colors the
@@ -341,38 +340,38 @@ void CMainMenu::moveMain() {
         {
             char* s1;
             char* s2;
-            int n = self->field_0xC0 + 1;
+            int n = field_0xC0 + 1;
             if (n > 0) {
                 s1 = BdatTouchStringCell("MNU_main", "name", n);
                 s2 = BdatTouchStringCell("MNU_main", "help", n);
-                LayoutSetTextBoxFmtValue(self->field_0x7C, "txt_suject", s1, 0);
-                LayoutSetTextBoxFmtValue(self->field_0x7C, "txt_helpmess", s2, 0);
+                LayoutSetTextBoxFmtValue(field_0x7C, "txt_suject", s1, 0);
+                LayoutSetTextBoxFmtValue(field_0x7C, "txt_helpmess", s2, 0);
             } else {
-                LayoutSetTextBoxFmtValue(self->field_0x7C, "txt_suject",
+                LayoutSetTextBoxFmtValue(field_0x7C, "txt_suject",
                               "", 0);
-                LayoutSetTextBoxFmtValue(self->field_0x7C, "txt_helpmess",
+                LayoutSetTextBoxFmtValue(field_0x7C, "txt_helpmess",
                               "", 0);
             }
-            self->mMainCur.SetVisible(1);
-            self->field_0xE0 = 2;
+            mMainCur.SetVisible(1);
+            field_0xE0 = 2;
         }
         break;
     case 2:
         // Cursor-active: run the input handler for the selected menu.
-        CMainMenu_DispatchState(self);
+        CMainMenu_DispatchState(this);
         break;
     case 3:
         // Exit: once the close animation finishes, mark the menu idle.
-        if (advanceAnimTransform(self->field_0x84, 1.0f) == 0) {
+        if (advanceAnimTransform(field_0x84, 1.0f) == 0) {
             break;
         }
-        self->mField54 = 1;
-        self->field_0xE0 = 0;
+        mField54 = 1;
+        field_0xE0 = 0;
         break;
     case 4:
         // Screen-open dispatch: act on the cursor while no other window is up.
-        if (CMainMenu_IsInputBlocked(self) == 0 && MenuTutorialIsCreated() == 0) {
-            switch (self->field_0xC0) {
+        if (CMainMenu_IsInputBlocked(this) == 0 && MenuTutorialIsCreated() == 0) {
+            switch (field_0xC0) {
             case 0:
                 CUICfManager_queueMapSelectMenu();
                 break;
@@ -381,47 +380,47 @@ void CMainMenu::moveMain() {
                 break;
             }
         }
-        self->field_0xE0 = 2;
+        field_0xE0 = 2;
         break;
     case 5:
-        CMainMenu_AdvanceIdle(self);
+        CMainMenu_AdvanceIdle(this);
         break;
     case 6:
-        CMainMenu_HandleSubInput(self);
+        CMainMenu_HandleSubInput(this);
         break;
     case 7:
         // Cursor-exit: like case 1 but driven by the exit animation.
-        if (advanceAnimTransform(self->field_0x8C, 1.0f) == 0) {
+        if (advanceAnimTransform(field_0x8C, 1.0f) == 0) {
             break;
         }
         // Strings hoisted above the branch like case 1.
         {
             char* s1;
             char* s2;
-            int n = self->field_0xC0 + 1;
+            int n = field_0xC0 + 1;
             if (n > 0) {
                 s1 = BdatTouchStringCell("MNU_main", "name", n);
                 s2 = BdatTouchStringCell("MNU_main", "help", n);
-                LayoutSetTextBoxFmtValue(self->field_0x7C, "txt_suject", s1, 0);
-                LayoutSetTextBoxFmtValue(self->field_0x7C, "txt_helpmess", s2, 0);
+                LayoutSetTextBoxFmtValue(field_0x7C, "txt_suject", s1, 0);
+                LayoutSetTextBoxFmtValue(field_0x7C, "txt_helpmess", s2, 0);
             } else {
-                LayoutSetTextBoxFmtValue(self->field_0x7C, "txt_suject",
+                LayoutSetTextBoxFmtValue(field_0x7C, "txt_suject",
                               "", 0);
-                LayoutSetTextBoxFmtValue(self->field_0x7C, "txt_helpmess",
+                LayoutSetTextBoxFmtValue(field_0x7C, "txt_helpmess",
                               "", 0);
             }
-            self->field_0xE0 = 2;
+            field_0xE0 = 2;
         }
         break;
     case 8:
-        CMainMenu_DispatchMenuState(self);
+        CMainMenu_DispatchMenuState(this);
         break;
     }
 
     // Epilogue: animate the layout and advance both cursors.
-    self->field_0x7C->Animate(0);
-    self->mMainCur.Update();
-    self->mSubCur.Update();
+    field_0x7C->Animate(0);
+    mMainCur.Update();
+    mSubCur.Update();
 }
 
 // File-event handler: fires when the menu
@@ -431,58 +430,57 @@ void CMainMenu::moveMain() {
 // animations, bind the device font, reset text panes and animation state,
 // then build both cursors on the stack and copy them into their slots.
 bool CMainMenu::OnFileEvent(CEventFile* pEventFile) {
-    CMainMenu* self = this;
-    if (self->field_0x74 == pEventFile->mFileHandle) {
-        self->mMemRegion.createRegion(
+    if (field_0x74 == pEventFile->mFileHandle) {
+        mMemRegion.createRegion(
             mtl::MemManager::getHandleMEM2(), 0xCC00, "CMainMenu", 0);
-        Class_8045F858 memHost(&self->mMemRegion);
+        Class_8045F858 memHost(&mMemRegion);
 
         // Take ownership of the loaded file data (getData clears the handle's
         // data pointer) and release the loader's lock.
-        void* fileData = self->field_0x74->getData();
+        u8* fileData = static_cast<u8*>(field_0x74->getData());
         mtl::MemManager::setMemInitFlag(false);
 
-    self->field_0x78 = CLibLayout::createArcResourceAccessor();
-            self->field_0x78->Attach(fileData, "arc");
-            buildLayout(&self->field_0x7C, self->field_0x78, "mf01_main00_icon.brlyt");
-            bindLayoutAnimTransform(self->field_0x7C, &self->field_0x80, self->field_0x78,
+    field_0x78 = CLibLayout::createArcResourceAccessor();
+            field_0x78->Attach(fileData, "arc");
+            buildLayout(&field_0x7C, field_0x78, "mf01_main00_icon.brlyt");
+            bindLayoutAnimTransform(field_0x7C, &field_0x80, field_0x78,
                           "mf01_main00_icon_in.brlan");
-            bindLayoutAnimTransform(self->field_0x7C, &self->field_0x84, self->field_0x78,
+            bindLayoutAnimTransform(field_0x7C, &field_0x84, field_0x78,
                           "mf01_main00_icon_out.brlan");
-            bindLayoutAnimTransform(self->field_0x7C, &self->field_0x88, self->field_0x78,
+            bindLayoutAnimTransform(field_0x7C, &field_0x88, field_0x78,
                           "mf01_main00_icon_sub_in.brlan");
-            bindLayoutAnimTransform(self->field_0x7C, &self->field_0x8C, self->field_0x78,
+            bindLayoutAnimTransform(field_0x7C, &field_0x8C, field_0x78,
                           "mf01_main00_icon_sub_out.brlan");
 
             // Bind the device font: ask the font object for its pane (vtable+0x24)
             // and push it onto the layout root.
-            nw4r::lyt::Pane* rootPane = self->field_0x7C->GetRootPane();
+            nw4r::lyt::Pane* rootPane = field_0x7C->GetRootPane();
             IDeviceFontInfo* fontInfo =
-                static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, self->field_0x7C));
+                static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, field_0x7C));
             ApplyFontToTxtPanes(rootPane, fontInfo->getFont());
 
-            LayoutSetTextBoxFmtValue(self->field_0x7C, "txt_suject", "", 0);
-            LayoutSetTextBoxFmtValue(self->field_0x7C, "txt_helpmess", "", 0);
+            LayoutSetTextBoxFmtValue(field_0x7C, "txt_suject", "", 0);
+            LayoutSetTextBoxFmtValue(field_0x7C, "txt_helpmess", "", 0);
 
             // Park all animations except the intro (anim0), which stays enabled.
-            self->field_0x7C->SetAnimationEnable(self->field_0x84, false);
-            self->field_0x7C->SetAnimationEnable(self->field_0x88, false);
-            self->field_0x7C->SetAnimationEnable(self->field_0x8C, false);
-            self->field_0x7C->SetAnimationEnable(self->field_0x80, true);
-            self->field_0x80->SetFrame(0.0f);
-            self->field_0x7C->Animate(0);
+            field_0x7C->SetAnimationEnable(field_0x84, false);
+            field_0x7C->SetAnimationEnable(field_0x88, false);
+            field_0x7C->SetAnimationEnable(field_0x8C, false);
+            field_0x7C->SetAnimationEnable(field_0x80, true);
+            field_0x80->SetFrame(0.0f);
+            field_0x7C->Animate(0);
 
             mMainCur = CMainCur(field_0x78);
             mMainCur.initLayout();
             mSubCur = CSubCur(field_0x78);
             mSubCur.initLayout();
 
-            CMainMenu_RefreshFlags(self);
+            CMainMenu_RefreshFlags(this);
 
             field_0x70->addRenderCB(this, 0xa, 0);
 
-            self->field_0x74 = NULL;
-            self->mMemRegion.validateHeap();
+            field_0x74 = NULL;
+            mMemRegion.validateHeap();
             return true;
     }
     return false;
@@ -573,8 +571,8 @@ u32 CMainMenu_CheckOpenState() {
     return (menu->field_0xE0 == 8) ? 1 : 0;
 }
 
-extern "C" void ArtsInfo_SetReadyFlag(CArtsInfo* self) {
-    self->field_0x54 = 1;
+extern "C" void ArtsInfo_SetReadyFlag(CArtsInfo* artsInfo) {
+    artsInfo->field_0x54 = 1;
 }
 
 // Pane-flag setter used by the sub-menu open blocks: find the named pane
@@ -583,14 +581,14 @@ extern "C" void ArtsInfo_SetReadyFlag(CArtsInfo* self) {
 // Chained FindPaneByName→SetVisible so MWCC keeps the pane in r3 for the
 // mFlag lbz/rlwinm/ori/stb sequence. Literal true/false arms constant-fold
 // SetBit (false = rlwinm only; true adds ori 1).
-#define MENU_SET_PANE_FLAG(self_, name_, on_, rec_)                              \
+#define MENU_SET_PANE_FLAG(menu_, name_, on_, rec_)                              \
     do {                                                                         \
         if (on_) {                                                               \
-            (self_)->field_0x7C->GetRootPane()                                      \
+            (menu_)->field_0x7C->GetRootPane()                                      \
                 ->FindPaneByName((name_), (rec_))                                \
                 ->SetVisible(true);                                              \
         } else {                                                                 \
-            (self_)->field_0x7C->GetRootPane()                                      \
+            (menu_)->field_0x7C->GetRootPane()                                      \
                 ->FindPaneByName((name_), (rec_))                                \
                 ->SetVisible(false);                                             \
         }                                                                        \
@@ -598,19 +596,19 @@ extern "C" void ArtsInfo_SetReadyFlag(CArtsInfo* self) {
 
 // Per-frame main-menu input handler (state 2): scroll the main cursor,
 // open the selected sub-screen, or cancel back to the exit state.
-void CMainMenu_DispatchState(CMainMenu* self) {
-    if (CMainMenu_IsInputBlocked(self) != 0) {
+void CMainMenu_DispatchState(CMainMenu* menu) {
+    if (CMainMenu_IsInputBlocked(menu) != 0) {
         // Input locked: stop the open animations, run the close animation,
         // clear both number panes and drop to the exit state.
-        self->field_0x7C->SetAnimationEnable(self->field_0x88, false);
-        self->field_0x7C->SetAnimationEnable(self->field_0x8C, false);
-        self->field_0x7C->SetAnimationEnable(self->field_0x80, false);
-        self->field_0x7C->SetAnimationEnable(self->field_0x84, true);
-        LayoutSetTextBoxFmtValue(self->field_0x7C, "txt_suject", "", 0);
-        LayoutSetTextBoxFmtValue(self->field_0x7C, "txt_helpmess", "", 0);
-        self->mMainCur.SetVisible(0);
+        menu->field_0x7C->SetAnimationEnable(menu->field_0x88, false);
+        menu->field_0x7C->SetAnimationEnable(menu->field_0x8C, false);
+        menu->field_0x7C->SetAnimationEnable(menu->field_0x80, false);
+        menu->field_0x7C->SetAnimationEnable(menu->field_0x84, true);
+        LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_suject", "", 0);
+        LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_helpmess", "", 0);
+        menu->mMainCur.SetVisible(0);
         playUISound(9);
-        self->field_0xE0 = 3;
+        menu->field_0xE0 = 3;
         return;
     }
     if (MenuTutorialIsCreated() != 0) {
@@ -654,55 +652,55 @@ void CMainMenu_DispatchState(CMainMenu* self) {
 
     if (down != 0) {
         // Down: wrap the main cursor backward and reposition it.
-        s32 idx = self->field_0xC0 - 1;
-        self->field_0xC0 = idx;
+        s32 idx = menu->field_0xC0 - 1;
+        menu->field_0xC0 = idx;
         if (idx < 0) {
-            self->field_0xC0 = 6;
+            menu->field_0xC0 = 6;
         }
         nw4r::lyt::Pane* pane =
-            self->mMainCur.mpLayout->GetRootPane()->FindPaneByName("txt_cursor", true);
+            menu->mMainCur.mpLayout->GetRootPane()->FindPaneByName("txt_cursor", true);
         nw4r::math::VEC3 vec;
         if (pane != NULL) {
             vec = pane->GetTranslate();
         }
-        vec.x = sCursorPosX[self->field_0xC0];
-        self->mMainCur.setRootPaneTranslate(&vec);
+        vec.x = sCursorPosX[menu->field_0xC0];
+        menu->mMainCur.setRootPaneTranslate(&vec);
         // Refresh the "N" counter panes for the new cursor index.
-        int n = self->field_0xC0 + 1;
+        int n = menu->field_0xC0 + 1;
         if (n > 0) {
             char* s1 = BdatTouchStringCell("MNU_main", "name", n);
             char* s2 = BdatTouchStringCell("MNU_main", "help", n);
-            LayoutSetTextBoxFmtValue(self->field_0x7C, "txt_suject", s1, 0);
-            LayoutSetTextBoxFmtValue(self->field_0x7C, "txt_helpmess", s2, 0);
+            LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_suject", s1, 0);
+            LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_helpmess", s2, 0);
         } else {
-            LayoutSetTextBoxFmtValue(self->field_0x7C, "txt_suject", "", 0);
-            LayoutSetTextBoxFmtValue(self->field_0x7C, "txt_helpmess", "", 0);
+            LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_suject", "", 0);
+            LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_helpmess", "", 0);
         }
         playUISound(0x6a);
         return;
     }
     if (up != 0) {
         // Up: wrap the main cursor forward and reposition it.
-        if (++self->field_0xC0 > 6) {
-            self->field_0xC0 = 0;
+        if (++menu->field_0xC0 > 6) {
+            menu->field_0xC0 = 0;
         }
         nw4r::lyt::Pane* pane =
-            self->mMainCur.mpLayout->GetRootPane()->FindPaneByName("txt_cursor", true);
+            menu->mMainCur.mpLayout->GetRootPane()->FindPaneByName("txt_cursor", true);
         nw4r::math::VEC3 vec;
         if (pane != NULL) {
             vec = pane->GetTranslate();
         }
-        vec.x = sCursorPosX[self->field_0xC0];
-        self->mMainCur.setRootPaneTranslate(&vec);
-        int n = self->field_0xC0 + 1;
+        vec.x = sCursorPosX[menu->field_0xC0];
+        menu->mMainCur.setRootPaneTranslate(&vec);
+        int n = menu->field_0xC0 + 1;
         if (n > 0) {
             char* s1 = BdatTouchStringCell("MNU_main", "name", n);
             char* s2 = BdatTouchStringCell("MNU_main", "help", n);
-            LayoutSetTextBoxFmtValue(self->field_0x7C, "txt_suject", s1, 0);
-            LayoutSetTextBoxFmtValue(self->field_0x7C, "txt_helpmess", s2, 0);
+            LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_suject", s1, 0);
+            LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_helpmess", s2, 0);
         } else {
-            LayoutSetTextBoxFmtValue(self->field_0x7C, "txt_suject", "", 0);
-            LayoutSetTextBoxFmtValue(self->field_0x7C, "txt_helpmess", "", 0);
+            LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_suject", "", 0);
+            LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_helpmess", "", 0);
         }
         playUISound(0x6a);
         return;
@@ -710,8 +708,8 @@ void CMainMenu_DispatchState(CMainMenu* self) {
     // Retail: beq aPressed==0 → cancel/B tail; fallthrough = select path.
     if (aPressed != 0) {
         // Confirm: reject unavailable entries, otherwise open the selected menu.
-        s32 sel = self->field_0xC0;
-        if (self->field_0xC8[sel] != 0) {
+        s32 sel = menu->field_0xC0;
+        if (menu->field_0xC8[sel] != 0) {
             playUISound(5);
             return;
         }
@@ -723,132 +721,132 @@ void CMainMenu_DispatchState(CMainMenu* self) {
         case 0:
         case 3:
             // Header entries: activate the main cursor and enter screen-open state.
-            self->mMainCur.SetActive();
-            self->field_0xE0 = 4;
+            menu->mMainCur.SetActive();
+            menu->field_0xE0 = 4;
             playUISound(0x6b);
             return;
         case 1: {
             // Retail: first three entries on, rest off (0x16c is OFF).
-            MENU_SET_PANE_FLAG(self, "pic_base02_01", 1, true);
-            MENU_SET_PANE_FLAG(self, "pic_base02_02", 1, true);
-            MENU_SET_PANE_FLAG(self, "pic_base02_03", 1, true);
-            MENU_SET_PANE_FLAG(self, "pic_base03_01", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base03_02", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base05_01", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base05_02", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base05_03", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base05_04", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base06_01", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base06_02", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base07_01", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base07_02", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base07_03", 0, true);
-            self->field_0x7C->SetAnimationEnable(self->field_0x8C, false);
-            self->field_0x7C->SetAnimationEnable(self->field_0x80, false);
-            self->field_0x7C->SetAnimationEnable(self->field_0x84, false);
-            self->field_0x7C->SetAnimationEnable(self->field_0x88, true);
-            self->field_0x88->SetFrame(0.0f);
-            self->field_0xE0 = 5;
+            MENU_SET_PANE_FLAG(menu, "pic_base02_01", 1, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base02_02", 1, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base02_03", 1, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base03_01", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base03_02", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base05_01", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base05_02", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base05_03", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base05_04", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base06_01", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base06_02", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base07_01", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base07_02", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base07_03", 0, true);
+            menu->field_0x7C->SetAnimationEnable(menu->field_0x8C, false);
+            menu->field_0x7C->SetAnimationEnable(menu->field_0x80, false);
+            menu->field_0x7C->SetAnimationEnable(menu->field_0x84, false);
+            menu->field_0x7C->SetAnimationEnable(menu->field_0x88, true);
+            menu->field_0x88->SetFrame(0.0f);
+            menu->field_0xE0 = 5;
             playUISound(0x6c);
             return;
         }
         case 2: {
             // Retail: 0x16c+0x17a on (page-2 pair), rest off.
-            MENU_SET_PANE_FLAG(self, "pic_base02_01", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base02_02", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base02_03", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base03_01", 1, true);
-            MENU_SET_PANE_FLAG(self, "pic_base03_02", 1, true);
-            MENU_SET_PANE_FLAG(self, "pic_base05_01", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base05_02", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base05_03", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base05_04", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base06_01", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base06_02", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base07_01", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base07_02", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base07_03", 0, true);
-            self->field_0x7C->SetAnimationEnable(self->field_0x8C, false);
-            self->field_0x7C->SetAnimationEnable(self->field_0x80, false);
-            self->field_0x7C->SetAnimationEnable(self->field_0x84, false);
-            self->field_0x7C->SetAnimationEnable(self->field_0x88, true);
-            self->field_0x88->SetFrame(0.0f);
-            self->field_0xE0 = 5;
+            MENU_SET_PANE_FLAG(menu, "pic_base02_01", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base02_02", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base02_03", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base03_01", 1, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base03_02", 1, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base05_01", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base05_02", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base05_03", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base05_04", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base06_01", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base06_02", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base07_01", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base07_02", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base07_03", 0, true);
+            menu->field_0x7C->SetAnimationEnable(menu->field_0x8C, false);
+            menu->field_0x7C->SetAnimationEnable(menu->field_0x80, false);
+            menu->field_0x7C->SetAnimationEnable(menu->field_0x84, false);
+            menu->field_0x7C->SetAnimationEnable(menu->field_0x88, true);
+            menu->field_0x88->SetFrame(0.0f);
+            menu->field_0xE0 = 5;
             playUISound(0x6c);
             return;
         }
         case 4: {
             // Retail: 0x188..0x1b2 on (four), rest off.
-            MENU_SET_PANE_FLAG(self, "pic_base02_01", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base02_02", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base02_03", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base03_01", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base03_02", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base05_01", 1, true);
-            MENU_SET_PANE_FLAG(self, "pic_base05_02", 1, true);
-            MENU_SET_PANE_FLAG(self, "pic_base05_03", 1, true);
-            MENU_SET_PANE_FLAG(self, "pic_base05_04", 1, true);
-            MENU_SET_PANE_FLAG(self, "pic_base06_01", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base06_02", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base07_01", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base07_02", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base07_03", 0, true);
-            self->field_0x7C->SetAnimationEnable(self->field_0x8C, false);
-            self->field_0x7C->SetAnimationEnable(self->field_0x80, false);
-            self->field_0x7C->SetAnimationEnable(self->field_0x84, false);
-            self->field_0x7C->SetAnimationEnable(self->field_0x88, true);
-            self->field_0x88->SetFrame(0.0f);
-            self->field_0xE0 = 5;
+            MENU_SET_PANE_FLAG(menu, "pic_base02_01", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base02_02", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base02_03", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base03_01", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base03_02", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base05_01", 1, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base05_02", 1, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base05_03", 1, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base05_04", 1, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base06_01", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base06_02", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base07_01", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base07_02", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base07_03", 0, true);
+            menu->field_0x7C->SetAnimationEnable(menu->field_0x8C, false);
+            menu->field_0x7C->SetAnimationEnable(menu->field_0x80, false);
+            menu->field_0x7C->SetAnimationEnable(menu->field_0x84, false);
+            menu->field_0x7C->SetAnimationEnable(menu->field_0x88, true);
+            menu->field_0x88->SetFrame(0.0f);
+            menu->field_0xE0 = 5;
             playUISound(0x6c);
             return;
         }
         case 5: {
             // Retail: 0x1c0+0x1ce on, rest off.
-            MENU_SET_PANE_FLAG(self, "pic_base02_01", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base02_02", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base02_03", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base03_01", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base03_02", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base05_01", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base05_02", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base05_03", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base05_04", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base06_01", 1, true);
-            MENU_SET_PANE_FLAG(self, "pic_base06_02", 1, true);
-            MENU_SET_PANE_FLAG(self, "pic_base07_01", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base07_02", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base07_03", 0, true);
-            self->field_0x7C->SetAnimationEnable(self->field_0x8C, false);
-            self->field_0x7C->SetAnimationEnable(self->field_0x80, false);
-            self->field_0x7C->SetAnimationEnable(self->field_0x84, false);
-            self->field_0x7C->SetAnimationEnable(self->field_0x88, true);
-            self->field_0x88->SetFrame(0.0f);
-            self->field_0xE0 = 5;
+            MENU_SET_PANE_FLAG(menu, "pic_base02_01", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base02_02", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base02_03", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base03_01", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base03_02", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base05_01", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base05_02", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base05_03", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base05_04", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base06_01", 1, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base06_02", 1, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base07_01", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base07_02", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base07_03", 0, true);
+            menu->field_0x7C->SetAnimationEnable(menu->field_0x8C, false);
+            menu->field_0x7C->SetAnimationEnable(menu->field_0x80, false);
+            menu->field_0x7C->SetAnimationEnable(menu->field_0x84, false);
+            menu->field_0x7C->SetAnimationEnable(menu->field_0x88, true);
+            menu->field_0x88->SetFrame(0.0f);
+            menu->field_0xE0 = 5;
             playUISound(0x6c);
             return;
         }
         case 6: {
             // Retail: last three on (0x1dc..0x1f8); all FindPane recurse=true.
-            MENU_SET_PANE_FLAG(self, "pic_base02_01", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base02_02", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base02_03", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base03_01", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base03_02", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base05_01", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base05_02", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base05_03", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base05_04", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base06_01", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base06_02", 0, true);
-            MENU_SET_PANE_FLAG(self, "pic_base07_01", 1, true);
-            MENU_SET_PANE_FLAG(self, "pic_base07_02", 1, true);
-            MENU_SET_PANE_FLAG(self, "pic_base07_03", 1, true);
-            self->field_0x7C->SetAnimationEnable(self->field_0x8C, false);
-            self->field_0x7C->SetAnimationEnable(self->field_0x80, false);
-            self->field_0x7C->SetAnimationEnable(self->field_0x84, false);
-            self->field_0x7C->SetAnimationEnable(self->field_0x88, true);
-            self->field_0x88->SetFrame(0.0f);
-            self->field_0xE0 = 5;
+            MENU_SET_PANE_FLAG(menu, "pic_base02_01", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base02_02", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base02_03", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base03_01", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base03_02", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base05_01", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base05_02", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base05_03", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base05_04", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base06_01", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base06_02", 0, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base07_01", 1, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base07_02", 1, true);
+            MENU_SET_PANE_FLAG(menu, "pic_base07_03", 1, true);
+            menu->field_0x7C->SetAnimationEnable(menu->field_0x8C, false);
+            menu->field_0x7C->SetAnimationEnable(menu->field_0x80, false);
+            menu->field_0x7C->SetAnimationEnable(menu->field_0x84, false);
+            menu->field_0x7C->SetAnimationEnable(menu->field_0x88, true);
+            menu->field_0x88->SetFrame(0.0f);
+            menu->field_0xE0 = 5;
             playUISound(0x6c);
             return;
         }
@@ -858,15 +856,15 @@ void CMainMenu_DispatchState(CMainMenu* self) {
     }
     if (confirm != 0) {
         // Cancel: same tail as the input-lock branch above.
-        self->field_0x7C->SetAnimationEnable(self->field_0x88, false);
-        self->field_0x7C->SetAnimationEnable(self->field_0x8C, false);
-        self->field_0x7C->SetAnimationEnable(self->field_0x80, false);
-        self->field_0x7C->SetAnimationEnable(self->field_0x84, true);
-        LayoutSetTextBoxFmtValue(self->field_0x7C, "txt_suject", "", 0);
-        LayoutSetTextBoxFmtValue(self->field_0x7C, "txt_helpmess", "", 0);
-        self->mMainCur.SetVisible(0);
+        menu->field_0x7C->SetAnimationEnable(menu->field_0x88, false);
+        menu->field_0x7C->SetAnimationEnable(menu->field_0x8C, false);
+        menu->field_0x7C->SetAnimationEnable(menu->field_0x80, false);
+        menu->field_0x7C->SetAnimationEnable(menu->field_0x84, true);
+        LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_suject", "", 0);
+        LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_helpmess", "", 0);
+        menu->mMainCur.SetVisible(0);
         playUISound(9);
-        self->field_0xE0 = 3;
+        menu->field_0xE0 = 3;
         return;
     }
     if (bPressed != 0) {
@@ -876,15 +874,15 @@ done:
     ;
 }
 
-void CMainMenu_AdvanceIdle(CMainMenu* self) {
+void CMainMenu_AdvanceIdle(CMainMenu* menu) {
     // Per-frame menu advance: update the sub-cursor pane names/positions from
     // the current (state, sub-state) pair, then park the state at 6 (idle).
-    if (advanceAnimTransform(self->field_0x88, 1.0f) == 0) {
+    if (advanceAnimTransform(menu->field_0x88, 1.0f) == 0) {
         return;
     }
-    self->field_0xC4 = 0;
+    menu->field_0xC4 = 0;
     int idx = 0;
-    switch (self->field_0xC0) {
+    switch (menu->field_0xC0) {
     case 1: idx = 0x8; break;
     case 2: idx = 0xb; break;
     case 4: idx = 0xd; break;
@@ -916,49 +914,49 @@ void CMainMenu_AdvanceIdle(CMainMenu* self) {
         if (cond != 0) idx = 0x16;
     }
     char buf[0x20];
-    sprintf(buf, "pic_base%02d_%02d", self->field_0xC0 + 1, self->field_0xC4 + 1);
+    sprintf(buf, "pic_base%02d_%02d", menu->field_0xC0 + 1, menu->field_0xC4 + 1);
     // First two lookups go through the root-pane virtual; the fourth argument
     // of ScalePaneWorldPos is the layout's raw +0x10 root pointer (no dispatch).
     // Declaration order nudges MWCC's callee-saved coloring.
     nw4r::lyt::Pane* pane1;
     nw4r::lyt::Pane* pane2;
-    nw4r::lyt::Pane* root = *(nw4r::lyt::Pane**)((u8*)self->field_0x7C + 0x10);
+    nw4r::lyt::Pane* root = *(nw4r::lyt::Pane**)((u8*)menu->field_0x7C + 0x10);
     pane1 = root->FindPaneByName(buf, true);
     pane2 = root->FindPaneByName("nul_proportion", true);
     nw4r::math::VEC3 vec;
     // Fourth argument reloads the raw root pointer (no dispatch).
     ScalePaneWorldPos(&vec, pane1, pane2,
-                  *(nw4r::lyt::Pane**)((u8*)self->field_0x7C + 0x10));
-    self->mSubCur.setRootPaneTranslate(&vec);
+                  *(nw4r::lyt::Pane**)((u8*)menu->field_0x7C + 0x10));
+    menu->mSubCur.setRootPaneTranslate(&vec);
     if (idx > 0) {
         char* s1 = BdatTouchStringCell("MNU_main", "name", idx);
         char* s2 = BdatTouchStringCell("MNU_main", "help", idx);
-        LayoutSetTextBoxFmtValue(self->field_0x7C, "txt_suject", s1, 0);
-        LayoutSetTextBoxFmtValue(self->field_0x7C, "txt_helpmess", s2, 0);
+        LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_suject", s1, 0);
+        LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_helpmess", s2, 0);
     } else {
-        LayoutSetTextBoxFmtValue(self->field_0x7C, "txt_suject", "", 0);
-        LayoutSetTextBoxFmtValue(self->field_0x7C, "txt_helpmess", "", 0);
+        LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_suject", "", 0);
+        LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_helpmess", "", 0);
     }
-    self->mMainCur.SetVisible(0);
-    self->mSubCur.SetVisible(1);
-    self->field_0xE0 = 6;
+    menu->mMainCur.SetVisible(0);
+    menu->mSubCur.SetVisible(1);
+    menu->field_0xE0 = 6;
 }
 
-void CMainMenu_HandleSubInput(CMainMenu* self) {
+void CMainMenu_HandleSubInput(CMainMenu* menu) {
     // Cursor-select sub-menu input: gate on the global input lock, then
     // handle sub-cursor movement / confirmation / cancel.
 
-    if (CMainMenu_IsInputBlocked(self) != 0) {
+    if (CMainMenu_IsInputBlocked(menu) != 0) {
         // Input locked: stop the intro animations and move to the exit state.
-        self->field_0x7C->SetAnimationEnable(self->field_0x80, false);
-        self->field_0x7C->SetAnimationEnable(self->field_0x84, false);
-        self->field_0x7C->SetAnimationEnable(self->field_0x88, false);
-        self->field_0x7C->SetAnimationEnable(self->field_0x8C, true);
-        self->field_0x8C->SetFrame(0.0f);
-        self->mMainCur.SetVisible(1);
-        self->mSubCur.SetVisible(0);
+        menu->field_0x7C->SetAnimationEnable(menu->field_0x80, false);
+        menu->field_0x7C->SetAnimationEnable(menu->field_0x84, false);
+        menu->field_0x7C->SetAnimationEnable(menu->field_0x88, false);
+        menu->field_0x7C->SetAnimationEnable(menu->field_0x8C, true);
+        menu->field_0x8C->SetFrame(0.0f);
+        menu->mMainCur.SetVisible(1);
+        menu->mSubCur.SetVisible(0);
         playUISound(6);
-        self->field_0xE0 = 7;
+        menu->field_0xE0 = 7;
         return;
     }
     if (MenuTutorialIsCreated() != 0) {
@@ -1000,68 +998,68 @@ void CMainMenu_HandleSubInput(CMainMenu* self) {
 
     if (down != 0) {
         // Down: wrap the sub-cursor backward, then move the cursor pane.
-        switch (self->field_0xC0) {
+        switch (menu->field_0xC0) {
         case 1:
-            if (--self->field_0xC4 < 0) self->field_0xC4 = 2;
+            if (--menu->field_0xC4 < 0) menu->field_0xC4 = 2;
             break;
         case 2:
-            if (--self->field_0xC4 < 0) self->field_0xC4 = 1;
+            if (--menu->field_0xC4 < 0) menu->field_0xC4 = 1;
             break;
         case 4:
-            if (--self->field_0xC4 < 0) self->field_0xC4 = 3;
+            if (--menu->field_0xC4 < 0) menu->field_0xC4 = 3;
             break;
         case 5:
-            if (--self->field_0xC4 < 0) self->field_0xC4 = 1;
+            if (--menu->field_0xC4 < 0) menu->field_0xC4 = 1;
             break;
         case 6:
-            if (--self->field_0xC4 < 0) self->field_0xC4 = 2;
+            if (--menu->field_0xC4 < 0) menu->field_0xC4 = 2;
             break;
         }
         char buf[0x20];
-        sprintf(buf, "pic_base%02d_%02d", self->field_0xC0 + 1, self->field_0xC4 + 1);
+        sprintf(buf, "pic_base%02d_%02d", menu->field_0xC0 + 1, menu->field_0xC4 + 1);
         // Raw +0x10 root-pane loads like retail (no accessor call).
         nw4r::lyt::Pane* pane1 =
-            (*(nw4r::lyt::Pane**)((u8*)self->field_0x7C + 0x10))->FindPaneByName(buf, true);
+            (*(nw4r::lyt::Pane**)((u8*)menu->field_0x7C + 0x10))->FindPaneByName(buf, true);
         nw4r::lyt::Pane* pane2 =
-            (*(nw4r::lyt::Pane**)((u8*)self->field_0x7C + 0x10))
+            (*(nw4r::lyt::Pane**)((u8*)menu->field_0x7C + 0x10))
                 ->FindPaneByName("nul_proportion", true);
         nw4r::math::VEC3 vec;
         ScalePaneWorldPos(&vec, pane1, pane2,
-                      *(nw4r::lyt::Pane**)((u8*)self->field_0x7C + 0x10));
-        self->mSubCur.setRootPaneTranslate(&vec);
+                      *(nw4r::lyt::Pane**)((u8*)menu->field_0x7C + 0x10));
+        menu->mSubCur.setRootPaneTranslate(&vec);
         playUISound(0x6a);
         goto tail;
     }
     if (up != 0) {
         // Up: wrap the sub-cursor forward, then move the cursor pane.
-        switch (self->field_0xC0) {
+        switch (menu->field_0xC0) {
         case 1:
-            if (++self->field_0xC4 > 2) self->field_0xC4 = 0;
+            if (++menu->field_0xC4 > 2) menu->field_0xC4 = 0;
             break;
         case 2:
-            if (++self->field_0xC4 > 1) self->field_0xC4 = 0;
+            if (++menu->field_0xC4 > 1) menu->field_0xC4 = 0;
             break;
         case 4:
-            if (++self->field_0xC4 > 3) self->field_0xC4 = 0;
+            if (++menu->field_0xC4 > 3) menu->field_0xC4 = 0;
             break;
         case 5:
-            if (++self->field_0xC4 > 1) self->field_0xC4 = 0;
+            if (++menu->field_0xC4 > 1) menu->field_0xC4 = 0;
             break;
         case 6:
-            if (++self->field_0xC4 > 2) self->field_0xC4 = 0;
+            if (++menu->field_0xC4 > 2) menu->field_0xC4 = 0;
             break;
         }
         char buf[0x20];
-        sprintf(buf, "pic_base%02d_%02d", self->field_0xC0 + 1, self->field_0xC4 + 1);
+        sprintf(buf, "pic_base%02d_%02d", menu->field_0xC0 + 1, menu->field_0xC4 + 1);
         nw4r::lyt::Pane* pane1 =
-            (*(nw4r::lyt::Pane**)((u8*)self->field_0x7C + 0x10))->FindPaneByName(buf, true);
+            (*(nw4r::lyt::Pane**)((u8*)menu->field_0x7C + 0x10))->FindPaneByName(buf, true);
         nw4r::lyt::Pane* pane2 =
-            (*(nw4r::lyt::Pane**)((u8*)self->field_0x7C + 0x10))
+            (*(nw4r::lyt::Pane**)((u8*)menu->field_0x7C + 0x10))
                 ->FindPaneByName("nul_proportion", true);
         nw4r::math::VEC3 vec;
         ScalePaneWorldPos(&vec, pane1, pane2,
-                      *(nw4r::lyt::Pane**)((u8*)self->field_0x7C + 0x10));
-        self->mSubCur.setRootPaneTranslate(&vec);
+                      *(nw4r::lyt::Pane**)((u8*)menu->field_0x7C + 0x10));
+        menu->mSubCur.setRootPaneTranslate(&vec);
         playUISound(0x6a);
         goto tail;
     }
@@ -1069,19 +1067,19 @@ void CMainMenu_HandleSubInput(CMainMenu* self) {
         // Confirm: reject blocked items with a buzz, otherwise open the
         // selected sub-screen (party state for the special "free roam" item).
         u32 idx;
-        switch (self->field_0xC0) {
-        case 1: idx = (u8)self->field_0xC4; break;
-        case 2: idx = (u8)(self->field_0xC4 + 3); break;
-        case 4: idx = (u8)(self->field_0xC4 + 5); break;
-        case 5: idx = (u8)(self->field_0xC4 + 9); break;
-        case 6: idx = (u8)(self->field_0xC4 + 0xb); break;
+        switch (menu->field_0xC0) {
+        case 1: idx = (u8)menu->field_0xC4; break;
+        case 2: idx = (u8)(menu->field_0xC4 + 3); break;
+        case 4: idx = (u8)(menu->field_0xC4 + 5); break;
+        case 5: idx = (u8)(menu->field_0xC4 + 9); break;
+        case 6: idx = (u8)(menu->field_0xC4 + 0xb); break;
         default: idx = 0; break;
         }
-        if (self->field_0xC8[(u8)idx + 7] != 0) {
+        if (menu->field_0xC8[(u8)idx + 7] != 0) {
             playUISound(5);
             return;
         }
-        if (self->field_0xC0 == 6 && self->field_0xC4 == 0) {
+        if (menu->field_0xC0 == 6 && menu->field_0xC4 == 0) {
             // Free-roam entry: open the party screen via the spot object.
             // Retail biases the returned pointer back to the player base
             // before the null check and dispatches slot 0x9C with the address
@@ -1097,21 +1095,21 @@ void CMainMenu_HandleSubInput(CMainMenu* self) {
             }
         }
         playUISound(0x6b);
-        self->field_0xE0 = 8;
-        self->mSubCur.SetActive();
+        menu->field_0xE0 = 8;
+        menu->mSubCur.SetActive();
         goto tail;
     }
     if (confirm != 0) {
         // Cancel: stop the animations and move to the exit state.
-        self->field_0x7C->SetAnimationEnable(self->field_0x80, false);
-        self->field_0x7C->SetAnimationEnable(self->field_0x84, false);
-        self->field_0x7C->SetAnimationEnable(self->field_0x88, false);
-        self->field_0x7C->SetAnimationEnable(self->field_0x8C, true);
-        self->field_0x8C->SetFrame(0.0f);
-        self->mMainCur.SetVisible(1);
-        self->mSubCur.SetVisible(0);
+        menu->field_0x7C->SetAnimationEnable(menu->field_0x80, false);
+        menu->field_0x7C->SetAnimationEnable(menu->field_0x84, false);
+        menu->field_0x7C->SetAnimationEnable(menu->field_0x88, false);
+        menu->field_0x7C->SetAnimationEnable(menu->field_0x8C, true);
+        menu->field_0x8C->SetFrame(0.0f);
+        menu->mMainCur.SetVisible(1);
+        menu->mSubCur.SetVisible(0);
         playUISound(6);
-        self->field_0xE0 = 7;
+        menu->field_0xE0 = 7;
     } else if (bPressed != 0) {
         UIWin_CreateExtraWin();
     }
@@ -1120,13 +1118,13 @@ tail:
     // Common tail: pick the sub-cursor index for the selected menu and set
     // its text panes (free-roam gate identical to CMainMenu_AdvanceIdle).
     int idx = 0;
-    switch (self->field_0xC0) {
-    case 1: idx = self->field_0xC4 + 0x8; break;
-    case 2: idx = self->field_0xC4 + 0xb; break;
-    case 4: idx = self->field_0xC4 + 0xd; break;
-    case 5: idx = self->field_0xC4 + 0x11; break;
+    switch (menu->field_0xC0) {
+    case 1: idx = menu->field_0xC4 + 0x8; break;
+    case 2: idx = menu->field_0xC4 + 0xb; break;
+    case 4: idx = menu->field_0xC4 + 0xd; break;
+    case 5: idx = menu->field_0xC4 + 0x11; break;
     case 6:
-        idx = self->field_0xC4 + 0x13;
+        idx = menu->field_0xC4 + 0x13;
         if (idx == 0x13) {
             int cond;
             if (getUnk80664658() != 0 && (getUnk80664658()->mFlags & 0x8)) {
@@ -1158,35 +1156,35 @@ tail:
     if (idx > 0) {
         char* s1 = BdatTouchStringCell("MNU_main", "name", idx);
         char* s2 = BdatTouchStringCell("MNU_main", "help", idx);
-        LayoutSetTextBoxFmtValue(self->field_0x7C, "txt_suject", s1, 0);
-        LayoutSetTextBoxFmtValue(self->field_0x7C, "txt_helpmess", s2, 0);
+        LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_suject", s1, 0);
+        LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_helpmess", s2, 0);
     } else {
-        LayoutSetTextBoxFmtValue(self->field_0x7C, "txt_suject", "", 0);
-        LayoutSetTextBoxFmtValue(self->field_0x7C, "txt_helpmess", "", 0);
+        LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_suject", "", 0);
+        LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_helpmess", "", 0);
     }
 }
 
-void CMainMenu_DispatchMenuState(CMainMenu* self) {
+void CMainMenu_DispatchMenuState(CMainMenu* menu) {
     // Per-frame menu-state dispatch: while no other screen is open, run the
     // handler for the current (state, sub-state) pair, then park the state
     // at 6 (idle) for the next frame.
-    if (CMainMenu_IsInputBlocked(self) == 0 && MenuTutorialIsCreated() == 0) {
-        switch (self->field_0xC0) {
+    if (CMainMenu_IsInputBlocked(menu) == 0 && MenuTutorialIsCreated() == 0) {
+        switch (menu->field_0xC0) {
         case 1:
-            switch (self->field_0xC4) {
+            switch (menu->field_0xC4) {
             case 0: CUICfManager_queueBaseMenuItem(); break;
             case 1: CUICfManager_queueMakeCrystalMenu(); break;
             case 2: CUICfManager_queueCollepediaMenu(); break;
             }
             break;
         case 2:
-            switch (self->field_0xC4) {
+            switch (menu->field_0xC4) {
             case 0: CUICfManager_queueArtsSetMenu(); break;
             case 1: CUICfManager_queuePassiveSkillMenu(); break;
             }
             break;
         case 4:
-            switch (self->field_0xC4) {
+            switch (menu->field_0xC4) {
             case 0: CUICfManager_queueQuestLogMenu(0); break;
             case 1: CUICfManager_queueKizunagramMenu(1); break;
             case 2: CUICfManager_queueKizunaTalkMenu(); break;
@@ -1194,13 +1192,13 @@ void CMainMenu_DispatchMenuState(CMainMenu* self) {
             }
             break;
         case 5:
-            switch (self->field_0xC4) {
+            switch (menu->field_0xC4) {
             case 0: CUICfManager_queueSkipTimerMenu(); break;
             case 1: CUICfManager_queueTutorialListMenu(0); break;
             }
             break;
         case 6:
-            switch (self->field_0xC4) {
+            switch (menu->field_0xC4) {
             case 0: CUICfManager_queueSaveMenu(0, 1); break;
             case 1: CUICfManager_openSaveMenu(); break;
             case 2: CUICfManager_queueOptionMenu(1); break;
@@ -1208,11 +1206,11 @@ void CMainMenu_DispatchMenuState(CMainMenu* self) {
             break;
         }
     }
-    self->field_0xE0 = 6;
+    menu->field_0xE0 = 6;
 }
 
-int CMainMenu_IsInputBlocked(CMainMenu* self) {
-    (void)self;
+int CMainMenu_IsInputBlocked(CMainMenu* menu) {
+    (void)menu;
     // Gameplay-input gate: returns 1 while input should be blocked (dead
     // player, active battle list, closing menus, or presentation flags).
     CMainMenuPlayerSpot* spot = (CMainMenuPlayerSpot*)cf::CfGameManager::getPlayer(0);
@@ -1269,17 +1267,17 @@ end:
     return CUICfManager_hasInUseSlot();
 }
 
-void CMainMenu_RefreshFlags(CMainMenu* self) {
+void CMainMenu_RefreshFlags(CMainMenu* menu) {
     // Menu availability refresh: recompute cursor flags, sub-menu flags and
     // pane positions/colors from the current game state.
-    self->field_0xC8[0] = 0;
-    self->field_0xC8[1] = 0;
-    self->field_0xC8[2] = 0;
-    self->field_0xC8[3] = 0;
-    self->field_0xC8[4] = 0;
-    self->field_0xC8[5] = 0;
-    self->field_0xC8[6] = 0;
-    self->field_0xC8[7] = 0;
+    menu->field_0xC8[0] = 0;
+    menu->field_0xC8[1] = 0;
+    menu->field_0xC8[2] = 0;
+    menu->field_0xC8[3] = 0;
+    menu->field_0xC8[4] = 0;
+    menu->field_0xC8[5] = 0;
+    menu->field_0xC8[6] = 0;
+    menu->field_0xC8[7] = 0;
 
     // hasSave: a save-slot count other than 0xFE always enables the save
     // entry; the 0xFE case consults the shared save flag byte. The boolean is
@@ -1293,17 +1291,17 @@ void CMainMenu_RefreshFlags(CMainMenu* self) {
         BuildSlotItemLists(1);
         d0 = (u8)code80135FDC_getByte_64077() < 2;
     }
-    self->field_0xD0 = d0;
+    menu->field_0xD0 = d0;
 
-    self->field_0xD1 = CtrlRemote_TouchBitByArg(0x337c) == 0 ? 1 : 0;
-    self->field_0xD2 = CtrlRemote_TouchBitByArg(0x3355) == 0 ? 1 : 0;
-    self->field_0xD3 = CtrlRemote_TouchBitByArg(0x3356) == 0 ? 1 : 0;
-    self->field_0xD4 = CtrlRemote_TouchBitByArg(0x337f) == 0 ? 1 : 0;
-    self->field_0xD5 = CtrlRemote_TouchBitByArg(0x337a) == 0 ? 1 : 0;
-    self->field_0xD6 = CtrlRemote_TouchBitByArg(0x3380) == 0 ? 1 : 0;
-    self->field_0xD7 = 0;
-    self->field_0xD8 = 0;
-    self->field_0xD9 = 0;
+    menu->field_0xD1 = CtrlRemote_TouchBitByArg(0x337c) == 0 ? 1 : 0;
+    menu->field_0xD2 = CtrlRemote_TouchBitByArg(0x3355) == 0 ? 1 : 0;
+    menu->field_0xD3 = CtrlRemote_TouchBitByArg(0x3356) == 0 ? 1 : 0;
+    menu->field_0xD4 = CtrlRemote_TouchBitByArg(0x337f) == 0 ? 1 : 0;
+    menu->field_0xD5 = CtrlRemote_TouchBitByArg(0x337a) == 0 ? 1 : 0;
+    menu->field_0xD6 = CtrlRemote_TouchBitByArg(0x3380) == 0 ? 1 : 0;
+    menu->field_0xD7 = 0;
+    menu->field_0xD8 = 0;
+    menu->field_0xD9 = 0;
 
     // Free-roam gate (same expression shape as CMainMenu_AdvanceIdle).
     int cond;
@@ -1326,30 +1324,30 @@ void CMainMenu_RefreshFlags(CMainMenu* self) {
             cond = (x >= 0x18Eu);
         }
     }
-    self->field_0xDA = cond;
+    menu->field_0xDA = cond;
 
-    self->field_0xDB = (gmPauseFlags >> 30) & 1;
-    self->field_0xDC = 0;
+    menu->field_0xDB = (gmPauseFlags >> 30) & 1;
+    menu->field_0xDC = 0;
 
     // Main cursor items 0..6: pane name is sprintf'ed, position is bright
     // when available ({0x3c,0x32,0x1e}) else dim ({0xff,0xff,0xff}).
     char buf[0x20];
     for (u32 i = 0; i < 7; i++) {
         sprintf(buf, "pic_icon%02d", (u8)i + 1);
-        if (self->field_0xC8[(u8)i] != 0) {
+        if (menu->field_0xC8[(u8)i] != 0) {
             s16 pos[4];
             pos[3] = 0xff;
             pos[2] = 0x1e;
             pos[1] = 0x32;
             pos[0] = 0x3c;
-            PaneMatSetS16QuadByName(self->field_0x7C, buf, (const GXColorS10*)pos, 1);
+            PaneMatSetS16QuadByName(menu->field_0x7C, buf, (const GXColorS10*)pos, 1);
         } else {
             s16 pos[4];
             pos[3] = 0xff;
             pos[2] = 0xff;
             pos[1] = 0xff;
             pos[0] = 0xff;
-            PaneMatSetS16QuadByName(self->field_0x7C, buf, (const GXColorS10*)pos, 1);
+            PaneMatSetS16QuadByName(menu->field_0x7C, buf, (const GXColorS10*)pos, 1);
         }
     }
 
@@ -1358,20 +1356,20 @@ void CMainMenu_RefreshFlags(CMainMenu* self) {
     const char* names[14];
     *(CMainMenuNameTable*)names = *(CMainMenuNameTable*)lbl_eu_804FCE50;
     for (u32 i = 0; i < 14; i++) {
-        if (self->field_0xC8[(u8)i + 7] != 0) {
+        if (menu->field_0xC8[(u8)i + 7] != 0) {
             s16 pos[4];
             pos[3] = 0xff;
             pos[2] = 0x1e;
             pos[1] = 0x32;
             pos[0] = 0x3c;
-            PaneMatSetS16QuadByName(self->field_0x7C, names[(u8)i], (const GXColorS10*)pos, 1);
+            PaneMatSetS16QuadByName(menu->field_0x7C, names[(u8)i], (const GXColorS10*)pos, 1);
         } else {
             s16 pos[4];
             pos[3] = 0xff;
             pos[2] = 0xff;
             pos[1] = 0xff;
             pos[0] = 0xff;
-            PaneMatSetS16QuadByName(self->field_0x7C, names[(u8)i], (const GXColorS10*)pos, 1);
+            PaneMatSetS16QuadByName(menu->field_0x7C, names[(u8)i], (const GXColorS10*)pos, 1);
         }
     }
 }

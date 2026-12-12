@@ -209,7 +209,7 @@ int CfCmd_PartyRebuild(CFuncHost* self, u32 p1, u32 p2, u32 p3, u32 p4) {
     return 0;
 }
 
-int CfCmd_LookupResKeys(void* p0, void* p1, cf::CfGameManager* gm, u32* p3) {
+int CfCmd_LookupResKeys(void*, void*, cf::CfGameManager* gm, u32* p3) {
     lookupResourceByKeys__Q22cf13CfGameManagerFv(gm, *p3, 0);
     return 0;
 }
@@ -309,9 +309,9 @@ int CfCmd_PartyMove(CFuncHost* self, u32 a, u32 b, u32 c, u32 d) {
     return 0;
 }
 
-int CfCmd_Call82C48(CFuncHost* self) {
+int CfCmd_Call82C48(CFuncHost* host) {
     cf::CfGameManager* gm =
-        reinterpret_cast<cf::CfGameManager*>(self->manager->unk94[0]);
+        reinterpret_cast<cf::CfGameManager*>(host->manager->unk94[0]);
     gm->func_80082C48();
     return 0;
 }
@@ -329,7 +329,7 @@ int CfCmd_FwdCmd6(u32 p0, int p1, u32 p2, u32 p3, u32 p4) {
     return r;
 }
 
-int CfCmd_RefreshUI(void* p0, int a, int b) {
+int CfCmd_RefreshUI(void*, int a, int b) {
     if (a != 0) {
         UIBattleMarkFlags82();
     }
@@ -351,8 +351,8 @@ int CfCmd_Fwd1FOrFlush(u32 p0, u32 p1, u32 p2, u32 p3, u32 p4) {
     return r;
 }
 
-int CfCmd_Call86778(CFuncHost* self) {
-    self->manager->func_80086778();
+int CfCmd_Call86778(CFuncHost* host) {
+    host->manager->func_80086778();
     return 0;
 }
 
@@ -390,10 +390,10 @@ unsigned long CfCmd_SetFlag8() {
 // manager is locked (sentinel id -1 at +0x88, or busy per resetCameraManager), in
 // which case abort: clear the pending-event bit, reset the scene state and
 // disable the menu input path.
-int CfCmd_OpenMenu12(CFuncHost* self, u32 p1, u32 p2, u32 p3, u32 p4) {
-    cf::CfGameManager* mgr = self->manager;
+int CfCmd_OpenMenu12(CFuncHost* host, u32 p1, u32 p2, u32 p3, u32 p4) {
+    cf::CfGameManager* mgr = host->manager;
     if (mgr->field_0x88 != -1 && cf::CfGameManager::resetCameraManager() == 0) {
-        pushBackwards((u32)self, 0x12, p1, p2, p3, p4);
+        pushBackwards((u32)host, 0x12, p1, p2, p3, p4);
         return 1;
     }
     gmGameFlags &= ~0x100;
@@ -424,7 +424,7 @@ int CfCmd_Fwd16IfItem(u32 p0, u32 p1, u32 p2, u32 p3, u32 p4) {
     return r;
 }
 
-int CfCmd_SetPAnimMode(void* p0, void* p1) {
+int CfCmd_SetPAnimMode(void*, void* p1) {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player != 0) {
         CfObjectMove_setAnimModeArgs((u8*)player, (int)p1, 0, 0, 1);
@@ -440,7 +440,7 @@ int CfCmd_Fwd18IfCam(u32 p0, u32 p1, u32 p2, u32 p3, u32 p4) {
     return 0;
 }
 
-int CfCmd_FadeSetup(void* self) {
+int CfCmd_FadeSetup(void* host) {
     // If the colour-fade is already active (bit30 of lbl28), just clear it.
     // Otherwise set up an all-zero colour mix and dispatch a full-colour
     // request event when the colour-change latch (bit12) is set.
@@ -454,7 +454,7 @@ int CfCmd_FadeSetup(void* self) {
         v.a = f;
         cf::CfGameManager::func_8008566C(0x1e, &v, 1);
         if (gmGameFlags & 0x80000) {
-            CfRes_pushRec((u32)self, 0x1c, 0x28, 0, 0, 0);
+            CfRes_pushRec((u32)host, 0x1c, 0x28, 0, 0, 0);
         }
     } else {
         // Volatile view forces retail's fresh reload of the flag word here
@@ -470,7 +470,7 @@ int CfCmd_FadeSetup(void* self) {
 // via triggerPlayerEffects; any other cmd forwards (cmd-1) to the task queue.
 // Retail keeps the (redundant-looking) per-player cmd==0 re-test inside the
 // loop, so it is written out explicitly here.
-int CfCmd_PartyMenuDisp(u32 self, u32 cmd, u32 a2, u32 a3, u32 a4) {
+int CfCmd_PartyMenuDisp(u32 p0, u32 cmd, u32 a2, u32 a3, u32 a4) {
     int result = 0;
     if (cmd != 0) {
         if (cmd == 0x19) {
@@ -478,7 +478,7 @@ int CfCmd_PartyMenuDisp(u32 self, u32 cmd, u32 a2, u32 a3, u32 a4) {
                                                   gmFlagPairs4C[1],
                                                   10.0f);
         }
-        pushBackwards(self, 0x1c, (u16)(cmd - 1), a2, a3, a4);
+        pushBackwards(p0, 0x1c, (u16)(cmd - 1), a2, a3, a4);
         result = 1;
     } else {
         for (int i = 0; i < 3; i++) {
@@ -491,8 +491,8 @@ int CfCmd_PartyMenuDisp(u32 self, u32 cmd, u32 a2, u32 a3, u32 a4) {
                 CfObjectMove_setMoveSpeedGated(player, 10.0f);
             }
         }
-        CfRes_pushRec(self, 6, 0x1e, 0, 0, 0);
-        CfRes_pushRec(self, 0x1d, 0, 0, 0, 0);
+        CfRes_pushRec(p0, 6, 0x1e, 0, 0, 0);
+        CfRes_pushRec(p0, 0x1d, 0, 0, 0, 0);
     }
     return result;
 }
@@ -549,13 +549,13 @@ int CfCmd_FadeClear() {
     return 0;
 }
 
-int CfCmd_ResolveSlot1E4(CFuncHost408* self, u32 arg1, u32 arg2) {
+int CfCmd_ResolveSlot1E4(CFuncHost408* host, u32 arg1, u32 arg2) {
     // CtrlRemote_GetFileEventIds is declared in CfGameManager.hpp (CfFileEventIdsView*);
     // retail treats the result as this 4-byte pair.
     UnkR31_8019E88* p = reinterpret_cast<UnkR31_8019E88*>(CtrlRemote_GetFileEventIds());
-    func_8009EB2C((arg2 >> 20) & 0x7f, (arg2 >> 10) & 0x3ff, &self->field_0x408[0x28]);
+    func_8009EB2C((arg2 >> 20) & 0x7f, (arg2 >> 10) & 0x3ff, &host->field_0x408[0x28]);
     if (CfRes_tryResolveSlot1E4(p->field_0x2, p->field_0x0, 3) == 0) {
-        CfRes_markKey(reinterpret_cast<UnkClass_80085334*>(self), 0x28);
+        CfRes_markKey(reinterpret_cast<UnkClass_80085334*>(host), 0x28);
     }
     return 0;
 }

@@ -393,7 +393,7 @@ int CfRes_tryRefreshSlot16C(int a, int b);
 extern "C" void runMgrTeardownSeq();
 extern "C" void CfModel_ReattachTrg(cf::CfObjectModel* self);
 extern "C" void CfObjectMove_resetAnimModeArgs(cf::CfObjectMove* self);
-extern "C" void CfResPcImpl_refreshMapAreaEvents(void* self);
+extern "C" void CfResPcImpl_refreshMapAreaEvents(cf::CfResPcMgrFileHost* impl);
 char* CfRes_getEntryPtrCol0(int arg);
 extern "C" int CfSoundMan_PlayActorParam(int a, int b, u8* c, float f1, float f2);
 

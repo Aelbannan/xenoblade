@@ -1424,7 +1424,7 @@ public:
 extern "C" void func_8004B0B0(void* dst);
 extern "C" void func_8004B3F0(void* dst, const B47Vec3* src);
 extern "C" int testResInfoFlag(unsigned long mask);
-void* scaleAboveZero();
+int scaleAboveZero();
 int CfRes_getE24Bit22();
 extern float sTboxBaseReslistSize;
 extern float sFactoryEventReslistSize;
@@ -1583,7 +1583,7 @@ extern "C" void __dt__800B18CC(FactoryPoolList* self);
 void notifyObjCA0(UnkClass_805764CC* self, void* arg);
 extern "C" void gmInsertObject(void* obj);
 extern "C" void gmNotifyCA0(void* obj);
-void* mapKindToSpawn(void* self, u32 arg);
+void* mapKindToSpawn(void* record, u32 arg);
 extern "C" void gmFileObject(void* obj);
 void* findWorkById(UnkClass_805764CC* self, int arg);
 void gflagSetOrClear(int arg, void* ptr);
@@ -1617,7 +1617,7 @@ extern "C" void tickPadSubobjects(UnkClass_805764CC* self);
 void notifyObjCA0D48(UnkClass_805764CC* self, void* obj);
 void tickMineSubobject(UnkClass_805764CC* self);
 void notifyObjCFCccc(UnkClass_805764CC* self, void* obj);
-void releasePadObjects(UnkClass_805764CC* self);
+void releasePadObjects(UnkClass_805764CC* mgr);
 extern "C" void runMgrTeardownSeq(UnkClass_805764CC* self);
 void runMgrTeardownSeq(UnkClass_805764CC* self);
 void bindPadSubobjects(UnkClass_805764CC* self);
@@ -2412,7 +2412,7 @@ void applyProximitySpeed(UnkClass_805764CC* self, void* partner,
 u32 checkAudibleDistance(int modeScale, float scale, const B47Vec3* posA,
                              const B47Vec3* posB, int modeFade, int modeNear,
                              float* outDist, u8* outHit);
-u32 fileObjectIntoPools(UnkClass_805764CC* self, cf::CfObject* obj);
+u32 fileObjectIntoPools(UnkClass_805764CC* mgr, cf::CfObject* obj);
 
 // Spawned object interface used by scanTboxByXY.
 class IDispB7410 {

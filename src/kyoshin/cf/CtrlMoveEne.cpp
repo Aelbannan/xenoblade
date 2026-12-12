@@ -27,7 +27,7 @@ namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 // From CtrlNpc.cpp (do not include CtrlNpc.hpp here - its C-ABI decls
 // clash with CtrlMoveEne.hpp on ColiSetAxisBlockInverse / scnImN4DynStart).
 
-void CtrlMoveEne_ResetMoveState(cf::CtrlMoveEne* self, cf::CFunc8008D444Obj* obj, int flag);
+void CtrlMoveEne_ResetMoveState(cf::CtrlMoveEne* ctrl, cf::CFunc8008D444Obj* obj, int flag);
 
 // Rate selectors indexed by the bdat move state (+0x50 / +0x5C): each one
 // writes the next state timer and the move rate.
@@ -114,13 +114,13 @@ void cf::CtrlMoveEne::startStateMachine() {
 
 // Dispatches the +0x12C move hook when the movement sub-object's +0x8C slot
 // reports a nonzero rate, the +0x12C hook is set, and CtrlMoveEne_CheckKeepMoving accepts.
-extern "C" void CtrlMoveEne_DispatchMoveHook(cf::CtrlMoveEne* self) {
-    if (static_cast<cf::CfObjectMove*>(self->mpDataPtr->mPosObj)->CfObject_getMoveSpeedRate() != 0.0f) {
-        moveBaseSyncVel((cf::CtrlMoveBase*)self);
-        CtrlMoveEne_TickMoveControl(self);
-        if (__ptmf_test(&self->mMoveHook) != 0) {
-            if (CtrlMoveEne_CheckKeepMoving(self) != 0) {
-                (self->*self->mMoveHook)();
+void CtrlMoveEne_DispatchMoveHook(cf::CtrlMoveEne* ctrl) {
+    if (static_cast<cf::CfObjectMove*>(ctrl->mpDataPtr->mPosObj)->CfObject_getMoveSpeedRate() != 0.0f) {
+        moveBaseSyncVel((cf::CtrlMoveBase*)ctrl);
+        CtrlMoveEne_TickMoveControl(ctrl);
+        if (__ptmf_test(&ctrl->mMoveHook) != 0) {
+            if (CtrlMoveEne_CheckKeepMoving(ctrl) != 0) {
+                (ctrl->*ctrl->mMoveHook)();
             }
         }
     }
@@ -746,31 +746,31 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
 
 void* cf::CActorParam::CActorParam_getMoveRecord() { return (void*)&this->unk3298; }
 
-extern "C" void CtrlMoveEne_UpdateBattleMove(cf::CtrlMoveEne* self) {
-    cf::CtrlMoveEne* v = self;
-    moveBaseSyncVel((cf::CtrlMoveBase*)self);
-    u32 flags = self->field_0x17C & 0x7F613E7Fu;
-    self->field_0x17C = flags;
+void CtrlMoveEne_UpdateBattleMove(cf::CtrlMoveEne* ctrl) {
+    cf::CtrlMoveEne* v = ctrl;
+    moveBaseSyncVel((cf::CtrlMoveBase*)ctrl);
+    u32 flags = ctrl->field_0x17C & 0x7F613E7Fu;
+    ctrl->field_0x17C = flags;
     if ((flags & 0x1000u) != 0) return;
     if ((flags & 0x08000000u) == 0) {
         // Face the +0xCC heading: velocity = {sin, 0, cos} of the scaled index.
         f32 cz = nw4r::math::CosFIdx(
-            40.7436637878418f * self->mpDataPtr->mPosObj->CfObject_getMoveHeadAngle());
+            40.7436637878418f * ctrl->mpDataPtr->mPosObj->CfObject_getMoveHeadAngle());
         v->mVelocity.x = nw4r::math::SinFIdx(
-            40.7436637878418f * self->mpDataPtr->mPosObj->CfObject_getMoveHeadAngle());
+            40.7436637878418f * ctrl->mpDataPtr->mPosObj->CfObject_getMoveHeadAngle());
         v->mVelocity.y = 0.0f;
         v->mVelocity.z = cz;
     }
-    s16 t = self->field_0x198;
-    u32 f17c = self->field_0x17C | 0x08000000u;
-    self->field_0x198 = t + 1;
-    self->field_0x17C = f17c;
-    if (self->field_0x198 > 300) {
-        self->field_0x198 = 300;
+    s16 t = ctrl->field_0x198;
+    u32 f17c = ctrl->field_0x17C | 0x08000000u;
+    ctrl->field_0x198 = t + 1;
+    ctrl->field_0x17C = f17c;
+    if (ctrl->field_0x198 > 300) {
+        ctrl->field_0x198 = 300;
     }
     cf::CfObj3F60View* f60;
     cf::CFunc8008B580Obj* obj =
-        (cf::CFunc8008B580Obj*)self->mpDataPtr->mPosObj;
+        (cf::CFunc8008B580Obj*)ctrl->mpDataPtr->mPosObj;
     if (obj != 0) {
         obj = (cf::CFunc8008B580Obj*)((u8*)obj - 0x3E9C);
     }
@@ -778,21 +778,21 @@ extern "C" void CtrlMoveEne_UpdateBattleMove(cf::CtrlMoveEne* self) {
     f60 = obj->field_3F60;
     if (actor->CActorParam_isBattleLocked() != 0 && actor->CActorParam_getHp() <= 0.0f) {
         if (f60 == 0) return;
-        if ((self->field_0x180 & 0x8u) == 0) return;
-        self->field_0x17C &= ~0x10000u;
+        if ((ctrl->field_0x180 & 0x8u) == 0) return;
+        ctrl->field_0x17C &= ~0x10000u;
         setSnapFlags(f60, 0, 1, 0.0f);
         ((cf::CfObject*)&obj->mSub2)->CfObject_setMoveBusyState(0);
         return;
     }
     if (f60 == 0) return;
-    CtrlMoveEne_CheckActorState(self, obj, 1, 0);
-    if ((self->field_0x180 & 0x38u) != 0) {
-        if ((self->field_0x180 & 0x8u) != 0) {
+    CtrlMoveEne_CheckActorState(ctrl, obj, 1, 0);
+    if ((ctrl->field_0x180 & 0x38u) != 0) {
+        if ((ctrl->field_0x180 & 0x8u) != 0) {
             // Death/forced-stop states: clear the +0x10000 move flag, then
             // check the bdat action columns 0x1C / 0x805 / 0x18 (each with a
             // fresh state word); on a hit kill the enemy via the flag object
             // and the sub-object's +0x150 slot.
-            self->field_0x17C &= ~0x10000u;
+            ctrl->field_0x17C &= ~0x10000u;
             u32 w1 = ((cf::CFunc8008B580Word*)obj->field_04->getStateData())->field_0;
             if (testActorStatus(obj, &w1, 0x1C) != 0) {
                 setSnapFlags(f60, 0, 1, 0.0f);
@@ -809,9 +809,9 @@ extern "C" void CtrlMoveEne_UpdateBattleMove(cf::CtrlMoveEne* self) {
             }
         }
         // Mirror the +0x10 / +0x20 flags into the battle sub-object.
-        if ((self->field_0x180 & 0x10u) != 0) {
+        if ((ctrl->field_0x180 & 0x10u) != 0) {
             f60->field_C |= 0x2000;
-        } else if ((self->field_0x180 & 0x20u) != 0) {
+        } else if ((ctrl->field_0x180 & 0x20u) != 0) {
             f60->field_C |= 0x4000;
         }
     }
@@ -820,14 +820,14 @@ extern "C" void CtrlMoveEne_UpdateBattleMove(cf::CtrlMoveEne* self) {
         // Poison-style drain: subtract the full HP.
         actor->CActorParam_addHp(-actor->CActorParam_getHp());
     } else if ((f4ec & 0x100000u) != 0) {
-        self->field_0x178 = 0.0f;
-        self->field_0x17C |= 0x40000000u;
+        ctrl->field_0x178 = 0.0f;
+        ctrl->field_0x17C |= 0x40000000u;
         if (((cf::CFunc8008B580F60*)f60)->field_532 >= 100) {
             actor->CActorParam_addHp(-actor->CActorParam_getHp());
         }
     }
     obj->field_4550 &= ~0x200u;
-    self->mFloatParam2 = 0.10000000149011612f;
+    ctrl->mFloatParam2 = 0.10000000149011612f;
 }
 
 // Trampoline: CtrlMoveEne_ForwardBaseRefresh forwards to the base refresh helper (retail
@@ -838,30 +838,30 @@ extern "C" void CtrlMoveEne_ForwardBaseRefresh(CtrlMoveNpc* self) { moveBaseUnli
 
 // Flag-guarded set of the +0x8000 flag bit and the +0x15C actor id; returns
 // 0 when the +0x2 bit is set (1 otherwise).
-extern "C" int CtrlMoveEne_TryLatchTargetActor(cf::CtrlMoveEne* self, int arg) {
-    u32 flags = self->field_0x17C;
+int CtrlMoveEne_TryLatchTargetActor(cf::CtrlMoveEne* ctrl, int arg) {
+    u32 flags = ctrl->field_0x17C;
     if (flags & 0x2u) {
-        self->field_0x17C = flags | 0x8000u;
-        self->field_0x15C = arg;
+        ctrl->field_0x17C = flags | 0x8000u;
+        ctrl->field_0x15C = arg;
         return 0;
     }
     return 1;
 }
 
 // Sets the +0x04000000 flag bit when the +0x08000000 bit is already set.
-extern "C" void CtrlMoveEne_MarkActiveSteady(cf::CtrlMoveEne* self) {
-    if (self->field_0x17C & 0x08000000u) {
-        self->field_0x17C |= 0x04000000u;
+void CtrlMoveEne_MarkActiveSteady(cf::CtrlMoveEne* ctrl) {
+    if (ctrl->field_0x17C & 0x08000000u) {
+        ctrl->field_0x17C |= 0x04000000u;
     }
 }
 
 // Clears the +0x4000 flag bit and resolves the +0x15C actor id; returns 1
 // only when the id resolves to a live action source.
-extern "C" int CtrlMoveEne_ConsumeTargetResolve(cf::CtrlMoveEne* self) {
-    u32 flags = self->field_0x17C;
+int CtrlMoveEne_ConsumeTargetResolve(cf::CtrlMoveEne* ctrl) {
+    u32 flags = ctrl->field_0x17C;
     if (flags & 0x4000u) {
-        self->field_0x17C = flags & ~0x4000u;
-        if (findObjectById(self->field_0x15C) != 0) {
+        ctrl->field_0x17C = flags & ~0x4000u;
+        if (findObjectById(ctrl->field_0x15C) != 0) {
             return 1;
         }
     }
@@ -1168,40 +1168,40 @@ void CtrlMoveEne_CheckActorState(
 // forwards the +0x1000 bit to CtrlMoveEne_CheckActorState and mirrors the +0x180 flag bits
 // into the +0x3F60 sub-object.
 // noinline keeps CtrlMoveEne_DispatchMoveHook's call site an opaque bl (retail has one).
-void CtrlMoveEne_TickMoveControl(cf::CtrlMoveEne* self) {
+void CtrlMoveEne_TickMoveControl(cf::CtrlMoveEne* ctrl) {
     cf::CFunc8008D444Obj* obj =
-        (cf::CFunc8008D444Obj*)self->mpDataPtr->mPosObj;
+        (cf::CFunc8008D444Obj*)ctrl->mpDataPtr->mPosObj;
     if (obj != 0) obj = (cf::CFunc8008D444Obj*)((u8*)obj - 0x3E9C);
-    self->mFloatParam2 = 0.10000000149011612f;
-    if ((self->field_0x17C & 0x08000000u) != 0 &&
-        (self->field_0x17C & 0x1000u) == 0 &&
-        self->field_0x198 >= 90 && (self->field_0x180 & 0x2u) == 0) {
-        CtrlMoveEne_ResetMoveState(self, obj, 0);
+    ctrl->mFloatParam2 = 0.10000000149011612f;
+    if ((ctrl->field_0x17C & 0x08000000u) != 0 &&
+        (ctrl->field_0x17C & 0x1000u) == 0 &&
+        ctrl->field_0x198 >= 90 && (ctrl->field_0x180 & 0x2u) == 0) {
+        CtrlMoveEne_ResetMoveState(ctrl, obj, 0);
     }
     // Reload after the opaque call: retail re-reads +0x17C from memory.
-    u32 newFlags = self->field_0x17C & ~0x5C000000u & ~0x400u;
-    self->field_0x17C = newFlags;
-    self->field_0x198 = 0;
-    self->field_0x190 = 0;
+    u32 newFlags = ctrl->field_0x17C & ~0x5C000000u & ~0x400u;
+    ctrl->field_0x17C = newFlags;
+    ctrl->field_0x198 = 0;
+    ctrl->field_0x190 = 0;
     if (obj->field_3F60 != 0) {
         cf::CfObj3F60View* f60 = obj->field_3F60;
-        CtrlMoveEne_CheckActorState(self, obj, 0, (newFlags >> 12) & 1u);
-        if ((self->field_0x180 & 0x38u) != 0) {
-            if ((self->field_0x180 & 0x8u) != 0) {
-                if ((self->field_0x17C & 0x10000u) == 0) {
-                    setSnapFlags(f60, 1, 1, self->field_0x160);
-                    writeMoveSlotFloat((void*)self, 20.0f);
+        CtrlMoveEne_CheckActorState(ctrl, obj, 0, (newFlags >> 12) & 1u);
+        if ((ctrl->field_0x180 & 0x38u) != 0) {
+            if ((ctrl->field_0x180 & 0x8u) != 0) {
+                if ((ctrl->field_0x17C & 0x10000u) == 0) {
+                    setSnapFlags(f60, 1, 1, ctrl->field_0x160);
+                    writeMoveSlotFloat((void*)ctrl, 20.0f);
                 } else {
                     setSnapFlags(f60, 0, 1, 0.0f);
                 }
             }
-            if ((self->field_0x180 & 0x10u) != 0) {
+            if ((ctrl->field_0x180 & 0x10u) != 0) {
                 f60->field_C |= 0x2000;
-            } else if ((self->field_0x180 & 0x20u) != 0) {
+            } else if ((ctrl->field_0x180 & 0x20u) != 0) {
                 f60->field_C |= 0x4000;
             }
         }
-        if ((self->field_0x180 & 0x40u) != 0) {
+        if ((ctrl->field_0x180 & 0x40u) != 0) {
             f60->field_4EC |= 4;
         }
     }
@@ -1441,26 +1441,26 @@ void CtrlMoveEne_TrackMoveTarget(cf::CtrlMoveEne* self, ml::CVec3* out, f32 f1) 
 // object's embedded move sub-object (or sets +0x2000), then raises the
 // +0x08000000 battle flag, clears +0x200 of the +0x4550 word and refreshes the
 // movement data block.
-void CtrlMoveEne_ResetMoveState(cf::CtrlMoveEne* self, cf::CFunc8008D444Obj* obj, int flag) {
-    u32 flags = self->field_0x17C;
-    self->field_0x168 = 0.0f;
-    self->field_0x17C = (flags | 0x1000) & 0xB9FFB7EF;
-    self->field_0x178 = 0.0f;
-    self->field_0x19C = 0.0f;
-    self->field_0x184 = 0;
-    self->field_0x190 = 0;
-    self->field_0x192 = 0;
-    self->field_0x196 = 0;
-    maskMoveChildFlags((maskMoveChildFlags_obj*)self);
+void CtrlMoveEne_ResetMoveState(cf::CtrlMoveEne* ctrl, cf::CFunc8008D444Obj* obj, int flag) {
+    u32 flags = ctrl->field_0x17C;
+    ctrl->field_0x168 = 0.0f;
+    ctrl->field_0x17C = (flags | 0x1000) & 0xB9FFB7EF;
+    ctrl->field_0x178 = 0.0f;
+    ctrl->field_0x19C = 0.0f;
+    ctrl->field_0x184 = 0;
+    ctrl->field_0x190 = 0;
+    ctrl->field_0x192 = 0;
+    ctrl->field_0x196 = 0;
+    maskMoveChildFlags((maskMoveChildFlags_obj*)ctrl);
     if (flag != 0) {
         reinterpret_cast<cf::CObjectState*>(&obj->mSub)->setStateBitMask(0x200);
     } else {
-        self->field_0x17C |= 0x2000;
+        ctrl->field_0x17C |= 0x2000;
     }
     obj->field_3374 |= 0x08000000;
     obj->field_4550 &= ~0x200u;
-    ctrlActClearState30(self->mpDataPtr);
-    ctrlActUpdateData70(self->mpDataPtr);
+    ctrlActClearState30(ctrl->mpDataPtr);
+    ctrlActUpdateData70(ctrl->mpDataPtr);
 }
 
 // Zeroes the +0x1928 move-data slots of the battle object (retail emits the
@@ -3844,13 +3844,13 @@ void cf::CtrlMoveEne::RateSelectTriple5A3C(u32* out1, f32* out2) {
 // Stores a heading value, forwards it to the movement sub-object's vtable
 // +0xC4 slot, and raises the battle-state event while the +0x74 slot reports
 // active.
-void CtrlMoveEne_CommitHeadAngle(cf::CCtrlMoveData* self, f32 f) {
-    self->field_0x0C = f;
-    cf::CfObject* sub = self->mPosObj;
+void CtrlMoveEne_CommitHeadAngle(cf::CCtrlMoveData* data, f32 f) {
+    data->field_0x0C = f;
+    cf::CfObject* sub = data->mPosObj;
     if (sub) {
         sub->CfObject_setMoveHeadAngle(f);
-        if (self->mPosObj->CfObject_isMoveActiveNow() != 0) {
-            CfObjectMove_setAnimModeArgs((u8*)(self->mPosObj), 3, 0, -1, 1);
+        if (data->mPosObj->CfObject_isMoveActiveNow() != 0) {
+            CfObjectMove_setAnimModeArgs((u8*)(data->mPosObj), 3, 0, -1, 1);
         }
     }
 }

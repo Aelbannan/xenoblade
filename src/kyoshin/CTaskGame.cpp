@@ -302,19 +302,19 @@ CTaskGame* CTaskGame::create(CView* pView, CWorkThread* pThread, int initFlag){
     return taskGame;
 }
 
-void CTaskGame_moveWaitReady(CTaskGame* self) {
-    self->unk100++;
+void CTaskGame_moveWaitReady(CTaskGame* taskGame) {
+    taskGame->unk100++;
     // unkCC is the CTaskGamePic work object; +0x64 is its loaded-data pointer.
-    CTaskGamePic* pic = reinterpret_cast<CTaskGamePic*>(self->unkCC);
+    CTaskGamePic* pic = reinterpret_cast<CTaskGamePic*>(taskGame->unkCC);
     if (pic->field_64 != 0) {
-        self->unk78 = 1;
+        taskGame->unk78 = 1;
         extern u32 lbl_eu_80525580[3];
         u32 v0;
         u32* p = reinterpret_cast<u32*>(lbl_eu_80525580);
         v0 = p[0];
-        ((CTaskGamePtmfWords*)self)->field_0x40 = p[1];
-        ((CTaskGamePtmfWords*)self)->field_0x3C = v0;
-        ((CTaskGamePtmfWords*)self)->field_0x44 = p[2];
+        ((CTaskGamePtmfWords*)taskGame)->field_0x40 = p[1];
+        ((CTaskGamePtmfWords*)taskGame)->field_0x3C = v0;
+        ((CTaskGamePtmfWords*)taskGame)->field_0x44 = p[2];
     }
 }
 
@@ -324,30 +324,30 @@ void CTaskGame_moveWaitReady(CTaskGame* self) {
 // 0.0f constant through the vec4 setter into the unkCC object
 // (index 0), then set the busy byte at unkD0+0x8C and repeat for unkD0.
 // -O4,s: retail keeps a plain mulli for fps*5.
-void CTaskGame_movePrepDual(CTaskGame* self) {
-    self->unk100++;
-    if (CTaskGame_windowGate(self) == 0) {
-        self->unk78 = CDeviceVI::getTargetFramerate() * 5;
+void CTaskGame_movePrepDual(CTaskGame* taskGame) {
+    taskGame->unk100++;
+    if (CTaskGame_windowGate(taskGame) == 0) {
+        taskGame->unk78 = CDeviceVI::getTargetFramerate() * 5;
         u32 v0;
         u32* pool = reinterpret_cast<u32*>(lbl_eu_805255C8);
         v0 = pool[0];
-        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(self);
+        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(taskGame);
         words->field_0x40 = pool[1];
         words->field_0x3C = v0;
         words->field_0x44 = pool[2];
-        reinterpret_cast<CTaskGameFlag8C*>(self->unkCC)->field_0x8C = 0;
-        GamePicShiftTexParams(reinterpret_cast<CTaskGamePic*>(self->unkCC), 0,
+        reinterpret_cast<CTaskGameFlag8C*>(taskGame->unkCC)->field_0x8C = 0;
+        GamePicShiftTexParams(reinterpret_cast<CTaskGamePic*>(taskGame->unkCC), 0,
                               ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
-        reinterpret_cast<CTaskGameFlag8C*>(self->unkD0)->field_0x8C = 1;
-        GamePicShiftTexParams(reinterpret_cast<CTaskGamePic*>(self->unkD0), 0,
+        reinterpret_cast<CTaskGameFlag8C*>(taskGame->unkD0)->field_0x8C = 1;
+        GamePicShiftTexParams(reinterpret_cast<CTaskGamePic*>(taskGame->unkD0), 0,
                               ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
     }
 }
 // Target us-80041f80: set the move-hook ptmf from a .data pool entry. Bit
 // 0x800000 of unk68 selects pool lbl_eu_8052573C, otherwise lbl_eu_80525730;
 // no-op while bit 0x100 is set.
-void CTaskGame_moveHook8M(CTaskGame* self) {
-    u32 flags = self->unk68;
+void CTaskGame_moveHook8M(CTaskGame* taskGame) {
+    u32 flags = taskGame->unk68;
     if ((flags & 0x100) != 0) {
         return;
     }
@@ -355,7 +355,7 @@ void CTaskGame_moveHook8M(CTaskGame* self) {
         u32 v0;
         u32* pool = reinterpret_cast<u32*>(lbl_eu_80525730);
         v0 = pool[0];
-        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(self);
+        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(taskGame);
         words->field_0x40 = pool[1];
         words->field_0x3C = v0;
         words->field_0x44 = pool[2];
@@ -363,7 +363,7 @@ void CTaskGame_moveHook8M(CTaskGame* self) {
         u32 v0;
         u32* pool = reinterpret_cast<u32*>(lbl_eu_8052573C);
         v0 = pool[0];
-        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(self);
+        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(taskGame);
         words->field_0x40 = pool[1];
         words->field_0x3C = v0;
         words->field_0x44 = pool[2];
@@ -373,18 +373,18 @@ void CTaskGame_moveHook8M(CTaskGame* self) {
 // set: no-op. Otherwise with bit 0x01000000 clear: raise bit 0x2000 (retail
 // reloads unk68 fresh before the |=) and copy pool lbl_eu_80525760; with it
 // set: copy pool lbl_eu_8052576C instead.
-void CTaskGame_moveHook24(CTaskGame* self) {
-    u32 flags = self->unk68;
+void CTaskGame_moveHook24(CTaskGame* taskGame) {
+    u32 flags = taskGame->unk68;
     if ((flags & 0x100) != 0) {
         return;
     }
     if ((flags & 0x01000000) == 0) {
-        volatile u32* f68 = &self->unk68;
+        volatile u32* f68 = &taskGame->unk68;
         *f68 = *f68 | 0x2000;
         u32 v0;
         u32* pool = reinterpret_cast<u32*>(lbl_eu_80525760);
         v0 = pool[0];
-        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(self);
+        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(taskGame);
         words->field_0x40 = pool[1];
         words->field_0x3C = v0;
         words->field_0x44 = pool[2];
@@ -392,7 +392,7 @@ void CTaskGame_moveHook24(CTaskGame* self) {
         u32 v0;
         u32* pool = reinterpret_cast<u32*>(lbl_eu_8052576C);
         v0 = pool[0];
-        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(self);
+        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(taskGame);
         words->field_0x40 = pool[1];
         words->field_0x3C = v0;
         words->field_0x44 = pool[2];
@@ -436,10 +436,10 @@ void CTaskGame::requestGameExit() {
     words->field_0x3C = v0;
     words->field_0x44 = pool[2];
 }
-int CTaskGame_checkBusy7C(CTaskGame* self) {
+int CTaskGame_checkBusy7C(CTaskGame* taskGame) {
     int ret = 1;
     int busy = 1;
-    u32 f = self->unk7C;
+    u32 f = taskGame->unk7C;
     int cond = 0;
     if ((f & 0x80) && (f & 0x40)) {
         cond = 1;
@@ -686,8 +686,8 @@ void IScnRender::cbRenderBefore(CScn*) {}
 IScnRender::~IScnRender() {}
 extern "C" void __dt__9CTaskGameFv(CTaskGame*);
 void CProcess::Tail() {}
-void CTaskGame_thunkIWorkDtor(void *self) {
-    __dt__9CTaskGameFv(&static_cast<CTaskGame&>(*reinterpret_cast<IWorkEvent*>(self)));
+void CTaskGame_thunkIWorkDtor(void *taskGame) {
+    __dt__9CTaskGameFv(&static_cast<CTaskGame&>(*reinterpret_cast<IWorkEvent*>(taskGame)));
 }
 // IWorkEvent::OnFileEvent(CEventFile*) override: retail emits a this-adjusting
 // thunk (subi r3,-0x54; b CTaskGame_fileEventStub) named OnFileEvent__9CTaskGameFP10CEventFile.
@@ -695,8 +695,8 @@ class CEventFile;
 extern "C" void OnFileEvent__9CTaskGameFP10CEventFile(CEventFile* ev) {
     CTaskGame_fileEventStub(&static_cast<CTaskGame&>(*reinterpret_cast<IWorkEvent*>(ev)));
 }
-void CTaskGame_thunkRenderCB(void* self, void* scene) {
-    cbRenderBefore__9CTaskGameFP4CScn(&static_cast<CTaskGame&>(*reinterpret_cast<IScnRender*>(self)),
+void CTaskGame_thunkRenderCB(void* taskGame, void* scene) {
+    cbRenderBefore__9CTaskGameFP4CScn(&static_cast<CTaskGame&>(*reinterpret_cast<IScnRender*>(taskGame)),
                                 static_cast<CScn*>(scene));
 }
 void CTaskGame_thunkScnDtor(void* p) {
@@ -1072,28 +1072,28 @@ void CTaskGame_moveFadeOut(CTaskGame* self) {
 // -O4,s: retail keeps a plain mulli for fps*5 (no rlwinm+add
 // strength reduction) and the stw/scheduling follow the size-optimized
 // shape.
-void CTaskGame_movePrepFade(CTaskGame* self) {
-    self->unk100++;
-    if (CTaskGame_windowGate(self) == 0) {
-        self->unk78 = CDeviceVI::getTargetFramerate() * 5;
+void CTaskGame_movePrepFade(CTaskGame* taskGame) {
+    taskGame->unk100++;
+    if (CTaskGame_windowGate(taskGame) == 0) {
+        taskGame->unk78 = CDeviceVI::getTargetFramerate() * 5;
         u32 v0;
         u32* pool = reinterpret_cast<u32*>(lbl_eu_80525598);
         v0 = pool[0];
-        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(self);
+        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(taskGame);
         words->field_0x40 = pool[1];
         words->field_0x3C = v0;
         words->field_0x44 = pool[2];
-        reinterpret_cast<CTaskGameFlag8C*>(self->unkD0)->field_0x8C = 0;
+        reinterpret_cast<CTaskGameFlag8C*>(taskGame->unkD0)->field_0x8C = 0;
         if (gMoveHookFlag != 0) {
             u32 v1;
             u32* pool2 = reinterpret_cast<u32*>(lbl_eu_805255A4);
             v1 = pool2[0];
-            CTaskGamePtmfWords* words2 = reinterpret_cast<CTaskGamePtmfWords*>(self);
+            CTaskGamePtmfWords* words2 = reinterpret_cast<CTaskGamePtmfWords*>(taskGame);
             words2->field_0x40 = pool2[1];
             words2->field_0x3C = v1;
             words2->field_0x44 = pool2[2];
         } else {
-            reinterpret_cast<CTaskGameFlag8C*>(self->unkCC)->field_0x8C = 1;
+            reinterpret_cast<CTaskGameFlag8C*>(taskGame->unkCC)->field_0x8C = 1;
         }
     }
 }
@@ -1104,24 +1104,24 @@ void CTaskGame_movePrepFade(CTaskGame* self) {
 // object (index framerate/2), run the CTaskGame_setLoadScreen reset pair, and switch
 // the move-hook ptmf to pool lbl_eu_805255B0. When the budget hits zero the
 // move-hook switches to pool lbl_eu_805255BC instead.
-void CTaskGame_moveFadeTick(CTaskGame* self) {
-    self->unk100++;
-    if (CTaskGame_windowGate(self) != 0) {
+void CTaskGame_moveFadeTick(CTaskGame* taskGame) {
+    taskGame->unk100++;
+    if (CTaskGame_windowGate(taskGame) != 0) {
         return;
     }
-    self->unk78--;
-    if ((s32)self->unk78 > 0) {
-        if ((u32)self->unk78 <= CDeviceVI::getTargetFramerate() * 4 - (CDeviceVI::getTargetFramerate() >> 1)) {
-            if (CTaskGame_padConfirm(self) != 0) {
-                self->unk78 = CDeviceVI::getTargetFramerate() >> 1;
-                GamePicShiftTexParams(reinterpret_cast<CTaskGamePic*>(self->unkCC),
+    taskGame->unk78--;
+    if ((s32)taskGame->unk78 > 0) {
+        if ((u32)taskGame->unk78 <= CDeviceVI::getTargetFramerate() * 4 - (CDeviceVI::getTargetFramerate() >> 1)) {
+            if (CTaskGame_padConfirm(taskGame) != 0) {
+                taskGame->unk78 = CDeviceVI::getTargetFramerate() >> 1;
+                GamePicShiftTexParams(reinterpret_cast<CTaskGamePic*>(taskGame->unkCC),
                                       CDeviceVI::getTargetFramerate() >> 1,
                                       ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
                 CTaskGame_setLoadScreen(1, 1);
                 u32 v0;
                 u32* pool = reinterpret_cast<u32*>(lbl_eu_805255B0);
                 v0 = pool[0];
-                CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(self);
+                CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(taskGame);
                 words->field_0x40 = pool[1];
                 words->field_0x3C = v0;
                 words->field_0x44 = pool[2];
@@ -1131,7 +1131,7 @@ void CTaskGame_moveFadeTick(CTaskGame* self) {
         u32 v0;
         u32* pool = reinterpret_cast<u32*>(lbl_eu_805255BC);
         v0 = pool[0];
-        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(self);
+        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(taskGame);
         words->field_0x40 = pool[1];
         words->field_0x3C = v0;
         words->field_0x44 = pool[2];
@@ -1209,39 +1209,39 @@ void CTaskGame_moveWaitPad(CTaskGame* self) {
 // null the unkCC/unkD0 objects, and once the frame counter passes fps*8
 // switch the move-hook ptmf to pool lbl_eu_805255F8 (gMoveHookFlag set) or
 // lbl_eu_80525604.
-void CTaskGame_moveTeardown(CTaskGame* self) {
-    self->unk100++;
-    if (CTaskGame_windowGate(self) != 0) {
+void CTaskGame_moveTeardown(CTaskGame* taskGame) {
+    taskGame->unk100++;
+    if (CTaskGame_windowGate(taskGame) != 0) {
         return;
     }
-    self->unk78--;
-    if ((s32)self->unk78 > 0) {
+    taskGame->unk78--;
+    if ((s32)taskGame->unk78 > 0) {
         return;
     }
-    if (self->unkCC != 0) {
-        GamePicShiftTexParams(reinterpret_cast<CTaskGamePic*>(self->unkCC), 0,
+    if (taskGame->unkCC != 0) {
+        GamePicShiftTexParams(reinterpret_cast<CTaskGamePic*>(taskGame->unkCC), 0,
                               ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
     }
-    if (self->unkD0 != 0) {
-        GamePicShiftTexParams(reinterpret_cast<CTaskGamePic*>(self->unkD0), 0,
+    if (taskGame->unkD0 != 0) {
+        GamePicShiftTexParams(reinterpret_cast<CTaskGamePic*>(taskGame->unkD0), 0,
                               ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
     }
-    Scn_ReleaseUnk80(self->unk74, 0, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
-    if (self->unkCC != 0) {
-        reinterpret_cast<CTaskGameFlag39*>(self->unkCC)->field_0x39 = 1;
-        self->unkCC = 0;
+    Scn_ReleaseUnk80(taskGame->unk74, 0, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
+    if (taskGame->unkCC != 0) {
+        reinterpret_cast<CTaskGameFlag39*>(taskGame->unkCC)->field_0x39 = 1;
+        taskGame->unkCC = 0;
     }
-    if (self->unkD0 != 0) {
-        reinterpret_cast<CTaskGameFlag39*>(self->unkD0)->field_0x39 = 1;
-        self->unkD0 = 0;
+    if (taskGame->unkD0 != 0) {
+        reinterpret_cast<CTaskGameFlag39*>(taskGame->unkD0)->field_0x39 = 1;
+        taskGame->unkD0 = 0;
     }
     if (cf::CTaskGameCf::getInstance() != 0) {
-        if (self->unk100 >= CDeviceVI::getTargetFramerate() * 8) {
+        if (taskGame->unk100 >= CDeviceVI::getTargetFramerate() * 8) {
             if (gMoveHookFlag != 0) {
                 u32 v0;
                 u32* pool = reinterpret_cast<u32*>(lbl_eu_805255F8);
                 v0 = pool[0];
-                CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(self);
+                CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(taskGame);
                 words->field_0x40 = pool[1];
                 words->field_0x3C = v0;
                 words->field_0x44 = pool[2];
@@ -1249,7 +1249,7 @@ void CTaskGame_moveTeardown(CTaskGame* self) {
                 u32 v1;
                 u32* pool2 = reinterpret_cast<u32*>(lbl_eu_80525604);
                 v1 = pool2[0];
-                CTaskGamePtmfWords* words2 = reinterpret_cast<CTaskGamePtmfWords*>(self);
+                CTaskGamePtmfWords* words2 = reinterpret_cast<CTaskGamePtmfWords*>(taskGame);
                 words2->field_0x40 = pool2[1];
                 words2->field_0x3C = v1;
                 words2->field_0x44 = pool2[2];
@@ -1263,28 +1263,28 @@ void CTaskGame_moveTeardown(CTaskGame* self) {
 // 0xFE6030FF), then asks NandQueueReset whether the reset path applies and
 // switches the move-hook ptmf to pool lbl_eu_80525610 (bit 0x100 set) or
 // lbl_eu_8052561C (bit 0x2000 set).
-void CTaskGame_moveNandReset(CTaskGame* self) {
+void CTaskGame_moveNandReset(CTaskGame* taskGame) {
     CWorkSystem::setSaveLoadInvalidReset(true);
     CLibHbm::setHbmActiveFlag(false);
     CLibHbm::setHbmStopFlag(true);
     DevFile_SetByteA9(0);
-    self->unk68 = (self->unk68 | 0x200000) & 0xFE6030FF;
+    taskGame->unk68 = (taskGame->unk68 | 0x200000) & 0xFE6030FF;
     NandResetMode(0);
     if (NandQueueReset(&CTaskGame_nandCallback) != 0) {
-        self->unk68 |= 0x100;
+        taskGame->unk68 |= 0x100;
         u32 v0;
         u32* pool = reinterpret_cast<u32*>(lbl_eu_80525610);
         v0 = pool[0];
-        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(self);
+        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(taskGame);
         words->field_0x40 = pool[1];
         words->field_0x3C = v0;
         words->field_0x44 = pool[2];
     } else {
-        self->unk68 |= 0x2000;
+        taskGame->unk68 |= 0x2000;
         u32 v0;
         u32* pool = reinterpret_cast<u32*>(lbl_eu_8052561C);
         v0 = pool[0];
-        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(self);
+        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(taskGame);
         words->field_0x40 = pool[1];
         words->field_0x3C = v0;
         words->field_0x44 = pool[2];
@@ -1379,23 +1379,23 @@ void CTaskGame_moveClrErrWin(CTaskGame* self) {
 // callback) whether the reset path applies, then switch the move-hook ptmf
 // to pool lbl_eu_80525658 (bit 0x100 set) or lbl_eu_80525664 (bit 0x2000
 // set).
-void CTaskGame_moveNandChkFc(CTaskGame* self) {
-    self->unk68 &= 0xFFF7FEFF;
-    if (NandQueueChkFc(self->unkFC, &CTaskGame_nandCallback) != 0) {
-        self->unk68 |= 0x100;
+void CTaskGame_moveNandChkFc(CTaskGame* taskGame) {
+    taskGame->unk68 &= 0xFFF7FEFF;
+    if (NandQueueChkFc(taskGame->unkFC, &CTaskGame_nandCallback) != 0) {
+        taskGame->unk68 |= 0x100;
         u32 v0;
         u32* pool = reinterpret_cast<u32*>(lbl_eu_80525658);
         v0 = pool[0];
-        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(self);
+        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(taskGame);
         words->field_0x40 = pool[1];
         words->field_0x3C = v0;
         words->field_0x44 = pool[2];
     } else {
-        self->unk68 |= 0x2000;
+        taskGame->unk68 |= 0x2000;
         u32 v0;
         u32* pool = reinterpret_cast<u32*>(lbl_eu_80525664);
         v0 = pool[0];
-        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(self);
+        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(taskGame);
         words->field_0x40 = pool[1];
         words->field_0x3C = v0;
         words->field_0x44 = pool[2];
@@ -1408,23 +1408,23 @@ void CTaskGame_moveNandChkFc(CTaskGame* self) {
 // window (ErrWin_Create with the scene pointer + 0x56/3), mark
 // save/load reset-invalid, and switch the move-hook ptmf to pool
 // lbl_eu_80525670.
-void CTaskGame_moveErrWin56(CTaskGame* self) {
-    if ((self->unk68 & 0x100) != 0) {
+void CTaskGame_moveErrWin56(CTaskGame* taskGame) {
+    if ((taskGame->unk68 & 0x100) != 0) {
         return;
     }
-    if ((self->unk68 & 0x80000) == 0) {
+    if ((taskGame->unk68 & 0x80000) == 0) {
         // Error-window creation block stays inline; retail sinks the shorter
         // pool swap out of line at the end (bne from the gate).
         // The aliasing view forces a fresh unk68 load (retail frees r4 - the
         // cached flags word - for the unk74 argument) and lets the store sink
         // below the argument setup, matching retail scheduling.
-        reinterpret_cast<CTaskGameFlags68*>(self)->flags |= 0x2000;
-        ErrWin_Create(self, static_cast<u32>(reinterpret_cast<uintptr_t>(self->unk74)), 0x56, 3);
+        reinterpret_cast<CTaskGameFlags68*>(taskGame)->flags |= 0x2000;
+        ErrWin_Create(taskGame, static_cast<u32>(reinterpret_cast<uintptr_t>(taskGame->unk74)), 0x56, 3);
         CWorkSystem::setSaveLoadInvalidReset(false);
         u32 v0;
         u32* pool = reinterpret_cast<u32*>(lbl_eu_80525670);
         v0 = pool[0];
-        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(self);
+        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(taskGame);
         words->field_0x40 = pool[1];
         words->field_0x3C = v0;
         words->field_0x44 = pool[2];
@@ -1432,7 +1432,7 @@ void CTaskGame_moveErrWin56(CTaskGame* self) {
         u32 v0;
         u32* pool = reinterpret_cast<u32*>(lbl_eu_8052567C);
         v0 = pool[0];
-        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(self);
+        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(taskGame);
         words->field_0x40 = pool[1];
         words->field_0x3C = v0;
         words->field_0x44 = pool[2];
@@ -1447,23 +1447,23 @@ extern "C" int NandQueueChk860(u32 value, void (*cb)(u32, u32, u32, u32));
 // callback) whether the reset path applies, then switch the move-hook ptmf
 // to pool lbl_eu_80525688 (bit 0x100 set) or lbl_eu_80525694 (bit 0x2000
 // set).
-void CTaskGame_moveNandChk860(CTaskGame* self) {
-    self->unk68 &= 0xFFEFFEFF;
-    if (NandQueueChk860(self->unkFC, &CTaskGame_nandCallback) != 0) {
-        self->unk68 |= 0x100;
+void CTaskGame_moveNandChk860(CTaskGame* taskGame) {
+    taskGame->unk68 &= 0xFFEFFEFF;
+    if (NandQueueChk860(taskGame->unkFC, &CTaskGame_nandCallback) != 0) {
+        taskGame->unk68 |= 0x100;
         u32 v0;
         u32* pool = reinterpret_cast<u32*>(lbl_eu_80525688);
         v0 = pool[0];
-        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(self);
+        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(taskGame);
         words->field_0x40 = pool[1];
         words->field_0x3C = v0;
         words->field_0x44 = pool[2];
     } else {
-        self->unk68 |= 0x2000;
+        taskGame->unk68 |= 0x2000;
         u32 v0;
         u32* pool = reinterpret_cast<u32*>(lbl_eu_80525694);
         v0 = pool[0];
-        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(self);
+        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(taskGame);
         words->field_0x40 = pool[1];
         words->field_0x3C = v0;
         words->field_0x44 = pool[2];
@@ -1476,21 +1476,21 @@ void CTaskGame_moveNandChk860(CTaskGame* self) {
 // ptmf to pool lbl_eu_805256A0; otherwise just switch the move-hook ptmf to
 // pool lbl_eu_805256AC (the big block is the fall-through, the short swap is
 // sunk out-of-line at the end).
-void CTaskGame_moveErrWin56b(CTaskGame* self) {
-    if ((self->unk68 & 0x100) != 0) {
+void CTaskGame_moveErrWin56b(CTaskGame* taskGame) {
+    if ((taskGame->unk68 & 0x100) != 0) {
         return;
     }
-    if ((self->unk68 & 0x100000) == 0) {
-        u32 scene = static_cast<u32>(reinterpret_cast<uintptr_t>(self->unk74));
+    if ((taskGame->unk68 & 0x100000) == 0) {
+        u32 scene = static_cast<u32>(reinterpret_cast<uintptr_t>(taskGame->unk74));
         // Retail reloads unk68 fresh before the |=.
-        volatile u32* f68 = &self->unk68;
+        volatile u32* f68 = &taskGame->unk68;
         *f68 = *f68 | 0x2000;
-        ErrWin_Create(self, scene, 0x56, 3);
+        ErrWin_Create(taskGame, scene, 0x56, 3);
         CWorkSystem::setSaveLoadInvalidReset(false);
         u32 v0;
         u32* pool = reinterpret_cast<u32*>(lbl_eu_805256A0);
         v0 = pool[0];
-        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(self);
+        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(taskGame);
         words->field_0x40 = pool[1];
         words->field_0x3C = v0;
         words->field_0x44 = pool[2];
@@ -1498,7 +1498,7 @@ void CTaskGame_moveErrWin56b(CTaskGame* self) {
         u32 v0;
         u32* pool = reinterpret_cast<u32*>(lbl_eu_805256AC);
         v0 = pool[0];
-        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(self);
+        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(taskGame);
         words->field_0x40 = pool[1];
         words->field_0x3C = v0;
         words->field_0x44 = pool[2];
@@ -1509,23 +1509,23 @@ void CTaskGame_moveErrWin56b(CTaskGame* self) {
 // CTaskGame_nandCallback callback whether the reset path applies, then switch the
 // move-hook ptmf to pool lbl_eu_805256B8 (bit 0x100 set) or lbl_eu_805256C4
 // (bit 0x2000 set).
-void CTaskGame_moveNandChkBA0(CTaskGame* self) {
-    self->unk68 &= 0xFFF9FCFF;
+void CTaskGame_moveNandChkBA0(CTaskGame* taskGame) {
+    taskGame->unk68 &= 0xFFF9FCFF;
     if (NandQueueChkBA0(&CTaskGame_nandCallback) != 0) {
-        self->unk68 |= 0x100;
+        taskGame->unk68 |= 0x100;
         u32 v0;
         u32* pool = reinterpret_cast<u32*>(lbl_eu_805256B8);
         v0 = pool[0];
-        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(self);
+        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(taskGame);
         words->field_0x40 = pool[1];
         words->field_0x3C = v0;
         words->field_0x44 = pool[2];
     } else {
-        self->unk68 |= 0x2000;
+        taskGame->unk68 |= 0x2000;
         u32 v0;
         u32* pool = reinterpret_cast<u32*>(lbl_eu_805256C4);
         v0 = pool[0];
-        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(self);
+        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(taskGame);
         words->field_0x40 = pool[1];
         words->field_0x3C = v0;
         words->field_0x44 = pool[2];
@@ -1539,25 +1539,25 @@ void CTaskGame_moveNandChkBA0(CTaskGame* self) {
 // the scene pointer + 0x54 or 0x55/3 depending on the 0x20000 bit), mark
 // save/load reset-invalid, and switch the move-hook ptmf to pool
 // lbl_eu_805256D0.
-void CTaskGame_moveErrWin54(CTaskGame* self) {
-    if ((self->unk68 & 0x100) != 0) {
+void CTaskGame_moveErrWin54(CTaskGame* taskGame) {
+    if ((taskGame->unk68 & 0x100) != 0) {
         return;
     }
-    if ((self->unk68 & 0x200) == 0) {
+    if ((taskGame->unk68 & 0x200) == 0) {
         // Retail reloads unk68 fresh before the |=.
-        volatile u32* f68 = &self->unk68;
+        volatile u32* f68 = &taskGame->unk68;
         *f68 = *f68 | 0x2000;
-        if ((self->unk68 & 0x20000) != 0) {
-            ErrWin_Create(self, static_cast<u32>(reinterpret_cast<uintptr_t>(self->unk74)), 0x54, 3);
+        if ((taskGame->unk68 & 0x20000) != 0) {
+            ErrWin_Create(taskGame, static_cast<u32>(reinterpret_cast<uintptr_t>(taskGame->unk74)), 0x54, 3);
             CWorkSystem::setSaveLoadInvalidReset(false);
         } else {
-            ErrWin_Create(self, static_cast<u32>(reinterpret_cast<uintptr_t>(self->unk74)), 0x55, 3);
+            ErrWin_Create(taskGame, static_cast<u32>(reinterpret_cast<uintptr_t>(taskGame->unk74)), 0x55, 3);
             CWorkSystem::setSaveLoadInvalidReset(false);
         }
         u32 v1;
         u32* pool2 = reinterpret_cast<u32*>(lbl_eu_805256D0);
         v1 = pool2[0];
-        CTaskGamePtmfWords* words2 = reinterpret_cast<CTaskGamePtmfWords*>(self);
+        CTaskGamePtmfWords* words2 = reinterpret_cast<CTaskGamePtmfWords*>(taskGame);
         words2->field_0x40 = pool2[1];
         words2->field_0x3C = v1;
         words2->field_0x44 = pool2[2];
@@ -1565,7 +1565,7 @@ void CTaskGame_moveErrWin54(CTaskGame* self) {
         u32 v0;
         u32* pool = reinterpret_cast<u32*>(lbl_eu_805256DC);
         v0 = pool[0];
-        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(self);
+        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(taskGame);
         words->field_0x40 = pool[1];
         words->field_0x3C = v0;
         words->field_0x44 = pool[2];
@@ -1604,21 +1604,21 @@ void CTaskGame_moveNandChk690(CTaskGame* self) {
 // reset-invalid, and switch the move-hook ptmf to pool lbl_eu_80525700;
 // otherwise just switch the move-hook ptmf to pool lbl_eu_8052570C (big block
 // fall-through, short swap sunk out-of-line at the end).
-void CTaskGame_moveErrWin56c(CTaskGame* self) {
-    if ((self->unk68 & 0x100) != 0) {
+void CTaskGame_moveErrWin56c(CTaskGame* taskGame) {
+    if ((taskGame->unk68 & 0x100) != 0) {
         return;
     }
-    if ((self->unk68 & 0x800) == 0) {
-        u32 scene = static_cast<u32>(reinterpret_cast<uintptr_t>(self->unk74));
+    if ((taskGame->unk68 & 0x800) == 0) {
+        u32 scene = static_cast<u32>(reinterpret_cast<uintptr_t>(taskGame->unk74));
         // Retail reloads unk68 fresh before the |=.
-        volatile u32* f68 = &self->unk68;
+        volatile u32* f68 = &taskGame->unk68;
         *f68 = *f68 | 0x2000;
-        ErrWin_Create(self, scene, 0x56, 3);
+        ErrWin_Create(taskGame, scene, 0x56, 3);
         CWorkSystem::setSaveLoadInvalidReset(false);
         u32 v0;
         u32* pool = reinterpret_cast<u32*>(lbl_eu_80525700);
         v0 = pool[0];
-        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(self);
+        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(taskGame);
         words->field_0x40 = pool[1];
         words->field_0x3C = v0;
         words->field_0x44 = pool[2];
@@ -1626,7 +1626,7 @@ void CTaskGame_moveErrWin56c(CTaskGame* self) {
         u32 v0;
         u32* pool = reinterpret_cast<u32*>(lbl_eu_8052570C);
         v0 = pool[0];
-        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(self);
+        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(taskGame);
         words->field_0x40 = pool[1];
         words->field_0x3C = v0;
         words->field_0x44 = pool[2];
@@ -1710,35 +1710,35 @@ void CTaskGame_moveClrErrWin2(CTaskGame* self) {
 // lbl_eu_80525784.
 // -O4,s: retail saves r30-r31 with a single stmw (MWCC merges
 // the callee-saved saves only under size optimization).
-void CTaskGame_moveShowTitle(CTaskGame* self) {
+void CTaskGame_moveShowTitle(CTaskGame* taskGame) {
     CWorkSystem::setSaveLoadInvalidReset(false);
     CLibHbm::setHbmStopFlag(false);
     CLibHbm::setHbmActiveFlag(false);
     DevFile_SetByteA9(1);
-    self->unk68 &= 0xFFDFFFFF;
+    taskGame->unk68 &= 0xFFDFFFFF;
     gMoveHookFlag = 1;
-    if (CTaskGame_windowGate(self) == 0) {
-        if (self->unkCC != 0) {
-            reinterpret_cast<CTaskGameFlag39*>(self->unkCC)->field_0x39 = 1;
-            self->unkCC = 0;
+    if (CTaskGame_windowGate(taskGame) == 0) {
+        if (taskGame->unkCC != 0) {
+            reinterpret_cast<CTaskGameFlag39*>(taskGame->unkCC)->field_0x39 = 1;
+            taskGame->unkCC = 0;
         }
-        if (self->unkD0 != 0) {
-            reinterpret_cast<CTaskGameFlag39*>(self->unkD0)->field_0x39 = 1;
-            self->unkD0 = 0;
+        if (taskGame->unkD0 != 0) {
+            reinterpret_cast<CTaskGameFlag39*>(taskGame->unkD0)->field_0x39 = 1;
+            taskGame->unkD0 = 0;
         }
         CTaskGame_deleteLoad();
-        if (self->unkF0 != 0) {
-            reinterpret_cast<CTaskGameFlag39*>(self->unkF0)->field_0x39 = 1;
+        if (taskGame->unkF0 != 0) {
+            reinterpret_cast<CTaskGameFlag39*>(taskGame->unkF0)->field_0x39 = 1;
         }
-        self->unkF0 = reinterpret_cast<u32>(CMenuTitle::create(self, reinterpret_cast<CScn*>(self->unk74), reinterpret_cast<CTitleAction*>(static_cast<ITitleMenu*>(self))));
-        if (self->unkD4 != nullptr) {
-            self->unkD4->clearSeqState();
+        taskGame->unkF0 = reinterpret_cast<u32>(CMenuTitle::create(taskGame, reinterpret_cast<CScn*>(taskGame->unk74), reinterpret_cast<CTitleAction*>(static_cast<ITitleMenu*>(taskGame))));
+        if (taskGame->unkD4 != nullptr) {
+            taskGame->unkD4->clearSeqState();
         }
-        self->unk78 = 0;
+        taskGame->unk78 = 0;
         u32 v0;
         u32* pool = reinterpret_cast<u32*>(lbl_eu_80525784);
         v0 = pool[0];
-        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(self);
+        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(taskGame);
         words->field_0x40 = pool[1];
         words->field_0x3C = v0;
         words->field_0x44 = pool[2];
@@ -2061,7 +2061,7 @@ void CTaskGame_moveReqExit(CTaskGame* self) {
 // FixStr<32> at +0x104, clear the 0x4/0x8 unk68 bits, and switch the
 // move-hook ptmf to pool lbl_eu_80525808 (bit 0x2 set) or lbl_eu_80525814.
 // -O4,s: retail saves r30-r31 with a single stmw.
-void CTaskGame_moveSetCaption(CTaskGame* self) {
+void CTaskGame_moveSetCaption(CTaskGame* taskGame) {
     if (cf::CTaskGameCf::getInstance() != nullptr) {
         if ((cf::CTaskGameCf::getInstance()->unk_54 & 0x2) == 0) {
             return;
@@ -2070,14 +2070,14 @@ void CTaskGame_moveSetCaption(CTaskGame* self) {
         reinterpret_cast<CTaskGameCfFlag39*>(inst)->field_0x39 = 1;
     }
     const char* s = &lbl_eu_804FA890[0x6D];
-    reinterpret_cast<CTaskGameCaptionStr*>(self)->str = s;
-    u32 f = self->unk68;
-    self->unk68 = f & ~0xCu;
+    reinterpret_cast<CTaskGameCaptionStr*>(taskGame)->str = s;
+    u32 f = taskGame->unk68;
+    taskGame->unk68 = f & ~0xCu;
     if ((f & 0x2u) != 0) {
         u32 v0;
         u32* pool = reinterpret_cast<u32*>(lbl_eu_80525808);
         v0 = pool[0];
-        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(self);
+        CTaskGamePtmfWords* words = reinterpret_cast<CTaskGamePtmfWords*>(taskGame);
         words->field_0x40 = pool[1];
         words->field_0x3C = v0;
         words->field_0x44 = pool[2];
@@ -2085,7 +2085,7 @@ void CTaskGame_moveSetCaption(CTaskGame* self) {
         u32 v1;
         u32* pool2 = reinterpret_cast<u32*>(lbl_eu_80525814);
         v1 = pool2[0];
-        CTaskGamePtmfWords* words2 = reinterpret_cast<CTaskGamePtmfWords*>(self);
+        CTaskGamePtmfWords* words2 = reinterpret_cast<CTaskGamePtmfWords*>(taskGame);
         words2->field_0x40 = pool2[1];
         words2->field_0x3C = v1;
         words2->field_0x44 = pool2[2];

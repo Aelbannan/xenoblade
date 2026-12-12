@@ -376,35 +376,35 @@ void cf::CfObjectMove::CfObjectMove_dropMoveRequest() {
 
 
 
-extern "C" void CfObjectMove_setMoveSpeedGated(cf::CfObjectMove* self, float value) {
+extern "C" void CfObjectMove_setMoveSpeedGated(cf::CfObjectMove* moveObj, float value) {
     // Busy flag (bit 28 of mFlags68) gates the speed set; otherwise clear
     // bit 0x800 and set bits 0x100000+0x400.
-    if ((self->mFlags68 & 0x10000000) != 0) {
+    if ((moveObj->mFlags68 & 0x10000000) != 0) {
         return;
     }
-    self->mMoveSpeed = value;
-    self->mFlags68 = (*(volatile u32*)&self->mFlags68 & ~0x800u) | 0x100400u;
+    moveObj->mMoveSpeed = value;
+    moveObj->mFlags68 = (*(volatile u32*)&moveObj->mFlags68 & ~0x800u) | 0x100400u;
 }
 
 
-extern "C" void CfObjectMove_setMoveSpeed(cf::CfObjectMove* self, float value) {
+extern "C" void CfObjectMove_setMoveSpeed(cf::CfObjectMove* moveObj, float value) {
     // Unconditional speed set (sibling of CfObjectMove_setMoveSpeedGated without the busy
     // gate): store f1 to mMoveSpeed (+0x6F0), clear bit 0x400 of mFlags68
     // (rlwinm r0,r0,0,22,20) and set bit 0x800 (ori).
-    self->mMoveSpeed = value;
-    self->mFlags68 = (self->mFlags68 & ~0x400u) | 0x800u;
+    moveObj->mMoveSpeed = value;
+    moveObj->mFlags68 = (moveObj->mFlags68 & ~0x400u) | 0x800u;
 }
 
-extern "C" void CfObjectMove_attachMoveRegion(cf::CfObjectMove* self) {
+extern "C" void CfObjectMove_attachMoveRegion(cf::CfObjectMove* moveObj) {
     // Set bits 20+13 of mFlags68 (clearing bit 14 first), then notify
     // the +0x98 sub-object and attach the position region.
-    u32 flags = self->mFlags68;
-    self->mFlags68 = (flags & ~0x4000u) | 0x00102000u;
-    if (self->mSubObj98 != 0) {
-        simSetFlag2OnTree((CScnItemModel*)self->mSubObj98, 1);
+    u32 flags = moveObj->mFlags68;
+    moveObj->mFlags68 = (flags & ~0x4000u) | 0x00102000u;
+    if (moveObj->mSubObj98 != 0) {
+        simSetFlag2OnTree((CScnItemModel*)moveObj->mSubObj98, 1);
     }
     if (sEneColiProbe != 0) {
-        ColiListAppend(sEneColiProbe, self->_60C_region);
+        ColiListAppend(sEneColiProbe, moveObj->_60C_region);
     }
 }
 
@@ -435,46 +435,46 @@ namespace cf {
 // and reset the movement speed to the shared constant. (The old
 // setMoveSpeed/resetMoveSpeed method bodies duplicated the already-FULL
 // CfObjectMove_setMoveSpeed twin and this retail body; retail keeps one unmangled copy.)
-extern "C" void CfObjectMove_resetMoveSpeed(cf::CfObjectMove* self) {
-    u32 flags = self->mFlags68;
+extern "C" void CfObjectMove_resetMoveSpeed(cf::CfObjectMove* moveObj) {
+    u32 flags = moveObj->mFlags68;
     f32 value = 0.0f;
-    self->mMoveSpeed = value;
-    self->mFlags68 = flags & ~0xC00;
+    moveObj->mMoveSpeed = value;
+    moveObj->mFlags68 = flags & ~0xC00;
 }
 } // namespace cf
 
 namespace cf {
-extern "C" void CfObjectMove_setSubB0ScaledRate(void* self, float v) {
-    cf::CfResImpl* o = (cf::CfResImpl*)((cf::CfObjectMove*)self)->mSubObjB0;
+extern "C" void CfObjectMove_setSubB0ScaledRate(void* moveObj, float v) {
+    cf::CfResImpl* o = (cf::CfResImpl*)((cf::CfObjectMove*)moveObj)->mSubObjB0;
     o->field_04 = 30.0f * v;
 }
 } // namespace cf
 
-int CfObjectMove_testMoveProximity(cf::CfObjectMove* self) {
+int CfObjectMove_testMoveProximity(cf::CfObjectMove* moveObj) {
     // Distance/state check for the movement update (called by CfObjectMove_tickSpeed):
     // resolves the scene object, then depending on the mFlags68 bits either
     // attaches the position region to the scene's target vector (bit 2), or
     // compares the squared distance between the position-query result and the
     // scene target against a threshold (bit 8), or attaches with a fallback
-    // distance that grows when the camera/player differs from self. The flag
+    // distance that grows when the camera/player differs from the object. The flag
     // tests are normalized through the double-cntlzw booleanize idiom (the
     // retail booleanizes each bit test twice) - written with the __cntlzw
     // builtin exactly as CfObjectImplWalker.cpp does.
-    void* res;
+    cf::CfResScene10C* res;
     int result = 0;
-    res = Scn_FindCamItem((void*)CfRes_getD80Flag(), -1);
+    res = (cf::CfResScene10C*)Scn_FindCamItem((void*)CfRes_getD80Flag(), -1);
     if (res != 0) {
-        cf::CfResScene10C* scene = (cf::CfResScene10C*)res;
-        u32 flags = self->unk64;
+        cf::CfResScene10C* scene = res;
+        u32 flags = moveObj->unk64;
         if (((u32)__cntlzw((u32)__cntlzw(flags & 0x4) >> 5) >> 5) != 0) {
-            u32 w = self->mField6B4;
-            self->mField6B4 = w | 0x1000;
-            result = ColiCheckMoveRadius(self->_60C_region, &scene->x, 0, 0, 1.0f);
-            self->mField6B4 &= ~0x1000;
+            u32 w = moveObj->mField6B4;
+            moveObj->mField6B4 = w | 0x1000;
+            result = ColiCheckMoveRadius(moveObj->_60C_region, &scene->x, 0, 0, 1.0f);
+            moveObj->mField6B4 &= ~0x1000;
         } else {
             if (((u32)__cntlzw((u32)__cntlzw(flags & 0x100) >> 5) >> 5) != 0) {
                 const nw4r::math::VEC3* pos =
-                    (const nw4r::math::VEC3*)self->CfObject_getPosVector();
+                    (const nw4r::math::VEC3*)moveObj->CfObject_getPosVector();
                 nw4r::math::VEC3 scratch;
                 nw4r::math::VEC3 delta;
                 nw4r::math::VEC3* pDelta = &delta;
@@ -496,14 +496,14 @@ int CfObjectMove_testMoveProximity(cf::CfObjectMove* self) {
                     // block at CfGameManager+0xB0). The old func_800821F8
                     // placeholder name was a misattribution: 0x800821F8 is
                     // retail CfGameManager::setObjectFlags64 (a void setter).
-                    void* mgr = cf::CfGameManager::getCameraDataBlock();
-                    if (mgr == 0 || (void*)self != reinterpret_cast<cf::CfCam*>(mgr)->cfCam_loadUnk164()) {
+                    UnkClass_800821F8* mgr = cf::CfGameManager::getCameraDataBlock();
+                    if (mgr == 0 || (void*)moveObj != reinterpret_cast<cf::CfCam*>(mgr)->cfCam_loadUnk164()) {
                         dist += 1.4f;
                     }
-                } else if ((void*)self != cf::CfGameManager::getPlayer(0)) {
+                } else if ((void*)moveObj != cf::CfGameManager::getPlayer(0)) {
                     dist += 1.4f;
                 }
-                result = ColiCheckMoveRadius(self->_60C_region, &scene->x, 1, 0, dist);
+                result = ColiCheckMoveRadius(moveObj->_60C_region, &scene->x, 1, 0, dist);
             }
         }
     }
@@ -1192,9 +1192,9 @@ namespace cf {
 // Retail CfObjectMove_syncRegionToPos: when unk64 bit 3 (0x8) is set, reattach the position
 // region (+0x60C) to the move position (+0x3C). (Old updatePos method body
 // moved verbatim onto the retail unmangled name.)
-extern "C" void CfObjectMove_syncRegionToPos(cf::CfObjectMove* self) {
-    if ((self->unk64 & 8) != 0) {
-        ColiSetAxisBlockInverse(self->_60C_region, &self->mPos.x);
+extern "C" void CfObjectMove_syncRegionToPos(cf::CfObjectMove* moveObj) {
+    if ((moveObj->unk64 & 8) != 0) {
+        ColiSetAxisBlockInverse(moveObj->_60C_region, &moveObj->mPos.x);
     }
 }
 } // namespace cf
@@ -1448,13 +1448,13 @@ void* cf::CfObjectMove::CObjectParam_getParamPtr() {
 } // namespace cf
 
 
-extern "C" void CfObjectMove_setMoveModeField(cf::CfObjectMove* self, u32 value) {
+extern "C" void CfObjectMove_setMoveModeField(cf::CfObjectMove* moveObj, u32 value) {
     // Insert (value << 1) into bits 27-30 of mFlags6C9, then forward the
     // inserted nibble to the +0x98 sub-object's vtable +0x64 (tail call).
-    cf::CfObjectModelSub98* target = self->mSubObj98;
-    self->mMode6C9.mid4 = value;
+    cf::CfObjectModelSub98* target = moveObj->mSubObj98;
+    moveObj->mMode6C9.mid4 = value;
     if (target != 0) {
-        reinterpret_cast<CScnItemModel*>(target)->vfunc64(self->mMode6C9.mid4);
+        reinterpret_cast<CScnItemModel*>(target)->vfunc64(moveObj->mMode6C9.mid4);
     }
 }
 
@@ -1893,10 +1893,10 @@ namespace cf {
 
 // Retail CfObjectMove_releaseVoiceHandle: release the +0x38 sub-object's voice handle.
 // (Old freeSub method body moved verbatim onto the retail unmangled name.)
-extern "C" void CfObjectMove_releaseVoiceHandle(cf::CfObjectMove* self)
+extern "C" void CfObjectMove_releaseVoiceHandle(cf::CfObjectMove* moveObj)
 {
     extern void stopVoiceB(void*);
-    char* sub = (char*)self->mSubObj38;
+    char* sub = (char*)moveObj->mSubObj38;
     if (sub != 0) {
         stopVoiceB(sub + 0x28);
     }
@@ -1912,9 +1912,9 @@ namespace cf {
 
 // Retail CfObjectMove_setSubB0FieldC: store to the +0xB0 sub-object's +0xC halfword.
 // (Old setSubFieldC method body moved verbatim onto the retail name.)
-extern "C" void CfObjectMove_setSubB0FieldC(cf::CfObjectMove* self, unsigned short val) {
-    void* ptr = self->mSubObjB0;
-    ((cf::CfResImpl*)ptr)->field_0C = val;
+extern "C" void CfObjectMove_setSubB0FieldC(cf::CfObjectMove* moveObj, unsigned short val) {
+    cf::CfResImpl* ptr = (cf::CfResImpl*)moveObj->mSubObjB0;
+    ptr->field_0C = val;
 }
 } // namespace cf
 
@@ -1929,9 +1929,9 @@ namespace cf {
 
 // Retail CfObjectMove_setSubB0FieldA: store to the +0xB0 sub-object's +0xA halfword.
 // (Old setSubFieldA method body moved onto the retail name.)
-extern "C" void CfObjectMove_setSubB0FieldA(cf::CfObjectMove* self, unsigned short val) {
-    void* ptr = self->mSubObjB0;
-    ((cf::CfResImpl*)ptr)->field_0A = val;
+extern "C" void CfObjectMove_setSubB0FieldA(cf::CfObjectMove* moveObj, unsigned short val) {
+    cf::CfResImpl* ptr = (cf::CfResImpl*)moveObj->mSubObjB0;
+    ptr->field_0A = val;
 }
 } // namespace cf
 
@@ -1946,9 +1946,9 @@ namespace cf {
 
 // Retail CfObjectMove_setSubB0FieldE: store to the +0xB0 sub-object's +0xE halfword.
 // (Old setSubFieldE method body moved onto the retail name.)
-extern "C" void CfObjectMove_setSubB0FieldE(cf::CfObjectMove* self, unsigned short val) {
-    void* ptr = self->mSubObjB0;
-    ((cf::CfResImpl*)ptr)->field_0E = val;
+extern "C" void CfObjectMove_setSubB0FieldE(cf::CfObjectMove* moveObj, unsigned short val) {
+    cf::CfResImpl* ptr = (cf::CfResImpl*)moveObj->mSubObjB0;
+    ptr->field_0E = val;
 }
 } // namespace cf
 
@@ -2149,8 +2149,8 @@ u32 CfObjectMove_lookupBdatCol11(u32 id, u32 flag) {
 
 namespace cf {
 
-extern "C" void CfObjectMove_relaySubB0Slot40(void* self, int arg) {
-    reinterpret_cast<cf::CfResImpl*>(((cf::CfObjectMove*)self)->mSubObjB0)->CfResObj_noop40(arg);
+extern "C" void CfObjectMove_relaySubB0Slot40(void* moveObj, int arg) {
+    reinterpret_cast<cf::CfResImpl*>(((cf::CfObjectMove*)moveObj)->mSubObjB0)->CfResObj_noop40(arg);
 }
 } // namespace cf
 
@@ -2283,14 +2283,14 @@ void cf::CfObjectMove::CfObject_rearmAnimSlot(u32 value, u32 index) {
 namespace cf {
 // Retail symbol is a bcctr thunk that leaves the caller's r4/r5/r6/f1/f2 live
 // into CfResObjImpl::ResObj_NotifySound_C888 (slot +0x54).
-extern "C" void CfObjectMove_relaySubB0Slot54(void* self, int a, int b, int c, float f1, float f2) {
-    reinterpret_cast<cf::CfResImpl*>(((cf::CfObjectMove*)self)->mSubObjB0)->ResObj_NotifySound_C888(a, b, c, f1, f2);
+extern "C" void CfObjectMove_relaySubB0Slot54(void* moveObj, int a, int b, int c, float f1, float f2) {
+    reinterpret_cast<cf::CfResImpl*>(((cf::CfObjectMove*)moveObj)->mSubObjB0)->ResObj_NotifySound_C888(a, b, c, f1, f2);
 }
 } // namespace cf
 
 namespace cf {
-extern "C" void CfObjectMove_relaySubB0Slot58(void* self, int arg2, int arg3) {
-    reinterpret_cast<cf::CfResImpl*>(((cf::CfObjectMove*)self)->mSubObjB0)->CfResObj_noop58(arg2, arg3);
+extern "C" void CfObjectMove_relaySubB0Slot58(void* moveObj, int arg2, int arg3) {
+    reinterpret_cast<cf::CfResImpl*>(((cf::CfObjectMove*)moveObj)->mSubObjB0)->CfResObj_noop58(arg2, arg3);
 }
 } // namespace cf
 
@@ -2301,27 +2301,27 @@ void CfObjectMove_relaySubB0Slot5C(cf::CfObjectMove* self, int arg2, int arg3, i
 }
 
 namespace cf {
-extern "C" void CfObjectMove_relaySubB0Slot60(void* self) {
-    reinterpret_cast<cf::CfResImpl*>(((cf::CfObjectMove*)self)->mSubObjB0)->ResObj_PollActive_C950();
+extern "C" void CfObjectMove_relaySubB0Slot60(void* moveObj) {
+    reinterpret_cast<cf::CfResImpl*>(((cf::CfObjectMove*)moveObj)->mSubObjB0)->ResObj_PollActive_C950();
 }
 } // namespace cf
 
 namespace cf {
-extern "C" void CfObjectMove_relaySubB0Slot28(void* self) {
-    reinterpret_cast<cf::CfResImpl*>(((cf::CfObjectMove*)self)->mSubObjB0)->CfResObj_noop28();
+extern "C" void CfObjectMove_relaySubB0Slot28(void* moveObj) {
+    reinterpret_cast<cf::CfResImpl*>(((cf::CfObjectMove*)moveObj)->mSubObjB0)->CfResObj_noop28();
 }
 } // namespace cf
 
 namespace cf {
-extern "C" void CfObjectMove_relaySubB0Slot2C(void* self) {
-    reinterpret_cast<cf::CfResImpl*>(((cf::CfObjectMove*)self)->mSubObjB0)->CfResObj_noop2C();
+extern "C" void CfObjectMove_relaySubB0Slot2C(void* moveObj) {
+    reinterpret_cast<cf::CfResImpl*>(((cf::CfObjectMove*)moveObj)->mSubObjB0)->CfResObj_noop2C();
 }
 } // namespace cf
 
 
 namespace cf {
-extern "C" void CfObjectMove_relaySubB0Slot68(void* self) {
-    reinterpret_cast<cf::CfResImpl*>(((cf::CfObjectMove*)self)->mSubObjB0)->CfResObj_true68();
+extern "C" void CfObjectMove_relaySubB0Slot68(void* moveObj) {
+    reinterpret_cast<cf::CfResImpl*>(((cf::CfObjectMove*)moveObj)->mSubObjB0)->CfResObj_true68();
 }
 } // namespace cf
 

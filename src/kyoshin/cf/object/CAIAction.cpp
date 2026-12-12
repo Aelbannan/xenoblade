@@ -40,7 +40,7 @@ CAIAction::CAIAction() {
     u8* p;
     u8* q;
     u8* end;
-    void* slotBase;
+    u8* slotBase;
 
     p = ring.queue.slots;
     end = (u8*)&this->ring.queue.buffer;
@@ -199,11 +199,11 @@ void cf::CAIAction::CAIAction_setOwner(u32 owner) {
 // already matches bytes [0x5..0xD] of `in`, returns 0 (duplicate); otherwise
 // stores the slot, increments ring.queue.count, sets bit 0x8 in the new slot's flags,
 // and returns 1.
-extern "C" u32 aiRingPrepend(cf::CAIAction* self, const cf::CAIActionSlot* in) {
-    u32 count = self->ring.queue.count;
+extern "C" u32 aiRingPrepend(cf::CAIAction* action, const cf::CAIActionSlot* in) {
+    u32 count = action->ring.queue.count;
     for (u32 i = 0; i < count; i++) {
-        u32 ringIdx = (self->ring.queue.head + i) % self->ring.queue.capacity;
-        const u8* sb = (const u8*)self->ring.queue.buffer + (ringIdx << 5);
+        u32 ringIdx = (action->ring.queue.head + i) % action->ring.queue.capacity;
+        const u8* sb = (const u8*)action->ring.queue.buffer + (ringIdx << 5);
         const u8* ib = (const u8*)in;
         // Byte-wise duplicate test over [0x5..0xD]; retail materializes each
         // comparison into a "duplicate" flag via an if/else-if chain.
@@ -221,16 +221,16 @@ extern "C" u32 aiRingPrepend(cf::CAIAction* self, const cf::CAIActionSlot* in) {
             return 0;
     }
     // Decrement head with wraparound.
-    self->ring.queue.head = self->ring.queue.head - 1;
-    if ((s32)self->ring.queue.head < 0)
-        self->ring.queue.head = self->ring.queue.head + self->ring.queue.capacity;
+    action->ring.queue.head = action->ring.queue.head - 1;
+    if ((s32)action->ring.queue.head < 0)
+        action->ring.queue.head = action->ring.queue.head + action->ring.queue.capacity;
     cf::CAIActionSlot* dst =
-        (cf::CAIActionSlot*)((u8*)self->ring.queue.buffer + (self->ring.queue.head << 5));
+        (cf::CAIActionSlot*)((u8*)action->ring.queue.buffer + (action->ring.queue.head << 5));
     *dst = *in;
-    self->ring.queue.count = self->ring.queue.count + 1;
+    action->ring.queue.count = action->ring.queue.count + 1;
     // Re-resolve the new slot pointer and OR bit 0x8 into its flags.
     cf::CAIActionSlot* slot =
-        (cf::CAIActionSlot*)((u8*)self->ring.queue.buffer + (self->ring.queue.head << 5));
+        (cf::CAIActionSlot*)((u8*)action->ring.queue.buffer + (action->ring.queue.head << 5));
     slot->unk10 = slot->unk10 | 0x8;
     return 1;
 }
@@ -341,10 +341,10 @@ extern "C" int aiAppendToRing(cf::CAIAction* self, const cf::CAIActionSlot* in) 
     self->ring.queue.count = self->ring.queue.count + 1;
     return 1;
 }
-void* aiActionClearBlockADC(void* p) {
-    return memset(static_cast<cf::CAIAction*>(p)->trailer, 0, 0x20);
+void* aiActionClearBlockADC(void* action) {
+    return memset(static_cast<cf::CAIAction*>(action)->trailer, 0, 0x20);
 }
-void aiActionUpdateEntriesDelta(void* self, float delta) {
+void aiActionUpdateEntriesDelta(void* action, float delta) {
     struct Entry {
         unsigned char pad0[0x14];
         float value;
@@ -359,7 +359,7 @@ void aiActionUpdateEntriesDelta(void* self, float delta) {
         unsigned int count;
         unsigned int period;
     };
-    Object* object = static_cast<Object*>(self);
+    Object* object = static_cast<Object*>(action);
     if ((object->flags & 2u) != 0)
         return;
     unsigned int i = 0;
@@ -529,8 +529,8 @@ void aiRingConsume(cf::CAIAction* self, u32 index) {
 // extern "C" per the CfObjectPc.hpp declaration (retail symbol is unmangled;
 // CfObjectPc.cpp imports it under that exact name).
 void aiActionStoreIndexedBytes(unsigned char* self, int index, int a2, int a3, int a4, int a5, int a6, int a7, int a8, int a9, int a10, int a11, int a12, int a13) { unsigned char* base = self + index * 14; base[0x21c] = a2; base[0x21d] = a3; base[0x21e] = a4; base[0x21f] = a5; base[0x220] = a6; base[0x221] = a7; base[0x222] = a8; base[0x223] = a9; base[0x224] = a10; base[0x225] = a11; base[0x226] = a12; ((cf::CAIAction*)self)->entries[index].flags = a13; if (a7 == 11 || a9 == 11) ((cf::CAIAction*)self)->entries[index].flags |= 1; if (a7 == 10 || a9 == 10) ((cf::CAIAction*)self)->entries[index].flags |= 1; if (a7 == 7 || a9 == 7) ((cf::CAIAction*)self)->entries[index].flags |= 2; }
-void aiActionClearBits0006(void* self) {
-    static_cast<cf::CAIAction*>(self)->ring.unk4 &= ~0x0006;
+void aiActionClearBits0006(void* action) {
+    static_cast<cf::CAIAction*>(action)->ring.unk4 &= ~0x0006;
 }
 
 // Loads the AI config table pointer into gAIActionTable and walks the
@@ -555,8 +555,8 @@ void initAIActionTable(void* tableArg) {
     }
 }
 // memset the 160-element x 14-byte action table at +0x21C.
-void aiResetTables(void* self) {
-    u8* p = (u8*)((cf::CAIAction*)self)->entries;
+void aiResetTables(void* action) {
+    u8* p = (u8*)((cf::CAIAction*)action)->entries;
     for (int i = 0; i < 160; i++) {
         memset(p, 0, sizeof(cf::CAIActionEntry));
         p = (u8*)p + sizeof(cf::CAIActionEntry);
@@ -2650,31 +2650,31 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
 // Resets the action ring (count/start/trailer), then queries the party's
 // current state via three tagged probes (3 / 0x1c / 0x805); if none hits,
 // queues action 0x31 and refreshes the battle-object handle.
-extern "C" void aiRebootAction(cf::CAIAction* self) {
+extern "C" void aiRebootAction(cf::CAIAction* action) {
     // Reset the ring; retail computes ring.unk4|4 between clearing ring.queue.count/ring.queue.head.
-    self->ring.unk4 = self->ring.unk4 | 4;
-    self->ring.queue.count = 0;
-    self->ring.queue.head = 0;
-    std::memset(self->trailer, 0, 0x20);
+    action->ring.unk4 = action->ring.unk4 | 4;
+    action->ring.queue.count = 0;
+    action->ring.queue.head = 0;
+    std::memset(action->trailer, 0, 0x20);
 
     // Three tagged probes on the party's state sub-object (vt slot 0x30).
-    // Retail re-reads self->unkB14 before every probe and caches the party
+    // Retail re-reads action->unkB14 before every probe and caches the party
     // pointer in a callee-saved reg only within each probe block.
     u32 tagA;
     u32 tagB;
     u32 tagC;
     {
-        CAIPartyObj* pr1 = (CAIPartyObj*)self->unkB14;
+        CAIPartyObj* pr1 = (CAIPartyObj*)action->unkB14;
         tagA = *(u32*)((cf::CObjectState*)pr1->unk04)->getStateData();
         if (testActorStatus(pr1, &tagA, 3) == 0) {
-            CAIPartyObj* pr2 = (CAIPartyObj*)self->unkB14;
+            CAIPartyObj* pr2 = (CAIPartyObj*)action->unkB14;
             tagB = *(u32*)((cf::CObjectState*)pr2->unk04)->getStateData();
             if (testActorStatus(pr2, &tagB, 0x1c) == 0) {
-                CAIPartyObj* pr3 = (CAIPartyObj*)self->unkB14;
+                CAIPartyObj* pr3 = (CAIPartyObj*)action->unkB14;
                 tagC = *(u32*)((cf::CObjectState*)pr3->unk04)->getStateData();
                 if (testActorStatus(pr3, &tagC, 0x805) == 0) {
                     CfObjectMove_setAnimModeArgs(
-                        (u8*)(CAIPartyObj*)self->unkB14 + 0x3E9C, 0x31, 0, -1, 1);
+                        (u8*)(CAIPartyObj*)action->unkB14 + 0x3E9C, 0x31, 0, -1, 1);
                 }
             }
         }
@@ -2683,12 +2683,12 @@ extern "C" void aiRebootAction(cf::CAIAction* self) {
     // Resolve the battle object from the move sub-object's vt slot 0x4C;
     // clear its action when it matches this party (or the party reports an
     // active battle via vt slot 0x5C0, probed with the resolved object).
-    CAIPartyObj* cur = (CAIPartyObj*)self->unkB14;
+    CAIPartyObj* cur = (CAIPartyObj*)action->unkB14;
     void* src = (void*)(uintptr_t)((cf::CObjectParam*)((u8*)cur + 0x3E9C))->CObjectParam_getSelfObjectId();
     void* obj = MapFx_ResolveOwner(findObjectById((int)(intptr_t)src));
-    cur = (CAIPartyObj*)self->unkB14;
+    cur = (CAIPartyObj*)action->unkB14;
     if (obj == (void*)cur || ((cf::CfObjectActor*)cur)->CfObjectActor_sharesMoveFlags((cf::CfObjectActor*)obj) != 0) {
-        ((cf::CObjectParam*)((u8*)self->unkB14 + 0x3E9C))->CObjectParam_signalActionEnd(0);
+        ((cf::CObjectParam*)((u8*)action->unkB14 + 0x3E9C))->CObjectParam_signalActionEnd(0);
     }
 }
 // Walks the AI config table (*gAIActionTable): finds the entry whose id

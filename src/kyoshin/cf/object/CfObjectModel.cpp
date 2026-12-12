@@ -110,11 +110,11 @@ void cf::CfObjectModel::CfObjectModel_releaseModelSub() {
 
 void cf::CfObjectModel::CfObjectModel_releaseModelList() {}
 
-extern "C" void CfModel_ReleaseAll(cf::CfObjectModel* self) {
-    self->CfObjectModel_releaseModelList();  // vtable +0x17C
-    self->CfObjectModel_releaseModelSub();  // vtable +0x178
-    self->field_0x90 = 0;
-    self->field_0x94 = 0;
+extern "C" void CfModel_ReleaseAll(cf::CfObjectModel* model) {
+    model->CfObjectModel_releaseModelList();  // vtable +0x17C
+    model->CfObjectModel_releaseModelSub();  // vtable +0x178
+    model->field_0x90 = 0;
+    model->field_0x94 = 0;
 }
 
 // Replaces the +0x38 driver impl: reset and delete the old one, store the
@@ -374,10 +374,10 @@ void cf::CfObjectModel::CfObject_setMoveHeadAngle(float value) {
 }
 
 float cf::CfObjectModel::CfObject_getMoveHeadAngle() {
-    void* ptr = this->mSubObj98;
-    if (ptr != 0) {
-        void* result = simGetLeafActData(ptr);
-        return static_cast<ml::CAttrTransform*>(result)->mPrevRot.y;
+    cf::CfObjectModelSub98* sub = this->mSubObj98;
+    if (sub != 0) {
+        ml::CAttrTransform* transform = static_cast<ml::CAttrTransform*>(simGetLeafActData(sub));
+        return transform->mPrevRot.y;
     } else {
         return this->mRot.y;
     }
@@ -408,8 +408,8 @@ void cf::CfObjectModel::CfObject_setObjScale(float f) {
 float cf::CfObjectModel::CfObject_getObjScale() { return this->mFloat60; }
 
 // Returns bit 4 of the sub-object's +0x7A4 flag word (0 when no sub-object).
-extern "C" u32 CfModel_GetEffOwner(cf::CfObjectModel* self) {
-    cf::CfObjectModelSub98* sub = self->mSubObj98;
+extern "C" u32 CfModel_GetEffOwner(cf::CfObjectModel* model) {
+    cf::CfObjectModelSub98* sub = model->mSubObj98;
     if (sub != 0) {
         // Retail dispatches to the sub-object's vtable slot +0xA8 and returns
         // its value; Nw4r owner is scnImN4GetEffAct (getEffectActOwner alias).
@@ -519,8 +519,8 @@ void* cf::CfObjectModel::CfObjectModel_getModelName() {
 
 // If the sub-object's +0x7A4 bit-1 flag differs from the requested flag,
 // forward (sub, flag) to the model visibility helper as a tail call.
-void CfModel_SyncVisFlag(cf::CfObjectModel* self, u32 flag) {
-    cf::CfObjectModelSub98* sub = self->mSubObj98;
+void CfModel_SyncVisFlag(cf::CfObjectModel* model, u32 flag) {
+    cf::CfObjectModelSub98* sub = model->mSubObj98;
     if (sub != 0 && ((sub->field_7A4 >> 1) & 1) != flag) {
         simSetFlag2OnTree((CScnItemModel*)sub, flag);
     }
@@ -649,9 +649,9 @@ void cf::CfObjectModel::CfObjectModel_snapToBone(cf::CfObject* other, const char
     this->CfObjectModel_bindModelTo(other, name);
 }
 
-u32 CfModel_GetFlag7A8(cf::CfObjectModel* self) {
+u32 CfModel_GetFlag7A8(cf::CfObjectModel* model) {
     // Return bit 0 of the sub-object's +0x7A8 flag word (0 when no sub-object).
-    cf::CfObjectModelSub98* sub = self->mSubObj98;
+    cf::CfObjectModelSub98* sub = model->mSubObj98;
     if (sub != 0) {
         return sub->field_7A8 & 1;
     }
@@ -693,22 +693,22 @@ int cf::CfObjectModel::CfObject_UnkVirtualFunc68(const ml::CVec3* vec) {
 // with the global position constant and forwards it (with 0 flags) to the
 // sub-object's vtable +0x90 slot. mSubObj98 is read fresh for each call
 // (retail reloads +0x98 after the first bctrl).
-extern "C" void CfModel_NotifyReady(cf::CfObjectModel* self) {
-    if (self->mSubObj98 != 0) {
-        reinterpret_cast<CScnItemModel*>(self->mSubObj98)->notifyModelReady();
+extern "C" void CfModel_NotifyReady(cf::CfObjectModel* model) {
+    if (model->mSubObj98 != 0) {
+        reinterpret_cast<CScnItemModel*>(model->mSubObj98)->notifyModelReady();
         float vec[3];
         vec[0] = 1.0f;
         vec[1] = 1.0f;
         vec[2] = 1.0f;
-        reinterpret_cast<CScnItemModel*>(self->mSubObj98)->probeModelVec(vec, 0);
+        reinterpret_cast<CScnItemModel*>(model->mSubObj98)->probeModelVec(vec, 0);
     }
 }
 
 // Tail-call the sub-object's vtable slot 0x8C (CfObject_getMoveSpeedRate
 // in the base vtable layout); the 2nd argument rides along untouched in r4.
-extern "C" void CfModel_GetSpeedRate(cf::CfObjectModel* self, f32* vec) {
-    if (self->mSubObj98 != 0) {
-        ((cf::CfObject*)self->mSubObj98)->CfObject_getMoveSpeedRate();
+extern "C" void CfModel_GetSpeedRate(cf::CfObjectModel* model, f32* vec) {
+    if (model->mSubObj98 != 0) {
+        ((cf::CfObject*)model->mSubObj98)->CfObject_getMoveSpeedRate();
     }
 }
 
@@ -741,42 +741,30 @@ void cf::CfObjectModel::CfObjectModel_snapSubTarget(ml::CVec3* pos, float scale)
 // the effect-manager helper when both exist (the helper receives the new
 // sub-object's vtable +0xA8 value), and finally clears +0xC0. The inner
 // arg != 0 re-check is redundant but present in retail (MWCC reuses the
-// cr1 flag from the entry compare). The +0xC0 word sits past the header's
-// declared CfObjectModel end (0xBD), so it is accessed through a local
-// overlay struct (CfObjectMap/CfObjectMove derive from CfObjectModel, so
-// the shared class layout must not grow).
-void CfModel_InstallSub(cf::CfObjectModel* self, cf::CfObjectModelSub98* arg) {
-    struct ModelC0 {
-        u8 _pad00[0xC0];
-        void* field_C0;  // 0xC0
-    };
-    ModelC0* obj = reinterpret_cast<ModelC0*>(self);
-    self->mSubObj98 = arg;
-    if (arg != 0 && obj->field_C0 != 0) {
+// cr1 flag from the entry compare). The +0xC0 target is the header's
+// mFieldC0 member.
+void CfModel_InstallSub(cf::CfObjectModel* model, cf::CfObjectModelSub98* arg) {
+    model->mSubObj98 = arg;
+    if (arg != 0 && model->mFieldC0 != 0) {
         u32 v = (arg != 0) ? reinterpret_cast<CScnItemModel*>(arg)->getEffectActOwner() : 0;
-        reattachTrg__(obj->field_C0, reinterpret_cast<void*>(v));
+        reattachTrg__(model->mFieldC0, reinterpret_cast<void*>(v));
     }
-    obj->field_C0 = 0;
+    model->mFieldC0 = 0;
 }
 
 // When the sub-object's vtable +0xA8 value is non-zero and the +0xC0 target
 // word is empty, re-query the +0xA8 value (sub-object read fresh), install it
 // at +0xC0 and notify the effect reattachment helper. The `c0 == v` re-check
 // is dead (c0 is 0 there) but present in retail.
-extern "C" void CfModel_ReattachTrg(cf::CfObjectModel* self) {
-    struct ModelC0 {
-        u8 _pad00[0xC0];
-        void* field_C0;  // 0xC0
-    };
-    ModelC0* obj = reinterpret_cast<ModelC0*>(self);
-    cf::CfObjectModelSub98* sub = self->mSubObj98;
+extern "C" void CfModel_ReattachTrg(cf::CfObjectModel* model) {
+    cf::CfObjectModelSub98* sub = model->mSubObj98;
     u32 v = (sub != 0) ? reinterpret_cast<CScnItemModel*>(sub)->getEffectActOwner() : 0;
     if (v != 0) {
-        u32 c0 = reinterpret_cast<u32>(obj->field_C0);
+        u32 c0 = reinterpret_cast<u32>(model->mFieldC0);
         if (c0 == 0 && c0 != v) {
-            cf::CfObjectModelSub98* sub2 = self->mSubObj98;
+            cf::CfObjectModelSub98* sub2 = model->mSubObj98;
             u32 v2 = (sub2 != 0) ? reinterpret_cast<CScnItemModel*>(sub2)->getEffectActOwner() : 0;
-            obj->field_C0 = reinterpret_cast<void*>(v2);
+            model->mFieldC0 = reinterpret_cast<void*>(v2);
             detachTrgPrt_(reinterpret_cast<u8*>(v2));
         }
     }
@@ -809,10 +797,10 @@ extern "C" const char* CfModel_GetBdatString(u16 index) {
 // null check and the last flag test both branch to the shared return-0 tail
 // (retail: two beq to the same block; plain early returns give bclr/duplicated
 // tails).
-extern "C" cf::CfObject* func_800BBC0C(cf::CfObject* self) {
+extern "C" cf::CfObject* func_800BBC0C(cf::CfObject* object) {
     u32 flags;
-    if (self == 0) goto ret0;
-    flags = self->unk64;
+    if (object == 0) goto ret0;
+    flags = object->unk64;
     if ((flags & 0x2) != 0) goto found;
     if ((flags & 0x4) != 0) goto found;
     if ((flags & 0x8) != 0) goto found;
@@ -820,7 +808,7 @@ extern "C" cf::CfObject* func_800BBC0C(cf::CfObject* self) {
     if ((flags & 0x100) != 0) goto found;
     goto ret0;
 found:
-    return self;
+    return object;
 ret0:
     return 0;
 }

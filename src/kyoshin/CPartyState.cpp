@@ -47,76 +47,76 @@ int CPartyState::isPartyReady() { return field_0x57; }
 
 // Selection page-down / left input: clamp the current member index against
 // the party size (2/3-per-row page clamp), then refresh and cue the cursor.
-void pageDownPartySelect(CPartyState* self) {
+void pageDownPartySelect(CPartyState* partyState) {
     u8 memberCount = code80135FDC_getByte_64077();
-    u8 cur = self->field_0x4C;
+    u8 cur = partyState->field_0x4C;
     s8 s = (s8)cur;
     u8 next = (u8)(memberCount - 1);
     if ((u32)(s - 3) > 3u) {
         switch (s) {
         case 0:
             if (s < next) {
-                self->field_0x4C = 1;
+                partyState->field_0x4C = 1;
             }
             break;
         case 1:
             if (next >= 3u) {
-                self->field_0x4C = 3;
+                partyState->field_0x4C = 3;
             } else if (next >= 2u) {
-                self->field_0x4C = 2;
+                partyState->field_0x4C = 2;
             } else {
-                self->field_0x4C = 0;
+                partyState->field_0x4C = 0;
             }
             break;
         case 2:
-            self->field_0x4C = 0;
+            partyState->field_0x4C = 0;
             break;
         }
     } else {
-        self->field_0x4C = 2;
+        partyState->field_0x4C = 2;
     }
-    refreshPartyCursor((CPartyState*)self);
+    refreshPartyCursor((CPartyState*)partyState);
     playUISound(1);
 }
 
 // Selection page-up / right input: clamp the current member index against
 // the party size, then refresh and cue the cursor.
-void pageUpPartySelect(CPartyState* self) {
+void pageUpPartySelect(CPartyState* partyState) {
     u8 memberCount = code80135FDC_getByte_64077();
-    u8 cur = self->field_0x4C;
+    u8 cur = partyState->field_0x4C;
     s8 s = (s8)cur;
     u8 next = (u8)(memberCount - 1);
     if ((u32)(s - 3) > 3u) {
         switch (s) {
         case 0:
-            self->field_0x4C = (next >= 2u) ? 2 : next;
+            partyState->field_0x4C = (next >= 2u) ? 2 : next;
             break;
         case 1:
-            self->field_0x4C = 0;
+            partyState->field_0x4C = 0;
             break;
         case 2:
-            self->field_0x4C = (next >= 3u) ? 3 : 1;
+            partyState->field_0x4C = (next >= 3u) ? 3 : 1;
             break;
         }
     } else {
-        self->field_0x4C = 1;
+        partyState->field_0x4C = 1;
     }
-    refreshPartyCursor((CPartyState*)self);
+    refreshPartyCursor((CPartyState*)partyState);
     playUISound(1);
 }
 
 // Party-select cancel (page-back): reset the highlight slot, refresh, and cue
 // the cancel sound; busy-slot checks match confirmPartySelect.
-void cancelPartySelect(CPartyState* self) {
-    u8 highlight = self->field_0x4D;
+void cancelPartySelect(CPartyState* partyState) {
+    u8 highlight = partyState->field_0x4D;
     if ((s8)highlight < 0) {
-        self->field_0x4E = 1;
-        self->field_0x4D = -1;
-        refreshPartyCursor(self);
+        partyState->field_0x4E = 1;
+        partyState->field_0x4D = -1;
+        refreshPartyCursor(partyState);
         playUISound(3);
         return;
     }
-    u8 cur = self->field_0x4C;
+    u8 cur = partyState->field_0x4C;
     if ((s8)highlight == (s8)cur) {
         goto same;
     }
@@ -133,13 +133,13 @@ void cancelPartySelect(CPartyState* self) {
             return;
         }
     }
-    swapPartyMembers(self);
-    refreshPartyCursor(self);
+    swapPartyMembers(partyState);
+    refreshPartyCursor(partyState);
     playUISound(0x11);
     return;
 same:
-    self->field_0x4D = -1;
-    refreshPartyCursor(self);
+    partyState->field_0x4D = -1;
+    refreshPartyCursor(partyState);
     playUISound(6);
 }
 
@@ -149,16 +149,16 @@ int CPartyState::isPartyHighlightSet() {
     return ((u32)(val >> 31) & 1) ^ 1;
 }
 
-void func_801FD594(void* self) {
-    ((CPartyState*)self)->field_0x4D = -1;
-    refreshPartyCursor((CPartyState*)self);
+void func_801FD594(void* partyState) {
+    ((CPartyState*)partyState)->field_0x4D = -1;
+    refreshPartyCursor((CPartyState*)partyState);
     playUISound(6);
 }
 
-extern "C" int func_801FD5C4(CPartyState* self) {
-    s8 a = self->field_0x4D;
+extern "C" int func_801FD5C4(CPartyState* partyState) {
+    s8 a = partyState->field_0x4D;
     if (a < 0) return 0;
-    s8 b = (s8)self->field_0x4C;
+    s8 b = (s8)partyState->field_0x4C;
     return (a - b) != 0 ? 1 : 2;
 }
 
@@ -169,15 +169,15 @@ int CPartyState::getPartySelectIndex() { return field_0x4C; }
 // Party-select confirm: swap the highlighted member (0x4D) into the current
 // slot (0x4C). Refuses when the target slot's character is busy (+0x176C==1);
 // a stale highlight (< 0) is re-seeded from the current slot instead.
-void confirmPartySelect(CPartyState* self) {
-    u8 highlight = self->field_0x4D;
+void confirmPartySelect(CPartyState* partyState) {
+    u8 highlight = partyState->field_0x4D;
     if ((s8)highlight < 0) {
-        self->field_0x4D = self->field_0x4C;
-        refreshPartyCursor(self);
+        partyState->field_0x4D = partyState->field_0x4C;
+        refreshPartyCursor(partyState);
         playUISound(2);
         return;
     }
-    u8 cur = self->field_0x4C;
+    u8 cur = partyState->field_0x4C;
     if ((s8)highlight == (s8)cur) {
         goto same;
     }
@@ -194,43 +194,43 @@ void confirmPartySelect(CPartyState* self) {
             return;
         }
     }
-    swapPartyMembers(self);
-    refreshPartyCursor(self);
+    swapPartyMembers(partyState);
+    refreshPartyCursor(partyState);
     playUISound(0x11);
     return;
 same:
-    self->field_0x4D = -1;
-    refreshPartyCursor(self);
+    partyState->field_0x4D = -1;
+    refreshPartyCursor(partyState);
     playUISound(6);
 }
 
 // Refresh the party-select cursor: format each slot's pane name, look up the
 // pane, accumulate its translate, and move the cursor sub-panes onto it.
-void refreshPartyCursor(CPartyState* self) {
+void refreshPartyCursor(CPartyState* partyState) {
     char buf[0x28];
-    sprintf(buf, "nul_pc%02d", self->field_0x4F[(s8)self->field_0x4C]);
-    nw4r::lyt::Pane* pane = self->mLayout->GetRootPane()->FindPaneByName(buf, true);
+    sprintf(buf, "nul_pc%02d", partyState->field_0x4F[(s8)partyState->field_0x4C]);
+    nw4r::lyt::Pane* pane = partyState->mLayout->GetRootPane()->FindPaneByName(buf, true);
     nw4r::math::VEC3 tmp;
     AccumPaneWorldPos(&tmp, pane);
-    if ((s8)self->field_0x4C < 3) {
-        self->mCur22.PlacePaneByIndex(&tmp, 2);
-        self->mCur22.HighlightPane(2);
+    if ((s8)partyState->field_0x4C < 3) {
+        partyState->mCur22.PlacePaneByIndex(&tmp, 2);
+        partyState->mCur22.HighlightPane(2);
     } else {
-        self->mCur22.PlacePaneByIndex(&tmp, 3);
-        self->mCur22.HighlightPane(3);
+        partyState->mCur22.PlacePaneByIndex(&tmp, 3);
+        partyState->mCur22.HighlightPane(3);
     }
-    if ((s8)self->field_0x4D >= 0) {
-        sprintf(buf, "nul_pc%02d", self->field_0x4F[(s8)self->field_0x4D]);
-        nw4r::lyt::Pane* pane2 = self->mLayout->GetRootPane()->FindPaneByName(buf, true);
+    if ((s8)partyState->field_0x4D >= 0) {
+        sprintf(buf, "nul_pc%02d", partyState->field_0x4F[(s8)partyState->field_0x4D]);
+        nw4r::lyt::Pane* pane2 = partyState->mLayout->GetRootPane()->FindPaneByName(buf, true);
         nw4r::math::VEC3 tmp2;
         AccumPaneWorldPos(&tmp2, pane2);
         tmp = tmp2;
-        if ((s8)self->field_0x4D < 3) {
-            self->mCur22.PlacePaneByIndex(&tmp, 0);
-            self->mCur22.ShowPane(0, 1);
+        if ((s8)partyState->field_0x4D < 3) {
+            partyState->mCur22.PlacePaneByIndex(&tmp, 0);
+            partyState->mCur22.ShowPane(0, 1);
         } else {
-            self->mCur22.PlacePaneByIndex(&tmp, 1);
-            self->mCur22.ShowPane(1, 1);
+            partyState->mCur22.PlacePaneByIndex(&tmp, 1);
+            partyState->mCur22.ShowPane(1, 1);
         }
     }
 }
@@ -239,12 +239,12 @@ void refreshPartyCursor(CPartyState* self) {
 // the target frame, bind the panel anims and move to state 2.
 // : retail calls these helpers through real `bl`s from
 // advancePartyPanel; -inline auto would otherwise inline them into the switch.
-void stepPartyOpenAnim(CPartyState* self) {
+void stepPartyOpenAnim(CPartyState* partyState) {
     float target = 1.0f;
-    if (advanceAnimTransform(self->mAnimTrans1, target) != 0) {
-        self->mLayout->SetAnimationEnable(self->mAnimTrans1, false);
-        self->mLayout->SetAnimationEnable(self->mAnimTrans0, true);
-        self->field_0x2C = 2;
+    if (advanceAnimTransform(partyState->mAnimTrans1, target) != 0) {
+        partyState->mLayout->SetAnimationEnable(partyState->mAnimTrans1, false);
+        partyState->mLayout->SetAnimationEnable(partyState->mAnimTrans0, true);
+        partyState->field_0x2C = 2;
     }
 }
 
@@ -252,13 +252,13 @@ void stepPartyOpenAnim(CPartyState* self) {
 // sound state, rebuild the state panel, and reset the visibility flags.
 // : retail calls these helpers through real `bl`s; -inline
 // auto would otherwise inline them into OnFileEvent and blow the split.
-void refreshPartyPanel(CPartyState* self) {
-    if (self->mLayout != 0) {
+void refreshPartyPanel(CPartyState* partyState) {
+    if (partyState->mLayout != 0) {
         BuildSlotItemLists(0);
-        rebuildPartySelect(self);
-        self->field_0x30 = 1;
-        self->field_0x28 = 1;
-        self->field_0x4C = 0;
+        rebuildPartySelect(partyState);
+        partyState->field_0x30 = 1;
+        partyState->field_0x28 = 1;
+        partyState->field_0x4C = 0;
     }
 }
 
@@ -269,43 +269,43 @@ CPartyState::~CPartyState() {
 
 // Intro-animation finish handler: when the +0x24 anim transform reaches the
 // target frame, move to state 3, show the cursor, and run the shared tail.
-void finishPartyIntroAnim(CPartyState* self) {
-    if (advanceAnimTransform(self->mAnimTrans0, 1.0f) != 0) {
-        self->field_0x2C = 3;
-        self->field_0x31 = 1;
-        self->mCur22.SetVisible(1);
-        refreshPartyCursor((CPartyState*)self);
+void finishPartyIntroAnim(CPartyState* partyState) {
+    if (advanceAnimTransform(partyState->mAnimTrans0, 1.0f) != 0) {
+        partyState->field_0x2C = 3;
+        partyState->field_0x31 = 1;
+        partyState->mCur22.SetVisible(1);
+        refreshPartyCursor((CPartyState*)partyState);
     }
 }
 
 // Party-state panel advance (closing): when the +0x24 anim transform reaches
 // the target frame, bind the panel anims and move to state 5.
-void stepPartyCloseAnim(CPartyState* self) {
-    if (AnimRewindFrame(self->mAnimTrans0, 1.0f) != 0) {
-        self->mLayout->SetAnimationEnable(self->mAnimTrans0, false);
-        self->mLayout->SetAnimationEnable(self->mAnimTrans1, true);
-        self->field_0x2C = 5;
+void stepPartyCloseAnim(CPartyState* partyState) {
+    if (AnimRewindFrame(partyState->mAnimTrans0, 1.0f) != 0) {
+        partyState->mLayout->SetAnimationEnable(partyState->mAnimTrans0, false);
+        partyState->mLayout->SetAnimationEnable(partyState->mAnimTrans1, true);
+        partyState->field_0x2C = 5;
     }
 }
 
 // Party-state panel close finish: once the +0x20 anim transform has rewound,
 // re-enable input, return to the idle state and clear the cursor highlight.
-void finishPartyPanelClose(CPartyState* self) {
-    if (AnimRewindFrame(self->mAnimTrans1, 1.0f) != 0) {
-        self->field_0x31 = 1;
-        self->field_0x2C = 0;
-        self->mCur22.HighlightPane(0xFF);
+void finishPartyPanelClose(CPartyState* partyState) {
+    if (AnimRewindFrame(partyState->mAnimTrans1, 1.0f) != 0) {
+        partyState->field_0x31 = 1;
+        partyState->field_0x2C = 0;
+        partyState->mCur22.HighlightPane(0xFF);
     }
 }
 
 // Advance the party-state panel out of state 3: set state 4, hide the cursor,
 // and play the cancel sound unless the +0x4E flag is set.
-void startPartyPanelClose(CPartyState* self) {
-    if (self->field_0x2C == 3) {
-        self->field_0x2C = 4;
-        self->field_0x31 = 0;
-        self->mCur22.HighlightPane(0xff);
-        if (self->field_0x4E == 0) {
+void startPartyPanelClose(CPartyState* partyState) {
+    if (partyState->field_0x2C == 3) {
+        partyState->field_0x2C = 4;
+        partyState->field_0x31 = 0;
+        partyState->mCur22.HighlightPane(0xff);
+        if (partyState->field_0x4E == 0) {
             playUISound(6);
         }
     }
@@ -313,40 +313,40 @@ void startPartyPanelClose(CPartyState* self) {
 
 // Selection change: wrap the current selection by one step based on the party
 // member count, then run the shared refresh and play the cursor sound.
-void stepPartySelectBack(CPartyState* self) {
+void stepPartySelectBack(CPartyState* partyState) {
     u8 memberCount = code80135FDC_getByte_64077();
-    u8 cur = self->field_0x4C;
+    u8 cur = partyState->field_0x4C;
     s8 s = (s8)cur;
     u8 next = (u8)(memberCount - 1);
     if ((u32)(s - 4) > 2u) {
         if (s == 3) {
-            self->field_0x4C = next;
+            partyState->field_0x4C = next;
         }
     } else {
-        self->field_0x4C = (u8)(cur - 1);
+        partyState->field_0x4C = (u8)(cur - 1);
     }
-    refreshPartyCursor((CPartyState*)self);
+    refreshPartyCursor((CPartyState*)partyState);
     playUISound(1);
 }
 
 // Selection confirm: swap the party member at the highlight slot (0x4D) with
 // the selected member (0x4C), reset the highlight, refresh, and mark ready.
-void swapPartyMembers(CPartyState* self) {
+void swapPartyMembers(CPartyState* partyState) {
     int* party = CtrlObjectParam_GetSlotTableBase();
     // (u8) result cast instead of `& 0xFF` -- same mask, different VR birth.
-    u8 slotA = (u8)GetCollectedFlagByte((u8)self->field_0x4D);
-    ((void (*)(int*, u8, u8))CtrlObjectParam_SwapSlotValues)(party, slotA, GetCollectedFlagByte(self->field_0x4C));
+    u8 slotA = (u8)GetCollectedFlagByte((u8)partyState->field_0x4D);
+    ((void (*)(int*, u8, u8))CtrlObjectParam_SwapSlotValues)(party, slotA, GetCollectedFlagByte(partyState->field_0x4C));
     BuildSlotItemLists(0);
     cf::CfGameManager::func_80080888(GetCollectedFlagByte(0), 0);
-    rebuildPartySelect(self);
-    self->field_0x4D = -1;
-    self->field_0x57 = 1;
+    rebuildPartySelect(partyState);
+    partyState->field_0x4D = -1;
+    partyState->field_0x57 = 1;
 }
 
 // Rebuild the party-select screen: mix the .sdata2 seed bytes into the slot
 // table (0x4F/0x56), then format each member slot's panes (name, level, HP,
 // face texture) and the party-list tail slots.
-void rebuildPartySelect(CPartyState* self) {
+void rebuildPartySelect(CPartyState* partyState) {
     // Local order mirrors the retail frame: buf78@0x78, buf58@0x58, buf38@0x38,
     // buf18@0x18, dst[7]@0x10, seed blob@0x08 (word+halfword+byte).
     char buf78[0x20];
@@ -359,8 +359,8 @@ void rebuildPartySelect(CPartyState* self) {
     seed.f.h = lbl_eu_8066821C;
     seed.f.b = lbl_eu_8066821E;
     seed.f.w = lbl_eu_80668220;
-    memset(self->field_0x4F, 0, 7);
-    self->field_0x56 = 0;
+    memset(partyState->field_0x4F, 0, 7);
+    partyState->field_0x56 = 0;
     u8 j = 0;
 
     u8 count = code80135FDC_getByte_64077();
@@ -368,8 +368,8 @@ void rebuildPartySelect(CPartyState* self) {
         if ((u32)(u8)i >= count) {
             dst[j++] = seed.bytes[4 + i];
         } else {
-            self->field_0x4F[self->field_0x56] = seed.bytes[4 + i];
-            self->field_0x56++;
+            partyState->field_0x4F[partyState->field_0x56] = seed.bytes[4 + i];
+            partyState->field_0x56++;
         }
     }
     s8 lim = (s8)(4 - (count - 3));
@@ -378,23 +378,23 @@ void rebuildPartySelect(CPartyState* self) {
         if ((s32)(u8)i < lim) {
             dst[j++] = seed.bytes[i];
         } else {
-            self->field_0x4F[self->field_0x56] = seed.bytes[i];
-            self->field_0x56++;
+            partyState->field_0x4F[partyState->field_0x56] = seed.bytes[i];
+            partyState->field_0x56++;
         }
     }
     if (j > 0) {
         for (u32 k = 0; k < j; k++) {
-            self->field_0x4F[self->field_0x56] = dst[k];
-            self->field_0x56++;
+            partyState->field_0x4F[partyState->field_0x56] = dst[k];
+            partyState->field_0x56++;
         }
     }
 
 
     for (u32 i = 0; i < 7; i++) {
-        u8 slotByte = self->field_0x4F[i];
+        u8 slotByte = partyState->field_0x4F[i];
         sprintf(buf78, "nul_pc%02d", slotByte);
         if ((u32)i >= count) {
-            nw4r::lyt::Pane* pane = self->mLayout->GetRootPane()->FindPaneByName(buf78, true);
+            nw4r::lyt::Pane* pane = partyState->mLayout->GetRootPane()->FindPaneByName(buf78, true);
             setPaneVisible(pane, 0);
             continue;
         }
@@ -416,41 +416,41 @@ void rebuildPartySelect(CPartyState* self) {
         if (v1 > 0x270f) v1 = 0x270f;
         if (v2 > 0x270f) v2 = 0x270f;
         sprintf(buf78, "txt_pc%02dvalue700", slotByte);
-        LayoutSetTextBoxText(self->mLayout, buf78, buf58, 0);
+        LayoutSetTextBoxText(partyState->mLayout, buf78, buf58, 0);
         sprintf(buf78, "txt_pc%02dvalue703", slotByte);
-        setLayoutTextBoxNumber(self->mLayout, buf78, v1);
+        setLayoutTextBoxNumber(partyState->mLayout, buf78, v1);
         sprintf(buf78, "txt_pc%02dvalue704", slotByte);
-        setLayoutTextBoxNumber(self->mLayout, buf78, v2);
+        setLayoutTextBoxNumber(partyState->mLayout, buf78, v2);
         sprintf(buf78, "txt_pc%02dpara705", slotByte);
-        LayoutSetTextBoxFmtValue(self->mLayout, buf78, v5, 0);
+        LayoutSetTextBoxFmtValue(partyState->mLayout, buf78, v5, 0);
         sprintf(buf78, "pic_gage_skl%02d", slotByte);
-        scalePartySlotPane(self, member, buf78);
+        scalePartySlotPane(partyState, member, buf78);
         sprintf(buf78, "pic_gage_exp%02d", slotByte);
         // Retail converts the two counters via unsigned-int-to-float.
-        positionPartyPane(self, (float)v3, (float)v4, member, (u32)buf78);
+        positionPartyPane(partyState, (float)v3, (float)v4, member, (u32)buf78);
 
         if (i >= 3) {
             u16 id = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2", member);
             char* name = MakeTplNameSysFile((u16)id);
-            u32 tex = (u32)self->mArcResAcc->GetResource(0x74696D67, name, 0);
+            u32 tex = (u32)partyState->mArcResAcc->GetResource(0x74696D67, name, 0);
             if (tex != 0) {
                 sprintf(buf78, "pic_face%02d", slotByte);
-                PaneSetTexPaletteByName(self->mLayout, (const char*)buf78, (TPLPalette*)tex);
+                PaneSetTexPaletteByName(partyState->mLayout, (const char*)buf78, (TPLPalette*)tex);
             }
         } else {
             cf::CtrlObjectParamEntry* data2 = (cf::CtrlObjectParamEntry*)CtrlObjectParam_GetCharEntry(member);
             u32 next = i + 1;
             sprintf(buf78, "nul_sklcat%02d", next);
-            nw4r::lyt::Pane* pane = self->mLayout->GetRootPane()->FindPaneByName(buf78, true);
+            nw4r::lyt::Pane* pane = partyState->mLayout->GetRootPane()->FindPaneByName(buf78, true);
             if (data2->mParam.unk15F0 == 1 || CtrlRemote_TouchBitByArg(0x3356) == 0) {
                 setPaneVisible(pane, 0);
             } else {
                 setPaneVisible(pane, 1);
                 sprintf(buf78, "mf20_skl01_pc%02dcat%02d.tpl", member, data2->field_3DD0 + 1);
-                u32 tex = (u32)self->mArcResAcc->GetResource(0x74696D67, buf78, 0);
+                u32 tex = (u32)partyState->mArcResAcc->GetResource(0x74696D67, buf78, 0);
                 if (tex != 0) {
                     sprintf(buf78, "pic_sklcat%02d", next);
-                    PaneSetTexPaletteByName(self->mLayout, (const char*)buf78, (TPLPalette*)tex);
+                    PaneSetTexPaletteByName(partyState->mLayout, (const char*)buf78, (TPLPalette*)tex);
                 }
             }
         }
@@ -460,7 +460,7 @@ void rebuildPartySelect(CPartyState* self) {
     for (u32 k = 0; k < 3; k++) {
         if ((u32)(u8)k >= count2) {
             sprintf(buf38, "pic_guest%02d_bs", k + 1);
-            nw4r::lyt::Pane* pane = self->mLayout->GetRootPane()->FindPaneByName(buf38, true);
+            nw4r::lyt::Pane* pane = partyState->mLayout->GetRootPane()->FindPaneByName(buf38, true);
             setPaneVisible(pane, 0);
             continue;
         }
@@ -471,7 +471,7 @@ void rebuildPartySelect(CPartyState* self) {
         u32 tex = (u32)CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, name, 0);
         if (tex != 0) {
             sprintf(buf18, "pic_guest%02d_face", k + 1);
-            PaneSetTexPaletteByName(self->mLayout, (const char*)buf18, (TPLPalette*)tex);
+            PaneSetTexPaletteByName(partyState->mLayout, (const char*)buf18, (TPLPalette*)tex);
         }
     }
 }
@@ -479,7 +479,7 @@ void rebuildPartySelect(CPartyState* self) {
 // Refresh the party-state header text: format the frame-timer counters and
 // bind them to the panel's text panes. The timer >> 12 is the minute counter
 // (clamped to 99/999); the low field (raw >> 6 & 0x3f, max 59) is the seconds.
-void refreshPartyHeader(CPartyState* self) {
+void refreshPartyHeader(CPartyState* partyState) {
     u32 raw = CfT_FrameTimerGet();
     u32 t = raw >> 12;
     char buf[8];
@@ -488,15 +488,15 @@ void refreshPartyHeader(CPartyState* self) {
     } else {
         sprintf(buf, "%02d", (t > 0x63) ? 0x63 : t);
     }
-    LayoutSetTextBoxText(self->mLayout, "txt_othval02", buf, 0);
+    LayoutSetTextBoxText(partyState->mLayout, "txt_othval02", buf, 0);
     sprintf(buf, "%02d", (t > 0x3e7) ? 0x3b : ((raw >> 6) & 0x3f));
-    LayoutSetTextBoxText(self->mLayout, "txt_othval03", buf, 0);
+    LayoutSetTextBoxText(partyState->mLayout, "txt_othval03", buf, 0);
 }
 
 // Scale a party-slot pane's position by the ratio of the slot's play-time
 // value to the current party member's progress. The ratio is clamped to
 // [0, 1] and applied to the pane X translate.
-void scalePartySlotPane(CPartyState* self, u32 memberIdx, const char* paneName) {
+void scalePartySlotPane(CPartyState* partyState, u32 memberIdx, const char* paneName) {
     cf::CtrlObjectParamEntry* data = (cf::CtrlObjectParamEntry*)CtrlObjectParam_GetCharEntry(memberIdx);
     u8 slot = (u8)data->field_3DD0;
     s32 cur = data->artsCostCaps[slot];
@@ -519,7 +519,7 @@ void scalePartySlotPane(CPartyState* self, u32 memberIdx, const char* paneName) 
     if (ratio > 1.0f) {
         ratio = 1.0f;
     }
-    nw4r::lyt::Pane* pane = self->mLayout->GetRootPane()->FindPaneByName(paneName, true);
+    nw4r::lyt::Pane* pane = partyState->mLayout->GetRootPane()->FindPaneByName(paneName, true);
     if (pane != NULL) {
         nw4r::lyt::Size tmp = pane->GetSize();
         tmp.width = lbl_eu_80668234 * ratio;
@@ -530,7 +530,7 @@ void scalePartySlotPane(CPartyState* self, u32 memberIdx, const char* paneName) 
 // Position a party panel pane by name: compute a ratio (0 when either input
 // is zero), index a 5-float position table by it, and write the pane's X
 // translate (Y/Z kept from the pane's size field). arg4 is unused.
-void positionPartyPane(CPartyState* self, float f1, float f2, u32 arg4, u32 name) {
+void positionPartyPane(CPartyState* partyState, float f1, float f2, u32 arg4, u32 name) {
     u32 flag = 0;
     if (f1 != lbl_eu_80668230 && f2 != lbl_eu_80668230) {
         flag = 1;
@@ -541,7 +541,7 @@ void positionPartyPane(CPartyState* self, float f1, float f2, u32 arg4, u32 name
     } else {
         ratio = lbl_eu_80668230;
     }
-    nw4r::lyt::Pane* pane = self->mLayout->GetRootPane()->FindPaneByName((const char*)name, true);
+    nw4r::lyt::Pane* pane = partyState->mLayout->GetRootPane()->FindPaneByName((const char*)name, true);
     if (pane != NULL) {
         int idx = (int)((lbl_eu_80668244 * ratio) * lbl_eu_80668240);
         CPartyStateFiveFloats table = sPartyPanePositions;
@@ -636,7 +636,7 @@ bool CPartyState::OnFileEvent(CEventFile* pEventFile) {
 // Start the async read of the party-state layout arc. The alloc region is
 // picked by file size: MEM1 when small, the common-archive MEM2 region for
 // mid sizes, plain MEM2 otherwise.
-void loadPartyLayoutArc(CPartyState* self) {
+void loadPartyLayoutArc(CPartyState* partyState) {
     int fileSize = CDeviceFile::getFileSize(sPartyStateArcPathPtr, 1);
     int mem1Max = (int)mtl::MemManager::getMaxAllocSize(mtl::MemManager::getHandleMEM1());
     int mem2Max = (int)mtl::MemManager::getMaxAllocSize(gmScene->getAllocHandle());
@@ -646,32 +646,32 @@ void loadPartyLayoutArc(CPartyState* self) {
     } else if (fileSize < mem2Max - 0x80000) {
         handle = gmScene->getAllocHandle();
     }
-    self->mFileHandle = CDeviceFile::readFile(handle, sPartyStateArcPathPtr,
-        reinterpret_cast<IWorkEvent*>(self), 0, 0);
-    CDeviceFile::setHandleFlag1(self->mFileHandle);
+    partyState->mFileHandle = CDeviceFile::readFile(handle, sPartyStateArcPathPtr,
+        reinterpret_cast<IWorkEvent*>(partyState), 0, 0);
+    CDeviceFile::setHandleFlag1(partyState->mFileHandle);
 }
 
 // Party-state panel advance: dispatch the per-state animation step, then
 // re-animate the layout and update the embedded cursor.
-void advancePartyPanel(CPartyState* self) {
-    if (self->field_0x28 != 0) {
-        refreshPartyHeader(self);
-        switch (self->field_0x2C) {
+void advancePartyPanel(CPartyState* partyState) {
+    if (partyState->field_0x28 != 0) {
+        refreshPartyHeader(partyState);
+        switch (partyState->field_0x2C) {
         case 1:
-            stepPartyOpenAnim(self);
+            stepPartyOpenAnim(partyState);
             break;
         case 2:
-            finishPartyIntroAnim(self);
+            finishPartyIntroAnim(partyState);
             break;
         case 4:
-            stepPartyCloseAnim(self);
+            stepPartyCloseAnim(partyState);
             break;
         case 5:
-            finishPartyPanelClose(self);
+            finishPartyPanelClose(partyState);
             break;
         }
-        self->mLayout->Animate(0);
-        self->mCur22.Update();
+        partyState->mLayout->Animate(0);
+        partyState->mCur22.Update();
     }
 }
 
@@ -681,41 +681,41 @@ void advancePartyPanel(CPartyState* self) {
 // Render the party list when the visible flag is set: draw the bound layout
 // with the given draw info (projection off, calc mtx on), then draw the
 // embedded cursor.
-void drawPartyState(CPartyState* self, nw4r::lyt::DrawInfo* drawInfo) {
-    if (self->field_0x28 != 0) {
-        drawLayout(self->mLayout, drawInfo, 0, 1);
-        self->mCur22.DrawLayout(drawInfo);
+void drawPartyState(CPartyState* partyState, nw4r::lyt::DrawInfo* drawInfo) {
+    if (partyState->field_0x28 != 0) {
+        drawLayout(partyState->mLayout, drawInfo, 0, 1);
+        partyState->mCur22.DrawLayout(drawInfo);
     }
 }
 
 // One-time member-list setup: skip if the advance/state word is already
 // active; otherwise mark it active, clear the panel flags, and run the shared
 // slot-table refresh.
-void setupPartySelect(CPartyState* self) {
-    if (self->field_0x2C != 0)
+void setupPartySelect(CPartyState* partyState) {
+    if (partyState->field_0x2C != 0)
         return;
-    self->field_0x2C = 1;
-    self->field_0x31 = 0;
-    self->field_0x4E = 0;
-    rebuildPartySelect(self);
+    partyState->field_0x2C = 1;
+    partyState->field_0x31 = 0;
+    partyState->field_0x4E = 0;
+    rebuildPartySelect(partyState);
 }
 
 // Selection advance: if the current member index is within the party range,
 // step forward by one (clamping to 3 once it passes the last member), then
 // run the shared refresh and play the confirm sound.
-void stepPartySelectFwd(CPartyState* self) {
+void stepPartySelectFwd(CPartyState* partyState) {
     u8 memberCount = code80135FDC_getByte_64077();
-    u8 cur = self->field_0x4C;
+    u8 cur = partyState->field_0x4C;
     s8 s = (s8)cur;
     u8 next = (u8)(memberCount - 1);
     if ((u32)(s - 3) <= 3u) {
         if (s < next) {
-            self->field_0x4C = (u8)(cur + 1);
+            partyState->field_0x4C = (u8)(cur + 1);
         } else {
-            self->field_0x4C = 3;
+            partyState->field_0x4C = 3;
         }
     }
-    refreshPartyCursor((CPartyState*)self);
+    refreshPartyCursor((CPartyState*)partyState);
     playUISound(1);
 }
 
@@ -723,15 +723,15 @@ void stepPartySelectFwd(CPartyState* self) {
 // arc accessor, stop the embedded cursor, and tear down the scratch memory
 // region. The double null-check below is retail: `delete` re-checks the
 // pointer (see the matched CBgTex::BgTex_Release_3D9C for the same shape).
-void termPartyState(CPartyState* self) {
-    closeFileHandle(&self->mFileHandle);
-    nw4r::lyt::Layout* layout = self->mLayout;
-    self->field_0x28 = 0;
+void termPartyState(CPartyState* partyState) {
+    closeFileHandle(&partyState->mFileHandle);
+    nw4r::lyt::Layout* layout = partyState->mLayout;
+    partyState->field_0x28 = 0;
     if (layout != 0) {
         delete layout;
-        self->mLayout = 0;
+        partyState->mLayout = 0;
     }
-    releaseArcResourceAccessor(self->mArcResAcc);
-    reinterpret_cast<CPartyStateCur*>(&self->mCur22)->checkDeactivate();
-    self->mMemRegion.deleteRegion();
+    releaseArcResourceAccessor(partyState->mArcResAcc);
+    reinterpret_cast<CPartyStateCur*>(&partyState->mCur22)->checkDeactivate();
+    partyState->mMemRegion.deleteRegion();
 }

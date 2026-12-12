@@ -552,19 +552,19 @@ struct UnkClass_80466348 {
     static u32 tevStageKonstTexReg1(GXTevStageID stage, u32, GXTevScale scale, GXTevKColorSel sel);
     static u32 tevStageRascTexC0(GXTevStageID stage, GXTevRegID out_a, GXTevScale scale);
     static u32 tevStageRascTexSubC0(GXTevStageID stage, GXTevRegID out_a, GXTevScale scale);
-    static void setupVtxDescPosTex(GXAttrType self, s32 count);
-    static void setupVtxDescPosClrTex(GXAttrType self, s32 count);
-    static void setupVtxDescPosNrmTex(GXAttrType self, s32 count);
-    static void setupVtxDescPosNrmClrTex(GXAttrType self, s32 count);
-    static void setupVtxDescPosNrmTex2(GXAttrType self, s32 count);
-    static void setupVtxDescPosNrmClrTex2(GXAttrType self, s32 count);
-    static void setupVtxDescPosClrIndexed(GXAttrType self, s32 count);
-    static void setupVtxDescPnPosTex(GXAttrType self, s32 count);
-    static void setupVtxDescPnPosClrTex(GXAttrType self, s32 count);
-    static void setupVtxDescPnPosNrmTex(GXAttrType self, s32 count);
-    static void setupVtxDescPnPosNrmClrTex(GXAttrType self, s32 count);
-    static void setupVtxDescPnPosNrmTex3(GXAttrType self, s32 count);
-    static void setupVtxDescPnPosNrmClrTex3(GXAttrType self, s32 count);
+    static void setupVtxDescPosTex(GXAttrType attrType, s32 count);
+    static void setupVtxDescPosClrTex(GXAttrType attrType, s32 count);
+    static void setupVtxDescPosNrmTex(GXAttrType attrType, s32 count);
+    static void setupVtxDescPosNrmClrTex(GXAttrType attrType, s32 count);
+    static void setupVtxDescPosNrmTex2(GXAttrType attrType, s32 count);
+    static void setupVtxDescPosNrmClrTex2(GXAttrType attrType, s32 count);
+    static void setupVtxDescPosClrIndexed(GXAttrType attrType, s32 count);
+    static void setupVtxDescPnPosTex(GXAttrType attrType, s32 count);
+    static void setupVtxDescPnPosClrTex(GXAttrType attrType, s32 count);
+    static void setupVtxDescPnPosNrmTex(GXAttrType attrType, s32 count);
+    static void setupVtxDescPnPosNrmClrTex(GXAttrType attrType, s32 count);
+    static void setupVtxDescPnPosNrmTex3(GXAttrType attrType, s32 count);
+    static void setupVtxDescPnPosNrmClrTex3(GXAttrType attrType, s32 count);
     static void setAlphaCompareAlways();
     static void setAlphaCompareGe80();
     static void setAlphaCompareGe1();
@@ -724,235 +724,235 @@ void LOD::UnkClass_80466348::setAlphaChanReg() {
 
 // TEV combiner: texel * raster colour and texel * raster alpha, written to
 // the caller-supplied output register with the caller-supplied scale.
-u32 LOD::UnkClass_80466348::tevStageTexRasc(GXTevStageID self, GXTevRegID out_a, GXTevScale scale) {
-    GXSetTevColorIn(self, GX_CC_ZERO, GX_CC_RASC, GX_CC_TEXC, GX_CC_ZERO);
-    GXSetTevColorOp(self, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, out_a);
-    GXSetTevAlphaIn(self, GX_CA_ZERO, GX_CA_RASA, GX_CA_TEXA, GX_CA_ZERO);
-    GXSetTevAlphaOp(self, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out_a);
+u32 LOD::UnkClass_80466348::tevStageTexRasc(GXTevStageID stage, GXTevRegID out_a, GXTevScale scale) {
+    GXSetTevColorIn(stage, GX_CC_ZERO, GX_CC_RASC, GX_CC_TEXC, GX_CC_ZERO);
+    GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, out_a);
+    GXSetTevAlphaIn(stage, GX_CA_ZERO, GX_CA_RASA, GX_CA_TEXA, GX_CA_ZERO);
+    GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out_a);
     return 1;
 }
 
 // TEV combiner: (const-colour * texel) + texel-alpha colour, alpha = A0,
 // written to the caller-supplied output register/scale.
-u32 LOD::UnkClass_80466348::tevStageTexC0AlphaA0(GXTevStageID self, GXTevRegID out_a, GXTevScale scale) {
-    GXSetTevColorIn(self, GX_CC_C0, GX_CC_TEXC, GX_CC_TEXA, GX_CC_ZERO);
-    GXSetTevColorOp(self, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, out_a);
-    GXSetTevAlphaIn(self, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_A0);
-    GXSetTevAlphaOp(self, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out_a);
+u32 LOD::UnkClass_80466348::tevStageTexC0AlphaA0(GXTevStageID stage, GXTevRegID out_a, GXTevScale scale) {
+    GXSetTevColorIn(stage, GX_CC_C0, GX_CC_TEXC, GX_CC_TEXA, GX_CC_ZERO);
+    GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, out_a);
+    GXSetTevAlphaIn(stage, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_A0);
+    GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out_a);
     return 1;
 }
 
 // TEV combiner: select the constant colour, (texel * KONST) + C0 colour,
 // alpha = A0; output register/scale from the caller.
-u32 LOD::UnkClass_80466348::tevStageTexKonstC0(GXTevStageID self, GXTevRegID out_a, GXTevScale scale, GXTevKColorSel sel) {
-    GXSetTevKColorSel(self, sel);
-    GXSetTevColorIn(self, GX_CC_ZERO, GX_CC_TEXC, GX_CC_KONST, GX_CC_C0);
-    GXSetTevColorOp(self, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, out_a);
-    GXSetTevAlphaIn(self, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_A0);
-    GXSetTevAlphaOp(self, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out_a);
+u32 LOD::UnkClass_80466348::tevStageTexKonstC0(GXTevStageID stage, GXTevRegID out_a, GXTevScale scale, GXTevKColorSel sel) {
+    GXSetTevKColorSel(stage, sel);
+    GXSetTevColorIn(stage, GX_CC_ZERO, GX_CC_TEXC, GX_CC_KONST, GX_CC_C0);
+    GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, out_a);
+    GXSetTevAlphaIn(stage, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_A0);
+    GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out_a);
     return 1;
 }
 
 // TEV combiner: select the constant colour, (texel * KONST) - C0 colour
 // (SUB), (texel * KONST) + A0 alpha; output register/scale from the caller.
-u32 LOD::UnkClass_80466348::tevStageTexKonstSubC0(GXTevStageID self, GXTevRegID out_a, GXTevScale scale, GXTevKColorSel sel) {
-    GXSetTevKColorSel(self, sel);
-    GXSetTevColorIn(self, GX_CC_ZERO, GX_CC_TEXC, GX_CC_KONST, GX_CC_C0);
-    GXSetTevColorOp(self, GX_TEV_SUB, GX_TB_ZERO, scale, GX_TRUE, out_a);
-    GXSetTevAlphaIn(self, GX_CA_ZERO, GX_CA_TEXA, GX_CA_KONST, GX_CA_A0);
-    GXSetTevAlphaOp(self, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out_a);
+u32 LOD::UnkClass_80466348::tevStageTexKonstSubC0(GXTevStageID stage, GXTevRegID out_a, GXTevScale scale, GXTevKColorSel sel) {
+    GXSetTevKColorSel(stage, sel);
+    GXSetTevColorIn(stage, GX_CC_ZERO, GX_CC_TEXC, GX_CC_KONST, GX_CC_C0);
+    GXSetTevColorOp(stage, GX_TEV_SUB, GX_TB_ZERO, scale, GX_TRUE, out_a);
+    GXSetTevAlphaIn(stage, GX_CA_ZERO, GX_CA_TEXA, GX_CA_KONST, GX_CA_A0);
+    GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out_a);
     return 1;
 }
 
 // TEV combiner: texel * const-colour colour, texel-alpha + A0 alpha;
 // output register/scale from the caller.
-u32 LOD::UnkClass_80466348::tevStageTexMulC0(GXTevStageID self, GXTevRegID out_a, GXTevScale scale) {
-    GXSetTevColorIn(self, GX_CC_ZERO, GX_CC_TEXC, GX_CC_C0, GX_CC_ZERO);
-    GXSetTevColorOp(self, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, out_a);
-    GXSetTevAlphaIn(self, GX_CA_ZERO, GX_CA_TEXA, GX_CA_A0, GX_CA_ZERO);
-    GXSetTevAlphaOp(self, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out_a);
+u32 LOD::UnkClass_80466348::tevStageTexMulC0(GXTevStageID stage, GXTevRegID out_a, GXTevScale scale) {
+    GXSetTevColorIn(stage, GX_CC_ZERO, GX_CC_TEXC, GX_CC_C0, GX_CC_ZERO);
+    GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, out_a);
+    GXSetTevAlphaIn(stage, GX_CA_ZERO, GX_CA_TEXA, GX_CA_A0, GX_CA_ZERO);
+    GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out_a);
     return 1;
 }
 
 // TEV combiner: texel-alpha * texel colour, alpha = TEXA; output
 // register/scale from the caller.
-u32 LOD::UnkClass_80466348::tevStageTexAlpha(GXTevStageID self, GXTevRegID out_a, GXTevScale scale) {
-    GXSetTevColorIn(self, GX_CC_ZERO, GX_CC_TEXA, GX_CC_TEXC, GX_CC_ZERO);
-    GXSetTevColorOp(self, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, out_a);
-    GXSetTevAlphaIn(self, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_TEXA);
-    GXSetTevAlphaOp(self, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out_a);
+u32 LOD::UnkClass_80466348::tevStageTexAlpha(GXTevStageID stage, GXTevRegID out_a, GXTevScale scale) {
+    GXSetTevColorIn(stage, GX_CC_ZERO, GX_CC_TEXA, GX_CC_TEXC, GX_CC_ZERO);
+    GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, out_a);
+    GXSetTevAlphaIn(stage, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_TEXA);
+    GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out_a);
     return 1;
 }
 
 // TEV combiner: select the constant colour, texel * KONST colour,
 // KONST + texel-alpha alpha; output register/scale from the caller.
-u32 LOD::UnkClass_80466348::tevStageTexKonstOnly(GXTevStageID self, GXTevRegID out_a, GXTevScale scale, GXTevKColorSel sel) {
-    GXSetTevKColorSel(self, sel);
-    GXSetTevColorIn(self, GX_CC_ZERO, GX_CC_TEXC, GX_CC_KONST, GX_CC_ZERO);
-    GXSetTevColorOp(self, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, out_a);
-    GXSetTevAlphaIn(self, GX_CA_ZERO, GX_CA_KONST, GX_CA_TEXA, GX_CA_ZERO);
-    GXSetTevAlphaOp(self, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out_a);
+u32 LOD::UnkClass_80466348::tevStageTexKonstOnly(GXTevStageID stage, GXTevRegID out_a, GXTevScale scale, GXTevKColorSel sel) {
+    GXSetTevKColorSel(stage, sel);
+    GXSetTevColorIn(stage, GX_CC_ZERO, GX_CC_TEXC, GX_CC_KONST, GX_CC_ZERO);
+    GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, out_a);
+    GXSetTevAlphaIn(stage, GX_CA_ZERO, GX_CA_KONST, GX_CA_TEXA, GX_CA_ZERO);
+    GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out_a);
     return 1;
 }
 
 // TEV combiner: texel * raster colour/alpha written to TEVREG0; the scale
 // comes from the caller (r4 is a dead slot in the retail ABI).
-u32 LOD::UnkClass_80466348::tevStageTexRascReg0(GXTevStageID self, u32, GXTevScale scale) {
-    GXSetTevColorIn(self, GX_CC_ZERO, GX_CC_RASC, GX_CC_TEXC, GX_CC_ZERO);
-    GXSetTevColorOp(self, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, GX_TEVREG0);
-    GXSetTevAlphaIn(self, GX_CA_ZERO, GX_CA_RASA, GX_CA_TEXA, GX_CA_ZERO);
-    GXSetTevAlphaOp(self, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVREG0);
+u32 LOD::UnkClass_80466348::tevStageTexRascReg0(GXTevStageID stage, u32, GXTevScale scale) {
+    GXSetTevColorIn(stage, GX_CC_ZERO, GX_CC_RASC, GX_CC_TEXC, GX_CC_ZERO);
+    GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, GX_TEVREG0);
+    GXSetTevAlphaIn(stage, GX_CA_ZERO, GX_CA_RASA, GX_CA_TEXA, GX_CA_ZERO);
+    GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVREG0);
     return 1;
 }
 
 // TEV combiner: texel * raster colour to TEVREG1, alpha = A0 to TEVREG0;
 // scale from the caller (r4 is a dead slot in the retail ABI).
-u32 LOD::UnkClass_80466348::tevStageTexRascReg1(GXTevStageID self, u32, GXTevScale scale) {
-    GXSetTevColorIn(self, GX_CC_ZERO, GX_CC_RASC, GX_CC_TEXC, GX_CC_ZERO);
-    GXSetTevColorOp(self, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, GX_TEVREG1);
-    GXSetTevAlphaIn(self, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_A0);
-    GXSetTevAlphaOp(self, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVREG0);
+u32 LOD::UnkClass_80466348::tevStageTexRascReg1(GXTevStageID stage, u32, GXTevScale scale) {
+    GXSetTevColorIn(stage, GX_CC_ZERO, GX_CC_RASC, GX_CC_TEXC, GX_CC_ZERO);
+    GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, GX_TEVREG1);
+    GXSetTevAlphaIn(stage, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_A0);
+    GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVREG0);
     return 1;
 }
 
 // TEV combiner: select the constant colour, C0 * C1 + texel colour,
 // raster-alpha + A0 alpha; output register/scale from the caller.
-u32 LOD::UnkClass_80466348::tevStageC0C1Tex(GXTevStageID self, GXTevRegID out_a, GXTevScale scale, GXTevKColorSel sel) {
-    GXSetTevKColorSel(self, sel);
-    GXSetTevColorIn(self, GX_CC_C0, GX_CC_C1, GX_CC_TEXC, GX_CC_ZERO);
-    GXSetTevColorOp(self, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, out_a);
-    GXSetTevAlphaIn(self, GX_CA_ZERO, GX_CA_TEXA, GX_CA_RASA, GX_CA_A0);
-    GXSetTevAlphaOp(self, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out_a);
+u32 LOD::UnkClass_80466348::tevStageC0C1Tex(GXTevStageID stage, GXTevRegID out_a, GXTevScale scale, GXTevKColorSel sel) {
+    GXSetTevKColorSel(stage, sel);
+    GXSetTevColorIn(stage, GX_CC_C0, GX_CC_C1, GX_CC_TEXC, GX_CC_ZERO);
+    GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, out_a);
+    GXSetTevAlphaIn(stage, GX_CA_ZERO, GX_CA_TEXA, GX_CA_RASA, GX_CA_A0);
+    GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out_a);
     return 1;
 }
 
 // TEV combiner: select the constant colour, C0 * C1 + texel-alpha colour,
 // raster-alpha + A0 alpha; output register/scale from the caller.
-u32 LOD::UnkClass_80466348::tevStageC0C1TexAlpha(GXTevStageID self, GXTevRegID out_a, GXTevScale scale, GXTevKColorSel sel) {
-    GXSetTevKColorSel(self, sel);
-    GXSetTevColorIn(self, GX_CC_C0, GX_CC_C1, GX_CC_TEXA, GX_CC_ZERO);
-    GXSetTevColorOp(self, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, out_a);
-    GXSetTevAlphaIn(self, GX_CA_ZERO, GX_CA_TEXA, GX_CA_RASA, GX_CA_A0);
-    GXSetTevAlphaOp(self, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out_a);
+u32 LOD::UnkClass_80466348::tevStageC0C1TexAlpha(GXTevStageID stage, GXTevRegID out_a, GXTevScale scale, GXTevKColorSel sel) {
+    GXSetTevKColorSel(stage, sel);
+    GXSetTevColorIn(stage, GX_CC_C0, GX_CC_C1, GX_CC_TEXA, GX_CC_ZERO);
+    GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, out_a);
+    GXSetTevAlphaIn(stage, GX_CA_ZERO, GX_CA_TEXA, GX_CA_RASA, GX_CA_A0);
+    GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out_a);
     return 1;
 }
 
 // TEV combiner: C0 * texel + texel-alpha + C0 colour, alpha = A0; output
 // register/scale from the caller.
-u32 LOD::UnkClass_80466348::tevStageC0TexAlphaBlend(GXTevStageID self, GXTevRegID out_a, GXTevScale scale) {
-    GXSetTevColorIn(self, GX_CC_C0, GX_CC_TEXC, GX_CC_TEXA, GX_CC_C0);
-    GXSetTevColorOp(self, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, out_a);
-    GXSetTevAlphaIn(self, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_A0);
-    GXSetTevAlphaOp(self, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out_a);
+u32 LOD::UnkClass_80466348::tevStageC0TexAlphaBlend(GXTevStageID stage, GXTevRegID out_a, GXTevScale scale) {
+    GXSetTevColorIn(stage, GX_CC_C0, GX_CC_TEXC, GX_CC_TEXA, GX_CC_C0);
+    GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, out_a);
+    GXSetTevAlphaIn(stage, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_A0);
+    GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out_a);
     return 1;
 }
 
 // TEV combiner: select the constant colour, KONST * texel colour to TEVREG1,
 // alpha = A0 to TEVREG0; scale from the caller (r4 is a dead ABI slot).
-u32 LOD::UnkClass_80466348::tevStageKonstTexReg1(GXTevStageID self, u32, GXTevScale scale, GXTevKColorSel sel) {
-    GXSetTevKColorSel(self, sel);
-    GXSetTevColorIn(self, GX_CC_ZERO, GX_CC_KONST, GX_CC_TEXC, GX_CC_ZERO);
-    GXSetTevColorOp(self, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, GX_TEVREG1);
-    GXSetTevAlphaIn(self, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_A0);
-    GXSetTevAlphaOp(self, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVREG0);
+u32 LOD::UnkClass_80466348::tevStageKonstTexReg1(GXTevStageID stage, u32, GXTevScale scale, GXTevKColorSel sel) {
+    GXSetTevKColorSel(stage, sel);
+    GXSetTevColorIn(stage, GX_CC_ZERO, GX_CC_KONST, GX_CC_TEXC, GX_CC_ZERO);
+    GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, GX_TEVREG1);
+    GXSetTevAlphaIn(stage, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_A0);
+    GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVREG0);
     return 1;
 }
 
 // TEV combiner: texel * raster + C0 colour, alpha = A0; output
 // register/scale from the caller.
-u32 LOD::UnkClass_80466348::tevStageRascTexC0(GXTevStageID self, GXTevRegID out_a, GXTevScale scale) {
-    GXSetTevColorIn(self, GX_CC_ZERO, GX_CC_RASC, GX_CC_TEXC, GX_CC_C0);
-    GXSetTevColorOp(self, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, out_a);
-    GXSetTevAlphaIn(self, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_A0);
-    GXSetTevAlphaOp(self, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out_a);
+u32 LOD::UnkClass_80466348::tevStageRascTexC0(GXTevStageID stage, GXTevRegID out_a, GXTevScale scale) {
+    GXSetTevColorIn(stage, GX_CC_ZERO, GX_CC_RASC, GX_CC_TEXC, GX_CC_C0);
+    GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, out_a);
+    GXSetTevAlphaIn(stage, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_A0);
+    GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out_a);
     return 1;
 }
 
 // TEV combiner: (texel * raster) - C0 colour (SUB), texel * raster + A0
 // alpha; output register/scale from the caller.
-u32 LOD::UnkClass_80466348::tevStageRascTexSubC0(GXTevStageID self, GXTevRegID out_a, GXTevScale scale) {
-    GXSetTevColorIn(self, GX_CC_ZERO, GX_CC_RASC, GX_CC_TEXC, GX_CC_C0);
-    GXSetTevColorOp(self, GX_TEV_SUB, GX_TB_ZERO, scale, GX_TRUE, out_a);
-    GXSetTevAlphaIn(self, GX_CA_ZERO, GX_CA_RASA, GX_CA_TEXA, GX_CA_A0);
-    GXSetTevAlphaOp(self, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out_a);
+u32 LOD::UnkClass_80466348::tevStageRascTexSubC0(GXTevStageID stage, GXTevRegID out_a, GXTevScale scale) {
+    GXSetTevColorIn(stage, GX_CC_ZERO, GX_CC_RASC, GX_CC_TEXC, GX_CC_C0);
+    GXSetTevColorOp(stage, GX_TEV_SUB, GX_TB_ZERO, scale, GX_TRUE, out_a);
+    GXSetTevAlphaIn(stage, GX_CA_ZERO, GX_CA_RASA, GX_CA_TEXA, GX_CA_A0);
+    GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out_a);
     return 1;
 }
 
 // Vertex-descriptor setup: clear, enable POS, then `count` texcoords fed
-// directly from this object's attribute data (the vtx-desc type is the self
-// pointer; count arrives in r4 per the retail ...Fv ABI).
-void LOD::UnkClass_80466348::setupVtxDescPosTex(GXAttrType self, s32 count) {
+// directly from this object's attribute data (the vtx-desc type is the
+// attrType argument; count arrives in r4 per the retail ...Fv ABI).
+void LOD::UnkClass_80466348::setupVtxDescPosTex(GXAttrType attrType, s32 count) {
     // Clear all vertex descriptors, then enable position + a run of texcoords,
     // all fed directly from this object's attribute data.
     GXClearVtxDesc();
-    GXSetVtxDesc(GX_VA_POS, self);
+    GXSetVtxDesc(GX_VA_POS, attrType);
     for (s32 i = 0; i < count; i++) {
-        GXSetVtxDesc((GXAttr)(GX_VA_TEX0 + i), self);
+        GXSetVtxDesc((GXAttr)(GX_VA_TEX0 + i), attrType);
     }
 }
 
-void LOD::UnkClass_80466348::setupVtxDescPosClrTex(GXAttrType self, s32 count) {
+void LOD::UnkClass_80466348::setupVtxDescPosClrTex(GXAttrType attrType, s32 count) {
     // Clear all vertex descriptors, then enable position, color0 and a run of
     // texcoords, all fed directly from this object's attribute data.
     GXClearVtxDesc();
-    GXSetVtxDesc(GX_VA_POS, self);
-    GXSetVtxDesc(GX_VA_CLR0, self);
+    GXSetVtxDesc(GX_VA_POS, attrType);
+    GXSetVtxDesc(GX_VA_CLR0, attrType);
     for (s32 i = 0; i < count; i++) {
-        GXSetVtxDesc((GXAttr)(GX_VA_TEX0 + i), self);
+        GXSetVtxDesc((GXAttr)(GX_VA_TEX0 + i), attrType);
     }
 }
 
-void LOD::UnkClass_80466348::setupVtxDescPosNrmTex(GXAttrType self, s32 count) {
+void LOD::UnkClass_80466348::setupVtxDescPosNrmTex(GXAttrType attrType, s32 count) {
     // Clear all vertex descriptors, then enable position, normal and a run of
     // texcoords, all fed directly from this object's attribute data.
     GXClearVtxDesc();
-    GXSetVtxDesc(GX_VA_POS, self);
-    GXSetVtxDesc(GX_VA_NRM, self);
+    GXSetVtxDesc(GX_VA_POS, attrType);
+    GXSetVtxDesc(GX_VA_NRM, attrType);
     for (s32 i = 0; i < count; i++) {
-        GXSetVtxDesc((GXAttr)(GX_VA_TEX0 + i), self);
+        GXSetVtxDesc((GXAttr)(GX_VA_TEX0 + i), attrType);
     }
 }
 
 // Vertex-descriptor setup: clear, enable POS + NRM + CLR0, then `count`
 // texcoords fed directly from this object's attribute data.
-void LOD::UnkClass_80466348::setupVtxDescPosNrmClrTex(GXAttrType self, s32 count) {
+void LOD::UnkClass_80466348::setupVtxDescPosNrmClrTex(GXAttrType attrType, s32 count) {
     // Clear all vertex descriptors, then enable position, normal, color0 and a
     // run of texcoords, all fed directly from this object's attribute data.
     GXClearVtxDesc();
-    GXSetVtxDesc(GX_VA_POS, self);
-    GXSetVtxDesc(GX_VA_NRM, self);
-    GXSetVtxDesc(GX_VA_CLR0, self);
+    GXSetVtxDesc(GX_VA_POS, attrType);
+    GXSetVtxDesc(GX_VA_NRM, attrType);
+    GXSetVtxDesc(GX_VA_CLR0, attrType);
     for (s32 i = 0; i < count; i++) {
-        GXSetVtxDesc((GXAttr)(GX_VA_TEX0 + i), self);
+        GXSetVtxDesc((GXAttr)(GX_VA_TEX0 + i), attrType);
     }
 }
 
-void LOD::UnkClass_80466348::setupVtxDescPosNrmTex2(GXAttrType self, s32 count) {
+void LOD::UnkClass_80466348::setupVtxDescPosNrmTex2(GXAttrType attrType, s32 count) {
     // Clear all vertex descriptors, then enable position, normal and a run of
     // texcoords, all fed directly from this object's attribute data.
     GXClearVtxDesc();
-    GXSetVtxDesc(GX_VA_POS, self);
-    GXSetVtxDesc(GX_VA_NRM, self);
+    GXSetVtxDesc(GX_VA_POS, attrType);
+    GXSetVtxDesc(GX_VA_NRM, attrType);
     for (s32 i = 0; i < count; i++) {
-        GXSetVtxDesc((GXAttr)(GX_VA_TEX0 + i), self);
+        GXSetVtxDesc((GXAttr)(GX_VA_TEX0 + i), attrType);
     }
 }
 
 // Vertex-descriptor setup: clear, enable POS + NRM + CLR0, then `count`
 // texcoords fed directly from this object's attribute data.
-void LOD::UnkClass_80466348::setupVtxDescPosNrmClrTex2(GXAttrType self, s32 count) {
+void LOD::UnkClass_80466348::setupVtxDescPosNrmClrTex2(GXAttrType attrType, s32 count) {
     // Clear all vertex descriptors, then enable position, normal, color0 and a
     // run of texcoords, all fed directly from this object's attribute data.
     GXClearVtxDesc();
-    GXSetVtxDesc(GX_VA_POS, self);
-    GXSetVtxDesc(GX_VA_NRM, self);
-    GXSetVtxDesc(GX_VA_CLR0, self);
+    GXSetVtxDesc(GX_VA_POS, attrType);
+    GXSetVtxDesc(GX_VA_NRM, attrType);
+    GXSetVtxDesc(GX_VA_CLR0, attrType);
     for (s32 i = 0; i < count; i++) {
-        GXSetVtxDesc((GXAttr)(GX_VA_TEX0 + i), self);
+        GXSetVtxDesc((GXAttr)(GX_VA_TEX0 + i), attrType);
     }
 }
 
-void LOD::UnkClass_80466348::setupVtxDescPosClrIndexed(GXAttrType self, s32 count) {
+void LOD::UnkClass_80466348::setupVtxDescPosClrIndexed(GXAttrType attrType, s32 count) {
     // Clear all vertex descriptors, then enable position + color0 with fixed
     // stream types and a run of indexed texcoords.
     GXClearVtxDesc();
@@ -965,15 +965,15 @@ void LOD::UnkClass_80466348::setupVtxDescPosClrIndexed(GXAttrType self, s32 coun
 
 // Vertex-descriptor setup: clear, enable PNMTXIDX + POS, then `count`
 // texcoords fed directly from this object's attribute data.
-void LOD::UnkClass_80466348::setupVtxDescPnPosTex(GXAttrType self, s32 count) {
+void LOD::UnkClass_80466348::setupVtxDescPnPosTex(GXAttrType attrType, s32 count) {
     // Clear all vertex descriptors, then enable the position/normal matrix
     // index (direct) plus position and a run of texcoords fed directly from
     // this object's attribute data.
     GXClearVtxDesc();
     GXSetVtxDesc(GX_VA_PNMTXIDX, GX_DIRECT);
-    GXSetVtxDesc(GX_VA_POS, self);
+    GXSetVtxDesc(GX_VA_POS, attrType);
     for (s32 i = 0; i < count; i++) {
-        GXSetVtxDesc((GXAttr)(GX_VA_TEX0 + i), self);
+        GXSetVtxDesc((GXAttr)(GX_VA_TEX0 + i), attrType);
     }
 }
 
@@ -981,78 +981,78 @@ void LOD::UnkClass_80466348::setupVtxDescPnPosTex(GXAttrType self, s32 count) {
 // `count` texcoords fed directly from this object's attribute data.
 // Vertex-descriptor setup: clear, enable PNMTXIDX + POS + CLR0, then
 // `count` texcoords fed directly from this object's attribute data.
-void LOD::UnkClass_80466348::setupVtxDescPnPosClrTex(GXAttrType self, s32 count) {
+void LOD::UnkClass_80466348::setupVtxDescPnPosClrTex(GXAttrType attrType, s32 count) {
     // Clear all vertex descriptors, then enable the position/normal matrix
     // index (direct), position + color0 fed directly from this object's
     // attribute data, and a run of texcoords.
     GXClearVtxDesc();
     GXSetVtxDesc(GX_VA_PNMTXIDX, GX_DIRECT);
-    GXSetVtxDesc(GX_VA_POS, self);
-    GXSetVtxDesc(GX_VA_CLR0, self);
+    GXSetVtxDesc(GX_VA_POS, attrType);
+    GXSetVtxDesc(GX_VA_CLR0, attrType);
     for (s32 i = 0; i < count; i++) {
-        GXSetVtxDesc((GXAttr)(GX_VA_TEX0 + i), self);
+        GXSetVtxDesc((GXAttr)(GX_VA_TEX0 + i), attrType);
     }
 }
 
 // Vertex-descriptor setup: clear, enable PNMTXIDX + POS + NRM, then
 // `count` texcoords fed directly from this object's attribute data.
-void LOD::UnkClass_80466348::setupVtxDescPnPosNrmTex(GXAttrType self, s32 count) {
+void LOD::UnkClass_80466348::setupVtxDescPnPosNrmTex(GXAttrType attrType, s32 count) {
     // Clear all vertex descriptors, then enable the position/normal matrix
     // index (direct), position + normal fed directly from this object's
     // attribute data, and a run of texcoords.
     GXClearVtxDesc();
     GXSetVtxDesc(GX_VA_PNMTXIDX, GX_DIRECT);
-    GXSetVtxDesc(GX_VA_POS, self);
-    GXSetVtxDesc(GX_VA_NRM, self);
+    GXSetVtxDesc(GX_VA_POS, attrType);
+    GXSetVtxDesc(GX_VA_NRM, attrType);
     for (s32 i = 0; i < count; i++) {
-        GXSetVtxDesc((GXAttr)(GX_VA_TEX0 + i), self);
+        GXSetVtxDesc((GXAttr)(GX_VA_TEX0 + i), attrType);
     }
 }
 
 // Vertex-descriptor setup: clear, enable PNMTXIDX + POS + NRM + CLR0, then
 // `count` texcoords fed directly from this object's attribute data.
-void LOD::UnkClass_80466348::setupVtxDescPnPosNrmClrTex(GXAttrType self, s32 count) {
+void LOD::UnkClass_80466348::setupVtxDescPnPosNrmClrTex(GXAttrType attrType, s32 count) {
     // Clear all vertex descriptors, then enable the position/normal matrix
     // index (direct), position, normal, color0 and a run of texcoords,
     // all fed directly from this object's attribute data.
     GXClearVtxDesc();
     GXSetVtxDesc(GX_VA_PNMTXIDX, GX_DIRECT);
-    GXSetVtxDesc(GX_VA_POS, self);
-    GXSetVtxDesc(GX_VA_NRM, self);
-    GXSetVtxDesc(GX_VA_CLR0, self);
+    GXSetVtxDesc(GX_VA_POS, attrType);
+    GXSetVtxDesc(GX_VA_NRM, attrType);
+    GXSetVtxDesc(GX_VA_CLR0, attrType);
     for (s32 i = 0; i < count; i++) {
-        GXSetVtxDesc((GXAttr)(GX_VA_TEX0 + i), self);
+        GXSetVtxDesc((GXAttr)(GX_VA_TEX0 + i), attrType);
     }
 }
 
 // Vertex-descriptor setup: clear, enable PNMTXIDX + POS + NRM, then
 // `count` texcoords fed directly from this object's attribute data.
-void LOD::UnkClass_80466348::setupVtxDescPnPosNrmTex3(GXAttrType self, s32 count) {
+void LOD::UnkClass_80466348::setupVtxDescPnPosNrmTex3(GXAttrType attrType, s32 count) {
     // Clear all vertex descriptors, then enable the position/normal matrix
     // index (direct), position + normal fed directly from this object's
     // attribute data, and a run of texcoords.
     GXClearVtxDesc();
     GXSetVtxDesc(GX_VA_PNMTXIDX, GX_DIRECT);
-    GXSetVtxDesc(GX_VA_POS, self);
-    GXSetVtxDesc(GX_VA_NRM, self);
+    GXSetVtxDesc(GX_VA_POS, attrType);
+    GXSetVtxDesc(GX_VA_NRM, attrType);
     for (s32 i = 0; i < count; i++) {
-        GXSetVtxDesc((GXAttr)(GX_VA_TEX0 + i), self);
+        GXSetVtxDesc((GXAttr)(GX_VA_TEX0 + i), attrType);
     }
 }
 
 // Vertex-descriptor setup: clear, enable PNMTXIDX + POS + NRM + CLR0, then
 // `count` texcoords fed directly from this object's attribute data.
-void LOD::UnkClass_80466348::setupVtxDescPnPosNrmClrTex3(GXAttrType self, s32 count) {
+void LOD::UnkClass_80466348::setupVtxDescPnPosNrmClrTex3(GXAttrType attrType, s32 count) {
     // Clear all vertex descriptors, then enable the position/normal matrix
     // index (direct), position, normal, color0 and a run of texcoords, all
     // fed directly from this object's attribute data.
     GXClearVtxDesc();
     GXSetVtxDesc(GX_VA_PNMTXIDX, GX_DIRECT);
-    GXSetVtxDesc(GX_VA_POS, self);
-    GXSetVtxDesc(GX_VA_NRM, self);
-    GXSetVtxDesc(GX_VA_CLR0, self);
+    GXSetVtxDesc(GX_VA_POS, attrType);
+    GXSetVtxDesc(GX_VA_NRM, attrType);
+    GXSetVtxDesc(GX_VA_CLR0, attrType);
     for (s32 i = 0; i < count; i++) {
-        GXSetVtxDesc((GXAttr)(GX_VA_TEX0 + i), self);
+        GXSetVtxDesc((GXAttr)(GX_VA_TEX0 + i), attrType);
     }
 }
 

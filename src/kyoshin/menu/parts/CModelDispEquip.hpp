@@ -270,5 +270,5 @@ extern "C" void __ct__CMcaFile(CModelDispMca* self, u32 anim);
 CModelDispActor* getCfObjectPc(cf::CfObjectMove* move);
 
 // Free functions defined in this TU (real C++ linkage, retail-mangled names).
-void ModelDispEquip_ResetColorStep(CModelDispEquip* self);
-void ModelDispEquip_ResetColorWhite(CModelDispEquip* self);
+void ModelDispEquip_ResetColorStep(CModelDispEquip* equip);
+void ModelDispEquip_ResetColorWhite(CModelDispEquip* equip);

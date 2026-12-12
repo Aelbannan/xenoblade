@@ -53,14 +53,14 @@ static CTitle* sCurrentTitle;
 // TU-local plain functions (defined below in address order) called by the
 // state-machine helpers in this file. noinline keeps real bl branches
 // (retail calls them, so the call must survive).
-void CTitleLogo_bindIntro(CTitleLogo* self);
-extern "C" void CTitleLogo_bindAnim1(CTitleLogo* self);
+void CTitleLogo_bindIntro(CTitleLogo* logo);
+extern "C" void CTitleLogo_bindAnim1(CTitleLogo* logo);
 // (memberized: CTitleMenu_bindAnim1 -> CTitleMenu::bindAnim1; declaration moved into class CTitleMenu)
-void CTitleLogo_bindAnim2(CTitleLogo* self);
-void CTitleMenu_bindIntro(CTitleMenu* self);
-void CTitleMenu_bindAnim4(CTitleMenu* self);
-void CTitleMenu_bindAnim2(CTitleMenu* self);
-void CTitleMenu_bindOutro(CTitleMenu* self);
+void CTitleLogo_bindAnim2(CTitleLogo* logo);
+void CTitleMenu_bindIntro(CTitleMenu* menu);
+void CTitleMenu_bindAnim4(CTitleMenu* menu);
+void CTitleMenu_bindAnim2(CTitleMenu* menu);
+void CTitleMenu_bindOutro(CTitleMenu* menu);
 
 // ---------------------------------------------------------------------------
 // CTitleLogo: vtable + six zero fields; field_0x19 starts at 1.
@@ -82,13 +82,13 @@ CTitleLogo::CTitleLogo() {
 // CTitleLogo_bindIntro when the logo becomes active).
 #pragma optimize_for_size on // -O4,s forces the retail stmw r30 block frame
 // noinline: retail keeps bl from OnFileEvent, so the call must survive;
-__declspec(noinline) void CTitleLogo_build(CTitleLogo* self, nw4r::lyt::ArcResourceAccessor* arcResAcc) {
-    self->mAccessor = arcResAcc;
-    buildLayout(&self->mLayout, self->mAccessor, "mf99_title00.brlyt");
-    bindLayoutAnimTransform(self->mLayout, &self->mAnimTrans0, self->mAccessor, "mf99_title00_in.brlan");
-    bindLayoutAnimTransform(self->mLayout, &self->mAnimTrans1, self->mAccessor, "mf99_title00_roop.brlan");
-    bindLayoutAnimTransform(self->mLayout, &self->mAnimTrans2, self->mAccessor, "mf99_title00_out.brlan");
-    self->mLayout->UnbindAllAnimation();
+__declspec(noinline) void CTitleLogo_build(CTitleLogo* logo, nw4r::lyt::ArcResourceAccessor* arcResAcc) {
+    logo->mAccessor = arcResAcc;
+    buildLayout(&logo->mLayout, logo->mAccessor, "mf99_title00.brlyt");
+    bindLayoutAnimTransform(logo->mLayout, &logo->mAnimTrans0, logo->mAccessor, "mf99_title00_in.brlan");
+    bindLayoutAnimTransform(logo->mLayout, &logo->mAnimTrans1, logo->mAccessor, "mf99_title00_roop.brlan");
+    bindLayoutAnimTransform(logo->mLayout, &logo->mAnimTrans2, logo->mAccessor, "mf99_title00_out.brlan");
+    logo->mLayout->UnbindAllAnimation();
 }
 #pragma optimize_for_size off
 
@@ -98,19 +98,19 @@ __declspec(noinline) void CTitleLogo_build(CTitleLogo* self, nw4r::lyt::ArcResou
 // sjrbf_PutChunk pattern).
 // extern "C": retail keeps these callsites as unmangled R_PPC_REL24 relocs
 // from CTitle_update.
-void CTitleLogo_update(CTitleLogo* self) {
-    if (self->mLayout != 0 && self->field_0x18 != 0) {
+void CTitleLogo_update(CTitleLogo* logo) {
+    if (logo->mLayout != 0 && logo->field_0x18 != 0) {
         goto body;
     }
     goto exit;
 exit:
     return;
 body:
-    (self->*CTitleLogo::sStateFuncs[self->field_0x1A])();
-    self->mLayout->Animate(0);
+    (logo->*CTitleLogo::sStateFuncs[logo->field_0x1A])();
+    logo->mLayout->Animate(0);
 }
-void CTitleLogo_draw(void* self, void* drawInfo) {  // noinline: retail keeps bl from CTitle_draw
-    CTitleLogo* logo = (CTitleLogo*)self;
+void CTitleLogo_draw(void* pLogo, void* drawInfo) {  // noinline: retail keeps bl from CTitle_draw
+    CTitleLogo* logo = (CTitleLogo*)pLogo;
     if (logo->mLayout != 0 && logo->field_0x18 != 0) {
         goto call;
     }
@@ -123,42 +123,42 @@ call:
 // Release the logo layout: delete the +0x08 member, then clear it.
 // delete emits the deleting-dtor vcall (flag 1) and MWCC inserts its own
 // null-check before it, giving the retail branch-over-branch gate.
-void CTitleLogo_release(CTitleLogo* self) {
-    if (self->mLayout != NULL) {
-        delete self->mLayout;
-        self->mLayout = NULL;
+void CTitleLogo_release(CTitleLogo* logo) {
+    if (logo->mLayout != NULL) {
+        delete logo->mLayout;
+        logo->mLayout = NULL;
     }
 }
 
 #pragma optimize_for_size on  // -O4,s forces the retail stmw r30 block frame
-__declspec(noinline) void CTitleLogo_activate(CTitleLogo* self) {  // noinline: retail keeps bl from CTitle_showTitle
-    if (self->field_0x1A == 0) {
-        self->field_0x1A = 1;
-        CTitleLogo_bindIntro(self);
-        self->field_0x18 = 1;
-        self->field_0x19 = 0;
+__declspec(noinline) void CTitleLogo_activate(CTitleLogo* logo) {  // noinline: retail keeps bl from CTitle_showTitle
+    if (logo->field_0x1A == 0) {
+        logo->field_0x1A = 1;
+        CTitleLogo_bindIntro(logo);
+        logo->field_0x18 = 1;
+        logo->field_0x19 = 0;
     }
 }
 #pragma optimize_for_size off
 
-void CTitleLogo_beginOutro(CTitleLogo* self) {
-    if (self->field_0x1A == 2) {
-        self->field_0x1A = 3;
-        CTitleLogo_bindAnim2(self);
-        self->field_0x19 = 0;
+void CTitleLogo_beginOutro(CTitleLogo* logo) {
+    if (logo->field_0x1A == 2) {
+        logo->field_0x1A = 3;
+        CTitleLogo_bindAnim2(logo);
+        logo->field_0x19 = 0;
     }
 }
 
 // Logo state 1: park the first animation on its final frame (frame count minus
 // the per-frame delta), advance the layout, then step into state 2 and mark
 // the phase flag so the caller can proceed.
-void CTitleLogo_stepState1(CTitleLogo* self) {
-    if (self->field_0x1A == 1) {
-        self->mAnimTrans0->SetFrame((float)self->mAnimTrans0->GetFrameSize() - 1.0f);
-        self->mLayout->Animate(0);
-        self->field_0x1A = 2;
-        CTitleLogo_bindAnim1((CTitleLogo*)self);
-        self->field_0x19 = 1;
+void CTitleLogo_stepState1(CTitleLogo* logo) {
+    if (logo->field_0x1A == 1) {
+        logo->mAnimTrans0->SetFrame((float)logo->mAnimTrans0->GetFrameSize() - 1.0f);
+        logo->mLayout->Animate(0);
+        logo->field_0x1A = 2;
+        CTitleLogo_bindAnim1(logo);
+        logo->field_0x19 = 1;
     }
 }
 
@@ -190,31 +190,31 @@ void CTitleLogo::onAnim2Done() {
 
 // Logo intro: bind the logo "in" animation, reset it to frame 0, and advance
 // the layout once so it is ready to play.
-void CTitleLogo_bindIntro(CTitleLogo* self) {
-    self->mLayout->UnbindAnimation(self->mAnimTrans2);
-    self->mLayout->BindAnimation(self->mAnimTrans0);
-    self->mLayout->SetAnimationEnable(self->mAnimTrans0, true);
-    self->mAnimTrans0->SetFrame(0.0f);
-    self->mLayout->Animate(0);
+void CTitleLogo_bindIntro(CTitleLogo* logo) {
+    logo->mLayout->UnbindAnimation(logo->mAnimTrans2);
+    logo->mLayout->BindAnimation(logo->mAnimTrans0);
+    logo->mLayout->SetAnimationEnable(logo->mAnimTrans0, true);
+    logo->mAnimTrans0->SetFrame(0.0f);
+    logo->mLayout->Animate(0);
 }
 
 // Logo phase 2: unbind the intro animation, bind animation 1, reset it to
 // frame 0, and advance the layout (mirrors CTitleLogo_bindIntro with the next slot).
-void CTitleLogo_bindAnim1(CTitleLogo* self) {
-    self->mLayout->UnbindAnimation(self->mAnimTrans0);
-    self->mLayout->BindAnimation(self->mAnimTrans1);
-    self->mLayout->SetAnimationEnable(self->mAnimTrans1, true);
-    self->mAnimTrans1->SetFrame(0.0f);
-    self->mLayout->Animate(0);
+void CTitleLogo_bindAnim1(CTitleLogo* logo) {
+    logo->mLayout->UnbindAnimation(logo->mAnimTrans0);
+    logo->mLayout->BindAnimation(logo->mAnimTrans1);
+    logo->mLayout->SetAnimationEnable(logo->mAnimTrans1, true);
+    logo->mAnimTrans1->SetFrame(0.0f);
+    logo->mLayout->Animate(0);
 }
 
 // Logo phase 3: same switch pattern, moving from animation 1 to animation 2.
-void CTitleLogo_bindAnim2(CTitleLogo* self) {
-    self->mLayout->UnbindAnimation(self->mAnimTrans1);
-    self->mLayout->BindAnimation(self->mAnimTrans2);
-    self->mLayout->SetAnimationEnable(self->mAnimTrans2, true);
-    self->mAnimTrans2->SetFrame(0.0f);
-    self->mLayout->Animate(0);
+void CTitleLogo_bindAnim2(CTitleLogo* logo) {
+    logo->mLayout->UnbindAnimation(logo->mAnimTrans1);
+    logo->mLayout->BindAnimation(logo->mAnimTrans2);
+    logo->mLayout->SetAnimationEnable(logo->mAnimTrans2, true);
+    logo->mAnimTrans2->SetFrame(0.0f);
+    logo->mLayout->Animate(0);
 }
 
 // ---------------------------------------------------------------------------
@@ -241,21 +241,21 @@ CTitleMenu::CTitleMenu() {
 // grey colors (opaque + transparent).
 // -O4,s forces the retail [stmw]/lmw r29-r31 block frame.
 #pragma optimize_for_size on
-__declspec(noinline) void CTitleMenu_build(CTitleMenu* self, nw4r::lyt::ArcResourceAccessor* arcResAcc) {
+__declspec(noinline) void CTitleMenu_build(CTitleMenu* menu, nw4r::lyt::ArcResourceAccessor* arcResAcc) {
     GXColorS10 colorB;
     GXColorS10 colorA;
-    self->mAccessor = arcResAcc;
-    buildLayout(&self->mLayout, self->mAccessor, "mf99_title01.brlyt");
-    bindLayoutAnimTransform(self->mLayout, &self->mAnimTrans0, self->mAccessor, "mf99_title01_anykey_in.brlan");
-    bindLayoutAnimTransform(self->mLayout, &self->mAnimTrans1, self->mAccessor, "mf99_title01_anykey_roop.brlan");
-    bindLayoutAnimTransform(self->mLayout, &self->mAnimTrans2, self->mAccessor, "mf99_title01_anykey_on.brlan");
-    bindLayoutAnimTransform(self->mLayout, &self->mAnimTrans3, self->mAccessor, "mf99_title01_in.brlan");
-    bindLayoutAnimTransform(self->mLayout, &self->mAnimTrans4, self->mAccessor, "mf99_title01_roop.brlan");
-    bindLayoutAnimTransform(self->mLayout, &self->mAnimTrans5, self->mAccessor, "mf99_title01_out.brlan");
-    self->mLayout->UnbindAllAnimation();
+    menu->mAccessor = arcResAcc;
+    buildLayout(&menu->mLayout, menu->mAccessor, "mf99_title01.brlyt");
+    bindLayoutAnimTransform(menu->mLayout, &menu->mAnimTrans0, menu->mAccessor, "mf99_title01_anykey_in.brlan");
+    bindLayoutAnimTransform(menu->mLayout, &menu->mAnimTrans1, menu->mAccessor, "mf99_title01_anykey_roop.brlan");
+    bindLayoutAnimTransform(menu->mLayout, &menu->mAnimTrans2, menu->mAccessor, "mf99_title01_anykey_on.brlan");
+    bindLayoutAnimTransform(menu->mLayout, &menu->mAnimTrans3, menu->mAccessor, "mf99_title01_in.brlan");
+    bindLayoutAnimTransform(menu->mLayout, &menu->mAnimTrans4, menu->mAccessor, "mf99_title01_roop.brlan");
+    bindLayoutAnimTransform(menu->mLayout, &menu->mAnimTrans5, menu->mAccessor, "mf99_title01_out.brlan");
+    menu->mLayout->UnbindAllAnimation();
     if ((gmPauseFlags & 0x40000000) != 0) {
         // MWCC evaluates args right-to-left: colorA is built first.
-        PaneMatSetTevColorsByName(self->mLayout, "pic_menu01_00",
+        PaneMatSetTevColorsByName(menu->mLayout, "pic_menu01_00",
                       setGXColorS10(&colorB, 0x80, 0x80, 0x80, 0x00),
                       setGXColorS10(&colorA, 0x80, 0x80, 0x80, 0xff));
     }
@@ -265,20 +265,20 @@ __declspec(noinline) void CTitleMenu_build(CTitleMenu* self, nw4r::lyt::ArcResou
 // CTitleMenu per-frame update: run the state-machine entry selected by
 // field_0x26, then advance the layout animation (same gate shape as
 // CTitleLogo_update).
-void CTitleMenu_update(CTitleMenu* self) {
-    if (self->mLayout != 0 && self->field_0x24 != 0) {
+void CTitleMenu_update(CTitleMenu* menu) {
+    if (menu->mLayout != 0 && menu->field_0x24 != 0) {
         goto body;
     }
     goto exit;
 exit:
     return;
 body:
-    (self->*CTitleMenu::sStateFuncs[self->field_0x26])();
-    self->mLayout->Animate(0);
+    (menu->*CTitleMenu::sStateFuncs[menu->field_0x26])();
+    menu->mLayout->Animate(0);
 }
 
-void CTitleMenu_draw(void* self, void* drawInfo) {  // noinline: retail keeps bl from CTitle_draw
-    CTitleMenu* menu = (CTitleMenu*)self;
+void CTitleMenu_draw(void* pMenu, void* drawInfo) {  // noinline: retail keeps bl from CTitle_draw
+    CTitleMenu* menu = (CTitleMenu*)pMenu;
     if (menu->mLayout != 0 && menu->field_0x24 != 0) {
         goto call;
     }
@@ -292,48 +292,48 @@ call:
 // branch is dead - MWCC CSEs the compare but keeps both branches).
 // Retail calls this via bl from the teardown path, so keep it out of line;
 // C linkage binds to the retail unmangled name.
-void CTitleMenu_release(CTitleMenu* self) {
-    if (self->mLayout == NULL) {
+void CTitleMenu_release(CTitleMenu* menu) {
+    if (menu->mLayout == NULL) {
         return;
     }
-    delete self->mLayout;
-    self->mLayout = NULL;
+    delete menu->mLayout;
+    menu->mLayout = NULL;
 }
 
 #pragma optimize_for_size on  // -O4,s forces the retail stmw r30 block frame
-__declspec(noinline) void CTitleMenu_activate(CTitleMenu* self) {
-    if (self->field_0x26 == 0) {
-        self->field_0x26 = 1;
-        CTitleMenu_bindIntro(self);
-        self->field_0x24 = 1;
-        self->field_0x25 = 0;
+__declspec(noinline) void CTitleMenu_activate(CTitleMenu* menu) {
+    if (menu->field_0x26 == 0) {
+        menu->field_0x26 = 1;
+        CTitleMenu_bindIntro(menu);
+        menu->field_0x24 = 1;
+        menu->field_0x25 = 0;
     }
 }
 #pragma optimize_for_size off
 
-void CTitleMenu_beginOutro(CTitleMenu* self) {
-    if (self->field_0x26 == 2) {
-        self->field_0x26 = 3;
-        CTitleMenu_bindAnim2(self);
-        self->field_0x25 = 0;
+void CTitleMenu_beginOutro(CTitleMenu* menu) {
+    if (menu->field_0x26 == 2) {
+        menu->field_0x26 = 3;
+        CTitleMenu_bindAnim2(menu);
+        menu->field_0x25 = 0;
     }
 }
 
 void CTitleMenu_bindAnim3(CTitleMenu*);
-__declspec(noinline) void CTitleMenu_advanceToState4(CTitleMenu* self) {
-    if (self->field_0x26 != 3)
+__declspec(noinline) void CTitleMenu_advanceToState4(CTitleMenu* menu) {
+    if (menu->field_0x26 != 3)
         return;
-    self->field_0x26 = 4;
-    CTitleMenu_bindAnim3(self);
-    self->field_0x24 = 1;
-    self->field_0x25 = 0;
+    menu->field_0x26 = 4;
+    CTitleMenu_bindAnim3(menu);
+    menu->field_0x24 = 1;
+    menu->field_0x25 = 0;
 }
 
-void CTitleMenu_beginFinal(CTitleMenu* self) {
-    if (self->field_0x26 == 5) {
-        self->field_0x26 = 6;
-        CTitleMenu_bindOutro(self);
-        self->field_0x25 = 0;
+void CTitleMenu_beginFinal(CTitleMenu* menu) {
+    if (menu->field_0x26 == 5) {
+        menu->field_0x26 = 6;
+        CTitleMenu_bindOutro(menu);
+        menu->field_0x25 = 0;
     }
 }
 
@@ -356,13 +356,13 @@ __declspec(noinline) void CTitleMenu_calcCursorPos(nw4r::math::VEC3* dest,
 // Menu state 4: park animation 3 on its final frame (frame count minus the
 // per-frame delta), advance the layout, step into state 5, and mark the
 // phase flag so the caller can proceed.
-void CTitleMenu_stepState4(CTitleMenu* self) {
-    if (self->field_0x26 == 4) {
-        self->mAnimTrans3->SetFrame((float)self->mAnimTrans3->GetFrameSize() - 1.0f);
-        self->mLayout->Animate(0);
-        self->field_0x26 = 5;
-        CTitleMenu_bindAnim4(self);
-        self->field_0x25 = 1;
+void CTitleMenu_stepState4(CTitleMenu* menu) {
+    if (menu->field_0x26 == 4) {
+        menu->mAnimTrans3->SetFrame((float)menu->mAnimTrans3->GetFrameSize() - 1.0f);
+        menu->mLayout->Animate(0);
+        menu->field_0x26 = 5;
+        CTitleMenu_bindAnim4(menu);
+        menu->field_0x25 = 1;
     }
 }
 
@@ -413,12 +413,12 @@ void CTitleMenu::onAnim5Done() {
 
 // Menu intro: unbind the last animation, bind animation 0, reset it to
 // frame 0, and advance the layout once so it is ready to play.
-void CTitleMenu_bindIntro(CTitleMenu* self) {
-    self->mLayout->UnbindAnimation(self->mAnimTrans5);
-    self->mLayout->BindAnimation(self->mAnimTrans0);
-    self->mLayout->SetAnimationEnable(self->mAnimTrans0, true);
-    self->mAnimTrans0->SetFrame(0.0f);
-    self->mLayout->Animate(0);
+void CTitleMenu_bindIntro(CTitleMenu* menu) {
+    menu->mLayout->UnbindAnimation(menu->mAnimTrans5);
+    menu->mLayout->BindAnimation(menu->mAnimTrans0);
+    menu->mLayout->SetAnimationEnable(menu->mAnimTrans0, true);
+    menu->mAnimTrans0->SetFrame(0.0f);
+    menu->mLayout->Animate(0);
 }
 
 // Menu phase 2: unbind the intro animation, bind animation 1, reset it to
@@ -433,42 +433,42 @@ void CTitleMenu::bindAnim1() {
 
 // Menu phase 3: unbind the intro animation, bind animation 2, reset it to
 // frame 0, and advance the layout.
-void CTitleMenu_bindAnim2(CTitleMenu* self) {
-    self->mLayout->UnbindAnimation(self->mAnimTrans1);
-    self->mLayout->BindAnimation(self->mAnimTrans2);
-    self->mLayout->SetAnimationEnable(self->mAnimTrans2, true);
-    self->mAnimTrans2->SetFrame(0.0f);
-    self->mLayout->Animate();
+void CTitleMenu_bindAnim2(CTitleMenu* menu) {
+    menu->mLayout->UnbindAnimation(menu->mAnimTrans1);
+    menu->mLayout->BindAnimation(menu->mAnimTrans2);
+    menu->mLayout->SetAnimationEnable(menu->mAnimTrans2, true);
+    menu->mAnimTrans2->SetFrame(0.0f);
+    menu->mLayout->Animate();
 }
 
 // Menu phase 4: unbind animation 2, bind animation 3, enable it, park it on
 // its start frame, and advance the layout once.
-void CTitleMenu_bindAnim3(CTitleMenu* self) {
-    self->mLayout->UnbindAnimation(self->mAnimTrans2);
-    self->mLayout->BindAnimation(self->mAnimTrans3);
-    self->mLayout->SetAnimationEnable(self->mAnimTrans3, true);
-    self->mAnimTrans3->SetFrame(0.0f);
-    self->mLayout->Animate();
+void CTitleMenu_bindAnim3(CTitleMenu* menu) {
+    menu->mLayout->UnbindAnimation(menu->mAnimTrans2);
+    menu->mLayout->BindAnimation(menu->mAnimTrans3);
+    menu->mLayout->SetAnimationEnable(menu->mAnimTrans3, true);
+    menu->mAnimTrans3->SetFrame(0.0f);
+    menu->mLayout->Animate();
 }
 
 // Menu phase 5: unbind animation 3, bind animation 4, enable it, park it on
 // its start frame, and advance the layout once.
-void CTitleMenu_bindAnim4(CTitleMenu* self) {
-    self->mLayout->UnbindAnimation(self->mAnimTrans3);
-    self->mLayout->BindAnimation(self->mAnimTrans4);
-    self->mLayout->SetAnimationEnable(self->mAnimTrans4, true);
-    self->mAnimTrans4->SetFrame(0.0f);
-    self->mLayout->Animate(0);
+void CTitleMenu_bindAnim4(CTitleMenu* menu) {
+    menu->mLayout->UnbindAnimation(menu->mAnimTrans3);
+    menu->mLayout->BindAnimation(menu->mAnimTrans4);
+    menu->mLayout->SetAnimationEnable(menu->mAnimTrans4, true);
+    menu->mAnimTrans4->SetFrame(0.0f);
+    menu->mLayout->Animate(0);
 }
 
 // Menu outro: unbind animation 4, bind animation 5, enable it, park it on
 // its start frame, and advance the layout once.
-void CTitleMenu_bindOutro(CTitleMenu* self) {
-    self->mLayout->UnbindAnimation(self->mAnimTrans4);
-    self->mLayout->BindAnimation(self->mAnimTrans5);
-    self->mLayout->SetAnimationEnable(self->mAnimTrans5, true);
-    self->mAnimTrans5->SetFrame(0.0f);
-    self->mLayout->Animate(0);
+void CTitleMenu_bindOutro(CTitleMenu* menu) {
+    menu->mLayout->UnbindAnimation(menu->mAnimTrans4);
+    menu->mLayout->BindAnimation(menu->mAnimTrans5);
+    menu->mLayout->SetAnimationEnable(menu->mAnimTrans5, true);
+    menu->mAnimTrans5->SetFrame(0.0f);
+    menu->mLayout->Animate(0);
 }
 
 // ---------------------------------------------------------------------------
@@ -493,32 +493,32 @@ CTitle::~CTitle() {}
 
 // Kick off the async load of the title layout arc, register the file-event
 // callback, and expose this instance to the callback via the sbss singleton.
-void CTitle_startLoad(CTitle* self) {
-    self->mFileHandle = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
-                                              "menu/jp/Title.arc", self, 0, 0);
-    CDeviceFile::setHandleFlag1(self->mFileHandle);
+void CTitle_startLoad(CTitle* title) {
+    title->mFileHandle = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
+                                              "menu/jp/Title.arc", title, 0, 0);
+    CDeviceFile::setHandleFlag1(title->mFileHandle);
     if (NandTitleFile(CTitle_fileEventCallback) == 0) {
-        self->field_0x25 = 0;
+        title->field_0x25 = 0;
     }
-    self->field_0x1C = 0;
-    sCurrentTitle = self;
+    title->field_0x1C = 0;
+    sCurrentTitle = title;
 }
 
 // Per-frame update: dispatch the title state-machine entry selected by
 // field_0x24, then update the three embedded sub-objects.
-void CTitle_update(CTitle* self) {
-    (self->*CTitle::sStateFuncs[self->field_0x24])();
-    CTitleLogo_update(&self->mLogo);
-    CTitleMenu_update(&self->mMenu);
-    self->mCur.Update();
+void CTitle_update(CTitle* title) {
+    (title->*CTitle::sStateFuncs[title->field_0x24])();
+    CTitleLogo_update(&title->mLogo);
+    CTitleMenu_update(&title->mMenu);
+    title->mCur.Update();
 }
 
 // Draw the three sub-objects (+0x2C, +0x48, +0x70) with the draw info.
 #pragma optimize_for_size on  // -O4,s forces the retail stmw r30 block frame
-void CTitle_draw(CTitle* self, void* drawInfo) {
-    CTitleLogo_draw(&self->mLogo, drawInfo);
-    CTitleMenu_draw(&self->mMenu, drawInfo);
-    self->mCur.DrawLayout((nw4r::lyt::DrawInfo*)drawInfo);
+void CTitle_draw(CTitle* title, void* drawInfo) {
+    CTitleLogo_draw(&title->mLogo, drawInfo);
+    CTitleMenu_draw(&title->mMenu, drawInfo);
+    title->mCur.DrawLayout((nw4r::lyt::DrawInfo*)drawInfo);
 }
 #pragma optimize_for_size off
 
@@ -527,86 +527,86 @@ void CTitle_draw(CTitle* self, void* drawInfo) {
 // free the scratch mem region, and clear the file-event singleton.
 // -O4,s forces the retail stmw r30/r31 block frame.
 #pragma optimize_for_size on
-void CTitle_teardown(CTitle* self) {
-    closeFileHandle(&self->mFileHandle);
-    CTitleLogo_release(&self->mLogo);
-    CTitleMenu_release(&self->mMenu);
-    self->mCur.cleanup();
-    releaseArcResourceAccessor(self->mAccessor);
-    self->mAccessor = 0;
-    self->mMemRegion.deleteRegion();
+void CTitle_teardown(CTitle* title) {
+    closeFileHandle(&title->mFileHandle);
+    CTitleLogo_release(&title->mLogo);
+    CTitleMenu_release(&title->mMenu);
+    title->mCur.cleanup();
+    releaseArcResourceAccessor(title->mAccessor);
+    title->mAccessor = 0;
+    title->mMemRegion.deleteRegion();
     sCurrentTitle = 0;
 }
 #pragma optimize_for_size off
 
-int CTitle_isLoadDone(CTitle* self) {
+int CTitle_isLoadDone(CTitle* title) {
     int r = 0;
-    if (self->field_0x1C != 0 && (s8)self->field_0x25 != -1) {
+    if (title->field_0x1C != 0 && (s8)title->field_0x25 != -1) {
         r = 1;
     }
     return r;
 }
 
-int CTitle_isAnimDone(CTitle* self) {
+int CTitle_isAnimDone(CTitle* title) {
     int r = 0;
-    if (self->mLogo.field_0x19 != 0 && self->mMenu.field_0x25 != 0) {
+    if (title->mLogo.field_0x19 != 0 && title->mMenu.field_0x25 != 0) {
         r = 1;
     }
     return r;
 }
 
-void CTitle_showMenu(CTitle* self) {
-    if (self->field_0x24 != 0) return;
-    self->field_0x24 = 1;
-    CTitleMenu_activate(&self->mMenu);
+void CTitle_showMenu(CTitle* title) {
+    if (title->field_0x24 != 0) return;
+    title->field_0x24 = 1;
+    CTitleMenu_activate(&title->mMenu);
 }
 
 // State-5 gate: advance +0x24 to 6, then run the +0x2C/+0x48 sub-objects
 // and the +0x70 layout with a zero flag.
 void CTitleLogo_beginOutro(CTitleLogo*);
 void CTitleMenu_beginFinal(CTitleMenu*);
-void CTitle_beginLogoOutro(CTitle* self) {
-    if (self->field_0x24 == 5) {
-        self->field_0x24 = 6;
-        CTitleLogo_beginOutro(&self->mLogo);
-        CTitleMenu_beginFinal(&self->mMenu);
-        self->mCur.SetVisible(0);
+void CTitle_beginLogoOutro(CTitle* title) {
+    if (title->field_0x24 == 5) {
+        title->field_0x24 = 6;
+        CTitleLogo_beginOutro(&title->mLogo);
+        CTitleMenu_beginFinal(&title->mMenu);
+        title->mCur.SetVisible(0);
     }
 }
 
-void CTitle_beginMenuOutro(CTitle* self) {
-    if (self->field_0x24 != 2) return;
-    self->field_0x24 = 3;
-    CTitleMenu_beginOutro(&self->mMenu);
+void CTitle_beginMenuOutro(CTitle* title) {
+    if (title->field_0x24 != 2) return;
+    title->field_0x24 = 3;
+    CTitleMenu_beginOutro(&title->mMenu);
 }
 
 // Selection cursor up: while in the selection phase, step the menu index back
 // (wrapping from -1 to 2), reposition the cursor over the new entry, and cue
 // the menu SFX.
-void CTitle_moveCursorUp(CTitle* self) {
-    if (self->field_0x24 == 5) {
-        self->field_0x25 = self->field_0x25 - 1;
-        if (self->field_0x25 < 0) {
-            self->field_0x25 = 2;
+void CTitle_moveCursorUp(CTitle* title) {
+    if (title->field_0x24 == 5) {
+        title->field_0x25 = title->field_0x25 - 1;
+        if (title->field_0x25 < 0) {
+            title->field_0x25 = 2;
         }
         nw4r::math::VEC3 pos;
-        CTitleMenu_calcCursorPos(&pos, &self->mMenu, self->field_0x25);
-        self->mCur.setRootPaneTranslate(&pos);
+        CTitleMenu_calcCursorPos(&pos, &title->mMenu, title->field_0x25);
+        title->mCur.setRootPaneTranslate(&pos);
         playUISound(1);
     }
 }
 
 // Selection cursor down: step the menu index forward (wrapping 3 -> 0),
 // reposition the cursor over the new entry, and cue the menu SFX.
-void CTitle_moveCursorDown(CTitle* self) {
-    if (self->field_0x24 == 5) {
-        self->field_0x25 = self->field_0x25 + 1;
-        if (self->field_0x25 >= 3) {
-            self->field_0x25 = 0;
+void CTitle_moveCursorDown(CTitle* title) {
+    if (title->field_0x24 == 5) {
+        title->field_0x25 = title->field_0x25 + 1;
+        if (title->field_0x25 >= 3) {
+            title->field_0x25 = 0;
         }
         nw4r::math::VEC3 pos;
-        CTitleMenu_calcCursorPos(&pos, &self->mMenu, self->field_0x25);
-        self->mCur.setRootPaneTranslate(&pos);
+        CTitleMenu_calcCursorPos(&pos, &title->mMenu, title->field_0x25);
+        title->mCur.setRootPaneTranslate(&pos);
         playUISound(1);
     }
 }
@@ -614,13 +614,13 @@ void CTitle_moveCursorDown(CTitle* self) {
 // Selection confirm (phase 5): dispatch the selection virtual on the +0x20
 // controller, cue the confirm/cancel SFX by the current index, and return
 // whether the selection index is unset (0).
-int CTitle_confirmSelection(CTitle* self) {
-    if (self->field_0x24 != 5) {
+int CTitle_confirmSelection(CTitle* title) {
+    if (title->field_0x24 != 5) {
         return 0;
     }
-    self->field_0x20->vf01(self->field_0x25);
+    title->field_0x20->vf01(title->field_0x25);
     int result = 0;
-    if (self->field_0x25 == 1 && (gmPauseFlags & 0x40000000) != 0) {
+    if (title->field_0x25 == 1 && (gmPauseFlags & 0x40000000) != 0) {
         result = 1;
     }
     if (result != 0) {
@@ -628,13 +628,13 @@ int CTitle_confirmSelection(CTitle* self) {
     } else {
         playUISound(4);
     }
-    return self->field_0x25 == 0;
+    return title->field_0x25 == 0;
 }
 
 // us-802ba270 - init the embedded +0x2C and +0x48 sub-objects.
-void CTitle_stepLogoMenu(CTitle* self) {
-    CTitleLogo_stepState1(&self->mLogo);
-    CTitleMenu_stepState4(&self->mMenu);
+void CTitle_stepLogoMenu(CTitle* title) {
+    CTitleLogo_stepState1(&title->mLogo);
+    CTitleMenu_stepState4(&title->mMenu);
 }
 
 void CTitle::nopA() {}

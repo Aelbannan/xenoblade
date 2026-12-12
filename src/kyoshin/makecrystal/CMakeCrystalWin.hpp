@@ -28,23 +28,23 @@ extern "C" {
 
 
 
-CMCCrystalBox* __ct__13CMCCrystalBoxFUc(CMCCrystalBox* self, u8 parentType);
+CMCCrystalBox* __ct__13CMCCrystalBoxFUc(CMCCrystalBox* box, u8 parentType);
 // The embedded objects' dtors are the real C++ declarations in their headers;
 // only these ctors still need the flat retail names (placement new adds a
 // null guard, and the model display class is abstract).
-void __ct__21CModelDispMakeCrystalFP4CScn(CModelDispMakeCrystal* self, CScn* scene);
+void __ct__21CModelDispMakeCrystalFP4CScn(CModelDispMakeCrystal* disp, CScn* scene);
 }
-void MakeCrystal_UnlinkFileSlot(CModelDispMakeCrystal* self, u8 a, u8 b);
+void MakeCrystal_UnlinkFileSlot(CModelDispMakeCrystal* disp, u8 a, u8 b);
 void unregisterEffectScene(CScn* scene);
 
 // C-linkage imports. The retail DOL symbols are unmangled (per the retail
 // relocs), so C++-linkage declarations would re-mangle the reloc names.
-void MakeCrystal_StartCharge(CModelDispMakeCrystal* self);
+void MakeCrystal_StartCharge(CModelDispMakeCrystal* disp);
 
 // State-copy helpers defined in CMenuMakeCrystal.cpp. Retail uses the plain
 // C names at both call sites (config/us/symbols.txt).
 extern "C" void MakeCrystalCopyDispArea(u8* dst, const u8* src);
-extern "C" void MakeCrystalCopyBox(CMCCrystalBox* self, const CMCCrystalBox* src);
+extern "C" void MakeCrystalCopyBox(CMCCrystalBox* dst, const CMCCrystalBox* src);
 
 // DrawInfo setup helper (retail mangled name SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo).
 
@@ -52,17 +52,17 @@ extern "C" void MakeCrystalCopyBox(CMCCrystalBox* self, const CMCCrystalBox* src
 extern u32 gmPauseFlags;      // render-gate mode bitfield (.sbss; bit 21 = busy)
 
 // Free functions defined in this TU (real C++ linkage, retail-mangled names).
-u32 mkCrystalGetFlag4361(void* self);
-u32 mkCrystalGetWord10(void* self);
-void mkCrystalDismissToState1(CMakeCrystalWin* self);
-void mkCrystalToState2Idle(CMakeCrystalWin* self);
-void mkCrystalToState3Box(CMakeCrystalWin* self);
-void mkCrystalSetFlag4361(CMakeCrystalWin* self);
-void mkCrystalToState5Banner(CMakeCrystalWin* self);
-void mkCrystalToState6Box(CMakeCrystalWin* self);
-void mkCrystalToState2Banner(CMakeCrystalWin* self);
-void mkCrystalToState8Box(CMakeCrystalWin* self);
-void mkCrystalToState9Ready(CMakeCrystalWin* self);
-void mkCrystalToStateAReady(CMakeCrystalWin* self);
-void mkCrystalToStateBCharge(CMakeCrystalWin* self);
-void mkCrystalRebuildOnChargeC(CMakeCrystalWin* self);
+u32 mkCrystalGetFlag4361(void* win);
+u32 mkCrystalGetWord10(void* win);
+void mkCrystalDismissToState1(CMakeCrystalWin* win);
+void mkCrystalToState2Idle(CMakeCrystalWin* win);
+void mkCrystalToState3Box(CMakeCrystalWin* win);
+void mkCrystalSetFlag4361(CMakeCrystalWin* win);
+void mkCrystalToState5Banner(CMakeCrystalWin* win);
+void mkCrystalToState6Box(CMakeCrystalWin* win);
+void mkCrystalToState2Banner(CMakeCrystalWin* win);
+void mkCrystalToState8Box(CMakeCrystalWin* win);
+void mkCrystalToState9Ready(CMakeCrystalWin* win);
+void mkCrystalToStateAReady(CMakeCrystalWin* win);
+void mkCrystalToStateBCharge(CMakeCrystalWin* win);
+void mkCrystalRebuildOnChargeC(CMakeCrystalWin* win);

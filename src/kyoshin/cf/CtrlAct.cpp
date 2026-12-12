@@ -1595,52 +1595,52 @@ void rotateActPose(cf::CtrlAct* self) {
 // slots and store the facing angle. Falling out of the timer or failing the
 // vf24 probe resets the 0x30 state block.
 
-void ctrlActState4Handler(cf::CtrlAct* self) {
+void ctrlActState4Handler(cf::CtrlAct* act) {
     ml::CVec3 vec1c;
     ml::CVec3 vec10;
     f32 x8;
-    cf::CfObjectActor* player = ((cf::CfObjectActor*)self->mPlayer);
+    cf::CfObjectActor* player = ((cf::CfObjectActor*)act->mPlayer);
     {
         u32 local = *(u32*)((cf::CObjectState*)player->CActorState::unk4)->getStateData();
         if (testActorStatus(player, &local, 0x807) == 0) {
-            memset(&self->mPos30, 0, 0x2c);
-            requestItemLoad(reinterpret_cast<CfMapItemLoader*>(self->mPlayer), 0x40);
+            memset(&act->mPos30, 0, 0x2c);
+            requestItemLoad(reinterpret_cast<CfMapItemLoader*>(act->mPlayer), 0x40);
             return;
         }
     }
-    void* t = MapFx_ResolveOwner(findObjectById(((cf::CfObjectActor*)self->mPlayer)->CObjectParam_getSelfObjectId()));
-    void* other;
+    cf::CfObjectActor* t = (cf::CfObjectActor*)MapFx_ResolveOwner(findObjectById(((cf::CfObjectActor*)act->mPlayer)->CObjectParam_getSelfObjectId()));
+    cf::CfObjectActor* other;
     if (t != 0) {
         other = t;
     } else {
         other = 0;
     }
     if (other == 0) {
-        memset(&self->mPos30, 0, 0x2c);
-        requestItemLoad(reinterpret_cast<CfMapItemLoader*>(self->mPlayer), 0x40);
+        memset(&act->mPos30, 0, 0x2c);
+        requestItemLoad(reinterpret_cast<CfMapItemLoader*>(act->mPlayer), 0x40);
         return;
     }
     f32 dt = Scn_GetFrameDelta(gmScene);
-    self->mField54 -= 0.033333335f * dt;
-    if (self->mField54 > 0.0f) {
+    act->mField54 -= 0.033333335f * dt;
+    if (act->mField54 > 0.0f) {
         CVoicePos* p2 =
-            (CVoicePos*)((cf::CfObjectActor*)other)->CfObject_getPosVector();
-        if (self->aimAtTarget(&vec1c, p2) != 0) {
+            (CVoicePos*)other->CfObject_getPosVector();
+        if (act->aimAtTarget(&vec1c, p2) != 0) {
             u8 x8;
-            self->computeAimVec(&vec10, &x8, &vec1c, 1, 0);
+            act->computeAimVec(&vec10, &x8, &vec1c, 1, 0);
             f32 az = vec10.z;
             f32 ax = vec10.x;
             f32 ang = nw4r::math::Atan2FIdx(ax, az);
             f32 v = 0.024543693f * ang;
-            self->mField14 = 0.5f;
-            self->mFieldC = v;
-            self->mField10 = v;
+            act->mField14 = 0.5f;
+            act->mFieldC = v;
+            act->mField10 = v;
             return;
         }
     }
-    self->mField14 = 0.0f;
-    memset(&self->mPos30, 0, 0x2c);
-    requestItemLoad(reinterpret_cast<CfMapItemLoader*>(self->mPlayer), 0x40);
+    act->mField14 = 0.0f;
+    memset(&act->mPos30, 0, 0x2c);
+    requestItemLoad(reinterpret_cast<CfMapItemLoader*>(act->mPlayer), 0x40);
 }
 
 
@@ -1656,67 +1656,67 @@ int cf::CtrlAct::computeAimVec(ml::CVec3* out, u8* outFlag, const ml::CVec3* src
 // the heading delta against the source-facing reference offset by the two
 // wobble bands (D88 then D8C) - being inside either band ends the action,
 // otherwise the shared facing helper re-aims.
-void testAimWobble(cf::CtrlAct* self) {
+void testAimWobble(cf::CtrlAct* act) {
     {
-        cf::CfObjectActor* player = ((cf::CfObjectActor*)self->mPlayer);
+        cf::CfObjectActor* player = ((cf::CfObjectActor*)act->mPlayer);
         u32 local = *(u32*)((cf::CObjectState*)player->CActorState::unk4)->getStateData();
         if (testActorStatus(player, &local, 0x807) == 0) {
-            memset(&self->mPos30, 0, 0x2c);
-            requestItemLoad(reinterpret_cast<CfMapItemLoader*>(self->mPlayer), 0x40);
+            memset(&act->mPos30, 0, 0x2c);
+            requestItemLoad(reinterpret_cast<CfMapItemLoader*>(act->mPlayer), 0x40);
             return;
         }
     }
-    void* t = MapFx_ResolveOwner(
-        findObjectById(((cf::CfObjectActor*)self->mPlayer)->CObjectParam_getSelfObjectId()));
+    CtrlActSrc* t = (CtrlActSrc*)MapFx_ResolveOwner(
+        findObjectById(((cf::CfObjectActor*)act->mPlayer)->CObjectParam_getSelfObjectId()));
     CtrlActSrc* src;
     if (t != 0) {
-        src = (CtrlActSrc*)t;
+        src = t;
     } else {
         src = 0;
     }
     if (src == 0) {
-        memset(&self->mPos30, 0, 0x2c);
-        requestItemLoad(reinterpret_cast<CfMapItemLoader*>(self->mPlayer), 0x40);
+        memset(&act->mPos30, 0, 0x2c);
+        requestItemLoad(reinterpret_cast<CfMapItemLoader*>(act->mPlayer), 0x40);
         return;
     }
-    switch (self->mFlags58.mPhase) {
+    switch (act->mFlags58.mPhase) {
     case 0:
         // Fixed-duration setup: snapshot the source position/facing, set the
         // timer from the constants, pick the facing direction, then fall into
         // the phase-1 decay.
         {
-            u32 flags = self->mPlayer->mField3F00;
+            u32 flags = act->mPlayer->mField3F00;
             if (((u32)__cntlzw((u32)__cntlzw(flags & 2) >> 5) >> 5) != 0) {
-                self->mField14 = 0.5f;
+                act->mField14 = 0.5f;
             } else {
-                self->mField14 = 1.0f;
+                act->mField14 = 1.0f;
             }
             f32 f31;
             f32 f30;
             f30 = 0.0f;
             f31 = 10.0f;
             ml::CVec3* pos = ((cf::CfObjectActor*)src)->CfObject_getPosVector();
-            self->mPos30 = *(ml::CVec3*)pos;
-            self->mField48 = ((cf::CfObjectActor*)src)->CfObject_getMoveHeadAngle();
-            self->mField54 = f31;
-            self->mField50 = f30;
-            ml::CVec3* ppos = ((cf::CfObjectActor*)self->mPlayer)->CfObject_getPosVector();
+            act->mPos30 = *(ml::CVec3*)pos;
+            act->mField48 = ((cf::CfObjectActor*)src)->CfObject_getMoveHeadAngle();
+            act->mField54 = f31;
+            act->mField50 = f30;
+            ml::CVec3* ppos = ((cf::CfObjectActor*)act->mPlayer)->CfObject_getPosVector();
             nw4r::math::VEC3 diff =
-                *(nw4r::math::VEC3*)ppos - *(nw4r::math::VEC3*)self->mPos30;
+                *(nw4r::math::VEC3*)ppos - *(nw4r::math::VEC3*)act->mPos30;
             ml::CVec3 d(diff.x, diff.y, diff.z);
             f32 ang = nw4r::math::Atan2FIdx(d.x, d.z);
-            self->mField4C = 0.024543693f * ang;
-            snapFacingAng(self);
-            self->mFlags58.mPhase = self->mFlags58.mPhase + 1;
+            act->mField4C = 0.024543693f * ang;
+            snapFacingAng(act);
+            act->mFlags58.mPhase = act->mFlags58.mPhase + 1;
             // fallthrough
         }
     case 1: {
         f32 dt = Scn_GetFrameDelta(gmScene);
-        self->mField54 -= 0.033333335f * dt;
-        if (self->mField54 <= 0.0f) {
-            self->mField14 = 0.0f;
-            memset(&self->mPos30, 0, 0x2c);
-            requestItemLoad(reinterpret_cast<CfMapItemLoader*>(self->mPlayer), 0x40);
+        act->mField54 -= 0.033333335f * dt;
+        if (act->mField54 <= 0.0f) {
+            act->mField14 = 0.0f;
+            memset(&act->mPos30, 0, 0x2c);
+            requestItemLoad(reinterpret_cast<CfMapItemLoader*>(act->mPlayer), 0x40);
             break;
         }
         // First heading band: wrap the source-facing reference (base facing +
@@ -1724,14 +1724,14 @@ void testAimWobble(cf::CtrlAct* self) {
         // delta is inside the [-f31, f31] band - if so the action ends.
         f32 f31 = 20.0f * ml::deg2rad;
         f32 f30 = 90.0f * ml::deg2rad;
-        ml::CVec3* ppos = ((cf::CfObjectActor*)self->mPlayer)->CfObject_getPosVector();
+        ml::CVec3* ppos = ((cf::CfObjectActor*)act->mPlayer)->CfObject_getPosVector();
         nw4r::math::VEC3 diff =
-            *(nw4r::math::VEC3*)ppos - *(nw4r::math::VEC3*)self->mPos30;
+            *(nw4r::math::VEC3*)ppos - *(nw4r::math::VEC3*)act->mPos30;
         ml::CVec3 d(diff.x, diff.y, diff.z);
         f32 ang = nw4r::math::Atan2FIdx(d.x, d.z);
         f32 f2;
         f32 f3 = 0.024543693f * ang;
-        f2 = self->mField48 + f30;
+        f2 = act->mField48 + f30;
         while (ml::pi <= f2) f2 -= ml::tau;
         while (f2 < -ml::pi) f2 += ml::tau;
         f2 = f3 - f2;
@@ -1745,9 +1745,9 @@ void testAimWobble(cf::CtrlAct* self) {
             inRange = 0;
         }
         if (inRange != 0) {
-            self->mField14 = 0.0f;
-            memset(&self->mPos30, 0, 0x2c);
-            requestItemLoad(reinterpret_cast<CfMapItemLoader*>(self->mPlayer), 0x40);
+            act->mField14 = 0.0f;
+            memset(&act->mPos30, 0, 0x2c);
+            requestItemLoad(reinterpret_cast<CfMapItemLoader*>(act->mPlayer), 0x40);
             break;
         }
         // Second heading band: same test with the wider D8C wobble. Fresh
@@ -1755,14 +1755,14 @@ void testAimWobble(cf::CtrlAct* self) {
         {
             f32 f31b = 20.0f * ml::deg2rad;
             f32 f30b = -90.0f * ml::deg2rad;
-            ml::CVec3* ppos2 = ((cf::CfObjectActor*)self->mPlayer)->CfObject_getPosVector();
+            ml::CVec3* ppos2 = ((cf::CfObjectActor*)act->mPlayer)->CfObject_getPosVector();
             nw4r::math::VEC3 diff2 =
-                *(nw4r::math::VEC3*)ppos2 - *(nw4r::math::VEC3*)self->mPos30;
+                *(nw4r::math::VEC3*)ppos2 - *(nw4r::math::VEC3*)act->mPos30;
             ml::CVec3 d2(diff2.x, diff2.y, diff2.z);
             f32 ang2 = nw4r::math::Atan2FIdx(d2.x, d2.z);
             f32 f2b;
             f32 f3b = 0.024543693f * ang2;
-            f2b = self->mField48 + f30b;
+            f2b = act->mField48 + f30b;
             while (ml::pi <= f2b) f2b -= ml::tau;
             while (f2b < -ml::pi) f2b += ml::tau;
             f2b = f3b - f2b;
@@ -1776,13 +1776,13 @@ void testAimWobble(cf::CtrlAct* self) {
                 inRange2 = 0;
             }
             if (inRange2 != 0) {
-                self->mField14 = 0.0f;
-                memset(&self->mPos30, 0, 0x2c);
-                requestItemLoad(reinterpret_cast<CfMapItemLoader*>(self->mPlayer), 0x40);
+                act->mField14 = 0.0f;
+                memset(&act->mPos30, 0, 0x2c);
+                requestItemLoad(reinterpret_cast<CfMapItemLoader*>(act->mPlayer), 0x40);
                 break;
             }
         }
-        testFacingGap(self, src);
+        testFacingGap(act, src);
         break;
     }
     default:
@@ -1790,81 +1790,81 @@ void testAimWobble(cf::CtrlAct* self) {
     }
 }
 
-void stepActMotion(cf::CtrlAct* self) {
+void stepActMotion(cf::CtrlAct* act) {
     {
-        cf::CfObjectActor* player = ((cf::CfObjectActor*)self->mPlayer);
+        cf::CfObjectActor* player = ((cf::CfObjectActor*)act->mPlayer);
         u32 local = *(u32*)((cf::CObjectState*)player->CActorState::unk4)->getStateData();
         if (testActorStatus(player, &local, 0x807) == 0) {
-            memset(&self->mPos30, 0, 0x2c);
-            requestItemLoad(reinterpret_cast<CfMapItemLoader*>(self->mPlayer), 0x40);
+            memset(&act->mPos30, 0, 0x2c);
+            requestItemLoad(reinterpret_cast<CfMapItemLoader*>(act->mPlayer), 0x40);
             return;
         }
     }
-    void* t = MapFx_ResolveOwner(
-        findObjectById(((cf::CfObjectActor*)self->mPlayer)->CObjectParam_getSelfObjectId()));
+    CtrlActSrc* t = (CtrlActSrc*)MapFx_ResolveOwner(
+        findObjectById(((cf::CfObjectActor*)act->mPlayer)->CObjectParam_getSelfObjectId()));
     CtrlActSrc* src;
     if (t != 0) {
-        src = (CtrlActSrc*)t;
+        src = t;
     } else {
         src = 0;
     }
     if (src == 0) {
-        memset(&self->mPos30, 0, 0x2c);
-        requestItemLoad(reinterpret_cast<CfMapItemLoader*>(self->mPlayer), 0x40);
+        memset(&act->mPos30, 0, 0x2c);
+        requestItemLoad(reinterpret_cast<CfMapItemLoader*>(act->mPlayer), 0x40);
         return;
     }
-    switch (self->mFlags58.mPhase) {
+    switch (act->mFlags58.mPhase) {
     case 0:
         // Fixed-duration setup: snapshot the source position/facing, set the
         // timer from the constants, pick the facing direction, then fall into
         // the phase-1 decay.
         {
-            u32 flags = self->mPlayer->mField3F00;
+            u32 flags = act->mPlayer->mField3F00;
             if (((u32)__cntlzw((u32)__cntlzw(flags & 2) >> 5) >> 5) != 0) {
-                self->mField14 = 0.5f;
+                act->mField14 = 0.5f;
             } else {
-                self->mField14 = 1.0f;
+                act->mField14 = 1.0f;
             }
             f32 f31;
             f32 f30;
             f30 = 0.0f;
             f31 = 10.0f;
             ml::CVec3* pos = ((cf::CfObjectActor*)src)->CfObject_getPosVector();
-            self->mPos30 = *(ml::CVec3*)pos;
-            self->mField48 = ((cf::CfObjectActor*)src)->CfObject_getMoveHeadAngle();
-            self->mField54 = f31;
-            self->mField50 = f30;
-            ml::CVec3* ppos = ((cf::CfObjectActor*)self->mPlayer)->CfObject_getPosVector();
+            act->mPos30 = *(ml::CVec3*)pos;
+            act->mField48 = ((cf::CfObjectActor*)src)->CfObject_getMoveHeadAngle();
+            act->mField54 = f31;
+            act->mField50 = f30;
+            ml::CVec3* ppos = ((cf::CfObjectActor*)act->mPlayer)->CfObject_getPosVector();
             nw4r::math::VEC3 diff =
-                *(nw4r::math::VEC3*)ppos - *(nw4r::math::VEC3*)self->mPos30;
+                *(nw4r::math::VEC3*)ppos - *(nw4r::math::VEC3*)act->mPos30;
             ml::CVec3 d(diff.x, diff.y, diff.z);
             f32 ang = nw4r::math::Atan2FIdx(d.x, d.z);
-            self->mField4C = 0.024543693f * ang;
-            snapFacingAng(self);
-            self->mFlags58.mPhase = self->mFlags58.mPhase + 1;
+            act->mField4C = 0.024543693f * ang;
+            snapFacingAng(act);
+            act->mFlags58.mPhase = act->mFlags58.mPhase + 1;
             // fallthrough
         }
     case 1: {
         f32 dt = Scn_GetFrameDelta(gmScene);
-        self->mField54 -= 0.033333335f * dt;
-        if (self->mField54 <= 0.0f) {
-            self->mField14 = 0.0f;
-            memset(&self->mPos30, 0, 0x2c);
-            requestItemLoad(reinterpret_cast<CfMapItemLoader*>(self->mPlayer), 0x40);
+        act->mField54 -= 0.033333335f * dt;
+        if (act->mField54 <= 0.0f) {
+            act->mField14 = 0.0f;
+            memset(&act->mPos30, 0, 0x2c);
+            requestItemLoad(reinterpret_cast<CfMapItemLoader*>(act->mPlayer), 0x40);
             break;
         }
         f32 f31 = 30.0f * ml::deg2rad;
         f32 f30 = 180.0f * ml::deg2rad;
-        ml::CVec3* ppos = ((cf::CfObjectActor*)self->mPlayer)->CfObject_getPosVector();
+        ml::CVec3* ppos = ((cf::CfObjectActor*)act->mPlayer)->CfObject_getPosVector();
         nw4r::math::VEC3 diff =
-            *(nw4r::math::VEC3*)ppos - *(nw4r::math::VEC3*)self->mPos30;
+            *(nw4r::math::VEC3*)ppos - *(nw4r::math::VEC3*)act->mPos30;
         ml::CVec3 d(diff.x, diff.y, diff.z);
         f32 ang = nw4r::math::Atan2FIdx(d.x, d.z);
         f32 f2;
         f32 f3 = 0.024543693f * ang;
         // Wrap the facing reference
         // into (-pi, pi], then check the delta is within the wobble band.
-        f2 = self->mField48 + f30;
+        f2 = act->mField48 + f30;
         while (ml::pi <= f2) f2 -= ml::tau;
         while (f2 < -ml::pi) f2 += ml::tau;
         f2 = f3 - f2;
@@ -1878,11 +1878,11 @@ void stepActMotion(cf::CtrlAct* self) {
             inRange = 0;
         }
         if (inRange != 0) {
-            self->mField14 = 0.0f;
-            memset(&self->mPos30, 0, 0x2c);
-            requestItemLoad(reinterpret_cast<CfMapItemLoader*>(self->mPlayer), 0x40);
+            act->mField14 = 0.0f;
+            memset(&act->mPos30, 0, 0x2c);
+            requestItemLoad(reinterpret_cast<CfMapItemLoader*>(act->mPlayer), 0x40);
         } else {
-            testFacingGap(self, src);
+            testFacingGap(act, src);
         }
         break;
     }
@@ -1982,42 +1982,42 @@ void loadActionSrc(cf::CtrlAct* self) {
 // re-aim at the current facing target while the timer is live (vf25 probe),
 // with the aim/fx state value written from either the success or failure
 // path.
-void ctrlActHandleCase4Move(cf::CtrlAct* self) {
-    cf::CfObjectActor* player = ((cf::CfObjectActor*)self->mPlayer);
+void ctrlActHandleCase4Move(cf::CtrlAct* act) {
+    cf::CfObjectActor* player = ((cf::CfObjectActor*)act->mPlayer);
     u32 id = *(u32*)((cf::CObjectState*)player->CActorState::unk4)->getStateData();
     u32 local = id;
     if (testActorStatus(player, &local, 0x807) == 0) {
-        memset(&self->mPos30, 0, 0x2c);
-        requestItemLoad(reinterpret_cast<CfMapItemLoader*>(self->mPlayer), 0x40);
+        memset(&act->mPos30, 0, 0x2c);
+        requestItemLoad(reinterpret_cast<CfMapItemLoader*>(act->mPlayer), 0x40);
     } else {
-        f32 next = self->mField54 - 0.033333335f * Scn_GetFrameDelta(gmScene);
-        self->mField54 = next;
+        f32 next = act->mField54 - 0.033333335f * Scn_GetFrameDelta(gmScene);
+        act->mField54 = next;
         if (next > 0.0f) {
             ml::CVec3 vec;
-            if (self->faceTargetVec(&vec) != 0) {
+            if (act->faceTargetVec(&vec) != 0) {
                 f32 az = vec.z;
                 f32 ax = vec.x;
                 f32 ang = nw4r::math::Atan2FIdx(ax, az);
                 f32 v = 0.024543693f * ang;
-                self->mField14 = 0.5f;
-                self->mFieldC = v;
-                self->mField10 = v;
+                act->mField14 = 0.5f;
+                act->mFieldC = v;
+                act->mField10 = v;
             } else {
-                self->mField14 = 0.0f;
+                act->mField14 = 0.0f;
             }
         } else {
-            memset(&self->mPos30, 0, 0x2c);
-            requestItemLoad(reinterpret_cast<CfMapItemLoader*>(self->mPlayer), 0x40);
-            self->mField14 = 0.0f;
+            memset(&act->mPos30, 0, 0x2c);
+            requestItemLoad(reinterpret_cast<CfMapItemLoader*>(act->mPlayer), 0x40);
+            act->mField14 = 0.0f;
         }
     }
 }
 
 int cf::CtrlAct::faceTargetVec(ml::CVec3* out) { return 0; }
 
-void ctrlActClearState30(void* self) {
-    memset(&((cf::CtrlAct*)self)->mPos30, 0, 0x2C);
-    requestItemLoad(reinterpret_cast<CfMapItemLoader*>(((cf::CtrlAct*)self)->mPlayer), 0x40);
+void ctrlActClearState30(void* act) {
+    memset(&((cf::CtrlAct*)act)->mPos30, 0, 0x2C);
+    requestItemLoad(reinterpret_cast<CfMapItemLoader*>(((cf::CtrlAct*)act)->mPlayer), 0x40);
 }
 
 u32 cf::CtrlAct::vfunc14() {
@@ -2030,44 +2030,44 @@ u32 cf::CtrlAct::vfunc14() {
 // (y offset by a constant), then apply the kind-specific parameter:
 // kind 3 stores the raw parameter, kinds 4/0xA set the timer constant, and
 // kind 2 maps the parameter through the 0x28..0x2C ladder.
-void ctrlActSetupActionKind(cf::CtrlAct* self, u32 kindParam, int param2) {
-    memset(&self->mPos30, 0, 0x2c);
-    self->mFlags58.mKind = kindParam;
-    self->mFlags58.mBit15 = 1;
-    self->mField3C = ((cf::CfObjectActor*)self->mPlayer)->CfObject_getPosVector()->x;
-    self->mField40 = ((cf::CfObjectActor*)self->mPlayer)->CfObject_getPosVector()->y - 999.0f;
-    self->mField44 = ((cf::CfObjectActor*)self->mPlayer)->CfObject_getPosVector()->z;
+void ctrlActSetupActionKind(cf::CtrlAct* act, u32 kindParam, int param2) {
+    memset(&act->mPos30, 0, 0x2c);
+    act->mFlags58.mKind = kindParam;
+    act->mFlags58.mBit15 = 1;
+    act->mField3C = ((cf::CfObjectActor*)act->mPlayer)->CfObject_getPosVector()->x;
+    act->mField40 = ((cf::CfObjectActor*)act->mPlayer)->CfObject_getPosVector()->y - 999.0f;
+    act->mField44 = ((cf::CfObjectActor*)act->mPlayer)->CfObject_getPosVector()->z;
     // Kind dispatch: retail lowers this as two equality-cascade switches
     // over cached register subjects (kind, then param2).
     // Retail lowers both ladders as switch-style compare cascades with the
     // case bodies grouped after the full test sequence.
-    switch (self->mFlags58.mKind) {
+    switch (act->mFlags58.mKind) {
     case 3:
-        self->mFlags58.mParam = param2;
+        act->mFlags58.mParam = param2;
         break;
     case 4:
     case 0xa:
-        self->mField54 = 2.0f;
+        act->mField54 = 2.0f;
         break;
     case 2:
         switch (param2) {
         case 0x28:
-            self->mFlags58.mParam = 5;
+            act->mFlags58.mParam = 5;
             break;
         case 0x29:
-            self->mFlags58.mParam = 0xa;
+            act->mFlags58.mParam = 0xa;
             break;
         case 0x2a:
-            self->mFlags58.mParam = 0xf;
+            act->mFlags58.mParam = 0xf;
             break;
         case 0x2b:
-            self->mFlags58.mParam = 0x14;
+            act->mFlags58.mParam = 0x14;
             break;
         case 0x2c:
-            self->mFlags58.mParam = 0x19;
+            act->mFlags58.mParam = 0x19;
             break;
         default:
-            self->mFlags58.mParam = 5;
+            act->mFlags58.mParam = 5;
             break;
         }
         break;
@@ -2076,7 +2076,7 @@ void ctrlActSetupActionKind(cf::CtrlAct* self, u32 kindParam, int param2) {
     }
 }
 
-void ctrlActUpdateData70(void* obj) {
+void ctrlActUpdateData70(void* act) {
     struct __attribute__((packed)) Data70 {
         float f70;
         unsigned short u74;
@@ -2086,7 +2086,7 @@ void ctrlActUpdateData70(void* obj) {
         unsigned char u7a;
         unsigned char u7b;
     };
-    Data70* data = (Data70*)&((cf::CtrlAct*)obj)->mField70;
+    Data70* data = (Data70*)&((cf::CtrlAct*)act)->mField70;
     unsigned short temp = data->u74;
     f32 v = 1.0f;  // 1.0f (SDA2 float pool)
     data->u78 = 0;

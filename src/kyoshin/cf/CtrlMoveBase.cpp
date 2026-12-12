@@ -22,8 +22,8 @@ using cf::CtrlMoveBase;
 // Position source: data->mPosObj is a CfObject (vtable slot 0xAC is
 // CfObject_getPosVector). Real owning class is CfObject, not a TU-local
 // pad with _vNNN dummies. Call the real virtual directly.
-static inline ml::CVec3* getPos(CtrlMoveBase* self) {
-    cf::CCtrlMoveData* data = self->mpDataPtr;
+static inline ml::CVec3* getPos(CtrlMoveBase* move) {
+    cf::CCtrlMoveData* data = move->mpDataPtr;
     return data->mPosObj->CfObject_getPosVector();
 }
 
@@ -48,12 +48,12 @@ static inline void normalizeOrZero(ml::CVec3* v) {
 // Move the horizontal velocity toward a target direction with the +0x3C
 // lerp factor, then export it back to the direction vector (moveBaseLerp
 // shape: y is left untouched).
-static inline void lerpVel(CtrlMoveBase* self, ml::CVec3* dir) {
-    self->mVelocity.x = self->mFloatParam2 * (dir->x - self->mVelocity.x) + self->mVelocity.x;
-    self->mVelocity.z = self->mFloatParam2 * (dir->z - self->mVelocity.z) + self->mVelocity.z;
-    dir->x = self->mVelocity.x;
-    dir->y = self->mVelocity.y;
-    dir->z = self->mVelocity.z;
+static inline void lerpVel(CtrlMoveBase* move, ml::CVec3* dir) {
+    move->mVelocity.x = move->mFloatParam2 * (dir->x - move->mVelocity.x) + move->mVelocity.x;
+    move->mVelocity.z = move->mFloatParam2 * (dir->z - move->mVelocity.z) + move->mVelocity.z;
+    dir->x = move->mVelocity.x;
+    dir->y = move->mVelocity.y;
+    dir->z = move->mVelocity.z;
 }
 
 // Constructor (the compiler stores the vptr at +0x48).
@@ -324,19 +324,19 @@ fail:
 // ============================================================================
 // aimMoveTarget - horizontal direction toward a source point (0x210)
 // ============================================================================
-extern "C" void aimMoveTarget(CtrlMoveBase* self, ml::CVec3* dst, const ml::CVec3* src,
+extern "C" void aimMoveTarget(CtrlMoveBase* move, ml::CVec3* dst, const ml::CVec3* src,
                    int flag) {
-    ml::CVec3* pos = self->mpDataPtr->mPosObj->CfObject_getPosVector();
+    ml::CVec3* pos = move->mpDataPtr->mPosObj->CfObject_getPosVector();
     ml::CVec3 diff = *src - *pos;
     *dst = diff;
     normalizeOrZero(dst);
     if (flag != 0) {
-        self->mVelocity.x = self->mFloatParam2 * (dst->x - self->mVelocity.x) + self->mVelocity.x;
-        self->mVelocity.z = self->mFloatParam2 * (dst->z - self->mVelocity.z) + self->mVelocity.z;
-        *dst = self->mVelocity;
+        move->mVelocity.x = move->mFloatParam2 * (dst->x - move->mVelocity.x) + move->mVelocity.x;
+        move->mVelocity.z = move->mFloatParam2 * (dst->z - move->mVelocity.z) + move->mVelocity.z;
+        *dst = move->mVelocity;
         normalizeOrZero(dst);
     } else {
-        self->mVelocity = *dst;
+        move->mVelocity = *dst;
     }
 }
 
@@ -349,19 +349,19 @@ struct SyncBlob {
     u8 tail[0x48];
 };
 
-static inline ml::CVec3* getSyncDst(CtrlMoveBase* self) {
-    return &((SyncBlob*)self)->head;
+static inline ml::CVec3* getSyncDst(CtrlMoveBase* move) {
+    return &((SyncBlob*)move)->head;
 }
 
 // Lazily sync velocity from the entity position (once, guarded by flag bit 0),
 // then notify through the +0x48 interface.
 // (volatile member keeps the dispatch load below the copy stores)
-void moveBaseSyncVel(CtrlMoveBase* self) {
-    u16 flags = self->mFlagsU16_1;
+void moveBaseSyncVel(CtrlMoveBase* move) {
+    u16 flags = move->mFlagsU16_1;
     if ((flags & 1) == 0) {
-        self->mFlagsU16_1 = flags | 1;
-        self->field_0x00 = *getPos(self);
-        self->initMove();
+        move->mFlagsU16_1 = flags | 1;
+        move->field_0x00 = *getPos(move);
+        move->initMove();
     }
 }
 
@@ -374,10 +374,9 @@ void CtrlMoveBase::initMove() {}
 // Dispatch the pending +0x30 slot through the manager's +0x2F2C sub-object,
 // then clear it.
 extern "C" void releaseNode__17UnkClass_8047CD0CFv(void*, void*);
-extern "C" void moveBaseUnlink(void* self) {
-    cf::CtrlMoveBase* move = (cf::CtrlMoveBase*)self;
+extern "C" void moveBaseUnlink(CtrlMoveBase* move) {
     if (move->mpSomePtr != 0) {
-        void* gm = cf::CfGameManager::getGameSubManager();
+        UnkClass_80083298* gm = cf::CfGameManager::getGameSubManager();
         if (gm && (u8*)gm + 0x2F2C) {
             releaseNode__17UnkClass_8047CD0CFv((u8*)gm + 0x2F2C, move->mpSomePtr);
         }
@@ -385,18 +384,18 @@ extern "C" void moveBaseUnlink(void* self) {
     }
 }
 
-void maskMoveBaseFlags(void* self) {
-    cf::CtrlMoveBase* move = (cf::CtrlMoveBase*)self;
+void maskMoveBaseFlags(void* obj) {
+    cf::CtrlMoveBase* move = (cf::CtrlMoveBase*)obj;
     move->mFlagsU16_1 &= 1;
 }
 
 // Cache facing angle (atan2 of x/z scaled) and the passed-in scalar into the
 // move data block. mpDataPtr is re-read per store, matching the two retail
 // loads at +0x34.
-void setMoveFacing(CtrlMoveBase* self, const ml::CVec3* vec, f32 speed) {
-    self->mpDataPtr->field_0x0C =
+void setMoveFacing(CtrlMoveBase* move, const ml::CVec3* vec, f32 speed) {
+    move->mpDataPtr->field_0x0C =
         nw4r::math::Atan2FIdx(vec->x, vec->z) * 0.024543693f;
-    self->mpDataPtr->field_0x14 = speed;
+    move->mpDataPtr->field_0x14 = speed;
 }
 
 // Move toward src: direction = normalized(src - entityPos), then lerp the
@@ -404,13 +403,13 @@ void setMoveFacing(CtrlMoveBase* self, const ml::CVec3* vec, f32 speed) {
 // The shared normalize-or-zero tail reloads the 0.0f literal at each site,
 // keeping the FPR live ranges identical to the other move controllers.
 // The velocity blend stays between the two normalization steps.
-extern "C" void moveBaseChase(CtrlMoveBase* self, ml::CVec3* dst, const ml::CVec3* src) {
-    ml::CVec3* pos = getPos(self);
+extern "C" void moveBaseChase(CtrlMoveBase* move, ml::CVec3* dst, const ml::CVec3* src) {
+    ml::CVec3* pos = getPos(move);
     *dst = *src - *pos;
     normalizeOrZero(dst);
-    self->mVelocity.x += self->mFloatParam2 * (dst->x - self->mVelocity.x);
-    self->mVelocity.z += self->mFloatParam2 * (dst->z - self->mVelocity.z);
-    *dst = self->mVelocity;
+    move->mVelocity.x += move->mFloatParam2 * (dst->x - move->mVelocity.x);
+    move->mVelocity.z += move->mFloatParam2 * (dst->z - move->mVelocity.z);
+    *dst = move->mVelocity;
     normalizeOrZero(dst);
 }
 
@@ -419,10 +418,10 @@ extern "C" void moveBaseChase(CtrlMoveBase* self, ml::CVec3* dst, const ml::CVec
 // The shared normalize-or-zero tail reloads the 0.0f literal at each site
 // rather than caching it in a register, and keeps the guard branch lattice
 // identical to the other move controllers.
-extern "C" void moveBaseLerp(CtrlMoveBase* self, ml::CVec3* dir) {
-    self->mVelocity.x += self->mFloatParam2 * (dir->x - self->mVelocity.x);
-    self->mVelocity.z += self->mFloatParam2 * (dir->z - self->mVelocity.z);
-    *dir = self->mVelocity;
+extern "C" void moveBaseLerp(CtrlMoveBase* move, ml::CVec3* dir) {
+    move->mVelocity.x += move->mFloatParam2 * (dir->x - move->mVelocity.x);
+    move->mVelocity.z += move->mFloatParam2 * (dir->z - move->mVelocity.z);
+    *dir = move->mVelocity;
     // The helper preserves the retail branch lattice (bne/bne/beqlr) and
     // its zero-value live range across the component comparisons.
     normalizeOrZero(dir);
@@ -430,8 +429,8 @@ extern "C" void moveBaseLerp(CtrlMoveBase* self, ml::CVec3* dir) {
 
 struct maskMoveChildFlags_child { char pad[0x10]; unsigned short flags; };
 struct maskMoveChildFlags_obj { char pad[0x30]; maskMoveChildFlags_child* child; };
-void maskMoveChildFlags(maskMoveChildFlags_obj* self) {
-    maskMoveChildFlags_child* p = self->child;
+void maskMoveChildFlags(maskMoveChildFlags_obj* obj) {
+    maskMoveChildFlags_child* p = obj->child;
     if (p != 0) {
         p->flags &= 0xff83;
     }
@@ -439,17 +438,17 @@ void maskMoveChildFlags(maskMoveChildFlags_obj* self) {
 
 struct writeMoveSlotFloat_item { char pad[4]; float value; };
 struct writeMoveSlotFloat_obj { char pad[0x30]; writeMoveSlotFloat_item* item; };
-void writeMoveSlotFloat(void* obj, float val) {
+void writeMoveSlotFloat(void* obj, float value) {
     writeMoveSlotFloat_item* it = ((writeMoveSlotFloat_obj*)obj)->item;
     if (it) {
-        it->value = val;
+        it->value = value;
     }
 }
 
 // Move request with a short cache: for up to 30 frames after a successful
 // pathing update, replay the cached direction from field_0x24 instead of
 // querying the path instance again.
-extern "C" int cachedMoveReq(CtrlMoveBase* self, ml::CVec3* out, void* arg, f32 val) {
+extern "C" int cachedMoveReq(CtrlMoveBase* move, ml::CVec3* out, void* arg, f32 val) {
     // Lazy-init +0x30, written as an explicit branch lattice so MWCC keeps
     // one shared "ok = 1" site and two separate "ok = 0" sites (retail
     // layout); both hard failures and the failed pathing call share the
@@ -458,7 +457,7 @@ extern "C" int cachedMoveReq(CtrlMoveBase* self, ml::CVec3* out, void* arg, f32 
     UnkClass_80083298* gm;
     cf::CCtrlMoveMgr2F2C* p;
 
-    if (self->mpSomePtr != 0)
+    if (move->mpSomePtr != 0)
         goto okTrue;
     gm = cf::CfGameManager::getGameSubManager();
     if (gm == 0)
@@ -472,7 +471,7 @@ extern "C" int cachedMoveReq(CtrlMoveBase* self, ml::CVec3* out, void* arg, f32 
     }
     {
         void* inst = allocFreeNode__17UnkClass_8047CD0CFv();
-        self->mpSomePtr = inst;
+        move->mpSomePtr = inst;
         if (inst != 0)
             goto okTrue;
     }
@@ -486,25 +485,25 @@ haveOk:
 
     // Short cache: once flag bit 2 is set (path cached), replay field_0x24
     // for up to 30 frames (counter at +0x44 bounds the window).
-    if ((self->mFlagsU16_1 & 0x4) != 0) {
-        u8 count = self->mByte1;
-        self->mByte1 = count + 1;
+    if ((move->mFlagsU16_1 & 0x4) != 0) {
+        u8 count = move->mByte1;
+        move->mByte1 = count + 1;
         if (count <= 0x1e) {
-            *out = self->field_0x24;
+            *out = move->field_0x24;
             return 1;
         }
     }
     {
-        ml::CVec3* pos = getPos(self);
-        if (findWalkRoute__17UnkClass_8047D2ACFv(self->mpSomePtr,
-                                                 &self->field_0x24, pos, val,
+        ml::CVec3* pos = getPos(move);
+        if (findWalkRoute__17UnkClass_8047D2ACFv(move->mpSomePtr,
+                                                 &move->field_0x24, pos, val,
                                                  0.0f,
                                                  0.0f,
                                                  (int)arg) == 0)
             goto ret0;
-        *out = self->field_0x24;
-        self->mFlagsU16_1 |= 0x4;
-        self->mByte1 = 0;
+        *out = move->field_0x24;
+        move->mFlagsU16_1 |= 0x4;
+        move->mByte1 = 0;
         return 1;
     }
 ret0:
@@ -625,7 +624,7 @@ haveOk:
 
 // Path-follow request through the lazily created instance; passes both extra
 // arguments straight through to the pathing helper.
-int moveBaseRoute(CtrlMoveBase* self, const ml::CVec3* src, int flag) {
+int moveBaseRoute(CtrlMoveBase* move, const ml::CVec3* src, int flag) {
     // Lazy-init +0x30, written as an explicit branch lattice so MWCC keeps
     // one shared "ok = 1" site and two separate "ok = 0" blocks (retail
     // layout). Only the two hard failures clear ok.
@@ -633,7 +632,7 @@ int moveBaseRoute(CtrlMoveBase* self, const ml::CVec3* src, int flag) {
     UnkClass_80083298* gm;
     cf::CCtrlMoveMgr2F2C* p;
 
-    if (self->mpSomePtr != 0)
+    if (move->mpSomePtr != 0)
         goto okTrue;
     gm = cf::CfGameManager::getGameSubManager();
     if (gm == 0)
@@ -647,7 +646,7 @@ int moveBaseRoute(CtrlMoveBase* self, const ml::CVec3* src, int flag) {
     }
     {
         void* inst = allocFreeNode__17UnkClass_8047CD0CFv();
-        self->mpSomePtr = inst;
+        move->mpSomePtr = inst;
         if (inst != 0)
             goto okTrue;
     }
@@ -662,8 +661,8 @@ haveOk:
     if (ok == 0)
         goto ret0;
     {
-        ml::CVec3* pos = getPos(self);
-        if (updateWalker__17UnkClass_8047D2ACFv(self->mpSomePtr, pos, src,
+        ml::CVec3* pos = getPos(move);
+        if (updateWalker__17UnkClass_8047D2ACFv(move->mpSomePtr, pos, src,
                                                   0.0f,
                                                   0.0f, flag) != 0)
             return 1;
@@ -672,7 +671,7 @@ ret0:
     return 0;
 }
 
-int moveBaseScnCmd(CtrlMoveBase* self) {
+int moveBaseScnCmd(CtrlMoveBase* move) {
     // Lazy-init +0x30, written as an explicit branch lattice so MWCC keeps
     // one shared "ok = 1" site and two separate "ok = 0" blocks (retail
     // layout). Only the two hard failures clear ok.
@@ -680,7 +679,7 @@ int moveBaseScnCmd(CtrlMoveBase* self) {
     UnkClass_80083298* gm;
     cf::CCtrlMoveMgr2F2C* p;
 
-    if (self->mpSomePtr != 0)
+    if (move->mpSomePtr != 0)
         goto okTrue;
     gm = cf::CfGameManager::getGameSubManager();
     if (gm == 0)
@@ -694,7 +693,7 @@ int moveBaseScnCmd(CtrlMoveBase* self) {
     }
     {
         void* inst = allocFreeNode__17UnkClass_8047CD0CFv();
-        self->mpSomePtr = inst;
+        move->mpSomePtr = inst;
         if (inst != 0)
             goto okTrue;
     }
@@ -704,14 +703,14 @@ okTrue:
     ok = 1;
 haveOk:
     if (ok != 0) {
-        ml::CVec3* pos = getPos(self);
-        return dispatchScnCommand__17UnkClass_8047D2ACFv(self->mpSomePtr, pos,
+        ml::CVec3* pos = getPos(move);
+        return dispatchScnCommand__17UnkClass_8047D2ACFv(move->mpSomePtr, pos,
                                                      0.0f, 0.0f);
     }
     return 0;
 }
 
-int moveBaseQuery(CtrlMoveBase* self, ml::CVec3* out) {
+int moveBaseQuery(CtrlMoveBase* move, ml::CVec3* out) {
     // Lazy-init +0x30, written as an explicit branch lattice so MWCC keeps
     // one shared "ok = 1" site and two separate "ok = 0" blocks (retail
     // layout). Only the two hard failures clear ok.
@@ -720,7 +719,7 @@ int moveBaseQuery(CtrlMoveBase* self, ml::CVec3* out) {
     cf::CCtrlMoveMgr2F2C* p;
     void* inst;
 
-    if (self->mpSomePtr != 0)
+    if (move->mpSomePtr != 0)
         goto okTrue;
     gm = cf::CfGameManager::getGameSubManager();
     if (gm == 0)
@@ -733,7 +732,7 @@ int moveBaseQuery(CtrlMoveBase* self, ml::CVec3* out) {
         goto haveOk;
     }
     inst = allocFreeNode__17UnkClass_8047CD0CFv();
-    self->mpSomePtr = inst;
+    move->mpSomePtr = inst;
     if (inst != 0)
         goto okTrue;
     ok = 0;
@@ -742,7 +741,7 @@ okTrue:
     ok = 1;
 haveOk:
     if (ok != 0) {
-        return solveWalkPair__17UnkClass_8047D2ACFv(self->mpSomePtr, out,
+        return solveWalkPair__17UnkClass_8047D2ACFv(move->mpSomePtr, out,
                                                      0.0f, 0.0f);
     }
     return 0;

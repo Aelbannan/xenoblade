@@ -24,7 +24,7 @@ int CfRes_pushRec(CfResBuffer* buffer, unsigned char byte1, unsigned short halfw
 
 // Entry-table helpers shared across CfRes (defined in CfRes.cpp).
 void CfRes_clearField4(u8* self);
-void CfResEntry_clearField8(u8* self);
+void CfResEntry_clearField8(u8* slot);
 int CfRes_incField8(u8* self);
 void cfResNopValueSink(u32 value);
 
@@ -296,8 +296,8 @@ int CfRes_tryLoadFromCache(void* a, void* b, u32 c, void* d, int size, void* e);
 
 // Same-TU helpers (defined in CfRes.cpp). C linkage so call relocs carry the
 // retail unmangled names (same rule as the CfRes_getResFileSize stub above).
-extern "C" u32 CfRes_extractBits20_7(void* self);
-extern "C" u32 CfRes_extractBits10_10(void* self);
+extern "C" u32 CfRes_extractBits20_7(void* packed);
+extern "C" u32 CfRes_extractBits10_10(void* packed);
 extern "C" int CfRes_tryResolvePackedAB(u16 a, u16 b, int c);
 extern "C" int CfRes_lookupNameByType(int a, int b, int* out);
 
@@ -306,8 +306,8 @@ extern "C" int CfRes_lookupNameByType(int a, int b, int* out);
 extern "C" void CfResEntry_init(u8* self);extern "C" void* CfRes_getResEntry(u8* self, u32 idx);
 void* CfRes_getTblEntry(u8* self, u32 idx);
 u32 CfResEntry_getHandle(u8* self);
-u32 CfResEntry_getField4(u8* self);
-void CfResEntry_setHandle(u8* self, u32 val);
+u32 CfResEntry_getField4(u8* slot);
+void CfResEntry_setHandle(u8* slot, u32 val);
 
 // Forward declaration: CfRes_getPcGridEntry returns the 0x3C-stride
 // resource-table entry defined below. CfRes_isGridLoadIdle only reads its
@@ -323,8 +323,8 @@ extern "C" CfResCleanupEntry* CfRes_getPcGridEntry(int id, int a);
 // Same-TU bit-field helpers (defined in CfRes.cpp). C linkage so call relocs
 // carry the retail unmangled names; the unit's -inline noauto keeps them
 // out-of-line calls (retail calls them).
-u32 CfRes_extractBits27_5(void* self);
-u32 CfRes_getAddrLow10(void* self);
+u32 CfRes_extractBits27_5(void* packed);
+u32 CfRes_getAddrLow10(void* packed);
 
 // Same-TU packed-token repacker and vtable dispatch thunks used by
 // CfRes_resolveTokenEntry (defined in CfRes.cpp; C linkage so the call relocs carry
@@ -353,7 +353,7 @@ int CfRes_resolveSlot1E4(int inst, int a, int b, int c);
 
 // +0x1E4 resource-slot getter (defined in CfRes.cpp; forward-declared so the
 // earlier CfRes_resolveSlot1E4 caller can reference it).
-void* CfRes_ptrPlus1E4(void* self);
+void* CfRes_ptrPlus1E4(void* manager);
 
 // Effect-singleton resource registration (C-ABI import, retail unmangled
 // symbol name; same extern "C" convention as CREvtEffect.hpp).

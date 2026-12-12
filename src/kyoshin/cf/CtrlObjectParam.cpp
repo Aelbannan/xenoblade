@@ -187,7 +187,6 @@ void* CtrlObjectParam_InitEquipSlots(cf::CtrlObjectParamInit* p) {
     p->field_06 = -1;
     p->field_08 = -1;
     p->field_0A = -1;
-    extern void* memset(void*, int, unsigned long);
     return static_cast<char*>(memset(p->blob, 0, sizeof(p->blob)));
 }
 
@@ -208,8 +207,8 @@ extern "C" u8* CtrlObjectParam_ResolveEquipItem(s16* arr, u32 idx) {
 
 // Stats block for equip slot `index`; `rows` is the entry's shortArr (+0x1C),
 // so the block sits at rows + 0xC + index*0x20 (CtrlObjectParamEntry::stats).
-extern "C" void* CtrlObjectParam_GetArtsStatsRow(void* rows, u32 index) {
-    return &reinterpret_cast<cf::CtrlObjectParamEquipStats*>(rows)->stats[index];
+extern "C" void* CtrlObjectParam_GetArtsStatsRow(void* shortArr, u32 index) {
+    return &reinterpret_cast<cf::CtrlObjectParamEquipStats*>(shortArr)->stats[index];
 }
 
 // -- CtrlObjectParam_RefreshEquipSlotBlock (us-8009e1cc) -------------------------------------------
@@ -420,12 +419,12 @@ void cf::CActorParam::CActorParam_setHp(float val) {
     unk17E4.field_04 = val;
 }
 
-void CtrlObjectParam_ActivateActorOwner(cf::CtrlObjectParamActorOwner* self) {
+void CtrlObjectParam_ActivateActorOwner(cf::CtrlObjectParamActorOwner* owner) {
     // Activate the owner: init via CtrlObjectParam_RecollectArtsRows, then dispatch virtual
     // slots 0xA4 / 0xA8 through the CActorParam embedded at +0x17C.
-    CtrlObjectParam_RecollectArtsRows(self);
-    self->mParam.CActorParam_resetArtsStatus(self);
-    self->mParam.CActorParam_commitArtsStatus(1);
+    CtrlObjectParam_RecollectArtsRows(owner);
+    owner->mParam.CActorParam_resetArtsStatus(owner);
+    owner->mParam.CActorParam_commitArtsStatus(1);
 }
 
 extern "C" void CtrlObjectParam_SetEquipSlot0(void* a, void* c) {
@@ -444,13 +443,13 @@ void cf::CtrlObjectParamData::setArgType3(void* arg) {
     CtrlObjectParam_WriteEquipSlotValue(reinterpret_cast<cf::CtrlObjectParamEntry*>(this), 3, arg);
 }
 
-extern "C" void CtrlObjectParam_SetEquipSlot4(cf::CtrlObjectParamData* self, u8* arg) {
+extern "C" void CtrlObjectParam_SetEquipSlot4(cf::CtrlObjectParamData* data, u8* arg) {
     // Forward the arg as type 4, then run the type-8 init path when the
     // object's type tag is 8 and no actor exists for it.
-    CtrlObjectParam_WriteEquipSlotValue(reinterpret_cast<cf::CtrlObjectParamEntry*>(self), 4, arg);
-    if (self->field_00 == 8) {
-        if (findObjB28ById(self->field_00) == 0) {
-            CtrlObjectParam_LearnArtsSlots(reinterpret_cast<cf::CtrlObjectParamEntry*>(self));
+    CtrlObjectParam_WriteEquipSlotValue(reinterpret_cast<cf::CtrlObjectParamEntry*>(data), 4, arg);
+    if (data->field_00 == 8) {
+        if (findObjB28ById(data->field_00) == 0) {
+            CtrlObjectParam_LearnArtsSlots(reinterpret_cast<cf::CtrlObjectParamEntry*>(data));
         }
     }
 }
@@ -485,15 +484,15 @@ extern "C" u32 func_8009E120(cf::CtrlObjectParamRowView* p, u32 value) {
 
 // Locate the (type, index) pair for value a and for value b in the swap
 // object; when both are present, swap them via CtrlObjectParam_SwapSlotEntries.
-int CtrlObjectParam_SwapSlotValues(cf::CtrlObjectParamSwap* self, unsigned int a, unsigned int b) {
+int CtrlObjectParam_SwapSlotValues(cf::CtrlObjectParamSwap* slots, unsigned int a, unsigned int b) {
     int t1 = 0;
     int i1 = 0;
     int t2 = 0;
     int i2 = 0;
-    int r1 = CtrlObjectParam_FindSlotTypeIndex(reinterpret_cast<const int*>(self), a, &t1, &i1);
-    int r2 = CtrlObjectParam_FindSlotTypeIndex(reinterpret_cast<const int*>(self), b, &t2, &i2);
+    int r1 = CtrlObjectParam_FindSlotTypeIndex(reinterpret_cast<const int*>(slots), a, &t1, &i1);
+    int r2 = CtrlObjectParam_FindSlotTypeIndex(reinterpret_cast<const int*>(slots), b, &t2, &i2);
     if (r1 != 0 && r2 != 0) {
-        return self->SlotEntries(t1, i1, t2, i2);
+        return slots->SlotEntries(t1, i1, t2, i2);
     }
     return 0;
 }
@@ -587,64 +586,64 @@ extern "C" int CtrlObjectParam_ValidateSlotRange(const int* arr) {
     return ok;
 }
 
-extern "C" int CtrlObjectParam_MoveValueToHead(cf::CtrlObjectParamSwap* self, unsigned int value) {
+extern "C" int CtrlObjectParam_MoveValueToHead(cf::CtrlObjectParamSwap* slots, unsigned int value) {
     // Move value to the head slot: probe the list, then swap the head entry
     // with value's current (type, index); when either lookup misses, just
     // store value at the head slot. The first probe's result is discarded.
     int t1 = 0, i1 = 0;
-    u32 other = self->intArr1[0];
-    CtrlObjectParam_FindSlotTypeIndex(reinterpret_cast<const int*>(self), value, &t1, &i1);
+    u32 other = slots->intArr1[0];
+    CtrlObjectParam_FindSlotTypeIndex(reinterpret_cast<const int*>(slots), value, &t1, &i1);
     if (other != 0) {
         int i3, t3, i2, t2;
         t2 = 0;
         i2 = 0;
         t3 = 0;
         i3 = 0;
-        int f2 = CtrlObjectParam_FindSlotTypeIndex(reinterpret_cast<const int*>(self), value, &t2, &i2);
-        int f3 = CtrlObjectParam_FindSlotTypeIndex(reinterpret_cast<const int*>(self), other, &t3, &i3);
+        int f2 = CtrlObjectParam_FindSlotTypeIndex(reinterpret_cast<const int*>(slots), value, &t2, &i2);
+        int f3 = CtrlObjectParam_FindSlotTypeIndex(reinterpret_cast<const int*>(slots), other, &t3, &i3);
         int result;
         if (f2 != 0 && f3 != 0) {
-            result = self->SlotEntries(t2, i2, t3, i3);
+            result = slots->SlotEntries(t2, i2, t3, i3);
         } else {
             result = 0;
         }
         if (result != 0) {
             return 1;
         }
-        self->intArr1[0] = value;
+        slots->intArr1[0] = value;
         return 1;
     }
-    self->intArr1[0] = value;
+    slots->intArr1[0] = value;
     return 1;
 }
 
-extern "C" int CtrlObjectParam_InsertSlotEntry(cf::CtrlObjectParamSlots* self, int value, int type, int index) {
+extern "C" int CtrlObjectParam_InsertSlotEntry(cf::CtrlObjectParamSlots* slots, int value, int type, int index) {
     // Slot insertion: refuse when value is already in the block, then store
     // it at the requested (type, index) slot, or the first free slot of that
     // array when index is -1.
-    if (slotsContain(self, value)) return 0;
+    if (slotsContain(slots, value)) return 0;
     if (type == 1) {
         if (index != -1) {
-            if (self->arr1[index] != 0) return 0;
-            self->arr1[index] = value;
+            if (slots->arr1[index] != 0) return 0;
+            slots->arr1[index] = value;
             return 1;
         }
         for (int i = 0; i < 3; ++i) {
-            if (self->arr1[i] == 0) {
-                self->arr1[i] = value;
+            if (slots->arr1[i] == 0) {
+                slots->arr1[i] = value;
                 return 1;
             }
         }
         return 0;
     } else if (type == 2) {
         if (index != -1) {
-            if (self->arr2[index] != 0) return 0;
-            self->arr2[index] = value;
+            if (slots->arr2[index] != 0) return 0;
+            slots->arr2[index] = value;
             return 1;
         }
         for (int i = 0; i < 6; ++i) {
-            if (self->arr2[i] == 0) {
-                self->arr2[i] = value;
+            if (slots->arr2[i] == 0) {
+                slots->arr2[i] = value;
                 return 1;
             }
         }
@@ -682,10 +681,10 @@ int cf::CtrlObjectParamClear::clearStruct() {
 // Item-slot area init (work+0x1F98): zero the 100-byte header block, then
 // return 1. Straight-line stores: retail is one stb plus 24 stw with no
 // loop and no memset call, closed by li r3,1 / blr.
-int CtrlObjectParam_InitItemSlotArea(u8* self) {
-    u8* b = self;
+int CtrlObjectParam_InitItemSlotArea(u8* area) {
+    u8* b = area;
     b[0] = 0;
-    u32* w = reinterpret_cast<u32*>(reinterpret_cast<cf::CtrlObjectParamClear*>(self)->words);
+    u32* w = reinterpret_cast<u32*>(reinterpret_cast<cf::CtrlObjectParamClear*>(area)->words);
     w[0] = 0;
     w[1] = 0;
     w[2] = 0;
@@ -1075,7 +1074,7 @@ void cf::CActorParam::CActorParam_setGaugeFloat(float val) {
     unk1620 = val;
 }
 
-void CtrlObjectParam_ActivateCharRow(void* selfV) {
+void CtrlObjectParam_ActivateCharRow(void* entryArg) {
     // Character-row activation: run the 0xAC/0xB0/0xB8 init chain on the
     // actor (or the embedded CActorParam when no actor exists), refresh the
     // param via the 0x28C label hook, then pass the halved (level * byte)
@@ -1083,38 +1082,38 @@ void CtrlObjectParam_ActivateCharRow(void* selfV) {
     // (&mParam, value) while the tail passes (value, &mParam) - retail order.
     void* actor2;
     void* actor;
-    cf::CtrlObjectParamEntry* self = reinterpret_cast<cf::CtrlObjectParamEntry*>(selfV);
-    actor = findObjB28ById(self->field_00[0]);
+    cf::CtrlObjectParamEntry* entry = reinterpret_cast<cf::CtrlObjectParamEntry*>(entryArg);
+    actor = findObjB28ById(entry->field_00[0]);
     if (actor != 0) {
         reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_resetActorState(0);
         reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_setupActorState();
         reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_refreshBattleStatus();
     } else {
-        self->mParam.CActorParam_resetActorState(0);
-        self->mParam.CActorParam_setupActorState();
-        self->mParam.CActorParam_refreshBattleStatus();
+        entry->mParam.CActorParam_resetActorState(0);
+        entry->mParam.CActorParam_setupActorState();
+        entry->mParam.CActorParam_refreshBattleStatus();
     }
-    actor2 = findObjB28ById(self->field_00[0]);
+    actor2 = findObjB28ById(entry->field_00[0]);
     if (actor2 != 0) {
         CActorParam_updateTick(actor2, 0.0f, 1);
         void* value = reinterpret_cast<cf::CActorParam*>(actor2)->CActorParam_getCopyParam();
-        CActorParam_copyAll(reinterpret_cast<cf::CActorParam*>(&self->mParam), reinterpret_cast<cf::CActorParam*>(value));
+        CActorParam_copyAll(reinterpret_cast<cf::CActorParam*>(&entry->mParam), reinterpret_cast<cf::CActorParam*>(value));
     } else {
-        self->mParam.CActorParam_resetArtsStatus(self);
+        entry->mParam.CActorParam_resetArtsStatus(entry);
     }
-    self->mParam.CActorParam_resetTensionState(2);
+    entry->mParam.CActorParam_resetTensionState(2);
     cf::CtrlObjectParamF2F4View* rec = reinterpret_cast<cf::CtrlObjectParamF2F4View*>(
-        self->mParam.CActorParam_getTensionStatus());
+        entry->mParam.CActorParam_getTensionStatus());
     const u8* p = reinterpret_cast<const u8*>(rec) + rec->field_02;
     // (f32)(u32): MWCC emits its own TU-local conversion double and the
     // single-precision fsub/fmul sequence (matches retail bytes).
     s32 x = (s32)(rec->field_10 * (f32)(u32)p[4]);
-    self->mParam.CActorParam_raiseTensionValue(x / 2);
+    entry->mParam.CActorParam_raiseTensionValue(x / 2);
     if (actor != 0) {
-        void* a3 = findObjB28ById(self->field_00[0]);
+        void* a3 = findObjB28ById(entry->field_00[0]);
         if (a3 != 0) {
             void* value = reinterpret_cast<cf::CActorParam*>(a3)->CActorParam_getCopyParam();
-            CActorParam_copyAll(reinterpret_cast<cf::CActorParam*>(value), reinterpret_cast<cf::CActorParam*>(&self->mParam));
+            CActorParam_copyAll(reinterpret_cast<cf::CActorParam*>(value), reinterpret_cast<cf::CActorParam*>(&entry->mParam));
         }
     }
 }
@@ -1248,13 +1247,13 @@ void* cf::CActorParam::CActorParam_getMoveRate() {
     return &this->unk17E4.field_4C;
 }
 
-extern "C" u32 CtrlObjectParam_GetArtsDataWord(void* selfV) {
-    cf::CtrlObjectParamActorOwner* self = reinterpret_cast<cf::CtrlObjectParamActorOwner*>(selfV);
+extern "C" u32 CtrlObjectParam_GetArtsDataWord(void* ownerArg) {
+    cf::CtrlObjectParamActorOwner* owner = reinterpret_cast<cf::CtrlObjectParamActorOwner*>(ownerArg);
     // Virtual dispatch to CActorParam_getArtsDataBlock (vtable slot 0x20C)
     // through the param embedded at +0x17C; the caller uses the low 16 bits
     // of the returned struct's first word.
     u32* p =
-        reinterpret_cast<u32*>(self->mParam.CActorParam_getArtsDataBlock());
+        reinterpret_cast<u32*>(owner->mParam.CActorParam_getArtsDataBlock());
     return *p & 0xFFFF;
 }
 
@@ -1460,15 +1459,15 @@ extern "C" void CtrlObjectParam_RaiseArtsLevelBy(cf::CtrlObjectParamEntry* self,
     }
 }
 
-void CtrlObjectParam_SyncParamFromActor(void* selfArg) {
-    cf::CtrlObjectParamActorOwner* self = (cf::CtrlObjectParamActorOwner*)selfArg;
+void CtrlObjectParam_SyncParamFromActor(void* ownerArg) {
+    cf::CtrlObjectParamActorOwner* owner = (cf::CtrlObjectParamActorOwner*)ownerArg;
     // Resolve the actor
     // result (a pointer) plus the arts-data write target at +0x17C to
     // CActorParam_copyAll(reinterpret_cast<cf::CActorParam*>(retail arg order: value in r3), reinterpret_cast<cf::CActorParam*>(obj in r4)).
-    u8* obj = reinterpret_cast<u8*>(findObjB28ById(self->field_00));
+    u8* obj = reinterpret_cast<u8*>(findObjB28ById(owner->field_00));
     if (obj != 0) {
         void* value = reinterpret_cast<cf::CActorParam*>(obj)->CActorParam_getCopyParam();
-        CActorParam_copyAll(reinterpret_cast<cf::CActorParam*>(value), reinterpret_cast<cf::CActorParam*>(&self->mParam));
+        CActorParam_copyAll(reinterpret_cast<cf::CActorParam*>(value), reinterpret_cast<cf::CActorParam*>(&owner->mParam));
     }
 }
 
@@ -1478,14 +1477,14 @@ void* cf::CActorParam::CActorParam_getCopyParam() {}
 // (a pointer) plus the arts-data write target at +0x17C to CActorParam_copyAll
 // (retail arg order: value in r3, obj in r4). When no actor exists, activate
 // the embedded CActorParam at +0x17C through its vtable-0xA4 slot instead.
-extern "C" void CtrlObjectParam_SyncParamFromActorEx(cf::CtrlObjectParamActorOwner* self, u32 arg2) {
-    void* actor = findObjB28ById(self->field_00);
+extern "C" void CtrlObjectParam_SyncParamFromActorEx(cf::CtrlObjectParamActorOwner* owner, u32 arg2) {
+    void* actor = findObjB28ById(owner->field_00);
     if (actor != 0) {
         CActorParam_updateTick(actor, 0.0f, arg2);
         void* value = reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getCopyParam();
-        CActorParam_copyAll(reinterpret_cast<cf::CActorParam*>(&self->mParam), reinterpret_cast<cf::CActorParam*>(value));
+        CActorParam_copyAll(reinterpret_cast<cf::CActorParam*>(&owner->mParam), reinterpret_cast<cf::CActorParam*>(value));
     } else {
-        reinterpret_cast<cf::CActorParam*>(&reinterpret_cast<cf::CtrlObjectParamActorOwner*>(self)->mParam)->CActorParam_resetArtsStatus(reinterpret_cast<cf::CtrlObjectParamActorOwner*>(self));
+        reinterpret_cast<cf::CActorParam*>(&reinterpret_cast<cf::CtrlObjectParamActorOwner*>(owner)->mParam)->CActorParam_resetArtsStatus(reinterpret_cast<cf::CtrlObjectParamActorOwner*>(owner));
     }
 }
 
@@ -1634,21 +1633,21 @@ void cf::CActorParam::CActorParam_UnkVirtualFunc166() {}
 // base+elem*8+flag*8+0x31 == 0) is stamped with arg2, else a 0x76 fallback
 // writes the two byte slots directly. Finally re-arms the arts list via
 // __ct__8009F8B8 and refreshes the actor param again.
-extern "C" void CtrlObjectParam_ClaimArtsSlotRow(cf::CtrlObjectParamArtsSlotOwner* self, int arg2) {
+extern "C" void CtrlObjectParam_ClaimArtsSlotRow(cf::CtrlObjectParamArtsSlotOwner* owner, int arg2) {
     u8* rows;
     if (arg2 == 0) return;
-    void* actor = findObjB28ById(self->field_00);
-    void* actor2 = findObjB28ById(self->field_00);
+    void* actor = findObjB28ById(owner->field_00);
+    void* actor2 = findObjB28ById(owner->field_00);
     if (actor2 != 0) {
         CActorParam_updateTick(actor2, 0.0f, 0);
         void* value = reinterpret_cast<cf::CActorParam*>(actor2)->CActorParam_getCopyParam();
-        CActorParam_copyAll(reinterpret_cast<cf::CActorParam*>(&self->mParam), reinterpret_cast<cf::CActorParam*>(value));
+        CActorParam_copyAll(reinterpret_cast<cf::CActorParam*>(&owner->mParam), reinterpret_cast<cf::CActorParam*>(value));
     } else {
-        self->mParam.CActorParam_resetArtsStatus(self);
+        owner->mParam.CActorParam_resetArtsStatus(owner);
     }
     const char* strBase = lbl_eu_804FBCB0;   // materialized before Bdat_GetTable_AA34 (retail lis/addi r22)
-    u16 rowKey = self->field_0C;
-    rows = &self->rows[0];
+    u16 rowKey = owner->field_0C;
+    rows = &owner->rows[0];
     Bdat_GetTable_AA34();
     void* fp = getFP(&strBase[0x101]);
     union { u32 w; u8 b[4]; } v;
@@ -1674,7 +1673,7 @@ extern "C" void CtrlObjectParam_ClaimArtsSlotRow(cf::CtrlObjectParamArtsSlotOwne
     (rows + rowIdx * 0x49)[col * 2] = 1;
     CtrlObjectParamOffsetTable stackArr = sCtrlObjectParamOffsetTable;
     for (; i < 8; i++) {
-        int flag = ((u16)self->field_00 == 1 && col > 7) ? 1 : 0;
+        int flag = ((u16)owner->field_00 == 1 && col > 7) ? 1 : 0;
         int elem = stackArr.words[i];
         u8* slot = rows + rowIdx * 0x49 + flag * 8 + elem + 0x31;
         if (*slot == 0) {
@@ -1688,12 +1687,12 @@ extern "C" void CtrlObjectParam_ClaimArtsSlotRow(cf::CtrlObjectParamArtsSlotOwne
         (rows + rowIdx * 0x49)[0x38] = (u8)arg2;
         (rows + rowIdx * 0x49)[0x30] = 1;
     }
-    __ct__8009F8B8(self);
+    __ct__8009F8B8(owner);
     if (actor != 0) {
-        void* a3 = findObjB28ById(self->field_00);
+        void* a3 = findObjB28ById(owner->field_00);
         if (a3 != 0) {
             void* value = reinterpret_cast<cf::CActorParam*>(a3)->CActorParam_getCopyParam();
-            CActorParam_copyAll(reinterpret_cast<cf::CActorParam*>(value), reinterpret_cast<cf::CActorParam*>(&self->mParam));
+            CActorParam_copyAll(reinterpret_cast<cf::CActorParam*>(value), reinterpret_cast<cf::CActorParam*>(&owner->mParam));
         }
         reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_rearmArtsList();
     }
@@ -2015,43 +2014,43 @@ void cf::CActorParam::CActorParam_addSecondCurrency(u32 addend) {
 // Party-member arts/level flow: verify the character row id is a party
 // member (slotTable membership), then run the arts/level helper with the
 // caller's out-pointer block; arg9 clears the two secondary outputs.
-extern "C" void CtrlObjectParam_RunPartyArtsFlow(cf::CtrlObjectParamEntry* self, int arg4, int arg5,
+extern "C" void CtrlObjectParam_RunPartyArtsFlow(cf::CtrlObjectParamEntry* entry, int arg4, int arg5,
                               int arg6, int arg7, int arg8, int arg9) {
     // Rank/level output block, handed to CtrlObjectParam_AdjustPartyArtsLevel by address.
     int v[3];
     v[0] = arg4;
     v[1] = arg5;
-    if (self->field_00[0] < 9) {
-        if (!isPartyMember(self->field_00[0])) {
-            if (cf::CfGameManager::isResourceFlagSet(self->field_00[0]) == 0) return;
+    if (entry->field_00[0] < 9) {
+        if (!isPartyMember(entry->field_00[0])) {
+            if (cf::CfGameManager::isResourceFlagSet(entry->field_00[0]) == 0) return;
         }
-        if (self->field_00[0] == 3) {
+        if (entry->field_00[0] == 3) {
             // Unsigned compare (retail cmpli cr0,0,r3,0x1D).
             if ((u32)cf::CfGameManager::getQueuedFileEventCount() >= 0x1D) return;
         }
-        findObjB28ById(self->field_00[0]);
-        CtrlObjectParam_AdjustPartyArtsLevel(self, &v[0], &v[1], &v[2], arg6, arg7, arg8);
+        findObjB28ById(entry->field_00[0]);
+        CtrlObjectParam_AdjustPartyArtsLevel(entry, &v[0], &v[1], &v[2], arg6, arg7, arg8);
         if (arg9 != 0) {
             v[1] = 0;
             v[2] = 0;
         }
-        CtrlObjectParam_ApplyArtsRankUp(self, v[0], v[1], v[2]);
+        CtrlObjectParam_ApplyArtsRankUp(entry, v[0], v[1], v[2]);
     }
 }
 
-extern "C" void CtrlObjectParam_BumpArtsCounter(cf::CtrlObjectParamEntry* self, int arg4) {
+extern "C" void CtrlObjectParam_BumpArtsCounter(cf::CtrlObjectParamEntry* entry, int arg4) {
     // Arts-change gate (same shape as CtrlObjectParam_WriteArtsCounter): valid row id < 9,
     // nonzero delta, party member or isResourceFlagSet pass, and for row 3 the
     // frame counter below 0x1D - then bump the arts counter at +0x3534.
-    u16 type = self->field_00[0];
+    u16 type = entry->field_00[0];
     if (type >= 9 || arg4 == 0) return;
     if (!isPartyMember(type)) {
         if (cf::CfGameManager::isResourceFlagSet(type) == 0) return;
     }
-    if (self->field_00[0] == 3) {
+    if (entry->field_00[0] == 3) {
         if ((u32)cf::CfGameManager::getQueuedFileEventCount() >= 0x1D) return;
     }
-    Counter884_AddClamped((CUnk8025FB10*)self->artsGroups, arg4);
+    Counter884_AddClamped((CUnk8025FB10*)entry->artsGroups, arg4);
 }
 
 // -- CtrlObjectParam_WriteArtsCounter (us-800a334c) -------------------------------------------

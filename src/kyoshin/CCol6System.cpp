@@ -47,23 +47,23 @@ template <> void ml::FixStr<128>::format(const char* fmt, ...);
 // call sites in Col6_HintOnFile_DB08 / Col6_SysOnFile_0118 bind to the unmangled retail
 // symbols). Col6_HintOnFile_DB08 is the CCol6Hint file-load completion handler (its
 // layout build col6HintBuild operates on hint offsets 0x9C/0x11C/0x124).
-void col6HintBuild(CCol6Hint* self);
-void col6SysLayout(CCol6System* self);
+void col6HintBuild(CCol6Hint* hint);
+void col6SysLayout(CCol6System* sys);
 void col6FillSlots(CCol6System* self, s32 playerIdx);
 // Item-box input handlers defined later in this TU (called by Move).
-extern "C" void col6PadHandle(CCol6System* self);
-extern "C" void col6SwitchBox(CCol6System* self);
-extern "C" void col6WinScroll(CCol6System* self);
-extern "C" void Col6_SyncBoxSlot_0EE4(CCol6System* self, s32 idx);
-void col6DoOpenBox(CCol6System* self);
-extern "C" void Col6Win2_2C40(CCol6System* self);
-extern "C" void Col6_OpenBox_2DB4(CCol6System* self);
-void col6Win2Count(CCol6System* self);
-extern "C" void Col6_Win2CountLadder_3614(CCol6System* self);
-extern "C" void Col6_Win2Interact_378C(CCol6System* self);
-extern "C" void col6Win2PerPl(CCol6System* self);
-extern "C" void col6JoinCheck(CCol6System* self);
-void col6HintInput(CCol6Hint* self);
+extern "C" void col6PadHandle(CCol6System* sys);
+extern "C" void col6SwitchBox(CCol6System* sys);
+extern "C" void col6WinScroll(CCol6System* sys);
+extern "C" void Col6_SyncBoxSlot_0EE4(CCol6System* sys, s32 idx);
+void col6DoOpenBox(CCol6System* sys);
+extern "C" void Col6Win2_2C40(CCol6System* sys);
+extern "C" void Col6_OpenBox_2DB4(CCol6System* sys);
+void col6Win2Count(CCol6System* sys);
+extern "C" void Col6_Win2CountLadder_3614(CCol6System* sys);
+extern "C" void Col6_Win2Interact_378C(CCol6System* sys);
+extern "C" void col6Win2PerPl(CCol6System* sys);
+extern "C" void col6JoinCheck(CCol6System* sys);
+void col6HintInput(CCol6Hint* hint);
 
 // Singleton instance (retail: sCol6CheckBatInstance).
 CCol6CheckBat* gCol6CheckBat;
@@ -343,43 +343,43 @@ void CCol6Hint::Move() {
 // region + host, detach the arc buffer into a fresh accessor, build the hint
 // layout (col6HintBuild), flag it ready and register the render callback with
 // the parent scene (the +0x84 slot holds the stored parent pointer).
-int Col6_HintOnFile_DB08(CCol6Hint* self, CEventFile* event) {
+int Col6_HintOnFile_DB08(CCol6Hint* hint, CEventFile* event) {
     // Retail branches to a late failure label (bne) rather than skipping the
     // body with a forward beq.
-    if (self->mField88 != event->mFileHandle) goto fail;
+    if (hint->mField88 != event->mFileHandle) goto fail;
 
     // Host's scope ends before the failure label so the fail path skips the
     // Class_8045F858 destructor (retail has no dtor call on that path).
     {
         // Retail holds three values in callee-saved regs across the body
-        // (self r29, detached buffer r30, string-pool base r31); name them
+        // (hint r29, detached buffer r30, string-pool base r31); name them
         // as locals. The pool base is materialized after getHandleMEM2.
         u8* data;
 
         mtl::ALLOC_HANDLE mem = mtl::MemManager::getHandleMEM2();
-        self->mMemRegion.createRegion(mem, 0x20000, "CCol6Hint", 0);
-        Class_8045F858 host(&self->mMemRegion);
+        hint->mMemRegion.createRegion(mem, 0x20000, "CCol6Hint", 0);
+        Class_8045F858 host(&hint->mMemRegion);
 
-        CFileHandle* handle = self->mField88;
+        CFileHandle* handle = hint->mField88;
         data = handle->mData;
         handle->mData = 0;
         mtl::MemManager::setMemInitFlag(false);
 
-        self->mField8C =
+        hint->mField8C =
             (u32)(uintptr_t)CLibLayout::createArcResourceAccessor();
-        reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mField8C)
+        reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(hint->mField8C)
             ->Attach(data, "arc");
-        col6HintBuild(self);
-        self->mFlag98 = 1;
+        col6HintBuild(hint);
+        hint->mFlag98 = 1;
 
-        IScnRender* render = reinterpret_cast<IScnRender*>(self);
-        if (self != 0) {
-            render = &static_cast<IScnRender&>(*self);
+        IScnRender* render = reinterpret_cast<IScnRender*>(hint);
+        if (hint != 0) {
+            render = &static_cast<IScnRender&>(*hint);
         }
-        reinterpret_cast<CScn*>(self->mParentPtr)->addRenderCB(render, 0xd, 0);
+        reinterpret_cast<CScn*>(hint->mParentPtr)->addRenderCB(render, 0xd, 0);
 
-        self->mField88 = 0;
-        self->mMemRegion.validateHeap();
+        hint->mField88 = 0;
+        hint->mMemRegion.validateHeap();
     }
     return 1;
 fail:
@@ -447,43 +447,43 @@ IUIWindow* col6HintAlloc(CProcess* pParent, CScn* pScene) {
 // embedded cursor from a stack temp, labels the count panes, then scans the
 // item-box threshold tables to fill the per-slot entries (mHintIds) and label
 // the six slots with the resolved strings.
-void col6HintBuild(CCol6Hint* self) {
+void col6HintBuild(CCol6Hint* hint) {
     s32 i;
     // Build the layout into the +0x54 slot and load the two anim transforms
     // (the +0x54 anim host IS the layout object).
-    buildLayout(reinterpret_cast<nw4r::lyt::Layout**>(&self->mLayout), reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mField8C), "mf35_rv00.brlyt");
-    bindLayoutAnimTransform(self->mLayout, &self->mField90, reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mField8C), "mf35_rv00_in.brlan");
-    bindLayoutAnimTransform(self->mLayout, &self->mField94, reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mField8C), "mf35_rv00_info_in.brlan");
+    buildLayout(reinterpret_cast<nw4r::lyt::Layout**>(&hint->mLayout), reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(hint->mField8C), "mf35_rv00.brlyt");
+    bindLayoutAnimTransform(hint->mLayout, &hint->mField90, reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(hint->mField8C), "mf35_rv00_in.brlan");
+    bindLayoutAnimTransform(hint->mLayout, &hint->mField94, reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(hint->mField8C), "mf35_rv00_info_in.brlan");
 
     // Bind the device font into the layout's root pane.
-    nw4r::lyt::Pane* rootPane = self->mLayout->GetRootPane();
+    nw4r::lyt::Pane* rootPane = hint->mLayout->GetRootPane();
     IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(
-        1, self->mLayout));
+        1, hint->mLayout));
     ApplyFontToTxtPanes(rootPane,
                   fontObj->getFont());
 
     // Start the two anims (setAnim at +0x2C) and tick once (+0x38).
-    self->mLayout->SetAnimationEnable(self->mField94, 0);
-    self->mLayout->SetAnimationEnable(self->mField90, 1);
-    self->mLayout->Animate(0);
+    hint->mLayout->SetAnimationEnable(hint->mField94, 0);
+    hint->mLayout->SetAnimationEnable(hint->mField90, 1);
+    hint->mLayout->Animate(0);
 
     // Rebuild the embedded cursor from a stack temp (data fields only).
     {
         CCur18 cur(CUICfManager_getArcResourceAccessor());
-        self->mCur18 = cur;
+        hint->mCur18 = cur;
     }
-    self->mCur18.initLayout();
+    hint->mCur18.initLayout();
 
     // Label the two count panes.
     char* s1 = BdatTouchStringCell("MNU_col6", "name", 0x1c);
-    LayoutSetTextBoxFmtValue(self->mLayout,
+    LayoutSetTextBoxFmtValue(hint->mLayout,
                   "txt_title", s1, 0);
     char* s2 = BdatTouchStringCell("MNU_col6", "name", 0xb);
-    LayoutSetTextBoxFmtValue(self->mLayout,
+    LayoutSetTextBoxFmtValue(hint->mLayout,
                   "txt_help", s2, 0);
 
     // Label the item pane and clear its visibility flag.
-    nw4r::lyt::Pane* pane = self->mLayout->GetRootPane()->FindPaneByName("nul_inf01", true);
+    nw4r::lyt::Pane* pane = hint->mLayout->GetRootPane()->FindPaneByName("nul_inf01", true);
     pane->SetVisible(false);
 
     Bdat_GetTable_AA34();
@@ -494,7 +494,7 @@ void col6HintBuild(CCol6Hint* self) {
     u8 hi[7] = {9, 15, 21, 27, 33, 39, 45};
     u8 lo[7] = {1, 10, 16, 22, 28, 34, 40};
 
-    self->mHintCount = 0;
+    hint->mHintCount = 0;
 
     // For each of the 7 count buckets, find the largest value whose owned
     // count fits the bucket, storing it into the entry table.
@@ -506,7 +506,7 @@ void col6HintBuild(CCol6Hint* self) {
         while (row >= lowest) {
             u8 c = BdatGetU8Direct(fp, "flag", row);
             if (c <= CtrlRemote_TouchBitByArg(rid)) {
-                self->mHintIds[self->mHintCount++] = row;
+                hint->mHintIds[hint->mHintCount++] = row;
                 break;
             }
             row--;
@@ -516,11 +516,11 @@ void col6HintBuild(CCol6Hint* self) {
     // Reserved-slot entries (0x804 count == 1).
     for (u32 k = 0; k < 5; k++) {
         if (CtrlRemote_TouchBitByArg((u8)k + 0x804) == 1) {
-            self->mHintIds[self->mHintCount++] = (u8)k + 0x2e;
+            hint->mHintIds[hint->mHintCount++] = (u8)k + 0x2e;
         }
     }
 
-    self->mHintCount++;
+    hint->mHintCount++;
 
     // Label the six slots: entry table row = i + mTopRow; an empty row uses
     // the fallback string when the previous row is populated, else no text.
@@ -528,16 +528,16 @@ void col6HintBuild(CCol6Hint* self) {
         char buf[0x20];
         sprintf(buf, "txt_%02d", i + 1);
         char* str = 0;
-        u32 idx = i + self->mTopRow;
-        s32 entry = (s32)self->mHintIds[idx];
+        u32 idx = i + hint->mTopRow;
+        s32 entry = (s32)hint->mHintIds[idx];
         if (entry == 0) {
-            if (self->mHintIds[idx - 1] != 0) {
+            if (hint->mHintIds[idx - 1] != 0) {
                 str = BdatTouchStringCell("MNU_col6", "name", 5);
             }
         } else {
             str = BdatTouchStringCell("CL6_hintlist", "title", entry);
         }
-        LayoutSetTextBoxFmtValue(self->mLayout,
+        LayoutSetTextBoxFmtValue(hint->mLayout,
                       buf, str, 0);
     }
 }
@@ -547,7 +547,7 @@ void col6HintBuild(CCol6Hint* self) {
 // scroll the hint selection with wrap (single row down/up via the row pair,
 // page down/up via the page pair), re-labelling the six slot panes and
 // repositioning the cursor each time.
-void col6HintInput(CCol6Hint* self) {
+void col6HintInput(CCol6Hint* hint) {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     int up, down, sels, confirm, up2, down2;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
@@ -567,36 +567,36 @@ void col6HintInput(CCol6Hint* self) {
     }
 
     if (up) {
-        self->mState = 4;
-        self->mCur18.SetVisible(0);
-        self->mScrollBar.requestScrollOut();
+        hint->mState = 4;
+        hint->mCur18.SetVisible(0);
+        hint->mScrollBar.requestScrollOut();
         playUISound(3);
     } else if (down) {
-        self->mState = 4;
-        self->mCur18.SetVisible(0);
-        self->mScrollBar.requestScrollOut();
-        if (self->mHintCount >= 5) {
-            self->mCursorRow = 4;
-            self->mTopRow = (u8)(self->mHintCount - 5);
+        hint->mState = 4;
+        hint->mCur18.SetVisible(0);
+        hint->mScrollBar.requestScrollOut();
+        if (hint->mHintCount >= 5) {
+            hint->mCursorRow = 4;
+            hint->mTopRow = (u8)(hint->mHintCount - 5);
         } else {
-            self->mCursorRow = (u8)(self->mHintCount - 1);
-            self->mTopRow = 0;
+            hint->mCursorRow = (u8)(hint->mHintCount - 1);
+            hint->mTopRow = 0;
         }
         playUISound(6);
     } else if (sels) {
         // Row down with wrap: decrement the row pair, wrapping to the
         // (mHintCount-based) page end when both go negative.
-        self->mCursorRow = (u8)(self->mCursorRow - 1);
-        if (self->mCursorRow < 0) {
-            self->mCursorRow = 0;
-            self->mTopRow = (u8)(self->mTopRow - 1);
-            if (self->mTopRow < 0) {
-                if (self->mHintCount >= 5) {
-                    self->mCursorRow = 4;
-                    self->mTopRow = (u8)(self->mHintCount - 5);
+        hint->mCursorRow = (u8)(hint->mCursorRow - 1);
+        if (hint->mCursorRow < 0) {
+            hint->mCursorRow = 0;
+            hint->mTopRow = (u8)(hint->mTopRow - 1);
+            if (hint->mTopRow < 0) {
+                if (hint->mHintCount >= 5) {
+                    hint->mCursorRow = 4;
+                    hint->mTopRow = (u8)(hint->mHintCount - 5);
                 } else {
-                    self->mCursorRow = (u8)(self->mHintCount - 1);
-                    self->mTopRow = 0;
+                    hint->mCursorRow = (u8)(hint->mHintCount - 1);
+                    hint->mTopRow = 0;
                 }
             }
         }
@@ -605,11 +605,11 @@ void col6HintInput(CCol6Hint* self) {
             char buf[0x20];
             sprintf(buf, "txt_%02d", i + 1);
             char* str = 0;
-            s32 idx = i + self->mTopRow;
-            s32 entry = (s32)self->mHintIds[idx];
+            s32 idx = i + hint->mTopRow;
+            s32 entry = (s32)hint->mHintIds[idx];
             // Nested form: retail tests entry==0 on the fall-through path.
             if (entry == 0) {
-                if (self->mHintIds[idx - 1] != 0) {
+                if (hint->mHintIds[idx - 1] != 0) {
                     str = BdatTouchStringCell("MNU_col6",
                                         "name", 5);
                 }
@@ -617,48 +617,48 @@ void col6HintInput(CCol6Hint* self) {
                 str = BdatTouchStringCell("CL6_hintlist",
                                     "title", entry);
             }
-            LayoutSetTextBoxFmtValue(self->mLayout,
+            LayoutSetTextBoxFmtValue(hint->mLayout,
                           buf, str, 0);
         }
         char buf2[0x20];
-        sprintf(buf2, "txt_%02d", self->mCursorRow + 1);
+        sprintf(buf2, "txt_%02d", hint->mCursorRow + 1);
         // Root pane re-derived for every use - keeping it in a named local
         // across the virtual calls costs an extra callee-saved register.
-        nw4r::lyt::Pane* pane1 = self->mLayout->GetRootPane()->FindPaneByName(buf2, true);
-        nw4r::lyt::Pane* pane2 = self->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
+        nw4r::lyt::Pane* pane1 = hint->mLayout->GetRootPane()->FindPaneByName(buf2, true);
+        nw4r::lyt::Pane* pane2 = hint->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
         nw4r::math::VEC3 vec;
         ScalePaneWorldPos(&vec, pane1, pane2,
-                      self->mLayout->GetRootPane());
-        self->mCur18.setRootPaneTranslate(&vec);
-        self->mScrollBar.PlaceThumb((u16)self->mTopRow);
+                      hint->mLayout->GetRootPane());
+        hint->mCur18.setRootPaneTranslate(&vec);
+        hint->mScrollBar.PlaceThumb((u16)hint->mTopRow);
         playUISound(1);
     } else if (down2) {
         // Row up with wrap: increment the row pair, resetting to 0/0 when the
         // page end is reached.
-        if (self->mHintCount >= 5) {
-            self->mCursorRow = (u8)(self->mCursorRow + 1);
-            if (self->mCursorRow >= 5) {
-                self->mCursorRow = 4;
-                self->mTopRow = (u8)(self->mTopRow + 1);
-                if (self->mTopRow >= (s32)self->mHintCount - 4) {
-                    self->mCursorRow = 0;
-                    self->mTopRow = 0;
+        if (hint->mHintCount >= 5) {
+            hint->mCursorRow = (u8)(hint->mCursorRow + 1);
+            if (hint->mCursorRow >= 5) {
+                hint->mCursorRow = 4;
+                hint->mTopRow = (u8)(hint->mTopRow + 1);
+                if (hint->mTopRow >= (s32)hint->mHintCount - 4) {
+                    hint->mCursorRow = 0;
+                    hint->mTopRow = 0;
                 }
             }
         } else {
-            self->mCursorRow = (u8)(self->mCursorRow + 1);
-            if (self->mCursorRow >= (s32)self->mHintCount) {
-                self->mCursorRow = 0;
+            hint->mCursorRow = (u8)(hint->mCursorRow + 1);
+            if (hint->mCursorRow >= (s32)hint->mHintCount) {
+                hint->mCursorRow = 0;
             }
         }
         for (s32 i = 0; i < 6; i++) {
             char buf[0x20];
             sprintf(buf, "txt_%02d", i + 1);
             char* str = 0;
-            s32 idx = i + self->mTopRow;
-            s32 entry = (s32)self->mHintIds[idx];
+            s32 idx = i + hint->mTopRow;
+            s32 entry = (s32)hint->mHintIds[idx];
             if (entry == 0) {
-                if (self->mHintIds[idx - 1] != 0) {
+                if (hint->mHintIds[idx - 1] != 0) {
                     str = BdatTouchStringCell("MNU_col6",
                                         "name", 5);
                 }
@@ -666,42 +666,42 @@ void col6HintInput(CCol6Hint* self) {
                 str = BdatTouchStringCell("CL6_hintlist",
                                     "title", entry);
             }
-            LayoutSetTextBoxFmtValue(self->mLayout,
+            LayoutSetTextBoxFmtValue(hint->mLayout,
                           buf, str, 0);
         }
         char buf2[0x20];
-        sprintf(buf2, "txt_%02d", self->mCursorRow + 1);
-        nw4r::lyt::Pane* pane1 = self->mLayout->GetRootPane()->FindPaneByName(buf2, true);
-        nw4r::lyt::Pane* pane2 = self->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
+        sprintf(buf2, "txt_%02d", hint->mCursorRow + 1);
+        nw4r::lyt::Pane* pane1 = hint->mLayout->GetRootPane()->FindPaneByName(buf2, true);
+        nw4r::lyt::Pane* pane2 = hint->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
         nw4r::math::VEC3 vec;
         ScalePaneWorldPos(&vec, pane1, pane2,
-                      self->mLayout->GetRootPane());
-        self->mCur18.setRootPaneTranslate(&vec);
-        self->mScrollBar.PlaceThumb((u16)self->mTopRow);
+                      hint->mLayout->GetRootPane());
+        hint->mCur18.setRootPaneTranslate(&vec);
+        hint->mScrollBar.PlaceThumb((u16)hint->mTopRow);
         playUISound(1);
     } else if (confirm) {
         // Page down: jump one page back with wrap.
-        if (self->mHintCount >= 5) {
-            self->mTopRow = (u8)(self->mTopRow - 5);
-            if (self->mTopRow < 0) {
-                self->mCursorRow = (u8)((u8)self->mTopRow + 4);
-                self->mTopRow = 0;
-                if (self->mCursorRow < 0) {
-                    self->mCursorRow = 0;
+        if (hint->mHintCount >= 5) {
+            hint->mTopRow = (u8)(hint->mTopRow - 5);
+            if (hint->mTopRow < 0) {
+                hint->mCursorRow = (u8)((u8)hint->mTopRow + 4);
+                hint->mTopRow = 0;
+                if (hint->mCursorRow < 0) {
+                    hint->mCursorRow = 0;
                 }
             }
         } else {
-            self->mCursorRow = 0;
-            self->mTopRow = 0;
+            hint->mCursorRow = 0;
+            hint->mTopRow = 0;
         }
         for (s32 i = 0; i < 6; i++) {
             char buf[0x20];
             sprintf(buf, "txt_%02d", i + 1);
             char* str = 0;
-            s32 idx = i + self->mTopRow;
-            s32 entry = (s32)self->mHintIds[idx];
+            s32 idx = i + hint->mTopRow;
+            s32 entry = (s32)hint->mHintIds[idx];
             if (entry == 0) {
-                if (self->mHintIds[idx - 1] != 0) {
+                if (hint->mHintIds[idx - 1] != 0) {
                     str = BdatTouchStringCell("MNU_col6",
                                         "name", 5);
                 }
@@ -709,46 +709,46 @@ void col6HintInput(CCol6Hint* self) {
                 str = BdatTouchStringCell("CL6_hintlist",
                                     "title", entry);
             }
-            LayoutSetTextBoxFmtValue(self->mLayout,
+            LayoutSetTextBoxFmtValue(hint->mLayout,
                           buf, str, 0);
         }
         char buf2[0x20];
-        sprintf(buf2, "txt_%02d", self->mCursorRow + 1);
-        nw4r::lyt::Pane* pane1 = self->mLayout->GetRootPane()->FindPaneByName(buf2, true);
-        nw4r::lyt::Pane* pane2 = self->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
+        sprintf(buf2, "txt_%02d", hint->mCursorRow + 1);
+        nw4r::lyt::Pane* pane1 = hint->mLayout->GetRootPane()->FindPaneByName(buf2, true);
+        nw4r::lyt::Pane* pane2 = hint->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
         nw4r::math::VEC3 vec;
         ScalePaneWorldPos(&vec, pane1, pane2,
-                      self->mLayout->GetRootPane());
-        self->mCur18.setRootPaneTranslate(&vec);
-        self->mScrollBar.PlaceThumb((u16)self->mTopRow);
+                      hint->mLayout->GetRootPane());
+        hint->mCur18.setRootPaneTranslate(&vec);
+        hint->mScrollBar.PlaceThumb((u16)hint->mTopRow);
         playUISound(1);
     } else if (up2) {
         // Page up: jump one page forward with wrap.
-        if (self->mHintCount >= 5) {
-            self->mTopRow = (u8)(self->mTopRow + 5);
-            if (self->mTopRow > (s32)self->mHintCount - 5) {
-                self->mCursorRow = (u8)((u8)self->mTopRow -
-                                      ((s32)self->mHintCount - 5));
-                self->mTopRow = (u8)(self->mHintCount - 5);
-                if (self->mCursorRow >= 5) {
-                    self->mCursorRow = 4;
+        if (hint->mHintCount >= 5) {
+            hint->mTopRow = (u8)(hint->mTopRow + 5);
+            if (hint->mTopRow > (s32)hint->mHintCount - 5) {
+                hint->mCursorRow = (u8)((u8)hint->mTopRow -
+                                      ((s32)hint->mHintCount - 5));
+                hint->mTopRow = (u8)(hint->mHintCount - 5);
+                if (hint->mCursorRow >= 5) {
+                    hint->mCursorRow = 4;
                 }
             }
         } else {
-            self->mCursorRow = (u8)(self->mHintCount - 1);
-            self->mTopRow = 0;
-            if (self->mCursorRow < 0) {
-                self->mCursorRow = 0;
+            hint->mCursorRow = (u8)(hint->mHintCount - 1);
+            hint->mTopRow = 0;
+            if (hint->mCursorRow < 0) {
+                hint->mCursorRow = 0;
             }
         }
         for (s32 i = 0; i < 6; i++) {
             char buf[0x20];
             sprintf(buf, "txt_%02d", i + 1);
             char* str = 0;
-            s32 idx = i + self->mTopRow;
-            s32 entry = (s32)self->mHintIds[idx];
+            s32 idx = i + hint->mTopRow;
+            s32 entry = (s32)hint->mHintIds[idx];
             if (entry == 0) {
-                if (self->mHintIds[idx - 1] != 0) {
+                if (hint->mHintIds[idx - 1] != 0) {
                     str = BdatTouchStringCell("MNU_col6",
                                         "name", 5);
                 }
@@ -756,18 +756,18 @@ void col6HintInput(CCol6Hint* self) {
                 str = BdatTouchStringCell("CL6_hintlist",
                                     "title", entry);
             }
-            LayoutSetTextBoxFmtValue(self->mLayout,
+            LayoutSetTextBoxFmtValue(hint->mLayout,
                           buf, str, 0);
         }
         char buf2[0x20];
-        sprintf(buf2, "txt_%02d", self->mCursorRow + 1);
-        nw4r::lyt::Pane* pane1 = self->mLayout->GetRootPane()->FindPaneByName(buf2, true);
-        nw4r::lyt::Pane* pane2 = self->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
+        sprintf(buf2, "txt_%02d", hint->mCursorRow + 1);
+        nw4r::lyt::Pane* pane1 = hint->mLayout->GetRootPane()->FindPaneByName(buf2, true);
+        nw4r::lyt::Pane* pane2 = hint->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
         nw4r::math::VEC3 vec;
         ScalePaneWorldPos(&vec, pane1, pane2,
-                      self->mLayout->GetRootPane());
-        self->mCur18.setRootPaneTranslate(&vec);
-        self->mScrollBar.PlaceThumb((u16)self->mTopRow);
+                      hint->mLayout->GetRootPane());
+        hint->mCur18.setRootPaneTranslate(&vec);
+        hint->mScrollBar.PlaceThumb((u16)hint->mTopRow);
         playUISound(1);
     }
 }
@@ -1350,37 +1350,37 @@ void CCol6System::Move() {
 // Col6_SysOnFile_0118 - second layout file-load completion handler: create the
 // scratch region + host, detach the arc buffer into a fresh accessor, build
 // the layout (col6SysLayout), flag it ready and register the render callback.
-int Col6_SysOnFile_0118(CCol6System* self, CEventFile* event) {
+int Col6_SysOnFile_0118(CCol6System* sys, CEventFile* event) {
     // Same shape as Col6_HintOnFile_DB08: late failure label (no dtor on that
     // path), host scoped to the success block, pool base materialized after
     // getHandleMEM2.
-    if (self->mFileHandle != event->mFileHandle) goto fail;
+    if (sys->mFileHandle != event->mFileHandle) goto fail;
 
     {
         u8* data;
 
         mtl::ALLOC_HANDLE mem = mtl::MemManager::getHandleMEM2();
-        self->mMemRegion.createRegion(mem, 0x20000, "CCol6System", 0);
-        Class_8045F858 host(&self->mMemRegion);
+        sys->mMemRegion.createRegion(mem, 0x20000, "CCol6System", 0);
+        Class_8045F858 host(&sys->mMemRegion);
 
-        CFileHandle* handle = self->mFileHandle;
+        CFileHandle* handle = sys->mFileHandle;
         data = handle->mData;
         handle->mData = 0;
         mtl::MemManager::setMemInitFlag(false);
 
-        self->mArcAccessor = CLibLayout::createArcResourceAccessor();
-        self->mArcAccessor->Attach(data, "arc");
-        col6SysLayout(self);
-        self->mFlagA0 = 1;
+        sys->mArcAccessor = CLibLayout::createArcResourceAccessor();
+        sys->mArcAccessor->Attach(data, "arc");
+        col6SysLayout(sys);
+        sys->mFlagA0 = 1;
 
-        IScnRender* render = reinterpret_cast<IScnRender*>(self);
-        if (self != 0) {
-            render = &static_cast<IScnRender&>(*self);
+        IScnRender* render = reinterpret_cast<IScnRender*>(sys);
+        if (sys != 0) {
+            render = &static_cast<IScnRender&>(*sys);
         }
-        self->mScn->addRenderCB(render, 0xd, 0);
+        sys->mScn->addRenderCB(render, 0xd, 0);
 
-        self->mFileHandle = 0;
-        self->mMemRegion.validateHeap();
+        sys->mFileHandle = 0;
+        sys->mMemRegion.validateHeap();
     }
     return 1;
 fail:
@@ -1432,69 +1432,69 @@ IUIWindow* col6SysCreate(CProcess* pParent, CScn* pScene) {
 // the font value is present, rebuilds both embedded cursors, labels the
 // player-count rows and summary panes, then refreshes the per-player item box
 // (col6FillSlots) and writes the reserved-slot count string.
-void col6SysLayout(CCol6System* self) {
+void col6SysLayout(CCol6System* sys) {
     s32 cnt; u32 i;
-    self->mCurPlayer = 0;
+    sys->mCurPlayer = 0;
 
-    buildLayout(&self->mLayout, self->mArcAccessor, "mf35_rv00.brlyt");
-    bindLayoutAnimTransform(self->mLayout, &self->mAnim90, self->mArcAccessor, "mf35_rv00_in.brlan");
-    bindLayoutAnimTransform(self->mLayout, &self->mAnim94, self->mArcAccessor, "mf35_rv00_info_in.brlan");
-    bindLayoutAnimTransform(self->mLayout, &self->mAnim98, self->mArcAccessor, "mf35_rv00_next.brlan");
-    bindLayoutAnimTransform(self->mLayout, &self->mAnim9C, self->mArcAccessor, "mf35_rv00_out.brlan");
+    buildLayout(&sys->mLayout, sys->mArcAccessor, "mf35_rv00.brlyt");
+    bindLayoutAnimTransform(sys->mLayout, &sys->mAnim90, sys->mArcAccessor, "mf35_rv00_in.brlan");
+    bindLayoutAnimTransform(sys->mLayout, &sys->mAnim94, sys->mArcAccessor, "mf35_rv00_info_in.brlan");
+    bindLayoutAnimTransform(sys->mLayout, &sys->mAnim98, sys->mArcAccessor, "mf35_rv00_next.brlan");
+    bindLayoutAnimTransform(sys->mLayout, &sys->mAnim9C, sys->mArcAccessor, "mf35_rv00_out.brlan");
 
     // Bind the device font into the layout's root pane.
     nw4r::lyt::Pane* rootPane =
-        self->mLayout->GetRootPane();
+        sys->mLayout->GetRootPane();
     IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(
-        1, self->mLayout));
+        1, sys->mLayout));
     ApplyFontToTxtPanes(rootPane, fontObj->getFont());
 
     // If the font value is present, label all 21 count panes with it.
     u32 fontVal = (u32)CUICfManager_getPackedFont9C();
     if (fontVal != 0) {
-        setLayoutTextBoxFont(self->mLayout, "txt_now02", fontVal);
-        setLayoutTextBoxFont(self->mLayout, "txt_now_val01", fontVal);
-        setLayoutTextBoxFont(self->mLayout, "txt_now_val02", fontVal);
-        setLayoutTextBoxFont(self->mLayout, "txt_num01", fontVal);
-        setLayoutTextBoxFont(self->mLayout, "txt_num02", fontVal);
-        setLayoutTextBoxFont(self->mLayout, "txt_num03", fontVal);
-        setLayoutTextBoxFont(self->mLayout, "txt_num04", fontVal);
-        setLayoutTextBoxFont(self->mLayout, "txt_mat_val01", fontVal);
-        setLayoutTextBoxFont(self->mLayout, "txt_mat_val02", fontVal);
-        setLayoutTextBoxFont(self->mLayout, "txt_mat_val03", fontVal);
-        setLayoutTextBoxFont(self->mLayout, "txt_mat_val04", fontVal);
-        setLayoutTextBoxFont(self->mLayout, "txt_mat_val05", fontVal);
-        setLayoutTextBoxFont(self->mLayout, "txt_gold00", fontVal);
-        setLayoutTextBoxFont(self->mLayout, "txt_gold01", fontVal);
-        setLayoutTextBoxFont(self->mLayout, "txt_mat_val01_01", fontVal);
-        setLayoutTextBoxFont(self->mLayout, "txt_mat_val02_01", fontVal);
-        setLayoutTextBoxFont(self->mLayout, "txt_mat_val03_01", fontVal);
-        setLayoutTextBoxFont(self->mLayout, "txt_mat_val04_01", fontVal);
-        setLayoutTextBoxFont(self->mLayout, "txt_mat_val05_01", fontVal);
-        setLayoutTextBoxFont(self->mLayout, "txt_gold00_01", fontVal);
-        setLayoutTextBoxFont(self->mLayout, "txt_gold01_01", fontVal);
+        setLayoutTextBoxFont(sys->mLayout, "txt_now02", fontVal);
+        setLayoutTextBoxFont(sys->mLayout, "txt_now_val01", fontVal);
+        setLayoutTextBoxFont(sys->mLayout, "txt_now_val02", fontVal);
+        setLayoutTextBoxFont(sys->mLayout, "txt_num01", fontVal);
+        setLayoutTextBoxFont(sys->mLayout, "txt_num02", fontVal);
+        setLayoutTextBoxFont(sys->mLayout, "txt_num03", fontVal);
+        setLayoutTextBoxFont(sys->mLayout, "txt_num04", fontVal);
+        setLayoutTextBoxFont(sys->mLayout, "txt_mat_val01", fontVal);
+        setLayoutTextBoxFont(sys->mLayout, "txt_mat_val02", fontVal);
+        setLayoutTextBoxFont(sys->mLayout, "txt_mat_val03", fontVal);
+        setLayoutTextBoxFont(sys->mLayout, "txt_mat_val04", fontVal);
+        setLayoutTextBoxFont(sys->mLayout, "txt_mat_val05", fontVal);
+        setLayoutTextBoxFont(sys->mLayout, "txt_gold00", fontVal);
+        setLayoutTextBoxFont(sys->mLayout, "txt_gold01", fontVal);
+        setLayoutTextBoxFont(sys->mLayout, "txt_mat_val01_01", fontVal);
+        setLayoutTextBoxFont(sys->mLayout, "txt_mat_val02_01", fontVal);
+        setLayoutTextBoxFont(sys->mLayout, "txt_mat_val03_01", fontVal);
+        setLayoutTextBoxFont(sys->mLayout, "txt_mat_val04_01", fontVal);
+        setLayoutTextBoxFont(sys->mLayout, "txt_mat_val05_01", fontVal);
+        setLayoutTextBoxFont(sys->mLayout, "txt_gold00_01", fontVal);
+        setLayoutTextBoxFont(sys->mLayout, "txt_gold01_01", fontVal);
     }
 
     // Start the four anims (setAnim at +0x2C) and tick once (+0x38).
-    self->mLayout->SetAnimationEnable(self->mAnim94, 0);
-    self->mLayout->SetAnimationEnable(self->mAnim98, 0);
-    self->mLayout->SetAnimationEnable(self->mAnim9C, 0);
-    self->mLayout->SetAnimationEnable(self->mAnim90, 1);
-    self->mLayout->Animate(0);
+    sys->mLayout->SetAnimationEnable(sys->mAnim94, 0);
+    sys->mLayout->SetAnimationEnable(sys->mAnim98, 0);
+    sys->mLayout->SetAnimationEnable(sys->mAnim9C, 0);
+    sys->mLayout->SetAnimationEnable(sys->mAnim90, 1);
+    sys->mLayout->Animate(0);
 
     // Rebuild cursor 1 (mCur1 at +0xA8) from a stack temp (data fields only).
-    self->mCur1 = CCur18(CUICfManager_getArcResourceAccessor());
-    self->mCur1.initLayout();
+    sys->mCur1 = CCur18(CUICfManager_getArcResourceAccessor());
+    sys->mCur1.initLayout();
 
     // Rebuild cursor 2 (mCur2 at +0xC0) from a stack temp (data fields only).
-    self->mCur2 = CCur18(CUICfManager_getArcResourceAccessor());
-    self->mCur2.initLayout();
+    sys->mCur2 = CCur18(CUICfManager_getArcResourceAccessor());
+    sys->mCur2.initLayout();
 
     // Label the two count panes.
-    LayoutSetTextBoxFmtValue(self->mLayout, "txt_title",
+    LayoutSetTextBoxFmtValue(sys->mLayout, "txt_title",
                   BdatTouchStringCell("MNU_col6", "name", 0x1c),
                   0);
-    LayoutSetTextBoxFmtValue(self->mLayout, "txt_help",
+    LayoutSetTextBoxFmtValue(sys->mLayout, "txt_help",
                   BdatTouchStringCell("MNU_col6", "name", 0x1),
                   0);
 
@@ -1502,25 +1502,25 @@ void col6SysLayout(CCol6System* self) {
     for (s32 i = 0; i < 3; i++) {
         char buf[0x20];
         sprintf(buf, "txt_%02d", i + 1);
-        LayoutSetTextBoxFmtValue(self->mLayout, buf,
+        LayoutSetTextBoxFmtValue(sys->mLayout, buf,
                       BdatTouchStringCell("MNU_col6", "name",
                                     i + 2),
                       0);
     }
 
     // Blank rows and static summary labels.
-    LayoutSetTextBoxFmtValue(self->mLayout, "txt_04",
+    LayoutSetTextBoxFmtValue(sys->mLayout, "txt_04",
                   "", 0);
-    LayoutSetTextBoxFmtValue(self->mLayout, "txt_05",
+    LayoutSetTextBoxFmtValue(sys->mLayout, "txt_05",
                   "", 0);
     char* s1e = BdatTouchStringCell("MNU_col6", "name", 0x1e);
-    LayoutSetTextBoxFmtValue(self->mLayout, "txt_mes", s1e, 0);
-    LayoutSetTextBoxFmtValue(self->mLayout, "txt_sel05",
+    LayoutSetTextBoxFmtValue(sys->mLayout, "txt_mes", s1e, 0);
+    LayoutSetTextBoxFmtValue(sys->mLayout, "txt_sel05",
                   BdatTouchStringCell("MNU_col6", "name", 5), 0);
-    LayoutSetTextBoxFmtValue(self->mLayout, "txt_material",
+    LayoutSetTextBoxFmtValue(sys->mLayout, "txt_material",
                   BdatTouchStringCell("MNU_col6", "name", 0x43),
                   0);
-    LayoutSetTextBoxFmtValue(self->mLayout, "txt_material_01",
+    LayoutSetTextBoxFmtValue(sys->mLayout, "txt_material_01",
                   BdatTouchStringCell("MNU_col6", "name", 0x47),
                   0);
 
@@ -1532,43 +1532,43 @@ void col6SysLayout(CCol6System* self) {
         u32 c = CtrlRemote_TouchBitByArg(i + 0x7fe);
         char buf[0x20];
         sprintf(buf, "txt_num%02d", idx);
-        setLayoutTextBoxNumber(self->mLayout, buf, c);
+        setLayoutTextBoxNumber(sys->mLayout, buf, c);
         sprintf(buf, "txt_lv%02d", idx);
-        LayoutSetTextBoxFmtValue(self->mLayout, buf, s46, 0);
+        LayoutSetTextBoxFmtValue(sys->mLayout, buf, s46, 0);
         sprintf(buf, "txt_sel%02d", idx);
-        LayoutSetTextBoxFmtValue(self->mLayout, buf,
+        LayoutSetTextBoxFmtValue(sys->mLayout, buf,
                       BdatTouchStringCell("MNU_col6", "name",
                                     i + 0x3d),
                       0);
     }
 
-    col6FillSlots(self, self->mCurPlayer);
+    col6FillSlots(sys, sys->mCurPlayer);
 
     // Remaining summary rows.
-    LayoutSetTextBoxFmtValue(self->mLayout, "txt_now",
+    LayoutSetTextBoxFmtValue(sys->mLayout, "txt_now",
                   BdatTouchStringCell("MNU_col6", "name", 0x15),
                   0);
-    LayoutSetTextBoxFmtValue(self->mLayout, "txt_now01",
+    LayoutSetTextBoxFmtValue(sys->mLayout, "txt_now01",
                   BdatTouchStringCell("MNU_col6", "name", 0x16),
                   0);
-    LayoutSetTextBoxFmtValue(self->mLayout, "txt_now02",
+    LayoutSetTextBoxFmtValue(sys->mLayout, "txt_now02",
                   BdatTouchStringCell("MNU_col6", "help", 0x16),
                   0);
-    LayoutSetTextBoxFmtValue(self->mLayout, "txt_now03",
+    LayoutSetTextBoxFmtValue(sys->mLayout, "txt_now03",
                   BdatTouchStringCell("MNU_col6", "name", 0x17),
                   0);
-    LayoutSetTextBoxFmtValue(self->mLayout, "txt_now04",
+    LayoutSetTextBoxFmtValue(sys->mLayout, "txt_now04",
                   BdatTouchStringCell("MNU_col6", "help", 0x17),
                   0);
-    LayoutSetTextBoxFmtValue(self->mLayout, "txt_now05",
+    LayoutSetTextBoxFmtValue(sys->mLayout, "txt_now05",
                   BdatTouchStringCell("MNU_col6", "name", 0x18),
                   0);
 
     // Player counts on the two slots.
-    setLayoutTextBoxNumber(self->mLayout,
+    setLayoutTextBoxNumber(sys->mLayout,
                                             "txt_now_val01",
                                             CtrlRemote_TouchBitByArg(0x7fc));
-    setLayoutTextBoxNumber(self->mLayout,
+    setLayoutTextBoxNumber(sys->mLayout,
                                             "txt_now_val02",
                                             CtrlRemote_TouchBitByArg(0x7fd));
 
@@ -1582,7 +1582,7 @@ void col6SysLayout(CCol6System* self) {
         }
     }
     char* s2b6 = BdatTouchStringCell("MNU_col6", "name", cnt);
-    LayoutSetTextBoxFmtValue(self->mLayout, "txt_now06", s2b6, 0);
+    LayoutSetTextBoxFmtValue(sys->mLayout, "txt_now06", s2b6, 0);
 }
 
 // col6FillSlots - refresh the item-box layout for a player slot: write the
@@ -1708,7 +1708,7 @@ void col6FillSlots(CCol6System* self, s32 playerIdx) {
 // reconcile counts, calling the instance-sync virtual or the delta adjuster
 // when the counted stack differs from the table value. The first parameter
 // (r3) is unused by the retail body - the slot index arrives in r4.
-void Col6_SyncBoxSlot_0EE4(CCol6System* self, s32 arg) {
+void Col6_SyncBoxSlot_0EE4(CCol6System* sys, s32 arg) {
     if (arg >= 4) return;
     s32 f = (s32)CtrlRemote_TouchBitByArg((u32)(arg + 0x7fe));
     if (f >= 5) return;
@@ -1733,7 +1733,7 @@ void Col6_SyncBoxSlot_0EE4(CCol6System* self, s32 arg) {
         sprintf(buf2, "number%d", idx);
         u8 v = (u8)BdatGetU8ByTableKey(
             "CL6_materiallist", buf2, (u32)n);
-        void* item = CItem_findRecByFamily(id2);
+        CItemExt* item = CItem_findRecByFamily(id2);
         if (item == 0) continue;
         s32 count = (s32)CItem_sumFamilyByte6(id2);
         if (count == (s32)v) {
@@ -1749,11 +1749,11 @@ void Col6_SyncBoxSlot_0EE4(CCol6System* self, s32 arg) {
 // Col6_ValidateBox_1024 - validate the item box for the player index at +0xA5: the
 // total owned count must cover the needed quantity (table id * 100), and each
 // of the five sub-slots must have its item present with a sufficient count.
-int Col6_ValidateBox_1024(CCol6System* self) {
-    u8 f = (u8)CtrlRemote_TouchBitByArg((u32)(self->mCurPlayer + 0x7fe));
+int Col6_ValidateBox_1024(CCol6System* sys) {
+    u8 f = (u8)CtrlRemote_TouchBitByArg((u32)(sys->mCurPlayer + 0x7fe));
     u16 id = BdatGetU16ByTableKey(
         "CL6_materiallist", "money",
-        (u32)((s32)f + self->mCurPlayer * 5 + 1));
+        (u32)((s32)f + sys->mCurPlayer * 5 + 1));
     if ((u32)CItemBlock_getPtr20E8() < (u32)id * 100) {
         return 0;
     }
@@ -1765,13 +1765,13 @@ int Col6_ValidateBox_1024(CCol6System* self) {
         sprintf(buf1, "material%d", sub);
         u16 id2 = (u16)BdatGetU16ByTableKey(
             "CL6_materiallist", buf1,
-            (u32)((s32)f + self->mCurPlayer * 5 + 1));
+            (u32)((s32)f + sys->mCurPlayer * 5 + 1));
         if (id2 == 0) continue;
         sprintf(buf2, "number%d", sub);
         u8 v = BdatGetU8ByTableKey(
             "CL6_materiallist", buf2,
-            (u32)((s32)f + self->mCurPlayer * 5 + 1));
-        void* item = CItem_findRecByFamily(id2);
+            (u32)((s32)f + sys->mCurPlayer * 5 + 1));
+        CItemExt* item = CItem_findRecByFamily(id2);
         if (item == 0) return 0;
         if ((s32)CItem_sumFamilyByte6(id2) < (s32)v) return 0;
     }
@@ -1781,7 +1781,7 @@ int Col6_ValidateBox_1024(CCol6System* self) {
 // col6PadHandle - item-box input handling: up opens the box for player 1 (or
 // flips the anim pair for other players), down flips the anim pair, and the
 // select/confirm pad bits scroll the player index with wrap.
-void col6PadHandle(CCol6System* self) {
+void col6PadHandle(CCol6System* sys) {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     int up, down, sels, confirm;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
@@ -1797,85 +1797,85 @@ void col6PadHandle(CCol6System* self) {
     }
 
     if (up) {
-        if (self->mCurPlayer == 0) {
+        if (sys->mCurPlayer == 0) {
             // Player 1: open the box (all four anims on) and refresh it.
-            self->mFieldA4 = 6;
-            self->mLayout->SetAnimationEnable(self->mAnim9C, 0);
-            self->mLayout->SetAnimationEnable(self->mAnim90, 0);
-            self->mLayout->SetAnimationEnable(self->mAnim94, 0);
-            self->mLayout->SetAnimationEnable(self->mAnim98, 1);
-            col6FillSlots(self, 0);
+            sys->mFieldA4 = 6;
+            sys->mLayout->SetAnimationEnable(sys->mAnim9C, 0);
+            sys->mLayout->SetAnimationEnable(sys->mAnim90, 0);
+            sys->mLayout->SetAnimationEnable(sys->mAnim94, 0);
+            sys->mLayout->SetAnimationEnable(sys->mAnim98, 1);
+            col6FillSlots(sys, 0);
             playUISound(0x6d);
         } else {
             // Other players: switch the anim pair.
-            self->mFieldA4 = 4;
-            self->mLayout->SetAnimationEnable(self->mAnim98, 0);
-            self->mLayout->SetAnimationEnable(self->mAnim9C, 0);
-            self->mLayout->SetAnimationEnable(self->mAnim90, 0);
-            self->mLayout->SetAnimationEnable(self->mAnim94, 1);
+            sys->mFieldA4 = 4;
+            sys->mLayout->SetAnimationEnable(sys->mAnim98, 0);
+            sys->mLayout->SetAnimationEnable(sys->mAnim9C, 0);
+            sys->mLayout->SetAnimationEnable(sys->mAnim90, 0);
+            sys->mLayout->SetAnimationEnable(sys->mAnim94, 1);
         }
-        self->mCur1.SetVisible(0);
-        if (self->mCurPlayer == 2) self->mCurPlayer = 3;
+        sys->mCur1.SetVisible(0);
+        if (sys->mCurPlayer == 2) sys->mCurPlayer = 3;
         playUISound(3);
     } else if (down) {
-        self->mFieldA4 = 4;
-        self->mLayout->SetAnimationEnable(self->mAnim98, 0);
-        self->mLayout->SetAnimationEnable(self->mAnim9C, 0);
-        self->mLayout->SetAnimationEnable(self->mAnim90, 0);
-        self->mLayout->SetAnimationEnable(self->mAnim94, 1);
-        self->mCur1.SetVisible(0);
-        self->mCurPlayer = 3;
+        sys->mFieldA4 = 4;
+        sys->mLayout->SetAnimationEnable(sys->mAnim98, 0);
+        sys->mLayout->SetAnimationEnable(sys->mAnim9C, 0);
+        sys->mLayout->SetAnimationEnable(sys->mAnim90, 0);
+        sys->mLayout->SetAnimationEnable(sys->mAnim94, 1);
+        sys->mCur1.SetVisible(0);
+        sys->mCurPlayer = 3;
         playUISound(6);
     } else if (sels) {
         // Player index down (wrap to 2).
-        self->mCurPlayer = self->mCurPlayer - 1;
-        if (self->mCurPlayer < 0) self->mCurPlayer = 2;
+        sys->mCurPlayer = sys->mCurPlayer - 1;
+        if (sys->mCurPlayer < 0) sys->mCurPlayer = 2;
         nw4r::math::VEC3 vec;
-        if (self->mSysWin1.isOpened() != 0) {
+        if (sys->mSysWin1.isOpened() != 0) {
             nw4r::math::VEC3 pos;
-            CSysWin::getPaneScreenPos(&pos, &self->mSysWin1, self->mPadA5_1);
-            self->mCur2.setRootPaneTranslate(
+            CSysWin::getPaneScreenPos(&pos, &sys->mSysWin1, sys->mPadA5_1);
+            sys->mCur2.setRootPaneTranslate(
                 &pos);
         } else {
             char buf[0x20];
-            if (self->mFieldA4 >= 6) {
+            if (sys->mFieldA4 >= 6) {
                 sprintf(buf, "nul_sel%02d",
-                        self->mCurPlayer + 1);
+                        sys->mCurPlayer + 1);
             } else {
-                sprintf(buf, "txt_%02d", self->mCurPlayer + 1);
+                sprintf(buf, "txt_%02d", sys->mCurPlayer + 1);
             }
-            nw4r::lyt::Pane* pane1 = self->mLayout->GetRootPane()->FindPaneByName(buf, true);
-            nw4r::lyt::Pane* pane2 = self->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
+            nw4r::lyt::Pane* pane1 = sys->mLayout->GetRootPane()->FindPaneByName(buf, true);
+            nw4r::lyt::Pane* pane2 = sys->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
             ScalePaneWorldPos(
                 &vec, pane1, pane2,
-                self->mLayout->GetRootPane());
-            self->mCur1.setRootPaneTranslate(&vec);
+                sys->mLayout->GetRootPane());
+            sys->mCur1.setRootPaneTranslate(&vec);
         }
         playUISound(1);
     } else if (confirm != 0) {
         // Player index up (wrap to 0).
-        self->mCurPlayer = self->mCurPlayer + 1;
-        if (self->mCurPlayer > 2) self->mCurPlayer = 0;
+        sys->mCurPlayer = sys->mCurPlayer + 1;
+        if (sys->mCurPlayer > 2) sys->mCurPlayer = 0;
         nw4r::math::VEC3 vec;
-        if (self->mSysWin1.isOpened() != 0) {
+        if (sys->mSysWin1.isOpened() != 0) {
             nw4r::math::VEC3 pos;
-            CSysWin::getPaneScreenPos(&pos, &self->mSysWin1, self->mPadA5_1);
-            self->mCur2.setRootPaneTranslate(
+            CSysWin::getPaneScreenPos(&pos, &sys->mSysWin1, sys->mPadA5_1);
+            sys->mCur2.setRootPaneTranslate(
                 &pos);
         } else {
             char buf[0x20];
-            if (self->mFieldA4 >= 6) {
+            if (sys->mFieldA4 >= 6) {
                 sprintf(buf, "nul_sel%02d",
-                        self->mCurPlayer + 1);
+                        sys->mCurPlayer + 1);
             } else {
-                sprintf(buf, "txt_%02d", self->mCurPlayer + 1);
+                sprintf(buf, "txt_%02d", sys->mCurPlayer + 1);
             }
-            nw4r::lyt::Pane* pane1 = self->mLayout->GetRootPane()->FindPaneByName(buf, true);
-            nw4r::lyt::Pane* pane2 = self->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
+            nw4r::lyt::Pane* pane1 = sys->mLayout->GetRootPane()->FindPaneByName(buf, true);
+            nw4r::lyt::Pane* pane2 = sys->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
             ScalePaneWorldPos(
                 &vec, pane1, pane2,
-                self->mLayout->GetRootPane());
-            self->mCur1.setRootPaneTranslate(&vec);
+                sys->mLayout->GetRootPane());
+            sys->mCur1.setRootPaneTranslate(&vec);
         }
         playUISound(1);
     }
@@ -1884,7 +1884,7 @@ void col6PadHandle(CCol6System* self) {
 // col6SwitchBox - item-box input handling (5-player): up on player 5 opens
 // the box; other up/down inputs switch players or open the per-player box;
 // select/confirm scroll the player index with wrap.
-void col6SwitchBox(CCol6System* self) {
+void col6SwitchBox(CCol6System* sys) {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     int up, down, sels, confirm;
     nw4r::lyt::Pane* pane1;
@@ -1901,31 +1901,31 @@ void col6SwitchBox(CCol6System* self) {
     }
 
     if (up) {
-        if (self->mCurPlayer == 4) {
+        if (sys->mCurPlayer == 4) {
             // Player 5: open the box (all four anims on).
-            self->mFieldA4 = 9;
-            self->mLayout->SetAnimationEnable(self->mAnim90, 0);
-            self->mLayout->SetAnimationEnable(self->mAnim94, 0);
-            self->mLayout->SetAnimationEnable(self->mAnim9C, 0);
-            self->mLayout->SetAnimationEnable(self->mAnim98, 1);
-            self->mCur1.SetVisible(0);
+            sys->mFieldA4 = 9;
+            sys->mLayout->SetAnimationEnable(sys->mAnim90, 0);
+            sys->mLayout->SetAnimationEnable(sys->mAnim94, 0);
+            sys->mLayout->SetAnimationEnable(sys->mAnim9C, 0);
+            sys->mLayout->SetAnimationEnable(sys->mAnim98, 1);
+            sys->mCur1.SetVisible(0);
             playUISound(3);
-        } else if (CtrlRemote_TouchBitByArg(self->mCurPlayer + 0x7fe) < 5) {
-            if (Col6_ValidateBox_1024(self) != 0) {
+        } else if (CtrlRemote_TouchBitByArg(sys->mCurPlayer + 0x7fe) < 5) {
+            if (Col6_ValidateBox_1024(sys) != 0) {
                 // Fill window 1 with the player's box name and open it.
                 char* str1 = BdatTouchStringCell("MNU_col6",
                                            "name",
-                                           self->mCurPlayer + 0x48);
+                                           sys->mCurPlayer + 0x48);
                 char* str2 = BdatTouchStringCell("MNU_col6",
                                            "name", 7);
                 char* str3 = BdatTouchStringCell("MNU_col6",
                                            "name", 8);
-                self->mSysWin1.setKindContent(str1, 0);
-                self->mSysWin1.setTwoTextValues(str2, str3);
-                self->mSysWin1.applyKind(0);
-                self->mSysWin1.openPhase1();
-                self->mCur1.SetVisible(1);
-                self->mFieldA4 = 0xa;
+                sys->mSysWin1.setKindContent(str1, 0);
+                sys->mSysWin1.setTwoTextValues(str2, str3);
+                sys->mSysWin1.applyKind(0);
+                sys->mSysWin1.openPhase1();
+                sys->mCur1.SetVisible(1);
+                sys->mFieldA4 = 0xa;
                 playUISound(3);
             } else {
                 playUISound(5);
@@ -1934,72 +1934,72 @@ void col6SwitchBox(CCol6System* self) {
             // Box full: show the window-2 message.
             char* str = BdatTouchStringCell("MNU_col6", "name",
                                       0xc);
-            self->mSysWin2.setKindContent(str, 0);
-            self->mSysWin2.applyKind(1);
-            self->mSysWin2.openPhase1();
-            self->mFieldA4 = 0x1d;
+            sys->mSysWin2.setKindContent(str, 0);
+            sys->mSysWin2.applyKind(1);
+            sys->mSysWin2.openPhase1();
+            sys->mFieldA4 = 0x1d;
             playUISound(5);
         }
     } else if (down) {
-        self->mFieldA4 = 9;
-        self->mLayout->SetAnimationEnable(self->mAnim90, 0);
-        self->mLayout->SetAnimationEnable(self->mAnim94, 0);
-        self->mLayout->SetAnimationEnable(self->mAnim9C, 0);
-        self->mLayout->SetAnimationEnable(self->mAnim98, 1);
-        self->mCur1.SetVisible(0);
+        sys->mFieldA4 = 9;
+        sys->mLayout->SetAnimationEnable(sys->mAnim90, 0);
+        sys->mLayout->SetAnimationEnable(sys->mAnim94, 0);
+        sys->mLayout->SetAnimationEnable(sys->mAnim9C, 0);
+        sys->mLayout->SetAnimationEnable(sys->mAnim98, 1);
+        sys->mCur1.SetVisible(0);
         playUISound(6);
     } else if (sels) {
         // Player index down (wrap to 4) and refresh the box.
-        self->mCurPlayer = self->mCurPlayer - 1;
-        if (self->mCurPlayer < 0) self->mCurPlayer = 4;
-        col6FillSlots(self, self->mCurPlayer);
+        sys->mCurPlayer = sys->mCurPlayer - 1;
+        if (sys->mCurPlayer < 0) sys->mCurPlayer = 4;
+        col6FillSlots(sys, sys->mCurPlayer);
         nw4r::math::VEC3 vec;
-        if (self->mSysWin1.isOpened() != 0) {
+        if (sys->mSysWin1.isOpened() != 0) {
             nw4r::math::VEC3 pos;
-            CSysWin::getPaneScreenPos(&pos, &self->mSysWin1, self->mPadA5_1);
-            self->mCur2.setRootPaneTranslate(
+            CSysWin::getPaneScreenPos(&pos, &sys->mSysWin1, sys->mPadA5_1);
+            sys->mCur2.setRootPaneTranslate(
                 &pos);
         } else {
             char buf[0x20];
-            if (self->mFieldA4 >= 6) {
+            if (sys->mFieldA4 >= 6) {
                 sprintf(buf, "nul_sel%02d",
-                        self->mCurPlayer + 1);
+                        sys->mCurPlayer + 1);
             } else {
-                sprintf(buf, "txt_%02d", self->mCurPlayer + 1);
+                sprintf(buf, "txt_%02d", sys->mCurPlayer + 1);
             }
-            pane1 = self->mLayout->GetRootPane()->FindPaneByName(buf, true);
-            nw4r::lyt::Pane* pane2 = self->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
+            pane1 = sys->mLayout->GetRootPane()->FindPaneByName(buf, true);
+            nw4r::lyt::Pane* pane2 = sys->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
             ScalePaneWorldPos(
                 &vec, pane1, pane2,
-                self->mLayout->GetRootPane());
-            self->mCur1.setRootPaneTranslate(&vec);
+                sys->mLayout->GetRootPane());
+            sys->mCur1.setRootPaneTranslate(&vec);
         }
         playUISound(1);
     } else if (confirm != 0) {
         // Player index up (wrap to 0) and refresh the box.
-        self->mCurPlayer = self->mCurPlayer + 1;
-        if (self->mCurPlayer > 4) self->mCurPlayer = 0;
-        col6FillSlots(self, self->mCurPlayer);
+        sys->mCurPlayer = sys->mCurPlayer + 1;
+        if (sys->mCurPlayer > 4) sys->mCurPlayer = 0;
+        col6FillSlots(sys, sys->mCurPlayer);
         nw4r::math::VEC3 vec;
-        if (self->mSysWin1.isOpened() != 0) {
+        if (sys->mSysWin1.isOpened() != 0) {
             nw4r::math::VEC3 pos;
-            CSysWin::getPaneScreenPos(&pos, &self->mSysWin1, self->mPadA5_1);
-            self->mCur2.setRootPaneTranslate(
+            CSysWin::getPaneScreenPos(&pos, &sys->mSysWin1, sys->mPadA5_1);
+            sys->mCur2.setRootPaneTranslate(
                 &pos);
         } else {
             char buf[0x20];
-            if (self->mFieldA4 >= 6) {
+            if (sys->mFieldA4 >= 6) {
                 sprintf(buf, "nul_sel%02d",
-                        self->mCurPlayer + 1);
+                        sys->mCurPlayer + 1);
             } else {
-                sprintf(buf, "txt_%02d", self->mCurPlayer + 1);
+                sprintf(buf, "txt_%02d", sys->mCurPlayer + 1);
             }
-            pane1 = self->mLayout->GetRootPane()->FindPaneByName(buf, true);
-            nw4r::lyt::Pane* pane2 = self->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
+            pane1 = sys->mLayout->GetRootPane()->FindPaneByName(buf, true);
+            nw4r::lyt::Pane* pane2 = sys->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
             ScalePaneWorldPos(
                 &vec, pane1, pane2,
-                self->mLayout->GetRootPane());
-            self->mCur1.setRootPaneTranslate(&vec);
+                sys->mLayout->GetRootPane());
+            sys->mCur1.setRootPaneTranslate(&vec);
         }
         playUISound(1);
     }
@@ -2008,7 +2008,7 @@ void col6SwitchBox(CCol6System* self) {
 // col6WinScroll - item-box window interaction: the select/confirm pad bits
 // scroll the slot counter (with wrap), the up/down buttons open the box for
 // the current player; window-open updates reposition the cursor.
-void col6WinScroll(CCol6System* self) {
+void col6WinScroll(CCol6System* sys) {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     int up, down, sels, confirm;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
@@ -2025,67 +2025,67 @@ void col6WinScroll(CCol6System* self) {
 
     if (sels) {
         // Scroll the slot counter down (wrap to 1), reposition the cursor.
-        self->mPadA5_1 = self->mPadA5_1 - 1;
-        if ((s8)self->mPadA5_1 < 0) self->mPadA5_1 = 1;
+        sys->mPadA5_1 = sys->mPadA5_1 - 1;
+        if ((s8)sys->mPadA5_1 < 0) sys->mPadA5_1 = 1;
         nw4r::math::VEC3 vec;
-        if (self->mSysWin1.isOpened() != 0) {
+        if (sys->mSysWin1.isOpened() != 0) {
             nw4r::math::VEC3 pos;
-            CSysWin::getPaneScreenPos(&pos, &self->mSysWin1, self->mPadA5_1);
-            self->mCur2.setRootPaneTranslate(
+            CSysWin::getPaneScreenPos(&pos, &sys->mSysWin1, sys->mPadA5_1);
+            sys->mCur2.setRootPaneTranslate(
                 &pos);
         } else {
             char buf[0x20];
-            if (self->mFieldA4 >= 6) {
+            if (sys->mFieldA4 >= 6) {
                 sprintf(buf, "nul_sel%02d",
-                        self->mCurPlayer + 1);
+                        sys->mCurPlayer + 1);
             } else {
-                sprintf(buf, "txt_%02d", self->mCurPlayer + 1);
+                sprintf(buf, "txt_%02d", sys->mCurPlayer + 1);
             }
-            nw4r::lyt::Pane* pane1 = self->mLayout->GetRootPane()->FindPaneByName(buf, true);
-            nw4r::lyt::Pane* pane2 = self->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
+            nw4r::lyt::Pane* pane1 = sys->mLayout->GetRootPane()->FindPaneByName(buf, true);
+            nw4r::lyt::Pane* pane2 = sys->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
             ScalePaneWorldPos(
                 &vec, pane1, pane2,
-                self->mLayout->GetRootPane());
-            self->mCur1.setRootPaneTranslate(&vec);
+                sys->mLayout->GetRootPane());
+            sys->mCur1.setRootPaneTranslate(&vec);
         }
         playUISound(1);
     } else if (confirm != 0) {
         // Scroll the slot counter up (wrap to 0).
-        self->mPadA5_1 = self->mPadA5_1 + 1;
-        if ((s8)self->mPadA5_1 > 1) self->mPadA5_1 = 0;
+        sys->mPadA5_1 = sys->mPadA5_1 + 1;
+        if ((s8)sys->mPadA5_1 > 1) sys->mPadA5_1 = 0;
         nw4r::math::VEC3 vec;
-        if (self->mSysWin1.isOpened() != 0) {
+        if (sys->mSysWin1.isOpened() != 0) {
             nw4r::math::VEC3 pos;
-            CSysWin::getPaneScreenPos(&pos, &self->mSysWin1, self->mPadA5_1);
-            self->mCur2.setRootPaneTranslate(
+            CSysWin::getPaneScreenPos(&pos, &sys->mSysWin1, sys->mPadA5_1);
+            sys->mCur2.setRootPaneTranslate(
                 &pos);
         } else {
             char buf[0x20];
-            if (self->mFieldA4 >= 6) {
+            if (sys->mFieldA4 >= 6) {
                 sprintf(buf, "nul_sel%02d",
-                        self->mCurPlayer + 1);
+                        sys->mCurPlayer + 1);
             } else {
-                sprintf(buf, "txt_%02d", self->mCurPlayer + 1);
+                sprintf(buf, "txt_%02d", sys->mCurPlayer + 1);
             }
-            nw4r::lyt::Pane* pane1 = self->mLayout->GetRootPane()->FindPaneByName(buf, true);
-            nw4r::lyt::Pane* pane2 = self->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
+            nw4r::lyt::Pane* pane1 = sys->mLayout->GetRootPane()->FindPaneByName(buf, true);
+            nw4r::lyt::Pane* pane2 = sys->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
             ScalePaneWorldPos(
                 &vec, pane1, pane2,
-                self->mLayout->GetRootPane());
-            self->mCur1.setRootPaneTranslate(&vec);
+                sys->mLayout->GetRootPane());
+            sys->mCur1.setRootPaneTranslate(&vec);
         }
         playUISound(1);
     } else if (up) {
         // Open the box for the current player (reset cursor 2).
-        self->mFieldA4 = 0xc;
-        self->mCur2.SetVisible(0);
-        self->mSysWin1.advancePhase3();
+        sys->mFieldA4 = 0xc;
+        sys->mCur2.SetVisible(0);
+        sys->mSysWin1.advancePhase3();
         playUISound(3);
     } else if (down) {
-        self->mFieldA4 = 0xc;
-        self->mPadA5_1 = 1;
-        self->mCur2.SetVisible(0);
-        self->mSysWin1.advancePhase3();
+        sys->mFieldA4 = 0xc;
+        sys->mPadA5_1 = 1;
+        sys->mCur2.SetVisible(0);
+        sys->mSysWin1.advancePhase3();
         playUISound(6);
     }
 }
@@ -2095,7 +2095,7 @@ void col6WinScroll(CCol6System* self) {
 // (v1/v2/v3 chains identical to initMpfSystem's own seeding), write the camera
 /// vector block from the s16-keyed lookup, then refresh the layout labels
 // (0x10f/0x11d/0x2b6) and the item box for the current player.
-void col6DoOpenBox(CCol6System* self) {
+void col6DoOpenBox(CCol6System* sys) {
     u32 i;
     s32 cnt;
     u8 b;
@@ -2104,9 +2104,9 @@ void col6DoOpenBox(CCol6System* self) {
     if (isFadeActive(fade) != 0) return;
 
     // Bump this player's count and the two summary counters.
-    u32 f = CtrlRemote_TouchBitByArg((u32)(self->mCurPlayer + 0x7fe));
-    CtrlRemote_SetSharedBit((u32)(self->mCurPlayer + 0x7fe), f + 1);
-    u32 n = f + self->mCurPlayer * 5 + 1;
+    u32 f = CtrlRemote_TouchBitByArg((u32)(sys->mCurPlayer + 0x7fe));
+    CtrlRemote_SetSharedBit((u32)(sys->mCurPlayer + 0x7fe), f + 1);
+    u32 n = f + sys->mCurPlayer * 5 + 1;
     u8 a = (u8)BdatGetU8ByTableKey("CL6_uplist", "rev_LV", n);
     u32 lv = CtrlRemote_TouchBitByArg(0x7fc);
     lv += a;
@@ -2119,7 +2119,7 @@ void col6DoOpenBox(CCol6System* self) {
     // Seed the TaskLOD/audio slots for this player's three id ranges.
     UnkClass_80083298* gm = cf::CfGameManager::getGameSubManager();
     if (gm != 0) {
-        u8 v1 = (u8)(f + ((u8)self->mCurPlayer + 1) * 10 + 1);
+        u8 v1 = (u8)(f + ((u8)sys->mCurPlayer + 1) * 10 + 1);
         CTaskLOD::activateLOD(v1);
         ScnData_FwdB7D9C(getScnHandle(), v1);
         gm->field_0xF0.forwardMpfCallB(v1);
@@ -2300,65 +2300,65 @@ void col6DoOpenBox(CCol6System* self) {
     u16 d = BdatGetU16ByTableKey("CL6_uplist", "rev_qstflag", n);
     if (d != 0) CtrlRemote_SetSharedBit(d + 0x220, 0xc8);
     u16 e = BdatGetU16ByTableKey("CL6_uplist", "rev_sound", n);
-    self->mFieldA2 = cf::CfSoundMan::playActorSound(1, e, 0, 0, 1.0f);
+    sys->mFieldA2 = cf::CfSoundMan::playActorSound(1, e, 0, 0, 1.0f);
 
     // Camera/vector block: every value is the s16 lookup result cast to float
     // (MWCC emits the 2^52 int->double conversion for (f32)(s16)); two slots
     // are byte-sized lookups via BdatGetU8ByTableKey.
-    self->mCamPos.x = (f32)(s16)BdatGetS16ByTableKey(
+    sys->mCamPos.x = (f32)(s16)BdatGetS16ByTableKey(
         "CL6_uplist", "rev_cam1x", n);
-    self->mCamPos.y = (f32)(s16)BdatGetS16ByTableKey(
+    sys->mCamPos.y = (f32)(s16)BdatGetS16ByTableKey(
         "CL6_uplist", "rev_cam1y", n);
-    self->mCamPos.z = (f32)(s16)BdatGetS16ByTableKey(
+    sys->mCamPos.z = (f32)(s16)BdatGetS16ByTableKey(
         "CL6_uplist", "rev_cam1z", n);
-    self->mCamLookAt.x = (f32)(s16)BdatGetS16ByTableKey(
+    sys->mCamLookAt.x = (f32)(s16)BdatGetS16ByTableKey(
         "CL6_uplist", "rev_cam1rx", n);
-    self->mCamLookAt.y = (f32)(s16)BdatGetS16ByTableKey(
+    sys->mCamLookAt.y = (f32)(s16)BdatGetS16ByTableKey(
         "CL6_uplist", "rev_cam1ry", n);
-    self->mVec168.x = (f32)(s16)BdatGetS16ByTableKey(
+    sys->mVec168.x = (f32)(s16)BdatGetS16ByTableKey(
         "CL6_uplist", "rev_cam2x", n);
-    self->mVec168.y = (f32)(s16)BdatGetS16ByTableKey(
+    sys->mVec168.y = (f32)(s16)BdatGetS16ByTableKey(
         "CL6_uplist", "rev_cam2y", n);
-    self->mVec168.z = (f32)(s16)BdatGetS16ByTableKey(
+    sys->mVec168.z = (f32)(s16)BdatGetS16ByTableKey(
         "CL6_uplist", "rev_cam2z", n);
-    self->mVec174.x = (f32)(s16)BdatGetS16ByTableKey(
+    sys->mVec174.x = (f32)(s16)BdatGetS16ByTableKey(
         "CL6_uplist", "rev_cam2rx", n);
-    self->mVec174.y = (f32)(s16)BdatGetS16ByTableKey(
+    sys->mVec174.y = (f32)(s16)BdatGetS16ByTableKey(
         "CL6_uplist", "rev_cam2ry", n);
-    self->mField180 = (f32)(s16)BdatGetS16ByTableKey(
+    sys->mField180 = (f32)(s16)BdatGetS16ByTableKey(
         "CL6_uplist", "rev_cam2flm", n);
-    self->mField184 = (u8)BdatGetU8ByTableKey(
+    sys->mField184 = (u8)BdatGetU8ByTableKey(
         "CL6_uplist", "rev_cam2key", n);
-    self->mVec188.x = (f32)(s16)BdatGetS16ByTableKey(
+    sys->mVec188.x = (f32)(s16)BdatGetS16ByTableKey(
         "CL6_uplist", "rev_cam3x", n);
-    self->mVec188.y = (f32)(s16)BdatGetS16ByTableKey(
+    sys->mVec188.y = (f32)(s16)BdatGetS16ByTableKey(
         "CL6_uplist", "rev_cam3y", n);
-    self->mVec188.z = (f32)(s16)BdatGetS16ByTableKey(
+    sys->mVec188.z = (f32)(s16)BdatGetS16ByTableKey(
         "CL6_uplist", "rev_cam3z", n);
-    self->mVec194.x = (f32)(s16)BdatGetS16ByTableKey(
+    sys->mVec194.x = (f32)(s16)BdatGetS16ByTableKey(
         "CL6_uplist", "rev_cam3rx", n);
-    self->mVec194.y = (f32)(s16)BdatGetS16ByTableKey(
+    sys->mVec194.y = (f32)(s16)BdatGetS16ByTableKey(
         "CL6_uplist", "rev_cam3ry", n);
-    self->mVec1A0.x = (f32)(s16)BdatGetS16ByTableKey(
+    sys->mVec1A0.x = (f32)(s16)BdatGetS16ByTableKey(
         "CL6_uplist", "rev_cam4x", n);
-    self->mVec1A0.y = (f32)(s16)BdatGetS16ByTableKey(
+    sys->mVec1A0.y = (f32)(s16)BdatGetS16ByTableKey(
         "CL6_uplist", "rev_cam4y", n);
-    self->mVec1A0.z = (f32)(s16)BdatGetS16ByTableKey(
+    sys->mVec1A0.z = (f32)(s16)BdatGetS16ByTableKey(
         "CL6_uplist", "rev_cam4z", n);
-    self->mVec1AC.x = (f32)(s16)BdatGetS16ByTableKey(
+    sys->mVec1AC.x = (f32)(s16)BdatGetS16ByTableKey(
         "CL6_uplist", "rev_cam4rx", n);
-    self->mVec1AC.y = (f32)(s16)BdatGetS16ByTableKey(
+    sys->mVec1AC.y = (f32)(s16)BdatGetS16ByTableKey(
         "CL6_uplist", "rev_cam4ry", n);
-    self->mField1B8 = (f32)(s16)BdatGetS16ByTableKey(
+    sys->mField1B8 = (f32)(s16)BdatGetS16ByTableKey(
         "CL6_uplist", "rev_cam4flm", n);
-    self->mField1BC = (u8)BdatGetU8ByTableKey(
+    sys->mField1BC = (u8)BdatGetU8ByTableKey(
         "CL6_uplist", "rev_cam4key", n);
 
     // Player counts on the two slots.
-    setLayoutTextBoxNumber(self->mLayout,
+    setLayoutTextBoxNumber(sys->mLayout,
                                             "txt_now_val01",
                                             CtrlRemote_TouchBitByArg(0x7fc));
-    setLayoutTextBoxNumber(self->mLayout,
+    setLayoutTextBoxNumber(sys->mLayout,
                                             "txt_now_val02",
                                             CtrlRemote_TouchBitByArg(0x7fd));
 
@@ -2372,30 +2372,30 @@ void col6DoOpenBox(CCol6System* self) {
         }
     }
     char* s2b6 = BdatTouchStringCell("MNU_col6", "name", cnt);
-    LayoutSetTextBoxFmtValue(self->mLayout, "txt_now06", s2b6, 0);
+    LayoutSetTextBoxFmtValue(sys->mLayout, "txt_now06", s2b6, 0);
 
-    col6FillSlots(self, self->mCurPlayer);
-    self->mFlagA1 = 1;
-    self->mFieldA4 = 0xf;
+    col6FillSlots(sys, sys->mCurPlayer);
+    sys->mFlagA1 = 1;
+    sys->mFieldA4 = 0xf;
 }
 
 // Col6Win2_2C40 - fill and open window 2 for the current player: resolve the
 // count/name strings for the player index at +0xA5, format the banner, set
 // the window text, activate it and play the open sound.
-void Col6Win2_2C40(CCol6System* self) {
+void Col6Win2_2C40(CCol6System* sys) {
     if (cf::CfGameManager::isCameraReady() != 0) {
         return;
     }
 
-    self->mFieldA4 = 0x1c;
-    u32 playerCount = CtrlRemote_TouchBitByArg((u32)(self->mCurPlayer + 0x7fe));
-    u32 countKey = self->mCurPlayer * 5;
+    sys->mFieldA4 = 0x1c;
+    u32 playerCount = CtrlRemote_TouchBitByArg((u32)(sys->mCurPlayer + 0x7fe));
+    u32 countKey = sys->mCurPlayer * 5;
     u32 n = countKey + playerCount;
     u8 a = (u8)BdatGetU8ByTableKey("CL6_uplist", "rev_LV", n);
     u8 b = (u8)BdatGetU8ByTableKey("CL6_uplist", "rev_people", n);
 
-    char* str0 = BdatTouchStringCell("MNU_col6", "name", self->mCurPlayer + 0x4e);
-    u32 nameKey = self->mCurPlayer * 5 + 0x53;
+    char* str0 = BdatTouchStringCell("MNU_col6", "name", sys->mCurPlayer + 0x4e);
+    u32 nameKey = sys->mCurPlayer * 5 + 0x53;
     char* str1 =
         BdatTouchStringCell("MNU_col6", "name", nameKey + playerCount);
     char* str2 = BdatTouchStringCell("MNU_col6", "name", 0x78);
@@ -2403,9 +2403,9 @@ void Col6Win2_2C40(CCol6System* self) {
 
     ml::FixStr<256> buf;
     Col6FormatBufferString(buf.mString, "%s<n>%s<n>%s +%d<n>%s +%d", str0, str1, str2, a, str3, b);
-    self->mSysWin2.setKindContent(reinterpret_cast<char*>(buf.mString), 0);
-    self->mSysWin2.applyKind(1);
-    self->mSysWin2.openPhase1();
+    sys->mSysWin2.setKindContent(reinterpret_cast<char*>(buf.mString), 0);
+    sys->mSysWin2.applyKind(1);
+    sys->mSysWin2.openPhase1();
     cf::CfSoundMan::playActorSound(1, 0x134, 0, 0, 1.0f);
 }
 
@@ -2413,7 +2413,7 @@ void Col6Win2_2C40(CCol6System* self) {
 // window-2 state byte, play the open sound, move the camera to the stored
 // position/look-at, then post the item-box entry messages for the current
 // player-count bucket (0x802), optionally re-seeding the task/LOD audio.
-void Col6_OpenBox_2DB4(CCol6System* self) {
+void Col6_OpenBox_2DB4(CCol6System* sys) {
     CCol6Fade* fade = getFadeMenu();
     if (fade == 0) {
         return;
@@ -2422,12 +2422,12 @@ void Col6_OpenBox_2DB4(CCol6System* self) {
         return;
     }
 
-    self->mFieldA4 = 0x17;
+    sys->mFieldA4 = 0x17;
     f32 vol = -1.0f;
     CUICfManager_queueFadeMenu(2, 0, vol, vol, vol);
     cf::CfGameManager::notifyBattleSystem(9, 0, 0, 0, 0);
     cf::CfGameManager::isEffectReady(
-        0, &self->mCamPos, &self->mCamLookAt, 0, 0.0f);
+        0, &sys->mCamPos, &sys->mCamLookAt, 0, 0.0f);
     cf::CfGameManager::notifyCameraManager();
 
     UnkClass_80083298* gm;
@@ -2458,9 +2458,9 @@ void Col6_OpenBox_2DB4(CCol6System* self) {
 // (0x7fe..0x801 must all reach the 0x802 total), write the per-bucket camera/
 // vector block from the s16-keyed lookup table, then post the 0x16 fade, the
 // "player N joined" banner (count >= 5) or the per-slot threshold scan.
-void col6Win2Count(CCol6System* self) {
-    if (self->mSysWin2.isOpened() != 0) {
-        if (self->mSysWin2.isActive() != 0) {
+void col6Win2Count(CCol6System* sys) {
+    if (sys->mSysWin2.isOpened() != 0) {
+        if (sys->mSysWin2.isActive() != 0) {
             CPad* pad = cf::CfGameManager::getCurrentPad();
             u32 cond;
             if (cf::CfGameManager::isClassicController(-1) != 0) {
@@ -2469,12 +2469,12 @@ void col6Win2Count(CCol6System* self) {
                 cond = (pad->mPressedButtonFlags & 0x10) != 0;
             }
             if (cond != 0) {
-                self->mSysWin2.advancePhase3();
+                sys->mSysWin2.advancePhase3();
             }
         }
     } else {
         // Player count for the current slot and the total bucket (0x802).
-        s32 f = (s32)CtrlRemote_TouchBitByArg((u32)(self->mCurPlayer + 0x7fe));
+        s32 f = (s32)CtrlRemote_TouchBitByArg((u32)(sys->mCurPlayer + 0x7fe));
         s32 ok = 1;
         s32 big = 0;
         u8 total = CtrlRemote_TouchBitByArg(0x802);
@@ -2495,53 +2495,53 @@ void col6Win2Count(CCol6System* self) {
             // Camera/vector block: every value is the s16 lookup result cast to
             // float (MWCC emits the 2^52 int->double conversion for (f32)(s16));
             // two slots are byte-sized lookups via BdatGetU8ByTableKey.
-            self->mCamPos.x = (f32)(s16)BdatGetS16ByTableKey(
+            sys->mCamPos.x = (f32)(s16)BdatGetS16ByTableKey(
                 "CL6_uplist", "rev_cam1x", n);
-            self->mCamPos.y = (f32)(s16)BdatGetS16ByTableKey(
+            sys->mCamPos.y = (f32)(s16)BdatGetS16ByTableKey(
                 "CL6_uplist", "rev_cam1y", n);
-            self->mCamPos.z = (f32)(s16)BdatGetS16ByTableKey(
+            sys->mCamPos.z = (f32)(s16)BdatGetS16ByTableKey(
                 "CL6_uplist", "rev_cam1z", n);
-            self->mCamLookAt.x = (f32)(s16)BdatGetS16ByTableKey(
+            sys->mCamLookAt.x = (f32)(s16)BdatGetS16ByTableKey(
                 "CL6_uplist", "rev_cam1rx", n);
-            self->mCamLookAt.y = (f32)(s16)BdatGetS16ByTableKey(
+            sys->mCamLookAt.y = (f32)(s16)BdatGetS16ByTableKey(
                 "CL6_uplist", "rev_cam1ry", n);
-            self->mVec168.x = (f32)(s16)BdatGetS16ByTableKey(
+            sys->mVec168.x = (f32)(s16)BdatGetS16ByTableKey(
                 "CL6_uplist", "rev_cam2x", n);
-            self->mVec168.y = (f32)(s16)BdatGetS16ByTableKey(
+            sys->mVec168.y = (f32)(s16)BdatGetS16ByTableKey(
                 "CL6_uplist", "rev_cam2y", n);
-            self->mVec168.z = (f32)(s16)BdatGetS16ByTableKey(
+            sys->mVec168.z = (f32)(s16)BdatGetS16ByTableKey(
                 "CL6_uplist", "rev_cam2z", n);
-            self->mVec174.x = (f32)(s16)BdatGetS16ByTableKey(
+            sys->mVec174.x = (f32)(s16)BdatGetS16ByTableKey(
                 "CL6_uplist", "rev_cam2rx", n);
-            self->mVec174.y = (f32)(s16)BdatGetS16ByTableKey(
+            sys->mVec174.y = (f32)(s16)BdatGetS16ByTableKey(
                 "CL6_uplist", "rev_cam2ry", n);
-            self->mField180 = (f32)(s16)BdatGetS16ByTableKey(
+            sys->mField180 = (f32)(s16)BdatGetS16ByTableKey(
                 "CL6_uplist", "rev_cam2flm", n);
-            self->mField184 = (u8)BdatGetU8ByTableKey(
+            sys->mField184 = (u8)BdatGetU8ByTableKey(
                 "CL6_uplist", "rev_cam2key", n);
-            self->mVec188.x = (f32)(s16)BdatGetS16ByTableKey(
+            sys->mVec188.x = (f32)(s16)BdatGetS16ByTableKey(
                 "CL6_uplist", "rev_cam3x", n);
-            self->mVec188.y = (f32)(s16)BdatGetS16ByTableKey(
+            sys->mVec188.y = (f32)(s16)BdatGetS16ByTableKey(
                 "CL6_uplist", "rev_cam3y", n);
-            self->mVec188.z = (f32)(s16)BdatGetS16ByTableKey(
+            sys->mVec188.z = (f32)(s16)BdatGetS16ByTableKey(
                 "CL6_uplist", "rev_cam3z", n);
-            self->mVec194.x = (f32)(s16)BdatGetS16ByTableKey(
+            sys->mVec194.x = (f32)(s16)BdatGetS16ByTableKey(
                 "CL6_uplist", "rev_cam3rx", n);
-            self->mVec194.y = (f32)(s16)BdatGetS16ByTableKey(
+            sys->mVec194.y = (f32)(s16)BdatGetS16ByTableKey(
                 "CL6_uplist", "rev_cam3ry", n);
-            self->mVec1A0.x = (f32)(s16)BdatGetS16ByTableKey(
+            sys->mVec1A0.x = (f32)(s16)BdatGetS16ByTableKey(
                 "CL6_uplist", "rev_cam4x", n);
-            self->mVec1A0.y = (f32)(s16)BdatGetS16ByTableKey(
+            sys->mVec1A0.y = (f32)(s16)BdatGetS16ByTableKey(
                 "CL6_uplist", "rev_cam4y", n);
-            self->mVec1A0.z = (f32)(s16)BdatGetS16ByTableKey(
+            sys->mVec1A0.z = (f32)(s16)BdatGetS16ByTableKey(
                 "CL6_uplist", "rev_cam4z", n);
-            self->mVec1AC.x = (f32)(s16)BdatGetS16ByTableKey(
+            sys->mVec1AC.x = (f32)(s16)BdatGetS16ByTableKey(
                 "CL6_uplist", "rev_cam4rx", n);
-            self->mVec1AC.y = (f32)(s16)BdatGetS16ByTableKey(
+            sys->mVec1AC.y = (f32)(s16)BdatGetS16ByTableKey(
                 "CL6_uplist", "rev_cam4ry", n);
-            self->mField1B8 = (f32)(s16)BdatGetS16ByTableKey(
+            sys->mField1B8 = (f32)(s16)BdatGetS16ByTableKey(
                 "CL6_uplist", "rev_cam4flm", n);
-            self->mField1BC = (u8)BdatGetU8ByTableKey(
+            sys->mField1BC = (u8)BdatGetU8ByTableKey(
                 "CL6_uplist", "rev_cam4key", n);
         }
 
@@ -2549,29 +2549,29 @@ void col6Win2Count(CCol6System* self) {
         if (f >= 5) big = 1;
 
         if (ok != 0) {
-            self->mFieldA4 = 0x16;
+            sys->mFieldA4 = 0x16;
             CUICfManager_queueFadeMenu(0, 0, -1.0f, -1.0f,
                           -1.0f);
         } else if (big != 0) {
             // "player N joined" banner in window 2.
-            self->mFieldA4 = 0x23;
+            sys->mFieldA4 = 0x23;
             char* s1 = BdatTouchStringCell("MNU_col6", "name",
-                                     self->mCurPlayer + 0x72);
+                                     sys->mCurPlayer + 0x72);
             char* s2 = BdatTouchStringCell("MNU_col6", "name",
                                      0x77);
             ml::FixStr<128> buf;
             buf.format("%s<n>%s", s1, s2);
-            self->mSysWin2.setKindContent(reinterpret_cast<char*>(buf.mString), 0);
-            self->mSysWin2.openPhase1();
+            sys->mSysWin2.setKindContent(reinterpret_cast<char*>(buf.mString), 0);
+            sys->mSysWin2.openPhase1();
             cf::CfSoundMan::playActorSound(1, 0x134, 0, 0, 1.0f);
         } else {
             if (Col6_ScanItemSlots_D310()) {
                 Col6_ReserveBoxSlot_D3A0();
-                self->mFieldA4 = 0x15;
+                sys->mFieldA4 = 0x15;
                 CUICfManager_queueFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
                 return;
             }
-            self->mFieldA4 = 0x15;
+            sys->mFieldA4 = 0x15;
             CUICfManager_queueFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
         }
     }
@@ -2581,9 +2581,9 @@ void col6Win2Count(CCol6System* self) {
 // is active, respond to the pad-confirm button (mode-dependent bit), posting
 // the window's close action; otherwise scan the player-count buckets and show
 // the invite banner for the first fully-populated bucket.
-void Col6_Win2CountLadder_3614(CCol6System* self) {
-    if (self->mSysWin2.isOpened() != 0) {
-        if (self->mSysWin2.isActive() != 0) {
+void Col6_Win2CountLadder_3614(CCol6System* sys) {
+    if (sys->mSysWin2.isOpened() != 0) {
+        if (sys->mSysWin2.isActive() != 0) {
             CPad* pad = cf::CfGameManager::getCurrentPad();
             u32 cond;
             if (cf::CfGameManager::isClassicController(-1) != 0) {
@@ -2592,11 +2592,11 @@ void Col6_Win2CountLadder_3614(CCol6System* self) {
                 cond = (pad->mPressedButtonFlags & 0x10) != 0;
             }
             if (cond != 0) {
-                self->mSysWin2.advancePhase3();
+                sys->mSysWin2.advancePhase3();
             }
         }
     } else {
-        self->mFieldA4 = 0x21;
+        sys->mFieldA4 = 0x21;
         // Find the highest bucket i in 5..1 whose four player slots
         // (0x7fe + 0..3) are all populated; default 0 (none).
         u32 sel = 0;
@@ -2622,8 +2622,8 @@ void Col6_Win2CountLadder_3614(CCol6System* self) {
             char* s77 = BdatTouchStringCell("MNU_col6", "name", 0x77);
             ml::FixStr<128> buf;
             buf.format("%s<n>%s", s76, s77);
-            self->mSysWin2.setKindContent(reinterpret_cast<char*>(buf.mString), 0);
-            self->mSysWin2.openPhase1();
+            sys->mSysWin2.setKindContent(reinterpret_cast<char*>(buf.mString), 0);
+            sys->mSysWin2.openPhase1();
             cf::CfSoundMan::playActorSound(1, 0x134, 0, 0, 1.0f);
         }
     }
@@ -2633,9 +2633,9 @@ void Col6_Win2CountLadder_3614(CCol6System* self) {
 // active, respond to the pad-confirm button (mode-dependent bit), posting the
 // window's close action; otherwise run the player-count ladder scan and post
 // the join message for the first count bucket that is fully populated.
-void Col6_Win2Interact_378C(CCol6System* self) {
-    if (self->mSysWin2.isOpened() != 0) {
-        if (self->mSysWin2.isActive() != 0) {
+void Col6_Win2Interact_378C(CCol6System* sys) {
+    if (sys->mSysWin2.isOpened() != 0) {
+        if (sys->mSysWin2.isActive() != 0) {
             CPad* pad = cf::CfGameManager::getCurrentPad();
             u32 cond;
             if (cf::CfGameManager::isClassicController(-1) != 0) {
@@ -2644,11 +2644,11 @@ void Col6_Win2Interact_378C(CCol6System* self) {
                 cond = (pad->mPressedButtonFlags & 0x10) != 0;
             }
             if (cond != 0) {
-                self->mSysWin2.advancePhase3();
+                sys->mSysWin2.advancePhase3();
             }
         }
     } else {
-        self->mFieldA4 = 0x22;
+        sys->mFieldA4 = 0x22;
         // Find the highest bucket i in 5..1 whose four player slots
         // (0x7fe + 0..3) are all populated; default 0 (none).
         u32 sel = 0;
@@ -2680,36 +2680,36 @@ void Col6_Win2Interact_378C(CCol6System* self) {
 // current player's count clears the 5-player threshold, post the join banner
 // (player-specific string char); otherwise scan the per-slot threshold tables
 // and (re)assign the join-slot global, then fade the screen.
-void col6Win2PerPl(CCol6System* self) {
+void col6Win2PerPl(CCol6System* sys) {
     if (GetItemMulti_IsActiveFlag() != 0) {
         return;
     }
 
-    s32 cnt = CtrlRemote_TouchBitByArg(self->mCurPlayer + 0x7fe);
+    s32 cnt = CtrlRemote_TouchBitByArg(sys->mCurPlayer + 0x7fe);
     s32 big = 0;
     if (cnt >= 5) big = 1;
 
     if (big != 0) {
         // Banner: "player N joined" (char 0x72+N is the player name).
-        self->mFieldA4 = 0x23;
+        sys->mFieldA4 = 0x23;
         char* s1 = BdatTouchStringCell("MNU_col6", "name",
-                                 self->mCurPlayer + 0x72);
+                                 sys->mCurPlayer + 0x72);
         char* s2 = BdatTouchStringCell("MNU_col6", "name", 0x77);
         ml::FixStr<128> buf;
         buf.format("%s<n>%s", s1, s2);
-        self->mSysWin2.setKindContent(reinterpret_cast<char*>(buf.mString), 0);
-        self->mSysWin2.openPhase1();
+        sys->mSysWin2.setKindContent(reinterpret_cast<char*>(buf.mString), 0);
+        sys->mSysWin2.openPhase1();
         cf::CfSoundMan::playActorSound(1, 0x134, 0, 0, 1.0f);
         return;
     }
 
     if (Col6_ScanItemSlots_D310()) {
         Col6_ReserveBoxSlot_D3A0();
-        self->mFieldA4 = 0x15;
+        sys->mFieldA4 = 0x15;
         CUICfManager_queueFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
         return;
     }
-    self->mFieldA4 = 0x15;
+    sys->mFieldA4 = 0x15;
     CUICfManager_queueFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
 }
 
@@ -2717,31 +2717,31 @@ void col6Win2PerPl(CCol6System* self) {
 // player count (0x802) clears the 5-player threshold, post the join banner;
 // otherwise scan the per-slot threshold tables and (re)assign the join-slot
 // global, then fade the screen (same scan shape as CCol6Invite::Move).
-void col6JoinCheck(CCol6System* self) {
+void col6JoinCheck(CCol6System* sys) {
     if (GetItemMulti_IsActiveFlag() != 0) {
         return;
     }
 
     if ((s32)CtrlRemote_TouchBitByArg(0x802) >= 5) {
         // Banner: "player N joined" (chars 0x76/0x77 are the slot names).
-        self->mFieldA4 = 0x25;
+        sys->mFieldA4 = 0x25;
         char* s76 = BdatTouchStringCell("MNU_col6", "name", 0x76);
         char* s77 = BdatTouchStringCell("MNU_col6", "name", 0x77);
         ml::FixStr<128> buf;
         buf.format("%s<n>%s", s76, s77);
-        self->mSysWin2.setKindContent(reinterpret_cast<char*>(buf.mString), 0);
-        self->mSysWin2.openPhase1();
+        sys->mSysWin2.setKindContent(reinterpret_cast<char*>(buf.mString), 0);
+        sys->mSysWin2.openPhase1();
         cf::CfSoundMan::playActorSound(1, 0x134, 0, 0, 1.0f);
         return;
     }
 
     if (Col6_ScanItemSlots_D310()) {
         Col6_ReserveBoxSlot_D3A0();
-        self->mFieldA4 = 0x15;
+        sys->mFieldA4 = 0x15;
         CUICfManager_queueFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
         return;
     }
-    self->mFieldA4 = 0x15;
+    sys->mFieldA4 = 0x15;
     CUICfManager_queueFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
 }
 

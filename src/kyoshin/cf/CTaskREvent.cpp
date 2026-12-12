@@ -283,7 +283,7 @@ void evtFillCharEntry(u32 index) {
 // Walks the 32-entry event-id table; for each entry strictly above `lower`
 // and at most `upper`, forwards the index to evtFillCharEntry. Only runs when
 // `type` equals 0x20.
-void evtFillCharRange(cf::CTaskREvent* self, int type, int upper, int lower) {
+void evtFillCharRange(cf::CTaskREvent* task, int type, int upper, int lower) {
     if (type != 0x20) return;
     for (u32 i = 0; i < 0x20; i++) {
         s16 v = sEventIdTable[i];
@@ -1168,31 +1168,31 @@ void evtUpdateBusyDimming(cf::CTaskREvent* self, int arg) {
 // reset the frame target and bump the task manager (evtUpdateBusyDimming). The
 // manager-idle branch only bumps when bit6 is set. The two bit6-guarded
 // blocks share the flag re-test shape (see evtSetAutoSleepFlag).
-void evtSyncBusyDimming(cf::CTaskREvent* self, int arg) {
+void evtSyncBusyDimming(cf::CTaskREvent* task, int arg) {
     bool flag = cf::CfGameManager::isSceneLoading();
-    u32 flags = self->field_0x6C;
+    u32 flags = task->field_0x6C;
     // Retail tests with xor. (flag ^ bit7); branch when different.
     if ((flag ^ ((flags >> 7) & 1)) != 0 || arg != 0) {
         if (flag != 0) {
-            self->field_0x6C |= 0x80;
+            task->field_0x6C |= 0x80;
         } else {
-            self->field_0x6C &= ~0x80;
+            task->field_0x6C &= ~0x80;
         }
         // if/else-if with the shared bit6 condition reproduces the retail
         // cross-jump: the then-branch's bit6 failure branches into the
         // else-if's entry, whose flag re-test bails that path.
-        if (flag != 0 && (self->field_0x6C & 0x40) == 0) {
+        if (flag != 0 && (task->field_0x6C & 0x40) == 0) {
             gAutoSleepState = 2;
             gEventFrameCounter[0] = CDeviceVI::getTargetFramerate() * 300;
-            evtUpdateBusyDimming(self, 1);
-        } else if (flag == 0 && (self->field_0x6C & 0x40) == 0) {
+            evtUpdateBusyDimming(task, 1);
+        } else if (flag == 0 && (task->field_0x6C & 0x40) == 0) {
             gAutoSleepState = 2;
             gEventFrameCounter[0] = CDeviceVI::getTargetFramerate() * 300;
-            evtUpdateBusyDimming(self, 1);
+            evtUpdateBusyDimming(task, 1);
         }
     } else {
         if (flag != 0 || (flags & 0x40) != 0) {
-            evtUpdateBusyDimming(self, 1);
+            evtUpdateBusyDimming(task, 1);
         }
     }
 }
@@ -1201,16 +1201,16 @@ void evtSyncBusyDimming(cf::CTaskREvent* self, int arg) {
 // dimming/frame-target state. When bit6 already equals `arg` nothing is done.
 // While `arg` is set, bit8 (0x100) gates the sleep/dimming reset; the two
 // bit8-guarded tails share the arg re-test shape (see evtSyncBusyDimming).
-void evtSetAutoSleepFlag(CEventMgr* self, u32 arg) {
+void evtSetAutoSleepFlag(CEventMgr* mgr, u32 arg) {
     // Retail compares with xor. (arg ^ bit6); the whole body is skipped when
     // they are equal (retail `beq` to the epilogue).
-    if ((arg ^ ((self->field_0x6C >> 6) & 1)) != 0) {
+    if ((arg ^ ((mgr->field_0x6C >> 6) & 1)) != 0) {
         if (arg != 0) {
-            u32 v = self->field_0x6C;
-            self->field_0x6C = v | 0x40;
+            u32 v = mgr->field_0x6C;
+            mgr->field_0x6C = v | 0x40;
         } else {
-            u32 v = self->field_0x6C;
-            self->field_0x6C = v & ~0x40;
+            u32 v = mgr->field_0x6C;
+            mgr->field_0x6C = v & ~0x40;
         }
         if (arg == 0) {
             gAutoSleepState = 2;
@@ -1219,19 +1219,19 @@ void evtSetAutoSleepFlag(CEventMgr* self, u32 arg) {
         // if/else-if with the shared bit7 (0x80) condition reproduces the
         // retail cross-jump (then-branch bit7 failure branches into the
         // else-if entry).
-        if (arg != 0 && (self->field_0x6C & 0x80) == 0) {
+        if (arg != 0 && (mgr->field_0x6C & 0x80) == 0) {
             WPADSetAutoSleepTime(5);
-            if ((self->field_0x6C & 0x800) == 0) {
+            if ((mgr->field_0x6C & 0x800) == 0) {
                 VIEnableDimming(1);
                 VISetTimeToDimming(0);
-                self->field_0x6C |= 0x800;
+                mgr->field_0x6C |= 0x800;
             }
             gAutoSleepState = 2;
             gEventFrameCounter[0] = CDeviceVI::getTargetFramerate() * 300;
-        } else if (arg == 0 && (self->field_0x6C & 0x80) == 0) {
+        } else if (arg == 0 && (mgr->field_0x6C & 0x80) == 0) {
             // The manager pointer is passed through unchanged (retail passes
             // r31 to a helper typed on the task object).
-            evtUpdateBusyDimming(reinterpret_cast<cf::CTaskREvent*>(self), 1);
+            evtUpdateBusyDimming(reinterpret_cast<cf::CTaskREvent*>(mgr), 1);
         }
     }
 }
@@ -1263,11 +1263,11 @@ void cf::CTaskREvent::cbRenderBefore(CScn*) {
 // reached through the evtVICbThrottleThunk thunk with the adjusted CTaskREvent
 // pointer). Throttles the task-manager update count toward the PAL/NTSC
 // frame target while the event manager is idle.
-void evtThrottleTaskUpdates(cf::CTaskREvent* self) {
+void evtThrottleTaskUpdates(cf::CTaskREvent* task) {
     if (CGame::getInstance() == 0) return;
     CGame::setTaskManagerUpdateCount(1);
     if (CTaskGame_playTimeGate() == 0) return;
-    if (self->field_0xB0 == 0) return;
+    if (task->field_0xB0 == 0) return;
     // The 800829B8 check and the global bit test form an &&-goto chain:
     // retail emits bne end for the first disjunct and branch-over-branch
     // (beq body; b end) for the second (CSysWinSelect/CCol6Hint scheme).
@@ -1282,15 +1282,15 @@ body:
     int v = CTaskGame_getStreamPos();
     if (CDeviceVI::isTvFormatPal()) v += 2;
     if (EvtSeqGetCounter104() < v) {
-        if (EvtSeqCheckWalkGate(self->field_0xB0) != 0) {
+        if (EvtSeqCheckWalkGate(task->field_0xB0) != 0) {
             int d = v - EvtSeqGetCounter104();
             if (d > 0x3c) d = 0x3c;
             CGame::setTaskManagerUpdateCount((u32)d);
-            self->field_0x6C |= 0x100;
+            task->field_0x6C |= 0x100;
             return;
         }
     }
-    self->field_0x6C &= ~0x100;
+    task->field_0x6C &= ~0x100;
 }
 
 // Async file-event handler (IWorkEvent callback via the OnFileEvent thunk):
@@ -1299,14 +1299,14 @@ body:
 // then scans its sub-entries for the event-id pair; a hit raises the global
 // event bit, a miss clears it and notifies the game manager. Non-load events
 // just build the base event-name string.
-int evtOnFileEvent(cf::CTaskREvent* self, CTaskREventFileEvent* ev) {
+int evtOnFileEvent(cf::CTaskREvent* task, CTaskREventFileEvent* ev) {
     const char* s;
     // Nested under the handle-equality check so MWCC sinks the single
     // "return 0" to the function tail (matches retail layout).
     // found is declared (zeroed) before the flag stores so its 0 constant
     // is reused for field_0x1C4 / field_0x1D0 writes.
-    if (ev->field_04 == self->field_0x1C4) {
-        self->field_0x1C4 = 0;
+    if (ev->field_04 == task->field_0x1C4) {
+        task->field_0x1C4 = 0;
         if (ev->field_00 == 1) {
             EvtSeqXorSeqBuffer(ev->field_0C, ev->field_10, 0x8000);
             CTaskREventDataBuf* buf =
@@ -1338,7 +1338,7 @@ int evtOnFileEvent(cf::CTaskREvent* self, CTaskREventFileEvent* ev) {
                     if (out0 == 1) {
                         if (out1 == gmGlobalFlag42 && out2 == gmGlobalFlag44) {
                             gmGameFlags |= 0x02000000;
-                            self->field_0x1D0 = 4;
+                            task->field_0x1D0 = 4;
                         } else {
                             gmGameFlags &= ~0x02000000;
                             f32 f = lbl_eu_80667628;
@@ -1350,7 +1350,7 @@ int evtOnFileEvent(cf::CTaskREvent* self, CTaskREventFileEvent* ev) {
                                 reinterpret_cast<u32>(v),
                                 reinterpret_cast<u32>(&lbl_eu_80503008[0xe]), f);
                             gmPauseFlags &= ~0x00100000;
-                            self->field_0x1D0 = 3;
+                            task->field_0x1D0 = 3;
                         }
                         return 1;
                     }
@@ -1359,18 +1359,18 @@ int evtOnFileEvent(cf::CTaskREvent* self, CTaskREventFileEvent* ev) {
                 found = reinterpret_cast<CTaskREventDataEntry*>(
                     reinterpret_cast<u8*>(found) + found->field_0x4);
                 }
-                self->field_0x1D0 = 4;
+                task->field_0x1D0 = 4;
                 return 1;
             } else {
                 gmGameFlags |= 0x02000000;
-                self->field_0x1D0 = 4;
+                task->field_0x1D0 = 4;
                 return 1;
             }
         } else {
             s = lbl_eu_80503008 + 0xd;
-            self->field_0x1B4 = strlen(s);
-            strcpy(self->mNameBuf, s);
-            self->field_0x1D0 = 0;
+            task->field_0x1B4 = strlen(s);
+            strcpy(task->mNameBuf, s);
+            task->field_0x1D0 = 0;
             return 1;
         }
     }
@@ -1394,17 +1394,17 @@ void CDeviceVICb::viAfterDrawDone() {}
 
 void CDeviceVICb::viBeforeDrawDone() {}
 
-void evtVICbThrottleThunk(void* self) { ((void(*)(void*))evtThrottleTaskUpdates)((char*)self - 0x54); }
+void evtVICbThrottleThunk(void* obj) { ((void(*)(void*))evtThrottleTaskUpdates)((char*)obj - 0x54); }
 
-void evtVICbDtorThunk54(void* self) { ((void(*)(void*))__dt__Q22cf11CTaskREventFv)((char*)self - 0x54); }
+void evtVICbDtorThunk54(void* obj) { ((void(*)(void*))__dt__Q22cf11CTaskREventFv)((char*)obj - 0x54); }
 
-void evtFlagEventFillThunk(void* self) { ((void(*)(void*))evtFillCharRange)((char*)self - 0x58); }
+void evtFlagEventFillThunk(void* obj) { ((void(*)(void*))evtFillCharRange)((char*)obj - 0x58); }
 
-void evtFlagEventDtorThunk(void* self) { ((void(*)(void*))__dt__Q22cf11CTaskREventFv)((char*)self - 0x58); }
+void evtFlagEventDtorThunk(void* obj) { ((void(*)(void*))__dt__Q22cf11CTaskREventFv)((char*)obj - 0x58); }
 
-void evtRenderBeforeThunk(void* self) { ((void(*)(void*))cbRenderBefore__Q22cf11CTaskREventFP4CScn)((char*)self - 0x5c); }
+void evtRenderBeforeThunk(void* obj) { ((void(*)(void*))cbRenderBefore__Q22cf11CTaskREventFP4CScn)((char*)obj - 0x5c); }
 
-void evtRenderDtorThunk5C(u8* self) { ((void(*)(void*))__dt__Q22cf11CTaskREventFv)((char*)self - 0x5c); }
+void evtRenderDtorThunk5C(u8* obj) { ((void(*)(void*))__dt__Q22cf11CTaskREventFv)((char*)obj - 0x5c); }
 
 // IWorkEvent dispatch thunk: the IWorkEvent subobject sits at +0x60 of the
 // cf::CTaskREvent; subtract the offset and tail-call evtOnFileEvent.
@@ -1414,7 +1414,7 @@ void ::CTaskREvent::OnFileEvent(CEventFile* ev) {
         reinterpret_cast<CTaskREventFileEvent*>(ev));
 }
 
-void evtWorkEventDtorThunk(u8* self) { ((void(*)(void*))__dt__Q22cf11CTaskREventFv)((char*)self - 0x60); }
+void evtWorkEventDtorThunk(u8* obj) { ((void(*)(void*))__dt__Q22cf11CTaskREventFv)((char*)obj - 0x60); }
 
 // CTTask<cf::CTaskREvent> specializations provided by header
 

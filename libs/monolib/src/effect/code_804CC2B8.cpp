@@ -292,7 +292,7 @@ s32 EffFxSegmentRegionTest(void* self, Vec* a, Vec* b, Vec* c);
 extern "C" void drawScreenMarker(void* matId, Vec* a, void* color, Vec* b, s32 flagA,
                                s32 flagB, TexMtxSrc* src, f32 f2, f32 f3);
 
-void EffFxAccumNodeWeight(EffectStruct* self);
+void EffFxAccumNodeWeight(EffectStruct* effectStruct);
 
 // Larger scene/effect layout used by targets 3, 8, 9, 10. Only fields touched
 // by the reconstructed functions are declared.
@@ -723,18 +723,18 @@ extern "C" void CERotYConcat(Mtx* out, f32 a);
 // Forward decls for the target-3 frame pipeline. The retail functions are
 // unmangled linker names, so they need C linkage (the map names them func_*).
 
-void EffFxTransformStoredDir(EffectScene* self, Vec* out);
+void EffFxTransformStoredDir(EffectScene* scene, Vec* out);
 void EffFxUpdateSceneAim(EffectScene* self);
 void func_804CD9EC(EffectScene* self);
 void EffFxAccumSubObjDir(EffectScene* self, Vec* p1);
-void EffFxTestSegmentRegionA(EffectScene* self, const Vec* p2, const Vec* p3);
-void EffFxTestSegmentRegionB(EffectScene* self, const Vec* p2, const Vec* p3);
+void EffFxTestSegmentRegionA(EffectScene* scene, const Vec* p2, const Vec* p3);
+void EffFxTestSegmentRegionB(EffectScene* scene, const Vec* p2, const Vec* p3);
 
 void EffFxNormalizeDirDelta(EffectScene* self, const ml::CVec3* a, const ml::CVec3* b);
-void EffFxCondClearFlag15(EffectScene* self);
-void func_804CE264(EffectScene* self, Vec* p1, Vec* p3);
-void EffFxDriveAttachedLight(EffectScene* self, Vec* p);
-void EffFxArmNodeFlag40(EffectScene* self);
+void EffFxCondClearFlag15(EffectScene* scene);
+void func_804CE264(EffectScene* scene, Vec* p1, Vec* p3);
+void EffFxDriveAttachedLight(EffectScene* scene, Vec* p);
+void EffFxArmNodeFlag40(EffectScene* scene);
 // (memberized: EffFxApplySceneMatrix -> EffectScene::EffFxApplySceneMatrix; declaration moved into class EffectScene)
 
 
@@ -1007,8 +1007,8 @@ void EffFxUpdateSceneAim(EffectScene* self) {
     self->field_0xac.z = invOut.z;
 }
 
-void EffFxTestSegmentRegionB(EffectScene* self, const Vec* p2, const Vec* p3) {
-    SceneSubObj* sub = self->field_0x0c;
+void EffFxTestSegmentRegionB(EffectScene* scene, const Vec* p2, const Vec* p3) {
+    SceneSubObj* sub = scene->field_0x0c;
     u32 cls = sub->field_0x00;
     if ((u32)(cls - 9) <= 2) return;
     u8* fo = (u8*)sub->field_0xf8;
@@ -1017,17 +1017,17 @@ void EffFxTestSegmentRegionB(EffectScene* self, const Vec* p2, const Vec* p3) {
     if (!b) return;
     Vec res;
     Vec out;
-    PSMTXMultVec(self->field_0xdc.field_0x18, &self->field_0x21c, &out);
+    PSMTXMultVec(scene->field_0xdc.field_0x18, &scene->field_0x21c, &out);
     res.x = out.x;
     res.y = out.y;
     res.z = out.z;
-    if (!EffFxSegmentRegionTest((void*)self, (Vec*)p2, (Vec*)p3, &res)) return;
+    if (!EffFxSegmentRegionTest((void*)scene, (Vec*)p2, (Vec*)p3, &res)) return;
     // Volatile stores pin the flag update between the constant load and the
     // final float store (retail order: lhz, lfs, rlwinm, sth, stfs).
-    u16 flags = self->field_0x06;
+    u16 flags = scene->field_0x06;
     f32 z = lbl_eu_8066B0DC;
-    *(volatile u16*)&self->field_0x06 = (u16)(flags & ~0x4000);
-    *(volatile f32*)&self->field_0x1c = z;
+    *(volatile u16*)&scene->field_0x06 = (u16)(flags & ~0x4000);
+    *(volatile f32*)&scene->field_0x1c = z;
 }
 
 // Segment-vs-point containment: when a == b the segment degenerates to the
@@ -1071,30 +1071,30 @@ s32 EffFxSegmentRegionTest(void* self, Vec* a, Vec* b, Vec* c) {
     return 0;
 }
 
-void EffFxTestSegmentRegionA(EffectScene* self, const Vec* p2, const Vec* p3) {
-    if (((SceneFlagBits*)&self->field_0x06)->b8) return;
+void EffFxTestSegmentRegionA(EffectScene* scene, const Vec* p2, const Vec* p3) {
+    if (((SceneFlagBits*)&scene->field_0x06)->b8) return;
     Vec res;
     Vec out;
-    PSMTXMultVec(self->field_0x160, &self->field_0xc4, &out);
+    PSMTXMultVec(scene->field_0x160, &scene->field_0xc4, &out);
     res = out;
-    if (!EffFxSegmentRegionTest((void*)self, (Vec*)p2, (Vec*)p3, &res)) return;
-    self->field_0x06 = (u16)(self->field_0x06 | 0x300);
-    u32* sub = (u32*)self->field_0x0c;
+    if (!EffFxSegmentRegionTest((void*)scene, (Vec*)p2, (Vec*)p3, &res)) return;
+    scene->field_0x06 = (u16)(scene->field_0x06 | 0x300);
+    u32* sub = (u32*)scene->field_0x0c;
     u8* fo = (u8*)(sub[0x3b]);
     if (fo == 0) return;
     s32 v = (fo != 0) ? *(u8*)(fo - 0xa) : 0;
     if (v == 0) return;
     // Volatile stores pin the constant float load ahead of the flag update
     // (retail order: lhz, lfs, rlwinm, sth, stfs); clears 0x4000.
-    u16 flags = self->field_0x06;
+    u16 flags = scene->field_0x06;
     f32 z = lbl_eu_8066B0DC;
-    *(volatile u16*)&self->field_0x06 = (u16)(flags & ~0x4000);
-    *(volatile f32*)&self->field_0x1c = z;
+    *(volatile u16*)&scene->field_0x06 = (u16)(flags & ~0x4000);
+    *(volatile f32*)&scene->field_0x1c = z;
 }
 
 // Forward decls used by func_804CE264 and EffFxSceneTickDispatch.
 
-u32 EffFxGetSubWord04(const SceneSubObj* self);
+u32 EffFxGetSubWord04(const SceneSubObj* subObj);
 u32 EffFxGetSubWord5C(const SceneSubObj* self);
 void EffFxSetupAxisRotation(EffectScene* self, Mtx* a, u32 type, Vec* p3);
 void EffFxSetupMatrixPair(EffectScene* self, Mtx* a, Mtx* b, u32 type, Vec* p1,
@@ -1106,20 +1106,20 @@ void EffFxComputeInheritDir(EffectScene* self, Vec* out, u32 type);
 
 // TK func_804CE264: builds a stack matrix + vector, feeds child position/type
 // helpers, sets a flag bit from field_0x1d8, then posts updates.
-void func_804CE264(EffectScene* self, Vec* p1, Vec* p3) {
-    u32 type = EffFxGetSubWord04(self->field_0x0c);
+void func_804CE264(EffectScene* scene, Vec* p1, Vec* p3) {
+    u32 type = EffFxGetSubWord04(scene->field_0x0c);
     Mtx stackA;
     Vec stackB;
     cfCam_nopCtorSlot((Vec*)&stackA);
     noopAnimVec3(&stackB);
-    EffFxSetupAxisRotation(self, &stackA, type, p3);
-    EffFxComputeInheritDir(self, &stackB, type);
-    EffFxUpdateLightColor(self, &self->field_0x1cc, p1);
-    ((SceneFlagBits*)&self->field_0x06)->b10 = self->field_0x1d8 != lbl_eu_8066B0DC;
-    EffFxSetupMatrixPair(self, &self->field_0x19c, &self->field_0x1dc, type, p1,
+    EffFxSetupAxisRotation(scene, &stackA, type, p3);
+    EffFxComputeInheritDir(scene, &stackB, type);
+    EffFxUpdateLightColor(scene, &scene->field_0x1cc, p1);
+    ((SceneFlagBits*)&scene->field_0x06)->b10 = scene->field_0x1d8 != lbl_eu_8066B0DC;
+    EffFxSetupMatrixPair(scene, &scene->field_0x19c, &scene->field_0x1dc, type, p1,
                   &stackA, &stackB);
-    if (self->field_0x32c) {
-        self->EffFxApplySceneMatrix((CFBC8Target*)self->field_0x32c, (const ml::CMat34*)&self->field_0x19c, &stackB, (const f32*)&self->field_0x1cc, EffFxGetSubWord5C((const SceneSubObj*)self->field_0x08) != 0);
+    if (scene->field_0x32c) {
+        scene->EffFxApplySceneMatrix((CFBC8Target*)scene->field_0x32c, (const ml::CMat34*)&scene->field_0x19c, &stackB, (const f32*)&scene->field_0x1cc, EffFxGetSubWord5C((const SceneSubObj*)scene->field_0x08) != 0);
     }
 }
 
@@ -1568,8 +1568,8 @@ void EffectScene::EffFxApplySceneMatrix(CFBC8Target* obj, const ml::CMat34* a, V
 
 // The retail calls these as real functions; -inline auto would otherwise fold
 // the stub bodies into the callers (the retail never inlines them).
-u32 EffFxGetSubWord04(const SceneSubObj* self) {
-    return self->field_0x04;
+u32 EffFxGetSubWord04(const SceneSubObj* subObj) {
+    return subObj->field_0x04;
 }
 
 u32 EffFxGetSubWord5C(const SceneSubObj* self) { return self->field_0x5c; }
@@ -1577,9 +1577,9 @@ u32 EffFxGetSubWord5C(const SceneSubObj* self) { return self->field_0x5c; }
 // Target 2: us-804d24fc - drive the attached light (field_0x330) when the
 // sub-object has a tone table (field_0x110). The 0x29c/0x2a0/0x2a4 values are
 // type-punned floats; 0x2a4 is truncated to an int mode.
-void EffFxDriveAttachedLight(EffectScene* self, Vec* p) {
-    if (self->field_0x330 != 0 && self->field_0x0c->field_0x110 != 0) {
-        ((CETrailLight*)self->field_0x330)->Drive(p, (s32)*(f32*)&self->field_0x2a4, (CETrailLightParam*)&self->field_0x1cc, *(f32*)&self->field_0x29c, *(f32*)&self->field_0x2a0);
+void EffFxDriveAttachedLight(EffectScene* scene, Vec* p) {
+    if (scene->field_0x330 != 0 && scene->field_0x0c->field_0x110 != 0) {
+        ((CETrailLight*)scene->field_0x330)->Drive(p, (s32)*(f32*)&scene->field_0x2a4, (CETrailLightParam*)&scene->field_0x1cc, *(f32*)&scene->field_0x29c, *(f32*)&scene->field_0x2a0);
     }
 }
 
@@ -1601,23 +1601,23 @@ void EffFxNormalizeDirDelta(EffectScene* self, const ml::CVec3* a, const ml::CVe
     }
 }
 
-void EffFxTransformStoredDir(EffectScene* self, Vec* out) {
+void EffFxTransformStoredDir(EffectScene* scene, Vec* out) {
     // Volatile pins the word load order (x then y) and keeps z's load after
     // the first two stores, matching retail's pipelined copy.
-    u32 vx = *(u32*)&self->field_0xac.x;
-    u32 vy = *(u32*)&self->field_0xac.y;
+    u32 vx = *(u32*)&scene->field_0xac.x;
+    u32 vy = *(u32*)&scene->field_0xac.y;
     ((IVec3*)out)->y = vy;
     ((IVec3*)out)->x = vx;
-    ((IVec3*)out)->z = *(u32*)&self->field_0xac.z;
+    ((IVec3*)out)->z = *(u32*)&scene->field_0xac.z;
     Vec shifted;
     Vec res;
-    PSMTXMultVec(self->field_0x130, out, &res);
+    PSMTXMultVec(scene->field_0x130, out, &res);
     shifted.x = res.x;
     shifted.y = res.y;
     shifted.z = res.z;
     *(IVec3*)out = *(const IVec3*)&shifted;
     nw4r::math::VEC3Add((nw4r::math::VEC3*)out, (const nw4r::math::VEC3*)out,
-                        (const nw4r::math::VEC3*)&self->field_0xb8);
+                        (const nw4r::math::VEC3*)&scene->field_0xb8);
 }
 
 // Target 7: compute the inherited/dir vector `out` for a node from self position
@@ -3249,8 +3249,8 @@ struct EffectNode7 {
     f32 field_0x1c;
 };
 
-s32 EffFxFindLinkSlot(ListOwner* self, const Vend* target);
-void EffFxUnlinkChainNode(EffectNode* self);
+s32 EffFxFindLinkSlot(ListOwner* owner, const Vend* target);
+void EffFxUnlinkChainNode(EffectNode* head);
 
 // Target 7: per-node per-frame update. Only the head (visible frame-advance) is
 // reconstructed; the sprite/sub-effect emission body is elided from the brief.
@@ -3488,8 +3488,8 @@ void EffectNode::EffFxProcessNodeChain() {
 // Target 6: scan node slots for one matching the pattern in r28; return 0 if a
 // candidate lacks the "linked" bit, else 1. Flag map: 0x2000 gate, 0x8000 slot
 // busy, 0x0800 already-linked.
-s32 EffFxFindLinkSlot(ListOwner* self, const Vend* target) {
-    if (!((self->field_0x14->field_0x1c >> 13) & 1)) return 1;
+s32 EffFxFindLinkSlot(ListOwner* owner, const Vend* target) {
+    if (!((owner->field_0x14->field_0x1c >> 13) & 1)) return 1;
     s32 result = 1;
     s16 i = 0;
     while ((s32)(s16)i < (s32)SchedNode_CountTotal()) {
@@ -3549,31 +3549,31 @@ struct RenderObj {
 // refresh the TEV swap tables from the 0x5c swap index when the 0x18 cache is
 // stale. The final block resets the swap tables when the cache is non-zero and
 // pushes the fog state.
-void EffFxRenderDispatch(EffectInit* self, void* arg) {
-    if (self->field_0x0a <= 0) return;
+void EffFxRenderDispatch(EffectInit* init, void* arg) {
+    if (init->field_0x0a <= 0) return;
     GXClearVtxDesc();
-    RenderTypeObj* t = (RenderTypeObj*)self->field_0x14;
+    RenderTypeObj* t = (RenderTypeObj*)init->field_0x14;
     switch (t->field_0x00) {
     case 8: {
-        ((RenderObj*)self)->EffFxPushPolyPass();
+        ((RenderObj*)init)->EffFxPushPolyPass();
         EffectNode* node;
-        if (self->field_0x06 >= 0) {
-            node = SchedNode_FetchByIndex(self->field_0x06);
-            self->field_0x00 = -1;
-            self->field_0x02 = self->field_0x06;
-            self->field_0x04 = node->field_0x02;
-            self->field_0x0c = 0;
+        if (init->field_0x06 >= 0) {
+            node = SchedNode_FetchByIndex(init->field_0x06);
+            init->field_0x00 = -1;
+            init->field_0x02 = init->field_0x06;
+            init->field_0x04 = node->field_0x02;
+            init->field_0x0c = 0;
         } else {
             node = 0;
         }
         while (node) {
             EffFxRenderType8Trail(node, arg);
-            if (self->field_0x04 >= 0) {
-                self->field_0x00 = self->field_0x02;
-                self->field_0x02 = self->field_0x04;
-                node = SchedNode_FetchByIndex(self->field_0x04);
-                self->field_0x04 = node->field_0x02;
-                self->field_0x0c += 1;
+            if (init->field_0x04 >= 0) {
+                init->field_0x00 = init->field_0x02;
+                init->field_0x02 = init->field_0x04;
+                node = SchedNode_FetchByIndex(init->field_0x04);
+                init->field_0x04 = node->field_0x02;
+                init->field_0x0c += 1;
             } else {
                 node = 0;
             }
@@ -3581,8 +3581,8 @@ void EffFxRenderDispatch(EffectInit* self, void* arg) {
         break;
     }
     case 0xc: {
-        SwapHolder* mh = (SwapHolder*)self->field_0x10;
-        s32 cache = self->field_0x18;
+        SwapHolder* mh = (SwapHolder*)init->field_0x10;
+        s32 cache = init->field_0x18;
         s32 idx = mh->field_0x5c;
         if (cache != idx) {
             switch (idx) {
@@ -3611,28 +3611,28 @@ void EffFxRenderDispatch(EffectInit* self, void* arg) {
                 GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_BLUE, GX_CH_BLUE, GX_CH_BLUE, GX_CH_ALPHA);
                 break;
             }
-            self->field_0x18 = idx;
+            init->field_0x18 = idx;
         }
         ((FogPushFn)pushEffectFog)(0);  // DEBT(callcast): retail name pushEffectFog__Fii has 2 params but callers set only r3; extra r4 is stale
         EffFxResetPlacerColors();
         EffectNode* node;
-        if (self->field_0x06 >= 0) {
-            node = SchedNode_FetchByIndex(self->field_0x06);
-            self->field_0x00 = -1;
-            self->field_0x02 = self->field_0x06;
-            self->field_0x04 = node->field_0x02;
-            self->field_0x0c = 0;
+        if (init->field_0x06 >= 0) {
+            node = SchedNode_FetchByIndex(init->field_0x06);
+            init->field_0x00 = -1;
+            init->field_0x02 = init->field_0x06;
+            init->field_0x04 = node->field_0x02;
+            init->field_0x0c = 0;
         } else {
             node = 0;
         }
         while (node) {
             EffFxRenderTypeCWalk(node, arg);
-            if (self->field_0x04 >= 0) {
-                self->field_0x00 = self->field_0x02;
-                self->field_0x02 = self->field_0x04;
-                node = SchedNode_FetchByIndex(self->field_0x04);
-                self->field_0x04 = node->field_0x02;
-                self->field_0x0c += 1;
+            if (init->field_0x04 >= 0) {
+                init->field_0x00 = init->field_0x02;
+                init->field_0x02 = init->field_0x04;
+                node = SchedNode_FetchByIndex(init->field_0x04);
+                init->field_0x04 = node->field_0x02;
+                init->field_0x0c += 1;
             } else {
                 node = 0;
             }
@@ -3640,8 +3640,8 @@ void EffFxRenderDispatch(EffectInit* self, void* arg) {
         break;
     }
     case 5: {
-        SwapHolder* mh = (SwapHolder*)self->field_0x10;
-        s32 cache = self->field_0x18;
+        SwapHolder* mh = (SwapHolder*)init->field_0x10;
+        s32 cache = init->field_0x18;
         s32 idx = mh->field_0x5c;
         if (cache != idx) {
             switch (idx) {
@@ -3670,28 +3670,28 @@ void EffFxRenderDispatch(EffectInit* self, void* arg) {
                 GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_BLUE, GX_CH_BLUE, GX_CH_BLUE, GX_CH_ALPHA);
                 break;
             }
-            self->field_0x18 = idx;
+            init->field_0x18 = idx;
         }
         ((FogPushFn)pushEffectFog)(0);  // DEBT(callcast): retail name pushEffectFog__Fii has 2 params but callers set only r3; extra r4 is stale
         EffFxResetPlacerColors();
         EffectNode* node;
-        if (self->field_0x06 >= 0) {
-            node = SchedNode_FetchByIndex(self->field_0x06);
-            self->field_0x00 = -1;
-            self->field_0x02 = self->field_0x06;
-            self->field_0x04 = node->field_0x02;
-            self->field_0x0c = 0;
+        if (init->field_0x06 >= 0) {
+            node = SchedNode_FetchByIndex(init->field_0x06);
+            init->field_0x00 = -1;
+            init->field_0x02 = init->field_0x06;
+            init->field_0x04 = node->field_0x02;
+            init->field_0x0c = 0;
         } else {
             node = 0;
         }
         while (node) {
             EffFxRenderType5Walk(node, arg);
-            if (self->field_0x04 >= 0) {
-                self->field_0x00 = self->field_0x02;
-                self->field_0x02 = self->field_0x04;
-                node = SchedNode_FetchByIndex(self->field_0x04);
-                self->field_0x04 = node->field_0x02;
-                self->field_0x0c += 1;
+            if (init->field_0x04 >= 0) {
+                init->field_0x00 = init->field_0x02;
+                init->field_0x02 = init->field_0x04;
+                node = SchedNode_FetchByIndex(init->field_0x04);
+                init->field_0x04 = node->field_0x02;
+                init->field_0x0c += 1;
             } else {
                 node = 0;
             }
@@ -3699,8 +3699,8 @@ void EffFxRenderDispatch(EffectInit* self, void* arg) {
         break;
     }
     case 6: {
-        SwapHolder* mh = (SwapHolder*)self->field_0x10;
-        s32 cache = self->field_0x18;
+        SwapHolder* mh = (SwapHolder*)init->field_0x10;
+        s32 cache = init->field_0x18;
         s32 idx = mh->field_0x5c;
         if (cache != idx) {
             switch (idx) {
@@ -3729,28 +3729,28 @@ void EffFxRenderDispatch(EffectInit* self, void* arg) {
                 GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_BLUE, GX_CH_BLUE, GX_CH_BLUE, GX_CH_ALPHA);
                 break;
             }
-            self->field_0x18 = idx;
+            init->field_0x18 = idx;
         }
         ((FogPushFn)pushEffectFog)(0);  // DEBT(callcast): retail name pushEffectFog__Fii has 2 params but callers set only r3; extra r4 is stale
         EffFxResetPlacerColors();
         EffectNode* node;
-        if (self->field_0x06 >= 0) {
-            node = SchedNode_FetchByIndex(self->field_0x06);
-            self->field_0x00 = -1;
-            self->field_0x02 = self->field_0x06;
-            self->field_0x04 = node->field_0x02;
-            self->field_0x0c = 0;
+        if (init->field_0x06 >= 0) {
+            node = SchedNode_FetchByIndex(init->field_0x06);
+            init->field_0x00 = -1;
+            init->field_0x02 = init->field_0x06;
+            init->field_0x04 = node->field_0x02;
+            init->field_0x0c = 0;
         } else {
             node = 0;
         }
         while (node) {
             EffFxRenderType6Walk(node, arg);
-            if (self->field_0x04 >= 0) {
-                self->field_0x00 = self->field_0x02;
-                self->field_0x02 = self->field_0x04;
-                node = SchedNode_FetchByIndex(self->field_0x04);
-                self->field_0x04 = node->field_0x02;
-                self->field_0x0c += 1;
+            if (init->field_0x04 >= 0) {
+                init->field_0x00 = init->field_0x02;
+                init->field_0x02 = init->field_0x04;
+                node = SchedNode_FetchByIndex(init->field_0x04);
+                init->field_0x04 = node->field_0x02;
+                init->field_0x0c += 1;
             } else {
                 node = 0;
             }
@@ -3758,8 +3758,8 @@ void EffFxRenderDispatch(EffectInit* self, void* arg) {
         break;
     }
     case 4: {
-        SwapHolder* mh = (SwapHolder*)self->field_0x10;
-        s32 cache = self->field_0x18;
+        SwapHolder* mh = (SwapHolder*)init->field_0x10;
+        s32 cache = init->field_0x18;
         s32 idx = mh->field_0x5c;
         if (cache != idx) {
             switch (idx) {
@@ -3788,28 +3788,28 @@ void EffFxRenderDispatch(EffectInit* self, void* arg) {
                 GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_BLUE, GX_CH_BLUE, GX_CH_BLUE, GX_CH_ALPHA);
                 break;
             }
-            self->field_0x18 = idx;
+            init->field_0x18 = idx;
         }
         ((FogPushFn)pushEffectFog)(0);  // DEBT(callcast): retail name pushEffectFog__Fii has 2 params but callers set only r3; extra r4 is stale
         EffFxResetPlacerColors();
         EffectNode* node;
-        if (self->field_0x06 >= 0) {
-            node = SchedNode_FetchByIndex(self->field_0x06);
-            self->field_0x00 = -1;
-            self->field_0x02 = self->field_0x06;
-            self->field_0x04 = node->field_0x02;
-            self->field_0x0c = 0;
+        if (init->field_0x06 >= 0) {
+            node = SchedNode_FetchByIndex(init->field_0x06);
+            init->field_0x00 = -1;
+            init->field_0x02 = init->field_0x06;
+            init->field_0x04 = node->field_0x02;
+            init->field_0x0c = 0;
         } else {
             node = 0;
         }
         while (node) {
             EffFxRenderType4Walk(node, arg);
-            if (self->field_0x04 >= 0) {
-                self->field_0x00 = self->field_0x02;
-                self->field_0x02 = self->field_0x04;
-                node = SchedNode_FetchByIndex(self->field_0x04);
-                self->field_0x04 = node->field_0x02;
-                self->field_0x0c += 1;
+            if (init->field_0x04 >= 0) {
+                init->field_0x00 = init->field_0x02;
+                init->field_0x02 = init->field_0x04;
+                node = SchedNode_FetchByIndex(init->field_0x04);
+                init->field_0x04 = node->field_0x02;
+                init->field_0x0c += 1;
             } else {
                 node = 0;
             }
@@ -3817,8 +3817,8 @@ void EffFxRenderDispatch(EffectInit* self, void* arg) {
         break;
     }
     case 7: {
-        SwapHolder* mh = (SwapHolder*)self->field_0x10;
-        s32 cache = self->field_0x18;
+        SwapHolder* mh = (SwapHolder*)init->field_0x10;
+        s32 cache = init->field_0x18;
         s32 idx = mh->field_0x5c;
         if (cache != idx) {
             switch (idx) {
@@ -3847,28 +3847,28 @@ void EffFxRenderDispatch(EffectInit* self, void* arg) {
                 GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_BLUE, GX_CH_BLUE, GX_CH_BLUE, GX_CH_ALPHA);
                 break;
             }
-            self->field_0x18 = idx;
+            init->field_0x18 = idx;
         }
         ((FogPushFn)pushEffectFog)(0);  // DEBT(callcast): retail name pushEffectFog__Fii has 2 params but callers set only r3; extra r4 is stale
         EffFxResetPlacerColors();
         EffectNode* node;
-        if (self->field_0x06 >= 0) {
-            node = SchedNode_FetchByIndex(self->field_0x06);
-            self->field_0x00 = -1;
-            self->field_0x02 = self->field_0x06;
-            self->field_0x04 = node->field_0x02;
-            self->field_0x0c = 0;
+        if (init->field_0x06 >= 0) {
+            node = SchedNode_FetchByIndex(init->field_0x06);
+            init->field_0x00 = -1;
+            init->field_0x02 = init->field_0x06;
+            init->field_0x04 = node->field_0x02;
+            init->field_0x0c = 0;
         } else {
             node = 0;
         }
         while (node) {
             EffFxRenderType7Walk(node, arg);
-            if (self->field_0x04 >= 0) {
-                self->field_0x00 = self->field_0x02;
-                self->field_0x02 = self->field_0x04;
-                node = SchedNode_FetchByIndex(self->field_0x04);
-                self->field_0x04 = node->field_0x02;
-                self->field_0x0c += 1;
+            if (init->field_0x04 >= 0) {
+                init->field_0x00 = init->field_0x02;
+                init->field_0x02 = init->field_0x04;
+                node = SchedNode_FetchByIndex(init->field_0x04);
+                init->field_0x04 = node->field_0x02;
+                init->field_0x0c += 1;
             } else {
                 node = 0;
             }
@@ -3877,50 +3877,50 @@ void EffFxRenderDispatch(EffectInit* self, void* arg) {
     }
     default: {
         if (t->field_0x04 == 5) {
-            ((RenderObj*)self)->EffFxPushPolyPass();
+            ((RenderObj*)init)->EffFxPushPolyPass();
             EffectNode* node;
-            if (self->field_0x06 >= 0) {
-                node = SchedNode_FetchByIndex(self->field_0x06);
-                self->field_0x00 = -1;
-                self->field_0x02 = self->field_0x06;
-                self->field_0x04 = node->field_0x02;
-                self->field_0x0c = 0;
+            if (init->field_0x06 >= 0) {
+                node = SchedNode_FetchByIndex(init->field_0x06);
+                init->field_0x00 = -1;
+                init->field_0x02 = init->field_0x06;
+                init->field_0x04 = node->field_0x02;
+                init->field_0x0c = 0;
             } else {
                 node = 0;
             }
             if (node) {
                 EffectNode* node2;
-                if (self->field_0x06 >= 0) {
-                    node2 = SchedNode_FetchByIndex(self->field_0x06);
-                    self->field_0x00 = -1;
-                    self->field_0x02 = self->field_0x06;
-                    self->field_0x04 = node2->field_0x02;
-                    self->field_0x0c = 0;
+                if (init->field_0x06 >= 0) {
+                    node2 = SchedNode_FetchByIndex(init->field_0x06);
+                    init->field_0x00 = -1;
+                    init->field_0x02 = init->field_0x06;
+                    init->field_0x04 = node2->field_0x02;
+                    init->field_0x0c = 0;
                 } else {
                     node2 = 0;
                 }
                 EffFxRenderChainStrip((EffectScene*)(void*)node2, (s32)arg);
             }
         } else {
-            ((RenderObj*)self)->EffFxPushPalettePass();
+            ((RenderObj*)init)->EffFxPushPalettePass();
             EffectNode* node;
-            if (self->field_0x06 >= 0) {
-                node = SchedNode_FetchByIndex(self->field_0x06);
-                self->field_0x00 = -1;
-                self->field_0x02 = self->field_0x06;
-                self->field_0x04 = node->field_0x02;
-                self->field_0x0c = 0;
+            if (init->field_0x06 >= 0) {
+                node = SchedNode_FetchByIndex(init->field_0x06);
+                init->field_0x00 = -1;
+                init->field_0x02 = init->field_0x06;
+                init->field_0x04 = node->field_0x02;
+                init->field_0x0c = 0;
             } else {
                 node = 0;
             }
             while (node) {
                 EffFxRenderSceneQuad((EffectScene*)(void*)node, arg);
-                if (self->field_0x04 >= 0) {
-                    self->field_0x00 = self->field_0x02;
-                    self->field_0x02 = self->field_0x04;
-                    node = SchedNode_FetchByIndex(self->field_0x04);
-                    self->field_0x04 = node->field_0x02;
-                    self->field_0x0c += 1;
+                if (init->field_0x04 >= 0) {
+                    init->field_0x00 = init->field_0x02;
+                    init->field_0x02 = init->field_0x04;
+                    node = SchedNode_FetchByIndex(init->field_0x04);
+                    init->field_0x04 = node->field_0x02;
+                    init->field_0x0c += 1;
                 } else {
                     node = 0;
                 }
@@ -3929,12 +3929,12 @@ void EffFxRenderDispatch(EffectInit* self, void* arg) {
         break;
     }
     }
-    if (self->field_0x18 != 0) {
+    if (init->field_0x18 != 0) {
         GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
         GXSetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
         GXSetTevSwapModeTable(GX_TEV_SWAP2, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
         GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
-        self->field_0x18 = 0;
+        init->field_0x18 = 0;
     }
     ((FogPushFn)pushEffectFog)(1);  // DEBT(callcast): retail name pushEffectFog__Fii has 2 params but callers set only r3; extra r4 is stale
 }
@@ -4219,26 +4219,26 @@ void EffectNode::EffFxAppendChainNode(s32 index) {
     this->field_0x0a += 1;
 }
 
-void EffFxUnlinkChainNode(EffectNode* self) {
-    if (self->field_0x02 == self->field_0x08) {
-        self->field_0x08 = self->field_0x00;
+void EffFxUnlinkChainNode(EffectNode* head) {
+    if (head->field_0x02 == head->field_0x08) {
+        head->field_0x08 = head->field_0x00;
     }
-    if (self->field_0x00 >= 0) {
-        EffectNode* nodeA = SchedNode_FetchByIndex(self->field_0x00);
-        EffectNode* nodeB = SchedNode_FetchByIndex(self->field_0x02);
+    if (head->field_0x00 >= 0) {
+        EffectNode* nodeA = SchedNode_FetchByIndex(head->field_0x00);
+        EffectNode* nodeB = SchedNode_FetchByIndex(head->field_0x02);
         nodeA->field_0x02 = nodeB->field_0x02;
-        self->field_0x04 = nodeB->field_0x02;
-        SchedNode_ReleaseHandle(self->field_0x02);
-        self->field_0x02 = self->field_0x00;
+        head->field_0x04 = nodeB->field_0x02;
+        SchedNode_ReleaseHandle(head->field_0x02);
+        head->field_0x02 = head->field_0x00;
     } else {
-        EffectNode* node = SchedNode_FetchByIndex(self->field_0x02);
+        EffectNode* node = SchedNode_FetchByIndex(head->field_0x02);
         s16 next = node->field_0x02;
-        self->field_0x04 = next;
-        self->field_0x06 = next;
-        SchedNode_ReleaseHandle(self->field_0x02);
-        self->field_0x02 = -1;
+        head->field_0x04 = next;
+        head->field_0x06 = next;
+        SchedNode_ReleaseHandle(head->field_0x02);
+        head->field_0x02 = -1;
     }
-    if (self->field_0x0a > 0) self->field_0x0a -= 1;
+    if (head->field_0x0a > 0) head->field_0x0a -= 1;
 }
 
 // Target 1: us-804d8184 - simple setter: stores two params at offsets 0x10/0x14
@@ -4250,37 +4250,37 @@ void EffectStruct::EffFxStoreNodeParams(u32 a, u32 b) {
 // Target 2: us-804d22b4 - if field_0x1c <= 0.0f, clear bit 15 (0x8000) of field_0x06
 // A bitfield clear reproduces the exact wrap mask (same pattern as
 // CScheduleFlags::b15 in code_804E36DC.cpp).
-void EffFxCondClearFlag15(EffectScene* self) {
-    if (lbl_eu_8066B0DC < self->field_0x1c) return;
-    ((EffectSceneFlags*)&self->field_0x06)->b15 = 0;
+void EffFxCondClearFlag15(EffectScene* scene) {
+    if (lbl_eu_8066B0DC < scene->field_0x1c) return;
+    ((EffectSceneFlags*)&scene->field_0x06)->b15 = 0;
 }
 
 // Target 3: us-804d1218 - if bits 0x0800 and 0x8000 of field_0x06 are set, add field_0x18 to field_0x10
-void EffFxAccumNodeWeight(EffectStruct* self) {
-    u32 flags = self->field_0x06;
+void EffFxAccumNodeWeight(EffectStruct* effectStruct) {
+    u32 flags = effectStruct->field_0x06;
     if (!((flags >> 11) & 1)) return;
     if (!((flags >> 15) & 1)) return;
     // field_0x10 is stored as u32 but used as float here
-    *(f32*)&self->field_0x10 += self->field_0x18;
+    *(f32*)&effectStruct->field_0x10 += effectStruct->field_0x18;
 }
 
 // Target 4: us-804d0414 - init: set first three fields to -1, rest to 0
-void EffFxInitStructLinks(EffectStruct* self) {
-    self->field_0x00 = -1;
-    self->field_0x02 = -1;
-    self->field_0x04 = -1;
-    self->field_0x06 = 0;
-    self->field_0x328 = 0;
-    self->field_0x32c = 0;
-    self->field_0x330 = 0;
-    self->field_0x334 = 0;
+void EffFxInitStructLinks(EffectStruct* effectStruct) {
+    effectStruct->field_0x00 = -1;
+    effectStruct->field_0x02 = -1;
+    effectStruct->field_0x04 = -1;
+    effectStruct->field_0x06 = 0;
+    effectStruct->field_0x328 = 0;
+    effectStruct->field_0x32c = 0;
+    effectStruct->field_0x330 = 0;
+    effectStruct->field_0x334 = 0;
 }
 
 // Target 5: us-804d255c - if field_0x328 != 0 and field_0x18 > 0.0f, set bit 6 (0x40) of field_0x06
-void EffFxArmNodeFlag40(EffectScene* self) {
-    if (self->field_0x328 == 0) return;
-    if (self->field_0x18 <= lbl_eu_8066B0DC) return;
-    self->field_0x06 |= 0x40;
+void EffFxArmNodeFlag40(EffectScene* scene) {
+    if (scene->field_0x328 == 0) return;
+    if (scene->field_0x18 <= lbl_eu_8066B0DC) return;
+    scene->field_0x06 |= 0x40;
 }
 
 // Camera-side layout for EffFxProjectWorldToScreen: a pointer at 0x08 to an object whose

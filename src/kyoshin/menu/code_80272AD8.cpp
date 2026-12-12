@@ -61,8 +61,8 @@ CPlayAwardEntryArray::CPlayAwardEntryArray() {
 // present award types, sort their indices by sort key, then append each
 // award's text binding to the page indexed by its type key. Skips entirely
 // when the array was already built (field_1000 nonzero).
-void PlayAward_BuildEntries(CPlayAwardEntryArray* self) {
-    if (self->field_1000 != 0) {
+void PlayAward_BuildEntries(CPlayAwardEntryArray* array) {
+    if (array->field_1000 != 0) {
         return;
     }
 
@@ -70,31 +70,31 @@ void PlayAward_BuildEntries(CPlayAwardEntryArray* self) {
     void* fp;
     void* bdat = sPlayAwardBdat;
     fp = getFP(s);
-    self->field_1001 = (u8)Bdat_GetMaxRow_B1EC(fp);
+    array->field_1001 = (u8)Bdat_GetMaxRow_B1EC(fp);
 
     // Count the award types present in the BDAT award table (row 0x312c +
     // (i % 200)); the total goes into field_1000.
-    for (u8 i = 1; i <= self->field_1001; i++) {
+    for (u8 i = 1; i <= array->field_1001; i++) {
         if (CtrlRemote_TouchBitByArg(0x312c + (u8)(i % 200)) != 0) {
-            self->field_1000++;
+            array->field_1000++;
         }
     }
 
     // Page-progress ratio: present / total, scaled.
-    self->field_1004 =
-        (float)self->field_1000 / (float)self->field_1001 * 100.0f;
+    array->field_1004 =
+        (float)array->field_1000 / (float)array->field_1001 * 100.0f;
 
     u8 buf[0x100];
     // Fill the sort buffer with the award indices 1..count.
-    u8 count = self->field_1001;
+    u8 count = array->field_1001;
     for (u8 j = 0; j < count; j++) {
         buf[j] = j + 1;
     }
 
     // Bubble-sort the indices by their BDAT "order" column (XOR swap).
-    for (u8 outer = 0; outer < self->field_1001 - 1; outer++) {
+    for (u8 outer = 0; outer < array->field_1001 - 1; outer++) {
         int swapped = 0;
-        for (u8 inner = 0; inner < (self->field_1001 - 1) - outer; inner++) {
+        for (u8 inner = 0; inner < (array->field_1001 - 1) - outer; inner++) {
             u8* p = &buf[inner];
             u8 oa = BdatGetU8Direct(bdat, "order", p[0]);
             u8 b = p[1];
@@ -112,7 +112,7 @@ void PlayAward_BuildEntries(CPlayAwardEntryArray* self) {
     // Build the per-page award entries: bind the text for each award and
     // append it to the page indexed by its type key.
     char* def = BdatTouchStringCell("MNU_update", "info", 0x10);
-    for (u8 k = 0; k < self->field_1001; k++) {
+    for (u8 k = 0; k < array->field_1001; k++) {
         u8 val = buf[k];
         u8 page = (u8)(BdatGetU8Direct((const void*)bdat, "genre", val) - 1);
         int has = CtrlRemote_TouchBitByArg(0x312c + val % 200) != 0;
@@ -120,7 +120,7 @@ void PlayAward_BuildEntries(CPlayAwardEntryArray* self) {
         u8 key2 = BdatGetU8Direct((const void*)bdat, "com1_terms1", val);
         u16 key3 = BdatGetU16Direct(bdat, "com1_terms2", val);
         int flag = 0;
-        if (key2 <= self->field_1000 && key3 <= CtrlRemote_TouchBitByArg(0x20)) {
+        if (key2 <= array->field_1000 && key3 <= CtrlRemote_TouchBitByArg(0x20)) {
             flag = 1;
         }
 
@@ -141,20 +141,20 @@ void PlayAward_BuildEntries(CPlayAwardEntryArray* self) {
         CPlayAwardEntry entry;
         entry.word0 = (u32)s1;
         entry.word1 = (u32)s2;
-        u8 cnt = self->field_1008[page];
-        self->field_1008[page] = cnt + 1;
-        PlayAward_CopyEntry(&self->mEntries[page][cnt], &entry);
+        u8 cnt = array->field_1008[page];
+        array->field_1008[page] = cnt + 1;
+        PlayAward_CopyEntry(&array->mEntries[page][cnt], &entry);
 
         // Remember the scroll position for the entry the player is on.
         u8 cur = code80135FDC_getByte_6407F();
         if (cur != 0 && cur == val) {
-            self->mPageIndex = page;
-            s16 c = (s16)(self->field_1008[page] - 1);
-            self->field_100C = c;
-            self->field_100E = 0;
+            array->mPageIndex = page;
+            s16 c = (s16)(array->field_1008[page] - 1);
+            array->field_100C = c;
+            array->field_100E = 0;
             if (c >= 9) {
-                self->field_100E = (s16)(c - 8);
-                self->field_100C = 8;
+                array->field_100E = (s16)(c - 8);
+                array->field_100C = 8;
             }
         }
     }
@@ -164,9 +164,9 @@ void PlayAward_BuildEntries(CPlayAwardEntryArray* self) {
 void PlayAward_CopyEntry(CPlayAwardEntry* dst, const CPlayAwardEntry* src) { *dst = *src; }
 
 // Entry lookup on the current page; returns 0 when param >= 0x100.
-u8* PlayAward_FindEntry(CPlayAwardEntryArray* self, int param) {
+u8* PlayAward_FindEntry(CPlayAwardEntryArray* array, int param) {
     if (param >= 256) return 0;
-    return (u8*)&self->mEntries[self->mPageIndex][param & 0xFF];
+    return (u8*)&array->mEntries[array->mPageIndex][param & 0xFF];
 }
 
 CPlayAwardList::CPlayAwardList(int)
@@ -181,127 +181,127 @@ CPlayAwardList::~CPlayAwardList() {}
 // Load the award-list layout arc files: the list arc via readFile (handle from
 // MEM2) and the common archive via readCommonArchiveFile (handle re-queried by
 // KyoshinHeap_GetField44). Then build the scroll bar layout and clear the flag byte.
-void PlayAward_LoadLayouts(CPlayAwardList* self) {
-    self->mFileHandle = CDeviceFile::readFile(
-        mtl::MemManager::getHandleMEM2(), "menu/jp/PlayAwardList.arc", self, 0, 0);
-    self->mFileHandle2 = CDeviceFile::readCommonArchiveFile(
-        KyoshinHeap_GetField44(), "/common/jp/bdat_menu_award.bin", self, 0, 0);
-    self->mScrollBar.loadLayoutArc();
-    self->field_0x8A = 0;
+void PlayAward_LoadLayouts(CPlayAwardList* list) {
+    list->mFileHandle = CDeviceFile::readFile(
+        mtl::MemManager::getHandleMEM2(), "menu/jp/PlayAwardList.arc", list, 0, 0);
+    list->mFileHandle2 = CDeviceFile::readCommonArchiveFile(
+        KyoshinHeap_GetField44(), "/common/jp/bdat_menu_award.bin", list, 0, 0);
+    list->mScrollBar.loadLayoutArc();
+    list->field_0x8A = 0;
 }
 
 // Per-frame award-list move: when the list is loaded (field_0x88), run the
 // state-transition handler for the current state byte, advance the layout
 // animation, and update the cursor + scroll bar.
-void PlayAward_UpdateList(CPlayAwardList* self) {
-    if (self->field_0x88 != 0) {
-        switch (self->field_0x89) {
+void PlayAward_UpdateList(CPlayAwardList* list) {
+    if (list->field_0x88 != 0) {
+        switch (list->field_0x89) {
         case 1:
-            PlayAward_FinishOpenAnimA(self);
+            PlayAward_FinishOpenAnimA(list);
             break;
         case 2:
-            PlayAward_FinishOpenAnimB(self);
+            PlayAward_FinishOpenAnimB(list);
             break;
         case 4:
-            PlayAward_FinishCloseAnimA(self);
+            PlayAward_FinishCloseAnimA(list);
             break;
         case 5:
-            PlayAward_FinishCloseAnimB(self);
+            PlayAward_FinishCloseAnimB(list);
             break;
         }
-        self->mLayout20->Animate(0);
-        self->mCursor.Update();
-        self->mScrollBar.UpdateDispatch();
+        list->mLayout20->Animate(0);
+        list->mCursor.Update();
+        list->mScrollBar.UpdateDispatch();
     }
 }
 
 // Draw the award-list layout, scroll bar and cursor when the list is loaded
 // (field_0x88 nonzero).
-void PlayAward_DrawList(CPlayAwardList* self, nw4r::lyt::DrawInfo* drawInfo) {
-    if (self->field_0x88 != 0) {
-        drawLayout(self->mLayout20, drawInfo, 0, 1);
-        self->mScrollBar.draw(drawInfo);
-        self->mCursor.DrawLayout(drawInfo);
+void PlayAward_DrawList(CPlayAwardList* list, nw4r::lyt::DrawInfo* drawInfo) {
+    if (list->field_0x88 != 0) {
+        drawLayout(list->mLayout20, drawInfo, 0, 1);
+        list->mScrollBar.draw(drawInfo);
+        list->mCursor.DrawLayout(drawInfo);
     }
 }
 
 // Release the award-list widgets: close the two file handles, destroy the
 // layout + 0x2C object, release the arc resource accessor, then run the
 // cursor/scrollbar/region teardown helpers.
-void PlayAward_ReleaseList(CPlayAwardList* self) {
-    closeFileHandle(&self->mFileHandle);
-    closeFileHandle(&self->mFileHandle2);
-    self->field_0x88 = 0;
-    if (self->mLayout20 != 0) {
-        delete self->mLayout20;
-        self->mLayout20 = 0;
+void PlayAward_ReleaseList(CPlayAwardList* list) {
+    closeFileHandle(&list->mFileHandle);
+    closeFileHandle(&list->mFileHandle2);
+    list->field_0x88 = 0;
+    if (list->mLayout20 != 0) {
+        delete list->mLayout20;
+        list->mLayout20 = 0;
     }
-    if (self->field_0x2C != 0) {
-        delete reinterpret_cast<CPlayAwardAttrObj*>(self->field_0x2C);
-        self->field_0x2C = 0;
+    if (list->field_0x2C != 0) {
+        delete reinterpret_cast<CPlayAwardAttrObj*>(list->field_0x2C);
+        list->field_0x2C = 0;
     }
-    releaseArcResourceAccessor(self->mArcAccessor1C);
-    self->mCursor.cleanup();
-    self->mScrollBar.Teardown();
-    self->mMemRegion.deleteRegion();
+    releaseArcResourceAccessor(list->mArcAccessor1C);
+    list->mCursor.cleanup();
+    list->mScrollBar.Teardown();
+    list->mMemRegion.deleteRegion();
 }
 
 
 // Award list "ready to show" query: visible when the embedded scroll bar is
 // visible AND the flag byte at 0x8A is set. Int return so callers compare
 // with cmpwi directly (cf. CMenuTutorialList.hpp).
-int PlayAward_IsListReady(CPlayAwardList* self) {
-    if (self->mScrollBar.isVisible()) {
-        return self->field_0x8A;
+int PlayAward_IsListReady(CPlayAwardList* list) {
+    if (list->mScrollBar.isVisible()) {
+        return list->field_0x8A;
     }
     return 0;
 }
 
-int PlayAward_IsReadyFlag(CPlayAwardList* self) { return self->field_0x8B; }
+int PlayAward_IsReadyFlag(CPlayAwardList* list) { return list->field_0x8B; }
 
-void PlayAward_RequestOpen(CPlayAwardList* self) {
-    if (self->field_0x89 != 0) return;
-    self->field_0x89 = 1;
-    self->field_0x8B = 0;
-    PlayAward_BindCloseAnims(self);
+void PlayAward_RequestOpen(CPlayAwardList* list) {
+    if (list->field_0x89 != 0) return;
+    list->field_0x89 = 1;
+    list->field_0x8B = 0;
+    PlayAward_BindCloseAnims(list);
 
     // Scroll the bar in with the 3-float init vector.
     float vec[3];
     vec[0] = 252.0f;
     vec[1] = 88.0f;
     vec[2] = 0.0f;
-    self->mScrollBar.InitRootPane(reinterpret_cast<const nw4r::math::VEC3*>(vec));
+    list->mScrollBar.InitRootPane(reinterpret_cast<const nw4r::math::VEC3*>(vec));
 
-    self->mScrollBar.UpdateThumb(9, self->mEntryArray.field_1008[self->mEntryArray.mPageIndex]);
+    list->mScrollBar.UpdateThumb(9, list->mEntryArray.field_1008[list->mEntryArray.mPageIndex]);
 
     // Restore the scroll position from the entry-array state (reads as u16,
     // stored into the s16 fields; the >= 9 clamp compares the sign-extended
     // original).
-    u16 c = (u16)self->mEntryArray.field_100C;
-    u16 e = (u16)self->mEntryArray.field_100E;
-    self->field_0x8C = (s16)c;
-    self->field_0x8E = (s16)e;
-    if ((s16)c >= 9) self->field_0x8C = 8;
-    if (self->field_0x8C < 0) self->field_0x8C = 0;
-    if (self->field_0x8E < 0) self->field_0x8E = 0;
+    u16 c = (u16)list->mEntryArray.field_100C;
+    u16 e = (u16)list->mEntryArray.field_100E;
+    list->field_0x8C = (s16)c;
+    list->field_0x8E = (s16)e;
+    if ((s16)c >= 9) list->field_0x8C = 8;
+    if (list->field_0x8C < 0) list->field_0x8C = 0;
+    if (list->field_0x8E < 0) list->field_0x8E = 0;
 
-    self->field_0x90 = self->mEntryArray.mPageIndex;
-    self->mScrollBar.PlaceThumb(self->field_0x8E);
-    PlayAward_RefreshPageTitles(self);
-    PlayAward_RefreshEntryPanes(self);
-    PlayAward_RefreshCursor(self);
+    list->field_0x90 = list->mEntryArray.mPageIndex;
+    list->mScrollBar.PlaceThumb(list->field_0x8E);
+    PlayAward_RefreshPageTitles(list);
+    PlayAward_RefreshEntryPanes(list);
+    PlayAward_RefreshCursor(list);
 }
 
 // Award-list close request (retail PlayAward_RequestClose): when the list is in its
 // "open" state (3), mark it closing (4), reset the ready flag, stop the open
 // animations, hide the cursor, scroll the bar out and play the close sound.
-void PlayAward_RequestClose(CPlayAwardList* self) {
-    if (self->field_0x89 == 3) {
-        self->field_0x89 = 4;
-        self->field_0x8B = 0;
-        PlayAward_BindOpenAnims(self);
-        self->mCursor.SetVisible(0);
-        self->mScrollBar.requestScrollOut();
+void PlayAward_RequestClose(CPlayAwardList* list) {
+    if (list->field_0x89 == 3) {
+        list->field_0x89 = 4;
+        list->field_0x8B = 0;
+        PlayAward_BindOpenAnims(list);
+        list->mCursor.SetVisible(0);
+        list->mScrollBar.requestScrollOut();
         playUISound(6);
     }
 }
@@ -309,234 +309,234 @@ void PlayAward_RequestClose(CPlayAwardList* self) {
 // Award-list cursor down: decrement the scroll position, and when it wraps
 // past the bottom of the page, move to the previous page (9-entry rows,
 // 8-entry remainder page). Refresh the list + scroll bar afterwards.
-void PlayAward_MoveCursorUp(CPlayAwardList* self) {
-    u8 page = self->mEntryArray.mPageIndex;
-    u8 count = self->mEntryArray.field_1008[page];
-    self->field_0x8C = self->field_0x8C - 1;
-    if (self->field_0x8C < 0) {
-        self->field_0x8C = 0;
-        self->field_0x8E = self->field_0x8E - 1;
-        if (self->field_0x8E < 0) {
+void PlayAward_MoveCursorUp(CPlayAwardList* list) {
+    u8 page = list->mEntryArray.mPageIndex;
+    u8 count = list->mEntryArray.field_1008[page];
+    list->field_0x8C = list->field_0x8C - 1;
+    if (list->field_0x8C < 0) {
+        list->field_0x8C = 0;
+        list->field_0x8E = list->field_0x8E - 1;
+        if (list->field_0x8E < 0) {
             if (count >= 9) {
-                self->field_0x8C = 8;
-                self->field_0x8E = count - 9;
+                list->field_0x8C = 8;
+                list->field_0x8E = count - 9;
             } else {
                 s16 c = count - 1;
-                self->field_0x8C = c;
-                self->field_0x8E = 0;
+                list->field_0x8C = c;
+                list->field_0x8E = 0;
                 if (c < 0) {
-                    self->field_0x8C = 0;
+                    list->field_0x8C = 0;
                 }
             }
         }
     }
-    PlayAward_RefreshEntryPanes(self);
-    PlayAward_RefreshCursor(self);
-    self->mScrollBar.PlaceThumb(self->field_0x8E);
+    PlayAward_RefreshEntryPanes(list);
+    PlayAward_RefreshCursor(list);
+    list->mScrollBar.PlaceThumb(list->field_0x8E);
     playUISound(1);
 }
 
 // Award-list cursor down: advance the scroll position, wrapping through the
 // 9-entry page / 8-entry remainder pages. Refresh the list + scroll bar.
-void PlayAward_MoveCursorDown(CPlayAwardList* self) {
-    u8 count = self->mEntryArray.field_1008[self->mEntryArray.mPageIndex];
+void PlayAward_MoveCursorDown(CPlayAwardList* list) {
+    u8 count = list->mEntryArray.field_1008[list->mEntryArray.mPageIndex];
     if (count >= 9) {
-        s16 cur = self->field_0x8C + 1;
-        self->field_0x8C = cur;
+        s16 cur = list->field_0x8C + 1;
+        list->field_0x8C = cur;
         if (cur >= 9) {
-            self->field_0x8C = 8;
-            s16 off = ++self->field_0x8E;
+            list->field_0x8C = 8;
+            s16 off = ++list->field_0x8E;
             if (off > count - 9) {
-                self->field_0x8C = 0;
-                self->field_0x8E = 0;
+                list->field_0x8C = 0;
+                list->field_0x8E = 0;
             }
         }
     } else {
-        s16 cur = self->field_0x8C + 1;
-        self->field_0x8C = cur;
+        s16 cur = list->field_0x8C + 1;
+        list->field_0x8C = cur;
         if (cur >= count) {
-            self->field_0x8C = 0;
-            self->field_0x8E = 0;
+            list->field_0x8C = 0;
+            list->field_0x8E = 0;
         }
     }
-    PlayAward_RefreshEntryPanes(self);
-    PlayAward_RefreshCursor(self);
-    self->mScrollBar.PlaceThumb(self->field_0x8E);
+    PlayAward_RefreshEntryPanes(list);
+    PlayAward_RefreshCursor(list);
+    list->mScrollBar.PlaceThumb(list->field_0x8E);
     playUISound(1);
 }
 
 // Award-list scroll step: when the current page's entry count reaches 9,
 // decrement the scroll offset by 9 (wrapping through the 8-entry remainder),
 // otherwise reset both scroll fields. Then refresh the list and scroll bar.
-void PlayAward_ScrollPageUp(CPlayAwardList* self) {
-    if (self->mEntryArray.field_1008[self->mEntryArray.mPageIndex] >= 9) {
-        s16 scroll = self->field_0x8E - 9;
-        self->field_0x8E = scroll;
+void PlayAward_ScrollPageUp(CPlayAwardList* list) {
+    if (list->mEntryArray.field_1008[list->mEntryArray.mPageIndex] >= 9) {
+        s16 scroll = list->field_0x8E - 9;
+        list->field_0x8E = scroll;
         if (scroll < 0) {
-            self->field_0x8C = scroll + 8;
-            self->field_0x8E = 0;
+            list->field_0x8C = scroll + 8;
+            list->field_0x8E = 0;
             if ((s16)(scroll + 8) < 0) {
-                self->field_0x8C = 0;
+                list->field_0x8C = 0;
             }
         }
     } else {
-        self->field_0x8C = 0;
-        self->field_0x8E = 0;
+        list->field_0x8C = 0;
+        list->field_0x8E = 0;
     }
-    PlayAward_RefreshEntryPanes(self);
-    PlayAward_RefreshCursor(self);
-    self->mScrollBar.PlaceThumb(self->field_0x8E);
+    PlayAward_RefreshEntryPanes(list);
+    PlayAward_RefreshCursor(list);
+    list->mScrollBar.PlaceThumb(list->field_0x8E);
     playUISound(1);
 }
 
 // Award-list cursor up: when the current page's entry count reaches 9,
 // advance the scroll offset by 9 (wrapping through the 8-entry remainder),
 // otherwise reset both scroll fields. Refresh the list + scroll bar.
-void PlayAward_ScrollPageDown(CPlayAwardList* self) {
-    u8 count = self->mEntryArray.field_1008[self->mEntryArray.mPageIndex];
+void PlayAward_ScrollPageDown(CPlayAwardList* list) {
+    u8 count = list->mEntryArray.field_1008[list->mEntryArray.mPageIndex];
     if (count >= 9) {
         int delta = count - 9;
-        s16 off = self->field_0x8E + 9;
-        self->field_0x8E = off;
+        s16 off = list->field_0x8E + 9;
+        list->field_0x8E = off;
         if (off > delta) {
             s16 diff = off - delta;
-            self->field_0x8C = diff;
-            self->field_0x8E = delta;
+            list->field_0x8C = diff;
+            list->field_0x8E = delta;
             if (diff >= 9) {
-                self->field_0x8C = 8;
+                list->field_0x8C = 8;
             }
         }
     } else {
-        self->field_0x8C = count - 1;
-        self->field_0x8E = 0;
-        if (self->field_0x8C < 0) {
-            self->field_0x8C = 0;
+        list->field_0x8C = count - 1;
+        list->field_0x8E = 0;
+        if (list->field_0x8C < 0) {
+            list->field_0x8C = 0;
         }
     }
-    PlayAward_RefreshEntryPanes(self);
-    PlayAward_RefreshCursor(self);
-    self->mScrollBar.PlaceThumb(self->field_0x8E);
+    PlayAward_RefreshEntryPanes(list);
+    PlayAward_RefreshCursor(list);
+    list->mScrollBar.PlaceThumb(list->field_0x8E);
     playUISound(1);
 }
 
 // Page-flip: increment the 0x90 page byte (wrapping 2 -> 0), stash the page
 // index for entry lookup, then re-range the scroll bar and refresh the list.
-void PlayAward_FlipPage(CPlayAwardList* self) {
-    self->field_0x90++;
-    if (self->field_0x90 >= 2) {
-        self->field_0x90 = 0;
+void PlayAward_FlipPage(CPlayAwardList* list) {
+    list->field_0x90++;
+    if (list->field_0x90 >= 2) {
+        list->field_0x90 = 0;
     }
-    self->field_0x8C = 0;
-    self->field_0x8E = 0;
-    u8 page = (u8)self->field_0x90;
+    list->field_0x8C = 0;
+    list->field_0x8E = 0;
+    u8 page = (u8)list->field_0x90;
     if (page < 2) {
-        self->mEntryArray.mPageIndex = page;
+        list->mEntryArray.mPageIndex = page;
     }
-    u8 count = self->mEntryArray.field_1008[self->mEntryArray.mPageIndex];
-    self->mScrollBar.UpdateThumb(9, count);
-    self->mScrollBar.PlaceThumb(self->field_0x8E);
-    PlayAward_RefreshPageTitles(self);
-    PlayAward_RefreshEntryPanes(self);
-    PlayAward_RefreshCursor(self);
+    u8 count = list->mEntryArray.field_1008[list->mEntryArray.mPageIndex];
+    list->mScrollBar.UpdateThumb(9, count);
+    list->mScrollBar.PlaceThumb(list->field_0x8E);
+    PlayAward_RefreshPageTitles(list);
+    PlayAward_RefreshEntryPanes(list);
+    PlayAward_RefreshCursor(list);
     playUISound(0xa);
 }
 
 // Page-flip helper: 0x67 when the 0x90 page byte is nonzero, else 0x66.
-s32 PlayAward_GetPageCue(CPlayAwardList* self) { return (self->field_0x90 != 0) + 0x66; }
+s32 PlayAward_GetPageCue(CPlayAwardList* list) { return (list->field_0x90 != 0) + 0x66; }
 
 // Award list open transition: once the list's forward animation reaches its
 // end, mark the list state as showing (2), run the page/scroll setup and
 // request the scroll bar scroll-in.
-void PlayAward_FinishOpenAnimA(CPlayAwardList* self) {
-    if (advanceAnimTransform(self->mAnimTrans24, 1.0f) != 0) {
-        self->field_0x89 = 2;
-        PlayAward_BindOpenAnims(self);
-        self->mScrollBar.requestScrollIn();
+void PlayAward_FinishOpenAnimA(CPlayAwardList* list) {
+    if (advanceAnimTransform(list->mAnimTrans24, 1.0f) != 0) {
+        list->field_0x89 = 2;
+        PlayAward_BindOpenAnims(list);
+        list->mScrollBar.requestScrollIn();
     }
 }
 
 // Award list open transition: once the list's forward animation reaches its
 // end, mark the list state as opening (3), run the page/scroll setup and set
 // the ready flag.
-void PlayAward_FinishOpenAnimB(CPlayAwardList* self) {
-    if (advanceAnimTransform(self->mAnimTrans28, 1.0f) != 0) {
-        self->field_0x89 = 3;
-        PlayAward_RefreshCursor(self);
-        self->field_0x8B = 1;
+void PlayAward_FinishOpenAnimB(CPlayAwardList* list) {
+    if (advanceAnimTransform(list->mAnimTrans28, 1.0f) != 0) {
+        list->field_0x89 = 3;
+        PlayAward_RefreshCursor(list);
+        list->field_0x8B = 1;
     }
 }
 
 // Award list close transition: once the list's reverse animation reaches its
 // start, mark the list state as closed (5) and run the close sequence.
-void PlayAward_FinishCloseAnimA(CPlayAwardList* self) {
-    if (AnimRewindFrame(self->mAnimTrans28, 1.0f) != 0) {
-        self->field_0x89 = 5;
-        PlayAward_BindCloseAnims(self);
+void PlayAward_FinishCloseAnimA(CPlayAwardList* list) {
+    if (AnimRewindFrame(list->mAnimTrans28, 1.0f) != 0) {
+        list->field_0x89 = 5;
+        PlayAward_BindCloseAnims(list);
     }
 }
 
 // Award list close transition (reverse): when the list's reverse animation
 // reaches its start, reset the state (0) and set the ready flag (1).
-void PlayAward_FinishCloseAnimB(CPlayAwardList* self) {
-    if (AnimRewindFrame(self->mAnimTrans24, 1.0f) != 0) {
-        self->field_0x89 = 0;
-        self->field_0x8B = 1;
+void PlayAward_FinishCloseAnimB(CPlayAwardList* list) {
+    if (AnimRewindFrame(list->mAnimTrans24, 1.0f) != 0) {
+        list->field_0x89 = 0;
+        list->field_0x8B = 1;
     }
 }
 
 // Award list close transition: bind the reverse/forward animation transforms
 // to the layout (anim28 disabled, anim24 enabled).
-void PlayAward_BindCloseAnims(CPlayAwardList* self) {
-    self->mLayout20->SetAnimationEnable(self->mAnimTrans28, false);
-    self->mLayout20->SetAnimationEnable(self->mAnimTrans24, true);
+void PlayAward_BindCloseAnims(CPlayAwardList* list) {
+    list->mLayout20->SetAnimationEnable(list->mAnimTrans28, false);
+    list->mLayout20->SetAnimationEnable(list->mAnimTrans24, true);
 }
 
 // Award list open transition: bind the forward/reverse animation transforms
 // to the layout (anim24 disabled, anim28 enabled).
-void PlayAward_BindOpenAnims(CPlayAwardList* self) {
-    self->mLayout20->SetAnimationEnable(self->mAnimTrans24, false);
-    self->mLayout20->SetAnimationEnable(self->mAnimTrans28, true);
+void PlayAward_BindOpenAnims(CPlayAwardList* list) {
+    list->mLayout20->SetAnimationEnable(list->mAnimTrans24, false);
+    list->mLayout20->SetAnimationEnable(list->mAnimTrans28, true);
 }
 
 // Refresh the 9 award-entry panes of the current page: format each pane name
 // and bind the entry words into the layout (first text white, second text in
 // the field_0x2C attribute color).
-void PlayAward_RefreshEntryPanes(CPlayAwardList* self) {
+void PlayAward_RefreshEntryPanes(CPlayAwardList* list) {
     char buf[0x20];
     for (u8 i = 0; i < 9; i++) {
         CPlayAwardEntry* entry = reinterpret_cast<CPlayAwardEntry*>(
-            PlayAward_FindEntry(&self->mEntryArray, (u8)(i + self->field_0x8E)));
+            PlayAward_FindEntry(&list->mEntryArray, (u8)(i + list->field_0x8E)));
         sprintf(buf, "txt_tit%02d", i + 1);
-        LayoutSetTextBoxFmtValue(self->mLayout20, buf, reinterpret_cast<char*>(entry->word0), 0);
+        LayoutSetTextBoxFmtValue(list->mLayout20, buf, reinterpret_cast<char*>(entry->word0), 0);
         sprintf(buf, "txt_exp%02d", i + 1);
-        LayoutSetTextBoxFmtValue(self->mLayout20, buf, reinterpret_cast<char*>(entry->word1),
-                      self->field_0x2C);
+        LayoutSetTextBoxFmtValue(list->mLayout20, buf, reinterpret_cast<char*>(entry->word1),
+                      list->field_0x2C);
     }
 }
 
 // Refresh the cursor position: format the current pane name, show the cursor,
 // find the two anchor panes, translate the cursor's target position and move
 // the cursor to it (retail reloads the root pane each time).
-void PlayAward_RefreshCursor(CPlayAwardList* self) {
+void PlayAward_RefreshCursor(CPlayAwardList* list) {
     nw4r::math::VEC3 pos;
     char buf[0x20];
-    sprintf(buf, "txt_tit%02d", self->field_0x8C + 1);
-    self->mCursor.SetVisible(1);
-    nw4r::lyt::Pane* pane1 = self->mLayout20->GetRootPane()->FindPaneByName(buf, true);
-    nw4r::lyt::Pane* pane2 = self->mLayout20->GetRootPane()->FindPaneByName("nul_proportion", true);
-    ScalePaneWorldPos(&pos, pane1, pane2, self->mLayout20->GetRootPane());
-    self->mCursor.setRootPaneTranslate(&pos);
+    sprintf(buf, "txt_tit%02d", list->field_0x8C + 1);
+    list->mCursor.SetVisible(1);
+    nw4r::lyt::Pane* pane1 = list->mLayout20->GetRootPane()->FindPaneByName(buf, true);
+    nw4r::lyt::Pane* pane2 = list->mLayout20->GetRootPane()->FindPaneByName("nul_proportion", true);
+    ScalePaneWorldPos(&pos, pane1, pane2, list->mLayout20->GetRootPane());
+    list->mCursor.setRootPaneTranslate(&pos);
 }
 
-void PlayAward_RefreshPageTitles(CPlayAwardList* self) {
+void PlayAward_RefreshPageTitles(CPlayAwardList* list) {
     // Load the two page-title strings ("%s"-style templates from the pool).
     char* s1;
     char* s2;
     void* fp = getFP("MNU_update");
     s1 = BdatGetPtrDirect(fp, "info", 0xa);
     s2 = BdatGetPtrDirect(fp, "info", 0xb);
-    LayoutSetTextBoxFmtValue(self->mLayout20, "txt_cat00",
-                  self->field_0x90 != 0 ? s2 : s1, 0);
+    LayoutSetTextBoxFmtValue(list->mLayout20, "txt_cat00",
+                  list->field_0x90 != 0 ? s2 : s1, 0);
 
     // Resolve the award title and the two per-page help strings, then look up
     // the 'timg' texture for the page and size its pane from the row/col.
@@ -552,11 +552,11 @@ void PlayAward_RefreshPageTitles(CPlayAwardList* self) {
     CPlayAwardMsgObj* obj = reinterpret_cast<CPlayAwardMsgObj*>(
         mgr->GetResource(0x74696D67, texName, 0));
     if (obj != 0) {
-        PaneSetTexPaletteByName(self->mLayout20, "pic_soatbtn", (TPLPalette*)obj);
+        PaneSetTexPaletteByName(list->mLayout20, "pic_soatbtn", (TPLPalette*)obj);
         CPlayAwardCoords* coords = obj->chain->pCoords;
         u16 row = coords->row;
         u16 col = coords->col;
-        nw4r::lyt::Pane* pane = self->mLayout20->GetRootPane()->FindPaneByName(
+        nw4r::lyt::Pane* pane = list->mLayout20->GetRootPane()->FindPaneByName(
             "pic_soatbtn", true);
         if (pane != 0) {
             float src[2];
@@ -568,29 +568,29 @@ void PlayAward_RefreshPageTitles(CPlayAwardList* self) {
     }
 
     // Bind the page title/help strings (help string differs by page).
-    LayoutSetTextBoxFmtValue(self->mLayout20, "txt_btn",
-                  self->field_0x90 == 0 ? s5 : s4, 0);
+    LayoutSetTextBoxFmtValue(list->mLayout20, "txt_btn",
+                  list->field_0x90 == 0 ? s5 : s4, 0);
     char* s6 = BdatTouchStringCell("MNU_battle", "name", 0x19);
-    LayoutSetTextBoxFmtValue(self->mLayout20, "txt_btntit", s6, 0);
+    LayoutSetTextBoxFmtValue(list->mLayout20, "txt_btntit", s6, 0);
 }
 
 // Award-list load handler: when the layout arc accessor is ready and the
 // common archive has finished loading, reset the entry array and rebuild it,
 // then refresh the list.
-void PlayAward_LoadEntries(CPlayAwardList* self) {
-    if (self->mArcAccessor1C != 0 && self->mFileHandle2 == 0) {
+void PlayAward_LoadEntries(CPlayAwardList* list) {
+    if (list->mArcAccessor1C != 0 && list->mFileHandle2 == 0) {
         goto body;
     }
     goto exit;
 exit:
     return;
 body:
-    self->field_0x8A = 1;
-    self->field_0x88 = 1;
-    self->mEntryArray = CPlayAwardEntryArray();
-    PlayAward_BuildEntries(&self->mEntryArray);
-    PlayAward_RefreshPageTitles(self);
-    PlayAward_RefreshEntryPanes(self);
+    list->field_0x8A = 1;
+    list->field_0x88 = 1;
+    list->mEntryArray = CPlayAwardEntryArray();
+    PlayAward_BuildEntries(&list->mEntryArray);
+    PlayAward_RefreshPageTitles(list);
+    PlayAward_RefreshEntryPanes(list);
 }
 
 // File-load completion callback: when the award-list arc (mFileHandle) is
@@ -608,7 +608,7 @@ bool CPlayAwardList::OnFileEvent(CEventFile* event) {
         __ct__14Class_8045F858FP17UnkClass_8045F564(regionBuf, &mMemRegion);
 
         // Detach the loaded file buffer and hand it to the layout accessor.
-        void* fileData = mFileHandle->getData();
+        u8* fileData = (u8*)mFileHandle->getData();
         mtl::MemManager::setMemInitFlag(false);
 
         // Allocate the tag processor (0x858 bytes, layout memory pool).
@@ -663,7 +663,7 @@ bool CPlayAwardList::OnFileEvent(CEventFile* event) {
     }
     if (mFileHandle2 == event->mFileHandle) {
         // Common archive finished: detach its buffer into the BDAT tables.
-        void* fileData2 = mFileHandle2->getData();
+        u8* fileData2 = (u8*)mFileHandle2->getData();
         CBdat::setBdatEntry(2, fileData2);
         Bdat_GetTable_AA34();
         sPlayAwardBdat = getFP("MNU_playaward");

@@ -156,8 +156,8 @@ extern "C" cf::CArtsParam* getArtsParamAtCnt(cf::CArtsSet* set, unsigned int ind
 // __sinit): the record lookupArtsParamById returns when no id matches.
 cf::CArtsParam lbl_eu_80573D88;
 
-extern "C" void* lookupArtsParamById(void* self, int id) {
-    unsigned char* outer = reinterpret_cast<unsigned char*>(self);
+extern "C" void* lookupArtsParamById(void* artsSet, int id) {
+    unsigned char* outer = reinterpret_cast<unsigned char*>(artsSet);
     unsigned char* inner;
     int row = 0;
     do {
@@ -168,7 +168,7 @@ extern "C" void* lookupArtsParamById(void* self, int id) {
             cf::CArtsParam* rec = reinterpret_cast<cf::CArtsParam*>(inner + 0x38);
             if (id == rec->unk77 &&
                 rec->unk20 != 0) {
-                unsigned char* rp = reinterpret_cast<unsigned char*>(self);
+                unsigned char* rp = reinterpret_cast<unsigned char*>(artsSet);
                 rp += row * 0x460;
                 rp += col * 0x8c;
                 return reinterpret_cast<cf::CArtsParam*>(rp + 0x38);
@@ -294,8 +294,8 @@ extern "C" float getArtsFacing(const u8* this_) { unsigned short raw = reinterpr
 
 // getArtsClampedRate: clamp the u16 at +0x5a to [0,5] (retail keeps the dead
 // signed <0 test: lhz + cmpi/bge), then index the arts table.
-extern "C" float getArtsClampedRate(const u8* self) {
-    int value = *(const u16*)(self + 0x5a);
+extern "C" float getArtsClampedRate(const u8* artsParam) {
+    int value = *(const u16*)(artsParam + 0x5a);
     if (value < 0) {
         value = 0;
     } else if (value > 5) {
@@ -307,8 +307,8 @@ extern "C" float getArtsClampedRate(const u8* self) {
 // getArtsScaledSpeed: per-frame-scaled entry of the arts-speed table @0x805019A8.
 // The scale chain is applied before the index clamp so MWCC keeps the
 // constant loads/multiplies ahead of the branch (matching retail order).
-float getArtsScaledSpeed(const u8* self) {
-    int idx = *(const unsigned short*)(self + 0x5a);
+float getArtsScaledSpeed(const u8* artsParam) {
+    int idx = *(const unsigned short*)(artsParam + 0x5a);
     float scale = CDeviceVI::getSecPerFrame() * lbl_eu_80667468;
     scale *= lbl_eu_8066746C;
     scale = lbl_eu_80667464 * scale;
@@ -320,17 +320,17 @@ float getArtsScaledSpeed(const u8* self) {
     return sArtsScaledSpeeds[idx] * scale;
 }
 
-extern "C" float getArtsGaugeRate(const u8* self) {
-    int index = reinterpret_cast<const cf::CAttackParam*>(self)->unk5A;
+extern "C" float getArtsGaugeRate(const u8* artsParam) {
+    int index = reinterpret_cast<const cf::CAttackParam*>(artsParam)->unk5A;
     if (index < 0)
         index = 0;
     else if (index > 5)
         index = 5;
     return sArtsGaugeRates[index];
 }
-int isArtsSpecialKind(const u8* self) { const unsigned short value = reinterpret_cast<const cf::CAttackParam*>(self)->unk5C; return value == 3 || value == 4 || value == 11; }
-bool hasArtsGauge(u8* self) {
-    return reinterpret_cast<cf::CAttackParam*>(self)->unk5C == 11;
+int isArtsSpecialKind(const u8* artsParam) { const unsigned short value = reinterpret_cast<const cf::CAttackParam*>(artsParam)->unk5C; return value == 3 || value == 4 || value == 11; }
+bool hasArtsGauge(u8* artsParam) {
+    return reinterpret_cast<cf::CAttackParam*>(artsParam)->unk5C == 11;
 }
 
 
@@ -520,7 +520,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
                         }
                         switch (splashKind) {
                         case 1: {
-                            void* list = holder.get();
+                            cf::CfObjEnumList* list = holder.get();
                             startEnumObjects(list, tblWord, 0x1000);
                             f32 f28 = obj->CfObjectActor_getAdjustedFacing();
                             list = holder.get();
@@ -530,7 +530,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
                             break;
                         }
                         case 2: {
-                            void* list = holder.get();
+                            cf::CfObjEnumList* list = holder.get();
                             startEnumObjects(list, tblWord, 0x1000);
                             list = holder.get();
                             __ct__800FB044(list, f31, vec70, 0);
@@ -540,7 +540,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
                             break;
                         }
                         case 3: {
-                            void* list = holder.get();
+                            cf::CfObjEnumList* list = holder.get();
                             startEnumObjects(list, tblWord, 0x1000);
                             f32 v1 = obj->CfObjectActor_getAdjustedFacing();
                             f32 f28 = v1 + ml::pi * 0.5f;
@@ -552,14 +552,14 @@ int checkArtsFull(void* param, void* actor, int flags) {
                             break;
                         }
                         case 4: {
-                            void* list = holder.get();
+                            cf::CfObjEnumList* list = holder.get();
                             startEnumObjects(list, tblWord, 0x1000);
                             list = holder.get();
                             __ct__800FB044(list, f31, vec70, dmgKind);
                             break;
                         }
                         case 5: {
-                            void* list = holder.get();
+                            cf::CfObjEnumList* list = holder.get();
                             startEnumObjects(list, tblWord, 0x1000);
                             f32 f27b = (f32)p->unk64 / 100.0f;
                             f32 f28 = obj->CfObjectActor_getAdjustedFacing();
@@ -571,32 +571,32 @@ int checkArtsFull(void* param, void* actor, int flags) {
                         }
                         case 6: {
                             if (p->unk5C == 3 || p->unk5C == 0xb) {
-                                void* list = holder.get();
+                                cf::CfObjEnumList* list = holder.get();
                                 startEnumObjects(list, tblWord, 0x1000);
                             } else {
                                 void* idObj = (void*)obj->CObjectParam_getSelfObjectId();
-                                void* list = holder.get();
+                                cf::CfObjEnumList* list = holder.get();
                                 appendObjectById(list, (int)idObj);
                             }
-                            void* list = holder.get();
+                            cf::CfObjEnumList* list = holder.get();
                             __ct__800FB044(list, f31, vec70, dmgKind);
                             break;
                         }
                         case 7: {
-                            void* list = holder.get();
+                            cf::CfObjEnumList* list = holder.get();
                             startEnumObjects(list, tblWord, 0x1000);
                             break;
                         }
                         default: {
                             if (p->unk5C == 3 || p->unk5C == 0xb) {
-                                void* list = holder.get();
+                                cf::CfObjEnumList* list = holder.get();
                                 startEnumObjects(list, tblWord, 0x1000);
                             } else {
                                 void* idObj = (void*)obj->CObjectParam_getSelfObjectId();
-                                void* list = holder.get();
+                                cf::CfObjEnumList* list = holder.get();
                                 appendObjectById(list, (int)idObj);
                             }
-                            void* list = holder.get();
+                            cf::CfObjEnumList* list = holder.get();
                             __ct__800FB044(list, f31, vec70, dmgKind);
                             break;
                         }
@@ -612,7 +612,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
                             sum[0] = off[0] + base[0];
                             sum[1] = off[4] + base[4];
                             sum[2] = off[8] + base[8];
-                            void* list = holder.get();
+                            cf::CfObjEnumList* list = holder.get();
                             __ct__800FAE3C(list, sum, 0);
                         }
                         int validCount = 0;

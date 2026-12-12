@@ -161,10 +161,10 @@ extern "C" {
     // relocs and definitions keep the unmangled retail names).
     int SuddenCommuCanStart(cf::CSuddenCommu* self);
     void SuddenCommuTryStart(cf::CSuddenCommu* self, int playerIdx, int type, CSuddenCommuActor* player, int arg5);
-    void SuddenCommuMarkCommuVoices(cf::CSuddenCommu* self);
-    void SuddenCommuClearCommuVoices(cf::CSuddenCommu* self);
+    void SuddenCommuMarkCommuVoices(cf::CSuddenCommu* commu);
+    void SuddenCommuClearCommuVoices(cf::CSuddenCommu* commu);
     // Same-TU init/reset (clears the commu state and retires any voice id).
-    void SuddenCommuResetPairingState(cf::CSuddenCommu* self);
+    void SuddenCommuResetPairingState(cf::CSuddenCommu* commu);
     // Voice-manager imports (defined in voice/CCharVoiceMan.cpp): retire/next
     // voice id. C linkage keeps the call relocs at the unmangled retail names.
 
@@ -261,7 +261,7 @@ u32 lbl_eu_80575870[42];         // .bss: state-handler PMF table (12-byte ptmf 
 // Retail aliases the CfGameManager singleton getter under its raw symbol
 // name; CSuddenCommu's driver calls that alias.
 typedef void (cf::CSuddenCommu::*CSuddenCommuStateFn)();
-extern "C" void SuddenCommuRearmTimer(cf::CSuddenCommu* self);   // re-arm scan (plain retail symbol)
+extern "C" void SuddenCommuRearmTimer(cf::CSuddenCommu* commu);   // re-arm scan (plain retail symbol)
 extern "C" int SuddenCommuTickActive(cf::CSuddenCommu* self);    // per-frame tick (plain retail symbol)
 
 namespace cf {}
@@ -294,23 +294,23 @@ cf::CSuddenCommu::CSuddenCommu() {
 
 // Commu state reset: clears the pairing/state fields and retires the current
 // voice id, then parks the timer at E30 and zeroes the flag word.
-void SuddenCommuResetPairingState(CSuddenCommu* self) {
-    self->field_14 = 0;
-    self->field_4 = -1;
-    self->field_6 = -1;
-    self->field_8 = -1;
-    self->field_A = 0;
-    self->field_C = 0;
-    self->field_E = 0;
-    CCharVoiceMan_PlayNodeById(self->field_10);
+void SuddenCommuResetPairingState(CSuddenCommu* commu) {
+    commu->field_14 = 0;
+    commu->field_4 = -1;
+    commu->field_6 = -1;
+    commu->field_8 = -1;
+    commu->field_A = 0;
+    commu->field_C = 0;
+    commu->field_E = 0;
+    CCharVoiceMan_PlayNodeById(commu->field_10);
     f32 const v30 = lbl_eu_80667E30;
     // Volatile accesses chain the retail order: float load, field_10 commit,
     // timer store, flag clear (MWCC otherwise reorders the FP store).
-    self->field_10 = (u32)-1;
-    self->field_18 = v30;
+    commu->field_10 = (u32)-1;
+    commu->field_18 = v30;
     // Plain (non-volatile) final store: a volatile last store makes MWCC hoist
     // the LR restore above the callee-saved loads; retail shows restores-first.
-    *(u32*)&self->field_24 = 0;
+    *(u32*)&commu->field_24 = 0;
 }
 
 // Typed views for this TU's raw spot arithmetic (retail layout):
@@ -330,17 +330,17 @@ void CSuddenCommu::releaseEffect(CfObjectEff* eff) { field_20 = 0; }
 // through the retail PMF table (12-byte ptmf stride). The const-reference
 // binding keeps MWCC from materializing a stack local - it passes the table
 // entry address straight to __ptmf_scall in r12.
-void SuddenCommuDriveFrame(CSuddenCommu* self) {
+void SuddenCommuDriveFrame(CSuddenCommu* commu) {
     if (cf::CfGameManager::isSceneLoading() != 0) return;
-    SuddenCommuRearmTimer(self);
-    if (SuddenCommuTickActive(self) != 0) return;
+    SuddenCommuRearmTimer(commu);
+    if (SuddenCommuTickActive(commu) != 0) return;
     CSuddenCommuStateFn const& pmf =
-        *(CSuddenCommuStateFn const*)((u8*)&lbl_eu_80575870[self->field_14 * 3]);
-    (self->*pmf)();
+        *(CSuddenCommuStateFn const*)((u8*)&lbl_eu_80575870[commu->field_14 * 3]);
+    (commu->*pmf)();
 }
 
-unsigned long SuddenCommuIsStateActive(void* self) {
-    unsigned long v = ((CSuddenCommu*)self)->field_14;
+unsigned long SuddenCommuIsStateActive(void* commu) {
+    unsigned long v = ((CSuddenCommu*)commu)->field_14;
     return !!v;
 }
 
@@ -640,8 +640,8 @@ extern "C" void SuddenCommuDispatchAttacker(CSuddenCommu* self, CSuddenCommuActo
 // Sudden-commu partner dispatch: gate on the partner-state helper, then pick
 // the match target (the given target when its +0x3F00 bit 0x2 is set, else the
 // attacker) and scan the three player slots for the matching player actor.
-void SuddenCommuDispatchPartner(CSuddenCommu* self, CSuddenCommuActor* attacker, CSuddenCommuActor* target) {
-    if (SuddenCommuCanStart(self) == 0) return;
+void SuddenCommuDispatchPartner(CSuddenCommu* commu, CSuddenCommuActor* attacker, CSuddenCommuActor* target) {
+    if (SuddenCommuCanStart(commu) == 0) return;
     int mode;
     CSuddenCommuActor* match;
     if (target->flags3F00 & 0x2) {
@@ -652,12 +652,12 @@ void SuddenCommuDispatchPartner(CSuddenCommu* self, CSuddenCommuActor* attacker,
         match = attacker;
     }
     for (int i = 0; i < 3; i++) {
-        void* spot = cf::CfGameManager::getPlayer(i);
+        cf::CfObjectMove* spot = cf::CfGameManager::getPlayer(i);
         CSuddenCommuActor* player = (CSuddenCommuActor*)spot;
         if (spot != 0) player = (CSuddenCommuActor*)((CSuddenCommuActorHead*)spot - 1);
         if (player == 0) continue;
         if (player != match) continue;
-        SuddenCommuTryStart(self, i, mode, player, 0);
+        SuddenCommuTryStart(commu, i, mode, player, 0);
         break;
     }
 }
@@ -671,14 +671,14 @@ void SuddenCommuDispatchPartner(CSuddenCommu* self, CSuddenCommuActor* attacker,
 // were checked, arm the commu again (field_24 |= 1); otherwise run the
 // pre-start gate (voice, battle flags, camera mode, player voice ids) and
 // either re-enter the commu (state 4) or restart the timer.
-extern "C" void SuddenCommuRearmTimer(CSuddenCommu* self) {
+extern "C" void SuddenCommuRearmTimer(CSuddenCommu* commu) {
     // Single "current player" slot reused across the probe blocks (retail r30).
     CSuddenCommuActor* player;
-    self->field_24 &= ~1;
+    commu->field_24 &= ~1;
     if (cf::CfGameManager::isTimerActive() != 0) {
-        self->field_18 -= lbl_eu_80667E38;
+        commu->field_18 -= lbl_eu_80667E38;
         if (cf::CfGameManager::getPlayer(0) != 0) {
-            void* spotP = cf::CfGameManager::getPlayer(0);
+            cf::CfObjectMove* spotP = cf::CfGameManager::getPlayer(0);
             player = (CSuddenCommuActor*)spotP;
             if (spotP != 0) player = (CSuddenCommuActor*)((CSuddenCommuActorHead*)spotP - 1);
             u32 v6, v5, v4, v3, v2, v1;
@@ -691,21 +691,21 @@ extern "C" void SuddenCommuRearmTimer(CSuddenCommu* self) {
             else if (testActorStatus(player, (int*)&(v6 = *player->field_4->vf30()), 0x19) != 0) found = 1;
             else found = !!player->field_3ED4->field_36C;
             if (found != 0) {
-                if (self->field_18 < lbl_eu_80667E4C) self->field_18 = lbl_eu_80667E4C;
+                if (commu->field_18 < lbl_eu_80667E4C) commu->field_18 = lbl_eu_80667E4C;
                 goto commu_end;
             }
         } else {
-            self->field_18 = lbl_eu_80667E50;
+            commu->field_18 = lbl_eu_80667E50;
         }
         // The whole re-arm scan only runs while the timer is still at/below
         // the E48 threshold; retail skips straight to the epilogue otherwise.
-        if (self->field_18 <= lbl_eu_80667E48) {
-            self->field_18 = lbl_eu_80667E48;
+        if (commu->field_18 <= lbl_eu_80667E48) {
+            commu->field_18 = lbl_eu_80667E48;
 
             int flag29 = 1;
             int count28 = 1;
             for (int i = 1; i < 3; i++) {
-                void* spot = cf::CfGameManager::getPlayer(i);
+                cf::CfObjectMove* spot = cf::CfGameManager::getPlayer(i);
                 player = (CSuddenCommuActor*)spot;
                 if (spot != 0) player = (CSuddenCommuActor*)((CSuddenCommuActorHead*)spot - 1);
                 if (player == 0) continue;
@@ -723,15 +723,15 @@ extern "C" void SuddenCommuRearmTimer(CSuddenCommu* self) {
                 count28++;
             }
             if (flag29 != 0 && count28 >= 2) {
-                self->field_24 |= 1;
-            } else if (self->field_14 == 0) {
+                commu->field_24 |= 1;
+            } else if (commu->field_14 == 0) {
                 bool voiceRes = (CtrlRemote_TouchBitByArg(0x335F) == 0);
                 if (voiceRes) goto commu_end;
                 if (((CSuddenCommuBmView*)cf::CBattleManager::getInstance())->field_1AA != 0) goto commu_end;
                 if (((CSuddenCommuBmView*)cf::CBattleManager::getInstance())->field_20C8 != 0) goto commu_end;
                 if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) != 0) goto commu_end;
                 if (getUnk80664658()->mFlags & 2) goto commu_end;
-                void* spotG = cf::CfGameManager::getPlayer(0);
+                cf::CfObjectMove* spotG = cf::CfGameManager::getPlayer(0);
                 CSuddenCommuActor* pG = (CSuddenCommuActor*)spotG;
                 if (spotG != 0) pG = (CSuddenCommuActor*)((CSuddenCommuActorHead*)spotG - 1);
                 if (pG == 0) goto commu_end;
@@ -747,7 +747,7 @@ extern "C" void SuddenCommuRearmTimer(CSuddenCommu* self) {
                 if (((cf::CActorParam*)pG)->CActorParam_getStatusCount() > 1) goto commu_end;
                 int allFound = 1;
                 for (int i2 = 1; i2 < 3; i2++) {
-                    void* spot2 = cf::CfGameManager::getPlayer(i2);
+                    cf::CfObjectMove* spot2 = cf::CfGameManager::getPlayer(i2);
                     player = (CSuddenCommuActor*)spot2;
                     if (spot2 != 0) player = (CSuddenCommuActor*)((CSuddenCommuActorHead*)spot2 - 1);
                     if (player == 0) continue;
@@ -758,24 +758,24 @@ extern "C" void SuddenCommuRearmTimer(CSuddenCommu* self) {
                     }
                 }
                 if (allFound != 0) {
-                    void* spotA = cf::CfGameManager::getPlayer(0);
+                    cf::CfObjectMove* spotA = cf::CfGameManager::getPlayer(0);
                     player = (CSuddenCommuActor*)spotA;
                     if (spotA != 0) player = (CSuddenCommuActor*)((CSuddenCommuActorHead*)spotA - 1);
                     u32 pv;
                     if (testActorStatus(player, (int*)&(pv = *player->field_4->vf30()), 0x803) != 0) {
-                        self->field_4 = 0;
-                        self->field_A = 0;
-                        self->field_C = 4;
-                        self->field_E = 0;
-                        self->field_14 = 1;
+                        commu->field_4 = 0;
+                        commu->field_A = 0;
+                        commu->field_C = 4;
+                        commu->field_E = 0;
+                        commu->field_14 = 1;
                     } else {
-                        self->field_18 = lbl_eu_80667E50;
+                        commu->field_18 = lbl_eu_80667E50;
                     }
                 }
             }
         }
     } else {
-        self->field_18 = lbl_eu_80667E50;
+        commu->field_18 = lbl_eu_80667E50;
     }
 commu_end:
     return;
@@ -917,116 +917,116 @@ void SuddenCommuEnterBattle(CSuddenCommu* self) {
 // re-arm via SuddenCommuPlayCue using the initiator slot constant 0 when +0x04 is
 // set, otherwise the queued partner at +0x06; then advance state (+0x14) to 3
 // (committed even when neither partner id is set).
-void SuddenCommuGatePhaseTo3(CSuddenCommu* self) {
-    bool missing = !CCharVoiceMan_IsNodeActive(self->field_10);
+void SuddenCommuGatePhaseTo3(CSuddenCommu* commu) {
+    bool missing = !CCharVoiceMan_IsNodeActive(commu->field_10);
     if (missing) {
-        if (self->field_4 != 0)
-            SuddenCommuPlayCue(self, 0, 4);
-        else if (self->field_6 != 0)
-            SuddenCommuPlayCue(self, self->field_6, 4);
-        self->field_14 = 3;
+        if (commu->field_4 != 0)
+            SuddenCommuPlayCue(commu, 0, 4);
+        else if (commu->field_6 != 0)
+            SuddenCommuPlayCue(commu, commu->field_6, 4);
+        commu->field_14 = 3;
     }
 }
 
 // Voice-node gate: if no voice node is registered for the id at +0x10,
 // record state 4 at +0x14 (flag dispatch in SuddenCommuDispatchFlags picks it up).
-void SuddenCommuGatePhaseTo4(CSuddenCommu* self) {
-    bool missing = !CCharVoiceMan_IsNodeActive(self->field_10);
+void SuddenCommuGatePhaseTo4(CSuddenCommu* commu) {
+    bool missing = !CCharVoiceMan_IsNodeActive(commu->field_10);
     if (missing) {
-        self->field_14 = 4;
+        commu->field_14 = 4;
     }
 }
 
 // Flag dispatch: reads the flag word at +0x24. If any of bits 5/6/7
 // (0xE0) are set, dispatch on bit 5 (0x20) -> set flag 0x4 and call
 // SuddenCommuTallyParty, else bit 6 (0x40) -> SuddenCommuTallyParty, else SuddenCommuResolvePhaseState.
-void SuddenCommuDispatchFlags(CSuddenCommu* self) {
-    u32 flags = self->field_24;
+void SuddenCommuDispatchFlags(CSuddenCommu* commu) {
+    u32 flags = commu->field_24;
     if ((flags & 0xE0) == 0) return;
     if (flags & 0x20) {
-        self->field_24 |= 0x4;
-        SuddenCommuTallyParty(self);
+        commu->field_24 |= 0x4;
+        SuddenCommuTallyParty(commu);
     } else if (flags & 0x40) {
-        SuddenCommuTallyParty(self);
+        SuddenCommuTallyParty(commu);
     } else {
-        SuddenCommuResolvePhaseState(self);
+        SuddenCommuResolvePhaseState(commu);
     }
 }
 
-void SuddenCommuPlayPartnerCue6(CSuddenCommu* self) {
-    SuddenCommuPlayCue(self, self->field_6, 1);
-    self->field_14 = 6;
+void SuddenCommuPlayPartnerCue6(CSuddenCommu* commu) {
+    SuddenCommuPlayCue(commu, commu->field_6, 1);
+    commu->field_14 = 6;
 }
 
 // Same voice-node gate as SuddenCommuGatePhaseTo4, but the recorded state depends on
 // +0x0A and bit 2 of the +0x24 flag word (0x4).
-void SuddenCommuBranchGate7or9(CSuddenCommu* self) {
-    bool missing = !CCharVoiceMan_IsNodeActive(self->field_10);
+void SuddenCommuBranchGate7or9(CSuddenCommu* commu) {
+    bool missing = !CCharVoiceMan_IsNodeActive(commu->field_10);
     if (missing) {
-        if (self->field_A == 1 || (self->field_24 & 0x4) == 0) {
-            self->field_14 = 9;
+        if (commu->field_A == 1 || (commu->field_24 & 0x4) == 0) {
+            commu->field_14 = 9;
         } else {
-            self->field_14 = 7;
+            commu->field_14 = 7;
         }
     }
 }
 
-void SuddenCommuPlayPartnerCue8(CSuddenCommu* self) {
-    SuddenCommuPlayCue(self, self->field_8, 3);
-    self->field_14 = 8;
+void SuddenCommuPlayPartnerCue8(CSuddenCommu* commu) {
+    SuddenCommuPlayCue(commu, commu->field_8, 3);
+    commu->field_14 = 8;
 }
 
-void SuddenCommuGatePhase9Plain(CSuddenCommu* self) {
-    bool missing = !CCharVoiceMan_IsNodeActive(self->field_10);
+void SuddenCommuGatePhase9Plain(CSuddenCommu* commu) {
+    bool missing = !CCharVoiceMan_IsNodeActive(commu->field_10);
     if (missing) {
-        self->field_14 = 9;
+        commu->field_14 = 9;
     }
 }
 
-void SuddenCommuPlayInitiatorCue10(CSuddenCommu* self) {
-    SuddenCommuPlayCue(self, self->field_4, 5);
-    self->field_14 = 10;
+void SuddenCommuPlayInitiatorCue10(CSuddenCommu* commu) {
+    SuddenCommuPlayCue(commu, commu->field_4, 5);
+    commu->field_14 = 10;
 }
 
-void SuddenCommuVoiceEndGateA(CSuddenCommu* self) {
-    bool missing = !CCharVoiceMan_IsNodeActive(self->field_10);
+void SuddenCommuVoiceEndGateA(CSuddenCommu* commu) {
+    bool missing = !CCharVoiceMan_IsNodeActive(commu->field_10);
     if (missing) {
-        self->field_14 = 0xD;
+        commu->field_14 = 0xD;
     }
 }
 
-void SuddenCommuPlayInitiatorCue12(CSuddenCommu* self) {
-    SuddenCommuPlayCue(self, self->field_4, 2);
-    self->field_14 = 12;
+void SuddenCommuPlayInitiatorCue12(CSuddenCommu* commu) {
+    SuddenCommuPlayCue(commu, commu->field_4, 2);
+    commu->field_14 = 12;
 }
 
-void SuddenCommuVoiceEndGateB(CSuddenCommu* self) {
-    bool missing = !CCharVoiceMan_IsNodeActive(self->field_10);
+void SuddenCommuVoiceEndGateB(CSuddenCommu* commu) {
+    bool missing = !CCharVoiceMan_IsNodeActive(commu->field_10);
     if (missing) {
-        self->field_14 = 0xD;
+        commu->field_14 = 0xD;
     }
 }
 
 // Commu-state initializer (same reset shape as SuddenCommuResetPairingState) preceded by a
 // battle-manager voice-volume call that retires cue id 0x13.
-void SuddenCommuInitResetState(CSuddenCommu* self) {
+void SuddenCommuInitResetState(CSuddenCommu* commu) {
     cf::CBattleManager* bm = (cf::CBattleManager*)cf::CBattleManager::getInstance();
     refreshBattleActors(bm, lbl_eu_80667E38, 0x13);
-    self->field_14 = 0;
-    self->field_4 = -1;
-    self->field_6 = -1;
-    self->field_8 = -1;
-    self->field_A = 0;
-    self->field_C = 0;
-    self->field_E = 0;
-    CCharVoiceMan_PlayNodeById(self->field_10);
+    commu->field_14 = 0;
+    commu->field_4 = -1;
+    commu->field_6 = -1;
+    commu->field_8 = -1;
+    commu->field_A = 0;
+    commu->field_C = 0;
+    commu->field_E = 0;
+    CCharVoiceMan_PlayNodeById(commu->field_10);
     f32 const v30 = lbl_eu_80667E30;
     // Volatile accesses chain the retail order (see SuddenCommuResetPairingState).
-    self->field_10 = (u32)-1;
-    self->field_18 = v30;
+    commu->field_10 = (u32)-1;
+    commu->field_18 = v30;
     // Plain (non-volatile) final store: a volatile last store makes MWCC hoist
     // the LR restore above the callee-saved loads; retail shows restores-first.
-    *(u32*)&self->field_24 = 0;
+    *(u32*)&commu->field_24 = 0;
 }
 
 // Sudden-commu per-frame tick. Returns 1 while the commu stays live this
@@ -1212,15 +1212,14 @@ int SuddenCommuTickActive(CSuddenCommu* self) {
 
 // Two holders keep the retail stack slots (sp+0x10, sp+0x08); sibling scopes
 // end each holder's lifetime at its dtor call like retail.
-void SuddenCommuMarkCommuVoices(CSuddenCommu* self) {
+void SuddenCommuMarkCommuVoices(CSuddenCommu* commu) {
     {
         CfEnumListHolder holder;
         startEnumObjects(holder.get(), 0x100, 0);
         for (u32 i = 0; i < ((cf::CfObjEnumList*)holder.get())->mPtrCount; i++) {
             cf::CfObjEnumList* list = (cf::CfObjEnumList*)holder.get();
-            void* p = getObjectAt((CfMoveEnumList*)list, i);
-            CSuddenCommuActor* actor = (CSuddenCommuActor*)p;
-            if (p != 0) actor = (CSuddenCommuActor*)((CSuddenCommuActorHead*)p - 1);
+            CSuddenCommuActor* actor = (CSuddenCommuActor*)getObjectAt((CfMoveEnumList*)list, i);
+            if (actor != 0) actor = (CSuddenCommuActor*)((CSuddenCommuActorHead*)actor - 1);
             actor->voiceAct.field_3388 |= 0x2;
         }
     }
@@ -1229,33 +1228,31 @@ void SuddenCommuMarkCommuVoices(CSuddenCommu* self) {
         startEnumObjects(holder.get(), 0x20, 0);
         for (u32 i = 0; i < ((cf::CfObjEnumList*)holder.get())->mPtrCount; i++) {
             cf::CfObjEnumList* list = (cf::CfObjEnumList*)holder.get();
-            void* p = getObjectAt((CfMoveEnumList*)list, i);
-            CSuddenCommuActor* actor = (CSuddenCommuActor*)p;
-            if (p != 0) actor = (CSuddenCommuActor*)((CSuddenCommuActorHead*)p - 1);
+            CSuddenCommuActor* actor = (CSuddenCommuActor*)getObjectAt((CfMoveEnumList*)list, i);
+            if (actor != 0) actor = (CSuddenCommuActor*)((CSuddenCommuActorHead*)actor - 1);
             actor->voiceAct.field_3388 |= 0x2;
         }
     }
     // Split RMW so the last store is a plain stw (ctor epilogue shape):
     // retail restores r31/r30 then LR; `|=` hoists LR first.
-    u32 flags = self->field_24;
+    u32 flags = commu->field_24;
     flags |= 0x2;
-    *(u32*)&self->field_24 = flags;
+    *(u32*)&commu->field_24 = flags;
 }
 
 // Sudden-commu flag-clear sweep: when field_24 bit 0x2 is set, clear it and
 // call aiActionClearBits0006 on every battle actor's voice-act sub-object (+0x3380)
 // across both enum lists.
-void SuddenCommuClearCommuVoices(CSuddenCommu* self) {
-    if (!(self->field_24 & 0x2)) return;
-    self->field_24 &= ~0x2;
+void SuddenCommuClearCommuVoices(CSuddenCommu* commu) {
+    if (!(commu->field_24 & 0x2)) return;
+    commu->field_24 &= ~0x2;
     {
         CfEnumListHolder holder;
         startEnumObjects(holder.get(), 0x100, 0);
         for (u32 i = 0; i < ((cf::CfObjEnumList*)holder.get())->mPtrCount; i++) {
             cf::CfObjEnumList* list = (cf::CfObjEnumList*)holder.get();
-            void* p = getObjectAt((CfMoveEnumList*)list, i);
-            CSuddenCommuActor* actor = (CSuddenCommuActor*)p;
-            if (p != 0) actor = (CSuddenCommuActor*)((CSuddenCommuActorHead*)p - 1);
+            CSuddenCommuActor* actor = (CSuddenCommuActor*)getObjectAt((CfMoveEnumList*)list, i);
+            if (actor != 0) actor = (CSuddenCommuActor*)((CSuddenCommuActorHead*)actor - 1);
             aiActionClearBits0006(&actor->voiceAct);
         }
     }
@@ -1264,9 +1261,8 @@ void SuddenCommuClearCommuVoices(CSuddenCommu* self) {
         startEnumObjects(holder.get(), 0x20, 0);
         for (u32 i = 0; i < ((cf::CfObjEnumList*)holder.get())->mPtrCount; i++) {
             cf::CfObjEnumList* list = (cf::CfObjEnumList*)holder.get();
-            void* p = getObjectAt((CfMoveEnumList*)list, i);
-            CSuddenCommuActor* actor = (CSuddenCommuActor*)p;
-            if (p != 0) actor = (CSuddenCommuActor*)((CSuddenCommuActorHead*)p - 1);
+            CSuddenCommuActor* actor = (CSuddenCommuActor*)getObjectAt((CfMoveEnumList*)list, i);
+            if (actor != 0) actor = (CSuddenCommuActor*)((CSuddenCommuActorHead*)actor - 1);
             aiActionClearBits0006(&actor->voiceAct);
         }
     }

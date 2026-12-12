@@ -21,7 +21,7 @@ void ModelDispEquip_StepFadeIn(CModelDispEquip*);
 extern "C" void ModelDispEquip_StartFadeOut(CModelDispEquip*);
 void ModelDispEquip_ClearFileSlot(FileSlot* ptr);
 // (memberized: ModelDispEquip_LoadModelArc -> CModelDispEquip::LoadModelArc; declaration moved into class CModelDispEquip)
-extern "C" void ModelDispEquip_SetActParamParent(void* self, u32 val);
+extern "C" void ModelDispEquip_SetActParamParent(CActParamAnim* anim, u32 val);
 void ModelDispEquip_TeardownHolder(CModelDispEquip*, CActParamHolder*);
 void ModelDispEquip_StoreFloat4(float* dest, float a, float b, float c, float d);
 
@@ -30,7 +30,7 @@ void ModelDispEquip_StoreFloat4(float* dest, float a, float b, float c, float d)
 // ============================================================
 CModelDispEquip::CModelDispEquip(u32 somePtr, s32 equipSlot)
     : somePtr(somePtr) {
-    // No self alias: retail keeps only self(r31), holder and the equipSlot
+    // No equip alias: retail keeps only equip(r31), holder and the equipSlot
     // param in the saved pool (r31/r29/r28) - an extra live value shifts
     // _savegpr_27 vs _savegpr_28.
     weaponId = 0;
@@ -47,7 +47,7 @@ CModelDispEquip::CModelDispEquip(u32 somePtr, s32 equipSlot)
     } while (slot < &this->fileSlots[9]);
     modelFileHandle = 0;
     modelData = 0;
-    // Scalar clears stay this-> based (retail stores via self+offset); the
+    // Scalar clears stay this-> based (retail stores via equip+offset); the
     // array clears below re-derive the holder base for their indexed walks.
     this->actParamHolder.field_0x00 = 0;
     this->actParamHolder.field_0x04 = 0;
@@ -104,33 +104,33 @@ CModelDispEquip::~CModelDispEquip() {}
 // Snap scale1/scale2 to the sinit-built global vectors (bit-copied as words,
 // retail lwzu/lwz -> stw), then sync pose+scales. Pointer-walk locals trigger
 // MWCC's lwzu base fold (MWCC_CASES btm_sco_init note).
-extern "C" void ModelDispEquip_SyncScalePose(CModelDispEquip* self) {
+extern "C" void ModelDispEquip_SyncScalePose(CModelDispEquip* equip) {
     struct V3 {
         u32 w[3];
     };
-    *(V3*)self->scale1 = *(const V3*)equipScaleBaseA;
-    *(V3*)self->scale2 = *(const V3*)equipScaleBaseB;
-    ScnCamPointAt(Scn_FindCamItem(reinterpret_cast<void*>(self->somePtr), -1), 0.0f, self->scale1, self->scale2);
+    *(V3*)equip->scale1 = *(const V3*)equipScaleBaseA;
+    *(V3*)equip->scale2 = *(const V3*)equipScaleBaseB;
+    ScnCamPointAt(Scn_FindCamItem(reinterpret_cast<void*>(equip->somePtr), -1), 0.0f, equip->scale1, equip->scale2);
 }
 
 // ============================================================
 // us-8020151c | ModelDispEquip_StepStateDispatch
 // ============================================================
-extern "C" void ModelDispEquip_StepStateDispatch(CModelDispEquip* self) {
-    switch (self->state) {
+extern "C" void ModelDispEquip_StepStateDispatch(CModelDispEquip* equip) {
+    switch (equip->state) {
     case 0:
-        if (self->state21 != 0)
+        if (equip->state21 != 0)
             return;
-        ((void (*)(CModelDispEquip*))ModelDispEquip_BuildDisplay)(self);
+        ((void (*)(CModelDispEquip*))ModelDispEquip_BuildDisplay)(equip);
         break;
     case 1:
-        ModelDispEquip_StepFadeOut(self);
+        ModelDispEquip_StepFadeOut(equip);
         break;
     case 2:
-        ((void (*)(CModelDispEquip*))ModelDispEquip_StepIdleBuildOrTick)(self);
+        ((void (*)(CModelDispEquip*))ModelDispEquip_StepIdleBuildOrTick)(equip);
         break;
     case 3:
-        ModelDispEquip_StepFadeIn(self);
+        ModelDispEquip_StepFadeIn(equip);
         break;
     }
 }
@@ -140,14 +140,14 @@ extern "C" void ModelDispEquip_StepStateDispatch(CModelDispEquip* self) {
 // ============================================================
 // Reset the equip display: drain the 9 slot + model file jobs, free loaded
 // slot buffers and the model arc buffer, then mark the state-21 flag.
-extern "C" void ModelDispEquip_ResetDisplay(CModelDispEquip* self) {
+extern "C" void ModelDispEquip_ResetDisplay(CModelDispEquip* equip) {
     CDeviceVI::waitForDrawDone();
     for (u8 i = 0; i < 9; i++) {
-        closeFileHandle(&self->fileSlots[i].handle);
+        closeFileHandle(&equip->fileSlots[i].handle);
     }
-    ModelDispEquip_TeardownHolder(self, &self->actParamHolder);
+    ModelDispEquip_TeardownHolder(equip, &equip->actParamHolder);
     for (u8 i = 0; i < 9; i++) {
-        FileSlot* slot = &self->fileSlots[i];
+        FileSlot* slot = &equip->fileSlots[i];
         if (slot->flag != 0) {
             slot->data = 0;
             slot->flag = 0;
@@ -156,55 +156,55 @@ extern "C" void ModelDispEquip_ResetDisplay(CModelDispEquip* self) {
             slot->data = 0;
         }
     }
-    closeFileHandle(&self->modelFileHandle);
-    u8* md = self->modelData;
+    closeFileHandle(&equip->modelFileHandle);
+    u8* md = equip->modelData;
     if (md != NULL) {
         EffSched_LookupB(gEffectSystem, md);
-        u8* md2 = self->modelData;
+        u8* md2 = equip->modelData;
         if (md2 != NULL) {
             mtl::MemManager::deallocate(md2);
-            self->modelData = NULL;
+            equip->modelData = NULL;
         }
     }
-    self->state21 = 1;
+    equip->state21 = 1;
 }
 
 // ============================================================
 // us-8020164c | ModelDispEquip_GetState20 (getState20)
 // ============================================================
-extern "C" u8 ModelDispEquip_GetState20(CModelDispEquip* self) {
-    return self->state20;
+extern "C" u8 ModelDispEquip_GetState20(CModelDispEquip* equip) {
+    return equip->state20;
 }
 
 // ============================================================
 // us-80201654 | ModelDispEquip_GetState21 (getState21)
 // ============================================================
-extern "C" u8 ModelDispEquip_GetState21(CModelDispEquip* self) {
-    return self->state21;
+extern "C" u8 ModelDispEquip_GetState21(CModelDispEquip* equip) {
+    return equip->state21;
 }
 
 // ============================================================
 // us-8020165c | ModelDispEquip_StartFadeOut (setState14)
 // ============================================================
-extern "C" void ModelDispEquip_StartFadeOut(CModelDispEquip* self) {
-    if (self->state != 0) return;
-    self->state = 1;
-    self->state20 = 0;
+extern "C" void ModelDispEquip_StartFadeOut(CModelDispEquip* equip) {
+    if (equip->state != 0) return;
+    equip->state = 1;
+    equip->state20 = 0;
 }
 
 // ============================================================
 // us-8020167c | ModelDispEquip_StartFadeIn (setState14_3)
 // ============================================================
-extern "C" void ModelDispEquip_StartFadeIn(CModelDispEquip* self) {
-    self->state = 3;
-    self->state20 = 0;
+extern "C" void ModelDispEquip_StartFadeIn(CModelDispEquip* equip) {
+    equip->state = 3;
+    equip->state20 = 0;
 }
 
 // ============================================================
 // us-80201690 | ModelDispEquip_GetEquipSlot
 // ============================================================
-extern "C" u32 ModelDispEquip_GetEquipSlot(CModelDispEquip* self) {
-    return (u32)(u8)self->equipSlot;
+extern "C" u32 ModelDispEquip_GetEquipSlot(CModelDispEquip* equip) {
+    return (u32)(u8)equip->equipSlot;
 }
 
 // ============================================================
@@ -214,26 +214,26 @@ extern "C" u32 ModelDispEquip_GetEquipSlot(CModelDispEquip* self) {
 // passes the threshold, step alpha down toward 1.0 (clamped, with the state
 // flipped to 2), push the new alpha into the act-param object, and write the
 // quad color (1, 1, 1, 1-alpha) into both animation-model slots.
-void ModelDispEquip_StepFadeOut(CModelDispEquip* self) {
-    self->alphaTimer += 1.0f;
-    if (self->alphaTimer >= 5.0f) {
-        self->alpha -= 0.2f;
-        if (self->alpha < 0.0f) {
-            self->alpha = 0.0f;
-            self->state = 2;
-            self->state20 = 1;
+void ModelDispEquip_StepFadeOut(CModelDispEquip* equip) {
+    equip->alphaTimer += 1.0f;
+    if (equip->alphaTimer >= 5.0f) {
+        equip->alpha -= 0.2f;
+        if (equip->alpha < 0.0f) {
+            equip->alpha = 0.0f;
+            equip->state = 2;
+            equip->state20 = 1;
         }
-        CActParamHolder* holder = &self->actParamHolder;
+        CActParamHolder* holder = &equip->actParamHolder;
         CScnItemModel* obj = reinterpret_cast<CScnItemModel*>(holder->field_0x00);
         if (obj != 0) {
-            obj->vfunc48(self->alpha);
+            obj->vfunc48(equip->alpha);
         }
         struct V4 {
             u32 w[4];
         };
         u32 tmp[4];
         ModelDispEquip_StoreFloat4(reinterpret_cast<float*>(tmp), 1.0f, 1.0f,
-                      1.0f, 1.0f - self->alpha);
+                      1.0f, 1.0f - equip->alpha);
         // Word-copy gives retail's paired load/store schedule.
         // p declared before the loop index so MWCC's low-to-high scratch
         // coloring lands it in r4 with the index in r5 (retail allocation).
@@ -262,21 +262,21 @@ void ModelDispEquip_StoreFloat4(float* dest, float a, float b, float c, float d)
 // Fade the equip display in (state 3 step): bump alpha toward the clamp,
 // poke the act-param object with the new alpha, then write the quad color
 // (clamp, clamp, clamp, clamp - alpha) into both animation-model slots.
-void ModelDispEquip_StepFadeIn(CModelDispEquip* self) {
-    self->alpha += 0.2f;
-    if (self->alpha > 1.0f) {
-        self->alpha = 1.0f;
-        self->state = 0;
-        self->state20 = 1;
+void ModelDispEquip_StepFadeIn(CModelDispEquip* equip) {
+    equip->alpha += 0.2f;
+    if (equip->alpha > 1.0f) {
+        equip->alpha = 1.0f;
+        equip->state = 0;
+        equip->state20 = 1;
     }
-    CActParamHolder* holder = &self->actParamHolder;
+    CActParamHolder* holder = &equip->actParamHolder;
     CScnItemModel* obj = reinterpret_cast<CScnItemModel*>(holder->field_0x00);
     if (obj != 0) {
-        obj->vfunc48(self->alpha);
+        obj->vfunc48(equip->alpha);
     }
     u32 tmp[4];
     ModelDispEquip_StoreFloat4((float*)tmp, 1.0f, 1.0f, 1.0f,
-                  1.0f - self->alpha);
+                  1.0f - equip->alpha);
     // Word-copy gives retail's paired load/store schedule.
     // p declared before the loop index for retail scratch coloring (r4/r5).
     struct V4 { u32 w[4]; };
@@ -294,10 +294,10 @@ void ModelDispEquip_StepFadeIn(CModelDispEquip* self) {
 // Tear down the equip display: stop the effect slots and anim-model slots,
 // release the loaded models/records, and drain the file slots.
 // Register-shape notes (vs retail): the loop indices are u8 (clrlslwi/clrlwi
-// address math), the effect-parent arg is `self ? self+8 : self` (cmplwi/mr/
+// address math), the effect-parent arg is `equip ? equip+8 : equip` (cmplwi/mr/
 // beq/addi shape), and the anim-slot pointers are re-read from memory after
 // the stop call instead of being cached.
-void ModelDispEquip_TeardownHolder(CModelDispEquip* self, CActParamHolder* holder) {
+void ModelDispEquip_TeardownHolder(CModelDispEquip* equip, CActParamHolder* holder) {
     CDeviceVI::waitForDrawDone();
     if (holder->field_0x00 == 0)
         return;
@@ -306,16 +306,16 @@ void ModelDispEquip_TeardownHolder(CModelDispEquip* self, CActParamHolder* holde
         if (e != 0) {
             // Retail shape: cmplwi/mr-default/beq/addi - an if-update, not a
             // ternary (ternary reorders the mr past the branch).
-            CScheduleChild* parent = reinterpret_cast<CScheduleChild*>(self);
-            if (self != 0)
-                parent = reinterpret_cast<CScheduleChild*>(reinterpret_cast<u8*>(self) + 8);
+            CScheduleChild* parent = reinterpret_cast<CScheduleChild*>(equip);
+            if (equip != 0)
+                parent = reinterpret_cast<CScheduleChild*>(reinterpret_cast<u8*>(equip) + 8);
             schedDetachChildSlot(e, parent);
             schedClearFlag15Update(reinterpret_cast<CSchedule*>(holder->animPtrs[i]));
             holder->animPtrs[i] = 0;
         }
         CScnItemModel* m = reinterpret_cast<CScnItemModel*>(holder->animModelPtrs[i]);
         if (m != 0) {
-            if (self->equipSlot >= 3) {
+            if (equip->equipSlot >= 3) {
                 reinterpret_cast<CScnItemModel*>(holder->field_0x00)->vfuncC8(m);
                 releaseAnimObj(&holder->actParams[i], holder->unk_55C);
             }
@@ -341,22 +341,22 @@ void ModelDispEquip_TeardownHolder(CModelDispEquip* self, CActParamHolder* holde
     // Direct member indexing: MWCC CSEs the &fileSlots[i] temp into the same
     // scratch color the earlier anim-slot walks used (retail r28).
     for (u8 i = 0; i < 9; i++) {
-        if (self->fileSlots[i].flag != 0) {
-            self->fileSlots[i].data = 0;
-            self->fileSlots[i].flag = 0;
-        } else if (self->fileSlots[i].data != 0) {
-            mtl::MemManager::deallocate(self->fileSlots[i].data);
-            self->fileSlots[i].data = 0;
+        if (equip->fileSlots[i].flag != 0) {
+            equip->fileSlots[i].data = 0;
+            equip->fileSlots[i].flag = 0;
+        } else if (equip->fileSlots[i].data != 0) {
+            mtl::MemManager::deallocate(equip->fileSlots[i].data);
+            equip->fileSlots[i].data = 0;
         }
     }
-    closeFileHandle(&self->modelFileHandle);
+    closeFileHandle(&equip->modelFileHandle);
     // Nested re-tests: each condition reloads modelData from memory.
-    if (self->modelData != 0) {
-        EffSched_LookupB(gEffectSystem, self->modelData);
-        u8* md = self->modelData;
+    if (equip->modelData != 0) {
+        EffSched_LookupB(gEffectSystem, equip->modelData);
+        u8* md = equip->modelData;
         if (md != 0) {
             mtl::MemManager::deallocate(md);
-            self->modelData = 0;
+            equip->modelData = 0;
         }
     }
 }
@@ -369,9 +369,9 @@ void ModelDispEquip_TeardownHolder(CModelDispEquip* self, CActParamHolder* holde
 // the display model, wire the param slots + anim models, and start the idle
 // animation.
 // Retail allocation: 0x60 frame saving r26-r31 - exactly six values live
-// across calls (self/holder/actor/flag + two locals); keep helper temps
+// across calls (equip/holder/actor/flag + two locals); keep helper temps
 // scoped tightly and never hold more than six past a call boundary.
-void ModelDispEquip_BuildPartyModel(CModelDispEquip* self) {
+void ModelDispEquip_BuildPartyModel(CModelDispEquip* equip) {
     // Pointer-walk loads trigger the retail lwzu base fold (MWCC_CASES
     // btm_sco_init note); the scheduler hoists all three loads ahead of the
     // stores like retail.
@@ -383,9 +383,9 @@ void ModelDispEquip_BuildPartyModel(CModelDispEquip* self) {
     src[0] = *srcp++;
     src[1] = *srcp++;
     src[2] = *srcp++;
-    CActParamHolder* holder = &self->actParamHolder;
+    CActParamHolder* holder = &equip->actParamHolder;
     CfEnumListHolder lh;
-    startEnumObjects(((CModelDispEnumList*)lh.get()), src[self->equipSlot], 0);
+    startEnumObjects(((CModelDispEnumList*)lh.get()), src[equip->equipSlot], 0);
     if (((CModelDispEnumList*)lh.get())->field_620 >= 1) {
         CModelDispSlot* slot = getEntryAt(((CModelDispEnumList*)lh.get()), 0);
         cf::CfObjectMove* cfMove = slot->field_04;
@@ -397,12 +397,12 @@ void ModelDispEquip_BuildPartyModel(CModelDispEquip* self) {
                 m = actor->field_3F2C;
                 if (m == 0) ready = 0;
                 if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_isMoveActiveNow() == 0) ready = 0;
-                if (self->LoadModelArc(actor->field_3F28) == 0) ready = 0;
+                if (equip->LoadModelArc(actor->field_3F28) == 0) ready = 0;
             }
             if (holder->field_0x00 == 0 && ready != 0) {
                 // ---- build the display model (retail statement order) ----
                 holder->currentModelPtr = (u32)actor;
-                holder->field_0x00 = Scn_SetupAnim(self->somePtr, m, -1, 1);
+                holder->field_0x00 = Scn_SetupAnim(equip->somePtr, m, -1, 1);
                 reinterpret_cast<CScnItemModel*>(holder->field_0x00)->vfunc64(0);
                 holder->equipPtrs[1] =
 ((u32)reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(1) >> 10) & 0x3FF;
@@ -418,8 +418,8 @@ if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 
 ((u32)reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) >> 10) & 0x3FF;
                     }
                 }
-                holder->field_0x04 = initMcaFile(self->somePtr, actor->field_3F30, &lbl_eu_80507FF8[0]);
-                holder->field_0x08 = initMcaFile(self->somePtr,
+                holder->field_0x04 = initMcaFile(equip->somePtr, actor->field_3F30, &lbl_eu_80507FF8[0]);
+                holder->field_0x08 = initMcaFile(equip->somePtr,
                     reinterpret_cast<u32>(reinterpret_cast<cf::CfObjectModel*>(&actor->move)->CfObjectModel_getAnimState()), &lbl_eu_80507FF8[4]);
                 reinterpret_cast<CActParamAnim*>(&holder->actParam)->initAnimState();
                 attachAnimObj(&holder->actParam, reinterpret_cast<CScnItemModel*>(holder->field_0x00),
@@ -430,10 +430,10 @@ if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 
                     (const f32*)writeVec3f(tmpB, 0.2f, 0.0f, 0.0f));
                 holder->actParam.field0C |= 0x160;
                 // Copy-then-adjust shape (retail cmpwi/mr/beq/addi): default
-                // is self itself, not null.
-                u32 parentArg = reinterpret_cast<u32>(self);
-                if (self != 0)
-                    parentArg = reinterpret_cast<u32>(reinterpret_cast<u8*>(self) + 4);
+                // is equip itself, not null.
+                u32 parentArg = reinterpret_cast<u32>(equip);
+                if (equip != 0)
+                    parentArg = reinterpret_cast<u32>(reinterpret_cast<u8*>(equip) + 4);
                 ModelDispEquip_SetActParamParent(&holder->actParam, parentArg);
                 writeVec3f(tmpA, 0.2f, 0.0f, 0.0f);
                 // Word-copy gives retail's lwz/stw schedule (a float copy would
@@ -441,11 +441,11 @@ if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 
                 struct V3 {
                     u32 w[3];
                 };
-                *(V3*)&self->colorR = *(const V3*)tmpA;
-                self->colorA = 0.0f;
+                *(V3*)&equip->colorR = *(const V3*)tmpA;
+                equip->colorA = 0.0f;
                 CModelDispParamSlot* mainSlot = CfRes_getArrayElem18Idx(be);
                 if ((actor->field_3F08 & 0x1000) != 0) {
-                    holder->animModelPtrs[0] = Scn_SetupAnimDefault(self->somePtr,
+                    holder->animModelPtrs[0] = Scn_SetupAnimDefault(equip->somePtr,
                         reinterpret_cast<CModelDispNameParam*>(mainSlot->field_2C->getResourceBase((ResInfoEntry*)mainSlot, 0)));
                     if (holder->animModelPtrs[0] != 0) {
                         reinterpret_cast<CScnItemModel*>(holder->field_0x00)->vfuncC4(
@@ -454,7 +454,7 @@ if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 
                     }
                 }
                 if ((actor->field_3F08 & 0x2000) != 0) {
-                    holder->animModelPtrs[1] = Scn_SetupAnimDefault(self->somePtr,
+                    holder->animModelPtrs[1] = Scn_SetupAnimDefault(equip->somePtr,
                         reinterpret_cast<CModelDispNameParam*>(mainSlot->field_2C->getResourceBase((ResInfoEntry*)mainSlot, 0)));
                     if (holder->animModelPtrs[1] != 0) {
                         reinterpret_cast<CScnItemModel*>(holder->field_0x00)->vfuncC4(
@@ -467,7 +467,7 @@ if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 
                 if ((actor->field_3F08 & 0x20000) != 0) {
                     if (reinterpret_cast<cf::CfObjectModel*>(&actor->move)->CfObjectModel_getAnimFlags() != 0) {
                         __ct__CMcaFile(&mca, reinterpret_cast<cf::CfObjectModel*>(&actor->move)->CfObjectModel_getAnimFlags());
-                        holder->unk_55C = (CModelDispObj*)Scn_InitGlobalA(self->somePtr, mca.mDataAdj, &lbl_eu_80507FF8[8]);
+                        holder->unk_55C = (CModelDispObj*)Scn_InitGlobalA(equip->somePtr, mca.mDataAdj, &lbl_eu_80507FF8[8]);
                         for (u8 i = 0; i < 2; i++) {
                             CScnItemModel* am =
                                 reinterpret_cast<CScnItemModel*>(holder->animModelPtrs[i]);
@@ -488,16 +488,16 @@ if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 
                     }
                 }
                 holder->timer = 0x96;
-                reinterpret_cast<CScnItemModel*>(holder->field_0x00)->vfunc48(self->alpha);
+                reinterpret_cast<CScnItemModel*>(holder->field_0x00)->vfunc48(equip->alpha);
                 reinterpret_cast<CScnItemModel*>(holder->field_0x00)->vfunc9C(3, 0);
-                self->state21 = 1;
-                ModelDispEquip_StartFadeOut(self);
+                equip->state21 = 1;
+                ModelDispEquip_StartFadeOut(equip);
             } else if (holder->field_0x00 != 0 && ready == 0) {
-                ModelDispEquip_TeardownHolder(self, holder);
+                ModelDispEquip_TeardownHolder(equip, holder);
             }
         }
     } else {
-        ModelDispEquip_TeardownHolder(self, holder);
+        ModelDispEquip_TeardownHolder(equip, holder);
     }
 }
 
@@ -505,8 +505,8 @@ if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 
 // us-80202078 | ModelDispEquip_SetActParamParent
 // ============================================================
 // Retail always calls this (never inlines it).
-extern "C" void ModelDispEquip_SetActParamParent(void* self, u32 val) {
-    CActParamAnim* anim = static_cast<CActParamAnim*>(self);
+extern "C" void ModelDispEquip_SetActParamParent(CActParamAnim* anim, u32 val) {
+    // Callers pass the holder's actParam sub-object (a CActParamAnimGame).
     anim->field04 = val;
     anim->mData.mField24 = val;
 }
@@ -518,8 +518,8 @@ extern "C" void ModelDispEquip_SetActParamParent(void* self, u32 val) {
 // dispatched from ModelDispEquip_BuildDisplay): resolve the character record, load the 3
 // shared equip files + 5 per-slot model files, then construct the display
 // model and wire up the anim models (mirror of ModelDispEquip_BuildPartyModel's build tail).
-void ModelDispEquip_BuildEquipModel(CModelDispEquip* self) {
-    CActParamHolder* holder = &self->actParamHolder;
+void ModelDispEquip_BuildEquipModel(CModelDispEquip* equip) {
+    CActParamHolder* holder = &equip->actParamHolder;
     u32 outType;
     CModelDispFileCtx ctx;
     f32 tmpA[3];
@@ -532,25 +532,25 @@ void ModelDispEquip_BuildEquipModel(CModelDispEquip* self) {
     if (holder->field_0x00 != 0) return;
 
     CtrlObjectParam_GetSlotTableBase();
-    u8 charId = (u8)GetCollectedFlagByte((u8)self->equipSlot);
+    u8 charId = (u8)GetCollectedFlagByte((u8)equip->equipSlot);
     if (charId == 0) return;
 
     CModelDispCharRecord* rec = (CModelDispCharRecord*)CtrlObjectParam_GetCharEntry(charId);
-    self->weaponId = rec->weaponId;
+    equip->weaponId = rec->weaponId;
     holder->equipPtrs[1] = bdatPcPartsRes(charId, (s16)(u16)rec->field_0x0E, 1, 0);
     holder->equipPtrs[2] = bdatPcPartsRes(charId, (s16)(u16)rec->field_0x10, 2, 0);
     holder->equipPtrs[3] = bdatPcPartsRes(charId, (s16)(u16)rec->field_0x12, 3, 0);
     holder->equipPtrs[4] = bdatPcPartsRes(charId, (s16)(u16)rec->field_0x14, 4, 0);
     holder->equipPtrs[5] = bdatPcPartsRes(charId, (s16)(u16)rec->field_0x16, 5, 0);
 
-    u32 v6 = bdatResByIndex(self->weaponId & 0xFFFF);
+    u32 v6 = bdatResByIndex(equip->weaponId & 0xFFFF);
     holder->equipPtrs[6] = v6;
     s32 allLoaded = 1;
     // Shared equip files 1-3 (slots 6-8): only start a load when the slot has
     // neither data nor an in-flight handle. The "4/0xC/0xD + bits 20-26 == 0x2B"
     // condition picks a variant filename (extra component in the sprintf).
-    if (self->fileSlots[6].data == 0) {
-        if (self->fileSlots[6].handle == 0) {
+    if (equip->fileSlots[6].data == 0) {
+        if (equip->fileSlots[6].handle == 0) {
             u32 ex = (v6 >> 20) & 0x7F;
             if ((charId == 4 || (u16)(charId + 0x10000 - 0xC) <= 1) && ex == 0x2B) {
                 sprintf(buf1, &lbl_eu_80507FF8[0x11], charId, ex, 0xa);
@@ -559,14 +559,14 @@ void ModelDispEquip_BuildEquipModel(CModelDispEquip* self) {
             }
             int size = CDeviceFile::getFileSize(buf1, 1);
             u32 alloc = PartyStateWin_PickAllocHandle(&ctx, (u32)size);
-            CFileHandle* fh = CDeviceFile::readFile(alloc, buf1, self, 0, 0);
-            self->fileSlots[6].handle = fh;
+            CFileHandle* fh = CDeviceFile::readFile(alloc, buf1, equip, 0, 0);
+            equip->fileSlots[6].handle = fh;
             CDeviceFile::setHandleFlag1(fh);
         }
         allLoaded = 0;
     }
-    if (self->fileSlots[7].data == 0) {
-        if (self->fileSlots[7].handle == 0) {
+    if (equip->fileSlots[7].data == 0) {
+        if (equip->fileSlots[7].handle == 0) {
             u32 ex2 = (holder->equipPtrs[6] >> 20) & 0x7F;
             if ((charId == 4 || (u16)(charId + 0x10000 - 0xC) <= 1) && ex2 == 0x2B) {
                 sprintf(buf2, &lbl_eu_80507FF8[0x11], charId, ex2, 0x14);
@@ -575,14 +575,14 @@ void ModelDispEquip_BuildEquipModel(CModelDispEquip* self) {
             }
             int size = CDeviceFile::getFileSize(buf2, 1);
             u32 alloc = PartyStateWin_PickAllocHandle(&ctx, (u32)size);
-            CFileHandle* fh = CDeviceFile::readFile(alloc, buf2, self, 0, 0);
-            self->fileSlots[7].handle = fh;
+            CFileHandle* fh = CDeviceFile::readFile(alloc, buf2, equip, 0, 0);
+            equip->fileSlots[7].handle = fh;
             CDeviceFile::setHandleFlag1(fh);
         }
         allLoaded = 0;
     }
-    if (self->fileSlots[8].data == 0) {
-        if (self->fileSlots[8].handle == 0) {
+    if (equip->fileSlots[8].data == 0) {
+        if (equip->fileSlots[8].handle == 0) {
             char* name = BdatTouchStringCell(&lbl_eu_80507FF8[0x2F], &lbl_eu_80507FF8[0x3B], rec->weaponId);
             sprintf(buf3, &lbl_eu_80507FF8[0x44], name + 2);
             if (strlen(buf3) >= 0x15) {
@@ -597,8 +597,8 @@ void ModelDispEquip_BuildEquipModel(CModelDispEquip* self) {
             int size = CDeviceFile::getFileSize(buf3, 1);
             if (size >= 0) {
                 u32 alloc = PartyStateWin_PickAllocHandle(&ctx, (u32)size);
-                CFileHandle* fh = CDeviceFile::readFile(alloc, buf3, self, 0, 0);
-                self->fileSlots[8].handle = fh;
+                CFileHandle* fh = CDeviceFile::readFile(alloc, buf3, equip, 0, 0);
+                equip->fileSlots[8].handle = fh;
                 CDeviceFile::setHandleFlag1(fh);
             }
         }
@@ -620,7 +620,7 @@ void ModelDispEquip_BuildEquipModel(CModelDispEquip* self) {
         buf.mString[0] = '\0';
         buf.mLength = 0;
         if (Tok_FormatStr(buf, modelId, 1, 1) == 0) continue;
-        FileSlot* fs = &self->fileSlots[i - 1];
+        FileSlot* fs = &equip->fileSlots[i - 1];
         if (fs->data != 0) continue;
         allLoaded = 0;
         if (CfRes_isGridLoadIdle() == 0) continue;
@@ -628,7 +628,7 @@ void ModelDispEquip_BuildEquipModel(CModelDispEquip* self) {
             if (fs->handle != 0) continue;
             int size = CDeviceFile::getFileSize(buf.mString, 1);
             u32 alloc = PartyStateWin_PickAllocHandle(&ctx, (u32)size);
-            CFileHandle* fh = CDeviceFile::readFile(alloc, buf.mString, self, 0, 0);
+            CFileHandle* fh = CDeviceFile::readFile(alloc, buf.mString, equip, 0, 0);
             fs->handle = fh;
             CDeviceFile::setHandleFlag1(fh);
         } else {
@@ -640,44 +640,44 @@ void ModelDispEquip_BuildEquipModel(CModelDispEquip* self) {
         }
     }
 
-    if (self->LoadModelArc(charId) == 0) allLoaded = 0;
+    if (equip->LoadModelArc(charId) == 0) allLoaded = 0;
     if (allLoaded == 0) return;
 
     // ---- build the display model ----
     // No cached model local: retail reloads holder->field_0x00 (r30-based
     // lwz) before every use; an extra live value shifts the saved-reg pool.
-    holder->field_0x00 = Scn_SetupAnim(self->somePtr, (u32)self->fileSlots[0].data, -1, 1);
+    holder->field_0x00 = Scn_SetupAnim(equip->somePtr, (u32)equip->fileSlots[0].data, -1, 1);
     reinterpret_cast<CScnItemModel*>(holder->field_0x00)->vfunc64(0);
     simSetLeafFlag4000(reinterpret_cast<CModelDispObj*>(holder->field_0x00), 1);
     simMarkTree100000(reinterpret_cast<CModelDispObj*>(holder->field_0x00), 1);
     if (holder->field_0x00 == 0) return;
     simAttachModel(reinterpret_cast<CScnItemModel*>(holder->field_0x00),
-                  reinterpret_cast<CModelDispNameParam*>(self->fileSlots[1].data));
+                  reinterpret_cast<CModelDispNameParam*>(equip->fileSlots[1].data));
     simAttachModel(reinterpret_cast<CScnItemModel*>(holder->field_0x00),
-                  reinterpret_cast<CModelDispNameParam*>(self->fileSlots[2].data));
+                  reinterpret_cast<CModelDispNameParam*>(equip->fileSlots[2].data));
     simAttachModel(reinterpret_cast<CScnItemModel*>(holder->field_0x00),
-                  reinterpret_cast<CModelDispNameParam*>(self->fileSlots[3].data));
+                  reinterpret_cast<CModelDispNameParam*>(equip->fileSlots[3].data));
     simAttachModel(reinterpret_cast<CScnItemModel*>(holder->field_0x00),
-                  reinterpret_cast<CModelDispNameParam*>(self->fileSlots[4].data));
+                  reinterpret_cast<CModelDispNameParam*>(equip->fileSlots[4].data));
 
     // Pick the anim-model set for the weapon type (2 = off-hand only,
     // 3 = both, 8 = both, anything else = main-hand only).
     // f5/wtype stay untyped-register-friendly: retail holds f5 in r20 across
     // the whole dispatch and the wtype byte in r0.
-    CModelDispNameParam* f5 = reinterpret_cast<CModelDispNameParam*>(self->fileSlots[5].data);
+    CModelDispNameParam* f5 = reinterpret_cast<CModelDispNameParam*>(equip->fileSlots[5].data);
     u8 wtype = (u8)BdatGetU8ByTableKey(&lbl_eu_80507FF8[0x2F], &lbl_eu_80507FF8[0x58], rec->weaponId);
     if (wtype == 8) {
-        holder->animModelPtrs[0] = Scn_SetupAnimDefault(self->somePtr, f5);
-        holder->animModelPtrs[1] = Scn_SetupAnimDefault(self->somePtr, f5);
+        holder->animModelPtrs[0] = Scn_SetupAnimDefault(equip->somePtr, f5);
+        holder->animModelPtrs[1] = Scn_SetupAnimDefault(equip->somePtr, f5);
     } else {
         wtype = (u8)BdatGetU8ByTableKey(&lbl_eu_80507FF8[0x2F], &lbl_eu_80507FF8[0x62], rec->weaponId);
         if (wtype == 3) {
-            holder->animModelPtrs[0] = Scn_SetupAnimDefault(self->somePtr, reinterpret_cast<CModelDispNameParam*>(f5));
-            holder->animModelPtrs[1] = Scn_SetupAnimDefault(self->somePtr, reinterpret_cast<CModelDispNameParam*>(f5));
+            holder->animModelPtrs[0] = Scn_SetupAnimDefault(equip->somePtr, reinterpret_cast<CModelDispNameParam*>(f5));
+            holder->animModelPtrs[1] = Scn_SetupAnimDefault(equip->somePtr, reinterpret_cast<CModelDispNameParam*>(f5));
         } else if (wtype == 2) {
-            holder->animModelPtrs[0] = Scn_SetupAnimDefault(self->somePtr, f5);
+            holder->animModelPtrs[0] = Scn_SetupAnimDefault(equip->somePtr, f5);
         } else {
-            holder->animModelPtrs[1] = Scn_SetupAnimDefault(self->somePtr, f5);
+            holder->animModelPtrs[1] = Scn_SetupAnimDefault(equip->somePtr, f5);
         }
     }
 
@@ -699,10 +699,10 @@ void ModelDispEquip_BuildEquipModel(CModelDispEquip* self) {
         }
     }
 
-    u32 f7 = (u32)self->fileSlots[7].data;
-    u32 f6 = (u32)self->fileSlots[6].data;
-    holder->field_0x04 = initMcaFile(self->somePtr, f7, &lbl_eu_80507FF8[0]);
-    holder->field_0x08 = initMcaFile(self->somePtr, f6, &lbl_eu_80507FF8[4]);
+    u32 f7 = (u32)equip->fileSlots[7].data;
+    u32 f6 = (u32)equip->fileSlots[6].data;
+    holder->field_0x04 = initMcaFile(equip->somePtr, f7, &lbl_eu_80507FF8[0]);
+    holder->field_0x08 = initMcaFile(equip->somePtr, f6, &lbl_eu_80507FF8[4]);
     reinterpret_cast<CActParamAnim*>(&holder->actParam)->initAnimState();
     attachAnimObj(&holder->actParam, reinterpret_cast<CScnItemModel*>(holder->field_0x00),
                   holder->field_0x08, f6);
@@ -711,11 +711,11 @@ void ModelDispEquip_BuildEquipModel(CModelDispEquip* self) {
     setAnimSubPos((CActParamAnim*)&holder->actParam, (const CActParamAnimData3*)
                   (const f32*)writeVec3f(tmpB, 0.2f, 0.0f, 0.0f));
     holder->actParam.field0C |= 0x160;
-    // Copy-then-adjust shape (retail cmpwi/mr/beq/addi): default is self
+    // Copy-then-adjust shape (retail cmpwi/mr/beq/addi): default is equip
     // itself, not null.
-    u32 parentArg = reinterpret_cast<u32>(self);
-    if (self != 0)
-        parentArg = reinterpret_cast<u32>(reinterpret_cast<u8*>(self) + 4);
+    u32 parentArg = reinterpret_cast<u32>(equip);
+    if (equip != 0)
+        parentArg = reinterpret_cast<u32>(reinterpret_cast<u8*>(equip) + 4);
     ModelDispEquip_SetActParamParent(&holder->actParam, parentArg);
     writeVec3f(tmpA, 0.2f, 0.0f, 0.0f);
     // Word-copy gives retail's lwz/stw color schedule (float assigns would
@@ -723,12 +723,12 @@ void ModelDispEquip_BuildEquipModel(CModelDispEquip* self) {
     struct V3 {
         u32 w[3];
     };
-    *(V3*)&self->colorR = *(const V3*)tmpA;
-    self->colorA = 0.0f;
+    *(V3*)&equip->colorR = *(const V3*)tmpA;
+    equip->colorA = 0.0f;
 
-    u32 f8 = (u32)self->fileSlots[8].data;
+    u32 f8 = (u32)equip->fileSlots[8].data;
     __ct__CMcaFile(&mca, f8);
-    holder->unk_55C = (CModelDispObj*)Scn_InitGlobalA(self->somePtr, mca.mDataAdj, &lbl_eu_80507FF8[8]);
+    holder->unk_55C = (CModelDispObj*)Scn_InitGlobalA(equip->somePtr, mca.mDataAdj, &lbl_eu_80507FF8[8]);
 
     // Wire both anim-model slots into the act-param array and start their anims.
     for (u8 i = 0; i < 2; i++) {
@@ -749,10 +749,10 @@ void ModelDispEquip_BuildEquipModel(CModelDispEquip* self) {
     }
 
     holder->timer = 0x96;
-    reinterpret_cast<CScnItemModel*>(holder->field_0x00)->vfunc48(self->alpha);
+    reinterpret_cast<CScnItemModel*>(holder->field_0x00)->vfunc48(equip->alpha);
     reinterpret_cast<CScnItemModel*>(holder->field_0x00)->vfunc9C(3, 0);
-    self->state21 = 1;
-    ModelDispEquip_StartFadeOut(self);
+    equip->state21 = 1;
+    ModelDispEquip_StartFadeOut(equip);
 }
 
 // ============================================================
@@ -797,10 +797,10 @@ int CModelDispEquip::LoadModelArc(u32 param) {
 // timer periodically rolls a random sign that picks one of three anim ids; for
 // the two ids with matching anim state the animation is replayed. Then the
 // act-param object and both occupied animation-model slots are ticked.
-void ModelDispEquip_TickAnim(CModelDispEquip* self) {
+void ModelDispEquip_TickAnim(CModelDispEquip* equip) {
     int i;
-    CActParamHolder* holder = &self->actParamHolder;
-    if (self->actParamHolder.field_0x00 == 0)
+    CActParamHolder* holder = &equip->actParamHolder;
+    if (equip->actParamHolder.field_0x00 == 0)
         return;
     if (holder->timer <= 0) {
         u32 r = ml::MTRand::getInstance()->rand31();
@@ -862,8 +862,8 @@ bool CModelDispEquip::OnFileEvent(CEventFile* event) {
 // ============================================================
 // Per-slot model hooks: if the animation model slot is occupied, stop the old
 // model via vtable+0xC8 then re-arm it via vtable+0xC4 with (model, arg, 0).
-void ModelDispEquip_RearmAnimSlot(CModelDispEquip* self, void* arg, int index) {
-    CActParamHolder* holder = &self->actParamHolder;
+void ModelDispEquip_RearmAnimSlot(CModelDispEquip* equip, void* arg, int index) {
+    CActParamHolder* holder = &equip->actParamHolder;
     if (holder->animModelPtrs[index] != 0) {
         reinterpret_cast<CScnItemModel*>(holder->field_0x00)->vfuncC8(
             reinterpret_cast<CScnItemModel*>(holder->animModelPtrs[index]));
@@ -873,10 +873,10 @@ void ModelDispEquip_RearmAnimSlot(CModelDispEquip* self, void* arg, int index) {
     }
 }
 
-void ModelDispEquip_RearmAnimSlotChecked(CModelDispEquip* self, void* move, void* arg, int index) {
+void ModelDispEquip_RearmAnimSlotChecked(CModelDispEquip* equip, void* move, void* arg, int index) {
     if (move == 0) return;
     if (CfModel_UpdateBdat(arg) <= 0) return;
-    CActParamHolder* holder = &self->actParamHolder;
+    CActParamHolder* holder = &equip->actParamHolder;
     if (holder->animModelPtrs[index] == 0) return;
     // Stop + re-arm the animation-model slot (same shape as ModelDispEquip_RearmAnimSlot),
     // guarded on the move pointer and the name lookup.
@@ -893,15 +893,15 @@ void ModelDispEquip_RearmAnimSlotChecked(CModelDispEquip* self, void* move, void
 // Stop the previous equipment model and hand the picked name record to
 // ModelDispEquip_RearmAnimSlotChecked: `kind` 0 uses the anim slot (CfObjectMove_getBdatNameCol11), `kind` 1 the
 // equipment slot (CfObjectMove_getBdatNameCol7); `subKind` picks the slot index.
-void ModelDispEquip_SwapPartyEquip(CModelDispEquip* self, CModelDispParent* parent,
+void ModelDispEquip_SwapPartyEquip(CModelDispEquip* equip, CModelDispParent* parent,
                               int kind, int subKind) {
-    CActParamHolder* holder = &self->actParamHolder;
+    CActParamHolder* holder = &equip->actParamHolder;
     if (holder->field_0x00 != parent->field_0x3A0) return;
     // 12-byte filter triple: retail copies it as one struct value (lis/lwzu/
     // lwz/lwz into r6/r5/r4/r0) before storing to the stack slot.
     CModelDispFilterTbl tbl = *(const CModelDispFilterTbl*)equipFilterTriple;
     CfEnumListHolder lh;
-    startEnumObjects(((CModelDispEnumList*)lh.get()), tbl.slot[self->equipSlot], 0);
+    startEnumObjects(((CModelDispEnumList*)lh.get()), tbl.slot[equip->equipSlot], 0);
     // Fresh enum-list walks: the count check and the slot lookup each re-call
     // get__16CfEnumListHolderFv (retail never reuses the previous result).
     if (((CModelDispEnumList*)lh.get())->field_620 >= 1) {
@@ -926,7 +926,7 @@ void ModelDispEquip_SwapPartyEquip(CModelDispEquip* self, CModelDispParent* pare
                     res = CfObjectMove_getBdatNameCol11(reinterpret_cast<cf::CfObjectMove*>(&actor->move), idx);
                     break;
                 }
-                if (res != 0) ModelDispEquip_RearmAnimSlotChecked(self, actor, (void*)res, idx);
+                if (res != 0) ModelDispEquip_RearmAnimSlotChecked(equip, actor, (void*)res, idx);
                 break;
             case 1:
                 switch (subKind) {
@@ -939,7 +939,7 @@ void ModelDispEquip_SwapPartyEquip(CModelDispEquip* self, CModelDispParent* pare
                     res = CfObjectMove_getBdatNameCol7(reinterpret_cast<cf::CfObjectMove*>(&actor->move), idx);
                     break;
                 }
-                if (res != 0) ModelDispEquip_RearmAnimSlotChecked(self, actor, (void*)res, idx);
+                if (res != 0) ModelDispEquip_RearmAnimSlotChecked(equip, actor, (void*)res, idx);
                 break;
             }
         }
@@ -952,7 +952,7 @@ void ModelDispEquip_SwapPartyEquip(CModelDispEquip* self, CModelDispParent* pare
 // Swap the equipment display model for `kind` (0/1) and `subKind` (0/1):
 // look up the weapon's name record via the Bdat column (string table at
 // lbl_eu_80507FF8 + 0x58/0x62) and hand it to ModelDispEquip_RearmAnimSlot.
-void ModelDispEquip_SwapWeaponEquip(CModelDispEquip* self, u32 unused,
+void ModelDispEquip_SwapWeaponEquip(CModelDispEquip* equip, u32 unused,
                               int kind, int subKind) {
     cf::CfGameManager::getPlayer(0);
     // arg declared before index so MWCC colors arg=r4, index=r31 like retail.
@@ -965,29 +965,29 @@ void ModelDispEquip_SwapWeaponEquip(CModelDispEquip* self, u32 unused,
         switch (subKind) {
         case 0:
             index = 0;
-            arg = CfModel_GetBdatString((u8)bdatBitFromCol(self->weaponId, &lbl_eu_80507FF8[0x62], 0));
+            arg = CfModel_GetBdatString((u8)bdatBitFromCol(equip->weaponId, &lbl_eu_80507FF8[0x62], 0));
             break;
         case 1:
             index = 1;
-            arg = CfModel_GetBdatString((u8)bdatBitFromCol(self->weaponId, &lbl_eu_80507FF8[0x62], 1));
+            arg = CfModel_GetBdatString((u8)bdatBitFromCol(equip->weaponId, &lbl_eu_80507FF8[0x62], 1));
             break;
         }
         if (arg != 0)
-            ModelDispEquip_RearmAnimSlot(self, arg, index);
+            ModelDispEquip_RearmAnimSlot(equip, arg, index);
         break;
     case 1:
         switch (subKind) {
         case 0:
             index = 0;
-            arg = CfModel_GetBdatString((u8)bdatBitFromCol(self->weaponId, &lbl_eu_80507FF8[0x58], 0));
+            arg = CfModel_GetBdatString((u8)bdatBitFromCol(equip->weaponId, &lbl_eu_80507FF8[0x58], 0));
             break;
         case 1:
             index = 1;
-            arg = CfModel_GetBdatString((u8)bdatBitFromCol(self->weaponId, &lbl_eu_80507FF8[0x58], 1));
+            arg = CfModel_GetBdatString((u8)bdatBitFromCol(equip->weaponId, &lbl_eu_80507FF8[0x58], 1));
             break;
         }
         if (arg != 0)
-            ModelDispEquip_RearmAnimSlot(self, arg, index);
+            ModelDispEquip_RearmAnimSlot(equip, arg, index);
         break;
     }
 }
@@ -995,11 +995,11 @@ void ModelDispEquip_SwapWeaponEquip(CModelDispEquip* self, u32 unused,
 // ============================================================
 // us-80201aa0 | ModelDispEquip_BuildDisplay
 // ============================================================
-void ModelDispEquip_BuildDisplay(CModelDispEquip* self) {
-    if (self->equipSlot < 3)
-        ((void(*)(CModelDispEquip*))ModelDispEquip_BuildPartyModel)(self);
+void ModelDispEquip_BuildDisplay(CModelDispEquip* equip) {
+    if (equip->equipSlot < 3)
+        ((void(*)(CModelDispEquip*))ModelDispEquip_BuildPartyModel)(equip);
     else
-        ((void(*)(CModelDispEquip*))ModelDispEquip_BuildEquipModel)(self);
+        ((void(*)(CModelDispEquip*))ModelDispEquip_BuildEquipModel)(equip);
 }
 
 // ============================================================
@@ -1016,11 +1016,11 @@ void CModelDispEquip::actParamNop0(CModelDispParent* parent, int kind, int index
 // ============================================================
 // us-802017b8 | ModelDispEquip_StepIdleBuildOrTick
 // ============================================================
-void ModelDispEquip_StepIdleBuildOrTick(CModelDispEquip* self) {
-    if (self->state21 == 0)
-        ((u32(*)(CModelDispEquip*))ModelDispEquip_BuildDisplay)(self);
+void ModelDispEquip_StepIdleBuildOrTick(CModelDispEquip* equip) {
+    if (equip->state21 == 0)
+        ((u32(*)(CModelDispEquip*))ModelDispEquip_BuildDisplay)(equip);
     else
-        ((void(*)(CModelDispEquip*))ModelDispEquip_TickAnim)(self);
+        ((void(*)(CModelDispEquip*))ModelDispEquip_TickAnim)(equip);
 }
 
 // ============================================================
@@ -1102,10 +1102,10 @@ void CModelDispEquip::driveMoveSounds(void*, CfMoveSndParam*) {}
 // ============================================================
 // A registered effect schedule is being destroyed: forget its slot.
 void CModelDispEquip::OnScheduleDelete(CSchedule* pSchedule) {
-    CModelDispEquip* self = this;
+    CModelDispEquip* equip = this;
     // Holder-base addressing (addi r6,r3,16 + 0xff4(rX) like retail) plus
     // -O4,s keeps the 2-iteration loop rolled as the mtlr/bdnz countdown.
-    CActParamHolder* holder = &self->actParamHolder;
+    CActParamHolder* holder = &equip->actParamHolder;
     for (u8 i = 0; i < 2; i++) {
         if (holder->animPtrs[i] == pSchedule) {
             holder->animPtrs[i] = 0;
@@ -1116,33 +1116,33 @@ void CModelDispEquip::OnScheduleDelete(CSchedule* pSchedule) {
 // ============================================================
 // us-80203174 | ModelDispEquip_SetEquipSlot
 // ============================================================
-extern "C" void ModelDispEquip_SetEquipSlot(CModelDispEquip* self, s32 val) {
+extern "C" void ModelDispEquip_SetEquipSlot(CModelDispEquip* equip, s32 val) {
     // Calls through a cast pointer to keep MWCC from inlining the empty stub
-    ((void(*)(CModelDispEquip*, s32))ModelDispEquip_ResetDisplay)(self, val);
+    ((void(*)(CModelDispEquip*, s32))ModelDispEquip_ResetDisplay)(equip, val);
     if (val >= 0)
-        self->equipSlot = val;
-    self->state21 = 0;
+        equip->equipSlot = val;
+    equip->state21 = 0;
 }
 
 // ============================================================
 // us-802031b8 | ModelDispEquip_NextEquipSlot
 // ============================================================
-extern "C" void ModelDispEquip_NextEquipSlot(CModelDispEquip* self) {
-    ((void (*)(CModelDispEquip*))ModelDispEquip_ResetDisplay)(self);
-    self->equipSlot += 1;
-    if (self->equipSlot >= code80135FDC_getByte_64077())
-        self->equipSlot = 0;
-    self->state21 = 0;
+extern "C" void ModelDispEquip_NextEquipSlot(CModelDispEquip* equip) {
+    ((void (*)(CModelDispEquip*))ModelDispEquip_ResetDisplay)(equip);
+    equip->equipSlot += 1;
+    if (equip->equipSlot >= code80135FDC_getByte_64077())
+        equip->equipSlot = 0;
+    equip->state21 = 0;
 }
 
 // ============================================================
 // us-80203214 | ModelDispEquip_PrevEquipSlot
 // ============================================================
-extern "C" void ModelDispEquip_PrevEquipSlot(CModelDispEquip* self) {
-    ((void (*)(CModelDispEquip*))ModelDispEquip_ResetDisplay)(self);
-    if (--self->equipSlot < 0)
-        self->equipSlot = code80135FDC_getByte_64077() - 1;
-    self->state21 = 0;
+extern "C" void ModelDispEquip_PrevEquipSlot(CModelDispEquip* equip) {
+    ((void (*)(CModelDispEquip*))ModelDispEquip_ResetDisplay)(equip);
+    if (--equip->equipSlot < 0)
+        equip->equipSlot = code80135FDC_getByte_64077() - 1;
+    equip->state21 = 0;
 }
 
 // ============================================================
@@ -1150,12 +1150,12 @@ extern "C" void ModelDispEquip_PrevEquipSlot(CModelDispEquip* self) {
 // ============================================================
 // Fade alpha up while the act-param sub-object is live; bit 0x20 of the
 // act-param flags guards the setTurnScale call.
-extern "C" void ModelDispEquip_FadeAlphaUp(CModelDispEquip* self) {
-    if (self->actParamHolder.field_0x00 != 0) {
-        self->colorA += 0.1f;
-        self->actParamHolder.actParam.field0C &= ~0x20;
-        setTurnScale((CActParamAnim*)&self->actParamHolder.actParam, self->colorA);
-        self->actParamHolder.actParam.field0C |= 0x20;
+extern "C" void ModelDispEquip_FadeAlphaUp(CModelDispEquip* equip) {
+    if (equip->actParamHolder.field_0x00 != 0) {
+        equip->colorA += 0.1f;
+        equip->actParamHolder.actParam.field0C &= ~0x20;
+        setTurnScale((CActParamAnim*)&equip->actParamHolder.actParam, equip->colorA);
+        equip->actParamHolder.actParam.field0C |= 0x20;
     }
 }
 
@@ -1163,12 +1163,12 @@ extern "C" void ModelDispEquip_FadeAlphaUp(CModelDispEquip* self) {
 // us-802032cc | ModelDispEquip_FadeAlphaDown
 // ============================================================
 // Fade alpha down (mirror of ModelDispEquip_FadeAlphaUp).
-extern "C" void ModelDispEquip_FadeAlphaDown(CModelDispEquip* self) {
-    if (self->actParamHolder.field_0x00 != 0) {
-        self->colorA -= 0.1f;
-        self->actParamHolder.actParam.field0C &= ~0x20;
-        setTurnScale((CActParamAnim*)&self->actParamHolder.actParam, self->colorA);
-        self->actParamHolder.actParam.field0C |= 0x20;
+extern "C" void ModelDispEquip_FadeAlphaDown(CModelDispEquip* equip) {
+    if (equip->actParamHolder.field_0x00 != 0) {
+        equip->colorA -= 0.1f;
+        equip->actParamHolder.actParam.field0C &= ~0x20;
+        setTurnScale((CActParamAnim*)&equip->actParamHolder.actParam, equip->colorA);
+        equip->actParamHolder.actParam.field0C |= 0x20;
     }
 }
 
@@ -1176,50 +1176,50 @@ extern "C" void ModelDispEquip_FadeAlphaDown(CModelDispEquip* self) {
 // us-80203330 | ModelDispEquip_ScaleHeightUp
 // ============================================================
 // Ramp scale1[1]/scale2[1] up by the step, clamped at the upper bounds.
-extern "C" void ModelDispEquip_ScaleHeightUp(CModelDispEquip* self) {
-    self->scale1[1] += 0.1f;
-    if (self->scale1[1] > 4.0f)
-        self->scale1[1] = 4.0f;
-    self->scale2[1] += 0.1f;
-    if (self->scale2[1] > 3.5f)
-        self->scale2[1] = 3.5f;
-    ScnCamPointAt(Scn_FindCamItem(reinterpret_cast<void*>(self->somePtr), -1), 0.0f, self->scale1, self->scale2);
+extern "C" void ModelDispEquip_ScaleHeightUp(CModelDispEquip* equip) {
+    equip->scale1[1] += 0.1f;
+    if (equip->scale1[1] > 4.0f)
+        equip->scale1[1] = 4.0f;
+    equip->scale2[1] += 0.1f;
+    if (equip->scale2[1] > 3.5f)
+        equip->scale2[1] = 3.5f;
+    ScnCamPointAt(Scn_FindCamItem(reinterpret_cast<void*>(equip->somePtr), -1), 0.0f, equip->scale1, equip->scale2);
 }
 
 // ============================================================
 // us-802033b4 | ModelDispEquip_ScaleHeightDown
 // ============================================================
 // Ramp scale1[1]/scale2[1] down by the step, clamped at the lower bounds.
-extern "C" void ModelDispEquip_ScaleHeightDown(CModelDispEquip* self) {
-    self->scale1[1] -= 0.1f;
-    if (self->scale1[1] < -1.0f)
-        self->scale1[1] = -1.0f;
-    self->scale2[1] -= 0.1f;
-    if (self->scale2[1] < -1.5f)
-        self->scale2[1] = -1.5f;
-    ScnCamPointAt(Scn_FindCamItem(reinterpret_cast<void*>(self->somePtr), -1), 0.0f, self->scale1, self->scale2);
+extern "C" void ModelDispEquip_ScaleHeightDown(CModelDispEquip* equip) {
+    equip->scale1[1] -= 0.1f;
+    if (equip->scale1[1] < -1.0f)
+        equip->scale1[1] = -1.0f;
+    equip->scale2[1] -= 0.1f;
+    if (equip->scale2[1] < -1.5f)
+        equip->scale2[1] = -1.5f;
+    ScnCamPointAt(Scn_FindCamItem(reinterpret_cast<void*>(equip->somePtr), -1), 0.0f, equip->scale1, equip->scale2);
 }
 
 // ============================================================
 // us-80203438 | ModelDispEquip_ScaleDepthDown
 // ============================================================
 // Decrement scale1[2] toward lbl_eu_80668294, then sync pose + scales.
-extern "C" void ModelDispEquip_ScaleDepthDown(CModelDispEquip* self) {
-    self->scale1[2] -= 0.1f;
-    if (self->scale1[2] < 2.0f)
-        self->scale1[2] = 2.0f;
-    ScnCamPointAt(Scn_FindCamItem(reinterpret_cast<void*>(self->somePtr), -1), 0.0f, self->scale1, self->scale2);
+extern "C" void ModelDispEquip_ScaleDepthDown(CModelDispEquip* equip) {
+    equip->scale1[2] -= 0.1f;
+    if (equip->scale1[2] < 2.0f)
+        equip->scale1[2] = 2.0f;
+    ScnCamPointAt(Scn_FindCamItem(reinterpret_cast<void*>(equip->somePtr), -1), 0.0f, equip->scale1, equip->scale2);
 }
 
 // ============================================================
 // us-8020349c | ModelDispEquip_ScaleDepthUp
 // ============================================================
 // Increment scale1[2] toward lbl_eu_80668298 (mirror of ModelDispEquip_ScaleDepthDown).
-extern "C" void ModelDispEquip_ScaleDepthUp(CModelDispEquip* self) {
-    self->scale1[2] += 0.1f;
-    if (self->scale1[2] > 8.0f)
-        self->scale1[2] = 8.0f;
-    ScnCamPointAt(Scn_FindCamItem(reinterpret_cast<void*>(self->somePtr), -1), 0.0f, self->scale1, self->scale2);
+extern "C" void ModelDispEquip_ScaleDepthUp(CModelDispEquip* equip) {
+    equip->scale1[2] += 0.1f;
+    if (equip->scale1[2] > 8.0f)
+        equip->scale1[2] = 8.0f;
+    ScnCamPointAt(Scn_FindCamItem(reinterpret_cast<void*>(equip->somePtr), -1), 0.0f, equip->scale1, equip->scale2);
 }
 
 // ============================================================
@@ -1229,27 +1229,27 @@ extern "C" void ModelDispEquip_ScaleDepthUp(CModelDispEquip* self) {
 // the (step, 1, 1) vector, poke the act-param object with colorA, and push
 // the new colors through setAnimSubPos. Then snap scale1/scale2 to the
 // sinit-built globals and sync pose + scales (same tail as ModelDispEquip_SyncScalePose).
-void ModelDispEquip_ResetColorStep(CModelDispEquip* self) {
-    if (self->actParamHolder.field_0x00 != 0) {
+void ModelDispEquip_ResetColorStep(CModelDispEquip* equip) {
+    if (equip->actParamHolder.field_0x00 != 0) {
         struct V3 {
             u32 w[3];
         };
         u32 tmp[4];
         writeVec3f(tmp, 0.2f, 0.0f, 0.0f);
-        *(V3*)&self->colorR = *(const V3*)tmp;
-        self->colorA = 0.0f;
-        self->actParamHolder.actParam.field0C &= ~0x20;
-        setTurnScale((CActParamAnim*)&self->actParamHolder.actParam, self->colorA);
-        self->actParamHolder.actParam.field0C = (self->actParamHolder.actParam.field0C | 0x20) & ~0x100;
-        setAnimSubPos((CActParamAnim*)&self->actParamHolder.actParam, (const CActParamAnimData3*)&self->colorR);
-        self->actParamHolder.actParam.field0C |= 0x100;
+        *(V3*)&equip->colorR = *(const V3*)tmp;
+        equip->colorA = 0.0f;
+        equip->actParamHolder.actParam.field0C &= ~0x20;
+        setTurnScale((CActParamAnim*)&equip->actParamHolder.actParam, equip->colorA);
+        equip->actParamHolder.actParam.field0C = (equip->actParamHolder.actParam.field0C | 0x20) & ~0x100;
+        setAnimSubPos((CActParamAnim*)&equip->actParamHolder.actParam, (const CActParamAnimData3*)&equip->colorR);
+        equip->actParamHolder.actParam.field0C |= 0x100;
     }
     struct V3 {
         u32 w[3];
     };
-    *(V3*)self->scale1 = *(const V3*)equipScaleBaseA;
-    *(V3*)self->scale2 = *(const V3*)equipScaleBaseB;
-    ScnCamPointAt(Scn_FindCamItem(reinterpret_cast<void*>(self->somePtr), -1), 0.0f, self->scale1, self->scale2);
+    *(V3*)equip->scale1 = *(const V3*)equipScaleBaseA;
+    *(V3*)equip->scale2 = *(const V3*)equipScaleBaseB;
+    ScnCamPointAt(Scn_FindCamItem(reinterpret_cast<void*>(equip->somePtr), -1), 0.0f, equip->scale1, equip->scale2);
 }
 
 // ============================================================
@@ -1257,27 +1257,27 @@ void ModelDispEquip_ResetColorStep(CModelDispEquip* self) {
 // ============================================================
 // Same as ModelDispEquip_ResetColorStep but the color quad is built from (1, 1, 1) - used to
 // reset the display colors to neutral white.
-void ModelDispEquip_ResetColorWhite(CModelDispEquip* self) {
-    if (self->actParamHolder.field_0x00 != 0) {
+void ModelDispEquip_ResetColorWhite(CModelDispEquip* equip) {
+    if (equip->actParamHolder.field_0x00 != 0) {
         struct V3 {
             u32 w[3];
         };
         u32 tmp[4];
         writeVec3f(tmp, 0.0f, 0.0f, 0.0f);
-        *(V3*)&self->colorR = *(const V3*)tmp;
-        self->colorA = 0.0f;
-        self->actParamHolder.actParam.field0C &= ~0x20;
-        setTurnScale((CActParamAnim*)&self->actParamHolder.actParam, self->colorA);
-        self->actParamHolder.actParam.field0C = (self->actParamHolder.actParam.field0C | 0x20) & ~0x100;
-        setAnimSubPos((CActParamAnim*)&self->actParamHolder.actParam, (const CActParamAnimData3*)&self->colorR);
-        self->actParamHolder.actParam.field0C |= 0x100;
+        *(V3*)&equip->colorR = *(const V3*)tmp;
+        equip->colorA = 0.0f;
+        equip->actParamHolder.actParam.field0C &= ~0x20;
+        setTurnScale((CActParamAnim*)&equip->actParamHolder.actParam, equip->colorA);
+        equip->actParamHolder.actParam.field0C = (equip->actParamHolder.actParam.field0C | 0x20) & ~0x100;
+        setAnimSubPos((CActParamAnim*)&equip->actParamHolder.actParam, (const CActParamAnimData3*)&equip->colorR);
+        equip->actParamHolder.actParam.field0C |= 0x100;
     }
     struct V3 {
         u32 w[3];
     };
-    *(V3*)self->scale1 = *(const V3*)equipScaleBaseA;
-    *(V3*)self->scale2 = *(const V3*)equipScaleBaseB;
-    ScnCamPointAt(Scn_FindCamItem(reinterpret_cast<void*>(self->somePtr), -1), 0.0f, self->scale1, self->scale2);
+    *(V3*)equip->scale1 = *(const V3*)equipScaleBaseA;
+    *(V3*)equip->scale2 = *(const V3*)equipScaleBaseB;
+    ScnCamPointAt(Scn_FindCamItem(reinterpret_cast<void*>(equip->somePtr), -1), 0.0f, equip->scale1, equip->scale2);
 }
 
 // ============================================================

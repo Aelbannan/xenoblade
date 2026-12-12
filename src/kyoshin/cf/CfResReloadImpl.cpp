@@ -47,8 +47,8 @@ cf::CfResReloadImpl* __ct__cf_CfResReloadImpl(cf::CfResReloadImpl* self, cf::CfR
 }
 
 // vtable slot 0x14 - normalized (field_08 >= 3) test (was checkTypeIsValid)
-extern "C" int isReloadTypeOk(cf::CfResReloadImpl* self) {
-    return self->field_08 >= 3;
+extern "C" int isReloadTypeOk(cf::CfResReloadImpl* reloadImpl) {
+    return reloadImpl->field_08 >= 3;
 }
 
 // Checks whether the current reload resource is in use: when the parent's
@@ -57,15 +57,15 @@ extern "C" int isReloadTypeOk(cf::CfResReloadImpl* self) {
 // match the parent resource (+0x70) and the +0x40 vtable slot of the entry
 // object must be nonzero. Otherwise returns the normalized (field_08 >= 3)
 // flag computed by isReloadTypeOk's expression.
-int isReloadInUse(const cf::CfResReloadImpl* self) {
-    // Retail hoists the parent load above the LR spill (const self), keeps it
-    // in one register for both flag-word tests, then reloads it from self
+int isReloadInUse(const cf::CfResReloadImpl* reloadImpl) {
+    // Retail hoists the parent load above the LR spill (const reloadImpl), keeps it
+    // in one register for both flag-word tests, then reloads it from reloadImpl
     // only after the lookup call.
-    cf::CfResReloadParent* p = self->field_00;
-    if ((p->field_64 & 0x4) && self->field_04 > 0.0f &&
-        self->field_08 == 1 && (p->field_6C & 0x20)) {
-        cf::CfResLookupEntry* e = (cf::CfResLookupEntry*)CfRes_getEntryPtrCol0((s16)self->field_0A);
-        cf::CfResReloadParent* q = self->field_00;
+    cf::CfResReloadParent* p = reloadImpl->field_00;
+    if ((p->field_64 & 0x4) && reloadImpl->field_04 > 0.0f &&
+        reloadImpl->field_08 == 1 && (p->field_6C & 0x20)) {
+        cf::CfResLookupEntry* e = (cf::CfResLookupEntry*)CfRes_getEntryPtrCol0((s16)reloadImpl->field_0A);
+        cf::CfResReloadParent* q = reloadImpl->field_00;
         if (e->field_04 == q->field_70) {
             // slot +0x40 takes the owning entry as r4 (same convention as
             // advanceReload's CfResEntry dispatches)
@@ -74,7 +74,7 @@ int isReloadInUse(const cf::CfResReloadImpl* self) {
             }
         }
     }
-    return 3 <= self->field_08;
+    return 3 <= reloadImpl->field_08;
 }
 
 // FULL_MATCH: vtable slot 6 - returns constant resource type identifier
@@ -84,15 +84,15 @@ int getTypeId() { return 12; }
 // +0x34 with (this, 1), and when both that result and CfRes_getResFileSize are
 // nonzero, stores the rounded file-size bucket ((h + 0xBCFFF) / 0xBC000) into
 // field_1F. Returns the byte, or 1 when it is zero.
-extern "C" int getReloadByte(cf::CfResReloadImpl* self) {
-    int v = self->getWorkValue(1);
-    if (self->field_1F == 0 && v != 0) {
+extern "C" int getReloadByte(cf::CfResReloadImpl* reloadImpl) {
+    int v = reloadImpl->getWorkValue(1);
+    if (reloadImpl->field_1F == 0 && v != 0) {
         unsigned int h = CfRes_getResFileSize(v);
         if (h != 0) {
-            self->field_1F = (u8)((h + 0xBCFFFu) / 774144u);
+            reloadImpl->field_1F = (u8)((h + 0xBCFFFu) / 774144u);
         }
     }
-    u8 f = self->field_1F;
+    u8 f = reloadImpl->field_1F;
     if (f == 0) {
         return 1;
     }
@@ -101,9 +101,9 @@ extern "C" int getReloadByte(cf::CfResReloadImpl* self) {
 
 // Getter for the 2-entry work-word array at +0x14 (index guarded to < 2;
 // out-of-range reads return 0).
-extern "C" u32 getWorkValue(cf::CfResReloadImpl* self, int index) {
+extern "C" u32 getWorkValue(cf::CfResReloadImpl* reloadImpl, int index) {
     if (index < 2) {
-        return self->field_14[index];
+        return reloadImpl->field_14[index];
     }
     return 0;
 }
@@ -112,8 +112,8 @@ extern "C" u32 getWorkValue(cf::CfResReloadImpl* self, int index) {
 // looks up the sound slot; if a live sound object exists, forwards arg3 to
 // nw4r BasicSound::SetPlayerPriority. f1/f2 are passed through to
 // CfSoundMan_PlayActorParam.
-extern "C" void playReloadSound(cf::CfResReloadImpl* self, int arg2, int arg3, float f1, float f2, int priority) {
-    s16 v = self->field_0A;
+extern "C" void playReloadSound(cf::CfResReloadImpl* reloadImpl, int arg2, int arg3, float f1, float f2, int priority) {
+    s16 v = reloadImpl->field_0A;
     int id = -1;
     if (v < 0) {
         id = -1;
@@ -125,7 +125,7 @@ extern "C" void playReloadSound(cf::CfResReloadImpl* self, int arg2, int arg3, f
     }
     if (id != -1) {
         cf::SoundSlotEntry* s =
-            CfSoundMan_TouchSlotById((u16)CfSoundMan_PlayActorParam(id, arg2, self->field_00->field_74, f1, f2));
+            CfSoundMan_TouchSlotById((u16)CfSoundMan_PlayActorParam(id, arg2, reloadImpl->field_00->field_74, f1, f2));
         if (s != 0 && priority != 0 && s->field_00 != 0) {
             s->field_00->SetPlayerPriority(priority);
         }
@@ -135,8 +135,8 @@ extern "C" void playReloadSound(cf::CfResReloadImpl* self, int arg2, int arg3, f
 // Resolves the current state's attribute id (field_0A) and, when valid,
 // forwards it with two caller args to CfSoundMan_StopSlotByMode. Void return - retail
 // sets up no return value at the epilogue.
-extern "C" void stopReloadSound(cf::CfResReloadImpl* self, int arg2, int arg3) {
-    s16 v = self->field_0A;
+extern "C" void stopReloadSound(cf::CfResReloadImpl* reloadImpl, int arg2, int arg3) {
+    s16 v = reloadImpl->field_0A;
     int r = -1;
     if (v < 0) {
         r = -1;
@@ -153,8 +153,8 @@ extern "C" void stopReloadSound(cf::CfResReloadImpl* self, int arg2, int arg3) {
 
 // Same attribute-id resolution as stopReloadSound, forwarding the id with
 // three caller args to CfSoundMan_PauseSlotByMode. Void return.
-extern "C" void pauseReloadSound(cf::CfResReloadImpl* self, int arg2, bool arg3, int arg4) {
-    s16 v = self->field_0A;
+extern "C" void pauseReloadSound(cf::CfResReloadImpl* reloadImpl, int arg2, bool arg3, int arg4) {
+    s16 v = reloadImpl->field_0A;
     int r = -1;
     if (v < 0) {
         r = -1;
@@ -173,10 +173,10 @@ extern "C" void pauseReloadSound(cf::CfResReloadImpl* self, int arg2, bool arg3,
 // -1 when the index is invalid or the entry's +0x800 flag is clear. The
 // redundant r = -1 on the invalid-index path and the trailing != -1 check
 // are both present in retail.
-// const-qualified self: MWCC hoists the first member load (lha) above the
-// LR-spill store (see MWCC_CASES "const on the self parameter").
-extern "C" int getReloadAttrId(const cf::CfResReloadImpl* self) {
-    s16 v = self->field_0A;
+// const-qualified reloadImpl: MWCC hoists the first member load (lha) above the
+// LR-spill store (see MWCC_CASES "const on the reloadImpl parameter").
+extern "C" int getReloadAttrId(const cf::CfResReloadImpl* reloadImpl) {
+    s16 v = reloadImpl->field_0A;
     int r = -1;
     if (v < 0) {
         r = -1;
@@ -200,18 +200,18 @@ extern "C" int getReloadAttrId(const cf::CfResReloadImpl* self) {
 // slot reports a live resource id, searches the device table via
 // CfRes_findIdInRange and bumps the matching entry's +0x38/+0x3A counters (the
 // +0x3A bump only when parent flag bit 0 is set).
-extern "C" void bumpReloadDeviceCounts(cf::CfResReloadImpl* self) {
-    void* inst = CfRes_getInstanceField();
+extern "C" void bumpReloadDeviceCounts(cf::CfResReloadImpl* reloadImpl) {
+    u8* inst = (u8*)CfRes_getInstanceField();
     if (inst == 0) {
         return;
     }
     for (int i = 0; i < 2; i++) {
-        int v = self->getWorkValue(i);
+        int v = reloadImpl->getWorkValue(i);
         if (v != 0) {
-            cf::DeviceSearchEntry* e = CfRes_findIdInRange((u8*)inst, (u32)v, 0x59, 0x61);
+            cf::DeviceSearchEntry* e = CfRes_findIdInRange(inst, (u32)v, 0x59, 0x61);
             if (e != 0) {
                 e->field_38++;
-                if (self->field_00->field_6C & 1) {
+                if (reloadImpl->field_00->field_6C & 1) {
                     e->field_3A++;
                 }
             }
@@ -223,20 +223,20 @@ extern "C" void bumpReloadDeviceCounts(cf::CfResReloadImpl* self) {
 // flag words, then queries the table with the caller's arg2 forwarded as the
 // middle parameter; sets parent flag bits 0x30 on success and returns whether
 // the query succeeded (retail neg/or/srwi normalize reused for branch+return).
-extern "C" int tryResolveReloadSlot30(cf::CfResReloadImpl* self, int arg2) {
-    s16 v = self->field_0A;
+extern "C" int tryResolveReloadSlot30(cf::CfResReloadImpl* reloadImpl, int arg2) {
+    s16 v = reloadImpl->field_0A;
     int p = 5;
     if (gmPauseFlags & 0x20) {
         p = 3;
-    } else if (self->field_00->field_68 & 0x04000000) {
+    } else if (reloadImpl->field_00->field_68 & 0x04000000) {
         p = 3;
-    } else if (self->field_00->field_64 & 0x10000) {
+    } else if (reloadImpl->field_00->field_64 & 0x10000) {
         p = 4;
     }
     int ret = CfRes_tryResolveType0(v, arg2, p);
     int ok = ret != 0;
     if (ok) {
-        self->field_00->field_6C |= 0x30;
+        reloadImpl->field_00->field_6C |= 0x30;
     }
     return ok;
 }
@@ -244,16 +244,16 @@ extern "C" int tryResolveReloadSlot30(cf::CfResReloadImpl* self, int arg2) {
 // Picks the lookup param (5 or 3) from parent flag bit 26, queries the
 // table with the caller's arg2 forwarded, sets parent flag bit 4 when the
 // query succeeds, and returns whether it succeeded.
-extern "C" int tryResolveReloadSlot10(cf::CfResReloadImpl* self, int arg2) {
-    s16 v = self->field_0A;
+extern "C" int tryResolveReloadSlot10(cf::CfResReloadImpl* reloadImpl, int arg2) {
+    s16 v = reloadImpl->field_0A;
     int p = 5;
-    if (self->field_00->field_68 & 0x04000000) {
+    if (reloadImpl->field_00->field_68 & 0x04000000) {
         p = 3;
     }
     int ret = CfRes_tryResolveType0(v, arg2, p);
     int ok = ret != 0;
     if (ok) {
-        self->field_00->field_6C |= 0x10;
+        reloadImpl->field_00->field_6C |= 0x10;
     }
     return ok;
 }
@@ -529,17 +529,17 @@ reinterpret_cast<cf::CfObject*>(self->field_00)->CfObject_syncModelRate(1.0f);
 // with flag bit 1 set, the parent +0x98 slot gates the tick (nonzero
 // CONTINUES after clearing field_1C; zero stops). r5 is derived from parent
 // +0x64 bit 27, upgraded by the +0xC4 sub-object's +0x0C bits 16/6.
-void tickReloadState(cf::CfResReloadImpl* self) {
-    if (self->field_00->field_6C & 0x2) {
-        self->resetReloadState();
+void tickReloadState(cf::CfResReloadImpl* reloadImpl) {
+    if (reloadImpl->field_00->field_6C & 0x2) {
+        reloadImpl->resetReloadState();
     }
-    if (self->field_08 == 0) {
+    if (reloadImpl->field_08 == 0) {
         return;
     }
-    cf::CfResEneObj* obj = (cf::CfResEneObj*)getEffOwner__(self->field_00);
+    cf::CfResEneObj* obj = (cf::CfResEneObj*)getEffOwner__(reloadImpl->field_00);
     if (obj != 0 && (obj->field_45CA & 0x2)) {
-        if (reinterpret_cast<cf::CfObject*>(self->field_00)->CfObject_checkTargetState() != 0) {
-            self->field_1C = 0;
+        if (reinterpret_cast<cf::CfObject*>(reloadImpl->field_00)->CfObject_checkTargetState() != 0) {
+            reloadImpl->field_1C = 0;
             goto eee4;
         }
         return;
@@ -547,9 +547,9 @@ void tickReloadState(cf::CfResReloadImpl* self) {
 eee4:
     // r5: parent +0x64 bit 27, forced to 1 when the +0xC4 sub-object's +0x0C
     // has bit 16 or bit 6 set.
-    int skipReload = (self->field_00->field_64 >> 27) & 1;
-    if (self->field_00->field_C4 != 0) {
-        u32 f = self->field_00->field_C4->field_0C;
+    int skipReload = (reloadImpl->field_00->field_64 >> 27) & 1;
+    if (reloadImpl->field_00->field_C4 != 0) {
+        u32 f = reloadImpl->field_00->field_C4->field_0C;
         if ((f & 0x10000) || (f & 0x40)) {
             skipReload = 1;
         }
@@ -557,7 +557,7 @@ eee4:
     if (obj == 0) {
         goto effc;
     }
-    if (!(self->field_00->field_68 & 0x100000)) {
+    if (!(reloadImpl->field_00->field_68 & 0x100000)) {
         goto effc;
     }
     if (skipReload != 0) {
@@ -571,8 +571,8 @@ eee4:
     //
     obj->field_45CA &= 0xFFFE;    // Set flag bit 0 unless the +0xC4 sub-object (+0x0C bit 1) or the object's
     // own +0x3374 bit 15 suppresses it (nested early-exit shape, like retail).
-    if (self->field_00->field_C4 != 0 &&
-        (self->field_00->field_C4->field_0C & 0x2)) {
+    if (reloadImpl->field_00->field_C4 != 0 &&
+        (reloadImpl->field_00->field_C4->field_0C & 0x2)) {
         goto ef7c;
     }
     if (obj->field_3374 & 0x10000) {
@@ -581,48 +581,48 @@ eee4:
     obj->field_45CA |= 0x1;
 ef7c:
     // The +0xC4 sub-object's +0x4EC bit 1 clears the bit again.
-    if (self->field_00->field_C4 != 0 && (self->field_00->field_C4->field_4EC & 0x2)) {
+    if (reloadImpl->field_00->field_C4 != 0 && (reloadImpl->field_00->field_C4->field_4EC & 0x2)) {
         obj->field_45CA &= 0xFFFE;
     }
     if (!(obj->field_45CA & 0x1)) {
-        u8 v = self->field_1E;
-        self->field_1E = (u8)(v - 1);
+        u8 v = reloadImpl->field_1E;
+        reloadImpl->field_1E = (u8)(v - 1);
         if ((s8)v <= 0) {
             goto efe8;
         }
     }
-    CfObjectMove_resetMoveSpeed((cf::CfObjectMove*)self->field_00);
-reinterpret_cast<cf::CfObject*>(self->field_00)->CfObject_syncModelRate(0.999f);
+    CfObjectMove_resetMoveSpeed((cf::CfObjectMove*)reloadImpl->field_00);
+reinterpret_cast<cf::CfObject*>(reloadImpl->field_00)->CfObject_syncModelRate(0.999f);
     return;
 efe8:
-    self->field_1E = 0;
+    reloadImpl->field_1E = 0;
     obj->field_45CA &= 0xFFFE;
     // fall through to the effc tail
 effc:
     if (obj != 0) {
         obj->field_45CA &= 0xFFF9;
     }
-    CfObjectMove_setMoveSpeedGated((cf::CfObjectMove*)self->field_00, 20.0f);
-    self->field_08++;
+    CfObjectMove_setMoveSpeedGated((cf::CfObjectMove*)reloadImpl->field_00, 20.0f);
+    reloadImpl->field_08++;
 }
 
-extern "C" void syncReloadObjectNameScale(u8* self) {
-if (!((cf::CObjectParam*)*(void**)self)->CObjectParam_hasObjectName()) {
-        void* r = ((cf::CfObjectModel*)*(void**)self)->CfObjectModel_getModelName();
-        ((cf::CObjectParam*)*(void**)self)->CObjectParam_setObjectName((const char*)r);
+extern "C" void syncReloadObjectNameScale(u8* reloadImpl) {
+if (!((cf::CObjectParam*)*(void**)reloadImpl)->CObjectParam_hasObjectName()) {
+        void* r = ((cf::CfObjectModel*)*(void**)reloadImpl)->CfObjectModel_getModelName();
+        ((cf::CObjectParam*)*(void**)reloadImpl)->CObjectParam_setObjectName((const char*)r);
     }
-    if (*(void**)((u8*)*(void**)self + 0x38))
-((cf::CfObject*)*(void**)((u8*)*(void**)self + 0x38))->CfObject_getPosTriple();
-    if (*(void**)((u8*)*(void**)self + 0x98)) {
+    if (*(void**)((u8*)*(void**)reloadImpl + 0x38))
+((cf::CfObject*)*(void**)((u8*)*(void**)reloadImpl + 0x38))->CfObject_getPosTriple();
+    if (*(void**)((u8*)*(void**)reloadImpl + 0x98)) {
         float v;
-        if (((cf::CfObjectMove*)*(void**)self)->CfObjectMove_hasActorScale()) {
-            void* b = *(void**)self;
+        if (((cf::CfObjectMove*)*(void**)reloadImpl)->CfObjectMove_hasActorScale()) {
+            void* b = *(void**)reloadImpl;
             if (b) b = (u8*)b - 0x3e9c;
             v = ((cf::CfObjectActor*)b)->CActorParam_getScale();
         } else {
-v = ((cf::CfObject*)*(void**)self)->CfObject_getObjScale();
+v = ((cf::CfObject*)*(void**)reloadImpl)->CfObject_getObjScale();
         }
-        void* obj = *(void**)((u8*)*(void**)self + 0x98);
+        void* obj = *(void**)((u8*)*(void**)reloadImpl + 0x98);
         *(float*)((u8*)obj + 0x304) = v;
         *(float*)((u8*)obj + 0x308) = v;
         *(float*)((u8*)obj + 0x30c) = v;
@@ -631,53 +631,53 @@ v = ((cf::CfObject*)*(void**)self)->CfObject_getObjScale();
 
 // Resets the parent flag bits 0x002773F3, restarts the reload counter, and
 // clears the state index unless the counter was already zero.
-extern "C" void resetReloadState(cf::CfResReloadImpl* self) {
-    CfModel_ReleaseAll(self->field_00);
-    self->field_00->field_6C &= 0xFFD88C0C;  // clears 0x002773F3 flag bits
-    self->field_1C = 3;
-    self->field_08 = 0;
-    notifyDetach_((u8*)self->field_00);
-    if (self->field_0C != 0) {
-        self->field_0C = 0;
-        *(s16*)&self->field_0A = -1;
+extern "C" void resetReloadState(cf::CfResReloadImpl* reloadImpl) {
+    CfModel_ReleaseAll(reloadImpl->field_00);
+    reloadImpl->field_00->field_6C &= 0xFFD88C0C;  // clears 0x002773F3 flag bits
+    reloadImpl->field_1C = 3;
+    reloadImpl->field_08 = 0;
+    notifyDetach_((u8*)reloadImpl->field_00);
+    if (reloadImpl->field_0C != 0) {
+        reloadImpl->field_0C = 0;
+        *(s16*)&reloadImpl->field_0A = -1;
     }
 }
 
 // EU-only helper: if the state index is valid, notify the parent's resource
 // (+0x70) with that index, then dispatch the +0x28 slot of the secondary
 // interface.
-extern "C" void reregisterAndResetReload(cf::CfResReloadImpl* self) {
-    s16 v = self->field_0A;
+extern "C" void reregisterAndResetReload(cf::CfResReloadImpl* reloadImpl) {
+    s16 v = reloadImpl->field_0A;
     if (v >= 0) {
-        CfRes_tryReregisterSlot(v, self->field_00->field_70);
+        CfRes_tryReregisterSlot(v, reloadImpl->field_00->field_70);
     }
-    self->resetReloadState();
+    reloadImpl->resetReloadState();
 }
 
 // Early-return unless the parent's +0x6C flag bit 1 (0x2) is set, then
 // tail-call through the +0x10 secondary vtable slot +0x28.
-void resetReloadIfFlagged(cf::CfResReloadImpl* self) {
-    if (!(self->field_00->field_6C & 0x2)) {
+void resetReloadIfFlagged(cf::CfResReloadImpl* reloadImpl) {
+    if (!(reloadImpl->field_00->field_6C & 0x2)) {
         return;
     }
-    self->resetReloadState();
+    reloadImpl->resetReloadState();
 }
 
 // PMTF dispatch: u16 field_08 selects one of the 4 member pointers in
 // lbl_eu_80530FC0; MWCC lowers the call to mulli/lis/addi + `bl __ptmf_scall`.
-extern "C" void dispatchReloadState(cf::CfResReloadImpl* self) {
-    u16 idx = self->field_08;
+extern "C" void dispatchReloadState(cf::CfResReloadImpl* reloadImpl) {
+    u16 idx = reloadImpl->field_08;
     if (idx < 4) {
-        (self->*lbl_eu_80530FC0[idx])();
+        (reloadImpl->*lbl_eu_80530FC0[idx])();
     }
 }
 
 // FULL_MATCH: vtable slot 23 - returns constant resource sub-type
 int getSubTypeId() { return 1; }
 
-extern "C" void setWorkValue(cf::CfResReloadImpl* thisPtr, int index, unsigned int value) {
+extern "C" void setWorkValue(cf::CfResReloadImpl* reloadImpl, int index, unsigned int value) {
     if (index < 2) {
-        thisPtr->field_14[index] = value;
+        reloadImpl->field_14[index] = value;
     }
 }
 

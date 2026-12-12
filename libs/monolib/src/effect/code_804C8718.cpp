@@ -319,11 +319,11 @@ u32 lytBindCanResolveTarget(void* link);
 void DbgPushPerspective(void* mtx);
 void DbgPushOrtho(void* mtx);
 void EffRender_SetupGX(void);
-void EffRender_PassBase(EffectRoot* self);
-void EffRender_PassFlag5(EffectRoot* self);
-void EffSys_InitRoot(EffectRoot* self);
-void EffRender_PassFirst(EffectRoot* self);
-void EffRender_PassSecond(EffectRoot* self);
+void EffRender_PassBase(EffectRoot* root);
+void EffRender_PassFlag5(EffectRoot* root);
+void EffSys_InitRoot(EffectRoot* root);
+void EffRender_PassFirst(EffectRoot* root);
+void EffRender_PassSecond(EffectRoot* root);
 // (memberized: EffRender_PassNoHide -> EffectRoot::EffRender_PassNoHide; declaration moved into class EffectRoot)
 // (memberized: EffRender_PassHideSet -> EffectRoot::EffRender_PassHideSet; declaration moved into class EffectRoot)
 // (memberized: EffFxReleaseNodeChain -> EffectNode::EffFxReleaseNodeChain; declaration moved into class EffectNode)
@@ -419,44 +419,44 @@ static __declspec(align(8)) const char sEffectHeapName[0x20] = "CEffectHeap";
 
 // EffSys_AdvanceChain: advance the per-effect node chain head (0x24) using the
 // accumulated frame fraction at 0x14.
-void EffSys_AdvanceChain(CEffectObj* self) {
-    func_804D401C(&self->mNodeHead, self->mFrameDelta);
+void EffSys_AdvanceChain(CEffectObj* obj) {
+    func_804D401C(&obj->mNodeHead, obj->mFrameDelta);
 }
 
 // EffSys_InitRoot: effect-manager constructor. Zero the tail state block
 // (0xdc..0x11c), set the per-effect defaults (float at 0x18 from sdata2,
 // sentinel -1 pairs at 0x1e/0x20, count 4 at 0x48), then chain-init the node
 // head at 0x24 via tail call.
-void EffSys_InitRoot(EffectRoot* self) {
+void EffSys_InitRoot(EffectRoot* root) {
     f32 f = 0.0f;
     u32 zero = 0;
     s16 neg = -1;
     u32 four = 4;
-    self->field_0xdc[0] = zero;
-    self->field_0xdc[1] = zero;
-    self->field_0xdc[2] = zero;
-    self->field_0xdc[3] = zero;
-    self->field_0xdc[4] = zero;
-    self->field_0xdc[5] = zero;
-    self->field_0xdc[6] = zero;
-    self->field_0xdc[7] = zero;
-    self->field_0xdc[8] = zero;
-    self->field_0xdc[9] = zero;
-    self->field_0xdc[10] = zero;
-    self->field_0xdc[11] = zero;
-    self->field_0xdc[12] = zero;
-    self->field_0xdc[13] = zero;
-    self->field_0xdc[14] = zero;
-    self->field_0xdc[15] = zero;
-    self->flags1 = zero;
-    self->field_0x10 = zero;
-    self->field_0x12 = zero;
-    self->field_0x18 = f;
-    self->field_0x1e = neg;
-    self->field_0x20 = neg;
-    self->field_0x23 = zero;
-    self->field_0x48 = four;
-    ((EffectInit*)self->renderArg)->EffFxInitNodeHead();
+    root->field_0xdc[0] = zero;
+    root->field_0xdc[1] = zero;
+    root->field_0xdc[2] = zero;
+    root->field_0xdc[3] = zero;
+    root->field_0xdc[4] = zero;
+    root->field_0xdc[5] = zero;
+    root->field_0xdc[6] = zero;
+    root->field_0xdc[7] = zero;
+    root->field_0xdc[8] = zero;
+    root->field_0xdc[9] = zero;
+    root->field_0xdc[10] = zero;
+    root->field_0xdc[11] = zero;
+    root->field_0xdc[12] = zero;
+    root->field_0xdc[13] = zero;
+    root->field_0xdc[14] = zero;
+    root->field_0xdc[15] = zero;
+    root->flags1 = zero;
+    root->field_0x10 = zero;
+    root->field_0x12 = zero;
+    root->field_0x18 = f;
+    root->field_0x1e = neg;
+    root->field_0x20 = neg;
+    root->field_0x23 = zero;
+    root->field_0x48 = four;
+    ((EffectInit*)root->renderArg)->EffFxInitNodeHead();
 }
 
 // EffRoot_InitDefaults: effect-manager constructor tail. Releases the per-effect node
@@ -594,7 +594,7 @@ void* EffSys_GetConstBase(void){ return (void*)0x2FDA00; }
 // arena base (each setup helper returns its input pointer for chaining), arms
 // the GQR fast-cast registers, builds the sin/cos table, seeds the CE random
 // generator, marks the 0x8800 flags, then creates the effect memory region.
-extern "C" void EffSys_Startup(EffectRoot* self, u32 memAlloc, u32 size2) {
+extern "C" void EffSys_Startup(EffectRoot* root, u32 memAlloc, u32 size2) {
     u32 p = memAlloc;
     p = SchedRes_AllocEntries(p, 0x80);
     p = SchedItem_AllocPool(p, 0x200);
@@ -603,32 +603,32 @@ extern "C" void EffSys_Startup(EffectRoot* self, u32 memAlloc, u32 size2) {
     OSInitFastCast();
     CEBuildSinCos();
     CERand::init();
-    self->mFlags.mEnabled = 1;
-    self->mFlags.mBit11 = 1;
-    self->allocHandle =
+    root->mFlags.mEnabled = 1;
+    root->mFlags.mBit11 = 1;
+    root->allocHandle =
         mtl::MemManager::create(mtl::MemManager::getHandleMEM1(), 0x60000,
                                 sEffectHeapName);
 }
 
 // EffSys_InitScene: when the 0x8000 flag is set, fold clz(arg) into flag bit 10,
 // set bit 13, then (re)initialize the schedule lists and scene snapshot.
-extern "C" void EffSys_InitScene(EffectRoot* self, void* scene, u32 arg) {
-    if (self->mFlags.mEnabled) {
-        self->mFlags.mDirty = 1;
-        self->mFlags.mNoScene = (arg == 0);
+extern "C" void EffSys_InitScene(EffectRoot* root, CScnRootEnv* scene, u32 arg) {
+    if (root->mFlags.mEnabled) {
+        root->mFlags.mDirty = 1;
+        root->mFlags.mNoScene = (arg == 0);
         SchedFx_CountTotal();
         SchedRes_AllocElemTables();
         __ct__804E4B64(0);
         SchedRes_ReleaseEntries(0);
-        Trail_SnapFog((CScnRootEnv*)scene);
+        Trail_SnapFog(scene);
         EffCtl_EmptyStub84(scene);
     }
 }
 
 // When bit 12 or bit 11 of the u16 flag is set, run the shared randomizer
 // execute (CERand::execute) and the anim driver with the incoming float.
-extern "C" void EffSys_DriveRandom(u16* self, f32 f1) {
-    u16 flag = *self;
+extern "C" void EffSys_DriveRandom(u16* flags, f32 f1) {
+    u16 flag = *flags;
     if (((flag >> 13) & 1) != 0 || ((flag >> 12) & 1) != 0) {
         CERand::execute(f1);
         SchedList_StepBoth(f1);
@@ -640,7 +640,7 @@ extern "C" void EffSys_DriveRandom(u16* self, f32 f1) {
 // the fog state (retail: two bare bl's in a 16-byte frame).
 void Trail_RestoreFog(void);
 void SchedList_AdvanceBoth(void);
-void EffSys_StepSchedules(void* self) {
+void EffSys_StepSchedules(void*) {
     SchedList_AdvanceBoth();
     Trail_RestoreFog();
 }
@@ -673,11 +673,11 @@ extern "C" void func_804CBB84(EffectRoot* self, void* scene) {
 // EffRender_PassFirst: first render pass. When the 0x4000 flag is set and the
 // registered-effect list exists, refresh the projection from the 0x08 matrix,
 // then run EffRender_PassBase over every registered effect.
-void EffRender_PassFirst(EffectRoot* self) {
-    if (!self->mFlags.mReady) return;
+void EffRender_PassFirst(EffectRoot* root) {
+    if (!root->mFlags.mReady) return;
     if (lbl_eu_80665A30 == 0) return;
     EffRender_SetupGX();
-    DbgPushPerspective(&self->field_0x08);
+    DbgPushPerspective(&root->field_0x08);
     EffectListNode* c;
     EffectListNode* n;
     for (n = lbl_eu_80665A30; n != 0; n = n->next) {
@@ -691,24 +691,24 @@ void EffRender_PassFirst(EffectRoot* self) {
 // resolve and flags1 has bits 5, 10 and 11 all clear. Kept outlined
 // (): retail calls it via bl (different original TU), but
 // -ipa file would inline this same-cpp body into EffRender_PassFirst.
-void EffRender_PassBase(EffectRoot* self) {
-    if (lytBindCanResolveTarget(self->link0) == 0) return;
-    if (lytBindCanResolveTarget(self->link1) == 0) return;
-    u16 flags = self->flags1;
-    if (self->mObjFlags.mBit10) return;
-    if (self->mObjFlags.mTypeSet) return;
-    if (self->mObjFlags.mEmitType) return;
-    EffFxRenderDispatch(reinterpret_cast<EffectInit*>(self->renderArg), self->field_0x08->field_0x0c);
+void EffRender_PassBase(EffectRoot* root) {
+    if (lytBindCanResolveTarget(root->link0) == 0) return;
+    if (lytBindCanResolveTarget(root->link1) == 0) return;
+    u16 flags = root->flags1;
+    if (root->mObjFlags.mBit10) return;
+    if (root->mObjFlags.mTypeSet) return;
+    if (root->mObjFlags.mEmitType) return;
+    EffFxRenderDispatch(reinterpret_cast<EffectInit*>(root->renderArg), root->field_0x08->field_0x0c);
 }
 
 // EffRender_PassFilteredA: render pass over the registered effect list. Mirrors
 // EffRender_PassSecond but skips outer nodes whose 0x10 child flag is clear and runs
 // the bit-7-hide render path (EffRender_PassNoHide) per inner node.
-extern "C" void EffRender_PassFilteredA(EffectRoot* self) {
-    if (!self->mFlags.mReady) return;
+extern "C" void EffRender_PassFilteredA(EffectRoot* root) {
+    if (!root->mFlags.mReady) return;
     if (lbl_eu_80665A30 == 0) return;
     EffRender_SetupGX();
-    DbgPushOrtho(&self->field_0x48);
+    DbgPushOrtho(&root->field_0x48);
     EffectListNode* c;
     EffectListNode* n;
     for (n = lbl_eu_80665A30; n != 0; n = n->next) {
@@ -717,17 +717,17 @@ extern "C" void EffRender_PassFilteredA(EffectRoot* self) {
             (c->obj)->EffRender_PassNoHide();
         }
     }
-    DbgPushPerspective(&self->field_0x08);
+    DbgPushPerspective(&root->field_0x08);
 }
 
 // EffRender_PassSecond: second render pass (EffRender_PassFlag5 over the registered list),
 // with the projection refreshes in the opposite order (perspective at 0x48
 // first, orthographic at 0x08 last).
-void EffRender_PassSecond(EffectRoot* self) {
-    if (!self->mFlags.mReady) return;
+void EffRender_PassSecond(EffectRoot* root) {
+    if (!root->mFlags.mReady) return;
     if (lbl_eu_80665A30 == 0) return;
     EffRender_SetupGX();
-    DbgPushOrtho(&self->field_0x48);
+    DbgPushOrtho(&root->field_0x48);
     EffectListNode* c;
     EffectListNode* n;
     for (n = lbl_eu_80665A30; n != 0; n = n->next) {
@@ -735,28 +735,28 @@ void EffRender_PassSecond(EffectRoot* self) {
             EffRender_PassFlag5(c->obj);
         }
     }
-    DbgPushPerspective(&self->field_0x08);
+    DbgPushPerspective(&root->field_0x08);
 }
 
 // EffRender_PassFlag5: bind-linked render pass. Runs when both links resolve and
 // flags1 has bit 5 set and bit 10 clear. Kept outlined ()
 // like EffRender_PassBase - retail calls it via bl.
-void EffRender_PassFlag5(EffectRoot* self) {
-    if (lytBindCanResolveTarget(self->link0) == 0) return;
-    if (lytBindCanResolveTarget(self->link1) == 0) return;
-    u16 flags = self->flags1;
-    if (self->mObjFlags.mBit10) return;
-    if (!self->mObjFlags.mTypeSet) return;
-    EffFxRenderDispatch(reinterpret_cast<EffectInit*>(self->renderArg), self->field_0x08->field_0x0c);
+void EffRender_PassFlag5(EffectRoot* root) {
+    if (lytBindCanResolveTarget(root->link0) == 0) return;
+    if (lytBindCanResolveTarget(root->link1) == 0) return;
+    u16 flags = root->flags1;
+    if (root->mObjFlags.mBit10) return;
+    if (!root->mObjFlags.mTypeSet) return;
+    EffFxRenderDispatch(reinterpret_cast<EffectInit*>(root->renderArg), root->field_0x08->field_0x0c);
 }
 
 // EffRender_PassFilteredB: render pass twin of EffRender_PassFilteredA, running the other hide
 // path (EffRender_PassHideSet) per inner node over the same filtered list.
-extern "C" void EffRender_PassFilteredB(EffectRoot* self) {
-    if (!self->mFlags.mReady) return;
+extern "C" void EffRender_PassFilteredB(EffectRoot* root) {
+    if (!root->mFlags.mReady) return;
     if (lbl_eu_80665A30 == 0) return;
     EffRender_SetupGX();
-    DbgPushOrtho(&self->field_0x48);
+    DbgPushOrtho(&root->field_0x48);
     EffectListNode* c;
     EffectListNode* n;
     for (n = lbl_eu_80665A30; n != 0; n = n->next) {
@@ -765,7 +765,7 @@ extern "C" void EffRender_PassFilteredB(EffectRoot* self) {
             (c->obj)->EffRender_PassHideSet();
         }
     }
-    DbgPushPerspective(&self->field_0x08);
+    DbgPushPerspective(&root->field_0x08);
 }
 
 void EffCtl_EmptyStub88();
@@ -805,23 +805,23 @@ void EffRender_SetupGX() {
 
 // EffSys_ResetAlpha: reset the global alpha-compare state (GREATER/AND) and clear
 // the 0x4000 flag on the effect singleton.
-extern "C" void EffSys_ResetAlpha(EffectRoot* self) {
+extern "C" void EffSys_ResetAlpha(EffectRoot* root) {
     SchedRes_ClearLiveCount();
-    self->mFlags.mReady = 0;
+    root->mFlags.mReady = 0;
     GXSetAlphaCompare(GX_GREATER, 0, GX_AOP_AND, GX_GREATER, 0);
 }
 
 // EffSys_Teardown: tear down the schedule lists and mem region when the 0x2000
 // flag is set, then mark the alloc handle invalid.
-extern "C" void EffSys_Teardown(EffectRoot* self) {
-    if (self->mFlags.mDirty) {
+extern "C" void EffSys_Teardown(EffectRoot* root) {
+    if (root->mFlags.mDirty) {
         __dt__804DF744();
         SchedList_TeardownAll(0);
         SchedRes_ReleaseEntries(0);
         EffCtl_EmptyStub8C();
-        self->mFlags.mDirty = 0;
-        mtl::MemManager::erase(self->allocHandle);
-        self->allocHandle = 0xFFFFFFFF;
+        root->mFlags.mDirty = 0;
+        mtl::MemManager::erase(root->allocHandle);
+        root->allocHandle = 0xFFFFFFFF;
     }
 }
 
@@ -830,15 +830,15 @@ extern "C" void EffSys_Teardown(EffectRoot* self) {
 // result; otherwise 0. The retail halfword is read once (lhz) and the flag
 // extracted with rlwinm. r0,r0,17,31,31 ((flags0 >> 15) & 1).
 extern "C" u32 SchedRes_FindOrClaim(void* key);
-extern "C" u32 EffSched_LookupA(EffectRoot* self, void* key) {
-    if (self->mFlags.mEnabled) {
+extern "C" u32 EffSched_LookupA(EffectRoot* root, void* key) {
+    if (root->mFlags.mEnabled) {
         return SchedRes_FindOrClaim(key);
     }
     return 0;
 }
 
-extern "C" u32 EffSched_LookupB(EffectRoot* self, void* key) {
-    if (self->mFlags.mEnabled) {
+extern "C" u32 EffSched_LookupB(EffectRoot* root, void* key) {
+    if (root->mFlags.mEnabled) {
         return SchedRes_ReleaseEntries(key);
     }
     return 0;
@@ -1509,9 +1509,9 @@ extern "C" void EffFrame_Update(EffFrameObj* obj) {
         node = (EffectNode*)((EffectNode*)(obj->renderArg))->EffFxStepNextNode();
     }
 }
-extern "C" void EffObj_StepNode(EffObject* self) {
-    ((EffectNode*)self->renderArg)->EffFxProcessNodeChain();
-    self->field_0x0c += self->field_0x14;
+extern "C" void EffObj_StepNode(EffObject* obj) {
+    ((EffectNode*)obj->renderArg)->EffFxProcessNodeChain();
+    obj->field_0x0c += obj->field_0x14;
 }
 // EffObj_EmitUpdate: effect-object emission update. When the scene node index is
 // valid, refreshes the six bound sub-regions with (nodeTime - 1.0), then

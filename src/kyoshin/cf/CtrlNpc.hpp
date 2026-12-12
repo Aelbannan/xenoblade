@@ -54,7 +54,7 @@ struct CCtrlNpcChar {
     u32 field_6C4;                // 0x6C4 state word (0x21..0x2A = active states)
 };
 // View of CfObject at field_28 for field access (overlay, not inheritance)
-inline CCtrlNpcChar* NpcCharView(void* obj) { return reinterpret_cast<CCtrlNpcChar*>(obj); }
+inline CCtrlNpcChar* NpcCharView(CfObjectMove* obj) { return reinterpret_cast<CCtrlNpcChar*>(obj); }
 
 // NPC controller: drives a talkable NPC's action/talk state through the
 // embedded NPC move controller (CtrlMoveNpc at +0x30). Size 0x180.
@@ -203,21 +203,21 @@ extern "C" u32 getAnimModelId(void* arg);
 
 extern "C" void beginNpcMove(cf::CtrlMoveNpc* self, const ml::CVec3* vec, f32 scale, f32 paramB);
 extern "C" int NpcMove_DispatchState(cf::CtrlMoveNpc* self);
-extern "C" void CtrlNpcSetupMoveAction(cf::CtrlNpc* self, const ml::CVec3* vec,
+extern "C" void CtrlNpcSetupMoveAction(cf::CtrlNpc* npc, const ml::CVec3* vec,
                               f32 scale, f32 paramB);
 extern "C" int VecMath_CircleOverlapXZ(const ml::CVec3* sub, const ml::CVec3* v, f32 f1, f32 f2);
 // Store a movement-target position (raw word triple) and kick the character
 // (CtrlNpc.cpp; called from CfObjectMove_advanceNpcTarget).
-void CtrlNpcStoreTargetActivate(cf::CtrlNpc* self, const cf::CtrlNpcVec3W* vec);
+void CtrlNpcStoreTargetActivate(cf::CtrlNpc* npc, const cf::CtrlNpcVec3W* vec);
 // Same-TU forward decl: keeps the call reloc from CtrlNpcAdvanceBehavior flat.
-extern "C" int CtrlNpcApproachTarget(cf::CtrlNpc* self);
+extern "C" int CtrlNpcApproachTarget(cf::CtrlNpc* npc);
 // CfGameManager helpers: the retail symbols keep the Fv suffix but the real
 // call sites pass arguments / read the return (same scheme as CTaskREvent.hpp),
 // so C linkage emits the literal retail names at the call sites.
 extern "C" u32 clearControllerState__Q22cf13CfGameManagerFv();
 // Movement-timer helper defined in this TU (retail name unmangled); C linkage
 // keeps the call reloc from CtrlNpcRestartTimerGated matching retail.
-extern "C" void CtrlNpcRestartMoveTimer(cf::CtrlNpc* self);
+extern "C" void CtrlNpcRestartMoveTimer(cf::CtrlNpc* npc);
 
 // Retail float constants (sdata2) referenced by the CtrlNpc unit.
 extern const f32 lbl_eu_80666698;

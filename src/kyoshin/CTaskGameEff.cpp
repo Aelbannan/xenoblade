@@ -168,11 +168,9 @@ u32 getEffectTask() { return (u32)spGameEffTask; }
 void CTaskGameEff::Init() {
     spGameEffTask = this;
 
-    void* size = EffSys_GetConstBase();
     mMemAlloc = (u32)mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM1(),
-                                                     (u32)size, 0x20);
-    void* size2 = EffSys_GetConstBase();
-    EffSys_Startup(gEffectSystem, (void*)mMemAlloc, size2);
+                                                     (u32)EffSys_GetConstBase(), 0x20);
+    EffSys_Startup(gEffectSystem, (void*)mMemAlloc, EffSys_GetConstBase());
     EffSys_InitScene(gEffectSystem, mScene, 1);
 
     // Register render callbacks. Retail re-evaluates the null-guard at each
@@ -272,7 +270,7 @@ __declspec(noinline) void CTaskGameEff::cbRenderBefore() {
 // effect-singleton flag word at gEffectSystem, run the per-frame effect
 // update pass, then flush GX state again.
 #pragma optimize_for_size on
-__declspec(noinline) void runEffectPassA(CTaskGameEff* self, void* param) {
+__declspec(noinline) void runEffectPassA(CTaskGameEff* task, void* param) {
     CDeviceGX::getCacheInstance()->resetGXStateA();
     CViewRoot::updateViewRoot();
     // Bitfield assign folds to the retail lhz/rlwimi/sth insert of mActive
@@ -282,7 +280,7 @@ __declspec(noinline) void runEffectPassA(CTaskGameEff* self, void* param) {
         u16 activeBit : 1;
         u16 unkLo : 11;
     };
-    ((EffFlagBits*)&gEffectSystem[0])->activeBit = self->mActive;
+    ((EffFlagBits*)&gEffectSystem[0])->activeBit = task->mActive;
     func_804CBB84(&gEffectSystem[0], param);
     EffRender_PassFirst(&gEffectSystem[0]);
     EffRender_PassFilteredA(&gEffectSystem[0]);
@@ -335,9 +333,9 @@ void* bindIndexedEffect(int index, void* manager) {
         return nullptr;
     }
     void* eff = cf::CfGameManager::createNpcActor(index);
-    void* obj = __dynamic_cast(eff, 0, &__RTTI__Q22cf11CfObjectEff, &__RTTI__Q22cf8CfObject, 0);
+    cf::CfObjectEff* obj = (cf::CfObjectEff*)__dynamic_cast(eff, 0, &__RTTI__Q22cf11CfObjectEff, &__RTTI__Q22cf8CfObject, 0);
     if (obj != nullptr && manager != nullptr) {
-        bindPartnerO_((cf::CfObjectEff*)obj, (u8*)manager, (u8*)0);
+        bindPartnerO_(obj, (u8*)manager, (u8*)0);
         cf::CfObjectMove* move = static_cast<cf::CfObjectMove*>(manager);
         cf::CfObjectModelSub98* data = move->mSubObj98;
         if (data != nullptr) {
@@ -354,7 +352,7 @@ void* bindIndexedEffect(int index, void* manager) {
 // NOTE: runEffectPassB and registerEffScene share one `optimize_for_size on`
 // region - retail saves r30+r31 via stmw in both.
 #pragma optimize_for_size on
-void runEffectPassB(void* unused, void* param) {
+void runEffectPassB(void*, void* param) {
     CDeviceGX::getCacheInstance()->resetGXStateA();
     CViewRoot::updateViewRoot();
     func_804CBB84(gEffectSystem, param);
@@ -431,20 +429,20 @@ void CTaskGameEff::Draw() {}
 
 // IWorkEvent/IScnRender vtable this-adjusting thunks (retail fwdEffScnCb54..
 // 80045558): subi the subobject pointer, tail-branch to the real impl.
-void fwdEffScnCb54(void* self) {
-    ((CTaskGameEff*)((char*)self - 0x54))->cbRenderBefore();
+void fwdEffScnCb54(void* cb54) {
+    ((CTaskGameEff*)((char*)cb54 - 0x54))->cbRenderBefore();
 }
 
-void fwdEffDtor54(void* self, int flags) {
-    __dt__12CTaskGameEffFv((char*)self - 0x54, flags);
+void fwdEffDtor54(void* cb54, int flags) {
+    __dt__12CTaskGameEffFv((char*)cb54 - 0x54, flags);
 }
 
-void fwdEffFrameCb58(CTaskGameEff* self, void* param) {
-    runEffectPassA(reinterpret_cast<CTaskGameEff*>(reinterpret_cast<char*>(self) - 0x58), param);
+void fwdEffFrameCb58(CTaskGameEff* cb58, void* param) {
+    runEffectPassA(reinterpret_cast<CTaskGameEff*>(reinterpret_cast<char*>(cb58) - 0x58), param);
 }
 
-void fwdEffDtor58(void* self, int flags) {
-    __dt__12CTaskGameEffFv((char*)self - 0x58, flags);
+void fwdEffDtor58(void* cb58, int flags) {
+    __dt__12CTaskGameEffFv((char*)cb58 - 0x58, flags);
 }
 
 // --- hard-symbol stubs (scaffold_hard_symbols) ---

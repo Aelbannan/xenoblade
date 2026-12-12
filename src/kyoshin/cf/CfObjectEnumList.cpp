@@ -203,40 +203,40 @@ extern "C" void appendEnumEntries(cf::CfObjEnumList* self, cf::CfObjEnumList* sr
 // (param - 0x80000000 selects one of five presets) and hand off to the main
 // enumerator runEnumObjects as a tail call.  An unset param (0) just clears the
 // lists.  The default case passes the raw (param, param2) pair through.
-extern "C" void startEnumObjects(void* self_, u32 param, u32 param2) {
-    cf::CfObjEnumList* self = static_cast<cf::CfObjEnumList*>(self_);
-    self->mPtrCount = 0;
-    self->mObjInfoCount = 0;
+extern "C" void startEnumObjects(void* list_, u32 param, u32 param2) {
+    cf::CfObjEnumList* list = static_cast<cf::CfObjEnumList*>(list_);
+    list->mPtrCount = 0;
+    list->mObjInfoCount = 0;
     if (param == 0) {
         return;
     }
     switch (param) {
     case 0x80000000:
-        self->field_3034 = 0x100;
-        self->field_3038 = 0x2802;
+        list->field_3034 = 0x100;
+        list->field_3038 = 0x2802;
         break;
     case 0x80000001:
-        self->field_3034 = 0x200;
-        self->field_3038 = 0x2802;
+        list->field_3034 = 0x200;
+        list->field_3038 = 0x2802;
         break;
     case 0x80000002:
-        self->field_3034 = 0x100;
-        self->field_3038 = 0x2802;
+        list->field_3034 = 0x100;
+        list->field_3038 = 0x2802;
         break;
     case 0x80000003:
-        self->field_3034 = 0x100;
-        self->field_3038 = 0x802;
+        list->field_3034 = 0x100;
+        list->field_3038 = 0x802;
         break;
     case 0x80000004:
-        self->field_3034 = 0x1b00;
-        self->field_3038 = 0x8802;
+        list->field_3034 = 0x1b00;
+        list->field_3038 = 0x8802;
         break;
     default:
-        self->field_3034 = param;
-        self->field_3038 = param2;
+        list->field_3034 = param;
+        list->field_3038 = param2;
         break;
     }
-    self->runEnumObjects(self->field_3034, self->field_3038);
+    list->runEnumObjects(list->field_3034, list->field_3038);
 }
 
 #define ENUM_DUMMY_VIRTUAL(n_) virtual void v##n_() = 0
@@ -1052,8 +1052,8 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
 // local sObjInfo is only partially initialized (field_18/objectId/object);
 // the remaining fields are copied as-is from the local's stack slot, matching
 // the retail garbage-field copy.
-extern "C" void appendObjectById(cf::CfObjEnumList* self, int param) {
-    CfEnumObject* obj = findObjectById__Fi(param);
+extern "C" void appendObjectById(cf::CfObjEnumList* list, int objectId) {
+    CfEnumObject* obj = findObjectById__Fi(objectId);
     if (obj == 0) {
         return;
     }
@@ -1061,16 +1061,16 @@ extern "C" void appendObjectById(cf::CfObjEnumList* self, int param) {
     info.object = obj;
     info.field_18 = false;
     info.objectId = obj->objectId;
-    self->mObjInfo[self->mObjInfoCount++] = info;
-    self->mPtrArray[self->mPtrCount++] =
-        &self->mObjInfo[self->mObjInfoCount - 1];
+    list->mObjInfo[list->mObjInfoCount++] = info;
+    list->mPtrArray[list->mPtrCount++] =
+        &list->mObjInfo[list->mObjInfoCount - 1];
 }
 
 // findFirstCleanObjectId: find the first entry (cycling from index 0 through
 // count-1) whose field_18 has none of the 0x70 flag bits set; return its
 // objectId, or 0 if every entry is flagged.
-extern "C" void* findFirstCleanObjectId(cf::CfObjEnumList* self) {
-    volatile u32* countPtr = &self->mPtrCount;
+extern "C" u32 findFirstCleanObjectId(cf::CfObjEnumList* list) {
+    volatile u32* countPtr = &list->mPtrCount;
     u32 count = *countPtr;
     if (count == 0) {
         return 0;
@@ -1078,17 +1078,17 @@ extern "C" void* findFirstCleanObjectId(cf::CfObjEnumList* self) {
     int last = count - 1;
     int i = (last + 1) % count;
     while (last != i) {
-        cf::CfObjEnumList::sObjInfo* obj = self->mPtrArray[i];
+        cf::CfObjEnumList::sObjInfo* obj = list->mPtrArray[i];
         if ((obj->field_18 & 0x70) == 0) {
-            return (void*)obj->objectId;
+            return obj->objectId;
         }
         i = (i + 1) % *countPtr;
     }
-    cf::CfObjEnumList::sObjInfo* obj = self->mPtrArray[last];
+    cf::CfObjEnumList::sObjInfo* obj = list->mPtrArray[last];
     if ((obj->field_18 & 0x70) != 0) {
         return 0;
     }
-    return (void*)obj->objectId;
+    return obj->objectId;
 }
 
 // findSortPivot: quicksort pivot pick.  Scan (lo, hi] for the first index
@@ -2766,43 +2766,43 @@ extern "C" void __ct__800FD250(cf::CfObjEnumList* self) {
 // findNextCleanObjectId: search forward from (index + 1) mod count for the first
 // entry whose field_18 has none of the 0x70 flag bits set; return its
 // objectId, or 0 if the whole cycle is flagged.
-extern "C" void* findNextCleanObjectId(cf::CfObjEnumList* self, int index) {
-    volatile u32* countPtr = &self->mPtrCount;
+extern "C" u32 findNextCleanObjectId(cf::CfObjEnumList* list, int index) {
+    volatile u32* countPtr = &list->mPtrCount;
     int i = (index + 1) % *countPtr;
     while (index != i) {
-        cf::CfObjEnumList::sObjInfo* obj = self->mPtrArray[i];
+        cf::CfObjEnumList::sObjInfo* obj = list->mPtrArray[i];
         if ((obj->field_18 & 0x70) == 0) {
-            return (void*)obj->objectId;
+            return obj->objectId;
         }
         i = (i + 1) % *countPtr;
     }
-    cf::CfObjEnumList::sObjInfo* obj = self->mPtrArray[index];
+    cf::CfObjEnumList::sObjInfo* obj = list->mPtrArray[index];
     if ((obj->field_18 & 0x70) != 0) {
         return 0;
     }
-    return (void*)obj->objectId;
+    return obj->objectId;
 }
 
 // findPrevCleanObjectId: search backward from (index + count - 1) mod count for the
 // first entry whose field_18 has none of the 0x70 flag bits set; return its
 // objectId, or 0 if the whole cycle is flagged.
-extern "C" void* findPrevCleanObjectId(cf::CfObjEnumList* self, int index) {
-    volatile u32* countPtr = &self->mPtrCount;
+extern "C" u32 findPrevCleanObjectId(cf::CfObjEnumList* list, int index) {
+    volatile u32* countPtr = &list->mPtrCount;
     u32 count = *countPtr;
     int i = (index + count - 1) % count;
     while (index != i) {
-        cf::CfObjEnumList::sObjInfo* obj = self->mPtrArray[i];
+        cf::CfObjEnumList::sObjInfo* obj = list->mPtrArray[i];
         if ((obj->field_18 & 0x70) == 0) {
-            return (void*)obj->objectId;
+            return obj->objectId;
         }
         count = *countPtr;
         i = (i + count - 1) % count;
     }
-    cf::CfObjEnumList::sObjInfo* obj = self->mPtrArray[index];
+    cf::CfObjEnumList::sObjInfo* obj = list->mPtrArray[index];
     if ((obj->field_18 & 0x70) != 0) {
         return 0;
     }
-    return (void*)obj->objectId;
+    return obj->objectId;
 }
 
 // us-800fdee4 | probePartnerSegment: list-rebuild partner check.  The `list` param

@@ -473,7 +473,12 @@ inline f32 cf::CtrlMoveEne::getMoveRate() {
 // defined in CtrlMoveBase.cpp; CtrlMoveEne_TickMoveControl / CtrlMoveEne_CheckKeepMoving in this TU. The
 // extern "C" keeps the call-site relocs at the unmangled retail names.
 extern "C" long __ptmf_test(void* ptmf);
-extern "C" void CtrlMoveEne_TickMoveControl(cf::CtrlMoveEne* self);
+extern "C" void CtrlMoveEne_TickMoveControl(cf::CtrlMoveEne* ctrl);
+extern "C" void CtrlMoveEne_DispatchMoveHook(cf::CtrlMoveEne* ctrl);
+extern "C" void CtrlMoveEne_UpdateBattleMove(cf::CtrlMoveEne* ctrl);
+extern "C" int CtrlMoveEne_TryLatchTargetActor(cf::CtrlMoveEne* ctrl, int arg);
+extern "C" void CtrlMoveEne_MarkActiveSteady(cf::CtrlMoveEne* ctrl);
+extern "C" int CtrlMoveEne_ConsumeTargetResolve(cf::CtrlMoveEne* ctrl);
 extern "C" int CtrlMoveEne_CheckKeepMoving(cf::CtrlMoveEne* self);
 // Defined in CtrlMoveBase.cpp (maskMoveChildFlags); called by
 // CtrlMoveEne_ResetMoveState on the move-data block / controller. The
@@ -587,6 +592,6 @@ extern "C" void unregisterBattleActor(void* self, void* obj);
 // CfObjectEne.cpp; CtrlMoveEne_ResetMoveState / CtrlMoveEne_CheckActorState in this TU.
 extern "C" void setSnapFlags(void* self, u32 a, u32 b, f32 value);
 extern "C" void* setAnimPosVec(void* out, const ml::CVec3* src);
-extern "C" void CtrlMoveEne_ResetMoveState(cf::CtrlMoveEne* self, cf::CFunc8008D444Obj* obj, int flag);
+extern "C" void CtrlMoveEne_ResetMoveState(cf::CtrlMoveEne* ctrl, cf::CFunc8008D444Obj* obj, int flag);
 void CtrlMoveEne_CheckActorState(cf::CtrlMoveEne* self, void* obj, int arg2, u32 arg3);
 extern "C" void CtrlMoveEne_TrackMoveTarget(cf::CtrlMoveEne* self, ml::CVec3* out, f32 f1);

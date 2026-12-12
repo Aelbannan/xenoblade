@@ -138,76 +138,76 @@ CtrlMovePC::CtrlMovePC(void* owner, void* obj) : CtrlMoveBase(owner) {
 
 // movePcReleaseTaskReset - release active task, reset base (0x60 bytes)
 // ============================================================================
-extern "C" void movePcReleaseTaskReset(CtrlMovePC* self) {
-    if (self->mTask != 0) {
-        void* gm = cf::CfGameManager::getGameSubManager();
+extern "C" void movePcReleaseTaskReset(CtrlMovePC* ctrl) {
+    if (ctrl->mTask != 0) {
+        UnkClass_80083298* gm = cf::CfGameManager::getGameSubManager();
         if (gm != 0) {
-            void* p = &((cf::CCtrlMoveMgr2F2C*)((char*)gm + 0x2f2c))->field_0x00;
+            cf::CCtrlMoveMgr2F2C* p = (cf::CCtrlMoveMgr2F2C*)((char*)gm + 0x2f2c);
             if (p != 0) {
-                releaseNode__17UnkClass_8047CD0CFv(p, self->mTask);
+                releaseNode__17UnkClass_8047CD0CFv(p, ctrl->mTask);
             }
         }
-        self->mTask = 0;
+        ctrl->mTask = 0;
     }
-    moveBaseUnlink(self);
+    moveBaseUnlink(ctrl);
 }
 
 // ============================================================================
 // movePcTickCounterWrap - tick counter; on wrap set data flag + transition (0x5C)
 // ============================================================================
-extern "C" int movePcTickCounterWrap(CtrlMovePC* self) {
-    s16 v = self->mArr124[1];          // 0x126
-    self->mArr124[1] = (s16)(v + 1);
+extern "C" int movePcTickCounterWrap(CtrlMovePC* ctrl) {
+    s16 v = ctrl->mArr124[1];          // 0x126
+    ctrl->mArr124[1] = (s16)(v + 1);
     if (v >= 8) {
-        self->mArr124[1] = 0;
-        u32* d = (u32*)self->mpDataPtr;
+        ctrl->mArr124[1] = 0;
+        u32* d = (u32*)ctrl->mpDataPtr;
         d[1] |= 1u;                    // *(data+4) |= 1
-        self->mStateFunc = lbl_eu_80532D28;
+        ctrl->mStateFunc = lbl_eu_80532D28;
     }
-    self->mpDataPtr->field_0x14 = 0.0f;
+    ctrl->mpDataPtr->field_0x14 = 0.0f;
     return 0;
 }
 
 // ============================================================================
 // movePcFlagTransitionReset - flag-driven state transition + counter reset (0xB0)
 // ============================================================================
-extern "C" int movePcFlagTransitionReset(CtrlMovePC* self) {
-    u32 f = self->mFlags4C;
+extern "C" int movePcFlagTransitionReset(CtrlMovePC* ctrl) {
+    u32 f = ctrl->mFlags4C;
     if ((f & 0x00200000u) == 0) {      // rlwinm. bit 10
-        self->mStateFunc = lbl_eu_80532D34;
+        ctrl->mStateFunc = lbl_eu_80532D34;
     } else {
-        if (self->mDistFC >= lbl_eu_80667C40 && self->mArr124[17] <= 0) {
-            self->mFlags4C = (f & 0xFFFFFEFFu) | 0x8u;
-            self->mStateFunc = lbl_eu_80532D40;
-            self->mArr124[7] = 0;      // 0x132
+        if (ctrl->mDistFC >= lbl_eu_80667C40 && ctrl->mArr124[17] <= 0) {
+            ctrl->mFlags4C = (f & 0xFFFFFEFFu) | 0x8u;
+            ctrl->mStateFunc = lbl_eu_80532D40;
+            ctrl->mArr124[7] = 0;      // 0x132
         }
     }
-    u32 g = self->mFlags4C;
-    self->mArr124[2] = 0;              // 0x128
+    u32 g = ctrl->mFlags4C;
+    ctrl->mArr124[2] = 0;              // 0x128
     g |= 0x01000000u;                  // oris 0x100
-    self->mArr124[1] = 0;              // 0x126
+    ctrl->mArr124[1] = 0;              // 0x126
     g &= 0xE1FFFFFFu;                  // rlwinm 0,7,2
-    self->mArr124[3] = 0;              // 0x12a
-    self->mFlags4C = g;
-    self->mpDataPtr->field_0x14 = lbl_eu_80667B60;
+    ctrl->mArr124[3] = 0;              // 0x12a
+    ctrl->mFlags4C = g;
+    ctrl->mpDataPtr->field_0x14 = lbl_eu_80667B60;
     return 0;
 }
 
 // ============================================================================
 // movePcFacingSinCosUpdate - facing sin/cos update or ptmf transition (0xC4)
 // ============================================================================
-extern "C" int movePcFacingSinCosUpdate(CtrlMovePC* self) {
-    if (self->mFlags4C & 0x00040000u) {        // rlwinm. bit 13
-        self->mVec90.y = lbl_eu_80667B60;      // 0x94 = 0.0
-        cf::CfObjectActor* w = (cf::CfObjectActor*)self->mObject;
+extern "C" int movePcFacingSinCosUpdate(CtrlMovePC* ctrl) {
+    if (ctrl->mFlags4C & 0x00040000u) {        // rlwinm. bit 13
+        ctrl->mVec90.y = lbl_eu_80667B60;      // 0x94 = 0.0
+        cf::CfObjectActor* w = (cf::CfObjectActor*)ctrl->mObject;
         f32 s = w->CfObject_getMoveHeadAngle();                 // vtable 0x5b4
-        self->mVec90.x = nw4r::math::SinFIdx(lbl_eu_80667B9C * s);
-        f32 c = ((cf::CfObjectActor*)self->mObject)->CfObject_getMoveHeadAngle();
-        self->mVec90.z = nw4r::math::CosFIdx(lbl_eu_80667B9C * c);
-        setMoveFacing((cf::CtrlMoveBase*)self, (const ml::CVec3*)&self->mVec90, lbl_eu_80667B68);
+        ctrl->mVec90.x = nw4r::math::SinFIdx(lbl_eu_80667B9C * s);
+        f32 c = ((cf::CfObjectActor*)ctrl->mObject)->CfObject_getMoveHeadAngle();
+        ctrl->mVec90.z = nw4r::math::CosFIdx(lbl_eu_80667B9C * c);
+        setMoveFacing((cf::CtrlMoveBase*)ctrl, (const ml::CVec3*)&ctrl->mVec90, lbl_eu_80667B68);
     } else {
-        self->mStateFunc = lbl_eu_80532C98;
-        self->mpDataPtr->field_0x14 = lbl_eu_80667B60;
+        ctrl->mStateFunc = lbl_eu_80532C98;
+        ctrl->mpDataPtr->field_0x14 = lbl_eu_80667B60;
     }
     return 0;
 }
@@ -215,24 +215,24 @@ extern "C" int movePcFacingSinCosUpdate(CtrlMovePC* self) {
 // ============================================================================
 // movePcCounterFacingUpdate
 // ============================================================================
-extern "C" int movePcCounterFacingUpdate(CtrlMovePC* self) {
-    s16 old = self->mArr124[15];               // 0x142
-    self->mArr124[15] = (s16)(old + 1);
+extern "C" int movePcCounterFacingUpdate(CtrlMovePC* ctrl) {
+    s16 old = ctrl->mArr124[15];               // 0x142
+    ctrl->mArr124[15] = (s16)(old + 1);
     if (old < 30) {
-        cf::CfObjectActor* w = (cf::CfObjectActor*)self->mObject;
-        void* sub = ((cf::CfObjWrap*)w)->mSub;
-        u16 flag = ((cf::CfMoveSub*)sub)->mField530;
+        cf::CfObjectActor* w = (cf::CfObjectActor*)ctrl->mObject;
+        cf::CfMoveSub* sub = ((cf::CfObjWrap*)w)->mSub;
+        u16 flag = sub->mField530;
         if ((flag & 1u) == 0) {                // clrlwi. bit 31
             f32 a = w->CfObject_getMoveHeadAngle();             // vtable 0x5b4
-            self->mVec90.x = nw4r::math::SinFIdx(lbl_eu_80667B9C * a);
-            f32 b = ((cf::CfObjectActor*)self->mObject)->CfObject_getMoveHeadAngle();
-            self->mVec90.z = nw4r::math::CosFIdx(lbl_eu_80667B9C * b);
-            setMoveFacing((cf::CtrlMoveBase*)self, (const ml::CVec3*)&self->mVec90, lbl_eu_80667B68);
+            ctrl->mVec90.x = nw4r::math::SinFIdx(lbl_eu_80667B9C * a);
+            f32 b = ((cf::CfObjectActor*)ctrl->mObject)->CfObject_getMoveHeadAngle();
+            ctrl->mVec90.z = nw4r::math::CosFIdx(lbl_eu_80667B9C * b);
+            setMoveFacing((cf::CtrlMoveBase*)ctrl, (const ml::CVec3*)&ctrl->mVec90, lbl_eu_80667B68);
             return 0;
         }
     }
-    self->mArr124[15] = 0;
-    self->mStateFunc = lbl_eu_80532D4C;
+    ctrl->mArr124[15] = 0;
+    ctrl->mStateFunc = lbl_eu_80532D4C;
     return 0;
 }
 
@@ -247,8 +247,8 @@ struct CfWrapMoveAnchor {
 // movePcTopTickDispatch - top-level tick: query object, gate on battle state, run the
 // state-machine dispatch loop (0xAC).
 // ============================================================================
-extern "C" void movePcTopTickDispatch(CtrlMovePC* self) {
-    cf::CfObject* emb = (cf::CfObject*)&((CfWrapMoveAnchor*)self->mObject)->moveObj;
+extern "C" void movePcTopTickDispatch(CtrlMovePC* ctrl) {
+    cf::CfObject* emb = (cf::CfObject*)&((CfWrapMoveAnchor*)ctrl->mObject)->moveObj;
     f32 v = emb->CfObject_getMoveSpeedRate();
     if (0.0f == v) {
         return;
@@ -262,13 +262,13 @@ extern "C" void movePcTopTickDispatch(CtrlMovePC* self) {
         return;
     }
 
-    if (movePcUpdateTop(self) == 0) {
+    if (movePcUpdateTop(ctrl) == 0) {
         return;
     }
-    if (!self->mStateFunc) {
+    if (!ctrl->mStateFunc) {
         return;
     }
-    while ((self->*self->mStateFunc)()) {
+    while ((ctrl->*ctrl->mStateFunc)()) {
     }
 }
 
@@ -296,57 +296,57 @@ static inline void releaseTask(CtrlMovePC* s) {
 // ============================================================================
 // movePcCondFullReset - conditional full reset + task release (0x198)
 // ============================================================================
-void movePcCondFullReset(void* selfv, int flag) {
-    CtrlMovePC* self = (CtrlMovePC*)selfv;
+void movePcCondFullReset(void* ctrlObj, int flag) {
+    CtrlMovePC* ctrl = (CtrlMovePC*)ctrlObj;
     if (flag != 0) {
-        maskMoveBaseFlags((void*)self);
-        self->mStateFunc = lbl_eu_80532B78;
-        moveBaseUnlink(self);
-        self->mFlags4C = 0x80000000u;
-        self->mFlags50 = 0;
-        void* task = self->mTask;
-        self->mPos   = ml::CVec3::zero;
-        self->mVec6C = ml::CVec3::zero;
-        self->mVecA8 = ml::CVec3::zero;
-        self->mVecD8 = ml::CVec3::zero;
-        self->mVecB4 = ml::CVec3::zero;
-        self->mVec90 = ml::CVec3::zero;
-        self->mFloat100 = 0.0f;
-        zeroArr(self);
+        maskMoveBaseFlags(ctrl);
+        ctrl->mStateFunc = lbl_eu_80532B78;
+        moveBaseUnlink(ctrl);
+        ctrl->mFlags4C = 0x80000000u;
+        ctrl->mFlags50 = 0;
+        void* task = ctrl->mTask;
+        ctrl->mPos   = ml::CVec3::zero;
+        ctrl->mVec6C = ml::CVec3::zero;
+        ctrl->mVecA8 = ml::CVec3::zero;
+        ctrl->mVecD8 = ml::CVec3::zero;
+        ctrl->mVecB4 = ml::CVec3::zero;
+        ctrl->mVec90 = ml::CVec3::zero;
+        ctrl->mFloat100 = 0.0f;
+        zeroArr(ctrl);
         if (task != 0) {
-            releaseTask(self);
+            releaseTask(ctrl);
         }
-        self->mFlags4C = 0x80000100u;
+        ctrl->mFlags4C = 0x80000100u;
     } else {
-        self->mFlags4C |= 0x100u;
+        ctrl->mFlags4C |= 0x100u;
     }
 }
 
 // ============================================================================
 // movePcResetAndSetPos - reset (gated on flag bit) then set position (0x1B0)
 // ============================================================================
-extern "C" void movePcResetAndSetPos(CtrlMovePC* self, const Vec* pos) {
-    if (self->mFlags4C & 0x00800000u) {        // rlwinm. bit 8
-        maskMoveBaseFlags((void*)self);
-        self->mStateFunc = lbl_eu_80532B84;
-        moveBaseUnlink(self);
-        self->mFlags4C = 0x80000000u;
-        self->mFlags50 = 0;
-        void* task = self->mTask;
-        self->mPos   = ml::CVec3::zero;
-        self->mVec6C = ml::CVec3::zero;
-        self->mVecA8 = ml::CVec3::zero;
-        self->mVecD8 = ml::CVec3::zero;
-        self->mVecB4 = ml::CVec3::zero;
-        self->mVec90 = ml::CVec3::zero;
-        self->mFloat100 = 0.0f;
-        zeroArr(self);
+extern "C" void movePcResetAndSetPos(CtrlMovePC* ctrl, const Vec* pos) {
+    if (ctrl->mFlags4C & 0x00800000u) {        // rlwinm. bit 8
+        maskMoveBaseFlags(ctrl);
+        ctrl->mStateFunc = lbl_eu_80532B84;
+        moveBaseUnlink(ctrl);
+        ctrl->mFlags4C = 0x80000000u;
+        ctrl->mFlags50 = 0;
+        void* task = ctrl->mTask;
+        ctrl->mPos   = ml::CVec3::zero;
+        ctrl->mVec6C = ml::CVec3::zero;
+        ctrl->mVecA8 = ml::CVec3::zero;
+        ctrl->mVecD8 = ml::CVec3::zero;
+        ctrl->mVecB4 = ml::CVec3::zero;
+        ctrl->mVec90 = ml::CVec3::zero;
+        ctrl->mFloat100 = 0.0f;
+        zeroArr(ctrl);
         if (task != 0) {
-            releaseTask(self);
+            releaseTask(ctrl);
         }
     }
-    self->mVec6C = *(const ml::CVec3*)pos;
-    self->mPos   = *(const ml::CVec3*)pos;
+    ctrl->mVec6C = *(const ml::CVec3*)pos;
+    ctrl->mPos   = *(const ml::CVec3*)pos;
 }
 
 // ============================================================================

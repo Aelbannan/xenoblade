@@ -255,33 +255,33 @@ struct __declspec(novtable) reslist_CScnItem : public reslist<CScnItem*> {
 };
 reslist_CScnItem::reslist_CScnItem() : reslist<CScnItem*>() {}
 
-u32 CScnItemPool_getListCapacity(u8* self) { return ((CScnItemPoolState*)self)->value18; }
-u16 CScnItemPool_getItemKind(u8* self) { return ((CScnItemPoolState*)self)->value08; }
+u32 CScnItemPool_getListCapacity(u8* owner) { return ((CScnItemPoolState*)owner)->value18; }
+u16 CScnItemPool_getItemKind(u8* owner) { return ((CScnItemPoolState*)owner)->value08; }
 // retail CALLS this from CScnItemPool_releaseItemByKind's kind-1 branch instead of
 // folding the field load into the caller (-inline noauto).
-extern "C" u32 CScnItemPool_resolveScene(u8* self) { return ((CScnItemPoolState*)self)->value8C; }
-u32 CScnItemPool_getItemPtr(u8* self) { return ((CScnItemPoolState*)self)->value00 + 8; }
+extern "C" u32 CScnItemPool_resolveScene(u8* owner) { return ((CScnItemPoolState*)owner)->value8C; }
+u32 CScnItemPool_getItemPtr(u8* owner) { return ((CScnItemPoolState*)owner)->value00 + 8; }
 // CScnItemPool_pushItemToList: push an item pointer onto the reslist ring. Finds the first
 // free slot (a node whose mNext is null), stores the item through the guarded
 // setItem pattern, and links the node onto the ring. The setItem try/catch
 // forces the retail frame marker (mr r31,r1 / stw r1) - same shape as
 // ScheduleList.cpp SchedList_AddItem.
 void CScnItemPool_pushItemToList(u32 a, u32* b) {
-    _reslist_base<CScnItem*>* self = (_reslist_base<CScnItem*>*)a;
+    _reslist_base<CScnItem*>* list = (_reslist_base<CScnItem*>*)a;
     int i;
     int byteOff;
     _reslist_node<CScnItem*>* temp;
     int capacity;
     _reslist_node<CScnItem*>* sentinel;
-    sentinel = self->mStartNodePtr;
-    capacity = self->mCapacity;
+    sentinel = list->mStartNodePtr;
+    capacity = list->mCapacity;
     for (i = 0, byteOff = 0; i < capacity; i++) {
-        if (*(void**)((u8*)self->mList + byteOff) == 0) {
+        if (*(_reslist_node<CScnItem*>**)((u8*)list->mList + byteOff) == 0) {
             break;
         }
         byteOff += 12;
     }
-    temp = &self->mList[i];
+    temp = &list->mList[i];
     {
         CScnItem** itemPtr = &temp->mItem;
         if (itemPtr != 0) {
@@ -298,8 +298,8 @@ void CScnItemPool_pushItemToList(u32 a, u32* b) {
     sentinel->mPrev = temp;
 }
 void CScnItemPool_getStartNode(int* dst, const void* src) { *(u32*)dst = *(const u32*)((const u8*)src + 4); }
-extern "C" void* CScnItemPool_lookupSubPool(u8* self, int kind) {
-    CScnItemPool* pool = (CScnItemPool*)self;
+extern "C" u8* CScnItemPool_lookupSubPool(u8* owner, int kind) {
+    CScnItemPool* pool = (CScnItemPool*)owner;
     switch (kind) {
     case 1:
         return pool->mList0C;
@@ -315,15 +315,15 @@ extern "C" void* CScnItemPool_lookupSubPool(u8* self, int kind) {
         return nullptr;
     }
 }
-void* CScnItemPool_getSubPoolForKind(u8* self, s32 kind) {
-    CScnItemPool* pool = (CScnItemPool*)self;
+u8* CScnItemPool_getSubPoolForKind(u8* owner, s32 kind) {
+    CScnItemPool* pool = (CScnItemPool*)owner;
     switch (kind) {
     case 1: return pool->mList0C;
     case 2: return pool->mList2C;
     case 3: return pool->mList4C;
     case 4: return pool->mList6C;
     case 5: return pool->mList8C;
-    default: return 0;
+    default: return nullptr;
     }
 }
 // Scene-side receiver for CScnItemPool_releaseItemByKind's kind-1 branch: opaque object whose
@@ -341,19 +341,19 @@ struct CScnPoolSceneIf {
 //  kind 4: item->vfunc08(-1); clear big-slot flag at (item-mSlotsD8)/0x3A8
 //          (signed division -- retail emits the add-back correction form).
 //  other:  double-checked-null item->vfunc08(1).
-void CScnItemPool_releaseItemByKind(CScnItemPool* self, CScnItem* item) {
+void CScnItemPool_releaseItemByKind(CScnItemPool* pool, CScnItem* item) {
     if (CScnItemPool_getItemKind((u8*)item) == 1) {
-        CScnPoolSceneIf* scene = (CScnPoolSceneIf*)CScnItemPool_resolveScene(*(u8**)((char*)self + 8));
+        CScnPoolSceneIf* scene = (CScnPoolSceneIf*)CScnItemPool_resolveScene(*(u8**)((char*)pool + 8));
         scene->apply(item);
         item->vfuncCC();
         simSetFlag2OnTree(item, 0);
-        CScnItemPool_pushItemToList((u32)self->mListAC, (u32*)&item);
+        CScnItemPool_pushItemToList((u32)pool->mListAC, (u32*)&item);
     } else if (CScnItemPool_getItemKind((u8*)item) == 2) {
         item->vfunc08(-1);
-        self->mFlagsCC[((u32)item - (u32)self->mSlotsD0) / 0x58] = 0;
+        pool->mFlagsCC[((u32)item - (u32)pool->mSlotsD0) / 0x58] = 0;
     } else if (CScnItemPool_getItemKind((u8*)item) == 4) {
         item->vfunc08(-1);
-        self->mFlagsD4[((u32)item - (u32)self->mSlotsD8) / 0x3A8] = 0;
+        pool->mFlagsD4[((u32)item - (u32)pool->mSlotsD8) / 0x3A8] = 0;
     } else {
         if (item != nullptr) {
             if (item != nullptr) {
@@ -372,7 +372,7 @@ void CScnItemPool_findNodeByKey(CScnItemPoolNode** out, CScnItemPoolNode** list,
     }
     *out = node;
 }
-void CScnItemPool_advanceIter(int* self) { *(u32*)self = *(u32*)(*(u32**)self); }
+void CScnItemPool_advanceIter(int* iter) { *(u32*)iter = *(u32*)(*(u32**)iter); }
 u32 CScnItemPool_nodesNotEqual(u32* a, u32* b) { return *a != *b; }
 void CScnItemPool_getHeadNode(u32* dst, const void* src) { *(u32*)dst = *(u32*)(*(u32**)((const u8*)src + 4)); }
 u32 CScnItemPool_nodesEqual(u32* a, u32* b) { return *a == *b; }
@@ -390,13 +390,13 @@ void CScnItemPool_unlinkNode(CScnItemPoolLink** out, u32 unused, CScnItemPoolLin
     *out = b;
 }
 // CScnItemPool_unlinkAndReleaseItem: unlinks the node holding `item` from the sub-pool selected by
-// the item's id (offset 8), then hands (self, item) to CScnItemPool_releaseItemByKind.
+// the item's id (offset 8), then hands (pool, item) to CScnItemPool_releaseItemByKind.
 // Returns 1 when the item was found and unlinked, 0 otherwise.
 // retail CALLS this from CScnItemPool_releaseItemByKey instead of inlining the
 // whole sub-pool walk (C690/C698/CA34/C750 cascade) into the caller.
-extern "C" int CScnItemPool_unlinkAndReleaseItem(CScnItemPool* self, CScnItem* item) {
+extern "C" int CScnItemPool_unlinkAndReleaseItem(CScnItemPool* pool, CScnItem* item) {
     u16 kind = CScnItemPool_getItemKind((u8*)item);
-    _reslist_base<CScnItem*>* list = (_reslist_base<CScnItem*>*)CScnItemPool_lookupSubPool((u8*)self, kind);
+    _reslist_base<CScnItem*>* list = (_reslist_base<CScnItem*>*)CScnItemPool_lookupSubPool((u8*)pool, kind);
     _reslist_node<CScnItem*>* found;     // sp+0x20
     _reslist_node<CScnItem*>* node;      // sp+0x1c
     _reslist_node<CScnItem*>* sentinel;  // sp+0x18
@@ -413,14 +413,14 @@ extern "C" int CScnItemPool_unlinkAndReleaseItem(CScnItemPool* self, CScnItem* i
     }
     CScnItemPool_unlinkNode((CScnItemPoolLink**)&out, (u32)list,
                   (CScnItemPoolLink**)CScnItemPool_copyNodePtr((int*)&tmp, (int*)&found));
-    CScnItemPool_releaseItemByKind(self, item);
+    CScnItemPool_releaseItemByKind(pool, item);
     return 1;
 }
 // CScnItemPool_drainSubPool: drains the sub-pool selected by `kind` (0 = none), unlinking
 // the head node and handing each item to CScnItemPool_releaseItemByKind.
-void CScnItemPool_drainSubPool(u8* self, int kind) {
+void CScnItemPool_drainSubPool(u8* owner, int kind) {
     if (kind != 0) {
-        _reslist_base<CScnItem*>* list = (_reslist_base<CScnItem*>*)CScnItemPool_lookupSubPool(self, kind);
+        _reslist_base<CScnItem*>* list = (_reslist_base<CScnItem*>*)CScnItemPool_lookupSubPool(owner, kind);
         _reslist_node<CScnItem*>* itemNode;  // sp+0x18
         _reslist_node<CScnItem*>* out;       // sp+0x14
         _reslist_node<CScnItem*>* unlink;    // sp+0x10
@@ -433,23 +433,23 @@ void CScnItemPool_drainSubPool(u8* self, int kind) {
             CScnItem* item = *(CScnItem**)CScnItemPool_getItemPtr((u8*)&itemNode);
             CScnItemPool_getHeadNode((u32*)&unlink, list);
             CScnItemPool_unlinkNode((CScnItemPoolLink**)&out, (u32)list, (CScnItemPoolLink**)&unlink);
-            CScnItemPool_releaseItemByKind((CScnItemPool*)self, item);
+            CScnItemPool_releaseItemByKind((CScnItemPool*)owner, item);
         }
     }
 }
-// CScnItemPool_releaseItemByKey: walks the reslist at self+0xC calling vfuncA8 on each item;
-// when the returned key matches `key`, hands (self, item) to CScnItemPool_unlinkAndReleaseItem
+// CScnItemPool_releaseItemByKey: walks the reslist at pool+0xC calling vfuncA8 on each item;
+// when the returned key matches `key`, hands (pool, item) to CScnItemPool_unlinkAndReleaseItem
 // and stops; otherwise advances to the next node.
-void CScnItemPool_releaseItemByKey(CScnItemPool* self, u32 key) {
+void CScnItemPool_releaseItemByKey(CScnItemPool* pool, u32 key) {
     _reslist_node<CScnItem*>* node;
     _reslist_node<CScnItem*>* sentinel;
-    CScnItemPool_getHeadNode((u32*)&node, &self->mList0C);
-    while ((CScnItemPool_getStartNode((int*)&sentinel, &self->mList0C),
+    CScnItemPool_getHeadNode((u32*)&node, &pool->mList0C);
+    while ((CScnItemPool_getStartNode((int*)&sentinel, &pool->mList0C),
             CScnItemPool_nodesNotEqual((u32*)&node, (u32*)&sentinel)) != 0) {
         CScnItem* item = *(CScnItem**)CScnItemPool_getItemPtr((u8*)&node);
         u32 itemId = item->vfuncA8();
         if (itemId == key) {
-            CScnItemPool_unlinkAndReleaseItem(self, *(CScnItem**)CScnItemPool_getItemPtr((u8*)&node));
+            CScnItemPool_unlinkAndReleaseItem(pool, *(CScnItem**)CScnItemPool_getItemPtr((u8*)&node));
             break;
         }
         CScnItemPool_advanceIter((int*)&node);
@@ -457,11 +457,11 @@ void CScnItemPool_releaseItemByKey(CScnItemPool* self, u32 key) {
 }
 // CScnItemPool_forEachSetLeafAnimTag: iterates the reslist at 0xC and calls simSetLeafAnimTag on each
 // item, forwarding `arg`.
-extern "C" void CScnItemPool_forEachSetLeafAnimTag(CScnItemPool* self, u32 arg) {
+extern "C" void CScnItemPool_forEachSetLeafAnimTag(CScnItemPool* pool, u32 arg) {
     CScnItemPoolNode* iter;
     CScnItemPoolNode* sentinel;
-    CScnItemPool_getHeadNode((u32*)&iter, &self->mList0C);
-    while ((CScnItemPool_getStartNode((int*)&sentinel, &self->mList0C),
+    CScnItemPool_getHeadNode((u32*)&iter, &pool->mList0C);
+    while ((CScnItemPool_getStartNode((int*)&sentinel, &pool->mList0C),
             CScnItemPool_nodesNotEqual((u32*)&iter, (u32*)&sentinel)) != 0) {
         CScnItem* item = *(CScnItem**)CScnItemPool_getItemPtr((u8*)&iter);
         simSetLeafAnimTag(item, arg);
@@ -470,11 +470,11 @@ extern "C" void CScnItemPool_forEachSetLeafAnimTag(CScnItemPool* self, u32 arg) 
 }
 // CScnItemPool_forEachClearNodeRefs: iterates the reslist at 0xC and calls simClearNodeRefs on each
 // item, forwarding `arg`.
-extern "C" void CScnItemPool_forEachClearNodeRefs(CScnItemPool* self, u32 arg) {
+extern "C" void CScnItemPool_forEachClearNodeRefs(CScnItemPool* pool, u32 arg) {
     CScnItemPoolNode* iter;
     CScnItemPoolNode* sentinel;
-    CScnItemPool_getHeadNode((u32*)&iter, &self->mList0C);
-    while ((CScnItemPool_getStartNode((int*)&sentinel, &self->mList0C),
+    CScnItemPool_getHeadNode((u32*)&iter, &pool->mList0C);
+    while ((CScnItemPool_getStartNode((int*)&sentinel, &pool->mList0C),
             CScnItemPool_nodesNotEqual((u32*)&iter, (u32*)&sentinel)) != 0) {
         CScnItem* item = *(CScnItem**)CScnItemPool_getItemPtr((u8*)&iter);
         simClearNodeRefs(item, arg);
@@ -484,9 +484,9 @@ extern "C" void CScnItemPool_forEachClearNodeRefs(CScnItemPool* self, u32 arg) {
 // CScnItemPool_drainAllSubPools: initializes the six sub-pools (kind 0..5).
 // retail CALLS this from __dt__12CScnItemPoolFv instead of flattening its
 // drain loop into the dtor.
-void CScnItemPool_drainAllSubPools(u8* self) {
+void CScnItemPool_drainAllSubPools(u8* owner) {
     for (int i = 0; i < 6; i++) {
-        CScnItemPool_drainSubPool(self, (u16)i);
+        CScnItemPool_drainSubPool(owner, (u16)i);
     }
 }
 // CScnItemPool_initIter: iterator default-construct helper (empty in retail).
@@ -497,17 +497,17 @@ void CScnItemPool_initIter(_reslist_node<CScnItem*>** iter) {}
 // inlining the load/store body into the caller.
 void CScnItemPool_copyIter(int* dst, int* src) { *dst = *src; }
 
-// CScnItemPool_forEachCallVfunc14: walks the reslist at self+0xC and calls vfunc14 on each
+// CScnItemPool_forEachCallVfunc14: walks the reslist at pool+0xC and calls vfunc14 on each
 // item. The walk advances through a copied iterator so the item is read from
 // the pre-advance node; the sentinel refresh stays in the loop condition
 // (comma-operator form) to match the retail test-at-bottom shape.
-void CScnItemPool_forEachCallVfunc14(CScnItemPool* self) {
+void CScnItemPool_forEachCallVfunc14(CScnItemPool* pool) {
     _reslist_node<CScnItem*>* iter;
     _reslist_node<CScnItem*>* node;
     _reslist_node<CScnItem*>* sentinel;
     CScnItemPool_initIter(&iter);
-    CScnItemPool_getHeadNode((u32*)&node, &self->mList0C);
-    while ((CScnItemPool_getStartNode((int*)&sentinel, &self->mList0C),
+    CScnItemPool_getHeadNode((u32*)&node, &pool->mList0C);
+    while ((CScnItemPool_getStartNode((int*)&sentinel, &pool->mList0C),
             CScnItemPool_nodesNotEqual((u32*)&node, (u32*)&sentinel)) != 0) {
         CScnItemPool_copyIter((int*)&iter, (int*)&node);
         CScnItemPool_advanceIter((int*)&iter);
@@ -543,12 +543,12 @@ struct CScnItemPoolNodeArray {
 // retail CALLS this from __ct__12CScnItemPoolFP4CScnUlUlUlUlUl (x5) instead of
 // flattening the allocation loop into the constructor. extern "C" matches the
 // retail address-named symbol CScnItemPool_initNodeArray.
-void CScnItemPool_initNodeArray(CScnItemPoolNodeArray* self, u32 handle, int count) {
-    self->mList = (CScnItemPoolListNode*)mtl::MemManager::allocate_array((u32)count * 0xC, handle);
+void CScnItemPool_initNodeArray(CScnItemPoolNodeArray* subPool, u32 handle, int count) {
+    subPool->mList = (CScnItemPoolListNode*)mtl::MemManager::allocate_array((u32)count * 0xC, handle);
     for (int i = 0; i < count; i++) {
-        self->mList[i].mNext = nullptr;
+        subPool->mList[i].mNext = nullptr;
     }
-    self->mCapacity = count;
+    subPool->mCapacity = count;
 }
 
 // us-8049056c: forwards (arg1, &slot) to CScnItemPool_pushItemToList with arg2 stored in a
@@ -560,13 +560,13 @@ void CScnItemPool_pushOtherToList(u32 unused, u32 arg1, u32 arg2) {
     u32 slot = arg2;
     CScnItemPool_pushItemToList(arg1, &slot);
 }
-// CScnItemPool_countListNodes: node count of the reslist at self (sentinel walk).
+// CScnItemPool_countListNodes: node count of the reslist at the pool (sentinel walk).
 // Declare cur BEFORE end so end's vreg is born after cur's -- the
 // loop-invariant end takes the higher scratch r5 (retail lwz r5,4(r3)).
 // retail CALLS this helper from CScnItemPool_hasFreeSlot instead of inlining
 // the same-TU body into the caller (19-structural residual).
-u32 CScnItemPool_countListNodes(u8* self) {
-    CScnItemPoolState* pool = (CScnItemPoolState*)self;
+u32 CScnItemPool_countListNodes(u8* owner) {
+    CScnItemPoolState* pool = (CScnItemPoolState*)owner;
     CScnItemPoolLink* cur;
     CScnItemPoolLink* end = pool->field_0x04;
     cur = end->field_0x00;
@@ -580,25 +580,25 @@ u32 CScnItemPool_countListNodes(u8* self) {
 // CScnItemPool_hasFreeSlot: returns 1 when the sub-pool selected by `kind` still has
 // free slots (mCapacity > current size). The comparison result is returned
 // directly, so MWCC emits the branchless xor/cntlzw/slw/srwi test.
-u32 CScnItemPool_hasFreeSlot(u8* self, s32 kind) {
-    u8* list = (u8*)CScnItemPool_getSubPoolForKind(self, kind);
+u32 CScnItemPool_hasFreeSlot(u8* owner, s32 kind) {
+    u8* list = CScnItemPool_getSubPoolForKind(owner, kind);
     u32 size = CScnItemPool_countListNodes(list);
     u32 cap = CScnItemPool_getListCapacity(list);
     return cap > size;
 }
 // CScnItemPool_registerOtherList: registers `other`'s list into the sub-pool selected by
 // other->value08, then reports success.
-u32 CScnItemPool_registerOtherList(u8* self, u8* other) {
+u32 CScnItemPool_registerOtherList(u8* owner, u8* other) {
     u16 kind = CScnItemPool_getItemKind(other);
-    void* slot = CScnItemPool_lookupSubPool(self, kind);
-    CScnItemPool_pushOtherToList((u32)self, (u32)slot, (u32)other);
+    u8* slot = CScnItemPool_lookupSubPool(owner, kind);
+    CScnItemPool_pushOtherToList((u32)owner, (u32)slot, (u32)other);
     return 1;
 }
 // CScnItemPool_allocBigSlot: allocates a free slot from the big-item pool (flags at 0xD4,
 // 0x3A8-byte slots at 0xD8), marking its flag. Returns the slot pointer, or
 // null when the pool is full.
-CScnItemBig* CScnItemPool_allocBigSlot(u8* self) {
-    CScnItemPoolState* pool = (CScnItemPoolState*)self;
+CScnItemBig* CScnItemPool_allocBigSlot(u8* owner) {
+    CScnItemPoolState* pool = (CScnItemPoolState*)owner;
     u32 i = 0;
     while (i < CScnItemPool_getListCapacity(pool->field_0x6c)) {
         if (pool->field_0xd4[i] == 0) {
@@ -611,8 +611,8 @@ CScnItemBig* CScnItemPool_allocBigSlot(u8* self) {
 }
 // CScnItemPool_allocSmallSlot: allocates a free slot from the pool, marks its flag and
 // returns the slot pointer, or null when the pool is full.
-CScnItem* CScnItemPool_allocSmallSlot(u8* self) {
-    CScnItemPoolState* pool = (CScnItemPoolState*)self;
+CScnItem* CScnItemPool_allocSmallSlot(u8* owner) {
+    CScnItemPoolState* pool = (CScnItemPoolState*)owner;
     u32 i = 0;
     while (i < CScnItemPool_getListCapacity(pool->field_0x2c)) {
         if (pool->field_0xcc[i] == 0) {
@@ -677,46 +677,46 @@ void CScnItemPool::update() {
 // extern "C" free function (repo convention for __dt__8048xxxx symbols).
 // retail CALLS this from __dt__12CScnItemPoolFv (x6) instead of flattening
 // six copies of the teardown into the dtor.
-extern "C" void __dt__8048C378(CScnItemPoolListData* self) {
-    CScnItemPoolLink* node = self->field_0x04->field_0x00;
+extern "C" void __dt__8048C378(CScnItemPoolListData* listData) {
+    CScnItemPoolLink* node = listData->field_0x04->field_0x00;
     CScnItemPoolLink* sentinel;
-    while (node != (sentinel = self->field_0x04)) {
+    while (node != (sentinel = listData->field_0x04)) {
         CScnItemPoolLink* cur = node;
         node = node->field_0x00;
         cur->field_0x00 = nullptr;
     }
     sentinel->field_0x00 = sentinel;
-    self->field_0x04->field_0x04 = self->field_0x04;
-    if (self->field_0x1c == false && self->field_0x14 != nullptr) {
-        delete[] self->field_0x14;
-        self->field_0x14 = nullptr;
+    listData->field_0x04->field_0x04 = listData->field_0x04;
+    if (listData->field_0x1c == false && listData->field_0x14 != nullptr) {
+        delete[] listData->field_0x14;
+        listData->field_0x14 = nullptr;
     }
-    self->field_0x18 = 0;
+    listData->field_0x18 = 0;
 }
 // cleanupACPool: 4-byte tail-call wrapper to CScnItemPool_cleanupACList (retail: b CScnItemPool_cleanupACList)
 // (memberized: CScnItemPool_cleanupACList -> CScnItemPool::cleanupACList; declaration moved into class CScnItemPool)
 void CScnItemPool::cleanupACPool() { this->cleanupACList(); }
 // CDeviceVICb-subobject thunks: adjust this from the +4 secondary base back to
 // the primary and tail-call the implementation.
-extern "C" CScnItemPool* __dt__12CScnItemPoolFv(CScnItemPool* self, int flags);
-extern "C" void __dt__11CDeviceVICbFv(void* self, int flags);
-extern "C" void __dt__10IWorkEventFv(void* self, int flags);
+extern "C" CScnItemPool* __dt__12CScnItemPoolFv(CScnItemPool* pool, int flags);
+extern "C" void __dt__11CDeviceVICbFv(void* obj, int flags);
+extern "C" void __dt__10IWorkEventFv(void* obj, int flags);
 void CScnItemPool::vicbCleanupAC() {
     ((CScnItemPool*)((char*)this - 4))->cleanupACPool();
 }
 // One-arg opaque view: retail's thunk tail-calls WITHOUT setting r4, so the
 // call site must not materialize the flags argument.
 void CScnItemPool::vicbDtorThunk() {
-    ((void (*)(CScnItemPool*))__dt__12CScnItemPoolFv)((CScnItemPool*)((char*)this - 4));
+    ((CScnItemPool* (*)(CScnItemPool*))__dt__12CScnItemPoolFv)((CScnItemPool*)((char*)this - 4));
 }
 
 // __ct__12CScnItemPoolFv: complete-object constructor. Base ctors run first
 // (IWorkEvent at 0x0, CDeviceVICb at 0x4), then the id, the manual vtable
 // stores (primary group at 0x0, CDeviceVICb sub-group at +0x88), the six
 // reslist sub-pool ctors, and finally the per-pool node/flag/slot allocations.
-extern "C" void __ct__IWorkEvent(void* self);
-extern "C" void __ct__11CDeviceVICbFv(void* self);
-extern "C" void __ct__16reslist_CScnItemFv(void* self);
+extern "C" void __ct__IWorkEvent(void* obj);
+extern "C" void __ct__11CDeviceVICbFv(void* obj);
+extern "C" void __ct__16reslist_CScnItemFv(void* obj);
 extern "C" u32 lbl_eu_8056E488[];
 extern "C" u32 Scn_CallUnk8C_V8(void* scene); // scene -> mtl::ALLOC_HANDLE
 CScnItemPool::CScnItemPool(CScn* scene, u32 cnt0C, u32 cnt2C, u32 cnt4C,
@@ -751,49 +751,49 @@ CScnItemPool::CScnItemPool(CScn* scene, u32 cnt0C, u32 cnt2C, u32 cnt4C,
 }
 
 // __dt__12CScnItemPoolFv: complete-object destructor.
-extern "C" CScnItemPool* __dt__12CScnItemPoolFv(CScnItemPool* self, int flags) {
-    if (self != nullptr) {
+extern "C" CScnItemPool* __dt__12CScnItemPoolFv(CScnItemPool* pool, int flags) {
+    if (pool != nullptr) {
         u32 vt = (u32)&lbl_eu_8056E488;
-        u32* words = (u32*)self;
+        u32* words = (u32*)pool;
         words[0] = vt;
         words[1] = vt + 0x88;
-        CScnItemPool_drainAllSubPools((u8*)self);
-        self->cleanupACList();
-        __dt__8048C378((CScnItemPoolListData*)self->mList0C);
-        __dt__8048C378((CScnItemPoolListData*)self->mList2C);
-        __dt__8048C378((CScnItemPoolListData*)self->mList4C);
-        __dt__8048C378((CScnItemPoolListData*)self->mList6C);
-        __dt__8048C378((CScnItemPoolListData*)self->mList8C);
-        __dt__8048C378((CScnItemPoolListData*)self->mListAC);
-        if (self->mFlagsCC != nullptr) {
-            mtl::MemManager::deallocate(self->mFlagsCC);
-            self->mFlagsCC = nullptr;
+        CScnItemPool_drainAllSubPools((u8*)pool);
+        pool->cleanupACList();
+        __dt__8048C378((CScnItemPoolListData*)pool->mList0C);
+        __dt__8048C378((CScnItemPoolListData*)pool->mList2C);
+        __dt__8048C378((CScnItemPoolListData*)pool->mList4C);
+        __dt__8048C378((CScnItemPoolListData*)pool->mList6C);
+        __dt__8048C378((CScnItemPoolListData*)pool->mList8C);
+        __dt__8048C378((CScnItemPoolListData*)pool->mListAC);
+        if (pool->mFlagsCC != nullptr) {
+            mtl::MemManager::deallocate(pool->mFlagsCC);
+            pool->mFlagsCC = nullptr;
         }
-        if (self->mSlotsD0 != nullptr) {
-            mtl::MemManager::deallocate(self->mSlotsD0);
-            self->mSlotsD0 = nullptr;
+        if (pool->mSlotsD0 != nullptr) {
+            mtl::MemManager::deallocate(pool->mSlotsD0);
+            pool->mSlotsD0 = nullptr;
         }
-        if (self->mFlagsD4 != nullptr) {
-            mtl::MemManager::deallocate(self->mFlagsD4);
-            self->mFlagsD4 = nullptr;
+        if (pool->mFlagsD4 != nullptr) {
+            mtl::MemManager::deallocate(pool->mFlagsD4);
+            pool->mFlagsD4 = nullptr;
         }
-        if (self->mSlotsD8 != nullptr) {
-            mtl::MemManager::deallocate(self->mSlotsD8);
-            self->mSlotsD8 = nullptr;
+        if (pool->mSlotsD8 != nullptr) {
+            mtl::MemManager::deallocate(pool->mSlotsD8);
+            pool->mSlotsD8 = nullptr;
         }
-        ((reslist<CScnItem*>*)&self->mListAC)->reslist<CScnItem*>::~reslist();
-        ((reslist<CScnItem*>*)&self->mList8C)->reslist<CScnItem*>::~reslist();
-        ((reslist<CScnItem*>*)&self->mList6C)->reslist<CScnItem*>::~reslist();
-        ((reslist<CScnItem*>*)&self->mList4C)->reslist<CScnItem*>::~reslist();
-        ((reslist<CScnItem*>*)&self->mList2C)->reslist<CScnItem*>::~reslist();
-        ((reslist<CScnItem*>*)&self->mList0C)->reslist<CScnItem*>::~reslist();
-        __dt__11CDeviceVICbFv((void*)((char*)self + 4), 0);
-        __dt__10IWorkEventFv((void*)self, 0);
+        ((reslist<CScnItem*>*)&pool->mListAC)->reslist<CScnItem*>::~reslist();
+        ((reslist<CScnItem*>*)&pool->mList8C)->reslist<CScnItem*>::~reslist();
+        ((reslist<CScnItem*>*)&pool->mList6C)->reslist<CScnItem*>::~reslist();
+        ((reslist<CScnItem*>*)&pool->mList4C)->reslist<CScnItem*>::~reslist();
+        ((reslist<CScnItem*>*)&pool->mList2C)->reslist<CScnItem*>::~reslist();
+        ((reslist<CScnItem*>*)&pool->mList0C)->reslist<CScnItem*>::~reslist();
+        __dt__11CDeviceVICbFv((void*)((char*)pool + 4), 0);
+        __dt__10IWorkEventFv((void*)pool, 0);
         if (flags > 0) {
-            delete self;
+            delete pool;
         }
     }
-    return self;
+    return pool;
 }
 // CScnItemPool_cleanupACList: drains the sub-pool at 0xAC, unlinking each node and calling
 // the item's vtable slot at 0x08 with argument 1 (non-null items only).
@@ -810,11 +810,11 @@ extern "C" CScnItemPool* __dt__12CScnItemPoolFv(CScnItemPool* self, int flags) {
 extern "C" {
 extern u32 __RTTI__12CScnItemPool[];  // RTTI locator ti(CScnItemPool) (.sdata)
 extern u32 __RTTI__11CDeviceVICb[];  // RTTI locator ti(CDeviceVICb) (.sdata 0x80663618)
-void vicbDtorThunk__12CScnItemPoolFv(CScnItemPool* self);
-void vicbCleanupAC__12CScnItemPoolFv(CScnItemPool* self);
-void viBeforeDrawDone__11CDeviceVICbFv(CDeviceVICb* self);
-void viBeginFrame__11CDeviceVICbFv(CDeviceVICb* self);
-void cleanupACPool__12CScnItemPoolFv(CScnItemPool* self);
+void vicbDtorThunk__12CScnItemPoolFv(CScnItemPool* pool);
+void vicbCleanupAC__12CScnItemPoolFv(CScnItemPool* pool);
+void viBeforeDrawDone__11CDeviceVICbFv(CDeviceVICb* pool);
+void viBeginFrame__11CDeviceVICbFv(CDeviceVICb* pool);
+void cleanupACPool__12CScnItemPoolFv(CScnItemPool* pool);
 }
 
 // [.rodata] 0x80523F18 (0xD + 3 align pad): CScnItemPool RTTI class-name

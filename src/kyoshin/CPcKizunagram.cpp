@@ -14,9 +14,9 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 
 // Forward declarations of intra-TU callees.
-void KizunagramBuildRowLookup(CPcKizunagram* self);
-void KizunaCurDestroyLayout(CPcKizunaCur* self);
-void KizunaCurAdvanceSwapAnim(CPcKizunaCur* self);
+void KizunagramBuildRowLookup(CPcKizunagram* pKizunagram);
+void KizunaCurDestroyLayout(CPcKizunaCur* pKizunaCur);
+void KizunaCurAdvanceSwapAnim(CPcKizunaCur* pKizunaCur);
 CPcKizunaSlotEntry* KizunaEntryFindListHead(CPcKizunaSlotEntry* p);
 
 
@@ -37,58 +37,58 @@ CPcKizunaCur::~CPcKizunaCur() {}
 // Initialise the per-character cursor widget: load its layout and two animation
 // transforms, enable the idle anim, pin down two named panes, then reset the
 // root pane scale; retail callers (OnFileEvent) emit a real bl.
-void KizunaCurInitLayout(CPcKizunaCur* self) {
-    buildLayout(&self->mpLayout, self->mAccessor, "mf00_reg00_curs04.brlyt");
-    bindLayoutAnimTransform(self->mpLayout, &self->mpAnim0, self->mAccessor, "mf00_reg00_curs04_roop.brlan");
-    bindLayoutAnimTransform(self->mpLayout, &self->mpAnim1, self->mAccessor, "mf00_reg00_curs04_on.brlan");
-    self->mpLayout->SetAnimationEnable(self->mpAnim1, false);
-    self->mpLayout->SetAnimationEnable(self->mpAnim0, true);
-    self->mpLayout->Animate(0);
-    nw4r::lyt::Pane* p1 = self->mpLayout->GetRootPane()->FindPaneByName("nul_curs02", true);
+void KizunaCurInitLayout(CPcKizunaCur* pKizunaCur) {
+    buildLayout(&pKizunaCur->mpLayout, pKizunaCur->mAccessor, "mf00_reg00_curs04.brlyt");
+    bindLayoutAnimTransform(pKizunaCur->mpLayout, &pKizunaCur->mpAnim0, pKizunaCur->mAccessor, "mf00_reg00_curs04_roop.brlan");
+    bindLayoutAnimTransform(pKizunaCur->mpLayout, &pKizunaCur->mpAnim1, pKizunaCur->mAccessor, "mf00_reg00_curs04_on.brlan");
+    pKizunaCur->mpLayout->SetAnimationEnable(pKizunaCur->mpAnim1, false);
+    pKizunaCur->mpLayout->SetAnimationEnable(pKizunaCur->mpAnim0, true);
+    pKizunaCur->mpLayout->Animate(0);
+    nw4r::lyt::Pane* p1 = pKizunaCur->mpLayout->GetRootPane()->FindPaneByName("nul_curs02", true);
     setPaneVisible(p1, 0);
-    nw4r::lyt::Pane* p2 = self->mpLayout->GetRootPane()->FindPaneByName("nul_curs03", true);
+    nw4r::lyt::Pane* p2 = pKizunaCur->mpLayout->GetRootPane()->FindPaneByName("nul_curs03", true);
     setPaneVisible(p2, 0);
-    self->mpLayout->GetRootPane()->SetScale(nw4r::math::VEC2(0.78f, 0.78f));
+    pKizunaCur->mpLayout->GetRootPane()->SetScale(nw4r::math::VEC2(0.78f, 0.78f));
 }
 
 // Step the current sub-state of the cursor, then always re-animate its layout.
-void KizunaCurUpdate(CPcKizunaCur* self) {
-    if (self->mpLayout == 0) return;
-    switch (self->mField14) {
+void KizunaCurUpdate(CPcKizunaCur* pKizunaCur) {
+    if (pKizunaCur->mpLayout == 0) return;
+    switch (pKizunaCur->mField14) {
     case 0:
-        advanceAnimTransform(self->mpAnim0, 1.0f);
+        advanceAnimTransform(pKizunaCur->mpAnim0, 1.0f);
         break;
     case 1:
-        KizunaCurAdvanceSwapAnim(self);
+        KizunaCurAdvanceSwapAnim(pKizunaCur);
         break;
     }
-    self->mpLayout->Animate(0);
+    pKizunaCur->mpLayout->Animate(0);
 }
 
 // Destroy the cursor's layout: delete it through its vtable (deleting dtor,
 // slot 2) and null out the pointer. The double null-check is MWCC's `delete`
 // lowering for this class (same shape as KizunagramTerm's mLayout delete).
-void KizunaCurDestroyLayout(CPcKizunaCur* self) {
-    if (self->mpLayout != 0) {
-        delete self->mpLayout;
-        self->mpLayout = 0;
+void KizunaCurDestroyLayout(CPcKizunaCur* pKizunaCur) {
+    if (pKizunaCur->mpLayout != 0) {
+        delete pKizunaCur->mpLayout;
+        pKizunaCur->mpLayout = 0;
     }
 }
 
-void KizunaTreeSetLeafPos(CPcKizunaTreeRoot* self, CPcKizunaVec3* src) {
-    CPcKizunaTreeLeaf* leaf = self->field8->field10;
+void KizunaTreeSetLeafPos(CPcKizunaTreeRoot* pRoot, CPcKizunaVec3* src) {
+    CPcKizunaTreeLeaf* leaf = pRoot->field8->field10;
     leaf->x = src->x;
     leaf->y = src->y;
     leaf->z = src->z;
 }
 
-void KizunaCurAdvanceSwapAnim(CPcKizunaCur* self) {
-    if (advanceAnimTransform(self->mpAnim1, 1.0f) == 0) return;
-    self->mField14 = 0;
-    self->mField15 = 1;
-    self->mpLayout->SetAnimationEnable(self->mpAnim1, false);
-    self->mpLayout->SetAnimationEnable(self->mpAnim0, true);
-    self->mpAnim0->SetFrame(0.0f);
+void KizunaCurAdvanceSwapAnim(CPcKizunaCur* pKizunaCur) {
+    if (advanceAnimTransform(pKizunaCur->mpAnim1, 1.0f) == 0) return;
+    pKizunaCur->mField14 = 0;
+    pKizunaCur->mField15 = 1;
+    pKizunaCur->mpLayout->SetAnimationEnable(pKizunaCur->mpAnim1, false);
+    pKizunaCur->mpLayout->SetAnimationEnable(pKizunaCur->mpAnim0, true);
+    pKizunaCur->mpAnim0->SetFrame(0.0f);
 }
 
 // CPcKizunagram constructor: the scratch region, the cleared state block, the
@@ -109,137 +109,137 @@ CPcKizunagram::~CPcKizunagram() {}
 
 // Start an async file read of the affinity-chart layout; stash the handle and
 // mark the file job for flag-2 handling.
-void KizunagramBeginFileRead(CPcKizunagram* self) {
-    self->mFileHandle = CDeviceFile::readFile(
-        mtl::MemManager::getHandleMEM2(), "menu/jp/PcKizunagram.arc", (IWorkEvent*)self, 0, 0);
-    CDeviceFile::setHandleFlag2(self->mFileHandle);
+void KizunagramBeginFileRead(CPcKizunagram* pKizunagram) {
+    pKizunagram->mFileHandle = CDeviceFile::readFile(
+        mtl::MemManager::getHandleMEM2(), "menu/jp/PcKizunagram.arc", (IWorkEvent*)pKizunagram, 0, 0);
+    CDeviceFile::setHandleFlag2(pKizunagram->mFileHandle);
 }
 
-extern "C" void KizunagramUpdateMainState(CPcKizunagram* self) {
-    if (self->mStateByte1 == 0) return;
-    if (self->mStateByte2 == 0) return;
-    switch (self->mStateByte2) {
+void KizunagramUpdateMainState(CPcKizunagram* pKizunagram) {
+    if (pKizunagram->mStateByte1 == 0) return;
+    if (pKizunagram->mStateByte2 == 0) return;
+    switch (pKizunagram->mStateByte2) {
     case 1:
-        KizunagramFinishOpening(self);
+        KizunagramFinishOpening(pKizunagram);
         break;
     case 2:
-        KizunagramTickPulse(self);
+        KizunagramTickPulse(pKizunagram);
         break;
     case 3:
-        KizunagramFinishClosing(self);
+        KizunagramFinishClosing(pKizunagram);
         break;
     }
-    self->mLayout->Animate(0);
-    KizunaCurUpdate(&self->mKizunaCur);
+    pKizunagram->mLayout->Animate(0);
+    KizunaCurUpdate(&pKizunagram->mKizunaCur);
 }
 
 // Draw the main layout and, if present, the embedded cursor layout.
-void KizunagramDraw(CPcKizunagram* self, nw4r::lyt::DrawInfo* drawInfo) {
-    if (self->mStateByte1 == 0) return;
-    if (self->mStateByte2 == 0) return;
-    drawLayout(self->mLayout, drawInfo, 0, 1);
-    nw4r::lyt::Layout* cursorLayout = self->mKizunaCur.mpLayout;
+void KizunagramDraw(CPcKizunagram* pKizunagram, nw4r::lyt::DrawInfo* drawInfo) {
+    if (pKizunagram->mStateByte1 == 0) return;
+    if (pKizunagram->mStateByte2 == 0) return;
+    drawLayout(pKizunagram->mLayout, drawInfo, 0, 1);
+    nw4r::lyt::Layout* cursorLayout = pKizunagram->mKizunaCur.mpLayout;
     if (cursorLayout != 0) {
         drawLayout(cursorLayout, drawInfo, 0, 1);
     }
 }
 
-extern "C" void KizunagramTerm(CPcKizunagram* self) {
-    closeFileHandle(&self->mFileHandle);
-    self->mStateByte1 = 0;
-    KizunaCurDestroyLayout(&self->mKizunaCur);
-    if (self->mLayout != 0) {
-        delete self->mLayout;
-        self->mLayout = 0;
+void KizunagramTerm(CPcKizunagram* pKizunagram) {
+    closeFileHandle(&pKizunagram->mFileHandle);
+    pKizunagram->mStateByte1 = 0;
+    KizunaCurDestroyLayout(&pKizunagram->mKizunaCur);
+    if (pKizunagram->mLayout != 0) {
+        delete pKizunagram->mLayout;
+        pKizunagram->mLayout = 0;
     }
-    releaseArcResourceAccessor(self->mArcRes);
-    self->mMemRegion.deleteRegion();
+    releaseArcResourceAccessor(pKizunagram->mArcRes);
+    pKizunagram->mMemRegion.deleteRegion();
 }
 
 int KizunagramIsHidden(CPcKizunagram* pKizunagram) { return pKizunagram->mIsHidden; }
 
 int KizunagramIsOpen(CPcKizunagram* pKizunagram) { return pKizunagram->mIsOpen; }
 
-void KizunagramOpen(CPcKizunagram* self) {
-    if (self->mStateByte2 != 0) return;
-    self->mStateByte2 = 1;
-    self->mIsOpen = 0;
+void KizunagramOpen(CPcKizunagram* pKizunagram) {
+    if (pKizunagram->mStateByte2 != 0) return;
+    pKizunagram->mStateByte2 = 1;
+    pKizunagram->mIsOpen = 0;
     playUISound(0x6d);
 }
 
 // Close the affinity-chart window: from the open state (2) go to closing (3),
 // hide the cursor pane and play the close sound.
-void KizunagramClose(CPcKizunagram* self) {
-    if (self->mStateByte2 != 2) return;
-    self->mStateByte2 = 3;
-    self->mIsOpen = 0;
-    setPaneVisible(self->mKizunaCur.mpLayout->GetRootPane()
+void KizunagramClose(CPcKizunagram* pKizunagram) {
+    if (pKizunagram->mStateByte2 != 2) return;
+    pKizunagram->mStateByte2 = 3;
+    pKizunagram->mIsOpen = 0;
+    setPaneVisible(pKizunagram->mKizunaCur.mpLayout->GetRootPane()
                       ->FindPaneByName("nul_curs02", true),
                   0);
     playUISound(6);
 }
 
-void KizunagramCursorUp(CPcKizunagram* self) {
-    KizunagramStepRow(self, 1);
-    KizunagramPlaceCursor(self);
-    KizunagramRefreshRows(self);
+void KizunagramCursorUp(CPcKizunagram* pKizunagram) {
+    KizunagramStepRow(pKizunagram, 1);
+    KizunagramPlaceCursor(pKizunagram);
+    KizunagramRefreshRows(pKizunagram);
     playUISound(1);
 }
 
-void KizunagramCursorDown(CPcKizunagram* self) {
-    KizunagramStepRow(self, 0);
-    KizunagramPlaceCursor(self);
-    KizunagramRefreshRows(self);
+void KizunagramCursorDown(CPcKizunagram* pKizunagram) {
+    KizunagramStepRow(pKizunagram, 0);
+    KizunagramPlaceCursor(pKizunagram);
+    KizunagramRefreshRows(pKizunagram);
     playUISound(1);
 }
 
-void KizunagramCursorPageUp(CPcKizunagram* self) {
-    KizunagramStepRow(self, 1);
-    KizunagramPlaceCursor(self);
-    KizunagramRefreshRows(self);
+void KizunagramCursorPageUp(CPcKizunagram* pKizunagram) {
+    KizunagramStepRow(pKizunagram, 1);
+    KizunagramPlaceCursor(pKizunagram);
+    KizunagramRefreshRows(pKizunagram);
     playUISound(1);
 }
 
-void KizunagramCursorPageDown(CPcKizunagram* self) {
-    KizunagramStepRow(self, 0);
-    KizunagramPlaceCursor(self);
-    KizunagramRefreshRows(self);
+void KizunagramCursorPageDown(CPcKizunagram* pKizunagram) {
+    KizunagramStepRow(pKizunagram, 0);
+    KizunagramPlaceCursor(pKizunagram);
+    KizunagramRefreshRows(pKizunagram);
     playUISound(1);
 }
 
-void KizunagramFinishOpening(CPcKizunagram* self) {
-    if (advanceAnimTransform(self->mAnimTransform, 1.0f) == 0) return;
-    self->mStateByte2 = 2;
-    self->mIsOpen = 1;
-    KizunagramPlaceCursor(self);
-    setPaneVisible(self->mKizunaCur.mpLayout->GetRootPane()
+void KizunagramFinishOpening(CPcKizunagram* pKizunagram) {
+    if (advanceAnimTransform(pKizunagram->mAnimTransform, 1.0f) == 0) return;
+    pKizunagram->mStateByte2 = 2;
+    pKizunagram->mIsOpen = 1;
+    KizunagramPlaceCursor(pKizunagram);
+    setPaneVisible(pKizunagram->mKizunaCur.mpLayout->GetRootPane()
                       ->FindPaneByName("nul_curs02", true),
                   1);
 }
 
 // Dispatch on the state byte at +0x44; each branch is a tail call.
-void KizunagramTickPulse(CPcKizunagram* self) {
-    switch (self->mByte44) {
+void KizunagramTickPulse(CPcKizunagram* pKizunagram) {
+    switch (pKizunagram->mByte44) {
     case 0:
-        KizunagramPulseRise(self);
+        KizunagramPulseRise(pKizunagram);
         break;
     case 1:
-        KizunagramPulseFall(self);
+        KizunagramPulseFall(pKizunagram);
         break;
     }
 }
 
 // When the opening animation (mAnimTransform at +0x20) finishes, mark the
 // window as open (sub-state 0, mIsOpen = 1).
-void KizunagramFinishClosing(CPcKizunagram* self) {
-    if (AnimRewindFrame(self->mAnimTransform, 1.0f) != 0) {
-        self->mStateByte2 = 0;
-        self->mIsOpen = 1;
+void KizunagramFinishClosing(CPcKizunagram* pKizunagram) {
+    if (AnimRewindFrame(pKizunagram->mAnimTransform, 1.0f) != 0) {
+        pKizunagram->mStateByte2 = 0;
+        pKizunagram->mIsOpen = 1;
     }
 }
 
 // KizunagramRefreshRows: refresh all 6 affinity rows for the current character.
-void KizunagramRefreshRows(CPcKizunagram* self) {
+void KizunagramRefreshRows(CPcKizunagram* pKizunagram) {
     char buf[0x20];
     void* table = getFP("JNL_PCrelatelist");
     u8 count = (u8)Bdat_GetMaxRow_B1EC(table);
@@ -247,11 +247,11 @@ void KizunagramRefreshRows(CPcKizunagram* self) {
 
     for (u8 n = 1; n <= count; n++) {
         char* paneName = BdatGetPtrDirect(table, "pain1", (u8)n);
-        nw4r::lyt::Pane* pane = self->mLayout->GetRootPane()->FindPaneByName(paneName, true);
-        if (KizunagramCheckRowAvailable(self, table, (u8)n) != 0) {
+        nw4r::lyt::Pane* pane = pKizunagram->mLayout->GetRootPane()->FindPaneByName(paneName, true);
+        if (KizunagramCheckRowAvailable(pKizunagram, table, (u8)n) != 0) {
             // --- selected row ---
             if (pane != 0) setPaneVisible(pane, 1);
-            if (KizunagramCheckRowHighlight(self, table, (u8)n) != 0) {
+            if (KizunagramCheckRowHighlight(pKizunagram, table, (u8)n) != 0) {
                 PaneSetVtxColorAll(pane, 0x777777FF);
             }
             for (u32 k = 1; k <= 6; k++) {
@@ -263,22 +263,22 @@ void KizunagramRefreshRows(CPcKizunagram* self) {
                 u8 lb9 = 0;
                 u8 lb8 = 0;
                 FetchRelatePair(&lb9, &lb8, rnd);
-                if (KizunagramCheckMappedRowValid(self, table, lb9) != 0 && KizunagramCheckMappedRowValid(self, table, lb8) != 0) {
+                if (KizunagramCheckMappedRowValid(pKizunagram, table, lb9) != 0 && KizunagramCheckMappedRowValid(pKizunagram, table, lb8) != 0) {
                     visible = true;
                 }
                 int id = e8 + 1;
                 char* str = (char*)BdatTouchStringCell("JNL_PClinelist", "pain2", id);
-                nw4r::lyt::Pane* p = self->mLayout->GetRootPane()->FindPaneByName(str, true);
+                nw4r::lyt::Pane* p = pKizunagram->mLayout->GetRootPane()->FindPaneByName(str, true);
                 if (p != 0) setPaneVisible(p, visible);
                 if (visible != 0) {
-                    u32 tex = (u32)self->mArcRes->GetResource('timg', "mf40_kiz_pclin_n.tpl", 0);
+                    u32 tex = (u32)pKizunagram->mArcRes->GetResource('timg', "mf40_kiz_pclin_n.tpl", 0);
                     if (tex != 0) PaneSetTexPalette(p, (TPLPalette*)tex);
                 }
                 char* str2 = (char*)BdatTouchStringCell("JNL_PClinelist", "icon_pain", id);
-                nw4r::lyt::Pane* p2 = self->mLayout->GetRootPane()->FindPaneByName(str2, true);
+                nw4r::lyt::Pane* p2 = pKizunagram->mLayout->GetRootPane()->FindPaneByName(str2, true);
                 if (p2 != 0) setPaneVisible(p2, 0);
                 char* str3 = (char*)BdatTouchStringCell("JNL_PClinelist", "txt_pain", id);
-                nw4r::lyt::Pane* p3 = self->mLayout->GetRootPane()->FindPaneByName(str3, true);
+                nw4r::lyt::Pane* p3 = pKizunagram->mLayout->GetRootPane()->FindPaneByName(str3, true);
                 if (p3 != 0) setPaneVisible(p3, 0);
             }
         } else {
@@ -292,25 +292,25 @@ void KizunagramRefreshRows(CPcKizunagram* self) {
                         u8 e8 = BdatGetU8Direct((const void*)table, (const char*)buf, (u8)n);
                         int id = (e8 & 0xff) + 1;
                         char* str = (char*)BdatTouchStringCell("JNL_PClinelist", "pain2", id);
-                        nw4r::lyt::Pane* p = self->mLayout->GetRootPane()->FindPaneByName(str, true);
+                        nw4r::lyt::Pane* p = pKizunagram->mLayout->GetRootPane()->FindPaneByName(str, true);
                         if (p != 0) setPaneVisible(p, 0);
                         char* str2 = (char*)BdatTouchStringCell("JNL_PClinelist", "icon_pain", id);
-                        nw4r::lyt::Pane* p2 = self->mLayout->GetRootPane()->FindPaneByName(str2, true);
+                        nw4r::lyt::Pane* p2 = pKizunagram->mLayout->GetRootPane()->FindPaneByName(str2, true);
                         if (p2 != 0) setPaneVisible(p2, 0);
                         char* str3 = (char*)BdatTouchStringCell("JNL_PClinelist", "txt_pain", id);
-                        nw4r::lyt::Pane* p3 = self->mLayout->GetRootPane()->FindPaneByName(str3, true);
+                        nw4r::lyt::Pane* p3 = pKizunagram->mLayout->GetRootPane()->FindPaneByName(str3, true);
                         if (p3 != 0) setPaneVisible(p3, 0);
                     }
                 }
             }
         }
     }
-    KizunagramBuildRowLookup(self);
+    KizunagramBuildRowLookup(pKizunagram);
 }
 
 // Speed-style allocation: retail keeps nine values in nonvolatiles across
 // the BDAT calls (i=r30, count/e8=r29, base=r28, table=r27, k=r26).
-void KizunagramBuildRowLookup(CPcKizunagram* self) {
+void KizunagramBuildRowLookup(CPcKizunagram* pKizunagram) {
     void* table = getFP("JNL_PCrelatelist");
     u8 count;
     u8 i;
@@ -326,13 +326,13 @@ void KizunagramBuildRowLookup(CPcKizunagram* self) {
     for (k = 1; k <= 6; k++) {
         char buf[0x20];
         sprintf(buf, "on_pain%d", (u8)k);
-        u8 e8 = BdatGetU8Direct((const void*)table, (const char*)buf, (s8)self->mField28 + 1);
+        u8 e8 = BdatGetU8Direct((const void*)table, (const char*)buf, (s8)pKizunagram->mField28 + 1);
         int id;
         u16 val = (u16)CtrlRemote_TouchBitByArg(e8 + 0x29);
         id = e8 + 1;
 
         char* str1 = (char*)BdatTouchStringCell("JNL_PClinelist", "pain2", id);
-        nw4r::lyt::Pane* pane = self->mLayout->GetRootPane()->FindPaneByName(str1, true);
+        nw4r::lyt::Pane* pane = pKizunagram->mLayout->GetRootPane()->FindPaneByName(str1, true);
         if (pane == 0) continue;
         if (isPaneVisible(pane) == 0) continue;
 
@@ -351,7 +351,7 @@ void KizunagramBuildRowLookup(CPcKizunagram* self) {
                     s1 = "mf40_kiz_pclin_a.tpl";
             }
         }
-        u32 tex1 = (u32)self->mArcRes->GetResource(0x74696d67, s1, 0);
+        u32 tex1 = (u32)pKizunagram->mArcRes->GetResource(0x74696d67, s1, 0);
         if (tex1 != 0) PaneSetTexPalette(pane, (TPLPalette*)tex1);
 
         char* str2 = (char*)BdatTouchStringCell("JNL_PClinelist", "icon_pain", id);
@@ -369,23 +369,23 @@ void KizunagramBuildRowLookup(CPcKizunagram* self) {
                     s2 = "mf40_kiz_pcicon_a00.tpl";
             }
         }
-        u32 tex2 = (u32)self->mArcRes->GetResource(0x74696d67, s2, 0);
+        u32 tex2 = (u32)pKizunagram->mArcRes->GetResource(0x74696d67, s2, 0);
         if (tex2 != 0) {
-            nw4r::lyt::Pane* pane2 = self->mLayout->GetRootPane()->FindPaneByName(str2, true);
+            nw4r::lyt::Pane* pane2 = pKizunagram->mLayout->GetRootPane()->FindPaneByName(str2, true);
             PaneSetTexPalette(pane2, (TPLPalette*)tex2);
             if (pane2 != 0) setPaneVisible(pane2, 1);
         }
 
         char* str3 = (char*)BdatTouchStringCell("JNL_PClinelist", "txt_pain", id);
-        setLayoutTextBoxNumber(self->mLayout, str3, val);
-        nw4r::lyt::Pane* pane3 = self->mLayout->GetRootPane()->FindPaneByName(str3, true);
+        setLayoutTextBoxNumber(pKizunagram->mLayout, str3, val);
+        nw4r::lyt::Pane* pane3 = pKizunagram->mLayout->GetRootPane()->FindPaneByName(str3, true);
         if (pane3 != 0) setPaneVisible(pane3, 1);
     }
 }
 
 // Move the affinity-chart cursor by one row in the given direction (arg!=0
 // steps backward, wrapping 0->7), skipping invalid target rows.
-void KizunagramStepRow(CPcKizunagram* self, u32 arg) {
+void KizunagramStepRow(CPcKizunagram* pKizunagram, u32 arg) {
     u8 order[8] = {0, 1, 7, 6, 3, 4, 2, 5};
     Bdat_GetTable_AA34();
     void* table = getFP("JNL_PCrelatelist");
@@ -396,7 +396,7 @@ void KizunagramStepRow(CPcKizunagram* self, u32 arg) {
     int idx = 0;
     for (u8 k = 0; k < 8; k++) {
         u8 b = order[k];
-        if (b == (s8)self->mField28) {
+        if (b == (s8)pKizunagram->mField28) {
             idx = k;
             break;
         }
@@ -413,8 +413,8 @@ void KizunagramStepRow(CPcKizunagram* self, u32 arg) {
             idx = idx + 1;
             if (idx > 7) idx = 0;
         }
-        if (KizunagramCheckRowAvailable(self, table, (u8)(order[idx] + 1)) != 0) {
-            self->mField28 = ((u8*)order)[idx];
+        if (KizunagramCheckRowAvailable(pKizunagram, table, (u8)(order[idx] + 1)) != 0) {
+            pKizunagram->mField28 = ((u8*)order)[idx];
             break;
         }
         tries++;
@@ -422,42 +422,42 @@ void KizunagramStepRow(CPcKizunagram* self, u32 arg) {
 }
 
 // Target a text pane by name, then move the cursor so it sits over the row
-void KizunagramPlaceCursor(CPcKizunagram* self) {
+void KizunagramPlaceCursor(CPcKizunagram* pKizunagram) {
     char* path =
-        (char*)BdatTouchStringCell("JNL_PCrelatelist", "pain1", (s8)self->mField28 + 1);
-    nw4r::lyt::Pane* pane1 = self->mLayout->GetRootPane()->FindPaneByName(path, true);
+        (char*)BdatTouchStringCell("JNL_PCrelatelist", "pain1", (s8)pKizunagram->mField28 + 1);
+    nw4r::lyt::Pane* pane1 = pKizunagram->mLayout->GetRootPane()->FindPaneByName(path, true);
     nw4r::lyt::Pane* pane2 =
-        self->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
+        pKizunagram->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
     CPcKizunaVec3 pos;
     // Word-wise temp copy: retail moves the 12 bytes as integers (lwz/stw),
     // not through the FP registers.
     u32 tmp[3];
-    ScalePaneWorldPos((nw4r::math::VEC3*)&pos, pane1, pane2, self->mLayout->GetRootPane());
+    ScalePaneWorldPos((nw4r::math::VEC3*)&pos, pane1, pane2, pKizunagram->mLayout->GetRootPane());
     tmp[0] = *(u32*)&pos.x;
     tmp[1] = *(u32*)&pos.y;
     tmp[2] = *(u32*)&pos.z;
-    KizunaTreeSetLeafPos((CPcKizunaTreeRoot*)&self->mKizunaCur, (CPcKizunaVec3*)tmp);
+    KizunaTreeSetLeafPos((CPcKizunaTreeRoot*)&pKizunagram->mKizunaCur, (CPcKizunaVec3*)tmp);
 }
 
-void KizunagramPulseRise(CPcKizunagram* self) {
-    self->mFloat48 += 1.0f;
-    if (self->mFloat48 >= 17.0f) {
-        self->mByte44 = 1;
-        self->mFloat48 = 0.0f;
-        KizunagramUpdateMoodIcons(self, 1);
+void KizunagramPulseRise(CPcKizunagram* pKizunagram) {
+    pKizunagram->mFloat48 += 1.0f;
+    if (pKizunagram->mFloat48 >= 17.0f) {
+        pKizunagram->mByte44 = 1;
+        pKizunagram->mFloat48 = 0.0f;
+        KizunagramUpdateMoodIcons(pKizunagram, 1);
     }
 }
 
-void KizunagramPulseFall(CPcKizunagram* self) {
-    self->mFloat48 += 1.0f;
-    if (self->mFloat48 >= 9.0f) {
-        self->mByte44 = 0;
-        self->mFloat48 = 0.0f;
-        KizunagramUpdateMoodIcons(self, 0);
+void KizunagramPulseFall(CPcKizunagram* pKizunagram) {
+    pKizunagram->mFloat48 += 1.0f;
+    if (pKizunagram->mFloat48 >= 9.0f) {
+        pKizunagram->mByte44 = 0;
+        pKizunagram->mFloat48 = 0.0f;
+        KizunagramUpdateMoodIcons(pKizunagram, 0);
     }
 }
 
-void KizunagramUpdateMoodIcons(CPcKizunagram* self, u32 value) {
+void KizunagramUpdateMoodIcons(CPcKizunagram* pKizunagram, u32 value) {
     u8 count;
     u8 i;
     u32 k;
@@ -471,7 +471,7 @@ void KizunagramUpdateMoodIcons(CPcKizunagram* self, u32 value) {
     for (k = 1; k <= 6; k++) {
         char buf1[0x20];
         sprintf(buf1, "on_pain%d", (u8)k);
-        u8 e8 = BdatGetU8Direct((const void*)table, (const char*)buf1, (s8)self->mField28 + 1);
+        u8 e8 = BdatGetU8Direct((const void*)table, (const char*)buf1, (s8)pKizunagram->mField28 + 1);
         // Declare both before the call; the rand column is evaluated first
         // (keeping raw e8 live across it), then the row id is derived.
         int id;
@@ -480,7 +480,7 @@ void KizunagramUpdateMoodIcons(CPcKizunagram* self, u32 value) {
         id = (u8)e8 + 1;
 
         char* str1 = (char*)BdatTouchStringCell("JNL_PClinelist", "pain2", id);
-        nw4r::lyt::Pane* pane = self->mLayout->GetRootPane()->FindPaneByName(str1, true);
+        nw4r::lyt::Pane* pane = pKizunagram->mLayout->GetRootPane()->FindPaneByName(str1, true);
         if (pane == 0) continue;
         if (isPaneVisible(pane) == 0) continue;
 
@@ -500,7 +500,7 @@ void KizunagramUpdateMoodIcons(CPcKizunagram* self, u32 value) {
                     s1 = "mf40_kiz_pclin_a.tpl";
             }
         }
-        u32 tex1 = (u32)self->mArcRes->GetResource(0x74696d67, s1, 0);
+        u32 tex1 = (u32)pKizunagram->mArcRes->GetResource(0x74696d67, s1, 0);
         if (tex1 != 0) PaneSetTexPalette(pane, (TPLPalette*)tex1);
 
         // Second panel: build its resource name from a value-dependent format.
@@ -523,32 +523,32 @@ void KizunagramUpdateMoodIcons(CPcKizunagram* self, u32 value) {
             else
                 sprintf(buf2, "mf40_kiz_pcicon_a%02d.tpl", value);
         }
-        u32 tex2 = (u32)self->mArcRes->GetResource(0x74696d67, buf2, 0);
+        u32 tex2 = (u32)pKizunagram->mArcRes->GetResource(0x74696d67, buf2, 0);
         if (tex2 != 0) {
-            nw4r::lyt::Pane* pane2 = self->mLayout->GetRootPane()->FindPaneByName(str2, true);
+            nw4r::lyt::Pane* pane2 = pKizunagram->mLayout->GetRootPane()->FindPaneByName(str2, true);
             PaneSetTexPalette(pane2, (TPLPalette*)tex2);
             if (pane2 != 0) setPaneVisible(pane2, 1);
         }
 
         char* str3 = (char*)BdatTouchStringCell("JNL_PClinelist", "txt_pain", id);
-        setLayoutTextBoxNumber(self->mLayout, str3, val);
-        nw4r::lyt::Pane* pane3 = self->mLayout->GetRootPane()->FindPaneByName(str3, true);
+        setLayoutTextBoxNumber(pKizunagram->mLayout, str3, val);
+        nw4r::lyt::Pane* pane3 = pKizunagram->mLayout->GetRootPane()->FindPaneByName(str3, true);
         if (pane3 != 0) setPaneVisible(pane3, 1);
     }
 }
 
-int KizunagramCheckMappedRowValid(CPcKizunagram* self, const void* table, int val) {
+int KizunagramCheckMappedRowValid(CPcKizunagram* pKizunagram, const void* table, int val) {
     // Map the input through two row-order tables, then score the mapped row
     // through the standard BDAT range check.
     u8 t1[8] = {0, 1, 4, 3, 6, 7, 2, 5};
     u8 t2[8] = {0, 1, 7, 6, 3, 4, 2, 5};
     u8 idx = t1[val - 1];
-    return KizunagramCheckRowAvailable(self, table, (u8)(t2[idx] + 1));
+    return KizunagramCheckRowAvailable(pKizunagram, table, (u8)(t2[idx] + 1));
 }
 
 // BDAT range check: random row must fall between two bounded column values.
 // Retail callers emit a real bl (KizunagramCheckMappedRowValid etc).
-int KizunagramCheckRowAvailable(CPcKizunagram* self, const void* table, int id) {
+int KizunagramCheckRowAvailable(CPcKizunagram* pKizunagram, const void* table, int id) {
     u16 v1 = BdatGetU16Direct(table, "flg_s1", id);
     u16 v2 = BdatGetU16Direct(table, "flg_e1", id);
     u16 check = (u16)CtrlRemote_TouchBitByArg(0x20);
@@ -557,7 +557,7 @@ int KizunagramCheckRowAvailable(CPcKizunagram* self, const void* table, int id) 
     return result;
 }
 
-int KizunagramCheckRowHighlight(CPcKizunagram* self, const void* table, int id) {
+int KizunagramCheckRowHighlight(CPcKizunagram* pKizunagram, const void* table, int id) {
     u16 v1 = BdatGetU16Direct(table, "flg_s2", id);
     u16 v2 = BdatGetU16Direct(table, "flg_e2", id);
     u16 check = (u16)CtrlRemote_TouchBitByArg(0x20);

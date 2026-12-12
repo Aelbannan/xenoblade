@@ -18,6 +18,7 @@ namespace nw4r { namespace lyt {
 
 class CProcess;
 class CScn;
+namespace cf { class CHelpManager; }
 
 // Object returned by Scn_QueryUnk80State (frame-timing provider)
 struct Unk_8049603C {
@@ -131,16 +132,16 @@ void* CfRes_getE14();
 extern "C" void CtrlRemote_SetSharedBit(u32, u32);
 
 // C-linkage helpers for thunks
-extern "C" void* MenuUpdate_SpawnProcessForMode(void* self, u32 r4, int r5, int r6, int r7, int r8);
-void MenuUpdate_MarkByte15Ready(void* self);
-void* getGlobalA10();
+extern "C" CMenuUpdate* MenuUpdate_SpawnProcessForMode(CProcess* process, CScn* scene, int mode, int arg1, int arg2, int arg3);
+void MenuUpdate_MarkByte15Ready(void* helpManager);
+cf::CHelpManager* getGlobalA10();
 int getGlobal0E0();
 extern "C" void MenuUpdate_SignalGlobalField64();
-void MenuUpdate_FormatNotifyText(void* self, void* r4, void* r5);
-void* noop_80142D5C(void* self);
+void MenuUpdate_FormatNotifyText(void* menuUpdate, void* name, void* fmtArg);
+void* noop_80142D5C(void* ptr);
 void MenuUpdate_RebindLayout(void* self);
-int MenuUpdate_CheckBootGates(void* self);
-void MenuUpdate_EnterMode1Chime(void* self);
-void MenuUpdate_MaintainActive(void* self);
+int MenuUpdate_CheckBootGates(void* menuUpdate);
+void MenuUpdate_EnterMode1Chime(void* menuUpdate);
+void MenuUpdate_MaintainActive(void* menuUpdate);
 f32 MenuUpdate_QueryUnk80Float();
-void MenuUpdate_GuardFirstEntry(void* self);
+void MenuUpdate_GuardFirstEntry(void* menuUpdate);

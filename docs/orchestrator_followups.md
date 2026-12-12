@@ -2169,3 +2169,11 @@ virtual calls. They are not hand-placed free functions.
 - WP1 review: nw4r `PackedFont` is declared only inside `libs/nw4r/src/ut/ut_PackedFont.cpp`. Add a real
   `nw4r/ut/ut_PackedFont.h` (the retail lineage has one) so consumers (CDeviceFontInfoExt `_1C`) can embed
   `PackedFont mFont` without a mirror. This blocks WP1-59.
+- WM1 review (2026-12-12): the S2 auto-screen tags `new (T*)& cast` / `new reinterpret_cast` / `new extern`
+  on lines that were only renamed (self->x); net counts across all 66 patches were 0 new. Compare normalized
+  (identifier-erased) -/+ lines before raising these hints. Separately, the screen should flag a def that loses
+  `extern "C"` with no earlier C declaration (WM1-68 `sinit_8011C418` would have mangled; I stripped that hunk).
+- WM1 review: decl-drift across TUs. `CItem_findRecByFamily` is defined `extern "C" CItemExt*(u32)` in CItem.cpp
+  but declared as `u32(u16)`, `void*(u16)` and `unsigned int(unsigned short)` in CCollepedia/CfGimmickObject/
+  CfGimmickItem headers. `CfObjectMove_getSelfIfActive` is still `void*(void*)` in CMenuKeyAssign/ocUnit/
+  CfObjectImplWalker. Point them all at one owner header in a cleanup pass.

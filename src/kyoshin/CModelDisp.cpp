@@ -89,11 +89,11 @@ CModelDisp::CModelDisp(u8* initParam) : mInitParam(initParam) {
 // ModelDispTeardownSlot (retail stmw frame + indexed loop).
 // extern "C" keeps the call-site relocs at the retail unmangled name;
 // noinline keeps -ipa from folding the body into its callers.
-__declspec(noinline) void ModelDispTeardownSlot(void* self, CActParamHolder* h);
+__declspec(noinline) void ModelDispTeardownSlot(void* disp, CActParamHolder* h);
 // Tears down one 0xFF0-stride holder payload: releases both animation-model
 // slots and their controllers, unbinds the two act params, flushes the main
 // act param, frees all held objects and clears the owner pointer.
-void ModelDispTeardownSlot(void* self, CActParamHolder* h) {
+void ModelDispTeardownSlot(void* disp, CActParamHolder* h) {
     if (h->field_0x00 == NULL) {
         return;
     }
@@ -121,19 +121,19 @@ void ModelDispTeardownSlot(void* self, CActParamHolder* h) {
 }
 #pragma pop
 #pragma optimize_for_size on  // -O4,s keeps the stmw frame and the rolled loop
-void ModelDispTeardownAll(CModelDisp* self) {
+void ModelDispTeardownAll(CModelDisp* disp) {
     for (u8 i = 0; i < 3; i++)
-        ModelDispTeardownSlot(self, (CActParamHolder*)((u8*)self + i * 0xFF0 + 8));
+        ModelDispTeardownSlot(disp, (CActParamHolder*)((u8*)disp + i * 0xFF0 + 8));
 }
 #pragma optimize_for_size off
 
 int ModelDispGetDoneFlag(void* self) { return ((CModelDisp*)self)->field_2FE4; }
 
 // retail: if (field_2FD8 == 2) { field_2FD8 = 3; field_2FE4 = 0; }
-void ModelDispStartFadeIn(CModelDisp* self) {
-    if (self->field_2FD8 == 2) {
-        self->field_2FD8 = 3;
-        self->field_2FE4 = 0;
+void ModelDispStartFadeIn(CModelDisp* disp) {
+    if (disp->field_2FD8 == 2) {
+        disp->field_2FD8 = 3;
+        disp->field_2FE4 = 0;
     }
 }
 
@@ -401,18 +401,18 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
 // (-O4,p would emit individual stw/lwz pairs).
 #pragma push
 #pragma optimize_for_size on
-void ModelDispInitPoseSlots(CModelDisp* self) {
+void ModelDispInitPoseSlots(CModelDisp* disp) {
     f32 vecB[3]; // sp+0x14 in retail
     f32 vecA[3]; // sp+0x08 in retail
     // Retail keeps Scn_FindCamItem's pose and the FIRST writeVec3f dest
     // pointer live across calls; the SECOND dest flows straight into arg3.
-    void* pVecA;
-    void* pose = Scn_FindCamItem(self->mInitParam, -1);
-    void* pVecB;
-    pVecA = writeVec3f(&vecA[0], lbl_eu_806681EC, lbl_eu_806681E8, lbl_eu_806681EC);
-    pVecB = writeVec3f(&vecB[0], lbl_eu_806681EC, lbl_eu_806681F0, lbl_eu_806681F4);
+    f32* pVecA;
+    void* pose = Scn_FindCamItem(disp->mInitParam, -1);
+    f32* pVecB;
+    pVecA = static_cast<f32*>(writeVec3f(&vecA[0], lbl_eu_806681EC, lbl_eu_806681E8, lbl_eu_806681EC));
+    pVecB = static_cast<f32*>(writeVec3f(&vecB[0], lbl_eu_806681EC, lbl_eu_806681F0, lbl_eu_806681F4));
     ScnCamPointAt(pose, lbl_eu_806681EC, pVecB, pVecA);
-    ModelDispUpdateSlots(self);
+    ModelDispUpdateSlots(disp);
 }
 #pragma pop
 
@@ -567,26 +567,26 @@ void CModelDisp::driveTransition(void* src, u32 kind, u32, u32, u32) {
 }
 #pragma pop
 
-void ModelDispStartFadeOut(void* self) {
-    if (((CModelDisp*)self)->field_2FD8 != 0) return;
-    ((CModelDisp*)self)->field_2FD8 = 1;
-    ((CModelDisp*)self)->field_2FE4 = 0;
+void ModelDispStartFadeOut(void* disp) {
+    if (((CModelDisp*)disp)->field_2FD8 != 0) return;
+    ((CModelDisp*)disp)->field_2FD8 = 1;
+    ((CModelDisp*)disp)->field_2FE4 = 0;
 }
 
 // Defined after its callees so -ipa does not fold their bodies into this
 // dispatch (retail keeps them as separate bl calls).
 // Per-frame state dispatch on field_2FD8.
-void ModelDispTickState(CModelDisp* self) {
-    switch (self->field_2FD8) {
+void ModelDispTickState(CModelDisp* disp) {
+    switch (disp->field_2FD8) {
     case 1:
-        ModelDispDriveFadeOut(self);
+        ModelDispDriveFadeOut(disp);
         break;
     case 2:
-        ModelDispUpdateSlots(self);
-        ModelDispFlushSlotAnims(self);
+        ModelDispUpdateSlots(disp);
+        ModelDispFlushSlotAnims(disp);
         break;
     case 3:
-        ModelDispDriveFadeIn(self);
+        ModelDispDriveFadeIn(disp);
         break;
     }
 }

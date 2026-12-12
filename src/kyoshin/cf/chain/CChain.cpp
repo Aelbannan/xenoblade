@@ -118,20 +118,20 @@ static inline int chainIsComboType(cf::CChain* chain) {
 // Chain-gauge accumulation: when the chain is active (type byte set and the
 // battle-object flag bit 2 set), add the frame delta to the gauge at 0x1EF0,
 // clamped to 0x98967F. Only chain types 0xA..0xC and 0x14..0x15 accumulate.
-void CChain_AccumGaugeDelta(cf::CChain* self, cf::CChainFlag* flag, float f1) {
-    if (self->mHead.field_8 != 0 && (flag->field_0x3F00 & 4) != 0) {
+void CChain_AccumGaugeDelta(cf::CChain* chain, cf::CChainFlag* flag, float f1) {
+    if (chain->mHead.field_8 != 0 && (flag->field_0x3F00 & 4) != 0) {
         if ((int)f1 > 0) {
-            if (!chainIsComboType(self)) return;
+            if (!chainIsComboType(chain)) return;
             cf::CChainChance* tail =
-                &self->mChainChance;
+                &chain->mChainChance;
             int sum = tail->field_14 + (int)f1;
             tail->field_14 = sum;
             if (sum > 0x98967F) tail->field_14 = 0x98967F;
         }
     }
 }
-void CChain_DiscardVoiceId(void* self);
-extern "C" void CChain_ForwardVoiceClear(void* self) { CChain_DiscardVoiceId(self); }
+void CChain_DiscardVoiceId(void* unused);
+extern "C" void CChain_ForwardVoiceClear(void* arg) { CChain_DiscardVoiceId(arg); }
 
 // Reset the chain-voice manager and clear the global voice id back to the
 // -1 (not loaded) sentinel. noinline: retail CChain_TickChain emits a real bl.
@@ -263,7 +263,7 @@ int CChain_PickVoiceId(int mode, cf::CfObjectActor* p1, cf::CfObjectActor* p2) {
 #pragma auto_inline off
 // If a voice id is loaded, retire it and clear the global back to the -1
 // sentinel (auto_inline off keeps CChain_ForwardVoiceClear's call a real bl).
-void CChain_DiscardVoiceId(void* self) {
+void CChain_DiscardVoiceId(void* unused) {
     if ((u32)sChainVoiceId + 0x10000 != 0xffff) {
         CCharVoiceMan_PlayNodeById((u32)sChainVoiceId);
         sChainVoiceId = -1;
@@ -318,13 +318,13 @@ void cf::CChain::UpdatePerFrame() {
 // entry for the target battle object, registers the combo, and refreshes the
 // arts-voice flag from the current arts id.
 void CChain_StartArtsCombo(cf::CChain* chain, cf::CfObjectActor* target) {
-    cf::CChainMemberListMirror* self = (cf::CChainMemberListMirror*)chain;
+    cf::CChainMemberListMirror* mirror = (cf::CChainMemberListMirror*)chain;
     if (!chainIsComboType(chain)) return;
 
     s8 idx = (s8)chain->mHead.field_0;
     cf::CChainActor* actor;
-    if ((int)idx < (int)self->mChainMember.mCount) {
-        actor = self->mChainMember.mActors[idx];
+    if ((int)idx < (int)mirror->mChainMember.mCount) {
+        actor = mirror->mChainMember.mActors[idx];
     } else {
         actor = 0;
     }
@@ -336,7 +336,7 @@ void CChain_StartArtsCombo(cf::CChain* chain, cf::CfObjectActor* target) {
     }
     if ((u32)target != actorKey) return;
     if (chain->mHead.field_3 != 0) return;
-    updateChainCombo(&((cf::CChain*)self)->mChainCombo, (cf::CfObjectActor*)target);
+    updateChainCombo(&((cf::CChain*)mirror)->mChainCombo, (cf::CfObjectActor*)target);
     if (chain->mHead.field_8 == 0) return;
     ::CChainCombo_ArtsCategoryHolder* holder = (::CChainCombo_ArtsCategoryHolder*)target->CActorParam_getMoveRecord();
     cf::CChainArtsId* arts = (cf::CChainArtsId*)holder->mArtsCategory;
@@ -1212,9 +1212,9 @@ void CChain_TickChain(cf::CChain* self) {
 // battle-object slot 0x5b4 query, then fan the run key out to every member
 // (slot 0x6c), arm the arts-select voice (sub8 slot 0x20), refresh the
 // tracked player, and only when a voice is loaded re-arm the chain menu.
-void CChain_AdvanceChainLink(cf::CChain* self) {
-    cf::CChainMemberListMirror* v = (cf::CChainMemberListMirror*)self;
-    s8 idx = (s8)self->mHead.field_0;
+void CChain_AdvanceChainLink(cf::CChain* chain) {
+    cf::CChainMemberListMirror* v = (cf::CChainMemberListMirror*)chain;
+    s8 idx = (s8)chain->mHead.field_0;
     int runKey;
     int i;
     cf::CChainActor* actor;
@@ -1224,29 +1224,29 @@ void CChain_AdvanceChainLink(cf::CChain* self) {
     } else {
         actor = 0;
     }
-    self->mHead.field_3 = 0;
-    self->mHead.field_4 = 0;
-    self->mHead.field_6 = 1;
-    self->mHead.field_A = 0;
-    self->mHead.field_10 = 0;
-    *(f32*)&self->mHead.field_14 = actor->unk0->CfObject_getMoveHeadAngle();
-    self->mChainTimer1.unk0 = 0x96;
+    chain->mHead.field_3 = 0;
+    chain->mHead.field_4 = 0;
+    chain->mHead.field_6 = 1;
+    chain->mHead.field_A = 0;
+    chain->mHead.field_10 = 0;
+    *(f32*)&chain->mHead.field_14 = actor->unk0->CfObject_getMoveHeadAngle();
+    chain->mChainTimer1.unk0 = 0x96;
     runKey = actor->getRunKey();
-    for (i = 0, p = (cf::CChainActor**)self; i < (int)v->mChainMember.mCount;
+    for (i = 0, p = (cf::CChainActor**)chain; i < (int)v->mChainMember.mCount;
          p++, i++) {
-        // mActors sits at CChain+0x1DC8 (0x772 pointer slots from self).
+        // mActors sits at CChain+0x1DC8 (0x772 pointer slots from chain).
         p[0x772]->setRunKey(runKey);
     }
     actor->unk0->CBattleState_clearStatusId(0xeb);
     u8* spot = (u8*)actor->unk0;
     if (spot != 0) spot = (u8*)&((CChainBattleObjTail*)spot)->field_0x3E9C;
     syncBattleState__Q22cf13CfGameManagerFv(spot);
-    if ((s8)self->mHead.field_1 != -1) {
-        reinitChainPlayer((CBattleChainMenuState*)&self->unk1F0C[0]);
+    if ((s8)chain->mHead.field_1 != -1) {
+        reinitChainPlayer((CBattleChainMenuState*)&chain->unk1F0C[0]);
         actor->reloadVoice(2, 0);
         Chain_EmitCountEvents((cf::CChainFlag*)actor->unk0);
     }
-    self->mHead.field_2++;
+    chain->mHead.field_2++;
 }
 // Chain-extension / cancel driver: resolve the current member actor, then
 // when the chain-extend flag (mHead.field_6) is set re-query the battle object's
@@ -1354,9 +1354,9 @@ void CChain_TryExtend(cf::CChain* self) {
 // the actor-id checks (testActorStatus with 0xA/0xB masks) decide whether to
 // re-arm the chain timer; otherwise the chain just continues while the
 // second timer is still running.
-void CChain_DriveChainExtend(cf::CChain* self) {
-    cf::CChainMemberListMirror* v = (cf::CChainMemberListMirror*)self;
-    s8 idx = (s8)self->mHead.field_0;
+void CChain_DriveChainExtend(cf::CChain* chain) {
+    cf::CChainMemberListMirror* v = (cf::CChainMemberListMirror*)chain;
+    s8 idx = (s8)chain->mHead.field_0;
     cf::CChainActor* actor;
     if ((int)idx < (int)v->mChainMember.mCount) {
         actor = v->mChainMember.mActors[idx];
@@ -1370,7 +1370,7 @@ void CChain_DriveChainExtend(cf::CChain* self) {
         cf::CChainArt214Entry* entry =
             (cf::CChainArt214Entry*)(((u8*)battleObj->ring.queue.buffer) + rem * 32);
         if (entry->field_0xD != 1) {
-            if (self->mChainTimer2.unk0 <= 0) goto setTimer;
+            if (chain->mChainTimer2.unk0 <= 0) goto setTimer;
             return;
         }
     }
@@ -1389,17 +1389,17 @@ void CChain_DriveChainExtend(cf::CChain* self) {
         res2 = testActorStatus(battleObj, &local2, 0xB);
         if (res2 != 0) {
         merge:
-            if (self->mChainTimer1.unk0 > 0) return;
-            if (self->mHead.field_4 != 0) goto setTimer;
+            if (chain->mChainTimer1.unk0 > 0) return;
+            if (chain->mHead.field_4 != 0) goto setTimer;
             return;
         }
         // Both actor-id checks passed: plain re-arm when the timer expired.
-        if (self->mChainTimer1.unk0 > 0) return;
+        if (chain->mChainTimer1.unk0 > 0) return;
         goto setTimer;
     }
 setTimer:
-    self->mChainTimer1.unk0 = 2;
-    self->mHead.field_2++;
+    chain->mChainTimer1.unk0 = 2;
+    chain->mHead.field_2++;
 }
 // Chain-start validation + activation: after the presentation gate
 // (isGlobalCamFlagSet(0x4000000)) and the battle-object / battle-manager checks,
@@ -1408,20 +1408,20 @@ setTimer:
 // key and once for the activation target), activate the member actors
 // (slot 0x6c fan-out), re-arm the actor reslist (slot 0x1c), and initialize
 // every chain sub-object. Returns 1 on success.
-int CChain_TryActivateChain(cf::CChain* self, u32 param) {
+int CChain_TryActivateChain(cf::CChain* chain, u32 param) {
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000)) return 0;
     if (param != 0 && (((cf::CChainFlag*)param)->field_0x3F00 & 4) != 0) {
         if (cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj() != 0) return 0;
     }
     if (param == 0) {
-        void* player = cf::CfGameManager::getPlayer(0);
+        u8* player = (u8*)cf::CfGameManager::getPlayer(0);
         if (player != 0) player = (u8*)player - 0x3e9c;
         param = (u32)player;
     }
     if (param == 0) return 0;
     u32 target = param;
     if (param == 0) {
-        void* player = cf::CfGameManager::getPlayer(0);
+        u8* player = (u8*)cf::CfGameManager::getPlayer(0);
         if (player != 0) player = (u8*)player - 0x3e9c;
         target = (u32)player;
     }
@@ -1437,58 +1437,58 @@ int CChain_TryActivateChain(cf::CChain* self, u32 param) {
             bm = (cf::CBattleManagerTail*)cf::CBattleManager::getInstance();
             if (SuddenCommuIsStateActive(&bm->field_0x216C[0]) != 0) {
                 result = 0;
-            } else if (self->mHead.field_2 != 0) {
+            } else if (chain->mHead.field_2 != 0) {
                 result = 0;
             } else {
-                result = Chain_CheckActivatable(&self->mChainActorList, target);
+                result = Chain_CheckActivatable(&chain->mChainActorList, target);
             }
         }
     }
     if (result == 0) return 0;
-    Chain_CollectChainable(&self->mChainActorList, (cf::CChainList*)&self->mChainMember,
+    Chain_CollectChainable(&chain->mChainActorList, (cf::CChainList*)&chain->mChainMember,
                   (cf::CfObjectActor*)param);
     int moveSub;
     int i;
     cf::CChainActor** p;
-    cf::CChainMemberListMirror* v = (cf::CChainMemberListMirror*)self;
+    cf::CChainMemberListMirror* v = (cf::CChainMemberListMirror*)chain;
     cf::CfObjectActor* paramObj = (cf::CfObjectActor*)param;
     moveSub = paramObj->CObjectParam_getSelfObjectId();
-    for (i = 0, p = (cf::CChainActor**)self; i < (int)v->mChainMember.mCount;
+    for (i = 0, p = (cf::CChainActor**)chain; i < (int)v->mChainMember.mCount;
          p++, i++) {
-        // mActors sits at CChain+0x1DC8 (0x772 pointer slots from self).
+        // mActors sits at CChain+0x1DC8 (0x772 pointer slots from chain).
         p[0x772]->setRunKey(moveSub);
     }
-    ChainList_StepTargets((cf::CChainList*)&self->mChainMember, 1);
+    ChainList_StepTargets((cf::CChainList*)&chain->mChainMember, 1);
     _reslist_node<cf::CChainActor*>* node =
-        self->mChainActorList.mChainActorList.mStartNodePtr->mNext;
-    while (node != self->mChainActorList.mChainActorList.mStartNodePtr) {
+        chain->mChainActorList.mChainActorList.mStartNodePtr->mNext;
+    while (node != chain->mChainActorList.mChainActorList.mStartNodePtr) {
         node->mItem->setMoveLock(1);
         node = node->mNext;
     }
-    self->mChainActorList.unk1DA8[0] = 1;
-    startChainTimer(&self->mChainTime,
+    chain->mChainActorList.unk1DA8[0] = 1;
+    startChainTimer(&chain->mChainTime,
                   (u8)((((cf::CChainFlag*)param)->field_0x3F00 >> 1) & 1));
-    Chain_LinkList((cf::CChainList*)&self->mChainMember, 0, -1);
-    cf::CChainActor* actor = ChainList_FindKey((cf::CChainList*)&self->mChainMember, param);
+    Chain_LinkList((cf::CChainList*)&chain->mChainMember, 0, -1);
+    cf::CChainActor* actor = ChainList_FindKey((cf::CChainList*)&chain->mChainMember, param);
     actor->makeEffect();
-    self->mHead.field_1 = -1;
-    self->mHead.field_0 = 0;
-    self->mHead.field_8 = (u8)((((cf::CChainFlag*)param)->field_0x3F00 >> 1) & 1);
-    self->mChainChance.field_14 = 0;
-    self->mChainCombo.func1();
-    trackChainPlayer((CBattleChainMenuState*)&self->unk1F0C[0]);
-    func_802B48A0((CErrMesEntry*)&self->unk1F0C[8]);
+    chain->mHead.field_1 = -1;
+    chain->mHead.field_0 = 0;
+    chain->mHead.field_8 = (u8)((((cf::CChainFlag*)param)->field_0x3F00 >> 1) & 1);
+    chain->mChainChance.field_14 = 0;
+    chain->mChainCombo.func1();
+    trackChainPlayer((CBattleChainMenuState*)&chain->unk1F0C[0]);
+    func_802B48A0((CErrMesEntry*)&chain->unk1F0C[8]);
     Chain_EmitThresholdEvents((cf::CChainFlag*)param);
-    self->mHead.field_2 = 1;
+    chain->mHead.field_2 = 1;
     return 1;
 }
 // Chain-start validation: resolves the target battle object (explicit key, or
 // the first player's embedded spot minus 0x3E9C), then gates on battle state
 // (chain-state word, sudden-commu pause) and the chain-type byte before
 // running the actor-list activation check.
-int CChain_CheckActivateReady(cf::CChain* self, u32 param) {
+int CChain_CheckActivateReady(cf::CChain* chain, u32 param) {
     if (param == 0) {
-        void* player = cf::CfGameManager::getPlayer(0);
+        u8* player = (u8*)cf::CfGameManager::getPlayer(0);
         if (player != 0) player = (u8*)player - 0x3e9c;
         param = (u32)player;
     }
@@ -1497,8 +1497,8 @@ int CChain_CheckActivateReady(cf::CChain* self, u32 param) {
     if (bm->field_0x20C8 != 0) return 0;
     bm = (cf::CBattleManagerTail*)cf::CBattleManager::getInstance();
     if (SuddenCommuIsStateActive(&bm->field_0x216C[0]) != 0) return 0;
-    if (self->mHead.field_2 != 0) return 0;
-    return Chain_CheckActivatable(&self->mChainActorList, param);
+    if (chain->mHead.field_2 != 0) return 0;
+    return Chain_CheckActivatable(&chain->mChainActorList, param);
 }
 
 // Dispatches a chain-state change to every registered actor: first the actor
@@ -1534,7 +1534,7 @@ extern "C" void CChain_NotifyStateChange(cf::CChain* self, u32 param) {
 // whether its arts category byte equals 4.
 // Retail passes the chain object in r3 at every call site (e.g.
 // CChain_ProbeActorReady's `mr r3, r28; bl CChain_ScanGimmickArts`); the body ignores it.
-int CChain_ScanGimmickArts(cf::CChain* self) {
+int CChain_ScanGimmickArts(cf::CChain* chain) {
     CChainGimmickList* list = getReslistB48();
     CChainGimmickListNode* head = list->head;
     CChainGimmickListNode* node;
@@ -1596,8 +1596,8 @@ extern "C" int CChain_ValidateTarget(cf::CChain* self, CChainBattleObjTail* targ
 // resolves the member-list entry for the target battle object and gates on
 // the chain battle-object availability (CChain_ScanGimmickArts) plus the target's
 // +0x3F60 flag word bit 16 (0x10000).
-int CChain_ProbeActorReady(cf::CChain* self, CChainBattleObjTail* target) {
-    u32 v = self->mHead.field_2;
+int CChain_ProbeActorReady(cf::CChain* chain, CChainBattleObjTail* target) {
+    u32 v = chain->mHead.field_2;
     int ok = 0;
     if (1 <= v && v <= 0x18) ok = 1;
     // The explicit else keeps MWCC's two-phase shape: the invalid path
@@ -1606,12 +1606,12 @@ int CChain_ProbeActorReady(cf::CChain* self, CChainBattleObjTail* target) {
     if (ok == 0) {
         ok = 0;
     } else {
-        ok = ChainList_FindKey((cf::CChainList*)&self->mChainMember, (u32)target) != 0;
+        ok = ChainList_FindKey((cf::CChainList*)&chain->mChainMember, (u32)target) != 0;
     }
     int result = 0;
     int memberOk = 0;
     if (ok != 0) {
-        if (CChain_ScanGimmickArts(self) == 0) memberOk = 1;
+        if (CChain_ScanGimmickArts(chain) == 0) memberOk = 1;
     }
     if (memberOk != 0) {
         cf::CChainField3F60* f = (cf::CChainField3F60*)target->field_0x3F60;
@@ -1622,12 +1622,12 @@ int CChain_ProbeActorReady(cf::CChain* self, CChainBattleObjTail* target) {
 }
 // Chain-membership probe: valid only for chain types 1..0x18, then reports
 // whether the member list holds an entry whose unk0 equals @p target.
-bool CChain_HasMemberEntry(cf::CChain* self, CChainBattleObjTail* target) {
-    u32 v = self->mHead.field_2;
+bool CChain_HasMemberEntry(cf::CChain* chain, CChainBattleObjTail* target) {
+    u32 v = chain->mHead.field_2;
     int valid = 0;
     if (1 <= v && v <= 0x18) valid = 1;
     if (valid == 0) return false;
-    return ChainList_FindKey((cf::CChainList*)&self->mChainMember, (u32)target) != 0;
+    return ChainList_FindKey((cf::CChainList*)&chain->mChainMember, (u32)target) != 0;
 }
 // Binds the actor to battle object @p obj and clears its mode flags.
 void cf::CChainActor::attach(cf::CfObjectActor* obj) {
@@ -1999,7 +1999,7 @@ int cf::CChainActor::checkVoice() {
 }
 
 // Retail C wrapper (size 0x8): this-adjust +0x18 into the embedded actor list.
-extern "C" void CChain_chkActorList(cf::CChain* self, u32 key) {
-    self->chkActorList(key);
+extern "C" void CChain_chkActorList(cf::CChain* chain, u32 key) {
+    chain->chkActorList(key);
 }
 

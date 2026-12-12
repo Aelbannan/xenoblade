@@ -28,9 +28,9 @@ class CQstLogInfo;
 
 // Real C++ linkage helpers defined in CQstLogInfo.cpp (retail symbols carry
 // these manglings).
-void QstLogInfo_LoadArcHandle(CQstLogInfo* self);
-void QstLogInfo_LoadCommonArchive(CQstLogInfo* self);
-void QstLogInfo_DrawLayoutTail(CQstLogInfo* self, nw4r::lyt::DrawInfo* drawInfo);
+void QstLogInfo_LoadArcHandle(CQstLogInfo* qstLogInfo);
+void QstLogInfo_LoadCommonArchive(CQstLogInfo* qstLogInfo);
+void QstLogInfo_DrawLayoutTail(CQstLogInfo* qstLogInfo, nw4r::lyt::DrawInfo* drawInfo);
 extern u32 gQuestBdatTables[];  // quest-name table (split1 .rodata)
 // Pane helpers (retail unmangled).
 
@@ -50,24 +50,24 @@ class CQstLogInfo;
 // Same-TU helpers called by QstLogInfo_StepStateMachine etc. (retail names unmangled).
 // Retail callers emit real `bl` branches. extern "C" binds the call relocs to
 // the unmangled retail symbol names.
-void QstLogInfo_AdvanceState1To2(CQstLogInfo* self);
-void QstLogInfo_AdvanceState2To3(CQstLogInfo* self);
-void QstLogInfo_RewindState4To5(CQstLogInfo* self);
-void QstLogInfo_RewindState5To0(CQstLogInfo* self);
-void QstLogInfo_SwapAnimEnablePair(CQstLogInfo* self);
-void QstLogInfo_SwapAnimEnableDual(CQstLogInfo* self);
+void QstLogInfo_AdvanceState1To2(CQstLogInfo* qstLogInfo);
+void QstLogInfo_AdvanceState2To3(CQstLogInfo* qstLogInfo);
+void QstLogInfo_RewindState4To5(CQstLogInfo* qstLogInfo);
+void QstLogInfo_RewindState5To0(CQstLogInfo* qstLogInfo);
+void QstLogInfo_SwapAnimEnablePair(CQstLogInfo* qstLogInfo);
+void QstLogInfo_SwapAnimEnableDual(CQstLogInfo* qstLogInfo);
 // Quest-log sub-widget updates (called from QstLogInfo_RefreshQuestDisplay).
-void QstLogInfo_UpdateNameIconPane(CQstLogInfo* self,
+void QstLogInfo_UpdateNameIconPane(CQstLogInfo* qstLogInfo,
     const char* table, u32 key, u8 v);
-void QstLogInfo_UpdateClearReasonPane(CQstLogInfo* self,
+void QstLogInfo_UpdateClearReasonPane(CQstLogInfo* qstLogInfo,
     const char* table, u32 key);
-void QstLogInfo_UpdateExpRewardPane(CQstLogInfo* self,
+void QstLogInfo_UpdateExpRewardPane(CQstLogInfo* qstLogInfo,
     const char* table, u32 key);
-void QstLogInfo_UpdateBandObjectives(CQstLogInfo* self,
+void QstLogInfo_UpdateBandObjectives(CQstLogInfo* qstLogInfo,
     const char* table, u32 key, u8 v);
-void QstLogInfo_UpdateTypeObjectives(CQstLogInfo* self,
+void QstLogInfo_UpdateTypeObjectives(CQstLogInfo* qstLogInfo,
     const char* table, u32 key, u8 v);
-void QstLogInfo_ClearAllLogPanes(CQstLogInfo* self);
+void QstLogInfo_ClearAllLogPanes(CQstLogInfo* qstLogInfo);
 
 /* Quest-log info panel; receives its arcs through IWorkEvent::OnFileEvent. */
 class CQstLogInfo : public IWorkEvent {

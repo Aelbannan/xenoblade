@@ -61,72 +61,72 @@ CMCCrystalList::~CMCCrystalList() {}
 
 // Retail 0x80222848: start async loads of the crystal-list layout archive
 // (root name) and its secondary archive (+0x1a), then clear mDataFlag.
-void crystalListLoadFiles(CMCCrystalList* self)
+void crystalListLoadFiles(CMCCrystalList* list)
 {
-    self->mFileHandle1 = CDeviceFile::readFile(
-        mtl::MemManager::getHandleMEM2(), "menu/jp/MCCrystalList.arc", self, 0, 0);
-    self->mFileHandle2 = CDeviceFile::readFile(
-        mtl::MemManager::getHandleMEM2(), "menu/jp/tpl/CrystalIcon.arc", self, 0, 0);
-    self->mDataFlag = 0;
+    list->mFileHandle1 = CDeviceFile::readFile(
+        mtl::MemManager::getHandleMEM2(), "menu/jp/MCCrystalList.arc", list, 0, 0);
+    list->mFileHandle2 = CDeviceFile::readFile(
+        mtl::MemManager::getHandleMEM2(), "menu/jp/tpl/CrystalIcon.arc", list, 0, 0);
+    list->mDataFlag = 0;
 }
 
 // Per-state animation handlers for the crystalListDispatch dispatcher (defined below).
 // extern "C" so call relocs resolve to the unmangled retail names.
-void crystalListWaitAnim1To2(CMCCrystalList* self);
-void crystalListWaitAnim2To3(CMCCrystalList* self);
-void crystalListPollSlots(CMCCrystalList* self);
-void crystalListRewindAnim2To5(CMCCrystalList* self);
-void crystalListRewindAnim1To0(CMCCrystalList* self);
-void crystalListWaitAnim3To3(CMCCrystalList* self);
-void crystalListRewindAnim3To3(CMCCrystalList* self);
-void crystalListWaitAnim4To3(CMCCrystalList* self);
+void crystalListWaitAnim1To2(CMCCrystalList* list);
+void crystalListWaitAnim2To3(CMCCrystalList* list);
+void crystalListPollSlots(CMCCrystalList* list);
+void crystalListRewindAnim2To5(CMCCrystalList* list);
+void crystalListRewindAnim1To0(CMCCrystalList* list);
+void crystalListWaitAnim3To3(CMCCrystalList* list);
+void crystalListRewindAnim3To3(CMCCrystalList* list);
+void crystalListWaitAnim4To3(CMCCrystalList* list);
 
 // Retail 0x802246F8: state-machine dispatcher. When mState != 0, dispatch on
 // mStateIdx (1..8) to the per-state animation handlers, then re-animate the
 // layout (virtual Animate at vtable+0x38, r4 = 0 option). Index 0 (idle) and
 // out-of-range values fall straight through to the same Animate tail.
-extern "C" void crystalListDispatch(CMCCrystalList* self)
+extern "C" void crystalListDispatch(CMCCrystalList* list)
 {
-    if (self->mState != 0) {
-        switch (self->mStateIdx) {
+    if (list->mState != 0) {
+        switch (list->mStateIdx) {
         case 0: break;
-        case 1: crystalListWaitAnim1To2(self); break;
-        case 2: crystalListWaitAnim2To3(self); break;
-        case 3: crystalListPollSlots(self); break;
-        case 4: crystalListRewindAnim2To5(self); break;
-        case 5: crystalListRewindAnim1To0(self); break;
-        case 6: crystalListWaitAnim3To3(self); break;
-        case 7: crystalListRewindAnim3To3(self); break;
-        case 8: crystalListWaitAnim4To3(self); break;
+        case 1: crystalListWaitAnim1To2(list); break;
+        case 2: crystalListWaitAnim2To3(list); break;
+        case 3: crystalListPollSlots(list); break;
+        case 4: crystalListRewindAnim2To5(list); break;
+        case 5: crystalListRewindAnim1To0(list); break;
+        case 6: crystalListWaitAnim3To3(list); break;
+        case 7: crystalListRewindAnim3To3(list); break;
+        case 8: crystalListWaitAnim4To3(list); break;
         }
-        self->mLayout->Animate(0);
+        list->mLayout->Animate(0);
     }
 }
 
 namespace nw4r { namespace lyt { class DrawInfo; } }
 
 // Retail 0x80222984: full teardown of the crystal-list UI.
-extern "C" void __dt__80222984(CMCCrystalList* self) {
-    closeFileHandle(&self->mFileHandle1);
-    closeFileHandle(&self->mFileHandle2);
-    self->mState = 0;
-    if (self->mLayout != nullptr) {
-        self->mLayout->UnbindAllAnimation();
+extern "C" void __dt__80222984(CMCCrystalList* list) {
+    closeFileHandle(&list->mFileHandle1);
+    closeFileHandle(&list->mFileHandle2);
+    list->mState = 0;
+    if (list->mLayout != nullptr) {
+        list->mLayout->UnbindAllAnimation();
     }
-    if (self->mAnimRes5 != nullptr) {
-        delete self->mAnimRes5;
-        self->mAnimRes5 = nullptr;
+    if (list->mAnimRes5 != nullptr) {
+        delete list->mAnimRes5;
+        list->mAnimRes5 = nullptr;
     }
-    if (self->mLayout != nullptr) {
-        delete self->mLayout;
-        self->mLayout = nullptr;
+    if (list->mLayout != nullptr) {
+        delete list->mLayout;
+        list->mLayout = nullptr;
     }
-    releaseArcResourceAccessor(self->mArcResAccessor);
-    releaseArcResourceAccessor(self->mArcResAccessor2);
-    self->mArcResAccessor = nullptr;
-    self->mArcResAccessor2 = nullptr;
-    self->mMemRegion1.deleteRegion();
-    self->mMemRegion2.deleteRegion();
+    releaseArcResourceAccessor(list->mArcResAccessor);
+    releaseArcResourceAccessor(list->mArcResAccessor2);
+    list->mArcResAccessor = nullptr;
+    list->mArcResAccessor2 = nullptr;
+    list->mMemRegion1.deleteRegion();
+    list->mMemRegion2.deleteRegion();
 }
 
 void CMCCrystalList::crystalListDrawIfActive(nw4r::lyt::DrawInfo* drawInfo)
@@ -142,116 +142,116 @@ u32 CMCCrystalList::crystalListIsActive() { return mIsActive; }
 
 // Forward decls for functions defined later in this TU. They are C-linkage in
 // retail (unmangled symbols), so extern "C" keeps the call relocs unmangled.
-void crystalListEnableAnim1(CMCCrystalList* self);
-void crystalListDisableAnims(CMCCrystalList* self);
-void crystalListStepSlot(CMCCrystalList* self, u32 idx);
-void crystalListEnableAnim2(CMCCrystalList* self);
-void crystalListEnableAnim3(CMCCrystalList* self);
-void crystalListEnableAnim4(CMCCrystalList* self);
+void crystalListEnableAnim1(CMCCrystalList* list);
+void crystalListDisableAnims(CMCCrystalList* list);
+void crystalListStepSlot(CMCCrystalList* list, u32 idx);
+void crystalListEnableAnim2(CMCCrystalList* list);
+void crystalListEnableAnim3(CMCCrystalList* list);
+void crystalListEnableAnim4(CMCCrystalList* list);
 
-void crystalListState0To1(CMCCrystalList* self)
+void crystalListState0To1(CMCCrystalList* list)
 {
-    if (self->mStateIdx == 0) {
-        self->mStateIdx = 1;
-        self->mIsActive = 0;
-        crystalListEnableAnim1(self);
+    if (list->mStateIdx == 0) {
+        list->mStateIdx = 1;
+        list->mIsActive = 0;
+        crystalListEnableAnim1(list);
     }
 }
 
-void crystalListState3To6(CMCCrystalList* self)
+void crystalListState3To6(CMCCrystalList* list)
 {
-    if (self->mStateIdx == 3) {
-        self->mStateIdx = 6;
-        self->mIsActive = 0;
-        crystalListEnableAnim3(self);
+    if (list->mStateIdx == 3) {
+        list->mStateIdx = 6;
+        list->mIsActive = 0;
+        crystalListEnableAnim3(list);
     }
 }
 
-void crystalListState3To7(CMCCrystalList* self)
+void crystalListState3To7(CMCCrystalList* list)
 {
-    if (self->mStateIdx == 3) {
-        self->mStateIdx = 7;
-        self->mIsActive = 0;
-        crystalListEnableAnim3(self);
+    if (list->mStateIdx == 3) {
+        list->mStateIdx = 7;
+        list->mIsActive = 0;
+        crystalListEnableAnim3(list);
     }
 }
 
-void crystalListState3To8(CMCCrystalList* self)
+void crystalListState3To8(CMCCrystalList* list)
 {
-    if (self->mStateIdx == 3) {
-        self->mStateIdx = 8;
-        self->mIsActive = 0;
-        crystalListEnableAnim4(self);
+    if (list->mStateIdx == 3) {
+        list->mStateIdx = 8;
+        list->mIsActive = 0;
+        crystalListEnableAnim4(list);
     }
 }
 
-void crystalListState3To4(CMCCrystalList* self)
+void crystalListState3To4(CMCCrystalList* list)
 {
-    if (self->mStateIdx == 3) {
-        self->mStateIdx = 4;
-        self->mIsActive = 0;
-        crystalListEnableAnim2(self);
+    if (list->mStateIdx == 3) {
+        list->mStateIdx = 4;
+        list->mIsActive = 0;
+        crystalListEnableAnim2(list);
     }
 }
 
 // Retail 0x80222B14: stamp one crystal slot's name/count text panes, then
 // look up its material/texture description in the BDAT sheet and bind it.
 // kind selects which of seven texture-name strings gets resolved.
-extern "C" void func_80222B14(CMCCrystalList* self, u32 idx, u32 id, u8 countArg) {
+extern "C" void func_80222B14(CMCCrystalList* list, u32 idx, u32 id, u8 countArg) {
     char buf[0x20];
     u32 slot;
     // BDAT name lookup happens BEFORE the slot number is computed.
     char* name = BdatGetPtrDirect((const void*)::cf::CfBdat::spBtlSkillListFileData, "name", id);
     slot = idx + 1;
     sprintf(buf, "txt_listname%02d", slot);
-    LayoutSetTextBoxFmtValue(self->mLayout, buf, name, 0);
+    LayoutSetTextBoxFmtValue(list->mLayout, buf, name, 0);
     sprintf(buf, "txt_listvalue%02d", slot);
-    setLayoutTextBoxNumber(self->mLayout, buf, countArg);
+    setLayoutTextBoxNumber(list->mLayout, buf, countArg);
     sprintf(buf, "txt_listpara%02d", slot);
     char* desc = BdatTouchStringCell("MNU_item", "name", 0x21);
-    LayoutSetTextBoxFmtValue(self->mLayout, buf, desc, 0);
+    LayoutSetTextBoxFmtValue(list->mLayout, buf, desc, 0);
 
-    void* tex = NULL;
+    TPLPalette* tex = NULL;
     switch (BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "atr_type", id)) {
     case 0:
-        tex = self->mArcResAccessor2->GetResource(
+        tex = (TPLPalette*)list->mArcResAccessor2->GetResource(
             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
             "mf00_reg30_crys00.tpl", NULL);
         break;
     case 4:
-        tex = self->mArcResAccessor2->GetResource(
+        tex = (TPLPalette*)list->mArcResAccessor2->GetResource(
             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
             "mf00_reg30_crys01.tpl", NULL);
         break;
     case 5:
-        tex = self->mArcResAccessor2->GetResource(
+        tex = (TPLPalette*)list->mArcResAccessor2->GetResource(
             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
             "mf00_reg30_crys02.tpl", NULL);
         break;
     case 6:
-        tex = self->mArcResAccessor2->GetResource(
+        tex = (TPLPalette*)list->mArcResAccessor2->GetResource(
             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
             "mf00_reg30_crys03.tpl", NULL);
         break;
     case 7:
-        tex = self->mArcResAccessor2->GetResource(
+        tex = (TPLPalette*)list->mArcResAccessor2->GetResource(
             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
             "mf00_reg30_crys04.tpl", NULL);
         break;
     case 8:
-        tex = self->mArcResAccessor2->GetResource(
+        tex = (TPLPalette*)list->mArcResAccessor2->GetResource(
             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
             "mf00_reg30_crys05.tpl", NULL);
         break;
     case 9:
-        tex = self->mArcResAccessor2->GetResource(
+        tex = (TPLPalette*)list->mArcResAccessor2->GetResource(
             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
             "mf00_reg30_crys06.tpl", NULL);
         break;
     }
     if (tex != NULL) {
         sprintf(buf, "pic_ethcol%02d", slot);
-        PaneSetTexPaletteByName(self->mLayout, (const char*)buf, (TPLPalette*)tex);
+        PaneSetTexPaletteByName(list->mLayout, (const char*)buf, tex);
     }
 }
 
@@ -259,50 +259,50 @@ extern "C" void func_80222B14(CMCCrystalList* self, u32 idx, u32 id, u8 countArg
 // sheet and re-resolve each slot's icon texture. When arg == 0 and the list is
 // in an active state, also refresh visibility and clear the slot's active
 // flag (note: index runs 1..8, so slot 0 is never cleared - retail quirk).
-extern "C" void crystalListClearSlots(CMCCrystalList* self, u32 arg) {
-    if (arg == 0 && self->mStateIdx >= 3) {
-        crystalListDisableAnims(self);
+extern "C" void crystalListClearSlots(CMCCrystalList* list, u32 arg) {
+    if (arg == 0 && list->mStateIdx >= 3) {
+        crystalListDisableAnims(list);
     }
     for (u8 i = 1; i <= 8; i++) {
         char buf[0x28];
         sprintf(buf, "txt_listname%02d", i);
-        LayoutSetTextBoxFmtValue(self->mLayout, buf, "", 0);
+        LayoutSetTextBoxFmtValue(list->mLayout, buf, "", 0);
         sprintf(buf, "txt_listvalue%02d", i);
-        LayoutSetTextBoxFmtValue(self->mLayout, buf, "", 0);
+        LayoutSetTextBoxFmtValue(list->mLayout, buf, "", 0);
         sprintf(buf, "txt_listpara%02d", i);
-        LayoutSetTextBoxFmtValue(self->mLayout, buf, "", 0);
+        LayoutSetTextBoxFmtValue(list->mLayout, buf, "", 0);
 
-        void* tex = self->mArcResAccessor->GetResource(
+        TPLPalette* tex = (TPLPalette*)list->mArcResAccessor->GetResource(
             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
             "mf00_com00_dmy.tpl", NULL);
         if (tex != NULL) {
             sprintf(buf, "pic_ethcol%02d", i);
-            PaneSetTexPaletteByName(self->mLayout, (const char*)buf, (TPLPalette*)tex);
+            PaneSetTexPaletteByName(list->mLayout, (const char*)buf, tex);
         }
 
-        if (arg == 0 && self->mStateIdx >= 3) {
+        if (arg == 0 && list->mStateIdx >= 3) {
             sprintf(buf, "pic_heat%02d", i);
             setPaneVisible(
-                self->mLayout->GetRootPane()->FindPaneByName(buf, true), 0);
+                list->mLayout->GetRootPane()->FindPaneByName(buf, true), 0);
             AnimJumpToLast(
-                self->mLayout->GetRootPane()->FindPaneByName(buf, true),
-                self->mAnimRes5);
-            self->mSlotStates[i] = 0;
+                list->mLayout->GetRootPane()->FindPaneByName(buf, true),
+                list->mAnimRes5);
+            list->mSlotStates[i] = 0;
         }
     }
-    self->mLayout->Animate(0);
+    list->mLayout->Animate(0);
 }
 
 // Retail 0x80224DA4: format the pane name for slot idx+1, look up two panes
 // through the layout root (a fixed label pane and the formatted slot pane),
 // then return the resulting world position (ScalePaneWorldPos fills it; the
 // by-value VEC3 result uses the caller's hidden r3 pointer).
-extern "C" nw4r::math::VEC3 crystalListAlignSlot(CMCCrystalList* self, u8 idx)
+extern "C" nw4r::math::VEC3 crystalListAlignSlot(CMCCrystalList* list, u8 idx)
 {
     nw4r::math::VEC3 pos;
     char buf[0x28];
     sprintf(buf, "nul_list%02d", idx + 1);
-    nw4r::lyt::Pane* rootPane = self->mLayout->GetRootPane();
+    nw4r::lyt::Pane* rootPane = list->mLayout->GetRootPane();
     ScalePaneWorldPos(
         &pos,
         rootPane->FindPaneByName(buf, true),
@@ -320,7 +320,7 @@ extern "C" nw4r::math::VEC3 crystalListAlignSlot(CMCCrystalList* self, u8 idx)
 // kind 2: always clear slot; optional texture + AnimJumpToLast rebind.
 // Finally toggles pane visibility: first two panes follow `result`, the third
 // gets its inverse.
-extern "C" void crystalListUpdateSlot(CMCCrystalList* self, u32 idx, u32 val, int kind) {
+extern "C" void crystalListUpdateSlot(CMCCrystalList* list, u32 idx, u32 val, int kind) {
     u32 slot = idx + 1;
     nw4r::lyt::Pane* paneA;
     nw4r::lyt::Pane* paneB;
@@ -329,63 +329,63 @@ extern "C" void crystalListUpdateSlot(CMCCrystalList* self, u32 idx, u32 val, in
     char buf[0x20];
 
     sprintf(buf, "txt_listpara%02d", slot);
-    paneA = self->mLayout->GetRootPane()->FindPaneByName(buf, true);
+    paneA = list->mLayout->GetRootPane()->FindPaneByName(buf, true);
     sprintf(buf, "txt_listvalue%02d", slot);
-    paneB = self->mLayout->GetRootPane()->FindPaneByName(buf, true);
+    paneB = list->mLayout->GetRootPane()->FindPaneByName(buf, true);
     sprintf(buf, "pic_heat%02d", slot);
-    paneC = self->mLayout->GetRootPane()->FindPaneByName(buf, true);
+    paneC = list->mLayout->GetRootPane()->FindPaneByName(buf, true);
 
     result = true;
     switch (kind) {
     case 0:
         if (val >= 200) {
-            self->mSlotStates[idx] = 1;
-            crystalListDisableAnims(self);
-            AnimResetToFirst(paneC, self->mAnimRes5);
-            void* tex = self->mArcResAccessor->GetResource(
+            list->mSlotStates[idx] = 1;
+            crystalListDisableAnims(list);
+            AnimResetToFirst(paneC, list->mAnimRes5);
+            TPLPalette* tex = (TPLPalette*)list->mArcResAccessor->GetResource(
                 0x74696D67, "mf10_cry00_heat.tpl", NULL); // 'itmg'
             if (tex != NULL) {
-                PaneSetTexPalette(paneC, (TPLPalette*)tex);
+                PaneSetTexPalette(paneC, tex);
             }
             result = false;
         } else {
-            self->mSlotStates[idx] = 0;
-            crystalListDisableAnims(self);
-            AnimResetToFirst(paneC, self->mAnimRes5);
+            list->mSlotStates[idx] = 0;
+            crystalListDisableAnims(list);
+            AnimResetToFirst(paneC, list->mAnimRes5);
         }
         break;
     case 1:
         if (val >= 300) {
-            self->mSlotStates[idx] = 1;
-            crystalListDisableAnims(self);
-            AnimResetToFirst(paneC, self->mAnimRes5);
-            void* tex = self->mArcResAccessor->GetResource(
+            list->mSlotStates[idx] = 1;
+            crystalListDisableAnims(list);
+            AnimResetToFirst(paneC, list->mAnimRes5);
+            TPLPalette* tex = (TPLPalette*)list->mArcResAccessor->GetResource(
                 0x74696D67, "mf10_cry00_mega.tpl", NULL);
             if (tex != NULL) {
-                PaneSetTexPalette(paneC, (TPLPalette*)tex);
+                PaneSetTexPalette(paneC, tex);
             }
             result = false;
         } else {
-            self->mSlotStates[idx] = 0;
-            void* tex = self->mArcResAccessor->GetResource(
+            list->mSlotStates[idx] = 0;
+            TPLPalette* tex = (TPLPalette*)list->mArcResAccessor->GetResource(
                 0x74696D67, "mf10_cry00_heat.tpl", NULL);
             if (tex != NULL) {
-                PaneSetTexPalette(paneC, (TPLPalette*)tex);
-                crystalListDisableAnims(self);
-                AnimJumpToLast(paneC, self->mAnimRes5);
+                PaneSetTexPalette(paneC, tex);
+                crystalListDisableAnims(list);
+                AnimJumpToLast(paneC, list->mAnimRes5);
             }
             result = false;
         }
         break;
     case 2:
-        self->mSlotStates[idx] = 0;
+        list->mSlotStates[idx] = 0;
         {
-            void* tex = self->mArcResAccessor->GetResource(
+            TPLPalette* tex = (TPLPalette*)list->mArcResAccessor->GetResource(
                 0x74696D67, "mf10_cry00_mega.tpl", NULL);
             if (tex != NULL) {
-                PaneSetTexPalette(paneC, (TPLPalette*)tex);
-                crystalListDisableAnims(self);
-                AnimJumpToLast(paneC, self->mAnimRes5);
+                PaneSetTexPalette(paneC, tex);
+                crystalListDisableAnims(list);
+                AnimJumpToLast(paneC, list->mAnimRes5);
             }
         }
         result = false;
@@ -399,51 +399,51 @@ extern "C" void crystalListUpdateSlot(CMCCrystalList* self, u32 idx, u32 val, in
 
 // Retail 0x802232E4: reset anim trans 4's frame to 0, then re-animate the
 // layout (virtual Animate at vtable+0x38, r4 = 0 option).
-void crystalListResetAnim4Play(CMCCrystalList* self)
+void crystalListResetAnim4Play(CMCCrystalList* list)
 {
-    crystalListEnableAnim4(self);
-    self->mAnimTrans4->SetFrame(0.0f);
-    self->mLayout->Animate(0);
+    crystalListEnableAnim4(list);
+    list->mAnimTrans4->SetFrame(0.0f);
+    list->mLayout->Animate(0);
 }
 
 // Retail 0x80223334: switch to anim set 3 (crystalListEnableAnim3), rewind anim trans
 // 3 to (frame-size - sentinel) frames, then re-animate the layout.
-extern "C" void crystalListResetAnim3(CMCCrystalList* self)
+extern "C" void crystalListResetAnim3(CMCCrystalList* list)
 {
-    crystalListEnableAnim3(self);
-    float f = self->mAnimTrans3->GetFrameSize();
+    crystalListEnableAnim3(list);
+    float f = list->mAnimTrans3->GetFrameSize();
     f = f - 1.0f;
-    self->mAnimTrans3->SetFrame(f);
-    self->mLayout->Animate(0);
+    list->mAnimTrans3->SetFrame(f);
+    list->mLayout->Animate(0);
 }
 
 // Retail 0x802233AC: wait for anim trans 1 (via advanceAnimTransform) to finish,
 // then enter state 2 and run crystalListEnableAnim2.
-void crystalListWaitAnim1To2(CMCCrystalList* self)
+void crystalListWaitAnim1To2(CMCCrystalList* list)
 {
-    if (advanceAnimTransform(self->mAnimTrans1, 1.0f)) {
-        self->mStateIdx = 2;
-        crystalListEnableAnim2(self);
+    if (advanceAnimTransform(list->mAnimTrans1, 1.0f)) {
+        list->mStateIdx = 2;
+        crystalListEnableAnim2(list);
     }
 }
 
 // Retail 0x802233F8: wait for anim trans 2 to finish, then activate state 3.
-void crystalListWaitAnim2To3(CMCCrystalList* self)
+void crystalListWaitAnim2To3(CMCCrystalList* list)
 {
-    if (advanceAnimTransform(self->mAnimTrans2, 1.0f) != 0) {
-        self->mStateIdx = 3;
-        self->mIsActive = 1;
+    if (advanceAnimTransform(list->mAnimTrans2, 1.0f) != 0) {
+        list->mStateIdx = 3;
+        list->mIsActive = 1;
     }
 }
 
 // Retail 0x80223444: for each crystal slot in state 1, run crystalListStepSlot.
 // u8 loop counter: MWCC masks it once into r4 (clrlwi), which serves both as
 // the array-index add operand and the second call argument.
-void crystalListPollSlots(CMCCrystalList* self)
+void crystalListPollSlots(CMCCrystalList* list)
 {
     for (u8 i = 0; i < 8; i++) {
-        if ((s8)self->mSlotStates[i] == 1) {
-            crystalListStepSlot(self, i);
+        if ((s8)list->mSlotStates[i] == 1) {
+            crystalListStepSlot(list, i);
         }
     }
 }
@@ -452,116 +452,116 @@ void crystalListPollSlots(CMCCrystalList* self)
 // resolve the pane through the layout root FindPaneByName virtual, and when
 // the StepAnimLinkFrame check passes, clear the slot's state byte.
 // The -O4,s unit merges the r30/r31 saves into the retail stmw r30 prologue.
-void crystalListStepSlot(CMCCrystalList* self, u32 idx) {
+void crystalListStepSlot(CMCCrystalList* list, u32 idx) {
     char buf[0x20];
     sprintf(buf, "pic_heat%02d", idx + 1);
     nw4r::lyt::Pane* pane =
-        self->mLayout->GetRootPane()->FindPaneByName(buf, true);
-    if (StepAnimLinkFrame(pane, self->mAnimRes5) != 0) {
-        self->mSlotStates[idx] = 0;
+        list->mLayout->GetRootPane()->FindPaneByName(buf, true);
+    if (StepAnimLinkFrame(pane, list->mAnimRes5) != 0) {
+        list->mSlotStates[idx] = 0;
     }
 }
 
 // Retail 0x80223498: wait for anim trans 2 (via AnimRewindFrame) to finish,
 // then enter state 5 and run crystalListEnableAnim1.
-void crystalListRewindAnim2To5(CMCCrystalList* self)
+void crystalListRewindAnim2To5(CMCCrystalList* list)
 {
-    if (AnimRewindFrame(self->mAnimTrans2, 1.0f) != 0) {
-        self->mStateIdx = 5;
-        crystalListEnableAnim1(self);
+    if (AnimRewindFrame(list->mAnimTrans2, 1.0f) != 0) {
+        list->mStateIdx = 5;
+        crystalListEnableAnim1(list);
     }
 }
 
 // Retail 0x802234E4: wait for anim trans 1 (via AnimRewindFrame) to finish,
 // then reset to state 0 and activate.
-void crystalListRewindAnim1To0(CMCCrystalList* self)
+void crystalListRewindAnim1To0(CMCCrystalList* list)
 {
-    if (AnimRewindFrame(self->mAnimTrans1, 1.0f) != 0) {
-        self->mStateIdx = 0;
-        self->mIsActive = 1;
+    if (AnimRewindFrame(list->mAnimTrans1, 1.0f) != 0) {
+        list->mStateIdx = 0;
+        list->mIsActive = 1;
     }
 }
 
 // Retail 0x80223530: wait for anim trans 3 to finish, then activate state 3.
-void crystalListWaitAnim3To3(CMCCrystalList* self)
+void crystalListWaitAnim3To3(CMCCrystalList* list)
 {
-    if (advanceAnimTransform(self->mAnimTrans3, 1.0f) != 0) {
-        self->mStateIdx = 3;
-        self->mIsActive = 1;
+    if (advanceAnimTransform(list->mAnimTrans3, 1.0f) != 0) {
+        list->mStateIdx = 3;
+        list->mIsActive = 1;
     }
 }
 
 // Retail 0x8022357C: wait for anim trans 3 (via AnimRewindFrame) to finish,
 // then activate state 3.
-void crystalListRewindAnim3To3(CMCCrystalList* self)
+void crystalListRewindAnim3To3(CMCCrystalList* list)
 {
-    if (AnimRewindFrame(self->mAnimTrans3, 1.0f) != 0) {
-        self->mStateIdx = 3;
-        self->mIsActive = 1;
+    if (AnimRewindFrame(list->mAnimTrans3, 1.0f) != 0) {
+        list->mStateIdx = 3;
+        list->mIsActive = 1;
     }
 }
 
 // Retail 0x802235C8: wait for anim trans 4 (via advanceAnimTransform) to finish,
 // then activate state 3.
-void crystalListWaitAnim4To3(CMCCrystalList* self)
+void crystalListWaitAnim4To3(CMCCrystalList* list)
 {
-    if (advanceAnimTransform(self->mAnimTrans4, 1.0f) != 0) {
-        self->mStateIdx = 3;
-        self->mIsActive = 1;
+    if (advanceAnimTransform(list->mAnimTrans4, 1.0f) != 0) {
+        list->mStateIdx = 3;
+        list->mIsActive = 1;
     }
 }
 
 // Retail 0x802254D8: layout animation setup. Disable anim resource 5 across
 // the whole pane tree (recursive via the root pane), then toggle the
 // per-layout anim transforms: disable 4/3/2, enable 1.
-void crystalListEnableAnim1(CMCCrystalList* self)
+void crystalListEnableAnim1(CMCCrystalList* list)
 {
-    self->mLayout->GetRootPane()->SetAnimationEnable(*self->mAnimRes5, false, true);
-    self->mLayout->SetAnimationEnable(self->mAnimTrans4, false);
-    self->mLayout->SetAnimationEnable(self->mAnimTrans3, false);
-    self->mLayout->SetAnimationEnable(self->mAnimTrans2, false);
-    self->mLayout->SetAnimationEnable(self->mAnimTrans1, true);
+    list->mLayout->GetRootPane()->SetAnimationEnable(*list->mAnimRes5, false, true);
+    list->mLayout->SetAnimationEnable(list->mAnimTrans4, false);
+    list->mLayout->SetAnimationEnable(list->mAnimTrans3, false);
+    list->mLayout->SetAnimationEnable(list->mAnimTrans2, false);
+    list->mLayout->SetAnimationEnable(list->mAnimTrans1, true);
 }
 
 // Retail 0x80225554: same setup, disable 4/3/1, enable 2.
-void crystalListEnableAnim2(CMCCrystalList* self)
+void crystalListEnableAnim2(CMCCrystalList* list)
 {
-    self->mLayout->GetRootPane()->SetAnimationEnable(*self->mAnimRes5, false, true);
-    self->mLayout->SetAnimationEnable(self->mAnimTrans4, false);
-    self->mLayout->SetAnimationEnable(self->mAnimTrans3, false);
-    self->mLayout->SetAnimationEnable(self->mAnimTrans1, false);
-    self->mLayout->SetAnimationEnable(self->mAnimTrans2, true);
+    list->mLayout->GetRootPane()->SetAnimationEnable(*list->mAnimRes5, false, true);
+    list->mLayout->SetAnimationEnable(list->mAnimTrans4, false);
+    list->mLayout->SetAnimationEnable(list->mAnimTrans3, false);
+    list->mLayout->SetAnimationEnable(list->mAnimTrans1, false);
+    list->mLayout->SetAnimationEnable(list->mAnimTrans2, true);
 }
 
 // Retail 0x80225650: same setup, disable 4/1/2, enable 3.
-void crystalListEnableAnim3(CMCCrystalList* self)
+void crystalListEnableAnim3(CMCCrystalList* list)
 {
-    self->mLayout->GetRootPane()->SetAnimationEnable(*self->mAnimRes5, false, true);
-    self->mLayout->SetAnimationEnable(self->mAnimTrans4, false);
-    self->mLayout->SetAnimationEnable(self->mAnimTrans1, false);
-    self->mLayout->SetAnimationEnable(self->mAnimTrans2, false);
-    self->mLayout->SetAnimationEnable(self->mAnimTrans3, true);
+    list->mLayout->GetRootPane()->SetAnimationEnable(*list->mAnimRes5, false, true);
+    list->mLayout->SetAnimationEnable(list->mAnimTrans4, false);
+    list->mLayout->SetAnimationEnable(list->mAnimTrans1, false);
+    list->mLayout->SetAnimationEnable(list->mAnimTrans2, false);
+    list->mLayout->SetAnimationEnable(list->mAnimTrans3, true);
 }
 
 // Retail 0x8022570C: same setup, disable 1/2/3, enable 4.
-void crystalListEnableAnim4(CMCCrystalList* self)
+void crystalListEnableAnim4(CMCCrystalList* list)
 {
-    self->mLayout->GetRootPane()->SetAnimationEnable(*self->mAnimRes5, false, true);
-    self->mLayout->SetAnimationEnable(self->mAnimTrans1, false);
-    self->mLayout->SetAnimationEnable(self->mAnimTrans2, false);
-    self->mLayout->SetAnimationEnable(self->mAnimTrans3, false);
-    self->mLayout->SetAnimationEnable(self->mAnimTrans4, true);
+    list->mLayout->GetRootPane()->SetAnimationEnable(*list->mAnimRes5, false, true);
+    list->mLayout->SetAnimationEnable(list->mAnimTrans1, false);
+    list->mLayout->SetAnimationEnable(list->mAnimTrans2, false);
+    list->mLayout->SetAnimationEnable(list->mAnimTrans3, false);
+    list->mLayout->SetAnimationEnable(list->mAnimTrans4, true);
 }
 
 // Retail 0x802257C8: disable all four layout anim transforms, then enable the
 // root-pane animation resource (only once mStateIdx has reached state 3).
-void crystalListDisableAnims(CMCCrystalList* self) {
-    if (self->mStateIdx >= 3) {
-        self->mLayout->SetAnimationEnable(self->mAnimTrans1, false);
-        self->mLayout->SetAnimationEnable(self->mAnimTrans2, false);
-        self->mLayout->SetAnimationEnable(self->mAnimTrans3, false);
-        self->mLayout->SetAnimationEnable(self->mAnimTrans4, false);
-        self->mLayout->GetRootPane()->SetAnimationEnable(*self->mAnimRes5, true, true);
+void crystalListDisableAnims(CMCCrystalList* list) {
+    if (list->mStateIdx >= 3) {
+        list->mLayout->SetAnimationEnable(list->mAnimTrans1, false);
+        list->mLayout->SetAnimationEnable(list->mAnimTrans2, false);
+        list->mLayout->SetAnimationEnable(list->mAnimTrans3, false);
+        list->mLayout->SetAnimationEnable(list->mAnimTrans4, false);
+        list->mLayout->GetRootPane()->SetAnimationEnable(*list->mAnimRes5, true, true);
     }
 }
 

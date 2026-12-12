@@ -162,10 +162,10 @@ void scn80496SetFloat178(u8* self, float val) { ((CScn80496B0C*)self)->field_0x1
 
 
 // Returns the virtual value at vtable offset 0x20 of the object at
-// self->field_0x8->field_0x84->field_0x10, or the default constant when
+// root->field_0x8->field_0x84->field_0x10, or the default constant when
 // that chain is missing.
-f32 scn80496GetChild1V6(CScn80496B0C* self) {
-    CScnChild80496B0C* child = self->field_0x8;
+f32 scn80496GetChild1V6(CScn80496B0C* root) {
+    CScnChild80496B0C* child = root->field_0x8;
     if (child == 0) return 0.0f;
     CScnNode80496B0C* node = child->field_0x84[0];
     if (node != 0) return node->field_0x10->v6();
@@ -175,33 +175,33 @@ f32 scn80496GetChild1V6(CScn80496B0C* self) {
 // Virtual dispatch target: v_i at vtable offset 8+4*i (MWCC RTTI header).
 // (type definitions live at the top of the file)
 
-extern "C" void scn80496CallChild1V5(u8* self) {
-    CScnChild80496B0C* child = ((CScn80496B0C*)self)->field_0x8;
+extern "C" void scn80496CallChild1V5(CScn80496B0C* root) {
+    CScnChild80496B0C* child = root->field_0x8;
     if (child == 0) return;
     CScnNode80496B0C* node = child->field_0x84[0];
     if (node == 0) return;
     node->field_0x10->v5();
 }
 
-float scn80496GetChild1Float(u8* self) {
-    CScnChild80496B0C* child = ((CScn80496B0C*)self)->field_0x8;
+float scn80496GetChild1Float(u8* root) {
+    CScnChild80496B0C* child = ((CScn80496B0C*)root)->field_0x8;
     if (child == 0) return 0.0f;
     CScnNode80496B0C* node = child->field_0x84[0];
     if (node != 0) return node->field_0x1C;
     return 0.0f;
 }
 
-float scn80496GetChild2Float(u8* self) {
-    CScnChild80496B0C* child = ((CScn80496B0C*)self)->field_0xC;
+float scn80496GetChild2Float(u8* root) {
+    CScnChild80496B0C* child = ((CScn80496B0C*)root)->field_0xC;
     if (child == 0) return 0.0f;
     CScnNode80496B0C* node = child->field_0x84[0];
     if (node != 0) return node->field_0x1C;
     return 0.0f;
 }
 
-// Same as scn80496GetChild1V6 but walks the second child (self->field_0xC).
-f32 scn80496GetChild2V6(CScn80496B0C* self) {
-    CScnChild80496B0C* child = self->field_0xC;
+// Same as scn80496GetChild1V6 but walks the second child (root->field_0xC).
+f32 scn80496GetChild2V6(CScn80496B0C* root) {
+    CScnChild80496B0C* child = root->field_0xC;
     if (child == 0) return 0.0f;
     CScnNode80496B0C* node = child->field_0x84[0];
     if (node != 0) return node->field_0x10->v6();
@@ -211,13 +211,13 @@ f32 scn80496GetChild2V6(CScn80496B0C* self) {
 // Refreshes both child chains, then, when the first chain is unbound and an
 // animation object is present, resets the pending-blend flag and asks the
 // animation object to pick up the blend (virtual, vtable +0x38).
-void scn80496RefreshBlendTag(CScn80496B0C* self, u32 tag) {
-    if (self->field_0x8 != 0) {
-        scn80496RefreshChildTag(self->field_0x8, tag);
-        scn80496RefreshChildTag(self->field_0xC, tag);
-        if (self->field_0x1D4 != 0 && self->field_0x8->field_0x84[0] == 0) {
-            self->field_0x17E = 0;
-            self->field_0x1D4->v12(self->field_0x1CC);
+void scn80496RefreshBlendTag(CScn80496B0C* root, u32 tag) {
+    if (root->field_0x8 != 0) {
+        scn80496RefreshChildTag(root->field_0x8, tag);
+        scn80496RefreshChildTag(root->field_0xC, tag);
+        if (root->field_0x1D4 != 0 && root->field_0x8->field_0x84[0] == 0) {
+            root->field_0x17E = 0;
+            root->field_0x1D4->v12(root->field_0x1CC);
         }
     }
 }
@@ -226,10 +226,10 @@ u32 scn80496HasChild1Node(u8* self) { return ((CScn80496B0C*)self)->field_0x8->f
 
 // Returns whether the +0x14 ids of the two chains' nodes differ, or 0 when
 // either chain is missing.
-u32 scn80496ChildIdsDiffer(CScn80496B0C* self) {
+u32 scn80496ChildIdsDiffer(CScn80496B0C* root) {
     // Sign bit of (na_id - nb_id) OR'd both ways: set iff the two ids differ.
-    CScnChild80496B0C* a = self->field_0x8;
-    CScnChild80496B0C* b = self->field_0xC;
+    CScnChild80496B0C* a = root->field_0x8;
+    CScnChild80496B0C* b = root->field_0xC;
     CScnNode80496B0C* na;
     CScnNode80496B0C* nb;
     if ((na = a->field_0x84[0]) == 0 || (nb = b->field_0x84[0]) == 0)
@@ -258,14 +258,14 @@ u32 scn80496HasChild2Node(u8* self) { return ((CScn80496B0C*)self)->field_0xC->f
 // the translate output receives the node's position (or zero when the node is
 // absent), and the other two outputs are zeroed. When a node is already bound,
 // the child is released instead and the outputs are left untouched.
-void scn80496RefreshTRS(CScn80496B0C* self, ml::CVec3* outA, ml::CVec3* outB,
+void scn80496RefreshTRS(CScn80496B0C* root, ml::CVec3* outA, ml::CVec3* outB,
                    ml::CVec3* outC, u32 nodeIdx) {
     // Volatile view of field_0x8: forces the second read (below the calls)
     // to be a fresh load, matching retail.
     CScnChild80496B0C* volatile& childRef =
-        (CScnChild80496B0C*&)self->field_0x8;
+        (CScnChild80496B0C*&)root->field_0x8;
     if (childRef->field_0x84[0] == 0) {
-        nw4r::g3d::ResNode node = self->field_0x1D0.GetResNode(nodeIdx);
+        nw4r::g3d::ResNode node = root->field_0x1D0.GetResNode(nodeIdx);
         if (node.IsValid()) {
             // Member-wise float copy into a VEC3 temp, then a word copy out.
             nw4r::math::VEC3 t(node.GetTranslate());
@@ -882,26 +882,26 @@ CScn80496B0C::~CScn80496B0C() {}
 // Tears down both children's node bindings (same release sequence as the child
 // destructor, inlined for the two embedded children) and destroys the shared
 // chr-blend object.
-void scn80496ReleaseChildren(CScn80496B0C* self) {
+void scn80496ReleaseChildren(CScn80496B0C* root) {
     // Locals declared so MWCC allocates node/walk/counter to r26/r27/r28.
     CScnNode80496B0C* node;
     CScn80496B0C* walk;
     u32 i;
-    for (i = 0, walk = self; i < 3; i++, walk = (CScn80496B0C*)((u8*)walk + 4)) {
+    for (i = 0, walk = root; i < 3; i++, walk = (CScn80496B0C*)((u8*)walk + 4)) {
         node = walk->field_0x10.field_0x84[0];
         if (node != 0) {
-            ScnReleaseChild(&self->field_0x10, &walk->field_0x10, node);
+            ScnReleaseChild(&root->field_0x10, &walk->field_0x10, node);
         }
     }
-    for (i = 0, walk = self; i < 3; i++, walk = (CScn80496B0C*)((u8*)walk + 4)) {
+    for (i = 0, walk = root; i < 3; i++, walk = (CScn80496B0C*)((u8*)walk + 4)) {
         node = walk->field_0xC0.field_0x84[0];
         if (node != 0) {
-            ScnReleaseChild(&self->field_0xC0, &walk->field_0xC0, node);
+            ScnReleaseChild(&root->field_0xC0, &walk->field_0xC0, node);
         }
     }
-    if (self->field_0x1CC != 0) {
-        self->field_0x1CC->Destroy();
-        self->field_0x1CC = 0;
+    if (root->field_0x1CC != 0) {
+        root->field_0x1CC->Destroy();
+        root->field_0x1CC = 0;
     }
 }
 
@@ -946,9 +946,9 @@ extern "C" nw4r::g3d::ChrAnmResult* scn80496FindChrAnm(CScn80496B0C* self, const
     return (nw4r::g3d::ChrAnmResult*)self->field_0x180;
 }
 // Returns bit 1 of the +0x02 flag word on the node reached via
-// self->field_0x8->field_0x84, or 0 when that chain is absent.
-u32 scn80496IsNodeFlagBit(CScn80496B0C* self) {
-    CScnChild80496B0C* child = self->field_0x8;
+// root->field_0x8->field_0x84, or 0 when that chain is absent.
+u32 scn80496IsNodeFlagBit(CScn80496B0C* root) {
+    CScnChild80496B0C* child = root->field_0x8;
     if (child == 0) return 0;
     CScnNode80496B0C* node = child->field_0x84[0];
     if (node == 0) return 0;
@@ -973,8 +973,8 @@ struct AnmObjResVt80497544 {
     virtual void q7() = 0;  // +0x24
     virtual void q8() = 0;  // +0x28
     virtual void q9() = 0;  // +0x2C
-    virtual bool bindMdl(void* pMdl) = 0;        // +0x30
-    virtual void attachObj(void* pObj, int idx) = 0;  // +0x34
+    virtual bool bindMdl(nw4r::g3d::ResMdl mdl) = 0;        // +0x30
+    virtual void attachObj(nw4r::g3d::AnmObjChrBlend* blend, int idx) = 0;  // +0x34
     virtual void q12() = 0;  // +0x38
     virtual void q13() = 0;  // +0x3C
     virtual void q14() = 0;  // +0x40
@@ -983,7 +983,8 @@ struct AnmObjResVt80497544 {
     virtual void q17() = 0;  // +0x4C
     // Bind with target node id: retail passes the ResMdl copy, the raw
     // node-id word and option 1.
-    virtual bool bind3(void* pMdl, int nodeId, int opt) = 0;  // +0x50
+    virtual bool bind3(nw4r::g3d::ResMdl mdl, u32 target,
+                       nw4r::g3d::AnmObjChr::BindOption opt) = 0;  // +0x50
 };
 
 
@@ -1036,19 +1037,19 @@ u32 scn80496SetupChrAnim(
     return result;
 }
 
-u32 scn80496BindChrAnmPack(CScn80496B0C* self, CScnItemAnim* anim, int index, u32 c,
+u32 scn80496BindChrAnmPack(CScn80496B0C* root, CScnItemAnim* anim, int index, u32 c,
                   u32 d, u32 e, u32 f) {
     u32 result = 0;
-    if (self->field_0x1D8 != 0xFFFFFFFF && self->field_0xC->field_0x84[0] != 0 &&
+    if (root->field_0x1D8 != 0xFFFFFFFF && root->field_0xC->field_0x84[0] != 0 &&
         e != 0) {
         nw4r::g3d::ResAnmChr t = ItemAnim_GetChr_E708(anim, index);
-        result = scn80496SetupChrAnim(self, self->field_0xC, anim, &t, c, 0, f) << 16;
+        result = scn80496SetupChrAnim(root, root->field_0xC, anim, &t, c, 0, f) << 16;
     }
     nw4r::g3d::ResAnmChr t2 = ItemAnim_GetChr_E708(anim, index);
-    result |= scn80496SetupChrAnim(self, self->field_0x8, anim, &t2, c, d, f) & 0xFFFF;
-    if (self->field_0xC->field_0x84[0] != 0) {
-        CScnChild80496B0C* child = self->field_0x8;
-        u32 target = self->field_0x1D8;
+    result |= scn80496SetupChrAnim(root, root->field_0x8, anim, &t2, c, d, f) & 0xFFFF;
+    if (root->field_0xC->field_0x84[0] != 0) {
+        CScnChild80496B0C* child = root->field_0x8;
+        u32 target = root->field_0x1D8;
         if (target != 0xFFFFFFFF) {
             for (u32 i = 0; i < 3; i++) {
                 if (child->field_0x84[i] == 0) {
@@ -1109,33 +1110,33 @@ CScnChild80496B0C::CScnChild80496B0C() {
 
 // Binds the model's named ResNode id into the root (or -1 when the name is
 // NULL, 0 when the node is absent).
-void scn80496SetNodeIdByName(CScn80496B0C* self, const char* name) {
+void scn80496SetNodeIdByName(CScn80496B0C* root, const char* name) {
     if (name != 0) {
-        nw4r::g3d::ResNode node = self->field_0x1D0.GetResNode(name);
-        self->field_0x1D8 = node.GetID();
+        nw4r::g3d::ResNode node = root->field_0x1D0.GetResNode(name);
+        root->field_0x1D8 = node.GetID();
     } else {
-        self->field_0x1D8 = -1;
+        root->field_0x1D8 = -1;
     }
 }
 
 // Sets up both child slots from the model: stores the scene/model handles,
 // copies the ResMdl and animation object out of the model, constructs the
 // chr-blend with the scene allocator, then wires both children to it.
-void scn80496SetupChildren(CScn80496B0C* self, CScn* scn, CScnModel80496B0C* model,
+void scn80496SetupChildren(CScn80496B0C* root, CScn* scn, CScnModel80496B0C* model,
                    u16 slot) {
-    self->field_0x0 = scn;
-    self->field_0x4 = model;
+    root->field_0x0 = scn;
+    root->field_0x4 = model;
     nw4r::g3d::ResMdl resMdl(model->field_0x146C);
-    self->field_0x1D0 = resMdl;
-    self->field_0x1D4 = model->field_0x147C;
+    root->field_0x1D0 = resMdl;
+    root->field_0x1D4 = model->field_0x147C;
     u32 size;
     nw4r::g3d::AnmObjChrBlend* blend =
         Construct__Q34nw4r3g3d14AnmObjChrBlendFP12MEMAllocatorPUlQ34nw4r3g3d6ResMdli(
             (MEMAllocator*)getScnRootSel47C(scn), &size, resMdl, 6);
-    self->field_0x1CC = blend;
-    nw4r::g3d::ResMdlData* resData = self->field_0x1D0.ptr();
-    CScnChild80496B0C* a = self->field_0x8;
-    a->field_0xAC = self;
+    root->field_0x1CC = blend;
+    nw4r::g3d::ResMdlData* resData = root->field_0x1D0.ptr();
+    CScnChild80496B0C* a = root->field_0x8;
+    a->field_0xAC = root;
     a->field_0x98 = blend;
     a->field_0x94 = slot;
     a->field_0x90 = 0;
@@ -1143,10 +1144,10 @@ void scn80496SetupChildren(CScn80496B0C* self, CScn* scn, CScnModel80496B0C* mod
     CScnChild80496B0C* b;
     nw4r::g3d::AnmObjChrBlend* bBlend;
     nw4r::g3d::ResMdlData* bResData;
-    bBlend = self->field_0x1CC;
-    bResData = self->field_0x1D0.ptr();
-    b = self->field_0xC;
-    b->field_0xAC = self;
+    bBlend = root->field_0x1CC;
+    bResData = root->field_0x1D0.ptr();
+    b = root->field_0xC;
+    b->field_0xAC = root;
     b->field_0x98 = bBlend;
     b->field_0x94 = slot;
     b->field_0x90 = 1;

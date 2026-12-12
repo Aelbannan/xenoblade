@@ -282,19 +282,19 @@ void* CItemBlock_getPtr20E8();
 // Same-TU quest-window free functions. The retail names are unmangled, so the
 // calls from updateWindow keep C linkage (the definitions below inherit it).
 extern "C" {
-void updateWindow(QuestWinObj* self);
-void completeWindowOpen(QuestWinObj* self);
-void enableAnimA(QuestWinObj* self);
-void handleQuestInput(QuestWinObj* self);
-void closeQuestWindow(QuestWinObj* self);
-void placeQuestCursor(QuestWinObj* self);
+void updateWindow(QuestWinObj* win);
+void completeWindowOpen(QuestWinObj* win);
+void enableAnimA(QuestWinObj* win);
+void handleQuestInput(QuestWinObj* win);
+void closeQuestWindow(QuestWinObj* win);
+void placeQuestCursor(QuestWinObj* win);
 CQuestWindow* createQuestWindow(CProcess* parent, u32 arg1, u32 arg2, u32 arg3);
 // CQuestWindow::OnFileEvent tail-calls onQuestFileEvent with this - 0x6C; the
 // event's file handle selects the window-arc (field_0x88) or common-archive
 // (field_0x8C) build branch. refreshQuestContent refreshes the window content after
 // either branch completes.
-bool onQuestFileEvent(CQuestWindow* self, CEventFile* event);
-void refreshQuestContent(CQuestWindow* self);
+bool onQuestFileEvent(CQuestWindow* win, CEventFile* event);
+void refreshQuestContent(CQuestWindow* win);
 }
 
 #include "kyoshin/CTaskGame.hpp"

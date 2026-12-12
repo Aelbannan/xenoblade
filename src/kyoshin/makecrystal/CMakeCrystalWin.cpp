@@ -34,40 +34,40 @@ extern "C" void mkCrystalBuildWin(){}
 // Retail 0x802147F4: tear down the crystal window. Removes the render
 // callback from the owning scene, releases all four subobjects, flags the
 // scene bytes, detaches the child work thread's view and clears it.
-extern "C" void mkCrystalTeardown(CMakeCrystalWin* self) {
+extern "C" void mkCrystalTeardown(CMakeCrystalWin* win) {
     CDeviceVI::waitForDrawDone();
 
-    CScn* scene = self->mScene;
+    CScn* scene = win->mScene;
     if (scene != 0) {
-        // The `if (self)` splits mr r4,r30 / beq / addi r4,+0x4 (MWCC idiom
+        // The `if (win)` splits mr r4,r30 / beq / addi r4,+0x4 (MWCC idiom
         // for the IScnRender subobject at +0x04).
-        scene->removeRenderCB(self);
+        scene->removeRenderCB(win);
     }
 
-    self->mTitleAHelp.teardown();
-    MakeCrystal_CleanupFiles(&self->mModelDisp);
-    self->mCrystalBox.teardownCrystalBox();
-    CLoadTeardownLayout(&self->mLoad);
+    win->mTitleAHelp.teardown();
+    MakeCrystal_CleanupFiles(&win->mModelDisp);
+    win->mCrystalBox.teardownCrystalBox();
+    CLoadTeardownLayout(&win->mLoad);
 
-    CScn* scene2 = self->mScene;
+    CScn* scene2 = win->mScene;
     if (scene2 != 0) {
         unregisterEffectScene(scene2);
         // Retail re-reads mScene for every byte store (no CSE across the
         // pointer writes).
-        self->mScene->unk_3E4 = 1;
-        self->mScene->SetRemove();
-        self->mScene = 0;
+        win->mScene->unk_3E4 = 1;
+        win->mScene->SetRemove();
+        win->mScene = 0;
     }
 
-    CWorkThread* thread = self->mThread;
+    CWorkThread* thread = win->mThread;
     if (thread != 0) {
         WORK_ID workID = thread->mWorkID;
         CTaskGame* game = CTaskGame::getInstance();
         // CTaskGame+0x6C holds the parent process passed to the ctor (typed
         // CWorkThread* by __ct__9CTaskGameFP5CViewP11CWorkThreadi).
         static_cast<CProc*>(game->unk6C)->pssDetachView(workID);
-        self->mThread->wkSetEvent(CWorkThread::EVT_NONE);
-        self->mThread = 0;
+        win->mThread->wkSetEvent(CWorkThread::EVT_NONE);
+        win->mThread = 0;
     }
 }
 
@@ -75,39 +75,39 @@ extern "C" void mkCrystalTeardown(CMakeCrystalWin* self) {
 // Retail 0x802148C0: per-frame driver. Runs the state handler for the
 // current window state, keeps the child view's rect at the screen size,
 // then ticks the four subobjects.
-extern "C" void mkCrystalTick(CMakeCrystalWin* self) {
-    switch (self->field_4360) {
-    case 0: mkCrystalDismissToState1(self); break;
-    case 1: mkCrystalToState2Idle(self); break;
-    case 2: mkCrystalToState3Box(self); break;
-    case 3: mkCrystalSetFlag4361(self); break;
-    case 4: mkCrystalToState5Banner(self); break;
-    case 5: mkCrystalToState6Box(self); break;
-    case 6: mkCrystalToState2Banner(self); break;
-    case 7: mkCrystalToState8Box(self); break;
-    case 8: mkCrystalToState9Ready(self); break;
-    case 9: mkCrystalToStateAReady(self); break;
-    case 10: mkCrystalToStateBCharge(self); break;
-    case 11: mkCrystalRebuildOnChargeC(self); break;
+extern "C" void mkCrystalTick(CMakeCrystalWin* win) {
+    switch (win->field_4360) {
+    case 0: mkCrystalDismissToState1(win); break;
+    case 1: mkCrystalToState2Idle(win); break;
+    case 2: mkCrystalToState3Box(win); break;
+    case 3: mkCrystalSetFlag4361(win); break;
+    case 4: mkCrystalToState5Banner(win); break;
+    case 5: mkCrystalToState6Box(win); break;
+    case 6: mkCrystalToState2Banner(win); break;
+    case 7: mkCrystalToState8Box(win); break;
+    case 8: mkCrystalToState9Ready(win); break;
+    case 9: mkCrystalToStateAReady(win); break;
+    case 10: mkCrystalToStateBCharge(win); break;
+    case 11: mkCrystalRebuildOnChargeC(win); break;
     }
-    if (self->mThread != 0) {
+    if (win->mThread != 0) {
         CPartyStateWinRectSrc* obj =
             reinterpret_cast<CPartyStateWinRectSrc*>(gmCurrentView);
         CPartyStateS16Pair zero;
         zero.x = 0;
         zero.y = 0;
         CPartyStateS16Quad quad;
-        reinterpret_cast<CView*>(self->mThread)->setRect(
+        reinterpret_cast<CView*>(win->mThread)->setRect(
             *reinterpret_cast<ml::CRect16*>(
                 PartyStateWin_BuildS16Quad(&quad, &zero, &obj->mPair1C8)));
     }
-    self->mTitleAHelp.updateHelp();
-    MakeCrystal_TickAll(&self->mModelDisp);
-    self->mCrystalBox.updateCrystalBoxState();
-    CLoadUpdateLayout(&self->mLoad);
+    win->mTitleAHelp.updateHelp();
+    MakeCrystal_TickAll(&win->mModelDisp);
+    win->mCrystalBox.updateCrystalBoxState();
+    CLoadUpdateLayout(&win->mLoad);
 }
 
-u32 mkCrystalGetFlag4361(void* self) { return ((CMakeCrystalWin*)self)->field_4361; }
+u32 mkCrystalGetFlag4361(void* win) { return ((CMakeCrystalWin*)win)->field_4361; }
 
 // Retail 0x802149C8: returns 0 only when the game is not busy and the crystal
 // box is inactive and the window state is a non-zero value below 7.
@@ -115,10 +115,10 @@ int CMakeCrystalWin::mkCrystalIsBusyState() {
     if (MenuTutorialIsCreated() != 0) {
         return 1;
     }
-    if (this->mCrystalBox.getCrystalBoxSysWin() != 0) {
+    if (mCrystalBox.getCrystalBoxSysWin() != 0) {
         return 1;
     }
-    u8 state = this->field_4360;
+    u8 state = field_4360;
     int result = 1;
     if (state < 7 && state != 0) {
         result = 0;
@@ -126,17 +126,17 @@ int CMakeCrystalWin::mkCrystalIsBusyState() {
     return result;
 }
 
-u32 mkCrystalGetWord10(void* self) { return (u32)((CMakeCrystalWin*)self)->mScene; }
+u32 mkCrystalGetWord10(void* win) { return (u32)((CMakeCrystalWin*)win)->mScene; }
 
 // Retail 0x80212BE8: when the banner, crystal box and loading overlay are all
 // ready, dismiss them, mark the window state as 1 and play the crystal sound.
-void mkCrystalDismissToState1(CMakeCrystalWin* self) {
-    if (self->mTitleAHelp.isInitialized() != 0) {
-        if (self->mCrystalBox.isCrystalBoxReady() != 0) {
-            if (CLoadIsLoadReady(&self->mLoad) != 0) {
-                self->mTitleAHelp.func_801C412C();
-                self->mCrystalBox.openCrystalBox();
-                self->field_4360 = 1;
+void mkCrystalDismissToState1(CMakeCrystalWin* win) {
+    if (win->mTitleAHelp.isInitialized() != 0) {
+        if (win->mCrystalBox.isCrystalBoxReady() != 0) {
+            if (CLoadIsLoadReady(&win->mLoad) != 0) {
+                win->mTitleAHelp.func_801C412C();
+                win->mCrystalBox.openCrystalBox();
+                win->field_4360 = 1;
                 playUISound(0x6d);
             }
         }
@@ -145,10 +145,10 @@ void mkCrystalDismissToState1(CMakeCrystalWin* self) {
 
 // Retail 0x80214AB8: once the title-help banner is idle and the crystal box
 // is active, mark the window state as 2.
-void mkCrystalToState2Idle(CMakeCrystalWin* self) {
-    if (self->mTitleAHelp.func_801C4124() != 0) {
-        if (self->mCrystalBox.getCrystalBoxActive() != 0) {
-            self->field_4360 = 2;
+void mkCrystalToState2Idle(CMakeCrystalWin* win) {
+    if (win->mTitleAHelp.func_801C4124() != 0) {
+        if (win->mCrystalBox.getCrystalBoxActive() != 0) {
+            win->field_4360 = 2;
         }
     }
 }
@@ -156,7 +156,7 @@ void mkCrystalToState2Idle(CMakeCrystalWin* self) {
 // Retail 0x80214BE8: crystal box browsing. Confirm/cancel move the window
 // to state 4/3 once the box settles; the d-pad and page buttons drive the
 // box cursor. The banner always shows the box's current action.
-void mkCrystalToState3Box(CMakeCrystalWin* self) {
+void mkCrystalToState3Box(CMakeCrystalWin* win) {
     if (MenuTutorialIsCreated() == 0) {
         cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
         int confirm;
@@ -193,65 +193,65 @@ void mkCrystalToState3Box(CMakeCrystalWin* self) {
         }
 
         if (confirm != 0) {
-            handleCrystalBoxConfirm(&self->mCrystalBox);
-            if (self->mCrystalBox.getCrystalBoxActive() == 0) {
-                self->mCrystalBox.enterCrystalBoxState8();
-                self->field_4360 = 4;
+            handleCrystalBoxConfirm(&win->mCrystalBox);
+            if (win->mCrystalBox.getCrystalBoxActive() == 0) {
+                win->mCrystalBox.enterCrystalBoxState8();
+                win->field_4360 = 4;
             }
         } else if (cancel != 0) {
-            if (self->mCrystalBox.isCrystalBoxBusy() != 0) {
-                self->mCrystalBox.advanceCrystalBoxSortMenu(1);
+            if (win->mCrystalBox.isCrystalBoxBusy() != 0) {
+                win->mCrystalBox.advanceCrystalBoxSortMenu(1);
             } else {
-                self->mCrystalBox.advanceCrystalBoxSortMenu(1);
-                if (self->mCrystalBox.getCrystalBoxActive() == 0) {
-                    self->mTitleAHelp.beginClose();
-                    self->mCrystalBox.enterCrystalBoxState4();
-                    self->field_4360 = 3;
+                win->mCrystalBox.advanceCrystalBoxSortMenu(1);
+                if (win->mCrystalBox.getCrystalBoxActive() == 0) {
+                    win->mTitleAHelp.beginClose();
+                    win->mCrystalBox.enterCrystalBoxState4();
+                    win->field_4360 = 3;
                 }
             }
         } else if (prev != 0) {
-            self->mCrystalBox.stepCrystalBoxCursorPrev();
+            win->mCrystalBox.stepCrystalBoxCursorPrev();
         } else if (next != 0) {
-            self->mCrystalBox.stepCrystalBoxCursorNext();
+            win->mCrystalBox.stepCrystalBoxCursorNext();
         } else if (pageBack != 0) {
-            self->mCrystalBox.stepCrystalBoxPageBack();
+            win->mCrystalBox.stepCrystalBoxPageBack();
         } else if (pageFwd != 0) {
-            self->mCrystalBox.pageCrystalBoxCursorFwd();
+            win->mCrystalBox.pageCrystalBoxCursorFwd();
         } else if (sort != 0) {
-            self->mCrystalBox.toggleCrystalSortMenu();
+            win->mCrystalBox.toggleCrystalSortMenu();
         } else if (sysWin != 0) {
-            self->mCrystalBox.updateCrystalBoxSysWin();
+            win->mCrystalBox.updateCrystalBoxSysWin();
         } else if (deselect != 0) {
-            self->mCrystalBox.deselectCrystalBoxItem();
+            win->mCrystalBox.deselectCrystalBoxItem();
         }
-        int action = self->mCrystalBox.getCrystalBoxAction();
-        self->mTitleAHelp.layoutHelpRow((u8)action);
+        int action = win->mCrystalBox.getCrystalBoxAction();
+        win->mTitleAHelp.layoutHelpRow((u8)action);
     }
 }
 
 // Retail 0x80214D2C: same gate as mkCrystalToState2Idle but flags the secondary
 // state byte (field_4361) instead.
-void mkCrystalSetFlag4361(CMakeCrystalWin* self) {
-    if (self->mTitleAHelp.func_801C4124() != 0) {
-        if (self->mCrystalBox.getCrystalBoxActive() != 0) {
-            self->field_4361 = 1;
+void mkCrystalSetFlag4361(CMakeCrystalWin* win) {
+    if (win->mTitleAHelp.func_801C4124() != 0) {
+        if (win->mCrystalBox.getCrystalBoxActive() != 0) {
+            win->field_4361 = 1;
         }
     }
 }
 
 // Retail 0x80214D7C: when the crystal box is active, switch the title-help
 // banner to mode 0x37 and set the window state to 5.
-void mkCrystalToState5Banner(CMakeCrystalWin* self) {
-    if (self->mCrystalBox.getCrystalBoxActive() != 0) {
-        self->mTitleAHelp.layoutHelpRow(0x37);
-        self->field_4360 = 5;
+void mkCrystalToState5Banner(CMakeCrystalWin* win) {
+    if (win->mCrystalBox.getCrystalBoxActive() != 0) {
+        win->mTitleAHelp.layoutHelpRow(0x37);
+        win->field_4360 = 5;
     }
 }
 
 // Retail 0x80214EC8: crystal box browsing while choosing crystals to craft.
 // Confirm closes the banner and moves to state 7, cancel backs out to state
 // 6; the d-pad and page buttons drive the box cursor.
-void mkCrystalToState6Box(CMakeCrystalWin* self) {
+void mkCrystalToState6Box(CMakeCrystalWin* win) {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     int cancel;
     int confirm;
@@ -280,55 +280,55 @@ void mkCrystalToState6Box(CMakeCrystalWin* self) {
     }
 
     if (confirm != 0) {
-        handleCrystalBoxConfirm(&self->mCrystalBox);
-        if (self->mCrystalBox.getCrystalBoxActive() == 0) {
-            self->mTitleAHelp.layoutHelpRow(0);
-            self->mCrystalBox.enterCrystalBoxState6();
-            self->field_4360 = 7;
+        handleCrystalBoxConfirm(&win->mCrystalBox);
+        if (win->mCrystalBox.getCrystalBoxActive() == 0) {
+            win->mTitleAHelp.layoutHelpRow(0);
+            win->mCrystalBox.enterCrystalBoxState6();
+            win->field_4360 = 7;
         }
     } else if (cancel != 0) {
-        self->mCrystalBox.advanceCrystalBoxSortMenu(1);
-        if (self->mCrystalBox.getCrystalBoxActive() == 0) {
-            self->mCrystalBox.enterCrystalBoxState13();
-            self->field_4360 = 6;
+        win->mCrystalBox.advanceCrystalBoxSortMenu(1);
+        if (win->mCrystalBox.getCrystalBoxActive() == 0) {
+            win->mCrystalBox.enterCrystalBoxState13();
+            win->field_4360 = 6;
         }
     } else if (prev != 0) {
-        self->mCrystalBox.stepCrystalBoxCursorPrev();
+        win->mCrystalBox.stepCrystalBoxCursorPrev();
     } else if (next != 0) {
-        self->mCrystalBox.stepCrystalBoxCursorNext();
+        win->mCrystalBox.stepCrystalBoxCursorNext();
     } else if (pageBack != 0) {
-        self->mCrystalBox.stepCrystalBoxPageBack();
+        win->mCrystalBox.stepCrystalBoxPageBack();
     } else if (pageFwd != 0) {
-        self->mCrystalBox.pageCrystalBoxCursorFwd();
+        win->mCrystalBox.pageCrystalBoxCursorFwd();
     }
 }
 
 // Retail 0x80214F58: same gate as mkCrystalToState5Banner but with banner mode 0x34
 // and window state 2.
-void mkCrystalToState2Banner(CMakeCrystalWin* self) {
-    if (self->mCrystalBox.getCrystalBoxActive() != 0) {
-        self->mTitleAHelp.layoutHelpRow(0x34);
-        self->field_4360 = 2;
+void mkCrystalToState2Banner(CMakeCrystalWin* win) {
+    if (win->mCrystalBox.getCrystalBoxActive() != 0) {
+        win->mTitleAHelp.layoutHelpRow(0x34);
+        win->field_4360 = 2;
     }
 }
 
 // Retail 0x80214FA4: once the title-help banner is idle and the crystal box
 // is active, sync the crystal cursor, update the display selection, and show
 // the load overlay when either selection index reaches 3.
-void mkCrystalToState8Box(CMakeCrystalWin* self) {
-    if (self->mTitleAHelp.func_801C4124() != 0) {
-        if (self->mCrystalBox.getCrystalBoxActive() != 0) {
-            self->mCrystalBox.teardownCrystalBox();
-            u32 cursor = (u32)self->mCrystalBox.rebuildCrystalBoxSelTable();
-            self->mModelDisp.setCrystalCursor(cursor);
+void mkCrystalToState8Box(CMakeCrystalWin* win) {
+    if (win->mTitleAHelp.func_801C4124() != 0) {
+        if (win->mCrystalBox.getCrystalBoxActive() != 0) {
+            win->mCrystalBox.teardownCrystalBox();
+            u32 cursor = (u32)win->mCrystalBox.rebuildCrystalBoxSelTable();
+            win->mModelDisp.setCrystalCursor(cursor);
 
-            u8 a = self->mCrystalBox.getCrystalBoxKindA();
-            u8 b = self->mCrystalBox.getCrystalBoxKindB();
-            MakeCrystal_UnlinkFileSlot(&self->mModelDisp, a, b);
+            u8 a = win->mCrystalBox.getCrystalBoxKindA();
+            u8 b = win->mCrystalBox.getCrystalBoxKindB();
+            MakeCrystal_UnlinkFileSlot(&win->mModelDisp, a, b);
             if ((u32)a >= 3 || (u32)b >= 3) {
-                CLoadStartFadeInStep(&self->mLoad);
+                CLoadStartFadeInStep(&win->mLoad);
             }
-            self->field_4360 = 8;
+            win->field_4360 = 8;
         }
     }
 }
@@ -336,20 +336,20 @@ void mkCrystalToState8Box(CMakeCrystalWin* self) {
 
 // Retail 0x80215058: when the model display is ready, show it, advance the
 // loading overlay animation, and set the window state to 9.
-void mkCrystalToState9Ready(CMakeCrystalWin* self) {
-    if (MakeCrystal_CheckReady(&self->mModelDisp) != 0) {
-        MakeCrystal_StartCharge(&self->mModelDisp);
-        CLoadStartRetryStep(&self->mLoad);
-        self->field_4360 = 9;
+void mkCrystalToState9Ready(CMakeCrystalWin* win) {
+    if (MakeCrystal_CheckReady(&win->mModelDisp) != 0) {
+        MakeCrystal_StartCharge(&win->mModelDisp);
+        CLoadStartRetryStep(&win->mLoad);
+        win->field_4360 = 9;
     }
 }
 
 // Retail 0x802150A8: once the title-help banner is idle and the model
 // display is ready, mark the window state as 0xa.
-void mkCrystalToStateAReady(CMakeCrystalWin* self) {
-    if (self->mTitleAHelp.func_801C4124() != 0) {
-        if (self->mModelDisp.getCrystalStateA() != 0) {
-            self->field_4360 = 0xa;
+void mkCrystalToStateAReady(CMakeCrystalWin* win) {
+    if (win->mTitleAHelp.func_801C4124() != 0) {
+        if (win->mModelDisp.getCrystalStateA() != 0) {
+            win->field_4360 = 0xa;
         }
     }
 }
@@ -357,24 +357,24 @@ void mkCrystalToStateAReady(CMakeCrystalWin* self) {
 // Retail 0x802150F8: when the model display is charging (state B), flag the
 // window as 0xb and start the banner; always forward the display mode to the
 // banner afterwards.
-void mkCrystalToStateBCharge(CMakeCrystalWin* self) {
-    if (self->mModelDisp.getCrystalStateB() != 0) {
-        self->field_4360 = 0xb;
-        self->mTitleAHelp.beginClose();
+void mkCrystalToStateBCharge(CMakeCrystalWin* win) {
+    if (win->mModelDisp.getCrystalStateB() != 0) {
+        win->field_4360 = 0xb;
+        win->mTitleAHelp.beginClose();
     }
-    int mode = MakeCrystal_GetPromptState(&self->mModelDisp);
-    self->mTitleAHelp.layoutHelpRow((u8)mode);
+    int mode = MakeCrystal_GetPromptState(&win->mModelDisp);
+    win->mTitleAHelp.layoutHelpRow((u8)mode);
 }
 
 // Retail 0x80215158: when the title-help banner is idle and the crystal
 // model display is charging (state C), rebuild the crystal box and model
 // display from stack temps and start the banner; otherwise flag the window
 // as not ready.
-void mkCrystalRebuildOnChargeC(CMakeCrystalWin* self) {
-    if (self->mTitleAHelp.func_801C4124() != 0) {
-        if (self->mModelDisp.getCrystalStateC() != 0) {
-            self->field_4360 = 0;
-            MakeCrystal_CleanupFiles(&self->mModelDisp);
+void mkCrystalRebuildOnChargeC(CMakeCrystalWin* win) {
+    if (win->mTitleAHelp.func_801C4124() != 0) {
+        if (win->mModelDisp.getCrystalStateC() != 0) {
+            win->field_4360 = 0;
+            MakeCrystal_CleanupFiles(&win->mModelDisp);
 
             // Rebuild the crystal box
             // MWCC assigns stack slots in reverse declaration order, so the
@@ -382,19 +382,19 @@ void mkCrystalRebuildOnChargeC(CMakeCrystalWin* self) {
             u8 boxTemp[0x1508];    // CMCCrystalBox temp at +0x2DE0
             u8 dispTemp[0x2DD8];   // CModelDispMakeCrystal temp at +0x8
             __ct__13CMCCrystalBoxFUc(reinterpret_cast<CMCCrystalBox*>(boxTemp), 0);
-            MakeCrystalCopyBox(&self->mCrystalBox, reinterpret_cast<const CMCCrystalBox*>(boxTemp));
+            MakeCrystalCopyBox(&win->mCrystalBox, reinterpret_cast<const CMCCrystalBox*>(boxTemp));
             reinterpret_cast<CMCCrystalBox*>(boxTemp)->CMCCrystalBox::~CMCCrystalBox();
-            self->mCrystalBox.initCrystalBoxResources();
+            win->mCrystalBox.initCrystalBoxResources();
 
             // Rebuild the model display the same way (temp constructed with
             // the owning scene, copied in, destroyed).
-            __ct__21CModelDispMakeCrystalFP4CScn(reinterpret_cast<CModelDispMakeCrystal*>(dispTemp), self->mScene);
-            MakeCrystalCopyDispArea(reinterpret_cast<u8*>(&self->mModelDisp), &dispTemp[0]);
+            __ct__21CModelDispMakeCrystalFP4CScn(reinterpret_cast<CModelDispMakeCrystal*>(dispTemp), win->mScene);
+            MakeCrystalCopyDispArea(reinterpret_cast<u8*>(&win->mModelDisp), &dispTemp[0]);
             reinterpret_cast<CModelDispMakeCrystal*>(dispTemp)->CModelDispMakeCrystal::~CModelDispMakeCrystal();
-            MakeCrystal_InitFiles(&self->mModelDisp);
-            self->mTitleAHelp.layoutHelpRow(0x30);
+            MakeCrystal_InitFiles(&win->mModelDisp);
+            win->mTitleAHelp.layoutHelpRow(0x30);
         } else {
-            self->field_4361 = 1;
+            win->field_4361 = 1;
         }
     }
 }

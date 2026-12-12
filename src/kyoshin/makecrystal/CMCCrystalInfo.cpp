@@ -45,123 +45,123 @@ CMCCrystalInfo::CMCCrystalInfo()
       mAnimTransform1(0), mAnimTransform2(0), mAnimTransform3(0), mAnimTransform4(0),
       mEnabled(0), mState(0), mIsActive(0), mField51(1) {}
 CMCCrystalInfo::~CMCCrystalInfo() {}
-void MCCrystal_LoadLayouts(CMCCrystalInfo* self)
+void MCCrystal_LoadLayouts(CMCCrystalInfo* info)
 {
     // Load the two crystal-info layout files (names at lbl_eu_80508DF8/+0x1a).
     u32 handle = (u32)mtl::MemManager::getHandleMEM2();
-    self->mFileHandle1 = (u32)CDeviceFile::readFile(handle, "menu/jp/McCrystalInfo.arc", self, 0, 0);
+    info->mFileHandle1 = (u32)CDeviceFile::readFile(handle, "menu/jp/McCrystalInfo.arc", info, 0, 0);
     handle = (u32)mtl::MemManager::getHandleMEM2();
-    self->mFileHandle2 = (u32)CDeviceFile::readFile(handle, "menu/jp/tpl/CrystalIcon.arc", self, 0, 0);
+    info->mFileHandle2 = (u32)CDeviceFile::readFile(handle, "menu/jp/tpl/CrystalIcon.arc", info, 0, 0);
 }
 
-void MCCrystal_StepState(CMCCrystalInfo* self)
+void MCCrystal_StepState(CMCCrystalInfo* info)
 {
-    if (self->mEnabled) {
-        switch (self->mState) {
+    if (info->mEnabled) {
+        switch (info->mState) {
         case 1:
-            MCCrystal_StepIntro(self);
+            MCCrystal_StepIntro(info);
             break;
         case 2:
-            MCCrystal_StepMain(self);
+            MCCrystal_StepMain(info);
             break;
         case 4:
-            MCCrystal_RewindMain(self);
+            MCCrystal_RewindMain(info);
             break;
         case 5:
-            MCCrystal_RewindIntro(self);
+            MCCrystal_RewindIntro(info);
             break;
         case 6:
-            MCCrystal_StepAnim4(self);
+            MCCrystal_StepAnim4(info);
             break;
         case 7:
-            MCCrystal_StepAnim3(self);
+            MCCrystal_StepAnim3(info);
             break;
         case 8:
-            MCCrystal_RewindAnim3(self);
+            MCCrystal_RewindAnim3(info);
             break;
         }
-        ((nw4r::lyt::Layout*)self->mLayout)->Animate(0);
+        ((nw4r::lyt::Layout*)info->mLayout)->Animate(0);
     }
 }
 
-void MCCrystal_DrawLayout(CMCCrystalInfo* self, nw4r::lyt::DrawInfo* drawInfo)
+void MCCrystal_DrawLayout(CMCCrystalInfo* info, nw4r::lyt::DrawInfo* drawInfo)
 {
-    if (self->mEnabled) {
+    if (info->mEnabled) {
         drawLayout(
-            (nw4r::lyt::Layout*)self->mLayout, drawInfo, 0, 1);
+            (nw4r::lyt::Layout*)info->mLayout, drawInfo, 0, 1);
     }
 }
 
-void MCCrystal_Teardown(CMCCrystalInfo* self)
+void MCCrystal_Teardown(CMCCrystalInfo* info)
 {
-    closeFileHandle((CFileHandle**)&self->mFileHandle1);
-    closeFileHandle((CFileHandle**)&self->mFileHandle2);
-    nw4r::lyt::Layout* layout = (nw4r::lyt::Layout*)self->mLayout;
-    self->mEnabled = 0;
+    closeFileHandle((CFileHandle**)&info->mFileHandle1);
+    closeFileHandle((CFileHandle**)&info->mFileHandle2);
+    nw4r::lyt::Layout* layout = (nw4r::lyt::Layout*)info->mLayout;
+    info->mEnabled = 0;
     if (layout != 0) {
         // Deleting dtor: MWCC emits a virtual call to ~Layout (vtable +8)
         // with the delete flag in r4, guarded by its own null check.
         delete layout;
-        self->mLayout = 0;
+        info->mLayout = 0;
     }
-    releaseArcResourceAccessor((nw4r::lyt::ArcResourceAccessor*)self->mArcResAccessor);
-    releaseArcResourceAccessor((nw4r::lyt::ArcResourceAccessor*)self->mField30);
-    self->mMemRegion1.deleteRegion();
-    self->mMemRegion2.deleteRegion();
+    releaseArcResourceAccessor((nw4r::lyt::ArcResourceAccessor*)info->mArcResAccessor);
+    releaseArcResourceAccessor((nw4r::lyt::ArcResourceAccessor*)info->mField30);
+    info->mMemRegion1.deleteRegion();
+    info->mMemRegion2.deleteRegion();
 }
 
 // Converted to inline member function in header
 // Out-of-line C-linkage copy so the retail func_8021A8EC symbol pairs
 // (lbz r3,80(r3): mIsActive at +0x50).
-extern "C" u8 func_8021A8EC(const CMCCrystalInfo* self) {
-    return self->mIsActive;
+extern "C" u8 func_8021A8EC(const CMCCrystalInfo* info) {
+    return info->mIsActive;
 }
 
-void MCCrystal_OpenFromClosed(CMCCrystalInfo* self)
+void MCCrystal_OpenFromClosed(CMCCrystalInfo* info)
 {
-    if (self->mState == 0) {
-        self->mState = 1;
-        self->mField51 = 0;
-        return MCCrystal_BindIntro(self);
+    if (info->mState == 0) {
+        info->mState = 1;
+        info->mField51 = 0;
+        return MCCrystal_BindIntro(info);
     }
 }
 
-void MCCrystal_PlayOutro(CMCCrystalInfo* self)
+void MCCrystal_PlayOutro(CMCCrystalInfo* info)
 {
-    if (self->mState == 3) {
-        self->mState = 4;
-        self->mField51 = 0;
-        return MCCrystal_BindMain(self);
+    if (info->mState == 3) {
+        info->mState = 4;
+        info->mField51 = 0;
+        return MCCrystal_BindMain(info);
     }
 }
 
-void MCCrystal_PlayAnim4(CMCCrystalInfo* self)
+void MCCrystal_PlayAnim4(CMCCrystalInfo* info)
 {
-    if (self->mState == 3) {
-        self->mState = 6;
-        self->mField51 = 0;
-        return MCCrystal_BindAnim4(self);
+    if (info->mState == 3) {
+        info->mState = 6;
+        info->mField51 = 0;
+        return MCCrystal_BindAnim4(info);
     }
 }
 
-void MCCrystal_PlayAnim3A(CMCCrystalInfo* self)
+void MCCrystal_PlayAnim3A(CMCCrystalInfo* info)
 {
-    if (self->mState == 3) {
-        self->mState = 7;
-        self->mField51 = 0;
-        return MCCrystal_BindAnim3(self);
+    if (info->mState == 3) {
+        info->mState = 7;
+        info->mField51 = 0;
+        return MCCrystal_BindAnim3(info);
     }
 }
 
-void MCCrystal_PlayAnim3B(CMCCrystalInfo* self)
+void MCCrystal_PlayAnim3B(CMCCrystalInfo* info)
 {
-    if (self->mState == 3) {
-        self->mState = 8;
-        self->mField51 = 0;
-        return MCCrystal_BindAnim3(self);
+    if (info->mState == 3) {
+        info->mState = 8;
+        info->mField51 = 0;
+        return MCCrystal_BindAnim3(info);
     }
 }
-extern "C" void MCCrystal_ShowItem(CMCCrystalInfo* self, u32 arg4, CMCCItemData* item)
+extern "C" void MCCrystal_ShowItem(CMCCrystalInfo* info, u32 arg4, CMCCItemData* item)
 {
     CMCCItemData* p;
     if (item != 0) {
@@ -186,13 +186,13 @@ extern "C" void MCCrystal_ShowItem(CMCCrystalInfo* self, u32 arg4, CMCCItemData*
     }
     // Type 9 (crystal) routes to the crystal slot fill; otherwise clear them.
     if ((code & 0xFFFF) == 9) {
-        MCCrystal_ShowSlots(self, (u16)val, item);
+        MCCrystal_ShowSlots(info, (u16)val, item);
     } else {
-        MCCrystal_ClearTexts(self);
+        MCCrystal_ClearTexts(info);
     }
 }
 
-extern "C" void MCCrystal_FillSlot(CMCCrystalInfo* self, u8 idxBase, u16 skillId, u16 value, u8 dimmed)
+void MCCrystal_FillSlot(CMCCrystalInfo* info, u8 idxBase, u16 skillId, u16 value, u8 dimmed)
 {
     char buf[0x20];
     u32 idx;
@@ -202,62 +202,62 @@ extern "C" void MCCrystal_FillSlot(CMCCrystalInfo* self, u8 idxBase, u16 skillId
     msgName = BdatGetPtrDirect((char*)::cf::CfBdat::spBtlSkillListFileData, "name", skillId);
     idx = idxBase + 1;
     sprintf(buf, "txt_listname%02d", idx);
-    LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)self->mLayout, buf, msgName, 0);
-    PaneMatSetTevColorsByName((nw4r::lyt::Layout*)self->mLayout, buf,
+    LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)info->mLayout, buf, msgName, 0);
+    PaneMatSetTevColorsByName((nw4r::lyt::Layout*)info->mLayout, buf,
         (dimmed ? &sPane1Alpha0 : &sPane1Color0),
         (dimmed ? &sPane1Alpha1 : &sPane1Color1));
 
     // Slot number text + element image index, coloured with the second pair.
     sprintf(buf, "txt_listvalue%02d", idx);
-    setLayoutTextBoxNumber((nw4r::lyt::Layout*)self->mLayout, buf, value);
-    PaneMatSetTevColorsByName((nw4r::lyt::Layout*)self->mLayout, buf,
+    setLayoutTextBoxNumber((nw4r::lyt::Layout*)info->mLayout, buf, value);
+    PaneMatSetTevColorsByName((nw4r::lyt::Layout*)info->mLayout, buf,
         (dimmed ? &sPane2Alpha0 : &sPane2Color0),
         (dimmed ? &sPane2Alpha1 : &sPane2Color1));
 
     // Description string + colour.
     sprintf(buf, "txt_listpara%02d", idx);
-    LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)self->mLayout, buf,
+    LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)info->mLayout, buf,
         BdatTouchStringCell("MNU_item", "name", 0x21), 0);
-    PaneMatSetTevColorsByName((nw4r::lyt::Layout*)self->mLayout, buf,
+    PaneMatSetTevColorsByName((nw4r::lyt::Layout*)info->mLayout, buf,
         (dimmed ? &sPane2Alpha0 : &sPane2Color0),
         (dimmed ? &sPane2Alpha1 : &sPane2Color1));
 
     // Pick the crystal picture to show for this slot based on the item code.
-    void* res = 0;
+    TPLPalette* res = 0;
     u8 code = BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "atr_type", skillId);
     switch (code) {
     case 0:
-        res = ((nw4r::lyt::ArcResourceAccessor*)self->mField30)
+        res = (TPLPalette*)((nw4r::lyt::ArcResourceAccessor*)info->mField30)
             ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                           "mf00_reg30_crys00.tpl", 0);
         break;
     case 4:
-        res = ((nw4r::lyt::ArcResourceAccessor*)self->mField30)
+        res = (TPLPalette*)((nw4r::lyt::ArcResourceAccessor*)info->mField30)
             ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                           "mf00_reg30_crys01.tpl", 0);
         break;
     case 5:
-        res = ((nw4r::lyt::ArcResourceAccessor*)self->mField30)
+        res = (TPLPalette*)((nw4r::lyt::ArcResourceAccessor*)info->mField30)
             ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                           "mf00_reg30_crys02.tpl", 0);
         break;
     case 6:
-        res = ((nw4r::lyt::ArcResourceAccessor*)self->mField30)
+        res = (TPLPalette*)((nw4r::lyt::ArcResourceAccessor*)info->mField30)
             ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                           "mf00_reg30_crys03.tpl", 0);
         break;
     case 7:
-        res = ((nw4r::lyt::ArcResourceAccessor*)self->mField30)
+        res = (TPLPalette*)((nw4r::lyt::ArcResourceAccessor*)info->mField30)
             ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                           "mf00_reg30_crys04.tpl", 0);
         break;
     case 8:
-        res = ((nw4r::lyt::ArcResourceAccessor*)self->mField30)
+        res = (TPLPalette*)((nw4r::lyt::ArcResourceAccessor*)info->mField30)
             ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                           "mf00_reg30_crys05.tpl", 0);
         break;
     case 9:
-        res = ((nw4r::lyt::ArcResourceAccessor*)self->mField30)
+        res = (TPLPalette*)((nw4r::lyt::ArcResourceAccessor*)info->mField30)
             ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                           "mf00_reg30_crys06.tpl", 0);
         break;
@@ -265,31 +265,31 @@ extern "C" void MCCrystal_FillSlot(CMCCrystalInfo* self, u8 idxBase, u16 skillId
 
     if (res != 0) {
         sprintf(buf, "pic_ethcol%02d", idx);
-        PaneSetTexPaletteByName((nw4r::lyt::Layout*)self->mLayout, (const char*)buf, (TPLPalette*)res);
+        PaneSetTexPaletteByName((nw4r::lyt::Layout*)info->mLayout, (const char*)buf, res);
     }
 }
 
 // Clears every crystal-slot display buffer.
-void MCCrystal_ClearSlots(CMCCrystalInfo* self)
+void MCCrystal_ClearSlots(CMCCrystalInfo* info)
 {
     char buf[0x20];
     for (u8 i = 1; i <= 8; i++) {
         sprintf(buf, "txt_listname%02d", i);
-        LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)self->mLayout, buf, "", 0);
+        LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)info->mLayout, buf, "", 0);
         sprintf(buf, "txt_listvalue%02d", i);
-        LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)self->mLayout, buf, "", 0);
+        LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)info->mLayout, buf, "", 0);
         sprintf(buf, "txt_listpara%02d", i);
-        LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)self->mLayout, buf, "", 0);
-        void* res = ((nw4r::lyt::ArcResourceAccessor*)self->mArcResAccessor)
+        LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)info->mLayout, buf, "", 0);
+        TPLPalette* res = (TPLPalette*)((nw4r::lyt::ArcResourceAccessor*)info->mArcResAccessor)
                         ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                                       "mf00_com00_dmy.tpl", NULL);
         if (res != 0) {
             sprintf(buf, "pic_ethcol%02d", i);
-            PaneSetTexPaletteByName((nw4r::lyt::Layout*)self->mLayout, (const char*)buf, (TPLPalette*)res);
+            PaneSetTexPaletteByName((nw4r::lyt::Layout*)info->mLayout, (const char*)buf, res);
         }
     }
 }
-void MCCrystal_AlignPane(CMCCrystalInfo* self, CMCCrystalInfo* other, u32 paneIdx)
+void MCCrystal_AlignPane(CMCCrystalInfo* info, CMCCrystalInfo* other, u32 paneIdx)
 {
     char buf[0x20];
     sprintf(buf, "nul_list%02d", paneIdx + 1);
@@ -299,67 +299,67 @@ void MCCrystal_AlignPane(CMCCrystalInfo* self, CMCCrystalInfo* other, u32 paneId
     nw4r::lyt::Pane* r2 =
         (*(nw4r::lyt::Pane**)((u8*)other->mLayout + 0x10))
             ->FindPaneByName("nul_proportion", true);
-    ScalePaneWorldPos((nw4r::math::VEC3*)self, r1, r2, *(nw4r::lyt::Pane**)((u8*)other->mLayout + 0x10));
+    ScalePaneWorldPos((nw4r::math::VEC3*)info, r1, r2, *(nw4r::lyt::Pane**)((u8*)other->mLayout + 0x10));
 }
 
-void MCCrystal_StepIntro(CMCCrystalInfo* self)
+void MCCrystal_StepIntro(CMCCrystalInfo* info)
 {
-    if (advanceAnimTransform((nw4r::lyt::AnimTransform*)self->mAnimTransform1, 1.0f)) {
-        self->mState = 2;
-        return MCCrystal_BindMain(self);
+    if (advanceAnimTransform((nw4r::lyt::AnimTransform*)info->mAnimTransform1, 1.0f)) {
+        info->mState = 2;
+        return MCCrystal_BindMain(info);
     }
 }
 
-void MCCrystal_StepMain(CMCCrystalInfo* self)
+void MCCrystal_StepMain(CMCCrystalInfo* info)
 {
-    if (advanceAnimTransform((nw4r::lyt::AnimTransform*)self->mAnimTransform2, 1.0f)) {
-        self->mState = 3;
-        self->mField51 = 1;
+    if (advanceAnimTransform((nw4r::lyt::AnimTransform*)info->mAnimTransform2, 1.0f)) {
+        info->mState = 3;
+        info->mField51 = 1;
     }
 }
 
-void MCCrystal_RewindMain(CMCCrystalInfo* self)
+void MCCrystal_RewindMain(CMCCrystalInfo* info)
 {
-    if (AnimRewindFrame((nw4r::lyt::AnimTransform*)self->mAnimTransform2, 1.0f)) {
-        self->mState = 5;
-        return MCCrystal_BindIntro(self);
+    if (AnimRewindFrame((nw4r::lyt::AnimTransform*)info->mAnimTransform2, 1.0f)) {
+        info->mState = 5;
+        return MCCrystal_BindIntro(info);
     }
 }
 
-void MCCrystal_RewindIntro(CMCCrystalInfo* self)
+void MCCrystal_RewindIntro(CMCCrystalInfo* info)
 {
-    if (AnimRewindFrame((nw4r::lyt::AnimTransform*)self->mAnimTransform1, 1.0f)) {
-        self->mState = 0;
-        self->mField51 = 1;
+    if (AnimRewindFrame((nw4r::lyt::AnimTransform*)info->mAnimTransform1, 1.0f)) {
+        info->mState = 0;
+        info->mField51 = 1;
     }
 }
 
-void MCCrystal_StepAnim4(CMCCrystalInfo* self)
+void MCCrystal_StepAnim4(CMCCrystalInfo* info)
 {
-    if (advanceAnimTransform((nw4r::lyt::AnimTransform*)self->mAnimTransform4, 1.0f)) {
-        self->mField51 = 1;
-        self->mState = 0;
+    if (advanceAnimTransform((nw4r::lyt::AnimTransform*)info->mAnimTransform4, 1.0f)) {
+        info->mField51 = 1;
+        info->mState = 0;
     }
 }
 
-void MCCrystal_StepAnim3(CMCCrystalInfo* self)
+void MCCrystal_StepAnim3(CMCCrystalInfo* info)
 {
-    if (advanceAnimTransform((nw4r::lyt::AnimTransform*)self->mAnimTransform3, 1.0f)) {
-        self->mField51 = 1;
-        self->mState = 3;
+    if (advanceAnimTransform((nw4r::lyt::AnimTransform*)info->mAnimTransform3, 1.0f)) {
+        info->mField51 = 1;
+        info->mState = 3;
     }
 }
 
-void MCCrystal_RewindAnim3(CMCCrystalInfo* self)
+void MCCrystal_RewindAnim3(CMCCrystalInfo* info)
 {
-    if (AnimRewindFrame((nw4r::lyt::AnimTransform*)self->mAnimTransform3, 1.0f)) {
-        self->mField51 = 1;
-        self->mState = 3;
+    if (AnimRewindFrame((nw4r::lyt::AnimTransform*)info->mAnimTransform3, 1.0f)) {
+        info->mField51 = 1;
+        info->mState = 3;
     }
 }
 
 // Build the crystal-slot display buffers.
-void MCCrystal_BuildItemBuf(CrystalItemBuf* out, CMCCrystalInfo* self, u32 data, CMCCItemHandle* item)
+void MCCrystal_BuildItemBuf(CrystalItemBuf* out, CMCCrystalInfo* info, u32 data, CMCCItemHandle* item)
 {
     CrystalItemBuf buf;
     CMCCItemHandle* item2;
@@ -397,12 +397,12 @@ void MCCrystal_BuildItemBuf(CrystalItemBuf* out, CMCCrystalInfo* self, u32 data,
 }
 
 // Fill the crystal slot texts from the item's crystal entries.
-void MCCrystal_ShowSlots(CMCCrystalInfo* self, u16 arg2, CMCCItemHandle* item)
+void MCCrystal_ShowSlots(CMCCrystalInfo* info, u16 arg2, CMCCItemHandle* item)
 {
     char buf[0x20];
-    MCCrystal_ClearTexts(self);
+    MCCrystal_ClearTexts(info);
     CrystalItemBuf bufB;
-    MCCrystal_BuildItemBuf(&bufB, self, arg2, item);
+    MCCrystal_BuildItemBuf(&bufB, info, arg2, item);
     // Word-pair block copy of the filled buffer into a fixed frame slot;
     // -O4,s keeps this as the retail counted lwzu/stwu loop.
     CrystalItemBuf slots;
@@ -412,82 +412,82 @@ void MCCrystal_ShowSlots(CMCCrystalInfo* self, u16 arg2, CMCCItemHandle* item)
         *++dst = *++src;
     }
     *++dst = *++src;
-    LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)self->mLayout, "txt_value30",
+    LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)info->mLayout, "txt_value30",
                   slots.str, 0);
     u8 count = slots.field21;
     for (u8 i = 0; i < count; i++) {
         sprintf(buf, "txt_para%02d", (i * 2) + 0x1f);
-        LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)self->mLayout, buf, slots.names[i], 0);
+        LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)info->mLayout, buf, slots.names[i], 0);
         sprintf(buf, "txt_value%02d", i + 0x1f);
-        setLayoutTextBoxNumber((nw4r::lyt::Layout*)self->mLayout, buf, slots.flags[i]);
+        setLayoutTextBoxNumber((nw4r::lyt::Layout*)info->mLayout, buf, slots.flags[i]);
         sprintf(buf, "txt_para%02d", (i * 2) + 0x20);
         char* s = BdatTouchStringCell("MNU_item", "name", 0x21);
-        LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)self->mLayout, buf, s, 0);
+        LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)info->mLayout, buf, s, 0);
     }
 }
 
 // Clears every crystal-slot text entry (used before refilling the display).
-void MCCrystal_ClearTexts(CMCCrystalInfo* self)
+void MCCrystal_ClearTexts(CMCCrystalInfo* info)
 {
     char buf[0x20];
-    LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)self->mLayout, "txt_value30",
+    LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)info->mLayout, "txt_value30",
                   "", 0);
     for (u8 i = 0; i < 4; i++) {
         sprintf(buf, "txt_para%02d", (i * 2) + 0x1f);
-        LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)self->mLayout, buf, "", 0);
+        LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)info->mLayout, buf, "", 0);
         sprintf(buf, "txt_value%02d", i + 0x1f);
-        LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)self->mLayout, buf, "", 0);
+        LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)info->mLayout, buf, "", 0);
         sprintf(buf, "txt_para%02d", (i * 2) + 0x20);
-        LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)self->mLayout, buf, "", 0);
+        LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)info->mLayout, buf, "", 0);
     }
 }
 
 // Sets the ready/active flags once both the layout and its resource accessor
 // are present.
-void func_8021B500(CMCCrystalInfo* self) {
-    if (self->mLayout == 0 || self->mField30 == 0) return;
-    self->mIsActive = 1;
-    self->mEnabled = 1;
+void func_8021B500(CMCCrystalInfo* info) {
+    if (info->mLayout == 0 || info->mField30 == 0) return;
+    info->mIsActive = 1;
+    info->mEnabled = 1;
 }
 
 // Bind the crystal-info intro animation to the layout and start it playing.
 // (Called on state 0->1 and 4->5 transitions.)
-void MCCrystal_BindIntro(CMCCrystalInfo* self)
+void MCCrystal_BindIntro(CMCCrystalInfo* info)
 {
-    ((nw4r::lyt::Layout*)self->mLayout)->UnbindAllAnimation();
-    ((nw4r::lyt::Layout*)self->mLayout)->BindAnimation((nw4r::lyt::AnimTransform*)self->mAnimTransform1);
-    ((nw4r::lyt::Layout*)self->mLayout)->SetAnimationEnable((nw4r::lyt::AnimTransform*)self->mAnimTransform1, true);
-    ((nw4r::lyt::Layout*)self->mLayout)->Animate(0);
+    ((nw4r::lyt::Layout*)info->mLayout)->UnbindAllAnimation();
+    ((nw4r::lyt::Layout*)info->mLayout)->BindAnimation((nw4r::lyt::AnimTransform*)info->mAnimTransform1);
+    ((nw4r::lyt::Layout*)info->mLayout)->SetAnimationEnable((nw4r::lyt::AnimTransform*)info->mAnimTransform1, true);
+    ((nw4r::lyt::Layout*)info->mLayout)->Animate(0);
 }
 
 // Bind the crystal-info outro animation to the layout and start it playing.
 // (Called on state 3->4 transitions.)
-void MCCrystal_BindMain(CMCCrystalInfo* self)
+void MCCrystal_BindMain(CMCCrystalInfo* info)
 {
-    ((nw4r::lyt::Layout*)self->mLayout)->UnbindAllAnimation();
-    ((nw4r::lyt::Layout*)self->mLayout)->BindAnimation((nw4r::lyt::AnimTransform*)self->mAnimTransform2);
-    ((nw4r::lyt::Layout*)self->mLayout)->SetAnimationEnable((nw4r::lyt::AnimTransform*)self->mAnimTransform2, true);
-    ((nw4r::lyt::Layout*)self->mLayout)->Animate(0);
+    ((nw4r::lyt::Layout*)info->mLayout)->UnbindAllAnimation();
+    ((nw4r::lyt::Layout*)info->mLayout)->BindAnimation((nw4r::lyt::AnimTransform*)info->mAnimTransform2);
+    ((nw4r::lyt::Layout*)info->mLayout)->SetAnimationEnable((nw4r::lyt::AnimTransform*)info->mAnimTransform2, true);
+    ((nw4r::lyt::Layout*)info->mLayout)->Animate(0);
 }
 
 // Bind the crystal-info intro animation variant for the 3rd anim transform
 // (mAnimTransform3) and start it playing. Called on state 3->7/3->8.
-void MCCrystal_BindAnim3(CMCCrystalInfo* self)
+void MCCrystal_BindAnim3(CMCCrystalInfo* info)
 {
-    ((nw4r::lyt::Layout*)self->mLayout)->UnbindAllAnimation();
-    ((nw4r::lyt::Layout*)self->mLayout)->BindAnimation((nw4r::lyt::AnimTransform*)self->mAnimTransform3);
-    ((nw4r::lyt::Layout*)self->mLayout)->SetAnimationEnable((nw4r::lyt::AnimTransform*)self->mAnimTransform3, true);
-    ((nw4r::lyt::Layout*)self->mLayout)->Animate(0);
+    ((nw4r::lyt::Layout*)info->mLayout)->UnbindAllAnimation();
+    ((nw4r::lyt::Layout*)info->mLayout)->BindAnimation((nw4r::lyt::AnimTransform*)info->mAnimTransform3);
+    ((nw4r::lyt::Layout*)info->mLayout)->SetAnimationEnable((nw4r::lyt::AnimTransform*)info->mAnimTransform3, true);
+    ((nw4r::lyt::Layout*)info->mLayout)->Animate(0);
 }
 
 // Bind the crystal-info intro animation variant for the 4th anim transform
 // (mAnimTransform4) and start it playing. Called on state 3->6.
-void MCCrystal_BindAnim4(CMCCrystalInfo* self)
+void MCCrystal_BindAnim4(CMCCrystalInfo* info)
 {
-    ((nw4r::lyt::Layout*)self->mLayout)->UnbindAllAnimation();
-    ((nw4r::lyt::Layout*)self->mLayout)->BindAnimation((nw4r::lyt::AnimTransform*)self->mAnimTransform4);
-    ((nw4r::lyt::Layout*)self->mLayout)->SetAnimationEnable((nw4r::lyt::AnimTransform*)self->mAnimTransform4, true);
-    ((nw4r::lyt::Layout*)self->mLayout)->Animate(0);
+    ((nw4r::lyt::Layout*)info->mLayout)->UnbindAllAnimation();
+    ((nw4r::lyt::Layout*)info->mLayout)->BindAnimation((nw4r::lyt::AnimTransform*)info->mAnimTransform4);
+    ((nw4r::lyt::Layout*)info->mLayout)->SetAnimationEnable((nw4r::lyt::AnimTransform*)info->mAnimTransform4, true);
+    ((nw4r::lyt::Layout*)info->mLayout)->Animate(0);
 }
 
 bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
@@ -500,7 +500,7 @@ bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
         Class_8045F858 regionGuard1(&mMemRegion1);
 
         CFileHandle* h1 = (CFileHandle*)mFileHandle1;
-        void* fileData = h1->mData;
+        u8* fileData = h1->mData;
         h1->mData = nullptr;
         mtl::MemManager::setMemInitFlag(false);
 
@@ -586,7 +586,7 @@ bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
         Class_8045F858 regionGuard2(&mMemRegion2);
 
         CFileHandle* h2 = (CFileHandle*)mFileHandle2;
-        void* fileData = h2->mData;
+        u8* fileData = h2->mData;
         h2->mData = nullptr;
         mtl::MemManager::setMemInitFlag(false);
 

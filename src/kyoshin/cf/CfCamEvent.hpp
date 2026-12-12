@@ -161,7 +161,7 @@ extern const unsigned char lbl_eu_80527048[];                          // CfCamE
 
 // Per-frame update (CfCamEvt_Update) imports.
 extern "C" void stubEmptyE__Q22cf13CfGameManagerFv(u32);
-extern "C" cf::CfCamNodeList* getFirstGimmick__Q22cf13CfGameManagerFv();
+// getFirstGimmick is now cf::CfGameManager::getFirstGimmick().
 
 extern "C" void cfCam_nopVirtFloat(void*);
 extern "C" void cfCam_syncCamFlags(void*, void*);

@@ -460,7 +460,7 @@ int CTaskGame_checkBusy7C(CTaskGame* taskGame) {
 }
 // retail CTaskGame_fileEventStub = `li r3,0; blr` (returns 0); called by the
 // IWorkEvent OnFileEvent adjusting thunk below
-__declspec(noinline) int CTaskGame_fileEventStub(void* taskGame) { return 0; }
+__declspec(noinline) int CTaskGame_fileEventStub(CTaskGame* taskGame) { return 0; }
 // Retail CTaskGame_allocObjSlot: find the first non-busy slot in the global
 // CTaskGame instance's 4-entry object registry, mark it busy, and return
 // its object; null when all four slots are busy. __declspec(noinline):
@@ -686,8 +686,8 @@ void IScnRender::cbRenderBefore(CScn*) {}
 IScnRender::~IScnRender() {}
 extern "C" void __dt__9CTaskGameFv(CTaskGame*);
 void CProcess::Tail() {}
-void CTaskGame_thunkIWorkDtor(void *taskGame) {
-    __dt__9CTaskGameFv(&static_cast<CTaskGame&>(*reinterpret_cast<IWorkEvent*>(taskGame)));
+void CTaskGame_thunkIWorkDtor(IWorkEvent* taskGame) {
+    __dt__9CTaskGameFv(&static_cast<CTaskGame&>(*taskGame));
 }
 // IWorkEvent::OnFileEvent(CEventFile*) override: retail emits a this-adjusting
 // thunk (subi r3,-0x54; b CTaskGame_fileEventStub) named OnFileEvent__9CTaskGameFP10CEventFile.
@@ -695,30 +695,29 @@ class CEventFile;
 extern "C" void OnFileEvent__9CTaskGameFP10CEventFile(CEventFile* ev) {
     CTaskGame_fileEventStub(&static_cast<CTaskGame&>(*reinterpret_cast<IWorkEvent*>(ev)));
 }
-void CTaskGame_thunkRenderCB(void* taskGame, void* scene) {
-    cbRenderBefore__9CTaskGameFP4CScn(&static_cast<CTaskGame&>(*reinterpret_cast<IScnRender*>(taskGame)),
-                                static_cast<CScn*>(scene));
+void CTaskGame_thunkRenderCB(IScnRender* taskGame, CScn* scene) {
+    cbRenderBefore__9CTaskGameFP4CScn(&static_cast<CTaskGame&>(*taskGame), scene);
 }
-void CTaskGame_thunkScnDtor(void* renderTask) {
-    __dt__9CTaskGameFv(&static_cast<CTaskGame&>(*reinterpret_cast<IScnRender*>(renderTask)));
+void CTaskGame_thunkScnDtor(IScnRender* renderTask) {
+    __dt__9CTaskGameFv(&static_cast<CTaskGame&>(*renderTask));
 }
-bool CTaskGame_thunkExcCB(void* exceptionTask) {
-    return CTaskGame_alwaysTrue(&static_cast<CTaskGame&>(*reinterpret_cast<IGameException*>(exceptionTask)));
+bool CTaskGame_thunkExcCB(IGameException* exceptionTask) {
+    return CTaskGame_alwaysTrue(&static_cast<CTaskGame&>(*exceptionTask));
 }
-void CTaskGame_thunkExcDtor(void* exceptionTask) {
-    __dt__9CTaskGameFv(&static_cast<CTaskGame&>(*reinterpret_cast<IGameException*>(exceptionTask)));
+void CTaskGame_thunkExcDtor(IGameException* exceptionTask) {
+    __dt__9CTaskGameFv(&static_cast<CTaskGame&>(*exceptionTask));
 }
-void CTaskGame_thunkTitleVF(void* titleTask, int value) {
-    CTaskGame_enableFlag1000(&static_cast<CTaskGame&>(*reinterpret_cast<ITitleMenu*>(titleTask)), value);
+void CTaskGame_thunkTitleVF(ITitleMenu* titleTask, int value) {
+    CTaskGame_enableFlag1000(&static_cast<CTaskGame&>(*titleTask), value);
 }
-void CTaskGame_thunkTitleDt(void* titleTask) {
-    __dt__9CTaskGameFv(&static_cast<CTaskGame&>(*reinterpret_cast<ITitleMenu*>(titleTask)));
+void CTaskGame_thunkTitleDt(ITitleMenu* titleTask) {
+    __dt__9CTaskGameFv(&static_cast<CTaskGame&>(*titleTask));
 }
-void CTaskGame_thunkErrVF(void* errTask, int value) {
-    CTaskGame_setUnkF8(&static_cast<CTaskGame&>(*reinterpret_cast<IErrMesWinSel*>(errTask)), value);
+void CTaskGame_thunkErrVF(IErrMesWinSel* errTask, int value) {
+    CTaskGame_setUnkF8(&static_cast<CTaskGame&>(*errTask), value);
 }
-void CTaskGame_thunkErrDtor(void* errTask) {
-    __dt__9CTaskGameFv(&static_cast<CTaskGame&>(*reinterpret_cast<IErrMesWinSel*>(errTask)));
+void CTaskGame_thunkErrDtor(IErrMesWinSel* errTask) {
+    __dt__9CTaskGameFv(&static_cast<CTaskGame&>(*errTask));
 }
 
 // Retail cbRenderBefore__9CTaskGameFP4CScn: IScnRender render-callback. Dispatched

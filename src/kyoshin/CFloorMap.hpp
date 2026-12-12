@@ -631,8 +631,8 @@ extern "C" void FloorMap_PlaceMarkers(void*);
 extern "C" void FloorMap_PlaceMarkersD(CFloorMapMarkerLayout*);
 extern "C" void FloorMap_PlaceMarkersC(CFloorMapMarkerLayout*);
 // C linkage so the same-TU definition emits the retail plain name.
-extern "C" void FloorMap_SetCursorState(void*, u16);
-extern "C" void FloorMap_CursorUp(void*);
+extern "C" void FloorMap_SetCursorState(CFloorMapCursor*, u16);
+extern "C" void FloorMap_CursorUp(CFloorMapCursor*);
 extern "C" void FloorMap_AccumPaneTranslate(nw4r::math::VEC3*, void*, nw4r::lyt::Pane*);
 extern void playUISound(u32);
 

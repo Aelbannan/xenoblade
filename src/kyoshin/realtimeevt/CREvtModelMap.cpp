@@ -135,8 +135,8 @@ CREvtModelMap::~CREvtModelMap()
         if (mCreatureCount > 0) {
             CCreatureNode* it;
             s32 i = 0;
-            for (it = ((CCreatureNode*)((cf::CfGameManager*)spawnGimmickEntity__Q22cf13CfGameManagerFv())->field_0x4)->next;
-                 it != (CCreatureNode*)((cf::CfGameManager*)spawnGimmickEntity__Q22cf13CfGameManagerFv())->field_0x4;
+            for (it = ((CCreatureNode*)((cf::CfGameManager*)cf::CfGameManager::spawnGimmickEntity())->field_0x4)->next;
+                 it != (CCreatureNode*)((cf::CfGameManager*)cf::CfGameManager::spawnGimmickEntity())->field_0x4;
                  it = it->next, i++) {
                 reinterpret_cast<cf::CfObject*>(it->obj)->setPointEnabled(mCreatureState[i] != 0);
             }
@@ -400,9 +400,9 @@ void CREvtModelMap::onEvent(u32 visible)
             cf::CfMapEffectManager::setPointEnabled(visible);
         }
         s32 i = 0;
-        CCreatureNode* head = (CCreatureNode*)((cf::CfGameManager*)spawnGimmickEntity__Q22cf13CfGameManagerFv())->field_0x4;
+        CCreatureNode* head = (CCreatureNode*)((cf::CfGameManager*)cf::CfGameManager::spawnGimmickEntity())->field_0x4;
         CCreatureNode* it = head->next;
-        while (it != (CCreatureNode*)((cf::CfGameManager*)spawnGimmickEntity__Q22cf13CfGameManagerFv())->field_0x4) {
+        while (it != (CCreatureNode*)((cf::CfGameManager*)cf::CfGameManager::spawnGimmickEntity())->field_0x4) {
             if (!visible) {
                 int v = reinterpret_cast<cf::CfObject*>(it->obj)->CfObject_checkSubReady();
                 mCreatureState[i] = (u8)v;

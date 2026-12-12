@@ -1053,11 +1053,7 @@ s32 CBattleMan_ApplyHitStop9(void* ignored, BattleObjAccessor* accessor, void* e
 s32 CBattleMan_ApplyHitStop10(void* ignored, BattleObjAccessor* accessor, void* event, void* targetArg);
 void CBattleMan_ClearEventNotify(void* mgr, u32 arg2, u16 arg3);
 void func_800F3970(void* self, void* obj1, void* obj2, s32 idx, s32 addVal);
-void CBattleMan_SetPartyFlagReset(cf::CBattleManager* mgr, u32 arg);
-void CBattleMan_BumpUnk94Key(cf::CBattleManager* mgr, s32 key);
-s32 CBattleMan_FindActorByKind(cf::CBattleManager* mgr, s32 arg1);
-void CBattleMan_RaiseBattleFlag10(cf::CBattleManager* mgr);
-void CBattleMan_DropBattleFlag10(cf::CBattleManager* mgr);
+// CBattleMan_SetPartyFlagReset..DropBattleFlag10 are now cf::CBattleManager members.
 void CBattleMan_RefreshChainEnum(cf::CBattleManager* mgr);
 void CBattleMan_OnActorsEmpty(cf::CBattleManager* mgr);
 
@@ -11468,7 +11464,8 @@ void func_800F3970(void* self, void* obj1, void* obj2, s32 idx, s32 addVal) {
         }
     }
 }
-void CBattleMan_SetPartyFlagReset(cf::CBattleManager* mgr, u32 arg) {
+void cf::CBattleManager::setPartyFlagReset(u32 arg) {
+    cf::CBattleManager* mgr = this;
     mgr->setPartyMaskFlag(2, arg);
     if (arg != 0) {
         std::memset(&mgr->unk94, 0, sizeof(cf::CBattleManager_Struct2));
@@ -11476,7 +11473,8 @@ void CBattleMan_SetPartyFlagReset(cf::CBattleManager* mgr, u32 arg) {
 }
 // Searches through unk94 slot array for a matching key. If found, increments count.
 // If not found, inserts into the first empty slot (key==0) with count=1.
-void CBattleMan_BumpUnk94Key(cf::CBattleManager* mgr, s32 key) {
+void cf::CBattleManager::bumpUnk94Key(s32 key) {
+    cf::CBattleManager* mgr = this;
     // Gate: vtable slot 0x28 (CheckUnk84Flag) with mask 2.
     if (!mgr->CheckUnk84Flag(2)) return;
 
@@ -11509,7 +11507,8 @@ int CBattleMan_GetUnk94Count(void* mgr, int key) { const unsigned char* item = s
 // falls through); pass 3 scans mActorList1, resolving each actor's move
 // sub-object probe through findObjectById/MapFx_ResolveOwner.
 // Returns 1 if found, 0 otherwise.
-s32 CBattleMan_FindActorByKind(cf::CBattleManager* mgr, s32 arg1) {
+s32 cf::CBattleManager::findActorByKind(s32 arg1) {
+    cf::CBattleManager* mgr = this;
     // Pass 1: search mActorList3 for a direct type-id match.
     _reslist_node<cf::CfObjectActor*>* end = mgr->mActorList3.mStartNodePtr;
     _reslist_node<cf::CfObjectActor*>* cur = end->mNext;
@@ -11553,12 +11552,14 @@ s32 CBattleMan_FindActorByKind(cf::CBattleManager* mgr, s32 arg1) {
 }
 
 
-void CBattleMan_RaiseBattleFlag10(cf::CBattleManager* mgr) {
+void cf::CBattleManager::raiseBattleFlag10() {
+    cf::CBattleManager* mgr = this;
     mgr->CBattleMan_ClearStateMask(0x10);
     gmGameFlags |= 0x10000000;
 }
 
-void CBattleMan_DropBattleFlag10(cf::CBattleManager* mgr) {
+void cf::CBattleManager::dropBattleFlag10() {
+    cf::CBattleManager* mgr = this;
     mgr->CBattleMan_ClearStateMask(0x10);
     gmGameFlags &= ~0x10000000;
 }

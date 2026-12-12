@@ -87,6 +87,11 @@ namespace cf{
         static void getBattleStateA();
         static void getBattleStateB();
         void resetBattleState();
+        void setPartyFlagReset(u32 value);
+        void bumpUnk94Key(s32 key);
+        s32 findActorByKind(s32 kind);
+        void raiseBattleFlag10();
+        void dropBattleFlag10();
 
         // True while a chain attack is running (chain phase 1..0x18).
         bool isChainActive() const {
@@ -126,7 +131,7 @@ namespace cf{
 //
 // The singleton has two spellings for the same retail symbol: the real static
 // member above and this C-linkage import for TUs that keep the pointer opaque.
-extern "C" void* getInstance__Q22cf14CBattleManagerFv();
+// (removed unused premangled getInstance__Q22cf14CBattleManagerFv)
 
 // The old CBattleManagerSlot28 view is gone: vtable slot 0x28 is the real
 // cf::CBattleManager::CheckUnk84Flag(u32) declared above.
@@ -152,11 +157,11 @@ void CBattleMan_RunBattleEvent(u32 a, u32 b, void* c, u32 d);
 void CBattleMan_ClearEventNotify(void* self, u32 id, u16 subId);
 void CBattleMan_ClearActorStatus(void* ignored, void* actor, void* arg);
 int CBattleMan_GetUnk94Count(void* self, int key);
-void CBattleMan_SetPartyFlagReset(cf::CBattleManager* mgr, u32 value);
-void CBattleMan_BumpUnk94Key(cf::CBattleManager* mgr, s32 key);
-s32 CBattleMan_FindActorByKind(cf::CBattleManager* mgr, s32 kind);
-void CBattleMan_RaiseBattleFlag10(cf::CBattleManager* mgr);
-void CBattleMan_DropBattleFlag10(cf::CBattleManager* mgr);
+// CBattleMan_SetPartyFlagReset / BumpUnk94Key / FindActorByKind /
+// RaiseBattleFlag10 / DropBattleFlag10 / RefreshChainEnum are now
+// real cf::CBattleManager members above.
+// (line-neutral)
+// (line-neutral)
 void CBattleMan_MarkList48Flag40(void* self);
 void CBattleMan_RefreshChainEnum(cf::CBattleManager* mgr);
 

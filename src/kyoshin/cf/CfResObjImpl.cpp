@@ -111,7 +111,7 @@ void cf::CfResObjImpl::ResObj_ReleaseModels_C98C() {
         }
     }
     mtl::MemManager::setMemInitFlag(true);
-    CfObjectMove_initAnimTarget(this->field_00);
+    this->field_00->initAnimTarget();
     u32 handle = this->ResObj_GetWork_CCBC(1);
     u8* obj = CfRes_findEntryById(entry, (handle & 0x07FFFFFF) | 0xF0000000);
     if (obj != 0) {

@@ -44,43 +44,43 @@ cf::CfBdat::~CfBdat() {}
 
 void cf::CfBdat::loadBdatFileTable() {
     Bdat_GetTable_AA34();
-    spBtlPcListFileData = getFP("BTL_pclist");
-    spBtlEneListFileData = getFP("BTL_enelist");
-    spBtlSkillListFileData = getFP("BTL_skilllist");
-    spBtlGrowListFileData = getFP("BTL_growlist");
-    spBtlBuffListFileData = getFP("BTL_bufflist");
-    spFldPointListFileData = getFP("FLD_pointlist");
-    spFldTboxListFileData = getFP("FLD_tboxlist");
-    spBtlCamListFileData = getFP("BTL_camlist");
-    spBtlCamDataListFileData = getFP("BTL_camdatalist");
-    spBtlCrystalNameListFileData = getFP("BTL_crystalnamelist");
-    spMnuItemFileData = getFP("MNU_item");
-    spFldNpcListFileData = getFP("FLD_npclist");
+    spBtlPcListFileData = static_cast<BdatFileData*>(getFP("BTL_pclist"));
+    spBtlEneListFileData = static_cast<BdatFileData*>(getFP("BTL_enelist"));
+    spBtlSkillListFileData = static_cast<BdatFileData*>(getFP("BTL_skilllist"));
+    spBtlGrowListFileData = static_cast<BdatFileData*>(getFP("BTL_growlist"));
+    spBtlBuffListFileData = static_cast<BdatFileData*>(getFP("BTL_bufflist"));
+    spFldPointListFileData = static_cast<BdatFileData*>(getFP("FLD_pointlist"));
+    spFldTboxListFileData = static_cast<BdatFileData*>(getFP("FLD_tboxlist"));
+    spBtlCamListFileData = static_cast<BdatFileData*>(getFP("BTL_camlist"));
+    spBtlCamDataListFileData = static_cast<BdatFileData*>(getFP("BTL_camdatalist"));
+    spBtlCrystalNameListFileData = static_cast<BdatFileData*>(getFP("BTL_crystalnamelist"));
+    spMnuItemFileData = static_cast<BdatFileData*>(getFP("MNU_item"));
+    spFldNpcListFileData = static_cast<BdatFileData*>(getFP("FLD_npclist"));
     spFldMapListFileData = getFP("FLD_maplist");
-    spLandmarkListFileData = getFP("landmarklist");
-    spFldValPopListFileData = getFP("FLD_valpoplist");
-    spFldDmObjListFileData = getFP("FLD_dmobjlist");
-    spItmItemListFileData = getFP("ITM_itemlist");
+    spLandmarkListFileData = static_cast<BdatFileData*>(getFP("landmarklist"));
+    spFldValPopListFileData = static_cast<BdatFileData*>(getFP("FLD_valpoplist"));
+    spFldDmObjListFileData = static_cast<BdatFileData*>(getFP("FLD_dmobjlist"));
+    spItmItemListFileData = static_cast<BdatFileData*>(getFP("ITM_itemlist"));
     spItmWpnListFileData = getFP("ITM_wpnlist");
-    spItmEquipListFileData = getFP("ITM_equiplist");
-    spItmCrystalListFileData = getFP("ITM_crystallist");
-    spItmDropCrystalListFileData = getFP("ITM_dropcrystallist");
-    spItmCollectListFileData = getFP("ITM_collectlist");
-    spItmMaterialListFileData = getFP("ITM_materiallist");
-    spItmValuableListFileData = getFP("ITM_valuablelist");
-    spItmArtsListFileData = getFP("ITM_artslist");
-    spItmHeadListFileData = getFP("ITM_headlist");
-    spItmBodyListFileData = getFP("ITM_bodylist");
-    spItmArmListFileData = getFP("ITM_armlist");
-    spItmWaistListFileData = getFP("ITM_waistlist");
-    spItmLeggListFileData = getFP("ITM_legglist");
+    spItmEquipListFileData = static_cast<BdatFileData*>(getFP("ITM_equiplist"));
+    spItmCrystalListFileData = static_cast<BdatFileData*>(getFP("ITM_crystallist"));
+    spItmDropCrystalListFileData = static_cast<BdatFileData*>(getFP("ITM_dropcrystallist"));
+    spItmCollectListFileData = static_cast<BdatFileData*>(getFP("ITM_collectlist"));
+    spItmMaterialListFileData = static_cast<BdatFileData*>(getFP("ITM_materiallist"));
+    spItmValuableListFileData = static_cast<BdatFileData*>(getFP("ITM_valuablelist"));
+    spItmArtsListFileData = static_cast<BdatFileData*>(getFP("ITM_artslist"));
+    spItmHeadListFileData = static_cast<BdatFileData*>(getFP("ITM_headlist"));
+    spItmBodyListFileData = static_cast<BdatFileData*>(getFP("ITM_bodylist"));
+    spItmArmListFileData = static_cast<BdatFileData*>(getFP("ITM_armlist"));
+    spItmWaistListFileData = static_cast<BdatFileData*>(getFP("ITM_waistlist"));
+    spItmLeggListFileData = static_cast<BdatFileData*>(getFP("ITM_legglist"));
     gCurFldMapRow = 0;
     gCachedFldMapRow = 0;
     gFldMapRowTimer = 0.0f;
     gpBdatFetchCache = NULL;
-    spBtlPsvSkillFileData = getFP("BTL_PSVskill");
-    spBtlPsvLinkFileData = getFP("BTL_PSVlink");
-    spBtlPssListFileData = getFP("BTL_PSSlist");
+    spBtlPsvSkillFileData = static_cast<BdatFileData*>(getFP("BTL_PSVskill"));
+    spBtlPsvLinkFileData = static_cast<BdatFileData*>(getFP("BTL_PSVlink"));
+    spBtlPssListFileData = static_cast<BdatFileData*>(getFP("BTL_PSSlist"));
     QuestTableNames names = gQuestTableNameList;
     for (int i = 0; i < 28; i++) {
         gQuestBdatTables[i] = getFP(names.mNames[i]);
@@ -139,113 +139,113 @@ void cf::CfBdat::resetMapBdatFileDataPointers() {
 void cf::CfBdat::loadMapBdatFileDataPointers(int mapId, int areaId) {
     ml::FixStr<64> name(true);
     name.format("routelist%02d%02d", mapId, areaId);
-    spCurRouteListFileData = getFP(name.c_str());
+    spCurRouteListFileData = static_cast<BdatFileData*>(getFP(name.c_str()));
     name.format("mapefflist%02d%02d", mapId, areaId);
-    spCurMapEffListFileData = getFP(name.c_str());
+    spCurMapEffListFileData = static_cast<BdatFileData*>(getFP(name.c_str()));
     name.format("mapobjlist%02d%02d", mapId, areaId);
     spCurMapObjListFileData = getFP(name.c_str());
     name.format("maplodlist%02d%02d", mapId, areaId);
-    spCurMapLodListFileData = getFP(name.c_str());
+    spCurMapLodListFileData = static_cast<BdatFileData*>(getFP(name.c_str()));
     name.format("mapselist%02d%02d", mapId, areaId);
     gpBattleCtrlBdatTable = getFP(name.c_str());
     name.format("FLD_GimCamList%02d%02d", mapId, areaId);
-    spCurFldGimCamListFileData = getFP(name.c_str());
+    spCurFldGimCamListFileData = static_cast<BdatFileData*>(getFP(name.c_str()));
     name.format("Litemlist%02d%02d", mapId, areaId);
-    spCurLItemListFileData = getFP(name.c_str());
+    spCurLItemListFileData = static_cast<BdatFileData*>(getFP(name.c_str()));
     name.format("extalklist%02d%02d", mapId, areaId);
-    spCurExTalkListFileData = getFP(name.c_str());
+    spCurExTalkListFileData = static_cast<BdatFileData*>(getFP(name.c_str()));
     name.format("minelist%02d%02d", mapId, areaId);
-    spCurMineListFileData = getFP(name.c_str());
+    spCurMineListFileData = static_cast<BdatFileData*>(getFP(name.c_str()));
     name.format("BTL_enelist%02d%02d", mapId, areaId);
     spCurBtlEneListFileData = getFP(name.c_str());
     name.format("Gimlist%02d%02d", mapId, areaId);
-    spCurGimListFileData = getFP(name.c_str());
+    spCurGimListFileData = static_cast<BdatFileData*>(getFP(name.c_str()));
     name.format("FieldLock%02d%02d", mapId, areaId);
-    spCurFieldLockFileData = getFP(name.c_str());
+    spCurFieldLockFileData = static_cast<BdatFileData*>(getFP(name.c_str()));
     name.format("ElvGm%02d%02d", mapId, areaId);
-    spCurElvGmFileData = getFP(name.c_str());
+    spCurElvGmFileData = static_cast<BdatFileData*>(getFP(name.c_str()));
     name.format("WarpGm%02d%02d", mapId, areaId);
-    spCurWarpGmFileData = getFP(name.c_str());
+    spCurWarpGmFileData = static_cast<BdatFileData*>(getFP(name.c_str()));
     name.format("JumpGm%02d%02d", mapId, areaId);
-    spCurJumpGmFileData = getFP(name.c_str());
+    spCurJumpGmFileData = static_cast<BdatFileData*>(getFP(name.c_str()));
     name.format("ItemGm%02d%02d", mapId, areaId);
-    spCurItemGmFileData = getFP(name.c_str());
+    spCurItemGmFileData = static_cast<BdatFileData*>(getFP(name.c_str()));
     name.format("GimSVoff%02d%02d", mapId, areaId);
-    spCurGimSvOffFileData = getFP(name.c_str());
+    spCurGimSvOffFileData = static_cast<BdatFileData*>(getFP(name.c_str()));
     name.format("GimEne%02d%02d", mapId, areaId);
-    spCurGimEneFileData = getFP(name.c_str());
+    spCurGimEneFileData = static_cast<BdatFileData*>(getFP(name.c_str()));
     name.format("GimMess%02d%02d", mapId, areaId);
-    spCurGimMessFileData = getFP(name.c_str());
+    spCurGimMessFileData = static_cast<BdatFileData*>(getFP(name.c_str()));
     name.format("drop_nmllist%02d%02d", mapId, areaId);
-    spCurDropNmlListFileData = getFP(name.c_str());
+    spCurDropNmlListFileData = static_cast<BdatFileData*>(getFP(name.c_str()));
     name.format("drop_rarlist%02d%02d", mapId, areaId);
-    spCurDropRarListFileData = getFP(name.c_str());
+    spCurDropRarListFileData = static_cast<BdatFileData*>(getFP(name.c_str()));
     name.format("drop_sprlist%02d%02d", mapId, areaId);
-    spCurDropSprListFileData = getFP(name.c_str());
+    spCurDropSprListFileData = static_cast<BdatFileData*>(getFP(name.c_str()));
 }
 
 // Typed .sbss
 // Zero-fill section: only size (0x98) and align (8) are compared.
 // First object carries aligned(8) so the section keeps retail align 8.
-void* cf::CfBdat::spBtlPcListFileData __attribute__((aligned(8)));
-void* cf::CfBdat::spBtlEneListFileData;
-void* cf::CfBdat::spFldNpcListFileData;
+BdatFileData* cf::CfBdat::spBtlPcListFileData __attribute__((aligned(8)));
+BdatFileData* cf::CfBdat::spBtlEneListFileData;
+BdatFileData* cf::CfBdat::spFldNpcListFileData;
 void* gpBdatFetchCache;
-void* cf::CfBdat::spLandmarkListFileData;
-void* cf::CfBdat::spCurRouteListFileData;
+BdatFileData* cf::CfBdat::spLandmarkListFileData;
+BdatFileData* cf::CfBdat::spCurRouteListFileData;
 void* cf::CfBdat::spFldMapListFileData;
-void* cf::CfBdat::spCurMapEffListFileData;
+BdatFileData* cf::CfBdat::spCurMapEffListFileData;
 void* cf::CfBdat::spCurMapObjListFileData;
-void* cf::CfBdat::spCurMapLodListFileData;
+BdatFileData* cf::CfBdat::spCurMapLodListFileData;
 void* gpBattleCtrlBdatTable;
-void* cf::CfBdat::spCurFldGimCamListFileData;
-void* cf::CfBdat::spCurLItemListFileData;
-void* cf::CfBdat::spCurExTalkListFileData;
-void* cf::CfBdat::spCurMineListFileData;
+BdatFileData* cf::CfBdat::spCurFldGimCamListFileData;
+BdatFileData* cf::CfBdat::spCurLItemListFileData;
+BdatFileData* cf::CfBdat::spCurExTalkListFileData;
+BdatFileData* cf::CfBdat::spCurMineListFileData;
 void* cf::CfBdat::spCurBtlEneListFileData;
-void* cf::CfBdat::spFldValPopListFileData;
-void* cf::CfBdat::spFldDmObjListFileData;
-void* cf::CfBdat::spBtlSkillListFileData;
-void* cf::CfBdat::spBtlGrowListFileData;
-void* cf::CfBdat::spBtlBuffListFileData;
-void* cf::CfBdat::spFldPointListFileData;
-void* cf::CfBdat::spFldTboxListFileData;
-void* cf::CfBdat::spItmItemListFileData;
-void* cf::CfBdat::spItmNullListFileData;
+BdatFileData* cf::CfBdat::spFldValPopListFileData;
+BdatFileData* cf::CfBdat::spFldDmObjListFileData;
+BdatFileData* cf::CfBdat::spBtlSkillListFileData;
+BdatFileData* cf::CfBdat::spBtlGrowListFileData;
+BdatFileData* cf::CfBdat::spBtlBuffListFileData;
+BdatFileData* cf::CfBdat::spFldPointListFileData;
+BdatFileData* cf::CfBdat::spFldTboxListFileData;
+BdatFileData* cf::CfBdat::spItmItemListFileData;
+BdatFileData* cf::CfBdat::spItmNullListFileData;
 void* cf::CfBdat::spItmWpnListFileData;
-void* cf::CfBdat::spItmEquipListFileData;
-void* cf::CfBdat::spItmCrystalListFileData;
-void* cf::CfBdat::spItmDropCrystalListFileData;
-void* cf::CfBdat::spItmCollectListFileData;
-void* cf::CfBdat::spItmMaterialListFileData;
-void* cf::CfBdat::spItmValuableListFileData;
-void* cf::CfBdat::spItmArtsListFileData;
-void* cf::CfBdat::spItmHeadListFileData;
-void* cf::CfBdat::spItmBodyListFileData;
-void* cf::CfBdat::spItmArmListFileData;
-void* cf::CfBdat::spItmWaistListFileData;
-void* cf::CfBdat::spItmLeggListFileData;
-void* cf::CfBdat::spCurGimListFileData;
-void* cf::CfBdat::spCurFieldLockFileData;
-void* cf::CfBdat::spCurElvGmFileData;
-void* cf::CfBdat::spCurWarpGmFileData;
-void* cf::CfBdat::spCurJumpGmFileData;
-void* cf::CfBdat::spCurItemGmFileData;
-void* cf::CfBdat::spCurGimSvOffFileData;
-void* cf::CfBdat::spCurGimEneFileData;
-void* cf::CfBdat::spCurGimMessFileData;
-void* cf::CfBdat::spCurDropNmlListFileData;
-void* cf::CfBdat::spCurDropRarListFileData;
-void* cf::CfBdat::spCurDropSprListFileData;
-void* cf::CfBdat::spBtlPsvSkillFileData;
-void* cf::CfBdat::spBtlPsvLinkFileData;
-void* cf::CfBdat::spBtlPssListFileData;
-void* cf::CfBdat::spBtlCamListFileData;
-void* cf::CfBdat::spBtlCamDataListFileData;
-void* cf::CfBdat::spBtlCrystalNameListFileData;
-void* cf::CfBdat::spMnuItemFileData;
-void* cf::CfBdat::spMnuEveStartFileData;
-void* cf::CfBdat::spMnuEveTableFileData;
+BdatFileData* cf::CfBdat::spItmEquipListFileData;
+BdatFileData* cf::CfBdat::spItmCrystalListFileData;
+BdatFileData* cf::CfBdat::spItmDropCrystalListFileData;
+BdatFileData* cf::CfBdat::spItmCollectListFileData;
+BdatFileData* cf::CfBdat::spItmMaterialListFileData;
+BdatFileData* cf::CfBdat::spItmValuableListFileData;
+BdatFileData* cf::CfBdat::spItmArtsListFileData;
+BdatFileData* cf::CfBdat::spItmHeadListFileData;
+BdatFileData* cf::CfBdat::spItmBodyListFileData;
+BdatFileData* cf::CfBdat::spItmArmListFileData;
+BdatFileData* cf::CfBdat::spItmWaistListFileData;
+BdatFileData* cf::CfBdat::spItmLeggListFileData;
+BdatFileData* cf::CfBdat::spCurGimListFileData;
+BdatFileData* cf::CfBdat::spCurFieldLockFileData;
+BdatFileData* cf::CfBdat::spCurElvGmFileData;
+BdatFileData* cf::CfBdat::spCurWarpGmFileData;
+BdatFileData* cf::CfBdat::spCurJumpGmFileData;
+BdatFileData* cf::CfBdat::spCurItemGmFileData;
+BdatFileData* cf::CfBdat::spCurGimSvOffFileData;
+BdatFileData* cf::CfBdat::spCurGimEneFileData;
+BdatFileData* cf::CfBdat::spCurGimMessFileData;
+BdatFileData* cf::CfBdat::spCurDropNmlListFileData;
+BdatFileData* cf::CfBdat::spCurDropRarListFileData;
+BdatFileData* cf::CfBdat::spCurDropSprListFileData;
+BdatFileData* cf::CfBdat::spBtlPsvSkillFileData;
+BdatFileData* cf::CfBdat::spBtlPsvLinkFileData;
+BdatFileData* cf::CfBdat::spBtlPssListFileData;
+BdatFileData* cf::CfBdat::spBtlCamListFileData;
+BdatFileData* cf::CfBdat::spBtlCamDataListFileData;
+BdatFileData* cf::CfBdat::spBtlCrystalNameListFileData;
+BdatFileData* cf::CfBdat::spMnuItemFileData;
+BdatFileData* cf::CfBdat::spMnuEveStartFileData;
+BdatFileData* cf::CfBdat::spMnuEveTableFileData;
 CFileHandle* cf::CfBdat::spEveBdatHandle;
 void* gEveBdatData;
 u32 gCurFldMapRow;
@@ -394,7 +394,7 @@ u32 bdatResolveItem(u32 owner, u16 itemId, u32 flags) {
     CItem_resolveFamilyBdat(itemId, &category, &index);
     if (category == 2) {
         return Tok_ParseFile((const char*)getBdatStringColumnValue(
-            ::cf::CfBdat::spItmWpnListFileData, "resource", (s32)index));
+            static_cast<BdatFileData*>(::cf::CfBdat::spItmWpnListFileData), "resource", (s32)index));
     }
     u32 slot = 0;
     if (category == 4) {
@@ -438,10 +438,10 @@ const char* bdatGetItemName(u16 index) {
     if (index == 0) {
         return "\x96\xA2\x92\xE8\x8B\x60\x83\x41\x83\x43\x83\x65\x83\x80";
     }
-    void* tables[14] = {
+    BdatFileData* tables[14] = {
         NULL,
         ::cf::CfBdat::spItmNullListFileData,
-        ::cf::CfBdat::spItmWpnListFileData,
+        static_cast<BdatFileData*>(::cf::CfBdat::spItmWpnListFileData),
         ::cf::CfBdat::spBtlSkillListFileData,
         ::cf::CfBdat::spItmEquipListFileData,
         ::cf::CfBdat::spItmEquipListFileData,
@@ -523,8 +523,8 @@ bool cf::CfBdat::OnFileEvent(CEventFile* pEventFile) {
     if (spEveBdatHandle == pEventFile->mFileHandle) {
         if (pEventFile->unk0 == 1 && pEventFile->field_14 != 0) {
             CBdat::setBdatEntry(3, gEveBdatData);
-            spMnuEveStartFileData = getFP("MNU_eve_start");
-            spMnuEveTableFileData = getFP("MNU_eve_table");
+            spMnuEveStartFileData = static_cast<BdatFileData*>(getFP("MNU_eve_start"));
+            spMnuEveTableFileData = static_cast<BdatFileData*>(getFP("MNU_eve_table"));
         }
         spEveBdatHandle = NULL;
         handled = true;

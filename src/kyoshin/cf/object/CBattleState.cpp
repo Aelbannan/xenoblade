@@ -27,7 +27,7 @@ CBattleState::CBattleState() {
     memset(unk8, 0, 0x1520);
 
     p = (u8*)&unk152C;
-    end = this->unk15AC;
+    end = (u8*)this->unk15AC;
     do {
         memset(p, 0, 0x10);
         p += 0x10;
@@ -99,8 +99,7 @@ void CBattleState::CBattleState_clearStagingEntries() {
         }
 
         if (!found) {
-            u8* wordPtr = unk15AC + ((id >> 3) & ~3u);
-            *(u32*)wordPtr &= ~(1u << (id & 0x1F));
+            unk15AC[id >> 5] &= ~(1u << (id & 0x1F));
         }
     }
 
@@ -220,8 +219,7 @@ void cf::CBattleState::CBattleState_clearEntriesByMask(u32 mask) {
             }
 
             if (!stillActive) {
-                u8* wordPtr = this->unk15AC + ((id >> 3) & ~3u);
-                *(u32*)wordPtr &= ~(one << (id & 0x1F));
+                this->unk15AC[id >> 5] &= ~(one << (id & 0x1F));
             }
         }
 
@@ -488,8 +486,7 @@ void cf::CBattleState::CBattleState_applyEventEntry(cf::CBattleStateEntry* entry
         if (stillActive == 0) {
             // u16 shift: retail rlwinm MB=19 (11-bit field) not MB=3.
             u16 bitOff = (u16)savedId;
-            u8* wordPtr = this->unk15AC + ((bitOff >> 3) & (u16)~3);
-            *(u32*)wordPtr &= ~(one << (savedId & 0x1F));
+            this->unk15AC[bitOff >> 5] &= ~(one << (savedId & 0x1F));
         }
 
         this->CBattleState_getLinkedActorId((cf::CBattleStateEntry*)savedWords);
@@ -569,7 +566,7 @@ void cf::CBattleState::CBattleState_removeKeyedEntries(cf::CBattleStateEntry* ar
             used = isBattleIdUsed(this, savedId);
         }
         if (!used) {
-            ((u32*)this->unk15AC)[savedId >> 5] &= ~(1 << (savedId & 0x1F));
+            this->unk15AC[savedId >> 5] &= ~(1 << (savedId & 0x1F));
         }
         this->CBattleState_getLinkedActorId(&saved);
     }
@@ -676,7 +673,7 @@ void cf::CBattleState::CBattleState_enterStatusEntry(cf::CBattleStateEntry* arg)
     {
         u32 one = 1;
         u32 bitId = arg->unk0C;
-        *(u32*)(unk15AC + ((bitId >> 3) & ~3u)) |= one << (bitId & 0x1F);
+        unk15AC[bitId >> 5] |= one << (bitId & 0x1F);
     }
 
     // -- Phase 5: kind kept in r31 for the empty-slot scan -----------
@@ -906,7 +903,7 @@ after_dispatch:
 // vt+0x48 tail-call: this->CBattleState_notifyEntryUpdated(entry).
 void cf::CBattleState::CBattleState_addStagingEntry(cf::CBattleStateEntry* arg) {
     u32 id = arg->unk0C;
-    ((u32*)unk15AC)[id >> 5] |= 1 << (id & 0x1F);
+    unk15AC[id >> 5] |= 1 << (id & 0x1F);
     cf::CBattleStateEntry* entries = (cf::CBattleStateEntry*)(this->unk8 + 0x1380);
 
     cf::CBattleStateEntry* p = entries;
@@ -1352,7 +1349,6 @@ case131:
     one = 1;
     for (i = 1; i < 0x12f; i++) {
         int kind;
-        u32 wordOff;
         u32 bitPos;
 
         if (i >= 0xd4)
@@ -1493,9 +1489,8 @@ case131:
     Akind_done:
 
         if (kind == 0) {
-            wordOff = (i >> 3) & ~3u;
             bitPos = i & 0x1F;
-            if ((one << bitPos) & *(u32*)(this->unk15AC + wordOff)) {
+            if ((one << bitPos) & this->unk15AC[(u32)i >> 5]) {
                 return 1;
             }
         }
@@ -1506,7 +1501,6 @@ case132:
     one = 1;
     for (i = 1; i < 0x12f; i++) {
         int kind;
-        u32 wordOff;
         u32 bitPos;
 
         if (i >= 0xd4)
@@ -1647,9 +1641,8 @@ case132:
     Bkind_done:
 
         if (kind == 1) {
-            wordOff = (i >> 3) & ~3u;
             bitPos = i & 0x1F;
-            if ((one << bitPos) & *(u32*)(this->unk15AC + wordOff)) {
+            if ((one << bitPos) & this->unk15AC[(u32)i >> 5]) {
                 return 1;
             }
         }
@@ -1667,16 +1660,13 @@ case133_138:
                 u32 w;
                 u8 b;
             } u;
-            u32 wordOff;
-            u32 bitPos;
+                u32 bitPos;
 
             u.w = getBdatStringColumnValue(
                 ::cf::CfBdat::spBtlBuffListFileData, &lbl_eu_805018A8[0xf], i);
             if ((u32)target == (u32)(u.b - 4)) {
-                wordOff = (i >> 3) & ~3u;
                 bitPos = i & 0x1F;
-                if ((one << bitPos) &
-                    *(u32*)(this->unk15AC + wordOff)) {
+                if ((one << bitPos) & this->unk15AC[(u32)i >> 5]) {
                     return 1;
                 }
             }
@@ -1692,7 +1682,6 @@ case139_13E:
             u32 w;
             u8 b;
         } u;
-        u32 wordOff;
         u32 bitPos;
 
         if (i >= 0xd4)
@@ -1836,10 +1825,8 @@ case139_13E:
             u.w = getBdatStringColumnValue(
                 ::cf::CfBdat::spBtlBuffListFileData, &lbl_eu_805018A8[0xf], i);
             if ((u32)(id - 0x139) == (u32)(u.b - 4)) {
-                wordOff = (i >> 3) & ~3u;
                 bitPos = i & 0x1F;
-                if ((one << bitPos) &
-                    *(u32*)(this->unk15AC + wordOff)) {
+                if ((one << bitPos) & this->unk15AC[(u32)i >> 5]) {
                     return 1;
                 }
             }
@@ -1855,7 +1842,6 @@ case13F_144:
             u32 w;
             u8 b;
         } u;
-        u32 wordOff;
         u32 bitPos;
 
         if (i >= 0xd4)
@@ -1999,10 +1985,8 @@ case13F_144:
             u.w = getBdatStringColumnValue(
                 ::cf::CfBdat::spBtlBuffListFileData, &lbl_eu_805018A8[0xf], i);
             if ((u32)(id - 0x13f) == (u32)(u.b - 4)) {
-                wordOff = (i >> 3) & ~3u;
                 bitPos = i & 0x1F;
-                if ((one << bitPos) &
-                    *(u32*)(this->unk15AC + wordOff)) {
+                if ((one << bitPos) & this->unk15AC[(u32)i >> 5]) {
                     return 1;
                 }
             }
@@ -2015,10 +1999,8 @@ ret0:
 
 simple_test:
     {
-        u32 wordOff = (id >> 3) & ~3u;
         u32 bitPos = id & 0x1F;
-        return ((1u << bitPos) &
-                *(u32*)(this->unk15AC + wordOff)) != 0;
+        return ((1u << bitPos) & this->unk15AC[id >> 5]) != 0;
     }
 }
 

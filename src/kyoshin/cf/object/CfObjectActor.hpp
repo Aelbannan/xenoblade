@@ -26,7 +26,7 @@ extern const u32 sVisionPairEngagePtmf[3];
 
 // C-linkage imports (retail symbols are unmangled).
 class CActParamData;
-int getParamSelS16(CActParamData* self, int sel);   // CActParamData short-value helper
+// getParamSelS16 is now CActParamData::getParamSelS16 (kyoshin/action/CActParamData.hpp).
 
 // CfObjectActor::CActorParam_addHate tail-calls the base member
 // CActorParam::CActorParam_addHate(void*, f32, f32, f32) (CActorParam.hpp,

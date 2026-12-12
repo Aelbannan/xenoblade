@@ -305,9 +305,9 @@ void CfCamEvt_Update(CfCamEvent* self) {
     }
     if (self->field_0x290 > 0 && --self->field_0x290 == 0) {
         // Flush the camera event nodes once the trigger countdown hits 0.
-        nodeList = getFirstGimmick__Q22cf13CfGameManagerFv();
+        nodeList = reinterpret_cast<cf::CfCamNodeList*>(cf::CfGameManager::getFirstGimmick());
         node = nodeList->sentinel->next;
-        while (node != getFirstGimmick__Q22cf13CfGameManagerFv()->sentinel) {
+        while (node != reinterpret_cast<cf::CfCamNodeList*>(cf::CfGameManager::getFirstGimmick())->sentinel) {
             payload = static_cast<cf::CfObjectEff*>(node->field_8);
             if (payload->mField98 != 0) {
                 if ((payload->mFlags68 & 0x8000) == 0) {

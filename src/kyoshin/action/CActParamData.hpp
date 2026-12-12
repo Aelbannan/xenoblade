@@ -57,6 +57,8 @@ struct CActParamDataSub {
     s16    mShort7C;           // 0x7C
 };
 
+struct ActParamD3CMember;
+struct ActParamD3CTimeRec;
 class __declspec(novtable) CActParamData {
 public:
     static void buildVTable();
@@ -100,6 +102,23 @@ public:
     float getParamFloat08();      // mPtr18 entry +0x08 float getter
     float getParamFloat0C();      // mPtr18 entry +0x0C float getter
     void resetParamSubB();        // wipe/restore the SubObjB block
+    int getParamRefS16A();
+    int getParamRefS16B();
+    int getParamByteSel(u32 sel);
+    void* getSubObjPlus14();
+    void flushParamPair(u32 sel);
+    void resetParamShorts();
+    u32 evalParamBySlot(u32* out, u32 paramIdx, u8 initFlag, u32 gate);
+    int checkParamBlks();
+    void walkParamRecords(ActParamD3CMember* member);
+    void walkParamBlkB();
+    int evalParamTiming(ActParamD3CMember* member, ActParamD3CTimeRec* rec, int gate);
+    void clearParamShadow();
+    void saveParamShadow();
+    int hasParamSubObjB();
+    void clearParamTags();
+    int getParamSelS16(int sel);
+    float getParamFloatByName(int sel);
 };
 
 // Destination blocks for the flag-gated setters.
@@ -194,9 +213,9 @@ extern "C" void initActParamData(CActParamData* self, void* entry, void* obj, vo
 // Slot table addressed by the record guard words at +0x5C/+0x60.
 extern ActParamGlobalTable* spActParamGlobalTable;
 
-void* getNonNullPtr(void* param);
-int hasParamSubObjB(CActParamData* self);
-void saveParamShadow(CActParamData* self);
+void* getNonNullPtr(CActParamData* param);
+// hasParamSubObjB / saveParamShadow are now CActParamData members above.
+// (line-neutral placeholder)
 // sActParamTbl19 thunks onto CActParamAnim vt+0xBC / vt+0xC0, guarded by the
 // global table's entry counts.
 int findParamEntry(CActParamAnim* self, u32 param, u32 index);
@@ -318,36 +337,36 @@ int actParamZero1(u32, void*, void*, void*);
 int actParamZero2(u32, void*, void*, void*);
 int actParamZero3(u32, void*, void*, void*);
 // vtable-thunk handlers referenced by sActParamTbl19 but not yet decompiled.
-int actAnimSlot03(void*, u32);
-int actAnimSlot04(void*, u32);
-int actAnimSlot05(void*, u32);
-int actAnimSlot07(void*, u32);
-int actAnimSlot08(void*, u32);
-int actAnimSlot09(void*, u32);
-int actAnimSlot10(void*, u32);
-int actAnimSlot11(void*, u32);
-int actAnimSlot12(void*, u32);
-int actAnimSlot13(void*, u32);
-int actAnimSlot14(void*, u32);
-int actAnimSlot15(void*, u32);
-int actAnimSlot16(void*, u32);
-int actAnimSlot17(void*, u32);
-int actAnimSlot19(void*, u32);
-int actAnimSlot20(void*, u32);
-int actAnimSlot21(void*, u32);
-int actAnimSlot22(void*, u32);
-int actAnimSlot23(void*, u32);
-int actAnimSlot24(void*, u32);
-int actAnimSlot25(void*, u32);
-int actAnimSlot26(void*, u32);
-int actAnimSlot27(void*, u32);
-int actAnimSlot28(void*, u32);
-int actAnimSlot29(void*, u32);
-int actAnimSlot31(void*, u32);
+int actAnimSlot03(CActParamAnim*, u32);
+int actAnimSlot04(CActParamAnim*, u32);
+int actAnimSlot05(CActParamAnim*, u32);
+int actAnimSlot07(CActParamAnim*, u32);
+int actAnimSlot08(CActParamAnim*, u32);
+int actAnimSlot09(CActParamAnim*, u32);
+int actAnimSlot10(CActParamAnim*, u32);
+int actAnimSlot11(CActParamAnim*, u32);
+int actAnimSlot12(CActParamAnim*, u32);
+int actAnimSlot13(CActParamAnim*, u32);
+int actAnimSlot14(CActParamAnim*, u32);
+int actAnimSlot15(CActParamAnim*, u32);
+int actAnimSlot16(CActParamAnim*, u32);
+int actAnimSlot17(CActParamAnim*, u32);
+int actAnimSlot19(CActParamAnim*, u32);
+int actAnimSlot20(CActParamAnim*, u32);
+int actAnimSlot21(CActParamAnim*, u32);
+int actAnimSlot22(CActParamAnim*, u32);
+int actAnimSlot23(CActParamAnim*, u32);
+int actAnimSlot24(CActParamAnim*, u32);
+int actAnimSlot25(CActParamAnim*, u32);
+int actAnimSlot26(CActParamAnim*, u32);
+int actAnimSlot27(CActParamAnim*, u32);
+int actAnimSlot28(CActParamAnim*, u32);
+int actAnimSlot29(CActParamAnim*, u32);
+int actAnimSlot31(CActParamAnim*, u32);
 int dispatchParamTable(u32 flags, ActParamT19ArgA* a, ActParamT19ArgB* b, ActParamT19ArgC* c);
 
 // ---- getParamFloatByName ----
-float getParamFloatByName(CActParamData* self, int sel);
+// (now CActParamData::getParamFloatByName member above)
 
 // ---- evalParamBase ----
 // The object at host+0x04 is the owning CActParamAnim: its vt+0x14 slot is
@@ -452,7 +471,7 @@ extern "C" int copyParamNameRec(ActParamStack* self, ActParamStrRec* dst, ActPar
 // getParamFloat08 / getParamFloat0C / resetParamSubB are CActParamData members
 // (declared in the class above); the flat C-linkage views were retired when the
 // retail placeholder symbols were renamed to the member manglings.
-void resetParamShorts(CActParamData* self);
+// resetParamShorts is now CActParamData::resetParamShorts member above.
 void walkParamType9(ActParamWalkHost* host);
 
 // ---- evalParamCb0C / evalParamCb14 / evalParamByte / evalParamFloat ----
@@ -517,11 +536,11 @@ struct ActParamD3CMember {
     ActParamD3CStream* mStream6C;  // record-stream head
     volatile float mFloat70;
 };
-void walkParamRecords(CActParamData* self, ActParamD3CMember* member);
-void walkParamBlkB(void* self);
-int evalParamTiming(CActParamData* self,
-                                       ActParamD3CMember* member,
-                                       ActParamD3CTimeRec* rec, int gate);
+// walkParamRecords / walkParamBlkB / evalParamTiming are now CActParamData members above.
+// (line-neutral)
+// (line-neutral)
+// (line-neutral)
+// (line-neutral)
 // ---- initParamBlock ----
 // Record-chain walker driven through the handler table sActParamTbl1.
 struct ActParamT1Rec {

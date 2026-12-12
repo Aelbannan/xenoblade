@@ -4,15 +4,18 @@
 #include <monolib/math/CVec3.hpp>
 #include "monolib/util/reslist.hpp"
 
+struct CNameSource;
+
 namespace cf {
 
 class CPartsChange {
 public:
     CPartsChange();
     virtual ~CPartsChange();
+    void notifySlotStates();
 
     /* 0x04 */ u8 mField04;
-    /* 0x08 */ u32 mField08;
+    /* 0x08 */ CNameSource* mField08;
     /* 0x0C */ u8 mData[0x20];
     /* 0x2C */ u8 mField2C;
 };

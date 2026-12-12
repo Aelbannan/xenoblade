@@ -15,7 +15,7 @@
 // This is the only copy: do not re-declare this symbol in other headers or
 // TUs (divergent extern "C" return types trip MWCC 10505, which is what the
 // old per-TU #define-renames papered over).
-extern "C" void* getInstance__Q22cf14CBattleManagerFv();
+// (removed unused premangled getInstance__Q22cf14CBattleManagerFv)
 
 namespace cf { class CBattleManager; }
 
@@ -63,10 +63,10 @@ void CBattleMan_RunBattleEvent(u32 a, u32 b, void* c, u32 d);
 void CBattleMan_ClearEventNotify(void* self, u32 id, u16 subId);
 void CBattleMan_ClearActorStatus(void* ignored, void* actor, void* arg);
 int CBattleMan_GetUnk94Count(void* self, int key);
-void CBattleMan_SetPartyFlagReset(cf::CBattleManager* mgr, u32 value);
-void CBattleMan_BumpUnk94Key(cf::CBattleManager* mgr, s32 key);
-s32 CBattleMan_FindActorByKind(cf::CBattleManager* mgr, s32 kind);
-void CBattleMan_RaiseBattleFlag10(cf::CBattleManager* mgr);
-void CBattleMan_DropBattleFlag10(cf::CBattleManager* mgr);
+// CBattleMan_SetPartyFlagReset / BumpUnk94Key / FindActorByKind /
+// RaiseBattleFlag10 / DropBattleFlag10 / RefreshChainEnum are now
+// real cf::CBattleManager members in CBattleManager.hpp.
+// (line-neutral)
+// (line-neutral)
 void CBattleMan_MarkList48Flag40(void* self);
 void CBattleMan_RefreshChainEnum(cf::CBattleManager* mgr);

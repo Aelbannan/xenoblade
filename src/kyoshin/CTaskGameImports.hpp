@@ -50,11 +50,7 @@ extern "C" void fadeStreamVolume__7CLibCriFv(s32 handle, float volume, float tim
 // CTaskGame_updateStream branches on the query result and forwards the booleanized OR
 // of two gates as the active flag).
 extern "C" void setStreamPause__7CLibCriFv(int handle, bool active);
-// Frame-time getter (CDeviceVI; retail verbatim name).
-extern "C" f32 getSecPerFrame__9CDeviceVIFv();
-// Target-frame-rate getter (CDeviceVI static; same flat name as
-// CDeviceFileCri.hpp:108).
-extern "C" u32 getTargetFramerate__9CDeviceVIFv();
+
 
 // Mirror of the CTTask move-hook ptmf region (0x3C-0x48) for word-wise pool
 // copies, so stores use named fields instead of raw offset arithmetic. The
@@ -422,9 +418,7 @@ extern u32 gCSaveLoadInstance;
 extern const f32 lbl_eu_80665D78;
 
 // CLoad helpers: declared by CLoad.hpp (proper C++ linkage).
-// Scene render-callback removal + teardown helpers called by Term
-// (retail verbatim symbols).
-extern "C" void removeRenderCB__4CScnFP10IScnRender(CScn* scn, IScnRender* cb);
+// Scene teardown helpers called by Term (retail verbatim symbols).
 void CtrlObjectParam_DestroyWork(); // CtrlObjectParam.cpp
 extern "C" void releasePoolMemory__17UnkClass_8047CD0CFv();
 
@@ -447,8 +441,6 @@ extern "C" void* create__16CTaskColiManagerFv(CProcess* parent, void* scene,
 extern "C" void __dt__8047BFA8();
 extern "C" void refreshPoolMemory__17UnkClass_8047CD0CFv();
 extern "C" void* create__Q22cf13CfNandManagerFv(CProcess* parent, void* scene);
-extern "C" void addRenderCB__4CScnFP10IScnRenderUlUl(void* scn, void* cb, u32 a,
-                                                      u32 b);
 void GamePicStartFileLoad(CTaskGamePic* self, const char* path);
 extern "C" CTaskGamePic* create__12CTaskGamePicFv(CProcess* parent, int arg);
 // Scene-create name pointer (.sdata; points into .sdata2 string space).
@@ -459,10 +451,6 @@ extern u32 lbl_eu_80525574[3];
 int CMenuGCItem_IsActive();
 int CMainMenu_IsOpen();
 bool CMenuArtsSelect_isCreated();
-// cf::CfPadTask::getWiimoteBattery() static (retail verbatim mangle).
-// Signed return: retail call sites compare with cmpwi/ble (battery > 1),
-// which MWCC only emits for a signed type.
-extern "C" int getWiimoteBattery__Q22cf9CfPadTaskFv();
 
 // nw4r DrawInfo raw-storage helpers (retail pre-mangled names; same scheme
 // as CQuestWindow.hpp).

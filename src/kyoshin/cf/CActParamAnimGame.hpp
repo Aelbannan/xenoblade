@@ -198,7 +198,7 @@ extern const float lbl_eu_806619F8;   // sdata2: step-contact radius (probeGroun
 void* findObjectById(int id);
 
 // C-linkage imports (retail names, defined in kyoshin/action/CActParamAnim.cpp).
-extern "C" int isSpeedInRange(CActParamAnim* self);
+// memberized: extern "C" int isSpeedInRange(CActParamAnim* self);
 extern "C" int isSpeedAbove(CActParamAnim* self);
 extern "C" void setAnimCount(void* self, u32 param);
 

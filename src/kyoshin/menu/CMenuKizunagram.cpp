@@ -36,7 +36,7 @@ class CTaskGame;
 // declared extern "C" so call sites emit the literal retail reloc names.
 // Return types are int (not u8) so callers compare with cmpwi directly
 // (no byte mask), matching retail.
-extern "C" int kizChartOpen(CKizunagram* self);
+// memberized: extern "C" int kizChartOpen(CKizunagram* self);
 
 // (memberized: CFade_FadeIn -> CFade::In; declaration moved into class CFade)
 
@@ -46,8 +46,8 @@ extern "C" int kizChartOpen(CKizunagram* self);
 // kizChartStatus returns int; callers mask its result where retail does.
 int CFade_IsVisible(CFade* self);
 void CFade_FadeOut(CFade* self);
-extern "C" int kizChartReady(CKizunagram* self);
-extern "C" void kizStartChart(CKizunagram* self);
+// memberized: extern "C" int kizChartReady(CKizunagram* self);
+// memberized: extern "C" void kizStartChart(CKizunagram* self);
 
 
 
@@ -73,14 +73,14 @@ extern "C" void CLoadTeardownLayout(CLoad* self);
 extern "C" void CLoadDrawIfVisible(CLoad* self, nw4r::lyt::DrawInfo* drawInfo);
 
 // Kizuna-chart sub-object helpers (retail-unmangled; CKizunagram unit).
-extern "C" void kizOpenWinNop(CKizunagram* self);
-int kizChartBusy(void* self);
-extern "C" int kizHasSelFlag(CKizunagram* self);
-extern "C" void kizToggleHelp(CKizunagram* self);
-extern "C" void kizCursorDir1(CKizunagram* self);
-extern "C" void kizCursorDir2(CKizunagram* self);
-extern "C" void kizCursorDir3(CKizunagram* self);
-extern "C" void kizCursorDir4(CKizunagram* self);
+// memberized: extern "C" void kizOpenWinNop(CKizunagram* self);
+// memberized: int kizChartBusy(void* self);
+// memberized: extern "C" int kizHasSelFlag(CKizunagram* self);
+// memberized: extern "C" void kizToggleHelp(CKizunagram* self);
+// memberized: extern "C" void kizCursorDir1(CKizunagram* self);
+// memberized: extern "C" void kizCursorDir2(CKizunagram* self);
+// memberized: extern "C" void kizCursorDir3(CKizunagram* self);
+// memberized: extern "C" void kizCursorDir4(CKizunagram* self);
 // CPcKizunagram helpers.
 // with cmpwi directly (no byte mask), matching retail.
 
@@ -100,7 +100,7 @@ extern "C" void KizunagramAdvanceToState7(CMenuKizunagram* self);
 extern "C" void KizunagramReopenCharWindow(CMenuKizunagram* self);
 
 // Move() per-frame sub-object refresh helpers (retail-unmangled).
-extern "C" void tickKizMain(CKizunagram* self);
+// memberized: extern "C" void tickKizMain(CKizunagram* self);
 extern "C" void CLoadUpdateLayout(CLoad* self);
 void CFade_Update(CFade* self);
 
@@ -157,7 +157,7 @@ void CMenuKizunagram::Term() {
     (reinterpret_cast<CScn*>(mParentRef))->removeRenderCB(this);
 
     mTitleAHelp.teardown();
-    teardownKizuna((UnkKizunaSelfC6F0*)&mKizunagram);
+    mKizunagram.teardownKizuna();
     KizunagramTerm(&mPcKizunagram);
     CLoadTeardownLayout(&mLoad);
     mFade.Unload();
@@ -219,7 +219,7 @@ body:
     case 10: KizunagramReopenCharWindow(this); break;
     }
     mTitleAHelp.updateHelp();
-    tickKizMain(&mKizunagram);
+    mKizunagram.tickKizMain();
     KizunagramUpdateMainState(&mPcKizunagram);
     CLoadUpdateLayout(&mLoad);
     CFade_Update(&mFade);
@@ -234,7 +234,7 @@ void CMenuKizunagram::cbRenderBefore(CScn*) {
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
-    drawKizLayouts((UnkKizunaSelfC61C*)&mKizunagram, &drawInfo);
+    mKizunagram.drawKizLayouts(&drawInfo);
     KizunagramDraw(&mPcKizunagram, &drawInfo);
     // Draw the title/help bar once the per-character window is past the
     // opening phase (state >= 8) or when its visibility flag is set.
@@ -293,10 +293,10 @@ void func_80257360(CMenuKizunagram* self) {
 // confirm sound and advance to state 3.
 // ---------------------------------------------------------------------------
 void KizunagramConfirmChartAdvance(CMenuKizunagram* self) {
-    if (self->mTitleAHelp.isInitialized() != 0 && kizChartReady(&self->mKizunagram) != 0) {
-        self->mTitleAHelp.layoutHelpRow(kizChartStatus((UnkKizunaSelfCBCC*)&self->mKizunagram));
+    if (self->mTitleAHelp.isInitialized() != 0 && self->mKizunagram.kizChartReady() != 0) {
+        self->mTitleAHelp.layoutHelpRow(self->mKizunagram.kizChartStatus());
         self->mTitleAHelp.func_801C412C();
-        kizStartChart(&self->mKizunagram);
+        self->mKizunagram.kizStartChart();
         CLoadStartRetryStep(&self->mLoad);
         CFade_FadeOut(&self->mFade);
         self->field_0x21C = 3;
@@ -311,7 +311,7 @@ void KizunagramConfirmChartAdvance(CMenuKizunagram* self) {
 // ---------------------------------------------------------------------------
 void KizunagramOpenCharWindow(CMenuKizunagram* self) {
     if (self->mTitleAHelp.func_801C4124() != 0 &&
-        kizChartOpen(&self->mKizunagram) != 0) {
+        self->mKizunagram.kizChartOpen() != 0) {
         self->field_0x21C = 4;
     }
 }
@@ -324,7 +324,7 @@ void KizunagramOpenCharWindow(CMenuKizunagram* self) {
 // chart refresh when none fired).
 // ---------------------------------------------------------------------------
 void KizunagramDriveChart(CMenuKizunagram* self) {
-    if (kizChartOpen(&self->mKizunagram) == 0) {
+    if (self->mKizunagram.kizChartOpen() == 0) {
         return;
     }
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
@@ -362,56 +362,56 @@ merged:
     if (openWin != 0) {
         // Open the per-character window: only when the chart is idle and the
         // follow-up check passes, dismiss the chart and advance to state 6.
-        kizOpenWinNop(&self->mKizunagram);
-        if (kizChartBusy(&self->mKizunagram) == 0 && kizHasSelFlag(&self->mKizunagram) != 0) {
+        self->mKizunagram.kizOpenWinNop();
+        if (self->mKizunagram.kizChartBusy() == 0 && self->mKizunagram.kizHasSelFlag() != 0) {
             self->mTitleAHelp.markReplayClose();
-            kizCloseChart((UnkKizunaSelfC7FC*)&self->mKizunagram, 0);
+            self->mKizunagram.kizCloseChart(0);
             self->field_0x21C = 6;
         }
     } else if (dismiss != 0) {
         // Back out of the chart: dismiss the help bar and go to state 5.
         self->mTitleAHelp.beginClose();
-        kizCloseChart((UnkKizunaSelfC7FC*)&self->mKizunagram, 1);
+        self->mKizunagram.kizCloseChart(1);
         self->field_0x21C = 5;
     } else if (toggle != 0) {
         // Toggle the help-bar visibility flag and play the corresponding SE.
         self->field_0x21D = (self->field_0x21D ^ 1) != 0;
-        kizToggleHelp(&self->mKizunagram);
+        self->mKizunagram.kizToggleHelp();
         if (self->field_0x21D != 0) {
             playUISound(0xd);
         } else {
             playUISound(0xe);
         }
     } else if (cursorA != 0) {
-        kizCursorHoldA((UnkKizunaSelfCAE4*)&self->mKizunagram);
+        self->mKizunagram.kizCursorHoldA();
     } else if (cursorB != 0) {
-        kizCursorHoldB((UnkKizunaSelfCAE4*)&self->mKizunagram);
+        self->mKizunagram.kizCursorHoldB();
     }
     // Mirror the chart selection into the help bar, then run the turbo
     // cursor helpers; refresh the chart only when none of them fired.
-    self->mTitleAHelp.layoutHelpRow(kizChartStatus((UnkKizunaSelfCBCC*)&self->mKizunagram));
-    if (kizChartBusy(&self->mKizunagram) == 0) {
+    self->mTitleAHelp.layoutHelpRow(self->mKizunagram.kizChartStatus());
+    if (self->mKizunagram.kizChartBusy() == 0) {
         // changed stays 1 only when no turbo helper fired; the default
         // chart refresh then runs.
         int changed = 1;
         if (f1) {
-            kizCursorDir1(&self->mKizunagram);
+            self->mKizunagram.kizCursorDir1();
             changed = 0;
         }
         if (f2) {
-            kizCursorDir2(&self->mKizunagram);
+            self->mKizunagram.kizCursorDir2();
             changed = 0;
         }
         if (f3) {
-            kizCursorDir3(&self->mKizunagram);
+            self->mKizunagram.kizCursorDir3();
             changed = 0;
         }
         if (f4) {
-            kizCursorDir4(&self->mKizunagram);
+            self->mKizunagram.kizCursorDir4();
             changed = 0;
         }
         if (changed) {
-            tickKizMove((UnkKizunaDisp*)&self->mKizunagram);
+            self->mKizunagram.tickKizMove();
         }
     }
 }
@@ -423,7 +423,7 @@ merged:
 // ---------------------------------------------------------------------------
 void KizunagramSetPhaseFlag54(CMenuKizunagram* self) {
     if (self->mTitleAHelp.func_801C4124() != 0 &&
-        kizChartOpen(&self->mKizunagram) != 0) {
+        self->mKizunagram.kizChartOpen() != 0) {
         self->mField54 = 1;
     }
 }
@@ -433,7 +433,7 @@ void KizunagramAdvanceToPcWin(CMenuKizunagram* self) {
     // window are all idle/ready, set the help text from the string pool,
     // animate it, dismiss the chart and advance to state 8.
     if (self->mTitleAHelp.func_801C4124() != 0 &&
-        kizChartOpen(&self->mKizunagram) != 0 &&
+        self->mKizunagram.kizChartOpen() != 0 &&
         KizunagramIsHidden(&self->mPcKizunagram) != 0) {
         char* name = BdatTouchStringCell("MNU_relate", "name", 2);
         self->mTitleAHelp.setNameText(name);
@@ -520,9 +520,9 @@ void KizunagramAdvanceToState7(CMenuKizunagram* self) {
         KizunagramIsOpen((CPcKizunagram*)&self->mPcKizunagram) != 0) {
         char* name = BdatTouchStringCell("MNU_relate", "name", 1);
         self->mTitleAHelp.setNameText(name);
-        self->mTitleAHelp.layoutHelpRow(kizChartStatus((UnkKizunaSelfCBCC*)&self->mKizunagram));
+        self->mTitleAHelp.layoutHelpRow(self->mKizunagram.kizChartStatus());
         self->mTitleAHelp.reopenFromClose();
-        kizStartChart(&self->mKizunagram);
+        self->mKizunagram.kizStartChart();
         self->field_0x21C = 7;
     }
 }
@@ -534,7 +534,7 @@ void KizunagramAdvanceToState7(CMenuKizunagram* self) {
 // ---------------------------------------------------------------------------
 void KizunagramReopenCharWindow(CMenuKizunagram* self) {
     if (self->mTitleAHelp.func_801C4124() != 0 &&
-        kizChartOpen(&self->mKizunagram) != 0) {
+        self->mKizunagram.kizChartOpen() != 0) {
         self->field_0x21C = 4;
     }
 }

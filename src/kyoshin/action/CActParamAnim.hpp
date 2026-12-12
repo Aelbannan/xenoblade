@@ -158,24 +158,26 @@ int scn80496HasChild2Node(u8* object);
 extern "C" float simGetLeafAnimDist4(u8* object);
 extern "C" int simRefreshFadeDist(u8* object);
 extern "C" int simRefreshFadeDist2(u8* object, u32 param);
-u32 evalParamBySlot(CActParamData* data, u32* out, u32 paramIdx, u8 initFlag, u32 gate);
+// evalParamBySlot / getParamByteSel / saveParamShadow / clearParamTags /
+// resetParamShorts / hasParamSubObjB / checkParamBlks / clearParamShadow
+// are now real CActParamData members in kyoshin/action/CActParamData.hpp.
 u32 evalParamChain(void* data, u32* out, u32 param, u32 flag, u32 zero);
-int getParamByteSel(CActParamData* self, u32 sel);
-void saveParamShadow(CActParamData* self);
-// CActParamData helpers (C++ linkage: retail call sites reloc to the
-// mangled __FP13CActParamData names).
-void clearParamTags(CActParamData* self);
-void resetParamShorts(CActParamData* self);
-int hasParamSubObjB(CActParamData* self);
-int checkParamBlks(void* data);
-void clearParamShadow(void* data);
+// (line-neutral)
+// (line-neutral)
+// (line-neutral)
+// (line-neutral)
+// (line-neutral)
+// (line-neutral)
+// (line-neutral)
+// (line-neutral)
+// (line-neutral)
 bool setAnimSubPos(CActParamAnim* self, const CActParamAnimData3* value);
 bool setAnimLastPos(CActParamAnim* self, const CActParamAnimData3* value);
 bool setTurnScale(CActParamAnim* self, f32 value);
-void clrAnimHeight(CActParamAnim* self);
+// memberized: void clrAnimHeight(CActParamAnim* self);
 
-extern "C" void blendAnimHeading(CActParamAnim* self);
-extern "C" void updateLeafDist(CActParamAnim* self);
+// memberized: extern "C" void blendAnimHeading(CActParamAnim* self);
+// memberized: extern "C" void updateLeafDist(CActParamAnim* self);
 // pushParamNode: C++ helper (kyoshin/action/CActParamData.hpp).
 extern "C" void* Scn_FindCamItem(void* obj, int index);
 #include "kyoshin/cf/CtrlMoveBase.hpp" // canonical ScnRes_VertRayForward_E398 decl
@@ -412,11 +414,35 @@ public:
     ml::CQuat& quat414() { return *reinterpret_cast<ml::CQuat*>(&field414); }
     ml::CVec3& vec424()  { return *reinterpret_cast<ml::CVec3*>(&field424); }
 
+    void clrAnimHeight();
+    int isSpeedInRange();
+    int isSpeedBelow();
+    void shiftAnimPos();
+    void steerAnimHead();
+    void clampAnimMove();
+    void mulAnimHeight(f32 param);
+    void stopAnimMove();
+    void setActiveBit(u32 param);
+    f32 getAnimWalkKmh();
+    void addAnimHeight(f32 amount);
+    void switchSubAnim(u32 param, u32 sel, u32 resId, u32 useDefaultScale);
+    void func_800504DC();
+    void func_80053198(ml::CVec3* v);
+    void blendAnimHeading();
+    void updateLeafDist();
+    f32 getSnapScale();
+    int alignAnimQuat(const ml::CVec3* dirParam);
+    void setBlendGate(s32 param);
+    void setAttachRate(f32 value);
+    CActParamData* getAnimChild();
+    CActParamAnimOwner* getAnimOwner();
+    f32 getTurnTarget();
+    f32 getAnimPlayRate();
 };
 
 // Same-TU helper (target us-80053ac8), forward-declared for solveHeadRate.
 // extern "C" so the call-site reloc keeps the retail name verbatim.
-extern "C" int alignAnimQuat(CActParamAnim* self, const ml::CVec3* dirParam);
+// memberized: extern "C" int alignAnimQuat(CActParamAnim* self, const ml::CVec3* dirParam);
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 void* simGetLeafActData(void* object);
@@ -427,12 +453,12 @@ extern "C" void simBindChrAnim(void* obj, u32 resId, u32 animIdx, u16 frame, u32
                               s16 half);
 extern "C" int scn80496IsComplete(u8* obj);
 
-void* getSubObjPlus14(void* param);
+// getSubObjPlus14 is now CActParamData::getSubObjPlus14.
 // resetParamSubB is a CActParamData member (CActParamData.hpp).
-void flushParamPair(void* data, u32 flag);
+// flushParamPair is now CActParamData::flushParamPair.
 extern "C" void startAnimSlot(CActParamAnim* self, u32 anim, u32 noBlend, s32 tag, int seed);
-extern "C" void switchSubAnim(CActParamAnim* self, u32 a, u32 b, u32 c, u32 d);
-extern "C" void updateLeafDist(CActParamAnim* self);
+// memberized: extern "C" void switchSubAnim(CActParamAnim* self, u32 a, u32 b, u32 c, u32 d);
+// memberized: extern "C" void updateLeafDist(CActParamAnim* self);
 extern "C" u32 ScnRes_ResolveGroundHeight(void* a, void* b, u32 c, u32 d, u32 e, u32 f,
                               f32 g, f32 h, f32 i, f32 j, f32 k);
 extern "C" u8 lbl_eu_80663D4C;
@@ -446,26 +472,26 @@ extern float lbl_eu_80665F6C;
 extern float lbl_eu_80665F70;
 
 // Same-TU helpers called from stepAnimFrame.
-void func_800504DC(CActParamAnim* self);
-void func_80053198(CActParamAnim* self, ml::CVec3* v);
+// memberized: void func_800504DC(CActParamAnim* self);
+// memberized: void func_80053198(CActParamAnim* self, ml::CVec3* v);
 
-// Imports for func_80053198 (frame time + nw4r debug/math helpers).
-extern "C" f32 getSecPerFrame__9CDeviceVIFv();
-extern "C" void Warning__Q24nw4r2dbFPCciPCce(const char* file, int line,
-                                              const char* msg, ...);
+// (dead premangled decls removed)
+// (line-neutral)
+// (line-neutral)
+// (line-neutral)
 
 // Child-data gate helpers called with the embedded CActParamData (+0x10).
-int getParamRefS16A(CActParamData* data);
-int getParamRefS16B(CActParamData* data);
+// getParamRefS16A / getParamRefS16B are now CActParamData members.
+// (line-neutral)
 
 // C-linkage imports used by steerAnimHead / stepAnimFrame.
-extern "C" CActParamData* getAnimChild(CActParamAnim* self);
+// memberized: extern "C" CActParamData* getAnimChild(CActParamAnim* self);
 extern "C" int testAnimBit5(CActParamData* data);
 extern "C" int testAnimBit13(CActParamData* data);
-extern "C" f32 getAnimPlayRate(CActParamAnim* self);
-extern "C" f32 getSnapScale(CActParamAnim* self);
-extern "C" f32 getTurnTarget(CActParamAnim* self);
-extern "C" CActParamAnimOwner* getAnimOwner(CActParamAnim* self);
+// memberized: extern "C" f32 getAnimPlayRate(CActParamAnim* self);
+// memberized: extern "C" f32 getSnapScale(CActParamAnim* self);
+// memberized: extern "C" f32 getTurnTarget(CActParamAnim* self);
+// memberized: extern "C" CActParamAnimOwner* getAnimOwner(CActParamAnim* self);
 extern "C" int testFlagMask(u32* flags, u32 mask);
 extern "C" void clearFlagMask(u32* flags, u32 mask);
 extern "C" f32 getOwnerFloat(CActParamAnimOwner* obj);
@@ -480,7 +506,7 @@ extern "C" f32 atan2AnimFIdx(f32 a, f32 b);
 extern "C" ml::CVec3* normVec3(ml::CVec3* vec);
 extern "C" f32 sinAnimFIdx(f32 angle);
 extern "C" f32 cosAnimFIdx(f32 angle);
-extern "C" f32 getAnimWalkKmh(CActParamAnim* self);
+// memberized: extern "C" f32 getAnimWalkKmh(CActParamAnim* self);
 extern "C" void storeObjVec3(void* dstObj, const f32* srcVec);
 extern "C" void* crossVec3(void* self, const void* a, const void* b);
 extern "C" void quatFromToVec(Quaternion* out, const Vec* a, const Vec* b);

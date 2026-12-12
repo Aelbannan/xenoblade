@@ -243,8 +243,8 @@ void CREvtModelPc::loadFiles() {
     if (decB == 3 || decB == 8) {
         forceLoad = reinterpret_cast<UnkEvtListEntry*>(this)->SeqCheckRunGate();
         if (forceLoad == 0) {
-            node = ((CREvtModelPcList*)getGimmickListHead__Q22cf13CfGameManagerFv())->head->next;
-            while (node != ((CREvtModelPcList*)getGimmickListHead__Q22cf13CfGameManagerFv())->head) {
+            node = ((CREvtModelPcList*)cf::CfGameManager::getGimmickListHead())->head->next;
+            while (node != ((CREvtModelPcList*)cf::CfGameManager::getGimmickListHead())->head) {
                 u16 id = actorOf(node->obj)->mCharaId;
                 if ((id == 8 && decB == 3) || (id == 3 && decB == 8)) {
                     forceLoad = 1;
@@ -258,8 +258,8 @@ void CREvtModelPc::loadFiles() {
     if (decB <= 10) {
         // Find the live party character this model mirrors.
         CREvtModelPcActor* live = 0;
-        node = ((CREvtModelPcList*)getGimmickListHead__Q22cf13CfGameManagerFv())->head->next;
-        while (node != ((CREvtModelPcList*)getGimmickListHead__Q22cf13CfGameManagerFv())->head) {
+        node = ((CREvtModelPcList*)cf::CfGameManager::getGimmickListHead())->head->next;
+        while (node != ((CREvtModelPcList*)cf::CfGameManager::getGimmickListHead())->head) {
             Tok_Unpack(objToken(node->obj), &objA, &objB, &objC, &objD);
             if (decB == objB && decC == 1) {
                 live = actorOf(node->obj);
@@ -557,8 +557,8 @@ int CREvtModelPc::vfunc_20() {
     u32 entryId, param1, param2, param3;
     Tok_Unpack(((CREvtModelPcEvtData*)mPtr1C)->mToken, &entryId, &param1, &param2, &param3);
 
-    CREvtModelPcNode* node = ((CREvtModelPcList*)getGimmickListHead__Q22cf13CfGameManagerFv())->head->next;
-    while (node != ((CREvtModelPcList*)getGimmickListHead__Q22cf13CfGameManagerFv())->head) {
+    CREvtModelPcNode* node = ((CREvtModelPcList*)cf::CfGameManager::getGimmickListHead())->head->next;
+    while (node != ((CREvtModelPcList*)cf::CfGameManager::getGimmickListHead())->head) {
         u32 objEntryId, objParam1, objParam2, objParam3;
         Tok_Unpack(objToken(node->obj), &objEntryId, &objParam1, &objParam2, &objParam3);
 

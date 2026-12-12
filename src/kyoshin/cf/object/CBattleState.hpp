@@ -130,6 +130,6 @@ namespace cf {
         u8 unkA2[0x148E];          // +0x9A..+0x1527
         u32 unk1528;
         CBattleStateArtsTable unk152C;
-        u8 unk15AC[0x15D4 - 0x15AC];
+        u32 unk15AC[(0x15D4 - 0x15AC) / 4];
     };
 }

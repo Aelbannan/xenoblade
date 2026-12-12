@@ -1116,7 +1116,7 @@ u32 CheckEntryConditions(const char* name, u32 id) {
 }
 
 u32 func_80138574(const char* name, u32 id) {
-    void* player = cf::CfGameManager::getPlayer(0);
+    cf::CfObject* player = reinterpret_cast<cf::CfObject*>(cf::CfGameManager::getPlayer(0));
     if (player == NULL) return 0;
 
     u8 v1 = 0;
@@ -1125,7 +1125,7 @@ u32 func_80138574(const char* name, u32 id) {
         void* result = getBdatStringColumnValue((void*)name, &lbl_eu_80500664[0x87], (const char*)id);
         v1 = *(u8*)&result;
     }
-    if (v1 != 0 && v1 != *(u16*)((u8*)player + 0x8C)) return 0;
+    if (v1 != 0 && v1 != player->unk8C_3) return 0;
 
     u16 v2 = 0;
     if (name != NULL) {
@@ -2553,7 +2553,7 @@ void SetAnimLinkFrame(nw4r::lyt::Pane* pane, const nw4r::lyt::AnimResource* res,
     nw4r::lyt::Pane* owner = pane;
     nw4r::lyt::AnimationLink* r0 = owner->FindAnimationLinkSelf(*res);
     if (r0 != 0) {
-        *(f32*)(*(u32*)((u8*)r0 + 8) + 0x10) = val;
+        r0->GetAnimTransform()->SetFrame(val);
     }
     u8 n = owner->GetMaterialNum();
     for (u8 i = 0; i < n; i++) {

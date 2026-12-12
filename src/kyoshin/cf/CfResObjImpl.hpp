@@ -70,7 +70,7 @@ extern "C" u8* scnImN4BuildByIdx(u8* global, u8* handle, int a, int b, int c, in
 namespace cf { class CfObjectModel; struct CfObjectModelSub98; } void CfModel_InstallSub(cf::CfObjectModel* self, cf::CfObjectModelSub98* arg);  // kyoshin/cf/object/CfObjectModel.hpp
 extern "C" u8* initMcaFile(u32 global, u32 id, const char* name);
 int CfRes_getD80Flag();
-void CfObjectMove_initAnimTarget(cf::CfObjectMove* self);
+// (initAnimTarget moved to cf::CfObjectMove::initAnimTarget)
 void CfObjectMove_setRegionAttached(void* parent, int flag);
 extern "C" void ColiNodeSetWord0Rebuild(u8* subObj, u8* handle);
 extern "C" int CfSoundMan_PlayActorParam(int a, int b, u8* c, float f1, float f2);

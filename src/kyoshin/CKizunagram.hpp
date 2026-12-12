@@ -96,6 +96,34 @@ public:
     CKizunagram(int arg);
     virtual ~CKizunagram();
     virtual bool OnFileEvent(CEventFile* pEventFile);
+    void tickKizMain();
+    void drawKizLayouts(nw4r::lyt::DrawInfo* drawInfo);
+    int kizChartReady();
+    u8 kizChartStatus();
+    void kizStartChart();
+    int kizChartOpen();
+    void kizOpenWinNop();
+    int kizChartBusy();
+    int kizHasSelFlag();
+    void kizCloseChart(int arg4);
+    void kizToggleHelp();
+    void kizCursorHoldA();
+    void kizCursorHoldB();
+    void kizCursorDir1();
+    void kizCursorDir2();
+    void kizCursorDir3();
+    void kizCursorDir4();
+    void tickKizMove();
+    void loadKizBindFiles();
+    void teardownKizuna();
+    void tryKizMode2();
+    void tryKizMode3();
+    void tryKizMode5();
+    void tryKizIdle();
+    void tickKizLine();
+    void publishKizScaledVals();
+    void slideKizDown();
+    void rebuildKizLine();
 
     u32 mField04;                      // 0x04
     UnkClass_8045F564 mMemRegionA;      // 0x08
@@ -595,7 +623,7 @@ extern "C" void copyVEC2(void*, const void*);
 extern "C" void copyVEC3(void* dst, const void* src);
 extern "C" void rewriteKizEntryText(UnkKizunaSelfAB* self, u32 a);
 void copyKizTag3(unsigned char* dst, const unsigned char* src);
-void publishKizScaledVals(UnkKizunaSelfCE00* self);
+// memberized: void publishKizScaledVals(UnkKizunaSelfCE00* self);
 
 // ---------------------------------------------------------------------------
 // refreshKizEntryPanes support type: shared-layout child at +0x0C (slot-15 provider)
@@ -838,11 +866,11 @@ void lineCountUp(UnkKizunaSelf59C5C* self);
 void lineCountDown(UnkKizunaSelf59D44* self);
 extern "C" void tickCurAnim(UnkKizunaSelf57EE0* self);
 extern "C" void layoutKizLinePanes(UnkKizunaSelf57B6C* self);
-void tryKizMode2(UnkKizunaSelfC580* self);
-void tryKizMode3(UnkKizunaSelfC580* self);
-void tryKizMode5(u8* self);
-void tryKizIdle(u8* self);
-extern "C" void tickKizLine(UnkKizunaSelfC874* self);
+// memberized: void tryKizMode2(UnkKizunaSelfC580* self);
+// memberized: void tryKizMode3(UnkKizunaSelfC580* self);
+// memberized: void tryKizMode5(u8* self);
+// memberized: void tryKizIdle(u8* self);
+// memberized: extern "C" void tickKizLine(UnkKizunaSelfC874* self);
 
 // BDAT/layout-manager helpers (unmangled retail symbols).
 extern "C" u32 Bdat_GetMaxRow_B1EC(void* fp);              // BDAT row count
@@ -862,10 +890,10 @@ extern u16 sKizRevealCursor;
 
 // Kizunagram logic functions defined in this unit (C++ linkage; retail emits
 // their mangled names).
-void drawKizLayouts(UnkKizunaSelfC61C* self, nw4r::lyt::DrawInfo* drawInfo);
-void teardownKizuna(UnkKizunaSelfC6F0* self);
-void kizCloseChart(UnkKizunaSelfC7FC* self, int arg);
-void tickKizMove(UnkKizunaDisp* self);
-void kizCursorHoldA(UnkKizunaSelfCAE4* self);
-void kizCursorHoldB(UnkKizunaSelfCAE4* self);
-u8 kizChartStatus(UnkKizunaSelfCBCC* self);
+// memberized: void drawKizLayouts(UnkKizunaSelfC61C* self, nw4r::lyt::DrawInfo* drawInfo);
+// memberized: void teardownKizuna(UnkKizunaSelfC6F0* self);
+// memberized: void kizCloseChart(UnkKizunaSelfC7FC* self, int arg);
+// memberized: void tickKizMove(UnkKizunaDisp* self);
+// memberized: void kizCursorHoldA(UnkKizunaSelfCAE4* self);
+// memberized: void kizCursorHoldB(UnkKizunaSelfCAE4* self);
+// memberized: u8 kizChartStatus(UnkKizunaSelfCBCC* self);

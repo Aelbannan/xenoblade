@@ -83,7 +83,7 @@ extern char lbl_eu_80503098[];
 // Forward decls so the extern "C" imports below can name the return/arg
 // types before their full definitions.
 struct EvtSeqVec4;
-struct EvtSeqMgrView;
+struct EvtSeqObjList;
 struct UnkEvtPlayer;
 class CfEvtCamManager;
 class UnkEvtListEntry;  // full layout below (UnkState_80664268::field_0x10C)
@@ -98,7 +98,7 @@ extern "C" void evtTeardownActive();
 // CCharVoiceMan_FlushAll: voice-event manager reset (CCharVoiceMan.cpp).
 void CCharVoiceMan_FlushAll();
 // CfGameManager helpers with the caller shape (same scheme as CTaskREvent.hpp).
-extern "C" EvtSeqMgrView* getGimmickListHead__Q22cf13CfGameManagerFv();
+// getGimmickListHead is now cf::CfGameManager::getGimmickListHead().
 // Camera-manager getter: single winning decl on CfGameManagerApi.hpp
 // (canonical UnkClass_800821F8* view); this TU's call sites cast to the
 // local CfEvtCamManager view below.
@@ -125,7 +125,7 @@ extern "C" void EvtMovie_TogglePlayback_4BA4(CREvtMovie* self);
 // (CMenuVision.cpp).
 extern "C" CREvtMovie* __ct__Q22cf10CREvtMovieFP16CREvtMovieScript(
     CREvtMovie* self, CREvtMovieScript* scriptData);
-extern "C" void updatePresentationTick__Q22cf13CfGameManagerFv();
+// updatePresentationTick is now cf::CfGameManager::updatePresentationTick().
 u32 isVisionMenuActive();
 void activateVisionMenu();
 extern "C" void EvtMovie_StartPlayback_4980(CREvtMovie* self);
@@ -293,7 +293,7 @@ struct UnkNode4594 {
 
 // View of the CfGameManager object returned by getGimmickListHead: object list
 // head at +0x4.
-struct EvtSeqMgrView {
+struct EvtSeqObjList {
     u8 gap00[0x04];         // 0x00
     UnkNode4594* field_0x4; // 0x04
 };
@@ -834,8 +834,8 @@ extern "C" void CTaskGame_openStream(u32 a1, const char* path, u32 handle, u32 a
 extern "C" f32 evtCalcStreamVolume();
 // Second/third CfGameManager object-list getters (same scheme as
 // getGimmickListHead above).
-extern "C" EvtSeqMgrView* getGimmickList__Q22cf13CfGameManagerFv();
-extern "C" EvtSeqMgrView* spawnGimmickEntity__Q22cf13CfGameManagerFv();
+// getGimmickList is now cf::CfGameManager::getGimmickList().
+// spawnGimmickEntity is now cf::CfGameManager::spawnGimmickEntity().
 // Extra .sdata2 floats / ptmf tables used by EvtSeqStartSequence.
 extern u32 sUpdateSeqAltCallbacks0[3];
 extern u32 sUpdateSeqAltCallbacks1[3];

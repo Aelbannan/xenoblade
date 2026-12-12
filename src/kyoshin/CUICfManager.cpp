@@ -1,6 +1,7 @@
 #include "kyoshin/CSystemWindowApi.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/CUICfManager.hpp"
+#include "kyoshin/CSysWinBuff.hpp"
 #include "kyoshin/CUIBattleManager.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
@@ -351,7 +352,7 @@ int CUICfManager_isWorldMapBusy(CUICfManager* singleton) {
     if (MenuTutorialIsCreated() != 0) {
         return 1;
     }
-    if (getInstance__11CSysWinBuffFv() != 0) {
+    if (CSysWinBuff::getInstance() != 0) {
         return 1;
     }
     CGimmickGlobal* g = getUnk80664658();

@@ -93,16 +93,16 @@ void CfModel_SyncVisFlag(cf::CfObjectModel* self, u32 flag);
 // Movement-position update (defined in this TU below; forward-declared here
 // because CfObject_updateMoveRate calls it). extern "C" keeps the call-site
 // reloc at the unmangled retail name.
-void CfObjectMove_tickSpeed(cf::CfObjectMove* self);
+// (tickSpeed moved to cf::CfObjectMove::tickSpeed)
 // Movement-speed helper (defined in this TU below) and the status query used
-// by CfObjectMove_tickSpeed. extern "C" keeps the call-site relocs unmangled.
+// by CfObjectMove::tickSpeed. extern "C" keeps the call-site relocs unmangled.
 extern "C" void CfObjectMove_updateSpeedA8(cf::CfObjectMove* self, u32 arg);
-int CfObjectMove_testMoveProximity(cf::CfObjectMove* self);
+// (testMoveProximity moved to cf::CfObjectMove::testMoveProximity)
 // Same-TU movement/position helpers (defined in CfObjectMove.cpp below;
-// CfObject_UnkVirtualFunc4 dispatches CfObjectMove_refreshPosition).
-void CfObjectMove_refreshPosition(cf::CfObjectMove* self);
-void CfObjectMove_resetMoveTarget(cf::CfObjectMove* self);
-void CfObjectMove_initAnimTarget(cf::CfObjectMove* self);
+// CfObject_UnkVirtualFunc4 dispatches CfObjectMove::refreshPosition).
+// (refreshPosition moved to cf::CfObjectMove::refreshPosition)
+// (resetMoveTarget moved to cf::CfObjectMove::resetMoveTarget)
+// (initAnimTarget moved to cf::CfObjectMove::initAnimTarget)
 // Scene/manager queries used by CfObjectMove_testMoveProximity / CfObjectMove_resetMoveTarget / CfObjectMove_initAnimTarget.
 int CfRes_getD80Flag();
 extern "C" void* Scn_FindCamItem(void* obj, int index);
@@ -308,6 +308,12 @@ namespace cf {
         virtual int CfObject_getNpcTargetAction() { return field_6CF; } //0x11C
         virtual void CfObject_setMoveValue(float value);                //0x134
         virtual u32* CfObject_getMoveRateScale();                       //0x138
+
+        void tickSpeed();
+        int testMoveProximity();
+        void refreshPosition();
+        void resetMoveTarget();
+        void initAnimTarget();
         virtual void CfObject_setMoveScale(float value);                //0x13C
         virtual float CfObject_getMoveFactor();                         //0x140
         virtual void CfObject_setAnimSlotEntry(u32 a, u32 b);           //0x144

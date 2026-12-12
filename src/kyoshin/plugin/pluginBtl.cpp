@@ -142,13 +142,13 @@ u32 menuPTStateIsActive();
 
 int startObserve(VMThread* pThread) {
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-    CBattleMan_SetPartyFlagReset(bm, 1);
+    bm->setPartyFlagReset(1);
     return 0;
 }
 
 int endObserve(VMThread* pThread) {
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-    CBattleMan_SetPartyFlagReset(bm, 0);
+    bm->setPartyFlagReset(0);
     return 0;
 }
 
@@ -306,10 +306,10 @@ int voiceEvent(VMThread* pThread) {
     // matching retail's register allocation.
     if (vmArgOmitChk(pThread, 1) ? 1 : vmArgBoolGet(2, vmArgPtrGet(pThread, 1))) {
         cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-        CBattleMan_RaiseBattleFlag10(bm);
+        bm->raiseBattleFlag10();
     } else {
         cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-        CBattleMan_DropBattleFlag10(bm);
+        bm->dropBattleFlag10();
     }
     return 0;
 }

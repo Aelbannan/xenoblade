@@ -756,7 +756,7 @@ void EvtSeqSetupObjLists(cf::CTaskREvtSequence* self) {
         } else if (flags & 0x10) {
             seedReloadTmr(0);
         }
-        updatePresentationTick__Q22cf13CfGameManagerFv();
+        cf::CfGameManager::updatePresentationTick();
     }
     // Install the move callback (3-word ptmf at +0x3C) from the
     // camera-state dependent .data table.
@@ -1040,9 +1040,9 @@ void EvtSeqStartSequence(cf::CTaskREvtSequence* self) {
     // The container base is node->field_0x8 - 0x3E9C (null maps to 0, so the
     // retail still dispatches through the fixed 0x3E9C page).
     {
-        EvtSeqMgrView* mgr = getGimmickListHead__Q22cf13CfGameManagerFv();
+        EvtSeqObjList* mgr = reinterpret_cast<EvtSeqObjList*>(cf::CfGameManager::getGimmickListHead());
         UnkNode4594* node = mgr->field_0x4->field_0x0;
-        while (node != getGimmickListHead__Q22cf13CfGameManagerFv()->field_0x4) {
+        while (node != reinterpret_cast<EvtSeqObjList*>(cf::CfGameManager::getGimmickListHead())->field_0x4) {
             u8* p = node->field_0x8 ? reinterpret_cast<u8*>(node->field_0x8) -
                                           0x3E9C
                                     : 0;
@@ -1059,9 +1059,9 @@ void EvtSeqStartSequence(cf::CTaskREvtSequence* self) {
         }
     }
     {
-        EvtSeqMgrView* mgr = getGimmickList__Q22cf13CfGameManagerFv();
+        EvtSeqObjList* mgr = reinterpret_cast<EvtSeqObjList*>(cf::CfGameManager::getGimmickList());
         UnkNode4594* node = mgr->field_0x4->field_0x0;
-        while (node != getGimmickList__Q22cf13CfGameManagerFv()->field_0x4) {
+        while (node != reinterpret_cast<EvtSeqObjList*>(cf::CfGameManager::getGimmickList())->field_0x4) {
             u8* p = node->field_0x8 ? reinterpret_cast<u8*>(node->field_0x8) -
                                           0x3E9C
                                     : 0;
@@ -1101,10 +1101,10 @@ void EvtSeqStartSequence(cf::CTaskREvtSequence* self) {
         if (flag == 0) {
             // Nothing armed: stop the tasks on the third manager's object
             // list, then reset the minimap system.
-            EvtSeqMgrView* mgr = spawnGimmickEntity__Q22cf13CfGameManagerFv();
+            EvtSeqObjList* mgr = reinterpret_cast<EvtSeqObjList*>(cf::CfGameManager::spawnGimmickEntity());
             UnkNode4594* node = mgr->field_0x4->field_0x0;
             while (node !=
-                   spawnGimmickEntity__Q22cf13CfGameManagerFv()->field_0x4) {
+                   reinterpret_cast<EvtSeqObjList*>(cf::CfGameManager::spawnGimmickEntity())->field_0x4) {
                 EvtSeqB10Node* n =
                     reinterpret_cast<EvtSeqB10Node*>(node->field_0x8);
                 if (n->field_0x98 != 0) {
@@ -1884,9 +1884,9 @@ void EvtSeqStopSequence(void* selfv) {
     // object list. Container base is node->field_0x8 - 0x3E9C (null maps to
     // 0 so dispatch still happens through the fixed page).
     {
-        EvtSeqMgrView* mgr = getGimmickListHead__Q22cf13CfGameManagerFv();
+        EvtSeqObjList* mgr = reinterpret_cast<EvtSeqObjList*>(cf::CfGameManager::getGimmickListHead());
         UnkNode4594* node = mgr->field_0x4->field_0x0;
-        while (node != getGimmickListHead__Q22cf13CfGameManagerFv()->field_0x4) {
+        while (node != reinterpret_cast<EvtSeqObjList*>(cf::CfGameManager::getGimmickListHead())->field_0x4) {
             u8* p = node->field_0x8
                         ? reinterpret_cast<u8*>(node->field_0x8) - 0x3E9C
                         : 0;
@@ -1903,9 +1903,9 @@ void EvtSeqStopSequence(void* selfv) {
     }
     // Walk 2: single-step reset over the second manager object list.
     {
-        EvtSeqMgrView* mgr = getGimmickList__Q22cf13CfGameManagerFv();
+        EvtSeqObjList* mgr = reinterpret_cast<EvtSeqObjList*>(cf::CfGameManager::getGimmickList());
         UnkNode4594* node = mgr->field_0x4->field_0x0;
-        while (node != getGimmickList__Q22cf13CfGameManagerFv()->field_0x4) {
+        while (node != reinterpret_cast<EvtSeqObjList*>(cf::CfGameManager::getGimmickList())->field_0x4) {
             u8* p = node->field_0x8
                         ? reinterpret_cast<u8*>(node->field_0x8) - 0x3E9C
                         : 0;
@@ -1917,9 +1917,9 @@ void EvtSeqStopSequence(void* selfv) {
     // the shared event state has bit 16 set.
     if ((gmPauseFlags & 0x01000000) != 0 ||
         (spEvtSeqState->field_0x5C & 0x00010000) == 0) {
-        EvtSeqMgrView* mgr = spawnGimmickEntity__Q22cf13CfGameManagerFv();
+        EvtSeqObjList* mgr = reinterpret_cast<EvtSeqObjList*>(cf::CfGameManager::spawnGimmickEntity());
         UnkNode4594* node = mgr->field_0x4->field_0x0;
-        while (node != spawnGimmickEntity__Q22cf13CfGameManagerFv()->field_0x4) {
+        while (node != reinterpret_cast<EvtSeqObjList*>(cf::CfGameManager::spawnGimmickEntity())->field_0x4) {
             EvtSeqB10Node* n = reinterpret_cast<EvtSeqB10Node*>(node->field_0x8);
             if (n->field_0x98 != 0) {
                 n->field_0x98->vf_0x80(0);
@@ -2965,9 +2965,9 @@ u32 EvtSeqResolvePackedResId(u32 resId) {
     u32 a0, a1, a2, a3;
     Tok_Unpack(resId, &a0, &a1, &a2, &a3);
     u32 b0, b1, b2, b3;
-    EvtSeqMgrView* mgr = getGimmickListHead__Q22cf13CfGameManagerFv();
+    EvtSeqObjList* mgr = reinterpret_cast<EvtSeqObjList*>(cf::CfGameManager::getGimmickListHead());
     UnkNode4594* node = mgr->field_0x4->field_0x0;
-    while (node != getGimmickListHead__Q22cf13CfGameManagerFv()->field_0x4) {
+    while (node != reinterpret_cast<EvtSeqObjList*>(cf::CfGameManager::getGimmickListHead())->field_0x4) {
         UnkContainer4594* container = (UnkContainer4594*)node->field_0x8;
         if (container != 0) {
             u8* cbytes = (u8*)container;

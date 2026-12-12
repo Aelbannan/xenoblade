@@ -475,7 +475,7 @@ void advanceReload(cf::CfResReloadImpl* self) {
         CfModel_SyncVisFlag((cf::CfObjectModel*)self->field_00, 0);
 reinterpret_cast<cf::CfObject*>(self->field_00)->CfObject_syncModelRate(1.0f);
     }
-    CfObjectMove_initAnimTarget((cf::CfObjectMove*)self->field_00);
+    ((cf::CfObjectMove*)self->field_00)->initAnimTarget();
     // Both stores and the parent read pin retail's order:
     // stb 1e / lwz parent / sth 1c
     self->field_1E = 0;

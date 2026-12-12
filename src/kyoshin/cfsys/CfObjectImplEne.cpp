@@ -212,7 +212,7 @@ void cf::CfObjectImplEne::onBattleChange() {
           (tgt->field_04 == battleObj->field_3F10 || tgt->field_00 == battleObj->field_3F10))) {
         CfObjectMove_setRegionAttached(&battleObj->mSub, 0);
         scanTimelineCount();
-        CBattleMan_BumpUnk94Key(cf::CBattleManager::getInstance(), battleObj->field_3F28);
+        cf::CBattleManager::getInstance()->bumpUnk94Key(battleObj->field_3F28);
         spreadChainArtsHits(cf::CBattleManager::getInstance(), battleObj, 0, 0);
         unregisterBattleActor(cf::CBattleManager::getInstance(), battleObj);
         CPartsChange_ResetBattleEntry(battleObj, doReset, ((battleObj->field_3374 >> 5) & 1) ^ 1);

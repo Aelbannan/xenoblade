@@ -286,8 +286,7 @@ void CFloorMapCursor::UpdateFloorCur() {
                   BdatGetPtrDirect((const void*)::cf::CfBdat::spFldMapListFileData, "name", sCurrentMapId), 0);
 }
 
-void FloorMap_CursorUp(void* cursor) {
-    CFloorMapCursor* cur = (CFloorMapCursor*)cursor;
+void FloorMap_CursorUp(CFloorMapCursor* cur) {
     u8 count = cur->mEntries[cur->field_09].mRowCount;
     // Page up by one row; wrap to the previous page once the row index
     // underflows, then to the last page/row of the floor.
@@ -337,8 +336,7 @@ void FloorMap_CursorUp(void* cursor) {
 
 // Move the map cursor down one row on the current page, wrapping through
 // pages and resetting to the first row once the last visible row is passed.
-void FloorMap_CursorDown(void* cursor) {
-    CFloorMapCursor* cur = (CFloorMapCursor*)cursor;
+void FloorMap_CursorDown(CFloorMapCursor* cur) {
     u8 count = cur->mEntries[cur->field_09].mRowCount;
     if (count >= 5) {
         cur->field_0A = cur->field_0A + 1;
@@ -390,8 +388,7 @@ void FloorMap_CursorDown(void* cursor) {
 }
 
 // Retail keeps this helper's symbol unmangled.
-void FloorMap_CursorPageDown(void* cursor) {
-    CFloorMapCursor* cur = (CFloorMapCursor*)cursor;
+void FloorMap_CursorPageDown(CFloorMapCursor* cur) {
     CFloorMapFloorEntry* entries = cur->mEntries;
     u8 count = cur->mEntries[cur->field_09].mRowCount;
     if (count >= 5) {
@@ -442,8 +439,7 @@ void FloorMap_CursorPageDown(void* cursor) {
 // Select the floor-map row whose map-row id matches val
 // that row (clamped to a page of 5), reposition the target pane, and notify
 // the UI when the cursor actually moved.
-void FloorMap_SetCursorState(void* cursor, u16 val) {
-    CFloorMapCursor* cur = (CFloorMapCursor*)cursor;
+void FloorMap_SetCursorState(CFloorMapCursor* cur, u16 val) {
     if (!val) {
         cur->field_0A = -1;
         cur->field_0B = 0;
@@ -461,7 +457,7 @@ void FloorMap_SetCursorState(void* cursor, u16 val) {
     i = 0;
     oldA = cur->field_0A;
     oldB = cur->field_0B;
-    FloorMapEntrySlot* slots = (FloorMapEntrySlot*)cursor;
+    FloorMapEntrySlot* slots = (FloorMapEntrySlot*)cur;
     base = slots[fi].bytes;
     count = base[0x318];
 
@@ -515,8 +511,7 @@ void FloorMap_SetCursorState(void* cursor, u16 val) {
 // per-floor row panes' visibility/color (found floors use one color set),
 // position the map panes under the current floor, and update the two status
 // panes' flags for the current map.
-void FloorMap_RefreshFloorRows(void* self) {
-    CFloorMapCursor* cur = (CFloorMapCursor*)self;
+void FloorMap_RefreshFloorRows(CFloorMapCursor* cur) {
     u32 count = Bdat_GetMaxRow_B1EC((void*)spFloorDataTable);
     cur->field_30D0 = count;
 
@@ -533,7 +528,7 @@ void FloorMap_RefreshFloorRows(void* self) {
     fi = (s8)(count - 1);
     i = 1;
     while (i <= count) {
-        e = (CFloorMapFloorNameEntry*)((u8*)self + (u32)((s8)fi * 0x30C));
+        e = (CFloorMapFloorNameEntry*)((u8*)cur + (u32)((s8)fi * 0x30C));
         fi--;
         e->field_10 = i;
         e->field_12 = BdatGetS16Direct((const void*)spFloorDataTable, "height", i);
@@ -573,7 +568,7 @@ void FloorMap_RefreshFloorRows(void* self) {
     for (u8 i = 0; i < count; i++) {
         s8 fl = cur->field_08;
         CFloorMapFloorNameEntry* e =
-            (CFloorMapFloorNameEntry*)((u8*)self + i * 0x30C);
+            (CFloorMapFloorNameEntry*)((u8*)cur + i * 0x30C);
         if (fl == 0) {
             if (e->field_10 == 1) {
                 cur->field_09 = i;
@@ -709,11 +704,8 @@ void FloorMap_RebuildMarkers(void* self) {
         cur->mData->GetRootPane()->FindPaneByName("nul_proportion", 1);
     pos.x *= scalePane->GetScale().x;
 
-    // Word-wise copy so MWCC keeps the retail integer-register copy instead
-    // of forwarding pos into the inlined SetTranslate (FloorMap_SetCursorState idiom).
-    ((u32*)&dest)[0] = ((u32*)&pos)[0];
-    ((u32*)&dest)[1] = ((u32*)&pos)[1];
-    ((u32*)&dest)[2] = ((u32*)&pos)[2];
+    // Copy pos into dest so MWCC keeps the retail register copy.
+    dest = pos;
     if (cur->mLandCur.mpLayout) {
         nw4r::lyt::Layout* target = cur->mLandCur.mpLayout;
         target->GetRootPane()->SetTranslate(*(nw4r::math::VEC3*)&dest);
@@ -1563,10 +1555,7 @@ void FloorMap_PlaceMarkersD(CFloorMapMarkerLayout* slots) {
 
         // Word-wise copy of the position into a scratch vector; retail reads
         // z back before overwriting it with zero mid-computation.
-        nw4r::math::_VEC3 result;
-        ((u32*)&result)[0] = ((u32*)&pos)[0];
-        ((u32*)&result)[1] = ((u32*)&pos)[1];
-        ((u32*)&result)[2] = ((u32*)&pos)[2];
+        nw4r::math::_VEC3 result = pos;
 
         f32 zTerm = (result.z / scale) * 1.5f;
         result.z = 0.0f;
@@ -2349,12 +2338,10 @@ void FloorMap_PlacePlayerMarkerScaled(CFloorMapFull* self) {
     void* player = cf::CfGameManager::getPlayer(0);
     if (player == NULL) return;
 
-    CFloorMapVec3* pos = (CFloorMapVec3*)((cf::CfObject*)player)->CfObject_getPosVector();
+    nw4r::math::_VEC3* pos = (nw4r::math::_VEC3*)((cf::CfObject*)player)->CfObject_getPosVector();
     // Word-wise snapshot so the loop compares a cached float (retail f30)
     // and the projection reads pre-projection x/z.
-    ((u32*)&ppos)[0] = ((u32*)pos)[0];
-    ((u32*)&ppos)[1] = ((u32*)pos)[1];
-    ((u32*)&ppos)[2] = ((u32*)pos)[2];
+    ppos = *pos;
     f32 py = ppos.y;
 
     u32 count = (u32)(u8)Bdat_GetMaxRow_B1EC((void*)spFloorDataTable);

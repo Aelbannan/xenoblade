@@ -889,7 +889,7 @@ impl->field_00->CfObject_syncModelRate(lbl_eu_80667A60);
     if (impl->field_00 != cf::CfGameManager::getPlayer(0)) {
         impl->field_00->field_6CC = 1;
     }
-    CfObjectMove_initAnimTarget(impl->field_00);
+    impl->field_00->initAnimTarget();
     if (b20 != 0) {
         impl->field_00->mFlags68 |= 0x100000;
     }

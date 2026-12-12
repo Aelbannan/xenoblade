@@ -87,8 +87,6 @@ __attribute__((used)) const char lbl_eu_804FC550[0x20] = "mapATR\0def_mount\0bat
 
 
 // Forward declarations of functions defined below in retail order.
-void CfObjectMove_tickSpeed(cf::CfObjectMove* moveObj);
-void CfObjectMove_refreshPosition(cf::CfObjectMove* moveObj);
 void CfObjectMove_relaySubB0Slot38(cf::CfObjectMove* moveObj);
 void CfObjectMove_relaySubB0Slot3C(cf::CfObjectMove* moveObj, u32 id, u32 flag);
 
@@ -168,7 +166,7 @@ void cf::CfObjectMove::CfObject_UnkVirtualFunc4() {
     this->CfObject_refreshSubB0();
     this->CfObject_updateMoveRate();
     if (cf::CfGameManager::isSceneLoading() == 0) {
-        CfObjectMove_refreshPosition(this);
+        this->refreshPosition();
         // Pointer-induction release walk (retail steps the slot pointer by 4
         // with a separate counter).
         void** slot;
@@ -450,7 +448,7 @@ extern "C" void CfObjectMove_setSubB0ScaledRate(cf::CfObjectMove* moveObj, float
 }
 } // namespace cf
 
-int CfObjectMove_testMoveProximity(cf::CfObjectMove* moveObj) {
+int cf::CfObjectMove::testMoveProximity() {
     // Distance/state check for the movement update (called by CfObjectMove_tickSpeed):
     // resolves the scene object, then depending on the mFlags68 bits either
     // attaches the position region to the scene's target vector (bit 2), or
@@ -465,16 +463,16 @@ int CfObjectMove_testMoveProximity(cf::CfObjectMove* moveObj) {
     res = (cf::CfResScene10C*)Scn_FindCamItem((void*)CfRes_getD80Flag(), -1);
     if (res != 0) {
         cf::CfResScene10C* scene = res;
-        u32 flags = moveObj->unk64;
+        u32 flags = this->unk64;
         if (((u32)__cntlzw((u32)__cntlzw(flags & 0x4) >> 5) >> 5) != 0) {
-            u32 w = moveObj->mField6B4;
-            moveObj->mField6B4 = w | 0x1000;
-            result = ColiCheckMoveRadius(moveObj->_60C_region, &scene->x, 0, 0, 1.0f);
-            moveObj->mField6B4 &= ~0x1000;
+            u32 w = this->mField6B4;
+            this->mField6B4 = w | 0x1000;
+            result = ColiCheckMoveRadius(this->_60C_region, &scene->x, 0, 0, 1.0f);
+            this->mField6B4 &= ~0x1000;
         } else {
             if (((u32)__cntlzw((u32)__cntlzw(flags & 0x100) >> 5) >> 5) != 0) {
                 const nw4r::math::VEC3* pos =
-                    (const nw4r::math::VEC3*)moveObj->CfObject_getPosVector();
+                    (const nw4r::math::VEC3*)this->CfObject_getPosVector();
                 nw4r::math::VEC3 scratch;
                 nw4r::math::VEC3 delta;
                 nw4r::math::VEC3* pDelta = &delta;
@@ -497,13 +495,13 @@ int CfObjectMove_testMoveProximity(cf::CfObjectMove* moveObj) {
                     // placeholder name was a misattribution: 0x800821F8 is
                     // retail CfGameManager::setObjectFlags64 (a void setter).
                     UnkClass_800821F8* mgr = cf::CfGameManager::getCameraDataBlock();
-                    if (mgr == 0 || (void*)moveObj != reinterpret_cast<cf::CfCam*>(mgr)->cfCam_loadUnk164()) {
+                    if (mgr == 0 || (void*)this != reinterpret_cast<cf::CfCam*>(mgr)->cfCam_loadUnk164()) {
                         dist += 1.4f;
                     }
-                } else if ((void*)moveObj != cf::CfGameManager::getPlayer(0)) {
+                } else if ((void*)this != cf::CfGameManager::getPlayer(0)) {
                     dist += 1.4f;
                 }
-                result = ColiCheckMoveRadius(moveObj->_60C_region, &scene->x, 1, 0, dist);
+                result = ColiCheckMoveRadius(this->_60C_region, &scene->x, 1, 0, dist);
             }
         }
     }
@@ -610,366 +608,366 @@ void cf::CfObjectMove::CfObject_updateMoveRate() {
                 this->mFlags68 &= ~0x400;
             }
         }
-        CfObjectMove_tickSpeed(this);
+        this->tickSpeed();
     }
 }
 } // namespace cf
 
-void CfObjectMove_tickSpeed(cf::CfObjectMove* moveObj) {
-    if (moveObj->mSubObj98 == 0) {
+void cf::CfObjectMove::tickSpeed() {
+    if (this->mSubObj98 == 0) {
         return;
     }
     if ((*(volatile u32*)&gmGameFlags & 0x02040000) == 0) {
-        u32 flags = moveObj->unk64;
+        u32 flags = this->unk64;
         if ((flags & 0x2) != 0 || (flags & 0x4) != 0 || (flags & 0x8) != 0 ||
             (flags & 0x80000000u) != 0 || (flags & 0x100) != 0) {
             int r = 0;
-            if (moveObj->_6F4 != 0 || CfObjectMove_testMoveProximity(moveObj) != 0) {
+            if (this->_6F4 != 0 || this->testMoveProximity() != 0) {
                 r = 1;
             }
-            CfObjectMove_updateSpeedA8(moveObj, r);
+            CfObjectMove_updateSpeedA8(this, r);
         }
     }
-    float v = 1.0f - moveObj->mMoveRates.z * (moveObj->mMoveRates.y *
-              ((1.0f - moveObj->field_A0) * moveObj->mMoveRates.x));
+    float v = 1.0f - this->mMoveRates.z * (this->mMoveRates.y *
+              ((1.0f - this->field_A0) * this->mMoveRates.x));
     if (v > 0.0f) {
-        if ((moveObj->mFlags68 & 0x100000) != 0) {
-            CfModel_SyncVisFlag(moveObj, 1);
+        if ((this->mFlags68 & 0x100000) != 0) {
+            CfModel_SyncVisFlag(this, 1);
         }
     }
-    moveObj->mField718 = v;
-    reinterpret_cast<CScnItemModel*>(moveObj->mSubObj98)->vfunc48(v);
-    cf::CfObject* sub = (cf::CfObject*)moveObj->mSubObj38;
+    this->mField718 = v;
+    reinterpret_cast<CScnItemModel*>(this->mSubObj98)->vfunc48(v);
+    cf::CfObject* sub = (cf::CfObject*)this->mSubObj38;
     if (sub != 0) {
         if (((cf::CfSubObj38Slots*)sub)->getCharEffect() != 0) {
-            int r = ((cf::CfSubObj38Slots*)moveObj->mSubObj38)->getCharEffect();
+            int r = ((cf::CfSubObj38Slots*)this->mSubObj38)->getCharEffect();
             CharEffSetSlotFloat((void*)r, 1.0f - v);
         }
     }
 }
 
 
-void CfObjectMove_resetMoveTarget(cf::CfObjectMove* moveObj) {
-    if (moveObj->mTarget6C0 == 0) {
+void cf::CfObjectMove::resetMoveTarget() {
+    if (this->mTarget6C0 == 0) {
         return;
     }
     // Snapshot the position query result and the movement target's state.
-    const ml::CVec3* pos = (const ml::CVec3*)moveObj->CfObject_getPosVector();
+    const ml::CVec3* pos = (const ml::CVec3*)this->CfObject_getPosVector();
     ml::CVec3 origPos;
     origPos.x = pos->x;
     origPos.y = pos->y;
     origPos.z = pos->z;
-    cf::CtrlNpc* tgt = (cf::CtrlNpc*)moveObj->mTarget6C0;
+    cf::CtrlNpc* tgt = (cf::CtrlNpc*)this->mTarget6C0;
     tgt->mField14 = 0.0f;
     ((cf::CtrlMoveTarget*)tgt)->resetMoveTarget();
     // Declared angle-first so MWCC colours rate into f30 (retail order).
     f32 angle = tgt->mFieldC;
     f32 rate = tgt->mField14;
-    if (cf::CfGameManager::getPlayer(0) == (void*)moveObj && moveObj->CfObject_isMoveActiveNow() == 0) {
+    if (cf::CfGameManager::getPlayer(0) == (void*)this && this->CfObject_isMoveActiveNow() == 0) {
         rate = 0.0f;
-        ColiSetAxisBlockInverse(moveObj->_60C_region, &moveObj->mPos.x);
+        ColiSetAxisBlockInverse(this->_60C_region, &this->mPos.x);
     }
     int force = 0;
-    void* enemy = getEffOwner((void*)moveObj);
+    void* enemy = getEffOwner((void*)this);
     if (enemy != 0) {
         if (((cf::CfObjectMoveAD86View*)enemy)->field_45CA & 1) {
             force = 1;
         }
     }
-    if (force == 0 && ((u32)__cntlzw((u32)__cntlzw(moveObj->unk64 & 0x8) >> 5) >> 5) != 0 && moveObj->field_6CE == 3) {
+    if (force == 0 && ((u32)__cntlzw((u32)__cntlzw(this->unk64 & 0x8) >> 5) >> 5) != 0 && this->field_6CE == 3) {
         force = 1;
     }
     if (ml::math::abs(rate) > ml::epsilon || force != 0) {
         // Circular sweep: scale the position X by the rate, sweep the angle
         // through Sin/Cos, then step the +0x60C region toward the swept point.
-        float sx = rate * *(const float*)moveObj->CfObject_getMoveRateScale();
+        float sx = rate * *(const float*)this->CfObject_getMoveRateScale();
         rate = 0.009259259f * sx;
         f32 ang = 40.743664f * angle;
         ml::CVec3 step;
         step.x = rate * nw4r::math::SinFIdx(ang);
         step.y = 0.0f;
         step.z = rate * nw4r::math::CosFIdx(ang);
-        const ml::CVec3* base = (const ml::CVec3*)moveObj->CfObject_getPosVector();
+        const ml::CVec3* base = (const ml::CVec3*)this->CfObject_getPosVector();
         ml::CVec3 tmp;
-        ColiResolveNodeMove(moveObj->_60C_region, &tmp, base, &step);
+        ColiResolveNodeMove(this->_60C_region, &tmp, base, &step);
         step.x += tmp.x;
         step.y += tmp.y;
         step.z += tmp.z;
-        if (((u32)__cntlzw((u32)__cntlzw(moveObj->unk64 & 0x08000000) >> 5) >> 5) == 0) {
+        if (((u32)__cntlzw((u32)__cntlzw(this->unk64 & 0x08000000) >> 5) >> 5) == 0) {
             step.y -= 0.1f;
         }
         u32 id = 0x44A09;
-        if (((u32)__cntlzw((u32)__cntlzw(moveObj->unk64 & 0x2) >> 5) >> 5) != 0) {
+        if (((u32)__cntlzw((u32)__cntlzw(this->unk64 & 0x2) >> 5) >> 5) != 0) {
             id = 0x44A05;
-        } else if (((u32)__cntlzw((u32)__cntlzw(moveObj->unk64 & 0x4) >> 5) >> 5) != 0) {
+        } else if (((u32)__cntlzw((u32)__cntlzw(this->unk64 & 0x4) >> 5) >> 5) != 0) {
             id = 0x44A11;
         }
-        float f3 = ((u32)__cntlzw((u32)__cntlzw(moveObj->unk64 & 0x08000000) >> 5) >> 5) != 0 ? 0.0f : -0.1f;
-        ScnRes_ResolveGroundHeight(&moveObj->mPos, &step, id, 0, 0, 0,
+        float f3 = ((u32)__cntlzw((u32)__cntlzw(this->unk64 & 0x08000000) >> 5) >> 5) != 0 ? 0.0f : -0.1f;
+        ScnRes_ResolveGroundHeight(&this->mPos, &step, id, 0, 0, 0,
                       0.7f, 1.4f, f3, lbl_eu_8066AF20, 0.3f);
     }
     // Store the position difference against the snapshot into the +0x54 area.
     ml::CVec3 diff;
-    diff.x = moveObj->mPos.x - origPos.x;
-    diff.y = moveObj->mPos.y - origPos.y;
-    diff.z = moveObj->mPos.z - origPos.z;
-    moveObj->mSubObj54.mPos.x = diff.x;
-    moveObj->mSubObj54.mPos.y = diff.y;
-    moveObj->mSubObj54.mPos.z = diff.z;
+    diff.x = this->mPos.x - origPos.x;
+    diff.y = this->mPos.y - origPos.y;
+    diff.z = this->mPos.z - origPos.z;
+    this->mSubObj54.mPos.x = diff.x;
+    this->mSubObj54.mPos.y = diff.y;
+    this->mSubObj54.mPos.z = diff.z;
 }
 
-void CfObjectMove_refreshPosition(cf::CfObjectMove* moveObj) {
+void cf::CfObjectMove::refreshPosition() {
     // Position/state refresh. With a model sub-object, a +0x9C word and the
     // busy bit (bit 2) present, snapshot the C4 target's position; then either
     // reset the movement state (bit 3 path: CfObjectMove_resetMoveTarget + region attach) or
     // re-sync the position region against the model sub-object's movement
     // query. Without the model sub-object the +0x6C0 movement target drives
     // the position difference instead.
-    if (moveObj->mSubObj98 != 0 && moveObj->field_0x9C != 0 && (moveObj->mFlags68 & 0x4) != 0) {
+    if (this->mSubObj98 != 0 && this->field_0x9C != 0 && (this->mFlags68 & 0x4) != 0) {
         // Snapshot the C4 position once (kept on the stack; retail reloads
         // self->mTargetC4 at every later use instead of caching the pointer).
-        ::CActParamAnim* c4 = (::CActParamAnim*)moveObj->mTarget[0];
+        ::CActParamAnim* c4 = (::CActParamAnim*)this->mTarget[0];
         ml::CVec3 targetPos;
         targetPos.x = c4->field3A8;
         targetPos.y = c4->field3AC;
         targetPos.z = c4->field3B0;
         // The bit-3 test is normalized through the double-cntlzw idiom (the
         // retail booleanizes it; the top-level tests stay direct).
-        if (((u32)__cntlzw((u32)__cntlzw(moveObj->unk64 & 0x8) >> 5) >> 5) != 0) {
-            if ((moveObj->mSubObj98->field_7A4 & 0x10000) != 0 && (*(volatile u32*)&gmGameFlags & 0x01040000) == 0) {
-                if (moveObj->checkStateFlags8(0x1000) == 0) {
-                    CfObjectMove_resetMoveTarget(moveObj);
-                    ((bool (*)(void*, void*))setAnimLastPos)(moveObj->mTarget[0], &moveObj->mPos);
+        if (((u32)__cntlzw((u32)__cntlzw(this->unk64 & 0x8) >> 5) >> 5) != 0) {
+            if ((this->mSubObj98->field_7A4 & 0x10000) != 0 && (*(volatile u32*)&gmGameFlags & 0x01040000) == 0) {
+                if (this->checkStateFlags8(0x1000) == 0) {
+                    this->resetMoveTarget();
+                    ((bool (*)(void*, void*))setAnimLastPos)(this->mTarget[0], &this->mPos);
                     goto done_flags;
                 }
             }
         }
-if (moveObj->CfObject_checkSubReady() != 0) {
-            tickAnimFrame(moveObj->mTarget[0]);
+if (this->CfObject_checkSubReady() != 0) {
+            tickAnimFrame(this->mTarget[0]);
             // Copy the C4 position into the move position (integer copy) and
             // store the difference against the snapshot into the +0x54 area
             // (PS sub via the nw4r inline helper, then the float->int bridge).
-            c4 = (::CActParamAnim*)moveObj->mTarget[0];
-            moveObj->mPos =
+            c4 = (::CActParamAnim*)this->mTarget[0];
+            this->mPos =
                 *reinterpret_cast<const ml::CVec3*>(&c4->field3A8);
             // Struct-returning operator- keeps MWCC's return-slot + copy
             // sequence (retail routes the delta through a second stack copy).
-            ml::CVec3 delta = moveObj->mPos - targetPos;
-            moveObj->mSubObj54.mPos.x = delta.x;
-            moveObj->mSubObj54.mPos.y = delta.y;
-            moveObj->mSubObj54.mPos.z = delta.z;
-            moveObj->mRot.y = ((::CActParamAnim*)moveObj->mTarget[0])->field444;
+            ml::CVec3 delta = this->mPos - targetPos;
+            this->mSubObj54.mPos.x = delta.x;
+            this->mSubObj54.mPos.y = delta.y;
+            this->mSubObj54.mPos.z = delta.z;
+            this->mRot.y = ((::CActParamAnim*)this->mTarget[0])->field444;
         } else {
-            CfObjectMove_resetMoveTarget(moveObj);
-            ((bool (*)(void*, void*))setAnimLastPos)(moveObj->mTarget[0], &moveObj->mPos);
+            this->resetMoveTarget();
+            ((bool (*)(void*, void*))setAnimLastPos)(this->mTarget[0], &this->mPos);
         }
 done_flags:
         // Toggle the C4 target's busy bit 6 from the mFlags68 bit 0 / bit 24
         // states (retail keeps both ops and clears bit 0 on the first path).
-        u32 f = moveObj->mFlags68;
+        u32 f = this->mFlags68;
         if ((f & 0x1) != 0) {
-            ((::CActParamAnim*)moveObj->mTarget[0])->field0C |= 0x40;
-            moveObj->mFlags68 = f & ~0x1;
+            ((::CActParamAnim*)this->mTarget[0])->field0C |= 0x40;
+            this->mFlags68 = f & ~0x1;
         } else if ((f & 0x01000000) != 0) {
-            ((::CActParamAnim*)moveObj->mTarget[0])->field0C |= 0x40;
+            ((::CActParamAnim*)this->mTarget[0])->field0C |= 0x40;
         } else {
-            ((::CActParamAnim*)moveObj->mTarget[0])->field0C &= ~0x20;
+            ((::CActParamAnim*)this->mTarget[0])->field0C &= ~0x20;
         }
     } else {
         // No model sub-object: the +0x6C0 target drives the position delta.
-        if (moveObj->mTarget6C0 != 0) {
+        if (this->mTarget6C0 != 0) {
             ml::CVec3 saved;
-            saved.x = moveObj->mPos.x;
-            saved.y = moveObj->mPos.y;
-            saved.z = moveObj->mPos.z;
-            CfObjectMove_resetMoveTarget(moveObj);
-            ml::CVec3 delta = moveObj->mPos - saved;
-            moveObj->mSubObj54.mPos.x = delta.x;
-            moveObj->mSubObj54.mPos.y = delta.y;
-            moveObj->mSubObj54.mPos.z = delta.z;
-            moveObj->mRot.y = ((cf::CtrlNpc*)moveObj->mTarget6C0)->mFieldC;
+            saved.x = this->mPos.x;
+            saved.y = this->mPos.y;
+            saved.z = this->mPos.z;
+            this->resetMoveTarget();
+            ml::CVec3 delta = this->mPos - saved;
+            this->mSubObj54.mPos.x = delta.x;
+            this->mSubObj54.mPos.y = delta.y;
+            this->mSubObj54.mPos.z = delta.z;
+            this->mRot.y = ((cf::CtrlNpc*)this->mTarget6C0)->mFieldC;
         } else {
             // Zero the +0x54 area and reattach the position region.
-            moveObj->mSubObj54.mPos.x = 0.0f;
-            moveObj->mSubObj54.mPos.y = 0.0f;
-            moveObj->mSubObj54.mPos.z = 0.0f;
-            ColiSetAxisBlockInverse(moveObj->_60C_region, &moveObj->mPos.x);
+            this->mSubObj54.mPos.x = 0.0f;
+            this->mSubObj54.mPos.y = 0.0f;
+            this->mSubObj54.mPos.z = 0.0f;
+            ColiSetAxisBlockInverse(this->_60C_region, &this->mPos.x);
         }
     }
 }
 
 
-void CfObjectMove_initAnimTarget(cf::CfObjectMove* moveObj) {
-    if (moveObj->mSubObj98 == 0) {
+void cf::CfObjectMove::initAnimTarget() {
+    if (this->mSubObj98 == 0) {
         return;
     }
-    int wasC4Null = moveObj->mTarget[0] == 0;
-    ColiNodeSetWord8Rebuild(moveObj->_60C_region);
-    if (moveObj->field_0x9C != 0 && moveObj->mTarget[0] == 0) {
+    int wasC4Null = this->mTarget[0] == 0;
+    ColiNodeSetWord8Rebuild(this->_60C_region);
+    if (this->field_0x9C != 0 && this->mTarget[0] == 0) {
         // Construct the +0xD0 CActParamAnimGame sub-object as the C4 target.
-        moveObj->mTarget[0] = moveObj->_D0;
+        this->mTarget[0] = this->_D0;
         // Fresh C4 target is the +0xD0 CActParamAnimGame (see above).
-        ((::CActParamAnim*)moveObj->mTarget[0])->initAnimState();
-        ((cf::CActParamAnimGame*)moveObj->mTarget[0])->field4E8 = (cf::CActParamAnimGameLink*)moveObj;
-        u32 flags = moveObj->unk64;
+        ((::CActParamAnim*)this->mTarget[0])->initAnimState();
+        ((cf::CActParamAnimGame*)this->mTarget[0])->field4E8 = (cf::CActParamAnimGameLink*)this;
+        u32 flags = this->unk64;
         if ((flags & 0x2) != 0) {
-            void* c4 = moveObj->mTarget[0];
-            if (cf::CfGameManager::getPlayer(0) == (void*)moveObj) {
+            void* c4 = this->mTarget[0];
+            if (cf::CfGameManager::getPlayer(0) == (void*)this) {
                 startAnimModeA(c4);
-                ((cf::CActParamAnimGame*)moveObj->mTarget[0])->field530 |= 0x400;
+                ((cf::CActParamAnimGame*)this->mTarget[0])->field530 |= 0x400;
             } else {
                 startAnimModeA2(c4);
             }
-            ((cf::CActParamAnimGame*)moveObj->mTarget[0])->field4EC |= 0x4000;
-            cf::CActParamAnimGame* c4b = (cf::CActParamAnimGame*)moveObj->mTarget[0];
+            ((cf::CActParamAnimGame*)this->mTarget[0])->field4EC |= 0x4000;
+            cf::CActParamAnimGame* c4b = (cf::CActParamAnimGame*)this->mTarget[0];
             c4b->field4EC = (c4b->field4EC & 0xFFF5FFFF) | 0x00040000;
         } else if ((flags & 0x4) != 0) {
-            startAnimModeC(moveObj->mTarget[0]);
+            startAnimModeC(this->mTarget[0]);
         } else if ((flags & 0x8) != 0 || (flags & 0x1) != 0) {
-            startAnimModeB(moveObj->mTarget[0]);
+            startAnimModeB(this->mTarget[0]);
         } else if ((flags & 0x100) != 0) {
-            startAnimModeA(moveObj->mTarget[0]);
+            startAnimModeA(this->mTarget[0]);
         }
     }
-    if (moveObj->mTarget[0] != 0) {
-        u32 w6C = moveObj->field_0x6C;
-        moveObj->mFlags68 |= 0x4;
-        if ((w6C & 0x10000) != 0 && (moveObj->unk64 & 0x2) != 0) {
+    if (this->mTarget[0] != 0) {
+        u32 w6C = this->field_0x6C;
+        this->mFlags68 |= 0x4;
+        if ((w6C & 0x10000) != 0 && (this->unk64 & 0x2) != 0) {
             // Both model pointers are loaded before the virtual dispatch and
             // stay live across it (retail colours them into r28/r29).
-            void* field6D4 = moveObj->mField6D4;
-            void* sub98 = moveObj->mSubObj98;
-            void* anim = ((cf::CfObjectModel*)moveObj)->CfObjectModel_getAnimState();
-            attachAnimObj(moveObj->mTarget[0], sub98, field6D4, (u32)anim);
-            pushAnimNode(moveObj->mTarget[0], (void*)moveObj->field_0x9C, (void*)moveObj->field_0x94);
+            void* field6D4 = this->mField6D4;
+            void* sub98 = this->mSubObj98;
+            void* anim = ((cf::CfObjectModel*)this)->CfObjectModel_getAnimState();
+            attachAnimObj(this->mTarget[0], sub98, field6D4, (u32)anim);
+            pushAnimNode(this->mTarget[0], (void*)this->field_0x9C, (void*)this->field_0x94);
         } else {
-            attachAnimObj(moveObj->mTarget[0], moveObj->mSubObj98, (void*)moveObj->field_0x9C, (u32)moveObj->field_0x94);
+            attachAnimObj(this->mTarget[0], this->mSubObj98, (void*)this->field_0x9C, (u32)this->field_0x94);
         }
     }
-    u32 f68 = moveObj->mFlags68;
+    u32 f68 = this->mFlags68;
     if ((f68 & 0x10) != 0) {
-        moveObj->mFlags68 &= ~0x110;
-        static_cast<cf::CfObject*>(moveObj)->CfObject_syncMoveTarget(&moveObj->mPos);
+        this->mFlags68 &= ~0x110;
+        static_cast<cf::CfObject*>(this)->CfObject_syncMoveTarget(&this->mPos);
     } else if ((f68 & 0x00800000) != 0) {
-        u32 flags2 = moveObj->unk64;
-        moveObj->mFlags68 &= ~0x00800000u;
+        u32 flags2 = this->unk64;
+        this->mFlags68 &= ~0x00800000u;
         f32 rate2 = (flags2 & 0x2) != 0 ? 10.0f : 10000.0f;
-        moveObj->CfObject_applyMoveOffset(&moveObj->mPos, rate2);
+        this->CfObject_applyMoveOffset(&this->mPos, rate2);
     } else {
-        static_cast<cf::CfObject*>(moveObj)->CfObject_syncMoveTarget(&moveObj->mPos);
+        static_cast<cf::CfObject*>(this)->CfObject_syncMoveTarget(&this->mPos);
     }
-    moveObj->CfObject_setMoveYaw(moveObj->mRot.y);
-    moveObj->CfObject_setRotVec(&moveObj->mRot);
-    if (moveObj->mTarget[0] != 0) {
+    this->CfObject_setMoveYaw(this->mRot.y);
+    this->CfObject_setRotVec(&this->mRot);
+    if (this->mTarget[0] != 0) {
         if (wasC4Null) {
-            if (moveObj->mTarget6C0 != 0) {
-                setAnimOwner(moveObj->mTarget[0], moveObj->mTarget6C0);
+            if (this->mTarget6C0 != 0) {
+                setAnimOwner(this->mTarget[0], this->mTarget6C0);
             }
-            float x = *(float*)moveObj->CfObject_getMoveRateScale();
-            ::CActParamAnim* c4 = (::CActParamAnim*)moveObj->mTarget[0];
+            float x = *(float*)this->CfObject_getMoveRateScale();
+            ::CActParamAnim* c4 = (::CActParamAnim*)this->mTarget[0];
             c4->field430 = x;
             c4->field43C = c4->field438 * x;
-            float y = *(float*)moveObj->CfObject_getMoveRateScale();
-            ((::CActParamAnim*)moveObj->mTarget[0])->field434 = 0.5f * y;
-            void* c4b = moveObj->mTarget[0];
-            ((cf::CActParamAnimGame*)c4b)->field04 = (u32)moveObj->mSubObj38;
-            ((cf::CActParamAnimGame*)c4b)->mData.mField24 = (u32)moveObj->mSubObj38;
-            if ((moveObj->unk64 & 0x100) != 0) {
-                ((cf::CActParamAnimGame*)moveObj->mTarget[0])->field504 = 0.1f;
-                ((cf::CActParamAnimGame*)moveObj->mTarget[0])->field50C = 0.4f;
+            float y = *(float*)this->CfObject_getMoveRateScale();
+            ((::CActParamAnim*)this->mTarget[0])->field434 = 0.5f * y;
+            void* c4b = this->mTarget[0];
+            ((cf::CActParamAnimGame*)c4b)->field04 = (u32)this->mSubObj38;
+            ((cf::CActParamAnimGame*)c4b)->mData.mField24 = (u32)this->mSubObj38;
+            if ((this->unk64 & 0x100) != 0) {
+                ((cf::CActParamAnimGame*)this->mTarget[0])->field504 = 0.1f;
+                ((cf::CActParamAnimGame*)this->mTarget[0])->field50C = 0.4f;
             }
         }
         // Push the mode bytes to the CActParamAnim helper, then reset them
         // unless the busy bit is set.
-        int top3 = moveObj->mMode6C9.top3;
-        startAnimSlot(reinterpret_cast<CActParamAnim*>(moveObj->mTarget[0]), moveObj->mField6C4,
-                      top3 != 0, (s8)moveObj->mField6C8, 0);
-        if ((moveObj->unk64 & 0x8) == 0) {
-            moveObj->mField6C4 = 1;
-            moveObj->mField6C8 = -1;
-            moveObj->mMode6C9.top3 = 0;
+        int top3 = this->mMode6C9.top3;
+        startAnimSlot(reinterpret_cast<CActParamAnim*>(this->mTarget[0]), this->mField6C4,
+                      top3 != 0, (s8)this->mField6C8, 0);
+        if ((this->unk64 & 0x8) == 0) {
+            this->mField6C4 = 1;
+            this->mField6C8 = -1;
+            this->mMode6C9.top3 = 0;
         }
     }
-    if ((moveObj->mFlags68 & 0x1000000) != 0) {
-        moveObj->CfObject_setMoveBusyState(1);
+    if ((this->mFlags68 & 0x1000000) != 0) {
+        this->CfObject_setMoveBusyState(1);
     }
-    if ((moveObj->mFlags68 & 0x2000000) != 0) {
-        ((cf::CfObject*)moveObj)->CfObject_setMoveReadyFlag(1);
+    if ((this->mFlags68 & 0x2000000) != 0) {
+        ((cf::CfObject*)this)->CfObject_setMoveReadyFlag(1);
     }
-    simSetLeafDist7B0((CScnItemModel*)moveObj->mSubObj98, 1.0f);
+    simSetLeafDist7B0((CScnItemModel*)this->mSubObj98, 1.0f);
     // Real spelling for slot 0x168 (inline alias in CfObject.hpp;
     // identical virtual dispatch to CfObject_syncModelRate).
-    moveObj->CfObject_syncModelRate(moveObj->field_A0);
-    ((cf::CfObjectModel*)moveObj)->CfObjectModel_setModelRate(1.0f);
-    u32 f = moveObj->mFlags68;
+    this->CfObject_syncModelRate(this->field_A0);
+    ((cf::CfObjectModel*)this)->CfObjectModel_setModelRate(1.0f);
+    u32 f = this->mFlags68;
     if ((f & 0x800) != 0) {
         int bit14 = (f >> 14) & 1;
         if (bit14 != 0) {
-            moveObj->mFlags68 |= 0x20000;
+            this->mFlags68 |= 0x20000;
         } else {
-            moveObj->mFlags68 &= ~0x20000;
+            this->mFlags68 &= ~0x20000;
         }
-        if (moveObj->mSubObj98 != 0) {
+        if (this->mSubObj98 != 0) {
             if (bit14 != 0) {
-                ((CScnItemModel*)moveObj->mSubObj98)->vfunc50(1);
-                cf::CfObjectModelSub98* sub = moveObj->mSubObj98;
+                ((CScnItemModel*)this->mSubObj98)->vfunc50(1);
+                cf::CfObjectModelSub98* sub = this->mSubObj98;
                 if (sub != 0) {
                     void* p = sub->field_7EC;
                     if (p != 0) {
-                        ((CActParam7ECTarget*)p)->field2A = (u8)moveObj->field_6CC;
+                        ((CActParam7ECTarget*)p)->field2A = (u8)this->field_6CC;
                     }
                 }
             } else {
-                ((CScnItemModel*)moveObj->mSubObj98)->vfunc50(0);
+                ((CScnItemModel*)this->mSubObj98)->vfunc50(0);
             }
         }
     }
-    if ((moveObj->mFlags68 & 0x20000) == 0) {
-        if (moveObj->mSubObj98 != 0) {
-            if (((CScnItemModel*)moveObj->mSubObj98)->vfunc54() != 0) {
-                moveObj->mFlags68 |= 0x20000;
-                if (moveObj->mSubObj98 != 0) {
-                    ((CScnItemModel*)moveObj->mSubObj98)->vfunc50(1);
-                    cf::CfObjectModelSub98* sub = moveObj->mSubObj98;
+    if ((this->mFlags68 & 0x20000) == 0) {
+        if (this->mSubObj98 != 0) {
+            if (((CScnItemModel*)this->mSubObj98)->vfunc54() != 0) {
+                this->mFlags68 |= 0x20000;
+                if (this->mSubObj98 != 0) {
+                    ((CScnItemModel*)this->mSubObj98)->vfunc50(1);
+                    cf::CfObjectModelSub98* sub = this->mSubObj98;
                     if (sub != 0) {
                         void* p = sub->field_7EC;
                         if (p != 0) {
-                            ((CActParam7ECTarget*)p)->field2A = (u8)moveObj->field_6CC;
+                            ((CActParam7ECTarget*)p)->field2A = (u8)this->field_6CC;
                         }
                     }
                 }
             }
         }
     }
-    if ((moveObj->unk64 & 0x4) != 0) {
-        cf::CfObjectModelSub98* sub = moveObj->mSubObj98;
+    if ((this->unk64 & 0x4) != 0) {
+        cf::CfObjectModelSub98* sub = this->mSubObj98;
         void* p = sub->field_7EC;
         if (p != 0) {
             ((CActParam7ECTarget*)p)->func08(1, lbl_eu_8066AF20);
         }
     }
-    u32 moveMode = moveObj->mMode6C9.mid4;
+    u32 moveMode = this->mMode6C9.mid4;
     if (moveMode != 5) {
-        reinterpret_cast<CScnItemModel*>(moveObj->mSubObj98)->vfunc64(moveMode);
+        reinterpret_cast<CScnItemModel*>(this->mSubObj98)->vfunc64(moveMode);
     }
-    moveObj->setPointEnabled((moveObj->mFlags68 >> 11) & 1);
-    if (CfObj_KindBit1(moveObj) != 0 || CfObj_KindBit3(moveObj) != 0) {
-        ((CScnItemModel*)moveObj->mSubObj98)->vfunc9C(0, 0);
-    } else if (CfObj_KindBit2(moveObj) != 0) {
-        ((CScnItemModel*)moveObj->mSubObj98)->vfunc9C(1, 0);
-    } else if (CfObj_KindBit7(moveObj) != 0) {
-        ((CScnItemModel*)moveObj->mSubObj98)->vfunc9C(2, 0);
+    this->setPointEnabled((this->mFlags68 >> 11) & 1);
+    if (CfObj_KindBit1(this) != 0 || CfObj_KindBit3(this) != 0) {
+        ((CScnItemModel*)this->mSubObj98)->vfunc9C(0, 0);
+    } else if (CfObj_KindBit2(this) != 0) {
+        ((CScnItemModel*)this->mSubObj98)->vfunc9C(1, 0);
+    } else if (CfObj_KindBit7(this) != 0) {
+        ((CScnItemModel*)this->mSubObj98)->vfunc9C(2, 0);
         const u8* s = (const u8*)getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, lbl_eu_804FC550, gCurFldMapRow);
         u8 b = *s;
         if ((b & 0x2) != 0) {
-            moveObj->mSubObj98->field_7A0 &= ~0x10000000;
+            this->mSubObj98->field_7A0 &= ~0x10000000;
         }
         if ((b & 0x8) != 0) {
-            ScnEnvLgt_EnableFlag100((CScnEnvLgtData*)&moveObj->mSubObj98->field_31C, 1);
+            ScnEnvLgt_EnableFlag100((CScnEnvLgtData*)&this->mSubObj98->field_31C, 1);
         }
     }
-    if (moveObj->mSubObj38 != 0) {
-        ((cf::CfObject*)moveObj->mSubObj38)->CfObject_isMoveActiveNow();
+    if (this->mSubObj38 != 0) {
+        ((cf::CfObject*)this->mSubObj38)->CfObject_isMoveActiveNow();
     }
 }
 

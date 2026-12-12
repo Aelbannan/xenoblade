@@ -340,10 +340,13 @@ namespace cf {
         u8   unk_3DA4[0x18];      // 0x3DA4..0x3DBB (unrecovered bytes)
         int  artsCostCaps[5];    // 0x3DBC..0x3DCF // name-guess: per-row cost caps
         u32  field_3DD0;         // 0x3DD0 (selected arts row)
+
+        void adjustPartyArtsLevel(int* v1, int* v2, int* v3, int arg5, int arg6, int arg7);
     };  // total 0x3DD4
 
     // -- Full work-buffer layout (0x3A38C bytes, allocated by __ct__8009D604) --
     struct CtrlObjectParamWork {
+        void resetWorkBuffer();
         CtrlObjectParamCopyBlock copy;       // 0x0000..0x0023 (func_8009EB2C source block)
         CtrlObjectParamCopyBlock copyDst;    // 0x0024..0x0047 (func_8009EB2C destination block)
         u32  field_48;                       // 0x0048..0x004B

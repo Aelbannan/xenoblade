@@ -70,7 +70,7 @@ extern "C" void __ct__11CTitleAHelpFPcUc(CTitleAHelp* self, char* name, u8 arg);
 // CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
 // CScn::addRenderCB is declared in monolib/scn/CScn.hpp.
 // No premangled decl needed: the call site uses the real member.
-extern "C" void CPassiveSkill_loadSkillData(UI::CPassiveSkill* self);
+// CPassiveSkill_loadSkillData is now UI::CPassiveSkill::loadSkillData.
 
 
 // Game-progress flag getter (shared split1 helper, retail-unmangled name).
@@ -79,7 +79,7 @@ extern "C" void CPassiveSkill_loadSkillData(UI::CPassiveSkill* self);
 // unmangled; each takes the +0xB8 sub-object).
 
 // +0x180 state-byte setter / pending-transition poller on the +0xB8 object.
-extern "C" void UI_CPassiveSkill_setByte180(UI::CPassiveSkill* self, u8 value);
+// UI_CPassiveSkill_setByte180 is now UI::CPassiveSkill::setByte180.
 
 // Timer tick uses 1.0f / 10.0f literals around field_2B0.
 
@@ -94,8 +94,8 @@ extern "C" void UI_CPassiveSkill_setByte180(UI::CPassiveSkill* self, u8 value);
 // BgTex_Draw_3D7C: CBgTex member (kyoshin/CBgTex.hpp)
 
 // UI::CPassiveSkill helpers (first arg is the +0xB8 sub-object).
-extern "C" void CPassiveSkill_teardown(UI::CPassiveSkill* self);
-extern "C" void CPassiveSkill_draw(UI::CPassiveSkill* self, nw4r::lyt::DrawInfo* drawInfo);
+// CPassiveSkill_teardown / CPassiveSkill_draw are now UI::CPassiveSkill members.
+// (line-neutral)
 // UI::CPassiveSkill::~CPassiveSkill is declared in kyoshin/CPassiveSkill.hpp.
 
 // Destructors declared in kyoshin/CTitleAHelp.hpp and kyoshin/CBgTex.hpp;

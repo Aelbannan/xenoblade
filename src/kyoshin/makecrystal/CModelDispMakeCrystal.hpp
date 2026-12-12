@@ -249,9 +249,9 @@ extern "C" void CItemData_callVf0C(void* item, u8 flag);
 
 // C-linkage imports for the constructor (retail bare-name symbols - the
 // member ctors in the sub-object headers would mangle differently).
-extern "C" void __ct__17UnkClass_8045F564Fv(void* self);
+// (removed unused premangled __ct__17UnkClass_8045F564Fv / __as__17UnkClass_8045F564)
 extern "C" void __construct_array(void*, void*, void*, u32, u32);
-extern "C" void __as__17UnkClass_8045F564FRC17UnkClass_8045F564(void* dest, void* src);
+// (line-neutral)
 extern "C" size_t strlen(const char* s);
 extern "C" char* strcpy(char* dst, const char* src);
 // Defined in CMenuItem.cpp with C++ linkage.

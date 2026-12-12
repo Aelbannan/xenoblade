@@ -10,6 +10,7 @@
 #include "kyoshin/cf/CfMapItemManager.hpp"  // dispatchItemLoad / testActorStatus
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
+#include "kyoshin/action/CActParamData.hpp"
 
 
 // Object behind
@@ -406,7 +407,7 @@ float CfObjectActor::CfObjectActor_getAdjustedFacing() {
     u8* p = static_cast<u8*>(mTarget[0]);
     if (p != 0) {
         float base = mRot.y;
-        return base + (float)(s16)getParamSelS16((CActParamData*)(p + 16), 0);
+        return base + (float)(s16)((CActParamData*)(p + 16))->getParamSelS16(0);
     }
     return mRot.y;
 }

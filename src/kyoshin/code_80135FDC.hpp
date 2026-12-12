@@ -67,12 +67,12 @@ struct XBMapTable3 { u32 w[34]; };   // 136 B -> 17x8 loop, no tail
 extern "C" {
 // Block A - imports
 
-extern void deallocate__Q23mtl10MemManagerFPv(void*);
-extern void Set__Q34nw4r3lyt12AnimResourceFPCv(void*, const void*);
+// (dead premangled decl removed)
+// (dead premangled decl removed)
 extern void PSVECNormalize(const Vec*, Vec*);
-extern void* getCurrentView__5CViewFv();
+// (dead premangled decl removed)
 extern void* Scn_HasCamItem(void*, void*);
-extern void SetFont__Q34nw4r3lyt7TextBoxFPCQ34nw4r2ut4Font(nw4r::lyt::TextBox*, const nw4r::ut::Font*);
+// (dead premangled decl removed)
 
 extern const u32 sThresholdLookup[28];
 extern char gTplNameBuffer[];
@@ -133,13 +133,13 @@ extern "C" int CtrlObjectParam_GetItemBitFlag(u32 idx);
 extern "C" void CItemBlock_setFlag120EC(u8, u32);
 extern "C" void ScnData_FwdB7D9C(void*, s8);
 extern "C" void ScnData_FwdB7DD4(void*, u8);
-extern "C" void Warning__Q24nw4r2dbFPCciPCce(const char*, int, const char*, ...);
+// (dead premangled decl removed)
 
 // standalone BDAT helpers
 // getBdatStringColumnValue: canonical decl in plugin/ocBdat.hpp (included above).
 
 // misc single decls
-extern "C" void* getInstance__14Class_80296898Fv();
+// (dead premangled decl removed)
 }
 
 struct Table_80500188;

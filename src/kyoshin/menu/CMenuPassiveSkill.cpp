@@ -54,7 +54,7 @@ void CMenuPassiveSkill::Init() {
     // --- Re-initialise the embedded UI::CPassiveSkill via a temporary ---
     mPassiveSkill = UI::CPassiveSkill();
 
-    CPassiveSkill_loadSkillData(&mPassiveSkill);
+    mPassiveSkill.loadSkillData();
 
     // Register this screen as a render callback on the owning scene.
     mScnRef->addRenderCB(this, 0xd, 0);
@@ -73,7 +73,7 @@ void CMenuPassiveSkill::Term() {
 
     mBgTex.BgTex_Release_3D9C();
     mTitleAHelp.teardown();
-    CPassiveSkill_teardown(&mPassiveSkill);
+    mPassiveSkill.teardown();
 
     sInstance = nullptr;
     cf::CfGameManager::setPresentationFlag(0);
@@ -104,7 +104,7 @@ void CMenuPassiveSkill::Move() {
     }
     mBgTex.BgTex_Tick_3D54();
     mTitleAHelp.updateHelp();
-    CPassiveSkill_update(&mPassiveSkill);
+    mPassiveSkill.update();
 }
 
 // noinline: retail keeps the virtual dispatch as a real call (the thunks
@@ -124,7 +124,7 @@ __declspec(noinline) void CMenuPassiveSkill::cbRenderBefore(CScn*) {
         nw4r::lyt::DrawInfo drawInfo;
         SetWideLocAdjust(&drawInfo);
         mBgTex.BgTex_Draw_3D7C(&drawInfo);
-        CPassiveSkill_draw(&mPassiveSkill, &drawInfo);
+        mPassiveSkill.draw(&drawInfo);
         mTitleAHelp.drawHelp(&drawInfo);
     }
 }
@@ -153,14 +153,14 @@ CMenuPassiveSkill* CMenuPassiveSkill::create(CProcess* parent, CScn* scene) {
 // ---------------------------------------------------------------------------
 void pollPassiveSkillReady(CMenuPassiveSkill* menu) {
     if (menu->mBgTex.BgTex_IsLoaded_3E34() != 0 && menu->mTitleAHelp.isInitialized() != 0 &&
-        CPassiveSkill_getVisibleIfReady(&menu->mPassiveSkill) != 0) {
+        menu->mPassiveSkill.getVisibleIfReady() != 0) {
         menu->mTitleAHelp.func_801C412C();
-        CPassiveSkill_open(&menu->mPassiveSkill);
+        menu->mPassiveSkill.open();
         menu->field_2AC = 1;
 
         playUISound(0x6d);
 
-        u8 curState = CPassiveSkill_pickOpenState(&menu->mPassiveSkill);
+        u8 curState = menu->mPassiveSkill.pickOpenState();
         menu->mTitleAHelp.layoutHelpRow(curState);
     }
 }
@@ -173,7 +173,7 @@ void stub_us_80265db4() {}
 // Per-frame update (us-80265e54): once both the title/help widget and the
 // passive-skill sub-object report ready, mark the screen state as 2.
 void updatePassiveSkillMenu(CMenuPassiveSkill* menu) {
-    if (menu->mTitleAHelp.func_801C4124() != 0 && CPassiveSkill_getActiveIfBusy(&menu->mPassiveSkill) != 0) {
+    if (menu->mTitleAHelp.func_801C4124() != 0 && menu->mPassiveSkill.getActiveIfBusy() != 0) {
         menu->field_2AC = 2;
     }
 }
@@ -191,7 +191,7 @@ void updatePassiveSkillMenu(CMenuPassiveSkill* menu) {
 // The shared tail pushes the sub-object's state byte into the help widget.
 // ---------------------------------------------------------------------------
 __declspec(noinline) void dispatchPassiveSkillInput(CMenuPassiveSkill* menu) {
-    if (CPassiveSkill_getActiveIfBusy(&menu->mPassiveSkill) == 0) {
+    if (menu->mPassiveSkill.getActiveIfBusy() == 0) {
         return;
     }
 
@@ -217,76 +217,76 @@ __declspec(noinline) void dispatchPassiveSkillInput(CMenuPassiveSkill* menu) {
     if (isClassic != 0) {
         // -- classic-controller chain --
         int special = 0;
-        if (code80135FDC_getByte_64077() > 1 && CPassiveSkill_isSyswinOrLearned(&menu->mPassiveSkill) == 0) {
+        if (code80135FDC_getByte_64077() > 1 && menu->mPassiveSkill.isSyswinOrLearned() == 0) {
             special = 1;
         }
-        UI_CPassiveSkill_setByte180(&menu->mPassiveSkill, 0);
+        menu->mPassiveSkill.setByte180(0);
         u32 turbo = pad->mTurboPressButtonFlags;
         if ((turbo & 0x02000000) != 0 && special != 0) {
-            UI_CPassiveSkill_thunk28_67C44(&menu->mPassiveSkill);
+            menu->mPassiveSkill.thunk28_67C44();
         } else if ((turbo & 0x04000000) != 0 && special != 0) {
-            UI_CPassiveSkill_thunk28_67BA0(&menu->mPassiveSkill);
+            menu->mPassiveSkill.thunk28_67BA0();
         } else {
             u32 held = pad->mPad.mPressedButtonFlags;
             if ((held & 0x00200000) != 0) {
-                UI_CPassiveSkill_thunk28_68594(&menu->mPassiveSkill);
+                menu->mPassiveSkill.thunk28_68594();
             } else if ((held & 0x00400000) != 0) {
                 advancePassiveSkillState(menu);
             } else if ((turbo & 0x8004) != 0) {
-                UI_CPassiveSkill_thunk28_67CE0(&menu->mPassiveSkill);
+                menu->mPassiveSkill.thunk28_67CE0();
             } else if (((turbo & 0x00010000) | (turbo & 0x00000008)) != 0) {
-                UI_CPassiveSkill_thunk28_67E2C(&menu->mPassiveSkill);
+                menu->mPassiveSkill.thunk28_67E2C();
             } else if ((turbo & 0x2001) != 0) {
-                UI_CPassiveSkill_thunk28_67F88(&menu->mPassiveSkill);
+                menu->mPassiveSkill.thunk28_67F88();
             } else if ((turbo & 0x4002) != 0) {
-                UI_CPassiveSkill_thunk28_68250(&menu->mPassiveSkill);
+                menu->mPassiveSkill.thunk28_68250();
             } else if ((held & 0x00000400) != 0) {
                 tryOpenPassiveSkill(menu);
             } else if ((held & 0x10000000) != 0) {
-                UI_CPassiveSkill_thunk28_68C38(&menu->mPassiveSkill);
+                menu->mPassiveSkill.thunk28_68C38();
             } else if ((held & 0x00800000) != 0) {
                 confirmPassiveSkillMenu(menu);
             }
         }
     } else {
         // -- Wii chain --
-        UI_CPassiveSkill_setByte180(&menu->mPassiveSkill, 0);
+        menu->mPassiveSkill.setByte180(0);
         u32 first = pad->mPad.mHeldButtonFlags;
         if ((first & 0x00001000) != 0 && code80135FDC_getByte_64077() > 1 &&
-            CPassiveSkill_isSyswinOrLearned(&menu->mPassiveSkill) == 0) {
+            menu->mPassiveSkill.isSyswinOrLearned() == 0) {
             // Reset the idle timer (sound op 2 when it had run past the F4
             // threshold), re-arm the state byte and handle the turbo masks.
             if (menu->field_2B0 > 1.0f) {
                 playUISound(2);
             }
             menu->field_2B0 = 0.0f;
-            UI_CPassiveSkill_setByte180(&menu->mPassiveSkill, 1);
+            menu->mPassiveSkill.setByte180(1);
             u32 turboNow = pad->mTurboPressButtonFlags;
             if ((turboNow & 0x2001) != 0) {
-                UI_CPassiveSkill_thunk28_67C44(&menu->mPassiveSkill);
+                menu->mPassiveSkill.thunk28_67C44();
             } else if ((turboNow & 0x4002) != 0) {
-                UI_CPassiveSkill_thunk28_67BA0(&menu->mPassiveSkill);
+                menu->mPassiveSkill.thunk28_67BA0();
             }
         } else {
             u32 held = pad->mPad.mPressedButtonFlags;
             if ((held & 0x00000010) != 0) {
-                UI_CPassiveSkill_thunk28_68594(&menu->mPassiveSkill);
+                menu->mPassiveSkill.thunk28_68594();
             } else if ((held & 0x00000020) != 0) {
                 advancePassiveSkillState(menu);
             } else {
                 u32 turbo = pad->mTurboPressButtonFlags;
                 if ((turbo & 0x8004) != 0) {
-                    UI_CPassiveSkill_thunk28_67CE0(&menu->mPassiveSkill);
+                    menu->mPassiveSkill.thunk28_67CE0();
                 } else if (((turbo & 0x00010000) | (turbo & 0x00000008)) != 0) {
-                    UI_CPassiveSkill_thunk28_67E2C(&menu->mPassiveSkill);
+                    menu->mPassiveSkill.thunk28_67E2C();
                 } else if ((turbo & 0x2001) != 0) {
-                    UI_CPassiveSkill_thunk28_67F88(&menu->mPassiveSkill);
+                    menu->mPassiveSkill.thunk28_67F88();
                 } else if ((turbo & 0x4002) != 0) {
-                    UI_CPassiveSkill_thunk28_68250(&menu->mPassiveSkill);
+                    menu->mPassiveSkill.thunk28_68250();
                 } else if ((held & 0x00000040) != 0) {
                     tryOpenPassiveSkill(menu);
                 } else if ((held & 0x00000080) != 0) {
-                    UI_CPassiveSkill_thunk28_68C38(&menu->mPassiveSkill);
+                    menu->mPassiveSkill.thunk28_68C38();
                 } else if ((held & 0x00000400) != 0) {
                     confirmPassiveSkillMenu(menu);
                 }
@@ -294,13 +294,13 @@ __declspec(noinline) void dispatchPassiveSkillInput(CMenuPassiveSkill* menu) {
         }
     }
 
-    u8 curState = CPassiveSkill_pickOpenState(&menu->mPassiveSkill);
+    u8 curState = menu->mPassiveSkill.pickOpenState();
     menu->mTitleAHelp.layoutHelpRow(curState);
 }
 
 // Same shape as updatePassiveSkillMenu but writes the +0x54 state flag instead.
 void setPassiveSkillReady(CMenuPassiveSkill* menu) {
-    if (menu->mTitleAHelp.func_801C4124() != 0 && CPassiveSkill_getActiveIfBusy(&menu->mPassiveSkill) != 0) {
+    if (menu->mTitleAHelp.func_801C4124() != 0 && menu->mPassiveSkill.getActiveIfBusy() != 0) {
         menu->mField54 = 1;
     }
 }
@@ -309,11 +309,11 @@ void setPassiveSkillReady(CMenuPassiveSkill* menu) {
 // transition, commit it; otherwise reset the help widget, run the sub-object's
 // cancel path and mark the screen state 3.
 void advancePassiveSkillState(CMenuPassiveSkill* menu) {
-    if (CPassiveSkill_cellAtLeast8(&menu->mPassiveSkill) != 0) {
-        CPassiveSkill_confirm(&menu->mPassiveSkill);
+    if (menu->mPassiveSkill.cellAtLeast8() != 0) {
+        menu->mPassiveSkill.confirm();
     } else {
         menu->mTitleAHelp.beginClose();
-        CPassiveSkill_close(&menu->mPassiveSkill);
+        menu->mPassiveSkill.close();
         menu->field_2AC = 3;
     }
 }
@@ -327,7 +327,7 @@ void tryOpenPassiveSkill(CMenuPassiveSkill* menu) {
     // check entirely.
     if (!locked &&
         (CtrlRemote_TouchBitByArg(0x3508) == 0 || CtrlRemote_TouchBitByArg(0x20) >= 0x38)) {
-        UI_CPassiveSkill_thunk28_68518(&menu->mPassiveSkill);
+        menu->mPassiveSkill.thunk28_68518();
     }
 }
 
@@ -335,7 +335,7 @@ void tryOpenPassiveSkill(CMenuPassiveSkill* menu) {
 // transition, leave it alone; otherwise back out to the previous screen,
 // stopping the movie player first if one is active.
 void confirmPassiveSkillMenu(CMenuPassiveSkill* menu) {
-    if (UI_CPassiveSkill_thunk1b8_CSysWin_getUnk34(&menu->mPassiveSkill) == 0) {
+    if (menu->mPassiveSkill.thunk1b8_CSysWin_getUnk34() == 0) {
         if (CMainMenu_GetInstancePtr() != 0) {
             ArtsInfo_SetReadyFlag();
             playUISound(6);

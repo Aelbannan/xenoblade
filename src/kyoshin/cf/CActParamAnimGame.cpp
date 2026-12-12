@@ -84,13 +84,13 @@ void trackGroundAt(cf::CActParamAnimGame* actor);
 // Forward decls for applyFallMove below (C-linkage retail names; most are
 // also declared in the shared block further down).
 extern "C" {
-void addAnimHeight(CActParamAnim* anim, f32 amount);
-void shiftAnimPos(CActParamAnim* anim);
-void mulAnimHeight(CActParamAnim* anim, f32 param);
-void clampAnimMove(CActParamAnim* anim);
-void steerAnimHead(void*);
-void setActiveBit(CActParamAnim* anim, u32 param);
-void stopAnimMove(CActParamAnim* anim);
+// memberized: void (CActParamAnim* anim)->addAnimHeight(f32 amount);
+// memberized: void (CActParamAnim* anim)->shiftAnimPos();
+// memberized: void (CActParamAnim* anim)->mulAnimHeight(f32 param);
+// memberized: void (CActParamAnim* anim)->clampAnimMove();
+// memberized: void (void*)->steerAnimHead();
+// memberized: void (CActParamAnim* anim)->setActiveBit(u32 param);
+// memberized: void (CActParamAnim* anim)->stopAnimMove();
 
 }
 
@@ -102,7 +102,7 @@ void stopAnimMove(CActParamAnim* anim);
 // reloc on the retail name (approved fix, PLAN.md §17.6).
 void applyFallMove(cf::CActParamAnimGame* selfV) {
     cf::CActParamAnimGame* self = (cf::CActParamAnimGame*)selfV;
-    shiftAnimPos(self);
+    (self)->shiftAnimPos();
     self->field394 = 0.75f;
     self->field398 = 0.09375f;
     if ((self->field0C & 0x100) == 0) {
@@ -123,11 +123,11 @@ void applyFallMove(cf::CActParamAnimGame* selfV) {
             if (!(drop >= 0.4f)) {
                 scale = 2.5f * drop * 15.0f;
             }
-            addAnimHeight(self, scale);
+            (self)->addAnimHeight(scale);
         }
-        addAnimHeight(self, -self->field380);
-        mulAnimHeight(self, 0.9f);
-        clampAnimMove(self);
+        (self)->addAnimHeight(-self->field380);
+        (self)->mulAnimHeight(0.9f);
+        (self)->clampAnimMove();
         // Advance velocity and move vec over the frame time; the accumulated
         // drift is (vel*dt + face dir) + move*dt. The intermediate copies are
         // kept so each stage lands in its own stack temporary (retail layout).
@@ -170,20 +170,20 @@ void applyFallMove(cf::CActParamAnimGame* selfV) {
             int ret = selfV->initAnimBlendVectors(&pos, &delta);
             f32 vy = self->field3C4;
             if (vy > lbl_eu_80666040 || ret == 0) {
-                setActiveBit(self, 0);
+                (self)->setActiveBit(0);
             }
         } else {
-            setActiveBit(self, 1);
-            clrAnimHeight((CActParamAnim*)self);
+            (self)->setActiveBit(1);
+            (self)->clrAnimHeight();
             pos.x += delta.x;
             pos.z += delta.z;
         }
         setAnimSubPos((CActParamAnim*)self, (const CActParamAnimData3*)&pos);
     }
     if ((self->field0C & 0x40) == 0) {
-        steerAnimHead(self);
+        (self)->steerAnimHead();
     }
-    stopAnimMove(self);
+    (self)->stopAnimMove();
     self->field0C &= ~0x80;
 }
 
@@ -202,15 +202,15 @@ f32 PSVECMag(const Vec*);
 
 
 void setAnimPosVec(void*, const ml::CVec3*);
-void addAnimHeight(CActParamAnim* anim, f32 amount);
-void shiftAnimPos(CActParamAnim* anim);
-void mulAnimHeight(CActParamAnim* anim, f32 param);
-void clampAnimMove(CActParamAnim* anim);
-void steerAnimHead(void*);
-void setActiveBit(CActParamAnim* anim, u32 param);
-int isSpeedBelow(CActParamAnim* anim);
-void stopAnimMove(CActParamAnim* anim);
-f32 getAnimWalkKmh(CActParamAnim* anim);
+// memberized: void (CActParamAnim* anim)->addAnimHeight(f32 amount);
+// memberized: void (CActParamAnim* anim)->shiftAnimPos();
+// memberized: void (CActParamAnim* anim)->mulAnimHeight(f32 param);
+// memberized: void (CActParamAnim* anim)->clampAnimMove();
+// memberized: void (void*)->steerAnimHead();
+// memberized: void (CActParamAnim* anim)->setActiveBit(u32 param);
+// memberized: int (CActParamAnim* anim)->isSpeedBelow();
+// memberized: void (CActParamAnim* anim)->stopAnimMove();
+// memberized: f32 (CActParamAnim* anim)->getAnimWalkKmh();
 f32 getAnimMinSpeed();
 u32 ScnRes_SegQueryForward_E348(const void* a1, const void* a2, u32 a3, u32 a4, u32 a5);
 u32 ScnRes_EntryFlagThunk_E5A4(u32, u32);
@@ -664,7 +664,7 @@ void runBattleMove(void* selfV) {
     self->field398 = 1.0f;
     self->vec3F0() = zero__Q22ml5CVec3;
     setAnimPosVec(self, &zero__Q22ml5CVec3);
-    shiftAnimPos(self);
+    (self)->shiftAnimPos();
 
     if ((self->field0C & 0x100) != 0) goto exit;
     if (self->object3A0 == 0) goto exit;
@@ -755,7 +755,7 @@ mode0:
     }
 next:
     if (self->field530 & 0x200) {
-        if (((cf::CBattleState*)self->owner08)->CObjectParam_getParamPtr() != 0 || isSpeedBelow(self) != 0) {
+        if (((cf::CBattleState*)self->owner08)->CObjectParam_getParamPtr() != 0 || (self)->isSpeedBelow() != 0) {
             self->field530 &= 0xFDFF;
         } else {
             if (sAnimGameYawUpperInit == 0) { sAnimGameYawUpperRad = 60.0f * 0.017453292f; sAnimGameYawUpperInit = 1; }
@@ -775,7 +775,7 @@ next:
         if (f29v * self->field430 >= getAnimMinSpeed()) {
             f28v = *(f32*)((u8*)self->owner08 + 0x14) * self->field394;
         }
-        f31v = f28v * (1000.0f * getAnimWalkKmh(self) / 3600.0f) * (self->field390 * CDeviceVI::getSecPerFrame());
+        f31v = f28v * (1000.0f * (self)->getAnimWalkKmh() / 3600.0f) * (self->field390 * CDeviceVI::getSecPerFrame());
         if (self->field530 & 0x400) {
             f32 a = *(f32*)((u8*)self->owner08 + 0xC);
             f30v = fabsf(f31v * nw4r::math::SinFIdx(40.743663f * a));
@@ -963,7 +963,7 @@ after_hit:
     }
 exit:
     self->field488 = self->field47C = self->field3AC;
-    stopAnimMove(self);
+    (self)->stopAnimMove();
 }
 
 void cf::CActParamAnimGame::dispatchState() {
@@ -1170,7 +1170,7 @@ bool cf::CActParamAnimGame::startMoveGate(u32 type, u32 state) {
     } else if (state == 1) {
         if (refineHitNorm(this)) {
             field530 = (field530 | 8) & 0xFEFF;
-            if (((cf::CBattleState*)self->owner08)->CObjectParam_getParamPtr() == 0 && isSpeedBelow(this) == 0) {
+            if (((cf::CBattleState*)self->owner08)->CObjectParam_getParamPtr() == 0 && (this)->isSpeedBelow() == 0) {
                 field530 |= 0x200;
             }
             ((void (*)(void*, u32))startAnimDual)(this, type);
@@ -1186,7 +1186,7 @@ bool cf::CActParamAnimGame::startMoveGate(u32 type, u32 state) {
 // startAnimDual, r5 = requested state (0..3).
 bool cf::CActParamAnimGame::fireStateGate(u32 type, u32 state) {
     if (field530 & 0x1C0) return false;
-    if (isSpeedAbove(this) != 0 || isSpeedInRange(this) != 0) {
+    if (isSpeedAbove(this) != 0 || (this)->isSpeedInRange() != 0) {
         if (state == 0) {
             if (field52C == 1 && isFiringAllowed()) {
                 field530 |= 0x40;

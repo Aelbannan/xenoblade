@@ -18,6 +18,10 @@
 struct UI_PassiveSkillInit {
     UI_PassiveSkillInit(nw4r::lyt::ArcResourceAccessor* accessor);
     ~UI_PassiveSkillInit() {}
+    void releaseLayout();
+    void stepMode0();
+    void stepMode1();
+    void triggerPane10();
 
     nw4r::lyt::ArcResourceAccessor* mArcResAcc; // +0x00 - resource accessor
     nw4r::lyt::Layout* field_4;      // +0x04 - layout animated via vtbl 0x38 by CPassiveSkillInit_step
@@ -40,6 +44,7 @@ public:
      * toggled per slot by CPassiveSkillRegion_syncSlotPanes. */
     CPassiveSkillCur(nw4r::lyt::ArcResourceAccessor* accessor);
     virtual ~CPassiveSkillCur();
+    void releaseLayout();
 
     nw4r::lyt::ArcResourceAccessor* mArcResAcc; // +0x04
     nw4r::lyt::Layout* mpLayout;                // +0x08
@@ -107,6 +112,8 @@ public:
      * (pane-toggle) layout block. */
     CPassiveSkillInfo(nw4r::lyt::ArcResourceAccessor* accessor);
     virtual ~CPassiveSkillInfo();
+    void releaseBoth();
+    void setNameMsg135();
 
     nw4r::lyt::ArcResourceAccessor* mArcResAcc; // +0x04
     nw4r::lyt::Layout* mpLayout;                // +0x08 - main layout
@@ -125,6 +132,10 @@ class CPassiveSkillLine {
 public:
     CPassiveSkillLine(nw4r::lyt::ArcResourceAccessor* accessor);
     virtual ~CPassiveSkillLine();
+    void incCharIdx();
+    void cursorDown();
+    void cursorRight();
+    void openRefresh();
 
     nw4r::lyt::ArcResourceAccessor* mArg; // +0x004 - resource accessor (set by the ctor)
     nw4r::lyt::Layout* field_8;          // +0x008 - layout driven by CPassiveSkillLine_enterState4
@@ -166,6 +177,29 @@ public:
     CPassiveSkill();
     virtual ~CPassiveSkill();
     virtual bool OnFileEvent(CEventFile* pEventFile);
+    void loadSkillData();
+    void setByte180(u8 value);
+    void teardown();
+    void draw(nw4r::lyt::DrawInfo* drawInfo);
+    void update();
+    int getVisibleIfReady();
+    int getActiveIfBusy();
+    u32 cellAtLeast8();
+    void open();
+    void close();
+    void confirm();
+    u8 pickOpenState();
+    s32 isSyswinOrLearned();
+    void thunk28_68594();
+    void thunk28_67E2C();
+    void thunk28_68250();
+    void thunk28_67C44();
+    void thunk28_68518();
+    void thunk28_67BA0();
+    void thunk28_67CE0();
+    void thunk28_67F88();
+    void thunk28_68C38();
+    int thunk1b8_CSysWin_getUnk34();
 
     u8 _pad4[0x4];               // +0x004..0x007
     UnkClass_8045F564 mUnk8;     // +0x008 - embedded mem-region class (0x10 bytes)
@@ -182,28 +216,28 @@ public:
 
 } // namespace UI
 
-void CPassiveSkillLine_incCharIdx(UI::CPassiveSkillLine* self);
-void CPassiveSkillLine_cursorDown(UI::CPassiveSkillLine* self);
-void CPassiveSkillLine_cursorRight(UI::CPassiveSkillLine* self);
+// CPassiveSkillLine_incCharIdx / cursorDown / cursorRight are now UI::CPassiveSkillLine members.
+// (line-neutral)
+// (line-neutral)
 
 
-// Layout-release helpers for the skill cursors (retail symbols unmangled).
-void CPassiveSkillCur_releaseLayout(UI::CPassiveSkillCur* self);
-void CPassiveSkillLayoutRef_release(UI_PassiveSkillInit* self);
-void CPassiveSkillCur_releaseBoth(UI::CPassiveSkillInfo* self);
+// Layout-release helpers are now class members on CPassiveSkillCur / UI_PassiveSkillInit / CPassiveSkillInfo.
+// (line-neutral)
+// (line-neutral)
+// (line-neutral)
 
 struct UI_PassiveSkillInit;
-// Skill-info animation helpers dispatched by CPassiveSkillInit_step (retail symbols
-// unmangled).
-extern "C" void CPassiveSkillInit_stepMode0(UI_PassiveSkillInit* self);
-extern "C" void CPassiveSkillInit_stepMode1(UI_PassiveSkillInit* self);
-// Skill-info pane-animation trigger (retail symbol unmangled); called by
-// CPassiveSkillLine_decCharIdx.
-extern "C" void CPassiveSkillInit_triggerPane10(UI_PassiveSkillInit* self);
+// Skill-info animation helpers are now UI_PassiveSkillInit / UI::CPassiveSkillInfo members.
+// (line-neutral)
+// (line-neutral)
+// (line-neutral)
+// (line-neutral)
+// (line-neutral)
+// (line-neutral)
 
-// Skill-name pane-text setter for the cursor (retail symbol unmangled); called
-// by CPassiveSkillLine_enterState4.
-extern "C" void CPassiveSkillCur_setNameMsg135(UI::CPassiveSkillInfo* self);
+// (line-neutral)
+// (line-neutral)
+// (line-neutral)
 
 
 
@@ -215,25 +249,25 @@ extern "C" void CPassiveSkillCur_setNameMsg135(UI::CPassiveSkillInfo* self);
 // template (first-use source unknown), so the uses reference the retail word.
 extern const float lbl_eu_80668904;
 
-void CPassiveSkill_update(UI::CPassiveSkill* self);
-int CPassiveSkill_getVisibleIfReady(UI::CPassiveSkill* self);
-int CPassiveSkill_getActiveIfBusy(UI::CPassiveSkill* self);
-u32 CPassiveSkill_cellAtLeast8(UI::CPassiveSkill* self);
-void CPassiveSkill_open(UI::CPassiveSkill* self);
-void CPassiveSkill_close(UI::CPassiveSkill* self);
-void CPassiveSkill_confirm(UI::CPassiveSkill* self);
-u8 CPassiveSkill_pickOpenState(UI::CPassiveSkill* self);
-s32 CPassiveSkill_isSyswinOrLearned(UI::CPassiveSkill* self);
+// CPassiveSkill_* and UI_CPassiveSkill_thunk28_* are now UI::CPassiveSkill members above.
+// (line-neutral)
+// (line-neutral)
+// (line-neutral)
+// (line-neutral)
+// (line-neutral)
+// (line-neutral)
+// (line-neutral)
+// (line-neutral)
 
-void UI_CPassiveSkill_thunk28_68594(UI::CPassiveSkill* self);
-void UI_CPassiveSkill_thunk28_67E2C(UI::CPassiveSkill* self);
-void UI_CPassiveSkill_thunk28_68250(UI::CPassiveSkill* self);
-void UI_CPassiveSkill_thunk28_67C44(UI::CPassiveSkill* self);
-void UI_CPassiveSkill_thunk28_68518(UI::CPassiveSkill* self);
-void UI_CPassiveSkill_thunk28_67BA0(UI::CPassiveSkill* self);
-void UI_CPassiveSkill_thunk28_67CE0(UI::CPassiveSkill* self);
-void UI_CPassiveSkill_thunk28_67F88(UI::CPassiveSkill* self);
-void UI_CPassiveSkill_thunk28_68C38(UI::CPassiveSkill* self);
+// (line-neutral)
+// (line-neutral)
+// (line-neutral)
+// (line-neutral)
+// (line-neutral)
+// (line-neutral)
+// (line-neutral)
+// (line-neutral)
+// (line-neutral)
 
 
 // C-ABI CSysWin helper (defined in CSysWin.cpp; CSysWinSelect.hpp's copy can't
@@ -259,7 +293,7 @@ void UI_CPassiveSkill_thunk28_68C38(UI::CPassiveSkill* self);
 // +0x1B8 sub-object state query (retail UI_CPassiveSkill_thunk1b8_CSysWin_getUnk34).
 // Defined as an extern "C" global so call sites emit the plain retail reloc
 // name (the C++ member mangling would drift at the reloc gate).
-int UI_CPassiveSkill_thunk1b8_CSysWin_getUnk34(UI::CPassiveSkill* self);
+// UI_CPassiveSkill_thunk1b8_CSysWin_getUnk34 is now UI::CPassiveSkill::thunk1b8_CSysWin_getUnk34.
 
 // Skill-row table (split .rodata) indexed by (id-1)*8 + grid-entry - 1 by
 // CPassiveSkillLine_isLearned / CPassiveSkillLine_isOccupied; the byte selects the character-data record
@@ -334,7 +368,7 @@ extern void* gpPassiveSkillEffectBdat;
 // +0x28 sub-object update (retail func_80269B68, 0x410 bytes). C linkage so the
 // call reloc from CPassiveSkill_open matches retail's plain `CPassiveSkillLine_openRefresh` name
 // (MWCC would otherwise mangle the C++ reference to CPassiveSkillLine_openRefresh__FPUc).
-void CPassiveSkillLine_openRefresh(UI::CPassiveSkillLine* self);
+// CPassiveSkillLine_openRefresh is now UI::CPassiveSkillLine::openRefresh.
 
 // Equipment lookup helpers for CPassiveSkillLine_syncEquipState (retail symbols unmangled;
 // same flat declarations as CItemBoxInfo.hpp / CEquipChange.hpp).

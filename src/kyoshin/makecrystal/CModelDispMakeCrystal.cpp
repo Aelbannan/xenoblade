@@ -114,7 +114,7 @@ void MakeCrystal_ReadResultInput(CModelDispMakeCrystal*);
 void MakeCrystal_StateConfirmDone(CModelDispMakeCrystal*);
 }
 
-void __dt__21CModelDispMakeCrystalFv(void*);
+// (removed unused premangled __dt__21CModelDispMakeCrystalFv)
 void MakeCrystal_BuildCrystalList(CModelDispMakeCrystal*, CMCrystalDispSub*);
 void MakeCrystal_RebuildSubStruct(CModelDispMakeCrystal*, u8*);
 // state-machine helpers defined later in this TU (retail C-linkage plain
@@ -148,7 +148,6 @@ void schedClearFlag15Update(void*);
 void schedAttachChildSlot(void*, void*);
 void EffSched_LookupB(void*, void*);
 void* EffRoot_AddSchedReq(void*, void*, void*, int, int, int);
-int isReady__16CMCCylinderGaugeFv(void*);
 void MakeCrystal_AppendItemSteps(void*);
 void MakeCrystal_TeardownUI(CModelDispMakeCrystal* model);
 void CrySupSetTexByIndex(void*, u8);
@@ -157,7 +156,6 @@ void CrySupStartState(void*);
 
 
 void CUICfManager_queuePauseItemMenu(u32, u32, u32);
-void deleteRegion__17UnkClass_8045F564Fv(void* self);
 // --- target callees (retail C-linkage / mangled-name symbols) ---
 void schedDetachChildSlot(void*, void*);
 // startAnimSlot: canonical CActParamAnim.hpp declaration.
@@ -173,7 +171,6 @@ char lbl_eu_805090FC[];
 int sprintf(char*, const char*, ...);
 void startEnumObjects(void*, unsigned int, unsigned int);
 void* getEntryAt(void*, unsigned int); // &slot -> +0x4 holds the move ptr
-void* getCfObjectPc__FPQ22cf12CfObjectMove(void*);
 void* CfRes_getPcGridEntry(short, int);
 
 extern "C" void* CfRes_tryResolveToken(u32, void*);
@@ -184,28 +181,8 @@ u32 bdatPcPartsRes(u32, s16, u32, u32);
 
 int Bdat_GetMaxRow_B1EC(void*);
 extern "C" void CItem_initSlot(void* self, u32 family, u32 row, u16 kind);
-// OnFileEvent constructor/helper imports (retail reloc names)
-void __ct__16CMCCylinderGaugeFPQ34nw4r3lyt19ArcResourceAccessor(void*, nw4r::lyt::ArcResourceAccessor*);
-void __ct__17CMCCrystalSupportFPQ34nw4r3lyt19ArcResourceAccessor(void*, nw4r::lyt::ArcResourceAccessor*);
-void __ct__11CMCEffStartFPQ34nw4r3lyt19ArcResourceAccessor(void*, nw4r::lyt::ArcResourceAccessor*);
-void __ct__11CMCEffUpRedFPQ34nw4r3lyt19ArcResourceAccessor(void*, nw4r::lyt::ArcResourceAccessor*);
-void __ct__12CMCEffUpBlueFPQ34nw4r3lyt19ArcResourceAccessor(void*, nw4r::lyt::ArcResourceAccessor*);
-void __ct__13CMCEffUpGreenFPQ34nw4r3lyt19ArcResourceAccessor(void*, nw4r::lyt::ArcResourceAccessor*);
-void __ct__11CMCEffUpPrmFPQ34nw4r3lyt19ArcResourceAccessor(void*, nw4r::lyt::ArcResourceAccessor*);
-void __ct__13CMCEffSuccessFPQ34nw4r3lyt19ArcResourceAccessor(void*, nw4r::lyt::ArcResourceAccessor*);
-void __ct__13CMCEffFailureFPQ34nw4r3lyt19ArcResourceAccessor(void*, nw4r::lyt::ArcResourceAccessor*);
-void __ct__13CMCEffCrystalFPQ34nw4r3lyt19ArcResourceAccessor(void*, nw4r::lyt::ArcResourceAccessor*);
-void __ct__12CMCEffUpRankFPQ34nw4r3lyt19ArcResourceAccessor(void*, nw4r::lyt::ArcResourceAccessor*);
-void __ct__12CMCEffDivideFPQ34nw4r3lyt19ArcResourceAccessor(void*, nw4r::lyt::ArcResourceAccessor*);
-void __ct__14CMCEffCylinderFPQ34nw4r3lyt19ArcResourceAccessor(void*, nw4r::lyt::ArcResourceAccessor*);
-void createRegion__17UnkClass_8045F564FiiPCci(void*, u32, int, const char*, int);
-void __ct__14Class_8045F858FP17UnkClass_8045F564(void*, void*);
-
-void init__16CMCCylinderGaugeFv(void*);
+// OnFileEvent now uses real C++ constructors/destructors and member calls directly.
 void CrySupBuildLayout(void*);
-void init__11CMCEffUpPrmFv(void*);
-void validateHeap__17UnkClass_8045F564Fv(void*);
-void __dt__14Class_8045F858Fv(void*, int);
 void EffSched_LookupA(void*);
 void* initMcaFile(void*, unsigned int, const char*);
 void attachAnimObj(void*, void*, void*, unsigned int);
@@ -224,25 +201,9 @@ void ScnCamPointAt(void*, void*, void*);
 void MakeCrystal_PlaceCrystals(CModelDispMakeCrystal* self);
 // CtrlRemote_SetSharedBit: retail flat name (cf. code_80135FDC.cpp:180).
 extern "C" void CtrlRemote_SetSharedBit(u32 destination, u32 value);
-
-void __dt__7CSysWinFv(void*, int);
-void __dt__10CScrollBarFv(void*, int);
-void __dt__14CMCEffCylinderFv(void*, int);
-void __dt__12CMCEffDivideFv(void*, int);
-void __dt__12CMCEffUpRankFv(void*, int);
-void __dt__13CMCEffCrystalFv(void*, int);
-void __dt__13CMCEffFailureFv(void*, int);
-void __dt__13CMCEffSuccessFv(void*, int);
-void __dt__11CMCEffUpPrmFv(void*, int);
-void __dt__13CMCEffUpGreenFv(void*, int);
-void __dt__12CMCEffUpBlueFv(void*, int);
-void __dt__11CMCEffUpRedFv(void*, int);
-void __dt__11CMCEffStartFv(void*, int);
-void __dt__17CMCCrystalSupportFv(void*, int);
-void __dt__14CMCCrystalListFv(void*, int);
-void __dt__16CMCCylinderGaugeFv(void*, int);
-void __dt__17UnkClass_8045F564Fv(void*, int);
 }
+namespace cf { class CfObjectMove; }
+void* getCfObjectPc(cf::CfObjectMove*);
 void crystalListResetAnim4Play(CMCCrystalList* self);
 int isFinished(void* effect); // CMCEffStart.cpp (C++ linkage)
 void MakeCrystal_SpawnCrystalItem(void*, int, u8);
@@ -565,7 +526,7 @@ void MakeCrystal_CleanupFiles(CModelDispMakeCrystal* model) {
     closeFileHandle(reinterpret_cast<CFileHandle**>(base + 0x3c));
     releaseArcResourceAccessor(*reinterpret_cast<nw4r::lyt::ArcResourceAccessor**>(base + 0x40));
     *reinterpret_cast<nw4r::lyt::ArcResourceAccessor**>(base + 0x40) = nullptr;
-    deleteRegion__17UnkClass_8045F564Fv(base + 0x2c);
+    model->mRegion.deleteRegion();
 }
 
 
@@ -2764,7 +2725,7 @@ void MakeCrystal_BuildCrystalList(CModelDispMakeCrystal* self, CMCrystalDispSub*
     }
 
     CMCCryChgActor* actor =
-        reinterpret_cast<CMCCryChgActor*>(getCfObjectPc__FPQ22cf12CfObjectMove(cfMove));
+        reinterpret_cast<CMCCryChgActor*>(getCfObjectPc(reinterpret_cast<cf::CfObjectMove*>(cfMove)));
     int ready = actor != nullptr ? 1 : 0;
     u32 crystalCount = 0;
     if (actor != nullptr) {
@@ -2973,194 +2934,51 @@ bool CModelDispMakeCrystal::OnFileEvent(CEventFile* ev)
     // Case 3: the layout archive completed - build every sub-object.
     void* f3c = *reinterpret_cast<void**>(base + 0x3c);
     if (f3c == ev->mFileHandle) {
-        // Stack scratch, declaration order matches the retail frame
-        // (cls858@0x8 .. effUpPrm@0x1b0).
-        u8 cls858[8];
-        CCur18 cur2;
-        CCur18 cur1;
-        u8 effCylinder[0x20];
-        u8 effDivide[0x18];
-        u8 effUpRank[0x18];
-        u8 effFailure[0x18];
-        u8 effSuccess[0x20];
-        u8 effUpGreen[0x18];
-        u8 effUpBlue[0x18];
-        u8 effUpRed[0x18];
-        u8 effStart[0x18];
-        u8 crySupport[0x1c];
-        u8 effCrystal[0x3c];
-        u8 cylGauge[0x30];
-        u8 effUpPrm[0x70];
         // Create the layout region and archive accessor.
-        createRegion__17UnkClass_8045F564FiiPCci(
-            base + 0x2c, mtl::MemManager::getHandleMEM2(), 0x2ff000,
+        mRegion.createRegion((int)mtl::MemManager::getHandleMEM2(), 0x2ff000,
             &lbl_eu_805090FC[0xf3], 0);
-        __ct__14Class_8045F858FP17UnkClass_8045F564(cls858, base + 0x2c);
+        Class_8045F858 guard(&mRegion);
         void* fileData =
             *reinterpret_cast<void**>(reinterpret_cast<u8*>(f3c) + 4);
         *reinterpret_cast<void**>(reinterpret_cast<u8*>(f3c) + 4) = 0;
         mtl::MemManager::setMemInitFlag(false);
         mtl::MemManager::setMemInitFlag(false);
-        *reinterpret_cast<nw4r::lyt::ArcResourceAccessor**>(base + 0x40) =
-            reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(
-                CLibLayout::createArcResourceAccessor());
-        (*reinterpret_cast<nw4r::lyt::ArcResourceAccessor**>(base + 0x40))->Attach(
+        mField40 = CLibLayout::createArcResourceAccessor();
+        reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mField40)->Attach(
             fileData, &lbl_eu_805090FC[0x109]);
-        // Cylinder gauge: build on the stack, copy, destroy. The accessor
-        // is re-loaded from this+0x40 before every ctor (retail shape).
-        __ct__16CMCCylinderGaugeFPQ34nw4r3lyt19ArcResourceAccessor(
-            cylGauge,
-            *reinterpret_cast<nw4r::lyt::ArcResourceAccessor**>(base + 0x40));
-        *(u32*)(base + 0xbf0) = *(u32*)(cylGauge + 4);
-        *(u32*)(base + 0xbf4) = *(u32*)(cylGauge + 8);
-        *(u32*)(base + 0xbf8) = *(u32*)(cylGauge + 0xc);
-        *(u32*)(base + 0xbfc) = *(u32*)(cylGauge + 0x10);
-        *(u32*)(base + 0xc00) = *(u32*)(cylGauge + 0x14);
-        *(u32*)(base + 0xc04) = *(u32*)(cylGauge + 0x18);
-        base[0xc08] = cylGauge[0x1c];
-        *(u32*)(base + 0xc0c) = *(u32*)(cylGauge + 0x20);
-        base[0xc10] = cylGauge[0x24];
-        base[0xc11] = cylGauge[0x25];
-        *(f32*)(base + 0xc14) = *(f32*)(cylGauge + 0x28);
-        __dt__16CMCCylinderGaugeFv(cylGauge, -1);
-        init__16CMCCylinderGaugeFv(base + 0xbec);
-        // Crystal support: same build/copy/destroy pattern.
-        __ct__17CMCCrystalSupportFPQ34nw4r3lyt19ArcResourceAccessor(
-            crySupport,
-            *reinterpret_cast<nw4r::lyt::ArcResourceAccessor**>(base + 0x40));
-        *(u32*)(base + 0xc74) = *(u32*)(crySupport + 4);
-        *(u32*)(base + 0xc78) = *(u32*)(crySupport + 8);
-        *(u32*)(base + 0xc7c) = *(u32*)(crySupport + 0xc);
-        base[0xc80] = crySupport[0x10];
-        *(u32*)(base + 0xc84) = *(u32*)(crySupport + 0x14);
-        base[0xc88] = crySupport[0x18];
-        base[0xc89] = crySupport[0x19];
-        __dt__17CMCCrystalSupportFv(crySupport, -1);
-        CrySupBuildLayout(base + 0xc70);
-        // Effect objects: build on stack, install via MakeCrystalCopyParamBlock, destroy.
-        __ct__11CMCEffStartFPQ34nw4r3lyt19ArcResourceAccessor(
-            effStart,
-            *reinterpret_cast<nw4r::lyt::ArcResourceAccessor**>(base + 0x40));
-        MakeCrystalCopyParamBlock((CMakeCrystalCopyBlock*)(base + 0xc8c), (CMakeCrystalCopyBlock*)effStart);
-        __dt__11CMCEffStartFv(effStart, -1);
-        reinterpret_cast<CMCEffStart*>(base + 0xc8c)->init();
-        __ct__11CMCEffUpRedFPQ34nw4r3lyt19ArcResourceAccessor(
-            effUpRed,
-            *reinterpret_cast<nw4r::lyt::ArcResourceAccessor**>(base + 0x40));
-        MakeCrystalCopyParamBlock((CMakeCrystalCopyBlock*)(base + 0xca4), (CMakeCrystalCopyBlock*)effUpRed);
-        __dt__11CMCEffUpRedFv(effUpRed, -1);
-        reinterpret_cast<CMCEffUpRed*>(base + 0xca4)->init();
-        __ct__12CMCEffUpBlueFPQ34nw4r3lyt19ArcResourceAccessor(
-            effUpBlue,
-            *reinterpret_cast<nw4r::lyt::ArcResourceAccessor**>(base + 0x40));
-        MakeCrystalCopyParamBlock((CMakeCrystalCopyBlock*)(base + 0xcbc), (CMakeCrystalCopyBlock*)effUpBlue);
-        __dt__12CMCEffUpBlueFv(effUpBlue, -1);
-        reinterpret_cast<CMCEffUpBlue*>(base + 0xcbc)->init();
-        __ct__13CMCEffUpGreenFPQ34nw4r3lyt19ArcResourceAccessor(
-            effUpGreen,
-            *reinterpret_cast<nw4r::lyt::ArcResourceAccessor**>(base + 0x40));
-        MakeCrystalCopyParamBlock((CMakeCrystalCopyBlock*)(base + 0xcd4), (CMakeCrystalCopyBlock*)effUpGreen);
-        __dt__13CMCEffUpGreenFv(effUpGreen, -1);
-        reinterpret_cast<CMCEffUpGreen*>(base + 0xcd4)->init();
-        // UpPrm: larger copy with an 8-byte-per-iteration counted loop
-        // (same lwz/lwzu + stw/stwu pair idiom as the item-box tables).
-        __ct__11CMCEffUpPrmFPQ34nw4r3lyt19ArcResourceAccessor(
-            effUpPrm,
-            *reinterpret_cast<nw4r::lyt::ArcResourceAccessor**>(base + 0x40));
-        base[0xcf0] = effUpPrm[4];
-        *(u32*)(base + 0xcf4) = *(u32*)(effUpPrm + 8);
-        {
-            u32 n = 0xc;
-            u32* s = reinterpret_cast<u32*>(effUpPrm + 0xc);
-            u32* d = reinterpret_cast<u32*>(base + 0xcf8);
-            u32* ss = s - 1;
-            u32* dd = d - 1;
-            do {
-                u32 a = *(ss + 1);
-                u32 b = *(ss += 2);
-                *(dd + 1) = a;
-                *(dd += 2) = b;
-            } while (--n);
-        }
-        base[0xd58] = effUpPrm[0x6c];
-        __dt__11CMCEffUpPrmFv(effUpPrm, -1);
-        init__11CMCEffUpPrmFv(base + 0xcec);
-        __ct__13CMCEffSuccessFPQ34nw4r3lyt19ArcResourceAccessor(
-            effSuccess,
-            *reinterpret_cast<nw4r::lyt::ArcResourceAccessor**>(base + 0x40));
-        base[0xd60] = effSuccess[4];
-        base[0xd61] = effSuccess[5];
-        *(u32*)(base + 0xd64) = *(u32*)(effSuccess + 8);
-        *(u32*)(base + 0xd68) = *(u32*)(effSuccess + 0xc);
-        *(u32*)(base + 0xd6c) = *(u32*)(effSuccess + 0x10);
-        *(u32*)(base + 0xd70) = *(u32*)(effSuccess + 0x14);
-        base[0xd74] = effSuccess[0x18];
-        __dt__13CMCEffSuccessFv(effSuccess, -1);
-        reinterpret_cast<CMCEffSuccess*>(base + 0xd5c)->init();
-        __ct__13CMCEffFailureFPQ34nw4r3lyt19ArcResourceAccessor(
-            effFailure,
-            *reinterpret_cast<nw4r::lyt::ArcResourceAccessor**>(base + 0x40));
-        MakeCrystalCopyParamBlock((CMakeCrystalCopyBlock*)(base + 0xd78), (CMakeCrystalCopyBlock*)effFailure);
-        __dt__13CMCEffFailureFv(effFailure, -1);
-        reinterpret_cast<CMCEffFailure*>(base + 0xd78)->init();
-        __ct__13CMCEffCrystalFPQ34nw4r3lyt19ArcResourceAccessor(
-            effCrystal,
-            *reinterpret_cast<nw4r::lyt::ArcResourceAccessor**>(base + 0x40));
-        base[0xd94] = effCrystal[4];
-        base[0xd95] = effCrystal[5];
-        *(u32*)(base + 0xd98) = *(u32*)(effCrystal + 8);
-        *(u32*)(base + 0xd9c) = *(u32*)(effCrystal + 0xc);
-        *(u32*)(base + 0xda0) = *(u32*)(effCrystal + 0x10);
-        *(u32*)(base + 0xda4) = *(u32*)(effCrystal + 0x14);
-        *(u32*)(base + 0xda8) = *(u32*)(effCrystal + 0x18);
-        *(u32*)(base + 0xdac) = *(u32*)(effCrystal + 0x1c);
-        *(u32*)(base + 0xdb0) = *(u32*)(effCrystal + 0x20);
-        *(u32*)(base + 0xdb4) = *(u32*)(effCrystal + 0x24);
-        *(u32*)(base + 0xdb8) = *(u32*)(effCrystal + 0x28);
-        *(u32*)(base + 0xdbc) = *(u32*)(effCrystal + 0x2c);
-        *(u32*)(base + 0xdc0) = *(u32*)(effCrystal + 0x30);
-        base[0xdc4] = effCrystal[0x34];
-        *(u16*)(base + 0xdc6) = *(u16*)(effCrystal + 0x36);
-        base[0xdc8] = effCrystal[0x38];
-        __dt__13CMCEffCrystalFv(effCrystal, -1);
-        reinterpret_cast<CMCEffCrystal*>(base + 0xd90)->MCCrystal_BuildLayouts();
-        __ct__12CMCEffUpRankFPQ34nw4r3lyt19ArcResourceAccessor(
-            effUpRank,
-            *reinterpret_cast<nw4r::lyt::ArcResourceAccessor**>(base + 0x40));
-        MakeCrystalCopyParamBlock((CMakeCrystalCopyBlock*)(base + 0xdcc), (CMakeCrystalCopyBlock*)effUpRank);
-        __dt__12CMCEffUpRankFv(effUpRank, -1);
-        reinterpret_cast<CMCEffUpRank*>(base + 0xdcc)->init();
-        __ct__12CMCEffDivideFPQ34nw4r3lyt19ArcResourceAccessor(
-            effDivide,
-            *reinterpret_cast<nw4r::lyt::ArcResourceAccessor**>(base + 0x40));
-        MakeCrystalCopyParamBlock((CMakeCrystalCopyBlock*)(base + 0xde4), (CMakeCrystalCopyBlock*)effDivide);
-        __dt__12CMCEffDivideFv(effDivide, -1);
-        reinterpret_cast<CMCEffDivide*>(base + 0xde4)->init();
-        __ct__14CMCEffCylinderFPQ34nw4r3lyt19ArcResourceAccessor(
-            effCylinder,
-            *reinterpret_cast<nw4r::lyt::ArcResourceAccessor**>(base + 0x40));
-        base[0xe00] = effCylinder[4];
-        base[0xe01] = effCylinder[5];
-        *(u32*)(base + 0xe04) = *(u32*)(effCylinder + 8);
-        *(u32*)(base + 0xe08) = *(u32*)(effCylinder + 0xc);
-        *(u32*)(base + 0xe0c) = *(u32*)(effCylinder + 0x10);
-        *(u32*)(base + 0xe10) = *(u32*)(effCylinder + 0x14);
-        *(u32*)(base + 0xe14) = *(u32*)(effCylinder + 0x18);
-        base[0xe18] = effCylinder[0x1c];
-        __dt__14CMCEffCylinderFv(effCylinder, -1);
-        reinterpret_cast<CMCEffCylinder*>(base + 0xdfc)->init();
-        // Cursor objects: build on stack, install via MenuShopSellCopyCursor, destroy.
-        __ct__6CCur18FPQ34nw4r3lyt19ArcResourceAccessor(&cur1, CUICfManager_getArcResourceAccessor());
-        *reinterpret_cast<CBaseCur*>(base + 0xe20) = *reinterpret_cast<const CBaseCur*>(&cur1);
-        __dt__6CCur18Fv(&cur1, -1);
-        reinterpret_cast<CBaseCur*>(base + 0xe20)->initLayout();
-        __ct__6CCur18FPQ34nw4r3lyt19ArcResourceAccessor(&cur2, CUICfManager_getArcResourceAccessor());
-        *reinterpret_cast<CBaseCur*>(base + 0xeb4) = *reinterpret_cast<const CBaseCur*>(&cur2);
-        __dt__6CCur18Fv(&cur2, -1);
-        reinterpret_cast<CBaseCur*>(base + 0xeb4)->initLayout();
-        *reinterpret_cast<void**>(base + 0x3c) = 0;
-        validateHeap__17UnkClass_8045F564Fv(base + 0x2c);
-        __dt__14Class_8045F858Fv(cls858, -1);
+        // Build each sub-object from the arc resource accessor and initialize it.
+        mGauge = CMCCylinderGauge(reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mField40));
+        mGauge.init();
+        mSupport = CMCCrystalSupport(reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mField40));
+        CrySupBuildLayout(&mSupport);
+        mEffStart = CMCEffStart(reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mField40));
+        mEffStart.init();
+        mEffUpRed = CMCEffUpRed(reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mField40));
+        mEffUpRed.init();
+        mEffUpBlue = CMCEffUpBlue(reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mField40));
+        mEffUpBlue.init();
+        mEffUpGreen = CMCEffUpGreen(reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mField40));
+        mEffUpGreen.init();
+        mEffUpPrm = CMCEffUpPrm(reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mField40));
+        mEffUpPrm.init();
+        mEffSuccess = CMCEffSuccess(reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mField40));
+        mEffSuccess.init();
+        mEffFailure = CMCEffFailure(reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mField40));
+        mEffFailure.init();
+        mEffCrystal = CMCEffCrystal(reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mField40));
+        mEffCrystal.MCCrystal_BuildLayouts();
+        mEffUpRank = CMCEffUpRank(reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mField40));
+        mEffUpRank.init();
+        mEffDivide = CMCEffDivide(reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mField40));
+        mEffDivide.init();
+        mEffCylinder = CMCEffCylinder(reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mField40));
+        mEffCylinder.init();
+        mCurE20 = CCur18(CUICfManager_getArcResourceAccessor());
+        mCurE20.initLayout();
+        mCurEB4 = CCur18(CUICfManager_getArcResourceAccessor());
+        mCurEB4.initLayout();
+        mFileHandle3C = 0;
+        mRegion.validateHeap();
         return 1;
     }
     // Case 4: a per-slot crystal model file completed - clear the slot's
@@ -3254,40 +3072,7 @@ void sinit_80221DDC() {
 }
 
 
-// Retail vtable slot spellings (now unused by the emitted vtables).
-extern "C" {
-
-
-extern void WorkEvent4__10IWorkEventFv();
-extern void OnPauseTrigger__10IWorkEventFb();
-extern void WorkEvent6__10IWorkEventFv();
-extern void WorkEvent7__10IWorkEventFv();
-extern void WorkEvent8__10IWorkEventFv();
-extern void WorkEvent9__10IWorkEventFv();
-extern void WorkEvent10__10IWorkEventFv();
-extern void WorkEvent11__10IWorkEventFv();
-extern void WorkEvent12__10IWorkEventFv();
-extern void WorkEvent13__10IWorkEventFv();
-extern void WorkEvent14__10IWorkEventFv();
-extern void WorkEvent15__10IWorkEventFv();
-extern void WorkEvent16__10IWorkEventFv();
-extern void WorkEvent17__10IWorkEventFv();
-extern void WorkEvent18__10IWorkEventFv();
-extern void WorkEvent19__10IWorkEventFv();
-extern void WorkEvent20__10IWorkEventFv();
-extern void WorkEvent21__10IWorkEventFv();
-extern void WorkEvent22__10IWorkEventFv();
-extern void WorkEvent23__10IWorkEventFv();
-extern void WorkEvent24__10IWorkEventFv();
-extern void WorkEvent25__10IWorkEventFv();
-extern void WorkEvent26__10IWorkEventFv();
-extern void WorkEvent27__10IWorkEventFv();
-extern void WorkEvent28__10IWorkEventFv();
-extern void WorkEvent29__10IWorkEventFv();
-extern void WorkEvent30__10IWorkEventFv();
-extern void WorkEvent31__10IWorkEventFv();
-
-} // extern "C"
+// (removed unused retail vtable slot extern "C" declarations)
 
 // The three vtables, RTTI and base lists are emitted by MWCC from the real
 // CModelDispMakeCrystal class and its base classes.

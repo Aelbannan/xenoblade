@@ -108,8 +108,7 @@ static inline bool isPartyMember(int type) {
 // CtrlObjectParam_RecollectArtsRows (init helper) -- defined later in this TU, called by CtrlObjectParam_ActivateActorOwner.
 extern "C" void CtrlObjectParam_RecollectArtsRows(cf::CtrlObjectParamActorOwner* self);
 
-// CtrlObjectParam_ResetWorkBuffer (work-buffer reset) -- defined later in this TU.
-void CtrlObjectParam_ResetWorkBuffer(cf::CtrlObjectParamWork* work);
+// CtrlObjectParam_ResetWorkBuffer is now cf::CtrlObjectParamWork::resetWorkBuffer().
 
 void __ct__8009D604() {
     // Work-buffer (re)initialization: allocate the 0x3A38C-byte buffer once,
@@ -121,8 +120,8 @@ void __ct__8009D604() {
             mtl::MemManager::allocate(0x3A38C, mtl::MemManager::getHandleMEM1()));
         if (work != 0) {
             // 1000 x 8-byte item slots at +0x58.
-            u8* p = reinterpret_cast<u8*>(work) + 0x58;
-            u8* pEnd = reinterpret_cast<u8*>(work) + 0x1F98;
+            u8* p = &work->slots_58[0][0];
+            u8* pEnd = &work->slots_58[0x3E8][0];
             do {
                 memset(p, 0, 8);
                 p += 8;
@@ -130,10 +129,8 @@ void __ct__8009D604() {
             work->party.field_00 = 0;
             CtrlObjectParam_InitItemSlotArea(pEnd);
             // 14 character entries of 0x3DD4 at +0x41F0.
-            cf::CtrlObjectParamEntry* e = reinterpret_cast<cf::CtrlObjectParamEntry*>(
-                reinterpret_cast<u8*>(work) + 0x41F0);
-            cf::CtrlObjectParamEntry* eEnd = reinterpret_cast<cf::CtrlObjectParamEntry*>(
-                reinterpret_cast<u8*>(work) + 0x3A388);
+            cf::CtrlObjectParamEntry* e = &work->entries[0];
+            cf::CtrlObjectParamEntry* eEnd = &work->entries[14];
             do {
                 e->shortArr[0] = -1;
                 e->shortArr[1] = -1;
@@ -158,11 +155,13 @@ void __ct__8009D604() {
             } while (e < eEnd);
             // Reset the freshly built buffer before publishing it (retail
             // calls CtrlObjectParam_ResetWorkBuffer both here and again on the shared tail).
-            CtrlObjectParam_ResetWorkBuffer(work);
+            work->resetWorkBuffer();
         }
         spCtrlObjectParamWork = reinterpret_cast<u32>(work);
     }
-    CtrlObjectParam_ResetWorkBuffer(reinterpret_cast<cf::CtrlObjectParamWork*>(spCtrlObjectParamWork));
+    cf::CtrlObjectParamWork* workPtr =
+        reinterpret_cast<cf::CtrlObjectParamWork*>(spCtrlObjectParamWork);
+    workPtr->resetWorkBuffer();
 }
 
 // name-guess: releases the shared work buffer built by __ct__8009D604.
@@ -746,13 +745,14 @@ void CtrlObjectParam_CompactSlotArrays(u8* self) {
     }
 }
 
-void CtrlObjectParam_ResetWorkBuffer(cf::CtrlObjectParamWork* work) {
+void cf::CtrlObjectParamWork::resetWorkBuffer() {
+    cf::CtrlObjectParamWork* work = this;
     // Reset the work buffer: zero the header/copy area, the two bitmaps and
     // the per-entry s16 fields, then re-run the per-slot and entry init and
     // refresh the event data table.
     memset(work, 0, 0x24);
-    memset(reinterpret_cast<u8*>(work) + 0x24, 0, 0x24);
-    memset(reinterpret_cast<u8*>(work) + 0x48, 0, 8);
+    memset(&work->copyDst, 0, 0x24);
+    memset(&work->field_48, 0, 8);
     memset(work->bitmap_1FFC, 0, sizeof(work->bitmap_1FFC));
     memset(work->bitmap_3866, 0, sizeof(work->bitmap_3866));
     for (int i = 0; i < 14; ++i) {
@@ -883,11 +883,11 @@ void CtrlObjectParam_CopyCharRow(u32 rowA, u32 rowB) {
     const char* strBase = lbl_eu_804FBCB0;   // materialized early (retail lis/addi)
     void* fp = getFP(&strBase[0x78]);
     u32 v = getBdatStringColumnValue(fp, &strBase[0x83], rowB);
-    cf::CtrlObjectParamEntry* entryA = reinterpret_cast<cf::CtrlObjectParamEntry*>(
-        reinterpret_cast<u8*>(spCtrlObjectParamWork) + ((u16)rowA * 0x3DD4) + 0x41F0);
-    CtrlObjectParam_RampEntryArtsLevel(reinterpret_cast<cf::CtrlObjectParamEntry*>(entryA), v);
-    cf::CtrlObjectParamEntry* entryB = reinterpret_cast<cf::CtrlObjectParamEntry*>(
-        reinterpret_cast<u8*>(spCtrlObjectParamWork) + ((u16)rowB * 0x3DD4) + 0x41F0);
+    cf::CtrlObjectParamEntry* entryA =
+        &reinterpret_cast<cf::CtrlObjectParamWork*>(spCtrlObjectParamWork)->entries[(u16)rowA];
+    CtrlObjectParam_RampEntryArtsLevel(entryA, v);
+    cf::CtrlObjectParamEntry* entryB =
+        &reinterpret_cast<cf::CtrlObjectParamWork*>(spCtrlObjectParamWork)->entries[(u16)rowB];
     u32 lblAddr = (u32)__vt__Q22cf12CBattleState;  // dead store kept by retail
 
     // Snapshot entryB's param sub-region (inside the CActorParam area),
@@ -1821,8 +1821,9 @@ extern "C" void CtrlObjectParam_ApplyArtsRankUp(void* selfV, u32 value, u32 a, u
 // (rank * average level / 10) unless arg7 disables it.
 // Frame-slot notes: retail locals are conv-scratch(+0x28), a/b(+0x24/+0x20),
 // rank/lvl(+0x1C/+0x18), v1v/v2v(+0x14/+0x10), tmpIndex/tmpType(+0xC/+0x8).
-void CtrlObjectParam_AdjustPartyArtsLevel(cf::CtrlObjectParamEntry* self, int* v1, int* v2, int* v3,
+void cf::CtrlObjectParamEntry::adjustPartyArtsLevel(int* v1, int* v2, int* v3,
                               int arg5, int arg6, int arg7) {
+    cf::CtrlObjectParamEntry* self = this;
     int a;
     int b;
     int rank;
@@ -2029,7 +2030,7 @@ extern "C" void CtrlObjectParam_RunPartyArtsFlow(cf::CtrlObjectParamEntry* entry
             if ((u32)cf::CfGameManager::getQueuedFileEventCount() >= 0x1D) return;
         }
         findObjB28ById(entry->field_00[0]);
-        CtrlObjectParam_AdjustPartyArtsLevel(entry, &v[0], &v[1], &v[2], arg6, arg7, arg8);
+        entry->adjustPartyArtsLevel(&v[0], &v[1], &v[2], arg6, arg7, arg8);
         if (arg9 != 0) {
             v[1] = 0;
             v[2] = 0;

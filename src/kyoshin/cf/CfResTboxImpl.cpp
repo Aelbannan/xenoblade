@@ -305,7 +305,7 @@ void CfResTboxImpl::ResTbox_OpenResource() {
         field_00->CfObject_syncModelRate(anim);
         CfObjectMove_setMoveSpeedGated(field_00, 20.0f);
     }
-    CfObjectMove_initAnimTarget(field_00);
+    field_00->initAnimTarget();
     if (field_00->mSubObj38 != 0) {
         field_00->mSubObj38->pushEventId();
     }

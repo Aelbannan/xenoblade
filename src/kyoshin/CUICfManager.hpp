@@ -55,7 +55,7 @@ u32 GetItemMulti_IsActiveFlag();  // canonical u32 form (per CMenuGetItemMulti.c
 u32 PTNotice_IsActive_3C10();  // definition: CMenuPTChangeNotice.cpp
 u32 MenuTutorialIsCreated();  // definition: CMenuTutorial.cpp (u32)
 class CSysWinBuff;
-extern "C" CSysWinBuff* getInstance__11CSysWinBuffFv(); // matches CMainMenu.hpp
+// (getInstance__11CSysWinBuffFv replaced by CSysWinBuff::getInstance)
 #include "kyoshin/cf/CtrlRemoteApi.hpp"      // resource getter (CMiniMap.cpp)
 bool hasQuestWindow();                    // close-quest-menu gate (CQuestWindow.cpp)
 extern char lbl_8066DCF8[4];     // .sbss2 font-name blob (address used as pName)
@@ -84,7 +84,7 @@ class CTaskGame;
 // Sound/battle-state gates (member-shaped C-ABI imports; CfSoundMan.hpp and
 // CMainMenu.hpp declare the same flat names but pull nw4r/snd.h / CMainMenu
 // classes into this TU).
-extern "C" bool isSceneActive__Q22cf13CfGameManagerFv();
+// (dead isSceneActive__Q22cf13CfGameManagerFv removed)
 extern "C" int isQuestLogMenuActive();
 bool CMenuArtsSelect_isCreated();
 // Window/IUI helpers (flat retail names; defining TU is CUIWindowManager.cpp).

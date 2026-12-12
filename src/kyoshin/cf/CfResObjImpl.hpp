@@ -10,7 +10,7 @@ namespace cf {
 
 class CfObjectMove;      // fwd; CfObjectMove_initAnimTarget operand (real def in object/CfObjectMove.hpp)
 class CScn;              // fwd; shared scene (CfObjectMove.hpp declares gmScene as CScn*)
-struct CfResObjImpl;     // fwd
+class CfResObjImpl;      // fwd
 
 // Slot entry returned by CfSoundMan_TouchSlotById (CfSoundMan slot lookup); +0x00 holds
 // the active sound object, which ResObj_NotifySound_C888 calls SetPlayerPriority on.
@@ -18,59 +18,18 @@ struct SoundSlotEntry {
     /* 0x00 */ nw4r::snd::detail::BasicSound* field_00;
 };
 
-class CfObject; // real owner of the +0x38 sub-object (vtable slot 0xB0 is CfObject_getPosTriple)
-
-// Parent object referenced at +0x00 of CfResObjImpl (a CfObject-derived
-// instance whose vptr sits at +0x00). Only the fields this unit touches are
-// declared.
-struct CfResObjParent {
-    u8 field_00[0x38];
-    /* 0x38 */ cf::CfObject* field_38;       // sub-object (vtable slot 0xB0 -> CfObject_getPosTriple)
-    u8 field_3C[0x6C - 0x3C];
-    /* 0x6C */ u32 field_6C;                 // flags (bits 0x10 / 0x20 tested)
-    u8 field_70[0x74 - 0x70];
-    /* 0x74 */ u8* field_74;                 // sound-related pointer passed to CfSoundMan_PlayActorParam
-    u8 field_78[0x90 - 0x78];
-    /* 0x90 */ u8* field_90;                 // resource handle (CfRes_findEntryById result)
-    /* 0x94 */ u8* field_94;                 // resource handle
-    /* 0x98 */ ::CScnItemModel* field_98;  // model object (vtable slots 0x78(void*)/0x88(int) -> CScnItemModel::vfunc78/88)
-    /* 0x9C */ u8* field_9C;                 // model handle (initMcaFile result)
-    u8 field_A0[0x60C - 0xA0];
-    /* 0x60C */ u8 field_60C[0x8];           // sub-object passed to ColiNodeSetWord0Rebuild
-    u8 field_614[0x6B4 - 0x614];
-    /* 0x6B4 */ u32 field_6B4;
-    /* 0x6B8 */ u32 field_6B8;
-};
-
-// Parent dispatch now via real cf::CfObjectModel / cf::CfObject (slots
-// 0x178/0x17C = CfObjectModel func1/2, 0xDC/0xE0 =
-// CfObject func35/36). Fake parent dispatch deleted.
-
-// Real owner of the +0x38 sub-object is cf::CfObject (slot 0xB0
-// is CfObject_getPosTriple). The fake pad is deleted.
-
-// Fake model dispatch deleted: real CScnItemModel::vfunc78(void*)/vfunc88(int)
-// now owned by CScnItemModel header (hot header, widened to retail arity).
-
-// Non-virtual data view of the +0x98 sub-object: the +0x7A4 flag word is
-// read by ResObj_ReleaseModels_C98C.
-struct CfResObjModel98Data {
-    u8 field_00[0x7A4];
-    /* 0x7A4 */ u32 field_7A4;
-};
-
 // View of the object returned by cf::CfGameManager::getGameSubManager: only the
 // +0x98 pointer is read (the real class UnkClass_80083298 keeps +0x98 inside
 // opaque padding).
 struct CfResObjGm98View {
     u8 field_00[0x98];
-    /* 0x98 */ ::CScnItemModel* field_98;  // same model ptr as CfResObjParent/+0x98
+    /* 0x98 */ ::CScnItemModel* field_98;  // model object
 };
 
 // Prefix pushing vptr to +0x10 (CHelp / CfResReloadImpl pattern):
 // base holds 0x00-0x0E, vptr follows at +0x10, then the 0x14 tail.
 struct CfResObjImplPrefix {
-    /* 0x00 */ CfResObjParent* field_00; // parent/reference pointer
+    /* 0x00 */ CfObjectMove* field_00; // owning object (constructed with `this`)
     /* 0x04 */ f32 field_04;
     /* 0x08 */ u16 field_08; // state (also PMTF dispatch index)
     /* 0x0A */ s16 field_0A; // state (-1 = invalid)

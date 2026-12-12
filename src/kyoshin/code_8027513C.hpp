@@ -47,7 +47,7 @@ struct UnkTargetData {
     float field_0x50C;
 };
 
-// Position container pointed to by CfObjectModel::field_0x90[8].
+// Position container pointed to by CfObjectModel::mSubObj98 (+0x98).
 // Real name unknown; contains world-space coordinates for effects.
 struct UnkPosContainer {
     u8 _000[0x760];

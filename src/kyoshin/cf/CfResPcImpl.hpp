@@ -14,6 +14,8 @@ class CResLookup;
 namespace cf {
 class CfGameManager;
 class CfObjectMove;
+class CfObjectImpl;  // kyoshin/cfsys/CfObjectImpl.hpp
+class CfObjectModel;
 
 
 // Resource object behind the lookup entry's +0x2C slot (the "child" passed
@@ -54,15 +56,6 @@ struct CfResPcC4Obj {
 
 
 
-// Object created by scnImN4BuildByIdx and stored at parent+0x6F8 / +0x6FC:
-// vtable at +0x00, flag word at +0x64 (bit 1 tested by CfResPcImpl_open),
-// model flag word at +0x7A4 (bit 6 set after creation).
-struct CfResPcResObj {
-    u8 field_00[0x64];
-    /* 0x64 */ u32 field_64;
-    u8 field_68[0x7A4 - 0x68];
-    /* 0x7A4 */ u32 field_7A4;
-};
 
 // Model objects at parent+0x6F8/+0x6FC are CScnItemModel (created by
 // scnImN4BuildByIdx in monolib/src/scn/CScnItemModel.cpp). Use CScnItemModel
@@ -124,44 +117,6 @@ struct CfResPcPosTable {
     /* 0x00 */ CfResPcPosTableEntry entries[10];
 };
 
-// Parent object referenced at +0x00 of CfResPcImpl (a CfObject-derived
-// instance; its vptr sits at +0x00 and is treated as opaque here). Flag
-// words at +0x64/+0x68 and the reload slots at +0x6DC/+0x6E0 are
-// read/written by this unit. Same offsets as CfResReloadParent in
-// CfResReloadImpl.hpp; kept local so this TU does not pull that header's
-// import block.)
-struct CfResPcParent {
-    u8 field_00[0x38];             // 0x00..0x37 (incl. the vptr)
-/* 0x38 */ void* field_38;  // object with vtable slot +0xB0 (dispatched by CfResPcImpl_open) -> CfObject_getPosTriple
-    u8 field_3C[0x64 - 0x3C];
-    /* 0x64 */ u32 field_64;       // flags (bit 1 = 0x2 tested by CfResPcImpl_teardownLookupEntry, bit 31 = 0x80000000 tested by CfResPcImpl_euReregisterOnFlag)
-    /* 0x68 */ u32 field_68;       // flags (bit 21 = 0x200000 tested by CfResPcImpl_notifyReloadEvent/CF90)
-    /* 0x6C */ u32 field_6C;       // flags (bit 17 = 0x20000 set by CfResPcImpl_probeAndCapHandler on query success)
-    u8 field_70[0x74 - 0x70];      // 0x70..0x73
-    /* 0x74 */ u8* field_74;       // sound-related pointer passed to CfSoundMan_PlayActorParam (same offset as CfResReloadParent)
-    u8 field_78[0x8C - 0x78];      // 0x78..0x8B
-    /* 0x8C */ u16 field_8C;       // slot id read by CfResPcImpl_lookupPackedToken
-    /* 0x8E */ u16 field_8E;       // cleared by the ctor when a parent is present
-    /* 0x90 */ u32 field_90;       // cleared by CfResPcImpl_teardown
-    /* 0x94 */ u32 field_94;       // cleared by CfResPcImpl_teardown
-    /* 0x98 */ void* field_98;  // model object (vtable slot +0xC4 dispatched by CfResPcImpl_open)
-    /* 0x9C */ u32 field_9C;       // model handle (initMcaFile result, written by CfResPcImpl_advance)
-    u8 field_A0[0xC4 - 0xA0];      // 0xA0..0xC3
-    /* 0xC4 */ CfResPcC4Obj* field_C4;  // sub-object (flag word at +0x4EC folded by CfResPcImpl_advance)
-    u8 field_C8[0x6CC - 0xC8];     // 0xC8..0x6CB
-    /* 0x6CC */ u16 field_6CC;     // set to 1 by CfResPcImpl_advance when parent != getPlayer(0)
-    u8 field_6CE[0x6D4 - 0x6CE];   // 0x6CE..0x6D3
-    /* 0x6D4 */ u32 field_6D4;     // model handle (initMcaFile result for the +0x708 object)
-    /* 0x6D8 */ u32 field_6D8;     // loaded model handle (Scn_InitGlobalA result)
-    /* 0x6DC */ CfResPcLookupEntry* field_6DC;  // active lookup entry
-    /* 0x6E0 */ u32 field_6E0;
-    u8 field_6E4[0x6F8 - 0x6E4];   // 0x6E4..0x6F7
-    /* 0x6F8 */ CScnItemModel* field_6F8[2];  // CScnItemModel (+0x6F8 / +0x6FC)
-    /* 0x700 */ CfResPc700Obj* field_700; // entry-build result (handle pointer at +0x00)
-    /* 0x704 */ u32 field_704;     // cleared by CfResPcImpl_teardown
-    /* 0x708 */ u32 field_708;     // resource handle (written by CfResPcImpl_advance)
-    /* 0x70C */ u16 field_70C[4];  // +0x70C..+0x712 u16 ids (written by CfResPcImpl_loadPcState)
-};
 
 // Per-slot record of the manager slot table: 8-byte stride; the first word
 // is the slot handle (null-checked by CfResPcImpl_cleanupMgrSlots).
@@ -248,7 +203,7 @@ struct CfResPcCharData {
 // Prefix pushing vptr to +0x10 (CHelp / CfResReloadImpl pattern):
 // base holds 0x00-0x0E, vptr follows at +0x10, then the 0x14 tail.
 struct CfResPcImplPrefix {
-    /* 0x00 */ CfResPcParent* field_00; // parent/reference pointer
+    /* 0x00 */ CfObjectMove* field_00; // owning object (the CfObjectMove subobject that built it)
     /* 0x04 */ f32 field_04;
     /* 0x08 */ u16 field_08; // handler index (selected by CfResPcImpl_dispatchReloadHandler)
     /* 0x0A */ s16 field_0A; // state (-1 = invalid)
@@ -387,13 +342,6 @@ struct CfResPcEntry38 {
 
 
 
-// Player object that embeds the CfResPcParent at +0x3E9C (the parent
-// reference stored in CfResPcImpl::field_00). CfResPcImpl_reloadStateMachine recovers the
-// base by subtracting 0x3E9C to reach the player vtable (slot +0x2BC).
-struct CfResPcPlayerBase {
-    u8 field_00[0x3E9C];
-    /* 0x3E9C */ CfResPcParent field_3E9C;
-};
 
 
 } // namespace cf
@@ -443,8 +391,8 @@ int CfRes_tryResolveType0(int a, int b, int c);
 extern "C" int CfSoundMan_CloseRecord(int index);
 int CfRes_tryRefreshSlot16C(int a, int b);
 extern "C" void runMgrTeardownSeq();
-extern "C" void CfModel_ReattachTrg(cf::CfResPcParent* parent);
-extern "C" void CfObjectMove_resetAnimModeArgs(cf::CfResPcParent* parent);
+extern "C" void CfModel_ReattachTrg(cf::CfObjectModel* self);
+extern "C" void CfObjectMove_resetAnimModeArgs(cf::CfObjectMove* self);
 extern "C" void CfResPcImpl_refreshMapAreaEvents(void* self);
 char* CfRes_getEntryPtrCol0(int arg);
 extern "C" int CfSoundMan_PlayActorParam(int a, int b, u8* c, float f1, float f2);
@@ -461,7 +409,7 @@ void* CfRes_getArrayElem20Idx(int arg);
 void CfRes_decTblRefByIdx(int idx);
 extern "C" void CfRes_setTblHandle(int a, int b);
 extern "C" cf::CfResPcSoundSlotEntry* CfSoundMan_TouchSlotById(u16 handle);
-extern "C" void CfModel_ReleaseAll(cf::CfResPcParent* parent);
+extern "C" void CfModel_ReleaseAll(cf::CfObjectModel* self);
 char* CfRes_getInstPtr170();
 
 // C-ABI imports used by CfResPcImpl_euReregisterOnFlag / CfResPcImpl_notifyReloadSimple / CfResPcImpl_requestResourceLoad /
@@ -517,7 +465,7 @@ extern "C" cf::CfResPcFindEntry* findResEntry(u8* self, u32 id, u32* outIndex, u
 void* CfRes_findMidEntry(u8* self, u32 id, u32* outIdx);
 extern "C" u32 func_8009E120(cf::CfResPcCharData* object, u16 value);
 extern "C" u32 bdatPcPartsRes(u32 param1, s16 param2, u32 param3, u32 param4);
-extern "C" void CfObjectMove_ensureAnimTargets(void* parent);
+extern "C" void CfObjectMove_ensureAnimTargets(cf::CfObjectMove* self);
 int CfRes_getD80Flag();
 class CMcaFile;
 extern "C" void __ct__CMcaFile(CMcaFile* self, void* data);

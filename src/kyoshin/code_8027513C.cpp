@@ -192,9 +192,9 @@ void cf::CfObjectImplTbox::tickState0() {
                     // passed by const pointer.
                     eff->CfObject_setMoveTargetVec(&out);
 
-                    // Load position from obj->field_0x90[8] (offset 0x98)
+                    // Load position from the +0x98 model (mSubObj98)
                     UnkPosContainer* posContainer =
-                        *(UnkPosContainer**)(&tboxDriver(this)->field_0x90[8]);
+                        (UnkPosContainer*)tboxDriver(this)->mSubObj98;
                     float posVec[4];
                     posVec[0] = posContainer->posX;
                     posVec[1] = posContainer->posY;
@@ -211,7 +211,7 @@ void cf::CfObjectImplTbox::tickState0() {
         }
 
         cf::CfObjectMove* obj = tboxDriver(this);
-        if (*(u32*)(&obj->field_0x90[0]) != 0) {
+        if (obj->field_0x90 != 0) {
             target->field_0x504 = 0.1f; // 0.1
             target->field_0x50C = 0.4f; // 0.4
         }
@@ -236,9 +236,9 @@ void cf::CfObjectImplTbox::tickState0() {
                         mChildState = 2;
                     }
 
-                    // Load position from obj->field_0x90[8] (offset 0x98)
+                    // Load position from the +0x98 model (mSubObj98)
                     UnkPosContainer* posContainer =
-                        *(UnkPosContainer**)(&tboxDriver(this)->field_0x90[8]);
+                        (UnkPosContainer*)tboxDriver(this)->mSubObj98;
                     float posVec[4];
                     posVec[0] = posContainer->posX;
                     posVec[1] = posContainer->posY;
@@ -287,9 +287,9 @@ void cf::CfObjectImplTbox::tickState1() {
         mChildState = 2;
     }
 
-    // Load position from obj->field_0x90[8] (offset 0x98)
+    // Load position from the +0x98 model (mSubObj98)
     obj = tboxDriver(this);
-    UnkPosContainer* posContainer = *(UnkPosContainer**)(&obj->field_0x90[8]);
+    UnkPosContainer* posContainer = (UnkPosContainer*)obj->mSubObj98;
     float posVec[4];
     posVec[0] = posContainer->posX;
     posVec[1] = posContainer->posY;

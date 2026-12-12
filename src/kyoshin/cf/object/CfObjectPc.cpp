@@ -38,9 +38,9 @@ public:
 // place on the CfObjectMove subobject (the upcast carries the retail null
 // guard), then runs the enable hook.
 cf::CfObjectPc::CfObjectPc() {
-    u8* res = (u8*)mtl::MemManager::allocate(0x44, CfRes_getAllocHandle());
+    cf::CfResPcImpl* res = (cf::CfResPcImpl*)mtl::MemManager::allocate(0x44, CfRes_getAllocHandle());
     if (res != NULL) {
-        res = (u8*)__ct__cf_CfResPcImpl(res, static_cast<cf::CfObjectMove*>(this));
+        res = __ct__cf_CfResPcImpl(res, static_cast<cf::CfObjectMove*>(this));
     }
     ((CfObjectPcSubFields*)this)->mPtr3F4C = res;
     CfObject_UnkVirtualFunc3();

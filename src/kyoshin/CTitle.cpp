@@ -1,3 +1,4 @@
+#define IWORK_EVENT_INLINE_DTOR
 // Auto-scaffolded catalog TU for kyoshin/CTitle
 // Replace stubs with high-level C/C++ during decomp.
 
@@ -18,6 +19,33 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 
+// State-dispatch tables (.data, ahead of the vtables as in retail); each
+// entry is a 12-byte pointer-to-member record.
+void (CTitleLogo::*CTitleLogo::sStateFuncs[4])() = {
+    &CTitleLogo::nop,
+    &CTitleLogo::onAnim0Done,
+    &CTitleLogo::tickAnim1,
+    &CTitleLogo::onAnim2Done,
+};
+void (CTitleMenu::*CTitleMenu::sStateFuncs[7])() = {
+    &CTitleMenu::nop,
+    &CTitleMenu::onAnim0Done,
+    &CTitleMenu::tickAnim1,
+    &CTitleMenu::onAnim2Done,
+    &CTitleMenu::onAnim3Done,
+    &CTitleMenu::tickAnim4,
+    &CTitleMenu::onAnim5Done,
+};
+void (CTitle::*CTitle::sStateFuncs[7])() = {
+    &CTitle::nopA,
+    &CTitle::setState2IfFlag,
+    &CTitle::nopB,
+    &CTitle::showTitle,
+    &CTitle::enterSelection,
+    &CTitle::nopC,
+    &CTitle::resetState,
+};
+
 // name-guess: the retail .sbss slot holds the live title instance for the
 // asynchronous file-event callback; no real name exists in any region's map.
 static CTitle* sCurrentTitle;
@@ -37,20 +65,17 @@ void CTitleMenu_bindOutro(CTitleMenu* self);
 // ---------------------------------------------------------------------------
 // CTitleLogo: vtable + six zero fields; field_0x19 starts at 1.
 // ---------------------------------------------------------------------------
-extern "C" CTitleLogo* __ct__CTitleLogo(CTitleLogo* self) {
-    *(void**)self = lbl_eu_8053B368;
-    self->mAccessor = 0;
-    self->mLayout = 0;
-    self->mAnimTrans0 = 0;
-    self->mAnimTrans1 = 0;
-    self->mAnimTrans2 = 0;
-    self->field_0x18 = 0;
-    self->field_0x19 = 1;
-    self->field_0x1A = 0;
-    return self;
+CTitleLogo::CTitleLogo() {
+    mAccessor = 0;
+    mLayout = 0;
+    mAnimTrans0 = 0;
+    mAnimTrans1 = 0;
+    mAnimTrans2 = 0;
+    field_0x18 = 0;
+    field_0x19 = 1;
+    field_0x1A = 0;
 }
 
-CTitleLogo::~CTitleLogo() {}
 
 // Build the logo layout from the freshly-attached arc: init the layout and
 // its three animation transforms, then unbind all (they get rebound by
@@ -81,7 +106,7 @@ void CTitleLogo_update(CTitleLogo* self) {
 exit:
     return;
 body:
-    (self->*lbl_eu_8053B1F0[self->field_0x1A])();
+    (self->*CTitleLogo::sStateFuncs[self->field_0x1A])();
     self->mLayout->Animate(0);
 }
 void CTitleLogo_draw(void* self, void* drawInfo) {  // noinline: retail keeps bl from CTitle_draw
@@ -137,29 +162,29 @@ void CTitleLogo_stepState1(CTitleLogo* self) {
     }
 }
 
-void CTitleLogo_nop() {}
+void CTitleLogo::nop() {}
 
 // When the +0xC layout is visible, raise the +0x1A state to 2, run the
 // +0x6C hook, and set the +0x19 flag.
-void CTitleLogo_onAnim0Done(CTitleLogo* self) {
-    if (advanceAnimTransform(self->mAnimTrans0, 1.0f)) {
-        self->field_0x1A = 2;
-        CTitleLogo_bindAnim1(self);
-        self->field_0x19 = 1;
+void CTitleLogo::onAnim0Done() {
+    if (advanceAnimTransform(mAnimTrans0, 1.0f)) {
+        field_0x1A = 2;
+        CTitleLogo_bindAnim1(this);
+        field_0x19 = 1;
     }
 }
 
 
-void CTitleLogo_tickAnim1(void* self) { advanceAnimTransform(((CTitleLogo*)self)->mAnimTrans1, 1.0f); }
+void CTitleLogo::tickAnim1() { advanceAnimTransform(mAnimTrans1, 1.0f); }
 
 // Logo state step: when animation 2 finishes, reset the state machine,
 // rebind the intro animation, and clear/set the phase flags.
-void CTitleLogo_onAnim2Done(CTitleLogo* self) {
-    if (advanceAnimTransform(self->mAnimTrans2, 1.0f) != 0) {
-        self->field_0x1A = 0;
-        CTitleLogo_bindIntro(self);
-        self->field_0x18 = 0;
-        self->field_0x19 = 1;
+void CTitleLogo::onAnim2Done() {
+    if (advanceAnimTransform(mAnimTrans2, 1.0f) != 0) {
+        field_0x1A = 0;
+        CTitleLogo_bindIntro(this);
+        field_0x18 = 0;
+        field_0x19 = 1;
     }
 }
 
@@ -195,23 +220,20 @@ void CTitleLogo_bindAnim2(CTitleLogo* self) {
 // ---------------------------------------------------------------------------
 // CTitleMenu: vtable + nine zero fields; field_0x25 starts at 1.
 // ---------------------------------------------------------------------------
-extern "C" CTitleMenu* __ct__CTitleMenu(CTitleMenu* self) {
-    *(void**)self = lbl_eu_8053B35C;
-    self->mAccessor = 0;
-    self->mLayout = 0;
-    self->mAnimTrans0 = 0;
-    self->mAnimTrans1 = 0;
-    self->mAnimTrans2 = 0;
-    self->mAnimTrans3 = 0;
-    self->mAnimTrans4 = 0;
-    self->mAnimTrans5 = 0;
-    self->field_0x24 = 0;
-    self->field_0x25 = 1;
-    self->field_0x26 = 0;
-    return self;
+CTitleMenu::CTitleMenu() {
+    mAccessor = 0;
+    mLayout = 0;
+    mAnimTrans0 = 0;
+    mAnimTrans1 = 0;
+    mAnimTrans2 = 0;
+    mAnimTrans3 = 0;
+    mAnimTrans4 = 0;
+    mAnimTrans5 = 0;
+    field_0x24 = 0;
+    field_0x25 = 1;
+    field_0x26 = 0;
 }
 
-CTitleMenu::~CTitleMenu() {}
 
 // Build the title menu layout: attach the accessor, load the layout and all
 // six animation transforms, then unbind all (rebound when the menu becomes
@@ -251,7 +273,7 @@ void CTitleMenu_update(CTitleMenu* self) {
 exit:
     return;
 body:
-    (self->*lbl_eu_8053B220[self->field_0x26])();
+    (self->*CTitleMenu::sStateFuncs[self->field_0x26])();
     self->mLayout->Animate(0);
 }
 
@@ -344,48 +366,48 @@ void CTitleMenu_stepState4(CTitleMenu* self) {
     }
 }
 
-void CTitleMenu_nop() {}
+void CTitleMenu::nop() {}
 
 // Visibility-gated state set (+0x26 = 2, hook, +0x25 = 1) for the logo's
 // second phase.
-void CTitleMenu_onAnim0Done(CTitleMenu* self) {
-    if (advanceAnimTransform(self->mAnimTrans0, 1.0f)) {
-        self->field_0x26 = 2;
-        self->bindAnim1();
-        self->field_0x25 = 1;
+void CTitleMenu::onAnim0Done() {
+    if (advanceAnimTransform(mAnimTrans0, 1.0f)) {
+        field_0x26 = 2;
+        bindAnim1();
+        field_0x25 = 1;
     }
 }
 
-void CTitleMenu_tickAnim1(void* self) { advanceAnimTransform(((CTitleMenu*)self)->mAnimTrans1, 1.0f); }
+void CTitleMenu::tickAnim1() { advanceAnimTransform(mAnimTrans1, 1.0f); }
 
 // When the +0x14 anim transform has finished, set +0x24 = 0 and +0x25 = 1.
-void CTitleMenu_onAnim2Done(CTitleMenu* self) {
-    if (advanceAnimTransform(self->mAnimTrans2, 1.0f) != 0) {
-        self->field_0x24 = 0;
-        self->field_0x25 = 1;
+void CTitleMenu::onAnim2Done() {
+    if (advanceAnimTransform(mAnimTrans2, 1.0f) != 0) {
+        field_0x24 = 0;
+        field_0x25 = 1;
     }
 }
 
 // Visibility-gated state set (+0x26 = 5, hook, +0x25 = 1) via the +0x18
 // layout and the shared anim-visibility test.
-void CTitleMenu_onAnim3Done(CTitleMenu* self) {
-    if (advanceAnimTransform(self->mAnimTrans3, 1.0f)) {
-        self->field_0x26 = 5;
-        CTitleMenu_bindAnim4(self);
-        self->field_0x25 = 1;
+void CTitleMenu::onAnim3Done() {
+    if (advanceAnimTransform(mAnimTrans3, 1.0f)) {
+        field_0x26 = 5;
+        CTitleMenu_bindAnim4(this);
+        field_0x25 = 1;
     }
 }
 
-void CTitleMenu_tickAnim4(void* self) { advanceAnimTransform(((CTitleMenu*)self)->mAnimTrans4, 1.0f); }
+void CTitleMenu::tickAnim4() { advanceAnimTransform(mAnimTrans4, 1.0f); }
 
 // Menu state step: when animation 5 finishes, reset the state machine,
 // run the menu intro hook, and clear/set the phase flags.
-void CTitleMenu_onAnim5Done(CTitleMenu* self) {
-    if (advanceAnimTransform(self->mAnimTrans5, 1.0f) != 0) {
-        self->field_0x26 = 0;
-        CTitleMenu_bindAnim3(self);
-        self->field_0x24 = 0;
-        self->field_0x25 = 1;
+void CTitleMenu::onAnim5Done() {
+    if (advanceAnimTransform(mAnimTrans5, 1.0f) != 0) {
+        field_0x26 = 0;
+        CTitleMenu_bindAnim3(this);
+        field_0x24 = 0;
+        field_0x25 = 1;
     }
 }
 
@@ -453,20 +475,9 @@ void CTitleMenu_bindOutro(CTitleMenu* self) {
 // CTitle: IWorkEvent vtable, mem region, flag fields, then the embedded
 // logo/menu/cursor sub-objects (retail order).
 // ---------------------------------------------------------------------------
-extern "C" CTitle* __ct__6CTitleFv(CTitle* self) {
-    *(void**)self = lbl_eu_8053B2C8;
-    __ct__17UnkClass_8045F564Fv(&self->mMemRegion);
-    self->mFileHandle = 0;
-    self->mAccessor = 0;
-    self->field_0x1C = 1;
-    self->field_0x20 = 0;
-    self->field_0x24 = 0;
-    self->field_0x25 = -1;
-    __ct__CTitleLogo(&self->mLogo);
-    __ct__CTitleMenu(&self->mMenu);
-    __ct__6CCur18FPQ34nw4r3lyt19ArcResourceAccessor(&self->mCur, 0);
-    return self;
-}
+CTitle::CTitle()
+    : mFileHandle(0), mAccessor(0), field_0x1C(1), field_0x20(0), field_0x24(0),
+      field_0x25(-1), mCur(0) {}
 
 // Member dtors and operator delete (retail names).
 // UnkClass_8045F564::~UnkClass_8045F564() is declared in
@@ -477,15 +488,7 @@ extern "C" CTitle* __ct__6CTitleFv(CTitle* self) {
 // the +0x04 UnkClass_8045F564 member, then frees the object when the delete
 // flag is positive.
 #pragma optimize_for_size on
-extern "C" void* __dt__6CTitleFv(void* self, int flags) {
-    if (self != 0) {
-        static_cast<CTitle*>(self)->mCur.CCur18::~CCur18();
-        static_cast<CTitle*>(self)->mMemRegion.UnkClass_8045F564::~UnkClass_8045F564();
-        if (flags > 0)
-            operator delete(self);
-    }
-    return self;
-}
+CTitle::~CTitle() {}
 #pragma optimize_for_size off
 
 // Kick off the async load of the title layout arc, register the file-event
@@ -504,7 +507,7 @@ void CTitle_startLoad(CTitle* self) {
 // Per-frame update: dispatch the title state-machine entry selected by
 // field_0x24, then update the three embedded sub-objects.
 void CTitle_update(CTitle* self) {
-    (self->*lbl_eu_8053B274[self->field_0x24])();
+    (self->*CTitle::sStateFuncs[self->field_0x24])();
     CTitleLogo_update(&self->mLogo);
     CTitleMenu_update(&self->mMenu);
     self->mCur.Update();
@@ -634,44 +637,44 @@ void CTitle_stepLogoMenu(CTitle* self) {
     CTitleMenu_stepState4(&self->mMenu);
 }
 
-void CTitle_nopA() {}
+void CTitle::nopA() {}
 
-void CTitle_setState2IfFlag(u8* thisPtr) {
-    if (thisPtr[0x6d] == 0) {
+void CTitle::setState2IfFlag() {
+    if (mMenu.field_0x25 == 0) {
         return;
     }
-    thisPtr[0x24] = 2;
+    field_0x24 = 2;
 }
 
-void CTitle_nopB() {}
+void CTitle::nopB() {}
 
 // When the +0x6D flag is clear, set +0x24 = 4 and run the two state steps.
-void CTitle_showTitle(CTitle* self) {
-    if (self->mMenu.field_0x25 != 0) {
-        self->field_0x24 = 4;
-        CTitleLogo_activate(&self->mLogo);
-        CTitleMenu_advanceToState4(&self->mMenu);
+void CTitle::showTitle() {
+    if (mMenu.field_0x25 != 0) {
+        field_0x24 = 4;
+        CTitleLogo_activate(&mLogo);
+        CTitleMenu_advanceToState4(&mMenu);
     }
 }
 
 // Advance to the selection phase: mark phase 5, show the cursor, build the
 // cursor target from the current menu entry, and move the cursor to it.
-void CTitle_enterSelection(CTitle* self) {
-    if (self->mLogo.field_0x19 != 0 && self->mMenu.field_0x25 != 0) {
-        self->field_0x24 = 5;
-        self->mCur.SetVisible(1);
+void CTitle::enterSelection() {
+    if (mLogo.field_0x19 != 0 && mMenu.field_0x25 != 0) {
+        field_0x24 = 5;
+        mCur.SetVisible(1);
         nw4r::math::VEC3 pos;
-        CTitleMenu_calcCursorPos(&pos, &self->mMenu, self->field_0x25);
-        self->mCur.setRootPaneTranslate(&pos);
+        CTitleMenu_calcCursorPos(&pos, &mMenu, field_0x25);
+        mCur.setRootPaneTranslate(&pos);
     }
 }
 
-void CTitle_nopC() {}
+void CTitle::nopC() {}
 
-void CTitle_resetState(CTitle* self) {
-    if (self->mLogo.field_0x19 == 0) return;
-    if (self->mMenu.field_0x25 == 0) return;
-    self->field_0x24 = 0;
+void CTitle::resetState() {
+    if (mLogo.field_0x19 == 0) return;
+    if (mMenu.field_0x25 == 0) return;
+    field_0x24 = 0;
 }
 
 void CTitle_fileEventCallback(void* a, unsigned int b, unsigned char v) {

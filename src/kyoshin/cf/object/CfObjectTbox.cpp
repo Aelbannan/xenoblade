@@ -50,8 +50,7 @@ void cf::CfObjectTbox::initTbox() {
     this->update();
 }
 
-struct TboxFwd38View { u8 _pad[0x38]; void* impl38; };
-extern "C" void CfObjectTbox_ForwardToImpl(u8* self, s16 flag) {
-    void* ptr = ((TboxFwd38View*)self)->impl38;
-    if (ptr != 0) ((cf::CfObjectImplTbox*)ptr)->syncChildState(flag);
+extern "C" void CfObjectTbox_ForwardToImpl(cf::CfObjectTbox* self, s16 flag) {
+    cf::CfObjectImpl* ptr = self->mSubObj38;
+    if (ptr != 0) static_cast<cf::CfObjectImplTbox*>(ptr)->syncChildState(flag);
 }

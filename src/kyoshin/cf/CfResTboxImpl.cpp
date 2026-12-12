@@ -8,6 +8,8 @@
 #include "monolib/util/MemManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
+#include "kyoshin/cfsys/CfObjectImpl.hpp"
+#include "kyoshin/cf/object/CfObjectMove.hpp"
 
 // Retail .data/.sdata2/.sbss externs for the hand-built tables below.
 // Free-function spellings name the exact retail (link) symbols; the
@@ -171,7 +173,7 @@ using namespace cf;
 
 // us-801faaf0 - constructor: base CfResObjImpl ctor (parent passed through in
 // r4), then store the retail vtable label at +0x10 (manual-vtable scheme).
-extern "C" cf::CfResTboxImpl* __ct__cf_CfResTboxImpl(CfResTboxImpl* ths, CfResObjParent* parent) {
+extern "C" cf::CfResTboxImpl* __ct__cf_CfResTboxImpl(CfResTboxImpl* ths, cf::CfObjectMove* parent) {
     __ct__cf_CfResObjImpl((cf::CfResObjImpl*)ths, parent);
     ths->vtbl() = &lbl_eu_80535204;
     return ths;
@@ -197,11 +199,11 @@ void ResTbox_OpenResource(CfResTboxImpl* ths) {
     u32 out8;
     u8 buf64[0x44];
 
-    ((cf::CfObjectModel*)ths->field_00)->CfObjectModel_releaseModelList();
-    ((cf::CfObjectModel*)ths->field_00)->CfObjectModel_releaseModelSub();
-    ths->field_00->field_90 = 0;
-    CfResObjParent* parent = ths->field_00;
-    parent->field_94 = 0;
+    ths->field_00->CfObjectModel_releaseModelList();
+    ths->field_00->CfObjectModel_releaseModelSub();
+    ths->field_00->field_0x90 = 0;
+    cf::CfObjectMove* parent = ths->field_00;
+    parent->field_0x94 = 0;
     if (cf::CfGameManager::getEffectFlagState() == 0) return;
     if (gmGameFlags & 0x100000) return;
     if (cf::CfGameManager::isSceneActive() != 0) return;
@@ -211,44 +213,44 @@ void ResTbox_OpenResource(CfResTboxImpl* ths) {
     if (!ok) return;
     ths->field_08 = ths->field_08 + 1;
     mtl::MemManager::setMemInitFlag(false);
-    if ((ths->field_00->field_6C & 0x20) && ths->field_00->field_98 == 0) {
+    if ((ths->field_00->field_0x6C & 0x20) && ths->field_00->mSubObj98 == 0) {
         u32 handle1 = ths->ResObj_GetWork_CCBC(1);
-        ths->field_00->field_90 = CfRes_findEntryById(entry, handle1);
-        ths->field_00->field_90 =
-            (u8*)CfRes_lookupStrTable((char*)ths->field_00->field_90, 0, (void**)&outC);
-        float anim = ((cf::CfObject*)ths->field_00)->CfObject_getObjScale();
-        u8* obj = scnImN4BuildByIdx((u8*)gmScene, ths->field_00->field_90, 6, 1, 0, 0x70);
-        CfModel_InstallSub((cf::CfObjectModel*)ths->field_00, (cf::CfObjectModelSub98*)obj);
-        ((cf::CfObject*)ths->field_00)->CfObject_setObjScale(anim);
+        ths->field_00->field_0x90 = CfRes_findEntryById(entry, handle1);
+        ths->field_00->field_0x90 =
+            (u8*)CfRes_lookupStrTable((char*)ths->field_00->field_0x90, 0, (void**)&outC);
+        float anim = ths->field_00->CfObject_getObjScale();
+        u8* obj = scnImN4BuildByIdx((u8*)gmScene, ths->field_00->field_0x90, 6, 1, 0, 0x70);
+        CfModel_InstallSub(ths->field_00, (cf::CfObjectModelSub98*)obj);
+        ths->field_00->CfObject_setObjScale(anim);
     }
-    if (ths->field_00->field_6C & 0x10) {
+    if (ths->field_00->field_0x6C & 0x10) {
         ((ml::FixStr<64>*)buf64)->mString[0] = 0;
         ((ml::FixStr<64>*)buf64)->mLength = 0;
-        if (ths->field_00->field_9C == 0) {
+        if (ths->field_00->field_0x9C == 0) {
             u32 handle0 = ths->ResObj_GetWork_CCBC(0);
             Tok_FormatStr(*(ml::FixStr<64>*)buf64, handle0, 0, 0);
             u32 handle1 = ths->ResObj_GetWork_CCBC(1);
-            ths->field_00->field_94 = CfRes_findEntryById(entry, handle1);
-            ths->field_00->field_94 =
-                (u8*)CfRes_lookupStrTable((char*)ths->field_00->field_94, 1, (void**)&out8);
-            ths->field_00->field_9C = (u8*)initMcaFile(
-                (u32)CfRes_getD80Flag(), (u32)ths->field_00->field_94, (const char*)buf64);
+            ths->field_00->field_0x94 = (s32)CfRes_findEntryById(entry, handle1);
+            ths->field_00->field_0x94 =
+                (s32)CfRes_lookupStrTable((char*)ths->field_00->field_0x94, 1, (void**)&out8);
+            ths->field_00->field_0x9C = (u32)initMcaFile(
+                (u32)CfRes_getD80Flag(), (u32)ths->field_00->field_0x94, (const char*)buf64);
         }
     }
     mtl::MemManager::setMemInitFlag(true);
-    if (ths->field_00->field_6C & 0x20000000) {
+    if (ths->field_00->field_0x6C & 0x20000000) {
         f32 anim = 1.0f;
-        ths->field_00->field_6C =
-            *(volatile u32*)&ths->field_00->field_6C & ~0x20000000;
-        ((cf::CfObject*)ths->field_00)->CfObject_syncModelRate(anim);
-        CfObjectMove_setMoveSpeedGated((cf::CfObjectMove*)ths->field_00, 20.0f);
+        ths->field_00->field_0x6C =
+            *(volatile u32*)&ths->field_00->field_0x6C & ~0x20000000;
+        ths->field_00->CfObject_syncModelRate(anim);
+        CfObjectMove_setMoveSpeedGated(ths->field_00, 20.0f);
     }
-    CfObjectMove_initAnimTarget((cf::CfObjectMove*)ths->field_00);
-    if (ths->field_00->field_38 != 0) {
-        ths->field_00->field_38->CfObject_getPosTriple();
+    CfObjectMove_initAnimTarget(ths->field_00);
+    if (ths->field_00->mSubObj38 != 0) {
+        ths->field_00->mSubObj38->pushEventId();
     }
-    if (ths->field_00->field_98 != 0) {
-        ths->field_00->field_98->vfunc88(1);
+    if (ths->field_00->mSubObj98 != 0) {
+        ((CScnItemModel*)ths->field_00->mSubObj98)->vfunc88(1);
     }
 }
 

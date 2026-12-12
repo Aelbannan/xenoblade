@@ -134,7 +134,7 @@ namespace cf {
         char mObjectName[0x8C - 0x78]; // 0x78-0x8B bdat/object name
         u16 unk8C_3;
         u16 field_0x8E;
-        u8 field_0x90[0x4];          // 0x90-0x93
+        u8* field_0x90;              // 0x90-0x93: resource handle (CfRes_findEntryById result; CfResObjImpl/CfResPcImpl)
         s32 field_0x94;              // 0x94-0x97: object type selector
         CfObjectModelSub98* mSubObj98; // 0x98-0x9B
         u32 field_0x9C;              // 0x9C-0x9F: packed resource id

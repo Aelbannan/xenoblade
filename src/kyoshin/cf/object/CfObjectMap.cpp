@@ -251,9 +251,9 @@ void CfObjectMap_updateEvents(cf::CfObjectMap* self) {
         self->field_0x8E += 1;
         buf[0] = 0;
         Tok_FormatStr(reinterpret_cast<ml::FixStr<64>&>(buf), resB->field_0x4, 1, 0);
-        *reinterpret_cast<void**>(self->field_0x90) = CfRes_getLazyField10(resB->field_0x2C, resB);
+        self->field_0x90 = (u8*)CfRes_getLazyField10(resB->field_0x2C, resB);
         self->field_0xDC = CfRes_getLazyField20(resC->field_0x2C, resC);
-        void* sub = scnImN4BuildByIdx(gmScene, *reinterpret_cast<void**>(self->field_0x90), 5, 1, 0, 0x30);
+        void* sub = scnImN4BuildByIdx(gmScene, self->field_0x90, 5, 1, 0, 0x30);
         CfModel_InstallSub(self, (cf::CfObjectModelSub98*)sub);
         clearPoolData__17UnkClass_8047CD0CFv(&self->field_0x2F2C);
         if (self->field_0xDC != 0) {
@@ -270,7 +270,7 @@ void CfObjectMap_updateEvents(cf::CfObjectMap* self) {
         }
         if (self->field_0xE4 != 0) {
             CTaskLOD::acquireLODResource(self->field_0xE4, 0);
-            CTaskLOD::bindTaskToLOD(*reinterpret_cast<void**>(&self->field_0x90[8]));
+            CTaskLOD::bindTaskToLOD(self->mSubObj98);
             CTaskLOD::notifyLODTick(0.0f);
         }
         if (self->field_0xE8 != 0) {
@@ -396,7 +396,7 @@ void cf::CfObjectMap::CfObject_pushRefreshValue(float f) {
 }
 
 extern "C" void setMapEffectFlag__Q22cf11CfObjectMapFv(cf::CfObjectMap* self, void* task) {
-    cf::CfObject* model = *reinterpret_cast<cf::CfObject**>(&self->field_0x90[8]);
+    cf::CfObject* model = reinterpret_cast<cf::CfObject*>(self->mSubObj98);
     if (model != 0) {
         model->CfObject_snapMoveTarget(
             &model->mPos, lbl_eu_80666A84);

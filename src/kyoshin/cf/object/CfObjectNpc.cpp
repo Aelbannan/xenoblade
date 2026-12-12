@@ -32,7 +32,7 @@ CfObjectNpc::CfObjectNpc(int heapFlag) {
     if (heapFlag != 0) {
         void* mem = mtl::MemManager::allocate(0x44, CfRes_getAllocHandle());
         if (mem != NULL) {
-            mem = __ct__cf_CfResPcImpl((u8*)mem, this);
+            mem = __ct__cf_CfResPcImpl((cf::CfResPcImpl*)mem, this);
         }
         mSubObjB0 = mem;
     } else {

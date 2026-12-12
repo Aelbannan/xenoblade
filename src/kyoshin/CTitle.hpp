@@ -15,7 +15,7 @@ namespace nw4r { namespace math { struct VEC3; } }
 
 /*
  * Title-screen UI widget. Layout (0x88 bytes):
- *   +0x00: IWorkEvent vtable pointer (lbl_eu_8053B2C8)
+ *   +0x00: vtable pointer (__vt__6CTitle, IWorkEvent-derived)
  *   +0x04: UnkClass_8045F564 scratch mem region (0x10)
  *   +0x14: CFileHandle* - async load handle
  *   +0x18: ArcResourceAccessor* - built from the loaded arc
@@ -30,7 +30,7 @@ namespace nw4r { namespace math { struct VEC3; } }
 class CTitleLogo {
 public:
     CTitleLogo();
-    virtual ~CTitleLogo();
+    virtual ~CTitleLogo() {}
 
     /* 0x04 */ nw4r::lyt::ArcResourceAccessor* mAccessor;
     /* 0x08 */ nw4r::lyt::Layout* mLayout;
@@ -40,12 +40,19 @@ public:
     /* 0x18 */ u8 field_0x18; // active flag
     /* 0x19 */ u8 field_0x19; // phase flag (init 1)
     /* 0x1A */ u8 field_0x1A; // state machine index (0..3)
+
+    // State handlers dispatched through sStateFuncs[field_0x1A].
+    void nop();
+    void onAnim0Done();
+    void tickAnim1();
+    void onAnim2Done();
+    static void (CTitleLogo::*sStateFuncs[4])();
 };
 
 class CTitleMenu {
 public:
     CTitleMenu();
-    virtual ~CTitleMenu();
+    virtual ~CTitleMenu() {}
 
     /* 0x04 */ nw4r::lyt::ArcResourceAccessor* mAccessor;
     /* 0x08 */ nw4r::lyt::Layout* mLayout;
@@ -59,6 +66,16 @@ public:
     /* 0x25 */ u8 field_0x25; // phase flag (init 1)
     /* 0x26 */ u8 field_0x26; // state machine index (0..6)
     void bindAnim1();
+
+    // State handlers dispatched through sStateFuncs[field_0x26].
+    void nop();
+    void onAnim0Done();
+    void tickAnim1();
+    void onAnim2Done();
+    void onAnim3Done();
+    void tickAnim4();
+    void onAnim5Done();
+    static void (CTitleMenu::*sStateFuncs[7])();
 };
 
 // Opaque controller behind CTitle::field_0x20: only the virtual at vtable
@@ -88,24 +105,21 @@ public:
     /* 0x2C */ CTitleLogo mLogo;
     /* 0x48 */ CTitleMenu mMenu;
     /* 0x70 */ CCur18 mCur;
-}; // sizeof 0x88
 
-// State-dispatch tables (.data): 12-byte pointer-to-member-function records
-// indexed by the state fields. MWCC lowers (self->*table[idx])() to
-// mulli/lis/addi + `bl __ptmf_scall`.
-typedef void (CTitleLogo::*CTitleLogoStateFn)();
-typedef void (CTitleMenu::*CTitleMenuStateFn)();
-// CTitle-level state table, indexed by field_0x24.
-typedef void (CTitle::*CTitleStateFn)();
-extern CTitleStateFn lbl_eu_8053B274[];
-extern CTitleLogoStateFn lbl_eu_8053B1F0[];
-extern CTitleMenuStateFn lbl_eu_8053B220[];
+    // State handlers dispatched through sStateFuncs[field_0x24].
+    void nopA();
+    void setState2IfFlag();
+    void nopB();
+    void showTitle();
+    void enterSelection();
+    void nopC();
+    void resetState();
+    static void (CTitle::*sStateFuncs[7])();
+}; // sizeof 0x88
 
 // C-linkage imports / retail short-name decls (retail stripped manglings in
 // this TU; keep linkage/signatures verbatim). noinline: retail calls each sub
 // ctor via bl, so the call must survive.
-extern "C" CTitleLogo* __ct__CTitleLogo(CTitleLogo* self);
-extern "C" CTitleMenu* __ct__CTitleMenu(CTitleMenu* self);
 extern "C" UnkClass_8045F564* __ct__17UnkClass_8045F564Fv(UnkClass_8045F564* self);
 void CTitle_fileEventCallback(void* a, unsigned int b, unsigned char v);
 int NandTitleFile(void (*pCallback)(void*, unsigned int, unsigned char));
@@ -116,11 +130,6 @@ void CTitleMenu_calcCursorPos(nw4r::math::VEC3* dest, CTitleMenu* menu, u8 val);
 extern u32 gmPauseFlags;
 #include "kyoshin/CTitleAHelp.hpp"  // setGXColorS10 (defined in CTitleAHelp.cpp)
 
-// vtables (.data): CTitle / CTitleLogo / CTitleMenu. Declared as arrays so
-// MWCC uses full 32-bit (lis/addi) addressing like the retail.
-extern void* lbl_eu_8053B2C8[];
-extern void* lbl_eu_8053B368[];
-extern void* lbl_eu_8053B35C[];
 
 namespace cf {
 

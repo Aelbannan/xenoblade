@@ -21,7 +21,8 @@ extern const char lbl_eu_804FC5EC[];    // .rodata column-name string table
 // (CfResPcImpl.cpp). A real C++ member ctor would mangle to
 // __ct__Q22cf11CfResPcImplF..., so the C-linkage form keeps the retail name;
 // declared returning the object pointer (MWCC ctor ABI keeps this in r3).
-extern "C" u8* __ct__cf_CfResPcImpl(u8* obj, cf::CfObjectMove* parent);
+namespace cf { class CfResPcImpl; }
+extern "C" cf::CfResPcImpl* __ct__cf_CfResPcImpl(cf::CfResPcImpl* self, cf::CfObjectMove* parent);
 // mtl::MemManager::allocate is declared once by monolib/util/MemManager.hpp.
 
 
@@ -70,7 +71,7 @@ void aiActionStoreIndexedBytes(u8* self, int index, int a2, int a3, int a4,
 extern "C" void CtrlObjectParam_RaiseArtsLevelBy(u8* obj, int flag);         // CtrlObjectParam.cpp
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 extern "C" void CtrlObjectParam_SyncParamFromActorEx(u8* obj, int flag);         // CtrlObjectParam.cpp
-extern "C" void CfResPcImpl_loadPcState(u8* obj);                   // CfResPcImpl.cpp
+extern "C" void CfResPcImpl_loadPcState(cf::CfResPcImpl* self);                   // CfResPcImpl.cpp
 void UIBattleReleaseAll();                          // camera/screen reset
 extern "C" void CActorParam_updateTick(void* actor, f32 value, u32 arg); // CActorParam.cpp
 extern "C" int UIWin_HasPendingUpdate(int flag);                   // CfObjectImplWalker.cpp
@@ -168,7 +169,7 @@ struct CfObjectPcSubFields {
     u8 _3F2A[0xA];     // 0x3F2A-0x3F33
     FlagsObj7A4* field_0x3F34;  // 0x3F34: flags object (word at +0x7A4)
     u8 _3F38[0x14];    // 0x3F38-0x3F4B
-    u8* mPtr3F4C;      // 0x3F4C: CfResPcImpl resource object pointer (ctor)
+    cf::CfResPcImpl* mPtr3F4C;  // 0x3F4C: CfResPcImpl resource object pointer (ctor)
     u8 _3F50[0x10];    // 0x3F50-0x3F5F
     PcResFlagsObj* mPtr3F60; // 0x3F60: resource flags object (+0x4EC word)
     u8 _3F64[0x4568 - 0x3F64];

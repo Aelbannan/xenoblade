@@ -371,7 +371,8 @@ namespace cf {
         f32 mField644;          // 0x644 region extent z
         u8 _648_region[0x6B4 - 0x648]; // 0x648-0x6B3
         u32 mField6B4;          // 0x6B4 region flag word
-        u8 unk6B8[6];           // 0x6B8-0x6BD
+        u32 mField6B8;          // 0x6B8-0x6BB (CfResObjImpl stores 2 when the region attaches)
+        u8 unk6BC[2];           // 0x6BC-0x6BD
         u16 mField6BE;          // 0x6BE (chain actor stores 0x64/0xEC; CChainActorPc::update/setChainMode)
         void* mTarget6C0;         // 0x6C0-0x6C3
         u32 mField6C4;           // 0x6C4-0x6C7 (CfObjectMove_resetAnimModeArgs stores 1)
@@ -389,14 +390,14 @@ namespace cf {
         void* mField6D4;         // 0x6D4-0x6D7 (model list released by CfObjectMove_setModelListLock)
         void* mField6D8;         // 0x6D8-0x6DB (CfObjectMove_detachModelList model list)
         void* mField6DC;         // 0x6DC-0x6DF (CfObjectMove_loadResourceById)
-        void* mField6E0;         // 0x6E0-0x6E3 (CfObjectMove_loadResourceById)
+        u32 mField6E0;           // 0x6E0-0x6E3 packed resource token (CfObjectMove_loadResourceById)
         float mField6E4;          // 0x6E4-0x6E7 (CfObject_setMoveValue stores f1)
         float mField6E8;          // 0x6E8-0x6EB (CfObjectMove_recordMoveValue)
         float mField6EC;          // 0x6EC-0x6EF (ctor stores lbl_eu_80666A88)
         float mMoveSpeed;         // 0x6F0-0x6F3
         u8 _6F4;                 // 0x6F4 (ctor stores 0)
         u8 _6F5[3];             // 0x6F5-0x6F7
-        void* mField6F8[2];      // 0x6F8-0x6FF (slots walked by CfObjectModel_UnkVirtualFunc19)
+        ::CScnItemModel* mField6F8[2]; // 0x6F8-0x6FF attached part models (slots walked by CfObjectModel_UnkVirtualFunc19)
         u32 mField700;           // 0x700-0x703 (ctor stores 0)
         void* mField704;         // 0x704-0x707 (CfObjectMove_detachModelList clears with 0x6D8)
         u32 mField708;           // 0x708-0x70B (ctor stores 0)

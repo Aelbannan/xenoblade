@@ -11,7 +11,9 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
+#include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
+#include "kyoshin/cfsys/CfObjectImpl.hpp"
 
 namespace cf {}
 using namespace cf;
@@ -19,7 +21,7 @@ using namespace cf;
 // Retail ctor: stores the parent ref first, seeds the constant fields
 // (0.0f float, state halfwords), installs the manual vtable at +0x10 and
 // zeroes the 2-word work area at +0x14 via memset.
-extern "C" cf::CfResObjImpl* __ct__cf_CfResObjImpl(cf::CfResObjImpl* self, cf::CfResObjParent* parent) {
+extern "C" cf::CfResObjImpl* __ct__cf_CfResObjImpl(cf::CfResObjImpl* self, cf::CfObjectMove* parent) {
     self->field_00 = parent;
     self->field_04 = *(const float*)&lbl_eu_80667690;
     // Dead zero-store: MWCC eliminates the store but its (merged) constant
@@ -53,7 +55,7 @@ extern "C" void ResObj_NotifySound_C888(cf::CfResObjImpl* self, int arg2, int ar
     if (self->ResObj_IsInUse_C860() != 0) {
         int id = self->ResObj_PollActive_C950();
         cf::SoundSlotEntry* slot =
-            CfSoundMan_TouchSlotById((u16)CfSoundMan_PlayActorParam(id, arg2, self->field_00->field_74, f1, f2));
+            CfSoundMan_TouchSlotById((u16)CfSoundMan_PlayActorParam(id, arg2, (u8*)self->field_00->field_0x74, f1, f2));
         if (slot != 0 && arg4 != 0 && slot->field_00 != 0) {
             slot->field_00->SetPlayerPriority(arg4);
         }
@@ -78,11 +80,11 @@ int ResObj_PollActive_C950(CfResObjImpl* self) {
 void cf::CfResObjImpl::ResObj_ReleaseModels_C98C() {
     u8 buf64[0x44];    // sp+0x8 (FixStr<64> name buffer)
 
-    ((cf::CfObjectModel*)this->field_00)->CfObjectModel_releaseModelList();
-    ((cf::CfObjectModel*)this->field_00)->CfObjectModel_releaseModelSub();
-    this->field_00->field_90 = 0;
-    cf::CfResObjParent* parent = this->field_00;
-    parent->field_94 = 0;
+    this->field_00->CfObjectModel_releaseModelList();
+    this->field_00->CfObjectModel_releaseModelSub();
+    this->field_00->field_0x90 = 0;
+    cf::CfObjectMove* parent = this->field_00;
+    parent->field_0x94 = 0;
     if (cf::CfGameManager::getEffectFlagState() == 0) return;
     ResInfoEntry* entry = (ResInfoEntry*)CfRes_getInstPtr170();
     int ok = 1;
@@ -90,50 +92,50 @@ void cf::CfResObjImpl::ResObj_ReleaseModels_C98C() {
     if (!ok) return;
     this->field_08 = this->field_08 + 1;
     mtl::MemManager::setMemInitFlag(false);
-    if ((this->field_00->field_6C & 0x20) && this->field_00->field_98 == 0) {
+    if ((this->field_00->field_0x6C & 0x20) && this->field_00->mSubObj98 == 0) {
         u32 handle1 = this->ResObj_GetWork_CCBC(1);
-        this->field_00->field_90 = CfRes_findEntryById(entry, handle1);
-f32 anim = ((cf::CfObject*)this->field_00)->CfObject_getObjScale();
-        u8* obj = scnImN4BuildByIdx((u8*)gmScene, this->field_00->field_90, 6, 1, 0, 0x70);
-        CfModel_InstallSub((cf::CfObjectModel*)this->field_00, (cf::CfObjectModelSub98*)obj);
-        if (this->field_00->field_98 != 0 &&
-            (((cf::CfResObjModel98Data*)this->field_00->field_98)->field_7A4 & 0x800000) != 0 &&
+        this->field_00->field_0x90 = CfRes_findEntryById(entry, handle1);
+        f32 anim = this->field_00->CfObject_getObjScale();
+        u8* obj = scnImN4BuildByIdx((u8*)gmScene, this->field_00->field_0x90, 6, 1, 0, 0x70);
+        CfModel_InstallSub(this->field_00, (cf::CfObjectModelSub98*)obj);
+        if (this->field_00->mSubObj98 != 0 &&
+            (this->field_00->mSubObj98->field_7A4 & 0x800000) != 0 &&
             cf::CfGameManager::getGameSubManager() != 0 &&
             ((cf::CfResObjGm98View*)cf::CfGameManager::getGameSubManager())->field_98 != 0) {
-            this->field_00->field_98->vfunc78(((cf::CfResObjGm98View*)cf::CfGameManager::getGameSubManager())->field_98);
+            ((CScnItemModel*)this->field_00->mSubObj98)->vfunc78(((cf::CfResObjGm98View*)cf::CfGameManager::getGameSubManager())->field_98);
         }
-((cf::CfObject*)this->field_00)->CfObject_setObjScale(anim);
+        this->field_00->CfObject_setObjScale(anim);
     }
-    if (this->field_00->field_6C & 0x10) {
+    if (this->field_00->field_0x6C & 0x10) {
         // Direct buffer derefs so the address is recomputed at each use
         // (retail emits stb/stw against sp and `addi r3, sp, 8` before the
         // formatter call, rather than keeping &buf64 in a saved register).
         ((ml::FixStr<64>*)buf64)->mString[0] = 0;   // retail stb/stw init (no bl ctor)
         ((ml::FixStr<64>*)buf64)->mLength = 0;
-        if (this->field_00->field_9C == 0) {
+        if (this->field_00->field_0x9C == 0) {
             u32 handle0 = this->ResObj_GetWork_CCBC(0);
             Tok_FormatStr(*(ml::FixStr<64>*)buf64, handle0, 0, 0);
             u32 handle1 = this->ResObj_GetWork_CCBC(0);
-            this->field_00->field_94 = CfRes_findEntryById(entry, handle1);
-            this->field_00->field_9C = (u8*)initMcaFile(
-                (u32)CfRes_getD80Flag(), (u32)this->field_00->field_94, (const char*)buf64);
+            this->field_00->field_0x94 = (s32)CfRes_findEntryById(entry, handle1);
+            this->field_00->field_0x9C = (u32)initMcaFile(
+                (u32)CfRes_getD80Flag(), (u32)this->field_00->field_0x94, (const char*)buf64);
         }
     }
     mtl::MemManager::setMemInitFlag(true);
-    CfObjectMove_initAnimTarget((cf::CfObjectMove*)this->field_00);
+    CfObjectMove_initAnimTarget(this->field_00);
     u32 handle = this->ResObj_GetWork_CCBC(1);
     u8* obj = CfRes_findEntryById(entry, (handle & 0x07FFFFFF) | 0xF0000000);
     if (obj != 0) {
-        ColiNodeSetWord0Rebuild(this->field_00->field_60C, obj);
+        ColiNodeSetWord0Rebuild(this->field_00->_60C_region, obj);
         CfObjectMove_setRegionAttached(this->field_00, 1);
-        this->field_00->field_6B8 = 2;
-        this->field_00->field_6B4 |= 0x800;
+        this->field_00->mField6B8 = 2;
+        this->field_00->mField6B4 |= 0x800;
     }
-    if (this->field_00->field_38 != 0) {
-((cf::CfObject*)this->field_00->field_38)->CfObject_getPosTriple();
+    if (this->field_00->mSubObj38 != 0) {
+        this->field_00->mSubObj38->pushEventId();
     }
-    if (this->field_00->field_98 != 0) {
-        this->field_00->field_98->vfunc88((this->field_00->field_6C >> 28) & 1);
+    if (this->field_00->mSubObj98 != 0) {
+        ((CScnItemModel*)this->field_00->mSubObj98)->vfunc88((this->field_00->field_0x6C >> 28) & 1);
     }
 }
 

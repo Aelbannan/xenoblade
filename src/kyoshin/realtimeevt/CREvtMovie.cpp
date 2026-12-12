@@ -44,8 +44,8 @@ void CREvtMovie::vfunc_08() {
 // If scriptData->counter == currentTick and not already playing,
 // builds "/ev/realtime/" + scriptName + ".sfd" and starts playback
 // ============================================================================
-void EvtMovie_StartPlayback_4980(CREvtMovie* self) {
-    if (self->mScriptData->mCounter != EvtSeqGetWalkIndex()) return;
+void EvtMovie_StartPlayback_4980(CREvtMovie* movie) {
+    if (movie->mScriptData->mCounter != EvtSeqGetWalkIndex()) return;
 
     // Check if already playing or finished
     if (evtHasMoviePlayer() != 0) return;
@@ -59,7 +59,7 @@ void EvtMovie_StartPlayback_4980(CREvtMovie* self) {
     buf.mLength = std::strlen(dir);
     std::strcpy(buf.mPath, dir);
 
-    name = self->mScriptData->mScriptName;
+    name = movie->mScriptData->mScriptName;
     u32 sLen = std::strlen(name);
     std::strcat(buf.mPath, name);
     buf.mLength += sLen;
@@ -70,7 +70,7 @@ void EvtMovie_StartPlayback_4980(CREvtMovie* self) {
     buf.mLength += eLen;
 
     evtStartMoviePlayback(buf.mPath, 1, (void*)EvtSeqGetC4FlagBit1());
-    self->mFlag19 = 0;
+    movie->mFlag19 = 0;
 }
 
 // ============================================================================
@@ -122,8 +122,8 @@ void cf::CREvtMovie::vfunc_1C() {
 // EvtMovie_TogglePlayback_4BA4: Build SFD path and start/stop playback
 // If playing, stops. Otherwise, starts with flag 0.
 // ============================================================================
-void EvtMovie_TogglePlayback_4BA4(CREvtMovie* self) {
-    if (self->mScriptData->mCounter != EvtSeqGetWalkIndex()) return;
+void EvtMovie_TogglePlayback_4BA4(CREvtMovie* movie) {
+    if (movie->mScriptData->mCounter != EvtSeqGetWalkIndex()) return;
 
     // If currently playing, stop
     if (evtIsMoviePaused() != 0) {
@@ -138,7 +138,7 @@ void EvtMovie_TogglePlayback_4BA4(CREvtMovie* self) {
         buf.mLength = std::strlen(dir);
         std::strcpy(buf.mPath, dir);
 
-        name = self->mScriptData->mScriptName;
+        name = movie->mScriptData->mScriptName;
         u32 sLen = std::strlen(name);
         std::strcat(buf.mPath, name);
         buf.mLength += sLen;
@@ -149,9 +149,9 @@ void EvtMovie_TogglePlayback_4BA4(CREvtMovie* self) {
         buf.mLength += eLen;
 
         evtStartMoviePlayback(buf.mPath, 0, (void*)EvtSeqGetC4FlagBit1());
-        self->mFlag19 = 1;
+        movie->mFlag19 = 1;
     }
-    self->mFlag19 = 1;
+    movie->mFlag19 = 1;
 }
 
 // ============================================================================

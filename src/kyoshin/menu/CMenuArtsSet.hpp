@@ -962,7 +962,7 @@ extern "C" void ArtsInfo_SetReadyFlag();
 // BgTex_Draw_3D7C: CBgTex member (kyoshin/CBgTex.hpp)
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 extern u32 gmPauseFlags; // mode bitfield (bit 21 = realtime event busy)
-void artsMenuInput(CMenuArtsSet* self);
+void artsMenuInput(CMenuArtsSet* menu);
 void artsStepState(CArtsList* self);
 void CMenuArtsSet_teardown(CArtsList* self);
 extern const float lbl_eu_8066863C;     // 0x364 timer increment (.sdata2)

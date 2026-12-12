@@ -79,8 +79,8 @@ void* getMovieWorkSize__7CLibCriFv(void);
 
 // Targets defined in this TU (declared here so the definitions keep C
 // linkage and emit the retail unmangled symbol names).
-void EvtMovie_StartPlayback_4980(CREvtMovie* self);
-void EvtMovie_TogglePlayback_4BA4(CREvtMovie* self);
+void EvtMovie_StartPlayback_4980(CREvtMovie* movie);
+void EvtMovie_TogglePlayback_4BA4(CREvtMovie* movie);
 
 } // extern "C"
 

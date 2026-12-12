@@ -253,7 +253,7 @@ void CMenuPTChangeNotice::cbRenderBefore(CScn*) {
 
 // Factory: only one notice at a time. Registers the new notice under
 // `parent` and returns it (0 when one is already up).
-extern "C" CMenuPTChangeNotice* PTNotice_Create_3B9C(CProcess* parent, CScn* scene) {
+CMenuPTChangeNotice* PTNotice_Create_3B9C(CProcess* parent, CScn* scene) {
     if (CMenuPTChangeNotice::sInstance != 0) {
         return 0;
     }

@@ -37,14 +37,14 @@ CTaskGamePic::~CTaskGamePic() {}
 // (0x90..0xC4). If the 3rd source word is non-zero the source block also
 // overwrites the "current" block at 0x90.
 // ---------------------------------------------------------------------------
-extern "C" void GamePicShiftTexParams(CTaskGamePic* ths, u32 index, const ml::CCol4& src) {
+void GamePicShiftTexParams(CTaskGamePic* pic, u32 index, const ml::CCol4& src) {
     u32 sh = index << 8;
-    ths->mColFrom = ths->mColCur;
-    ths->mColTo = src;
-    ths->param_C0 = sh;
-    ths->param_C4 = sh;
+    pic->mColFrom = pic->mColCur;
+    pic->mColTo = src;
+    pic->param_C0 = sh;
+    pic->param_C4 = sh;
     if (index == 0) {
-        ths->mColCur = src;
+        pic->mColCur = src;
     }
 }
 

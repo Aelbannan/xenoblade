@@ -14,9 +14,9 @@
  ],
  "hub_includer_threshold": 3,
  "max_hits_per_task": 20,
- "total_functions": 261,
- "total_units": 261,
- "total_dirty_functions": 2053,
+ "total_functions": 252,
+ "total_units": 252,
+ "total_dirty_functions": 2042,
  "functions": [
   {
    "unit": "kyoshin/cf/CfCam",
@@ -6935,39 +6935,6 @@
    ]
   },
   {
-   "unit": "kyoshin/menu/CMenuMapSelect",
-   "source_path": "src/kyoshin/menu/CMenuMapSelect.cpp",
-   "header_path": "src/kyoshin/menu/CMenuMapSelect.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "Init__14CMenuMapSelectFv",
-   "size": 304,
-   "pct": 100.0,
-   "root_cause": "cleanup_memberize",
-   "group_key": "cleanup::cleanup_memberize::kyoshin/menu/CMenuMapSelect",
-   "summary": "Clean up `self`/`void*`/`extC-def` in 2/2 accepted function(s) of `kyoshin/menu/CMenuMapSelect` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Paired non-hub header `src/kyoshin/menu/CMenuMapSelect.hpp` (0 TUs) may be edited.",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:self_params",
-    "smell:extern_c_nonlbl_def",
-    "smell:void_ptr"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/menu/CMenuMapSelect --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 2,
-   "dirty_functions": 2,
-   "capped_hits": 2,
-   "capped": false,
-   "evidence": [
-    "[memberize:self=1] `src/kyoshin/menu/CMenuMapSelect.cpp:342` `setupFloorMapPhase`: `void setupFloorMapPhase(CMenuMapSelect* self) {`",
-    "[memberize:self=1] `src/kyoshin/menu/CMenuMapSelect.cpp:358` `handleFloorMapInput`: `void handleFloorMapInput(CMenuMapSelect* self) {`"
-   ]
-  },
-  {
    "unit": "kyoshin/menu/CMenuPause",
    "source_path": "src/kyoshin/menu/CMenuPause.cpp",
    "header_path": "src/kyoshin/menu/CMenuPause.hpp",
@@ -7062,39 +7029,6 @@
    "evidence": [
     "[memberize:extC_def=1] `src/kyoshin/plugin/pluginEve.cpp:21` `getFlag`: `extern \"C\" int getFlag(VMThread* pThread) {`",
     "[memberize:extC_def=1] `src/kyoshin/plugin/pluginEve.cpp:45` `setFlag`: `extern \"C\" int setFlag(VMThread* pThread) {`"
-   ]
-  },
-  {
-   "unit": "kyoshin/realtimeevt/CREvtMovie",
-   "source_path": "src/kyoshin/realtimeevt/CREvtMovie.cpp",
-   "header_path": "src/kyoshin/realtimeevt/CREvtMovie.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__Q22cf10CREvtMovieFP16CREvtMovieScript",
-   "size": 92,
-   "pct": 100.0,
-   "root_cause": "cleanup_memberize",
-   "group_key": "cleanup::cleanup_memberize::kyoshin/realtimeevt/CREvtMovie",
-   "summary": "Clean up `self`/`void*`/`extC-def` in 2/2 accepted function(s) of `kyoshin/realtimeevt/CREvtMovie` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Paired non-hub header `src/kyoshin/realtimeevt/CREvtMovie.hpp` (0 TUs) may be edited.",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:self_params",
-    "smell:extern_c_nonlbl_def",
-    "smell:void_ptr"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/realtimeevt/CREvtMovie --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 2,
-   "dirty_functions": 2,
-   "capped_hits": 2,
-   "capped": false,
-   "evidence": [
-    "[memberize:self=1] `src/kyoshin/realtimeevt/CREvtMovie.cpp:47` `EvtMovie_StartPlayback_4980`: `void EvtMovie_StartPlayback_4980(CREvtMovie* self) {`",
-    "[memberize:self=1] `src/kyoshin/realtimeevt/CREvtMovie.cpp:125` `EvtMovie_TogglePlayback_4BA4`: `void EvtMovie_TogglePlayback_4BA4(CREvtMovie* self) {`"
    ]
   },
   {
@@ -7578,38 +7512,6 @@
    ]
   },
   {
-   "unit": "monolib/src/scn/CScnFilter",
-   "source_path": "libs/monolib/src/scn/CScnFilter.cpp",
-   "header_path": "libs/monolib/include/monolib/scn/CScnFilter.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__10CScnFilterFv",
-   "size": 48,
-   "pct": 100.0,
-   "root_cause": "cleanup_memberize",
-   "group_key": "cleanup::cleanup_memberize::monolib/src/scn/CScnFilter",
-   "summary": "Clean up `self`/`void*`/`extC-def` in 1/1 accepted function(s) of `monolib/src/scn/CScnFilter` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/scn/CScnFilter.hpp` (0 TUs) may be edited.",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:self_params",
-    "smell:extern_c_nonlbl_def",
-    "smell:void_ptr"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/scn/CScnFilter --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 1,
-   "dirty_functions": 1,
-   "capped_hits": 1,
-   "capped": false,
-   "evidence": [
-    "[memberize:self=1] `libs/monolib/src/scn/CScnFilter.cpp:14` `CScnFilter::~CScnFilter`: `CScnFilter::~CScnFilter() {`"
-   ]
-  },
-  {
    "unit": "monolib/src/scn/CScnFogMan",
    "source_path": "libs/monolib/src/scn/CScnFogMan.cpp",
    "header_path": "libs/monolib/src/scn/CScnFogMan.hpp",
@@ -7799,38 +7701,6 @@
    "capped": false,
    "evidence": [
     "[memberize:void*=1] `libs/monolib/src/scn/CScnRoot.cpp:26` `createScnRootNw4r`: `CScnRootNw4r* createScnRootNw4r(CScn* scn, u32 allocHandle, void* param) {`"
-   ]
-  },
-  {
-   "unit": "monolib/src/scn/CVirtualLightDir",
-   "source_path": "libs/monolib/src/scn/CVirtualLightDir.cpp",
-   "header_path": "libs/monolib/include/monolib/scn/CVirtualLightDir.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__16CVirtualLightDirFv",
-   "size": 80,
-   "pct": 100.0,
-   "root_cause": "cleanup_memberize",
-   "group_key": "cleanup::cleanup_memberize::monolib/src/scn/CVirtualLightDir",
-   "summary": "Clean up `self`/`void*`/`extC-def` in 1/1 accepted function(s) of `monolib/src/scn/CVirtualLightDir` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Paired non-hub header `libs/monolib/include/monolib/scn/CVirtualLightDir.hpp` (0 TUs) may be edited.",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:self_params",
-    "smell:extern_c_nonlbl_def",
-    "smell:void_ptr"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/scn/CVirtualLightDir --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 1,
-   "dirty_functions": 1,
-   "capped_hits": 1,
-   "capped": false,
-   "evidence": [
-    "[memberize:self=1] `libs/monolib/src/scn/CVirtualLightDir.cpp:13` `VirtLight_SetPair`: `void VirtLight_SetPair(CVirtualLightDir* self, float a, float b) {`"
    ]
   },
   {
@@ -8378,38 +8248,6 @@
    ]
   },
   {
-   "unit": "kyoshin/CTaskGamePic",
-   "source_path": "src/kyoshin/CTaskGamePic.cpp",
-   "header_path": "src/kyoshin/CTaskGamePic.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__12CTaskGamePicFP4CScn",
-   "size": 256,
-   "pct": 100.0,
-   "root_cause": "cleanup_memberize",
-   "group_key": "cleanup::cleanup_memberize::kyoshin/CTaskGamePic",
-   "summary": "Clean up `self`/`void*`/`extC-def` in 1/1 accepted function(s) of `kyoshin/CTaskGamePic` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Paired non-hub header `src/kyoshin/CTaskGamePic.hpp` (0 TUs) may be edited.",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:self_params",
-    "smell:extern_c_nonlbl_def",
-    "smell:void_ptr"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/CTaskGamePic --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 1,
-   "dirty_functions": 1,
-   "capped_hits": 1,
-   "capped": false,
-   "evidence": [
-    "[memberize:extC_def=1] `src/kyoshin/CTaskGamePic.cpp:40` `GamePicShiftTexParams`: `extern \"C\" void GamePicShiftTexParams(CTaskGamePic* ths, u32 index, const ml::CCol4& src) {`"
-   ]
-  },
-  {
    "unit": "kyoshin/CTutorialList",
    "source_path": "src/kyoshin/CTutorialList.cpp",
    "header_path": "src/kyoshin/CTutorialList.hpp",
@@ -8791,38 +8629,6 @@
    "capped": false,
    "evidence": [
     "[memberize:extC_def=1] `src/kyoshin/cf/CtrlMoveNpc.cpp:151` `NpcMove_DispatchState`: `extern \"C\" int NpcMove_DispatchState(CtrlMoveNpc* ths) {`"
-   ]
-  },
-  {
-   "unit": "kyoshin/cf/chain/CChainCombo",
-   "source_path": "src/kyoshin/cf/chain/CChainCombo.cpp",
-   "header_path": "src/kyoshin/cf/chain/CChainCombo.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__Q22cf11CChainComboFv",
-   "size": 92,
-   "pct": 100.0,
-   "root_cause": "cleanup_memberize",
-   "group_key": "cleanup::cleanup_memberize::kyoshin/cf/chain/CChainCombo",
-   "summary": "Clean up `self`/`void*`/`extC-def` in 1/1 accepted function(s) of `kyoshin/cf/chain/CChainCombo` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Paired non-hub header `src/kyoshin/cf/chain/CChainCombo.hpp` (0 TUs) may be edited.",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:self_params",
-    "smell:extern_c_nonlbl_def",
-    "smell:void_ptr"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/chain/CChainCombo --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 1,
-   "dirty_functions": 1,
-   "capped_hits": 1,
-   "capped": false,
-   "evidence": [
-    "[memberize:self=1] `src/kyoshin/cf/chain/CChainCombo.cpp:57` `payoutChainCombo`: `void payoutChainCombo(cf::CChainCombo* self, cf::CfObjectActor* actor) {`"
    ]
   },
   {
@@ -9210,70 +9016,6 @@
    ]
   },
   {
-   "unit": "kyoshin/menu/CMenuArtsSet",
-   "source_path": "src/kyoshin/menu/CMenuArtsSet.cpp",
-   "header_path": "src/kyoshin/menu/CMenuArtsSet.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__dt__12CMenuArtsSetFv",
-   "size": 140,
-   "pct": 100.0,
-   "root_cause": "cleanup_memberize",
-   "group_key": "cleanup::cleanup_memberize::kyoshin/menu/CMenuArtsSet",
-   "summary": "Clean up `self`/`void*`/`extC-def` in 1/1 accepted function(s) of `kyoshin/menu/CMenuArtsSet` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Paired non-hub header `src/kyoshin/menu/CMenuArtsSet.hpp` (0 TUs) may be edited.",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:self_params",
-    "smell:extern_c_nonlbl_def",
-    "smell:void_ptr"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/menu/CMenuArtsSet --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 1,
-   "dirty_functions": 1,
-   "capped_hits": 1,
-   "capped": false,
-   "evidence": [
-    "[memberize:self=1] `src/kyoshin/menu/CMenuArtsSet.cpp:126` `artsMenuInput`: `void artsMenuInput(CMenuArtsSet* self) {`"
-   ]
-  },
-  {
-   "unit": "kyoshin/menu/CMenuBattleCommu",
-   "source_path": "src/kyoshin/menu/CMenuBattleCommu.cpp",
-   "header_path": "src/kyoshin/menu/CMenuBattleCommu.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__16CMenuBattleCommuFP4CScn",
-   "size": 216,
-   "pct": 100.0,
-   "root_cause": "cleanup_memberize",
-   "group_key": "cleanup::cleanup_memberize::kyoshin/menu/CMenuBattleCommu",
-   "summary": "Clean up `self`/`void*`/`extC-def` in 1/1 accepted function(s) of `kyoshin/menu/CMenuBattleCommu` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Paired non-hub header `src/kyoshin/menu/CMenuBattleCommu.hpp` (0 TUs) may be edited.",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:self_params",
-    "smell:extern_c_nonlbl_def",
-    "smell:void_ptr"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/menu/CMenuBattleCommu --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 1,
-   "dirty_functions": 1,
-   "capped_hits": 1,
-   "capped": false,
-   "evidence": [
-    "[memberize:self=1] `src/kyoshin/menu/CMenuBattleCommu.cpp:723` `battleCommuAdvanceAnim80`: `void battleCommuAdvanceAnim80(CMenuBattleCommu* self) {`"
-   ]
-  },
-  {
    "unit": "kyoshin/menu/CMenuCollepedia",
    "source_path": "src/kyoshin/menu/CMenuCollepedia.cpp",
    "header_path": "src/kyoshin/menu/CMenuCollepedia.hpp",
@@ -9367,38 +9109,6 @@
    "capped": false,
    "evidence": [
     "[memberize:extC_def=1] `src/kyoshin/menu/CMenuMapSelectSC.cpp:220` `MapSelectSCCreate`: `extern \"C\" CMenuMapSelectSC* MapSelectSCCreate(CProcess* parent, CProcess* arg) {`"
-   ]
-  },
-  {
-   "unit": "kyoshin/menu/CMenuPTChangeNotice",
-   "source_path": "src/kyoshin/menu/CMenuPTChangeNotice.cpp",
-   "header_path": "src/kyoshin/menu/CMenuPTChangeNotice.hpp",
-   "excluded_header": null,
-   "excluded_header_includers": 0,
-   "symbol": "__ct__19CMenuPTChangeNoticeFP4CScn",
-   "size": 228,
-   "pct": 100.0,
-   "root_cause": "cleanup_memberize",
-   "group_key": "cleanup::cleanup_memberize::kyoshin/menu/CMenuPTChangeNotice",
-   "summary": "Clean up `self`/`void*`/`extC-def` in 1/1 accepted function(s) of `kyoshin/menu/CMenuPTChangeNotice` (zero byte change).",
-   "confidence": "high",
-   "est_gain": 0,
-   "collateral_note": "Paired non-hub header `src/kyoshin/menu/CMenuPTChangeNotice.hpp` (0 TUs) may be edited.",
-   "mechanical": false,
-   "validated": false,
-   "target_counters": [
-    "smell:self_params",
-    "smell:extern_c_nonlbl_def",
-    "smell:void_ptr"
-   ],
-   "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new view_struct, no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/menu/CMenuPTChangeNotice --all`.",
-   "hub_includer_threshold": 3,
-   "actionable_hits": 1,
-   "dirty_functions": 1,
-   "capped_hits": 1,
-   "capped": false,
-   "evidence": [
-    "[memberize:extC_def=1] `src/kyoshin/menu/CMenuPTChangeNotice.cpp:256` `PTNotice_Create_3B9C`: `extern \"C\" CMenuPTChangeNotice* PTNotice_Create_3B9C(CProcess* parent, CScn* scene) {`"
    ]
   },
   {

@@ -54,8 +54,8 @@ void updateChainCombo(cf::CChainCombo* self, cf::CfObjectActor* actor) {
     }
 }
 
-void payoutChainCombo(cf::CChainCombo* self, cf::CfObjectActor* actor) {
-    if (self->mPending) {
+void payoutChainCombo(cf::CChainCombo* combo, cf::CfObjectActor* actor) {
+    if (combo->mPending) {
         // Slot +0x4C is CObjectParam_getSelfObjectId on the CfObjectMove
         // sub-object at actor+0x3E9C (same shape as CAIAction aiMoveBaseVt4C);
         // its id result resolves through findObjectById -> MapFx_ResolveOwner to
@@ -81,5 +81,5 @@ void payoutChainCombo(cf::CChainCombo* self, cf::CfObjectActor* actor) {
         vobj->CActorParam_addSecondGauge(value);
         chainResolveMemberPtr(0xbf, (int)vobj);
     }
-    self->mPending = false;
+    combo->mPending = false;
 }

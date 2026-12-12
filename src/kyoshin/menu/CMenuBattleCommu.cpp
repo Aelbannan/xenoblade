@@ -720,8 +720,8 @@ void showBattleCommu(CMenuBattleCommu* self) {
 // state 4 unless the player is in a special battle state (1,2,3,4,7,8) that
 // keeps the commu up.
 // ---------------------------------------------------------------------------
-void battleCommuAdvanceAnim80(CMenuBattleCommu* self) {
-    if (advanceAnimTransform(self->mField80, 1.0f) == 0) {
+void battleCommuAdvanceAnim80(CMenuBattleCommu* menu) {
+    if (advanceAnimTransform(menu->mField80, 1.0f) == 0) {
         return;
     }
 
@@ -747,24 +747,24 @@ void battleCommuAdvanceAnim80(CMenuBattleCommu* self) {
                 return;
             }
             // Normal path: switch to the state-4 animation set.
-            self->mField74->SetAnimationEnable(self->mField88, false);
-            self->mField74->SetAnimationEnable(self->mField8C, false);
-            self->mField74->SetAnimationEnable(self->mField78, false);
-            self->mField74->SetAnimationEnable(self->mField7C, false);
-            self->mField74->SetAnimationEnable(self->mField80, false);
-            self->mField74->SetAnimationEnable(self->mField84, true);
-            self->mField84->SetFrame(0.0f);
-            self->mField90 = 4;
+            menu->mField74->SetAnimationEnable(menu->mField88, false);
+            menu->mField74->SetAnimationEnable(menu->mField8C, false);
+            menu->mField74->SetAnimationEnable(menu->mField78, false);
+            menu->mField74->SetAnimationEnable(menu->mField7C, false);
+            menu->mField74->SetAnimationEnable(menu->mField80, false);
+            menu->mField74->SetAnimationEnable(menu->mField84, true);
+            menu->mField84->SetFrame(0.0f);
+            menu->mField90 = 4;
             return;
         }
     }
     // No valid actor (or not in battle): same transition.
-    self->mField74->SetAnimationEnable(self->mField88, false);
-    self->mField74->SetAnimationEnable(self->mField8C, false);
-    self->mField74->SetAnimationEnable(self->mField78, false);
-    self->mField74->SetAnimationEnable(self->mField7C, false);
-    self->mField74->SetAnimationEnable(self->mField80, false);
-    self->mField74->SetAnimationEnable(self->mField84, true);
-    self->mField84->SetFrame(0.0f);
-    self->mField90 = 4;
+    menu->mField74->SetAnimationEnable(menu->mField88, false);
+    menu->mField74->SetAnimationEnable(menu->mField8C, false);
+    menu->mField74->SetAnimationEnable(menu->mField78, false);
+    menu->mField74->SetAnimationEnable(menu->mField7C, false);
+    menu->mField74->SetAnimationEnable(menu->mField80, false);
+    menu->mField74->SetAnimationEnable(menu->mField84, true);
+    menu->mField84->SetFrame(0.0f);
+    menu->mField90 = 4;
 }

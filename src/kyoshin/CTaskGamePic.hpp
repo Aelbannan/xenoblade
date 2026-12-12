@@ -79,4 +79,4 @@ public:
     u32 param_C4;
 }; // size: 0xC8
 
-extern "C" void GamePicShiftTexParams(CTaskGamePic* ths, u32 index, const ml::CCol4& src);
+extern "C" void GamePicShiftTexParams(CTaskGamePic* pic, u32 index, const ml::CCol4& src);

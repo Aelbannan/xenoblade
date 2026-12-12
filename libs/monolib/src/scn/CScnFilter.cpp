@@ -27,13 +27,13 @@ struct CScnFilterHost {
 
 // Callback object invoked through vtable slot 0x0C when intensity overflows.
 // The slot-2 virtual takes (host, filter) - retail preserves r4=host across
-// the update and stages r5=self at entry for this call.
+// the update and stages r5=filter at entry for this call.
 struct CScnFilterCallback {
     virtual void unk_04();
     virtual void unk_08(CScnFilterHost* host, CScnFilter* filter);
 };
 
-static BOOL check_over(CScnFilter* self);
+static BOOL check_over(CScnFilter* filter);
 
 void CScnFilter::updateIntensity(CScnFilterHost* host) {
     // proceed only while the filter is active and not yet saturated
@@ -52,16 +52,16 @@ void CScnFilter::updateIntensity(CScnFilterHost* host) {
         }
     }}
 
-static BOOL check_over(CScnFilter* self) {
+static BOOL check_over(CScnFilter* filter) {
     // intensity limit check; the direct (float)u32 cast emits MWCC's
     // 0x43300000 2^52 stack-trick (stw/stw/lfd/lfd/fsubs) inline.
     // Explicit if/else assignment => MWCC li-diamond, no accumulator preinit
     // (MWCC_CASES us-80374610 bool-diamond rule).
     // retail reads the volatile limit once per call and reuses it for both
     // the zero guard and the int-to-float compare.
-    u32 limit = self->mUnk0C;
+    u32 limit = filter->mUnk0C;
     BOOL over;
-    if (limit != 0 && self->mIntensity > (float)limit) {
+    if (limit != 0 && filter->mIntensity > (float)limit) {
         over = TRUE;
     } else {
         over = FALSE;

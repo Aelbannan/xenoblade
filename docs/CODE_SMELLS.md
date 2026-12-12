@@ -11,11 +11,11 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 6541 |
-| extern "C" declarations (non-lbl_*, imports) | 2658 |
+| extern "C" (total lines) | 6531 |
+| extern "C" declarations (non-lbl_*, imports) | 2655 |
 | extern "C" definitions (forced names) | 1605 |
-| `self`/register-style params | 7723 |
-| `void*` (params + locals) | 5766 |
+| `self`/register-style params | 7718 |
+| `void*` (params + locals) | 5755 |
 | raw pointer offset arithmetic | 1397 |
 | deref-through-cast arithmetic | 287 |
 | inline asm / `register` | 132 |
@@ -49,8 +49,8 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 |---|---|---|
 | accepted | 12868 | 1949272 |
 | **clean** | 4621 | 728928 |
-| accepted but dirty | 3983 | 761532 |
-| accepted, body unlocated | 4264 | 458812 |
+| accepted but dirty | 3981 | 761060 |
+| accepted, body unlocated | 4266 | 459284 |
 
 - Clean TUs (every target clean): **77** / 667
 
@@ -58,8 +58,8 @@ Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| self | 2363 |
-| void* | 1482 |
+| self | 2361 |
+| void* | 1480 |
 | extC-def | 1137 |
 | extC-decl | 256 |
 | goto | 238 |
@@ -499,7 +499,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/CtrlPc.cpp | 0 | 0 | 2 | 9 | 1 | 0 | 0 | 0 | 24 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/cf/CtrlRemote.cpp | 2 | 1 | 13 | 9 | 4 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 4 | 1 |
 | src/kyoshin/cf/ICamControlRemote.cpp | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/IResInfo.cpp | 14 | 20 | 54 | 58 | 3 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 8 | 5 |
+| src/kyoshin/cf/IResInfo.cpp | 11 | 20 | 49 | 47 | 3 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 8 | 5 |
 | src/kyoshin/cf/chain/CChain.cpp | 1 | 5 | 103 | 10 | 0 | 0 | 1 | 0 | 5 | 0 | 0 | 0 | 4 | 4 |
 | src/kyoshin/cf/chain/CChainActorEne.cpp | 4 | 0 | 0 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/chain/CChainActorList.cpp | 0 | 3 | 48 | 5 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 |
@@ -4450,7 +4450,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/cf/IResInfo.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 14,
+  "extern_c_nonlbl_decl": 11,
   "extern_c_nonlbl_def": 20,
   "goto_count": 1,
   "init_side_effect": 0,
@@ -4458,8 +4458,8 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_sites": 8,
   "ptr_sites_accepted": 5,
   "schedule_pragma": 0,
-  "self_params": 54,
-  "void_ptr": 58
+  "self_params": 49,
+  "void_ptr": 47
  },
  "src/kyoshin/cf/chain/CChain.cpp": {
   "asm_code": 1,

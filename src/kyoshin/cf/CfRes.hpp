@@ -408,7 +408,6 @@ struct CFileHandle; // full definition in monolib/device/CFileHandle.hpp
 // Destroying destructor of the embedded resource storage (defined with C
 // linkage in kyoshin/cf/IResInfo.cpp). C linkage here so the call relocs
 // carry the retail unmangled symbol name.
-extern "C" void* __dt__8006754C(u8* self, int mode);
 
 // CfResCleanupEntry / CfRes_cancelPendingRead: see kyoshin/cf/IResInfo.hpp.
 

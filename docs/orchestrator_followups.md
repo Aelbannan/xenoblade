@@ -1950,3 +1950,70 @@ the collision region (`mField63C/640/644`), and `CamEvtCalcAimPoint` takes `cf::
   CfGimmickLock) — retail extab has member-destroy actions there; needs +0xC4 split out of
   `mTarget[3]` (213 uses). `CfObject_isMoveActiveNow` (0x74) stays premangled until CfResObjImpl
   slot 0x14 (returns int) is a real class.
+
+## FVT-SCNITEMPOOL (2026-12-12) — parked: implicit base ctors out-of-line in `-inline noauto` TUs
+- Real class `CScnItemPool : IWorkEvent, CDeviceVICb` (virtual ~, `viAfterDrawDone` = retail
+  cleanupACPool, members `reslist<CScnItem*> mList0C..mListAC`) reproduces the dtor 100% and the
+  compiler vtable/thunks; retail extab confirms real `reslist<CScnItem*>` members
+  (`__dt__19reslist<P8CScnItem>Fv` destroy actions). Attempt saved at scratchpad sip/attempt_realclass.cpp.
+- Blocker: retail ctor does `bl __ct__IWorkEvent` (weak 0x10 copy; only CMenuUpdate.o and
+  CScnItemPool.o reference it — CMenuUpdate also has unwritten out-of-line `__ct__IScnRender`,
+  `__ct__IUIWindow`, `__ct__CTTask_IUIWindow`). MWCC inlines the implicit IWorkEvent ctor under
+  `-inline noauto` (also with an explicit `IWorkEvent() {}`, and with -ipa off/function).
+  `-inline off` or `#pragma dont_inline on` gets the call, but under `-ipa file` the pragma
+  applies TU-wide (reslist dtor 0xB8 → 0x58); with `-ipa function` + pragma after the reslist block
+  the sizes all hold but `__dt__19reslist<P8CScnItem>Fv` gains a 7-reg swap in the inlined
+  clearList loop and extab grows (0x1E0 → 0x318). Shared blocker with CMenuUpdate and
+  CScnEnvLgtCtrl (`__ct__reslist_IScnEnvCtl`): find the retail inline mode of the monolib
+  "noauto" TUs (oracle: wii_detour capture on this ctor) before converting any of them.
+
+## FVT-TEXWORK (2026-12-12) — parked: retail base list is 0x10, the compiler emits 0xC
+- `CScnTexWorkMan : CDeviceVICb` as a real class (compiler vtable, `viAfterDrawDone` override, ctor
+  renamed `__ct__14CScnTexWorkManFUlUlUl`) gains the ctor ✓ (attempt: scratchpad twm/attempt.cpp).
+  But three nw4r assert-string users (ClampBoxes, NodeFromNode, NodeFromMdl) go ✓→◇, so the gate rejects it.
+- Cause: retail `@6790` (the base list `{__RTTI__11CDeviceVICb, 0, 0, 0}`, JP `CScnTexWorkMan_hierarchy`,
+  align 8) is 0x10 bytes. MWCC emits a single-base list as 0xC (`{rtti, 0, 0}`; CMakeCrystalWin's
+  two-base list is 0x14 and matched). That pulls the following weak `@STRING@` objects in .data 4 bytes
+  earlier than retail.
+- Not a measurement gap: weak_dedup already drops the orphan base-RTTI name string (`@6791`) from the
+  linked view, the same way mwld deadstrips it.
+- To find out: what the extra retail word is. Either a second 0 terminator from a different base
+  declaration, or alignment from a 4-byte object that preceded the strings in the original TU.
+  Compare other single-base hierarchies of 0x10 against 0xC in JP (150 vs 111).
+
+## FVT-TIMELIGHT / noauto out-of-line template ctors (2026-12-12) — parked, findings
+- CTimeLightGrp can be a real class: `CTimeLightGrp : CTimeLightObj` with a virtual dtor, `void* mParent`,
+  a `reslist<CVirtualLightObj*>` member (JP typestrs `reslist<CVirtualLightObj*>` /
+  `_reslist_base<CVirtualLightObj*>`; the header's `<Ul>` typedef is a workaround) and five f32s. Retail
+  keeps that instantiation's vtables and dtors in this TU (lbl_eu_80526430/48, `__dt__reslist_CVirtualLightObj`).
+- Blocker: CScnVirtualLight (`-inline noauto`) has hand ctors `__ct__80492074`/`__ct__804920B0` that store those vtables
+  by their `lbl_` names. Once CTimeLightGrp emits `__vt__26reslist<P16CVirtualLightObj>`, CScnVirtualLight must
+  build real reslists too, and retail calls those ctors out of line (R ctor → bl B ctor).
+- Compiler experiments (scratchpad tlg/v*.cpp, Wii 1.1):
+  - In-class ctors: noauto and auto both inline them; there is no out-of-line copy.
+  - `-inline off`: R ctor and B ctor out of line, in R then B order, and dtors B then R. This is exactly the retail
+    shape, but `-inline off` kills the other inlines in those TUs (cf. the CScnItemPool note).
+  - Out-of-class, non-`inline` template ctor definitions: noauto emits them out of line. But in auto TUs the
+    weak-dtor emission order flips (R dtor before B), so a global reslist.hpp change regressed
+    CDeviceClock/CDeviceFile/CProc/CWorkSystemCache data and extab, plus 2 ctors in CBattleManager/CPartsChange.
+    Rejected.
+  - B ctor out of class only: B goes out of line but R still inlines. Explicit instantiation emits a strong copy
+    and leaves call sites inlined.
+- Open question: the per-TU mechanism retail used (a per-function `#pragma inline off` region? a different
+  header for scn?). Same family as CScnItemPool's `__ct__IWorkEvent` and CScnFilterMan's flattened ctors.
+
+## FVT-MCA (2026-12-12) — parked: caller construction shape
+- CMcaFile as a real class (`CMcaFile(void*)` ctor → `__ct__8CMcaFileFPv`, virtual dtor, compiler
+  `__vt__8CMcaFile`/RTTI/typestr) matches in its own TU when the dtor is out of line there.
+- Retail callers (CModelDisp `ModelDispUpdateSlots`, CModelDispEquip Build{Party,Equip}Model, CfResPcImpl_open)
+  call the ctor on a stack buffer, with no dtor call and no EH action, and their extab matches the current
+  plain-call shape exactly.
+  - Placement new from MSL `<new>` adds placement-delete cleanups: extab grows and frames grow (frame
+    pointer in BuildPartyModel).
+  - A stack `CMcaFile mca(x)` with an inline empty virtual dtor drops the dtor call, but extab still differs
+    (CModelDispEquip +0x1C, CfResPcImpl −0x2C) and adds reg swaps. It also moves the weak dtor to the TU tail,
+    while retail order is ctor, dtor, initMcaFile.
+  - Test (scratchpad mca/p1.cpp): placement new whose `operator new(size_t, void*)` has no matching placement
+    delete gives no cleanup action. That is the likely retail shape, but this tree's `<new>` declares the deletes.
+- Revisit if a Monolith-side placement operator (no delete) turns up, or if `initMcaFile` turns out to be a
+  separate TU.

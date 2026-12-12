@@ -2409,7 +2409,7 @@ int CfRes_incField8(u8* self) {
 }
 
 cf::CfRes::~CfRes() {
-    __dt__8006754C((u8*)&mStorage, -1);
+    reinterpret_cast<ResInfoTable*>(&mStorage)->~ResInfoTable();
 }
 
 // CTTask<cf::CfResTask> destructor - base dtor body is empty (the deleting
@@ -2424,7 +2424,7 @@ inline CTTask<cf::CfResTask>::~CTTask() {}
 cf::CfResTask::~CfResTask() {
     u8* storage = mField54;
     if (storage != 0) {
-        __dt__8006754C(storage + 4, -1);
+        reinterpret_cast<ResInfoTable*>(storage + 4)->~ResInfoTable();
     }
 }
 

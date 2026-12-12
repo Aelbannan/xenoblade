@@ -2,6 +2,7 @@
 
 #include <types.h>
 #include "monolib/util/FixStr.hpp"
+#include "monolib/util/reslist.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 
 struct CFileHandle; // full definition in monolib/device/CFileHandle.hpp
@@ -326,14 +327,10 @@ struct ResInfoTable : ResInfoEntryTable {
     cf::IResInfoEffect mInfoEffect;           // 0x1EA4
     cf::IResInfoSe mInfoSe;                   // 0x1EA8
     cf::IResInfoTBox mInfoTBox;               // 0x1EAC
-    void* vtable;                 // 0x1EB0 - embedded reslist vtable
-    ResInfoListNode* mStartNodePtr; // 0x1EB4
-    ResInfoListNode mStartNode;   // 0x1EB8 - sentinel
-    ResListUSNode* mList;         // 0x1EC4 - node pool (allocated here)
-    int mCapacity;                // 0x1EC8
-    u8 mOwnsList;                 // 0x1ECC
+    reslist<unsigned short> mResList;         // 0x1EB0 - node pool of 130 (allocated by the ctor)
 
     ResInfoTable();
+    ~ResInfoTable();
 };
 
 // 0x3C-byte entry in the resource grid tables at 0x14DC / 0x16BC (indices

@@ -18,8 +18,6 @@
 extern "C" {
     extern u32 gmPauseFlags;
     extern u32 gEffectSystem[];
-    extern const void* lbl_eu_80526920[3];
-    extern const void* lbl_eu_80526938[3];
 }
 
 // ============================================================
@@ -1277,142 +1275,16 @@ inline ResInfoEntryTable::ResInfoEntryTable() {
 }
 
 ResInfoTable::ResInfoTable() {
-    mList = NULL;
-    mCapacity = 0;
-    mOwnsList = 0;
-
-    // Close the embedded reslist ring on its sentinel.
-    mStartNodePtr = &mStartNode;
-    mStartNode.next = &mStartNode;
-    mStartNode.prev = &mStartNode;
-
-    // Retail keeps both vtable stores (reslist view, then the raw one).
-    vtable = (void*)lbl_eu_80526938;
-    vtable = (void*)lbl_eu_80526920;
-
-    u32 heapId = CfRes_getAllocHandle();
-    mList = (ResListUSNode*)mtl::MemManager::allocate_array(0x618, heapId);
-    for (int i = 0; i < 0x82; i++) {
-        mList[i].next = NULL;
-    }
-    mCapacity = 0x82;
+    mResList.reserve((mtl::ALLOC_HANDLE)CfRes_getAllocHandle(), 0x82);
 }
 
 // ============================================================
-// Destructors (reslist<unsigned short> / _reslist_base<unsigned short>)
+// Destructor: destroyList() on the node pool, then the reslist<unsigned short>
+// member's own (inline) teardown. The weak reslist/_reslist_base dtors and
+// vtables this TU owns in retail are compiler-emitted from the ctor.
 // ============================================================
-
-// _reslist_base<unsigned short> deleting destructor (retail
-// __dt___reslist_base_unsigned_short). Old flat template mangling -> plain
-// global function over the ResListUS layout mirror (same shape as the matched
-// CUIBattleManager reslist dtors). u16 is trivially destructible, so the ring
-// clear only zeroes the node links and the array delete is a bare __dla__.
-void* __dt___reslist_base_unsigned_short(ResListUS* self, int mode) {
-    if (self != NULL) {
-        self->vtable = (void*)lbl_eu_80526938;
-        // Walk the node chain nulling each next pointer (nodes are
-        // pool-allocated, not freed here), then reset the sentinel.
-        ResListUSNode* node = self->mHead->next;
-        while (node != self->mHead) {
-            ResListUSNode* cur = node;
-            node = cur->next;
-            cur->next = NULL;
-        }
-        self->mHead->next = self->mHead;
-        self->mHead->prev = self->mHead;
-        if (self->mOwnsList == 0 && self->mList != NULL) {
-            operator delete[](self->mList);
-            self->mList = NULL;
-        }
-        if (mode > 0) {
-            operator delete(self);
-        }
-    }
-    return self;
-}
-
-// reslist<unsigned short> deleting destructor (retail __dt__reslist_unsigned_short).
-void* __dt__reslist_unsigned_short(ResListUS* self, int mode) {
-    // Doubled null check mirrors retail: MWCC keeps the dead second beq.
-    // NOTE residual: retail allocates the loop-carried node pointer in the
-    // register mHead was loaded into (r4); our toolchain consistently colors
-    // it r5 regardless of source shape (see session notes) - 7 pure reg-swaps.
-    if (self != NULL) {
-        if (self != NULL) {
-            self->vtable = (void*)lbl_eu_80526938;
-            ResListUSNode* cur = self->mHead->next;
-            while (cur != self->mHead) {
-                ResListUSNode* prev = cur;
-                cur = cur->next;
-                prev->next = NULL;
-            }
-            self->mHead->next = self->mHead;
-            self->mHead->prev = self->mHead;
-            if (self->mOwnsList == 0 && self->mList != NULL) {
-                operator delete[](self->mList);
-                self->mList = NULL;
-            }
-        }
-        if (mode > 0) {
-            operator delete(self);
-        }
-    }
-    return self;
-}
-
-// Deleting destructor of the resource container: tears down the embedded
-// reslist<u32> ring at 0x1EB4 (nodes relinked to the sentinel, slot array
-// freed unless ownership was transferred), zeroes the capacity, then runs
-// the same teardown for the reslist<unsigned short> view at +0x1EB0 (vtable
-// set to lbl_eu_80526938). Frees the container itself when mode > 0.
-// Shared teardown body (mirrors __dt__80067670); expanded inline in the
-// deleting destructor below.
-static inline void ResStorage_ClearFirstList(ResInfoStorage* obj) {
-    ResInfoListNode* tmp;
-    ResInfoListNode* head = obj->mStartNodePtr;
-    ResInfoListNode* node = head->next;
-    while (node != obj->mStartNodePtr) {
-        tmp = node;
-        node = tmp->next;
-        tmp->next = 0;
-    }
-    obj->mStartNodePtr->next = obj->mStartNodePtr;
-    obj->mStartNodePtr->prev = obj->mStartNodePtr;
-    if (obj->mOwnsList == 0 && obj->mList != 0) {
-        operator delete[](obj->mList);
-        obj->mList = 0;
-    }
-}
-
-void* __dt__8006754C(u8* self, int mode) {
-    ResInfoStorage* obj = (ResInfoStorage*)self;
-    if (obj != 0) {
-        ResStorage_ClearFirstList(obj);
-
-        ResListUS* rl = (ResListUS*)(obj->_00 + 0x1EB0);
-        obj->mCapacity = 0;
-        if (rl != 0) {
-            if (rl != 0) {
-                rl->vtable = (void*)lbl_eu_80526938;
-                ResListUSNode* cur = rl->mHead->next;
-                while (cur != rl->mHead) {
-                    ResListUSNode* node = cur;
-                    cur = cur->next;
-                    node->next = 0;
-                }
-                rl->mHead->next = rl->mHead;
-                rl->mHead->prev = rl->mHead;
-                if (rl->mOwnsList == 0 && rl->mList != 0) {
-                    operator delete[](rl->mList);
-                    rl->mList = 0;
-                }
-            }
-        }
-        if (mode > 0) {
-            operator delete(obj);
-        }
-    }
-    return obj;
+ResInfoTable::~ResInfoTable() {
+    mResList.destroyList();
 }
 
 extern "C" void __dt__80067670(u8* self) {
@@ -1633,30 +1505,3 @@ extern "C" u8* ResContainer::findResEntry(u32 id, u32* outIndex, u32* outValue) 
     return 0;
 }
 
-// ============================================================
-// reslist<unsigned short> type data
-// ============================================================
-// The reslist<u16> template (monolib util/reslist.hpp) is instantiated by
-// this TU but not modelled as a real template yet (its deleting destructors
-// above keep the old flat mangling), so its RTTI and vtables stay hand data
-// here, in the retail owner TU. The cf::IResInfo* vtables/RTTI that follow
-// them in retail are compiler-emitted from the classes in IResInfo.hpp.
-__attribute__((used))
-const char lbl_eu_804FB258[0x18] = "reslist<unsigned short>";
-__attribute__((used))
-const char lbl_eu_804FB270[0x20] = "_reslist_base<unsigned short>";
-
-extern "C" const void* lbl_eu_8052692C[3];
-__attribute__((used))
-const void* lbl_eu_80661A48[2] = { lbl_eu_804FB258, lbl_eu_8052692C };
-__attribute__((used))
-const void* lbl_eu_80661A50[2] = { lbl_eu_804FB270, 0 };
-
-extern "C" {
-__attribute__((used))
-const void* lbl_eu_80526920[3] = { lbl_eu_80661A48, 0, (const void*)&__dt__reslist_unsigned_short };
-__attribute__((used))
-const void* lbl_eu_8052692C[3] = { lbl_eu_80661A50, 0, 0 };
-__attribute__((used))
-const void* lbl_eu_80526938[3] = { lbl_eu_80661A50, 0, (const void*)&__dt___reslist_base_unsigned_short };
-}

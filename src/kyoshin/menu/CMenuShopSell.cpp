@@ -25,7 +25,7 @@
 // HandlePhase2 pad/flag callees (retail unmangled names). IsItemBoxActive is
 // declared int so the caller compares with cmpwi directly; GetPromptState is
 // declared int so the (u8) cast at the tail emits the retail clrlwi.
-int MenuTutorialIsCreated();
+u32 MenuTutorialIsCreated();
 
 // Retail-unmangled callee names (US strips the member manglings for these
 // func_ helpers; GetField61 keeps its bare name too). int returns keep the

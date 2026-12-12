@@ -290,7 +290,7 @@ extern "C" void* Bdat_GetTable_AA34();
 
 
 // CSysWinScenarioLog::Move helpers.
-s32  MenuTutorialIsCreated();
+u32  MenuTutorialIsCreated();
 extern "C" u32  gmPauseFlags;
 void SysWinLog_OpenContent(CSysWinScenarioLog* self);
 

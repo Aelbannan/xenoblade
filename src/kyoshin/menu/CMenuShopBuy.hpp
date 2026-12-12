@@ -93,7 +93,7 @@ public:
 
 // ShopBuy_HandleInput pad/flag callees (retail unmangled names). ItemBoxLine_IsBusy is
 // declared int (not u8) so the caller compares with cmpwi directly.
-int MenuTutorialIsCreated();
+u32 MenuTutorialIsCreated();
 // CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
 // BgTex_Acquire_3C14: CBgTex member (kyoshin/CBgTex.hpp)
 

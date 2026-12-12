@@ -141,7 +141,7 @@ const char* getTelopString(int index);
 
 u32 PTNotice_IsActive_3C10();                      // party-change notice gate
 u32 GetItemMulti_IsActiveFlag();                      // block-condition gate
-s32 MenuTutorialIsCreated();                      // party-change notice gate
+u32 MenuTutorialIsCreated();                      // party-change notice gate
 void* BpsStateSingletonToInt();                    // system menu open gate
 unsigned char CMenuGetItem_IsActive();
 int CMenuGetItem_GetField90();

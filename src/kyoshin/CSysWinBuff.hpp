@@ -32,7 +32,7 @@ void* Bdat_GetTable_AA34();
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 }
 #include "kyoshin/KyoshinHeap.hpp"
-s32 MenuTutorialIsCreated();
+u32 MenuTutorialIsCreated();
 
 // CSysWinBuff::OnFileEvent's body lives in the .cpp (retail keeps it out of
 // line at 0x80276F08: the IWorkEvent sub-vtable slot holds the compiler's

@@ -279,7 +279,7 @@ int CMenuArtsSelect_ShouldStayOpen(CMenuArtsSelect*);
 int checkArtUsable(CMenuArtsSelect*);
 int CMenuArtsSelect_CheckTalentUse(CMenuArtsSelect*);
 int getPTGaugeWord();
-s32 MenuTutorialIsCreated();
+u32 MenuTutorialIsCreated();
 int isArtsSpecialKind(const u8*);
 int hasArtsGauge(u8*);
 int ShopSel_GetSingleton();

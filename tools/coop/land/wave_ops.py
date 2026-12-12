@@ -282,7 +282,7 @@ def check_plan(w: str, max_ds: int = 6) -> list[str]:
         except (OSError, json.JSONDecodeError):
             pass
     min_rows = 1 if (plan_meta_p.is_file() and (is_cleanup or 0 < len(sel) < 10)) else 10
-    max_rows = 80 if is_cleanup else 24
+    max_rows = 100 if is_cleanup else 24
     if not min_rows <= len(rows) <= max_rows:
         errs.append(f"targets.tsv has {len(rows)} rows (want {min_rows}-{max_rows})")
     seen = set()

@@ -35,10 +35,6 @@ namespace cf {
     };
 }
 
-// C-ABI imports (retail unmangled names): ObjImplSyncSlotState dispatches a helper
-// id on the +0x38 sub-object (ABI void* - shared with CfObjectImplObj stub);
-// __ct__cf_CfResObjImpl constructs the 0x1C-byte resource object in place.
-namespace cf { class CfResObjImpl; }
+// C-ABI import (retail unmangled name): ObjImplSyncSlotState dispatches a helper
+// id on the +0x38 sub-object (ABI void* - shared with CfObjectImplObj stub).
 extern "C" void ObjImplSyncSlotState(void* self, u16 id);
-extern "C" cf::CfResObjImpl* __ct__cf_CfResObjImpl(cf::CfResObjImpl* self,
-                                                   cf::CfObjectMove* parent);

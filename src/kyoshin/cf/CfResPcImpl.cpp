@@ -1466,8 +1466,8 @@ void* lbl_eu_80532774[27] = {
     (void*)CfResPcImpl_dispatchReloadHandler,
     (void*)CfResPcImpl_cleanupStateCounters,
     (void*)CfResPcImpl_isHandlerActive,
-    (void*)CfObjectMove_relaySubB0Slot14,
-    (void*)ResObj_Noop_CD64,
+    (void*)CfObjectMove_relaySubB0Slot14__Q22cf9CfResImplFv,
+    (void*)ResObj_Noop_CD64__Q22cf9CfResImplFv,
     (void*)CfResPcImpl_getHandlerLimit,
     (void*)CfResPcImpl_detachResources,
     (void*)CfResPcImpl_teardown,
@@ -1485,12 +1485,12 @@ void* lbl_eu_80532774[27] = {
     (void*)CfResPcImpl_notifyReloadSimple,
     (void*)CfResPcImpl_notifyReloadEvent,
     (void*)CfResPcImpl_getLiveStateId,
-    (void*)ResObj_ZeroStubA_CD54,
-    (void*)CfResObj_true68,
+    (void*)ResObj_ZeroStubA_CD54__Q22cf9CfResImplFv,
+    (void*)CfResObj_true68__Q22cf9CfResImplFv,
 };
 // .data 0x0C + 0x0C: RTTI descriptors.
 __declspec(section ".data") __attribute__((aligned(8), used))
-const void* lbl_eu_805327E0[3] = { lbl_eu_806623D8, 0, 0 };
+const void* lbl_eu_805327E0[3] = { __RTTI__Q22cf9CfResImpl, 0, 0 };
 __declspec(section ".data") __attribute__((aligned(8), used))
 const void* lbl_eu_805327EC[3] = { lbl_eu_806624D8, 0, 0 };
 // .data tail 0x40: area-id table (CfResPcAreaEntry[8]) walked by CfResPcImpl_refreshMapAreaEvents.

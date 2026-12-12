@@ -18,14 +18,7 @@
 cf::CfObjectObj::CfObjectObj() {
     field_71C = 0;
     if (dynamic_cast<CfObjectTbox*>(this) == 0) {
-        // The ctor returns the object in r3, so assigning it back keeps `res`
-        // in volatile r3 for the mSubObjB0 store (no callee-saved slot).
-        cf::CfResObjImpl* res =
-            (cf::CfResObjImpl*)mtl::MemManager::allocate(0x1c, CfRes_getAllocHandle());
-        if (res != 0) {
-            res = __ct__cf_CfResObjImpl(res, this);
-        }
-        mSubObjB0 = res;
+        mSubObjB0 = new (CfRes_getAllocHandle()) CfResObjImpl(this);
     }
 }
 

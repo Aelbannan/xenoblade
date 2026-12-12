@@ -4,7 +4,6 @@
 
 namespace cf {
 class CfObjectMove;
-void CfResObj_noop2C();
 }
 
 // Real C++ linkage helpers defined in CfObjectMove.cpp (retail symbols carry

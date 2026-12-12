@@ -28,13 +28,7 @@ cf::CfObjectTbox::CfObjectTbox() {
     field_734 = 1;
     field_738 = 0;
     field_720 = 0;
-    // The impl ctor returns the object in r3, so assigning it back keeps `res`
-    // in volatile r3 for the mSubObjB0 store (no callee-saved slot).
-    void* res = mtl::MemManager::allocate(0x1c, CfRes_getAllocHandle());
-    if (res != 0) {
-        res = (void*)__ct__cf_CfResTboxImpl((cf::CfResTboxImpl*)res, this);
-    }
-    mSubObjB0 = res;
+    mSubObjB0 = new (CfRes_getAllocHandle()) CfResTboxImpl(this);
 }
 
 // Member dtor: MWCC emits the vtable restore, the CfObjectObj base dtor

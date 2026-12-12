@@ -171,124 +171,8 @@ extern char __RTTI__Q22cf12CfObjectTbox[];
 
 using namespace cf;
 
-// us-801faaf0 - constructor: base CfResObjImpl ctor (parent passed through in
-// r4), then store the retail vtable label at +0x10 (manual-vtable scheme).
-extern "C" cf::CfResTboxImpl* __ct__cf_CfResTboxImpl(CfResTboxImpl* ths, cf::CfObjectMove* parent) {
-    __ct__cf_CfResObjImpl((cf::CfResObjImpl*)ths, parent);
-    ths->vtbl() = &lbl_eu_80535204;
-    return ths;
-}
-
-int ResTbox_GetFixedSize256() { return 256; }
-
-// us-801fab34 - open test: dispatch the +0x14 vtable slot and negate the
-// bool result (retail ends at the raw neg; an int return keeps the setnz
-// off).
-extern "C" int ResTbox_NegInUseState(CfResTboxImpl* ths) {
-    return -(int)!ths->ResObj_IsInUse_C860();
-}
-
-// us-801fab6c - open/activate the textbox resource. Runs the parent's
-// 0x17C/0x178 init slots, gates on CfGameManager state / global flags, then
-// builds the textbox resources through the parent's +0x90/+0x94/+0x9C slots
-// (selected by parent flag bits 0x20/0x10), clears flag bits 0x4/0x20000000,
-// dispatches the +0x168 anim setter and finally runs the +0x38/+0x98
-// sub-objects.
-void ResTbox_OpenResource(CfResTboxImpl* ths) {
-    u32 outC;
-    u32 out8;
-    u8 buf64[0x44];
-
-    ths->field_00->CfObjectModel_releaseModelList();
-    ths->field_00->CfObjectModel_releaseModelSub();
-    ths->field_00->field_0x90 = 0;
-    cf::CfObjectMove* parent = ths->field_00;
-    parent->field_0x94 = 0;
-    if (cf::CfGameManager::getEffectFlagState() == 0) return;
-    if (gmGameFlags & 0x100000) return;
-    if (cf::CfGameManager::isSceneActive() != 0) return;
-    ResInfoEntry* entry = (ResInfoEntry*)CfRes_getInstPtr29C();
-    int ok = 1;
-    if (entry->field_0x2C->isInUse(entry) == 0) ok = 0;
-    if (!ok) return;
-    ths->field_08 = ths->field_08 + 1;
-    mtl::MemManager::setMemInitFlag(false);
-    if ((ths->field_00->field_0x6C & 0x20) && ths->field_00->mSubObj98 == 0) {
-        u32 handle1 = ths->ResObj_GetWork_CCBC(1);
-        ths->field_00->field_0x90 = CfRes_findEntryById(entry, handle1);
-        ths->field_00->field_0x90 =
-            (u8*)CfRes_lookupStrTable((char*)ths->field_00->field_0x90, 0, (void**)&outC);
-        float anim = ths->field_00->CfObject_getObjScale();
-        u8* obj = scnImN4BuildByIdx((u8*)gmScene, ths->field_00->field_0x90, 6, 1, 0, 0x70);
-        CfModel_InstallSub(ths->field_00, (cf::CfObjectModelSub98*)obj);
-        ths->field_00->CfObject_setObjScale(anim);
-    }
-    if (ths->field_00->field_0x6C & 0x10) {
-        ((ml::FixStr<64>*)buf64)->mString[0] = 0;
-        ((ml::FixStr<64>*)buf64)->mLength = 0;
-        if (ths->field_00->field_0x9C == 0) {
-            u32 handle0 = ths->ResObj_GetWork_CCBC(0);
-            Tok_FormatStr(*(ml::FixStr<64>*)buf64, handle0, 0, 0);
-            u32 handle1 = ths->ResObj_GetWork_CCBC(1);
-            ths->field_00->field_0x94 = (s32)CfRes_findEntryById(entry, handle1);
-            ths->field_00->field_0x94 =
-                (s32)CfRes_lookupStrTable((char*)ths->field_00->field_0x94, 1, (void**)&out8);
-            ths->field_00->field_0x9C = (u32)initMcaFile(
-                (u32)CfRes_getD80Flag(), (u32)ths->field_00->field_0x94, (const char*)buf64);
-        }
-    }
-    mtl::MemManager::setMemInitFlag(true);
-    if (ths->field_00->field_0x6C & 0x20000000) {
-        f32 anim = 1.0f;
-        ths->field_00->field_0x6C =
-            *(volatile u32*)&ths->field_00->field_0x6C & ~0x20000000;
-        ths->field_00->CfObject_syncModelRate(anim);
-        CfObjectMove_setMoveSpeedGated(ths->field_00, 20.0f);
-    }
-    CfObjectMove_initAnimTarget(ths->field_00);
-    if (ths->field_00->mSubObj38 != 0) {
-        ths->field_00->mSubObj38->pushEventId();
-    }
-    if (ths->field_00->mSubObj98 != 0) {
-        ((CScnItemModel*)ths->field_00->mSubObj98)->vfunc88(1);
-    }
-}
-
-void ResTbox_EmptyStub91B0(void) {}
-
-extern "C" void ResTbox_CacheNullPtmfOnce(CfResTboxImpl* ths) {
-    if (lbl_eu_80664660[0] == 0) {
-        u32* src = __ptmf_null;
-        u32* dst = (u32*)lbl_eu_805351E0;
-        *dst++ = *src++;
-        dst[0] = src[0];
-        dst[1] = src[1];
-        lbl_eu_80664660[0] = 1;
-    }
-    u16 idx = ths->field_08;
-    if (idx < 3) {
-        (ths->*((CfResTboxImplPMF&)lbl_eu_805351E0[idx]))();
-    }
-}
-
-cf::CfResTboxImpl::~CfResTboxImpl() {}
-
-bool ResTbox_IsCellBitSet(unsigned char* p, int i, int j) {
-    return p[i * 0x49 + j * 2] != 0;
-}
-
-extern "C" void ResTbox_SetCellBit80(unsigned char* base, int idx1, int idx2, int idx3) {
-    unsigned char* p = base + idx1 * 73 + idx2 * 16 + idx3 * 2;
-    p[1] |= 0x80;
-}
-
-void ResTbox_SetCellBit40(unsigned char* base, int idx1, int idx2, int idx3) {
-    unsigned char* p = base + idx1 * 73 + idx2 * 16 + idx3 * 2;
-    p[1] |= 0x40;
-}
-
-// --- hand-built retail data (splits: .data 80534F70-80535204,
-// .sbss 80664660-80664668, .sdata2 806681D0-806681D8) ---
+// --- hand-built retail data (splits: .data 80534F70-805351E0); defined
+// ahead of the functions so it precedes the dispatch table in .data ---
 // T1 (80534F70): CfGimmickObject 9-slot vtable (RTTI, null, dtor, 6 funcs).
 __declspec(section ".data") __attribute__((used, aligned(8)))
 const void* lbl_eu_80534F70[9] = {
@@ -351,15 +235,111 @@ const void* lbl_eu_80534FB8[138] = {
     (const void*)CfObjectMove_loadResourceById__Q22cf12CfObjectMoveFUl, 0,
 };
 
-char lbl_eu_80664660[8] = { 0 };
-// T5 (805351E0): 3 x 12-byte member-function slots. Retail encoding is
-// {this-delta 0, -1 marker, func addr}; slot 0 is zeros (filled at runtime
-// from __ptmf_null by ResTbox_CacheNullPtmfOnce). Declared as word triples
-// (CfPmf3, see header) so the func addresses + markers are static data;
-// readers reinterpret the slots as CfResTboxImplPMF (same 12-byte shape).
-__declspec(section ".data") __attribute__((used, aligned(4)))
-CfPmf3 lbl_eu_805351E0[3] = {
-    { 0, 0, 0 },
-    { 0, 0xFFFFFFFF, (u32)ResTbox_OpenResource },
-    { 0, 0xFFFFFFFF, (u32)ResTbox_EmptyStub91B0 },
-};
+// us-801faaf0 - constructor: base CfResObjImpl ctor, then the compiler
+// stores the CfResTboxImpl vtable at +0x10.
+CfResTboxImpl::CfResTboxImpl(CfObjectMove* parent) : CfResObjImpl(parent) {}
+
+int CfResTboxImpl::ResObj_DefaultParam_C880() { return 256; }
+
+// us-801fab34 - open test: dispatch the +0x14 vtable slot and negate the
+// bool result (retail ends at the raw neg; an int return keeps the setnz
+// off).
+int CfResTboxImpl::ResObj_PollActive_C950() {
+    return -(int)!ResObj_IsInUse_C860();
+}
+
+// us-801fab6c - open/activate the textbox resource. Runs the parent's
+// 0x17C/0x178 init slots, gates on CfGameManager state / global flags, then
+// builds the textbox resources through the parent's +0x90/+0x94/+0x9C slots
+// (selected by parent flag bits 0x20/0x10), clears flag bits 0x4/0x20000000,
+// dispatches the +0x168 anim setter and finally runs the +0x38/+0x98
+// sub-objects.
+void CfResTboxImpl::ResTbox_OpenResource() {
+    u32 outC;
+    u32 out8;
+    u8 buf64[0x44];
+
+    field_00->CfObjectModel_releaseModelList();
+    field_00->CfObjectModel_releaseModelSub();
+    field_00->field_0x90 = 0;
+    cf::CfObjectMove* parent = field_00;
+    parent->field_0x94 = 0;
+    if (cf::CfGameManager::getEffectFlagState() == 0) return;
+    if (gmGameFlags & 0x100000) return;
+    if (cf::CfGameManager::isSceneActive() != 0) return;
+    ResInfoEntry* entry = (ResInfoEntry*)CfRes_getInstPtr29C();
+    int ok = 1;
+    if (entry->field_0x2C->isInUse(entry) == 0) ok = 0;
+    if (!ok) return;
+    field_08 = field_08 + 1;
+    mtl::MemManager::setMemInitFlag(false);
+    if ((field_00->field_0x6C & 0x20) && field_00->mSubObj98 == 0) {
+        u32 handle1 = ResObj_GetWork_CCBC(1);
+        field_00->field_0x90 = CfRes_findEntryById(entry, handle1);
+        field_00->field_0x90 =
+            (u8*)CfRes_lookupStrTable((char*)field_00->field_0x90, 0, (void**)&outC);
+        float anim = field_00->CfObject_getObjScale();
+        u8* obj = scnImN4BuildByIdx((u8*)gmScene, field_00->field_0x90, 6, 1, 0, 0x70);
+        CfModel_InstallSub(field_00, (cf::CfObjectModelSub98*)obj);
+        field_00->CfObject_setObjScale(anim);
+    }
+    if (field_00->field_0x6C & 0x10) {
+        ((ml::FixStr<64>*)buf64)->mString[0] = 0;
+        ((ml::FixStr<64>*)buf64)->mLength = 0;
+        if (field_00->field_0x9C == 0) {
+            u32 handle0 = ResObj_GetWork_CCBC(0);
+            Tok_FormatStr(*(ml::FixStr<64>*)buf64, handle0, 0, 0);
+            u32 handle1 = ResObj_GetWork_CCBC(1);
+            field_00->field_0x94 = (s32)CfRes_findEntryById(entry, handle1);
+            field_00->field_0x94 =
+                (s32)CfRes_lookupStrTable((char*)field_00->field_0x94, 1, (void**)&out8);
+            field_00->field_0x9C = (u32)initMcaFile(
+                (u32)CfRes_getD80Flag(), (u32)field_00->field_0x94, (const char*)buf64);
+        }
+    }
+    mtl::MemManager::setMemInitFlag(true);
+    if (field_00->field_0x6C & 0x20000000) {
+        f32 anim = 1.0f;
+        field_00->field_0x6C =
+            *(volatile u32*)&field_00->field_0x6C & ~0x20000000;
+        field_00->CfObject_syncModelRate(anim);
+        CfObjectMove_setMoveSpeedGated(field_00, 20.0f);
+    }
+    CfObjectMove_initAnimTarget(field_00);
+    if (field_00->mSubObj38 != 0) {
+        field_00->mSubObj38->pushEventId();
+    }
+    if (field_00->mSubObj98 != 0) {
+        ((CScnItemModel*)field_00->mSubObj98)->vfunc88(1);
+    }
+}
+
+void CfResTboxImpl::ResTbox_EmptyStub91B0() {}
+
+void CfResTboxImpl::ResObj_DispatchState_CCE0() {
+    static void (cf::CfResTboxImpl::*table[3])() = {
+        0,
+        &cf::CfResTboxImpl::ResTbox_OpenResource,
+        &cf::CfResTboxImpl::ResTbox_EmptyStub91B0,
+    };
+    u16 idx = field_08;
+    if (idx < 3) {
+        (this->*table[idx])();
+    }
+}
+
+cf::CfResTboxImpl::~CfResTboxImpl() {}
+
+bool ResTbox_IsCellBitSet(unsigned char* p, int i, int j) {
+    return p[i * 0x49 + j * 2] != 0;
+}
+
+extern "C" void ResTbox_SetCellBit80(unsigned char* base, int idx1, int idx2, int idx3) {
+    unsigned char* p = base + idx1 * 73 + idx2 * 16 + idx3 * 2;
+    p[1] |= 0x80;
+}
+
+void ResTbox_SetCellBit40(unsigned char* base, int idx1, int idx2, int idx3) {
+    unsigned char* p = base + idx1 * 73 + idx2 * 16 + idx3 * 2;
+    p[1] |= 0x40;
+}

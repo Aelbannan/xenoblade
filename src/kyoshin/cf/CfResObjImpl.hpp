@@ -1,6 +1,7 @@
 #pragma once
 
 #include <types.h>
+#include "kyoshin/cf/CfResImpl.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 
 #include <nw4r/snd/snd_BasicSound.h>
@@ -10,7 +11,6 @@ namespace cf {
 
 class CfObjectMove;      // fwd; CfObjectMove_initAnimTarget operand (real def in object/CfObjectMove.hpp)
 class CScn;              // fwd; shared scene (CfObjectMove.hpp declares gmScene as CScn*)
-class CfResObjImpl;      // fwd
 
 // Slot entry returned by CfSoundMan_TouchSlotById (CfSoundMan slot lookup); +0x00 holds
 // the active sound object, which ResObj_NotifySound_C888 calls SetPlayerPriority on.
@@ -26,92 +26,35 @@ struct CfResObjGm98View {
     /* 0x98 */ ::CScnItemModel* field_98;  // model object
 };
 
-// Prefix pushing vptr to +0x10 (CHelp / CfResReloadImpl pattern):
-// base holds 0x00-0x0E, vptr follows at +0x10, then the 0x14 tail.
-struct CfResObjImplPrefix {
-    /* 0x00 */ CfObjectMove* field_00; // owning object (constructed with `this`)
-    /* 0x04 */ f32 field_04;
-    /* 0x08 */ u16 field_08; // state (also PMTF dispatch index)
-    /* 0x0A */ s16 field_0A; // state (-1 = invalid)
-    /* 0x0C */ u16 field_0C;
-    /* 0x0E */ s16 field_0E; // state (-1 = invalid)
-};
-
-// Local overlay: ctor writes retail lbl_eu_80530F44 at +0x10 (novtable).
-struct CfResObjImplVtbl {
-    u32 slots[27];
-};
-
-// Real class tree for cf::CfResObjImpl (retail lbl_eu_80530F44, 0x6C:
-// RTTI + 0 + 25 slots). novtable: TU has no .data vtable, ctor writes
-// lbl_eu_80530F44 at +0x10 like CToken / CHelp.
-class __declspec(novtable) CfResObjImpl : public CfResObjImplPrefix {
+// cf::CfResObjImpl - plain-object resource impl (retail __vt__ at .data
+// 0x80530F44: RTTI + 0 + 25 slots; base list names cf::CfResImpl).
+class CfResObjImpl : public CfResImpl {
 public:
-    virtual ~CfResObjImpl();                // 0x08
-    virtual void ResObj_DispatchState_CCE0();           // 0x0C
-    virtual void CfResObj_noop10();           // 0x10
-    virtual int ResObj_IsInUse_C860();            // 0x14
-    virtual void CfObjectMove_relaySubB0Slot14();           // 0x18
-    virtual void ResObj_Noop_CD64();           // 0x1C
-    virtual int ResObj_DefaultParam_C880();            // 0x20
-    virtual void CfResObj_noop24();           // 0x24
-    virtual void CfResObj_noop28();           // 0x28
-    virtual void CfResObj_noop2C();        // 0x2C
-    virtual void ResObj_SetWork_CD68(int idx, int value); // 0x30
-    virtual u32 ResObj_GetWork_CCBC(int idx);     // 0x34
-    virtual int CfResObj_false38();            // 0x38
-    // Widened: Move UVF39/40/42/43 leave r4/r5 live into this slot.
-    virtual void CfResObj_unk3C(u32 a, u32 b); // 0x3C
-    virtual void CfResObj_noop40();           // 0x40
-    virtual void CfResObj_noop44();           // 0x44
-    virtual void CfResObj_unk48();           // 0x48
-    // One word in, one word out (the base body returns 0; CfObjectMove's
-    // slot 0xE8 forwards its argument here and returns the result).
-    virtual int CfResObj_unk4C(u32 arg);    // 0x4C
-    virtual int ResObj_ZeroStubB_CD5C();            // 0x50
-    virtual void ResObj_NotifySound_C888(int arg2, int arg3, int arg4, float f1, float f2); // 0x54
-    virtual void CfResObj_noop58();           // 0x58
-    virtual void CfResObj_unk5C();           // 0x5C
-    virtual int ResObj_PollActive_C950();            // 0x60
-    virtual int ResObj_ZeroStubA_CD54();            // 0x64
-    virtual int CfResObj_true68();            // 0x68
+    CfResObjImpl(CfObjectMove* parent);
+    virtual ~CfResObjImpl() {}                                                  // 0x08
+    virtual void ResObj_DispatchState_CCE0();                                   // 0x0C
+    virtual int ResObj_IsInUse_C860();                                          // 0x14
+    virtual int ResObj_DefaultParam_C880();                                     // 0x20
+    virtual void ResObj_SetWork_CD68(int index, u32 value) {                    // 0x30
+        if (index < 2) {
+            field_14[index] = value;
+        }
+    }
+    virtual u32 ResObj_GetWork_CCBC(int index);                                 // 0x34
+    virtual void ResObj_NotifySound_C888(int arg2, int arg3, int arg4, f32 f1, f32 f2); // 0x54
+    virtual int ResObj_PollActive_C950();                                       // 0x60
 
     // Non-virtual state handlers dispatched through the function-local
     // static PTMF table in ResObj_DispatchState_CCE0 (retail .data
-    // lbl_eu_80530F20 + .sbss guard lbl_eu_80664270).
+    // 0x80530F20 + .sbss guard 0x80664270).
     // name-guess: no JP/US symbol names exist for these two handlers.
     void ResObj_ReleaseModels_C98C();
     void ResObj_Noop_CCDC();
-
-    CfResObjImplVtbl*& vtbl() {
-        return *reinterpret_cast<CfResObjImplVtbl**>(reinterpret_cast<u8*>(this) + 0x10);
-    }
 
     /* 0x14 */ u32 field_14[2];
 };
 
 } // namespace cf
-
-// 3-word (12-byte) member-function-pointer storage view (still used by
-// CfResTboxImpl.hpp's lbl_eu_805351E0 table).
-struct CfPmf3 {
-    u32 w0;
-    u32 w1;
-    u32 w2;
-};
-
-// Global null pointer-to-member-function constant (3 words).
-extern u32 __ptmf_null[3];
-
-// Retail vtable data for CfResObjImpl (.data @0x80530F44); stored at +0x10
-// by the ctor.
-extern cf::CfResObjImplVtbl lbl_eu_80530F44;
-
-// Float seed pair written to +0x04 by the ctor (.sdata2; two 0.0f words).
-// Stored as one 8-byte scalar: MWCC drops unreferenced const scalars and
-// BSS-optimizes zero aggregates into .sbss2, so neither float[2] nor a
-// second static survives. Code reads the low word as float (single lfs).
-extern const double lbl_eu_80667690;
 
 // ---------------------------------------------------------------------------
 // C-ABI imports (retail unmangled names - keep linkage/signatures verbatim)
@@ -133,22 +76,3 @@ extern "C" void ColiNodeSetWord0Rebuild(u8* subObj, u8* handle);
 extern "C" int CfSoundMan_PlayActorParam(int a, int b, u8* c, float f1, float f2);
 extern "C" cf::SoundSlotEntry* CfSoundMan_TouchSlotById(u16 handle);
 
-// Free-function vtable-slot targets owned by other TUs (retail .data
-// lbl_eu_80530F44 references these unmangled names; the same-named virtuals
-// above are scoped methods and do not collide).
-void CfResObj_noop10();
-// Defined in CfObjectMove.cpp as void(void*) (CScnItemModel::vfunc14 hop).
-extern "C" void CfObjectMove_relaySubB0Slot14(void* self);
-void CfResObj_noop24();
-void CfResObj_noop28();
-bool CfResObj_false38();
-extern "C" void CfResObj_unk3C();
-void CfResObj_noop40();
-void CfResObj_noop44();
-extern "C" void CfResObj_unk48();
-extern "C" void CfResObj_unk4C();
-void CfResObj_noop58();
-extern "C" void CfResObj_unk5C();
-int CfResObj_true68();
-// Compiler-generated deleting destructor (defined in this TU's .text).
-extern "C" void __dt__Q22cf12CfResObjImplFv();

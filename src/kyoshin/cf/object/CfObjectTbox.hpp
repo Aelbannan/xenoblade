@@ -32,6 +32,3 @@ namespace cf {
 class CfResTboxImpl;  // full def in kyoshin/cf/CfResTboxImpl.hpp
 }
 
-// C-ABI import (retail unmangled name): constructs the 0x1C-byte textbox
-// resource object in place and returns it (defined in CfResTboxImpl.cpp).
-extern "C" cf::CfResTboxImpl* __ct__cf_CfResTboxImpl(cf::CfResTboxImpl* self, cf::CfObjectMove* parent);

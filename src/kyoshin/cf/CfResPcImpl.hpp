@@ -505,18 +505,19 @@ extern const void* lbl_eu_806624C8[2];
 extern const void* lbl_eu_806624D0[2];
 extern const void* lbl_eu_806624D8[2];
 
-// Free-function vtable-slot targets owned by other TUs (retail .data
-// lbl_eu_80532774 references these unmangled names; the same-named virtuals
-// above are scoped methods and do not collide).
-extern "C" void CfObjectMove_relaySubB0Slot14(void* self);
-void ResObj_Noop_CD64();
-extern "C" int ResObj_ZeroStubA_CD54();
-int CfResObj_true68();
+// Inherited cf::CfResImpl inline virtuals the hand vtable lbl_eu_80532774
+// names (weak copies kept by CfObjectMove.cpp / CfResObjImpl.cpp). Spelled
+// by their link names until CfResPcImpl derives from cf::CfResImpl and the
+// compiler emits its vtable.
+extern "C" void CfObjectMove_relaySubB0Slot14__Q22cf9CfResImplFv();
+extern "C" void ResObj_Noop_CD64__Q22cf9CfResImplFv();
+extern "C" void ResObj_ZeroStubA_CD54__Q22cf9CfResImplFv();
+extern "C" void CfResObj_true68__Q22cf9CfResImplFv();
 // Compiler-generated deleting destructor (defined in this TU's .text).
 extern "C" void __dt__Q22cf11CfResPcImplFv();
 // sdata locator owned by another TU (first word of the .data descriptor at
 // lbl_eu_805327E0; same forward-decl pattern as CfResObjImpl.hpp).
-extern const void* lbl_eu_806623D8[2];
+extern const void* __RTTI__Q22cf9CfResImpl[2];
 // .sdata2 float constants used by CfResPcImpl_advance.
 extern const float lbl_eu_80667A44;
 extern const float lbl_eu_80667A4C;

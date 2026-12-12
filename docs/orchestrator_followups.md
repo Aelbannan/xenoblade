@@ -2110,3 +2110,21 @@ virtual calls. They are not hand-placed free functions.
   Settle that order (template instantiation point vs class declaration, -inline noauto) together with the
   40-slot CScnEnvLgtCtrl vtable conversion. CScnVirtualLight still has its own stub CLight (strong
   out-of-line dtor; retail's copy is weak there).
+
+## FVT-CFRES (cp126) — CfResImpl/CfResObjImpl/CfResTboxImpl real classes
+
+- New `cf::CfResImpl` (src/kyoshin/cf/CfResImpl.hpp): data first, vptr at +0x10, 25 virtual slots with
+  in-class default stubs. The retail `CfResObj_*` stubs inside CfObjectMove's .text are its inline virtuals,
+  emitted weak after the first caller (MWCC weak-inline placement rule). CfResObjImpl/CfResTboxImpl derive
+  from it; compiler vtables/RTTI replace the hand data (.data +792, .sdata +8); CfObjectMove +4 ✓.
+- Three helpers retail dead-stripped were rebuilt from placement evidence (relay 0x38 after refreshSubB0,
+  0x3C after clearAnimEntry, 0x5C after 0x58), so the weak false38/unk3C/unk5C land where retail has them.
+- Open: **CfResPcImpl** is still a hand vtable, repointed at the real mangled virtual names (allowed
+  counter rise: hand_vtable +2, premangled +8, premangled_c_decl +4, mangled_c +4). A real conversion
+  can't reproduce the retail .data order (PTMF table, then base lists/vtables, then area table: MWCC always
+  puts user data first; probes in the helper's exp/e10-e13), so it needs a `data:` reorder allowance plus
+  ~21 slot renames to the base virtual names.
+- Open: Tbox's `cf::CfResTboxImpl` RTTI name string (0x12) sits at retail 0x80507C60 inside the
+  CPartyStateWin .rodata split (with CfGimmickObject's RTTI). Those split boundaries look wrong.
+- Override names lost their Tbox-specific names: ResTbox_GetFixedSize256 → ResObj_DefaultParam_C880,
+  ResTbox_NegInUseState → ResObj_PollActive_C950, ResTbox_CacheNullPtmfOnce → ResObj_DispatchState_CCE0.

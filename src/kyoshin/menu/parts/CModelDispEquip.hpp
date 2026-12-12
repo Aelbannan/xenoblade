@@ -30,16 +30,10 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "kyoshin/cf/IActParamEvent.hpp"
+#include "kyoshin/menu/parts/CModelDispEquipClass.hpp"
 
 namespace cf { class CActParamAnimGame; class CfObjectMove; }
 
-// File slot: 12 bytes per entry
-struct FileSlot {
-    CFileHandle* handle; // 0x00 file handle (CDeviceFile::readFile result)
-    u8* data;            // 0x04 loaded file buffer (CFileHandle::mData)
-    u8 flag;             // 0x08
-    u8 _pad[3];
-};
 
 // 8-byte buffer-budget context built by PartyStateWin_InitMemCounters / PartyStateWin_PickAllocHandle
 // (retail: two remaining-size words at +0/+4, decremented by PartyStateWin_PickAllocHandle
@@ -192,74 +186,6 @@ struct CModelDispSlot {
 // Sub-object at CModelDispEquip+0x10: 3 vtable words + act-param objects.
 // The animModelPtrs array sits at the holder's tail (+0xFC8) - retail code
 // addresses it through the holder base (e.g. ModelDispEquip_RearmAnimSlot's lwz 0xfc8(r31)).
-// Retail __dt__801FF6F0 is this struct's out-of-line (global) destructor: an
-// empty body whose extab destroys actParams[] then actParam. The ctor is the
-// implicit one, inlined into CModelDispEquip's ctor.
-struct CActParamHolder {
-    CActParamHolder() {}
-    ~CActParamHolder();
-    void* field_0x00; // +0x00 object pointer (vtable dispatch at 0xC4/0xC8)
-    CModelDispObj* field_0x04; // +0x04 anim object (initMcaFile result)
-    CModelDispObj* field_0x08; // +0x08 anim object (initMcaFile result)
-    cf::CActParamAnimGame actParam; // +0x0C (0x53C bytes)
-    s32 timer;        // +0x548
-    CModelDispObj* unk_55C; // +0x54C loaded-model record (Scn_InitGlobalA result)
-    cf::CActParamAnimGame actParams[2]; // +0x550 (0xA78 bytes)
-    void* animModelPtrs[2]; // +0xFC8 animation model slot pointers (indexed by r5/i)
-    u32 equipPtrs[8];       // +0xFD0
-    u32 currentModelPtr;    // +0xFF0
-    void* animPtrs[2];      // +0xFF4 effect-slot color targets (== equip+0x1004)
-};
-
-// Real retail class. The base list (lbl_eu_805355A4) names only IWorkEvent,
-// so IActParamEvent (+0x4) and CScheduleChild (+0x8) are private bases. The
-// overrides are declared in retail vtable-append order (actParamNop0,
-// driveTransition, dispatchRequest, driveMoveSounds, driveRequest,
-// OnScheduleDelete); MWCC emits the @4@/@8@ this-adjust thunks.
-class CModelDispEquip : public IWorkEvent, IActParamEvent, CScheduleChild {
-public:
-    CModelDispEquip(u32 somePtr, s32 equipSlot);
-    virtual ~CModelDispEquip();
-    virtual bool OnFileEvent(CEventFile* event);
-    virtual void actParamNop0(CModelDispParent* parent, int kind, int index);
-    virtual void driveTransition(void* src, u32 kind, u32 arg2, u32 chainId, u32 extra);
-    virtual void dispatchRequest(void* src, const CfMoveReqParam* cmd);
-    virtual void driveMoveSounds(void* src, CfMoveSndParam* param);
-    virtual void driveRequest(void* src, CfMoveParam* param);
-    virtual void OnScheduleDelete(CSchedule* pSchedule);
-
-    void resetBase();
-    u8 getState20();
-    u8 getState21();
-    void setState14();
-    void setState14_3();
-    static void storeFloats(float* dest, float a, float b, float c, float d);
-
-    // ---- Layout ----
-    // +0x00/+0x04/+0x08: IWorkEvent / IActParamEvent / CScheduleChild vptrs.
-    u32 somePtr;  // 0x0C
-    CActParamHolder actParamHolder; // 0x10 (extends to 0x100C, covers the
-                                    // equipPtrs/currentModelPtr/animPtrs tail)
-    u32 weaponId;  // 0x100C
-    s32 equipSlot; // 0x1010
-    u8 state;      // 0x1014
-    u8 _pad1015[3];
-    f32 alpha;     // 0x1018
-    f32 alphaTimer; // 0x101C
-    u8 state20;    // 0x1020
-    u8 state21;    // 0x1021
-    u8 _pad1022[2];
-    FileSlot fileSlots[9]; // 0x1024-0x108F
-    CFileHandle* modelFileHandle; // 0x1090
-    u8* modelData;  // 0x1094
-    f32 colorR;     // 0x1098
-    f32 colorG;     // 0x109C
-    f32 colorB;     // 0x10A0
-    f32 colorA;     // 0x10A4
-    f32 scale1[3];  // 0x10A8
-    f32 scale2[3];  // 0x10B4
-    int LoadModelArc(u32 param);
-};
 
 // C-linkage imports (retail unmangled symbols).
 extern "C" void* writeVec3f(void*, f32, f32, f32);
@@ -308,7 +234,7 @@ extern "C" void EffSched_LookupB(void* arg, void* data); // (manager, buffer): t
 // buffer rides in r4 from the null-check load - keeps the check color r4.
 
 // ---- Enum-list / actor imports (ModelDispEquip_TeardownHolder / 801FFDC4 / 80200FB0) ----
-extern "C" void startEnumObjects(CModelDispEnumList* list, u32 type, u32 filter);
+extern "C" void startEnumObjects(void* list, u32 type, u32 filter);
 extern "C" CModelDispSlot* getEntryAt(CModelDispEnumList* list, u32 index);
 extern "C" void schedClearFlag15Update(CSchedule* effect);
 extern "C" void schedDetachChildSlot(CSchedule* effect, CScheduleChild* parent);

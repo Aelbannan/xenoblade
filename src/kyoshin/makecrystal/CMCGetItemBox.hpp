@@ -145,7 +145,7 @@ u32 getMCGetItemBoxKeyCode(CMCGetItemBox* self);
 int   IsSkillItem(void*);
 extern "C" void CItemData_lookupOrAlloc(CMCItemBoxEntry*, int);
 extern "C" u16 ArrayGet12(const unsigned short*, unsigned char);
-extern "C" void CopyTabSlotVec(u32*, void*, u32);
+extern "C" void CopyTabSlotVec(nw4r::math::VEC3*, const u16*, u32);
 extern "C" char* getMCItemSubText(CMCItemBoxSub*, u16);
 extern "C" char* getMCItemSubName(CMCItemBoxSub*, u16);
 extern "C" u16 getMCItemSubItemId(CMCItemBoxSub*, u32);

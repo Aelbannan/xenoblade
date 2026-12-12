@@ -107,7 +107,7 @@ public:
 // Party-slot data-table pointers (.sdata).
 
 // Character stats getters (unmangled retail symbols).
-char* CItemBlock_getPtr20E8();
+void* CItemBlock_getPtr20E8();
 
 // BDAT string/value lookups (unmangled retail symbols).
 

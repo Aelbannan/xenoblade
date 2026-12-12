@@ -425,7 +425,7 @@ void closeQuestWindow(QuestWinObj* self) {
             }
         }
     }
-    CItemBlock_setCount((s32)(CItemBlock_getPtr20E8() + self->field_0xE0));
+    CItemBlock_setCount((s32)((char*)CItemBlock_getPtr20E8() + self->field_0xE0));
     if (self->field_0xE4 != 1 && self->field_0xD4 != 0) {
         UIWin_CreateItemMulti(self->field_0xD4, self->field_0xD6, self->field_0xD8,
                       0, 1, 1, 0, 1, 0);

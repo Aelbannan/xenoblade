@@ -452,4 +452,4 @@ extern "C" s32 CItem_slotCnt(u32);   // canonical form from cf/CItem.hpp/CItem.c
 
 // Char-data status lookup (code_8025FB10 TU): tests a flag at obj+0x3534.
 
-extern "C" void CItemBlock_setFlag120EC(u32 id, u32 arg);
+extern "C" void CItemBlock_setFlag120EC(u8, u32);

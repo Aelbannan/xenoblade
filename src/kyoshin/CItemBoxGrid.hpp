@@ -438,7 +438,7 @@ extern "C" u32 CItemBlock_countKindSlots(u8);
 #include "kyoshin/KyoshinHeap.hpp"
 
 extern "C" void termPresentWin(void*);
-extern "C" u32 CItem_slotCnt(u8);
+extern "C" s32 CItem_slotCnt(u32);
 extern "C" void setPresentAnimText(void*, u32);
 extern "C" void openPresentWin(void*);
 extern "C" void showPresentRank(void*);

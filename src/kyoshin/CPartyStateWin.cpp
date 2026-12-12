@@ -1,3 +1,4 @@
+#define IWORK_EVENT_INLINE_DTOR
 // Auto-scaffolded catalog TU for kyoshin/CPartyStateWin
 // Replace stubs with high-level C/C++ during decomp.
 
@@ -33,20 +34,9 @@
 // name-guess: three enum ids passed to startEnumObjects in retail order.
 static const u32 sPartyStateWinEnumIds[3] = {0x10, 0x100000, 0x200000};
 
-CPartyStateWin::CPartyStateWin(u32 arg1, u32 arg2) {
-    mArg1 = arg1;
-    mArg2 = arg2;
-    u8* vtbl = lbl_eu_805352DC;
-    mVtbl0 = (u32)vtbl;
-    mVtbl4 = (u32)(vtbl + 0x88);
-    mScene = 0;
-    mWork14 = 0;
-    __ct__11CTitleAHelpFPcUc(reinterpret_cast<CTitleAHelp*>(&_pad18), 0, 0);
-    __ct__CModelDisp(reinterpret_cast<CModelDisp*>(&_pad50), 0);
-    __ct__11CPartyStateFv(reinterpret_cast<CPartyState*>(&_pad3038));
-    __ct__15CModelDispEquipFUll(&mModelDispEquip, 0, 0);
-    __ct__12CEquipChangeFv(reinterpret_cast<CEquipChange*>(&_pad4150));
-    __ct__7CSysWinFUc(reinterpret_cast<CSysWin*>(&_pad6BA8), 0);
+CPartyStateWin::CPartyStateWin(u32 arg1, u32 arg2)
+    : mArg1(arg1), mArg2(arg2), mScene(0), mWork14(0), mTitleHelp(0, 0), mModelDisp(0),
+      mModelDispEquip(0, 0), mSysWin(0) {
     field_6BE4 = 0;
     field_6BE5 = 0;
     field_6BE8 = 0.0f;
@@ -363,20 +353,14 @@ void PartyStateWin_TeardownWindow(CPartyStateWin* self) {
     unregisterEffectScene(self->mScene);
     CScn* scene = self->mScene;
     if (scene != 0) {
-        // The `if (self)` splits mr r4,r30 / beq / addi r4,+0x4 (MWCC idiom
-        // for the IScnRender subobject at +0x04, same as CMakeCrystalWin).
-        IScnRender* render = reinterpret_cast<IScnRender*>(self);
-        if (self != 0) {
-            render = reinterpret_cast<IScnRender*>(&self->mVtbl4);
-        }
-        scene->removeRenderCB(render);
+        scene->removeRenderCB(self);
     }
-    (*reinterpret_cast<CTitleAHelp*>(&self->_pad18)).teardown();
-    ModelDispTeardownAll(reinterpret_cast<CModelDisp*>(&self->_pad50));
-    termPartyState(reinterpret_cast<CPartyState*>(&self->_pad3038));
+    self->mTitleHelp.teardown();
+    ModelDispTeardownAll(&self->mModelDisp);
+    termPartyState(&self->mPartyState);
     ModelDispEquip_ResetDisplay(&self->mModelDispEquip);
-    reinterpret_cast<CEquipChange*>(&self->_pad4150)->CleanupFiles();
-    reinterpret_cast<CSysWin*>(&self->_pad6BA8)->termLayout();
+    self->mEquipChange.CleanupFiles();
+    self->mSysWin.termLayout();
     CScn* scene2 = self->mScene;
     if (scene2 != 0) {
         // Retail re-reads mScene for the second store (no CSE across the
@@ -432,7 +416,7 @@ extern "C" void setActive(void* self, u32 a);
 void PartyStateWin_StateMarkEquipActive(CPartyStateWin* self) {
     if (ModelDispEquip_GetState20(&self->mModelDispEquip) != 0) {
         self->field_6BE4 = 7;
-        (*reinterpret_cast<CTitleAHelp*>(&self->_pad18)).setActive(1);
+        self->mTitleHelp.setActive(1);
     }
 }
 
@@ -444,8 +428,8 @@ void PartyStateWin_FrameStep(CPartyStateWin* self) {
     case 0x3: PartyStateWin_StateSettle(self); break;
     case 0x4: PartyStateWin_StateRefresh(self); break;
     case 0x5:
-        (*reinterpret_cast<CTitleAHelp*>(&self->_pad18)).reopenFromClose();
-        reinterpret_cast<CEquipChange*>(&self->_pad4150)->InitScreen();
+        self->mTitleHelp.reopenFromClose();
+        self->mEquipChange.InitScreen();
         self->field_6BE4 = 0x6;
         break;
     case 0x6: PartyStateWin_StateGateEquip(self); break;
@@ -456,13 +440,13 @@ void PartyStateWin_FrameStep(CPartyStateWin* self) {
     case 0xB: PartyStateWin_StateEquipPrev(self); break;
     case 0xC: PartyStateWin_StateEquipRefresh(self); break;
     case 0xD:
-        if (reinterpret_cast<CSysWin*>(&self->_pad6BA8)->isActive() != 0) {
+        if (self->mSysWin.isActive() != 0) {
             self->field_6BE4 = 0xE;
         }
         break;
     case 0xE: PartyStateWin_StateShortcutOpen(self); break;
     case 0xF:
-        if (reinterpret_cast<CSysWin*>(&self->_pad6BA8)->isActive() != 0) {
+        if (self->mSysWin.isActive() != 0) {
             self->field_6BE4 = 0x7;
         }
         break;
@@ -476,14 +460,14 @@ void PartyStateWin_FrameStep(CPartyStateWin* self) {
     case 0x13: PartyStateWin_StateEquipMenuOpen(self); break;
     case 0x14: PartyStateWin_StateMarkEquipActive(self); break;
     }
-    (*reinterpret_cast<CTitleAHelp*>(&self->_pad18)).updateHelp();
-    ModelDispTickState(reinterpret_cast<CModelDisp*>(&self->_pad50));
-    advancePartyPanel(reinterpret_cast<CPartyState*>(&self->_pad3038));
+    self->mTitleHelp.updateHelp();
+    ModelDispTickState(&self->mModelDisp);
+    advancePartyPanel(&self->mPartyState);
     ModelDispEquip_StepStateDispatch(&self->mModelDispEquip);
     if (self->field_6BE4 != 0x12) {
-        reinterpret_cast<CEquipChange*>(&self->_pad4150)->AdvanceScreen();
+        self->mEquipChange.AdvanceScreen();
     }
-    reinterpret_cast<CSysWin*>(&self->_pad6BA8)->dispatchPhase();
+    self->mSysWin.dispatchPhase();
     if (self->mWork14 != 0) {
         // The shared window object's stored pair is the rect size; the origin
         // is {0,0}. The quad is fed into setRect through PartyStateWin_BuildS16Quad's call
@@ -505,7 +489,7 @@ int PartyStateWin_GetLatchFlag(CPartyStateWin* self) { return self->field_6BE5; 
 // Party-state sub-step gate: once the embedded party state at +0x3038 is
 // ready (isPartyReady), advance its internal step (UIBattleReleaseAll).
 void PartyStateWin_StepPartySub(CPartyStateWin* self) {
-    if (reinterpret_cast<CPartyState*>(&self->_pad3038)->isPartyReady()) {
+    if (self->mPartyState.isPartyReady()) {
         UIBattleReleaseAll();
     }
 }
@@ -521,21 +505,21 @@ int PartyStateWin_QueryMenuClose(CPartyStateWin* self) {
     if (isPlayerReadyForEvent__Q22cf13CfGameManagerFv(0, 1) == 0) {
         return 1;
     }
-    if (reinterpret_cast<CSysWin*>(&self->_pad6BA8)->isOpened() != 0) {
+    if (self->mSysWin.isOpened() != 0) {
         return 1;
     }
-    return reinterpret_cast<CEquipChange*>(&self->_pad4150)->IsSubcurBusy();
+    return self->mEquipChange.IsSubcurBusy();
 }
 
 // us-801fc258 | PartyStateWin_StateOpen
 // Party-menu open: once the title help and party state settle, update all
 // sub-objects, arm the window (state 0x1) and play the open sound.
 void PartyStateWin_StateOpen(CPartyStateWin* self) {
-    if (reinterpret_cast<CTitleAHelp*>(&self->_pad18)->isInitialized() &&
-        reinterpret_cast<CPartyState*>(&self->_pad3038)->isPartySettled()) {
-        (*reinterpret_cast<CTitleAHelp*>(&self->_pad18)).func_801C412C();
-        setupPartySelect(reinterpret_cast<CPartyState*>(&self->_pad3038));
-        ModelDispStartFadeOut(reinterpret_cast<CModelDisp*>(&self->_pad50));
+    if (self->mTitleHelp.isInitialized() &&
+        self->mPartyState.isPartySettled()) {
+        self->mTitleHelp.func_801C412C();
+        setupPartySelect(&self->mPartyState);
+        ModelDispStartFadeOut(&self->mModelDisp);
         self->field_6BE4 = 0x1;
         PartyStateWin_RefreshTitleHelp(self);
         playUISound(0x6D);
@@ -546,9 +530,9 @@ void PartyStateWin_StateOpen(CPartyStateWin* self) {
 // Menu-open gate: when the title help is idle, the party state is settled and
 // the model display is ready, arm the window (state 0x2).
 void PartyStateWin_StateGateOpen(CPartyStateWin* self) {
-    if (reinterpret_cast<CTitleAHelp*>(&self->_pad18)->func_801C4124() &&
-        reinterpret_cast<CPartyState*>(&self->_pad3038)->isPartyIdle() &&
-        ModelDispGetDoneFlag(reinterpret_cast<CModelDisp*>(&self->_pad50))) {
+    if (self->mTitleHelp.func_801C4124() &&
+        self->mPartyState.isPartyIdle() &&
+        ModelDispGetDoneFlag(&self->mModelDisp)) {
         self->field_6BE4 = 0x2;
     }
 }
@@ -582,36 +566,36 @@ void PartyStateWin_StatePartyInput(CPartyStateWin* self) {
         y = (cfPad->mPad.mPressedButtonFlags >> PAD_INPUT_FS_C) & 1;
     }
     if (a) {
-        cancelPartySelect(reinterpret_cast<CPartyState*>(&self->_pad3038));
+        cancelPartySelect(&self->mPartyState);
         PartyStateWin_RefreshTitleHelp(self);
-        if (reinterpret_cast<CPartyState*>(&self->_pad3038)->isPartyCloseRequested() != 0) {
+        if (self->mPartyState.isPartyCloseRequested() != 0) {
             BuildSlotItemLists(0);
-            (*reinterpret_cast<CTitleAHelp*>(&self->_pad18)).markReplayClose();
-            startPartyPanelClose(reinterpret_cast<CPartyState*>(&self->_pad3038));
-            ModelDispStartFadeIn(reinterpret_cast<CModelDisp*>(&self->_pad50));
+            self->mTitleHelp.markReplayClose();
+            startPartyPanelClose(&self->mPartyState);
+            ModelDispStartFadeIn(&self->mModelDisp);
             self->field_6BE4 = 4;
         }
     } else if (b) {
-        if (reinterpret_cast<CPartyState*>(&self->_pad3038)->isPartyHighlightSet() != 0) {
-            func_801FD594(reinterpret_cast<CPartyState*>(&self->_pad3038));
+        if (self->mPartyState.isPartyHighlightSet() != 0) {
+            func_801FD594(&self->mPartyState);
             PartyStateWin_RefreshTitleHelp(self);
         } else if (isPlayerReadyForEvent__Q22cf13CfGameManagerFv(0, 1)) {
-            (*reinterpret_cast<CTitleAHelp*>(&self->_pad18)).beginClose();
-            startPartyPanelClose(reinterpret_cast<CPartyState*>(&self->_pad3038));
-            ModelDispStartFadeIn(reinterpret_cast<CModelDisp*>(&self->_pad50));
+            self->mTitleHelp.beginClose();
+            startPartyPanelClose(&self->mPartyState);
+            ModelDispStartFadeIn(&self->mModelDisp);
             self->field_6BE4 = 3;
         }
     } else if (up) {
-        stepPartySelectBack(reinterpret_cast<CPartyState*>(&self->_pad3038));
+        stepPartySelectBack(&self->mPartyState);
         PartyStateWin_RefreshTitleHelp(self);
     } else if (down) {
-        stepPartySelectFwd(reinterpret_cast<CPartyState*>(&self->_pad3038));
+        stepPartySelectFwd(&self->mPartyState);
         PartyStateWin_RefreshTitleHelp(self);
     } else if (left) {
-        pageDownPartySelect(reinterpret_cast<CPartyState*>(&self->_pad3038));
+        pageDownPartySelect(&self->mPartyState);
         PartyStateWin_RefreshTitleHelp(self);
     } else if (right) {
-        pageUpPartySelect(reinterpret_cast<CPartyState*>(&self->_pad3038));
+        pageUpPartySelect(&self->mPartyState);
         PartyStateWin_RefreshTitleHelp(self);
     } else if (y) {
         // Sort dialog opens only in the non-default party config with more
@@ -620,7 +604,7 @@ void PartyStateWin_StatePartyInput(CPartyStateWin* self) {
         u32 cfgIsZero = (CtrlRemote_TouchBitByArg(0x3358) == 0);
         if (cfgIsZero || code80135FDC_getByte_64077() <= 1) {
         } else {
-            confirmPartySelect(reinterpret_cast<CPartyState*>(&self->_pad3038));
+            confirmPartySelect(&self->mPartyState);
             PartyStateWin_RefreshTitleHelp(self);
         }
     }
@@ -630,11 +614,11 @@ void PartyStateWin_StatePartyInput(CPartyStateWin* self) {
 // display are all idle, run the party-state sub-step (with the announce
 // sound when it advances) and latch the 0x6BE5 flag.
 void PartyStateWin_StateSettle(CPartyStateWin* self) {
-    if (reinterpret_cast<CTitleAHelp*>(&self->_pad18)->func_801C4124() &&
-        reinterpret_cast<CPartyState*>(&self->_pad3038)->isPartyIdle() &&
-        ModelDispGetDoneFlag(reinterpret_cast<CModelDisp*>(&self->_pad50))) {
+    if (self->mTitleHelp.func_801C4124() &&
+        self->mPartyState.isPartyIdle() &&
+        ModelDispGetDoneFlag(&self->mModelDisp)) {
         if (self->field_6BE5 == 0) {
-            if (reinterpret_cast<CPartyState*>(&self->_pad3038)->isPartyReady()) {
+            if (self->mPartyState.isPartyReady()) {
                 UIBattleReleaseAll();
             }
             self->field_6BE5 = 1;
@@ -649,23 +633,23 @@ void PartyStateWin_StateSettle(CPartyStateWin* self) {
 // refresh the equip display slot and the equip-change category) and arm
 // state 0x5.
 void PartyStateWin_StateRefresh(CPartyStateWin* self) {
-    if (reinterpret_cast<CTitleAHelp*>(&self->_pad18)->func_801C4124() &&
-        reinterpret_cast<CPartyState*>(&self->_pad3038)->isPartyIdle() &&
-        ModelDispGetDoneFlag(reinterpret_cast<CModelDisp*>(&self->_pad50)) &&
-        reinterpret_cast<CEquipChange*>(&self->_pad4150)->GetSelWhenReady() &&
-        reinterpret_cast<CSysWin*>(&self->_pad6BA8)->isReady()) {
-        ModelDispTeardownAll(reinterpret_cast<CModelDisp*>(&self->_pad50));
+    if (self->mTitleHelp.func_801C4124() &&
+        self->mPartyState.isPartyIdle() &&
+        ModelDispGetDoneFlag(&self->mModelDisp) &&
+        self->mEquipChange.GetSelWhenReady() &&
+        self->mSysWin.isReady()) {
+        ModelDispTeardownAll(&self->mModelDisp);
         char* name =
             BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x6b);
-        (*reinterpret_cast<CTitleAHelp*>(&self->_pad18)).setNameText(name);
-        (*reinterpret_cast<CTitleAHelp*>(&self->_pad18)).layoutHelpRow(0x15);
+        self->mTitleHelp.setNameText(name);
+        self->mTitleHelp.layoutHelpRow(0x15);
         ModelDispEquip_SetEquipSlot(&self->mModelDispEquip,
-                      (u8)reinterpret_cast<CPartyState*>(&self->_pad3038)->getPartySelectIndex());
+                      (u8)self->mPartyState.getPartySelectIndex());
         // The slot value goes through a local so the mask lands after the
         // receiver setup (retail: mr r0,r3 / addi r3 / clrlwi r4,r0,24 -
         // same shape as PartyStateWin_StateEquipNext).
         u32 equipSlot = ModelDispEquip_GetEquipSlot(&self->mModelDispEquip);
-        reinterpret_cast<CEquipChange*>(&self->_pad4150)->RefreshCategory((u8)equipSlot);
+        self->mEquipChange.RefreshCategory((u8)equipSlot);
         self->field_6BE4 = 0x5;
     }
 }
@@ -673,7 +657,7 @@ void PartyStateWin_StateRefresh(CPartyStateWin* self) {
 // Gate: when the help sub-object is idle and the +0x4150 window accepts
 // input, raise the +0x6BE4 state byte to 7.
 void PartyStateWin_StateGateEquip(CPartyStateWin* self) {
-    if (reinterpret_cast<CTitleAHelp*>(&self->_pad18)->func_801C4124() && reinterpret_cast<CEquipChange*>(&self->_pad4150)->IsActiveFlag())
+    if (self->mTitleHelp.func_801C4124() && self->mEquipChange.IsActiveFlag())
         self->field_6BE4 = 7;
 }
 
@@ -692,22 +676,22 @@ void PartyStateWin_StateEquipInput(CPartyStateWin* self) {
     if (self->field_6BE8 > 10.0f) {
         self->field_6BE8 = 10.0f;
     }
-    if (reinterpret_cast<CEquipChange*>(&self->_pad4150)->IsActiveFlag() == 0) {
+    if (self->mEquipChange.IsActiveFlag() == 0) {
         return;
     }
     cf::CfPadData* cfPad = cf::CfGameManager::getCfPadData();
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         // -- classic-controller chain --
-        reinterpret_cast<CEquipChange*>(&self->_pad4150)->ShowSubPanes(0);
+        self->mEquipChange.ShowSubPanes(0);
         if ((cfPad->mTurboPressButtonFlags & 0x02000000) != 0 &&
             code80135FDC_getByte_64077() > 1 &&
-            reinterpret_cast<CEquipChange*>(&self->_pad4150)->IsSortOrSubPage() == 0 &&
-            reinterpret_cast<CEquipChange*>(&self->_pad4150)->IsWeaponRow() == 0) {
-            if (reinterpret_cast<CEquipChange*>(&self->_pad4150)->CheckBoxOpen() != 0 &&
-                (u8)reinterpret_cast<CEquipChange*>(&self->_pad4150)->MapCursorToCat() == 3) {
-                reinterpret_cast<CSysWin*>(&self->_pad6BA8)->setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x85)), 0);
-                reinterpret_cast<CSysWin*>(&self->_pad6BA8)->applyKind(1);
-                reinterpret_cast<CSysWin*>(&self->_pad6BA8)->openPhase1();
+            self->mEquipChange.IsSortOrSubPage() == 0 &&
+            self->mEquipChange.IsWeaponRow() == 0) {
+            if (self->mEquipChange.CheckBoxOpen() != 0 &&
+                (u8)self->mEquipChange.MapCursorToCat() == 3) {
+                self->mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x85)), 0);
+                self->mSysWin.applyKind(1);
+                self->mSysWin.openPhase1();
                 self->field_6BE4 = 0xD;
                 goto tail;
             }
@@ -718,13 +702,13 @@ void PartyStateWin_StateEquipInput(CPartyStateWin* self) {
         }
         if ((cfPad->mTurboPressButtonFlags & 0x04000000) != 0 &&
             code80135FDC_getByte_64077() > 1 &&
-            reinterpret_cast<CEquipChange*>(&self->_pad4150)->IsSortOrSubPage() == 0 &&
-            reinterpret_cast<CEquipChange*>(&self->_pad4150)->IsWeaponRow() == 0) {
-            if (reinterpret_cast<CEquipChange*>(&self->_pad4150)->CheckBoxOpen() != 0 &&
-                (u8)reinterpret_cast<CEquipChange*>(&self->_pad4150)->MapCursorToCat() == 3) {
-                reinterpret_cast<CSysWin*>(&self->_pad6BA8)->setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x85)), 0);
-                reinterpret_cast<CSysWin*>(&self->_pad6BA8)->applyKind(1);
-                reinterpret_cast<CSysWin*>(&self->_pad6BA8)->openPhase1();
+            self->mEquipChange.IsSortOrSubPage() == 0 &&
+            self->mEquipChange.IsWeaponRow() == 0) {
+            if (self->mEquipChange.CheckBoxOpen() != 0 &&
+                (u8)self->mEquipChange.MapCursorToCat() == 3) {
+                self->mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x85)), 0);
+                self->mSysWin.applyKind(1);
+                self->mSysWin.openPhase1();
                 self->field_6BE4 = 0xD;
                 goto tail;
             }
@@ -734,26 +718,26 @@ void PartyStateWin_StateEquipInput(CPartyStateWin* self) {
             goto tail;
         }
         if ((cfPad->mPad.mPressedButtonFlags & 0x00200000) != 0) {
-            reinterpret_cast<CEquipChange*>(&self->_pad4150)->ConfirmSelect();
-            if (reinterpret_cast<CEquipChange*>(&self->_pad4150)->GetBoxCount() != 0) {
+            self->mEquipChange.ConfirmSelect();
+            if (self->mEquipChange.GetBoxCount() != 0) {
                 ModelDispEquip_StartFadeIn(&self->mModelDispEquip);
                 self->field_6BE4 = 0xC;
                 goto tail;
             }
-            if ((u8)reinterpret_cast<CEquipChange*>(&self->_pad4150)->GetLockedState() == 2) {
+            if ((u8)self->mEquipChange.GetLockedState() == 2) {
                 playUISound(0x5);
-                reinterpret_cast<CSysWin*>(&self->_pad6BA8)->setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x84)), 0);
-                reinterpret_cast<CSysWin*>(&self->_pad6BA8)->applyKind(1);
-                reinterpret_cast<CSysWin*>(&self->_pad6BA8)->openPhase1();
+                self->mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x84)), 0);
+                self->mSysWin.applyKind(1);
+                self->mSysWin.openPhase1();
                 self->field_6BE4 = 0xD;
                 goto tail;
             }
-            if (reinterpret_cast<CEquipChange*>(&self->_pad4150)->GetBoxTailByte() != 0) {
-                u16 v = reinterpret_cast<CEquipChange*>(&self->_pad4150)->GetEquippedResId(1);
+            if (self->mEquipChange.GetBoxTailByte() != 0) {
+                u16 v = self->mEquipChange.GetEquippedResId(1);
                 if (v == 0x296 || v == 0x2A0) {
-                    reinterpret_cast<CSysWin*>(&self->_pad6BA8)->setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x8A)), 0);
-                    reinterpret_cast<CSysWin*>(&self->_pad6BA8)->applyKind(1);
-                    reinterpret_cast<CSysWin*>(&self->_pad6BA8)->openPhase1();
+                    self->mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x8A)), 0);
+                    self->mSysWin.applyKind(1);
+                    self->mSysWin.openPhase1();
                     self->field_6BE4 = 0xD;
                     goto tail;
                 }
@@ -761,64 +745,64 @@ void PartyStateWin_StateEquipInput(CPartyStateWin* self) {
             goto tail;
         }
         if ((cfPad->mPad.mPressedButtonFlags & 0x00400000) != 0) {
-            if (reinterpret_cast<CEquipChange*>(&self->_pad4150)->IsActiveFlag() == 0) {
+            if (self->mEquipChange.IsActiveFlag() == 0) {
                 return;
             }
-            if (reinterpret_cast<CEquipChange*>(&self->_pad4150)->CheckBoxOpen() != 0) {
-                reinterpret_cast<CEquipChange*>(&self->_pad4150)->OpenSubPage();
+            if (self->mEquipChange.CheckBoxOpen() != 0) {
+                self->mEquipChange.OpenSubPage();
                 goto tail;
             }
-            (*reinterpret_cast<CTitleAHelp*>(&self->_pad18)).markReplayClose();
-            reinterpret_cast<CEquipChange*>(&self->_pad4150)->CloseScreen();
+            self->mTitleHelp.markReplayClose();
+            self->mEquipChange.CloseScreen();
             ModelDispEquip_StartFadeIn(&self->mModelDispEquip);
             self->field_6BE4 = 0x8;
             goto tail;
         }
         if ((cfPad->mTurboPressButtonFlags & 0x8004) != 0) {
-            reinterpret_cast<CEquipChange*>(&self->_pad4150)->CursorPrev();
+            self->mEquipChange.CursorPrev();
             goto tail;
         }
         if ((cfPad->mTurboPressButtonFlags & 0x00010008) != 0) {
-            reinterpret_cast<CEquipChange*>(&self->_pad4150)->CursorNext();
+            self->mEquipChange.CursorNext();
             goto tail;
         }
         if ((cfPad->mTurboPressButtonFlags & 0x2001) != 0) {
-            reinterpret_cast<CEquipChange*>(&self->_pad4150)->CursorUp();
+            self->mEquipChange.CursorUp();
             goto tail;
         }
         if ((cfPad->mTurboPressButtonFlags & 0x4002) != 0) {
-            reinterpret_cast<CEquipChange*>(&self->_pad4150)->CursorRight();
+            self->mEquipChange.CursorRight();
             goto tail;
         }
         if ((cfPad->mPad.mPressedButtonFlags & 0x01000000) != 0) {
-            if (reinterpret_cast<CEquipChange*>(&self->_pad4150)->CheckBoxOpen() != 0) {
-                reinterpret_cast<CEquipChange*>(&self->_pad4150)->ConfirmSort();
+            if (self->mEquipChange.CheckBoxOpen() != 0) {
+                self->mEquipChange.ConfirmSort();
                 goto tail;
             }
             goto tail;
         }
         if ((cfPad->mPad.mPressedButtonFlags & 0x10000000) != 0) {
-            if (reinterpret_cast<CEquipChange*>(&self->_pad4150)->IsSortOrSubPage() == 0) {
-                u8 v = (u8)reinterpret_cast<CEquipChange*>(&self->_pad4150)->RunMainFlow();
+            if (self->mEquipChange.IsSortOrSubPage() == 0) {
+                u8 v = (u8)self->mEquipChange.RunMainFlow();
                 if (v == 1) {
                     ModelDispEquip_StartFadeIn(&self->mModelDispEquip);
                     self->field_6BE4 = 0xC;
                     goto tail;
                 }
                 if (v == 2) {
-                    reinterpret_cast<CSysWin*>(&self->_pad6BA8)->setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x84)), 0);
-                    reinterpret_cast<CSysWin*>(&self->_pad6BA8)->applyKind(1);
-                    reinterpret_cast<CSysWin*>(&self->_pad6BA8)->openPhase1();
+                    self->mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x84)), 0);
+                    self->mSysWin.applyKind(1);
+                    self->mSysWin.openPhase1();
                     self->field_6BE4 = 0xD;
                     goto tail;
                 }
                 if (v != 3) {
                     playUISound(0x5);
-                    u16 w = reinterpret_cast<CEquipChange*>(&self->_pad4150)->GetEquippedResId(0);
+                    u16 w = self->mEquipChange.GetEquippedResId(0);
                     if (w == 0x296 || w == 0x2A0) {
-                        reinterpret_cast<CSysWin*>(&self->_pad6BA8)->setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x8A)), 0);
-                        reinterpret_cast<CSysWin*>(&self->_pad6BA8)->applyKind(1);
-                        reinterpret_cast<CSysWin*>(&self->_pad6BA8)->openPhase1();
+                        self->mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x8A)), 0);
+                        self->mSysWin.applyKind(1);
+                        self->mSysWin.openPhase1();
                         self->field_6BE4 = 0xD;
                         goto tail;
                     }
@@ -827,46 +811,46 @@ void PartyStateWin_StateEquipInput(CPartyStateWin* self) {
             goto tail;
         }
         if ((cfPad->mPad.mPressedButtonFlags & 0x00000200) != 0) {
-            if (reinterpret_cast<CEquipChange*>(&self->_pad4150)->IsMenuBusy() == 0 &&
-                reinterpret_cast<CEquipChange*>(&self->_pad4150)->CheckBoxOpen() != 0) {
-                reinterpret_cast<CEquipChange*>(&self->_pad4150)->HandleEIBName();
+            if (self->mEquipChange.IsMenuBusy() == 0 &&
+                self->mEquipChange.CheckBoxOpen() != 0) {
+                self->mEquipChange.HandleEIBName();
                 goto tail;
             }
             goto tail;
         }
         if ((cfPad->mPad.mPressedButtonFlags & 0x00000400) != 0) {
-            if (reinterpret_cast<CEquipChange*>(&self->_pad4150)->IsSortOrSubPage() == 0 &&
+            if (self->mEquipChange.IsSortOrSubPage() == 0 &&
                 ModelDispEquip_GetState21(&self->mModelDispEquip) != 0 &&
-                reinterpret_cast<CEquipChange*>(&self->_pad4150)->CheckBoxOpen() == 0) {
+                self->mEquipChange.CheckBoxOpen() == 0) {
                 self->field_6BE4 = 0x10;
                 ModelDispEquip_StartFadeIn(&self->mModelDispEquip);
                 playUISound(0x2);
                 goto tail;
             }
-            if (reinterpret_cast<CEquipChange*>(&self->_pad4150)->CheckBoxOpen() != 0) {
-                reinterpret_cast<CEquipChange*>(&self->_pad4150)->TryCloseEIBRow();
+            if (self->mEquipChange.CheckBoxOpen() != 0) {
+                self->mEquipChange.TryCloseEIBRow();
                 goto tail;
             }
         }
         goto tail;
     } else {
         // -- Wii-layout chain --
-        reinterpret_cast<CEquipChange*>(&self->_pad4150)->ShowSubPanes(0);
+        self->mEquipChange.ShowSubPanes(0);
         if ((cfPad->mPad.mHeldButtonFlags & 0x00001000) != 0 &&
             code80135FDC_getByte_64077() > 1 &&
-            reinterpret_cast<CEquipChange*>(&self->_pad4150)->IsSortOrSubPage() == 0 &&
-            reinterpret_cast<CEquipChange*>(&self->_pad4150)->IsWeaponRow() == 0) {
+            self->mEquipChange.IsSortOrSubPage() == 0 &&
+            self->mEquipChange.IsWeaponRow() == 0) {
             if (self->field_6BE8 > 1.0f) {
                 playUISound(0x2);
             }
             self->field_6BE8 = 0.0f;
-            reinterpret_cast<CEquipChange*>(&self->_pad4150)->ShowSubPanes(1);
+            self->mEquipChange.ShowSubPanes(1);
             if ((cfPad->mTurboPressButtonFlags & 0x2001) != 0) {
-                if (reinterpret_cast<CEquipChange*>(&self->_pad4150)->CheckBoxOpen() != 0 &&
-                    (u8)reinterpret_cast<CEquipChange*>(&self->_pad4150)->MapCursorToCat() == 3) {
-                    reinterpret_cast<CSysWin*>(&self->_pad6BA8)->setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x85)), 0);
-                    reinterpret_cast<CSysWin*>(&self->_pad6BA8)->applyKind(1);
-                    reinterpret_cast<CSysWin*>(&self->_pad6BA8)->openPhase1();
+                if (self->mEquipChange.CheckBoxOpen() != 0 &&
+                    (u8)self->mEquipChange.MapCursorToCat() == 3) {
+                    self->mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x85)), 0);
+                    self->mSysWin.applyKind(1);
+                    self->mSysWin.openPhase1();
                     self->field_6BE4 = 0xD;
                     goto tail;
                 }
@@ -876,11 +860,11 @@ void PartyStateWin_StateEquipInput(CPartyStateWin* self) {
                 goto tail;
             }
             if ((cfPad->mTurboPressButtonFlags & 0x4002) != 0) {
-                if (reinterpret_cast<CEquipChange*>(&self->_pad4150)->CheckBoxOpen() != 0 &&
-                    (u8)reinterpret_cast<CEquipChange*>(&self->_pad4150)->MapCursorToCat() == 3) {
-                    reinterpret_cast<CSysWin*>(&self->_pad6BA8)->setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x85)), 0);
-                    reinterpret_cast<CSysWin*>(&self->_pad6BA8)->applyKind(1);
-                    reinterpret_cast<CSysWin*>(&self->_pad6BA8)->openPhase1();
+                if (self->mEquipChange.CheckBoxOpen() != 0 &&
+                    (u8)self->mEquipChange.MapCursorToCat() == 3) {
+                    self->mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x85)), 0);
+                    self->mSysWin.applyKind(1);
+                    self->mSysWin.openPhase1();
                     self->field_6BE4 = 0xD;
                     goto tail;
                 }
@@ -892,26 +876,26 @@ void PartyStateWin_StateEquipInput(CPartyStateWin* self) {
             goto tail;
         }
         if ((cfPad->mPad.mPressedButtonFlags & 0x10) != 0) {
-            reinterpret_cast<CEquipChange*>(&self->_pad4150)->ConfirmSelect();
-            if (reinterpret_cast<CEquipChange*>(&self->_pad4150)->GetBoxCount() != 0) {
+            self->mEquipChange.ConfirmSelect();
+            if (self->mEquipChange.GetBoxCount() != 0) {
                 ModelDispEquip_StartFadeIn(&self->mModelDispEquip);
                 self->field_6BE4 = 0xC;
                 goto tail;
             }
-            if ((u8)reinterpret_cast<CEquipChange*>(&self->_pad4150)->GetLockedState() == 2) {
+            if ((u8)self->mEquipChange.GetLockedState() == 2) {
                 playUISound(0x5);
-                reinterpret_cast<CSysWin*>(&self->_pad6BA8)->setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x84)), 0);
-                reinterpret_cast<CSysWin*>(&self->_pad6BA8)->applyKind(1);
-                reinterpret_cast<CSysWin*>(&self->_pad6BA8)->openPhase1();
+                self->mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x84)), 0);
+                self->mSysWin.applyKind(1);
+                self->mSysWin.openPhase1();
                 self->field_6BE4 = 0xD;
                 goto tail;
             }
-            if (reinterpret_cast<CEquipChange*>(&self->_pad4150)->GetBoxTailByte() != 0) {
-                u16 v = reinterpret_cast<CEquipChange*>(&self->_pad4150)->GetEquippedResId(1);
+            if (self->mEquipChange.GetBoxTailByte() != 0) {
+                u16 v = self->mEquipChange.GetEquippedResId(1);
                 if (v == 0x296 || v == 0x2A0) {
-                    reinterpret_cast<CSysWin*>(&self->_pad6BA8)->setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x8A)), 0);
-                    reinterpret_cast<CSysWin*>(&self->_pad6BA8)->applyKind(1);
-                    reinterpret_cast<CSysWin*>(&self->_pad6BA8)->openPhase1();
+                    self->mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x8A)), 0);
+                    self->mSysWin.applyKind(1);
+                    self->mSysWin.openPhase1();
                     self->field_6BE4 = 0xD;
                     goto tail;
                 }
@@ -919,64 +903,64 @@ void PartyStateWin_StateEquipInput(CPartyStateWin* self) {
             goto tail;
         }
         if ((cfPad->mPad.mPressedButtonFlags & 0x20) != 0) {
-            if (reinterpret_cast<CEquipChange*>(&self->_pad4150)->IsActiveFlag() == 0) {
+            if (self->mEquipChange.IsActiveFlag() == 0) {
                 return;
             }
-            if (reinterpret_cast<CEquipChange*>(&self->_pad4150)->CheckBoxOpen() != 0) {
-                reinterpret_cast<CEquipChange*>(&self->_pad4150)->OpenSubPage();
+            if (self->mEquipChange.CheckBoxOpen() != 0) {
+                self->mEquipChange.OpenSubPage();
                 goto tail;
             }
-            (*reinterpret_cast<CTitleAHelp*>(&self->_pad18)).markReplayClose();
-            reinterpret_cast<CEquipChange*>(&self->_pad4150)->CloseScreen();
+            self->mTitleHelp.markReplayClose();
+            self->mEquipChange.CloseScreen();
             ModelDispEquip_StartFadeIn(&self->mModelDispEquip);
             self->field_6BE4 = 0x8;
             goto tail;
         }
         if ((cfPad->mTurboPressButtonFlags & 0x8004) != 0) {
-            reinterpret_cast<CEquipChange*>(&self->_pad4150)->CursorPrev();
+            self->mEquipChange.CursorPrev();
             goto tail;
         }
         if ((cfPad->mTurboPressButtonFlags & 0x00010008) != 0) {
-            reinterpret_cast<CEquipChange*>(&self->_pad4150)->CursorNext();
+            self->mEquipChange.CursorNext();
             goto tail;
         }
         if ((cfPad->mTurboPressButtonFlags & 0x2001) != 0) {
-            reinterpret_cast<CEquipChange*>(&self->_pad4150)->CursorUp();
+            self->mEquipChange.CursorUp();
             goto tail;
         }
         if ((cfPad->mTurboPressButtonFlags & 0x4002) != 0) {
-            reinterpret_cast<CEquipChange*>(&self->_pad4150)->CursorRight();
+            self->mEquipChange.CursorRight();
             goto tail;
         }
         if ((cfPad->mPad.mPressedButtonFlags & 0x800) != 0) {
-            if (reinterpret_cast<CEquipChange*>(&self->_pad4150)->CheckBoxOpen() != 0) {
-                reinterpret_cast<CEquipChange*>(&self->_pad4150)->ConfirmSort();
+            if (self->mEquipChange.CheckBoxOpen() != 0) {
+                self->mEquipChange.ConfirmSort();
                 goto tail;
             }
             goto tail;
         }
         if ((cfPad->mPad.mPressedButtonFlags & 0x80) != 0) {
-            if (reinterpret_cast<CEquipChange*>(&self->_pad4150)->IsSortOrSubPage() == 0) {
-                u8 v = (u8)reinterpret_cast<CEquipChange*>(&self->_pad4150)->RunMainFlow();
+            if (self->mEquipChange.IsSortOrSubPage() == 0) {
+                u8 v = (u8)self->mEquipChange.RunMainFlow();
                 if (v == 1) {
                     ModelDispEquip_StartFadeIn(&self->mModelDispEquip);
                     self->field_6BE4 = 0xC;
                     goto tail;
                 }
                 if (v == 2) {
-                    reinterpret_cast<CSysWin*>(&self->_pad6BA8)->setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x84)), 0);
-                    reinterpret_cast<CSysWin*>(&self->_pad6BA8)->applyKind(1);
-                    reinterpret_cast<CSysWin*>(&self->_pad6BA8)->openPhase1();
+                    self->mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x84)), 0);
+                    self->mSysWin.applyKind(1);
+                    self->mSysWin.openPhase1();
                     self->field_6BE4 = 0xD;
                     goto tail;
                 }
                 if (v != 3) {
                     playUISound(0x5);
-                    u16 w = reinterpret_cast<CEquipChange*>(&self->_pad4150)->GetEquippedResId(0);
+                    u16 w = self->mEquipChange.GetEquippedResId(0);
                     if (w == 0x296 || w == 0x2A0) {
-                        reinterpret_cast<CSysWin*>(&self->_pad6BA8)->setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x8A)), 0);
-                        reinterpret_cast<CSysWin*>(&self->_pad6BA8)->applyKind(1);
-                        reinterpret_cast<CSysWin*>(&self->_pad6BA8)->openPhase1();
+                        self->mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x8A)), 0);
+                        self->mSysWin.applyKind(1);
+                        self->mSysWin.openPhase1();
                         self->field_6BE4 = 0xD;
                         goto tail;
                     }
@@ -985,36 +969,36 @@ void PartyStateWin_StateEquipInput(CPartyStateWin* self) {
             goto tail;
         }
         if ((cfPad->mPad.mPressedButtonFlags & 0x00000200) != 0) {
-            if (reinterpret_cast<CEquipChange*>(&self->_pad4150)->IsMenuBusy() == 0 &&
-                reinterpret_cast<CEquipChange*>(&self->_pad4150)->CheckBoxOpen() != 0) {
-                reinterpret_cast<CEquipChange*>(&self->_pad4150)->HandleEIBName();
+            if (self->mEquipChange.IsMenuBusy() == 0 &&
+                self->mEquipChange.CheckBoxOpen() != 0) {
+                self->mEquipChange.HandleEIBName();
                 goto tail;
             }
             goto tail;
         }
         if ((cfPad->mPad.mPressedButtonFlags & 0x40) != 0) {
-            if (reinterpret_cast<CEquipChange*>(&self->_pad4150)->IsSortOrSubPage() == 0 &&
+            if (self->mEquipChange.IsSortOrSubPage() == 0 &&
                 ModelDispEquip_GetState21(&self->mModelDispEquip) != 0 &&
-                reinterpret_cast<CEquipChange*>(&self->_pad4150)->CheckBoxOpen() == 0) {
+                self->mEquipChange.CheckBoxOpen() == 0) {
                 self->field_6BE4 = 0x10;
                 ModelDispEquip_StartFadeIn(&self->mModelDispEquip);
                 playUISound(0x2);
                 goto tail;
             }
-            if (reinterpret_cast<CEquipChange*>(&self->_pad4150)->CheckBoxOpen() != 0) {
-                reinterpret_cast<CEquipChange*>(&self->_pad4150)->TryCloseEIBRow();
+            if (self->mEquipChange.CheckBoxOpen() != 0) {
+                self->mEquipChange.TryCloseEIBRow();
             }
         }
     }
 tail:
-    if (reinterpret_cast<CSysWin*>(&self->_pad6BA8)->isOpened() != 0) {
-        (*reinterpret_cast<CTitleAHelp*>(&self->_pad18)).layoutHelpRow(0);
+    if (self->mSysWin.isOpened() != 0) {
+        self->mTitleHelp.layoutHelpRow(0);
     } else {
         // The equip-change result goes through a u32 local so the mask lands after
         // the receiver setup (retail: mr r0,r3 / addi r3 / clrlwi r4,r0,24 -
         // same shape as PartyStateWin_StateRefresh / PartyStateWin_StateEquipNext).
-        u32 v = reinterpret_cast<CEquipChange*>(&self->_pad4150)->GetMenuId();
-        (*reinterpret_cast<CTitleAHelp*>(&self->_pad18)).layoutHelpRow((u8)v);
+        u32 v = self->mEquipChange.GetMenuId();
+        self->mTitleHelp.layoutHelpRow((u8)v);
     }
 }
 
@@ -1023,25 +1007,25 @@ tail:
 // equip-change states are settled, rebuild the window (reload the string
 // pool names, refresh all sub-objects) and arm state 0x9.
 void PartyStateWin_StateRebuild(CPartyStateWin* self) {
-    if (reinterpret_cast<CTitleAHelp*>(&self->_pad18)->func_801C4124() &&
+    if (self->mTitleHelp.func_801C4124() &&
         ModelDispEquip_GetState20(&self->mModelDispEquip) &&
-        reinterpret_cast<CEquipChange*>(&self->_pad4150)->IsActiveFlag()) {
+        self->mEquipChange.IsActiveFlag()) {
         ModelDispEquip_ResetDisplay(&self->mModelDispEquip);
         char* name = BdatTouchStringCell(&lbl_eu_80507C94[0x1e], &lbl_eu_80507C94[0x28], 1);
-        (*reinterpret_cast<CTitleAHelp*>(&self->_pad18)).setNameText(name);
+        self->mTitleHelp.setNameText(name);
         PartyStateWin_RefreshTitleHelp(self);
-        (*reinterpret_cast<CTitleAHelp*>(&self->_pad18)).reopenFromClose();
-        setupPartySelect(reinterpret_cast<CPartyState*>(&self->_pad3038));
-        ModelDispStartFadeOut(reinterpret_cast<CModelDisp*>(&self->_pad50));
+        self->mTitleHelp.reopenFromClose();
+        setupPartySelect(&self->mPartyState);
+        ModelDispStartFadeOut(&self->mModelDisp);
         self->field_6BE4 = 0x9;
     }
 }
 
 // us-801fd2c8 | PartyStateWin_StateGateReopen (same body as PartyStateWin_StateGateOpen)
 void PartyStateWin_StateGateReopen(CPartyStateWin* self) {
-    if (reinterpret_cast<CTitleAHelp*>(&self->_pad18)->func_801C4124() &&
-        reinterpret_cast<CPartyState*>(&self->_pad3038)->isPartyIdle() &&
-        ModelDispGetDoneFlag(reinterpret_cast<CModelDisp*>(&self->_pad50))) {
+    if (self->mTitleHelp.func_801C4124() &&
+        self->mPartyState.isPartyIdle() &&
+        ModelDispGetDoneFlag(&self->mModelDisp)) {
         self->field_6BE4 = 0x2;
     }
 }
@@ -1053,7 +1037,7 @@ void PartyStateWin_StateEquipNext(CPartyStateWin* self) {
     if (ModelDispEquip_GetState20(&self->mModelDispEquip)) {
         ModelDispEquip_NextEquipSlot(&self->mModelDispEquip);
         u32 equipSlot = ModelDispEquip_GetEquipSlot(&self->mModelDispEquip);
-        reinterpret_cast<CEquipChange*>(&self->_pad4150)->RefreshCategory((u8)equipSlot);
+        self->mEquipChange.RefreshCategory((u8)equipSlot);
         self->field_6BE4 = 0x7;
     }
 }
@@ -1066,7 +1050,7 @@ void PartyStateWin_StateEquipPrev(CPartyStateWin* self) {
     if (ModelDispEquip_GetState20(&self->mModelDispEquip)) {
         ModelDispEquip_PrevEquipSlot(&self->mModelDispEquip);
         u32 equipSlot = ModelDispEquip_GetEquipSlot(&self->mModelDispEquip);
-        reinterpret_cast<CEquipChange*>(&self->_pad4150)->RefreshCategory((u8)equipSlot);
+        self->mEquipChange.RefreshCategory((u8)equipSlot);
         self->field_6BE4 = 0x7;
     }
 }
@@ -1081,7 +1065,7 @@ void PartyStateWin_StateEquipRefresh(CPartyStateWin* self) {
         // The slot value goes through a local so the mask lands after the
         // receiver setup (retail: mr r0,r3 / addi r3 / clrlwi r4,r0,24).
         u32 v = ModelDispEquip_GetEquipSlot(&self->mModelDispEquip);
-        reinterpret_cast<CEquipChange*>(&self->_pad4150)->RefreshCategory((u8)v);
+        self->mEquipChange.RefreshCategory((u8)v);
         if ((u8)ModelDispEquip_GetEquipSlot(&self->mModelDispEquip) < 3) {
             u32 names[3];
             // Post-increment loads fold the base materialization into the
@@ -1124,7 +1108,7 @@ void PartyStateWin_StateShortcutOpen(CPartyStateWin* self) {
     }
     if (cond != 0) {
         self->field_6BE4 = 0xF;
-        reinterpret_cast<CSysWin*>(&self->_pad6BA8)->advancePhase3();
+        self->mSysWin.advancePhase3();
     }
 }
 
@@ -1135,7 +1119,7 @@ void PartyStateWin_StateEquipExit(CPartyStateWin* self) {
     if (ModelDispEquip_GetState20(&self->mModelDispEquip)) {
         self->field_6BE4 = 0x11;
         ModelDispEquip_StartFadeOut(&self->mModelDispEquip);
-        ModelDispEquip_ResetColorWhite(reinterpret_cast<CModelDispEquip*>(&self->mModelDispEquip));
+        ModelDispEquip_ResetColorWhite(&self->mModelDispEquip);
     }
 }
 
@@ -1160,7 +1144,7 @@ void PartyStateWin_StateEquipDisplay(CPartyStateWin* self) {
         int c6 = (held >> 2) & 1;
         int c7 = (held >> 3) & 1;
         if (down) {
-            ModelDispEquip_ResetColorWhite(reinterpret_cast<CModelDispEquip*>(&self->mModelDispEquip));
+            ModelDispEquip_ResetColorWhite(&self->mModelDispEquip);
         } else if (left) {
             ModelDispEquip_ScaleDepthDown(&self->mModelDispEquip);
         } else if (right) {
@@ -1178,7 +1162,7 @@ void PartyStateWin_StateEquipDisplay(CPartyStateWin* self) {
         } else if (aCond) {
             goto armBlock;
         }
-        (*reinterpret_cast<CTitleAHelp*>(&self->_pad18)).layoutHelpRow(0x2f);
+        self->mTitleHelp.layoutHelpRow(0x2f);
         return;
     }
     {
@@ -1199,9 +1183,9 @@ void PartyStateWin_StateEquipDisplay(CPartyStateWin* self) {
         left = c2;
         right = c3;
         if (wUp) {
-            (*reinterpret_cast<CTitleAHelp*>(&self->_pad18)).layoutHelpRow(0x2d);
+            self->mTitleHelp.layoutHelpRow(0x2d);
             if (down) {
-                ModelDispEquip_ResetColorWhite(reinterpret_cast<CModelDispEquip*>(&self->mModelDispEquip));
+                ModelDispEquip_ResetColorWhite(&self->mModelDispEquip);
             } else if (left) {
                 ModelDispEquip_ScaleDepthDown(&self->mModelDispEquip);
             } else if (right) {
@@ -1222,14 +1206,14 @@ void PartyStateWin_StateEquipDisplay(CPartyStateWin* self) {
         } else if (aCond) {
             goto armBlock;
         }
-        (*reinterpret_cast<CTitleAHelp*>(&self->_pad18)).layoutHelpRow(0x2c);
+        self->mTitleHelp.layoutHelpRow(0x2c);
         return;
     }
 helpBlock:
     // Refresh the title help from the idle state and play the matching cue.
-    (*reinterpret_cast<CTitleAHelp*>(&self->_pad18)).setActive(
-        (u32)((*reinterpret_cast<CTitleAHelp*>(&self->_pad18)).isActive() == 0));
-    if ((*reinterpret_cast<CTitleAHelp*>(&self->_pad18)).isActive() != 0) {
+    self->mTitleHelp.setActive(
+        (u32)(self->mTitleHelp.isActive() == 0));
+    if (self->mTitleHelp.isActive() != 0) {
         playUISound(0xd);
     } else {
         playUISound(0xe);
@@ -1248,7 +1232,7 @@ void PartyStateWin_StateEquipMenuOpen(CPartyStateWin* self) {
     if (ModelDispEquip_GetState20(&self->mModelDispEquip)) {
         self->field_6BE4 = 0x14;
         ModelDispEquip_StartFadeOut(&self->mModelDispEquip);
-        ModelDispEquip_ResetColorStep(reinterpret_cast<CModelDispEquip*>(&self->mModelDispEquip));
+        ModelDispEquip_ResetColorStep(&self->mModelDispEquip);
     }
 }
 
@@ -1259,14 +1243,14 @@ void PartyStateWin_StateEquipMenuOpen(CPartyStateWin* self) {
 void PartyStateWin_RefreshTitleHelp(CPartyStateWin* self) {
     CPartyStateWinWord local;
     local.word = lbl_eu_806681E4;
-    u8 val = func_801FD5C4(reinterpret_cast<CPartyState*>(&self->_pad3038));
+    u8 val = func_801FD5C4(&self->mPartyState);
     u32 cfgIsZero = (CtrlRemote_TouchBitByArg(0x3358) == 0);
     if (cfgIsZero || code80135FDC_getByte_64077() <= 1) {
         if (val == 0) {
             val = 3;
         }
     }
-    (*reinterpret_cast<CTitleAHelp*>(&self->_pad18)).layoutHelpRow(local.bytes[val]);
+    self->mTitleHelp.layoutHelpRow(local.bytes[val]);
 }
 
 // us-801faf94 | ctor (retail symbol __ct__14CPartyStateWinFUlUl)
@@ -1297,37 +1281,21 @@ body:
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
-    drawPartyState(reinterpret_cast<CPartyState*>(&_pad3038),
+    drawPartyState(&mPartyState,
                   &drawInfo);
     if (field_6BE4 < 0x10) {
-        reinterpret_cast<CEquipChange*>(&_pad4150)->DrawLayouts(&drawInfo);
+        mEquipChange.DrawLayouts(&drawInfo);
     }
-    reinterpret_cast<CSysWin*>(&_pad6BA8)->drawLayout(reinterpret_cast<nw4r::lyt::DrawInfo*>(&drawInfo));
-    (*reinterpret_cast<CTitleAHelp*>(&_pad18)).drawHelp(&drawInfo);
+    mSysWin.drawLayout(reinterpret_cast<nw4r::lyt::DrawInfo*>(&drawInfo));
+    mTitleHelp.drawHelp(&drawInfo);
 }
 
 // Destroys the embedded sub-objects in reverse construction order (CSysWin at the
 // highest offset down to CTitleAHelp). MWCC supplies the null check and the
 // delete-this guard (r4 flag) from the dtor shape itself; each embedded dtor is
 // invoked with the -1 "delete" flag like the retail calls.
-CPartyStateWin::~CPartyStateWin() {
-    __dt__7CSysWinFv(reinterpret_cast<CSysWin*>(&_pad6BA8), -1);
-    reinterpret_cast<CEquipChange*>(&_pad4150)->CEquipChange::~CEquipChange();
-    __dt__15CModelDispEquipFv(&mModelDispEquip, -1);
-    __dt__11CPartyStateFv(reinterpret_cast<CPartyState*>(&_pad3038), -1);
-    __dt__10CModelDispFv(reinterpret_cast<CModelDisp*>(&_pad50), -1);
-    __dt__11CTitleAHelpFv(reinterpret_cast<CTitleAHelp*>(&_pad18), -1);
-}
+CPartyStateWin::~CPartyStateWin() {}
 
-void PartyStateWin_ThunkRenderBefore(void* self, CScn* scene) { reinterpret_cast<CPartyStateWin*>((char*)self - 0x4)->cbRenderBefore(scene); }
-
-// r4-passthrough thunk for the +4 interface: call the dtor through a 1-arg
-// function-pointer cast so the incoming delete flag survives untouched
-// (retail: addi r3,r3,-4; b __dt__14CPartyStateWinFv).
-void PartyStateWin_ThunkDtor(void* self) {
-    ((CPartyStateWin* (*)(CPartyStateWin*))__dt__14CPartyStateWinFv)(
-        reinterpret_cast<CPartyStateWin*>((char*)self - 0x4));
-}
 
 // Factory for the party-state window. Builds the child work-thread view,
 // sizes the client rect from the shared window object, allocates the scene,
@@ -1383,53 +1351,47 @@ void PartyStateWin_OpenWindow(CPartyStateWin* self) {
     char* titleName =
         BdatTouchStringCell(&lbl_eu_80507C94[0x1e], &lbl_eu_80507C94[0x28], 1);
     __ct__11CTitleAHelpFPcUc(reinterpret_cast<CTitleAHelp*>(titleTmp), titleName, 0x10);
-    __as__11CTitleAHelpFRC11CTitleAHelp(reinterpret_cast<CTitleAHelp*>(&self->_pad18),
+    __as__11CTitleAHelpFRC11CTitleAHelp(&self->mTitleHelp,
                   reinterpret_cast<CTitleAHelp*>(titleTmp));
     __dt__11CTitleAHelpFv(reinterpret_cast<CTitleAHelp*>(titleTmp), -1);
-    reinterpret_cast<CTitleAHelp*>(&self->_pad18)->CTitleAHelp_load();
+    self->mTitleHelp.CTitleAHelp_load();
 
-    __ct__CModelDisp(reinterpret_cast<CModelDisp*>(modelDispTmp), (u32)scn);
-    PartyStateWin_CopyWinBlob(reinterpret_cast<CPartyStateWinCopy*>(&self->_pad50),
+    __ct__10CModelDispFPUc(reinterpret_cast<CModelDisp*>(modelDispTmp), (u32)scn);
+    PartyStateWin_CopyWinBlob(reinterpret_cast<CPartyStateWinCopy*>(&self->mModelDisp),
                   reinterpret_cast<CPartyStateWinCopy*>(modelDispTmp));
     __dt__10CModelDispFv(reinterpret_cast<CModelDisp*>(modelDispTmp), -1);
-    ModelDispInitPoseSlots(reinterpret_cast<CModelDisp*>(&self->_pad50));
+    ModelDispInitPoseSlots(&self->mModelDisp);
 
     __ct__11CPartyStateFv(reinterpret_cast<CPartyState*>(partyStateTmp));
-    PartyStateWin_CopyStateBlob58(reinterpret_cast<CPartyStateWinBlob58*>(&self->_pad3038),
+    PartyStateWin_CopyStateBlob58(reinterpret_cast<CPartyStateWinBlob58*>(&self->mPartyState),
                   reinterpret_cast<CPartyStateWinBlob58*>(partyStateTmp));
     __dt__11CPartyStateFv(reinterpret_cast<CPartyState*>(partyStateTmp), -1);
-    loadPartyLayoutArc(reinterpret_cast<CPartyState*>(&self->_pad3038));
+    loadPartyLayoutArc(&self->mPartyState);
 
-    __ct__15CModelDispEquipFUll(reinterpret_cast<CModelDispEquipView*>(equipViewTmp),
+    __ct__15CModelDispEquipFUll(reinterpret_cast<CModelDispEquip*>(equipViewTmp),
                           (u32)scn, 0);
     PartyStateWin_CopyBlob10C0(reinterpret_cast<CPartyStateWinBlob10C0*>(&self->mModelDispEquip),
                   reinterpret_cast<CPartyStateWinBlob10C0*>(equipViewTmp));
     __dt__15CModelDispEquipFv(
-        reinterpret_cast<CModelDispEquipView*>(equipViewTmp), -1);
+        reinterpret_cast<CModelDispEquip*>(equipViewTmp), -1);
     ModelDispEquip_SyncScalePose(&self->mModelDispEquip);
 
     __ct__12CEquipChangeFv(reinterpret_cast<CEquipChange*>(equipChangeTmp));
-    PartyStateWin_CopyEquipChange(reinterpret_cast<CEquipChange*>(&self->_pad4150),
+    PartyStateWin_CopyEquipChange(&self->mEquipChange,
                   reinterpret_cast<CEquipChange*>(equipChangeTmp));
     reinterpret_cast<CEquipChange*>(equipChangeTmp)->CEquipChange::~CEquipChange();
-    reinterpret_cast<CEquipChange*>(&self->_pad4150)->LoadFiles();
+    self->mEquipChange.LoadFiles();
 
     __ct__7CSysWinFUc(reinterpret_cast<CSysWin*>(sysWinTmp), 0);
-    *reinterpret_cast<CSysWin*>(&self->_pad6BA8[0]) = *reinterpret_cast<const CSysWin*>(reinterpret_cast<const u8*>(sysWinTmp));
+    self->mSysWin = *reinterpret_cast<const CSysWin*>(reinterpret_cast<const u8*>(sysWinTmp));
     __dt__7CSysWinFv(reinterpret_cast<CSysWin*>(sysWinTmp), -1);
 
     // Retail dispatches vtable slot +0x88 on the embedded CSysWin.
     CSysWinSlot88* vt88 =
-        *reinterpret_cast<CSysWinSlot88**>(&self->_pad6BA8[0]);
-    vt88->slot88(reinterpret_cast<CSysWin*>(&self->_pad6BA8[0]));
+        *reinterpret_cast<CSysWinSlot88**>(&self->mSysWin);
+    vt88->slot88(&self->mSysWin);
 
-    // The IScnRender sub-object sits at +0x04; MWCC's null-guarded add-of-4
-    // idiom (same as PartyStateWin_TeardownWindow).
-    IScnRender* render = reinterpret_cast<IScnRender*>(self);
-    if (self != 0) {
-        render = reinterpret_cast<IScnRender*>(&self->mVtbl4);
-    }
-    scn->addRenderCB(render, 0xd, 0);
+    scn->addRenderCB(self, 0xd, 0);
 }
 // us-801fb358 | PartyStateWin_BuildRectQuad
 // Content rect for a window row: offset the embedded frame rect by the frame's
@@ -1469,10 +1431,10 @@ CPartyStateS16Quad* PartyStateWin_BuildS16Quad(CPartyStateS16Quad* dst, const CP
 
 // Copies 4 u32 from src into the object's 0x444 region. Retail: 4x lwz + 4x stw.
 void PartyStateWin_StoreVec4Quad(CPartyStateWin* self, const u32* src) {
-    self->mQuad444[0] = src[0];
-    self->mQuad444[1] = src[1];
-    self->mQuad444[2] = src[2];
-    self->mQuad444[3] = src[3];
+    reinterpret_cast<u32*>(&self->mModelDisp.mSubs[0].mObj0C.field3E0)[0] = src[0];
+    reinterpret_cast<u32*>(&self->mModelDisp.mSubs[0].mObj0C.field3E0)[1] = src[1];
+    reinterpret_cast<u32*>(&self->mModelDisp.mSubs[0].mObj0C.field3E0)[2] = src[2];
+    reinterpret_cast<u32*>(&self->mModelDisp.mSubs[0].mObj0C.field3E0)[3] = src[3];
 }
 
 // us-801fb410 | PartyStateWin_PushRingRecord

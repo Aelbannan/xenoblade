@@ -10,18 +10,13 @@
 // in include/kyoshin/cf/CfGameManager.hpp drops it, so callers that need the
 // argument use this declaration instead.
 
-// Forward decls only. The full sub-object headers (CTitleAHelp.hpp,
-// CModelDisp.hpp, CPartyState.hpp, CEquipChange.hpp) cannot be included here:
-// e.g. CPartyState.hpp's `extern CScn* gmScene;` clashes with
-// CMenuPTState.cpp's own `extern void* gmScene;`, and
-// CModelDispEquip.hpp's `struct CEventFile` clashes with
-// monolib/work/CEventFile.hpp in TUs that include CBgTex.hpp / CScn.hpp.
-// The sub-objects are embedded at fixed offsets, so sized pads + casts suffice.
-class CTitleAHelp;
-class CModelDisp;
-class CPartyState;
-class CEquipChange;
-class CSysWin;
+#include "monolib/work/IWorkEvent.hpp"
+#include "monolib/scn/IScnRender.hpp"
+#include "kyoshin/CModelDisp.hpp"
+#include "kyoshin/CPartyState.hpp"
+#include "kyoshin/menu/parts/CModelDispEquipClass.hpp"
+#include "kyoshin/CEquipChange.hpp"
+#include "kyoshin/CSysWin.hpp"
 class CScn;
 class CWorkThread;
 class IScnRender;
@@ -31,15 +26,6 @@ class CProc;
 // only a pointer is used in declarations here).
 namespace nw4r { namespace lyt { class DrawInfo; } }
 
-// Opaque view of the CModelDispEquip sub-object embedded at +0x3090 (retail
-// size 0x10C0). The real class lives in
-// kyoshin/menu/parts/CModelDispEquip.hpp, which cannot be included here (its
-// `struct CEventFile` clashes with monolib/work/CEventFile.hpp). Only the
-// embedded region and the C-linkage helper relocs are needed, so a sized
-// opaque view suffices.
-struct CModelDispEquipView {
-    u8 data[0x10C0];
-};
 
 // Memory-accounting object used by PartyStateWin_PickAllocHandle: two signed counters at
 // +0x00/+0x04 that are decremented by the freed size plus the 0x80 block
@@ -145,57 +131,37 @@ struct CPartyStateWinRing {
 /*
  * Party-state window object (US retail).
  *
- * Deliberately NON-polymorphic in this TU: the retail object carries two
- * vtable-like pointers at +0x00/+0x04 (composite vtable lbl_eu_805352DC
- * written by the factory ctor, owned by another .data unit), and the -4
- * interface thunks PartyStateWin_ThunkRenderBefore / PartyStateWin_ThunkDtor are dispatched through the
- * +0x04 vtable slot (they receive obj+4 and rewind to the object base).
- * The dtor is a plain (non-virtual) member so those thunks forward to the
- * retail symbol directly; it is not defined in this TU yet.
- *
- * Layout (from the ctor / dtor ASM):
- *   0x00  composite vtable pointer (lbl_eu_805352DC)
- *   0x04  secondary vtable pointer (lbl_eu_805352DC + 0x88)
- *   0x08  ctor arg / 0x0C ctor arg / 0x10 0x14 zeroed words
- *   0x18  CTitleAHelp
- *   0x50  CModelDisp (region 0x444..0x454 copied by PartyStateWin_StoreVec4Quad)
- *   0x3038 CPartyState
- *   0x3090 CModelDispEquip
- *   0x4150 CEquipChange
- *   0x6BA8 CSysWin
- *   0x6BE4 / 0x6BE5 byte flags (ctor zero-fill)
- *   0x6BE8 float (ctor init)
+ * Retail base list (lbl_eu_80535378): {IScnRender @+4, IWorkEvent @+0}, so
+ * IWorkEvent is the primary base and IScnRender sits at +0x04. The compiler
+ * vtable __vt__14CPartyStateWin holds the IWorkEvent slots, the IScnRender
+ * sub-vtable with the @4@ thunks, and the appended cbRenderBefore override.
+ * The six sub-objects are real members (retail ctor/dtor extab records list
+ * their member-destroy actions).
  */
-class CPartyStateWin {
+class CPartyStateWin : public IWorkEvent, public IScnRender {
 public:
     CPartyStateWin(u32 arg1, u32 arg2);
-    ~CPartyStateWin();
-    void cbRenderBefore(CScn* scene);
+    virtual ~CPartyStateWin();
+    virtual void cbRenderBefore(CScn* scene);
 
-    u32 mVtbl0;                            // 0x00 composite vtable (lbl_eu_805352DC)
-    u32 mVtbl4;                            // 0x04 secondary vtable (lbl_eu_805352DC + 0x88)
     u32 mArg1;                             // 0x08 ctor arg 1
     u32 mArg2;                             // 0x0C ctor arg 2
     CScn* mScene;                          // 0x10 owning scene (0 until assigned)
     CWorkThread* mWork14;                  // 0x14 child work thread (0 until assigned)
-    u8 _pad18[0x38];                       // 0x18..0x50 (CTitleAHelp)
-    u8 _pad50[0x444 - 0x50];               // 0x50..0x444 (CModelDisp head)
-    u32 mQuad444[4];                       // 0x444..0x453 (PartyStateWin_StoreVec4Quad target)
-    u8 _pad454[0x3038 - 0x454];            // 0x454..0x3038 (CModelDisp tail)
-    u8 _pad3038[0x58];                     // 0x3038..0x3090 (CPartyState)
-    CModelDispEquipView mModelDispEquip;   // 0x3090 (0x10C0)
-    u8 _pad4150[0x2A58];                   // 0x4150..0x6BA8 (CEquipChange)
-    u8 _pad6BA8[0x3C];                     // 0x6BA8..0x6BE4 (CSysWin)
+    CTitleAHelp mTitleHelp;                // 0x18
+    CModelDisp mModelDisp;                 // 0x50
+    CPartyState mPartyState;               // 0x3038
+    CModelDispEquip mModelDispEquip;       // 0x3090
+    CEquipChange mEquipChange;             // 0x4150
+    CSysWin mSysWin;                       // 0x6BA8
     u8 field_6BE4;                         // 0x6BE4
     u8 field_6BE5;                         // 0x6BE5 (PartyStateWin_GetLatchFlag getter)
-    u8 _pad6BE6[2];                        // 0x6BE6..0x6BE8
     f32 field_6BE8;                        // 0x6BE8 (ctor init)
 };
 
 void PartyStateWin_TeardownWindow(CPartyStateWin* self);
 int PartyStateWin_GetLatchFlag(CPartyStateWin* self);
 int PartyStateWin_QueryMenuClose(CPartyStateWin* self);
-void PartyStateWin_ThunkDtor(void* self);
 
 // ---- imports folded from the former CPartyStateWinImports.hpp ----
 // Unit-private imports, copy views and helper structs of the CPartyStateWin
@@ -216,15 +182,15 @@ namespace cf { class CfObjectMove; }
 // with the same extern "C" symbols). Return types are int where the retail
 // call sites cmpwi the result directly (an u8 return would make MWCC emit a
 // normalizing rlwinm before the compare).
-extern "C" int ModelDispEquip_GetState20(CModelDispEquipView*);
-extern "C" void ModelDispEquip_StartFadeOut(CModelDispEquipView*);
-extern "C" u32 ModelDispEquip_GetEquipSlot(CModelDispEquipView*);
-extern "C" void ModelDispEquip_NextEquipSlot(CModelDispEquipView*);
-extern "C" void ModelDispEquip_PrevEquipSlot(CModelDispEquipView*);
+extern "C" int ModelDispEquip_GetState20(CModelDispEquip*);
+extern "C" void ModelDispEquip_StartFadeOut(CModelDispEquip*);
+extern "C" u32 ModelDispEquip_GetEquipSlot(CModelDispEquip*);
+extern "C" void ModelDispEquip_NextEquipSlot(CModelDispEquip*);
+extern "C" void ModelDispEquip_PrevEquipSlot(CModelDispEquip*);
 class CModelDispEquip;
 void ModelDispEquip_ResetColorStep(CModelDispEquip* self);
 void ModelDispEquip_ResetColorWhite(CModelDispEquip* self);
-extern "C" void ModelDispEquip_ResetDisplay(CModelDispEquipView*);
+extern "C" void ModelDispEquip_ResetDisplay(CModelDispEquip*);
 
 // C-linkage import for the embedded CEquipChange sub-object used by
 // PartyStateWin_StateRebuild (retail unmangled name; int return so the retail cmpwi
@@ -314,7 +280,6 @@ extern const u32 lbl_eu_806681E4;
 
 // Composite vtable written by the ctor at +0x00/+0x04 (owned by another
 // .data unit; +0x88 is the secondary interface vtable offset).
-extern u8 lbl_eu_805352DC[];
 
 // The ctor's initial field_6BE8 value and the equip-input timer step/clamp are
 // plain 0.0f / 1.0f / 10.0f literals in the .cpp (compiler-emitted .sdata2 pool).
@@ -336,7 +301,7 @@ void drawPartyState(CPartyState*, nw4r::lyt::DrawInfo*);
 // linkage with the literal retail names so CPartyStateWin's dtor emits the
 // exact call relocs (same pattern as __dt__6CCur22Fv in CPartyState.hpp).
 extern "C" void __dt__7CSysWinFv(void*, int);
-extern "C" CModelDispEquipView* __dt__15CModelDispEquipFv(CModelDispEquipView*, int);
+extern "C" CModelDispEquip* __dt__15CModelDispEquipFv(CModelDispEquip*, int);
 extern "C" CPartyState* __dt__11CPartyStateFv(CPartyState*, int);
 extern "C" CModelDisp* __dt__10CModelDispFv(CModelDisp*, int);
 extern "C" void __dt__11CTitleAHelpFv(CTitleAHelp*, int);
@@ -344,16 +309,12 @@ extern "C" void __dt__11CTitleAHelpFv(CTitleAHelp*, int);
 // Embedded sub-object constructors (retail unmangled ctor names, defined in
 // the owning TUs; same scheme as the dtor declarations above).
 extern "C" void __ct__11CTitleAHelpFPcUc(CTitleAHelp*, char* name, u8 arg);
-extern "C" void __ct__CModelDisp(CModelDisp*, u32 arg);
+extern "C" void __ct__10CModelDispFPUc(CModelDisp*, u32 arg);
 extern "C" void __ct__11CPartyStateFv(CPartyState*);
-extern "C" void __ct__15CModelDispEquipFUll(CModelDispEquipView*, u32 arg1, u32 arg2);
+extern "C" void __ct__15CModelDispEquipFUll(CModelDispEquip*, u32 arg1, u32 arg2);
 extern "C" void __ct__12CEquipChangeFv(CEquipChange*);
 extern "C" void __ct__7CSysWinFUc(void*, int arg);
 
-// This TU's own dtor symbol under C linkage (the member ~CPartyStateWin emits
-// the same name). PartyStateWin_ThunkDtor's r4-passthrough thunk calls it via a 1-arg
-// function-pointer cast so the incoming delete flag survives.
-extern "C" CPartyStateWin* __dt__14CPartyStateWinFv(CPartyStateWin*, int);
 
 // 2x s16 pair / 4x s16 quad views for PartyStateWin_BuildS16Quad (retail lha/sth copy).
 struct CPartyStateS16Pair { s16 x, y; };
@@ -401,15 +362,15 @@ void unregisterEffectScene(CScn*);
 // unmangled; the embedded sub-object headers cannot be included here).
 void ModelDispTickState(CModelDisp*);
 void advancePartyPanel(CPartyState*);
-extern "C" void ModelDispEquip_StepStateDispatch(CModelDispEquipView*);
+extern "C" void ModelDispEquip_StepStateDispatch(CModelDispEquip*);
 
 // C-linkage imports for the embedded CEquipChange / CSysWin / CModelDispEquip
 // sub-object handlers used by PartyStateWin_StateEquipInput's pad-dispatch chains (retail
 // unmangled; the embedded sub-object headers cannot be included here).
 // u8/u16 returns where the retail masks the call result (clrlwi) before
 // comparing; int returns where the retail cmpwi's the call result directly.
-extern "C" int ModelDispEquip_GetState21(CModelDispEquipView*);
-extern "C" void ModelDispEquip_StartFadeIn(CModelDispEquipView*);
+extern "C" int ModelDispEquip_GetState21(CModelDispEquip*);
+extern "C" void ModelDispEquip_StartFadeIn(CModelDispEquip*);
 
 // Shared window object pointer value (.sdata, retail unmangled; PartyStateWin_GetSharedWinObj
 // returns it, PartyStateWin_FrameStep reads its stored s16 pair at +0x1C8).
@@ -418,7 +379,7 @@ extern u32 gmCurrentView;
 // CModelDispEquip select-slot setter used by PartyStateWin_StateRefresh (retail unmangled;
 // the value is masked to u8 at the call site, but the parameter is int: the
 // PartyStateWin_StateEquipRefresh call site passes -1 as a full word).
-extern "C" void ModelDispEquip_SetEquipSlot(CModelDispEquipView*, int);
+extern "C" void ModelDispEquip_SetEquipSlot(CModelDispEquip*, int);
 
 // Enum list/slot views used by PartyStateWin_StateEquipRefresh's item-filter block
 // (CfEnumListHolder::get() results).
@@ -660,7 +621,7 @@ struct PartyGaugeRecord {
 extern "C" void __as__11CTitleAHelpFRC11CTitleAHelp(CTitleAHelp* dest, CTitleAHelp* src); // weak CTitleAHelp::operator= (interim until CPartyStateWin is a real class)
 void ModelDispInitPoseSlots(CModelDisp* self);
 void loadPartyLayoutArc(CPartyState* self);
-extern "C" void ModelDispEquip_SyncScalePose(CModelDispEquipView* self);
+extern "C" void ModelDispEquip_SyncScalePose(CModelDispEquip* self);
 extern "C" void Scn_GetCamWorkInt(CScn* scn, CWorkThread* work, u32 flag);
 void PartyStateWin_BuildRectQuad(CPartyStateS16Quad* dst, CPartyStateWinRectSrc* obj);
 void PartyStateWin_StoreVec4Quad(CPartyStateWin* self, const u32* src);
@@ -697,12 +658,12 @@ void PartyStateWin_OpenWindow(CPartyStateWin* self);
 
 // Equip-display pad-chain targets used by PartyStateWin_StateEquipDisplay (retail unmangled;
 // the CModelDispEquip header cannot be included here).
-extern "C" void ModelDispEquip_ScaleDepthDown(CModelDispEquipView*);
-extern "C" void ModelDispEquip_ScaleDepthUp(CModelDispEquipView*);
-extern "C" void ModelDispEquip_FadeAlphaDown(CModelDispEquipView*);
-extern "C" void ModelDispEquip_FadeAlphaUp(CModelDispEquipView*);
-extern "C" void ModelDispEquip_ScaleHeightUp(CModelDispEquipView*);
-extern "C" void ModelDispEquip_ScaleHeightDown(CModelDispEquipView*);
+extern "C" void ModelDispEquip_ScaleDepthDown(CModelDispEquip*);
+extern "C" void ModelDispEquip_ScaleDepthUp(CModelDispEquip*);
+extern "C" void ModelDispEquip_FadeAlphaDown(CModelDispEquip*);
+extern "C" void ModelDispEquip_FadeAlphaUp(CModelDispEquip*);
+extern "C" void ModelDispEquip_ScaleHeightUp(CModelDispEquip*);
+extern "C" void ModelDispEquip_ScaleHeightDown(CModelDispEquip*);
 
 // CTitleAHelp idle check distinct from (retail
 // unmangled; int return so the caller cntlzw/srwi-normalizes it)->func_801C4124().

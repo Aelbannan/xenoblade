@@ -1883,3 +1883,24 @@ the collision region (`mField63C/640/644`), and `CamEvtCalcAimPoint` takes `cf::
   (`: CfObject, CScheduleChild` at 0x90 verified; attempt saved in helper scratch Eff_MI_attempt.*);
   CfObject vtable now emitted strong in CfObjectColl.o (retail: Model .data) — needs Coll's earlier
   out-of-line virtuals made inline; 0x48-0x50 likely a real ml::CVec3 member (removes 3 reinterpret_casts).
+
+## FVT-PSWIN (2026-12-12) — CPartyStateWin real class
+- `class CPartyStateWin : public IWorkEvent, public IScnRender` (retail base list {IScnRender@4, IWorkEvent@0});
+  compiler `__vt__14CPartyStateWin` + `@4@__dt__`/`@4@cbRenderBefore` thunks (were lbl_eu_805352DC and the
+  PartyStateWin_Thunk* hand thunks). Six real members (CTitleAHelp, CModelDisp, CPartyState, CModelDispEquip,
+  CEquipChange, CSysWin) with init-list ctor and empty dtor; ctor/dtor stay ✓.
+- `__ct__CModelDisp` -> `__ct__10CModelDispFPUc` (the real ctor was already written; now pairs, +1 ✓).
+- New lean `kyoshin/menu/parts/CModelDispEquipClass.hpp` (class + CActParamHolder + FileSlot, no imports);
+  CModelDispEquip.hpp includes it and keeps the import tail. Embedders include only the lean header —
+  the import tail's view-typed decls clash with the canonical ones in CfObjectMove.hpp etc.
+- Decl canonicalisation needed by the wider include graph (all to the definition's signature):
+  `startEnumObjects(void*,u32,u32)`, `CItem_slotCnt` s32(u32) in CItemBoxGrid.hpp (drops the #define shield
+  in CItemBoxGrid.cpp), `void* CItemBlock_getPtr20E8()` in CPartyState.hpp/CQuestWindow.hpp,
+  `CItemBlock_setFlag120EC(u8,u32)` in CEquipItemBox.hpp, `CopyTabSlotVec(VEC3*, const u16*, u32)` in
+  CMCGetItemBox (callers use a real VEC3 temp).
+- Open (next step): OpenWindow still builds its temporaries through the premangled extern "C" ctor/dtor
+  decls. Retail shape is `mX = CX(...)`: PartyStateWin_CopyWinBlob / CopyBlockFF0 / CopyStateBlob58 /
+  CopyBlob10C0 / CopyEquipChange are the compiler-generated `operator=` bodies (emitted at first use right
+  after OpenWindow; weak `__as__7CEIBCur` follows CopyEquipChange). Needs CModelDispSub's real member
+  layout (0xFC8 pair + 4 word pairs, CActParamAnimGame members assigned via the weak __as__) and the
+  CModelDisp `_pad2FD9` removed, then rename the Copy* symbols to their `__as__` names.

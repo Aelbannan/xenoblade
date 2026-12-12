@@ -22,12 +22,7 @@
 #include "kyoshin/CBaseCur.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
-// CItemBoxGrid.hpp declares these two accessors with a stale void*/u32 view
-// that CItem.hpp (the owner) declares as CItemExt*/s32; the owning header is
-// not canonicalised yet, so CItem.hpp's copies are renamed for this include.
-#define CItem_slotCnt CItem_slotCnt_grid_stale
 #include "kyoshin/cf/CItem.hpp"
-#undef CItem_slotCnt
 #include "kyoshin/CSysWin.hpp"
 #include "monolib/device/CDeviceFont.hpp"
 #include "monolib/device/CDeviceSC.hpp"

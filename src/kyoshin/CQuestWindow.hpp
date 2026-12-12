@@ -277,7 +277,7 @@ u32 CtrlObjectParam_GetWorkField50();
 void CtrlObjectParam_SetWorkField50(u16);
 u32 GetItemMulti_IsActiveFlag();
 u32 menuPTStateIsActive();                       // party-state screen active?
-char* CItemBlock_getPtr20E8();
+void* CItemBlock_getPtr20E8();
 
 // Same-TU quest-window free functions. The retail names are unmangled, so the
 // calls from updateWindow keep C linkage (the definitions below inherit it).

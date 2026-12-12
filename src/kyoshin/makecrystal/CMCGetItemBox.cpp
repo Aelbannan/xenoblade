@@ -527,10 +527,10 @@ extern "C" void moveMCGetItemBoxLeft(CMCGetItemBox* self) {
             }
             idx--;
         }
-        u8 tmp[12];
-        CopyTabSlotVec((u32*)tmp, arr,
+        nw4r::math::VEC3 tmp;
+        CopyTabSlotVec(&tmp, arr,
                       (u8)((s8)self->field_304 * 4 + self->field_305));
-        self->subObj_A0.setRootPaneTranslate((nw4r::math::VEC3*)tmp);
+        self->subObj_A0.setRootPaneTranslate(&tmp);
     } else {
         u8 v = (u8)(self->field_301 - 1);
         self->field_301 = v;
@@ -558,10 +558,10 @@ void moveMCGetItemBoxRight(CMCGetItemBox* self) {
             }
             idx++;
         }
-        u8 tmp[12];
-        CopyTabSlotVec((u32*)tmp, arr,
+        nw4r::math::VEC3 tmp;
+        CopyTabSlotVec(&tmp, arr,
                       (u8)((s8)self->field_304 * 4 + self->field_305));
-        self->subObj_A0.setRootPaneTranslate((nw4r::math::VEC3*)tmp);
+        self->subObj_A0.setRootPaneTranslate(&tmp);
     } else {
         u8 v = self->field_301 + 1;
         self->field_301 = v;
@@ -589,10 +589,10 @@ void moveMCGetItemBoxUp(CMCGetItemBox* self) {
             }
             idx--;
         }
-        u8 tmp[12];
-        CopyTabSlotVec((u32*)tmp, arr,
+        nw4r::math::VEC3 tmp;
+        CopyTabSlotVec(&tmp, arr,
                       (u8)((s8)self->field_304 * 4 + self->field_305));
-        self->subObj_A0.setRootPaneTranslate((nw4r::math::VEC3*)tmp);
+        self->subObj_A0.setRootPaneTranslate(&tmp);
     } else {
         // Retail reuses the loaded field_300 for the decrement (subi r3-based).
         u8 s = self->field_300;
@@ -628,10 +628,10 @@ void moveMCGetItemBoxDown(CMCGetItemBox* self) {
             }
             idx++;
         }
-        u8 tmp[12];
-        CopyTabSlotVec((u32*)tmp, arr,
+        nw4r::math::VEC3 tmp;
+        CopyTabSlotVec(&tmp, arr,
                       (u8)((s8)self->field_304 * 4 + self->field_305));
-        self->subObj_A0.setRootPaneTranslate((nw4r::math::VEC3*)tmp);
+        self->subObj_A0.setRootPaneTranslate(&tmp);
     } else {
         // Retail reuses the loaded field_300 for the decrement (subi r3-based).
         u8 s = self->field_300;
@@ -790,9 +790,9 @@ extern "C" void advanceMCGetItemBox(CMCGetItemBox* self) {
             self->field_305 = v - (s8)self->field_304 * 4;
             self->subObj_58.SetVisible(0);
             self->subObj_A0.SetVisible(1);
-            u8 tmp[12];
-            CopyTabSlotVec((u32*)tmp, arr->mItemIds, v);
-            self->subObj_A0.setRootPaneTranslate((nw4r::math::VEC3*)tmp);
+            nw4r::math::VEC3 tmp;
+            CopyTabSlotVec(&tmp, arr->mItemIds, v);
+            self->subObj_A0.setRootPaneTranslate(&tmp);
             playUISound(2);
         } else {
             playUISound(5);

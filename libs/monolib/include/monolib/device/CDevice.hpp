@@ -39,14 +39,11 @@ private:
     static const int DEVSYS2_REGION_SIZE = 0x1A0000;
     static const int MAX_CHILD = 32;
 
-    static const char* devSys1String;
-    static const char* devSys2String;
-    static mtl::ALLOC_HANDLE sDeviceRegion1Handle;
-    static mtl::ALLOC_HANDLE sDeviceRegion2Handle;
-
     static CDevice* spInstance;
 };
 
 // JP symbols.txt names these as plain globals, not class statics.
+extern mtl::ALLOC_HANDLE sDeviceRegion1Handle;
+extern mtl::ALLOC_HANDLE sDeviceRegion2Handle;
 extern ml::FixStr<64> spNotRunningDeviceName;
 extern ml::FixStr<64> spColdStartNotRunningDeviceName;

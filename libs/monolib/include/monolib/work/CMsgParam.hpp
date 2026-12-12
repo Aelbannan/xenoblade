@@ -127,5 +127,11 @@ public:
 
     int find(u32 msg) const;
 
+    void storeMsg1W(unsigned long msg, u32* src);
+    void storeMsg2W(unsigned long msg, u32* src);
+    void storeMsg4B(unsigned long msg, u8* src);
+    void storeMsg4WB(unsigned long msg, u32* src);
+    void storeMsg4W9(unsigned long msg, u32* src);
+
     CMsgParamRing<N> mRing; //0x4
 };

@@ -5,16 +5,6 @@
 #include "monolib/work/CMsgParam.hpp"
 #include "revolution/GX.h"
 
-// ---------------------------------------------------------------------------
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-// ---------------------------------------------------------------------------
-extern "C" { extern char lbl_eu_8056BFE4[]; }
-extern "C" { extern char lbl_eu_8056BFF0[]; }
-extern "C" void dispatchCmdGX__8CGXCacheFv(void* self, u32 cmd);
-extern "C" void disableTexGen__8CGXCacheFv(void* self);
-extern "C" void resetTevState__8CGXCacheFv(void* self);
-extern "C" void* getCmdPayload__8CGXCacheFv(void* self, u32 cmd);
-
 // Viewport rect produced by CGXCache::getViewRectGX (four s16 fields).
 struct CGXCacheViewportRect {
     s16 x;       // +0x0

@@ -8,46 +8,28 @@
 #include "functions.hpp"
 #include "monolib/math/CCol4.hpp"
 #include "monolib/math/CMat34.hpp"
+#include "monolib/work/CMsgParam.hpp"
 
-// ==== Dissolved monolibdata2 (blob surgery) data owned by this TU ====
-// .rodata 0x80522A60-0x80522AA8, .sdata 0x80663620-0x80663680, and the
-// vtables in .data 0x8056BFC8-0x8056C000. Each slice is emitted as a single
-// forced-section word array whose bytes equal the retail bytes; pointer slots
-// are written as extern-named refs so the .rela entries name the retail
-// symbols (their real definitions resolve at DOL link via the CGXCache.o
-// add_symbols manifest / the monolib shared blob).
-
-// Retail-named externs referenced by the RTTI locators + vtables below.
-extern "C" u32 lbl_eu_80522A60;   // .rodata RTTI "CGXCache"
-extern "C" u32 lbl_eu_80522A6C;   // .rodata RTTI "CMsgParam<32>"
-extern "C" u32 lbl_eu_80522A7C;   // .rodata RTTI "IStateCache"
-extern "C" u32 lbl_eu_80522A88;   // .rodata RTTI "DeviceSystem1"
-extern "C" u32 lbl_eu_80522A98;   // .rodata RTTI "DeviceSystem2"
-extern "C" u32 lbl_eu_8056BFD8[];   // .data vtbl (CMsgParam-32 leafer)
-extern "C" u32 lbl_eu_80663658;   // .sdata RTTI locator
-extern "C" u32 lbl_eu_80663660;   // .sdata RTTI locator
-extern "C" u32 lbl_eu_80663668;   // .sdata RTTI locator
-extern "C" u32 lbl_eu_80663670;   // .sdata RTTI locator
-
-// ---- .rodata (0x48): RTTI name strings ----
-__declspec(section ".rodata") __attribute__((aligned(8)))
-u32 rodata_CGXCache[18] = {
-    0x43475843, 0x61636865, 0x00000000, 0x434d7367, 0x50617261, 0x6d3c3332, 0x3e000000, 0x49537461,
-    0x74654361, 0x63686500, 0x44657669, 0x63655379, 0x7374656d, 0x31000000, 0x44657669, 0x63655379,
-    0x7374656d, 0x32000000
-};
-
-// ---- .sdata (0x60): window/ring u32 literals + RTTI locators ----
-__declspec(section ".sdata") __attribute__((aligned(8)))
-u32 sdata_CGXCache[24] = {
-    0x00000001, 0x00FFFFFF, 0x00000001, 0x00000001, 0x00000001, 0x00000001, 0x00000001, 0x00000000,
-    0x00000000, 0x00000000, 0x00000001, 0x00000002, 0x00000003, 0x00000000,
-    (u32)&lbl_eu_80522A60, (u32)&lbl_eu_8056BFD8,
-    (u32)&lbl_eu_80522A6C, 0x00000000,
-    (u32)&lbl_eu_80522A7C, 0x00000000,
-    (u32)&lbl_eu_80522A88, (u32)&lbl_eu_80522A98,
-    0xFFFFFFFF, 0xFFFFFFFF
-};
+// .rodata and the .sdata tail hold the RTTI names / records MWCC emits for
+// CGXCache, CMsgParam<32> and IStateCache; .data holds the execGXCmd jump
+// table, their vtables and the CGXCache base list. The .sdata words below are
+// the ring command payload sources the setters compare against and store.
+u32 sGxCmd0Wid = 1;
+u32 sGxCmd3Wid = 0x00FFFFFF;
+u32 sGxCmd4Wid = 1;
+u32 sGxCmd5Wid = 1;
+u32 sGxCmd6Wid = 1;
+u32 sGxCmd7Wid = 1;
+u32 sGxCmd8Wid = 1;
+// Retail keeps these zero words in .sdata (this TU has no .sbss/.bss).
+#pragma explicit_zero_data on
+u32 sGxCmd9Wid = 0;
+u32 sGxCmdDWid = 0;
+u32 sTevColorNoWid = 0;
+#pragma explicit_zero_data off
+u32 sTevColorTxWid = 1;
+u32 sDirectColAWid = 2;
+u32 sDirectColBWid = 3;
 
 // ==== .sdata2 pool (0x8066A378-0x8066B52E, 0x11B6 = 4534 B) ====
 // The shared float/double/RTTI-name constant pool owned by this TU. No
@@ -283,64 +265,39 @@ u8 sdata2_pool_CGXCache[4534] = {
     0xcb, 0x80, 0x00, 0x00, 0x3f, 0x80, 0x00, 0x00, 0x40, 0x00, 0x00, 0x00, 0x43, 0x30, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
     0x43, 0x30, 0x00, 0x00, 0x80, 0x00, 0x00, 0x00, 0x2f, 0x74, 0x6d, 0x70, 0x2f, 0x00};
 
-// Forward decls so the .data vtable's function-pointer slots name the exact
-// retail symbols (the in-TU definitions are members / extern free functions
-// with the same C-level names; these just declare them for the initializer).
-class CGXCache;
-extern "C" void* __dt__CMsgParam_32(void*, int);
-extern "C" void __dt__8CGXCacheFv(void*);
-extern "C" void __dt__11IStateCacheFv(void*);
-
 static void FORCEACTIVE_CGXCache_top(void) {
-    (void)rodata_CGXCache; (void)sdata_CGXCache; (void)sdata2_pool_CGXCache;
+    (void)sdata2_pool_CGXCache;
 }
-// IStateCache: 4-byte polymorphic base (vtable only). Retail __dt__11IStateCacheFv
-// is the empty delete-dtor shell; derived dtors inline the (empty) base call away.
-// No C++ virtuals: the vptr is a plain member written explicitly by the ctor
-// (retail __ct__8CGXCacheFv does `bl __ct__IStateCache; stw lbl_eu_8056BFC8`).
-class __declspec(novtable) IStateCache {
+
+// GX state-cache interface. The ring below hands every changed command to
+// its owner through execGXCmd (vtable slot 3); the interface itself leaves
+// it pure (retail __vt__11IStateCache slot 3 is null). The ctor is defined
+// after CGXCache::CGXCache, so retail calls it out of line.
+class IStateCache {
 public:
-    ~IStateCache();
+    IStateCache();
+    virtual ~IStateCache() {}
+    virtual void execGXCmd(u32 sel, void* data) = 0;
 };
 
-// CMsgParam message-queue slot (0x24 bytes; command at +0).
-struct CMsgParamEntry {
-    u32 command; //0x0 (message id / EVT value)
-    u32 wid;     //0x4
-    u32 unk8;
-    u32 unkC;
-    u32 unk10;
-    u32 unk14;
-    u32 unk18;
-    u32 unk1C;
-    u16 unk20;
-    u8 unk22;
-    u8 unk23;
-};
-
-// CMsgParam_32: 32-entry ring. Vtable slot at 0x0 (retail lbl_eu_8056BFE4, set
-// by __ct__CMsgParam_32); entries inline at 0x4, so the retail dtor's
-// `addic. r0,r3,4; beq` guard is the address test of mEntries.
-// No member dtor: the retail symbol __dt__CMsgParam_32 has no length-prefix
-// mangling, so it is written below as a free function; ~CGXCache destroys the
-// member manually to reproduce retail's rebased `addic. r3,r3,4` guard.
-class __declspec(novtable) CMsgParam_32 {
+// CGXCache's command ring: a CMsgParam<32> queue plus the IStateCache it
+// dispatches to (0x498). Retail constructs it out of line from
+// CGXCache::CGXCache with the owning cache, and destroys it through the
+// inlined ~CMsgParam<32> / ring-clear chain. The class name is inferred;
+// its layout and ctor/dtor are retail.
+class CStateCacheMsg {
 public:
-    void* vtbl;                  //0x0 (vtable pointer)
-    CMsgParamEntry mEntries[32]; //0x4
-    CMsgParamEntry* mArrayPtr;   //0x484
-    u32 mFront;                  //0x488
-    u32 mSize;                   //0x48C
-    u32 mCapacity;               //0x490
-    u32 field6;                  //0x494
-    void* field7;                //0x498 (message target)
+    CStateCacheMsg(IStateCache* owner);
+
+    CMsgParam<32> mMsg;   //0x0
+    IStateCache* mOwner;  //0x498
 };
 
-class __declspec(novtable) CGXCache : public IStateCache {
+class CGXCache : public IStateCache {
 public:
     CGXCache();
-    ~CGXCache();
-    void execGXCmd();
+    virtual ~CGXCache();
+    virtual void execGXCmd(u32 sel, void* data);
     void updateCmd2Color();
     void setBlendState(int param1, int param2);
     void updateCmd1Words();
@@ -370,9 +327,9 @@ public:
     void resetGXStateA();
     void resetGXFull();
 
-    //0x0: vtable (IStateCache)
-    void* vtbl;               //0x0 (vtable pointer)
-    CMsgParam_32 unk4;        //0x4
+    //0x0: vtable
+    //0x0-0x4: IStateCache
+    CStateCacheMsg unk4;      //0x4
     s16 rect4A0[4];           //0x4A0..0x4A7 (scissor rect: x, y, w, h)
     s16 rect4A8[4];           //0x4A8
     s16 rect4B0[4];           //0x4B0
@@ -398,7 +355,7 @@ public:
 // though the body reads the message id from r4, so it is written as an
 // extern "C" free function with the exact retail name (same pattern as
 // dispatchCmdGX / getCmdPayload below).
-extern "C" u32* findRingEntry__8CGXCacheFv(CMsgParam_32* ring, u32 id);
+extern "C" u32* findRingEntry__8CGXCacheFv(CStateCacheMsg* ring, u32 id);
 
 // CDeviceGX::cacheInstance (retail .sbss sda symbol). The shared CDeviceGX
 // header cannot be included here (local CGXCache class), so the mangled
@@ -420,90 +377,16 @@ extern const f32 lbl_eu_8066A378;
 extern const f32 lbl_eu_8066A380;
 extern const f32 lbl_eu_8066A37C;     // 255.0f color scale
 
-// Retail .sdata u32s used by the ring cache-update functions (imports; the
-// definitions live in the monolib shared data blob, not this TU).
-extern u32 sDirectColAWid;
-extern u32 sDirectColBWid;
 
 
-// __ct__80449548 / clearStackTmp are no-op helpers defined below (they take
-// an address in r3 at the call site); the harness stubs that map to these
-// symbols reference them rather than redefining.
-
-// (mapped to __ct__80449548 above)
-
-// (mapped to __ct__80449548 above)
-
-// (mapped to __ct__80449548 above)
-
-// Retail __dt__11IStateCacheFv: empty delete-dtor shell (delete wrapper only).
-IStateCache::~IStateCache() {}
-
-// Retail __dt__CMsgParam_32: clears the ring counters. The mEntries guard
-// emits the `addic. r0,r3,4; beq` address test of the inline array at 0x4.
-extern "C" void* __dt__CMsgParam_32(void* self, int deleting) {
-    if (self != 0) {
-        CMsgParam_32* p = static_cast<CMsgParam_32*>(self);
-        if (p->mEntries) {
-            p->mSize = 0;
-            p->mFront = 0;
-        }
-        if (deleting > 0) {
-            ::operator delete(self);
-        }
-    }
-    return self;
-}
-
-// Retail __dt__804494D8: delete-dtor of the address-named class whose layout
-// is CMsgParam_32 under an empty base at 0x0. The duplicated `self` check
-// reproduces the inlined base-dtor call-site guard (bare beq reusing the
-// entry CR0), which is what separates this from __dt__CMsgParam_32.
-void* __dt__804494D8(void* self, int deleting) {
-    if (self != 0) {
-        if (self != 0) {
-            CMsgParam_32* p = static_cast<CMsgParam_32*>(self);
-            if (p->mEntries) {
-                p->mSize = 0;
-                p->mFront = 0;
-            }
-        }
-        if (deleting > 0) {
-            ::operator delete(self);
-        }
-    }
-    return self;
-}
-
-// (mapped to __ct__80449548 above)
-
-// CMsgParam<32>-ish ctor: vtable + ring-buffer init (retail data label).
-// char[] form prevents SDA21 (label is >8B data; retail uses lis/addi).
-// Declarations only - the definitions sit after __ct__8CGXCacheFv so MWCC
-// -inline auto cannot inline them into the ctor (retail emits bl to each).
-extern "C" u32 lbl_eu_8056BFE4[];
-extern "C" void __ct__CMsgParam_32(void* self, u32 param);
+// Out-of-line helpers called by CGXCache::CGXCache (defined after it).
 extern "C" void* __ct__80449534(void* self, s16 a, s16 b, s16 c, s16 d);
 extern "C" void clearStackTmp(void* self);
 extern "C" void __ct__80449548(void* self);
-extern "C" u32 lbl_eu_8056BFF0[];
-extern "C" void __ct__IStateCache(void* self);
 
-// Retail __dt__8CGXCacheFv: destroys the CMsgParam<32> ring member manually.
-// The pointer-var + null-test reproduces retail's rebased `addic. r3,r3,4`
-// guard (r3 = &unk4), and the duplicated null test is the inlined base-dtor
-// entry check (bare beq reusing the addic CR).
-CGXCache::~CGXCache() {
-    CMsgParam_32* cache = &unk4;
-    if (cache != NULL) {
-        if (cache != NULL) {
-            if (cache->mEntries) {
-                cache->mSize = 0;
-                cache->mFront = 0;
-            }
-        }
-    }
-}
+// Retail __dt__8CGXCacheFv: the inlined ~CStateCacheMsg / ~CMsgParam<32>
+// chain (two this-checks, then the ring member's clear).
+CGXCache::~CGXCache() {}
 
 // Retail GX-state dispatcher: selects the GX command group by the u32 in r4
 // (blend, copy-clear, TEV, viewport or scissor) with the argument block in
@@ -560,7 +443,7 @@ static inline f32 cvtU32Slot(F64Cvt* c, u32 v) {
 }
 
 
-extern "C" void execGXCmd__8CGXCacheFv(CGXCache* self, u32 sel, void* data) {
+void CGXCache::execGXCmd(u32 sel, void* data) {
     GXRenderModeObj* rmo;
     s16* vp = (s16*)data;
     u32* vu = (u32*)data;
@@ -582,7 +465,7 @@ extern "C" void execGXCmd__8CGXCacheFv(CGXCache* self, u32 sel, void* data) {
         // Copy-clear: color block in the data (floats scaled to 0-255), z
         // depth from ring command 3. Ring lookup runs first so the 255
         // scale is loaded after it into a volatile FPR (retail shape).
-        void* pz = getCmdPayload__8CGXCacheFv(&self->unk4, 3);
+        void* pz = getCmdPayload__8CGXCacheFv(&unk4, 3);
         // Single nested expression: MWCC reserves the outgoing color-temp
         // address first, evaluates the scaled color, then loads z.
         GXSetCopyClear(scaleColor255(255.0f, *(ml::CCol4*)data),
@@ -592,7 +475,7 @@ extern "C" void execGXCmd__8CGXCacheFv(CGXCache* self, u32 sel, void* data) {
     case 3: {
         // Copy-clear: color from ring command 2, z depth from the data word.
         // Mirror case 2's shape exactly: untyped void* local, cast at use.
-        void* pz = getCmdPayload__8CGXCacheFv(&self->unk4, 2);
+        void* pz = getCmdPayload__8CGXCacheFv(&unk4, 2);
         GXSetCopyClear(scaleColor255(255.0f, *(ml::CCol4*)pz), vu[0]);
         break;
     }
@@ -605,14 +488,14 @@ extern "C" void execGXCmd__8CGXCacheFv(CGXCache* self, u32 sel, void* data) {
     case 5: {
         // Z-mode: test enable from the data byte, compare func from ring cmd 6.
         u8 test = *(u8*)data;
-        GXSetZMode(1, (GXCompare)(*(u8*)getCmdPayload__8CGXCacheFv(&self->unk4, 6) ? GX_LEQUAL : GX_ALWAYS),
+        GXSetZMode(1, (GXCompare)(*(u8*)getCmdPayload__8CGXCacheFv(&unk4, 6) ? GX_LEQUAL : GX_ALWAYS),
                        (GXBool)test);
         break;
     }
     case 6:
         // Z-mode: compare func from the data byte, test enable from ring cmd 5.
         GXSetZMode(1, (GXCompare)(*(u8*)data ? GX_LEQUAL : GX_ALWAYS),
-                   (GXBool)*(u8*)getCmdPayload__8CGXCacheFv(&self->unk4, 5));
+                   (GXBool)*(u8*)getCmdPayload__8CGXCacheFv(&unk4, 5));
         break;
     case 7:
         GXSetColorUpdate((GXBool)*(u8*)data);
@@ -697,10 +580,10 @@ extern "C" void execGXCmd__8CGXCacheFv(CGXCache* self, u32 sel, void* data) {
         s32 h = (s16)rmo->efbHeight;
         rmo = getRenderModeObj__9CDeviceVIFv();
         s32 w = (s16)rmo->fbWidth;
-        self->rect4A0[2] = (s16)w;
-        self->rect4A0[0] = 0;
-        self->rect4A0[1] = 0;
-        self->rect4A0[3] = (s16)h;
+        rect4A0[2] = (s16)w;
+        rect4A0[0] = 0;
+        rect4A0[1] = 0;
+        rect4A0[3] = (s16)h;
         x0 = vp[0];
         w0 = vp[2];
         s32 sumX = x0 + w0;
@@ -708,7 +591,7 @@ extern "C" void execGXCmd__8CGXCacheFv(CGXCache* self, u32 sel, void* data) {
         if (w > wmx) wmx = w;
         u16 ux0 = (u16)x0;
         s32 wmn = x0;
-        if (self->rect4A0[1] < (s16)ux0) wmn = 0;
+        if (rect4A0[1] < (s16)ux0) wmn = 0;
         s32 r1 = (s16)wmx - (s16)wmn;
         s32 a1 = w + w0;
         s32 cond1 = (a1 < r1);
@@ -717,14 +600,14 @@ extern "C" void execGXCmd__8CGXCacheFv(CGXCache* self, u32 sel, void* data) {
             // one): csum is read before ysum so the rect-half loads precede
             // the vp loads, matching retail's load order.
             y0 = vp[1];
-            s32 csum = (s16)(self->rect4A0[1] + self->rect4A0[3]);
+            s32 csum = (s16)(rect4A0[1] + rect4A0[3]);
             h0 = vp[3];
             s32 ysum = (s16)(y0 + h0);
             if (csum > ysum) ysum = csum;
             y0 = vp[1];
-            if (self->rect4A0[1] < y0) y0 = self->rect4A0[1];
+            if (rect4A0[1] < y0) y0 = rect4A0[1];
             s32 r2 = (s16)ysum - (s16)y0;
-            s32 a2 = self->rect4A0[3] + vp[3];
+            s32 a2 = rect4A0[3] + vp[3];
             cond1 = (a2 < r2);
         }
         if (cond1 == 0) {
@@ -734,13 +617,13 @@ extern "C" void execGXCmd__8CGXCacheFv(CGXCache* self, u32 sel, void* data) {
             out[3] = 0;
         } else {
             s32 ox = x0;
-            if (x0 < self->rect4A0[0]) ox = 0;
+            if (x0 < rect4A0[0]) ox = 0;
             s32 oy = vp[1];
-            if (self->rect4A0[1] < oy) oy = self->rect4A0[1];
+            if (rect4A0[1] < oy) oy = rect4A0[1];
             s32 wmx2 = (s16)sumX;
             if (w > wmx2) wmx2 = w;
             s32 oh = (s16)(oy + vp[3]);
-            s32 lim = (s16)(self->rect4A0[1] + self->rect4A0[3]);
+            s32 lim = (s16)(rect4A0[1] + rect4A0[3]);
             if (lim < oh) oh = lim;
             s32 ow = wmx2 - ox;
             oh = oh - oy;
@@ -749,24 +632,19 @@ extern "C" void execGXCmd__8CGXCacheFv(CGXCache* self, u32 sel, void* data) {
             out[2] = (s16)ow;
             out[3] = (s16)oh;
         }
-        *(u32*)&self->rect4A0[0] = *(u32*)&out[0];
-        *(u32*)&self->rect4A0[2] = *(u32*)&out[2];
+        *(u32*)&rect4A0[0] = *(u32*)&out[0];
+        *(u32*)&rect4A0[2] = *(u32*)&out[2];
         s32 noArea = 0;
-        if (self->rect4A0[2] <= 0 || self->rect4A0[3] <= 0) {
+        if (rect4A0[2] <= 0 || rect4A0[3] <= 0) {
             noArea = 1;
         }
         if (noArea == 0) {
-            GXSetScissor(self->rect4A0[0], self->rect4A0[1], self->rect4A0[2], self->rect4A0[3]);
+            GXSetScissor(rect4A0[0], rect4A0[1], rect4A0[2], rect4A0[3]);
         }
         break;
     }
     }
 }
-
-// Retail .sdata imports used by the cache-update functions below
-// (definitions live in the monolib shared data blob).
-extern u32 sTevColorNoWid;
-extern u32 sTevColorTxWid;
 
 // CDeviceVI static helpers used by the projection builders. The proper
 // CDeviceVI.hpp header cannot be included here (it pulls CMsgParam.hpp,
@@ -783,10 +661,10 @@ extern "C" f32 getWidthScale__9CDeviceVIFv(void);
 // (docs/MWCC_CASES.md BD-address search loops).
 template <u32 CMD>
 static inline u32 ringFindIndex(CGXCache* self) {
-    for (u32 i = 0; i < self->unk4.mSize; i++) {
-        u32 idx = self->unk4.mFront + i;
-        u32 slot = idx % self->unk4.mCapacity;
-        if (self->unk4.mArrayPtr[slot].command == CMD) return i;
+    for (u32 i = 0; i < self->unk4.mMsg.mRing.mSize; i++) {
+        u32 idx = self->unk4.mMsg.mRing.mFront + i;
+        u32 slot = idx % self->unk4.mMsg.mRing.mCapacity;
+        if (self->unk4.mMsg.mRing.mArrayPtr[slot].command == CMD) return i;
     }
     return 0xFFFFFFFF;
 }
@@ -795,10 +673,10 @@ static inline u32 ringFindIndex(CGXCache* self) {
 // a signed `cmpwi` against 0 instead of the unsigned `cmplwi`.
 template <s32 CMD>
 static inline u32 ringFindIndexS(CGXCache* self) {
-    for (u32 i = 0; i < self->unk4.mSize; i++) {
-        u32 idx = self->unk4.mFront + i;
-        u32 slot = idx % self->unk4.mCapacity;
-        if ((s32)self->unk4.mArrayPtr[slot].command == CMD) return i;
+    for (u32 i = 0; i < self->unk4.mMsg.mRing.mSize; i++) {
+        u32 idx = self->unk4.mMsg.mRing.mFront + i;
+        u32 slot = idx % self->unk4.mMsg.mRing.mCapacity;
+        if ((s32)self->unk4.mMsg.mRing.mArrayPtr[slot].command == CMD) return i;
     }
     return 0xFFFFFFFF;
 }
@@ -812,19 +690,19 @@ void CGXCache::setZWriteMode(int param1, int param2) {
     u32 i = ringFindIndex<0x5>(this);
     if (param2 != 0) goto update;
     {
-        u32 idx = unk4.mFront + i;
-        u32 slot = idx % unk4.mCapacity;
-        bool same = (memcmp(&unk4.mArrayPtr[slot].wid, &val, 1) == 0);
+        u32 idx = unk4.mMsg.mRing.mFront + i;
+        u32 slot = idx % unk4.mMsg.mRing.mCapacity;
+        bool same = (memcmp(&unk4.mMsg.mRing.mArrayPtr[slot].wid, &val, 1) == 0);
         if (same) goto end;
     }
 update:
     {
-        u32 idx = unk4.mFront + i;
-        u32 slot = idx % unk4.mCapacity;
-        unk4.mArrayPtr[slot].unk23 = 0x4;
-        u32 idx2 = unk4.mFront + i;
-        u32 slot2 = idx2 % unk4.mCapacity;
-        *(u8*)&unk4.mArrayPtr[slot2].wid = val;
+        u32 idx = unk4.mMsg.mRing.mFront + i;
+        u32 slot = idx % unk4.mMsg.mRing.mCapacity;
+        unk4.mMsg.mRing.mArrayPtr[slot].unk23 = 0x4;
+        u32 idx2 = unk4.mMsg.mRing.mFront + i;
+        u32 slot2 = idx2 % unk4.mMsg.mRing.mCapacity;
+        *(u8*)&unk4.mMsg.mRing.mArrayPtr[slot2].wid = val;
         dispatchCmdGX__8CGXCacheFv(&unk4, 0x5);
     }
 end:
@@ -841,19 +719,19 @@ extern "C" void setAlphaBlend__8CGXCacheFv(CGXCache* self, int param1, int param
     u32 i = ringFindIndex<0x8>(self);
     if (param2 != 0) goto update;
     {
-        u32 idx = self->unk4.mFront + i;
-        u32 slot = idx % self->unk4.mCapacity;
-        bool same = (memcmp(&self->unk4.mArrayPtr[slot].wid, &val, 1) == 0);
+        u32 idx = self->unk4.mMsg.mRing.mFront + i;
+        u32 slot = idx % self->unk4.mMsg.mRing.mCapacity;
+        bool same = (memcmp(&self->unk4.mMsg.mRing.mArrayPtr[slot].wid, &val, 1) == 0);
         if (same) goto end;
     }
 update:
     {
-        u32 idx = self->unk4.mFront + i;
-        u32 slot = idx % self->unk4.mCapacity;
-        self->unk4.mArrayPtr[slot].unk23 = 0x4;
-        u32 idx2 = self->unk4.mFront + i;
-        u32 slot2 = idx2 % self->unk4.mCapacity;
-        *(u8*)&self->unk4.mArrayPtr[slot2].wid = val;
+        u32 idx = self->unk4.mMsg.mRing.mFront + i;
+        u32 slot = idx % self->unk4.mMsg.mRing.mCapacity;
+        self->unk4.mMsg.mRing.mArrayPtr[slot].unk23 = 0x4;
+        u32 idx2 = self->unk4.mMsg.mRing.mFront + i;
+        u32 slot2 = idx2 % self->unk4.mMsg.mRing.mCapacity;
+        *(u8*)&self->unk4.mMsg.mRing.mArrayPtr[slot2].wid = val;
         dispatchCmdGX__8CGXCacheFv(&self->unk4, 0x8);
     }
 end:
@@ -869,19 +747,19 @@ extern "C" void updateCmd2Color__8CGXCacheFv(CGXCache* self, ml::CCol4* color, i
     u32 i = ringFindIndex<0x2>(self);
     if (flag != 0) goto update;
     {
-        u32 idx = self->unk4.mFront + i;
-        u32 slot = idx % self->unk4.mCapacity;
-        bool same = (memcmp(&self->unk4.mArrayPtr[slot].wid, color, 0x10) == 0);
+        u32 idx = self->unk4.mMsg.mRing.mFront + i;
+        u32 slot = idx % self->unk4.mMsg.mRing.mCapacity;
+        bool same = (memcmp(&self->unk4.mMsg.mRing.mArrayPtr[slot].wid, color, 0x10) == 0);
         if (same) goto end;
     }
 update:
     {
-        u32 idx = self->unk4.mFront + i;
-        u32 slot = idx % self->unk4.mCapacity;
-        self->unk4.mArrayPtr[slot].unk23 = 0xb;
-        u32 idx2 = self->unk4.mFront + i;
-        u32 slot2 = idx2 % self->unk4.mCapacity;
-        CMsgParamEntry* e = &self->unk4.mArrayPtr[slot2];
+        u32 idx = self->unk4.mMsg.mRing.mFront + i;
+        u32 slot = idx % self->unk4.mMsg.mRing.mCapacity;
+        self->unk4.mMsg.mRing.mArrayPtr[slot].unk23 = 0xb;
+        u32 idx2 = self->unk4.mMsg.mRing.mFront + i;
+        u32 slot2 = idx2 % self->unk4.mMsg.mRing.mCapacity;
+        CMsgParamEntry* e = &self->unk4.mMsg.mRing.mArrayPtr[slot2];
         u32 c1 = *(u32*)&color->g;
         u32 c0 = *(u32*)&color->r;
         e->wid = c0;
@@ -906,19 +784,19 @@ extern "C" void updateCmd1Words__8CGXCacheFv(CGXCache* self, u32 w0, u32 w1, u32
     u32 i = ringFindIndex<0x1>(self);
     if (flag != 0) goto update;
     {
-        u32 idx = self->unk4.mFront + i;
-        u32 slot = idx % self->unk4.mCapacity;
-        bool same = (memcmp(&self->unk4.mArrayPtr[slot].wid, payload, 0x10) == 0);
+        u32 idx = self->unk4.mMsg.mRing.mFront + i;
+        u32 slot = idx % self->unk4.mMsg.mRing.mCapacity;
+        bool same = (memcmp(&self->unk4.mMsg.mRing.mArrayPtr[slot].wid, payload, 0x10) == 0);
         if (same) goto end;
     }
 update:
     {
-        u32 idx = self->unk4.mFront + i;
-        u32 slot = idx % self->unk4.mCapacity;
-        self->unk4.mArrayPtr[slot].unk23 = 0x9;
-        u32 idx2 = self->unk4.mFront + i;
-        u32 slot2 = idx2 % self->unk4.mCapacity;
-        CMsgParamEntry* e = &self->unk4.mArrayPtr[slot2];
+        u32 idx = self->unk4.mMsg.mRing.mFront + i;
+        u32 slot = idx % self->unk4.mMsg.mRing.mCapacity;
+        self->unk4.mMsg.mRing.mArrayPtr[slot].unk23 = 0x9;
+        u32 idx2 = self->unk4.mMsg.mRing.mFront + i;
+        u32 slot2 = idx2 % self->unk4.mMsg.mRing.mCapacity;
+        CMsgParamEntry* e = &self->unk4.mMsg.mRing.mArrayPtr[slot2];
         u32* dst = &e->wid;
         *(u64*)&dst[0] = *(u64*)&payload[0];
         *(u64*)&dst[2] = *(u64*)&payload[2];
@@ -955,19 +833,19 @@ void CGXCache::setTevColorNo(const ml::CCol4& color, int flag) {
     u32 i = ringFindIndex<0x9>(this);
     if (flag != 0) goto update;
     {
-        u32 idx = unk4.mFront + i;
-        u32 slot = idx % unk4.mCapacity;
-        bool same = (memcmp(&unk4.mArrayPtr[slot].wid, &sTevColorNoWid, 4) == 0);
+        u32 idx = unk4.mMsg.mRing.mFront + i;
+        u32 slot = idx % unk4.mMsg.mRing.mCapacity;
+        bool same = (memcmp(&unk4.mMsg.mRing.mArrayPtr[slot].wid, &sTevColorNoWid, 4) == 0);
         if (same) goto end;
     }
 update:
     {
-        u32 idx = unk4.mFront + i;
-        u32 slot = idx % unk4.mCapacity;
-        unk4.mArrayPtr[slot].unk23 = 0x3;
-        u32 idx2 = unk4.mFront + i;
-        u32 slot2 = idx2 % unk4.mCapacity;
-        unk4.mArrayPtr[slot2].wid = sTevColorNoWid;
+        u32 idx = unk4.mMsg.mRing.mFront + i;
+        u32 slot = idx % unk4.mMsg.mRing.mCapacity;
+        unk4.mMsg.mRing.mArrayPtr[slot].unk23 = 0x3;
+        u32 idx2 = unk4.mMsg.mRing.mFront + i;
+        u32 slot2 = idx2 % unk4.mMsg.mRing.mCapacity;
+        unk4.mMsg.mRing.mArrayPtr[slot2].wid = sTevColorNoWid;
         dispatchCmdGX__8CGXCacheFv(&unk4, 0x9);
     }
 end:
@@ -984,19 +862,19 @@ void CGXCache::setTevColorTx(const ml::CCol4& color, int flag) {
     u32 i = ringFindIndex<0x9>(this);
     if (flag != 0) goto update;
     {
-        u32 idx = unk4.mFront + i;
-        u32 slot = idx % unk4.mCapacity;
-        bool same = (memcmp(&unk4.mArrayPtr[slot].wid, &sTevColorTxWid, 4) == 0);
+        u32 idx = unk4.mMsg.mRing.mFront + i;
+        u32 slot = idx % unk4.mMsg.mRing.mCapacity;
+        bool same = (memcmp(&unk4.mMsg.mRing.mArrayPtr[slot].wid, &sTevColorTxWid, 4) == 0);
         if (same) goto end;
     }
 update:
     {
-        u32 idx = unk4.mFront + i;
-        u32 slot = idx % unk4.mCapacity;
-        unk4.mArrayPtr[slot].unk23 = 0x3;
-        u32 idx2 = unk4.mFront + i;
-        u32 slot2 = idx2 % unk4.mCapacity;
-        unk4.mArrayPtr[slot2].wid = sTevColorTxWid;
+        u32 idx = unk4.mMsg.mRing.mFront + i;
+        u32 slot = idx % unk4.mMsg.mRing.mCapacity;
+        unk4.mMsg.mRing.mArrayPtr[slot].unk23 = 0x3;
+        u32 idx2 = unk4.mMsg.mRing.mFront + i;
+        u32 slot2 = idx2 % unk4.mMsg.mRing.mCapacity;
+        unk4.mMsg.mRing.mArrayPtr[slot2].wid = sTevColorTxWid;
         dispatchCmdGX__8CGXCacheFv(&unk4, 0x9);
     }
 end:
@@ -1073,19 +951,19 @@ void CGXCache::cacheScissor(void* rectA, void* insetPair, void* rectC) {
     stack[3] = mScissorDeltaY;
 
     u32 i = ringFindIndex<0xb>(this);
-    u32 slot = (unk4.mFront + i) % unk4.mCapacity;
-    unk4.mArrayPtr[slot].unk23 = 0xd;
-    slot = (unk4.mFront + i) % unk4.mCapacity;
-    CMsgParamEntry* entry = &unk4.mArrayPtr[slot];
+    u32 slot = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
+    unk4.mMsg.mRing.mArrayPtr[slot].unk23 = 0xd;
+    slot = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
+    CMsgParamEntry* entry = &unk4.mMsg.mRing.mArrayPtr[slot];
     entry->wid = *(u32*)&stack[0];
     entry->unk8 = *(u32*)&stack[2];
     dispatchCmdGX__8CGXCacheFv(&unk4, 0xb);
 
     i = ringFindIndex<0xc>(this);
-    slot = (unk4.mFront + i) % unk4.mCapacity;
-    unk4.mArrayPtr[slot].unk23 = 0xd;
-    slot = (unk4.mFront + i) % unk4.mCapacity;
-    entry = &unk4.mArrayPtr[slot];
+    slot = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
+    unk4.mMsg.mRing.mArrayPtr[slot].unk23 = 0xd;
+    slot = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
+    entry = &unk4.mMsg.mRing.mArrayPtr[slot];
     u32* pair = (u32*)insetPair;
     entry->wid = pair[0];
     entry->unk8 = pair[1];
@@ -1099,15 +977,15 @@ void CGXCache::cacheScissor(void* rectA, void* insetPair, void* rectC) {
 void CGXCache::setDirectColA(int param) {
     u32 i = ringFindIndex<0x9>(this);
     if (param == 0) {
-        u32 slot = (unk4.mFront + i) % unk4.mCapacity;
-        bool same = memcmp(&unk4.mArrayPtr[slot].wid, &sDirectColAWid, 4) == 0;
+        u32 slot = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
+        bool same = memcmp(&unk4.mMsg.mRing.mArrayPtr[slot].wid, &sDirectColAWid, 4) == 0;
         if (same)
             return;
     }
-    u32 slot = (unk4.mFront + i) % unk4.mCapacity;
-    unk4.mArrayPtr[slot].unk23 = 0x3;
-    u32 slot2 = (unk4.mFront + i) % unk4.mCapacity;
-    unk4.mArrayPtr[slot2].wid = sDirectColAWid;
+    u32 slot = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
+    unk4.mMsg.mRing.mArrayPtr[slot].unk23 = 0x3;
+    u32 slot2 = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
+    unk4.mMsg.mRing.mArrayPtr[slot2].wid = sDirectColAWid;
     dispatchCmdGX__8CGXCacheFv(&unk4, 0x9);
 }
 
@@ -1115,15 +993,15 @@ void CGXCache::setDirectColA(int param) {
 void CGXCache::setDirectColB(int param) {
     u32 i = ringFindIndex<0x9>(this);
     if (param == 0) {
-        u32 slot = (unk4.mFront + i) % unk4.mCapacity;
-        bool same = memcmp(&unk4.mArrayPtr[slot].wid, &sDirectColBWid, 4) == 0;
+        u32 slot = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
+        bool same = memcmp(&unk4.mMsg.mRing.mArrayPtr[slot].wid, &sDirectColBWid, 4) == 0;
         if (same)
             return;
     }
-    u32 slot = (unk4.mFront + i) % unk4.mCapacity;
-    unk4.mArrayPtr[slot].unk23 = 0x3;
-    u32 slot2 = (unk4.mFront + i) % unk4.mCapacity;
-    unk4.mArrayPtr[slot2].wid = sDirectColBWid;
+    u32 slot = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
+    unk4.mMsg.mRing.mArrayPtr[slot].unk23 = 0x3;
+    u32 slot2 = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
+    unk4.mMsg.mRing.mArrayPtr[slot2].wid = sDirectColBWid;
     dispatchCmdGX__8CGXCacheFv(&unk4, 0x9);
 }
 
@@ -1133,15 +1011,15 @@ void CGXCache::setDirectColB(int param) {
 void CGXCache::setBlendState(int param1, int param2) {
     u32 i = ringFindIndexS<0>(this);
     if (param2 == 0) {
-        u32 slot = (unk4.mFront + i) % unk4.mCapacity;
-        bool same = memcmp(&unk4.mArrayPtr[slot].wid, &param1, 4) == 0;
+        u32 slot = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
+        bool same = memcmp(&unk4.mMsg.mRing.mArrayPtr[slot].wid, &param1, 4) == 0;
         if (same)
             return;
     }
-    u32 slot = (unk4.mFront + i) % unk4.mCapacity;
-    unk4.mArrayPtr[slot].unk23 = 0x3;
-    u32 slot2 = (unk4.mFront + i) % unk4.mCapacity;
-    unk4.mArrayPtr[slot2].wid = param1;
+    u32 slot = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
+    unk4.mMsg.mRing.mArrayPtr[slot].unk23 = 0x3;
+    u32 slot2 = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
+    unk4.mMsg.mRing.mArrayPtr[slot2].wid = param1;
     dispatchCmdGX__8CGXCacheFv(&unk4, 0x0);
 }
 
@@ -1151,15 +1029,15 @@ void CGXCache::setZCompareMD(int param1, int param2) {
     u8 val = (u8)param1;
     u32 i = ringFindIndex<0x6>(this);
     if (param2 == 0) {
-        u32 slot = (unk4.mFront + i) % unk4.mCapacity;
-        bool same = memcmp(&unk4.mArrayPtr[slot].wid, &val, 1) == 0;
+        u32 slot = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
+        bool same = memcmp(&unk4.mMsg.mRing.mArrayPtr[slot].wid, &val, 1) == 0;
         if (same)
             return;
     }
-    u32 slot = (unk4.mFront + i) % unk4.mCapacity;
-    unk4.mArrayPtr[slot].unk23 = 0x4;
-    u32 slot2 = (unk4.mFront + i) % unk4.mCapacity;
-    *(u8*)&unk4.mArrayPtr[slot2].wid = val; // only the low byte is written
+    u32 slot = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
+    unk4.mMsg.mRing.mArrayPtr[slot].unk23 = 0x4;
+    u32 slot2 = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
+    *(u8*)&unk4.mMsg.mRing.mArrayPtr[slot2].wid = val; // only the low byte is written
     dispatchCmdGX__8CGXCacheFv(&unk4, 0x6);
 }
 
@@ -1619,96 +1497,61 @@ void CGXCache::resetGXFull() {
 // or 0xFFFFFFFF. The return-in-loop shape is what makes MWCC emit retail's
 // `bne skip; b found` two-branch exit (docs/MWCC_CASES.md BD-address search
 // loops); the caller then recomputes the slot from the returned index.
-static u32 msgRingFind(CMsgParam_32* ring, u32 cmd) {
-    for (u32 i = 0; i < ring->mSize; i++) {
-        u32 idx = ring->mFront + i;
-        u32 slot = idx % ring->mCapacity;
-        if (ring->mArrayPtr[slot].command == cmd)
+static u32 msgRingFind(CStateCacheMsg* ring, u32 cmd) {
+    for (u32 i = 0; i < ring->mMsg.mRing.mSize; i++) {
+        u32 idx = ring->mMsg.mRing.mFront + i;
+        u32 slot = idx % ring->mMsg.mRing.mCapacity;
+        if (ring->mMsg.mRing.mArrayPtr[slot].command == cmd)
             return i;
     }
     return 0xFFFFFFFF;
 }
 
-// Message-target object stored at ring+0x498. Vtable slots 0-1 are the
-// destructor pair; dispatch is word slot 3.
-class __declspec(novtable) CGxMessageTarget {
-public:
-    virtual ~CGxMessageTarget();
-    virtual void dispatch(u32 cmd, void* data);
-};
-
 // Ring command dispatcher: finds the entry with command == cmd and
-// tail-calls the object at ring+0x498 through vtable slot 3 with the payload.
+// tail-calls the owning IStateCache's execGXCmd (vtable slot 3) with the
+// payload.
 // retail emits a bl to the dispatcher from every ring setter; the unit's
 // -ipa off policy keeps it out-of-line.
 // Inlined-helper form: the `return i` inside the loop is what makes MWCC
 // emit the two-branch exit (`bne next; b found`) of the retail search loop.
-static inline u32 gxCacheFindCmd(CMsgParam_32* ring, u32 cmd) {
-    for (u32 i = 0; i < ring->mSize; i++) {
-        u32 idx = ring->mFront + i;
-        u32 slot = idx % ring->mCapacity;
-        if (ring->mArrayPtr[slot].command == cmd)
+static inline u32 gxCacheFindCmd(CStateCacheMsg* ring, u32 cmd) {
+    for (u32 i = 0; i < ring->mMsg.mRing.mSize; i++) {
+        u32 idx = ring->mMsg.mRing.mFront + i;
+        u32 slot = idx % ring->mMsg.mRing.mCapacity;
+        if (ring->mMsg.mRing.mArrayPtr[slot].command == cmd)
             return i;
     }
     return 0xFFFFFFFF;
 }
 
 extern "C" void dispatchCmdGX__8CGXCacheFv(void* self, u32 cmd) {
-    CMsgParam_32* ring = static_cast<CMsgParam_32*>(self);
+    CStateCacheMsg* ring = static_cast<CStateCacheMsg*>(self);
     u32 i = gxCacheFindCmd(ring, cmd);
     // Statement order reproduces retail's schedule; the virtual-call syntax
     // pins the target object to r3 and pushes the ring copy into r9.
-    u32 idx = ring->mFront + i;
-    void* obj = ring->field7;
-    u32 slot2 = idx % ring->mCapacity;
-    CMsgParamEntry* entry = &ring->mArrayPtr[slot2];
-    static_cast<CGxMessageTarget*>(obj)->dispatch(cmd, &entry->wid);
+    u32 idx = ring->mMsg.mRing.mFront + i;
+    IStateCache* owner = ring->mOwner;
+    u32 slot2 = idx % ring->mMsg.mRing.mCapacity;
+    CMsgParamEntry* entry = &ring->mMsg.mRing.mArrayPtr[slot2];
+    owner->execGXCmd(cmd, &entry->wid);
 }
 
 extern "C" void* getCmdPayload__8CGXCacheFv(void* self, u32 cmd) {
-    CMsgParam_32* ring = static_cast<CMsgParam_32*>(self);
+    CStateCacheMsg* ring = static_cast<CStateCacheMsg*>(self);
     u32 i = msgRingFind(ring, cmd);
-    u32 idx = ring->mFront + i;
-    u32 slot = idx % ring->mCapacity;
-    return &ring->mArrayPtr[slot].wid;
+    u32 idx = ring->mMsg.mRing.mFront + i;
+    u32 slot = idx % ring->mMsg.mRing.mCapacity;
+    return &ring->mMsg.mRing.mArrayPtr[slot].wid;
 }
 // Find the ring entry whose command == id and return a pointer to its payload
 // word (wid). If not found, the slot is computed with i = -1 (wraps to the
 // last ring slot), mirroring retail's fallthrough li r8, -1.
-extern "C" u32* findRingEntry__8CGXCacheFv(CMsgParam_32* ring, u32 id) {
+extern "C" u32* findRingEntry__8CGXCacheFv(CStateCacheMsg* ring, u32 id) {
     u32 i = msgRingFind(ring, id);
-    u32 idx = ring->mFront + i;
-    u32 slot = idx % ring->mCapacity;
-    return &ring->mArrayPtr[slot].wid;
+    u32 idx = ring->mMsg.mRing.mFront + i;
+    u32 slot = idx % ring->mMsg.mRing.mCapacity;
+    return &ring->mMsg.mRing.mArrayPtr[slot].wid;
 }
-
-// --- hard-symbol stubs (scaffold_hard_symbols) ---
-// CMsgParam<32> ring. Layout mirrors the shared CMsgParam.hpp (vtable at 0x0,
-// entries at 0x4, ring state at 0x484+ for N=32). Only storeMsg1W is
-// instantiated here; the sibling members stay declared-but-undefined.
-template <int N> class CMsgParam {
-public:
-    void* vtbl;                  //0x0 (vtable pointer)
-    CMsgParamEntry mEntries[N];  //0x4
-    CMsgParamEntry* mArrayPtr;   //0x4 + N*0x24
-    u32 mFront;                  //0x8 + N*0x24
-    u32 mSize;                   //0xC + N*0x24
-    u32 mCapacity;               //0x10 + N*0x24
-    u32 field6;                  //0x14 + N*0x24 (last found index)
-    u32 field7;                  //0x18 + N*0x24
-
-    u32 size() const { return mSize; }
-
-    void storeMsg2W(unsigned long, u32*);
-    void storeMsg4B(unsigned long, u8*);
-    void storeMsg4WB(unsigned long, u32*);
-    void storeMsg4W9(unsigned long, u32*);
-    void storeMsg1W(unsigned long, u32*);
-};
-// (mapped to __ct__80449548 above)
-// (mapped to __ct__80449548 above)
-// (mapped to __ct__80449548 above)
-// (mapped to __ct__80449548 above)
 
 // Ring search helper for CMsgParam<N> (inlined at every call site by
 // -inline auto). The inlined `return i` / `return 0xFFFFFFFF` reproduce
@@ -1719,10 +1562,10 @@ static u32 cmsgFindIndex(CMsgParam<N>* self, u32 msg) {
     // Loop bound kept inline so MWCC hoists it into a short-lived temp
     // register (retail holds the count in r0 for mtctr+cmplwi).
     for (u32 i = 0; i < self->size(); i++) {
-        u32 idx = self->mFront + i;
-        u32 slot = idx % self->mCapacity;
+        u32 idx = self->mRing.mFront + i;
+        u32 slot = idx % self->mRing.mCapacity;
         // Compare order matches retail's reversed cmplw r4(msg), r0(command).
-        if (msg == self->mArrayPtr[slot].command) return i;
+        if (msg == self->mRing.mArrayPtr[slot].command) return i;
     }
     return 0xFFFFFFFF;
 }
@@ -1738,16 +1581,16 @@ static u32 cmsgFindIndex(CMsgParam<N>* self, u32 msg) {
 template <> void CMsgParam<32>::storeMsg1W(unsigned long msg, u32* widSrc) {
     u32 i = cmsgFindIndex<32>(this, msg);
     if ((s32)i < 0) goto append;
-    field6 = i;
+    mRing.field6 = i;
     goto stamp;
 append:
     {
         // Retail reloads mFront/mSize/mCapacity/mArrayPtr here instead of
         // reusing the search-loop registers, in exactly that order.
-        u32 front = this->mFront;
-        u32 curSize = this->mSize;
-        int index = (int)(front + curSize) % (int)this->mCapacity;
-        CMsgParamEntry* arr = this->mArrayPtr;
+        u32 front = mRing.mFront;
+        u32 curSize = mRing.mSize;
+        int index = (int)(front + curSize) % (int)mRing.mCapacity;
+        CMsgParamEntry* arr = mRing.mArrayPtr;
         volatile CMsgParamEntry entry;
         u32 wid = entry.wid;
         u32 value8 = entry.unk8;
@@ -1770,16 +1613,16 @@ append:
         e->unk20 = value20;
         e->unk22 = value22;
         e->unk23 = 0;
-        mSize++;
-        field6 = mSize - 1;
+        mRing.mSize++;
+        mRing.field6 = mRing.mSize - 1;
     }
 stamp:
     {
         // Each store recomputes the slot from freshly reloaded members.
-        u32 slot = (mFront + field6) % mCapacity;
-        mArrayPtr[slot].unk23 = 3;
-        u32 slot2 = (mFront + field6) % mCapacity;
-        mArrayPtr[slot2].wid = *widSrc;    }
+        u32 slot = (mRing.mFront + mRing.field6) % mRing.mCapacity;
+        mRing.mArrayPtr[slot].unk23 = 3;
+        u32 slot2 = (mRing.mFront + mRing.field6) % mRing.mCapacity;
+        mRing.mArrayPtr[slot2].wid = *widSrc;    }
 }
 
 // Ring command-0xD cache update carrying an 8-byte payload (two words from
@@ -1792,20 +1635,20 @@ stamp:
 template <> void CMsgParam<32>::storeMsg2W(unsigned long msg, u32* payload) {
     u32 i = cmsgFindIndex<32>(this, msg);
     if ((s32)i < 0) goto append;
-    field6 = i;
+    mRing.field6 = i;
     goto stamp;
 append:
     {
         // Retail member-reload order: size, capacity, front (matches its
         // register coloring r6/r7/r8); quotient signed; array pointer
         // reloaded before the division.
-        u32 curSize = this->mSize;
-        u32 cap = this->mCapacity;
-        u32 front = this->mFront;
+        u32 curSize = mRing.mSize;
+        u32 cap = mRing.mCapacity;
+        u32 front = mRing.mFront;
         s32 sum = (s32)(front + curSize);
         // Pinned here: retail issues the array-pointer reload between the
         // index sum and the signed division.
-        CMsgParamEntry* arr = this->mArrayPtr;
+        CMsgParamEntry* arr = mRing.mArrayPtr;
         s32 q = sum / (s32)cap;
         volatile CMsgParamEntry entry;
         u32 wid = entry.wid;
@@ -1829,8 +1672,8 @@ append:
         e->unk20 = value20;
         e->unk22 = value22;
         e->unk23 = 0;
-        mSize++;
-        field6 = mSize - 1;
+        mRing.mSize++;
+        mRing.field6 = mRing.mSize - 1;
     }
 stamp:
     {
@@ -1838,14 +1681,14 @@ stamp:
         // around the division (p0 before, p1 after). The second pass
         // recomputes the slot from freshly reloaded members.
         u32 p0 = payload[0];
-        u32 idx = mFront + field6;
-        u32 q1 = idx / mCapacity;
+        u32 idx = mRing.mFront + mRing.field6;
+        u32 q1 = idx / mRing.mCapacity;
         u32 p1 = payload[1];
-        mArrayPtr[idx - q1 * mCapacity].unk23 = 0xd;
+        mRing.mArrayPtr[idx - q1 * mRing.mCapacity].unk23 = 0xd;
 
-        u32 idx2 = mFront + field6;
-        u32 q2 = idx2 / mCapacity;
-        CMsgParamEntry* t = &mArrayPtr[idx2 - q2 * mCapacity];
+        u32 idx2 = mRing.mFront + mRing.field6;
+        u32 q2 = idx2 / mRing.mCapacity;
+        CMsgParamEntry* t = &mRing.mArrayPtr[idx2 - q2 * mRing.mCapacity];
         t->wid = p0;
         t->unk8 = p1;
     }
@@ -1856,17 +1699,17 @@ stamp:
 template <> void CMsgParam<32>::storeMsg4B(unsigned long msg, u8* payload) {
     u32 i = cmsgFindIndex<32>(this, msg);
     if ((s32)i < 0) goto append;
-    field6 = i;
+    mRing.field6 = i;
     goto stamp;
 append:
     {
         // Retail reload order: front, size, capacity, sum, array ptr, signed
         // division.
-        u32 front = this->mFront;
-        u32 curSize = this->mSize;
-        s32 cap = this->mCapacity;
+        u32 front = mRing.mFront;
+        u32 curSize = mRing.mSize;
+        s32 cap = mRing.mCapacity;
         s32 sum = (s32)(front + curSize);
-        CMsgParamEntry* arr = this->mArrayPtr;
+        CMsgParamEntry* arr = mRing.mArrayPtr;
         volatile CMsgParamEntry entry;
         CMsgParamEntry* e = &arr[sum % cap];
         e->command = (u32)msg;
@@ -1880,24 +1723,24 @@ append:
         e->unk20 = entry.unk20;
         e->unk22 = entry.unk22;
         e->unk23 = 0;
-        mSize++;
-        field6 = mSize - 1;
+        mRing.mSize++;
+        mRing.field6 = mRing.mSize - 1;
     }
 stamp:
     {
         // Payload bytes are read around the first division; the second pass
         // recomputes the slot from freshly reloaded members.
-        u32 idx = mFront + field6;
-        u32 q = idx / mCapacity;
+        u32 idx = mRing.mFront + mRing.field6;
+        u32 q = idx / mRing.mCapacity;
         u8 b0 = payload[0];
         u8 b1 = payload[1];
         u8 b2 = payload[2];
         u8 b3 = payload[3];
-        mArrayPtr[idx - q * mCapacity].unk23 = 0x5;
+        mRing.mArrayPtr[idx - q * mRing.mCapacity].unk23 = 0x5;
 
-        u32 idx2 = mFront + field6;
-        u32 q2 = idx2 / mCapacity;
-        u8* dst = (u8*)&mArrayPtr[idx2 - q2 * mCapacity].wid;
+        u32 idx2 = mRing.mFront + mRing.field6;
+        u32 q2 = idx2 / mRing.mCapacity;
+        u8* dst = (u8*)&mRing.mArrayPtr[idx2 - q2 * mRing.mCapacity].wid;
         dst[0] = b0;
         dst[1] = b1;
         dst[2] = b2;
@@ -1910,16 +1753,16 @@ stamp:
 template <> void CMsgParam<32>::storeMsg4WB(unsigned long msg, u32* payload) {
     u32 i = cmsgFindIndex<32>(this, msg);
     if ((s32)i < 0) goto append;
-    field6 = i;
+    mRing.field6 = i;
     goto stamp;
 append:
     {
         // Retail reloads mFront/mSize/mCapacity/mArrayPtr here (in that
         // order); append slot uses signed divw.
-        u32 front = this->mFront;
-        u32 curSize = this->mSize;
-        u32 cap = this->mCapacity;
-        CMsgParamEntry* e = &this->mArrayPtr[(int)(front + curSize) % (int)cap];
+        u32 front = mRing.mFront;
+        u32 curSize = mRing.mSize;
+        u32 cap = mRing.mCapacity;
+        CMsgParamEntry* e = &mRing.mArrayPtr[(int)(front + curSize) % (int)cap];
         volatile CMsgParamEntry entry;
         u32 wid = entry.wid;
         u32 value8 = entry.unk8;
@@ -1941,29 +1784,29 @@ append:
         e->unk20 = value20;
         e->unk22 = value22;
         e->unk23 = 0;
-        mSize++;
-        field6 = mSize - 1;
+        mRing.mSize++;
+        mRing.field6 = mRing.mSize - 1;
     }
 stamp:
     {
         // Retail stamps unk23 on the ring slot, then recomputes the same slot
         // with fully reloaded members to write the four payload words.
-        u32 f = this->mFront;
-        u32 last = this->field6;
-        u32 cap = this->mCapacity;
+        u32 f = mRing.mFront;
+        u32 last = mRing.field6;
+        u32 cap = mRing.mCapacity;
         u32 p0 = payload[0];
         u32 idx = f + last;
         u32 q = idx / cap;
         u32 p1 = payload[1];
         u32 p2 = payload[2];
         u32 p3 = payload[3];
-        this->mArrayPtr[idx - q * cap].unk23 = 0xb;
+        mRing.mArrayPtr[idx - q * cap].unk23 = 0xb;
 
-        u32 f2 = this->mFront;
-        u32 last2 = this->field6;
-        u32 cap2 = this->mCapacity;
+        u32 f2 = mRing.mFront;
+        u32 last2 = mRing.field6;
+        u32 cap2 = mRing.mCapacity;
         u32 idx2 = f2 + last2;
-        CMsgParamEntry* e = &this->mArrayPtr[idx2 - (idx2 / cap2) * cap2];
+        CMsgParamEntry* e = &mRing.mArrayPtr[idx2 - (idx2 / cap2) * cap2];
         e->wid = p0;
         e->unk8 = p1;
         e->unkC = p2;
@@ -1976,14 +1819,14 @@ stamp:
 template <> void CMsgParam<32>::storeMsg4W9(unsigned long msg, u32* payload) {
     u32 i = cmsgFindIndex<32>(this, msg);
     if ((s32)i < 0) goto append;
-    field6 = i;
+    mRing.field6 = i;
     goto stamp;
 append:
     {
-        u32 front = this->mFront;
-        u32 curSize = this->mSize;
-        u32 cap = this->mCapacity;
-        CMsgParamEntry* e = &this->mArrayPtr[(int)(front + curSize) % (int)cap];
+        u32 front = mRing.mFront;
+        u32 curSize = mRing.mSize;
+        u32 cap = mRing.mCapacity;
+        CMsgParamEntry* e = &mRing.mArrayPtr[(int)(front + curSize) % (int)cap];
         volatile CMsgParamEntry entry;
         u32 wid = entry.wid;
         u32 value8 = entry.unk8;
@@ -2005,27 +1848,27 @@ append:
         e->unk20 = value20;
         e->unk22 = value22;
         e->unk23 = 0;
-        mSize++;
-        field6 = mSize - 1;
+        mRing.mSize++;
+        mRing.field6 = mRing.mSize - 1;
     }
 stamp:
     {
-        u32 f = this->mFront;
-        u32 last = this->field6;
-        u32 cap = this->mCapacity;
+        u32 f = mRing.mFront;
+        u32 last = mRing.field6;
+        u32 cap = mRing.mCapacity;
         u32 p0 = payload[0];
         u32 idx = f + last;
         u32 q = idx / cap;
         u32 p1 = payload[1];
         u32 p2 = payload[2];
         u32 p3 = payload[3];
-        this->mArrayPtr[idx - q * cap].unk23 = 0x9;
+        mRing.mArrayPtr[idx - q * cap].unk23 = 0x9;
 
-        u32 f2 = this->mFront;
-        u32 last2 = this->field6;
-        u32 cap2 = this->mCapacity;
+        u32 f2 = mRing.mFront;
+        u32 last2 = mRing.field6;
+        u32 cap2 = mRing.mCapacity;
         u32 idx2 = f2 + last2;
-        CMsgParamEntry* e = &this->mArrayPtr[idx2 - (idx2 / cap2) * cap2];
+        CMsgParamEntry* e = &mRing.mArrayPtr[idx2 - (idx2 / cap2) * cap2];
         e->wid = p0;
         e->unk8 = p1;
         e->unkC = p2;
@@ -2050,21 +1893,6 @@ u32 packColorU32(ml::CCol4& c) {
     return *(u32*)&out[0];
 }
 
-// CGXCache vtable (retail .data label, overwrites the IStateCache vtable).
-// lbl_eu_8056BFC8 declared below as dissolved .data array; forward decl as u32[] for vtable store
- extern "C" u32 lbl_eu_8056BFC8[];
-
-// Retail .sdata wid sources for the initial ring command cache (imports).
-extern u32 sGxCmd0Wid;
-extern u32 sGxCmd3Wid;
-extern u32 sGxCmd4Wid;
-extern u32 sGxCmd5Wid;
-extern u32 sGxCmd6Wid;
-extern u32 sGxCmd7Wid;
-extern u32 sGxCmd8Wid;
-extern u32 sGxCmd9Wid;
-extern u32 sGxCmdDWid;
-
 // Full-screen rect helper: reads the render mode again for fbWidth (retail
 // loads it straight into the arg register) and stores the 4 s16s at dst.
 // Height is a parameter so the caller controls which callee-saved register
@@ -2080,19 +1908,12 @@ static inline void* initFullRect(void* dst, s16 h) {
 // Retail __ct__8CGXCacheFv: base ctor (vtable rebind), CMsgParam<32> ring +
 // five full-screen rects, identity projection, then the initial ring command
 // cache entries (cmds 0..0xd).
-CGXCache::CGXCache() {
+CGXCache::CGXCache() : unk4(this) {
     u32 payload[4];
     u32 col;
     s16 rect[4];
     s32 subH;    // heights for the sub-rect + stack rect temps (retail r31)
     s32 fullH;   // heights for the four full-screen rects (retail r30)
-
-    // Base ctor stores the IStateCache vtable; rebind to the CGXCache vtable.
-    __ct__IStateCache(this);
-    vtbl = (void*)lbl_eu_8056BFC8;
-
-    // Ring member: entries inline, owner back-pointer in field7.
-    __ct__CMsgParam_32(&unk4, (u32)this);
 
     // Five full-screen rects (0x4A0, 0x4A8, 0x4B0, 0x4B8) + identity mtx.
     fullH = getEFBHeight();
@@ -2118,53 +1939,44 @@ CGXCache::CGXCache() {
     // Ring command cache entries: cmds 0, 3..9, 0xd carry a wid pointer; 1
     // carries a 16-byte payload; 2 a CCol4; 0xa a packed color; 0xb/0xc the
     // full-screen rect words.
-    ((CMsgParam<32>*)&unk4)->storeMsg1W(0, &sGxCmd0Wid);
+    unk4.mMsg.storeMsg1W(0, &sGxCmd0Wid);
 
     ((void (*)(void*))clearStackTmp)(payload);
     payload[0] = 1;
     payload[1] = 4;
     payload[2] = 5;
     payload[3] = 0;
-    ((CMsgParam<32>*)&unk4)->storeMsg4W9(1, payload);
+    unk4.mMsg.storeMsg4W9(1, payload);
 
     ml::CCol4 v4(0.0f, 0.0f, 0.0f, 0.0f);
-    ((CMsgParam<32>*)&unk4)->storeMsg4WB(2, reinterpret_cast<u32*>(&v4));
+    unk4.mMsg.storeMsg4WB(2, reinterpret_cast<u32*>(&v4));
 
-    ((CMsgParam<32>*)&unk4)->storeMsg1W(3, &sGxCmd3Wid);
-    ((CMsgParam<32>*)&unk4)->storeMsg1W(4, &sGxCmd4Wid);
-    ((CMsgParam<32>*)&unk4)->storeMsg1W(5, &sGxCmd5Wid);
-    ((CMsgParam<32>*)&unk4)->storeMsg1W(6, &sGxCmd6Wid);
-    ((CMsgParam<32>*)&unk4)->storeMsg1W(7, &sGxCmd7Wid);
-    ((CMsgParam<32>*)&unk4)->storeMsg1W(8, &sGxCmd8Wid);
-    ((CMsgParam<32>*)&unk4)->storeMsg1W(9, &sGxCmd9Wid);
+    unk4.mMsg.storeMsg1W(3, &sGxCmd3Wid);
+    unk4.mMsg.storeMsg1W(4, &sGxCmd4Wid);
+    unk4.mMsg.storeMsg1W(5, &sGxCmd5Wid);
+    unk4.mMsg.storeMsg1W(6, &sGxCmd6Wid);
+    unk4.mMsg.storeMsg1W(7, &sGxCmd7Wid);
+    unk4.mMsg.storeMsg1W(8, &sGxCmd8Wid);
+    unk4.mMsg.storeMsg1W(9, &sGxCmd9Wid);
 
     col = packColorU32(ml::CCol4::white);
-    ((CMsgParam<32>*)&unk4)->storeMsg4B(0xa, (u8*)&col);
+    unk4.mMsg.storeMsg4B(0xa, (u8*)&col);
 
     // Retail nests the rect filler: bl __ct__80449534 then mr r5,r3 into the
     // ring call (no fresh stack-temp address).
     subH = getEFBHeight();
-    ((CMsgParam<32>*)&unk4)->storeMsg2W(0xb, (u32*)initFullRect(rect, subH));
+    unk4.mMsg.storeMsg2W(0xb, (u32*)initFullRect(rect, subH));
 
     subH = getEFBHeight();
-    ((CMsgParam<32>*)&unk4)->storeMsg2W(0xc, (u32*)initFullRect(rect, subH));
+    unk4.mMsg.storeMsg2W(0xc, (u32*)initFullRect(rect, subH));
 
-    ((CMsgParam<32>*)&unk4)->storeMsg1W(0xd, &sGxCmdDWid);
+    unk4.mMsg.storeMsg1W(0xd, &sGxCmdDWid);
 }
 
-// ---- tiny ctor helpers (defined after __ct__8CGXCacheFv so they are not
-// inlined; retail emits a bl to each) ----
+// ---- out-of-line ctors (defined after CGXCache::CGXCache, so retail calls
+// each one instead of inlining it) ----
 
-extern "C" void __ct__CMsgParam_32(void* self, u32 param) {
-    u8* s = (u8*)self;
-    *(void**)s = lbl_eu_8056BFE4;
-    *(u32*)(s + 0x490) = 32;
-    *(u32*)(s + 0x484) = (u32)(s + 4);
-    *(u32*)(s + 0x48C) = 0;
-    *(u32*)(s + 0x488) = 0;
-    *(u32*)(s + 0x494) = 0;
-    *(u32*)(s + 0x498) = param;
-}
+inline CStateCacheMsg::CStateCacheMsg(IStateCache* owner) : mOwner(owner) {}
 
 extern "C" void* __ct__80449534(void* self, s16 a, s16 b, s16 c, s16 d) {
     u8* s = (u8*)self;
@@ -2179,31 +1991,4 @@ extern "C" void* __ct__80449534(void* self, s16 a, s16 b, s16 c, s16 d) {
 void clearStackTmp(void* self) { (void)self; }
 void __ct__80449548(void* self) { (void)self; }
 
-// IStateCache ctor: vtable store (retail data label). char[] avoids SDA21.
-extern "C" void __ct__IStateCache(void* self) {
-    *(void**)self = lbl_eu_8056BFF0;
-}
-
-// ==== .data dissolved (retail bytes/relocs from build/us/asm/monolib/src/device/CGXCache.s) ====
-// .data 0x8056BF90 0x38 jumptable + 0x8056BFC8 0x10 CGXCache vtable + 0x8056BFD8 0xC + 0x8056BFE4 0xC + 0x8056BFF0 0x10
-// Emitted as extern "C" u32 arrays with (u32)&extern, rodata align, novtable.
-// Jumptable addends dumped from data diff retail: 76,100,124,264,404,448,500,552,564,576,1348,1372,1592,420
-// (verified against CGXCache.s .rel lines). Uses (u32)((char*)&extern+offset) for correct R_PPC_ADDR32 addends.
-// execGXCmd__8CGXCacheFv already declared at top with (CGXCache*,u32,void*) signature; reuse it for jumptable addends.
-// (MWCC now emits the execGXCmd jumptable itself.)
-extern "C" u32 lbl_eu_8056BFC8[4] = {
-    (u32)&lbl_eu_80663658, 0x00000000,
-    (u32)&__dt__8CGXCacheFv, (u32)&execGXCmd__8CGXCacheFv,
-};
-extern "C" __attribute__((aligned(4))) u32 lbl_eu_8056BFD8[3] = {
-    (u32)&lbl_eu_80663668, 0x00000000, 0x00000000,
-};
-extern "C" __attribute__((aligned(4))) u32 lbl_eu_8056BFE4[3] = {
-    (u32)&lbl_eu_80663660, 0x00000000,
-    (u32)&__dt__CMsgParam_32,
-};
-extern "C" u32 lbl_eu_8056BFF0[4] = {
-    (u32)&lbl_eu_80663668, 0x00000000,
-    (u32)&__dt__11IStateCacheFv, 0x00000000
-};
-
+inline IStateCache::IStateCache() {}

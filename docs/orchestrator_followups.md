@@ -2025,3 +2025,55 @@ the collision region (`mField63C/640/644`), and `CamEvtCalcAimPoint` takes `cf::
 - Text-order drift not seen by the gate (units incomplete): CfCam small `cfCam_*` helpers (setClear1D4/getSubPosWord/loadUnkC4, getBit19_0C/getE24Bit6/getCurrentTarget, getPosSample/extractTrans/findNodeMatrix) — retail order = first-use order, so these were likely inline functions emitted out of line; plain `inline` gets them inlined, so the declaration shape is still open. CfObjectColl weak block lands after isCollEnabled/CollObjHasFlag64Bit5, and the armAnimSlot0/1 groups come out reversed (probably overload sets; real signatures unknown).
 - CfObjectPoint's local stand-in CfObject still types mSubObj38 as CfObjectPoint*; the slot-0xA4 call uses reinterpret_cast<CfObjectImpl*> until that stand-in is replaced by the real header.
 - CtrlNpc extab 96.12 → 94.49 (nine base-inline weak copies; link unaffected).
+
+## Fake-vtable census after cp122 (2026-12-12) — remaining items are structural
+
+- **CfRes family (CfResObjImpl/Tbox/Pc/Reload):** CfResObjImpl's hand vtable at 0x80530F44 points 13 slots at
+  `CfResObj_*` stubs (noop10, false38, unk3C/48/4C, noop40, relaySubB0Slot14, ...). Those stubs sit in the middle of
+  CfObjectMove's retail .text, between CfObjectMove functions (e.g. refreshSubB0 → noop10, false38 →
+  releaseSlotById). CfResTboxImpl's vtable also references them. They are not CfResObjImpl's own
+  in-TU code. So the real shape depends on which class owns them and where retail defined them
+  (inline virtuals emitted out of line after a first use? members defined in CfObjectMove.cpp?).
+  This is the same open question as the CfCam helper-order item. Do not convert until that is settled.
+  CfResImpl is a non-polymorphic data base (no base vptr store in the ctor); the retail base list is 0x10
+  (0xC + end-of-section pad).
+- **CLight / reslist<IScnEnvCtl*> (code_804BC9EC .data 0x8056F950..0x8056F988):** these are the CLight vtable (pure slot 3)
+  and the reslist/_reslist_base<IScnEnvCtl*> vtables and base list. CLight's RTTI is defined in code_804BD8E8, its
+  ctor in CLight.cpp, its weak dtor in CScnVirtualLight, and the reslist dtors in CScnEnvLgtCtrl. monolibdata2
+  is one blob with no per-unit .data splits, so ownership is by source definition. Converting needs the
+  split question answered first: which retail TU emits these. CLight's `mFlags@0` is really the vptr.
+- **ICamControl Remote/Gc/Classic + code_8027513C:** the three vtables (Classic, Gc, Remote in reverse
+  order) and camControlTable share one .data run, and initCamControlInstances' guard+cell pairs are function-local
+  `static ICamControlX s;` objects (ctor inlined to a vptr store). That makes these four units most likely a single
+  retail TU. Converting means merging them (split change); not done.
+- Legit `novtable` (retail has no vtable): CTagProcessor ITagCode, IActParamEvent, CPcEffectBank/IPcEffect,
+  IObjectInfo, IScheduleContainer.
+
+### MWCC weak-inline placement rule (verified 2026-12-12, Wii/1.1 -O4,p -ipa file -inline auto)
+
+An in-class (inline) **virtual** function referenced by a call in a TU that does *not* emit the
+class's vtable is emitted as a weak copy **right after the first function that calls it**. This holds
+for a virtual call through a pointer (`res->noop10()` → `bctrl`), for a direct call on a member
+object (`m.noopA()`) and for a qualified call (`r->R::noop()`). None of these are inlined. A call on
+a known global object (`gR.noopC()`) is inlined. Inline virtuals reachable only through a vtable
+emitted in the TU go to the TU tail, in reverse declaration order. Scratch tests:
+scratchpad/inl/t1-t3.cpp.
+
+Consequence: retail "first-use order" stubs (the CfRes `CfResObj_*` slots inside CfObjectMove, the CfCam
+`cfCam_*` helpers, CfObjectColl's weak block) are inline virtuals of the callee's class, reached by
+virtual calls. They are not hand-placed free functions.
+
+## FVT-GXCACHE (cp123)
+
+- CGXCache, IStateCache (pure `execGXCmd(u32, void*)`) and CMsgParam<32> are real classes. CStateCacheMsg
+  `{CMsgParam<32> mMsg; IStateCache* mOwner;}` is an inferred name for the +4 member. MWCC now emits the vtables,
+  RTTI and base list. `#pragma explicit_zero_data` wraps three retail zero words that stay in .sdata (allowed ban:pragma +2).
+- US split fix: DeviceSystem1/2 strings and the .sdata name/handle tail move to CDevice (JP already had this).
+  EU splits were not touched.
+- Still extern "C": `__ct__80449534` (rect), `__ct__80449548` (Mtx44) and `clearStackTmp`. The real
+  ml::CRect16/CMat44 ctors inline, so retail must have had out-of-line definitions (check the
+  inline-virtual/first-use rule and `noauto`).
+- **Gate cache gap:** cp122's CfObject.hpp change renumbered IResInfo's `@N` labels and broke its .data
+  dead-strip (-1288), but `land check` used a cached data measurement and passed. It surfaced only when the
+  splits.txt change invalidated every data cache. Fixed here by renaming @17389..@17415 to the next +10
+  numbers. The data cache key should include headers (or the .o hash).

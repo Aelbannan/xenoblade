@@ -74,17 +74,19 @@ CDevice* CDevice::spInstance;
 extern "C" CDeviceException* lbl_eu_80665654 = nullptr;
 CDeviceClock* CDeviceClock::spInstance;
 
-// The region-name pointers are owned by another TU; keep them imported.
-extern "C" const char* lbl_eu_80663670;  // CDevice::devSys1String
-extern "C" const char* lbl_eu_80663674;
+// Names of the two device heap regions (MEM1 / MEM2). The strings are
+// explicit arrays (retail keeps them out of the string pool, 8-aligned at the
+// head of .rodata); the name pointers and the region handles open .sdata.
+const char sDeviceSystem1Str[] = "DeviceSystem1";
+const char sDeviceSystem2Str[] = "DeviceSystem2";
+const char* sDeviceRegion1Name = sDeviceSystem1Str;
+const char* sDeviceRegion2Name = sDeviceSystem2Str;
+//Handles for the DeviceSystem1/DeviceSystem2 regions, which live in MEM1/MEM2 respectively.
+mtl::ALLOC_HANDLE sDeviceRegion1Handle = mtl::INVALID_HANDLE;
+mtl::ALLOC_HANDLE sDeviceRegion2Handle = mtl::INVALID_HANDLE;
 
 FixStr<64> spNotRunningDeviceName;
 FixStr<64> spColdStartNotRunningDeviceName;
-//Handles for the DeviceSystem1/DeviceSystem2 regions, which live in MEM1/MEM2 respectively.
-// The retail slots at 0x80663678/0x8066367C precede this TU's .sdata slice;
-// createRegions() assigns them through the imported names.
-extern "C" mtl::ALLOC_HANDLE lbl_eu_80663678;  // CDevice::sDeviceRegion1Handle
-extern "C" mtl::ALLOC_HANDLE lbl_eu_8066367C;  // CDevice::sDeviceRegion2Handle
 
 CDevice::~CDevice(){
     spInstance = nullptr;
@@ -95,11 +97,11 @@ CDevice* CDevice::getInstance(){
 }
 
 int CDevice::getDevSys1Handle(){
-    return lbl_eu_80663678;   // sDeviceRegion1Handle
+    return sDeviceRegion1Handle;
 }
 
 int CDevice::getDevSys2Handle(){
-    return lbl_eu_8066367C;   // sDeviceRegion2Handle
+    return sDeviceRegion2Handle;
 }
 
 bool CDevice::isAllReady(){
@@ -220,13 +222,13 @@ void CDevice::createRegions(){
         deviceRegion2Size = 0x110000;
     }
     int mem1 = mtl::MemManager::getHandleMEM1();
-    lbl_eu_80663678 = mtl::MemManager::create(mem1, deviceRegion1Size, lbl_eu_80663670);
-    lbl_eu_8066367C = mtl::MemManager::create(mtl::MemManager::getHandleMEM2(), deviceRegion2Size, lbl_eu_80663674);
+    sDeviceRegion1Handle = mtl::MemManager::create(mem1, deviceRegion1Size, sDeviceRegion1Name);
+    sDeviceRegion2Handle = mtl::MemManager::create(mtl::MemManager::getHandleMEM2(), deviceRegion2Size, sDeviceRegion2Name);
 }
 
 void CDevice::deleteRegions(){
-    mtl::MemManager::erase(lbl_eu_80663678);
-    mtl::MemManager::erase(lbl_eu_8066367C);
-    lbl_eu_80663678 = mtl::INVALID_HANDLE;
-    lbl_eu_8066367C = mtl::INVALID_HANDLE;
+    mtl::MemManager::erase(sDeviceRegion1Handle);
+    mtl::MemManager::erase(sDeviceRegion2Handle);
+    sDeviceRegion1Handle = mtl::INVALID_HANDLE;
+    sDeviceRegion2Handle = mtl::INVALID_HANDLE;
 }

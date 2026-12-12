@@ -6254,17 +6254,17 @@ monolib/src/core/CFontLayer.cpp:
 	.text	start:0x8044BA4C end:0x8044BBD4
 monolib/src/device/CGXCache.cpp:
 	.data	start:0x8056BF90 end:0x8056C000
-	.rodata	start:0x80522A60 end:0x80522AA8
-	.sdata	start:0x80663620 end:0x80663680
+	.rodata	start:0x80522A60 end:0x80522A88
+	.sdata	start:0x80663620 end:0x80663670
 	.text	start:0x8044BBD4 end:0x8044FA60
 	.sdata2     start:0x8066a378 end:0x8066a3a8
 monolib/src/device/CDevice.cpp:
 	.bss	start:0x806574F8 end:0x80657580
 	.ctors	start:0x804FA134 end:0x804FA138
 	.data	start:0x8056C000 end:0x8056C170
-	.rodata	start:0x80522AA8 end:0x80522B48
+	.rodata	start:0x80522A88 end:0x80522B48
 	.sbss	start:0x80665650 end:0x80665658
-	.sdata	start:0x80663680 end:0x80663690
+	.sdata	start:0x80663670 end:0x80663690
 	.text	start:0x8044FA60 end:0x804505B0
 	.sdata2     start:0x8066a3a8 end:0x8066a3b0
 monolib/src/device/CDeviceClock.cpp:

@@ -1781,3 +1781,21 @@ the collision region (`mField63C/640/644`), and `CamEvtCalcAimPoint` takes `cf::
   hand vtables depend on it. **CDeviceFileDvd** `CDeviceFileJobVtbl`: blocked on three different CFileHandle definitions
   (TU-local in CDeviceFileDvd.cpp and CDeviceFile.cpp vs incomplete `CFileHandle.hpp`, 52 includers) — unify CFileHandle first.
   Not attempted: CGXCache, CETrail, CScnFilterMan (hand RTTI/vtables; expect the same ordering losses).
+- 2026-12-12 FVT-CHAINOBJ landed: fake `cf::CChainBattleObj` (≈370 virtual pads) and CChainSub4/Sub8/VoiceSub/GaugeAction/
+  CChainGaugeSub removed; chain code uses `cf::CfObjectActor` through its real bases (13 renames). Gain: CChainActorPc::update ✓.
+  Inline bodies needing the full CfObjectActor moved to `CChainActorInline.hpp` (a global include from chain headers broke ~17
+  CBattleManager.hpp includers with 10197 conflicts). The pre-existing `u32 key`/`u32 param` → actor casts now go through one typed
+  local each (scalar_this_cast ban). `CActorParam_getArtsSet` stays a header inline: retail's linked copy sits inside CtrlPc's .text
+  (0x80098D88), i.e. an emitted weak inline; other TUs' weak copies are linked-view excluded. Remaining views:
+  CChainField3F60, CChainArtsId, CChainVoiceRes, CChainBattleObjTail, Ene-side views; raw ±0x3E9C sites in CChain/CChainCombo/
+  code_8028130C/CBattleManager.
+- 2026-12-12 CWorkControl RTTI-ordering probe: real string literals instead of the hand `lbl_eu_80522688` pool DO put the RTTI name
+  ahead of `@stringBase0` (retail order), but retail's pool also holds five orphan class-name strings (CWorkFlowTvMode,
+  ShutdownAll, WiiMenu, WiiReset, WiiPowerOff) from dead-stripped callers whose names are unattested, and the pool offset
+  shift costs setFlowSetup ✓ + extabindex. Stays parked (dead-strip policy: no unattested reconstruction).
+- 2026-12-12 FVT-CTRLPLAYER landed: fake `CtrlPlayerObj` (≈368 pad virtuals, CtrlPlayerObj.hpp deleted) plus CtrlAct/CtrlRemote
+  pad vtables (CtrlActVoiceHeightIntf, CtrlActVoiceOwnerIntf, CtrlActPlayerReal, CtrlActSrcReal, CtrlPlayerVf23C, …) → real
+  cf::CfObjectActor / CfObjectMove / CObjectState / CfObjectImpl calls. Gain: CtrlPc weak getArtsSet ✓. CtrlAct aimNearestFoe
+  (76.9→76.8%) and rotateActPose (80.8→79.9%) moved slightly (both ✗): the Move-base conversion on a cached actor pointer now
+  takes a saved GPR. Left: PlayerTable/ArtsTable fn-pointer tables, CtrlSub3ED4Remote (CfObjectImplPc 0xF0/0xF4), data views,
+  raw −0x3E9C rebases in CtrlAct updateActMain/aimNearestFoe/aimVoiceOwner.

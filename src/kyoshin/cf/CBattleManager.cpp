@@ -749,7 +749,7 @@ struct E1B5C_Workspace {
 // (via the vision enum list or the 2x8 target-slot scan + chain handoff), then
 // re-runs the 16-slot fallback building per-target event workspaces.
 extern "C" void CChain_RegisterCombo(void*, void*);
-void ChainTmr_CheckArts_D478(cf::CChainState* self, cf::CChainBattleObj* obj);
+void ChainTmr_CheckArts_D478(cf::CChainState* self, cf::CfObjectActor* obj);
 extern "C" void SysWinBuff_EmptyStubB24(void*, void*);
 extern "C" void CCharVoiceMan_HookBattleSlotVoice(void*, void*);
 void dispatchBattleMove(void*, void*, void*, void*);
@@ -2746,7 +2746,7 @@ extern "C" void initBattleActorState(void* self_, void* actor_, u32 param) {
     }
 
     CCharVoiceMan_CheckAutoTalk(actor);
-    CChain_StartArtsCombo(&((cf::CBattleManager*)mgr)->mChain, (cf::CChainBattleObj*)actor);
+    CChain_StartArtsCombo(&((cf::CBattleManager*)mgr)->mChain, (cf::CfObjectActor*)actor);
     dispatchBattleAI((void*)cf::CBattleManager::spInstance, actor, res, sub);
 
     // 24-word splash parameter table copied pairwise from .rodata.
@@ -5527,7 +5527,7 @@ scan2:
             }
             if (ok) {
                 CChain_RegisterCombo((u8*)&((cf::CBattleManager*)mgr)->mChain, actor);
-                ChainTmr_CheckArts_D478((cf::CChainState*)&((cf::CBattleManager*)mgr)->unk20C8, (cf::CChainBattleObj*)actor);
+                ChainTmr_CheckArts_D478((cf::CChainState*)&((cf::CBattleManager*)mgr)->unk20C8, (cf::CfObjectActor*)actor);
             }
             SysWinBuff_EmptyStubB24(&((cf::CBattleManager*)mgr)->mSuddenCommu.unk28, actor);
             CCharVoiceMan_HookBattleSlotVoice(actor, action);

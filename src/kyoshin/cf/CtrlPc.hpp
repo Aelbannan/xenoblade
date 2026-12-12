@@ -3,6 +3,7 @@
 #include "kyoshin/cf/CtrlPlayerObj.hpp"
 #include "kyoshin/cf/CtrlAct.hpp"
 #include "kyoshin/cf/CtrlMovePC.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "monolib/core/CPadManager.hpp"
 
 namespace cf {
@@ -46,9 +47,9 @@ public:
     bool isShortPressed(u32 mask) { return (getActivePad()->mShortPressButtonFlags & mask) != 0; }
     bool isLongHeld(u32 mask) { return (getActivePad()->mLongHoldButtonFlags & mask) != 0; }
 
-    // The player actor at +0x5C (CtrlAct::mPlayer), seen through the pad
-    // handlers' fuller view.
-    CtrlPlayerObj* player() const { return (CtrlPlayerObj*)mPlayer; }
+    // The player actor at +0x5C (CtrlAct::mPlayer): a cf::CfObjectPc, called
+    // through its cf::CfObjectActor interface.
+    CfObjectActor* player() const { return (CfObjectActor*)mPlayer; }
 
     ml::CVec3 mPos7C;          // 0x7C owner position at construction
     u32 mField88;              // 0x88

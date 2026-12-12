@@ -27,7 +27,7 @@ extern "C" void addTableValueWithClamp__Q22cf13CfGameManagerFv(int, int, int);
 // accessor (owner: code_8025FB10.cpp). Single winning decls: extern "C" s32
 // form matches CfGameManagerUnityHelpers.hpp; int(void*,u32) form matches
 // CChainTimer.hpp so both headers co-exist without rename guards.
-namespace cf { class CChainBattleObj; }
+namespace cf { class CfObjectActor; }
 extern "C" s32 getTableValueByPair__Q22cf13CfGameManagerFv(s32 firstId, s32 secondId);
 
 extern "C" int GetZealResult(int);
@@ -38,15 +38,15 @@ extern "C" u32 SysWinLog_BumpEventValue(u32 self, u32 arg);
 // record), so it keeps C linkage here like the other imports above; the
 // definition in the .cpp inherits it from this declaration.
 extern "C" int Chain_CheckChanceRoll(cf::CChainChanceS* self,
-                             cf::CChainBattleObj* objA,
-                             cf::CChainBattleObj* objB);
+                             cf::CfObjectActor* objA,
+                             cf::CfObjectActor* objB);
 void Chain_InsertOrdered(cf::CChainActorList* self, cf::CChainActor* actor);
 extern "C" u32 getAnimModelId(void* battleObj);
 
 // Tail view of the battle object (shared with CChain.cpp / CSuddenCommu):
 // an embedded sub-object with a manual vtable sits at +0x3E9C, and +0x3F60
 // holds a battle-object pointer queried by getAnimModelId. This TU now calls
-// the same slots through cf::CChainBattleObj (CChainTimer.hpp) instead.
+// the same slots through cf::CfObjectActor (CChainTimer.hpp) instead.
 class CChainBattleObjTail {
 public:
     u8 field_0[0x3E9C];  //0x0
@@ -55,9 +55,10 @@ public:
     u32 field_0x3F60;    //0x3F60
 };
 
-// (Former CChainSub4/CChainVoiceSub pad removed: slots are on the owning objects -
-// +0x30 is cf::CChainSub4::f30(), +0x4C is cf::CChainVoiceSub::v17()
-// in CChainTimer.hpp. Call sites in CChainActorList.cpp now use those.)
+// (Former CChainSub4/CChainVoiceSub pads removed: +0x30 is
+// cf::CObjectState::getStateData() on CActorState::unk4, +0x4C is
+// cf::CObjectParam::CObjectParam_getSelfObjectId() on the actor's
+// CfObjectMove base.)
 
 
 // _reslist_base<CChainActor*> base vtable (retail .data), restored into the

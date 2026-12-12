@@ -8,6 +8,7 @@
 #include "kyoshin/cf/CfRes.hpp"  // CfRes_getD80Flag (owner)
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/CtrlPlayerObj.hpp"
+#include "kyoshin/cf/object/CActorState.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/CfHikariItemManager.hpp"
 
@@ -632,11 +633,6 @@ struct CBmNode {
     u32* next;
 };
 
-struct ProbeObj {
-    u8 pad_00[4];
-    CtrlPlayerSub4* mField4;
-};
-
 // tryPickupMapItem - pick-up handling: find the map item under the player,
 // gate it on battle/story state, then either clear the record or convert it
 // to a timed respawn entry from the bdat column at +0x6a.
@@ -690,10 +686,10 @@ void CfMapItemManager::tryPickupMapItem() {
         // Probe the loader object's flag words for categories 3 then 4; both
         // must fail to abort the pick-up.
         pv = 1;
-        ProbeObj* po = (ProbeObj*)loader;
-        u32 flagv = *po->mField4->vf30();
+        cf::CActorState* po = (cf::CActorState*)loader;
+        u32 flagv = *(u32*)((cf::CObjectState*)po->unk4)->getStateData();
         if (!testActorStatus(loader, &flagv, 3)) {
-            flagv = *po->mField4->vf30();
+            flagv = *(u32*)((cf::CObjectState*)po->unk4)->getStateData();
             if (!testActorStatus(loader, &flagv, 4)) pv = 0;
         }
         if (pv != 0) pick = (CfMapItem*)1;

@@ -5,7 +5,7 @@
 #include "kyoshin/cf/chain/CChainActorEne.hpp"
 
 namespace cf {
-    class CChainBattleObj;
+    class CfObjectActor;
 
     // Fixed pool of chain participants: 3 party slots and 56 enemy slots, each
     // handed out round-robin from its own cursor.
@@ -21,6 +21,6 @@ namespace cf {
         ~UnkClass_8027AD70(){}
 
         void resetIndices();
-        CChainActor* allocActor(CChainBattleObj* obj);
+        CChainActor* allocActor(CfObjectActor* obj);
     };
 }

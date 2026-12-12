@@ -17,7 +17,7 @@ struct CErrMesOwner;
 
 // CChain_PickVoiceId is defined in this TU (C linkage inherited from the extern
 // "C" block below, so both the definition and the call reloc stay unmangled).
-// Its battle-object params use cf::CChainBattleObj (field_3F28 chain type).
+// Its battle-object params use cf::CfObjectActor (field_3F28 chain type).
 
 // Chain-voice data symbols (.sdata float / .sbss byte).
 extern float lbl_eu_80668A44;
@@ -94,7 +94,7 @@ extern "C" {
 
 
 
-    int CChain_PickVoiceId(int mode, cf::CChainBattleObj* p1, cf::CChainBattleObj* p2);
+    int CChain_PickVoiceId(int mode, cf::CfObjectActor* p1, cf::CfObjectActor* p2);
     extern "C++" void func_802B48A0(CErrMesEntry* self);
     // Same-TU voice reset helper (defined in CChain.cpp); C linkage keeps
     // the call reloc from CChain_UpdatePerFrame verbatim.
@@ -155,13 +155,13 @@ extern "C" {
     void CChain_AdvanceChainLink(cf::CChain* self);
     void CChain_TryExtend(cf::CChain* self);
     void CChain_DriveChainExtend(cf::CChain* self);
-    extern "C" cf::CChainActor* Chain_FindOrCreateActor(cf::CChainActorList* self, cf::CChainBattleObj* obj); // CChainActorList.cpp
+    extern "C" cf::CChainActor* Chain_FindOrCreateActor(cf::CChainActorList* self, cf::CfObjectActor* obj); // CChainActorList.cpp
 
 
 
 
 
-    extern "C" int  Chain_RollActivation(cf::CChainChance* self, cf::CChainBattleObj* target, cf::CChainBattleObj* source);
+    extern "C" int  Chain_RollActivation(cf::CChainChance* self, cf::CfObjectActor* target, cf::CfObjectActor* source);
 
 
     extern "C" void ChainChance_Reset(cf::CChainChance* self);

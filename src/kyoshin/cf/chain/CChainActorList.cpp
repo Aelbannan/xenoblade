@@ -24,6 +24,7 @@ namespace cf { class CfObjectActor; }
 #include "kyoshin/cf/chain/CChainCombo.hpp"
 #include "kyoshin/cf/CVision.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
+#include "kyoshin/cf/chain/CChainActorInline.hpp"
 
 // C-linkage pseudo-imports for this TU now live in the "C-linkage imports"
 // section of kyoshin/cf/chain/CChainActorList.hpp (real imports).
@@ -134,10 +135,8 @@ void Chain_ClearAll(cf::CChainActorList* self){
 void Chain_SweepDeadActors(cf::CChainActorList* self){
     _reslist_node<cf::CChainActor*>* node = self->mChainActorList.mStartNodePtr->mNext;
     while (node != self->mChainActorList.mStartNodePtr) {
-        cf::CChainBattleObj* obj0 = node->mItem->unk0;
-        void* base = obj0;
-        if (base != 0) base = &obj0->mSub;
-        if (lookupWorkAtAddr(base) == 0) {
+        cf::CfObjectActor* obj0 = node->mItem->unk0;
+        if (lookupWorkAtAddr(static_cast<cf::CfObjectMove*>(obj0)) == 0) {
             cf::CChainActor* actor = node->mItem;
             actor->detach();
             // Pass the node's own item slot so the inlined remove compares
@@ -247,7 +246,7 @@ void Chain_RebuildLinks(cf::CChainActorList* self){
 }
 
 
-extern "C" cf::CChainActor* Chain_FindOrCreateActor(cf::CChainActorList* self, cf::CChainBattleObj* obj){
+extern "C" cf::CChainActor* Chain_FindOrCreateActor(cf::CChainActorList* self, cf::CfObjectActor* obj){
     // Inlined search: testing the call result directly keeps the value in
     // the return register r3 at the merge, matching retail.
     cf::CChainActor* found =
@@ -375,9 +374,9 @@ static void sweepChainable(cf::CChainActorList* self, cf::CChainList* other,
     for (ActorIter it = self->mChainActorList.begin(),
                    end = self->mChainActorList.end();
          it != end; ++it) {
-        if ((*it)->isChainableWith(reinterpret_cast<cf::CChainBattleObj*>(target)) != 0) {
+        if ((*it)->isChainableWith(target) != 0) {
             if ((*it)->checkReady(
-                    reinterpret_cast<cf::CChainBattleObj*>(target)->mSub.v17()) != 0) {
+                    target->CObjectParam_getSelfObjectId()) != 0) {
                 ChainList_PushBack(other, *it);
                 self->mChainActorList.remove(*it);
                 --it;
@@ -391,6 +390,7 @@ static void sweepChainable(cf::CChainActorList* self, cf::CChainList* other,
 // when the candidate passes its activation gates AND at least two actors in
 // the list are chainable against it, else 0.
 int Chain_CheckActivatable(cf::CChainActorList* self, u32 key){
+    cf::CfObjectActor* obj = obj;
     // Locate the actor whose unk0 matches key.
     cf::CChainActor* actor = findActorForKey(self, key);
     if (actor == 0) return 0;
@@ -399,18 +399,18 @@ int Chain_CheckActivatable(cf::CChainActorList* self, u32 key){
     if (gate == 0) return 0;
     // ... and must be chainable against the key's voice sub-object.
     if (actor->checkReady(
-            reinterpret_cast<cf::CChainBattleObj*>(key)->mSub.v17()) == 0)
+            obj->CObjectParam_getSelfObjectId()) == 0)
         return 0;
     // ... and must pass the "already chained" anti-gate (vtable[29]).
     if (actor->isLocked() != 0) return 0;
     // The battle object's probed address must not be in any of three states.
-    if (((cf::CBattleState*)(&reinterpret_cast<cf::CChainBattleObj*>(key)->mSub8))->CBattleState_isStatusActive(0xeb) != 0) return 0;
-    if (((cf::CBattleState*)(&reinterpret_cast<cf::CChainBattleObj*>(key)->mSub8))->CBattleState_isStatusActive(0xcb) != 0) return 0;
-    if (((cf::CBattleState*)(&reinterpret_cast<cf::CChainBattleObj*>(key)->mSub8))->CBattleState_isStatusActive(0xf8) != 0) return 0;
+    if (obj->CBattleState_isStatusActive(0xeb) != 0) return 0;
+    if (obj->CBattleState_isStatusActive(0xcb) != 0) return 0;
+    if (obj->CBattleState_isStatusActive(0xf8) != 0) return 0;
     // The battle object's arts-selection state must not match the no-chain id.
-    int local = *reinterpret_cast<int*>(reinterpret_cast<cf::CChainBattleObj*>(key)->field_04->f30());
+    int local = *reinterpret_cast<int*>(static_cast<cf::CObjectState*>(obj->cf::CActorState::unk4)->getStateData());
     if (testActorStatus((void*)key, &local, 0x1f) != 0) return 0;
-    if (getAnimModelId(reinterpret_cast<cf::CChainBattleObj*>(key)->field_3F60) == 0x31)
+    if (getAnimModelId(((cf::CChainField3F60*)obj->mTarget[0])) == 0x31)
         return 0;
     if (actor->checkArtsUsable(1) == 0) return 0;
     // Count how many other actors are chainable against the candidate.
@@ -420,9 +420,9 @@ int Chain_CheckActivatable(cf::CChainActorList* self, u32 key){
     for (ActorIter it = self->mChainActorList.begin(),
                    end = self->mChainActorList.end();
          it != end; ++it) {
-        if ((*it)->isChainableWith(reinterpret_cast<cf::CChainBattleObj*>(key)) != 0) {
+        if ((*it)->isChainableWith(obj) != 0) {
             if ((*it)->checkReady(
-                    reinterpret_cast<cf::CChainBattleObj*>(key)->mSub.v17()) != 0) {
+                    obj->CObjectParam_getSelfObjectId()) != 0) {
                 count++;
             }
         }
@@ -466,13 +466,13 @@ static cf::CChainActor* findActorForBB4C(u32 key, cf::CChainActorList* self) {
 // callee-saved register (retail r31), matching the Chain_SweepDeadActors pattern.
 int Chain_HasValidTarget(cf::CChainActorList* self){
     _reslist_node<cf::CChainActor*>* node;
-    cf::CChainBattleObj* obj;
+    cf::CfObjectActor* obj;
     node = self->mChainActorList.mStartNodePtr->mNext;
     while (node != self->mChainActorList.mStartNodePtr) {
-        if (((cf::CBattleState*)(&reinterpret_cast<cf::CChainBattleObj*>(node->mItem->unk0)->mSub8))->CBattleState_isStatusActive(0x10c) == 0 &&
-            ((cf::CBattleState*)(&reinterpret_cast<cf::CChainBattleObj*>(node->mItem->unk0)->mSub8))->CBattleState_isStatusActive(0xf8) == 0) {
-            obj = reinterpret_cast<cf::CChainBattleObj*>(node->mItem->unk0);
-            int local = *reinterpret_cast<int*>(reinterpret_cast<cf::CChainBattleObj*>(node->mItem->unk0)->field_04->f30());
+        if (reinterpret_cast<cf::CfObjectActor*>(node->mItem->unk0)->CBattleState_isStatusActive(0x10c) == 0 &&
+            reinterpret_cast<cf::CfObjectActor*>(node->mItem->unk0)->CBattleState_isStatusActive(0xf8) == 0) {
+            obj = reinterpret_cast<cf::CfObjectActor*>(node->mItem->unk0);
+            int local = *reinterpret_cast<int*>(static_cast<cf::CObjectState*>(reinterpret_cast<cf::CfObjectActor*>(node->mItem->unk0)->cf::CActorState::unk4)->getStateData());
             if (testActorStatus(obj, &local, 0x801) != 0) return 1;
         }
         node = node->mNext;
@@ -605,17 +605,17 @@ extern "C" int Chain_RollActivation(cf::CChainMsg* self) {
 // C linkage comes from the Chain_CheckChanceRoll declaration in the TU header
 // (retail callers bl the unmangled label; MWCC_CASES CBattleMan_OnActorsEmpty record).
 int Chain_CheckChanceRoll(cf::CChainChanceS* self,
-                  cf::CChainBattleObj* objA,
-                  cf::CChainBattleObj* objB) {
+                  cf::CfObjectActor* objA,
+                  cf::CfObjectActor* objB) {
     if (self->mField08 >= 0xf) {
         return 0;
     }
-    int tblOff = lbl_eu_8050EDD0[objA->v192()];
+    int tblOff = lbl_eu_8050EDD0[objA->CActorParam_getStatusCount()];
     u32 pair = (u16)getTableValueByPair__Q22cf13CfGameManagerFv(
-        objA->field_3F28, objB->field_3F28);
+        objA->unk8C_3, objB->unk8C_3);
     u32 val;
-    if (objA->v160() != 0) {
-        objA->v160();
+    if (objA->CActorParam_getArtsSlotIds() != 0) {
+        objA->CActorParam_getArtsSlotIds();
         val = (u16)IdTable_SumValues((CUnkObj8025FB10*)objA, 0x6b);
     } else {
         val = 0;
@@ -696,10 +696,8 @@ void ChainList_SweepDead(cf::CChainList* self){
     int i = 0;
     while (i < (int)self->mCount) {
         p = &self->mActors[i];
-        cf::CChainBattleObj* obj0 = (*p)->unk0;
-        void* base = obj0;
-        if (base != 0) base = &obj0->mSub;
-        if (lookupWorkAtAddr(base) == 0) {
+        cf::CfObjectActor* obj0 = (*p)->unk0;
+        if (lookupWorkAtAddr(static_cast<cf::CfObjectMove*>(obj0)) == 0) {
             cf::CChainActor* actor = *p;
             actor->detach();
             if ((int)self->mCount - i - 1 > 0) {
@@ -822,8 +820,8 @@ void ChainList_StepTargets(cf::CChainList* self, int target){
             if (i != next) {
                 cf::CChainActor* other = self->mActors[next];
                 addTableValueWithClamp__Q22cf13CfGameManagerFv(
-                    reinterpret_cast<cf::CChainBattleObj*>(self->mActors[i]->unk0)->field_3F28,
-                    reinterpret_cast<cf::CChainBattleObj*>(other->unk0)->field_3F28, 0xa);
+                    reinterpret_cast<cf::CfObjectActor*>(self->mActors[i]->unk0)->unk8C_3,
+                    reinterpret_cast<cf::CfObjectActor*>(other->unk0)->unk8C_3, 0xa);
             }
         }
     }
@@ -855,13 +853,13 @@ cf::CChainActor* ChainList_FindKey(cf::CChainList* self, u32 key) {
 // the polarity of the result depends on @p check.
 int ChainList_CheckCondition(cf::CChainList* self, int target, int check){
     cf::CChainActor** p;
-    cf::CChainBattleObj* obj;
+    cf::CfObjectActor* obj;
     if (check == 0) {
         obj = 0;
         p = self->mActors;
         for (int i = 0; i < (int)self->mCount; i++) {
-            obj = reinterpret_cast<cf::CChainBattleObj*>((*p)->unk0);
-            int local = *reinterpret_cast<int*>(obj->field_04->f30());
+            obj = reinterpret_cast<cf::CfObjectActor*>((*p)->unk0);
+            int local = *reinterpret_cast<int*>(static_cast<cf::CObjectState*>(obj->cf::CActorState::unk4)->getStateData());
             if (testActorStatus(obj, &local, target) != 0) return 1;
             p++;
         }
@@ -870,8 +868,8 @@ int ChainList_CheckCondition(cf::CChainList* self, int target, int check){
     obj = 0;
     p = self->mActors;
     for (int i = 0; i < (int)self->mCount; i++) {
-        obj = reinterpret_cast<cf::CChainBattleObj*>((*p)->unk0);
-        int local = *reinterpret_cast<int*>(obj->field_04->f30());
+        obj = reinterpret_cast<cf::CfObjectActor*>((*p)->unk0);
+        int local = *reinterpret_cast<int*>(static_cast<cf::CObjectState*>(obj->cf::CActorState::unk4)->getStateData());
         if (testActorStatus(obj, &local, target) == 0) return 0;
         p++;
     }
@@ -893,8 +891,8 @@ void ChainCounter_Drain(cf::CChainCounter* self) {
 
 // Copies the owner's arts-param tuning values into the 3x8 slot table and
 // marks it enabled.
-void ChainMusic_SaveSlots(cf::CChainMusic* self, cf::CChainBattleObj* owner){
-    cf::CArtsSet* arts = reinterpret_cast<cf::CChainBattleObj*>(owner)->v157();
+void ChainMusic_SaveSlots(cf::CChainMusic* self, cf::CfObjectActor* owner){
+    cf::CArtsSet* arts = reinterpret_cast<cf::CfObjectActor*>(owner)->CActorParam_getArtsSet();
     float fallback = lbl_eu_80668A80[0];
     for (int i = 0; i < 3; i++) {
         for (int j = 0; j < 8; j++) {
@@ -911,9 +909,9 @@ void ChainMusic_SaveSlots(cf::CChainMusic* self, cf::CChainBattleObj* owner){
 
 // Writes the 3x8 slot table back into the owner's arts-param tuning values
 // and clears the enable flag.
-void ChainMusic_RestoreSlots(cf::CChainMusic* self, cf::CChainBattleObj* owner){
+void ChainMusic_RestoreSlots(cf::CChainMusic* self, cf::CfObjectActor* owner){
     if (self->mEnabled == 0) return;
-    cf::CArtsSet* arts = reinterpret_cast<cf::CChainBattleObj*>(owner)->v157();
+    cf::CArtsSet* arts = reinterpret_cast<cf::CfObjectActor*>(owner)->CActorParam_getArtsSet();
     for (int i = 0; i < 3; i++) {
         for (int j = 0; j < 8; j++) {
             if (arts->getArtsSlotRC((short)i, (short)j) != 0) {

@@ -28,6 +28,7 @@
 #include "monolib/device/CDeviceFont.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/CTaskGame.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/device/CDeviceFile.hpp"
@@ -1131,8 +1132,8 @@ void cf::UnkClass_8027AD70::resetIndices() {
 // Hands out the next free pool slot for @p obj: party members (flag bit 1)
 // come from the 3 player slots, enemies (bit 2) from the 56 enemy slots. The
 // cursor skips slots still bound to a battle object, wrapping at the end.
-cf::CChainActor* cf::UnkClass_8027AD70::allocActor(CChainBattleObj* obj) {
-    if (obj->field_3F00 & 2) {
+cf::CChainActor* cf::UnkClass_8027AD70::allocActor(CfObjectActor* obj) {
+    if (obj->unk64 & 2) {
         while (mPlayerActors[mPlayerIndex].unk0 != 0) {
             if (++mPlayerIndex >= 3) {
                 mPlayerIndex = 0;
@@ -1141,7 +1142,7 @@ cf::CChainActor* cf::UnkClass_8027AD70::allocActor(CChainBattleObj* obj) {
         mPlayerActors[mPlayerIndex].attach(obj);
         return &mPlayerActors[mPlayerIndex];
     }
-    if (obj->field_3F00 & 4) {
+    if (obj->unk64 & 4) {
         while (mEnemyActors[mEnemyIndex].unk0 != 0) {
             if (++mEnemyIndex >= 0x38) {
                 mEnemyIndex = 0;

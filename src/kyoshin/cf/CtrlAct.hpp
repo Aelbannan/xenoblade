@@ -56,130 +56,6 @@ struct CtrlActFlags {
     u32 : 13;             // 0-12
 };
 
-// self->mField28 view: vtable slot 0x138 returns a float vector (first
-// float read as the height/timer value by progressPhase). Typed virtuals so
-// retail's true C++ dispatch shape (lwzu/lwz/mtctr/bctrl) is reproduced.
-class CtrlActViewSub28 {
-public:
-    virtual void setStateBitMask(u32 bits);  // +0x008 setStateBitMask__Q22cf12CObjectStateFUl
-    virtual int checkStateFlags(int mask);  // +0x00C checkStateFlags__Q22cf12CObjectStateFi
-    virtual void setStateBitFlag(u32 mask);  // +0x010 setStateBitFlag__Q22cf12CObjectStateFUl
-    virtual void clearStateWord4();  // +0x014 clearStateWord4__Q22cf12CObjectStateFv
-    virtual void applyStateFlags(int arg);  // +0x018 applyStateFlags__Q22cf12CObjectStateFi
-    virtual void clearStateWord8();  // +0x01C clearStateWord8__Q22cf12CObjectStateFv
-    virtual void clearStateFlags8(int arg);  // +0x020 clearStateFlags8__Q22cf12CObjectStateFi
-    virtual int checkStateFlags8(int arg);  // +0x024 checkStateFlags8__Q22cf12CObjectStateFi
-    virtual int checkStateFlagsC(int mask);  // +0x028 checkStateFlagsC__Q22cf12CObjectStateFi
-    virtual int setStateBitMask0(int mask, int flag);  // +0x02C setStateBitMask0__Q22cf12CObjectStateFii
-    virtual void* getStateData();  // +0x030 getStateData__Q22cf12CObjectStateFv
-    virtual void* setStateBitMask2();  // +0x034 setStateBitMask2__Q22cf12CObjectStateFv
-    virtual void setStateBitMask3();  // +0x038 setStateBitMask3__Q22cf12CObjectStateFv
-    virtual void CObjectParam_setObjectName(const char* name);  // +0x03C CObjectParam_setObjectName__Q22cf12CObjectParamFPCc
-    virtual void* CObjectParam_getParamPtr();  // +0x040 CObjectParam_getParamPtr__Q22cf12CfObjectMoveFv
-    virtual int CObjectParam_hasObjectName();  // +0x044 CObjectParam_hasObjectName__Q22cf12CObjectParamFv
-    virtual void CObjectParam_UnkVirtualFunc4();  // +0x048 CObjectParam_UnkVirtualFunc4__Q22cf12CObjectParamFv
-    virtual BOOL CObjectParam_getSelfObjectId();  // +0x04C CObjectParam_getSelfObjectId__Q22cf12CObjectParamFv
-    virtual void CObjectParam_signalActionEnd(int flag);  // +0x050 CObjectParam_signalActionEnd__Q22cf12CObjectParamFi
-    virtual ~CtrlActViewSub28();  // +0x054 __dt__Q22cf12CfObjectMoveFv
-    virtual int CfObject_UnkVirtualFunc2() = 0;  // +0x058 CfObject_UnkVirtualFunc2__Q22cf13CfObjectModelFv
-    virtual void CfObject_UnkVirtualFunc3();  // +0x05C CfObject_UnkVirtualFunc3__Q22cf8CfObjectFv
-    virtual void CfObject_UnkVirtualFunc4() = 0;  // +0x060 CfObject_UnkVirtualFunc4__Q22cf12CfObjectMoveFv
-    virtual void CfObject_updateMoveRate();  // +0x064 CfObject_updateMoveRate__Q22cf12CfObjectMoveFv
-    virtual void CfObject_releaseMoveTargets();  // +0x068 CfObject_releaseMoveTargets__Q22cf12CfObjectMoveFv
-    virtual void CfObject_UnkVirtualFunc7() = 0;  // +0x06C CfObject_UnkVirtualFunc7__Q22cf12CfObjectMoveFv
-    virtual void CfObject_notifyEventDone() = 0;  // +0x070 CfObject_notifyEventDone__Q22cf13CfObjectModelFv
-    virtual bool CfObject_isMoveActiveNow();  // +0x074 CfObject_isMoveActiveNow__Q22cf12CfObjectMoveFv
-    virtual void CfObject_forwardSubObject();  // +0x078 CfObject_forwardSubObject__Q22cf12CfObjectMoveFv
-    virtual int CfObject_notifyMemberRemoved();  // +0x07C CfObject_notifyMemberRemoved__Q22cf8CfObjectFv
-    virtual void CfObject_refreshSubB0();  // +0x080 CfObject_refreshSubB0__Q22cf12CfObjectMoveFv
-    virtual int CfObject_queryTargetState();  // +0x084 CfObject_queryTargetState__Q22cf12CfObjectMoveFv
-    virtual void CfObject_pushRefreshValue(float value);  // +0x088 CfObject_pushRefreshValue__Q22cf12CfObjectMoveFf
-    virtual float CfObject_getMoveSpeedRate();  // +0x08C CfObject_getMoveSpeedRate__Q22cf12CfObjectMoveFv
-    virtual void CfObject_pushRefreshExtra(float value);  // +0x090 CfObject_pushRefreshExtra__Q22cf12CfObjectMoveFf
-    virtual float CfObject_readRefreshValue();  // +0x094 CfObject_readRefreshValue__Q22cf12CfObjectMoveFv
-    virtual int CfObject_checkTargetState();  // +0x098 CfObject_checkTargetState__Q22cf12CfObjectMoveFv
-    virtual void CfObject_setMoveTargetVec(const ml::CVec3* vec);  // +0x09C CfObject_setMoveTargetVec__Q22cf12CfObjectMoveFPCQ22ml5CVec3
-    virtual void CfObject_setPosXZ(float a, float b);  // +0x0A0 CfObject_setPosXZ__Q22cf13CfObjectModelFff
-    virtual void CfObject_setPosXYZ();  // +0x0A4 CfObject_setPosXYZ__Q22cf8CfObjectFv
-    virtual void CfObject_syncMoveTarget(const ml::CVec3* vec);  // +0x0A8 CfObject_syncMoveTarget__Q22cf12CfObjectMoveFPCQ22ml5CVec3
-    virtual ml::CVec3* CfObject_getPosVector();  // +0x0AC CfObject_getPosVector__Q22cf12CfObjectMoveFv
-    virtual void* CfObject_getPosTriple();  // +0x0B0 CfObject_getPosTriple__Q22cf13CfObjectModelFv
-    virtual void CfObject_snapMoveTarget(ml::CVec3* pos, float scale);  // +0x0B4 CfObject_snapMoveTarget__Q22cf12CfObjectMoveFPQ22ml5CVec3f
-    virtual void CfObject_applyMoveOffset(const ml::CVec3* vec, float amount);  // +0x0B8 CfObject_applyMoveOffset__Q22cf12CfObjectMoveFPCQ22ml5CVec3f
-    virtual void CfObject_setRotVec(void* src);  // +0x0BC CfObject_setRotVec__Q22cf12CfObjectMoveFPv
-    virtual void* CfObject_getField48();  // +0x0C0 CfObject_getField48__Q22cf13CfObjectModelFv
-    virtual void CfObject_setMoveHeadAngle(float value);  // +0x0C4 CfObject_setMoveHeadAngle__Q22cf12CfObjectMoveFf
-    virtual void CfObject_setMoveYaw(float value);  // +0x0C8 CfObject_setMoveYaw__Q22cf12CfObjectMoveFf
-    virtual float CfObject_getMoveHeadAngle();  // +0x0CC CfObject_getMoveHeadAngle__Q22cf13CfObjectModelFv
-    virtual void CfObject_syncMoveHead(float deg);  // +0x0D0 CfObject_syncMoveHead__Q22cf12CfObjectMoveFf
-    virtual void CfObject_applyMoveYaw(float amount);  // +0x0D4 CfObject_applyMoveYaw__Q22cf12CfObjectMoveFf
-    virtual float CfObject_getScaledAngle();  // +0x0D8 CfObject_getScaledAngle__Q22cf13CfObjectModelFv
-    virtual void CfObject_setObjScale(float value);  // +0x0DC CfObject_setObjScale__Q22cf13CfObjectModelFf
-    virtual float CfObject_getObjScale();  // +0x0E0 CfObject_getObjScale__Q22cf13CfObjectModelFv
-    virtual int CfObject_resetAnimSlots(u32 arg);  // +0x0E4 CfObject_resetAnimSlots__Q22cf12CfObjectMoveFUl
-    virtual int CfObject_clearAnimEntry(u32 arg);  // +0x0E8 CfObject_clearAnimEntry__Q22cf12CfObjectMoveFUl
-    virtual int CfObject_armAnimSlot0(u32 id, u32 tag);  // +0x0EC CfObject_armAnimSlot0__Q22cf12CfObjectMoveFUlUl
-    virtual int CfObject_armAnimSlot0N(u32 id, u32 nameIdx);  // +0x0F0 CfObject_armAnimSlot0N__Q22cf12CfObjectMoveFUlUl
-    virtual int CfObject_UnkVirtualFunc41();  // +0x0F4 CfObject_UnkVirtualFunc41__Q22cf8CfObjectFv
-    virtual int CfObject_armAnimSlot1(u32 id, u32 tag);  // +0x0F8 CfObject_armAnimSlot1__Q22cf12CfObjectMoveFUlUl
-    virtual int CfObject_armAnimSlot1N(u32 id, u32 nameIdx);  // +0x0FC CfObject_armAnimSlot1N__Q22cf12CfObjectMoveFUlUl
-    virtual int CfObject_UnkVirtualFunc44();  // +0x100 CfObject_UnkVirtualFunc44__Q22cf8CfObjectFv
-    virtual void CfObject_rearmAnimSlot(u32 value, u32 index);  // +0x104 CfObject_rearmAnimSlot__Q22cf12CfObjectMoveFUlUl
-    virtual void CfObject_setMoveTargetPtr(void* arg);  // +0x108 CfObject_setMoveTargetPtr__Q22cf12CfObjectMoveFPv
-    virtual void CfObject_createMoveTarget(int kind);  // +0x10C CfObject_createMoveTarget__Q22cf12CfObjectMoveFi
-    virtual void* CfObject_getCurrentTarget();  // +0x110 CfObject_getCurrentTarget__Q22cf12CfObjectMoveFv
-    virtual void CfObject_forwardNpcAction(int action);  // +0x114 CfObject_forwardNpcAction__Q22cf12CfObjectMoveFi
-    virtual int CfObject_getNpcActionState();  // +0x118 CfObject_getNpcActionState__Q22cf12CfObjectMoveFv
-    virtual int CfObject_getNpcTargetAction();  // +0x11C CfObject_getNpcTargetAction__Q22cf12CfObjectMoveFv
-    virtual void* CfObject_findNodeMatrix(const char* name) const;  // +0x120 CfObject_findNodeMatrix__Q22cf13CfObjectModelCFPCc
-    virtual void* CfObject_getIndexedNodeMatrix(u32 idx) const;  // +0x124 CfObject_getIndexedNodeMatrix__Q22cf13CfObjectModelCFUl
-    virtual u32 CfObject_getSubPosWord();  // +0x128 CfObject_getSubPosWord__Q22cf13CfObjectModelFv
-    virtual void* CfObject_getPosSample(int arg) const;  // +0x12C CfObject_getPosSample__Q22cf13CfObjectModelCFi
-    virtual float CfObject_getHeightDiff() const;  // +0x130 CfObject_getHeightDiff__Q22cf13CfObjectModelCFv
-    virtual void CfObject_setMoveValue(float value);  // +0x134 CfObject_setMoveValue__Q22cf12CfObjectMoveFf
-    virtual float* CfObject_getMoveRateScale();  // +0x138 CfObject_getMoveRateScale__Q22cf12CfObjectMoveFv
-};
-
-// Typed view of the +0x3E9C voice-owner interface for the height probe:
-// slot 0x8C returns the actor height float (handleActKind gate).
-class CtrlActVoiceHeightIntf {
-public:
-    virtual void setStateBitMask(u32 bits);  // +0x008 setStateBitMask__Q22cf12CObjectStateFUl
-    virtual int checkStateFlags(int mask);  // +0x00C checkStateFlags__Q22cf12CObjectStateFi
-    virtual void setStateBitFlag(u32 mask);  // +0x010 setStateBitFlag__Q22cf12CObjectStateFUl
-    virtual void clearStateWord4();  // +0x014 clearStateWord4__Q22cf12CObjectStateFv
-    virtual void applyStateFlags(int arg);  // +0x018 applyStateFlags__Q22cf12CObjectStateFi
-    virtual void clearStateWord8();  // +0x01C clearStateWord8__Q22cf12CObjectStateFv
-    virtual void clearStateFlags8(int arg);  // +0x020 clearStateFlags8__Q22cf12CObjectStateFi
-    virtual int checkStateFlags8(int arg);  // +0x024 checkStateFlags8__Q22cf12CObjectStateFi
-    virtual int checkStateFlagsC(int mask);  // +0x028 checkStateFlagsC__Q22cf12CObjectStateFi
-    virtual int setStateBitMask0(int mask, int flag);  // +0x02C setStateBitMask0__Q22cf12CObjectStateFii
-    virtual void* getStateData();  // +0x030 getStateData__Q22cf12CObjectStateFv
-    virtual void* setStateBitMask2();  // +0x034 setStateBitMask2__Q22cf12CObjectStateFv
-    virtual void setStateBitMask3();  // +0x038 setStateBitMask3__Q22cf12CObjectStateFv
-    virtual void CObjectParam_setObjectName(const char* name);  // +0x03C CObjectParam_setObjectName__Q22cf12CObjectParamFPCc
-    virtual void* CObjectParam_getParamPtr();  // +0x040 CObjectParam_getParamPtr__Q22cf12CfObjectMoveFv
-    virtual int CObjectParam_hasObjectName();  // +0x044 CObjectParam_hasObjectName__Q22cf12CObjectParamFv
-    virtual void CObjectParam_UnkVirtualFunc4();  // +0x048 CObjectParam_UnkVirtualFunc4__Q22cf12CObjectParamFv
-    virtual BOOL CObjectParam_getSelfObjectId();  // +0x04C CObjectParam_getSelfObjectId__Q22cf12CObjectParamFv
-    virtual void CObjectParam_signalActionEnd(int flag);  // +0x050 CObjectParam_signalActionEnd__Q22cf12CObjectParamFi
-    virtual ~CtrlActVoiceHeightIntf();  // +0x054 __dt__Q22cf12CfObjectMoveFv
-    virtual int CfObject_UnkVirtualFunc2() = 0;  // +0x058 CfObject_UnkVirtualFunc2__Q22cf13CfObjectModelFv
-    virtual void CfObject_UnkVirtualFunc3();  // +0x05C CfObject_UnkVirtualFunc3__Q22cf8CfObjectFv
-    virtual void CfObject_UnkVirtualFunc4() = 0;  // +0x060 CfObject_UnkVirtualFunc4__Q22cf12CfObjectMoveFv
-    virtual void CfObject_updateMoveRate();  // +0x064 CfObject_updateMoveRate__Q22cf12CfObjectMoveFv
-    virtual void CfObject_releaseMoveTargets();  // +0x068 CfObject_releaseMoveTargets__Q22cf12CfObjectMoveFv
-    virtual void CfObject_UnkVirtualFunc7() = 0;  // +0x06C CfObject_UnkVirtualFunc7__Q22cf12CfObjectMoveFv
-    virtual void CfObject_notifyEventDone() = 0;  // +0x070 CfObject_notifyEventDone__Q22cf13CfObjectModelFv
-    virtual bool CfObject_isMoveActiveNow();  // +0x074 CfObject_isMoveActiveNow__Q22cf12CfObjectMoveFv
-    virtual void CfObject_forwardSubObject();  // +0x078 CfObject_forwardSubObject__Q22cf12CfObjectMoveFv
-    virtual int CfObject_notifyMemberRemoved();  // +0x07C CfObject_notifyMemberRemoved__Q22cf8CfObjectFv
-    virtual void CfObject_refreshSubB0();  // +0x080 CfObject_refreshSubB0__Q22cf12CfObjectMoveFv
-    virtual int CfObject_queryTargetState();  // +0x084 CfObject_queryTargetState__Q22cf12CfObjectMoveFv
-    virtual void CfObject_pushRefreshValue(float value);  // +0x088 CfObject_pushRefreshValue__Q22cf12CfObjectMoveFf
-    virtual f32 CfObject_getMoveSpeedRate();  // +0x08C CfObject_getMoveSpeedRate__Q22cf12CfObjectMoveFv
-};
-
 // player->vf167() (vtable slot 0x2A4) result view: the action/attack state
 // block cleared and refilled by CtrlAct::dispatchEntry.
 struct CtrlActSub2A4 {
@@ -223,21 +99,6 @@ struct CtrlActSub2A4 {
     u32 mFieldB8;
 };
 
-// Real player/source dispatch for CtrlAct::dispatchEntry. In the retail tables
-// the words after CActorState's first slot (+0x00C RTTI, +0x010 offset-to-top)
-// are the header of CActorParam's CBattleState base group, not virtual
-// functions. Inheriting the real CActorParam makes MWCC emit that group and
-// gives these calls the base's real virtuals at their retail slots.
-class CtrlActPlayerReal : public cf::CActorParam {
-};
-
-
-// Action-source view (MapFx_ResolveOwner result): only the 0x2BC gate is
-// dispatched through here in CtrlAct::dispatchEntry.
-class CtrlActSrcReal : public cf::CActorParam {
-};
-
-
 // Player actor view (CtrlPc+0x5C). Most virtual calls go through the real
 // cf::CfObjectActor; slots 0x70 and 0x1C0 stay here because their CActorParam
 // declarations (CBattleState_getStatusBlock(), UnkVirtualFunc75(int)) do not
@@ -263,7 +124,7 @@ struct CtrlActBattleEntryObj {
 
 struct CtrlActPlayerView {
     PlayerTable* table;     // 0x00
-    CtrlPlayerSub4* mField4;     // 0x04 (sub-object, vf30 -> u32* word holder)
+    u8 _04[0x08 - 0x04];
     void* mField8;               // 0x08 embedded arts container (vtbl pointer)
     u8 _0C[0x1530 - 0x0C];
     u32 mField1530;              // 0x1530
@@ -281,8 +142,7 @@ struct CtrlActPlayerView {
     u8 _359C[0x3E6C - 0x359C];
     u16 mField3E6C;              // 0x3E6C (bit 12 test by runArtsAttack)
     u8 _3E6E[0x3E9C - 0x3E6E];
-    CVoiceOwnerIntfPc mSub3E9C;  // 0x3E9C embedded voice-owner interface
-    u8 _3EA0[0x3ED4 - 0x3EA0];
+    u8 _3E9C[0x3ED4 - 0x3E9C];
     void* mField3ED4;            // 0x3ED4 (sub-object, slot 0x70 dispatch)
     u8 _3ED8[0x3F00 - 0x3ED8];
     u32 mField3F00;              // 0x3F00 (bit 1 / bit 2 tests)
@@ -298,12 +158,9 @@ struct CtrlActPlayerView {
 // (virtual calls cast to it); +0x04 sub-object, +0x3E9C voice-owner.
 struct CtrlActSrc {
     void* mVtbl;                 // 0x00 (cf::CfObjectActor vtable)
-    CtrlPlayerSub4* mField4;     // 0x04
-    u8 _08[0x3388 - 0x08];
+    u8 _04[0x3388 - 0x04];
     u16 mField3388;              // 0x3388 (bit 3 latch, parseActEntry case)
-    u8 _338A[0x3E9C - 0x338A];
-    CVoiceOwnerIntfPc mOwner3E9C;  // 0x3E9C embedded voice-owner interface
-    u8 _3EA0[0x44D8 - 0x3EA0];
+    u8 _338A[0x44D8 - 0x338A];
     f32 mField44D8;              // 0x44D8 (probe scale offset, loadActionSrc)
     u8 _44DC[0x455A - 0x44DC];
     u16 mField455A;              // 0x455A (battle-list lock word, tickTargetAct)
@@ -390,74 +247,7 @@ public:
 };
 } // namespace cf
 
-// Extended view of the +0x3E9C voice-owner interface exposing the vtable
-// slot 0x1AC used by aimVoiceOwner (the CVoiceOwnerIntfPc view in CtrlPc.hpp
-// stops at 0xC4). Index 105 -> vtable 0x1AC.
-class CtrlActVoiceOwnerIntf : public CVoiceOwnerIntfPc {
-public:
-    virtual void CfObject_setMoveYaw(float value);  // +0x0C8 CfObject_setMoveYaw__Q22cf12CfObjectMoveFf
-    virtual float CfObject_getMoveHeadAngle();  // +0x0CC CfObject_getMoveHeadAngle__Q22cf13CfObjectModelFv
-    virtual void CfObject_syncMoveHead(float deg);  // +0x0D0 CfObject_syncMoveHead__Q22cf12CfObjectMoveFf
-    virtual void CfObject_applyMoveYaw(float amount);  // +0x0D4 CfObject_applyMoveYaw__Q22cf12CfObjectMoveFf
-    virtual float CfObject_getScaledAngle();  // +0x0D8 CfObject_getScaledAngle__Q22cf13CfObjectModelFv
-    virtual void CfObject_setObjScale(float value);  // +0x0DC CfObject_setObjScale__Q22cf13CfObjectModelFf
-    virtual float CfObject_getObjScale();  // +0x0E0 CfObject_getObjScale__Q22cf13CfObjectModelFv
-    virtual int CfObject_resetAnimSlots(u32 arg);  // +0x0E4 CfObject_resetAnimSlots__Q22cf12CfObjectMoveFUl
-    virtual int CfObject_clearAnimEntry(u32 arg);  // +0x0E8 CfObject_clearAnimEntry__Q22cf12CfObjectMoveFUl
-    virtual int CfObject_armAnimSlot0(u32 id, u32 tag);  // +0x0EC CfObject_armAnimSlot0__Q22cf12CfObjectMoveFUlUl
-    virtual int CfObject_armAnimSlot0N(u32 id, u32 nameIdx);  // +0x0F0 CfObject_armAnimSlot0N__Q22cf12CfObjectMoveFUlUl
-    virtual int CfObject_UnkVirtualFunc41();  // +0x0F4 CfObject_UnkVirtualFunc41__Q22cf8CfObjectFv
-    virtual int CfObject_armAnimSlot1(u32 id, u32 tag);  // +0x0F8 CfObject_armAnimSlot1__Q22cf12CfObjectMoveFUlUl
-    virtual int CfObject_armAnimSlot1N(u32 id, u32 nameIdx);  // +0x0FC CfObject_armAnimSlot1N__Q22cf12CfObjectMoveFUlUl
-    virtual int CfObject_UnkVirtualFunc44();  // +0x100 CfObject_UnkVirtualFunc44__Q22cf8CfObjectFv
-    virtual void CfObject_rearmAnimSlot(u32 value, u32 index);  // +0x104 CfObject_rearmAnimSlot__Q22cf12CfObjectMoveFUlUl
-    virtual void CfObject_setMoveTargetPtr(void* arg);  // +0x108 CfObject_setMoveTargetPtr__Q22cf12CfObjectMoveFPv
-    virtual void CfObject_createMoveTarget(int kind);  // +0x10C CfObject_createMoveTarget__Q22cf12CfObjectMoveFi
-    virtual void* CfObject_getCurrentTarget();  // +0x110 CfObject_getCurrentTarget__Q22cf12CfObjectMoveFv
-    virtual void CfObject_forwardNpcAction(int action);  // +0x114 CfObject_forwardNpcAction__Q22cf12CfObjectMoveFi
-    virtual int CfObject_getNpcActionState();  // +0x118 CfObject_getNpcActionState__Q22cf12CfObjectMoveFv
-    virtual int CfObject_getNpcTargetAction();  // +0x11C CfObject_getNpcTargetAction__Q22cf12CfObjectMoveFv
-    virtual void* CfObject_findNodeMatrix(const char* name) const;  // +0x120 CfObject_findNodeMatrix__Q22cf13CfObjectModelCFPCc
-    virtual void* CfObject_getIndexedNodeMatrix(u32 idx) const;  // +0x124 CfObject_getIndexedNodeMatrix__Q22cf13CfObjectModelCFUl
-    virtual u32 CfObject_getSubPosWord();  // +0x128 CfObject_getSubPosWord__Q22cf13CfObjectModelFv
-    virtual void* CfObject_getPosSample(int arg) const;  // +0x12C CfObject_getPosSample__Q22cf13CfObjectModelCFi
-    virtual float CfObject_getHeightDiff() const;  // +0x130 CfObject_getHeightDiff__Q22cf13CfObjectModelCFv
-    virtual void CfObject_setMoveValue(float value);  // +0x134 CfObject_setMoveValue__Q22cf12CfObjectMoveFf
-    virtual u32* CfObject_getMoveRateScale();  // +0x138 CfObject_getMoveRateScale__Q22cf12CfObjectMoveFv
-    virtual void CfObject_setMoveScale(float value);  // +0x13C CfObject_setMoveScale__Q22cf12CfObjectMoveFf
-    virtual float CfObject_getMoveFactor();  // +0x140 CfObject_getMoveFactor__Q22cf12CfObjectMoveFv
-    virtual void CfObject_setAnimSlotEntry(u32 a, u32 b);  // +0x144 CfObject_setAnimSlotEntry__Q22cf12CfObjectMoveFUlUl
-    virtual u32 CfObject_getSlotBits(u32 arg);  // +0x148 CfObject_getSlotBits__Q22cf12CfObjectMoveFUl
-    virtual u32 CfObject_readKindFlagWord();  // +0x14C CfObject_readKindFlagWord__Q22cf13CfObjectModelFv
-    virtual void CfObject_setMoveBusyState(int flag);  // +0x150 CfObject_setMoveBusyState__Q22cf12CfObjectMoveFi
-    virtual void CfObject_setMoveReadyFlag(int flag);  // +0x154 CfObject_setMoveReadyFlag__Q22cf12CfObjectMoveFi
-    virtual void setPointEnabled(int flag) = 0;  // +0x158 setPointEnabled__Q22cf12CfObjectMoveFi
-    virtual void CfObject_setVisibleFlag(int flag);  // +0x15C CfObject_setVisibleFlag__Q22cf13CfObjectModelFi
-    virtual int CfObject_UnkVirtualFunc68(const ml::CVec3* vec = nullptr);  // +0x160 CfObject_UnkVirtualFunc68__Q22cf13CfObjectModelFPCQ22ml5CVec3
-    virtual u32 CfObject_isVisibleFlag();  // +0x164 CfObject_isVisibleFlag__Q22cf13CfObjectModelFv
-    virtual void CfObject_syncModelRate(float value);  // +0x168 CfObject_syncModelRate__Q22cf12CfObjectMoveFf
-    virtual float CfObject_getProgressLow();  // +0x16C CfObject_getProgressLow__Q22cf13CfObjectModelFv
-    virtual void CfObject_setProgressHigh(float value);  // +0x170 CfObject_setProgressHigh__Q22cf13CfObjectModelFf
-    virtual float CfObject_getProgressHigh();  // +0x174 CfObject_getProgressHigh__Q22cf13CfObjectModelFv
-    virtual void CfObjectModel_releaseModelSub();  // +0x178 CfObjectModel_releaseModelSub__Q22cf12CfObjectMoveFv
-    virtual void CfObjectModel_releaseModelList();  // +0x17C CfObjectModel_releaseModelList__Q22cf12CfObjectMoveFv
-    virtual void CfObjectModel_getModelName();  // +0x180 CfObjectModel_getModelName__Q22cf13CfObjectModelFv
-    virtual void CfObjectModel_getAnimState();  // +0x184 CfObjectModel_getAnimState__Q22cf12CfObjectMoveFv
-    virtual void CfObjectModel_getAnimFlags();  // +0x188 CfObjectModel_getAnimFlags__Q22cf12CfObjectMoveFv
-    virtual void CfObjectModel_checkTargetNode();  // +0x18C CfObjectModel_checkTargetNode__Q22cf12CfObjectMoveFPv
-    virtual void CfObjectModel_snapSubTarget();  // +0x190 CfObjectModel_snapSubTarget__Q22cf13CfObjectModelFPQ22ml5CVec3f
-    virtual void CfObjectModel_getSubFlag04();  // +0x194 CfObjectModel_getSubFlag04__Q22cf13CfObjectModelFv
-    virtual void CfObjectModel_getModelFloatA8();  // +0x198 CfObjectModel_getModelFloatA8__Q22cf13CfObjectModelFv
-    virtual void CfObjectModel_setModelFloatA8();  // +0x19C CfObjectModel_setModelFloatA8__Q22cf13CfObjectModelFf
-    virtual void CfObjectModel_getModelRate();  // +0x1A0 CfObjectModel_getModelRate__Q22cf13CfObjectModelFv
-    virtual void CfObjectModel_setModelRate();  // +0x1A4 CfObjectModel_setModelRate__Q22cf13CfObjectModelFf
-    virtual void CfObjectModel_aimAtPosition();  // +0x1A8 CfObjectModel_aimAtPosition__Q22cf13CfObjectModelFPCQ22ml5CVec3
-    virtual void CfObjectModel_bindModelTo(void* a, const char* b);  // +0x1AC CfObjectModel_bindModelTo__Q22cf13CfObjectModelFPQ22cf8CfObjectPCc
-};
-
-// Voice-owner vtable slots used by the action handlers with non-base
-// signatures: 0x8C returns the actor height float, 0x9C takes a vec arg,
-// 0xC8 takes a float arg (v47/0xC4 stays the base CVoiceOwnerIntfPc form).
+// Position block returned by the player's CfObject_getPosSample (slot 0x12C).
 struct CtrlActPosBlock {
     u8 _00[0xC];
     f32 mFieldC;             // 0x0C (anchor x)
@@ -476,13 +266,6 @@ struct CtrlActRotFrame {
     ml::CVec3 mAxisX;   // 0x0C (cos, 0, -sin)
     ml::CVec3 mAxisY;   // 0x18 (0, CFC, 0)
     ml::CVec3 mAxisZ;   // 0x24 (sin, 0, cos)
-};
-
-// View of the action-source object (MapFx_ResolveOwner result): the embedded
-// voice-owner region sits at +0x3E9C (mirror of CtrlRemote's sweep view).
-struct CtrlActSweepView {
-    u8 _00[0x3E9C];
-    u8 mOwner3E9C[0x10];  // 0x3E9C voice-owner region (opaque)
 };
 
 // 0x20-byte action entry pulled by aiFetchAction (battle-list action record).

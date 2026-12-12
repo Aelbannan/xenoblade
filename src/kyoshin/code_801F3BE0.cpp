@@ -12,9 +12,6 @@
 #include "kyoshin/cf/CfGimmickElv.hpp"
 #include "kyoshin/cf/CfGimmickEne.hpp"
 
-// CChainBattleObj / CChainSub4: virtual-dispatch mirrors of the battle objects
-// reached from the gimmick list (-0x3E9C) in GimSetVisionResumeDist. Never instantiated
-// (all pure virtuals), so no vtable emits into this TU.
 #include "kyoshin/cf/chain/CChainTimer.hpp"
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
@@ -422,23 +419,19 @@ void GimSetVisionResumeDist(CGimmickGlobal* self, f32 value) {
         *(volatile u32*)&self->mFlags &= ~0x20;
     }
     CfGimmickList* list = getReslistB48();
-    cf::CChainBattleObj* obj;
+    cf::CfObjectActor* obj;
     CfGimmickListNode* node = list->head->next;
     while (node != list->head) {
-        obj = (cf::CChainBattleObj*)node->object;
-        if (obj)
-            obj = (cf::CChainBattleObj*)((u8*)obj - 0x3E9C);
-        u32 local = *(u32*)obj->field_04->f30();
+        obj = static_cast<cf::CfObjectActor*>((cf::CfObjectMove*)node->object);
+        u32 local = *(u32*)static_cast<cf::CObjectState*>(obj->cf::CActorState::unk4)->getStateData();
         if (testActorStatus(obj, (int*)&local, 3) == 0)
-            obj->v367(value);
+            obj->CfObject_pushRefreshValue(value);
         node = node->next;
     }
     for (s32 i = 0; i < 3; i++) {
-        cf::CfObjectMove* player = cf::CfGameManager::getPlayer(i);
+        cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(i));
         if (player)
-            player = (cf::CfObjectMove*)((u8*)player - 0x3E9C);
-        if (player)
-            ((cf::CChainBattleObj*)player)->v367(value);
+            player->CfObject_pushRefreshValue(value);
     }
 }
 

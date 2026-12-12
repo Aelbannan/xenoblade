@@ -12,7 +12,7 @@ namespace cf {
 class CChainActorPc : public CChainActor {
 public:
     CChainActorPc();
-    virtual void attach(CChainBattleObj* obj);
+    virtual void attach(CfObjectActor* obj);
     virtual void update();
     virtual void detach();
     virtual void setChainMode(u32 enable);
@@ -26,7 +26,7 @@ public:
     virtual int queryVoice() { return CChain_QueryVoiceNode(); }
     virtual int isPrimary() const;
     virtual int isChainableWith(CChainActor* other) { return isChainableWith(other->unk0); }
-    virtual int isChainableWith(CChainBattleObj* obj) { return (obj->field_3F00 >> 1) & 1; }
+    inline virtual int isChainableWith(CfObjectActor* obj); // body in CChainActorInline.hpp
     virtual int hasStock() const;
     virtual void clearStock() const;
     virtual int getSlotType();

@@ -82,8 +82,8 @@ void cf::CtrlRemote::updateInput()
     updateAim();
 
     // Gate 4 on the embedded voice-owner interface: arm the 0x800 range.
-    if (player()->mSub3E9C.v01(4) != 0) {
-        player()->mSub3ED4->vf10(0x800, 1);
+    if (player()->checkStateFlags(4) != 0) {
+        player()->mSubObj38->toggleObjectMask8(0x800, 1);
     }
 
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000)) {
@@ -123,8 +123,8 @@ void cf::CtrlRemote::decideAction()
 {
     cf::CfGameManager::getInstance();
     UnkClass_800821F8View* gm8 = (UnkClass_800821F8View*)cf::CfGameManager::getCameraDataBlock();
-    CtrlVoiceHandle* actionSrc =
-        (CtrlVoiceHandle*)findObjectById(((CfObjAe80*)Selector_GetInstance())->mField90E4);
+    cf::CfObjectMove* actionSrc =
+        (cf::CfObjectMove*)findObjectById(((CfObjAe80*)Selector_GetInstance())->mField90E4);
 
     u32 v1a;
     u32 v1, v2, v8, v1000, v4000, v8b;
@@ -133,7 +133,7 @@ void cf::CtrlRemote::decideAction()
     u32 v3b, v6b, v9, v806, v801b;
     u32 p1aHold;
 
-    u32 vf14res = player()->mSub3ED4->vf14(0x800);
+    u32 vf14res = player()->mSubObj38->hasAnyFlags(0x800);
     u8 bs = ((CBattleManagerViewPc*)cf::CBattleManager::getInstance())->mField1AA;
     // Commuted second compare keeps MWCC from fusing the range test into
     // subi+cmpli; retail emits two separate cmplwi branches.
@@ -143,17 +143,17 @@ void cf::CtrlRemote::decideAction()
     int probe1a = probePlayerCtrl(this, &v1a, 0x1a);
 
     {
-        CtrlPlayerSub3F60* sub3f60 = player()->mField3F60;
+        CtrlPlayerSub3F60* sub3f60 = (CtrlPlayerSub3F60*)player()->mTarget[0];
         if (sub3f60 != NULL) {
             if (probe1a != 0) {
                 if ((sub3f60->mField4EC & 0x10) == 0) {
                     sub3f60->mField4EC |= 0x10;
-                    CVoicePos* pos = player()->mSub3E9C.getPosition();
-                    player()->mField3F60->mField510 = pos->f[1];
+                    ml::CVec3* pos = player()->CfObject_getPosVector();
+                    ((CtrlPlayerSub3F60*)player()->mTarget[0])->mField510 = pos->y;
                 }
             } else {
                 if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) == 0) {
-                    CtrlPlayerSub3F60* s = player()->mField3F60;
+                    CtrlPlayerSub3F60* s = (CtrlPlayerSub3F60*)player()->mTarget[0];
                     u32 f4ec = s->mField4EC;
                     if ((f4ec & 0x10) != 0) {
                         if ((s->mFieldC & 2) != 0 || (f4ec & 2) != 0) {
@@ -167,7 +167,7 @@ void cf::CtrlRemote::decideAction()
     p1aHold = (u32)probe1a;
 
     // Player-state probe 0xb: re-aim the facing angle from the vf25 vector.
-    if (((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(0xb) != 0) {
+    if (player()->CBattleState_isStatusActive(0xb) != 0) {
         ml::CVec3 vec;
         if (faceTargetVec(&vec) != 0 && (gmGameFlags & 0x4000000) == 0) {
             f32 ang = nw4r::math::Atan2FIdx(vec.x, vec.z);
@@ -188,10 +188,10 @@ void cf::CtrlRemote::decideAction()
         probePlayerCtrl(this, &v8, 8) != 0 ||
         probePlayerCtrl(this, &v1000, 0x1000) != 0 ||
         probePlayerCtrl(this, &v4000, 0x4000) != 0 ||
-        ((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(0xf) != 0 ||
-        ((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(0x9) != 0 ||
-        ((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(0xa) != 0 ||
-        ((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(0xb) != 0 ||
+        player()->CBattleState_isStatusActive(0xf) != 0 ||
+        player()->CBattleState_isStatusActive(0x9) != 0 ||
+        player()->CBattleState_isStatusActive(0xa) != 0 ||
+        player()->CBattleState_isStatusActive(0xb) != 0 ||
         (getUnk80664658()->mFlags & 2) != 0 ||
         SkipTimer_IsActiveFlag() != 0 ||
         (gmGameFlags & 0x8429A000) != 0 ||
@@ -199,33 +199,31 @@ void cf::CtrlRemote::decideAction()
         cf::CfPadTask::isInputDisabled() != 0 ||
         inBattle != 0 ||
         timerNZ != 0 ||
-        (((CtrlVoiceOwnerC4View*)&player()->mSub3E9C)->mFieldC4 !=
+        ((((CtrlVoiceOwnerC4View*)&static_cast<cf::CfObjectMove&>(*player()))->mFieldC4) !=
              NULL &&
-         ((((CtrlVoiceOwnerC4View*)&player()->mSub3E9C)
-               ->mFieldC4->mField274 &
+         (((((CtrlVoiceOwnerC4View*)&static_cast<cf::CfObjectMove&>(*player()))->mFieldC4)->mField274 &
            0x100000) != 0) &&
-         ((((CtrlVoiceOwnerC4View*)&player()->mSub3E9C)
-               ->mFieldC4->mField270 &
+         (((((CtrlVoiceOwnerC4View*)&static_cast<cf::CfObjectMove&>(*player()))->mFieldC4)->mField270 &
            0x200000) == 0))) {
         // Fallback: clear the 0x800 aim range unless the aim timer already
         // ran out, and drop the facing angle when the 0x8 gate or menu state
         // is active.
         if (vf14res == 0 || mField14 > 0.0f) {
-            player()->mSub3ED4->vf10(0x800, 1);
-            if (((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(0xb) == 0) {
+            player()->mSubObj38->toggleObjectMask8(0x800, 1);
+            if (player()->CBattleState_isStatusActive(0xb) == 0) {
                 mField14 = 0.0f;
             }
             if (probePlayerCtrl(this, &v8b, 8) != 0 ||
-                ((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(0xf) != 0) {
+                player()->CBattleState_isStatusActive(0xf) != 0) {
                 mField8 = 0.0f;
-                if (player()->mField3F60 != NULL) {
-                    player()->mField3F60->mFieldC |= 0x400;
+                if (player()->mTarget[0] != NULL) {
+                    ((CtrlPlayerSub3F60*)player()->mTarget[0])->mFieldC |= 0x400;
                 }
             } else {
                 if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) {
                     mField8 = 0.0f;
-                    if (player()->mField3F60 != NULL) {
-                        player()->mField3F60->mFieldC |= 0x400;
+                    if (player()->mTarget[0] != NULL) {
+                        ((CtrlPlayerSub3F60*)player()->mTarget[0])->mFieldC |= 0x400;
                     }
                 }
             }
@@ -242,12 +240,12 @@ void cf::CtrlRemote::decideAction()
     {
     // DD0: voice-owner chain gate - when the 0x800 aim range is set and the
     // battle chain is idle, clear the range flags.
-    if (vf14res != 0 && player()->mSub3E9C.v01(4) == 0 &&
+    if (vf14res != 0 && player()->checkStateFlags(4) == 0 &&
         probePlayerCtrl(this, &v3, 3) == 0 &&
         probePlayerCtrl(this, &v6, 6) == 0 &&
         probePlayerCtrl(this, &v801, 0x801) == 0) {
     } else {
-        player()->mSub3ED4->vf10(0x800, 0);
+        player()->mSubObj38->toggleObjectMask8(0x800, 0);
     }
 
     // Stick-byte sanity: when any of the four signed bytes exceeds +/-10, or
@@ -285,9 +283,9 @@ void cf::CtrlRemote::decideAction()
         if (actionSrc != 0) {
             const nw4r::math::VEC3* pSelf =
                 reinterpret_cast<const nw4r::math::VEC3*>(
-                    player()->mSub3E9C.getPosition());
+                    player()->CfObject_getPosVector());
             const nw4r::math::VEC3* pSrc =
-                reinterpret_cast<const nw4r::math::VEC3*>(actionSrc->vf41());
+                reinterpret_cast<const nw4r::math::VEC3*>(actionSrc->CfObject_getPosVector());
             ml::CVec3 diff;
             nw4r::math::VEC3Sub(
                 reinterpret_cast<nw4r::math::VEC3*>(&diff), pSrc, pSelf);
@@ -295,34 +293,34 @@ void cf::CtrlRemote::decideAction()
             f32 dist2 = nw4r::math::VEC3LenSq(
                 reinterpret_cast<const nw4r::math::VEC3*>(&d));
             if (dist2 < 225.0f) {
-                if (player()->mSub3ED4->vf14(0x1000) == 0) {
-                    player()->mSub3ED4->vf10(0x1000, 1);
+                if (player()->mSubObj38->hasAnyFlags(0x1000) == 0) {
+                    player()->mSubObj38->toggleObjectMask8(0x1000, 1);
                 }
             } else {
-                if (player()->mSub3ED4->vf14(0x1000) != 0) {
-                    player()->mSub3ED4->vf11(0x1000);
+                if (player()->mSubObj38->hasAnyFlags(0x1000) != 0) {
+                    player()->mSubObj38->clearObjectMask8(0x1000);
                 }
             }
         } else {
-            if (player()->mSub3ED4->vf14(0x1000) != 0) {
-                player()->mSub3ED4->vf11(0x1000);
+            if (player()->mSubObj38->hasAnyFlags(0x1000) != 0) {
+                player()->mSubObj38->clearObjectMask8(0x1000);
             }
         }
     } else {
-        if (player()->mSub3ED4->vf14(0x1000) != 0) {
-            player()->mSub3ED4->vf11(0x1000);
+        if (player()->mSubObj38->hasAnyFlags(0x1000) != 0) {
+            player()->mSubObj38->clearObjectMask8(0x1000);
         }
     }
 
     // 0xa gate: aim-sector flags from the action-source bearing.
     if (probePlayerCtrl(this, &va, 0xa) == 0) {
         if (actionSrc != 0 &&
-            player()->mSub3ED4->vf14(0x1000) != 0) {
+            player()->mSubObj38->hasAnyFlags(0x1000) != 0) {
             const nw4r::math::VEC3* pSelf =
                 reinterpret_cast<const nw4r::math::VEC3*>(
-                    player()->mSub3E9C.getPosition());
+                    player()->CfObject_getPosVector());
             const nw4r::math::VEC3* pSrc =
-                reinterpret_cast<const nw4r::math::VEC3*>(actionSrc->vf41());
+                reinterpret_cast<const nw4r::math::VEC3*>(actionSrc->CfObject_getPosVector());
             ml::CVec3 diff;
             nw4r::math::VEC3Sub(
                 reinterpret_cast<nw4r::math::VEC3*>(&diff), pSrc, pSelf);
@@ -420,19 +418,18 @@ void cf::CtrlRemote::decideAction()
         }
         mField14 = dist;
 
-        if (((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(0xcd) == 0 &&
-            ((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(0x6) == 0 &&
+        if (player()->CBattleState_isStatusActive(0xcd) == 0 &&
+            player()->CBattleState_isStatusActive(0x6) == 0 &&
             probePlayerCtrl(this, &v4000b, 0x4000) == 0) {
             // keep the computed stick distance
         } else {
             mField14 = 0.0f;
-            if (player()->mSub3ED4->vf14(0x1000) == 0) {
-                CtrlVoiceOwnerC4View* vo =
-                    (CtrlVoiceOwnerC4View*)&player()->mSub3E9C;
-                if (vo->mFieldC4 != NULL && (vo->mFieldC4->mField530 & 1)) {
+            if (player()->mSubObj38->hasAnyFlags(0x1000) == 0) {
+                CtrlVoiceSubC4* vo = ((CtrlVoiceOwnerC4View*)&static_cast<cf::CfObjectMove&>(*player()))->mFieldC4;
+                if (vo != NULL && (vo->mField530 & 1)) {
                     // still has a pending sub-target
                 } else {
-                    player()->mSub3E9C.v47(mFieldC);
+                    player()->CfObject_setMoveHeadAngle(mFieldC);
                 }
             }
         }
@@ -445,7 +442,7 @@ void cf::CtrlRemote::decideAction()
         }
     }
 
-    mField14 *= ((CtrlPlayerVf23C*)player())->vf141();
+    mField14 *= player()->CActorParam_UnkVirtualFunc106();
     }
 
 a89c:
@@ -454,15 +451,15 @@ a89c:
         probePlayerCtrl(this, &v9, 9) == 0 &&
         probePlayerCtrl(this, &v806, 0x806) == 0) {
         // battle-target re-aim below
-    } else if (player()->mSub3E9C.v01(4) != 0) {
-        void* other = MapFx_ResolveOwner(findObjectById((s32)player()->mSub3E9C.v17()));
+    } else if (player()->checkStateFlags(4) != 0) {
+        void* other = MapFx_ResolveOwner(findObjectById((s32)player()->CObjectParam_getSelfObjectId()));
         if (other != 0) {
             const nw4r::math::VEC3* pSelf =
                 reinterpret_cast<const nw4r::math::VEC3*>(
-                    player()->mSub3E9C.getPosition());
+                    player()->CfObject_getPosVector());
             const nw4r::math::VEC3* pOther =
                 reinterpret_cast<const nw4r::math::VEC3*>(
-                    ((CtrlPlayerObj*)other)->mSub3E9C.getPosition());
+                    ((cf::CfObjectActor*)other)->CfObject_getPosVector());
             ml::CVec3 diff;
             nw4r::math::VEC3Sub(
                 reinterpret_cast<nw4r::math::VEC3*>(&diff), pOther, pSelf);
@@ -470,31 +467,30 @@ a89c:
             f32 ang = nw4r::math::Atan2FIdx(d.x, d.z);
             mField14 = 0.0f;
             mFieldC = ang * 0.024543693f;
-            player()->mSub3E9C.v47(mFieldC);
+            player()->CfObject_setMoveHeadAngle(mFieldC);
         }
-        player()->mSub3E9C.v02(4);
+        player()->setStateBitFlag(4);
     }
 
     if (CChain_HasMemberEntry((cf::CChain*)&((CBattleManagerViewPc*)cf::CBattleManager::getInstance())->mField1A8,
                       (CChainBattleObjTail*)player()) != 0 &&
         probePlayerCtrl(this, &v801b, 0x801) != 0) {
-        CtrlPlayerSub298Vf4* sub298 =
-            (CtrlPlayerSub298Vf4*)player()->vf164();
-        void* t = MapFx_ResolveOwner(findObjectById((s32)sub298->mField4));
+        cf::CActorParam_UnkStruct1* stats = player()->CActorParam_getBattleStats();
+        void* t = MapFx_ResolveOwner(findObjectById((s32)stats->unk0));
         if (t != 0 && t != player()) {
             const nw4r::math::VEC3* pSelf =
                 reinterpret_cast<const nw4r::math::VEC3*>(
-                    player()->mSub3E9C.getPosition());
+                    player()->CfObject_getPosVector());
             const nw4r::math::VEC3* pT =
                 reinterpret_cast<const nw4r::math::VEC3*>(
-                    ((CtrlPlayerObj*)t)->mSub3E9C.getPosition());
+                    ((cf::CfObjectActor*)t)->CfObject_getPosVector());
             ml::CVec3 diff;
             nw4r::math::VEC3Sub(
                 reinterpret_cast<nw4r::math::VEC3*>(&diff), pT, pSelf);
             ml::CVec3 d = diff;
             f32 ang = nw4r::math::Atan2FIdx(d.x, d.z);
             mFieldC = ang * 0.024543693f;
-            player()->mSub3E9C.v47(mFieldC);
+            player()->CfObject_setMoveHeadAngle(mFieldC);
         }
     }
 }
@@ -511,8 +507,8 @@ float cf::CActorParam::CActorParam_UnkVirtualFunc106() { return unk17E4.field_5C
 // register across the vf30 call, matching retail.
 static int probePlayerCtrl(cf::CtrlPc* self, u32* out, int gate)
 {
-    CtrlPlayerObj* p = self->player();
-    *out = *p->mField4->vf30();
+    cf::CfObjectActor* p = self->player();
+    *out = *(u32*)((cf::CObjectState*)p->CActorState::unk4)->getStateData();
     return testActorStatus(p, out, gate);
 }
 
@@ -526,8 +522,8 @@ void cf::CtrlRemote::pollPadLatchBit()
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) {
         return;
     }
-    if (((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(0xf) != 0 ||
-        ((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(0x6) != 0) {
+    if (player()->CBattleState_isStatusActive(0xf) != 0 ||
+        player()->CBattleState_isStatusActive(0x6) != 0) {
         flag = false;
     }
     u32 v1;
@@ -536,13 +532,13 @@ void cf::CtrlRemote::pollPadLatchBit()
         probePlayerCtrl(this, &v2, 2) != 0) {
         flag = false;
     }
-    if (player()->mSub3ED4->vf14(0x40000) != 0) {
+    if (player()->mSubObj38->hasAnyFlags(0x40000) != 0) {
         flag = false;
     }
     if (CMainMenu_GetInstancePtr() != 0) {
         flag = false;
     }
-    if (player()->mSub3ED4->vf14(0x400) != 0) {
+    if (player()->mSubObj38->hasAnyFlags(0x400) != 0) {
         flag = false;
     }
     u32 v3;
@@ -587,8 +583,8 @@ void cf::CtrlRemote::updateAim()
 {
     cf::CfGameManager::getInstance();
     UnkClass_800821F8View* gm8 = (UnkClass_800821F8View*)cf::CfGameManager::getCameraDataBlock();
-    CtrlVoiceHandle* actionSrc =
-        (CtrlVoiceHandle*)findObjectById(((CfObjAe80*)Selector_GetInstance())->mField90E4);
+    cf::CfObjectMove* actionSrc =
+        (cf::CfObjectMove*)findObjectById(((CfObjAe80*)Selector_GetInstance())->mField90E4);
 
     u32 v1;
     u32 v2;
@@ -605,7 +601,7 @@ void cf::CtrlRemote::updateAim()
                    ? sPadMasksClassic[16]
                    : sPadMasks[16];
     CPad* sub = getPad();
-    player()->mSub3ED4->vf10(0x400, (sub->mHeldButtonFlags & mask) != 0);
+    player()->mSubObj38->toggleObjectMask8(0x400, (sub->mHeldButtonFlags & mask) != 0);
 
     if (probePlayerCtrl(this, &v3, 0x803) != 0) {
         if (cf::CfGameManager::isClassicController(-1) != 0) {
@@ -619,13 +615,13 @@ void cf::CtrlRemote::updateAim()
                     cfCam_andcUnk04(gm8, 0x100);
                     cfCam_andcUnk04(gm8, 0x8000);
                 } else {
-                    if (player()->mSub3ED4->vf14(0x2000) == 0) {
+                    if (player()->mSubObj38->hasAnyFlags(0x2000) == 0) {
                         flagA = 1;
                         cfCam_andcUnk04(gm8, 0x100);
                     } else {
                         flagB = 1;
                         cfCam_setClear04(gm8, 0x100, 1);
-                        player()->mSub3ED4->vf11(0x2000);
+                        player()->mSubObj38->clearObjectMask8(0x2000);
                     }
                 }
             } else {
@@ -639,10 +635,10 @@ void cf::CtrlRemote::updateAim()
                         cfCam_andcUnk04(gm8, 0x100);
                         cfCam_andcUnk04(gm8, 0x8000);
                     } else {
-                        if (player()->mSub3ED4->vf14(0x2000) == 0) {
+                        if (player()->mSubObj38->hasAnyFlags(0x2000) == 0) {
                             flagB = 1;
                             cfCam_setClear04(gm8, 0x100, 1);
-                            player()->mSub3ED4->vf11(0x2000);
+                            player()->mSubObj38->clearObjectMask8(0x2000);
                         } else {
                             flagA = 1;
                             cfCam_andcUnk04(gm8, 0x100);
@@ -660,7 +656,7 @@ void cf::CtrlRemote::updateAim()
                                         : sPadMasks[18];
                         CPad* s5 = getPad();
                         if ((s5->mHeldButtonFlags & mask5) == 0) {
-                            player()->mSub3ED4->vf11(0x2000);
+                            player()->mSubObj38->clearObjectMask8(0x2000);
                         }
                     } else {
                         u32 mask6 = cf::CfGameManager::isClassicController(-1)
@@ -678,7 +674,7 @@ void cf::CtrlRemote::updateAim()
                             u32 mf4 = gm8->mField4;
                             if ((mf4 & 0x8000) == 0) {
                                 if ((mf4 & 0x10) != 0) {
-                                    player()->mSub3ED4->vf10(0x2000, 1);
+                                    player()->mSubObj38->toggleObjectMask8(0x2000, 1);
                                 }
                                 flagB = 1;
                                 cfCam_andcUnk04(gm8, 0x100);
@@ -699,14 +695,14 @@ void cf::CtrlRemote::updateAim()
                             : sPadMasks[18];
             CPad* s7 = getPad();
             if ((s7->mShortPressButtonFlags & mask7) != 0) {
-                if (player()->mSub3ED4->vf14(0x2000) == 0) {
+                if (player()->mSubObj38->hasAnyFlags(0x2000) == 0) {
                     if ((gm8->mField4 & 0x10) != 0) {
                         flagB = 1;
                     } else {
                         flagA = 1;
                     }
                 } else {
-                    player()->mSub3ED4->vf11(0x2000);
+                    player()->mSubObj38->clearObjectMask8(0x2000);
                     cfCam_setClear04(gm8, 0x100, 1);
                 }
                 cfCam_andcUnk04(gm8, 0x8000);
@@ -717,7 +713,7 @@ void cf::CtrlRemote::updateAim()
                 CPad* s8 = getPad();
                 if ((s8->mReleasedButtonFlags & mask8) != 0) {
                     if ((gm8->mField4 & 0x8000) == 0) {
-                        player()->mSub3ED4->vf11(0x2000);
+                        player()->mSubObj38->clearObjectMask8(0x2000);
                         cfCam_setClear04(gm8, 0x100, 1);
                     }
                     cfCam_andcUnk04(gm8, 0x8000);
@@ -731,7 +727,7 @@ void cf::CtrlRemote::updateAim()
                         if ((s9->mHeldButtonFlags & mask9) != 0) {
                             if ((gm8->mField4 & 0x8000) == 0) {
                                 flagB = 1;
-                                player()->mSub3ED4->vf10(0x2000, 1);
+                                player()->mSubObj38->toggleObjectMask8(0x2000, 1);
                             } else {
                                 u32 maskA =
                                     cf::CfGameManager::isClassicController(-1)
@@ -741,7 +737,7 @@ void cf::CtrlRemote::updateAim()
                                     getPad();
                                 if ((sA->mHeldButtonFlags & maskA) != 0) {
                                     flagB = 1;
-                                    player()->mSub3ED4->vf10(0x2000, 1);
+                                    player()->mSubObj38->toggleObjectMask8(0x2000, 1);
                                     cfCam_andcUnk04(gm8, 0x8000);
                                 }
                             }
@@ -773,7 +769,7 @@ void cf::CtrlRemote::updateAim()
         }
     } else {
         // 0x803 gate clear: voice-owner state probe.
-        if (player()->mSub3E9C.v01(0x100) == 0) {
+        if (player()->checkStateFlags(0x100) == 0) {
             flagB = 1;
         }
         if ((gm8->mField4 & 0x100) != 0) {
@@ -797,7 +793,7 @@ void cf::CtrlRemote::updateAim()
         }
     }
     if ((gm8->mField4 & 0x10) != 0 && actionSrc != 0) {
-        gm8->vf09(actionSrc->vf41());
+        gm8->vf09(actionSrc->CfObject_getPosVector());
     }
 
     // 0x802 gate: clear the 0x20 flag range when the mask-19 word is set
@@ -813,7 +809,7 @@ void cf::CtrlRemote::updateAim()
     }
 
     // Mirror the 0x400 flag range state into the 0x3 range.
-    cfCam_setClear04(gm8, 0x3, player()->mSub3ED4->vf14(0x400) == 0);
+    cfCam_setClear04(gm8, 0x3, player()->mSubObj38->hasAnyFlags(0x400) == 0);
 }
 
 // Target us-8009b858. Menu/battle-state sweep: probe the player control
@@ -824,8 +820,8 @@ void cf::CtrlRemote::menuBattleSweep()
 {
     cf::CfGameManager::getInstance();
     cf::CfGameManager::getCameraDataBlock();
-    CtrlVoiceHandle* actionSrc =
-        (CtrlVoiceHandle*)findObjectById(
+    cf::CfObjectMove* actionSrc =
+        (cf::CfObjectMove*)findObjectById(
             (s32)((CfObjAe80*)Selector_GetInstance())->mField90E4);
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) {
         return;
@@ -842,7 +838,7 @@ void cf::CtrlRemote::menuBattleSweep()
     if (CMainMenu_GetInstancePtr() != 0) {
         return;
     }
-    if (player()->mSub3ED4->vf14(0x400) != 0) {
+    if (player()->mSubObj38->hasAnyFlags(0x400) != 0) {
         return;
     }
 
@@ -871,14 +867,14 @@ void cf::CtrlRemote::menuBattleSweep()
                     keep = 0;
                 }
             }
-            if (keep != 0 && player()->mSub3ED4->vf14(0x4000) == 0) {
+            if (keep != 0 && player()->mSubObj38->hasAnyFlags(0x4000) == 0) {
                 flag31 = 1;
             }
         } else {
             if ((getActivePad()->mShortPressButtonFlags & PAD_MASK(7)) != 0) {
                 flag31 = 1;
             } else {
-                player()->mSub3ED4->vf11(0x4000);
+                player()->mSubObj38->clearObjectMask8(0x4000);
             }
         }
     } else {
@@ -894,22 +890,22 @@ void cf::CtrlRemote::menuBattleSweep()
         }
         if (((getActivePad()->mTurboPressButtonFlags & PAD_MASK(5)) != 0 &&
              (getActivePad()->mHeldButtonFlags & PAD_MASK(7)) != 0) ||
-            player()->mSub3ED4->vf14(0x4000) != 0) {
+            player()->mSubObj38->hasAnyFlags(0x4000) != 0) {
             // State probe 0x11 either sets flag30 or clears the 0x4000
             // range.
-            if (((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(0x11) == 0) {
+            if (player()->CBattleState_isStatusActive(0x11) == 0) {
                 u32 v3;
                 if (probePlayerCtrl(this, &v3, 3) != 0) {
                     flag30 = 1;
                 } else {
-                    player()->mSub3ED4->vf11(0x4000);
+                    player()->mSubObj38->clearObjectMask8(0x4000);
                 }
             }
         } else if ((getActivePad()->mPressedButtonFlags & PAD_MASK(1)) != 0) {
             // Gate-3 probe plus the 0x04 menu word sets flag30.
             u32 v3;
             if (probePlayerCtrl(this, &v3, 3) != 0 &&
-                ((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(0x11) == 0) {
+                player()->CBattleState_isStatusActive(0x11) == 0) {
                 if ((getActivePad()->mHeldButtonFlags & PAD_MASK(16)) == 0) {
                     flag30 = 1;
                 }
@@ -920,18 +916,18 @@ void cf::CtrlRemote::menuBattleSweep()
     if (flag30 != 0) {
         // Arm the 0x4000 range and mirror the 0x400 bit into +0x2C unless the
         // voice-owner chain already holds the 0x100 flag.
-        if (player()->mSub3E9C.v01(0x100) == 0) {
-            player()->mSub3ED4->vf10(0x4000, 1);
+        if (player()->checkStateFlags(0x100) == 0) {
+            player()->mSubObj38->toggleObjectMask8(0x4000, 1);
             mField2C |= 0x400;
             if ((getActivePad()->mHeldButtonFlags & PAD_MASK(7)) == 0) {
-                player()->mSub3ED4->vf11(0x4000);
+                player()->mSubObj38->clearObjectMask8(0x4000);
             }
         }
     }
     if (flag31 != 0) {
         // Clear the 0x4000 range, swap +0x2C bit 0x400 for 0x200, and request
         // the camera shake matching the 0x803 gate state.
-        player()->mSub3ED4->vf11(0x4000);
+        player()->mSubObj38->clearObjectMask8(0x4000);
         mField2C = (mField2C & ~0x400) | 0x200;
         u32 v803;
         if (probePlayerCtrl(this, &v803, 0x803) == 0) {
@@ -952,8 +948,8 @@ void cf::CtrlRemote::menuBattleSweep()
     }
     u32 v805;
     if (probePlayerCtrl(this, &v805, 0x805) != 0 ||
-        ((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(0xf) != 0 ||
-        ((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(0x11) != 0) {
+        player()->CBattleState_isStatusActive(0xf) != 0 ||
+        player()->CBattleState_isStatusActive(0x11) != 0) {
         Selector_SetActive((cf::CfObjectSelectorData*)Selector_GetInstance(), 1);
     }
     if ((((CfObjAe80*)Selector_GetInstance())->mFieldC180 & 2) == 0) {
@@ -1002,25 +998,25 @@ void cf::CtrlRemote::pollActionLatchBit8()
     if (CMainMenu_GetInstancePtr() != 0) {
         return;
     }
-    if (player()->mSub3ED4->vf14(0x800) != 0) {
-        if (player()->mSub3E9C.v01(0x200) != 0) {
+    if (player()->mSubObj38->hasAnyFlags(0x800) != 0) {
+        if (player()->checkStateFlags(0x200) != 0) {
             mField4 |= 0x8;
         }
         return;
     }
 
-    if (((CtrlVoiceOwnerC4View*)&player()->mSub3E9C)->mFieldC4 == NULL) {
+    if ((((CtrlVoiceOwnerC4View*)&static_cast<cf::CfObjectMove&>(*player()))->mFieldC4) == NULL) {
         return;
     }
 
-    if (player()->mSub3E9C.v01(0x100) != 0) {
+    if (player()->checkStateFlags(0x100) != 0) {
         u32 v803;
         u32 v1f;
         if (probePlayerCtrl(this, &v803, 0x803) == 0 ||
             probePlayerCtrl(this, &v1f, 0x1f) != 0) {
             // Camera-sweep path: only when the voice/battle target exists,
             // its cutscene bit is clear, and the handle resolves.
-            CtrlPlayerSub3F60* sub3f60 = player()->mField3F60;
+            CtrlPlayerSub3F60* sub3f60 = (CtrlPlayerSub3F60*)player()->mTarget[0];
             if (sub3f60 != NULL && (sub3f60->mField4EC & 0x2) == 0) {
                 if (MapFx_ResolveOwner(handle) != 0) {
                     CfEnumListHolder holder;
@@ -1030,7 +1026,7 @@ void cf::CtrlRemote::pollActionLatchBit8()
                 return;
             }
         }
-        player()->mSub3E9C.v02(0x100);
+        player()->setStateBitFlag(0x100);
         return;
     }
 
@@ -1042,17 +1038,17 @@ void cf::CtrlRemote::pollActionLatchBit8()
         probePlayerCtrl(this, &ve, 0xe) != 0 ||
         probePlayerCtrl(this, &v8, 8) != 0 ||
         probePlayerCtrl(this, &v1fb, 0x1f) != 0) {
-        if (player()->mSub3ED4->vf14(0x400) != 0) {
+        if (player()->mSubObj38->hasAnyFlags(0x400) != 0) {
             return;
         }
-        CtrlPlayerSub3F60* sub3f60 = player()->mField3F60;
+        CtrlPlayerSub3F60* sub3f60 = (CtrlPlayerSub3F60*)player()->mTarget[0];
         if (sub3f60 == NULL) {
             return;
         }
         if (sub3f60->mField4EC & 0x2) {
             return;
         }
-        if (player()->mSub3ED4->vf14(0x4000) != 0) {
+        if (player()->mSubObj38->hasAnyFlags(0x4000) != 0) {
             return;
         }
         ArtsSelStateViewPc* sel = CMenuArtsSelect_getSelectState();
@@ -1065,17 +1061,17 @@ void cf::CtrlRemote::pollActionLatchBit8()
         if (sel->byte1) {
             return;
         }
-        if (player()->mSub3ED4->vf14(0x40000) != 0) {
+        if (player()->mSubObj38->hasAnyFlags(0x40000) != 0) {
             return;
         }
         if (MapFx_ResolveOwner(handle) == 0) {
             return;
         }
-        player()->mSub3E9C.v00(0x100);
+        player()->setStateBitMask(0x100);
         return;
     }
 
-    if (player()->mSub3E9C.v01(0x200) != 0) {
+    if (player()->checkStateFlags(0x200) != 0) {
         mField4 |= 0x8;
         return;
     }
@@ -1112,8 +1108,8 @@ void cf::CtrlRemote::menuComboSweep()
     if (handle == 0) {
         return;
     }
-    CtrlPlayerObj* pl = player();
-    u32 v = *pl->mField4->vf30();
+    cf::CfObjectActor* pl = player();
+    u32 v = *(u32*)((cf::CObjectState*)pl->CActorState::unk4)->getStateData();
     if (testActorStatus(pl, &v, 0x803) == 0) {
         return;
     }
@@ -1147,7 +1143,7 @@ void cf::CtrlRemote::menuComboSweep()
         if ((s32)((cf::CBattleManager*)bm)->mActorList2.size() <= 1) {
             return;
         }
-        if (player()->mSub3ED4->vf14(0x400) != 0) {
+        if (player()->mSubObj38->hasAnyFlags(0x400) != 0) {
             return;
         }
         if (battleCommuIsActive() != 0) {
@@ -1223,7 +1219,7 @@ void cf::CtrlRemote::menuComboSweep()
                     // matching retail's cmpwi/beq/addi/mr sequence.
                     u8* arg = reinterpret_cast<u8*>(MapFx_ResolveOwner(handle));
                     if (arg != NULL) {
-                        arg = (u8*)&((CtrlPlayerObj*)arg)->mSub3E9C;
+                        arg = (u8*)&static_cast<cf::CfObjectMove&>(*(cf::CfObjectActor*)arg);
                     }
                     bindIndexedEffect(0xBC, arg);
                 }
@@ -1257,7 +1253,7 @@ void cf::CtrlRemote::menuComboSweep()
                         CCharVoiceMan_EnqueueOrderVoice2();
                         u8* arg = reinterpret_cast<u8*>(player());
                         if (arg != NULL) {
-                            arg = (u8*)&player()->mSub3E9C;
+                            arg = (u8*)&static_cast<cf::CfObjectMove&>(*player());
                         }
                         bindIndexedEffect(0xBC, arg);
                     }
@@ -1288,7 +1284,7 @@ void cf::CtrlRemote::artsWindowDispatch()
     u32 gateVal;
     CtrlRemoteCmd20 prm;
 
-    sub = reinterpret_cast<CtrlSub3ED4Remote*>(player()->mSub3ED4);
+    sub = reinterpret_cast<CtrlSub3ED4Remote*>(player()->mSubObj38);
     mode = CfCmd_PickChain(&sub->mResult368, sub->mActor18, 0, 0);
     bmFlag = sub->mField370;
 
@@ -1343,8 +1339,8 @@ void cf::CtrlRemote::artsWindowDispatch()
         }
     }
 
-    CtrlPlayerObj* pl = player();
-    gateVal = *pl->mField4->vf30();
+    cf::CfObjectActor* pl = player();
+    gateVal = *(u32*)((cf::CObjectState*)pl->CActorState::unk4)->getStateData();
     if (testActorStatus(pl, &gateVal, 0xA) != 0) {
         return;
     }
@@ -1362,9 +1358,9 @@ void cf::CtrlRemote::artsWindowDispatch()
         prm.f14 = 0.0f;
         prm.h10 = 0;
         prm.b06 = 0x25;
-        if (player()->mField3F60 != NULL) {
-            getAnimModelId(player()->mField3F60);
-            CfObjectMove_setAnimModeArgs((u8*)&player()->mSub3E9C, 1, 0, -1, 1);
+        if (player()->mTarget[0] != NULL) {
+            getAnimModelId(player()->mTarget[0]);
+            CfObjectMove_setAnimModeArgs((u8*)&static_cast<cf::CfObjectMove&>(*player()), 1, 0, -1, 1);
         }
         break;
     case 2:
@@ -1375,9 +1371,9 @@ void cf::CtrlRemote::artsWindowDispatch()
         prm.f14 = 0.0f;
         prm.h10 = 0;
         prm.b06 = 0x25;
-        if (player()->mField3F60 != NULL) {
-            getAnimModelId(player()->mField3F60);
-            CfObjectMove_setAnimModeArgs((u8*)&player()->mSub3E9C, 1, 0, -1, 1);
+        if (player()->mTarget[0] != NULL) {
+            getAnimModelId(player()->mTarget[0]);
+            CfObjectMove_setAnimModeArgs((u8*)&static_cast<cf::CfObjectMove&>(*player()), 1, 0, -1, 1);
         }
         break;
     case 3:
@@ -1388,9 +1384,9 @@ void cf::CtrlRemote::artsWindowDispatch()
         prm.f14 = 0.0f;
         prm.h10 = 0;
         prm.b06 = 0x25;
-        if (player()->mField3F60 != NULL) {
-            getAnimModelId(player()->mField3F60);
-            CfObjectMove_setAnimModeArgs((u8*)&player()->mSub3E9C, 1, 0, -1, 1);
+        if (player()->mTarget[0] != NULL) {
+            getAnimModelId(player()->mTarget[0]);
+            CfObjectMove_setAnimModeArgs((u8*)&static_cast<cf::CfObjectMove&>(*player()), 1, 0, -1, 1);
         }
         break;
     case 7:
@@ -1401,9 +1397,9 @@ void cf::CtrlRemote::artsWindowDispatch()
         prm.f14 = 0.0f;
         prm.h10 = 0;
         prm.b06 = 0x25;
-        if (player()->mField3F60 != NULL) {
-            getAnimModelId(player()->mField3F60);
-            CfObjectMove_setAnimModeArgs((u8*)&player()->mSub3E9C, 1, 0, -1, 1);
+        if (player()->mTarget[0] != NULL) {
+            getAnimModelId(player()->mTarget[0]);
+            CfObjectMove_setAnimModeArgs((u8*)&static_cast<cf::CfObjectMove&>(*player()), 1, 0, -1, 1);
         }
         break;
     case 8:
@@ -1414,9 +1410,9 @@ void cf::CtrlRemote::artsWindowDispatch()
         prm.f14 = 0.0f;
         prm.h10 = 0;
         prm.b06 = 0x25;
-        if (player()->mField3F60 != NULL) {
-            getAnimModelId(player()->mField3F60);
-            CfObjectMove_setAnimModeArgs((u8*)&player()->mSub3E9C, 1, 0, -1, 1);
+        if (player()->mTarget[0] != NULL) {
+            getAnimModelId(player()->mTarget[0]);
+            CfObjectMove_setAnimModeArgs((u8*)&static_cast<cf::CfObjectMove&>(*player()), 1, 0, -1, 1);
         }
         break;
     case 4:
@@ -1431,8 +1427,8 @@ void cf::CtrlRemote::artsWindowDispatch()
                 (cf::CChainState*)((u8*)cf::CBattleManager::getInstance() +
                                    0x20c8);
             if (ChainTmr_Start_DE44(chain,
-                              (cf::CChainBattleObj*)player(),
-                              (cf::CChainBattleObj*)obj374,
+                              (cf::CfObjectActor*)player(),
+                              (cf::CfObjectActor*)obj374,
                               chainId) != 0) {
                 CCharVoiceMan_PushChainVoiceNode(player(), obj374);
                 gaugeBase[0x261a4] = 1;
@@ -1448,11 +1444,11 @@ void cf::CtrlRemote::artsWindowDispatch()
 
     // Common tail: re-arm the 0x800 flag range, install the command block
     // when a voice id was selected, then notify the voice owner.
-    ((CtrlPlayerSub3ED4*)player()->mSub3ED4)->vf10(0x800, 1);
+    player()->mSubObj38->toggleObjectMask8(0x800, 1);
     if (prm.b0D != 0) {
-        aiRingPrepend(&player()->mField3380, &prm);
+        aiRingPrepend(&static_cast<cf::CAIAction&>(*player()), &prm);
     }
-    player()->mSub3E9C.v00(0x800);
+    player()->setStateBitMask(0x800);
     battleCommuDisableAnims();
 }
 
@@ -1482,11 +1478,11 @@ void cf::CtrlRemote::aimVoiceOwner()
     if ((sub->mHeldButtonFlags & mask) != 0) {
         return;
     }
-    if (player()->mSub3E9C.v01(1) != 0) {
+    if (player()->checkStateFlags(1) != 0) {
         mField2C |= 0x200000;
         return;
     }
-    if (player()->mSub3ED4->vf14(0x40000) == 0) {
+    if (player()->mSubObj38->hasAnyFlags(0x40000) == 0) {
         return;
     }
     u32 mask2 = cf::CfGameManager::isClassicController(-1)
@@ -1510,17 +1506,17 @@ void cf::CtrlRemote::aimVoiceOwner()
 // the player actor's +0x3ED4 flag object (virtual slot 0x40).
 int cf::CtrlRemote::vfunc10()
 {
-    return player()->mSub3ED4->vf14(0x800);
+    return player()->mSubObj38->hasAnyFlags(0x800);
 }
 
 // Returns 1 when the 0x800 flag range is set, else 1 when the 0x1000 range is
 // clear (inverse of the second query).
 u32 cf::CtrlRemote::vfunc14()
 {
-    if (player()->mSub3ED4->vf14(0x800) != 0) {
+    if (player()->mSubObj38->hasAnyFlags(0x800) != 0) {
         return 1;
     }
-    return !player()->mSub3ED4->vf14(0x1000);
+    return !player()->mSubObj38->hasAnyFlags(0x1000);
 }
 
 // Allocate a*b bytes (4-aligned) from the default heap, zero the first b

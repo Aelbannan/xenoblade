@@ -11,6 +11,7 @@
 #include "kyoshin/cf/chain/CChainApi.hpp"
 #include "kyoshin/cf/object/CObjectState.hpp"
 #include "kyoshin/cf/chain/CChainEffect.hpp"
+#include "kyoshin/cf/chain/CChainActorInline.hpp"
 
 // ---- Cross-TU helper declarations ---------------------------------------
 // getEffOwner / findObjectById are mangled C++ retail symbols; the rest are
@@ -63,7 +64,7 @@ struct EneOwnerObj {
 
 
 // Resets chain state and clears the chain effect.
-void cf::CChainActorEne::attach(cf::CChainBattleObj* obj) {
+void cf::CChainActorEne::attach(cf::CfObjectActor* obj) {
     CChainActor::attach(obj);
     chainClearTwoWords(&mEffect);
 }
@@ -104,10 +105,7 @@ void cf::CChainActorEne::makeEffect() {
 // True if this actor's timeline object is the one currently wired into the
 // battle parts system, or if it carries the special 0x96b enemy-chain type.
 int cf::CChainActorEne::isPrimary() const {
-    cf::CChainBattleObj* obj0 = unk0;
-    void* addr = obj0;
-    if (addr != 0) addr = &obj0->mSub;
-    EneChainObj* obj = (EneChainObj*)getEffOwner__(addr);
+    EneChainObj* obj = (EneChainObj*)getEffOwner__(static_cast<cf::CfObjectMove*>(unk0));
     if (obj != 0) {
         if (obj == (EneChainObj*)CPartsChange_FindActorByObj(CPartsChange_GetActorTable(), (void*)obj)) return 1;
         if (obj->type == 0x96b) return 1;
@@ -118,15 +116,11 @@ int cf::CChainActorEne::isPrimary() const {
 // Compares two timeline objects by id; falls back to comparing their enemy
 // chain types when the ids differ. Requires the flag bit at 0x3f00 on the
 // second object.
-int cf::CChainActorEne::isChainableWith(CChainBattleObj* arg2) {
-    if (((EneChainObj*)arg2)->flag & 4) {
-        cf::CChainBattleObj* obj1 = unk0;
-        void* a1 = obj1;
-        if (a1 != 0) a1 = &obj1->mSub;
+int cf::CChainActorEne::isChainableWith(CfObjectActor* arg2) {
+    if (arg2->unk64 & 4) {
+        void* a1 = static_cast<cf::CfObjectMove*>(unk0);
         EneChainObj* e1 = (EneChainObj*)getEffOwner__(a1);
-        u32 a2 = (u32)arg2;
-        if (a2 != 0) a2 += 0x3e9c;
-        EneChainObj* e2 = (EneChainObj*)getEffOwner__((void*)a2);
+        EneChainObj* e2 = (EneChainObj*)getEffOwner__(static_cast<cf::CfObjectMove*>(arg2));
         if (e1->id == e2->id) return 1;
         int s1 = (e1->type == 0x96b) || (e1->type == 0x96c);
         if (s1) {
@@ -170,16 +164,12 @@ inline BattleActor* cf::CChainActorEne::findChainEneActor(EneChainObj* obj) {
 }
 
 int cf::CChainActorEne::hasStock() const {
-    cf::CChainBattleObj* obj0 = unk0;
-    void* a0 = obj0;
-    if (a0 != 0) a0 = &obj0->mSub;
+    void* a0 = static_cast<cf::CfObjectMove*>(unk0);
     if (cf::CChainActorEne::isChainEneSpecial((EneChainObj*)getEffOwner__(a0))) {
         BattleActor* act = cf::CChainActorEne::findChainEneActor(cf::CChainActorEne::findChainEneTimeline());
         if (act != 0) return (act->flagA0 >> 1) & 1;
     }
-    cf::CChainBattleObj* obj2 = unk0;
-    void* a2 = obj2;
-    if (a2 != 0) a2 = &obj2->mSub;
+    void* a2 = static_cast<cf::CfObjectMove*>(unk0);
     EneChainObj* o2 = (EneChainObj*)getEffOwner__(a2);
     if (o2 != 0) {
         BattleActor* act = (BattleActor*)CPartsChange_FindActorById(CPartsChange_GetActorTable(), o2->id);
@@ -192,16 +182,12 @@ int cf::CChainActorEne::hasStock() const {
 // through the timeline object of this chain actor, for both the special
 // enemy chain case and the plain self case.
 void cf::CChainActorEne::clearStock() const {
-    cf::CChainBattleObj* obj1 = unk0;
-    void* a1 = obj1;
-    if (a1 != 0) a1 = &obj1->mSub;
+    void* a1 = static_cast<cf::CfObjectMove*>(unk0);
     if (cf::CChainActorEne::isChainEneSpecial((EneChainObj*)getEffOwner__(a1))) {
         BattleActor* act = cf::CChainActorEne::findChainEneActor(cf::CChainActorEne::findChainEneTimeline());
         if (act != 0) act->flagA0 &= ~2;
     }
-    cf::CChainBattleObj* battleObj2 = unk0;
-    void* a2 = battleObj2;
-    if (a2 != 0) a2 = &battleObj2->mSub;
+    void* a2 = static_cast<cf::CfObjectMove*>(unk0);
     EneChainObj* obj2 = (EneChainObj*)getEffOwner__(a2);
     if (obj2 != 0) {
         BattleActor* act2 = (BattleActor*)CPartsChange_FindActorById(CPartsChange_GetActorTable(), obj2->id);
@@ -212,9 +198,7 @@ void cf::CChainActorEne::clearStock() const {
 // Classifies the actor's timeline object: 0x96b -> 0, 0x96c -> 1, missing -> 4,
 // otherwise 3 minus (vtable state hook result truth).
 int cf::CChainActorEne::getSlotType() {
-    cf::CChainBattleObj* obj0 = unk0;
-    void* addr = obj0;
-    if (addr != 0) addr = &obj0->mSub;
+    void* addr = static_cast<cf::CfObjectMove*>(unk0);
     EneChainObj* obj = (EneChainObj*)getEffOwner__(addr);
     if (obj != 0) {
         if (obj->type == 0x96b) return 0;

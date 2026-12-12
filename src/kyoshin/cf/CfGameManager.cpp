@@ -54,8 +54,8 @@
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "kyoshin/code_801862C0.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
-// slot-0x40 virtual CtrlPlayerSub3ED4::vf14, int(int), same 0x400-probe
-// idiom as CtrlPc.cpp's mask-3 resets). Include-only: owned elsewhere.
+// CtrlPc.cpp's camera/object helpers (mask-3 resets). Include-only: owned
+// elsewhere.
 #define cfCam_setClear04 ctrlPcFunc_8006BBF4
 #define appendObjectById ctrlPcFunc_800F6D50
 
@@ -5368,14 +5368,11 @@ void cf::CfGameManager::func_80085FB8() {
     }
     CfObject* cam = this->getActiveCameraObject();
     if (cam != nullptr && player != nullptr) {
-        // Slot-0x40 probe on the object at player+0x38 (mSubObj38): the
-        // field player's sub-object answers the 0x400 flag query through
-        // the same slot (CtrlPlayerSub3ED4::vf14, int(int)) that CtrlPc.cpp
-        // uses for its mask-3 camera resets; on failure reset the
-        // camera-event manager mode.
-        CtrlPlayerSub3ED4* sub =
-            reinterpret_cast<CtrlPlayerSub3ED4*>(*reinterpret_cast<void**>(reinterpret_cast<u8*>(player) + 0x38));
-        if (sub->vf14(0x400) == 0) {
+        // The field player's driver impl (mSubObj38) answers the 0x400 flag
+        // query (CfObjectImpl::hasAnyFlags, the same probe CtrlPc.cpp uses
+        // for its mask-3 camera resets); on failure reset the camera-event
+        // manager mode.
+        if (player->mSubObj38->hasAnyFlags(0x400) == 0) {
             cfCam_setClear04(cam, 3, 1);
         }
     }

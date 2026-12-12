@@ -3,11 +3,10 @@
 #include <types.h>
 #include "kyoshin/cf/chain/CChainTemp.hpp"
 #include "kyoshin/cf/chain/CChainEffect.hpp"
-#include "kyoshin/cf/chain/CChainBattleObj.hpp"
 #include <cstring>
 
 namespace cf {
-    class CChainBattleObj;
+    class CfObjectActor;
 
     // Chain participant (size 0x74, vptr at +0x70). The player and enemy
     // participants (CChainActorPc / CChainActorEne) derive from it and add a
@@ -17,7 +16,7 @@ namespace cf {
     // each one after the first function that calls it, the rest at its end.
     class CChainActor {
     public:
-        CChainBattleObj* unk0;   // 0x0 battle object
+        CfObjectActor* unk0;     // 0x0 battle object
         CChainTemp mChainTemp;   // 0x4
         u16 unk6C;               // 0x6C bit0 chain mode, bit1 move lock
         // 0x70: vtable
@@ -28,7 +27,7 @@ namespace cf {
         }
         virtual ~CChainActor() {}
 
-        virtual void attach(CChainBattleObj* obj);                   // +0x0C
+        virtual void attach(CfObjectActor* obj);                     // +0x0C
         virtual void update();                          // +0x10
         virtual void detach();                          // +0x14
         virtual void setChainMode(u32 enable);          // +0x18
@@ -43,18 +42,20 @@ namespace cf {
         virtual int queryVoice() { return 0; }          // +0x3C
         virtual int isPrimary() const { return 0; }           // +0x40
         virtual int isChainableWith(CChainActor* other) { return 0; }      // +0x44
-        virtual int isChainableWith(CChainBattleObj* obj) { return 0; }    // +0x48
+        virtual int isChainableWith(CfObjectActor* obj) { return 0; }      // +0x48
         virtual int hasStock() const { return 0; }            // +0x4C
         virtual void clearStock() const {}                    // +0x50
         virtual int getSlotType() { return 0; }         // +0x54
-        virtual int getCharaId() { return unk0->field_3F28; }  // +0x58
+        inline virtual int getCharaId();                // +0x58 (CChainActorInline.hpp)
         virtual int isEnabled() { return 0; }           // +0x5C
         virtual int isAlwaysValid() { return 0; }       // +0x60
         virtual void releaseEffect(int obj) {}          // +0x64
-        // Run key of the battle object's embedded voice sub-object (+0x3E9C).
-        virtual int getRunKey() { return unk0->mSub.v17(); }        // +0x68
-        virtual void setRunKey(int key) { unk0->mSub.v18(key); }    // +0x6C
-        virtual int isBusy() { return unk0->v173(); }               // +0x70
+        // The three slots below and getCharaId dereference the battle object,
+        // so their inline bodies live in CChainActorInline.hpp (included by
+        // the chain TUs that see the full cf::CfObjectActor).
+        inline virtual int getRunKey();                 // +0x68
+        inline virtual void setRunKey(int key);         // +0x6C
+        inline virtual int isBusy();                    // +0x70
         virtual int isLocked() { return 0; }            // +0x74
     };
 }

@@ -375,7 +375,8 @@ namespace cf {
         f32 mField644;          // 0x644 region extent z
         u8 _648_region[0x6B4 - 0x648]; // 0x648-0x6B3
         u32 mField6B4;          // 0x6B4 region flag word
-        u8 unk6B8[8];           // 0x6B8-0x6BF
+        u8 unk6B8[6];           // 0x6B8-0x6BD
+        u16 mField6BE;          // 0x6BE (chain actor stores 0x64/0xEC; CChainActorPc::update/setChainMode)
         void* mTarget6C0;         // 0x6C0-0x6C3
         u32 mField6C4;           // 0x6C4-0x6C7 (CfObjectMove_resetAnimModeArgs stores 1)
         s8 mField6C8;            // 0x6C8 (CfObjectMove_resetAnimModeArgs stores -1)

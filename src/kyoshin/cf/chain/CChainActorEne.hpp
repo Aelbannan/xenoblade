@@ -13,14 +13,14 @@ namespace cf {
     class CChainActorEne : public CChainActor {
     public:
         CChainActorEne();
-        virtual void attach(CChainBattleObj* obj);
+        virtual void attach(CfObjectActor* obj);
         virtual void detach();
         virtual int checkReady(int target);
         virtual void bindEffect(int link, CChainActor* next, int arg);
         virtual void makeEffect();
         virtual int isPrimary() const;
         virtual int isChainableWith(CChainActor* other) { return isChainableWith(other->unk0); }
-        virtual int isChainableWith(CChainBattleObj* obj);
+        virtual int isChainableWith(CfObjectActor* obj);
         virtual int hasStock() const;
         virtual void clearStock() const;
         virtual int getSlotType();

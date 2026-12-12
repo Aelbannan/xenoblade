@@ -9,7 +9,7 @@
 //
 // The chain state object is the cf::UnkClass_800D8DBC member of the battle
 // manager; the battle objects are CfImplEneBattleObj-style actors whose
-// vtable slots are reached through the CChainBattleObj interface mirror.
+// vtable slots are reached through the CfObjectActor interface mirror.
 
 #include "kyoshin/cf/chain/CChainTimer.hpp"
 #include "kyoshin/code_8025FB10.hpp"
@@ -30,6 +30,7 @@
 #include "kyoshin/cf/object/CAIActionApi.hpp"
 #include "kyoshin/cf/CSuddenCommu.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
+#include "kyoshin/cf/chain/CChainActorInline.hpp"
 
 // Offset-typed view of cf::CBattleManager for the chain-start gates (the full
 // class header drags in a conflicting playActorSound declaration chain).
@@ -100,15 +101,12 @@ extern "C" void ChainTmr_Update_D20C(cf::CChainState* self) {
     f32 src[3];
     f32 prodT[3];
     f32 dst[3];
-    // False arm yields the same value as the true arm when field_4 is null,
-    // so MWCC folds the ternary to the retail conditional-addi form.
-    if (lookupWorkAtAddr(self->field_4 ? &self->field_4->mSub
-                                    : (cf::CChainVoiceSub*)self->field_4) == 0) {
+    // Null-preserving base conversion: the retail conditional-addi form.
+    if (lookupWorkAtAddr(static_cast<cf::CfObjectMove*>(self->field_4)) == 0) {
         self->field_4 = 0;
         changed = 1;
     }
-    if (lookupWorkAtAddr(self->field_8 ? &self->field_8->mSub
-                                    : (cf::CChainVoiceSub*)self->field_8) == 0) {
+    if (lookupWorkAtAddr(static_cast<cf::CfObjectMove*>(self->field_8)) == 0) {
         self->field_8 = 0;
         changed = 1;
         self->field_10 = 0;
@@ -154,108 +152,108 @@ extern "C" void ChainTmr_Update_D20C(cf::CChainState* self) {
             dst[0] = src[0] + prodT[0];
             dst[1] = src[1] + prodT[1];
             dst[2] = src[2] + prodT[2];
-            CfModel_GetSpeedRate(&self->field_10->mSub, dst);
+            CfModel_GetSpeedRate(&static_cast<cf::CfObjectMove&>(*self->field_10), dst);
         }
 
         tickChainTimer(&self->field_84);
-        if (self->field_4 != 0) self->field_4->v367(1.0f);
-        if (self->field_8 != 0) self->field_8->v367(1.0f);
+        if (self->field_4 != 0) self->field_4->CfObject_pushRefreshValue(1.0f);
+        if (self->field_8 != 0) self->field_8->CfObject_pushRefreshValue(1.0f);
     }
 }
 
 // Chain-arts gauge advance for a battle object flagged as chain-active
-// (field_3E6C bit 12). Adds a counted amount to the action gauge, scaled by
+// (CAIAction trailer slot +0x10, bit 12). Adds a counted amount to the action gauge, scaled by
 // the arts-slot rate, when the arts id is usable; the count/rate block is
 // replicated per arts-id branch (0x4c/0x4d/0x41) exactly as retail lays it
 // out.
-void ChainTmr_CheckArts_D478(cf::CChainState* self, cf::CChainBattleObj* obj) {
-    if ((obj->field_3E6C & 0x1000) == 0) return;
+void ChainTmr_CheckArts_D478(cf::CChainState* self, cf::CfObjectActor* obj) {
+    if ((((cf::CAIActionSlot*)obj->trailer)->unk10 & 0x1000) == 0) return;
 
-    cf::CChainGaugeAction* action = (cf::CChainGaugeAction*)obj->v164();
-    bool artsUnusable = (isArtsUsable(action->field_50->field_48, 1) == 0);
+    cf::CActorParam_UnkStruct1* action = obj->CActorParam_getBattleStats();
+    bool artsUnusable = (isArtsUsable(action->unk50->field_48, 1) == 0);
     if (artsUnusable) {
-        f32 sum = action->field_5C + action->field_60;
+        f32 sum = action->unk5C + action->unk60;
         int count;
         if (sum < 0.0f) {
             count = 0;
-        } else if ((action->field_74 & 0x80) != 0) {
+        } else if ((action->mFlagsArray[0].flags & 0x80) != 0) {
             count = 0;
         } else {
             f64 bias = (sum > 0.0f) ? 0.5 : -0.5;
             count = (int)(sum + bias);
         }
         f32 rate;
-        if (obj->v162() != 0) {
-            rate = 0.01f * (f32)IdTable_SumValues((CUnkObj8025FB10*)(void*)obj->v162(), 0x4c);
+        if (obj->CActorParam_getStatusTable() != 0) {
+            rate = 0.01f * (f32)IdTable_SumValues((CUnkObj8025FB10*)(void*)obj->CActorParam_getStatusTable(), 0x4c);
         } else {
             rate = 0.0f;
         }
         f32 delta = (f32)count * rate;
-        action->field_5C += delta;
+        action->unk5C += delta;
 
         f32 rate2;
-        if (obj->v162() != 0) {
-            rate2 = 0.01f * (f32)IdTable_SumValues((CUnkObj8025FB10*)(void*)obj->v162(), 0x4c);
+        if (obj->CActorParam_getStatusTable() != 0) {
+            rate2 = 0.01f * (f32)IdTable_SumValues((CUnkObj8025FB10*)(void*)obj->CActorParam_getStatusTable(), 0x4c);
         } else {
             rate2 = 0.0f;
         }
-        action->field_58 += rate2;
+        action->unk58 += rate2;
 
         if (CtrlObjectParam_GetSlotTableBase()[1] == 1) {
-            f32 sum2 = action->field_5C + action->field_60;
+            f32 sum2 = action->unk5C + action->unk60;
             int count2;
             if (sum2 < 0.0f) {
                 count2 = 0;
-            } else if ((action->field_74 & 0x80) != 0) {
+            } else if ((action->mFlagsArray[0].flags & 0x80) != 0) {
                 count2 = 0;
             } else {
                 f64 bias2 = (sum2 > 0.0f) ? 0.5 : -0.5;
                 count2 = (int)(sum2 + bias2);
             }
             f32 rate3;
-            if (obj->v162() != 0) {
-                rate3 = 0.01f * (f32)IdTable_SumValues((CUnkObj8025FB10*)(void*)obj->v162(), 0x4d);
+            if (obj->CActorParam_getStatusTable() != 0) {
+                rate3 = 0.01f * (f32)IdTable_SumValues((CUnkObj8025FB10*)(void*)obj->CActorParam_getStatusTable(), 0x4d);
             } else {
                 rate3 = 0.0f;
             }
             f32 delta2 = (f32)count2 * rate3;
-            action->field_5C += delta2;
+            action->unk5C += delta2;
 
             f32 rate4;
-            if (obj->v162() != 0) {
-                rate4 = 0.01f * (f32)IdTable_SumValues((CUnkObj8025FB10*)(void*)obj->v162(), 0x4d);
+            if (obj->CActorParam_getStatusTable() != 0) {
+                rate4 = 0.01f * (f32)IdTable_SumValues((CUnkObj8025FB10*)(void*)obj->CActorParam_getStatusTable(), 0x4d);
             } else {
                 rate4 = 0.0f;
             }
-            action->field_58 += rate4;
+            action->unk58 += rate4;
         }
     } else {
-        f32 sum3 = action->field_5C + action->field_60;
+        f32 sum3 = action->unk5C + action->unk60;
         int count3;
         if (sum3 < 0.0f) {
             count3 = 0;
-        } else if ((action->field_74 & 0x80) != 0) {
+        } else if ((action->mFlagsArray[0].flags & 0x80) != 0) {
             count3 = 0;
         } else {
             f64 bias3 = (sum3 > 0.0f) ? 0.5 : -0.5;
             count3 = (int)(sum3 + bias3);
         }
         f32 rate5;
-        if (obj->v162() != 0) {
-            rate5 = 0.01f * (f32)IdTable_SumValues((CUnkObj8025FB10*)(void*)obj->v162(), 0x41);
+        if (obj->CActorParam_getStatusTable() != 0) {
+            rate5 = 0.01f * (f32)IdTable_SumValues((CUnkObj8025FB10*)(void*)obj->CActorParam_getStatusTable(), 0x41);
         } else {
             rate5 = 0.0f;
         }
         f32 delta3 = (f32)count3 * rate5;
-        action->field_5C += delta3;
+        action->unk5C += delta3;
 
         f32 rate6;
-        if (obj->v162() != 0) {
-            rate6 = 0.01f * (f32)IdTable_SumValues((CUnkObj8025FB10*)(void*)obj->v162(), 0x41);
+        if (obj->CActorParam_getStatusTable() != 0) {
+            rate6 = 0.01f * (f32)IdTable_SumValues((CUnkObj8025FB10*)(void*)obj->CActorParam_getStatusTable(), 0x41);
         } else {
             rate6 = 0.0f;
         }
-        action->field_58 += rate6;
+        action->unk58 += rate6;
     }
 }
 
@@ -263,31 +261,31 @@ void ChainTmr_CheckArts_D478(cf::CChainState* self, cf::CChainBattleObj* obj) {
 // both chain members) then walks the 1/2/3 state transitions.
 void cf::CChainState::Tmr_Advance() {
     int st = 0;
-    cf::CChainBattleObj* voice =
-        (cf::CChainBattleObj*)MapFx_ResolveOwner(findObjectById((int)this->field_C));
+    cf::CfObjectActor* voice =
+        (cf::CfObjectActor*)MapFx_ResolveOwner(findObjectById((int)this->field_C));
     if (voice == 0) st = 1;
-    else if (voice->v173() != 0) st = 1;
-    else if (this->field_4->v173() != 0) st = 1;
-    else if (this->field_8->v173() != 0) st = 1;
+    else if (voice->CActorParam_isBattleLocked() != 0) st = 1;
+    else if (this->field_4->CActorParam_isBattleLocked() != 0) st = 1;
+    else if (this->field_8->CActorParam_isBattleLocked() != 0) st = 1;
     else if (this->Tmr_IsUsable(this->field_8) == 0) st = 1;
     else st = (this->Tmr_ScanUsable(this->field_8, 0) == 0);
     if (st != 0) this->field_0 = 3;
 
     resetBattleGauge__Q22cf13CfGameManagerFv();
 
-    cf::CChainBattleObj* o1 = this->field_4;
-    u32 id1 = *(u32*)o1->field_04->f30();
+    cf::CfObjectActor* o1 = this->field_4;
+    u32 id1 = *(u32*)static_cast<cf::CObjectState*>(o1->cf::CActorState::unk4)->getStateData();
     if (testActorStatus(o1, (int*)&id1, 0x4000) == 0)
         dispatchItemLoad(this->field_4, 0x4000);
-    cf::CChainBattleObj* o2 = this->field_8;
-    u32 id2 = *(u32*)o2->field_04->f30();
+    cf::CfObjectActor* o2 = this->field_8;
+    u32 id2 = *(u32*)static_cast<cf::CObjectState*>(o2->cf::CActorState::unk4)->getStateData();
     if (testActorStatus(o2, (int*)&id2, 0x4000) == 0)
         dispatchItemLoad(this->field_8, 0x4000);
 
-    if (this->field_4->field_3F60 != 0)
-        this->field_4->field_3F60->field_4EC |= 0x1000;
-    if (this->field_8->field_3F60 != 0)
-        this->field_8->field_3F60->field_4EC |= 0x1000;
+    if (((cf::CChainField3F60*)this->field_4->mTarget[0]) != 0)
+        ((cf::CChainField3F60*)this->field_4->mTarget[0])->field_4EC |= 0x1000;
+    if (((cf::CChainField3F60*)this->field_8->mTarget[0]) != 0)
+        ((cf::CChainField3F60*)this->field_8->mTarget[0])->field_4EC |= 0x1000;
 
     switch (this->field_0) {
     case 1:
@@ -303,11 +301,11 @@ void cf::CChainState::Tmr_Advance() {
             // Do not advance while the arts-select target battle object is
             // flagged as busy (field_3374 bits 14/15).
             int chk;
-            if (this->field_8->field_3F28 != 1) {
+            if (this->field_8->unk8C_3 != 1) {
                 chk = 0;
             } else {
-                if ((this->field_8->field_3374 & 0x4000) == 0 &&
-                    (this->field_8->field_3374 & 0x8000) == 0) {
+                if ((this->field_8->unk3374 & 0x4000) == 0 &&
+                    (this->field_8->unk3374 & 0x8000) == 0) {
                     chk = 0;
                 } else {
                     chk = 1;
@@ -337,12 +335,12 @@ void cf::CChainState::Tmr_SetActive(int val) {
     if (this->field_4 != 0) {
         if (val != 0) {
             dispatchItemLoad(this->field_4, 0x4000);
-            aiRebootAction(&this->field_4->mField3380);
-            if (this->field_4->field_3F60 != 0)
-                this->field_4->field_3F60->field_4EC |= 0x1000;
+            aiRebootAction(&static_cast<cf::CAIAction&>(*this->field_4));
+            if (((cf::CChainField3F60*)this->field_4->mTarget[0]) != 0)
+                ((cf::CChainField3F60*)this->field_4->mTarget[0])->field_4EC |= 0x1000;
         } else {
-            aiActionClearBits0006(&this->field_4->mField3380);
-            this->field_4->field_04->f06(0x4000);
+            aiActionClearBits0006(&static_cast<cf::CAIAction&>(*this->field_4));
+            static_cast<cf::CObjectState*>(this->field_4->cf::CActorState::unk4)->clearStateFlags8(0x4000);
         }
     }
     if (this->field_8 != 0) {
@@ -350,11 +348,11 @@ void cf::CChainState::Tmr_SetActive(int val) {
             ChainMusic_SaveSlots((cf::CChainMusic*)&this->mChainTemp, this->field_8);
             this->field_10 = this->field_8;
             this->field_14 = 0;
-            this->field_8->v042();
+            this->field_8->CActorParam_setupActorState();
             requestItemLoad(reinterpret_cast<CfMapItemLoader*>(this->field_8), 0x40);
             dispatchItemLoad(this->field_8, 0x4000);
-            this->field_8->mSub8.s06(0xeb);
-            aiRebootAction(&this->field_8->mField3380);
+            this->field_8->CBattleState_clearStatusId(0xeb);
+            aiRebootAction(&static_cast<cf::CAIAction&>(*this->field_8));
 
             // Warn when the voice actor drifts beyond the chain range: the
             // squared distance between the chain target and the voice actor's
@@ -362,9 +360,9 @@ void cf::CChainState::Tmr_SetActive(int val) {
             // Spelled as VEC3Sub into a local plus a component-wise copy so
             // MWCC keeps both stack vectors and the paired-single square-sum.
             int actorId = (int)this->field_C;
-            cf::CChainBattleObj* target = this->field_8;
-            cf::CChainBattleObj* voice =
-                (cf::CChainBattleObj*)MapFx_ResolveOwner(findObjectById(actorId));
+            cf::CfObjectActor* target = this->field_8;
+            cf::CfObjectActor* voice =
+                (cf::CfObjectActor*)MapFx_ResolveOwner(findObjectById(actorId));
             f32 distSq;
             if (voice == 0) {
                 distSq = 99999.0f;
@@ -373,33 +371,33 @@ void cf::CChainState::Tmr_SetActive(int val) {
                 // vectors live so MWCC emits the paired-single square-sum.
                 nw4r::math::VEC3 d;
                 nw4r::math::VEC3 delta;
-                nw4r::math::VEC3Sub(&delta, voice->mSub.v41(),
-                                    target->mSub.v41());
+                nw4r::math::VEC3Sub(&delta, *voice->CfObject_getPosVector(),
+                                    *target->CfObject_getPosVector());
                 d.x = delta.x;
                 d.y = delta.y;
                 d.z = delta.z;
                 distSq = nw4r::math::VEC3LenSq(&d);
             }
             if (distSq < 2500.0f)
-                this->field_8->mSub.v18(this->field_C);
-            if (this->field_8->field_3F28 != 5)
-                this->field_8->v087();
+                this->field_8->CObjectParam_signalActionEnd(this->field_C);
+            if (this->field_8->unk8C_3 != 5)
+                this->field_8->CActorParam_applyStoredArtsGauge();
             else
-                this->field_8->v082(0.0f);
-            if (this->field_8->field_3F60 != 0)
-                this->field_8->field_3F60->field_4EC |= 0x1000;
+                this->field_8->CActorParam_setTensionPoints(0.0f);
+            if (((cf::CChainField3F60*)this->field_8->mTarget[0]) != 0)
+                ((cf::CChainField3F60*)this->field_8->mTarget[0])->field_4EC |= 0x1000;
         } else {
-            aiActionClearBits0006(&this->field_8->mField3380);
-            this->field_8->field_04->f06(0x4000);
+            aiActionClearBits0006(&static_cast<cf::CAIAction&>(*this->field_8));
+            static_cast<cf::CObjectState*>(this->field_8->cf::CActorState::unk4)->clearStateFlags8(0x4000);
             if (this->field_10 != 0)
-                CfModel_GetSpeedRate(&this->field_10->mSub, lbl_eu_80656C40);
+                CfModel_GetSpeedRate(&static_cast<cf::CfObjectMove&>(*this->field_10), lbl_eu_80656C40);
             this->field_10 = 0;
             this->field_14 = 0;
             ChainMusic_RestoreSlots((cf::CChainMusic*)&this->mChainTemp, this->field_8);
         }
     }
     if (val != 0) {
-        syncBattleState__Q22cf13CfGameManagerFv(this->field_8 ? &this->field_8->mSub : 0);
+        syncBattleState__Q22cf13CfGameManagerFv(static_cast<cf::CfObjectMove*>(this->field_8));
         CMenuArtsSelect_setDisabled();
         CMenuArtsSelect_ResetSlotAnims();
     } else {
@@ -410,8 +408,8 @@ void cf::CChainState::Tmr_SetActive(int val) {
 
 // Starts a chain on the state object with the two battle objects and actor
 // id, gated by the battle-manager state and the sudden-commu flag.
-int ChainTmr_Start_DE44(cf::CChainState* self, cf::CChainBattleObj* p1,
-                  cf::CChainBattleObj* p2, u32 p3) {
+int ChainTmr_Start_DE44(cf::CChainState* self, cf::CfObjectActor* p1,
+                  cf::CfObjectActor* p2, u32 p3) {
     int ok;
     if (self->field_0 != 0) {
         ok = 0;
@@ -444,7 +442,7 @@ int ChainTmr_Start_DE44(cf::CChainState* self, cf::CChainBattleObj* p1,
     self->field_8 = p2;
     self->field_C = p3;
     visionSharedStateFlags |= 1;
-    startChainTimer(&self->field_84, (p1->field_3F00 >> 1) & 1);
+    startChainTimer(&self->field_84, (p1->unk64 >> 1) & 1);
     self->field_84.mTimer = 0.0f;
     self->field_84.mEnabled = 1;
     self->field_84.mPaused = 1;
@@ -455,7 +453,7 @@ int ChainTmr_Start_DE44(cf::CChainState* self, cf::CChainBattleObj* p1,
 // Chain-target arts gate: with an active chain, when flag==0 scan arts slot
 // cnt - if it passes checkArtsFull and its id is not 2 the chain is usable;
 // otherwise only fail while the chain state is still in state 2.
-extern "C" int ChainTmr_GateArts_DF38(cf::CChainState* self, cf::CChainBattleObj* obj,
+extern "C" int ChainTmr_GateArts_DF38(cf::CChainState* self, cf::CfObjectActor* obj,
                              int flag, int cnt) {
     if (self->field_0 == 0) return 0;
 
@@ -464,7 +462,7 @@ extern "C" int ChainTmr_GateArts_DF38(cf::CChainState* self, cf::CChainBattleObj
         if (cnt >= 0) {
             if (cnt < 8) {
                 cf::CAttackParam* artsParam =
-                    (cf::CAttackParam*)getArtsParamAtCnt(obj->v157(), cnt);
+                    (cf::CAttackParam*)getArtsParamAtCnt(obj->CActorParam_getArtsSet(), cnt);
                 if (checkArtsFull(artsParam, obj, -2) == 0)
                     res = (artsParam->unk5E == 2);
                 else
@@ -479,7 +477,7 @@ extern "C" int ChainTmr_GateArts_DF38(cf::CChainState* self, cf::CChainBattleObj
 
 // Chain-start usability gate: only allow starting a chain on obj when it
 // passes the battle-object usability check.
-extern "C" int ChainTmr_StartUsable_E018(cf::CChainState* self, cf::CChainBattleObj* obj) {
+extern "C" int ChainTmr_StartUsable_E018(cf::CChainState* self, cf::CfObjectActor* obj) {
     if (self->Tmr_IsUsable(obj) == 0) return 0;
     return self->Tmr_ScanUsable(obj, 1);
 }
@@ -487,19 +485,19 @@ extern "C" int ChainTmr_StartUsable_E018(cf::CChainState* self, cf::CChainBattle
 // Battle-object usability check: chainable (vtable 0x2bc), owns the actor id
 // flags (testActorStatus), and in arts-select mode is not on cooldown
 // (vtable 0x158/0x15c timers).
-int cf::CChainState::Tmr_IsUsable(cf::CChainBattleObj* obj) {
-    if (obj->v173() != 0) return 0;
-    u32 id1 = *(u32*)obj->field_04->f30();
+int cf::CChainState::Tmr_IsUsable(cf::CfObjectActor* obj) {
+    if (obj->CActorParam_isBattleLocked() != 0) return 0;
+    u32 id1 = *(u32*)static_cast<cf::CObjectState*>(obj->cf::CActorState::unk4)->getStateData();
     if (testActorStatus(obj, (int*)&id1, 0x803) == 0) return 0;
-    u32 id2 = *(u32*)obj->field_04->f30();
+    u32 id2 = *(u32*)static_cast<cf::CObjectState*>(obj->cf::CActorState::unk4)->getStateData();
     if (testActorStatus(obj, (int*)&id2, 0x1a) != 0) return 0;
-    if (obj->field_3F28 == 5) {
-        if (((cf::CBattleState*)((u8*)&obj->mSub8))->CBattleState_isStatusActive(0xf0) != 0) return 0;
-        if (((cf::CBattleState*)((u8*)&obj->mSub8))->CBattleState_isStatusActive(0xf1) != 0) return 0;
-        u32 id3 = *(u32*)obj->field_04->f30();
+    if (obj->unk8C_3 == 5) {
+        if (obj->CBattleState_isStatusActive(0xf0) != 0) return 0;
+        if (obj->CBattleState_isStatusActive(0xf1) != 0) return 0;
+        u32 id3 = *(u32*)static_cast<cf::CObjectState*>(obj->cf::CActorState::unk4)->getStateData();
         if (testActorStatus(obj, (int*)&id3, 0xb) != 0) return 0;
-        f32 a = obj->v084();
-        f32 b = obj->v085();
+        f32 a = obj->CActorParam_getArtsGauge();
+        f32 b = obj->CActorParam_UnkVirtualFunc50();
         if (b <= a) return 0;
     }
     return 1;
@@ -511,7 +509,7 @@ int cf::CChainState::Tmr_IsUsable(cf::CChainBattleObj* obj) {
 // (slot 8 while field_3F28 == 5), a pre-check that drops slots whose arts
 // param is flagged (id == 2 via checkArtsFull -2), then the real usage check
 // with the caller flag (slot 8 uses the RC arts param).
-int cf::CChainState::Tmr_ScanUsable(cf::CChainBattleObj* obj, int flag) {
+int cf::CChainState::Tmr_ScanUsable(cf::CfObjectActor* obj, int flag) {
     // Declared first: MWCC pins it to r30 across both loops like retail.
     cf::CAttackParam* artsParam;
     int f = 0x22;
@@ -524,7 +522,7 @@ int cf::CChainState::Tmr_ScanUsable(cf::CChainBattleObj* obj, int flag) {
             if (checkSlotUsable(menu, i) != 0) continue;
             // Init-then-flag form: retail emits li r3,0 + conditional set.
             int menuSkip = 0;
-            if (obj->field_3F28 == 5 && i == 8) menuSkip = 1;
+            if (obj->unk8C_3 == 5 && i == 8) menuSkip = 1;
             if (menuSkip != 0) continue;
             // Out-of-range arm spelled as if/else with ||. NOTE (wall class
             // 13): retail keeps two separate signed compares (cmpi 0/blt,
@@ -535,7 +533,7 @@ int cf::CChainState::Tmr_ScanUsable(cf::CChainBattleObj* obj, int flag) {
             if (i < 0 || i >= 8) {
                 skip = 0;
             } else {
-                artsParam = (cf::CAttackParam*)getArtsParamAtCnt(obj->v157(), i);
+                artsParam = (cf::CAttackParam*)getArtsParamAtCnt(obj->CActorParam_getArtsSet(), i);
                 if (checkArtsFull(artsParam, obj, -2) != 0)
                     skip = 0;
                 else
@@ -545,10 +543,10 @@ int cf::CChainState::Tmr_ScanUsable(cf::CChainBattleObj* obj, int flag) {
             int res;
             if (i < 8) {
                 res = checkArtsFull(
-                    (cf::CAttackParam*)getArtsParamAtCnt(obj->v157(), i), obj, f);
+                    (cf::CAttackParam*)getArtsParamAtCnt(obj->CActorParam_getArtsSet(), i), obj, f);
             } else if (i == 8) {
                 res = checkArtsFull(
-                    (cf::CAttackParam*)obj->v157()->getArtsParamRC(2, 0), obj, f);
+                    (cf::CAttackParam*)obj->CActorParam_getArtsSet()->getArtsParamRC(2, 0), obj, f);
             } else {
                 res = 0;
             }
@@ -559,13 +557,13 @@ int cf::CChainState::Tmr_ScanUsable(cf::CChainBattleObj* obj, int flag) {
 
     for (int i = 0; i <= 8; i++) {
         int menuSkip = 0;
-        if (obj->field_3F28 == 5 && i == 8) menuSkip = 1;
+        if (obj->unk8C_3 == 5 && i == 8) menuSkip = 1;
         if (menuSkip != 0) continue;
         int skip;
         if (i < 0 || i >= 8) {
             skip = 0;
         } else {
-            artsParam = (cf::CAttackParam*)getArtsParamAtCnt(obj->v157(), i);
+            artsParam = (cf::CAttackParam*)getArtsParamAtCnt(obj->CActorParam_getArtsSet(), i);
             if (checkArtsFull(artsParam, obj, -2) != 0)
                 skip = 0;
             else
@@ -575,10 +573,10 @@ int cf::CChainState::Tmr_ScanUsable(cf::CChainBattleObj* obj, int flag) {
         int res;
         if (i < 8) {
             res = checkArtsFull(
-                (cf::CAttackParam*)getArtsParamAtCnt(obj->v157(), i), obj, f);
+                (cf::CAttackParam*)getArtsParamAtCnt(obj->CActorParam_getArtsSet(), i), obj, f);
         } else if (i == 8) {
             res = checkArtsFull(
-                (cf::CAttackParam*)obj->v157()->getArtsParamRC(2, 0), obj, f);
+                (cf::CAttackParam*)obj->CActorParam_getArtsSet()->getArtsParamRC(2, 0), obj, f);
         } else {
             res = 0;
         }

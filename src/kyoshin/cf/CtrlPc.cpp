@@ -16,6 +16,8 @@
 #include "kyoshin/cf/CtrlPc.hpp"
 #include "kyoshin/CMainMenu.hpp" // CMainMenu_GetInstancePtr
 #include "kyoshin/cf/object/CfObject.hpp"
+#include "kyoshin/cf/object/CfObjectPc.hpp"
+#include "kyoshin/cf/object/CfObjectObj.hpp" // getCfObjectPc
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "kyoshin/cf/CArtsSet.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
@@ -58,20 +60,20 @@ void cf::CtrlPad::updateAim() {
     int aimOn;
     int aimOff;
     UnkClass_800821F8View* gmSub;
-    CtrlVoiceHandle* vh;
-    CtrlPlayerObj* p;
+    cf::CfObjectMove* vh;
+    cf::CfObjectActor* p;
 
     cf::CfGameManager::getInstance();
     gmSub = (UnkClass_800821F8View*)cf::CfGameManager::getCameraDataBlock();
     CfObj90E4* g = (CfObj90E4*)Selector_GetInstance();
-    vh = (CtrlVoiceHandle*)findObjectById((int)g->mField90E4);
+    vh = (cf::CfObjectMove*)findObjectById((int)g->mField90E4);
     p = player();
-    v1 = *p->mField4->vf30();
+    v1 = *(u32*)((cf::CObjectState*)p->CActorState::unk4)->getStateData();
     if (testActorStatus(p, &v1, 1) != 0) {
         return;
     }
     p = player();
-    v2 = *p->mField4->vf30();
+    v2 = *(u32*)((cf::CObjectState*)p->CActorState::unk4)->getStateData();
     if (testActorStatus(p, &v2, 2) != 0) {
         return;
     }
@@ -79,7 +81,7 @@ void cf::CtrlPad::updateAim() {
     unlock = 0;
     aimOn = 0;
     aimOff = 0;
-    player()->mSub3ED4->vf10(0x400, 1);
+    player()->mSubObj38->toggleObjectMask8(0x400, 1);
     if (isHeld(getPadConfigEntry(0x12))) {
         if (vh == 0 || isHeld(3)) {
             unlock = 1;
@@ -91,34 +93,34 @@ void cf::CtrlPad::updateAim() {
     }
     // Clear the lock-on request when its button is released.
     if (!isHeld(getPadConfigEntry(0x10))) {
-        player()->mSub3ED4->vf11(0x2000);
+        player()->mSubObj38->clearObjectMask8(0x2000);
     }
     if (unlock != 0) {
-        player()->mSub3ED4->vf10(0x2000, 1);
+        player()->mSubObj38->toggleObjectMask8(0x2000, 1);
         if ((gmSub->mField4 & 0x10) != 0) {
             cfCam_andcUnk04(gmSub, 0x10);
-            if (player()->mSub3ED4->vf14(0x400) == 0) {
+            if (player()->mSubObj38->hasAnyFlags(0x400) == 0) {
                 aimOff = 1;
             }
         }
     }
     if (lock != 0) {
         if ((gmSub->mField4 & 0x10) == 0) {
-            if (player()->mSub3ED4->vf14(0x2000) == 0) {
+            if (player()->mSubObj38->hasAnyFlags(0x2000) == 0) {
                 cfCam_setClear04(gmSub, 0x10, 1);
                 aimOn = 1;
             }
         }
     }
     if ((gmSub->mField4 & 0x10) != 0) {
-        gmSub->vf09(vh->vf41());
+        gmSub->vf09(vh->CfObject_getPosVector());
     }
     if (isShortPressed(getPadConfigEntry(0x13))) {
         cfCam_setClear04(gmSub, 0x20, 1);
     }
-    cfCam_setClear04(gmSub, 3, player()->mSub3ED4->vf14(0x400) == 0);
+    cfCam_setClear04(gmSub, 3, player()->mSubObj38->hasAnyFlags(0x400) == 0);
     if (isPressed(getPadConfigEntry(0x14))) {
-        int on = player()->mSub3ED4->vf14(0x1000);
+        int on = player()->mSubObj38->hasAnyFlags(0x1000);
         if (on != 0) {
             aimOff = 1;
         }
@@ -127,14 +129,14 @@ void cf::CtrlPad::updateAim() {
         }
     }
     // Facing-angle sync: aim the player at the lock-on target.
-    if (player()->mSub3ED4->vf14(0x1000) != 0) {
+    if (player()->mSubObj38->hasAnyFlags(0x1000) != 0) {
         if (vh != 0) {
-            CVoicePos* p1 = player()->mSub3E9C.getPosition();
-            CVoicePos* p2 = (CVoicePos*)vh->vf41();
+            ml::CVec3* p1 = player()->CfObject_getPosVector();
+            CVoicePos* p2 = (CVoicePos*)vh->CfObject_getPosVector();
             ml::CVec3 diff;
-            diff.x = p2->f[0] - p1->f[0];
-            diff.y = p2->f[1] - p1->f[1];
-            diff.z = p2->f[2] - p1->f[2];
+            diff.x = p2->f[0] - p1->x;
+            diff.y = p2->f[1] - p1->y;
+            diff.z = p2->f[2] - p1->z;
             ml::CVec3 d = diff;
             mField10 = 0.0245436926f * nw4r::math::Atan2FIdx(d.x, d.z);
         } else {
@@ -142,19 +144,19 @@ void cf::CtrlPad::updateAim() {
         }
     }
     p = player();
-    v3 = *p->mField4->vf30();
+    v3 = *(u32*)((cf::CObjectState*)p->CActorState::unk4)->getStateData();
     if (testActorStatus(p, &v3, 3) != 0) {
         aimOff = 1;
         aimOn = 0;
     }
     if (aimOn != 0) {
-        if (player()->mSub3ED4->vf14(0x1000) == 0) {
-            player()->mSub3ED4->vf10(0x1000, 1);
+        if (player()->mSubObj38->hasAnyFlags(0x1000) == 0) {
+            player()->mSubObj38->toggleObjectMask8(0x1000, 1);
         }
     }
     if (aimOff != 0) {
-        if (player()->mSub3ED4->vf14(0x1000) != 0) {
-            player()->mSub3ED4->vf11(0x1000);
+        if (player()->mSubObj38->hasAnyFlags(0x1000) != 0) {
+            player()->mSubObj38->clearObjectMask8(0x1000);
         }
     }
 }
@@ -200,14 +202,14 @@ cf::CtrlPc::~CtrlPc() {
 // the voice-owner interface and the target's flag word. Each probe result
 // gets its own stack word (retail offsets 0x24 down to 0x08).
 void cf::CtrlPc::updateInput() {
-    CtrlPlayerObj* obj;
-    CtrlPlayerObj* pl;
+    cf::CfObjectPc* obj;
+    cf::CfObjectActor* pl;
     int ok4;
     u32 v2, v1, v3, v4, v5, v6, v7, v8, v9;
     int dispatched;
 
     mField4 = 0;
-    obj = (CtrlPlayerObj*)getCfObjectPc(cf::CfGameManager::getPlayer(0));
+    obj = getCfObjectPc(cf::CfGameManager::getPlayer(0));
     // Global gate: either cutscene-ish bit set -> skip everything but the tail.
     if (((gmGameFlags & 0x02000000) | (gmGameFlags & 0x400)) != 0) {
         return;
@@ -219,59 +221,59 @@ void cf::CtrlPc::updateInput() {
     }
     // Both probes must fail to pass (retail ORs the two results; the first
     // result stays live across the second fetch).
-    v1 = *pl->mField4->vf30();
+    v1 = *(u32*)((cf::CObjectState*)pl->CActorState::unk4)->getStateData();
     ok4 = testActorStatus(pl, &v1, 4);
     pl = player();
-    v2 = *pl->mField4->vf30();
+    v2 = *(u32*)((cf::CObjectState*)pl->CActorState::unk4)->getStateData();
     if ((ok4 | testActorStatus(pl, &v2, 3)) == 0) {
         goto probe100;
     }
     pl = player();
-    v3 = *pl->mField4->vf30();
+    v3 = *(u32*)((cf::CObjectState*)pl->CActorState::unk4)->getStateData();
     if (testActorStatus(pl, &v3, 0x4000) != 0 ||
-        ((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(6) != 0 ||
-        ((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(0xCD) != 0) {
+        player()->CBattleState_isStatusActive(6) != 0 ||
+        player()->CBattleState_isStatusActive(0xCD) != 0) {
         goto probe100;
     }
-    v4 = *obj->mField4->vf30();
+    v4 = *(u32*)((cf::CObjectState*)obj->CActorState::unk4)->getStateData();
     if (testActorStatus(obj, &v4, 0x803) == 0) {
         goto probe100;
     }
-    v5 = *obj->mField4->vf30();
+    v5 = *(u32*)((cf::CObjectState*)obj->CActorState::unk4)->getStateData();
     if (testActorStatus(obj, &v5, 0x800000) != 0) {
         goto probe100;
     }
     if (CBattleMan_ListHasValue(cf::CBattleManager::getInstance(), (unsigned int)obj) == 0) {
         goto probe100;
     }
-    player()->mSub3E9C.v00(0x100);
+    player()->setStateBitMask(0x100);
 
 probe100:
-    if (player()->mSub3E9C.v01(0x100) != 0) {
-        v6 = *obj->mField4->vf30();
+    if (player()->checkStateFlags(0x100) != 0) {
+        v6 = *(u32*)((cf::CObjectState*)obj->CActorState::unk4)->getStateData();
         if (testActorStatus(obj, &v6, 0x803) != 0) {
-            v7 = *obj->mField4->vf30();
-            if (testActorStatus(obj, &v7, 0x1F) == 0 && player()->vf173() == 0) {
+            v7 = *(u32*)((cf::CObjectState*)obj->CActorState::unk4)->getStateData();
+            if (testActorStatus(obj, &v7, 0x1F) == 0 && player()->CActorParam_isBattleLocked() == 0) {
                 mField4 |= 4;
             }
         }
     }
 
     pl = player();
-    if (pl->mField3F60 != 0) {
-        v8 = *pl->mField4->vf30();
+    if (pl->mTarget[0] != 0) {
+        v8 = *(u32*)((cf::CObjectState*)pl->CActorState::unk4)->getStateData();
         if (testActorStatus(pl, &v8, 0x1A) != 0) {
             // Lock-on target: snapshot its y position once the flag is set.
-            CtrlPlayerSub3F60* t = player()->mField3F60;
+            CtrlPlayerSub3F60* t = (CtrlPlayerSub3F60*)player()->mTarget[0];
             if ((t->mField4EC & 0x10) == 0) {
                 t->mField4EC |= 0x10;
-                f32 y = player()->mSub3E9C.getPosition()->f[1];
-                player()->mField3F60->mField510 = y;
+                f32 y = player()->CfObject_getPosVector()->y;
+                ((CtrlPlayerSub3F60*)player()->mTarget[0])->mField510 = y;
             }
         } else if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) == 0) {
             // Clear the lock-on bit when the target is stale (rlwinm
             // keep-range with wraparound == clearing one bit).
-            CtrlPlayerSub3F60* t = player()->mField3F60;
+            CtrlPlayerSub3F60* t = (CtrlPlayerSub3F60*)player()->mTarget[0];
             u32 f = t->mField4EC;
             if ((f & 0x10) != 0 && ((t->mFieldC & 2) != 0 || (f & 2) != 0)) {
                 t->mField4EC &= ~0x10;
@@ -281,7 +283,7 @@ probe100:
 
     pl = player();
     if (pl != 0) {
-        v9 = *pl->mField4->vf30();
+        v9 = *(u32*)((cf::CObjectState*)pl->CActorState::unk4)->getStateData();
         if (testActorStatus(pl, &v9, 0x803) != 0) {
             decideAction();
             parseActEntry();
@@ -293,7 +295,7 @@ probe100:
     }
     movePcTopTickDispatch(&mMovePc);
     mField10 = mFieldC;
-    if (((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(6) != 0 ||
+    if (player()->CBattleState_isStatusActive(6) != 0 ||
         (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0)) {
         mField14 = lbl_eu_80666720;
     }
@@ -311,94 +313,94 @@ tail:
 // 0x30 down to 0x08), so the temporaries are declared at function scope.
 void cf::CtrlPc::decideAction() {
     u32 v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11;
-    CtrlPlayerObj* p;
-    CtrlPlayerObj* obj;
+    cf::CfObjectActor* p;
+    cf::CfObjectPc* obj;
 
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000) != 0) {
         goto fail;
     }
     p = player();
-    v1 = *p->mField4->vf30();
+    v1 = *(u32*)((cf::CObjectState*)p->CActorState::unk4)->getStateData();
     if (testActorStatus(p, &v1, 1) != 0) goto fail;
     p = player();
-    v2 = *p->mField4->vf30();
+    v2 = *(u32*)((cf::CObjectState*)p->CActorState::unk4)->getStateData();
     if (testActorStatus(p, &v2, 8) != 0) goto fail;
     p = player();
-    v3 = *p->mField4->vf30();
+    v3 = *(u32*)((cf::CObjectState*)p->CActorState::unk4)->getStateData();
     if (testActorStatus(p, &v3, 0x4000) != 0) goto fail;
     p = player();
-    v4 = *p->mField4->vf30();
+    v4 = *(u32*)((cf::CObjectState*)p->CActorState::unk4)->getStateData();
     if (testActorStatus(p, &v4, 0x1D) != 0) goto fail;
-    if (((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(0xF) != 0 ||
-        ((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(9) != 0) {
+    if (player()->CBattleState_isStatusActive(0xF) != 0 ||
+        player()->CBattleState_isStatusActive(9) != 0) {
     fail:
         mField14 = lbl_eu_80666720;
         return;
     }
 
-    obj = (CtrlPlayerObj*)getCfObjectPc(cf::CfGameManager::getPlayer(0));
-    if (player()->mSub3E9C.v01(0x200) != 0) {
+    obj = getCfObjectPc(cf::CfGameManager::getPlayer(0));
+    if (player()->checkStateFlags(0x200) != 0) {
         mField4 |= 8;
-    } else if (player()->mSub3E9C.v01(0x100) != 0 &&
-               player()->vf173() == 0) {
+    } else if (player()->checkStateFlags(0x100) != 0 &&
+               player()->CActorParam_isBattleLocked() == 0) {
         mField4 |= 4;
     }
-    if (player()->mSub3E9C.v17() == 0) {
+    if (player()->CObjectParam_getSelfObjectId() == 0) {
         void* src = CtrlPc_FindSyncSource(this);
         if (src != 0) {
-            player()->mSub3E9C.v18(src);
+            player()->CObjectParam_signalActionEnd((int)src);
         }
     }
     if (handleActKind() != 0) {
         return;
     }
     p = player();
-    v5 = *p->mField4->vf30();
+    v5 = *(u32*)((cf::CObjectState*)p->CActorState::unk4)->getStateData();
     if (testActorStatus(p, &v5, 5) != 0) {
         mField14 = lbl_eu_80666720;
     } else {
         p = player();
-        v6 = *p->mField4->vf30();
+        v6 = *(u32*)((cf::CObjectState*)p->CActorState::unk4)->getStateData();
         if (testActorStatus(p, &v6, 0x800) == 0) {
-            CtrlPlayerObj* p3 = obj;
-            v7 = *p3->mField4->vf30();
+            cf::CfObjectPc* p3 = obj;
+            v7 = *(u32*)((cf::CObjectState*)p3->CActorState::unk4)->getStateData();
             if (testActorStatus(p3, &v7, 0x802) != 0) {
-                player()->mSub3E9C.v00(0x200);
+                player()->setStateBitMask(0x200);
                 return;
             }
             updateActMain();
         }
     }
     p = player();
-    v8 = *p->mField4->vf30();
+    v8 = *(u32*)((cf::CObjectState*)p->CActorState::unk4)->getStateData();
     if (testActorStatus(p, &v8, 0x4000) != 0 ||
-        ((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(6) != 0 ||
-        ((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(0xCD) != 0) {
+        player()->CBattleState_isStatusActive(6) != 0 ||
+        player()->CBattleState_isStatusActive(0xCD) != 0) {
         mField14 = lbl_eu_80666720;
     }
     {
         // Any of the three actor-id probes set routes into the voice sync.
         p = player();
-        v9 = *p->mField4->vf30();
+        v9 = *(u32*)((cf::CObjectState*)p->CActorState::unk4)->getStateData();
         if (testActorStatus(p, &v9, 3) == 0) {
             p = player();
-            v10 = *p->mField4->vf30();
+            v10 = *(u32*)((cf::CObjectState*)p->CActorState::unk4)->getStateData();
             if (testActorStatus(p, &v10, 6) == 0) {
                 p = player();
-                v11 = *p->mField4->vf30();
+                v11 = *(u32*)((cf::CObjectState*)p->CActorState::unk4)->getStateData();
                 if (testActorStatus(p, &v11, 0x806) == 0) {
                     return;
                 }
             }
         }
     }
-    if (player()->mSub3E9C.v01(4) == 0) {
+    if (player()->checkStateFlags(4) == 0) {
         return;
     }
     mField14 = lbl_eu_80666720;
-    player()->mSub3E9C.v47(mFieldC);
-    CfObjectMove_setAnimModeArgs((u8*)&player()->mSub3E9C, 3, 0, -1, 1);
-    player()->mSub3E9C.v02(4);
+    player()->CfObject_setMoveHeadAngle(mFieldC);
+    CfObjectMove_setAnimModeArgs((u8*)&static_cast<cf::CfObjectMove&>(*player()), 3, 0, -1, 1);
+    player()->setStateBitFlag(4);
 }
 
 // Retail CtrlPc_HandleMenuSelect (0x80098434): post-action pad handler. Gated on
@@ -417,13 +419,13 @@ void cf::CtrlPc::handleMenuSelect() {
         // Retail duplicates the whole attach sequence in each arm.
         switch (GetZealResult(h)) {
         case 2: {
-            player()->vf2F8(0x19);
+            player()->CActorParam_accumulateTension(0x19);
             CtrlPc_DispatchPadAction(this, 5);
-            void* hand = player()->mSub3E9C.v134(0x5f);
+            void* hand = player()->CfObjectMove_loadResourceById(0x5f);
             if (hand != 0) {
-                CVoiceOwnerIntfPc* tgt = (CVoiceOwnerIntfPc*)player();
+                cf::CfObjectMove* tgt = reinterpret_cast<cf::CfObjectMove*>(player());
                 if (player() != 0) {
-                    tgt = &player()->mSub3E9C;
+                    tgt = &static_cast<cf::CfObjectMove&>(*player());
                 }
                 bindPartnerO_((cf::CfObjectEff*)hand, (u8*)tgt, (u8*)0);
             }
@@ -431,11 +433,11 @@ void cf::CtrlPc::handleMenuSelect() {
         }
         case 1: {
             CtrlPc_DispatchPadAction(this, 5);
-            void* hand = player()->mSub3E9C.v134(0x5f);
+            void* hand = player()->CfObjectMove_loadResourceById(0x5f);
             if (hand != 0) {
-                CVoiceOwnerIntfPc* tgt = (CVoiceOwnerIntfPc*)player();
+                cf::CfObjectMove* tgt = reinterpret_cast<cf::CfObjectMove*>(player());
                 if (player() != 0) {
-                    tgt = &player()->mSub3E9C;
+                    tgt = &static_cast<cf::CfObjectMove&>(*player());
                 }
                 bindPartnerO_((cf::CfObjectEff*)hand, (u8*)tgt, (u8*)0);
             }
@@ -462,10 +464,10 @@ void cf::CtrlPc::handleMenuSelect() {
     // Combo-window guard: while the pad id is 4 and the combo counter is in
     // [7,10], the dispatch below is suppressed. Each probe re-issues the
     // slot-0x298 virtual (retail calls it three times).
-    if (player()->mField3F28 == 4) {
-        if (player()->vf164()->mField48 != 0) {
-            if (player()->vf164()->mField48 >= 7) {
-                if (player()->vf164()->mField48 <= 0xA) {
+    if (player()->unk8C_3 == 4) {
+        if (player()->CActorParam_getBattleStats()->unk48 != 0) {
+            if ((s32)player()->CActorParam_getBattleStats()->unk48 >= 7) {
+                if ((s32)player()->CActorParam_getBattleStats()->unk48 <= 0xA) {
                     return;
                 }
             }
@@ -479,31 +481,31 @@ void cf::CtrlPc::handleMenuSelect() {
 // running, bit 3 while the player is in action state 0x803 against a
 // lockable target (mFieldC bit 1) and in neither state 0x19 nor 0x1A.
 void cf::CtrlPc::updateBattleState() {
-    CtrlPlayerObj* p;
-    if (player()->mField3F60 != 0) {
+    cf::CfObjectActor* p;
+    if (player()->mTarget[0] != 0) {
         u8 bs = cf::CBattleManager::getInstance()->mChain.mHead.field_2;
         // Commuted second compare keeps retail's two cmplwi branches (avoids
         // subi/cmpli range-check fusion).
         int inBattle = (bs >= 1u && 0x18u >= bs) ? 1 : 0;
         if (inBattle != 0 ||
             cf::CBattleManager::getInstance()->unk20C8.unk0 != 0) {
-            player()->mField3F60->mField4EC |= 4;
+            ((CtrlPlayerSub3F60*)player()->mTarget[0])->mField4EC |= 4;
         } else {
             // rlwinm keep-range with wraparound == clearing a single bit.
-            player()->mField3F60->mField4EC &= ~4;
+            ((CtrlPlayerSub3F60*)player()->mTarget[0])->mField4EC &= ~4;
         }
 
         p = player();
-        { u32 v = *p->mField4->vf30(); if (testActorStatus(p, &v, 0x803) == 0) goto clear; }
+        { u32 v = *(u32*)((cf::CObjectState*)p->CActorState::unk4)->getStateData(); if (testActorStatus(p, &v, 0x803) == 0) goto clear; }
         p = player();
-        if ((p->mField3F60->mFieldC & 2) == 0) goto clear;
-        { u32 v = *p->mField4->vf30(); if (testActorStatus(p, &v, 0x19) != 0) goto clear; }
+        if ((((CtrlPlayerSub3F60*)p->mTarget[0])->mFieldC & 2) == 0) goto clear;
+        { u32 v = *(u32*)((cf::CObjectState*)p->CActorState::unk4)->getStateData(); if (testActorStatus(p, &v, 0x19) != 0) goto clear; }
         p = player();
-        { u32 v = *p->mField4->vf30(); if (testActorStatus(p, &v, 0x1A) != 0) goto clear; }
-        player()->mField3F60->mField4EC |= 8;
+        { u32 v = *(u32*)((cf::CObjectState*)p->CActorState::unk4)->getStateData(); if (testActorStatus(p, &v, 0x1A) != 0) goto clear; }
+        ((CtrlPlayerSub3F60*)player()->mTarget[0])->mField4EC |= 8;
         return;
     clear:
-        player()->mField3F60->mField4EC &= ~8;
+        ((CtrlPlayerSub3F60*)player()->mTarget[0])->mField4EC &= ~8;
     }
 }
 
@@ -513,7 +515,7 @@ void cf::CtrlPc::emptyHook() {}
 // Retail CtrlPc_IsPadIdle (0x800987D8): idle/busy probe for the player pad
 // handler. Returns 1 when the player is in a usable (non-busy) state, else 0.
 int cf::CtrlPc::isPadIdle() {
-    CtrlPlayerObj* pl;
+    cf::CfObjectActor* pl;
     u32 battleState = cf::CBattleManager::getInstance()->mChain.mHead.field_2;
     u32 chainActive;
     int inBattle = 0;
@@ -524,9 +526,9 @@ int cf::CtrlPc::isPadIdle() {
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) {
         return 0;
     }
-    CVoiceOwnerIntfPc* owner = (CVoiceOwnerIntfPc*)player();
+    cf::CfObjectMove* owner = reinterpret_cast<cf::CfObjectMove*>(player());
     if (player() != 0) {
-        owner = &player()->mSub3E9C;
+        owner = &static_cast<cf::CfObjectMove&>(*player());
     }
     if ((void*)owner != (void*)cf::CfGameManager::getPlayer(0)) {
         return 0;
@@ -534,11 +536,11 @@ int cf::CtrlPc::isPadIdle() {
     if (CMainMenu_GetInstancePtr() != 0) {
         return 0;
     }
-    if (player()->mSub3ED4->vf14(0x400) != 0 && inBattle == 0 &&
+    if (player()->mSubObj38->hasAnyFlags(0x400) != 0 && inBattle == 0 &&
         chainActive == 0) {
         return 0;
     }
-    if (player()->mSub3ED4->vf14(0x40000) != 0) {
+    if (player()->mSubObj38->hasAnyFlags(0x40000) != 0) {
         return 0;
     }
 
@@ -547,30 +549,30 @@ int cf::CtrlPc::isPadIdle() {
     // Each probe uses its own stack word (retail keeps them at distinct
     // offsets).
     pl = player();
-    { u32 v = *pl->mField4->vf30(); if (testActorStatus(pl, &v, 3) != 0) goto usable; }
+    { u32 v = *(u32*)((cf::CObjectState*)pl->CActorState::unk4)->getStateData(); if (testActorStatus(pl, &v, 3) != 0) goto usable; }
     pl = player();
-    { u32 v = *pl->mField4->vf30(); if (testActorStatus(pl, &v, 0xA) != 0) goto usable; }
+    { u32 v = *(u32*)((cf::CObjectState*)pl->CActorState::unk4)->getStateData(); if (testActorStatus(pl, &v, 0xA) != 0) goto usable; }
     pl = player();
-    { u32 v = *pl->mField4->vf30(); if (testActorStatus(pl, &v, 0xB) != 0) goto usable; }
+    { u32 v = *(u32*)((cf::CObjectState*)pl->CActorState::unk4)->getStateData(); if (testActorStatus(pl, &v, 0xB) != 0) goto usable; }
     pl = player();
-    { u32 v = *pl->mField4->vf30(); if (testActorStatus(pl, &v, 9) != 0) goto usable; }
+    { u32 v = *(u32*)((cf::CObjectState*)pl->CActorState::unk4)->getStateData(); if (testActorStatus(pl, &v, 9) != 0) goto usable; }
     pl = player();
-    { u32 v = *pl->mField4->vf30(); if (testActorStatus(pl, &v, 6) != 0) goto usable; }
+    { u32 v = *(u32*)((cf::CObjectState*)pl->CActorState::unk4)->getStateData(); if (testActorStatus(pl, &v, 6) != 0) goto usable; }
     pl = player();
-    { u32 v = *pl->mField4->vf30(); if (testActorStatus(pl, &v, 0x14) != 0) goto usable; }
+    { u32 v = *(u32*)((cf::CObjectState*)pl->CActorState::unk4)->getStateData(); if (testActorStatus(pl, &v, 0x14) != 0) goto usable; }
     pl = player();
-    { u32 v = *pl->mField4->vf30(); if (testActorStatus(pl, &v, 0x1F) != 0) goto usable; }
+    { u32 v = *(u32*)((cf::CObjectState*)pl->CActorState::unk4)->getStateData(); if (testActorStatus(pl, &v, 0x1F) != 0) goto usable; }
     pl = player();
-    { u32 v = *pl->mField4->vf30(); if (testActorStatus(pl, &v, 0x12) != 0) goto usable; }
+    { u32 v = *(u32*)((cf::CObjectState*)pl->CActorState::unk4)->getStateData(); if (testActorStatus(pl, &v, 0x12) != 0) goto usable; }
     return 0;
 usable:
-    if (((cf::CBattleState*)&player()->mField8)->CBattleState_isStatusActive(0xF) != 0) {
+    if (player()->CBattleState_isStatusActive(0xF) != 0) {
         return 0;
     }
     pl = player();
-    { u32 v = *pl->mField4->vf30(); if (testActorStatus(pl, &v, 1) != 0) return 0; }
+    { u32 v = *(u32*)((cf::CObjectState*)pl->CActorState::unk4)->getStateData(); if (testActorStatus(pl, &v, 1) != 0) return 0; }
     pl = player();
-    u32 v = *pl->mField4->vf30();
+    u32 v = *(u32*)((cf::CObjectState*)pl->CActorState::unk4)->getStateData();
     return testActorStatus(pl, &v, 2) == 0;
 }
 
@@ -584,7 +586,7 @@ void CtrlPc_InstallArtsAction(cf::CtrlPc* self, char arg1, char arg2) {
     std::memset((u8*)&slot + 4, 0, 0xE);
     std::memset(&slot, 0, sizeof(slot));
 
-    u16 artsBase = *(u16*)self->player()->vf157();
+    u16 artsBase = self->player()->CActorParam_getArtsSet()->unk0;
     int artsIdx = arg1 + ((s16)artsBase * 8 + 0x11);
     u16 mask = cf::CBattleManager::getInstance()->unk20C8.unk0 != 0 ? 0x1800 : 0x804;
 
@@ -594,7 +596,7 @@ void CtrlPc_InstallArtsAction(cf::CtrlPc* self, char arg1, char arg2) {
         list->mPtrCount = 0;
         list->mObjInfoCount = 0;
         if (arg2 == 0) {
-            appendObjectById(holder.get(), self->player()->mField3F10);
+            appendObjectById(holder.get(), self->player()->field_0x74);
         } else if (arg2 == 1) {
             startEnumObjects(holder.get(), 0x100000, 0);
         } else if (arg2 == 2) {
@@ -619,11 +621,11 @@ void CtrlPc_InstallArtsAction(cf::CtrlPc* self, char arg1, char arg2) {
         }
     }
 
-    void* src = MapFx_ResolveOwner(findObjectById((int)self->player()->mSub3E9C.v17()));
-    if (src == self->player() || self->player()->vf5C0(src) != 0) {
-        self->player()->mSub3E9C.v18(0);
+    void* src = MapFx_ResolveOwner(findObjectById((int)self->player()->CObjectParam_getSelfObjectId()));
+    if (src == self->player() || self->player()->CfObjectActor_sharesMoveFlags((cf::CfObjectActor*)src) != 0) {
+        self->player()->CObjectParam_signalActionEnd(0);
     }
-    aiRingPrepend(&self->player()->mField3380, &slot);
+    aiRingPrepend(&static_cast<cf::CAIAction&>(*self->player()), &slot);
 }
 
 // CfObjectImplPc's field-0x380 setter (vtable +0xF8). Retail emits this
@@ -638,7 +640,7 @@ void* CtrlPc_FindSyncSource(cf::CtrlPc* self) {
     f32 radius = 10.0f;
     CfEnumListHolder holder;
     startEnumObjects(holder.get(), 0x80000002, 0);
-    __ct__800FB044(holder.get(), radius, self->player()->mSub3E9C.getPosition(), 0);
+    __ct__800FB044(holder.get(), radius, self->player()->CfObject_getPosVector(), 0);
     void* id;
     for (u32 i = 0; i < ((CfEnumList*)holder.get())->count; i++) {
         id = getObjectIdAt(holder.get(), i);
@@ -683,20 +685,20 @@ int cf::CAttackParam::getArtsFlagByte() { return unk2A; }
 // into mField24 and the player's move record, from the actor's move state
 // (2 = combo window, 5 = chain-attack selection).
 void cf::CtrlPc::vfunc84() {
-    CtrlPlayerSub2A4* rec = player()->vf167();
+    CtrlPlayerSub2A4* rec = (CtrlPlayerSub2A4*)player()->CActorParam_getMoveRecord();
     cf::CAttackParam* arts = rec->mField50;
     u32 flags;
-    if (player()->mField3F28 == 2) {
+    if (player()->unk8C_3 == 2) {
         mField24 = -1;
-        if ((rec->mField78 & 0x800) && (int)arts->unk77 == 0x10 && player()->mField1530 != 0) {
+        if ((rec->mField78 & 0x800) && (int)arts->unk77 == 0x10 && player()->unk1528 != 0) {
             rec->mField4C = mField24 = 1;
         }
-    } else if (player()->mField3F28 == 5) {
+    } else if (player()->unk8C_3 == 5) {
         flags = rec->mField78;
         if (!(flags & 0x800) && (flags & 0x400)) {
             int type = arts->unk77;
             if (type == 0 || type == 2 || type == 3) {
-                if (rec->mField4 == player()->mField3F10) {
+                if (rec->mField4 == player()->field_0x74) {
                     rec->mField4C = mField24 = 1;
                 } else {
                     rec->mField4C = mField24 = -1;
@@ -709,7 +711,7 @@ void cf::CtrlPc::vfunc84() {
 // Retail 0x800994C8: the dummy pad while the player's state holds 0x800 or
 // the global cam flag 0x10000000 is up, else the pad cached by the ctor.
 CPad* cf::CtrlPc::getActivePad() {
-    if (player()->mSub3ED4->vf14(0x800) != 0) {
+    if (player()->mSubObj38->hasAnyFlags(0x800) != 0) {
         return CPadManager::getDummyPad();
     }
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x10000000) != 0) {

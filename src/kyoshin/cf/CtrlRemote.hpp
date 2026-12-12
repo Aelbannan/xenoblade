@@ -102,7 +102,6 @@ extern u8 lbl_eu_804FBC20[];
 // Imports / view types used by the CtrlRemote_MenuComboSweep pad-handler sweep.
 // ---------------------------------------------------------------------------
 
-class CtrlPlayerObj;
 struct CfMoveEnumList;
 
 // C++-mangled retail helper findObjectById__Fi (actor id -> action source).
@@ -132,11 +131,6 @@ struct CtrlVoiceSweepView {
 
 
 
-// Result of player->vf164() (vtable slot 0x298): actor id word at +0x04.
-struct CtrlPlayerSub298Vf4 {
-    u32 mField4;                // 0x04
-};
-
 // Sub-object pointed to by the voice-owner interface data field at +0xC4
 // (func_80098EF8): flag words at 0x270/0x274 and a u16 at 0x530.
 struct CtrlVoiceSubC4 {
@@ -148,7 +142,7 @@ struct CtrlVoiceSubC4 {
 };
 
 // Embedded voice-owner interface at player+0x3E9C: data pointer at +0xC4
-// (the vptr at +0x00 is handled by CVoiceOwnerIntfPc in CtrlPc.hpp).
+// (the cf::CfObjectMove base of the player actor).
 struct CtrlVoiceOwnerC4View {
     u8 _00[0xC4];
     CtrlVoiceSubC4* mFieldC4;   // 0xC4
@@ -179,60 +173,6 @@ public:
     virtual void vf08();
     virtual void vf09(void* arg);    // 0x2C
     u32 mField4;                     // 0x04
-};
-
-// Player-actor view exposing vf141 (vtable slot 0x23C) as a float-returning
-// virtual (the CtrlPlayerObj decl in CtrlPc.hpp names it as void padding).
-class CtrlPlayerVf23C {
-public:
-    virtual void vf00();  virtual void vf01();  virtual void vf02();
-    virtual void vf03();  virtual void vf04();  virtual void vf05();
-    virtual void vf06();  virtual void vf07();  virtual void vf08();
-    virtual void vf09();  virtual void vf10();  virtual void vf11();
-    virtual void vf12();  virtual void vf13();  virtual void vf14();
-    virtual void vf15();  virtual void vf16();  virtual void vf17();
-    virtual void vf18();  virtual void vf19();  virtual void vf20();
-    virtual void vf21();  virtual void vf22();  virtual void vf23();
-    virtual void vf24();  virtual void vf25();  virtual void vf26();
-    virtual void vf27();  virtual void vf28();  virtual void vf29();
-    virtual void vf30();  virtual void vf31();  virtual void vf32();
-    virtual void vf33();  virtual void vf34();  virtual void vf35();
-    virtual void vf36();  virtual void vf37();  virtual void vf38();
-    virtual void vf39();  virtual void vf40();  virtual void vf41();
-    virtual void vf42();  virtual void vf43();  virtual void vf44();
-    virtual void vf45();  virtual void vf46();  virtual void vf47();
-    virtual void vf48();  virtual void vf49();  virtual void vf50();
-    virtual void vf51();  virtual void vf52();  virtual void vf53();
-    virtual void vf54();  virtual void vf55();  virtual void vf56();
-    virtual void vf57();  virtual void vf58();  virtual void vf59();
-    virtual void vf60();  virtual void vf61();  virtual void vf62();
-    virtual void vf63();  virtual void vf64();  virtual void vf65();
-    virtual void vf66();  virtual void vf67();  virtual void vf68();
-    virtual void vf69();  virtual void vf70();  virtual void vf71();
-    virtual void vf72();  virtual void vf73();  virtual void vf74();
-    virtual void vf75();  virtual void vf76();  virtual void vf77();
-    virtual void vf78();  virtual void vf79();  virtual void vf80();
-    virtual void vf81();  virtual void vf82();  virtual void vf83();
-    virtual void vf84();  virtual void vf85();  virtual void vf86();
-    virtual void vf87();  virtual void vf88();  virtual void vf89();
-    virtual void vf90();  virtual void vf91();  virtual void vf92();
-    virtual void vf93();  virtual void vf94();  virtual void vf95();
-    virtual void vf96();  virtual void vf97();  virtual void vf98();
-    virtual void vf99();  virtual void vf100(); virtual void vf101();
-    virtual void vf102(); virtual void vf103(); virtual void vf104();
-    virtual void vf105(); virtual void vf106(); virtual void vf107();
-    virtual void vf108(); virtual void vf109(); virtual void vf110();
-    virtual void vf111(); virtual void vf112(); virtual void vf113();
-    virtual void vf114(); virtual void vf115(); virtual void vf116();
-    virtual void vf117(); virtual void vf118(); virtual void vf119();
-    virtual void vf120(); virtual void vf121(); virtual void vf122();
-    virtual void vf123(); virtual void vf124(); virtual void vf125();
-    virtual void vf126(); virtual void vf127(); virtual void vf128();
-    virtual void vf129(); virtual void vf130(); virtual void vf131();
-    virtual void vf132(); virtual void vf133(); virtual void vf134();
-    virtual void vf135(); virtual void vf136(); virtual void vf137();
-    virtual void vf138(); virtual void vf139(); virtual void vf140();
-    virtual float vf141();  // vtable slot 0x23C
 };
 
 // nw4r math helpers and battle-manager chain probe (retail C-ABI names).
@@ -299,13 +239,6 @@ struct CtrlAccSweepView {
     u8 mOwner3E9C[0x10];        // 0x3E9C voice-owner region (opaque)
 };
 
-// CtrlPlayerObj view exposing the +0x3E9C voice-owner region as a u8 array
-// (CtrlRemote_MenuComboSweep's bindIndexedEffect argument, matching the acc-view shape).
-struct CtrlPlayerSweepView {
-    u8 _00[0x3E9C];
-    u8 mOwner3E9C[0x10];       // 0x3E9C voice-owner region (opaque)
-};
-
 // Enum-list view with CtrlRemote_MenuComboSweep's counter word at +0x3030.
 struct CtrlEnumListSweep {
     u8 _00[0x620];
@@ -326,12 +259,12 @@ void CCharVoiceMan_PushChainVoiceNode(void* a, void* b);
 
 namespace cf {
 class CChainState;
-class CChainBattleObj;
+class CfObjectActor;
 }  // namespace cf
 
 // Chain start (chain/CChainTimer.cpp; C++ linkage - keep the mangling).
-int ChainTmr_Start_DE44(cf::CChainState* self, cf::CChainBattleObj* p1,
-                  cf::CChainBattleObj* p2, u32 p3);
+int ChainTmr_Start_DE44(cf::CChainState* self, cf::CfObjectActor* p1,
+                  cf::CfObjectActor* p2, u32 p3);
 
 // Object pointed to by sub3ED4+0x374 in CtrlRemote_ArtsWindowDispatch; its +0x3F10 word
 // seeds the command block.

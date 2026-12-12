@@ -69,12 +69,9 @@ namespace cf {
         u8 field_0x216C[0];            //0x216C (address taken)
     };
 
-    // Battle-object / voice-sub-object slots folded onto their owners
-    // (cf::CChainBattleObj / CChainVoiceSub / CChainSub8 / CChainSub4 in
-    // CChainTimer.hpp): v042/v157/v162/v164/v167/v168/v173/v363,
-    // field_04/field_0x3388(+mField3380)/field_358C-98/field_0x3E98/mSub8/
-    // mSub(v01/v17/v18/v41/v066)/field_3F28/field_3F60. The TU-local
-    // vtable-view classes are deleted; call sites use the owners directly.
+    // The battle objects reached through cf::CChainActor::unk0 are
+    // cf::CfObjectActor; call sites use its real bases (CActorParam,
+    // CBattleState, CAIAction, CfObjectMove) directly.
 
     struct CChainArtsCat77 {
         u8 field_0[0x77];
@@ -95,7 +92,7 @@ namespace cf {
     // 0x110 / the move sub-object / +0x3F60).
     class CChainVoiceHolder {
     public:
-        CChainBattleObj* field_0; // 0x0
+        CfObjectActor* field_0; // 0x0
     };
 
     // 32-byte table entry probed by CChain_DriveChainExtend at +0xD (signed: retail
@@ -104,22 +101,6 @@ namespace cf {
     public:
         u8 field_0[0xD];
         s8 field_0xD;              // 0xD
-    };
-
-    // Gauge sub-object returned by CChain_RegisterCombo's slot-0x298 dispatch: the
-    // +9 state byte selects the two-round (0x4a/0x4b) or one-round (0x40)
-    // gauge update, floats live at +0x58/+0x5c/+0x60 and the +0x74 bit 24
-    // disables the integer truncation.
-    class CChainGaugeSub {
-    public:
-        u8 _pad0[0x9];
-        u8 field_9;              //0x9
-        u8 _padA[0x58 - 0xA];
-        f32 field_58;            //0x58
-        f32 field_5C;            //0x5C
-        f32 field_60;            //0x60
-        u8 _pad64[0x74 - 0x64];
-        u32 field_74;            //0x74
     };
 
     // Count byte probed by CChain_RegisterCombo at +0x44 of the object reached

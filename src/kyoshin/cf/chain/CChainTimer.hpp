@@ -27,10 +27,10 @@ namespace cf {
     public:
         s16 field_0;                // 0x0 state id
         u8 unk2[2];                 // 0x2
-        CChainBattleObj* field_4;   // 0x4 battle object 1
-        CChainBattleObj* field_8;   // 0x8 battle object 2
+        CfObjectActor* field_4;   // 0x4 battle object 1
+        CfObjectActor* field_8;   // 0x8 battle object 2
         u32 field_C;                // 0xC actor id
-        CChainBattleObj* field_10;  // 0x10 wave target object
+        CfObjectActor* field_10;  // 0x10 wave target object
         s16 field_14;               // 0x14 wave phase counter
         u8 unk16[0x1C - 0x16];      // 0x16-0x1B
         CChainTemp mChainTemp;      // 0x1C (arts music slot table; address taken)
@@ -38,8 +38,8 @@ namespace cf {
         CChainTimer field_9C;       // 0x9C
     void Tmr_SetActive(int val);
     void Tmr_Advance();
-    int Tmr_IsUsable(cf::CChainBattleObj* obj);
-    int Tmr_ScanUsable(cf::CChainBattleObj* obj, int flag);
+    int Tmr_IsUsable(cf::CfObjectActor* obj);
+    int Tmr_ScanUsable(cf::CfObjectActor* obj, int flag);
     };
 
     // Result of CMenuArtsSelect_getSelectState: s8 state bytes at +0x0/+0x1.
@@ -79,8 +79,8 @@ extern "C" int isArtsUsable(u32 id, u32 flag);
 #include "kyoshin/cf/object/CBattleState.hpp"
 }
 void CMenuArtsSelect_ResetSlotAnims();
-void ChainMusic_SaveSlots(cf::CChainMusic* self, cf::CChainBattleObj* owner);
-void ChainMusic_RestoreSlots(cf::CChainMusic* self, cf::CChainBattleObj* owner);
+void ChainMusic_SaveSlots(cf::CChainMusic* self, cf::CfObjectActor* owner);
+void ChainMusic_RestoreSlots(cf::CChainMusic* self, cf::CfObjectActor* owner);
 int lookupWorkAtAddr(void* addr);
 // C++-mangled retail helper findObjectById__Fi (actor id -> action source).
 extern void* findObjectById(int id);

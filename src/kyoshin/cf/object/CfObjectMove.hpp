@@ -245,10 +245,6 @@ extern "C" u32 getAnimModelId(void* self);
 // construction (defined in CfRes.cpp / monolib; same declarations as
 // CfCamEvent.hpp, which is not included here).
 u32 CfRes_getHeapHandle();
-// +0xC8 target ctor (retail 0x8005A3FC, defined in
-// kyoshin/cf/CActParamAnimGame.cpp): CfObjectMove_ensureAnimTargets constructs the target
-// with the owning CfObjectMove as the parent.
-extern "C" void __ct__8005A3FC(void* self, void* parent);
 // Model sub-object helper used by CfObjectMove_ensureAnimTargets's tail (defined in the
 // monolib scene library, same family as simSetFlag2OnTree in
 // CfObjectModel.hpp).
@@ -554,7 +550,7 @@ namespace cf {
     // field_A8 as a movement speed; CfObjectMove_tickSpeed and
     // CfObject_updateMoveRate use all three as approach-rate terms.
     // Layout of the +0xC8/+0xCC target objects CfObjectMove_ensureAnimTargets constructs and
-    // initializes (ctor __ct__8005A3FC): +0x4/+0x34 receive the +0x38
+    // initializes (CActParamAnimGame(CActParamAnimGameLink*) ctor): +0x4/+0x34 receive the +0x38
     // sub-object pointer, +0x378 the slot index, +0x4F4 the owner.
     // Base pad that places the vptr at object+0x10 (retail double-hop reads
     // the vtable via lwz r12, 0x10(r3); same scheme as the file-scope

@@ -4,6 +4,9 @@
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
+#include "kyoshin/cf/object/CObjectState.hpp"
+#include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "monolib/util/reslist.hpp"
 #include <nw4r/math.h>
 #include "monolib/util/MemManager.hpp"  // canonical mtl::MemManager::allocate
@@ -44,7 +47,7 @@ void __ct__800FB044(void* list, void* spot, u32 options, f32 threshold);
 void __ct__800FD250(void* list);
 void __ct__800FA9B4(void* list, void* obj, u32 options);
 void sortEntriesByScreenX(void* list);
-void* getEntryAt(void* list, s32 index);
+void* getEntryAt(void* list, u32 index);
 
 void* findNextCleanObjectId(void* list, s32 index);
 void* findPrevCleanObjectId(void* list, s32 index);
@@ -74,116 +77,6 @@ struct SelActorAuxView {
     f32 radius;
 };
 
-// Interface views for the retail virtual dispatches. Never instantiated, so
-// no vtables are emitted; declared virtuals land at (index+2)*4 with RTTI on.
-struct SelPosDispatch {
-    virtual void p000();  virtual void p001();  virtual void p002();  virtual void p003();
-    virtual void p004();  virtual void p005();  virtual void p006();  virtual void p007();
-    virtual void p008();  virtual void p009();  virtual void p010();  virtual void p011();
-    virtual void p012();  virtual void p013();  virtual void p014();  virtual void p015();
-    virtual void p016();  virtual void p017();  virtual void p018();  virtual void p019();
-    virtual void p020();  virtual void p021();  virtual void p022();  virtual void p023();
-    virtual void p024();  virtual void p025();  virtual void p026();  virtual void p027();
-    virtual void p028();  virtual void p029();  virtual void p030();  virtual void p031();
-    virtual void p032();  virtual void p033();  virtual void p034();  virtual void p035();
-    virtual void p036();  virtual void p037();  virtual void p038();  virtual void p039();
-    virtual void p040();
-    virtual void* vAC(); // index 41 -> vtable 0xAC (position vector)
-};
-struct SelFacingDispatch {
-    virtual void q000();  virtual void q001();  virtual void q002();  virtual void q003();
-    virtual void q004();  virtual void q005();  virtual void q006();  virtual void q007();
-    virtual void q008();  virtual void q009();  virtual void q010();  virtual void q011();
-    virtual void q012();  virtual void q013();  virtual void q014();  virtual void q015();
-    virtual void q016();  virtual void q017();  virtual void q018();  virtual void q019();
-    virtual void q020();  virtual void q021();  virtual void q022();  virtual void q023();
-    virtual void q024();  virtual void q025();  virtual void q026();  virtual void q027();
-    virtual void q028();  virtual void q029();  virtual void q030();  virtual void q031();
-    virtual void q032();  virtual void q033();  virtual void q034();  virtual void q035();
-    virtual void q036();  virtual void q037();  virtual void q038();  virtual void q039();
-    virtual void q040();  virtual void q041();  virtual void q042();  virtual void q043();
-    virtual void q044();  virtual void q045();  virtual void q046();  virtual void q047();
-    virtual void q048();  virtual void q049();  virtual void q050();  virtual void q051();
-    virtual void q052();  virtual void q053();  virtual void q054();  virtual void q055();
-    virtual void q056();  virtual void q057();  virtual void q058();  virtual void q059();
-    virtual void q060();  virtual void q061();  virtual void q062();  virtual void q063();
-    virtual void q064();  virtual void q065();  virtual void q066();  virtual void q067();
-    virtual void q068();  virtual void q069();  virtual void q070();  virtual void q071();
-    virtual void q072();  virtual void q073();  virtual void q074();  virtual void q075();
-    virtual void q076();  virtual void q077();  virtual void q078();  virtual void q079();
-    virtual void q080();  virtual void q081();  virtual void q082();  virtual void q083();
-    virtual void q084();  virtual void q085();  virtual void q086();  virtual void q087();
-    virtual void q088();  virtual void q089();  virtual void q090();  virtual void q091();
-    virtual void q092();  virtual void q093();  virtual void q094();  virtual void q095();
-    virtual void q096();  virtual void q097();  virtual void q098();  virtual void q099();
-    virtual void q100();  virtual void q101();  virtual void q102();  virtual void q103();
-    virtual void q104();  virtual void q105();  virtual void q106();  virtual void q107();
-    virtual void q108();  virtual void q109();  virtual void q110();  virtual void q111();
-    virtual void q112();  virtual void q113();  virtual void q114();  virtual void q115();
-    virtual void q116();  virtual void q117();  virtual void q118();  virtual void q119();
-    virtual void q120();  virtual void q121();  virtual void q122();  virtual void q123();
-    virtual void q124();  virtual void q125();  virtual void q126();  virtual void q127();
-    virtual void q128();  virtual void q129();  virtual void q130();  virtual void q131();
-    virtual void q132();  virtual void q133();  virtual void q134();  virtual void q135();
-    virtual void q136();  virtual void q137();  virtual void q138();  virtual void q139();
-    virtual void q140();  virtual void q141();  virtual void q142();  virtual void q143();
-    virtual void q144();  virtual void q145();  virtual void q146();  virtual void q147();
-    virtual void q148();  virtual void q149();  virtual void q150();  virtual void q151();
-    virtual void q152();  virtual void q153();  virtual void q154();  virtual void q155();
-    virtual void q156();  virtual void q157();  virtual void q158();  virtual void q159();
-    virtual void q160();  virtual void q161();  virtual void q162();  virtual void q163();
-    virtual void q164();  virtual void q165();  virtual void q166();  virtual void q167();
-    virtual void q168();  virtual void q169();  virtual void q170();  virtual void q171();
-    virtual void q172();  virtual void q173();  virtual void q174();  virtual void q175();
-    virtual void q176();  virtual void q177();  virtual void q178();  virtual void q179();
-    virtual void q180();  virtual void q181();  virtual void q182();  virtual void q183();
-    virtual void q184();  virtual void q185();  virtual void q186();  virtual void q187();
-    virtual void q188();  virtual void q189();  virtual void q190();  virtual void q191();
-    virtual void q192();  virtual void q193();  virtual void q194();  virtual void q195();
-    virtual void q196();  virtual void q197();  virtual void q198();  virtual void q199();
-    virtual void q200();  virtual void q201();  virtual void q202();  virtual void q203();
-    virtual void q204();  virtual void q205();  virtual void q206();  virtual void q207();
-    virtual void q208();  virtual void q209();  virtual void q210();  virtual void q211();
-    virtual void q212();  virtual void q213();  virtual void q214();  virtual void q215();
-    virtual void q216();  virtual void q217();  virtual void q218();  virtual void q219();
-    virtual void q220();  virtual void q221();  virtual void q222();  virtual void q223();
-    virtual void q224();  virtual void q225();  virtual void q226();  virtual void q227();
-    virtual void q228();  virtual void q229();  virtual void q230();  virtual void q231();
-    virtual void q232();  virtual void q233();  virtual void q234();  virtual void q235();
-    virtual void q236();  virtual void q237();  virtual void q238();  virtual void q239();
-    virtual void q240();  virtual void q241();  virtual void q242();  virtual void q243();
-    virtual void q244();  virtual void q245();  virtual void q246();  virtual void q247();
-    virtual void q248();  virtual void q249();  virtual void q250();  virtual void q251();
-    virtual void q252();  virtual void q253();  virtual void q254();  virtual void q255();
-    virtual void q256();  virtual void q257();  virtual void q258();  virtual void q259();
-    virtual void q260();  virtual void q261();  virtual void q262();  virtual void q263();
-    virtual void q264();  virtual void q265();  virtual void q266();  virtual void q267();
-    virtual void q268();  virtual void q269();  virtual void q270();  virtual void q271();
-    virtual void q272();  virtual void q273();  virtual void q274();  virtual void q275();
-    virtual void q276();  virtual void q277();  virtual void q278();  virtual void q279();
-    virtual void q280();  virtual void q281();  virtual void q282();  virtual void q283();
-    virtual void q284();  virtual void q285();  virtual void q286();  virtual void q287();
-    virtual void q288();  virtual void q289();  virtual void q290();  virtual void q291();
-    virtual void q292();  virtual void q293();  virtual void q294();  virtual void q295();
-    virtual void q296();  virtual void q297();  virtual void q298();  virtual void q299();
-    virtual void q300();  virtual void q301();  virtual void q302();  virtual void q303();
-    virtual void q304();  virtual void q305();  virtual void q306();  virtual void q307();
-    virtual void q308();  virtual void q309();  virtual void q310();  virtual void q311();
-    virtual void q312();  virtual void q313();  virtual void q314();  virtual void q315();
-    virtual void q316();  virtual void q317();  virtual void q318();  virtual void q319();
-    virtual void q320();  virtual void q321();  virtual void q322();  virtual void q323();
-    virtual void q324();  virtual void q325();  virtual void q326();  virtual void q327();
-    virtual void q328();  virtual void q329();  virtual void q330();  virtual void q331();
-    virtual void q332();  virtual void q333();  virtual void q334();  virtual void q335();
-    virtual void q336();  virtual void q337();  virtual void q338();  virtual void q339();
-    virtual void q340();  virtual void q341();  virtual void q342();  virtual void q343();
-    virtual void q344();  virtual void q345();  virtual void q346();  virtual void q347();
-    virtual void q348();  virtual void q349();  virtual void q350();  virtual void q351();
-    virtual void q352();  virtual void q353();  virtual void q354();  virtual void q355();
-    virtual void q356();  virtual void q357();  virtual void q358();  virtual void q359();
-    virtual void q360();  virtual void q361();  virtual void q362();
-    virtual f32 getFacing(); // index 363 -> vtable 0x5B4
-};
 
 // Inner-selector flavour: old declared before cur.
 template <>
@@ -351,12 +244,21 @@ public:
     u32 w3048;               // +0x3048
     u32 w304C;               // +0x304C
     u32 w3050;               // +0x3050
-    u32 w3054;               // +0x3054
+    CfObjectMove* w3054;     // +0x3054 (position source: actor's CfObjectMove base)
     f32 f3058;               // +0x3058
     f32 f305C;               // +0x305C
     f32 f3060;               // +0x3060
-    u32 w3064;               // +0x3064
+    CfObjectActor* w3064;    // +0x3064 (owning actor)
     u32 w3068;               // +0x3068
+
+    // Arms a pending request: source object, enum options, result seed.
+    void setRequest(CfObjectMove* src, u32 opt1, u32 opt2, u32 seed) {
+        w3054 = src;
+        w3068 = (w3068 | 1) & 0xFFFFFFF3;
+        w3044 = seed;
+        w3048 = opt1;
+        w304C = opt2;
+    }
 };
 
 // Full selector data block (retail size 0xC188).
@@ -380,7 +282,7 @@ public:
     CfSelectorUnit mInner1;      // 0x60A0-0x910B
     CfSelectorUnit mInner2;      // 0x910C-0xC177
     u8* fieldC178;               // 0xC178
-    u32 fieldC17C;               // 0xC17C
+    CfObjectActor* fieldC17C;    // 0xC17C (owning actor)
     u32 fieldC180;               // 0xC180
     u32 fieldC184;               // 0xC184
 };
@@ -429,19 +331,9 @@ cf::CfObjectSelectorObj* Selector_GetInstance() {
 bool Selector_IssueRequest(cf::CfObjectSelectorObj* obj, unsigned int a, unsigned int b, unsigned int c) {
     cf::CfObjectSelectorData* self = reinterpret_cast<cf::CfObjectSelectorData*>(obj);
     u32 sel = self->fieldC180 & 0xFFFFFF00;
-    u32 handle = self->fieldC17C;
     self->fieldC178 = (u8*)&self->mInner1;
     self->fieldC180 = sel | 2;
-    // 0xC17C holds a rebased handle; adjust it back into the real address space.
-    if (handle != 0) {
-        handle = handle + 0x3E9C;
-    }
-    self->mInner1.w3054 = handle;
-    // Keep low bits with bit0 set (retail folds this into a single rlwinm).
-    self->mInner1.w3068 = (self->mInner1.w3068 | 1) & 0xFFFFFFF3;
-    self->mInner1.w3044 = c;
-    self->mInner1.w3048 = a;
-    self->mInner1.w304C = b;
+    self->mInner1.setRequest(self->fieldC17C, a, b, c);
     Selector_RunRequest(&self->mInner1);
     return self->mInner1.w3044 != 0;
 }
@@ -450,24 +342,9 @@ bool Selector_IssueRequest(cf::CfObjectSelectorObj* obj, unsigned int a, unsigne
 extern "C" bool Selector_ReissueRequest(cf::CfObjectSelectorObj* obj, unsigned int) {
     cf::CfObjectSelectorData* self = reinterpret_cast<cf::CfObjectSelectorData*>(obj);
     u32 sel = self->fieldC180 & 0xFFFFFF00;
-    u32 val608C;
-    u32 val6094;
-    u32 val6098;
     self->fieldC178 = (u8*)&self->mInner1;
     self->fieldC180 = sel | 2;
-    val6098 = self->field6098;
-    val6094 = self->field6094;
-    val608C = self->field608C;
-    // 0xC17C holds a rebased handle; adjust it back into the real address space.
-    u32 handle = self->fieldC17C;
-    if (handle != 0) {
-        handle = handle + 0x3E9C;
-    }
-    self->mInner1.w3054 = handle;
-    self->mInner1.w3068 = (self->mInner1.w3068 | 1) & 0xFFFFFFF3;
-    self->mInner1.w3044 = val6098;
-    self->mInner1.w3048 = val608C;
-    self->mInner1.w304C = val6094;
+    self->mInner1.setRequest(self->fieldC17C, self->field608C, self->field6094, self->field6098);
     Selector_RunRequest(&self->mInner1);
     return self->mInner1.w3044 != 0;
 }
@@ -504,26 +381,10 @@ u32 Selector_FetchResult(cf::CfObjectSelectorObj* obj) {
 // Stores the new third filter into 0x6098 before re-issuing the request.
 bool Selector_UpdateFilter(cf::CfObjectSelectorObj* obj, unsigned int c) {
     cf::CfObjectSelectorData* self = reinterpret_cast<cf::CfObjectSelectorData*>(obj);
-    u32 sel = self->fieldC180;
-    u32 val608C;
-    u32 val6094 = self->field6094;
-    u32 handle;
-    self->field6098 = c;
-    self->mInner1.w3048 = val608C = self->field608C;
-    self->mInner1.w304C = val6094;
-    // 0xC17C holds a rebased handle; adjust it back into the real address space.
-    handle = self->fieldC17C;
-    self->fieldC180 = (sel & 0xFFFFFF00) | 2;
+    obj->setRequestParams(self->field608C, self->field6094, c);
+    self->fieldC180 = (self->fieldC180 & 0xFFFFFF00) | 2;
     self->fieldC178 = (u8*)&self->mInner1;
-    if (handle != 0) {
-        handle = handle + 0x3E9C;
-    }
-    self->mInner1.w3054 = handle;
-    self->mInner1.w3068 = (self->mInner1.w3068 | 1) & 0xFFFFFFF3;
-    self->mInner1.w3044 = c;
-    // Stores are re-issued here because mInner1's address escapes below.
-    self->mInner1.w3048 = val608C;
-    self->mInner1.w304C = val6094;
+    self->mInner1.setRequest(self->fieldC17C, self->field608C, self->field6094, self->field6098);
     Selector_RunRequest(&self->mInner1);
     return self->mInner1.w3044 != 0;
 }
@@ -542,7 +403,7 @@ void Selector_RunRequest(cf::CfSelectorUnit* self) {
     startEnumObjects(reinterpret_cast<CfMoveEnumList*>(&self->mList), self->w3048,
                   self->w304C);
     if (0.0f != self->f3058) {
-        void* spot = ((SelPosDispatch*)self->w3054)->vAC();
+        void* spot = self->w3054->CfObject_getPosVector();
         __ct__800FB044(&self->mList, spot, 0, self->f3058);
     }
 
@@ -574,17 +435,16 @@ void Selector_RunRequest(cf::CfSelectorUnit* self) {
             if (aux != NULL) {
                 range += aux->radius;
             }
-            // Player position (embedded +0x3E9C sub-object, slot 0xAC) and
+            // Player position (CfObjectMove base, slot 0xAC) and
             // facing angle (owner slot 0x5B4).
-            u8* ownerSub = reinterpret_cast<u8*>(self->w3064) + 0x3E9C;
             const nw4r::math::VEC3* playerPos =
                 reinterpret_cast<const nw4r::math::VEC3*>(
-                    ((SelPosDispatch*)ownerSub)->vAC());
-            f32 facing = ((SelFacingDispatch*)self->w3064)->getFacing();
+                    self->w3064->CfObject_getPosVector());
+            f32 facing = self->w3064->CfObject_getMoveHeadAngle();
             f32 cone = self->f3060; // half-angle
 
             nw4r::math::VEC3* pos = reinterpret_cast<nw4r::math::VEC3*>(
-                ((SelPosDispatch*)info->object)->vAC());
+                static_cast<cf::CfObject*>(info->object)->CfObject_getPosVector());
             nw4r::math::VEC3Sub(deltap, pos, playerPos);
             d.x = deltap->x;
             d.y = deltap->y;
@@ -608,7 +468,7 @@ void Selector_RunRequest(cf::CfSelectorUnit* self) {
 
     __ct__800FA9B4(&self->mList, (void*)self->w3050, 1);
     if (self->w3044 == 0) {
-        void* spot = ((SelPosDispatch*)self->w3054)->vAC();
+        void* spot = self->w3054->CfObject_getPosVector();
         sortEntriesByDistance(reinterpret_cast<CfMoveEnumList*>(&self->mList),
                       spot);
         u32 got =
@@ -672,11 +532,11 @@ void Selector_ReinitState(cf::CfObjectSelectorData* obj, u32 a4, u32 a5) {
     obj->mInner2.f305C = lbl_eu_80661DB0;
     obj->mInner1.f3060 = lbl_eu_80663F10;
     obj->mInner2.f3060 = lbl_eu_80663F10;
-    obj->mInner1.w3064 = a4;
-    obj->mInner2.w3064 = a4;
+    obj->mInner1.w3064 = reinterpret_cast<cf::CfObjectActor*>(a4);
+    obj->mInner2.w3064 = reinterpret_cast<cf::CfObjectActor*>(a4);
     obj->fieldC184 = a5;
     obj->fieldC178 = NULL;
-    obj->fieldC17C = a4;
+    obj->fieldC17C = reinterpret_cast<cf::CfObjectActor*>(a4);
     obj->field6080 = zero;
     obj->fieldC180 = obj->field6080 | 1;
     obj->field608C = v608C;
@@ -705,7 +565,7 @@ void cf::CfObjectSelectorObj::create() {
             f32 fv = 0.0f;
             obj->mInner1.w3048 = zero;
             obj->mInner1.w3050 = zero;
-            obj->mInner1.w3054 = zero;
+            obj->mInner1.w3054 = (cf::CfObjectMove*)zero;
             obj->mInner1.f3058 = fv;
             obj->mInner1.w3068 = zero;
             obj->mInner2.vtable = (u32)lbl_eu_8052BDD8;
@@ -714,7 +574,7 @@ void cf::CfObjectSelectorObj::create() {
             fv = 0.0f;
             obj->mInner2.w3048 = zero;
             obj->mInner2.w3050 = zero;
-            obj->mInner2.w3054 = zero;
+            obj->mInner2.w3054 = (cf::CfObjectMove*)zero;
             obj->mInner2.f3058 = fv;
             obj->mInner2.w3068 = zero;
             obj->fieldC180 = zero;
@@ -766,9 +626,9 @@ void Selector_ResetState(cf::CfObjectSelectorData* obj) {
         obj->mList2.clearList();
         u32 zero = 0;
         obj->fieldC178 = (u8*)zero;
-        obj->fieldC17C = zero;
+        obj->fieldC17C = (cf::CfObjectActor*)zero;
         // Store-forwarding of fieldC17C is what yields retail's ori r0,r4,1.
-        obj->fieldC180 = obj->fieldC17C | 1;
+        obj->fieldC180 = (u32)obj->fieldC17C | 1;
     }
 }
 
@@ -812,70 +672,16 @@ void Selector_SetActive(cf::CfObjectSelectorData* obj, u32 arg4) {
 // request when no valid candidate survives.
 // ---------------------------------------------------------------------
 
-// Manager-side interface (owner+0x3ED4): slots 0x30/0x34/0x40 used.
-struct SelMgrDispatch {
-    virtual void g000(); virtual void g001(); virtual void g002(); virtual void g003();
-    virtual void g004(); virtual void g005(); virtual void g006(); virtual void g007();
-    virtual void g008(); virtual void g009();
-    virtual u32 g030(u32 a = 0, u32 b = 0); // slot 0x30
-    virtual void g034(u32 a = 0);           // slot 0x34
-    virtual void g012();
-    virtual void g013();
-    virtual u32 g040(u32 a = 0);            // slot 0x40
-};
-
-// Owner+0x04 sub-object: slot 0x30 returns a record whose first word is
-// probed by testActorStatus.
-struct SelTok {
-    u32 v;
-};
-struct SelSub4Dispatch {
-    virtual void s000(); virtual void s001(); virtual void s002(); virtual void s003();
-    virtual void s004(); virtual void s005(); virtual void s006(); virtual void s007();
-    virtual void s008(); virtual void s009();
-    virtual SelTok* s030(); // slot 0x30
-};
-
 // Result of owner+0x3E9C slot 0x110: carries a cached distance at +0x14.
 struct SelAuxInfo {
     u8 _pad00[0x14];
     f32 dist; // 0x14
 };
 
-// Owner+0x3E9C interface, slot 0x110.
-struct SelAuxDispatch {
-    virtual void a000(); virtual void a001(); virtual void a002(); virtual void a003();
-    virtual void a004(); virtual void a005(); virtual void a006(); virtual void a007();
-    virtual void a008(); virtual void a009(); virtual void a010(); virtual void a011();
-    virtual void a012(); virtual void a013(); virtual void a014(); virtual void a015();
-    virtual void a016(); virtual void a017(); virtual void a018(); virtual void a019();
-    virtual void a020(); virtual void a021(); virtual void a022(); virtual void a023();
-    virtual void a024(); virtual void a025(); virtual void a026(); virtual void a027();
-    virtual void a028(); virtual void a029(); virtual void a030(); virtual void a031();
-    virtual void a032(); virtual void a033(); virtual void a034(); virtual void a035();
-    virtual void a036(); virtual void a037(); virtual void a038(); virtual void a039();
-    virtual void a040(); virtual void a041(); virtual void a042(); virtual void a043();
-    virtual void a044(); virtual void a045(); virtual void a046(); virtual void a047();
-    virtual void a048(); virtual void a049(); virtual void a050(); virtual void a051();
-    virtual void a052(); virtual void a053(); virtual void a054(); virtual void a055();
-    virtual void a056(); virtual void a057(); virtual void a058(); virtual void a059();
-    virtual void a060(); virtual void a061(); virtual void a062(); virtual void a063();
-    virtual void a064(); virtual void a065();
-    virtual SelAuxInfo* a110(); // slot 0x110
-};
-
-// Minimal view over the owner object this selector is attached to.
-struct SelOwnerView {
-    u8 _pad00[0x4];
-    SelSub4Dispatch* mpSub4;   // 0x04
-    u8 _pad08[0x3ED4 - 0x8];
-    SelMgrDispatch* mpMgr;     // 0x3ED4
-};
-
 void Selector_FrameUpdate(cf::CfObjectSelectorData* self) {
     // Early guards: owner pointer only lives in a scratch register here.
-    SelOwnerView* probe = reinterpret_cast<SelOwnerView*>(self->fieldC17C);
-    if (probe == NULL || probe->mpMgr == NULL) return;
+    cf::CfObjectActor* probe = self->fieldC17C;
+    if (probe == NULL || probe->mSubObj38 == NULL) return;
 
     Selector_RunRequest(&self->mInner1);
     Selector_RunRequest(&self->mInner2);
@@ -904,8 +710,8 @@ void Selector_FrameUpdate(cf::CfObjectSelectorData* self) {
     }
 
     {
-        SelOwnerView* owner = reinterpret_cast<SelOwnerView*>(self->fieldC17C);
-        u32 token = owner->mpSub4->s030()->v;
+        cf::CfObjectActor* owner = self->fieldC17C;
+        u32 token = *(u32*)static_cast<cf::CObjectState*>(owner->cf::CActorState::unk4)->getStateData();
         if (testActorStatus(reinterpret_cast<void*>(owner), &token, 3) == 0) {
             goto l_ff100;
         }
@@ -923,25 +729,20 @@ void Selector_FrameUpdate(cf::CfObjectSelectorData* self) {
 
         startEnumObjects(reinterpret_cast<CfMoveEnumList*>(self), 0xB00, 0x8802);
         startEnumObjects(reinterpret_cast<CfMoveEnumList*>(&self->mList2), 0x1000, 2);
-        void* pos = reinterpret_cast<SelPosDispatch*>(
-                        reinterpret_cast<u8*>(reinterpret_cast<SelOwnerView*>(self->fieldC17C)) + 0x3E9C)->vAC();
-        f32 facing = reinterpret_cast<SelFacingDispatch*>(
-                         reinterpret_cast<SelOwnerView*>(self->fieldC17C))->getFacing();
+        void* pos = self->fieldC17C->CfObject_getPosVector();
+        f32 facing = self->fieldC17C->CfObject_getMoveHeadAngle();
         rebuildByDistanceCone(self, (ml::CVec3*)pos, 0, lbl_eu_80661DB0, lbl_eu_80663F10, facing);
-        pos = reinterpret_cast<SelPosDispatch*>(
-                  reinterpret_cast<u8*>(reinterpret_cast<SelOwnerView*>(self->fieldC17C)) + 0x3E9C)->vAC();
+        pos = self->fieldC17C->CfObject_getPosVector();
         __ct__800FB044(&self->mList2, pos, 0, lbl_eu_80661DB0);
         appendEnumEntries(self, &self->mList2);
-        pos = reinterpret_cast<SelPosDispatch*>(
-                  reinterpret_cast<u8*>(reinterpret_cast<SelOwnerView*>(self->fieldC17C)) + 0x3E9C)->vAC();
+        pos = self->fieldC17C->CfObject_getPosVector();
         sortEntriesByDistance(reinterpret_cast<CfMoveEnumList*>(self), pos);
 
         if (self->field620 == 0) goto l_ff090;
 
-        if (reinterpret_cast<SelOwnerView*>(self->fieldC17C)->mpMgr->g040(2) == 0)
+        if (self->fieldC17C->mSubObj38->hasAnyFlags(2) == 0)
             goto l_fee90;
-        SelAuxInfo* aux = reinterpret_cast<SelAuxDispatch*>(
-                              reinterpret_cast<u8*>(reinterpret_cast<SelOwnerView*>(self->fieldC17C)) + 0x3E9C)->a110();
+        SelAuxInfo* aux = static_cast<SelAuxInfo*>(self->fieldC17C->CfObject_getCurrentTarget());
         if (aux->dist > 0.01f) goto l_fee90;
         if (self->field6080 == self->field3660) goto l_ffeff4;
         goto l_fee90;
@@ -977,18 +778,11 @@ l_fee90:
             void* cur = getObjectIdAt(self, 0);
             s->fieldC180 = (s->fieldC180 & 0xFFFFFF00) | 2;
             s->fieldC178 = (u8*)&s->mInner1;
-            // 0xC17C holds a rebased handle; adjust back into real addresses.
-            u32 h = s->fieldC17C;
-            if (h != 0) h += 0x3E9C;
-            s->mInner1.w3068 = (s->mInner1.w3068 | 1) & 0xFFFFFFF3;
-            s->mInner1.w3054 = h;
-            s->mInner1.w3044 = (u32)cur;
-            s->mInner1.w3048 = 0x80000004;
-            s->mInner1.w304C = 0x4002;
+            s->mInner1.setRequest(s->fieldC17C, 0x80000004, 0x4002, (u32)cur);
             Selector_RunRequest(&s->mInner1);
-            reinterpret_cast<SelOwnerView*>(self->fieldC17C)->mpMgr->g030(4, 1);
+            self->fieldC17C->mSubObj38->toggleObjectMask8(4, 1);
         }
-        reinterpret_cast<SelOwnerView*>(self->fieldC17C)->mpMgr->g030(2, 1);
+        self->fieldC17C->mSubObj38->toggleObjectMask8(2, 1);
         goto l_ff0d0;
     }
 
@@ -1008,24 +802,24 @@ l_ffeff4:
                 }
             }
         }
-        reinterpret_cast<SelOwnerView*>(self->fieldC17C)->mpMgr->g030(4, found);
+        self->fieldC17C->mSubObj38->toggleObjectMask8(4, found);
         goto l_ff0d0;
     }
 
 l_ff090:
     // No candidates at all: notify both manager channels.
     {
-        reinterpret_cast<SelOwnerView*>(self->fieldC17C)->mpMgr->g034(4);
-        reinterpret_cast<SelOwnerView*>(self->fieldC17C)->mpMgr->g034(2);
+        self->fieldC17C->mSubObj38->clearObjectMask8(4);
+        self->fieldC17C->mSubObj38->clearObjectMask8(2);
         goto l_ff0d0;
     }
 
 l_ff100:
-    reinterpret_cast<SelOwnerView*>(self->fieldC17C)->mpMgr->g034(4);
+    self->fieldC17C->mSubObj38->clearObjectMask8(4);
     goto l_end;
 
 l_ff0dc:
-    reinterpret_cast<SelOwnerView*>(self->fieldC17C)->mpMgr->g034(4);
+    self->fieldC17C->mSubObj38->clearObjectMask8(4);
     goto l_end;
 
 l_ff0d0:

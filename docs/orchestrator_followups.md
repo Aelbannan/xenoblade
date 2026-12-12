@@ -1812,3 +1812,10 @@ the collision region (`mField63C/640/644`), and `CamEvtCalcAimPoint` takes `cf::
   sinit (`__ct__9CColiProcFv` + vptr poke) and `emptyMoveBaseHookTail`; `sEneColiProbeBuffer` is now a real static instance
   (compiler `__sinit_\CtrlMoveBase_cpp`). MWCC emits vtables/RTTI in reverse class-declaration order, so CtrlEneAiCall is declared
   before CtrlMoveBase in CtrlMoveBase.hpp to get retail's CtrlMoveBase-first order. +40 .data, +24 .sdata.
+- 2026-12-12 FVT-APANIMGAME landed: novtable `cf::CActParamAnimGame` + hand `*(void**)this = lbl_eu_80526458` → compiler vtable
+  (`__vt__Q22cf17CActParamAnimGame`, 0xF4 as retail); the unmangled `__ct__8005A3FC` free function is the real overloaded ctor
+  `CActParamAnimGame(CActParamAnimGameLink*)` (retail extab has the base-dtor cleanup action a real ctor emits), built in
+  CfObjectMove_ensureAnimTargets by `new (CfRes_getHeapHandle())` (MWCC's placement null-guard is retail's `if (obj)`).
+  +1 ✓, +264 .data. Open: `CActParamAnimGameLink` is a view of cf::CfObjectMove (+0x64/+0x60C/+0x6BE) — type the ctor
+  parameter and field4E8/field4F4 as CfObjectMove* when the header include order allows.
+- FVT-SELECTOR (2026-12-12): CfObjectSelectorObj pad-virtual views (SelPos/SelFacing/SelMgr/SelSub4/SelAux/SelOwnerView) replaced by real calls: the owner fields (+0xC17C, inner +0x3064) are `cf::CfObjectActor*`, inner +0x3054 is `cf::CfObjectMove*` (the retail `if (h) h += 0x3E9C` is the derived-to-base conversion). Slots: CfObject_getPosVector, CfObject_getMoveHeadAngle (actor 0x5B4), mSubObj38->toggleObjectMask8/clearObjectMask8/hasAnyFlags, CObjectState::getStateData, CfObject_getCurrentTarget. Issue/Reissue/UpdateFilter share an inline `CfSelectorUnit::setRequest(src, opt1, opt2, seed)`; UpdateFilter = setRequestParams + the request sequence (C180 before C178). Remaining hand vptrs here: lbl_eu_8052BDD8 (CfSelectorUnit) and lbl_eu_8052585C (reslist base), shared with CfObjectEnumList/CTaskGame.

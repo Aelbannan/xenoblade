@@ -23,30 +23,22 @@ namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 // no already-real same-slot alias exists (unlike getOwner for +0x08). Call sites
 // below keep the real virtual; this is a placeholder name, not a pad/If.
 
-// Retail constructor(C) at 0x8005AA64 (unmangled symbol): base-constructs
-// the ::CActParamAnim subobject, stores the retail vtable manually
-// (novtable class), zeroes the flag fields, invokes the +0xE0 virtual
-// (CActParamAnim::initAnimState, overridden in the retail table by
-// resetAnimGame), then parks the link argument at +0x4E8 and returns this.
-cf::CActParamAnimGame* __ct__8005A3FC(cf::CActParamAnimGame* self, cf::CActParamAnimGameLink* arg) {
-    __ct__13CActParamAnimFv(self);
-    *(void**)self = (void*)lbl_eu_80526458;
-    ((cf::CActParamAnimGame*)self)->field4EC = 0;
-    ((cf::CActParamAnimGame*)self)->field4F0 = 0;
-    ((cf::CActParamAnimGame*)self)->field530 = 0;
-    self->initAnimState();
-    ((cf::CActParamAnimGame*)self)->field4E8 = arg;
-    return self;
+// Target constructor (retail 0x8005AA64): the +0xE0 virtual initAnimState
+// (overridden in the retail table by resetAnimGame) runs before the link
+// argument is parked at +0x4E8.
+cf::CActParamAnimGame::CActParamAnimGame(CActParamAnimGameLink* link) {
+    field4EC = 0;
+    field4F0 = 0;
+    field530 = 0;
+    initAnimState();
+    field4E8 = link;
 }
 
 cf::CActParamAnimGame::CActParamAnimGame() {
-    // Base ctor (__ct__13CActParamAnimFv) runs first; the retail vtable is
-    // stored manually because the class is __declspec(novtable).
-    *(void**)this = (void*)lbl_eu_80526458;
-    ((CActParamAnimGame*)this)->field4EC = 0;
-    ((CActParamAnimGame*)this)->field4F0 = 0;
-    ((CActParamAnimGame*)this)->field530 = 0;
-    this->initAnimState();
+    field4EC = 0;
+    field4F0 = 0;
+    field530 = 0;
+    initAnimState();
 }
 
 cf::CActParamAnimGame::~CActParamAnimGame() {}

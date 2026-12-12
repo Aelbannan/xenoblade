@@ -1208,17 +1208,15 @@ extern "C" void CfObjectMove_ensureAnimTargets(cf::CfObjectMove* self) {
                 // obj declared/zeroed before the allocation sequence (same
                 // scheme as CfObject_createMoveTarget) so MWCC colours the
                 // alloc result deterministically.
-                void* obj = 0;
-                obj = mtl::MemManager::allocate(0x53C, CfRes_getHeapHandle());
-                if (obj != 0) {
-                    __ct__8005A3FC(obj, self);
-                }
+                cf::CActParamAnimGame* obj = 0;
+                obj = new (CfRes_getHeapHandle())
+                    cf::CActParamAnimGame(reinterpret_cast<cf::CActParamAnimGameLink*>(self));
                 // Retail stores the (possibly null) result to the slot
                 // BEFORE the field writes, and writes field_378 straight
                 // from the alloc result; the remaining fields re-read the
                 // member (no register reuse).
                 self->mTarget[i + 1] = obj;
-                ((cf::CActParamAnimGame*)obj)->field378 = i;
+                obj->field378 = i;
                 void* ta = self->mTarget[i + 1];
                 ((cf::CActParamAnimGame*)ta)->field04 = (u32)self->mSubObj38;
                 ta = self->mTarget[i + 1];

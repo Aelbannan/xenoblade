@@ -35,13 +35,12 @@ struct CActParamAnimGameObj3A0 {
 };
 
 // Retail hierarchy: cf::CActParamAnimGame : CActParamAnim (base ctor/dtor are
-// __ct__13CActParamAnimFv / __dt__13CActParamAnimFv). The retail vtable
-// (lbl_eu_80526458, .data split1) is stored manually; __declspec(novtable)
-// suppresses MWCC's own __vt__ so the ctor/dtor reloc name stays
-// byte-identical. Object size 0x53C.
-class __declspec(novtable) CActParamAnimGame : public ::CActParamAnim {
+// __ct__13CActParamAnimFv / __dt__13CActParamAnimFv). Object size 0x53C.
+class CActParamAnimGame : public ::CActParamAnim {
 public:
     CActParamAnimGame();
+    // Target ctor used by CfObjectMove_ensureAnimTargets (retail 0x8005AA64).
+    CActParamAnimGame(CActParamAnimGameLink* link);
     virtual ~CActParamAnimGame();
     void resetAnimGame();
     void dispatchState();
@@ -193,7 +192,6 @@ extern const float lbl_eu_80666048;   // sdata2: field50C / field504 initializer
 extern const float lbl_eu_806619FC;   // sdata2: normal-refine scale (refineHitNorm)
 extern const float lbl_eu_806619F8;   // sdata2: step-contact radius (probeGroundAt)
 // sEneColiProbe is declared once in monolib/coli/code_804B2FF0.hpp.
-extern u8 lbl_eu_80526458[];  // retail CActParamAnimGame vtable (.data split1)
 
 // C++-mangled retail helper (actor id -> action source), used by
 // func_80060110. Global-scope C++ declaration mangles to findObjectById__Fi.
@@ -215,7 +213,3 @@ int ScnData_FwdBC9A0(void);
 // resolution), used by func_8005D2C4.
 extern "C" void* MapFx_ResolveOwner(void* r3);
 
-// C-linkage import: the retail base-class ctor, called directly by the
-// __ct__8005A3FC free function (a mangled ctor symbol cannot be invoked
-// from C++ except via placement new, which MWCC null-guards).
-extern "C" void __ct__13CActParamAnimFv(void* self);

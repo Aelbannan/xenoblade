@@ -650,13 +650,13 @@ struct CTaskGameFlag1000Object {
 void CTaskGame_enableFlag1000(CTaskGame* self, int value) {
     unsigned int flags = self->unk68;
     if ((flags & 0x2000) != 0 && value == 1) return;
-    void* object = reinterpret_cast<void*>(self->unkF0);
+    CTaskGameFlag1000Object* object = reinterpret_cast<CTaskGameFlag1000Object*>(self->unkF0);
     self->unkF4 = static_cast<u32>(value);
     flags = self->unk68;
     flags |= 0x1000;
     self->unk68 = flags;
     if (object != nullptr) {
-        static_cast<CTaskGameFlag1000Object*>(object)->flagEA = 1;
+        object->flagEA = 1;
     }
 }
 void CTaskGame::setFlag_1000(int value) {

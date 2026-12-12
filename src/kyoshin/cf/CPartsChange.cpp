@@ -14,6 +14,7 @@
 #include "kyoshin/cf/object/CfObjectActor.hpp"  // real actor hierarchy (CfObjectMove at +0x3E9C)
 #include "kyoshin/cf/object/CfObjectTbox.hpp"  // real Tbox object (field_73C)
 #include "monolib/util/reslist.hpp"  // real _reslist_base layout for the manager list
+#include "monolib/scn/CScn.hpp"  // real CScn scene type for the frame-delta query
 #include "monolib/util/CPathUtil.hpp"
 #include <string.h>
 namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
@@ -176,7 +177,7 @@ u32 CfRes_getAllocHandle();
 void CPartsChange_RemoveBattleEntry(void* mgr, void* obj);
 void CPartsChange_ReleaseEntryWithDrop(void* mgr, void* obj, int a, int b);
 void CPartsChange_NotifySlotStates(u8* state);
-void* CPartsChange_FindEntryById(u8* mgr, u32 id);
+CfPartsElem4C* CPartsChange_FindEntryById(u8* mgr, u32 id);
 void CPartsChange_InitActorEntry(u8* entry);
 int CPartsChange_CountListNodes(u8* list);
 void CPartsChange_RemoveListNode(u8* list, void** key);
@@ -652,7 +653,7 @@ void CPartsChange_ReseedElemTimer(CfPartsElem4C* self) {
 
 // Per-frame speed decay across the party-change element array.
 void CPartsChange_UpdateElemSpeeds(CfPartsManager* mgr) {
-    void* scene = reinterpret_cast<void*>(CfRes_getD80Flag());
+    CScn* scene = reinterpret_cast<CScn*>(CfRes_getD80Flag());
     f32 step = Scn_GetFrameDelta(scene);
     CfPartsElemArray* arr = &mgr->mElems;
     for (CfPartsElem4C* e = arr->mElems; e != arr->mElems + arr->mCount; e++) {
@@ -727,7 +728,7 @@ int CPartsChange_CheckNameEntry(u32 row, void* unused1, void* unused2,
 
 // 0x78: walk the +0xA80C list for the entry whose id matches the object's
 // 0x45C0 halfword, then resolve its object id through the actor table.
-extern "C" void* CPartsChange_FindActorByObj(u8* mgr, u8* obj) {
+extern "C" cf::CfObjectActor* CPartsChange_FindActorByObj(u8* mgr, u8* obj) {
     struct Entry {
         u32 objectId;
         u8 pad04[0x90];
@@ -925,7 +926,7 @@ void CPartsChange_CopyObjFields(CfPair8* a, CfPair8* b, CfPair8* c, CfPairOps* o
 
 void CPartsChange_RebuildPartyTable(){}
 
-void* CPartsChange_FindEntryById(u8* mgr, u32 id) {
+CfPartsElem4C* CPartsChange_FindEntryById(u8* mgr, u32 id) {
     // Ascending i < n → mtctr + cmpli/ble (PATTERNS); shared null epilogue.
     if (id != 0) {
         u32 n = reinterpret_cast<CfPartsManager*>(mgr)->mElems.mCount;
@@ -940,7 +941,7 @@ void* CPartsChange_FindEntryById(u8* mgr, u32 id) {
     return 0;
 }
 
-extern "C" void* CPartsChange_FindPartsElem(u8* mgr, u8* obj) {
+extern "C" CfPartsElem4C* CPartsChange_FindPartsElem(u8* mgr, u8* obj) {
     if ((asActor(obj)->unk64 & 0x4) != 0) {
         u16 raw = *(u16*)&asActor(obj)->_6D0;
         u32 idx = (u32)((s32)raw >> 4);
@@ -949,7 +950,7 @@ extern "C" void* CPartsChange_FindPartsElem(u8* mgr, u8* obj) {
             u32 id = (u32)(u16)idx;
             for (u32 i = 0; i < reinterpret_cast<CfPartsManager*>(mgr)->mElems.mCount; i++) {
                 if (id == p->field_1C) {
-                    return (void*)&reinterpret_cast<CfPartsManager*>(mgr)->mElems.mElems[i];
+                    return &reinterpret_cast<CfPartsManager*>(mgr)->mElems.mElems[i];
                 }
                 p++;
             }
@@ -967,8 +968,8 @@ void CPartsChange_ResolveActorEntry(u8* mgr, u32 id) {
     u8* actor = (u8*)CPartsChange_FindActorById(mgr, id);
     if (actor != 0) {
         u16 v = ((cf::CfActorAccessors*)actor)->GetField9E();
-        u8* entry = (u8*)CPartsChange_FindEntryById(mgr, v);
-        if (entry != 0) reinterpret_cast<CfPartsElem4C*>(entry)->field_22 = 0;
+        CfPartsElem4C* entry = CPartsChange_FindEntryById(mgr, v);
+        if (entry != 0) entry->field_22 = 0;
         CPartsChange_InitActorEntry(actor);
         if (CPartsChange_CountListNodes(mgr + 0xA808) != 0) {
             CPartsChange_RemoveListNode(mgr + 0xA808, (void**)&actor);
@@ -1018,8 +1019,8 @@ extern "C" void CPartsChange_ResetBattleEntry(u8* obj, u32 a, u32 b) {
             reinterpret_cast<CfObjectPcTailView*>(obj)->field_45C8 = 0;
         }
     }
-    CPartsChange_RemoveBattleEntry((void*)spPartsActorTable, obj);
-    CPartsChange_ReleaseEntryWithDrop((void*)spPartsActorTable, obj, (int)a, (int)b);
+    CPartsChange_RemoveBattleEntry((u8*)spPartsActorTable, obj);
+    CPartsChange_ReleaseEntryWithDrop((u8*)spPartsActorTable, obj, (int)a, (int)b);
 }
 
 // 0x17C: spawn the item-drop actor for `id` unless it is already in the
@@ -1154,7 +1155,7 @@ int CPartsChange_UnregisterEntry(u8* actor, u8* obj) {
     return 0;
 }
 
-extern "C" void* CPartsChange_ResolveLinkedObj(int* idPtr) {
+extern "C" cf::CfObjectActor* CPartsChange_ResolveLinkedObj(int* idPtr) {
     return PcActorOf(*idPtr);
 }
 
@@ -1188,7 +1189,7 @@ void* CPartsChange_GetSlotEntryAt(void* slots, unsigned long idx) {
     return reinterpret_cast<SlotPtr8*>(slots)[idx].ptr;
 }
 
-extern "C" void* CPartsChange_GetEnemySlotAt(u8* table, u32 idx) {
+extern "C" cf::CfObjectActor* CPartsChange_GetEnemySlotAt(u8* table, u32 idx) {
     return PcActorOf(reinterpret_cast<SlotPair8*>(table)[idx].id);
 }
 
@@ -1290,7 +1291,7 @@ void CfPartyInfo::InitRecord(const ml::CVec3* pos, float f1, int poseIdx, int co
 
 // 0x38: dispatch the pose routine selected by the info record's move-type
 // index through the retail ptmf table (r12 = &entry, r3 = info, r4 = arg).
-extern "C" int CPartsChange_ProcessPartyInfo(cf::CfPartyInfo* info, void* poseArg) {
+extern "C" int CPartsChange_ProcessPartyInfo(cf::CfPartyInfo* info, ml::CVec3* poseArg) {
     typedef int (cf::CfPartyInfo::*PoseFn)(void*);
     const PoseFn* tbl = &lbl_eu_80532AF0;
     return (info->*tbl[info->field_0C])(poseArg);

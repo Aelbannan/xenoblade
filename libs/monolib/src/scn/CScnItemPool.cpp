@@ -718,7 +718,7 @@ extern "C" void __ct__IWorkEvent(void* obj);
 extern "C" void __ct__11CDeviceVICbFv(void* obj);
 extern "C" void __ct__16reslist_CScnItemFv(void* obj);
 extern "C" u32 lbl_eu_8056E488[];
-extern "C" u32 Scn_CallUnk8C_V8(void* scene); // scene -> mtl::ALLOC_HANDLE
+extern "C" u32 Scn_CallUnk8C_V8(CScn* scene); // scene -> mtl::ALLOC_HANDLE
 CScnItemPool::CScnItemPool(CScn* scene, u32 cnt0C, u32 cnt2C, u32 cnt4C,
                            u32 cnt6C, u32 cnt8C) {
     __ct__IWorkEvent(this);

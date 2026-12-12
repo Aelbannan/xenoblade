@@ -247,6 +247,12 @@
   "counter": null,
   "added": "WCLEAN1"
  },
+ "silent-value-change": {
+  "desc": "A \"zero-byte\" cleanup that also silently changes a literal/argument in one statement (copy-paste drift), unnoticed because the function was not matched yet.",
+  "example": "-  PaneSetVtxColorPairs((Pane*)p90, 0xD2D20000 + 0x28FF, 0xD2D20000 + 0x2800);\n+  PaneSetVtxColorPairs(p90, 0xFF5A0000 + 0x3CFF, 0xFF5A0000 + 0x3C00);   // tgt>=3 branch now uses the tgt>=6 colors",
+  "counter": null,
+  "added": "WV1"
+ },
  "single-use-inline": {
   "desc": "new file-local static inline helper with one call site, added to steer codegen",
   "example": "static inline f32 getX(const S* s) { return s->x; }",

@@ -176,13 +176,13 @@ extern "C" u8 func_80143F4C(u8* bytes) { return bytes[0x64]; }
 int getField64(u8* bytes) { return bytes[0x64]; }
 cf::CHelpManager* getGlobalA10() { return cf::CHelpManager::sInstance; }
 int getGlobal0E0() { return (u32)::cf::CfBdat::spBtlBuffListFileData; }
-void MenuUpdate_MarkByte15Ready(void* helpManager) { static_cast<cf::CHelpManager*>(helpManager)->mField15 = 1; }
+void MenuUpdate_MarkByte15Ready(cf::CHelpManager* helpManager) { helpManager->mField15 = 1; }
 void MenuUpdate_SignalGlobalField64() { if (lbl_eu_80664198) { ((void(*)(void*, u8))setField64)(lbl_eu_80664198, 1); } }
 void* noop_80142D5C(void* ptr) { return ptr; }
-void* setVec2(void* size, f32 a, f32 b) { static_cast<nw4r::lyt::Size*>(size)->width = a; static_cast<nw4r::lyt::Size*>(size)->height = b; return size; }
-void setFieldFloat10(void* animTransform, f32 val) { static_cast<nw4r::lyt::AnimTransform*>(animTransform)->SetFrame(val); }
-extern "C" void func_80143AC8(void* size, f32 a, f32 b) { setVec2(size, a, b); }
-extern "C" void func_80143AD4(void* animTransform, f32 val) { setFieldFloat10(animTransform, val); }
+nw4r::lyt::Size* setVec2(nw4r::lyt::Size* size, f32 a, f32 b) { size->width = a; size->height = b; return size; }
+void setFieldFloat10(nw4r::lyt::AnimTransform* animTransform, f32 val) { animTransform->SetFrame(val); }
+extern "C" void func_80143AC8(nw4r::lyt::Size* size, f32 a, f32 b) { setVec2(size, a, b); }
+extern "C" void func_80143AD4(nw4r::lyt::AnimTransform* animTransform, f32 val) { setFieldFloat10(animTransform, val); }
 // Returns entry (see __ct__8014274C note).
 CMenuUpdate_8014274C* init_8014274C(CMenuUpdate_8014274C* entry, u32 v0, u32 v1, u32 v2, u32 v3) {
     entry->field_0 = v0; entry->field_4 = v1; entry->field_8 = v2; entry->field_C = v3;
@@ -229,8 +229,8 @@ CMenuUpdate* MenuUpdate_SpawnProcessForMode(CProcess* process, CScn* scene, int 
 // MenuUpdate_FormatNotifyText - format a texture name into a FixStr<32> buffer and bind it
 // into the layout. The FixStr default-init is the out-of-line CfGameManager
 // helper (retail shape).
-void MenuUpdate_FormatNotifyText(void* menuUpdate, void* name, void* fmtArg) {
-    CMenuUpdate* obj = (CMenuUpdate*)menuUpdate;
+void MenuUpdate_FormatNotifyText(CMenuUpdate* menuUpdate, const char* name, const char* fmtArg) {
+    CMenuUpdate* obj = menuUpdate;
     if (!name) return;
     if (!fmtArg) return;
 
@@ -244,7 +244,7 @@ void MenuUpdate_FormatNotifyText(void* menuUpdate, void* name, void* fmtArg) {
     nw4r::lyt::ResourceAccessor* accessor =
         (nw4r::lyt::ResourceAccessor*)CUICfManager_getArcResourceAccessor();
     TPLPalette* text = (TPLPalette*)accessor->GetResource(0x74696D67, str, NULL);
-    if (text) PaneSetTexPaletteByName(obj->mLayout, (const char*)name, text);
+    if (text) PaneSetTexPaletteByName(obj->mLayout, name, text);
 }
 
 // MenuUpdate_RebindLayout - (re)bind the window layout's textures, animations and pane
@@ -343,8 +343,8 @@ void MenuUpdate_RebindLayout(void* self) {
     case 4: {
         const char* faceArea = "mf00_com12_face_area";
         char* s = BdatTouchStringCell("SYS_filelist", "filename", obj->mSubState + 0x6f);
-        MenuUpdate_FormatNotifyText(obj, (void*)"pic_face00", (void*)faceArea);
-        MenuUpdate_FormatNotifyText(obj, (void*)"pic_face01", s);
+        MenuUpdate_FormatNotifyText(obj, "pic_face00", faceArea);
+        MenuUpdate_FormatNotifyText(obj, "pic_face01", s);
 
         // Sub-type specific texture over the first text slot.
         res = NULL;
@@ -449,8 +449,8 @@ void MenuUpdate_RebindLayout(void* self) {
         u16 face2 = BdatGetU16ByTableKey("JNL_PClinelist", face2Cols[wideFlag], obj->mSubType);
         char* s1 = BdatTouchStringCell("SYS_filelist", "filename", face1);
         char* s2 = BdatTouchStringCell("SYS_filelist", "filename", face2);
-        MenuUpdate_FormatNotifyText(obj, (void*)"pic_face00", s1);
-        MenuUpdate_FormatNotifyText(obj, (void*)"pic_face01", s2);
+        MenuUpdate_FormatNotifyText(obj, "pic_face00", s1);
+        MenuUpdate_FormatNotifyText(obj, "pic_face01", s2);
         PaneSetVtxColorByName(obj->mLayout, "pic_face00", -1);
 
         if (obj->mCounter < 0) {
@@ -666,8 +666,8 @@ void CMenuUpdate::UpsertEntry(int type, u32 arg1, u32 arg2, u32 arg3) {
 }
 
 // MenuUpdate_CheckBootGates - pause/transition guard; decrements a fade timer in 0x12C
-int MenuUpdate_CheckBootGates(void* menuUpdate) {
-    CMenuUpdate* obj = (CMenuUpdate*)menuUpdate;
+int MenuUpdate_CheckBootGates(CMenuUpdate* menuUpdate) {
+    CMenuUpdate* obj = menuUpdate;
     if (!code80135FDC_getByte_64059() && !cf::CfGameManager::isGlobalCamFlagSet(0x1000000) &&
         cf::CfGameManager::isGlobalCamFlagSet((int)0xBFE40000)) {
         return 1;
@@ -689,15 +689,15 @@ int MenuUpdate_CheckBootGates(void* menuUpdate) {
 }
 
 // MenuUpdate_EnterMode1Chime
-void MenuUpdate_EnterMode1Chime(void* menuUpdate) {
-    CMenuUpdate* obj = (CMenuUpdate*)menuUpdate;
+void MenuUpdate_EnterMode1Chime(CMenuUpdate* menuUpdate) {
+    CMenuUpdate* obj = menuUpdate;
     playUISound(0x1F);
     obj->mMode = 1;
 }
 
 // MenuUpdate_MaintainActive
-void MenuUpdate_MaintainActive(void* menuUpdate) {
-    CMenuUpdate* obj = (CMenuUpdate*)menuUpdate;
+void MenuUpdate_MaintainActive(CMenuUpdate* menuUpdate) {
+    CMenuUpdate* obj = menuUpdate;
 
     if (cf::CfGameManager::isGlobalCamFlagSet(0x1000000) && obj->mState != 4 && obj->mState != 5) {
         // Active-window maintenance: compact the table around the active
@@ -797,8 +797,8 @@ f32 MenuUpdate_QueryUnk80Float() {
 // MenuUpdate_GuardFirstEntry
 // MenuUpdate_GuardFirstEntry - idle-state handler (mode 2): closes the front window and
 // compacts the remaining non-empty entries toward the front.
-void MenuUpdate_GuardFirstEntry(void* menuUpdate) {
-    CMenuUpdate* obj = (CMenuUpdate*)menuUpdate;
+void MenuUpdate_GuardFirstEntry(CMenuUpdate* menuUpdate) {
+    CMenuUpdate* obj = menuUpdate;
     if (cf::CfGameManager::isGlobalCamFlagSet(0x1000000) && obj->mEntries[0].field_0 != 4 &&
         obj->mEntries[0].field_0 != 5)
         return;
@@ -806,7 +806,7 @@ void MenuUpdate_GuardFirstEntry(void* menuUpdate) {
         return;
 
     if (obj->mEntries[0].field_0 == 0) {
-        setField64((u8*)menuUpdate, 1);
+        setField64((u8*)obj, 1);
         return;
     }
 

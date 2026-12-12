@@ -11,6 +11,7 @@ Reviewers append here; the orchestrator never edits source for these.
 - (WC2 planner) The cleanup census (`docs/evidence/cleanup/cleanup_plan.json`) reports placeholder-`Fv` members as "member declared=YES (exact sig)" because it compares only mangled names. 62 of the 80 WC2 rows were false positives of this kind. The selector should skip a symbol when its extern decl has more params than the mangled name, or when a non-static member is called with no object.
 - (WC2 planner) `MenuTutorialIsCreated` decl conflict: CSysWinBuff.hpp:41 says `s32`, CUICfManager.hpp:56 says `u32`. Reconcile both to the definition's type (CMenuTutorial.cpp). That unblocks the `CSysWinBuff::getInstance()` cleanups (WC1-06, WC2-24).
 - (WP2 planner) The S3 ptr_arith plan generator has two problems. (1) It reports every paired header as "0 TUs"; the real includer counts are much higher (CDeviceVI.hpp 97, CPadManager.hpp 41, CMainMenu.hpp 21). (2) It counts original idioms as debt: bump-allocator arithmetic (`(u8*)cur + end`, `hdr + off`, `buf + used`) and file-offset resolution (`base + hdr->off`, bdat column offsets). Excluding these would have removed 7 of the WP1+WP2 rows (WP1-08/29, WP2-16/25/26/27/33). Fix: compute includer counts the same way `hub_includer_threshold` does, and add those two patterns to the census suppressions.
+- (WV1 planner) The S4 void* plan generator (`voidptr_plan.json`) has two problems. (1) It attributes forward declarations and data definitions that follow a function to that function's line span: the CActParamData ~dtor gets "156 hits" from other-TU decls, and CfBdat gets its spXxxFileData statics. (2) It counts original void* as debt: SDK APIs (nw4r g3d_cpu/ut_LockedCache), file-event callbacks (main.cpp On*FileLoaded), raw bdat/resource blobs (CfBdat, CRsrcData), and params of C++-mangled cross-TU functions whose symbols.txt mangle has `Pv`. Fix: count only hits inside function bodies and signatures, and suppress SDK units, callback signatures and mangled `Pv` params.
 
 - (W2 planner) String-pool order debt: CFloorMap (FloorMap_FindFloorRow +0x84: retail +346 vs decomp +28), CEquipItemBox (refreshEIBItemList 703 vs 233), CKizunagram (tickKizMarker 164 vs 72) — literal order/missing literals in those TUs.
 - (W2 planner) MPV_Finish: retail `dcbi` but decomp uses `__dcbz` intrinsic — semantically wrong instruction; needs the original cache-op idiom decided (not a worker task).
@@ -2186,3 +2187,14 @@ virtual calls. They are not hand-placed free functions.
   each hand-inline the CMsgParam<8>::find scan through a per-unit *Fields view struct with a `goto merged`
   exit. The faithful shape calls the real inline `CMsgParam<8>::find` (FULL_MATCH in CWorkRoot.cpp) through
   CWorkThread's queue member; do all seven together (header + view-struct removal), not as goto cleanup.
+- WV1 review (2026-12-13): the void* wave added the same casts at dozens of call sites because the void*
+  is at the source. Typing these once makes the casts removable: `cf::CfBdat::sp*FileData` globals →
+  `BdatFileData*`; `ArtsSelect_GetContainer()` → `CArtsSelectContainer*`; `ArtsSelect_Lookup` → `cf::CfObject*`;
+  `getFP` / `CFileHandle::getData`. Do this as one header pass, then strip the redundant casts.
+  `getReslistB48/B68/BC8/C08` and `firstReslist*` are declared with ~10 different return types across TUs
+  (CfGimmick.hpp, CFloorMap.hpp, CUIErrMesWin.hpp, CChain.cpp, CVS_THREAD_EHP.cpp, CfObjectEnumList.cpp …).
+  After WV1-01 the owner header `code_800B06A4.hpp` says `reslist<cf::CfObject*>*` / `cf::CfObject*`, so point
+  every consumer at it. `EffSched_LookupA/B` + `SchedRes_FindOrClaim/ReleaseEntries` key: the defs take u32,
+  but every caller passes a data pointer, so settle the real key type (WV1-29 held).
+  WV1-07: the reviewer stripped the `CView* view` hunk only to avoid the view_struct screen false positive
+  (see WC2/WM3 notes). Re-apply it once the screen uses the faithful.py exemptions.

@@ -157,33 +157,29 @@ extern "C" u8 GetCollectedFlagByte(u32 idx) {
 // requested width/sign: u8 / u16 / s16 / s8.
 u8 BdatGetU8ByTableKey(const char* tableName, const char* column, u32 key) {
     Bdat_GetTable_AA34((const char*)tableName);
-    void* fp = getFP((const char*)tableName);
-    void* result = getBdatStringColumnValue(fp, (const char*)column,
-                                            (const void*)(uintptr_t)key);
+    u32 result = (getBdatStringColumnValue)(getFP((const char*)tableName),
+                                            (const char*)column, (s32)key);
     return *(u8*)&result;
 }
 
 u16 BdatGetU16ByTableKey(const char* tableName, const char* column, u32 key) {
     Bdat_GetTable_AA34((const char*)tableName);
-    void* fp = getFP((const char*)tableName);
-    void* result = getBdatStringColumnValue(fp, (const char*)column,
-                                            (const void*)(uintptr_t)key);
+    u32 result = (getBdatStringColumnValue)(getFP((const char*)tableName),
+                                            (const char*)column, (s32)key);
     return *(u16*)&result;
 }
 
 s16 BdatGetS16ByTableKey(const char* tableName, const char* column, u32 key) {
     Bdat_GetTable_AA34((const char*)tableName);
-    void* fp = getFP((const char*)tableName);
-    void* result = getBdatStringColumnValue(fp, (const char*)column,
-                                            (const void*)(uintptr_t)key);
+    u32 result = (getBdatStringColumnValue)(getFP((const char*)tableName),
+                                            (const char*)column, (s32)key);
     return *(s16*)&result;
 }
 
 s8 BdatGetS8ByTableKey(const char* tableName, const char* column, u32 key) {
     Bdat_GetTable_AA34((const char*)tableName);
-    void* fp = getFP((const char*)tableName);
-    void* result = getBdatStringColumnValue(fp, (const char*)column,
-                                            (const void*)(uintptr_t)key);
+    u32 result = (getBdatStringColumnValue)(getFP((const char*)tableName),
+                                            (const char*)column, (s32)key);
     // Retail spills the cell value to the stack and re-reads it sign-extended.
     s32 byte = *(s8*)&result;
     return (s8)byte;
@@ -191,35 +187,34 @@ s8 BdatGetS8ByTableKey(const char* tableName, const char* column, u32 key) {
 
 char* BdatTouchStringCell(const char* table, const char* column, int row) {
     Bdat_GetTable_AA34(table);
-    void* fp = getFP(table);
-    return (char*)getBdatStringColumnValue(fp, column, (const void*)row);
+    return (char*)getBdatStringColumnValue(getFP(table), column, (const void*)row);
 }
 
 u8 BdatGetU8Direct(const void* bdat, const char* column, int row) {
     if (bdat == 0) return 0;
     Bdat_GetTable_AA34((const char*)bdat);
-    void* result = getBdatStringColumnValue((void*)bdat, column, (const void*)row);
+    u32 result = (getBdatStringColumnValue)((void*)bdat, column, row);
     return *(u8*)&result;
 }
 
 u16 BdatGetU16Direct(const void* bdat, const char* column, int row) {
     if (bdat == 0) return 0;
     Bdat_GetTable_AA34((const char*)bdat);
-    void* result = getBdatStringColumnValue((void*)bdat, (const char*)column, (const void*)row);
+    u32 result = (getBdatStringColumnValue)((void*)bdat, (const char*)column, row);
     return *(u16*)&result;
 }
 
 extern "C" int BdatGetS8Direct(const void* bdat, const char* column, int row) {
     if (bdat == 0) return 0;
     Bdat_GetTable_AA34((const char*)bdat);
-    void* result = getBdatStringColumnValue((void*)bdat, column, (const void*)row);
+    u32 result = (getBdatStringColumnValue)((void*)bdat, column, row);
     return (s8)(*(u8*)&result);
 }
 
 extern "C" s16 BdatGetS16Direct(const void* bdat, const char* column, int row) {
     if (bdat == 0) return 0;
     Bdat_GetTable_AA34((const char*)bdat);
-    void* result = getBdatStringColumnValue((void*)bdat, column, (const void*)row);
+    u32 result = (getBdatStringColumnValue)((void*)bdat, column, row);
     return *(s16*)&result;
 }
 
@@ -537,8 +532,7 @@ void buildLayout(
     nw4r::lyt::ArcResourceAccessor* accessor,
     const char* name) {
     *ppLayout = CLibLayout::createLayout();
-    void* resource = accessor->GetResource(0, name, 0);
-    (*ppLayout)->Build(resource, accessor);
+    (*ppLayout)->Build(accessor->GetResource(0, name, 0), accessor);
 }
 
 void bindLayoutAnimTransform(
@@ -546,9 +540,8 @@ void bindLayoutAnimTransform(
     nw4r::lyt::AnimTransform** ppAnimTrans,
     nw4r::lyt::ArcResourceAccessor* accessor,
     char* name) {
-    void* resource = accessor->GetResource(0, name, 0);
     nw4r::lyt::AnimTransform* animTrans =
-        layout->CreateAnimTransform(resource, accessor);
+        layout->CreateAnimTransform(accessor->GetResource(0, name, 0), accessor);
     *ppAnimTrans = animTrans;
     layout->BindAnimation(animTrans);
 }
@@ -560,15 +553,15 @@ extern "C" void LayoutBindAnimResource(
     char* name) {
     // Declaration order drives MWCC's saved-reg allocation: resource must
     // land in r30 and mem in r31 to match retail.
-    void* mem;
+    nw4r::lyt::AnimResource* mem;
     void* resource = accessor->GetResource(0, name, 0);
-    mem = mtl::MemManager::allocate(0x10, CLibLayout::getAllocHandle());
+    mem = (nw4r::lyt::AnimResource*)mtl::MemManager::allocate(
+        0x10, CLibLayout::getAllocHandle());
     if (mem != NULL) {
-        ((nw4r::lyt::AnimResource*)mem)->Set(resource);
+        mem->Set(resource);
     }
     *ppAnimRes = mem;
-    layout->BindAnimationAuto(
-        *reinterpret_cast<nw4r::lyt::AnimResource*>(mem), accessor);
+    layout->BindAnimationAuto(*mem, accessor);
 }
 
 void drawLayout(
@@ -1353,7 +1346,7 @@ extern "C" int BdatGetSexFlag(u32 row) {
         return 0;
     }
     Bdat_GetTable_AA34((const char*)row);
-    void* result = (void*)(getBdatStringColumnValue)((void*)src, col, row);
+    u32 result = (getBdatStringColumnValue)((void*)src, col, row);
     return *(u8*)&result;
 }
 
@@ -1401,15 +1394,15 @@ extern "C" char* MakeTplNameSysFile(u32 row) {
         gSysFileListBdat = (u32)getFP(&lbl_eu_80500664[0x192]);
     }
     const char* col = &lbl_eu_80500664[0x19F];
-    void* fp = (void*)gSysFileListBdat;
-    void* result;
-    if (fp == NULL) {
+    u32 fp = gSysFileListBdat;
+    char* result;
+    if (fp == 0) {
         result = NULL;
     } else {
         // retail: bl Bdat_GetTable_AA34 with no arg move - r3 already holds
         // &lbl_eu_80500664[0] from the shared base computation with col
         Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
-        result = (void*)(getBdatStringColumnValue)(fp, col, row);
+        result = (char*)(getBdatStringColumnValue)((void*)fp, col, row);
     }
     sprintf(&gTplNameBuffer[0], &lbl_eu_80500664[0x1A8], result);
     return &gTplNameBuffer[0];
@@ -1542,7 +1535,7 @@ extern "C" u16 BdatGetItemType(u32 row) {
         return 0;
     }
     Bdat_GetTable_AA34((const char*)row);
-    void* result = (void*)(getBdatStringColumnValue)((void*)src, col, row);
+    u32 result = (getBdatStringColumnValue)((void*)src, col, row);
     return *(u16*)&result;
 }
 
@@ -1553,7 +1546,7 @@ extern "C" u16 BdatGetItemId(u32 row) {
         return 0;
     }
     Bdat_GetTable_AA34((const char*)row);
-    void* result = (void*)(getBdatStringColumnValue)((void*)src, col, row);
+    u32 result = (getBdatStringColumnValue)((void*)src, col, row);
     return *(u16*)&result;
 }
 

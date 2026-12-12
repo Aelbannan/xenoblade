@@ -877,26 +877,26 @@ void activateMCGetItemBox(CMCGetItemBox* box) {
 // &lbl[0x14e].
 void setMCSlotIconTex(CMCGetItemBox* box, u32 idx, CMCItemBoxEntry* entry, u8 n) {
     CMCItemBoxEntry* e = entry != 0 ? entry : 0;
-    void* h = 0;
+    TPLPalette* h = 0;
     if (e != 0) {
         u32 type = (e->field_00 >> 16) & 0xF;
         if (type == 3) {
-            h = 0;
+            char* name = 0;
             CItemImpl* inst = CItem_initItemImplInstances((CItemData*)e);
             u32 k = inst->vf54((CItemData*)e);
             u8 r = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "atr_type", (u16)k);
             switch (r) {
-                case 4: h = MakeTplNameSysFile(0x144); break;
-                case 5: h = MakeTplNameSysFile(0x145); break;
-                case 6: h = MakeTplNameSysFile(0x146); break;
-                case 7: h = MakeTplNameSysFile(0x147); break;
-                case 8: h = MakeTplNameSysFile(0x148); break;
-                case 9: h = MakeTplNameSysFile(0x149); break;
+                case 4: name = MakeTplNameSysFile(0x144); break;
+                case 5: name = MakeTplNameSysFile(0x145); break;
+                case 6: name = MakeTplNameSysFile(0x146); break;
+                case 7: name = MakeTplNameSysFile(0x147); break;
+                case 8: name = MakeTplNameSysFile(0x148); break;
+                case 9: name = MakeTplNameSysFile(0x149); break;
             }
-            if (h != 0)
-                h = box->arcAcc2->GetResource(0x74696d67u, (const char*)h, 0);
+            if (name != 0)
+                h = (TPLPalette*)box->arcAcc2->GetResource(0x74696d67u, name, 0);
             else
-                h = box->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
+                h = (TPLPalette*)box->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
         } else if (type == 9) {
             CItemImpl* inst = CItem_initItemImplInstances((CItemData*)e);
             u32 cnt = inst->vf80((CItemData*)e);
@@ -904,7 +904,7 @@ void setMCSlotIconTex(CMCGetItemBox* box, u32 idx, CMCItemBoxEntry* entry, u8 n)
                 // Empty slot: a bdat-managed entry uses the 0x155 chain,
                 // otherwise the gem-icon chain keyed on byte 7 >> 2.
                 if (IsSkillItem(e) != 0) {
-                    h = box->arcAcc2->GetResource(0x74696d67u, (const char*)MakeTplNameSysFile(0x155), 0);
+                    h = (TPLPalette*)box->arcAcc2->GetResource(0x74696d67u, (const char*)MakeTplNameSysFile(0x155), 0);
                 } else {
                     char* s = 0;
                     switch ((e->bytes[3] >> 2) & 0x3F) {
@@ -916,9 +916,9 @@ void setMCSlotIconTex(CMCGetItemBox* box, u32 idx, CMCItemBoxEntry* entry, u8 n)
                         case 9: s = MakeTplNameSysFile(0x149); break;
                     }
                     if (s != 0)
-                        h = box->arcAcc2->GetResource(0x74696d67u, s, 0);
+                        h = (TPLPalette*)box->arcAcc2->GetResource(0x74696d67u, s, 0);
                     else
-                        h = box->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
+                        h = (TPLPalette*)box->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
                 }
             } else {
                 char* s = 0;
@@ -931,26 +931,26 @@ void setMCSlotIconTex(CMCGetItemBox* box, u32 idx, CMCItemBoxEntry* entry, u8 n)
                     case 9: s = MakeTplNameSysFile(0x149); break;
                 }
                 if (s != 0)
-                    h = box->arcAcc2->GetResource(0x74696d67u, s, 0);
+                    h = (TPLPalette*)box->arcAcc2->GetResource(0x74696d67u, s, 0);
                 else
-                    h = box->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
+                    h = (TPLPalette*)box->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
             }
         }
     }
     if (h == 0) {
         if (idx != 0) {
             char* name = MakeTplNameSysFile((u16)BdatGetU16Direct((void*)::cf::CfBdat::spItmItemListFileData, "icon_base", idx));
-            h = box->arcAcc2->GetResource(0x74696d67u, name, 0);
+            h = (TPLPalette*)box->arcAcc2->GetResource(0x74696d67u, name, 0);
             if (h == 0)
-                h = box->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
+                h = (TPLPalette*)box->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
         } else {
-            h = box->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
+            h = (TPLPalette*)box->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
         }
     }
     if (h != 0) {
         char buf[0x20];
         sprintf(buf, "pic_btnbs%02d", (int)(n + 1));
-        PaneSetTexPaletteByName((nw4r::lyt::Layout*)((void*)box->layout40), (const char*)buf, (TPLPalette*)((void*)h));
+        PaneSetTexPaletteByName(box->layout40, (const char*)buf, h);
     }
 }
 
@@ -958,24 +958,24 @@ void setMCSlotIconTex(CMCGetItemBox* box, u32 idx, CMCItemBoxEntry* entry, u8 n)
 // -O4,s keeps the retail stmw r27 frame.
 void setMCSlotNameTex(CMCGetItemBox* box, u32 idx, CMCItemBoxEntry* entry, u8 n) {
     CMCItemBoxEntry* e = entry != 0 ? entry : 0;
-    void* h = 0;
+    TPLPalette* h = 0;
     if (e != 0) {
         u32 type = (e->field_00 >> 16) & 0xF;
         if (type == 3) {
-            h = 0;
+            char* name = 0;
             CItemImpl* inst = CItem_initItemImplInstances((CItemData*)e);
             switch ((u16)inst->vf08((CItemData*)e)) {
-                case 1: h = MakeTplNameSysFile(0x197); break;
-                case 2: h = MakeTplNameSysFile(0x196); break;
-                case 3: h = MakeTplNameSysFile(0x195); break;
-                case 4: h = MakeTplNameSysFile(0x194); break;
-                case 5: h = MakeTplNameSysFile(0x193); break;
-                case 6: h = MakeTplNameSysFile(0x192); break;
+                case 1: name = MakeTplNameSysFile(0x197); break;
+                case 2: name = MakeTplNameSysFile(0x196); break;
+                case 3: name = MakeTplNameSysFile(0x195); break;
+                case 4: name = MakeTplNameSysFile(0x194); break;
+                case 5: name = MakeTplNameSysFile(0x193); break;
+                case 6: name = MakeTplNameSysFile(0x192); break;
             }
-            if (h != 0)
-                h = box->arcAcc2->GetResource(0x74696d67u, (const char*)h, 0);
+            if (name != 0)
+                h = (TPLPalette*)box->arcAcc2->GetResource(0x74696d67u, name, 0);
             else
-                h = box->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
+                h = (TPLPalette*)box->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
         } else if (type == 9) {
             CItemImpl* inst = CItem_initItemImplInstances((CItemData*)e);
             if ((u16)inst->vf80((CItemData*)e) == 0) {
@@ -988,52 +988,52 @@ void setMCSlotNameTex(CMCGetItemBox* box, u32 idx, CMCItemBoxEntry* entry, u8 n)
                         if (ex == 9 && ((u32)(e->bytes[3] & 3)) == 1) f = 1;
                         if (f == 0 && ex != 9) break;
                     }
-                    h = 0;
+                    char* name = 0;
                     CItemImpl* inst2 = CItem_initItemImplInstances((CItemData*)e);
                     switch ((u16)inst2->vf08((CItemData*)e)) {
-                        case 1: h = MakeTplNameSysFile(0x191); break;
-                        case 2: h = MakeTplNameSysFile(0x190); break;
-                        case 3: h = MakeTplNameSysFile(0x18f); break;
-                        case 4: h = MakeTplNameSysFile(0x18e); break;
-                        case 5: h = MakeTplNameSysFile(0x18d); break;
+                        case 1: name = MakeTplNameSysFile(0x191); break;
+                        case 2: name = MakeTplNameSysFile(0x190); break;
+                        case 3: name = MakeTplNameSysFile(0x18f); break;
+                        case 4: name = MakeTplNameSysFile(0x18e); break;
+                        case 5: name = MakeTplNameSysFile(0x18d); break;
                     }
-                    if (h != 0)
-                        h = box->arcAcc2->GetResource(0x74696d67u, (const char*)h, 0);
+                    if (name != 0)
+                        h = (TPLPalette*)box->arcAcc2->GetResource(0x74696d67u, name, 0);
                     else
-                        h = box->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
+                        h = (TPLPalette*)box->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
                 } while (0);
             } else {
                 // Item present: kind-keyed name chain 0x19c..
-                h = 0;
+                char* name = 0;
                 CItemImpl* inst2 = CItem_initItemImplInstances((CItemData*)e);
                 switch ((u16)inst2->vf08((CItemData*)e)) {
-                    case 1: h = MakeTplNameSysFile(0x19c); break;
-                    case 2: h = MakeTplNameSysFile(0x19b); break;
-                    case 3: h = MakeTplNameSysFile(0x19a); break;
-                    case 4: h = MakeTplNameSysFile(0x199); break;
-                    case 5: h = MakeTplNameSysFile(0x198); break;
+                    case 1: name = MakeTplNameSysFile(0x19c); break;
+                    case 2: name = MakeTplNameSysFile(0x19b); break;
+                    case 3: name = MakeTplNameSysFile(0x19a); break;
+                    case 4: name = MakeTplNameSysFile(0x199); break;
+                    case 5: name = MakeTplNameSysFile(0x198); break;
                 }
-                if (h != 0)
-                    h = box->arcAcc2->GetResource(0x74696d67u, (const char*)h, 0);
+                if (name != 0)
+                    h = (TPLPalette*)box->arcAcc2->GetResource(0x74696d67u, name, 0);
                 else
-                    h = box->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
+                    h = (TPLPalette*)box->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
             }
         }
     }
     if (h == 0) {
         if (idx != 0) {
             char* name = MakeTplNameSysFile((u16)BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "icon", idx));
-            h = box->arcAcc2->GetResource(0x74696d67u, name, 0);
+            h = (TPLPalette*)box->arcAcc2->GetResource(0x74696d67u, name, 0);
             if (h == 0)
-                h = box->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
+                h = (TPLPalette*)box->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
         } else {
-            h = box->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
+            h = (TPLPalette*)box->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
         }
     }
     if (h != 0) {
         char buf[0x20];
         sprintf(buf, "pic_icon%02d", (int)(n + 1));
-        PaneSetTexPaletteByName((nw4r::lyt::Layout*)((void*)box->layout40), (const char*)buf, (TPLPalette*)((void*)h));
+        PaneSetTexPaletteByName(box->layout40, (const char*)buf, h);
     }
 }
 // C linkage: unmangled retail reloc from refreshMCGetItemBoxSlots.

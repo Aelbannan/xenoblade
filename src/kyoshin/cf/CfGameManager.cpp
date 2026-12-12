@@ -377,12 +377,12 @@ void CCharVoiceMan_Tick();
 void refreshNpcRowFlags();
 extern "C" void CfT_PlayClockUpdate();
 extern "C" void bdatTotalRows();
-extern "C" void bdatSetResRow(void*, void*);
+extern "C" void bdatSetResRow(u32, u32);
 // CtrlObjectParam helpers: retail calls them by flat name (cf. CfObjectPc.cpp
 // calling RefreshCharEntry the same way); signatures match the defining TU.
 extern "C" void CtrlObjectParam_RefreshCharEntry(void* self, u32 arg2);
 extern "C" int CtrlObjectParam_ValidateSlotRange();
-extern "C" int CtrlObjectParam_InsertSlotEntry(void* self, int value, int type, int index);
+extern "C" int CtrlObjectParam_InsertSlotEntry(cf::CtrlObjectParamSlots* self, int value, int type, int index);
 void CtrlObjectParam_CompactSlotArrays(u8* self);
 void CtrlObjectParam_RampEntryArtsLevel(void* self, u16 val);
 extern "C" void CtrlObjectParam_ApplyArtsRankUp(void* self, u32 value, u32 a, u32 b);
@@ -1231,7 +1231,7 @@ extern "C" void CfRes_initStruct_64994(void* object);
 
 void CfRes_clearE28Mask(u32 mask);
 extern "C" void linkEffectObjects__Q22cf13CfGameManagerFv(
-    void* object, void* first, void* second);
+    cf::CfGameManager* object, u32 first, u32 second);
 struct Unk82C48Table {
     u8 pad_0x0[0x600];
     void (*slot600)(void* object);
@@ -4181,7 +4181,7 @@ u32 cf::CfGameManager::getEffectFlagState() {
 }
 
 
-extern "C" void linkEffectObjects__Q22cf13CfGameManagerFv(void*, void* first, void* second) { bdatSetResRow(first, second); }
+extern "C" void linkEffectObjects__Q22cf13CfGameManagerFv(cf::CfGameManager*, u32 first, u32 second) { bdatSetResRow(first, second); }
 
 
 void cf::CfGameManager::setPresentationFlag(bool enable) {
@@ -4483,7 +4483,7 @@ void cf::CfGameManager::syncGameTime(u32 first, u32 second) {
     s32 lower = static_cast<s32>(getGlobalWord64188__Q22cf13CfGameManagerFv());
     s32 upper = static_cast<s32>(getGlobalWord64184__Q22cf13CfGameManagerFv());
     linkEffectObjects__Q22cf13CfGameManagerFv(
-        this, reinterpret_cast<void*>(first), reinterpret_cast<void*>(second));
+        this, first, second);
     s32 value = static_cast<s32>(getGlobalWord64184__Q22cf13CfGameManagerFv());
     setGlobalByte64298__Q22cf13CfGameManagerFv(
         value == lower || value == upper);

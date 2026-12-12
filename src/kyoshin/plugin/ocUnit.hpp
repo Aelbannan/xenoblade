@@ -53,6 +53,10 @@ extern "C" int CollObjLoadResourceTimed(cf::CfObjectColl* self, cf::CfObject* ob
 // instead of including code_801862C0.hpp to keep this header light;
 // getBdatStringColumnValue has a single canonical declaration on
 // kyoshin/plugin/ocBdat.hpp.
+// The ArtsSelect container handed out by ArtsSelect_GetContainer below
+// (full layout in kyoshin/code_801862C0.hpp, where the helpers are defined).
+class CArtsSelectContainer;
+
 extern "C" void* ArtsSelect_GetContainer(void);
 extern "C" void* ArtsSelect_Clear(void* p);
 extern "C" void* ArtsSelect_Insert(void* p, void* obj);

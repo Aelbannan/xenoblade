@@ -71,7 +71,7 @@ struct Node2Control {
 
 // Target 2: allocate a (count*4 mock) float table and fill it with a 4-term
 // cubic basis across t in [start,end) stepping by end/count.
-extern "C" f32* EffFxAllocCubicTable(void* this_, s32 count) {
+extern "C" f32* EffFxAllocCubicTable(f32** unused, s32 count) {
     MemManGlob* mg = (MemManGlob*)gEffectSystem;
     u32 max = mtl::MemManager::getMaxAllocSize((mtl::ALLOC_HANDLE)mg->field_0x04);
     u32 req = (u32)count << 4;
@@ -208,7 +208,7 @@ struct CETrail {
     s16 m_segCount;           // 0x038
     u8 m_pad03A[2];           // 0x03A
     CETrailVertex* m_verts;   // 0x03C
-    void* m_buffer;           // 0x040
+    f32* m_buffer;            // 0x040
     CETrailSlot m_slots0[2];  // 0x044
     CETrailSlot m_slots1[2];  // 0x05C
     CETrailSlot m_slots2[2];  // 0x074

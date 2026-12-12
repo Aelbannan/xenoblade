@@ -80,11 +80,11 @@ void CfObjectPc_setupFrame(cf::CfObjectPc* obj, u32 arg) {
         // the label directly so MWCC splits the @ha/@l address formation
         // around the call like retail.
         const char* names;
-        void* file;
+        BdatFileData* file;
         CfObjectPcArtsData* data;
         int col;
         data = (CfObjectPcArtsData*)CtrlObjectParam_GetCharEntry(f->field_0x3F28);
-        file = ::cf::CfBdat::spBtlPcListFileData;
+        file = static_cast<BdatFileData*>(::cf::CfBdat::spBtlPcListFileData);
         col = 4;
         // Signed compare (cmpi) in retail.
         if ((int)CtrlObjectParam_GetCurrentRowKey(data) == 1) {
@@ -437,7 +437,7 @@ void cf::CfObjectPc::CActorParam_decayArtsMatrix(float value) {
 int cf::CfObjectPc::CActorParam_getCurrencyBalance() {
     // Arts count from the param object (vtable 0xFC); the arts table index is
     // count+1, capped at 99 entries. Returns 1 when over the cap.
-    void* bdat = ::cf::CfBdat::spBtlGrowListFileData;
+    BdatFileData* bdat = static_cast<BdatFileData*>(::cf::CfBdat::spBtlGrowListFileData);
     u32 idx = this->CActorParam_getArtsLevel() + 1;
     if (idx > 0x63) return 1;
     u32 sval = getBdatStringColumnValue(bdat,

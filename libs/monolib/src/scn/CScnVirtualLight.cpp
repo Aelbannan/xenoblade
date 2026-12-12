@@ -514,9 +514,9 @@ extern "C" void scnVlApplyDir4C(CScnVirtualLight* lightMgr, const ml::CVec4* src
     scnVlCopyInt((int*)&it, (int*)&itTmp);
     while ((scnVlCopyValue(&endTmp, (CScnVirtualLightValueSrc*)&lightMgr->res_4C),
             scnVlIterNe((const u32*)&it, (const u32*)scnVlCopyInt((int*)&end, (int*)&endTmp))) != 0) {
-        if (scnVlGetType((CScnVirtualLightData*)*(CVirtualLightObj**)scnVlIterItem(&it)) == 1) {
-            copyWord4Offset((u32*)*(CVirtualLightObj**)scnVlIterItem(&it), (const u32*)src);
-            scnVlSetIntens((CScnVirtualLightData*)*(CVirtualLightObj**)scnVlIterItem(&it), value);
+        if (scnVlGetType((CScnVirtualLightData*)*scnVlIterItem(&it)) == 1) {
+            copyWord4Offset((u32*)*scnVlIterItem(&it), (const u32*)src);
+            scnVlSetIntens((CScnVirtualLightData*)*scnVlIterItem(&it), value);
         }
         scnVlIterNext((u32*)&it);
     }
@@ -532,7 +532,7 @@ int* scnVlCopyInt(int* dst, int* src){
     return dst;
 }
 
-void* scnVlIterItem(void* node){ return &(*(CScnVirtualLightNode**)node)->mItem; }
+CVirtualLightObj** scnVlIterItem(void* node){ return &(*(CScnVirtualLightNode**)node)->mItem; }
 
 void scnVlIterNext(u32* cursor) { *cursor = *(u32*)(*(u32**)cursor); }
 
@@ -557,9 +557,9 @@ void scnVlApplyDir6C(CScnVirtualLight* lightMgr, const ml::CVec4* src, f32 value
     scnVlCopyInt((int*)&it, (int*)&itTmp);
     while ((scnVlCopyValue(&endTmp, (CScnVirtualLightValueSrc*)&lightMgr->res_6C),
             scnVlIterNe((const u32*)&it, (const u32*)scnVlCopyInt((int*)&end, (int*)&endTmp))) != 0) {
-        if (scnVlGetType((CScnVirtualLightData*)*(CVirtualLightObj**)scnVlIterItem(&it)) == 1) {
-            copyWord4Offset((u32*)*(CVirtualLightObj**)scnVlIterItem(&it), (const u32*)src);
-            scnVlSetIntens((CScnVirtualLightData*)*(CVirtualLightObj**)scnVlIterItem(&it), value);
+        if (scnVlGetType((CScnVirtualLightData*)*scnVlIterItem(&it)) == 1) {
+            copyWord4Offset((u32*)*scnVlIterItem(&it), (const u32*)src);
+            scnVlSetIntens((CScnVirtualLightData*)*scnVlIterItem(&it), value);
         }
         scnVlIterNext((u32*)&it);
     }
@@ -656,7 +656,7 @@ extern "C" void scnVlPushFrame(CScnVirtualLight* lightMgr, CLightEnv* env) {
                                               1u << i) != 0) {
                                 noopAnimVec3(&v38);
                                 Vec* camPos =
-                                    (Vec*)scnVlGetOff10C((void*)cam);
+                                    scnVlGetOff10C((void*)cam);
                                 scnVlVecSub((Vec*)scnVlGetPad04(
                                                   (CScnVirtualLightData*)lightMgr->mExtraAlloc[j]),
                                               (Vec*)&v38, camPos);
@@ -741,10 +741,10 @@ u8* scnVlGetPad04(CScnVirtualLightData* lightData) { return &lightData->_04[0]; 
 // into the adjacent getter (the retail annotation originally merged the two
 // 0x8-byte bodies into one 0x10 symbol).  MWCC emits the tail call `b` only
 // when the getter is a separate non-inlined leaf placed immediately after.
-void* func_80493C10(void* lightData) {
-    return (void*)((u8*)lightData + 0xB8);
+Vec* func_80493C10(void* lightData) {
+    return (Vec*)((u8*)lightData + 0xB8);
 }
-void* scnVlGetOff10C(void* lightData) {
+Vec* scnVlGetOff10C(void* lightData) {
     return func_80493C10((void*)((u8*)lightData + 0x54));
 }
 
@@ -786,7 +786,7 @@ void scnVlUpdate(CScnVirtualLight* lightMgr, CScnEnvLgtData* data,
         int i;
         int j;
         f32 f31v;
-        void* base;
+        CLight* base;
         // if/else (not ternary): gives step a two-path merged web like retail.
         if (scnVlTestBit0((CScnVirtualLightData*)data) != 0) {
             step = 8;
@@ -794,9 +794,9 @@ void scnVlUpdate(CScnVirtualLight* lightMgr, CScnEnvLgtData* data,
             step = 1;
         }
         count = (int)scnVlGetCount((CScnVirtualLightData*)data);
-        base = scnVlSlotAt((void*)data, 0);
+        base = scnVlSlotAt(data, 0);
         f31v = 0.9f;
-        dst = (CLight*)base + count;
+        dst = base + count;
         i = 0;
         j = 0;
         while (true) {
@@ -853,7 +853,7 @@ s32 scnVlTestBit0(CScnVirtualLightData* lightData) {
 
 u32 scnVlGetCount(CScnVirtualLightData* lightData) { return lightData->value480; }
 
-void* scnVlSlotAt(void* envData, u32 idx){ CLight* slots = (CLight*)envData; return &slots[idx]; }
+CLight* scnVlSlotAt(void* envData, u32 idx){ CLight* slots = (CLight*)envData; return &slots[idx]; }
 
 // Retail scnVlDispatchNode: dispatch a light-environment slot setup on the type
 // of the light object at *scnVlNodeItem(node) (+0x2C). The light's position
@@ -875,7 +875,7 @@ void scnVlDispatchNode(void* unused, CLightEnv* env,
     f32 angleY;
     f32 angleX;
     f32 color;
-    void* p34;
+    Vec* p34;
     f32 a;
     f32 b;
     f32 c;
@@ -883,30 +883,30 @@ void scnVlDispatchNode(void* unused, CLightEnv* env,
     s32 type = scnVlGetType((CScnVirtualLightData*)*scnVlNodeItem(node));
     if (type == 1) {
         obj = (CScnVirtualLightData*)*scnVlNodeItem(node);
-        v38 = ((CVirtualLightDispatch*)(void*)obj)->GetPosition();
+        v38 = ((CVirtualLightDispatch*)obj)->GetPosition();
         blendSlotAmbient(env, &v38);
     } else if (type == 2) {
         obj = (CScnVirtualLightData*)*scnVlNodeItem(node);
         angleY = scnVlGetAngleY((CScnVirtualLightData*)obj);
         angleX = scnVlGetAngleX((CScnVirtualLightData*)obj);
-        v28 = ((CVirtualLightDispatch*)(void*)obj)->GetPosition();
+        v28 = ((CVirtualLightDispatch*)obj)->GetPosition();
         bindOrientedLight(env, (u32)&v28, angleX, angleY);
     } else if (type == 3) {
         obj = (CScnVirtualLightData*)*scnVlNodeItem(node);
-        color = scnVlGetColor((void*)obj);
-        p34 = scnVlPtrDir((void*)obj);
-        v18 = ((CVirtualLightDispatch*)(void*)obj)->GetPosition();
+        color = scnVlGetColor(obj);
+        p34 = scnVlPtrDir(obj);
+        v18 = ((CVirtualLightDispatch*)obj)->GetPosition();
         bindAttenuatedLight(env, (u32)&v18, (u32)p34, color);
     } else if (type == 4) {
         obj = (CScnVirtualLightData*)*scnVlNodeItem(node);
         // Fetch order mirrors retail (+0x48, +0x4C, ptr, +0x44, +0x40); the
         // spot helper receives d,c in f1/f2 and b,a in f3/f4.
-        a = scnVlGetSpotA((void*)obj);
-        b = scnVlGetSpotB((void*)obj);
-        p34 = scnVlPtrSpotDir((void*)obj);
-        c = scnVlGetSpotC((void*)obj);
-        d = scnVlGetSpotD((void*)obj);
-        v8 = ((CVirtualLightDispatch*)(void*)obj)->GetPosition();
+        a = scnVlGetSpotA(obj);
+        b = scnVlGetSpotB(obj);
+        p34 = scnVlPtrSpotDir(obj);
+        c = scnVlGetSpotC(obj);
+        d = scnVlGetSpotD(obj);
+        v8 = ((CVirtualLightDispatch*)obj)->GetPosition();
         bindSpotLight(env, d, c, &v8, p34, b, a);
     }
 }
@@ -915,7 +915,7 @@ float scnVlGetAngleX(CScnVirtualLightData* lightData) { return lightData->value3
 
 float scnVlGetAngleY(CScnVirtualLightData* lightData) { return lightData->value38; }
 
-void* scnVlPtrDir(void* lightData) { return (void*)((u8*)lightData + 0x34); }
+Vec* scnVlPtrDir(void* lightData) { return (Vec*)((u8*)lightData + 0x34); }
 
 float scnVlGetColor(void* lightData) { return ((CScnVirtualLightData*)lightData)->value40; }
 
@@ -923,7 +923,7 @@ float scnVlGetSpotD(void* lightData) { return ((CScnVirtualLightData*)lightData)
 
 float scnVlGetSpotC(void* lightData) { return ((CScnVirtualLightData*)lightData)->value44; }
 
-void* scnVlPtrSpotDir(void* lightData) { return (void*)((u8*)lightData + 0x34); }
+Vec* scnVlPtrSpotDir(void* lightData) { return (Vec*)((u8*)lightData + 0x34); }
 
 float scnVlGetSpotB(void* lightData) { return ((CScnVirtualLightData*)lightData)->value4C; }
 
@@ -933,7 +933,7 @@ float scnVlGetSpotA(void* lightData) { return ((CScnVirtualLightData*)lightData)
 // slot whose pointer is null, link it to the record array entry and bump the
 // slot count, returning the handle (retail scnVlAllocSlot). The member
 // re-reads in the success path (mHandles / mCount) mirror the retail loads.
-extern "C" void* scnVlAllocSlot(CScnVirtualLightPool* pool) {
+extern "C" CScnVirtualLightPoolSlot* scnVlAllocSlot(CScnVirtualLightPool* pool) {
     for (int i = 0; i < 128; i++) {
         if (pool->mHandles[i] == 0) {
             pool->mHandles[i] = &pool->mRecords[i];

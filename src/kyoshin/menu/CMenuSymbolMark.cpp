@@ -350,9 +350,9 @@ public:
                 continue;                                                      \
             }                                                                  \
             self->mEntries[count].unk04 = name;                                \
-            void* speed = actorV->CfObject_getPosSample(100);                                  \
+            EntryInputPos* speed = (EntryInputPos*)actorV->CfObject_getPosSample(100); \
             Vec* pos = (Vec*)actorV->CfObject_getPosVector();                                  \
-            void* player = cf::CfGameManager::getPlayer(0);                    \
+            cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);                    \
             if (player == 0) {                                                 \
                 continue;                                                      \
             }                                                                  \
@@ -678,7 +678,7 @@ void CMenuSymbolMark::SymMark_RebuildEntryBuf() {
     memset(this->mBuffer, 0, 0x200);
     // Archive pointer and string base are hoisted into nonvolatile regs.
     const char* names = (const char*)&sSymbolMarkStrings[0];
-    void* archive = this->mArchiveFP;
+    u8* archive = this->mArchiveFP;
     for (u32 id = 1; id <= this->mSomeValue2; id++) {
         if (func_80138574((const char*)archive, id) == 0) {
             continue;

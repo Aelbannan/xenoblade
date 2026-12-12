@@ -1152,10 +1152,11 @@ int CfSortableList::partitionSortList(int lo, int hi, int pivot) {
         if (i > j) {
             break;
         }
-        void* tmp = *reinterpret_cast<void**>(this->get(i));
-        *reinterpret_cast<void**>(this->get(i)) =
-            *reinterpret_cast<void**>(this->get(j));
-        *reinterpret_cast<void**>(this->get(j)) = tmp;
+        cf::CfObjEnumList::sObjInfo* tmp =
+            *reinterpret_cast<cf::CfObjEnumList::sObjInfo**>(this->get(i));
+        *reinterpret_cast<cf::CfObjEnumList::sObjInfo**>(this->get(i)) =
+            *reinterpret_cast<cf::CfObjEnumList::sObjInfo**>(this->get(j));
+        *reinterpret_cast<cf::CfObjEnumList::sObjInfo**>(this->get(j)) = tmp;
         i++;
         j--;
     }

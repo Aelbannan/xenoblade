@@ -264,7 +264,7 @@ void ScnFilterList_destroy(void* obj);
 // register with the scene render-callback chain.
 extern "C" void __ct__IScnRender(CScnFilterMan* obj);
 void zeroFirstWord(void* word);
-extern "C" void* Scn_CallUnk8C_V8(CScn* scene);
+extern "C" u32 Scn_CallUnk8C_V8(CScn* scene);  // scene -> mtl::ALLOC_HANDLE
 
 extern "C" u32 __vt__13CScnFilterMan[];
 
@@ -276,8 +276,8 @@ extern "C" CScnFilterMan* __ct__CScnFilterMan(CScnFilterMan* man, CScn* scene) {
     __ct__8049CBD4((CScnFilterReslist*)&man->field_28);
     ScnFilterZeroWord(&man->field_48);
     zeroFirstWord(&man->field_48);
-    ScnFilterList_reserve(&man->field_08, (u32)Scn_CallUnk8C_V8(scene), 4);
-    ScnFilterIterList_reserve(&man->field_28, (u32)Scn_CallUnk8C_V8(scene), 4);
+    ScnFilterList_reserve(&man->field_08, Scn_CallUnk8C_V8(scene), 4);
+    ScnFilterIterList_reserve(&man->field_28, Scn_CallUnk8C_V8(scene), 4);
     scene->addRenderCB((IScnRender*)man, 3, 0);
     return man;
 }

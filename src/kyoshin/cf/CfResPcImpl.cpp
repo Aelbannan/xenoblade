@@ -82,9 +82,9 @@ cf::CfResPcImpl::~CfResPcImpl() {
     }
 }
 
-int CfResPcImpl_isHandlerActive(void* impl)
+int CfResPcImpl_isHandlerActive(cf::CfResPcImpl* impl)
 {
-    return (unsigned int)static_cast<cf::CfResPcImpl*>(impl)->field_08 >= 3;
+    return (unsigned int)impl->field_08 >= 3;
 }
 
 int CfResPcImpl_getHandlerLimit() { return 2; }
@@ -1269,8 +1269,8 @@ int CfResPcImpl_handleMapChangeEvent(u32 arg1, u16 arg2) {
 // is reset via CfRes_tryDelegateLoad1(handle, 4). arg2 (r4) is an unused
 // register-slot parameter (retail never reads it; CfResPcImpl_dispatchSlotCleanup passes its
 // own cond through the tail call). Returns 0.
-int CfResPcImpl_cleanupMgrSlotTable2(void* impl, u32 arg2, u32 arg3) {
-    cf::CfResPcMgrInner2* inner = ((cf::CfResPcMgrHost*)impl)->field_408->field_04;
+int CfResPcImpl_cleanupMgrSlotTable2(cf::CfResPcMgrHost* impl, u32 arg2, u32 arg3) {
+    cf::CfResPcMgrInner2* inner = impl->field_408->field_04;
     if (!(inner->field_82C & 0x4) && (gmGameFlags & 0x20) && arg3 == inner->field_830) {
         cf::CfResPcSlotTable2* tab = &inner->field_834;
         for (int i = 0; i < tab->field_618; i++) {
@@ -1300,11 +1300,9 @@ int CfResPcImpl_cleanupMgrSlotTable2(void* impl, u32 arg2, u32 arg3) {
 // each live handle, ensures the manager global is initialized
 // (KyoshinHeap_AllocFld34(0x200000) when KyoshinHeap_GetField34() reports empty) and resets
 // the slot via CfRes_tryRefreshSlot16C(handle, 4); then runs CfResPcImpl_refreshMapAreaEvents, the
-// manager's notifyObjectMapChange and runMgrTeardownSeq, and returns 0. The
-// void* parameter matches the retail mangling (FPv); the typed helpers are
-// reached through casts of it.
-int CfResPcImpl_cleanupMgrSlots(void* impl) {
-    cf::CfResPcMgrInner* inner = ((cf::CfResPcMgrHost*)impl)->field_408->field_00;
+// manager's notifyObjectMapChange and runMgrTeardownSeq, and returns 0.
+int CfResPcImpl_cleanupMgrSlots(cf::CfResPcMgrHost* impl) {
+    cf::CfResPcMgrInner* inner = impl->field_408->field_00;
     if (!(inner->field_82C & 0x4)) {
         cf::CfResPcSlotTable* tab = &inner->field_834;
         for (int i = 0; i < tab->field_622; i++) {
@@ -1323,7 +1321,7 @@ int CfResPcImpl_cleanupMgrSlots(void* impl) {
     return 0;
 }
 
-void CfResPcImpl_dispatchSlotCleanup(void* impl, unsigned long cond, unsigned long arg3){
+void CfResPcImpl_dispatchSlotCleanup(cf::CfResPcMgrHost* impl, unsigned long cond, unsigned long arg3){
     if (cond != 0)
         CfResPcImpl_cleanupMgrSlotTable2(impl, cond, arg3);
     else

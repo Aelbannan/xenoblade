@@ -95,7 +95,7 @@ void emitGradQuad(int texMap, CDrawCtxLocal* drawCtx, const ml::CVec3* pos,
                    int boundFlag, int flag, QuadTexCtx* mtxCtx, u8 mode);
 struct TexScaleParam;
 ml::CMat34* getTexMtx(int update, TexScaleParam* params);
-void DbgSetPerspectiveProj(const void* src);
+void DbgSetPerspectiveProj(const CScn* src);
 
 
 // .bss tables shared with code_804EE558.cpp (defined there).
@@ -1340,7 +1340,7 @@ void DbgSetTevSwapMode(s32 mode) {
     }
 }
 
-extern "C" void DbgCopyCamProj(Mtx mtx, const void* scene) {
+extern "C" void DbgCopyCamProj(Mtx mtx, const CScn* scene) {
     Scn_CopyCamProjMatrix(scene, mtx, -1);
 }
 
@@ -1616,7 +1616,7 @@ void emitGradQuad(int texMap, CDrawCtxLocal* drawCtx, const ml::CVec3* pos,
             GXSetZMode(GX_TRUE, GX_GEQUAL, GX_FALSE);
             z = -pos->z;
         }
-        DbgSetPerspectiveProj(drawCtx->field_0x00);
+        DbgSetPerspectiveProj(static_cast<const CScn*>(drawCtx->field_0x00));
         f32 depthTan = z * (f32)tan(3.14f * persp / 180.0f);
 
         // Aspect ratio of the GX cache viewport, scaled by device width scale.
@@ -1764,7 +1764,7 @@ void emitGradQuad(int texMap, CDrawCtxLocal* drawCtx, const ml::CVec3* pos,
     }
 }
 
-void DbgSetPerspectiveProj(const void* src) {
+void DbgSetPerspectiveProj(const CScn* src) {
     Mtx44 m;
     Scn_CopyCamProjMatrix(src, m, -1);
     GXSetProjection(m, GX_PERSPECTIVE);

@@ -2731,9 +2731,9 @@ void cf::CActorParam::CBattleState_getLinkedActorId(CBattleStateEntry* entry) {
     case 0x11:
         if (arg->field_0x10 != NULL) {
             if (arg->field_0x14 == 0) {
-                void* actor = MapFx_ResolveOwner(findObjectById((int)arg->field_0x10));
+                cf::CActorParam* actor = static_cast<cf::CActorParam*>(MapFx_ResolveOwner(findObjectById((int)arg->field_0x10)));
                 if (actor != NULL) {
-                    ((cf::CActorParam*)actor)->CBattleState_clearStatusId(0x11);
+                    actor->CBattleState_clearStatusId(0x11);
                 }
             }
         }
@@ -3113,7 +3113,7 @@ void cf::CActorParam::CActorParam_accumulateTension(int arg) {
     // address across the loop.
     u8* sb = (u8*)this;
     if (arg < 0) {
-        void* obj = this->CBattleState_getOwner();
+        cf::CActorParam* obj = static_cast<cf::CActorParam*>(this->CBattleState_getOwner());
         if (obj != NULL) {
             cf::CActorParam* obj2 = (cf::CActorParam*)this->CBattleState_getOwner();
             if (obj2->CBattleState_isStatusActive(0xBF) != 0) {
@@ -3129,7 +3129,7 @@ void cf::CActorParam::CActorParam_accumulateTension(int arg) {
             if (obj->unk64 & 2) {
                 if (Counter_TestBit(this->CActorParam_getStatusTable(), 0x73) != 0) {
                     CfEnumListHolder holder;
-                    void* list = holder.get();
+                    cf::CfObjEnumList* list = holder.get();
                     startEnumObjects(list, 0x20, 0);
                     for (u32 i = 0; i < holder.get()->mPtrCount; i++) {
                         cf::CfObjectActor* actor = (cf::CfObjectActor*)MapFx_ResolveOwner(getObjectAt(holder.get(), i));
@@ -3162,7 +3162,7 @@ void cf::CActorParam::CActorParam_accumulateTension(int arg) {
 // and reports an active blocker (isBattleStatusActive at obj+8 with id 0xBF).
 void cf::CActorParam::CActorParam_raiseTensionValue(int val) {
     if (val < (s16)this->unk3358) {
-        void* obj = this->CBattleState_getOwner();
+        cf::CActorParam* obj = static_cast<cf::CActorParam*>(this->CBattleState_getOwner());
         if (obj != NULL) {
             cf::CActorParam* obj2 = (cf::CActorParam*)this->CBattleState_getOwner();
             if (obj2->CBattleState_isStatusActive(0xBF) != 0) {
@@ -3181,7 +3181,7 @@ s16 cf::CActorParam::CActorParam_UnkVirtualFunc155() { return (s16)this->unk3358
 void cf::CActorParam::CActorParam_resetTensionState(int arg) {
     s16 orig = (s16)this->unk335A;
     if (arg < orig) {
-        void* obj = this->CBattleState_getOwner();
+        cf::CActorParam* obj = static_cast<cf::CActorParam*>(this->CBattleState_getOwner());
         if (obj != NULL) {
             cf::CActorParam* obj2 = (cf::CActorParam*)this->CBattleState_getOwner();
             if (obj2->CBattleState_isStatusActive(0xBF) != 0) {
@@ -3195,7 +3195,7 @@ void cf::CActorParam::CActorParam_resetTensionState(int arg) {
             if (obj->unk64 & 2) {
                 if (Counter_TestBit(this->CActorParam_getStatusTable(), 0x73) != 0) {
                     CfEnumListHolder holder;
-                    void* list = holder.get();
+                    cf::CfObjEnumList* list = holder.get();
                     startEnumObjects(list, 0x20, 0);
                     for (u32 i = 0; i < holder.get()->mPtrCount; i++) {
                         cf::CfObjectActor* actor = (cf::CfObjectActor*)MapFx_ResolveOwner(getObjectAt(holder.get(), i));
@@ -3253,7 +3253,7 @@ void cf::CActorParam::CActorParam_UnkVirtualFunc158(int delta) {
 // forwards (actor, clamped, original) to CCharVoiceMan_EnqueueGaugeClampVoice.
 void cf::CActorParam::CActorParam_UnkVirtualFunc159(int arg) {
     s16 clamped;
-    void* obj = this->CBattleState_getOwner();
+    cf::CActorParam* obj = static_cast<cf::CActorParam*>(this->CBattleState_getOwner());
     if (obj != NULL) {
         cf::CActorParam* obj2 = (cf::CActorParam*)this->CBattleState_getOwner();
         if (obj2->CBattleState_isStatusActive(0xBF) != 0) {
@@ -3279,7 +3279,7 @@ void cf::CActorParam::CActorParam_UnkVirtualFunc159(int arg) {
             if (o->unk64 & 2) {
                 if (Counter_TestBit(this->CActorParam_getStatusTable(), 0x73) != 0) {
                     CfEnumListHolder holder;
-                    void* list = holder.get();
+                    cf::CfObjEnumList* list = holder.get();
                     startEnumObjects(list, 0x20, 0);
                     for (u32 i = 0; i < holder.get()->mPtrCount; i++) {
                         cf::CfObjectActor* actor = (cf::CfObjectActor*)MapFx_ResolveOwner(getObjectAt(holder.get(), i));

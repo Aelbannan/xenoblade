@@ -21,7 +21,7 @@ char* getEntryPtrGrid(char* self, int a, int b);
 void* CfRes_vcall02(void* entry, int arg);
 u8* CfRes_vcall04(void* self);
 u8* CfRes_vcall05(void* self);
-void* CfRes_vcall07(void* self);
+u8* CfRes_vcall07(void* self);
 int CfRes_vcall08(void* self);
 int CfRes_vcall14(void* self);
 int CfRes_vcall17(void* self, u32 val);
@@ -242,9 +242,9 @@ extern u32 gCfResScene;
 u32 CfRes_setD80Flag(u32 val) { gCfResScene = val; return val; }
 
 // retail: lwz r3,lbl; cmpwi; beq; b CScn::getAllocHandle / b getHandleMEM1 (tail calls)
-void* CfRes_getHeapHandle() {
-    if (gCfResScene != 0) { return (void*)((CScn*)gCfResScene)->getAllocHandle(); }
-    return (void*)mtl::MemManager::getHandleMEM1();
+mtl::ALLOC_HANDLE CfRes_getHeapHandle() {
+    if (gCfResScene != 0) { return ((CScn*)gCfResScene)->getAllocHandle(); }
+    return mtl::MemManager::getHandleMEM1();
 }
 
 mtl::ALLOC_HANDLE CfRes_getAllocHandle() {
@@ -349,7 +349,7 @@ void CfRes_callFunc_67FE0(){
 // (gResKeyKyp), resolve the indexed table record: store the packed id
 // of its +0x18 string to *out and return the record's relative-offset target
 // (0 otherwise).
-void* CfRes_lookupStrTable(char* table, int index, void** out) {
+char* CfRes_lookupStrTable(char* table, int index, void** out) {
     char* result = 0;
     if (table != 0) {
         int same = strcmp(gResKeyKyp, table) == 0;
@@ -717,15 +717,15 @@ CfResCleanupEntry* CfRes_getPcGridEntryAt(char* self, int a, int b) {
 }
 
 // CfRes_getArrayElem12Idx: return the manager's array-elem-12 slot if the manager exists
-void* CfRes_getArrayElem12(u8* manager, int idx);
-void* CfRes_getArrayElem12Idx(int arg) {
+u8* CfRes_getArrayElem12(u8* manager, int idx);
+u8* CfRes_getArrayElem12Idx(int arg) {
     if (CfRes_getInstance() != 0) {
         return CfRes_getArrayElem12((u8*)CfRes_getInstance(), arg);
     }
     return 0;
 }
 
-void* CfRes_getArrayElem12(u8* manager, int idx) {
+u8* CfRes_getArrayElem12(u8* manager, int idx) {
     // TU-local view of the manager's element table: 8-byte header followed
     // by 60-byte rows; group `idx` selects row `idx * 11 + 12`.
     struct ElemTable12 {
@@ -736,15 +736,15 @@ void* CfRes_getArrayElem12(u8* manager, int idx) {
 }
 
 // CfRes_getArrayElem21Idx: return the manager's array-elem-21 slot if the manager exists
-void* CfRes_getArrayElem21(u8* manager, int idx);
-void* CfRes_getArrayElem21Idx(int arg) {
+u8* CfRes_getArrayElem21(u8* manager, int idx);
+u8* CfRes_getArrayElem21Idx(int arg) {
     if (CfRes_getInstance() != 0) {
         return CfRes_getArrayElem21((u8*)CfRes_getInstance(), arg);
     }
     return 0;
 }
 
-void* CfRes_getArrayElem21(u8* manager, int idx) {
+u8* CfRes_getArrayElem21(u8* manager, int idx) {
     struct ElemTable21 {
         u8 _header[8];
         u8 rows[][60];
@@ -753,15 +753,15 @@ void* CfRes_getArrayElem21(u8* manager, int idx) {
 }
 
 // CfRes_getArrayElem22Idx: return the manager's array-elem-22 slot if the manager exists
-void* CfRes_getArrayElem22(u8* manager, int idx);
-void* CfRes_getArrayElem22Idx(int arg) {
+u8* CfRes_getArrayElem22(u8* manager, int idx);
+u8* CfRes_getArrayElem22Idx(int arg) {
     if (CfRes_getInstance() != 0) {
         return CfRes_getArrayElem22((u8*)CfRes_getInstance(), arg);
     }
     return 0;
 }
 
-void* CfRes_getArrayElem22(u8* manager, int idx) {
+u8* CfRes_getArrayElem22(u8* manager, int idx) {
     struct ElemTable22 {
         u8 _header[8];
         u8 rows[][60];
@@ -770,15 +770,15 @@ void* CfRes_getArrayElem22(u8* manager, int idx) {
 }
 
 // CfRes_getArrayElem18Idx: return the manager's array-elem-18 slot if the manager exists
-void* CfRes_getArrayElem18(u8* manager, int idx);
-extern "C" void* CfRes_getArrayElem18Idx(int arg) {
+u8* CfRes_getArrayElem18(u8* manager, int idx);
+extern "C" u8* CfRes_getArrayElem18Idx(int arg) {
     if (CfRes_getInstance() != 0) {
         return CfRes_getArrayElem18((u8*)CfRes_getInstance(), arg);
     }
     return 0;
 }
 
-void* CfRes_getArrayElem18(u8* manager, int idx) {
+u8* CfRes_getArrayElem18(u8* manager, int idx) {
     struct ElemTable18 {
         u8 _header[8];
         u8 rows[][60];
@@ -787,15 +787,15 @@ void* CfRes_getArrayElem18(u8* manager, int idx) {
 }
 
 // CfRes_getArrayElem19Idx: return the manager's array-elem-19 slot if the manager exists
-void* CfRes_getArrayElem19(u8* manager, int idx);
-void* CfRes_getArrayElem19Idx(int arg) {
+u8* CfRes_getArrayElem19(u8* manager, int idx);
+u8* CfRes_getArrayElem19Idx(int arg) {
     if (CfRes_getInstance() != 0) {
         return CfRes_getArrayElem19((u8*)CfRes_getInstance(), arg);
     }
     return 0;
 }
 
-void* CfRes_getArrayElem19(u8* manager, int idx) {
+u8* CfRes_getArrayElem19(u8* manager, int idx) {
     struct ElemTable19 {
         u8 _header[8];
         u8 rows[][60];
@@ -804,15 +804,15 @@ void* CfRes_getArrayElem19(u8* manager, int idx) {
 }
 
 // CfRes_getArrayElem20Idx: return the manager's array-elem-20 slot if the manager exists
-void* CfRes_getArrayElem20(u8* manager, int idx);
-void* CfRes_getArrayElem20Idx(int arg) {
+u8* CfRes_getArrayElem20(u8* manager, int idx);
+u8* CfRes_getArrayElem20Idx(int arg) {
     if (CfRes_getInstance() != 0) {
         return CfRes_getArrayElem20((u8*)CfRes_getInstance(), arg);
     }
     return 0;
 }
 
-void* CfRes_getArrayElem20(u8* manager, int idx) {
+u8* CfRes_getArrayElem20(u8* manager, int idx) {
     struct ElemTable20 {
         u8 _header[8];
         u8 rows[][60];
@@ -834,7 +834,7 @@ char* CfRes_getEntryPtrAt(char* base, int a, int b) {
     return getEntryPtr(&base[4], a, b);
 }
 
-void* CfRes_ptrPlus80(void* manager) { return &((CfResInstance*)manager)->mField80; }
+u8* CfRes_ptrPlus80(void* manager) { return &((CfResInstance*)manager)->mField80; }
 
 // CfRes_getInstPtr80: return the manager's +0x80 region if the CfRes manager exists
 char* CfRes_getInstPtr80() {
@@ -844,9 +844,9 @@ char* CfRes_getInstPtr80() {
     return 0;
 }
 
-void* CfRes_ptrPlus7C(void* manager) { return &((CfResInstance*)manager)->mField7C; }
+u8* CfRes_ptrPlus7C(void* manager) { return &((CfResInstance*)manager)->mField7C; }
 
-void* CfRes_ptrPlusBC(void* manager) { return &((CfResInstance*)manager)->mFieldBC; }
+u8* CfRes_ptrPlusBC(void* manager) { return &((CfResInstance*)manager)->mFieldBC; }
 
 // CfRes_getInstPtrBC: return the manager's +0xbc region if the CfRes manager exists
 char* CfRes_getInstPtrBC() {
@@ -856,9 +856,9 @@ char* CfRes_getInstPtrBC() {
     return 0;
 }
 
-void* CfRes_ptrPlusB8(void* manager) { return &((CfResInstance*)manager)->mFieldB8; }
+u8* CfRes_ptrPlusB8(void* manager) { return &((CfResInstance*)manager)->mFieldB8; }
 
-void* CfRes_ptrPlusF8(void* manager) { return &((CfResInstance*)manager)->mFieldF8; }
+u8* CfRes_ptrPlusF8(void* manager) { return &((CfResInstance*)manager)->mFieldF8; }
 
 // CfRes_getInstPtrF8: return the manager's +0xf8 region if the CfRes manager exists
 char* CfRes_getInstPtrF8() {
@@ -868,9 +868,9 @@ char* CfRes_getInstPtrF8() {
     return 0;
 }
 
-void* CfRes_ptrPlusF4(void* manager) { return &((CfResInstance*)manager)->mFieldF4; }
+u8* CfRes_ptrPlusF4(void* manager) { return &((CfResInstance*)manager)->mFieldF4; }
 
-void* CfRes_ptrPlus134(void* manager) { return &((CfResInstance*)manager)->mField134; }
+u8* CfRes_ptrPlus134(void* manager) { return &((CfResInstance*)manager)->mField134; }
 
 // CfRes_getInstPtr134: return the manager's +0x134 region if the CfRes manager exists
 char* CfRes_getInstPtr134() {
@@ -880,9 +880,9 @@ char* CfRes_getInstPtr134() {
     return 0;
 }
 
-void* CfRes_ptrPlus130(void* manager) { return &((CfResInstance*)manager)->mField130; }
+u8* CfRes_ptrPlus130(void* manager) { return &((CfResInstance*)manager)->mField130; }
 
-void* CfRes_ptrPlus170(void* manager) { return &((CfResInstance*)manager)->mField170; }
+u8* CfRes_ptrPlus170(void* manager) { return &((CfResInstance*)manager)->mField170; }
 
 // CfRes_getInstPtr170: return the manager's +0x170 region if the CfRes manager exists
 char* CfRes_getInstPtr170() {
@@ -892,10 +892,10 @@ char* CfRes_getInstPtr170() {
     return 0;
 }
 
-void* CfRes_ptrPlus16C(void* manager) { return &((CfResInstance*)manager)->mField16C; }
+u8* CfRes_ptrPlus16C(void* manager) { return &((CfResInstance*)manager)->mField16C; }
 
 // CfRes_getInstPtr29C: return the manager's +0x29c region if the CfRes manager exists
-void* CfRes_ptrPlus29C(void* manager);
+u8* CfRes_ptrPlus29C(void* manager);
 char* CfRes_getInstPtr29C() {
     if (CfRes_getInstance() != 0) {
         return (char*)CfRes_ptrPlus29C((char*)CfRes_getInstance());
@@ -903,12 +903,12 @@ char* CfRes_getInstPtr29C() {
     return 0;
 }
 
-void* CfRes_ptrPlus29C(void* manager) { return &((CfResInstance*)manager)->mField29C; }
+u8* CfRes_ptrPlus29C(void* manager) { return &((CfResInstance*)manager)->mField29C; }
 
-void* CfRes_ptrPlus298(void* manager) { return &((CfResInstance*)manager)->mField298; }
+u8* CfRes_ptrPlus298(void* manager) { return &((CfResInstance*)manager)->mField298; }
 
 // CfRes_getInstPtr224: return the manager's +0x224 region if the CfRes manager exists
-void* CfRes_ptrPlus224(void* manager);
+u8* CfRes_ptrPlus224(void* manager);
 char* CfRes_getInstPtr224() {
     if (CfRes_getInstance() != 0) {
         return (char*)CfRes_ptrPlus224((char*)CfRes_getInstance());
@@ -916,13 +916,13 @@ char* CfRes_getInstPtr224() {
     return 0;
 }
 
-void* CfRes_ptrPlus224(void* manager) { return &((CfResInstance*)manager)->mField224; }
+u8* CfRes_ptrPlus224(void* manager) { return &((CfResInstance*)manager)->mField224; }
 
-void* CfRes_ptrPlus220(void* manager) { return &((CfResInstance*)manager)->mField220; }
+u8* CfRes_ptrPlus220(void* manager) { return &((CfResInstance*)manager)->mField220; }
 
-void* CfRes_ptrPlus25C(void* manager) { return &((CfResInstance*)manager)->mField25C; }
+u8* CfRes_ptrPlus25C(void* manager) { return &((CfResInstance*)manager)->mField25C; }
 
-void* CfRes_ptrPlus1A8(void* manager) { return &((CfResInstance*)manager)->mField1A8; }
+u8* CfRes_ptrPlus1A8(void* manager) { return ((CfResInstance*)manager)->mField1A8; }
 
 // CfRes_initArchiveTables: stash the archive id, init the embedded subobject, and
 // register it into both lookup tables with a -1 id
@@ -964,7 +964,7 @@ extern "C" void CfResEntry_init(u8* self) {
     slot->field_08 = 0;
 }
 
-extern "C" void* CfRes_getResEntry(u8* self, u32 idx) {
+extern "C" CfResSlot* CfRes_getResEntry(u8* self, u32 idx) {
     CfResSlot* slots = (CfResSlot*)self;
     return &slots[idx];
 }
@@ -985,7 +985,7 @@ void CfRes_initTblEntries(u32 arg) {
     }
 }
 
-void* CfRes_getTblEntry(u8* self, u32 idx) {
+CfResSlot* CfRes_getTblEntry(u8* self, u32 idx) {
     CfResSlot* slots = (CfResSlot*)self;
     return &slots[idx];
 }
@@ -1523,7 +1523,7 @@ int CfRes_onFileEventDone(CfRes* self, CEventFile* evt, u32 field) {
 
 int CfRes_isLocalResReady(int a, void* b) {
     int result = -1;
-    void* r = CfRes_scanTableById((ResInfoEntry*)(uintptr_t)a, (int)(uintptr_t)b, 0, 130, 1, 0);
+    ResInfoEntry* r = CfRes_scanTableById((ResInfoEntry*)(uintptr_t)a, (int)(uintptr_t)b, 0, 130, 1, 0);
     if (r)
         result = (0 - (u32)(uintptr_t)((ResInfoEntry*)r)->field_0x28) == 0;
     return result;
@@ -1626,7 +1626,7 @@ int CfRes_vcall08(void* self) {
     cf::IResInfo* lookup = ((ResInfoEntry*)self)->field_0x2C;
     return lookup->lookupNameSlot2cached((ResInfoEntry*)self);
 }
-void* CfRes_vcall07(void* self) {
+u8* CfRes_vcall07(void* self) {
     cf::IResInfo* lookup = ((ResInfoEntry*)self)->field_0x2C;
     return lookup->lookupNameSlot4((ResInfoEntry*)self);
 }
@@ -2233,7 +2233,7 @@ int CfRes_resolveSlot1E4(int inst, int a, int b, int c) {
     return result;
 }
 
-void* CfRes_ptrPlus1E4(void* manager) { return &((CfResInstance*)manager)->mField1E4; }
+u8* CfRes_ptrPlus1E4(void* manager) { return ((CfResInstance*)manager)->mField1E4; }
 
 // CfRes_resolveSlot220: twin of CfRes_resolveSlot16C over the +0x220 slot (see there).
 int CfRes_resolveSlot220(int inst, int a, int b) {

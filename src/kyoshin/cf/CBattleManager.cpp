@@ -371,7 +371,8 @@ extern const u32 sDamageRateThresholds[3];  // {0,0,100} (3rd used as int)
 extern "C" const float sDamageRates[3];// {8.0f,4.0f,2.0f} rate table
 // --- forward decls for same-TU battle functions defined later in this file ---
 void processBattleMove(cf::CBattleManager*, void*, void*, void*);
-extern "C" void spreadChainArtsHits(void*, void*, void*, void*);
+struct E2A9C_BattleMoveData;
+extern "C" void spreadChainArtsHits(cf::CBattleManager*, cf::CfObjectActor*, cf::CfObjectActor*, E2A9C_BattleMoveData*);
 extern "C" void emitBattleEvents(void*, void*, void*, void*);
 s32 emitBattleMoveEvents(void*, void*, void*, void*, void*);
 extern "C" void unregisterBattleActor(void*, void*);   // canonical (void*,void*) form
@@ -914,7 +915,7 @@ void* getEffectTask();
 void followUpBattleMove(void*, void*, void*, void*);
 void dispatchBattleMove(void*, void*, void*, void*);
 void CBattleManager_preCalcTotalDamage(void*, void*, f32*, u32*);
-extern "C" void spreadChainArtsHits(void*, void*, void*, void*);
+extern "C" void spreadChainArtsHits(cf::CBattleManager*, cf::CfObjectActor*, cf::CfObjectActor*, E2A9C_BattleMoveData*);
 extern u32 sArtsPowerTable[];   // {80,60,40,25,10,...} arts-power table
 extern void BtlDmg_FilterNotifyDamage(void* ptr, u32 id, int arg);
 // Struct for the third arg of CBattleMan_FireActorEvent918: fields at +0x00, +0x04, +0x08, +0x30
@@ -1035,13 +1036,13 @@ void handleBattleMoveEvent(void* mgr, void* attacker, void* enemyArg, void* arg4
 void CBattleMan_HandleMoveType45(void* mgr, BattleObjAccessor* obj, void* arg1, BattleMoveObjAccessor* arg2);
 void func_800DCB54(void* self, void* attacker, void* target, BattleMoveData* move);
 void emitBattleEvents(void* self_, void* attacker_, void* target_, void* move_);
-extern "C" void previewBattleDamage(void* mgr, ScMain* actor, cf::CActorParam* obj, f32* outDamage, s32* outFlag);
+extern "C" void previewBattleDamage(cf::CBattleManager* mgr, ScMain* actor, cf::CActorParam* obj, f32* outDamage, s32* outFlag);
 void evalBattleTarget(void* mgr, void* actor);
 void updateBattleAction(cf::CBattleManager* self, cf::CfObjectActor* attackerIn, cf::CfObjectActor* targetIn, E2A9C_BattleMoveData* move);
 void processBattleMove(cf::CBattleManager* self, void* actor, void* arg5, void* move);
 void followUpBattleMove(void* self, void* actor, void* target, void* move);
 void CBattleManager_preCalcTotalDamage(void* mgr, void* actor, f32* outDamage, u32* outCount);
-extern "C" void spreadChainArtsHits(void* mgr, void* target, void* attacker, void* move);
+extern "C" void spreadChainArtsHits(cf::CBattleManager* mgr, cf::CfObjectActor* target, cf::CfObjectActor* attacker, E2A9C_BattleMoveData* move);
 void dispatchBattleMove(void* self, void* actor, void* target, void* move);
 void broadcastBattleDamage(void* mgr, void* target, s32 arg2, s32 arg3, s32 arg4, s32 checkId, void* id);
 void CBattleMan_SendActorEvent(cf::CBattleManager* mgr, BattleObjAccessor* arg1);
@@ -2656,8 +2657,8 @@ void unregisterBattleActor(void* mgrV, void* targetV){
 
     // Player cleanup loop
     for(int i = 0; i < 3; i++){
-        void* player = cf::CfGameManager::getPlayer(i);
-        void* action = MapFx_ResolveOwner(player);
+        cf::CActorParam* player = (cf::CActorParam*)cf::CfGameManager::getPlayer(i);
+        cf::CActorParam* action = (cf::CActorParam*)MapFx_ResolveOwner(player);
         if(action != nullptr){
             ((cf::CObjectState*)((cf::CActorState*)action)->unk4)->clearStateFlags8(0x400000);
             ((cf::CObjectState*)((cf::CActorState*)action)->unk4)->clearStateFlags8(0x800000);
@@ -3029,7 +3030,7 @@ void dispatchBattleAI(void* mgr, void* obj, void* enemy, void* arg4){
     }
 
     move->field_78 |= 0x40000040;
-    void* sub = *(void**)((u8*)move + 0x50);
+    BattleSubObjAccessor* sub = (BattleSubObjAccessor*)move->field_50;
     if(sub == nullptr) return;
 
     // Bearing from the move source to the enemy (paired-single subtract).
@@ -3044,7 +3045,7 @@ void dispatchBattleAI(void* mgr, void* obj, void* enemy, void* arg4){
         while(ml::pi <= angle) angle -= ml::tau;
         while(angle < -ml::pi) angle += ml::tau;
     }else{
-        void* target = ((cf::CfObject*)((u8*)enemy + 0x3E9C))->CfObject_getCurrentTarget();
+        cf::CfObject* target = (cf::CfObject*)((cf::CfObject*)((u8*)enemy + 0x3E9C))->CfObject_getCurrentTarget();
         angle = relativeBearing(diff.x, diff.z, *(f32*)((u8*)target + 0xC));
         while(ml::pi <= angle) angle -= ml::tau;
         while(angle < -ml::pi) angle += ml::tau;
@@ -3221,7 +3222,7 @@ void handleBattleMoveEvent(void* mgr, void* attacker, void* enemyArg, void* arg4
 }
 
 void CBattleMan_HandleMoveType45(void* mgr, BattleObjAccessor* obj, void* arg1, BattleMoveObjAccessor* arg2) {
-    BattleSubObjAccessor* subObj = static_cast<BattleSubObjAccessor*>(*(void**)((u8*)arg2 + 0x50));
+    BattleSubObjAccessor* subObj = static_cast<BattleSubObjAccessor*>(arg2->field_50);
     if (subObj == nullptr) return;
     
     if (obj->field_3f00 & 0x2) {
@@ -6522,8 +6523,8 @@ f32 c0 = getArtsScaledSpeed((const u8*)sub);
 
             // ---- 0x6360 ----
             if (((cf::CActorParam*)(target))->CActorParam_isBattleLocked() != 0) {
-                spreadChainArtsHits(self, target, attacker, &localMove);
-                unregisterBattleActor(self, target);
+                spreadChainArtsHits(self, (cf::CfObjectActor*)target, (cf::CfObjectActor*)attacker, &localMove);
+                unregisterBattleActor(self, (cf::CfObjectActor*)target);
             }
         }
     } else {
@@ -7369,7 +7370,7 @@ void CBattleManager_preCalcTotalDamage(void* mgr, void* actor, f32* outDamage, u
     void* obj = actor;                                       // r27
 
     cf::CAttackParam* sub = (cf::CAttackParam*)((E2A9C_BattleMoveData*)((cf::CActorParam*)(obj))->CActorParam_getMoveRecord())->field_50;         // r31
-    void* action = MapFx_ResolveOwner(
+    cf::CActorParam* action = (cf::CActorParam*)MapFx_ResolveOwner(
         (void*)(intptr_t)findObjectById((s32)((BtlMove*)((cf::CActorParam*)(obj))->CActorParam_getMoveRecord())->mSubId)); // r30
 
     *outDamage = 0.0f;                            // 0x800E96C4
@@ -7384,7 +7385,7 @@ void CBattleManager_preCalcTotalDamage(void* mgr, void* actor, f32* outDamage, u
     // Clear the selection flag on the action, the 3 party members, and obj.
     ((cf::CActorParam*)(action))->CActorParam_resetArtsStatus((void*)(0));                                       // 0x800E9708
     for (s32 i = 0; i < 3; i++) {                            // 0x800E9724
-        void* p = MapFx_ResolveOwner(cf::CfGameManager::getPlayer(i));
+        cf::CActorParam* p = (cf::CActorParam*)MapFx_ResolveOwner(cf::CfGameManager::getPlayer(i));
         if (p != nullptr && p != action) ((cf::CActorParam*)(p))->CActorParam_resetArtsStatus((void*)(0));
     }
     ((cf::CActorParam*)(obj))->CActorParam_resetArtsStatus((void*)(0));                                          // 0x800E9760
@@ -7430,7 +7431,7 @@ void CBattleManager_preCalcTotalDamage(void* mgr, void* actor, f32* outDamage, u
     if (*outDamage < 0.0f) *outDamage = 0.0f;
   // 0x800E9CCC
 }
-extern "C" void previewBattleDamage(void* mgr, ScMain* actor, cf::CActorParam* obj, f32* outDamage, s32* outFlag) {
+extern "C" void previewBattleDamage(cf::CBattleManager* mgr, ScMain* actor, cf::CActorParam* obj, f32* outDamage, s32* outFlag) {
 
     // r23: selected target sub-object from obj's move slot; r31: its action.
     cf::CAttackParam* subObj = (cf::CAttackParam*)obj->CActorParam_getBattleStats()->unk50;
@@ -7539,7 +7540,7 @@ extern "C" void previewBattleDamage(void* mgr, ScMain* actor, cf::CActorParam* o
     // Final snapshot into the 0x2A4 target block.
     obj->CActorParam_resetStatsSlot();
     cf::CActorParam* src = (cf::CActorParam*)obj->CActorParam_getBattleStats();
-    void* dst = obj->CActorParam_getMoveRecord();
+    E2A9C_BattleMoveData* dst = (E2A9C_BattleMoveData*)obj->CActorParam_getMoveRecord();
     *(E2A9C_BattleMoveData*)dst = *(const E2A9C_BattleMoveData*)src;
 
     if (*outDamage < 0.0f) *outDamage = 0.0f;
@@ -7550,7 +7551,7 @@ extern "C" void previewBattleDamage(void* mgr, ScMain* actor, cf::CActorParam* o
 // Chain-arts hit spread: refreshes the arts rows, then for each player action
 // found in the (0x20, 0x800) enum list emits chain events (0x35 arts / 0x13
 // counter) and re-installs the AI slot via BtlDmg_FilterNotifyDamage.
-extern "C" void spreadChainArtsHits(void* mgr, void* target, void* attacker, void* move) {
+extern "C" void spreadChainArtsHits(cf::CBattleManager* mgr, cf::CfObjectActor* target, cf::CfObjectActor* attacker, E2A9C_BattleMoveData* move) {
     u32 out14, out10;
     f32 out0c;
     BattleEventData ev;
@@ -7562,8 +7563,8 @@ extern "C" void spreadChainArtsHits(void* mgr, void* target, void* attacker, voi
 
     // 0x800EA68C: status-id via the +4 holder, then the 0x2000000 gate
     {
-        void* holder4 = *(void**)((u8*)target + 0x04);
-        sid = *(u32*)((cf::CObjectState*)holder4)->getStateData();
+        cf::CObjectState* holder4 = *(cf::CObjectState**)((u8*)target + 0x04);
+        sid = *(u32*)holder4->getStateData();
         if (testActorStatus(target, (int*)&sid, 0x02000000)) return;
     }
 
@@ -7582,7 +7583,7 @@ extern "C" void spreadChainArtsHits(void* mgr, void* target, void* attacker, voi
 
     if (attacker == nullptr) {                               // 0x800EA720
         s32 subId = ((cf::CfObjectActor*)target)->CObjectParam_getSelfObjectId();
-        attacker = MapFx_ResolveOwner(findObjectById(subId));
+        attacker = (cf::CfObjectActor*)MapFx_ResolveOwner(findObjectById(subId));
     }
 
     if (attacker != nullptr &&
@@ -7592,9 +7593,9 @@ extern "C" void spreadChainArtsHits(void* mgr, void* target, void* attacker, voi
             // 0x800EA778: refresh the eight arts rows
             for (s32 i = 1; i <= 8; i++) {
                 s32 flag = (move != nullptr)
-                    ? (s32)((((E2A9C_BattleMoveData*)move)->field_74 >> 14) & 1)
+                    ? (s32)((move->field_74 >> 14) & 1)
                     : 0;
-                void* arts = CtrlObjectParam_GetCharEntry((u16)i);
+                UnkStruct_8009EC9C_Ret* arts = (UnkStruct_8009EC9C_Ret*)CtrlObjectParam_GetCharEntry((u16)i);
 CtrlObjectParam_RunPartyArtsFlow(arts, (s32)(uintptr_t)((cf::CActorParam*)target)->CActorParam_getSpentCurrency(),
 (void*)(uintptr_t)((cf::CActorParam*)target)->CActorParam_getSecondCurrency(),
                               (s32)(uintptr_t)((cf::CActorParam*)target)->CActorParam_getActorLevel(), flag, 0, 0);
@@ -7617,8 +7618,8 @@ CtrlObjectParam_RunPartyArtsFlow(arts, (s32)(uintptr_t)((cf::CActorParam*)target
                 startEnumObjects(holder.get(), 0x20, 0x800);
 
                 for (u32 i = 0; i < ((cf::CVisionEnumList*)holder.get())->count; i++) {
-                    void* obj = MapFx_ResolveOwner(getObjectAt(holder.get(), i));
-                    void* listActor = obj;
+                    cf::CfObjectActor* obj = (cf::CfObjectActor*)MapFx_ResolveOwner(getObjectAt(holder.get(), i));
+                    cf::CfObjectActor* listActor = obj;
                     if (obj == attacker) {                       // 0x800EA8A0
                         if (((cf::CActorParam*)obj)->CActorParam_getStatusTable() &&       // called twice (retail)
                             IdTable_QuerySumMaxFloat((void*)(uintptr_t)((cf::CActorParam*)obj)->CActorParam_getStatusTable(),
@@ -7631,7 +7632,7 @@ CtrlObjectParam_RunPartyArtsFlow(arts, (s32)(uintptr_t)((cf::CActorParam*)target
                             ev.field_20 = out0c;
                             ev.field_0C = 2;
                             for (u32 j = 0; j < ((cf::CVisionEnumList*)holder.get())->count; j++) {
-                                void* sub = MapFx_ResolveOwner(getObjectAt(holder.get(), j));
+                                cf::CfObjectActor* sub = (cf::CfObjectActor*)MapFx_ResolveOwner(getObjectAt(holder.get(), j));
                                 ev.field_00 = (u32)(uintptr_t)((BattleObjAccessor*)sub)->field_3f10;
                                 ev.field_04 = 0x35;
                                 ev.field_08 = 0x1000;
@@ -7839,7 +7840,7 @@ extern "C" void refreshBattleActors(cf::CBattleManager* mgr, f32 value, int flag
         if (flags & 0x1) {                                       // 0x800EAFAC
             startEnumObjects(h1.get(), 0x408, 0);
             for (u32 i = 0; i < ((cf::CVisionEnumList*)h1.get())->count; i++) {
-                void* o = getObjectAt(h1.get(), i);
+                cf::CfObject* o = (cf::CfObject*)getObjectAt(h1.get(), i);
                 cf::CfObjectModel* c = dynamic_cast<cf::CfObjectModel*>(static_cast<cf::CfObject*>(o));
                 ((cf::CfObject*)c)->CfObject_pushRefreshValue((float)value);
             }
@@ -7849,18 +7850,18 @@ extern "C" void refreshBattleActors(cf::CBattleManager* mgr, f32 value, int flag
             startEnumObjects(h1.get(), (0x40 << 16) + 0x320, 1);
             startEnumObjects(h2.get(), 0x80000, 0);
             for (u32 i = 0; i < ((cf::CVisionEnumList*)h1.get())->count; i++) {
-                void* o = getObjectAt(h1.get(), i);
+                cf::CfObject* o = (cf::CfObject*)getObjectAt(h1.get(), i);
                 cf::CfObjectModel* actorObj = dynamic_cast<cf::CfObjectModel*>(static_cast<cf::CfObject*>(o));
                 ((cf::CfObject*)actorObj)->CfObject_pushRefreshValue((float)value);
                 for (u32 j = 0; j < ((cf::CVisionEnumList*)h2.get())->count; j++) {
-                    void* o2 = getObjectAt(h2.get(), j);
+                    cf::CfObject* o2 = (cf::CfObject*)getObjectAt(h2.get(), j);
                     cf::CfObjectEff* typeObj = dynamic_cast<cf::CfObjectEff*>(static_cast<cf::CfObject*>(o2));
                     if (((E484_TypeObj*)typeObj)->field_9C == actorObj)
                         ((cf::CfObject*)typeObj)->CfObject_pushRefreshValue((float)value);
-                    void* a = MapFx_ResolveOwner(findObjectById((s32)(uintptr_t)actorObj));
+                    cf::CfObjectActor* a = (cf::CfObjectActor*)MapFx_ResolveOwner(findObjectById((s32)(uintptr_t)actorObj));
                     if (a != nullptr) {
-                        void* b = (void*)(uintptr_t)((cf::CfObjectActor*)a)->mActionSrcHandle;
-                        if (b != nullptr) {
+                        u32 b = ((cf::CfObjectActor*)a)->mActionSrcHandle;
+                        if (b != 0) {
                             cf::CfObjectMove* c = static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)MapFx_ResolveOwner(findObjectById((s32)(uintptr_t)b)));
                             if (((E484_TypeObj*)typeObj)->field_9C == c)
                                 ((cf::CfObject*)typeObj)->CfObject_pushRefreshValue((float)value);
@@ -7877,7 +7878,7 @@ extern "C" void refreshBattleActors(cf::CBattleManager* mgr, f32 value, int flag
         if (flags & 0x20) {                                      // 0x800EB180
             startEnumObjects(h1.get(), 0x80000, 0);
             for (u32 i = 0; i < ((cf::CVisionEnumList*)h1.get())->count; i++) {
-                void* o = getObjectAt(h1.get(), i);
+                cf::CfObject* o = (cf::CfObject*)getObjectAt(h1.get(), i);
                 cf::CfObjectEff* typeObj = dynamic_cast<cf::CfObjectEff*>(static_cast<cf::CfObject*>(o));
                 // int local over the u16 field: retail emits a zero-extending
                 // lhz but signed cmpi chains.
@@ -7905,7 +7906,7 @@ extern "C" void refreshBattleActors(cf::CBattleManager* mgr, f32 value, int flag
         if (flags & 0x40) {                                      // 0x800EB244
             startEnumObjects(h1.get(), 0x80000, 0);
             for (u32 i = 0; i < ((cf::CVisionEnumList*)h1.get())->count; i++) {
-                void* o = getObjectAt(h1.get(), i);
+                cf::CfObject* o = (cf::CfObject*)getObjectAt(h1.get(), i);
                 cf::CfObjectEff* typeObj = dynamic_cast<cf::CfObjectEff*>(static_cast<cf::CfObject*>(o));
                 int t = ((E484_TypeObj*)typeObj)->type8C;
                 if ((u32)(t - 0xA1) <= 3 || (u32)(t - 0xC0) <= 2 || t == 0xB8)
@@ -7914,16 +7915,16 @@ extern "C" void refreshBattleActors(cf::CBattleManager* mgr, f32 value, int flag
         }
 
         if (flags & 0x4) {                                       // 0x800EB2DC
-            void* vision;
+            E484_VisionPair* vision;
             if (cf::CBattleManager::spInstance != 0) {
-                vision = getNonZeroSlot1((u8*)&((cf::CBattleManager*)mgr)->mVision);
+                vision = (E484_VisionPair*)getNonZeroSlot1((u8*)&((cf::CBattleManager*)mgr)->mVision);
             } else {
                 vision = nullptr;
             }
             if (vision != nullptr) {
                 E484_VisionPair* vp = (E484_VisionPair*)vision;
-                void* ownerA = MapFx_ResolveOwner(findObjectById((s32)vp->field_00));
-                void* ownerB = MapFx_ResolveOwner(findObjectById((s32)vp->field_04));
+                cf::CfObjectActor* ownerA = (cf::CfObjectActor*)MapFx_ResolveOwner(findObjectById((s32)vp->field_00));
+                cf::CfObjectActor* ownerB = (cf::CfObjectActor*)MapFx_ResolveOwner(findObjectById((s32)vp->field_04));
     ((cf::CfObjectActor*)ownerA)->CfObject_pushRefreshValue((float)value);
     ((cf::CfObjectActor*)ownerB)->CfObject_pushRefreshValue((float)value);
                 startEnumObjects(h2.get(), 0x80000, 0);
@@ -7935,8 +7936,8 @@ extern "C" void refreshBattleActors(cf::CBattleManager* mgr, f32 value, int flag
                         ((E484_TypeObj*)typeObj)->field_9C == static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)ownerB))
                         ((cf::CfObject*)typeObj)->CfObject_pushRefreshValue((float)value);
                     if (ownerA != nullptr) {
-                        void* b = (void*)(uintptr_t)((cf::CfObjectActor*)ownerA)->mActionSrcHandle;
-                        if (b != nullptr) {
+                        u32 b = ((cf::CfObjectActor*)ownerA)->mActionSrcHandle;
+                        if (b != 0) {
                             cf::CfObjectMove* c = static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)MapFx_ResolveOwner(findObjectById((s32)(uintptr_t)b)));
                             if (((E484_TypeObj*)typeObj)->field_9C == c)
                                 ((cf::CfObject*)typeObj)->CfObject_pushRefreshValue((float)value);
@@ -11327,8 +11328,8 @@ s32 CBattleMan_ApplyHitStop9(void* arg1, BattleObjAccessor* accessor, void* arg3
     if (arg3Flags & 0x800) return 0;
     if (arg3Flags & 0x2000) return 0;
 
-    void* subObj = (target != nullptr) ? target->artsData : nullptr;
-    if (subObj == nullptr || (s32)((BattleSrcObjAccessor*)subObj)->type_3c == 3) {
+    BattleSrcObjAccessor* subObj = (target != nullptr) ? (BattleSrcObjAccessor*)target->artsData : nullptr;
+    if (subObj == nullptr || (s32)subObj->type_3c == 3) {
         BtlDmg_SetField779(0);
         BtlDmg_SetByte778(0);
         BtlDmg_SetByte777(0);
@@ -11363,8 +11364,8 @@ s32 CBattleMan_ApplyHitStop10(void* arg1, BattleObjAccessor* accessor, void* arg
     if (val2e != 0 && (arg3Flags & 0x402) == 0) {
         // goto ret0 (skip function calls)
     } else {
-        void* subObj = (target != nullptr) ? target->artsData : nullptr;
-        if (subObj == nullptr || (s32)((BattleSrcObjAccessor*)subObj)->type_3c == 3) {
+        BattleSrcObjAccessor* subObj = (target != nullptr) ? (BattleSrcObjAccessor*)target->artsData : nullptr;
+        if (subObj == nullptr || (s32)subObj->type_3c == 3) {
             BtlDmg_SetField779(0);
             BtlDmg_SetByte778(0);
             BtlDmg_SetByte777(0);
@@ -11587,10 +11588,10 @@ void CBattleMan_RefreshChainEnum(cf::CBattleManager* mgr) {
         // Loop with check at bottom, using unsigned comparison to match retail cmplw.
         // element declared first: retail claims r31 (first-born saved) for it,
         // r30 for the counter.
-        void* element = nullptr;
+        cf::CActorParam* element = nullptr;
         u32 i = 0;
         while (i < holder.get()->mPtrCount) {
-            element = MapFx_ResolveOwner(getObjectAt(holder.get(), i));
+            element = (cf::CActorParam*)MapFx_ResolveOwner(getObjectAt(holder.get(), i));
             // Retail uses canonical r12 virtual dispatch (slots 0xB0/0xB8/0x314).
             ((cf::CActorParam*)element)->CActorParam_setupActorState();
             ((cf::CActorParam*)element)->CActorParam_refreshBattleStatus();
@@ -11612,7 +11613,7 @@ void CBattleMan_RefreshChainEnum(cf::CBattleManager* mgr) {
             ((cf::CfObjectActor*)actor)->mFlags68 |= 0x40;
 
             {
-                void* result = getEffOwner__(static_cast<cf::CfObjectMove*>(actor));
+                u8* result = (u8*)getEffOwner__(static_cast<cf::CfObjectMove*>(actor));
                 if (result != nullptr) {
                     *(u32*)((u8*)result + 0x3f08) |= 0x8000000;
                     CPartsChange_ResetBattleEntry(result, 0, 0);
@@ -11666,10 +11667,10 @@ void CBattleMan_OnActorsEmpty(cf::CBattleManager* mgr) {
 
                         for (int i = 0; i < 3; i++) {
                             // (real cf::CfGameManager::getPlayer(int) declaration in its header)
-                            void* player = cf::CfGameManager::getPlayer(i);
+                            cf::CfObjectMove* player = cf::CfGameManager::getPlayer(i);
                             if (player != nullptr) {
                                 if (((Player8CView*)player)->field_8c == 6) {
-                                    void* action = MapFx_ResolveOwner(player);
+                                    cf::CfObjectActor* action = (cf::CfObjectActor*)MapFx_ResolveOwner(player);
                                     CCharVoiceMan_EnqueueItemVoice(action);
                                     break;
                                 }

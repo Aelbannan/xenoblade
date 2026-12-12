@@ -346,9 +346,9 @@ bool CTutorial::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle1 == pEventFile->mFileHandle) {
         // Locale data: hand the buffer to the BDAT system, resolve the shared
         // tutorial table, then refresh the page state.
-        void* data = mFileHandle1->mData;
+        u8* data = mFileHandle1->mData;
         mFileHandle1->mData = nullptr;
-        field_4C = (u8*)data;
+        field_4C = data;
         CBdat::setBdatEntry(4, data);
         Bdat_GetTable_AA34();
         gTutorialBdatTable = (u32)getFP("MNU_ttrl");

@@ -1411,7 +1411,7 @@ int TagProcCompareIds(const void* a, const void* b) {
 }
 
 void* TagCtxAdvanceHead(void* iter, int a) {
-    void* p = *(void**)iter;
+    nw4r::ut::LinkListNode* p = *(nw4r::ut::LinkListNode**)iter;
     *(u32*)iter = *(u32*)p;
     return p;
 }

@@ -133,15 +133,15 @@ extern "C" void CtrlRemote_SetSharedBit(u32, u32);
 
 // C-linkage helpers for thunks
 extern "C" CMenuUpdate* MenuUpdate_SpawnProcessForMode(CProcess* process, CScn* scene, int mode, int arg1, int arg2, int arg3);
-void MenuUpdate_MarkByte15Ready(void* helpManager);
+void MenuUpdate_MarkByte15Ready(cf::CHelpManager* helpManager);
 cf::CHelpManager* getGlobalA10();
 int getGlobal0E0();
 extern "C" void MenuUpdate_SignalGlobalField64();
-void MenuUpdate_FormatNotifyText(void* menuUpdate, void* name, void* fmtArg);
+void MenuUpdate_FormatNotifyText(CMenuUpdate* menuUpdate, const char* name, const char* fmtArg);
 void* noop_80142D5C(void* ptr);
 void MenuUpdate_RebindLayout(void* self);
-int MenuUpdate_CheckBootGates(void* menuUpdate);
-void MenuUpdate_EnterMode1Chime(void* menuUpdate);
-void MenuUpdate_MaintainActive(void* menuUpdate);
+int MenuUpdate_CheckBootGates(CMenuUpdate* menuUpdate);
+void MenuUpdate_EnterMode1Chime(CMenuUpdate* menuUpdate);
+void MenuUpdate_MaintainActive(CMenuUpdate* menuUpdate);
 f32 MenuUpdate_QueryUnk80Float();
-void MenuUpdate_GuardFirstEntry(void* menuUpdate);
+void MenuUpdate_GuardFirstEntry(CMenuUpdate* menuUpdate);

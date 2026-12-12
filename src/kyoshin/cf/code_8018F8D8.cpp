@@ -186,9 +186,9 @@ int CfCmd_PartyRebuild(CFuncHost* self, u32 p1, u32 p2, u32 p3, u32 p4) {
     for (int i = 0; i < 9; i++) {
         u32 entry = slotList->slots[i];
         if (entry == 0) continue;
-        void* data = CtrlObjectParam_GetCharEntry((u16)entry);
+        u8* data = static_cast<u8*>(CtrlObjectParam_GetCharEntry((u16)entry));
         CtrlObjectParam_RecollectArtsRows(data);
-        cf::CActorParam* cdParam = reinterpret_cast<cf::CActorParam*>(reinterpret_cast<u8*>(data) + 0x17c);
+        cf::CActorParam* cdParam = reinterpret_cast<cf::CActorParam*>(data + 0x17c);
         cdParam->CActorParam_resetArtsStatus(NULL);
         cdParam->CActorParam_commitArtsStatus(1);
         CtrlObjectParam_SyncParamFromActor(data);
@@ -610,9 +610,9 @@ float CfCmd_GetThreshold() { return 2.5f; }
 // +0x4 sub-object's slot-0x30 getter, then test it against `gate` via
 // testActorStatus. Inlined by MWCC at every retail call site.
 static int probeGate90940(FuncActorRef* actor, u32 gate) {
-    void* ret = reinterpret_cast<cf::CObjectState*>(actor->field_0004)
-                      ->getStateData();
-    u32 val = *(u32*)ret;
+    u32* ret = (u32*)reinterpret_cast<cf::CObjectState*>(actor->field_0004)
+                   ->getStateData();
+    u32 val = *ret;
     return testActorStatus(actor, &val, gate);
 }
 

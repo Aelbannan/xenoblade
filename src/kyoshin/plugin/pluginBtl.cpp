@@ -180,7 +180,7 @@ int isEnd(VMThread* pThread) {
     }
     if (count == 0) {
         CfEnumListHolder holder(0x20, 0x800);
-        void* list = holder.get();
+        cf::CfObjEnumList* list = holder.get();
         __ct__800FC32C(list, 3, 4, 0);
         list = holder.get();
         if (((CfMoveEnumList*)list)->field_620 != 0) {
@@ -242,7 +242,7 @@ int attackEne(VMThread* pThread) {
     startEnumObjects(holder.get(), 0x100, 0);
     // Count is re-read via the holder accessor every iteration (retail shape).
     for (u32 i = 0; i < ((CfMoveEnumList*)holder.get())->field_620; i++) {
-        void* unit = MapFx_ResolveOwner(getObjectAt((CfMoveEnumList*)holder.get(), i));
+        cf::CActorParam* unit = (cf::CActorParam*)MapFx_ResolveOwner(getObjectAt((CfMoveEnumList*)holder.get(), i));
         if (targetId == ((BtlUnitIdView*)unit)->id3F28) {
             registerBattleActor(cf::CBattleManager::getInstance(), unit);
         }
@@ -252,34 +252,34 @@ int attackEne(VMThread* pThread) {
 
 
 int selectTgt(VMThread* pThread) {
-    void* ocObj;
+    cf::CfObject* ocObj;
     if (vmArgOmitChk(pThread, 1) != 0) {
         ocObj = 0;
     } else {
-        ocObj = vmArgOCGet(2, vmArgPtrGet(pThread, 1));
+        ocObj = (cf::CfObject*)vmArgOCGet(2, vmArgPtrGet(pThread, 1));
     }
     if (ocObj != 0) {
-        void* mgr = ArtsSelect_GetContainer();
-        void* slot = ArtsSelect_Lookup(mgr, ((BtlSlotIdView*)ocObj)->slotId4);
+        CArtsSelectContainer* mgr = (CArtsSelectContainer*)ArtsSelect_GetContainer();
+        cf::CfObject* slot = (cf::CfObject*)ArtsSelect_Lookup(mgr, ((BtlSlotIdView*)ocObj)->slotId4);
         if (slot != 0) {
-            void* cam = Selector_GetInstance();
-            Selector_UpdateFilter((cf::CfObjectSelectorObj*)cam, (unsigned int)(uintptr_t)((BtlSlot74View*)slot)->ptr74);
+            cf::CfObjectSelectorObj* cam = Selector_GetInstance();
+            Selector_UpdateFilter(cam, (unsigned int)(uintptr_t)((BtlSlot74View*)slot)->ptr74);
         }
     } else {
         CfEnumListHolder holder;
-        void* list = holder.get();
+        cf::CfObjEnumList* list = holder.get();
         startEnumObjects((CfMoveEnumList*)list, 0x100, 0x802);
-        void* player = cf::CfGameManager::getPlayer(0);
+        cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
         // Target getter at vtable+0xAC is
         // cf::CfObject::CfObject_getPosVector on the player object.
-        void* target = (void*)((cf::CfObject*)player)->CfObject_getPosVector();
+        ml::CVec3* target = ((cf::CfObject*)player)->CfObject_getPosVector();
         list = holder.get();
         sortEntriesByDistance((CfMoveEnumList*)list, target);
-        void* cam = Selector_GetInstance();
-        ((cf::CfObjectSelectorObj*)cam)->setRequestParams(0x80000003, 0, 0);
-        void* val = findFirstCleanObjectId(holder.get());
+        cf::CfObjectSelectorObj* cam = Selector_GetInstance();
+        cam->setRequestParams(0x80000003, 0, 0);
+        u32 val = (u32)findFirstCleanObjectId(holder.get());
         cam = Selector_GetInstance();
-        Selector_UpdateFilter((cf::CfObjectSelectorObj*)cam, (unsigned int)(uintptr_t)val);
+        Selector_UpdateFilter(cam, val);
     }
     return 0;
 }
@@ -329,8 +329,8 @@ int isVoiceEvent(VMThread* pThread) {
 }
 
 int unlockMonadoArts(VMThread* pThread) {
-    void* data = CtrlObjectParam_GetCharEntry(1);
-    void* ptr = &((BtlCharCellView*)data)->cellE8;
+    u8* data = (u8*)CtrlObjectParam_GetCharEntry(1);
+    u8* ptr = &((BtlCharCellView*)data)->cellE8;
     for (int i = 0; i < 8; i++) {
         ResTbox_SetCellBit80(ptr, 0, 1, i);
         ResTbox_SetCellBit40(ptr, 0, 1, i);
@@ -346,10 +346,10 @@ int setTensionLv(VMThread* pThread) {
         level = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     }
     for (int i = 0; i < 3; i++) {
-        void* player = cf::CfGameManager::getPlayer(i);
-        void* action = MapFx_ResolveOwner(player);
+        cf::CfObjectMove* player = cf::CfGameManager::getPlayer(i);
+        cf::CActorParam* action = (cf::CActorParam*)MapFx_ResolveOwner(player);
         if (action != 0) {
-            ((cf::CActorParam*)action)->CActorParam_resetTensionState(level - 1);
+            action->CActorParam_resetTensionState(level - 1);
         }
     }
     return 0;
@@ -388,10 +388,10 @@ int breakVision(VMThread* pThread) {
         vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     }
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-    void* visionList = ((cf::CBattleManager*)bm)->CBattleMan_FetchVisionObj();
+    cf::CVisionSub* visionList = (cf::CVisionSub*)((cf::CBattleManager*)bm)->CBattleMan_FetchVisionObj();
     if (visionList != 0) {
-        void* actor = findObjectById__Fi(*(u32*)visionList);
-        void* voiceAction = MapFx_ResolveOwner(actor);
+        cf::CfObject* actor = (cf::CfObject*)findObjectById__Fi(visionList->field_00);
+        cf::CActorParam* voiceAction = (cf::CActorParam*)MapFx_ResolveOwner(actor);
         // Retail re-fetches the manager here instead of caching it across the
         // intervening calls (keeps the frame small).
         bm = cf::CBattleManager::getInstance();
@@ -434,7 +434,7 @@ int getPTG(VMThread* pThread) {
 int test(VMThread* pThread) {
     Bdat_GetTable_AA34();
     Bdat_GetTable_AA34();
-    void* bdat = getFP("ene_arts");
+    u8* bdat = (u8*)getFP("ene_arts");
     u32 count = Bdat_GetMaxRow_B1EC(bdat);
     for (int i = 1; i < (int)count; i++) {
         getBdatStringColumnValue(bdat, "name", i);

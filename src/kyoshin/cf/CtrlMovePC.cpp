@@ -304,7 +304,7 @@ void movePcCondFullReset(void* ctrlObj, int flag) {
         moveBaseUnlink(ctrl);
         ctrl->mFlags4C = 0x80000000u;
         ctrl->mFlags50 = 0;
-        void* task = ctrl->mTask;
+
         ctrl->mPos   = ml::CVec3::zero;
         ctrl->mVec6C = ml::CVec3::zero;
         ctrl->mVecA8 = ml::CVec3::zero;
@@ -313,7 +313,7 @@ void movePcCondFullReset(void* ctrlObj, int flag) {
         ctrl->mVec90 = ml::CVec3::zero;
         ctrl->mFloat100 = 0.0f;
         zeroArr(ctrl);
-        if (task != 0) {
+        if (ctrl->mTask != 0) {
             releaseTask(ctrl);
         }
         ctrl->mFlags4C = 0x80000100u;
@@ -332,7 +332,7 @@ extern "C" void movePcResetAndSetPos(CtrlMovePC* ctrl, const Vec* pos) {
         moveBaseUnlink(ctrl);
         ctrl->mFlags4C = 0x80000000u;
         ctrl->mFlags50 = 0;
-        void* task = ctrl->mTask;
+
         ctrl->mPos   = ml::CVec3::zero;
         ctrl->mVec6C = ml::CVec3::zero;
         ctrl->mVecA8 = ml::CVec3::zero;
@@ -341,7 +341,7 @@ extern "C" void movePcResetAndSetPos(CtrlMovePC* ctrl, const Vec* pos) {
         ctrl->mVec90 = ml::CVec3::zero;
         ctrl->mFloat100 = 0.0f;
         zeroArr(ctrl);
-        if (task != 0) {
+        if (ctrl->mTask != 0) {
             releaseTask(ctrl);
         }
     }

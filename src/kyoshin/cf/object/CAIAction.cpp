@@ -2684,10 +2684,10 @@ extern "C" void aiRebootAction(cf::CAIAction* action) {
     // clear its action when it matches this party (or the party reports an
     // active battle via vt slot 0x5C0, probed with the resolved object).
     CAIPartyObj* cur = (CAIPartyObj*)action->unkB14;
-    void* src = (void*)(uintptr_t)((cf::CObjectParam*)((u8*)cur + 0x3E9C))->CObjectParam_getSelfObjectId();
-    void* obj = MapFx_ResolveOwner(findObjectById((int)(intptr_t)src));
+    int src = ((cf::CObjectParam*)((u8*)cur + 0x3E9C))->CObjectParam_getSelfObjectId();
+    cf::CfObjectActor* obj = static_cast<cf::CfObjectActor*>(MapFx_ResolveOwner(findObjectById(src)));
     cur = (CAIPartyObj*)action->unkB14;
-    if (obj == (void*)cur || ((cf::CfObjectActor*)cur)->CfObjectActor_sharesMoveFlags((cf::CfObjectActor*)obj) != 0) {
+    if (obj == (void*)cur || ((cf::CfObjectActor*)cur)->CfObjectActor_sharesMoveFlags(obj) != 0) {
         ((cf::CObjectParam*)((u8*)action->unkB14 + 0x3E9C))->CObjectParam_signalActionEnd(0);
     }
 }

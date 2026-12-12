@@ -77,7 +77,7 @@ extern "C" {
     void CtrlObjectParam_SetEquipSlot5(int*, int);
     int CtrlObjectParam_HasSlotValue(int*, int);
     int* CtrlObjectParam_ResolveEquipItem(int*, int);
-    void setTrackedTarget(UnkClass_805764CC*, void*, int, float);    void* getInstance__Fv();
+    void setTrackedTarget(UnkClass_805764CC*, void*, int, float);    UnkClass_805764CC* getInstance__Fv();
 
     void setupBattleCamera__Q22cf13CfGameManagerFv(int, int);
     void resetPlayerEffectsA__Q22cf13CfGameManagerFv();
@@ -1173,9 +1173,9 @@ float cf::CfObject::CfObject_getMoveHeadAngle() {
 }
 
 void* cf::CfObjectMove::CfObject_getCurrentTarget() {
-    void* ptr = mTarget[0];
+    ::CActParamAnim* ptr = static_cast< ::CActParamAnim*>(mTarget[0]);
     if (ptr != NULL) {
-        return static_cast< ::CActParamAnim*>(ptr)->owner08;
+        return ptr->owner08;
     }
     return mTarget6C0;
 }
@@ -1598,18 +1598,18 @@ int applyPcPrm(VMThread* vmThread) {
 // 0x4330/xoris double-magic idiom from the builtin int->float cast.
 int setDispOffArea(VMThread* vmThread) {
     VMArg* arg = vmArgPtrGet(vmThread, 1);
-    void* ocObj = vmArgOCGet(2, arg);
+    CamOCHandle* ocObj = static_cast<CamOCHandle*>(vmArgOCGet(2, arg));
     arg = vmArgPtrGet(vmThread, 2);
     int areaId = vmArgFixedGet(3, arg);
 
-    void* obj = ArtsSelect_Lookup(ArtsSelect_GetContainer(), static_cast<CamOCHandle*>(ocObj)->field_0x04);
+    cf::CfObject* obj = static_cast<cf::CfObject*>(ArtsSelect_Lookup(ArtsSelect_GetContainer(), ocObj->field_0x04));
 
     if (obj != NULL) {
         // The singleton from getInstance__Fv is passed as the callee's self.
         // The int->float arg uses MWCC's builtin biased-conversion idiom
         // (xoris/lis 0x4330/stw/stw/lfd/fsubs); its magic pools as a TU-local
         // The compiler pools that magic once per TU (MWCC_CASES 7i/fsub-rule).
-        UnkClass_805764CC* box = (UnkClass_805764CC*)getInstance__Fv();
+        UnkClass_805764CC* box = getInstance__Fv();
         setTrackedTarget(box, obj, 1, areaId);
     }
 
@@ -1618,12 +1618,12 @@ int setDispOffArea(VMThread* vmThread) {
 
 // --- setScheduleType (us-8004ace0) ---
 int setScheduleType(VMThread* vmThread) {
-    void* ocObj;
+    CamOCHandle* ocObj;
     int enable;
 
     {
         VMArg* arg = vmArgPtrGet(vmThread, 1);
-        ocObj = vmArgOCGet(2, arg);
+        ocObj = static_cast<CamOCHandle*>(vmArgOCGet(2, arg));
     }
 
     {
@@ -1631,12 +1631,12 @@ int setScheduleType(VMThread* vmThread) {
         enable = vmArgBoolGet(3, arg);
     }
 
-    void* obj = ArtsSelect_Lookup(ArtsSelect_GetContainer(), static_cast<CamOCHandle*>(ocObj)->field_0x04);
+    cf::CfObjectMove* obj = static_cast<cf::CfObjectMove*>(ArtsSelect_Lookup(ArtsSelect_GetContainer(), ocObj->field_0x04));
 
     if (obj != NULL) {
-        int flags = (int)static_cast<cf::CfObject*>(obj)->unk64;
+        int flags = (int)obj->unk64;
         if (flags & 0x08) {
-            CfObjectMove_forwardNpcSignal(static_cast<cf::CfObjectMove*>(obj), enable != 0);
+            CfObjectMove_forwardNpcSignal(obj, enable != 0);
         }
     }
 
@@ -1736,9 +1736,9 @@ int setActMapObj(VMThread* vmThread) {
         state = vmArgIntGet(3, arg);
     }
 
-    void* mapObj = ArtsSelect_GetEntry(mapObjId & 0xFFFF);
+    cf::CfObjectMove* mapObj = static_cast<cf::CfObjectMove*>(ArtsSelect_GetEntry(mapObjId & 0xFFFF));
     if (mapObj != NULL) {
-        if (static_cast<cf::CfObjectMove*>(mapObj)->mTarget[0] != 0) {
+        if (mapObj->mTarget[0] != 0) {
             CfObjectMove_setAnimModeArgs((u8*)mapObj, state, 0, -1, 1);
         }
     }
@@ -1789,10 +1789,10 @@ int partyMember(VMThread* vmThread) {
 
 // --- clearPartyGauge (us-8004b0a8) ---
 int clearPartyGauge(VMThread* vmThread) {
-    void* battleMgr = cf::CBattleManager::getInstance();
+    cf::CBattleManager* battleMgr = cf::CBattleManager::getInstance();
     if (battleMgr != NULL) {
-        void* gauge = cf::CBattleManager::getInstance();
-        cf::PartyGaugeSetClamped(&static_cast<cf::CBattleManager*>(gauge)->unk194, 0);
+        cf::CBattleManager* gauge = cf::CBattleManager::getInstance();
+        cf::PartyGaugeSetClamped(&gauge->unk194, 0);
     }
     return 0;
 }
@@ -1818,9 +1818,9 @@ int partyWarp(VMThread* vmThread) {
         cf::unkPartyPlayerDispatch* player =
             (cf::unkPartyPlayerDispatch*)cf::CfGameManager::getPlayer(i);
         if (player != NULL) {
-            void* task = player->getTask();
+            CTaskGame* task = player->getTask();
             if (task != NULL) {
-                movePcCondFullReset(&static_cast<CTaskGame*>(task)->unk8C, 1);
+                movePcCondFullReset(&task->unk8C, 1);
             }
         }
     }
@@ -1882,8 +1882,8 @@ int delHoldBox(VMThread* vmThread) {
 
     int buf;
     for (int k = 0; k < 8; k++) {
-        void* slotRef = CItemBlock_getSlotU16(charId, k);
-        if ((signed char)(*(u8*)slotRef) != 0) {
+        char* slotRef = CItemBlock_getSlotU16(charId, k);
+        if ((signed char)(*slotRef) != 0) {
             CItem_clearCharSubSlot(charId, k, &buf);
         }
     }
@@ -1986,7 +1986,7 @@ void Cfs_Noop_A400() {
 }
 
 int clearTbox() {
-    void* ptr = getInstance__Fv();
+    UnkClass_805764CC* ptr = getInstance__Fv();
     if (ptr) resetTboxThenMask(ptr);
     return 0;
 }

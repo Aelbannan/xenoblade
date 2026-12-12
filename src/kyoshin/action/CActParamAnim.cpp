@@ -236,9 +236,9 @@ extern "C" f32 getTurnTarget(CActParamAnim* anim) {
     return anim->field444;
 }
 
-extern "C" void attachAnimObj(CActParamAnim* anim, void* object, void* state,
+extern "C" void attachAnimObj(CActParamAnim* anim, u8* object, u8* state,
                               u32 param) {
-    anim->object3A0 = reinterpret_cast<u8*>(object);
+    anim->object3A0 = object;
     anim->state3A4 = reinterpret_cast<u32>(state);
     anim->field0C |= 8;
     initActParamData(&anim->mData, anim, anim, state,
@@ -246,7 +246,7 @@ extern "C" void attachAnimObj(CActParamAnim* anim, void* object, void* state,
     startAnimSlot(anim, 1, 0, -1, 0);
 }
 
-extern "C" void releaseAnimObj(CActParamAnim* anim, void* object) {
+extern "C" void releaseAnimObj(CActParamAnim* anim, u8* object) {
     if (anim->state3A4 != 0 && lookupParamByKey(&anim->mData, object)) {
         if (anim->state3A4 == reinterpret_cast<u32>(object)) {
             anim->state3A4 = reinterpret_cast<u32>(anim->mData.mKeys1D0[0]);
@@ -286,21 +286,21 @@ extern "C" u32 testAnimMoveBit(const CActParamAnim* anim) {
 
 float CActParamAnim::getAttachedAnimTime() {
     extern float simGetLeafAnimDist(void*);
-    void* obj = this->object3A0;
+    u8* obj = this->object3A0;
     if (obj) return simGetLeafAnimDist(obj);
     return 0.0f;
 }
 
-extern "C" float simGetLeafAnimDist2(void*);
+extern "C" float simGetLeafAnimDist2(u8*);
 
 float CActParamAnim::getAttachedAnimRate() {
-    void* obj = this->object3A0;
+    u8* obj = this->object3A0;
     if (obj != 0) return simGetLeafAnimDist2(obj);
     return 0.0f;
 }
 
 float CActParamAnim::getAttachedAnimScale() {
-    void* obj = this->object3A0;
+    u8* obj = this->object3A0;
     if (obj != 0) return simGetLeafDist7B0((CScnItemModel*)obj);
     return 0.0f;
 }
@@ -1048,8 +1048,8 @@ u32 cf::CtrlBase::vfunc14() {
     return 1;
 }
 
-extern "C" void setAnimOwner(CActParamAnim* anim, void* val) {
-    anim->owner08 = reinterpret_cast<CActParamAnimOwner*>(val);
+extern "C" void setAnimOwner(CActParamAnim* anim, CActParamAnimOwner* val) {
+    anim->owner08 = val;
 }
 
 extern "C" void setAnimHeight(CActParamAnim* self, f32 val) {
@@ -1091,12 +1091,12 @@ extern "C" int testFlagMask(u32* flags, u32 mask) {
     return ((-(u32)tmp | tmp) >> 31) & 1;
 }
 
-extern "C" void* getAnimChain(CActParamAnim* anim) {
+extern "C" u32 getAnimChain(CActParamAnim* anim) {
     CActParamAnimOwner* ptr = anim->owner08;
     if (ptr != NULL) {
-        return reinterpret_cast<void*>(ptr->field18);
+        return ptr->field18;
     }
-    return reinterpret_cast<void*>(anim->field4B4);
+    return anim->field4B4;
 }
 
 int CActParamAnim::checkDelayedAnim() {
@@ -2442,26 +2442,25 @@ extern "C" void setBlendGate(CActParamAnim* self, s32 param) {
     self->field0C &= ~0x04000000u;
 }
 
-extern "C" void* getAnimModelId(void* anim) {
-    u32 p = ((CActParamAnim*)anim)->mData.mSubB.mField0C;
+extern "C" u32 getAnimModelId(CActParamAnim* anim) {
+    u32 p = anim->mData.mSubB.mField0C;
     if (p != 0)
-        return reinterpret_cast<void*>(p);
-    return reinterpret_cast<void*>(((CActParamAnim*)anim)->mData.mSubA.mField0C);
+        return p;
+    return anim->mData.mSubA.mField0C;
 }
 
 extern "C" f32 atan2AnimFIdx(f32 a, f32 b) {
     return 0.02454369328916073f * nw4r::math::Atan2FIdx(a, b);
 }
 
-extern "C" void setAnimCount(void* anim, u32 value) {
-    ((CActParamAnim*)anim)->field374 = value;
+extern "C" void setAnimCount(CActParamAnim* anim, u32 value) {
+    anim->field374 = value;
 }
 
-extern "C" void clrAnimEff(void* anim) {
-    CActParamAnim* view = (CActParamAnim*)anim;
-    view->field4BE = 0;
-    view->field4BF = 0;
-    view->field4C0 = 0;
+extern "C" void clrAnimEff(CActParamAnim* anim) {
+    anim->field4BE = 0;
+    anim->field4BF = 0;
+    anim->field4C0 = 0;
 }
 
 extern "C" void stopAnimMove(CActParamAnim* self) {
@@ -2507,9 +2506,9 @@ extern "C" u32 getAnimTick(ActParamData388* obj) {
     CActParamAnim* view = (CActParamAnim*)obj;
     if (view->field4C4 != 0)
         return view->field4C4;
-    void* ptr = view->owner08;
+    CActParamAnimOwner* ptr = view->owner08;
     if (ptr != 0)
-        return reinterpret_cast<CActParamAnimOwner*>(ptr)->field18;
+        return ptr->field18;
     return view->field4B4;
 }
 
@@ -2544,8 +2543,8 @@ extern "C" void sinit_800539E0() {
     lbl_eu_80663D48 = lbl_eu_8066AF20;
 }
 
-extern "C" void* getAnimEff(CActParamAnim* anim) {
-    return reinterpret_cast<void*>(anim->field4C0);
+extern "C" u32 getAnimEff(CActParamAnim* anim) {
+    return anim->field4C0;
 }
 
 extern "C" void pushAnimNode(CActParamAnim* self, ActParamStackNode* a, ActParamStackNode* b) {

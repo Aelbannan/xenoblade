@@ -1393,11 +1393,11 @@ void CCharVoiceMan_PlayNodeById(u32 arg) {
     if (node != 0)
         node->PlayThreadVoice();
 }
-extern "C" void* CCharVoiceMan_ForwardNodeCall(u32 nodeId, cf::CCharVoice* voice, int flag) {
+extern "C" int CCharVoiceMan_ForwardNodeCall(u32 nodeId, cf::CCharVoice* voice, int flag) {
     cf::CVS_THREAD* node = FindVoiceNodeById(nodeId);
     if (node == 0)
         return 0;
-    return (void*)node->PlayVoice(voice, flag);
+    return node->PlayVoice(voice, flag);
 }
 // Scan for a node whose type matches the reference pmf and whose +0x18 id is
 // `arg`; if found, hand it to IsThreadVoiceActive (0 if not found). The pmf

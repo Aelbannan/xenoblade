@@ -22,7 +22,7 @@ void* sBdatTables[8];
 extern "C" u32 getBdatStringColumnValue(void* bdat, const char* col, s32 index) {
     BdatHeader* hdr = static_cast<BdatHeader*>(bdat);
     char* base = reinterpret_cast<char*>(hdr);
-    void* colEntry = Bdat_FindColumnEntry(hdr, col);
+    BdatColEntry* colEntry = static_cast<BdatColEntry*>(Bdat_FindColumnEntry(hdr, col));
     if (colEntry == 0) {
         return 0;
     }
@@ -40,7 +40,7 @@ extern "C" u32 getBdatStringColumnValue(void* bdat, const char* col, s32 index) 
     if (ok == 0) {
         return 0;
     }
-    u16 colRel = static_cast<BdatColEntry*>(colEntry)->colHdrRel;
+    u16 colRel = colEntry->colHdrRel;
     char* colHdr = base + colRel;
     if (static_cast<u8>(colHdr[0]) != 1) {
         return 0;
@@ -294,7 +294,7 @@ u32 Bdat_QueryCell_AD98(void* bdat, const char* col, s32 row, s32 index){
     const char* colArg;
     s32 rowArg;
     s32 indexArg;
-    void* colEntry;
+    BdatColEntry* colEntry;
     s32 rowBase;
     s32 maxRow;
     s32 rowIdx;
@@ -307,7 +307,7 @@ u32 Bdat_QueryCell_AD98(void* bdat, const char* col, s32 row, s32 index){
     colArg = col;
     rowArg = row;
     indexArg = index;
-    colEntry = Bdat_FindColumnEntry(hdr, colArg);
+    colEntry = static_cast<BdatColEntry*>(Bdat_FindColumnEntry(hdr, colArg));
     if (colEntry == 0) {
         return 0;
     }
@@ -331,7 +331,7 @@ u32 Bdat_QueryCell_AD98(void* bdat, const char* col, s32 row, s32 index){
 
 u32 Bdat_FindColumn_AFC0(void* bdat, const char* col) {
     const char* colArg;
-    void* colEntry;
+    BdatColEntry* colEntry;
     char* colHdr;
 
     if (bdat == 0) {
@@ -340,14 +340,14 @@ u32 Bdat_FindColumn_AFC0(void* bdat, const char* col) {
     BdatHeader* hdr = static_cast<BdatHeader*>(bdat);
     char* base = reinterpret_cast<char*>(hdr);
     colArg = col;
-    colEntry = Bdat_FindColumnEntry(hdr, colArg);
+    colEntry = static_cast<BdatColEntry*>(Bdat_FindColumnEntry(hdr, colArg));
     if (colEntry == 0) {
         return 0;
     }
     if (bdat == 0) {
         return 0;
     }
-    u16 colRel = static_cast<BdatColEntry*>(colEntry)->colHdrRel;
+    u16 colRel = colEntry->colHdrRel;
     colHdr = base + colRel;
     if (static_cast<u8>(colHdr[0]) != 2) {
         return 0;
@@ -362,8 +362,8 @@ extern "C" u32 Bdat_GetMaxRow_B1EC(void* p) {
     return static_cast<BdatHeader*>(p)->maxRow;
 }
 
-extern "C" u32 Bdat_ReadCell_B434(void* table, void*, void* col, s32 row) {
-    void* colArg;
+extern "C" u32 Bdat_ReadCell_B434(BdatHeader* table, void*, BdatColEntry* col, s32 row) {
+    BdatColEntry* colArg;
     s32 rowArg;
     s32 rowIdx;
     s32 ok;
@@ -380,7 +380,7 @@ extern "C" u32 Bdat_ReadCell_B434(void* table, void*, void* col, s32 row) {
     if (table == 0) {
         return 0;
     }
-    BdatHeader* hdr = static_cast<BdatHeader*>(table);
+    BdatHeader* hdr = table;
     char* base = reinterpret_cast<char*>(hdr);
     colArg = col;
     rowArg = row;
@@ -394,7 +394,7 @@ extern "C" u32 Bdat_ReadCell_B434(void* table, void*, void* col, s32 row) {
     if (ok == 0) {
         return 0;
     }
-    colRel = static_cast<BdatColEntry*>(colArg)->colHdrRel;
+    colRel = colArg->colHdrRel;
     colHdr = base + colRel;
     if (static_cast<u8>(colHdr[0]) != 1) {
         return 0;
@@ -412,7 +412,7 @@ extern "C" u32 Bdat_ReadCell_B434(void* table, void*, void* col, s32 row) {
 
 u32 Bdat_FindColumnAlt_B204(void* bdat, const char* col) {
     const char* colArg;
-    void* colEntry;
+    BdatColEntry* colEntry;
     char* colHdr;
 
     if (bdat == 0) {
@@ -421,14 +421,14 @@ u32 Bdat_FindColumnAlt_B204(void* bdat, const char* col) {
     BdatHeader* hdr = static_cast<BdatHeader*>(bdat);
     char* base = reinterpret_cast<char*>(hdr);
     colArg = col;
-    colEntry = Bdat_FindColumnEntry(hdr, colArg);
+    colEntry = static_cast<BdatColEntry*>(Bdat_FindColumnEntry(hdr, colArg));
     if (colEntry == 0) {
         return 0;
     }
     if (bdat == 0) {
         return 0;
     }
-    u16 colRel = static_cast<BdatColEntry*>(colEntry)->colHdrRel;
+    u16 colRel = colEntry->colHdrRel;
     colHdr = base + colRel;
     return static_cast<u8>(colHdr[1]);
 }
@@ -448,8 +448,8 @@ u32 Bdat_GetFlagValue(void* bdat, const char* col1, s32 row, const char* col2){
     s32 maxRow;
     s32 rowIdx;
     s32 ok;
-    void* col1Entry;
-    void* col2Entry;
+    BdatColEntry* col1Entry;
+    BdatColEntry* col2Entry;
     BdatColHdrFlag* flagHdr;
     char* col1Hdr;
     u32 val;
@@ -476,16 +476,16 @@ u32 Bdat_GetFlagValue(void* bdat, const char* col1, s32 row, const char* col2){
     if (ok == 0) {
         return 0;
     }
-    col1Entry = Bdat_FindColumnEntry(hdr, col1Arg);
+    col1Entry = static_cast<BdatColEntry*>(Bdat_FindColumnEntry(hdr, col1Arg));
     if (col1Entry == 0) {
         return 0;
     }
     col2Arg = col2;
-    col2Entry = Bdat_FindColumnEntry(hdr, col2Arg);
+    col2Entry = static_cast<BdatColEntry*>(Bdat_FindColumnEntry(hdr, col2Arg));
     if (col2Entry == 0) {
         return 0;
     }
-    u16 col2Rel = static_cast<BdatColEntry*>(col2Entry)->colHdrRel;
+    u16 col2Rel = col2Entry->colHdrRel;
     flagHdr = reinterpret_cast<BdatColHdrFlag*>(base + col2Rel);
     if (flagHdr->type != 3 ||
         static_cast<u16>(reinterpret_cast<uintptr_t>(col1Entry) -
@@ -494,7 +494,7 @@ u32 Bdat_GetFlagValue(void* bdat, const char* col1, s32 row, const char* col2){
         return 0;
     }
     val = 0;
-    u16 col1Rel = static_cast<BdatColEntry*>(col1Entry)->colHdrRel;
+    u16 col1Rel = col1Entry->colHdrRel;
     col1Hdr = base + col1Rel;
     if (col1Hdr[0] == 1) {
         u16 stride = hdr->stride;
@@ -666,12 +666,12 @@ int getArrayVal(VMThread* t, void* bdat){
 
 int getArrayCount(VMThread* t, void* bdat) {
     VMThread* thread;
-    void* bdatTbl;
+    BdatHeader* bdatTbl;
     const char* col;
     VMArg result;
 
     thread = t;
-    bdatTbl = bdat;
+    bdatTbl = static_cast<BdatHeader*>(bdat);
     col = vmArgStringGet(2, vmArgPtrGet(thread, 1));
     result.type = VM_TYPE_INT;
     result.value.uintVal = Bdat_FindColumn_AFC0(bdatTbl, col);
@@ -681,12 +681,12 @@ int getArrayCount(VMThread* t, void* bdat) {
 
 int getVarType(VMThread* t, void* bdat) {
     VMThread* thread;
-    void* bdatTbl;
+    BdatHeader* bdatTbl;
     const char* col;
     VMArg result;
 
     thread = t;
-    bdatTbl = bdat;
+    bdatTbl = static_cast<BdatHeader*>(bdat);
     col = vmArgStringGet(2, vmArgPtrGet(thread, 1));
     result.type = VM_TYPE_INT;
     result.value.uintVal = Bdat_FindColumnAlt_B204(bdatTbl, col);
@@ -714,14 +714,14 @@ int getIdTop(VMThread* t, void* bdat) {
 
 int getFlagVal(VMThread* t, void* bdat) {
     VMThread* thread;
-    void* bdatTbl;
+    BdatHeader* bdatTbl;
     const char* col1;
     s32 row;
     const char* col2;
     VMArg result;
 
     thread = t;
-    bdatTbl = bdat;
+    bdatTbl = static_cast<BdatHeader*>(bdat);
     col1 = vmArgStringGet(2, vmArgPtrGet(thread, 1));
     row = vmArgIntGet(3, vmArgPtrGet(thread, 2));
     col2 = vmArgStringGet(4, vmArgPtrGet(thread, 3));

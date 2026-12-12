@@ -99,15 +99,17 @@ nw4r::lyt::ArcResourceAccessor* CLibLayout::createArcResourceAccessor() {
 }
 
 nw4r::lyt::Picture* CLibLayout::createPicture(TPLPalette* pTplRes) {
-    void* mem = MEMAllocFromAllocator(&CLibLayout::spInstance->mAllocator,
-                                      sizeof(nw4r::lyt::Picture));
+    nw4r::lyt::Picture* mem = static_cast<nw4r::lyt::Picture*>(
+        MEMAllocFromAllocator(&CLibLayout::spInstance->mAllocator,
+                              sizeof(nw4r::lyt::Picture)));
     return new (mem) nw4r::lyt::Picture(
         nw4r::lyt::TexMap(pTplRes, 0));
 }
 
 nw4r::lyt::TextBox* CLibLayout::createTextbox() {
-    void* mem = MEMAllocFromAllocator(&CLibLayout::spInstance->mAllocator,
-                                      sizeof(nw4r::lyt::TextBox));
+    nw4r::lyt::TextBox* mem = static_cast<nw4r::lyt::TextBox*>(
+        MEMAllocFromAllocator(&CLibLayout::spInstance->mAllocator,
+                              sizeof(nw4r::lyt::TextBox)));
     return new (mem) nw4r::lyt::TextBox(0);
 }
 
@@ -278,7 +280,7 @@ void UnkClass_8045F564::createRegion(int size1, int size2, const char* name, int
 
     mtl::MemManager::setMemInitFlag(true);
 
-    void* allocData = mtl::MemManager::getMaxAllocData(unk0);
+    u8* allocData = static_cast<u8*>(mtl::MemManager::getMaxAllocData(unk0));
     unk4 = reinterpret_cast<u32>(MEMCreateFrmHeapEx(allocData, size2, 0));
 }
 

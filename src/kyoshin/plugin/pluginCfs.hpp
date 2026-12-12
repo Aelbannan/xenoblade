@@ -17,6 +17,8 @@ extern "C" void pluginCfsRegist();
 namespace ml {
 struct CVec3;
 } // namespace ml
+// getTask() returns the game task (partyWarp reads its +0x8C counter).
+class CTaskGame;
 
 namespace cf {
 
@@ -62,7 +64,7 @@ public:
     virtual void vf_F8() = 0; virtual void vf_FC() = 0;
     virtual void vf_100() = 0; virtual void vf_104() = 0;
     virtual void vf_108() = 0; virtual void vf_10C() = 0;
-    virtual void* getTask();   // vtable slot 0x110 (RTTI consumes slots 0,4)
+    virtual CTaskGame* getTask();   // vtable slot 0x110 (RTTI consumes slots 0,4)
 };
 
 } // namespace cf

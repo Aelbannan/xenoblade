@@ -3951,7 +3951,7 @@ struct RenderMat {
     u8 pad_0x00[0x1c];
     u16 field_0x1c;             // flags bitfield
     u8 pad_0x1e[0x114 - 0x1e];
-    void* field_0x114;          // material data block
+    u8* field_0x114;          // material data block (byte-read via u8* casts at -0x1c/-4)
 };
 struct ColorSrcHolder {
     u8 pad_0x00[0x5c];
@@ -4285,9 +4285,10 @@ void EffFxArmNodeFlag40(EffectScene* scene) {
 
 // Camera-side layout for EffFxProjectWorldToScreen: a pointer at 0x08 to an object whose
 // +0x10 is the projection-matrix source.
+class CScn;
 struct D3B14CamObj {
     u8 pad_0x00[0x10];
-    void* field_0x10;
+    CScn* field_0x10; // scene handle passed to Scn_CopyCamProjMatrix (CScn* in CScn.cpp)
 };
 struct D3B14Cam {
     u8 pad_0x00[0x08];

@@ -274,7 +274,7 @@ extern "C" void CfGimmick_ClearManagerBinding(cf::CfGimmick* gimmick) {
     }
 }
 
-extern "C" void CfGimmick_LoadBdatAreaPos(CfGimmick* gimmick, float* out, void* unused, void** holder) {
+extern "C" void CfGimmick_LoadBdatAreaPos(CfGimmick* gimmick, float* out, void** bdatTable, BdatFileData** holder) {
     // Read three adjacent bdat columns starting at each +2 prefix, converting
     // each integer cell to a scaled float written into the output vector.
     // The table keeps its declared void*[] type (no reinterpret); each entry
@@ -288,7 +288,7 @@ extern "C" void CfGimmick_LoadBdatAreaPos(CfGimmick* gimmick, float* out, void* 
         *holder, &((const char*)col[2])[2], gimmick->field_64);
 }
 
-extern "C" void CfGimmick_LoadBdatAreaExtents(CfGimmick* gimmick, CfGimmickCollider* out, void* unused, void** holder) {
+extern "C" void CfGimmick_LoadBdatAreaExtents(CfGimmick* gimmick, CfGimmickCollider* out, void** bdatTable, BdatFileData** holder) {
     const void** col = gGimmickBdatColumns;
     u32 rawA = getBdatStringColumnValue(
         *holder, &((const char*)col[3])[2], gimmick->field_64);
@@ -304,7 +304,7 @@ extern "C" void CfGimmick_LoadBdatAreaExtents(CfGimmick* gimmick, CfGimmickColli
     out->extents[3] = 0.01f * (f32)*(const u16*)&rawD;
 }
 
-extern "C" void CfGimmick_LoadBdatClAreaExtents(CfGimmick* gimmick, CfGimmickCollider* out, void* unused, void** holder) {
+extern "C" void CfGimmick_LoadBdatClAreaExtents(CfGimmick* gimmick, CfGimmickCollider* out, void** bdatTable, BdatFileData** holder) {
     // Retail truncates
     // (stw + lhz, not rlwinm); writing the truncation as a deref of the
     // call result's storage reproduces the memory-load idiom.  The f32 cast
@@ -319,7 +319,7 @@ extern "C" void CfGimmick_LoadBdatClAreaExtents(CfGimmick* gimmick, CfGimmickCol
     out->extents[3] = 0.01f * (f32)*(const u16*)&rawD;
 }
 
-extern "C" void CfGimmick_LoadBdatAreaRotation(CfGimmick* gimmick, f32* out, void* bdat, void** table) {
+extern "C" void CfGimmick_LoadBdatAreaRotation(CfGimmick* gimmick, f32* out, void** bdatTable, BdatFileData** table) {
     // Address-taking forces the call result to spill; the s16 deref reload
     // emits retail's stw + lha memory truncation idiom.
     const void** col = gGimmickBdatColumns;
@@ -334,7 +334,7 @@ extern "C" void CfGimmick_LoadBdatAreaRotation(CfGimmick* gimmick, f32* out, voi
     out[2] = (f32)*(const s16*)&rawC * ml::deg2rad;
 }
 
-extern "C" void CfGimmick_LoadBdatAreaPosIndexed(CfGimmick* gimmick, f32* out, void* unused, void** holder, int v) {
+extern "C" void CfGimmick_LoadBdatAreaPosIndexed(CfGimmick* gimmick, f32* out, void** bdatTable, BdatFileData** holder, int v) {
     // Column-name slots through the declared void*[] table type (a named u8*
     // local spilled the table base into r30 vs retail's r5, so the entries
     // are converted at the use site).
@@ -354,7 +354,7 @@ extern "C" void CfGimmick_LoadBdatAreaPosIndexed(CfGimmick* gimmick, f32* out, v
         *holder, (const char*)col[2], gimmick->field_64);
 }
 
-extern "C" void CfGimmick_LoadBdatAreaExtentsIndexed(CfGimmick* gimmick, CfGimmickCollider* out, void* unused, void** holder, int v) {
+extern "C" void CfGimmick_LoadBdatAreaExtentsIndexed(CfGimmick* gimmick, CfGimmickCollider* out, void** bdatTable, BdatFileData** holder, int v) {
     char** col = (char**)gGimmickBdatColumns;
     u8 c = (u8)(v + 0x41);
     col[6][0] = (u8)c;
@@ -371,7 +371,7 @@ extern "C" void CfGimmick_LoadBdatAreaExtentsIndexed(CfGimmick* gimmick, CfGimmi
     out->extents[3] = 0.01f * (f32)*(const u16*)&rawD;
 }
 
-extern "C" void CfGimmick_LoadBdatAreaRotationIndexed(CfGimmick* gimmick, f32* out, void* unused, void** holder, int v) {
+extern "C" void CfGimmick_LoadBdatAreaRotationIndexed(CfGimmick* gimmick, f32* out, void** bdatTable, BdatFileData** holder, int v) {
     char** col = (char**)gGimmickBdatColumns;
     u8 c = (u8)(v + 0x41);
     col[9][0] = c;

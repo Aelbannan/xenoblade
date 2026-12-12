@@ -46,7 +46,7 @@
 
 // Forward declarations for functions defined later in this file
 extern "C" s32 RoundHalfAway0(float f);
-extern "C" void CopyTabSlotVec(u32*, void*, u32);
+extern "C" void CopyTabSlotVec(u32*, u16*, u32);
 
 // .sbss 0x80664488: the sixteen cursor/label colour quads owned by this TU.
 GXColorS10 itemBoxGrid_slotLabelNeutralTop;
@@ -1551,9 +1551,9 @@ void CItemBoxGridFull::SortByItemU16() {
         for (j = 0; j < this->field_2800 - 1 - i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[j];
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
-            void* obj1 = CItem_kindPtr(this->field_2802, e1->id);
-            void* obj2 = CItem_kindPtr(this->field_2802, e2->id);
-            if (((CItemBoxItem*)obj1)->mFlags <= ((CItemBoxItem*)obj2)->mFlags) continue;
+            CItemBoxItem* obj1 = (CItemBoxItem*)CItem_kindPtr(this->field_2802, e1->id);
+            CItemBoxItem* obj2 = (CItemBoxItem*)CItem_kindPtr(this->field_2802, e2->id);
+            if (obj1->mFlags <= obj2->mFlags) continue;
             CItemBoxGridEntry::Swap(*e1, *e2);
             swapped = 1;
         }
@@ -1573,8 +1573,8 @@ void CItemBoxGridFull::SortByPriceDesc() {
         for (j = 0; j < this->field_2800 - 1 - i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[j];
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
-            void* obj1 = CItem_kindPtr(this->field_2802, e1->id);
-            void* obj2 = CItem_kindPtr(this->field_2802, e2->id);
+            CItemExt* obj1 = CItem_kindPtr(this->field_2802, e1->id);
+            CItemExt* obj2 = CItem_kindPtr(this->field_2802, e2->id);
             u32 v2 = this->GetItemBasePrice(obj2);
             u32 v1 = this->GetItemBasePrice(obj1);
             if (v1 >= v2) continue;
@@ -1598,11 +1598,11 @@ void CItemBoxGridFull::SortByKindNameD() {
         for (j = 0; j < this->field_2800 - 1 - i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[j];
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
-            void* obj1 = CItem_kindPtr(this->field_2802, e1->id);
-            void* obj2 = CItem_kindPtr(this->field_2802, e2->id);
-            u32 w1 = ((CItemBoxItem*)obj1)->mWord;
+            CItemBoxItem* obj1 = (CItemBoxItem*)CItem_kindPtr(this->field_2802, e1->id);
+            CItemBoxItem* obj2 = (CItemBoxItem*)CItem_kindPtr(this->field_2802, e2->id);
+            u32 w1 = obj1->mWord;
             u16 k1 = BdatGetItemId(w1 >> 20);
-            u32 w2 = ((CItemBoxItem*)obj2)->mWord;
+            u32 w2 = obj2->mWord;
             u16 k2 = BdatGetItemId(w2 >> 20);
             u8 c1 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmCollectListFileData, "type", k1 & 0xFFFF);
             u8 c2 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmCollectListFileData, "type", k2 & 0xFFFF);
@@ -1624,9 +1624,9 @@ void CItemBoxGridFull::SortByItemByte6() {
         for (j = 0; j < this->field_2800 - 1 - i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[j];
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
-            void* obj1 = CItem_kindPtr(this->field_2802, e1->id);
-            void* obj2 = CItem_kindPtr(this->field_2802, e2->id);
-            if (((CItemBoxItem*)obj1)->mTier >= ((CItemBoxItem*)obj2)->mTier) continue;
+            CItemBoxItem* obj1 = (CItemBoxItem*)CItem_kindPtr(this->field_2802, e1->id);
+            CItemBoxItem* obj2 = (CItemBoxItem*)CItem_kindPtr(this->field_2802, e2->id);
+            if (obj1->mTier >= obj2->mTier) continue;
             CItemBoxGridEntry::Swap(*e1, *e2);
             swapped = 1;
         }
@@ -1717,7 +1717,7 @@ void CItemBoxGridFull::SortByFlag6Asc() {
 // slot value (u16). v2 (item j+1) is evaluated before v1 to match retail's
 // call order; the 3-slot temp shuffle is the same shape as SortByItemU16.
 void CItemBoxGridFull::SortByItemVf08() {
-    void* obj2;
+    CItemData* obj2;
     u16 v2;
     u16 i;
     for (i = 0; i < this->field_2800 - 1; i++) {
@@ -1726,11 +1726,11 @@ void CItemBoxGridFull::SortByItemVf08() {
         for (j = 0; j < this->field_2800 - 1 - i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[j];
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
-            void* obj1 = CItem_kindPtr(this->field_2802, e1->id);
-            obj2 = CItem_kindPtr(this->field_2802, e2->id);
-            v2 = (u16)CItem_initItemImplInstances((CItemData*)obj2)->vf08((CItemData*)obj2);
+            CItemData* obj1 = (CItemData*)CItem_kindPtr(this->field_2802, e1->id);
+            obj2 = (CItemData*)CItem_kindPtr(this->field_2802, e2->id);
+            v2 = (u16)CItem_initItemImplInstances(obj2)->vf08(obj2);
             u16 v1;
-            v1 = (u16)CItem_initItemImplInstances((CItemData*)obj1)->vf08((CItemData*)obj1);
+            v1 = (u16)CItem_initItemImplInstances(obj1)->vf08(obj1);
             if (v1 >= v2) continue;
             CItemBoxGridEntry::Swap(*e1, *e2);
             swapped = 1;
@@ -1836,10 +1836,10 @@ void CItemBoxGridFull::SortByItemVf30() {
         for (j = 0; j < this->field_2800 - 1 - i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[j];
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
-            void* obj1 = CItem_kindPtr(this->field_2802, e1->id);
-            void* obj2 = CItem_kindPtr(this->field_2802, e2->id);
-            u16 v2 = CItem_initItemImplInstances((CItemData*)obj2)->vf30((CItemData*)obj2);
-            u16 v1 = CItem_initItemImplInstances((CItemData*)obj1)->vf30((CItemData*)obj1);
+            CItemData* obj1 = (CItemData*)CItem_kindPtr(this->field_2802, e1->id);
+            CItemData* obj2 = (CItemData*)CItem_kindPtr(this->field_2802, e2->id);
+            u16 v2 = CItem_initItemImplInstances(obj2)->vf30(obj2);
+            u16 v1 = CItem_initItemImplInstances(obj1)->vf30(obj1);
             if (v1 >= v2) continue;
             CItemBoxGridEntry::Swap(*e1, *e2);
             swapped = 1;
@@ -1859,8 +1859,8 @@ void CItemBoxGridFull::SortByEquipAsc() {
         for (j = 0; j < this->field_2800 - 1 - i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[j];
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
-            void* obj1 = CItem_kindPtr(this->field_2802, e1->id);
-            void* obj2 = CItem_kindPtr(this->field_2802, e2->id);
+            CItemExt* obj1 = CItem_kindPtr(this->field_2802, e1->id);
+            CItemExt* obj2 = CItem_kindPtr(this->field_2802, e2->id);
             u32 v1 = this->HasEquippedSlot(obj1);
             u32 v2 = this->HasEquippedSlot(obj2);
             if (v1 >= v2) continue;
@@ -1882,8 +1882,8 @@ void CItemBoxGridFull::SortByEquipDesc() {
         for (j = 0; j < this->field_2800 - 1 - i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[j];
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
-            void* obj1 = CItem_kindPtr(this->field_2802, e1->id);
-            void* obj2 = CItem_kindPtr(this->field_2802, e2->id);
+            CItemExt* obj1 = CItem_kindPtr(this->field_2802, e1->id);
+            CItemExt* obj2 = CItem_kindPtr(this->field_2802, e2->id);
             u32 v1 = this->HasEquippedSlot(obj1);
             u32 v2 = this->HasEquippedSlot(obj2);
             if (v1 <= v2) continue;
@@ -1986,11 +1986,11 @@ void CItemBoxGridFull::SortByCapKeyAsc() {
         for (j = 0; j < this->field_2800 - 1 - i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[j];
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
-            void* obj1 = CItem_kindPtr(this->field_2802, e1->id);
-            void* obj2 = CItem_kindPtr(this->field_2802, e2->id);
-            u32 w1 = ((CItemBoxItem*)obj1)->mWord;
+            CItemBoxItem* obj1 = (CItemBoxItem*)CItem_kindPtr(this->field_2802, e1->id);
+            CItemBoxItem* obj2 = (CItemBoxItem*)CItem_kindPtr(this->field_2802, e2->id);
+            u32 w1 = obj1->mWord;
             u16 k1 = BdatGetItemId(w1 >> 20);
-            u32 w2 = ((CItemBoxItem*)obj2)->mWord;
+            u32 w2 = obj2->mWord;
             u16 k2 = BdatGetItemId(w2 >> 20);
             u8 c1 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "arm_phy", k1 & 0xFFFF);
             u8 c2 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "arm_phy", k2 & 0xFFFF);
@@ -2013,11 +2013,11 @@ void CItemBoxGridFull::SortByCapKey2Asc() {
         for (j = 0; j < this->field_2800 - 1 - i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[j];
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
-            void* obj1 = CItem_kindPtr(this->field_2802, e1->id);
-            void* obj2 = CItem_kindPtr(this->field_2802, e2->id);
-            u32 w1 = ((CItemBoxItem*)obj1)->mWord;
+            CItemBoxItem* obj1 = (CItemBoxItem*)CItem_kindPtr(this->field_2802, e1->id);
+            CItemBoxItem* obj2 = (CItemBoxItem*)CItem_kindPtr(this->field_2802, e2->id);
+            u32 w1 = obj1->mWord;
             u16 k1 = BdatGetItemId(w1 >> 20);
-            u32 w2 = ((CItemBoxItem*)obj2)->mWord;
+            u32 w2 = obj2->mWord;
             u16 k2 = BdatGetItemId(w2 >> 20);
             u8 c1 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "arm_eth", k1 & 0xFFFF);
             u8 c2 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "arm_eth", k2 & 0xFFFF);
@@ -2076,11 +2076,11 @@ void CItemBoxGridFull::SortByCapKeyDesc() {
         for (j = 0; j < this->field_2800 - 1 - i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[j];
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
-            void* obj1 = CItem_kindPtr(this->field_2802, e1->id);
-            void* obj2 = CItem_kindPtr(this->field_2802, e2->id);
-            u32 w1 = ((CItemBoxItem*)obj1)->mWord;
+            CItemBoxItem* obj1 = (CItemBoxItem*)CItem_kindPtr(this->field_2802, e1->id);
+            CItemBoxItem* obj2 = (CItemBoxItem*)CItem_kindPtr(this->field_2802, e2->id);
+            u32 w1 = obj1->mWord;
             u16 k1 = BdatGetItemId(w1 >> 20);
-            u32 w2 = ((CItemBoxItem*)obj2)->mWord;
+            u32 w2 = obj2->mWord;
             u16 k2 = BdatGetItemId(w2 >> 20);
             u8 c1 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "eva_rate", k1 & 0xFFFF);
             u8 c2 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "eva_rate", k2 & 0xFFFF);
@@ -2103,10 +2103,10 @@ void CItemBoxGridFull::SortByItemVf90() {
         for (j = 0; j < this->field_2800 - 1 - i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[j];
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
-            void* obj1 = CItem_kindPtr(this->field_2802, e1->id);
-            void* obj2 = CItem_kindPtr(this->field_2802, e2->id);
-            u32 v1 = (u32)CItem_initItemImplInstances((CItemData*)obj1)->vf90((CItemData*)obj1);
-            u32 v2 = (u32)CItem_initItemImplInstances((CItemData*)obj2)->vf90((CItemData*)obj2);
+            CItemData* obj1 = (CItemData*)CItem_kindPtr(this->field_2802, e1->id);
+            CItemData* obj2 = (CItemData*)CItem_kindPtr(this->field_2802, e2->id);
+            u32 v1 = (u32)CItem_initItemImplInstances(obj1)->vf90(obj1);
+            u32 v2 = (u32)CItem_initItemImplInstances(obj2)->vf90(obj2);
             if ((u8)v1 >= (u8)v2) continue;
             CItemBoxGridEntry::Swap(*e1, *e2);
             swapped = 1;
@@ -2687,7 +2687,7 @@ void CItemBoxGrid::GridMoveCursorLeft() {
             }
         }
         u32 tmp[3];
-        CopyTabSlotVec(tmp, arr, (u8)((s8)field_545 * 4 + (u8)field_546));
+        CopyTabSlotVec(tmp, (u16*)arr, (u8)((s8)field_545 * 4 + (u8)field_546));
         mCur18.setRootPaneTranslate((const nw4r::math::VEC3*)(tmp));
         goto sound_and_return;
     }
@@ -2757,7 +2757,7 @@ unsigned short ArrayGet12(const unsigned short* p, unsigned char i) {
 // (value loads into freed r4); MWCC always bases in r4 (value in r5), same
 // ABI-boundary r4<->r5 class as reslistCount. Decl-order and word-indexed
 // variants invariant; witness rejects (no bijection in [3,11)).
-void CopyTabSlotVec(u32* dst, void* src, u32 idx) {
+void CopyTabSlotVec(u32* dst, u16* src, u32 idx) {
     if (idx >= 12) return;
     u32 v24, v28;
     CibgTabSlot12* slots = (CibgTabSlot12*)src;
@@ -2822,7 +2822,7 @@ void CItemBoxGrid::GridMoveCursorRight() {
             }
         }
         u32 buf14[3];
-        CopyTabSlotVec(buf14, sub, (u32)(u8)((s8)field_545 * 4 + field_546));
+        CopyTabSlotVec(buf14, (u16*)sub, (u32)(u8)((s8)field_545 * 4 + field_546));
         mCur18.setRootPaneTranslate((const nw4r::math::VEC3*)(buf14));
         goto sound_and_return2;
     }
@@ -2939,7 +2939,7 @@ void CItemBoxGrid::GridMoveCursorDown() {
             }
         }
         u32 sbuf[3];
-        CopyTabSlotVec(sbuf, sub, (u8)(field_546 + (s8)field_545 * 4));
+        CopyTabSlotVec(sbuf, (u16*)sub, (u8)(field_546 + (s8)field_545 * 4));
         mCur18.setRootPaneTranslate((const nw4r::math::VEC3*)(sbuf));
         playUISound(1);
         return;
@@ -3022,7 +3022,7 @@ void CItemBoxGrid::GridMoveCursorUp() {
             }
         }
         u32 buf[3];
-        CopyTabSlotVec(buf, sub, (u8)(field_546 + (s8)field_545 * 4));
+        CopyTabSlotVec(buf, (u16*)sub, (u8)(field_546 + (s8)field_545 * 4));
         mCur18.setRootPaneTranslate((const nw4r::math::VEC3*)buf);
         playUISound(1);
         return;

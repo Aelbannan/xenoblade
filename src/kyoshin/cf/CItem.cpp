@@ -145,7 +145,7 @@ void CItemRec_packFromBdat(CItemRec* rec, u32 a, u32 b, u32 c, u32 d) {
 
     // Default value from the fixed column; empty -> random in the rank's
     // [lower, upper] range from the skill table.
-    void* hD8 = ::cf::CfBdat::spBtlSkillListFileData;
+    BdatFileData* hD8 = (BdatFileData*)::cf::CfBdat::spBtlSkillListFileData;
     u32 val = BdatValue::toU8(getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData, "percent", a));
     if (val == 0) {
         u8 lo = BdatValue::toU8(getBdatStringColumnValue(hD8, sItemNameTableA[rec->mWord.mC], b));
@@ -187,7 +187,7 @@ char* sForcedColumnB = "materia1Per";
 
 // name-guess: dead-stripped BDAT item-id helper; these two literals precede
 // the TU's first jwl_slot use in the retail pool.
-extern "C" void CItem_lookupItemIdColumns(void* h, u32 row) {
+extern "C" void CItem_lookupItemIdColumns(BdatFileData* h, u32 row) {
     getBdatStringColumnValue(h, "itemID", row);
     getBdatStringColumnValue(h, "rankType", row);
 }
@@ -195,7 +195,7 @@ extern "C" void CItem_lookupItemIdColumns(void* h, u32 row) {
 // ITM itemList lookups by item id: the item's per-category row ("itemID",
 // 0 for the empty id) and its rank type.
 static inline u16 CItem_itemRowOf(u32 id) {
-    void* h = ::cf::CfBdat::spItmItemListFileData;
+    BdatFileData* h = (BdatFileData*)::cf::CfBdat::spItmItemListFileData;
     if (id != 0) {
         return BdatValue::toU16(getBdatStringColumnValue(h, "itemID", id));
     }
@@ -211,13 +211,13 @@ extern "C" void CItem_reCount(CItemExt* rec) {
     rec->mCount = 0;
     if ((word >> 20) != 0) {
         u32 cat = (word >> 16) & 0xF;
-        void* h = 0;
+        BdatFileData* h = 0;
         if (cat == 2) {
-            h = ::cf::CfBdat::spItmWpnListFileData;
+            h = (BdatFileData*)::cf::CfBdat::spItmWpnListFileData;
         } else {
             u32 b = 4 <= cat && cat <= 8;
             if (b) {
-                h = ::cf::CfBdat::spItmEquipListFileData;
+                h = (BdatFileData*)::cf::CfBdat::spItmEquipListFileData;
             }
         }
         if (h != 0) {
@@ -299,7 +299,7 @@ void setItemCategory(CItemData*, unsigned long* ptr, unsigned long val) {
 // caller-supplied column for the record's row id (bits 16-26).
 extern "C" u32 CItemData_lookupBdatCol(CItemData* rec, const char* colName) {
     u16 kind, row;
-    void* h = CItem_resolveFamilyBdat(rec->field_00 >> 20, &kind, &row);
+    BdatFileData* h = (BdatFileData*)CItem_resolveFamilyBdat(rec->field_00 >> 20, &kind, &row);
     return getBdatStringColumnValue(h, colName, (rec->field_00 >> 5) & 0x7FF);
 }
 
@@ -328,7 +328,7 @@ const char* CItemRec_lookup88(u32 unused, CItemRec* rec) {
     u32 v = rec->field_00;
     const char* col = sItemNameColumnA;
     u16 a, b;
-    void* h = CItem_resolveFamilyBdat(v >> 20, &b, &a);
+    BdatFileData* h = (BdatFileData*)CItem_resolveFamilyBdat(v >> 20, &b, &a);
     u32 v2 = rec->field_00;
     const char* s = (const char*)getBdatStringColumnValue(h, col, (v2 >> 5) & 0x7FF);
     const char* result = "";
@@ -348,7 +348,7 @@ const char* CItemRec_lookup8C(u32 unused, CItemRec* rec) {
     // lwz r31, sItemNameColumnB@sda21(r0) - d-form r0 is literal zero).
     const char* col = sItemNameColumnB;
     u16 a, b;
-    void* h = CItem_resolveFamilyBdat(v >> 20, &b, &a);
+    BdatFileData* h = (BdatFileData*)CItem_resolveFamilyBdat(v >> 20, &b, &a);
     u32 v2 = rec->field_00;
     const char* s = (const char*)getBdatStringColumnValue(h, col, (v2 >> 5) & 0x7FF);
     // Eager default-string address + conditional select (retail: lis/cmpi/
@@ -363,7 +363,7 @@ const char* CItemRec_twin88b(u32 unused, CItemRec* rec) {
     u32 v = rec->field_00;
     const char* col = sItemNameColumnA;
     u16 a, b;
-    void* h = CItem_resolveFamilyBdat(v >> 20, &b, &a);
+    BdatFileData* h = (BdatFileData*)CItem_resolveFamilyBdat(v >> 20, &b, &a);
     u32 v2 = rec->field_00;
     const char* s = (const char*)getBdatStringColumnValue(h, col, (v2 >> 5) & 0x7FF);
     const char* result = "";
@@ -380,7 +380,7 @@ const char* CItemRec_getNameIfKind2(u32 unused, CItemRec* rec) {
     if (((v >> 16) & 0xF) == 2) {
         const char* col = sItemNameColumnB;
         u16 kind, row;
-        void* h = CItem_resolveFamilyBdat(v >> 20, &row, &kind);
+        BdatFileData* h = (BdatFileData*)CItem_resolveFamilyBdat(v >> 20, &row, &kind);
         // Volatile re-read after the call (retail reloads the packed word).
         u32 v2 = rec->field_00;
         const char* s = (const char*)getBdatStringColumnValue(h, col, (v2 >> 5) & 0x7FF);
@@ -467,7 +467,7 @@ const char* CItemRec_twin88c(u32 unused, CItemRec* rec) {
     u32 v = rec->field_00;
     const char* col = sItemNameColumnA;
     u16 a, b;
-    void* h = CItem_resolveFamilyBdat(v >> 20, &b, &a);
+    BdatFileData* h = (BdatFileData*)CItem_resolveFamilyBdat(v >> 20, &b, &a);
     u32 v2 = rec->field_00;
     const char* s = (const char*)getBdatStringColumnValue(h, col, (v2 >> 5) & 0x7FF);
     const char* result = "";
@@ -480,7 +480,7 @@ const char* CItemRec_twin8Cb(u32 unused, CItemRec* rec) {
     u32 v = rec->field_00;
     const char* col = sItemNameColumnB;
     u16 a, b;
-    void* h = CItem_resolveFamilyBdat(v >> 20, &b, &a);
+    BdatFileData* h = (BdatFileData*)CItem_resolveFamilyBdat(v >> 20, &b, &a);
     u32 v2 = rec->field_00;
     const char* s = (const char*)getBdatStringColumnValue(h, col, (v2 >> 5) & 0x7FF);
     const char* result = "";
@@ -501,11 +501,11 @@ void CItem_RebuildEntries(u32 unused, CItemExt* item) {
     item->mEntries[3] = -1;
     item->mCount = 0;
     if ((w1 >> 20) != 0) {
-        void* h = 0;
+        BdatFileData* h = 0;
         u32 kind = (w1 >> 16) & 0xF;
         s32 flag = 0;
         if (kind == 2) {
-            h = ::cf::CfBdat::spItmWpnListFileData;
+            h = (BdatFileData*)::cf::CfBdat::spItmWpnListFileData;
         } else {
             // Materialized boolean keeps the retail's two separate cmplwi
             // compares.
@@ -516,7 +516,7 @@ void CItem_RebuildEntries(u32 unused, CItemExt* item) {
             }
         }
         if (flag != 0) {
-            h = ::cf::CfBdat::spItmEquipListFileData;
+            h = (BdatFileData*)::cf::CfBdat::spItmEquipListFileData;
         }
         if (h != 0) {
             union {
@@ -537,11 +537,11 @@ void CItem_RebuildEntries(u32 unused, CItemExt* item) {
         u32 w2 = item->field_00;
         u32 kind = (w2 >> 16) & 0xF;
         u32 row = (w2 >> 5) & 0x7FF;
-        void* handle = 0;
+        BdatFileData* handle = 0;
         s32 bound = 0;
         s32 flag = 0;
         if (kind == 2) {
-            handle = ::cf::CfBdat::spItmWpnListFileData;
+            handle = (BdatFileData*)::cf::CfBdat::spItmWpnListFileData;
             bound = 3;
         } else {
             if (4 <= kind) {
@@ -551,7 +551,7 @@ void CItem_RebuildEntries(u32 unused, CItemExt* item) {
             }
         }
         if (flag != 0) {
-            handle = ::cf::CfBdat::spItmEquipListFileData;
+            handle = (BdatFileData*)::cf::CfBdat::spItmEquipListFileData;
             bound = 1;
         }
         if (bound != 0) {
@@ -609,7 +609,7 @@ void CItemData_refreshShuffle(u32 unused, CItemData* rec) {
     union { u32 v; u8 b[4]; } t6;  // 0x0c
     u16 kind;   // 0x0a
     u16 row;    // 0x08
-    void* handle = CItem_resolveFamilyBdat(rec->field_00 >> 20, &kind, &row);
+    BdatFileData* handle = (BdatFileData*)CItem_resolveFamilyBdat(rec->field_00 >> 20, &kind, &row);
     t1.v = getBdatStringColumnValue(handle, "crs_type", row);
     u32 byte1 = t1.b[0];
     rec->field_08[0xE] = (u8)byte1;
@@ -717,10 +717,10 @@ void CItem_refRow2(u32 unused, CItemData* rec) {
     // Declared in retail register-color order (r30..r27).
     s32 i;
     u32 n;
-    void* handle;
+    BdatFileData* handle;
     u32 row;
     u32 word = rec->field_00;
-    handle = ::cf::CfBdat::spItmDropCrystalListFileData;
+    handle = (BdatFileData*)::cf::CfBdat::spItmDropCrystalListFileData;
     row = (word >> 5) & 0x7FF;
     n = CItem_initItemImplInstances(rec)->vf78(rec);
     *(u16*)&rec->field_08[8] = 0;
@@ -783,7 +783,7 @@ u8 CItemInfo_getByte22_dup1(u32, CItemInfo* obj) { return ((CItemInfoByte22*)obj
 // CItem_rankVal rank).
 void CItem_rerank4(u32 unused, CItemData* rec) {
     u32 word = rec->field_00;
-    void* handle = ::cf::CfBdat::spBtlSkillListFileData;
+    BdatFileData* handle = (BdatFileData*)::cf::CfBdat::spBtlSkillListFileData;
     u32 v = (word >> 5) & 0x7FF;
     if (v == 0) v = 1;
     *(u16*)&rec->field_08[8] = 0;
@@ -956,7 +956,7 @@ extern "C" void CItem_AddBlockCountClamped(u32 value) {
     *w = v > 999999999 ? 999999999 : v;
 }
 
-void* CItemBlock_getPtr20E8(void) { return (void*)((CItemBlockCounters*)spItemBlock)->mCountE8; }
+u32 CItemBlock_getPtr20E8(void) { return ((CItemBlockCounters*)spItemBlock)->mCountE8; }
 
 u16 sItemFamFlagTable[6] = {3, 5, 6, 7, 8, 0xB};
 
@@ -1170,7 +1170,7 @@ static inline u32 slotFlag08(u32 v) {
     return 0;
 }
 
-void* CItemBlock_getKindList(u32 arg, s32* out1, s32* out2) {
+char* CItemBlock_getKindList(u32 arg, s32* out1, s32* out2) {
     char* result = 0;
 
     CtrlRemote_TouchBitByArg(0x80c);
@@ -1312,14 +1312,14 @@ extern "C" __declspec(noinline) CItemExt* CItem_kindPtr(u32 a, s16 b) {
 s32 CItemBlock_countEmpty(u32 arg) {
     s32 count, stride;
     s32 result = 0;
-    void* list = CItemBlock_getKindList(arg, &count, &stride);
+    char* list = CItemBlock_getKindList(arg, &count, &stride);
     if (list != 0) {
         // Named stride copy after off: birth order colors off=r4, step=r5
         // (retail lwzx r0,r3,r4 / add r4,r4,r5). Using stride directly
         // colors the address-taken out-param first (r4) and swaps the pair.
         s32 off = 0;
         s32 step = stride;
-        char* p = (char*)list;
+        char* p = list;
         for (s32 i = count; i > 0; i--, off += step) {
             if (*(u32*)(p + off) == 0) result++;
         }
@@ -1393,7 +1393,7 @@ CItemExt* CItem_freeRec(u32 arg, s16* pOut, u32 family) {
 // the header declaration (plain-name reloc). The first param is u32 so call
 // sites pass the id unmasked (retail mr, not clrlwi).
 extern "C" __declspec(noinline) void* CItem_resolveFamilyBdat(u32 v, void* outA, void* outB) {
-    void* handle = ::cf::CfBdat::spItmItemListFileData;
+    BdatFileData* handle = (BdatFileData*)::cf::CfBdat::spItmItemListFileData;
     union { u32 v; u16 h[2]; } t1, t2;
     t1.v = getBdatStringColumnValue(handle, "itemType", v);
     *(u16*)outA = t1.h[0];
@@ -1440,7 +1440,7 @@ u16 CItem_getKindFromFamily(int param) {
 // result in a stack slot (retail stw + lhz round-trip).
 u16 CItem_getNameIdFromFam(u16 value) {
     // Retail loads the BDAT handle before the zero-check branch.
-    void* handle = ::cf::CfBdat::spItmItemListFileData;
+    BdatFileData* handle = (BdatFileData*)::cf::CfBdat::spItmItemListFileData;
     if (value != 0) {
         union {
             u32 v;
@@ -1723,14 +1723,14 @@ int CItem_compactRecList(u16 arg, u16* out, s32 capacity) {
     u8* list = (u8*)CItemBlock_getKindList(arg, &count, &stride);
     if (list == 0) return 0;
     u32 total = stride * count;
-    void* buf = mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), total, 4);
+    u8* buf = (u8*)mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), total, 4);
     memset(buf, 0, total);
     for (s32 i = 0; i < count; i++) out[i] = -1;
     s32 dst = 0;
     for (s32 src = 0; src < count; src++) {
         const u8* srcPtr = list + stride * src;
         if (*(u32*)srcPtr != 0) {
-            memcpy((u8*)buf + stride * dst, srcPtr, stride);
+            memcpy(buf + stride * dst, srcPtr, stride);
             out[src] = (u16)dst;
             dst++;
         }
@@ -2424,7 +2424,7 @@ found:
 
 // name-guess: dead-stripped name-column helper; SJIS/name/qst_name fill the
 // retail pool gap between itemType and cylinder_name.
-extern "C" void CItem_lookupNameColumns(void* h, u32 row) {
+extern "C" void CItem_lookupNameColumns(BdatFileData* h, u32 row) {
     getBdatStringColumnValue(h, "\x83\x47\x81\x5b\x83\x65\x83\x8b\x8d\x7a\x90\xce", row);
     getBdatStringColumnValue(h, "name", row);
     getBdatStringColumnValue(h, "qst_name", row);
@@ -2456,7 +2456,7 @@ __declspec(noinline) void CItem_buildSortName(CItemSortBuf* buf, u32 a,
     strcpy(prefix.mStr, sItemSortNamePrefix);
     if (b - 1 > 5) b = 1;
     if (d < 4 || b >= 11) d = 4;
-    void* h170 = ::cf::CfBdat::spMnuItemFileData;
+    BdatFileData* h170 = (BdatFileData*)::cf::CfBdat::spMnuItemFileData;
     const char* s = (const char*)getBdatStringColumnValue(h170, "name", b + 0x94);
     s1.mLen = (s32)strlen(s);
     strcpy(s1.mStr, s);
@@ -2878,7 +2878,7 @@ __declspec(noinline) s32 CItem_rollSubColumns(CItemFour* block, u32 item,
 // forceA/forceB and the second-iteration guarantee force a 100% roll.
 void CItem_rollForced(CItemFour* block, u32 row, s32 maxCount,
                               u32 forceA, u32 randomize, u32 forceB) {
-    void* handle = ::cf::CfBdat::spCurDropNmlListFileData;
+    BdatFileData* handle = (BdatFileData*)::cf::CfBdat::spCurDropNmlListFileData;
     s32 len = strlen(sForcedColumnA) - 1;
     CItemExt local;   // 0x10
     union {
@@ -2924,7 +2924,7 @@ void CItem_rollForced(CItemFour* block, u32 row, s32 maxCount,
 // (CItem_rollThreeColAlt / CItem_rollThreeCol / CItem_rollTwoColPick / CItem_rollSubColumns), and
 // dedupe the last two records when they share the same family id.
 extern "C" void __declspec(noinline) CItem_rollWeighted4(CItemFour* block, u32 item, u32 count, u32 row) {
-    void* handle = ::cf::CfBdat::spCurDropRarListFileData;
+    BdatFileData* handle = (BdatFileData*)::cf::CfBdat::spCurDropRarListFileData;
     union {
         u32 v;
         u8 b[4];
@@ -3004,7 +3004,7 @@ extern "C" void __declspec(noinline) CItem_rollWeighted4(CItemFour* block, u32 i
 // to 100 times), roll the matching kind's record, and dedupe the last two
 // records when they share the same family id.
 void CItem_rollWeighted4B(CItemFour* block, u32 item, u32 count) {
-    void* handle = ::cf::CfBdat::spCurDropSprListFileData;
+    BdatFileData* handle = (BdatFileData*)::cf::CfBdat::spCurDropSprListFileData;
     u16 probs[4];
     union {
         u32 v;
@@ -3086,7 +3086,7 @@ void CItem_refreshFourRec(CItemFour* block) {
 
 // Byte-read helper for item-box BDAT columns (inlined at each call site;
 // retail keeps the union spill + high-byte reload pattern per site).
-static u32 ItemColByte(void* handle, const char* col, u32 row) {
+static u32 ItemColByte(BdatFileData* handle, const char* col, u32 row) {
     union {
         u32 v;
         u8 b[4];
@@ -3100,7 +3100,7 @@ static u32 ItemColByte(void* handle, const char* col, u32 row) {
 // dispatch on the event kind (1: roll up to 2 items; 2: roll 1 + one more;
 // 3: roll 1 + one more + a third item).
 extern "C" void CItem_openAreaEventBox(s32 kind, u32 row) {
-    void* handle = ::cf::CfBdat::spCurBtlEneListFileData;
+    BdatFileData* handle = (BdatFileData*)::cf::CfBdat::spCurBtlEneListFileData;
     u32 item1 = ItemColByte(handle, "drop_nml", row);
     u32 item2 = ItemColByte(handle, "drop_rar", row);
     u32 item3 = ItemColByte(handle, "drop_spr", row);
@@ -3134,7 +3134,7 @@ extern "C" s32 CItem_rollBoxEntry(s32 type, u32 row) {
     CItemFour* blk = &lbl_eu_80573EEC;
     u32 oldCount = blk->mCount;
     if (oldCount >= 4) return 0;
-    void* handle = ::cf::CfBdat::spCurBtlEneListFileData;
+    BdatFileData* handle = (BdatFileData*)::cf::CfBdat::spCurBtlEneListFileData;
     union { u32 v; u8 b[4]; } t0;   // 0x10
     union { u32 v; u8 b[4]; } t1;   // 0x0c
     union { u32 v; u8 b[4]; } t2;   // 0x08
@@ -3174,7 +3174,7 @@ extern "C" s32 CItem_createBoxContents(u32 id) {
     block->mCount = 0;
     CItemExt scratch;       // 0x20
     memset(&scratch, 0, 0x34);
-    void* handle = ::cf::CfBdat::spFldTboxListFileData;
+    BdatFileData* handle = (BdatFileData*)::cf::CfBdat::spFldTboxListFileData;
     s32 base = (s32)Bdat_GetRowBase_B41C(handle);
     s32 total = (s32)Bdat_GetMaxRow_B1EC(handle);
     for (s32 i = 0; i < total; i++) {
@@ -3227,7 +3227,7 @@ u32 CItemParam_getCategory(u32, CItemParam* obj) { return (obj->field_0C >> 1) &
 
 u32 CItemParam_getId(u32, CItemParam* obj) { return (obj->field_0C >> 4) & 0xFFF; }
 
-void* CItemData_getBuffer(u32, CItemData* obj) { return obj->field_08; }
+u8* CItemData_getBuffer(u32, CItemData* obj) { return obj->field_08; }
 
 u32 CItemData_getInvByte6(u32, CItemData* obj) { return 1 - obj->field_06; }
 
@@ -3390,7 +3390,7 @@ u32 CItemExt_setByte48(u32 unused, CItemExt* obj, u8 val) { obj->mCount = val; r
 
 u8 CItemExt_getByte48(u32, CItemExt* obj) { return obj->mCount; }
 
-void* CItemExt_getSubRecPtr(void* u, u8* p, u32 idx) { return p + idx * 8 + 8; }
+u8* CItemExt_getSubRecPtr(void* u, u8* p, u32 idx) { return p + idx * 8 + 8; }
 
 // Zero a buffer sized by the object's virtual size (vtable slot 0x14).
 void CItem_zeroVtblBufC(CItemVtblSize* obj, u8* buf) {

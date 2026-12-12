@@ -397,9 +397,9 @@ void CPassiveSkillInfo_init(UI::CPassiveSkillInfo* self) {
                           : "fileID_1";
     u16 msgId = BdatGetU16ByTableKey("MNU_kyeassign", sel, 0x87);
     char* texName = MakeTplNameSysFile(msgId);
-    void* res = CUICfManager_getArcResourceAccessor()->GetResource(0x74696d67, texName, 0);
+    TPLPalette* res = (TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(0x74696d67, texName, 0);
     if (res != 0) {
-        PaneSetTexPaletteByName(self->mpLayout, "pic_soatbtn", (TPLPalette*)res);
+        PaneSetTexPaletteByName(self->mpLayout, "pic_soatbtn", res);
         // Hoist the texture dimension reads ahead of the pane lookup so they
         // stay in the saved registers across the virtual call (retail keeps
         // c2 in r29 / c0 in r30 during the FindPaneByName dispatch).
@@ -533,7 +533,7 @@ void CPassiveSkillInfo_setNameTex(UI::CPassiveSkillInfo* info, u8 id1, u8 id2) {
     if (id1 == 0 || id2 == 0) {
         return;
     }
-    const void* table = ::cf::CfBdat::spBtlPcListFileData;
+    const BdatFileData* table = (const BdatFileData*)::cf::CfBdat::spBtlPcListFileData;
     u16 v1 = BdatGetU16Direct(table, "tag_icon", id1);
     u16 v2 = BdatGetU16Direct(table, "tag_icon", id2);
     char* text1 = MakeTplNameSysFile(v1);
@@ -2450,10 +2450,10 @@ void CPassiveSkillLine_refreshNameTex(UI::CPassiveSkillLine* self) {
     u32 resU = (u32)(reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mArg)
                          ->GetResource(0x74696d67, text, 0));
     if (resU != 0) {
-        void* res = (void*)resU;
-        PaneSetTexPaletteByName(self->field_8, "pic_fc_sl00", (TPLPalette*)res);
-        PaneSetTexPaletteByName(self->field_8, "pic_fc_sl02", (TPLPalette*)res);
-        PaneSetTexPaletteByName(self->field_18, "pic_fc_sl01", (TPLPalette*)res);
+        TPLPalette* res = (TPLPalette*)resU;
+        PaneSetTexPaletteByName(self->field_8, "pic_fc_sl00", res);
+        PaneSetTexPaletteByName(self->field_8, "pic_fc_sl02", res);
+        PaneSetTexPaletteByName(self->field_18, "pic_fc_sl01", res);
     }
     CPassiveSkillInfo_setNameTex(&self->mInfo, idUp, idDown);
 }
@@ -3805,19 +3805,19 @@ void CPassiveSkill_learnAllSkills(UI::CPassiveSkill* self) {
             u8 b1 = 0;
             u8 b0 = 0;
             FetchRelatePair(&b1, &b0, ch);
-            void* data1 = CtrlObjectParam_GetCharEntry(b1);
+            u8* data1 = (u8*)CtrlObjectParam_GetCharEntry(b1);
             u32 idx1 = b1 * 8;
             u8 row1 = sPassiveSkillCharRows[idx1 + b0 - 9];
             UI::CPSkillLearnRecord* rec1 = reinterpret_cast<UI::CPSkillLearnRecord*>(
-                (u8*)data1 + row1 * 0xC4);
+                data1 + row1 * 0xC4);
             if ((rec1->byte393C & 1) == 0) {
                 rec1->byte393C |= 1;
             }
-            void* data2 = CtrlObjectParam_GetCharEntry(b0);
+            u8* data2 = (u8*)CtrlObjectParam_GetCharEntry(b0);
             u32 idx2 = b0 * 8;
             u8 row2 = sPassiveSkillCharRows[idx2 + b1 - 9];
             UI::CPSkillLearnRecord* rec2 = reinterpret_cast<UI::CPSkillLearnRecord*>(
-                (u8*)data2 + row2 * 0xC4);
+                data2 + row2 * 0xC4);
             if ((rec2->byte393C & 1) == 0) {
                 rec2->byte393C |= 1;
             }

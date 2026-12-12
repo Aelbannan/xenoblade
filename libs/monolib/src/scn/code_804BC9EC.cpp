@@ -526,8 +526,8 @@ void sinit_804BD8A0() {
     lbl_eu_80665968[0] = 0;
     reinterpret_cast<CColiMoverState*>(&lbl_eu_8065F32C)->initColiMover();
     u32* const obj = lbl_eu_80665968;
-    void* const dtor = (void*)&__dt__804BD8E8;
-    void* const reg = &lbl_eu_8065F418;
+    void (*const dtor)() = &__dt__804BD8E8;
+    u8* const reg = lbl_eu_8065F418;
     __register_global_object(obj, dtor, reg);
 }
 

@@ -103,11 +103,11 @@ ErrMesLangEntry* sErrMesLangTable1[8] = { (ErrMesLangEntry*)"ahx/jp1", (ErrMesLa
 // name-guess: retail table has no real name in any region symbols.txt.
 ErrMesLangEntry* sErrMesLangTable2[8] = { (ErrMesLangEntry*)"chr/jp1", (ErrMesLangEntry*)"chr/en2", (ErrMesLangEntry*)"chr/en3", (ErrMesLangEntry*)"chr/en4", (ErrMesLangEntry*)"chr/en5", (ErrMesLangEntry*)"chr/en6", (ErrMesLangEntry*)"chr/en7" };
 
-void* getErrMesLangTable0(void) { return sErrMesLangTable0; }
+ErrMesLangEntry** getErrMesLangTable0(void) { return sErrMesLangTable0; }
 
-void* getErrMesLangTable1(void) { return sErrMesLangTable1; }
+ErrMesLangEntry** getErrMesLangTable1(void) { return sErrMesLangTable1; }
 
-void* getErrMesLangTable2(void) { return sErrMesLangTable2; }
+ErrMesLangEntry** getErrMesLangTable2(void) { return sErrMesLangTable2; }
 
 // Language codes patched into the extended language-entry tables.
 extern "C" void removePackFile(char* pStr);

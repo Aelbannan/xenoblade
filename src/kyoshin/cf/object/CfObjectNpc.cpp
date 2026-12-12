@@ -24,21 +24,23 @@
 
 namespace cf {
 
+class CfResReloadImpl;  // pointer type only; its ctor decl stays in the reserved header
+
 // 0x800BFD48
 // heapFlag selects which resource-impl child is allocated into +0xB0 (0x44
 // bytes of CfResPcImpl when spawning with full PC resources, 0x20 bytes of
 // CfResReloadImpl otherwise).
 CfObjectNpc::CfObjectNpc(int heapFlag) {
     if (heapFlag != 0) {
-        void* mem = mtl::MemManager::allocate(0x44, CfRes_getAllocHandle());
+        cf::CfResPcImpl* mem = (cf::CfResPcImpl*)mtl::MemManager::allocate(0x44, CfRes_getAllocHandle());
         if (mem != NULL) {
-            mem = __ct__cf_CfResPcImpl((cf::CfResPcImpl*)mem, this);
+            mem = __ct__cf_CfResPcImpl(mem, this);
         }
         mSubObjB0 = mem;
     } else {
-        void* mem = mtl::MemManager::allocate(0x20, CfRes_getAllocHandle());
+        CfResReloadImpl* mem = (CfResReloadImpl*)mtl::MemManager::allocate(0x20, CfRes_getAllocHandle());
         if (mem != NULL) {
-            mem = __ct__cf_CfResReloadImpl(mem, this);
+            mem = (CfResReloadImpl*)__ct__cf_CfResReloadImpl(mem, this);
         }
         mSubObjB0 = mem;
     }
@@ -136,7 +138,7 @@ void CfObjectNpc::CfObject_UnkVirtualFunc4() {
 // 0x4330 integer-to-double bias constant.
 void CfObjectNpc::CObjectParam_UnkVirtualFunc4() {
     Bdat_GetTable_AA34();
-    void* fp = getFP(mObjectName);
+    u8* fp = (u8*)getFP(mObjectName);
 
     // Length-probe the name column: if it exceeds 0x1F chars, fall back to
     // the fixed string baked into the column-name table at +0xC.
@@ -171,7 +173,7 @@ void CfObjectNpc::CObjectParam_UnkVirtualFunc4() {
 // 0x800C0314
 void CfObjectNpc::loadIconType() {
     Bdat_GetTable_AA34();
-    void* fp = getFP(mObjectName);
+    u8* fp = (u8*)getFP(mObjectName);
     u16 row = unk8C_3;
     // Read the icon_type column value (return value's low byte holds it).
     const char* v = (const char*)getBdatStringColumnValue(fp, "icon_type", row);
@@ -182,7 +184,7 @@ void CfObjectNpc::loadIconType() {
 s16 CfObjectNpc::getRltMeet() {
     if (mRltMeet == -1) {
         Bdat_GetTable_AA34();
-        void* fp = getFP(mObjectName);
+        u8* fp = (u8*)getFP(mObjectName);
         u16 row = unk8C_3;
         // Lazily load the rlt_meet value from the BDAT column on first access.
         const char* v = (const char*)getBdatStringColumnValue(fp, "rlt_meet", row);

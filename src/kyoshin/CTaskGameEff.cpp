@@ -298,14 +298,14 @@ void noopGameEffTask() {}
 // container's vtable slot 0x220, 2 = createBattleActor, otherwise createNpcActor.
 // The attach target is the caller's +0x3E9C container (or null itself).
 #pragma optimize_for_size on
-extern "C" void* attachEffectById(EffHostObj* target, EffHostObj* host, u32 id, u32 mode) {
-    void* obj;
+extern "C" cf::CfObjectEff* attachEffectById(EffHostObj* target, EffHostObj* host, u32 id, u32 mode) {
+    cf::CfObjectEff* obj;
     if (mode == 1) {
-        obj = host->field_0x3E9C.vfn220(id);
+        obj = (cf::CfObjectEff*)host->field_0x3E9C.vfn220(id);
     } else if (mode == 2) {
-        obj = cf::CfGameManager::createBattleActor(id, 0);
+        obj = (cf::CfObjectEff*)cf::CfGameManager::createBattleActor(id, 0);
     } else {
-        obj = cf::CfGameManager::createNpcActor(id);
+        obj = (cf::CfObjectEff*)cf::CfGameManager::createNpcActor(id);
     }
     if (obj != nullptr) {
         // Retail folds the +0x3E9C container offset into the target variable
@@ -314,7 +314,7 @@ extern "C" void* attachEffectById(EffHostObj* target, EffHostObj* host, u32 id, 
         if (dst != nullptr) {
             dst += 0x3E9C;
         }
-        bindPartnerO_((cf::CfObjectEff*)obj, (u8*)dst, (u8*)0);
+        bindPartnerO_(obj, (u8*)dst, (u8*)0);
     }
     return obj;
 }
@@ -332,7 +332,7 @@ void* bindIndexedEffect(int index, void* manager) {
     if (spGameEffTask == nullptr) {
         return nullptr;
     }
-    void* eff = cf::CfGameManager::createNpcActor(index);
+    cf::CfObject* eff = (cf::CfObject*)cf::CfGameManager::createNpcActor(index);
     cf::CfObjectEff* obj = (cf::CfObjectEff*)__dynamic_cast(eff, 0, &__RTTI__Q22cf11CfObjectEff, &__RTTI__Q22cf8CfObject, 0);
     if (obj != nullptr && manager != nullptr) {
         bindPartnerO_(obj, (u8*)manager, (u8*)0);

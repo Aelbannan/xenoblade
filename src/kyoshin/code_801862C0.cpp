@@ -133,7 +133,7 @@ void* ArtsSelect_Lookup(void* pObj, int slot) {
             return (void*)tbl->buckets[slot % 16].slots[j].unk04;
         }
     }
-    void* r = findObjectById(slot);
+    CArtsSelectSrc* r = static_cast<CArtsSelectSrc*>(findObjectById(slot));
     if (r) {
         return r;
     }
@@ -179,21 +179,21 @@ extern "C" void* __dt__801865C4(void* self, int flags) {
 // free helper (gmFileObject); both the slot pointer and the slot's halfword
 // flag at +0x100 are cleared on the armed path only.
 void ArtsSelect_FreeSlots(u8* slotBase) {
-    void** p = (void**)slotBase;
+    MapProxy** p = (MapProxy**)slotBase;
     u16* f = (u16*)slotBase;
     s32 i;
     // Retail clears the flag only when the slot was armed (the ptr==0 branch
     // skips both stores).
     for (i = 0; i < 64; i++) {
-        void* ptr = *p;
+        MapProxy* ptr = *p;
         if (ptr != 0) {
             if (lookupWorkAtAddr(ptr) != 0) {
                 // Retail re-reads the slot pointer for the second call (no
                 // local kept across calls; the calls may alias the array).
                 gmFileObject(*p);
-                *p = (void*)0;
+                *p = NULL;
             }
-            *p = (void*)0;
+            *p = NULL;
             *(f + 0x80) = (u16)0;
         }
         p++;
@@ -329,16 +329,16 @@ int ArtsSelect_CheckAvail(void* object, s32 row, const char* c1, const char* c2,
 // [rowBase, rowBase + rowCount). Returns NULL when the container singleton,
 // the requested index, or the slot itself is absent.
 void* ArtsSelect_GetEntry(int id) {
-    void* bdat;
-    void** entries;
+    BdatFileData* bdat;
+    MapProxy** entries;
     int rowBase;
     int rowCount;
     int i;
     if (lbl_eu_806642D0 != 0 && id != 0) {
-        bdat = ::cf::CfBdat::spCurMapObjListFileData;
+        bdat = static_cast<BdatFileData*>(::cf::CfBdat::spCurMapObjListFileData);
         rowBase = (int)Bdat_GetRowBase_B41C(bdat);
         rowCount = (int)Bdat_GetMaxRow_B1EC(bdat) + rowBase;
-        entries = (void**)lbl_eu_806642D0;
+        entries = (MapProxy**)lbl_eu_806642D0;
         for (i = rowBase; i < rowCount; i++) {
             if (entries[i] != NULL && i == id) {
                 return entries[i];

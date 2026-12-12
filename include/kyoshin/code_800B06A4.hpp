@@ -605,9 +605,9 @@ class UnkClass_800B0AD8;
 void* firstReslistB28();      // head of the B28 object list
 void* firstReslistB48();      // head of the B48 object list
 void* firstReslistB68();
-void* firstReslistB88();
-void* firstReslistBC8();
-void* firstReslistC08();
+cf::CfObject* firstReslistB88();
+cf::CfObject* firstReslistBC8();
+cf::CfObject* firstReslistC08();
 extern "C" void* MapFx_ResolveOwner(void* source);
 #include "monolib/util/FixStr.hpp"
 #include "monolib/util/reslist.hpp"
@@ -1055,8 +1055,8 @@ extern "C" int func_800AC470(void* item);
 extern "C" void func_800AC460(void* item, int flag);
 extern "C" void func_8013DCAC(u32 a, u32 b);
 extern "C" void func_80062600();
-void* getReslistC08();
-void* getReslistBC8();
+reslist<cf::CfObject*>* getReslistC08();
+reslist<cf::CfObject*>* getReslistBC8();
 extern "C" int func_800AB580(void* obj, void* arg, int flag, float range);
 extern const float lbl_eu_80666A30;
 
@@ -1548,10 +1548,10 @@ u16 CfObjectMove_getSubB0FieldC(void* self);
 extern "C" void CfObjectMove_relaySubB0Slot28(void* self);
 
 // Circular object-list accessors (defined in this unit's retail span).
-void* getReslistB48();
-void* getReslistB68();
+reslist<cf::CfObject*>* getReslistB48();
+reslist<cf::CfObject*>* getReslistB68();
 void* getReslistB88();
-void* resetMgrReslist();
+cf::CfObject* resetMgrReslist();
 extern "C" void* insertReslistB88(void* obj);
 void gflagNandMask(int mask);
 void factoryEventNopA(UnkClass_805764CC* self);
@@ -2381,7 +2381,7 @@ extern "C" void func_80067DB4();
 extern "C" void* func_800BBC0C(void* data);
 extern "C" void CfObjectMove_setMoveSpeed(void* obj, float val);
 extern "C" void func_8004CF00();
-void* firstReslistBA8();
+cf::CfObject* firstReslistBA8();
 s32 scanAcquireTarget(UnkClass_805764CC* self, class IB7Arg* arg);
 extern "C" void func_800B9C14(void* obj);
 extern "C" void func_80068358(void* obj);

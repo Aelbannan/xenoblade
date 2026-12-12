@@ -148,7 +148,7 @@ void scnVlCopyValue(void* lightData, void* src);
 extern "C" s32 scnVlGetType(CScnVirtualLightData* lightData);
 extern "C" s32 scnVlIterNe(const u32* a, const u32* b);
 int* scnVlCopyInt(int* dst, int* src);
-void* scnVlIterItem(void* node);
+CVirtualLightObj** scnVlIterItem(void* node);
 void scnVlIterNext(u32* cursor);
 
 // Same-TU helpers used by the ctor / light-init walks / per-frame update
@@ -158,6 +158,7 @@ void scnVlIterNext(u32* cursor);
 class CScnVirtualLight;  // full definition below
 struct CScnVirtualLightNode;  // full definition below
 class CLightEnv;       // full definition in CVirtualLightObj.hpp
+class CLight;        // full definition below
 class CScnEnvLgtData;  // full definition in code_804BF59C.hpp
 void scnVlInitVec4(void* vec);
 void scnVlReserve(void* list, u32 handle, int capacity);
@@ -175,7 +176,7 @@ extern "C" s32 scnVlTestArmed(CScnVirtualLightData* lightData);
 extern "C" s32 scnVlTestFlags(CScnVirtualLightData* lightData, u32 flags);
 extern "C" void scnVlVecSub(Vec* a, Vec* out, const Vec* b);
 extern "C" u8* scnVlGetPad04(CScnVirtualLightData* lightData);
-void* scnVlGetOff10C(void* lightData);
+Vec* scnVlGetOff10C(void* lightData);
 extern "C" float scnVlGetRange(CScnVirtualLightData* lightData);
 extern "C" int scnVlGetCamId(CScnCameraMan* cam);
 extern "C" u32 scnVlGetVal68(CScnVirtualLightData* lightData);
@@ -193,14 +194,14 @@ extern "C" u32 scnVlGetHandle(CScnVirtualLightData* lightData);
 extern "C" u32 scnVlGetVal64(CScnVirtualLightData* lightData);
 extern "C" s32 scnVlTestBit0(CScnVirtualLightData* lightData);
 extern "C" u32 scnVlGetCount(CScnVirtualLightData* lightData);
-void* scnVlSlotAt(void* envData, u32 idx);
+CLight* scnVlSlotAt(void* envData, u32 idx);
 extern "C" float scnVlGetAngleX(CScnVirtualLightData* lightData);
 extern "C" float scnVlGetAngleY(CScnVirtualLightData* lightData);
-void* scnVlPtrDir(void* lightData);
+Vec* scnVlPtrDir(void* lightData);
 float scnVlGetColor(void* lightData);
 float scnVlGetSpotD(void* lightData);
 float scnVlGetSpotC(void* lightData);
-void* scnVlPtrSpotDir(void* lightData);
+Vec* scnVlPtrSpotDir(void* lightData);
 float scnVlGetSpotB(void* lightData);
 float scnVlGetSpotA(void* lightData);
 

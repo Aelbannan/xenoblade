@@ -351,7 +351,7 @@ void cf::CfObjectMove::CfObjectMove_detachModelList() {
     // +0xC8/+0xCC targets, release the list, and clear the list fields.
     if (mField6D8 != 0) {
         for (int i = 0; i < 2; i++) {
-            void* t = mTarget[i + 1];
+            ::CActParamAnim* t = (::CActParamAnim*)mTarget[i + 1];
             if (t != 0) {
                 releaseAnimObj(t, mField6D8);
             }
@@ -444,8 +444,8 @@ extern "C" void CfObjectMove_resetMoveSpeed(cf::CfObjectMove* moveObj) {
 } // namespace cf
 
 namespace cf {
-extern "C" void CfObjectMove_setSubB0ScaledRate(void* moveObj, float v) {
-    cf::CfResImpl* o = (cf::CfResImpl*)((cf::CfObjectMove*)moveObj)->mSubObjB0;
+extern "C" void CfObjectMove_setSubB0ScaledRate(cf::CfObjectMove* moveObj, float v) {
+    cf::CfResImpl* o = (cf::CfResImpl*)(moveObj->mSubObjB0);
     o->field_04 = 30.0f * v;
 }
 } // namespace cf
@@ -1093,7 +1093,7 @@ void cf::CfObjectMove::CfObject_createMoveTarget(int arg) {
     this->_6CA = (s16)arg;
     // obj declared (and zeroed) before the heap query so MWCC colours it
     // into r31 and the heap handle into r30, as in retail.
-    void* obj = 0;
+    cf::CtrlBase* obj = 0;
     u32 heap = CfRes_getHeapHandle();
     if (arg == 8) {
         // Single target variable: retail assigns the allocation result
@@ -1154,9 +1154,8 @@ void cf::CfObjectMove::CfObject_setMoveBusyState(int flag) {
     } else {
         mFlags68 &= ~0x01000000u;
     }
-    void* target = mTarget[0];
-    if (target != 0) {
-        ::CActParamAnim* view = (::CActParamAnim*)target;
+    ::CActParamAnim* view = (::CActParamAnim*)mTarget[0];
+    if (view != 0) {
         if (flag != 0) {
             view->field0C |= 0x40;
         } else {
@@ -1175,9 +1174,8 @@ void cf::CfObjectMove::CfObject_setMoveReadyFlag(int flag) {
     } else {
         this->mFlags68 &= ~0x02000000;
     }
-    void* target = this->mTarget[0];
-    if (target != 0) {
-        ::CActParamAnim* view = (::CActParamAnim*)target;
+    ::CActParamAnim* view = (::CActParamAnim*)this->mTarget[0];
+    if (view != 0) {
         if (flag != 0) {
             view->field0C |= 0x100;
         } else {
@@ -1203,7 +1201,7 @@ namespace cf {
 
 // Slot 0x9C: forwards to the CfObjectModel implementation.
 void cf::CfObjectMove::CfObject_setMoveTargetVec(const ml::CVec3* vec) {
-    void* target = this->mTarget[0];
+    ::CActParamAnim* target = (::CActParamAnim*)this->mTarget[0];
     if (target != 0) {
         // One-arg call: retail leaves r4 (the vec) untouched for the base
         // call below, so the source passes only the C4 target.
@@ -1346,13 +1344,13 @@ namespace cf {
 void cf::CfObjectMove::CfObject_setMoveHeadAngle(float value) {
     cf::CfObjectMove* self = this;
     CfObjectModel::CfObject_setMoveHeadAngle(value);
-    void* target = self->mTarget[0];
+    ::CActParamAnim* target = (::CActParamAnim*)self->mTarget[0];
     if (target != 0 && ((self->mFlags68 & 0x4) != 0)) {
         setTurnAngle(target, value);
     }
-    target = self->mTarget6C0;
-    if (target != 0) {
-        ((cf::CtrlNpc*)target)->mFieldC = value;
+    cf::CtrlNpc* moveTarget = (cf::CtrlNpc*)self->mTarget6C0;
+    if (moveTarget != 0) {
+        moveTarget->mFieldC = value;
     }
 }
 } // namespace cf
@@ -1365,14 +1363,14 @@ namespace cf {
 void cf::CfObjectMove::CfObject_setMoveYaw(float value) {
     cf::CfObjectMove* self = this;
     CfObjectModel::CfObject_setMoveHeadAngle(value);
-    void* target = self->mTarget[0];
+    ::CActParamAnim* target = (::CActParamAnim*)self->mTarget[0];
     if (target != 0 && ((self->mFlags68 & 0x4) != 0)) {
-        setTurnScale((CActParamAnim*)target, value);
+        setTurnScale(target, value);
         ((::CActParamAnim*)self->mTarget[0])->field0C |= 0x400;
     }
-    target = self->mTarget6C0;
-    if (target != 0) {
-        ((cf::CtrlNpc*)target)->mFieldC = value;
+    cf::CtrlNpc* moveTarget = (cf::CtrlNpc*)self->mTarget6C0;
+    if (moveTarget != 0) {
+        moveTarget->mFieldC = value;
     }
 }
 } // namespace cf
@@ -1464,12 +1462,12 @@ void CfObjectMove_setAnimModeArgs(u8* obj, int a, int b, int c, int d) {
     // args to the CActParamAnim reset helper and, unless the +0x64 flag bit
     // 3 is set, reset 6C4/6C8 to 1/-1 and clear the merged bits.
     cf::CfObjectMove* self = (cf::CfObjectMove*)obj;
-    void* target = self->mTarget[0];
+    ::CActParamAnim* target = (::CActParamAnim*)self->mTarget[0];
     self->mField6C4 = a;
     self->mField6C8 = c;
     self->mMode6C9.top3 = b;
     if (target != 0) {
-        startAnimSlot(reinterpret_cast<CActParamAnim*>(target), a, b, c, d);
+        startAnimSlot(target, a, b, c, d);
         if ((self->unk64 & 0x8) == 0) {
             self->mField6C4 = 1;
             self->mField6C8 = -1;
@@ -1661,9 +1659,9 @@ void CfObjectMove_setModelDisplayFlag(cf::CfObjectMove* self, int flag) {
             reinterpret_cast<CScnItemModel*>(self->mSubObj98)->vfunc50(1);
             cf::CfObjectModelSub98* sub = self->mSubObj98;
             if (sub != 0) {
-                void* p = sub->field_7EC;
+                CActParam7ECTarget* p = (CActParam7ECTarget*)sub->field_7EC;
                 if (p != 0) {
-                    ((CActParam7ECTarget*)p)->field2A = (u8)self->field_6CC;
+                    p->field2A = (u8)self->field_6CC;
                 }
             }
         } else {
@@ -1830,10 +1828,9 @@ namespace cf {
 
 // Slot 0x220: the CfGameManager loader result, or 0.
 void* cf::CfObjectMove::CfObjectMove_loadResourceById(u32 param) {
-    void* a = this->mField6DC;
-    bool cond = (a != 0 && this->mField6E0 != 0);
+    bool cond = (this->mField6DC != 0 && this->mField6E0 != 0);
     if (cond) {
-        return createEffectForPlayer__Q22cf13CfGameManagerFv(param, (u32)a, (u32)this->mField6E0);
+        return createEffectForPlayer__Q22cf13CfGameManagerFv(param, (u32)this->mField6DC, (u32)this->mField6E0);
     }
     return 0;
 }
@@ -1847,7 +1844,7 @@ namespace cf {
 // name; CfObject.hpp decl return fixed void -> bool.)
 bool cf::CfObject::requestVoice(int a, u32 b, float c, float d) {
     struct VoiceSub28View { u8 _00[0x28]; u8 sub28; };
-    void* sub = mSubObj38;
+    CfObjectImpl* sub = mSubObj38;
     if (sub != 0) {
         return playGated(&((VoiceSub28View*)sub)->sub28);
     }
@@ -2149,8 +2146,8 @@ u32 CfObjectMove_lookupBdatCol11(u32 id, u32 flag) {
 
 namespace cf {
 
-extern "C" void CfObjectMove_relaySubB0Slot40(void* moveObj, int arg) {
-    reinterpret_cast<cf::CfResImpl*>(((cf::CfObjectMove*)moveObj)->mSubObjB0)->CfResObj_noop40(arg);
+extern "C" void CfObjectMove_relaySubB0Slot40(cf::CfObjectMove* moveObj, int arg) {
+    reinterpret_cast<cf::CfResImpl*>(moveObj->mSubObjB0)->CfResObj_noop40(arg);
 }
 } // namespace cf
 
@@ -2283,14 +2280,14 @@ void cf::CfObjectMove::CfObject_rearmAnimSlot(u32 value, u32 index) {
 namespace cf {
 // Retail symbol is a bcctr thunk that leaves the caller's r4/r5/r6/f1/f2 live
 // into CfResObjImpl::ResObj_NotifySound_C888 (slot +0x54).
-extern "C" void CfObjectMove_relaySubB0Slot54(void* moveObj, int a, int b, int c, float f1, float f2) {
-    reinterpret_cast<cf::CfResImpl*>(((cf::CfObjectMove*)moveObj)->mSubObjB0)->ResObj_NotifySound_C888(a, b, c, f1, f2);
+extern "C" void CfObjectMove_relaySubB0Slot54(cf::CfObjectMove* moveObj, int a, int b, int c, float f1, float f2) {
+    reinterpret_cast<cf::CfResImpl*>(moveObj->mSubObjB0)->ResObj_NotifySound_C888(a, b, c, f1, f2);
 }
 } // namespace cf
 
 namespace cf {
-extern "C" void CfObjectMove_relaySubB0Slot58(void* moveObj, int arg2, int arg3) {
-    reinterpret_cast<cf::CfResImpl*>(((cf::CfObjectMove*)moveObj)->mSubObjB0)->CfResObj_noop58(arg2, arg3);
+extern "C" void CfObjectMove_relaySubB0Slot58(cf::CfObjectMove* moveObj, int arg2, int arg3) {
+    reinterpret_cast<cf::CfResImpl*>(moveObj->mSubObjB0)->CfResObj_noop58(arg2, arg3);
 }
 } // namespace cf
 
@@ -2301,14 +2298,14 @@ void CfObjectMove_relaySubB0Slot5C(cf::CfObjectMove* self, int arg2, int arg3, i
 }
 
 namespace cf {
-extern "C" void CfObjectMove_relaySubB0Slot60(void* moveObj) {
-    reinterpret_cast<cf::CfResImpl*>(((cf::CfObjectMove*)moveObj)->mSubObjB0)->ResObj_PollActive_C950();
+extern "C" void CfObjectMove_relaySubB0Slot60(cf::CfObjectMove* moveObj) {
+    reinterpret_cast<cf::CfResImpl*>(moveObj->mSubObjB0)->ResObj_PollActive_C950();
 }
 } // namespace cf
 
 namespace cf {
-extern "C" void CfObjectMove_relaySubB0Slot28(void* moveObj) {
-    reinterpret_cast<cf::CfResImpl*>(((cf::CfObjectMove*)moveObj)->mSubObjB0)->CfResObj_noop28();
+extern "C" void CfObjectMove_relaySubB0Slot28(cf::CfObjectMove* moveObj) {
+    reinterpret_cast<cf::CfResImpl*>(moveObj->mSubObjB0)->CfResObj_noop28();
 }
 } // namespace cf
 
@@ -2320,8 +2317,8 @@ extern "C" void CfObjectMove_relaySubB0Slot2C(void* moveObj) {
 
 
 namespace cf {
-extern "C" void CfObjectMove_relaySubB0Slot68(void* moveObj) {
-    reinterpret_cast<cf::CfResImpl*>(((cf::CfObjectMove*)moveObj)->mSubObjB0)->CfResObj_true68();
+extern "C" void CfObjectMove_relaySubB0Slot68(cf::CfObjectMove* moveObj) {
+    reinterpret_cast<cf::CfResImpl*>(moveObj->mSubObjB0)->CfResObj_true68();
 }
 } // namespace cf
 

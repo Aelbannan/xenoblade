@@ -295,7 +295,7 @@ struct CTexInfo {
 // 12-byte last-loaded-texture cache entry (array at sTexLoadCache).
 // name-guess: CTexLoadCacheEntry (sTexLoadCache element layout).
 struct CTexLoadCacheEntry {
-    void* mMgr; // 0x00
+    CTexLoader* mMgr; // 0x00
     s32 mKey;   // 0x04
     s32 mWrap;  // 0x08
 };
@@ -341,8 +341,8 @@ struct ResTable {
     u32 indexOffset;
 };
 
-extern "C" void* SchedRes_EntryByIndex(u8* self, int index) {
-    ResTable* base = ((CResLookup*)self)->mResTable;
+extern "C" u8* SchedRes_EntryByIndex(CResLookup* self, int index) {
+    ResTable* base = self->mResTable;
     ResTableIndex* entries = (ResTableIndex*)((u8*)base + base->indexOffset);
     return (u8*)base + entries[index].offset;
 }
@@ -362,7 +362,7 @@ extern "C" int SchedRes_ResetAnimViaTable(CResLookup* self, int a, int index) {
 }
 
 // Search the entry table for a matching key and return its value.
-extern "C" void* SchedRes_FindValueByKey(CResLookup* self, void* key) {
+extern "C" void* SchedRes_FindValueByKey(CResLookup* self, ScheduleEntry* key) {
     if (key != NULL) {
         int count = self->mCount;
         int off;             // byte offset of the current entry
@@ -425,7 +425,7 @@ void SchedRes_ZeroEntry(CResEntry* pEntry) {
 // entry's node/index arrays from the resource descriptor's count bytes,
 // walks the chunked resource chain at entry+0x20 building free lists,
 // then conditionally tears down. Returns 0 only on full teardown.
-extern "C" int __dt__804DEDCC(CResEntry* entry, void* res,
+extern "C" int __dt__804DEDCC(CResEntry* entry, u8* res,
                                                   u32 flagBit);
 
 // Find the schedule-resource entry whose key matches `key`; if no live
@@ -460,7 +460,7 @@ extern "C" s32 SchedRes_FindOrClaim(u32 key) {
         s32 c = n;
         do {
             if (q->mKey == 0) {
-                if (__dt__804DEDCC(q, (void*)key, (u32)flagBit) != 0) {
+                if (__dt__804DEDCC(q, (u8*)key, (u32)flagBit) != 0) {
                     sSchedResLiveCount[0]++;
                     return 1;
                 }
@@ -497,7 +497,7 @@ struct DedccHdr {
     u32 mField14[3]; // +0x14 .. +0x20
     DedccChunk mChunks[1]; // +0x20 first chunk of the chain
 };
-extern "C" int __dt__804DEDCC(CResEntry* entry, void* res, u32 flagBit) {
+extern "C" int __dt__804DEDCC(CResEntry* entry, u8* res, u32 flagBit) {
     DedccHdr* e = (DedccHdr*)entry;
     if (res == NULL) {
         return 0;
@@ -711,7 +711,7 @@ struct CSchedNodeC {
     void* mObj;         // 0x08
 };
 
-void* lbl_eu_80665A30;
+CSchedNodeC* lbl_eu_80665A30;
 CSchedElem14* spSchedElemArray;
 CSchedNodeC* spSchedNodeArray;
 u32 sSchedElemCount;
@@ -872,7 +872,7 @@ extern "C" void SchedElem_ClaimNode(u32 key, void* arg, void* owner, f32 prio) {
         node->mKey = (void*)(u32)i;
         node->mObj = owner;
         CSchedNodeC* prev = NULL;
-        CSchedNodeC* cur = (CSchedNodeC*)lbl_eu_80665A30;
+        CSchedNodeC* cur = lbl_eu_80665A30;
         while (cur != NULL) {
             CSchedule* curo = static_cast<CSchedule*>(cur->mObj);
             if (obj->field_0x58 == 0x40 && curo->field_0x58 == 0x40) {
@@ -891,7 +891,7 @@ extern "C" void SchedElem_ClaimNode(u32 key, void* arg, void* owner, f32 prio) {
             node->mNext = prev->mNext;
             prev->mNext = node;
         } else {
-            node->mNext = (CSchedNodeC*)lbl_eu_80665A30;
+            node->mNext = lbl_eu_80665A30;
             lbl_eu_80665A30 = node;
         }
     }
@@ -904,7 +904,7 @@ extern "C" void SchedElem_ClaimNode(u32 key, void* arg, void* owner, f32 prio) {
 
 // Allocate/initialize the schedule-item pool: round the byte size up to 32,
 // record base/count, then run the item initializer over each 0x58-byte item.
-extern "C" void* SchedItem_AllocPool(u32 size, s32 count) {
+extern "C" CScheduleItem* SchedItem_AllocPool(u32 size, s32 count) {
     s32 i;
     u32 aligned = (size + 0x1f) & ~0x1f;
     sScheduleItemPool.base = (CScheduleItem*)aligned;
@@ -1004,7 +1004,7 @@ extern "C" void EffSys_InitRoot(CEffectObj* obj);
 // Allocate/initialize the effect-object pool: round the byte size up to 32,
 // record base/count, then run the effect-manager init over each 0x22C-byte
 // object.
-extern "C" void* SchedFx_AllocPool(u32 size, s32 count) {
+extern "C" CEffectObject* SchedFx_AllocPool(u32 size, s32 count) {
     s32 i;
     u32 aligned = (size + 0x1f) & ~0x1f;
     sEffectPool.mBase = (CEffectObject*)aligned;
@@ -1117,7 +1117,7 @@ void EffFxInitStructLinks(EffectStruct* self);
 // table: round the byte size up twice (32-byte granularity), record the pool
 // base/count, run the node initializer over each element, then zero the
 // follow-on table (returning its end pointer).
-void* SchedNode_AllocPool(u32 size, s32 count) {
+u8* SchedNode_AllocPool(u32 size, s32 count) {
     s32 i;
     u32 a = (size + 0x1f) & ~0x1f;
     u32 base = (a + 0x1f) & ~0x1f;
@@ -1135,7 +1135,7 @@ void* SchedNode_AllocPool(u32 size, s32 count) {
     spEffectNodeWork = (void*)((base + count * 0x338 + 0x1f) & ~0x1f);
     s32 sz = count * 0x34;
     memset(spEffectNodeWork, 0, sz);
-    return (void*)((u8*)spEffectNodeWork + sz);
+    return (u8*)spEffectNodeWork + sz;
 }
 
 // Effect-node activator (monolib/src/effect/code_804CC2B8.cpp,
@@ -1215,7 +1215,7 @@ CEffectNode* SchedNode_FetchByIndex(s32 index) {
 
 // Indexed handle lookup: returns the sbss pointer-slot value advanced by
 // arg*0x34 (retail folds the constant slot address into an sda21 load).
-void* SchedNode_FetchSlotPtr(s32 arg) {
+u8* SchedNode_FetchSlotPtr(s32 arg) {
     if (arg < 0) {
         return NULL;
     }

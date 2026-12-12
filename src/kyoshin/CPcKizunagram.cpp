@@ -311,7 +311,7 @@ void KizunagramRefreshRows(CPcKizunagram* pKizunagram) {
 // Speed-style allocation: retail keeps nine values in nonvolatiles across
 // the BDAT calls (i=r30, count/e8=r29, base=r28, table=r27, k=r26).
 void KizunagramBuildRowLookup(CPcKizunagram* pKizunagram) {
-    void* table = getFP("JNL_PCrelatelist");
+    BdatFileData* table = static_cast<BdatFileData*>(getFP("JNL_PCrelatelist"));
     u8 count;
     u8 i;
     u32 k;
@@ -326,7 +326,7 @@ void KizunagramBuildRowLookup(CPcKizunagram* pKizunagram) {
     for (k = 1; k <= 6; k++) {
         char buf[0x20];
         sprintf(buf, "on_pain%d", (u8)k);
-        u8 e8 = BdatGetU8Direct((const void*)table, (const char*)buf, (s8)pKizunagram->mField28 + 1);
+        u8 e8 = BdatGetU8Direct(table, (const char*)buf, (s8)pKizunagram->mField28 + 1);
         int id;
         u16 val = (u16)CtrlRemote_TouchBitByArg(e8 + 0x29);
         id = e8 + 1;
@@ -388,7 +388,7 @@ void KizunagramBuildRowLookup(CPcKizunagram* pKizunagram) {
 void KizunagramStepRow(CPcKizunagram* pKizunagram, u32 arg) {
     u8 order[8] = {0, 1, 7, 6, 3, 4, 2, 5};
     Bdat_GetTable_AA34();
-    void* table = getFP("JNL_PCrelatelist");
+    BdatFileData* table = static_cast<BdatFileData*>(getFP("JNL_PCrelatelist"));
     int count = Bdat_GetMaxRow_B1EC(table);
     // Locate the current character row inside the 8-entry order list.
     // Constant-bound for-loop lets MWCC drive the trip count with mtctr/bdnz
@@ -461,9 +461,9 @@ void KizunagramUpdateMoodIcons(CPcKizunagram* pKizunagram, u32 value) {
     u8 count;
     u8 i;
     u32 k;
-    const void* table;
-    table = getFP("JNL_PCrelatelist");
-    count = (u8)Bdat_GetMaxRow_B1EC((void*)table);
+    BdatFileData* table;
+    table = static_cast<BdatFileData*>(getFP("JNL_PCrelatelist"));
+    count = (u8)Bdat_GetMaxRow_B1EC(table);
     for (i = 0; i < count; i++) {
         BdatGetPtrDirect(table, "pain1", (u8)i + 1);
     }
@@ -471,7 +471,7 @@ void KizunagramUpdateMoodIcons(CPcKizunagram* pKizunagram, u32 value) {
     for (k = 1; k <= 6; k++) {
         char buf1[0x20];
         sprintf(buf1, "on_pain%d", (u8)k);
-        u8 e8 = BdatGetU8Direct((const void*)table, (const char*)buf1, (s8)pKizunagram->mField28 + 1);
+        u8 e8 = BdatGetU8Direct(table, (const char*)buf1, (s8)pKizunagram->mField28 + 1);
         // Declare both before the call; the rand column is evaluated first
         // (keeping raw e8 live across it), then the row id is derived.
         int id;

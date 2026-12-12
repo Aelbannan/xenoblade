@@ -41,14 +41,14 @@ extern "C" {
 
     void CfRes_orBits_649B4(void*, int);
 
-    void* CfRes_findEntryById(ResInfoEntry*, u32);
-    void* CfRes_findKypEntryA(ResInfoEntry*);
+    u8* CfRes_findEntryById(ResInfoEntry*, u32);
+    u8* CfRes_findKypEntryA(ResInfoEntry*);
 
 
 }
 u32 CfRes_getAllocHandle(void);
 s32 gflagGateMask8();
-void* CfRes_findKypEntryB(ResInfoEntry*, u32*);
+u8* CfRes_findKypEntryB(ResInfoEntry*, u32*);
 
 // Main per-entry update tick (defined below).
 extern "C" bool CfRes_updateEntry(ResInfoEntry* self, bool paramLoad, bool paramFade, bool paramCancel);
@@ -460,13 +460,13 @@ void IResInfoEneNpc::onRelease(ResInfoEntry* entry) {
 // (registered in the FC18 list), then publishes the entry to the sound
 // manager (subtype -> slot idx+5) and raises bit 11 (0x800).
 void IResInfoEneNpc::onLoaded(ResInfoEntry* entry) {
-    void* r = CfRes_findKypEntryA(entry);
+    u8* r = CfRes_findKypEntryA(entry);
     if (entry->field_0x10 == 0 && r != 0 && gEffectSystem != 0) {
         entry->field_0x10 = (u32)r;
         EffSched_LookupA(gEffectSystem, r);
     }
     u32 out;
-    void* data = CfRes_findKypEntryB(entry, &out);
+    u8* data = CfRes_findKypEntryB(entry, &out);
     if (!(entry->field_0x00 & 0x800) && data != 0 && entry->field_0x32 < 8) {
         int idx = entry->field_0x32 + 5;
         CfSoundMan_CloseRecord(idx);
@@ -511,7 +511,7 @@ extern "C" void CfRes_attachEntryData(ResInfoEntry* entry, u32* data, u32 size) 
 // ============================================================
 // CfRes_findKypEntryA (0xB4) - find entry by name
 // ============================================================
-extern "C" void* CfRes_findKypEntryA(ResInfoEntry* entry) {
+extern "C" u8* CfRes_findKypEntryA(ResInfoEntry* entry) {
     u8* base;
     u8* p;
     u8* result = 0;
@@ -547,7 +547,7 @@ extern "C" void* CfRes_findKypEntryA(ResInfoEntry* entry) {
 // ============================================================
 // CfRes_findKypEntryB (0xD0) - find entry by name, return index
 // ============================================================
-void* CfRes_findKypEntryB(ResInfoEntry* entry, u32* outIdx) {
+u8* CfRes_findKypEntryB(ResInfoEntry* entry, u32* outIdx) {
     *outIdx = 0;
     u8* base;
     u8* p;
@@ -587,7 +587,7 @@ void* CfRes_findKypEntryB(ResInfoEntry* entry, u32* outIdx) {
 // entry whose 8-byte name tag (at base+0x10 + i*0x10 + 8) matches the packed
 // token formatted by Tok_FormatStr. Categories 14/15 short-circuit on the
 // vtable+0x40 probe instead of the name table.
-extern "C" void* CfRes_findEntryById(ResInfoEntry* entry, u32 id) {
+extern "C" u8* CfRes_findEntryById(ResInfoEntry* entry, u32 id) {
     u8* base;
     char* p;
     u32 cnt;
@@ -857,7 +857,7 @@ void* CfRes_findGridEntry(void* container, u32 id, u32* outIdx, u32* outVal, int
 // ============================================================
 // CfRes_findLowEntryOrMark (0x58)
 // ============================================================
-extern "C" void* CfRes_findLowEntryOrMark(u8* container, u32 id, u32* outIdx, u32* outVal) {
+extern "C" u8* CfRes_findLowEntryOrMark(u8* container, u32 id, u32* outIdx, u32* outVal) {
     u8* r = (u8*)CfRes_findGridEntry(container, id, outIdx, outVal, 0x59, 0x61);
     if (r == 0) CfRes_orBits_649B4(container, 2);
     return r;
@@ -866,7 +866,7 @@ extern "C" void* CfRes_findLowEntryOrMark(u8* container, u32 id, u32* outIdx, u3
 // ============================================================
 // CfRes_findMidEntry (0x54) - search entries at 0x2D0
 // ============================================================
-void* CfRes_findMidEntry(u8* container, u32 id, u32* outIdx) {
+u8* CfRes_findMidEntry(u8* container, u32 id, u32* outIdx) {
     *outIdx = 0;
     if (id != 0) {
         // 0x4D entries at container+0x2D0 (logical indices 0xC..0x58). Keep a
@@ -1030,8 +1030,8 @@ found:
 // ============================================================
 // CfRes_findHighEntry (0xC) - wrapper
 // ============================================================
-extern "C" void* CfRes_findHighEntry(u8* container, u32 id, u32* outIdx, u32* outVal) {
-    return CfRes_findGridEntry(container, id, outIdx, outVal, 0x61, 0x81);
+extern "C" u8* CfRes_findHighEntry(u8* container, u32 id, u32* outIdx, u32* outVal) {
+    return (u8*)CfRes_findGridEntry(container, id, outIdx, outVal, 0x61, 0x81);
 }
 
 // ============================================================
@@ -1101,10 +1101,10 @@ extern "C" void CfRes_updateHighGrid(u8* container, bool param) {
 }
 
 // CfRes_updateHighGridFiltered (0xD0)
-extern "C" void CfRes_updateHighGridFiltered(void* container, bool param) {
+extern "C" void CfRes_updateHighGridFiltered(ResInfoContainer* container, bool param) {
     if (KyoshinHeap_HasActive54()) return;
-    ResInfoEntry* target = (ResInfoEntry*)&((ResInfoContainer*)container)->grid[8].field_0x04;
-    ResGridEntry* base = &((ResInfoContainer*)container)->grid[8];
+    ResInfoEntry* target = (ResInfoEntry*)&container->grid[8].field_0x04;
+    ResGridEntry* base = &container->grid[8];
     for (int i = 0x61; i < 0x81; i++, target++, base++) {
         u8* r = (u8*)base->lookup->getResourceBase(target, 0);
         if (r != 0) {

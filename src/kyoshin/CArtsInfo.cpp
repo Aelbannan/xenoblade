@@ -2223,7 +2223,7 @@ bool CArtsInfo::OnFileEvent(CEventFile* event) {
         // NOTE: accessor is re-read from field_0x1C at every use (retail
         // never caches it in a saved register).
         CFileHandle* fh = (CFileHandle*)field_0x14;
-        void* arcData = fh->getData();
+        u8* arcData = static_cast<u8*>(fh->getData());
         mtl::MemManager::setMemInitFlag(false);
         field_0x1C = (int)CLibLayout::createArcResourceAccessor();
         ((nw4r::lyt::ArcResourceAccessor*)field_0x1C)->Attach(arcData, (char*)"arc");
@@ -2235,8 +2235,8 @@ bool CArtsInfo::OnFileEvent(CEventFile* event) {
         bindLayoutAnimTransform(mpLayout1, &mpAnimTrans4, (nw4r::lyt::ArcResourceAccessor*)field_0x1C, (char*)"mf15_arts30_set_inf_lvup_in.brlan");
 
         nw4r::lyt::Pane* root1 = mpLayout1->GetRootPane();
-        void* fontObj1 = CDeviceFont::getFontInfo(1, mpLayout1);
-        ApplyFontToTxtPanes(root1, (const nw4r::ut::Font*)((u32)((IDeviceFontInfo*)fontObj1)->getFont()));
+        IDeviceFontInfo* fontObj1 = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, mpLayout1));
+        ApplyFontToTxtPanes(root1, (const nw4r::ut::Font*)((u32)fontObj1->getFont()));
 
         char* lang = (char*)CUICfManager_getPackedFont9C();
         if (lang != 0) {
@@ -2297,9 +2297,9 @@ bool CArtsInfo::OnFileEvent(CEventFile* event) {
         bindLayoutAnimTransform(mpLayout2, &mpAnimTrans6, (nw4r::lyt::ArcResourceAccessor*)field_0x1C, (char*)"mf15_arts30_set_inf_lvup.brlan");
 
         nw4r::lyt::Pane* root2 = mpLayout2->GetRootPane();
-        void* fontObj2 = CDeviceFont::getFontInfo(1, mpLayout2);
+        IDeviceFontInfo* fontObj2 = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, mpLayout2));
         ApplyFontToTxtPanes(root2,
-                      (const nw4r::ut::Font*)((u32)((IDeviceFontInfo*)fontObj2)->getFont()));
+                      (const nw4r::ut::Font*)((u32)fontObj2->getFont()));
 
         if (lang != 0) {
             setLayoutTextBoxFont(mpLayout2, (char*)"txt_value02_02", (u32)lang);
@@ -2354,7 +2354,7 @@ bool CArtsInfo::OnFileEvent(CEventFile* event) {
 
     if ((u32)field_0x18 == (u32)event->mFileHandle) {
         CFileHandle* fh2 = (CFileHandle*)field_0x18;
-        void* data = fh2->getData();
+        u8* data = static_cast<u8*>(fh2->getData());
         CBdat::setBdatEntry(2, data);
         Bdat_GetTable_AA34();
         field_0x4C = (int)getFP((char*)"MNU_arts");

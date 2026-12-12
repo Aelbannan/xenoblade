@@ -303,8 +303,8 @@ extern "C" int CfRes_lookupNameByType(int a, int b, int* out);
 
 // Same-TU entry-table helpers (defined in CfRes.cpp). C linkage so call
 // relocs carry the retail unmangled names.
-extern "C" void CfResEntry_init(u8* self);extern "C" void* CfRes_getResEntry(u8* self, u32 idx);
-void* CfRes_getTblEntry(u8* self, u32 idx);
+extern "C" void CfResEntry_init(u8* self);extern "C" CfResSlot* CfRes_getResEntry(u8* self, u32 idx);
+CfResSlot* CfRes_getTblEntry(u8* self, u32 idx);
 u32 CfResEntry_getHandle(u8* self);
 u32 CfResEntry_getField4(u8* slot);
 void CfResEntry_setHandle(u8* slot, u32 val);
@@ -353,7 +353,7 @@ int CfRes_resolveSlot1E4(int inst, int a, int b, int c);
 
 // +0x1E4 resource-slot getter (defined in CfRes.cpp; forward-declared so the
 // earlier CfRes_resolveSlot1E4 caller can reference it).
-void* CfRes_ptrPlus1E4(void* manager);
+u8* CfRes_ptrPlus1E4(void* manager);
 
 // Effect-singleton resource registration (C-ABI import, retail unmangled
 // symbol name; same extern "C" convention as CREvtEffect.hpp).

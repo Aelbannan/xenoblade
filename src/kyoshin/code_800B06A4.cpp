@@ -344,7 +344,7 @@ void resetSubManagers(UnkClass_805764CC* self) {
 // the manager is busy; otherwise take the game manager's first item, and if
 // it passes testObj68bit6, re-bind it via reslistFindObj; otherwise fall back
 // to restarting the iteration and returning the raw first item.
-void* reslistFirstItem(void* list) {
+cf::CfObject* reslistFirstItem(void* list) {
     if (reslistIsBusy(list) != 0) {
         return 0;
     }
@@ -354,10 +354,10 @@ void* reslistFirstItem(void* list) {
     copyItemSourceNode__Q22cf13CfGameManagerFv(&it[1], (F8C0ListSource*)list);
     cf::CfObject* item = (cf::CfObject*)*getObjectNodePtr__Q22cf13CfGameManagerFv(&it[1]);
     if (testObj68bit6(item) != 0) {
-        return ::reslistFindObj(list, item);
+        return (cf::CfObject*)::reslistFindObj(list, item);
     }
     copyItemSourceNode__Q22cf13CfGameManagerFv(&it[0], (F8C0ListSource*)list);
-    return *getObjectNodePtr__Q22cf13CfGameManagerFv(&it[0]);
+    return (cf::CfObject*)*getObjectNodePtr__Q22cf13CfGameManagerFv(&it[0]);
 }
 
 // us-800b7f08 - evictTboxOverflow
@@ -403,7 +403,7 @@ void clearReslistLinks(void* list) {
 
 // us-800b23c0 - resetTboxThenMask: run the list/state init via
 // rebuildTboxPool, then clear the 0x100 mask bit via walkReslistByMask.
-void* getReslistC48();
+reslist<cf::TboxInfo>* getReslistC48();
 void allocTboxPool(void* self, unsigned long handle, unsigned long count);
 
 // Game-manager/player-like object whose status callback is at vtable slot
@@ -476,7 +476,7 @@ public:
 // pass (list, handle, 0x14) to the binder helper. CfRes_getAllocHandle is declared
 // via the TU-wide extern (see line 59 family).
 extern "C" void rebuildTboxPool(void* self) {
-    reslist<cf::TboxInfo>* obj = (reslist<cf::TboxInfo>*)getReslistC48();
+    reslist<cf::TboxInfo>* obj = getReslistC48();
     obj->destroy();
     allocTboxPool(obj, CfRes_getAllocHandle(), 0x14);
 }
@@ -917,13 +917,13 @@ void findListNode(void** out, void** headPtr, void** valA, void** valB) {
 
 // Null-guarded triple dispatch: fetch a handle, reset, then pass the reset
 // result + handle to the forwarder (retail: handle in r4).
-void* getReslistC48();
+reslist<cf::TboxInfo>* getReslistC48();
 extern "C" void allocTboxEntry(reslist<cf::TboxInfo>* list, TboxPayload* src);
 
 void copyTboxFromObj(void* arg) {
     if (arg != 0) {
-        void* v = ((UnkClass_805764CC*)arg)->getPtr_720();
-        allocTboxEntry((reslist<cf::TboxInfo>*)getReslistC48(), (TboxPayload*)v);
+        TboxPayload* v = (TboxPayload*)((UnkClass_805764CC*)arg)->getPtr_720();
+        allocTboxEntry(getReslistC48(), v);
     }
 }
 
@@ -1110,8 +1110,8 @@ void init_68A8(){}
 void init_6AF4(){}
 UnkClass_805764CC* getGameMgr() { return getInstance(); }
 extern "C" void* getListB28__Fv() { return &getInstance()->field_0xB28; }
-void* getReslistC08() { return &getInstance()->field_0xC08; }
-void* getReslistC48() { return &getInstance()->field_0xC48; }
+reslist<cf::CfObject*>* getReslistC08() { return &getInstance()->field_0xC08; }
+reslist<cf::TboxInfo>* getReslistC48() { return &getInstance()->field_0xC48; }
 extern "C" reslist<cf::CfObject*>* prepareReslistC28() {
     UnkClass_805764CC* obj = getInstance();
     rebuildReslistC28(obj);
@@ -1152,12 +1152,12 @@ void* reslistFindObj(void* reslist, void* obj) {
     }
     return result;
 }
-extern "C" void* prepareReslistArg(void* arg) {
+extern "C" reslist<cf::CfObject*>* prepareReslistArg(void* arg) {
     UnkClass_805764CC* obj = getInstance();
     fillReslistC28(obj, arg);
     return &obj->field_0xC28;
 }
-void* reslistFirstItem(void*);
+cf::CfObject* reslistFirstItem(void*);
 void fwd_6DD0_body(){}
 void init_6EC0(){}
 u32 UnkClass_800B0AD8::getCount(){return unkB00;}
@@ -1254,7 +1254,7 @@ extern "C" void insertReslistC08(cf::CfObject* obj) {
     ::reslistFindObj(&ctx->field_0xC08, obj);
 }
 void init_79A4(){}
-void* firstReslistBE8();
+cf::CfObject* firstReslistBE8();
 // us-800b82c0: while the game manager is active, iterate the object chain
 // starting at firstReslistBE8(), invoking virtual slot 0x67 (vtable + 0x19C)
 // with the singleton as argument; nextReslistBE8 yields the next entry.
@@ -1472,7 +1472,7 @@ int lookupWorkAtAddr(void* addr) {
 
     // Retail computes the singleton address once here (dominating the checks)
     // and reuses it for the findWorkById call below.
-    void* inst = (void*)sFactoryMgrInstance;
+    UnkClass_805764CC* inst = (UnkClass_805764CC*)sFactoryMgrInstance;
 
     // Check alignment: low 2 bits must be 0, and address must be in [0x80000000, 0x93800000)
     u32 a = (u32)addr;
@@ -1481,7 +1481,7 @@ int lookupWorkAtAddr(void* addr) {
     }
 
     u32 val = ((B7AF0Obj*)addr)->field74;
-    return findWorkById((UnkClass_805764CC*)inst, val) != 0;
+    return findWorkById(inst, val) != 0;
 }
 // us-800b92e8 - lookupCA0ById
 // Singleton accessor for UnkClass_805764CC at sFactoryMgrInstance.
@@ -1508,7 +1508,7 @@ void* lookupCA0ById(u32 id) {
         sFactoryMgrInitialized = 1;
     }
 
-    void* ca0 = (void*)((UnkClass_805764CC*)(void*)sFactoryMgrInstance)->field_0xCA0;
+    cf::CPartsChangeMan* ca0 = (cf::CPartsChangeMan*)((UnkClass_805764CC*)sFactoryMgrInstance)->field_0xCA0;
     if (ca0 != NULL) {
         result = CPartsChange_FindActorById(ca0, id);
     }
@@ -1519,8 +1519,8 @@ void* lookupCA0ById(u32 id) {
 // us-800b9380 - lookupCA0By45C0
 // Same singleton pattern as lookupCA0ById, but reads a u16 from
 // this->field_0x45C0 and passes it as the id to CPartsChange_FindActorById.
-extern "C" void* lookupCA0By45C0(void* obj) {
-    u16 id = ((UnkClass_805764CC*)obj)->field_0x45C0;
+extern "C" void* lookupCA0By45C0(UnkClass_805764CC* obj) {
+    u16 id = obj->field_0x45C0;
     void* result = NULL;
 
     if (sFactoryMgrInitialized == 0) {
@@ -1529,7 +1529,7 @@ extern "C" void* lookupCA0By45C0(void* obj) {
         sFactoryMgrInitialized = 1;
     }
 
-    void* ca0 = (void*)((UnkClass_805764CC*)(void*)sFactoryMgrInstance)->field_0xCA0;
+    cf::CPartsChangeMan* ca0 = (cf::CPartsChangeMan*)((UnkClass_805764CC*)sFactoryMgrInstance)->field_0xCA0;
     if (ca0 != NULL) {
         result = CPartsChange_FindActorById(ca0, id);
     }
@@ -1548,7 +1548,7 @@ void* lookupCA0BySelf(void* obj) {
         sFactoryMgrInitialized = 1;
     }
 
-    void* ca0 = (void*)((UnkClass_805764CC*)sFactoryMgrInstance)->field_0xCA0;
+    cf::CPartsChangeMan* ca0 = (cf::CPartsChangeMan*)((UnkClass_805764CC*)sFactoryMgrInstance)->field_0xCA0;
     if (ca0 != NULL) {
         result = CPartsChange_FindActorByObj(ca0, obj);
     }
@@ -2479,7 +2479,7 @@ void setObjField738(void* obj, void* arg) {
 // scratch record via the CfGameManager setters, create the object through
 // spawnMaskedObject (mask 0x100), populate its fields, heap-construct a 0x7c-byte
 // child and hand it to the owner's vtable slot 0x1C.
-void* spawnVoiceActor(void* tag, void* argB, void* argC, float val) {
+cf::CfObjectTbox* spawnVoiceActor(void* tag, void* argB, void* argC, float val) {
     void* resA = CfRes_packFourFields(6, 0x53, 0, tag);
     void* resB = CfRes_packFourFields(0xa, 0x53, 0, tag);
     u8 buf[0x28];
@@ -2507,7 +2507,7 @@ void* spawnVoiceActor(void* tag, void* argB, void* argC, float val) {
         }
         ((IDispB970C*)obj)->unk1C(child);
     }
-    return obj;
+    return (cf::CfObjectTbox*)obj;
 }
 // us-800b7c40 - removeTboxById
 // Iterate the TboxInfo reslist at singleton->field_0xC48; for each node whose
@@ -5187,20 +5187,20 @@ int scaleAboveZero() {
 }
 
 // Singleton reslist addressors and first-item helpers.
-void* getReslistB48() { return &getInstance()->field_0xB48; }
-void* getReslistB68() { return &getInstance()->field_0xB68; }
+reslist<cf::CfObject*>* getReslistB48() { return &getInstance()->field_0xB48; }
+reslist<cf::CfObject*>* getReslistB68() { return &getInstance()->field_0xB68; }
 void* getReslistB88() { return &getInstance()->field_0xB88; }
 void* getReslistBE8() { return &getInstance()->field_0xBE8; }
-void* getReslistBC8() { return &getInstance()->field_0xBC8; }
-void* resetMgrReslist() { return reslistFirstItem(getInstance()); }
+reslist<cf::CfObject*>* getReslistBC8() { return &getInstance()->field_0xBC8; }
+cf::CfObject* resetMgrReslist() { return reslistFirstItem(getInstance()); }
 void* firstReslistB28() { return reslistFirstItem(&getInstance()->field_0xB28); }
 void* firstReslistB48() { return reslistFirstItem(&getInstance()->field_0xB48); }
 void* firstReslistB68() { return reslistFirstItem(&getInstance()->field_0xB68); }
-void* firstReslistB88() { return reslistFirstItem(&getInstance()->field_0xB88); }
-void* firstReslistBE8() { return reslistFirstItem(&getInstance()->field_0xBE8); }
-void* firstReslistBC8() { return reslistFirstItem(&getInstance()->field_0xBC8); }
-void* firstReslistC08() { return reslistFirstItem(&getInstance()->field_0xC08); }
-void* firstReslistBA8() { return reslistFirstItem(&getInstance()->field_0xBA8); }
+cf::CfObject* firstReslistB88() { return reslistFirstItem(&getInstance()->field_0xB88); }
+cf::CfObject* firstReslistBE8() { return reslistFirstItem(&getInstance()->field_0xBE8); }
+cf::CfObject* firstReslistBC8() { return reslistFirstItem(&getInstance()->field_0xBC8); }
+cf::CfObject* firstReslistC08() { return reslistFirstItem(&getInstance()->field_0xC08); }
+cf::CfObject* firstReslistBA8() { return reslistFirstItem(&getInstance()->field_0xBA8); }
 extern "C" void* insertReslistB88(void* obj) {
     UnkClass_805764CC* mgr = getInstance();
     return reslistFindObj(&mgr->field_0xB88, obj);

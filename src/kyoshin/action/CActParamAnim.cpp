@@ -1686,12 +1686,12 @@ int CActParamAnim::fireOpenGate1(u32 param) {
     return 1;
 }
 
-int CActParamAnim::fireOpenGate2(u32 param) {
+int CActParamAnim::fireOpenGate2(u32 param, u16) {
     startAnimDual(this, param);
     return 1;
 }
 
-int CActParamAnim::fireOpenGate3(u32 param) {
+int CActParamAnim::fireOpenGate3(u32 param, u16) {
     startAnimDual(this, param);
     return 1;
 }

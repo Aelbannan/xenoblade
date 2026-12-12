@@ -2,6 +2,9 @@
 
 #include <types.h>
 
+class IActParamEvent; // kyoshin/cf/IActParamEvent.hpp: receiver held at CActParamData+0x24
+class CActParamAnim;  // kyoshin/action/CActParamAnim.hpp: owner of the embedded block
+
 extern const float lbl_eu_80665F80;  // default float (sdata2)
 extern const float lbl_eu_80665F88;  // default float (sdata2)
 extern const double lbl_eu_80665F90; // sdata2: 2^52 (int->float magic)
@@ -194,27 +197,12 @@ extern ActParamGlobalTable* spActParamGlobalTable;
 void* getNonNullPtr(void* param);
 int hasParamSubObjB(CActParamData* self);
 void saveParamShadow(CActParamData* self);
-int findParamEntry(struct ActParamCallView* self, void* unused, u32 index);
+// sActParamTbl19 thunks onto CActParamAnim vt+0xBC / vt+0xC0, guarded by the
+// global table's entry counts.
+int findParamEntry(CActParamAnim* self, u32 param, u32 index);
 int copyFltByte28(u32 flags, void* unused, CActParamCopyDst2830* dst, const CActParamCopySrc080C* src);
 int copyS16To7C(u32 flags, void* unused, CActParamSet7C* dst, const CActParamDataRef* src);
 
-// Interface whose virtual at vt+0xBC is tail-called by findParamEntry.
-struct ActParamCallView {
-    virtual void dummy008(); virtual void dummy00C(); virtual void dummy010(); virtual void dummy014();
-    virtual void dummy018(); virtual void dummy01C(); virtual void dummy020(); virtual void dummy024();
-    virtual void dummy028(); virtual void dummy02C(); virtual void dummy030(); virtual void dummy034();
-    virtual void dummy038(); virtual void dummy03C(); virtual void dummy040(); virtual void dummy044();
-    virtual void dummy048(); virtual void dummy04C(); virtual void dummy050(); virtual void dummy054();
-    virtual void dummy058(); virtual void dummy05C(); virtual void dummy060(); virtual void dummy064();
-    virtual void dummy068(); virtual void dummy06C(); virtual void dummy070(); virtual void dummy074();
-    virtual void dummy078(); virtual void dummy07C(); virtual void dummy080(); virtual void dummy084();
-    virtual void dummy088(); virtual void dummy08C(); virtual void dummy090(); virtual void dummy094();
-    virtual void dummy098(); virtual void dummy09C(); virtual void dummy0A0(); virtual void dummy0A4();
-    virtual void dummy0A8(); virtual void dummy0AC(); virtual void dummy0B0(); virtual void dummy0B4();
-    virtual void dummy0B8();
-    virtual int findEntryByIndex(void* src, u32 index); // vt+0xBC
-    virtual int findEntryByIndexWide(void* src, u32 index); // vt+0xC0
-};
 
 // Flag-gated copies: when bit 2 of `flags` is set, copy src field into dst;
 // always return 0.
@@ -304,7 +292,7 @@ struct ActParamStrRec {
     u32 mField24;                  // 0x24: receives the index for type-0x29 records
 };
 extern "C" int linkParamNameRec(CActParamLinkTable* table, ActParamStrRec* list, ActParamStrRec* rec);
-int findParamWide(ActParamCallView* self, void* unused, u32 index);
+int findParamWide(CActParamAnim* self, u32 param, u32 index);
 extern "C" bool hasParamByteVal(CActParamByteList* list, u8 value);
 int bindParamNode(u32 flags, CActParamNodeTable* table, CActParamSet1C38* dst, const CActParamWordSrc08* src);
 void linkParamSlots(CActParamLinkTable* table, CActParamRecStream* stream);
@@ -362,19 +350,8 @@ int dispatchParamTable(u32 flags, ActParamT19ArgA* a, ActParamT19ArgB* b, ActPar
 float getParamFloatByName(CActParamData* self, int sel);
 
 // ---- evalParamBase ----
-// Object at host+0x04: carries the vt+0x14 callback and a threshold float at 0x388.
-// First user virtual sits at vtable+0x08 (RTTI words at 0x00/0x04).
-struct ActParamObj5 {
-    virtual void dummy00(); virtual void dummy04(); virtual void dummy08();
-    virtual double notify14();     // vt+0x14; returns the (double) time so
-                                   // callers keep it live in f1 across the call
-};
-// Float-returning view of the same object: evalParamFloat keeps the time in a
-// single-precision float local (retail fsubs conversion) riding in f1.
-struct ActParamObj5f {
-    virtual void dummy00(); virtual void dummy04(); virtual void dummy08();
-    virtual float notify14();      // vt+0x14
-};
+// The object at host+0x04 is the owning CActParamAnim: its vt+0x14 slot is
+// CActParamAnim::getAttachedAnimRate and its threshold float sits at 0x388.
 struct ActParamData388 {
     u8 _pad00[0x388];
     volatile float mFloat388;      // 0x388 threshold compared against F80
@@ -382,13 +359,9 @@ struct ActParamData388 {
 };
 struct ActParamHost5 {
     u8 _pad00[4];
-    void* mObj04;                  // 0x04: ActParamObj5 / ActParamData388 view
+    void* mObj04;                  // 0x04: owning CActParamAnim (ActParamData388 view)
     u8 _pad08[0x24 - 0x08];
-    struct ActParamCbView5* mCb24;     // 0x24
-};
-struct ActParamCbView5 {
-    virtual void dummy00(); virtual void dummy04();
-    virtual void invoke10(void* obj); // vt+0x10
+    IActParamEvent* mCb24;         // 0x24: event receiver (CActParamData::mField24)
 };
 struct ActParamVals5 {
     u32 mField00;                  // 0x00: flag mask updated on fire (applyParamMask)
@@ -412,7 +385,10 @@ struct ActParamSrc5 {
             u8 mByte0B;
         };
     };
-    u32 mWord0C;                   // 0x0C: mask applied to vals+0x00 on fire
+    union {
+        u32 mWord0C;               // 0x0C: mask applied to vals+0x00 on fire
+        char mName0C[4];           // 0x0C: node name (evalParamTimed; may run past 4)
+    };
 };
 int evalParamBase(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParamSrc5* src);
 
@@ -426,16 +402,11 @@ struct CActParamWalkRec {
     u8 mByte0A;                    // 0x0A
     u8 mByte0B;                    // 0x0B
 };
-// Interface whose second user virtual (vt+0x0C) receives the walk callback.
-struct ActParamWalkView {
-    virtual void vf08(u32 a, u8 b, u8 c);
-    virtual void vf0C(u32 a, u8 b, u8 c);
-};
 struct ActParamWalkHost {
     u8 _pad00[0x04];
     u32 mField04;                  // 0x04: first callback arg
     u8 _pad08[0x1C];
-    ActParamWalkView* mIf24;         // 0x24: callback receiver
+    IActParamEvent* mIf24;         // 0x24: event receiver (vt+0x0C actParamNop0)
     u8 _pad28[0x250];
     CActParamWalkRec* volatile mRec278; // 0x278: record chain head (volatile: retail re-reads per access)
 };
@@ -485,61 +456,10 @@ void resetParamShorts(CActParamData* self);
 void walkParamType9(ActParamWalkHost* host);
 
 // ---- evalParamCb0C / evalParamCb14 / evalParamByte / evalParamFloat ----
-// Variants of evalParamBase differing only in the callback invoked at the end.
-struct ActParamCbView0C {
-    virtual void dummy0();
-    virtual void invoke0C(void* obj, u8 a, u8 b); // vt+0x0C
-};
-struct ActParamCbView14 {
-    virtual void dummy0(); virtual void dummy1(); virtual void dummy2();
-    virtual void invoke14(void* obj, void* src); // vt+0x14
-};
-struct ActParamCbView1C {
-    virtual void dummy0(); virtual void dummy1(); virtual void dummy2(); virtual void dummy3(); virtual void dummy4();
-    virtual void invoke1C(void* obj, void* src); // vt+0x1C
-};
-struct ActParamCbView20 {
-    virtual void dummy0(); virtual void dummy1(); virtual void dummy2(); virtual void dummy3();
-    virtual void dummy4(); virtual void dummy5();
-    virtual void invoke20(void* obj, void* src); // vt+0x20
-};
-// Callback interface used by evalParamCb18: fires the vt+0x18 slot with
-// the data object and the source record.
-struct ActParamCbView18 {
-    virtual void dummy00(); virtual void dummy04(); virtual void dummy08();
-    virtual void dummy0C();
-    virtual void invoke18(void* obj, void* src); // vt+0x18
-};
-// Callback interface used by evalParamCb28
-// data object, the source mask word, two vals words, and the getAnimTick
-// tick value.
-struct ActParamCbView28 {
-    virtual void dummy00(); virtual void dummy04(); virtual void dummy08();
-    virtual void dummy0C(); virtual void dummy10(); virtual void dummy14();
-    virtual void dummy18(); virtual void dummy1C();
-    virtual void invoke28(ActParamData388* obj, u32 mask, u32 flag14,
-                          u32 flag0C, u32 tick); // vt+0x28
-};
+// Variants of evalParamBase differing only in the IActParamEvent slot fired
+// at the end (vt+0x0C/0x10/0x14/0x18/0x1C/0x20/0x28 on host->mCb24).
 // Import from kyoshin/action/CActParamAnim (asm-side): per-entry tick getter.
 extern "C" u32 getAnimTick(ActParamData388* obj);
-
-// View of the data object extended to the callback pointer at 0x3a0
-// (used by evalParamTimed).
-struct ActParamData3A0 {
-    u8 _pad00[0x388];
-    volatile float mFloat388;
-    u8 _pad38C[0x3A0 - 0x38C];
-    void* mCb3A0;                  // 0x3a0: callback object checked/called on fire
-};
-// Callback interface for evalParamTimed: fires the vt+0x28 slot with a pointer
-// to the src mask word (src+0x0C) and the normalized src byte flag.
-struct ActParamCbView28Time {
-    virtual void dummy00(); virtual void dummy04(); virtual void dummy08();
-    virtual void dummy0C(); virtual void dummy10(); virtual void dummy14();
-    virtual void dummy18(); virtual void dummy1C(); virtual void dummy20();
-    virtual void dummy24();
-    virtual void invoke28(u32* wordPtr, u32 flag); // vt+0x28
-};
 
 // evalParamTimed: like evalParamCb18 but gated on vals+0x14 and firing invokes
 // the cb object held at obj04+0x3a0 (vt+0x28) with the time word pointer.
@@ -582,15 +502,6 @@ struct ActParamD3CTimeRec {
     u16 mTime0A;                   // +0x0A: phase-B time word
 };
 
-// Callback interface at CActParamData+0x24 used by evalParamTiming: fires the
-// vt+0x24 slot with the entry object and a selector (0 = phase A, 1 = B).
-struct ActParamCbViewSel24 {
-    virtual void v08(); virtual void v0C(); virtual void v10();
-    virtual void v14(); virtual void v18(); virtual void v1C();
-    virtual void v20();
-    virtual void invoke24(void* obj, u32 sel); // vt+0x24
-};
-
 // Anim-side state queries used by evalParamTiming (defined in the
 // kyoshin/action/CActParamAnim split).
 extern "C" int checkAnimDist(const class CActParamAnim* self, int param);
@@ -605,14 +516,6 @@ struct ActParamD3CMember {
     u8 _pad5C[0x6C - 0x5C];
     ActParamD3CStream* mStream6C;  // record-stream head
     volatile float mFloat70;
-};
-// Callback interface at CActParamData+0x24 used by walkParamRecords.
-struct ActParamCbViewD3C {
-    virtual void dummy08();
-    virtual void invoke0C(void* obj, u8 a, u8 b); // vt+0x0C
-    virtual void dummy10();
-    virtual void dummy14();
-    virtual void invoke18(void* obj, void* src);  // vt+0x18
 };
 void walkParamRecords(CActParamData* self, ActParamD3CMember* member);
 void walkParamBlkB(void* self);

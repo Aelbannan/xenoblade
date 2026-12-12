@@ -22,6 +22,9 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
+#include "kyoshin/cf/object/CfObjectPc.hpp"
+#include "kyoshin/cf/object/CfObjectObj.hpp"
+#include "kyoshin/cf/CfCamBase.hpp"
 
 // Retail minimap row-id table (owned by this TU in retail .data at 0x8052C740).
 u16 sMiniMapRowIds[0x24] = {
@@ -122,7 +125,6 @@ extern "C" {
 u32 Bdat_GetMaxRow_B1EC(void*);
 void startEnumObjects(void* list, u32 type, u32 filter);
 void* __ct__800FB044(void* list, f32, void* obj, int);
-void* getCfObjectPc__FPQ22cf12CfObjectMove(void* obj);
 void* prepareReslistArg(int);
 
 
@@ -567,7 +569,7 @@ void MiniMapTeardownMarkerPanes(CMiniMap* self) {
 // copy #2: diff2 @ sp+624, name2 @ sp+840.
 void MiniMapUpdateMapIcons(MiniMapSelf* self) {
     MiniMapEnumList* list;
-    MiniMapObj* obj;
+    cf::CfObjectPc* obj;
     f32 clamp;
     u8 type;
     u16 mapId;
@@ -586,12 +588,12 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
 
     if (!self->m0C) return;
     if (!cf::CfGameManager::getPlayer(0)) return;
-    obj = (MiniMapObj*)getCfObjectPc__FPQ22cf12CfObjectMove(cf::CfGameManager::getPlayer(0));
+    obj = getCfObjectPc(cf::CfGameManager::getPlayer(0));
     CfEnumListHolder holder;
     list = (MiniMapEnumList*)holder.get();
     startEnumObjects(list, 0xB00, 0);
     {
-        void* playerPos = ((MiniMapObj*)cf::CfGameManager::getPlayer(0))->GetPos();
+        void* playerPos = cf::CfGameManager::getPlayer(0)->CfObject_getPosVector();
         __ct__800FB044(holder.get(), 36.0f * self->m20, playerPos, 0);
     }
     if (sMiniMapFrameCounter++ > 30) {
@@ -640,7 +642,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                                 u8 rowA = 0;
                                 if (cf::CfObjectMove* player =
                                         cf::CfGameManager::getPlayer(0)) {
-                                                                        ml::CVec3* pposPtr = ((MiniMapObj*)player)->GetPos();
+                                                                        ml::CVec3* pposPtr = player->CfObject_getPosVector();
                                     ml::CVec3 ppos;
                                     ppos.x = pposPtr->x;
                                     ppos.y = pposPtr->y;
@@ -668,7 +670,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                                 if (found) {
                                     ml::CVec3* otherPos = g->GetPos();
                                     ml::CVec3* selfPos =
-                                        ((MiniMapObj*)((u8*)obj + 0x3E9C))->GetPos();
+                                        obj->CfObject_getPosVector();
                                     ml::CVec3 diff = *selfPos - *otherPos;
                                     f32 dx = diff.x;
                                     f32 dy = diff.y;
@@ -725,7 +727,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                                 u8 rowA = 0;
                                 if (cf::CfObjectMove* player =
                                         cf::CfGameManager::getPlayer(0)) {
-                                                                        ml::CVec3* pposPtr = ((MiniMapObj*)player)->GetPos();
+                                                                        ml::CVec3* pposPtr = player->CfObject_getPosVector();
                                     ml::CVec3 ppos;
                                     ppos.x = pposPtr->x;
                                     ppos.y = pposPtr->y;
@@ -753,7 +755,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                                 if (found) {
                                     ml::CVec3 other = ml::CVec3(el->x, el->y, el->z);
                                     ml::CVec3* selfPos =
-                                        ((MiniMapObj*)((u8*)obj + 0x3E9C))->GetPos();
+                                        obj->CfObject_getPosVector();
                                     ml::CVec3 diff = *selfPos - other;
                                     f32 dx = diff.x;
                                     f32 dy = diff.y;
@@ -777,7 +779,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                                 u8 rowA = 0;
                                 if (cf::CfObjectMove* player =
                                         cf::CfGameManager::getPlayer(0)) {
-                                                                        ml::CVec3* pposPtr = ((MiniMapObj*)player)->GetPos();
+                                                                        ml::CVec3* pposPtr = player->CfObject_getPosVector();
                                     ml::CVec3 ppos;
                                     ppos.x = pposPtr->x;
                                     ppos.y = pposPtr->y;
@@ -805,7 +807,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                                 if (found) {
                                     ml::CVec3* otherPos = g->GetPos();
                                     ml::CVec3* selfPos =
-                                        ((MiniMapObj*)((u8*)obj + 0x3E9C))->GetPos();
+                                        obj->CfObject_getPosVector();
                                     ml::CVec3 diff = *selfPos - *otherPos;
                                     f32 dx = diff.x;
                                     f32 dy = diff.y;
@@ -827,7 +829,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                                 u8 rowA = 0;
                                 if (cf::CfObjectMove* player =
                                         cf::CfGameManager::getPlayer(0)) {
-                                                                        ml::CVec3* pposPtr = ((MiniMapObj*)player)->GetPos();
+                                                                        ml::CVec3* pposPtr = player->CfObject_getPosVector();
                                     ml::CVec3 ppos;
                                     ppos.x = pposPtr->x;
                                     ppos.y = pposPtr->y;
@@ -855,7 +857,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                                 if (found) {
                                     ml::CVec3* otherPos = g->GetPos();
                                     ml::CVec3* selfPos =
-                                        ((MiniMapObj*)((u8*)obj + 0x3E9C))->GetPos();
+                                        obj->CfObject_getPosVector();
                                     ml::CVec3 diff = *selfPos - *otherPos;
                                     f32 dx = diff.x;
                                     f32 dy = diff.y;
@@ -877,7 +879,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                                 u8 rowA = 0;
                                 if (cf::CfObjectMove* player =
                                         cf::CfGameManager::getPlayer(0)) {
-                                                                        ml::CVec3* pposPtr = ((MiniMapObj*)player)->GetPos();
+                                                                        ml::CVec3* pposPtr = player->CfObject_getPosVector();
                                     ml::CVec3 ppos;
                                     ppos.x = pposPtr->x;
                                     ppos.y = pposPtr->y;
@@ -905,7 +907,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                                 if (found) {
                                     ml::CVec3* otherPos = g->GetPos();
                                     ml::CVec3* selfPos =
-                                        ((MiniMapObj*)((u8*)obj + 0x3E9C))->GetPos();
+                                        obj->CfObject_getPosVector();
                                     ml::CVec3 diff = *selfPos - *otherPos;
                                     f32 dx = diff.x;
                                     f32 dy = diff.y;
@@ -975,7 +977,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                     f32 objY = o->GetPos()->y;
                     u8 rowA = 0;
                     if (cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0)) {
-                                                ml::CVec3* pposPtr = ((MiniMapObj*)player)->GetPos();
+                                                ml::CVec3* pposPtr = player->CfObject_getPosVector();
 
                                                 ml::CVec3 ppos;
 
@@ -1009,7 +1011,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                     {
                         ml::CVec3* otherPos = o->GetPos();
                         ml::CVec3* selfPos =
-                            ((MiniMapObj*)((u8*)obj + 0x3E9C))->GetPos();
+                            obj->CfObject_getPosVector();
                         ml::CVec3 diff = *selfPos - *otherPos;
                         f32 dx = diff.x;
                         f32 dy = diff.y;
@@ -1057,7 +1059,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                     f32 objY = o->GetPos()->y;
                     u8 rowA = 0;
                     if (cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0)) {
-                                                ml::CVec3* pposPtr = ((MiniMapObj*)player)->GetPos();
+                                                ml::CVec3* pposPtr = player->CfObject_getPosVector();
 
                                                 ml::CVec3 ppos;
 
@@ -1097,7 +1099,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                         {
                             ml::CVec3* otherPos = o->GetPos();
                             ml::CVec3* selfPos =
-                                ((MiniMapObj*)((u8*)obj + 0x3E9C))->GetPos();
+                                obj->CfObject_getPosVector();
                             ml::CVec3 diff = *selfPos - *otherPos;
                             f32 dx = diff.x;
                             f32 dy = diff.y;
@@ -1142,7 +1144,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                 f32 objY = o->GetPos()->y;
                 u8 rowA = 0;
                 if (cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0)) {
-                                        ml::CVec3* pposPtr = ((MiniMapObj*)player)->GetPos();
+                                        ml::CVec3* pposPtr = player->CfObject_getPosVector();
 
                                         ml::CVec3 ppos;
 
@@ -1176,7 +1178,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                 {
                     ml::CVec3* otherPos = o->GetPos();
                     ml::CVec3* selfPos =
-                        ((MiniMapObj*)((u8*)obj + 0x3E9C))->GetPos();
+                        obj->CfObject_getPosVector();
                     ml::CVec3 diff = *selfPos - *otherPos;
                     f32 dx = diff.x;
                     f32 dy = diff.y;
@@ -1219,7 +1221,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                 f32 objY = o->GetPos()->y;
                 u8 rowA = 0;
                 if (cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0)) {
-                                        ml::CVec3* pposPtr = ((MiniMapObj*)player)->GetPos();
+                                        ml::CVec3* pposPtr = player->CfObject_getPosVector();
 
                                         ml::CVec3 ppos;
 
@@ -1253,7 +1255,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                 {
                     ml::CVec3* otherPos = o->GetPos();
                     ml::CVec3* selfPos =
-                        ((MiniMapObj*)((u8*)obj + 0x3E9C))->GetPos();
+                        obj->CfObject_getPosVector();
                     ml::CVec3 diff = *selfPos - *otherPos;
                     f32 dx = diff.x;
                     f32 dy = diff.y;
@@ -1295,7 +1297,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                     f32 objY = o->GetPos()->y;
                     u8 rowA = 0;
                     if (cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0)) {
-                                                ml::CVec3* pposPtr = ((MiniMapObj*)player)->GetPos();
+                                                ml::CVec3* pposPtr = player->CfObject_getPosVector();
 
                                                 ml::CVec3 ppos;
 
@@ -1329,7 +1331,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                     {
                         ml::CVec3* otherPos = o->GetPos();
                         ml::CVec3* selfPos =
-                            ((MiniMapObj*)((u8*)obj + 0x3E9C))->GetPos();
+                            obj->CfObject_getPosVector();
                         ml::CVec3 diff = *selfPos - *otherPos;
                         f32 dx = diff.x;
                         f32 dy = diff.y;
@@ -1390,7 +1392,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                     f32 objY = o->GetPos()->y;
                     u8 rowA = 0;
                     if (cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0)) {
-                                                ml::CVec3* pposPtr = ((MiniMapObj*)player)->GetPos();
+                                                ml::CVec3* pposPtr = player->CfObject_getPosVector();
 
                                                 ml::CVec3 ppos;
 
@@ -1426,7 +1428,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                         ml::CVec3 pos;
                         CollObjScaledVecSum(&pos, o);
                         ml::CVec3* selfPos =
-                            ((MiniMapObj*)((u8*)obj + 0x3E9C))->GetPos();
+                            obj->CfObject_getPosVector();
                         ml::CVec3 diff = *selfPos - pos;
                         f32 dx = diff.x;
                         f32 dy = diff.y;
@@ -1481,11 +1483,6 @@ struct MiniMapB05CMat {
     u32 field_3C;                    // 0x3C - flags (bits 4-7, bit 28)
 };
 
-// View of the v01C() result (battle target pos): y at +0x4.
-struct MiniMapB05CVec4 {
-    u8 pad_00[0x4];                  // 0x00
-    f32 field_4;                     // 0x04
-};
 
 
 // +0x3C FindPaneByName(const char*, bool) on the root pane at Layout+0x10
@@ -1516,11 +1513,11 @@ void MiniMapUpdateMapView(MiniMapSelf* self) {
 
     f64 scale = 0.0f;
     ml::CVec3 pos;
-    MiniMapObj* player = (MiniMapObj*)cf::CfGameManager::getPlayer(0);
+    cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player != NULL) {
-        pos = *(((MiniMapObj*)player)->GetPos());
+        pos = *(player->CfObject_getPosVector());
         scale = 180.0f *
-                ((MiniMapObj*)player)->v0CC() / ml::pi;
+                player->CfObject_getMoveHeadAngle() / ml::pi;
     } else {
         pos.set(0.0f, 0.0f, 0.0f);
     }
@@ -1585,10 +1582,9 @@ void MiniMapUpdateMapView(MiniMapSelf* self) {
         }
     } else if (cf::CfGameManager::getInstance()->getCameraDataBlock() != NULL) {
         // Battle target present: pin the clock panes to the target position.
-        MiniMapObj* tgt =
-            (MiniMapObj*)cf::CfGameManager::getInstance()->getCameraDataBlock();
-        f32 ty = ((MiniMapB05CVec4*)(
-            (MiniMapObj*)tgt)->v01C())->field_4;
+        cf::CfCam* tgt =
+            (cf::CfCam*)cf::CfGameManager::getInstance()->getCameraDataBlock();
+        f32 ty = tgt->cfCam_nestedPlus118()->y;
         f64 t = 180.0f * ty / ml::pi;
         f32 zz = 180.0f + (scale - t);
         group->SetRotate(nw4r::math::VEC3(0.0f, 0.0f, zz));
@@ -1611,10 +1607,9 @@ void MiniMapUpdateMapView(MiniMapSelf* self) {
         self->m0C->GetRootPane()->FindPaneByName("txt_rot", true);
     if (pic != NULL) {
         if (cf::CfGameManager::getInstance()->getCameraDataBlock() != NULL) {
-            MiniMapObj* tgt = (MiniMapObj*)(
+            cf::CfCam* tgt = (cf::CfCam*)(
                 cf::CfGameManager::getInstance()->getCameraDataBlock());
-            f32 ty = ((MiniMapB05CVec4*)(
-                (MiniMapObj*)tgt)->v01C())->field_4;
+            f32 ty = tgt->cfCam_nestedPlus118()->y;
             f32 t = 180.0f * ty / ml::pi;
             pic->SetRotate(nw4r::math::VEC3(0.0f, 0.0f, t));
         }
@@ -2186,10 +2181,8 @@ void MiniMapPlaceMarkers(void* self, u32 row) {
     MiniMapTable* table = (MiniMapTable*)self;
     if (table->field_08 == 0) return;
 
-    MiniMapObj* player = (MiniMapObj*)cf::CfGameManager::getPlayer(0);
-    if (player != 0) {
-        player = (MiniMapObj*)((u8*)player - 0x3E9C);
-    }
+    cf::CfObjectActor* player =
+        static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (player == 0) return;
 
     // Find the player's height band (first row whose threshold exceeds it).
@@ -2197,7 +2190,7 @@ void MiniMapPlaceMarkers(void* self, u32 row) {
     u8 best = 0;
     for (u8 i = 1; i <= count; i++) {
         s16 v = BdatGetS16Direct(spMiniMapBdat, "height", i);
-        if ((f32)v > ((MiniMapObj*)((u8*)player + 0x3E9C))->GetPos()->y) {
+        if ((f32)v > player->CfObject_getPosVector()->y) {
             best = i;
             break;
         }
@@ -2222,7 +2215,7 @@ void MiniMapPlaceMarkers(void* self, u32 row) {
 
         // diff via operator-: VEC3Sub temp + set() copy, so MWCC allocates the
         // temp as a temporary (retail: temp@sp+8, out@sp+0x20).
-        ml::CVec3 diff = *((MiniMapObj*)((u8*)player + 0x3E9C))->GetPos() -
+        ml::CVec3 diff = *player->CfObject_getPosVector() -
                          table->field_4C[0][j];
         f32 lenSq = nw4r::math::VEC3LenSq(diff);
         if (lenSq > scale * scale || !found) {
@@ -2378,17 +2371,15 @@ void CMMMapImg::MiniMapRequestMapImage() {
 }
 
 void MiniMapUpdateGimmickRows(CMiniMapGimmickData* self) {
-    // The position source is the +0x3E9C member of the player object; retail
-    // null-tests the container-of pointer before dereferencing.
-    cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
-    if (player != NULL) {
-        player = (cf::CfObjectMove*)((u8*)player - 0x3E9C);
-    }
+    // The player is the CfObjectMove base of a CfObjectActor; retail
+    // null-tests the downcast actor pointer before dereferencing.
+    cf::CfObjectActor* player =
+        static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (player == NULL) {
         return;
     }
 
-    ml::CVec3* pposPtr = ((cf::CfObject*)((u8*)player + 0x3E9C))->CfObject_getPosVector();
+    ml::CVec3* pposPtr = player->CfObject_getPosVector();
 
     // Retail computes the scale-derived constants between the position fetch
     // and the copy into locals.

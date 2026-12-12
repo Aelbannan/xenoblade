@@ -1740,10 +1740,26 @@ gate rejected. Landed the rest as FVT-INHERIT (4 gains); parked these, restoring
 - **CMcaFile** (real ctor `CMcaFile(void*)`): 3 callers (CModelDisp, CfResPcImpl, CModelDispEquip) use
   stack view structs; retail calls no `~CMcaFile` there, so a stack `CMcaFile` would add dtor calls.
   Needs the original caller shape (member object / placement) before renaming `__ct__CMcaFile`.
+  v2 (`.scratch/fvt_parked/CMcaFile_v2_inline_dtor.patch`): inline-empty `virtual ~CMcaFile() {}` + real
+  stack `CMcaFile mca(data)` in callers holds CModelDisp (18 ✓) and CfResPcImpl (39 ✓); only
+  `ModelDispEquip_BuildPartyModel` loses ✓ (7 reg swaps): MWCC assigns frame slots in reverse source
+  order, and retail has `mca` above tmpB/tmpA (as if declared before them). Needs the original
+  tmpA/tmpB shape (likely CVec3 temporaries) before landing; ctor rename `__ct__CMcaFile`→`__ct__8CMcaFileFPv`.
 - **CChainActorList / CfObjectPoint / HBMBase** `-RTTI off` removal: data losses (CChainActorList
   .rodata −168/.sdata −48, CfObjectPoint ✓→◇ + .rodata/.sdata2 −16, HBMBase .data −0xD18). Point's weak
   RTTI belongs in CfObjectColl's ranges — revisit with the §8.11 splits moves. Kept CfObjectColl's removal (dtor → ✓).
 - **CScnTexWorkMan** (compiler vtable): 4 ✓ lost (renames `onViAfterDrawDone`→`viAfterDrawDone` not applied,
   ◇ from .rodata RTTI-name reorder) + .data −152.
+  Retry 2026-12-12: the ◇ are a measurement artifact — MWCC emits a weak `__RTTI__11CDeviceVICb` + local
+  name string (@NNN, 0xC) in this TU's .rodata ahead of `@stringBase0`; retail's linker dead-stripped both,
+  and `run.py data diff` already excludes them, but hexdiff's function reloc compare doesn't (stringBase
+  addend +0xC). Teaching hexdiff the same linked-view exclusion is a measurement change (own landing).
+  Still blocking after that: .data 0x98 vs 0x8D and extab/extabindex diffs.
 CfCamEvent_1's pad removal landed after typing the raw reads: `CfObjectMove` now names 0x63C..0x644 inside
 the collision region (`mField63C/640/644`), and `CamEvtCalcAimPoint` takes `cf::CfObjectMove*`.
+- 2026-12-12 FVT-ACTPARAM / FVT-CAMMINIMAP landed (CActParamData: 16 pads → IActParamEvent/CActParamAnim real slots; CfCamEvent_1 slot pads → `cf::CfCam`, now in `CfCamBase.hpp`; CMiniMap player/camera pads → real classes, offset_cast 17→1).
+  Open: `cf::CfObject::CfObject_UnkVirtualFunc68(const ml::CVec3* = nullptr)` (slot 0x160) — retail callers
+  (CMiniMap `MiniMapObj::v160`, CMenuSymbolMark) pass no r4; the default argument emits an extra `li r4,0`.
+  Likely the real signature has no such parameter; needs a hub fix checked across all callers. `MiniMapObj`
+  (v160/v228) stays until then. `CActParamData::mField24` should become `IActParamEvent*` (setters in
+  CfObjectMove.cpp/CModelDispEquip.cpp). `fireOpenGate2/3` got a guessed `u16 index` 2nd param (retail truncates r5).

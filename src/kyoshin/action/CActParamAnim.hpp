@@ -266,8 +266,11 @@ public:
     virtual bool isAnimScaleActive(u32 param, u32 sel);
     virtual bool isAnimRotateActive(u32 param, u32 sel);
     virtual bool isAnimEffectActive();
-    virtual int fireOpenGate3(u32 param);
-    virtual int fireOpenGate2(u32 param);
+    // Second parameter: retail callers (findParamEntry / findParamWide, the
+    // sActParamTbl19 entries for these slots) pass a 16-bit-truncated table
+    // index in r5; the base bodies ignore it. name-guess: its role and type.
+    virtual int fireOpenGate3(u32 param, u16 index);
+    virtual int fireOpenGate2(u32 param, u16 index);
     virtual int checkDelayedAnim();
     virtual int fireFlag4D4Gt(u32 param);
     virtual int fire4D4ZeroGt(u32 param);

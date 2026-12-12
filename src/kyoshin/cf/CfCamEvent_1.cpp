@@ -144,7 +144,7 @@ CfCamEventObj* CamEvtCreateSlotObj(u32 first, CfCamEventObj* second,
 
     // Retail reads the current state word twice: a throwaway temp picks the
     // outgoing slot, then the state is re-loaded after the categorize call.
-    CfCamEventSlot* cur = mgr->slots[mgr->field_0x3C];
+    cf::CfCam* cur = mgr->slots[mgr->field_0x3C];
     int idx = CamEvtClassId(mgr, first);
     CfCamEventManager* m = (CfCamEventManager*)cfCamEventManagerPtr;
     s16 oldState = m->field_0x3C;
@@ -154,18 +154,18 @@ CfCamEventObj* CamEvtCreateSlotObj(u32 first, CfCamEventObj* second,
     if (first == 0) {
         if (oldState != 0 && cur != 0) {
             CfCamEventManager* m = (CfCamEventManager*)cfCamEventManagerPtr;
-            m->field_0x54 = *cur->getVec10();
-            m->field_0x60 = *cur->getVec34();
-            m->field_0x6C = *cur->getVec1C();
-            m->field_0x78 = cur->getFloat58();
+            m->field_0x54 = *cur->cfCam_getPlus1C();
+            m->field_0x60 = *cur->cfCam_getPlus40();
+            m->field_0x6C = *cur->cfCam_nestedPlus118();
+            m->field_0x78 = cur->cfCam_get1E0Again();
         }
     } else {
         if (cur != 0) {
             CfCamEventManager* m = (CfCamEventManager*)cfCamEventManagerPtr;
-            m->field_0x54 = *cur->getVec10();
-            m->field_0x60 = *cur->getVec34();
-            m->field_0x6C = *cur->getVec1C();
-            m->field_0x78 = cur->getFloat58();
+            m->field_0x54 = *cur->cfCam_getPlus1C();
+            m->field_0x60 = *cur->cfCam_getPlus40();
+            m->field_0x6C = *cur->cfCam_nestedPlus118();
+            m->field_0x78 = cur->cfCam_get1E0Again();
         }
     }
 
@@ -179,7 +179,7 @@ CfCamEventObj* CamEvtCreateSlotObj(u32 first, CfCamEventObj* second,
             g->shake[0].field_0x162 = 0;
             g->shake[1].field_0x162 = 0;
             CfCamEventManager* g2 = (CfCamEventManager*)cfCamEventManagerPtr;
-            CfCamEventSlot* p = g2->slots[idx];
+            cf::CfCam* p = g2->slots[idx];
             if (p != 0) {
                 if (p != 0) {
                     if (p != 0) {
@@ -192,11 +192,11 @@ CfCamEventObj* CamEvtCreateSlotObj(u32 first, CfCamEventObj* second,
             g2->field_0x47 = 0;
             CfCamEventObj* pose = (CfCamEventObj*)Scn_FindCamItem((void*)CfRes_getD80Flag(), 0);
             if (idx == 0) {
-                g2->slots[idx] = (CfCamEventSlot*)cfCam_newFollowCam(second, pose);
+                g2->slots[idx] = (cf::CfCam*)cfCam_newFollowCam(second, pose);
             } else if (idx == 2) {
-                g2->slots[idx] = (CfCamEventSlot*)__ct__8006B310(second, pose);
+                g2->slots[idx] = (cf::CfCam*)__ct__8006B310(second, pose);
             } else if (idx == 1) {
-                g2->slots[idx] = (CfCamEventSlot*)__ct__8006B310(second, pose);
+                g2->slots[idx] = (cf::CfCam*)__ct__8006B310(second, pose);
             }
         }
         ((CfCamEventManager*)cfCamEventManagerPtr)->field_0x3C = (s16)idx;
@@ -216,17 +216,17 @@ CfCamEventObj* CamEvtCreateSlotObj(u32 first, CfCamEventObj* second,
     if (cur != 0) {
         ((CfCamEventManager*)cfCamEventManagerPtr)->field_0x46 = 0;
         if (idx == 0) {
-            CfCamEventSlot* s0 = (CfCamEventSlot*)
+            cf::CfCam* s0 =
                 ((CfCamEventManager*)cfCamEventManagerPtr)->slots[idx];
             if (s0 != 0) {
-                s0->set5C(second);
+                s0->cfCam_setFollowTg(second);
             }
             // Feed the outgoing slot's vectors into the new slot; the
             // trailing three arguments select blend-vs-hold mode.
-            CfCamEventSlot* cs = (CfCamEventSlot*)cur;
-            f32 f = cs->getFloat58();
-            ml::CVec3* p34 = cs->getVec34();
-            ml::CVec3* p10 = cs->getVec10();
+            cf::CfCam* cs = cur;
+            f32 f = cs->cfCam_get1E0Again();
+            ml::CVec3* p34 = cs->cfCam_getPlus40();
+            ml::CVec3* p10 = cs->cfCam_getPlus1C();
             if (third != 0) {
                 cfCam_recomputeEyeTarget(
                     ((CfCamEventManager*)cfCamEventManagerPtr)->slots[idx],
@@ -517,9 +517,9 @@ CfCamEventManager::CfCamEventManager() {
 // (operator delete(this)) around this body.
 CfCamEventManager::~CfCamEventManager() {
     int i = 0;
-    CfCamEventSlot** walk = slots;
+    cf::CfCam** walk = slots;
     do {
-        CfCamEventSlot* p = *walk;
+        cf::CfCam* p = *walk;
         if (p) {
             if (p) {
                 delete p;
@@ -542,7 +542,7 @@ CfCamEventManager::~CfCamEventManager() {
 // expansion (retail emits three beq against one cmpwi).
 void CamEvtReleaseAllSlots(CfCamEventManager* self) {
     for (int i = 0; i < 3; i++) {
-        CfCamEventSlot* p = self->slots[i];
+        cf::CfCam* p = self->slots[i];
         if (p) {
             if (p) {
                 delete p;
@@ -555,7 +555,7 @@ void CamEvtReleaseAllSlots(CfCamEventManager* self) {
 
 void CamEvtReleaseMappedSlot(CfCamEventManager* self, u32 idx) {
     u32 n = CamEvtClassId(self, idx);
-    CfCamEventSlot* p = self->slots[n];
+    cf::CfCam* p = self->slots[n];
     if (p) {
         if (p) {
             delete p;
@@ -1044,9 +1044,9 @@ int CamEvtAdvanceEvent(CfCamEventManager* self) {
                       &self->shake[0].u.elems[idx]);
     idx++;
     if (self->field_0x48 & 0x40) {
-        CfCamEventSlot* s0 = (CfCamEventSlot*)self->slots[0];
-        ml::CVec3* va = s0->getVec34();
-        ml::CVec3* vb = s0->getVec10();
+        cf::CfCam* s0 = self->slots[0];
+        ml::CVec3* va = s0->cfCam_getPlus40();
+        ml::CVec3* vb = s0->cfCam_getPlus1C();
         camEventAnglePair(vb, va, &self->tab0.elems[idx],
                           &self->shake[0].u.elems[idx]);
     }
@@ -1313,14 +1313,14 @@ void* CamEvtSetupFollowCam(CfCamEventManager* self, int unk34,
     }
 
     // Push the follow state into the manager's follow-cam object.
-    void* obj4 = self->slots[1];
+    cf::CfCam* obj4 = self->slots[1];
     self->field_0x34 = (u32)followObj;
-    ((CamEventMgrSub*)obj4)->unk40((void*)unk34);
-    ((CamEventMgrSub*)obj4)->unk5C(voice);
+    obj4->cfCam_storeUnk08(unk34);
+    obj4->cfCam_setFollowTg(voice);
 
     self->field_0x48 = cam->h02;
     self->field_0x4C = cam->h04;
-    CfCamEventCopySrc* blk = (CfCamEventCopySrc*)((CfCamEventSlot*)self->slots[0])->field_0x0C;
+    CfCamEventCopySrc* blk = (CfCamEventCopySrc*)self->slots[0]->field_0x0C;
     void* va = ((cf::CfObject*)followObj)->CfObject_getPosVector();
     void* vb = src->CfObject_getPosVector();
     if (VecMath_IsTurnLeftXZ(*(const ml::CVec3*)&blk->v_10C, *(const ml::CVec3*)vb, *(const ml::CVec3*)va) != 0 &&
@@ -1337,11 +1337,11 @@ void* CamEvtSetupFollowCam(CfCamEventManager* self, int unk34,
     } else if (self->field_0x48 & 0x20) {
         CamEventVecSrc tmp;
         if (self->slots[0] != 0) {
-            CfCamEventSlot* s = (CfCamEventSlot*)self->slots[0];
-            tmp.v0 = *s->getVec10();
-            tmp.v1 = *s->getVec34();
-            tmp.v2 = *s->getVec1C();
-            tmp.f_24 = s->getFloat58();
+            cf::CfCam* s = self->slots[0];
+            tmp.v0 = *s->cfCam_getPlus1C();
+            tmp.v1 = *s->cfCam_getPlus40();
+            tmp.v2 = *s->cfCam_nestedPlus118();
+            tmp.f_24 = s->cfCam_get1E0Again();
         }
         CamEvtDispatchState(self, 0, 1, &tmp, 0);
         stateArg = 0x1E;
@@ -1372,11 +1372,11 @@ void* CamEvtSetupFollowCam(CfCamEventManager* self, int unk34,
     if (self->field_0x48 & 0x40) {
         CamEventVecSrc tmp2;
         if (self->slots[0] != 0) {
-            CfCamEventSlot* s = (CfCamEventSlot*)self->slots[0];
-            tmp2.v0 = *s->getVec10();
-            tmp2.v1 = *s->getVec34();
-            tmp2.v2 = *s->getVec1C();
-            tmp2.f_24 = s->getFloat58();
+            cf::CfCam* s = self->slots[0];
+            tmp2.v0 = *s->cfCam_getPlus1C();
+            tmp2.v1 = *s->cfCam_getPlus40();
+            tmp2.v2 = *s->cfCam_nestedPlus118();
+            tmp2.f_24 = s->cfCam_get1E0Again();
         }
         CamEvtDispatchState(self, (u16)(stateArg + 0x1E), 0, &tmp2, 0);
     }
@@ -1614,7 +1614,7 @@ done:
 
 void* CamEvtReleaseThenFire(CfCamEventManager* self, u32 idx, u32 param) {
     u32 n = (u32)CamEvtClassId(self, idx);
-    CfCamEventSlot* p = self->slots[n];
+    cf::CfCam* p = self->slots[n];
     if (p) {
         if (p) {
             delete p;
@@ -2287,10 +2287,10 @@ bool CamEvtShkActv(CfCamEventManager* manager) {
 // finished (or the delegate's result when busy).
 int CamEvtUpdateFrame(CfCamEventManager* self) {
     UnkClass_800821F8* gm = cf::CfGameManager::getCameraDataBlock();
-    CfDynMgr* dyn = (CfDynMgr*)__dynamic_cast(gm, 0, (const void*)&lbl_eu_80661B00,
-                                              (const void*)&lbl_eu_80661B30, 0);
+    cf::CfCam* dyn = (cf::CfCam*)__dynamic_cast(gm, 0, (const void*)&lbl_eu_80661B00,
+                                                (const void*)&lbl_eu_80661B30, 0);
     if (dyn == 0) return 0;
-    if (dyn->m_field04 & 0x04000000) return 0;
+    if (dyn->field_0x04 & 0x04000000) return 0;
 
     CfRes_getD80Flag();
     f32 val = Scn_GetFrameDelta(gmScene);
@@ -2334,7 +2334,7 @@ int CamEvtUpdateFrame(CfCamEventManager* self) {
     // Busy word: either unit 0's finish flag or the table-0 finish flag.
     int result = (u0->field_0x164 != 0) || (self->tab0.flag_finish != 0);
 
-    CfCamAdvObj* adv = (CfCamAdvObj*)dyn;
+    cf::CfCam* adv = dyn;
     s16 state = self->field_0x3E;
     if (state == 9) {
         // Normalize the unit-0 base anchor, then push it (and the table-0
@@ -2344,8 +2344,8 @@ int CamEvtUpdateFrame(CfCamEventManager* self) {
         v.y = u0->u.tab.baseY;
         v.z = u0->u.tab.baseZ;
         VecMath_WrapAnglesPi((ml::CVec3*)&v);
-        adv->unk14(&self->tab0.baseX);
-        adv->unk4C(&v);
+        adv->cfCam_copyToPlus28(&self->tab0.baseX);
+        adv->camPluginNoopV4C(&v);
     } else if (state == 8) {
         if (self->field_0x47 != 0) {
                 // One-shot: table-0 base into slot 2, unit-0 base into slot 1.
@@ -2356,8 +2356,8 @@ int CamEvtUpdateFrame(CfCamEventManager* self) {
                 b.x = u0->u.tab.baseX;
                 b.y = u0->u.tab.baseY;
                 b.z = u0->u.tab.baseZ;
-                adv->unk14(&b);
-                adv->unk64(&a);
+                adv->cfCam_copyToPlus28(&b);
+                adv->camPluginNoopV64(&a);
         } else {
             // Rotate the table-0 base anchor by the fixed two-step float
             // recurrence built from sin/cos of (k*1, unit-0 baseX, unit-0
@@ -2427,8 +2427,8 @@ int CamEvtUpdateFrame(CfCamEventManager* self) {
                 out2.y += rv->y;
                 out2.z += rv->z;
             }
-            adv->unk14(&out1);
-            adv->unk64(&out2);
+            adv->cfCam_copyToPlus28(&out1);
+            adv->camPluginNoopV64(&out2);
         }
     } else if (state == 0xA) {
         // Same recurrence as state 8's clear path (retail duplicates it).
@@ -2477,29 +2477,29 @@ int CamEvtUpdateFrame(CfCamEventManager* self) {
         f32 o1x = Vx - mx;
         f32 o1y = Vy + my;
         f32 o1z = Vz - mz;
-        CamTripletLocals out1;
+        ml::CVec3 out1;
         out1.x = o1x;
         out1.y = o1y;
         out1.z = o1z;
-        CamTripletLocals out2;
+        ml::CVec3 out2;
         out2.x = Vx;
         out2.y = Vy;
         out2.z = Vz;
         // With a source object present the pair goes through the
         // pointer-taking setters instead.
         if (self->field_0x34 != 0) {
-            adv->unk68((void*)self->field_0x34, &out1, 0);
-            adv->unk6C((void*)self->field_0x34, &out2, 0);
+            adv->propagateFollowParam((cf::CfObject*)self->field_0x34, &out1, 0);
+            adv->camPluginNoopV6C((cf::CfObject*)self->field_0x34, &out2, 0);
         } else {
-            adv->unk14(&out1);
-            adv->unk64(&out2);
+            adv->cfCam_copyToPlus28(&out1);
+            adv->camPluginNoopV64(&out2);
         }
     }
 
     // One-shot active flag: push the unit-1 base value into the dynamic
     // object's scalar setter.
     if (flag) {
-        adv->unk3C(self->shake[1].u.tab.baseX);
+        adv->cfCam_setFollowD(self->shake[1].u.tab.baseX);
     }
     return result;
 }
@@ -2599,12 +2599,12 @@ int CamEvtAdvanceBusy(CfCamEventManager* self) {
     }
 
     UnkClass_800821F8* gm = cf::CfGameManager::getCameraDataBlock();
-    CfCamAdvObj* adv =
-        (CfCamAdvObj*)__dynamic_cast(gm, 0, (const void*)&lbl_eu_80661B00,
+    cf::CfCam* adv =
+        (cf::CfCam*)__dynamic_cast(gm, 0, (const void*)&lbl_eu_80661B00,
                                      (const void*)&lbl_eu_80661B30, 0);
-    adv->unk14(&vA);
-    adv->unk64(&vB);
-    adv->unk3C(self->shake[1].u.tab.baseX);
+    adv->cfCam_copyToPlus28(&vA);
+    adv->camPluginNoopV64(&vB);
+    adv->cfCam_setFollowD(self->shake[1].u.tab.baseX);
 
     // Finished when either shake table raised its finish flag.
     return (self->tab0.flag_finish != 0) || (self->shake[0].field_0x164 != 0);
@@ -2653,11 +2653,11 @@ void CamEvtSearchStateVal(int val) {
 // Accessor order (0x10 / 0x34 / 0x1C / 0x58) matches retail.
 #define slotSnapRaw(dst, slot) \
     do { \
-        CfCamEventSlot* s = (CfCamEventSlot*)(slot); \
-        (dst).v0 = *s->getVec10(); \
-        (dst).v1 = *s->getVec34(); \
-        (dst).v2 = *s->getVec1C(); \
-        (dst).f_24 = s->getFloat58(); \
+        cf::CfCam* s = (cf::CfCam*)(slot); \
+        (dst).v0 = *s->cfCam_getPlus1C(); \
+        (dst).v1 = *s->cfCam_getPlus40(); \
+        (dst).v2 = *s->cfCam_nestedPlus118(); \
+        (dst).f_24 = s->cfCam_get1E0Again(); \
     } while (0)
 
 // Initialize camera-event state from the Bdat table row `idx`.
@@ -2731,7 +2731,7 @@ void CamEvtProgramEventCam(int idx) {
     u32 angle = 0;
     if (getColB(mgr, "startCutChange", idx) == 1) {
         CfCamEventManager* m = (CfCamEventManager*)cfCamEventManagerPtr;
-        CfCamEventSlot* slot0 = m->slots[0];
+        cf::CfCam* slot0 = m->slots[0];
         if (slot0 != 0) {
             // Snapshot the current slot vectors and seed the pose solver
             // with them at table index 1.
@@ -2846,7 +2846,7 @@ void CamEvtProgramEventCam(int idx) {
         cf::CfGameManager::isEffectReady((u32)(u16)angle,
                                               &tripA, &tripB, 4, lift);
         CfCamEventManager* m = (CfCamEventManager*)cfCamEventManagerPtr;
-        CfCamEventSlot* slot0 = m->slots[0];
+        cf::CfCam* slot0 = m->slots[0];
         angle += m->field_0x44;
         if (slot0 != 0) {
             // Feed the freshly blended vectors into the pose solver.
@@ -2879,13 +2879,13 @@ bool CamEvtGetFl46() {
 // squared lengths with paired-single dot products over a 12-word block copy.
 void CamEvtCheckAimAngles(CfCamEventManager* self) {
     if (self->field_0x3C == 1) {
-        CfCamEventSlot* s0 = (CfCamEventSlot*)self->slots[0];
+        cf::CfCam* s0 = self->slots[0];
         if (s0 != 0) {
-            s0->update();
+            s0->frameDriver();
         }
     }
 
-    CfCamEventSlot* slot = (CfCamEventSlot*)self->slots[self->field_0x3C];
+    cf::CfCam* slot = self->slots[self->field_0x3C];
     if (slot == 0) return;
 
     u8 flag = 0;
@@ -2897,7 +2897,7 @@ void CamEvtCheckAimAngles(CfCamEventManager* self) {
             // Snapshot the slot's camera-vector block before the update call;
             // the squared lengths below are recomputed from the snapshot.
             CamEventData data = *(CamEventData*)slot->field_0x0C;
-            slot->update();
+            slot->frameDriver();
 
             ml::CVec3 a = data.v0;
             ml::CVec3 b = data.v1;
@@ -2929,7 +2929,7 @@ void CamEvtCheckAimAngles(CfCamEventManager* self) {
                 }
             }
         } else {
-            slot->update();
+            slot->frameDriver();
         }
     }
 
@@ -2941,8 +2941,8 @@ void CamEvtCheckAimAngles(CfCamEventManager* self) {
     if (self->field_0x38 != 0) {
         MapFxStepAllEntries(self->field_0x38);
         // Retail reloads the slot pointer and its vector block here.
-        CfCamEventSlot* tail =
-            (CfCamEventSlot*)self->slots[self->field_0x3C];
+        cf::CfCam* tail =
+            self->slots[self->field_0x3C];
         MapFxApplyEntryPositions(self->field_0x38, tail->field_0x0C);
     }
 }

@@ -3,6 +3,7 @@
 #include <types.h>
 #include <monolib/math/CVec3.hpp>
 #include "kyoshin/cf/object/CfObjectActor.hpp"
+#include "kyoshin/cf/CfCamBase.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
 
@@ -27,35 +28,6 @@ struct CfCamEventGlobal {
     u32 field_0x4C;    // 0x4C - cam-table flag word
 };
 
-// Sub-object embedded at manager offset 0x1F4.
-// A single effect slot object referenced by the manager's 3-element slot
-// array at offset 0.  Destructor is virtual (defined in another TU).
-class CfCamEventSlot {
-public:
-    virtual ~CfCamEventSlot();
-    virtual ml::CVec3* getVec10(); // 0x10
-    virtual void* unk14(); // 0x14
-    virtual void* unk18(); // 0x18
-    virtual ml::CVec3* getVec1C(); // 0x1C
-    virtual void* update(); // 0x20
-    virtual void* unk24(); // 0x24
-    virtual void* unk28(); // 0x28
-    virtual void* unk2C(); // 0x2C
-    virtual void* unk30(); // 0x30
-    virtual ml::CVec3* getVec34(); // 0x34
-    virtual void* unk38(); // 0x38
-    virtual void* unk3C(); // 0x3C
-    virtual void* unk40(); // 0x40
-    virtual void* unk44(); // 0x44
-    virtual void* unk48(); // 0x48
-    virtual void* unk4C(); // 0x4C
-    virtual void* unk50(); // 0x50
-    virtual void* unk54(); // 0x54
-    virtual float getFloat58(); // 0x58
-    virtual void* set5C(void* arg); // 0x5C
-    u8 _04[0x0C - 0x04];
-    void* field_0x0C; // 0x0C camera vector block
-};
 
 // Vector block read by CamEvtCheckAimAngles: twelve f32 words at 0x9C..0xC8. The
 // first two triplets (0x9C / 0xAC) are self-dotted (squared lengths) and
@@ -215,7 +187,7 @@ public:
     CfCamEventManager();
     ~CfCamEventManager();
 
-    CfCamEventSlot* slots[3];  // 0x00 - 3 effect slot pointers
+    cf::CfCam* slots[3];  // 0x00 - camera slots (0: CfCamFollow, 1/2: event cams)
     u8  _00C[0x10 - 0x0C];
     u32 field_0x10;      // 0x10
     u8  _14[0x24 - 0x14];
@@ -280,37 +252,6 @@ struct CamEventBody {
     f32   field_0x60;   // +0x60
 };
 
-// Object stored in manager slot 1 (the follow-cam object): table with
-// two-arg fns at 0x40 and 0x5C.
-
-class CamEventMgrSub {
-public:
-    virtual ~CamEventMgrSub();
-    virtual void dummy001();
-    virtual void dummy002();
-    virtual void dummy003();
-    virtual void dummy004();
-    virtual void dummy005();
-    virtual void dummy006();
-    virtual void dummy007();
-    virtual void dummy008();
-    virtual void dummy009();
-    virtual void dummy010();
-    virtual void dummy011();
-    virtual void dummy012();
-    virtual void dummy013();
-    virtual void dummy014();
-    virtual void dummy015();
-    virtual void* unk40(void* arg); // 0x40
-    virtual void dummy017();
-    virtual void dummy018();
-    virtual void dummy019();
-    virtual void dummy020();
-    virtual void dummy021();
-    virtual void dummy022();
-    virtual void* unk5C(void* arg); // 0x5C
-    // end
-};
 
 // Voice/aim object region: table at +0x00 and an integer word at +0x74 read
 // by CamEvtSetupFollowCam (copied into the manager's 0x10/0x24 words).
@@ -410,65 +351,7 @@ struct CfCamShakeState {
 };
 
 
-// Minimal WIP scaffolding: dynamic manager returned by getCameraDataBlock
-// (CfGameManager). Only +0x04 is read by the cam-event update.
-struct CfDynMgr {
-    u8  _00[0x04];
-    u32 m_field04;   // +0x04
-};
 
-// table of the dynamic-cast object used by CamEvtUpdateFrame (r30): vector
-// setters at 0x14/0x4C/0x64, a f32 setter at 0x3C, pointer-taking variants
-// at 0x68/0x6C and a vector accessor at 0xAC.
-
-class CfCamAdvObj {
-public:
-    virtual ~CfCamAdvObj();
-    virtual void dummy001();
-    virtual void dummy002();
-    virtual void dummy003();
-    virtual void dummy004();
-    virtual void* unk14(void* vec); // 0x14
-    virtual void dummy006();
-    virtual void dummy007();
-    virtual void dummy008();
-    virtual void dummy009();
-    virtual void dummy010();
-    virtual void dummy011();
-    virtual void dummy012();
-    virtual void dummy013();
-    virtual void dummy014();
-    virtual void* unk3C(float v); // 0x3C
-    virtual void dummy016();
-    virtual void dummy017();
-    virtual void dummy018();
-    virtual void* unk4C(void* vec); // 0x4C
-    virtual void dummy020();
-    virtual void dummy021();
-    virtual void dummy022();
-    virtual void dummy023();
-    virtual void dummy024();
-    virtual void* unk64(void* vec); // 0x64
-    virtual void* unk68(void* obj, void* vec, int flag); // 0x68
-    virtual void* unk6C(void* obj, void* vec, int flag); // 0x6C
-    virtual void dummy028();
-    virtual void dummy029();
-    virtual void dummy030();
-    virtual void dummy031();
-    virtual void dummy032();
-    virtual void dummy033();
-    virtual void dummy034();
-    virtual void dummy035();
-    virtual void dummy036();
-    virtual void dummy037();
-    virtual void dummy038();
-    virtual void dummy039();
-    virtual void dummy040();
-    virtual void dummy041();
-    virtual void dummy042();
-    virtual CinemVecOut* getVecOut(); // 0xAC
-    // end
-};
 
 // 9-word float block used by the CamEvtUpdateFrame rotation recurrence; kept as
 // a struct so the composition steps compile to GPR block copies.

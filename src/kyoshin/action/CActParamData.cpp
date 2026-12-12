@@ -9,6 +9,7 @@
 #include "kyoshin/action/CActParamAnim.hpp"
 
 #include "libs/monolib/src/scn/CScnItemAnim.hpp"
+#include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "monolib/util/FixStr.hpp"
 #include <stdarg.h>
 #include <string.h>
@@ -439,9 +440,9 @@ void flushParamPair(void* data, u32 sel) {
         return;
     }
     u32 tick = getAnimTick(static_cast<ActParamData388*>(self->mEntry04));
-    reinterpret_cast<ActParamCbView28*>(self->mField24)
-        ->invoke28(static_cast<ActParamData388*>(self->mEntry04), blk[3], blk[5], blk[2],
-                   tick);
+    reinterpret_cast<IActParamEvent*>(self->mField24)
+        ->driveTransition(static_cast<ActParamData388*>(self->mEntry04), blk[3], blk[5], blk[2],
+                          tick);
 }
 
 void actParamThunk_32(){}
@@ -1094,7 +1095,8 @@ void walkParamType9(ActParamWalkHost* host) {
     goto check;
 body:
     if (rec->mSel08 == 0 && host->mIf24 != 0) {
-        host->mIf24->vf0C(host->mField04, rec->mByte0A, rec->mByte0B);
+        host->mIf24->actParamNop0(reinterpret_cast<CModelDispParent*>(host->mField04),
+                                  rec->mByte0A, rec->mByte0B);
     }
 next:
     rec = advanceWalkRec(rec);
@@ -1217,7 +1219,7 @@ int checkParamBlks(void* self) {
 // - Semantics fully reconstructed and verified against ASM (see handlers).
 // - Fixed this session: union-based 0x4330 u16->double idiom with named
 //   2^52 magic subtraction (plain (double)(u32) casts pool a TU-local
-//   cookie and add f27/f28 saves); notify14 RETURNS the replacement time
+//   cookie and add f27/f28 saves); getAttachedAnimRate RETURNS the replacement time
 //   (kept in f1 across the call) - fixing that dropped one callee-save fpr
 //   and aligned the frame at 96B; evalParamTiming stub is extern "C"
 //   (the unit is -inline noauto, so the bl reloc stays).
@@ -1279,7 +1281,7 @@ body9:
         double val = cvt.d - base;
         if (zero == val) {
             // The callback returns the replacement time value.
-            val = static_cast<ActParamObj5*>(self->mEntry04)->notify14();
+            val = static_cast<CActParamAnim*>(self->mEntry04)->getAttachedAnimRate();
         }
         int en = 1;
         int arm = 1;
@@ -1324,8 +1326,9 @@ body9:
             goto advance;
         if (self->mField24 == 0)
             goto advance;
-        reinterpret_cast<ActParamCbViewD3C*>(self->mField24)
-            ->invoke0C(self->mEntry04, rec->mByte0A, rec->mByte0B);
+        reinterpret_cast<IActParamEvent*>(self->mField24)
+            ->actParamNop0(static_cast<CModelDispParent*>(self->mEntry04), rec->mByte0A,
+                           rec->mByte0B);
     }
     goto advance;
 bodyF:
@@ -1339,7 +1342,7 @@ bodyF:
         double val = cvt.d - base;
         if (zero == val) {
             // The callback returns the replacement time value.
-            val = static_cast<ActParamObj5*>(self->mEntry04)->notify14();
+            val = static_cast<CActParamAnim*>(self->mEntry04)->getAttachedAnimRate();
         }
         int en;
         if (member->mFloat50 <= zero &&
@@ -1394,8 +1397,8 @@ bodyF:
         }
         if (self->mField24 == 0)
             goto advance;
-        reinterpret_cast<ActParamCbViewD3C*>(self->mField24)
-            ->invoke18(self->mEntry04, rec);
+        reinterpret_cast<IActParamEvent*>(self->mField24)
+            ->dispatchRequest(self->mEntry04, reinterpret_cast<CfMoveReqParam*>(rec));
     }
     goto advance;
 body14:
@@ -1438,8 +1441,8 @@ void walkParamBlkB(void* self) {
 // Open-item packet (evalParamTiming @ best 175 mismatch = 133 structural + 42
 // reg_swap, frame-aligned 32B, no extra callee saves):
 // - Fixed this session: proper typed signature (CActParamData* /
-//   ActParamD3CMember* / ActParamD3CTimeRec*), notify14 result ASSIGNED to
-//   the converted time value (t = notify14()) - that keeps t in f1 across
+//   ActParamD3CMember* / ActParamD3CTimeRec*), getAttachedAnimRate result ASSIGNED
+//   to the converted time value (t = getAttachedAnimRate()) - keeps t in f1 across
 //   the bctrl like retail and kills the f31 spill; single shared cvt union
 //   for both phases (frame 48 -> 32); goto noFire shared zero-return tail
 //   for the both-zero fail path + phase-B fail (210 -> 175).
@@ -1466,7 +1469,7 @@ int evalParamTiming(CActParamData* self,
     if (rec->mTime08 == 0 && rec->mTime0A == 0) {
         // No time data: choose between the two anim-side state queries.
         if (checkAnimDist((CActParamAnim*)self->mEntry04, 0)) {
-            reinterpret_cast<ActParamCbViewSel24*>(self->mField24)->invoke24(
+            reinterpret_cast<IActParamEvent*>(self->mField24)->matchIdSetRegion(
                 self->mEntry04, 0);
             return 1;
         }
@@ -1474,7 +1477,7 @@ int evalParamTiming(CActParamData* self,
             // Shared no-fire exit with phase B below (retail .L_80055B14).
             goto noFire;
         }
-        reinterpret_cast<ActParamCbViewSel24*>(self->mField24)->invoke24(
+        reinterpret_cast<IActParamEvent*>(self->mField24)->matchIdSetRegion(
             self->mEntry04, 1);
         return 1;
     }
@@ -1492,7 +1495,7 @@ int evalParamTiming(CActParamData* self,
         double t = cvt.d - 4503599627370496.0;
         if (t == lbl_eu_80665F80) {
             // The callback returns the replacement time value.
-            t = static_cast<ActParamObj5*>(self->mEntry04)->notify14();
+            t = static_cast<CActParamAnim*>(self->mEntry04)->getAttachedAnimRate();
         }
         if (member->mFloat50 <= 0.0f &&
             member->mFloat54 >= 8.0f) {
@@ -1528,7 +1531,7 @@ int evalParamTiming(CActParamData* self,
             }
         }
         if (fire != 0) {
-            reinterpret_cast<ActParamCbViewSel24*>(self->mField24)->invoke24(
+            reinterpret_cast<IActParamEvent*>(self->mField24)->matchIdSetRegion(
                 self->mEntry04, 0);
             return 1;
         }
@@ -1540,7 +1543,7 @@ int evalParamTiming(CActParamData* self,
     double t2 = cvt.d - 4503599627370496.0;
     if (t2 == lbl_eu_80665F80) {
         // The callback returns the replacement time value.
-        t2 = static_cast<ActParamObj5*>(self->mEntry04)->notify14();
+        t2 = static_cast<CActParamAnim*>(self->mEntry04)->getAttachedAnimRate();
     }
     fire = 1;
     int hit = 1;
@@ -1581,7 +1584,7 @@ int evalParamTiming(CActParamData* self,
         }
     }
     if (fire != 0) {
-        reinterpret_cast<ActParamCbViewSel24*>(self->mField24)->invoke24(self->mEntry04,
+        reinterpret_cast<IActParamEvent*>(self->mField24)->matchIdSetRegion(self->mEntry04,
                                                                     1);
         return 1;
     }
@@ -1956,11 +1959,11 @@ int getParamSelS16(CActParamData* self, int sel) {
 
 // Tail-call the vt+0xC0 lookup with a 16-bit-truncated index, guarded by the
 // global table's entry count at +0x60.
-int findParamWide(ActParamCallView* self, void* unused, u32 index) {
+int findParamWide(CActParamAnim* self, u32 param, u32 index) {
     if (spActParamGlobalTable->mCount60 < index) {
         return 0;
     }
-    return self->findEntryByIndexWide(unused, (u16)index);
+    return self->fireOpenGate2(param, index);
 }
 
 // Flag-gated copies: when bit 2 of `flags` is set, copy src field into dst;
@@ -1996,11 +1999,11 @@ int setParamWord48(u32 flags, void* unused, CActParamBlock* dst, u32 val) {
 }
 // Tail-call virtual slot 0xBC with a 16-bit-truncated index, guarded by the
 // global table's entry count.
-int findParamEntry(ActParamCallView* self, void* unused, u32 index) {
+int findParamEntry(CActParamAnim* self, u32 param, u32 index) {
     if (spActParamGlobalTable->mCount5C < index) {
         return 0;
     }
-    return self->findEntryByIndex(unused, (u16)index);
+    return self->fireOpenGate3(param, index);
 }
 // Flag-gated s16 copy: sign-extended load from src+0x08 stored as a halfword
 // at dst+0x7C; always return 0.
@@ -2024,7 +2027,7 @@ int evalParamCb18(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParamS
     if (lbl_eu_80665F80 == t) {
         // Retail keeps t live in f1 across this call: the callback RETURNS
         // the replacement time value.
-        t = static_cast<ActParamObj5f*>(host->mObj04)->notify14();
+        t = static_cast<CActParamAnim*>(host->mObj04)->getAttachedAnimRate();
     }
     if (vals->mFloat50 <= 0.0f) {
         if (vals->mFloat54 >= 8.0f) {
@@ -2077,7 +2080,7 @@ invoke:
         return 0;
     } else {
         if (host->mCb24 != 0) {
-            reinterpret_cast<ActParamCbView18*>(host->mCb24)->invoke18(host->mObj04, src);
+            host->mCb24->dispatchRequest(host->mObj04, reinterpret_cast<CfMoveReqParam*>(src));
         }
     }
     return 0;
@@ -2098,7 +2101,7 @@ int applyParamMask(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParam
     if (lbl_eu_80665F80 == t) {
         // Retail keeps t live in f1 across this call: the callback RETURNS
         // the replacement time value.
-        t = static_cast<ActParamObj5f*>(host->mObj04)->notify14();
+        t = static_cast<CActParamAnim*>(host->mObj04)->getAttachedAnimRate();
     }
     int fire;
     if (vals->mFloat50 <= 0.0f && vals->mFloat54 >= 8.0f) {
@@ -2246,7 +2249,7 @@ int copyFltByte28(u32 flags, void* unused, CActParamCopyDst2830* dst, const CAct
 // retail. Tried & ruled out this session: && bools (bool-normalize or-copies),
 // nested ifs, per-block inner bool copied into pass, float t (adds frsp),
 // interleaved named-const load (fixed lfd order; fsub-vs-fsubs remains),
-// discarded-result notify14 (forces f31 spill). Next experiments: none known
+// discarded-result getAttachedAnimRate (forces f31 spill). Next experiments: none known
 // at this opt level; revisit only with a family-level allocator insight.
 int evalParamCb28(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParamSrc5* src) {
     int fire;
@@ -2273,7 +2276,7 @@ int evalParamCb28(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParamS
     if (lbl_eu_80665F80 == t) {
         // Retail keeps t live in f1 across this call: the callback RETURNS
         // the replacement time value.
-        t = static_cast<ActParamObj5f*>(host->mObj04)->notify14();
+        t = static_cast<CActParamAnim*>(host->mObj04)->getAttachedAnimRate();
     }
     if (vals->mFloat50 <= 0.0f && vals->mFloat54 >= 8.0f) {
         // Range already satisfied: never fire.
@@ -2328,7 +2331,7 @@ invoke:
     if (fire == 0) {
         goto ret;
     }
-    reinterpret_cast<ActParamCbView28*>(host->mCb24)->invoke28(
+    host->mCb24->driveTransition(
         static_cast<ActParamData388*>(host->mObj04), src->mWord0C,
         vals->mField14, vals->mField0C,
         getAnimTick(static_cast<ActParamData388*>(host->mObj04)));
@@ -2368,7 +2371,7 @@ int evalParamTimed(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParam
     if (lbl_eu_80665F80 == t) {
         // Retail keeps t live in f1 across this call: the callback RETURNS
         // the replacement time value.
-        t = static_cast<ActParamObj5f*>(host->mObj04)->notify14();
+        t = static_cast<CActParamAnim*>(host->mObj04)->getAttachedAnimRate();
     }
     if (vals->mFloat50 <= 0.0f && vals->mFloat54 >= 8.0f) {
         // Range already satisfied: never fire.
@@ -2416,10 +2419,10 @@ int evalParamTimed(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParam
     }
 invoke:
     if (fire != 0) {
-        ActParamCbView28Time* cb =
-            static_cast<ActParamCbView28Time*>(static_cast<ActParamData3A0*>(host->mObj04)->mCb3A0);
-        if (cb != NULL) {
-            cb->invoke28(&src->mWord0C, src->mByte0A != 0);
+        CScnItemModel* model = reinterpret_cast<CScnItemModel*>(
+            static_cast<CActParamAnim*>(host->mObj04)->object3A0);
+        if (model != NULL) {
+            model->vfunc28(src->mName0C, src->mByte0A != 0);
         }
     }
 retzero:
@@ -2851,7 +2854,7 @@ int evalParamBase(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParamS
     }
     float t = static_cast<float>(src->mShort08);
     if (t == lbl_eu_80665F80) {
-        static_cast<ActParamObj5*>(host->mObj04)->notify14();
+        static_cast<CActParamAnim*>(host->mObj04)->getAttachedAnimRate();
     }
     int fire;
     if (vals->mFloat50 <= 0.0f) {
@@ -2876,7 +2879,7 @@ int evalParamBase(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParamS
 invoke:
     if (fire != 0) {
         if (host->mCb24 != 0) {
-            host->mCb24->invoke10(host->mObj04);
+            host->mCb24->onBattleEntry(host->mObj04);
         }
     }
     return 0;
@@ -2900,7 +2903,7 @@ int evalParamCb0C(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParamS
     // Head: convert + float-compare before the call like retail; the value
     // dies at the compare so no nonvolatile spill is needed.
     if (actSrc5Time(src) == lbl_eu_80665F80) {
-        static_cast<ActParamObj5*>(host->mObj04)->notify14();
+        static_cast<CActParamAnim*>(host->mObj04)->getAttachedAnimRate();
     }
     // Volatile view blocks CSE with the head conversion, so this copy is
     // recomputed after the call and stays in a volatile FP register.
@@ -2946,7 +2949,7 @@ int evalParamCb0C(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParamS
     }
     if (fire != 0) {
         if (host->mCb24 != 0) {
-            reinterpret_cast<ActParamCbView14*>(host->mCb24)->invoke14(host->mObj04, src);
+            host->mCb24->driveRequest(host->mObj04, reinterpret_cast<CfMoveParam*>(src));
         }
     }
     return 0;
@@ -2960,7 +2963,7 @@ int evalParamCb14(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParamS
     // after the call so its lifetime never spans the bctrl (a local that
     // spans the call makes MWCC spill it to a nonvolatile FPR, unlike retail).
     if (actSrc5Time(src) == lbl_eu_80665F80) {
-        static_cast<ActParamObj5*>(host->mObj04)->notify14();
+        static_cast<CActParamAnim*>(host->mObj04)->getAttachedAnimRate();
     }
     float t = static_cast<float>(src->mShort08);
     // fire defaults to 1; only the range/edge tests below can clear it.
@@ -2999,7 +3002,7 @@ int evalParamCb14(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParamS
     }
     if (fire != 0) {
         if (host->mCb24 != 0) {
-            reinterpret_cast<ActParamCbView1C*>(host->mCb24)->invoke1C(host->mObj04, src);
+            host->mCb24->driveMoveSounds(host->mObj04, reinterpret_cast<CfMoveSndParam*>(src));
         }
     }
     return 0;
@@ -3021,9 +3024,10 @@ int evalParamByte(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParamS
     cvt.w[0] = 0x43300000;
     double t = cvt.d - 4503599627370496.0;
     if (lbl_eu_80665F80 == t) {
-        // notify14 returns the time as a double, so t stays live in f1
-        // across the call (retail reuses the ABI return register).
-        t = static_cast<ActParamObj5*>(host->mObj04)->notify14();
+        // CActParamAnim::getAttachedAnimRate (vt+0x14) returns the time in
+        // f1, so t stays live across the call (retail reuses the ABI return
+        // register).
+        t = static_cast<CActParamAnim*>(host->mObj04)->getAttachedAnimRate();
     }
     int fire;
     int flag;
@@ -3081,8 +3085,8 @@ invoke:
     if (fire != 0) {
         if (host->mCb24 != 0) {
             // The two payload bytes ride along with the object pointer.
-            reinterpret_cast<ActParamCbView0C*>(host->mCb24)->invoke0C(host->mObj04, src->mByte0A,
-                                                                   src->mByte0B);
+            host->mCb24->actParamNop0(static_cast<CModelDispParent*>(host->mObj04),
+                                      src->mByte0A, src->mByte0B);
         }
     }
     return 0;
@@ -3102,9 +3106,10 @@ int evalParamFloat(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParam
     // 0x4330-magic uint->float idiom.
     float t = static_cast<float>(src->mShort08);
     if (lbl_eu_80665F80 == t) {
-        // notify14 returns the time as a float in f1, keeping t live across
-        // the call (retail reuses the ABI return register).
-        t = static_cast<ActParamObj5f*>(host->mObj04)->notify14();
+        // CActParamAnim::getAttachedAnimRate (vt+0x14) returns the time in
+        // f1, keeping t live across the call (retail reuses the ABI return
+        // register).
+        t = static_cast<CActParamAnim*>(host->mObj04)->getAttachedAnimRate();
     }
     int fire;
     if (vals->mFloat50 <= 0.0f) {
@@ -3163,7 +3168,7 @@ int evalParamFloat(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParam
 invoke:
     if (fire != 0) {
         if (host->mCb24 != 0) {
-            reinterpret_cast<ActParamCbView20*>(host->mCb24)->invoke20(host->mObj04, src);
+            host->mCb24->triggerCamShake(host->mObj04, reinterpret_cast<CfMoveCd460Arg*>(src));
         }
     }
 zeroret:

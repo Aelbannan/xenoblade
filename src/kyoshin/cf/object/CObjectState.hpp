@@ -6,6 +6,11 @@ namespace cf {
     //min size: 0x10
     class CObjectState {
     public:
+        // Inline base ctor: retail inlines it into every CfObject-family
+        // ctor (stw 0 at +0x04/+0x08/+0x0C ahead of the derived vptr store;
+        // MWCC drops this level's own vptr store as dead).
+        CObjectState() : unk4(0), unk8(0), unkC(0) {}
+
         virtual void setStateBitMask(u32 bits);  //0x8
         virtual int checkStateFlags(int mask);  //0xC
         virtual void setStateBitFlag(u32 mask);  //0x10

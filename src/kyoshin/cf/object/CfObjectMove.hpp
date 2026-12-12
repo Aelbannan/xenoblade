@@ -101,7 +101,6 @@ extern "C" void CfObject_snapMoveTarget__Q22cf8CfObjectFPQ22ml5CVec3f(cf::CfObje
 // Base +0x17C forced-name stub (retail symbol UnkVirtualFunc2; Model also
 // exposes it as releaseModelList). Move's override body calls this Fv so the
 // call-site reloc keeps the Unk retail name.
-extern "C" void CfObjectModel_UnkVirtualFunc2__Q22cf13CfObjectModelFv(cf::CfObjectModel* self);
 // Region-library helpers (retail unmangled names, defined outside this unit):
 // ColiNodeReleaseBuffer is the +0x60C region sub-object release called from
 // CfObjectModel_UnkVirtualFunc1 (CfObjectMove); CfModel_SyncVisFlag forwards a
@@ -276,13 +275,13 @@ extern "C" void CfObjectMove_setAnimModeArgs(u8* obj, int a, int b, int c, int d
 // impls keep their UnkVirtual Fv linker symbols (hand-built vtables), but
 // Move call sites spell the recovered slot names. Same arity; MWCC inlines.
 inline void CfObjectModel_syncMoveTarget(cf::CfObjectModel* self, const ml::CVec3* vec) {
-    self->CfObject_UnkVirtualFunc22(vec);
+    self->cf::CfObjectModel::CfObject_syncMoveTarget(vec);
 }
 inline void CfObject_snapMoveTargetBase(cf::CfObject* self, const ml::CVec3* vec) {
     CfObject_snapMoveTarget__Q22cf8CfObjectFPQ22ml5CVec3f(self, vec);
 }
 inline void CfObjectModel_setPointEnabled(cf::CfObjectModel* self, int flag) {
-    self->CfObject_UnkVirtualFunc66(flag);
+    self->cf::CfObjectModel::setPointEnabled(flag);
 }
 inline void CfObjectModel_syncModelRate(cf::CfObjectModel* self, float value) {
     self->cf::CfObjectModel::CfObject_syncModelRate(value);
@@ -357,10 +356,7 @@ namespace cf {
         virtual void* CfObjectMove_loadResourceById(u32 id); //0x220: retail 0x800BF1C4 takes id in r4, returns loader result (0 when mField6DC/mField6E0 NULL); forced-name impl CfObjectMove_loadResourceById__Q22cf12CfObjectMoveFUl
 
         //0x0: vtable
-        //0x0-BE: CfObjectModel
-        // Field layout starting at offset 0xBE:
-        u8 _BE[2];              // 0xBE-0xBF
-        void* mFieldC0;         // 0xC0-0xC3 (non-zero gates the +0x38 sub-object release in CfObjectModel_UnkVirtualFunc1)
+        //0x0-C3: CfObjectModel (mFieldC0 at +0xC0)
         void* mTarget[3];        // 0xC4-0xCF (primary + 2 sub anim targets)
         u8 _D0[0x53C];           // 0xD0-0x60B
         // 0x60C-0x6B3 collision region (ColiNode* APIs take &_60C_region and
@@ -419,7 +415,7 @@ namespace cf {
     void CfObject_setMoveTargetPtr(void* arg);
     void CfObject_setMoveBusyState(int flag);
     ml::CVec3* CfObject_getPosVector();
-    void CfObject_setRotVec(void* src);
+    void CfObject_setRotVec(const ml::CVec3* vec);
     void CfObject_setMoveYaw(float value);
     // Unk* below are non-colliding aliases onto base behavior names (base
     // still owns the Unk virtual / Fv linker symbol for these slots).
@@ -485,7 +481,6 @@ namespace cf {
     void setSubFieldA(unsigned short val);
     int getSubFieldE();
     void setSubFieldE(unsigned short val);
-    void virtCall10();
     int isActive();
     void setBit6c9(unsigned long bit);
     cf::CfObjectMove* testFlag8();

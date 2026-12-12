@@ -12,18 +12,49 @@ namespace cf {
     class CfObjectModel;
     class CfObjectImpl;
 
-    //min size: 0x70
+    //size: 0x90
     class CfObject : public CObjectParam {
     public:
+        // Inline ctor: retail inlines it into every direct subclass ctor
+        // (CfObjectModel / CfObjectEff / the Coll-Point family). Zero/one
+        // fills, then the slot-0x5C hook dispatched through the just-stored
+        // CfObject vtable, then the 0x100000 "constructed" flag. +0x64 is
+        // left uninitialised (retail never stores it here).
+        CfObject() : mSubObj38(0) {
+            mPos.x = 0.0f;
+            mPos.y = 0.0f;
+            mPos.z = 0.0f;
+            mField48 = 0.0f;
+            mField4C = 0.0f;
+            mField50 = 0.0f;
+            mSubObj54.mPos.x = 0.0f;
+            mSubObj54.mPos.y = 0.0f;
+            mSubObj54.mPos.z = 0.0f;
+            mFloat60 = 1.0f;
+            mFlags68 = 0;
+            field_0x6C = 0;
+            mTarget70 = 0;
+            field_0x74 = 0;
+            mObjectName[0] = 0;
+            mObjectNameLen = 0;
+            unk8C_3 = 0;
+            field_0x8E = 0;
+            CfObject_UnkVirtualFunc3();
+            mFlags68 |= 0x00100000;
+        }
+
         //vtable 1 (CfObject)
-        virtual ~CfObject();                      //0x54
+        // Inline: retail never calls __dt__Q22cf8CfObjectFv - every derived
+        // dtor inlines it (vptr restore + slot-0x68 cleanup); the out-of-line
+        // copy is the weak one the EH cleanup actions reference.
+        virtual ~CfObject() { CfObject_releaseMoveTargets(); } //0x54
         virtual int CfObject_UnkVirtualFunc2() = 0;  //0x58 (initialise; every retail body returns 1)
-        virtual void CfObject_UnkVirtualFunc3(); //0x5C
+        virtual void CfObject_UnkVirtualFunc3() {} //0x5C
         virtual void CfObject_UnkVirtualFunc4() = 0;  //0x60
         // Wave-62: Unk primary flipped. Fv bodies in CfObjectMove keep Unk
         // linker names (hand-built tables / CREvtModel); Unk aliases below.
         virtual void CfObject_updateMoveRate();      //0x64 (was UnkVirtualFunc5)
-        virtual void CfObject_releaseMoveTargets();  //0x68 (was UnkVirtualFunc6)
+        virtual void CfObject_releaseMoveTargets() {}  //0x68 (was UnkVirtualFunc6)
         virtual void CfObject_UnkVirtualFunc7() = 0;  //0x6C
         virtual void CfObject_notifyEventDone() = 0;  //0x70
         virtual bool CfObject_isMoveActiveNow();      //0x74
@@ -54,7 +85,7 @@ namespace cf {
         // Forwards to UVF19 (base) or UVF25 (Eff callVirt25). First arg is a
         // position vector (u32 casts at call sites are pointers).
         virtual void CfObject_applyMoveOffset(const ml::CVec3* vec, float amount); //0xB8
-        virtual void CfObject_setRotVec(void* src);     //0xBC (was UnkVirtualFunc27)
+        virtual void CfObject_setRotVec(const ml::CVec3* vec);     //0xBC (was UnkVirtualFunc27; typed: Model codegen needs a CVec3 param)
         virtual void* CfObject_getField48();     //0xC0
         virtual void CfObject_setMoveHeadAngle(float value);     //0xC4
         virtual void CfObject_setMoveYaw(float value);     //0xC8 (was UnkVirtualFunc30)
@@ -121,7 +152,7 @@ namespace cf {
         void CfObject_UnkVirtualFunc66(int flag) { setPointEnabled(flag); } //0x158
         void update();
         virtual void CfObject_setVisibleFlag(int flag);     //0x15C
-        virtual int CfObject_UnkVirtualFunc68(const ml::CVec3* vec = nullptr); //0x160
+        virtual int CfObject_UnkVirtualFunc68(const ml::CVec3* vec = nullptr) = 0; //0x160 (pure: retail CfObject slot is 0)
         virtual u32 CfObject_isVisibleFlag();     //0x164
         // Wave-64: Unk primary flipped. Fv bodies in CfObjectMove keep Unk
         // linker names (hand-built tables / CREvtModel); Unk aliases below.
@@ -149,7 +180,7 @@ namespace cf {
         // each into the identical virtual dispatch. Hand-built tables keep
         // Unk Fv linker names (Move forced-name bodies).
         void CfObject_UnkVirtualFunc6() { CfObject_releaseMoveTargets(); } //0x68
-        void CfObject_UnkVirtualFunc27(void* src) { CfObject_setRotVec(src); } //0xBC
+        void CfObject_UnkVirtualFunc27(void* src) { CfObject_setRotVec(static_cast<const ml::CVec3*>(src)); } //0xBC
         // Wave-39 UnkVirtual mop-up aliases (non-virtual, inline): same-slot
         // forwarders so call sites spell behavior, not slot placeholders.
         // The virtuals keep their Unk names (hand-built vtables in
@@ -172,8 +203,6 @@ namespace cf {
         // fallback aim position by the follow camera (cfCam_pickFollowAim sel==0
         // path; Model impl: field_14AC when the 0x40000000 flag is set).
         // Same arity; MWCC inlines it into the identical virtual dispatch.
-        // Convenience overload: typed vec call sites cast into the void* slot.
-        void CfObject_setRotVec(const ml::CVec3* vec) { CfObject_setRotVec((void*)vec); } //0xBC
         // Wave-41 UnkVirtual mop-up alias (non-virtual, inline): behavior-derived
         // spelling for the indexed slot-bits query (+0x148) used by the
         // model-display family (CModelDisp / CModelDispEquip / MakeCrystal).
@@ -225,14 +254,22 @@ namespace cf {
         // CObjectParam ends at 0x38 (field_30 at +0x30, unk34 at +0x34).
         CfObjectImpl* mSubObj38;  // driver impl (owned; deleted on replace)
         ml::CVec3 mPos;         // 0x3C-0x47
-        u8 _pad48[0x4C - 0x48];   // 0x48-0x4B
+        float mField48;           // 0x48-0x4B (rotation x; setRotVec source starts here)
         float mField4C;           // 0x4C-0x4F
-        u8 _pad50[0x54 - 0x50];   // 0x50-0x53
+        float mField50;           // 0x50-0x53
         CfObjectSub54 mSubObj54;     // 0x54-0x5F
         float mFloat60;            // 0x60-0x63
         u32 unk64;                  // 0x64-0x67
         u32 mFlags68;               // 0x68-0x6B
         u32 field_0x6C;             // 0x6C-0x6F
+        // 0x70-0x8F: initialised by the CfObject ctor itself (retail stores
+        // them before the slot-0x5C dispatch in every subclass ctor).
+        u32 mTarget70;              // 0x70 packed resource/token word (Eff: type in top 5 bits; Map: resolved link handle)
+        u32 field_0x74;             // 0x74 actor id / manager counter snapshot
+        char mObjectName[0x10];     // 0x78-0x87 bdat/object name
+        u32 mObjectNameLen;         // 0x88 name length
+        u16 unk8C_3;                // 0x8C
+        u16 field_0x8E;             // 0x8E
     };
 
     class CfObjectModel;

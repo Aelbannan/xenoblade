@@ -1874,3 +1874,12 @@ the collision region (`mField63C/640/644`), and `CamEvtCalcAimPoint` takes `cf::
 - Hard allowance in CPartyStateWin (+1 premangled_c_decl etc.): the ctor decl now carries the real mangled
   name. Remove by converting CPartyStateWin to a real class with real sub-object members (next unit).
 - IResInfo base lists shifted @17378.. -> @17404.. (header-driven @N renumbering).
+
+## FVT-CFCHAIN (2026-12-12) — CfObject / CfObjectModel real vtables (helper patch)
+- CfObject/CObjectParam/CObjectState real inline ctors; CfObject 0x70-0x8F real fields; CfObjectModel real
+  ctor/dtor, compiler `__vt__Q22cf13CfObjectModel` (was lbl_eu_80529318); setRotVec typed `const ml::CVec3*`.
+- CfObjectMap hand table moved into Map's own retail .data split (split allowance Model->Map).
+- Open: CfObjectMove (~70 overrides, still novtable + lbl_eu_80529690); CfObjectEff
+  (`: CfObject, CScheduleChild` at 0x90 verified; attempt saved in helper scratch Eff_MI_attempt.*);
+  CfObject vtable now emitted strong in CfObjectColl.o (retail: Model .data) — needs Coll's earlier
+  out-of-line virtuals made inline; 0x48-0x50 likely a real ml::CVec3 member (removes 3 reinterpret_casts).

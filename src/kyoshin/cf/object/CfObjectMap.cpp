@@ -24,7 +24,7 @@ extern const float lbl_eu_80666A84;
 
 // Retail data + dtor imports for the D1 (the header declares the virtual
 // dtor; the symbol is provided by the freestanding definition below).
-extern "C" { extern char lbl_eu_80529128[]; }
+extern const void* lbl_eu_80529128[];  // CfObjectMap vtable (defined at the end of this TU)
 extern "C" void __dt__8047BDA8(void* self);
 extern "C" void __dt__Q22cf13CfObjectModelFv(void* self, int flag);
 
@@ -40,7 +40,7 @@ extern "C" void __dt__Q22cf13CfObjectModelFv(void* self, int flag);
 void* cf::CfObjectMap::checkTarget() {
     void* ret = (void*)1;
     if (this->mTarget70) {
-        ret = this->CfObjectModel_checkTargetNode(this->mTarget70);
+        ret = this->CfObjectModel_checkTargetNode((void*)this->mTarget70);
     }
     return ret;
 }
@@ -128,7 +128,7 @@ int CfObjectMap_resolveResource(cf::CfObjectMap* self, u32 a, u32 b) {
         self->field_0x2F38 = Tok_Pack08(a, b);
         self->mFlags68 &= 0x40000000;
         self->field_0x8E = 1;
-        self->mTarget70 = handle;
+        self->mTarget70 = (u32)handle;
     }
     u32 packed = self->field_0x2F38;
     if (packed != 0) {
@@ -415,16 +415,18 @@ extern "C" void setMapEffectFlag__Q22cf11CfObjectMapFv(cf::CfObjectMap* self, vo
     }
 }
 
-extern "C" void CfObjectModel_UnkVirtualFunc19__Q22cf13CfObjectModelFv(cf::CfObjectModel* self, int arg) {
+// Weak copies of CfObjectModel inline-virtual bodies (retail places them in
+// this TU's .text).
+void cf::CfObjectModel::CfObjectModel_setModelVisible(int arg) {
     if (arg != 0)
-        self->mFlags68 |= 0x200000;
+        mFlags68 |= 0x200000;
     else
-        self->mFlags68 &= ~0x200000;
+        mFlags68 &= ~0x200000;
 }
 
-extern "C" int CfObjectModel_UnkVirtualFunc5__Q22cf13CfObjectModelFv(cf::CfObjectModel* self) { return 0; }
+u32 cf::CfObjectModel::CfObjectModel_getAnimFlags() { return 0; }
 
-extern "C" int CfObjectModel_UnkVirtualFunc4__Q22cf13CfObjectModelFv(cf::CfObjectModel* self) { return 0; }
+void* cf::CfObjectModel::CfObjectModel_getAnimState() { return 0; }
 
 
 
@@ -453,13 +455,257 @@ extern "C" void* __dt__Q22cf11CfObjectMapFv(void* self, int flag) {
     return self;
 }
 
-extern "C" void CfObject_applyMoveYaw__Q22cf13CfObjectModelFv(cf::CfObjectModel* self, float value) {
-    // Retail forwarder at 0xD4 -> slot 0xD0 (CfObject_UnkVirtualFunc32). The float
-    // in f1 is forwarded unchanged via bcctr; Model's 32 ignores it.
-    reinterpret_cast<cf::CfObject*>(self)->CfObject_syncMoveHead(value);
+void cf::CfObjectModel::CfObject_applyMoveYaw(float value) {
+    // Retail forwarder at 0xD4 -> slot 0xD0 (virtual CfObject_syncMoveHead).
+    this->CfObject_syncMoveHead(value);
 }
 
-extern "C" void CfObject_setMoveYaw__Q22cf13CfObjectModelFv(cf::CfObjectModel* self, float value) {
-    // Retail forwarder at 0xC8 -> slot 0xC4 (CfObject_setMoveHeadAngle).
-    reinterpret_cast<cf::CfObject*>(self)->CfObject_setMoveHeadAngle(value);
+void cf::CfObjectModel::CfObject_setMoveYaw(float value) {
+    // Retail forwarder at 0xC8 -> slot 0xC4 (virtual CfObject_setMoveHeadAngle).
+    this->CfObject_setMoveHeadAngle(value);
 }
+
+// --- CfObjectMap .data (retail split 0x80529100-0x80529318) ---
+// Hand-built CfObjectMap vtable (0x1C8) + RTTI base list (0x28). CfObjectMap
+// is not yet a compiler-emitted polymorphic class, so its table stays
+// typified; slots carrying relocs emit zero bytes + ADDR32 relocs.
+extern "C" {
+void CfObjectModel_releaseModelList__Q22cf13CfObjectModelFv();
+void CfObject_syncMoveHead__Q22cf13CfObjectModelFf();
+void CfObject_setRotVec__Q22cf13CfObjectModelFPCQ22ml5CVec3();
+void CfObject_snapMoveTarget__Q22cf8CfObjectFPQ22ml5CVec3f();
+void CfObject_notifyEventDone__Q22cf13CfObjectModelFv();
+void setStateBitMask__Q22cf12CObjectStateFUl();
+void checkStateFlags__Q22cf12CObjectStateFi();
+void setStateBitFlag__Q22cf12CObjectStateFUl();
+void clearStateWord4__Q22cf12CObjectStateFv();
+void applyStateFlags__Q22cf12CObjectStateFi();
+void clearStateWord8__Q22cf12CObjectStateFv();
+void clearStateFlags8__Q22cf12CObjectStateFi();
+void checkStateFlags8__Q22cf12CObjectStateFi();
+void checkStateFlagsC__Q22cf12CObjectStateFi();
+void setStateBitMask0__Q22cf12CObjectStateFii();
+void getStateData__Q22cf12CObjectStateFv();
+void setStateBitMask2__Q22cf12CObjectStateFv();
+void setStateBitMask3__Q22cf12CObjectStateFv();
+void CObjectParam_setObjectName__Q22cf12CObjectParamFPCc();
+void* CObjectParam_getParamPtr__Q22cf13CfObjectModelFv(cf::CfObjectModel*);
+void CObjectParam_hasObjectName__Q22cf12CObjectParamFv();
+void CObjectParam_UnkVirtualFunc4__Q22cf12CObjectParamFv();
+void CObjectParam_getSelfObjectId__Q22cf12CObjectParamFv();
+void CObjectParam_signalActionEnd__Q22cf12CObjectParamFi();
+void checkTarget__Q22cf11CfObjectMapFv();
+void clearStatus__Q22cf11CfObjectMapFv();
+void dispatchMapState__Q22cf11CfObjectMapFv();
+void cleanupMap__Q22cf11CfObjectMapFv();
+void nopMap__Q22cf11CfObjectMapFv();
+void isObjectMapReady__Q22cf11CfObjectMapFv();
+void CfObject_pushRefreshValue__Q22cf11CfObjectMapFf();
+void CfObject_updateMoveRate__Q22cf8CfObjectFv();
+void CfObject_forwardSubObject__Q22cf8CfObjectFv();
+void CfObject_notifyMemberRemoved__Q22cf8CfObjectFv();
+void CfObject_refreshSubB0__Q22cf8CfObjectFv();
+void CfObject_queryTargetState__Q22cf8CfObjectFv();
+void CfObject_getMoveSpeedRate__Q22cf8CfObjectFv();
+void CfObject_pushRefreshExtra__Q22cf8CfObjectFf();
+void CfObject_readRefreshValue__Q22cf8CfObjectFv();
+void CfObject_checkTargetState__Q22cf8CfObjectFv();
+void CfObject_setPosXYZ__Q22cf8CfObjectFv();
+void CfObject_applyMoveOffset__Q22cf8CfObjectFPCQ22ml5CVec3f();
+void CfObject_resetAnimSlots__Q22cf8CfObjectFUl();
+u32 CfObject_readKindFlagWord__Q22cf13CfObjectModelFv();
+void CfObject_getMoveHeadAngle__Q22cf13CfObjectModelFv();
+void CfObjectModel_setModelFloatA8__Q22cf13CfObjectModelFf();
+void CfObjectModel_setModelRate__Q22cf13CfObjectModelFf();
+void CfObjectModel_aimAtPosition__Q22cf13CfObjectModelFPCQ22ml5CVec3();
+void CfObjectModel_bindModelTo__Q22cf13CfObjectModelFPQ22cf8CfObjectPCc();
+void CfObject_clearAnimEntry__Q22cf8CfObjectFUl();
+void CfObject_armAnimSlot0__Q22cf8CfObjectFUlUl();
+void CfObject_armAnimSlot0N__Q22cf8CfObjectFUlUl();
+void CfObject_UnkVirtualFunc41__Q22cf8CfObjectFv();
+void CfObject_armAnimSlot1__Q22cf8CfObjectFUlUl();
+void CfObject_armAnimSlot1N__Q22cf8CfObjectFUlUl();
+void CfObject_UnkVirtualFunc44__Q22cf8CfObjectFv();
+void CfObject_rearmAnimSlot__Q22cf8CfObjectFUlUl();
+void CfObject_setMoveTargetPtr__Q22cf8CfObjectFPv();
+void CfObject_createMoveTarget__Q22cf8CfObjectFi();
+void CfObject_getCurrentTarget__Q22cf8CfObjectFv();
+void CfObject_forwardNpcAction__Q22cf8CfObjectFi();
+void CfObject_getNpcActionState__Q22cf8CfObjectFv();
+void CfObject_getNpcTargetAction__Q22cf8CfObjectFv();
+void CfObject_setMoveValue__Q22cf8CfObjectFf();
+void CfObject_getMoveRateScale__Q22cf8CfObjectFv();
+void CfObject_setMoveScale__Q22cf8CfObjectFf();
+void CfObject_getMoveFactor__Q22cf8CfObjectFv();
+void CfObject_setAnimSlotEntry__Q22cf8CfObjectFUlUl();
+void CfObject_getSlotBits__Q22cf8CfObjectFUl();
+void CfObject_setMoveBusyState__Q22cf8CfObjectFi();
+void CfObject_setMoveReadyFlag__Q22cf8CfObjectFv();
+void CfObject_getPosVector__Q22cf13CfObjectModelFv();
+void CfObject_setMoveYaw__Q22cf13CfObjectModelFf();
+void CfObject_applyMoveYaw__Q22cf13CfObjectModelFf();
+void CfObject_getScaledAngle__Q22cf13CfObjectModelFv();
+void CfObject_getProgressLow__Q22cf13CfObjectModelFv();
+void CfObject_getProgressHigh__Q22cf13CfObjectModelFv();
+void CfObjectModel_releaseModelSub__Q22cf13CfObjectModelFv();
+void CfObjectModel_getAnimState__Q22cf13CfObjectModelFv();
+void CfObjectModel_getAnimFlags__Q22cf13CfObjectModelFv();
+void CfObjectModel_getModelFloatA8__Q22cf13CfObjectModelFv();
+void CfObjectModel_getModelRate__Q22cf13CfObjectModelFv();
+void CfObjectModel_setBoneRotate__Q22cf13CfObjectModelFi();
+void CfObjectModel_getBindSource__Q22cf13CfObjectModelFv();
+void CfObjectModel_detachEffectSlot__Q22cf13CfObjectModelFPv();
+void CfObjectModel_setModelVisible__Q22cf13CfObjectModelFi();
+void CfObjectModel_getModelVisible__Q22cf13CfObjectModelFv();
+void CfObject_setPosXZ__Q22cf13CfObjectModelFff();
+void CfObject_getPosTriple__Q22cf13CfObjectModelFv();
+void CfObject_getField48__Q22cf13CfObjectModelFv();
+void CfObject_setObjScale__Q22cf13CfObjectModelFf();
+void CfObject_getObjScale__Q22cf13CfObjectModelFv();
+void CfObject_getHeightDiff__Q22cf13CfObjectModelCFv();
+void CfObject_findNodeMatrix__Q22cf13CfObjectModelCFPCc();
+void CfObject_getIndexedNodeMatrix__Q22cf13CfObjectModelCFUl();
+void CfObject_getSubPosWord__Q22cf13CfObjectModelFv();
+void CfObject_getPosSample__Q22cf13CfObjectModelCFi();
+void CfObject_UnkVirtualFunc68__Q22cf13CfObjectModelFPCQ22ml5CVec3();
+void CfObjectModel_getModelName__Q22cf13CfObjectModelFv();
+// Member definitions above emit these exact retail names; name them here for
+// the hand-built vtable arrays below (no new symbols are introduced).
+void CfObject_setMoveTargetVec__Q22cf13CfObjectModelFPCQ22ml5CVec3();
+void CfObject_syncMoveTarget__Q22cf13CfObjectModelFPCQ22ml5CVec3();
+void CfObject_setMoveHeadAngle__Q22cf13CfObjectModelFf();
+void CfObject_syncModelRate__Q22cf13CfObjectModelFf();
+void CfObjectModel_snapToBone__Q22cf13CfObjectModelFPQ22cf8CfObjectPCc();
+void CfObjectModel_getSubFlag04__Q22cf13CfObjectModelFv();
+void CfObject_setVisibleFlag__Q22cf13CfObjectModelFi();
+void CfObject_setProgressHigh__Q22cf13CfObjectModelFf();
+void CfObject_isVisibleFlag__Q22cf13CfObjectModelFv();
+}
+extern char __RTTI__Q22cf11CfObjectMap[];
+extern char __RTTI__Q22cf13CfObjectModel[];
+extern char __RTTI__Q22cf8CfObject[];
+extern char __RTTI__Q22cf12CObjectParam[];
+extern char __RTTI__Q22cf12CObjectState[];
+
+// CfObjectMap-side vtable (0x1C8): sdata locator + CObjectState/Param slots,
+// CfObjectMap/CfObject slots, then the CfObjectModel tail.
+__declspec(section ".data") __attribute__((used, aligned(8))) const void* lbl_eu_80529128[114] = {
+    __RTTI__Q22cf11CfObjectMap, 0,
+    (const void*)setStateBitMask__Q22cf12CObjectStateFUl,
+    (const void*)checkStateFlags__Q22cf12CObjectStateFi,
+    (const void*)setStateBitFlag__Q22cf12CObjectStateFUl,
+    (const void*)clearStateWord4__Q22cf12CObjectStateFv,
+    (const void*)applyStateFlags__Q22cf12CObjectStateFi,
+    (const void*)clearStateWord8__Q22cf12CObjectStateFv,
+    (const void*)clearStateFlags8__Q22cf12CObjectStateFi,
+    (const void*)checkStateFlags8__Q22cf12CObjectStateFi,
+    (const void*)checkStateFlagsC__Q22cf12CObjectStateFi,
+    (const void*)setStateBitMask0__Q22cf12CObjectStateFii,
+    (const void*)getStateData__Q22cf12CObjectStateFv,
+    (const void*)setStateBitMask2__Q22cf12CObjectStateFv,
+    (const void*)setStateBitMask3__Q22cf12CObjectStateFv,
+    (const void*)CObjectParam_setObjectName__Q22cf12CObjectParamFPCc,
+    (const void*)CObjectParam_getParamPtr__Q22cf13CfObjectModelFv,
+    (const void*)CObjectParam_hasObjectName__Q22cf12CObjectParamFv,
+    (const void*)CObjectParam_UnkVirtualFunc4__Q22cf12CObjectParamFv,
+    (const void*)CObjectParam_getSelfObjectId__Q22cf12CObjectParamFv,
+    (const void*)CObjectParam_signalActionEnd__Q22cf12CObjectParamFi,
+    (const void*)__dt__Q22cf11CfObjectMapFv,
+    (const void*)checkTarget__Q22cf11CfObjectMapFv,
+    (const void*)clearStatus__Q22cf11CfObjectMapFv,
+    (const void*)dispatchMapState__Q22cf11CfObjectMapFv,
+    (const void*)CfObject_updateMoveRate__Q22cf8CfObjectFv,
+    (const void*)cleanupMap__Q22cf11CfObjectMapFv,
+    (const void*)nopMap__Q22cf11CfObjectMapFv,
+    (const void*)CfObject_notifyEventDone__Q22cf13CfObjectModelFv,
+    (const void*)isObjectMapReady__Q22cf11CfObjectMapFv,
+    (const void*)CfObject_forwardSubObject__Q22cf8CfObjectFv,
+    (const void*)CfObject_notifyMemberRemoved__Q22cf8CfObjectFv,
+    (const void*)CfObject_refreshSubB0__Q22cf8CfObjectFv,
+    (const void*)CfObject_queryTargetState__Q22cf8CfObjectFv,
+    (const void*)CfObject_pushRefreshValue__Q22cf11CfObjectMapFf,
+    (const void*)CfObject_getMoveSpeedRate__Q22cf8CfObjectFv,
+    (const void*)CfObject_pushRefreshExtra__Q22cf8CfObjectFf,
+    (const void*)CfObject_readRefreshValue__Q22cf8CfObjectFv,
+    (const void*)CfObject_checkTargetState__Q22cf8CfObjectFv,
+    (const void*)CfObject_setMoveTargetVec__Q22cf13CfObjectModelFPCQ22ml5CVec3,
+    (const void*)CfObject_setPosXZ__Q22cf13CfObjectModelFff,
+    (const void*)CfObject_setPosXYZ__Q22cf8CfObjectFv,
+    (const void*)CfObject_syncMoveTarget__Q22cf13CfObjectModelFPCQ22ml5CVec3,
+    (const void*)CfObject_getPosVector__Q22cf13CfObjectModelFv,
+    (const void*)CfObject_getPosTriple__Q22cf13CfObjectModelFv,
+    (const void*)CfObject_snapMoveTarget__Q22cf8CfObjectFPQ22ml5CVec3f,
+    (const void*)CfObject_applyMoveOffset__Q22cf8CfObjectFPCQ22ml5CVec3f,
+    (const void*)CfObject_setRotVec__Q22cf13CfObjectModelFPCQ22ml5CVec3,
+    (const void*)CfObject_getField48__Q22cf13CfObjectModelFv,
+    (const void*)CfObject_setMoveHeadAngle__Q22cf13CfObjectModelFf,
+    (const void*)CfObject_setMoveYaw__Q22cf13CfObjectModelFf,
+    (const void*)CfObject_getMoveHeadAngle__Q22cf13CfObjectModelFv,
+    (const void*)CfObject_syncMoveHead__Q22cf13CfObjectModelFf,
+    (const void*)CfObject_applyMoveYaw__Q22cf13CfObjectModelFf,
+    (const void*)CfObject_getScaledAngle__Q22cf13CfObjectModelFv,
+    (const void*)CfObject_setObjScale__Q22cf13CfObjectModelFf,
+    (const void*)CfObject_getObjScale__Q22cf13CfObjectModelFv,
+    (const void*)CfObject_resetAnimSlots__Q22cf8CfObjectFUl,
+    (const void*)CfObject_clearAnimEntry__Q22cf8CfObjectFUl,
+    (const void*)CfObject_armAnimSlot0__Q22cf8CfObjectFUlUl,
+    (const void*)CfObject_armAnimSlot0N__Q22cf8CfObjectFUlUl,
+    (const void*)CfObject_UnkVirtualFunc41__Q22cf8CfObjectFv,
+    (const void*)CfObject_armAnimSlot1__Q22cf8CfObjectFUlUl,
+    (const void*)CfObject_armAnimSlot1N__Q22cf8CfObjectFUlUl,
+    (const void*)CfObject_UnkVirtualFunc44__Q22cf8CfObjectFv,
+    (const void*)CfObject_rearmAnimSlot__Q22cf8CfObjectFUlUl,
+    (const void*)CfObject_setMoveTargetPtr__Q22cf8CfObjectFPv,
+    (const void*)CfObject_createMoveTarget__Q22cf8CfObjectFi,
+    (const void*)CfObject_getCurrentTarget__Q22cf8CfObjectFv,
+    (const void*)CfObject_forwardNpcAction__Q22cf8CfObjectFi,
+    (const void*)CfObject_getNpcActionState__Q22cf8CfObjectFv,
+    (const void*)CfObject_getNpcTargetAction__Q22cf8CfObjectFv,
+    (const void*)CfObject_findNodeMatrix__Q22cf13CfObjectModelCFPCc,
+    (const void*)CfObject_getIndexedNodeMatrix__Q22cf13CfObjectModelCFUl,
+    (const void*)CfObject_getSubPosWord__Q22cf13CfObjectModelFv,
+    (const void*)CfObject_getPosSample__Q22cf13CfObjectModelCFi,
+    (const void*)CfObject_getHeightDiff__Q22cf13CfObjectModelCFv,
+    (const void*)CfObject_setMoveValue__Q22cf8CfObjectFf,
+    (const void*)CfObject_getMoveRateScale__Q22cf8CfObjectFv,
+    (const void*)CfObject_setMoveScale__Q22cf8CfObjectFf,
+    (const void*)CfObject_getMoveFactor__Q22cf8CfObjectFv,
+    (const void*)CfObject_setAnimSlotEntry__Q22cf8CfObjectFUlUl,
+    (const void*)CfObject_getSlotBits__Q22cf8CfObjectFUl,
+    (const void*)CfObject_readKindFlagWord__Q22cf13CfObjectModelFv,
+    (const void*)CfObject_setMoveBusyState__Q22cf8CfObjectFi,
+    (const void*)CfObject_setMoveReadyFlag__Q22cf8CfObjectFv,
+    (const void*)setMapVisibility__Q22cf11CfObjectMapFv,
+    (const void*)CfObject_setVisibleFlag__Q22cf13CfObjectModelFi,
+    (const void*)CfObject_UnkVirtualFunc68__Q22cf13CfObjectModelFPCQ22ml5CVec3,
+    (const void*)CfObject_isVisibleFlag__Q22cf13CfObjectModelFv,
+    (const void*)CfObject_syncModelRate__Q22cf13CfObjectModelFf,
+    (const void*)CfObject_getProgressLow__Q22cf13CfObjectModelFv,
+    (const void*)CfObject_setProgressHigh__Q22cf13CfObjectModelFf,
+    (const void*)CfObject_getProgressHigh__Q22cf13CfObjectModelFv,
+    (const void*)CfObjectModel_releaseModelSub__Q22cf13CfObjectModelFv,
+    (const void*)CfObjectModel_releaseModelList__Q22cf13CfObjectModelFv,
+    (const void*)CfObjectModel_getModelName__Q22cf13CfObjectModelFv,
+    (const void*)CfObjectModel_getAnimState__Q22cf13CfObjectModelFv,
+    (const void*)CfObjectModel_getAnimFlags__Q22cf13CfObjectModelFv,
+    (const void*)setMapId__Q22cf11CfObjectMapFv,
+    (const void*)setMapEffectFlag__Q22cf11CfObjectMapFv,
+    (const void*)CfObjectModel_getSubFlag04__Q22cf13CfObjectModelFv,
+    (const void*)CfObjectModel_getModelFloatA8__Q22cf13CfObjectModelFv,
+    (const void*)CfObjectModel_setModelFloatA8__Q22cf13CfObjectModelFf,
+    (const void*)CfObjectModel_getModelRate__Q22cf13CfObjectModelFv,
+    (const void*)CfObjectModel_setModelRate__Q22cf13CfObjectModelFf,
+    (const void*)CfObjectModel_aimAtPosition__Q22cf13CfObjectModelFPCQ22ml5CVec3,
+    (const void*)CfObjectModel_bindModelTo__Q22cf13CfObjectModelFPQ22cf8CfObjectPCc,
+    (const void*)CfObjectModel_snapToBone__Q22cf13CfObjectModelFPQ22cf8CfObjectPCc,
+    (const void*)CfObjectModel_setBoneRotate__Q22cf13CfObjectModelFi,
+    (const void*)CfObjectModel_getBindSource__Q22cf13CfObjectModelFv,
+    (const void*)CfObjectModel_detachEffectSlot__Q22cf13CfObjectModelFPv,
+    (const void*)CfObjectModel_setModelVisible__Q22cf13CfObjectModelFi,
+    (const void*)CfObjectModel_getModelVisible__Q22cf13CfObjectModelFv,
+};
+// RTTI locator list (0x28): sdata pairs + nulls.
+__declspec(section ".data") __attribute__((used)) const void* lbl_eu_805292F0[10] = {
+    __RTTI__Q22cf12CObjectState, 0, __RTTI__Q22cf12CObjectParam, 0, __RTTI__Q22cf8CfObject, 0,
+    __RTTI__Q22cf13CfObjectModel, 0, 0, 0,
+};

@@ -140,7 +140,7 @@ ml::CVec3* CfObject_getPosVector__Q22cf12CfObjectMoveFv(cf::CfObjectMove* self);
 void* CfObject_getPosTriple__Q22cf13CfObjectModelFv(cf::CfObjectModel* self);
 void CfObject_snapMoveTarget__Q22cf12CfObjectMoveFPQ22ml5CVec3f(cf::CfObjectMove* self, ml::CVec3* vec, float amount);
 void CfObject_applyMoveOffset__Q22cf12CfObjectMoveFPCQ22ml5CVec3f(cf::CfObjectMove* self, const ml::CVec3* vec, float amount);
-void CfObject_setRotVec__Q22cf12CfObjectMoveFPv(cf::CfObjectMove* self, void* src);
+void CfObject_setRotVec__Q22cf12CfObjectMoveFPCQ22ml5CVec3(cf::CfObjectMove* self, void* src);
 void* CfObject_getField48__Q22cf13CfObjectModelFv(cf::CfObjectModel* self);
 void CfObject_setMoveHeadAngle__Q22cf12CfObjectMoveFf(cf::CfObjectMove* self, float value);
 void CfObject_setMoveYaw__Q22cf12CfObjectMoveFf(cf::CfObjectMove* self, float value);
@@ -244,7 +244,7 @@ void* lbl_eu_80529690[] = {
     (void*)CfObject_refreshSubB0__Q22cf12CfObjectMoveFv, (void*)CfObject_queryTargetState__Q22cf12CfObjectMoveFv, (void*)CfObject_pushRefreshValue__Q22cf12CfObjectMoveFf, (void*)CfObject_getMoveSpeedRate__Q22cf12CfObjectMoveFv,
     (void*)CfObject_pushRefreshExtra__Q22cf12CfObjectMoveFf, (void*)CfObject_readRefreshValue__Q22cf12CfObjectMoveFv, (void*)CfObject_checkTargetState__Q22cf12CfObjectMoveFv, (void*)CfObject_setMoveTargetVec__Q22cf12CfObjectMoveFPCQ22ml5CVec3,
     (void*)CfObject_setPosXZ__Q22cf13CfObjectModelFff, (void*)CfObject_setPosXYZ__Q22cf8CfObjectFv, (void*)CfObject_syncMoveTarget__Q22cf12CfObjectMoveFPCQ22ml5CVec3, (void*)CfObject_getPosVector__Q22cf12CfObjectMoveFv,
-    (void*)CfObject_getPosTriple__Q22cf13CfObjectModelFv, (void*)CfObject_snapMoveTarget__Q22cf12CfObjectMoveFPQ22ml5CVec3f, (void*)CfObject_applyMoveOffset__Q22cf12CfObjectMoveFPCQ22ml5CVec3f, (void*)CfObject_setRotVec__Q22cf12CfObjectMoveFPv,
+    (void*)CfObject_getPosTriple__Q22cf13CfObjectModelFv, (void*)CfObject_snapMoveTarget__Q22cf12CfObjectMoveFPQ22ml5CVec3f, (void*)CfObject_applyMoveOffset__Q22cf12CfObjectMoveFPCQ22ml5CVec3f, (void*)CfObject_setRotVec__Q22cf12CfObjectMoveFPCQ22ml5CVec3,
     (void*)CfObject_getField48__Q22cf13CfObjectModelFv, (void*)CfObject_setMoveHeadAngle__Q22cf12CfObjectMoveFf, (void*)CfObject_setMoveYaw__Q22cf12CfObjectMoveFf, (void*)CfObject_getMoveHeadAngle__Q22cf13CfObjectModelFv,
     (void*)CfObject_syncMoveHead__Q22cf12CfObjectMoveFf, (void*)CfObject_applyMoveYaw__Q22cf12CfObjectMoveFf, (void*)CfObject_getScaledAngle__Q22cf13CfObjectModelFv, (void*)CfObject_setObjScale__Q22cf13CfObjectModelFf,
     (void*)CfObject_getObjScale__Q22cf13CfObjectModelFv, (void*)CfObject_resetAnimSlots__Q22cf12CfObjectMoveFUl, (void*)CfObject_clearAnimEntry__Q22cf12CfObjectMoveFUl, (void*)CfObject_armAnimSlot0__Q22cf12CfObjectMoveFUlUl,
@@ -497,7 +497,7 @@ void cf::CfObjectMove::CfObjectModel_releaseModelSub() {
             CharEffDetachBySubId((::CCharEffect*)r, (CScnItemModel*)this->mSubObj98);
         }
     }
-    this->CfObjectModel::CfObjectModel_UnkVirtualFunc1();
+    this->CfObjectModel::CfObjectModel_releaseModelSub();
     this->mFlags68 &= ~0x4;
     ColiNodeReleaseBuffer(this->_60C_region);
     if (this->mTarget[0] != 0) {
@@ -537,9 +537,8 @@ void cf::CfObjectMove::CfObjectModel_releaseModelList() {
         Scn_IsAnimActiveOrNull((CScnItemModel*)this->mField6D4);
         this->mField6D4 = 0;
     }
-    // Base +0x17C: retail reloc spells UnkVirtualFunc2 (Model's empty stub);
-    // call the forced-name Fv so the reloc name matches.
-    CfObjectModel_UnkVirtualFunc2__Q22cf13CfObjectModelFv(this);
+    // Base +0x17C (Model's empty releaseModelList), called non-virtually.
+    this->CfObjectModel::CfObjectModel_releaseModelList();
     this->CfObjectMove_dropMoveRequest();
     reinterpret_cast<cf::CfResObjImpl*>(this->mSubObjB0)->CfResObj_noop24();
 }
@@ -1068,7 +1067,7 @@ void CfObjectMove_initAnimTarget(cf::CfObjectMove* self) {
         static_cast<cf::CfObject*>(self)->CfObject_syncMoveTarget(&self->mPos);
     }
     self->CfObject_setMoveYaw(self->mField4C);
-    self->CfObject_setRotVec((void*)self->_pad48);
+    self->CfObject_setRotVec(reinterpret_cast<const ml::CVec3*>(&self->mField48));
     if (self->mTarget[0] != 0) {
         if (wasC4Null) {
             if (self->mTarget6C0 != 0) {
@@ -1544,12 +1543,10 @@ ml::CVec3* cf::CfObjectMove::CfObject_getPosVector() {
 namespace cf {
 
 
-// Wave-62: override of CfObject_setRotVec (+0xBC). Free-function FPv form
-// keeps the Unk linker name that hand-built tables / CREvtModel reference.
-void cf::CfObjectMove::CfObject_setRotVec(void* src) {
+// Override of CfObject_setRotVec (+0xBC).
+void cf::CfObjectMove::CfObject_setRotVec(const ml::CVec3* vec) {
     // Z-only movement (X within epsilon but Z outside it) marks the target
     // with the 0x20 flag so its next update re-aims instead of sliding.
-    const ml::CVec3* vec = (const ml::CVec3*)src;
     if ((this->unk64 & 0x80) != 0) {
         if (ml::math::abs(vec->x) > ml::epsilon ||
             ml::math::abs(vec->z) > ml::epsilon) {
@@ -1563,7 +1560,7 @@ void cf::CfObjectMove::CfObject_setRotVec(void* src) {
     if (target != 0 && (this->mFlags68 & 0x4) != 0) {
         setTurnAngle(target, vec->y);
     }
-    this->CfObjectModel::CfObject_UnkVirtualFunc27(src);
+    this->CfObjectModel::CfObject_setRotVec(vec);
 }
 } // namespace cf
 
@@ -1686,7 +1683,7 @@ namespace cf {
 // Wave-63: override of CObjectParam slot +0x40. Fv keeps Unk linker name
 // from lbl_eu_80529690; base call targets Model's real UnkVirtualFunc2 member.
 void* cf::CfObjectMove::CObjectParam_getParamPtr() {
-    return this->CObjectParam_UnkVirtualFunc2();
+    return this->CfObjectModel::CObjectParam_getParamPtr();
 }
 } // namespace cf
 
@@ -2228,14 +2225,6 @@ void cf::CfObjectMove::CfObject_forwardSubObject() {
 }
 } // namespace cf
 
-namespace cf {
-
-void cf::CfObjectMove::virtCall10(){
-    void** inner = (void**)mPtr10;
-    void (*func)(void*) = (void (*)(void*))inner[0x14 / 4];
-    func(this);
-}
-} // namespace cf
 
  // namespace cf
 

@@ -5,11 +5,6 @@
 #include "kyoshin/cf/object/CfObject.hpp"
 // Retail data symbols (linker-provided)
 extern u8 lbl_eu_80528870[];         // CfObjectEff vtable (retail data, 0x1A8 bytes)
-extern u8 __vt__Q22cf8CfObject[];         // CfObject vtable (retail .data at 0x805294E0) -
-                                     // stored by the inlined base ctor
-extern u8 __vt__Q22cf8CfObject[];    // compiler-generated name for the same CfObject
-                                     // vtable; the devirtualized slot-0x5C call in the
-                                     // ctor references it
 
 // C-ABI imports used by createEffect_. These retail symbols are unmangled
 // C names, so they are declared extern "C" (as CREvtEffect.hpp does) - a
@@ -99,10 +94,8 @@ struct CfObjectEffChild {
 // getEffOwner__ reads the +0x64 flag word (CfObject::unk64, bit 4) directly
 // through the CfObject base; no view struct is needed.
 
-// The ctor writes unmodeled base bytes (0x04-0x10, 0x30/0x34, 0x48-0x5C tail,
-// 0x6C/0x74/0x78/0x88/0x8C/0x8E) as raw typed stores in the .cpp; modeled
-// fields (mSubObj38/mPos.x-44/mField4C/mFloat60/mFlags68/mField70) use their
-// real members. No view struct is needed.
+// The base part of the ctor is the inline CObjectState/CObjectParam/CfObject
+// ctor chain (CfObject.hpp).
 
 // Slot +0xBC (CfObject_UnkVirtualFunc27) is base-name: void* arg matches retail.
 // Slots +0x3C/+0x9C/+0xB4/+0xDC now take retail arity on CObjectParam/CfObject
@@ -116,12 +109,10 @@ struct CfObjectEffChild {
 
 class __declspec(novtable) CfObjectEff : public CfObject {
 public:
-    u32 mField70;                // 0x70 - packed type/id (top 5 bits = type, createEffect_)
-    u32 mField74;                // 0x74 - manager counter snapshot
-    char mName[0x10];            // 0x78 - effect name buffer
-    u32 mNameLen;                // 0x88 - strlen result
-    u16 mCount8C;                // 0x8C - effect count (createEffect_ passes count-1)
-    u16 mCount8E;                // 0x8E - ptmf-table dispatch counter (updateEffect_)
+    // 0x70-0x8F live in CfObject: mTarget70 (packed type/id, top 5 bits =
+    // type), field_0x74 (manager counter snapshot), mObjectName/
+    // mObjectNameLen (effect name), unk8C_3 (effect count; createEffect_
+    // passes count-1), field_0x8E (ptmf-table dispatch counter).
     u8* mSubObj90;               // 0x90 - secondary vtable (CfObjectEff vtable + 0x178)
     CfObjectEffChild* mChildEff;  // 0x94
     u8* mField98;            // 0x98 - object (cleared with mField9C in detachBoundO_)

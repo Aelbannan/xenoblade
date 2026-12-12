@@ -4132,7 +4132,7 @@ void* spawnMaskedObject(UnkClass_805764CC* self, u32 mask,
             break;
         }
         {
-            map->mTarget70 = (void*)w04;
+            map->mTarget70 = w04;
             B20B4_BUMP(map->field_0x74);
         }
         break;
@@ -4347,11 +4347,11 @@ void* spawnMaskedObject(UnkClass_805764CC* self, u32 mask,
         {
             const char* name = "";
             cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(obj);
-            eff->mNameLen = (u32)strlen(name);
-            strcpy(eff->mName, name);
-            eff->mCount8C = (u16)(w00 & 0x3ff);
-            eff->mField70 = w04;
-            B20B4_BUMP(eff->mField74);
+            eff->mObjectNameLen = (u32)strlen(name);
+            strcpy(eff->mObjectName, name);
+            eff->unk8C_3 = (u16)(w00 & 0x3ff);
+            eff->mTarget70 = w04;
+            B20B4_BUMP(eff->field_0x74);
         }
         break;
     }
@@ -4372,17 +4372,17 @@ void* spawnMaskedObject(UnkClass_805764CC* self, u32 mask,
             float fDC = lbl_eu_806669DC;
             base->unk8 = zero;
             base->unkC = zero;
-            ((u8*)&base->mPtr10)[0] = 0;
+            base->mObjName[0] = 0;
             base->field_30 = zero;
-            *(u32*)base->unk34 = zero;
+            base->unk34 = zero;
             *(void**)mem = (void*)__vt__Q22cf8CfObject;
             base->mSubObj38 = (cf::CfObjectImpl*)zero;
             base->mPos.x = fD8;
             base->mPos.y = fD8;
             base->mPos.z = fD8;
-            *(float*)base->_pad48 = fD8;
+            base->mField48 = fD8;
             base->mField4C = fD8;
-            *(float*)base->_pad50 = fD8;
+            base->mField50 = fD8;
             base->mSubObj54.mPos.x = fD8;
             base->mSubObj54.mPos.y = fD8;
             base->mSubObj54.mPos.z = fD8;
@@ -4392,13 +4392,13 @@ void* spawnMaskedObject(UnkClass_805764CC* self, u32 mask,
             ((u8*)&base->field_0x6C)[1] = 0;
             ((u8*)&base->field_0x6C)[2] = 0;
             ((u8*)&base->field_0x6C)[3] = 0;
-            *(u32*)coll->pad70 = zero;
-            coll->pad70[8] = 0;
-            *(u32*)&coll->pad70[0x18] = zero;
-            *(u16*)&coll->pad70[0x1C] = 0;
-            *(u16*)&coll->pad70[0x1E] = 0;
+            base->mTarget70 = zero;
+            base->mObjectName[0] = 0;
+            base->mObjectNameLen = zero;
+            base->unk8C_3 = 0;
+            base->field_0x8E = 0;
             ((void (*)(void*))((void**)__vt__Q22cf8CfObject)[0x5c / 4])(mem);
-            coll->pad70[0x20] = 0;
+            coll->mFlag90 = 0;
             base->mFlags68 = (base->mFlags68 | 0x00100000) & 0x00380000;
             coll->field_0x94 = zero;
             coll->field_0x98 = 1;
@@ -4422,7 +4422,7 @@ void* spawnMaskedObject(UnkClass_805764CC* self, u32 mask,
             float fE0 = 360.0f;
             coll->field_0x148 = fE0;
             coll->field_0x158 = 0;
-            B20B4_BUMP(*(u32*)coll->pad70);
+            B20B4_BUMP(base->mTarget70);
             ((IB20B4Start*)obj)->start(1);
         }
         break;
@@ -4444,17 +4444,17 @@ void* spawnMaskedObject(UnkClass_805764CC* self, u32 mask,
             float fDC = lbl_eu_806669DC;
             base->unk8 = zero;
             base->unkC = zero;
-            ((u8*)&base->mPtr10)[0] = 0;
+            base->mObjName[0] = 0;
             base->field_30 = zero;
-            *(u32*)base->unk34 = zero;
+            base->unk34 = zero;
             *(void**)mem = (void*)__vt__Q22cf8CfObject;
             base->mSubObj38 = (cf::CfObjectImpl*)zero;
             base->mPos.x = fD8;
             base->mPos.y = fD8;
             base->mPos.z = fD8;
-            *(float*)base->_pad48 = fD8;
+            base->mField48 = fD8;
             base->mField4C = fD8;
-            *(float*)base->_pad50 = fD8;
+            base->mField50 = fD8;
             base->mSubObj54.mPos.x = fD8;
             base->mSubObj54.mPos.y = fD8;
             base->mSubObj54.mPos.z = fD8;
@@ -4464,16 +4464,16 @@ void* spawnMaskedObject(UnkClass_805764CC* self, u32 mask,
             ((u8*)&base->field_0x6C)[1] = 0;
             ((u8*)&base->field_0x6C)[2] = 0;
             ((u8*)&base->field_0x6C)[3] = 0;
-            *(u32*)coll->pad70 = zero;
-            coll->pad70[8] = 0;
-            *(u32*)&coll->pad70[0x18] = zero;
-            *(u16*)&coll->pad70[0x1C] = 0;
-            *(u16*)&coll->pad70[0x1E] = 0;
+            base->mTarget70 = zero;
+            base->mObjectName[0] = 0;
+            base->mObjectNameLen = zero;
+            base->unk8C_3 = 0;
+            base->field_0x8E = 0;
             ((void (*)(void*))((void**)__vt__Q22cf8CfObject)[0x5c / 4])(mem);
             *(void**)mem = (void*)__vt__Q22cf13CfObjectPoint;
-            coll->pad70[0x20] = 0;
+            coll->mFlag90 = 0;
             base->mFlags68 = (base->mFlags68 | 0x00100000) & 0x00380000;
-            B20B4_BUMP(*(u32*)coll->pad70);
+            B20B4_BUMP(base->mTarget70);
             ((IB20B4Start*)obj)->start(1);
         }
         break;

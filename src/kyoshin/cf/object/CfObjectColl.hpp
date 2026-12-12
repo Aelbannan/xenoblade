@@ -38,7 +38,9 @@ public:
     void refreshCollLink(const ml::CVec3* pos); // +0x6C
     void copyCollPosition();              // +0xB8
 
-    u8 pad70[0x94 - 0x70];
+    u8 mFlag90;     // 0x90
+    u8 mFlag91;     // 0x91
+    u8 pad92[0x94 - 0x92];
     u32 field_0x94;
     u32 field_0x98;
     u32 field_0x9C;                    // packed resource id

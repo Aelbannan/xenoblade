@@ -89,8 +89,7 @@ struct CfGimmickVec3u {
 // invoke slots 0x158 (activate) and 0x9C (set position); field_90 is the
 // spawned/active flag.
 struct CfGimmickObject : public cf::CfObject {
-    // CfObject base at 0x00 (vtable + fields to 0x70); tail holds gimmick flag
-    u8 gap70[0x90 - 0x70];      // 0x70..0x8F
+    // CfObject base at 0x00 (vtable + fields to 0x90); tail holds gimmick flag
     u8 field_90;                // 0x90
     int CfObject_UnkVirtualFunc2() override { return 1; }
     void CfObject_UnkVirtualFunc4() override {}

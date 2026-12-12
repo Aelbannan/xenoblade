@@ -3335,7 +3335,7 @@ extern "C" Unk80338Object* __ct__80080338(Unk80338Object* self) {
 
 void cf::CObjectParam::CObjectParam_UnkVirtualFunc4() {
     // Slot +0x48 base: clear +0x34.
-    *reinterpret_cast<u32*>(reinterpret_cast<u8*>(this) + 0x34) = 0;
+    unk34 = 0;
 }
 
 

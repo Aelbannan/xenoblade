@@ -926,7 +926,7 @@ float cf::CfObject::CfObject_getObjScale() { return mFloat60; }
 
 void cf::CfObject::CfObject_setObjScale(float value) { mFloat60 = value; }
 
-void* cf::CfObject::CfObject_getField48() { return &_pad48[0]; }
+void* cf::CfObject::CfObject_getField48() { return &mField48; }
 
 void* cf::CfObject::CfObject_getPosTriple() { return &mPos; }
 

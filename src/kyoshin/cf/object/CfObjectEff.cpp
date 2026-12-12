@@ -32,73 +32,12 @@ struct CPcEffectBank {
                                      // wipes its bank entry)
 };
 
-// TU-local view of the unmodeled base-class bytes written by the ctor
-// (exact layout; member names are erased at codegen, same offsets/widths
-// as the raw typed stores they replace).
-struct CfEffCtorBaseView {
-    u8 _pad00[0x04];
-    u32 f04;                 // 0x04
-    u32 f08;                 // 0x08
-    u32 f0C;                 // 0x0C
-    u8 f10;                  // 0x10
-    u8 _pad11[0x30 - 0x11];
-    u32 f30;                 // 0x30
-    u32 f34;                 // 0x34
-    u8 _pad38[0x48 - 0x38];
-    float f48;               // 0x48
-    u8 _pad4C[0x50 - 0x4C];
-    float f50;               // 0x50
-    float f54;               // 0x54
-    float f58;               // 0x58
-    float f5C;               // 0x5C
-    u8 _pad60[0x6C - 0x60];
-    u32 f6C;                 // 0x6C
-    u8 _pad70[0x74 - 0x70];
-    u32 f74;                 // 0x74
-    u8 f78;                  // 0x78
-    u8 _pad79[0x88 - 0x79];
-    u32 f88;                 // 0x88
-    u16 f8C;                 // 0x8C
-    u16 f8E;                 // 0x8E
-};
 CfObjectEff::CfObjectEff() {
-    // The retail base-ctor chain (CObjectState/CObjectParam/CfObject) is
-    // inlined here: MWCC keeps the base vtable store and devirtualizes the
-    // slot-0x5C call against the stored base vtable before the derived
-    // vtable replaces it. The 0x70-0x8E tail is cleared in the same block.
-    // Unmodeled base bytes are written as raw typed stores (same order and
-    // widths as retail); modeled fields use their real members.
-    CfEffCtorBaseView* v = reinterpret_cast<CfEffCtorBaseView*>(this);
-    v->f04 = 0;
-    v->f08 = 0;
-    v->f0C = 0;
-    v->f10 = 0;
-    v->f30 = 0;
-    v->f34 = 0;
-    *(void**)this = (void*)&__vt__Q22cf8CfObject;
-    mSubObj38 = nullptr;
-    mPos.x = 0.0f;
-    mPos.y = 0.0f;
-    mPos.z = 0.0f;
-    v->f48 = 0.0f;
-    mField4C = 0.0f;
-    v->f50 = 0.0f;
-    v->f54 = 0.0f;
-    v->f58 = 0.0f;
-    v->f5C = 0.0f;
-    mFloat60 = 1.0f;
-    mFlags68 = 0;
-    v->f6C = 0;
-    mField70 = 0;
-    v->f74 = 0;
-    v->f78 = 0;
-    v->f88 = 0;
-    v->f8C = 0;
-    v->f8E = 0;
-    this->CfObject_UnkVirtualFunc3();
+    // The CObjectState/CObjectParam/CfObject base ctors are inline
+    // (CfObject.hpp); MWCC stores the CfObject vtable, devirtualizes the
+    // slot-0x5C call and raises 0x100000 before this body runs.
     // Derived ctor: switch to the CfObjectEff vtable and initialize the
     // effect slots, then register with the game manager's flag check.
-    mFlags68 |= 0x100000;
     *(void**)this = lbl_eu_80528870;
     mSubObj90 = &lbl_eu_80528870[0x178];
     mChildEff = nullptr;
@@ -119,20 +58,11 @@ CfObjectEff::CfObjectEff() {
 }
 } // namespace cf
 
-void cf::CfObject::CfObject_UnkVirtualFunc3() {}
+// cf::CfObject::CfObject_UnkVirtualFunc3 is inline (CfObject.hpp); its weak copy lands here.
 
-namespace cf {
-CfObject::~CfObject() {
-    // Reset the vtable and run the slot-0x68 cleanup; MWCC auto-emits the
-    // null guard, the vtable store and the delete-flag guard around it.
-    // Slot +0x68 is CfObject_releaseMoveTargets (forwards to
-    // CfObject_UnkVirtualFunc6, void() - matches the retail
-    // devirtualized call through the just-stored base vtable).
-    this->CfObject_releaseMoveTargets();
-}
-} // namespace cf
+// cf::CfObject::~CfObject is inline (CfObject.hpp); its weak copy lands here.
 
-void cf::CfObject::CfObject_releaseMoveTargets() {}
+// cf::CfObject::CfObject_releaseMoveTargets is inline (CfObject.hpp); its weak copy lands here.
 
 namespace cf {
 bool CfObjectEff::initEffState_() {
@@ -155,7 +85,7 @@ void CfObjectEff::detachChildEf() {
 }
 } // namespace cf
 
-void cf::CfObjectModel::CfObjectModel_UnkVirtualFunc18() {}
+void cf::CfObjectModel::CfObjectModel_detachEffectSlot(void*) {}
 
 namespace cf {
 // Real member form of retail detachPrtnrA___Q22cf11CfObjectEffFv: its Fv
@@ -468,11 +398,11 @@ void setChild5CFl_(char* obj, int flag) {
 struct EffRotVecView { u8 _pad48[0x48]; ml::CVec3 rot; };
 void createEffect_(cf::CfObjectEff* self) {
     // Gated by the game-manager flag; the effect type is packed in the top
-    // 5 bits of mField70. The 0x10/0x11 types also require the source's +0xC
+    // 5 bits of mTarget70. The 0x10/0x11 types also require the source's +0xC
     // word to be clear, otherwise the whole update is skipped.
     if (cf::CfGameManager::getEffectFlagState() == 0) return;
     if (self->mFlags68 & 0x40) return;
-    u32 type = self->mField70 >> 27;
+    u32 type = self->mTarget70 >> 27;
     u8* source = nullptr;
     if (type == 0xe) {
         source = static_cast<u8*>(CfRes_getInstPtr224());
@@ -496,20 +426,20 @@ void createEffect_(cf::CfObjectEff* self) {
         valid = false;
     }
     if (!valid) return;
-    void* bdat = CfRes_findEntryById(source, self->mField70);
+    void* bdat = CfRes_findEntryById(source, self->mTarget70);
     if (bdat == 0) bdat = CfRes_findKypEntryA(source);
     if (bdat != 0 && gEffectSystem != 0) {
         // Drop dead partner objects before creating the effect.
         if (self->mField9C != 0 && lookupWorkAtAddr(self->mField9C) == 0) {
             self->mField9C = 0;
             self->mFlags68 |= 0x40;
-            self->mCount8E++;
+            self->field_0x8E++;
             return;
         }
         if (self->mFieldA0 != 0 && lookupWorkAtAddr(self->mFieldA0) == 0) {
             self->mFieldA0 = 0;
             self->mFlags68 |= 0x40;
-            self->mCount8E++;
+            self->field_0x8E++;
             return;
         }
         void* mgr = self->mFieldBC;
@@ -518,9 +448,9 @@ void createEffect_(cf::CfObjectEff* self) {
         // single variable across both live ranges, matching retail's r30.
         u32 work = self->mFlagsA4 & 1;
         if (mgr == 0) mgr = (void*)CfRes_getD80Flag();
-        if (self->mCount8C != 0) {
+        if (self->unk8C_3 != 0) {
             self->mChildEff = static_cast<cf::CfObjectEffChild*>(
-                EffRoot_AddSchedReq(gEffectSystem, bdat, mgr, self->mCount8C - 1, work, 0));
+                EffRoot_AddSchedReq(gEffectSystem, bdat, mgr, self->unk8C_3 - 1, work, 0));
         }
         self->mField98 = static_cast<u8*>(bdat);
         if (self->mChildEff != 0) {
@@ -560,7 +490,7 @@ void createEffect_(cf::CfObjectEff* self) {
             self->mFlags68 |= 0x40;
         }
     }
-    self->mCount8E++;
+    self->field_0x8E++;
 }
 
 void decCounterA6_(void* obj) {
@@ -575,8 +505,8 @@ namespace cf {
 void CfObjectEff::updateEffect_() {
     // Dispatch through the ptmf table (0x18 bytes before the CfObjectEff
     // vtable) while the u16 counter at 0x8E stays below 2.
-    if (mCount8E < 2) {
-        (this->*lbl_eu_80528858[mCount8E])();
+    if (field_0x8E < 2) {
+        (this->*lbl_eu_80528858[field_0x8E])();
     }
     if (mSubObj38 != nullptr) {
         mSubObj38->updateState();
@@ -818,7 +748,7 @@ void CfObjectEff::cleanupEffct_() {
         }
         detachChildEf();
     }
-    mField70 = 0;
+    mTarget70 = 0;
     mFlags68 &= 0x40000000;
 }
 } // namespace cf

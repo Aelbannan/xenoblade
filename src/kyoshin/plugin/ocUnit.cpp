@@ -238,7 +238,7 @@ int getObjParam(VMThread* pThread, int handle) {
 
 // Retail linker name for slot 0x40 (hand-built tables in CfObjectModel /
 // CfCollSphereImpl). Virtual decl is CObjectParam_getParamPtr.
-void* cf::CObjectParam::CObjectParam_getParamPtr() { return &mPtr10; }
+void* cf::CObjectParam::CObjectParam_getParamPtr() { return mObjName; }
 
 int getObjId(VMThread* pThread, int handle) {
     void* ctx = ArtsSelect_GetContainer();
@@ -374,7 +374,7 @@ int setObjName(VMThread* pThread, int handle) {
 // CObjectParam_setObjectName.
 void cf::CObjectParam::CObjectParam_setObjectName(const char* str) {
     static_cast<cf::CObjectParam*>(this)->field_30 = strlen(str);
-    strcpy((char*)&static_cast<cf::CObjectParam*>(this)->mPtr10, str);
+    strcpy(static_cast<cf::CObjectParam*>(this)->mObjName, str);
 }
 
 bool isValid() { return false; }
@@ -2148,7 +2148,7 @@ void cf::CObjectState::setStateBitMask(u32 bits) {
 
 // Trailing word of CObjectParam at +0x34 (signalActionEnd payload /
 // getSelfObjectId return); the class spells it as u8 unk34[4].
-void cf::CObjectParam::CObjectParam_signalActionEnd(int val) { *(u32*)this->unk34 = val; }
+void cf::CObjectParam::CObjectParam_signalActionEnd(int val) { unk34 = val; }
 
 void cf::CObjectState::setStateBitFlag(u32 mask) {
     ((cf::CObjectState*)this)->unk4 &= ~mask;
@@ -2156,7 +2156,7 @@ void cf::CObjectState::setStateBitFlag(u32 mask) {
 
 void cf::CfObjectModel::CfObjectModel_setBoneRotate(int val) { static_cast<cf::CfObjectModel*>(this)->field_BD = val; }
 
-BOOL cf::CObjectParam::CObjectParam_getSelfObjectId() { return *(u32*)this->unk34; }
+BOOL cf::CObjectParam::CObjectParam_getSelfObjectId() { return unk34; }
 
 // us-8003f6d8: 12-byte word copy src -> this+0x48. Retail symbol is
 // Fv-mangled but the body consumes a pointer in r4. Element-wise u32 copy;
@@ -2164,7 +2164,7 @@ BOOL cf::CObjectParam::CObjectParam_getSelfObjectId() { return *(u32*)this->unk3
 // 0x48/0x4C/0x50), same scheme as CfObject_UnkVirtualFunc22. Defined as a
 // global whose name IS the retail mangled name so the vtable slot 0xBC and
 // the virtual call sites resolve.
-extern "C" void CfObject_setRotVec__Q22cf8CfObjectFPv(void* self, const void* src) {
+extern "C" void CfObject_setRotVec__Q22cf8CfObjectFPCQ22ml5CVec3(void* self, const void* src) {
     ((u32*)((u8*)self + 0x48))[0] = *(const u32*)((const u8*)src + 0);
     ((u32*)((u8*)self + 0x48))[1] = *(const u32*)((const u8*)src + 4);
     ((u32*)((u8*)self + 0x48))[2] = *(const u32*)((const u8*)src + 8);

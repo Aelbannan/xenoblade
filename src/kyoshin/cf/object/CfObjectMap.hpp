@@ -131,8 +131,7 @@ namespace cf {
     //size: 0x2F50
     class CfObjectMap : public CfObjectModel {
     public:
-        //0x0-BE: CfObjectModel
-        u8 field_0xBE[0xDC - 0xBE];        // 0xBE-0xDB
+        u8 field_0xC4[0xDC - 0xC4];        // 0xC4-0xDB (0x0-0xC3: CfObjectModel)
         void* field_0xDC;                  // 0xDC
         void* field_0xE0;                  // 0xE0
         void* field_0xE4;                  // 0xE4

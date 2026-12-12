@@ -142,7 +142,7 @@ public:
     virtual ml::CVec3* CfObject_getPosTriple(); //0xB0 (was UnkVirtualFunc24)
     virtual void CfObject_snapMoveTarget(ml::CVec3* pos, float scale); //0xB4
     virtual void CfObject_applyMoveOffset(const ml::CVec3* vec, float amount); //0xB8
-    virtual void CfObject_setRotVec(void* src); //0xBC (was UnkVirtualFunc27)
+    virtual void CfObject_setRotVec(const ml::CVec3* vec); //0xBC (was UnkVirtualFunc27)
     // Base returns self+0x48; Model returns xform block / sub+0xC4.
     virtual u8* CfObject_getField48();       //0xC0 (was UnkVirtualFunc28)
     virtual void CfObject_setMoveHeadAngle(float value);     //0xC4

@@ -6,8 +6,7 @@
 
 // Retail data labels referenced by this unit.
 extern u8 lbl_eu_804FC548[];   // CfObjectModel_getModelName null placeholder (rodata, 8 bytes)
-extern u8 lbl_eu_80529318[];   // cf::CfObject vtable (retail .data, stored by the model dtor)
-extern u8 __vt__Q22cf8CfObject[];   // cf::CfObjectModel vtable (retail .data)
+extern u8 __vt__Q22cf8CfObject[];   // cf::CfObject vtable (compiler-emitted; hand-inlined ctors store it)
 
 namespace nw4r {
 namespace g3d {
@@ -107,7 +106,6 @@ namespace cf {
         // dispatch. Fv linker bodies / hand-built vtables keep Unk mangled names.
         // UVF1: out-of-line non-virtual (def in .cpp) = retail Fv body + Move
         // Class:: call target; must NOT be an inline alias (would recolor Move).
-        void CfObjectModel_UnkVirtualFunc1(); //0x178 Fv body (hand table / Move Class::)
         void* CfObjectModel_UnkVirtualFunc4() { return CfObjectModel_getAnimState(); } //0x184
         u32 CfObjectModel_UnkVirtualFunc5() { return CfObjectModel_getAnimFlags(); } //0x188
         void CfObjectModel_UnkVirtualFunc12(float value) { CfObjectModel_setModelRate(value); } //0x1A4
@@ -116,7 +114,6 @@ namespace cf {
         void CfObjectModel_lookAtBone(cf::CfObject* other, const char* name) { CfObjectModel_bindModelTo(other, name); } //0x1AC
         void CfObjectModel_UnkVirtualFunc15(cf::CfObject* other, const char* name) { CfObjectModel_snapToBone(other, name); } //0x1B0
         void CfObjectModel_UnkVirtualFunc16(int flag) { CfObjectModel_setBoneRotate(flag); } //0x1B4
-        void CfObjectModel_UnkVirtualFunc18(); //0x1BC
         void CfObjectModel_UnkVirtualFunc19(int flag) { CfObjectModel_setModelVisible(flag); } //0x1C0
         void CfObjectModel_UnkVirtualFunc7(ml::CVec3* pos, float scale) { CfObjectModel_snapSubTarget(pos, scale); } //0x190
         u32 CfObjectModel_UnkVirtualFunc8() { return CfObjectModel_getSubFlag04(); } //0x194
@@ -127,13 +124,8 @@ namespace cf {
         u32 CfObjectModel_UnkVirtualFunc20() { return CfObjectModel_getModelVisible(); } //0x1C4
 
         //0x0: vtable
-        // CfObject ends at 0x70.
-        void* mTarget70;              // 0x70 (first word of field_0x70)
-        u32 field_0x74;               // 0x74-0x77: actor id (CActorParam_addHate /
-                                      // sharesMoveFlags compare this word)
-        char mObjectName[0x8C - 0x78]; // 0x78-0x8B bdat/object name
-        u16 unk8C_3;
-        u16 field_0x8E;
+        // CfObject ends at 0x90 (0x70-0x8F: mTarget70 / field_0x74 actor id /
+        // mObjectName / mObjectNameLen / unk8C_3 / field_0x8E).
         u8* field_0x90;              // 0x90-0x93: resource handle (CfRes_findEntryById result; CfResObjImpl/CfResPcImpl)
         s32 field_0x94;              // 0x94-0x97: object type selector
         CfObjectModelSub98* mSubObj98; // 0x98-0x9B
@@ -145,26 +137,26 @@ namespace cf {
         const char* field_B8;        // 0xB8 (name/fallback label stored by bindModelTo)
         u8 field_BC;          // 0xBC
         u8 field_BD;          // 0xBD
+        void* mFieldC0;       // 0xC0 (non-zero gates the +0x38 sub-object release in CfObjectModel_UnkVirtualFunc1)
     CfObjectModel();
     int CfObject_UnkVirtualFunc2();  // kept: CfObjectObj.cpp calls it qualified (links to the Fv free function)
-    // (17 vestigial Unk member decls deleted: those slot bodies are verbatim
-    // Fv free functions referenced straight from the manual vtables below;
-    // the member decls were undefined and uncallable, so this is a no-op.)
-    void CfObjectModel_teardownModel();
+    void CfObject_releaseMoveTargets();
     void CfObject_notifyEventDone();
     virtual u32 CfObject_readKindFlagWord() override;
     ml::CVec3* CfObject_getPosVector();
 
     void CfObject_setMoveTargetVec(const ml::CVec3* vec);
 
-    void CfObject_UnkVirtualFunc27(void* src);
+    void CfObject_setRotVec(const ml::CVec3* vec);
+    void CfObject_setMoveYaw(float value);
+    void CfObject_syncMoveHead(float deg);
+    void CfObject_applyMoveYaw(float amount);
     void CfObject_setMoveHeadAngle(float value);
 
     float CfObject_getScaledAngle();
-    void* CObjectParam_UnkVirtualFunc2();
+    void* CObjectParam_getParamPtr();
     void setPointEnabled(int flag); //0x158 override (base renamed; keeps CfObjectModel non-abstract)
-    void CfObject_UnkVirtualFunc22(const ml::CVec3* vec);
-    void CfObject_UnkVirtualFunc66(int flag);
+    void CfObject_syncMoveTarget(const ml::CVec3* vec);
     void CfObject_syncModelRate(float value);
     int CfObject_UnkVirtualFunc68(const ml::CVec3* vec = nullptr) override;
     float CfObject_getMoveHeadAngle();

@@ -7,6 +7,14 @@ namespace cf {
     //min size: 0x38
     class CObjectParam : public CObjectState {
     public:
+        // Inline base ctor (retail: stb 0 at +0x10 - empty name string -,
+        // then stw 0 at +0x30/+0x34, all before the CfObject vptr store).
+        CObjectParam() {
+            mObjName[0] = 0;
+            field_30 = 0;
+            unk34 = 0;
+        }
+
         // Slot 0x3C/0x40: Unk Fv bodies stay in ocUnit for hand-built tables;
         // virtuals spell the real API (Point already mirrors these names).
         virtual void CObjectParam_setObjectName(const char* name); //0x3C (was UnkVirtualFunc1)
@@ -34,9 +42,8 @@ namespace cf {
 
         //0x0: vtable
         //0x0-10: CObjectState
-        void* mPtr10;          // 0x10-0x13 (pointer stored at offset 0x10)
-        u8 unk14[0x30 - 0x14]; // 0x14-0x2F
-        u32 field_30;          // 0x30  - checked for non-zero by hasObjectName
-        u8  unk34[4];          // 0x34..0x37  (remainder of old unk10_3[0x28])
+        char mObjName[0x20];   // 0x10-0x2F object name (setObjectName strcpy; getParamPtr returns it)
+        u32 field_30;          // 0x30  - name length (setObjectName strlen); checked by hasObjectName
+        u32 unk34;             // 0x34  - cleared by the slot-0x48 base body
     };
 }

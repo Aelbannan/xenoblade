@@ -2002,7 +2002,7 @@ void cf::CfObjectImplMove::groundProbeA(CfMoveContact* param) {
                           axy - awd,
                           1.0f - (axd + azd));
         }
-        mgr->CfObject_setRotVec(angs);
+        mgr->CfObject_setRotVec(reinterpret_cast<const ml::CVec3*>(angs));
         CfMoveEvt98* evt2 = (CfMoveEvt98*)mDriver->field_0x98;
         f32 epos2[4] = {evt2->field_760, evt2->field_764, evt2->field_768,
             lbl_eu_80666C64};
@@ -2209,7 +2209,7 @@ void cf::CfObjectImplMove::groundProbeB(CfMoveContact* param) {
                               axy - awdz,
                               1.0f - (axd + azdz));
             }
-            mgr->CfObject_setRotVec(angs);
+            mgr->CfObject_setRotVec(reinterpret_cast<const ml::CVec3*>(angs));
             f32 epos[4];
             epos[0] = ((CfMoveEvt98*)mDriver->field_0x98)->field_760;
             epos[1] = ((CfMoveEvt98*)mDriver->field_0x98)->field_764;

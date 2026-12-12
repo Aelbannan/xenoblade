@@ -60,18 +60,20 @@ void mpvumc_InitOneRef(void) {
 /* Validate and set up the output frame buffers (with rounded fallback) */
 void MPVUMC_InitOutRfb(MpvHn *ctx) {
     u32 frm0 = ctx->outRfb2;
+    u32 x;
+    u32 y;
+    s16 h;
+    s16 w;
     u32 frm1 = ctx->outRfb3;
     s32 mbw = ctx->picAtr.width;
     s32 mbh = ctx->picAtr.height;
-    u32 x;
-    u32 y;
 
     if (frm0 != 0 && (x = ctx->outRfb0) != 0 && (y = ctx->outRfb1) != 0 &&
         (frm0 & 0x1f) == 0 && (x & 0x1f) == 0 && (y & 0x1f) == 0 &&
         frm0 != x && frm0 != y && x != y) {
-        if (ctx->outRfbHeight > 0 && ctx->outRfbWidth > 0 && ctx->outRfbHeight <= 0x4000 &&
-            ctx->outRfbWidth <= 0x4000 && (ctx->outRfbHeight & 0x1f) == 0 &&
-            (ctx->outRfbWidth & 0x1f) == 0) {
+        if ((h = ctx->outRfbHeight) > 0 && (w = ctx->outRfbWidth) > 0 && h <= 0x4000 &&
+            w <= 0x4000 && (h & 0x1f) == 0 &&
+            (w & 0x1f) == 0) {
             ctx->outT0 = x;
             ctx->outT1 = y;
             ctx->outT2 = frm0;
@@ -84,14 +86,16 @@ void MPVUMC_InitOutRfb(MpvHn *ctx) {
     {
         s32 w1 = (mbw + 15) / 16;
         s32 w2 = ((w1 << 4) + 31) / 32;
-        s32 w3 = ((w1 >> 4) & 1) + (w1 << 4);
+        s32 w3 = ((w1 >> 27) & 1) + (w1 << 4);
         s32 w4 = ((w3 >> 1) + 31) / 32;
-        s32 h1 = (mbh + 15) / 16;
-        s32 h3 = ((h1 >> 4) & 1) + (h1 << 4);
-        s32 h4 = h3 >> 1;
 
         ctx->outT4 = (s16)(w2 << 5);
         ctx->outT3 = (s16)(w4 << 5);
+
+        s32 h1 = (mbh + 15) / 16;
+        s32 h3 = ((h1 >> 27) & 1) + (h1 << 4);
+        s32 h4 = h3 >> 1;
+
         ctx->outT0 = frm1 + (h1 << 4) * (w2 << 5);
         ctx->outT1 = ctx->outT0 + h4 * (w4 << 5);
     }

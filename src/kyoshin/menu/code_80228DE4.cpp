@@ -159,12 +159,7 @@ void QstData::Sort(u32 kind, u32 filter) {
 }
 
 u16 QstData::GetCount() {
-    int r = mFilterCount;
-    if (r >= 0) {
-    } else {
-        r = mCount;
-    }
-    return (u16)r;
+    return mFilterCount >= 0 ? mFilterCount : mCount;
 }
 
 QstInfo* QstData::GetInfo(u16 idx) {

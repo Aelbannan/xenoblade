@@ -15,7 +15,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" declarations (non-lbl_*, imports) | 2583 |
 | extern "C" definitions (forced names) | 1430 |
 | `self`/register-style params | 2906 |
-| `void*` (params + locals) | 4926 |
+| `void*` (params + locals) | 4927 |
 | raw pointer offset arithmetic | 1278 |
 | deref-through-cast arithmetic | 251 |
 | inline asm / `register` | 132 |
@@ -263,7 +263,7 @@ Top TUs by view debt:
 | libs/monolib/src/scn/CVirtualLightObj.cpp | 1 | 8 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/UnkClass_8047CD0C.cpp | 5 | 2 | 6 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
 | libs/monolib/src/scn/UnkClass_8047E110.cpp | 15 | 5 | 18 | 1 | 0 | 0 | 0 | 0 | 27 | 0 | 0 | 0 | 4 | 0 |
-| libs/monolib/src/scn/code_8047D2AC.cpp | 13 | 4 | 20 | 19 | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 |
+| libs/monolib/src/scn/code_8047D2AC.cpp | 13 | 4 | 20 | 20 | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 |
 | libs/monolib/src/scn/code_8049431C.cpp | 2 | 3 | 2 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/code_804BC9EC.cpp | 2 | 2 | 0 | 6 | 26 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 44 | 0 |
 | libs/monolib/src/scn/code_804BD8E8.cpp | 15 | 10 | 3 | 14 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 2 |
@@ -1952,7 +1952,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_sites": 3,
   "schedule_pragma": 0,
   "self_params": 20,
-  "void_ptr": 19
+  "void_ptr": 20
  },
  "libs/monolib/src/scn/code_8049431C.cpp": {
   "asm_insn_shim": 0,

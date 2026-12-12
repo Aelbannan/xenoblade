@@ -27,24 +27,10 @@ extern "C" ExtendedTexObj* TexObj_InitExt(ExtendedTexObj* texObj, u8* image, u16
 ExtendedTexObj::~ExtendedTexObj() {}
 
 void TexObj_CopyRect(ExtendedTexObj* texObj, ml::CRect* rect, u16 w, u16 h, GXBool p3, GXBool p4) {
-    // Declare (for colors) then assign (for load order): MWCC numbers
-    // copy-temps by declaration order but schedules loads by assignment order.
-    s16 x;
-    u16 dstW;
-    s16 y;
-    u16 dstH;
-    s16 rw;
-    s16 rh;
-    GXBool clearFmt;
-    GXBool clearAll;
-    x = rect->mPos.x;
-    dstW = w;
-    y = rect->mPos.y;
-    dstH = h;
-    rw = rect->mSize.x;
-    rh = rect->mSize.y;
-    clearFmt = p3;
-    clearAll = p4;
+    s16 x = rect->mPos.x;
+    s16 y = rect->mPos.y;
+    s16 rw = rect->mSize.x;
+    s16 rh = rect->mSize.y;
     if ((x & 1) != 0)
         x = x - 1;
     if ((y & 1) != 0)
@@ -53,18 +39,18 @@ void TexObj_CopyRect(ExtendedTexObj* texObj, ml::CRect* rect, u16 w, u16 h, GXBo
         rw = rw - 1;
     if ((rh & 1) != 0)
         rh = rh - 1;
-    if (rw != 0 && rh != 0) {
-        CDeviceGX::getCacheInstance()->setZWriteMode(0, 0);
-        CDeviceGX::getCacheInstance()->setZCompareMD(0, 0);
-        setAlphaBlend__8CGXCacheFv(cacheInstance__9CDeviceGX, 0, 0);
-        updateCmd1Words__8CGXCacheFv(cacheInstance__9CDeviceGX, 1, 4, 5, 0, 0);
-        GXSetTexCopySrc((u16)x, (u16)y, (u16)rw, (u16)rh);
-        GXSetTexCopyDst(w, h, GXGetTexObjFmt(&texObj->mTexObj), p3);
-        GXCopyTex((void*)texObj->mField20, p4);
-        GXPixModeSync();
-        GXInvalidateTexAll();
-        DCFlushRange((void*)texObj->mField20, texObj->mField24);
-    }
+    if (rw == 0 || rh == 0)
+        return;
+    CDeviceGX::getCacheInstance()->setZWriteMode(0, 0);
+    CDeviceGX::getCacheInstance()->setZCompareMD(0, 0);
+    setAlphaBlend__8CGXCacheFv(cacheInstance__9CDeviceGX, 0, 0);
+    updateCmd1Words__8CGXCacheFv(cacheInstance__9CDeviceGX, 1, 4, 5, 0, 0);
+    GXSetTexCopySrc((u16)x, (u16)y, (u16)rw, (u16)rh);
+    GXSetTexCopyDst(w, h, GXGetTexObjFmt(&texObj->mTexObj), p3);
+    GXCopyTex((void*)texObj->mField20, p4);
+    GXPixModeSync();
+    GXInvalidateTexAll();
+    DCFlushRange((void*)texObj->mField20, texObj->mField24);
 }
 
 extern "C" void TexObj_BlitRect(ExtendedTexObj* texObj, ml::CRect* rect, GXBool p3, GXBool p4) {

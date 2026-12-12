@@ -130,34 +130,41 @@ extern "C" void attachScnNode__17UnkClass_8047E064Fv(UnkClass_8047E064* self, u1
 // UnkClass_8047D2AC walker methods
 // ------------------------------------------------------------------
 
+
 // solveWalkStep -- advance one step using the E6C4/E62C segment solvers (0x110)
+// Retail brackets the solver calls with GQR5 s16 writes (scale 3 after
+// setWalkBox, restored to scale 0 before the return); no OSSetGQR5 helper
+// exists in <revolution/os/OSFastCast.h> (only GQR6/GQR7), so those writes
+// cannot be emitted from this TU yet. See docs/MWCC_PATTERNS.md "Route-scene
+// GQR5 setup remains a compiler artifact".
 extern "C" s32 solveWalkStep__17UnkClass_8047D2ACFv(UnkClass_8047D2AC* self, u32* arg1, void* arg2) {
-    if (!(self->mFlags & 1)) return 0;
-    if (!(self->mFlags & 2)) return 0;
+    if ((self->mFlags & 1) && (self->mFlags & 2)) {
+        void* manager = lbl_eu_80658560;
+        f32 ga, gb;
+        setWalkBox__17UnkClass_8047E110Fv(manager, ga, gb, arg2, self->mSpeed);
 
-    f32 ga, gb;
-    setWalkBox__17UnkClass_8047E110Fv(lbl_eu_80658560, ga, gb, arg2, self->mSpeed);
-
-    s32 result = 0;
-    u32 localA;
-    if (self->mFlags & 4) {
-        if (resolveNodeAtPos__17UnkClass_8047E110Fv(lbl_eu_80658560, &localA, arg1,
-                                                  self->mField18, self->mField14, arg2,
-                                                  0.5f)) {
-            result = 1;
-            self->mField18 = (u16)localA;
-            self->mField14 = (u16)*arg1;
+        s32 result = 0;
+        u32 localA;
+        if (self->mFlags & 4) {
+            if (resolveNodeAtPos__17UnkClass_8047E110Fv(manager, &localA, arg1,
+                                                      self->mField18, self->mField14, arg2,
+                                                      0.5f)) {
+                result = 1;
+                self->mField18 = (u16)localA;
+                self->mField14 = (u16)*arg1;
+            }
         }
-    }
-    if (!result) {
-        if (findNode__17UnkClass_8047E110Fv(lbl_eu_80658560, &localA, arg1, arg2,
-                                                  1.0f)) {
-            result = 1;
-            self->mField18 = (u16)localA;
-            self->mField14 = (u16)*arg1;
+        if (!result) {
+            if (findNode__17UnkClass_8047E110Fv(manager, &localA, arg1, arg2,
+                                                      1.0f)) {
+                result = 1;
+                self->mField18 = (u16)localA;
+                self->mField14 = (u16)*arg1;
+            }
         }
+        return result;
     }
-    return result;
+    return 0;
 }
 
 // dispatchScnCommand -- thin wrapper: run DF54 into a scratch word (0x28)

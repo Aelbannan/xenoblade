@@ -706,17 +706,17 @@ void func_804B6580(CColiObj* self, CColiQuery* query) {
     CColiWorkArea* w = &sColiWorkArea;
     if (query->field_0x00 != 0) return;
     u16 idx = query->field_0x02;
+    u32* bits = w->b.bitTable;
     CColiEntry* entry = &self->field_0x40[idx];
     u16 flags = entry->field_0x02;
-    if (w->b.bitTable[(flags >> 5) & 0x7F] & (1u << (flags & 0x1F))) return;
+    if (bits[(flags >> 5) & 0x7F] & (1u << (flags & 0x1F))) return;
     if (!Coli_PointInBox((const Vec3*)&entry->field_0x64, (const Vec3*)&entry->field_0x70)) return;
     CColiListMgr* lm = &w->l.listMgr;
     u16 v = query->field_0x02;
-    if (lm->count < 0x10) {
-        int cnt = lm->count;
-        lm->list[cnt] = v;
-        lm->count = cnt + 1;
-    }
+    u32 cnt = lm->count;
+    if (cnt >= 0x10) return;
+    lm->list[cnt] = v;
+    lm->count = cnt + 1;
 }
 
 void Coli_Noop_6634(void) {}

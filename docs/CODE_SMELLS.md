@@ -14,10 +14,10 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" (total lines) | 6026 |
 | extern "C" declarations (non-lbl_*, imports) | 2461 |
 | extern "C" definitions (forced names) | 1366 |
-| `self`/register-style params | 2180 |
-| `void*` (params + locals) | 4588 |
-| raw pointer offset arithmetic | 1158 |
-| deref-through-cast arithmetic | 240 |
+| `self`/register-style params | 2179 |
+| `void*` (params + locals) | 4590 |
+| raw pointer offset arithmetic | 1165 |
+| deref-through-cast arithmetic | 247 |
 | inline asm / `register` | 132 |
 | rN-named params | 19 |
 | goto | 2322 |
@@ -49,9 +49,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 12868 | 1949272 |
-| **clean** | 5687 | 938836 |
-| accepted but dirty | 2826 | 538968 |
-| accepted, body unlocated | 4355 | 471468 |
+| **clean** | 5686 | 938808 |
+| accepted but dirty | 2825 | 538952 |
+| accepted, body unlocated | 4357 | 471512 |
 
 - Clean TUs (every target clean): **74** / 665
 
@@ -62,7 +62,7 @@ Dirty accepted functions by smell family (a function can hit several):
 | void* | 1066 |
 | extC-def | 949 |
 | pseudo-member | 848 |
-| self | 321 |
+| self | 320 |
 | extC-decl | 230 |
 | ptr-arith | 160 |
 | goto | 139 |
@@ -94,14 +94,14 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 2225  |  inside accepted functions: **402**  |  unmatched: 1823
+- expression sites: 2227  |  inside accepted functions: **402**  |  unmatched: 1825
 
 | expression shape | sites | accepted |
 |---|---|---|
-| `cast_byte_ptr_arith` | 933 | 193 |
+| `cast_byte_ptr_arith` | 932 | 193 |
 | `ptr_offset_deref` | 408 | 65 |
-| `cast_byte_offset_deref` | 378 | 35 |
-| `subscript_on_cast` | 253 | 52 |
+| `cast_byte_offset_deref` | 385 | 35 |
+| `subscript_on_cast` | 249 | 52 |
 | `reinterpret_arith` | 239 | 52 |
 | `cast_int_arith` | 14 | 5 |
 
@@ -383,7 +383,7 @@ Top TUs by view debt:
 | src/kyoshin/CFloorMap.cpp | 7 | 0 | 0 | 28 | 8 | 3 | 0 | 0 | 21 | 29 | 0 | 0 | 0 | 53 | 19 |
 | src/kyoshin/CItemBoxGrid.cpp | 2 | 3 | 0 | 98 | 14 | 6 | 0 | 0 | 45 | 0 | 0 | 0 | 0 | 24 | 0 |
 | src/kyoshin/CItemBoxGridSubMenu.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CItemBoxInfo.cpp | 11 | 0 | 1 | 162 | 45 | 41 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 78 | 0 |
+| src/kyoshin/CItemBoxInfo.cpp | 11 | 0 | 0 | 164 | 52 | 48 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 80 | 0 |
 | src/kyoshin/CItemBoxLine.cpp | 13 | 0 | 5 | 17 | 2 | 0 | 0 | 0 | 9 | 1 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/CKizunaTalkList.cpp | 0 | 0 | 0 | 8 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | 0 |
 | src/kyoshin/CKizunagram.cpp | 4 | 2 | 10 | 15 | 0 | 0 | 4 | 10 | 3 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -3619,17 +3619,16 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/CItemBoxInfo.cpp": {
   "asm_insn_shim": 0,
-  "deref_arith": 41,
+  "deref_arith": 48,
   "extern_c_nonlbl_decl": 11,
   "goto_count": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
-  "ptr_arith": 45,
-  "ptr_sites": 78,
+  "ptr_arith": 52,
+  "ptr_sites": 80,
   "schedule_pragma": 0,
-  "self_params": 1,
   "view_total": 1,
-  "void_ptr": 162
+  "void_ptr": 164
  },
  "src/kyoshin/CItemBoxLine.cpp": {
   "asm_insn_shim": 0,

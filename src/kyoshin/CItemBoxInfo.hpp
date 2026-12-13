@@ -105,6 +105,7 @@ public:
     char* GetItemName(u8 index);
     void Clear();
     void SetValue(u8 index, s16 value);
+    void SetPos(u8 index, nw4r::math::_VEC3 pos);
     // name-guess: bounds-checked slot getters/setters (inlined in
     // CMenuGetItemMulti; no out-of-line copies in retail).
     u16 GetItemId(u8 index) {
@@ -353,11 +354,21 @@ public:
 };
 
 struct CItemBoxInfoEntry {
+    CItemBoxInfoEntry(u16 id = 0, u32 v = 0, u8 st = 0) {
+        itemId = id;
+        value = v;
+        state = st;
+    }
+    CItemBoxInfoEntry& operator=(const CItemBoxInfoEntry& o) {
+        itemId = o.itemId;
+        value = o.value;
+        state = o.state;
+        return *this;
+    }
     u16 itemId;
     u16 _02;
     u32 value;
     u8 state;
-
 };
 
 // 8-byte color (4 s16 channels) used by the item-box layout renderer.
@@ -452,7 +463,7 @@ struct CItemBoxNameRecord {
 struct CItemBoxSelRec {
     u8 category;       // 0x00
     bool selected[7];  // 0x01 per-slot "selected" flags
-    u8 flag2;          // 0x08
+    bool flag2;        // 0x08
 };
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)

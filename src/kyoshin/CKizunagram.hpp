@@ -18,7 +18,6 @@
 
 struct CFileHandle;  // monolib/device/CFileHandle.hpp
 class CEventFile;    // monolib/work/CEventFile.hpp
-struct UnkKizunaDisp;
 
 // The four display sub-objects of the chart. Each is a small polymorphic class
 // with only a virtual destructor (3-word vtables: RTTI, offset, dtor). Each
@@ -28,22 +27,27 @@ class CKizunaRadar {
 public:
     CKizunaRadar(void* arg);
     virtual ~CKizunaRadar();
+    void releaseRadarChild();
+    void buildRadarLayout();
 
-    void* mArg;      // 0x04
-    u32 mField08;    // 0x08
-    u32 mField0C;    // 0x0C
-    u32 mField10;    // 0x10
-    f32 mField14[2]; // 0x14
+    void* mArg;                    // 0x04
+    nw4r::lyt::Layout* mField08;   // 0x08
+    u32 mField0C;                  // 0x0C
+    u32 mField10;                  // 0x10
+    f32 mField14[2];               // 0x14
 };
 
 class CKizunaCur {
 public:
     CKizunaCur(nw4r::lyt::ArcResourceAccessor* accessor);
     virtual ~CKizunaCur();
+    void setCurPanePhase(u32 a);
+    void releaseCurChild();
+    void buildCurLayout();
 
     nw4r::lyt::ArcResourceAccessor* mArcResAcc;  // 0x04
-    u32 mField08;                                 // 0x08
-    u32 mField0C;                                 // 0x0C
+    nw4r::lyt::Layout* mField08;                 // 0x08
+    nw4r::lyt::AnimTransform* mField0C;          // 0x0C
     u8 mField10;                                  // 0x10
     u8 mField11;                                  // 0x11
     u8 mField12;                                  // 0x12
@@ -80,11 +84,21 @@ class CKizunaInfo {
 public:
     CKizunaInfo(nw4r::lyt::ArcResourceAccessor* accessor);
     virtual ~CKizunaInfo();
+    void buildInfoLayout();
+    void tickInfoMode();
+    void releaseInfoChild();
+    void infoEnterMode1();
+    void infoEnterMode4();
+    void infoAnimToMode2();
+    void infoAnimToMode3();
+    void infoAnimToMode5();
+    void infoAnimToMode0();
+    void refreshKizLineDisplay(u16 v);
 
     nw4r::lyt::ArcResourceAccessor* mArcResAcc;  // 0x04
-    u32 mField08;                                 // 0x08
-    u32 mField0C;                                 // 0x0C
-    u32 mField10;                                 // 0x10
+    nw4r::lyt::Layout* mField08;                 // 0x08
+    nw4r::lyt::AnimTransform* mField0C;          // 0x0C
+    nw4r::lyt::AnimTransform* mField10;          // 0x10
     u8 mField14;                                  // 0x14
     u8 mField15;                                  // 0x15
     u8 mField16;                                  // 0x16
@@ -124,6 +138,7 @@ public:
     void publishKizScaledVals();
     void slideKizDown();
     void rebuildKizLine();
+    void tickCurByFlag();
 
     u32 mField04;                      // 0x04
     UnkClass_8045F564 mMemRegionA;      // 0x08
@@ -214,24 +229,6 @@ struct UnkKizunaSelfA11C {
 
 // drawKizLayouts view: draw gate byte at 0x38, mode byte at 0x39, the four
 // layouts drawn conditionally, the counter at 0x8E and the enable byte 0xDD.
-struct UnkKizunaSelfC61C {
-    u8 _00[0x38];
-    u8 field38;                 // 0x38
-    u8 field39;                 // 0x39
-    u8 _3A[0x54 - 0x3A];
-    nw4r::lyt::Layout* field54; // 0x54
-    u8 _58[0x74 - 0x58];
-    nw4r::lyt::Layout* field74; // 0x74
-    u8 _78[0x8E - 0x78];
-    u16 field8E;                // 0x8E
-    u8 _90[0xB4 - 0x90];
-    nw4r::lyt::Layout* fieldB4; // 0xB4
-    u8 _B8[0xC8 - 0xB8];
-    nw4r::lyt::Layout* fieldC8; // 0xC8
-    u8 _CC[0xDD - 0xCC];
-    u8 fieldDD;                 // 0xDD
-};
-
 // ---------------------------------------------------------------------------
 // Targets 9/10 (releaseRadarChild / releaseCurChild) support types.
 // ---------------------------------------------------------------------------
@@ -239,15 +236,6 @@ struct UnkKizunaSelfC61C {
 // Object with a virtual method at vtable slot 2 (+0x08) taking one int.
 // MWCC prepends two implicit vtable slots, so target2 is the first declared
 // virtual (declared index 0) to land at retail slot 2.
-struct UnkKizunaObj57D90 {
-    virtual void target2(int a); // vtable slot 2 (+0x08)
-};
-
-struct UnkKizunaSelf57D90 {
-    u8 _00[0x08];
-    UnkKizunaObj57D90* field8; // 0x08
-};
-
 // ---------------------------------------------------------------------------
 // Targets 1/2 (lineEnterMode1 / lineEnterMode3) support types.
 // ---------------------------------------------------------------------------
@@ -314,14 +302,6 @@ struct UnkKizunaFieldB4 {
 
 // kizCursorHoldA/CB50 self: sub (at +0x68) is the getLinePanePair argument whose
 // +0x0C field (at +0x74) is the slot-14-callable child object.
-struct UnkKizunaSelfCAE4 {
-    u8 _00[0x68];
-    UnkKizunaSelf59344 sub;              // 0x68
-    nw4r::lyt::AnimTransform* field78;   // 0x78
-    u8 _7C[0xB4-0x7C];
-    UnkKizunaFieldB4* fieldB4;           // 0xB4
-};
-
 // ---------------------------------------------------------------------------
 // layoutKizLinePanes support type.
 // ---------------------------------------------------------------------------
@@ -340,14 +320,6 @@ struct UnkKizunaSelf57B6C {
 // buildRadarLayout support types.
 // ---------------------------------------------------------------------------
 
-struct UnkKizunaSelfAFC {
-    u8 _00[0x04];
-    nw4r::lyt::ArcResourceAccessor* field4; // 0x04
-    nw4r::lyt::Layout* field8;               // 0x08
-    u8 _0C[0x14-0x0C];
-    f32 field14[2];                          // 0x14
-};
-
 // ---------------------------------------------------------------------------
 // Targets 1/2 (infoEnterMode1 / infoEnterMode4) support types.
 // ---------------------------------------------------------------------------
@@ -355,120 +327,26 @@ struct UnkKizunaSelfAFC {
 // Child object whose vfuncs at retail slots 7 (+0x1C) and 11 (+0x2C) receive
 // the cur value / the (cur, flag) pair. MWCC prepends two implicit vtable
 // slots, so slot7 = declared idx 5 and slot11 = declared idx 9.
-struct UnkKizunaObjB958 {
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void slot7(u32 a);             // retail slot 7 (+0x1C)
-    virtual void v6();
-    virtual void v7();
-    virtual void v8();
-    virtual void slot11(u32 a, u32 b);     // retail slot 11 (+0x2C)
-};
-
 // Self layout for infoEnterMode1 / infoEnterMode4 (mode byte at +0x14, child at
 // +0x08, value at +0x0C / +0x10).
-struct UnkKizunaSelfB958 {
-    u8 _00[0x08];
-    UnkKizunaObjB958* field8;  // 0x08
-    u32 field0C;               // 0x0C
-    u32 field10;               // 0x10
-    u8 field14;                // 0x14
-    u8 field15;                // 0x15
-    u8 field16;                // 0x16
-};
-
 // ---------------------------------------------------------------------------
 // loadKizBindFiles support type: two file handles (0x28 / 0x2C).
 // ---------------------------------------------------------------------------
-struct UnkKizunaSelfC510 {
-    u8 _00[0x28];
-    CFileHandle* field28;      // 0x28
-    CFileHandle* field2C;      // 0x2C
-};
-
 // ---------------------------------------------------------------------------
 // kizCloseChart support type.
 // ---------------------------------------------------------------------------
-struct UnkKizunaSelfC7FC {
-    u8 _00[0x39];
-    u8 field39;                // 0x39
-    u8 _3A[0x3C-0x3A];
-    u8 field3C;                // 0x3C
-    u8 _3D[0x4C-0x3D];
-    UnkKizunaSelfB958 sub4C;   // 0x4C
-    u8 _64[0x68-0x64];
-    UnkKizunaSelf59228 sub68;  // 0x68 (ends 0xAC)
-    UnkKizunaSelf57D90 subAC;  // 0xAC
-};
-
 // ---------------------------------------------------------------------------
 // publishKizScaledVals support type.
 // ---------------------------------------------------------------------------
-struct UnkKizunaSelfCE00 {
-    u8 _00[0x3A];
-    u8 field3A;                // 0x3A
-    u8 _3B[0x40-0x3B];
-    f32 field40;               // 0x40
-    f32 field44;               // 0x44
-    f32 field48;               // 0x48
-    u8 _4C[0x68-0x4C];
-    UnkKizunaSelf57D90 sub68;  // 0x68
-    u8 _74[0x80-0x74];
-    nw4r::math::VEC3 vec80;    // 0x80
-};
-
 // ---------------------------------------------------------------------------
 // slideKizDown support type: position floats at +0x40..+0x48, info/line
 // sub-objects at +0x4C/+0x68, state byte at +0x3A, counter u16 at +0x8E.
 // ---------------------------------------------------------------------------
-struct UnkKizunaSelfCE78 {
-    u8 _00[0x3A];
-    u8 field3A;                 // 0x3A
-    u8 _3B[0x40-0x3B];
-    f32 field40;                // 0x40
-    f32 field44;                // 0x44
-    f32 field48;                // 0x48
-    UnkKizunaSelf57D90 sub4C;   // 0x4C
-    u8 _58[0x68-0x58];
-    UnkKizunaSelf57D90 sub68;   // 0x68
-    u8 _74[0x8E - 0x74];
-    u16 field8E;                // 0x8E
-};
-
 // ---------------------------------------------------------------------------
 // infoAnimToMode3 support types.
 // ---------------------------------------------------------------------------
 
 // Child object with retail slots 8 (+0x20) and 14 (+0x38); declared idx 6 / 12.
-struct UnkKizunaObjC21C {
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void slot7(u32 a);       // retail slot 7 (+0x1C)
-    virtual void target8(u32 a);     // retail slot 8 (+0x20)
-    virtual void v8();
-    virtual void v9();
-    virtual void slot11(u32 a, u32 b); // retail slot 11 (+0x2C)
-    virtual void v10();
-    virtual void v11();
-    virtual void target14(u32 a);    // retail slot 14 (+0x38)
-};
-
-struct UnkKizunaSelfC21C {
-    u8 _00[0x08];
-    UnkKizunaObjC21C* field8;        // 0x08
-    u32 field0C;                     // 0x0C
-    nw4r::lyt::AnimTransform* field10; // 0x10
-    u8 field14;                      // 0x14
-    u8 field15;                      // 0x15
-    u8 field16;                      // 0x16
-};
-
 // ---------------------------------------------------------------------------
 // Targets 7/8 (lineTickSelIn / lineTickSelOut) support type.
 // ---------------------------------------------------------------------------
@@ -497,25 +375,6 @@ struct UnkKizunaSelfAB {
 // ---------------------------------------------------------------------------
 // teardownKizuna support type.
 // ---------------------------------------------------------------------------
-struct UnkKizunaSelfC6F0 {
-    u8 _00[0x08];
-    UnkClass_8045F564 mRegA;                 // 0x08
-    UnkClass_8045F564 mRegB;                 // 0x18
-    CFileHandle* field28;                    // 0x28
-    CFileHandle* field2C;                    // 0x2C
-    nw4r::lyt::ArcResourceAccessor* field30; // 0x30
-    nw4r::lyt::ArcResourceAccessor* field34; // 0x34
-    u8 field38;                              // 0x38
-    u8 _39[0x4C-0x39];
-    UnkKizunaSelf57D90 sub4C;                // 0x4C
-    u8 _58[0x68-0x58];
-    UnkKizunaSelf57D90 sub68;                // 0x68
-    u8 _74[0xAC-0x74];
-    UnkKizunaSelf57D90 subAC;                // 0xAC
-    u8 _B8[0xC0-0xB8];
-    UnkKizunaSelf57D90 subC0;                // 0xC0
-};
-
 // ---------------------------------------------------------------------------
 // buildCurLayout support types.
 // ---------------------------------------------------------------------------
@@ -537,13 +396,6 @@ struct UnkKizunaObj57E58 {
     virtual void slot14(u32 a);         // retail slot 14 (+0x38)
 };
 
-struct UnkKizunaSelf57E58 {
-    u8 _00[0x04];
-    nw4r::lyt::ArcResourceAccessor* field4; // 0x04
-    UnkKizunaObj57E58* field8;              // 0x08
-    nw4r::lyt::AnimTransform* field0C;      // 0x0C
-};
-
 // ---------------------------------------------------------------------------
 // Targets 11/12/13 (kizCursorDir1 / kizCursorDir2 / kizCursorDir3) types.
 // ---------------------------------------------------------------------------
@@ -554,26 +406,6 @@ struct UnkKizunaSelf57E58 {
 
 // kizCursorDir1/C904/C994 self: mode byte at +0x3A, sub-objects at +0x4C /
 // +0x68 / +0xAC, and a u16 counter at +0x8E.
-struct UnkKizunaSelfC874 {
-    u8 _00[0x39];
-    u8 field39;                   // 0x39 mode byte
-    u8 field3A;                   // 0x3A
-    u8 _3B;
-    u8 field3C;                   // 0x3C
-    u8 _3D[0x40 - 0x3D];
-    f32 field40;                  // 0x40 line marker x
-    f32 field44;                  // 0x44 line marker y
-    f32 field48;                  // 0x48 line countdown
-
-    UnkKizunaSelf57D90 sub4C;     // 0x4C
-    u8 _58[0x68 - 0x58];
-    UnkKizunaSelf57D90 sub68;     // 0x68
-    u8 _74[0x8E - 0x74];
-    u16 field8E;                  // 0x8E
-    u8 _90[0xAC - 0x90];
-    UnkKizunaSelf57D90 subAC;     // 0xAC
-};
-
 // ---------------------------------------------------------------------------
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // ---------------------------------------------------------------------------
@@ -584,21 +416,7 @@ struct UnkKizunaSelfC874 {
 // Same-TU display-state helpers called by tickInfoMode / kizCursorDir1
 // family (retail links these unmangled; extern "C" keeps the bl relocs
 // binding to the unmangled names).
-void infoAnimToMode2(UnkKizunaSelfC21C* self);
-void infoAnimToMode3(UnkKizunaSelfC21C* self);
-void infoAnimToMode5(UnkKizunaSelfC21C* self);
-void infoAnimToMode0(UnkKizunaSelfC21C* self);
 void placeKizMarker(UnkKizunaSelf59394* self, nw4r::math::VEC3* v);
-
-// refreshKizLineDisplay self: the line layout child at +0x08 and the cached kizuna id
-// u16 at +0x18 used as an early-out guard.
-struct UnkKizunaSelfBA38 {
-    u8 _00[0x08];
-    nw4r::lyt::Layout* field8; // 0x08
-    u8 _0C[0x18 - 0x0C];
-    u16 field18;               // 0x18
-};
-void refreshKizLineDisplay(UnkKizunaSelf57D90* self, u16 v);
 
 // Shared timg resource accessor (code_80135FDC singleton) and BDAT progress-
 // table globals used by refreshKizLineDisplay.
@@ -654,69 +472,15 @@ struct UnkKizunaSelf59B18 {
 // Embedded line state at +0x68 of the rebuildKizLine self: layout matches
 // CKizunaLine except +0x18..+0x20 are u32 color words (the source CKizunaLine
 // copies its pad bytes there) and the vtable word is not overwritten.
-struct UnkKizunaLineState {
-    u8 _00[0x04];     // vtable slot, not copied
-    u32 field4;       // 0x04
-    u32 field8;       // 0x08
-    u32 field0C;      // 0x0C
-    u32 field10;      // 0x10
-    u8 field14;       // 0x14
-    u8 field15;       // 0x15
-    u8 field16;       // 0x16
-    u8 field17;       // 0x17
-    u32 field18;      // 0x18
-    u32 field1C;      // 0x1C
-    u32 field20;      // 0x20
-    u8 field24;       // 0x24
-    u8 _25[0x26 - 0x25];
-    u16 field26;      // 0x26
-    f32 field28;      // 0x28
-    f32 field2C;      // 0x2C
-    f32 field30;      // 0x30
-    u8 field34;       // 0x34
-    u8 _35[0x36 - 0x35];
-    u16 field36;      // 0x36
-    f32 field38;      // 0x38
-    u8 field3C;       // 0x3C
-    u8 field3D;       // 0x3D
-    u8 _3E[0x40 - 0x3E];
-    f32 field40;      // 0x40
-};
-
 // View of the embedded line state as consumed by buildKizLineLayout (defined
 // after the slot-object types below).
 struct UnkKizunaLineBuild;
 
 // rebuildKizLine self: two pointers gating the rebuild, a flag byte, the
 // embedded line state at +0x68, the two slot-15 results, and the +0xDE byte.
-struct UnkKizunaSelfCF40 {
-    u8 _00[0x30];
-    u32 field30;                  // 0x30
-    u32 field34;                  // 0x34
-    u8 _38[0x3B - 0x38];
-    u8 field3B;                   // 0x3B
-    u8 _3C[0x68 - 0x3C];
-    UnkKizunaLineState lineState; // 0x68
-    u8 _AC[0xCC - 0xAC];
-    u32 fieldCC;                  // 0xCC
-    u32 fieldD0;                  // 0xD0
-    u8 _D4[0xDE - 0xD4];
-    u8 fieldDE;                   // 0xDE
-};
-
 // ---------------------------------------------------------------------------
 // buildInfoLayout support type.
 // ---------------------------------------------------------------------------
-
-struct UnkKizunaSelfB670 {
-    u8 _00[0x04];
-    nw4r::lyt::ArcResourceAccessor* field4; // 0x04
-    nw4r::lyt::Layout* field8;               // 0x08
-    nw4r::lyt::AnimTransform* field0C;       // 0x0C
-    nw4r::lyt::AnimTransform* field10;       // 0x10
-    u8 _14[0x18 - 0x14];
-    u16 field18;                             // 0x18
-};
 
 // ---------------------------------------------------------------------------
 // C-linkage imports for the current targets (retail names unmangled).
@@ -755,19 +519,6 @@ extern "C" int sprintf(char* str, const char* fmt, ...);
 // ---------------------------------------------------------------------------
 
 // tickKizMain self: dispatch byte at +0x39, sub-objects at 0x4C/0x68/0xAC/0xC0.
-struct UnkKizunaSelfC580 {
-    u8 _00[0x39];
-    u8 field39;                 // 0x39
-    u8 _3A[0x3C - 0x3A];
-    u8 field3C;                 // 0x3C
-    u8 _3D[0x4C - 0x3D];
-    UnkKizunaSelfC21C sub4C;    // 0x4C (ends 0x64)
-    u8 _64[0x68 - 0x64];
-    UnkKizunaSelf59228 sub68;   // 0x68 (ends 0xAC)
-    UnkKizunaSelf57EE0 subAC;   // 0xAC (ends 0xC0)
-    UnkKizunaSelf57B6C subC0;   // 0xC0
-};
-
 // lineCountDown self: countdown timer at +0x40, state bytes at 0x14/0x15, and
 // a slot-15-callable layout at +0x0C -> +0x10.
 struct UnkKizunaSelf59D44 {
@@ -782,18 +533,6 @@ struct UnkKizunaSelf59D44 {
 
 // kizChartStatus self: the +0x68 sub overlays UnkKizunaSelf59D88's first half
 // (its anim pointer is self->field78), flag byte at +0x8C.
-struct UnkKizunaSub68CBCC {
-    u8 _00[0x10];               // 0x68..0x78 (field10 == self->field78)
-};
-
-struct UnkKizunaSelfCBCC {
-    u8 _00[0x68];
-    UnkKizunaSub68CBCC sub68;            // 0x68
-    nw4r::lyt::AnimTransform* field78;   // 0x78
-    u8 _7C[0x8C - 0x7C];
-    u8 field8C;                          // 0x8C
-};
-
 // ---------------------------------------------------------------------------
 // Targets buildKizEntryPanes / tickKizMarker support types.
 // ---------------------------------------------------------------------------

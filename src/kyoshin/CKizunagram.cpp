@@ -51,51 +51,13 @@ extern char lbl_eu_8050CB20[];
 // Same-TU display-state helper consumed by lineTickSelIn / lineTickSelOut
 // (declaration moved to CKizunagram.hpp C-linkage imports).
 
-// Forward declarations for callees used in tickKizMove
-// publishKizScaledVals is target 5 (takes the display self); the tail calls pass the
-// same self pointer. slideKizDown / tickCurByFlag are still-unknown stubs.
-// call, turning the retail `b slideKizDown` into a bare return.
-void setCurPanePhase(UnkKizunaSelf57D90* self, u32 a);
-
-// TU-local view of tickCurByFlag's object: ready flag at +0x8C with the
-// cursor-phase sub-object at +0xAC (same offsets the mode-3 tryKizMode3
-// path addresses raw). Exact layout, member access only.
-struct TickCurByFlagSelf {
-    u8 _00[0x8C];
-    u8 field8C;                // +0x8C
-    u8 _8D[0xAC - 0x8D];
-    UnkKizunaSelf57D90 subAC;  // +0xAC
-};
-void tickCurByFlag(void* self) {
-    TickCurByFlagSelf* v = (TickCurByFlagSelf*)self;
-    if (v->field8C != 0) {
-        setCurPanePhase(&v->subAC, 1);
+void CKizunagram::tickCurByFlag() {
+    if (mLine.field24 != 0) {
+        mCur.setCurPanePhase(1);
     } else {
-        setCurPanePhase(&v->subAC, 0);
+        mCur.setCurPanePhase(0);
     }
 }
-
-// Object with a dispatch byte at 0x3A - drives display state in CKizunagram
-struct UnkKizunaDisp {
-    u8 _00[0x3A];
-    u8 field_0x3A;
-};
-
-// TU-local view of the chart-state bytes probed by kizChartReady /
-// kizChartOpen (gate bytes at +0x61/+0x7D/+0x7E/+0xBD, result bytes at
-// +0x3B/+0x3C). Exact layout, member access only.
-struct KizChartState {
-    u8 _00[0x3b];
-    u8 f3B;                   // +0x3B (kizChartReady result)
-    u8 f3C;                   // +0x3C (kizChartOpen result)
-    u8 _3D[0x61 - 0x3d];
-    u8 f61;                   // +0x61
-    u8 _62[0x7d - 0x62];
-    u8 f7D;                   // +0x7D
-    u8 f7E;                   // +0x7E (kizChartReady gate)
-    u8 _7F[0xbd - 0x7f];
-    u8 fBD;                   // +0xBD
-};
 
 void CKizunagram::kizOpenWinNop() {}
 
@@ -103,11 +65,11 @@ void CKizunagram::kizOpenWinNop() {}
 // Toggle both pane entries each frame: walk the +0x08 child to its +0x10
 // sub-object, pull its slot-15 layout pane for each id in a 2-word table, and
 // repaint the pane matching the given phase byte.
-void setCurPanePhase(UnkKizunaSelf57D90* self, u32 a) {
+void CKizunaCur::setCurPanePhase(u32 a) {
     u32 paneIds[2] = { lbl_eu_80668838, lbl_eu_8066883C };
     for (u8 i = 0; i < 2; i++) {
         nw4r::lyt::Pane* res =
-            ((nw4r::lyt::Layout*)self->field8)->GetRootPane()->FindPaneByName((const char*)paneIds[i], true);
+            mField08->GetRootPane()->FindPaneByName((const char*)paneIds[i], true);
         setPaneVisible((nw4r::lyt::Pane*)res, (u32)(i == a));
     }
 }
@@ -151,37 +113,29 @@ CKizunaLine::~CKizunaLine() {}
 
 // Release/null a +0x08 child object: if non-null, finalize it (vtable slot 2) with a 1
 // flag, then clear the pointer.
-void releaseRadarChild(UnkKizunaSelf57D90* self) {
-    // Retail re-tests field8 inside the guard: the duplicated condition CSEs to
-    // one cmpwi with two beq's (dead second branch -- the btm_sec pattern).
-    if (self->field8 != 0) {
-        if (self->field8 != 0) {
-            self->field8->target2(1);
-        }
-        self->field8 = 0;
+void CKizunaRadar::releaseRadarChild() {
+    if (mField08 != 0) {
+        delete mField08;
+        mField08 = 0;
     }
 }
 
 // Same shape as releaseRadarChild (sibling release/null helper).
-void releaseCurChild(UnkKizunaSelf57D90* self) {
-    // Same retail shape as releaseRadarChild: duplicated guard test CSEs to one
-    // cmpwi with two beq's; zeroing inside the outer if.
-    if (self->field8 != 0) {
-        if (self->field8 != 0) {
-            self->field8->target2(1);
-        }
-        self->field8 = 0;
+void CKizunaCur::releaseCurChild() {
+    if (mField08 != 0) {
+        delete mField08;
+        mField08 = 0;
     }
 }
 
 // Build the current-line layout (+0x08) from the shared arc string at +0x27,
 // attach its anim transform at +0x0C, then publish both via the layout's
 // vtable slots 11 / 14.
-void buildCurLayout(UnkKizunaSelf57E58* self) {
-    buildLayout((nw4r::lyt::Layout**)&self->field8, self->field4, lbl_eu_8050CB20 + 0x27);
-    bindLayoutAnimTransform((nw4r::lyt::Layout*)self->field8, &self->field0C, self->field4, lbl_eu_8050CB20 + 0x3f);
-    self->field8->slot11((u32)self->field0C, 1);
-    self->field8->slot14(0);
+void CKizunaCur::buildCurLayout() {
+    buildLayout(&mField08, mArcResAcc, lbl_eu_8050CB20 + 0x27);
+    bindLayoutAnimTransform(mField08, &mField0C, mArcResAcc, lbl_eu_8050CB20 + 0x3f);
+    mField08->SetAnimationEnable(mField0C, true);
+    mField08->Animate(0);
 }
 
 // us-8025a308 (0x802580CC): (re)build the kizuna-line layout from the shared
@@ -906,11 +860,11 @@ void placeKizMarker(UnkKizunaSelf59394* self,
 
 // Build the line layout from the shared arc string(+0x4C), then copy the animated
 // position at +0x4C of the slot-15 result into the +0x14 Vec2.
-void buildRadarLayout(UnkKizunaSelfAFC* self) {
-    buildLayout(&self->field8, self->field4, lbl_eu_8050CB20);
+void CKizunaRadar::buildRadarLayout() {
+    buildLayout(&mField08, (nw4r::lyt::ArcResourceAccessor*)mArg, lbl_eu_8050CB20);
     nw4r::lyt::Pane* res =
-        self->field8->GetRootPane()->FindPaneByName(lbl_eu_8050CB20 + 0x13, true);
-    copyVEC2(&self->field14[0], (f32*)&res->GetSize());
+        mField08->GetRootPane()->FindPaneByName(lbl_eu_8050CB20 + 0x13, true);
+    copyVEC2(&mField14[0], (f32*)&res->GetSize());
 }
 
 // us-8025c024: walk up to 16 kizuna BDAT rows starting at the shared row
@@ -1251,56 +1205,56 @@ CKizunaInfo::~CKizunaInfo() {}
 // us-8025d8ac (0x8025B670): build the kizuna line layout + two anim transforms, bind
 // the font to the root pane, publish the 4 font-format values and 6 localized labels,
 // then reset the +0x18 counter.
-void buildInfoLayout(UnkKizunaSelfB670* self) {
-    buildLayout(&self->field8, self->field4, lbl_eu_8050CB20 + 0xb19);
-    bindLayoutAnimTransform(self->field8, &self->field0C, self->field4, lbl_eu_8050CB20 + 0xb2c);
-    bindLayoutAnimTransform(self->field8, &self->field10, self->field4, lbl_eu_8050CB20 + 0xb42);
-    nw4r::lyt::Pane* rootPane = self->field8->GetRootPane();
+void CKizunaInfo::buildInfoLayout() {
+    buildLayout(&mField08, mArcResAcc, lbl_eu_8050CB20 + 0xb19);
+    bindLayoutAnimTransform(mField08, &mField0C, mArcResAcc, lbl_eu_8050CB20 + 0xb2c);
+    bindLayoutAnimTransform(mField08, &mField10, mArcResAcc, lbl_eu_8050CB20 + 0xb42);
+    nw4r::lyt::Pane* rootPane = mField08->GetRootPane();
     const nw4r::ut::Font* font =
-        static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, self->field8))->getFont();
+        static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, mField08))->getFont();
     ApplyFontToTxtPanes(rootPane, font);
     u32 val = (u32)CUICfManager_getPackedFont9C();
-    setLayoutTextBoxFont(self->field8, lbl_eu_8050CB20 + 0xb5d, val);
-    setLayoutTextBoxFont(self->field8, lbl_eu_8050CB20 + 0xb6b, val);
-    setLayoutTextBoxFont(self->field8, lbl_eu_8050CB20 + 0xb79, val);
-    setLayoutTextBoxFont(self->field8, lbl_eu_8050CB20 + 0xb87, val);
-    self->field8->UnbindAllAnimation();
-    LayoutSetTextBoxFmtValue(self->field8, lbl_eu_8050CB20 + 0xb95,
+    setLayoutTextBoxFont(mField08, lbl_eu_8050CB20 + 0xb5d, val);
+    setLayoutTextBoxFont(mField08, lbl_eu_8050CB20 + 0xb6b, val);
+    setLayoutTextBoxFont(mField08, lbl_eu_8050CB20 + 0xb79, val);
+    setLayoutTextBoxFont(mField08, lbl_eu_8050CB20 + 0xb87, val);
+    mField08->UnbindAllAnimation();
+    LayoutSetTextBoxFmtValue(mField08, lbl_eu_8050CB20 + 0xb95,
                   BdatTouchStringCell(lbl_eu_8050CB20 + 0x316, lbl_eu_8050CB20 + 0x321, 0xb), 0);
-    LayoutSetTextBoxFmtValue(self->field8, lbl_eu_8050CB20 + 0xb9f,
+    LayoutSetTextBoxFmtValue(mField08, lbl_eu_8050CB20 + 0xb9f,
                   BdatTouchStringCell(lbl_eu_8050CB20 + 0x316, lbl_eu_8050CB20 + 0x321, 0xc), 0);
-    LayoutSetTextBoxFmtValue(self->field8, lbl_eu_8050CB20 + 0xba9,
+    LayoutSetTextBoxFmtValue(mField08, lbl_eu_8050CB20 + 0xba9,
                   BdatTouchStringCell(lbl_eu_8050CB20 + 0x316, lbl_eu_8050CB20 + 0x321, 0xd), 0);
-    LayoutSetTextBoxFmtValue(self->field8, lbl_eu_8050CB20 + 0xbb3,
+    LayoutSetTextBoxFmtValue(mField08, lbl_eu_8050CB20 + 0xbb3,
                   BdatTouchStringCell(lbl_eu_8050CB20 + 0x316, lbl_eu_8050CB20 + 0x321, 0xe), 0);
-    LayoutSetTextBoxFmtValue(self->field8, lbl_eu_8050CB20 + 0xbbd,
+    LayoutSetTextBoxFmtValue(mField08, lbl_eu_8050CB20 + 0xbbd,
                   BdatTouchStringCell(lbl_eu_8050CB20 + 0x316, lbl_eu_8050CB20 + 0x321, 0xf), 0);
-    LayoutSetTextBoxFmtValue(self->field8, lbl_eu_8050CB20 + 0xbc7,
+    LayoutSetTextBoxFmtValue(mField08, lbl_eu_8050CB20 + 0xbc7,
                   BdatTouchStringCell(lbl_eu_8050CB20 + 0x316, lbl_eu_8050CB20 + 0x321, 0x10), 0);
-    self->field18 = 0xFFFF;
-    refreshKizLineDisplay((UnkKizunaSelf57D90*)self, 0);
+    mField18 = 0xFFFF;
+    refreshKizLineDisplay(0);
 }
 
 // Per-frame display dispatch: while the current-line child (+0x08) is live,
 // run the mode-specific handler for the +0x14 mode byte, then notify the
 // child via vtable slot 14 (retail: cmpwi chain over modes 1/2/4/5).
-void tickInfoMode(UnkKizunaSelfC21C* self) {
-    if (self->field8) {
-        switch (self->field14) {
+void CKizunaInfo::tickInfoMode() {
+    if (mField08) {
+        switch (mField14) {
         case 1:
-            infoAnimToMode2(self);
+            infoAnimToMode2();
             break;
         case 2:
-            infoAnimToMode3(self);
+            infoAnimToMode3();
             break;
         case 4:
-            infoAnimToMode5(self);
+            infoAnimToMode5();
             break;
         case 5:
-            infoAnimToMode0(self);
+            infoAnimToMode0();
             break;
         }
-        self->field8->target14(0);
+        mField08->Animate(0);
     }
 }
 
@@ -1308,60 +1262,54 @@ void tickInfoMode(UnkKizunaSelfC21C* self) {
 // slot 2) with a 1 flag, then clear the pointer.
 // The nested identical guards reproduce retail's duplicated test: both beqs
 // share the single loaded pointer (MWCC CSEs the load).
-void releaseInfoChild(UnkKizunaSelf57D90* self) {
-    if (self->field8 != 0) {
-        if (self->field8 != 0) {
-            self->field8->target2(1);
-        }
-        self->field8 = 0;
+void CKizunaInfo::releaseInfoChild() {
+    if (mField08 != 0) {
+        delete mField08;
+        mField08 = 0;
     }
 }
 
 // Set display mode 1 for the current-line child: publish the frame value via
 // vtable slots 7/11 of the child at +0x08, and clear the animation flags.
-void infoEnterMode1(UnkKizunaSelfB958* self) {
-    self->field14 = 1;
-    self->field15 = 0;
-    self->field16 = 0;
-    self->field8->slot7(self->field0C);
-    self->field8->slot11(self->field0C, 1);
+void CKizunaInfo::infoEnterMode1() {
+    mField14 = 1;
+    mField15 = 0;
+    mField16 = 0;
+    mField08->BindAnimation(mField0C);
+    mField08->SetAnimationEnable(mField0C, true);
 }
 
 // Same shape as infoEnterMode1 but display mode 4 and value from +0x10.
-void infoEnterMode4(UnkKizunaSelfB958* self) {
-    self->field14 = 4;
-    self->field15 = 0;
-    self->field16 = 0;
-    self->field8->slot7(self->field10);
-    self->field8->slot11(self->field10, 1);
+void CKizunaInfo::infoEnterMode4() {
+    mField14 = 4;
+    mField15 = 0;
+    mField16 = 0;
+    mField08->BindAnimation(mField10);
+    mField08->SetAnimationEnable(mField10, true);
 }
 
 // Kizuna-line display refresh for a selected kizuna id. Guards on the cached
 // id at +0x18, then either resets all text panes to blanks/zero (v == 0) or
 // rebinds every pane from the BDAT progress tables (name/color/heart counts).
-void refreshKizLineDisplay(UnkKizunaSelf57D90* selfArg,
-                                                    u16 v) {
-    // Callers hand us embedded sub-objects typed as UnkKizunaSelf57D90; the
-    // real layout also carries the cached-id u16 at +0x18.
-    UnkKizunaSelfBA38* self = (UnkKizunaSelfBA38*)selfArg;
-    if (self->field18 == v) {
+void CKizunaInfo::refreshKizLineDisplay(u16 v) {
+    if (mField18 == v) {
         return;
     }
-    self->field18 = v;
+    mField18 = v;
     if (v == 0) {
         // Reset path: blank all ten text panes with the shared empty string.
-        LayoutSetTextBoxFmtValue(self->field8, "txt_info07", "", 0);
-        LayoutSetTextBoxFmtValue(self->field8, "txt_info01", "", 0);
-        LayoutSetTextBoxFmtValue(self->field8, "txt_info04", "", 0);
-        LayoutSetTextBoxFmtValue(self->field8, "txt_info05", "", 0);
-        LayoutSetTextBoxFmtValue(self->field8, "txt_info06_00", "", 0);
-        LayoutSetTextBoxFmtValue(self->field8, "txt_info06_01", "", 0);
-        LayoutSetTextBoxFmtValue(self->field8, "txt_info02", "", 0);
-        LayoutSetTextBoxFmtValue(self->field8, "txt_info03_00", "", 0);
-        LayoutSetTextBoxFmtValue(self->field8, "txt_info03_03", "", 0);
-        LayoutSetTextBoxFmtValue(self->field8, "txt_info03_02", "", 0);
+        LayoutSetTextBoxFmtValue(mField08, "txt_info07", "", 0);
+        LayoutSetTextBoxFmtValue(mField08, "txt_info01", "", 0);
+        LayoutSetTextBoxFmtValue(mField08, "txt_info04", "", 0);
+        LayoutSetTextBoxFmtValue(mField08, "txt_info05", "", 0);
+        LayoutSetTextBoxFmtValue(mField08, "txt_info06_00", "", 0);
+        LayoutSetTextBoxFmtValue(mField08, "txt_info06_01", "", 0);
+        LayoutSetTextBoxFmtValue(mField08, "txt_info02", "", 0);
+        LayoutSetTextBoxFmtValue(mField08, "txt_info03_00", "", 0);
+        LayoutSetTextBoxFmtValue(mField08, "txt_info03_03", "", 0);
+        LayoutSetTextBoxFmtValue(mField08, "txt_info03_02", "", 0);
         // Hide the root pane fetched through slot 15 of the layout child.
-        setPaneVisible(self->field8->GetRootPane()->FindPaneByName("pic_npcicon", true),
+        setPaneVisible(mField08->GetRootPane()->FindPaneByName("pic_npcicon", true),
                       0);
         return;
     }
@@ -1397,16 +1345,16 @@ void refreshKizLineDisplay(UnkKizunaSelf57D90* selfArg,
     }
     if (texName != NULL) {
         // Bind the color texture and show the tinted root pane.
-        PaneSetTexPaletteByName(self->field8, "pic_npcicon", (TPLPalette*)texName);
+        PaneSetTexPaletteByName(mField08, "pic_npcicon", (TPLPalette*)texName);
         setPaneVisible(
-            self->field8->GetRootPane()->FindPaneByName("pic_npcicon", true),
+            mField08->GetRootPane()->FindPaneByName("pic_npcicon", true),
             1);
     }
 
     // Progress color name for this save column and the kizuna's own color.
-    LayoutSetTextBoxFmtValue(self->field8, "txt_info07",
+    LayoutSetTextBoxFmtValue(mField08, "txt_info07",
                   BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", colIdx), 0);
-    LayoutSetTextBoxFmtValue(self->field8, "txt_info01",
+    LayoutSetTextBoxFmtValue(mField08, "txt_info01",
                   BdatGetPtrDirect(mgr, "name", v), 0);
 
     // Bond-stage label: stage indexes a per-language label table; stages above
@@ -1450,7 +1398,7 @@ void refreshKizLineDisplay(UnkKizunaSelf57D90* selfArg,
         stageLabel = BdatTouchStringCell("MNU_relate", "name", 0x16);
         break;
     }
-    LayoutSetTextBoxFmtValue(self->field8, "txt_info04", stageLabel, 0);
+    LayoutSetTextBoxFmtValue(mField08, "txt_info04", stageLabel, 0);
 
     // Heart-level icon name from the heart-state table (0 hides the icon).
     char* heartLabel;
@@ -1474,24 +1422,24 @@ void refreshKizLineDisplay(UnkKizunaSelf57D90* selfArg,
         heartLabel = BdatTouchStringCell("MNU_relate", "name", 0x24);
         break;
     }
-    LayoutSetTextBoxFmtValue(self->field8, "txt_info05", heartLabel, 0);
+    LayoutSetTextBoxFmtValue(mField08, "txt_info05", heartLabel, 0);
 
     // Encounter counter, both names, formatted "current/max" heart counts.
     setLayoutTextBoxNumber(
-        self->field8, "txt_info06_00",
+        mField08, "txt_info06_00",
         (u8)BdatGetU16Direct(mgr, "rlt_age", v));
-    LayoutSetTextBoxFmtValue(self->field8, "txt_info06_01",
+    LayoutSetTextBoxFmtValue(mField08, "txt_info06_01",
                   BdatTouchStringCell("MNU_relate", "name", 0x15), 0);
-    LayoutSetTextBoxFmtValue(self->field8, "txt_info02",
+    LayoutSetTextBoxFmtValue(mField08, "txt_info02",
                   BdatGetPtrDirect(mgr, "rlt_job", v), 0);
     u8 heartsCur = BdatGetU8Direct((const void*)mgr, "%02d:00", v);
     u8 heartsMax = BdatGetU8Direct((const void*)mgr, "range_e", v);
     char buf[0x14];
     sprintf(buf, "%02d:00", heartsCur);
-    LayoutSetTextBoxText(self->field8, "txt_info03_00", buf, 0);
+    LayoutSetTextBoxText(mField08, "txt_info03_00", buf, 0);
     sprintf(buf, "%02d:00", heartsMax);
-    LayoutSetTextBoxText(self->field8, "txt_info03_03", buf, 0);
-    LayoutSetTextBoxFmtValue(self->field8, "txt_info03_02",
+    LayoutSetTextBoxText(mField08, "txt_info03_03", buf, 0);
+    LayoutSetTextBoxFmtValue(mField08, "txt_info03_02",
                   BdatTouchStringCell("MNU_relate", "name", 0x14), 0);
 }
 
@@ -1499,38 +1447,38 @@ void refreshKizLineDisplay(UnkKizunaSelf57D90* selfArg,
 // switch the mode byte to 2, set the +0x16 flag, and publish state through
 // the child at +0x08 (slots 14/8 with the transform id, slots 7/11 with
 // the +0x10 transform and a 1 flag).
-void infoAnimToMode2(UnkKizunaSelfC21C* self) {
-    if (advanceAnimTransform((nw4r::lyt::AnimTransform*)self->field0C, lbl_eu_80668834) != 0) {
-        self->field14 = 2;
-        self->field16 = 1;
-        self->field8->target14(0);
-        self->field8->target8(self->field0C);
-        self->field8->slot7((u32)self->field10);
-        self->field8->slot11((u32)self->field10, 1);
+void CKizunaInfo::infoAnimToMode2() {
+    if (advanceAnimTransform(mField0C, lbl_eu_80668834) != 0) {
+        mField14 = 2;
+        mField16 = 1;
+        mField08->Animate(0);
+        mField08->UnbindAnimation(mField0C);
+        mField08->BindAnimation(mField10);
+        mField08->SetAnimationEnable(mField10, true);
     }
 }
 
-void infoAnimToMode3(UnkKizunaSelfC21C* self) {
-    if (advanceAnimTransform(self->field10, lbl_eu_80668834) != 0) {
+void CKizunaInfo::infoAnimToMode3() {
+    if (advanceAnimTransform(mField10, lbl_eu_80668834) != 0) {
         // anim reached its last frame: switch to mode 3, publish via the child.
-        self->field14 = 3;
-        self->field15 = 1;
-        self->field8->target14(0);
-        self->field8->target8((u32)self->field10);
+        mField14 = 3;
+        mField15 = 1;
+        mField08->Animate(0);
+        mField08->UnbindAnimation(mField10);
     }
 }
 
 // Mode-4 update: same shape as infoAnimToMode2 but mode byte 5 and the
 // +0x10 transform published through slots 8/7/11.
-void infoAnimToMode5(UnkKizunaSelfC21C* self) {
-    if (AnimRewindFrame(self->field10, lbl_eu_80668834) != 0) {
+void CKizunaInfo::infoAnimToMode5() {
+    if (AnimRewindFrame(mField10, lbl_eu_80668834) != 0) {
         // anim reached its last frame: switch to mode 5, publish via the child.
-        self->field14 = 5;
-        self->field16 = 1;
-        self->field8->target14(0);
-        self->field8->target8((u32)self->field10);
-        self->field8->slot7(self->field0C);
-        self->field8->slot11(self->field0C, 1);
+        mField14 = 5;
+        mField16 = 1;
+        mField08->Animate(0);
+        mField08->UnbindAnimation(mField10);
+        mField08->BindAnimation(mField0C);
+        mField08->SetAnimationEnable(mField0C, true);
     }
 }
 
@@ -1540,13 +1488,13 @@ void infoAnimToMode5(UnkKizunaSelfC21C* self) {
 // "no split symbols" blocker is stale); on non-zero return: field14=0,
 // field15=1, then [self+8] virtual slot 56 (target14) twice with arg 0,
 // then slot 32 (target8) with arg [self+0xC].
-void infoAnimToMode0(UnkKizunaSelfC21C* self) {
-    if (AnimRewindFrame((nw4r::lyt::AnimTransform*)self->field0C, lbl_eu_80668834) != 0) {
-        self->field14 = 0;
-        self->field15 = 1;
-        self->field8->target14(0);
-        self->field8->target14(0);
-        self->field8->target8(self->field0C);
+void CKizunaInfo::infoAnimToMode0() {
+    if (AnimRewindFrame(mField0C, lbl_eu_80668834) != 0) {
+        mField14 = 0;
+        mField15 = 1;
+        mField08->Animate(0);
+        mField08->Animate(0);
+        mField08->UnbindAnimation(mField0C);
     }
 }
 
@@ -1568,16 +1516,15 @@ CKizunagram::~CKizunagram() {}
 // IWorkEvent receiver), flagging each handle after it is read. Locals let MWCC
 // reuse the readFile return register for the flag calls (no reload).
 void CKizunagram::loadKizBindFiles() {
-    UnkKizunaSelfC510* self = reinterpret_cast<UnkKizunaSelfC510*>(this);
     CFileHandle* h2 = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
                                             lbl_eu_8050CB20 + 0xcd1,
-                                            (IWorkEvent*)self, 0, 0);
-    self->field2C = h2;
+                                            (IWorkEvent*)this, 0, 0);
+    field2C = (u32)h2;
     CDeviceFile::setHandleFlag2(h2);
     CFileHandle* h1 = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
                                             lbl_eu_8050CB20 + 0xcf0,
-                                            (IWorkEvent*)self, 0, 0);
-    self->field28 = h1;
+                                            (IWorkEvent*)this, 0, 0);
+    field28 = (u32)h1;
     CDeviceFile::setHandleFlag2(h1);
 }
 
@@ -1585,20 +1532,19 @@ void CKizunagram::loadKizBindFiles() {
 // Draw pass: render the shared layout, then (when enabled and in modes 3/6)
 // the three conditional sub-layouts.
 void CKizunagram::drawKizLayouts(nw4r::lyt::DrawInfo* drawInfo) {
-    UnkKizunaSelfC61C* self = reinterpret_cast<UnkKizunaSelfC61C*>(this);
-    if (self->field74 != 0) {
-        drawLayout(self->field74, drawInfo, 0, 1);
+    if (mLine.field0C != 0) {
+        drawLayout((nw4r::lyt::Layout*)mLine.field0C, drawInfo, 0, 1);
     }
-    if (self->field38 != 0) {
-        if (self->field39 == 3 || self->field39 == 6) {
-            if (self->fieldDD != 0 && self->field8E != 0 && self->field54 != 0) {
-                drawLayout(self->field54, drawInfo, 0, 1);
+    if (field38 != 0) {
+        if (field39 == 3 || field39 == 6) {
+            if (fieldDD != 0 && mLine.field26 != 0 && mInfo.mField08 != 0) {
+                drawLayout((nw4r::lyt::Layout*)mInfo.mField08, drawInfo, 0, 1);
             }
-            if (self->fieldB4 != 0) {
-                drawLayout(self->fieldB4, drawInfo, 0, 1);
+            if (mCur.mField08 != 0) {
+                drawLayout((nw4r::lyt::Layout*)mCur.mField08, drawInfo, 0, 1);
             }
-            if (self->fieldC8 != 0) {
-                drawLayout(self->fieldC8, drawInfo, 0, 1);
+            if (mRadar.mField08 != 0) {
+                drawLayout((nw4r::lyt::Layout*)mRadar.mField08, drawInfo, 0, 1);
             }
         }
     }
@@ -1608,59 +1554,52 @@ void CKizunagram::drawKizLayouts(nw4r::lyt::DrawInfo* drawInfo) {
 // release each child object (0x4C / 0x68 / 0xAC / 0xC0) and the two resource
 // accessors, and tear down the two memory regions at +0x08 / +0x18.
 void CKizunagram::teardownKizuna() {
-    UnkKizunaSelfC6F0* self = reinterpret_cast<UnkKizunaSelfC6F0*>(this);
-    closeFileHandle(&self->field28);
-    closeFileHandle(&self->field2C);
-    self->field38 = 0;
-    releaseInfoChild(&self->sub4C);
-    freeLinePanes((UnkKizunaSelf59B18*)&self->sub68);
-    releaseCurChild(&self->subAC);
-    releaseRadarChild(&self->subC0);
-    releaseArcResourceAccessor(self->field30);
-    releaseArcResourceAccessor(self->field34);
-    self->mRegA.deleteRegion();
-    self->mRegB.deleteRegion();
+    closeFileHandle((CFileHandle**)&field28);
+    closeFileHandle((CFileHandle**)&field2C);
+    field38 = 0;
+    mInfo.releaseInfoChild();
+    freeLinePanes(reinterpret_cast<UnkKizunaSelf59B18*>(&mLine));
+    mCur.releaseCurChild();
+    mRadar.releaseRadarChild();
+    releaseArcResourceAccessor((nw4r::lyt::ArcResourceAccessor*)field30);
+    releaseArcResourceAccessor((nw4r::lyt::ArcResourceAccessor*)field34);
+    mMemRegionA.deleteRegion();
+    mMemRegionB.deleteRegion();
 }
 
 int CKizunagram::kizChartReady() {
-    u8* this_ptr = reinterpret_cast<u8*>(this);
-    KizChartState* st = (KizChartState*)this_ptr;
-    if (st->f7E != 0) {
-        return st->f3B;
+    if (mLine.field16 != 0) {
+        return field3B;
     } else {
         return 0;
     }
 }
 
 int CKizunagram::kizChartOpen() {
-    u8* arg1 = reinterpret_cast<u8*>(this);
-    KizChartState* st = (KizChartState*)arg1;
-    if (st->f61 == 0)
+    if (mInfo.mField15 == 0)
         return 0;
-    if (st->f7D == 0)
+    if (mLine.field15 == 0)
         return 0;
-    if (st->fBD != 0)
-        return st->f3C;
+    if (mCur.mField11 != 0)
+        return field3C;
     return 0;
 }
 
 void CKizunagram::kizStartChart() {
-    UnkKizunaSelfC7FC* self = reinterpret_cast<UnkKizunaSelfC7FC*>(this);
-    if (self->field39 != 0) return;
-    self->field39 = 1;
-    self->field3C = 0;
-    ((u8*)self)[0x38] = 1;
-    infoEnterMode1(&self->sub4C);
+    if (field39 != 0) return;
+    field39 = 1;
+    field3C = 0;
+    field38 = 1;
+    mInfo.infoEnterMode1();
 }
 void CKizunagram::kizCloseChart(int arg4) {
-    UnkKizunaSelfC7FC* self = reinterpret_cast<UnkKizunaSelfC7FC*>(this);
-    if (self->field39 == 3) {
+    if (field39 == 3) {
         // switch to mode 4, reset the sub-flag, re-publish all children.
-        self->field39 = 4;
-        self->field3C = 0;
-        infoEnterMode4(&self->sub4C);
-        lineEnterMode3(&self->sub68);
-        setCurPanePhase(&self->subAC, 0xff);
+        field39 = 4;
+        field3C = 0;
+        mInfo.infoEnterMode4();
+        lineEnterMode3(reinterpret_cast<UnkKizunaSelf59228*>(&mLine));
+        mCur.setCurPanePhase(0xff);
         if (arg4 != 0) {
             playUISound(6);
         }
@@ -1673,7 +1612,6 @@ void CKizunagram::kizCloseChart(int arg4) {
 // Each display reset: place a fixed color into the +0x68 sub-object, clear
 // its state byte, reset the two line panes, and step the sub-anim.
 void CKizunagram::kizCursorDir1() {
-    UnkKizunaSelfC874* self = reinterpret_cast<UnkKizunaSelfC874*>(this);
     // Array member forces a block copy on assignment (retail's interleaved
     // lwz/stw shape); last-declared tmp sits at sp+8, v spans sp+0x14+.
     struct VecA { u32 a[3]; };
@@ -1683,18 +1621,17 @@ void CKizunagram::kizCursorDir1() {
         (nw4r::math::VEC3*)(reinterpret_cast<float*>(&tmp.a[0])), lbl_eu_80668828,
         lbl_eu_80668868, lbl_eu_80668828));
     v = *src;
-    placeKizMarker(reinterpret_cast<UnkKizunaSelf59394*>(&self->sub68),
+    placeKizMarker(reinterpret_cast<UnkKizunaSelf59394*>(&mLine),
                   reinterpret_cast<nw4r::math::VEC3*>(&v));
-    tickKizMarker(reinterpret_cast<UnkKizunaSelf5949C*>(&self->sub68));
-    self->field3A = 0;
-    setCurPanePhase(&self->subAC, 0);
-    refreshKizLineDisplay(&self->sub4C, self->field8E);
-    refreshKizEntryPanes(reinterpret_cast<UnkKizunaSelf9820*>(&self->sub68));
+    tickKizMarker(reinterpret_cast<UnkKizunaSelf5949C*>(&mLine));
+    field3A = 0;
+    mCur.setCurPanePhase(0);
+    mInfo.refreshKizLineDisplay(mLine.field26);
+    refreshKizEntryPanes(reinterpret_cast<UnkKizunaSelf9820*>(&mLine));
 }
 
 // Same display reset as kizCursorDir1 but with the second color constant.
 void CKizunagram::kizCursorDir2() {
-    UnkKizunaSelfC874* self = reinterpret_cast<UnkKizunaSelfC874*>(this);
     // Array member forces a block copy on assignment (retail's interleaved
     // lwz/stw shape); last-declared tmp sits at sp+8, v spans sp+0x14+.
     struct VecA { u32 a[3]; };
@@ -1704,20 +1641,19 @@ void CKizunagram::kizCursorDir2() {
         (nw4r::math::VEC3*)(reinterpret_cast<float*>(&tmp.a[0])), lbl_eu_80668828,
         lbl_eu_8066886C, lbl_eu_80668828));
     v = *src;
-    placeKizMarker(reinterpret_cast<UnkKizunaSelf59394*>(&self->sub68),
+    placeKizMarker(reinterpret_cast<UnkKizunaSelf59394*>(&mLine),
                   reinterpret_cast<nw4r::math::VEC3*>(&v));
-    tickKizMarker(reinterpret_cast<UnkKizunaSelf5949C*>(&self->sub68));
-    self->field3A = 0;
-    setCurPanePhase(&self->subAC, 0);
-    refreshKizLineDisplay(&self->sub4C, self->field8E);
-    refreshKizEntryPanes(reinterpret_cast<UnkKizunaSelf9820*>(&self->sub68));
+    tickKizMarker(reinterpret_cast<UnkKizunaSelf5949C*>(&mLine));
+    field3A = 0;
+    mCur.setCurPanePhase(0);
+    mInfo.refreshKizLineDisplay(mLine.field26);
+    refreshKizEntryPanes(reinterpret_cast<UnkKizunaSelf9820*>(&mLine));
 }
 
 // Same display reset as kizCursorDir1 but with the color constants swapped
 // (retail loads f2 first then fmr f3, so the source order is x/y/z with the
 // shared constant in y/z).
 void CKizunagram::kizCursorDir3() {
-    UnkKizunaSelfC874* self = reinterpret_cast<UnkKizunaSelfC874*>(this);
     // u32-array view forces retail's word-copy shape; declaring v first puts
     // it at sp+0x14 and the setVec3 temp at sp+8, matching retail's layout.
     struct VecW { u32 w[3]; };
@@ -1726,13 +1662,13 @@ void CKizunagram::kizCursorDir3() {
     v = *reinterpret_cast<VecW*>(code80135FDC_setVec3(
         (nw4r::math::VEC3*)(reinterpret_cast<f32*>(&tmp.w[0])), lbl_eu_8066886C,
         lbl_eu_80668828, lbl_eu_80668828));
-    placeKizMarker(reinterpret_cast<UnkKizunaSelf59394*>(&self->sub68),
+    placeKizMarker(reinterpret_cast<UnkKizunaSelf59394*>(&mLine),
                   reinterpret_cast<nw4r::math::VEC3*>(&v));
-    tickKizMarker(reinterpret_cast<UnkKizunaSelf5949C*>(&self->sub68));
-    self->field3A = 0;
-    setCurPanePhase(&self->subAC, 0);
-    refreshKizLineDisplay(&self->sub4C, self->field8E);
-    refreshKizEntryPanes(reinterpret_cast<UnkKizunaSelf9820*>(&self->sub68));
+    tickKizMarker(reinterpret_cast<UnkKizunaSelf5949C*>(&mLine));
+    field3A = 0;
+    mCur.setCurPanePhase(0);
+    mInfo.refreshKizLineDisplay(mLine.field26);
+    refreshKizEntryPanes(reinterpret_cast<UnkKizunaSelf9820*>(&mLine));
 }
 
 // Dispatch on display-state byte at +0x3A; each case is a tail call.
@@ -1740,7 +1676,6 @@ void CKizunagram::kizCursorDir3() {
 // (retail loads f2 first then fmr f3, so the source order is x/y/z with the
 // shared constant in y/z).
 void CKizunagram::kizCursorDir4() {
-    UnkKizunaSelfC874* self = reinterpret_cast<UnkKizunaSelfC874*>(this);
     // u32-array view forces retail's word-copy shape (lwz/stw, not lfs/stfs);
     // declaring v first puts it at sp+0x14 and the setVec3 temp at sp+8
     // (matches retail's slot assignment; see kizCursorDir3)
@@ -1750,23 +1685,22 @@ void CKizunagram::kizCursorDir4() {
     v = *reinterpret_cast<VecW*>(code80135FDC_setVec3(
         (nw4r::math::VEC3*)(reinterpret_cast<f32*>(&tmp.w[0])), lbl_eu_80668868,
         lbl_eu_80668828, lbl_eu_80668828));
-    placeKizMarker(reinterpret_cast<UnkKizunaSelf59394*>(&self->sub68),
+    placeKizMarker(reinterpret_cast<UnkKizunaSelf59394*>(&mLine),
                   reinterpret_cast<nw4r::math::VEC3*>(&v));
-    tickKizMarker(reinterpret_cast<UnkKizunaSelf5949C*>(&self->sub68));
-    self->field3A = 0;
-    setCurPanePhase(&self->subAC, 0);
-    refreshKizLineDisplay(&self->sub4C, self->field8E);
-    refreshKizEntryPanes(reinterpret_cast<UnkKizunaSelf9820*>(&self->sub68));
+    tickKizMarker(reinterpret_cast<UnkKizunaSelf5949C*>(&mLine));
+    field3A = 0;
+    mCur.setCurPanePhase(0);
+    mInfo.refreshKizLineDisplay(mLine.field26);
+    refreshKizEntryPanes(reinterpret_cast<UnkKizunaSelf9820*>(&mLine));
 }
 void CKizunagram::tickKizMove() {
-    UnkKizunaDisp* self = reinterpret_cast<UnkKizunaDisp*>(this);
-    switch (self->field_0x3A) {
+    switch (field3A) {
     case 0:
-        return reinterpret_cast<CKizunagram*>(self)->publishKizScaledVals();
+        return publishKizScaledVals();
     case 1:
-        return reinterpret_cast<CKizunagram*>(self)->slideKizDown();
+        return slideKizDown();
     case 2:
-        return tickCurByFlag(self);
+        return tickCurByFlag();
     }
 }
 
@@ -1774,32 +1708,23 @@ void CKizunagram::tickKizMove() {
 // the embedded getLinePanePair sub at +0x68) on vtable slot 14, rebuild the
 // two-word pair, and copy it into the +0xB4 object's child.
 void CKizunagram::kizCursorHoldA() {
-    UnkKizunaSelfCAE4* self = reinterpret_cast<UnkKizunaSelfCAE4*>(this);
-    advanceAnimTransform(self->field78, lbl_eu_80668834);
-    self->sub.field0C->Animate(0);
-    UnkKizunaPair p = getLinePanePair(&self->sub);
-    CMenuArtsSet_setPaneScale(self->fieldB4->field10, &p);
+    advanceAnimTransform((nw4r::lyt::AnimTransform*)mLine.field10, lbl_eu_80668834);
+    ((nw4r::lyt::Layout*)mLine.field0C)->Animate(0);
+    UnkKizunaPair p = getLinePanePair(reinterpret_cast<UnkKizunaSelf59344*>(&mLine));
+    CMenuArtsSet_setPaneScale(((UnkKizunaFieldB4*)mCur.mField08)->field10, &p);
 }
 
 // Same shape as kizCursorHoldA but the anim step uses AnimRewindFrame instead.
 void CKizunagram::kizCursorHoldB() {
-    UnkKizunaSelfCAE4* self = reinterpret_cast<UnkKizunaSelfCAE4*>(this);
-    AnimRewindFrame(self->field78, lbl_eu_80668834);
-    self->sub.field0C->Animate(0);
-    UnkKizunaPair p = getLinePanePair(&self->sub);
-    CMenuArtsSet_setPaneScale(self->fieldB4->field10, &p);
+    AnimRewindFrame((nw4r::lyt::AnimTransform*)mLine.field10, lbl_eu_80668834);
+    ((nw4r::lyt::Layout*)mLine.field0C)->Animate(0);
+    UnkKizunaPair p = getLinePanePair(reinterpret_cast<UnkKizunaSelf59344*>(&mLine));
+    CMenuArtsSet_setPaneScale(((UnkKizunaFieldB4*)mCur.mField08)->field10, &p);
 }
-int CKizunagram::kizChartBusy() {
-    void* self = reinterpret_cast<void*>(this); return 0; }
-
-struct CKizunagramState {
-    u8 _00[0x8C];
-    u8 field8C;
-};
+int CKizunagram::kizChartBusy() { return 0; }
 
 int CKizunagram::kizHasSelFlag() {
-    CKizunagramState* self = reinterpret_cast<CKizunagramState*>(this);
-    return self->field8C;
+    return mLine.field24;
 }
 
 
@@ -1813,72 +1738,66 @@ void lineClearSelect(void* self) {
 
 // retail: lbz 0xdd; xori; subic; subfe; stb - toggle (x^1)!=0 under -O4,s
 void CKizunagram::kizToggleHelp() {
-    CKizunagram* self = reinterpret_cast<CKizunagram*>(this);
-    self->fieldDD = (u8)((self->fieldDD ^ 1) != 0);
+    fieldDD = (u8)((fieldDD ^ 1) != 0);
 }
 
 // retail: if (field_62) { field_39 = 2; tail lineEnterMode1(self+0x68) }
 // attribute MWCC folds their bodies into tickKizMain's switch arms.
 void CKizunagram::tryKizMode2() {
-    UnkKizunaSelfC580* self = reinterpret_cast<UnkKizunaSelfC580*>(this);
-    if (self->sub4C.field16 != 0) {
-        self->field39 = 2;
-        lineEnterMode1(&self->sub68);
+    if (mInfo.mField16 != 0) {
+        field39 = 2;
+        lineEnterMode1(reinterpret_cast<UnkKizunaSelf59228*>(&mLine));
     }
 }
 
 // Gate: when both the +0x61 and +0x7D bytes are set, raise the +0x39/+0x3C
 // state and tail-call the +0xAC sub-object with the +0x8C flag.
 void CKizunagram::tryKizMode3() {
-    UnkKizunaSelfC580* self = reinterpret_cast<UnkKizunaSelfC580*>(this);
-    if (self->sub4C.field15 == 0)
+    if (mInfo.mField15 == 0)
         return;
-    if (self->sub68.field15 == 0)
+    if (mLine.field15 == 0)
         return;
-    self->field39 = 3;
-    self->field3C = 1;
-    if (self->sub68.field24 != 0)
-        setCurPanePhase((UnkKizunaSelf57D90*)&self->subAC, 1);
+    field39 = 3;
+    field3C = 1;
+    if (mLine.field24 != 0)
+        mCur.setCurPanePhase(1);
     else
-        setCurPanePhase((UnkKizunaSelf57D90*)&self->subAC, 0);
+        mCur.setCurPanePhase(0);
 }
 void CKizunagram::tryKizMode5() {
-    u8* ptr = reinterpret_cast<u8*>(this);
-    if (ptr[0x62] != 0) {
-        ptr[0x39] = 5;
+    if (mInfo.mField16 != 0) {
+        field39 = 5;
     }
 }
 void CKizunagram::tryKizIdle() {
-    u8* b = reinterpret_cast<u8*>(this);
-    if (!b[0x61]) return;
-    if (!b[0x7d]) return;
-    b[0x39] = 0;
-    b[0x3c] = 1;
-    b[0x38] = 0;
+    if (!mInfo.mField15) return;
+    if (!mLine.field15) return;
+    field39 = 0;
+    field3C = 1;
+    field38 = 0;
 }
 
 // Mode 6: hold the line marker at (+0x40, +0x44); once the +0x48 countdown
 // runs out, return to mode 3 and reset the marker and line panes.
 void CKizunagram::tickKizLine() {
-    UnkKizunaSelfC874* self = reinterpret_cast<UnkKizunaSelfC874*>(this);
     struct VecA { u32 a[3]; };
     VecA v;
     VecA tmp;
     VecA* src = reinterpret_cast<VecA*>(code80135FDC_setVec3(
-        (nw4r::math::VEC3*)(reinterpret_cast<float*>(&tmp.a[0])), self->field40,
-        self->field44, 0.0f));
+        (nw4r::math::VEC3*)(reinterpret_cast<float*>(&tmp.a[0])), field40,
+        field44, 0.0f));
     v = *src;
-    placeKizMarker(reinterpret_cast<UnkKizunaSelf59394*>(&self->sub68),
+    placeKizMarker(reinterpret_cast<UnkKizunaSelf59394*>(&mLine),
                   reinterpret_cast<nw4r::math::VEC3*>(&v));
-    self->field48 -= 1.0f;
-    if (self->field48 <= 0.0f) {
-        self->field39 = 3;
-        self->field3C = 1;
-        tickKizMarker(reinterpret_cast<UnkKizunaSelf5949C*>(&self->sub68));
-        self->field3A = 0;
-        setCurPanePhase(&self->subAC, 0);
-        refreshKizLineDisplay(&self->sub4C, self->field8E);
-        refreshKizEntryPanes(reinterpret_cast<UnkKizunaSelf9820*>(&self->sub68));
+    field48 -= 1.0f;
+    if (field48 <= 0.0f) {
+        field39 = 3;
+        field3C = 1;
+        tickKizMarker(reinterpret_cast<UnkKizunaSelf5949C*>(&mLine));
+        field3A = 0;
+        mCur.setCurPanePhase(0);
+        mInfo.refreshKizLineDisplay(mLine.field26);
+        refreshKizEntryPanes(reinterpret_cast<UnkKizunaSelf9820*>(&mLine));
     }
 }
 
@@ -1887,13 +1806,12 @@ void CKizunagram::tickKizLine() {
 // Residual: retail interleaves the stack copy of +0x80 with the y divide
 // (y computed and stored first); ours copies, then divides x first.
 void CKizunagram::publishKizScaledVals() {
-    UnkKizunaSelfCE00* self = reinterpret_cast<UnkKizunaSelfCE00*>(this);
-    if (tickKizMarker(reinterpret_cast<UnkKizunaSelf5949C*>(&self->sub68)) != 0) {
-        nw4r::math::VEC3 v = self->vec80;
-        self->field48 = 3.0f;
-        self->field3A = 1;
-        self->field40 = v.x / 3.0f;
-        self->field44 = v.y / 3.0f;
+    if (tickKizMarker(reinterpret_cast<UnkKizunaSelf5949C*>(&mLine)) != 0) {
+        nw4r::math::VEC3 v = mLine.field18;
+        field48 = 3.0f;
+        field3A = 1;
+        field40 = v.x / 3.0f;
+        field44 = v.y / 3.0f;
     }
 }
 
@@ -1901,24 +1819,23 @@ void CKizunagram::publishKizScaledVals() {
 // Move the line target down by the +0x48 step; once it reaches the floor,
 // latch state 2 and refresh the info/line displays.
 void CKizunagram::slideKizDown() {
-    UnkKizunaSelfCE78* self = reinterpret_cast<UnkKizunaSelfCE78*>(this);
     // u32 words force retail's lwz/stw struct copy of the setVec3 result
     // (see kizCursorDir4); v lands at sp+0x14 and the setVec3 temp at sp+8.
     struct VecW { u32 w[3]; };
     VecW v;
     VecW tmp;
     v = *reinterpret_cast<VecW*>(code80135FDC_setVec3(
-        (nw4r::math::VEC3*)(reinterpret_cast<f32*>(&tmp.w[0])), self->field40, self->field44,
+        (nw4r::math::VEC3*)(reinterpret_cast<f32*>(&tmp.w[0])), field40, field44,
         lbl_eu_80668828));
-    placeKizMarker(reinterpret_cast<UnkKizunaSelf59394*>(&self->sub68),
+    placeKizMarker(reinterpret_cast<UnkKizunaSelf59394*>(&mLine),
                   reinterpret_cast<nw4r::math::VEC3*>(&v));
-    f32 f = self->field48 - lbl_eu_80668834;
-    self->field48 = f;
+    f32 f = field48 - lbl_eu_80668834;
+    field48 = f;
     if (f <= lbl_eu_80668828) {
-        self->field3A = 2;
-        tickKizMarker(reinterpret_cast<UnkKizunaSelf5949C*>(&self->sub68));
-        refreshKizLineDisplay(&self->sub4C, self->field8E);
-        refreshKizEntryPanes(reinterpret_cast<UnkKizunaSelf9820*>(&self->sub68));
+        field3A = 2;
+        tickKizMarker(reinterpret_cast<UnkKizunaSelf5949C*>(&mLine));
+        mInfo.refreshKizLineDisplay(mLine.field26);
+        refreshKizEntryPanes(reinterpret_cast<UnkKizunaSelf9820*>(&mLine));
     }
 }
 
@@ -1927,17 +1844,16 @@ void CKizunagram::slideKizDown() {
 // +0x18..+0x20 pad words the ctor leaves uninitialized), then rebuild the line display
 // and re-fetch the two cur/line panes via slot 15.
 void CKizunagram::rebuildKizLine() {
-    UnkKizunaSelfCF40* self = reinterpret_cast<UnkKizunaSelfCF40*>(this);
 // explicit == 0 early-return reproduces retail's beq / bne-b branch pair
-    if (self->field30 == 0 || self->field34 == 0)
+    if (field30 == 0 || field34 == 0)
         return;
-    self->field3B = 1;
-        *(CKizunaLine*)&self->lineState = CKizunaLine(self->field30, self->field34, self->fieldDE);
-        buildKizLineLayout((UnkKizunaLineBuild*)&self->lineState);
-        self->fieldCC =
-            (u32)((nw4r::lyt::Layout*)self->lineState.field0C)->GetRootPane()->FindPaneByName(lbl_eu_8050CB20 + 0xa4, true);
-        self->fieldD0 =
-            (u32)((nw4r::lyt::Layout*)self->lineState.field0C)->GetRootPane()->FindPaneByName(lbl_eu_8050CB20 + 0x8b, true);
+    field3B = 1;
+    mLine = CKizunaLine(field30, field34, fieldDE);
+    buildKizLineLayout((UnkKizunaLineBuild*)&mLine);
+    mRadar.mField0C =
+        (u32)((nw4r::lyt::Layout*)mLine.field0C)->GetRootPane()->FindPaneByName(lbl_eu_8050CB20 + 0xa4, true);
+    mRadar.mField10 =
+        (u32)((nw4r::lyt::Layout*)mLine.field0C)->GetRootPane()->FindPaneByName(lbl_eu_8050CB20 + 0x8b, true);
 }
 
 // File-load completion callback for the kizuna chart: whichever bind file finished
@@ -1961,12 +1877,12 @@ bool CKizunagram::OnFileEvent(CEventFile* pEventFile) {
                                                            lbl_eu_8050CB20 + 0xd13);
 
         mInfo = CKizunaInfo((nw4r::lyt::ArcResourceAccessor*)field30);
-        buildInfoLayout((UnkKizunaSelfB670*)&mInfo);
+        mInfo.buildInfoLayout();
         mCur = CKizunaCur((nw4r::lyt::ArcResourceAccessor*)field30);
-        buildCurLayout((UnkKizunaSelf57E58*)&mCur);
-        setCurPanePhase((UnkKizunaSelf57D90*)&mCur, 0xFF);
+        mCur.buildCurLayout();
+        mCur.setCurPanePhase(0xFF);
         mRadar = CKizunaRadar((nw4r::lyt::ArcResourceAccessor*)field30);
-        buildRadarLayout((UnkKizunaSelfAFC*)&mRadar);
+        mRadar.buildRadarLayout();
 
         if (CtrlObjectParam_GetWorkTailValue() == 0 || fieldDE != 0) {
             fieldDC = 4;
@@ -2226,28 +2142,27 @@ bool revealKizEntries(UnkKizunaSelfA11C* self) {
 // Per-frame update: dispatch on the mode byte at +0x39, then step every child
 // (line display, kizuna sub, cur layout, line panes).
 void CKizunagram::tickKizMain() {
-    UnkKizunaSelfC580* self = reinterpret_cast<UnkKizunaSelfC580*>(this);
-    switch (self->field39) {
+    switch (field39) {
     case 1:
-        reinterpret_cast<CKizunagram*>(self)->tryKizMode2();
+        tryKizMode2();
         break;
     case 2:
-        reinterpret_cast<CKizunagram*>(self)->tryKizMode3();
+        tryKizMode3();
         break;
     case 4:
-        reinterpret_cast<CKizunagram*>(self)->tryKizMode5();
+        tryKizMode5();
         break;
     case 5:
-        reinterpret_cast<CKizunagram*>(self)->tryKizIdle();
+        tryKizIdle();
         break;
     case 6:
-        reinterpret_cast<CKizunagram*>(self)->tickKizLine();
+        tickKizLine();
         break;
     }
-    tickInfoMode(&self->sub4C);
-    tickLineState(reinterpret_cast<UnkKizunaSelf58F9C*>(&self->sub68));
-    tickCurAnim(&self->subAC);
-    layoutKizLinePanes(&self->subC0);
+    mInfo.tickInfoMode();
+    tickLineState(reinterpret_cast<UnkKizunaSelf58F9C*>(&mLine));
+    tickCurAnim(reinterpret_cast<UnkKizunaSelf57EE0*>(&mCur));
+    layoutKizLinePanes(reinterpret_cast<UnkKizunaSelf57B6C*>(&mRadar));
 }
 
 // Countdown timer at +0x40: decrement; when it hits zero reset the state
@@ -2268,22 +2183,21 @@ void lineCountDown(UnkKizunaSelf59D44* self) {
 // Kizuna-line status query: when the anim at +0x78 sits at frame 0, refine the
 // answer with whether the +0x68 sub-anim has finished.
 u8 CKizunagram::kizChartStatus() {
-    UnkKizunaSelfCBCC* self = reinterpret_cast<UnkKizunaSelfCBCC*>(this);
     // Sense: constant status when the anim sits AT frame 0; sub-anim query
     // runs while it is still moving.
-    if (self->field8C != 0) {
-        bool atZero = (lbl_eu_80668828 == self->field78->GetFrame());
+    if (mLine.field24 != 0) {
+        bool atZero = (lbl_eu_80668828 == ((nw4r::lyt::AnimTransform*)mLine.field10)->GetFrame());
         if (atZero) {
             return 0x54;
         }
-        bool finished = kizAnimAtEnd((UnkKizunaSelf592D8*)&self->sub68);
+        bool finished = kizAnimAtEnd(reinterpret_cast<UnkKizunaSelf592D8*>(&mLine));
         return finished ? 0x55 : 0x53;
     } else {
-        bool atZero = (lbl_eu_80668828 == self->field78->GetFrame());
+        bool atZero = (lbl_eu_80668828 == ((nw4r::lyt::AnimTransform*)mLine.field10)->GetFrame());
         if (atZero) {
             return 0x57;
         }
-        bool finished = kizAnimAtEnd((UnkKizunaSelf592D8*)&self->sub68);
+        bool finished = kizAnimAtEnd(reinterpret_cast<UnkKizunaSelf592D8*>(&mLine));
         return finished ? 0x58 : 0x56;
     }
 }

@@ -268,7 +268,7 @@ public:
     ~CFloorMapMarkerLayout();
     // SYS_iconlist icon picture named paneName, placed at (x, y), shown at
     // 0.8 scale. Retail passes this even though the body never reads it.
-    void* CreateMarkerPicture(u32 iconId, f32 x, f32 y, u32 color, const char* paneName);
+    nw4r::lyt::Pane* CreateMarkerPicture(u32 iconId, f32 x, f32 y, u32 color, const char* paneName);
     void SetTranslate(nw4r::math::VEC3 trans) {
         if (mpLayout) {
             mpLayout->GetRootPane()->SetTranslate(trans);
@@ -463,7 +463,7 @@ extern "C" void FloorMap_RefreshLayoutBlock(CFloorMapLayoutBlock*);
 extern "C" u8 FloorMap_FindFloorRow(void*);
 extern "C" void FloorMap_ResolveMapPos(void*, void*);
 extern "C" void FloorMap_ReloadMarkerPanes(void*, u8, u32, f32);
-extern "C" void FloorMap_PlaceFloorMarker(CFloorMapMarkerLayout* self, u32 idx);
+extern "C" void FloorMap_PlaceFloorMarker(CFloorMapMarkerLayout* layout, u32 idx);
 extern "C" void FloorMap_SetRowTexPalette(CFloorMapRowLayout*, void*, u32, u32, u32);
 
 
@@ -663,7 +663,6 @@ extern u32 spFloorDataTable;
 extern u8 sCurrentMapId;
 
 // MEM2 + device-file imports (retail mangled names, declared verbatim).
-extern "C" void* readFile__11CDeviceFileFUlPCcP10IWorkEventii(u32, const char*, void*, int, int);
 
 
 // Retail called nw4r::lyt::Pane::SetTranslate with a by-value VEC3, so each

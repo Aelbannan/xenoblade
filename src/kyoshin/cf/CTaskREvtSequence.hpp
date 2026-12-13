@@ -8,14 +8,14 @@
 #include "kyoshin/menu/MenuSndApi.hpp"
 #include "kyoshin/CUIBattleManager.hpp"
 
-extern "C" void Scn_SetPalFixFlag(u8* self, unsigned char byte); // C-linkage runtime import (retail signature)
+extern "C" void Scn_SetPalFixFlag(u8* obj, unsigned char byte); // C-linkage runtime import (retail signature)
 void TextState_DrawStaged();
 float MaruShadowLoadGlobalFloat();
 u8* getGlobalSda(void);
 void MaruShadowStoreGlobalFloat(float v);
 // Sibling in this TU: CTaskREvtSequence::Term forwards `this` (retail name
 // EvtSeqStopSequence, unmangled -> C linkage).
-extern "C" void EvtSeqStopSequence(void* self);
+extern "C" void EvtSeqStopSequence(void* obj);
 // UI-state flag toggle used by EvtSeqBeginFileRead (defined in CInfoCf.cpp).
 // Sibling ctor in this TU (retail __ct__cf_CTaskREvtSequence, 0x218-byte
 // body): takes (self, sequence-name string), returns self. The retail symbol
@@ -26,7 +26,7 @@ namespace cf {
 class CTaskREvtSequence;
 }
 extern "C" cf::CTaskREvtSequence* __ct__cf_CTaskREvtSequence(
-    cf::CTaskREvtSequence* self, const char* name);
+    cf::CTaskREvtSequence* obj, const char* name);
 // EvtSeqSetBgmGateFlag (this unit) toggles a flag and fades BGM (menu sound system).
 void EvtSeqSetBgmGateFlag(int a);
 
@@ -43,7 +43,7 @@ u32 isEventPending();
 
 // CProcess base destructor (retail __dt__8CProcessFv).
 class CProcess;
-extern "C" void __dt__8CProcessFv(CProcess* self, int flag);
+extern "C" void __dt__8CProcessFv(CProcess* obj, int flag);
 // Realtime-event arena allocator (initEvtMemArena / allocEvtMemAligned).
 #include "kyoshin/realtimeevt/CREvtMem.hpp"
 #include "kyoshin/realtimeevt/CREvtLight.hpp"
@@ -115,20 +115,20 @@ bool ScnCamDepthUp(CScnItemCamera* obj);
 // etc.).
 struct CREvtMovie;
 struct CREvtMovieScript;
-void REvtCam_SetupEvent(CREvtCamera* self, void* eventData,
+void REvtCam_SetupEvent(CREvtCamera* obj, void* eventData,
                               void* elemAddr);
-extern "C" void CREvtLight_SetResource(cf::CREvtLight* self, const char* resourceName, u32 fieldValue);
-extern "C" void EvtMovie_TogglePlayback_4BA4(CREvtMovie* self);
+extern "C" void CREvtLight_SetResource(cf::CREvtLight* obj, const char* resourceName, u32 fieldValue);
+extern "C" void EvtMovie_TogglePlayback_4BA4(CREvtMovie* obj);
 // Imports for EvtSeqSetupObjLists (event-sequence setup): realtime-event arena
 // allocator + object ctors (kyoshin/realtimeevt/*.cpp), the name-matching
 // helper (CREvtModel.cpp), CfGameManager gates and the vision-arm pair
 // (CMenuVision.cpp).
 extern "C" CREvtMovie* __ct__Q22cf10CREvtMovieFP16CREvtMovieScript(
-    CREvtMovie* self, CREvtMovieScript* scriptData);
+    CREvtMovie* obj, CREvtMovieScript* scriptData);
 // updatePresentationTick is now cf::CfGameManager::updatePresentationTick().
 u32 isVisionMenuActive();
 void activateVisionMenu();
-extern "C" void EvtMovie_StartPlayback_4980(CREvtMovie* self);
+extern "C" void EvtMovie_StartPlayback_4980(CREvtMovie* obj);
 
 // Imports for EvtSeqOnFileEvent (async file-event handler): scene dim helper
 // (CfObjectImplWalker.cpp) and the menu tag-processor (re)init pair
@@ -427,18 +427,18 @@ struct UnkEvtNameData {
 class UnkEvtListEntry {
 public:
     virtual void* vf_0x08(int flag);   // user 0 -> vtable+0x08: release/stop
-    virtual void* vf_0x0C();   // user 1 -> vtable+0x0C
-    virtual void* vf_0x10();   // user 2 -> vtable+0x10
+    virtual void vf_0x0C();   // user 1 -> vtable+0x0C
+    virtual void vf_0x10();   // user 2 -> vtable+0x10
     virtual void* vf_0x14();   // user 3 -> vtable+0x14: resolve the name object
     virtual void* vf_0x18();   // user 4 -> vtable+0x18 (EvtSeqUpdateRealtimeEvents busy probe)
-    virtual void* vf_0x1C();   // user 5
-    virtual void* vf_0x20();   // user 6
+    virtual void vf_0x1C();   // user 5
+    virtual int vf_0x20();     // user 6
     virtual void* vf_0x24();   // user 7 -> vtable+0x24 (EvtSeqUpdateRealtimeEvents walk call)
-    virtual void* vf_0x28();   // user 8
+    virtual void vf_0x28();   // user 8
     virtual void* vf_0x2C();   // user 9 -> vtable+0x2C (EvtSeqAdvanceSequence match call)
-    virtual void* vf_0x30();            // user 10 -> vtable+0x30
+    virtual void vf_0x30();            // user 10 -> vtable+0x30
     virtual void* vf_0x34(void* arg, void* elem);  // user 11 -> vtable+0x34 (EvtSeqDispatchObjs loop 2 call)
-    virtual void* vf_0x38();   // user 12 -> vtable+0x38
+    virtual void vf_0x38();   // user 12 -> vtable+0x38
     virtual void* vf_0x3C();   // user 13 -> vtable+0x3C (EvtSeqStopSequence stop call)
     u8 gap04[0x10];            // 0x04-0x13
     s32 field_0x14;            // 0x14: type word (3 = realtime event)
@@ -461,46 +461,46 @@ public:
 // object (only that slot is dispatched here).
 class UnkEvtResolved {
 public:
-    virtual void* vf_0x08();
-    virtual void* vf_0x0C();
-    virtual void* vf_0x10();
-    virtual void* vf_0x14();
-    virtual void* vf_0x18();
-    virtual void* vf_0x1C();
-    virtual void* vf_0x20();
-    virtual void* vf_0x24();
-    virtual void* vf_0x28();
-    virtual void* vf_0x2C();
-    virtual void* vf_0x30();
-    virtual void* vf_0x34();
-    virtual void* vf_0x38();
-    virtual void* vf_0x3C();
-    virtual void* vf_0x40();
-    virtual void* vf_0x44();
-    virtual void* vf_0x48();
-    virtual void* vf_0x4C();
-    virtual void* vf_0x50();
-    virtual void* vf_0x54();
-    virtual void* vf_0x58();
-    virtual void* vf_0x5C();
-    virtual void* vf_0x60();
-    virtual void* vf_0x64();
-    virtual void* vf_0x68();
-    virtual void* vf_0x6C();
-    virtual void* vf_0x70();
-    virtual void* vf_0x74();
-    virtual void* vf_0x78();
-    virtual void* vf_0x7C();
-    virtual void* vf_0x80();
-    virtual void* vf_0x84();
-    virtual void* vf_0x88();
-    virtual void* vf_0x8C();
-    virtual void* vf_0x90();
-    virtual void* vf_0x94();
-    virtual void* vf_0x98();
-    virtual void* vf_0x9C();
-    virtual void* vf_0xA0();
-    virtual void* vf_0xA4();
+    virtual void vf_0x08();
+    virtual void vf_0x0C();
+    virtual void vf_0x10();
+    virtual void vf_0x14();
+    virtual void vf_0x18();
+    virtual void vf_0x1C();
+    virtual void vf_0x20();
+    virtual void vf_0x24();
+    virtual void vf_0x28();
+    virtual void vf_0x2C();
+    virtual void vf_0x30();
+    virtual void vf_0x34();
+    virtual void vf_0x38();
+    virtual void vf_0x3C();
+    virtual void vf_0x40();
+    virtual void vf_0x44();
+    virtual void vf_0x48();
+    virtual void vf_0x4C();
+    virtual void vf_0x50();
+    virtual void vf_0x54();
+    virtual void vf_0x58();
+    virtual void vf_0x5C();
+    virtual void vf_0x60();
+    virtual void vf_0x64();
+    virtual void vf_0x68();
+    virtual void vf_0x6C();
+    virtual void vf_0x70();
+    virtual void vf_0x74();
+    virtual void vf_0x78();
+    virtual void vf_0x7C();
+    virtual void vf_0x80();
+    virtual void vf_0x84();
+    virtual void vf_0x88();
+    virtual void vf_0x8C();
+    virtual void vf_0x90();
+    virtual void vf_0x94();
+    virtual void vf_0x98();
+    virtual void vf_0x9C();
+    virtual void vf_0xA0();
+    virtual void vf_0xA4();
     virtual void* vf_0xA8();   // user 40 -> vtable+0xA8: final name object
 };
 
@@ -756,7 +756,7 @@ public:
 cf::CTaskREvtSequence* EvtSeqCreateTask(CProcess* parent, const char* name);
 
 // Sequence file loader (this TU): async readFile into field_0xB8 + ptmf table.
-void EvtSeqBeginFileRead(cf::CTaskREvtSequence* self);
+void EvtSeqBeginFileRead(cf::CTaskREvtSequence* obj);
 
 // Sibling in this TU (retail EvtSeqResolveAnmChr, unmangled): resolve a name
 // string from a data object into `out`; returns 1 on a hit. C linkage
@@ -776,22 +776,22 @@ u32 Env_RegionCode();
 // keep the emitted symbols byte-identical to retail).
 // Definitions in this TU (retail unmangled names; the extern "C" decls above
 // keep the emitted symbols byte-identical to retail).
-void EvtSeqSetupObjLists(cf::CTaskREvtSequence* self);
-extern "C" void EvtSeqFinishSequence(cf::CTaskREvtSequence* self);
-extern "C" void EvtSeqUpdateRealtimeEvents(cf::CTaskREvtSequence* self);
-extern "C" void EvtSeqAdvanceSequence(cf::CTaskREvtSequence* self, u32 idx);
+void EvtSeqSetupObjLists(cf::CTaskREvtSequence* obj);
+extern "C" void EvtSeqFinishSequence(cf::CTaskREvtSequence* obj);
+extern "C" void EvtSeqUpdateRealtimeEvents(cf::CTaskREvtSequence* obj);
+extern "C" void EvtSeqAdvanceSequence(cf::CTaskREvtSequence* obj, u32 idx);
 extern "C" u32 EvtSeqResolvePackedResId(u32 resId);
 extern "C" int EvtSeqCheckRegionStatus(u8* data);
 // (memberized: EvtSeqIsSameNameType3Busy -> UnkEvtListEntry::SeqIsSameNameType3Busy; declaration moved into class UnkEvtListEntry)
 // (memberized: EvtSeqCheckRunGate -> UnkEvtListEntry::SeqCheckRunGate; declaration moved into class UnkEvtListEntry)
-extern "C" void EvtSeqRefreshEventLod(cf::CTaskREvtSequence* self);
-extern "C" bool EvtSeqOnFileEvent(cf::CTaskREvtSequence* self, EvtSeqFileEvent* ev);
+extern "C" void EvtSeqRefreshEventLod(cf::CTaskREvtSequence* obj);
+extern "C" bool EvtSeqOnFileEvent(cf::CTaskREvtSequence* obj, EvtSeqFileEvent* ev);
 extern "C" int EvtSeqFindResAddr(u8* data, const char* name, s32* out);
 extern "C" int EvtSeqResolveAnmChr2(u8* data, const char* name, s32* out, s32* out2);
 extern "C" int EvtSeqFindResFloat(u8* data, const char* name, f32* out);
-extern "C" void EvtSeqUpdateSequence(cf::CTaskREvtSequence* self);
-extern "C" void EvtSeqDispatchObjs(cf::CTaskREvtSequence* self);
-extern "C" void EvtSeqUpdateEvtTable(cf::CTaskREvtSequence* self);
+extern "C" void EvtSeqUpdateSequence(cf::CTaskREvtSequence* obj);
+extern "C" void EvtSeqDispatchObjs(cf::CTaskREvtSequence* obj);
+extern "C" void EvtSeqUpdateEvtTable(cf::CTaskREvtSequence* obj);
 extern "C" void EvtSeqXorSeqBuffer(const char* path, EvtC450Buf* buf, s32 limit);
 
 // Imports for EvtSeqUpdateEvtTable (event-sequence update): minimap/event gates

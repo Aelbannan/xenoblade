@@ -404,7 +404,7 @@ void CPassiveSkillInfo_init(UI::CPassiveSkillInfo* obj) {
                           : "fileID_1";
     u16 msgId = BdatGetU16ByTableKey("MNU_kyeassign", sel, 0x87);
     char* texName = MakeTplNameSysFile(msgId);
-    TPLPalette* res = (TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(0x74696d67, texName, 0);
+    TPLPalette* res = (TPLPalette*)(TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(0x74696d67, texName, 0);
     if (res != 0) {
         PaneSetTexPaletteByName(obj->mpLayout, "pic_soatbtn", res);
         // Hoist the texture dimension reads ahead of the pane lookup so they
@@ -545,12 +545,12 @@ void CPassiveSkillInfo_setNameTex(UI::CPassiveSkillInfo* info, u8 id1, u8 id2) {
     u16 v1 = BdatGetU16Direct(table, "tag_icon", id1);
     u16 v2 = BdatGetU16Direct(table, "tag_icon", id2);
     char* text1 = MakeTplNameSysFile(v1);
-    TPLPalette* res1 = (TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(0x74696d67, text1, 0);
+    TPLPalette* res1 = (TPLPalette*)(TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(0x74696d67, text1, 0);
     if (res1 != 0) {
         PaneSetTexPaletteByName(info->mpLayout, "pic_face02", res1);
     }
     char* text2 = MakeTplNameSysFile(v2);
-    TPLPalette* res2 = (TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(0x74696d67, text2, 0);
+    TPLPalette* res2 = (TPLPalette*)(TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(0x74696d67, text2, 0);
     if (res2 != 0) {
         PaneSetTexPaletteByName(info->mpLayout, "pic_face01", res2);
     }
@@ -588,7 +588,7 @@ void CPassiveSkillLine_refreshSkillCell(UI::CPassiveSkillLine* obj, int state, i
         LayoutSetTextBoxFmtValue(obj->field_8, "txt_exp03", text, 0);
         u8 v2 = BdatGetU8Direct((const void*)gpPassiveSkillEffectBdat, "val_type", (u8)v1);
         UI::CPSkillRecord* rec = reinterpret_cast<UI::CPSkillRecord*>(
-            (u8*)CtrlObjectParam_GetCharEntry(id) + row * 0xc4 + 0x3534);
+            reinterpret_cast<u8*>(&reinterpret_cast<cf::CtrlObjectParamEntry*>(CtrlObjectParam_GetCharEntry(id))->artsGroups[row]));
         u8 found = 1;
         for (u8 i = 1; i <= 5; i++) {
             if (rec->slots[i].word == 0) {
@@ -706,13 +706,13 @@ void CPassiveSkillLine_refreshSkillCell(UI::CPassiveSkillLine* obj, int state, i
             LayoutSetTextBoxFmtValue(obj->field_8, "txt_value05", "", 0);
             char* t18 = BdatTouchStringCell("MNU_passive", "name", 0x18);
             LayoutSetTextBoxFmtValue(obj->field_8, "txt_exp07", t18, 0);
-            void* res = 0;
+            TPLPalette* res = 0;
             switch (spId) {
-            case 0: res = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf40_kiz_pcicon_e00.tpl", 0); break;
-            case 1: res = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf40_kiz_pcicon_d00.tpl", 0); break;
-            case 2: res = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf40_kiz_pcicon_c00.tpl", 0); break;
-            case 3: res = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf40_kiz_pcicon_b00.tpl", 0); break;
-            case 4: res = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf40_kiz_pcicon_a00.tpl", 0); break;
+            case 0: res = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf40_kiz_pcicon_e00.tpl", 0); break;
+            case 1: res = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf40_kiz_pcicon_d00.tpl", 0); break;
+            case 2: res = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf40_kiz_pcicon_c00.tpl", 0); break;
+            case 3: res = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf40_kiz_pcicon_b00.tpl", 0); break;
+            case 4: res = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf40_kiz_pcicon_a00.tpl", 0); break;
             }
             if (res != 0) {
                 PaneSetTexPaletteByName(obj->field_8, "pic_kizicon", (TPLPalette*)res);
@@ -916,7 +916,7 @@ void CPassiveSkillLine_refreshSP(UI::CPassiveSkillLine* obj, int id) {
     // into a lower register (r26).
     u32 total;
     UI::CPSkillCharState* charSkills = reinterpret_cast<UI::CPSkillCharState*>(
-        (u8*)CtrlObjectParam_GetCharEntry((u8)id) + 0x3534);
+        reinterpret_cast<u8*>(reinterpret_cast<cf::CtrlObjectParamEntry*>(CtrlObjectParam_GetCharEntry((u8)id))->artsGroups));
     UI::CPSkillRecord* rec;
     u32 sum = 0;
     for (u8 row = 0; row < 6; row++) {
@@ -945,7 +945,7 @@ void CPassiveSkillLine_refreshSP(UI::CPassiveSkillLine* obj, int id) {
 // refresh the three summary panes.
 void CPassiveSkillLine_setCellMessage(UI::CPassiveSkillLine* obj, int charId, int row, int slot) {
     UI::CPSkillCharState* charSkills = reinterpret_cast<UI::CPSkillCharState*>(
-        (u8*)CtrlObjectParam_GetCharEntry(charId) + 0x3534);
+        reinterpret_cast<u8*>(reinterpret_cast<cf::CtrlObjectParamEntry*>(CtrlObjectParam_GetCharEntry(charId))->artsGroups));
     UI::CPSkillRecord* rec = &charSkills->records[row];
     if (rec->slots[slot + 1].word != 0 || charId == 0) {
         char* msg4 = BdatTouchStringCell("MNU_passive", "name", 4);
@@ -1819,7 +1819,7 @@ void CPassiveSkillLine_handleInput(UI::CPassiveSkillLine* obj) {
                     u8 ch = GetCollectedFlagByte(obj->field_F3);
                     u8 f4 = obj->field_F4;
                     CPSkillCharState* charSkills = reinterpret_cast<CPSkillCharState*>(
-                        (u8*)CtrlObjectParam_GetCharEntry(ch) + 0x3534);
+                        reinterpret_cast<u8*>(reinterpret_cast<cf::CtrlObjectParamEntry*>(CtrlObjectParam_GetCharEntry(ch))->artsGroups));
                     s8 fe = (s8)obj->field_FE;
                     u8 row = sPassiveSkillCharRows[(ch - 1) * 8 + f4 - 1];
                     ((CPcKizunagramBig*)charSkills)->KizunagramStoreWorkEntry(row, fe + 1, obj->field_F8 + obj->field_F7 * 5 + (f4 - 1) * 0x19 + 1);
@@ -1833,7 +1833,7 @@ void CPassiveSkillLine_handleInput(UI::CPassiveSkillLine* obj) {
                     // field_FD-th non-matching entry, and pay its SP cost.
                     u8 ch = GetCollectedFlagByte(obj->field_F3);
                     CPSkillCharState* charSkills = reinterpret_cast<CPSkillCharState*>(
-                        (u8*)CtrlObjectParam_GetCharEntry(ch) + 0x3534);
+                        reinterpret_cast<u8*>(reinterpret_cast<cf::CtrlObjectParamEntry*>(CtrlObjectParam_GetCharEntry(ch))->artsGroups));
                     s8 fe = (s8)obj->field_FE;
                     u8 f2 = obj->field_F2;
                     u32 costLo = 0;
@@ -1883,7 +1883,7 @@ void CPassiveSkillLine_handleInput(UI::CPassiveSkillLine* obj) {
         // one there is nothing to update.
         u8 ch = GetCollectedFlagByte(obj->field_F3);
         CPSkillCharState* charSkills = reinterpret_cast<CPSkillCharState*>(
-            (u8*)CtrlObjectParam_GetCharEntry(ch) + 0x3534);
+            reinterpret_cast<u8*>(reinterpret_cast<cf::CtrlObjectParamEntry*>(CtrlObjectParam_GetCharEntry(ch))->artsGroups));
         if ((s8)obj->field_F5 == (s32)charSkills->costs[5]) {
             playUISound(5);
             return;
@@ -1917,7 +1917,7 @@ void CPassiveSkillLine_handleInput(UI::CPassiveSkillLine* obj) {
         u8 ch = GetCollectedFlagByte(obj->field_F3);
         u8 f4 = obj->field_F4;
         CPSkillCharState* charSkills = reinterpret_cast<CPSkillCharState*>(
-            (u8*)CtrlObjectParam_GetCharEntry(ch) + 0x3534);
+            reinterpret_cast<u8*>(reinterpret_cast<cf::CtrlObjectParamEntry*>(CtrlObjectParam_GetCharEntry(ch))->artsGroups));
         s8 fe = (s8)obj->field_FE;
         u8 skillId = sPassiveSkillCharRows[(ch - 1) * 8 + f4 - 1];
         CPSkillSlot* slot = &charSkills->records2[skillId].slots[fe + 1];
@@ -2022,7 +2022,7 @@ void CPassiveSkillLine_confirmAcquire(void* rawObj) {
         return;
     }
     u8 ch = GetCollectedFlagByte(obj->field_F3);
-    u8* learnBase = (u8*)CtrlObjectParam_GetCharEntry(ch) + 0x3534;
+    u8* learnBase = reinterpret_cast<u8*>(reinterpret_cast<cf::CtrlObjectParamEntry*>(CtrlObjectParam_GetCharEntry(ch))->artsGroups);
     u8 catIdx = 0;
     for (u8 i7 = 0; i7 < obj->field_F2;) {
         if (obj->field_EA[i7] == ch) {
@@ -2485,7 +2485,7 @@ void CPassiveSkillLine_updateSkillTabs(UI::CPassiveSkillLine* obj) {
     u8 id = GetCollectedFlagByte(obj->field_F3);
     for (u8 i = 1; i <= 5; i++) {
         sprintf(bufTab, "mf20_skl01_pc%02dcat%02d.tpl", id, i);
-        void* res = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, bufTab, 0);
+        TPLPalette* res = (TPLPalette*)(TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, bufTab, 0);
         if (res != 0) {
             sprintf(bufTab, "pic_cat%02d", i);
             PaneSetTexPaletteByName(obj->field_8, (const char*)bufTab, (TPLPalette*)res);
@@ -2501,7 +2501,7 @@ void CPassiveSkillLine_updateSkillTabs(UI::CPassiveSkillLine* obj) {
     u8 v = BdatGetU8Direct((const void*)gpPassiveSkillValueBdat, "flag", (u8)idxA);
     if (CtrlRemote_TouchBitByArg((u8)v + 0x3509) != 0) {
         setPaneVisible(obj->field_8->GetRootPane()->FindPaneByName("nul_cat04", true), 1);
-        void* res = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl00_plbs02.tpl", 0);
+        TPLPalette* res = (TPLPalette*)(TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl00_plbs02.tpl", 0);
         if (res != 0) {
             PaneSetTexPaletteByName(obj->field_8, "pic_bis02", (TPLPalette*)res);
         }
@@ -2511,7 +2511,7 @@ void CPassiveSkillLine_updateSkillTabs(UI::CPassiveSkillLine* obj) {
         obj->field_F9 = 1;
     } else {
         setPaneVisible(obj->field_8->GetRootPane()->FindPaneByName("nul_cat04", true), 0);
-        void* res = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl00_plbs04.tpl", 0);
+        TPLPalette* res = (TPLPalette*)(TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl00_plbs04.tpl", 0);
         if (res != 0) {
             PaneSetTexPaletteByName(obj->field_8, "pic_bis02", (TPLPalette*)res);
         }
@@ -2522,7 +2522,7 @@ void CPassiveSkillLine_updateSkillTabs(UI::CPassiveSkillLine* obj) {
     u8 v2 = BdatGetU8Direct((const void*)gpPassiveSkillValueBdat, "flag", (u8)idxB);
     if (CtrlRemote_TouchBitByArg(v2 + 0x3509) != 0) {
         setPaneVisible(obj->field_8->GetRootPane()->FindPaneByName("nul_cat05", true), 1);
-        void* res = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl00_plbs03.tpl", 0);
+        TPLPalette* res = (TPLPalette*)(TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl00_plbs03.tpl", 0);
         if (res != 0) {
             PaneSetTexPaletteByName(obj->field_8, "pic_bis03", (TPLPalette*)res);
         }
@@ -2532,7 +2532,7 @@ void CPassiveSkillLine_updateSkillTabs(UI::CPassiveSkillLine* obj) {
         obj->field_FA = 1;
     } else {
         setPaneVisible(obj->field_8->GetRootPane()->FindPaneByName("nul_cat05", true), 0);
-        void* res = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl00_plbs05.tpl", 0);
+        TPLPalette* res = (TPLPalette*)(TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl00_plbs05.tpl", 0);
         if (res != 0) {
             PaneSetTexPaletteByName(obj->field_8, "pic_bis03", (TPLPalette*)res);
         }
@@ -2563,30 +2563,30 @@ void CPassiveSkillLine_updateSkillTabs(UI::CPassiveSkillLine* obj) {
             u8 v3 = BdatGetU8Direct((const void*)gpPassiveSkillBdat, "point_PP", (u8)gridIdx);
             u32 word = rec->slots[i].word;
             u16 value = (u16)(v3 * 0x64);
-            void* res2 = 0;
+            TPLPalette* res2 = 0;
             if (word == 0) {
                 switch (v1) {
-                case 1: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c00.tpl", 0); break;
-                case 2: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c01.tpl", 0); break;
-                case 3: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c02.tpl", 0); break;
-                case 4: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c03.tpl", 0); break;
-                case 5: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c04.tpl", 0); break;
+                case 1: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c00.tpl", 0); break;
+                case 2: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c01.tpl", 0); break;
+                case 3: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c02.tpl", 0); break;
+                case 4: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c03.tpl", 0); break;
+                case 5: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c04.tpl", 0); break;
                 }
             } else if (v2b == 1) {
                 switch (v1) {
-                case 1: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a00.tpl", 0); break;
-                case 2: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a01.tpl", 0); break;
-                case 3: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a02.tpl", 0); break;
-                case 4: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a03.tpl", 0); break;
-                case 5: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a04.tpl", 0); break;
+                case 1: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a00.tpl", 0); break;
+                case 2: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a01.tpl", 0); break;
+                case 3: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a02.tpl", 0); break;
+                case 4: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a03.tpl", 0); break;
+                case 5: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a04.tpl", 0); break;
                 }
             } else {
                 switch (v1) {
-                case 1: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b00.tpl", 0); break;
-                case 2: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b01.tpl", 0); break;
-                case 3: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b02.tpl", 0); break;
-                case 4: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b03.tpl", 0); break;
-                case 5: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b04.tpl", 0); break;
+                case 1: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b00.tpl", 0); break;
+                case 2: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b01.tpl", 0); break;
+                case 3: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b02.tpl", 0); break;
+                case 4: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b03.tpl", 0); break;
+                case 5: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b04.tpl", 0); break;
                 }
             }
             if (res2 != 0) {
@@ -2595,7 +2595,7 @@ void CPassiveSkillLine_updateSkillTabs(UI::CPassiveSkillLine* obj) {
             }
             u32 msgId = BdatGetU16Direct(gpPassiveSkillHelpBdat, "icon", (u8)gridIdx);
             char* text = MakeTplNameSysFile((u16)msgId);
-            void* res3 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, text, 0);
+            TPLPalette* res3 = (TPLPalette*)(TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, text, 0);
             if (res3 != 0) {
                 sprintf(buf, "pic_ic_sl%02d_%02d", rowP1, i);
                 PaneSetTexPaletteByName(obj->field_8, (const char*)buf, (TPLPalette*)res3);
@@ -2713,13 +2713,13 @@ void CPassiveSkillLine_updateLearnGrid(UI::CPassiveSkillLine* obj) {
     obj->field_F4 = entry2;
     u32 msgId = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "tag_icon", entry2);
     char* text = MakeTplNameSysFile((u16)msgId);
-    void* res = CUICfManager_getArcResourceAccessor()->GetResource(0x74696d67, text, 0);
+    TPLPalette* res = (TPLPalette*)(TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(0x74696d67, text, 0);
     if (res != 0) {
         PaneSetTexPaletteByName(obj->field_8, "pic_fc_pt00", (TPLPalette*)res);
     }
     for (u8 i = 1; i <= 5; i++) {
         sprintf(bufA, "mf20_skl01_pc%02dcat%02d.tpl", entry2, i);
-        void* res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, bufA, 0);
+        TPLPalette* res2 = (TPLPalette*)(TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, bufA, 0);
         if (res2 != 0) {
             sprintf(bufA, "pic_cat%02d", i);
             PaneSetTexPaletteByName(obj->field_8, (const char*)bufA, (TPLPalette*)res2);
@@ -2733,14 +2733,14 @@ void CPassiveSkillLine_updateLearnGrid(UI::CPassiveSkillLine* obj) {
     u8 vv = BdatGetU8Direct((const void*)gpPassiveSkillValueBdat, "flag", r0);
     if (CtrlRemote_TouchBitByArg((u8)vv + 0x3509) != 0) {
         setPaneVisible(obj->field_8->GetRootPane()->FindPaneByName("nul_cat04", true), 1);
-        void* res3 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl00_plbs02.tpl", 0);
+        TPLPalette* res3 = (TPLPalette*)(TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl00_plbs02.tpl", 0);
         if (res3 != 0) {
             PaneSetTexPaletteByName(obj->field_8, "pic_bis02", (TPLPalette*)res3);
         }
         obj->field_FB = 1;
     } else {
         setPaneVisible(obj->field_8->GetRootPane()->FindPaneByName("nul_cat04", true), 0);
-        void* res3 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl00_plbs04.tpl", 0);
+        TPLPalette* res3 = (TPLPalette*)(TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl00_plbs04.tpl", 0);
         if (res3 != 0) {
             PaneSetTexPaletteByName(obj->field_8, "pic_bis02", (TPLPalette*)res3);
         }
@@ -2748,20 +2748,20 @@ void CPassiveSkillLine_updateLearnGrid(UI::CPassiveSkillLine* obj) {
     u8 vv2 = BdatGetU8Direct((const void*)gpPassiveSkillValueBdat, "flag", nextRow);
     if (CtrlRemote_TouchBitByArg(vv2 + 0x3509) != 0) {
         setPaneVisible(obj->field_8->GetRootPane()->FindPaneByName("nul_cat05", true), 1);
-        void* res3 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl00_plbs03.tpl", 0);
+        TPLPalette* res3 = (TPLPalette*)(TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl00_plbs03.tpl", 0);
         if (res3 != 0) {
             PaneSetTexPaletteByName(obj->field_8, "pic_bis03", (TPLPalette*)res3);
         }
         obj->field_FC = 1;
     } else {
         setPaneVisible(obj->field_8->GetRootPane()->FindPaneByName("nul_cat05", true), 0);
-        void* res3 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl00_plbs05.tpl", 0);
+        TPLPalette* res3 = (TPLPalette*)(TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl00_plbs05.tpl", 0);
         if (res3 != 0) {
             PaneSetTexPaletteByName(obj->field_8, "pic_bis03", (TPLPalette*)res3);
         }
     }
     UI::CPSkillCharState* charSkills = reinterpret_cast<UI::CPSkillCharState*>(
-        (u8*)CtrlObjectParam_GetCharEntry((u8)entry2) + 0x3534);
+        reinterpret_cast<u8*>(reinterpret_cast<cf::CtrlObjectParamEntry*>(CtrlObjectParam_GetCharEntry((u8)entry2))->artsGroups));
     for (u8 row = 0; row < 5; row++) {
         sprintf(bufB, "pic_ef%02d_00", row + 1);
         nw4r::lyt::Pane* paneA = obj->field_8->GetRootPane()->FindPaneByName(bufB, true);
@@ -2782,30 +2782,30 @@ void CPassiveSkillLine_updateLearnGrid(UI::CPassiveSkillLine* obj) {
             u8 v2 = BdatGetU8Direct((const void*)gpPassiveSkillBdat, "target", gridIdx);
             BdatGetU8Direct((const void*)gpPassiveSkillBdat, "point_PP", gridIdx);
             u32 word = rec->slots[i].word;
-            void* res2 = 0;
+            TPLPalette* res2 = 0;
             if (word == 0) {
                 switch (v1) {
-                case 1: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c00.tpl", 0); break;
-                case 2: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c01.tpl", 0); break;
-                case 3: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c02.tpl", 0); break;
-                case 4: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c03.tpl", 0); break;
-                case 5: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c04.tpl", 0); break;
+                case 1: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c00.tpl", 0); break;
+                case 2: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c01.tpl", 0); break;
+                case 3: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c02.tpl", 0); break;
+                case 4: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c03.tpl", 0); break;
+                case 5: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c04.tpl", 0); break;
                 }
             } else if (v2 == 1) {
                 switch (v1) {
-                case 1: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a00.tpl", 0); break;
-                case 2: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a01.tpl", 0); break;
-                case 3: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a02.tpl", 0); break;
-                case 4: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a03.tpl", 0); break;
-                case 5: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a04.tpl", 0); break;
+                case 1: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a00.tpl", 0); break;
+                case 2: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a01.tpl", 0); break;
+                case 3: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a02.tpl", 0); break;
+                case 4: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a03.tpl", 0); break;
+                case 5: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a04.tpl", 0); break;
                 }
             } else {
                 switch (v1) {
-                case 1: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b00.tpl", 0); break;
-                case 2: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b01.tpl", 0); break;
-                case 3: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b02.tpl", 0); break;
-                case 4: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b03.tpl", 0); break;
-                case 5: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b04.tpl", 0); break;
+                case 1: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b00.tpl", 0); break;
+                case 2: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b01.tpl", 0); break;
+                case 3: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b02.tpl", 0); break;
+                case 4: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b03.tpl", 0); break;
+                case 5: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b04.tpl", 0); break;
                 }
             }
             if (res2 != 0) {
@@ -2814,7 +2814,7 @@ void CPassiveSkillLine_updateLearnGrid(UI::CPassiveSkillLine* obj) {
             }
             u32 msgId2 = BdatGetU16Direct(gpPassiveSkillHelpBdat, "icon", gridIdx);
             char* text2 = MakeTplNameSysFile((u16)msgId2);
-            void* res3 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, text2, 0);
+            TPLPalette* res3 = (TPLPalette*)(TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, text2, 0);
             if (res3 != 0) {
                 sprintf(bufB, "pic_ic_sl%02d_%02d", rowP1, i);
                 PaneSetTexPaletteByName(obj->field_8, (const char*)bufB, (TPLPalette*)res3);
@@ -2836,13 +2836,13 @@ void CPassiveSkillLine_updateLearnGrid(UI::CPassiveSkillLine* obj) {
             sprintf(bufB, "pic_msk_sl%02d_%02d", rowP1, i);
             nw4r::lyt::Pane* pane6 = obj->field_8->GetRootPane()->FindPaneByName(bufB, true);
             setPaneVisible(pane6, (u32)(word == 0));
-            void* res4 = 0;
+            TPLPalette* res4 = 0;
             switch (v1) {
-            case 1: res4 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_lck00.tpl", 0); break;
-            case 2: res4 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_lck01.tpl", 0); break;
-            case 3: res4 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_lck02.tpl", 0); break;
-            case 4: res4 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_lck03.tpl", 0); break;
-            case 5: res4 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_lck04.tpl", 0); break;
+            case 1: res4 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_lck00.tpl", 0); break;
+            case 2: res4 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_lck01.tpl", 0); break;
+            case 3: res4 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_lck02.tpl", 0); break;
+            case 4: res4 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_lck03.tpl", 0); break;
+            case 5: res4 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_lck04.tpl", 0); break;
             }
             if (res4 != 0) {
                 nw4r::lyt::Pane* pane2 = obj->field_8->GetRootPane()->FindPaneByName(bufB, true);
@@ -2880,7 +2880,7 @@ void CPassiveSkillLine_updateLearnGrid(UI::CPassiveSkillLine* obj) {
                 sprintf(bufB, "pic_curs_sl%02d_%02d", rowP1, i);
                 nw4r::lyt::Pane* pane5 = obj->field_8->GetRootPane()->FindPaneByName(bufB, true);
                 if (found != 0) {
-                    void* res5 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl00_curs03.tpl", 0);
+                    TPLPalette* res5 = (TPLPalette*)(TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl00_curs03.tpl", 0);
                     if (res5 != 0) {
                         PaneSetTexPalette(pane5, (TPLPalette*)(reinterpret_cast<u32>(res5)));
                         GXColorS10 c1, c2;
@@ -2911,7 +2911,7 @@ void CPassiveSkillLine_updateLearnGrid(UI::CPassiveSkillLine* obj) {
                     if (remaining >= (s32)(u16)(u16)costId) {
                         nw4r::lyt::Pane* pane6b = obj->field_8->GetRootPane()->FindPaneByName(bufB, true);
                         if (isPaneVisible(pane6b) == 0) {
-                            void* res6 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl00_curs01.tpl", 0);
+                            TPLPalette* res6 = (TPLPalette*)(TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl00_curs01.tpl", 0);
                             if (res6 != 0) {
                                 PaneSetTexPalette(pane6b, (TPLPalette*)(reinterpret_cast<u32>(res6)));
                                 GXColorS10 c1, c2;
@@ -2922,7 +2922,7 @@ void CPassiveSkillLine_updateLearnGrid(UI::CPassiveSkillLine* obj) {
                             obj->field_104[row * 5 + i - 1] = 1;
                         }
                     } else {
-                        void* res7 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl00_curs02.tpl", 0);
+                        TPLPalette* res7 = (TPLPalette*)(TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl00_curs02.tpl", 0);
                         if (res7 != 0) {
                             PaneSetTexPalette(pane5, (TPLPalette*)(reinterpret_cast<u32>(res7)));
                             GXColorS10 c1, c2;
@@ -2947,7 +2947,7 @@ void CPassiveSkillLine_updateLearnGrid(UI::CPassiveSkillLine* obj) {
 void CPassiveSkillLine_refreshLearnGrid(UI::CPassiveSkillLine* obj) {
     u8 id = GetCollectedFlagByte(obj->field_F3);
     UI::CPSkillCharState* charSkills = reinterpret_cast<UI::CPSkillCharState*>(
-        (u8*)CtrlObjectParam_GetCharEntry((u8)id) + 0x3534);
+        reinterpret_cast<u8*>(reinterpret_cast<cf::CtrlObjectParamEntry*>(CtrlObjectParam_GetCharEntry((u8)id))->artsGroups));
     setPaneVisible(obj->field_18->GetRootPane()->FindPaneByName("nul_pt01", true), 0);
     setPaneVisible(obj->field_18->GetRootPane()->FindPaneByName("nul_pt02", true), 0);
     setPaneVisible(obj->field_18->GetRootPane()->FindPaneByName("nul_pt03", true), 0);
@@ -2969,7 +2969,7 @@ void CPassiveSkillLine_refreshLearnGrid(UI::CPassiveSkillLine* obj) {
         setPaneVisible(obj->field_18->GetRootPane()->FindPaneByName(buf, true), 1);
         u16 msgId = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "tag_icon", entry);
         char* text = MakeTplNameSysFile(msgId);
-        void* res = CUICfManager_getArcResourceAccessor()->GetResource(0x74696d67, text, 0);
+        TPLPalette* res = (TPLPalette*)(TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(0x74696d67, text, 0);
         if (res != 0) {
             sprintf(buf, "pic_fc_pt%02d", slot);
             PaneSetTexPaletteByName(obj->field_18, (const char*)buf, (TPLPalette*)res);
@@ -2982,48 +2982,48 @@ void CPassiveSkillLine_refreshLearnGrid(UI::CPassiveSkillLine* obj) {
             sprintf(buf, "rvs_effect%02d", s);
             u8 v = BdatGetU8Direct((const void*)gpPassiveSkillIconBdat, (const char*)buf, cat);
             UI::CPSkillSlot* slotPtr = &rec->slots[s];
-            void* res2 = 0;
-            void* res3;
+            TPLPalette* res2 = 0;
+            TPLPalette* res3;
             if ((slotPtr->byte14 & 1) == 0) {
                 switch (v) {
-                case 1: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_e00.tpl", 0); break;
-                case 2: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_e01.tpl", 0); break;
-                case 3: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_e02.tpl", 0); break;
-                case 4: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_e03.tpl", 0); break;
-                case 5: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_e04.tpl", 0); break;
+                case 1: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_e00.tpl", 0); break;
+                case 2: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_e01.tpl", 0); break;
+                case 3: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_e02.tpl", 0); break;
+                case 4: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_e03.tpl", 0); break;
+                case 5: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_e04.tpl", 0); break;
                 }
-                res3 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0);
+                res3 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0);
             } else if (slotPtr->word != 0) {
                 u8 v2 = BdatGetU8Direct((const void*)gpPassiveSkillBdat, "target", slotPtr->word);
                 if (v2 == 1) {
                     switch (v) {
-                    case 1: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a00.tpl", 0); break;
-                    case 2: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a01.tpl", 0); break;
-                    case 3: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a02.tpl", 0); break;
-                    case 4: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a03.tpl", 0); break;
-                    case 5: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a04.tpl", 0); break;
+                    case 1: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a00.tpl", 0); break;
+                    case 2: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a01.tpl", 0); break;
+                    case 3: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a02.tpl", 0); break;
+                    case 4: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a03.tpl", 0); break;
+                    case 5: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a04.tpl", 0); break;
                     }
                 } else if (v2 == 2) {
                     switch (v) {
-                    case 1: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b00.tpl", 0); break;
-                    case 2: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b01.tpl", 0); break;
-                    case 3: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b02.tpl", 0); break;
-                    case 4: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b03.tpl", 0); break;
-                    case 5: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b04.tpl", 0); break;
+                    case 1: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b00.tpl", 0); break;
+                    case 2: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b01.tpl", 0); break;
+                    case 3: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b02.tpl", 0); break;
+                    case 4: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b03.tpl", 0); break;
+                    case 5: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b04.tpl", 0); break;
                     }
                 }
                 msgId = BdatGetU16Direct(gpPassiveSkillHelpBdat, "icon", slotPtr->word);
                 text = MakeTplNameSysFile(msgId);
-                res3 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, text, 0);
+                res3 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, text, 0);
             } else {
                 switch (v) {
-                case 1: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_d00.tpl", 0); break;
-                case 2: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_d01.tpl", 0); break;
-                case 3: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_d02.tpl", 0); break;
-                case 4: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_d03.tpl", 0); break;
-                case 5: res2 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_d04.tpl", 0); break;
+                case 1: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_d00.tpl", 0); break;
+                case 2: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_d01.tpl", 0); break;
+                case 3: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_d02.tpl", 0); break;
+                case 4: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_d03.tpl", 0); break;
+                case 5: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_d04.tpl", 0); break;
                 }
-                res3 = reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0);
+                res3 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(obj->mArg)->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0);
             }
             if (res2 != 0) {
                 sprintf(buf, "pic_icbs_pt%02d_%02d", slot, s);
@@ -3108,7 +3108,7 @@ void CPassiveSkillLine_updateStatePanes(UI::CPassiveSkillLine* obj) {
     u16 v100 = BdatGetU8Direct((const void*)gpPassiveSkillEffectBdat, "val_type", cost);
     CtrlObjectParam_GetCharEntry((u8)slotId);
     UI::CPSkillRecord* rec = &reinterpret_cast<UI::CPSkillCharState*>(
-        (u8*)CtrlObjectParam_GetCharEntry((u8)slotId) + 0x3534)->records[(s8)obj->field_F5];
+        reinterpret_cast<u8*>(reinterpret_cast<cf::CtrlObjectParamEntry*>(CtrlObjectParam_GetCharEntry((u8)slotId))->artsGroups))->records[(s8)obj->field_F5];
     for (u8 si = 1; si <= 5; si++) {
         u32 word = rec->slots[si].word;
         if (word != 0) {
@@ -3176,7 +3176,7 @@ u8 row = rowTab[obj->field_EA[i2]];
 cost = row;
 cat = (u8)(obj->field_FE + 1);
 UI::CPSkillSlot* rec = &reinterpret_cast<UI::CPSkillCharState*>(
-    (u8*)CtrlObjectParam_GetCharEntry(ch) + 0x3534)->records2[row].slots[1];
+    reinterpret_cast<u8*>(reinterpret_cast<cf::CtrlObjectParamEntry*>(CtrlObjectParam_GetCharEntry(ch))->artsGroups))->records2[row].slots[1];
 u8 flag = rec->byte14;
 found = (u8)(((flag & 1) == 0) ? 0 : (u32)((~(u32)(flag & 1) >> 24) & 0xFF));
 found = (u8)(rec->byte14 & 1) == 0 ? 0 : found;
@@ -3219,7 +3219,7 @@ u8 CPassiveSkill_getCellFlag(UI::CPassiveSkillLine* obj) {
 u8 CPassiveSkillLine_isLearned(UI::CPassiveSkillLine* obj) {
     u8 id = GetCollectedFlagByte(obj->field_F3);
     UI::CPSkillCharState* charSkills = reinterpret_cast<UI::CPSkillCharState*>(
-        (u8*)CtrlObjectParam_GetCharEntry(id) + 0x3534);
+        reinterpret_cast<u8*>(reinterpret_cast<cf::CtrlObjectParamEntry*>(CtrlObjectParam_GetCharEntry(id))->artsGroups));
     const u8* table = &sPassiveSkillCharRows[(id - 1) * 8];
     u8 count = obj->field_F2;
     u8 i = 0;
@@ -3251,7 +3251,7 @@ u8 CPassiveSkillLine_isLearned(UI::CPassiveSkillLine* obj) {
 u8 CPassiveSkillLine_isOccupied(UI::CPassiveSkillLine* obj) {
     u8 id = GetCollectedFlagByte(obj->field_F3);
     UI::CPSkillCharState* charSkills = reinterpret_cast<UI::CPSkillCharState*>(
-        (u8*)CtrlObjectParam_GetCharEntry(id) + 0x3534);
+        reinterpret_cast<u8*>(reinterpret_cast<cf::CtrlObjectParamEntry*>(CtrlObjectParam_GetCharEntry(id))->artsGroups));
     const u8* table = &sPassiveSkillCharRows[(id - 1) * 8];
     u8 count = obj->field_F2;
     u8 i = 0;
@@ -3463,7 +3463,7 @@ void CPassiveSkillLine_refreshGridAlpha(UI::CPassiveSkillLine* obj) {
 // +4).
 u8 CPassiveSkillLine_countSkillId(UI::CPassiveSkillLine* obj, int id) {
     UI::CPSkillCharState* charSkills = reinterpret_cast<UI::CPSkillCharState*>(
-        (u8*)CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(obj->field_F3)) + 0x3534);
+        reinterpret_cast<u8*>(reinterpret_cast<cf::CtrlObjectParamEntry*>(CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(obj->field_F3)))->artsGroups));
     u8 count = 0;
     UI::CPSkillRecord* rec;
     for (u8 row = 0; row < 5; row++) {
@@ -3530,7 +3530,7 @@ void UI::CPassiveSkill::loadSkillData() {
         u8 b0 = 0;
         FetchRelatePair(&b1, &b0, ch);
 
-        u8* recBase1 = (u8*)CtrlObjectParam_GetCharEntry(b1) + 0x3534;
+        u8* recBase1 = reinterpret_cast<u8*>(reinterpret_cast<cf::CtrlObjectParamEntry*>(CtrlObjectParam_GetCharEntry(b1))->artsGroups);
         u8 cat1 = 0;
         u32 idx1 = (b1 - 1) * 8;
         u8 row1 = sPassiveSkillCharRows[idx1 + b0 - 1];
@@ -3561,7 +3561,7 @@ void UI::CPassiveSkill::loadSkillData() {
             }
         }
 
-        u8* recBase2 = (u8*)CtrlObjectParam_GetCharEntry(b0) + 0x3534;
+        u8* recBase2 = reinterpret_cast<u8*>(reinterpret_cast<cf::CtrlObjectParamEntry*>(CtrlObjectParam_GetCharEntry(b0))->artsGroups);
         u8 cat2 = 0;
         u32 idx2 = (b0 - 1) * 8;
         u8 row2 = sPassiveSkillCharRows[idx2 + b1 - 1];
@@ -3868,7 +3868,7 @@ bool UI::CPassiveSkill::OnFileEvent(CEventFile* ev) {
             "CPassiveSkill", 0);
         Class_8045F858 guard(&mUnk8);
         CFileHandle* fh = (CFileHandle*)field_18;
-        void* buf = fh->mData;
+        u8* buf = (u8*)fh->mData;
         fh->mData = 0;
         mtl::MemManager::setMemInitFlag(false);
         field_20 = (u32)CLibLayout::createArcResourceAccessor();
@@ -3891,17 +3891,17 @@ bool UI::CPassiveSkill::OnFileEvent(CEventFile* ev) {
         fh2->mData = 0;
         CBdat::setBdatEntry(2, 0);
         Bdat_GetTable_AA34();
-        gpPassiveSkillHelpBdat = getFP("MNU_PSskil");
+        gpPassiveSkillHelpBdat = (BdatFileData*)getFP("MNU_PSskil");
         Bdat_GetTable_AA34();
-        gpPassiveSkillCharBdat = getFP("MNU_PSlink");
+        gpPassiveSkillCharBdat = (BdatFileData*)getFP("MNU_PSlink");
         Bdat_GetTable_AA34();
-        gpPassiveSkillIconBdat = getFP("MNU_PSset");
+        gpPassiveSkillIconBdat = (BdatFileData*)getFP("MNU_PSset");
         Bdat_GetTable_AA34();
-        gpPassiveSkillBdat = getFP("BTL_PSVskill");
+        gpPassiveSkillBdat = (BdatFileData*)getFP("BTL_PSVskill");
         Bdat_GetTable_AA34();
-        gpPassiveSkillValueBdat = getFP("BTL_PSVlink");
+        gpPassiveSkillValueBdat = (BdatFileData*)getFP("BTL_PSVlink");
         Bdat_GetTable_AA34();
-        gpPassiveSkillEffectBdat = getFP("BTL_PSSlist");
+        gpPassiveSkillEffectBdat = (BdatFileData*)getFP("BTL_PSSlist");
         field_1C = 0;
         CPassiveSkill_learnAllSkills(this);
         return 1;
@@ -3910,11 +3910,11 @@ bool UI::CPassiveSkill::OnFileEvent(CEventFile* ev) {
 
 // Retail .sbss block (0x18 bytes) owned by this TU: BDAT file handles filled
 // by the on-file-event loader above and read by the skill-pane refreshers.
-void* gpPassiveSkillHelpBdat;
-void* gpPassiveSkillCharBdat;
-void* gpPassiveSkillIconBdat;
-void* gpPassiveSkillBdat;
-void* gpPassiveSkillValueBdat;
-void* gpPassiveSkillEffectBdat;
+BdatFileData* gpPassiveSkillHelpBdat;
+BdatFileData* gpPassiveSkillCharBdat;
+BdatFileData* gpPassiveSkillIconBdat;
+BdatFileData* gpPassiveSkillBdat;
+BdatFileData* gpPassiveSkillValueBdat;
+BdatFileData* gpPassiveSkillEffectBdat;
 
 

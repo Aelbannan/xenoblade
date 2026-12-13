@@ -130,8 +130,8 @@ extern const char* lbl_eu_806624E8;
 
 // Collection-state helpers (raw retail symbol spellings).
 extern u32 gmGameFlags;
-void awardCollectCount(void* self);
-int isCollepediaId(void* self);
+void awardCollectCount(void* mgr);
+int isCollepediaId(void* mgr);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 void CtrlObjectParam_BumpArtsCounter(void* p, int flag);
 void fireLvUpMode2(void* p);
@@ -157,12 +157,12 @@ void* CPartsChange_FindActorById(void* table, u32 id);
 
 // Same lookup, but TU-local so MWCC inlines it at the FireIdEffect site
 // (retail inlines the scan there and keeps a bl at ResolveActorEntry).
-static inline CfPartsElem4C* FindEntryByIdInline(u8* self, u32 id) {
+static inline CfPartsElem4C* FindEntryByIdInline(u8* mgr, u32 id) {
     if (id != 0) {
-        u32 n = reinterpret_cast<CfPartsManager*>(self)->mElems.mCount;
-        CfPartsElem4C* p = reinterpret_cast<CfPartsManager*>(self)->mElems.mElems;
+        u32 n = reinterpret_cast<CfPartsManager*>(mgr)->mElems.mCount;
+        CfPartsElem4C* p = reinterpret_cast<CfPartsManager*>(mgr)->mElems.mElems;
         for (u32 i = 0; i < n; i++) {
-            if (id == p->field_1C) return &reinterpret_cast<CfPartsManager*>(self)->mElems.mElems[i];
+            if (id == p->field_1C) return &reinterpret_cast<CfPartsManager*>(mgr)->mElems.mElems[i];
             p++;
         }
     }
@@ -200,11 +200,11 @@ cf::CPartsChange::CPartsChange() {
 // -- it only runs the size-gated operator delete and returns self. It is
 // spelled with the raw retail symbol so that defining it does not make MWCC
 // emit __vt__Q22cf12CPartsChange here before the other slots are members.
-extern "C" void* __dt__Q22cf12CPartsChangeFv(void* self, int flags) {
-    if (self != 0) {
-        if (flags > 0) operator delete(self);
+extern "C" void* __dt__Q22cf12CPartsChangeFv(void* mgr, int flags) {
+    if (mgr != 0) {
+        if (flags > 0) operator delete(mgr);
     }
-    return self;
+    return mgr;
 }
 
 // Name-source object reached through this+8: slot 0x20 returns the name
@@ -360,7 +360,7 @@ cf::CPartsChangeMan::~CPartsChangeMan() {
 
 extern "C" u32 spPartsActorTable;
 extern "C" int spPartsLandmarkTable;
-extern "C" void CPartsChange_FlushChangeList(u8* self);
+extern "C" void CPartsChange_FlushChangeList(u8* mgr);
 
 extern "C" void* CPartsChange_GetActorTable(void) { return (void*)spPartsActorTable; }
 
@@ -419,7 +419,7 @@ done:;
 
 int CPartsChange_GetLandmarkTable(void) { return spPartsLandmarkTable; }
 
-extern "C" void CPartsChange_DispatchChangeList(u8* self) { CPartsChange_FlushChangeList(self); }
+extern "C" void CPartsChange_DispatchChangeList(u8* mgr) { CPartsChange_FlushChangeList(mgr); }
 
 extern void* findObjectById(int);
 int lookupWorkAtAddr(void* addr);
@@ -430,7 +430,7 @@ extern "C" s16 sPartsChangeLoadState;
 // table has bit0 set, resolve up to 16 object ids through findObjectById,
 // keep those that pass lookupWorkAtAddr, then notify each via gmFileObject
 // and reset the list / 0xA40-byte work buffer.
-extern "C" void CPartsChange_FlushChangeList(u8* self) {
+extern "C" void CPartsChange_FlushChangeList(u8* mgr) {
     struct Slot {
         int id;
         u32 pad;
@@ -441,7 +441,7 @@ extern "C" void CPartsChange_FlushChangeList(u8* self) {
         Slot* slots;
     };
 
-    Node* sentinel = *(Node**)(self + 0xA80C);
+    Node* sentinel = *(Node**)(mgr + 0xA80C);
     Node* node = sentinel->next;
     void* found[96];
     u32 count = 0;
@@ -470,8 +470,9 @@ extern "C" void CPartsChange_FlushChangeList(u8* self) {
         }
     }
 
-    *(u32*)(self + 0x9800) = 0;
-    *(u32*)(self + 0xA804) = 0;
+    cf::CPartsChangeMan* man = reinterpret_cast<cf::CPartsChangeMan*>(mgr);
+    man->mField9800 = 0;
+    man->mFieldA804 = 0;
     {
         Node* n = sentinel->next;
         while (n != sentinel) {
@@ -482,10 +483,10 @@ extern "C" void CPartsChange_FlushChangeList(u8* self) {
         sentinel->next = sentinel;
         ((u32*)sentinel)[1] = (u32)sentinel;
     }
-    memset(self + 0xA828, 0, 0xA40);
-    *(s16*)(self + 0xB272) = 5;
-    *(s16*)(self + 0xB270) = 1;
-    *(s16*)(self + 0xB274) = 0;
+    memset(man->mWork, 0, sizeof(man->mWork));
+    man->mFieldB272 = 5;
+    man->mFieldB270 = 1;
+    man->mFieldB274 = 0;
     sPartsChangeLoadState = 0;
 }
 
@@ -548,15 +549,16 @@ extern "C" void* CPartsChange_FindActorById(void* table, u32 id) {
 
 void CPartsChange_InitActorTable(){}
 // 0x54: wipe the 0x80-byte actor entry then re-seed its 0x90..0x9A block.
-void CPartsChange_InitActorEntry(u8* entry) {
+void CPartsChange_InitActorEntry(u8* entryRaw) {
+    cf::CPartsChangeWorkSlot* entry = reinterpret_cast<cf::CPartsChangeWorkSlot*>(entryRaw);
     memset(entry, 0, 0x80);
     f32 zero = sPartsChangeZeroF;
-    *(u16*)(entry + 0xA2) = 0;
-    *(u16*)(entry + 0xA0) = 0;
-    *(f32*)(entry + 0x90) = zero;
-    *(u32*)(entry + 0x94) = 0;
-    *(u16*)(entry + 0x98) = 0;
-    *(u16*)(entry + 0x9A) = 0;
+    entry->mFieldA2 = 0;
+    entry->mFieldA0 = 0;
+    entry->mField90 = zero;
+    entry->mField94 = 0;
+    entry->mField98 = 0;
+    entry->mField9A = 0;
 }
 
 u16 CfActorAccessors::GetField9E() { return reinterpret_cast<cf::CActorParam*>(this)->mField9E; }
@@ -1208,47 +1210,48 @@ static inline cf::CfObjectActor* PcActorOf(u32 id) {
 //  3. each live slot's 0x3F28 id is looked up in the BDAT name column: a
 //     "2" result commits that id and breaks out, otherwise a 1-in-100 roll
 //     (<= 30) commits it while the 0x9A mirror is unset.
-void CPartsChange_ResolveSlotReplayIds(u8* self) {
+void CPartsChange_ResolveSlotReplayIds(u8* rawSlot) {
+    cf::CPartsChangeWorkSlot* slot = reinterpret_cast<cf::CPartsChangeWorkSlot*>(rawSlot);
     for (s32 i = 0; i < 16; i++) {
-        cf::CfObjectActor* act = PcActorOf(*(u32*)(self + i * 8));
+        cf::CfObjectActor* act = PcActorOf(slot->mSlots[i][0]);
         if (act != 0) {
             act->unk64 &= ~0x04000000u;
-        } else if (PcActorOf(*(u32*)(self + i * 8)) != 0) {
-            *(u32*)(self + i * 8) = 0;
+        } else if (PcActorOf(slot->mSlots[i][0]) != 0) {
+            slot->mSlots[i][0] = 0;
         }
     }
-    cf::CfObjectActor* act0 = PcActorOf(*(u32*)self);
+    cf::CfObjectActor* act0 = PcActorOf(slot->mSlots[0][0]);
     if (act0 != 0) {
         act0->unk64 |= 0x04000000u;
-        *(u16*)(self + 0x98) = act0->unk8C_3;
-        if ((*(u16*)(self + 0xA0) & 4) == 0 || *(u16*)(self + 0x9A) == 0) {
-            *(u16*)(self + 0x9A) = act0->unk8C_3;
+        slot->mField98 = act0->unk8C_3;
+        if ((slot->mFieldA0 & 4) == 0 || slot->mField9A == 0) {
+            slot->mField9A = act0->unk8C_3;
         }
     } else {
-        *(u16*)(self + 0x98) = 0;
+        slot->mField98 = 0;
     }
     u16 replay = 0;
     void* bdat = ::cf::CfBdat::spCurBtlEneListFileData;
     for (s32 i = 0; i < 16; i++) {
-        cf::CfObjectActor* act = PcActorOf(*(u32*)(self + i * 8));
+        cf::CfObjectActor* act = PcActorOf(slot->mSlots[i][0]);
         if (act != 0) {
             replay = act->unk8C_3;
             u32 val = getBdatStringColumnValue(
                 bdat, sPartsChangeColumnNames + 0x40, (s32)replay);
             u8 b = *(u8*)&val;
             if (b == 2) {
-                *(u16*)(self + 0x9A) = replay;
-                *(u16*)(self + 0xA0) |= 4;
+                slot->mField9A = replay;
+                slot->mFieldA0 |= 4;
                 break;
             }
             if (ml::math::mtRand(100) <= 30) {
-                if ((*(u16*)(self + 0xA0) & 4) == 0 ||
-                    *(u16*)(self + 0x9A) == 0) {
-                    *(u16*)(self + 0x9A) = replay;
+                if ((slot->mFieldA0 & 4) == 0 ||
+                    slot->mField9A == 0) {
+                    slot->mField9A = replay;
                 }
             }
-        } else if (*(u32*)(self + i * 8) != 0) {
-            *(u32*)(self + i * 8) = 0;
+        } else if (slot->mSlots[i][0] != 0) {
+            slot->mSlots[i][0] = 0;
         }
     }
 }

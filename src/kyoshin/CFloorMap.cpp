@@ -28,9 +28,9 @@
 // parameter suffix) like the other FloorMap_* entry points declared in
 // CFloorMap.hpp.
 extern "C" {
-void FloorMap_RefreshFloorRows(void* self);
-void FloorMap_RebuildMarkers(void* self);
-void FloorMap_ReleaseMarkers(void* self);
+void FloorMap_RefreshFloorRows(void* obj);
+void FloorMap_RebuildMarkers(void* obj);
+void FloorMap_ReleaseMarkers(void* obj);
 }
 
 // Retail-unmangled accessor; the shared owner header uses a different
@@ -134,7 +134,7 @@ void CFloorCur::initLayout() {
     bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, "mf00_reg00_curs03_on.brlan");
 
     nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
-    void* fontObj = CDeviceFont::getFontInfo(1, mpLayout);
+    IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, mpLayout));
     u32 fontResult = (u32)((IDeviceFontInfo*)fontObj)->getFont();
     ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
 
@@ -164,7 +164,7 @@ void CFloorMarker::initLayout() {
     bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, "mf00_reg00_curs03_on.brlan");
 
     nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
-    void* fontObj = CDeviceFont::getFontInfo(1, mpLayout);
+    IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, mpLayout));
     u32 fontResult = (u32)((IDeviceFontInfo*)fontObj)->getFont();
     ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
 
@@ -185,7 +185,7 @@ void CLandCur::initLayout() {
     bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, "mf00_reg00_curs03_on.brlan");
 
     nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
-    void* fontObj = CDeviceFont::getFontInfo(1, mpLayout);
+    IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, mpLayout));
     u32 fontResult = (u32)((IDeviceFontInfo*)fontObj)->getFont();
     ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
 
@@ -205,7 +205,7 @@ void CTargetCur::initLayout() {
     bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, "mf00_reg00_curs03_on.brlan");
 
     nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
-    void* fontObj = CDeviceFont::getFontInfo(1, mpLayout);
+    IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, mpLayout));
     u32 fontResult = (u32)((IDeviceFontInfo*)fontObj)->getFont();
     ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
 
@@ -236,7 +236,7 @@ void CFloorMapCursor::Init() {
     // Font bind onto the loaded layout's root pane.
     nw4r::lyt::Layout* layout = mData;
     nw4r::lyt::Pane* rootPane = layout->GetRootPane();
-    void* fontObj = CDeviceFont::getFontInfo(1, layout);
+    IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, layout));
     u32 fontResult = (u32)((IDeviceFontInfo*)fontObj)->getFont();
     ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
 
@@ -620,7 +620,7 @@ void FloorMap_RefreshFloorRows(CFloorMapCursor* cur) {
 // file (filtered by map-id/type/region checks), then merge each accepted
 // marker into the highest floor whose height is above the marker, and finally
 // refresh the cursor pane position and scrollbar.
-void FloorMap_RebuildMarkers(void* self) {
+void FloorMap_RebuildMarkers(void* obj) {
     // Locals in retail frame-slot order; map coordinates are widened with
     // ordinary casts. MWCC materializes its own stack temps and pool
     // entries for those conversions.
@@ -669,7 +669,7 @@ void FloorMap_RebuildMarkers(void* self) {
 
     // Merge: walk the floors from the top down; the first floor whose height
     // is above the marker's y receives the marker appended to its list.
-    CFloorMapCursor* cur = (CFloorMapCursor*)self;
+    CFloorMapCursor* cur = (CFloorMapCursor*)obj;
     for (u8 j = 0; j < n; j++) {
         CFloorMapMarkerEntry* e = &entries[j];
         f32 y = e->y;
@@ -757,7 +757,7 @@ CFloorMapLayoutBlock::~CFloorMapLayoutBlock() {}
 // unless the region gimmick flag is set), projects the player position onto
 // that row's map plane, and lights exactly one of the three status panes
 // based on the measured text height.
-void FloorMap_RefreshLayoutBlock(CFloorMapLayoutBlock* self) {
+void FloorMap_RefreshLayoutBlock(CFloorMapLayoutBlock* obj) {
 
     // Stack locals declared in reverse of retail frame-slot order
     // (convB@0xA8, convA@0xA0, utf16@0x60, buf@0x40, scalars@0x28-0x3C,
@@ -783,11 +783,11 @@ void FloorMap_RefreshLayoutBlock(CFloorMapLayoutBlock* self) {
 
     // Load all 20 layouts and bind each row pane's device font.
     for (u32 i = 0; i < 20; i++) {
-        self->slots[i].layout = NULL;
-        self->slots[i].posY = 0;
-        buildLayout(&self->slots[i].layout, self->accessor, "mf03_map01_area.brlyt");
-        nw4r::lyt::Layout* lay = self->slots[i].layout;
-        void* fontObj = CDeviceFont::getFontInfo(1, lay);
+        obj->slots[i].layout = NULL;
+        obj->slots[i].posY = 0;
+        buildLayout(&obj->slots[i].layout, obj->accessor, "mf03_map01_area.brlyt");
+        nw4r::lyt::Layout* lay = obj->slots[i].layout;
+        IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, lay));
         ApplyFontToTxtPanes(lay->GetRootPane(), (const nw4r::ut::Font*)((u32)((IDeviceFontInfo*)fontObj)->getFont()));
     }
 
@@ -795,7 +795,7 @@ void FloorMap_RefreshLayoutBlock(CFloorMapLayoutBlock* self) {
     u32 fp = (u32)getFP("landmarklist");
     u32 count = Bdat_GetMaxRow_B1EC((void*)fp);
 
-    self->count = 0;
+    obj->count = 0;
 
 
     for (u32 i = 1; i <= count; i++) {
@@ -806,9 +806,9 @@ void FloorMap_RefreshLayoutBlock(CFloorMapLayoutBlock* self) {
         if (BdatGetU8Direct((const void*)fp, "category", i) == 2)
             continue;
 
-        u8 n = self->count;
-        self->count = n + 1;
-        CFloorMapLayoutSlot* e = &self->slots[n];
+        u8 n = obj->count;
+        obj->count = n + 1;
+        CFloorMapLayoutSlot* e = &obj->slots[n];
 
         // Row world position: y is truncated into the slot, x/z stay live for
         // the projection below.
@@ -957,8 +957,8 @@ inline void FloorMap_ReleaseGroup(CFloorMapMarkerLayout* slots, const char* name
 // Release the marker layout built by FloorMap_BuildMarkerLayout: every group's
 // marker panes, the panes directly under ico_root, the ico_root pane itself,
 // then the layout.
-void FloorMap_ReleaseMarkers(void* self) {
-    CFloorMapMarkerLayout* slots = (CFloorMapMarkerLayout*)self;
+void FloorMap_ReleaseMarkers(void* obj) {
+    CFloorMapMarkerLayout* slots = (CFloorMapMarkerLayout*)obj;
     FloorMap_ReleaseGroup(slots, "ico_land");
     FloorMap_ReleaseGroup(slots, "ico_mapjump");
     FloorMap_ReleaseGroup(slots, "ico_mine");
@@ -992,8 +992,8 @@ void FloorMap_ReleaseMarkers(void* self) {
 // idx 1..0x240 the pane named "pic_mask%02d" gets its visible bit set when the
 // map-table lookup GetMapItemBitFlag reports a valid (< 0x10000) result, and
 // finally all placement/refresh passes are re-run.
-void FloorMap_ReloadMarkerPanes(void* self, u8 arg2, u32 arg3, f32 arg4) {
-    CFloorMapMarkerLayout* slots = (CFloorMapMarkerLayout*)self;
+void FloorMap_ReloadMarkerPanes(void* obj, u8 arg2, u32 arg3, f32 arg4) {
+    CFloorMapMarkerLayout* slots = (CFloorMapMarkerLayout*)obj;
     slots->field_0C = arg2;
 
     FloorMap_ReleaseGroup(slots, "ico_land");
@@ -1019,12 +1019,12 @@ void FloorMap_ReloadMarkerPanes(void* self, u8 arg2, u32 arg3, f32 arg4) {
         pane->SetVisible(found == 0);
     }
 
-    FloorMap_PlacePlayerMarkerScaled((CFloorMapFull*)self);
-    FloorMap_PlacePlayerMarker(self);
-    FloorMap_PlaceWorldMarker(self);
-    FloorMap_PlaceLandmarks(self);
+    FloorMap_PlacePlayerMarkerScaled((CFloorMapFull*)obj);
+    FloorMap_PlacePlayerMarker(obj);
+    FloorMap_PlaceWorldMarker(obj);
+    FloorMap_PlaceLandmarks(obj);
     FloorMap_PlaceTypedMarkers(slots);
-    FloorMap_PlaceMarkers(self);
+    FloorMap_PlaceMarkers(obj);
     FloorMap_PlaceMarkersD(slots);
     FloorMap_PlaceMarkersC(slots);
     FloorMap_PlaceMarkersB(slots);
@@ -1035,7 +1035,7 @@ void FloorMap_ReloadMarkerPanes(void* self, u8 arg2, u32 arg3, f32 arg4) {
 // height is above the row's y (and which is the current map row), project the
 // position onto the map pane coordinates, build a uniquely-named pane from the
 // projected coordinates, create the picture pane and append it to the map root.
-void FloorMap_PlaceFloorMarker(CFloorMapMarkerLayout* self, u32 idx) {
+void FloorMap_PlaceFloorMarker(CFloorMapMarkerLayout* obj, u32 idx) {
     char buf[0x20];
     ml::CVec3 pos;
     nw4r::math::VEC3 center;
@@ -1058,7 +1058,7 @@ void FloorMap_PlaceFloorMarker(CFloorMapMarkerLayout* self, u32 idx) {
     count = (u8)Bdat_GetMaxRow_B1EC((void*)spFloorDataTable);
     for (i = 1; i <= count; i++) {
         if (BdatGetS16Direct((const void*)spFloorDataTable, "height", i) > py) {
-            if (i == self->field_0C) found = 1;
+            if (i == obj->field_0C) found = 1;
             break;
         }
     }
@@ -1084,12 +1084,12 @@ void FloorMap_PlaceFloorMarker(CFloorMapMarkerLayout* self, u32 idx) {
 
     sprintf(buf, "pic_land%d", idx);
 
-    void* pic = self->CreateMarkerPicture(0xE, work.x, work.y, -1, buf);
-    self->pane->FindPaneByName("ico_land", true)->AppendChild((nw4r::lyt::Pane*)pic);
+    nw4r::lyt::Pane* pic = obj->CreateMarkerPicture(0xE, work.x, work.y, -1, buf);
+    obj->pane->FindPaneByName("ico_land", true)->AppendChild((nw4r::lyt::Pane*)pic);
 }
 
-void FloorMap_ResolveMapPos(void* self, void* arg2) {
-    f32* result = (f32*)self;
+void FloorMap_ResolveMapPos(void* obj, void* arg2) {
+    f32* result = (f32*)obj;
     u32* slotFlag = (u32*)arg2;
 
     f32 zero = 0.0f;
@@ -1102,7 +1102,7 @@ void FloorMap_ResolveMapPos(void* self, void* arg2) {
 
     if ((gCurFldMapRow & 0xFF) == sCurrentMapId) {
         // Current world: take the live player position.
-        void* player = cf::CfGameManager::getPlayer(0);
+        cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
         if (player == NULL)
             goto done;
         CFloorMapVec3* pos = (CFloorMapVec3*)((cf::CfObject*)player)->CfObject_getPosVector();
@@ -1154,8 +1154,8 @@ done:;
 // panes (the child list of the "ico_land" pane), accumulate each marker pane's parent-chain
 // translate up to the layout root, and pick the first pane inside the hit
 // radius. The trailing digits of that pane's name are the row id.
-u32 FloorMap_PickMarkerRow(void* self) {
-    CFloorMapMarkerLayout* slots = (CFloorMapMarkerLayout*)self;
+u32 FloorMap_PickMarkerRow(void* obj) {
+    CFloorMapMarkerLayout* slots = (CFloorMapMarkerLayout*)obj;
 
     // Declared in retail frame-slot order (buf2@0x48, out@0x3c, rec@0x30,
     // acc3@0x24, acc2@0x18, acc@0xc, digits@0x8).
@@ -1218,7 +1218,7 @@ u32 FloorMap_PickMarkerRow(void* self) {
             acc3.x = ggp->GetTranslate().x;
             acc3.y = ggp->GetTranslate().y;
             acc3.z = ggp->GetTranslate().z;
-            FloorMap_AccumPaneTranslate(&rec, self, ggp->GetParent());
+            FloorMap_AccumPaneTranslate(&rec, obj, ggp->GetParent());
             nw4r::math::VEC3Add(&acc3, &acc3, &rec);
         add_acc2:
             nw4r::math::VEC3Add(&acc2, &acc2, &acc3);
@@ -1262,21 +1262,21 @@ u32 FloorMap_PickMarkerRow(void* self) {
     return 0;
 }
 
-void* CFloorMapMarkerLayout::CreateMarkerPicture(u32 iconId, f32 x, f32 y, u32 color, const char* paneName) {
+nw4r::lyt::Pane* CFloorMapMarkerLayout::CreateMarkerPicture(u32 iconId, f32 x, f32 y, u32 color, const char* paneName) {
     if (!iconId) return NULL;
     if (!paneName) return NULL;
 
-    void* result = (char*)BdatTouchStringCell("SYS_iconlist", "filename_1", iconId);
+    char* result = (char*)BdatTouchStringCell("SYS_iconlist", "filename_1", iconId);
 
     char buf[0x20];
     sprintf(buf, "%s.tpl", result);
 
     nw4r::lyt::ArcResourceAccessor* accessor = (nw4r::lyt::ArcResourceAccessor*)CUICfManager_getArcResourceAccessor();
-    void* picture = accessor->GetResource(0x74696d67, buf, NULL);
+    TPLPalette* picture = (TPLPalette*)accessor->GetResource(0x74696d67, buf, NULL);
 
     if (!picture) return NULL;
 
-    void* pic = CLibLayout::createPicture(static_cast<TPLPalette*>(picture));
+    nw4r::lyt::Pane* pic = (nw4r::lyt::Pane*)CLibLayout::createPicture(static_cast<TPLPalette*>(picture));
     nw4r::lyt::Pane* pane = static_cast<nw4r::lyt::Pane*>(pic);
     pane->SetName(paneName);
 
@@ -1366,7 +1366,7 @@ void FloorMap_PlaceMarkersB(CFloorMapMarkerLayout* slots) {
         result.x = coords[0] + (result.x / scale) * 1.5f;
         result.z = 0.0f;
 
-        void* picture = slots->CreateMarkerPicture(0x3, result.x, result.y, -1, buf);
+        nw4r::lyt::Pane* picture = slots->CreateMarkerPicture(0x3, result.x, result.y, -1, buf);
 
         nw4r::lyt::Pane* pane2 = slots->pane->FindPaneByName("ico_mapjump", 1);
         pane2->AppendChild((nw4r::lyt::Pane*)picture);
@@ -1457,7 +1457,7 @@ void FloorMap_PlaceMarkersC(CFloorMapMarkerLayout* slots) {
         result.x = coords[0] + (result.x / scale) * 1.5f;
         result.z = 0.0f;
 
-        void* picture = slots->CreateMarkerPicture(0x10, result.x, result.y, -1, buf);
+        nw4r::lyt::Pane* picture = slots->CreateMarkerPicture(0x10, result.x, result.y, -1, buf);
 
         nw4r::lyt::Pane* pane2 = slots->pane->FindPaneByName("ico_mine", 1);
         pane2->AppendChild((nw4r::lyt::Pane*)picture);
@@ -1562,7 +1562,7 @@ void FloorMap_PlaceMarkersD(CFloorMapMarkerLayout* slots) {
         result.x = coords[0] + (result.x / scale) * 1.5f;
         result.y = coords[1] - zTerm;
 
-        void* picture = slots->CreateMarkerPicture(0xC, result.x, result.y, -1, buf);
+        nw4r::lyt::Pane* picture = slots->CreateMarkerPicture(0xC, result.x, result.y, -1, buf);
 
         nw4r::lyt::Pane* pane2 = slots->pane->FindPaneByName("ico_shop", 1);
         pane2->AppendChild((nw4r::lyt::Pane*)picture);
@@ -1574,8 +1574,8 @@ void FloorMap_PlaceMarkersD(CFloorMapMarkerLayout* slots) {
 // x-range, encounter-count, flag and position checks pass and the marker is
 // not already placed; the picture is appended to the map pane whose name is
 // formatted from the marker index.
-void FloorMap_PlaceMarkers(void* self) {
-    CFloorMapMarkerLayout* slots = (CFloorMapMarkerLayout*)self;
+void FloorMap_PlaceMarkers(void* obj) {
+    CFloorMapMarkerLayout* slots = (CFloorMapMarkerLayout*)obj;
 
     // Stack locals declared so MWCC lands each at its retail frame slot
     // (convA@0x50, convB@0x58, buf@0x30, pos@0x20, coords@0x14, result@0x08).
@@ -1663,7 +1663,7 @@ void FloorMap_PlaceMarkers(void* self) {
         result.x = coords[0] + (result.x / scale) * 1.5f;
         result.y = coords[1] - zTerm;
 
-        void* picture = ((CFloorMapMarkerLayout*)self)->CreateMarkerPicture(0x18, result.x, result.y, -1, buf);
+        void* picture = ((CFloorMapMarkerLayout*)obj)->CreateMarkerPicture(0x18, result.x, result.y, -1, buf);
 
         nw4r::lyt::Pane* pane2 = slots->pane->FindPaneByName("ico_elevator", 1);
         pane2->AppendChild((nw4r::lyt::Pane*)picture);
@@ -1715,7 +1715,7 @@ void FloorMap_PlaceNpcMarkers(CFloorMapMarkerLayout* slots) {
         result.z = 0.0f;
 
         sprintf(buf, "pic_npc_b%d", npc);
-        void* picture = slots->CreateMarkerPicture(0x3, result.x, result.y, -1, buf);
+        nw4r::lyt::Pane* picture = slots->CreateMarkerPicture(0x3, result.x, result.y, -1, buf);
         slots->pane->FindPaneByName("ico_kizuna", 1)->AppendChild((nw4r::lyt::Pane*)picture);
     }
 }
@@ -1945,8 +1945,8 @@ void FloorMap_PlaceTypedMarkers(CFloorMapMarkerLayout* slots) {
 // entry: each object must pass the pane/flag/kind checks, its floor row (first
 // row whose height exceeds the object's y) must equal the current map row, and
 // the projected position is appended under the formatted marker pane name.
-void FloorMap_PlaceLandmarks(void* self) {
-    CFloorMapFull* fm = (CFloorMapFull*)self;
+void FloorMap_PlaceLandmarks(void* obj) {
+    CFloorMapFull* fm = (CFloorMapFull*)obj;
 
     // Coordinates are widened with plain casts before the random
     // and world-id checks.
@@ -2005,7 +2005,7 @@ void FloorMap_PlaceLandmarks(void* self) {
         result.y = fvy - zTerm;
 
         void* picture =
-            ((CFloorMapMarkerLayout*)self)->CreateMarkerPicture(0xF, result.x, result.y, -1, buf);
+            ((CFloorMapMarkerLayout*)obj)->CreateMarkerPicture(0xF, result.x, result.y, -1, buf);
 
         nw4r::lyt::Pane* pane = fm->field_08->FindPaneByName("ico_kizuna", 1);
         pane->AppendChild((nw4r::lyt::Pane*)picture);
@@ -2016,8 +2016,8 @@ void FloorMap_PlaceLandmarks(void* self) {
 // row from the world table, format its display name by type (enemy lists,
 // landmark table, save points, camps), then check the marker's floor against
 // the current map row and append a positioned picture pane to the map layout.
-void FloorMap_PlaceWorldMarker(void* self) {
-    CFloorMapFull* p = (CFloorMapFull*)self;
+void FloorMap_PlaceWorldMarker(void* obj) {
+    CFloorMapFull* p = (CFloorMapFull*)obj;
 
     // Coordinates are widened with plain casts around the world-id
     // check, before any call.
@@ -2234,14 +2234,14 @@ void FloorMap_PlaceWorldMarker(void* self) {
 // above the player's y (and which is the current map row), project the
 // player position onto the map pane coordinates, then allocate a wrapper
 // pane holding the marker picture and append it to the map root pane.
-void FloorMap_PlacePlayerMarker(void* self) {
-    CFloorMapFull* p = (CFloorMapFull*)self;
+void FloorMap_PlacePlayerMarker(void* obj) {
+    CFloorMapFull* p = (CFloorMapFull*)obj;
     // The height-loop count and index stay in nonvolatile registers
     // (retail r30/r28).
 
     if ((u8)gCurFldMapRow != sCurrentMapId) return;
 
-    void* player = cf::CfGameManager::getPlayer(0);
+    cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player == NULL) return;
     CFloorMapVec3* pos = (CFloorMapVec3*)((cf::CfObject*)player)->CfObject_getPosVector();
     u8 found = 0;
@@ -2285,7 +2285,7 @@ void FloorMap_PlacePlayerMarker(void* self) {
     result.y = work.y - (result.z / denom) * 1.5f;
     result.z = 0.0f;
 
-    nw4r::lyt::Pane* picPane = (nw4r::lyt::Pane*)((CFloorMapMarkerLayout*)self)->CreateMarkerPicture(2, 0.0f, 0.0f, -1, "pic_cam");
+    nw4r::lyt::Pane* picPane = (nw4r::lyt::Pane*)((CFloorMapMarkerLayout*)obj)->CreateMarkerPicture(2, 0.0f, 0.0f, -1, "pic_cam");
 
     // Re-apply the picture translate: x cleared and y scaled by the layout
     // constant (z left untouched).
@@ -2323,7 +2323,7 @@ void FloorMap_PlacePlayerMarker(void* self) {
 // height is above the player's y, project the player position onto the map
 // pane coordinates, build the marker picture pane and append it to the map
 // root; finally scale it by the player object's zoom factor (vtable+0xCC).
-void FloorMap_PlacePlayerMarkerScaled(CFloorMapFull* self) {
+void FloorMap_PlacePlayerMarkerScaled(CFloorMapFull* obj) {
     // Locals declared so MWCC packs them into the retail frame slots
     // (MWCC allocates in reverse declaration order): pre-projection pos
     // @0x08, projected work @0x14, player pos snapshot @0x20, conversion
@@ -2335,7 +2335,7 @@ void FloorMap_PlacePlayerMarkerScaled(CFloorMapFull* self) {
 
     if ((u8)gCurFldMapRow != sCurrentMapId) return;
 
-    void* player = cf::CfGameManager::getPlayer(0);
+    cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player == NULL) return;
 
     nw4r::math::_VEC3* pos = (nw4r::math::_VEC3*)((cf::CfObject*)player)->CfObject_getPosVector();
@@ -2349,7 +2349,7 @@ void FloorMap_PlacePlayerMarkerScaled(CFloorMapFull* self) {
     for (u32 i = 1; i <= count; i++) {
         s16 h = BdatGetS16Direct((const void*)spFloorDataTable, "height", (u32)i);
         if ((f32)(s16)h > py) {
-            if ((u8)i == self->field_0C) found = 1;
+            if ((u8)i == obj->field_0C) found = 1;
             break;
         }
     }
@@ -2372,10 +2372,10 @@ void FloorMap_PlacePlayerMarkerScaled(CFloorMapFull* self) {
     work.x = fx + (tmp.x / denom) * 1.5f;
     work.y = fy - (tmp.z / denom) * 1.5f;
 
-    void* pic = ((CFloorMapMarkerLayout*)self)->CreateMarkerPicture(1, work.x, work.y, -1,
+    void* pic = ((CFloorMapMarkerLayout*)obj)->CreateMarkerPicture(1, work.x, work.y, -1,
                               "pic_pc");
     nw4r::lyt::Pane* root =
-        self->field_08->FindPaneByName("ico_pc", true);
+        obj->field_08->FindPaneByName("ico_pc", true);
     root->AppendChild((nw4r::lyt::Pane*)pic);
 
     // Scale the marker by the player object's zoom factor.
@@ -4125,7 +4125,7 @@ u8 FloorMap_FindFloorRow(void*) {
     // The floor height is widened with a plain s16 cast.
     if ((gCurFldMapRow & 0xFF) == curMap) {
         if (spFloorDataTable != 0) {
-            void* player = cf::CfGameManager::getPlayer(0);
+            cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
             if (player != NULL) {
                 int count = Bdat_GetMaxRow_B1EC((void*)spFloorDataTable);
                 for (u8 i = 1; i <= count; i++) {

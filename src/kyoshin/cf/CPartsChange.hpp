@@ -43,6 +43,18 @@ struct CfPartyInfo {
 // +0xCA0; name is a placeholder, retail symbols are unnamed). Registers itself
 // in spPartsActorTable / spPartsLandmarkTable. Only the members its ctor/dtor
 // touch are named; the rest of the TU still addresses it by offset.
+struct CPartsChangeWorkSlot {
+    /* 0x00 */ u32 mSlots[16][2];
+    /* 0x80 */ u8 mPad80[0x10];
+    /* 0x90 */ f32 mField90;
+    /* 0x94 */ u32 mField94;
+    /* 0x98 */ u16 mField98;
+    /* 0x9A */ u16 mField9A;
+    /* 0x9C */ u8 mPad9C[4];
+    /* 0xA0 */ u16 mFieldA0;
+    /* 0xA2 */ u16 mFieldA2;
+};
+
 class CPartsChangeMan {
 public:
     CPartsChangeMan();
@@ -53,7 +65,7 @@ public:
     /* 0x9804 */ u8 mPad9804[0x1000];
     /* 0xA804 */ u32 mFieldA804;
     /* 0xA808 */ reslist<CfPartyInfo*> mPartyList;
-    /* 0xA828 */ u8 mWork[0xA40];
+    /* 0xA828 */ CPartsChangeWorkSlot mWork[16];
     /* 0xB268 */ f32 mFieldB268;
     /* 0xB26C */ f32 mFieldB26C;
     /* 0xB270 */ u16 mFieldB270;
@@ -281,4 +293,4 @@ public:
 
 // Free functions defined in this TU (real C++ linkage, retail-mangled names).
 void CPartsChange_SetLoadFlag(int arg);
-void* CPartsChange_GetSlotEntryAt(void* self, unsigned long idx);
+void* CPartsChange_GetSlotEntryAt(void* mgr, unsigned long idx);

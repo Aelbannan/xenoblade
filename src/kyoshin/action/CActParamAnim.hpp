@@ -171,13 +171,10 @@ u32 evalParamChain(void* data, u32* out, u32 param, u32 flag, u32 zero);
 // (line-neutral)
 // (line-neutral)
 // (line-neutral)
-bool setAnimSubPos(CActParamAnim* self, const CActParamAnimData3* value);
-bool setAnimLastPos(CActParamAnim* self, const CActParamAnimData3* value);
-bool setTurnScale(CActParamAnim* self, f32 value);
-// memberized: void clrAnimHeight(CActParamAnim* self);
+bool setAnimSubPos(CActParamAnim* anim, const CActParamAnimData3* value);
+bool setAnimLastPos(CActParamAnim* anim, const CActParamAnimData3* value);
+bool setTurnScale(CActParamAnim* anim, f32 value);
 
-// memberized: extern "C" void blendAnimHeading(CActParamAnim* self);
-// memberized: extern "C" void updateLeafDist(CActParamAnim* self);
 // pushParamNode: C++ helper (kyoshin/action/CActParamData.hpp).
 extern "C" void* Scn_FindCamItem(void* obj, int index);
 #include "kyoshin/cf/CtrlMoveBase.hpp" // canonical ScnRes_VertRayForward_E398 decl
@@ -442,7 +439,6 @@ public:
 
 // Same-TU helper (target us-80053ac8), forward-declared for solveHeadRate.
 // extern "C" so the call-site reloc keeps the retail name verbatim.
-// memberized: extern "C" int alignAnimQuat(CActParamAnim* self, const ml::CVec3* dirParam);
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 void* simGetLeafActData(void* object);
@@ -456,9 +452,7 @@ extern "C" int scn80496IsComplete(u8* obj);
 // getSubObjPlus14 is now CActParamData::getSubObjPlus14.
 // resetParamSubB is a CActParamData member (CActParamData.hpp).
 // flushParamPair is now CActParamData::flushParamPair.
-extern "C" void startAnimSlot(CActParamAnim* self, u32 anim, u32 noBlend, s32 tag, int seed);
-// memberized: extern "C" void switchSubAnim(CActParamAnim* self, u32 a, u32 b, u32 c, u32 d);
-// memberized: extern "C" void updateLeafDist(CActParamAnim* self);
+extern "C" void startAnimSlot(CActParamAnim* obj, u32 anim, u32 noBlend, s32 tag, int seed);
 extern "C" u32 ScnRes_ResolveGroundHeight(void* a, void* b, u32 c, u32 d, u32 e, u32 f,
                               f32 g, f32 h, f32 i, f32 j, f32 k);
 extern "C" u8 lbl_eu_80663D4C;
@@ -472,8 +466,6 @@ extern float lbl_eu_80665F6C;
 extern float lbl_eu_80665F70;
 
 // Same-TU helpers called from stepAnimFrame.
-// memberized: void func_800504DC(CActParamAnim* self);
-// memberized: void func_80053198(CActParamAnim* self, ml::CVec3* v);
 
 // (dead premangled decls removed)
 // (line-neutral)
@@ -485,13 +477,8 @@ extern float lbl_eu_80665F70;
 // (line-neutral)
 
 // C-linkage imports used by steerAnimHead / stepAnimFrame.
-// memberized: extern "C" CActParamData* getAnimChild(CActParamAnim* self);
 extern "C" int testAnimBit5(CActParamData* data);
 extern "C" int testAnimBit13(CActParamData* data);
-// memberized: extern "C" f32 getAnimPlayRate(CActParamAnim* self);
-// memberized: extern "C" f32 getSnapScale(CActParamAnim* self);
-// memberized: extern "C" f32 getTurnTarget(CActParamAnim* self);
-// memberized: extern "C" CActParamAnimOwner* getAnimOwner(CActParamAnim* self);
 extern "C" int testFlagMask(u32* flags, u32 mask);
 extern "C" void clearFlagMask(u32* flags, u32 mask);
 extern "C" f32 getOwnerFloat(CActParamAnimOwner* obj);
@@ -506,12 +493,11 @@ extern "C" f32 atan2AnimFIdx(f32 a, f32 b);
 extern "C" ml::CVec3* normVec3(ml::CVec3* vec);
 extern "C" f32 sinAnimFIdx(f32 angle);
 extern "C" f32 cosAnimFIdx(f32 angle);
-// memberized: extern "C" f32 getAnimWalkKmh(CActParamAnim* self);
 extern "C" void storeObjVec3(void* dstObj, const f32* srcVec);
-extern "C" void* crossVec3(void* self, const void* a, const void* b);
+extern "C" void* crossVec3(void* out, const void* a, const void* b);
 extern "C" void quatFromToVec(Quaternion* out, const Vec* a, const Vec* b);
 extern "C" void makeAxisAngleQ(Quaternion* out, const Vec* axis, f32 angle);
-extern "C" Quaternion* mulQuatSelf(Quaternion* self, const Quaternion* param);
+extern "C" Quaternion* mulQuatSelf(Quaternion* q, const Quaternion* param);
 extern "C" void storeAnimQuat(ml::CAttrTransform* transform, const ml::CQuat* quat);
 // Global-scope C++ declaration: mangles to the retail symbol getScnHandle__Fv.
 void* getScnHandle();

@@ -358,12 +358,13 @@ struct CPSkillTexRes {
 // gpPassiveSkillBdat is passed as the message table to BdatGetU16Direct by
 // CPassiveSkillLine_setSlotNamePanes; CPassiveSkillLine_refreshLearnGrid reads all three (80664880 name lookup,
 // 80664888 slot-category lookup, 8066488C learned-slot lookup).
-extern void* gpPassiveSkillBdat;
-extern void* gpPassiveSkillHelpBdat;
-extern void* gpPassiveSkillIconBdat;
-extern void* gpPassiveSkillValueBdat;
-extern void* gpPassiveSkillCharBdat;
-extern void* gpPassiveSkillEffectBdat;
+struct BdatFileData;
+extern BdatFileData* gpPassiveSkillBdat;
+extern BdatFileData* gpPassiveSkillHelpBdat;
+extern BdatFileData* gpPassiveSkillIconBdat;
+extern BdatFileData* gpPassiveSkillValueBdat;
+extern BdatFileData* gpPassiveSkillCharBdat;
+extern BdatFileData* gpPassiveSkillEffectBdat;
 
 // +0x28 sub-object update (retail func_80269B68, 0x410 bytes). C linkage so the
 // call reloc from CPassiveSkill_open matches retail's plain `CPassiveSkillLine_openRefresh` name

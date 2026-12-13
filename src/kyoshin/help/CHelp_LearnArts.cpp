@@ -49,9 +49,9 @@ UNKWORD CHelp_LearnArts::isTriggered() {
     cf::CHelpManager::sInstance->mLearnArtsFlag = 0;
     threshold = mWpnTypeCount;
     for (int character = 1; character <= 13; ++character) {
-        cf::CtrlObjectParamArtsSlotOwner* charData = (cf::CtrlObjectParamArtsSlotOwner*)CtrlObjectParam_GetCharEntry((u16)character);
-        artsBase = charData->rows;
-        col.v = getBdatStringColumnValue(::cf::CfBdat::spItmWpnListFileData, "wpn_type", charData->field_0C);
+        cf::CtrlObjectParamEntry* charData = CtrlObjectParam_GetCharEntry((u16)character);
+        artsBase = reinterpret_cast<u8*>(&charData->equipArts);
+        col.v = getBdatStringColumnValue(::cf::CfBdat::spItmWpnListFileData, "wpn_type", charData->field_02[5]);
         byteVal = col.b[0];
         bound = ((s16)character == 1) ? 8 : 16;
         counter = 0;

@@ -43,7 +43,6 @@ extern "C" {
     void CTaskGame_setLoadScreen(int, int);
 
 
-    void CtrlObjectParam_WriteEquipSlotValue(void*, unsigned long, void*);
 
 
     int CItemBlock_addSlotCount(int);
@@ -73,7 +72,6 @@ extern "C" {
     // concurrent rename, so spell the (u32,u32) form locally (identical
     // redeclaration is harmless even if a header provides it again).
     void CtrlRemote_SetSharedBit(u32, u32);
-    void CtrlObjectParam_SetEquipSlot5(int*, int);
     int CtrlObjectParam_HasSlotValue(int*, int);
     int* CtrlObjectParam_ResolveEquipItem(int*, int);
     void setTrackedTarget(UnkClass_805764CC*, void*, int, float);    UnkClass_805764CC* getInstance__Fv();
@@ -1339,9 +1337,9 @@ int equipItem(VMThread* vmThread) {
         if (act) {
             if (idx != 0) {
                 CItem_findOrCreateRec(itemId & 0xFFFF, &outShort, 1, (u32*)&outInt);
-                CtrlObjectParam_WriteEquipSlotValue(charData, slot, (void*)(s32)outShort);
+                CtrlObjectParam_WriteEquipSlotValue(reinterpret_cast<cf::CtrlObjectParamEntry*>(charData), slot, outShort);
             } else {
-                CtrlObjectParam_WriteU16RowEntry((cf::CtrlObjectParamU16RowTable*)charData, slot & 0xFFFF, itemId & 0xFFFF);
+                CtrlObjectParam_WriteU16RowEntry((cf::CtrlObjectParamEntry*)charData, slot & 0xFFFF, itemId & 0xFFFF);
             }
 
             // Equip-slot index -> item-type id
@@ -1414,11 +1412,11 @@ int equipWeapon(VMThread* pThread) {
         short slotVal;
         int unkVal;
         CItem_findOrCreateRec(weaponId & 0xFFFF, &slotVal, 1, (u32*)&unkVal);
-        CtrlObjectParam_SetEquipSlot5(charData, slotVal);
+        CtrlObjectParam_SetEquipSlot5(reinterpret_cast<cf::CtrlObjectParamEntry*>(charData), slotVal);
         walkListByItemId(charId, 0);
         gmPauseFlags |= 0x08000000;
     } else {
-        CtrlObjectParam_WriteU16RowEntry((cf::CtrlObjectParamU16RowTable*)(int*)CtrlObjectParam_GetCharEntry(charId & 0xFFFF), 5, weaponId & 0xFFFF);
+        CtrlObjectParam_WriteU16RowEntry((cf::CtrlObjectParamEntry*)(int*)CtrlObjectParam_GetCharEntry(charId & 0xFFFF), 5, weaponId & 0xFFFF);
 
         if (charId >= 1 && charId <= 11) {
             int syncId;
@@ -1903,7 +1901,7 @@ int getWeaponID(VMThread* vmThread) {
 
     VMArg ret;
     ret.type = 3;
-    ret.value.intVal = charData->field_00[6];
+    ret.value.intVal = charData->field_02[5];
     vmRetValSet(vmThread, &ret);
     return 1;
 }

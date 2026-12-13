@@ -15,7 +15,7 @@ struct CItemData;
 struct CItemParam;
 struct CItemExt;
 
-extern "C" void CtrlObjectParam_WriteEquipSlotValue(u8*, unsigned long, s32); extern "C" u32 CtrlObjectParam_FindCharByItemInst(CItemExt*); extern "C" void CtrlObjectParam_RecollectArtsRows(u8*); // zero-line fix: decls w/o shifting -ipa line numbers
+extern "C" u32 CtrlObjectParam_FindCharByItemInst(CItemExt*); // zero-line fix: decls w/o shifting -ipa line numbers
 extern "C" void UIWin_CreateB4790Win(CItemFour* box, int flags); char* spItemBlock;
 
 // Data definitions in retail emission order (.sdata column pointers here; the
@@ -2119,7 +2119,7 @@ void CItemParty_refreshSlots(CItemPartySlots* party) {
             if (*(const s16*)(cdc + 0x1c) > -1) {
                 rec = (CItemData*)CtrlObjectParam_ResolveEquipItem((s16*)&cd[0x1c], (u32)s);
                 if (rec->field_00 == 0) {
-                    CtrlObjectParam_WriteEquipSlotValue(cd, (u32)s, -1);
+                    CtrlObjectParam_WriteEquipSlotValue(reinterpret_cast<cf::CtrlObjectParamEntry*>(cd), (u32)s, -1);
                 } else {
                     u16 count =
                         (u16)CItem_initItemImplInstances(rec)->vf30(rec);
@@ -2140,9 +2140,9 @@ void CItemParty_refreshSlots(CItemPartySlots* party) {
             }
             u16* cd16 = (u16*)cd;
             t = cd16[(u16)s + 1];
-            *sc = (s16)((cf::CtrlObjectParamData*)cd)->getShortAt1C((u32)s);
-            CtrlObjectParam_WriteEquipSlotValue(cd, (u32)s, -1);
-            CtrlObjectParam_WriteU16RowEntry((cf::CtrlObjectParamU16RowTable*)cd, (u16)s, t);
+            *sc = (s16)reinterpret_cast<cf::CtrlObjectParamEntry*>(cd)->getShortAt1C((u32)s);
+            CtrlObjectParam_WriteEquipSlotValue(reinterpret_cast<cf::CtrlObjectParamEntry*>(cd), (u32)s, -1);
+            CtrlObjectParam_WriteU16RowEntry((cf::CtrlObjectParamEntry*)cd, (u16)s, t);
             sc++;
         }
         p += 8;
@@ -2261,7 +2261,7 @@ s32 CItem_rebuildBoxTables() {
             } else if (i == 5) {
                 slotVal = buf[0x258 / 2 + id2];
             }
-            CtrlObjectParam_WriteEquipSlotValue(cd, (u32)i, (s32)slotVal);
+            CtrlObjectParam_WriteEquipSlotValue(reinterpret_cast<cf::CtrlObjectParamEntry*>(cd), (u32)i, slotVal);
             CItemData* rec = (CItemData*)CtrlObjectParam_ResolveEquipItem((s16*)&cd[0x1c], (u32)i);
             for (s32 j = 0; j < 8; j++) {
                 if (pb[0xb6 + j] == (s16)i) {
@@ -3332,7 +3332,7 @@ void CItem_clearUsedSubs(u32 unused, CItemExt* obj) {
             memset(obj->field_08 + i * 8, 0, 8);
             s32 r = CtrlObjectParam_FindCharByItemInst(obj);
             if (r > 0) {
-                CtrlObjectParam_RecollectArtsRows((u8*)CtrlObjectParam_GetCharEntry((u16)r));
+                CtrlObjectParam_RecollectArtsRows(CtrlObjectParam_GetCharEntry((u16)r));
             }
         }
     }
@@ -3366,7 +3366,7 @@ void CItemExt_setEquipEntry(u32 unused, CItemExt* item, s32 index, s16 value) {
         }
         s32 c = CtrlObjectParam_FindCharByItemInst(item);
         if (c > 0) {
-            CtrlObjectParam_RecollectArtsRows((u8*)CtrlObjectParam_GetCharEntry((u16)c));
+            CtrlObjectParam_RecollectArtsRows(CtrlObjectParam_GetCharEntry((u16)c));
         }
     }
 }

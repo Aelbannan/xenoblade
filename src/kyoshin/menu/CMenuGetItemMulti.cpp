@@ -1581,7 +1581,7 @@ void CMenuGetItemMulti::ShowEquipped(int arg2,
     u8 vbb = BdatGetU8Direct((const void*)font, "flag", (u16)tableId);
 
     if ((vbb & 4) != 0) {
-        CItemBoxCharEntry* mgr = (CItemBoxCharEntry*)CtrlObjectParam_GetCharEntry(1);
+        cf::CtrlObjectParamEntry* mgr = CtrlObjectParam_GetCharEntry(1);
         w1 = 1.4f * (f32)(int)(w1 * (u16)CtrlObjectParam_GetArtsDataWord(mgr));
         w2 = 1.5f * (f32)(int)(w2 * (u16)CtrlObjectParam_GetArtsDataWord(mgr));
         if (w1 >= 999) {

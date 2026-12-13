@@ -437,10 +437,6 @@ void CfObjectPc_setupFrame(cf::CfObjectPc* obj, u32 arg);
 
 // Equipment-slot clear helpers (retail plain names; declared here instead of
 // pulling in the big cf/CtrlObjectParam headers).
-extern "C" void CtrlObjectParam_SetEquipSlot5(void*, int);
-extern "C" void CtrlObjectParam_SetEquipSlot0(void*, int);
-extern "C" void CtrlObjectParam_SetEquipSlot1(void*, int);
-extern "C" void CtrlObjectParam_SetEquipSlot4(void*, int);
 void CtrlObjectParam_SyncParamFromActor(void*);
 
 // Item-count / category-base readers (cf/CItem TU, retail plain names).

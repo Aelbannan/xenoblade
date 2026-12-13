@@ -103,19 +103,6 @@ extern "C" void evtInitDataTable(CEventDataTable* paramObj);                    
 
 namespace cf {
 
-    // -- Method view of the character entry used by the equip setters and
-    //    getShortAt1C (same layout prefix as CtrlObjectParamEntry).
-    struct CtrlObjectParamData {
-        u16  field_00;           // 0x00 (row type id, read by CtrlObjectParam_SetEquipSlot4)
-        u8   unk_02[0x1A];       // 0x02..0x1B
-        s16  shortArr[6];        // 0x1C..0x27 (equip slot ids)
-
-        void setArgType2(void* arg);
-        void setArgType3(void* arg);
-        void setArgType5(void* arg);
-        long getShortAt1C(unsigned long index);
-    };
-
     // -- Swap view (swapIntFields): int arrays at +4 and +16 -----------------
     struct CtrlObjectParamSwap {
         u8  pad_00[4];       // 0x00..0x03
@@ -132,15 +119,6 @@ namespace cf {
         int clearStruct();
     };
 
-    // -- Owner view for CtrlObjectParam_GetArtsDataWord: CActorParam sub-object at +0x17C -----
-    // getArtsDataBlock sits at retail vtable slot 0x20C; calling it through
-    // the embedded member reproduces the lwzu r12,0x17C / lwz r12,0x20C
-    // dispatch sequence.
-    struct CtrlObjectParamActorOwner {
-        u16 field_00;          // +0x00: character/arts row type id
-        u8  unk_02[0x17A];     // +0x02..0x17B
-        CActorParam mParam;    // +0x17C (vtable)
-    };
 
     // -- Opaque work-buffer type for the global destructor's typed delete ----
     // The empty inline dtor is elided by MWCC, but `delete` still emits its
@@ -214,15 +192,6 @@ namespace cf {
         CActorParam mParam;     // vtable at +0x436C
     };
 
-    // -- func_8009E120 view: row id + u16 table at +2 ----------------------
-    // Retail indexes (u16)(value+1) into a u16 table starting at +0x02 and
-    // reads the row id at +0x00 (the object is the arts-data block returned
-    // by CtrlObjectParam_GetCharEntry; CfResPcImpl.hpp declares the param as CfResPcCharData*).
-    struct CtrlObjectParamRowView {
-        u16 field_00;       // +0x00: row id (arg1 of bdatResolveItem / bdatPcPartsRes)
-        u16 field_02[8];    // +0x02: u16 table, indexed by (u16)(value+1)
-    };
-
     // -- CtrlObjectParam_SyncParamFromActor dispatch: vtable slot 0x28C -------------------------
     // -- CtrlObjectParam_GetArtsListTotalSize view: arts list -------------------------------------
     // Linked list of rows; the type tag at +0x00 selects the handling:
@@ -292,8 +261,9 @@ namespace cf {
     };
 
     struct CtrlObjectParamEntry {
-        u16  field_00[7];        // 0x00..0x0D (per-slot header words; [0] = row type id)
-        s16  field_0E[6];        // 0x0E..0x19 (equip slot ids)
+        u16  field_00;           // 0x00 row type id (character id)
+        u16  field_02[6];        // 0x02..0x0D per-equip-slot bdat row ids (indexed by slot)
+        u16  field_0E[6];        // 0x0E..0x19 (equip slot ids)
         u8   unk_1A[2];          // 0x1A..0x1B
         s16  shortArr[6];        // 0x1C..0x27 (equip slot ids; [5] = arts item)
         // One stats block per equip slot (shortArr[i] -> stats[i]); slot 5 (arts
@@ -324,6 +294,12 @@ namespace cf {
         CActorParamStatusTable mStatusTable;  // 0x3534..0x3DD3
 
         void adjustPartyArtsLevel(int* v1, int* v2, int* v3, int arg5, int arg6, int arg7);
+        // Equip-slot setters for slots 2/3/5 (slots 0/1/4 use the C-linkage
+        // CtrlObjectParam_SetEquipSlot* helpers) and the equip-id getter.
+        void setArgType2(s32 arg);
+        void setArgType3(s32 arg);
+        void setArgType5(s32 arg);
+        long getShortAt1C(unsigned long index);
     };  // total 0x3DD4
 
     // -- Full work-buffer layout (0x3A38C bytes, allocated by __ct__8009D604) --
@@ -347,17 +323,6 @@ namespace cf {
         CtrlObjectParamEntry entries[14];    // 0x41F0..0x3A387
         u32  field_3A388;                    // 0x3A388..0x3A38B (CtrlObjectParam_SetWorkTailValue / CtrlObjectParam_GetWorkTailValue)
     };  // total 0x3A38C
-
-    // -- Equip-row view (CtrlObjectParam_FindCharByItemInst / CtrlObjectParam_RefreshAllEquipImpls / CtrlObjectParam_RemoveEquipSlotEntry) ----
-    // base = work + row*0x3DD4 + 0x41F0 (CtrlObjectParam_GetCharEntry(row)) - the same base
-    // as CtrlObjectParamEntry; parallel s16 arrays at +0x0E and +0x1C indexed
-    // by the 6-slot index.
-    struct CtrlObjectParamEquipRow {
-        u8  pad_00[0x0E];
-        s16 field_0E[6];   // +0x0E..0x19
-        u8  pad_1A[2];     // +0x1A..0x1B
-        s16 shortArr[6];   // +0x1C..0x27
-    };
 
     // Block-list header (0x10) over a buffer of 0x20-byte rows.
     // CtrlObjectParam_InitArtsListEntry points it at a buffer; the heap regions
@@ -385,10 +350,6 @@ namespace cf {
 
     // -- CtrlObjectParam_WriteU16RowEntry view: u16 row table with 2-byte header ---------------
     // The value is written to row [index] (u16 rows starting at +2).
-    struct CtrlObjectParamU16RowTable {
-        u8  pad_00[2];
-        u16 rows[1];
-    };
 
     // -- CtrlObjectParam_RampArtsStatStep view: arts stat object (getArtsDataBlock result) ----
     // The 0x78-byte stat record copied to the slot-0x224 result: u32 head,
@@ -485,14 +446,6 @@ namespace cf {
     // 0x49-stride byte-row table at +0xE8 (indexed by the +0x58 column
     // value), and the embedded CActorParam at +0x17C (vtable slots 0xA4 /
     // 0x28C / 0x32C).
-    struct CtrlObjectParamArtsSlotOwner {
-        u16 field_00;           // +0x00: type id
-        u8  pad_02[0xA];        // +0x02..0x0B
-        u16 field_0C;           // +0x0C: bdat row key
-        u8  pad_0E[0xE8 - 0x0E];
-        u8  rows[0x17C - 0xE8]; // +0xE8..0x17B: byte-row table (stride 0x49)
-        CActorParam mParam;     // +0x17C (vtable)
-    };
 
     // -- __ct__8009ED08 stack-snapshot blocks (entryB param sub-region) -----
     // The constructor snapshots three blocks of entryB's param area to stack

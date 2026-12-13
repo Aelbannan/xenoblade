@@ -473,7 +473,7 @@ int CEquipChange::RunMainFlow() {
             if (isOne && CtrlRemote_TouchBitByArg(0x3508) == 0)
                 return 0;
         }
-        reinterpret_cast<cf::CtrlObjectParamData*>(obj)->setArgType2((void*)-1);
+        obj->setArgType2(-1);
         break;
     }
     case 7: {
@@ -489,7 +489,7 @@ int CEquipChange::RunMainFlow() {
             if (isOne && CtrlRemote_TouchBitByArg(0x3508) == 0)
                 return 0;
         }
-        reinterpret_cast<cf::CtrlObjectParamData*>(obj)->setArgType3((void*)-1);
+        obj->setArgType3(-1);
         break;
     }
     case 8: {

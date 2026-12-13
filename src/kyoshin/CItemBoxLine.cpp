@@ -2143,7 +2143,7 @@ void CItemBoxLine::ShowSlotCounts(u32 itemData) {
     u8 grdRate = BdatGetU8Direct((const void*)table, "grd_rate", kind);
     if (BdatGetU8Direct((const void*)table, "flag", kind) & 4) {
         // Scaled by the party leader's arts data, capped at 999.
-        void* pc = CtrlObjectParam_GetCharEntry(1);
+        cf::CtrlObjectParamEntry* pc = CtrlObjectParam_GetCharEntry(1);
         dmgLow = 1.4f * (dmgLow * (u16)CtrlObjectParam_GetArtsDataWord(pc));
         dmgHi = 1.5f * (dmgHi * (u16)CtrlObjectParam_GetArtsDataWord(pc));
         if (dmgLow >= 999) dmgLow = 999;
@@ -2373,7 +2373,7 @@ void CItemBoxLine::FormatKindDName(u32 itemData) {
     u8 vB = BdatGetU8Direct((const void*)owner, "pc_type", cat);
     u8 vC = BdatGetU8Direct((const void*)owner, "get_arts", cat);
     u8 defName = BdatGetU8ByTableKey("pc_arts", "idx", vC);
-    void* tbl = CtrlObjectParam_GetCharEntry(vB);
+    cf::CtrlObjectParamEntry* tbl = CtrlObjectParam_GetCharEntry(vB);
     u8 idx = (u8)CtrlObjectParam_GetCurrentRowKey(tbl);
     const u8* entry = (const u8*)tbl + idx * 73;
     entry += defName << 1;
@@ -2507,7 +2507,7 @@ int CItemBoxLine::ProbeAvailability(u32 key) {
     u8 b = BdatGetU8Direct((const void*)table, "pc_type", v);
     u8 c = BdatGetU8Direct((const void*)table, "get_arts", v);
     u8 d = BdatGetU8ByTableKey("pc_arts", "idx", c);
-    void* lookup = CtrlObjectParam_GetCharEntry((u8)b);
+    cf::CtrlObjectParamEntry* lookup = CtrlObjectParam_GetCharEntry((u8)b);
     u8 cat = (u8)CtrlObjectParam_GetCurrentRowKey(lookup);
     // Same typed art-row walk as CItemBoxInfo::BuildSelRec.
     CItemBoxArtSlot* entry = &((CItemBoxCharEntry*)lookup)->mArtRows[cat].mArts[d];

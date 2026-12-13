@@ -395,15 +395,15 @@ void CItemBoxGridFull::PopulateGridEntries(u8 cat, int ownerIdx, int refItemId, 
                         u8 partyIdx;
                         for (partyIdx = 0; partyIdx < (u8)code80135FDC_getByte_64077(); partyIdx++) {
                             u32 pn = GetCollectedFlagByte(partyIdx);
-                            void* obj2 = (void*)CtrlObjectParam_GetCharEntry(pn & 0xFF);
+                            cf::CtrlObjectParamEntry* obj2 = CtrlObjectParam_GetCharEntry(pn & 0xFF);
                             s16 equipCheck = 0;
                             switch (subCat) {
-                                case 2: equipCheck = ((CItemBoxCharEntry*)obj2)->slotIds[5]; break;
-                                case 4: equipCheck = ((CItemBoxCharEntry*)obj2)->slotIds[0]; break;
-                                case 5: equipCheck = ((CItemBoxCharEntry*)obj2)->slotIds[1]; break;
-                                case 6: equipCheck = ((CItemBoxCharEntry*)obj2)->slotIds[2]; break;
-                                case 7: equipCheck = ((CItemBoxCharEntry*)obj2)->slotIds[3]; break;
-                                case 8: equipCheck = ((CItemBoxCharEntry*)obj2)->slotIds[4]; break;
+                                case 2: equipCheck = obj2->shortArr[5]; break;
+                                case 4: equipCheck = obj2->shortArr[0]; break;
+                                case 5: equipCheck = obj2->shortArr[1]; break;
+                                case 6: equipCheck = obj2->shortArr[2]; break;
+                                case 7: equipCheck = obj2->shortArr[3]; break;
+                                case 8: equipCheck = obj2->shortArr[4]; break;
                             }
                             if (equipCheck == (s16)keptSubId) {
                                 entry[2] = 1;
@@ -438,15 +438,15 @@ void CItemBoxGridFull::PopulateGridEntries(u8 cat, int ownerIdx, int refItemId, 
             u8 partyIdx;
             for (partyIdx = 0; partyIdx < (u8)code80135FDC_getByte_64077(); partyIdx++) {
                 u32 pn = GetCollectedFlagByte(partyIdx);
-                void* obj3 = (void*)CtrlObjectParam_GetCharEntry(pn & 0xFF);
+                cf::CtrlObjectParamEntry* obj3 = CtrlObjectParam_GetCharEntry(pn & 0xFF);
                 s16 equipCheck = 0;
                 switch (cat) {
-                    case 2: equipCheck = ((CItemBoxCharEntry*)obj3)->slotIds[5]; break;
-                    case 4: equipCheck = ((CItemBoxCharEntry*)obj3)->slotIds[0]; break;
-                    case 5: equipCheck = ((CItemBoxCharEntry*)obj3)->slotIds[1]; break;
-                    case 6: equipCheck = ((CItemBoxCharEntry*)obj3)->slotIds[2]; break;
-                    case 7: equipCheck = ((CItemBoxCharEntry*)obj3)->slotIds[3]; break;
-                    case 8: equipCheck = ((CItemBoxCharEntry*)obj3)->slotIds[4]; break;
+                    case 2: equipCheck = obj3->shortArr[5]; break;
+                    case 4: equipCheck = obj3->shortArr[0]; break;
+                    case 5: equipCheck = obj3->shortArr[1]; break;
+                    case 6: equipCheck = obj3->shortArr[2]; break;
+                    case 7: equipCheck = obj3->shortArr[3]; break;
+                    case 8: equipCheck = obj3->shortArr[4]; break;
                 }
                 if (equipCheck == (s16)*(s16*)entry) {
                     if ((pn & 0xFF) > 8) entry[3] = 1;
@@ -606,7 +606,7 @@ u32 CItemBoxGridFull::GetCellSellPrice(u16 idx) {
             u8 partyCount = code80135FDC_getByte_64077();
             for (u32 i = 0; (u8)i < partyCount; i++) {
                 u8 member = GetCollectedFlagByte((u8)i);
-                CItemBoxCharEntry* charData = (CItemBoxCharEntry*)CtrlObjectParam_GetCharEntry(member);
+                cf::CtrlObjectParamEntry* charData = CtrlObjectParam_GetCharEntry(member);
                 counters = &charData->mStatusTable;
                 // Members with counter 0x93 add its summed values to the percentage.
                 if (Counter_TestBit(counters, 0x93)) {
@@ -648,7 +648,7 @@ u32 CItemBoxGridFull::GetScaledItemValue(u16 id, void* item, int reserved) {
         u8 i;
         for (i = 0; i < partyCount; i++) {
             u8 member = GetCollectedFlagByte(i);
-            CItemBoxCharEntry* charData = (CItemBoxCharEntry*)CtrlObjectParam_GetCharEntry(member);
+            cf::CtrlObjectParamEntry* charData = CtrlObjectParam_GetCharEntry(member);
             counters = &charData->mStatusTable;
             // Members with counter 0x8F add its summed values to the percentage.
             if (Counter_TestBit(counters, 0x8f)) {
@@ -3290,8 +3290,8 @@ void CItemBoxGrid::func_801CCAF0() {
                         val = ptr[k];
                     }
                     if ((s32)val > 0) {
-                        void* obj = (void*)CtrlObjectParam_GetCharEntry(val & 0xFFFF);
-                        if (((CItemBoxCharEntry*)obj)->mParam.unk15F0 != 1) count2++;
+                        cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(val & 0xFFFF);
+                        if (obj->mParam.unk15F0 != 1) count2++;
                     }
                 }
                 if (count2 <= 1) {
@@ -4873,7 +4873,7 @@ void CItemBoxGrid::UnequipPartyItem(int kind, int id) {
     int found;  // only assigned in the category-3 arm; stale elsewhere
     u8 pass;
     for (pass = 1; pass <= 8; pass++) {
-        void* obj = (void*)CtrlObjectParam_GetCharEntry(pass);
+        cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(pass);
         if (kind == 3) {
             found = 0;
             u8 cats[6] = {2, 4, 5, 6, 7, 8};
@@ -4908,37 +4908,37 @@ void CItemBoxGrid::UnequipPartyItem(int kind, int id) {
             // Equipment slots: only a member actually wearing `id` proceeds.
             switch (kind) {
             case 2: {
-                int v = ((CItemBoxCharEntry*)obj)->slotIds[5];
+                int v = obj->shortArr[5];
                 if (v == -1 || v != id) continue;
                 CtrlObjectParam_SetEquipSlot5(obj, -1);
                 break;
             }
             case 4: {
-                int v = ((CItemBoxCharEntry*)obj)->slotIds[0];
+                int v = obj->shortArr[0];
                 if (v == -1 || v != id) continue;
                 CtrlObjectParam_SetEquipSlot0(obj, -1);
                 break;
             }
             case 5: {
-                int v = ((CItemBoxCharEntry*)obj)->slotIds[1];
+                int v = obj->shortArr[1];
                 if (v == -1 || v != id) continue;
                 CtrlObjectParam_SetEquipSlot1(obj, -1);
                 break;
             }
             case 6: {
-                int v = ((CItemBoxCharEntry*)obj)->slotIds[2];
+                int v = obj->shortArr[2];
                 if (v == -1 || v != id) continue;
-                reinterpret_cast<cf::CtrlObjectParamData*>(obj)->setArgType2((void*)-1);
+                obj->setArgType2(-1);
                 break;
             }
             case 7: {
-                int v = ((CItemBoxCharEntry*)obj)->slotIds[3];
+                int v = obj->shortArr[3];
                 if (v == -1 || v != id) continue;
-                reinterpret_cast<cf::CtrlObjectParamData*>(obj)->setArgType3((void*)-1);
+                obj->setArgType3(-1);
                 break;
             }
             case 8: {
-                int v = ((CItemBoxCharEntry*)obj)->slotIds[4];
+                int v = obj->shortArr[4];
                 if (v == -1 || v != id) continue;
                 CtrlObjectParam_SetEquipSlot4(obj, -1);
                 break;
@@ -5026,7 +5026,7 @@ u32 CItemBoxGrid::IsItemTeachable(u32 kind) {
     u8 charId = BdatGetU8Direct((const void*)bdat, (const char*)"pc_type", (u16)shortKind);
     u8 unk = BdatGetU8Direct((const void*)bdat, (const char*)"get_arts", (u16)shortKind);
     v = BdatGetU8ByTableKey((const char*)"pc_arts", (const char*)"idx", unk);
-    void* lookup = CtrlObjectParam_GetCharEntry(charId);
+    cf::CtrlObjectParamEntry* lookup = CtrlObjectParam_GetCharEntry(charId);
     u8 row = (u8)CtrlObjectParam_GetCurrentRowKey(lookup);
     CItemBoxArtSlot* entry = &((CItemBoxCharEntry*)lookup)->mArtRows[row].mArts[v];
     switch (flag) {

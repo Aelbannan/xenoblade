@@ -207,10 +207,6 @@ struct CItemExt;
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 
 // Per-category equipped-item row setters (CEquipChange::RunMainFlow case tails).
-extern "C" void CtrlObjectParam_SetEquipSlot5(void*, int);
-extern "C" void CtrlObjectParam_SetEquipSlot0(void*, int);
-extern "C" void CtrlObjectParam_SetEquipSlot1(void*, int);
-extern "C" void CtrlObjectParam_SetEquipSlot4(void*, int);
 void CtrlObjectParam_SyncParamFromActor(void*);
 
 // 3-word scene-name table read by CEquipChange::RunMainFlow's refresh block (.rodata).

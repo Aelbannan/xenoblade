@@ -194,11 +194,6 @@ struct CfResPcMgrHost {
 
 // Byte view of the object returned by CtrlObjectParam_GetCharEntry: +0x18 holds the text
 // id (u16) read by CfResPcImpl_lookupPackedToken.
-struct CfResPcCharData {
-    u8 field_00[0x0E];
-    /* 0x0E */ u16 field_0E[5];  // s16 id list indexed by CfResPcImpl_reload's loop
-    /* 0x18 */ u16 field_18;
-};
 
 // Prefix pushing vptr to +0x10 (CHelp / CfResReloadImpl pattern):
 // base holds 0x00-0x0E, vptr follows at +0x10, then the 0x14 tail.
@@ -459,7 +454,6 @@ extern "C" void scnImN4StampShadNd(void* obj, u32 bdat, f32 f1, f32 f2);
 int CfRes_tryDelegateLoad0(int a, int b);
 extern "C" cf::CfResPcFindEntry* findResEntry(u8* self, u32 id, u32* outIndex, u32* outValue);
 void* CfRes_findMidEntry(u8* self, u32 id, u32* outIdx);
-extern "C" u32 func_8009E120(cf::CfResPcCharData* object, u16 value);
 extern "C" u32 bdatPcPartsRes(u32 param1, s16 param2, u32 param3, u32 param4);
 class CScn;
 CScn* CfRes_getScene();

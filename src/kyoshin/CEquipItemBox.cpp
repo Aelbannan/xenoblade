@@ -151,15 +151,15 @@ void CEquipItemGrid::rebuildEIBGridPage(u8 v, u8 b, u8 hi) {
                         u16 m2 = m;
                         for (u8 q = 0; q < (u8)code80135FDC_getByte_64077(); q++) {
                             u8 catB = (u8)GetCollectedFlagByte(q);
-                            CItemInstance* obj3 = (CItemInstance*)CtrlObjectParam_GetCharEntry(catB);
+                            cf::CtrlObjectParamEntry* obj3 = CtrlObjectParam_GetCharEntry(catB);
                             s16 slot2 = 0;
                             switch (cat) {
-                            case 2: slot2 = ((CItemBoxCharEntry*)obj3)->slotIds[5]; break;
-                            case 4: slot2 = ((CItemBoxCharEntry*)obj3)->slotIds[0]; break;
-                            case 5: slot2 = ((CItemBoxCharEntry*)obj3)->slotIds[1]; break;
-                            case 6: slot2 = ((CItemBoxCharEntry*)obj3)->slotIds[2]; break;
-                            case 7: slot2 = ((CItemBoxCharEntry*)obj3)->slotIds[3]; break;
-                            case 8: slot2 = ((CItemBoxCharEntry*)obj3)->slotIds[4]; break;
+                            case 2: slot2 = obj3->shortArr[5]; break;
+                            case 4: slot2 = obj3->shortArr[0]; break;
+                            case 5: slot2 = obj3->shortArr[1]; break;
+                            case 6: slot2 = obj3->shortArr[2]; break;
+                            case 7: slot2 = obj3->shortArr[3]; break;
+                            case 8: slot2 = obj3->shortArr[4]; break;
                             }
                             if (slot2 == (s16)m2) {
                                 cell->unk2 = catB;
@@ -222,15 +222,15 @@ general:
             // equipment slot table of every category.
             for (u8 q = 0; q < (u8)code80135FDC_getByte_64077(); q++) {
                 u8 catB = (u8)GetCollectedFlagByte(q);
-                CItemInstance* obj3 = (CItemInstance*)CtrlObjectParam_GetCharEntry(catB);
+                cf::CtrlObjectParamEntry* obj3 = CtrlObjectParam_GetCharEntry(catB);
                 s16 slot2 = 0;
                 switch (v) {
-                case 2: slot2 = ((CItemBoxCharEntry*)obj3)->slotIds[5]; break;
-                case 4: slot2 = ((CItemBoxCharEntry*)obj3)->slotIds[0]; break;
-                case 5: slot2 = ((CItemBoxCharEntry*)obj3)->slotIds[1]; break;
-                case 6: slot2 = ((CItemBoxCharEntry*)obj3)->slotIds[2]; break;
-                case 7: slot2 = ((CItemBoxCharEntry*)obj3)->slotIds[3]; break;
-                case 8: slot2 = ((CItemBoxCharEntry*)obj3)->slotIds[4]; break;
+                case 2: slot2 = obj3->shortArr[5]; break;
+                case 4: slot2 = obj3->shortArr[0]; break;
+                case 5: slot2 = obj3->shortArr[1]; break;
+                case 6: slot2 = obj3->shortArr[2]; break;
+                case 7: slot2 = obj3->shortArr[3]; break;
+                case 8: slot2 = obj3->shortArr[4]; break;
                 }
                 if (slot2 == cell->unk0) {
                     cell->unk3 = 1;
@@ -1266,7 +1266,7 @@ double CEquipItemGrid::getEIBProgress(CItemInstance* item) {
     u16 result = BdatGetU16Direct((const void*)g, "dmg_hi", kind);
     u8 v2 = BdatGetU8Direct((const void*)g, "flag", kind);
     if (v2 & 4) {
-        void* obj = CtrlObjectParam_GetCharEntry(1);
+        cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(1);
         u16 n = (u16)CtrlObjectParam_GetArtsDataWord(obj);
         result = 1.5f * (f32)(int)(result * n);
         if (result >= 0x3E7) result = 0x3E7;
@@ -2108,8 +2108,8 @@ void CEquipItemBox::handleEIBConfirm() {
     } else {
         gemSlot = 0;
     }
-    CItemBoxCharEntry* entry =
-        (CItemBoxCharEntry*)CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(member));
+    cf::CtrlObjectParamEntry* entry =
+        CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(member));
     if (member < 3) {
         CEquipItemBoxMoveTable tbl = sEquipMoveSearchTypes;
         CfEnumListHolder holder;
@@ -2131,10 +2131,10 @@ void CEquipItemBox::handleEIBConfirm() {
                         CtrlObjectParam_SetEquipSlot1(entry, itemId);
                         break;
                     case 6:
-                        static_cast<cf::CtrlObjectParamData*>((void*)entry)->setArgType2((void*)itemId);
+                        entry->setArgType2(itemId);
                         break;
                     case 7:
-                        static_cast<cf::CtrlObjectParamData*>((void*)entry)->setArgType3((void*)itemId);
+                        entry->setArgType3(itemId);
                         break;
                     case 8:
                         CtrlObjectParam_SetEquipSlot4(entry, itemId);
@@ -2151,22 +2151,22 @@ void CEquipItemBox::handleEIBConfirm() {
                     s16 pieceId = -1;
                     switch (cat) {
                     case 2:
-                        pieceId = entry->slotIds[5];
+                        pieceId = entry->shortArr[5];
                         break;
                     case 4:
-                        pieceId = entry->slotIds[0];
+                        pieceId = entry->shortArr[0];
                         break;
                     case 5:
-                        pieceId = entry->slotIds[1];
+                        pieceId = entry->shortArr[1];
                         break;
                     case 6:
-                        pieceId = entry->slotIds[2];
+                        pieceId = entry->shortArr[2];
                         break;
                     case 7:
-                        pieceId = entry->slotIds[3];
+                        pieceId = entry->shortArr[3];
                         break;
                     case 8:
-                        pieceId = entry->slotIds[4];
+                        pieceId = entry->shortArr[4];
                         break;
                     }
                     CItemData* piece = (CItemData*)CItem_kindPtr(cat, pieceId);
@@ -2192,10 +2192,10 @@ void CEquipItemBox::handleEIBConfirm() {
                 CtrlObjectParam_SetEquipSlot1(entry, itemId);
                 break;
             case 6:
-                static_cast<cf::CtrlObjectParamData*>((void*)entry)->setArgType2((void*)itemId);
+                entry->setArgType2(itemId);
                 break;
             case 7:
-                static_cast<cf::CtrlObjectParamData*>((void*)entry)->setArgType3((void*)itemId);
+                entry->setArgType3(itemId);
                 break;
             case 8:
                 CtrlObjectParam_SetEquipSlot4(entry, itemId);
@@ -2212,22 +2212,22 @@ void CEquipItemBox::handleEIBConfirm() {
             s16 pieceId = -1;
             switch (cat) {
             case 2:
-                pieceId = entry->slotIds[5];
+                pieceId = entry->shortArr[5];
                 break;
             case 4:
-                pieceId = entry->slotIds[0];
+                pieceId = entry->shortArr[0];
                 break;
             case 5:
-                pieceId = entry->slotIds[1];
+                pieceId = entry->shortArr[1];
                 break;
             case 6:
-                pieceId = entry->slotIds[2];
+                pieceId = entry->shortArr[2];
                 break;
             case 7:
-                pieceId = entry->slotIds[3];
+                pieceId = entry->shortArr[3];
                 break;
             case 8:
-                pieceId = entry->slotIds[4];
+                pieceId = entry->shortArr[4];
                 break;
             }
             CItemData* piece = (CItemData*)CItem_kindPtr(cat, pieceId);
@@ -2242,8 +2242,8 @@ void CEquipItemBox::handleEIBConfirm() {
     if (CtrlRemote_TouchBitByArg(0x31A4) == 0) {
         // Count the filled equipment and gem slots of the current member.
         u8 cats[6] = {2, 4, 5, 6, 7, 8};
-        s16 ids[6] = {entry->slotIds[5], entry->slotIds[0], entry->slotIds[1],
-                      entry->slotIds[2], entry->slotIds[3], entry->slotIds[4]};
+        s16 ids[6] = {entry->shortArr[5], entry->shortArr[0], entry->shortArr[1],
+                      entry->shortArr[2], entry->shortArr[3], entry->shortArr[4]};
         u8 filled = 0;
         for (u8 i = 0; i < 6; i++) {
             CItemData* item = (CItemData*)CItem_kindPtr(cats[i], ids[i]);
@@ -2428,18 +2428,18 @@ int CEquipItemBox::isEIBSelectBlocked() {
         if (grid->getEIBByte6(idx) == 0) return 0;
         if ((u16)grid->getEIBItemKind(idx) == 0) return 0;
         u16 member = GetCollectedFlagByte((unk_1fc >> 8) & 0xff);
-        CItemBoxCharEntry* entry = (CItemBoxCharEntry*)CtrlObjectParam_GetCharEntry(member);
+        cf::CtrlObjectParamEntry* entry = CtrlObjectParam_GetCharEntry(member);
         if (member >= 9) return 0;
         if (unk_36c[(s8)unk_373] == 2 && member == grid->getEIBByte2(idx)) return 0;
 
         // Equipped item id per equipment category (2 = weapon, 4..8 = armour).
         s16 equipped[14] = {0};
-        equipped[2] = entry->slotIds[5];
-        equipped[4] = entry->slotIds[0];
-        equipped[5] = entry->slotIds[1];
-        equipped[6] = entry->slotIds[2];
-        equipped[7] = entry->slotIds[3];
-        equipped[8] = entry->slotIds[4];
+        equipped[2] = entry->shortArr[5];
+        equipped[4] = entry->shortArr[0];
+        equipped[5] = entry->shortArr[1];
+        equipped[6] = entry->shortArr[2];
+        equipped[7] = entry->shortArr[3];
+        equipped[8] = entry->shortArr[4];
         CItemData* item = 0;
         s16 id = equipped[unk_36c[(s8)unk_373]];
         if (id != -1) {
@@ -2485,17 +2485,17 @@ int CEquipItemBox::getEIBSelCat() {
 // instance index), or 0 when no slot matches.
 u32 CEquipItemBox::findEIBEquipSlot() {
     s16 target;  // declared before items so MWCC colors it r31 (retail order)
-    CItemBoxCharEntry* items;
-    items = (CItemBoxCharEntry*)CtrlObjectParam_GetCharEntry(GetCollectedFlagByte((unk_1fc >> 8) & 0xFF));
+    cf::CtrlObjectParamEntry* items;
+    items = CtrlObjectParam_GetCharEntry(GetCollectedFlagByte((unk_1fc >> 8) & 0xFF));
     u8 idx = (u8)((u8)unk_1f5 * 5 + unk_1f4);
     target = mGrid.getEIBItemId(idx);
     CEquipItemBoxSlotTable table = equipItemBoxSlotDefsTable;
-    table.slots[0].item = items->slotIds[5];
-    table.slots[1].item = items->slotIds[0];
-    table.slots[2].item = items->slotIds[1];
-    table.slots[3].item = items->slotIds[2];
-    table.slots[4].item = items->slotIds[3];
-    table.slots[5].item = items->slotIds[4];
+    table.slots[0].item = items->shortArr[5];
+    table.slots[1].item = items->shortArr[0];
+    table.slots[2].item = items->shortArr[1];
+    table.slots[3].item = items->shortArr[2];
+    table.slots[4].item = items->shortArr[3];
+    table.slots[5].item = items->shortArr[4];
     for (u8 e = 0; e < 6; e++) {
         s16 item = table.slots[e].item;
         if (item == -1) continue;
@@ -3428,7 +3428,7 @@ void CEquipItemBox::rebuildEIBEquipPage(int a, int b) {
     name69 = BdatGetU8Direct((const void*)g, "grd_rate", kind2);
     u8 flag92 = BdatGetU8Direct((const void*)g, "flag", kind2);
     if (flag92 & 4) {
-        void* obj = CtrlObjectParam_GetCharEntry(1);
+        cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(1);
         rateA = 1.4f * (f32)(int)(rateA * (u32)CtrlObjectParam_GetArtsDataWord(obj));
         rateB = 1.5f * (f32)(int)(rateB * (u32)CtrlObjectParam_GetArtsDataWord(obj));
         if (rateA >= 0x3e7) rateA = 0x3e7;
@@ -3846,7 +3846,7 @@ int CEquipItemBox::useEIBSelectedItem() {
                     cf::CfObjectPc* pc =
                         getCfObjectPc(static_cast<cf::CfObjectMove*>(info->object));
                     if (type != 3) {
-                        void* owner = CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(member));
+                        cf::CtrlObjectParamEntry* owner = CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(member));
                         switch (type) {
                         case 2:
                             CtrlObjectParam_SetEquipSlot5(owner, -1);
@@ -3858,10 +3858,10 @@ int CEquipItemBox::useEIBSelectedItem() {
                             CtrlObjectParam_SetEquipSlot1(owner, -1);
                             break;
                         case 6:
-                            static_cast<cf::CtrlObjectParamData*>(owner)->setArgType2((void*)-1);
+                            owner->setArgType2(-1);
                             break;
                         case 7:
-                            static_cast<cf::CtrlObjectParamData*>(owner)->setArgType3((void*)-1);
+                            owner->setArgType3(-1);
                             break;
                         case 8:
                             CtrlObjectParam_SetEquipSlot4(owner, -1);
@@ -3896,7 +3896,7 @@ int CEquipItemBox::useEIBSelectedItem() {
                 }
             }
         } else if (type != 3) {
-            void* owner = CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(member));
+            cf::CtrlObjectParamEntry* owner = CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(member));
             switch (type) {
             case 2:
                 CtrlObjectParam_SetEquipSlot5(owner, -1);
@@ -3908,10 +3908,10 @@ int CEquipItemBox::useEIBSelectedItem() {
                 CtrlObjectParam_SetEquipSlot1(owner, -1);
                 break;
             case 6:
-                static_cast<cf::CtrlObjectParamData*>(owner)->setArgType2((void*)-1);
+                owner->setArgType2(-1);
                 break;
             case 7:
-                static_cast<cf::CtrlObjectParamData*>(owner)->setArgType3((void*)-1);
+                owner->setArgType3(-1);
                 break;
             case 8:
                 CtrlObjectParam_SetEquipSlot4(owner, -1);

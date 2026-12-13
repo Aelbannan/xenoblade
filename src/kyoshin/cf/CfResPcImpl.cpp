@@ -1,6 +1,7 @@
 // Auto-scaffolded catalog TU for kyoshin/cf/CfResPcImpl
 // Replace stubs with high-level C/C++ during decomp.
 
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
@@ -274,7 +275,7 @@ int CfResPcImpl_lookupPackedToken(cf::CfResPcImpl* impl) {
         if (state < 0) {
             return 0;
         }
-        u32 token = (cf::CfBdat::resolveWpnTok(((cf::CfResPcCharData*)CtrlObjectParam_GetCharEntry(result))->field_18) >> 20) & 0x7F;
+        u32 token = (cf::CfBdat::resolveWpnTok(CtrlObjectParam_GetCharEntry(result)->field_0E[5]) >> 20) & 0x7F;
         if ((result == 4 || (u32)(result - 0xC) <= 1) && token == 0x2B) {
             result = (result << 20) | 0x3800AC0A;
         } else {
@@ -633,8 +634,7 @@ void CfResPcImpl_reload(cf::CfResPcImpl* impl) {
             }
         }
     }
-    cf::CfResPcCharData* charData =
-        (cf::CfResPcCharData*)CtrlObjectParam_GetCharEntry(impl->field_00->unk8C_3);
+    cf::CtrlObjectParamEntry* charData = CtrlObjectParam_GetCharEntry(impl->field_00->unk8C_3);
     u32 idx = 0;
     for (int i = 1; i <= 5; i++, idx++) {
         int v = (impl)->CfResPcImpl_getSlotTableEntry(i);

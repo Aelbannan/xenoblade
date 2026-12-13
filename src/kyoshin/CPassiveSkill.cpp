@@ -3263,10 +3263,10 @@ void UI::CPassiveSkillLine::syncEquipState() {
                 CtrlObjectParam_SetEquipSlot1(data, -1);
                 break;
             case 6:
-                reinterpret_cast<cf::CtrlObjectParamData*>(data)->setArgType2((void*)-1);
+                data->setArgType2(-1);
                 break;
             case 7:
-                reinterpret_cast<cf::CtrlObjectParamData*>(data)->setArgType3((void*)-1);
+                data->setArgType3(-1);
                 break;
             case 8:
                 CtrlObjectParam_SetEquipSlot4(data, -1);

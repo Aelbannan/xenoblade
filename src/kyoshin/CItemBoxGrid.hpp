@@ -420,10 +420,6 @@ extern "C" u32 Bdat_GetMaxRow_B1EC(void*);
 namespace cf { class CfObjectMove; class CfObjectPc; }
 void CfObjectPc_setupFrame(cf::CfObjectPc* obj, u32 arg);
 extern "C" void func_80043E88(void*, int);
-extern "C" void CtrlObjectParam_SetEquipSlot5(void*, int);
-extern "C" void CtrlObjectParam_SetEquipSlot0(void*, int);
-extern "C" void CtrlObjectParam_SetEquipSlot1(void*, int);
-extern "C" void CtrlObjectParam_SetEquipSlot4(void*, int);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 extern "C" u32 CtrlObjectParam_GetArtsDataWord(void*);
 extern "C" u16 ArrayGet12(const unsigned short*, unsigned char);

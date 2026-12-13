@@ -3117,3 +3117,24 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
   - Fold `CtrlObjectParamArtsSlotOwner`.
   - code_8028130C's CSysWinCharSlot loop (`linkSlots` free-entry scan).
   - The CfGameManager `cleanupPlayerEffectList` one-arg Counter_TestBit call (DEBT).
+
+## DONE cp202
+
+- `cf::CtrlObjectParamEntry` is now the only char-entry type.
+  - Header layout is `u16 field_00` (character/row type id) + `u16 field_02[6]` (per-equip-slot bdat row ids) + `u16 field_0E[6]` (equip ids), replacing `u16 field_00[7]` + `s16 field_0E[6]`. Evidence: `func_8009E120` and `getBdatEntryIndex` index a u16 table at +2 with the raw slot. `resolveWpnTok(+0x18)` needs a `u16` load: the s16 form regressed lookupPackedToken / syncBdatDataCache / getBdatEntryColumn.
+  - `func_8009E120` takes `(entry, u16 slot)`, declared once in CtrlObjectParamSymbols.hpp. Its u32 slot form cost getBdatEntryColumn a clrlwi.
+- Views folded into the entry:
+  - CItemBoxCharEntry `slotIds`/`mParam`/`counterArea` (~150 uses → `shortArr`/`mParam`/`mStatusTable`).
+  - `CtrlObjectParamData` (setArgType2/3/5, getShortAt1C are entry members).
+  - CtrlObjectParamActorOwner / ArtsSlotOwner / U16RowTable / EquipRow / RowView.
+  - CfResPcCharData.
+  - CfGameManager `UnkClass_8009EC9C` and `UnkF044Data`: `getItemSlotCount` reads `mStatusTable.data888`, and the x==8 branch is `obj->mStatusTable.SetActiveSlot(obj3->mStatusTable.field_0x89C)`.
+  - 8 renames (`setArgType2/3`, `getShortAt1C`, `ActivateActorOwner`, `WriteU16RowEntry`, `RemoveEquipSlotEntry`).
+- The equip-slot value is an `s32` item index (stored as s16; -1 clears), not a pointer.
+  - `CtrlObjectParam_WriteEquipSlotValue(entry, u32, s32)` is declared once, and so are `SetEquipSlot0/1/4/5(entry, s32)`. `setArgType2/3` mangle as `Fl` (2 renames). The 4 header-local `(void*, int)` copies are removed.
+  - WriteEquipSlotValue 82.70 → 85.28.
+  - `CtrlObjectParam_RecollectArtsRows(entry)` is declared once.
+- Still open:
+  - The 0x49-stride arts-row area at +0xE8 (`equipArts`). Menus read `{u8 level, u8 flags}` pairs at `0xE8 + row*0x49 + 2*idx` (CItemBoxCharEntry `mArtRows`, 5 sites). CtrlObjectParam's row copy moves u16 at `+0xE8+2k` and u8 at `+0x119+k`, which does not fit a plain `pair[36] + tail` row. The layout stays unresolved, so `mArtRows` and the `reinterpret_cast<u8*>(&equipArts)` row bases (CHelp_LearnArts, ClaimArtsSlotRow) remain.
+  - pluginCfs still uses an `int*` char-entry view (`&charData[7]` = shortArr); its local `CtrlObjectParam_ResolveEquipItem(int*, int)` conflicts with the `u8*(s16*, u32)` definition.
+  - `CtrlObjectParam_GetCurrentRowKey(void*)` callers hold views (CfObjectPcArtsData, SArtsManagerRoot).

@@ -16,7 +16,6 @@
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "kyoshin/cf/CTaskREvtSequence.hpp"
 #include "kyoshin/menu/MenuSndApi.hpp"
-#include "libs/monolib/src/scn/CScn_8049603C.hpp" // Scn_QueryUnk80State (single owner decl)
 #include "kyoshin/cf/CTaskGameCf.hpp"
 #include "kyoshin/CTaskGameEvt.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
@@ -246,7 +245,7 @@ void CTaskGame::Init(){
     EffCtl_StoreFlagAndParams(0, 0);
 
     unk7C = 0;
-    Scn_ReleaseUnk80(unk74, 0, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
+    unk74->startFade(0, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
 
     create__Q22cf11CTaskGameCfFv(this, 1);
     cf::CTaskGameCf* gameCf = cf::CTaskGameCf::getInstance();
@@ -432,7 +431,7 @@ void CTaskGame::moveFadeOut() {
     GamePicShiftTexParams(reinterpret_cast<CTaskGamePic*>(unkCC),
                           CDeviceVI::getTargetFramerate() >> 1,
                           ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
-    Scn_ReleaseUnk80(unk74, 0, ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
+    unk74->startFade(0, ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
     mMoveFunc = &CTaskGame::movePrepFade;
 }
 // Target us-80041204: bump the frame counter, then when the window-state
@@ -550,7 +549,7 @@ void CTaskGame::moveWaitPad() {
 // frame counter; when the window-state gate (CTaskGame::windowGate) is clear, tick
 // the unk78 frame budget. While the budget is exhausted: push the float
 // constants through the vec4 setter into the unkCC/unkD0 objects (index 0)
-// and the scene (Scn_ReleaseUnk80, index 0), clear the busy bytes at +0x39 and
+// and the scene (CScn::startFade, 0 frames), clear the busy bytes at +0x39 and
 // null the unkCC/unkD0 objects, and once the frame counter passes fps*8
 // switch the move hook to &CTaskGame::moveShowTitle (gMoveHookFlag set) or
 // &CTaskGame::moveNandReset.
@@ -571,7 +570,7 @@ void CTaskGame::moveTeardown() {
         GamePicShiftTexParams(reinterpret_cast<CTaskGamePic*>(unkD0), 0,
                               ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
     }
-    Scn_ReleaseUnk80(unk74, 0, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
+    unk74->startFade(0, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
     if (unkCC != 0) {
         reinterpret_cast<CTaskGameFlag39*>(unkCC)->field_0x39 = 1;
         unkCC = 0;
@@ -937,7 +936,7 @@ void CTaskGame::moveShowTitle() {
 // (CTaskGame_openStream). Pokes the unkD4 event object; then when unk68 bit 0x1000
 // is set: clear bit 0x800, and by unkF4 mode clear the unkF0 object's +0x39
 // busy byte (0), run the CUICfManager_openSaveMenu / CUICfManager_queueOptionMenu pair and store the
-// scene's Scn_GetUnk80Resource byte into unk188 (1/2), then push the float
+// scene's isFadeSettled result into unk188 (1/2), then push the float
 // constants through the vec4 setter into the scene at framerate/2 and switch
 // the move hook to &CTaskGame::moveLoadCaption. Otherwise clear the unkF0
 // object's +0xEA byte.
@@ -965,12 +964,12 @@ void CTaskGame::moveTitleTick() {
                 }
             } else if (f4 == 1) {
                 CUICfManager_openSaveMenu();
-                unk188 = static_cast<u8>(Scn_GetUnk80Resource(unk74));
+                unk188 = static_cast<u8>(unk74->isFadeSettled());
             } else if (f4 == 2) {
                 CUICfManager_queueOptionMenu(0);
-                unk188 = static_cast<u8>(Scn_GetUnk80Resource(unk74));
+                unk188 = static_cast<u8>(unk74->isFadeSettled());
             }
-            Scn_ReleaseUnk80(unk74, CDeviceVI::getTargetFramerate() >> 1,
+            unk74->startFade(CDeviceVI::getTargetFramerate() >> 1,
                              ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
             mMoveFunc = &CTaskGame::moveLoadCaption;
         } else {
@@ -984,7 +983,7 @@ void CTaskGame::moveTitleTick() {
 // thunk (subi r3,-0x54; b CTaskGame_fileEventStub) named OnFileEvent__9CTaskGameFP10CEventFile.
 class CEventFile;
 // Target us-800423cc: scene gate then move-hook switch by unkF4 mode. When
-// the scene current-process query (Scn_GetUnk80Handle) returns non-null: for
+// the scene current-process query (CScn::isFadeIdle) returns non-zero: for
 // unkF4==0 show the default loading caption via setLoadingCaption, for
 // unkF4==1/2 clear the unkF0 object's +0xE9 byte; each case copies a
 // different move-hook ptmf pool (+0x234 / +0x240 / +0x24C), held in one
@@ -992,7 +991,7 @@ class CEventFile;
 // -O4,s: retail saves r30-r31 with a single stmw (MWCC merges
 // the callee-saved saves only under size optimization).
 void CTaskGame::moveLoadCaption() {
-    if (Scn_GetUnk80Handle(unk74) != 0) {
+    if (unk74->isFadeIdle() != 0) {
         if (unkF4 == 0) {
             setLoadingCaption(0, 0, &lbl_eu_804FA890[0x6D], 0);
             mMoveFunc = &CTaskGame::moveExitFade;
@@ -1025,9 +1024,9 @@ void CTaskGame::moveAfterSave() {
     }
     mMoveFunc = &CTaskGame::moveTitleTick;
     if (unk188 != 0) {
-        Scn_ReleaseUnk80(unk74, 0, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
+        unk74->startFade(0, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
     } else {
-        Scn_ReleaseUnk80(unk74, CDeviceVI::getTargetFramerate() >> 1,
+        unk74->startFade(CDeviceVI::getTargetFramerate() >> 1,
                          ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
     }
     unk188 = 0;
@@ -1048,9 +1047,9 @@ void CTaskGame::moveAfterOpt() {
     }
     mMoveFunc = &CTaskGame::moveTitleTick;
     if (unk188 != 0) {
-        Scn_ReleaseUnk80(unk74, 0, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
+        unk74->startFade(0, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
     } else {
-        Scn_ReleaseUnk80(unk74, CDeviceVI::getTargetFramerate() >> 1,
+        unk74->startFade(CDeviceVI::getTargetFramerate() >> 1,
                          ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
     }
     unk188 = 0;
@@ -1064,7 +1063,7 @@ void CTaskGame::moveAfterOpt() {
 // cf::CTaskGameCf singleton is live raise unk68 bit 0x8, request its exit and
 // switch the move hook to &CTaskGame::moveSetCaption; otherwise halve the
 // unk78 budget, run the CRI ramp (CTaskGame_fadeStream), push the float constants
-// through the vec4 setter into the scene (Scn_ReleaseUnk80, index framerate/2),
+// through the vec4 setter into the scene (CScn::startFade, framerate/2 frames),
 // and switch the move hook to &CTaskGame::moveStartMission.
 void CTaskGame::moveExitFade() {
     if (unkCC != 0) {
@@ -1087,13 +1086,13 @@ void CTaskGame::moveExitFade() {
     } else {
         unk78 = CDeviceVI::getTargetFramerate() >> 1;
         CTaskGame_fadeStream(CDeviceVI::getTargetFramerate() >> 1, 0.0f);
-        Scn_ReleaseUnk80(unk74, CDeviceVI::getTargetFramerate() >> 1,
+        unk74->startFade(CDeviceVI::getTargetFramerate() >> 1,
                          ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
         mMoveFunc = &CTaskGame::moveStartMission;
     }
 }
 // Target us-800427ec: scene-handoff / mission-start setup. When the scene
-// current-process query (Scn_GetUnk80Handle) returns non-null: run the shared
+// current-process query (CScn::isFadeIdle) returns non-zero: run the shared
 // reset (CTaskGame_resetStream), set unk68 bits (unk68 & ~3) | 4, and for the
 // unk128 == 3 title path: copy the unk86/unk88 caption pair into
 // unk80/unk82, strlen+strcpy the unkA4 caption into unkA0/unk90, copy the
@@ -1108,7 +1107,7 @@ void CTaskGame::moveExitFade() {
 // &CTaskGame::moveReqExit.
 // -O4,s: retail saves r29-r31 with a single stmw.
 void CTaskGame::moveStartMission() {
-    if (Scn_GetUnk80Handle(unk74) == 0) {
+    if (unk74->isFadeIdle() == 0) {
         return;
     }
     CTaskGame_resetStream();
@@ -1352,7 +1351,7 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
             }
         } else if (gLoadStep == 1) {
             if (CLoadIsAnimSettled(gLoadScreen) != 0) {
-                if (Scn_QueryUnk80State(scene)->field_0C < 0.9f) {
+                if (scene->getFadeColor()->a < 0.9f) {
                     gLoadStep++;
                     CLoadStartRetryStep(gLoadScreen);
                 }
@@ -1375,16 +1374,16 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
         this->unk8C = 0;
     } else {
         // ===== D1C == 0: frame-counter / idle-pose gate =====
-        if (Scn_IsScaleAtLeastOne(scene) != 0) {
+        if (scene->isFadeOutDone() != 0) {
             if (gmGameFlags & 0xafa40000) {
                 this->unk8C = 0;
             }
             this->unk8C++;
             if (!(gmPauseFlags & 0x01000000) && !(gmGameFlags & 0xafa40000)) {
                 if ((s16)this->unk8C > 0x1e) {
-                    if (Scn_QueryUnk80State(scene)->field_04 == Scn_QueryUnk80State(scene)->field_00 &&
-                        Scn_QueryUnk80State(scene)->field_08 == Scn_QueryUnk80State(scene)->field_04 &&
-                        Scn_QueryUnk80State(scene)->field_00 == 0.0f) {
+                    if (scene->getFadeColor()->g == scene->getFadeColor()->r &&
+                        scene->getFadeColor()->b == scene->getFadeColor()->g &&
+                        scene->getFadeColor()->r == 0.0f) {
                         gLoadIdleCounter = 1;
                     }
                 }
@@ -1403,9 +1402,9 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
             }
         }
         // Camera at idle pose with non-origin x -> skip the draw.
-        if (Scn_QueryUnk80State(scene)->field_04 == Scn_QueryUnk80State(scene)->field_00 &&
-            Scn_QueryUnk80State(scene)->field_08 == Scn_QueryUnk80State(scene)->field_04 &&
-            Scn_QueryUnk80State(scene)->field_00 != 0.0f) {
+        if (scene->getFadeColor()->g == scene->getFadeColor()->r &&
+            scene->getFadeColor()->b == scene->getFadeColor()->g &&
+            scene->getFadeColor()->r != 0.0f) {
             goto L_8004316C;
         }
         if (EvtSeqGetStateBit10() != 0) {
@@ -1453,7 +1452,7 @@ L_8004321C:
     {
         bool flag = false;
         if (gLoadScreen == 0 && gLoadDelayCounter == 0) {
-            if (Scn_IsScaleAtLeastOne(scene) == 0) {
+            if (scene->isFadeOutDone() == 0) {
                 if (gBatteryDisplay != 0) {
                     gBatteryDisplay->releaseLayout();
                 }
@@ -1500,9 +1499,9 @@ L_8004321C:
             }
             gBatteryDisplay->mLayoutReady = (gCSaveLoadInstance == 0);
             // Camera at idle pose with non-origin x -> D34-gated draw.
-            if (Scn_QueryUnk80State(scene)->field_04 == Scn_QueryUnk80State(scene)->field_00 &&
-                Scn_QueryUnk80State(scene)->field_08 == Scn_QueryUnk80State(scene)->field_04 &&
-                Scn_QueryUnk80State(scene)->field_00 != 0.0f) {
+            if (scene->getFadeColor()->g == scene->getFadeColor()->r &&
+                scene->getFadeColor()->b == scene->getFadeColor()->g &&
+                scene->getFadeColor()->r != 0.0f) {
                 goto L_80043454;
             }
             if (EvtSeqGetStateBit10() != 0) {

@@ -7,7 +7,6 @@
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/CTaskGame.hpp"
-#include "libs/monolib/src/scn/CScn_8049603C.hpp" // Scn_QueryUnk80State (single owner decl)
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/code_801F3BE0.hpp"
 #include "kyoshin/code_80135FDC_Bdat.hpp"
@@ -303,19 +302,10 @@ u32 CollepediaCreateSingleton(CProcess*, u32);
 // cpp-only imports: declared here rather than in the .hpp because other
 // headers declare these same flat symbols with different signatures
 // (SysWinGetSingleton: CMenuQstCnt.hpp int vs CMainMenu.hpp u32; MenuTutorialCreate:
-// CMenuTutorial.hpp C++ member; Scn_QueryUnk80State: CTaskGame.hpp/code_80135FDC.hpp
-// CScn* arg;
+// CMenuTutorial.hpp C++ member;
 // gmScene: CScn* in CTaskGame.hpp/code_80135FDC.hpp), so a header
 // declaration would break TUs that co-include those headers.
 extern "C" {
-// Local complete type for Scn_QueryUnk80State's result (canonical name per
-// CfGameManager.hpp fwd-decl; layout matches CTaskGame.hpp's view exactly).
-struct CTaskGameCamView {
-    u32 field_0x0;
-    u32 field_0x4;
-    u32 field_0x8;
-    float field_0xC;
-};
 // gmScene comes from CfGameManagerData.hpp (CScn*) - no local redecl.
 }
 
@@ -362,8 +352,8 @@ int CUICfManager_isWorldMapBusy(CUICfManager* singleton) {
     }
     // Name the subtraction result: the delta is compared against 1.0f, and
     // this expression shape gives MWCC the same FPR colors as retail without
-    // hoisting the constant across the Scn_QueryUnk80State call.
-    f32 v = ((float*)Scn_QueryUnk80State((CScn*)gmScene))[3];
+    // hoisting the constant across the CScn::getFadeColor call.
+    f32 v = ((CScn*)gmScene)->getFadeColor()->a;
     f32 d = 1.0f - v;
     return d < 1.0f;
 }
@@ -1360,7 +1350,7 @@ extern "C" void CUICfManager_dispatchFreeSlot(u8* base) {
     if ((gmGameFlags & 0x01000000u) == 0 && (gmGameFlags & 0xafe40000u) != 0) {
         return;
     }
-    f32 v = ((float*)Scn_QueryUnk80State((CScn*)gmScene))[3];
+    f32 v = ((CScn*)gmScene)->getFadeColor()->a;
     f32 d = 1.0f - v;
     if (d < 1.0f) {
         return;

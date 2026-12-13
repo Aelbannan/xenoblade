@@ -45,13 +45,6 @@ struct UnkPosContainer {
     float posZ;    // 0x768
 };
 
-// Camera/scene settings object returned by Scn_QueryUnk80State.
-// Real name unknown; float at 0xC read by tboxState0Tick.
-struct UnkCamObj {
-    u8 _00[0xC];
-    float field_0xC;
-};
-
 // Layout wrapper for CfObjectEff to access field at offset 0xB0
 // without pointer arithmetic. Real field name unknown.
 struct CfObjectEffB0 {

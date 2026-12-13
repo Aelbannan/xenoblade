@@ -2459,3 +2459,25 @@ Remaining:
   view parameter, like ProbeActorReady: ValidateTarget's ✓ body reassigns it.
 - `CfResPcImpl::loadPcState(int)`: retail `cmpwi r30,0` makes it a full word.
   CfObjectPc_setupFrame forwards its own r4 `arg`. That is why "every caller loads r4".
+- cp164: ValidateTarget/HasMemberEntry retyped to `cf::CfObjectActor*` (objdiff unchanged; the view
+  param was not needed for the body).
+
+## DONE cp165 — CScn/CScnFadeMan fade group -> members
+
+- CScnFadeMan gets a public header (`monolib/scn/CScnFadeMan.hpp`). `startFade(u32, const CCol4&)`,
+  `isFadeIdle`, `getFadeColor` and `isFadeSettled` are members, defined in retail order after
+  cbRenderBefore. Our build had emitted getFadeColorPtr/isFadeIdle at the top of the TU.
+- CScn forwards: startFade, isFadeIdle, getFadeColor, isFadeInDone (alpha == 0),
+  isFadeOutDone (alpha >= 1), isFadeSettled. The duplicate stub `class CScnFadeMan` in the private
+  CScn.hpp, `CScn_8049603C.hpp`, ScnFadeColor and 6 per-TU float views are gone. Callers read
+  `getFadeColor()->a`.
+- The "stale r3" calls (CfCam, code_801A929C, CMenuUpdate) were not tricks. `CfRes_getD80Flag()`
+  returns the scene pointer (`gCfResScene`), so retail is `if (CScn* s = ...) s->getFadeColor()`.
+  `MenuUpdate_QueryUnk80Float()` is `getSceneFadeRemain(CScn*)`; its caller passes `CfRes_getE14()`.
+- `CfGameManager::resetCameraManager` was misnamed. It is `isFadeIdle()` (u32).
+
+Remaining:
+- `CfRes_getD80Flag` / `CfRes_getE14` (and `gCfResScene`) should return `CScn*`. They are declared
+  as `int` in about 10 headers, so callers cast for now.
+- CScn camera group (Scn_FindCamItem and family), CallUnk8C_*, Set*Flag, SetTimeScale and
+  GetFrameDelta are next.

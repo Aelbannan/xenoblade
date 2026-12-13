@@ -835,8 +835,6 @@ extern "C" void releaseVisionSlot(void* actor, int param); // canonical (void*,i
 // CfCode_GetSubObject
 extern "C" void aiRingPrepend(void* buf, void* req); // canonical void* form (CVision.hpp/CtrlPc.hpp)
 #include <string.h>
-// Scn_QueryUnk80State is declared once in libs/monolib/src/scn/CScn_8049603C.hpp;
-// do not redeclare it here.
 // Single shared flat-name form (CfGimmickEne/CfGimmickObject/CVision/
 // CfMapMineManager/CPartsChange convention).
 // Same form as CfResPcImpl/CfResReloadImpl/CfResObjImpl (single shared

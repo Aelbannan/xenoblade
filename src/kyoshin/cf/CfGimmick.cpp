@@ -6,8 +6,7 @@
 
 #include "kyoshin/cf/CfGimmick.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
-#include "kyoshin/CTaskGameImports.hpp"   // CTaskGameCamView
-#include "libs/monolib/src/scn/CScn_8049603C.hpp" // Scn_QueryUnk80State (single owner decl)
+#include "kyoshin/CTaskGameImports.hpp"   // getInstance (UnkClass_805764CC)
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include <nw4r/math.h>
@@ -215,11 +214,11 @@ void CfGimmick_UpdatePartyAnchorState(u32 partyId, s32 flagA, s32 flagB) {
 
     // Ground-height gate: while the stage base height is above zero, record
     // the downward drop value and flag it (bit 0x8).  The scene-camera height
-    // query is re-run inside the block (retail calls Scn_QueryUnk80State twice).
-    f32 rem = 1.0f - Scn_QueryUnk80State(gmScene)->field_0C;
+    // query is re-run inside the block (retail calls CScn::getFadeColor twice).
+    f32 rem = 1.0f - gmScene->getFadeColor()->a;
     if (rem < 1.0f) {
         gGimmickPartyFlags |= 0x8;
-        gGimmickDropOffset = 1.0f - Scn_QueryUnk80State(gmScene)->field_0C;
+        gGimmickDropOffset = 1.0f - gmScene->getFadeColor()->a;
     }
 
     if (cf::CfGameManager::getPlayer(0) != 0) {

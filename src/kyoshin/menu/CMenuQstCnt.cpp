@@ -11,7 +11,6 @@
 #include "kyoshin/code_80135FDC.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/CTaskGameImports.hpp"
-#include "libs/monolib/src/scn/CScn_8049603C.hpp" // Scn_QueryUnk80State (single owner decl)
 #include "kyoshin/CUICfManager.hpp"
 #include "kyoshin/menu/CMenuTutorial.hpp"
 
@@ -179,10 +178,10 @@ void CMenuQstCnt::Move() {
     if (cf::CfGameManager::isSceneLoading()) return;
     if (gmGameFlags & (1u << 9)) return;
     {
-        ScnFadeColor* cam = Scn_QueryUnk80State(gmScene);
+        ml::CCol4* fade = gmScene->getFadeColor();
         // Load camDist into a local first so MWCC emits lfs f1,0xc(r3)
         // before lfs f0,CONST (retail operand order for the fsubs/fcmpo).
-        f32 camDist = cam->field_0C;
+        f32 camDist = fade->a;
         f32 result = 1.0f - camDist;
         if (result < 1.0f) return;
     }
@@ -218,8 +217,8 @@ void CMenuQstCnt::cbRenderBefore(CScn*) {
     if (!(e24a & (1u << 24)) && (e24b & 0xAFE40000u)) return;
     if (cf::CfGameManager::isSceneLoading()) return;
     {
-        ScnFadeColor* cam = Scn_QueryUnk80State(gmScene);
-        f32 camDist = cam->field_0C;
+        ml::CCol4* fade = gmScene->getFadeColor();
+        f32 camDist = fade->a;
         f32 result = 1.0f - camDist;
         if (result < 1.0f) return;
     }

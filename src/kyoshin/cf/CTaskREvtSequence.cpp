@@ -36,7 +36,7 @@
 #include "monolib/util/CPathUtil.hpp"
 // CFileHandle::getData (inline) is used by EvtSeqOnFileEvent.
 #include "monolib/device/CFileHandle.hpp"
-// ml::CCol4::white/black are passed to Scn_ReleaseUnk80 by EvtSeqPumpCxStream.
+// ml::CCol4::white/black are passed to CScn::startFade by EvtSeqPumpCxStream.
 #include "monolib/math/CCol4.hpp"
 // CGame::setTaskManagerUpdateCount (static) is called by EvtSeqStopSequence.
 #include "kyoshin/CGame.hpp"
@@ -95,9 +95,6 @@ public:
 #include "revolution/cx/CXStreamingUncompression.h"
 #include "kyoshin/realtimeevt/CREvtObj.hpp"
 #include "kyoshin/realtimeevt/CREvtModel.hpp"
-// Scene-window color helper (retail flat name; cf. CTaskGame.hpp canonical
-// decl). Declared here: this TU does not include that header.
-extern "C" void Scn_ReleaseUnk80(void* scene, int index, void* vec);
 extern "C" void __dt__Q22cf17CTaskREvtSequenceFv(void*, int);
 extern "C" void cbRenderBefore__Q22cf17CTaskREvtSequenceFP4CScn(void*);
 
@@ -904,11 +901,11 @@ void EvtSeqPumpCxStream(cf::CTaskREvtSequence* seq) {
         EvtSeqC4Buf* buf = reinterpret_cast<EvtSeqC4Buf*>(seq->field_0xC4);
         s16 t = buf->field_0x44;
         if (t == 2) {
-            Scn_ReleaseUnk80(gmScene, 0,
-                          reinterpret_cast<EvtSeqVec4*>(&ml::CCol4::white));
+            gmScene->startFade(0,
+                          ml::CCol4::white);
         } else if (t != 3) {
-            Scn_ReleaseUnk80(gmScene, 0,
-                          reinterpret_cast<EvtSeqVec4*>(&ml::CCol4::black));
+            gmScene->startFade(0,
+                          ml::CCol4::black);
         }
         u32* pool = reinterpret_cast<u32*>(sPumpCxCallbacks0);
         u32 v0 = pool[0];
@@ -1165,9 +1162,7 @@ void EvtSeqStartSequence(cf::CTaskREvtSequence* seq) {
     w2 = *src++;
     seq->field_0x44 = w2;
     {
-        EvtSeqVec4 v = { 0.0f, 0.0f, 0.0f,
-                         0.0f };
-        Scn_ReleaseUnk80(gmScene, 0xF, &v);
+        gmScene->startFade(0xF, ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
     }
     Scn_SetPalFixFlag((u8*)gmScene, 1);
     seq->field_0x104 = 0;
@@ -1206,11 +1201,11 @@ void EvtSeqUpdateSeqAlt(cf::CTaskREvtSequence* seq) {
         EvtSeqC4Buf* buf = reinterpret_cast<EvtSeqC4Buf*>(seq->field_0xC4);
         s16 t = buf->field_0x44;
         if (t == 2) {
-            Scn_ReleaseUnk80(gmScene, 0,
-                          reinterpret_cast<EvtSeqVec4*>(&ml::CCol4::white));
+            gmScene->startFade(0,
+                          ml::CCol4::white);
         } else if (t != 3) {
-            Scn_ReleaseUnk80(gmScene, 0,
-                          reinterpret_cast<EvtSeqVec4*>(&ml::CCol4::black));
+            gmScene->startFade(0,
+                          ml::CCol4::black);
         }
         // Binding the table slice as an array reference forces MWCC to
         // materialize the derived address in a register (retail: addi
@@ -1364,11 +1359,11 @@ void EvtSeqUpdateSequence(cf::CTaskREvtSequence* seq) {
         EvtSeqC4Buf* buf = reinterpret_cast<EvtSeqC4Buf*>(seq->field_0xC4);
         s16 t = buf->field_0x44;
         if (t == 2) {
-            Scn_ReleaseUnk80(gmScene, 0,
-                          reinterpret_cast<EvtSeqVec4*>(&ml::CCol4::white));
+            gmScene->startFade(0,
+                          ml::CCol4::white);
         } else if (t != 3) {
-            Scn_ReleaseUnk80(gmScene, 0,
-                          reinterpret_cast<EvtSeqVec4*>(&ml::CCol4::black));
+            gmScene->startFade(0,
+                          ml::CCol4::black);
         }
         const u32* src = &sUpdateSequenceCallbacks0[0];
         u32 w0 = *src++;
@@ -1455,11 +1450,11 @@ void EvtSeqUpdateSequence(cf::CTaskREvtSequence* seq) {
                 EvtSeqC4Buf* buf = reinterpret_cast<EvtSeqC4Buf*>(seq->field_0xC4);
                 s16 t = buf->field_0x44;
                 if (t == 2) {
-                    Scn_ReleaseUnk80(gmScene, 0xF,
-                                  reinterpret_cast<EvtSeqVec4*>(&ml::CCol4::white));
+                    gmScene->startFade(0xF,
+                                  ml::CCol4::white);
                 } else if (t != 3) {
-                    Scn_ReleaseUnk80(gmScene, 0xF,
-                                  reinterpret_cast<EvtSeqVec4*>(&ml::CCol4::black));
+                    gmScene->startFade(0xF,
+                                  ml::CCol4::black);
                 }
                 seq->field_0x5C |= 0x800000;
             }
@@ -1484,8 +1479,7 @@ void EvtSeqFinishSequence(cf::CTaskREvtSequence* seq) {
     EvtSeqScnView* scene = reinterpret_cast<EvtSeqScnView*>(gmScene);
     scene->field_0x5C->field_0xD4 = 5.0f;
     if (isEventPending() != 0 && (gmPauseFlags & 0x01000000) == 0) {
-        ml::CCol4 v(0.0f, 0.0f, 0.0f, 0.0f);
-        Scn_ReleaseUnk80(gmScene, 0xF, &v);
+        gmScene->startFade(0xF, ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
     }
     // Cast keeps MWCC from inlining the empty sibling stub (tiny body).
     ((void(*)(void*))EvtSeqStopSequence)(seq);
@@ -2096,8 +2090,8 @@ void EvtSeqStopSequence(void* selfv) {
     // Push a flat black fade into the scene when no sequence data remains.
     if (isEventPending() == 0 && seq->field_0xC4 != 0 &&
         reinterpret_cast<EvtSeqC4Buf*>(seq->field_0xC4)->field_0x44 == 3) {
-        Scn_ReleaseUnk80(gmScene, 0,
-                      reinterpret_cast<EvtSeqVec4*>(&ml::CCol4::black));
+        gmScene->startFade(0,
+                      ml::CCol4::black);
     }
     if (seq->field_0xC0 != 0) {
         mtl::MemManager::deallocate(reinterpret_cast<void*>(seq->field_0xC0));

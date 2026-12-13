@@ -436,7 +436,7 @@ public:
     static void loadPartyResources(u32 value);
     void func_800853C8();
     static void func_8008566C(u32 mode, const ml::CCol4* color, u32 third);
-    static void* resetCameraManager();
+    static u32 isFadeIdle();
     static int isSceneReadyForInput();
     static bool isSceneActive();
     static void cleanupMapEffects();
@@ -521,8 +521,6 @@ void gmCallNopA();
 void gmCallNopB();
 void gmCallInit1120();
 extern "C" CSysWinBuff* getInstance__11CSysWinBuffFv();
-bool Scn_IsDefaultScale(CScn* scene);
-bool Scn_IsScaleAtLeastOne(CScn* scene);
 extern "C" void MenuSnd_SetMasterAndPush_9510(float value);
 extern "C" void MenuSnd_SetSeVolPush_95F4(float value);
 void* firstReslistB48();
@@ -648,9 +646,6 @@ struct UnkScnResult {
 // Forward decl: full definition lives in CTaskGame.hpp (identical-layout
 // view). The FUNCTION must return this exact type - divergent return types
 // trip MWCC 10505 when both headers land in one TU.
-struct CTaskGameCamView;
-// func_8049603C is declared once in libs/monolib/src/scn/CScn_8049603C.hpp
-// (owner: monolib CScn); include that header where the symbol is used.
 
 
 // --- resetBattlePresentation imports ---

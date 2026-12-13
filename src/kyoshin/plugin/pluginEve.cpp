@@ -277,7 +277,7 @@ int fadeOut(VMThread* pThread) {
 // Query whether a fade/blank is active (/fadeWait command). If the game
 // is not currently presenting, suspend the script until it finishes.
 int fadeWait(VMThread* pThread) {
-    if (cf::CfGameManager::resetCameraManager() == nullptr) {
+    if (cf::CfGameManager::isFadeIdle() == 0) {
         vmWaitModeSet(pThread);
     }
     return 0;

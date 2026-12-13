@@ -109,15 +109,6 @@ extern "C" void setGimmick(void* obj, bool enable);
 extern "C" void refreshGimmickObject(void* obj);
 extern "C" void setVoiceActionActive(void* act, bool enable);
 
-// Local complete type for Scn_QueryUnk80State's result (canonical name per
-// CfGameManager.hpp's fwd-decl; layout matches CTaskGame.hpp's view;
-// local def avoids pulling CTaskGame.hpp into this TU).
-struct CTaskGameCamView {
-    float field_0;
-    float field_4;
-    float field_8;
-    float field_C;
-};
 
 // No owner header yet for these unmangled helpers.
 extern void clearReloadGlobals();
@@ -1168,7 +1159,6 @@ void UIBattleReleaseAll();
 extern "C" bool evtIsBusyBitSet();
 int CTaskGame_hasLoadScreen();
 extern "C" u8 isFadeActive(void* object);
-void* Scn_GetUnk80Handle(CScn* scene);
 extern "C" void* Scn_FindCamItem(void* scene, int index);
 
 extern "C" void gmFileObject(void* object);
@@ -1240,8 +1230,6 @@ extern "C" void __construct_array(void* array, void* ctor, void* dtor,
                                     u32 size, u32 count);
 
 // ---- end ----
-#include "libs/monolib/src/scn/CScn_8049603C.hpp"
-extern "C" void Scn_ReleaseUnk80(void*, u32, const void*);
 namespace cf {
 
 CfGameManager::CfGameManager() {
@@ -1760,7 +1748,7 @@ void* cf::CfGameManager::func_8007C8C8() {
                 cf::CfPadTask::isInputDisabled() == 0) {
                 int sceneReady = gmScene == nullptr
                                      ? 1
-                                     : Scn_IsDefaultScale(gmScene);
+                                     : gmScene->isFadeInDone();
                 if (sceneReady != 0 &&
                     (gmGameFlags & 0x400000) == 0 &&
                     (gmGameFlags & 0xAFA40000) == 0 &&
@@ -1820,7 +1808,7 @@ void cf::CfGameManager::func_8007CBEC() {
     }
 
     CScn* scene = gmScene;
-    int sceneReady = scene == nullptr ? 1 : Scn_IsDefaultScale(scene);
+    int sceneReady = scene == nullptr ? 1 : scene->isFadeInDone();
     if (sceneReady == 0) {
         ready = 0;
     }
@@ -4665,7 +4653,7 @@ void cf::CfGameManager::func_800838F4(u32 mode, u32 first,
     if (mode == 0) {
         ml::CCol4 bufA;
         CfRes_getE14();
-        cfCam_copyBlock16(&bufA, Scn_QueryUnk80State(reinterpret_cast<CScn*>(CfRes_getE14())));
+        cfCam_copyBlock16(&bufA, (reinterpret_cast<CScn*>(CfRes_getE14()))->getFadeColor());
         ml::CCol4 cand(1.0f, 1.0f, 1.0f, 1.0f);
         if (compareFloatVectors__Q22cf13CfGameManagerFv(&bufA, &cand)) {
             ml::CCol4 hit(1.0f, 1.0f, 1.0f, 1.0f);
@@ -4678,7 +4666,7 @@ void cf::CfGameManager::func_800838F4(u32 mode, u32 first,
     } else if (mode == 1) {
         ml::CCol4 bufA;
         CfRes_getE14();
-        cfCam_copyBlock16(&bufA, Scn_QueryUnk80State(reinterpret_cast<CScn*>(CfRes_getE14())));
+        cfCam_copyBlock16(&bufA, (reinterpret_cast<CScn*>(CfRes_getE14()))->getFadeColor());
         ml::CCol4 cand(1.0f, 1.0f, 1.0f, 1.0f);
         if (compareFloatVectors__Q22cf13CfGameManagerFv(&bufA, &cand)) {
             ml::CCol4 hit(1.0f, 1.0f, 1.0f, 1.0f);
@@ -5091,22 +5079,15 @@ void cf::CfGameManager::func_8008566C(u32 first, const ml::CCol4* vec, u32 mode)
     if ((gmPauseFlags & 0x1000000) != 0) {
         return;
     }
-    if (mode != 0 && Scn_GetUnk80Handle(gmScene) != false && first != 0) {
-        CTaskGameCamView* res =
-            (CTaskGameCamView*)Scn_QueryUnk80State(gmScene); // cast: CfObjectMove.hpp's void* form is also in scope
-        if (res->field_C <= ml::epsilon) {
-            float temp[4];
-            temp[0] = vec->r;
-            temp[1] = vec->g;
-            temp[2] = vec->b;
-            temp[3] = vec->a;
-            temp[3] = 0.0f;
-            Scn_ReleaseUnk80(gmScene, 0, temp);
+    if (mode != 0 && gmScene->isFadeIdle() != 0 && first != 0) {
+        if (gmScene->getFadeColor()->a <= ml::epsilon) {
+            ml::CCol4 temp(*vec);
+            temp.a = 0.0f;
+            gmScene->startFade(0, temp);
         }
     }
     if (first == 0 || mode != 0) {
-        Scn_ReleaseUnk80(gmScene, first,
-                      const_cast<float*>(&vec->r));
+        gmScene->startFade(first, *vec);
         return;
     }
     // Scale path: truncate the scaled RGBA floats to bytes and push them to
@@ -5125,13 +5106,13 @@ void cf::CfGameManager::func_8008566C(u32 first, const ml::CCol4* vec, u32 mode)
 }
 
 
-void* cf::CfGameManager::resetCameraManager() { return Scn_GetUnk80Handle(gmScene); }
+u32 cf::CfGameManager::isFadeIdle() { return gmScene->isFadeIdle(); }
 
 int cf::CfGameManager::isSceneReadyForInput() {
     if (gmScene == nullptr) {
         return true;
     }
-    return Scn_IsDefaultScale(gmScene);
+    return gmScene->isFadeInDone();
 }
 
 
@@ -5139,7 +5120,7 @@ bool cf::CfGameManager::isSceneActive() {
     if (gmScene == nullptr) {
         return false;
     }
-    return Scn_IsScaleAtLeastOne(gmScene);
+    return gmScene->isFadeOutDone();
 }
 
 
@@ -5439,7 +5420,7 @@ bool cf::CfGameManager::processEventQueueB() {
         void* object = Scn_FindCamItem(scene, -1);
         CamEvtCopyBlk(manager->unkB4, (CfCamEventCopySrc*)object);
     }
-    if (Scn_GetUnk80Handle(gmScene) == nullptr) {
+    if (gmScene->isFadeIdle() == 0) {
         result = true;
     }
     return result;

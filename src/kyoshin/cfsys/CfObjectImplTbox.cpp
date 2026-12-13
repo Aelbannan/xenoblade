@@ -14,7 +14,6 @@
 #include "kyoshin/harness_catalog.hpp"
 
 #include "kyoshin/cfsys/CfObjectImplTbox.hpp"
-#include "libs/monolib/src/scn/CScn_8049603C.hpp" // Scn_QueryUnk80State (single owner decl)
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/cf/object/CfObjectEffSymbols.hpp"
@@ -30,8 +29,7 @@
 class CScn;
 
 // createNpcActor/setChildV40__/bindPartnerO_/CfSoundMan_PlayLinkedParam: declared in
-// CfObjectImplTbox.hpp with retail-accurate linkage. Scn_QueryUnk80State: single owner
-// decl in libs/monolib/src/scn/CScn_8049603C.hpp.
+// CfObjectImplTbox.hpp with retail-accurate linkage.
 
 // (No vtable helper structs: the position slots are real CfObject virtuals
 // with retail arity - UVF23 at +0xAC returns the position vector, UVF19 at
@@ -114,8 +112,7 @@ void cf::CfObjectImplTbox::tickState0() {
                 }
 
                 // Play sound effect at the fetched position
-                UnkCamObj* camObj = (UnkCamObj*)Scn_QueryUnk80State(gmScene);
-                CfSoundMan_PlayLinkedParam(0, mode, (u32)(uintptr_t)pos, 1.0f - camObj->field_0xC,
+                CfSoundMan_PlayLinkedParam(0, mode, (u32)(uintptr_t)pos, 1.0f - gmScene->getFadeColor()->a,
                               30.0f);
             }
         }

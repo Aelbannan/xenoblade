@@ -1,7 +1,7 @@
 #include <nw4r/math.h>
 #include "kyoshin/cf/CfSoundMan.hpp"
-#include "libs/monolib/src/scn/CScn_8049603C.hpp" // Scn_QueryUnk80State (single owner decl)
 #include "monolib/core/code_804E36DC.hpp" // Scn_FindCamItem (single owner decl)
+#include "monolib/scn/CScn.hpp"
 #include "monolib/device/CDeviceSC.hpp"
 #include "monolib/util/MemManager.hpp"
 #include <math.h>
@@ -212,10 +212,10 @@ u32 cf::CfSoundMan::playActorSound(u32 idx, u32 a, u32 b, u32 c, float volume) {
                 covered = 1;
             }
             if (covered == 0) {
-                int scn = CfRes_getD80Flag();
-                if (scn != 0) {
-                    ScnFadeColor* view = Scn_QueryUnk80State((CScn*)scn);
-                    volume = volume * (1.0f - view->field_0C);
+                CScn* scn = (CScn*)CfRes_getD80Flag();
+                if (scn != NULL) {
+                    ml::CCol4* fade = scn->getFadeColor();
+                    volume = volume * (1.0f - fade->a);
                 }
             }
         }
@@ -595,8 +595,8 @@ void CfSoundMan_UpdateSlot(CfSoundSlot* slot) {
                     // Mono output: fixed reference volume.
                     slot->mHandle.SetVolume(0.0f, 15);
                 } else {
-                    int scn = CfRes_getD80Flag();
-                    CfSndPoseBlock* pose = (CfSndPoseBlock*)Scn_FindCamItem((void*)scn, -1);
+                    CScn* scn = (CScn*)CfRes_getD80Flag();
+                    CfSndPoseBlock* pose = (CfSndPoseBlock*)Scn_FindCamItem(scn, -1);
                     f32 pan;
                     f32 vol;
                     CamMan_ComputeViewFalloff(&pan, &vol, pose,
@@ -608,10 +608,8 @@ void CfSoundMan_UpdateSlot(CfSoundSlot* slot) {
                         CfSoundMan_StartSlotSound((CfSoundRecord*)slot->field_0x20,
                                       slot->field_0x24, vol * diff.x, 0, slot);
                     }
-                    if (scn != 0) {
-                        vol = vol *
-                              (1.0f -
-                               Scn_QueryUnk80State((CScn*)scn)->field_0C);
+                    if (scn != NULL) {
+                        vol = vol * (1.0f - scn->getFadeColor()->a);
                     }
                     slot->mHandle.SetVolume(vol * slot->field_0x1C, 0);
                     slot->mHandle.SetPan(pan);

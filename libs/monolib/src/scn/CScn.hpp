@@ -32,11 +32,6 @@ extern "C" void* simFwdAnimSetup102(void*, void*, void*, void*, int);
 extern "C" int simFwdAnimReset(int, int, int);
 extern "C" void __ct__8049E710();
 extern "C" void __ct__804820F8();
-extern "C" void startFade(CScnFadeMan*);
-extern "C" void* isFadeIdle(CScnFadeMan*);
-// Defined in CScnFadeMan.cpp with C++ linkage.
-u32 isFadeSettled(CScnFadeMan*);
-extern "C" void* getFadeColorPtr(CScnFadeMan*);
 // The former flat imports CamMan_SwapViewParam_AED4, CamMan_FindItemA_B158,
 // CamMan_FindViewItemA and CamMan_FindViewItemB are real CScnCameraMan members
 // (libs/monolib/src/scn/CScnCameraMan.hpp); the scene-API wrappers in CScn.cpp
@@ -48,21 +43,9 @@ struct ScnCamParams {
     u32 w[16]; // 0x00..0x3C
 };
 
-
-struct ScnFloats {
-    u8 unk00[0x08];
-    float unk08; //0x08
-    float unk0C; //0x0C
-};
-
 // Minimal member-function surfaces for the scene subsystem managers whose
 // full headers redefine CScn (so they cannot be included from this TU).
 class CScnFilterMan {
-public:
-    void update();
-};
-
-class CScnFadeMan {
 public:
     void update();
 };

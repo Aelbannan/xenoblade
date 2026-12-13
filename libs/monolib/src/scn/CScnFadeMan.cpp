@@ -10,11 +10,6 @@
 
 
 
-extern "C" void* getFadeColorPtr(u8* self) { return (void*)((u8*)self + 0x8); }
-
-// True while the fade timer has not started moving (mCurrentFrame == 0).
-extern "C" u32 isFadeIdle(u8* self) { return (s32)(*(u32*)((u8*)self + 0x38)) <= 0; }
-
 // --- Constructor ----------------------------------------------------------
 
 CScnFadeMan::CScnFadeMan(CScn* scene) {
@@ -94,23 +89,27 @@ void CScnFadeMan::cbRenderBefore(CScn*) {
 
 // --- startFade -----------------------------------------------------------
 
-extern "C" void startFade(CScnFadeMan* fadeMan, u32 count, const ml::CCol4* src) {
-    if (CDeviceVI::isTvFormatPal() && count > 1) {
-        count = (u32)((f32)count / 1.2f);
+void CScnFadeMan::startFade(u32 frames, const ml::CCol4& color) {
+    if (CDeviceVI::isTvFormatPal() && frames > 1) {
+        frames = (u32)((f32)frames / 1.2f);
     }
-    fadeMan->mStartColor = fadeMan->mCurrentColor;
-    fadeMan->mDestColor = *src;
-    u32 shift = count << 8;
-    fadeMan->mCurrentFrame = shift;
-    fadeMan->mFrameCount = shift;
-    if (count == 0) {
-        fadeMan->mCurrentColor = *src;
+    mStartColor = mCurrentColor;
+    mDestColor = color;
+    u32 shift = frames << 8;
+    mCurrentFrame = shift;
+    mFrameCount = shift;
+    if (frames == 0) {
+        mCurrentColor = color;
     }
 }
 
+u32 CScnFadeMan::isFadeIdle() { return mCurrentFrame <= 0; }
+
+ml::CCol4* CScnFadeMan::getFadeColor() { return &mCurrentColor; }
+
 // --- isFadeSettled ------------------------------------------------------------
 
-u32 isFadeSettled(CScnFadeMan* fadeMan) {
-    return (1.0f == fadeMan->mCurrentColor.a && fadeMan->mCurrentFrame == 0) ||
-           (1.0f == fadeMan->mDestColor.a && fadeMan->mCurrentFrame != 0);
+u32 CScnFadeMan::isFadeSettled() {
+    return (1.0f == mCurrentColor.a && mCurrentFrame == 0) ||
+           (1.0f == mDestColor.a && mCurrentFrame != 0);
 }

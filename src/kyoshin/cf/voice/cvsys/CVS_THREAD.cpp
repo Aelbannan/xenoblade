@@ -2,7 +2,6 @@
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"          // gmScene
-#include "libs/monolib/src/scn/CScn_8049603C.hpp"     // Scn_QueryUnk80State (single owner decl)
 #include "monolib/math/Random.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
@@ -98,11 +97,11 @@ static inline int requestSceneVoice(cf::CCharVoice* voice, int voiceId, int prio
     cf::CfObject* obj = (cf::CfObject*)voice;
     if (obj->unk64 & 4) {
         return obj->requestVoice(voiceId, priority,
-            sVoiceVolumeScale * (1.0f - Scn_QueryUnk80State(gmScene)->field_0C),
+            sVoiceVolumeScale * (1.0f - gmScene->getFadeColor()->a),
             sVoiceRangeFar);
     } else {
         return obj->requestVoice(voiceId, priority,
-            sVoiceVolumeScale * (1.0f - Scn_QueryUnk80State(gmScene)->field_0C),
+            sVoiceVolumeScale * (1.0f - gmScene->getFadeColor()->a),
             sVoiceRange);
     }
 }

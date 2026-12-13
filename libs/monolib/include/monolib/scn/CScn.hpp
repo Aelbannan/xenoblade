@@ -3,6 +3,7 @@
 #include <types.h>
 #include "monolib/work/CTTask.hpp"
 #include "monolib/work/IWorkEvent.hpp"
+#include "monolib/math/CCol4.hpp"
 
 // Canonical CScn definition. Every TU that needs CScn (kyoshin render-callback
 // users, monolib scene managers, CScnNw4r) includes this header; the CScn TU
@@ -60,6 +61,15 @@ public:
     // 0x8049A068: tail-calls mUnk8C's vtable+0x2C virtual, yielding the
     // scene's heap handle (an mtl::ALLOC_HANDLE, i.e. u32).
     u32 getAllocHandle();
+
+    // Fade wrappers over mFadeMan (CScnFadeMan).
+    void startFade(u32 frames, const ml::CCol4& color);
+    u32 isFadeIdle();
+    ml::CCol4* getFadeColor();
+    // Fade finished with the screen clear (alpha 0) / fully covered (alpha >= 1).
+    bool isFadeInDone();
+    bool isFadeOutDone();
+    u32 isFadeSettled();
 
     //0x000: vtable 1 (CTTask)
     //0x000-054: CTTask

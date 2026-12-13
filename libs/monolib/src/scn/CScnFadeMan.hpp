@@ -6,6 +6,7 @@
 #include "monolib/core/CViewFrame.hpp" // ml::CRect / ml::CRect16 + forward-declared CView
 
 #include "monolib/scn/CScn.hpp"
+#include "monolib/scn/CScnFadeMan.hpp"
 
 // Static CView helpers needed by cbRenderBefore. getCurrentView is declared in
 // monotlib/include/monolib/core/CView.hpp; fitRectToView is not, so both are
@@ -14,21 +15,4 @@ class CView {
 public:
     static CView* getCurrentView();
     static void fitRectToView(ml::CRect& rect, CView* view);
-};
-
-// Scene fade manager. Retail vtable (0x8056EB50): [RTTI, 0, dtor,
-// cbRenderBefore] - a plain polymorphic class with those two virtuals.
-class CScnFadeMan {
-public:
-    CScnFadeMan(CScn* scene);
-    virtual ~CScnFadeMan();
-    virtual void cbRenderBefore(CScn* scene);
-    void update();
-
-    CScn* mScene;             //0x4
-    ml::CCol4 mCurrentColor;  //0x8
-    ml::CCol4 mStartColor;    //0x18
-    ml::CCol4 mDestColor;     //0x28
-    s32 mCurrentFrame;        //0x38
-    s32 mFrameCount;          //0x3c
 };

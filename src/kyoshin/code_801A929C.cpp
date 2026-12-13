@@ -192,11 +192,6 @@ struct GmRoot {
 // the object's current position triplet. Real owner is MapProxy (vtable
 // __vt__Q22cf16CfObjectImplMove); MapProxy::unkB0 is that slot (CfObject view: UVF24).
 
-// Scene pose block carrying a D80-flagged volume object pointer.
-struct D80VolObj {
-    u8 _00[0xC];
-    f32 field_0xC;
-};
 
 #include <nw4r/snd/snd_BasicSound.h>
 // Sound-slot record returned by CfSoundMan_TouchSlotById (+0x00 active sound object).
@@ -210,7 +205,6 @@ union SndConv {
 };
 
 int CfRes_getD80Flag();
-D80VolObj* Scn_QueryUnk80State();
 float VecMath_ClosestPtSeg(const ml::CVec3& a, const ml::CVec3& b,
                                const ml::CVec3& c, float* outT, ml::CVec3* out);
 SndSlotRef* CfSoundMan_TouchSlotById(u16 handle);
@@ -331,8 +325,9 @@ extern "C" void BattleWork_TickSndCtrl(SndCtrlObj* self, ml::CVec3* unk4, int fa
     if (self->m33 == 0) {
         // Looping path: plain distance-attenuated volume updates.
         f32 vol = self->m24;
-        if (CfRes_getD80Flag()) {
-            vol *= 1.0f - Scn_QueryUnk80State()->field_0xC;
+        CScn* scene = (CScn*)CfRes_getD80Flag();
+        if (scene != NULL) {
+            vol *= 1.0f - scene->getFadeColor()->a;
         }
         if ((gmGameFlags & 0x40000) != 0) {
             if (self->m32 != 0) {
@@ -364,8 +359,9 @@ extern "C" void BattleWork_TickSndCtrl(SndCtrlObj* self, ml::CVec3* unk4, int fa
                   &gmAimPoint, &self->mVec1,
                   0.5f, 0.5f + self->m18);
     f32 vol = self->m1C * self->m24;
-    if (CfRes_getD80Flag()) {
-        vol *= 1.0f - Scn_QueryUnk80State()->field_0xC;
+    CScn* scene = (CScn*)CfRes_getD80Flag();
+    if (scene != NULL) {
+        vol *= 1.0f - scene->getFadeColor()->a;
     }
     if ((gmGameFlags & 0x40000) != 0) {
         if (self->m32 != 0) {

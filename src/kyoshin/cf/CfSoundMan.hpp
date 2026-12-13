@@ -263,13 +263,6 @@ struct CfSndCamObj {
     nw4r::math::VEC3 mPos; // +0x10C camera position
 };
 
-// Scene camera-view word returned by Scn_QueryUnk80State (float at +0xC is the
-// remaining display-time fraction used for volume scaling).
-struct CfSndCamView {
-    u8 field_0x00[0xC];
-    f32 field_0x0C;
-};
-
 // Opaque pose block returned by Scn_FindCamItem(scene, -1); passed straight
 // through to CamMan_ComputeViewFalloff.
 struct CfSndPoseBlock {

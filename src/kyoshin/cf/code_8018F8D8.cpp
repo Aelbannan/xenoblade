@@ -71,7 +71,7 @@ extern "C" {
     void func_8009EB2C(int a, int b, u8* c);
 extern "C" int  CfRes_tryResolveSlot1E4(u16 a, u16 b, int c);
     bool CfRes_markKey(UnkClass_80085334* obj, u32 mode);
-    // resetCameraManager is declared as a real static member in CfGameManager.hpp.
+    // isFadeIdle is declared as a real static member in CfGameManager.hpp.
     // recoverFieldState: real static member in CfGameManager.hpp.
 
 
@@ -372,7 +372,7 @@ int CfCmd_FadeColor(u32 p0, u32 p1, u32 color) {
         // Retail leaves arg2 (r4) unconsumed here; forwarding the untouched
         // p1 parameter keeps r4 untouched too.
         ml::CCol4 v(cr, cg, cb, ca);
-        Scn_ReleaseUnk80(reinterpret_cast<CScnNw4r*>(gmScene), (int)p1, v);
+        (reinterpret_cast<CScnNw4r*>(gmScene))->startFade((int)p1, v);
     }
     return 0;
 }
@@ -387,12 +387,12 @@ unsigned long CfCmd_SetFlag8() {
 }
 
 // Menu-open request dispatcher: forward cmd 0x12 to the task queue unless the
-// manager is locked (sentinel id -1 at +0x88, or busy per resetCameraManager), in
+// manager is locked (sentinel id -1 at +0x88, or busy per isFadeIdle), in
 // which case abort: clear the pending-event bit, reset the scene state and
 // disable the menu input path.
 int CfCmd_OpenMenu12(CFuncHost* host, u32 p1, u32 p2, u32 p3, u32 p4) {
     cf::CfGameManager* mgr = host->manager;
-    if (mgr->field_0x88 != -1 && cf::CfGameManager::resetCameraManager() == 0) {
+    if (mgr->field_0x88 != -1 && cf::CfGameManager::isFadeIdle() == 0) {
         pushBackwards((u32)host, 0x12, p1, p2, p3, p4);
         return 1;
     }
@@ -433,7 +433,7 @@ int CfCmd_SetPAnimMode(void*, void* p1) {
 }
 
 int CfCmd_Fwd18IfCam(u32 p0, u32 p1, u32 p2, u32 p3, u32 p4) {
-    if (cf::CfGameManager::resetCameraManager() == 0) {
+    if (cf::CfGameManager::isFadeIdle() == 0) {
         pushBackwards(p0, 0x18, p1, p2, p3, p4);
         return 1;
     }

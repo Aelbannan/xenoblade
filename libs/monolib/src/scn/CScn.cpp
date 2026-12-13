@@ -22,6 +22,7 @@ struct VTarget {
 #include "monolib/scn/CScnItemPool.hpp"
 #include "monolib/scn/IScnRender.hpp"
 #include "libs/monolib/src/scn/CScn.hpp"
+#include "monolib/scn/CScnFadeMan.hpp"
 #include "libs/monolib/src/scn/CScnCameraMan.hpp"
 #include "libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
@@ -244,34 +245,34 @@ extern "C" void Scn_CallUnk8C_V8(u8* self) {
     VTarget* obj = (VTarget*)((CScn*)self)->mUnk8C;
     obj->v8();
 }
-extern "C" void Scn_ReleaseUnk80(CScn* self) {
-    startFade(self->mFadeMan);
+void CScn::startFade(u32 frames, const ml::CCol4& color) {
+    mFadeMan->startFade(frames, color);
 }
-void* Scn_GetUnk80Handle(CScn* self) {
-    return isFadeIdle(self->mFadeMan);
+u32 CScn::isFadeIdle() {
+    return mFadeMan->isFadeIdle();
 }
-extern "C" u32 Scn_QueryUnk80State(CScn* self) {
-    return (u32)getFadeColorPtr(self->mFadeMan);
+ml::CCol4* CScn::getFadeColor() {
+    return mFadeMan->getFadeColor();
 }
-bool Scn_IsDefaultScale(CScn* self) {
+bool CScn::isFadeInDone() {
     bool result = false;
-    if (isFadeIdle(self->mFadeMan)) {
-        if (((ScnFloats*)getFadeColorPtr(self->mFadeMan))->unk0C == 0.0f)
+    if (mFadeMan->isFadeIdle()) {
+        if (mFadeMan->getFadeColor()->a == 0.0f)
             result = true;
     }
     return result;
 }
-// Same shape as Scn_IsDefaultScale but an ordered >= compare against 1.0f.
-bool Scn_IsScaleAtLeastOne(CScn* self) {
+// Same shape as isFadeInDone but an ordered >= compare against 1.0f.
+bool CScn::isFadeOutDone() {
     bool result = false;
-    if (isFadeIdle(self->mFadeMan)) {
-        if (((ScnFloats*)getFadeColorPtr(self->mFadeMan))->unk0C >= 1.0f)
+    if (mFadeMan->isFadeIdle()) {
+        if (mFadeMan->getFadeColor()->a >= 1.0f)
             result = true;
     }
     return result;
 }
-extern "C" void* Scn_GetUnk80Resource(CScn* self) {
-    return (void*)isFadeSettled((CScnFadeMan*)self->mFadeMan);
+u32 CScn::isFadeSettled() {
+    return mFadeMan->isFadeSettled();
 }
 extern "C" void Scn_GetCamWorkInt(CScn* self, CView* view, u32 idx) {
     ((CScnCameraMan*)self->mCamWork)->swapViewParam(view, idx);

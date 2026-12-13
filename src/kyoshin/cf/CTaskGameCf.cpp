@@ -146,7 +146,7 @@ void CTaskGameCf::setPooledMove(){
         // New-game/continue boot path: build the battle scene, managers and UI
         // tasks. Bit 3 of unk_54 marks a restart (skip the scene-color reset).
         if(!(unk_54 & 8)){
-            Scn_ReleaseUnk80(pTaskGame->getScene(), 0, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
+            (pTaskGame->getScene())->startFade(0, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
         }
 
         MenuStateInitFlags();
@@ -234,7 +234,7 @@ void CTaskGameCf::setPooledMove(){
 
             // Reset scene color while the message system is unloaded (bit 24 of gmPauseFlags).
             if(!(gmPauseFlags & 0x01000000)){
-                Scn_ReleaseUnk80(pTaskGame->getScene(), 0, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
+                (pTaskGame->getScene())->startFade(0, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
             }
 
             if(UIWin_GetInstance()){

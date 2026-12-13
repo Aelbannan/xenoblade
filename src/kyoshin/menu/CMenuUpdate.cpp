@@ -16,10 +16,6 @@
 // caller-shape copy with the owner's exact signature until that header is
 // includable (owner: kyoshin/code_80135FDC).
 // int return: retail tests the result with a bare cmpwi (no rlwinm mask).
-// Scn_QueryUnk80State: retail branches here WITHOUT setting up r3 (stale-register
-// call), so this TU keeps a private no-arg declaration and must not include
-// libs/monolib/src/scn/CScn_8049603C.hpp (owner: monolib CScn).
-extern "C" void* Scn_QueryUnk80State();
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CHelpManager.hpp"
 #include "kyoshin/cf/IResInfo.hpp"
@@ -766,8 +762,7 @@ void MenuUpdate_MaintainActive(CMenuUpdate* menuUpdate) {
                 QstCnt_HasInstance_6B94()) {
                 playUISound(5);
             } else {
-                CfRes_getE14();
-                f32 v = MenuUpdate_QueryUnk80Float();
+                f32 v = getSceneFadeRemain((CScn*)CfRes_getE14());
                 // Retail tests each failure condition with a cror merge
                 // ((v >= C4), (mFloat12C <= 0)) and exits to the common tail
                 // when either negated test holds.
@@ -787,11 +782,9 @@ void MenuUpdate_MaintainActive(CMenuUpdate* menuUpdate) {
     }
 }
 
-// MenuUpdate_QueryUnk80Float
-f32 MenuUpdate_QueryUnk80Float() {
-    Unk_8049603C* mgr = (Unk_8049603C*)Scn_QueryUnk80State();
-    f32 val = mgr->field_C;
-    return 1.0f - val;
+// Remaining visibility (1 - fade alpha) of `scene`.
+f32 getSceneFadeRemain(CScn* scene) {
+    return 1.0f - scene->getFadeColor()->a;
 }
 
 // MenuUpdate_GuardFirstEntry

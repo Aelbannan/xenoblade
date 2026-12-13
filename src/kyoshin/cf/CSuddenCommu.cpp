@@ -8,7 +8,6 @@
 #include "kyoshin/CTaskGameEff.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/harness_catalog.hpp"
-#include "libs/monolib/src/scn/CScn_8049603C.hpp" // Scn_QueryUnk80State (single owner decl)
 #include "monolib/scn/CScn.hpp"
 #include "monolib/core/CPadManager.hpp"
 #include "kyoshin/code_8028130C.hpp"
@@ -1101,7 +1100,7 @@ int SuddenCommuTickActive(CSuddenCommu* self) {
         // Camera gate: the mask test short-circuits the distance check.
         bool camPass = (gmGameFlags & 0xAFA40000) != 0;
         if (!camPass) {
-            f32 dist = Scn_QueryUnk80State(gmScene)->field_0C;
+            f32 dist = gmScene->getFadeColor()->a;
             camPass = !(lbl_eu_80667E38 - dist >= lbl_eu_80667E38);
         }
         if (camPass) {

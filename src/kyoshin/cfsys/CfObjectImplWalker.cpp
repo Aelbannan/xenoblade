@@ -579,7 +579,7 @@ void cf::CfObjectImplWalker::dispatchObjectFunc52() {
         if (mgr->vf174() < 1.0f) return;
         if (!(mgr->field_68 & 0x100000)) return;
         if (mgr->field_68 & 0x6000) return;
-        if (Scn_IsDefaultScale((CScn*)gmScene) == 0) return;
+        if (((CScn*)gmScene)->isFadeInDone() == 0) return;
         if (cf::CfGameManager::isAnyFieldFlagSet() != 0) return;
         mgr->t110();
         if (CtrlNpcIsActive() != 0) return;
@@ -728,7 +728,7 @@ void cf::CfObjectImplWalker::noopDC() {
             if (src->field_C4 == 0) goto L3ADC;
             if (src->t164() == 0) goto L3ADC;
             if (src->field_98 == 0) goto L3ADC;
-            if (Scn_IsDefaultScale((CScn*)gmScene) == 0) goto L3ADC;
+            if (((CScn*)gmScene)->isFadeInDone() == 0) goto L3ADC;
             // Target found: run the target-query checks to decide the hook.
             cf::CfWalkBattleObj* bo = walkActor(this);
             u32 v1 = bo->field_04->b30()->field_0;

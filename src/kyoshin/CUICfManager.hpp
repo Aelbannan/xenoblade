@@ -78,7 +78,7 @@ extern "C" void CUICfManager_dispatchFreeSlot(u8* base);          // slot dispat
 extern "C" int CUICfManager_prepareMenus(); // flat helper using the real manager fields
 // --- flat imports for the free-menu helpers (CUICfManager_dispatchFreeSlot family) ---
 // Caller-shape CTaskGame imports (the full CTaskGame.hpp conflicts with this
-// TU's local flat decls for Scn_QueryUnk80State / gmScene; declared with
+// TU's local flat decls for gmScene; declared with
 // the verbatim retail names per the CLibCri caller-shape scheme in CTaskGame.hpp).
 class CTaskGame;
 // Sound/battle-state gates (member-shaped C-ABI imports; CfSoundMan.hpp and
@@ -144,14 +144,6 @@ struct CUICfListLink {
 struct CBattleListHead {
     u8 pad[0x8];
     CUICfListLink* head;         // +0x8
-};
-
-// View returned by Scn_QueryUnk80State (f32 at +0/+4/+8/+C).
-struct CUICfCamView {
-    f32 field_0;
-    f32 field_4;
-    f32 field_8;
-    f32 field_C;
 };
 
 

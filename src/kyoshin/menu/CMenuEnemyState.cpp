@@ -372,7 +372,7 @@ class CfObjectMove;    // forward (getCfObjectPc param type, getPlayer return)
 extern void* findObjectById(int);
 extern cf::CfObjectPc* getCfObjectPc(cf::CfObjectMove* objMove);
 // Last-selected actor id source (was declared in kyoshin/CTaskGame.hpp, which
-// is not includable here due to the concurrent Scn_QueryUnk80State/A8 conflict).
+// is not includable here due to an include-closure conflict).
 
 // Unit functions whose retail linker symbols are UNMANGLED: declare them
 // extern "C" so call sites emit the unmangled reloc names (retail uses C

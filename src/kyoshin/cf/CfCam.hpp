@@ -268,8 +268,6 @@ void cfCam_nop07C0(cf::CfCamFollow* self, ml::CVec3* a, ml::CVec3* b); // in-TU 
 // in-TU def (defined below cfCam_nop07C0); retail callers pass pos/reset in r6/r7, the body ignores them
 int cfCam_correctCamGround(cf::CfCamFollow* self, ml::CVec3* arg2, ml::CVec3* out, ml::CVec3* pos, int reset);
 
-// Scn_QueryUnk80State: declared once in libs/monolib/src/scn/CScn_8049603C.hpp
-// (ellipsis form - this TU calls it with no args).
 
 void cfCam_tuneZoomDist(cf::CfCamFollow* self);           // in-TU def (defined below its first use), same signature (mixed linkage)
 ml::CVec3* copyVec3f(ml::CVec3* out, const ml::CVec3* v); // retail 0x8004BE74 (vec helper)

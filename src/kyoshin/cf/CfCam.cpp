@@ -27,10 +27,6 @@ const char* sCamBdatTableNameTable[3] = {"High", "Normal", "Low"};
 #include "monolib/math.hpp"
 #include "kyoshin/cf/CfCam_ps.inl"
 #include "monolib/math/FloatUtils.hpp"
-// Scn_QueryUnk80State: retail branches here WITHOUT setting up r3 (stale-register
-// call), so this TU keeps a private no-arg declaration and must not include
-// libs/monolib/src/scn/CScn_8049603C.hpp (owner: monolib CScn).
-extern "C" ml::CCol4* Scn_QueryUnk80State(); // returns the scene fade-colour block
 extern "C" void ScnCamPointAt(void* cam, f32 f, void* pos, void* arg);
 
 // (C++11 static_assert / illegal offsetof constant expressions) and
@@ -3023,8 +3019,9 @@ void cfCam_updateFrame(cf::CfCamFollow* self) {
     copyVec3Words(&self->field_0x64, &stack90);
     self->unk228 = 0.1f;
     int hasUnk80 = 0;
-    if (CfRes_getD80Flag() != 0) {
-        cfCam_copyBlock16(&stack68, Scn_QueryUnk80State());
+    CScn* scene = (CScn*)CfRes_getD80Flag();
+    if (scene != NULL) {
+        cfCam_copyBlock16(&stack68, scene->getFadeColor());
         if (stack68.a >= 0.9f) {
             hasUnk80 = 1;
         }

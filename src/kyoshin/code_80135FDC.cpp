@@ -4,7 +4,6 @@
 #include "monolib/lod/CTaskLOD.hpp"
 #include "monolib/core/CView.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
-#include "libs/monolib/src/scn/CScn_8049603C.hpp" // Scn_QueryUnk80State (single owner decl)
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/CfResReloadImpl.hpp"  // getReloadParam0 (owner)
 #include "kyoshin/cf/CfSoundMan.hpp"
@@ -2260,8 +2259,8 @@ void RevealMinimapArea() {
     const u8* tbl = sSjisWordTable;
     if (CtrlRemote_TouchBitByArg(0x20) <= 4) return;
     if ((gmGameFlags & 0x100) == 0) return;
-    ScnFadeColor* cam = Scn_QueryUnk80State((CScn*)gmScene);
-    f32 f = 1.0f - cam->field_0C;
+    ml::CCol4* fade = ((CScn*)gmScene)->getFadeColor();
+    f32 f = 1.0f - fade->a;
     if (f < 1.0f) return;
 
     void* player = cf::CfGameManager::getPlayer(0);

@@ -82,15 +82,12 @@ extern char lbl_eu_80503098[];
 // per this header's existing C-linkage pattern).
 // Forward decls so the extern "C" imports below can name the return/arg
 // types before their full definitions.
-struct EvtSeqVec4;
 struct EvtSeqObjList;
 struct UnkEvtPlayer;
 class CfEvtCamManager;
 class UnkEvtListEntry;  // full layout below (UnkState_80664268::field_0x10C)
 // seedReloadTmr: reload-count selector (CfResReloadImpl.cpp).
 extern "C" void seedReloadTmr(u32 type);
-// Scn_ReleaseUnk80: scene vec4 setter - declared once on kyoshin/CTaskGame.hpp
-// (flat retail name); TUs here reach it via that header.
 
 // (CREvtCamera.cpp / CTaskREvent.cpp).
 u32 evtGetManagerAddr();
@@ -199,11 +196,6 @@ extern char lbl_eu_806623CC[4];
 extern u16 gEventWindowFlags;
 
 // .sdata2 BGM volume used by EvtSeqPumpCxStream's fade calls.
-
-// 4-float stack blob passed to Scn_ReleaseUnk80 by EvtSeqFinishSequence (fade vec).
-struct EvtSeqVec4 {
-    f32 x, y, z, w;
-};
 
 // Object behind CScn+0x5C: float written at +0xD4 by EvtSeqFinishSequence.
 struct UnkScn5C {

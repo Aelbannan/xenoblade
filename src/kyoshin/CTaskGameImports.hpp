@@ -94,18 +94,6 @@ extern "C" u32 hasOptionMenu();
 // (CTaskGame::moveNandReset); NandResetMode takes a single int mode.
 int NandQueueReset(void (*cb)(u32, u32, u32, u32));
 void NandResetMode(int mode);
-// CScn empty-per-frame stub (flat retail name; 8-byte retail body). The
-// retail call site in CTaskGame::moveFadeOut passes (self, 0, vec4) with the flat
-// verbatim reloc, so declare the caller's shape (CScnNw4r.hpp's member form
-// would mangle an __FiP... suffix).
-// NOTE: params are void* so this prototype is IDENTICAL to the one in
-// cf/CTaskREvtSequence.hpp - two different extern "C" type lists for the same
-// symbol make any TU that includes both headers fail with "illegal function
-// overloading" (10197). Pointer params are ABI-identical either way.
-extern "C" void Scn_ReleaseUnk80(void* scene, int index, const ml::CCol4& vec);
-// Scene current-process query (flat retail name; defined in CfGameManager.cpp).
-void* Scn_GetUnk80Handle(CScn* scene);
-
 // Hbm state toggle (flat retail names; defined in CLibHbm.cpp). Retail
 // CTaskGame::moveNandReset disables via setHbmActiveFlag then re-enables via setHbmStopFlag.
 extern "C" void DevFile_SetByteA9(int value);
@@ -284,7 +272,6 @@ void CTaskGame_fadeStream(int frames, float volume);
 // caller-shape imports above). Flat retail names; the defining TUs emit
 // C-linkage symbols.
 extern "C" void CUICfManager_openSaveMenu();
-extern "C" u32 Scn_GetUnk80Resource(CScnNw4r* scene);
 int formatVoiceFilePath(char* buffer, int index, int value);
 
 // Defined in monolib/src/work/CWorkSystemPack.cpp with C++ linkage.
@@ -313,15 +300,6 @@ char* CTaskGame_strAppend2(ml::FixStr<32>* str, const char* s);
 // declare the caller's shape under extern "C" to keep the verbatim symbol.
 extern "C" void cbRenderBefore__9CTaskGameFP4CScn(CTaskGame* self, CScn* scene);
 
-// Camera/view object returned by Scn_QueryUnk80State (f32 at +0/+4/+8/+C).
-struct CTaskGameCamView {
-    f32 field_0; /* 0x00 */
-    f32 field_4; /* 0x04 */
-    f32 field_8; /* 0x08 */
-    f32 field_C; /* 0x0C */
-};
-// Scn_QueryUnk80State is declared once in libs/monolib/src/scn/CScn_8049603C.hpp
-// (owner: monolib CScn); include that header where the symbol is used.
 
 
 // Loading-screen object (CLoad) helpers / gates (flat retail names; defined

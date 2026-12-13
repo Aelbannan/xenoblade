@@ -951,7 +951,6 @@ u32 func_80084654__Q22cf13CfGameManagerFv(int flag);
 // Action/art play + system helpers.
 void* Scn_SetCamIndex(void* scene, int flag);
 void insetRectToView__5CViewFRQ22ml5CRectP5CView(void* rect, void* view);
-// Scn_IsDefaultScale (monolib/src/scn/CScn.cpp): default-scale probe.
 
 // cf::CfGameManager::isAnyFieldFlagSet (retail mangled C++ name).
 int CtrlNpcIsActive(void);
@@ -977,7 +976,6 @@ void* __ct__800FA9B4(void* list, void* obj, int b);
 
 }
 u8 ItemEx_GetFlagByte(); // CMenuItemExchange.cpp
-bool Scn_IsDefaultScale(class CScn* scene);
 
 // sdata2 literals referenced by this unit (global scope: not mangled).
 // const so MWCC treats the load as a constant and hoists it to the top of

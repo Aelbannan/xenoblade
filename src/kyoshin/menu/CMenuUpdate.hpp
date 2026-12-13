@@ -20,12 +20,6 @@ class CProcess;
 class CScn;
 namespace cf { class CHelpManager; }
 
-// Object returned by Scn_QueryUnk80State (frame-timing provider)
-struct Unk_8049603C {
-    u8 _00[0xC];
-    f32 field_C;
-};
-
 // "timg" texture object returned by the resource accessor; the pixel
 // dimensions are reached through a two-level chain (obj+8 -> dims).
 struct CMenuUpdateTexDims {
@@ -126,7 +120,6 @@ extern "C" bool QstCnt_HasInstance_6B94();
 
 bool isKizunaTalkActive();
 bool SkipTimer_IsActiveFlag();
-// Scn_QueryUnk80State: declared once in libs/monolib/src/scn/CScn_8049603C.hpp.
 
 void* CfRes_getE14();
 extern "C" void CtrlRemote_SetSharedBit(u32, u32);
@@ -143,5 +136,5 @@ void MenuUpdate_RebindLayout(void* self);
 int MenuUpdate_CheckBootGates(CMenuUpdate* menuUpdate);
 void MenuUpdate_EnterMode1Chime(CMenuUpdate* menuUpdate);
 void MenuUpdate_MaintainActive(CMenuUpdate* menuUpdate);
-f32 MenuUpdate_QueryUnk80Float();
+f32 getSceneFadeRemain(CScn* scene);
 void MenuUpdate_GuardFirstEntry(CMenuUpdate* menuUpdate);

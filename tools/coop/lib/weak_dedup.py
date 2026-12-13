@@ -35,7 +35,9 @@ remove exactly what mwld would remove before they compare.  The rule is narrow:
   dead functions when it is referenced and **every** reference comes from an
   excluded range, and every retail symbol in this unit's slice of that data
   section is spelled the same way in the object (otherwise the object may
-  simply name retail's copy differently).  Such data does not keep a function alive either: a
+  simply name retail's copy differently).  Retail ``@N`` and ``jumptable_*``
+  labels are exempt from that spelling check: they name compiler-anonymous
+  locals, never a global object under another name.  Such data does not keep a function alive either: a
   destructor named only by a vtable that only dead constructors install is
   dead too.  A ``__vt__`` object with no retail name that **nothing** in the
   object references is dropped as well (an abstract base's vtable emitted at
@@ -71,6 +73,8 @@ import struct
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
+
+_ANON_LOCAL = re.compile(r"@\d+")
 
 SHN_UNDEF = 0
 SHN_ABS = 0xFFF1
@@ -383,10 +387,11 @@ def _all_retail_symbols_defined(elf: _Elf, unit_ranges, symbol_addrs: dict[str, 
             pos = name.find("__", pos + 1)
     for name, addr in symbol_addrs.items():
         if _in(text, addr) and name not in defined and name not in flat:
-            # A switch table's retail placeholder (``jumptable_<region>_<addr>``) names a
-            # compiler-anonymous local (``@N``) the object can never spell the same way;
-            # it cannot be a global object of this unit under another name.
-            if section != ".text" and name.startswith("jumptable_"):
+            # A switch table's retail placeholder (``jumptable_<region>_<addr>``) and a
+            # retail ``@N`` label both name a compiler-anonymous local the object can
+            # never spell the same way (``@N`` numbering is per-compile); neither can
+            # be a global object of this unit under another name.
+            if section != ".text" and (name.startswith("jumptable_") or _ANON_LOCAL.fullmatch(name)):
                 continue
             return False
     return True

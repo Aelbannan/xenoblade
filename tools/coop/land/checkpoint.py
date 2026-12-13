@@ -30,9 +30,7 @@ SDATA2_BASE = ROOT / "build/us/checkpoints/sdata2_prefix_last.json"
 LOGS = ROOT / "build/us/checkpoints/logs"
 
 # step name -> reason; a FAIL here is expected debt, not a regression
-KNOWN_FAIL: dict[str, str] = {
-    "faithful": "cp21: approved CtrlPc revert (17->26) and code_804BC9EC.hpp label 1->2",
-}
+KNOWN_FAIL: dict[str, str] = {}
 
 STEPS = [
     ("build", ["./ninja", "-k", "0", "build/us/report.json"]),
@@ -41,6 +39,11 @@ STEPS = [
     ("text-order-gate", [PY, "tools/coop/run.py", "text-order-gate", "--ratchet"]),
     ("registry", [PY, "tools/coop/registry_check.py"]),
     ("faithful", [PY, "tools/coop/run.py", "faithful", "--ratchet"]),
+    # Smell report: regenerate the committed reports (commit them with the checkpoint) and
+    # ratchet tools/coop/smell_baseline.json (fails on any per-TU rise; registers new TUs).
+    ("smell-report", [PY, "tools/coop/smell_report.py", "--write"]),
+    ("smell-report-rvl", [PY, "tools/coop/smell_report.py", "--rvl", "--write"]),
+    ("smell-ratchet", [PY, "tools/coop/smell_report.py", "--ratchet"]),
     ("tests", [PY, "-m", "unittest", "discover", "-s", "tools/coop/tests", "-t", ".", "-q"]),
     ("hazards", [PY, "tools/coop/check_script_hazards.py"]),
 ]

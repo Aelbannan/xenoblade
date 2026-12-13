@@ -2220,3 +2220,36 @@ virtual calls. They are not hand-placed free functions.
   unregistered TUs) because neither `land check` nor the checkpoint runs it, so the smell ratchet is not
   enforced; the land-gate ban is the enforcement. The tools code itself was swept into cp143 (WF3 checkpoint ran
   while it was being installed); tests, ceilings, reports and this note land as PSEUDO-MEMBER.
+
+## 2026-12-13 (CP145 gates re-armed, user-approved "fix the three + wire smells + push")
+
+- **Extab gate (CfResObjImpl), tools fix.** `weak_dedup._all_retail_symbols_defined` now ignores
+  retail `@N` labels in data sections, as it already ignored `jumptable_*`. Both name
+  compiler-anonymous locals that can never be a global object spelled differently. CfResObjImpl's
+  retail `.data` `@17187` had blocked the orphan-vtable rule, so the dead weak
+  `__vt__Q22cf9CfResImpl` and its `__dt__Q22cf9CfResImplFv` (plus extab/extabindex) stayed in the
+  linked view. mwld strips them (retail has no copy). This is a measurement shift, not matching
+  work: +2232 identical `.data` bytes and 10 extab-gate improvements (CREvtLight, CWorkSystemCache,
+  CLibCri*, …) repo-wide, with no losses. Tests: `test_weak_dedup` (anonymous label does not block;
+  `@LOCAL@…` still does).
+- **SeqSound ctor.** Both `mLoadingFlag`/`mPreparedFlag` are `volatile` (zeldaret/ss header
+  evidence). objdiff 91.49 → 94.87%. Still not ✓: the 0x2A5 store schedules after `mManager`. The
+  checkpoint report-compare LOST line is the user-approved cp127 fakematch removal (`step1-smells`),
+  so it is accepted, not fixed.
+- **Faithful ratchet re-armed** (`KNOWN_FAIL["faithful"]` removed; the step had been masked since
+  cp21 and the baseline since cp53). The 14 per-unit rises were all bookkeeping:
+  - Splits/merges/new TUs net flat or lower per group: CfObjectMap+CfObjectModel 231→142,
+    CfGameManager+UnityHelpers.hpp 524→246, CSchedule+code_804E36DC 29→19,
+    code_804645CC+UnkClass_80466348 161→113, CScnEnvLgtCtrl(+ResList) 77→44, CScnBloom(+Base/View)
+    60→8, CfResReloadImpl+code_8016F2E0 65→15, coli 94→14, trail 252→224, lod 129→101.
+  - CfObjectMap's +91 `mangled_c` is the hand vtable `extern "C"` block moved in from CfObjectModel
+    (cp115, `split:` allowance). It goes when CfObjectMap becomes a compiler-polymorphic class; its
+    base CfObjectModel has been compiler-emitted since cp122. **Next unit.**
+  - `code_804BC9EC.hpp` label 1→2 is the cp21 user approval (two unnamed `lbl_eu_` globals).
+  - Total 19648 → 8840. The baseline was re-ratcheted (659 lowered) and headers seeded.
+- **Smell ratchet re-baselined and wired into the checkpoint** (`smell-report`, `smell-report-rvl`,
+  `smell-ratchet` steps; the checkpoint regenerates `docs/CODE_SMELLS*.md` rather than failing on
+  freshness). Ceilings dated from 2026-11-17. Totals fell in every metric except `asm_code` 107→132
+  (retail-shaped nw4r g3d paired-single asm, plus 2 "register" hits inside `/* */` comments, a known
+  scanner limit). 142 per-TU rises (splits/merges, extern-C → member trades) are logged in
+  `_ceiling_raises` with one summary entry. 20 new TUs registered.

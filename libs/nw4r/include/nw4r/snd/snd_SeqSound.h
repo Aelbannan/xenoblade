@@ -135,7 +135,7 @@ private:
     SeqPlayer::OffsetType mStartOffsetType; // at 0x29C
     int mStartOffset;                       // at 0x2A0
 
-    bool mLoadingFlag;           // at 0x2A4
+    volatile bool mLoadingFlag;  // at 0x2A4
     volatile bool mPreparedFlag; // at 0x2A5
 
     ut::FileStream* mFileStream;                     // at 0x20C

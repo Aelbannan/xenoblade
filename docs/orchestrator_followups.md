@@ -2204,3 +2204,19 @@ virtual calls. They are not hand-placed free functions.
 - 2026-12-13 (WM5 review): `faithful.py` HARD `view_struct` regex flags the real monolib class `CView*`
   (`CView* view = CView::getCurrentView();` in code_80135FDC). Add `CView` to the real-class exemption
   list so typing `void*` locals to `CView*` does not auto-hold (WM5-06 was overridden to land).
+
+- 2026-12-13 (PSEUDO-MEMBER, user-approved): new land-gate ban `pseudo_member` (tools/coop/land/bans.py) +
+  smell metric `pseudo-member` (smell_report ceilings registered at current counts: 1303 hits / 91 TUs).
+  Counts free definitions `Owner_name(Owner* p, …)` (owner = `Owner`/`COwner`, a leading abbreviation, or whole
+  CamelCase words of the class; `void*` first param only when the file names such a type), whatever the param
+  is named, so renaming `self` no longer hides a pseudo-member. Scope decision (retail-faithful): project C++
+  only (`src/`, `include/`, `libs/monolib/`); C units, `*.ctx.c`, and vendored CriWare/RVL SDK/nw4r/MSL are
+  exempt because `Prefix_name(T*)` is the real spelling there. In-class definitions, address-suffixed and
+  hand-mangled names are left to other counters. A free function that retail shows is not a member (r3 not an
+  instance per `member_check.py`) may land with `--allow "UNIT hard:ban:pseudo_member +N -- reason"`.
+  Clean tier drops 6085 -> 5558 (reclassification, not regression). Burn-down: `extc plan` /
+  `memberize_bulk.py` + `rename_syms.py`; biggest TUs CfCam (104), CArtsInfo (89), CPassiveSkill (81).
+  Pre-existing, not fixed here: `smell_report --check` already fails on main (144 per-TU regressions, 20
+  unregistered TUs) because neither `land check` nor the checkpoint runs it, so the smell ratchet is not
+  enforced; the land-gate ban is the enforcement. The tools code itself was swept into cp143 (WF3 checkpoint ran
+  while it was being installed); tests, ceilings, reports and this note land as PSEUDO-MEMBER.

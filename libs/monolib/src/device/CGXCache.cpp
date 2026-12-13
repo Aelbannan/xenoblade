@@ -1970,7 +1970,7 @@ void __ct__80449548(void* self) { (void)self; }
 // shift-based expression would use rlwinm/or; GXColor/array/shift/helper
 // spellings all converge to this same DAG). Defined after CGXCache::
 // CGXCache, so the ctor calls it (retail `bl`) instead of inlining it.
-// OPEN ITEM: schedule-only residual — retail sinks stwu sp,-48 below the
+// OPEN ITEM: schedule-only residual - retail sinks stwu sp,-48 below the
 // lead FPU ops (after the 3rd fmuls); every source shape, flag (-O4,s,
 // -O4, -ipa file) and TU position tried pins it at entry.
 u32 packColorU32(ml::CCol4& c) {

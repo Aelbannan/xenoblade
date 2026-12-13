@@ -2,9 +2,6 @@
 // CMenuPTState is an IUICf task (IScnRender at +0x58). Its singleton factory is
 // CMenuPTState::create (retail `__ct__CMenuPTState`).
 
-// PartyStateWin_OpenWindow's shared header declares it with (self, u32, u32), but the
-// CMenuPTState::Move call site leaves r4/r5 unset in retail; shadow the
-// 3-arg declaration during include and re-declare the 1-arg form below.
 #include <types.h>
 #include "kyoshin/CBgTex.hpp"
 #include "kyoshin/CPartyStateWin.hpp"
@@ -413,11 +410,6 @@ extern "C" void processEffectList__Q22cf13CfGameManagerFv();
 // System-window open query + sound helpers (Move, state 3).
 // Declared by kyoshin/CMainMenu.hpp.
 extern "C" void ArtsInfo_SetReadyFlag();
-
-// CPartyStateWin sub-object drivers used by CMenuPTState::Move (defined in
-// CPartyStateWin.cpp under their retail unmangled names).
-void PartyStateWin_StepPartySub(CPartyStateWin* self);
-void PartyStateWin_FrameStep(CPartyStateWin* self);
 
 // CBgTex per-frame helpers - retail dispatches them under plain unmangled
 // names (free functions taking the embedded sub-object), not member calls.
@@ -1043,7 +1035,7 @@ void CMenuPTState::Term() {
     Scn_SetPauseFlag(static_cast<CScn*>(mStoredParent), 1);
     static_cast<CScn*>(mStoredParent)->removeRenderCB(this);
     mBgTex.BgTex_Release_3D9C();
-    PartyStateWin_TeardownWindow(&mPartyStateWin);
+    mPartyStateWin.TeardownWindow();
     sInstance = 0;
     processEventList__Q22cf13CfGameManagerFv();
     cf::CfGameManager::setPresentationFlag(false);
@@ -1061,7 +1053,7 @@ void CMenuPTState::Move() {
     }
     {
         if ((u8)(mPhase + 0xff) <= 1) {
-            if (PartyStateWin_QueryMenuClose(&mPartyStateWin) == 0) {
+            if (mPartyStateWin.QueryMenuClose() == 0) {
                 CPad* pad = cf::CfGameManager::getCurrentPad();
                 int accept;
                 // Retail extracts single bits via rotate-left forms.
@@ -1071,7 +1063,7 @@ void CMenuPTState::Move() {
                     accept = (pad->mPressedButtonFlags >> 10) & 1;
                 }
                 if (accept != 0) {
-                    PartyStateWin_StepPartySub(&mPartyStateWin);
+                    mPartyStateWin.StepPartySub();
                     if (CMainMenu_GetInstancePtr() != 0) {
                         ArtsInfo_SetReadyFlag();
                         playUISound(6);
@@ -1084,8 +1076,7 @@ void CMenuPTState::Move() {
         case 0:
             // Background layout finished loading -> start the window open-in.
             if (mBgTex.BgTex_IsLoaded_3E34() != 0) {
-                // Retail leaves arg2/arg3 (r4/r5) unset at this call site.
-                PartyStateWin_OpenWindow(&mPartyStateWin);
+                mPartyStateWin.OpenWindow();
                 mPhase = 1;
             }
             break;
@@ -1093,7 +1084,7 @@ void CMenuPTState::Move() {
             mPhase = 2;
             break;
         case 2:
-            if (PartyStateWin_GetLatchFlag(&mPartyStateWin) != 0) {
+            if (mPartyStateWin.GetLatchFlag() != 0) {
                 mPhase = 3;
             }
             break;
@@ -1106,7 +1097,7 @@ void CMenuPTState::Move() {
         }
         mBgTex.BgTex_Tick_3D54();
         if (mPhase != 3) {
-            PartyStateWin_FrameStep(&mPartyStateWin);
+            mPartyStateWin.FrameStep();
         }
     }
 }

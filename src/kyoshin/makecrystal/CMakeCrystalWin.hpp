@@ -34,12 +34,7 @@ CMCCrystalBox* __ct__13CMCCrystalBoxFUc(CMCCrystalBox* box, u8 parentType);
 // null guard, and the model display class is abstract).
 void __ct__21CModelDispMakeCrystalFP4CScn(CModelDispMakeCrystal* disp, CScn* scene);
 }
-void MakeCrystal_UnlinkFileSlot(CModelDispMakeCrystal* disp, u8 a, u8 b);
 void unregisterEffectScene(CScn* scene);
-
-// C-linkage imports. The retail DOL symbols are unmangled (per the retail
-// relocs), so C++-linkage declarations would re-mangle the reloc names.
-void MakeCrystal_StartCharge(CModelDispMakeCrystal* disp);
 
 // State-copy helpers defined in CMenuMakeCrystal.cpp. Retail uses the plain
 // C names at both call sites (config/us/symbols.txt).

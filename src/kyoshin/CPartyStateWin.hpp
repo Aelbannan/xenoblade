@@ -36,7 +36,7 @@ struct CPartyStateWinMem {
 };
 
 // Byte view of the u32 window-state word (lbl_eu_806681E4) used by
-// PartyStateWin_RefreshTitleHelp: the word is copied to a stack local and indexed by the
+// CPartyStateWin::RefreshTitleHelp: the word is copied to a stack local and indexed by the
 // party-state selection value (retail: lwz/stw copy + lbzx index).
 union CPartyStateWinWord {
     u32 word;     // 0x00
@@ -155,13 +155,37 @@ public:
     CEquipChange mEquipChange;             // 0x4150
     CSysWin mSysWin;                       // 0x6BA8
     u8 field_6BE4;                         // 0x6BE4
-    u8 field_6BE5;                         // 0x6BE5 (PartyStateWin_GetLatchFlag getter)
+    u8 field_6BE5;                         // 0x6BE5 (CPartyStateWin::GetLatchFlag getter)
     f32 field_6BE8;                        // 0x6BE8 (ctor init)
-};
 
-void PartyStateWin_TeardownWindow(CPartyStateWin* self);
-int PartyStateWin_GetLatchFlag(CPartyStateWin* self);
-int PartyStateWin_QueryMenuClose(CPartyStateWin* self);
+    void OpenWindow();
+    void TeardownWindow();
+    void FrameStep();
+    int GetLatchFlag();
+    void StepPartySub();
+    int QueryMenuClose();
+
+private:
+    // Per-state handlers dispatched by FrameStep on field_6BE4.
+    void StateOpen();
+    void StateGateOpen();
+    void StatePartyInput();
+    void StateSettle();
+    void StateRefresh();
+    void StateGateEquip();
+    void StateEquipInput();
+    void StateRebuild();
+    void StateGateReopen();
+    void StateEquipNext();
+    void StateEquipPrev();
+    void StateEquipRefresh();
+    void StateShortcutOpen();
+    void StateEquipExit();
+    void StateEquipDisplay();
+    void StateEquipMenuOpen();
+    void StateMarkEquipActive();
+    void RefreshTitleHelp();
+};
 
 // ---- imports folded from the former CPartyStateWinImports.hpp ----
 // Unit-private imports, copy views and helper structs of the CPartyStateWin
@@ -193,7 +217,7 @@ void ModelDispEquip_ResetColorWhite(CModelDispEquip* self);
 extern "C" void ModelDispEquip_ResetDisplay(CModelDispEquip*);
 
 // C-linkage import for the embedded CEquipChange sub-object used by
-// PartyStateWin_StateRebuild (retail unmangled name; int return so the retail cmpwi
+// CPartyStateWin::StateRebuild (retail unmangled name; int return so the retail cmpwi
 // compares r3 directly).
 
 // C-linkage imports for the embedded CPartyState / CModelDisp / CEquipChange
@@ -203,7 +227,7 @@ extern "C" void ModelDispEquip_ResetDisplay(CModelDispEquip*);
 void setupPartySelect(CPartyState*);
 void ModelDispStartFadeOut(void* self);
 
-// Per-frame party-state input handlers used by PartyStateWin_StatePartyInput's pad chain
+// Per-frame party-state input handlers used by CPartyStateWin::StatePartyInput's pad chain
 // (retail unmangled; CPartyState.hpp cannot be included here). int returns
 // where the retail cmpwi's the call result directly.
 void cancelPartySelect(CPartyState*);
@@ -240,22 +264,18 @@ extern "C" bool isPlayerReadyForEvent__Q22cf13CfGameManagerFv(s32 playerIndex,
 // UI sound effect (playUISound__FUl). C++ linkage so MWCC emits the mangled
 // retail name.
 
-// Sibling in this TU (retail unmangled name; extern "C" so the call site in
-// PartyStateWin_StateOpen binds to the retail symbol).
-void PartyStateWin_RefreshTitleHelp(CPartyStateWin*);
-
 // Sibling copy helper in this TU (retail unmangled name; copies a 0xFF0-byte
 // block and returns dst, matching retail's mr r3,r30; extern "C" so the call
 // sites in PartyStateWin_CopyWinBlob emit the retail name).
 u8* PartyStateWin_CopyBlockFF0(u8* dst, u8* src);
 
 // C-linkage imports for the embedded CPartyState sub-object used by
-// PartyStateWin_StateSettle / PartyStateWin_RefreshTitleHelp. func_801FD5C4 returns u8 here (the caller
+// CPartyStateWin::StateSettle / CPartyStateWin::RefreshTitleHelp. func_801FD5C4 returns u8 here (the caller
 // masks at use sites, retail has no post-call rlwinm); isPartyReady returns
 // int (retail cmpwi's the call result directly).
 extern "C" u8 func_801FD5C4(CPartyState*);
 
-// Party-state selection getter used by PartyStateWin_StateRefresh's equip-display refresh
+// Party-state selection getter used by CPartyStateWin::StateRefresh's equip-display refresh
 // (retail unmangled; distinct from func_801FD5C4 above). Returns u8 here
 // (the caller masks the result with clrlwi at the use site).
 
@@ -273,7 +293,7 @@ void UIBattleReleaseAll();
 // Scene object behind the common-archive alloc handle; its alloc-handle
 // getter (retail unmangled, same declarations as CPartyState.hpp).
 
-// Window-state word read by PartyStateWin_RefreshTitleHelp (.sdata, retail unmangled). const
+// Window-state word read by CPartyStateWin::RefreshTitleHelp (.sdata, retail unmangled). const
 // lets MWCC hoist the sda21 load above the frame stores (retail shape -
 // MWCC_CASES "extern const float" pattern).
 extern const u32 lbl_eu_806681E4;
@@ -321,7 +341,7 @@ struct CPartyStateS16Pair { s16 x, y; };
 struct CPartyStateS16Quad { s16 x, y, z, w; };
 
 // C-linkage sibling copy helper (retail unmangled name). Returns dst so the
-// PartyStateWin_FrameStep call site can pass the copied quad straight to setRect
+// CPartyStateWin::FrameStep call site can pass the copied quad straight to setRect
 // (retail: mr r4, r3 after the bl). The body keeps dst in r3 throughout, so
 // `return dst` adds no instructions (byte-identical to the void form).
 CPartyStateS16Quad* PartyStateWin_BuildS16Quad(CPartyStateS16Quad* dst,
@@ -344,28 +364,28 @@ struct CPartyStateWinRectSrc {
 // rlwinm at the call sites (retail cmpwi's the result directly).
 
 
-// Sub-object teardown helpers used by PartyStateWin_TeardownWindow (retail unmangled; the
+// Sub-object teardown helpers used by CPartyStateWin::TeardownWindow (retail unmangled; the
 // embedded CTitleAHelp/CModelDisp/CPartyState/CEquipChange/CSysWin headers
 // cannot be included here). ModelDispEquip_ResetDisplay is declared above.
 void ModelDispTeardownAll(CModelDisp*);
 void termPartyState(CPartyState*);
 
 // Effect-task scene unregister helper (retail unmangled; defined in
-// CTaskGameEff.cpp). PartyStateWin_TeardownWindow calls it unconditionally with the owning
+// CTaskGameEff.cpp). CPartyStateWin::TeardownWindow calls it unconditionally with the owning
 // scene before removing the render callback.
 void unregisterEffectScene(CScn*);
 
-// Equip-change / sys-win settle checks used by PartyStateWin_StateRefresh's gate (retail
+// Equip-change / sys-win settle checks used by CPartyStateWin::StateRefresh's gate (retail
 // unmangled; int returns so the retail cmpwi compares r3 directly).
 
-// Per-frame sub-object update helpers used by PartyStateWin_FrameStep's tail (retail
+// Per-frame sub-object update helpers used by CPartyStateWin::FrameStep's tail (retail
 // unmangled; the embedded sub-object headers cannot be included here).
 void ModelDispTickState(CModelDisp*);
 void advancePartyPanel(CPartyState*);
 extern "C" void ModelDispEquip_StepStateDispatch(CModelDispEquip*);
 
 // C-linkage imports for the embedded CEquipChange / CSysWin / CModelDispEquip
-// sub-object handlers used by PartyStateWin_StateEquipInput's pad-dispatch chains (retail
+// sub-object handlers used by CPartyStateWin::StateEquipInput's pad-dispatch chains (retail
 // unmangled; the embedded sub-object headers cannot be included here).
 // u8/u16 returns where the retail masks the call result (clrlwi) before
 // comparing; int returns where the retail cmpwi's the call result directly.
@@ -373,15 +393,15 @@ extern "C" int ModelDispEquip_GetState21(CModelDispEquip*);
 extern "C" void ModelDispEquip_StartFadeIn(CModelDispEquip*);
 
 // Shared window object pointer value (.sdata, retail unmangled; PartyStateWin_GetSharedWinObj
-// returns it, PartyStateWin_FrameStep reads its stored s16 pair at +0x1C8).
+// returns it, CPartyStateWin::FrameStep reads its stored s16 pair at +0x1C8).
 extern u32 gmCurrentView;
 
-// CModelDispEquip select-slot setter used by PartyStateWin_StateRefresh (retail unmangled;
+// CModelDispEquip select-slot setter used by CPartyStateWin::StateRefresh (retail unmangled;
 // the value is masked to u8 at the call site, but the parameter is int: the
-// PartyStateWin_StateEquipRefresh call site passes -1 as a full word).
+// CPartyStateWin::StateEquipRefresh call site passes -1 as a full word).
 extern "C" void ModelDispEquip_SetEquipSlot(CModelDispEquip*, int);
 
-// Enum list/slot views used by PartyStateWin_StateEquipRefresh's item-filter block
+// Enum list/slot views used by CPartyStateWin::StateEquipRefresh's item-filter block
 // (CfEnumListHolder::get() results).
 struct CPartyStateWinList {
     u8 _00[0x620];
@@ -654,9 +674,8 @@ extern "C" CPartyStateWinBlob58* PartyStateWin_CopyStateBlob58(CPartyStateWinBlo
 extern "C" CPartyStateWinBlob10C0* PartyStateWin_CopyBlob10C0(CPartyStateWinBlob10C0* self,
                                                  CPartyStateWinBlob10C0* src);
 void PartyStateWin_CopyEquipChange(CEquipChange* dst, CEquipChange* src);
-void PartyStateWin_OpenWindow(CPartyStateWin* self);
 
-// Equip-display pad-chain targets used by PartyStateWin_StateEquipDisplay (retail unmangled;
+// Equip-display pad-chain targets used by CPartyStateWin::StateEquipDisplay (retail unmangled;
 // the CModelDispEquip header cannot be included here).
 extern "C" void ModelDispEquip_ScaleDepthDown(CModelDispEquip*);
 extern "C" void ModelDispEquip_ScaleDepthUp(CModelDispEquip*);

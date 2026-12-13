@@ -42,6 +42,96 @@ public:
     u32 getField5A();
     int isField44GE6();
 
+    void LoadFiles();
+    void UpdateAnims();
+    void Draw(void* drawInfo);
+    void Cleanup();
+    u32 GetFlag48();
+    u32 GetFlag49();
+    void ReqState1();
+    void ReqState4();
+    void OpenDetail6();
+    void ToStateA();
+    void ToStateC();
+    void SetCharId(u8 val);
+    void SetField55(u8 val);
+    void SetField56(u8 val);
+    void SetLevel58(u16 val);
+    void RefreshIfReady();
+    void CursorPrev();
+    void CursorNext();
+    u32 IsCursorZero();
+    u32 IsStateGE6();
+    void AnimState0();
+    void AnimState1();
+    void AnimState2();
+    void AnimState3();
+    void AnimState4();
+    void AnimState5();
+    void AnimState6();
+    void AnimState7();
+    void AnimState8();
+    void AnimState9();
+    void BindAllPanes();
+    void RefreshLayout();
+    void UpdateCursor();
+    int GetStatId1C();
+    int GetStatId20();
+    int GetStatF10();
+    int GetEquipValue(int arg2);
+    int GetSkill5C();
+    u32 GetSkill2D();
+    int GetGridA(u8 arg2, u8 arg3);
+    int GetGridB(u8 arg2, u8 arg3);
+    int CalcDmg52();
+    int CalcDmg53();
+    char* GetSkill20C(u32 arg2);
+    char* GetSkillStr(u32 arg2);
+    void UpdateArtsRow(u8 arg2, u8 arg3);
+    void FmtRow00(u8 arg2, int arg3);
+    void FmtRow01(u8 arg2, int arg3);
+    void FmtRow02(u8 arg2, int arg3);
+    void FmtRow03(u8 arg2, int arg3);
+    void FmtRow04(u8 arg2, int arg3, u8 arg4);
+    void FmtRow05(u8 arg2, int arg3);
+    void FmtRow06(u8 arg2, int arg3);
+    void FmtRow07(u8 arg2, int arg3);
+    void FmtRow08(u8 arg2, int arg3);
+    void FmtRow09(u8 arg2, int arg3);
+    void FmtRow0A(u8 arg2, int arg3);
+    void FmtRow0B(u8 arg2, int arg3);
+    void FmtRow0C(u8 arg2, int arg3);
+    void FmtRow0D(u8 arg2, int arg3);
+    void FmtRow0E(u8 arg2, int arg3);
+    void FmtRow0F(u8 arg2, int arg3);
+    void FmtRow10(u8 arg2, int arg3);
+    void FmtRow21(u8 arg2, int arg3);
+    void FmtRow11(u8 arg2, int arg3);
+    void FmtRow12(u8 arg2, int arg3);
+    void FmtRow13(u8 arg2, int arg3);
+    void FmtRow14(u8 arg2, int arg3);
+    void FmtRow15(u8 arg2, int arg3);
+    void FmtRow16(u8 arg2, int arg3);
+    void FmtRow17(u8 arg2, int arg3);
+    void FmtRow18(u8 arg2, int arg3);
+    void FmtRow19(u8 arg2, int arg3);
+    void FmtRow1A(u8 arg2, int arg3);
+    void FmtRow1B(u8 arg2, int arg3);
+    void FmtRow1C(u8 arg2, int arg3);
+    void FmtRow1D(u8 arg2, int arg3);
+    void FmtRow1E(u8 arg2, int arg3);
+    void FmtRow1F(u8 arg2, int arg3);
+    void FmtRow20(u8 arg2, int arg3);
+    void FmtRow22(u8 arg2, int arg3);
+    void FmtRow23(u8 arg2, int arg3);
+    void FmtRow24(u8 arg2, int arg3);
+    void FmtRow25(u8 arg2, int arg3);
+    void FmtRow26(u8 arg2, int arg3);
+    void FmtRow27(u8 arg2, int arg3);
+    void FmtRow2C(u8 arg2, int arg3);
+    void DotToCommaDE(u32 arg2, char* str);
+    void Refresh();
+
     // vtable pointer at 0x00 (implicit)
     /* 0x04 */ UnkClass_8045F564 mMemRegion;
     /* 0x14 */ int field_0x14;  // file handle 1
@@ -56,20 +146,16 @@ public:
     /* 0x38 */ nw4r::lyt::AnimTransform* mpAnimTrans5;
     /* 0x3C */ nw4r::lyt::AnimTransform* mpAnimTrans6;
     /* 0x40 */ u8 field_0x40;
-    /* 0x41 */ u8 _41[3];      // padding
     /* 0x44 */ int field_0x44;  // state machine
     /* 0x48 */ u8 field_0x48;
     /* 0x49 */ u8 field_0x49;
-    /* 0x4A */ u8 _4A[2];      // padding
     /* 0x4C */ int field_0x4C;
     /* 0x50 */ int field_0x50;
     /* 0x54 */ u8 field_0x54;
     /* 0x55 */ u8 field_0x55;
     /* 0x56 */ u8 field_0x56;
-    /* 0x57 */ u8 _57;          // padding
     /* 0x58 */ u16 field_0x58;
     /* 0x5A */ s8 field_0x5A;
-    /* 0x5B */ u8 _5B;          // padding
     /* 0x5C */ CCur18 mCursor;
 };
 
@@ -101,11 +187,9 @@ struct CArtsItemInfo {
 
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-// SjisDotToCommaEU is defined in code_80135FDC.cpp (C linkage);
-// CArtsInfo_DotToCommaDE is a same-unit retail symbol (unmangled, C linkage).
-extern "C" void CArtsInfo_DotToCommaDE(CArtsInfo*, u32, char*);
+// SjisDotToCommaEU is defined in code_80135FDC.cpp (C linkage).
 #include "kyoshin/KyoshinHeap.hpp"
-// KEEP (blockers-A 2026-10-23): retail CArtsInfo_CalcDmg52/53 use the 32-bit
+// KEEP (blockers-A 2026-10-23): retail CArtsInfo::CalcDmg52/53 use the 32-bit
 // result without the clrlwi a u16 return forces, so this TU keeps its u32 view
 // instead of the canonical u16 form in kyoshin/code_80135FDC_Bdat.hpp.
 // BdatGetU16ByTableKey/8013600C take byte-keyed lookups: retail masks the 3rd arg
@@ -132,38 +216,13 @@ extern "C" int sprintf(char*, const char*, ...);
 // int-return form: single winning decl shared with chain/CChainActorList.hpp.
 
 // Float -> s32 conversion helper used by the arts-grid percentage functions
-// (CArtsInfo_FmtRow09): takes the scaled float in f1 and returns the truncated
+// (CArtsInfo::FmtRow09): takes the scaled float in f1 and returns the truncated
 // integer in r3.
 extern "C" s32 RoundHalfAway0(float);
 
-// Arts bdat file pointer used by CArtsInfo_GetEquipValue's final row lookup
+// Arts bdat file pointer used by CArtsInfo::GetEquipValue's final row lookup
 // (BdatGetU16Direct, value passed as the first argument).
 // void* (not u32): shared with kyoshin/cf/CItem.hpp (MWCC 10197).
 
 // --- CArtsInfo::OnFileEvent imports (retail C-linkage names) ---
 extern "C" void* Bdat_GetTable_AA34();
-void CArtsInfo_Refresh(CArtsInfo* self);
-
-// CArtsInfo helpers defined in CArtsInfo.cpp. Retail mangles these names as
-// C++ free functions taking CArtsInfo*, so the declarations live here with
-// C++ linkage (the definitions inherit it).
-void CArtsInfo_LoadFiles(CArtsInfo* self);
-void CArtsInfo_UpdateAnims(CArtsInfo* self);
-void CArtsInfo_Draw(CArtsInfo* self, void* drawInfo);
-void CArtsInfo_Cleanup(CArtsInfo* self);
-u32 CArtsInfo_GetFlag48(CArtsInfo* self);
-u32 CArtsInfo_GetFlag49(CArtsInfo* self);
-void CArtsInfo_ReqState1(CArtsInfo* self);
-void CArtsInfo_ReqState4(CArtsInfo* self);
-void CArtsInfo_OpenDetail6(CArtsInfo* self);
-void CArtsInfo_ToStateA(CArtsInfo* self);
-void CArtsInfo_ToStateC(CArtsInfo* self);
-void CArtsInfo_SetCharId(CArtsInfo* self, u8 val);
-void CArtsInfo_SetField55(CArtsInfo* self, u8 val);
-void CArtsInfo_SetField56(CArtsInfo* self, u8 val);
-void CArtsInfo_SetLevel58(CArtsInfo* self, u16 val);
-void CArtsInfo_RefreshIfReady(CArtsInfo* self);
-void CArtsInfo_CursorPrev(CArtsInfo* self);
-void CArtsInfo_CursorNext(CArtsInfo* self);
-u32 CArtsInfo_IsCursorZero(CArtsInfo* self);
-u32 CArtsInfo_IsStateGE6(CArtsInfo* self);

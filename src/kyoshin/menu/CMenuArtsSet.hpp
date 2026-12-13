@@ -15,20 +15,7 @@
 
 class CTitleAHelp;
 
-// CArtsInfo layout stand-in (0x74 bytes). kyoshin/CArtsInfo.hpp is NOT
-// included here: it declares the C-linkage import __dt__17UnkClass_8045F564Fv
-// with (void*, int) while CSysWin.hpp re-declares the same C-linkage name
-// with (UnkClass_8045F564*, int) - MWCC rejects the pair as illegal
-// overloading (10197) when both headers are visible in one TU. This TU only
-// embeds the object by value, so an opaque layout-compatible buffer suffices
-// (all CArtsInfo function imports used here are declared below).
-extern "C" void __ct__9CArtsInfoFv(void* self);
-class CArtsInfo {
-public:
-    u8 data[0x74];
-    CArtsInfo() { __ct__9CArtsInfoFv(this); }
-    ~CArtsInfo();
-};
+#include "kyoshin/CArtsInfo.hpp"
 
 // Pane object whose +0x44/+0x48 floats receive the scale (CMenuArtsSet_setPaneScale).
 struct SArtsPaneScaleObj {
@@ -523,53 +510,6 @@ struct SArtsManagerRoot {
 
 
 
-// Embedded cursor (CCur18) body inside CArtsInfo: only the tail (abs
-// 0x60-0x71) is copied by CArtsList::CArtsList's temp copy-init.
-struct SArtsCursorBody {
-    u32 field_0x00;   // abs 0x5C - not copied by the ctor
-    u32 field_0x04;   // abs 0x60
-    u32 field_0x08;   // abs 0x64
-    u32 field_0x0C;   // abs 0x68
-    u32 field_0x10;   // abs 0x6C
-    u8  field_0x14;   // abs 0x70
-    u8  field_0x15;   // abs 0x71
-    u8  _pad_16[2];
-};
-
-// Body view of CArtsInfo (everything after the vtable at +0x00), used by
-// CArtsList::CArtsList's copy-init from a stack temp: the copy starts at
-// +0x04 (skipping the vtable) and covers the 0x10-byte mem region (via
-// __as__17UnkClass_8045F564FRC17UnkClass_8045F564) plus the scalar fields through abs 0x71.
-struct SArtsInfoBody {
-    UnkClass_8045F564 mMemRegion;   // body+0x00 (abs 0x04)
-    int field_0x14;                 // body+0x10 (abs 0x14)
-    int field_0x18;                 // body+0x14
-    int field_0x1C;                 // body+0x18
-    void* field_0x20;               // body+0x1C
-    void* field_0x24;               // body+0x20
-    void* field_0x28;               // body+0x24
-    void* field_0x2C;               // body+0x28
-    void* field_0x30;               // body+0x2C
-    void* field_0x34;               // body+0x30
-    void* field_0x38;               // body+0x34
-    void* field_0x3C;               // body+0x38
-    u8 field_0x40;                  // body+0x3C
-    char _pad_41[3];
-    int field_0x44;                 // body+0x40
-    u8 field_0x48;                  // body+0x44
-    u8 field_0x49;                  // body+0x45
-    char _pad_4A[2];
-    int field_0x4C;                 // body+0x48
-    int field_0x50;                 // body+0x4C
-    u8 field_0x54;                  // body+0x50
-    u8 field_0x55;                  // body+0x51
-    u8 field_0x56;                  // body+0x52
-    char _pad_57;
-    u16 field_0x58;                 // body+0x54
-    s8 field_0x5A;                  // body+0x56
-    char _pad_5B;
-    SArtsCursorBody mCursor;        // body+0x58 (abs 0x5C)
-};
 
 class CArtsList : public IWorkEvent {
 public:
@@ -655,9 +595,6 @@ void CMenuArtsSet_beginOpen(CArtsList* self);
 // ---------------------------------------------------------------------------
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // ---------------------------------------------------------------------------
-// Sub-object ctor/dtor/body-copy imports for CArtsList::CArtsList's temp
-// copy-init (retail emits the unmangled names at the call sites).
-extern "C" void __dt__9CArtsInfoFv(void* self, int flags);
 extern "C" void __as__17UnkClass_8045F564FRC17UnkClass_8045F564(void* dest, void* src);
 // OnFileEvent imports: mem-region resize / font / layout-text helpers
 // (retail emits the unmangled names at the call sites).
@@ -735,10 +672,6 @@ public:
     u16 field_3F28;         // +0x3F28 player id
 };
 
-// CArtsInfo helpers defined in CArtsInfo.cpp (plain-C retail symbols).
-u32 CArtsInfo_GetFlag48(CArtsInfo* self);
-void CArtsInfo_ReqState4(CArtsInfo* self);
-void CArtsInfo_LoadFiles(CArtsInfo* self);
 
 // Table lookup helper (defined later in this TU). Plain-C retail symbol;
 // kept out-of-line so callers emit a real bl instead of inlining.
@@ -784,25 +717,9 @@ extern "C" int CMenuArtsSet_isLockedArtOpen(SArts34D14* self);
 extern "C" int CMenuArtsSet_isDemoLockedArt(SArts34D14* self);
 u32 CMenuArtsSet_getHelpMode(CArtsList* self);
 
-// Cross-unit CArtsInfo helpers (C-linkage, defined in CArtsInfo.cpp).
-// Declared u32 so the ==0/!=0 tests compare the raw register (no rlwinm).
-u32 CArtsInfo_GetFlag49(CArtsInfo* self);
-void CArtsInfo_ReqState1(CArtsInfo* self);
-u32 CArtsInfo_IsStateGE6(CArtsInfo* self);
-// CArtsInfo cursor-step helpers (CMenuArtsSet_cursorUp / CMenuArtsSet_cursorDown busy paths).
-void CArtsInfo_CursorPrev(CArtsInfo* self);
-void CArtsInfo_CursorNext(CArtsInfo* self);
-// CArtsInfo state-machine advance (defined in CArtsInfo.cpp; C symbol).
-void CArtsInfo_ToStateA(CArtsInfo* self);
-// CArtsInfo advance helpers used by artsDriveMenu (CArtsInfo.cpp; C symbols).
-u32 CArtsInfo_IsCursorZero(CArtsInfo* self);
-void CArtsInfo_ToStateC(CArtsInfo* self);
-void CArtsInfo_OpenDetail6(CArtsInfo* self);
 // Locked-entry refresh driven by artsDriveMenu when the 0x168 mode is 4.
 extern "C" void CMenuArtsSet_confirmLockedArt(CArtsList* self);
 // CSysWin active/advance helpers (defined in CSysWin.cpp; C symbols).
-// CArtsInfo draw (defined in CArtsInfo.cpp; C-linkage retail name).
-void CArtsInfo_Draw(CArtsInfo* self, void* drawInfo);
 // CSysWin draw (defined in CSysWin.cpp; C-linkage retail name).
 // isPaneVisible is declared once in CQuestWindow_Pane.hpp.
 
@@ -814,7 +731,6 @@ void CMenuArtsSet_refreshArtsInfo(CArtsList* self);
 // consumes it (CMenuArtsSet_completeLayoutIn). Declared here rather than including
 // CMenuPlayAward.hpp (same signature-clash reason as that header documents).
 // Scroll-bar teardown (CMenuArtsSet_teardown).
-void CArtsInfo_UpdateAnims(CArtsInfo* self);
 extern "C" void ArtsLayoutPair_advancePhases(SArts306F0* obj148);
 extern "C" void ArtsLayout_runTwinLayoutIn(SArts31648* self);
 void ArtsTableLayout_runLayoutIn(SArts3150C* self);
@@ -854,8 +770,6 @@ extern "C" void ArtsLayout_runLayoutIn(SArts3150C* self);
 // names (closeFileHandle__FPP11CFileHandle etc.) so declare C++-linkage.
 // Layout/anim binding helpers (code_80135FDC.cpp). C++ linkage: MWCC mangles
 // buildLayout/bindLayoutAnimTransform to the retail names (buildLayout__FPPQ...).
-// CArtsInfo teardown (defined in CArtsInfo.cpp, C symbol).
-void CArtsInfo_Cleanup(CArtsInfo* self);
 // CSysWin teardown (defined in CSysWin.cpp, C symbol).
 
 // .sdata2 floats for the layout-animation drivers (ArtsLayout_runLayoutOut etc.).
@@ -909,12 +823,6 @@ bool ResTbox_IsCellBitSet(unsigned char*, int, int);
 
 // AnimRewindFrame is a flat C symbol (anim-frame check helper).
 
-// CArtsInfo field setters / refresh (defined in CArtsInfo.cpp; C symbols).
-void CArtsInfo_SetCharId(CArtsInfo* self, u8 val);
-void CArtsInfo_SetField55(CArtsInfo* self, u8 val);
-void CArtsInfo_SetField56(CArtsInfo* self, u8 val);
-void CArtsInfo_SetLevel58(CArtsInfo* self, u16 val);
-void CArtsInfo_RefreshIfReady(CArtsInfo* self);
 // Arts-element scan / character-data refresh (C symbols).
 
 // BDAT string -> u16 (code_80135FDC.cpp). u32 3rd arg: retail passes the

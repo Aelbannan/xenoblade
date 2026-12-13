@@ -45,7 +45,7 @@ extern "C" void mkCrystalTeardown(CMakeCrystalWin* win) {
     }
 
     win->mTitleAHelp.teardown();
-    MakeCrystal_CleanupFiles(&win->mModelDisp);
+    win->mModelDisp.CleanupFiles();
     win->mCrystalBox.teardownCrystalBox();
     CLoadTeardownLayout(&win->mLoad);
 
@@ -102,7 +102,7 @@ extern "C" void mkCrystalTick(CMakeCrystalWin* win) {
                 PartyStateWin_BuildS16Quad(&quad, &zero, &obj->mPair1C8)));
     }
     win->mTitleAHelp.updateHelp();
-    MakeCrystal_TickAll(&win->mModelDisp);
+    win->mModelDisp.TickAll();
     win->mCrystalBox.updateCrystalBoxState();
     CLoadUpdateLayout(&win->mLoad);
 }
@@ -324,7 +324,7 @@ void mkCrystalToState8Box(CMakeCrystalWin* win) {
 
             u8 a = win->mCrystalBox.getCrystalBoxKindA();
             u8 b = win->mCrystalBox.getCrystalBoxKindB();
-            MakeCrystal_UnlinkFileSlot(&win->mModelDisp, a, b);
+            win->mModelDisp.UnlinkFileSlot(a, b);
             if ((u32)a >= 3 || (u32)b >= 3) {
                 CLoadStartFadeInStep(&win->mLoad);
             }
@@ -337,8 +337,8 @@ void mkCrystalToState8Box(CMakeCrystalWin* win) {
 // Retail 0x80215058: when the model display is ready, show it, advance the
 // loading overlay animation, and set the window state to 9.
 void mkCrystalToState9Ready(CMakeCrystalWin* win) {
-    if (MakeCrystal_CheckReady(&win->mModelDisp) != 0) {
-        MakeCrystal_StartCharge(&win->mModelDisp);
+    if (win->mModelDisp.CheckReady() != 0) {
+        win->mModelDisp.StartCharge();
         CLoadStartRetryStep(&win->mLoad);
         win->field_4360 = 9;
     }
@@ -362,7 +362,7 @@ void mkCrystalToStateBCharge(CMakeCrystalWin* win) {
         win->field_4360 = 0xb;
         win->mTitleAHelp.beginClose();
     }
-    int mode = MakeCrystal_GetPromptState(&win->mModelDisp);
+    int mode = win->mModelDisp.GetPromptState();
     win->mTitleAHelp.layoutHelpRow((u8)mode);
 }
 
@@ -374,7 +374,7 @@ void mkCrystalRebuildOnChargeC(CMakeCrystalWin* win) {
     if (win->mTitleAHelp.func_801C4124() != 0) {
         if (win->mModelDisp.getCrystalStateC() != 0) {
             win->field_4360 = 0;
-            MakeCrystal_CleanupFiles(&win->mModelDisp);
+            win->mModelDisp.CleanupFiles();
 
             // Rebuild the crystal box
             // MWCC assigns stack slots in reverse declaration order, so the
@@ -391,7 +391,7 @@ void mkCrystalRebuildOnChargeC(CMakeCrystalWin* win) {
             __ct__21CModelDispMakeCrystalFP4CScn(reinterpret_cast<CModelDispMakeCrystal*>(dispTemp), win->mScene);
             MakeCrystalCopyDispArea(reinterpret_cast<u8*>(&win->mModelDisp), &dispTemp[0]);
             reinterpret_cast<CModelDispMakeCrystal*>(dispTemp)->CModelDispMakeCrystal::~CModelDispMakeCrystal();
-            MakeCrystal_InitFiles(&win->mModelDisp);
+            win->mModelDisp.InitFiles();
             win->mTitleAHelp.layoutHelpRow(0x30);
         } else {
             win->field_4361 = 1;
@@ -412,7 +412,7 @@ void CMakeCrystalWin::cbRenderBefore(CScn*) {
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
-    MakeCrystal_DrawAll(&mModelDisp, &drawInfo);
+    mModelDisp.DrawAll(&drawInfo);
     mCrystalBox.drawCrystalBox(&drawInfo);
     CLoadDrawIfVisible(&mLoad, &drawInfo);
     mTitleAHelp.drawHelp(&drawInfo);

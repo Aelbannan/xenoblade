@@ -130,7 +130,7 @@ struct CMCrystalDispSub {
     u8 field_5c8;              // +0x5c8 built flag
 };
 
-// CModelDispMakeCrystal fields used by MakeCrystal_BuildCrystalList.
+// CModelDispMakeCrystal fields used by CModelDispMakeCrystal::BuildCrystalList.
 struct CMCCrySelfFields {
     u8 _00[0xc];
     u8* field_0c;            // +0x0c allocator/parent
@@ -153,6 +153,61 @@ public:
     u32 getCrystalStateC();
     void setCrystalCursor(u32 val);
 
+    void InitFiles();
+    void TickAll();
+    void CleanupFiles();
+    void DrawAll(nw4r::lyt::DrawInfo* drawInfo);
+    int CheckReady();
+    void StartCharge();
+    void TickCharge();
+    void StateChargeWait();
+    void StateSlotCheck();
+    void StateStartFx();
+    void TickRise();
+    void StateChargeStep();
+    void FinishRound();
+    void NopD3E4();
+    void StateChargeLoop();
+    void StateCrystalFull();
+    void StatePlacedDone();
+    void StateFailWait();
+    void StateDivideSel();
+    void StateCrystalChk();
+    void StateRankUp();
+    void StateDivideDone();
+    void StateCrystalDone();
+    void StateSuccessChk();
+    void NopDF84();
+    void DispatchTuneInput();
+    void FinalizeCylCount();
+    void StateCylDone();
+    void StateChargeFinal();
+    void PickPassFail();
+    void MoveCursorPane();
+    void StateSysWinPrompt();
+    void ShowCursorPane();
+    void StateConfirmStep();
+    void StateItemMenuWait();
+    void StateConfirmPrompt();
+    void CheckItemMenuDone();
+    void StateSuccessMenu();
+    void StateSuccessWait();
+    void OpenResultDialog();
+    void StateResultPrompt();
+    void ReadResultInput();
+    void StateConfirmDone();
+    void ReleaseAnimObj(u8* obj);
+    void ResetSlotList(u8 arg4);
+    void RefreshSlotEntries();
+    void DispatchState();
+    void PlaceCrystals();
+    void TeardownUI();
+    void SetupDispBuffers();
+    void BuildCrystalList(CMCrystalDispSub* sub);
+    void RebuildSubStruct(u8* subp);
+    void UnlinkFileSlot(u8 slotA, u8 slotB);
+    int GetPromptState();
+
     // Retail layout. The class is not polymorphic in retail (the dtor resets no
     // vptr, cf. CModelDisp::mVtbl): the three vtable pointers are plain data
     // members written by the ctor. Everything up to +0x13BF is a real typed
@@ -162,13 +217,13 @@ public:
     CScn* mScene;                 // 0x00C owning scene
     void* mField10;               // 0x010
     void* mField14;               // 0x014
-    void* mFileHandle18;          // 0x018 (MakeCrystal_InitFiles readFile slot)
+    void* mFileHandle18;          // 0x018 (CModelDispMakeCrystal::InitFiles readFile slot)
     void* mField1C;               // 0x01C
     void* mField20;               // 0x020
-    void* mFileHandle24;          // 0x024 (MakeCrystal_InitFiles readFile slot)
+    void* mFileHandle24;          // 0x024 (CModelDispMakeCrystal::InitFiles readFile slot)
     void* mField28;               // 0x028
     UnkClass_8045F564 mRegion;    // 0x02C
-    void* mFileHandle3C;          // 0x03C (MakeCrystal_InitFiles readFile slot)
+    void* mFileHandle3C;          // 0x03C (CModelDispMakeCrystal::InitFiles readFile slot)
     void* mField40;               // 0x040
     CMCrystalDispSub mSlots[2];   // 0x044 (2 x 0x5CC crystal display slots)
     u8 field_BDC;                 // 0xBDC
@@ -212,15 +267,6 @@ public:
     u8 mCursorState2[0x04];       // 0x2DD2
 };
 
-// Canonical C++ declarations for the free helpers defined by this unit.
-// MWCC mangles these names; callers include this header instead of keeping
-// flat extern "C" copies.
-void MakeCrystal_InitFiles(CModelDispMakeCrystal* obj);
-void MakeCrystal_CleanupFiles(CModelDispMakeCrystal* obj);
-void MakeCrystal_TickAll(CModelDispMakeCrystal* obj);
-void MakeCrystal_DrawAll(CModelDispMakeCrystal* obj, nw4r::lyt::DrawInfo* drawInfo);
-int MakeCrystal_CheckReady(CModelDispMakeCrystal* obj);
-int MakeCrystal_GetPromptState(CModelDispMakeCrystal* obj);
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 
@@ -234,13 +280,11 @@ extern "C" void __ct__Q22cf17CActParamAnimGameFv(cf::CActParamAnimGame* obj);
 
 
 // Plain-C-linkage functions defined in this TU (retail symbol = plain name).
-void MakeCrystal_ResetSlotList(CModelDispMakeCrystal*, u8);
-void MakeCrystal_RefreshSlotEntries(CModelDispMakeCrystal*);
 void MakeCrystal_AdvanceSlotEntries(void*);
 void MakeCrystal_SpawnCrystalItem(void*, int, u8);
 // CTaskGame_openVision is owned by kyoshin/CTaskGame.hpp (single unified decl).
 
-// C-linkage helpers for the cylinder-count finalize (MakeCrystal_FinalizeCylCount):
+// C-linkage helpers for the cylinder-count finalize (CModelDispMakeCrystal::FinalizeCylCount):
 // item-step-list setup and scrollbar refresh.
 extern "C" void CItem_initKind9Rec(void* item, int mode);
 extern "C" void CItemData_callVf0C(void* item, u8 flag);

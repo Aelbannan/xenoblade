@@ -2374,3 +2374,9 @@ the last function in the TU's `.text`.
   to `__construct_array`) look like compiler-emitted weak copies of empty element ctors (CVec3/CQuat/a
   0x24 record), emitted after first use. CMdlDynamics/CfCam call the CVec3 one by address. Reconstructing
   them means real ctor names (scope:weak) across those TUs.
+- Lead (CItemBoxInfo/CItemBoxInfo2 `BuildNameRec`, 1 structural each): retail receives both `cat` producers
+  (`inst->vf54(item)` → u32, `BdatGetItemId(data)`) with `mr`, but the decomp declares `BdatGetItemId` as
+  u16 (to imitate "unextended at receipt, masked at use"). `u16 cat` re-extends the vf54 result and
+  `u32 cat` re-extends BdatGetItemId's. `u16 vf54` fixes BuildNameRec but breaks 9 ✓ (CItemBoxGrid etc. keep
+  `u32 skill = vf54()` and mask at use). The consistent model is that BdatGetItemId/BdatGetItemType
+  return u32 and callers hold u32 locals, which means a 164-caller sweep.

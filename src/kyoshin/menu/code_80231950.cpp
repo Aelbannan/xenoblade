@@ -1790,67 +1790,9 @@ CArtsList::CArtsList()
     // The temporary is destroyed at the end of the full-expression, after
     // the copy; retail emits the same dtor call with flags -1 here.
 
-    // Temp CArtsInfo: copy its body (after the vtable) into the member.
-    u8 tempInfo[0x74];
-    __ct__9CArtsInfoFv(tempInfo);
-    __as__17UnkClass_8045F564FRC17UnkClass_8045F564(&this->mSubObj74.data[4], tempInfo + 4);
-        ((SArtsInfoBody*)((u8*)&this->mSubObj74 + 4))->field_0x14 =
-            ((SArtsInfoBody*)(tempInfo + 4))->field_0x14;
-        ((SArtsInfoBody*)((u8*)&this->mSubObj74 + 4))->field_0x18 =
-            ((SArtsInfoBody*)(tempInfo + 4))->field_0x18;
-        ((SArtsInfoBody*)((u8*)&this->mSubObj74 + 4))->field_0x1C =
-            ((SArtsInfoBody*)(tempInfo + 4))->field_0x1C;
-        ((SArtsInfoBody*)((u8*)&this->mSubObj74 + 4))->field_0x20 =
-            ((SArtsInfoBody*)(tempInfo + 4))->field_0x20;
-        ((SArtsInfoBody*)((u8*)&this->mSubObj74 + 4))->field_0x24 =
-            ((SArtsInfoBody*)(tempInfo + 4))->field_0x24;
-        ((SArtsInfoBody*)((u8*)&this->mSubObj74 + 4))->field_0x28 =
-            ((SArtsInfoBody*)(tempInfo + 4))->field_0x28;
-        ((SArtsInfoBody*)((u8*)&this->mSubObj74 + 4))->field_0x2C =
-            ((SArtsInfoBody*)(tempInfo + 4))->field_0x2C;
-        ((SArtsInfoBody*)((u8*)&this->mSubObj74 + 4))->field_0x30 =
-            ((SArtsInfoBody*)(tempInfo + 4))->field_0x30;
-        ((SArtsInfoBody*)((u8*)&this->mSubObj74 + 4))->field_0x34 =
-            ((SArtsInfoBody*)(tempInfo + 4))->field_0x34;
-        ((SArtsInfoBody*)((u8*)&this->mSubObj74 + 4))->field_0x38 =
-            ((SArtsInfoBody*)(tempInfo + 4))->field_0x38;
-        ((SArtsInfoBody*)((u8*)&this->mSubObj74 + 4))->field_0x3C =
-            ((SArtsInfoBody*)(tempInfo + 4))->field_0x3C;
-        ((SArtsInfoBody*)((u8*)&this->mSubObj74 + 4))->field_0x40 =
-            ((SArtsInfoBody*)(tempInfo + 4))->field_0x40;
-        ((SArtsInfoBody*)((u8*)&this->mSubObj74 + 4))->field_0x44 =
-            ((SArtsInfoBody*)(tempInfo + 4))->field_0x44;
-        ((SArtsInfoBody*)((u8*)&this->mSubObj74 + 4))->field_0x48 =
-            ((SArtsInfoBody*)(tempInfo + 4))->field_0x48;
-        ((SArtsInfoBody*)((u8*)&this->mSubObj74 + 4))->field_0x49 =
-            ((SArtsInfoBody*)(tempInfo + 4))->field_0x49;
-        ((SArtsInfoBody*)((u8*)&this->mSubObj74 + 4))->field_0x4C =
-            ((SArtsInfoBody*)(tempInfo + 4))->field_0x4C;
-        ((SArtsInfoBody*)((u8*)&this->mSubObj74 + 4))->field_0x50 =
-            ((SArtsInfoBody*)(tempInfo + 4))->field_0x50;
-        ((SArtsInfoBody*)((u8*)&this->mSubObj74 + 4))->field_0x54 =
-            ((SArtsInfoBody*)(tempInfo + 4))->field_0x54;
-        ((SArtsInfoBody*)((u8*)&this->mSubObj74 + 4))->field_0x55 =
-            ((SArtsInfoBody*)(tempInfo + 4))->field_0x55;
-        ((SArtsInfoBody*)((u8*)&this->mSubObj74 + 4))->field_0x56 =
-            ((SArtsInfoBody*)(tempInfo + 4))->field_0x56;
-        ((SArtsInfoBody*)((u8*)&this->mSubObj74 + 4))->field_0x58 =
-            ((SArtsInfoBody*)(tempInfo + 4))->field_0x58;
-        ((SArtsInfoBody*)((u8*)&this->mSubObj74 + 4))->field_0x5A =
-            ((SArtsInfoBody*)(tempInfo + 4))->field_0x5A;
-        ((SArtsInfoBody*)((u8*)&this->mSubObj74 + 4))->mCursor.field_0x04 =
-            ((SArtsInfoBody*)(tempInfo + 4))->mCursor.field_0x04;
-        ((SArtsInfoBody*)((u8*)&this->mSubObj74 + 4))->mCursor.field_0x08 =
-            ((SArtsInfoBody*)(tempInfo + 4))->mCursor.field_0x08;
-        ((SArtsInfoBody*)((u8*)&this->mSubObj74 + 4))->mCursor.field_0x0C =
-            ((SArtsInfoBody*)(tempInfo + 4))->mCursor.field_0x0C;
-        ((SArtsInfoBody*)((u8*)&this->mSubObj74 + 4))->mCursor.field_0x10 =
-            ((SArtsInfoBody*)(tempInfo + 4))->mCursor.field_0x10;
-        ((SArtsInfoBody*)((u8*)&this->mSubObj74 + 4))->mCursor.field_0x14 =
-            ((SArtsInfoBody*)(tempInfo + 4))->mCursor.field_0x14;
-        ((SArtsInfoBody*)((u8*)&this->mSubObj74 + 4))->mCursor.field_0x15 =
-            ((SArtsInfoBody*)(tempInfo + 4))->mCursor.field_0x15;
-    __dt__9CArtsInfoFv(tempInfo, -1);
+    // Rebuild the arts info from a temporary; the implicit operator= copies
+    // the body (after the vtable), starting with the memory-region operator=.
+    this->mSubObj74 = CArtsInfo();
 
     // Rebuild the system window from a temporary; the implicit operator=
     // copies the body (after the vtable) field-by-field.
@@ -1871,7 +1813,7 @@ void CArtsList_startLoad(CArtsList* artsList) {
     artsList->field_0x14 = CDeviceFile::readFile(
         (u32)handle, lbl_eu_8050AC70 + 0x2ba, artsList, 0, 0);
     artsList->mScrollBar.loadLayoutArc();
-    CArtsInfo_LoadFiles(&artsList->mSubObj74);
+    artsList->mSubObj74.LoadFiles();
     artsList->mSysWinE8.loadSystemArc();
 }
 
@@ -1886,7 +1828,7 @@ void artsStepState(CArtsList* artsList) {
         }
         artsList->field_0x1C->Animate(0);
         artsList->mScrollBar.UpdateDispatch();
-        CArtsInfo_UpdateAnims(&artsList->mSubObj74);
+        artsList->mSubObj74.UpdateAnims();
         reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->dispatchPhase();
         ArtsLayoutPair_advance((SArts2FDF4*)&artsList->mSubObj124);
         ArtsLayoutPair_advancePhases((SArts306F0*)&artsList->mSubObj148);
@@ -1908,7 +1850,7 @@ void CMenuArtsSet_draw(CArtsList* artsList, nw4r::lyt::DrawInfo* info) {
     u8 v = 0;
     if (reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->isOpened() == 0) {
         if (artsList->mSubObj124.field_0x15 == 0) {
-            if (CArtsInfo_IsStateGE6(&artsList->mSubObj74) == 0) {
+            if (artsList->mSubObj74.IsStateGE6() == 0) {
                 v = 1;
             }
         }
@@ -1920,7 +1862,7 @@ void CMenuArtsSet_draw(CArtsList* artsList, nw4r::lyt::DrawInfo* info) {
     }
     ArtsDrawBox_draw((SArtsDrawBox*)&artsList->mSubObj148, info);
     ArtsTableDrawBox_draw((SArtsDrawBox*)&artsList->mSubObj174, info);
-    CArtsInfo_Draw(&artsList->mSubObj74, info);
+    artsList->mSubObj74.Draw(info);
     reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->drawLayout(reinterpret_cast<nw4r::lyt::DrawInfo*>(info));
 }
 
@@ -1943,13 +1885,13 @@ void CMenuArtsSet_teardown(CArtsList* artsList) {
     artsList->field_0x18 = 0;
     artsList->mMemRegion.deleteRegion();
     artsList->mScrollBar.Teardown();
-    CArtsInfo_Cleanup(&artsList->mSubObj74);
+    artsList->mSubObj74.Cleanup();
     reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->termLayout();
 }
 
 int CArtsList_isReady(CArtsList* artsList) {
     if (artsList->mScrollBar.isVisible() == 0) return 0;
-    if (CArtsInfo_GetFlag48(&artsList->mSubObj74) == 0) return 0;
+    if (artsList->mSubObj74.GetFlag48() == 0) return 0;
     if (reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->isReady() != 0) {
         return artsList->field_0x30;
     }
@@ -1963,25 +1905,25 @@ int CArtsList::CMenuArtsSet_getReadyFlag() { return field_0x31; }
 int CMenuArtsSet_isBusy(CArtsList* artsList) {
     if (artsList->mSubObj174.field_0x12D != 0) return 1;
     if (artsList->mSubObj148.field_0x27 != 0) return 1;
-    if (CArtsInfo_IsStateGE6(&artsList->mSubObj74) != 0) return 1;
+    if (artsList->mSubObj74.IsStateGE6() != 0) return 1;
     if (artsList->mSysWinE8.isOpened() != 0) return 1;
     return artsList->field_0x2A6;
 }
 
 int CMenuArtsSet_isWindowBusy(CArtsList* artsList) {
-    if (CArtsInfo_IsStateGE6(&artsList->mSubObj74) != 0) return 1;
+    if (artsList->mSubObj74.IsStateGE6() != 0) return 1;
     if (reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->isOpened() != 0) return 1;
     return artsList->field_0x2A6;
 }
 
-u32 CArtsList::CMenuArtsSet_isArtsInfoActive() { return CArtsInfo_IsStateGE6(&mSubObj74); }
+u32 CArtsList::CMenuArtsSet_isArtsInfoActive() { return mSubObj74.IsStateGE6(); }
 
 void CMenuArtsSet_beginOpen(CArtsList* artsList) {
     if (artsList->field_0x2C != 0) return;
     if (reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->isOpened() != 0) return;
     artsList->field_0x2C = 1;
     artsList->field_0x31 = 0;
-    CArtsInfo_ReqState1(&artsList->mSubObj74);
+    artsList->mSubObj74.ReqState1();
     CMenuArtsSet_refreshArtsInfo(artsList);
 }
 
@@ -1993,7 +1935,7 @@ void CMenuArtsSet_beginClose(CArtsList* artsList) {
     ArtsSubCursor_setVisible((SArtsSub8022FA58*)&artsList->mSubObj148, 0);
     artsList->mSubObj174.field_0x22 = 0;
     ArtsTableCursor_refresh((SArts327B0*)(SArts322BC*)&artsList->mSubObj174);
-    CArtsInfo_ReqState4(&artsList->mSubObj74);
+    artsList->mSubObj74.ReqState4();
     playUISound(6);
 }
 
@@ -2009,14 +1951,14 @@ void CMenuArtsSet_beginClose(CArtsList* artsList) {
 void CMenuArtsSet_cursorUp(CArtsList* artsList) {
     if (reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->isOpened() != 0) return;
     if (artsList->mSubObj174.field_0x12D != 0) return;
-    if (CArtsInfo_IsStateGE6(&artsList->mSubObj74) != 0) {
-        if (CArtsInfo_GetFlag49(&artsList->mSubObj74) != 0) {
-            CArtsInfo_CursorPrev(&artsList->mSubObj74);
+    if (artsList->mSubObj74.IsStateGE6() != 0) {
+        if (artsList->mSubObj74.GetFlag49() != 0) {
+            artsList->mSubObj74.CursorPrev();
             playUISound(1);
         }
         return;
     }
-    if (CArtsInfo_IsStateGE6(&artsList->mSubObj74) != 0) return;
+    if (artsList->mSubObj74.IsStateGE6() != 0) return;
     if (artsList->mSubObj148.field_0x27 != 0) {
         if (isPaneVisible(((SArts313E0*)&artsList->mSubObj148)
                               ->field_0x08->GetRootPane()) != 0) {
@@ -2056,20 +1998,20 @@ void CMenuArtsSet_cursorUp(CArtsList* artsList) {
 }
 
 // Arts-menu cursor-down handler: mirror of CMenuArtsSet_cursorUp, but the arts-info
-// window is stepped forwards (CArtsInfo_CursorNext) and the list cursor is
+// window is stepped forwards (CArtsInfo::CursorNext) and the list cursor is
 // re-clamped with ArtsTable_resetCursor, checked against the page end with
 // ArtsTable_isAtBottom, and paged with ArtsTable_scrollDown.
 void CMenuArtsSet_cursorDown(CArtsList* artsList) {
     if (reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->isOpened() != 0) return;
     if (artsList->mSubObj174.field_0x12D != 0) return;
-    if (CArtsInfo_IsStateGE6(&artsList->mSubObj74) != 0) {
-        if (CArtsInfo_GetFlag49(&artsList->mSubObj74) != 0) {
-            CArtsInfo_CursorNext(&artsList->mSubObj74);
+    if (artsList->mSubObj74.IsStateGE6() != 0) {
+        if (artsList->mSubObj74.GetFlag49() != 0) {
+            artsList->mSubObj74.CursorNext();
             playUISound(1);
         }
         return;
     }
-    if (CArtsInfo_IsStateGE6(&artsList->mSubObj74) != 0) return;
+    if (artsList->mSubObj74.IsStateGE6() != 0) return;
     if (artsList->mSubObj148.field_0x27 != 0) {
         if (isPaneVisible(((SArts313E0*)&artsList->mSubObj148)
                               ->field_0x08->GetRootPane()) != 0) {
@@ -2114,7 +2056,7 @@ void CMenuArtsSet_cursorDown(CArtsList* artsList) {
 // 0x16A flag is clear, page the list up (ArtsTable_pageUp). Plays the cursor
 // sound after any move.
 void CMenuArtsSet_slotCursorUp(CArtsList* artsList) {
-    if (CArtsInfo_IsStateGE6(&artsList->mSubObj74) != 0) return;
+    if (artsList->mSubObj74.IsStateGE6() != 0) return;
     if (artsList->mSubObj148.field_0x23 == 0) return;
     if (reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->isOpened() != 0) return;
     if (artsList->mSubObj148.field_0x27 != 0) {
@@ -2138,7 +2080,7 @@ void CMenuArtsSet_slotCursorUp(CArtsList* artsList) {
 // Cursor-down handler: mirror of CMenuArtsSet_slotCursorUp but stepping the arts cursor
 // forwards (ArtsSlotCursor_moveDown) and paging the list down (ArtsTable_pageDown).
 void CMenuArtsSet_slotCursorDown(CArtsList* artsList) {
-    if (CArtsInfo_IsStateGE6(&artsList->mSubObj74) != 0) return;
+    if (artsList->mSubObj74.IsStateGE6() != 0) return;
     if (artsList->mSubObj148.field_0x23 == 0) return;
     if (reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->isOpened() != 0) return;
     if (artsList->mSubObj148.field_0x27 != 0) {
@@ -2173,9 +2115,9 @@ void CMenuArtsSet_advanceIdle(CArtsList* artsList) {
         }
         return;
     }
-    if (CArtsInfo_IsStateGE6(&artsList->mSubObj74) != 0) {
-        if (CArtsInfo_GetFlag49(&artsList->mSubObj74) != 0) {
-            CArtsInfo_ToStateA(&artsList->mSubObj74);
+    if (artsList->mSubObj74.IsStateGE6() != 0) {
+        if (artsList->mSubObj74.GetFlag49() != 0) {
+            artsList->mSubObj74.ToStateA();
             artsList->field_0x2A6 = 0;
         }
         return;
@@ -2227,9 +2169,9 @@ void artsDriveMenu(CArtsList* artsList) {
         }
         return;
     }
-    if (CArtsInfo_IsStateGE6(&artsList->mSubObj74) != 0) {
-        if (CArtsInfo_GetFlag49(&artsList->mSubObj74) != 0) {
-            if (CArtsInfo_IsCursorZero(&artsList->mSubObj74) != 0) {
+    if (artsList->mSubObj74.IsStateGE6() != 0) {
+        if (artsList->mSubObj74.GetFlag49() != 0) {
+            if (artsList->mSubObj74.IsCursorZero() != 0) {
                 if (((SArts34D14*)artsList)->field_0x16A != 0) {
                     // Result of artsGetRowPct feeds artsShiftProg directly
                     // (zero-extended into the argument register, no temp).
@@ -2244,10 +2186,10 @@ void artsDriveMenu(CArtsList* artsList) {
                     ArtsTable_bumpUsage((SArts322BC*)&artsList->mSubObj174, -1);
                 }
                 playUISound(0x96);
-                CArtsInfo_ToStateC(&artsList->mSubObj74);
+                artsList->mSubObj74.ToStateC();
             } else {
                 playUISound(6);
-                CArtsInfo_ToStateA(&artsList->mSubObj74);
+                artsList->mSubObj74.ToStateA();
             }
             artsList->field_0x2A6 = 0;
             artsList->field_0x31 = 0;
@@ -2347,7 +2289,7 @@ void artsDriveMenu(CArtsList* artsList) {
             // Retail computes the advance arm as the fall-through (>=).
             if ((u32)ArtsCharList_getProgress((SArtsSub8022FA58*)&artsList->mSubObj124) >=
                 pct) {
-                CArtsInfo_OpenDetail6(&artsList->mSubObj74);
+                artsList->mSubObj74.OpenDetail6();
             } else {
                 char* name = BdatTouchStringCell(lbl_eu_8050AC70 + 0x50,
                                            lbl_eu_8050AC70 + 0x5b, 0x34);
@@ -2385,7 +2327,7 @@ void artsDriveMenu(CArtsList* artsList) {
     } else {
         u16 pct = artsGetRowPct((SArts322BC*)(SArts322BC*)&artsList->mSubObj174, -1);
         if ((u32)ArtsCharList_getProgress((SArtsSub8022FA58*)&artsList->mSubObj124) >= pct) {
-            CArtsInfo_OpenDetail6(&artsList->mSubObj74);
+            artsList->mSubObj74.OpenDetail6();
         } else {
             char* name = BdatTouchStringCell(lbl_eu_8050AC70 + 0x50,
                                        lbl_eu_8050AC70 + 0x5b, 0x34);
@@ -2403,7 +2345,7 @@ void artsDriveMenu(CArtsList* artsList) {
 // current entry, refresh the driver state, and play the advance sound.
 void artsStepAhead(CArtsList* artsList) {
     if (artsList->field_0x2A6 != 0) return;
-    if (CArtsInfo_IsStateGE6(&artsList->mSubObj74) != 0) return;
+    if (artsList->mSubObj74.IsStateGE6() != 0) return;
     if (artsList->field_0x2C != 3) return;
     if (artsList->mSubObj124.field_0x16 == 0) return;
     if (artsList->mSubObj174.field_0x12D != 0) return;
@@ -2424,7 +2366,7 @@ void artsStepAhead(CArtsList* artsList) {
 // list sub-panels with the entry under the new cursor.
 void CMenuArtsSet_selectPrevChar(CArtsList* artsList) {
     if (artsList->field_0x2A6 != 0) return;
-    if (CArtsInfo_IsStateGE6(&artsList->mSubObj74) != 0) return;
+    if (artsList->mSubObj74.IsStateGE6() != 0) return;
     if (artsList->field_0x2C != 3) return;
     if (artsList->mSubObj124.field_0x16 == 0) return;
     if (artsList->mSubObj174.field_0x12D != 0) return;
@@ -2446,7 +2388,7 @@ void CMenuArtsSet_selectPrevChar(CArtsList* artsList) {
 void CMenuArtsSet_armSysWin(CArtsList* artsList); // defined below (window-arm chain)
 void CMenuArtsSet_confirmLockedArt(CArtsList* artsList) {
     if (artsList->field_0x2A6 != 0) return;
-    if (CArtsInfo_IsStateGE6(&artsList->mSubObj74) != 0) return;
+    if (artsList->mSubObj74.IsStateGE6() != 0) return;
     if (artsList->mSubObj174.field_0x12D != 0) return;
     if (artsList->mSubObj148.field_0x27 != 0) return;
     u8 v = ArtsCharList_getId((SArtsSub8022FA58*)&artsList->mSubObj124, artsList->mSubObj124.field_0x14);
@@ -2469,7 +2411,7 @@ void CMenuArtsSet_confirmLockedArt(CArtsList* artsList) {
 // list-end sound or the move sound, reset the sub-list, and refresh.
 void CMenuArtsSet_resetSubList(CArtsList* artsList) {
     if (artsList->field_0x2A6 != 0) return;
-    if (CArtsInfo_IsStateGE6(&artsList->mSubObj74) != 0) return;
+    if (artsList->mSubObj74.IsStateGE6() != 0) return;
     SArts34D14* ext = (SArts34D14*)artsList;
     if (ext->field_0x16A == 0) return;                 // abs 0x16A
     if ((s8)ext->field_0x168 == 4) return;             // abs 0x168 (signed cmp)
@@ -2497,7 +2439,7 @@ u32 CArtsList::CMenuArtsSet_isSlotWindowEmpty() { return ArtsSlot_isWindowEmpty(
 // shared arts archive path base (lbl_eu_8050AC70).
 void CMenuArtsSet_armSysWin(CArtsList* artsList) {
     if (reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->isOpened() != 0) return;
-    if (CArtsInfo_IsStateGE6(&artsList->mSubObj74) != 0) return;
+    if (artsList->mSubObj74.IsStateGE6() != 0) return;
     char* base = lbl_eu_8050AC70;
     char* name = BdatTouchStringCell(base + 0x50, base + 0x5b, 0x3c);
     reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->setKindContent(reinterpret_cast<char*>(name), 0);
@@ -2518,7 +2460,7 @@ void CMenuArtsSet_confirmSelect(CArtsList* artsList) {
     u32 cur;
     int matched;
     if (reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->isOpened() != 0) return;
-    if (CArtsInfo_IsStateGE6(&artsList->mSubObj74) != 0) return;
+    if (artsList->mSubObj74.IsStateGE6() != 0) return;
     if (artsList->mSubObj148.field_0x22 != 0 && artsList->mSubObj174.field_0x12D == 0) {
         if (artsList->mSubObj148.field_0x20 == 4) return;
         if (artsList->mSubObj148.field_0x27 != 0) {
@@ -2610,7 +2552,7 @@ int CMenuArtsSet_isDemoLockedArt(SArts34D14* obj) {
 // 0x148 sub-object / 0x168 mode / 0x16A flag state.
 u32 CMenuArtsSet_getHelpMode(CArtsList* artsList) {
     if (reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->isOpened() != 0) return 0;
-    if (CArtsInfo_IsStateGE6(&artsList->mSubObj74) != 0) return 0;
+    if (artsList->mSubObj74.IsStateGE6() != 0) return 0;
     if (artsList->mSubObj124.field_0x15 != 0) return 0x42;
     if (CMenuArtsSet_isListBusy(artsList) != 0) return 0x40;
     int more = code80135FDC_getByte_64077() > 1;
@@ -2694,7 +2636,7 @@ void CMenuArtsSet_finishCloseAnim(SArts3506C* obj) {
 }
 
 void CMenuArtsSet_returnFromInfo(CArtsList* artsList) {
-    if (CArtsInfo_GetFlag49(&artsList->mSubObj74) != 0) {
+    if (artsList->mSubObj74.GetFlag49() != 0) {
         artsList->field_0x31 = 1;
         artsList->field_0x2C = 3;
         CMenuArtsSet_refreshArtsInfo(artsList);
@@ -2743,11 +2685,11 @@ void CMenuArtsSet_refreshArtsInfo(CArtsList* artsList) {
         key = ArtsTable_getRowValue((SArts322BC*)&artsList->mSubObj174, -1);
         pct = artsGetRowPct((SArts322BC*)&artsList->mSubObj174, -1);
     }
-    CArtsInfo_SetCharId(&artsList->mSubObj74, sel);
-    CArtsInfo_SetField55(&artsList->mSubObj74, id);
-    CArtsInfo_SetField56(&artsList->mSubObj74, key);
-    CArtsInfo_SetLevel58(&artsList->mSubObj74, pct);
-    CArtsInfo_RefreshIfReady(&artsList->mSubObj74);
+    artsList->mSubObj74.SetCharId(sel);
+    artsList->mSubObj74.SetField55(id);
+    artsList->mSubObj74.SetField56(key);
+    artsList->mSubObj74.SetLevel58(pct);
+    artsList->mSubObj74.RefreshIfReady();
     artsRenderRow((SArts327B0*)(SArts322BC*)&artsList->mSubObj174);
 }
 

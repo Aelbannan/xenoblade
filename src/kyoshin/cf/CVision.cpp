@@ -1,6 +1,7 @@
 // Auto-scaffolded catalog TU for kyoshin/cf/CVision
 // Replace stubs with high-level C/C++ during decomp.
 
+#include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/code_8028130C.hpp"
 #include "kyoshin/menu/code_8018C5FC.hpp"
@@ -986,7 +987,7 @@ void CVision::resumeVisionFromFader() {
             sub->field_0C->field_7C = 2.0f;
         }
         if (sub->field_824 & 0x20000) {
-            updateBattleEffectState__Q22cf13CfGameManagerFv(0x26, 0);
+            cf::CfGameManager::updateBattleEffectState(0x26, 0);
         }
         cf::CfSoundMan::playActorSound(0, 0x1bf, 0, 0, 0.6f);
     }

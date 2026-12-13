@@ -1239,7 +1239,7 @@ void cf::CChain::AdvanceChainLink() {
     actor->unk0->CBattleState_clearStatusId(0xeb);
     u8* spot = (u8*)actor->unk0;
     if (spot != 0) spot = (u8*)&((CChainBattleObjTail*)spot)->field_0x3E9C;
-    syncBattleState__Q22cf13CfGameManagerFv(spot);
+    cf::CfGameManager::syncBattleState(spot);
     if ((s8)mHead.field_1 != -1) {
         reinitChainPlayer((CBattleChainMenuState*)&unk1F0C[0]);
         actor->reloadVoice(2, 0);

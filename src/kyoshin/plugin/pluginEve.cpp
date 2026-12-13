@@ -149,13 +149,12 @@ int realtimeEventStart(VMThread* pThread) {
 
 // Play a realtime event named in arg 2; if the realtime flag is already set,
 // suspend the script instead.
-extern "C" void handleAreaChange__Q22cf13CfGameManagerFv(const char* name);
 int realtimeEventPlay(VMThread* pThread) {
     const char* name = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
     if (gmPauseFlags & 0x1) {
         vmWaitModeSet(pThread);
     } else {
-        handleAreaChange__Q22cf13CfGameManagerFv(name);
+        cf::CfGameManager::handleAreaChange(name);
     }
     return 0;
 }

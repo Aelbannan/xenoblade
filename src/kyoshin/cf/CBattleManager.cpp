@@ -11391,7 +11391,7 @@ void func_800F3970(void* btlMgr, void* obj1, void* obj2, s32 idx, s32 addVal) {
     s8 byteVal = f3970_tbl[idx].byteVal;
     if (byteVal != 0) {
         // Cross-actor id lookup (CfGameManager); feeds a /1000 multiplier.
-        s32 result = getTableValueByPair__Q22cf13CfGameManagerFv(
+        s32 result = cf::CfGameManager::getTableValueByPair(
             ((BattleObjAccessor*)obj1)->field_3f28,
             ((BattleObjAccessor*)obj2)->field_3f28);
         if (result != -1) {

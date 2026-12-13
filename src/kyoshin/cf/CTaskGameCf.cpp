@@ -161,7 +161,7 @@ void CTaskGameCf::setPooledMove(){
         }
 
         UnkClass_8007DAE0_init(pTaskGame->getScene(), pTaskGame->unk70, padInit);
-        setPauseMode__Q22cf13CfGameManagerFv((unk_54 >> 3) & 1);
+        cf::CfGameManager::setPauseMode((unk_54 >> 3) & 1);
 
         if((gmPauseFlags & 0x01000000) == 0){
             // Scene argument is evaluated before the MEM2 handle query.

@@ -64,7 +64,6 @@ extern "C" void CtrlRemote_SetSharedBit(u32, u32);
 extern "C" void clearGlobalState__Q22cf13CfGameManagerFv(int, int, int);
 extern "C" void SysWinLog_QueueEvent(u32);
 extern "C" u32 SysWinLog_BumpEventValue(u32, u32);
-extern "C" int getTableValueByPair__Q22cf13CfGameManagerFv(int, int);
 
 // External function declarations
 // AnimRewindFrame declared in code_80135FDC.hpp
@@ -1968,7 +1967,7 @@ void awardAffinity() {
 
     for (; i <= 7; i++) {
         for (j = i + 1; j <= 7; j++) {
-            int result = getTableValueByPair__Q22cf13CfGameManagerFv(i, j);
+            int result = cf::CfGameManager::getTableValueByPair(i, j);
 
             if (result >= 1000) {
                 SysWinLog_QueueEvent(0xaf);

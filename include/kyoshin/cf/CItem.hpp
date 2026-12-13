@@ -183,6 +183,8 @@ struct CItemRec {
         u16 field_04;
         CItemSlotFlags mSlot;
     };
+
+    bool isEnabled() const;
 };
 
 // Bitfield view over CItemData::field_00: bits 2-4 (LSB, i.e. MSB 27-29)

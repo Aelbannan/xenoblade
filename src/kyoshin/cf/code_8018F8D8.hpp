@@ -105,7 +105,6 @@ extern const u16 gmInitArg;
 
 // CfGameManager pre-mangled imports (same convention as CPartyStateWin.hpp:
 // verbatim retail symbols, real argument shapes observed at call sites).
-extern "C" void assignCameraTarget__Q22cf13CfGameManagerFv(u32 value);
 extern "C" cf::CfObjectMove* func_8007FF6C__Q22cf13CfGameManagerFv(u16 objectId,
                                                                     void* obj,
                                                                     u32 selector,

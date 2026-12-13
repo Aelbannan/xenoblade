@@ -1355,7 +1355,7 @@ int CfResPcImpl_loadPlayerOrEvent2(cf::CfResPcHostGM* impl, u32 arg2, u32 arg3, 
         pushBackwards((u32)impl, 2, arg2, arg3, arg4, arg5);
         result = 1;
     } else {
-        loadPlayerResources__Q22cf13CfGameManagerFv(arg2, (u16)arg3);
+        cf::CfGameManager::loadPlayerResources(arg2, (u16)arg3);
     }
     return result;
 }

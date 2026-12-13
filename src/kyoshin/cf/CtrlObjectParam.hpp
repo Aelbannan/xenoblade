@@ -284,6 +284,7 @@ namespace cf {
         // Resolved bdat resource for an equip slot (equipped row, else the
         // base part row; 0xFFFF = empty).
         u32 getSlotRes(u16 slot);
+        u32 getSlotRow(u16 slot) const;
         // Per-slot thunks and raw row reads used by
         // CfGameManager::fillPcSpawnRecord (out of line in that TU).
         u32 getSlotRes0();

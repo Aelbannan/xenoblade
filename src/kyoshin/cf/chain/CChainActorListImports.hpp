@@ -28,7 +28,6 @@ extern "C" void addTableValueWithClamp__Q22cf13CfGameManagerFv(int, int, int);
 // form matches CfGameManagerUnityHelpers.hpp; int(void*,u32) form matches
 // CChainTimer.hpp so both headers co-exist without rename guards.
 namespace cf { class CfObjectActor; }
-extern "C" s32 getTableValueByPair__Q22cf13CfGameManagerFv(s32 firstId, s32 secondId);
 
 extern "C" int GetZealResult(int);
 extern "C" void SysWinLog_QueueEvent(u32 self);

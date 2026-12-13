@@ -3302,3 +3302,23 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
   after the first caller; defined out of line at those positions for now. CItem .data 46.61 -> 81.59.
   Open: base `__vt__Q22cf8ItemImpl` emitted at CItem .data 0x6A8 (retail dead-strips it); Equip bodies still cast
   CItemData* -> CItemExt*; clearSlotGems 0xA4 vs 0xA8; removeEquipSlot 67.29.
+
+## DONE cp211 (2026-12-14)
+
+- gemslot: getItemCountForGroup/getItemSlotData/resetItemSlotA are static `CfGameManager::getGemSlotNum/getGemSlot/getGemSlotId(CItemData*, ...)`;
+  isItemEnabled is `CItemRec::isEnabled() const`; getItemSlotCount is `CActorParamStatusTable::getRowSp(u32) const`;
+  getBdatEntryIndex is `CtrlObjectParamEntry::getSlotRow(u16) const` (u32 return; u16 changed the caller). UnkF0ACData/UnkEEE0Data views gone.
+- objflags: clearObjectMask/isObjectFlagMaskSet are `cf::CfObject::clearFlags(u32)` / `testFlags(u32) const`; both
+  DEBT(callcast) sites in code_800B06A4 gone; processSortedBuffer now passes retail's 0x100000 mask (98.88 -> 99.74).
+  The two gatherSpeedEntries sites still cast the fake `B5994Obj` view to cf::CfObject.
+- gmstatics: 17 parametered `extern "C" X__CfGameManagerFv` definitions are now static CfGameManager members with
+  real C++ mangling (disableGameFlag, setPauseMode, setEventCounterA, assignCameraTarget, setGlobalByte64298,
+  setInputMaskByAmount, notifyFieldChange, handleAreaChange, updatePlayerContainers, loadPlayerResources,
+  updateBattleEffectState, getTableIndexForPair, getTableValueByPair, func_80083118, syncBattleState,
+  drainEventQueue, compareFlagValues); external extern decls removed. A stray non-retail duplicate
+  setGlobalByte64298 member definition was deleted. CfNandManager's local CfGameManager redeclaration
+  now passes `ev` to drainEventQueue(u16*) like retail (NandPackEntry 79.84 -> 81.53).
+- Remaining backlog: loadFieldPartyState, func_80085978, setPad (duplicate header decls), plus the object-taking
+  ones (Unk8187CData setters, setObjectItemId, getDataArray219C, linkEffectObjects, func_8007C6C0, clearTempTextBuffer,
+  lookupResourceByKeys, ...). CfNandManager's local `cf::CfGameManager` redeclaration should become the real header
+  once the CtrlRemote_GetFileEventIds decl conflict is resolved.

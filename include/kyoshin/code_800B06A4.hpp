@@ -911,7 +911,6 @@ extern "C" void copyItemSourceNode__Q22cf13CfGameManagerFv(F8C0IteratorNode* des
 extern "C" void** getObjectNodePtr__Q22cf13CfGameManagerFv(F8C0IteratorNode* iterator);
 extern "C" void linkItemNode__Q22cf13CfGameManagerFv(F8C0IteratorNode* destination, F8C0IteratorNode* source, u32 unused);
 extern "C" void checkFlagEquality__Q22cf13CfGameManagerFv(F8C0IteratorNode* destination, const F8C0ListSource* source);
-extern "C" bool compareFlagValues__Q22cf13CfGameManagerFv(const u32* first, const u32* second);
 void* followIterNext(void* node);
 extern "C" u16 getItemId__Q22cf13CfGameManagerFv(void* object);
 
@@ -1016,7 +1015,6 @@ extern const float lbl_eu_806669DC;
 
 // CfGameManager imports (retail mangled names).
 extern "C" u32 isPlayerInEventRange__Q22cf13CfGameManagerFv(void* gm);
-extern "C" void setEventCounterA__Q22cf13CfGameManagerFv(u32 value);
 extern "C" void queueSceneEventC__Q22cf13CfGameManagerFv(u32 a, u32 b, u32 c, u32 d,
                                                           u32 e, u32 f, u32 g, u32 h,
                                                           float value);
@@ -1810,7 +1808,6 @@ void setObj6Cbit1(void* target);
 void setObj6Cbit0(void* target);
 void orObj6Cmask(void* obj, u32 mask);
 int testObj6Cmask(void* obj, u32 flag);
-extern "C" int isObjectFlagMaskSet__Q22cf13CfGameManagerFv(void* obj);
 extern "C" u32 func_800A8C84();
 void CfRes_callFunc_68110(u32 value);
 void CfRes_callFunc_68078();

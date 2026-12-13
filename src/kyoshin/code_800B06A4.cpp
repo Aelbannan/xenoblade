@@ -1106,12 +1106,12 @@ void* reslistFindObj(void* reslist, void* obj) {
     void* result;
     result = 0;
     checkFlagEquality__Q22cf13CfGameManagerFv(&itC, (F8C0ListSource*)reslist);
-    if (compareFlagValues__Q22cf13CfGameManagerFv((const u32*)&found, (const u32*)&itC)) {
+    if (cf::CfGameManager::compareFlagValues((const u32*)&found, (const u32*)&itC)) {
         checkFlagEquality__Q22cf13CfGameManagerFv(&itD, (F8C0ListSource*)reslist);
         // followIterNext hands back the node pointer; keeping it in a variable
         // lets MWCC pass it to compareFlagValues in r3 without recomputing &found.
         void* advanced = followIterNext(&found);
-        if (compareFlagValues__Q22cf13CfGameManagerFv((const u32*)advanced, (const u32*)&itD)) {
+        if (cf::CfGameManager::compareFlagValues((const u32*)advanced, (const u32*)&itD)) {
             result = *getObjectNodePtr__Q22cf13CfGameManagerFv((F8C0IteratorNode*)&found);
         }
     }
@@ -1813,7 +1813,7 @@ extern "C" void walkListByItemId(u32 arg1, u32 arg2) {
     // Rotated while: MWCC jumps to the condition first (retail's leading
     // `b` over the body); the condition advances the inner iterator via
     // the comma expression, then compares the two cursors.
-    while (compareFlagValues__Q22cf13CfGameManagerFv(
+    while (cf::CfGameManager::compareFlagValues(
                (const u32*)&outerIter,
                (checkFlagEquality__Q22cf13CfGameManagerFv(&innerIter, source), (const u32*)&innerIter))) {
         void** nodeSlot = getObjectNodePtr__Q22cf13CfGameManagerFv(&outerIter);
@@ -2266,7 +2266,6 @@ void allocEventPool(void* listv, unsigned long handle, unsigned long count) {
 // slot 0x1D (+0x74).
 bool CfRes_checkFlags_2000400();
 void CPartsChange_SetLoadFlag(int arg);
-extern "C" void disableGameFlag__Q22cf13CfGameManagerFv(void* arg);
 extern "C" int testResInfoFlag(unsigned long mask);
 bool CfRes_getE24Bit18();
 
@@ -2280,7 +2279,7 @@ void syncPlayerSubMgr(UnkClass_805764CC* mgr) {
     IDispB74* player = (IDispB74*)cf::CfGameManager::getPlayer(0);
     if (CfRes_checkFlags_2000400()) {
         CPartsChange_SetLoadFlag(1);
-        disableGameFlag__Q22cf13CfGameManagerFv((void*)0x80000000);
+        cf::CfGameManager::disableGameFlag(0x80000000);
         mgr->field_0xD0E = 0;
         return;
     }
@@ -2300,7 +2299,7 @@ void syncPlayerSubMgr(UnkClass_805764CC* mgr) {
     ((void (*)(UnkClass_805764CC*))notifyObjCFC5b4)(mgr);
     if (CfRes_getE24Bit18()) {
         CPartsChange_SetLoadFlag(1);
-        disableGameFlag__Q22cf13CfGameManagerFv((void*)0x80000000);
+        cf::CfGameManager::disableGameFlag(0x80000000);
         mgr->field_0xD0E = 0;
         return;
     }
@@ -2500,7 +2499,7 @@ extern "C" void triggerObjsByType(s32 arg) {
         F8C0IteratorNode previous;
         F8C0IteratorNode end;
         while (checkFlagEquality__Q22cf13CfGameManagerFv(&end, (const F8C0ListSource*)list),
-               compareFlagValues__Q22cf13CfGameManagerFv(&iterator.field_0x0, &end.field_0x0)) {
+               cf::CfGameManager::compareFlagValues(&iterator.field_0x0, &end.field_0x0)) {
             cf::CfObjectMove* object = (cf::CfObjectMove*)*getObjectNodePtr__Q22cf13CfGameManagerFv(&iterator);
             if (arg == (u16)CfObjectMove_getSubB0FieldC(object)) {
                 object->relaySubB0Slot28();
@@ -2637,7 +2636,7 @@ void reloadMatchingItems(UnkClass_805764CC* mgr, const F8C0ListSource* list) {
         }
     check:
         checkFlagEquality__Q22cf13CfGameManagerFv(&end, list);
-        if (compareFlagValues__Q22cf13CfGameManagerFv((const u32*)&outer, (const u32*)&end)) {
+        if (cf::CfGameManager::compareFlagValues((const u32*)&outer, (const u32*)&end)) {
             goto loop;
         }
         }
@@ -2810,7 +2809,7 @@ void processSortedBuffer(UnkClass_805764CC* mgr, SpeedSortBuffer* buf) {
     void** cur = sortBufIdentity(buf);
     while (cur != sortBufEnd(buf)) {
         void* obj = *cur;
-        if (isObjectFlagMaskSet__Q22cf13CfGameManagerFv(obj) != 0) {
+        if (static_cast<cf::CfObject*>(obj)->testFlags(0x100000)) {
             if (hasVal != 0 || count >= 8) {
                 if (testObj6Cmask(obj, 1) != 0) {
                     setObj6Cbit1(obj);
@@ -2977,7 +2976,7 @@ void teardownGameMgr(UnkClass_805764CC* mgr) {
     // via fileObjIntoReslist, fire its slot-21 reset, and clear the queue slot.
     copyItemSourceNode__Q22cf13CfGameManagerFv(&outer, (const F8C0ListSource*)mgr);
     for (; (checkFlagEquality__Q22cf13CfGameManagerFv(&end, (const F8C0ListSource*)mgr),
-          compareFlagValues__Q22cf13CfGameManagerFv((const u32*)&outer, (const u32*)&end)) != 0;
+          cf::CfGameManager::compareFlagValues((const u32*)&outer, (const u32*)&end)) != 0;
          linkItemNode__Q22cf13CfGameManagerFv(&mid, &outer, 0)) {
         if (*getObjectNodePtr__Q22cf13CfGameManagerFv(&outer) == 0) {
             continue;
@@ -3161,7 +3160,7 @@ void applyProximitySpeed(UnkClass_805764CC* mgr, void* partner,
     copyItemSourceNode__Q22cf13CfGameManagerFv(&outer, (const F8C0ListSource*)listv);
     // Rotated while-loop: retail enters via a branch straight to the test
     // block, which recomputes the end iterator then compares.
-    while (compareFlagValues__Q22cf13CfGameManagerFv(
+    while (cf::CfGameManager::compareFlagValues(
         (const u32*)&outer,
         (const u32*)(checkFlagEquality__Q22cf13CfGameManagerFv(&end, (const F8C0ListSource*)listv),
                      &end))) {
@@ -3509,7 +3508,7 @@ u32 fileObjectIntoPools(UnkClass_805764CC* mgr, cf::CfObject* obj) {
         // (comma expression keeps both calls in the loop condition).
         // Rotated while loop: advance+compare runs before each body pass.
         while ((checkFlagEquality__Q22cf13CfGameManagerFv((F8C0IteratorNode*)&endLoop, (const F8C0ListSource*)mgr),
-                compareFlagValues__Q22cf13CfGameManagerFv(&outer, &endLoop))) {
+                cf::CfGameManager::compareFlagValues(&outer, &endLoop))) {
             linkItemNode__Q22cf13CfGameManagerFv((F8C0IteratorNode*)&stepBack, (F8C0IteratorNode*)&outer, 0);
             cf::CfObject* node = *(cf::CfObject**)getObjectNodePtr__Q22cf13CfGameManagerFv((F8C0IteratorNode*)&stepBack);
             if (testObj64bit9(node)) {
@@ -3525,12 +3524,12 @@ u32 fileObjectIntoPools(UnkClass_805764CC* mgr, cf::CfObject* obj) {
         // Insert after the last same-family anchor found by the scan (or
         // append straight into the flat list when no anchor matched).
         u32* endOtherEnd = set_u32_00__17UnkClass_805764CCFUl(&endOther, 0);
-        if (compareFlagValues__Q22cf13CfGameManagerFv(&itOther, endOtherEnd)) {
+        if (cf::CfGameManager::compareFlagValues(&itOther, endOtherEnd)) {
             u32* tpl = (u32*)copyIterWord(&tplOther, &itOther);
             poolInsertNode((void**)&outOther, mgr, tpl, &obj);
         } else {
             u32* endMainEnd = set_u32_00__17UnkClass_805764CCFUl(&endMain, 0);
-            if (compareFlagValues__Q22cf13CfGameManagerFv(&itMain, endMainEnd)) {
+            if (cf::CfGameManager::compareFlagValues(&itMain, endMainEnd)) {
                 u32* tpl2 = (u32*)copyIterWord(&tplMain, &itMain);
                 poolInsertNode((void**)&outMain, mgr, tpl2, &obj);
             } else {
@@ -4404,7 +4403,6 @@ struct SpdRec {          // record handed to emitSpeedEvent (sp+0x28)
 };
 void gatherSpeedEntries(UnkClass_805764CC* mgr, IB8FC4Player* anchor, void* listv,
                    SpeedSortBuffer* listSrc, float speed) {
-    typedef s32 (*Call2Fn)(void*, u32);
     typedef s32 (*EvtFn)(void*, void*);
     typedef u32 (*B47Fn)(int, float, const B47Vec3*, const B47Vec3*, int,
                          void*, void*);
@@ -4549,7 +4547,7 @@ void gatherSpeedEntries(UnkClass_805764CC* mgr, IB8FC4Player* anchor, void* list
                 goto big15;
             }
             // r15==0 path: controller-view status walk.
-            if (((Call2Fn)isObjectFlagMaskSet__Q22cf13CfGameManagerFv)(obj, 0x800) != 0) {  // DEBT(callcast): Fv-mangled name declares 0 params; retail caller sets r3/r4
+            if (reinterpret_cast<cf::CfObject*>(obj)->testFlags(0x800)) {
                 goto ctrl_tail;
             }
             if (cfCam_getBit2_64(obj) == 0 || audible != 0) {
@@ -4606,7 +4604,7 @@ void gatherSpeedEntries(UnkClass_805764CC* mgr, IB8FC4Player* anchor, void* list
             }
         big15:
             // r15!=0 path: emit the {object, weight} event record.
-            if (((Call2Fn)isObjectFlagMaskSet__Q22cf13CfGameManagerFv)(obj, 0x10) == 0) {  // DEBT(callcast): Fv-mangled name declares 0 params; retail caller sets r3/r4
+            if (!reinterpret_cast<cf::CfObject*>(obj)->testFlags(0x10)) {
                 if (andObj6Cmask((u8*)obj, 2) != 0) {
                     goto next;
                 }
@@ -4726,7 +4724,7 @@ void gatherSpeedEntries(UnkClass_805764CC* mgr, IB8FC4Player* anchor, void* list
         }
         F8C0IteratorNode it08;                  // sp+0x08 end iterator
         checkFlagEquality__Q22cf13CfGameManagerFv(&it08, (const F8C0ListSource*)listSrc);
-        if (compareFlagValues__Q22cf13CfGameManagerFv((const u32*)&it24,
+        if (cf::CfGameManager::compareFlagValues((const u32*)&it24,
                                                    (const u32*)&it08)) {
             continue;
         }
@@ -4913,7 +4911,7 @@ s32 scanAcquireTarget(UnkClass_805764CC* mgr, IB7Arg* arg) {
                         }
                     }
                     b61 = 1;
-                    setEventCounterA__Q22cf13CfGameManagerFv(f9c >> 16);
+                    cf::CfGameManager::setEventCounterA(f9c >> 16);
                 } else if (f9c != 0) {
                     u32 lo = (f9c >> 5) & 0x7f;
                     u32 hi = (f9c >> 12) & 0x3ff;
@@ -5000,7 +4998,7 @@ s32 scanAcquireTarget(UnkClass_805764CC* mgr, IB7Arg* arg) {
         gmPauseFlags = gmPauseFlags & 0xe00;
     }
     if (b61 == 0 && eligible == 0 && sp68 == 0) {
-        setEventCounterA__Q22cf13CfGameManagerFv(0);
+        cf::CfGameManager::setEventCounterA(0);
     }
     if (b63 == 0) {
         gmGameFlags = gmGameFlags & 0x38000000;
@@ -5238,11 +5236,10 @@ int testObj6Cmask(void* obj, u32 mask) {
 }
 
 // us-800b7414 - refresh the two proximity lists from the tracked target.
-extern "C" void updatePlayerContainers__Q22cf13CfGameManagerFv(cf::CfGameManager* value);
 void refreshCamItems(void* owner) {
     if (gflagHasMask(4) == 0) return;
     if (cf::CfGameManager::isSceneLoading() != 0) return;
-    updatePlayerContainers__Q22cf13CfGameManagerFv(0);
+    cf::CfGameManager::updatePlayerContainers(0);
     UnkClass_805764CC* mgr = (UnkClass_805764CC*)owner;
     void* partner = findObjectById(mgr->field_0xCF4);
     float limit = mgr->field_0xCF8;

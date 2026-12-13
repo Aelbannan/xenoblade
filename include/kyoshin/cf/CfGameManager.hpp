@@ -10,6 +10,8 @@
 
 class CPad;
 struct CfSpawnRecord;
+struct CItemData;
+struct CItemRec;
 class CScn;
 class CScnNw4r;
 class CView;
@@ -142,7 +144,8 @@ namespace cf{
         static bool isManagerInitialized();
         static void teardownGameManager();
         static void func_8007E514(int, int, char const*, int, int);
-        static void setPauseMode(bool arg1);
+    static bool compareFlagValues(const u32* first, const u32* second);
+    static void setPauseMode(bool enabled);
         static u32 getQueuedFileEventCount();
         static bool isSceneLoading();
         static u32 getCurrentPadChannel();
@@ -222,7 +225,7 @@ public:
     void updateCameraState();
     static void updatePresentationTick();
     void func_8007CF64();
-    void disableGameFlag(unsigned long flags);
+    static void disableGameFlag(u32 flags);
     void func_8007D1A0();
     void clearTempTextBuffer();
     static void prepareTextBuffer();
@@ -237,16 +240,17 @@ public:
     static u32 syncFieldData(u32 value, bool searchEntries);
     static void recoverFieldState(bool alternate);
     static void fadeOutGameEffects();
-    void loadPlayerResources();
+    static void loadPlayerResources(u32 first, u32 second);
     static bool initParticleSystem(u32 value);
     static void clearGameFlagMask(u32 mask);
     static u32 getBdatIndexMapping(u32 value);
     static void func_8007E9CC(u16 value, u32 mode);
     u32 getPackedResourceBits();
-    static u16 getItemCountForGroup(u32 value);
+    // Gem-slot access through the item's ItemImpl (count / record / id).
+    static u16 getGemSlotNum(CItemData* item);
     static void resetItemGroupState(u16 dataId);
-    void getItemSlotData();
-    static void resetItemSlotA(u32 first, u32 second);
+    static CItemRec* getGemSlot(CItemData* item, u32 idx);
+    static u32 getGemSlotId(CItemData* item, int idx);
     static void syncItemGroups();
     static void func_8007F1FC(void* inList, s32 mode);
     void setupBattleCamera();
@@ -257,7 +261,7 @@ public:
     static bool isTimerActive();
     static void togglePauseFlag(u32 mask, bool enable);
     static u16 getEventCounterA();
-    void setEventCounterA();
+    static void setEventCounterA(u16 value);
     static u8 getGlobalFlag34();
     static void func_8007F9C4();
     static void refreshCameraIfCurrentView();
@@ -280,7 +284,6 @@ public:
     static void func_80080888(u32 id, u32 flag);
     u8 getVoiceFlag5D();
     u8 getVoiceFlag6D();
-    void clearObjectMask();
     void loadMapObjectByName();
     void attachObjectText();
     void lookupResourceByKeys();
@@ -310,11 +313,11 @@ public:
     static void* createBdatCollisionObj();
     void getOrCreateBdatObj();
     void isObjectFlagSet();
-    void assignCameraTarget();
+    static void assignCameraTarget(u32 value);
     static void maybeCreateCameraMember(bool special, u32 value);
     static void lookupEffectForResource(u32 first, u32 second, u32 third);
     void createBattleEffect();
-    void updateBattleEffectState();
+    static void updateBattleEffectState(u32 first, u32 third);
     static u32 notifyBattleSystem(u32 mode, u32 second, u32 third, u32 fourth, u32 fifth);
     static void notifyCameraManager();
     static void isEffectReady(int add, ml::CVec3* pos, ml::CVec3* aim, int mode, f32 value);
@@ -329,8 +332,8 @@ public:
     static u32 getResourceFromTable(u32 resourceId);
     static bool isResourceFlagSet(u32 bit);
     static bool setResourceFlag(u32 bit, bool enable);
-    void getTableIndexForPair();
-    void getTableValueByPair();
+    static s32 getTableIndexForPair(s32 first, s32 second);
+    static s32 getTableValueByPair(s32 first, s32 second);
     void clampValueToRange();
     void addTableValueWithClamp();
     static u32 isEventFlagActive(u32 data);
@@ -340,12 +343,12 @@ public:
     static void setEventManagerValue(u32 id, u32 value);
     static void queueEventId(u32 id);
     static void flushEventQueue();
-    void drainEventQueue();
+    static void drainEventQueue(u16* values);
     static CfMapEffectManager* getMapEffectManager();
     static u32 getEffectFlagState();
     void linkEffectObjects();
     static void resetBattleGauge();
-    void syncBattleState();
+    static void syncBattleState(void* object);
     static void processFieldEffects();
     void func_80082C48();
     static CfObjectMove* getPlayerContainerForCam();
@@ -353,7 +356,7 @@ public:
     static s32 sumPlayerSkillValues(int playerIndex, int id);
     static bool isPlayerReadyForEvent(int playerIndex, bool requireFlag);
     static bool isPlayerInEventRange();
-    void func_80083118();
+    static bool func_80083118(int playerIndex);
     u32 isStateFlag20Set();
     s32 getStateTimer532();
     static void getEventHalfwordPair(u16* first, u16* second);
@@ -361,7 +364,7 @@ public:
     void syncGameTime(u32 mapId, u32 mapSub);
     static u32 getGlobalWord64188();
     static u32 getGlobalWord64184();
-    void setGlobalByte64298(u32 value);
+    static void setGlobalByte64298(u32 value);
     void clearGlobalState();
     bool isFlag20Set();
     bool isFlag10Set();
@@ -372,7 +375,7 @@ public:
     static u32 packTwoFieldIds(u32 first, u32 second);
     void func_8008372C();
     void enableFlag40();
-    void notifyFieldChange();
+    static void notifyFieldChange(const char* text);
     static void func_800838F4(u32 mode, u32 first, u32 second, u32 third, u32 fourth, float value);
     void* getDataArray219C();
     void compareFloatVectors();
@@ -404,12 +407,12 @@ public:
     static int isSceneReadyForInput();
     static bool isSceneActive();
     static void cleanupMapEffects();
-    void updatePlayerContainers();
+    static void updatePlayerContainers(u32 value);
     void func_80085978();  // body lives in the extern "C" Fv-symbol definition below
     void loadFieldPartyState();
     void func_80085FB8();
     static void processFieldLoad();
-    void handleAreaChange();
+    static void handleAreaChange(const char* name);
     static void clearBattleFlagsAndQueue();
     static bool processEventQueueB();
     static void handleBattleEnd();
@@ -441,11 +444,10 @@ public:
     void clearControllerState();
     static u32 getFieldD90Value();
     static u32 getCurrentSlotIndex();
-    void setInputMaskByAmount();
+    static void setInputMaskByAmount(float amount);
     bool isFlag010000Set();
     static bool isVisionPackLoaded();
     void updateVisionState();
-    bool isItemEnabled();
     }; //size = 0xB8
 } // namespace cf
 

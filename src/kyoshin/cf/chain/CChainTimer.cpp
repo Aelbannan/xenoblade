@@ -399,7 +399,7 @@ void cf::CChainState::Tmr_SetActive(int val) {
         }
     }
     if (val != 0) {
-        syncBattleState__Q22cf13CfGameManagerFv(static_cast<cf::CfObjectMove*>(this->field_8));
+        cf::CfGameManager::syncBattleState(static_cast<cf::CfObjectMove*>(this->field_8));
         CMenuArtsSelect_setDisabled();
         CMenuArtsSelect_ResetSlotAnims();
     } else {

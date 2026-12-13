@@ -88,7 +88,6 @@ extern "C" {
     void setMonoFlag(int);
     void CollObjSetResIdPathName(void*, const char*, const char*);
     void CollObjSetResIdPairName(void*, int, int, const char*);
-    void notifyFieldChange__Q22cf13CfGameManagerFv(const char*);
 
     int  CItem_thunkAllocRecord(int, int);
     void CItem_consumeFamilyCnt(int, int);
@@ -950,7 +949,7 @@ int setMapDispID(VMThread* pThread) {
 int loadCfEvent(VMThread* pThread) {
     VMArg* arg = vmArgPtrGet(pThread, 1);
     const char* str = vmArgStringGet(2, arg);
-    notifyFieldChange__Q22cf13CfGameManagerFv(str);
+    cf::CfGameManager::notifyFieldChange(str);
     return 0;
 }
 

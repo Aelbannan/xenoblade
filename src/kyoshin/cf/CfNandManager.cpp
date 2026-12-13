@@ -205,11 +205,11 @@ extern "C" u8* CtrlRemote_GetFileEventIds();
 extern "C" void KizunagramUnpackChart(void* src, void* dst);
 namespace cf { struct CfGameManager {
     static void resetBattlePresentation();
-    static void drainEventQueue();
+    static void drainEventQueue(u16* values);
     static u32 getQueuedFileEventCount();
     static void queueEventId(u32);
     static void fadeOutGameEffects();
-    static void setEventCounterA(u32);
+    static void setEventCounterA(u16);
     static struct CfObjectMove* getPlayer(int);
 }; }
 
@@ -762,7 +762,7 @@ u16 NandPackEntry(u8* dst) {
 
     u8* ev = dst + 0x44B1;
     if (((u32)ev & 1) != 0) ev++;
-    cf::CfGameManager::drainEventQueue();
+    cf::CfGameManager::drainEventQueue((u16*)ev);
     return OSCalcCRC16(dst, 0x6C28);
 }
 // LLM-HARNESS-END: us-8023e414

@@ -284,6 +284,10 @@ namespace cf {
         // Retail requestVoice__Q22cf8CfObjectFiUlff returns the voice
         // dispatch result (0 when no sub-object); callers ignore it.
         bool requestVoice(int, u32, float, float);
+        // mFlags68 helpers (out of line in the CfGameManager TU); clearFlags
+        // never clears bit 30.
+        void clearFlags(u32 mask);
+        bool testFlags(u32 mask) const;
 
 
         //0x0: vtable

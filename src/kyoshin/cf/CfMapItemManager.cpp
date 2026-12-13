@@ -52,13 +52,11 @@ u32 Bdat_GetMaxRow_B1EC(void* p);
 void CtrlRemote_SetSharedBit(u32 v, u32 w);
 
 
-int func_80083118__Q22cf13CfGameManagerFv(int v);
 int CfGimmick_CheckStateFlag2CC8(int v);
 
 // cf::CfGameManager::getQueuedFileEventCount() declared in CfGameManager.hpp.
 void* CItem_thunkAllocRecord(int v);
 void UIWin_BuildFlagBufRec(u32 a, u32 b, u32 c);
-void setInputMaskByAmount__Q22cf13CfGameManagerFv(f32 amount);
 void hikariInitRecordTimers(u32 h);
 u32 hikariAddRecord(u8* a, u32* b, int c);
 // cf::CfGameManager::getPlayer(int) declared in CfGameManager.hpp.
@@ -660,7 +658,7 @@ void CfMapItemManager::tryPickupMapItem() {
     pos.y += 1.0f;
     idx = self->updateMapItems(&pos);
     if (idx == 0) return;
-    if (!func_80083118__Q22cf13CfGameManagerFv(0)) return;
+    if (!cf::CfGameManager::func_80083118(0)) return;
     u8* loader = (u8*)MapFx_ResolveOwner((void*)pv);
     if (loader == 0) return;
     if (CMainMenu_CheckOpenState() != 0) return;
@@ -735,7 +733,7 @@ void CfMapItemManager::tryPickupMapItem() {
         }
     }
     UIWin_BuildFlagBufRec(2, kind, 0);
-    setInputMaskByAmount__Q22cf13CfGameManagerFv(6.0f);
+    cf::CfGameManager::setInputMaskByAmount(6.0f);
 }
 
 // cf::CfValueItemManager +0x0C override: an event is always active.

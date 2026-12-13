@@ -609,7 +609,7 @@ int Chain_CheckChanceRoll(cf::CChainChanceS* chance,
         return 0;
     }
     int tblOff = lbl_eu_8050EDD0[objA->CActorParam_getStatusCount()];
-    u32 pair = (u16)getTableValueByPair__Q22cf13CfGameManagerFv(
+    u32 pair = (u16)cf::CfGameManager::getTableValueByPair(
         objA->unk8C_3, objB->unk8C_3);
     u32 val;
     if (objA->CActorParam_getArtsSlotIds() != 0) {

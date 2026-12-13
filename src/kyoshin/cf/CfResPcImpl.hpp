@@ -402,7 +402,6 @@ u8* CfRes_getInstanceField();
 void CfRes_tryReregisterSlot(int index, u8* ptr);
 int CfRes_resolveSelfPacked(void* self, int arg2);
 extern "C" int pushBackwards(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f);
-extern "C" void loadPlayerResources__Q22cf13CfGameManagerFv(u32 first, u32 second);
 
 // C-ABI imports used by CfResPcImpl_reloadMapSection (defined in CfGameManager.cpp / the
 // CfGameManagerUnityHelpers.hpp wrappers / code_80187F14.cpp). The Fv-mangled

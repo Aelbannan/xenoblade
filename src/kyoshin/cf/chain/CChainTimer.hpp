@@ -62,7 +62,6 @@ void CfModel_GetSpeedRate(void* obj, f32* vec);
 cf::CArtsParam* getArtsParamAtCnt(cf::CArtsSet* set, unsigned int index);
 int checkArtsFull(void* param, void* actor, int flags);
 void resetBattleGauge__Q22cf13CfGameManagerFv();
-extern "C" void syncBattleState__Q22cf13CfGameManagerFv(void* object);
 void processFieldEffects__Q22cf13CfGameManagerFv();
 
 // Canonical (definition-matched) declaration from CChainActorList.cpp. The slot

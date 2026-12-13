@@ -85,6 +85,8 @@ public:
     }
 
     u32 testIdBit(u32 id);
+    // Per-row SP (data888[idx]).
+    s32 getRowSp(u32 idx) const;
     void SetActiveSlot(int slotIdx);
     void PersistSlotEntry(CPcKizunaSlotEntry* entry);
     void KizunagramClearChartEntry(int a, int b);

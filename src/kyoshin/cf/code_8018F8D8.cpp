@@ -1,3 +1,4 @@
+#include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/action/CActParamAnim.hpp"
 // Auto-scaffolded catalog TU for kyoshin/cf/code_8018F8D8
@@ -198,7 +199,7 @@ int CfCmd_PartyRebuild(CFuncHost* host, u32 p1, u32 p2, u32 p3, u32 p4) {
 
     if (found != 0) {
         pushBackwards((u32)host, 0xe, 1, 1, 0, 0);
-        assignCameraTarget__Q22cf13CfGameManagerFv(reinterpret_cast<u32>(found));
+        cf::CfGameManager::assignCameraTarget(reinterpret_cast<u32>(found));
     }
     if (gmGameFlags & 0x80000) {
         // Mark all players as needing a full status refresh (bit 28 at +0x68).

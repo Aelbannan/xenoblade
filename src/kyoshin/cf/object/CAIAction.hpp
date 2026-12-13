@@ -176,11 +176,6 @@ struct CAIPartyObj {
 };
 
 // Iterator object handed out by the get__16CfEnumListHolderFv family; limit word at +0x620.
-struct CAIEnumIter {
-    u8 pad[0x620];
-    u32 field620;             // 0x620 entry count / limit
-};
-
 // Element row
 struct CAIElemA4View {
     u8 pad00[0xA2];
@@ -271,12 +266,8 @@ int aiJudgeAction(cf::CAIAction*, const u8*, cf::CAIActionSlot*);
 void aiRingConsume(cf::CAIAction*, u32);
 
 // CfObjEnumList helper family (retail names unmangled -> extern "C").
-extern "C" void startEnumObjects(void*, u32, u32);
 extern "C" void appendObjectById(void*, u32);
 extern "C" void* findFirstCleanObjectId(void*);
-extern "C" void* getObjectAt(void*, u32);
-extern "C" void* getEntryAt(void*, u32);
-extern "C" void sortEntriesByDistance(void*, void*);
 extern "C" void resortByActorValue(void*);
 namespace cf { class CfObject; }
 void* firstReslistB28();

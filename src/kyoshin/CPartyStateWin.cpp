@@ -29,6 +29,7 @@
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/cf/CfObjectEnumList.hpp"
 
 // 3-word item-filter enum table used by CPartyStateWin::StateEquipRefresh.
 // name-guess: three enum ids passed to startEnumObjects in retail order.
@@ -980,12 +981,11 @@ void CPartyStateWin::StateEquipRefresh() {
             names[1] = *src++;
             names[2] = *src++;
             CfEnumListHolder holder;
-            startEnumObjects(holder.get(),
-                          names[(u8)mModelDispEquip.GetEquipSlot()], 0);
+            holder.get()->startEnumObjects(names[(u8)mModelDispEquip.GetEquipSlot()], 0);
             if (reinterpret_cast<CPartyStateWinList*>(holder.get())
                     ->field_0x620 >= 1) {
                 CPartyStateWinListSlot* slot = reinterpret_cast<CPartyStateWinListSlot*>(
-                    getEntryAt(holder.get(), 0));
+                    holder.get()->getEntryAt(0));
                 if (slot->field_0x4 != 0) {
                     CfObjectPc_setupFrame(
                         reinterpret_cast<cf::CfObjectPc*>(getCfObjectPc__FPQ22cf12CfObjectMove(slot->field_0x4)),

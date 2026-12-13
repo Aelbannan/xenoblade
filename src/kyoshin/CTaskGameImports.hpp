@@ -138,7 +138,6 @@ void* CTaskGame_allocObjSlot();
 void CTaskGame_freeObjSlot(void* obj);
 
 // Enum-list message-fill helper (flat retail name; defined in CUICfManager.cpp).
-extern "C" void startEnumObjects(void*, u32, u32);
 
 // Error-window singleton creator: ErrWin_Create, declared by CUIErrMesWin.hpp.
 

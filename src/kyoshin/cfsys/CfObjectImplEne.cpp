@@ -15,6 +15,7 @@
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
+#include "kyoshin/cf/CfObjectEnumList.hpp"
 
 // The retail .sdata pointer owns this string; define it here so the emitted
 // small-data address matches the object that strstr reads in the original.
@@ -223,9 +224,9 @@ void cf::CfObjectImplEne::onBattleChange() {
     // Death id 0x968: refresh every tracked unit in the enum list.
     if (battleObj->field_3F28 == 0x968) {
         CfEnumListHolder holder;
-        startEnumObjects(holder.get(), 0x80000000, 0);
+        holder.get()->startEnumObjects(0x80000000, 0);
         for (u32 i = 0; i < ((cf::CfEnumList*)holder.get())->field_620; i++) {
-            void* obj = MapFx_ResolveOwner(getObjectAt(holder.get(), i));
+            void* obj = MapFx_ResolveOwner(holder.get()->getObjectAt(i));
             if (obj != 0) {
                 ((cf::CfImplEneBattleObj*)obj)->bg18(0.0f);
             }

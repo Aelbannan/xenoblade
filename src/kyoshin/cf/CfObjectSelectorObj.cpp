@@ -10,7 +10,6 @@
 #include "monolib/util/reslist.hpp"
 #include <nw4r/math.h>
 #include "monolib/util/MemManager.hpp"  // canonical mtl::MemManager::allocate
-#include "kyoshin/cf/CfObjectEnumListApi.hpp"
 class CScn;
 
 namespace cf {
@@ -45,13 +44,11 @@ class CfObjEnumItem;
 // list-rebuild ctors and scan helpers are declared here.
 extern "C" {
 void sortEntriesByScreenX(void* list);
-void* getEntryAt(void* list, u32 index);
 
 void* findNextCleanObjectId(void* list, s32 index);
 void* findPrevCleanObjectId(void* list, s32 index);
 // testActorStatus / findObjectById come from the kyoshin headers (CChainTimer.hpp
 // / CTalkWindow.hpp) already on the include chain.
-void appendEnumEntries(void* dst, void* src);
 // sortEntriesByDistance comes from CfObjectImplMove.hpp: (CfMoveEnumList*, u32).
 }
 
@@ -190,6 +187,13 @@ public:
     void filterOnScreen(CScn* scene, u32 options);
     void filterInRange(ml::CVec3* spot, u32 options, float range);
     void removeMarked();
+    void appendEnumEntries(CfObjEnumList* src);
+    void startEnumObjects(u32 type, u32 filter);
+    void sortEntriesByDistance(ml::CVec3* spot);
+    void rebuildByDistanceCone(ml::CVec3* spot, u32 flags, float range, float cone,
+                               float angleOffset);
+    u32 getObjectIdAt(int index);
+    void* getEntryAt(int index);
 
     void clearList() {
         _reslist_node<CfObjEnumItem*>* cur = this->mStartNodePtr->mNext;
@@ -404,8 +408,7 @@ void Selector_RunRequest(cf::CfSelectorUnit* self) {
     if (!(self->w3068 & 1)) {
         return;
     }
-    startEnumObjects(reinterpret_cast<CfMoveEnumList*>(&self->mList), self->w3048,
-                  self->w304C);
+    reinterpret_cast<cf::CfObjEnumList*>(&self->mList)->startEnumObjects(self->w3048, self->w304C);
     if (0.0f != self->f3058) {
         ml::CVec3* spot = self->w3054->CfObject_getPosVector();
         reinterpret_cast<cf::CfObjEnumList*>(&self->mList)->filterInRange(spot, 0, self->f3058);
@@ -422,7 +425,7 @@ void Selector_RunRequest(cf::CfSelectorUnit* self) {
         for (u32 i = 0; i < self->mCount; i++) {
             SelEnumSlotView* info =
                 reinterpret_cast<SelEnumSlotView*>(
-                    getEntryAt(&self->mList, i));
+                    reinterpret_cast<cf::CfObjEnumList*>(&self->mList)->getEntryAt(i));
             if (static_cast<cf::CfObject*>(info->object)->unk64 & 4) {
                 continue;
             }
@@ -473,8 +476,7 @@ void Selector_RunRequest(cf::CfSelectorUnit* self) {
     reinterpret_cast<cf::CfObjEnumList*>(&self->mList)->filterOnScreen(reinterpret_cast<CScn*>(self->w3050), 1);
     if (self->w3044 == 0) {
         ml::CVec3* spot = self->w3054->CfObject_getPosVector();
-        sortEntriesByDistance(reinterpret_cast<CfMoveEnumList*>(&self->mList),
-                      spot);
+        reinterpret_cast<cf::CfObjEnumList*>(&self->mList)->sortEntriesByDistance(spot);
         u32 got =
             (u32)findFirstCleanObjectId(reinterpret_cast<CfMoveEnumList*>(&self->mList));
         self->w3044 = got;
@@ -487,7 +489,7 @@ void Selector_RunRequest(cf::CfSelectorUnit* self) {
         // Find the current result entry's index in the rebuilt list.
         u32 idx = 0;
         do {
-            if (getObjectIdAt(&self->mList, idx) == (void*)self->w3044) {
+            if (reinterpret_cast<cf::CfObjEnumList*>(&self->mList)->getObjectIdAt(idx) == self->w3044) {
                 break;
             }
             idx++;
@@ -731,16 +733,16 @@ void Selector_FrameUpdate(cf::CfObjectSelectorData* self) {
             goto l_ff0dc;
         }
 
-        startEnumObjects(reinterpret_cast<CfMoveEnumList*>(self), 0xB00, 0x8802);
-        startEnumObjects(reinterpret_cast<CfMoveEnumList*>(&self->mList2), 0x1000, 2);
+        self->mList1.startEnumObjects(0xB00, 0x8802);
+        self->mList2.startEnumObjects(0x1000, 2);
         ml::CVec3* pos = self->fieldC17C->CfObject_getPosVector();
         f32 facing = self->fieldC17C->CfObject_getMoveHeadAngle();
-        rebuildByDistanceCone(self, pos, 0, lbl_eu_80661DB0, lbl_eu_80663F10, facing);
+        self->mList1.rebuildByDistanceCone(pos, 0, lbl_eu_80661DB0, lbl_eu_80663F10, facing);
         pos = self->fieldC17C->CfObject_getPosVector();
         self->mList2.filterInRange(pos, 0, lbl_eu_80661DB0);
-        appendEnumEntries(self, &self->mList2);
+        self->mList1.appendEnumEntries(&self->mList2);
         pos = self->fieldC17C->CfObject_getPosVector();
-        sortEntriesByDistance(reinterpret_cast<CfMoveEnumList*>(self), pos);
+        self->mList1.sortEntriesByDistance(pos);
 
         if (self->field620 == 0) goto l_ff090;
 
@@ -756,7 +758,7 @@ l_fee90:
     // Current selection lost or invalid.
     {
         u32 fl = static_cast<cf::CfObject*>(
-            findObjectById((int)(u32)getObjectIdAt(self, 0)))->unk64;
+            findObjectById(self->mList1.getObjectIdAt(0)))->unk64;
         if ((fl & (0x8 | 0x100 | 0x4000)) || (fl & 0x8000)) {
             // Tear down pending request state on the singleton.
             cf::CfObjectSelectorData* s = lbl_eu_80663F14;
@@ -779,10 +781,10 @@ l_fee90:
                 }
             }
             // Reissue a fresh request on the primary inner list.
-            void* cur = getObjectIdAt(self, 0);
+            u32 cur = self->mList1.getObjectIdAt(0);
             s->fieldC180 = (s->fieldC180 & 0xFFFFFF00) | 2;
             s->fieldC178 = (u8*)&s->mInner1;
-            s->mInner1.setRequest(s->fieldC17C, 0x80000004, 0x4002, (u32)cur);
+            s->mInner1.setRequest(s->fieldC17C, 0x80000004, 0x4002, cur);
             Selector_RunRequest(&s->mInner1);
             self->fieldC17C->mSubObj38->toggleObjectMask8(4, 1);
         }
@@ -797,7 +799,7 @@ l_ffeff4:
         u32 found = 0;
         for (u32 i = 0; i < self->field620; i++) {
             cf::CfObject* o = static_cast<cf::CfObject*>(
-                findObjectById((int)(u32)getObjectIdAt(self, i)));
+                findObjectById(self->mList1.getObjectIdAt(i)));
             if ((void*)o == target) {
                 u32 fl = o->unk64;
                 if ((fl & (0x8 | 0x100 | 0x4000)) || (fl & 0x8000)) {

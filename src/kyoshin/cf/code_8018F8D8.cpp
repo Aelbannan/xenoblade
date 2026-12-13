@@ -36,6 +36,7 @@
 #include "kyoshin/CItemBoxGrid.hpp"
 #include "kyoshin/cf/CTaskREvtSequence.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
+#include "kyoshin/cf/CfObjectEnumList.hpp"
 
 // Imports used only by CfCmd_PickChain.
 extern u32 lbl_eu_80532A28[3];   // 12-byte member-function-pointer pool entry
@@ -80,8 +81,7 @@ extern "C" int  CfRes_tryResolveSlot1E4(u16 a, u16 b, int c);
     // getAnimModelId: canonical u32(void*) decl comes from CfObjectMove.hpp.
     long __ptmf_cmpr(u32* slot, u32* pmf1, u32* pmf2);
     // get__16CfEnumListHolderFv: canonical void*(void*) decl comes from CPartyStateWin.hpp
-    // (included via code_8018F8D8.hpp); call sites cast to CfEnumList90940*.
-    u8* getObjectAt(CfEnumList90940* list, int idx);
+    // (included via code_8018F8D8.hpp).
 }
 int CfRes_tryRefreshSlot298(int a, int b);
 s32 scanBattleObjects();
@@ -691,12 +691,12 @@ extern "C" int CfCmd_PickChain(FuncResultRef* result, FuncActorRef* actor, int m
     // each candidate's bias float). The two-slot arrays intentionally overlap
     // later stack slots like retail when more than two entries appear.
     int count = 0;
-    for (int i = 0; i < (int)((CfEnumList90940*)holder.get())->count; i++) {
+    for (int i = 0; i < (int)holder.get()->mPtrCount; i++) {
         u8* basePos = actor ? reinterpret_cast<u8*>(&actor->field_3e9c)
                             : reinterpret_cast<u8*>(NULL);
-        u8* data = getObjectAt((CfEnumList90940*)holder.get(), i);
+        u8* data = static_cast<u8*>(holder.get()->getObjectAt(i));
         if (data == basePos) continue;
-        data = getObjectAt((CfEnumList90940*)holder.get(), i);
+        data = static_cast<u8*>(holder.get()->getObjectAt(i));
         FuncActorRef* cand = (data != NULL)
             ? reinterpret_cast<FuncActorRef*>(data - 0x3e9c)
             : static_cast<FuncActorRef*>(NULL);

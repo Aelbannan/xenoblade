@@ -734,9 +734,6 @@ void* MapFx_ResolveOwner(void* source);
 void updatePosition(void* self);
 
 // Enum-list helper family: canonical extern "C" void* forms (CVision.hpp).
-void startEnumObjects(void* list, u32 type, u32 filter);
-void sortEntriesByDistance(void* list, void* value); // canonical (void*,void*) form (CAIAction/ImplPc/ImplWalker)
-void* getObjectAt(void* list, u32 idx);
 void* findFirstCleanObjectId(void* list);
 
 void aiRingCompact(void* buf);   // move-state buffer init (actor +0x3380)

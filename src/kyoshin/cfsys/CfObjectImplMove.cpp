@@ -502,12 +502,12 @@ void cf::CfObjectImplMove::sweepMoveEffects() {
     if ((actorHasStatus(mActor, 6) != 0 || actorHasStatus(mActor, 0x806) != 0) &&
         (actorHasStatus(mActor, 0x400000) != 0 || actorHasStatus(mActor, 0x800000) != 0)) {
         CfEnumListHolder holder;
-        startEnumObjects(holder.get(), 0x20, 0x800);
+        holder.get()->startEnumObjects(0x20, 0x800);
         ml::CVec3* pos = dispatchObjectFunc23();
-        sortEntriesByDistance(holder.get(), pos);
+        holder.get()->sortEntriesByDistance(pos);
         if (((CfMoveEnumList*)holder.get())->field_620 != 0) {
             rebindHandler(findFirstCleanObjectId(holder.get()));
-            void* entry = getObjectAt(holder.get(), 0);
+            void* entry = holder.get()->getObjectAt(0);
             void* arg = entry;
             if (entry != nullptr) {
                 arg = (u8*)entry - 0x3e9c;
@@ -527,7 +527,7 @@ void cf::CfObjectImplMove::sweepMoveEffects() {
             dispatchItemLoad(mActor, 5);
             mActor->f138();
             for (u32 i = 0; i < ((CfMoveEnumList*)holder.get())->field_620; i++) {
-                MapFx_ResolveOwner(getObjectAt(holder.get(), i));
+                MapFx_ResolveOwner(holder.get()->getObjectAt(i));
             }
         }
     }
@@ -1503,15 +1503,15 @@ void cf::CfObjectImplMove::sweepReposition() {
     mActor->field_04->b20(0x400000);
     mActor->field_04->b20(0x800000);
     CfEnumListHolder holder;
-    startEnumObjects(holder.get(), 0x20, 0);
+    holder.get()->startEnumObjects(0x20, 0);
     ml::CVec3* pos = dispatchObjectFunc23();
-    sortEntriesByDistance(holder.get(), pos);
+    holder.get()->sortEntriesByDistance(pos);
     // The count is re-read through get__16CfEnumListHolderFv on every use (retail makes
     // a fresh call each time).
     if (((CfMoveEnumList*)holder.get())->field_620 != 0) {
         for (u32 i = 0; i < ((CfMoveEnumList*)holder.get())->field_620; i++) {
             void* entry =
-                MapFx_ResolveOwner(getObjectAt(holder.get(), i));
+                MapFx_ResolveOwner(holder.get()->getObjectAt(i));
             mActor->vf2C4(entry, 0.0f, 0.0f,
                 0.0f);
         }

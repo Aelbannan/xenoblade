@@ -20,6 +20,7 @@
 #include <stdio.h>
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/cf/CfObjectEnumList.hpp"
 
 // const routes the symbol into the readonly sdata2 pool; MWCC then hoists the
 // lfs ABOVE the frame stores (retail shape) - see MWCC_CASES §CExchangeWin.
@@ -522,9 +523,9 @@ int CEquipChange::RunMainFlow() {
         names[1] = *src++;
         names[2] = *src++;
         CfEnumListHolder holder;
-        startEnumObjects(holder.get(), names[field_99], 0);
+        holder.get()->startEnumObjects(names[field_99], 0);
         if (((CEquipEnumList*)holder.get())->field_0x620 >= 1) {
-            CEquipEnumListSlot* slot = (CEquipEnumListSlot*)getEntryAt(holder.get(), 0);
+            CEquipEnumListSlot* slot = (CEquipEnumListSlot*)holder.get()->getEntryAt(0);
             if (slot->field_0x4 != 0) {
                 CfObjectPc_setupFrame(reinterpret_cast<cf::CfObjectPc*>(getCfObjectPc__FPQ22cf12CfObjectMove(slot->field_0x4)), 0);
             }

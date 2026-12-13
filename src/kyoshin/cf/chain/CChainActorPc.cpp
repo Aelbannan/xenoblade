@@ -13,7 +13,7 @@ namespace cf { class CBattleManager; class CfObjectMove; class CfGameManager; cl
 #include "kyoshin/cf/chain/CChainApi.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
-#include "kyoshin/cf/CfObjectEnumListApi.hpp"
+#include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "kyoshin/cf/chain/CChainActorInline.hpp"
 
@@ -286,9 +286,9 @@ void CChainActorPc::setRunKey(int key) {
 // still has an effect owner; 0 when there is none.
 int findChainBattleActor(cf::CChainActorPc* actor) {
     CfEnumListHolder holder;
-    startEnumObjects(holder.get(), 0x80000002, 0);
+    holder.get()->startEnumObjects(0x80000002, 0);
     ml::CVec3* pos = actor->unk0->CfObject_getPosVector();
-    sortEntriesByDistance(holder.get(), pos);
+    holder.get()->sortEntriesByDistance(pos);
     if (holder.get()->mPtrCount == 0) {
         return 0;
     }

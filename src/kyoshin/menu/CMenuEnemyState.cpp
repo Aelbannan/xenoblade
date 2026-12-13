@@ -1414,9 +1414,9 @@ void CMenuEnemyState::cbRenderBefore(CScn*) {
 // Create-or-reuse the singleton. When it does not exist yet and the shared arc
 // accessor is available, allocate it from the work heap, construct it with the
 // scene and register it under the parent process. If it already exists,
-// forward (existing, arg3) to EneSt_RegisterPanel. Returns the singleton (or 0
+// forward (existing, objectId) to EneSt_RegisterPanel. Returns the singleton (or 0
 // when the accessor was missing).
-CMenuEnemyState* CMenuEnemyState::create(CProcess* parent, CScn* scene, void* arg3) {
+CMenuEnemyState* CMenuEnemyState::create(CProcess* parent, CScn* scene, u32 objectId) {
     if (sInstance == NULL) {
         if (CUICfManager_getArcResourceAccessor() == 0) {
             return NULL;
@@ -1425,7 +1425,7 @@ CMenuEnemyState* CMenuEnemyState::create(CProcess* parent, CScn* scene, void* ar
         sInstance = menu;
         menu->Regist(parent, false);
     } else {
-        EneSt_RegisterPanel(sInstance, reinterpret_cast<u32>(arg3));
+        EneSt_RegisterPanel(sInstance, objectId);
     }
     return sInstance;
 }

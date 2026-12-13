@@ -182,7 +182,7 @@ int isEnd(VMThread* pThread) {
         cf::CfObjEnumList* list = holder.get();
         list->filterActorStatus(3, 4, 0);
         list = holder.get();
-        if (((CfMoveEnumList*)list)->field_620 != 0) {
+        if (list->mPtrCount != 0) {
             result = 1;
         }
     }
@@ -238,10 +238,10 @@ int attackEne(VMThread* pThread) {
         targetId = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     }
     CfEnumListHolder holder;
-    startEnumObjects(holder.get(), 0x100, 0);
+    holder.get()->startEnumObjects(0x100, 0);
     // Count is re-read via the holder accessor every iteration (retail shape).
     for (u32 i = 0; i < ((CfMoveEnumList*)holder.get())->field_620; i++) {
-        cf::CActorParam* unit = (cf::CActorParam*)MapFx_ResolveOwner(getObjectAt((CfMoveEnumList*)holder.get(), i));
+        cf::CActorParam* unit = (cf::CActorParam*)MapFx_ResolveOwner(holder.get()->getObjectAt(i));
         if (targetId == ((BtlUnitIdView*)unit)->id3F28) {
             registerBattleActor(cf::CBattleManager::getInstance(), unit);
         }
@@ -267,13 +267,13 @@ int selectTgt(VMThread* pThread) {
     } else {
         CfEnumListHolder holder;
         cf::CfObjEnumList* list = holder.get();
-        startEnumObjects((CfMoveEnumList*)list, 0x100, 0x802);
+        list->startEnumObjects(0x100, 0x802);
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
         // Target getter at vtable+0xAC is
         // cf::CfObject::CfObject_getPosVector on the player object.
         ml::CVec3* target = ((cf::CfObject*)player)->CfObject_getPosVector();
         list = holder.get();
-        sortEntriesByDistance((CfMoveEnumList*)list, target);
+        list->sortEntriesByDistance(target);
         cf::CfObjectSelectorObj* cam = Selector_GetInstance();
         cam->setRequestParams(0x80000003, 0, 0);
         u32 val = (u32)findFirstCleanObjectId(holder.get());

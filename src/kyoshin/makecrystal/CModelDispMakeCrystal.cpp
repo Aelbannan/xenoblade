@@ -124,13 +124,12 @@ extern "C" void __dt__Q22cf17CActParamAnimGameFv(void* dispObj, int flag);
 void advanceMCGetItemBox(void*);
 char lbl_eu_805090FC[];
 int sprintf(char*, const char*, ...);
-void startEnumObjects(void*, unsigned int, unsigned int);
-void* getEntryAt(void*, unsigned int); // &slot -> +0x4 holds the move ptr
 void* CfRes_getPcGridEntry(short, int);
 
 extern "C" void* CfRes_tryResolveToken(u32, void*);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/CMcaFile.hpp"
+#include "kyoshin/cf/CfObjectEnumList.hpp"
 extern "C" void CItem_copyRecMasked(void* dst, const void* src);
 u32 bdatPcPartsRes(u32, s16, u32, u32);
 
@@ -2614,7 +2613,7 @@ void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
     CfEnumListHolder holder;
 
     // Select the crystal list for the current char state and check it's loaded.
-    startEnumObjects(holder.get(), filters[(s8)sub->field_5ac], 0);
+    holder.get()->startEnumObjects(filters[(s8)sub->field_5ac], 0);
     if (*reinterpret_cast<u32*>(reinterpret_cast<u8*>(holder.get()) + 0x620) == 0) {
         ReleaseAnimObj(reinterpret_cast<u8*>(sub));
         return;
@@ -2622,7 +2621,7 @@ void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
 
     // Grab the first crystal object from the enum list.
     void* cfMove = *reinterpret_cast<void**>(
-        reinterpret_cast<u8*>(getEntryAt(holder.get(), 0)) + 4);
+        reinterpret_cast<u8*>(holder.get()->getEntryAt(0)) + 4);
     if (cfMove == nullptr) {
         ReleaseAnimObj(reinterpret_cast<u8*>(sub));
         return;

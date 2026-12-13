@@ -310,7 +310,7 @@ L_tail:
             if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) == 0) {
                 if (findObjB48ById(0x9c5)) {
                     CfEnumListHolder h58;
-                    startEnumObjects(h58.get(), 0x20, 0x800);
+                    h58.get()->startEnumObjects(0x20, 0x800);
                     if (h58.get()->mPtrCount != 0) {
                     } else {
                         // No other actors queued: drop every player into the
@@ -377,7 +377,7 @@ L_tail:
             }
             {
                 CfEnumListHolder h50;
-                startEnumObjects(h50.get(), 0x20, 0x1000);
+                h50.get()->startEnumObjects(0x20, 0x1000);
                 if (h50.get()->mPtrCount != 0) {
                     pcActor(this)->v11C(1.0f);
                     pcActor(this)->v314();
@@ -434,12 +434,12 @@ L_tail:
             // Landing reset: enumerate actors, replay each idler's landing
             // scale, then rebase the chain gauge from the 0x48 query rate.
             CfEnumListHolder h48;
-            startEnumObjects(h48.get(), 0x20, 0);
+            h48.get()->startEnumObjects(0x20, 0);
             cf::CfObjEnumList* list = h48.get();
             for (u32 i = 0; i < list->mPtrCount; i++) {
                 cf::CfObjectImplPc18* o2 = reinterpret_cast<cf::CfObjectImplPc18*>(
                     MapFx_ResolveOwner(
-                        getObjectAt((u8*)h48.get(), i)));
+                        h48.get()->getObjectAt(i)));
                 if (o2 != pcActor(this) && o2->vf308() == 4) {
                     o2->vf304(1);
                     cf::CfObjectImplPc2F4* t = o2->vf2F4();
@@ -467,7 +467,7 @@ L_tail:
                 spreadChainArtsHits(cf::CBattleManager::getInstance(), ob, 0, 0);
                 unregisterBattleActor(cf::CBattleManager::getInstance(), ob);
                 CfEnumListHolder h40;
-                startEnumObjects(h40.get(), 0x20, 0x800);
+                h40.get()->startEnumObjects(0x20, 0x800);
                 void* q = ob->vf290();
                 u32 w38 = 0;
                 f32 fv34 = 0.0f;
@@ -480,8 +480,7 @@ L_tail:
                             for (u32 i = 0; i < list2->mPtrCount; i++) {
                                 cf::CfObjectImplPc18* o2 =
                                     reinterpret_cast<cf::CfObjectImplPc18*>(
-                                        MapFx_ResolveOwner(getObjectAt(
-                                            (u8*)h40.get(), i)));
+                                        MapFx_ResolveOwner(h40.get()->getObjectAt(i)));
                                 calcBattleDamage(0, o2, 0);
                                 // Rebase the stored gauge off the magic
                                 // double bias, then rescale by BD0.
@@ -497,7 +496,7 @@ L_tail:
                      i++) {
                     cf::CfObjectImplPc18* o2 =
                         reinterpret_cast<cf::CfObjectImplPc18*>(MapFx_ResolveOwner(
-                            getObjectAt((u8*)h40.get(), i)));
+                            h40.get()->getObjectAt(i)));
                     if (o2->vf290() == 0) {
                         continue;
                     }
@@ -622,14 +621,14 @@ L_flags:
     }
 
     CfEnumListHolder holder;
-    startEnumObjects(holder.get(), 0x80000002, 0);
+    holder.get()->startEnumObjects(0x80000002, 0);
     ml::CVec3* startPos = dispatchObjectFunc23();
-    sortEntriesByDistance(holder.get(), startPos);
+    holder.get()->sortEntriesByDistance(startPos);
     if (holder.get()->mPtrCount != 0) {
         // Non-empty list: reset iteration (holder passed directly), publish
         // the result via vtable 0x70, and forward entry 0's actor to 0x2C4.
         rebindHandler(findFirstCleanObjectId(&holder));
-        u8* item = (u8*)getObjectAt(holder.get(), 0);
+        u8* item = (u8*)holder.get()->getObjectAt(0);
         u8* target = item;
         if (target != 0) {
             target -= 0x3e9c;  // back up from the embedded mSub to the owner
@@ -1444,15 +1443,15 @@ void cf::CfObjectImplPc::sweepReposition()
     u32 listId;
     {
         CfEnumListHolder holder;
-        startEnumObjects(holder.get(), 0x80000002, 0);
+        holder.get()->startEnumObjects(0x80000002, 0);
         ml::CVec3* startPos = dispatchObjectFunc23();
-        sortEntriesByDistance(holder.get(), startPos);
+        holder.get()->sortEntriesByDistance(startPos);
         // Unrotated in retail (init; b cond; body; incr; cond) - kept as a plain
         // while since MWCC emits identical bytes either way.
         u32 i = 0;
         while (i < holder.get()->mPtrCount) {
             cf::CfObjectImplPc18* obj = (cf::CfObjectImplPc18*)MapFx_ResolveOwner(
-                getObjectAt(holder.get(), i));
+                holder.get()->getObjectAt(i));
             pcActor(this)->vf2C4((u8*)obj, 0.0f, 0.0f, 0.0f);
             i++;
         }
@@ -2007,10 +2006,10 @@ int cf::CfObjectImplPc::battleActorRecount()
     u32 i;
     mField37C = 0;
     CfEnumListHolder holder;
-    startEnumObjects(holder.get(), 0x80000000, 0x800);
+    holder.get()->startEnumObjects(0x80000000, 0x800);
     for (i = 0; i < holder.get()->mPtrCount; i++) {
         cf::CfObjectImplPc18* obj = (cf::CfObjectImplPc18*)MapFx_ResolveOwner(
-            getObjectAt(holder.get(), i));
+            holder.get()->getObjectAt(i));
         targetId = pcActor(this)->field_3F10;
         u32 res = obj->mSub.sf4C();
         if (res == targetId) {

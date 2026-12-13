@@ -17,6 +17,7 @@
 #undef getPlayer__Q22cf13CfGameManagerFi
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
+#include "kyoshin/cf/CfObjectEnumList.hpp"
 
 void ModelDispUpdateSlots(CModelDisp* self);
 __declspec(noinline) void ModelDispFlushSlotAnims(CModelDisp* self);
@@ -223,16 +224,16 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
     for (u8 i = 0; i < 3; i++) {
         CActParamHolder* h = (CActParamHolder*)((u8*)self + i * 0xFF0 + 8);
         CfEnumListHolder holder;
-        startEnumObjects((CModelDispEnumList*)holder.get(), names[i], 0);
-        if (((CModelDispEnumList*)holder.get())->field_620 == 0) {
+        holder.get()->startEnumObjects(names[i], 0);
+        if (holder.get()->mPtrCount == 0) {
             ModelDispTeardownSlot(self, h);
             continue;
         }
-        CModelDispSlot* slot = getEntryAt((CModelDispEnumList*)holder.get(), 0);
-        if (slot->field_04 == NULL) {
+        cf::CfObjEnumList::sObjInfo* slot = holder.get()->getEntryAt(0);
+        if (slot->object == NULL) {
             continue;
         }
-        CModelDispActor* actor = getCfObjectPc(slot->field_04);
+        CModelDispActor* actor = getCfObjectPc(static_cast<cf::CfObjectMove*>(slot->object));
         // Retail tests actor twice: once branching on the pointer itself,
         // once materializing ok via the subic/subfe carry trick.
         int ok = actor != NULL;
@@ -463,11 +464,11 @@ void CModelDisp::actParamNop0(CModelDispParent* param, int enable, int slotIdx) 
             names[1] = *src++;
             names[2] = *src++;
             CfEnumListHolder holder;
-            startEnumObjects((CModelDispEnumList*)holder.get(), names[i], 0);
-            if (((CModelDispEnumList*)holder.get())->field_620 >= 1) {
-                CModelDispSlot* slot = getEntryAt((CModelDispEnumList*)holder.get(), 0);
-                if (slot->field_04 != NULL) {
-                    CModelDispActor* actor = getCfObjectPc(slot->field_04);
+            holder.get()->startEnumObjects(names[i], 0);
+            if (holder.get()->mPtrCount >= 1) {
+                cf::CfObjEnumList::sObjInfo* slot = holder.get()->getEntryAt(0);
+                if (slot->object != NULL) {
+                    CModelDispActor* actor = getCfObjectPc(static_cast<cf::CfObjectMove*>(slot->object));
                     const char* res = NULL; // name param from the lookup
                     s32 flag = 0;                    // slot kind for the rebinder
                     // Retail compiles both dispatches as switch statements

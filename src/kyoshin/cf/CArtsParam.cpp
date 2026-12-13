@@ -370,7 +370,6 @@ extern void* appendObjectById(void* list, int index);
 extern int getAnimEff(void* obj);
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
-extern void rebuildByDualCone(void* list, void* vec, f32 a, f32 b, f32 c, f32 d, f32 e, int f);
 extern int ColiQuerySpecDispatch(void* self, void* src, int a, int b);
 
 // ---------------------------------------------------------------------------
@@ -518,46 +517,46 @@ int checkArtsFull(void* param, void* actor, int flags) {
                         switch (splashKind) {
                         case 1: {
                             cf::CfObjEnumList* list = holder.get();
-                            startEnumObjects(list, tblWord, 0x1000);
+                            list->startEnumObjects(tblWord, 0x1000);
                             f32 f28 = obj->CfObjectActor_getAdjustedFacing();
                             list = holder.get();
-                            rebuildByDistanceCone(list, &vec70, dmgKind, f31, f30, f28);
+                            list->rebuildByDistanceCone(&vec70, dmgKind, f31, f30, f28);
                             list = holder.get();
                             list->filterInRange(&vec70, 0, f31);
                             break;
                         }
                         case 2: {
                             cf::CfObjEnumList* list = holder.get();
-                            startEnumObjects(list, tblWord, 0x1000);
+                            list->startEnumObjects(tblWord, 0x1000);
                             list = holder.get();
                             list->filterInRange(&vec70, 0, f31);
                             f32 f28 = obj->CfObjectActor_getAdjustedFacing() + ml::pi;
                             list = holder.get();
-                            rebuildByDistanceCone(list, &vec70, dmgKind, f31, f30, f28);
+                            list->rebuildByDistanceCone(&vec70, dmgKind, f31, f30, f28);
                             break;
                         }
                         case 3: {
                             cf::CfObjEnumList* list = holder.get();
-                            startEnumObjects(list, tblWord, 0x1000);
+                            list->startEnumObjects(tblWord, 0x1000);
                             f32 v1 = obj->CfObjectActor_getAdjustedFacing();
                             f32 f28 = v1 + ml::pi * 0.5f;
                             f32 f29 = v1 - ml::pi * 0.5f;
                             list = holder.get();
-                            rebuildByDualCone(list, &vec70, f31, f30, f28, f30, f29, dmgKind);
+                            list->rebuildByDualCone(&vec70, dmgKind, f31, f30, f28, f30, f29);
                             list = holder.get();
                             list->filterInRange(&vec70, 0, f31);
                             break;
                         }
                         case 4: {
                             cf::CfObjEnumList* list = holder.get();
-                            startEnumObjects(list, tblWord, 0x1000);
+                            list->startEnumObjects(tblWord, 0x1000);
                             list = holder.get();
                             list->filterInRange(&vec70, dmgKind, f31);
                             break;
                         }
                         case 5: {
                             cf::CfObjEnumList* list = holder.get();
-                            startEnumObjects(list, tblWord, 0x1000);
+                            list->startEnumObjects(tblWord, 0x1000);
                             f32 f27b = (f32)p->unk64 / 100.0f;
                             f32 f28 = obj->CfObjectActor_getAdjustedFacing();
                             list = holder.get();
@@ -569,7 +568,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
                         case 6: {
                             if (p->unk5C == 3 || p->unk5C == 0xb) {
                                 cf::CfObjEnumList* list = holder.get();
-                                startEnumObjects(list, tblWord, 0x1000);
+                                list->startEnumObjects(tblWord, 0x1000);
                             } else {
                                 void* idObj = (void*)obj->CObjectParam_getSelfObjectId();
                                 cf::CfObjEnumList* list = holder.get();
@@ -581,13 +580,13 @@ int checkArtsFull(void* param, void* actor, int flags) {
                         }
                         case 7: {
                             cf::CfObjEnumList* list = holder.get();
-                            startEnumObjects(list, tblWord, 0x1000);
+                            list->startEnumObjects(tblWord, 0x1000);
                             break;
                         }
                         default: {
                             if (p->unk5C == 3 || p->unk5C == 0xb) {
                                 cf::CfObjEnumList* list = holder.get();
-                                startEnumObjects(list, tblWord, 0x1000);
+                                list->startEnumObjects(tblWord, 0x1000);
                             } else {
                                 void* idObj = (void*)obj->CObjectParam_getSelfObjectId();
                                 cf::CfObjEnumList* list = holder.get();
@@ -618,7 +617,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
                         cf::CfObjEnumList* list = holder.get();
                         while (i < list->mPtrCount) {
                             cf::CfObjEnumList* list2 = holder.get();
-                            void* target = getObjectAt(list2, i);
+                            void* target = list2->getObjectAt(i);
                             if (target != 0 && MapFx_ResolveOwner(target) != 0) {
                                 if (!(p->unk78 & 2)) {
                                     f32 f27b = nw4r::math::Atan2FIdx(
@@ -735,7 +734,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
             if (p->unk48 == 0xf8) {
                 CfEnumListHolder holder2;
                 cf::CfObjEnumList* list = holder2.get();
-                startEnumObjects(list, 0x20, 0x800);
+                list->startEnumObjects(0x20, 0x800);
                 list = holder2.get();
                 if (list->mPtrCount <= 1) result |= 0x80;
             }

@@ -909,8 +909,6 @@ void CfObjectMove_relaySubB0Slot58(void* sub, u32 a, u32 b, u32 c); // 3-arg for
 // Defined in CMenuItemExchange.cpp (C++ linkage).
 // Enum-list helpers: get__16CfEnumListHolderFv is the extern "C" void* form
 // from CVision.hpp / CtrlPc.hpp (already in scope); the rest are TU-local.
-void startEnumObjects(void* list, u32 type, u32 filter);
-void* getObjectIdAt(void* list, int index);
 void* func_800BBC0C(void* objParam);
 int UIWin_HasPendingUpdate(int v);
 void* getPlayer__Q22cf13CfGameManagerFi(int index);
@@ -927,10 +925,7 @@ extern "C" void handleFieldTransition__Q22cf13CfGameManagerFv(); // CfGameManage
 void* __dynamic_cast(void* obj, long offset, const void* srcType, const void* dstType, void* tmp);
 
 // Enum-list / selector helpers (CfObjectEnumList + selector subsystem).
-void* getObjectAt(void* list, u32 index);
-void sortEntriesByDistance(void* list, void* value);
 void* findFirstCleanObjectId(void* list);
-void* getEntryAt(void* list, u32 index); // canonical void* form (CAIAction/CItemBoxGrid)
 
 // Bdat table helpers.
 void* Bdat_GetTable_AA34(void);

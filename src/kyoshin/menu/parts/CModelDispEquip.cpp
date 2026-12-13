@@ -13,6 +13,7 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
+#include "kyoshin/cf/CfObjectEnumList.hpp"
 // Forward decls: state-dispatch callees defined later in this TU.
 void ModelDispEquip_BuildDisplay(CModelDispEquip*);
 void ModelDispEquip_StepIdleBuildOrTick(CModelDispEquip*);
@@ -381,10 +382,10 @@ void ModelDispEquip_BuildPartyModel(CModelDispEquip* equip) {
     src[2] = *srcp++;
     CActParamHolder* holder = &equip->actParamHolder;
     CfEnumListHolder lh;
-    startEnumObjects(((CModelDispEnumList*)lh.get()), src[equip->equipSlot], 0);
-    if (((CModelDispEnumList*)lh.get())->field_620 >= 1) {
-        CModelDispSlot* slot = getEntryAt(((CModelDispEnumList*)lh.get()), 0);
-        cf::CfObjectMove* cfMove = slot->field_04;
+    lh.get()->startEnumObjects(src[equip->equipSlot], 0);
+    if (lh.get()->mPtrCount >= 1) {
+        cf::CfObjEnumList::sObjInfo* slot = lh.get()->getEntryAt(0);
+        cf::CfObjectMove* cfMove = static_cast<cf::CfObjectMove*>(slot->object);
         if (cfMove != 0) {
             CModelDispActor* actor = getCfObjectPc(cfMove);
             int ready = actor != 0;
@@ -892,12 +893,12 @@ void CModelDispEquip::SwapPartyEquip(CModelDispParent* parent,
     // lwz/lwz into r6/r5/r4/r0) before storing to the stack slot.
     CModelDispFilterTbl tbl = *(const CModelDispFilterTbl*)equipFilterTriple;
     CfEnumListHolder lh;
-    startEnumObjects(((CModelDispEnumList*)lh.get()), tbl.slot[equipSlot], 0);
+    lh.get()->startEnumObjects(tbl.slot[equipSlot], 0);
     // Fresh enum-list walks: the count check and the slot lookup each re-call
     // get__16CfEnumListHolderFv (retail never reuses the previous result).
-    if (((CModelDispEnumList*)lh.get())->field_620 >= 1) {
-        CModelDispSlot* slot = getEntryAt(((CModelDispEnumList*)lh.get()), 0);
-        cf::CfObjectMove* cfMove = slot->field_04;
+    if (lh.get()->mPtrCount >= 1) {
+        cf::CfObjEnumList::sObjInfo* slot = lh.get()->getEntryAt(0);
+        cf::CfObjectMove* cfMove = static_cast<cf::CfObjectMove*>(slot->object);
         if (cfMove != 0) {
             CModelDispActor* actor = getCfObjectPc(cfMove);
             // Retail initializes res (r5) before idx (r30).

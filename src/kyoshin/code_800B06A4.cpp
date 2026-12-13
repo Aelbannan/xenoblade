@@ -34,7 +34,7 @@ extern "C" u32 getEneBdatColumn__Q22cf11CfObjectEneFPCc(void* obj, const char* c
 #include <new>
 #include "monolib/util/MemManager.hpp"
 #include "monolib/math/MathConstants.hpp"
-#include "kyoshin/cf/CfObjectEnumListApi.hpp"
+#include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include <kyoshin/cf/CfGameManager.hpp>
@@ -195,7 +195,6 @@ extern "C" void __ct__reslist_cf_IFactoryEvent(void* list) {
 // dead-store elimination keeps it (the derived install provably overwrites
 // +0, but retail emits both stores).
 extern "C" void __ct__reslist_cf_CfObject(void* list) {
-    extern void* lbl_eu_8052585C[];
     extern void* lbl_eu_805290E8[];
     CfReslistLayout* o = (CfReslistLayout*)list;
     *(volatile u32*)((u8*)list) = (u32)lbl_eu_8052585C;
@@ -5312,9 +5311,9 @@ void gmSpawnAfterAA2(u32 first, u32 second) {
 // us-800ba1e4 - broadcast a model-side flag to every enumerated object.
 extern "C" void setMonoFlag(void* value) {
     CfEnumListHolder holder;
-    startEnumObjects((void*)holder.get(), 0x408, 0);
+    holder.get()->startEnumObjects(0x408, 0);
     for (int i = 0; i < getObjField620(holder.get()); i++) {
-        void* obj = findObjectById((int)(u32)getObjectIdAt((void*)holder.get(), i));
+        void* obj = findObjectById(holder.get()->getObjectIdAt(i));
         cf::CfObjectModel* model = dynamic_cast<cf::CfObjectModel*>(static_cast<cf::CfObject*>(obj));
         if (model != 0) {
             model->CfObjectModel_snapSubTarget((ml::CVec3*)value, 0.0f);

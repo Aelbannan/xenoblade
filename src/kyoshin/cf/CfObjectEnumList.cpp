@@ -91,18 +91,16 @@ namespace cf {
         CfSelectorObjEnumList mList; // 0x04
     };
 
-    extern "C" void* getObjectIdAt(void* list, int index) {
-        cf::CfObjEnumList* self = static_cast<cf::CfObjEnumList*>(list);
-        return reinterpret_cast<void*>(self->mPtrArray[index]->objectId);
+    u32 CfObjEnumList::getObjectIdAt(int index) {
+        return mPtrArray[index]->objectId;
     }
 
-    extern "C" void* getEntryAt(cf::CfObjEnumList* self, int index) {
-        return self->mPtrArray[index];
+    CfObjEnumList::sObjInfo* CfObjEnumList::getEntryAt(int index) {
+        return mPtrArray[index];
     }
 
-    extern "C" void* getObjectAt(void* list, u32 idx) {
-        cf::CfObjEnumList* self = static_cast<cf::CfObjEnumList*>(list);
-        return self->mPtrArray[idx]->object;
+    void* CfObjEnumList::getObjectAt(u32 idx) {
+        return mPtrArray[idx]->object;
     }
 }
 
@@ -169,14 +167,14 @@ void __ct__cf_CfObjEnumList(cf::CfObjEnumList* self) {
 // list.  Walks the source pointer array with a running pointer; mObjInfoCount
 // is bumped before the copy, so the mPtrArray entry points at the
 // just-appended slot via mObjInfoCount - 1.
-extern "C" void appendEnumEntries(cf::CfObjEnumList* self, cf::CfObjEnumList* src) {
+void cf::CfObjEnumList::appendEnumEntries(cf::CfObjEnumList* src) {
     for (u32 i = 0; i < src->mPtrCount; i++) {
-        u32 idx = self->mObjInfoCount;
-        cf::CfObjEnumList::sObjInfo* dst = &self->mObjInfo[idx];
+        u32 idx = mObjInfoCount;
+        cf::CfObjEnumList::sObjInfo* dst = &mObjInfo[idx];
         // Source entry is read before the count is bumped (retail's
         // lwz/addi/mulli/addi/stw/add schedule).
         cf::CfObjEnumList::sObjInfo* srcInfo = src->mPtrArray[i];
-        self->mObjInfoCount = idx + 1;
+        mObjInfoCount = idx + 1;
         dst->objectId = srcInfo->objectId;
         dst->object = srcInfo->object;
         // Deferred-store locals: retail loads field_0C before field_08 but
@@ -191,8 +189,8 @@ extern "C" void appendEnumEntries(cf::CfObjEnumList* self, cf::CfObjEnumList* sr
         // Post-increment: single mPtrCount load feeds both the slot address
         // and the stored-back count (a separate count statement would force
         // an aliasing reload).
-        self->mPtrArray[self->mPtrCount++] =
-            &self->mObjInfo[self->mObjInfoCount - 1];
+        mPtrArray[mPtrCount++] =
+            &mObjInfo[mObjInfoCount - 1];
     }
 }
 
@@ -204,40 +202,39 @@ extern "C" void appendEnumEntries(cf::CfObjEnumList* self, cf::CfObjEnumList* sr
 // (param - 0x80000000 selects one of five presets) and hand off to the main
 // enumerator runEnumObjects as a tail call.  An unset param (0) just clears the
 // lists.  The default case passes the raw (param, param2) pair through.
-extern "C" void startEnumObjects(void* list_, u32 param, u32 param2) {
-    cf::CfObjEnumList* list = static_cast<cf::CfObjEnumList*>(list_);
-    list->mPtrCount = 0;
-    list->mObjInfoCount = 0;
+void cf::CfObjEnumList::startEnumObjects(u32 param, u32 param2) {
+    mPtrCount = 0;
+    mObjInfoCount = 0;
     if (param == 0) {
         return;
     }
     switch (param) {
     case 0x80000000:
-        list->field_3034 = 0x100;
-        list->field_3038 = 0x2802;
+        field_3034 = 0x100;
+        field_3038 = 0x2802;
         break;
     case 0x80000001:
-        list->field_3034 = 0x200;
-        list->field_3038 = 0x2802;
+        field_3034 = 0x200;
+        field_3038 = 0x2802;
         break;
     case 0x80000002:
-        list->field_3034 = 0x100;
-        list->field_3038 = 0x2802;
+        field_3034 = 0x100;
+        field_3038 = 0x2802;
         break;
     case 0x80000003:
-        list->field_3034 = 0x100;
-        list->field_3038 = 0x802;
+        field_3034 = 0x100;
+        field_3038 = 0x802;
         break;
     case 0x80000004:
-        list->field_3034 = 0x1b00;
-        list->field_3038 = 0x8802;
+        field_3034 = 0x1b00;
+        field_3038 = 0x8802;
         break;
     default:
-        list->field_3034 = param;
-        list->field_3038 = param2;
+        field_3034 = param;
+        field_3038 = param2;
         break;
     }
-    list->runEnumObjects(list->field_3034, list->field_3038);
+    runEnumObjects(field_3034, field_3038);
 }
 
 #define ENUM_DUMMY_VIRTUAL(n_) virtual void v##n_() = 0
@@ -1191,12 +1188,12 @@ extern "C" void resortByActorValue(cf::CfObjEnumList* self) {
 // position vector minus spot, PSVECMag), clear field_062C, then sort over
 // [0, count-1] via the recursive quicksort (MWCC auto-inlines the cascade
 // here, as in retail).
-extern "C" void sortEntriesByDistance(cf::CfObjEnumList* self, ml::CVec3* spot) {
-    if (self->mPtrCount < 2) {
+void cf::CfObjEnumList::sortEntriesByDistance(ml::CVec3* spot) {
+    if (mPtrCount < 2) {
         return;
     }
-    for (u32 i = 0; i < self->mPtrCount; i++) {
-        cf::CfObjEnumList::sObjInfo* p = self->mPtrArray[i];
+    for (u32 i = 0; i < mPtrCount; i++) {
+        cf::CfObjEnumList::sObjInfo* p = mPtrArray[i];
         nw4r::math::VEC3* pos = reinterpret_cast<nw4r::math::VEC3*>(
             reinterpret_cast<cf::CfObject*>(p->object)->CfObject_getPosVector());
         nw4r::math::VEC3 delta;
@@ -1208,9 +1205,9 @@ extern "C" void sortEntriesByDistance(cf::CfObjEnumList* self, ml::CVec3* spot) 
         d.z = delta.z;
         p->field_14 = PSVECMag((const Vec*)&d);
     }
-    int hi = self->mPtrCount - 1;
-    self->field_062C = 0;
-    quicksortSortableList(reinterpret_cast<CfSortableList*>(&self->mSortVtableA), 0,
+    int hi = mPtrCount - 1;
+    field_062C = 0;
+    quicksortSortableList(reinterpret_cast<CfSortableList*>(&mSortVtableA), 0,
                   hi);
 }
 
@@ -1618,11 +1615,10 @@ void cf::CfObjEnumList::filterInRange(ml::CVec3* spot, u32 options,
 // targetDist (range + aux radius) reaches dist.  Options bit 2 inverts the
 // keep decision; kept entries get the 0x40 mark and are only re-appended when
 // flags bit 0 is set (otherwise appended unconditionally).
-extern "C" void rebuildByDistanceCone(void* list, ml::CVec3* spot, u32 flags,
+void cf::CfObjEnumList::rebuildByDistanceCone(ml::CVec3* spot, u32 flags,
                    float range, float cone, float angleOffset) {
-    cf::CfObjEnumList* self = static_cast<cf::CfObjEnumList*>(list);
     u32 invert = flags & 2;
-    if (self->mPtrCount == 0) {
+    if (mPtrCount == 0) {
         return;
     }
     struct RebuildCtx {
@@ -1644,12 +1640,12 @@ extern "C" void rebuildByDistanceCone(void* list, ml::CVec3* spot, u32 flags,
     const float twoPi = ml::tau;
     RebuildCtx ctx;
     *reinterpret_cast<CopyArr*>(ctx.arr) =
-        *reinterpret_cast<CopyArr*>(self->mPtrArray);
-    ctx.count = self->mPtrCount;
+        *reinterpret_cast<CopyArr*>(mPtrArray);
+    ctx.count = mPtrCount;
     ctx.lo = &gCfEnumListSortDispatch[0];
     ctx.hi = &gCfEnumListSortDispatch[8];
-    ctx.field = self->field_062C;
-    self->mPtrCount = 0;
+    ctx.field = field_062C;
+    mPtrCount = 0;
     for (u32 i = 0; i < ctx.count; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.arr[i];
         CfEnumObject* obj = reinterpret_cast<CfEnumObject*>(p->object);
@@ -1688,7 +1684,7 @@ extern "C" void rebuildByDistanceCone(void* list, ml::CVec3* spot, u32 flags,
                            spot, range, cone, angleOffset) == 0;
         }
         if (!rejected && (flags & 8)) {
-            rejected = probePartnerSegment(self, aux, spot) == 0;
+            rejected = probePartnerSegment(this, aux, spot) == 0;
         }
         if (invert) {
             rejected = !rejected;
@@ -1696,10 +1692,10 @@ extern "C" void rebuildByDistanceCone(void* list, ml::CVec3* spot, u32 flags,
         if (rejected) {
             p->field_18 |= 0x40;
             if (flags & 1) {
-                self->mPtrArray[self->mPtrCount++] = p;
+                mPtrArray[mPtrCount++] = p;
             }
         } else {
-            self->mPtrArray[self->mPtrCount++] = p;
+            mPtrArray[mPtrCount++] = p;
         }
     }
 }
@@ -1708,10 +1704,10 @@ extern "C" void rebuildByDistanceCone(void* list, ml::CVec3* spot, u32 flags,
 // pass: when the first cone test hits, the position/heading are recomputed
 // and tested against a second offset (angleMax) with half-angle cone (cone2).
 // The aux probe needs BOTH cone pairs to fail before hit is cleared.
-extern "C" void rebuildByDualCone(cf::CfObjEnumList* self, ml::CVec3* spot, u32 flags,
+void cf::CfObjEnumList::rebuildByDualCone(ml::CVec3* spot, u32 flags,
                    float range, float cone, float angleOffset,
                    float cone2, float angleMax) {
-    if (self->mPtrCount == 0) {
+    if (mPtrCount == 0) {
         return;
     }
     struct RebuildCtx {
@@ -1727,12 +1723,12 @@ extern "C" void rebuildByDualCone(cf::CfObjEnumList* self, ml::CVec3* spot, u32 
     };
     RebuildCtx ctx;
     *reinterpret_cast<CopyArr*>(ctx.arr) =
-        *reinterpret_cast<CopyArr*>(self->mPtrArray);
-    ctx.count = self->mPtrCount;
+        *reinterpret_cast<CopyArr*>(mPtrArray);
+    ctx.count = mPtrCount;
     ctx.a = &gCfEnumListSortDispatch[0];
     ctx.b = &gCfEnumListSortDispatch[8];
-    ctx.field = self->field_062C;
-    self->mPtrCount = 0;
+    ctx.field = field_062C;
+    mPtrCount = 0;
     const float pi = ml::pi;         // f22
     const float twoPi = ml::tau;      // f21
     u32 invert = flags & 2;
@@ -1796,7 +1792,7 @@ extern "C" void rebuildByDualCone(cf::CfObjEnumList* self, ml::CVec3* spot, u32 
                       spot, range, cone2, angleMax) == 0;
         }
         if (!hit && (flags & 8)) {
-            hit = probePartnerSegment(self, aux, spot) != 0;
+            hit = probePartnerSegment(this, aux, spot) != 0;
         }
         if (invert) {
             hit = !hit;
@@ -1804,10 +1800,10 @@ extern "C" void rebuildByDualCone(cf::CfObjEnumList* self, ml::CVec3* spot, u32 
         if (hit) {
             p->field_18 |= 0x40;
             if (flags & 1) {
-                self->mPtrArray[self->mPtrCount++] = p;
+                mPtrArray[mPtrCount++] = p;
             }
         } else {
-            self->mPtrArray[self->mPtrCount++] = p;
+            mPtrArray[mPtrCount++] = p;
         }
     }
 }

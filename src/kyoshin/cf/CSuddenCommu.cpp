@@ -1212,20 +1212,20 @@ int SuddenCommuTickActive(CSuddenCommu* self) {
 void SuddenCommuMarkCommuVoices(CSuddenCommu* commu) {
     {
         CfEnumListHolder holder;
-        startEnumObjects(holder.get(), 0x100, 0);
+        holder.get()->startEnumObjects(0x100, 0);
         for (u32 i = 0; i < ((cf::CfObjEnumList*)holder.get())->mPtrCount; i++) {
-            cf::CfObjEnumList* list = (cf::CfObjEnumList*)holder.get();
-            CSuddenCommuActor* actor = (CSuddenCommuActor*)getObjectAt((CfMoveEnumList*)list, i);
+            cf::CfObjEnumList* list = holder.get();
+            CSuddenCommuActor* actor = (CSuddenCommuActor*)list->getObjectAt(i);
             if (actor != 0) actor = (CSuddenCommuActor*)((CSuddenCommuActorHead*)actor - 1);
             actor->voiceAct.field_3388 |= 0x2;
         }
     }
     {
         CfEnumListHolder holder;
-        startEnumObjects(holder.get(), 0x20, 0);
+        holder.get()->startEnumObjects(0x20, 0);
         for (u32 i = 0; i < ((cf::CfObjEnumList*)holder.get())->mPtrCount; i++) {
-            cf::CfObjEnumList* list = (cf::CfObjEnumList*)holder.get();
-            CSuddenCommuActor* actor = (CSuddenCommuActor*)getObjectAt((CfMoveEnumList*)list, i);
+            cf::CfObjEnumList* list = holder.get();
+            CSuddenCommuActor* actor = (CSuddenCommuActor*)list->getObjectAt(i);
             if (actor != 0) actor = (CSuddenCommuActor*)((CSuddenCommuActorHead*)actor - 1);
             actor->voiceAct.field_3388 |= 0x2;
         }
@@ -1245,20 +1245,20 @@ void SuddenCommuClearCommuVoices(CSuddenCommu* commu) {
     commu->field_24 &= ~0x2;
     {
         CfEnumListHolder holder;
-        startEnumObjects(holder.get(), 0x100, 0);
+        holder.get()->startEnumObjects(0x100, 0);
         for (u32 i = 0; i < ((cf::CfObjEnumList*)holder.get())->mPtrCount; i++) {
-            cf::CfObjEnumList* list = (cf::CfObjEnumList*)holder.get();
-            CSuddenCommuActor* actor = (CSuddenCommuActor*)getObjectAt((CfMoveEnumList*)list, i);
+            cf::CfObjEnumList* list = holder.get();
+            CSuddenCommuActor* actor = (CSuddenCommuActor*)list->getObjectAt(i);
             if (actor != 0) actor = (CSuddenCommuActor*)((CSuddenCommuActorHead*)actor - 1);
             aiActionClearBits0006(&actor->voiceAct);
         }
     }
     {
         CfEnumListHolder holder;
-        startEnumObjects(holder.get(), 0x20, 0);
+        holder.get()->startEnumObjects(0x20, 0);
         for (u32 i = 0; i < ((cf::CfObjEnumList*)holder.get())->mPtrCount; i++) {
-            cf::CfObjEnumList* list = (cf::CfObjEnumList*)holder.get();
-            CSuddenCommuActor* actor = (CSuddenCommuActor*)getObjectAt((CfMoveEnumList*)list, i);
+            cf::CfObjEnumList* list = holder.get();
+            CSuddenCommuActor* actor = (CSuddenCommuActor*)list->getObjectAt(i);
             if (actor != 0) actor = (CSuddenCommuActor*)((CSuddenCommuActorHead*)actor - 1);
             aiActionClearBits0006(&actor->voiceAct);
         }

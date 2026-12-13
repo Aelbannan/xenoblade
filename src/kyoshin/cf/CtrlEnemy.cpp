@@ -288,19 +288,18 @@ int CtrlEnemy_UnkFunc_80087EEC(cf::CtrlEnemy* self) {
     CfEnumListHolder holder;
     switch (*self->field_0x80->CActorParam_UnkVirtualFunc113()) {
     case 1:
-        startEnumObjects(holder.get(), 0x20, 0x900);
+        holder.get()->startEnumObjects(0x20, 0x900);
         pos = self->field_0x80->CfObject_getPosVector();
         powTmp = self->field_0x80->CfObject_getMoveHeadAngle();
         {
             f32 f270 = *self->field_0x80->CActorParam_UnkVirtualFunc119();
             f32 f268 = *self->field_0x80->CActorParam_UnkVirtualFunc117();
-            rebuildByDistanceCone(holder.get(), pos, 0, f268, f270,
-                          (f32)powTmp);
+            holder.get()->rebuildByDistanceCone(pos, 0, f268, f270, (f32)powTmp);
         }
         holder.get()->filterLineOfSight(&anchor, 0);
         break;
     case 2:
-        startEnumObjects(holder.get(), 0x20, 0xa00);
+        holder.get()->startEnumObjects(0x20, 0xa00);
         pos = self->field_0x80->CfObject_getPosVector();
         {
             f32 f268 = *self->field_0x80->CActorParam_UnkVirtualFunc117();
@@ -309,7 +308,7 @@ int CtrlEnemy_UnkFunc_80087EEC(cf::CtrlEnemy* self) {
         holder.get()->filterLineOfSight(&anchor, 0);
         break;
     case 3:
-        startEnumObjects(holder.get(), 0x20, 0x800);
+        holder.get()->startEnumObjects(0x20, 0x800);
         pos = self->field_0x80->CfObject_getPosVector();
         {
             f32 f268 = *self->field_0x80->CActorParam_UnkVirtualFunc117();
@@ -319,7 +318,7 @@ int CtrlEnemy_UnkFunc_80087EEC(cf::CtrlEnemy* self) {
         holder.get()->filterLineOfSight(&anchor, 0);
         break;
     case 4:
-        startEnumObjects(holder.get(), 0x20, 0x800);
+        holder.get()->startEnumObjects(0x20, 0x800);
         pos = self->field_0x80->CfObject_getPosVector();
         {
             f32 f268 = *self->field_0x80->CActorParam_UnkVirtualFunc117();
@@ -330,7 +329,7 @@ int CtrlEnemy_UnkFunc_80087EEC(cf::CtrlEnemy* self) {
     }
     // Scan candidates: nearest eligible enemy wins.
     for (i = 0; i < (int)((cf::CVisionEnumList*)holder.get())->count; i++) {
-        id = (int)getObjectIdAt(holder.get(), i);
+        id = holder.get()->getObjectIdAt(i);
         obj = (cf::CfObjectActor*)MapFx_ResolveOwner(findObjectById(id));
         if (obj->mTarget[0] != 0 &&
             (((cf::CtrlEnemySubFlag*)obj->mTarget[0])->field_530 & 1) != 0) {
@@ -406,13 +405,13 @@ int CtrlEnemy_UnkFunc_80088620(cf::CtrlEnemy* ctrlEnemy) {
     }
     CfEnumListHolder holder;
     ctrlEnemy->field_0x80->CActorParam_UnkVirtualFunc113();
-    startEnumObjects(holder.get(), 0x80000000, 0);
+    holder.get()->startEnumObjects(0x80000000, 0);
     ml::CVec3* pos = ctrlEnemy->field_0x80->CfObject_getPosVector();
     f32 gauge = *ctrlEnemy->field_0x80->CActorParam_UnkVirtualFunc117();
     holder.get()->filterInRange(pos, 0, gauge);
     for (u32 i = 0; i < ((cf::CVisionEnumList*)holder.get())->count; i++) {
         cf::CfObjectActor* obj = (cf::CfObjectActor*)MapFx_ResolveOwner(
-            findObjectById((int)getObjectIdAt(holder.get(), i)));
+            findObjectById(holder.get()->getObjectIdAt(i)));
         if (obj == 0) continue;
         int objId = obj->CActorParam_getActorType();
         int battleId = ctrlEnemy->field_0x80->CActorParam_getActorType();

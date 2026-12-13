@@ -408,8 +408,6 @@ namespace cf { class CfObjectMove; }
 // repo-wide (CAIAction.hpp / CItemBoxGrid.hpp): typed parameters would make
 // extern "C" re-declarations clash (10197 illegal function overloading) in
 // TUs that include both headers. ABI is unchanged.
-extern "C" void startEnumObjects(void*, u32, u32);
-extern "C" void* getEntryAt(void*, u32);
 extern "C" void* getCfObjectPc__FPQ22cf12CfObjectMove(void* objMove);
 namespace cf { class CfObjectPc; }
 void CfObjectPc_setupFrame(cf::CfObjectPc* obj, u32 arg);

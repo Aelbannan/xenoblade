@@ -1586,7 +1586,7 @@ void gflagSetOrClear(int arg, void* ptr);
 void* findObjectById(int id);
 extern "C" void* findObjectById__Fi(int arg);
 // Enum-list holder helpers (cf::CfObjEnumList) used by func_800B98C8.
-// startEnumObjects/getObjectIdAt are declared once in CfObjectEnumListApi.hpp;
+// startEnumObjects/getObjectIdAt are cf::CfObjEnumList members (CfObjectEnumList.hpp);
 // the dynamic_cast uses the compiler-emitted RTTI.
 extern "C" void* func_800F6E98(void* list, int index);
 int getObjField620(void* list);

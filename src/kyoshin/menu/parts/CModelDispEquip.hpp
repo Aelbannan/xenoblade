@@ -170,18 +170,6 @@ struct CModelDispActor {
     u32 field_3F34;           // +0x3F34
 };
 
-// Enum list returned by get__16CfEnumListHolderFv: element count at +0x620.
-struct CModelDispEnumList {
-    u8 _pad00[0x620];
-    u32 field_620; // +0x620
-};
-
-// Enum-list slot from getEntryAt: move object pointer at +0x04.
-struct CModelDispSlot {
-    u32 field_00;
-    cf::CfObjectMove* field_04; // +0x04
-};
-
 // Sub-object at CModelDispEquip+0x10: 3 vtable words + act-param objects.
 // The animModelPtrs array sits at the holder's tail (+0xFC8) - retail code
 // addresses it through the holder base (e.g. CModelDispEquip::RearmAnimSlot's lwz 0xfc8(r31)).
@@ -227,8 +215,6 @@ extern "C" void EffSched_LookupB(void* arg, void* data); // (manager, buffer): t
 // buffer rides in r4 from the null-check load - keeps the check color r4.
 
 // ---- Enum-list / actor imports (CModelDispEquip::TeardownHolder / 801FFDC4 / 80200FB0) ----
-extern "C" void startEnumObjects(void* list, u32 type, u32 filter);
-extern "C" CModelDispSlot* getEntryAt(CModelDispEnumList* list, u32 index);
 extern "C" void schedClearFlag15Update(CSchedule* effect);
 extern "C" void schedDetachChildSlot(CSchedule* effect, CScheduleChild* parent);
 extern "C" CModelDispNameParam* CfModel_GetBdatString(u8 value);

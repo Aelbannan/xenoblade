@@ -2228,7 +2228,7 @@ CfEnumListHolder::CfEnumListHolder(u32 type, u32 filter) {
         }
         this->list = list;
     }
-    startEnumObjects(this->list, type, filter);
+    this->list->startEnumObjects(type, filter);
 }
 void CTaskGame_thunkRenderCB(IScnRender* taskGame, CScn* scene) {
     cbRenderBefore__9CTaskGameFP4CScn(&static_cast<CTaskGame&>(*taskGame), scene);

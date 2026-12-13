@@ -25,6 +25,7 @@
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cf/object/CAIActionApi.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
+#include "kyoshin/cf/CfObjectEnumList.hpp"
 
 // name-guess: retail lbl_eu_80573A20 (.bss, 0x10-byte f32[4]); indexed by
 // the action parameter word as facing angles (dynamic init: deg2rad is extern).
@@ -2121,9 +2122,9 @@ void aimNearestFoe(cf::CtrlAct* self) {
         for (int i = 0; i < 3; i++) {
             void* candidate = 0;
             CfEnumListHolder holder;
-            CfEnumList* lst = (CfEnumList*)holder.get();
-            startEnumObjects(lst, masks[i], 0);
-            lst = (CfEnumList*)holder.get();
+            cf::CfObjEnumList* lst = holder.get();
+            lst->startEnumObjects(masks[i], 0);
+            lst = holder.get();
             int id = (int)(intptr_t)findFirstCleanObjectId(lst);
             if (id != 0) {
                 void* actor = findObjectById(id);

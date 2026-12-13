@@ -433,8 +433,6 @@ extern "C" void CopyTabSlotVec(nw4r::math::VEC3*, const u16*, u32);
 // declarations into this unit's headers.
 namespace cf { class CfObjectMove; class CfObjectPc; }
 cf::CfObjectPc* getCfObjectPc(cf::CfObjectMove* objMove);
-extern "C" void startEnumObjects(void*, u32, u32);
-extern "C" void* getEntryAt(void*, u32);
 namespace cf { class CfObjectPc; }
 void CfObjectPc_setupFrame(cf::CfObjectPc* obj, u32 arg);
 

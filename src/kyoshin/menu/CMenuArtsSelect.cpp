@@ -157,18 +157,6 @@ struct ArtsSelEnumIds {
     u32 id[3];
 };
 
-// Enum-list handle returned by get__16CfEnumListHolderFv (element count at +0x620).
-struct ArtsEnumList {
-    u8 _pad00[0x620];
-    u32 mCount620;  // +0x620
-};
-
-// One enum-list slot (getEntryAt result): +0x4 object, compared by +0x8C.
-struct ArtsEnumSlot {
-    u8 _pad00[4];
-    cf::CfObjectModel* mObj;  // +0x04
-};
-
 // 5-byte mode table assembled on stack in handleConfirm (word copy + byte).
 struct ArtsSelModeTbl {
     u32 data;
@@ -232,8 +220,6 @@ extern "C" void handleConfirm(CMenuArtsSelect* self);
 // handleConfirm imports (unmangled retail names)
 void* findObjB28ById(s32 id);                 // actor-container lookup by id
 void CamMan_ProjectToScreen(f32* out, void* pose, nw4r::math::VEC3* pos);
-void startEnumObjects(void* list, u32 type, u32 filter);
-void* getEntryAt(void* list, u32 index);
 extern const u32 lbl_eu_80666F54;  // mode-table word
 extern const u8 lbl_eu_80666F58;   // mode-table extra byte
 extern const u32 artsSelectEnumIds[4]; extern const ArtsModeIds artsSelectNameIds, artsSelectGaugeIds;
@@ -252,6 +238,7 @@ void PTGaugeTickSP();
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/CTagProcessorBase.hpp"
+#include "kyoshin/cf/CfObjectEnumList.hpp"
 extern "C" char lbl_eu_80661E08[8];  // sdata: empty-name fallback (fixed size keeps @sda21)
 extern "C" u32 lbl_eu_80666F48;  // 4-byte talent table header
 extern "C" u8 lbl_eu_80666F4C;   // 5th byte of talent table
@@ -2034,16 +2021,14 @@ extern "C" void handleConfirm(CMenuArtsSelect* self) {
                 ids.id[2] = artsSelectEnumIds[2];
                 // Find which enum type matches the target's +0x8C object id.
                 for (s32 k = 0; k < 3; k++) {
-                    ArtsEnumList* list =
-                        reinterpret_cast<ArtsEnumList*>(holder.get());
-                    startEnumObjects(list, ids.id[k], 0);
-                    list = reinterpret_cast<ArtsEnumList*>(holder.get());
-                    if (list->mCount620 == 0) continue;
-                    list = reinterpret_cast<ArtsEnumList*>(holder.get());
-                    ArtsEnumSlot* slot =
-                        static_cast<ArtsEnumSlot*>(getEntryAt(list, 0));
-                    if (slot->mObj == NULL) continue;
-                    if (mv->unk8C_3 == slot->mObj->unk8C_3) {
+                    cf::CfObjEnumList* list = holder.get();
+                    list->startEnumObjects(ids.id[k], 0);
+                    list = holder.get();
+                    if (list->mPtrCount == 0) continue;
+                    list = holder.get();
+                    cf::CfObjEnumList::sObjInfo* slot = list->getEntryAt(0);
+                    if (slot->object == NULL) continue;
+                    if (mv->unk8C_3 == static_cast<cf::CfObjectModel*>(slot->object)->unk8C_3) {
                         matchIdx = k;
                         break;
                     }

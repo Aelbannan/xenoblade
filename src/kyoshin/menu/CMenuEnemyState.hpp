@@ -150,7 +150,7 @@ public:
     f32 unk838;
 
     static CMenuEnemyState* sInstance;
-    static CMenuEnemyState* create(CProcess* parent, CScn* scene, void* arg3);
+    static CMenuEnemyState* create(CProcess* parent, CScn* scene, u32 objectId);
 
     CMenuEnemyState(CScn* scn);
     virtual ~CMenuEnemyState();

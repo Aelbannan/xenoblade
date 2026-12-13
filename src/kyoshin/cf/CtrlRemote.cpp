@@ -1021,7 +1021,7 @@ void cf::CtrlRemote::pollActionLatchBit8()
             if (sub3f60 != NULL && (sub3f60->field4EC & 0x2) == 0) {
                 if (MapFx_ResolveOwner(handle) != 0) {
                     CfEnumListHolder holder;
-                    startEnumObjects(holder.get(), 0x20, 1);
+                    holder.get()->startEnumObjects(0x20, 1);
                     mField4 |= 0x4;
                 }
                 return;
@@ -1166,14 +1166,14 @@ void cf::CtrlRemote::menuComboSweep()
                 reinterpret_cast<CtrlEnumListSweep*>(holder1.get());
             list->count = 0;
             list->mField3030 = 0;
-            startEnumObjects(holder1.get(), 0x20, 0);
+            holder1.get()->startEnumObjects(0x20, 0);
             for (s32 i = 0;
                  i < reinterpret_cast<CtrlEnumListSweep*>(
                          holder1.get())
                          ->count;
                  i++) {
                 CtrlAccSweepView* acc = reinterpret_cast<CtrlAccSweepView*>(
-                    MapFx_ResolveOwner(getObjectAt((CfMoveEnumList*)holder1.get(), i)));
+                    MapFx_ResolveOwner(holder1.get()->getObjectAt(i)));
                 if (acc->mField3E98 != 0 || (acc->mField3388 & 0x10) != 0) {
                     flag = true;
                 }
@@ -1197,14 +1197,14 @@ void cf::CtrlRemote::menuComboSweep()
                     reinterpret_cast<CtrlEnumListSweep*>(holder2.get());
                 list2->count = 0;
                 list2->mField3030 = 0;
-                startEnumObjects(holder2.get(), 0x20, 0);
+                holder2.get()->startEnumObjects(0x20, 0);
                 for (s32 i = 0;
                      i < reinterpret_cast<CtrlEnumListSweep*>(
                              holder2.get())
                              ->count;
                      i++) {
                     CtrlAccSweepView* acc = reinterpret_cast<CtrlAccSweepView*>(
-                        MapFx_ResolveOwner(getObjectAt((CfMoveEnumList*)holder2.get(), i)));
+                        MapFx_ResolveOwner(holder2.get()->getObjectAt(i)));
                     // Retail reloads the voice handle id from the handle each
                     // iteration (lwz r4, 0x74(r31) inside the loop body).
                     u32 hv = reinterpret_cast<CtrlVoiceSweepView*>(handle)->mField74;
@@ -1238,14 +1238,14 @@ void cf::CtrlRemote::menuComboSweep()
                         reinterpret_cast<CtrlEnumListSweep*>(holder3.get());
                     list3->count = 0;
                     list3->mField3030 = 0;
-                    startEnumObjects(holder3.get(), 0x20, 0);
+                    holder3.get()->startEnumObjects(0x20, 0);
                     for (s32 i = 0;
                          i < reinterpret_cast<CtrlEnumListSweep*>(
                                  holder3.get())
                                  ->count;
                          i++) {
                         CtrlAccSweepView* acc = reinterpret_cast<CtrlAccSweepView*>(
-                            MapFx_ResolveOwner(getObjectAt((CfMoveEnumList*)holder3.get(), i)));
+                            MapFx_ResolveOwner(holder3.get()->getObjectAt(i)));
                         acc->mField3E98 = 0;
                         flag3 = true;
                         acc->mField3388 |= 0x10;

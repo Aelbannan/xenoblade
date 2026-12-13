@@ -84,6 +84,4 @@ int CtrlMoveEne_ConsumeTargetResolve(void* sub);
 
 // Enum-list helpers: C++ void* forms (match CfObjectImplMove.hpp / majority).
 // The two flat retail names are C-linkage definitions in CfObjectEnumList.cpp.
-void startEnumObjects(void* list, u32 a, u32 b);
-extern "C" void* getObjectIdAt(void* list, int idx);
-#include "kyoshin/cf/CfObjectEnumListApi.hpp"  // rebuildByDistanceCone
+#include "kyoshin/cf/CfObjectEnumList.hpp"  // rebuildByDistanceCone

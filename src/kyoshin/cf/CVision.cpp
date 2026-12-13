@@ -149,7 +149,6 @@ extern "C" void CtrlObjectParam_RunPartyArtsFlow(void* a, int b, void* c, int d,
 extern "C" void CtrlRemote_SetSharedBit(u32 a, u32 b);
 extern "C" void cfCam_copySavedState(int id);
 extern "C" void CCharVoiceMan_EnqueuePendingActionVoice(u32 a, u32 b, void* c);
-extern "C" void startEnumObjects(void* list, u32 type, u32 filter);
 extern "C" int getAnimGate(void);
 u8* getGlobalSda();
 s32 CfRes_getE24Bit22(void);
@@ -804,10 +803,10 @@ void CVision::openVisionPairEngage() {
     if (isStateTimeReached(0.8333334f)) {
         {
             CfEnumListHolder vdlist;
-            startEnumObjects(vdlist.get(), 0x328, 0);
+            vdlist.get()->startEnumObjects(0x328, 0);
             u32 i = 0;
             while (i < *(u32*)((u8*)vdlist.get() + 0x620)) {
-                void* elem = getObjectAt(vdlist.get(), i);
+                void* elem = vdlist.get()->getObjectAt(i);
                 void* obj = dynamic_cast<cf::CfObjectModel*>(static_cast<cf::CfObject*>(elem));
                 if (obj == 0) {
                     this->teardownVisionFx(1);
@@ -915,10 +914,10 @@ void CVision::openVisionForPairs() {
     if (isStateTimeReached(0.8333334f)) {
         {
             CfEnumListHolder vdlist;
-            startEnumObjects(vdlist.get(), 0x328, 0x1);
+            vdlist.get()->startEnumObjects(0x328, 0x1);
             u32 i = 0;
             while (i < *(u32*)((u8*)vdlist.get() + 0x620)) {
-                void* elem = getObjectAt(vdlist.get(), i);
+                void* elem = vdlist.get()->getObjectAt(i);
                 void* obj = dynamic_cast<cf::CfObjectModel*>(static_cast<cf::CfObject*>(elem));
                 if (obj == 0) {
                     this->teardownVisionFx(1);
@@ -1323,12 +1322,12 @@ void CVision::runVisionResetWindows() {
     if (isStateTimeReached(0.33333334f)) {
         {
             CfEnumListHolder vdlist;
-            startEnumObjects(vdlist.get(), 0x328, 0);
+            vdlist.get()->startEnumObjects(0x328, 0);
             // Flag every matching player object; bail out with teardownVisionFx(1) if the
             // cast fails mid-iteration.
             u32 i = 0;
             while (i < *(u32*)((u8*)vdlist.get() + 0x620)) {
-                void* elem = getObjectAt(vdlist.get(), i);
+                void* elem = vdlist.get()->getObjectAt(i);
                 void* obj = dynamic_cast<cf::CfObjectModel*>(static_cast<cf::CfObject*>(elem));
                 if (obj == 0) {
                     this->teardownVisionFx(1);
@@ -1759,9 +1758,9 @@ int CVision::setupVisionEngagement(void* obj, void* obj2) {
     // per-slot vision parameter block.
     {
         CfEnumListHolder vdlist;
-        startEnumObjects(vdlist.get(), 0x20, 0);
+        vdlist.get()->startEnumObjects(0x20, 0);
         for (u32 i = 0; i < ((CVisionEnumList*)vdlist.get())->count; i++) {
-            void* elem = getObjectAt(vdlist.get(), i);
+            void* elem = vdlist.get()->getObjectAt(i);
             void* actor = dynamic_cast<cf::CfObjectActor*>(static_cast<cf::CfObject*>(elem));
             if (actor != obj && actor != obj2) {
                 CVisionActor3388* a = (CVisionActor3388*)actor;
@@ -1864,12 +1863,12 @@ void CVision::driveVisionFxUpdates() {
 
     {
         CfEnumListHolder vdlist;
-        startEnumObjects(vdlist.get(), 0x20, 0);
+        vdlist.get()->startEnumObjects(0x20, 0);
         u32 off, i;
         i = 0;
         off = 0;
         for (; i < ((CVisionEnumList*)vdlist.get())->count; off += 0x4818, i++) {
-            void* elem = getObjectAt(vdlist.get(), i);
+            void* elem = vdlist.get()->getObjectAt(i);
             void* obj = dynamic_cast<cf::CfObjectActor*>(static_cast<cf::CfObject*>(elem));
             if (obj == (void*)p1 || obj == (void*)p2) {
                 continue;
@@ -1902,9 +1901,9 @@ void CVision::driveVisionFxUpdates() {
     // actor whose battle-state id lies outside both vision effect id ranges
     // [0xa1,0xa4] and [0xb8,0xb8] (visionEffectClassTable).
     CfEnumListHolder vdlist2;
-    startEnumObjects(vdlist2.get(), 0x80000, 0);
+    vdlist2.get()->startEnumObjects(0x80000, 0);
     for (u32 i = 0; i < ((CVisionEnumList*)vdlist2.get())->count; i++) {
-        void* elem = getObjectAt(vdlist2.get(), i);
+        void* elem = vdlist2.get()->getObjectAt(i);
         void* obj = dynamic_cast<cf::CfObjectEff*>(static_cast<cf::CfObject*>(elem));
         if (obj == 0) {
             this->teardownVisionFx(1);
@@ -1930,9 +1929,9 @@ void CVision::teardownVisionFx(int releaseFx) {
         sub = &this->sub;
     }
     CfEnumListHolder vdlist;
-    startEnumObjects(vdlist.get(), 0x328, 0);
+    vdlist.get()->startEnumObjects(0x328, 0);
     for (u32 i = 0; i < ((CVisionEnumList*)vdlist.get())->count; i++) {
-        void* elem = getObjectAt(vdlist.get(), i);
+        void* elem = vdlist.get()->getObjectAt(i);
         void* obj = dynamic_cast<cf::CfObjectModel*>(static_cast<cf::CfObject*>(elem));
         if (obj == 0) {
             this->teardownVisionFx(1);
@@ -1965,9 +1964,9 @@ void CVision::teardownVisionFx(int releaseFx) {
         }
         ScMain_Reset((ScMain*)sub);
     }
-    startEnumObjects(vdlist.get(), 0x20, 0);
+    vdlist.get()->startEnumObjects(0x20, 0);
     for (u32 i = 0; i < *(u32*)((u8*)vdlist.get() + 0x620); i++) {
-        void* elem = getObjectAt(vdlist.get(), i);
+        void* elem = vdlist.get()->getObjectAt(i);
         CVisionFusion* actor = (CVisionFusion*)dynamic_cast<cf::CfObjectActor*>(static_cast<cf::CfObject*>(elem));
         actor->field_3388 &= 0xFFFD;
         actor->field_04->clearStateFlags8(0x4000);
@@ -2093,9 +2092,9 @@ void routeVisionSlotFx(CVision* self, void* slotPtr, int mode, int voiceEnabled,
     }
     if (mode != 0) {
         CfEnumListHolder vdlist;
-        startEnumObjects(vdlist.get(), 0x20, 0);
+        vdlist.get()->startEnumObjects(0x20, 0);
         for (u32 i = 0; i < ((CVisionEnumList*)vdlist.get())->count; i++) {
-            CVisionBattleObj* obj = (CVisionBattleObj*)MapFx_ResolveOwner(getObjectAt(vdlist.get(), i));
+            CVisionBattleObj* obj = (CVisionBattleObj*)MapFx_ResolveOwner(vdlist.get()->getObjectAt(i));
             if (obj->vf308() == 3) {
                 obj->vf304(4);
             } else if (obj->vf308() == 0) {

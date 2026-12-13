@@ -631,14 +631,14 @@ int aiJudgeAction(cf::CAIAction* self, const u8* e, cf::CAIActionSlot* out) {
             {
                 CfEnumListHolder h;
                 u32 sel = (party->move.moveFlags & 4) ? 0x8000 : 0x20;
-                startEnumObjects(h.get(), sel, 0x800);
-                CAIEnumIter* it = (CAIEnumIter*)h.get();
+                h.get()->startEnumObjects(sel, 0x800);
+                cf::CfObjEnumList* it = h.get();
                 if (k == 4)
-                    fail = (b[i] != it->field620);
+                    fail = (b[i] != it->mPtrCount);
                 else if (k == 5)
-                    fail = (it->field620 < b[i]);
+                    fail = (it->mPtrCount < b[i]);
                 else
-                    fail = (it->field620 > b[i]);
+                    fail = (it->mPtrCount > b[i]);
             }
             if (fail)
                 return 0;
@@ -650,14 +650,14 @@ int aiJudgeAction(cf::CAIAction* self, const u8* e, cf::CAIActionSlot* out) {
             {
                 CfEnumListHolder h;
                 u32 sel = (party->move.moveFlags & 4) ? 0x20 : 0x8000;
-                startEnumObjects(h.get(), sel, 0x800);
-                CAIEnumIter* it = (CAIEnumIter*)h.get();
+                h.get()->startEnumObjects(sel, 0x800);
+                cf::CfObjEnumList* it = h.get();
                 if (k == 1)
-                    fail = (b[i] != it->field620);
+                    fail = (b[i] != it->mPtrCount);
                 else if (k == 2)
-                    fail = (it->field620 < b[i]);
+                    fail = (it->mPtrCount < b[i]);
                 else
-                    fail = (it->field620 > b[i]);
+                    fail = (it->mPtrCount > b[i]);
             }
             if (fail)
                 return 0;
@@ -830,9 +830,9 @@ int aiJudgeAction(cf::CAIAction* self, const u8* e, cf::CAIActionSlot* out) {
         // Sweep the enumerator: every tagged member must pass the move probe.
         if (!(party->move.moveFlags & 2)) {
             CfEnumListHolder h;
-            startEnumObjects(h.get(), 0x20, 0x800);
-            for (u32 i = 0; i < ((CAIEnumIter*)h.get())->field620; i++) {
-                void* obj = MapFx_ResolveOwner(getObjectAt(h.get(), i));
+            h.get()->startEnumObjects(0x20, 0x800);
+            for (u32 i = 0; i < h.get()->mPtrCount; i++) {
+                void* obj = MapFx_ResolveOwner(h.get()->getObjectAt(i));
                 if (obj == 0)
                     continue;
                 u32 v;
@@ -1196,28 +1196,9 @@ void* aiTargetQuery(cf::CAIAction* self, CAIActionQuery* in) {
 // comment block previously held an untyped draft implementation).
 
 
-struct CAIEnumList {
-    u8 pad0[0x620];
-    u32 count;      // 0x620
-    u8 pad1[0x3030 - 0x624];
-    u32 unk3030;    // 0x3030
-};
-
-// One list slot (CfObjEnumList element = 0x20-byte record).
-struct CAIEnumSlot {
-    u32 unk00;      // 0x00 payload value
-    void* unk04;    // 0x04 object (sub-object at base+0x3E9C)
-    u8 pad[0x18 - 0x08];
-    u8 unk18;       // 0x18 exclusion flag byte (bits 0x38 tested by findFirstCleanObjectId)
-    u8 pad2[3];
-};
-
-static inline u32 aiListCount(void* list) {
-    return ((CAIEnumList*)list)->count;
-}
-static inline void aiListClear(void* list) {
-    ((CAIEnumList*)list)->count = 0;
-    ((CAIEnumList*)list)->unk3030 = 0;
+static inline void aiListClear(cf::CfObjEnumList* list) {
+    list->mPtrCount = 0;
+    list->mObjInfoCount = 0;
 }
 static f32 mlAbs(f32 x) { return x < 0.0f ? -x : x; }
 
@@ -1290,8 +1271,8 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
             u32 filter = 0x80000000;
             if (!(((cf::CfObjectActor*)self->unkB14)->unk64 & 0x4))
                 filter = 0x20;
-            startEnumObjects(holder.get(), filter, 0x800);
-            if (aiListCount(holder.get()) == 0)
+            holder.get()->startEnumObjects(filter, 0x800);
+            if (holder.get()->mPtrCount == 0)
                 appendObjectById(holder.get(), (u32)(uintptr_t)aiMoveBaseSelfId((u8*)self->unkB14));
         }
         break;
@@ -1302,16 +1283,16 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
         break;
 
     case 4:
-        startEnumObjects(holder.get(), 0x10, 0);
+        holder.get()->startEnumObjects(0x10, 0);
         break;
 
     case 5: {
         void* obj;
         {
             CfEnumListHolder h2;
-            startEnumObjects(h2.get(), 0x10, 0);
-            if (aiListCount(h2.get()) != 0) {
-                obj = getObjectAt(h2.get(), 0);
+            h2.get()->startEnumObjects(0x10, 0);
+            if (h2.get()->mPtrCount != 0) {
+                obj = h2.get()->getObjectAt(0);
                 if (obj)
                     obj = (u8*)obj - 0x3E9C;
                 // unconditional lwzu deref (retail null path quirk).
@@ -1326,7 +1307,7 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
         u32 filter = 0x20;
         if (((cf::CfObjectActor*)self->unkB14)->unk64 & 0x4)
             filter = 0x80000000;
-        startEnumObjects(holder.get(), filter, 0);
+        holder.get()->startEnumObjects(filter, 0);
         break;
     }
 
@@ -1335,12 +1316,12 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
         u32 filter = 0x20;
         if (((cf::CfObjectActor*)self->unkB14)->unk64 & 0x4)
             filter = 0x80000000;
-        startEnumObjects(holder.get(), filter, 0);
-        for (i = 0; i < aiListCount(holder.get()); i++) {
-            CAIEnumSlot* slot = (CAIEnumSlot*)getEntryAt(holder.get(), i);
-            void* obj = slot ? MapFx_ResolveOwner(slot->unk04) : 0;
+        holder.get()->startEnumObjects(filter, 0);
+        for (i = 0; i < holder.get()->mPtrCount; i++) {
+            cf::CfObjEnumList::sObjInfo* slot = holder.get()->getEntryAt(i);
+            void* obj = slot ? MapFx_ResolveOwner(slot->object) : 0;
             if (obj && obj == (void*)self->unkB14) {
-                slot->unk18 = slot->unk18 | 0x70;
+                slot->field_18 = slot->field_18 | 0x70;
                 break;
             }
         }
@@ -1356,11 +1337,11 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
                 u32 filter = 0x20;
                 if (((cf::CfObjectActor*)self->unkB14)->unk64 & 0x4)
                     filter = 0x80000000;
-                startEnumObjects(h2.get(), filter, 0);
+                h2.get()->startEnumObjects(filter, 0);
             }
             appendObjectById(holder.get(), (u32)(uintptr_t)aiMoveBaseSelfId((u8*)self->unkB14));
-            for (i = 0; i < aiListCount(h2.get()); i++) {
-                void* sub = getObjectAt(h2.get(), i);
+            for (i = 0; i < h2.get()->mPtrCount; i++) {
+                void* sub = h2.get()->getObjectAt(i);
                 void* base = sub;
                 if (sub)
                     base = (u8*)sub - 0x3E9C;
@@ -1417,7 +1398,7 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
         u32 filter = 0x80000000;
         if (!(((cf::CfObjectActor*)self->unkB14)->unk64 & 0x4))
             filter = 0x20;
-        startEnumObjects(holder.get(), filter, 0x800);
+        holder.get()->startEnumObjects(filter, 0x800);
         holder.get()->filterActorStatus(0x10000000, 0);
         break;
     }
@@ -1427,10 +1408,10 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
     }
 
     // ---- .L_80153344 : common pre-dispatch check ------------------------
-    if (aiListCount(holder.get()) == 0) {
+    if (holder.get()->mPtrCount == 0) {
         return 0;
     }
-    countBefore = aiListCount(holder.get());
+    countBefore = holder.get()->mPtrCount;
 
     // ---- second dispatch on op (byte 7), 0..178 -------------------------
     switch (op) {
@@ -1443,14 +1424,14 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
     case 150:
     case 151: {
         u32 i;
-        void* list = holder.get();
-        if (aiListCount(list) != 0) {
-            for (i = 0; i < aiListCount(holder.get()); i++) {
-                CAIEnumSlot* slot = (CAIEnumSlot*)getEntryAt(holder.get(), i);
-                void* obj = slot ? MapFx_ResolveOwner(slot->unk04) : 0;
+        cf::CfObjEnumList* list = holder.get();
+        if (list->mPtrCount != 0) {
+            for (i = 0; i < holder.get()->mPtrCount; i++) {
+                cf::CfObjEnumList::sObjInfo* slot = holder.get()->getEntryAt(i);
+                void* obj = slot ? MapFx_ResolveOwner(slot->object) : 0;
                 if (!(obj && (((cf::CfObjectActor*)obj)->unk64 & 0x2) &&
                       (op - 143) == (s32)((cf::CfObjectActor*)obj)->unk8C_3))
-                    slot->unk18 = slot->unk18 | 0x70;
+                    slot->field_18 = slot->field_18 | 0x70;
             }
             holder.get()->removeMarked();
         }
@@ -1469,9 +1450,9 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
     case 161:
     case 162:
     case 163: {
-        if (aiListCount(holder.get()) != 0) {
-            CAIEnumSlot* slot = (CAIEnumSlot*)getEntryAt(holder.get(), 0);
-            void* obj = slot ? MapFx_ResolveOwner(slot->unk04) : 0;
+        if (holder.get()->mPtrCount != 0) {
+            cf::CfObjEnumList::sObjInfo* slot = holder.get()->getEntryAt(0);
+            void* obj = slot ? MapFx_ResolveOwner(slot->object) : 0;
             if (!(obj && (((cf::CfObjectActor*)obj)->unk64 & 0x4) &&
                   ((cf::CActorParam*)obj)->CActorParam_getActorType() == (s32)(op - 151)))
                 aiListClear(holder.get());
@@ -1586,7 +1567,7 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
 
     case 57: {
         void* moveBase = (u8*)self->unkB14 + 0x3E9C;
-        sortEntriesByDistance(holder.get(), ((cf::CfObject*)moveBase)->CfObject_getPosVector());
+        holder.get()->sortEntriesByDistance(((cf::CfObject*)moveBase)->CfObject_getPosVector());
         break;
     }
 
@@ -1818,13 +1799,13 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
     case 177:
     case 178: {
         u32 i;
-        for (i = 0; i < aiListCount(holder.get()); i++) {
-            CAIEnumSlot* slot = (CAIEnumSlot*)getEntryAt(holder.get(), i);
-            void* obj = slot ? MapFx_ResolveOwner(slot->unk04) : 0;
+        for (i = 0; i < holder.get()->mPtrCount; i++) {
+            cf::CfObjEnumList::sObjInfo* slot = holder.get()->getEntryAt(i);
+            void* obj = slot ? MapFx_ResolveOwner(slot->object) : 0;
             if (!obj)
-                slot->unk18 = slot->unk18 | 0x70;
+                slot->field_18 = slot->field_18 | 0x70;
             else if (((cf::CActorParam*)obj)->CBattleState_isStatusActive(0x117))
-                slot->unk18 = slot->unk18 | 0x70;
+                slot->field_18 = slot->field_18 | 0x70;
             else if (((cf::CBattleState*)(&((u8*)obj)[8]))->CBattleState_isStatusActive(0x6E))
                 goto final177;
             else if (((cf::CBattleState*)((u8*)((unsigned long)obj + 8)))->CBattleState_isStatusActive(0x6F))
@@ -1834,13 +1815,13 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
             else if (((cf::CBattleState*)((u8*)obj + 0x8))->CBattleState_isStatusActive(0x71))
                 goto final177;
             else
-                slot->unk18 = slot->unk18 | 0x70;
+                slot->field_18 = slot->field_18 | 0x70;
         final177:
             if (op == 178) {
                 if (!(*(u32*)((u8*)obj + 0x3374) & 0x40000))
-                    slot->unk18 = slot->unk18 | 0x70;
+                    slot->field_18 = slot->field_18 | 0x70;
             } else if (*(u32*)((u8*)obj + 0x3374) & 0x40000) {
-                slot->unk18 = slot->unk18 | 0x70;
+                slot->field_18 = slot->field_18 | 0x70;
             }
         }
         holder.get()->removeMarked();
@@ -1850,17 +1831,17 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
     case 135:
     case 136: {
         u32 i;
-        for (i = 0; i < aiListCount(holder.get()); i++) {
-            CAIEnumSlot* slot = (CAIEnumSlot*)getEntryAt(holder.get(), i);
-            void* obj = slot ? MapFx_ResolveOwner(slot->unk04) : 0;
+        for (i = 0; i < holder.get()->mPtrCount; i++) {
+            cf::CfObjEnumList::sObjInfo* slot = holder.get()->getEntryAt(i);
+            void* obj = slot ? MapFx_ResolveOwner(slot->object) : 0;
             if (!obj) {
-                slot->unk18 = slot->unk18 | 0x70;
+                slot->field_18 = slot->field_18 | 0x70;
             } else if (op == 135) {
                 if (*(u32*)((u8*)obj + 0x1530) == 0)
-                    slot->unk18 = slot->unk18 | 0x70;
+                    slot->field_18 = slot->field_18 | 0x70;
             } else if (op == 136) {
                 if (*(u32*)((u8*)obj + 0x1530) != 0)
-                    slot->unk18 = slot->unk18 | 0x70;
+                    slot->field_18 = slot->field_18 | 0x70;
             }
         }
         holder.get()->removeMarked();
@@ -1873,11 +1854,11 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
     case 174:
     case 175: {
         u32 i;
-        for (i = 0; i < aiListCount(holder.get()); i++) {
-            CAIEnumSlot* slot = (CAIEnumSlot*)getEntryAt(holder.get(), i);
-            void* obj = slot ? MapFx_ResolveOwner(slot->unk04) : 0;
+        for (i = 0; i < holder.get()->mPtrCount; i++) {
+            cf::CfObjEnumList::sObjInfo* slot = holder.get()->getEntryAt(i);
+            void* obj = slot ? MapFx_ResolveOwner(slot->object) : 0;
             if (!obj || ((cf::CActorParam*)obj)->CActorParam_isBattleLocked() != 0) {
-                slot->unk18 = slot->unk18 | 0x70;
+                slot->field_18 = slot->field_18 | 0x70;
                 continue;
             }
             if (op == 174)
@@ -1893,23 +1874,23 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
             goto next137;
         L174:
             if (((cf::CActorParam*)obj)->CActorParam_getStatusCount() <= 3)
-                slot->unk18 = slot->unk18 | 0x70;
+                slot->field_18 = slot->field_18 | 0x70;
             goto next137;
         L137:
             if (((cf::CActorParam*)obj)->CActorParam_getStatusCount() <= 2)
-                slot->unk18 = slot->unk18 | 0x70;
+                slot->field_18 = slot->field_18 | 0x70;
             goto next137;
         L173:
             if (((cf::CActorParam*)obj)->CActorParam_getStatusCount() != 2)
-                slot->unk18 = slot->unk18 | 0x70;
+                slot->field_18 = slot->field_18 | 0x70;
             goto next137;
         L138:
             if (((cf::CActorParam*)obj)->CActorParam_getStatusCount() >= 2)
-                slot->unk18 = slot->unk18 | 0x70;
+                slot->field_18 = slot->field_18 | 0x70;
             goto next137;
         L175:
             if (((cf::CActorParam*)obj)->CActorParam_getStatusCount() >= 1)
-                slot->unk18 = slot->unk18 | 0x70;
+                slot->field_18 = slot->field_18 | 0x70;
         next137:
             ;
         }
@@ -1952,11 +1933,11 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
 
     // ---- .L_801541A4 : epilogue checks ---------------------------------
     if (sel >= 9 && sel <= 10) {
-        if (aiListCount(holder.get()) != countBefore) {
+        if (holder.get()->mPtrCount != countBefore) {
             return 0;
         }
     }
-    if (aiListCount(holder.get()) != 0)
+    if (holder.get()->mPtrCount != 0)
         result = findFirstCleanObjectId(holder.get());
     return result;
 }
@@ -1995,18 +1976,18 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
     } else if (b6 == 7 || b6 == 9) {
         // +0x6084
         u32 filter = (((CfObjBase*)self->unkB14)->moveFlags & 0x4) ? 0x80000000 : 32;
-        startEnumObjects(it.get(), filter, 0);
+        it.get()->startEnumObjects(filter, 0);
     } else if (b6 == 8) {
         // +0x60BC : filter, then mark the entry whose object is self, commit.
         u32 filter = (((CfObjBase*)self->unkB14)->moveFlags & 0x4) ? 0x80000000 : 32;
-        void* list = it.get();
-        startEnumObjects(list, filter, 0);
-        for (u32 i = 0; i < aiListCount(list); i++) {
-            CAIEnumSlot* e = (CAIEnumSlot*)getEntryAt(list, (int)i);
-            void* obj = e ? MapFx_ResolveOwner(e->unk04) : 0;
+        cf::CfObjEnumList* list = it.get();
+        list->startEnumObjects(filter, 0);
+        for (u32 i = 0; i < list->mPtrCount; i++) {
+            cf::CfObjEnumList::sObjInfo* e = list->getEntryAt(i);
+            void* obj = e ? MapFx_ResolveOwner(e->object) : 0;
             if (obj == 0) continue;
             if (obj != ((CfObjBase*)self->unkB14)) continue;
-            e->unk18 = e->unk18 | 0x70;
+            e->field_18 = e->field_18 | 0x70;
             break;
         }
         it.get()->removeMarked();
@@ -2063,9 +2044,9 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
                 // +0x64A4
                 {
                     u32 filter = (((CfObjBase*)self->unkB14)->moveFlags & 0x4) ? 32 : 0x80000000;
-                    void* list = it.get();
-                    startEnumObjects(list, filter, 0x800);
-                    if (aiListCount(list) != 0) {
+                    cf::CfObjEnumList* list = it.get();
+                    list->startEnumObjects(filter, 0x800);
+                    if (list->mPtrCount != 0) {
                         void* id = (void*)(uintptr_t)((cf::CObjectParam*)((u8*)((CfObjBase*)self->unkB14) + 0x3E9C))->CObjectParam_getSelfObjectId();
                         appendObjectById(it.get(), (u32)(uintptr_t)id);
                     }
@@ -2075,7 +2056,7 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
 
             case 4:
                 // +0x6510
-                startEnumObjects(it.get(), 16, 0);
+                it.get()->startEnumObjects(16, 0);
                 break;
 
             case 5: {
@@ -2083,10 +2064,10 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
                 //           entry's second word.
                 {
                     CfEnumListHolder it2;
-                    void* l2 = it2.get();
-                    startEnumObjects(l2, 16, 0);
-                    if (aiListCount(l2) != 0) {
-                        void* base = getObjectAt(l2, 0);   // entries[0][1]
+                    cf::CfObjEnumList* l2 = it2.get();
+                    l2->startEnumObjects(16, 0);
+                    if (l2->mPtrCount != 0) {
+                        void* base = l2->getObjectAt(0);   // entries[0][1]
                         if (base) base = (u8*)base - 0x3E9C;
                         u32 id = (u32)(uintptr_t)((cf::CObjectParam*)((u8*)base + 0x3E9C))->CObjectParam_getSelfObjectId();
                         appendObjectById(it.get(), id);
@@ -2117,7 +2098,7 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
                     CfObjBase* obj = (CfObjBase*)MapFx_ResolveOwner(findObjectById((int)id));
                     if (obj == 0 || ((cf::CActorParam*)obj)->CActorParam_isBattleLocked() != 0) {
                         u32 filter = (((CfObjBase*)self->unkB14)->moveFlags & 0x4) ? 32 : 0x80000000;
-                        startEnumObjects(it.get(), filter, 0x800);
+                        it.get()->startEnumObjects(filter, 0x800);
                         break;
                     }
                     if (((CfObjBase*)self->unkB14)->moveFlags & 0x2) {
@@ -2137,13 +2118,13 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
                 // +0x65A8 : filter + add move targets of every list-3 entry
                 {
                     CfEnumListHolder it3;
-                    void* l3 = it3.get();
+                    cf::CfObjEnumList* l3 = it3.get();
                     u32 filter = (((CfObjBase*)self->unkB14)->moveFlags & 0x4) ? 0x80000000 : 32;
-                    startEnumObjects(l3, filter, 0);
+                    l3->startEnumObjects(filter, 0);
                     u32 id0 = (u32)(uintptr_t)((cf::CObjectParam*)((u8*)((CfObjBase*)self->unkB14) + 0x3E9C))->CObjectParam_getSelfObjectId();
                     appendObjectById(it.get(), id0);
-                    for (u32 i = 0; i < aiListCount(l3); i++) {
-                        void* base = getObjectAt(l3, i);
+                    for (u32 i = 0; i < l3->mPtrCount; i++) {
+                        void* base = l3->getObjectAt(i);
                         if (base) base = (u8*)base - 0x3E9C;
                         if (base != ((CfObjBase*)self->unkB14)) {
                             u32 id = (u32)(uintptr_t)((cf::CObjectParam*)((u8*)base + 0x3E9C))->CObjectParam_getSelfObjectId();
@@ -2167,8 +2148,8 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
                 // +0x66B0 : filter + queue "0x1000" action
                 {
                     u32 filter = (((CfObjBase*)self->unkB14)->moveFlags & 0x4) ? 32 : 0x80000000;
-                    void* list = it.get();
-                    startEnumObjects(list, filter, 0x800);
+                    cf::CfObjEnumList* list = it.get();
+                    list->startEnumObjects(filter, 0x800);
                     it.get()->filterActorStatus(0x1000, 0);
                 }
                 break;
@@ -2178,11 +2159,11 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
 
     // ---- second switch setup (+0x66F0) ------------------------------------
     {
-        void* list = it.get();
-        if (aiListCount(list) == 0) {
+        cf::CfObjEnumList* list = it.get();
+        if (list->mPtrCount == 0) {
             return 0;
         }
-        savedCount = aiListCount(list);   // retail keeps it in r22
+        savedCount = list->mPtrCount;   // retail keeps it in r22
     }
 
     if (b5 <= 178) {
@@ -2196,9 +2177,9 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
             // +0x6744
             if (((cf::CBattleState*)((u8*)self->unkB14 + 8))->CBattleState_isStatusActive(17)) break;
             if (self->unkB18 != 0) break;
-            void* list = it.get();
-            ((CAIEnumList*)list)->count = 0;
-            ((CAIEnumList*)list)->unk3030 = 0;
+            cf::CfObjEnumList* list = it.get();
+            list->mPtrCount = 0;
+            list->mObjInfoCount = 0;
             void* battleObj = ((cf::CActorParam*)((CfObjBase*)self->unkB14))->CActorParam_findMaxGaugeEntry();
             u32 id = 0;
             if (battleObj != 0) {
@@ -2219,9 +2200,9 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
             // +0x6828 (same as case 1 but vtable slot 0x2EC)
             if (((cf::CBattleState*)((u8*)self->unkB14 + 8))->CBattleState_isStatusActive(17)) break;
             if (self->unkB18 != 0) break;
-            void* list = it.get();
-            ((CAIEnumList*)list)->count = 0;
-            ((CAIEnumList*)list)->unk3030 = 0;
+            cf::CfObjEnumList* list = it.get();
+            list->mPtrCount = 0;
+            list->mObjInfoCount = 0;
             void* battleObj = ((cf::CActorParam*)((CfObjBase*)self->unkB14))->CActorParam_findMinGaugeEntry();
             u32 id = 0;
             if (battleObj != 0) {
@@ -2275,8 +2256,8 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
 
         case 57: {
             // +0x6A20 : position-based action
-            void* pos = ((cf::CfObject*)((u8*)((CfObjBase*)self->unkB14) + 0x3E9C))->CfObject_getPosVector();
-            sortEntriesByDistance(it.get(), pos);
+            ml::CVec3* pos = ((cf::CfObject*)((u8*)((CfObjBase*)self->unkB14) + 0x3E9C))->CfObject_getPosVector();
+            it.get()->sortEntriesByDistance(pos);
             break;
         }
 
@@ -2374,18 +2355,18 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
 
         case 135: case 136: {
             // +0x7184 : mark entries by obj->unk1530
-            void* list = it.get();
-            for (u32 i = 0; i < aiListCount(list); i++) {
-                CAIEnumSlot* e = (CAIEnumSlot*)getEntryAt(list, (int)i);
-                CfObjBase* obj = e ? (CfObjBase*)MapFx_ResolveOwner(e->unk04) : 0;
+            cf::CfObjEnumList* list = it.get();
+            for (u32 i = 0; i < list->mPtrCount; i++) {
+                cf::CfObjEnumList::sObjInfo* e = list->getEntryAt(i);
+                CfObjBase* obj = e ? (CfObjBase*)MapFx_ResolveOwner(e->object) : 0;
                 if (obj == 0) {
-                    if (e) e->unk18 = e->unk18 | 0x70;
+                    if (e) e->field_18 = e->field_18 | 0x70;
                     continue;
                 }
                 if (b5 == 135) {
-                    if (obj->unk1530 == 0) e->unk18 = e->unk18 | 0x70;
+                    if (obj->unk1530 == 0) e->field_18 = e->field_18 | 0x70;
                 } else {  // 136
-                    if (obj->unk1530 != 0) e->unk18 = e->unk18 | 0x70;
+                    if (obj->unk1530 != 0) e->field_18 = e->field_18 | 0x70;
                 }
             }
             it.get()->removeMarked();
@@ -2394,20 +2375,20 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
 
         case 137: case 138: case 172: case 173: case 174: {
             // +0x723C : mark entries by obj state (vt[0x308]) and liveness
-            void* list = it.get();
-            for (u32 i = 0; i < aiListCount(list); i++) {
-                CAIEnumSlot* e = (CAIEnumSlot*)getEntryAt(list, (int)i);
-                CfObjBase* obj = e ? (CfObjBase*)MapFx_ResolveOwner(e->unk04) : 0;
+            cf::CfObjEnumList* list = it.get();
+            for (u32 i = 0; i < list->mPtrCount; i++) {
+                cf::CfObjEnumList::sObjInfo* e = list->getEntryAt(i);
+                CfObjBase* obj = e ? (CfObjBase*)MapFx_ResolveOwner(e->object) : 0;
                 if (obj == 0 || ((cf::CActorParam*)obj)->CActorParam_isBattleLocked() == 0) {
-                    if (e) e->unk18 = e->unk18 | 0x70;
+                    if (e) e->field_18 = e->field_18 | 0x70;
                     continue;
                 }
                 int state = (int)(uintptr_t)((cf::CActorParam*)obj)->CActorParam_getStatusCount();
-                if (b5 == 174) { if (state <= 3) e->unk18 = e->unk18 | 0x70; }
-                else if (b5 == 137) { if (state <= 2) e->unk18 = e->unk18 | 0x70; }
-                else if (b5 == 173) { if (state != 2) e->unk18 = e->unk18 | 0x70; }
-                else if (b5 == 138) { if (state >= 2) e->unk18 = e->unk18 | 0x70; }
-                else if (b5 == 175) { if (state >= 1) e->unk18 = e->unk18 | 0x70; }
+                if (b5 == 174) { if (state <= 3) e->field_18 = e->field_18 | 0x70; }
+                else if (b5 == 137) { if (state <= 2) e->field_18 = e->field_18 | 0x70; }
+                else if (b5 == 173) { if (state != 2) e->field_18 = e->field_18 | 0x70; }
+                else if (b5 == 138) { if (state >= 2) e->field_18 = e->field_18 | 0x70; }
+                else if (b5 == 175) { if (state >= 1) e->field_18 = e->field_18 | 0x70; }
             }
             it.get()->removeMarked();
             break;
@@ -2435,36 +2416,36 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
             if (obj != 0) {
                 it.get()->filterNotTargeting(obj->unk3F10, 0);
             } else {
-                void* list = it.get();
-                ((CAIEnumList*)list)->count = 0;
-                ((CAIEnumList*)list)->unk3030 = 0;
+                cf::CfObjEnumList* list = it.get();
+                list->mPtrCount = 0;
+                list->mObjInfoCount = 0;
             }
             break;
         }
 
         case 176: case 177: case 178: {
             // +0x7038 : mark entries by tags 279/110..113 and unk3374
-            void* list = it.get();
-            for (u32 i = 0; i < aiListCount(list); i++) {
-                CAIEnumSlot* e = (CAIEnumSlot*)getEntryAt(list, (int)i);
-                CfObjBase* obj = e ? (CfObjBase*)MapFx_ResolveOwner(e->unk04) : 0;
+            cf::CfObjEnumList* list = it.get();
+            for (u32 i = 0; i < list->mPtrCount; i++) {
+                cf::CfObjEnumList::sObjInfo* e = list->getEntryAt(i);
+                CfObjBase* obj = e ? (CfObjBase*)MapFx_ResolveOwner(e->object) : 0;
                 if (obj == 0) {
-                    if (e) e->unk18 = e->unk18 | 0x70;
+                    if (e) e->field_18 = e->field_18 | 0x70;
                     continue;
                 }
-                if (((cf::CActorParam*)obj)->CBattleState_isStatusActive(279)) { e->unk18 = e->unk18 | 0x70; continue; }
+                if (((cf::CActorParam*)obj)->CBattleState_isStatusActive(279)) { e->field_18 = e->field_18 | 0x70; continue; }
                 if (((cf::CActorParam*)obj)->CBattleState_isStatusActive(110) &&
                     ((cf::CActorParam*)obj)->CBattleState_isStatusActive(111) &&
                     ((cf::CActorParam*)obj)->CBattleState_isStatusActive(112)) {
-                    if (((cf::CActorParam*)obj)->CBattleState_isStatusActive(113)) { e->unk18 = e->unk18 | 0x70; continue; }
+                    if (((cf::CActorParam*)obj)->CBattleState_isStatusActive(113)) { e->field_18 = e->field_18 | 0x70; continue; }
                 }
                 if (b5 == 178) {
-                    if (!(obj->unk3374 & 0x1000)) e->unk18 = e->unk18 | 0x70;
+                    if (!(obj->unk3374 & 0x1000)) e->field_18 = e->field_18 | 0x70;
                 } else {  // 176, 177
                     if (!(obj->unk3374 & 0x1000)) {
-                        e->unk18 = e->unk18 | 0x70;
+                        e->field_18 = e->field_18 | 0x70;
                     } else if (((cf::CActorParam*)obj)->CBattleState_isStatusActive(16)) {
-                        e->unk18 = e->unk18 | 0x70;
+                        e->field_18 = e->field_18 | 0x70;
                     }
                 }
             }
@@ -2481,14 +2462,14 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
             // stack array {q9,q11} / {q10,q12} and iterates the pair twice:
             //   pair A: word = q[9]  (b9),  other/threshold = q[10] (b10)
             //   pair B: word = q[11] (b11), other/threshold = q[12] (b12)
-            void* list = it.get();
+            cf::CfObjEnumList* list = it.get();
             for (u32 pair = 0; pair < 2; pair++) {
                 u32 word = (pair == 0) ? b9 : b11;
                 u32 other = (pair == 0) ? b10 : b12;
                 if (word == 0) continue;
-                for (u32 i = 0; i < aiListCount(list); i++) {
-                    CAIEnumSlot* e = (CAIEnumSlot*)getEntryAt(list, (int)i);
-                    CfObjBase* obj = e ? (CfObjBase*)MapFx_ResolveOwner(e->unk04) : 0;
+                for (u32 i = 0; i < list->mPtrCount; i++) {
+                    cf::CfObjEnumList::sObjInfo* e = list->getEntryAt(i);
+                    CfObjBase* obj = e ? (CfObjBase*)MapFx_ResolveOwner(e->object) : 0;
                     if (obj == 0) continue;
                     if (word - 17 > 60) continue;
                     switch (word) {  // jumptable_eu_8052EDEC, words 17..77
@@ -2498,11 +2479,11 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
                         f32 dist = CREvtLight_DistToTarget((u8*)((CfObjBase*)self->unkB14) + 0x3E9C, target);
                         if (dist <= (f32)other) {
                             int st = CREvtLight_AngleState((u8*)((CfObjBase*)self->unkB14) + 0x3E9C, target);
-                            if (word == 17) { if ((st & 0xFF) != 1) e->unk18 = e->unk18 | 0x70; }
-                            else if (word == 18) { if ((st & 0xFF) != 4) e->unk18 = e->unk18 | 0x70; }
-                            else { if ((st & 0xFF) != 2) e->unk18 = e->unk18 | 0x70; }
+                            if (word == 17) { if ((st & 0xFF) != 1) e->field_18 = e->field_18 | 0x70; }
+                            else if (word == 18) { if ((st & 0xFF) != 4) e->field_18 = e->field_18 | 0x70; }
+                            else { if ((st & 0xFF) != 2) e->field_18 = e->field_18 | 0x70; }
                         } else {
-                            e->unk18 = e->unk18 | 0x70;
+                            e->field_18 = e->field_18 | 0x70;
                         }
                         break;
                     }
@@ -2510,75 +2491,75 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
                         // +0x7620
                         f32 dist = CREvtLight_DistToTarget((u8*)((CfObjBase*)self->unkB14) + 0x3E9C,
                                                  (cf::CfObjectMove*)((cf::CfObjectActor*)obj));
-                        if (dist < (f32)other) e->unk18 = e->unk18 | 0x70;
+                        if (dist < (f32)other) e->field_18 = e->field_18 | 0x70;
                         break;
                     }
                     case 21: {
                         // +0x75D8
                         f32 dist = CREvtLight_DistToTarget((u8*)((CfObjBase*)self->unkB14) + 0x3E9C,
                                                  (cf::CfObjectMove*)((cf::CfObjectActor*)obj));
-                        if (dist >= (f32)other) e->unk18 = e->unk18 | 0x70;
+                        if (dist >= (f32)other) e->field_18 = e->field_18 | 0x70;
                         break;
                     }
                     case 22: {
                         // +0x7740 (args swapped: state of obj vs self)
                         int st = CREvtLight_AngleState((cf::CfObjectMove*)((cf::CfObjectActor*)obj),
                                                (u8*)((CfObjBase*)self->unkB14) + 0x3E9C);
-                        if ((st & 0xFF) != 1) e->unk18 = e->unk18 | 0x70;
+                        if ((st & 0xFF) != 1) e->field_18 = e->field_18 | 0x70;
                         break;
                     }
                     case 23: {
                         int st = CREvtLight_AngleState((cf::CfObjectMove*)((cf::CfObjectActor*)obj),
                                                (u8*)((CfObjBase*)self->unkB14) + 0x3E9C);
-                        if ((st & 0xFF) != 4) e->unk18 = e->unk18 | 0x70;
+                        if ((st & 0xFF) != 4) e->field_18 = e->field_18 | 0x70;
                         break;
                     }
                     case 24: {
                         int st = CREvtLight_AngleState((cf::CfObjectMove*)((cf::CfObjectActor*)obj),
                                                (u8*)((CfObjBase*)self->unkB14) + 0x3E9C);
-                        if ((st & 0xFF) != 2) e->unk18 = e->unk18 | 0x70;
+                        if ((st & 0xFF) != 2) e->field_18 = e->field_18 | 0x70;
                         break;
                     }
                     case 25: {
                         // +0x77DC : vt[0x328] returns struct; u16 flag bits
                         void* st = ((cf::CActorParam*)obj)->CActorParam_getBattleHitFlags();
-                        if (*(u16*)st & 1) e->unk18 = e->unk18 | 0x70;
+                        if (*(u16*)st & 1) e->field_18 = e->field_18 | 0x70;
                         break;
                     }
                     case 26: {
                         void* st = ((cf::CActorParam*)obj)->CActorParam_getBattleHitFlags();
-                        if (*(u16*)st & 4) e->unk18 = e->unk18 | 0x70;
+                        if (*(u16*)st & 4) e->field_18 = e->field_18 | 0x70;
                         break;
                     }
                     case 27: {
                         void* st = ((cf::CActorParam*)obj)->CActorParam_getBattleHitFlags();
-                        if (*(u16*)st & 2) e->unk18 = e->unk18 | 0x70;
+                        if (*(u16*)st & 2) e->field_18 = e->field_18 | 0x70;
                         break;
                     }
                     case 60: {
                         // +0x786C : vt[0x108] value difference
                         int mine = (int)(uintptr_t)((cf::CActorParam*)((CfObjBase*)self->unkB14))->CActorParam_getActorLevel();
                         int theirs = (int)(uintptr_t)((cf::CActorParam*)obj)->CActorParam_getActorLevel();
-                        if (theirs - mine < (int)other) e->unk18 = e->unk18 | 0x70;
+                        if (theirs - mine < (int)other) e->field_18 = e->field_18 | 0x70;
                         break;
                     }
                     case 61: {
                         int mine = (int)(uintptr_t)((cf::CActorParam*)((CfObjBase*)self->unkB14))->CActorParam_getActorLevel();
                         int theirs = (int)(uintptr_t)((cf::CActorParam*)obj)->CActorParam_getActorLevel();
-                        if (theirs - mine > (int)other) e->unk18 = e->unk18 | 0x70;
+                        if (theirs - mine > (int)other) e->field_18 = e->field_18 | 0x70;
                         break;
                     }
                     case 72: {
                         // +0x7904 : reversed difference
                         int mine = (int)(uintptr_t)((cf::CActorParam*)((CfObjBase*)self->unkB14))->CActorParam_getActorLevel();
                         int theirs = (int)(uintptr_t)((cf::CActorParam*)obj)->CActorParam_getActorLevel();
-                        if (mine - theirs < (int)other) e->unk18 = e->unk18 | 0x70;
+                        if (mine - theirs < (int)other) e->field_18 = e->field_18 | 0x70;
                         break;
                     }
                     case 73: {
                         int mine = (int)(uintptr_t)((cf::CActorParam*)((CfObjBase*)self->unkB14))->CActorParam_getActorLevel();
                         int theirs = (int)(uintptr_t)((cf::CActorParam*)obj)->CActorParam_getActorLevel();
-                        if (mine - theirs > (int)other) e->unk18 = e->unk18 | 0x70;
+                        if (mine - theirs > (int)other) e->field_18 = e->field_18 | 0x70;
                         break;
                     }
                     case 74: {
@@ -2589,22 +2570,22 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
                         void* selfPos = ((cf::CfObject*)((u8*)((CfObjBase*)self->unkB14) + 0x3E9C))->CfObject_getPosVector();
                         void* objPos  = ((cf::CfObjectActor*)obj)->CfObject_getPosVector();
                         f32 dz = *(f32*)((u8*)selfPos + 4) - *(f32*)((u8*)objPos + 4);
-                        if (mlAbs(dz) >= (f32)other) e->unk18 = e->unk18 | 0x70;
+                        if (mlAbs(dz) >= (f32)other) e->field_18 = e->field_18 | 0x70;
                         break;
                     }
                     case 75: {
                         void* selfPos = ((cf::CfObject*)((u8*)((CfObjBase*)self->unkB14) + 0x3E9C))->CfObject_getPosVector();
                         void* objPos  = ((cf::CfObjectActor*)obj)->CfObject_getPosVector();
                         f32 dz = *(f32*)((u8*)selfPos + 4) - *(f32*)((u8*)objPos + 4);
-                        if (mlAbs(dz) < (f32)other) e->unk18 = e->unk18 | 0x70;
+                        if (mlAbs(dz) < (f32)other) e->field_18 = e->field_18 | 0x70;
                         break;
                     }
                     case 76:
                         // +0x799C
-                        if (!(obj->unk3374 & 0x1000)) e->unk18 = e->unk18 | 0x70;
+                        if (!(obj->unk3374 & 0x1000)) e->field_18 = e->field_18 | 0x70;
                         break;
                     case 77:
-                        if (obj->unk3374 & 0x1000) e->unk18 = e->unk18 | 0x70;
+                        if (obj->unk3374 & 0x1000) e->field_18 = e->field_18 | 0x70;
                         break;
                     }
                 }
@@ -2615,14 +2596,14 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
 
     // ---- finalization (+0x7A08) -------------------------------------------
     if (b6 == 9 || b6 == 10) {
-        void* list = it.get();
-        if (savedCount != aiListCount(list)) {
+        cf::CfObjEnumList* list = it.get();
+        if (savedCount != list->mPtrCount) {
             return 0;
         }
     }
     {
-        void* list = it.get();
-        if (aiListCount(list) != 0) {
+        cf::CfObjEnumList* list = it.get();
+        if (list->mPtrCount != 0) {
             result = (u32)(uintptr_t)findFirstCleanObjectId(it.get());
         }
     }

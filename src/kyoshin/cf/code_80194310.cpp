@@ -14,6 +14,7 @@
 #include "kyoshin/cf/object/CAIAction.hpp"   // getObjectAt / isBattleStatusActive
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
+#include "kyoshin/cf/CfObjectEnumList.hpp"
 
 
 // ---------------------------------------------------------------------------
@@ -69,7 +70,7 @@ struct CEnumList {
 // Scan the battle object list for any actor carrying status 0x10 or 0xf.
 static inline bool hasPtStateActor() {
     CfEnumListHolder holder;
-    startEnumObjects(holder.get(), 0x80000000, 0);
+    holder.get()->startEnumObjects(0x80000000, 0);
 
     u8* actor;
     u32 i = 0;
@@ -78,7 +79,7 @@ static inline bool hasPtStateActor() {
     while (((CEnumList*)holder.get())->count > i) {
         // Test-before-copy shape: retail tests r3 straight from the call,
         // copies it, then subtracts the record offset when non-null.
-        actor = (u8*)getObjectAt(holder.get(), i);
+        actor = (u8*)holder.get()->getObjectAt(i);
         if (actor != nullptr) {
             actor -= 0x3e9c;
         }

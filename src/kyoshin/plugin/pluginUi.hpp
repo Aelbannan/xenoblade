@@ -84,8 +84,6 @@ void CUICfManager_queueFadeMenu(int r3, int r4, float f1, float f2, float f3);
 // Talk-window factory (window id, text, mode); used by winTalk.
 void UIWin_CreateTalkWin(u32 obj, const char* str, int mode);
 
-extern "C" void startEnumObjects(void* list, u32 type, u32 value);
-void* getEntryAt(void* list, u32 index);
 void UIWin_CreateMenuUpdate(u32 first, u32 second, s32 third, s32 fourth);
 extern "C" void CtrlRemote_SetSharedBit(u32 index, u32 value);
 // Copies an entry out of a script string table into the given buffer.

@@ -49,7 +49,17 @@ public:
     u32 field_3034;
     u32 field_3038;
     CScn* field_303C;
+    void appendEnumEntries(CfObjEnumList* src);
+    void startEnumObjects(u32 type, u32 filter);
     void runEnumObjects(int flags, u32 options);
+    void sortEntriesByDistance(ml::CVec3* spot);
+    void rebuildByDistanceCone(ml::CVec3* spot, u32 flags, float range, float cone,
+                               float angleOffset);
+    void rebuildByDualCone(ml::CVec3* spot, u32 flags, float range, float cone,
+                           float angleOffset, float cone2, float angleMax);
+    u32 getObjectIdAt(int index);
+    sObjInfo* getEntryAt(int index);
+    void* getObjectAt(u32 idx);
 
     // Filters: rebuild mPtrArray from a snapshot, marking rejected entries
     // in sObjInfo::field_18. Options bit 1 inverts the test, bit 0 keeps
@@ -79,7 +89,6 @@ public:
 
 // Retail C-ABI element accessor defined in CfObjectEnumList.cpp. Kept as the
 // single canonical declaration; all callers include this owning header.
-extern "C" void* getObjectAt(void* list, u32 idx);
 
 // Sortable-list interface
 // get(), +0x14 value(); the retail vtable has two extra leading slots vs the
@@ -249,10 +258,6 @@ extern "C" int ColiQuerySegment(void* self, void* a, void* b, int filter, int is
 extern "C" int ColiCheckMoveScaled(void* self, void* spot, float a, float b, float c);
 // ColiQuerySegment (object enum probe) is declared above; do not redeclare here.
 extern "C" int ColiCheckMoveGate(void* self, void* spot, float threshold); // distance probe on aux+0x60C block
-
-// Flat-name entry points defined in this TU; their one canonical declaration
-// lives in the API header so callers need not pull in the class views below.
-#include "kyoshin/cf/CfObjectEnumListApi.hpp"
 
 // sEneColiProbe is declared once in the monolib coli owner header.
 #include "monolib/coli/code_804B2FF0.hpp"

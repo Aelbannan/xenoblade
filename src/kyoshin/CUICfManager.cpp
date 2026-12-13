@@ -640,7 +640,6 @@ extern "C" {
 // extern declarations come from CfGameManagerData.hpp (via CMiniMap.hpp).
 
 
-void* getObjectIdAt(void* list, int index); // *slot -> object*
 
  // &mInitSlots[0].unk04
 }
@@ -676,7 +675,7 @@ void CUICfManager::Move() {
     void* qpos;
     void* pose;
     void* slot;
-    void* createdArg;
+    u32 createdArg;
     _reslist_node<IUIBattle*>* head;
     _reslist_node<IUIBattle*>* it;
     _reslist_node<IUIBattle*>* walk;
@@ -805,7 +804,7 @@ void CUICfManager::Move() {
         }
         inst->mFlags = (u16)(inst->mFlags & 0xffef);
         inst = (CUICfManager*)CUICfManager::spInstance;
-        *home14 = CMenuEnemyState::create(reinterpret_cast<CProcess*>(inst->unk144), inst->unk11C, NULL);
+        *home14 = CMenuEnemyState::create(reinterpret_cast<CProcess*>(inst->unk144), inst->unk11C, 0);
         if (*home14 != NULL) {
             inst = (CUICfManager*)CUICfManager::spInstance;
             i = 0;
@@ -983,7 +982,7 @@ after_flags:
     {
         CfEnumListHolder holder;
         list = holder.get();
-        startEnumObjects(list, 0x130, 0);
+        list->startEnumObjects(0x130, 0);
         party = cf::CfGameManager::getPlayer(0);
         partyPos = party->CfObject_getPosVector();
         list = holder.get();
@@ -1001,7 +1000,7 @@ after_flags:
         goto enum_check;
     enum_body:
         list = holder.get();
-        slot = getEntryAt(list, enumIdx);
+        slot = list->getEntryAt(enumIdx);
         partyHandle = *(void**)((u8*)slot + 4);
         if (partyHandle == NULL) {
             goto enum_next;
@@ -1016,7 +1015,7 @@ after_flags:
             goto enum_next;
         }
         list = holder.get();
-        slot = getEntryAt(list, enumIdx);
+        slot = list->getEntryAt(enumIdx);
         partyHandle = *(void**)((u8*)slot + 4);
         {
             void** vt = *reinterpret_cast<void***>(partyHandle);
@@ -1029,7 +1028,7 @@ after_flags:
             goto enum_next;
         }
         list = holder.get();
-        createdArg = getObjectIdAt(list, enumIdx);
+        createdArg = list->getObjectIdAt(enumIdx);
         CMenuEnemyState::create(reinterpret_cast<CProcess*>(unk144), unk11C, createdArg);
     enum_next:
         enumIdx++;

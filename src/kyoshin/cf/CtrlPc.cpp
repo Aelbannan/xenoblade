@@ -347,9 +347,9 @@ void cf::CtrlPc::decideAction() {
         mField4 |= 4;
     }
     if (player()->CObjectParam_getSelfObjectId() == 0) {
-        void* src = CtrlPc_FindSyncSource(this);
+        u32 src = CtrlPc_FindSyncSource(this);
         if (src != 0) {
-            player()->CObjectParam_signalActionEnd((int)src);
+            player()->CObjectParam_signalActionEnd(src);
         }
     }
     if (handleActKind() != 0) {
@@ -599,9 +599,9 @@ void CtrlPc_InstallArtsAction(cf::CtrlPc* self, char arg1, char arg2) {
         if (arg2 == 0) {
             appendObjectById(holder.get(), self->player()->field_0x74);
         } else if (arg2 == 1) {
-            startEnumObjects(holder.get(), 0x100000, 0);
+            holder.get()->startEnumObjects(0x100000, 0);
         } else if (arg2 == 2) {
-            startEnumObjects(holder.get(), 0x200000, 0);
+            holder.get()->startEnumObjects(0x200000, 0);
         }
         slot.w00 = (u32)findFirstCleanObjectId(holder.get());
         slot.b_0D = artsIdx;
@@ -637,15 +637,15 @@ void cf::CfObjectImplPc::setField380(u32 value) {
 
 // Retail 0x80099060: enumerate battle objects within 10 units of the player
 // and return the first one that is not battle-locked.
-void* CtrlPc_FindSyncSource(cf::CtrlPc* self) {
+u32 CtrlPc_FindSyncSource(cf::CtrlPc* self) {
     f32 radius = 10.0f;
     CfEnumListHolder holder;
-    startEnumObjects(holder.get(), 0x80000002, 0);
+    holder.get()->startEnumObjects(0x80000002, 0);
     holder.get()->filterInRange(self->player()->CfObject_getPosVector(), 0, radius);
-    void* id;
-    for (u32 i = 0; i < ((CfEnumList*)holder.get())->count; i++) {
-        id = getObjectIdAt(holder.get(), i);
-        if (((cf::CActorParam*)MapFx_ResolveOwner(findObjectById((int)id)))->CActorParam_isBattleLocked() == 0) {
+    u32 id;
+    for (u32 i = 0; i < holder.get()->mPtrCount; i++) {
+        id = holder.get()->getObjectIdAt(i);
+        if (((cf::CActorParam*)MapFx_ResolveOwner(findObjectById(id)))->CActorParam_isBattleLocked() == 0) {
             return id;
         }
     }

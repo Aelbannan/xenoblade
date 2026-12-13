@@ -221,8 +221,6 @@ extern const u32 sEquipSceneNameTags[3];
 // by CEquipChange::RunMainFlow's refresh block.
 struct CEquipEnumList { u8 _00[0x620]; u32 field_0x620; };
 struct CEquipEnumListSlot { u8 _00[0x4]; void* field_0x4; };
-extern "C" void startEnumObjects(void*, u32, u32);
-extern "C" void* getEntryAt(void*, u32);
 extern "C" void* getCfObjectPc__FPQ22cf12CfObjectMove(void* objMove);
 namespace cf { class CfObjectPc; }
 void CfObjectPc_setupFrame(cf::CfObjectPc* obj, u32 arg);

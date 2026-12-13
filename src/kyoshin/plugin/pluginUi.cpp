@@ -8,6 +8,7 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
+#include "kyoshin/cf/CfObjectEnumList.hpp"
 
 using namespace ml;
 
@@ -265,11 +266,11 @@ int setTrust(VMThread* pThread) {
         CfEnumListHolder holder;
 
         // Spawn the effect on the arg1 player slot.
-        startEnumObjects(holder.get(), tbl.values[arg1], 0);
+        holder.get()->startEnumObjects(tbl.values[arg1], 0);
         if (((CfEnumList*)holder.get())->count >= 1) {
             if (code80135FDC_getByte_64059() == 0) {
                 CfEnumListItem* item =
-                    (CfEnumListItem*)getEntryAt(holder.get(), 0);
+                    (CfEnumListItem*)holder.get()->getEntryAt(0);
                 cf::CfObjectMove* cast = dynamic_cast<cf::CfObjectMove*>(item->field_04);
                 bindIndexedEffect((u32)state, cast);
             }
@@ -277,11 +278,11 @@ int setTrust(VMThread* pThread) {
         }
 
         // Same for the arg2 slot; both must succeed before notifying.
-        startEnumObjects(holder.get(), tbl.values[arg2], 0);
+        holder.get()->startEnumObjects(tbl.values[arg2], 0);
         if (((CfEnumList*)holder.get())->count >= 1) {
             if (code80135FDC_getByte_64059() == 0) {
                 CfEnumListItem* item =
-                    (CfEnumListItem*)getEntryAt(holder.get(), 0);
+                    (CfEnumListItem*)holder.get()->getEntryAt(0);
                 cf::CfObjectMove* cast = dynamic_cast<cf::CfObjectMove*>(item->field_04);
                 bindIndexedEffect((u32)state, cast);
             }

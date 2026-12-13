@@ -124,7 +124,6 @@ extern "C" char lbl_eu_804FE1FC[];       // string pool (columns/formats/names)
 extern "C" {
 
 u32 Bdat_GetMaxRow_B1EC(void*);
-void startEnumObjects(void* list, u32 type, u32 filter);
 void* prepareReslistArg(int);
 
 
@@ -409,10 +408,6 @@ struct MiniMapObj {
 // (Body defined below, after the MiniMapSubObj view declaration.)
 // ============================================================================
 
-struct MiniMapEnumList {
-    u8 pad[0x620];
-    u32 count;                       // 0x620
-};
 struct MiniMapListNode {
     MiniMapListNode* next;           // 0x00
     u8 pad04[0x08 - 0x04];
@@ -566,7 +561,7 @@ void MiniMapTeardownMarkerPanes(CMiniMap* self) {
 // copy #1: diff1 @ sp+636, name1 @ sp+872, pane parent "panemapmark".
 // copy #2: diff2 @ sp+624, name2 @ sp+840.
 void MiniMapUpdateMapIcons(MiniMapSelf* self) {
-    MiniMapEnumList* list;
+    cf::CfObjEnumList* list;
     cf::CfObjectPc* obj;
     f32 clamp;
     u8 type;
@@ -588,8 +583,8 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
     if (!cf::CfGameManager::getPlayer(0)) return;
     obj = getCfObjectPc(cf::CfGameManager::getPlayer(0));
     CfEnumListHolder holder;
-    list = (MiniMapEnumList*)holder.get();
-    startEnumObjects(list, 0xB00, 0);
+    list = holder.get();
+    list->startEnumObjects(0xB00, 0);
     {
         ml::CVec3* playerPos = cf::CfGameManager::getPlayer(0)->CfObject_getPosVector();
         holder.get()->filterInRange(playerPos, 0, 36.0f * self->m20);
@@ -966,8 +961,8 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                 bool off = CtrlRemote_TouchBitByArg(0x3354) == 0;
                 if (off) {
                 for (u32 i = 0;
-                     i < ((MiniMapEnumList*)holder.get())->count; i++) {
-                                        u32 id = (u32)getObjectIdAt(holder.get(), i);
+                     i < holder.get()->mPtrCount; i++) {
+                                        u32 id = holder.get()->getObjectIdAt(i);
                                         MiniMapObj* o = (MiniMapObj*)findObjectById((s32)id);
                     if (!o) continue;
                     if (!o->v160()) continue;
@@ -1050,8 +1045,8 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
             u16 rowCount = (u16)Bdat_GetMaxRow_B1EC(bdatEntry);
             if (gimmickView != 0) {
                 for (u32 i = 0;
-                     i < ((MiniMapEnumList*)holder.get())->count; i++) {
-                                        MiniMapObj* o = (MiniMapObj*)findObjectById((s32)getObjectIdAt(holder.get(), i));
+                     i < holder.get()->mPtrCount; i++) {
+                                        MiniMapObj* o = (MiniMapObj*)findObjectById(holder.get()->getObjectIdAt(i));
                     if (!o) continue;
                     if ((o->m64 & 0x8) == 0) continue;
                     f32 objY = o->GetPos()->y;
@@ -1132,8 +1127,8 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
 
             // ---- sub-actor section (vt228()==3) ----
             for (u32 i = 0;
-                 i < ((MiniMapEnumList*)holder.get())->count; i++) {
-                                    u32 id = (u32)getObjectIdAt(holder.get(), i);
+                 i < holder.get()->mPtrCount; i++) {
+                                    u32 id = holder.get()->getObjectIdAt(i);
                                     MiniMapObj* o = (MiniMapObj*)findObjectById((s32)id);
                 if (!o) continue;
                 if (!o->v160()) continue;
@@ -1209,8 +1204,8 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
 
             // ---- m91==12 section ----
             for (u32 i = 0;
-                 i < ((MiniMapEnumList*)holder.get())->count; i++) {
-                                    u32 id = (u32)getObjectIdAt(holder.get(), i);
+                 i < holder.get()->mPtrCount; i++) {
+                                    u32 id = holder.get()->getObjectIdAt(i);
                                     MiniMapObj* o = (MiniMapObj*)findObjectById((s32)id);
                 if (!o) continue;
                 if (!o->v160()) continue;
@@ -1287,8 +1282,8 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
             // ---- type-dispatch section (17/18/20) ----
             if (gimmickView != 0) {
                 for (u32 i = 0;
-                     i < ((MiniMapEnumList*)holder.get())->count; i++) {
-                                        u32 id = (u32)getObjectIdAt(holder.get(), i);
+                     i < holder.get()->mPtrCount; i++) {
+                                        u32 id = holder.get()->getObjectIdAt(i);
                                         MiniMapObj* o = (MiniMapObj*)findObjectById((s32)id);
                     if (!o) continue;
                     if (!o->v160()) continue;

@@ -3225,18 +3225,6 @@ u8 UI::CPassiveSkillLine::isOccupied() {
 
 // TU-private cf enum-list imports (moved here so that headers co-including
 // CPassiveSkill.hpp keep their own getEntryAt / getCfObjectPc declarations).
-// One slot of the CfObjEnumList element array (getEntryAt result): the
-// CfObjectMove pointer sits at +0x04.
-struct CPSkillEnumListSlot {
-    u8 _pad0[0x4];             // +0x00..0x03
-    cf::CfObjectMove* move;    // +0x04
-};
-
-// cf enum-list helpers used by CPassiveSkillLine::syncEquipState (retail symbols unmangled;
-// declared with typed holders in this header only - no co-included header
-// re-declares them).
-extern "C" void startEnumObjects(void*, u32, u32);
-extern "C" CPSkillEnumListSlot* getEntryAt(void*, u32);
 namespace cf { class CfObjectPc; }
 // getCfObjectPc(cf::CfObjectMove*) is declared by the co-included CTitle.hpp
 // with a CHelpBattleObj* view return type, so the real CfObjectPc* form
@@ -3305,10 +3293,10 @@ void UI::CPassiveSkillLine::syncEquipState() {
     if ((s8)field_F3 < 3) {
         u32 names[3] = {0x10, 0x100000, 0x200000};
         CfEnumListHolder holder;
-        startEnumObjects(holder.get(), names[(s8)field_F3], 0);
+        holder.get()->startEnumObjects(names[(s8)field_F3], 0);
         if (holder.get()->mPtrCount >= 1) {
-            CPSkillEnumListSlot* slot = getEntryAt(holder.get(), 0);
-            cf::CfObjectMove* move = slot->move;
+            cf::CfObjEnumList::sObjInfo* slot = holder.get()->getEntryAt(0);
+            cf::CfObjectMove* move = static_cast<cf::CfObjectMove*>(slot->object);
             if (move != 0) {
                 cf::CfObjectPc* pc = getCfObjectPc__FPQ22cf12CfObjectMove(move);
                 if (pc != 0) {

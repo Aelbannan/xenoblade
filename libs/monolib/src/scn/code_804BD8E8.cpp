@@ -14,26 +14,12 @@ namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 extern u8 lbl_eu_8065F428[];
 extern u8 ScnResAnchorArray[];
 
-namespace ml {
-    // Minimal view of ml::CVec3 so we can reference the shared 'zero' vector
-    // (retail symbol zero__Q22ml5CVec3) without pulling in the full header,
-    // whose PSVECMag declaration clashes with this TU's own declaration.
-    struct CVec3 {
-        f32 x;
-        f32 y;
-        f32 z;
-    };
-    extern CVec3 zero __attribute__((unused));
-}
-// Retail shares the vector as zero__Q22ml5CVec3 (plain C symbol).
 using ml::CVec3;
-extern "C" CVec3 zero__Q22ml5CVec3;
-#define ML_ZERO zero__Q22ml5CVec3
 
 // Cross-TU imports (monolib/coli code_804B59C8). C linkage keeps the retail
 // plain symbol names (MWCC would mangle C++-linkage declarations).
 extern "C" u32 Coli_IsSlotActive_ADA0(const char* self);
-extern "C" void launchRayScan(const char* self, u32 a, u32 b);
+extern "C" s32 launchRayScan(const char* self, const void* a, const void* b);
 extern "C" void obbVolumePass(const char* self, u32 a, u32 b, u32 c, u32 d);
 
 // Cross-TU imports (monolib/coli collision manager entry points).
@@ -48,17 +34,15 @@ extern "C" {
 void segVolumePass(void* state, const void* a1, const void* a2,
                    u32 a3, u32 a4, u32 a5);
 void updownRayPass(void* state, const void* pos, u32 filterA,
-                   u32 mode, u32 flag);
+                   u32 mode, u32 flag, f32 rayLen, f32 yBound);
 void updownRayFlag(char* state, const ml::CVec3* pos, u32 filterA, u32 mode, f32 rayLen, f32 yBound);
 void ScnEnvLgt_noopF59C(void* obj, void* other);
 
-void scanVertQuery(void* state, void* a1, void* a2, void* a3, void* a4,
-                   void* a5);
+s32 scanVertQuery(void* state, const void* src, void* dst, f32* angle, u32 flagsA,
+                  u32 flagsB, f32 yOff, f32 yRange);
 }
 extern u8 ScnResValidateCrossingEnabled;
 
-// Defined below; plain C symbol so cross-TU relocs match retail.
-extern "C" s32 ScnRes_ProjectTracked(ml::CVec3* out);
 void operator delete(void* ptr) throw();
 
 extern char lbl_eu_8065F32C[];
@@ -86,8 +70,6 @@ extern u8 ScnResFlatCrossFlag;
 extern u32 ScnResMoveThreshold;
 
 // Defined later in this TU.
-s32 ScnRes_QuantizeVecSteps(f32* v, f32* outLen, s32 flag, f32 scale);
-void ScnRes_DispatchCrossCb_EEEC();
 
 // nw4r math/db helpers (retail plain symbols; C linkage keeps them unmangled).
 
@@ -127,8 +109,8 @@ void* __dt__804BD8E8(ScnRmObj* obj, s32 flags) {
 // recorded data.
 // NOTE: partial reconstruction - the tail of retail is not fully visible in
 // the reference listing; control flow here follows the visible structure.
-extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, ml::CVec3* anchor, f32 t1, f32 t2, f32 t3,
-                  f32 t4, f32 t5, s32 a8, void* a9, s32 a10) {
+extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, const ml::CVec3* anchor, u32 filterA, u32 filterB,
+                                          s32 pushMode, u32 flag, f32 t1, f32 t2, f32 t3, f32 t4, f32 t5) {
     // Local layout views (the shared structs are declared further down the TU).
     struct EntL {
         u8 pad0[0x0C];
@@ -168,7 +150,7 @@ extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, ml::CVec3* anchor, f32
 
     // Quantize the step length of the working vector.
     f32 stepLen;
-    s32 steps = ScnRes_QuantizeVecSteps(&cur.x, &stepLen, a10 != 0 ? 1 : 0, t5);
+    s32 steps = ScnRes_QuantizeVecSteps(&cur.x, &stepLen, pushMode != 0 ? 1 : 0, t5);
     (void)steps;
 
     f32 dy = t1 * t1;
@@ -203,7 +185,7 @@ extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, ml::CVec3* anchor, f32
             }
             f32 inv = nw4r::math::FSqrt(distSq);
             f32 scale = eps / inv;
-            if (a10 != 0) {
+            if (pushMode != 0) {
                 w->entries[j].field_0x0C += (t1 - scale) * dx;
                 w->entries[j].field_0x10 += (t1 - scale) * dyy;
                 w->entries[j].field_0x14 += (t1 - scale) * dz2;
@@ -305,15 +287,16 @@ s32 ScnRes_RegPassSelect_E2E8(const f32* offset, u32 flags, int mode, int select
 
 // Forward the segment-query pass to the collision manager and surface the
 // shared entry count.
-extern "C" u32 ScnRes_SegQueryForward_E348(const void* a1, const void* a2, u32 a3, u32 a4,
+extern "C" s32 ScnRes_SegQueryForward_E348(const void* a1, const void* a2, u32 a3, u32 a4,
                   u32 a5) {
     segVolumePass((void*)lbl_eu_8065F32C, a1, a2, a3, a4, a5);
     return lbl_eu_80665988;
 }
 
 // Forward the vertical ray registration pass to the collision manager.
-extern "C" u32 ScnRes_VertRayForward_E398(const void* a1, u32 a2, u32 a3, u32 a4) {
-    updownRayPass((void*)lbl_eu_8065F32C, a1, a2, a3, a4);
+extern "C" s32 ScnRes_VertRayForward_E398(const void* pos, u32 filterA, u32 mode, u32 flag, f32 rayLen,
+                                          f32 yBound) {
+    updownRayPass((void*)lbl_eu_8065F32C, pos, filterA, mode, flag, rayLen, yBound);
     return lbl_eu_80665988;
 }
 
@@ -332,16 +315,9 @@ s32 ScnRes_MoverRayProject(ml::CVec3* out, const ml::CVec3* pos, u32 filter, u32
     return 0;
 }
 
-// 12-byte header block copied out of a ScnResourceEntry.
-struct ScnResHead {
-    u32 field_0x00;  // 0x00
-    u32 field_0x04;  // 0x04
-    u32 field_0x08;  // 0x08
-};
-
 struct ScnResourceEntry {
-    ScnResHead head;             // 0x00
-    ScnResHead mid;              // 0x0C - second header block
+    ml::CVec3 head;              // 0x00 - hit position
+    ml::CVec3 mid;               // 0x0C - hit normal
     void* field_0x18;            // 0x18 - payload pointer
     u32 field_0x1C;              // 0x1C
     int value;                   // 0x20
@@ -372,48 +348,42 @@ struct ScnWork {
     Rec12 recs[32];         // 0x498 (ScnResHistoryRecords)
 };
 
-void ScnRes_Notify2Word_E458(u32 a1, u32 a2) {
-    launchRayScan(lbl_eu_8065F32C, a1, a2);
+s32 ScnRes_Notify2Word_E458(const void* from, const void* to) {
+    return launchRayScan(lbl_eu_8065F32C, from, to);
 }
 
-extern "C" void ScnRes_Notify5Ptr_E470(void* a1, void* a2, void* a3, void* a4, void* a5) {
-    scanVertQuery(lbl_eu_8065F32C, a1, a2, a3, a4, a5);
+extern "C" s32 ScnRes_Notify5Ptr_E470(const void* src, void* dst, f32* angle, u32 flagsA, u32 flagsB, f32 yOff,
+                                      f32 yRange) {
+    return scanVertQuery(lbl_eu_8065F32C, src, dst, angle, flagsA, flagsB, yOff, yRange);
 }
 
 u32 ScnRes_IsStateActive_E4A0() {
     return Coli_IsSlotActive_ADA0(lbl_eu_8065F32C);
 }
 
-u32 ScnRes_GetEntryCount_E4AC(void) {
+s32 ScnRes_GetEntryCount_E4AC() {
     return lbl_eu_80665988;
 }
 
 // Copy the 12-byte header of resource entry [index] into dst.
-extern "C" void ScnRes_CopyEntryHead(ScnResHead* dst, int index) {
+extern "C" void ScnRes_CopyEntryHead(ml::CVec3* dst, int index) {
     ScnResourceEntry* entries = (ScnResourceEntry*)lbl_eu_8065F428;
-    u32 head0 = entries[index].head.field_0x00;
-    dst->field_0x04 = entries[index].head.field_0x04;
-    dst->field_0x00 = head0;
-    dst->field_0x08 = entries[index].head.field_0x08;
+    *dst = entries[index].head;
 }
 
 // Copy the 12-byte secondary header of resource entry [index] into dst.
-extern "C" void ScnRes_CopyEntryMid(ScnResHead* dst, int index) {
+extern "C" void ScnRes_CopyEntryMid(ml::CVec3* dst, int index) {
     ScnResourceEntry* entries = (ScnResourceEntry*)lbl_eu_8065F428;
-    u32 mid0 = entries[index].mid.field_0x00;
-    dst->field_0x04 = entries[index].mid.field_0x04;
-    dst->field_0x00 = mid0;
-    dst->field_0x08 = entries[index].mid.field_0x08;
+    *dst = entries[index].mid;
 }
 
-extern "C" void* ScnRes_GetEntryPtr_E50C(u32 idx) { return &((ScnResourceEntry*)lbl_eu_8065F428)[idx]; }
+extern "C" ml::CVec3* ScnRes_GetEntryPtr_E50C(u32 idx) { return &((ScnResourceEntry*)lbl_eu_8065F428)[idx].head; }
 
-extern "C" void* ScnRes_GetEntryHead2_E520(int index) {
+extern "C" ml::CVec3* ScnRes_GetEntryHead2_E520(int index) {
     return &((ScnResourceEntry*)lbl_eu_8065F428)[index].mid;
 }
 
-extern "C" s32 ScnRes_ProjectTracked(ml::CVec3* out);
-extern "C" void ScnRes_ProjThunk_E538(void) { ((s32 (*)())&ScnRes_ProjectTracked)(); }
+extern "C" s32 ScnRes_ProjThunk_E538(ml::CVec3* out) { return ScnRes_ProjectTracked(out); }
 
 // Fetch the scale/pair table row referenced by resource entry [index].
 s32 ScnRes_FetchScaleRow_E53C(f32* dst, s32 index) {
@@ -430,14 +400,13 @@ s32 ScnRes_FetchScaleRow_E53C(f32* dst, s32 index) {
     return 0;
 }
 
-int ScnRes_ScanFlaggedEntry_EE54(u32 flags);
 int ScnRes_HasFlaggedEntry_E5A0(u32 flags) { return ScnRes_ScanFlaggedEntry_EE54(flags); }
 
-int ScnRes_IsEntryFlagged_EEAC(u32 flags, u32 index);
-extern "C" void ScnRes_EntryFlagThunk_E5A4(void) { ((int (*)())&ScnRes_IsEntryFlagged_EEAC)(); }
+extern "C" int ScnRes_EntryFlagThunk_E5A4(u32 flags, u32 index) { return ScnRes_IsEntryFlagged_EEAC(flags, index); }
 
-s32 ScnRes_ReadTableByte_EDFC(u32* dst, u32 mask, u32 index, u32 offset);
-extern "C" void ScnRes_TableByteThunk_E5A8(void) { ((s32 (*)())&ScnRes_ReadTableByte_EDFC)(); }
+extern "C" s32 ScnRes_TableByteThunk_E5A8(u32* dst, u32 mask, u32 index, u32 offset) {
+    return ScnRes_ReadTableByte_EDFC(dst, mask, index, offset);
+}
 
 int ScnRes_HasHighFlagEntry_E5AC() {
     return ScnRes_ScanFlaggedEntry_EE54(0x8000);
@@ -465,8 +434,7 @@ int ScnRes_IsEntryValued_E604(int index) {
     return entries[index].value != 0;
 }
 
-void ScnRes_InstallCrossCb_F3B4(s32 flag);
-extern "C" void ScnRes_XCrossCbThunk_E628(void) { ((void (*)())&ScnRes_InstallCrossCb_F3B4)(); }
+extern "C" void ScnRes_XCrossCbThunk_E628(s32 flag) { ScnRes_InstallCrossCb_F3B4(flag); }
 
 // Triangle descriptor referenced by the resource-entry header words.
 struct ScnTriInfo {
@@ -715,7 +683,6 @@ void ScnRes_DispatchCrossCb_EEEC() {
 // normalized offset between the tracked position and the entry position, run
 // the threshold ladder, project onto the crossing-history table and flag the
 // ground/anchor crossings.
-extern "C" s32 ScnRes_ValidateCrossing(s32 idx);
 s32 ScnRes_ValidateCrossing(s32 idx) {
     ScnWork* w = (ScnWork*)lbl_eu_8065F428;
     ml::CVec3* ref;
@@ -741,7 +708,7 @@ s32 ScnRes_ValidateCrossing(s32 idx) {
             dir = diff;
             f32 mag2 = dir.x * dir.x + dir.y * dir.y + dir.z * dir.z;
             if (mag2 == 0.0f) {
-                dir = ML_ZERO;
+                dir = ml::CVec3::zero;
             } else {
                 PSVECNormalize((const Vec*)&dir, (Vec*)&dir);
             }

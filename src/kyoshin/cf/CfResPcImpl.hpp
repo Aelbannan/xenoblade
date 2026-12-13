@@ -1,4 +1,5 @@
 #pragma once
+#include "monolib/scn/code_804BD8E8.hpp"
 #include "kyoshin/cf/CfTFile.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
 #include "kyoshin/menu/MenuSndApi.hpp"
@@ -367,11 +368,6 @@ extern CfResPcImplPmfEntry cfResPcPmfDispatch[4];
 // Secondary vtable for CfResPcImpl, stored at +0x10 by the ctor (.data).
 extern "C" void* lbl_eu_80532774[];
 
-// Float seed written to +0x04 by the ctor (.sdata2). Declared const so MWCC
-// treats the pool load as a constant and hoists the lfs above the frame
-// stores (MWCC_CASES: `extern const float` scheduling fix).
-extern const float lbl_eu_80667A40;
-
 // C-ABI import previously pulled in via cf/CfBdat.hpp (not included here;
 // see the note in CfResPcImpl.cpp).
 extern "C" int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
@@ -478,9 +474,6 @@ extern cf::CfResPcAreaEntry lbl_eu_805327F8[8];
 // Position table copied by CfResPcImpl_open (.data, 0x50 bytes).
 extern const cf::CfResPcPosTable cfResPcPosTableData;
 
-// Float constant passed to the +0x48 slot by CfResPcImpl_open (.sdata2).
-extern const float lbl_eu_80667A60;
-
 // Model-layer global passed as the first scnImN4BuildByIdx argument (.sbss).
 
 // C-ABI imports used by CfResPcImpl_advance (defined in CfRes.cpp / IResInfo.cpp /
@@ -491,7 +484,6 @@ namespace cf { class CfObjectModel; } class CScnItemModelNw4r; void CfModel_Inst
 #include "kyoshin/cf/CMcaFile.hpp"
 extern "C" void simResetAnimAtC(void* obj, const char* name);
 extern "C" char* Tok_FormatRes(void* handle);
-extern "C" int ScnRes_Notify5Ptr_E470(void* a1, void* a2, void* a3, void* a4, void* a5);
 extern "C" void* __dynamic_cast(void* obj, long offset, const void* src_type,
                                 const void* dst_type, void* src2dst);
 
@@ -514,21 +506,6 @@ extern "C" void __dt__Q22cf11CfResPcImplFv();
 // sdata locator owned by another TU (first word of the .data descriptor at
 // lbl_eu_805327E0; same forward-decl pattern as CfResObjImpl.hpp).
 extern const void* __RTTI__Q22cf9CfResImpl[2];
-// .sdata2 float constants used by CfResPcImpl_advance.
-extern const float lbl_eu_80667A44;
-extern const float lbl_eu_80667A4C;
-extern const float lbl_eu_80667A50;
-extern const float lbl_eu_80667A54;
-extern const float lbl_eu_80667A58;
-extern const float lbl_eu_80667A5C;
-extern const float lbl_eu_80667A64;
-// Second word of the trailing float pair at retail .sdata2 0x28
-// (0.5f + 0.0f pad); defined as member f68 of the .sdata2 pool struct in
-// CfResPcImpl.cpp.
-extern const float lbl_eu_80667A68;
 extern const float lbl_eu_80666B08;
 extern f32 lbl_eu_8066AF20; // f32 form: must match CtrlMoveBase.hpp (10197/10505 on mixed spellings)
 
-// Collision/position stepper (retail unmangled name): 6 int-ish args + 5 float args.
-extern "C" u32 ScnRes_ResolveGroundHeight(void* a, void* b, u32 c, u32 d, u32 e, u32 f,
-                              f32 g, f32 h, f32 i, f32 j, f32 k);

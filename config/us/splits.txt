@@ -1235,7 +1235,7 @@ kyoshin/cf/CfResPcImpl.cpp:
 	.data        start:0x80532730 end:0x80532838
 	.rodata        start:0x80503b30 end:0x80503bd8
 	.sdata        start:0x806624c0 end:0x806624e0
-	.sdata2        start:0x80667a40 end:0x80667a70
+	.sdata2        start:0x80667a40 end:0x80667a6c
 kyoshin/cf/code_8018F8D8.cpp:
 	extab       start:0x8000F1A4 end:0x8000F2C4
 	extabindex  start:0x8002A190 end:0x8002A2EC

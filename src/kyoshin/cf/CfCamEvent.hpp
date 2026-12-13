@@ -1,5 +1,6 @@
 #pragma once
 
+#include "monolib/scn/code_804BD8E8.hpp"
 #include <types.h>
 #include "monolib/math.hpp"
 
@@ -172,8 +173,6 @@ extern "C" int cfCam_correctCamGround(void*, ml::CVec3*, ml::CVec3*, ml::CVec3*,
 extern "C" void cfCam_applyRelPos(void*, void*, void*, int, float, float);
 class CScn;
 CScn* CfRes_getScene();
-extern "C" int ScnRes_VertRayForward_E398(void*, u32, u32, u32, f32, f32);
-extern "C" void ScnRes_CopyEntryHead(void*, int);
 extern const f32 lbl_eu_8066626C;
 extern const f32 lbl_eu_80666270;
 extern const f32 lbl_eu_80666274;

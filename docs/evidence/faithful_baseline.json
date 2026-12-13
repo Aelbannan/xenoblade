@@ -367,7 +367,7 @@
   "main/kyoshin/cf/CfPadTask": 1,
   "main/kyoshin/cf/CfRes": 42,
   "main/kyoshin/cf/CfResObjImpl": 2,
-  "main/kyoshin/cf/CfResPcImpl": 95,
+  "main/kyoshin/cf/CfResPcImpl": 66,
   "main/kyoshin/cf/CfResReloadImpl": 12,
   "main/kyoshin/cf/CfResTboxImpl": 138,
   "main/kyoshin/cf/CfScript": 18,

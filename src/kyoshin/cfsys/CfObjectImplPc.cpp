@@ -1246,7 +1246,7 @@ void cf::CfObjectImplPc::driveTransition(void* src, u32 a3, u32 a4, u32 a5, u32 
     // access (no cached pointers - retail holds none).
     if (pcActor(this)->field_3F64 != 0) {
         pcActor(this)->field_3F64->field4B4 =
-            getAnimChain(pcActor(this)->field_3F60);
+            pcActor(this)->field_3F60->getAnimChain();
         startAnimSlot(pcActor(this)->field_3F64, a3,
                       0,
                       pcActor(this)->field_3F60
@@ -1258,8 +1258,7 @@ void cf::CfObjectImplPc::driveTransition(void* src, u32 a3, u32 a4, u32 a5, u32 
                           pcActor(this)->field_3F60
                               ->field374);
             pcActor(this)->field_3F64->field4B4 =
-                getAnimChain(
-                    pcActor(this)->field_3F60);
+                pcActor(this)->field_3F60->getAnimChain();
             startAnimSlot(
                 pcActor(this)->field_3F64, a3, 0,
                 pcActor(this)->field_3F60->field4C8,
@@ -1268,7 +1267,7 @@ void cf::CfObjectImplPc::driveTransition(void* src, u32 a3, u32 a4, u32 a5, u32 
     }
     if (pcActor(this)->field_3F68 != 0) {
         pcActor(this)->field_3F68->field4B4 =
-            getAnimChain(pcActor(this)->field_3F60);
+            pcActor(this)->field_3F60->getAnimChain();
         startAnimSlot(pcActor(this)->field_3F68, a3,
                       0,
                       pcActor(this)->field_3F60
@@ -1280,8 +1279,7 @@ void cf::CfObjectImplPc::driveTransition(void* src, u32 a3, u32 a4, u32 a5, u32 
                           pcActor(this)->field_3F60
                               ->field374);
             pcActor(this)->field_3F68->field4B4 =
-                getAnimChain(
-                    pcActor(this)->field_3F60);
+                pcActor(this)->field_3F60->getAnimChain();
             startAnimSlot(
                 pcActor(this)->field_3F68, a3, 0,
                 pcActor(this)->field_3F60->field4C8,

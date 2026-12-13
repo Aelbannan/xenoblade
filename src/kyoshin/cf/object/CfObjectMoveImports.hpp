@@ -4,6 +4,7 @@
 // public CfObjectMove.hpp, which keeps the class, so includers that only need
 // the class do not inherit these C-linkage call forms).
 
+#include "monolib/scn/code_804BD8E8.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 
 // Scene/manager queries used by CfObjectMove_testMoveProximity / CfObjectMove_resetMoveTarget / CfObjectMove_initAnimTarget.
@@ -27,10 +28,6 @@ u32 CfModel_GetFlag7A8(cf::CfObjectModel* moveObj);
 // Region-library helpers used by CfObjectMove_resetMoveTarget / CfObjectMove_initAnimTarget.
 extern "C" void ColiNodeSetWord8Rebuild(void* region);
 extern "C" void ColiResolveNodeMove(void* region, void* out, const void* vec, void* out2);
-// Collision/position stepper (defined in kyoshin/cf/CActParamAnimGame.cpp,
-// retail unmangled name): 6 int-ish args + 5 float args.
-extern "C" u32 ScnRes_ResolveGroundHeight(void* a, void* b, u32 c, u32 d, u32 e, u32 f,
-                              f32 g, f32 h, f32 i, f32 j, f32 k);
 // CfObjectMove_initAnimTarget's bdat-flag tail calls ScnEnvLgt_EnableFlag100
 // (monolib/scn/code_804BF59C.hpp, via CScnItemModel.hpp) on the model's
 // env-light block.

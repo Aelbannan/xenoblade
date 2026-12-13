@@ -196,7 +196,6 @@ void* UIBattleFindSysTimg(const char* name);
 // CMenuArtsSelect_CreateArtsRef arts-ref allocator: CfGameManager creates the ref object.
 // CMenuArtsSelect_CheckTalentUse player gate: converts a CfObjectMove to its actor container.
 extern "C" BattleActor* getCfObjectPc__FPQ22cf12CfObjectMove(cf::CfObjectMove* objMove);
-extern "C" bool pushYawToLink(void*);
 
 
 // name-guess: 0x804FD0D0 is the contiguous posX/posY/scale table read by Init,
@@ -3226,7 +3225,7 @@ int CMenuArtsSelect_CheckTalentUse(CMenuArtsSelect* menu) {
         cf::CActParamAnimGame* sub = actor->mField3F60;
         if (sub == NULL) return 0;
         int v = countActiveSlots();
-        if (pushYawToLink(sub) != 0) {
+        if (sub->pushYawToLink() != 0) {
             if (v > 1) return 1;
         } else {
             if (v > 0) return 1;

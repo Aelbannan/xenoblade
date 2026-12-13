@@ -212,18 +212,11 @@ void setAnimPosVec(void*, const ml::CVec3*);
 // memberized: void (CActParamAnim* anim)->stopAnimMove();
 // memberized: f32 (CActParamAnim* anim)->getAnimWalkKmh();
 f32 getAnimMinSpeed();
-u32 ScnRes_SegQueryForward_E348(const void* a1, const void* a2, u32 a3, u32 a4, u32 a5);
-u32 ScnRes_EntryFlagThunk_E5A4(u32, u32);
 
-int ScnRes_Notify5Ptr_E470(void*, void*, void*, void*, void*, f32, f32);
-int ScnRes_TableByteThunk_E5A8(void*, u32, u32, u32);
-void* ScnRes_GetEntryHead2_E520(int);
-void* ScnRes_GetEntryPtr_E50C(u32);
 
 int ColiResolveNodeMove(void*, ml::CVec3*, ml::CVec3*, ml::CVec3*);
 int Coli_WalkReport(void*, ml::CVec3*, ml::CVec3*, ml::CVec3*, ml::CVec3*);
 void setAnimHeight(CActParamAnim* anim, f32 val);
-void ScnRes_XCrossCbThunk_E628(int);
 extern "C" void* getGimmickListHead__Q22cf13CfGameManagerFv(void);
 void ColiSetAxisBlockInverse(void*, const ml::CVec3*);
 void ColiResolveMoveDefault(void*, void*, void*, void*, void*);
@@ -236,21 +229,13 @@ f32 sAnimGameQuarterPiRad; // name-guess: cached ml::pi * 0.25 used as turn-scal
 ml::CVec3 zero__Q22ml5CVec3;
 }
 f32 simGetTvFadeConst();
-u32 ScnRes_GetEntryCount_E4AC(void);
 
 // ScnRes_VertRayForward_E398's retail ABI passes two FP args (f1, f2) after the four GPR
 // args; the header now owns the extern "C" decl (6 GPR+FP args), and the
 // already-matched runBattleMove 4-arg call site casts to a 4-arg fn type.
 typedef int (*BE398Fn4)(void*, u32, u32, u32);
 // ScnRes_ResolveGroundHeight (11-arg; header-owned extern "C") cast helpers.
-typedef u32 (*BD94CFn)(void*, void*, u32, u32, u32, u32, f32, f32, f32, f32, f32);
 typedef u32 (*BD94CFn6)(void*, void*, u32, u32, u32, u32);
-
-// Collision-query result object returned by ScnRes_GetEntryHead2_E520 / ScnRes_GetEntryPtr_E50C:
-// position triple with the height at +4.
-struct CActParamAnimGameBeObj {
-    f32 x, y, z;
-};
 
 // Main per-frame actor update: resolves the ground/obstacle probes, runs the
 // obstacle-scan loop (nearest/tallest hits), refreshes the facing vector, and
@@ -263,7 +248,7 @@ void trackGroundAt(cf::CActParamAnimGame* selfV) {
     self->field47C = -10000.0f;
     self->field0C &= ~0x800;
     self->field4AC = 0;
-    self->vec520() = zero__Q22ml5CVec3;
+    self->vec520 = zero__Q22ml5CVec3;
 
     if (self->field4EC & 0x40) {
         self->field4EC &= ~0x40;
@@ -274,15 +259,15 @@ void trackGroundAt(cf::CActParamAnimGame* selfV) {
         // Ground contact already tracked: probe straight down, then commit.
         ml::CVec3 vecA(lbl_eu_80666040, 2.0f, lbl_eu_80666040);
         ml::CVec3 vec220 = self->vec3A8() + vecA;
-        if (ScnRes_Notify5Ptr_E470(&vec220, &self->vec520(), 0, 0, 0, -8.0f, lbl_eu_80666040)) {
-            CActParamAnimGameBeObj* obj = (CActParamAnimGameBeObj*)ScnRes_GetEntryHead2_E520(0);
+        if (ScnRes_Notify5Ptr_E470(&vec220, &self->vec520, 0, 0, 0, -8.0f, lbl_eu_80666040)) {
+            ml::CVec3* obj = ScnRes_GetEntryHead2_E520(0);
             if (obj->y < 0.0f) {
                 self->field4EC |= 0x20000000;
             } else {
-                ml::CVec3 vec88 = self->vec3A8() + self->vec520();
-                self->field488 += self->field524;
+                ml::CVec3 vec88 = self->vec3A8() + self->vec520;
+                self->field488 += self->vec520.y;
                 setAnimSubPos((CActParamAnim*)self, (const CActParamAnimData3*)&vec88);
-                if (self->mModel) scnImN4DynStop(static_cast<CScnItemModelNw4r*>(self->mModel), self->vec520());
+                if (self->mModel) scnImN4DynStop(static_cast<CScnItemModelNw4r*>(self->mModel), self->vec520);
             }
         }
         if ((self->field0C & 0x80) == 0) {
@@ -300,28 +285,28 @@ void trackGroundAt(cf::CActParamAnimGame* selfV) {
         ml::CVec3 vec214 = self->vec3A8() + vecA;
         f32 localF = 0.0f;
         if (self->field3CC == 0.0f && self->field3D4 == 0.0f) {
-            if (ScnRes_Notify5Ptr_E470(&vec214, &self->vec520(), &localF, 0, 0, -8.0f, lbl_eu_80666040)) {
-                CActParamAnimGameBeObj* obj = (CActParamAnimGameBeObj*)ScnRes_GetEntryHead2_E520(0);
+            if (ScnRes_Notify5Ptr_E470(&vec214, &self->vec520, &localF, 0, 0, -8.0f, lbl_eu_80666040)) {
+                ml::CVec3* obj = ScnRes_GetEntryHead2_E520(0);
                 if (obj->y < 0.0f) {
                     self->field4EC |= 0x20000000;
                 } else {
-                    ml::CVec3 vec = self->vec3A8() + self->vec520();
-                    self->field488 += self->field524;
+                    ml::CVec3 vec = self->vec3A8() + self->vec520;
+                    self->field488 += self->vec520.y;
                     setAnimSubPos((CActParamAnim*)self, (const CActParamAnimData3*)&vec);
                     if (localF != 0.0f) setTurnScale((CActParamAnim*)self, localF + self->field444);
-                    if (self->mModel) scnImN4DynStop(static_cast<CScnItemModelNw4r*>(self->mModel), self->vec520());
+                    if (self->mModel) scnImN4DynStop(static_cast<CScnItemModelNw4r*>(self->mModel), self->vec520);
                 }
             }
         } else {
-            if (ScnRes_Notify5Ptr_E470(&vec214, &self->vec520(), 0, 0, 0, -8.0f, lbl_eu_80666040)) {
-                CActParamAnimGameBeObj* obj = (CActParamAnimGameBeObj*)ScnRes_GetEntryHead2_E520(0);
+            if (ScnRes_Notify5Ptr_E470(&vec214, &self->vec520, 0, 0, 0, -8.0f, lbl_eu_80666040)) {
+                ml::CVec3* obj = ScnRes_GetEntryHead2_E520(0);
                 if (obj->y < 0.0f) {
                     self->field4EC |= 0x20000000;
                 } else {
-                    ml::CVec3 vec = self->vec3A8() + self->vec520();
-                    self->field488 += self->field524;
+                    ml::CVec3 vec = self->vec3A8() + self->vec520;
+                    self->field488 += self->vec520.y;
                     setAnimSubPos((CActParamAnim*)self, (const CActParamAnimData3*)&vec);
-                    if (self->mModel) scnImN4DynStop(static_cast<CScnItemModelNw4r*>(self->mModel), self->vec520());
+                    if (self->mModel) scnImN4DynStop(static_cast<CScnItemModelNw4r*>(self->mModel), self->vec520);
                 }
             }
         }
@@ -341,7 +326,7 @@ shared:
         ml::CVec3 vec4C = self->vec3A8() + vecB;
         ml::CVec3 vec124 = vec4C;
         int needDefault = 1;
-        if (ScnRes_VertRayForward_E398((float*)&vec124, 0xa04, 0, 1, -30.0f, lbl_eu_80666040)) {
+        if (ScnRes_VertRayForward_E398(&vec124, 0xa04, 0, 1, -30.0f, lbl_eu_80666040)) {
             int count = ScnRes_GetEntryCount_E4AC();
             f32 f30 = 0.3f + self->field3AC;
             int lowerIdx = -1;
@@ -370,7 +355,7 @@ shared:
                         }
                     }
                 } else {
-                    CActParamAnimGameBeObj* obj = (CActParamAnimGameBeObj*)ScnRes_GetEntryHead2_E520(faceFlag);
+                    ml::CVec3* obj = ScnRes_GetEntryHead2_E520(faceFlag);
                     f32 y = vec208.y;
                     if (obj->y > 0.0f) {
                         if (f30 > y) {
@@ -428,9 +413,9 @@ shared:
                     f24 = 1.3f + f23;
                     int cand;
                     for (cand = 0; cand < count; cand++) {
-                        if (((CActParamAnimGameBeObj*)ScnRes_GetEntryHead2_E520(cand))->y < 0.0f
-                            && ((CActParamAnimGameBeObj*)ScnRes_GetEntryHead2_E520(cand))->y >= f27) {
-                            f32 g = ((CActParamAnimGameBeObj*)ScnRes_GetEntryPtr_E50C(cand))->y;
+                        if ((ScnRes_GetEntryHead2_E520(cand))->y < 0.0f
+                            && (ScnRes_GetEntryHead2_E520(cand))->y >= f27) {
+                            f32 g = (ScnRes_GetEntryPtr_E50C(cand))->y;
                             if (f23 < g && f24 > g) { f24 = g; bandIdx = cand; }
                         }
                     }
@@ -474,11 +459,11 @@ shared:
                 }
             }
             if (selIdx != -1) {
-                CActParamAnimGameBeObj* o = (CActParamAnimGameBeObj*)ScnRes_GetEntryPtr_E50C(selIdx);
+                ml::CVec3* o = ScnRes_GetEntryPtr_E50C(selIdx);
                 *(u32*)&self->field3E4 = *(u32*)&o->x;
                 *(u32*)&self->field3E8 = *(u32*)&o->y;
                 *(u32*)&self->field3EC = *(u32*)&o->z;
-                CActParamAnimGameBeObj* o2 = (CActParamAnimGameBeObj*)ScnRes_GetEntryHead2_E520(selIdx);
+                ml::CVec3* o2 = ScnRes_GetEntryHead2_E520(selIdx);
                 *(u32*)&self->field3D8 = *(u32*)&o2->x;
                 *(u32*)&self->field3DC = *(u32*)&o2->y;
                 *(u32*)&self->field3E0 = *(u32*)&o2->z;
@@ -537,7 +522,7 @@ shared:
                     refIdx = selIdx;
                 }
                 if (ScnRes_EntryFlagThunk_E5A4(0x20000, refIdx)) {
-                    f32 objY = ((CActParamAnimGameBeObj*)ScnRes_GetEntryPtr_E50C(refIdx))->y;
+                    f32 objY = (ScnRes_GetEntryPtr_E50C(refIdx))->y;
                     if (self->field3AC - objY <= lbl_eu_80666044) {
                         self->field4EC |= 0x1000000;
                         ScnRes_TableByteThunk_E5A8(&local8, 0x20000, refIdx, 1);
@@ -682,8 +667,8 @@ void runBattleMove(void* selfV) {
     if (self->field530 & 4) pos.y += 0.5f;
     if (self->field530 & 8) {
         pos.y -= 2.0f;
-        pos.x = self->field514 - 2.0f * nw4r::math::SinFIdx(40.743663f * self->field444);
-        pos.z = self->field51C - 2.0f * nw4r::math::CosFIdx(40.743663f * self->field444);
+        pos.x = self->vec514.x - 2.0f * nw4r::math::SinFIdx(40.743663f * self->field444);
+        pos.z = self->vec514.z - 2.0f * nw4r::math::CosFIdx(40.743663f * self->field444);
     }
     self->field530 &= 0xFFF1;
     goto commit;
@@ -700,8 +685,8 @@ bit1clear:
         }
     }
     moved = 0;
-    pos.x += 0.1f * (self->field514 - pos.x);
-    pos.z += 0.1f * (self->field51C - pos.z);
+    pos.x += 0.1f * (self->vec514.x - pos.x);
+    pos.z += 0.1f * (self->vec514.z - pos.z);
     {
         dir = ml::CVec3(nw4r::math::SinFIdx(40.743663f * self->field444), 0.0f, nw4r::math::CosFIdx(40.743663f * self->field444));
         up = pos + ((self->field530 & 4) ? ml::CVec3(0.0f, 1.0f, 0.0f) : ml::CVec3(0.0f, -1.5f, 0.0f));
@@ -734,15 +719,15 @@ mode0:
             }
         }
         if (self->field530 & 0x20) {
-            pos.y += 0.1f * (self->field518 - pos.y);
+            pos.y += 0.1f * (self->vec514.y - pos.y);
             setAnimSubPos((CActParamAnim*)self, (const CActParamAnimData3*)&pos);
         }
         moved = 0;
         goto next;
     }
     if ((self->field530 & 0x100) != 0) {
-        f32 dx = self->field514 - pos.x;
-        f32 dz = self->field51C - pos.z;
+        f32 dx = self->vec514.x - pos.x;
+        f32 dz = self->vec514.z - pos.z;
         if (dx * dx + dz * dz < 0.0001f) {
             self->field530 &= 0xFEFF;
         } else {
@@ -919,7 +904,7 @@ ground:
                 target2.y += 0.9f;
                 if (((BE398Fn4)ScnRes_VertRayForward_E398)(&target2, self->field4A8, 0, 0) != 0) {  // DEBT(callcast): C symbol; retail callers use several incompatible arities / GPR-vs-FPR arg views
                     void* e = ScnRes_GetEntryPtr_E50C(0);
-                    target2.y -= 1.4f - (((CActParamAnimGameBeObj*)e)->y - target2.y);
+                    target2.y -= 1.4f - (((ml::CVec3*)e)->y - target2.y);
                 }
                 {
                     ml::CVec3 d2 = dirM * 2.0f;
@@ -1009,7 +994,7 @@ void cf::CActParamAnimGame::dispatchState() {
             u16 flags = v->field530;
             if (flags & 0x30) {
                 v->field530 &= 0xF5CF;
-                setAnimSubPos((CActParamAnim*)this, (const CActParamAnimData3*)&v->field514);
+                setAnimSubPos((CActParamAnim*)this, (const CActParamAnimData3*)&v->vec514);
             } else if (flags & 0x800) {
                 // Small lateral pull toward the facing direction. Build the
                 // position member-wise, clear the flag between the position
@@ -1475,13 +1460,13 @@ bool probeGroundAt(cf::CActParamAnimGame* selfV) {
     vecEC.y = self->field3AC + 0.5f;
     vecEC.z = -norm.z * lbl_eu_806619F8 + hit.z;
     setTurnScale((CActParamAnim*)selfV, 0.024543693f * nw4r::math::Atan2FIdx(-norm.x, -norm.z));
-    if (ScnRes_VertRayForward_E398((float*)&vecEC, self->field4A8, 0, 0,
+    if (ScnRes_VertRayForward_E398(&vecEC, self->field4A8, 0, 0,
                                  -2.0f, lbl_eu_8066AF20) != 0) {
-        ScnRes_CopyEntryHead(&self->field514, 0);
+        ScnRes_CopyEntryHead(&self->vec514, 0);
     } else {
-        self->field514 = vecEC.x;
-        self->field518 = vecEC.y;
-        self->field51C = vecEC.z;
+        self->vec514.x = vecEC.x;
+        self->vec514.y = vecEC.y;
+        self->vec514.z = vecEC.z;
     }
     return true;
 }
@@ -1513,7 +1498,7 @@ bool refineHitNorm(cf::CActParamAnimGame* selfV) {
     if (ScnRes_SegQueryForward_E348(&base, &destC, self->field4A8, 0, 0) != 0) {
         return false;
     }
-    if (ScnRes_VertRayForward_E398((float*)&destC, self->field4A8, 0, 0,
+    if (ScnRes_VertRayForward_E398(&destC, self->field4A8, 0, 0,
                                  -2.0f, lbl_eu_8066AF20) != 0) {
         return false;
     }
@@ -1544,13 +1529,13 @@ bool refineHitNorm(cf::CActParamAnimGame* selfV) {
     base.x = -norm.x * lbl_eu_806619FC + land.x;
     base.y = self->field3AC + lbl_eu_80666044;
     base.z = -norm.z * lbl_eu_806619FC + land.z;
-    if (ScnRes_VertRayForward_E398((float*)&base, self->field4A8, 0, 0,
+    if (ScnRes_VertRayForward_E398(&base, self->field4A8, 0, 0,
                                  -2.0f, lbl_eu_8066AF20) != 0) {
-        ScnRes_CopyEntryHead(&self->field514, 0);
+        ScnRes_CopyEntryHead(&self->vec514, 0);
     } else {
-        self->field514 = base.x;
-        self->field518 = base.y;
-        self->field51C = base.z;
+        self->vec514.x = base.x;
+        self->vec514.y = base.y;
+        self->vec514.z = base.z;
     }
     return true;
 }
@@ -1563,7 +1548,7 @@ bool probeStandGnd(cf::CActParamAnimGame* selfV) {
     cf::CActParamAnimGame* self = (cf::CActParamAnimGame*)selfV;
     if (self->field52C == 1 || (u32)(self->field52C - 3) <= 1) {
         ml::CVec3 vec(self->field3A8, self->field3AC, self->field3B0);
-        if (ScnRes_VertRayForward_E398((float*)&vec, self->field4A8, 0, 0, 2.5f, lbl_eu_80666040) == 0) {
+        if (ScnRes_VertRayForward_E398(&vec, self->field4A8, 0, 0, 2.5f, lbl_eu_80666040) == 0) {
             vec.y += 2.5f;
             f32 sinv = nw4r::math::SinFIdx(40.743664f * self->field444);
             ml::CVec3 dir;
@@ -1575,16 +1560,16 @@ bool probeStandGnd(cf::CActParamAnimGame* selfV) {
             dir.y = dir.y * lbl_eu_80666044 + vec.y;
             dir.z = dir.z * lbl_eu_80666044 + vec.z;
             if (ScnRes_SegQueryForward_E348(&vec, &dir, self->field4A8, 0, 0) == 0) {
-                if (ScnRes_VertRayForward_E398((float*)&dir, self->field4A8, 0, 0, -2.0f, lbl_eu_8066AF20) != 0) {
+                if (ScnRes_VertRayForward_E398(&dir, self->field4A8, 0, 0, -2.0f, lbl_eu_8066AF20) != 0) {
                     ml::CVec3 g;
                     ScnRes_CopyEntryHead(&g, 0);
                     if (g.y - self->field3AC <= 2.0f) {
                         ml::CVec3 t(self->field3A8, self->field3AC, self->field3B0);
                         t.y = g.y - 2.0f;
                         setAnimSubPos((CActParamAnim*)selfV, (const CActParamAnimData3*)&t);
-                        self->field514 = g.x;
-                        self->field518 = g.y;
-                        self->field51C = g.z;
+                        self->vec514.x = g.x;
+                        self->vec514.y = g.y;
+                        self->vec514.z = g.z;
                         return true;
                     }
                 }
@@ -1609,27 +1594,27 @@ bool snapActorDown(cf::CActParamAnimGame* selfV) {
         f32 cosv = nw4r::math::CosFIdx(self->field444 * 40.743664f);
         vec.z = vec.z + 0.1f * (-cosv);
         vec.y = vec.y + lbl_eu_80666044;
-        if (ScnRes_VertRayForward_E398((float*)&vec, self->field4A8, 0, 0, -1.0f, lbl_eu_80666040) != 0) {
+        if (ScnRes_VertRayForward_E398(&vec, self->field4A8, 0, 0, -1.0f, lbl_eu_80666040) != 0) {
             ml::CVec3 g;
             ScnRes_CopyEntryHead(&g, 0);
             if (self->field3AC - g.y <= 0.5f) {
                 f32 sinv2 = nw4r::math::SinFIdx(self->field444 * 40.743664f);
-                self->field514 = self->field3A8 - sinv2;
+                self->vec514.x = self->field3A8 - sinv2;
                 f32 cosv2 = nw4r::math::CosFIdx(self->field444 * 40.743664f);
-                self->field51C = self->field3B0 - cosv2;
-                self->field518 = g.y;
-                *(u32*)&vec.y = *(u32*)&self->field518;
-                *(u32*)&vec.x = *(u32*)&self->field514;
-                *(u32*)&vec.z = *(u32*)&self->field51C;
+                self->vec514.z = self->field3B0 - cosv2;
+                self->vec514.y = g.y;
+                *(u32*)&vec.y = *(u32*)&self->vec514.y;
+                *(u32*)&vec.x = *(u32*)&self->vec514.x;
+                *(u32*)&vec.z = *(u32*)&self->vec514.z;
                 vec.y = lbl_eu_80666044 + self->field3AC;
-                if (ScnRes_VertRayForward_E398((float*)&vec, self->field4A8, 0, 0, -1.5f, lbl_eu_80666040) != 0) {
+                if (ScnRes_VertRayForward_E398(&vec, self->field4A8, 0, 0, -1.5f, lbl_eu_80666040) != 0) {
                     ScnRes_CopyEntryHead(&g, 0);
-                    self->field518 = g.y;
+                    self->vec514.y = g.y;
                 }
                 *(u32*)&vec.y = *(u32*)&self->field3AC;
                 *(u32*)&vec.x = *(u32*)&self->vec3A8();
                 *(u32*)&vec.z = *(u32*)&self->field3B0;
-                vec.y = self->field518;
+                vec.y = self->vec514.y;
                 setAnimSubPos((CActParamAnim*)selfV, (const CActParamAnimData3*)&vec);
                 return true;
             }
@@ -1737,9 +1722,9 @@ bool probeWallPair(cf::CActParamAnimGame* selfV) {
     // Re-aim along the ground normal's yaw.
     setTurnScale((CActParamAnim*)selfV, 0.024543693f * nw4r::math::Atan2FIdx(-norm.x, -norm.z));
     // Commit the refined ground point.
-    self->field514 = 0.08f * norm.x + hit.x;
-    self->field518 = self->field3AC;
-    self->field51C = 0.08f * norm.z + hit.z;
+    self->vec514.x = 0.08f * norm.x + hit.x;
+    self->vec514.y = self->field3AC;
+    self->vec514.z = 0.08f * norm.z + hit.z;
     return true;
 }
 
@@ -1817,16 +1802,16 @@ int cf::CActParamAnimGame::steerForObsts(ml::CVec3* pos, ml::CVec3* move) {
         ml::CVec3 v80(0.0f, 2.5f, 0.0f);
         ml::CVec3 v20 = v98 + v80;
         ml::CVec3 va4 = v20;
-        if (ScnRes_VertRayForward_E398((float*)&va4, field4A8 & ~0x2000, 0, 1, -5.0f, lbl_eu_8066AF20)) {
+        if (ScnRes_VertRayForward_E398(&va4, field4A8 & ~0x2000, 0, 1, -5.0f, lbl_eu_8066AF20)) {
             if (field4EC & 0x8) {
                 f32 f29v = -1e+06f;
                 int topIdx = -1;
                 f32 f31v = 0.0f;
                 int idx;
                 for (idx = 0; idx < ScnRes_GetEntryCount_E4AC(); idx++) {
-                    if (((CActParamAnimGameBeObj*)ScnRes_GetEntryHead2_E520(idx))->y >= f31v) {
-                        if (f29v < ((CActParamAnimGameBeObj*)ScnRes_GetEntryPtr_E50C(idx))->y) {
-                            f29v = ((CActParamAnimGameBeObj*)ScnRes_GetEntryPtr_E50C(idx))->y;
+                    if ((ScnRes_GetEntryHead2_E520(idx))->y >= f31v) {
+                        if (f29v < (ScnRes_GetEntryPtr_E50C(idx))->y) {
+                            f29v = (ScnRes_GetEntryPtr_E50C(idx))->y;
                             topIdx = idx;
                         }
                     }
@@ -1837,9 +1822,9 @@ int cf::CActParamAnimGame::steerForObsts(ml::CVec3* pos, ml::CVec3* move) {
                         int alt;
                         for (alt = 0; alt < ScnRes_GetEntryCount_E4AC(); alt++) {
                             if (topIdx != alt) {
-                                f32 g = ((CActParamAnimGameBeObj*)ScnRes_GetEntryPtr_E50C(alt))->y;
+                                f32 g = (ScnRes_GetEntryPtr_E50C(alt))->y;
                                 if (f29v > g && f30v < g) {
-                                    f30v = ((CActParamAnimGameBeObj*)ScnRes_GetEntryPtr_E50C(alt))->y;
+                                    f30v = (ScnRes_GetEntryPtr_E50C(alt))->y;
                                 }
                             }
                         }
@@ -1862,7 +1847,7 @@ int cf::CActParamAnimGame::steerForObsts(ml::CVec3* pos, ml::CVec3* move) {
         ml::CVec3 v104(*pos);
         ml::CVec3 vF8(moveV.x, 0.0f, moveV.z);
         v104.y = field510;
-        ((BD94CFn)ScnRes_ResolveGroundHeight)(&v104, &vF8, field4A8, 0, (field0C & 0x10000) != 0, 1,  // DEBT(callcast): C symbol; this TU's retail calls omit the trailing FP args of the canonical 11-arg decl
+        ScnRes_ResolveGroundHeight(&v104, &vF8, field4A8, 0, (field0C & 0x10000) != 0, 1,
                                  field494, field490, -1.0f, lbl_eu_8066AF20, field484);
         field510 = v104.y;
         v104.x -= pos->x;
@@ -1932,12 +1917,12 @@ int cf::CActParamAnimGame::steerForObsts(ml::CVec3* pos, ml::CVec3* move) {
         }
         if (field530 & 0x400) {
             ScnRes_XCrossCbThunk_E628(1);
-            groundOk = (groundOk | ((BD94CFn)ScnRes_ResolveGroundHeight)(pos, &moveV, field4A8, 0,  // DEBT(callcast): C symbol; this TU's retail calls omit the trailing FP args of the canonical 11-arg decl
+            groundOk = (groundOk | ScnRes_ResolveGroundHeight(pos, &moveV, field4A8, 0,
                         (field0C & 0x10000) != 0, 1,
                         field494, field490, f29v, lbl_eu_8066AF20, field484)) != 0;
             ScnRes_XCrossCbThunk_E628(0);
         } else {
-            groundOk = (groundOk | ((BD94CFn)ScnRes_ResolveGroundHeight)(pos, &moveV, field4A8, 0,  // DEBT(callcast): C symbol; this TU's retail calls omit the trailing FP args of the canonical 11-arg decl
+            groundOk = (groundOk | ScnRes_ResolveGroundHeight(pos, &moveV, field4A8, 0,
                         (field0C & 0x10000) != 0, 1,
                         field494, field490, f29v, lbl_eu_8066AF20, field484)) != 0;
         }
@@ -1994,12 +1979,12 @@ int cf::CActParamAnimGame::steerForObsts(ml::CVec3* pos, ml::CVec3* move) {
         ml::CVec3 vE0 = *pos;
         if (field530 & 0x400) {
             ScnRes_XCrossCbThunk_E628(1);
-            groundOk = (groundOk | ((BD94CFn)ScnRes_ResolveGroundHeight)(pos, &moveV, field4A8, 0,  // DEBT(callcast): C symbol; this TU's retail calls omit the trailing FP args of the canonical 11-arg decl
+            groundOk = (groundOk | ScnRes_ResolveGroundHeight(pos, &moveV, field4A8, 0,
                         (field0C & 0x10000) != 0, 1,
                         field494, field490, f30v, lbl_eu_8066AF20, field484)) != 0;
             ScnRes_XCrossCbThunk_E628(0);
         } else {
-            groundOk = (groundOk | ((BD94CFn)ScnRes_ResolveGroundHeight)(pos, &moveV, field4A8, 0,  // DEBT(callcast): C symbol; this TU's retail calls omit the trailing FP args of the canonical 11-arg decl
+            groundOk = (groundOk | ScnRes_ResolveGroundHeight(pos, &moveV, field4A8, 0,
                         (field0C & 0x10000) != 0, 1,
                         field494, field490, f30v, lbl_eu_8066AF20, field484)) != 0;
         }
@@ -2185,17 +2170,16 @@ void cf::CActParamAnimGame::aimAtActorPos() {
 // +0x4E8 (tail call; retail keeps no stack frame). Real virtual dispatch
 // (CfObject_setMoveHeadAngle) so MWCC emits the r12 vtable load.
 void cf::CActParamAnimGame::syncYawToLink() {
-    cf::CActParamAnimGame* game = reinterpret_cast<cf::CActParamAnimGame*>(this);
-    cf::CfObject* region = (cf::CfObject*)game->field4E8;
+    cf::CfObject* region = (cf::CfObject*)field4E8;
     if (region == 0) return;
-    f32 value = game->field444;
+    f32 value = field444;
     region->CfObject_setMoveHeadAngle(value);
 }
 
-extern "C" bool pushYawToLink(::CActParamData* data) {
-    int v0 = data->mSubA.mField10;
+bool cf::CActParamAnimGame::pushYawToLink() {
+    int v0 = mData.mSubA.mField00;
     bool f = false;
-    if (((v0 & 0x800000) != 0) || ((data->mSubB.mField10 & 0x800000) != 0))
+    if (((v0 & 0x800000) != 0) || ((mData.mSubB.mField00 & 0x800000) != 0))
         f = true;
     return f;
 }

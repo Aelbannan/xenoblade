@@ -903,7 +903,6 @@ void CfObjectMove_relaySubB0Slot58(void* sub, u32 a, u32 b);
 
 void dropPendingFx(int value);
 // (func_800F3970: single shared import lives on CBattleManager.hpp.)
-int getAnimChain(void* obj);
 // startAnimSlot is TU-local in CfObjectImplPc.cpp (same 5-arg form as below):
 // the shared CfObjectMove.hpp decl is a 4-arg overload (MWCC 10197).
 

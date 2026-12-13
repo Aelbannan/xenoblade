@@ -1089,12 +1089,12 @@ int testFlagMask(u32* flags, u32 mask) {
     return ((-(u32)tmp | tmp) >> 31) & 1;
 }
 
-extern "C" u32 getAnimChain(CActParamAnim* anim) {
-    CActParamAnimOwner* ptr = anim->owner08;
+u32 CActParamAnim::getAnimChain() {
+    CActParamAnimOwner* ptr = owner08;
     if (ptr != NULL) {
         return ptr->field18;
     }
-    return anim->field4B4;
+    return field4B4;
 }
 
 int CActParamAnim::checkDelayedAnim() {
@@ -2253,7 +2253,7 @@ void CActParamAnim::stepAnimFrame() {
 // pulling 0.7071 into the pool ahead of this function (see
 // docs/orchestrator_followups.md, steerAnimHead helper calls).
 int CActParamAnim::initAnimBlendVectors(const ml::CVec3* a, const ml::CVec3* b) {
-    return ScnRes_ResolveGroundHeight((void*)a, (void*)b, this->field4A8, 0, 0, 0,
+    return ScnRes_ResolveGroundHeight(const_cast<ml::CVec3*>(a), b, this->field4A8, 0, 0, 0,
                   lbl_eu_80665EB8, lbl_eu_80665F6C, lbl_eu_80665F3C,
                   lbl_eu_80665F70, lbl_eu_80665EA0);
 }

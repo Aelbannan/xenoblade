@@ -1,5 +1,6 @@
 #pragma once
 
+#include "monolib/scn/code_804BD8E8.hpp"
 #include <types.h>
 
 class CScn;
@@ -221,7 +222,6 @@ public:
 // Sc4798_GetSignedItemValue is declared with its typed signature in
 // kyoshin/cf/code_800F42AC.hpp.
 extern "C" int ColiQuerySegment(void* self, void* a, void* b, int filter, int isFirst); // object enum probe
-extern "C" int ScnRes_SegQueryForward_E348(void* a, void* b, int c, int d, int e);   // coli probe query
 // cone probe
 extern "C" int ColiCheckMoveScaled(void* self, void* spot, float a, float b, float c);
 // ColiQuerySegment (object enum probe) is declared above; do not redeclare here.

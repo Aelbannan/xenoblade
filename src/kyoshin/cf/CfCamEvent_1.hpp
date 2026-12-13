@@ -1,5 +1,6 @@
 #pragma once
 
+#include "monolib/scn/code_804BD8E8.hpp"
 #include <types.h>
 #include <monolib/math/CVec3.hpp>
 #include "kyoshin/cf/object/CfObjectActor.hpp"
@@ -457,7 +458,6 @@ extern "C" void* CamEvtSetupFollowCam(CfCamEventManager* self, int unk34,
 // Pose-solver helper called by CamEvtSolveAimPair.
 extern "C" void cfCam_applyBasis(void* out, void* in, void* vec, f32 f);
 struct CfObj90E4;
-extern "C" int ScnRes_SegQueryForward_E348(void* a, void* b, u32 c, u32 d);
 extern "C" void CamEvtSolveAimPair(ml::CVec3* out1, ml::CVec3* out2, cf::CfObjectActor* a,
                                cf::CfObjectActor* b, ml::CVec3* v1, ml::CVec3* v2,
                                u16 c1, u16 c2, u8 s0, u8 s1);

@@ -7,6 +7,7 @@
 // All 20 functions use placeholder retail symbols (extern "C") so hexdiff /
 // objdiff can pair them exactly with the retail object.
 
+#include "monolib/scn/code_804BD8E8.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CPartsChange.hpp"
 #include "kyoshin/cf/CtrlMoveBase.hpp"
@@ -18,9 +19,6 @@
 // C-linkage imports for the move-state helpers (retail names).
 extern "C" {
 int  CPartsChange_ProcessPartyInfo(cf::CfPartyInfo* a, void* b);
-int  ScnRes_SegQueryForward_E348(void* a, void* b, int c, int d, int e);
-void ScnRes_CopyEntryHead(void* out, int a);
-void ScnRes_CopyEntryMid(void* out, int a);
 int  ColiWalkSegment(void* a, void* b, void* c, void* d, int e, int f, void* g);
 int  Coli_SweepSegNodes(void* a, void* b, void* c, int d, int e);
 void* findObjectById__Fi(int id);
@@ -2055,7 +2053,7 @@ int movePcUpdateReposition(cf::CtrlMovePC* self) {
 
     int flag = 0;          // height-clamp enable (set only in follow branch)
     f32 height;            // candidate ground height from party info
-    CfPartyInfoOut goal;   // result block at stack +0x128 (goal x/y/z + flags)
+    ml::CVec3 goal;
 
     if (self->mFlags50 & 1) {
         // Follow mode: aim at a spot offset around the leader.

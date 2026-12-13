@@ -1,5 +1,6 @@
 #pragma once
 
+#include "monolib/scn/code_804BD8E8.hpp"
 #include <types.h>
 
 #include "libs/monolib/src/scn/CScn_80496B0C.hpp"
@@ -169,8 +170,6 @@ bool setTurnScale(CActParamAnim* anim, f32 value);
 
 // pushParamNode: C++ helper (kyoshin/action/CActParamData.hpp).
 #include "kyoshin/cf/CtrlMoveBase.hpp" // canonical ScnRes_VertRayForward_E398 decl
-extern "C" void ScnRes_CopyEntryHead(void* out, int a);
-extern "C" void ScnRes_CopyEntryMid(void* out, int a);
 
 // Deleted fake views folded onto owning class virtuals (see CActParamAnimForeign split)
 
@@ -270,6 +269,7 @@ public:
     void startAnimModeC();
     float getScale();
     int checkRenderFlag();
+    u32 getAnimChain();
 public:
     // Real retail layout. The whole state block is part of CActParamAnim;
     // derived classes add only their own tail at +0x4E8.
@@ -423,8 +423,6 @@ public:
 // flushParamPair is now CActParamData::flushParamPair.
 extern "C" void startAnimSlot(CActParamAnim* obj, u32 anim, u32 noBlend, s32 tag, int seed);
 extern "C" void setAnimCount(CActParamAnim* anim, u32 value);
-extern "C" u32 ScnRes_ResolveGroundHeight(void* a, void* b, u32 c, u32 d, u32 e, u32 f,
-                              f32 g, f32 h, f32 i, f32 j, f32 k);
 extern "C" u8 lbl_eu_80663D4C;
 // sdata2 tuning constants passed by initAnimBlendVectors (kept as labels
 // until steerAnimHead's pool residual is fixed).

@@ -9,6 +9,7 @@
 // Used by CScnEnvLgtCtrl and CVirtualLightObj for scene lighting.
 
 #include <harness_catalog.h>
+#include "monolib/scn/code_804BD8E8.hpp"
 #include <PowerPC_EABI_Support/Runtime/MWCPlusLib.h>
 #include "monolib/scn/code_804BF59C.hpp"
 #include "monolib/scn/CScn.hpp"
@@ -178,10 +179,6 @@ extern "C" void ScnEnvLgt_ApplyLightRig(CScnEnvLgtData* lgt) {
     }
 }
 
-s32 ScnRes_MoverRayProject(ml::CVec3* out, const ml::CVec3* pos, u32 filter, u32 mode, f32 rayLen,
-                            f32 yBound);
-int ScnRes_HasHighFlagEntry_E5AC();
-int ScnRes_HasFlaggedEntry_E5A0(u32 flags);
 
 // Per-frame virtual-light shape update: casts a ray down from just above pos
 // to pick up the ground light colour (mDirColorMul) and the indoor/outdoor

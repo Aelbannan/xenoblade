@@ -1,4 +1,5 @@
 #pragma once
+#include "monolib/scn/code_804BD8E8.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
@@ -954,8 +955,6 @@ void insetRectToView__5CViewFRQ22ml5CRectP5CView(void* rect, void* view);
 // cf::CfGameManager::isAnyFieldFlagSet (retail mangled C++ name).
 int CtrlNpcIsActive(void);
 // getInstance__11CSysWinBuffFv is declared in CMainMenu.hpp (already in scope).
-int ScnRes_VertRayForward_E398(void* vec, u32 a, u32 b, u32 c, f32 d, f32 e);
-void* ScnRes_GetEntryHead2_E520(int index);
 int TalkWin_IsActive_CD24(void);
 void UIWin_ShowTalkWindow(void* obj);
 void CtrlRemote_SetSharedBit(u32 destination, u32 value);

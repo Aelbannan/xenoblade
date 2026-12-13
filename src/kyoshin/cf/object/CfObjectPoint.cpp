@@ -1,3 +1,4 @@
+#include "monolib/scn/code_804BD8E8.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/math/CVec3.hpp"
 #include "kyoshin/cf/object/CfObjectPoint.hpp"
@@ -16,8 +17,6 @@ extern "C" int UIWin_HasPendingUpdate(int flag);
 
 // C-ABI import from the SCN resource helpers (retail .text:0x804C2610,
 // unmangled; not yet defined in this tree).
-extern "C" void* ScnRes_CopyEntryHead(void* dst, int flag);
-extern "C" void ScnRes_CopyEntryMid(void* out, int a);
 
 
 
@@ -376,8 +375,8 @@ extern "C" void setPointPosition__Q22cf13CfObjectPointFv(
     // declaration pins it after the global-pointer load.
     float y = lbl_eu_80666B4C;
     float pos[3];
-    float first[3];
-    float second[3];
+    ml::CVec3 first;
+    ml::CVec3 second;
     pos[0] = x;
     pos[1] = y;
     pos[2] = z;
@@ -386,12 +385,12 @@ extern "C" void setPointPosition__Q22cf13CfObjectPointFv(
         u8* source = *(u8**)((u8*)gmScene + 0x74);
         if (func_8049E51C(source) != 0) {
             if (ScnRes_VertRayForward_E398(pos, 0, 0, 0,
-                              lbl_eu_80666B50[0], lbl_eu_80666B48) != nullptr) {
-                ScnRes_CopyEntryHead(first, 0);
-                ScnRes_CopyEntryMid(second, 0);
-                ((u32*)pos)[0] = ((u32*)first)[0];
-                ((u32*)pos)[1] = ((u32*)first)[1];
-                ((u32*)pos)[2] = ((u32*)first)[2];
+                              lbl_eu_80666B50[0], lbl_eu_80666B48) != 0) {
+                ScnRes_CopyEntryHead(&first, 0);
+                ScnRes_CopyEntryMid(&second, 0);
+                ((u32*)pos)[0] = ((u32*)&first)[0];
+                ((u32*)pos)[1] = ((u32*)&first)[1];
+                ((u32*)pos)[2] = ((u32*)&first)[2];
             }
         }
     }

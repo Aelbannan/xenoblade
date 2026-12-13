@@ -1,4 +1,5 @@
 #pragma once
+#include "monolib/scn/code_804BD8E8.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include <types.h>
 #include "kyoshin/cf/CtrlMoveBase.hpp"
@@ -503,10 +504,6 @@ extern "C" int ColiWalkSegment(void* a, void* b, void* c, void* d, int e, int f,
 // lives in cfsys/CfObjectImplMove.hpp (visible via harness_catalog); its ABI
 // there differs from this unit's 6-arg FP form, so call sites cast through
 // BE398GroundProbe below instead of re-declaring (extern "C" overloading).
-int ScnRes_GetEntryCount_E4AC(void);
-extern "C" void* ScnRes_GetEntryPtr_E50C(u32 index);
-extern "C" void* ScnRes_GetEntryHead2_E520(int index);
-extern "C" int ScnRes_EntryFlagThunk_E5A4(int a, int b);
 // CtrlMoveBase.cpp helper CtrlMoveEne_ProbeApproachPoint re-probes with (retail C-ABI name).
 // In-unit approach probe (retail CtrlMoveEne_ProbeApproachPoint): extern "C" keeps the
 // call-site relocs in CtrlMoveEne_UpdateFleeWander / CtrlMoveEne_UpdatePursuit at the unmangled name.
@@ -523,7 +520,6 @@ extern "C" void* CPartsChange_ResolveLinkedObj(void);
 extern "C" void* CPartsChange_GetActorTable(void);
 extern "C" void* CPartsChange_FindPartsElem(void* a, void* b);
 extern "C" int CPartsChange_ProcessPartyInfo(void* a, void* b);
-extern "C" int ScnRes_SegQueryForward_E348(void* a, void* b, int c, int d, int e);
 extern "C" void aimMoveTarget(void* self, ml::CVec3* dst, const ml::CVec3* src,
                               int flag);
 // CtrlMoveEne_CheckKeepMoving call sites:

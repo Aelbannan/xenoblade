@@ -1,4 +1,5 @@
 #pragma once
+#include "monolib/scn/code_804BD8E8.hpp"
 #include "kyoshin/menu/CMenuZeal.hpp"
 #include <types.h>
 #include "kyoshin/cf/CfCamSymbols.hpp"
@@ -46,8 +47,6 @@ extern "C" float cfCamFollowRelativePos[3];  // .bss vec3 (retail 0x80570A38)
 extern "C" float cfCamFollowRelativePosMirror[3];
 extern "C" float cfCamProbeVec[3];  // .bss vec3 (retail 0x80570A50)
 extern "C" float cfCamProbeWeights[6];  // .bss 6 floats (retail 0x80570A5C, size 0x18)
-extern "C" void ScnRes_CopyEntryHead(void*, int);
-extern "C" void ScnRes_CopyEntryMid(void*, int);
 extern "C" void copyVec3f(ml::CVec3* out, const ml::CVec3* src); // owner: kyoshin/action/CActParamAnim.hpp
 float scaleByGlobal(float val);
 u32 CfRes_getHeapHandle();                          // mtl heap handle for cf allocations
@@ -279,13 +278,10 @@ cf::CfCamFollow* cfCam_getActiveCam();                    // CfCam sibling (reta
 ml::CVec3* cfCam_getPlus60(cf::CfCamFollow* self);     // CfCam sibling (retail 0x80072710)
 f32* cfCam_getPlus6C(cf::CfCamFollow* self); // CfCam sibling (retail 0x80072718), in-TU body at bottom of CfCam.cpp; noinline keeps the bl at call sites
 
-int ScnRes_SegQueryForward_E348(void*, void*, int, int, int);
 int ColiQuerySegment(cf::CfCamFollow* self, ml::CVec3* a, ml::CVec3* b, int filter, int isFirst); // retail 0x804B91E4 (object enum probe; same type as CfObjectEnumList.hpp)
 // Scene ground-probe result-list walkers (retail C-ABI; same shape as
 // CtrlAct.hpp / CPartsChange.hpp).
 
-ml::CVec3* ScnRes_GetEntryPtr_E50C(u32 index);
-ml::CVec3* ScnRes_GetEntryHead2_E520(int index);
 extern float lbl_eu_8066AF20;                               // owned elsewhere (not this split)
 // The CfCam_ps.inl kernel body is visible in this TU; MWCC would otherwise
 // inline it. noinline keeps the retail `bl cfCam_psAddVec3` at call sites.
@@ -342,7 +338,6 @@ extern "C" void cfCam_updateYaw(void* self, const void* arg2, float* out1,
 class CScn;
 CScn* CfRes_getScene();
 void CmText_VariadicNoop(...);                             // retail 0x800C2838 (variadic callback prologue)
-int ScnRes_GetEntryCount_E4AC();
 
 class CfCamEventManager;
 

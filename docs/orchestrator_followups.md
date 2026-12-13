@@ -2967,3 +2967,14 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
 - `g3d_scnmdl.h` now carries the full `ScnMdlExpand` class (Construct, ctor, virtuals, PushBack, mpScnMdl/mpNodeIDArray). `CScnItemModelNw4r::field_0x1480` is typed `ScnMdlExpand*`, and its Construct/PushBack/Remove/Destroy calls are member calls.
 - Removed the unused `GetSoundCount` extern from CfSoundMan.hpp.
 - Follow-up: the PackedFont ctor/dtor/Destroy calls (CDeviceFontInfoExt.cpp, CUICfManager.cpp) still use premangled externs. PackedFont is private to ut_PackedFont.cpp, and ut_ArchiveFontBase.cpp and ut_PackedFont.cpp each hold their own inconsistent ArchiveFontBase/ResFontBase definitions. This needs a shared nw4r ut header reconciliation first.
+
+## DONE cp185 — ScnRes canonical API; getAnimChain/pushYawToLink members
+- `CActParamAnim::getAnimChain()` and `cf::CActParamAnimGame::pushYawToLink()` are members (renamed in all regions). The free declarations in CModelDispEquip/CfObjectImplPc/CMenuArtsSelect are gone.
+- `monolib/scn/code_804BD8E8.hpp` is the one ScnRes API, typed with `ml::CVec3` and s32 query returns (retail callers use cmpwi). About 30 local copies were purged. code_804BD8E8.cpp uses the real `ml::CVec3`: the fake local struct, the ML_ZERO alias and ScnResHead are gone. The entry head/mid are CVec3, so CopyEntryHead/Mid match through `*dst = entry.head`, and the thunks are real forwarding calls.
+- Call sites now pass the args retail passes: CfResPcImpl Notify5Ptr (-8, 0), CfCamEvent_1 SegQuery mask 0x44a03, CScnMaruShadowNw4r and CScnEnvLgtCtrlResList VertRay floats, LODMemMan Notify2Word pointers.
+- CActParamAnimGame +0x514/+0x520 are `ml::CVec3` (vec514/vec520). The CfPartyInfoOut, mlCVec3 and CActParamAnimGameBeObj views are gone.
+- CfResPcImpl `.sdata2` is literal floats in source order, with no aggregate. Retail's trailing 0.0 word is alignment padding from the next TU's `.balign 8`, so the split end is now 0x80667a6c and lbl_eu_80667A68 has size 4 (data allowance 4).
+- Follow-up: the CActParamAnimGame BD94CFn6/BE398Fn4 casts and the CfObjectImplMove BE398PtrF32 cast stay, because retail leaves f1/f2 unset at those calls (the callee reads stale FPRs). They need a source shape that leaves the FP args unset.
+- Follow-up: the coli passes (segVolumePass/updownRayPass/scanVertQuery/launchRayScan) need CColiMoverState memberization and a shared header. The code_804BD8E8 table views (EntL/ScnEntryF/ScnWork/ScnEntryPtrs) should fold onto ScnResourceEntry.
+- Follow-up: CfMoveVec3f, the CSuddenCommuActor PC-actor view (subField3F60), the CActParamAnimData3 word-copy views, and the CfResPcImpl RTTI sdata labels (lbl_eu_806624C0..D8).
+- CfGimmickWarp probe copy stays at 99.24 (see cp183).

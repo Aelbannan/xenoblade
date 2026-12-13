@@ -432,7 +432,6 @@ struct LODMemManLayout {
 // definition in scn/code_804BD8E8.cpp tail-calls launchRayScan, leaving the
 // result live; this TU's prototype exposes it so the refreshGroupFromList
 // gate can test it).  Call codegen is identical either way.
-u32 ScnRes_Notify2Word_E458(u32 a1, u32 a2);
 // Pool helpers are real LOD::LODMemMan static members (declarations in the header).
 
 // Scene / view helpers defined in other monolib TUs.  Retail kept the plain
@@ -1913,7 +1912,7 @@ void LOD::UnkClass_8046D144::refreshGroupFromList(u16 value, u8* data) {
         }
         if (field_0x68 & 0x10) {
             if (ed->field_0x44 & 1) {
-                if (ScnRes_Notify2Word_E458((u32)&field_0x20, (u32)ed)) {
+                if (ScnRes_Notify2Word_E458(&field_0x20, ed)) {
                     continue;
                 }
             }

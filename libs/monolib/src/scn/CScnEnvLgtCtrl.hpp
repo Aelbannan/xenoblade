@@ -1,5 +1,6 @@
 #pragma once
 
+#include "monolib/scn/code_804BD8E8.hpp"
 #include <types.h>
 #include <revolution/gx/GXTypes.h>  // GXColor (sLgtFogColorWhite fog color word)
 #include "monolib/math/CCol3.hpp"
@@ -1170,8 +1171,6 @@ void FogManSetValue08(CScnFogMan* self, u32 val);
 extern "C" void scnVlBlendStep(CScnVirtualLight* mgr, int flag);
 // Retail ABI here passes four GPRs plus one FP arg (f1); f2 is left unset
 // at this call site.
-extern "C" int ScnRes_VertRayForward_E398(ml::CVec3* req, u32 a, u32 b, u32 c, f32 d);
-int ScnRes_HasFlaggedEntry_E5A0(u32 flags);
 
 // Shared .sdata2 constants and .data assert strings for the light-refresh
 // helpers (scnLgtPushSlotLights / scnLgtRecomputeSlotField / scnLgtRankGateLights).

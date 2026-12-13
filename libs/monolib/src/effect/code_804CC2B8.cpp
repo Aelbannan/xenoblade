@@ -2,6 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include <harness_catalog.h>
+#include "monolib/scn/code_804BD8E8.hpp"
 #include "monolib/scn/CScn.hpp"
 
 #include <math.h>
@@ -29,7 +30,6 @@ extern f32 lbl_eu_8066B0DC;
 extern "C" u32 lytBindCanResolveTarget(void* link);
 void* SchedNode_FetchSlotPtr(s32 arg);
 extern "C" void SchedTexLoadCached(void* res, s32 index, s32 cacheIndex, s32 wrap);
-extern "C" void ScnRes_CopyEntryMid(void* dst, int index);
 void SysCacheStoreIdentityMat(ml::CMat34* out);
 extern "C" void cerandRotateX90Wrapper(Mtx mtx);
 extern "C" void cerandTransposeObjCC(Mtx mtx, const void* obj);
@@ -119,8 +119,6 @@ struct VecWords {
 // EffFxUpdateLightColor helper imports (retail C-linkage names; no shared header
 // declares them). Color scale + falloff constants and light-source helpers.
 extern "C" u32* SchedAnim_NoOp(void* a, void* b);
-extern "C" void* ScnRes_ProjThunk_E538(void* p);
-extern "C" s32 ScnRes_VertRayForward_E398(void* p, u32 a, u32 b, u32 c, f32 f1, f32 f2);
 
 // Bitfield views of the u16 flag word at offset 0x06. MWCC allocates bitfields
 // MSB-first, so the first declared member is bit 15 (0x8000). Reads emit the
@@ -1204,7 +1202,7 @@ void EffFxSetupMatrixPair(EffectScene* scene, Mtx* a, Mtx* b, u32 type, Vec* p1,
                 f32 f0 =
                     (sub->field_0x110 != 0) ? *(f32*)((u8*)sub->field_0x110 - 0x18) : lbl_eu_8066B0D8;
                 if (ScnRes_VertRayForward_E398(p1, 0x4801, 0, 0, -f0, lbl_eu_8066B0DC) != 0) {
-                    Vec v8;
+                    ml::CVec3 v8;
                     ScnRes_CopyEntryMid(&v8, 0);
                     Vec ang;
                     ang.y = atan2(v8.x, v8.z);

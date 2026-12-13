@@ -40,7 +40,7 @@ using namespace cf;
 // +0x38/+0x3A/+0x3C to -1. The parent's +0x8E halfword is cleared when a
 // parent is present.
 extern "C" cf::CfResPcImpl* __ct__cf_CfResPcImpl(cf::CfResPcImpl* impl, cf::CfObjectMove* parent) {
-    impl->field_04 = lbl_eu_80667A40;
+    impl->field_04 = 0.0f;
     impl->field_08 = 0;
     impl->field_0A = -1;
     impl->field_0C = 0;
@@ -755,26 +755,25 @@ void CfResPcImpl_advance(cf::CfResPcImpl* impl) {
         (gmGameFlags & 0x4000)) {
         // Position the player: add a fixed offset to its current position,
         // optionally corrected by ScnRes_Notify5Ptr_E470, then place it (slot +0xB8).
-        nw4r::math::VEC3* p = reinterpret_cast<nw4r::math::VEC3*>(impl->field_00->CfObject_getPosVector());
-        nw4r::math::VEC3 pos = *p;
-        nw4r::math::VEC3 off;
-        off.x = lbl_eu_80667A40;
-        off.y = lbl_eu_80667A44;
-        off.z = lbl_eu_80667A40;
-        nw4r::math::VEC3 sum = pos + off;
-        nw4r::math::VEC3 work = sum;
-        nw4r::math::VEC3 scratch;
-        if (ScnRes_Notify5Ptr_E470(&work, &scratch, 0, 0, 0) != 0) {
+        ml::CVec3 pos = *impl->field_00->CfObject_getPosVector();
+        ml::CVec3 off;
+        off.x = 0.0f;
+        off.y = 2.0f;
+        off.z = 0.0f;
+        ml::CVec3 sum = pos + off;
+        ml::CVec3 work = sum;
+        ml::CVec3 scratch;
+        if (ScnRes_Notify5Ptr_E470(&work, &scratch, 0, 0, 0, -8.0f, 0.0f) != 0) {
             pos = work;
         }
-        nw4r::math::VEC3 zero;
-        zero.x = lbl_eu_80667A40;
-        zero.y = lbl_eu_80667A40;
-        zero.z = lbl_eu_80667A40;
-        ScnRes_ResolveGroundHeight(&pos, &zero, 0x44A05, 0, 0, 0, lbl_eu_80667A4C,
-                      lbl_eu_80667A50, lbl_eu_80667A54, lbl_eu_8066AF20,
-                      lbl_eu_80667A58);
-        impl->field_00->CfObject_applyMoveOffset(reinterpret_cast<const ml::CVec3*>(&pos), lbl_eu_80667A5C);
+        ml::CVec3 zero;
+        zero.x = 0.0f;
+        zero.y = 0.0f;
+        zero.z = 0.0f;
+        ScnRes_ResolveGroundHeight(&pos, &zero, 0x44A05, 0, 0, 0, 0.7f,
+                      1.4f, -0.1f, lbl_eu_8066AF20,
+                      0.3f);
+        impl->field_00->CfObject_applyMoveOffset(&pos, 3.0f);
         flag = 1;
     }
     for (int i = 1; i <= 5; i++) {
@@ -881,9 +880,9 @@ void CfResPcImpl_advance(cf::CfResPcImpl* impl) {
     int b20 = (f68 >> 11) & 1;
     if (f68 & 0x100000) {
         CfModel_SyncVisFlag(impl->field_00, 0);
-impl->field_00->CfObject_syncModelRate(lbl_eu_80667A60);
+impl->field_00->CfObject_syncModelRate(1.0f);
         if (!(impl->field_00->mFlags68 & 0x10000000)) {
-            impl->field_00->setMoveSpeedGated(lbl_eu_80667A64);
+            impl->field_00->setMoveSpeedGated(20.0f);
         }
     }
     if (impl->field_00 != cf::CfGameManager::getPlayer(0)) {
@@ -894,7 +893,7 @@ impl->field_00->CfObject_syncModelRate(lbl_eu_80667A60);
         impl->field_00->mFlags68 |= 0x100000;
     }
     impl->field_00->CfObject_setMoveValue(lbl_eu_80666B08);
-    impl->field_00->CfObjectMove_recordMoveValue(lbl_eu_80667A68 * lbl_eu_80666B08);
+    impl->field_00->CfObjectMove_recordMoveValue(0.5f * lbl_eu_80666B08);
     if (impl->field_00->unk64 & 0x2) {
         CfObjectMove_setAnimModeArgs((u8*)impl->field_00, 1, 0, -1, 1);
         if (flag != 0) {
@@ -1010,9 +1009,7 @@ void CfResPcImpl_open(cf::CfResPcImpl* impl) {
                 if (obj98 != 0 && impl->field_00->mField6F8[0] != 0) {
                     if ((impl->field_00->unk64 & 0x2) && !(gmGameFlags & 0x20400)) {
                         impl->field_00->CfObject_getProgressLow();
-                        // lbl_eu_80667A60 is 0.0f (sdata2_ResPcPool.f60); a literal
-                        // would pool a TU-local sdata2 entry.
-                        reinterpret_cast<CScnItemModel*>(impl->field_00->mField6F8[0])->vfunc48(lbl_eu_80667A60);
+                        reinterpret_cast<CScnItemModel*>(impl->field_00->mField6F8[0])->vfunc48(1.0f);
                     }
                     if ((obj98)->vfuncC4((CScnItemModel*)impl->field_00->mField6F8[0], (const char*)cf::CfBdat::getBdatStringEntry(impl->field_00->field_70C[0]), 0) == 0) {
                         impl->field_00->CfObjectMove_releaseSlotById(0);
@@ -1036,10 +1033,10 @@ u32 bdat = (u32)cf::CfBdat::getBdatStringEntry(impl->field_00->field_70C[0]);
                 }
                 if (obj98 != 0 && impl->field_00->mField6F8[1] != 0) {
                     if ((impl->field_00->unk64 & 0x2) && (gmGameFlags & 0x20400)) {
-                        reinterpret_cast<CScnItemModel*>(impl->field_00->mField6F8[1])->vfunc48(lbl_eu_80667A60);
+                        reinterpret_cast<CScnItemModel*>(impl->field_00->mField6F8[1])->vfunc48(1.0f);
                     } else {
                         impl->field_00->CfObject_getProgressLow();
-                        reinterpret_cast<CScnItemModel*>(impl->field_00->mField6F8[1])->vfunc48(lbl_eu_80667A60);
+                        reinterpret_cast<CScnItemModel*>(impl->field_00->mField6F8[1])->vfunc48(1.0f);
                     }
                     if ((obj98)->vfuncC4((CScnItemModel*)impl->field_00->mField6F8[1], (const char*)cf::CfBdat::getBdatStringEntry(impl->field_00->field_70C[1]), 0) == 0) {
                         impl->field_00->CfObjectMove_releaseSlotById(1);
@@ -1510,12 +1507,4 @@ __declspec(section ".sdata") __attribute__((aligned(8), used))
 const void* lbl_eu_806624D0[2] = { lbl_eu_80503BA8, lbl_eu_805327EC };
 __declspec(section ".sdata") __attribute__((aligned(8), used))
 const void* lbl_eu_806624D8[2] = { lbl_eu_80503BB8, 0 };
-// .sdata2 0x30: float pool + trailing double, in retail order. Aggregate
-// (not scalars): MWCC -ipa file folds scalar consts into code. The hpp
-// declares the entries as extern const float; this object supplies the bytes.
-struct Sdata2_ResPcPool {
-    float f40, f44, f48, f4C, f50, f54, f58, f5C, f60, f64, f68, f6C_pad;
-};
-__declspec(section ".sdata2") __attribute__((used, aligned(8)))
-const Sdata2_ResPcPool sdata2_ResPcPool = {0.0f, 2.0f, -8.0f, 0.7f, 1.4f, -0.1f, 0.3f, 3.0f, 1.0f, 20.0f, 0.5f, 0.0f};
 

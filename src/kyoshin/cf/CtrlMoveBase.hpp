@@ -1,5 +1,6 @@
 #pragma once
 
+#include "monolib/scn/code_804BD8E8.hpp"
 #include <types.h>
 #include <revolution/MTX.h>
 #include "monolib/math/CVec3.hpp"
@@ -69,9 +70,6 @@ extern "C" int runWalkerTick__17UnkClass_8047D2ACFv(void* a, void* b, void* c,
                                                      f32 d, f32 e, const void* f);
 extern "C" int updateWalker__17UnkClass_8047D2ACFv(void* a, void* b, const void* c,
                                                      f32 d, f32 e, int f);
-extern "C" int ScnRes_VertRayForward_E398(void* vec, u32 a, u32 b, u32 c, f32 d, f32 e);
-extern "C" void ScnRes_CopyEntryHead(void* out, int a);
-extern "C" void ScnRes_CopyEntryMid(void* out, int a);
 
 extern "C" int findWalkRoute__17UnkClass_8047D2ACFv(void* a, void* b, void* c,
                                                      f32 d, f32 e, f32 f, int g);

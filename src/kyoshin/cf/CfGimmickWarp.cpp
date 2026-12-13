@@ -1,3 +1,4 @@
+#include "monolib/scn/code_804BD8E8.hpp"
 #include "kyoshin/cf/CfGimmickWarp.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
@@ -23,8 +24,6 @@ int CfGimmick_CheckTriggerGated(u32 mask, cf::CfGimmickCollider* collider, const
                                 const f32* rotation, CfGimmickObject* obj);
 void CfGimmick_ApplyPartyMoveSpeedGated(f32 value);
 void setChildB59__(void* obj, s8 val);
-int ScnRes_VertRayForward_E398(ml::CVec3 vec, int a, int b, int c, f32 d, f32 e);
-void ScnRes_CopyEntryHead(void* out, int a);
 int CPartsChange_ProcessPartyInfo(cf::CfPartyInfo* record, ml::CVec3* out);
 void movePcResetAndSetPos(u8* record, const ml::CVec3* pos);
 void cfCam_syncFollowD(void);
@@ -436,7 +435,8 @@ void CfGimmickWarp::doWarp() {
             }
 
             ml::CVec3 top = pos + ml::CVec3(0.0f, 2.0f, 0.0f);
-            if (ScnRes_VertRayForward_E398(top, 0, 0, 0, -4.0f, lbl_eu_8066AF20)) {
+            ml::CVec3 probe(top);
+            if (ScnRes_VertRayForward_E398(&probe, 0, 0, 0, -4.0f, lbl_eu_8066AF20)) {
                 ScnRes_CopyEntryHead(&pos, 0);
             }
             leader->CfObject_syncMoveTarget(&pos);

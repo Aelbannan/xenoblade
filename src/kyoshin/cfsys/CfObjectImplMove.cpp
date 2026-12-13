@@ -1821,7 +1821,7 @@ void cf::CfObjectImplMove::groundProbeA(CfMoveContact* param) {
         return;
     }
     ScnRes_CopyEntryHead(&world, 0);
-    CfMoveVec3f nrm;
+    ml::CVec3 nrm;
     ScnRes_CopyEntryMid(&nrm, 0);
 
     // Only assigned on the early path; the orientation block below reads the
@@ -2062,7 +2062,7 @@ void cf::CfObjectImplMove::groundProbeB(CfMoveContact* param) {
     if (((BE398PtrF32)ScnRes_VertRayForward_E398)(&probe, 0, 0, 0, &wpos, -3.0f) == 0)  // DEBT(callcast): C symbol; retail callers use several incompatible arities / GPR-vs-FPR arg views
         return;
     ScnRes_CopyEntryHead(&world, 0);
-    CfMoveVec3f nrm;
+    ml::CVec3 nrm;
     ScnRes_CopyEntryMid(&nrm, 0);
 
     f32 scale =

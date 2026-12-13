@@ -179,7 +179,7 @@ void CScnMaruShadowNw4r::update(CScnItemModelNw4r* ctx) {
         return;
     }
 
-    mlCVec3 pos;
+    ml::CVec3 pos;
     pos.x = ctx->value2DC;
     pos.y = ctx->value2E0 + 0.1f;
     pos.z = ctx->value2E4;
@@ -202,11 +202,10 @@ void CScnMaruShadowNw4r::update(CScnItemModelNw4r* ctx) {
             }
             pos.y += 0.1f;
         } else {
-            if (!ScnRes_VertRayForward_E398(&pos, -fscale, 0.0f, 0, 0)) {
+            if (!ScnRes_VertRayForward_E398(&pos, 0x44A05, 0, 0, -fscale, 0.0f)) {
                 return;
             }
-            void* hit = ScnRes_GetEntryPtr_E50C(0);
-            anchorY = *(float*)((char*)hit + 4);
+            anchorY = ScnRes_GetEntryPtr_E50C(0)->y;
         }
     }
 
@@ -435,16 +434,16 @@ void MaruShadowDrawQuad(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* ctx, floa
     float v1[3] = { vx, vy, vz };
     float v2[3] = { vx, topY, vz };
 
-    mlCVec3 up;
-    mlCVec3 dir;
+    ml::CVec3 up;
+    ml::CVec3 dir;
     if ((flags & 0x100) != 0) {
         shadow->field_0x28 &= ~0x100;
         dir.x = v2[0]; dir.y = v2[1]; dir.z = v2[2];
-        up = unitY__Q22ml5CVec3;
+        up = ml::CVec3::unitY;
     } else {
-        mlCVec3 vv;
+        ml::CVec3 vv;
         vv.x = v2[0]; vv.y = v2[1]; vv.z = v2[2];
-        if (!ScnRes_VertRayForward_E398(&vv, -f1, 0.0f, 0, 0)) {
+        if (!ScnRes_VertRayForward_E398(&vv, 0x44A05, 0, 0, -f1, 0.0f)) {
             return;
         }
         ScnRes_CopyEntryMid(&up, 0);
@@ -483,7 +482,7 @@ void MaruShadowDrawQuad(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* ctx, floa
     PSMTXConcat(rot2, tmp, tmp);
 
     // Scale by the shared shadow scale and translate to the anchor point.
-    mlCVec3 scaled;
+    ml::CVec3 scaled;
     scaled.x = dir.x * shadowScale;
     scaled.y = up.y * shadowScale;
     scaled.z = dir.z * shadowScale;
@@ -518,8 +517,8 @@ void MaruShadowDrawBillboard(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* ctx,
     // posX@8 posY@12 posZ@16 angPitch@20 angYaw@24 pitch@28,
     // concatOut@32 rotTilt@80 rotYaw@128 copyDst@176 rotPitch@224.
     float scl = lbl_eu_80663964;  // first FP local -> f31 (Rule A)
-    mlCVec3* dir = (mlCVec3*)(void*)shadow->field_0x50;
-    mlCVec3* anchor = (mlCVec3*)(void*)shadow->field_0x4c;
+    ml::CVec3* dir = (ml::CVec3*)(void*)shadow->field_0x50;
+    ml::CVec3* anchor = (ml::CVec3*)(void*)shadow->field_0x4c;
 
     float pitch;
     float angYaw;

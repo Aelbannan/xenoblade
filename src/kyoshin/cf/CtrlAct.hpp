@@ -1,4 +1,5 @@
 #pragma once
+#include "monolib/scn/code_804BD8E8.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include <types.h>
 #include "kyoshin/cf/CArtsSet.hpp"
@@ -344,11 +345,6 @@ extern "C" void* CPartsChange_FindActorById(void* table, u32 id);
 void ctrlActSetupActionKind(cf::CtrlAct* self, u32 kind, int param);
 // Collision-query API: ScnRes_VertRayForward_E398 is declared in CtrlMoveBase.hpp
 // (retail C-ABI name; 6-arg probe passing two FP args after the GPR args).
-extern "C" int ScnRes_SegQueryForward_E348(void* a, void* b, int c, int d, int e);
-int ScnRes_GetEntryCount_E4AC(void);
-extern "C" void* ScnRes_GetEntryPtr_E50C(u32 index);
-extern "C" void* ScnRes_GetEntryHead2_E520(int index);
-extern "C" int ScnRes_EntryFlagThunk_E5A4(int a, int b);
 // Attack-param table lookup (CArtsSet.cpp): base + index*0x88 + 0x10.
 extern "C" void* getAtkParam(void* base, int index);
 // Enum-list actor-id query (target 5 scan loop).

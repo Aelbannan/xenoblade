@@ -3,6 +3,7 @@
 
 #include "monolib/scn/CScn.hpp"
 #include <harness_catalog.h>
+#include "monolib/scn/code_804BD8E8.hpp"
 
 #include <revolution/GX.h>
 #include <revolution/os/OSFastCast.h>
@@ -370,8 +371,6 @@ int CERot_RemapIndex(int val);
 // (memberized: EffFxSetupSceneXforms -> EffectScene::EffFxSetupSceneXforms; declaration moved into class EffectScene)
 
 // Scene/resource helpers (defined in code_804BD8E8.cpp).
-int ScnRes_VertRayForward_E398(Vec* v, u32 a, u32 b, u32 c, f32 f1, f32 f2);
-void ScnRes_CopyEntryHead(void* dst, int index);
 
 // (memberized: EffType_PickEmitVec -> EffTypeObj::PickEmitVec; declaration moved into class EffTypeObj)
 //

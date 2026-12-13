@@ -927,7 +927,7 @@ void CamEvtSolveAimPair(ml::CVec3* out1, ml::CVec3* out2, cf::CfObjectActor* a, 
             }
         }
     }
-    if (ScnRes_SegQueryForward_E348(out2, out1, 0x4044a03, 0)) {
+    if (ScnRes_SegQueryForward_E348(out2, out1, 0x44a03, 0, 0)) {
         out1->y = out1->y + 1.0f;
     }
 }

@@ -70,7 +70,6 @@ extern const void* lbl_eu_80661B30[2];
 // Cross-TU imports (flat retail names).
 // ScnRes_VertRayForward_E398's retail ABI passes two FP args after the four GPR args
 // (same shape as CtrlMoveBase.hpp / CfCamEvent.hpp).
-extern "C" int ScnRes_VertRayForward_E398(void* vec, u32 a, u32 b, u32 c, f32 d, f32 e);
 extern "C" int cfCam_isVecNear0(void* v);
 // C++ free function; MWCC mangles it to the retail getFP__FPCc.
 void* getFP(const char* name);

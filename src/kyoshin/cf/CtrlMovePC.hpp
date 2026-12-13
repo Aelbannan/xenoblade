@@ -1,4 +1,5 @@
 #pragma once
+#include "monolib/scn/code_804BD8E8.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include <types.h>
 #include <revolution/MTX.h>
@@ -121,12 +122,10 @@ struct CfPartyList {
 
 // C-linkage imports used by this TU (retail names, defined in CtrlMoveBase).
 extern "C" {
-int  ScnRes_VertRayForward_E398(void* vec, u32 a, u32 b, u32 c, f32 d, f32 e);
 void PSVECNormalize(const Vec* a, Vec* b);
 int  moveBaseUpdate(void* self, ml::CVec3* out, ml::CVec3* pos, int a, int b);
 void moveBaseChase(cf::CtrlMovePC* self, ml::CVec3* a, const ml::CVec3* b);
 void moveBaseLerp(cf::CtrlMovePC* self, ml::CVec3* v);
-int  ScnRes_EntryFlagThunk_E5A4(int a, int b);
 
 // Additional engine helpers (retail C names).
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
@@ -153,24 +152,6 @@ extern int (cf::CtrlMovePC::*const lbl_eu_80532CBC)();
 // C++-linkage global (mangles to isGlobalCamFlagSet__Fi).
 
 
-
-// Result block filled by CPartsChange_ProcessPartyInfo (CfPartyInfo at stack +0x128): the
-// goal position is the leading x/y/z triple (y doubles as mGoalY).
-struct CfPartyInfoOut {
-    f32 x;               // 0x00
-    f32 y;               // 0x04 (clamped goal height)
-    f32 z;               // 0x08
-    u8 pad_0C[0x58];     // 0x0C..0x64
-    f32 mField64;        // 0x64
-    u8 pad_68[0x4];      // 0x68..0x6C
-    u8 mField6C;         // 0x6C
-    u8 mField6E;         // 0x6E
-    u8 pad_70[0x24];     // 0x70..0x94
-    f32 mField94;        // 0x94
-    u8 pad_98[0x4];      // 0x98..0x9C
-    u8 mField9C;         // 0x9C
-    u8 mField9E;         // 0x9E
-};
 
 // The 20 retail functions (placeholder symbols). Implemented in CtrlMovePC.cpp.
 extern "C" {

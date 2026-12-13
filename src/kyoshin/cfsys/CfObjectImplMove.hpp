@@ -1,4 +1,5 @@
 #pragma once
+#include "monolib/scn/code_804BD8E8.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include <types.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
@@ -839,8 +840,6 @@ void* simGetLeafActData(void* object);
 // (CfCam BE398Fn convention).
 #include "kyoshin/cf/CtrlMoveBase.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
-extern "C" void ScnRes_CopyEntryHead(void* a, int b);
-extern "C" void ScnRes_CopyEntryMid(void* a, int b);
 // (remaining helpers are declared by their owning headers)
 
 // Sound parameter handed to the +0x1C slot (CfObjectImplMove::driveMoveSounds):

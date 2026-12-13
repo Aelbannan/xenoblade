@@ -1,5 +1,6 @@
 #pragma once
 
+#include "monolib/scn/code_804BD8E8.hpp"
 #include <types.h>
 #include <revolution/GX.h>
 #include <revolution/gx/GXVert.h>
@@ -19,11 +20,6 @@ extern const float lbl_eu_8066A9CC;
 // ResFile and ResTex are included by the .cpp for its local handles.
 // No local stand-in resource types are needed here.
 
-// Simple monolib vector used by the shadow draw path.
-struct mlCVec3 {
-    float x, y, z;
-};
-
 class CScnMaruShadowNw4r;
 class CScnItemModelNw4r;
 
@@ -39,10 +35,6 @@ extern "C" {
 // monolib helpers called from the maru-shadow draw path.
 extern void* getScnHandle();
 
-extern bool ScnRes_VertRayForward_E398(mlCVec3* out, float x, float y, int a, int b);
-extern bool ScnRes_CopyEntryHead(mlCVec3* v, int flag);
-extern bool ScnRes_CopyEntryMid(mlCVec3* v, int flag);
-extern void* ScnRes_GetEntryPtr_E50C(int idx);
 // Canonical void*(void*) act-data accessor from CScnItemModel.cpp.
 
 extern void MaruShadowDrawBillboard(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* ctx, float scale);
@@ -73,8 +65,6 @@ extern const char lbl_eu_80530E30[];
 extern const char lbl_eu_80530E74[];
 extern const char lbl_eu_80530EE0[];
 extern const char lbl_eu_80530F08[];
-
-extern "C" const mlCVec3 unitY__Q22ml5CVec3;
 
 // Extra string/data labels referenced by the shadow functions.
 extern "C" const float MaruShadow_scaleTable[7];  // per-instance scale table

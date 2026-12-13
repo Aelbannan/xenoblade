@@ -1023,8 +1023,8 @@ void CModelDispEquip::driveTransition(void* src, u32 kind, u32, u32, u32) {
     CActParamHolder* holder = &actParamHolder;
     for (u8 i = 0; i < 2; i++) {
         if (holder->animModelPtrs[i] != 0) {
-            void* p = getAnimChain(&holder->actParam);
-            holder->actParams[i].field4B4 = reinterpret_cast<u32>(p);
+            u32 p = holder->actParam.getAnimChain();
+            holder->actParams[i].field4B4 = p;
             startAnimSlot(reinterpret_cast<CActParamAnim*>(&holder->actParams[i]), kind, 0, -1, 0);
         }
     }

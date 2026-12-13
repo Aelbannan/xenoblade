@@ -547,12 +547,12 @@ void CModelDisp::driveTransition(void* src, u32 kind, u32, u32, u32) {
         CModelDispSub* sub = &this->mSubs[i];
         if ((u32)sub->mpController == *(u32*)((u8*)src + 0x3A0)) {
             if (sub->mSlotPointers[0] != NULL) {
-                sub->mActParams[0].field4B4 = (u32)getAnimChain(&sub->mObj0C);
+                sub->mActParams[0].field4B4 = sub->mObj0C.getAnimChain();
                 startAnimSlot(reinterpret_cast<CActParamAnim*>(&sub->mActParams[0]), (int)kind, 0, -1, 0);
             }
 
             if (sub->mSlotPointers[1] != NULL) {
-                sub->mActParams[1].field4B4 = (u32)getAnimChain(&sub->mObj0C);
+                sub->mActParams[1].field4B4 = sub->mObj0C.getAnimChain();
                 startAnimSlot(reinterpret_cast<CActParamAnim*>(&sub->mActParams[1]), (int)kind, 0, -1, 0);
             }
 

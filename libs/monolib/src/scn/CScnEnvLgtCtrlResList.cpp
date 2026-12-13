@@ -718,7 +718,7 @@ void scnLgtUpdateSceneLights(CScnEnvLgtCtrlResList* self) {
             req.x = v.x;
             req.y = v.y;
             req.z = v.z;
-            if (ScnRes_VertRayForward_E398(&req, 0x6a01, 0, 0, kLgtRayBias)) {
+            if (ScnRes_VertRayForward_E398(&req, 0x6a01, 0, 0, kLgtRayBias, kLgtBlendZero)) {
                 if (ScnRes_HasHighFlagEntry_E5AC()) {
                     flag = 1;
                     if (self->flags & 4) {

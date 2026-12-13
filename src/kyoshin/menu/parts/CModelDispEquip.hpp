@@ -214,7 +214,6 @@ extern "C" void schedAttachChildSlot(CSchedule* effect, CScheduleChild* parent);
 extern "C" int atoi(const char* str);
 
 extern "C" void ScnCamPointAt(void*, f32, void*, void*);
-extern "C" void* getAnimChain(void* self);
 // __destroy_arr is declared once by the MWCC runtime owner header above.
 
 

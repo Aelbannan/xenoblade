@@ -55,6 +55,7 @@ public:
     int steerForObsts(ml::CVec3* pos, ml::CVec3* move);
     void aimAtActorPos();
     void syncYawToLink();
+    bool pushYawToLink();
     virtual int stepAnimState(u32 param);
     // Retail vtable +0xD0/+0xDC override the CActParamAnim base slots
     // isAnimChainActive/isAnimBlendActive (base decl at CActParamAnim.hpp:413).
@@ -74,20 +75,14 @@ public:
     f32 field508;                         // +0x508
     f32 field50C;                         // +0x50C
     f32 field510;                         // +0x510 (func_8005EEB4 y-replace)
-    f32 field514;                         // +0x514
-    f32 field518;                         // +0x518
-    f32 field51C;                         // +0x51C
-    f32 field520;                         // +0x520 (trackGroundAt step vec x)
-    f32 field524;                         // +0x524
-    f32 field528;                         // +0x528
+    ml::CVec3 vec514;                     // +0x514 saved ground point
+    ml::CVec3 vec520;                     // +0x520 trackGroundAt step vec
     int field52C;                         // +0x52C
     u16 field530;                         // +0x530
     s16 field532;                         // +0x532
     u16 field534;                         // +0x534
     u16 field536;                         // +0x536
     u16 field538;                         // +0x538
-
-    ml::CVec3& vec520() { return *reinterpret_cast<ml::CVec3*>(&field520); }
 };
 
 // Absolute-offset view of the whole actor object. The ::CActParamAnim base

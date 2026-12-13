@@ -3279,14 +3279,13 @@ void CItemBoxGrid::func_801CCAF0() {
             u8* listRow = p + (s8)this->field_6F;
             if (listRow[0x62] == 0xa) {
                 s32 count2 = 0;
-                void* ec = CtrlObjectParam_GetSlotTableBase();
-                u32* ptr = (u32*)((u8*)ec + 4);
+                cf::CtrlObjectParamPartyIds* ids = &CtrlObjectParam_GetSlotTableBase()->ids;
                 for (u8 k = 0; k < 7; k++) {
                     u32 val;
                     if (k < 3) {
-                        val = *(u32*)((u8*)ec + 4 + (k << 2));
+                        val = ids->arr1[k];
                     } else {
-                        val = ptr[k];
+                        val = ids->arr2[k - 3];
                     }
                     if ((s32)val > 0) {
                         cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(val & 0xFFFF);

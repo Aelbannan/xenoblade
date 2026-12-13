@@ -1,5 +1,6 @@
 #pragma once
 
+#include "monolib/coli/CColiNode804B09C8.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/menu/MenuSndApi.hpp"
 
@@ -57,7 +58,8 @@ struct CfResReloadParent {
     u8 field_A0[0x24];        // 0xA0..0xC3
     /* 0xC4 */ CfResReloadParentSub* field_C4;  // sub-object (flag words at +0x0C/+0x4EC)
     u8 field_C8[0x544];       // 0xC8..0x60B
-    /* 0x60C */ u8 field_60C[0xB8];  // sub-object passed to ColiNodeSetWord0Rebuild
+    /* 0x60C */ CColiNode804B09C8 field_60C;  // collision node (ColiNodeSetWord0Rebuild)
+    /* 0x6C0 */ u32 field_6C0;
     /* 0x6C4 */ u32 field_6C4;
     u8 field_6C8[0x14];       // 0x6C8..0x6DB
     /* 0x6DC */ CfResLookupEntry* field_6DC;
@@ -236,7 +238,7 @@ void CfRes_stub_63990();
 // CfModel_SyncVisFlag/CfObjectMove_initAnimTarget are owned by kyoshin/cf/object/CfObjectMove.hpp
 // (single extern "C" decl; overloading C-ABI functions is illegal).
 void CfObjectMove_setRegionAttached(void* parent, int flag);
-extern "C" void ColiNodeSetWord0Rebuild(u8* subObj, u8* handle);
+extern "C" void ColiNodeSetWord0Rebuild(CColiNode804B09C8* node, u8* handle);
 // CfObjectMove_setAnimModeArgs is owned by kyoshin/cf/object/CfObjectMove.hpp.
 
 

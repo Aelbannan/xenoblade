@@ -76,6 +76,7 @@ extern s16 sEnemyColorQuad7[];
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CObjectState.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 
 // absorb: split1 retail data sections - generated for kyoshin/menu/CMenuEnemyState
@@ -618,11 +619,9 @@ void CPcSelectCursor::EneSt_CursorUpdate() {
             (reinterpret_cast<ObjBBFlag*>(this->field3C)->flagBB & 0xFE) | 1;
     }
 
-    // Arrow pane; enemy subobject via the byte41 table entry (+4 words).
+    // Arrow pane; enemy subobject via the byte41 party id.
     ObjBBFlag* arrow = reinterpret_cast<ObjBBFlag*>(this->field28);
-    u8* tbl = reinterpret_cast<u8*>(CtrlObjectParam_GetSlotTableBase());
-    void* entry = *reinterpret_cast<void**>(tbl + this->byte41 * 4 + 4);
-    void* sub = findObjB28ById(static_cast<s32>(reinterpret_cast<u32>(entry)));
+    void* sub = findObjB28ById(CtrlObjectParam_GetSlotTableBase()->ids.arr1[this->byte41]);
     // Retail copies sub into the target register first, then patches up
     // +0x3E9C only when non-null (mr/beq/addi shape).
     PcEmbedLayout* target = reinterpret_cast<PcEmbedLayout*>(sub);

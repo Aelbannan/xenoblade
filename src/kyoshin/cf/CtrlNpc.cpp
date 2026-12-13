@@ -1155,7 +1155,7 @@ void CtrlNpcRestartMoveTimer(cf::CtrlNpc* npc) {
         ml::CVec3 hd = last - *prev;
         nw4r::math::Atan2FIdx(hd.x, hd.z);
         reinterpret_cast<cf::CfObject*>(ch)->CfObject_applyMoveOffset(&last, 50.0f);
-        ColiSetAxisBlockInverse(ch->_60C_region,
+        ColiSetAxisBlockInverse(&ch->mColi,
                       reinterpret_cast<const float*>(reinterpret_cast<cf::CfObject*>(ch)->CfObject_getPosVector()));
 
         f32 f158 = npc->field_158;

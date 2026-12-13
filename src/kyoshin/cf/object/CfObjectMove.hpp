@@ -42,6 +42,7 @@ extern "C" void ColiNodeInit(void* region);
 extern "C" void ColiListAppend(void* manager, void* region);
 extern "C" void Coli_ListRemoveNode(void* manager, void* region);
 #include "monolib/coli/code_804B2FF0.hpp"
+#include "monolib/coli/CColiNode804B09C8.hpp"
 // Destructor-chain imports (defined in the region library, in
 // kyoshin/cf/CActParamAnimGame.cpp and in CfObjectModel.cpp). extern "C"
 // keeps the bl relocs at the unmangled retail names (same scheme as
@@ -89,7 +90,7 @@ extern "C" void setTurnAngle(void* target, f32 value);
 // ColiNodeReleaseBuffer is the +0x60C region sub-object release called from
 // CfObjectModel_UnkVirtualFunc1 (CfObjectMove); CfModel_SyncVisFlag forwards a
 // visibility flag to the +0x98 sub-object (CfObjectModel.cpp).
-extern "C" void ColiNodeReleaseBuffer(u8* region);
+extern "C" void ColiNodeReleaseBuffer(CColiNode804B09C8* region);
 void CfModel_SyncVisFlag(cf::CfObjectModel* moveObj, u32 flag);
 // Movement-position update (defined in this TU below; forward-declared here
 // because CfObject_updateMoveRate calls it). extern "C" keeps the call-site
@@ -266,22 +267,18 @@ namespace cf {
         u32 relaySubB0Slot68();
         void setFlag6C9Bit0(unsigned long bit);
         CfObjectMove* getSelfIfActive();
+        CColiNode804B09C8* GetField60C();
 
         //0x0: vtable
         //0x0-C3: CfObjectModel (mFieldC0 at +0xC0)
         cf::CActParamAnimGame* mTarget[3]; // 0xC4-0xCF (primary + 2 sub anim targets)
         u8 _D0[0x53C];           // 0xD0-0x60B
-        // 0x60C-0x6B3 collision region (ColiNode* APIs take &_60C_region and
-        // index the whole 0xA8 block; the region continues past this array).
-        u8 _60C_region[0x30];   // 0x60C-0x63B
-        f32 mField63C;          // 0x63C region extent x (camera follow limit, CamEvtSolveAimPair)
-        f32 mField640;          // 0x640 region extent y
-        f32 mField644;          // 0x644 region extent z
-        u8 _648_region[0x6B4 - 0x648]; // 0x648-0x6B3
-        u32 mField6B4;          // 0x6B4 region flag word
-        u32 mField6B8;          // 0x6B8-0x6BB (CfResObjImpl stores 2 when the region attaches)
-        u8 unk6BC[2];           // 0x6BC-0x6BD
-        u16 mField6BE;          // 0x6BE (chain actor stores 0x64/0xEC; CChainActorPc::update/setChainMode)
+        // 0x60C-0x6BF collision node (ColiNodeInit / __dt__804B095C). Its
+        // field_0x24[3..5] (0x63C) is the extent the camera follow limit
+        // reads (CamEvtSolveAimPair); field_0xa8 (0x6B4) the behaviour flags;
+        // field_0xac (0x6B8) is set to 2 when the region attaches
+        // (CfResObjImpl); field_0xb2 (0x6BE) the chain actor's 0x64/0xEC.
+        CColiNode804B09C8 mColi;
         void* mTarget6C0;         // 0x6C0-0x6C3
         u32 mField6C4;           // 0x6C4-0x6C7 (CfObjectMove::resetAnimModeArgs stores 1)
         s8 mField6C8;            // 0x6C8 (CfObjectMove::resetAnimModeArgs stores -1)

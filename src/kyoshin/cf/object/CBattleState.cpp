@@ -18,22 +18,7 @@ extern "C" IUIWindow* UIWin_CreateMenuUpdate(int first, u32 second, s32 third, s
 
 namespace cf {
 
-CBattleState::CBattleState() {
-    u8* p;
-    u8* end;
-
-    unk4 = 0;
-    unk6 = 0;
-    memset(unk8, 0, 0x1520);
-
-    p = (u8*)&unk152C;
-    end = (u8*)this->unk15AC;
-    do {
-        memset(p, 0, 0x10);
-        p += 0x10;
-    } while (p < end);
-
-    memset(&unk152C, 0, 0x80);
+CBattleState::CBattleState() : unk4(0), unk6(0) {
     memset(this, 0, 0x15D4);
 }
 
@@ -84,7 +69,7 @@ void CBattleState::CBattleState_clearStagingEntries() {
     CBattleStateEntry* entry;
     int i;
 
-    entry = (CBattleStateEntry*)(this->unk8 + 0x1380);
+    entry = &this->mStatus.entries[0x60];
     for (i = 0; i < 8; i++, entry++) {
         u32 id;
         int found;
@@ -188,7 +173,7 @@ int cf::CBattleState::CBattleState_getStatusMask(u32 id) {
 //
 // symbols.txt mangles Fv, but retail leaves the caller's mask in r4 (same
 // ABI pattern as CBattleState_addStagingEntry). Walks the this+0x8 entry
-// array (stride 0x34, count 0x68 == sizeof(unk8)/0x34) and, for any slot
+// array (stride 0x34, count 0x68 == sizeof(entries)/0x34) and, for any slot
 // whose unk30 flags intersect the mask: fires the vt+0x4C callback
 // (UnkVirtualFunc18) with that slot, remembers its id, then clears the
 // slot. If another live entry still shares that id (scan of the same
@@ -196,7 +181,7 @@ int cf::CBattleState::CBattleState_getStatusMask(u32 id) {
 // this+0x15AC status bit for that id is left alone; otherwise it's
 // cleared (ids >= 0x12f always clear, skipping the scan).
 void cf::CBattleState::CBattleState_clearEntriesByMask(u32 mask) {
-    cf::CBattleStateEntry* entry = (cf::CBattleStateEntry*)this->unk8;
+    cf::CBattleStateEntry* entry = this->mStatus.entries;
     u32 one = 1;
     int thirteen = 0xd;
     u32 id;
@@ -405,7 +390,7 @@ void cf::CBattleState::CBattleState_applyEventEntry(cf::CBattleStateEntry* entry
 
     // Retail init order after the first vt+0x2C call:
     //   slot=this+8, i=0, then one=1 / thirteen=13 into r26/r27.
-    slot = (cf::CBattleStateEntry*)this->unk8;
+    slot = this->mStatus.entries;
     i = 0;
     one = 1;
     thirteen = 0xd;
@@ -507,7 +492,7 @@ void cf::CBattleState::CBattleState_removeKeyedEntries(cf::CBattleStateEntry* ar
     }
 
     cf::CBattleStateEntry key = *arg;
-    cf::CBattleStateEntry* slot = (cf::CBattleStateEntry*)this->unk8;
+    cf::CBattleStateEntry* slot = this->mStatus.entries;
     u16 keyId = key.unk2E;
     u32 anyOwner = key.unk30 & 0x200;
     u32 key04 = key.unk04;
@@ -904,7 +889,7 @@ after_dispatch:
 void cf::CBattleState::CBattleState_addStagingEntry(cf::CBattleStateEntry* arg) {
     u32 id = arg->unk0C;
     unk15AC[id >> 5] |= 1 << (id & 0x1F);
-    cf::CBattleStateEntry* entries = (cf::CBattleStateEntry*)(this->unk8 + 0x1380);
+    cf::CBattleStateEntry* entries = &this->mStatus.entries[0x60];
 
     cf::CBattleStateEntry* p = entries;
     for (int i = 0; i < 8; i++, p++) {
@@ -1028,7 +1013,7 @@ void cf::CBattleState::CBattleState_clearStagingEntry(u32 id) {
         return;
     }
 
-    cf::CBattleStateEntry* entry = (cf::CBattleStateEntry*)(this->unk8 + 0x1380);
+    cf::CBattleStateEntry* entry = &this->mStatus.entries[0x60];
     for (u32 i = 0; i < 8; i++, entry++) {
         if (entry->unk0C == id) {
             memset(entry, 0, 0x34);
@@ -1045,7 +1030,7 @@ extern "C" void* CBattleState_fetchStatusSlot__Q22cf12CBattleStateFv(cf::CBattle
     return (char*)&((cf::CBattleStateEntryArray*)btlState)->entries[idx];
 }
 extern "C" void* CBattleState_getEventSlot__Q22cf12CBattleStateFv(cf::CBattleState* btlState, unsigned long idx) {
-    return (char*)&((cf::CBattleStateEntry*)(btlState->unk8 + 0x680))[idx];
+    return (char*)&(&btlState->mStatus.entries[0x20])[idx];
 }
 // Recovered extern "C" forms keep the retail Fv symbol (vfunc15 precedent).
 extern "C" void* CBattleState_readStatusSlot__Q22cf12CBattleStateFv(void* btlState, int idx) {

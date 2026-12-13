@@ -489,7 +489,7 @@ reinterpret_cast<cf::CfObject*>(self->field_00)->CfObject_syncModelRate(1.0f);
     } else if (self->field_00->field_C4 != 0) {
         u8* slot30 = entry->field_2C->lookupNameSlot3((ResInfoEntry*)entry);
         if (slot30 != 0) {
-            ColiNodeSetWord0Rebuild(self->field_00->field_60C, slot30);
+            ColiNodeSetWord0Rebuild(&self->field_00->field_60C, slot30);
         }
     }
     if (ok2 != 0) {

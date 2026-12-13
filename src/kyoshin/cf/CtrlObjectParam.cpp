@@ -41,9 +41,6 @@ __declspec(section ".rodata") __attribute__((used)) char lbl_eu_804FBF58[0x08] =
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 
-// CtrlObjectParam_RampArtsStatStep (arts-stat ramp) -- defined later in this TU, called by
-// CtrlObjectParam_RampEntryArtsLevel below.
-void CtrlObjectParam_RampArtsStatStep(u8* selfV, u16 value);
 
 // Arts-set init / re-apply and the arts-slot re-arm ctor -- defined later in
 // this TU, called by the CtrlObjectParam_RefreshCharEntry shared tail below.
@@ -65,7 +62,7 @@ void CtrlObjectParam_AccumCharLevelRank(u32 rowIndex, int* outA, int* outB,
 
 // CtrlObjectParam_AvgPartyArtsLevel (party-average level/rank) -- defined later in this TU, called
 // by CtrlObjectParam_AdjustPartyArtsLevel below.
-void CtrlObjectParam_AvgPartyArtsLevel(u8* paramObj, int* outLevel, int* outRank,
+void CtrlObjectParam_AvgPartyArtsLevel(int charId, int* outLevel, int* outRank,
                               int targetLevel, int flag);
 
 // CtrlObjectParam_ReapplyArtsSet (arts-set re-apply) -- defined later in this TU, called by
@@ -797,37 +794,23 @@ void CtrlObjectParam_SetWorkField50(unsigned short value) {
 // -- CtrlObjectParam_CopyCharRow (us-8009f6e0) ------------------------------
 // name-guess: CtrlObjectParam_CopyCharRow (retail symbol is an unmangled
 // placeholder; not a constructor - CBattleState's real ctor is separate).
-// Character-row copy: resolve the row entries for the two u16 row indices
-// (work + idx*0x3DD4), init entryA via CtrlObjectParam_RampEntryArtsLevel, snapshot entryB's
-// param sub-region (blocks at +0x188/+0x16AC/+0x1730) to stack locals, copy
-// entryB's CActorParam into entryA's via CActorParam_copyAll, then restore the
-// snapshots. The dead __vt__Q22cf12CBattleState address store is kept by retail.
+// Character-row copy: ramp entryA's arts level from the bdat column, keep a
+// copy of entryB's CBattleState base (its ctor memsets; the copy is the
+// memberwise copy-construct, hence the dead __vt__ store), copy entryA's
+// CActorParam over entryB's via CActorParam_copyAll, then assign the saved
+// CBattleState back.
 void CtrlObjectParam_CopyCharRow(u32 rowA, u32 rowB) {
-    const char* strBase = lbl_eu_804FBCB0;   // materialized early (retail lis/addi)
-    void* fp = getFP(&strBase[0x78]);
-    u32 v = getBdatStringColumnValue(fp, &strBase[0x83], rowB);
+    const char* strBase = lbl_eu_804FBCB0;
+    u8 level = BdatValue::toU8(getBdatStringColumnValue(getFP(&strBase[0x78]), &strBase[0x83], rowB));
     cf::CtrlObjectParamEntry* entryA =
         &reinterpret_cast<cf::CtrlObjectParamWork*>(spCtrlObjectParamWork)->entries[(u16)rowA];
-    entryA->rampArtsLevel(v);
+    entryA->rampArtsLevel(level);
     cf::CtrlObjectParamEntry* entryB =
         &reinterpret_cast<cf::CtrlObjectParamWork*>(spCtrlObjectParamWork)->entries[(u16)rowB];
-    u32 lblAddr = (u32)__vt__Q22cf12CBattleState;  // dead store kept by retail
-
-    // Snapshot entryB's param sub-region (inside the CActorParam area),
-    // refresh entryA's CActorParam from entryB's, then restore the snapshot.
-    cf::CtrlObjectParamCopyBlock1 t1 = *reinterpret_cast<cf::CtrlObjectParamCopyBlock1*>(
-        reinterpret_cast<u8*>(entryB) + 0x188);
-    cf::CtrlObjectParamCopyBlock2 t2 = *reinterpret_cast<cf::CtrlObjectParamCopyBlock2*>(
-        reinterpret_cast<u8*>(entryB) + 0x16AC);
-    cf::CtrlObjectParamCopyBlock3 t3 = *reinterpret_cast<cf::CtrlObjectParamCopyBlock3*>(
-        reinterpret_cast<u8*>(entryB) + 0x1730);
+    // Keep entryB's battle state across the param copy.
+    cf::CBattleState state = entryB->mParam;
     CActorParam_copyAll(&entryB->mParam, &entryA->mParam);
-    *reinterpret_cast<cf::CtrlObjectParamCopyBlock1*>(
-        reinterpret_cast<u8*>(entryB) + 0x188) = t1;
-    *reinterpret_cast<cf::CtrlObjectParamCopyBlock2*>(
-        reinterpret_cast<u8*>(entryB) + 0x16AC) = t2;
-    *reinterpret_cast<cf::CtrlObjectParamCopyBlock3*>(
-        reinterpret_cast<u8*>(entryB) + 0x1730) = t3;
+    static_cast<cf::CBattleState&>(entryB->mParam) = state;
 }
 
 // -- CtrlObjectParam_RefreshCharEntry (us-8009f974) -------------------------------------------
@@ -1181,7 +1164,7 @@ u32 cf::CtrlObjectParamEntry::getArtsDataWord() {
 // Entry init: fill the stats record (vtable slot 0x20C result) from the
 // arts-stat bdat columns (byte/float/short fields), refresh the embedded
 // CActorParam from the actor, then ramp the arts level from the current
-// value up to `val` (one step per outer-loop trip via CtrlObjectParam_RampArtsStatStep),
+// value up to `val` (one step per outer-loop trip via rampArtsStatStep),
 // refreshing the D4/D6 display fields from the item impl's label tables
 // when the E6 bit-2 flag is set, and finally copy the record to the
 // slot-0x224 result and repeat the D4/D6 refresh for the (new) item.
@@ -1225,7 +1208,7 @@ void cf::CtrlObjectParamEntry::rampArtsLevel(u16 val) {
         u16 target = (u16)(*v94 + 1);
         u32 cur = *v94;
         while (cur < target && cur < 99) {
-            CtrlObjectParam_RampArtsStatStep(reinterpret_cast<u8*>(this), (u16)(cur + 1));
+            rampArtsStatStep((u16)(cur + 1));
             cur = *v94;
         }
         void* item = 0;
@@ -1291,22 +1274,20 @@ const void* lbl_eu_805280D8[4] = {
     (void*)lbl_eu_804FBC40
 };
 
-// -- CtrlObjectParam_RampArtsStatStep (us-800a183c) -------------------------------------------
+// -- CtrlObjectParamEntry::rampArtsStatStep (us-800a183c) -------------------------------------------
 // Arts-stat ramp: resolve the stat record via vtable slot 0x20C, bail when
 // the head equals the target level (or the target exceeds 99), then walk the
 // 4-column stat table, ramping each stat field toward the target level with
 // the f32 interpolation (2^52 u32->f64 conversions, shared by the two union
 // slots), and finally copy the record to the slot-0x224 result object.
-void CtrlObjectParam_RampArtsStatStep(u8* selfV, u16 valueArg) {
+void cf::CtrlObjectParamEntry::rampArtsStatStep(u16 valueArg) {
     cf::CtrlObjectParamStats* param;
     u32 value = valueArg;
-    cf::CtrlObjectParamEntry* paramObj =
-        reinterpret_cast<cf::CtrlObjectParamEntry*>(selfV);
     const char* const* pCol;
     BdatFileData* statBdat;
     int i;
     param = reinterpret_cast<cf::CtrlObjectParamStats*>(
-        paramObj->mParam.CActorParam_getArtsDataBlock());
+        mParam.CActorParam_getArtsDataBlock());
     if (param->field_00 == value) return;
     if (value > 99) return;
     // Loop-invariant handles/constants stay live across
@@ -1321,7 +1302,7 @@ void CtrlObjectParam_RampArtsStatStep(u8* selfV, u16 valueArg) {
         // Retail stores the raw column word to a stack slot and reloads the
         // low half as u16 (stw + lhz round-trip).
         union { u32 w; u16 h[2]; } colRaw;
-        colRaw.w = getBdatStringColumnValue(statBdat, pCol[i], paramObj->field_00);
+        colRaw.w = getBdatStringColumnValue(statBdat, pCol[i], field_00);
         u32 colByte = colRaw.h[0];
         u32 current = 0;
         if (i == 0) current = (u32)param->field_10;
@@ -1340,7 +1321,7 @@ void CtrlObjectParam_RampArtsStatStep(u8* selfV, u16 valueArg) {
     } while ((u32)i < 4);
     param->field_00 = value;
     cf::CtrlObjectParamStats* other = reinterpret_cast<cf::CtrlObjectParamStats*>(
-        paramObj->mParam.CActorParam_getBattleParams());
+        mParam.CActorParam_getBattleParams());
     *other = *param;
 }
 
@@ -1352,8 +1333,8 @@ void cf::CtrlObjectParamEntry::raiseArtsLevelBy(int amount) {
         mParam.CActorParam_getArtsDataBlock());
     u16 target = (u16)(*view + amount);
     while (amount != 0 && *view < target && *view < 0x63) {
-        // one level per iteration; CtrlObjectParam_RampArtsStatStep updates *view
-        CtrlObjectParam_RampArtsStatStep(reinterpret_cast<u8*>(this), (u16)(*view + 1));
+        // one level per iteration; rampArtsStatStep updates *view
+        rampArtsStatStep((u16)(*view + 1));
     }
     void* item = 0;
     if (equip.items[5] > -1) {
@@ -1664,7 +1645,7 @@ void cf::CtrlObjectParamEntry::applyArtsRankUp(u32 value, u32 a, u32 b) {
         u16 target = (u16)(*v94 + 1);
         u32 cur = *v94;
         while (cur < target && cur < 0x63) {
-            CtrlObjectParam_RampArtsStatStep(reinterpret_cast<u8*>(this), (u16)(cur + 1));
+            rampArtsStatStep((u16)(cur + 1));
             cur = *v94;
         }
         void* item = 0;
@@ -1791,7 +1772,7 @@ void cf::CtrlObjectParamEntry::adjustPartyArtsLevel(int* v1, int* v2, int* v3,
     rank = 10;
     lvl = 0;
     if (arg7 == 0) {
-        CtrlObjectParam_AvgPartyArtsLevel(reinterpret_cast<u8*>(paramObj->field_00), &lvl, &rank, arg5, arg6);
+        CtrlObjectParam_AvgPartyArtsLevel(paramObj->field_00, &lvl, &rank, arg5, arg6);
         *v3 = (s32)((f32)(s32)(rank * lvl) / 100.0f);
         if (*v1 == 0 && *v2 == 0) {
             *v3 = 0;
@@ -1845,22 +1826,18 @@ void CtrlObjectParam_AccumCharLevelRank(u32 rowIndex, int* outA, int* outB,
 // out-level / out-rank pair from the caller's target level. The 0x3356
 // resource lookup gates the whole computation; when no arts rows exist the
 // rank falls back through a diff window chain.
-void CtrlObjectParam_AvgPartyArtsLevel(u8* paramObj, int* outLevel, int* outRank,
+void CtrlObjectParam_AvgPartyArtsLevel(int charId, int* outLevel, int* outRank,
                               int targetLevel, int flag) {
-    int sum = 0;
-    int count = 0;
-    int i = 0;
-    int off = 0;
-    int tmpIndex = 0;
-    int tmpType = 0;
-    if (CtrlRemote_TouchBitByArg(0x3356) == 0) {
+    int tmpIndex;
+    int tmpType;
+    int locked = !CtrlRemote_TouchBitByArg(0x3356);
+    if (locked) {
         *outLevel = 0;
         *outRank = 0;
         return;
     }
     *outLevel = 0;
-    cf::CtrlObjectParamSlots* base = partySlots();
-    int found = base->findTypeIndex(reinterpret_cast<int>(paramObj), &tmpType, &tmpIndex);
+    int found = partySlots()->findTypeIndex(charId, &tmpType, &tmpIndex);
     if (tmpType == 1) {
         *outLevel = 100;
     } else {
@@ -1868,20 +1845,18 @@ void CtrlObjectParam_AvgPartyArtsLevel(u8* paramObj, int* outLevel, int* outRank
     }
     *outRank = 10;
     if (targetLevel > 0 && found != 0) {
-        while (i < 3) {
-            cf::CtrlObjectParamSlotItem* item =
-                reinterpret_cast<cf::CtrlObjectParamSlotItem*>(base + off);
-            s32 id = (s32)item->field_04;
+        int sum = 0;
+        int count = 0;
+        int i = 0;
+        cf::CtrlObjectParamSlots* party = partySlots();
+        for (; i < 3; i++) {
+            s32 id = party->ids.arr1[i];
             if (id > 0) {
-                cf::CtrlObjectParamArtsOwner* owner =
-                    reinterpret_cast<cf::CtrlObjectParamArtsOwner*>(
-                        reinterpret_cast<u8*>(spCtrlObjectParamWork) + (u16)id * 0x3DD4);
-                void* result = owner->mParam.CActorParam_getArtsDataBlock();
+                cf::CtrlObjectParamEntry* entry =
+                    &reinterpret_cast<cf::CtrlObjectParamWork*>(spCtrlObjectParamWork)->entries[(u16)id];
+                sum += (u16)*reinterpret_cast<u32*>(entry->mParam.CActorParam_getArtsDataBlock());
                 ++count;
-                sum += (u16)(*reinterpret_cast<u32*>(result));
             }
-            ++i;
-            off += 4;
         }
         int avg = (count > 0) ? sum / count : 0;
         int diff = targetLevel - avg;
@@ -2072,99 +2047,60 @@ int cf::CtrlObjectParamEntry::reapplyArtsSet() {
 // fall back to the first empty slot of the destination table, then stamp the
 // slot: id, byte flags, level, a level bump from the row header, the two
 // flag bits, and a clamped level field (+8 or +0xA depending on v4).
-void CtrlObjectParam_WriteArtsSlotIn(cf::CtrlObjectParamArtsTable8* paramObj,
+void CtrlObjectParam_WriteArtsSlotIn(cf::CBattleStateArtsTable* table,
                               cf::CtrlObjectParamArtsSrcRow* srcRow, int value) {
-    // Declared in the retail claim order (saved high->low): v2->r31, v4->r30,
-    // strBase->r26, type->r25, bdat->r24, v1->r23, v5->r22; v3 stays on the
-    // stack and v6 reuses bdat's register.
+    // Declared in the retail register-claim order (saved high->low).
     u8 v2;
     u8 v4;
     const char* strBase;
     u32 type;
     void* bdat;
-    u16 v1;
+    u16 id;
     u8 v5;
     u8 v6;
-    u32 v3;
-    u16 rowHead = srcRow->field_04;
-    type = (rowHead >> 4) & 0xFFF;
+    u16 cap;
+    type = (srcRow->field_04 >> 4) & 0xFFF;
     if (type == 0) return;
     strBase = lbl_eu_804FBCB0;
     bdat = reinterpret_cast<void*>(::cf::CfBdat::spBtlSkillListFileData);
-    v1 = (u16)getBdatStringColumnValue(bdat, &strBase[0x276], type);
-    v2 = (u8)getBdatStringColumnValue(bdat, &strBase[0x281], type);
-    v3 = getBdatStringColumnValue(bdat, &strBase[0x28A], type);
-    v4 = (u8)getBdatStringColumnValue(bdat, &strBase[0x28E], type);
-    v5 = (u8)getBdatStringColumnValue(bdat, &strBase[0x297], type);
-    v6 = (u8)getBdatStringColumnValue(bdat, &strBase[0x29D], type);
+    id = BdatValue::toU16(getBdatStringColumnValue(bdat, &strBase[0x276], type));
+    v2 = BdatValue::toU8(getBdatStringColumnValue(bdat, &strBase[0x281], type));
+    cap = BdatValue::toU16(getBdatStringColumnValue(bdat, &strBase[0x28A], type));
+    v4 = BdatValue::toU8(getBdatStringColumnValue(bdat, &strBase[0x28E], type));
+    v5 = BdatValue::toU8(getBdatStringColumnValue(bdat, &strBase[0x297], type));
+    v6 = BdatValue::toU8(getBdatStringColumnValue(bdat, &strBase[0x29D], type));
     getBdatStringColumnValue(bdat, &strBase[0x86], type);
     if (v2 == 0) return;
 
-    // 2-row scan: a slot matches when its id equals v1 and (v6 == 0 or
-    // value equals the slot's flag bit while v5 != 0).
-    u32 slotIdx = 0;
-    int found = 0;
-    u8* rowp = reinterpret_cast<u8*>(srcRow);
-    for (int r = 0; r < 2 && !found; r++) {
-        cf::CtrlObjectParamArtsSrcRow* row = reinterpret_cast<cf::CtrlObjectParamArtsSrcRow*>(rowp);
-        if (row->field_04 == v1 &&
-            (v6 == 0 || (value == ((row->field_0E >> 15) & 1) && v5 != 0))) {
-            found = 1;
-        }
-        if (!found) {
-            slotIdx++;
-            if (row->field_10 == v1 &&
-                (v6 == 0 || (value == ((row->field_1E >> 15) & 1) && v5 != 0))) {
-                found = 1;
-            }
-        }
-        if (!found) {
-            slotIdx++;
-            if (row->field_20 == v1 &&
-                (v6 == 0 || (value == ((row->field_2E >> 15) & 1) && v5 != 0))) {
-                found = 1;
-            }
-        }
-        if (!found) {
-            slotIdx++;
-            if (row->field_30 == v1 &&
-                (v6 == 0 || (value == ((row->field_3E >> 15) & 1) && v5 != 0))) {
-                found = 1;
-            }
-        }
-        if (!found) {
-            slotIdx++;
-            rowp += 0x40;
+    // A slot matches when it holds the same id and (v6 == 0, or its flag bit
+    // equals `value` while v5 is set); otherwise take the first empty slot.
+    int i;
+    for (i = 0; i < 8; i++) {
+        cf::CBattleStateSrcEntry* s = &table->entries[i];
+        if (s->unk04 == id && (v6 == 0 || (value == s->flag && v5 != 0))) {
+            break;
         }
     }
-    if (!found) {
-        // First empty destination slot (u16 id == 0), else 8.
-        slotIdx = 0;
-        if (paramObj->slots[0].field_00 != 0) slotIdx = 1;
-        if (paramObj->slots[1].field_00 != 0) slotIdx = 2;
-        if (paramObj->slots[2].field_00 != 0) slotIdx = 3;
-        if (paramObj->slots[3].field_00 != 0) slotIdx = 4;
-        if (paramObj->slots[4].field_00 != 0) slotIdx = 5;
-        if (paramObj->slots[5].field_00 != 0) slotIdx = 6;
-        if (paramObj->slots[6].field_00 != 0) slotIdx = 7;
-        if (paramObj->slots[7].field_00 != 0) slotIdx = 8;
+    if (i == 8) {
+        for (i = 0; i < 8; i++) {
+            if (table->entries[i].unk00 == 0) break;
+        }
     }
 
-    cf::CtrlObjectParamArtsSlotItem* slot = &paramObj->slots[slotIdx];
-    slot->field_00 = (u16)type;
-    slot->field_02 = v2;
-    slot->field_04 = v1;
-    slot->field_0E = (u16)((slot->field_0E & ~0xC000u) | ((value & 1) << 15) |
-                           ((srcRow->field_04 & 1) << 14));
-    slot->field_0C = (u16)v3;
-    slot->field_06 = (u16)(slot->field_06 + (srcRow->field_00 & 0x7F));
-    s32 field = (s16)((srcRow->field_00 >> 10) & 0x7FF);
+    cf::CBattleStateSrcEntry* slot = &table->entries[i];
+    slot->unk00 = (u16)type;
+    slot->unk02 = v2;
+    slot->unk04 = id;
+    slot->flag = value;
+    slot->srcFlag = (srcRow->field_04 & 1) != 0;
+    slot->unk0C = cap;
+    slot->unk06 = (u16)(slot->unk06 + (srcRow->field_00 & 0x7F));
     if (v4 == 0) {
-        s32 sum = (s32)slot->field_08 + field;
-        slot->field_08 = (u16)(sum > (s32)v3 ? sum : (s32)v3);
+        s32 sum = slot->unk08 + (s16)((srcRow->field_00 >> 10) & 0x7FF);
+        slot->unk08 = (sum > cap) ? cap : sum;
     } else {
-        s32 sum = (s32)slot->field_0A + field;
-        slot->field_0A = (u16)(sum > (s32)v3 ? sum : (s32)v3);
+        s32 sum = slot->unk0A + (s16)((srcRow->field_00 >> 10) & 0x7FF);
+        slot->unk0A = (sum > cap) ? cap : sum;
     }
 }
 
@@ -2173,18 +2109,14 @@ void cf::CtrlObjectParamEntry::recollectArtsRows() {
     // of the +0x26 arts item (flag 1), then one row per equip slot
     // (+0x1C..+0x24, flag 0), and hand the table to the +0x184 sub-object's
     // slot-0x6C hook (and the actor's, when one exists).
-    cf::CtrlObjectParamArtsTable8 table;
-    cf::CtrlObjectParamArtsSlotItem* tEnd = &table.slots[8];
-    cf::CtrlObjectParamArtsSlotItem* t = &table.slots[0];
-    do {
-        memset(t, 0, 0x10);
-        ++t;
-    } while (t < tEnd);
+    cf::CBattleStateArtsTable table;
     memset(&table, 0, sizeof(table));
-    memset(&table, 0, sizeof(table));
+    // Inlined CtrlObjectParamEquipStats::getItem shape: test through an
+    // element reference, re-read the slot for the call.
+    s16& weapon = equip.items[5];
     void* item = 0;
-    if (this->equip.items[5] > -1) {
-        item = CItem_kindPtr(2, this->equip.items[5]);
+    if (weapon > -1) {
+        item = CItem_kindPtr(2, equip.items[5]);
     }
     if (item != 0) {
         int i = 0;
@@ -2198,9 +2130,10 @@ void cf::CtrlObjectParamEntry::recollectArtsRows() {
         }
     }
     for (int i = 0; i < 5; ++i) {
+        s16& slot = equip.items[i];
         void* item2 = 0;
-        if (this->equip.items[i] > -1) {
-            item2 = CItem_kindPtr(i > 4 ? 2 : i + 4, this->equip.items[i]);
+        if (slot > -1) {
+            item2 = CItem_kindPtr((u32)i > 4 ? 2 : i + 4, equip.items[i]);
         }
         if (item2 != 0) {
             void* srcRow = CItem_initItemImplInstances(reinterpret_cast<CItemData*>(item2))->vf2C(reinterpret_cast<CItemData*>(item2), 0);
@@ -2210,10 +2143,10 @@ void cf::CtrlObjectParamEntry::recollectArtsRows() {
             }
         }
     }
-    static_cast<cf::CBattleState*>(&mParam)->CBattleState_applyArtsTable(reinterpret_cast<const cf::CBattleStateSrcEntry*>(&table));
+    static_cast<cf::CBattleState*>(&mParam)->CBattleState_applyArtsTable(table.entries);
     void* actor = findObjB28ById(field_00);
     if (actor != 0) {
-        reinterpret_cast<cf::CBattleState*>(actor)->CBattleState_applyArtsTable(reinterpret_cast<const cf::CBattleStateSrcEntry*>(&table));
+        reinterpret_cast<cf::CBattleState*>(actor)->CBattleState_applyArtsTable(table.entries);
     }
 }
 

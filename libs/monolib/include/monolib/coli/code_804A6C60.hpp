@@ -2,6 +2,7 @@
 
 #include <types.h>
 #include <monolib/coli/coli_types.hpp>
+#include <monolib/coli/CColiNode804B09C8.hpp>
 #include <nw4r/math.h>
 #include <revolution/mtx/mtx.h>
 
@@ -172,4 +173,3 @@ extern "C" void ColiMakeAabbRadius(CColiObject* self, const VEC3* in, f32 d);
 void ColiMakeAabbAsym(CColiObject* self, const VEC3* in, f32 a, f32 b, f32 c);
 extern "C" bool ColiTestAabbContains(const CColiObject* a, const CColiObject* b);
 void ColiMoveAabbThreshold(f32* self, const f32* v);
-

@@ -101,7 +101,7 @@ CfObjectMove::CfObjectMove() {
     // (applyStateFlags) is invoked with flag 3.
     mTarget[0] = 0;
     __ct__Q22cf17CActParamAnimGameFv((cf::CActParamAnimGame*)_D0);
-    ColiNodeInit(_60C_region);
+    ColiNodeInit(&mColi);
     mTarget6C0 = 0;
     mField6C4 = 1;
     mField6C8 = -1;
@@ -145,9 +145,9 @@ cf::CfObjectMove::~CfObjectMove() {
     // flag literals; MWCC appends the base dtor and delete-flag wrapper.
     CfObject_releaseMoveTargets();
     if (sEneColiProbe != 0) {
-        Coli_ListRemoveNode(sEneColiProbe, (void*)this->_60C_region);
+        Coli_ListRemoveNode(sEneColiProbe, &this->mColi);
     }
-    __dt__804B095C((void*)this->_60C_region, -1);
+    __dt__804B095C(&this->mColi, -1);
     __dt__Q22cf17CActParamAnimGameFv((void*)_D0, -1);
 }
 } // namespace cf
@@ -296,7 +296,7 @@ void cf::CfObjectMove::CfObjectModel_releaseModelSub() {
     }
     this->CfObjectModel::CfObjectModel_releaseModelSub();
     this->mFlags68 &= ~0x4;
-    ColiNodeReleaseBuffer(this->_60C_region);
+    ColiNodeReleaseBuffer(&this->mColi);
     if (this->mTarget[0] != 0) {
         // Same owning-class slot as above (CActParamAnim +0xE0).
         reinterpret_cast< ::CActParamAnim*>(this->mTarget[0])->initAnimState();
@@ -398,7 +398,7 @@ void cf::CfObjectMove::attachMoveRegion() {
         simSetFlag2OnTree((CScnItemModel*)mSubObj98, 1);
     }
     if (sEneColiProbe != 0) {
-        ColiListAppend(sEneColiProbe, _60C_region);
+        ColiListAppend(sEneColiProbe, &mColi);
     }
 }
 
@@ -417,7 +417,7 @@ void cf::CfObjectMove::detachMoveRegion() {
         mMoveRates.x = v;
     }
     if (sEneColiProbe != 0) {
-        Coli_ListRemoveNode(sEneColiProbe, _60C_region);
+        Coli_ListRemoveNode(sEneColiProbe, &mColi);
     }
 }
 
@@ -461,10 +461,10 @@ int cf::CfObjectMove::testMoveProximity() {
         cf::CfResScene10C* scene = res;
         u32 flags = this->unk64;
         if (((u32)__cntlzw((u32)__cntlzw(flags & 0x4) >> 5) >> 5) != 0) {
-            u32 w = this->mField6B4;
-            this->mField6B4 = w | 0x1000;
-            result = ColiCheckMoveRadius(this->_60C_region, &scene->x, 0, 0, 1.0f);
-            this->mField6B4 &= ~0x1000;
+            u32 w = this->mColi.field_0xa8;
+            this->mColi.field_0xa8 = w | 0x1000;
+            result = ColiCheckMoveRadius(&this->mColi, &scene->x, 0, 0, 1.0f);
+            this->mColi.field_0xa8 &= ~0x1000;
         } else {
             if (((u32)__cntlzw((u32)__cntlzw(flags & 0x100) >> 5) >> 5) != 0) {
                 const nw4r::math::VEC3* pos =
@@ -497,7 +497,7 @@ int cf::CfObjectMove::testMoveProximity() {
                 } else if ((void*)this != cf::CfGameManager::getPlayer(0)) {
                     dist += 1.4f;
                 }
-                result = ColiCheckMoveRadius(this->_60C_region, &scene->x, 1, 0, dist);
+                result = ColiCheckMoveRadius(&this->mColi, &scene->x, 1, 0, dist);
             }
         }
     }
@@ -565,7 +565,7 @@ void cf::CfObjectMove::CfObject_updateMoveRate() {
             this->mMoveRates.x = 0.0f;
             this->mFlags68 &= ~0x4000;
             if (sEneColiProbe != 0) {
-                Coli_ListRemoveNode(sEneColiProbe, this->_60C_region);
+                Coli_ListRemoveNode(sEneColiProbe, &this->mColi);
             }
         }
     } else if ((flags & 0x2000) != 0) {
@@ -576,7 +576,7 @@ void cf::CfObjectMove::CfObject_updateMoveRate() {
             this->mMoveRates.x = 1.0f;
             this->mFlags68 &= ~0x2000;
             if (sEneColiProbe != 0) {
-                ColiListAppend(sEneColiProbe, this->_60C_region);
+                ColiListAppend(sEneColiProbe, &this->mColi);
             }
         }
     }
@@ -661,7 +661,7 @@ void cf::CfObjectMove::resetMoveTarget() {
     f32 rate = tgt->mField14;
     if (cf::CfGameManager::getPlayer(0) == (void*)this && this->CfObject_isMoveActiveNow() == 0) {
         rate = 0.0f;
-        ColiSetAxisBlockInverse(this->_60C_region, &this->mPos.x);
+        ColiSetAxisBlockInverse(&this->mColi, &this->mPos.x);
     }
     int force = 0;
     void* enemy = getEffOwner((void*)this);
@@ -685,7 +685,7 @@ void cf::CfObjectMove::resetMoveTarget() {
         step.z = rate * nw4r::math::CosFIdx(ang);
         const ml::CVec3* base = (const ml::CVec3*)this->CfObject_getPosVector();
         ml::CVec3 tmp;
-        ColiResolveNodeMove(this->_60C_region, &tmp, base, &step);
+        ColiResolveNodeMove(&this->mColi, &tmp, base, &step);
         step.x += tmp.x;
         step.y += tmp.y;
         step.z += tmp.z;
@@ -787,7 +787,7 @@ done_flags:
             this->mSubObj54.mPos.x = 0.0f;
             this->mSubObj54.mPos.y = 0.0f;
             this->mSubObj54.mPos.z = 0.0f;
-            ColiSetAxisBlockInverse(this->_60C_region, &this->mPos.x);
+            ColiSetAxisBlockInverse(&this->mColi, &this->mPos.x);
         }
     }
 }
@@ -798,7 +798,7 @@ void cf::CfObjectMove::initAnimTarget() {
         return;
     }
     int wasC4Null = this->mTarget[0] == 0;
-    ColiNodeSetWord8Rebuild(this->_60C_region);
+    ColiNodeSetWord8Rebuild(&this->mColi);
     if (this->field_0x9C != 0 && this->mTarget[0] == 0) {
         // Construct the +0xD0 CActParamAnimGame sub-object as the C4 target.
         this->mTarget[0] = reinterpret_cast<cf::CActParamAnimGame*>(this->_D0);
@@ -1186,7 +1186,7 @@ namespace cf {
 // moved verbatim onto the retail unmangled name.)
 void cf::CfObjectMove::syncRegionToPos() {
     if ((unk64 & 8) != 0) {
-        ColiSetAxisBlockInverse(_60C_region, &mPos.x);
+        ColiSetAxisBlockInverse(&mColi, &mPos.x);
     }
 }
 } // namespace cf
@@ -1810,9 +1810,9 @@ void CfObjectMove_setRegionAttached(void* obj, int flag) {
     cf::CfObjectMove* moveObj = (cf::CfObjectMove*)obj;
     if (sEneColiProbe != 0) {
         if (flag != 0) {
-            ColiListAppend(sEneColiProbe, moveObj->_60C_region);
+            ColiListAppend(sEneColiProbe, &moveObj->mColi);
         } else {
-            Coli_ListRemoveNode(sEneColiProbe, moveObj->_60C_region);
+            Coli_ListRemoveNode(sEneColiProbe, &moveObj->mColi);
         }
     }
 }
@@ -2039,9 +2039,9 @@ void cf::CfObjectMove::setPointEnabled(int flag) {
         // (one cmpwi in cr1 serves both tests, with attach as the
         // fall-through).
         if (flag != 0) {
-            ColiListAppend(sEneColiProbe, this->_60C_region);
+            ColiListAppend(sEneColiProbe, &this->mColi);
         } else {
-            Coli_ListRemoveNode(sEneColiProbe, this->_60C_region);
+            Coli_ListRemoveNode(sEneColiProbe, &this->mColi);
         }
     }
 }

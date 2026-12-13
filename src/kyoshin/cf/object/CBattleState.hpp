@@ -2,30 +2,36 @@
 
 
 #include <types.h>
+#include <string.h>
 #include "kyoshin/plugin/ocBdat.hpp"
 
 extern char lbl_eu_805018A8[]; // bdat column-name string block (.rodata)
 
 namespace cf {
     struct CBattleStateSrcEntry {
+        CBattleStateSrcEntry() { memset(this, 0, sizeof(*this)); }
+
         u16 unk00; // 0x00
         u16 unk02; // 0x02
         u16 unk04; // 0x04 - id, copied into CBattleStateEntry::unk0C
         u16 unk06; // 0x06 - copied into CBattleStateEntry::unk1A
         s16 unk08; // 0x08 - sign-extended into CBattleStateEntry::unk10
         s16 unk0A; // 0x0A - copied into CBattleStateEntry::unk14
-        s16 unk0C; // 0x0C - copied into CBattleStateEntry::unk18
+        u16 unk0C; // 0x0C - copied into CBattleStateEntry::unk18 (lhz in retail copies)
         union {
             u16 unk0E; // 0x0E - bit 0x8000 selects CBattleStateEntry::unk08
             struct {
-                u16 flag : 1;
-                u16 : 15;
+                u16 flag : 1;     // bit15
+                u16 srcFlag : 1;  // bit14: source arts row bit0 (CtrlObjectParam_WriteArtsSlotIn)
+                u16 : 14;
             };
         };
     };
 
     // 8-record arts table copied verbatim to CBattleState::unk152C (0x80 bytes).
     struct CBattleStateArtsTable {
+        CBattleStateArtsTable() { memset(this, 0, sizeof(*this)); }
+
         CBattleStateSrcEntry entries[8];
     };
 
@@ -57,6 +63,15 @@ namespace cf {
     struct CBattleStateEntryArray {
         u8 pad8[0x8]; // +0x0..+0x7
         CBattleStateEntry entries[0x68]; // +0x8
+    };
+
+    // The 0x68 status entries at CBattleState+0x8. Its own memset ctor runs
+    // before the arts table's (retail __ct order), and CBattleState_copyStatusEntries
+    // assigns it whole (0x2a4 x 8-byte copy loop).
+    struct CBattleStateEntryList {
+        CBattleStateEntryList() { memset(this, 0, sizeof(*this)); }
+
+        CBattleStateEntry entries[0x68];
     };
 
     // size: 0x15D4 (retail; CActorParam members start at 0x8+0x15D4 = 0x15DC).
@@ -112,22 +127,7 @@ namespace cf {
 
         u16 unk4;
         u16 unk6;
-        // Split out the absolute-offset members used by the party-change
-        // accessors; the surrounding unk ranges keep the original size.
-        u8 unk8[0xE];              // +0x08..+0x15
-        u16 mFlags1E;              // +0x16 (abs 0x1E)
-        u8 unk20[0x10];            // +0x18..+0x27
-        void* mField30;            // +0x28 (abs 0x30)
-        u8 unk34[0x40];            // +0x2C..+0x6B
-        void* mField74;            // +0x6C (abs 0x74)
-        u8 unk78[0x14];            // +0x70..+0x83
-        f32 mField8C;              // +0x84 (abs 0x8C)
-        u8 unk90[4];               // +0x88..+0x8B
-        u32 mField94;              // +0x8C (abs 0x94)
-        u8 unk98[6];               // +0x90..+0x95
-        u16 mField9E;              // +0x96 (abs 0x9E)
-        u16 mFieldA0;              // +0x98 (abs 0xA0)
-        u8 unkA2[0x148E];          // +0x9A..+0x1527
+        CBattleStateEntryList mStatus;     // +0x08..+0x1527
         u32 unk1528;
         CBattleStateArtsTable unk152C;
         u32 unk15AC[(0x15D4 - 0x15AC) / 4];

@@ -22,7 +22,6 @@ namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 
 using cf::CfPartyInfo;
 using cf::CfPartyInfoSortKey;
-using cf::CfActorAccessors;
 using cf::CfObjectPcExt;
 
 // Real owner of the CfObjectMove subobject at actor+0x3E9C. Base members are
@@ -41,12 +40,12 @@ struct CfObjectPcTailView {
     u16 field_45C6;
     u16 field_45C8;
 };
-struct PcExt60CView {
-    u8 _pad[0x60C];
-    void* slot;
-};
 
 struct CfPartsElem4C {
+    void SetFlag400(int enable);
+    u32 TestFlag400();
+    u32 TestFlag8();
+
     u8 pad_00[0x10];
     f32 field_10;
     f32 field_14;
@@ -437,7 +436,7 @@ extern "C" void CPartsChange_FlushChangeList(u8* mgr) {
     struct Node {
         Node* next;
         u32 pad04;
-        Slot* slots;
+        cf::CPartsChangeWorkSlot* work;
     };
 
     Node* sentinel = *(Node**)(mgr + 0xA80C);
@@ -446,8 +445,8 @@ extern "C" void CPartsChange_FlushChangeList(u8* mgr) {
     u32 count = 0;
 
     while (node != sentinel) {
-        Slot* slots = node->slots;
-        if ((reinterpret_cast<cf::CActorParam*>(slots)->mFieldA0 & 1) != 0) {
+        Slot* slots = reinterpret_cast<Slot*>(node->work->mSlots);
+        if ((node->work->mFieldA0 & 1) != 0) {
             int i;
             for (i = 0; i < 16; i++, slots++) {
                 void* p = findObjectById(slots->id);
@@ -523,9 +522,9 @@ extern "C" void CPartsChange_InitChangeRecord(u8* manager, u32 id) {
     memcpy(mgr->mElems.mElems + n, &rec, 0x4C);
 }
 
-void CfActorAccessors::SetFlag400(int enable) { cf::CActorParam* a = reinterpret_cast<cf::CActorParam*>(this); if (enable) a->mFlags1E |= 0x400; else a->mFlags1E &= ~0x400; }
+void CfPartsElem4C::SetFlag400(int enable) { if (enable) field_1E |= 0x400; else field_1E &= ~0x400; }
 
-u32 CfActorAccessors::GetField94() { return reinterpret_cast<cf::CActorParam*>(this)->mField94; }
+u32 cf::CPartsChangeWorkSlot::GetField94() { return mField94; }
 
 // Scan 16 actor slots at table+0xA828 (stride 0xA4); match word at +0xA8BC.
 extern "C" void* CPartsChange_FindActorById(void* table, u32 id) {
@@ -560,7 +559,7 @@ void CPartsChange_InitActorEntry(u8* entryRaw) {
     entry->mField9A = 0;
 }
 
-u16 CfActorAccessors::GetField9E() { return reinterpret_cast<cf::CActorParam*>(this)->mField9E; }
+u16 cf::CPartsChangeWorkSlot::GetField9E() { return mField9E; }
 
 // 0x180: sum the per-item offsets the B48 gimmick list reports and average
 // them (falling back to the second argument's vector when nothing matched).
@@ -677,7 +676,7 @@ void CPartsChange_UpdateElemSpeeds(CfPartsManager* mgr) {
     }
 }
 
-u32 CfActorAccessors::TestFlag400() { return (reinterpret_cast<cf::CActorParam*>(this)->mFlags1E >> 10) & 0x1u; }
+u32 CfPartsElem4C::TestFlag400() { return (field_1E >> 10) & 0x1u; }
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/ObjListAccess.hpp"
@@ -704,18 +703,18 @@ void CPartsChange_UpdateCollectionState(u8* obj) {
         }
     }
     for (s32 j = 0; j < 3; j++) {
-        u8* player = (u8*)cf::CfGameManager::getPlayer(j);
+        cf::CfObjectMove* player = cf::CfGameManager::getPlayer(j);
         if (player != 0) {
-            fireLvUpMode2(reinterpret_cast<cf::CActorParam*>(player)->mField74);
+            fireLvUpMode2(reinterpret_cast<void*>(player->field_0x74));
         }
     }
 }
 
 // 0x64: a live name-entry flag forces a BDAT row lookup; rows above 3 fail.
 int CPartsChange_CheckNameEntry(u32 row, void* unused1, void* unused2,
-                            cf::CfActorAccessors* actor) {
+                            CfPartsElem4C* actor) {
     int ok = 1;
-    if ((reinterpret_cast<cf::CActorParam*>(actor)->mFlags1E & 0x20) != 0) {
+    if ((actor->field_1E & 0x20) != 0) {
         // Retail keeps the raw u32 result in a stack slot and reads its
         // first byte (big-endian stw+lbz), i.e. a byte view of the value.
         u32 val = getBdatStringColumnValue(::cf::CfBdat::spCurBtlEneListFileData, sPartsChangeColumnNames + 0x40,
@@ -759,9 +758,9 @@ extern "C" cf::CfObjectActor* CPartsChange_FindActorByObj(u8* mgr, u8* obj) {
     return result;
 }
 
-u32 CfActorAccessors::TestFlag8() { return (reinterpret_cast<cf::CActorParam*>(this)->mFlags1E >> 3) & 0x1u; }
+u32 CfPartsElem4C::TestFlag8() { return (field_1E >> 3) & 0x1u; }
 
-void CfActorAccessors::SetField8C(float val) { reinterpret_cast<cf::CActorParam*>(this)->mField8C = val; }
+void cf::CPartsChangeWorkSlot::SetField8C(float val) { mField8C = val; }
 
 void CfObjectPcExt::SetField45C4(u16 val) { reinterpret_cast<CfObjectPcTailView*>(this)->field_45C4 = val; }
 
@@ -769,9 +768,9 @@ void CfObjectPcExt::SetField45C8(u16 val) { reinterpret_cast<CfObjectPcTailView*
 
 u16 CfObjectPcExt::GetField45C6() { return reinterpret_cast<CfObjectPcTailView*>(this)->field_45C6; }
 
-void* CfActorAccessors::GetField30() { return &reinterpret_cast<cf::CActorParam*>(this)->mField30; }
+void* CColiNode804B09C8::GetField30() { return &field_0x24[3]; }
 
-void* CfObjectPcExt::GetField60C() { return &reinterpret_cast<PcExt60CView*>(this)->slot; }
+CColiNode804B09C8* cf::CfObjectMove::GetField60C() { return &mColi; }
 
 void CfPartyInfo::SetField2D(u8 val) { field_2D = val; }
 
@@ -967,7 +966,7 @@ void CPartsChange_RemoveBattleEntry(void* mgr, void* obj){}
 void CPartsChange_ResolveActorEntry(u8* mgr, u32 id) {
     u8* actor = (u8*)CPartsChange_FindActorById(mgr, id);
     if (actor != 0) {
-        u16 v = ((cf::CfActorAccessors*)actor)->GetField9E();
+        u16 v = reinterpret_cast<cf::CPartsChangeWorkSlot*>(actor)->GetField9E();
         CfPartsElem4C* entry = CPartsChange_FindEntryById(mgr, v);
         if (entry != 0) entry->field_22 = 0;
         CPartsChange_InitActorEntry(actor);

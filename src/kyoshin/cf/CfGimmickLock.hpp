@@ -8,16 +8,6 @@ class CView;
 
 namespace cf {
 
-// Region/collision sub-object embedded in CfGimmickLock at 0x8C and 0x140.
-// Its methods live in the 0x804B0xxx library (not decompiled in this repo);
-// the lock only reads/writes the state word and timer below.
-struct CfGimmickLockSub {
-    u8 pad_00[0xAC];   // 0x00..0xAB
-    u32 state;         // 0xAC
-    u8 pad_B0[2];      // 0xB0..0xB1
-    u16 timer;         // 0xB2
-};
-
 // Lock gimmick (size 0x1FC).  Base fields used: field_04 (area position),
 // field_10 (area rotation), mCollider (area collider; its kind is also the
 // state index), field_64
@@ -35,8 +25,8 @@ public:
     cf::CfObjectMove* actor() const { return (cf::CfObjectMove*)field_78; }
 
     /* 0x84 */ u16 lockId[4];
-    /* 0x8C */ CfGimmickLockSub subA;
-    /* 0x140 */ CfGimmickLockSub subB;
+    /* 0x8C */ CColiNode804B09C8 subA;   // collision node; field_0xac state, field_0xb2 timer
+    /* 0x140 */ CColiNode804B09C8 subB;
     /* 0x1F4 */ f32 field_1F4;
     /* 0x1F8 */ s16 field_1F8;   // unlock timer (signed - read with lha in CfGimmick_Update)
 };

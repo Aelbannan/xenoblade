@@ -70,6 +70,7 @@ static inline void* getBdatStringColumnValue_str(void* bdat, const char* col,
     getBdatStringColumnValue_str(bdat, col, row)
 
 #include "kyoshin/CTagProcessorBase.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 
 
 
@@ -1459,42 +1460,24 @@ void releaseArcResourceAccessor(nw4r::lyt::ArcResourceAccessor* accessor) {
     }
 }
 
-// Cast-only view of the item-data object returned by CtrlObjectParam_GetCharEntry: it has a
-// per-item flag word at 0x176C (1 = already recorded).
-struct CDataObj {
-    u8 field_0x00[0x176C];
-    s32 field_0x176C;
-};
-
-// List blob returned by CtrlObjectParam_GetSlotTableBase() (+4): 7 words (listA[3] + listB[4],
-// contiguous so listB[i-3] aliases listA[i]) then a gap and 3 trailing
-// words (listC).
-struct ListData {
-    u32 listA[3];      // 0x0
-    u32 listB[4];      // 0xC
-    u32 field_0x1C;    // 0x1C
-    u32 field_0x20;    // 0x20
-    u32 listC[3];      // 0x24
-};
-
-// Collect up to 7 u32 entries from the global list; entries > 0 (filtered by
-// the per-item flag when arg is set) are appended to the u8 list, then the 3
-// trailing words are appended to the u16 list.
+// Collect the 3 battle members and the first 4 reserve members (ids > 0;
+// with arg set, skip characters whose param flag +0x15F0 is 1) into the u8
+// list, then the 3 trailing ids (arr3) into the u16 list.
 void BuildSlotItemLists(int arg) {
     gCollectedFlagCount = 0;
     gSlotItemCount = 0;
-    ListData* list = (ListData*)((u8*)CtrlObjectParam_GetSlotTableBase() + 4);
+    cf::CtrlObjectParamPartyIds* list = &CtrlObjectParam_GetSlotTableBase()->ids;
     for (u8 i = 0; i < 7; i++) {
         u32 v;
         if (i < 3) {
-            v = list->listA[i];
+            v = list->arr1[i];
         } else {
-            v = list->listB[i - 3];
+            v = list->arr2[i - 3];
         }
         if ((s32)v > 0) {
             if (arg != 0) {
-                CDataObj* obj = (CDataObj*)CtrlObjectParam_GetCharEntry(v & 0xFFFF);
-                if (obj->field_0x176C != 1) {
+                cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(v & 0xFFFF);
+                if (obj->mParam.unk15F0 != 1) {
                     u8 n = gCollectedFlagCount;
                     ((u8*)&gCollectedFlags)[n] = (u8)v;
                     gCollectedFlagCount = n + 1;
@@ -1508,22 +1491,22 @@ void BuildSlotItemLists(int arg) {
     }
     u16* list16 = (u16*)&gSlotItemIds;
     int c = gSlotItemCount;
-    if ((s32)list->listC[0] > 0) {
-        list16[c] = (u16)list->listC[0];
+    if ((s32)list->arr3[0] > 0) {
+        list16[c] = (u16)list->arr3[0];
         c = c + 1;
         gSlotItemCount = c;
     }
-    if ((s32)list->listC[1] > 0) {
+    if ((s32)list->arr3[1] > 0) {
         // explicit mask temps reproduce retail's clrlslwi/clrlwi re-masking
         // after the increment (block 1 needs none: c is fresh from lbz)
         int cm = c & 0xFF;
-        list16[(u8)c] = (u16)list->listC[1];
+        list16[(u8)c] = (u16)list->arr3[1];
         c = cm + 1;
         gSlotItemCount = c;
     }
-    if ((s32)list->listC[2] > 0) {
+    if ((s32)list->arr3[2] > 0) {
         int cm2 = c & 0xFF;
-        list16[(u8)c] = (u16)list->listC[2];
+        list16[(u8)c] = (u16)list->arr3[2];
         c = cm2 + 1;
         gSlotItemCount = c;
     }

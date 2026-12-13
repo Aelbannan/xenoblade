@@ -36,7 +36,7 @@ extern const u32 sCtrlObjectParamPermTableB[8];   // arts-learn offset table A (
 extern const u32 sCtrlObjectParamPermTableA[8];   // arts-learn offset table B (.rodata, CtrlObjectParam_LearnArtsSlots)
 extern f32 sReslistGaugeA;    // (.sdata2, CtrlObjectParam_RefreshCharEntry arts-set float)
 extern char lbl_eu_805280E8[];  // vtable-like pointer stored at entry+0x34FC (work-buffer ctor); array type forces lis/addi @ha/@l (retail relocs are ADDR16_HA/LO)
-extern const void* lbl_eu_805280D8[4];  // arts stat column-name pointer table (.data, CtrlObjectParam_RampArtsStatStep)
+extern const void* lbl_eu_805280D8[4];  // arts stat column-name pointer table (.data, CtrlObjectParamEntry::rampArtsStatStep)
 
 // C-ABI imports for the func_* stubs in CtrlObjectParam.cpp (defining TUs:
 // CfBdat.cpp / CActorParam.cpp / CItemBoxInfo.cpp). extern "C" keeps the
@@ -141,24 +141,6 @@ namespace cf {
     struct CtrlObjectParamArtsRecRC2 {
         u8 pad_00[0x88];
         u32 field_88;           // +0x88
-    };
-
-    // -- CtrlObjectParam_AvgPartyArtsLevel view: stride-4 u32 pair array at work+0x1F98 --------
-    // The loop reads base[i].field_04 (cmpw + clrlwi), so the field must be
-    // a 32-bit word read as signed for the > 0 test and masked to u16 for
-    // the character-row offset.
-    struct CtrlObjectParamSlotItem {
-        u32 field_00;           // +0x00
-        u32 field_04;           // +0x04 (character row id)
-    };
-
-    // -- CtrlObjectParam_AvgPartyArtsLevel view: CActorParam at entry base +0x436C -------------
-    // The loop loads the vtable word at base+0x436C and dispatches vtable
-    // slot 0x20C (CActorParam_getArtsDataBlock). Calling through the embedded
-    // member reproduces the retail lwzu r12,0x436c / lwz r12,0x20c sequence.
-    struct CtrlObjectParamArtsOwner {
-        u8 pad_0000[0x436C];
-        CActorParam mParam;     // vtable at +0x436C
     };
 
     // -- CtrlObjectParam_SyncParamFromActor dispatch: vtable slot 0x28C -------------------------
@@ -322,6 +304,7 @@ namespace cf {
         u32 getArtsDataWord();
         // Ramp the arts stats up to level `val`.
         void rampArtsLevel(u16 val);
+        void rampArtsStatStep(u16 value);
         // Copy the live actor's param back into mParam.
         void syncParamFromActor();
         void applyArtsRankUp(u32 value, u32 a, u32 b);
@@ -398,7 +381,7 @@ namespace cf {
         f32 field_10;           // +0x10: f32 scale
     };
 
-    // -- CtrlObjectParam_RampArtsStatStep view: arts stat object (getArtsDataBlock result) ----
+    // -- CtrlObjectParamEntry::rampArtsStatStep view: arts stat object (getArtsDataBlock result) ----
     // The 0x78-byte stat record copied to the slot-0x224 result: u32 head,
     // f32s at +4..+0x18, s16s at +0x1C/+0x1E/+0x20, more f32/s16/u8 fields
     // and a u32 tail.
@@ -446,23 +429,6 @@ namespace cf {
     // The retail extracts (word0 >> 5) & 0x7FF from the first word.
     struct CtrlObjectParamItemWord {
         u32 word0;
-    };
-
-    // -- CtrlObjectParam_WriteArtsSlotIn view: 8-slot arts table (self) ----------------------
-    // Each slot is 0x10 bytes: u16 id at +0 (0 = empty), byte/level fields at
-    // +2/+4/+6/+8/+0xA, u16 level at +0xC, u16 bit flags at +0xE.
-    struct CtrlObjectParamArtsSlotItem {
-        u16 field_00;   // +0x00: arts id (0 = empty)
-        u16 field_02;   // +0x02
-        u16 field_04;   // +0x04
-        u16 field_06;   // +0x06
-        s16 field_08;   // +0x08 (signed: lha in retail)
-        s16 field_0A;   // +0x0A (signed: lha in retail)
-        u16 field_0C;   // +0x0C
-        u16 field_0E;   // +0x0E: bit15 = value bit, bit14 = src row bit0
-    };
-    struct CtrlObjectParamArtsTable8 {
-        CtrlObjectParamArtsSlotItem slots[8];   // 0x00..0x7F
     };
 
     // -- CtrlObjectParam_WriteArtsSlotIn view: source row (stride 0x40, 4 slots of 0x10) ------

@@ -72,7 +72,8 @@ class CScn;
 CScn* CfRes_getScene();
 // (initAnimTarget moved to cf::CfObjectMove::initAnimTarget)
 void CfObjectMove_setRegionAttached(void* parent, int flag);
-extern "C" void ColiNodeSetWord0Rebuild(u8* subObj, u8* handle);
+struct CColiNode804B09C8;
+extern "C" void ColiNodeSetWord0Rebuild(CColiNode804B09C8* node, u8* handle);
 extern "C" int CfSoundMan_PlayActorParam(int a, int b, u8* c, float f1, float f2);
 extern "C" cf::SoundSlotEntry* CfSoundMan_TouchSlotById(u16 handle);
 

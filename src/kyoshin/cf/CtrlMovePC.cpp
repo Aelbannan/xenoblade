@@ -32,6 +32,7 @@ void* setAnimPosVec(void* out, const ml::CVec3* src); // matches CfGameManager.h
 #include <nw4r/math/math_types.h>
 #include <monolib/math/CVec3.hpp>
 #include "kyoshin/cf/CfMapEffectManager.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 
 using cf::CtrlMovePC;
@@ -1274,24 +1275,24 @@ int movePcUpdateTop(cf::CtrlMovePC* self) {
     }
 
     // Detect which party slot holds this character (r28 = mine, r27 = other).
-    cf::CfPartyList* party = (cf::CfPartyList*)CtrlObjectParam_GetSlotTableBase();
+    cf::CtrlObjectParamSlots* party = CtrlObjectParam_GetSlotTableBase();
     u16 charId = ((cf::CfObjWrap*)self->mObject)->mField3F28;
     int mine = 0;
     int other = 0;
-    if (party->mField08 != 0) {
-        if (charId == party->mField08) {
+    if (party->ids.arr1[1] != 0) {
+        if (charId == party->ids.arr1[1]) {
             mine = 1;
             self->mShort122 = 1;
         }
-        if (charId != party->mField08) {
+        if (charId != party->ids.arr1[1]) {
             other = 1;
         }
-        if (party->mField0C != 0) {
-            if (charId == party->mField0C) {
+        if (party->ids.arr1[2] != 0) {
+            if (charId == party->ids.arr1[2]) {
                 mine = 2;
                 self->mShort122 = 2;
             }
-            if (charId != party->mField0C) {
+            if (charId != party->ids.arr1[2]) {
                 other = 2;
             }
         }

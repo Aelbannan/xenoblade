@@ -185,9 +185,9 @@ int CfCmd_PartyRebuild(CFuncHost* host, u32 p1, u32 p2, u32 p3, u32 p4) {
 
     // Refresh every occupied party slot: resolve its character data, reset
     // the two display sub-object modes (+0x17C slots 0xA4/0xA8) and sync.
-    PartySlotList* slotList = reinterpret_cast<PartySlotList*>(CtrlObjectParam_GetSlotTableBase());
+    int* slotList = CtrlObjectParam_GetSlotTableBase()->ids.arr1;
     for (int i = 0; i < 9; i++) {
-        u32 entry = slotList->slots[i];
+        u32 entry = slotList[i];
         if (entry == 0) continue;
         cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry((u16)entry);
         data->recollectArtsRows();

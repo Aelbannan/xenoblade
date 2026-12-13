@@ -203,7 +203,7 @@ void cf::CfGimmickLock::CfGimmick_Update() {
                 } else if (field_1F8 <= 0) {
                     field_1F8 = 0;
                     player = cf::CfGameManager::getPlayer(0);
-                    f32 f31 = player->mField63C;
+                    f32 f31 = player->mColi.field_0x24[3];
                     void* target = player->CfObject_getPosVector();
                     if (ColiCheckMoveRadius(&subA, target, 1, 0, 0.01f + f31) != 0) {
                         if ((field_74 & 0x8) == 0) {
@@ -308,13 +308,13 @@ void cf::CfGimmickLock::CfGimmick_UpdateColliderMatrix() {
         ColiSetAxisBlockInverse(&subA, vec);
     }
 
-    subA.timer = 0x2710;
+    subA.field_0xb2 = 0x2710;
     // Branchy select matching the retail li/beq/li + word store.
     u32 initState = 1;
     if (field_66 & 1) {
         initState = 6;
     }
-    subA.state = initState;
+    subA.field_0xac = initState;
 }
 
 // Rebuild the lock geometry: register the inner region and place it per the
@@ -347,17 +347,17 @@ void CfGimmickLock_Refresh(cf::CfGimmickLock* self) {
 
     if ((self->field_74 & 0x800) != 0) {
         // Closed state: pause the inner timer.
-        self->subA.state = 2;
-        self->subA.timer = 0x2710;
+        self->subA.field_0xac = 2;
+        self->subA.field_0xb2 = 0x2710;
         return;
     }
 
-    self->subA.state = 6;
+    self->subA.field_0xac = 6;
     if ((self->field_74 & 2) == 0) {
-        self->subA.timer = 1;
+        self->subA.field_0xb2 = 1;
         return;
     }
-    self->subA.timer = 0x2710;
+    self->subA.field_0xb2 = 0x2710;
 
     // Probe the lock area; on success mark it open and release the outer
     // region if it was registered.
@@ -408,8 +408,8 @@ void CfGimmickLock_Refresh(cf::CfGimmickLock* self) {
         ColiSetAxisBlockInverse(&self->subB, vec);
     }
 
-    self->subB.timer = 1;
-    self->subB.state = 2;
+    self->subB.field_0xb2 = 1;
+    self->subB.field_0xac = 2;
     if ((self->field_74 & 0x1000) == 0) {
         self->field_74 |= 0x1000;
         if (sEneColiProbe != 0) {

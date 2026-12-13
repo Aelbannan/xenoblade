@@ -44,13 +44,19 @@ struct CfPartyInfo {
 // in spPartsActorTable / spPartsLandmarkTable. Only the members its ctor/dtor
 // touch are named; the rest of the TU still addresses it by offset.
 struct CPartsChangeWorkSlot {
+    u32 GetField94();
+    u16 GetField9E();
+    void SetField8C(float val);
+
     /* 0x00 */ u32 mSlots[16][2];
-    /* 0x80 */ u8 mPad80[0x10];
+    /* 0x80 */ u8 mPad80[0xC];
+    /* 0x8C */ f32 mField8C;
     /* 0x90 */ f32 mField90;
     /* 0x94 */ u32 mField94;
     /* 0x98 */ u16 mField98;
     /* 0x9A */ u16 mField9A;
-    /* 0x9C */ u8 mPad9C[4];
+    /* 0x9C */ u8 mPad9C[2];
+    /* 0x9E */ u16 mField9E;
     /* 0xA0 */ u16 mFieldA0;
     /* 0xA2 */ u16 mFieldA2;
 };
@@ -81,17 +87,6 @@ struct CfPartyInfoSortKey {
     /* 0x04 */ f32 sortKey;
 };
 
-// Accessor spelling retained for the recorded retail symbols. No data
-// members: the fields live on the real CActorParam / CBattleState class.
-struct CfActorAccessors {
-    void SetFlag400(int enable);
-    u32 GetField94();
-    u16 GetField9E();
-    u32 TestFlag400();
-    u32 TestFlag8();
-    void SetField8C(float val);
-    void* GetField30();
-};
 
 // Accessor spelling retained for the recorded retail symbols. No data
 // members: the tail fields still need the counted view in the .cpp.
@@ -99,7 +94,6 @@ struct CfObjectPcExt {
     void SetField45C4(u16 val);
     void SetField45C8(u16 val);
     u16 GetField45C6();
-    void* GetField60C();
 };
 
 } // namespace cf

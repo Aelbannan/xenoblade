@@ -3247,3 +3247,16 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
 - Still open:
   - The remaining GetSlotTableBase views: CItemBoxInfo `PartyData`/D8E copy loop, code_80135FDC `ListData`, CfMapMineManager, CfObjectImplWalker, CMenuEnemyState, CItemBoxGrid, code_800B06A4, code_8018F8D8 `PartySlotList`, CtrlMovePC `CfPartyList`.
   - CfNandManager entry views; B83ACCharObj; code_8028130C linkSlots; Counter_TestBit DEBT; SysWinLog_ScanGrid.
+
+## DONE cp207 (2026-12-14)
+- partyslots2: remaining CtrlObjectParamSlots views folded onto `ids.arr1/arr2` (CItemBoxGrid, CItemBoxInfo, code_80135FDC, CfMapMineManager, CfObjectImplWalker, CtrlMovePC, code_8018F8D8, CMenuEnemyState, code_800B06A4).
+- artsfns: AvgPartyArtsLevel takes `int charId` (83.81 -> 97.27); RampArtsStatStep is a CtrlObjectParamEntry member; WriteArtsSlotIn scans the 8 dest slots then the first empty one, with `sum > cap ? cap : sum` clamp (64.66 -> 90.98).
+- battlestate: CBattleState real layout (`unk4/unk6`, `CBattleStateEntryList mStatus` (0x68 entries, memset ctor), `CBattleStateArtsTable unk152C`); retail copy-constructs and reassigns the base in CopyCharRow (32.50 -> ✓). The split pad members (unk8, mFlags1E, ...) are gone.
+- CfActorAccessors had no real owner, so it was dissolved (the user refused a view_struct allowance) and each accessor went to its retail owner by register evidence:
+  - SetFlag400/TestFlag400/TestFlag8 and CheckNameEntry's 4th arg are on CfPartsElem4C (same r16 as ReseedElemTimer; field_1E).
+  - GetField94/GetField9E/SetField8C are on cf::CPartsChangeWorkSlot (FindActorById/InitActorTable results).
+  - GetField60C is on cf::CfObjectMove (addi r3,r17,0x3e9c).
+  - GetField30 is on the collision node.
+- `CColiNode804B09C8` (0xB4, ctor ColiNodeInit, dtor __dt__804B095C) moved to `monolib/coli/CColiNode804B09C8.hpp`. It is embedded as `CfObjectMove::mColi` (+0x60C; this replaces the `_60C_region`/mField63C..6BE pads) and as CfGimmickLock subA/subB (CfGimmickLockSub folded), and it is used in CfResReloadParent. PcExt60CView was removed.
+- Regain item: SetupDetail 85.21 -> 85.15 (party-ids fold in CItemBoxInfo).
+- Still open: the CfEnumActorView `field_60C` overlay in CfObjectEnumList (should be the CfObjectMove node).

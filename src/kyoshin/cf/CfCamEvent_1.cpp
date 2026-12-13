@@ -789,9 +789,9 @@ void CamEvtSolveAimPair(ml::CVec3* out1, ml::CVec3* out2, cf::CfObjectActor* a, 
             scale = b->CfObject_getMoveHeadAngle();
         }
 
-        anchB.x = static_cast<cf::CfObjectMove*>(b)->mField63C;
-        anchB.y = static_cast<cf::CfObjectMove*>(b)->mField640;
-        anchB.z = static_cast<cf::CfObjectMove*>(b)->mField644;
+        anchB.x = static_cast<cf::CfObjectMove*>(b)->mColi.field_0x24[3];
+        anchB.y = static_cast<cf::CfObjectMove*>(b)->mColi.field_0x24[4];
+        anchB.z = static_cast<cf::CfObjectMove*>(b)->mColi.field_0x24[5];
     }
 
     // Working copies of both input vectors; s1 mirrors x of the second.
@@ -809,7 +809,7 @@ void CamEvtSolveAimPair(ml::CVec3* out1, ml::CVec3* out2, cf::CfObjectActor* a, 
         CamTripletLocals w;
         w.x = p1.x; w.y = p1.y; w.z = p1.z;
         if (flags & 3) {
-            f32 lim = static_cast<cf::CfObjectMove*>(a)->mField63C;
+            f32 lim = static_cast<cf::CfObjectMove*>(a)->mColi.field_0x24[3];
             if (__fabs(w.x) < lim) {
                 if (w.x >= lbl_eu_8066641C) w.x += lim;
                 else w.x -= lim;
@@ -817,14 +817,14 @@ void CamEvtSolveAimPair(ml::CVec3* out1, ml::CVec3* out2, cf::CfObjectActor* a, 
         }
         flags = g->field_0x4C;
         if (flags & 5) w.y = lbl_eu_8066641C;
-        if (flags & 8) w.y -= 0.3f * static_cast<cf::CfObjectMove*>(a)->mField640;
+        if (flags & 8) w.y -= 0.3f * static_cast<cf::CfObjectMove*>(a)->mColi.field_0x24[4];
     } else if (c2 == 1) {
         CfCamEventGlobal* g = cfCamEventManagerPtr;
         u32 flags = g->field_0x4C;
         CamTripletLocals w;
         w.x = p2.x; w.y = p2.y; w.z = p2.z;
         if (flags & 3) {
-            f32 lim = static_cast<cf::CfObjectMove*>(a)->mField63C;
+            f32 lim = static_cast<cf::CfObjectMove*>(a)->mColi.field_0x24[3];
             if (__fabs(w.x) < lim) {
                 if (w.x >= lbl_eu_8066641C) w.x += lim;
                 else w.x -= lim;
@@ -832,7 +832,7 @@ void CamEvtSolveAimPair(ml::CVec3* out1, ml::CVec3* out2, cf::CfObjectActor* a, 
         }
         flags = g->field_0x4C;
         if (flags & 5) w.y = lbl_eu_8066641C;
-        if (flags & 8) w.y -= 0.3f * static_cast<cf::CfObjectMove*>(a)->mField640;
+        if (flags & 8) w.y -= 0.3f * static_cast<cf::CfObjectMove*>(a)->mColi.field_0x24[4];
     } else if (c1 == 2) {
         CfCamEventGlobal* g = cfCamEventManagerPtr;
         u32 flags = g->field_0x4C;

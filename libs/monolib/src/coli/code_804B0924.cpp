@@ -71,26 +71,7 @@ struct CColi804B095C {
     u8* field_0x4;   // +0x04 owned buffer (mtl::MemManager::deallocate)
 };
 
-// Collision list node built by the manager: two 3x4 transforms at
-// +0x3c/+0x6c, a keyed doubly-linked list slot at +0x9c..+0xa8 and a
-// 12-float axis/AABB block filled with the sdata2 constant. The constant
-// is re-read after the identity calls because bl clobbers FPRs.
-struct CColiNode804B09C8 {
-    u32 field_0x00;                  // +0x00
-    u8* field_0x04;                  // +0x04 owned collision-data buffer
-    u32 field_0x08;                  // +0x08
-    f32 field_0x0c[6];               // +0x0c..+0x23
-    f32 field_0x24[6];               // +0x24..+0x3b
-    Mtx field_0x3c;                  // +0x3c..+0x6b
-    Mtx field_0x6c;                  // +0x6c..+0x9b
-    CColiNode804B09C8* field_0x9c;   // +0x9c previous link
-    CColiNode804B09C8* field_0xa0;   // +0xa0 next link
-    f32 field_0xa4;                  // +0xa4
-    u32 field_0xa8;                  // +0xa8 behaviour flags
-    u32 field_0xac;                  // +0xac
-    u16 field_0xb0;                  // +0xb0
-    u16 field_0xb2;                  // +0xb2
-};
+// CColiNode804B09C8 (collision list node) lives in code_804A6C60.hpp.
 
 // Clear the owned collision-data pointer, run the node's init, return self.
 void ColiNodeResetAll(CColiNode804B09C8* self);

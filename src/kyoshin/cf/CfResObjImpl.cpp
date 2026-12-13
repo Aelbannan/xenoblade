@@ -115,10 +115,10 @@ void cf::CfResObjImpl::ResObj_ReleaseModels_C98C() {
     u32 handle = this->ResObj_GetWork_CCBC(1);
     u8* obj = CfRes_findEntryById(entry, (handle & 0x07FFFFFF) | 0xF0000000);
     if (obj != 0) {
-        ColiNodeSetWord0Rebuild(this->field_00->_60C_region, obj);
+        ColiNodeSetWord0Rebuild(&this->field_00->mColi, obj);
         CfObjectMove_setRegionAttached(this->field_00, 1);
-        this->field_00->mField6B8 = 2;
-        this->field_00->mField6B4 |= 0x800;
+        this->field_00->mColi.field_0xac = 2;
+        this->field_00->mColi.field_0xa8 |= 0x800;
     }
     if (this->field_00->mSubObj38 != 0) {
         this->field_00->mSubObj38->pushEventId();

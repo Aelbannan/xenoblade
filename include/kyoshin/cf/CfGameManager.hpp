@@ -26,7 +26,7 @@ namespace ml { class CVec3; class CCol4; }
 namespace cf {
 class CHelpManager;
 class CfMapEffectManager;
-// Party-slot list object returned by CtrlObjectParam_GetSlotTableBase (arr1[3] + arr2[6] @ +4);
+// Party block returned by CtrlObjectParam_GetSlotTableBase (ids {arr1[3], arr2[6], arr3} @ +4);
 // layout defined in src/kyoshin/cf/CtrlObjectParam.hpp - only pointers are
 // passed around here.
 struct CtrlObjectParamSlots;

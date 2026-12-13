@@ -1856,11 +1856,10 @@ union D8EComparisonStorage {
 };
 struct D8EPartyData { u32 w[12]; };
 // Distinct type for the high-frame party band.
-struct D8EPartySlot { u32 w[12]; };
 // Retail high-frame band (butting 0x4330 temps at sp+2592):
 //   party@2352 (48B) | listB@2400 (96B) | listA@2496 (96B) = 240B -> base@2352.
 struct D8EHighFrame {
-    D8EPartySlot party;
+    cf::CtrlObjectParamPartyIds party;
 };
 
 static inline void scaleArmorDefense(D8EArmorEntry& entry, s32 effect) {
@@ -2025,25 +2024,11 @@ void CItemBoxInfo::SetupDetail(u32 arg2, void* arg3, u32 arg4) {
     }
 
     // ---- high-frame band: party + lists (retail sp+2352/2400/2496) ----
-    // D8EHighFrame places party@2352. Member assign outlines __as__ in this
-    // 26KB body (scratch small TUs inline mtctr/lwzu; inline_max does not help).
-    // Explicit dual-word loop ~7% exact; CBattleState dest-4/stwu reorders
-    // loads (lwz8 before lwz4) and drops exact to ~3%.
     D8EHighFrame highFrame;
-    {
-        u32* src = (u32*)((u8*)CtrlObjectParam_GetSlotTableBase() + 4);
-        u32* dst = highFrame.party.w;
-        u32 n = 6;
-        do {
-            u32 a = *src++;
-            u32 b = *src++;
-            *dst++ = a;
-            *dst++ = b;
-        } while (--n);
-    }
+    highFrame.party = CtrlObjectParam_GetSlotTableBase()->ids;
     for (u32 row = 0; row < 2; row++) {
         for (u8 col = 0; col < 3; col++) {
-            u8 id = (u8)highFrame.party.w[col];
+            u8 id = (u8)highFrame.party.arr1[col];
             if (id != 0) {
                 void* actor = findObjB28ById(id);
                 if (actor != NULL) {
@@ -5482,11 +5467,10 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, void* arg3, u16 arg4, u32 arg5) {
     u8 type = (u8)BdatGetItemType((u32)arg2);
 
     // ---- party-slot ping: 12-word copy of party struct + 2x3 vtable[0xA4] ----
-    struct PartyData { u32 w[12]; };
-    PartyData partyData = *(PartyData*)((u8*)CtrlObjectParam_GetSlotTableBase() + 4);
+    cf::CtrlObjectParamPartyIds partyData = CtrlObjectParam_GetSlotTableBase()->ids;
     for (u32 row = 0; row < 2; row++) {
         for (u32 col = 0; col < 3; col++) {
-            u8 id = (u8)partyData.w[col];
+            u8 id = (u8)partyData.arr1[col];
             if (id != 0) {
                 void* actor = findObjB28ById(id);
                 if (actor != NULL) {

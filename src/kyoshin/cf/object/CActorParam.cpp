@@ -752,8 +752,7 @@ void cf::CActorParam::CActorParam_updateStatusEntries(float dt) {
     }
     SysWinLog_LatchOneShot(this);
 
-    cf::CBattleStateEntry* entries =
-        (cf::CBattleStateEntry*)static_cast<cf::CBattleState&>(*this).unk8;
+    cf::CBattleStateEntry* entries = static_cast<cf::CBattleState&>(*this).mStatus.entries;
     for (int i = 0; i < 0x68; i++) {
         cf::CBattleStateEntry* e = &entries[i];
         if (e->unk0C == 0) continue;
@@ -1677,8 +1676,7 @@ void cf::CActorParam::CActorParam_resetArtsStatus(void* arts) {
         // 104 status-entry walk at CBattleState+0x8 (== this+0x10), stride 0x34.
         // Load entry->unk10 inside each case (not hoisted) so MWCC emits the
         // per-case lwz+extsh retail uses for the binary-search switch bodies.
-        cf::CBattleStateEntry* entry = reinterpret_cast<cf::CBattleStateEntry*>(
-            static_cast<cf::CBattleState&>(*this).unk8);
+        cf::CBattleStateEntry* entry = static_cast<cf::CBattleState&>(*this).mStatus.entries;
         for (int i = 0; i < 104; i++, entry++) {
             switch (entry->unk0C) {
             case 2:
@@ -2297,8 +2295,7 @@ void cf::CActorParam::CActorParam_decayArtsMatrix(float f1) {
     if (ch >= 1 && ch <= 0x18) return;
     int sum4 = 0;
     int sum5 = 0;
-    cf::CBattleStateEntry* es = reinterpret_cast<cf::CBattleStateEntry*>(
-        static_cast<cf::CBattleState&>(*this).unk8);
+    cf::CBattleStateEntry* es = static_cast<cf::CBattleState&>(*this).mStatus.entries;
     for (int i = 0; i < 0x34; i++) {
         cf::CBattleStateEntry* e = &es[2 * i];
         switch (e->unk0C) {

@@ -98,16 +98,16 @@ state6_check:
     }
 store_6be:
     if (isChainActorStatus(unk0, 6)) {
-        unk0->mField6BE = 0xec;
+        unk0->mColi.field_0xb2 = 0xec;
     } else {
-        unk0->mField6BE = 0x64;
+        unk0->mColi.field_0xb2 = 0x64;
     }
 tail_check:
     if ((unk6C & 1) || (unk6C & 2)) {
         if (0.0f < unk0->CfObject_getMoveSpeedRate()) {
-            ColiSetMoveEnableFlag(unk0->_60C_region, 1);
+            ColiSetMoveEnableFlag(&unk0->mColi, 1);
         } else {
-            ColiSetMoveEnableFlag(unk0->_60C_region, 0);
+            ColiSetMoveEnableFlag(&unk0->mColi, 0);
         }
     }
 }
@@ -156,8 +156,8 @@ check_cond:
     goto done;
 arg0:
     // arg == 0: healing/damage loop over all battle actors
-    unk0->mField6BE = 100;
-    ColiSetMoveEnableFlag(unk0->_60C_region, 1);
+    unk0->mColi.field_0xb2 = 100;
+    ColiSetMoveEnableFlag(&unk0->mColi, 1);
     float f30;
     {
     CfObjectActor* obj = unk0;
@@ -189,7 +189,7 @@ done:
 void CChainActorPc::setMoveLock(u32 arg) {
     u32 bit = (unk6C >> 1) & 1;
     if (arg != bit && arg == 0) {
-        ColiSetMoveEnableFlag(unk0->_60C_region, 1);
+        ColiSetMoveEnableFlag(&unk0->mColi, 1);
     }
     CChainActor::setMoveLock(arg);
 }

@@ -598,8 +598,9 @@ int mineDropItem(CfMapMineManager* self, MinePoint* pt,
     CItem_resolveFamilyBdat(rowVal, &colA, &colB);
     u8 kind = getBdatStringColumnValue(file, cols + 0x53, colB);
 
-    // Sum lottery weights over the active inventory categories (1-8).
-    u32* entry = (u32*)((u8*)CtrlObjectParam_GetSlotTableBase() + 0x4);
+    // Sum the lottery weights (status 0x91) of the party members (ids 1-8,
+    // battle then reserve).
+    int* entry = CtrlObjectParam_GetSlotTableBase()->ids.arr1;
     u32 total = 0;
     for (int i = 0; i < 9; i++, entry++) {
         u32 v = *entry;

@@ -558,7 +558,7 @@ void GimObjRefreshLodTasks(cf::CfGimmickObject* gimObj, int mode) {
         cf::CfObjectMove* mapObj = (cf::CfObjectMove*)ArtsSelect_GetEntry(gimObj->field_68);
         if (mapObj != 0) {
             mapObj->setPointEnabled(mode);
-            ColiSetMoveEnableFlag(mapObj->_60C_region, mode);
+            ColiSetMoveEnableFlag(&mapObj->mColi, mode);
         }
     }
 }

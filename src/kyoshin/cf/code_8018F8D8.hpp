@@ -117,12 +117,6 @@ extern "C" void triggerPlayerEffects__Q22cf13CfGameManagerFv(u32 objectValue, u3
 // now dispatch through real cf::CActorParam virtuals Func4/Func5.
 // See code_8018F8D8.cpp.)
 
-// Slot list returned by CtrlObjectParam_GetSlotTableBase (arr1[3] + arr2[6] packed at +4;
-// CfCmd_PartyRebuild walks nine u32 slots).
-struct PartySlotList {
-    u8 _0[4];
-    u32 slots[9];
-};
 
 // Opaque receiver type for the menu-command handler table dispatched by
 // CfCmd_PumpRingBuf through member-function pointers.

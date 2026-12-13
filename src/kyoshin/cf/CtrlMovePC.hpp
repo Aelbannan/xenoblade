@@ -102,13 +102,6 @@ struct CfBase30Obj {
     u16 mField22;             // 0x22
 };
 
-// Party-slot list returned by CtrlObjectParam_GetSlotTableBase: two character ids.
-struct CfPartyList {
-    u8 pad_00[0x8];
-    u32 mField08;             // 0x08 first slot character id
-    u32 mField0C;             // 0x0C second slot character id
-};
-
 // Embedded move-object slots (object at CfObjWrap +0x3E9C, a CfObjectMove) are
 // called as real virtuals; retail slot map (verified against the CfObjectPc
 // vtable group at lbl_eu_80529DA0):

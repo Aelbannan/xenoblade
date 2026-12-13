@@ -70,6 +70,7 @@ extern "C" void CPartsChange_UpdatePartyState(unsigned long a, float b);
 
 // Forward declarations for callees used by my targets
 #include "kyoshin/cf/CfMapMineManager.hpp"  // cf::CfMapMineManager (ScanPoints, ctor/dtor)
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 void fillReslistC28(UnkClass_805764CC* mgr, int id);
 extern "C" void* getEffOwner____FPv(void* data);
 extern void* func_800B61FFC();
@@ -2716,13 +2717,10 @@ void refreshPartyStatus() {
     if (cf::CfGameManager::isSceneLoading() != 0 || cf::CfGameManager::isTimerActive() != 0) {
         return;
     }
-    void* party = CtrlObjectParam_GetSlotTableBase();
+    cf::CtrlObjectParamPartyIds* ids = &CtrlObjectParam_GetSlotTableBase()->ids;
     const float threshold = lbl_eu_806669D8;
-    // Retail walks a cursor based at party+4 and reads the slot at +0xc
-    // from it (member words start at base+0x10).
-    s32* it = (s32*)((u8*)party + 4);
-    for (int i = 0; i < 6; i++, it++) {
-        s32 slotVal = it[3];
+    for (int i = 0; i < 6; i++) {
+        s32 slotVal = ids->arr2[i];
         if (slotVal <= 0) continue;
         if (slotVal > 13) continue;
         B83ACCharObj* chr = (B83ACCharObj*)CtrlObjectParam_GetCharEntry((u16)slotVal);

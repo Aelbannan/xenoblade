@@ -1182,12 +1182,12 @@
   },
   "src/kyoshin/CGame.cpp": {},
   "src/kyoshin/CItemBoxGrid.cpp": {
-   "deref_arith": 6,
+   "deref_arith": 5,
    "extern_c_nonlbl_decl": 2,
    "extern_c_nonlbl_def": 3,
    "goto_count": 45,
-   "ptr_arith": 13,
-   "void_ptr": 92
+   "ptr_arith": 12,
+   "void_ptr": 91
   },
   "src/kyoshin/CItemBoxGridSubMenu.cpp": {
    "pseudo_member": 2,
@@ -1197,7 +1197,7 @@
    "deref_arith": 48,
    "extern_c_nonlbl_decl": 8,
    "goto_count": 2,
-   "ptr_arith": 50,
+   "ptr_arith": 48,
    "void_ptr": 141
   },
   "src/kyoshin/CItemBoxLine.cpp": {
@@ -1483,7 +1483,7 @@
    "goto_count": 2,
    "pseudo_member": 7,
    "ptr_arith": 5,
-   "void_ptr": 32
+   "void_ptr": 30
   },
   "src/kyoshin/cf/CPcEffect07.cpp": {
    "extern_c_nonlbl_def": 2
@@ -1646,7 +1646,7 @@
   "src/kyoshin/cf/CfMapMineManager.cpp": {
    "deref_arith": 3,
    "extern_c_nonlbl_def": 2,
-   "ptr_arith": 5,
+   "ptr_arith": 4,
    "self_params": 7,
    "void_ptr": 8
   },
@@ -1769,9 +1769,9 @@
   "src/kyoshin/cf/CtrlObjectParam.cpp": {
    "extern_c_nonlbl_decl": 2,
    "extern_c_nonlbl_def": 8,
-   "pseudo_member": 10,
+   "pseudo_member": 9,
    "ptr_arith": 1,
-   "void_ptr": 62
+   "void_ptr": 60
   },
   "src/kyoshin/cf/CtrlPc.cpp": {
    "goto_count": 24,
@@ -1886,7 +1886,7 @@
    "extern_c_nonlbl_decl": 4,
    "extern_c_nonlbl_def": 4,
    "goto_count": 275,
-   "ptr_arith": 8,
+   "ptr_arith": 7,
    "void_ptr": 11
   },
   "src/kyoshin/cf/object/CfObjectActor.cpp": {
@@ -2088,7 +2088,7 @@
   "src/kyoshin/cfsys/CfObjectImplWalker.cpp": {
    "extern_c_nonlbl_decl": 2,
    "goto_count": 87,
-   "ptr_arith": 3,
+   "ptr_arith": 2,
    "void_ptr": 22
   },
   "src/kyoshin/code_800A3B24.cpp": {
@@ -2112,15 +2112,15 @@
    "extern_c_nonlbl_def": 30,
    "goto_count": 59,
    "pseudo_member": 5,
-   "ptr_arith": 51,
-   "void_ptr": 244
+   "ptr_arith": 50,
+   "void_ptr": 243
   },
   "src/kyoshin/code_80135FDC.cpp": {
    "deref_arith": 1,
    "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 3,
    "goto_count": 27,
-   "ptr_arith": 2,
+   "ptr_arith": 1,
    "void_ptr": 88
   },
   "src/kyoshin/code_801862C0.cpp": {
@@ -2287,7 +2287,7 @@
    "extern_c_nonlbl_decl": 6,
    "extern_c_nonlbl_def": 2,
    "goto_count": 3,
-   "void_ptr": 37
+   "void_ptr": 36
   },
   "src/kyoshin/menu/CMenuFade.cpp": {
    "extern_c_nonlbl_decl": 1,

@@ -1105,9 +1105,9 @@ void cf::CfObjectImplWalker::tryStartBattle() {
                 &((cf::CfWalkMoveSubDeep*)&walkActor(this)->mSub)
                     ->field_C4->field_3B4);
         }
-        // Scan the 9-slot weapon/arts table; flag the entry-0x8F marker.
+        // Scan the 9 party members (battle then reserve) for status 0x8F.
         int found = 0;
-        u32* base = (u32*)CtrlObjectParam_GetSlotTableBase() + 1;
+        int* base = CtrlObjectParam_GetSlotTableBase()->ids.arr1;
         for (int j = 0; j < 9; j++) {
             if (base[j] != 0 &&
                 Counter_TestBit(&CtrlObjectParam_GetCharEntry((u16)base[j])->mStatusTable, 0x8f) != 0) {

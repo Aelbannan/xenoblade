@@ -87,14 +87,6 @@ struct CfActorObj89CView {
 // unk15F4[4] member lands at 0x15FC; raw view pins the retail offset). Used
 // by CActorParam_UnkVirtualFunc15.
 
-// 0x1520-byte block copied by CBattleState_UnkVirtualFunc24: retail emits a
-// counted 8-byte copy loop (li 0x2a4; mtctr; lwzu/stwu; bdnz) = full struct
-// assignment. The destination member is CBattleState::unk8 (offset 0x8); the
-// retail `addi r5, r3, 4` + 4/8 displacements are the off-4 canonical form.
-struct CBattleStateUnk1520Block {
-    u8 data[0x1520];
-};
-
 // 0xC0-byte block copied by CActorParam_UnkVirtualFunc146: retail copies
 // [src+0x0, +0xC0) -> [this+0x1928, +0x19E8), i.e. the 8-entry
 // CActorParam_UnkStruct5 array (stride 0x18; 8 * 0x18 = 0xC0). The retail

@@ -377,6 +377,134 @@ def _scalar_this_cast(code: str) -> int:
     return hits
 
 
+# pseudo_member: a member function written as a C-style free function,
+# ``void CPartyStateWin_StateOpen(CPartyStateWin* win) {…}`` instead of
+# ``void CPartyStateWin::StateOpen() {…}``.  The existing ``self`` smell only
+# sees the parameter *name*; this keys on the owner prefix + owner-typed first
+# parameter, so renaming ``self`` to ``win`` does not hide it.
+#
+# Definition head at line start: optional storage/qualifier words, a return
+# type, then ``Prefix_name(`` and a first parameter ``[const] T [const] *``.
+# The rest of the parameter list may span lines; it must close and open a body.
+_PSEUDO_MEMBER_DEF = re.compile(
+    r"(?m)^[ \t]*"
+    r"(?:(?:static|inline|extern|const|volatile|unsigned|signed|struct|class|enum|"
+    r"__declspec\s*\([^()]*\)|__attribute__\s*\(\([^()]*\)\))\s+)*"
+    r"(?!(?:return|else|new|delete|goto|case|throw|typedef|using|do)\b)"
+    r"[A-Za-z_][\w:]*(?:\s*<[^<>;{}()]*>)?[\s*&]+"
+    r"(?<![:\w])(?P<name>(?P<prefix>[A-Za-z][A-Za-z0-9]*)_(?P<rest>[A-Za-z]\w*))\s*\(\s*"
+    r"(?:const\s+|volatile\s+|struct\s+|class\s+)*(?P<ptype>[A-Za-z_][\w:]*)\s*(?:const\s*)?\*"
+    r"[^;{}]*?\)\s*(?:const\s*)?\{")
+_ADDR_SUFFIX = re.compile(r"_[89][0-9A-Fa-f]{7}\b")
+_TYPE_USE = re.compile(r"\b((?:[A-Za-z_]\w*::)*[A-Z]\w*)\s*(?:\*|&|::)")
+_TYPE_DECL = re.compile(r"\b(?:class|struct)\s+([A-Za-z_]\w*)")
+
+
+_CAMEL_TOKEN = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+|\d+")
+
+
+def _owns(prefix: str, type_name: str) -> bool:
+    """Does class *type_name* plausibly own methods spelled ``prefix_*``?
+
+    ``Prefix`` / ``CPrefix`` (case-insensitive), a leading abbreviation of the
+    type (``CBattleMan`` for ``CBattleManager``), or the prefix spelling whole
+    CamelCase words of the type (``MakeCrystal`` in ``CModelDispMakeCrystal``,
+    ``cfCam`` in ``CfCamFollow``).  An all-lowercase prefix (``obj_``,
+    ``list_``) only matches exactly: as a word it is generic, not an owner.
+    """
+    t_raw = type_name.rsplit("::", 1)[-1]
+    t, p = t_raw.lower(), prefix.lower()
+    if t in (p, "c" + p):
+        return True
+    if len(p) < 3 or prefix == p:
+        return False
+    if t.startswith((p, "c" + p)):
+        return True  # leading abbreviation: ``CBattleMan`` -> ``CBattleManager``
+    starts, ends = set(), set()
+    for m in _CAMEL_TOKEN.finditer(t_raw):
+        starts.add(m.start())
+        ends.add(m.end())
+    i = t.find(p)
+    while i >= 0:
+        if i in starts and i + len(p) in ends:
+            return True
+        i = t.find(p, i + 1)
+    return False
+
+
+_CLASS_HEAD = re.compile(r"\b(?:class|struct|union)\b(?:[^;(){}]|\([^(){};]*\))*$")  # allows __declspec(...)
+
+
+def _class_bodies(code: str) -> list[tuple[int, int]]:
+    """``(open, close)`` brace offsets of every class/struct/union body in masked *code*."""
+    out: list[tuple[int, int]] = []
+    stack: list[tuple[int, bool]] = []
+    prev = 0  # end of the previous `;`/`{`/`}` token: the head of a `{` starts here
+    for m in _BRACE_SEMI.finditer(code):
+        c, i = m.group(), m.start()
+        if c == "{":
+            stack.append((i, bool(_CLASS_HEAD.search(code, prev, i))))
+        elif c == "}" and stack:
+            lo, is_class = stack.pop()
+            if is_class:
+                out.append((lo, i))
+        prev = i + 1
+    return out
+
+
+def _pseudo_member(code: str) -> int:
+    """Count free-function definitions shaped like a member written as a C function.
+
+    ``void CPartyStateWin_StateOpen(CPartyStateWin* win) {`` and
+    ``static void KyoshinHeap_Free38(void* p) {`` (when the file names a
+    ``KyoshinHeap`` type) are counted; ``CFoo::Bar_Baz(...)`` member
+    definitions, declarations, calls, address-suffixed names
+    (faithful ``addr_func``) and hand-mangled names (``premangled``) are not.
+    *code* must already be masked (comments/strings blanked).
+    """
+    types: set[str] | None = None
+    bodies: list[tuple[int, int]] | None = None
+    n = 0
+    for m in _PSEUDO_MEMBER_DEF.finditer(code):
+        name, prefix, ptype = m.group("name"), m.group("prefix"), m.group("ptype")
+        if "__" in name or _ADDR_SUFFIX.search(name):
+            continue
+        if bodies is None:
+            bodies = _class_bodies(code)
+        if any(lo < m.start() < hi for lo, hi in bodies):
+            continue  # defined inside a class body: already a member (odd name only)
+        if ptype == "void":
+            if types is None:
+                types = {t.rsplit("::", 1)[-1] for t in _TYPE_USE.findall(code)}
+                types |= set(_TYPE_DECL.findall(code))
+            if not any(_owns(prefix, t) for t in types if t != name):
+                continue
+        elif not _owns(prefix, ptype):
+            continue
+        n += 1
+    return n
+
+
+def pseudo_member_count(text: str) -> int:
+    """``pseudo_member`` hits in raw *text* (masks comments/strings itself; no path scoping)."""
+    return _pseudo_member(mask(text))
+
+
+# Path scope of ``pseudo_member``: project C++ only.  ``Prefix_name(T* p)`` is the
+# real spelling in C translation units and in the vendored C/C++ trees (CriWare,
+# RVL SDK, nw4r, MSL/Runtime), and generated ``*.ctx.c`` context files are not source.
+_PM_PROJECT_ROOTS = ("src/", "include/", "libs/monolib/")
+_PM_CXX_SUFFIXES = (".cpp", ".hpp", ".h", ".inc")
+
+
+def pseudo_member_applies(path: str | None) -> bool:
+    """Is ``pseudo_member`` counted for *path*?  ``None`` (bare text) counts."""
+    if path is None:
+        return True
+    p = str(path).replace("\\", "/")
+    return p.startswith(_PM_PROJECT_ROOTS) and p.endswith(_PM_CXX_SUFFIXES) and not p.endswith(".ctx.c")
+
+
 def mask(text: str) -> str:
     """Blank comments and string/char literals, preserving offsets and newlines."""
     def blank(m: re.Match[str]) -> str:
@@ -388,7 +516,9 @@ def _blank(m: re.Match[str]) -> str:
     return "".join("\n" if c == "\n" else " " for c in m.group(0))
 
 
-def count(text: str) -> dict[str, int]:
+def count(text: str, path: str | None = None) -> dict[str, int]:
+    """Ban counts for one file's *text*.  *path* (repo-relative) scopes the
+    path-dependent counters (``pseudo_member``); ``None`` counts them all."""
     code = mask(text)
     out = {name: len(p.findall(code)) for name, p in BANS.items()}
     out["byte_blob"] = _byte_blob(code)
@@ -397,10 +527,12 @@ def count(text: str) -> dict[str, int]:
     out["hand_vptr_store"] = _hand_vptr_store(code)
     out["scalar_this_cast"] = _scalar_this_cast(code)
     out["premangled_c_decl"] = _premangled_c_decl(_COMMENT.sub(_blank, text))
+    out["pseudo_member"] = _pseudo_member(code) if pseudo_member_applies(path) else 0
     return out
 
 
 # Snapshot stamp: a baseline measured with a different counter set must be
 # re-measured, otherwise every pre-existing hit of a new counter reads as a rise.
 KEYS = tuple(sorted([*BANS, "byte_blob", "single_use_inline", "premangled_c_decl",
-                     "lib_template_respecialize", "hand_vptr_store", "scalar_this_cast"]))
+                     "lib_template_respecialize", "hand_vptr_store", "scalar_this_cast",
+                     "pseudo_member"]))

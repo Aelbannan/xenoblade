@@ -771,31 +771,34 @@ u16 NandPackEntry(u8* dst) {
 // captured EFB tile. The caller's flag selects a zero fill over the capture.
 void NandTileDescr(CfNandTexBlock* block, bool useCapture) {
     u32 size = GXGetTexBufferSize(0xA4, 0x74, (GXTexFmt)4, (GXBool)0, (GXBool)0);
-    u32 subOffset = (u8*)&block->sub - (u8*)block;
-    u32 payloadOffset = (u8*)&block->sub.field34 - (u8*)block;
-    if ((payloadOffset & 0x1F) != 0) {
-        payloadOffset = payloadOffset + 0x20 - (payloadOffset & 0x1F);
-    }
     block->field00 = 0x20AF30;
     block->field04 = 1;
     block->field08 = 0xC;
-    block->field0C = subOffset;
+    block->field0C = (u32)((u8*)&block->sub - (u8*)block);
     block->field10 = 0;
-    block->sub.height = 0x74;
-    block->sub.width = 0xA4;
-    block->sub.format = 4;
-    block->sub.offset = payloadOffset;
+    CfNandTexSub* sub = &block->sub;
+    u32 payloadOffset = (u8*)(sub + 1) - (u8*)block;
+    sub->width = 0xA4;
+    sub->height = 0x74;
+    sub->format = 4;
+    if ((payloadOffset & 0x1F) != 0) {
+        payloadOffset = payloadOffset + 0x20 - (payloadOffset & 0x1F);
+    }
+    sub->offset = payloadOffset;
     u8* payload = (u8*)block + payloadOffset;
-    block->sub.field20 = 0;
-    block->sub.field24 = 0;
-    block->sub.field28 = 1;
-    block->sub.field2C = 1;
-    block->sub.field30 = lbl_eu_806686E0;
-    std::memset(block->sub.field34, 0, sizeof(block->sub.field34));
-    if (!useCapture && gpCfNandCaptureBuf != 0) {
-        std::memcpy(payload, gpCfNandCaptureBuf, size);
-    } else {
+    sub->field20 = 0;
+    sub->field24 = 0;
+    sub->field28 = 1;
+    sub->field2C = 1;
+    sub->field30 = lbl_eu_806686E0;
+    sub->field34[0] = 0;
+    sub->field34[1] = 0;
+    sub->field34[2] = 0;
+    sub->field34[3] = 0;
+    if (useCapture || gpCfNandCaptureBuf == 0) {
         std::memset(payload, 0, size);
+    } else {
+        std::memcpy(payload, gpCfNandCaptureBuf, size);
     }
     DCStoreRangeNoSync(payload, size);
 }

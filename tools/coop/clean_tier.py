@@ -41,6 +41,7 @@ from tools.coop.ptr_sites import (  # noqa: E402
     _read_lines,
     function_spans,
 )
+from tools.coop.land.bans import pseudo_member_applies  # noqa: E402
 from tools.coop.smell_scan import scan_text  # noqa: E402
 
 # Must mirror smell_report.METRICS keys (kept here to avoid an import cycle;
@@ -55,6 +56,7 @@ CLEAN_METRICS = (
     "asm_code",
     "rn_params",
     "goto_count",
+    "pseudo_member",
     "asm_insn_shim",
     "schedule_pragma",
     "init_side_effect",
@@ -76,8 +78,10 @@ class FuncResult:
         return self.accepted and self.located and not self.smells
 
 
-def body_smells(text: str) -> dict[str, int]:
+def body_smells(text: str, source: str | None = None) -> dict[str, int]:
     st = scan_text(text)
+    if source is not None and not pseudo_member_applies(source):
+        st.pseudo_member = 0
     return {k: getattr(st, k) for k in CLEAN_METRICS if getattr(st, k)}
 
 
@@ -135,7 +139,7 @@ def classify(targets: list[dict], roots, root: Path = ROOT) -> list[FuncResult]:
                         continue
                     res.located = True
                     if k not in span_smells:
-                        span_smells[k] = body_smells("\n".join(lines[start - 1:end]))
+                        span_smells[k] = body_smells("\n".join(lines[start - 1:end]), src)
                     for m, v in span_smells[k].items():
                         res.smells[m] = res.smells.get(m, 0) + v
             out.append(res)

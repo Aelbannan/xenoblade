@@ -39,7 +39,7 @@ typedef struct ADXT_ChannelObj ADXT_ChannelObj;
 typedef struct ADXT_Tsvr {
     u8  field_0x00;         // field_0x00: unknown
     s8  state;              // field_0x01: state (1=?, 3=playing, 4=done?)
-    u8  format;             // field_0x02: format type
+    s8  format;             // field_0x02: format type
     u8  field_0x03;         // field_0x03: padding or unknown
     ADXSJD_State* sjd;      // field_0x04: sound job descriptor
     ADXSTM_State* stream;   // field_0x08: stream state
@@ -285,6 +285,7 @@ void adxt_nlp_trap_entry(ADXT_Tsvr* tsvr) {
 }
 
 extern void ADXSTM_SetEos(ADXSTM_State* stm, s32 val);
+extern void ADXSTM_Seek(ADXSTM_State* stm, s32 pos);
 extern void ADXSTM_EntryEosFunc(ADXSTM_State* stm, void (*fn)(void*), void* arg);
 extern void adxt_start_stm(ADXT_Tsvr* self, u32 fname, u32 sctOfst, u32 sctLen, s32 numChan);
 void adxt_eos_entry(void* stream);
@@ -328,7 +329,7 @@ void adxt_stat_decinfo(ADXT_Tsvr* tsvr) {
     s32 transVal = 0;
     s32 stat;
 
-    if ((u32)tsvr->format <= 1 && tsvr->field_0xA8 == 1) {
+    if ((u8)tsvr->format <= 1 && tsvr->field_0xA8 == 1) {
         if (ADXSTM_GetStat(tsvr->stream) == 2) {
             // Stream already exhausted: nothing left to configure.
             return;
@@ -396,7 +397,7 @@ void adxt_stat_decinfo(ADXT_Tsvr* tsvr) {
                 ADXSJD_EntryTrapFunc(sjd, adxt_trap_entry_lps, tsvr);
             } else {
                 if (tsvr->stream != NULL) {
-                    ADXSTM_SetEos(tsvr->stream, 0x7fff);
+                    ADXSTM_SetEos(tsvr->stream, 0x7fffffff);
                 }
                 ADXSJD_SetTrapNumSmpl(sjd, ADXSJD_GetTotalNumSmpl(sjd));
                 ADXSJD_SetTrapDtLen(sjd, 0);
@@ -705,8 +706,36 @@ void adxt_ExecHndl(ADXT_Tsvr* hndl) {
 }
 
 
-// --- restored from git history (base:gone repo-search) ---
-// from commit 365650b84230 path=libs/CriWare/src/adx/adxt/adx_tsvr.c needle=adxt_eos_entry
+/**
+ * End-of-stream entry registered on the stream object.
+ *
+ * When the decoder hits the end of the file, decide how playback continues:
+ * for format 4 simply flag EOS, for non-looping playback disable the decoder
+ * trap and flag EOS, and for looping playback seek the stream back to the
+ * loop start offset (rounded down to whole sectors).
+ */
+void adxt_eos_entry(void* stream) {
+    ADXT_Tsvr* tsvr = (ADXT_Tsvr*)stream;
+    ADXSTM_State* stm = tsvr->stream;
+    ADXSJD_State* sjd = tsvr->sjd;
+    s32 ofst;
 
-void adxt_eos_entry(void* stream) { (void)stream; }
+    if (stm == NULL || sjd == NULL) {
+        return;
+    }
+    ofst = ADXSJD_GetLpStartOfst(sjd);
+    if (tsvr->format == 4) {
+        ADXSTM_SetEos(tsvr->stream, 0x7fffffff);
+        return;
+    }
+    if (tsvr->loopFlag == 0) {
+        u32 decLen = ADXSJD_GetDecDtLen(tsvr->sjd);
+        if (!((int)decLen < (int)tsvr->threshold)) {
+            ADXSJD_SetTrapNumSmpl(tsvr->sjd, -1);
+        }
+        ADXSTM_SetEos(tsvr->stream, 0x7fffffff);
+        return;
+    }
+    ADXSTM_Seek(stm, ofst / 2048);
+}
 

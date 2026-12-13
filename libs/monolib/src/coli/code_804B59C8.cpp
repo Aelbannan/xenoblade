@@ -80,17 +80,21 @@ struct ScnResData {
 extern ScnResData lbl_eu_8065F32C;
 extern u8 sScnResDtorReg[0xC];
 
+// 12-byte head/info block copied into each scene-resource entry.
+// name-guess: POD block type; no RTTI or type name survives in the retail binary.
+struct ScnEntBlock12 {
+    u32 field_0x00; // 0x00
+    u32 field_0x04; // 0x04
+    u32 field_0x08; // 0x08
+};
+
 // 0x24-byte scene-resource entry (lbl_eu_8065F428 holds 32 of these).
 struct ScnResourceEntry {
-    u32 field_0x00;   // 0x00
-    u32 field_0x04;   // 0x04
-    u32 field_0x08;   // 0x08
-    u32 field_0x0C;   // 0x0C
-    u32 field_0x10;   // 0x10
-    u32 field_0x14;   // 0x14
-    void* field_0x18; // 0x18
-    u32 field_0x1C;   // 0x1C
-    int field_0x20;   // 0x20
+    ScnEntBlock12 head; // 0x00 - copied head block
+    ScnEntBlock12 info; // 0x0C - copied info block
+    void* field_0x18;   // 0x18
+    u32 field_0x1C;     // 0x1C
+    int field_0x20;     // 0x20
 };
 extern ScnResourceEntry lbl_eu_8065F428[32];
 
@@ -364,7 +368,7 @@ extern "C" void appendSlabIdx(CColiObj* self, CColiQuery* query);
 extern "C" void func_804B6580(CColiObj* self, CColiQuery* query);
 extern "C" void Coli_Noop_6634(void);
 void appendScnEntA(u32 a, const u32* head, const u32* info);
-extern "C" void appendScnEntB(u32 a, const u32* head, const u32* info);
+extern "C" void appendScnEntB(u32 a, const ScnEntBlock12* head, const ScnEntBlock12* info);
 extern "C" void regScnHitDist(u32 a, const ScnHeadWord* head, const u32* info);
 extern "C" void regScnHitVert(u32 a, const ScnHeadWord* head, const u32* info);
 extern "C" void Coli_InvokeMgrCb_6954(void* a, void* b, void* c);
@@ -706,17 +710,17 @@ void func_804B6580(CColiObj* self, CColiQuery* query) {
     CColiWorkArea* w = &sColiWorkArea;
     if (query->field_0x00 != 0) return;
     u16 idx = query->field_0x02;
+    u32* bits = w->b.bitTable;
     CColiEntry* entry = &self->field_0x40[idx];
     u16 flags = entry->field_0x02;
-    if (w->b.bitTable[(flags >> 5) & 0x7F] & (1u << (flags & 0x1F))) return;
+    if (bits[(flags >> 5) & 0x7F] & (1u << (flags & 0x1F))) return;
     if (!Coli_PointInBox((const Vec3*)&entry->field_0x64, (const Vec3*)&entry->field_0x70)) return;
     CColiListMgr* lm = &w->l.listMgr;
     u16 v = query->field_0x02;
-    if (lm->count < 0x10) {
-        int cnt = lm->count;
-        lm->list[cnt] = v;
-        lm->count = cnt + 1;
-    }
+    u32 cnt = lm->count;
+    if (cnt >= 0x10) return;
+    lm->list[cnt] = v;
+    lm->count = cnt + 1;
 }
 
 void Coli_Noop_6634(void) {}
@@ -729,33 +733,28 @@ void Coli_Noop_6634(void) {}
 void appendScnEntA(u32 a, const u32* head, const u32* info) {
     s32 count = lbl_eu_80665988;
     if (count >= 0x20) return;
-    lbl_eu_8065F428[count].field_0x00 = head[0];
-    lbl_eu_8065F428[count].field_0x04 = head[1];
-    lbl_eu_8065F428[count].field_0x08 = head[2];
-    lbl_eu_8065F428[count].field_0x0C = info[0];
-    lbl_eu_8065F428[count].field_0x10 = info[1];
-    lbl_eu_8065F428[count].field_0x14 = info[2];
+    lbl_eu_8065F428[count].head.field_0x00 = head[0];
+    lbl_eu_8065F428[count].head.field_0x04 = head[1];
+    lbl_eu_8065F428[count].head.field_0x08 = head[2];
+    lbl_eu_8065F428[count].info.field_0x00 = info[0];
+    lbl_eu_8065F428[count].info.field_0x04 = info[1];
+    lbl_eu_8065F428[count].info.field_0x08 = info[2];
     lbl_eu_8065F428[count].field_0x18 = sColiQueryState.field_0xE0;
     lbl_eu_8065F428[count].field_0x1C = sColiQueryState.field_0xEC;
     lbl_eu_8065F428[count].field_0x20 = sColiQueryState.field_0x130;
     lbl_eu_80665988 = count + 1;
 }
 
-// Store order is ascending by field while the load schedule below mirrors
-// the retail interleave of head/info words and manager fields.  The leading
-// parameter is unused in the retail body (r3 is immediately reused).
-void appendScnEntB(u32 a, const u32* head, const u32* info) {
+// The leading parameter is unused in the retail body (r3 is immediately
+// reused as scratch for the manager address).
+void appendScnEntB(u32 a, const ScnEntBlock12* head, const ScnEntBlock12* info) {
     s32 count = lbl_eu_80665988;
     if (count >= 0x20) return;
-    lbl_eu_8065F428[count].field_0x04 = head[1];
-    lbl_eu_8065F428[count].field_0x00 = head[0];
+    lbl_eu_8065F428[count].head = *head;
+    lbl_eu_8065F428[count].info = *info;
     lbl_eu_8065F428[count].field_0x18 = sColiQueryState.field_0xE0;
-    lbl_eu_8065F428[count].field_0x08 = head[2];
     lbl_eu_8065F428[count].field_0x1C = sColiQueryState.field_0xEC;
-    lbl_eu_8065F428[count].field_0x10 = info[1];
-    lbl_eu_8065F428[count].field_0x0C = info[0];
     lbl_eu_8065F428[count].field_0x20 = sColiQueryState.field_0x130;
-    lbl_eu_8065F428[count].field_0x14 = info[2];
     lbl_eu_80665988 = count + 1;
 }
 
@@ -774,12 +773,12 @@ void regScnHitDist(u32 a, const ScnHeadWord* head, const u32* info) {
         if (lbl_eu_80665988 != 0) {
             if (sColiQueryState.field_0xDC > dist2) {
                 ScnResourceEntry* e = &lbl_eu_8065F428[0];
-                e->field_0x00 = head[0].w;
-                e->field_0x04 = head[1].w;
-                e->field_0x08 = head[2].w;
-                e->field_0x0C = info[0];
-                e->field_0x10 = info[1];
-                e->field_0x14 = info[2];
+                e->head.field_0x00 = head[0].w;
+                e->head.field_0x04 = head[1].w;
+                e->head.field_0x08 = head[2].w;
+                e->info.field_0x00 = info[0];
+                e->info.field_0x04 = info[1];
+                e->info.field_0x08 = info[2];
                 e->field_0x18 = sColiQueryState.field_0xE0;
                 e->field_0x1C = sColiQueryState.field_0xEC;
                 e->field_0x20 = sColiQueryState.field_0x130;
@@ -787,12 +786,12 @@ void regScnHitDist(u32 a, const ScnHeadWord* head, const u32* info) {
             }
         } else {
             ScnResourceEntry* e = &lbl_eu_8065F428[0];
-            e->field_0x00 = head[0].w;
-            e->field_0x04 = head[1].w;
-            e->field_0x08 = head[2].w;
-            e->field_0x0C = info[0];
-            e->field_0x10 = info[1];
-            e->field_0x14 = info[2];
+            e->head.field_0x00 = head[0].w;
+            e->head.field_0x04 = head[1].w;
+            e->head.field_0x08 = head[2].w;
+            e->info.field_0x00 = info[0];
+            e->info.field_0x04 = info[1];
+            e->info.field_0x08 = info[2];
             e->field_0x18 = sColiQueryState.field_0xE0;
             e->field_0x1C = sColiQueryState.field_0xEC;
             e->field_0x20 = sColiQueryState.field_0x130;
@@ -806,24 +805,24 @@ void regScnHitVert(u32 a, const ScnHeadWord* head, const u32* info) {
     if (lbl_eu_80665988 != 0) {
         f32 dy = __fabs(sColiQueryState.field_0x18.y - head[1].f);
         if (sColiQueryState.field_0xDC > dy) {
-            lbl_eu_8065F428[0].field_0x00 = head[0].w;
-            lbl_eu_8065F428[0].field_0x04 = head[1].w;
-            lbl_eu_8065F428[0].field_0x08 = head[2].w;
-            lbl_eu_8065F428[0].field_0x0C = info[0];
-            lbl_eu_8065F428[0].field_0x10 = info[1];
-            lbl_eu_8065F428[0].field_0x14 = info[2];
+            lbl_eu_8065F428[0].head.field_0x00 = head[0].w;
+            lbl_eu_8065F428[0].head.field_0x04 = head[1].w;
+            lbl_eu_8065F428[0].head.field_0x08 = head[2].w;
+            lbl_eu_8065F428[0].info.field_0x00 = info[0];
+            lbl_eu_8065F428[0].info.field_0x04 = info[1];
+            lbl_eu_8065F428[0].info.field_0x08 = info[2];
             lbl_eu_8065F428[0].field_0x18 = sColiQueryState.field_0xE0;
             lbl_eu_8065F428[0].field_0x1C = sColiQueryState.field_0xEC;
             lbl_eu_8065F428[0].field_0x20 = sColiQueryState.field_0x130;
             sColiQueryState.field_0xDC = dy;
         }
     } else {
-        lbl_eu_8065F428[0].field_0x00 = head[0].w;
-        lbl_eu_8065F428[0].field_0x04 = head[1].w;
-        lbl_eu_8065F428[0].field_0x08 = head[2].w;
-        lbl_eu_8065F428[0].field_0x0C = info[0];
-        lbl_eu_8065F428[0].field_0x10 = info[1];
-        lbl_eu_8065F428[0].field_0x14 = info[2];
+        lbl_eu_8065F428[0].head.field_0x00 = head[0].w;
+        lbl_eu_8065F428[0].head.field_0x04 = head[1].w;
+        lbl_eu_8065F428[0].head.field_0x08 = head[2].w;
+        lbl_eu_8065F428[0].info.field_0x00 = info[0];
+        lbl_eu_8065F428[0].info.field_0x04 = info[1];
+        lbl_eu_8065F428[0].info.field_0x08 = info[2];
         lbl_eu_8065F428[0].field_0x18 = sColiQueryState.field_0xE0;
         lbl_eu_8065F428[0].field_0x1C = sColiQueryState.field_0xEC;
         lbl_eu_8065F428[0].field_0x20 = sColiQueryState.field_0x130;

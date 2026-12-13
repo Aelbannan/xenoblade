@@ -1678,20 +1678,20 @@ void MdlDyn_ScaleMatrix(nw4r::math::MTX34* out, const nw4r::math::MTX34* a,
 // with a 4-byte stride down the three rows). Zero-length columns are left
 // untouched; negative/NaN lengths raise the nw4r math warning.
 void MdlDyn_NormalizeMtx(nw4r::math::MTX34* m) {
-    for (u32 i = 0; i < 3; i++) {
+    for (s32 i = 0; i < 3; i++) {
         nw4r::math::VEC3 v;
         v.x = m->m[0][i];
         v.y = m->m[1][i];
         v.z = m->m[2][i];
-        f32 lenSq = v.x * v.x + v.y * v.y + v.z * v.z;
-        if (lenSq == lbl_eu_8066B3D0) {
+        f32 lenSq = nw4r::math::VEC3LenSq(&v);
+        if (lenSq == 0.0f) {
             continue;
         }
         f32 len = nw4r::math::FSqrt(lenSq);
-        f32 inv = lbl_eu_8066B3D4 / len;
-        m->m[1][i] = v.y * inv;
-        m->m[0][i] = v.x * inv;
-        m->m[2][i] = v.z * inv;
+        nw4r::math::VEC3Scale(&v, &v, 1.0f / len);
+        m->m[0][i] = v.x;
+        m->m[1][i] = v.y;
+        m->m[2][i] = v.z;
     }
 }
 

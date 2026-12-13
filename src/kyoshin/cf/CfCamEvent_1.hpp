@@ -23,7 +23,7 @@ struct CfCamEventGlobal {
     u8  _03C[0x3E - 0x3C];
     s16 field_0x3E;    // 0x3E
     u8  _040[0x46 - 0x40];
-    u8  field_0x46;    // 0x46
+    bool field_0x46;    // 0x46
     u8  _047[0x4C - 0x47];
     u32 field_0x4C;    // 0x4C - cam-table flag word
 };
@@ -201,7 +201,7 @@ public:
     u8  field_0x42;     // 0x42
     u8  field_0x43;     // 0x43
     u16 field_0x44;     // 0x44 (retail lhz)
-    u8  field_0x46;     // 0x46
+    bool field_0x46;     // 0x46
     u8  field_0x47;     // 0x47
     u32 field_0x48;     // 0x48 - flag/state word
     u32 field_0x4C;     // 0x4C

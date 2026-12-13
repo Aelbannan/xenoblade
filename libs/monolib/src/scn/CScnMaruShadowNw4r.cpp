@@ -40,16 +40,16 @@ extern const char* lbl_eu_80663958;   // texture resource name
 
 
 // us-80491238: CScnMaruShadowNw4r::CScnMaruShadowNw4r (0x60 bytes)
-// OPEN ITEM (75%, scheduling-only residual): retail order is
-//   [li r5,0][lfs f1,A944][lfs f0,A948][lis vtbl@ha][lfs f2,A940][addi vtbl@lo]
-//   [ori r0,r5,1][li r4,128]
-// vs decomp [lfs f0,A948][lis][li r5,0][lfs f1,A944][lfs f2,A940][addi]
-//   [li r4,128][li r0,1]. Same instruction multiset; differs in load emission
-// order/colors (A944 emitted first but colored f1), li r5 hoist position, and
-// ori-vs-li for the flags constant. Tried: flags-var-first + `flags|1`
-// (58.3%), zero-stores-first (16.7%) - both worse, reverted. Emission order
-// follows declaration order, so A944-first+f1-color is unreachable via decl
-// steering alone; likely needs the true original statement interleaving.
+// The flags member is zeroed with the other scalars and its enable bit is
+// set at the end (`field_0x28 |= 1`): retail emits that as
+// `ori r0, r5, 1` off the shared zero register, which also orders the
+// hoisted prologue loads/constants exactly as retail
+// ([li r5,0][lfs f1][lfs f0][lis vtbl@ha][lfs f2][addi vtbl@lo]
+// [ori r0,r5,1][li r4,128]). Writing `field_0x28 = 1` instead emits
+// `li r0,1` and the scheduler hoists the loads in a different order.
+// The store order below is the retail one: radius scale, the alpha/fade
+// floats, the zeroed scalars, the colors, then the flags enable bit last.
+// (The zero store to the flags is folded into the `ori` by MWCC.)
 // name-guess: the texture looked up in the "SHA" static archive; unnamed in
 // the JP map.
 extern __declspec(align(4)) const char MaruShadow_shadowTexName[0xD] = "shadowTex_I4";
@@ -58,15 +58,12 @@ extern __declspec(align(4)) const char MaruShadow_shadowTexName[0xD] = "shadowTe
 extern "C" __declspec(align(8)) const f32 MaruShadow_scaleTable[7] = { 1.0f, 0.7f, 0.7f, 0.5f, 0.5f, 0.7f, 0.7f };
 
 CScnMaruShadowNw4r::CScnMaruShadowNw4r() {
-    const float b = 0.0f;
-    const float a = 1.0f;
-    const float c = 0.9f;
-
-    mRadiusScale = c;
-    field_0x18 = a;
-    field_0x1c = b;
-    field_0x20 = a;
-    field_0x24 = b;
+    mRadiusScale = 0.9f;
+    field_0x18 = 1.0f;
+    field_0x1c = 0.0f;
+    field_0x20 = 1.0f;
+    field_0x24 = 0.0f;
+    field_0x28 = 0;
     mMono = 0;
     field_0x2b = 0;
     field_0x4c = 0;
@@ -75,7 +72,7 @@ CScnMaruShadowNw4r::CScnMaruShadowNw4r() {
     mColorG = 0;
     mColorR = 0;
     mColorA = 0x80;
-    field_0x28 = 1;
+    field_0x28 |= 1;
 }
 
 // us-80491298: ~CScnMaruShadowNw4r (0x40 bytes; non-virtual, no vtable slot)

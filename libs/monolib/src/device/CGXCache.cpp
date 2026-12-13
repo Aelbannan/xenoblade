@@ -1865,22 +1865,6 @@ stamp:
     }
 }
 
-// Pack a color as (r<<24)|(g<<16)|(b<<8)|a with 255-scaled components.
-// Products are computed into temporaries first so MWCC defers the frame setup
-// until after the multiplies (retail: stwu after the 3rd fmul), then the four
-// u8 conversions, then the byte pack. The byte-array assembly makes MWCC emit
-// the retail stb/lwz pack (a shift-based expression would use rlwinm/or).
-// OPEN ITEM: retail sinks stwu sp,-48 below the 9 lead FPU ops (scheduler
-// fingerprint); every source shape tried so far pins it at entry.
-u32 packColorU32(ml::CCol4& c) {
-    const f32 scale = 255.0f;
-    u8 out[4];
-    out[0] = (u8)(s32)(scale * c.r);
-    out[1] = (u8)(s32)(scale * c.g);
-    out[2] = (u8)(s32)(scale * c.b);
-    out[3] = (u8)(s32)(scale * c.a);
-    return *(u32*)&out[0];
-}
 
 // Full-screen rect helper: reads the render mode again for fbWidth (retail
 // loads it straight into the arg register) and stores the 4 s16s at dst.
@@ -1893,6 +1877,7 @@ static inline void* initFullRect(void* dst, s16 h) {
     s16 w = *(s16*)&CDeviceVI::getRenderModeObj()->fbWidth;     // retail lha
     return __ct__80449534(dst, 0, 0, w, h);
 }
+u32 packColorU32(ml::CCol4& c);
 
 // Retail __ct__8CGXCacheFv: base ctor (vtable rebind), CMsgParam<32> ring +
 // five full-screen rects, identity projection, then the initial ring command
@@ -1979,5 +1964,23 @@ extern "C" void* __ct__80449534(void* self, s16 a, s16 b, s16 c, s16 d) {
 // No-op helpers called with an address in r3 (retail `addi r3,..; bl`).
 void clearStackTmp(void* self) { (void)self; }
 void __ct__80449548(void* self) { (void)self; }
+
+// Pack a color as (r<<24)|(g<<16)|(b<<8)|a with 255-scaled components.
+// The byte-array assembly makes MWCC emit the retail stb/lwz pack (a
+// shift-based expression would use rlwinm/or; GXColor/array/shift/helper
+// spellings all converge to this same DAG). Defined after CGXCache::
+// CGXCache, so the ctor calls it (retail `bl`) instead of inlining it.
+// OPEN ITEM: schedule-only residual - retail sinks stwu sp,-48 below the
+// lead FPU ops (after the 3rd fmuls); every source shape, flag (-O4,s,
+// -O4, -ipa file) and TU position tried pins it at entry.
+u32 packColorU32(ml::CCol4& c) {
+    const f32 scale = 255.0f;
+    u8 out[4];
+    out[0] = (u8)(s32)(scale * c.r);
+    out[1] = (u8)(s32)(scale * c.g);
+    out[2] = (u8)(s32)(scale * c.b);
+    out[3] = (u8)(s32)(scale * c.a);
+    return *(u32*)&out[0];
+}
 
 inline IStateCache::IStateCache() {}

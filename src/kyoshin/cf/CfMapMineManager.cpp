@@ -86,14 +86,14 @@ extern "C" void mineReleasePoints(CfMapMineManager* self) {
         if (n->mItem.mObj0 != 0) {
             if (lookupWorkAtAddr(n->mItem.mObj0) != 0) {
                 gmFileObject(n->mItem.mObj0);
+                n->mItem.mObj0 = 0;
             }
-            n->mItem.mObj0 = 0;
         }
         if (n->mItem.mObj4 != 0) {
             if (lookupWorkAtAddr(n->mItem.mObj4) != 0) {
                 gmFileObject(n->mItem.mObj4);
+                n->mItem.mObj4 = 0;
             }
-            n->mItem.mObj4 = 0;
         }
         n->mItem.mObj0 = 0;
         n->mItem.mObj4 = 0;
@@ -104,12 +104,9 @@ extern "C" void mineReleasePoints(CfMapMineManager* self) {
 
     self->mMsgs.mCount = 0;
     self->mMsgs.mReadIdx = 0;
-    MineSoundTimer* snd = self->mSnd;
-    int i = 16;
-    do {
-        snd[16 - i] = t;
-        i--;
-    } while (i != 0);
+    for (MineSoundTimer* snd = self->mSnd; snd != &self->mSnd[16]; snd++) {
+        *snd = t;
+    }
     self->mTime = 0.0f;
 }
 

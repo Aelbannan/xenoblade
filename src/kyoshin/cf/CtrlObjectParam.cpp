@@ -541,47 +541,18 @@ extern "C" int CtrlObjectParam_FindSlotTypeIndex(const int* param_1, int param_2
 // Retail keeps a 3-trip mtctr/bdnz loop with the three checks unrolled inside
 // each trip (plus a dead +2 counter, part of the original loop update).
 extern "C" int CtrlObjectParam_ValidateSlotRange(const int* arr) {
-    int ok = 1;
-    int j = 0;
-    int flag;
     int v;
-    int i = 3;
-    do {
-        // goto-chain mirrors the retail bodies-after-tests layout so MWCC
-        // keeps the two signed range compares unfused.
+    int flag;
+    int ok = 1;
+    for (int j = 0; j < 9;) {
+        const int* p = arr + j++ + 1;
+        v = *p;
         flag = 0;
-        v = arr[j + 1];
-        if (v < 0) goto test;
-        if (v > 0xD) goto test;
-        flag = 1;
-    test:
-        if (flag == 0) {
+        if (0 <= v && v <= 0xD)
+            flag = 1;
+        if (flag == 0)
             ok = 0;
-        }
-        j += 1;
-
-        flag = 0;
-        v = arr[j + 1];
-        if (v < 0) goto test2;
-        if (v > 0xD) goto test2;
-        flag = 1;
-    test2:
-        if (flag == 0) {
-            ok = 0;
-        }
-        j += 1;
-
-        flag = 0;
-        v = arr[j + 1];
-        if (v < 0) goto test3;
-        if (v > 0xD) goto test3;
-        flag = 1;
-    test3:
-        if (flag == 0) {
-            ok = 0;
-        }
-        j += 1;
-    } while (--i != 0);
+    }
     return ok;
 }
 

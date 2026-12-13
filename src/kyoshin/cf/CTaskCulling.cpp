@@ -160,6 +160,7 @@ CTaskCulling* CTaskCulling::getInstance() {
 
     void CTaskCulling::Init(){
         gmScene->addRenderCB(this, 1, 0);
+        mOccCulling.createHeap(mtl::MemManager::getHandleMEM2(), 0x8000);
     }
     void CTaskCulling::Term(){
         CScn* scene = gmScene;

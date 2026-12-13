@@ -55,11 +55,12 @@ struct CBattleManagerChainGate {
 
 // The member sub-objects construct implicitly before this body (flusher
 // vptr/zero, chain-temp vptr/memset, chain-time ctor call, chain-timer vptr).
-// The body runs the inlined chain reset (ChainTmr_Reset_D1A4 semantics): unk0
-// is still uninitialized at that point, so the runtime branch against it
-// survives like retail.
+// The body zeroes field_0, then runs the inlined chain reset
+// (ChainTmr_Reset_D1A4 semantics): the check reads the just-zeroed field_0
+// (retail compares the zero register), and the tail zeroes the state again.
 cf::UnkClass_800D8DBC::UnkClass_800D8DBC() {
     cf::CChainState* self = (cf::CChainState*)this;
+    self->field_0 = 0;
     if (self->field_0 != 0) {
         visionSharedStateFlags &= 0xFE;
         self->field_84.resetChainTime();

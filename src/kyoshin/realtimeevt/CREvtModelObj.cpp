@@ -48,7 +48,6 @@ extern int labs(int);
 extern char lbl_eu_8052637C[];   // nw4r assert file
 extern char lbl_eu_80526354[];   // nw4r assert message
 }
-u32 simCoupleModel(CScnItemModel* self, void* nameParam);
 extern cf::CREvtModelObj* EvtSeqFindSameNameType3(void* self);
 extern int EvtSeqGetStateBit14(void);
 extern int EvtSeqGetStateBit5(void);
@@ -539,7 +538,7 @@ void CREvtModelObj::stepSetup() {
                     }
                 }
                 if (mAllocData2 != nullptr) {
-                    simCoupleModel(mModel, mAllocData2);
+                    simCoupleModel(mModel, (nw4r::g3d::ResFileData*)mAllocData2);
                     mModel->vfunc64(4);
                 }
                 if (mCount80 == 0 && !(evtData()->mFlags & 8)) {
@@ -609,7 +608,7 @@ void CREvtModelObj::stepSetup() {
                     }
                 }
                 if (mAllocData2 != nullptr) {
-                    simCoupleModel(mModel, mAllocData2);
+                    simCoupleModel(mModel, (nw4r::g3d::ResFileData*)mAllocData2);
                     mModel->vfunc64(4);
                 }
                 if (mCount80 == 0 && !(evtData()->mFlags & 8)) {

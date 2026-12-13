@@ -11,6 +11,7 @@
 // The canonical CScn class (and ScnRenderCB) lives in
 // the public monolib/scn/CScn.hpp; this header only adds CScn-TU helpers.
 #include "monolib/scn/CScn.hpp"
+#include "monolib/device/CDeviceVICb.hpp"
 
 // View of the CScn+0x88 subobject's vtable slot 0 (the destructor entry),
 // invoked as a plain virtual so the flag register matches retail (r4=1).
@@ -42,23 +43,17 @@ struct ScnCamParams {
     u32 w[16]; // 0x00..0x3C
 };
 
-// Minimal member-function surfaces for the scene subsystem managers whose
-// full headers redefine CScn (so they cannot be included from this TU).
-class CScnFilterMan {
-public:
-    void update();
-};
 
-// Scene item pool (fields live in CScnItemPool.cpp); CScn only drives its
-// per-frame update hooks and forwards WorkEvent4 to its IWorkEvent base
-// (primary, at +0x00).
-class CScnItemPool : public IWorkEvent {
+// Scene item pool. The full class (fields, reslist sub-pools) is defined in
+// CScnItemPool.cpp next to its reslist<CScnItem*> specialisations; CScn only
+// needs the bases (IWorkEvent primary at +0x00, CDeviceVICb at +0x04), the
+// virtual dtor and the per-frame update hooks.
+class CScnItemPool : public IWorkEvent, public CDeviceVICb {
 public:
+    virtual ~CScnItemPool();
+    virtual void viAfterDrawDone();
     void update();
     void updateItemD0();
-    void cleanupACPool();
-    void vicbCleanupAC();
-    void vicbDtorThunk();
 };
 
 struct CScnEnvLgtCtrlResList;

@@ -4,7 +4,6 @@
 #include <harness_catalog.h>
 #include "monolib/util/MemManager.hpp"
 #include "monolib/scn/CScnItemPool.hpp"
-#include "monolib/data_vtables.hpp"
 #include "monolib/device/CDeviceVICb.hpp"
 
 class CScn;
@@ -61,9 +60,10 @@ public:
     virtual ~reslist();
 };
 
-// `inline` keeps __ct__16reslist_CScnItemFv at 0x3c under -inline noauto.
+// Out-of-line member ctor (retail CScnItemPool ctor CALLS it per sub-list);
+// the base ctor inlines, giving the retail base-store/derived-store pair.
 template <>
-inline reslist<CScnItem*>::reslist() : _reslist_base<CScnItem*>() {}
+reslist<CScnItem*>::reslist() : _reslist_base<CScnItem*>() {}
 
 // __dt__12CScnItemPoolFv CALLS this out-of-line member dtor.
 template <>
@@ -143,11 +143,7 @@ struct CScnItemBig {
 // Instantiate only the deleting dtor: this keeps the matched
 // __dt__19reslist<P8CScnItem>Fv body plus both weak vtables (the link-time
 // UNIT_RULES renames them to lbl_eu_8056E540/558). The standalone
-// default-ctor is deliberately NOT instantiated -- retail carries it under
-// the flat __ct__16reslist_CScnItemFv label, spelled out by hand below (a
-// template instantiation under Wii/1.1 can only emit the symbolic
-// __ct__19reslist<P8CScnItem>Fv mangling, which never pairs with the flat
-// registry symbol; cf. CScnEnvLgtCtrl's __ct__reslist_IScnEnvCtl).
+// default ctor is defined out-of-line above (the pool ctor calls it).
 template reslist<CScnItem*>::~reslist();
 
 // Doubly-linked list node used by the item-pool free-list helpers.
@@ -199,32 +195,31 @@ struct CScnItemPoolListData {
 //   0x0C..0xCC: six reslist sub-pools (0x20 bytes each)
 //   0xCC/0xD0: small-slot pool (flags / 0x58-byte slots)
 //   0xD4/0xD8: big-slot pool (flags / 0x3A8-byte slots)
-class CScnItemPool {
+class CScnItemPool : public IWorkEvent, public CDeviceVICb {
 public:
     CScnItemPool(CScn* scene, u32 cnt0C, u32 cnt2C, u32 cnt4C, u32 cnt6C,
                  u32 cnt8C);
+    virtual ~CScnItemPool();
 
-    u8 _00[0x04];              // 0x00 IWorkEvent base
-    u8 mViCb[0x04];            // 0x04 CDeviceVICb base
-    CScn* mScene;              // 0x08
-    u8 mList0C[0x20];          // 0x0C reslist sub-pool #0
-    u8 mList2C[0x20];          // 0x2C
-    u8 mList4C[0x20];          // 0x4C
-    u8 mList6C[0x20];          // 0x6C
-    u8 mList8C[0x20];          // 0x8C
-    u8 mListAC[0x20];          // 0xAC
-    u8* mFlagsCC;              // 0xCC
-    CScnItem* mSlotsD0;        // 0xD0
-    u8* mFlagsD4;              // 0xD4
-    CScnItemBig* mSlotsD8;     // 0xD8
-    u16 mSubCountDC;           // 0xDC
+    // CDeviceVICb override (vtable tail entry + @4@ thunk in the sub-group).
+    virtual void viAfterDrawDone();
 
     void updateItemD0();
-    void cleanupACPool();
     void update();
-    void vicbCleanupAC();   // this-4 thunk -> cleanupACPool (vtable+0x98)
-    void vicbDtorThunk();   // this-4 thunk -> ~CScnItemPool   (vtable+0x90)
     void cleanupACList();
+
+    CScn* mScene;                  // 0x08
+    reslist<CScnItem*> mList0C;    // 0x0C reslist sub-pool #0
+    reslist<CScnItem*> mList2C;    // 0x2C
+    reslist<CScnItem*> mList4C;    // 0x4C
+    reslist<CScnItem*> mList6C;    // 0x6C
+    reslist<CScnItem*> mList8C;    // 0x8C
+    reslist<CScnItem*> mListAC;    // 0xAC
+    u8* mFlagsCC;                  // 0xCC
+    CScnItem* mSlotsD0;            // 0xD0
+    u8* mFlagsD4;                  // 0xD4
+    CScnItemBig* mSlotsD8;         // 0xD8
+    u16 mSubCountDC;               // 0xDC
 };
 
 // Cross-unit pool-item helpers (retail C-ABI, unmangled symbols).
@@ -232,30 +227,6 @@ extern "C" void simSetLeafAnimTag(CScnItem* item, u32 arg);
 extern "C" void simClearNodeRefs(CScnItem* item, u32 arg);
 extern "C" void simSetFlag2OnTree(CScnItem* item, u32 arg);
 
-// reslist<CScnItem*> constructor (retail __ct__16reslist_CScnItemFv). The flat
-// retail name cannot be produced by a template instantiation under Wii/1.1
-// (symbolic mangling), so it is spelled out (cf. CScnEnvLgtCtrl's
-// __ct__reslist_IScnEnvCtl): MWCC mangles this C++-linkage definition into
-// reslist_CScnItem: real (non-template) subclass of reslist<CScnItem*>.
-// Its out-of-line ctor carries the retail flat name in constructor-mangled
-// form (__ct__16reslist_CScnItemFv, paired by the cycle digit-strip
-// fallback) while its body IS the template construction: the base init
-// inlines (same phase structure as the template derived ctor, so the
-// scheduler reproduces the retail order byte-identically), and
-// __declspec(novtable) suppresses any third vtable store, leaving exactly
-// the retail base-store/derived-store pair (COccCulling novtable
-// precedent). Relocs name the weak template vtables; the TU's UNIT_RULES
-// renames them to lbl_eu_8056E540/558 at link time. NOTE (us-8048ffb8):
-// the mined reloc map cannot learn the derived weak->lbl mapping (the
-// only exact-name pair exhibiting it is this unaccepted target), so the
-// FULL_MATCH cert and witness both fail-closed on those two reloc names
-// despite 100% identical instructions. Seeding the map from the TU's own
-// UNIT_RULES exact_renames (or template-aware pairing) accepts this with
-// no source change.
-struct __declspec(novtable) reslist_CScnItem : public reslist<CScnItem*> {
-    reslist_CScnItem();
-};
-reslist_CScnItem::reslist_CScnItem() : reslist<CScnItem*>() {}
 
 u32 CScnItemPool_getListCapacity(u8* owner) { return ((CScnItemPoolState*)owner)->value18; }
 u16 CScnItemPool_getItemKind(u8* owner) { return ((CScnItemPoolState*)owner)->value08; }
@@ -304,15 +275,15 @@ extern "C" u8* CScnItemPool_lookupSubPool(u8* owner, int kind) {
     CScnItemPool* pool = (CScnItemPool*)owner;
     switch (kind) {
     case 1:
-        return pool->mList0C;
+        return (u8*)&pool->mList0C;
     case 2:
-        return pool->mList2C;
+        return (u8*)&pool->mList2C;
     case 3:
-        return pool->mList4C;
+        return (u8*)&pool->mList4C;
     case 4:
-        return pool->mList6C;
+        return (u8*)&pool->mList6C;
     case 5:
-        return pool->mList8C;
+        return (u8*)&pool->mList8C;
     default:
         return nullptr;
     }
@@ -320,11 +291,11 @@ extern "C" u8* CScnItemPool_lookupSubPool(u8* owner, int kind) {
 u8* CScnItemPool_getSubPoolForKind(u8* owner, s32 kind) {
     CScnItemPool* pool = (CScnItemPool*)owner;
     switch (kind) {
-    case 1: return pool->mList0C;
-    case 2: return pool->mList2C;
-    case 3: return pool->mList4C;
-    case 4: return pool->mList6C;
-    case 5: return pool->mList8C;
+    case 1: return (u8*)&pool->mList0C;
+    case 2: return (u8*)&pool->mList2C;
+    case 3: return (u8*)&pool->mList4C;
+    case 4: return (u8*)&pool->mList6C;
+    case 5: return (u8*)&pool->mList8C;
     default: return nullptr;
     }
 }
@@ -342,7 +313,7 @@ void CScnItemPool_releaseItemByKind(CScnItemPool* pool, CScnItem* item) {
         CScnItemPool_resolveScene(pool->mScene)->RemoveId((u32)item);
         item->vfuncCC();
         simSetFlag2OnTree(item, 0);
-        CScnItemPool_pushItemToList((u32)pool->mListAC, (u32*)&item);
+        CScnItemPool_pushItemToList((u32)&pool->mListAC, (u32*)&item);
     } else if (CScnItemPool_getItemKind((u8*)item) == 2) {
         item->vfunc08(-1);
         pool->mFlagsCC[((u32)item - (u32)pool->mSlotsD0) / 0x58] = 0;
@@ -689,45 +660,21 @@ extern "C" void __dt__8048C378(CScnItemPoolListData* listData) {
     }
     listData->field_0x18 = 0;
 }
-// cleanupACPool: 4-byte tail-call wrapper to CScnItemPool_cleanupACList (retail: b CScnItemPool_cleanupACList)
-// (memberized: CScnItemPool_cleanupACList -> CScnItemPool::cleanupACList; declaration moved into class CScnItemPool)
-void CScnItemPool::cleanupACPool() { this->cleanupACList(); }
-// CDeviceVICb-subobject thunks: adjust this from the +4 secondary base back to
-// the primary and tail-call the implementation.
-extern "C" CScnItemPool* __dt__12CScnItemPoolFv(CScnItemPool* pool, int flags);
-extern "C" void __dt__11CDeviceVICbFv(void* obj, int flags);
-extern "C" void __dt__10IWorkEventFv(void* obj, int flags);
-void CScnItemPool::vicbCleanupAC() {
-    ((CScnItemPool*)((char*)this - 4))->cleanupACPool();
-}
-// One-arg opaque view: retail's thunk tail-calls WITHOUT setting r4, so the
-// call site must not materialize the flags argument.
-void CScnItemPool::vicbDtorThunk() {
-    ((CScnItemPool* (*)(CScnItemPool*))__dt__12CScnItemPoolFv)((CScnItemPool*)((char*)this - 4));
-}
+// viAfterDrawDone: CDeviceVICb override; a 4-byte tail call to cleanupACList.
+// Reached through the compiler's @4@ thunk in the CDeviceVICb sub-vtable.
+void CScnItemPool::viAfterDrawDone() { cleanupACList(); }
 
-// __ct__12CScnItemPoolFv: complete-object constructor. Base ctors run first
-// (IWorkEvent at 0x0, CDeviceVICb at 0x4), then the id, the manual vtable
-// stores (primary group at 0x0, CDeviceVICb sub-group at +0x88), the six
-// reslist sub-pool ctors, and finally the per-pool node/flag/slot allocations.
-extern "C" void __ct__IWorkEvent(void* obj);
-extern "C" void __ct__11CDeviceVICbFv(void* obj);
-extern "C" void __ct__16reslist_CScnItemFv(void* obj);
-extern "C" u32 lbl_eu_8056E488[];
+// __ct__12CScnItemPoolFv: complete-object constructor. The compiler runs the
+// IWorkEvent/CDeviceVICb base ctors, stores both vtable groups, then
+// constructs the six reslist sub-pools; the body allocates the node arrays
+// and the slot pools.
+// Retail calls the implicit IWorkEvent ctor out of line here (bl to the weak
+// 0x10 __ct__10IWorkEventFv, kept in CMenuUpdate.o) while the reslist
+// template code around it is expanded, so only this ctor is non-inlining.
+#pragma dont_inline on  // noinline-ok: retail ctor calls the implicit __ct__10IWorkEventFv out of line
 CScnItemPool::CScnItemPool(CScn* scene, u32 cnt0C, u32 cnt2C, u32 cnt4C,
-                           u32 cnt6C, u32 cnt8C) {
-    __ct__IWorkEvent(this);
-    __ct__11CDeviceVICbFv(&mViCb[0]);
-    mScene = scene;
-    u32 vt = (u32)&lbl_eu_8056E488;
-    ((u32*)this)[0] = vt;
-    ((u32*)this)[1] = vt + 0x88;
-    __ct__16reslist_CScnItemFv(&mList0C);
-    __ct__16reslist_CScnItemFv(&mList2C);
-    __ct__16reslist_CScnItemFv(&mList4C);
-    __ct__16reslist_CScnItemFv(&mList6C);
-    __ct__16reslist_CScnItemFv(&mList8C);
-    __ct__16reslist_CScnItemFv(&mListAC);
+                           u32 cnt6C, u32 cnt8C)
+    : mScene(scene) {
     mSubCountDC = 0;
     // Node-array init order matches retail: 0xC, 0x4C, 0x6C, 0x2C, 0x8C.
     CScnItemPool_initNodeArray((CScnItemPoolNodeArray*)&mList0C, scene->getGroupHandle(), cnt0C);
@@ -744,118 +691,39 @@ CScnItemPool::CScnItemPool(CScn* scene, u32 cnt0C, u32 cnt2C, u32 cnt4C,
     mSlotsD8 = (CScnItemBig*)mtl::MemManager::allocate_head(scene->getGroupHandle(), cnt6C * 0x3A8, 4);
     memset(mFlagsD4, 0, cnt6C);
 }
+#pragma dont_inline reset  // noinline-ok: closes the block above
 
-// __dt__12CScnItemPoolFv: complete-object destructor.
-extern "C" CScnItemPool* __dt__12CScnItemPoolFv(CScnItemPool* pool, int flags) {
-    if (pool != nullptr) {
-        u32 vt = (u32)&lbl_eu_8056E488;
-        u32* words = (u32*)pool;
-        words[0] = vt;
-        words[1] = vt + 0x88;
-        CScnItemPool_drainAllSubPools((u8*)pool);
-        pool->cleanupACList();
-        __dt__8048C378((CScnItemPoolListData*)pool->mList0C);
-        __dt__8048C378((CScnItemPoolListData*)pool->mList2C);
-        __dt__8048C378((CScnItemPoolListData*)pool->mList4C);
-        __dt__8048C378((CScnItemPoolListData*)pool->mList6C);
-        __dt__8048C378((CScnItemPoolListData*)pool->mList8C);
-        __dt__8048C378((CScnItemPoolListData*)pool->mListAC);
-        if (pool->mFlagsCC != nullptr) {
-            mtl::MemManager::deallocate(pool->mFlagsCC);
-            pool->mFlagsCC = nullptr;
-        }
-        if (pool->mSlotsD0 != nullptr) {
-            mtl::MemManager::deallocate(pool->mSlotsD0);
-            pool->mSlotsD0 = nullptr;
-        }
-        if (pool->mFlagsD4 != nullptr) {
-            mtl::MemManager::deallocate(pool->mFlagsD4);
-            pool->mFlagsD4 = nullptr;
-        }
-        if (pool->mSlotsD8 != nullptr) {
-            mtl::MemManager::deallocate(pool->mSlotsD8);
-            pool->mSlotsD8 = nullptr;
-        }
-        ((reslist<CScnItem*>*)&pool->mListAC)->reslist<CScnItem*>::~reslist();
-        ((reslist<CScnItem*>*)&pool->mList8C)->reslist<CScnItem*>::~reslist();
-        ((reslist<CScnItem*>*)&pool->mList6C)->reslist<CScnItem*>::~reslist();
-        ((reslist<CScnItem*>*)&pool->mList4C)->reslist<CScnItem*>::~reslist();
-        ((reslist<CScnItem*>*)&pool->mList2C)->reslist<CScnItem*>::~reslist();
-        ((reslist<CScnItem*>*)&pool->mList0C)->reslist<CScnItem*>::~reslist();
-        __dt__11CDeviceVICbFv((void*)((char*)pool + 4), 0);
-        __dt__10IWorkEventFv((void*)pool, 0);
-        if (flags > 0) {
-            delete pool;
-        }
+// ~CScnItemPool: drains the pools, tears down each sub-list's node array and
+// frees the slot pools; the compiler then destroys the reslist members (in
+// reverse) and both bases.
+CScnItemPool::~CScnItemPool() {
+    CScnItemPool_drainAllSubPools((u8*)this);
+    cleanupACList();
+    __dt__8048C378((CScnItemPoolListData*)&mList0C);
+    __dt__8048C378((CScnItemPoolListData*)&mList2C);
+    __dt__8048C378((CScnItemPoolListData*)&mList4C);
+    __dt__8048C378((CScnItemPoolListData*)&mList6C);
+    __dt__8048C378((CScnItemPoolListData*)&mList8C);
+    __dt__8048C378((CScnItemPoolListData*)&mListAC);
+    if (mFlagsCC != nullptr) {
+        mtl::MemManager::deallocate(mFlagsCC);
+        mFlagsCC = nullptr;
     }
-    return pool;
+    if (mSlotsD0 != nullptr) {
+        mtl::MemManager::deallocate(mSlotsD0);
+        mSlotsD0 = nullptr;
+    }
+    if (mFlagsD4 != nullptr) {
+        mtl::MemManager::deallocate(mFlagsD4);
+        mFlagsD4 = nullptr;
+    }
+    if (mSlotsD8 != nullptr) {
+        mtl::MemManager::deallocate(mSlotsD8);
+        mSlotsD8 = nullptr;
+    }
 }
 // CScnItemPool_cleanupACList: drains the sub-pool at 0xAC, unlinking each node and calling
 // the item's vtable slot at 0x08 with argument 1 (non-null items only).
-// ===== Dissolved monolibdata2 data owned by this TU (retail .data
-// 0x8056E488-0x8056E568, .rodata 0x80523F18-0x80523F58) =====
-// The class vtable (+CDeviceVICb sub-vtable group), the RTTI base-list block
-// and the class-name string are spelled by hand (CLibCriMoviePlay.cpp
-// pattern); every word is an explicit &reloc so the object reproduces the
-// retail reloc names exactly.
-
-// Foreign words referenced by the blocks below (defined in monolibdata2 /
-// other TUs). cleanupACPool__12CScnItemPoolFv is this TU's own member -- the
-// extern "C" spelling matches its C++ mangled symbol exactly.
-extern "C" {
-extern u32 __RTTI__12CScnItemPool[];  // RTTI locator ti(CScnItemPool) (.sdata)
-extern u32 __RTTI__11CDeviceVICb[];  // RTTI locator ti(CDeviceVICb) (.sdata 0x80663618)
-void vicbDtorThunk__12CScnItemPoolFv(CScnItemPool* pool);
-void vicbCleanupAC__12CScnItemPoolFv(CScnItemPool* pool);
-void viBeforeDrawDone__11CDeviceVICbFv(CDeviceVICb* pool);
-void viBeginFrame__11CDeviceVICbFv(CDeviceVICb* pool);
-void cleanupACPool__12CScnItemPoolFv(CScnItemPool* pool);
-}
-
-// [.rodata] 0x80523F18 (0xD + 3 align pad): CScnItemPool RTTI class-name
-// string, referenced by the .sdata locator __RTTI__12CScnItemPool (monolibdata2).
-// Sized 0x10 so the retail align pad lands inside the definition.
-extern "C" const char lbl_eu_80523F18[0x10] = "CScnItemPool";
-
-// [.data] 0x8056E488-0x8056E52C (0xA4): __vt__12CScnItemPool -- primary group
-// ([rtti, 0, dtor, IWorkEvent 1-31]) followed by the CDeviceVICb sub-vtable
-// group ([rtti, -4, 5 slots]).
-extern "C" u32 lbl_eu_8056E488[41] = {
-    (u32)&__RTTI__12CScnItemPool, 0x00000000,
-    (u32)&__dt__12CScnItemPoolFv,
-    (u32)&WorkEvent1__10IWorkEventFPvPCc, (u32)&OnFileEvent__10IWorkEventFP10CEventFile,
-    (u32)&WorkEvent3__10IWorkEventFPv, (u32)&WorkEvent4__10IWorkEventFv,
-    (u32)&OnPauseTrigger__10IWorkEventFb,
-    (u32)&WorkEvent6__10IWorkEventFv, (u32)&WorkEvent7__10IWorkEventFv,
-    (u32)&WorkEvent8__10IWorkEventFv, (u32)&WorkEvent9__10IWorkEventFv,
-    (u32)&WorkEvent10__10IWorkEventFv, (u32)&WorkEvent11__10IWorkEventFv,
-    (u32)&WorkEvent12__10IWorkEventFv, (u32)&WorkEvent13__10IWorkEventFv,
-    (u32)&WorkEvent14__10IWorkEventFv, (u32)&WorkEvent15__10IWorkEventFv,
-    (u32)&WorkEvent16__10IWorkEventFv, (u32)&WorkEvent17__10IWorkEventFv,
-    (u32)&WorkEvent18__10IWorkEventFv, (u32)&WorkEvent19__10IWorkEventFv,
-    (u32)&WorkEvent20__10IWorkEventFv, (u32)&WorkEvent21__10IWorkEventFv,
-    (u32)&WorkEvent22__10IWorkEventFv, (u32)&WorkEvent23__10IWorkEventFv,
-    (u32)&WorkEvent24__10IWorkEventFv, (u32)&WorkEvent25__10IWorkEventFv,
-    (u32)&WorkEvent26__10IWorkEventFv, (u32)&WorkEvent27__10IWorkEventFv,
-    (u32)&WorkEvent28__10IWorkEventFv, (u32)&WorkEvent29__10IWorkEventFv,
-    (u32)&WorkEvent30__10IWorkEventFv, (u32)&WorkEvent31__10IWorkEventFv,
-    // CDeviceVICb sub-vtable group (this -4)
-    (u32)&__RTTI__12CScnItemPool, 0xFFFFFFFC,
-    (u32)&vicbDtorThunk__12CScnItemPoolFv,
-    (u32)&viBeforeDrawDone__11CDeviceVICbFv,
-    (u32)&vicbCleanupAC__12CScnItemPoolFv,
-    (u32)&viBeginFrame__11CDeviceVICbFv,
-    (u32)&cleanupACPool__12CScnItemPoolFv,
-};
-
-// [.data] 0x8056E52C-0x8056E540 (0x14): RTTI base-list block
-// ([__RTTI__11CDeviceVICb, 4], [IWorkEvent, 0], [0]).
-extern "C" u32 lbl_eu_8056E52C[5] = {
-    (u32)&__RTTI__11CDeviceVICb, 0x00000004,
-    (u32)&__RTTI__10IWorkEvent, 0x00000000,
-    0x00000000,
-};
-
 void CScnItemPool::cleanupACList() {
     _reslist_base<CScnItem*>* list = (_reslist_base<CScnItem*>*)&this->mListAC;
     _reslist_node<CScnItem*>* itemNode;  // sp+0x18

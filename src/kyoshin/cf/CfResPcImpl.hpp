@@ -490,7 +490,6 @@ extern "C" cf::CfResPcTableEntry* CfRes_getPcGridEntry(int id, int a);
 namespace cf { class CfObjectModel; struct CfObjectModelSub98; } void CfModel_InstallSub(cf::CfObjectModel* self, cf::CfObjectModelSub98* arg);  // kyoshin/cf/object/CfObjectModel.hpp
 extern "C" u8* initMcaFile(CScn* scene, u32 id, const char* name);
 extern "C" void simResetAnimAtC(void* obj, const char* name);
-extern "C" void simAttachModel(void* obj, u8* handle);
 extern "C" char* Tok_FormatRes(void* handle);
 extern "C" int ScnRes_Notify5Ptr_E470(void* a1, void* a2, void* a3, void* a4, void* a5);
 extern "C" void* __dynamic_cast(void* obj, long offset, const void* src_type,

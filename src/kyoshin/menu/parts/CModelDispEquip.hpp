@@ -255,7 +255,6 @@ extern "C" void attachAnimObj(CActParamAnim* self, CScnItemModel* model, CModelD
 extern "C" CModelDispObj* getAnimModelId(CActParamAnim* self);
 // Defined in kyoshin/cf/CActParamAnimGame.cpp with C++ linkage.
 void AnimGame_SetStateFlags(cf::CActParamAnimGame* self);
-extern "C" void simAttachModel(CScnItemModel* model, nw4r::g3d::ResFileData* data);
 extern "C" void __ct__CMcaFile(CModelDispMca* self, u32 anim);
 // __construct_array is declared once by the MWCC runtime owner header above.
 

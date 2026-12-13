@@ -37,13 +37,11 @@ extern "C" void* CfRes_tryResolveToken(u32 handle, int* outType);
     // Model helpers
     extern void simSetFlag2000Chain(void* model, int flag);
     void simSetLeafFlag4000(CScnItemModel* self, u32 param);
-    u32 simAttachModel(CScnItemModel* self, void* nameParam);
 
     extern void simRefreshFlag8(void* model, f32 val);
 
 
 }
-u32 simCoupleModel(CScnItemModel* self, void* nameParam);
 extern int EvtSeqGetStateBit14();
 extern int EvtSeqGetStateBit12();
 
@@ -520,9 +518,9 @@ void CREvtModelPc::createModel() {
                 ml::FixStr<32> name = Tok_FormatRes(mFileHandle[i]);
                 void* data = mData[i] != 0 ? mData[i] : CfRes_tryResolveToken(mFileHandle[i], &type);
                 if (i != 5) {
-                    simAttachModel(mModel, data);
+                    simAttachModel(mModel, (nw4r::g3d::ResFileData*)data);
                 } else {
-                    simCoupleModel(mModel, data);
+                    simCoupleModel(mModel, (nw4r::g3d::ResFileData*)data);
                 }
             }
         }

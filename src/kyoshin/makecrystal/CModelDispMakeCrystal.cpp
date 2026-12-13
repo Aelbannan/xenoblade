@@ -100,7 +100,6 @@ void CrySupDrawLayout(void*, void*);
 void tickAnimFrame(void*);
 void releaseAnimObj(void*, void*);
 void simSetLeafFlag4000(void*, int);
-extern "C" void simAttachModel(void*, void*);
 void simMarkTree100000(void*, int);
 
 void schedClearFlag15Update(void*);
@@ -2669,7 +2668,7 @@ void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
         u8 idx = 2;
         do {
             if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 0) {
-                void* obj = params[idx].field_2c->getResourceBase((ResInfoEntry*)&params[idx], actor->field_3f28);
+                nw4r::g3d::ResFileData* obj = (nw4r::g3d::ResFileData*)params[idx].field_2c->getResourceBase((ResInfoEntry*)&params[idx], actor->field_3f28);
                 simAttachModel(sub->field_00, obj);
                 sub->mCrystalVals[idx] =
                     (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) >>
@@ -2693,8 +2692,8 @@ void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
         posB[3] = sub->field_5bc;
         posB[4] = sub->field_5c0;
         posB[5] = sub->field_5c4;
-        reinterpret_cast<CScnItemModel*>(sub->field_00)->vfunc48(objs->field_be0);
-        reinterpret_cast<CScnItemModel*>(sub->field_00)->vfunc9C(3, 0);
+        sub->field_00->vfunc48(objs->field_be0);
+        sub->field_00->vfunc9C(3, 0);
         if (sub->field_00 != nullptr) {
             startAnimSlot(reinterpret_cast<CActParamAnim*>(reinterpret_cast<u8*>(sub) + 0x8), 0x21, 0, -1, 0);
         }
@@ -2768,10 +2767,10 @@ void CModelDispMakeCrystal::RebuildSubStruct(u8* subp) {
         simSetLeafFlag4000(sub->field_00, 1);
         simMarkTree100000(sub->field_00, 1);
         if (sub->field_00 == 0) return;
-        simAttachModel(sub->field_00, *reinterpret_cast<void**>(subp + 0x574));
-        simAttachModel(sub->field_00, *reinterpret_cast<void**>(subp + 0x580));
-        simAttachModel(sub->field_00, *reinterpret_cast<void**>(subp + 0x58c));
-        simAttachModel(sub->field_00, *reinterpret_cast<void**>(subp + 0x598));
+        simAttachModel(sub->field_00, *reinterpret_cast<nw4r::g3d::ResFileData**>(subp + 0x574));
+        simAttachModel(sub->field_00, *reinterpret_cast<nw4r::g3d::ResFileData**>(subp + 0x580));
+        simAttachModel(sub->field_00, *reinterpret_cast<nw4r::g3d::ResFileData**>(subp + 0x58c));
+        simAttachModel(sub->field_00, *reinterpret_cast<nw4r::g3d::ResFileData**>(subp + 0x598));
         u32 f5a4 = sub->field_5a4;
         sub->field_04 = initMcaFile(
             *reinterpret_cast<void**>(reinterpret_cast<u8*>(this) + 0xc), f5a4,
@@ -2791,9 +2790,9 @@ void CModelDispMakeCrystal::RebuildSubStruct(u8* subp) {
         g1[3] = sub->field_5bc;
         g1[4] = sub->field_5c0;
         g1[5] = sub->field_5c4;
-        reinterpret_cast<CScnItemModel*>(sub->field_00)->vfunc48(
+        sub->field_00->vfunc48(
             *reinterpret_cast<f32*>(reinterpret_cast<u8*>(this) + 0xbe0));
-        reinterpret_cast<CScnItemModel*>(sub->field_00)->vfunc9C(3, 0);
+        sub->field_00->vfunc9C(3, 0);
         if (sub->field_00 != 0) {
             startAnimSlot(reinterpret_cast<CActParamAnim*>(subp + 0x8), 0x21, 0, -1, 0);
         }

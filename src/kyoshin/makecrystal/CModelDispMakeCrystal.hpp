@@ -2,6 +2,7 @@
 
 #include <types.h>
 namespace nw4r { namespace g3d { struct ResFileData; } }
+class CScnItemModel;
 #define IWORK_EVENT_INLINE_DTOR
 #include "monolib/work/IWorkEvent.hpp"
 #include "kyoshin/cf/IActParamEvent.hpp"
@@ -109,7 +110,7 @@ struct CMCrystalDispSub {
     CMCrystalDispSub();
     ~CMCrystalDispSub();
 
-    void* field_00;            // +0x00 built model pointer (assigned from void* func -> kept void*)
+    CScnItemModel* field_00;   // +0x00 built display model (CScn::loadModel)
     void* field_04;            // +0x04 (assigned from void* func -> kept void*)
     void* mAnimVptr;           // +0x08 inline CActParamAnimGame vptr
     u8 _0c[0x14 - 0x0c];       // +0x0c anim-object payload

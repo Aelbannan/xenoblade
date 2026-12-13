@@ -333,11 +333,11 @@ extern "C" u32 simAttachModel(CScnItemModel* itemModel, nw4r::g3d::ResFileData* 
 // model tree with the 0x80000 flag (simMarkTree80000 walk shape, recursing
 // simMarkTree80000(c, 1) at depth 3), then notify via vtable 0x64 and return 1.
 // extern "C" keeps the call reloc names verbatim (reloc-site gate).
-u32 simCoupleModel(CScnItemModel* itemModel, void* nameParam) {
+u32 simCoupleModel(CScnItemModel* itemModel, nw4r::g3d::ResFileData* data) {
     if (itemModel->field_0x7C4 != 0) {
         return 1;
     }
-    CScnItemModel* model = itemModel->mParent->loadModel((nw4r::g3d::ResFileData*)nameParam);
+    CScnItemModel* model = itemModel->mParent->loadModel(data);
     if (model == 0) {
         return 0;
     }

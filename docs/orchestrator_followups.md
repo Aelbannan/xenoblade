@@ -2665,3 +2665,37 @@ Remaining:
   resource lookup hands back `void*`/`u8*` (getResourceBase, CfObjectModel +0x90 which Tbox also reads
   as a string table, CREvt handles). simCoupleModel (C++ linkage, two per-TU `void*` declarations in
   CREvtModelPc/Obj) still takes `void*`; unify with simAttachModel's declarations next.
+
+## DONE cp172 — CScnItemPool real class; CScn::Term uses delete; simAttach/simCouple declared once
+
+- `simAttachModel` (extern "C") and `simCoupleModel` (C++) are declared once in src CScnItemModel.hpp
+  with `nw4r::g3d::ResFileData*`; per-TU declarations removed (MakeCrystal, CfResPcImpl, CREvtModelPc x2,
+  CREvtModelObj, CModelDispEquip). MakeCrystal sub +0x00 is `CScnItemModel*`.
+- FVT-SCNITEMPOOL un-parked. `class CScnItemPool : public IWorkEvent, public CDeviceVICb` with
+  `virtual ~CScnItemPool()`, `virtual void viAfterDrawDone()` (retail "cleanupACPool": MWCC puts the
+  non-thunk override of a secondary-base virtual at the vtable tail, as CLibCri's does), `CScn* mScene`
+  and six `reslist<CScnItem*>` members. The compiler now emits the vtable, the RTTI base list and the
+  `@4@viAfterDrawDone`/`@4@__dt` thunks; the hand vtable, ctor vtable stores, dtor body and the flat
+  `__ct__16reslist_CScnItemFv` novtable subclass are gone (reslist ctor is now the template member,
+  renamed `__ct__19reslist<P8CScnItem>Fv` to match the dtor's existing name). Unit: hand_vtable 6→0,
+  premangled 58→0, premangled_c_decl 11→0; every function 100%, split budget exact.
+- Policy (decided retail-faithful): retail's pool ctor calls the implicit IWorkEvent ctor out of line
+  (`bl` to the weak 0x10 `__ct__10IWorkEventFv`, renamed from `__ct__IWorkEvent`, scope weak; its
+  copy lives in CMenuUpdate.o). No MWCC (Wii 1.0/1.0a/1.1/1.3, GC 3.0a5.2) does that under
+  `-inline noauto` for an implicit or explicit-inline ctor; only `-inline off`/`dont_inline` does,
+  and TU-wide that breaks the reslist bodies. So the ctor alone sits in a `#pragma dont_inline on …
+  reset` block with a `noinline-ok:` reason (CWorkThread/CfGameManager precedent), landed with
+  `hard:ban:pragma +2` allowed. CMenuUpdate's ctor has the same out-of-line interface ctor calls
+  (`__ct__IUIWindow`, `__ct__IScnRender`, `__ct__CTTask_IUIWindow`); the same treatment applies there.
+- `CScn::Term`: the twin-guarded `((ScnTermRelease*)p)->release(1)` blocks were `delete p;` (the inner
+  guard is delete's own null check). Converted for fade/filter/light/fog/camera/virtual-light/pool/
+  frame/root; CScn.cpp now includes the real CScnVirtualLight/LightMan/FogMan/FilterMan headers (the
+  src CScn.hpp CScnFilterMan view is gone). `unk6C`/`unk74` keep the view (their types are unknown).
+
+Remaining:
+- The ~30 `CScnItemPool_*(u8* owner)` helpers are un-inlined reslist iterator/list members
+  (getStartNode=end(), getHeadNode=begin(), nodesNotEqual=operator!=, advanceIter=operator++ …);
+  they should become the reslist template's members, not CScnItemPool members.
+- CScnFrame/CScnFogMan `virtual void release(int) = 0` "fourth vtable word" views; check what retail
+  slot 0xC is.
+- CfObjectMoveImports.hpp void* CActParamAnim helper re-declarations (see cp170).

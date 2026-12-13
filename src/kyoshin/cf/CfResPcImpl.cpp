@@ -841,7 +841,7 @@ void CfResPcImpl_advance(cf::CfResPcImpl* impl) {
             if (v2 != 0) {
                 u8* res = (u8*)(a[i].field_2C)->getResourceBase((ResInfoEntry*)((cf::CfResPcLookupEntry*)&a[i]), slot);
                 if (*(u32*)res != 0) {
-                    simAttachModel(impl->field_00->mSubObj98, res);
+                    simAttachModel((CScnItemModel*)impl->field_00->mSubObj98, (nw4r::g3d::ResFileData*)res);
                 }
             }
         }

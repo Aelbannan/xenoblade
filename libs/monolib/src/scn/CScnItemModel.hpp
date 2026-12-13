@@ -217,6 +217,9 @@ u32 scn80496HasChild1Node(u8* self);
 // builds model 0 with fixed flags 0x11.
 extern "C" CScnItemModelNw4r* scnImN4BuildByIdx(CScn* scene, nw4r::g3d::ResFileData* resFileData, u32 param,
                                                 u32 enable, int index, u32 flags);
+// Attach / couple a sub-model built from `data` to `itemModel` (CScnItemModel.cpp).
+extern "C" u32 simAttachModel(CScnItemModel* itemModel, nw4r::g3d::ResFileData* data);
+u32 simCoupleModel(CScnItemModel* itemModel, nw4r::g3d::ResFileData* data);
 extern "C" CScnItemModelNw4r* scnImN4CreateModel(CScn* scene, nw4r::g3d::ResFileData* resFileData, u32 param);
 
 void* simGetLeafActData(void* object);

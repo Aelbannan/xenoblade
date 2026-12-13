@@ -19,6 +19,10 @@
 #include "monolib/work/CProcess.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include "monolib/scn/CScnNw4r.hpp"
+#include "monolib/scn/CScnVirtualLight.hpp"
+#include "libs/monolib/src/scn/CScnLightMan.hpp"
+#include "libs/monolib/src/scn/CScnFogMan.hpp"
+#include "libs/monolib/src/scn/CScnFilterMan.hpp"
 #include <new>
 
 // --- CTTask<CScn> out-of-line specializations ---
@@ -417,15 +421,11 @@ CScnBloomView* CScn::getBloom() {
 // +0x7C light control is destroyed via a direct destructor call instead.
 void CScn::Term() {
     if (mFadeMan != NULL) {
-        if (mFadeMan != NULL) {  // twin guard matches retail's paired beq
-            ((ScnTermRelease*)mFadeMan)->release(1);
-        }
+        delete mFadeMan;
         mFadeMan = NULL;
     }
     if (mFilterMan != NULL) {
-        if (mFilterMan != NULL) {  // twin guard matches retail's paired beq
-            ((ScnTermRelease*)mFilterMan)->release(1);
-        }
+        delete mFilterMan;
         mFilterMan = NULL;
     }
     if (unk6C != NULL) {
@@ -441,15 +441,11 @@ void CScn::Term() {
         unk74 = NULL;
     }
     if (mLightMan != NULL) {
-        if (mLightMan != NULL) {  // twin guard matches retail's paired beq
-            ((ScnTermRelease*)mLightMan)->release(1);
-        }
+        delete mLightMan;
         mLightMan = NULL;
     }
     if (mFogMan != NULL) {
-        if (mFogMan != NULL) {  // twin guard matches retail's paired beq
-            ((ScnTermRelease*)mFogMan)->release(1);
-        }
+        delete mFogMan;
         mFogMan = NULL;
     }
     // Direct destructor call, not a virtual dispatch.
@@ -458,33 +454,23 @@ void CScn::Term() {
         mLgtCtrl = NULL;
     }
     if (mCamWork != NULL) {
-        if (mCamWork != NULL) {  // twin guard matches retail's paired beq
-            ((ScnTermRelease*)mCamWork)->release(1);
-        }
+        delete mCamWork;
         mCamWork = NULL;
     }
     if (mVirtualLight != NULL) {
-        if (mVirtualLight != NULL) {  // twin guard matches retail's paired beq
-            ((ScnTermRelease*)mVirtualLight)->release(1);
-        }
+        delete mVirtualLight;
         mVirtualLight = NULL;
     }
     if (mItemPool != NULL) {
-        if (mItemPool != NULL) {  // twin guard matches retail's paired beq
-            ((ScnTermRelease*)mItemPool)->release(1);
-        }
+        delete mItemPool;
         mItemPool = NULL;
     }
     if (mFrame84 != NULL) {
-        if (mFrame84 != NULL) {  // twin guard matches retail's paired beq
-            ((ScnTermRelease*)mFrame84)->release(1);
-        }
+        delete mFrame84;
         mFrame84 = NULL;
     }
     if (mRoot != NULL) {
-        if (mRoot != NULL) {  // twin guard matches retail's paired beq
-            ((ScnTermRelease*)mRoot)->release(1);
-        }
+        delete mRoot;
         mRoot = NULL;
     }
 }

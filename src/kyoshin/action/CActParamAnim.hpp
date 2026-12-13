@@ -300,7 +300,6 @@ public:
     void startAnimModeC();
     float getScale();
     int checkRenderFlag();
-    float getField10();
 public:
     // Real retail layout. The whole state block is part of CActParamAnim;
     // derived classes add only their own tail at +0x4E8.

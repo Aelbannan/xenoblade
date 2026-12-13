@@ -2,6 +2,12 @@
 // ~IScnRender stays out of line here: retail's ~CMenuUpdate calls
 // __dt__10IScnRenderFv (the inline-empty header form would elide it).
 #define ISCN_RENDER_OUT_OF_LINE_DTOR
+// Retail compiled this TU without inlining (configure.py: -inline off):
+// every trivial inline it uses (the IUIWindow / CTTask<IUIWindow> /
+// IWorkEvent / IScnRender / entry ctors, Layout::GetRootPane,
+// lyt::Size(f32, f32), AnimTransform::SetFrame, the entry copy-assignment and
+// the window flag accessors) is called out of line and emitted weak right
+// after its first caller.
 #include "kyoshin/cf/CfBdat.hpp"
 #include <string.h>
 #include <types.h>
@@ -32,40 +38,19 @@
 #include "monolib/device/CDeviceFont.hpp"
 
 CMenuUpdate* lbl_eu_80664198;
-// Out-of-line accessor helpers (defined further down; retail calls them via bl)
-extern "C" nw4r::lyt::Pane* getField10(nw4r::lyt::Layout* layout);
-void setField67(u8* bytes, u8 val);
-void setField64(u8* bytes, u8 val);
-int getField64(u8* bytes);
-
-// CMenuUpdate_8014274C ctor (retail keeps it out of line: the entry ctor has
-// nine call sites in CMenuUpdate's constructor).
-extern "C" CMenuUpdate_8014274C* __ct__8014274C(CMenuUpdate_8014274C* entry) {
-    entry->field_0 = 0; entry->field_4 = 0; entry->field_8 = 0; entry->field_C = 0;
-    return entry;
-}
 
 // CMenuUpdate ctor. Member init list reproduces the retail store order (scene
 // store before the compiler's vptr stores, mMemRegion's out-of-line ctor after
-// them, then the hook pointers).
+// them, then the hook pointers; the compiler then constructs mEntries in a
+// loop and mCurrent).
 CMenuUpdate::CMenuUpdate(CScn* scene, u32 type, u32 arg1, u32 arg2, u32 arg3)
     : mScene(scene), mAnim1(NULL), mAnim2(NULL), mActiveAnim(NULL) {
-    // 8 entry slots plus one more header-sized slot over the state block
-    CMenuUpdate_8014274C* entryEnd;
-    CMenuUpdate_8014274C* entry = &mEntries[0];
-    entryEnd = (CMenuUpdate_8014274C*)&mState;
-    do {
-        __ct__8014274C(entry);
-        entry++;
-    } while (entry < entryEnd);
-    __ct__8014274C(entryEnd);
-
     mMode = 2;
     f32 zero = 0.0f;
     mFloat128 = zero;
     mFloat12C = zero;
-    memset(mEntries, 0, 0x80);
-    memset(&mEntries[8], 0, 0x10);
+    memset(mEntries, 0, sizeof(mEntries));
+    memset(&mCurrent, 0, sizeof(mCurrent));
 
     UpsertEntry(type, arg1, arg2, arg3);
 }
@@ -95,14 +80,14 @@ void CMenuUpdate::Init() {
     // One-arg call: retail carries &mAnim2 into r4 from the preceding
     // bindLayoutAnimTransform argument setup instead of recomputing it here.
     IDeviceFontInfo* fontInfo = (IDeviceFontInfo*)getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(1);
-    ApplyFontToTxtPanes(::getField10(mLayout), fontInfo->getFont());
+    ApplyFontToTxtPanes(mLayout->GetRootPane(), fontInfo->getFont());
 
     // Disable the alt animation, enable the main one, then tick the layout.
     mLayout->SetAnimationEnable(mAnim2, false);
     mLayout->SetAnimationEnable(mAnim1, true);
     mLayout->Animate(0);
 
-    ::setField67((u8*)this, 0);
+    setField67(0);
     mScene->addRenderCB(this, 7, 0);
     mMemRegion.validateHeap();
     // stackObj destructor called automatically
@@ -161,37 +146,6 @@ void CMenuUpdate::cbRenderBefore(CScn*) {
     // single __dt__ call (an explicit call would double it).
 }
 
-// Helper accessors
-nw4r::lyt::Pane* getField10(nw4r::lyt::Layout* layout) { return layout->GetRootPane(); }
-void setField67(u8* bytes, u8 val) { bytes[0x67] = val; }
-extern "C" nw4r::lyt::Pane* func_80142954(nw4r::lyt::Layout* layout) { return layout->GetRootPane(); }
-extern "C" void func_8014295C(u8* bytes, u8 val) { bytes[0x67] = val; }
-extern "C" void func_80142C98(u8* bytes, u8 val) { bytes[0x64] = val; }
-void setField64(u8* bytes, u8 val) { bytes[0x64] = val; }
-extern "C" u8 func_80143F4C(u8* bytes) { return bytes[0x64]; }
-int getField64(u8* bytes) { return bytes[0x64]; }
-cf::CHelpManager* getGlobalA10() { return cf::CHelpManager::sInstance; }
-int getGlobal0E0() { return (u32)::cf::CfBdat::spBtlBuffListFileData; }
-void MenuUpdate_MarkByte15Ready(cf::CHelpManager* helpManager) { helpManager->mField15 = 1; }
-void MenuUpdate_SignalGlobalField64() { if (lbl_eu_80664198) { ((void(*)(void*, u8))setField64)(lbl_eu_80664198, 1); } }
-void* noop_80142D5C(void* ptr) { return ptr; }
-nw4r::lyt::Size* setVec2(nw4r::lyt::Size* size, f32 a, f32 b) { size->width = a; size->height = b; return size; }
-void setFieldFloat10(nw4r::lyt::AnimTransform* animTransform, f32 val) { animTransform->SetFrame(val); }
-extern "C" void func_80143AC8(nw4r::lyt::Size* size, f32 a, f32 b) { setVec2(size, a, b); }
-extern "C" void func_80143AD4(nw4r::lyt::AnimTransform* animTransform, f32 val) { setFieldFloat10(animTransform, val); }
-// Returns entry (see __ct__8014274C note).
-CMenuUpdate_8014274C* init_8014274C(CMenuUpdate_8014274C* entry, u32 v0, u32 v1, u32 v2, u32 v3) {
-    entry->field_0 = v0; entry->field_4 = v1; entry->field_8 = v2; entry->field_C = v3;
-    return entry;
-}
-extern "C" void func_80143F38(CMenuUpdate_8014274C* entry, u32 v0, u32 v1, u32 v2, u32 v3) {
-    init_8014274C(entry, v0, v1, v2, v3);
-}
-void MenuUpdate_CopyQuadWord(u32* dest, const u32* src) {
-    const u32* s = src; u32* d = dest;
-    d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; d[3] = s[3];
-}
-
 // MenuUpdate_SpawnProcessForMode - process factory. Mode 2 flags a global; mode 6 checks a
 // save-flag resource and marks it dirty. Reuses the existing process if one is
 // registered, otherwise allocates a CMenuUpdate (0x130 bytes from work mem).
@@ -222,6 +176,15 @@ CMenuUpdate* MenuUpdate_SpawnProcessForMode(CProcess* process, CScn* scene, int 
     return lbl_eu_80664198;
 }
 
+void MenuUpdate_MarkByte15Ready(cf::CHelpManager* helpManager) { helpManager->mField15 = 1; }
+cf::CHelpManager* getGlobalA10() { return cf::CHelpManager::sInstance; }
+int getGlobal0E0() { return (u32)::cf::CfBdat::spBtlBuffListFileData; }
+void MenuUpdate_SignalGlobalField64() {
+    if (lbl_eu_80664198) {
+        lbl_eu_80664198->setField64(1);
+    }
+}
+
 // MenuUpdate_FormatNotifyText - format a texture name into a FixStr<32> buffer and bind it
 // into the layout. The FixStr default-init is the out-of-line CfGameManager
 // helper (retail shape).
@@ -235,7 +198,7 @@ void MenuUpdate_FormatNotifyText(CMenuUpdate* menuUpdate, const char* name, cons
     reinterpret_cast<cf::CfGameManager*>(buf)->clearTempTextBuffer();
     reinterpret_cast<ml::FixStr<32>*>(buf)->format(
         "%s.tpl", fmtArg);
-    const char* str = (const char*)noop_80142D5C(buf);
+    const char* str = reinterpret_cast<ml::FixStr<32>*>(buf)->c_str();
 
     nw4r::lyt::ResourceAccessor* accessor =
         (nw4r::lyt::ResourceAccessor*)CUICfManager_getArcResourceAccessor();
@@ -276,23 +239,17 @@ void MenuUpdate_RebindLayout(void* self) {
         h = ((CMenuUpdateTexObj*)tex)->mChain->mDims->mH;
         w = ((CMenuUpdateTexObj*)tex)->mChain->mDims->mW;
 
-        nw4r::lyt::Pane* pane = getField10(obj->mLayout)
-                                    ->FindPaneByName("pic_button_q", true);
+        nw4r::lyt::Pane* pane = obj->mLayout->GetRootPane()->FindPaneByName("pic_button_q", true);
         if (pane != NULL) {
-            nw4r::lyt::Size v(h, w);
-            pane->SetSize(v);
+            pane->SetSize(nw4r::lyt::Size(h, w));
         }
-        pane = getField10(obj->mLayout)
-                   ->FindPaneByName("pic_button_g", true);
+        pane = obj->mLayout->GetRootPane()->FindPaneByName("pic_button_g", true);
         if (pane != NULL) {
-            nw4r::lyt::Size v(h, w);
-            pane->SetSize(v);
+            pane->SetSize(nw4r::lyt::Size(h, w));
         }
-        pane = getField10(obj->mLayout)
-                   ->FindPaneByName("pic_button_b", true);
+        pane = obj->mLayout->GetRootPane()->FindPaneByName("pic_button_b", true);
         if (pane != NULL) {
-            nw4r::lyt::Size v(h, w);
-            pane->SetSize(v);
+            pane->SetSize(nw4r::lyt::Size(h, w));
         }
     }
 
@@ -304,14 +261,10 @@ void MenuUpdate_RebindLayout(void* self) {
     LayoutSetTextBoxFmtValue(obj->mLayout, "txt_kakunin_g", animName, 0);
     LayoutSetTextBoxFmtValue(obj->mLayout, "txt_kakunin_b", animName, 0);
 
-    paneA = getField10(obj->mLayout)
-                                 ->FindPaneByName("nul_kizuna", true);
-    paneB = getField10(obj->mLayout)
-                                 ->FindPaneByName("nul_quest", true);
-    paneC = getField10(obj->mLayout)
-                                 ->FindPaneByName("nul_gram", true);
-    paneD = getField10(obj->mLayout)
-                                 ->FindPaneByName("nul_buf", true);
+    paneA = obj->mLayout->GetRootPane()->FindPaneByName("nul_kizuna", true);
+    paneB = obj->mLayout->GetRootPane()->FindPaneByName("nul_quest", true);
+    paneC = obj->mLayout->GetRootPane()->FindPaneByName("nul_gram", true);
+    paneD = obj->mLayout->GetRootPane()->FindPaneByName("nul_buf", true);
     setPaneVisible(paneA, 0);
     setPaneVisible(paneB, 0);
     setPaneVisible(paneC, 0);
@@ -319,7 +272,7 @@ void MenuUpdate_RebindLayout(void* self) {
 
     void* res;
 
-    switch (obj->mState) {
+    switch (obj->mCurrent.mType) {
     case 1:
         setPaneVisible(paneB, 1);
         obj->mActiveAnim = obj->mAnim1;
@@ -338,13 +291,13 @@ void MenuUpdate_RebindLayout(void* self) {
 
     case 4: {
         const char* faceArea = "mf00_com12_face_area";
-        char* s = BdatTouchStringCell("SYS_filelist", "filename", obj->mSubState + 0x6f);
+        char* s = BdatTouchStringCell("SYS_filelist", "filename", obj->mCurrent.mArg1 + 0x6f);
         MenuUpdate_FormatNotifyText(obj, "pic_face00", faceArea);
         MenuUpdate_FormatNotifyText(obj, "pic_face01", s);
 
         // Sub-type specific texture over the first text slot.
         res = NULL;
-        switch (obj->mSubType) {
+        switch (obj->mCurrent.mArg2) {
         case 1:
             res = ((nw4r::lyt::ArcResourceAccessor*)CUICfManager_getArcResourceAccessor())
                       ->GetResource(0x74696D67, "mf00_com12_face_area01.tpl", NULL);
@@ -372,22 +325,18 @@ void MenuUpdate_RebindLayout(void* self) {
 
         // Counter sign selects the countdown vs count-up gauge group; the
         // magnitude picks the number-strip texture bound to the gauge pane.
-        if (obj->mCounter < 0) {
-            setPaneVisible(getField10(obj->mLayout)
-                              ->FindPaneByName("nul_anim_b", true),
+        if (obj->mCurrent.mArg3 < 0) {
+            setPaneVisible(obj->mLayout->GetRootPane()->FindPaneByName("nul_anim_b", true),
                           1);
-            setPaneVisible(getField10(obj->mLayout)
-                              ->FindPaneByName("nul_anim_g", true),
+            setPaneVisible(obj->mLayout->GetRootPane()->FindPaneByName("nul_anim_g", true),
                           0);
-            setPaneVisible(getField10(obj->mLayout)
-                              ->FindPaneByName("pic_kiz_b", true),
+            setPaneVisible(obj->mLayout->GetRootPane()->FindPaneByName("pic_kiz_b", true),
                           0);
-            setPaneVisible(getField10(obj->mLayout)
-                              ->FindPaneByName("pic_rp_b", true),
+            setPaneVisible(obj->mLayout->GetRootPane()->FindPaneByName("pic_rp_b", true),
                           1);
-            if (obj->mCounter <= -200) {
+            if (obj->mCurrent.mArg3 <= -200) {
                 res = ((nw4r::lyt::ArcResourceAccessor*)CUICfManager_getArcResourceAccessor())->GetResource(0x74696D67, "mf00_com00_rp03.tpl", NULL);
-            } else if (obj->mCounter <= -100) {
+            } else if (obj->mCurrent.mArg3 <= -100) {
                 res = ((nw4r::lyt::ArcResourceAccessor*)CUICfManager_getArcResourceAccessor())->GetResource(0x74696D67, "mf00_com00_rp02.tpl", NULL);
             } else {
                 res = ((nw4r::lyt::ArcResourceAccessor*)CUICfManager_getArcResourceAccessor())->GetResource(0x74696D67, "mf00_com00_rp01.tpl", NULL);
@@ -396,25 +345,21 @@ void MenuUpdate_RebindLayout(void* self) {
                 PaneSetTexPaletteByName(obj->mLayout, "pic_rp_b", (TPLPalette*)res);
             }
         } else {
-            setPaneVisible(getField10(obj->mLayout)
-                              ->FindPaneByName("nul_anim_b", true),
+            setPaneVisible(obj->mLayout->GetRootPane()->FindPaneByName("nul_anim_b", true),
                           0);
-            setPaneVisible(getField10(obj->mLayout)
-                              ->FindPaneByName("nul_anim_g", true),
+            setPaneVisible(obj->mLayout->GetRootPane()->FindPaneByName("nul_anim_g", true),
                           1);
-            setPaneVisible(getField10(obj->mLayout)
-                              ->FindPaneByName("pic_kiz_g", true),
+            setPaneVisible(obj->mLayout->GetRootPane()->FindPaneByName("pic_kiz_g", true),
                           0);
-            setPaneVisible(getField10(obj->mLayout)
-                              ->FindPaneByName("pic_rp_g", true),
+            setPaneVisible(obj->mLayout->GetRootPane()->FindPaneByName("pic_rp_g", true),
                           1);
-            if (obj->mCounter >= 500) {
+            if (obj->mCurrent.mArg3 >= 500) {
                 res = ((nw4r::lyt::ArcResourceAccessor*)CUICfManager_getArcResourceAccessor())->GetResource(0x74696D67, "mf00_com00_rp00.tpl", NULL);
-            } else if (obj->mCounter >= 300) {
+            } else if (obj->mCurrent.mArg3 >= 300) {
                 res = ((nw4r::lyt::ArcResourceAccessor*)CUICfManager_getArcResourceAccessor())->GetResource(0x74696D67, "mf00_com00_rp04.tpl", NULL);
-            } else if (obj->mCounter >= 200) {
+            } else if (obj->mCurrent.mArg3 >= 200) {
                 res = ((nw4r::lyt::ArcResourceAccessor*)CUICfManager_getArcResourceAccessor())->GetResource(0x74696D67, "mf00_com00_rp03.tpl", NULL);
-            } else if (obj->mCounter >= 100) {
+            } else if (obj->mCurrent.mArg3 >= 100) {
                 res = ((nw4r::lyt::ArcResourceAccessor*)CUICfManager_getArcResourceAccessor())->GetResource(0x74696D67, "mf00_com00_rp02.tpl", NULL);
             } else {
                 res = ((nw4r::lyt::ArcResourceAccessor*)CUICfManager_getArcResourceAccessor())->GetResource(0x74696D67, "mf00_com00_rp01.tpl", NULL);
@@ -441,30 +386,26 @@ void MenuUpdate_RebindLayout(void* self) {
         // Face-texture columns of JNL_PClinelist, narrow/wide variant per slot.
         const char* face1Cols[2] = {"face_n01", "face_m01"};
         const char* face2Cols[2] = {"face_n02", "face_m02"};
-        u16 face1 = BdatGetU16ByTableKey("JNL_PClinelist", face1Cols[wideFlag], obj->mSubType);
-        u16 face2 = BdatGetU16ByTableKey("JNL_PClinelist", face2Cols[wideFlag], obj->mSubType);
+        u16 face1 = BdatGetU16ByTableKey("JNL_PClinelist", face1Cols[wideFlag], obj->mCurrent.mArg2);
+        u16 face2 = BdatGetU16ByTableKey("JNL_PClinelist", face2Cols[wideFlag], obj->mCurrent.mArg2);
         char* s1 = BdatTouchStringCell("SYS_filelist", "filename", face1);
         char* s2 = BdatTouchStringCell("SYS_filelist", "filename", face2);
         MenuUpdate_FormatNotifyText(obj, "pic_face00", s1);
         MenuUpdate_FormatNotifyText(obj, "pic_face01", s2);
         PaneSetVtxColorByName(obj->mLayout, "pic_face00", -1);
 
-        if (obj->mCounter < 0) {
-            setPaneVisible(getField10(obj->mLayout)
-                              ->FindPaneByName("nul_anim_b", true),
+        if (obj->mCurrent.mArg3 < 0) {
+            setPaneVisible(obj->mLayout->GetRootPane()->FindPaneByName("nul_anim_b", true),
                           1);
-            setPaneVisible(getField10(obj->mLayout)
-                              ->FindPaneByName("nul_anim_g", true),
+            setPaneVisible(obj->mLayout->GetRootPane()->FindPaneByName("nul_anim_g", true),
                           0);
-            setPaneVisible(getField10(obj->mLayout)
-                              ->FindPaneByName("pic_kiz_b", true),
+            setPaneVisible(obj->mLayout->GetRootPane()->FindPaneByName("pic_kiz_b", true),
                           1);
-            setPaneVisible(getField10(obj->mLayout)
-                              ->FindPaneByName("pic_rp_b", true),
+            setPaneVisible(obj->mLayout->GetRootPane()->FindPaneByName("pic_rp_b", true),
                           0);
-            if (obj->mCounter <= -50) {
+            if (obj->mCurrent.mArg3 <= -50) {
                 res = ((nw4r::lyt::ArcResourceAccessor*)CUICfManager_getArcResourceAccessor())->GetResource(0x74696D67, "mf00_com00_kizp04.tpl", NULL);
-            } else if (obj->mCounter <= -16) {
+            } else if (obj->mCurrent.mArg3 <= -16) {
                 res = ((nw4r::lyt::ArcResourceAccessor*)CUICfManager_getArcResourceAccessor())->GetResource(0x74696D67, "mf00_com00_kizp02.tpl", NULL);
             } else {
                 res = ((nw4r::lyt::ArcResourceAccessor*)CUICfManager_getArcResourceAccessor())->GetResource(0x74696D67, "mf00_com00_kizp01.tpl", NULL);
@@ -473,25 +414,21 @@ void MenuUpdate_RebindLayout(void* self) {
                 PaneSetTexPaletteByName(obj->mLayout, "pic_kiz_b", (TPLPalette*)res);
             }
         } else {
-            setPaneVisible(getField10(obj->mLayout)
-                              ->FindPaneByName("nul_anim_b", true),
+            setPaneVisible(obj->mLayout->GetRootPane()->FindPaneByName("nul_anim_b", true),
                           0);
-            setPaneVisible(getField10(obj->mLayout)
-                              ->FindPaneByName("nul_anim_g", true),
+            setPaneVisible(obj->mLayout->GetRootPane()->FindPaneByName("nul_anim_g", true),
                           1);
-            setPaneVisible(getField10(obj->mLayout)
-                              ->FindPaneByName("pic_kiz_g", true),
+            setPaneVisible(obj->mLayout->GetRootPane()->FindPaneByName("pic_kiz_g", true),
                           1);
-            setPaneVisible(getField10(obj->mLayout)
-                              ->FindPaneByName("pic_rp_g", true),
+            setPaneVisible(obj->mLayout->GetRootPane()->FindPaneByName("pic_rp_g", true),
                           0);
-            if (obj->mCounter >= 300) {
+            if (obj->mCurrent.mArg3 >= 300) {
                 res = ((nw4r::lyt::ArcResourceAccessor*)CUICfManager_getArcResourceAccessor())->GetResource(0x74696D67, "mf00_com00_kizp00.tpl", NULL);
-            } else if (obj->mCounter >= 50) {
+            } else if (obj->mCurrent.mArg3 >= 50) {
                 res = ((nw4r::lyt::ArcResourceAccessor*)CUICfManager_getArcResourceAccessor())->GetResource(0x74696D67, "mf00_com00_kizp04.tpl", NULL);
-            } else if (obj->mCounter >= 21) {
+            } else if (obj->mCurrent.mArg3 >= 21) {
                 res = ((nw4r::lyt::ArcResourceAccessor*)CUICfManager_getArcResourceAccessor())->GetResource(0x74696D67, "mf00_com00_kizp03.tpl", NULL);
-            } else if (obj->mCounter >= 16) {
+            } else if (obj->mCurrent.mArg3 >= 16) {
                 res = ((nw4r::lyt::ArcResourceAccessor*)CUICfManager_getArcResourceAccessor())->GetResource(0x74696D67, "mf00_com00_kizp02.tpl", NULL);
             } else {
                 res = ((nw4r::lyt::ArcResourceAccessor*)CUICfManager_getArcResourceAccessor())->GetResource(0x74696D67, "mf00_com00_kizp01.tpl", NULL);
@@ -508,7 +445,7 @@ void MenuUpdate_RebindLayout(void* self) {
     case 6:
         LayoutSetTextBoxFmtValue(obj->mLayout, "txt_buf",
                       BdatGetPtrDirect((const void*)getGlobal0E0(),
-                                    "name", obj->mSubState),
+                                    "name", obj->mCurrent.mArg1),
                       0);
         setPaneVisible(paneD, 1);
         obj->mActiveAnim = obj->mAnim1;
@@ -529,7 +466,7 @@ void MenuUpdate_RebindLayout(void* self) {
     // Start the active animation from its initial frame.
     obj->mLayout->BindAnimation(obj->mActiveAnim);
     obj->mLayout->SetAnimationEnable(obj->mActiveAnim, true);
-    setFieldFloat10(obj->mActiveAnim, 0.0f);
+    obj->mActiveAnim->SetFrame(0.0f);
     obj->mLayout->Animate(0);
 }
 
@@ -547,27 +484,26 @@ void CMenuUpdate::UpsertEntry(int type, u32 arg1, u32 arg2, u32 arg3) {
 
     // Free-slot scan over entries[0..6] only (entry 7 is never tested).
     int found = 0;
-    if (self->mEntries[0].field_0 == 0) found = 1;
-    else if (self->mEntries[1].field_0 == 0) found = 1;
-    else if (self->mEntries[2].field_0 == 0) found = 1;
-    else if (self->mEntries[3].field_0 == 0) found = 1;
-    else if (self->mEntries[4].field_0 == 0) found = 1;
-    else if (self->mEntries[5].field_0 == 0) found = 1;
-    else if (self->mEntries[6].field_0 == 0) found = 1;
+    if (self->mEntries[0].mType == 0) found = 1;
+    else if (self->mEntries[1].mType == 0) found = 1;
+    else if (self->mEntries[2].mType == 0) found = 1;
+    else if (self->mEntries[3].mType == 0) found = 1;
+    else if (self->mEntries[4].mType == 0) found = 1;
+    else if (self->mEntries[5].mType == 0) found = 1;
+    else if (self->mEntries[6].mType == 0) found = 1;
     if (!found) return;
 
     if (sType < 4) {
-        if (self->mState == sType) return;
+        if (self->mCurrent.mType == sType) return;
         // Counted loop (mtctr shape): match-type test precedes the free-slot
         // insert; inserting fills the slot then clears the one-shot flag.
         for (u8 i = 0; i < 8; i++) {
-            CMenuUpdate_8014274C* e = &self->mEntries[i];
-            if (e->field_0 == sType) return;
-            if (e->field_0 == 0) {
-                CMenuUpdate_8014274C t;
-                MenuUpdate_CopyQuadWord((u32*)e, (u32*)init_8014274C(&t, sType, sArg1, sArg2, sArg3));
-                if (!::getField64((u8*)self)) return;
-                ::setField64((u8*)self, 0);
+            CMenuUpdateEntry* e = &self->mEntries[i];
+            if (e->mType == sType) return;
+            if (e->mType == 0) {
+                *e = CMenuUpdateEntry(sType, sArg1, sArg2, sArg3);
+                if (!self->getField64()) return;
+                self->setField64(0);
                 return;
             }
         }
@@ -575,20 +511,19 @@ void CMenuUpdate::UpsertEntry(int type, u32 arg1, u32 arg2, u32 arg3) {
     }
 
     if (sType == 6) {
-        if (self->mSubState == (int)sArg1) return;
+        if (self->mCurrent.mArg1 == (int)sArg1) return;
         // Duplicate-substate probe (unrolled x4 by the compiler).
         u8 i;
         for (i = 0; i < 8; i++) {
-            CMenuUpdate_8014274C* e = &self->mEntries[i];
-            if (e->field_0 == 6 && e->field_4 == (int)sArg1) return;
+            CMenuUpdateEntry* e = &self->mEntries[i];
+            if (e->mType == 6 && e->mArg1 == (int)sArg1) return;
         }
         for (i = 0; i < 8; i++) {
-            CMenuUpdate_8014274C* e = &self->mEntries[i];
-            if (e->field_0 == 0) {
-                CMenuUpdate_8014274C t;
-                MenuUpdate_CopyQuadWord((u32*)e, (u32*)init_8014274C(&t, sType, sArg1, sArg2, sArg3));
-                if (!::getField64((u8*)self)) return;
-                ::setField64((u8*)self, 0);
+            CMenuUpdateEntry* e = &self->mEntries[i];
+            if (e->mType == 0) {
+                *e = CMenuUpdateEntry(sType, sArg1, sArg2, sArg3);
+                if (!self->getField64()) return;
+                self->setField64(0);
                 return;
             }
         }
@@ -596,68 +531,49 @@ void CMenuUpdate::UpsertEntry(int type, u32 arg1, u32 arg2, u32 arg3) {
     }
 
     // General insert: rebuild the table as [kept tail][new entry][prefix].
-    // Retail zeroes two scratch tables with eight out-of-line ctor calls each.
-    CMenuUpdate_8014274C keepA[8]; // sp+0xc8..
-    __ct__8014274C(&keepA[0]);
-    __ct__8014274C(&keepA[1]);
-    __ct__8014274C(&keepA[2]);
-    __ct__8014274C(&keepA[3]);
-    __ct__8014274C(&keepA[4]);
-    __ct__8014274C(&keepA[5]);
-    __ct__8014274C(&keepA[6]);
-    __ct__8014274C(&keepA[7]);
+    // Each scratch table is built by eight out-of-line entry ctor calls.
+    CMenuUpdateEntry keepA[8]; // sp+0xc8..
 
     // Save the trailing active-window entries (types 4/5) into keepA.
     u8 nA = 0;
     u8 i;
     for (i = 0; i < 8; i++) {
-        CMenuUpdate_8014274C* e = &self->mEntries[i];
-        if (e->field_0 == 4 || e->field_0 == 5) {
-            MenuUpdate_CopyQuadWord((u32*)&keepA[nA].field_0, (u32*)&e->field_0);
+        CMenuUpdateEntry* e = &self->mEntries[i];
+        if (e->mType == 4 || e->mType == 5) {
+            keepA[nA] = *e;
             nA++;
         }
     }
 
-    CMenuUpdate_8014274C keepB[8]; // sp+0x48..
-    __ct__8014274C(&keepB[0]);
-    __ct__8014274C(&keepB[1]);
-    __ct__8014274C(&keepB[2]);
-    __ct__8014274C(&keepB[3]);
-    __ct__8014274C(&keepB[4]);
-    __ct__8014274C(&keepB[5]);
-    __ct__8014274C(&keepB[6]);
-    __ct__8014274C(&keepB[7]);
+    CMenuUpdateEntry keepB[8]; // sp+0x48..
 
     // Save the leading non-empty run (starting after the kept tail) keepB.
     u8 nB = 0;
     u8 idx = nA;
     for (; idx < 8; idx++) {
-        if (self->mEntries[idx].field_0 == 0) break;
-        MenuUpdate_CopyQuadWord((u32*)&keepB[nB].field_0, (u32*)&self->mEntries[idx].field_0);
+        if (self->mEntries[idx].mType == 0) break;
+        keepB[nB] = self->mEntries[idx];
         nB++;
     }
 
     // Blank the whole table through a per-slot zeroed temporary.
     for (u8 k = 0; k < 8; k++) {
-        CMenuUpdate_8014274C clr;
-        __ct__8014274C(&clr);
-        MenuUpdate_CopyQuadWord((u32*)&self->mEntries[k].field_0, (u32*)&clr.field_0);
+        CMenuUpdateEntry clr;
+        self->mEntries[k] = clr;
     }
 
     // Re-file: kept tail, the new entry, then the saved prefix run. The
     // write index reuses nA itself (retail keeps both in one register).
     u8 j;
     for (j = 0; j < nA; j++) {
-        MenuUpdate_CopyQuadWord((u32*)&self->mEntries[j].field_0, (u32*)&keepA[j].field_0);
+        self->mEntries[j] = keepA[j];
     }
 
-    CMenuUpdate_8014274C neu; // sp+0x8
-    MenuUpdate_CopyQuadWord((u32*)&self->mEntries[nA].field_0,
-                  (u32*)init_8014274C(&neu, sType, sArg1, sArg2, sArg3));
+    self->mEntries[nA] = CMenuUpdateEntry(sType, sArg1, sArg2, sArg3);
     nA++;
 
     for (j = 0; j < nB; j++) {
-        MenuUpdate_CopyQuadWord((u32*)&self->mEntries[nA + j].field_0, (u32*)&keepB[j].field_0);
+        self->mEntries[nA + j] = keepB[j];
     }
 }
 
@@ -695,65 +611,46 @@ void MenuUpdate_EnterMode1Chime(CMenuUpdate* menuUpdate) {
 void MenuUpdate_MaintainActive(CMenuUpdate* menuUpdate) {
     CMenuUpdate* obj = menuUpdate;
 
-    if (cf::CfGameManager::isGlobalCamFlagSet(0x1000000) && obj->mState != 4 && obj->mState != 5) {
+    if (cf::CfGameManager::isGlobalCamFlagSet(0x1000000) && obj->mCurrent.mType != 4 && obj->mCurrent.mType != 5) {
         // Active-window maintenance: compact the table around the active
         // entries (types 4/5) and re-file the saved header block after them.
         obj->mMode = 2;
-        setFieldFloat10(obj->mActiveAnim, 0.0f);
+        obj->mActiveAnim->SetFrame(0.0f);
 
         u8 nAct, iA, nRest, iB, k, w, j, iRest;
-        CMenuUpdate_8014274C act[8]; // sp+0xa8
-        __ct__8014274C(&act[0]);
-        __ct__8014274C(&act[1]);
-        __ct__8014274C(&act[2]);
-        __ct__8014274C(&act[3]);
-        __ct__8014274C(&act[4]);
-        __ct__8014274C(&act[5]);
-        __ct__8014274C(&act[6]);
-        __ct__8014274C(&act[7]);
+        CMenuUpdateEntry act[8]; // sp+0xa8
         nAct = 0;
         iA = 0;
         for (; iA < 8; iA++) {
-            s32 f = obj->mEntries[iA].field_0;
+            s32 f = obj->mEntries[iA].mType;
             if (f != 4 && f != 5) break;
-            MenuUpdate_CopyQuadWord((u32*)&act[nAct++], (u32*)&obj->mEntries[iA].field_0);
+            act[nAct++] = obj->mEntries[iA];
         }
 
-        CMenuUpdate_8014274C rest[8]; // sp+0x28
-        __ct__8014274C(&rest[0]);
-        __ct__8014274C(&rest[1]);
-        __ct__8014274C(&rest[2]);
-        __ct__8014274C(&rest[3]);
-        __ct__8014274C(&rest[4]);
-        __ct__8014274C(&rest[5]);
-        __ct__8014274C(&rest[6]);
-        __ct__8014274C(&rest[7]);
+        CMenuUpdateEntry rest[8]; // sp+0x28
         iB = nAct;
         nRest = 0;
         while (iB < 8) {
-            if (obj->mEntries[iB].field_0 == 0) break;
-            MenuUpdate_CopyQuadWord((u32*)&rest[nRest++], (u32*)&obj->mEntries[iB].field_0);
+            if (obj->mEntries[iB].mType == 0) break;
+            rest[nRest++] = obj->mEntries[iB];
             iB++;
         }
 
         for (k = 0; k < 8; k++) {
-            CMenuUpdate_8014274C clr;
-            MenuUpdate_CopyQuadWord((u32*)&obj->mEntries[k].field_0,
-                          (u32*)__ct__8014274C(&clr));
+            obj->mEntries[k] = CMenuUpdateEntry();
         }
 
         w = 0;
         for (j = 0; j < nAct; j++) {
-            MenuUpdate_CopyQuadWord((u32*)&obj->mEntries[w++].field_0, (u32*)&act[j].field_0);
+            obj->mEntries[w++] = act[j];
         }
         // Re-file the saved header block right after the active entries.
-        MenuUpdate_CopyQuadWord((u32*)&obj->mEntries[w++].field_0, (u32*)&obj->mState);
+        obj->mEntries[w++] = obj->mCurrent;
         for (iRest = 0; iRest < nRest; iRest++) {
-            MenuUpdate_CopyQuadWord((u32*)&obj->mEntries[w++].field_0, (u32*)&rest[iRest].field_0);
+            obj->mEntries[w++] = rest[iRest];
         }
 
-        CMenuUpdate_8014274C clrState;
-        MenuUpdate_CopyQuadWord((u32*)&obj->mState, (u32*)__ct__8014274C(&clrState));
+        obj->mCurrent = CMenuUpdateEntry();
     } else {
         // Confirm-button handling on the state-machine side.
         CMenuUpdatePadData* pad = (CMenuUpdatePadData*)cf::CfGameManager::getCurrentPad();
@@ -768,11 +665,11 @@ void MenuUpdate_MaintainActive(CMenuUpdate* menuUpdate) {
                 // when either negated test holds.
                 if (!(v >= 1.0f) || !(obj->mFloat12C <= 0.0f)) {
                 } else {
-                    switch (obj->mState) {
-                    case 1: CUICfManager_queueQuestLogMenu(obj->mSubState & 0xFFFF); break;
+                    switch (obj->mCurrent.mType) {
+                    case 1: CUICfManager_queueQuestLogMenu(obj->mCurrent.mArg1 & 0xFFFF); break;
                     case 2: CUICfManager_queueKizunagramMenu(0); break;
-                    case 6: UIWin_CreateSysWinBuff(obj->mSubState & 0xFFFF); break;
-                    case 3: CUICfManager_queueTutorialListMenu(obj->mSubState & 0xFFFF); break;
+                    case 6: UIWin_CreateSysWinBuff(obj->mCurrent.mArg1 & 0xFFFF); break;
+                    case 3: CUICfManager_queueTutorialListMenu(obj->mCurrent.mArg1 & 0xFFFF); break;
                     }
                 }
             }
@@ -792,50 +689,41 @@ f32 getSceneFadeRemain(CScn* scene) {
 // compacts the remaining non-empty entries toward the front.
 void MenuUpdate_GuardFirstEntry(CMenuUpdate* menuUpdate) {
     CMenuUpdate* obj = menuUpdate;
-    if (cf::CfGameManager::isGlobalCamFlagSet(0x1000000) && obj->mEntries[0].field_0 != 4 &&
-        obj->mEntries[0].field_0 != 5)
+    if (cf::CfGameManager::isGlobalCamFlagSet(0x1000000) && obj->mEntries[0].mType != 4 &&
+        obj->mEntries[0].mType != 5)
         return;
     if (CUICfManager_hasInUseSlot() || hasQuestWindow() || QstCnt_HasInstance_6B94())
         return;
 
-    if (obj->mEntries[0].field_0 == 0) {
-        setField64((u8*)obj, 1);
+    if (obj->mEntries[0].mType == 0) {
+        obj->setField64(1);
         return;
     }
 
     obj->mFloat128 = 0.0f;
     obj->mMode = 0;
     // Stash the closing entry in the header block, then blank slot 0.
-    MenuUpdate_CopyQuadWord((u32*)&obj->mState, (u32*)&obj->mEntries[0].field_0);
+    obj->mCurrent = obj->mEntries[0];
     {
-        CMenuUpdate_8014274C clr;
-        MenuUpdate_CopyQuadWord((u32*)&obj->mEntries[0].field_0, (u32*)__ct__8014274C(&clr));
+        obj->mEntries[0] = CMenuUpdateEntry();
     }
     MenuUpdate_RebindLayout(menuUpdate);
 
     // Compact entries[1..7] down over the freed front slots.
-    CMenuUpdate_8014274C tmp[8]; // sp+0x18
-    __ct__8014274C(&tmp[0]);
-    __ct__8014274C(&tmp[1]);
-    __ct__8014274C(&tmp[2]);
-    __ct__8014274C(&tmp[3]);
-    __ct__8014274C(&tmp[4]);
-    __ct__8014274C(&tmp[5]);
-    __ct__8014274C(&tmp[6]);
-    __ct__8014274C(&tmp[7]);
+    CMenuUpdateEntry tmp[8]; // sp+0x18
     u8 i, n;
     n = 0;
     i = 1;
     for (; i < 8; i++) {
-        if (obj->mEntries[i].field_0 == 0) break;
-        MenuUpdate_CopyQuadWord((u32*)&tmp[n++], (u32*)&obj->mEntries[i].field_0);
+        if (obj->mEntries[i].mType == 0) break;
+        tmp[n++] = obj->mEntries[i];
     }
-    s32* dst = &obj->mEntries[0].field_0;
-    s32* src = &tmp[0].field_0;
+    CMenuUpdateEntry* dst = obj->mEntries;
+    CMenuUpdateEntry* src = tmp;
     for (int k = 0; k < 8; k++) {
-        MenuUpdate_CopyQuadWord((u32*)dst, (u32*)src);
-        src += 4;
-        dst += 4;
+        *dst = *src;
+        src++;
+        dst++;
     }
 }
 

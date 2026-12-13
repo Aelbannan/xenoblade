@@ -1,6 +1,8 @@
 // Auto-scaffolded catalog TU for monolib/src/scn/CScnFilterMan
 // Replace stubs with high-level C/C++ during decomp.
 
+// Retail ~CScnFilterMan calls the IScnRender base dtor out of line.
+#define ISCN_RENDER_OUT_OF_LINE_DTOR
 #include <harness_catalog.h>
 #include "PowerPC_EABI_Support/Runtime/MWCPlusLib.h"  // __construct_new_array
 #include "libs/monolib/src/scn/CScnFilterMan.hpp"
@@ -255,20 +257,19 @@ void ScnFilterIterList_allocate(CScnFilterIteratorReslist* list, u32 handle, int
 namespace FMDtorCalls {
 extern "C" CScnFilterReslist* __dt__reslist_CScnFilter(CScnFilterReslist* obj, int mode);
 }
-extern "C" void __dt__10IScnRenderFv(CScnFilterMan* obj, int flag);
 void ScnFilterList_destroy(void* obj);
 // (memberized: ScnFilterIterList_destroy -> CScnFilterIteratorReslist::IterList_destroy; declaration moved into class CScnFilterIteratorReslist)
 
 // flattened init function (retail __ct__CScnFilterMan): base IScnRender
 // init, vptr install, both reslists constructed, flags cleared, seed lists,
 // register with the scene render-callback chain.
-extern "C" void __ct__IScnRender(CScnFilterMan* obj);
+extern "C" void __ct__10IScnRenderFv(CScnFilterMan* obj);  // weak copy emitted by CMenuUpdate
 void zeroFirstWord(void* word);
 
 extern "C" u32 __vt__13CScnFilterMan[];
 
-extern "C" CScnFilterMan* __ct__CScnFilterMan(CScnFilterMan* man, CScn* scene) {
-    __ct__IScnRender(man);
+extern "C" CScnFilterMan* __ct__13CScnFilterManFP4CScn(CScnFilterMan* man, CScn* scene) {
+    __ct__10IScnRenderFv(man);
     man->mScene = scene;
     *(u32**)man = (u32*)__vt__13CScnFilterMan;
     __ct__reslist_CScnFilter(&man->field_08);
@@ -277,17 +278,16 @@ extern "C" CScnFilterMan* __ct__CScnFilterMan(CScnFilterMan* man, CScn* scene) {
     zeroFirstWord(&man->field_48);
     ScnFilterList_reserve(&man->field_08, scene->getGroupHandle(), 4);
     ScnFilterIterList_reserve(&man->field_28, scene->getGroupHandle(), 4);
-    scene->addRenderCB((IScnRender*)man, 3, 0);
+    scene->addRenderCB(man, 3, 0);
     return man;
 }
 
 CScnFilterMan::~CScnFilterMan() {
-    mScene->removeRenderCB((IScnRender*)this);
+    mScene->removeRenderCB(this);
     ScnFilterList_destroy(&field_08);
     (&field_28)->IterList_destroy();
     __dt__reslist__reslist_iterator_CScnFilter_CScnFilter_CScnFilter((CScnFilterListIter*)&field_28, -1);
     FMDtorCalls::__dt__reslist_CScnFilter(&field_08, -1);
-    __dt__10IScnRenderFv(this, 0);
 }
 
 extern "C" void __dt__8049D130(CScnFilterReslist* list);
@@ -811,7 +811,6 @@ void ScnFilterIterListIter_setNode(CScnFilterListIter* iter, u32 val) {
 
 // ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
 namespace FMBlob {
-extern "C" void __dt__13CScnFilterManFv();
 
 extern "C" void __dt__reslist__reslist_iterator_CScnFilter_CScnFilter_CScnFilter();
 extern "C" void __dt___reslist_base__reslist_iterator_CScnFilter_CScnFilter_CScnFilter();

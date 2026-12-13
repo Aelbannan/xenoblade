@@ -29,7 +29,7 @@ class Layout;
  * the TU that defines the key function ~IUIWindow (retail: CQuestWindow.cpp,
  * next to the CTTask<IUIWindow> destructor/Move/Draw specialisations). The
  * constructor is defined inline here: retail has an out-of-line weak
- * __ct__IUIWindow copy in the CMenuUpdate unit (which derives from it) and an
+ * __ct__9IUIWindowFv copy in the CMenuUpdate unit (compiled -inline off) and an
  * inlined body in CQuestWindow's own constructor.
  *
  * Init/Term stay pure (inherited from CProcess), which is why the retail

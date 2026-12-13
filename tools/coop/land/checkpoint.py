@@ -95,7 +95,32 @@ def _fns(path: Path) -> tuple[dict, dict[tuple[str, int | str], _Fn]]:
     return d.get("measures") or {}, fns
 
 
+LEDGER = ROOT / "tools/coop/land/state/ledger.jsonl"
+
+
+def _allowed_losts(since: float) -> set[tuple[str, str]]:
+    """(unit, symbol) pairs the land gate accepted as `UNIT lost:SYMBOL` allowances
+    in ledger entries written after `since` (the accepted baseline's mtime)."""
+    import re
+    from datetime import datetime
+    out: set[tuple[str, str]] = set()
+    if not LEDGER.is_file():
+        return out
+    for line in LEDGER.read_text().splitlines():
+        try:
+            e = json.loads(line)
+            t = datetime.fromisoformat(e.get("time", "")).timestamp()
+        except (ValueError, TypeError):
+            continue
+        if t < since:
+            continue
+        for m in re.finditer(r"(?:^|; )(\S+) lost:(\S+) ", e.get("reason") or ""):
+            out.add((m.group(1), m.group(2)))
+    return out
+
+
 def compare(base: Path, new: Path) -> tuple[bool, list[str]]:
+    allowed = _allowed_losts(base.stat().st_mtime)
     bm, bf = _fns(base)
     nm, nf = _fns(new)
     info_lines: list[str] = []
@@ -114,6 +139,11 @@ def compare(base: Path, new: Path) -> tuple[bool, list[str]]:
                 info_lines.append(f"INFO move 0x{b.addr:08x} {b.name}: {b.unit} -> {n.unit}")
         if b.pct == 100.0 and (n is None or n.pct < 100.0):
             addr_tag = f" [0x{b.addr:08x}]" if b.addr is not None else ""
+            if any(b.name == sym and b.unit.endswith("/" + unit) for unit, sym in allowed):
+                info_lines.append(
+                    f"INFO allowed-lost {b.unit}::{b.name}{addr_tag} -> {n.pct if n else 'missing'} (ledgered lost: allowance)"
+                )
+                continue
             if n is None:
                 lost_lines.append(f"LOST {b.unit}::{b.name}{addr_tag} -> missing")
             elif (n.unit, n.name) != (b.unit, b.name):

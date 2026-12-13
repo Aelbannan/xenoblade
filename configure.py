@@ -546,7 +546,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/code_80135FDC.cpp", extra_cflags=["-inline noauto"]),
             Object(NonMatching, "kyoshin/CUIWindowManager.cpp"),
             Object(NonMatching, "kyoshin/cf/CfBdat.cpp"),
-            Object(NonMatching, "kyoshin/menu/CMenuUpdate.cpp", extra_cflags=["-inline noauto"]),
+            Object(NonMatching, "kyoshin/menu/CMenuUpdate.cpp", extra_cflags=["-inline off"]),
             Object(NonMatching, "kyoshin/menu/CMenuLandTelop.cpp"),
             Object(NonMatching, "kyoshin/cf/object/CBattleState.cpp"),
             Object(NonMatching, "kyoshin/menu/CMenuGetItem.cpp"),

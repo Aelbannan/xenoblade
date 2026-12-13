@@ -2,6 +2,7 @@
 
 #include <types.h>
 #include <monolib/scn/CScnFilter.hpp>
+#include <monolib/scn/IScnRender.hpp>
 
 // Flag-test helper shared with the CScnVirtualLight unit (retail 0x8004BAB0):
 // returns (*(u32*)flags & mask) != 0. C-linkage (flat retail symbol).
@@ -89,7 +90,7 @@ struct CScnFilterIteratorReslist {
     void IterList_destroy();
 };
 
-class CScnFilterMan {
+class CScnFilterMan : public IScnRender {
 public:
     virtual ~CScnFilterMan();
     void update();

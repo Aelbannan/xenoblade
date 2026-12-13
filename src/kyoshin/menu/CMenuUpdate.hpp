@@ -34,26 +34,18 @@ struct CMenuUpdateTexObj {
     CMenuUpdateTexChain* mChain; // 0x08
 };
 
-// 16-byte parameter struct used for window entries
-struct CMenuUpdate_8014274C {
-    s32 field_0;
-    s32 field_4;
-    s32 field_8;
-    s32 field_C;
+// One queued side-info window request (16 bytes): the window type and the
+// three payload words UpsertEntry was given. The implicit copy-assignment is
+// the out-of-line __as__ this TU calls.
+struct CMenuUpdateEntry {
+    s32 mType; // 0x00: window type (0 = free slot)
+    s32 mArg1; // 0x04: e.g. help / quest id
+    s32 mArg2; // 0x08
+    s32 mArg3; // 0x0C: signed delta
 
-    void __ct__8014274C() {
-        field_0 = 0;
-        field_4 = 0;
-        field_8 = 0;
-        field_C = 0;
-    }
-
-    void init_8014274C(u32 v0, u32 v1, u32 v2, u32 v3) {
-        field_0 = v0;
-        field_4 = v1;
-        field_8 = v2;
-        field_C = v3;
-    }
+    CMenuUpdateEntry() : mType(0), mArg1(0), mArg2(0), mArg3(0) {}
+    CMenuUpdateEntry(u32 type, u32 arg1, u32 arg2, u32 arg3)
+        : mType(type), mArg1(arg1), mArg2(arg2), mArg3(arg3) {}
 };
 
 // Minimal view of the pad state returned by CfGameManager::getCurrentPad()
@@ -81,11 +73,8 @@ public:
     nw4r::lyt::AnimTransform* mAnim1; // 0x88
     nw4r::lyt::AnimTransform* mAnim2; // 0x8C
     nw4r::lyt::AnimTransform* mActiveAnim; // 0x90
-    CMenuUpdate_8014274C mEntries[8]; // 0x94 - 0x113 (8 * 0x10 = 0x80)
-    s32 mState; // 0x114
-    s32 mSubState; // 0x118
-    s32 mSubType; // 0x11C
-    s32 mCounter; // 0x120
+    CMenuUpdateEntry mEntries[8]; // 0x94 - 0x113 (queued requests)
+    CMenuUpdateEntry mCurrent; // 0x114: request being shown
     u32 mMode; // 0x124, default 2
     f32 mFloat128; // 0x128
     f32 mFloat12C; // 0x12C
@@ -100,7 +89,7 @@ public:
 
     // Accessors
     void setField67(u8 val) { mField67 = val; }
-    u8 getField64() { return mField64; }
+    int getField64() { return mField64; }  // int: retail callers test with a bare cmpwi
     void setField64(u8 val) { mField64 = val; }
 };
 
@@ -133,7 +122,6 @@ cf::CHelpManager* getGlobalA10();
 int getGlobal0E0();
 extern "C" void MenuUpdate_SignalGlobalField64();
 void MenuUpdate_FormatNotifyText(CMenuUpdate* menuUpdate, const char* name, const char* fmtArg);
-void* noop_80142D5C(void* ptr);
 void MenuUpdate_RebindLayout(void* self);
 int MenuUpdate_CheckBootGates(CMenuUpdate* menuUpdate);
 void MenuUpdate_EnterMode1Chime(CMenuUpdate* menuUpdate);

@@ -2721,3 +2721,42 @@ Remaining:
   holders. `CActParamAnim::object3A0` (83 uses) is a `CScnItemModel*`. `CScnItemAnimResFile` is a
   CScnItemAnim view.
 - CtrlNpc still uses `CfMoveC4Obj` (a CActParamAnimGame +0x4EC view) at two sites.
+
+## DONE cp174 — CMenuUpdate compiled `-inline off`; CMenuUpdateEntry; weak inline copies named
+
+- Retail CMenuUpdate.o calls every trivial inline out of line and emits the weak copies right after
+  their first caller: IWorkEvent/IUIWindow/CTTask<IUIWindow>/IScnRender ctors, the entry ctors and
+  `operator=`, `nw4r::lyt::Layout::GetRootPane`, `AnimTransform::SetFrame`, `lyt::Size(f32,f32)`,
+  `ml::FixStr<32>::c_str`, `CMenuUpdate::setField64/setField67/getField64`. The unit is now
+  `-inline off` (was `noauto`) with no pragmas, and the hand-written helper copies are gone; the
+  code calls the real inlines. All 13 copies are renamed to their mangled names and scope:weak in
+  us/eu/jp. `lbl_eu_80525A10` is `__vt__10IWorkEvent` (link-missing retired).
+- `CMenuUpdate_8014274C` is `CMenuUpdateEntry {mType, mArg1, mArg2, mArg3}` with a default and a
+  4-arg ctor; `mEntries[8]` at +0x94, `mCurrent` at +0x114. The ctor is 43.5→100 (memset of both,
+  no explicit loop); GuardFirstEntry's copy-back is a pointer walk (retail register shape).
+- Policy (decided retail-faithful): `MenuUpdate_SpawnProcessForMode` lands `lost:` (100→99.93, bytes
+  identical, only the bl target differs). Retail expands `operator new(size_t, ALLOC_HANDLE)` inline
+  there and nowhere else, and no out-of-line `__nw__FUlUl` exists anywhere in retail. Under
+  `-ipa file` the EOF `dont_inline` state governs every call, so no pragma window reproduces "new
+  inline, everything else out of line"; `-ipa function` breaks the emission order. Unexplained.
+- `CActParamAnim::getField10` (no retail counterpart, no callers) is deleted.
+- CScnFilterMan derives from IScnRender (`ISCN_RENDER_OUT_OF_LINE_DTOR`: the compiler-generated dtor tail
+  calls `__dt__10IScnRenderFv`, the hand extern "C" call is gone). Its ctor symbol is
+  `__ct__13CScnFilterManFP4CScn` (was `__ct__CScnFilterMan`), still the hand body: it calls the real
+  weak `__ct__10IScnRenderFv` (was the fake `__ct__IScnRender`) and stores the vptr. Bans premangled
+  +2 / premangled_c_decl +1 are allowed; the faithful score holds at 30 (the unused
+  `__dt__13CScnFilterManFv` declaration is gone).
+- Finding: a real `CScnFilterMan(CScn*) : mScene(scene)` ctor reproduces retail's ctor exactly once
+  field_08/field_28 have compiler-generated ctors (retail: base bl, mScene/vptr stores, bl member
+  ctor x2). Retail's unit order (man ctor, reslist ctor, _reslist_base ctor, _reslist_base dtor,
+  clear, destroyItem, freeNode, reslist dtor, then the same for the iterator list, reserve,
+  allocate…) is the `-inline off` weak-after-first-caller pattern. So the unit is real
+  `reslist<CScnFilter*>` / `reslist<reslist<CScnFilter*>::iterator>` members compiled `-inline off`,
+  and the ScnFilterList_* / ScnFilterIterList_* helpers are template members called out of line.
+- checkpoint report-compare now honours `UNIT lost:SYMBOL` allowances ledgered since the accepted
+  baseline (INFO allowed-lost instead of FAIL).
+Remaining:
+- UpsertEntry 92.87 (loop shape), RebindLayout 99.90 (regalloc; three local orders tried).
+- `clearTempTextBuffer` is really the `ml::FixStr<32>` ctor.
+- CScnFilterMan real class: fold the hand reslist code into the reslist template (out-of-line members
+  under `-inline off`), then the real ctor; removes the premangled IScnRender ctor declaration.

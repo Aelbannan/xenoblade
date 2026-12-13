@@ -2018,8 +2018,6 @@ void CActParamAnim::steerAnimHead() {
     #undef COMMIT_QUAT
 }
 
-float CActParamAnim::getField10() { return *reinterpret_cast<float*>(&mData); }
-
 // Shortest-arc rotation quaternion taking vector a to vector b. The dot is
 // computed with the nw4r paired-single helper; vectors within the antiparallel
 // threshold fall back to a fixed 180-degree Y rotation.

@@ -1407,7 +1407,7 @@ void CScnItemModel::vfunc9C(u32 a, u32 b) {
     }
 }
 
-extern "C" void simSetValue7E8(u8* itemModel, u32 val) { ((CScnItemModel*)itemModel)->value7E8 = val; }
+extern "C" void simSetValue7E8(CScnItemModel* itemModel, u32 val) { itemModel->value7E8 = val; }
 
 void CScnItemModel::vfunc50(u32 param) {}
 

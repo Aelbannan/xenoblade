@@ -670,13 +670,13 @@ void CamEvtCopyBlk(CfCamEventManager* dst, CfCamEventCopySrc* src) {
 // textually duplicated because retail emits two identical copies.
 void CamEvtCalcAimPoint(ml::CVec3* out, cf::CfObjectMove* src) {
     CinemAimBody* body;
-    CinemAimBody* anchor;
+    nw4r::math::MTX34* anchor;
 
     if (src == nullptr)
         goto zero_init;
 
     body = (CinemAimBody*)src->CfObject_getPosSample(100);
-    anchor = (CinemAimBody*)src->CfObject_getSubPosWord();
+    anchor = src->CfObject_getSubPosWord();
 
     // Two independent ifs (no shared diamond join): keeps retail's
     // duplicated follow-snap block from being tail-merged.
@@ -694,9 +694,9 @@ void CamEvtCalcAimPoint(ml::CVec3* out, cf::CfObjectMove* src) {
         if (anchor != nullptr && (src->unk64 & 4) &&
             (u32)src->mTarget70 == Tok_Pack20(5, 4, 1)) {
             CamTripletLocals av;
-            f32 az = anchor->z;
-            f32 ay = anchor->y;
-            f32 ax = anchor->x;
+            f32 az = anchor->_23;
+            f32 ay = anchor->_13;
+            f32 ax = anchor->_03;
             av.x = ax;
             av.y = ay;
             av.z = az;

@@ -2796,3 +2796,36 @@ Remaining:
 - `CfObject_getSubPosWord` returns u32 but hands back the 0x14AC scale-source object pointer.
 - simSetValue7E8 / scnImN4SetShadFlg still have divergent per-TU declarations.
 - The CScnFilterMan reslist fold (cp174) is still open.
+
+## DONE cp176 — ScnMdl typed, owner views folded, getSubPosWord returns the world matrix
+
+- `CScnItemModelNw4r::field_0x147C` is `nw4r::g3d::ScnMdl*` (both ctor branches assign `ScnMdl::Construct`);
+  ~30 casts gone. The four offset views (ScnScale/ScnObj122/ScnObjD4/ScnMdl11C) and the unused ScnMdlView are
+  replaced by the real nw4r inline accessors: `ScnObj::SetScnObjCallback(this)`,
+  `ScnMdlSimple::SetScnMdlCallback(this)` (the `this ? this+0x1468 : 0` is the private-base conversion),
+  `SetScnMdlCallbackNodeID(u32)`, and `ScnLeaf::SetScale(const VEC3&)` (the per-component f32 overload
+  loads all three before storing; the VEC3& form gives retail's interleaved lfs/stfs). SetScnObjCallback /
+  GetScnObjCallback and ScnLeaf::SetScale/GetScale were added to g3d_scnobj.h (retail nw4r inlines).
+  ctor 75.88→77.67, update 87.37→87.69.
+- CMdlAnmEyeModel and CMdlOwnerCtx (CScnItemModelNw4r views) are gone: CMdlAnmEye::field_04 and
+  CMdlMouth::field_0x04 are `CScnItemModelNw4r*` (`mParent`, `flags7A8`). MdlMouthBindModel renamed
+  `…P17CScnItemModelNw4r`. EyeAnm_RegisterMats/TickBlink are declared typed in CMdlAnmEye.hpp (the `void*`
+  copies in CScnItemModelNw4r.hpp removed).
+- CfCamEvent's gimmick-list payload is a `cf::CfObjectModel` (getReslistB68 is `reslist<CfObject*>`; +0x98 is
+  `mSubObj98`), not a CfObjectEff — CfObjectEff::mField98 is a resource entry and stays as is.
+  `simSetValue7E8(CScnItemModel*, u32)` is declared once in CScnItemModel.hpp; `scnImN4SetShadFlg(CScnItemModelNw4r*)`
+  in CScnItemModelNw4r.hpp; the per-TU `void*` copies (CfCamEvent.hpp, CREvtModel, CMdlDynamics) are gone.
+- `CScnItemModelNw4r::field_0x14AC` is the bound node's world matrix (`nw4r::math::MTX34*`, assigned from
+  `GetWldMtxArray() + mtxID`); CScnItemModelNw4r14AC is gone. `CfObject_getSubPosWord` returns it
+  (`MTX34*`), and the EnumList/CfCamEvent_1/CfCam/CCharVoice consumers read `_03/_13/_23` instead of
+  reinterpret-casting to CfEnumPosBlock/CinemAimBody/CVoiceModelPos.
+
+Remaining:
+- CfObject_findNodeMatrix / getIndexedNodeMatrix / getPosSample return `void*` but are also world matrices
+  (CScnEffectAct is really an MTX34 slot: `mpWorldMtxArray + id*0x30`); CfEnumPosBlock / CinemAimBody /
+  CVoiceModelPos fold once those are typed.
+- CScnEffectActMgr (CScnItemModelNw4r view with 44 pure virtuals), DynModelRoot (CMdlDynamics owner),
+  ShadowCtx (CScnMaruShadowNw4r), CScnModel80496B0C: more CScnItemModelNw4r views. The void* hook block in
+  CScnItemModelNw4r.hpp (MdlDyn_BuildLists, setupFromModel, scanNodeUserData, buildMdlLookMatrices,
+  MaruShadowBuildScaleTable, EffectActNw4rInitModel, scn80496SetupChildren) folds with them.
+- CScnFilterMan reslist fold (cp174).

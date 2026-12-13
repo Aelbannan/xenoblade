@@ -2,7 +2,7 @@
 #include "kyoshin/cf/CfCamEvent.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"  // canonical isTimerActive declaration
-#include "kyoshin/cf/object/CfObjectEff.hpp"  // gimmick-list payload owner
+#include "kyoshin/cf/object/CfObjectModel.hpp"  // gimmick-list payload owner
 #include "monolib/util/MemManager.hpp"  // canonical mtl::MemManager::allocate
 #include "nw4r/db/db_assert.h"  // canonical nw4r::db::Warning
 
@@ -199,7 +199,7 @@ void CfCamEvt_Update(CfCamEvent* camEvt) {
     CfCamBlock48 srcBlock;
     CfCamNodeList* nodeList;
     CfCamNode* node;
-    cf::CfObjectEff* payload;
+    cf::CfObjectModel* payload;
     void* o164;
     int follow;
     u8 flagByte;
@@ -310,13 +310,13 @@ void CfCamEvt_Update(CfCamEvent* camEvt) {
         nodeList = reinterpret_cast<cf::CfCamNodeList*>(cf::CfGameManager::getFirstGimmick());
         node = nodeList->sentinel->next;
         while (node != reinterpret_cast<cf::CfCamNodeList*>(cf::CfGameManager::getFirstGimmick())->sentinel) {
-            payload = static_cast<cf::CfObjectEff*>(node->field_8);
-            if (payload->mField98 != 0) {
+            payload = static_cast<cf::CfObjectModel*>(node->field_8);
+            if (payload->mSubObj98 != 0) {
                 if ((payload->mFlags68 & 0x8000) == 0) {
-                    scnImN4DynStart(reinterpret_cast<CScnItemModelNw4r*>(payload->mField98));
+                    scnImN4DynStart(payload->mSubObj98);
                 }
-                simSetValue7E8(payload->mField98, 1);
-                scnImN4SetShadFlg(payload->mField98);
+                simSetValue7E8(payload->mSubObj98, 1);
+                scnImN4SetShadFlg(payload->mSubObj98);
             }
             node = node->next;
         }

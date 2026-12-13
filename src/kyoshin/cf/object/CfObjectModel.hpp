@@ -149,7 +149,7 @@ namespace cf {
     float CfObject_getObjScale();                  //0xE0
     void* CfObject_findNodeMatrix(const char* name) const;  //0x120
     void* CfObject_getIndexedNodeMatrix(u32 idx) const;     //0x124
-    u32 CfObject_getSubPosWord();                    //0x128
+    nw4r::math::MTX34* CfObject_getSubPosWord();     //0x128
     void* CfObject_getPosSample(int arg) const;           //0x12C
     float CfObject_getHeightDiff() const;                     //0x130
     void CfObject_setVisibleFlag(int flag);           //0x15C

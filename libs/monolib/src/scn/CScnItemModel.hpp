@@ -237,6 +237,7 @@ void simRefreshFlag8(CScnItemModel* itemModel, float value);
 f32 simGetLeafAnimDist4(CScnItemModel* itemModel);
 bool simRefreshFadeDist(CScnItemModel* itemModel);
 bool simRefreshFadeDist2(CScnItemModel* itemModel);
+void simSetValue7E8(CScnItemModel* itemModel, u32 val);
 }
 
 // View of the act-data region at CScnItemModel+0x1F8 (0x5AC bytes) as the

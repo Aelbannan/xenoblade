@@ -77,7 +77,6 @@ extern "C" s32 cfCam_isVecNear0(void* vecData);
 extern "C" void normVec3(void* vecData);
 extern "C" void clearFlagMask(u32* flagsPtr, u32 flags);
 extern "C" s32 simQueryLeafAnim(void* model);
-extern "C" void simSetValue7E8(void* model, s32 flag);
 
 // --- Cross-TU imports used by MdlDyn_BuildElem ---
 float scaleByGlobal(float val);
@@ -1520,7 +1519,7 @@ extern "C" void MdlDyn_Update(CMdlDynamics* dynamics, nw4r::math::MTX34* matrice
         }
         frame++;
     }
-    simSetValue7E8((void*)dynamics->field_0x4, 1);
+    simSetValue7E8((CScnItemModel*)dynamics->field_0x4, 1);
 }
 
 u32 MdlDyn_IsEnabled(u8* modelData) { return (((CScnItemModel*)modelData)->flags7A4 >> 3) & 1; }

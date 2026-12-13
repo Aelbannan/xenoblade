@@ -154,11 +154,11 @@ extern "C" void updatePosition(cf::CCharVoice* voice)
         // (once for the null test, once in the body) -- mirror that.
         CVoicePos pos;
         if (voice->mOwner->CfObject_getSubPosWord() != 0) {
-            CVoiceModelPos* mp = reinterpret_cast<CVoiceModelPos*>(voice->mOwner->CfObject_getSubPosWord());
+            nw4r::math::MTX34* mp = voice->mOwner->CfObject_getSubPosWord();
             float x, y, z;   // decl order fixes FPR homes (x=f0, y=f1, z=f2)
-            z = mp->z;       // retail loads z, y, x but stores x, y, z
-            y = mp->y;
-            x = mp->x;
+            z = mp->_23;     // retail loads z, y, x but stores x, y, z
+            y = mp->_13;
+            x = mp->_03;
             pos.f[0] = x;
             pos.f[1] = y;
             pos.f[2] = z;
@@ -180,11 +180,11 @@ extern "C" void updatePosition(cf::CCharVoice* voice)
 
         CVoicePos pos;
         if (voice->mOwner->CfObject_getSubPosWord() != 0) {
-            CVoiceModelPos* mp = reinterpret_cast<CVoiceModelPos*>(voice->mOwner->CfObject_getSubPosWord());
+            nw4r::math::MTX34* mp = voice->mOwner->CfObject_getSubPosWord();
             float x, y, z;   // decl order fixes FPR homes (x=f0, y=f1, z=f2)
-            z = mp->z;       // retail loads z, y, x but stores x, y, z
-            y = mp->y;
-            x = mp->x;
+            z = mp->_23;     // retail loads z, y, x but stores x, y, z
+            y = mp->_13;
+            x = mp->_03;
             pos.f[0] = x;
             pos.f[1] = y;
             pos.f[2] = z;

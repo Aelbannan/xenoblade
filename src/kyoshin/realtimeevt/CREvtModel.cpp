@@ -29,7 +29,6 @@ extern u32  REvtCam_IsField98Set(void);
 extern void simMarkTree100000(void* model, int flag);
 
 
-extern "C" void simSetValue7E8(void* model, int value);
 
 
 extern void* __vc__Q34nw4r3g3d6ResDicCFPCc(void* self, const char* key);

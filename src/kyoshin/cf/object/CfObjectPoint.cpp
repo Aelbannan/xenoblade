@@ -173,7 +173,7 @@ public:
     virtual int CfObject_getNpcTargetAction();     //0x11C (was UnkVirtualFunc51)
     virtual void* CfObject_findNodeMatrix(const char* name) const;     //0x120 (was UnkVirtualFunc52)
     virtual void* CfObject_getIndexedNodeMatrix(u32 idx) const; //0x124 (was UnkVirtualFunc53)
-    virtual u32 CfObject_getSubPosWord();     //0x128 (was UnkVirtualFunc54)
+    virtual nw4r::math::MTX34* CfObject_getSubPosWord();     //0x128 (was UnkVirtualFunc54)
     virtual void* CfObject_getPosSample(int arg) const;     //0x12C (was UnkVirtualFunc55)
     virtual float CfObject_getHeightDiff() const;     //0x130 (was UnkVirtualFunc56)
     virtual void CfObject_setMoveValue(float value);     //0x134 (was UnkVirtualFunc57)

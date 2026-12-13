@@ -8,10 +8,7 @@ struct ChrAnmResult;
 }
 }
 
-// Owner model object referenced by CMdlMouth::field_0x04. It is a
-// CScnItemModelNw4r instance, viewed through the minimal typed layout defined
-// in CMdlMouth.cpp. Forward declarations keep this header dependency-free.
-struct CMdlOwnerCtx;
+// Forward declarations keep this header dependency-free.
 class CScnItemModelNw4r;
 class CMdlMouth;
 
@@ -31,7 +28,7 @@ extern const char* lbl_eu_80663C5C; // material-name needle for strstr
 // Mouth-anim helpers are C-linkage free functions in retail (unmangled names
 // in config/*/symbols.txt); the defining CMdlMouth.cpp owns these one true
 // declarations, and callers include this header.
-void MdlMouthBindModel(CMdlMouth* ths, CMdlOwnerCtx* model);
+void MdlMouthBindModel(CMdlMouth* ths, CScnItemModelNw4r* model);
 void MdlMouthSetMode(CMdlMouth* ths, int mode, int arg3);
 void MdlMouthSetValue(CMdlMouth* ths, float val);
 int  MdlMouthPollAnim(CMdlMouth* ths, u32 nodeId,
@@ -43,7 +40,7 @@ public:
     CMdlMouth();
     virtual ~CMdlMouth();
 
-    /* 0x04 */ CMdlOwnerCtx* field_0x04;  // owner model (view in CMdlMouth.cpp)
+    /* 0x04 */ CScnItemModelNw4r* field_0x04;  // owner model
     /* 0x08 */ s32   field_0x08;
     /* 0x0C */ s32   field_0x0C;    // node id
     /* 0x10 */ f32   field_0x10;    // mouth-open angle

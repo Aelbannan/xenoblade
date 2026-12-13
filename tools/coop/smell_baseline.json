@@ -486,12 +486,12 @@
   },
   "libs/monolib/src/scn/CMdlDynamics.cpp": {
    "deref_arith": 3,
-   "extern_c_nonlbl_decl": 30,
+   "extern_c_nonlbl_decl": 29,
    "extern_c_nonlbl_def": 2,
    "goto_count": 2,
    "pseudo_member": 24,
    "ptr_arith": 4,
-   "void_ptr": 29
+   "void_ptr": 28
   },
   "libs/monolib/src/scn/CMdlLook.cpp": {
    "extern_c_nonlbl_decl": 2,
@@ -610,7 +610,7 @@
    "goto_count": 6,
    "ptr_arith": 6,
    "self_params": 14,
-   "void_ptr": 22
+   "void_ptr": 20
   },
   "libs/monolib/src/scn/CScnItemPool.cpp": {
    "extern_c_nonlbl_decl": 3,
@@ -1557,7 +1557,7 @@
    "extern_c_nonlbl_def": 103,
    "pseudo_member": 104,
    "self_params": 444,
-   "void_ptr": 121
+   "void_ptr": 120
   },
   "src/kyoshin/cf/CfCamDirectionIntf.cpp": {
    "extern_c_nonlbl_decl": 1,
@@ -2566,10 +2566,10 @@
   "src/kyoshin/realtimeevt/CREvtMem.cpp": {},
   "src/kyoshin/realtimeevt/CREvtModel.cpp": {
    "deref_arith": 3,
-   "extern_c_nonlbl_decl": 4,
+   "extern_c_nonlbl_decl": 3,
    "ptr_arith": 4,
    "self_params": 2,
-   "void_ptr": 16
+   "void_ptr": 15
   },
   "src/kyoshin/realtimeevt/CREvtModelMap.cpp": {
    "extern_c_nonlbl_decl": 8,

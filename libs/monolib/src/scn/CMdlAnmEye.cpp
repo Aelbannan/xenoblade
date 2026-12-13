@@ -12,7 +12,7 @@
 #include <nw4r/g3d/g3d_scnmdl.h>
 #include <nw4r/db/db_assert.h>
 #include "libs/monolib/src/scn/CMdlAnmEye.hpp"
-#include "libs/monolib/src/scn/CScnItemModel.hpp"
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
 static const f32 sLeftEyeBlinkAngles[3] = { 0.0f, 0.335999995470047f, 0.671999990940094f }; // name-guess: CMdlAnmEye.hpp calls the first table the left-eye angles
 static const f32 sRightEyeBlinkAngles[3] = { 0.0f, -0.125f, -0.25f }; // name-guess: CMdlAnmEye.hpp calls the second table the negated right-eye angles
@@ -21,20 +21,6 @@ static const f32 sRightEyeBlinkAngles[3] = { 0.0f, -0.125f, -0.25f }; // name-gu
 extern const char lbl_eu_8066B358[];
 // name-guess: .sdata pointer targets the "mtEye" material-name prefix used as the left-eye strstr needle.
 const char* sLeftEyeMaterialPrefix = lbl_eu_8066B358;
-
-// Minimal view of the owner model
-// 0x146C is the model resource data, 0x147C the g3d scene object (ScnMdl).
-
-struct CMdlAnmEyeModel {
-    u8 pad_00[0x04];                 // 0x00..0x04 (vtable)
-    CScn* field_04;                  // 0x04 owning scene (CScnItem::mParent)
-    u8 pad_08[0x7A8 - 0x08];
-    u32 field_0x7A8;                 // 0x7A8 flag word (bit 2 = force scale 1.0)
-    u8 pad_7AC[0x146C - 0x7AC];
-    nw4r::g3d::ResMdlData* field_0x146C; // 0x146C model resource data
-    u8 pad_1470[0x147C - 0x1470];
-    nw4r::g3d::ScnMdl* field_0x147C;  // 0x147C g3d scene object (the ScnMdl)
-};
 
 CMdlAnmEye::CMdlAnmEye() {
     field_04 = 0;
@@ -49,7 +35,7 @@ CMdlAnmEye::~CMdlAnmEye() {}
 
 // Register the left- and right-eye materials. Each scan stops at the first
 // material whose name starts with the eye prefix (strstr == name).
-extern "C" void EyeAnm_RegisterMats(CMdlAnmEye* self, CMdlAnmEyeModel* model) {
+extern "C" void EyeAnm_RegisterMats(CMdlAnmEye* self, CScnItemModelNw4r* model) {
     self->field_04 = model;
     u32 num = nw4r::g3d::ResMdl(model->field_0x146C)
                   .GetResMatNumEntries();
@@ -97,11 +83,11 @@ void EyeAnm_SetState(CMdlAnmEye* ths, u32 val) {
 extern "C" void EyeAnm_TickBlink(CMdlAnmEye* ths) {
     if (ths->value2C == 4) return;
     if (ths->field_1C == 0) return;
-    f32 scale = simGetLeafDist7B0((CScnItemModel*)ths->field_04);
-    if (ths->field_04->field_0x7A8 & 4) {
+    f32 scale = simGetLeafDist7B0(ths->field_04);
+    if (ths->field_04->flags7A8 & 4) {
         scale = 1.0f;
     }
-    f32 dt = ths->field_04->field_04->getFrameDelta();
+    f32 dt = ths->field_04->mParent->getFrameDelta();
     f32 v = ths->field_28 + scale * dt;
     ths->field_28 = v;
     switch (ths->field_20) {

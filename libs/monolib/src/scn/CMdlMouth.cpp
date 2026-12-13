@@ -12,24 +12,13 @@
 #include <nw4r/db/db_assert.h>
 #include <monolib/core/code_804E36DC.hpp>
 #include "libs/monolib/src/scn/CMdlMouth.hpp"
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
 extern const f32 CMdlMouthSrtOffsets[3];
 // name-guess: node name passed to ResMdl::GetResNode
 const char* sMouthNodeName = "JUjaw";
 // name-guess: eye material-name needle for strstr
 const char* sMouthEyeMaterialName = "mtIris03";
-
-// Minimal typed view of the owner model (a CScnItemModelNw4r) fields used
-// here. 0x146C is the model resource data, 0x147C the g3d scene object.
-struct CMdlOwnerCtx {
-    u8    field_0x00[0x4];     // 0x00 vtable pointer region
-    CScn* field_04;            // 0x04 owning scene (CScnItem::mParent)
-    u8    field_0x08[0x1464];  // reserved
-    nw4r::g3d::ResMdlData* field_0x146C; // 0x146C model resource data
-    u8    field_0x1470[0xC];   // reserved
-    nw4r::g3d::ScnMdl* field_0x147C;     // 0x147C g3d scene object (ScnMdl)
-};
-
 
 // field_0x20 is left uninitialized, as in retail.
 CMdlMouth::CMdlMouth() {
@@ -48,7 +37,7 @@ CMdlMouth::CMdlMouth() {
 
 CMdlMouth::~CMdlMouth() {}
 
-void MdlMouthBindModel(CMdlMouth* ths, CMdlOwnerCtx* model) {
+void MdlMouthBindModel(CMdlMouth* ths, CScnItemModelNw4r* model) {
     // Member field init (mirrors the retail ctor stores).
     ths->field_0x04 = model;
     ths->field_0x08 = 0;
@@ -69,9 +58,7 @@ void MdlMouthBindModel(CMdlMouth* ths, CMdlOwnerCtx* model) {
     if (node.IsValid()) {
         ths->field_0x0C = node.GetID();
         ths->field_0x20 = node.GetRotate().z;
-        // The model object is really a CScnItemModelNw4r; the view struct
-        // above only exposes the fields this TU reads.
-        scnImN4AddFrameId((CScnItemModelNw4r*)model, ths->field_0x0C);
+        scnImN4AddFrameId(model, ths->field_0x0C);
     }
 
     // Scan materials for the eye-material name and stash its id. Each call
@@ -133,7 +120,7 @@ int MdlMouthPollAnim(CMdlMouth* ths, u32 arg2, nw4r::g3d::ChrAnmResult* res) {
         return 1;
     }
     // Integrate mouth-open angle from the owner view's delta.
-    f32 dt = ths->field_0x04->field_04->getFrameDelta();
+    f32 dt = ths->field_0x04->mParent->getFrameDelta();
     ths->field_0x10 = ths->field_0x14 * dt + ths->field_0x10;
     if (ths->field_0x10 > ml::pi) {
         // Reset to fully closed, then re-randomize open/close speeds.
@@ -167,7 +154,7 @@ void MdlMouthTeardown(CMdlMouth* ths) {
             return;
         }
     }
-    f32 dt = ths->field_0x04->field_04->getFrameDelta();
+    f32 dt = ths->field_0x04->mParent->getFrameDelta();
     ths->field_0x10 = ths->field_0x14 * dt + ths->field_0x10;
     if (ths->field_0x10 > ml::pi) {
         // Reset to fully closed, then re-randomize open/close speeds.

@@ -675,7 +675,7 @@ void cfCam_nopC1C8(cf::CfCamFollow* self) {
     ml::CVec3 cur;
     ml::CVec3 delta;
     copyVec3f(&pos, self->unk164->CfObject_getPosVector());
-    const float* mtx = reinterpret_cast<const float*>(self->unk164->CfObject_getSubPosWord());
+    const nw4r::math::MTX34* mtx = self->unk164->CfObject_getSubPosWord();
     void* child = cfCam_loadUnkC4(self->unk164);
     int flag = 0;
     if (child != 0 && cfCam_testBit0530(child) != 0) {
@@ -694,10 +694,10 @@ void cfCam_nopC1C8(cf::CfCamFollow* self) {
             self->unk252 = 15;
             ml::CVec3 trans1;
             ml::CVec3 trans2;
-            copyVec3f(&prev, mtx != 0 ? (cfCam_mtxGetTrans(&trans1.x, mtx), &trans1)
+            copyVec3f(&prev, mtx != 0 ? (cfCam_mtxGetTrans(&trans1.x, mtx->a), &trans1)
                                       : &self->field_0x1A4);
             copyVec3Words(&self->field_0x1A4,
-                          mtx != 0 ? (cfCam_mtxGetTrans(&trans2.x, mtx), &trans2) : &pos);
+                          mtx != 0 ? (cfCam_mtxGetTrans(&trans2.x, mtx->a), &trans2) : &pos);
             self->field_0x1B0.x = self->field_0x1A4.x - pos.x;
             self->field_0x1B0.z = self->field_0x1A4.z - pos.z;
             self->field_0x1B0.y = self->field_0x1A4.y - pos.y;
@@ -706,7 +706,7 @@ void cfCam_nopC1C8(cf::CfCamFollow* self) {
     }
     if (child != 0 && (cfCam_testBitsC530(child) != 0 || cfCam_testBits30530(child) != 0)) {
         ml::CVec3 trans3;
-        copyVec3f(&cur, mtx != 0 ? (cfCam_mtxGetTrans(&trans3.x, mtx), &trans3)
+        copyVec3f(&cur, mtx != 0 ? (cfCam_mtxGetTrans(&trans3.x, mtx->a), &trans3)
                                  : &self->field_0x1A4);
         subVec3f(&delta.x, &cur.x, &self->field_0x1A4.x);
         if (cfCam_testBits30530(child) != 0) {
@@ -744,7 +744,7 @@ void cfCam_nopC1C8(cf::CfCamFollow* self) {
     } else {
         ml::CVec3 trans4;
         copyVec3Words(&self->field_0x1A4,
-                      mtx != 0 ? (cfCam_mtxGetTrans(&trans4.x, mtx), &trans4) : &pos);
+                      mtx != 0 ? (cfCam_mtxGetTrans(&trans4.x, mtx->a), &trans4) : &pos);
         copyVec3Words(&self->field_0x1BC, &pos);
         if (cfCam_maskUnk1D4(reinterpret_cast<int>(self), 0x400) != 0) {
             self->field_0x1B0.x = self->field_0x1A4.x - pos.x;
@@ -4291,10 +4291,10 @@ extern "C" void cfCam_pickFollowAim(ml::CVec3* out, cf::CfObject* src, ml::CVec3
         copyVec3Words(&cur, &v);
     } else {
         if (cfCam_isVecNear0(reinterpret_cast<void*>(pos)) != 0) {
-            const void* p = reinterpret_cast<const void*>(src->CfObject_getSubPosWord());
+            const nw4r::math::MTX34* p = src->CfObject_getSubPosWord();
             if (p != 0) {
                 ml::CVec3 v;
-                cfCam_extractTrans(&v.x, static_cast<const float*>(p));
+                cfCam_extractTrans(&v.x, p->a);
                 copyVec3Words(&cur, &v);
             }
         }

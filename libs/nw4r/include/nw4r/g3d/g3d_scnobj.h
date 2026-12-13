@@ -123,6 +123,13 @@ public:
         return mPriorityDrawXlu;
     }
 
+    void SetScnObjCallback(IScnObjCallback* pCallback) {
+        mpFuncObjExec = pCallback;
+    }
+    IScnObjCallback* GetScnObjCallback() {
+        return mpFuncObjExec;
+    }
+
     void EnableScnObjCallbackTiming(Timing timing);
     void EnableScnObjCallbackExecOp(ExecOp op);
 
@@ -345,6 +352,20 @@ public:
                               u32* pParam); // at 0x30
 
     ScaleProperty GetScaleProperty() const;
+
+    void SetScale(f32 x, f32 y, f32 z) {
+        mScale.x = x;
+        mScale.y = y;
+        mScale.z = z;
+    }
+    void SetScale(const math::VEC3& rScale) {
+        mScale = rScale;
+    }
+    void GetScale(math::VEC3* pScale) const {
+        if (pScale != NULL) {
+            *pScale = mScale;
+        }
+    }
 
 protected:
     void DefG3dProcScnLeaf(u32 task, u32 param, void* pInfo);

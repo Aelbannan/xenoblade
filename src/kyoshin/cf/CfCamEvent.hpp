@@ -174,8 +174,6 @@ class CScn;
 CScn* CfRes_getScene();
 extern "C" int ScnRes_VertRayForward_E398(void*, u32, u32, u32, f32, f32);
 extern "C" void ScnRes_CopyEntryHead(void*, int);
-extern "C" void simSetValue7E8(void*, int);
-extern "C" void scnImN4SetShadFlg(void*);
 extern const f32 lbl_eu_8066626C;
 extern const f32 lbl_eu_80666270;
 extern const f32 lbl_eu_80666274;

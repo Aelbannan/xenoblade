@@ -17,6 +17,7 @@
 #include <nw4r/g3d/g3d_calcworld.h>
 #include <nw4r/g3d/g3d_scnobj.h>
 #include <nw4r/g3d/g3d_scnmdlsmpl.h>
+#include <nw4r/g3d/g3d_scnmdl.h>
 
 class CScnVirtualLight;  // full definition in CScnVirtualLight.hpp (scnVlUpdate arg)
 struct CScnEnvLgtCtrlResList;  // env-controller list owner (CScnEnvLgtCtrl.hpp)
@@ -73,36 +74,6 @@ struct CScnItemModelNw4rEnvLight {
     u8 data2[0xC7];             // 0x3E5..0x4AC
     u32 field_0x4AC;            // abs 0x4AC (scnImN4GetWord4AC)
     u8 data3[0x28C];            // 0x4B0..0x73C
-};
-
-// Scale-source object at CScnItemModelNw4r+0x14AC: a 4x3 matrix view.
-// +0x00 is a Vec (PSVECMag input in scnImN4UpdateBounds); the translation column
-// at +0xC / +0x1C / +0x2C is copied to the +0x310 triple by scnImN4SyncScale
-// and to the +0x2DC bounding vec by scnImN4UpdateBounds. The whole first 0x30
-// bytes are copied into the act-data mMtx1 by scnImN4UpdateBounds.
-struct CScnItemModelNw4r14AC {
-    nw4r::math::VEC3 vec0;  // +0x00 (PSVECMag input, scnImN4UpdateBounds)
-    f32 f0xC;    // 0x0C
-    u8 _10[0xC];
-    f32 f0x1C;   // 0x1C
-    u8 _20[0xC];
-    f32 f0x2C;   // 0x2C
-};
-
-// Opaque view of the g3d scene object's scale slot (ScnObj is 0xDC bytes;
-// ScnLeaf::mScale lands at +0xDC). scnImN4PushXform calls SetMtx through the
-// real ScnObj type and writes the scale through this view.
-struct CScnItemModelNw4rScnScale {
-    u8 _00[0xDC];
-    f32 mScale[3];   // 0xDC..0xE8
-};
-
-// Opaque view of the g3d scene model's per-node world-matrix array slot
-// (ScnMdlSimple::mpWorldMtxArray lands at +0xEC). scnImN4MtxByIdx /
-// scnImN4MtxByName index it by the node's mtxID (stride 0x30 = sizeof MTX34).
-struct CScnItemModelNw4rScnMdlView {
-    u8 _00[0xEC];
-    nw4r::math::MTX34* mpWorldMtxArray;   // 0xEC
 };
 
 // Virtual-dispatch view for the vtable-0x74 slot of the model's primary
@@ -165,26 +136,6 @@ struct CScnItemModelNw4rAnimV28 {
     virtual void v06() = 0;
     virtual void v07() = 0;
     virtual void v08(f32 f) = 0;   // vtable 0x28
-};
-
-// Opaque view of the g3d scene object's +0x122 u16 slot (frame-table entry
-// copy by scnImN4UpdateVis).
-struct CScnItemModelNw4rScnObj122 {
-    u8 _00[0x122];
-    u16 field_0x122;   // +0x122
-};
-
-// Opaque views of the g3d scene object's callback-handle slots: +0xD4
-// (ScnObj::mpFuncObjExec) and +0x11C (ScnMdlSimple::mpCalcWorldCallback), set
-// by the ctor to the sub-object vtable anchors (+0x1468 / +0x1464).
-struct CScnItemModelNw4rScnObjD4 {
-    u8 _00[0xD4];
-    void* field_0xD4;   // +0xD4 (mpFuncObjExec)
-};
-
-struct CScnItemModelNw4rScnMdl11C {
-    u8 _00[0x11C];
-    void* field_0x11C;  // +0x11C (mpCalcWorldCallback)
 };
 
 // Virtual-dispatch view for the scene-root handle returned by getScnRootPtr:
@@ -435,7 +386,7 @@ public:
     /* 0x1470 */ nw4r::g3d::ScnGroup* field_0x1470;  // parent scene group (Remove children by vfuncCC)
     /* 0x1474 */ nw4r::g3d::ScnGroup* field_0x1474;  // scene group receiving inserted scene objects (Insert)
     /* 0x1478 */ nw4r::g3d::ScnGroup* field_0x1478;  // second scene group (Insert at Size by vfuncB0)
-    /* 0x147C */ nw4r::g3d::ScnObj* field_0x147C;    // g3d scene object (SetMtx + scale slot)
+    /* 0x147C */ nw4r::g3d::ScnMdl* field_0x147C;    // g3d scene model (ScnMdl::Construct)
     /* 0x1480 */ nw4r::g3d::ScnGroup* field_0x1480;  // scene group (Remove by vfuncC8)
     /* 0x1484 */ void* field_0x1484;                 // G3dObj (anm scene; released via ScnRoot::RemoveAnmScn)
     /* 0x1488 */ void* field_0x1488;                 // G3dObj (anm obj; removed from ScnMdl + Destroy)
@@ -448,7 +399,7 @@ public:
     /* 0x14A0 */ u32 field_0x14A0;                    // node index compared by ExecCallbackA
     /* 0x14A4 */ u8 _pad_0x14A4[0x4];                 // to 0x14A8
     /* 0x14A8 */ u32 field_0x14A8;                    // link id (-1 = unlinked, vfuncC8)
-    /* 0x14AC */ CScnItemModelNw4r14AC* field_0x14AC; // scale-source object (floats at +0xC/+0x1C/+0x2C)
+    /* 0x14AC */ nw4r::math::MTX34* field_0x14AC;   // bound node's world matrix (ScnMdl world-mtx array)
     /* 0x14B0 */ u32 field_0x14B0;                   // link id written by vfuncC0
     /* 0x14B4 */ nw4r::math::VEC3 field_0x14B4;      // translate result (GetTranslate by ExecCallbackA)
     /* 0x14C0 */ u32 field_0x14C0;                  // pointer to mEffectAct (set after model build)
@@ -524,6 +475,7 @@ extern "C" void scnLgtRefreshLightMan(CScnEnvLgtCtrlResList* self);
 // Dynamics start/stop relays (CScnItemModelNw4r.cpp); DynStop forwards the
 // caller's vector to MdlDyn_AddVecAll.
 extern "C" void scnImN4DynStart(CScnItemModelNw4r* model);
+extern "C" void scnImN4SetShadFlg(CScnItemModelNw4r* model);
 extern "C" void scnImN4DynStop(CScnItemModelNw4r* model, const nw4r::math::VEC3* vec);
 
 // scnImN4Teardown cross-TU imports: anim sub-object teardown (defined in
@@ -572,10 +524,6 @@ s32 RootNw4r_AttachCamOne(CScnRootNw4r* self, CScnCamLayout* cam);
 // Anim sub-object helpers used by scnImN4PoseHook (defined in
 // CScn_80496B0C.cpp / CMdlAnmUV.cpp / CMdlMouth.cpp).
 
-
-// scnImN4UpdateVis per-frame anim helpers (defined in CMdlAnmEye.cpp /
-// CMdlMouth.cpp): eye-anim / mouth-anim refresh.
-extern "C" void EyeAnm_TickBlink(void* self);
 
 // Fade refresh (defined in CScnItemModel.cpp).
 // Handled-state queries (defined in CScnItemModel.cpp).
@@ -716,7 +664,6 @@ u32 getScnRootPtr(CScn* self);
 extern "C" void MdlDyn_BuildLists(void* self, void* model);
 extern "C" void setupFromModel(void* self, void* model);
 extern "C" void scanNodeUserData(void* self, void* node, void* mtx);
-extern "C" void EyeAnm_RegisterMats(void* self, void* model);
 extern "C" void buildMdlLookMatrices(void* self, void* model);
 extern "C" void MaruShadowBuildScaleTable(void* self, u32* out, void* model);
 extern "C" void EffectActNw4rInitModel(void* self, void* mgr);

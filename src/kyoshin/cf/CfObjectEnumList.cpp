@@ -1361,11 +1361,11 @@ void __ct__800FA9B4(cf::CfObjEnumList* list, CScn* scene, u32 options) {
         cf::CfObjEnumList::sObjInfo* p = ctx.arr[i];
         cf::CfObject* obj = reinterpret_cast<cf::CfObject*>(p->object);
         ml::CVec3 t[2];
-        CfEnumPosBlock* blk = reinterpret_cast<CfEnumPosBlock*>(obj->CfObject_getSubPosWord());
+        nw4r::math::MTX34* blk = obj->CfObject_getSubPosWord();
         if (blk != 0) {
-            float pz = blk->z;
-            float py = blk->y;
-            float px = blk->x;
+            float pz = blk->_23;
+            float py = blk->_13;
+            float px = blk->_03;
             ml::CVec3 tmp;
             tmp.x = px;
             tmp.y = py;
@@ -2835,11 +2835,11 @@ int probePartnerSegment(cf::CfObjEnumList* list, CfEnumActor* aux,
     spotCopy.x = sx;
     spotCopy.y = sy;
     spotCopy.z = sz;
-    CfEnumPosBlock* blk = reinterpret_cast<CfEnumPosBlock*>(reinterpret_cast<cf::CfObject*>(actor)->CfObject_getSubPosWord());
+    nw4r::math::MTX34* blk = reinterpret_cast<cf::CfObject*>(actor)->CfObject_getSubPosWord();
     if (blk != 0) {
-        float tz = blk->z;
-        float ty = blk->y;
-        float tx = blk->x;
+        float tz = blk->_23;
+        float ty = blk->_13;
+        float tx = blk->_03;
         tmp.x = tx;
         tmp.y = ty;
         tmp.z = tz;

@@ -16,7 +16,7 @@ extern const char* lbl_eu_80663C88;
 const char* mdlAnmUVGetGlobal74();   // second-eye material-name prefix (CMdlAnmUV.cpp)
 
 // Minimal owner-model view (defined in CMdlAnmEye.cpp).
-struct CMdlAnmEyeModel;
+class CScnItemModelNw4r;
 
 // Eye-blink animation state machine for a material pair (two eyes).
 class CMdlAnmEye {
@@ -24,7 +24,7 @@ public:
     CMdlAnmEye();
     virtual ~CMdlAnmEye();
 
-    /* 0x04 */ CMdlAnmEyeModel* field_04;   // Owner model object (CScnItemModelNw4r view)
+    /* 0x04 */ CScnItemModelNw4r* field_04;   // Owner model object
     /* 0x08 */ u32 field_08[2];             // Material ids (field_08[0]=left, [1]=right)
     /* 0x10 */ u32 field_10;
     /* 0x14 */ u32 field_14;
@@ -35,3 +35,6 @@ public:
     /* 0x28 */ f32 field_28;                // Current anim offset
     /* 0x2C */ s32 value2C;                 // Global state
 };
+
+extern "C" void EyeAnm_RegisterMats(CMdlAnmEye* self, CScnItemModelNw4r* model);
+extern "C" void EyeAnm_TickBlink(CMdlAnmEye* ths);

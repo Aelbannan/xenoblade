@@ -166,7 +166,7 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
             this->field_0x1480 =
                 Construct__Q34nw4r3g3d12ScnMdlExpandFP12MEMAllocatorPUlUlPQ34nw4r3g3d12ScnMdlSimple(
                     &this->allocator, 0, 4,
-                    (nw4r::g3d::ScnMdlSimple*)this->field_0x147C);
+                    this->field_0x147C);
             this->field_0x1478 = nw4r::g3d::ScnGroup::Construct(
                 &this->allocator, 0, 1);
             this->field_0x1470->Insert(this->field_0x1470->Size(),
@@ -189,17 +189,16 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
 
     // Scene-object callbacks: the +0x1468 anchor (or this when null) is the
     // callback object; timing/exec-op masks are raised.
-    void* cbExec = (u8*)this + ((this != 0) ? 0x1468 : 0);
-    ((CScnItemModelNw4rScnObjD4*)this->field_0x147C)->field_0xD4 = cbExec;
-    ((nw4r::g3d::ScnObj*)this->field_0x147C)->EnableScnObjCallbackTiming(
+    this->field_0x147C->SetScnObjCallback(this);
+    this->field_0x147C->EnableScnObjCallbackTiming(
         nw4r::g3d::ScnObj::CALLBACK_TIMING_A);
-    ((nw4r::g3d::ScnObj*)this->field_0x147C)->EnableScnObjCallbackTiming(
+    this->field_0x147C->EnableScnObjCallbackTiming(
         (nw4r::g3d::ScnObj::Timing)4);
-    ((nw4r::g3d::ScnObj*)this->field_0x147C)->EnableScnObjCallbackExecOp(
+    this->field_0x147C->EnableScnObjCallbackExecOp(
         nw4r::g3d::ScnObj::EXECOP_DRAW_OPA);
-    ((nw4r::g3d::ScnObj*)this->field_0x147C)->EnableScnObjCallbackExecOp(
+    this->field_0x147C->EnableScnObjCallbackExecOp(
         nw4r::g3d::ScnObj::EXECOP_DRAW_XLU);
-    ((nw4r::g3d::ScnObj*)this->field_0x147C)->EnableScnObjCallbackExecOp(
+    this->field_0x147C->EnableScnObjCallbackExecOp(
         nw4r::g3d::ScnObj::EXECOP_CALC_WORLD);
 
     // Frame table carved from the +0x864 pool (0x20 bytes), then the model
@@ -208,17 +207,16 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
     this->mFrameTbl.count = 0;
     this->mFrameTbl.cap = 8;
     this->field_860 += 0x20;
-    void* mdlCb = (u8*)this + ((this != 0) ? 0x1464 : 0);
-    ((CScnItemModelNw4rScnMdl11C*)this->field_0x147C)->field_0x11C = mdlCb;
-    ((nw4r::g3d::ScnMdlSimple*)this->field_0x147C)->EnableScnMdlCallbackTiming(
+    this->field_0x147C->SetScnMdlCallback(this);
+    this->field_0x147C->EnableScnMdlCallbackTiming(
         (nw4r::g3d::ScnObj::Timing)1);
-    ((nw4r::g3d::ScnMdlSimple*)this->field_0x147C)->EnableScnMdlCallbackTiming(
+    this->field_0x147C->EnableScnMdlCallbackTiming(
         (nw4r::g3d::ScnObj::Timing)2);
-    ((nw4r::g3d::ScnMdlSimple*)this->field_0x147C)->EnableScnMdlCallbackTiming(
+    this->field_0x147C->EnableScnMdlCallbackTiming(
         (nw4r::g3d::ScnObj::Timing)4);
-    ((nw4r::g3d::ScnMdl*)this->field_0x147C)->SetScnObjOption(
+    this->field_0x147C->SetScnObjOption(
         nw4r::g3d::ScnMdl::OPTID_VISBUFFER_REFRESH_NEEDED, 0);
-    ((nw4r::g3d::ScnMdl*)this->field_0x147C)->SetScnObjOption(
+    this->field_0x147C->SetScnObjOption(
         nw4r::g3d::ScnObj::OPTID_ENABLE_CULLING, 0);
 
     // Sub-object init hooks gated on the flag bits; both shadow-node ids
@@ -303,7 +301,7 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
         this->field_0x1490 = obj;
         nw4r::g3d::ResMdl bindMdl(mdl.ptr());
         obj->Bind(bindMdl);
-        ((nw4r::g3d::ScnMdl*)this->field_0x147C)->SetAnmObj(
+        this->field_0x147C->SetAnmObj(
             (nw4r::g3d::AnmObj*)obj,
             (nw4r::g3d::ScnMdlSimple::AnmObjType)6);
     }
@@ -318,7 +316,7 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
         if (obj != 0) {
             nw4r::g3d::ResMdl bindMdl(mdl.ptr());
             obj->Bind(bindMdl);
-            ((nw4r::g3d::ScnMdl*)this->field_0x147C)->SetAnmObj(
+            this->field_0x147C->SetAnmObj(
                 (nw4r::g3d::AnmObj*)obj,
                 (nw4r::g3d::ScnMdlSimple::AnmObjType)6);
         }
@@ -334,7 +332,7 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
         if (obj != 0) {
             nw4r::g3d::ResMdl bindMdl(mdl.ptr());
             obj->Bind(bindMdl);
-            ((nw4r::g3d::ScnMdl*)this->field_0x147C)->SetAnmObj(
+            this->field_0x147C->SetAnmObj(
                 (nw4r::g3d::AnmObj*)obj,
                 (nw4r::g3d::ScnMdlSimple::AnmObjType)6);
         }
@@ -415,15 +413,15 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
             this->field_0x14A0 = node.GetID();
             scnImN4AddFrameId(this, this->field_0x14A0);
             nw4r::math::MTX34* worldMtx =
-                ((nw4r::g3d::ScnMdlSimple*)this->field_0x147C)->GetWldMtxArray() +
+                this->field_0x147C->GetWldMtxArray() +
                 node.GetMtxID();
-            this->field_0x14AC = (CScnItemModelNw4r14AC*)worldMtx;
+            this->field_0x14AC = worldMtx;
             nw4r::g3d::ResNode nodeCopy = node;
             scanNodeUserData(&this->mMaterial, &nodeCopy, worldMtx);
         }
     }
 
-    MdlMouthBindModel(&this->field_0x1700, (CMdlOwnerCtx*)this);
+    MdlMouthBindModel(&this->field_0x1700, this);
 
     // CMdlLook: carve 0x74 bytes from the +0x864 pool when it fits, else
     // allocate from the scene root's MemManager handle. The placement-new
@@ -457,7 +455,7 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
         u32 numMats = resMdl.GetResMatNumEntries();
         for (u32 i = 0; i < numMats; i++) {
             nw4r::g3d::ScnMdl::CopiedMatAccess access(
-                (nw4r::g3d::ScnMdl*)this->field_0x147C, i);
+                this->field_0x147C, i);
             const nw4r::g3d::ResMat mat = resMdl.GetResMat(i);
             nw4r::g3d::ResTev tev = resMdl.GetResTev(i);
             bool kColorPath = true;
@@ -581,10 +579,9 @@ CScnItemModelNw4r::~CScnItemModelNw4r() {
 
 u32 CScnItemModelNw4r::vfuncA8() { return this->field_0x14C0; }
 
-extern "C" void scnImN4SetShadFlg(u8* model) {
-    CScnItemModelNw4r* m = (CScnItemModelNw4r*)model;
-    m->shadowNodes[0].field_0x1E |= 1;
-    m->shadowNodes[1].field_0x1E |= 1;
+extern "C" void scnImN4SetShadFlg(CScnItemModelNw4r* model) {
+    model->shadowNodes[0].field_0x1E |= 1;
+    model->shadowNodes[1].field_0x1E |= 1;
 }
 
 extern "C" void scnImN4DynStart(CScnItemModelNw4r* model) { MdlDyn_MarkAllDynamic(reinterpret_cast<CMdlDynSet*>(&model->mDynamics)); }
@@ -612,7 +609,7 @@ void CScnItemModelNw4r::vfuncA4(u32 param) {
         while (it != (CScnItemModel824Entry*)this->member824.field_0 +
                                this->member824.field_4) {
             nw4r::g3d::ScnMdl::CopiedVisAccess access(
-                (nw4r::g3d::ScnMdl*)this->field_0x147C, it->field_0);
+                this->field_0x147C, it->field_0);
             access.SetVisibilityEx(param != 0 && gate != 0 &&
                                    (it->flags & 1) != 0 &&
                                    (it->flags & 8) != 0 &&
@@ -649,7 +646,7 @@ void CScnItemModelNw4r::vfuncB4(u32 enable) {
          i < nw4r::g3d::ResMdl(this->field_0x146C).GetResMatNumEntries();
          i++) {
         nw4r::g3d::ScnMdl::CopiedMatAccess access(
-            (nw4r::g3d::ScnMdl*)this->field_0x147C, i);
+            this->field_0x147C, i);
         // Declared before `tev` to match retail's stack slot order.
         GXTevColorChan chan;
         nw4r::g3d::ResTev tev = access.GetResTevEx();
@@ -805,8 +802,7 @@ void CScnItemModelNw4r::update() {
     u32 oldBit = 0;
     if (this->mFrameTbl.count != 0) {
         // Retail loads the full word and stores the low half.
-        ((CScnItemModelNw4rScnObj122*)this->field_0x147C)->field_0x122 =
-            (u16)*this->mFrameTbl.data;
+        this->field_0x147C->SetScnMdlCallbackNodeID(*this->mFrameTbl.data);
     }
     this->field_0x16C4 = 0;
     ((CScnItemModel*)this)->CScnItemModel::update();
@@ -852,12 +848,7 @@ void CScnItemModelNw4r::update() {
         this->field_0x147C->SetMtx(nw4r::g3d::ScnObj::MTX_LOCAL,
                                    *(const nw4r::math::MTX34*)&this->mTransform.mLocalMat);
     }
-    ((CScnItemModelNw4rScnScale*)this->field_0x147C)->mScale[0] =
-        this->mScale.x;
-    ((CScnItemModelNw4rScnScale*)this->field_0x147C)->mScale[1] =
-        this->mScale.y;
-    ((CScnItemModelNw4rScnScale*)this->field_0x147C)->mScale[2] =
-        this->mScale.z;
+    this->field_0x147C->SetScale(*static_cast<const nw4r::math::VEC3*>(this->mScale));
     if (this->flags7A4 & 0x1000) {
         MdlDyn_UpdateAnimSpeed(reinterpret_cast<CMdlDynModelRef*>(&this->mDynamics));
     }
@@ -924,11 +915,11 @@ void CScnItemModelNw4r::update() {
 // the +0x310/+0x314/+0x318 slots.
 void CScnItemModelNw4r::vfuncD0() {
     ((CScnItemModel*)this)->CScnItemModel::vfuncD0();
-    CScnItemModelNw4r14AC* src = this->field_0x14AC;
+    nw4r::math::MTX34* src = this->field_0x14AC;
     if (src != 0) {
-        this->mPos.x = src->f0xC;
-        this->mPos.y = src->f0x1C;
-        this->mPos.z = src->f0x2C;
+        this->mPos.x = src->_03;
+        this->mPos.y = src->_13;
+        this->mPos.z = src->_23;
     } else {
         ml::CAttrTransform* t = (ml::CAttrTransform*)simGetLeafActData(this);
         // Two u32 copies with the +4 store first (retail's exact order and
@@ -948,10 +939,7 @@ extern "C" void scnImN4PushXform(CScnItemModelNw4r* model) {
     ((ml::CAttrTransform*)simGetLeafActData(model))->update();
     model->field_0x147C->SetMtx(nw4r::g3d::ScnObj::MTX_LOCAL,
                                *(const nw4r::math::MTX34*)&model->mTransform.mLocalMat);
-    CScnItemModelNw4rScnScale* scn = (CScnItemModelNw4rScnScale*)model->field_0x147C;
-    scn->mScale[0] = model->mScale.x;
-    scn->mScale[1] = model->mScale.y;
-    scn->mScale[2] = model->mScale.z;
+    model->field_0x147C->SetScale(*static_cast<const nw4r::math::VEC3*>(model->mScale));
 }
 
 u32 CScnItemModelNw4r::vfunc74() {
@@ -1269,12 +1257,12 @@ void CScnItemModelNw4r::vfuncCC() {
         this->field_0x1490 = 0;
     }
     if (this->field_0x1488 != 0) {
-        ((nw4r::g3d::ScnMdl*)this->field_0x147C)->RemoveAnmObj(
+        this->field_0x147C->RemoveAnmObj(
             (nw4r::g3d::AnmObj*)this->field_0x1488);
         ((nw4r::g3d::G3dObj*)this->field_0x1488)->Destroy();
     }
     if (this->field_0x148C != 0) {
-        ((nw4r::g3d::ScnMdl*)this->field_0x147C)->RemoveAnmObj(
+        this->field_0x147C->RemoveAnmObj(
             (nw4r::g3d::AnmObj*)this->field_0x148C);
         ((nw4r::g3d::G3dObj*)this->field_0x148C)->Destroy();
     }
@@ -1552,7 +1540,7 @@ void CScnItemModelNw4r::ExecCallbackC(nw4r::math::MTX34* mtxs, nw4r::g3d::ResMdl
             nw4r::g3d::ResMdl srcMdl(link->field_0x146C);
             // Source model's per-node world-matrix array (ScnMdlSimple +0xEC).
             nw4r::math::MTX34* srcArray =
-                ((nw4r::g3d::ScnMdlSimple*)link->field_0x147C)->GetWldMtxArray();
+                link->field_0x147C->GetWldMtxArray();
             for (u32 i = 0; i < count; i++) {
                 nw4r::g3d::ResNode node =
                     nw4r::g3d::ResMdl(this->field_0x146C).GetResNode(i);
@@ -1587,7 +1575,7 @@ void CScnItemModelNw4r::ExecCallbackC(nw4r::math::MTX34* mtxs, nw4r::g3d::ResMdl
                                 .GetResNodeNumEntries();
                 nw4r::g3d::ResMdl srcMdl(other->field_0x146C);
                 nw4r::math::MTX34* srcArray =
-                    static_cast<nw4r::g3d::ScnMdlSimple*>(other->field_0x147C)
+                    other->field_0x147C
                         ->GetWldMtxArray();
                 for (u32 i = 0; i < count; i++) {
                     nw4r::g3d::ResNode node =
@@ -1660,11 +1648,11 @@ void CScnItemModelNw4r::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing param,
         (*hook)->v02(this);
         hook++;
     }
-    CScnItemModelNw4r14AC* src = this->field_0x14AC;
+    nw4r::math::MTX34* src = this->field_0x14AC;
     if (src != 0) {
-        this->value2DC = src->f0xC;
-        this->value2E0 = src->f0x1C;
-        this->value2E4 = src->f0x2C;
+        this->value2DC = src->_03;
+        this->value2E0 = src->_13;
+        this->value2E4 = src->_23;
         f32 mag = PSVECMag((const Vec*)src);
         this->value2E8 = this->value7AC * mag;
         if (this->field_854 != 0) {
@@ -2201,7 +2189,7 @@ void CScnItemModelNw4r::vfunc48(float param) {
                               .GetResMatNumEntries();
             for (u32 i = 0; i < numMats; i++) {
                 nw4r::g3d::ScnMdl::CopiedMatAccess access(
-                    (nw4r::g3d::ScnMdl*)this->field_0x147C, i);
+                    this->field_0x147C, i);
                 const nw4r::g3d::ResMat mat =
                     nw4r::g3d::ResMdl(this->field_0x146C).GetResMat(i);
                 nw4r::g3d::ResTev tev =
@@ -2248,7 +2236,7 @@ void CScnItemModelNw4r::vfunc48(float param) {
             nw4r::g3d::ResMdl(this->field_0x146C).GetResMatNumEntries();
         for (u32 i = 0; i < numMats; i++) {
             nw4r::g3d::ScnMdl::CopiedMatAccess access(
-                (nw4r::g3d::ScnMdl*)this->field_0x147C, i);
+                this->field_0x147C, i);
             const nw4r::g3d::ResMat mat =
                 nw4r::g3d::ResMdl(this->field_0x146C).GetResMat(i);
             nw4r::g3d::ResTev tev =
@@ -2611,7 +2599,7 @@ nw4r::math::MTX34* CScnItemModelNw4r::vfunc3C(const char* name) {
         return 0;
     }
     u32 mtxID = node.GetMtxID();
-    return ((nw4r::g3d::ScnMdlSimple*)this->field_0x147C)->GetWldMtxArray() + mtxID;
+    return this->field_0x147C->GetWldMtxArray() + mtxID;
 }
 
 // scnImN4MtxByIdx: resolve the node at `index` in the model resource and
@@ -2626,7 +2614,7 @@ nw4r::math::MTX34* CScnItemModelNw4r::vfunc40(u32 index) {
         return 0;
     }
     u32 mtxID = node.GetMtxID();
-    return ((nw4r::g3d::ScnMdlSimple*)this->field_0x147C)->GetWldMtxArray() + mtxID;
+    return this->field_0x147C->GetWldMtxArray() + mtxID;
 }
 
 // Node/shadow assert + warning strings (.data).

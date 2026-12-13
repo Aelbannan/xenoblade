@@ -445,7 +445,7 @@ void* cf::CfObjectModel::CfObject_findNodeMatrix(const char* name) const {
         return 0;
     }
     nw4r::g3d::ResMdl resMdl(sub->field_0x146C);
-    nw4r::g3d::ScnMdlSimple* table = static_cast<nw4r::g3d::ScnMdlSimple*>(sub->field_0x147C);
+    nw4r::g3d::ScnMdlSimple* table = sub->field_0x147C;
     nw4r::g3d::ResNode node = resMdl.GetResNode(name);
     if (node.ptr() == 0) {
         return 0;
@@ -463,7 +463,7 @@ void* cf::CfObjectModel::CfObject_getIndexedNodeMatrix(u32 idx) const {
         return 0;
     }
     nw4r::g3d::ResMdl resMdl(sub->field_0x146C);
-    nw4r::g3d::ScnMdlSimple* table = static_cast<nw4r::g3d::ScnMdlSimple*>(sub->field_0x147C);
+    nw4r::g3d::ScnMdlSimple* table = sub->field_0x147C;
     nw4r::g3d::ResNode node = resMdl.GetResNode(idx);
     if (node.ptr() == 0) {
         return 0;
@@ -471,14 +471,13 @@ void* cf::CfObjectModel::CfObject_getIndexedNodeMatrix(u32 idx) const {
     return table->GetWldMtxArray()[node.GetMtxID()];
 }
 
-// Return the sub-object's +0x14AC word when a sub-object exists and its
-// +0x7A4 0x40000000 flag is set, else 0. The retail symbol is Fv with a
-// value return, so the exact mangled name is written verbatim.
-u32 cf::CfObjectModel::CfObject_getSubPosWord() {
+// Return the sub-object's bound world matrix (+0x14AC) when a sub-object
+// exists and its +0x7A4 0x40000000 flag is set, else 0.
+nw4r::math::MTX34* cf::CfObjectModel::CfObject_getSubPosWord() {
     CScnItemModelNw4r* sub = this->mSubObj98;
     u32 flag = (sub != 0) && ((sub->flags7A4 & 0x40000000) != 0);
     if (flag != 0) {
-        return reinterpret_cast<u32>(sub->field_0x14AC);
+        return sub->field_0x14AC;
     }
     return 0;
 }

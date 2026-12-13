@@ -63,7 +63,7 @@ extern "C" int UVAnm_PushPairSRT(CMdlAnmUV* self, u32 nodeId,
             }
         }
         nw4r::g3d::ScnMdl::CopiedMatAccess cma(
-            (nw4r::g3d::ScnMdl*)self->field_04->field_0x147C,
+            self->field_04->field_0x147C,
             self->field_18[i]);
         texSrt = cma.GetResTexSrt(false);
         if (!texSrt.IsValid()) {

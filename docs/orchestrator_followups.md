@@ -2305,3 +2305,22 @@ virtual calls. They are not hand-placed free functions.
   CfObjectMap+0x2F2C, which only has 0xC bytes) and the 0x20 global walk-node pool `sWalkTableLocator`
   (clearPoolFlags, allocateNodeStorage, configurePoolLayout, getNodeBlock, freePoolAllocation, create/freeGlobalHeap).
   Users: CtrlMovePC/Base, CTaskGame, code_8047D2AC, UnkClass_8047E110.
+
+## cp149 (2026-12-13): UnkClass_8047CD0C split into owner + global pool
+
+- `monolib/scn/UnkClass_8047CD0C.hpp` now defines both classes (previously a .cpp-local struct plus
+  per-TU views): **UnkClass_8047CD0C** (0xC owner embedded at CfObjectMap+0x2F2C: initFromConfig(u8*),
+  initNodePool(handle,size,count), allocFreeNode, releaseNode(UnkClass_8047E064*), clearPoolData,
+  resetPoolState, static refresh/releasePoolMemory) and **UnkClass_8047D02C** (0x20 global pool
+  `sWalkTableLocator`, named by its first function's JP address: clearPoolFlags, allocateNodeStorage,
+  configurePoolLayout, getNodeBlock(u32), freePoolAllocation, static create/freeGlobalHeap). The retail
+  function order (owner methods, then pool methods) matches this split. 10 renames (Fv fake arity → real
+  params, owner→pool class).
+- Callers converted to member calls: CfObjectMap (last 4 mangled_c), CtrlMoveBase/CtrlMovePC
+  (`cf::CCtrlMoveMgr2F2C` view and the local partial `UnkClass_8047CD0C` decl removed; `mpSomePtr`/`mTask`
+  typed `UnkClass_8047E064*`; the no-arg `allocFreeNode__…Fv()` calls that relied on r3 holding `p` are
+  now `p->allocFreeNode()`), CTaskGame (static refresh/release), code_8047D2AC (`attachScnNode` now
+  passes its index explicitly to `sWalkTableLocator.getNodeBlock(val)` instead of the r4 pass-through).
+- Open: `gm + 0x2F2C` casts in CtrlMove* (UnkClass_80083298 = game sub-manager is probably the
+  CfObjectMap itself); `sinit_8047D290` hand-writes what is likely an inline ctor of UnkClass_8047D02C;
+  UnkClass_8047E110.cpp still views `sWalkTableLocator` as `Fe48Table`.

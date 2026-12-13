@@ -4,6 +4,7 @@
 #include <revolution/MTX.h>
 #include "monolib/math/CVec3.hpp"
 #include "monolib/coli/CColiProc.hpp"
+#include "monolib/scn/UnkClass_8047CD0C.hpp"
 
 namespace cf {
 
@@ -29,7 +30,7 @@ namespace cf {
         ml::CVec3 mPosition;     // 0x0C
         ml::CVec3 mVelocity;     // 0x18
         ml::CVec3 field_0x24;    // 0x24
-        void* mpSomePtr;         // 0x30
+        UnkClass_8047E064* mpSomePtr; // 0x30 move node (UnkClass_8047CD0C pool)
         CCtrlMoveData* mpDataPtr; // 0x34 owner object (ctor param)
         f32 mFloatParam1;        // 0x38
         f32 mFloatParam2;        // 0x3C
@@ -56,10 +57,6 @@ namespace cf {
 
     // Sub-object at CfGameManager's instance slot +0x2F2C: its first word
     // decides whether the per-object move instance is created lazily.
-    struct CCtrlMoveMgr2F2C {
-        u32 field_0x00;
-    };
-
 } // namespace cf
 
 extern cf::CtrlEneAiCall sEneColiProbeBuffer;
@@ -68,7 +65,6 @@ extern cf::CtrlEneAiCall sEneColiProbeBuffer;
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // ---------------------------------------------------------------------------
 
-extern "C" void* allocFreeNode__17UnkClass_8047CD0CFv();
 extern "C" int runWalkerTick__17UnkClass_8047D2ACFv(void* a, void* b, void* c,
                                                      f32 d, f32 e, const void* f);
 extern "C" int updateWalker__17UnkClass_8047D2ACFv(void* a, void* b, const void* c,

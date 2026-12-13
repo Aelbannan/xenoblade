@@ -45,7 +45,7 @@ void cf::CfObjectMap::CfObject_releaseMoveTargets() {
         Scn_IsAnimActiveOrNull((CScnItemModel*)this->field_0xEC);
         this->field_0xEC = 0;
     }
-    resetPoolState__17UnkClass_8047CD0CFv(&this->field_0x2F2C);
+    this->field_0x2F2C.resetPoolState();
     if (this->field_0xE0 != 0) {
         this->field_0xE0 = 0;
         CDeviceVI::waitForDrawDone();
@@ -235,12 +235,11 @@ void CfObjectMap_updateEvents(cf::CfObjectMap* self) {
         self->field_0xDC = CfRes_getLazyField20(resC->field_0x2C, resC);
         void* sub = scnImN4BuildByIdx(gmScene, self->field_0x90, 5, 1, 0, 0x30);
         CfModel_InstallSub(self, (cf::CfObjectModelSub98*)sub);
-        clearPoolData__17UnkClass_8047CD0CFv(&self->field_0x2F2C);
+        self->field_0x2F2C.clearPoolData();
         if (self->field_0xDC != 0) {
             self->field_0xEC = Scn_InitGlobalB(gmScene, self->field_0xDC, buf);
-            initNodePool__17UnkClass_8047CD0CFv(&self->field_0x2F2C,
-                                                 (void*)mtl::MemManager::getHandleMEM1(), 0xB0000, 0x32);
-            initFromConfig__17UnkClass_8047CD0CFv(&self->field_0x2F2C, self->field_0xDC);
+            self->field_0x2F2C.initNodePool(mtl::MemManager::getHandleMEM1(), 0xB0000, 0x32);
+            self->field_0x2F2C.initFromConfig((u8*)self->field_0xDC);
         }
         if (self->field_0xE0 != 0) {
             if (self->field_0xF0.initMpfSystem((UnkDesc8047BB54*)self->field_0xE0,

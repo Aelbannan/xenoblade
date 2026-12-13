@@ -60,28 +60,6 @@ struct UnkCfgHead {
 // Node-pool layout
 // ------------------------------------------------------------------
 
-struct UnkClass_8047CD0C {
-    void configurePoolLayout(UnkClass_8047CD0C* src);
-    u8* allocateNodeStorage(mtl::ALLOC_HANDLE handle, u32 size, u32 nodeCount);
-    UnkClass_8047E064* allocFreeNode();
-    void clearPoolData();
-    void resetPoolState();
-    void refreshPoolMemory();
-    void releasePoolMemory();
-    void clearPoolFlags();
-    void freePoolAllocation();
-    void createGlobalHeap();
-    void freeGlobalHeap();
-
-    u8* mData;        // 0x00 - owned allocation (freed/deallocated)
-    u32 mField04;     // 0x04 - base/geometry (node-array base or a count)
-    u32 mField08;     // 0x08 - count/geometry
-    u16* mNodes;      // 0x0C - base of node index array
-    u32 mNodeCount;   // 0x10
-    u32 mStride;      // 0x14
-    u32 mFlags;       // 0x18
-    u32 mPad1C;       // 0x1C (retail pool symbol spans 0x20; tail unused)
-};
 
 // ------------------------------------------------------------------
 // Extern declarations for the retail-linked node/scene helpers used by
@@ -101,7 +79,6 @@ extern "C" void attachScnNode__17UnkClass_8047E064Fv(UnkClass_8047E064* self, u3
 // linker names; plain globals are not mangled so no extern "C" needed).
 // ------------------------------------------------------------------
 
-extern UnkClass_8047CD0C sWalkTableLocator; // node pool (bss)
 u8* sWalkNodeStorage;    // name-guess: walk-node storage pointer; owned allocation slot (sbss)
 
 // ------------------------------------------------------------------
@@ -111,24 +88,23 @@ u8* sWalkNodeStorage;    // name-guess: walk-node storage pointer; owned allocat
 extern "C" void init__17UnkClass_8047E110Fv(UnkClass_8047E110* self, void* desc);
 // ------------------------------------------------------------------
 
-extern "C" void initFromConfig__17UnkClass_8047CD0CFv(UnkClass_8047CD0C* self,
-                                                      u8* config) {
+void UnkClass_8047CD0C::initFromConfig(u8* config) {
     s32 i;
     s32 off;
-    self->mData = 0;
+    mData = 0;
     if (((UnkCfgHead*)config)->magic != 0x57504F49) {
         return;
     }
     config += 0xC;
-    self->mData = config;
+    mData = config;
     init__17UnkClass_8047E110Fv((UnkClass_8047E110*)lbl_eu_80658560, config);
-    sWalkTableLocator.configurePoolLayout((UnkClass_8047CD0C*)self->mData);
-    if (self->mField08 != 0) {
+    sWalkTableLocator.configurePoolLayout((UnkClass_8047D02C*)mData);
+    if (mField08 != 0) {
         i = 0;
         off = 0;
-        for (; i < (s32)self->mField08; i++) {
+        for (; i < (s32)mField08; i++) {
             attachScnNode__17UnkClass_8047E064Fv(
-                (UnkClass_8047E064*)(self->mField04 + off), i);
+                (UnkClass_8047E064*)(mField04 + off), i);
             off += 0x28;
         }
     }
@@ -139,25 +115,24 @@ extern "C" void initFromConfig__17UnkClass_8047CD0CFv(UnkClass_8047CD0C* self,
 // Fv-annotated but really takes (handle, size, nodeCount) in r4-r6.
 // ------------------------------------------------------------------
 
-extern "C" void initNodePool__17UnkClass_8047CD0CFv(UnkClass_8047CD0C* self,
-                                                      mtl::ALLOC_HANDLE handle,
-                                                      u32 size, u32 nodeCount) {
-    self->mField04 = (u32)sWalkTableLocator.allocateNodeStorage(handle, size, nodeCount);
-    self->mField08 = nodeCount;
+void UnkClass_8047CD0C::initNodePool(mtl::ALLOC_HANDLE handle, u32 size,
+                                     u32 nodeCount) {
+    mField04 = (u32)sWalkTableLocator.allocateNodeStorage(handle, size, nodeCount);
+    mField08 = nodeCount;
     s32 i = 0;
     s32 off = 0;
-    while (i < (s32)self->mField08) {
-        ((UnkClass_8047E064*)(self->mField04 + off))->resetScnState();
+    while (i < (s32)mField08) {
+        ((UnkClass_8047E064*)(mField04 + off))->resetScnState();
         off += 0x28;
         i++;
     }
-    if (self->mData) {
+    if (mData) {
         s32 o;
         s32 k = 0;
         o = 0;
-        while (k < (s32)self->mField08) {
+        while (k < (s32)mField08) {
             attachScnNode__17UnkClass_8047E064Fv(
-                (UnkClass_8047E064*)(self->mField04 + o), k);
+                (UnkClass_8047E064*)(mField04 + o), k);
             o += 0x28;
             k++;
         }
@@ -190,21 +165,20 @@ UnkClass_8047E064* UnkClass_8047CD0C::allocFreeNode() {
 // (or of every element when target is NULL).  Fv-annotated, real arg in r4.
 // ------------------------------------------------------------------
 
-extern "C" void releaseNode__17UnkClass_8047CD0CFv(UnkClass_8047CD0C* self,
-                                                      UnkClass_8047E064* target) {
-    if (!self->mData) return;
+void UnkClass_8047CD0C::releaseNode(UnkClass_8047E064* target) {
+    if (!mData) return;
     if (target) {
         // Compare via i*0x28, which MWCC strength-reduces into an advancing
         // offset; the match path recomputes via mulli (retail's dual cursor).
-        for (s32 i = 0; i < (s32)self->mField08; i++) {
-            if (target == (UnkClass_8047E064*)(self->mField04 + i * 0x28)) {
-                ((UnkClass_8047E064*)self->mField04)[i].mFlags &= ~1;
+        for (s32 i = 0; i < (s32)mField08; i++) {
+            if (target == (UnkClass_8047E064*)(mField04 + i * 0x28)) {
+                ((UnkClass_8047E064*)mField04)[i].mFlags &= ~1;
                 return;
             }
         }
     } else {
-        for (s32 i = 0; i < (s32)self->mField08; i++) {
-            ((UnkClass_8047E064*)self->mField04)[i].mFlags &= ~1;
+        for (s32 i = 0; i < (s32)mField08; i++) {
+            ((UnkClass_8047E064*)mField04)[i].mFlags &= ~1;
         }
     }
 }
@@ -230,17 +204,17 @@ void UnkClass_8047CD0C::resetPoolState() {
 
 // refreshPoolMemory -- tail-call to createGlobalHeap (reallocate pool storage)
 void UnkClass_8047CD0C::refreshPoolMemory() {
-    createGlobalHeap();
+    UnkClass_8047D02C::createGlobalHeap();
 }
 
 // releasePoolMemory -- tail-call to freeGlobalHeap (release pool storage)
 void UnkClass_8047CD0C::releasePoolMemory() {
-    freeGlobalHeap();
+    UnkClass_8047D02C::freeGlobalHeap();
 }
 
 // clearPoolFlags -- clear flags word. noinline so the CFBC/CFD0 callers emit a
 // tail-call `b` instead of inlining (retail keeps them as separate functions).
-void UnkClass_8047CD0C::clearPoolFlags() {
+void UnkClass_8047D02C::clearPoolFlags() {
     mFlags = 0;
 }
 
@@ -253,7 +227,7 @@ void UnkClass_8047CD0C::clearPoolFlags() {
 // real `bl` to it (retail keeps it a separate function).
 // ------------------------------------------------------------------
 
-u8* UnkClass_8047CD0C::allocateNodeStorage(mtl::ALLOC_HANDLE handle,
+u8* UnkClass_8047D02C::allocateNodeStorage(mtl::ALLOC_HANDLE handle,
                                            u32 size, u32 nodeCount) {
     if (!sWalkNodeStorage) {
         // Nested identical null-tests -> one cmp + two beq (dead second
@@ -283,7 +257,7 @@ u8* UnkClass_8047CD0C::allocateNodeStorage(mtl::ALLOC_HANDLE handle,
 // noinline so the CD0C constructor emits a real `bl` to it.
 // ------------------------------------------------------------------
 
-void UnkClass_8047CD0C::configurePoolLayout(UnkClass_8047CD0C* src) {
+void UnkClass_8047D02C::configurePoolLayout(UnkClass_8047D02C* src) {
     if (!(mFlags & 1)) return;
 
     u32 cap = (u32)src->mData;
@@ -318,17 +292,17 @@ void UnkClass_8047CD0C::configurePoolLayout(UnkClass_8047CD0C* src) {
 // mangled name via extern "C" (§17.6).
 // ------------------------------------------------------------------
 
-extern "C" u16* getNodeBlock__17UnkClass_8047CD0CFv(UnkClass_8047CD0C* self, u32 index) {
+u16* UnkClass_8047D02C::getNodeBlock(u32 index) {
     // Success block falls through into the shared return-0 tail, matching retail's
     // compute-in-the-middle / li r3,0-at-the-end layout.
-    if ((self->mFlags & 2) && self->mNodeCount > index) {
-        return self->mNodes + (index * self->mStride);
+    if ((mFlags & 2) && mNodeCount > index) {
+        return mNodes + (index * mStride);
     }
     return 0;
 }
 
 // freePoolAllocation -- release owned allocation and reset pool fields
-void UnkClass_8047CD0C::freePoolAllocation() {
+void UnkClass_8047D02C::freePoolAllocation() {
     if (!sWalkNodeStorage) {
         if (mData) {
             mtl::MemManager::deallocate(mData);
@@ -342,7 +316,7 @@ void UnkClass_8047CD0C::freePoolAllocation() {
 // createGlobalHeap -- (re)allocate the pool storage slot. noinline so refreshPoolMemory
 // emits a tail-call `b` rather than inlining this body. The duplicated `lbl || lbl`
 // makes MWCC CSE the null-test into one cmp + two beq (dead second branch).
-void UnkClass_8047CD0C::createGlobalHeap() {
+void UnkClass_8047D02C::createGlobalHeap() {
     // Nested identical null-tests so MWCC emits two beq-skip branches (dead second
     // branch) before the deallocate, matching retail's double-beq shape.
     if (sWalkNodeStorage) {
@@ -358,7 +332,7 @@ void UnkClass_8047CD0C::createGlobalHeap() {
 // freeGlobalHeap -- release the pool storage slot. noinline so releasePoolMemory
 // emits a tail-call `b` rather than inlining this body. Same duplicate-null-test
 // trick as D208 for the retail dead-beq shape.
-void UnkClass_8047CD0C::freeGlobalHeap() {
+void UnkClass_8047D02C::freeGlobalHeap() {
     // Nested identical null-tests -> two beq-skip branches (dead second branch),
     // matching retail's double-beq before deallocate.
     if (sWalkNodeStorage) {
@@ -382,7 +356,7 @@ extern "C" void sinit_8047D290() {
 // ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
 // [.bss] 0x80658540-0x80658648 (0x108 = 264B): node-pool manager object
 // (0x20) + scene-manager block (0xA8) + two tail objects (0x30 / 0x10).
-UnkClass_8047CD0C sWalkTableLocator;  // node pool (0x20)
+UnkClass_8047D02C sWalkTableLocator;  // node pool (0x20)
 u8 lbl_eu_80658560[0xA8];           // scene manager (UnkClass_8047E110)
 u8 sWalkWaypointTable[0x30];
 f32 sMaruShadowCenter[4];

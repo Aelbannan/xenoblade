@@ -9,6 +9,7 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "monolib/util/FixStr.hpp"  // ml::FixStr<64> for Tok_FormatStr (matches IResInfo.hpp)
 #include "monolib/mpfsys/code_8047BB54.hpp"
+#include "monolib/scn/UnkClass_8047CD0C.hpp"
 namespace cf { class IResInfo; }
 class CScnEnvLgtCtrlListItem;
 
@@ -31,10 +32,6 @@ struct UnkRes866A0 {
     cf::IResInfo* field_0x2C; // 0x2C
 };
 
-// Node-pool manager embedded at +0x2F2C (UnkClass_8047CD0C in retail).
-struct UnkMapPool2F2C {
-    u8 field_0x0[0xC];
-};
 
 
 #include "kyoshin/code_801F3BE0.hpp"
@@ -51,18 +48,6 @@ class CfMapEffectManager;
 struct CScnEnvLgtCtrlResList;  // env-controller list owner (CScn::mLgtCtrl)
 
 extern "C" {
-    // ---- embedded UnkClass_8047CD0C node-pool manager (at +0x2F2C) ----
-    void initFromConfig__17UnkClass_8047CD0CFv(void* self, void* r4);
-    void initNodePool__17UnkClass_8047CD0CFv(void* self, void* r4, u32 r5, u32 r6);
-    void clearPoolData__17UnkClass_8047CD0CFv(void* self);
-    void resetPoolState__17UnkClass_8047CD0CFv(void* self);
-
-
-
-
-
-
-
     // ---- scene / resource helpers ----
     void* scnLgtCreateEnvController(CScnEnvLgtCtrlResList* mgr, const void* name, int flag);
     void scnLgtRemoveLgtItem(CScnEnvLgtCtrlResList* mgr, void* resource);
@@ -126,7 +111,7 @@ namespace cf {
         void* field_0xE8;                  // 0xE8
         void* field_0xEC;                  // 0xEC
         UnkClass_8047BB54 field_0xF0;      // 0xF0-0x2F2B
-        UnkMapPool2F2C field_0x2F2C;       // 0x2F2C-0x2F37 (UnkClass_8047CD0C)
+        UnkClass_8047CD0C field_0x2F2C;    // 0x2F2C-0x2F37 node-pool owner
         u32 field_0x2F38;                  // 0x2F38 packed map id
         CScnEnvLgtCtrlListItem* field_0x2F3C; // 0x2F3C map effect object
         u8 field_0x2F40;                   // 0x2F40

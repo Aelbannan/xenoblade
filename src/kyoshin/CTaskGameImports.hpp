@@ -420,7 +420,6 @@ extern const f32 lbl_eu_80665D78;
 // CLoad helpers: declared by CLoad.hpp (proper C++ linkage).
 // Scene teardown helpers called by Term (retail verbatim symbols).
 void CtrlObjectParam_DestroyWork(); // CtrlObjectParam.cpp
-extern "C" void releasePoolMemory__17UnkClass_8047CD0CFv();
 
 // --- CTaskGame::Init factory imports (flat retail names; defined in the
 // monolib / cf / kyoshin TUs with C linkage) ---
@@ -439,7 +438,6 @@ void createGameEffTask(CProcess* parent, CScn* scene);
 extern "C" void* create__16CTaskColiManagerFv(CProcess* parent, void* scene,
                                                void* view);
 extern "C" void __dt__8047BFA8();
-extern "C" void refreshPoolMemory__17UnkClass_8047CD0CFv();
 extern "C" void* create__Q22cf13CfNandManagerFv(CProcess* parent, void* scene);
 void GamePicStartFileLoad(CTaskGamePic* self, const char* path);
 extern "C" CTaskGamePic* create__12CTaskGamePicFv(CProcess* parent, int arg);

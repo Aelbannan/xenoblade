@@ -6,6 +6,7 @@
 #include "monolib/lod/CTaskLOD.hpp"
 #include "kyoshin/CTaskGameImports.hpp"
 #include "monolib/mpfsys/code_8047BB54.hpp"
+#include "monolib/scn/UnkClass_8047CD0C.hpp"
 #include "kyoshin/CUIErrMesWin.hpp"
 #include "kyoshin/CTaskGame.hpp"
 #include "monolib/device/CDeviceSC.hpp"
@@ -225,7 +226,7 @@ void CTaskGame::Init(){
     create__16CTaskColiManagerFv(CTaskManager::GetRootProcGame(), unk74,
                                  unk70);
     __dt__8047BFA8();
-    refreshPoolMemory__17UnkClass_8047CD0CFv();
+    UnkClass_8047CD0C::refreshPoolMemory();
     create__Q22cf13CfNandManagerFv(this, unk74);
     // addRenderCB receiver idiom: null-this passes this(0), else this+0x58.
     IScnRender* render = reinterpret_cast<IScnRender*>(this);
@@ -990,7 +991,7 @@ void CTaskGame::Term() {
         }
     }
     UnkClass_8047BB54::destroyMpfInstance();
-    releasePoolMemory__17UnkClass_8047CD0CFv();
+    UnkClass_8047CD0C::releasePoolMemory();
     CLibHbm::setHbmStopFlag(false);
 }
 // Retail setLoadingCaption: set the title/loading text pair (unk86/unk88), copy

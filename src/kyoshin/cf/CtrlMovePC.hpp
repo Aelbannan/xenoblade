@@ -51,7 +51,7 @@ public:
     int (CtrlMovePC::*mStateFunc)();  // 0x108 state dispatch ptmf (12 bytes)
     void* mPlayer;             // 0x114 player wrapper (CfObject @ +0x3e9c)
     void* mObject;             // 0x118 controlled object wrapper
-    void* mTask;               // 0x11C active move task
+    UnkClass_8047E064* mTask;  // 0x11C active move task (pool node)
     s16 mShort120;             // 0x120
     s16 mShort122;             // 0x122
     s16 mArr124[18];           // 0x124..0x146
@@ -153,13 +153,6 @@ extern int (cf::CtrlMovePC::*const lbl_eu_80532CBC)();
 // C++-linkage global (mangles to isGlobalCamFlagSet__Fi).
 
 
-// Node-pool manager shared with the scene path classes
-// (libs/monolib/src/scn/UnkClass_8047CD0C.cpp). Only the task-allocating
-// accessor is needed here; the definition lives in its own TU.
-class UnkClass_8047CD0C {
-public:
-    void* allocFreeNode();
-};
 
 // Result block filled by CPartsChange_ProcessPartyInfo (CfPartyInfo at stack +0x128): the
 // goal position is the leading x/y/z triple (y doubles as mGoalY).

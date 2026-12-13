@@ -84,7 +84,7 @@ extern "C" int moveBaseUpdate(CtrlMoveBase* self, ml::CVec3* out, const ml::CVec
     // Declared up front so MWCC assigns the lazy-init locals the low
     // callee-saved slots (retail reuses them for src/flagB after init).
     UnkClass_80083298* gm;
-    cf::CCtrlMoveMgr2F2C* p;
+    UnkClass_8047CD0C* p;
 
     self->mFlagsU16_1 &= ~0x2;
 
@@ -93,9 +93,9 @@ extern "C" int moveBaseUpdate(CtrlMoveBase* self, ml::CVec3* out, const ml::CVec
     if (self->mpSomePtr == 0) {
         gm = cf::CfGameManager::getGameSubManager();
         if (gm != 0) {
-            p = (cf::CCtrlMoveMgr2F2C*)((char*)gm + 0x2f2c);
+            p = (UnkClass_8047CD0C*)((char*)gm + 0x2f2c);
             if (p != 0) {
-                if (p->field_0x00 == 0) {
+                if (p->mData == 0) {
                     // Manager not ready: steer straight toward src.
                     *out = *src - *getPos(self);
                     if (out->x != 0.0f || out->y != 0.0f || out->z != 0.0f) {
@@ -109,7 +109,7 @@ extern "C" int moveBaseUpdate(CtrlMoveBase* self, ml::CVec3* out, const ml::CVec
                     self->mVelocity = *out;
                     return 1;
                 }
-                self->mpSomePtr = allocFreeNode__17UnkClass_8047CD0CFv();
+                self->mpSomePtr = p->allocFreeNode();
                 self->mVelocity = ml::CVec3::zero;
             }
         }
@@ -237,22 +237,22 @@ extern "C" int moveBaseSeekTo(CtrlMoveBase* self, ml::CVec3* out, u8* outFlag,
     // through the same ok variable into one shared test.
     int ok;
     UnkClass_80083298* gm;
-    cf::CCtrlMoveMgr2F2C* p;
+    UnkClass_8047CD0C* p;
 
     if (self->mpSomePtr != 0)
         goto okTrue;
     gm = cf::CfGameManager::getGameSubManager();
     if (gm == 0)
         goto okTrue;
-    p = (cf::CCtrlMoveMgr2F2C*)((char*)gm + 0x2F2C);
+    p = (UnkClass_8047CD0C*)((char*)gm + 0x2F2C);
     if (p == 0)
         goto okTrue;
-    if (p->field_0x00 == 0) {
+    if (p->mData == 0) {
         ok = 0;
         goto haveOk;
     }
     {
-        void* inst = allocFreeNode__17UnkClass_8047CD0CFv();
+        UnkClass_8047E064* inst = p->allocFreeNode();
         self->mpSomePtr = inst;
         if (inst != 0)
             goto okTrue;
@@ -373,12 +373,11 @@ void CtrlMoveBase::initMove() {}
 
 // Dispatch the pending +0x30 slot through the manager's +0x2F2C sub-object,
 // then clear it.
-extern "C" void releaseNode__17UnkClass_8047CD0CFv(void*, void*);
 extern "C" void moveBaseUnlink(CtrlMoveBase* move) {
     if (move->mpSomePtr != 0) {
         UnkClass_80083298* gm = cf::CfGameManager::getGameSubManager();
         if (gm && (u8*)gm + 0x2F2C) {
-            releaseNode__17UnkClass_8047CD0CFv((u8*)gm + 0x2F2C, move->mpSomePtr);
+            ((UnkClass_8047CD0C*)((u8*)gm + 0x2F2C))->releaseNode(move->mpSomePtr);
         }
         move->mpSomePtr = 0;
     }
@@ -455,22 +454,22 @@ extern "C" int cachedMoveReq(CtrlMoveBase* move, ml::CVec3* out, void* arg, f32 
     // single "return 0" block.
     int ok;
     UnkClass_80083298* gm;
-    cf::CCtrlMoveMgr2F2C* p;
+    UnkClass_8047CD0C* p;
 
     if (move->mpSomePtr != 0)
         goto okTrue;
     gm = cf::CfGameManager::getGameSubManager();
     if (gm == 0)
         goto okTrue;
-    p = (cf::CCtrlMoveMgr2F2C*)((char*)gm + 0x2F2C);
+    p = (UnkClass_8047CD0C*)((char*)gm + 0x2F2C);
     if (p == 0)
         goto okTrue;
-    if (p->field_0x00 == 0) {
+    if (p->mData == 0) {
         ok = 0;
         goto haveOk;
     }
     {
-        void* inst = allocFreeNode__17UnkClass_8047CD0CFv();
+        UnkClass_8047E064* inst = p->allocFreeNode();
         move->mpSomePtr = inst;
         if (inst != 0)
             goto okTrue;
@@ -571,22 +570,22 @@ extern "C" int moveBaseSway(CtrlMoveBase* self, ml::CVec3* out) {
     // callee-saved register).
     int ok;
     UnkClass_80083298* gm;
-    cf::CCtrlMoveMgr2F2C* p;
+    UnkClass_8047CD0C* p;
 
     if (self->mpSomePtr != 0)
         goto okTrue;
     gm = cf::CfGameManager::getGameSubManager();
     if (gm == 0)
         goto okTrue;
-    p = (cf::CCtrlMoveMgr2F2C*)((char*)gm + 0x2f2c);
+    p = (UnkClass_8047CD0C*)((char*)gm + 0x2f2c);
     if (p == 0)
         goto okTrue;
-    if (p->field_0x00 == 0) {
+    if (p->mData == 0) {
         ok = 0;
         goto haveOk;
     }
     {
-        void* inst = allocFreeNode__17UnkClass_8047CD0CFv();
+        UnkClass_8047E064* inst = p->allocFreeNode();
         self->mpSomePtr = inst;
         if (inst != 0)
             goto okTrue;
@@ -630,22 +629,22 @@ int moveBaseRoute(CtrlMoveBase* move, const ml::CVec3* src, int flag) {
     // layout). Only the two hard failures clear ok.
     int ok;
     UnkClass_80083298* gm;
-    cf::CCtrlMoveMgr2F2C* p;
+    UnkClass_8047CD0C* p;
 
     if (move->mpSomePtr != 0)
         goto okTrue;
     gm = cf::CfGameManager::getGameSubManager();
     if (gm == 0)
         goto okTrue;
-    p = (cf::CCtrlMoveMgr2F2C*)((char*)gm + 0x2F2C);
+    p = (UnkClass_8047CD0C*)((char*)gm + 0x2F2C);
     if (p == 0)
         goto okTrue;
-    if (p->field_0x00 == 0) {
+    if (p->mData == 0) {
         ok = 0;
         goto haveOk;
     }
     {
-        void* inst = allocFreeNode__17UnkClass_8047CD0CFv();
+        UnkClass_8047E064* inst = p->allocFreeNode();
         move->mpSomePtr = inst;
         if (inst != 0)
             goto okTrue;
@@ -677,22 +676,22 @@ int moveBaseScnCmd(CtrlMoveBase* move) {
     // layout). Only the two hard failures clear ok.
     int ok;
     UnkClass_80083298* gm;
-    cf::CCtrlMoveMgr2F2C* p;
+    UnkClass_8047CD0C* p;
 
     if (move->mpSomePtr != 0)
         goto okTrue;
     gm = cf::CfGameManager::getGameSubManager();
     if (gm == 0)
         goto okTrue;
-    p = (cf::CCtrlMoveMgr2F2C*)((char*)gm + 0x2F2C);
+    p = (UnkClass_8047CD0C*)((char*)gm + 0x2F2C);
     if (p == 0)
         goto okTrue;
-    if (p->field_0x00 == 0) {
+    if (p->mData == 0) {
         ok = 0;
         goto haveOk;
     }
     {
-        void* inst = allocFreeNode__17UnkClass_8047CD0CFv();
+        UnkClass_8047E064* inst = p->allocFreeNode();
         move->mpSomePtr = inst;
         if (inst != 0)
             goto okTrue;
@@ -716,22 +715,22 @@ int moveBaseQuery(CtrlMoveBase* move, ml::CVec3* out) {
     // layout). Only the two hard failures clear ok.
     int ok;
     UnkClass_80083298* gm;
-    cf::CCtrlMoveMgr2F2C* p;
-    void* inst;
+    UnkClass_8047CD0C* p;
+    UnkClass_8047E064* inst;
 
     if (move->mpSomePtr != 0)
         goto okTrue;
     gm = cf::CfGameManager::getGameSubManager();
     if (gm == 0)
         goto okTrue;
-    p = (cf::CCtrlMoveMgr2F2C*)((char*)gm + 0x2F2C);
+    p = (UnkClass_8047CD0C*)((char*)gm + 0x2F2C);
     if (p == 0)
         goto okTrue;
-    if (p->field_0x00 == 0) {
+    if (p->mData == 0) {
         ok = 0;
         goto haveOk;
     }
-    inst = allocFreeNode__17UnkClass_8047CD0CFv();
+    inst = p->allocFreeNode();
     move->mpSomePtr = inst;
     if (inst != 0)
         goto okTrue;

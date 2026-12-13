@@ -6,7 +6,7 @@
 //
 // All methods call the global scene manager at lbl_eu_80658560
 // (UnkClass_8047E110) and the node-pool manager at sWalkTableLocator
-// (UnkClass_8047CD0C).
+// (UnkClass_8047D02C).
 //
 // Retail main.dol is stripped; symbols.txt annotates every method as Fv
 // even though the real code passes register parameters.  Functions that
@@ -18,6 +18,7 @@
 #include <types.h>
 #include <revolution/MTX.h>
 #include <revolution/OS.h>
+#include <monolib/scn/UnkClass_8047CD0C.hpp>
 
 // ------------------------------------------------------------------
 // Shared state layout (0x28 bytes)
@@ -73,10 +74,7 @@ struct UnkClass_8047E064 {
 extern "C" {
 
 extern u8 lbl_eu_80658560[]; // UnkClass_8047E110 scene manager (bss 0xA8)
-extern u8 sWalkTableLocator[]; // UnkClass_8047CD0C node pool (bss)
 
-// UnkClass_8047CD0C
-void* getNodeBlock__17UnkClass_8047CD0CFv(void* self);
 
 // UnkClass_8047E110 -- scene manager methods (retail Fv annotations).
 // Signatures recovered from caller register setup.
@@ -121,7 +119,7 @@ void UnkClass_8047E064::initScnDefaults() {
 
 // attachScnNode -- attach to node pool (0x54)
 extern "C" void attachScnNode__17UnkClass_8047E064Fv(UnkClass_8047E064* self, u16 val) {
-    self->mField0 = (u32)getNodeBlock__17UnkClass_8047CD0CFv(sWalkTableLocator);
+    self->mField0 = (u32)sWalkTableLocator.getNodeBlock(val);
     self->mFlags |= 2;
     self->mField1E = val;
 }

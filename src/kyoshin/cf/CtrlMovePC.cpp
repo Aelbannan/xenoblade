@@ -57,7 +57,6 @@ void __ptmf_scall(...);
 // Engine helpers (allocFreeNode / dispatchScnCommand / updateWalker come
 // from kyoshin/cf/CtrlMoveBase.hpp).
 void* MapFx_ResolveOwner(void* obj);
-void  releaseNode__17UnkClass_8047CD0CFv(void* unk, void* task); // UnkClass_8047CD0C::func
 // getInstance__Q22cf14CBattleManagerFv comes from CfGameManager.hpp
 // (extern "C" CBattleManagerView* form) - do not redeclare here.
 
@@ -142,9 +141,9 @@ extern "C" void movePcReleaseTaskReset(CtrlMovePC* ctrl) {
     if (ctrl->mTask != 0) {
         UnkClass_80083298* gm = cf::CfGameManager::getGameSubManager();
         if (gm != 0) {
-            cf::CCtrlMoveMgr2F2C* p = (cf::CCtrlMoveMgr2F2C*)((char*)gm + 0x2f2c);
+            UnkClass_8047CD0C* p = (UnkClass_8047CD0C*)((char*)gm + 0x2f2c);
             if (p != 0) {
-                releaseNode__17UnkClass_8047CD0CFv(p, ctrl->mTask);
+                p->releaseNode(ctrl->mTask);
             }
         }
         ctrl->mTask = 0;
@@ -285,9 +284,9 @@ static inline void zeroArr(CtrlMovePC* s) {
 static inline void releaseTask(CtrlMovePC* s) {
     void* gm = cf::CfGameManager::getGameSubManager();
     if (gm != 0) {
-        void* p = (char*)gm + 0x2f2c;
+        UnkClass_8047CD0C* p = (UnkClass_8047CD0C*)((char*)gm + 0x2f2c);
         if (p != 0) {
-            releaseNode__17UnkClass_8047CD0CFv(p, s->mTask);
+            p->releaseNode(s->mTask);
         }
     }
     s->mTask = 0;
@@ -368,9 +367,9 @@ void func_8019A9C4(cf::CtrlMovePC* self) {
     if (self->mTask != 0) {
         void* gm = cf::CfGameManager::getGameSubManager();
         if (gm != 0) {
-            void* p = (char*)gm + 0x2f2c;
+            UnkClass_8047CD0C* p = (UnkClass_8047CD0C*)((char*)gm + 0x2f2c);
             if (p != 0) {
-                releaseNode__17UnkClass_8047CD0CFv(p, self->mTask);
+                p->releaseNode(self->mTask);
             }
         }
         self->mTask = 0;
@@ -630,9 +629,9 @@ void func_8019A9C4(cf::CtrlMovePC* self) {
     if (self->mTask != 0) {
         void* gm = cf::CfGameManager::getGameSubManager();
         if (gm != 0) {
-            void* p = (char*)gm + 0x2f2c;
+            UnkClass_8047CD0C* p = (UnkClass_8047CD0C*)((char*)gm + 0x2f2c);
             if (p != 0) {
-                releaseNode__17UnkClass_8047CD0CFv(p, self->mTask);
+                p->releaseNode(self->mTask);
             }
         }
         self->mTask = 0;
@@ -1241,9 +1240,9 @@ int movePcUpdateTop(cf::CtrlMovePC* self) {
         if (self->mTask != 0) {
             void* gm = cf::CfGameManager::getGameSubManager();
             if (gm != 0) {
-                void* p = (char*)gm + 0x2f2c;
+                UnkClass_8047CD0C* p = (UnkClass_8047CD0C*)((char*)gm + 0x2f2c);
                 if (p != 0) {
-                    releaseNode__17UnkClass_8047CD0CFv(p, self->mTask);
+                    p->releaseNode(self->mTask);
                 }
             }
             self->mTask = 0;
@@ -2240,9 +2239,9 @@ int movePcUpdateReposition(cf::CtrlMovePC* self) {
     if (self->mTask != 0) {
         void* gm = cf::CfGameManager::getGameSubManager();
         if (gm != 0) {
-            void* p = (char*)gm + 0x2f2c;
+            UnkClass_8047CD0C* p = (UnkClass_8047CD0C*)((char*)gm + 0x2f2c);
             if (p != 0) {
-                releaseNode__17UnkClass_8047CD0CFv(p, self->mTask);
+                p->releaseNode(self->mTask);
             }
         }
         self->mTask = 0;

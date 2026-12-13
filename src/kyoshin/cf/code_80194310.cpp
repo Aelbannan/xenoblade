@@ -60,12 +60,6 @@ extern "C" void refreshPtStateAccum(cf::UnkClass_80192BF4* self, cf::CActorParam
 // updatePtStateTimer: continuous PT-state timer update
 // ---------------------------------------------------------------------------
 
-// Opaque list holder/list views (CPartyStateWin.hpp declares the shared
-// retail-unmangled helper family with void* parameters).
-struct CEnumList {
-    u8 _00[0x620];
-    u32 count; // 0x620
-};
 
 // Scan the battle object list for any actor carrying status 0x10 or 0xf.
 static inline bool hasPtStateActor() {
@@ -76,7 +70,7 @@ static inline bool hasPtStateActor() {
     u32 i = 0;
     // List handle is re-fetched twice per iteration (count check + element
     // fetch); never cached in a register across calls.
-    while (((CEnumList*)holder.get())->count > i) {
+    while (holder.get()->mPtrCount > i) {
         // Test-before-copy shape: retail tests r3 straight from the call,
         // copies it, then subtracts the record offset when non-null.
         actor = (u8*)holder.get()->getObjectAt(i);

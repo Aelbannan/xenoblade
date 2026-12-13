@@ -666,11 +666,6 @@ struct CfWalkGlobal {
     u32 field_90E4;                            // 0x90E4
 };
 
-// Enum list returned by get__16CfEnumListHolderFv: element count at +0x620.
-struct CfWalkEnumList {
-    u8 _pad00[0x620];                          // 0x00-0x61F
-    u32 field_620;                             // 0x620
-};
 
 // Item returned by getEntryAt: object pointer at +0x4, position at +0x8,
 // type byte at +0x18.

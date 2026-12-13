@@ -18,18 +18,8 @@
 // does not mangle global variables).
 // ---------------------------------------------------------------------------
 
-// Enum-list view yielded by CfEnumListHolder::get(); element count at +0x620.
-struct CfEnumList {
-    u8 _00[0x620];
-    u32 count;  // 0x620
-};
 
-// Item returned by getEntryAt; the enumerated object sits at +0x4.
 namespace cf { class CfObject; }
-struct CfEnumListItem {
-    u8 _00[0x4];
-    cf::CfObject* field_04;  // 0x4
-};
 
 // 3-entry u32 table (player-slot effect ids) copied onto the stack by setTrust.
 struct CfSlotTable {

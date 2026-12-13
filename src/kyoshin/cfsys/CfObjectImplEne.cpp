@@ -225,7 +225,7 @@ void cf::CfObjectImplEne::onBattleChange() {
     if (battleObj->field_3F28 == 0x968) {
         CfEnumListHolder holder;
         holder.get()->startEnumObjects(0x80000000, 0);
-        for (u32 i = 0; i < ((cf::CfEnumList*)holder.get())->field_620; i++) {
+        for (u32 i = 0; i < holder.get()->mPtrCount; i++) {
             void* obj = MapFx_ResolveOwner(holder.get()->getObjectAt(i));
             if (obj != 0) {
                 ((cf::CfImplEneBattleObj*)obj)->bg18(0.0f);

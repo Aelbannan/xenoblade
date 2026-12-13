@@ -1056,7 +1056,7 @@ static inline void resetEnumeratedBattleActors() {
     CfEnumListHolder holder;
     holder.get()->startEnumObjects(0x20, 0);
 
-    for (u32 i = 0; i < ((cf::CVisionEnumList*)holder.get())->count; i++) {
+    for (u32 i = 0; i < holder.get()->mPtrCount; i++) {
         cf::CActorParam* actor = (cf::CActorParam*)MapFx_ResolveOwner(holder.get()->getObjectAt(i));
         actor->CActorParam_setupActorState();
         actor->CActorParam_refreshBattleStatus();
@@ -5151,7 +5151,7 @@ postSwitch:
             {
                 CfEnumListHolder holder;
                 holder.get()->startEnumObjects(0x8000, 0);
-                for (u32 i = 0; i < ((cf::CVisionEnumList*)holder.get())->count; i++) {
+                for (u32 i = 0; i < holder.get()->mPtrCount; i++) {
                     void* o = MapFx_ResolveOwner(holder.get()->getObjectAt(i));
                     if (o != target) {
                         emitBattleMoveEvents(btlMgr, attacker, o, &ev, move);
@@ -7601,7 +7601,7 @@ CtrlObjectParam_RunPartyArtsFlow(arts, (s32)(uintptr_t)((cf::CActorParam*)target
                 CfEnumListHolder holder;
                 holder.get()->startEnumObjects(0x20, 0x800);
 
-                for (u32 i = 0; i < ((cf::CVisionEnumList*)holder.get())->count; i++) {
+                for (u32 i = 0; i < holder.get()->mPtrCount; i++) {
                     cf::CfObjectActor* obj = (cf::CfObjectActor*)MapFx_ResolveOwner(holder.get()->getObjectAt(i));
                     cf::CfObjectActor* listActor = obj;
                     if (obj == attacker) {                       // 0x800EA8A0
@@ -7615,7 +7615,7 @@ CtrlObjectParam_RunPartyArtsFlow(arts, (s32)(uintptr_t)((cf::CActorParam*)target
                             ev.field_10 = out14;
                             ev.field_20 = out0c;
                             ev.field_0C = 2;
-                            for (u32 j = 0; j < ((cf::CVisionEnumList*)holder.get())->count; j++) {
+                            for (u32 j = 0; j < holder.get()->mPtrCount; j++) {
                                 cf::CfObjectActor* sub = (cf::CfObjectActor*)MapFx_ResolveOwner(holder.get()->getObjectAt(j));
                                 ev.field_00 = (u32)(uintptr_t)((BattleObjAccessor*)sub)->field_3f10;
                                 ev.field_04 = 0x35;
@@ -7823,7 +7823,7 @@ extern "C" void refreshBattleActors(cf::CBattleManager* mgr, f32 value, int flag
 
         if (flags & 0x1) {                                       // 0x800EAFAC
             h1.get()->startEnumObjects(0x408, 0);
-            for (u32 i = 0; i < ((cf::CVisionEnumList*)h1.get())->count; i++) {
+            for (u32 i = 0; i < h1.get()->mPtrCount; i++) {
                 cf::CfObject* o = (cf::CfObject*)h1.get()->getObjectAt(i);
                 cf::CfObjectModel* c = dynamic_cast<cf::CfObjectModel*>(static_cast<cf::CfObject*>(o));
                 ((cf::CfObject*)c)->CfObject_pushRefreshValue((float)value);
@@ -7833,11 +7833,11 @@ extern "C" void refreshBattleActors(cf::CBattleManager* mgr, f32 value, int flag
         if (flags & 0x2) {                                       // 0x800EB020
             h1.get()->startEnumObjects((0x40 << 16) + 0x320, 1);
             h2.get()->startEnumObjects(0x80000, 0);
-            for (u32 i = 0; i < ((cf::CVisionEnumList*)h1.get())->count; i++) {
+            for (u32 i = 0; i < h1.get()->mPtrCount; i++) {
                 cf::CfObject* o = (cf::CfObject*)h1.get()->getObjectAt(i);
                 cf::CfObjectModel* actorObj = dynamic_cast<cf::CfObjectModel*>(static_cast<cf::CfObject*>(o));
                 ((cf::CfObject*)actorObj)->CfObject_pushRefreshValue((float)value);
-                for (u32 j = 0; j < ((cf::CVisionEnumList*)h2.get())->count; j++) {
+                for (u32 j = 0; j < h2.get()->mPtrCount; j++) {
                     cf::CfObject* o2 = (cf::CfObject*)h2.get()->getObjectAt(j);
                     cf::CfObjectEff* typeObj = dynamic_cast<cf::CfObjectEff*>(static_cast<cf::CfObject*>(o2));
                     if (((E484_TypeObj*)typeObj)->field_9C == actorObj)
@@ -7861,7 +7861,7 @@ extern "C" void refreshBattleActors(cf::CBattleManager* mgr, f32 value, int flag
 
         if (flags & 0x20) {                                      // 0x800EB180
             h1.get()->startEnumObjects(0x80000, 0);
-            for (u32 i = 0; i < ((cf::CVisionEnumList*)h1.get())->count; i++) {
+            for (u32 i = 0; i < h1.get()->mPtrCount; i++) {
                 cf::CfObject* o = (cf::CfObject*)h1.get()->getObjectAt(i);
                 cf::CfObjectEff* typeObj = dynamic_cast<cf::CfObjectEff*>(static_cast<cf::CfObject*>(o));
                 // int local over the u16 field: retail emits a zero-extending
@@ -7889,7 +7889,7 @@ extern "C" void refreshBattleActors(cf::CBattleManager* mgr, f32 value, int flag
 
         if (flags & 0x40) {                                      // 0x800EB244
             h1.get()->startEnumObjects(0x80000, 0);
-            for (u32 i = 0; i < ((cf::CVisionEnumList*)h1.get())->count; i++) {
+            for (u32 i = 0; i < h1.get()->mPtrCount; i++) {
                 cf::CfObject* o = (cf::CfObject*)h1.get()->getObjectAt(i);
                 cf::CfObjectEff* typeObj = dynamic_cast<cf::CfObjectEff*>(static_cast<cf::CfObject*>(o));
                 int t = ((E484_TypeObj*)typeObj)->type8C;
@@ -7912,7 +7912,7 @@ extern "C" void refreshBattleActors(cf::CBattleManager* mgr, f32 value, int flag
     ((cf::CfObjectActor*)ownerA)->CfObject_pushRefreshValue((float)value);
     ((cf::CfObjectActor*)ownerB)->CfObject_pushRefreshValue((float)value);
                 h2.get()->startEnumObjects(0x80000, 0);
-                for (u32 i = 0; i < ((cf::CVisionEnumList*)h2.get())->count; i++) {
+                for (u32 i = 0; i < h2.get()->mPtrCount; i++) {
                     cf::CfObjectEff* typeObj = dynamic_cast<cf::CfObjectEff*>(static_cast<cf::CfObject*>(h2.get()->getObjectAt(i)));
                     // Match the cast object's +0x9C pointer against either vision
                     // actor (or its embedded move sub-object at +0x3E9C).

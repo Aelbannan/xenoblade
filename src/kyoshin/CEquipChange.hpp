@@ -216,11 +216,6 @@ void CtrlObjectParam_SyncParamFromActor(void*);
 // 3-word scene-name table read by CEquipChange::RunMainFlow's refresh block (.rodata).
 extern const u32 sEquipSceneNameTags[3];
 
-// CfObjEnumList helper family (opaque void* params repo-wide - see
-// CPartyStateWin.hpp); struct views for the stack holder / list / slot used
-// by CEquipChange::RunMainFlow's refresh block.
-struct CEquipEnumList { u8 _00[0x620]; u32 field_0x620; };
-struct CEquipEnumListSlot { u8 _00[0x4]; void* field_0x4; };
 extern "C" void* getCfObjectPc__FPQ22cf12CfObjectMove(void* objMove);
 namespace cf { class CfObjectPc; }
 void CfObjectPc_setupFrame(cf::CfObjectPc* obj, u32 arg);

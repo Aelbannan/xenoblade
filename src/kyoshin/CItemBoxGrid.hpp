@@ -458,11 +458,6 @@ extern "C" void initPresentWin(void*, void*);
 // ---- UnequipPartyItem imports/helpers ----
 void CtrlObjectParam_SyncParamFromActor(void*);
 
-// Slot from getEntryAt: move object pointer at +0x04.
-struct CItemBoxGridEnumSlot {
-    u32 field_00;
-    cf::CfObjectMove* field_04;
-};
 // ---- CItemBoxGrid ctor: mirror shapes of the sub-blocks copied by value out
 // of the CItemBoxInfo/CNumSelect/CExchangeWin stack temporaries and
 // the 801C5514 sub-grid temp. Named scalars lower to individual moves while

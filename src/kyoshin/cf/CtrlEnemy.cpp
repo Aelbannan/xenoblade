@@ -328,7 +328,7 @@ int CtrlEnemy_UnkFunc_80087EEC(cf::CtrlEnemy* self) {
         break;
     }
     // Scan candidates: nearest eligible enemy wins.
-    for (i = 0; i < (int)((cf::CVisionEnumList*)holder.get())->count; i++) {
+    for (i = 0; i < (int)holder.get()->mPtrCount; i++) {
         id = holder.get()->getObjectIdAt(i);
         obj = (cf::CfObjectActor*)MapFx_ResolveOwner(findObjectById(id));
         if (obj->mTarget[0] != 0 &&
@@ -409,7 +409,7 @@ int CtrlEnemy_UnkFunc_80088620(cf::CtrlEnemy* ctrlEnemy) {
     ml::CVec3* pos = ctrlEnemy->field_0x80->CfObject_getPosVector();
     f32 gauge = *ctrlEnemy->field_0x80->CActorParam_UnkVirtualFunc117();
     holder.get()->filterInRange(pos, 0, gauge);
-    for (u32 i = 0; i < ((cf::CVisionEnumList*)holder.get())->count; i++) {
+    for (u32 i = 0; i < holder.get()->mPtrCount; i++) {
         cf::CfObjectActor* obj = (cf::CfObjectActor*)MapFx_ResolveOwner(
             findObjectById(holder.get()->getObjectIdAt(i)));
         if (obj == 0) continue;

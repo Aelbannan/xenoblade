@@ -674,7 +674,7 @@ void CUICfManager::Move() {
     ml::CVec3* partyPos;
     void* qpos;
     void* pose;
-    void* slot;
+    cf::CfObjEnumList::sObjInfo* slot;
     u32 createdArg;
     _reslist_node<IUIBattle*>* head;
     _reslist_node<IUIBattle*>* it;
@@ -1001,7 +1001,7 @@ after_flags:
     enum_body:
         list = holder.get();
         slot = list->getEntryAt(enumIdx);
-        partyHandle = *(void**)((u8*)slot + 4);
+        partyHandle = slot->object;
         if (partyHandle == NULL) {
             goto enum_next;
         }
@@ -1016,7 +1016,7 @@ after_flags:
         }
         list = holder.get();
         slot = list->getEntryAt(enumIdx);
-        partyHandle = *(void**)((u8*)slot + 4);
+        partyHandle = slot->object;
         {
             void** vt = *reinterpret_cast<void***>(partyHandle);
             qpos = reinterpret_cast<CUICfVPtrFn>(vt[0xAC / 4])(partyHandle);  // DEBT(callcast): manual vtable slot-0xAC dispatch cast; retail uses r12 ABI

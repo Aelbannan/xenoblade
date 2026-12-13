@@ -982,13 +982,12 @@ void CPartyStateWin::StateEquipRefresh() {
             names[2] = *src++;
             CfEnumListHolder holder;
             holder.get()->startEnumObjects(names[(u8)mModelDispEquip.GetEquipSlot()], 0);
-            if (reinterpret_cast<CPartyStateWinList*>(holder.get())
-                    ->field_0x620 >= 1) {
-                CPartyStateWinListSlot* slot = reinterpret_cast<CPartyStateWinListSlot*>(
-                    holder.get()->getEntryAt(0));
-                if (slot->field_0x4 != 0) {
+            if (holder.get()->mPtrCount >= 1) {
+                cf::CfObjEnumList::sObjInfo* slot = holder.get()->getEntryAt(0);
+                if (slot->object != 0) {
                     CfObjectPc_setupFrame(
-                        reinterpret_cast<cf::CfObjectPc*>(getCfObjectPc__FPQ22cf12CfObjectMove(slot->field_0x4)),
+                        reinterpret_cast<cf::CfObjectPc*>(
+                            getCfObjectPc__FPQ22cf12CfObjectMove(static_cast<cf::CfObjectMove*>(slot->object))),
                         0);
                 }
             }

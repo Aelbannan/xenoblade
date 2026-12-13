@@ -2620,8 +2620,7 @@ void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
     }
 
     // Grab the first crystal object from the enum list.
-    void* cfMove = *reinterpret_cast<void**>(
-        reinterpret_cast<u8*>(holder.get()->getEntryAt(0)) + 4);
+    void* cfMove = holder.get()->getEntryAt(0)->object;
     if (cfMove == nullptr) {
         ReleaseAnimObj(reinterpret_cast<u8*>(sub));
         return;

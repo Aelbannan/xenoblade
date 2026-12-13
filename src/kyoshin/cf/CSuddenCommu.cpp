@@ -1213,7 +1213,7 @@ void SuddenCommuMarkCommuVoices(CSuddenCommu* commu) {
     {
         CfEnumListHolder holder;
         holder.get()->startEnumObjects(0x100, 0);
-        for (u32 i = 0; i < ((cf::CfObjEnumList*)holder.get())->mPtrCount; i++) {
+        for (u32 i = 0; i < holder.get()->mPtrCount; i++) {
             cf::CfObjEnumList* list = holder.get();
             CSuddenCommuActor* actor = (CSuddenCommuActor*)list->getObjectAt(i);
             if (actor != 0) actor = (CSuddenCommuActor*)((CSuddenCommuActorHead*)actor - 1);
@@ -1223,7 +1223,7 @@ void SuddenCommuMarkCommuVoices(CSuddenCommu* commu) {
     {
         CfEnumListHolder holder;
         holder.get()->startEnumObjects(0x20, 0);
-        for (u32 i = 0; i < ((cf::CfObjEnumList*)holder.get())->mPtrCount; i++) {
+        for (u32 i = 0; i < holder.get()->mPtrCount; i++) {
             cf::CfObjEnumList* list = holder.get();
             CSuddenCommuActor* actor = (CSuddenCommuActor*)list->getObjectAt(i);
             if (actor != 0) actor = (CSuddenCommuActor*)((CSuddenCommuActorHead*)actor - 1);
@@ -1246,7 +1246,7 @@ void SuddenCommuClearCommuVoices(CSuddenCommu* commu) {
     {
         CfEnumListHolder holder;
         holder.get()->startEnumObjects(0x100, 0);
-        for (u32 i = 0; i < ((cf::CfObjEnumList*)holder.get())->mPtrCount; i++) {
+        for (u32 i = 0; i < holder.get()->mPtrCount; i++) {
             cf::CfObjEnumList* list = holder.get();
             CSuddenCommuActor* actor = (CSuddenCommuActor*)list->getObjectAt(i);
             if (actor != 0) actor = (CSuddenCommuActor*)((CSuddenCommuActorHead*)actor - 1);
@@ -1256,7 +1256,7 @@ void SuddenCommuClearCommuVoices(CSuddenCommu* commu) {
     {
         CfEnumListHolder holder;
         holder.get()->startEnumObjects(0x20, 0);
-        for (u32 i = 0; i < ((cf::CfObjEnumList*)holder.get())->mPtrCount; i++) {
+        for (u32 i = 0; i < holder.get()->mPtrCount; i++) {
             cf::CfObjEnumList* list = holder.get();
             CSuddenCommuActor* actor = (CSuddenCommuActor*)list->getObjectAt(i);
             if (actor != 0) actor = (CSuddenCommuActor*)((CSuddenCommuActorHead*)actor - 1);

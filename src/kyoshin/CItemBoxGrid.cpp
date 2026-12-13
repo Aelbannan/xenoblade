@@ -4956,10 +4956,9 @@ void CItemBoxGrid::UnequipPartyItem(int kind, int id) {
             cf::CfObjEnumList* list = holder.get();
             if (list->mPtrCount >= 1) {
                 list = holder.get();
-                CItemBoxGridEnumSlot* slot =
-                    (CItemBoxGridEnumSlot*)list->getEntryAt(0);
-                if (slot->field_04) {
-                    cf::CfObjectMove* move = slot->field_04;
+                cf::CfObjEnumList::sObjInfo* slot = list->getEntryAt(0);
+                if (slot->object) {
+                    cf::CfObjectMove* move = static_cast<cf::CfObjectMove*>(slot->object);
                     cf::CfObjectPc* mv = getCfObjectPc(move);
                     if ((u8)pass == move->unk8C_3) {
                         CfObjectPc_setupFrame(mv, 0);

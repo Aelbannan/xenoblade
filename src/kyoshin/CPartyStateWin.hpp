@@ -390,17 +390,6 @@ extern u32 gmCurrentView;
 // the value is masked to u8 at the call site, but the parameter is int: the
 // CPartyStateWin::StateEquipRefresh call site passes -1 as a full word).
 
-// Enum list/slot views used by CPartyStateWin::StateEquipRefresh's item-filter block
-// (CfEnumListHolder::get() results).
-struct CPartyStateWinList {
-    u8 _00[0x620];
-    u32 field_0x620;   // +0x620
-};
-struct CPartyStateWinListSlot {
-    u8 _00[0x4];
-    cf::CfObjectMove* field_0x4;   // +0x4 (null-checked, passed to getCfObjectPc)
-};
-
 #include "monolib/util/MemManager.hpp"
 namespace cf { class CfObjectMove; }
 

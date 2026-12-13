@@ -267,11 +267,11 @@ int setTrust(VMThread* pThread) {
 
         // Spawn the effect on the arg1 player slot.
         holder.get()->startEnumObjects(tbl.values[arg1], 0);
-        if (((CfEnumList*)holder.get())->count >= 1) {
+        if (holder.get()->mPtrCount >= 1) {
             if (code80135FDC_getByte_64059() == 0) {
-                CfEnumListItem* item =
-                    (CfEnumListItem*)holder.get()->getEntryAt(0);
-                cf::CfObjectMove* cast = dynamic_cast<cf::CfObjectMove*>(item->field_04);
+                cf::CfObjEnumList::sObjInfo* item = holder.get()->getEntryAt(0);
+                cf::CfObjectMove* cast =
+                    dynamic_cast<cf::CfObjectMove*>(static_cast<cf::CfObject*>(item->object));
                 bindIndexedEffect((u32)state, cast);
             }
             done++;
@@ -279,11 +279,11 @@ int setTrust(VMThread* pThread) {
 
         // Same for the arg2 slot; both must succeed before notifying.
         holder.get()->startEnumObjects(tbl.values[arg2], 0);
-        if (((CfEnumList*)holder.get())->count >= 1) {
+        if (holder.get()->mPtrCount >= 1) {
             if (code80135FDC_getByte_64059() == 0) {
-                CfEnumListItem* item =
-                    (CfEnumListItem*)holder.get()->getEntryAt(0);
-                cf::CfObjectMove* cast = dynamic_cast<cf::CfObjectMove*>(item->field_04);
+                cf::CfObjEnumList::sObjInfo* item = holder.get()->getEntryAt(0);
+                cf::CfObjectMove* cast =
+                    dynamic_cast<cf::CfObjectMove*>(static_cast<cf::CfObject*>(item->object));
                 bindIndexedEffect((u32)state, cast);
             }
             done++;

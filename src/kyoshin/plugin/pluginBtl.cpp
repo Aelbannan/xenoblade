@@ -240,7 +240,7 @@ int attackEne(VMThread* pThread) {
     CfEnumListHolder holder;
     holder.get()->startEnumObjects(0x100, 0);
     // Count is re-read via the holder accessor every iteration (retail shape).
-    for (u32 i = 0; i < ((CfMoveEnumList*)holder.get())->field_620; i++) {
+    for (u32 i = 0; i < holder.get()->mPtrCount; i++) {
         cf::CActorParam* unit = (cf::CActorParam*)MapFx_ResolveOwner(holder.get()->getObjectAt(i));
         if (targetId == ((BtlUnitIdView*)unit)->id3F28) {
             registerBattleActor(cf::CBattleManager::getInstance(), unit);

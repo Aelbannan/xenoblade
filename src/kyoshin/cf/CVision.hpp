@@ -99,12 +99,6 @@ namespace cf{
         virtual void vf190(u32 a);  // declared index 98 -> vtable 0x190
     };
 
-    // Object list created by __ct__16CfEnumListHolderFv / filled by startEnumObjects; the
-    // element count lives at +0x620.
-    struct CVisionEnumList {
-        u8 unk0[0x620];
-        u32 count;   // 0x620
-    };
 
     // CfObjectActor-derived object with the fields touched by
     // driveVisionFxUpdates's second enumeration loop.

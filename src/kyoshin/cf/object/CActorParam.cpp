@@ -2621,7 +2621,7 @@ void cf::CActorParam::CActorParam_applyEventStatus(CActorParam12Arg* arg) {
                         if (this->CActorParam_getHitRate() < 0.3f) {
                             CfEnumListHolder holder;
                             holder.get()->startEnumObjects(0x20, 0x800);
-                            for (u32 i = 0; i < ((cf::CfObjEnumList*)holder.get())->mPtrCount; i++) {
+                            for (u32 i = 0; i < holder.get()->mPtrCount; i++) {
                                 cf::CfObjectActor* actor =(cf::CfObjectActor*)MapFx_ResolveOwner(holder.get()->getObjectAt(i));
                                 if (actor->unk8C_3 == 1) {
                                     // Retail chains magic-double conversions between every

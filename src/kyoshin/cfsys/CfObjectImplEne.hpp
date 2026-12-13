@@ -54,11 +54,6 @@ struct CfImplEneTarget {
     u32 field_04;                            // 0x04
 };
 
-// Enum list returned by get__16CfEnumListHolderFv: element count at +0x620.
-struct CfEnumList {
-    u8 _pad00[0x620];                        // 0x00-0x61F
-    u32 field_620;                           // 0x620
-};
 
 // battleObj->field_04: sub-object whose vtable slot 0x30 returns a word holder
 // (first word read as the actor id by testActorStatus callers).

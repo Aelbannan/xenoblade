@@ -267,20 +267,6 @@ struct CScnItemModelNw4rHookV0C {
     virtual void v02(CScnItemModelNw4r* self) = 0;   // vtable 0xC
 };
 
-// Virtual-dispatch view for the CMdlLook handle at CScnItemModelNw4r+0x17C8.
-// The vtable-0x8 slot is the first virtual (the dtor) called with the delete
-// flag by scnImN4Teardown.
-struct CScnItemModelNw4rLook {
-    virtual void v00(int deleting) = 0;   // vtable 0x8 (dtor)
-    // Inlined release path: the redundant this-null-check survives inlining
-    // (retail keeps the dead second beq).
-    void ReleaseChecked() {
-        if (this != 0) {
-            v00(1);
-        }
-    }
-};
-
 // 0x20-byte shadow-node entry at CScnItemModelNw4r+0x17DC (two entries;
 // scnImN4SetShadowNd fills/clears one from a named resource node).
 struct CScnItemModelNw4rShadowNode {
@@ -338,16 +324,16 @@ public:
     virtual u32 vfunc60();                                          // 0x60
     virtual void vfunc64(u32 param);                                // 0x64
     virtual int vfunc68();                                          // 0x68
-    virtual void vfunc6C(u32 param);                                // 0x6C
-    virtual void vfunc70();                                         // 0x70
+    virtual void vfunc6C(const ml::CVec3* target);                  // 0x6C
+    virtual void vfunc70(f32 a, f32 b);                             // 0x70
     virtual u32 vfunc74();                                          // 0x74
     virtual void vfunc78(CScnItemModel* parent);                    // 0x78
     virtual void vfunc7C();                                         // 0x7C
     virtual void vfunc80(u32 enable);                               // 0x80
     virtual void vfunc84(u32 enable);                               // 0x84
     virtual void vfunc88(int enable);                               // 0x88
-    virtual void vfunc8C(u32 param);                                // 0x8C
-    virtual int vfunc90(const void* vec, u32 flags);                // 0x90
+    virtual void vfunc8C(const f32* rgb);                           // 0x8C
+    virtual int vfunc90(const f32* rgb, s32 lightSet);              // 0x90
     virtual void vfunc94(const CScnItemModelBlock76C* src);         // 0x94
     virtual void vfunc98();                                         // 0x98
     virtual void vfunc9C(u32 mode, u32 arg);                        // 0x9C
@@ -417,7 +403,7 @@ public:
     /* 0x1730 */ CMdlAnmUV field_0x1730;             // UV-animation sub-object
     /* 0x1770 */ CMdlAnmEye field_0x1770;            // eye-anim state machine (0x30 bytes)
     /* 0x17A0 */ CMdlDynamics mDynamics;             // dynamics sub-object
-    /* 0x17C8 */ s32 field_0x17C8;                   // CMdlLook handle (vfunc6C / vfunc70)
+    /* 0x17C8 */ CMdlLook* field_0x17C8;             // look-at controller (vfunc6C / vfunc70)
     /* 0x17CC */ CScnItemModelNw4rFrameTbl mFrameTbl; // frame-id table (released by the dtor)
     /* 0x17DC */ CScnItemModelNw4rShadowNode shadowNodes[2];  // 0x17DC..0x181C (shadow nodes, scnImN4SetShadowNd)
 };
@@ -427,17 +413,17 @@ public:
 namespace ml { class CVec3; }
 // Defined in monolib/src/scn/CMdlLook.cpp with C++ linkage.
 void setMdlLookTarget(CMdlLook* look, const ml::CVec3* target);
-extern "C" void setMdlLookAngles(s32 v);
-extern "C" int applyAmbientArray(CMdlMaterial* sub);
-extern "C" int applyAmbientAll(CMdlMaterial* sub);
+extern "C" void setMdlLookAngles(CMdlLook* look, f32 a, f32 b);
+extern "C" int applyAmbientArray(CMdlMaterial* material);
+extern "C" int applyAmbientAll(CMdlMaterial* material, const f32* rgb);
 
 // scnImN4CheckMat / scnImN4LinkGrpA cross-TU imports (defined in CMdlMaterial.cpp
 // / CScnItemModel.cpp). extern "C" keeps the retail func_* names verbatim
 // (MWCC mangles class-typed params). scnImN4SyncMatCol passes a zero-color vec
 // and a mode flag as the trailing args; scnImN4CheckMat forwards its own
 // (vec, flags) pair unchanged (retail emits no argument setup at that call).
-extern "C" int applyAmbientByLight(CMdlMaterial* sub, ml::CVec3* vec,
-                             u32 param);
+extern "C" int applyAmbientByLight(CMdlMaterial* material, const f32* rgb,
+                                   s32 lightSet);
 // Model-link registration (defined in CScnItemModel.cpp; rejects an
 // already-linked node). extern "C" keeps the retail func_* name verbatim.
 // Chain-wide 1-arg query (defined in CScnItemModel.cpp; vtable-0x34 on the
@@ -490,7 +476,7 @@ extern "C" void MdlDyn_Update(CMdlDynamics* dynamics, nw4r::math::MTX34* mtxs);
 // Shadow-matrix propagation tail of scnImN4SyncShadow (defined later in this TU).
 void scnImN4UpdateShadowMtx(CScnItemModelNw4r* self, nw4r::math::MTX34* worldMtxBase);
 extern "C" void* getScnRootSlot10(void* self);
-extern "C" void* __dt__804E5DE0(void* self);
+extern "C" void __dt__804E5DE0(CMdlMaterial* self);
 
 // .sbss byte: one-shot allocator-path switch read/cleared by the ctor (the
 // first constructed model uses the getScnRoot49C path, later ones
@@ -575,12 +561,12 @@ extern const char lbl_eu_80530D18[];   // user-data null assert file
 extern char lbl_eu_8066391C;     // user-data null assert vararg
  extern const char lbl_eu_80530F08[];   // dic misaligned assert file
  extern const char lbl_eu_80530EE0[];
-extern char lbl_eu_8056E43C[];   // dic null assert file (bounds path)
- extern char lbl_eu_8056E420[];
-extern char lbl_eu_80663928;     // dic null assert vararg
+extern const char lbl_eu_8056E43C[];   // dic null assert file (bounds path)
+ extern const char lbl_eu_8056E420[];
+extern const char lbl_eu_80663928[4]; // dic null assert vararg ("ref")
  extern char lbl_eu_80663930;
-extern char lbl_eu_8056E3D0[];   // idx-out-of-range assert file
- extern char lbl_eu_8056E398[];
+extern const char lbl_eu_8056E3D0[];   // idx-out-of-range assert file
+ extern const char lbl_eu_8056E398[];
 extern const char lbl_eu_80530D54[];   // item misaligned assert file (0x26)
  extern const char lbl_eu_80530D2C[];
 extern const char lbl_eu_80530DC4[];   // item null assert file #1
@@ -663,10 +649,9 @@ u32 getScnRootPtr(CScn* self);
 // CMdlLook (buildMdlLookMatrices), CScnMaruShadowNw4r (MaruShadowBuildScaleTable),
 // CScnEffectActNw4r (EffectActNw4rInitModel), anim sub-object (scn80496SetupChildren).
 extern "C" void MdlDyn_BuildLists(CMdlDynamics* dynamics, CScnItemModelNw4r* model);
-extern "C" void setupFromModel(void* self, void* model);
-extern "C" void scanNodeUserData(void* self, void* node, void* mtx);
-extern "C" void buildMdlLookMatrices(void* self, void* model);
-extern "C" void scn80496SetupChildren(void* self, CScn* scn, void* model, u16 slot);
+extern "C" void setupFromModel(CMdlMaterial* material, CScnItemModelNw4r* model);
+extern "C" void scanNodeUserData(CMdlMaterial* material, nw4r::g3d::ResNode* node, nw4r::math::MTX34* mtx);
+extern "C" void buildMdlLookMatrices(CMdlLook* look, CScnItemModelNw4r* model);
 
 // Node-table helpers (defined in CScnTexWorkMan.cpp): count the non-degenerate
 // nodes under a ResNode and collect their ids into a node-id list.

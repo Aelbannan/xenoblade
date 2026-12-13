@@ -586,7 +586,7 @@ void cf::CfObjectModel::CfObjectModel_setModelRate(float val) { mMoveRates.z = v
 void cf::CfObjectModel::CfObjectModel_aimAtPosition(const ml::CVec3* pos) {
     if (this->mSubObj98 != 0) {
         simSetFlags7A8_12(this->mSubObj98, 1, this->field_BD);
-        reinterpret_cast<CScnItemModel*>(this->mSubObj98)->setModelFlag6C((u32)pos);
+        this->mSubObj98->setLookTarget(pos);
     }
 }
 

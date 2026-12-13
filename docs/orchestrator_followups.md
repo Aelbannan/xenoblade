@@ -2874,3 +2874,26 @@ Remaining:
 - MdlDynObj (a CMdlDynamics view: elems18 = buf18) and the u8*-model MdlDyn_Is*/GetFrameCount helpers.
 - CScnModel80496B0C; setupFromModel / scanNodeUserData / buildMdlLookMatrices / scn80496SetupChildren void* hooks.
 - The cp177 Remaining list (CSchedule, CfObjectModel/CfObjectEff, CMenuSymbolMark, CCharVoice, EnumList, CScnFilterMan).
+
+## DONE cp179 — CMdlDynamics/CScn80496B0C/CMdlMaterial/CMdlLook model views folded
+
+- MdlDynObj was CMdlDynamics itself (`elems18` = `buf18`); MdlDyn_Update's anchor walk reads `&dynamics->buf18`
+  as retail does (87.20 → 87.65). The `u8*`-model helpers take `CScnItemModel*` / `CScnItemModelNw4r*`.
+- CScnModel80496B0C is CScnItemModelNw4r. `CScn80496B0C::field_0x1D4` is the model's `nw4r::g3d::ScnMdl*`;
+  the +0x34/+0x38 slots are `SetAnmObj(blend, ANMOBJTYPE_NOT_SPECIFIED)` / `RemoveAnmObj(blend)`. VTarget
+  +0x1C is SetFrame(f32): scn80496CallChild1V5 forwards its frame, and CrossfadeStep's "unused" frame query
+  feeds child 2's SetFrame (75.11 → 76.46). The u8*-root scn80496 helpers take `CScn80496B0C*`.
+- CMdlMaterial: `field_0x04` is the owning `CScnItemModelNw4r*`, `buffer` is `GXColor*`. MdlMatContext,
+  MdlMatApplier, MdlMaterialOwner and MdlMatOwnerVt (getName at +0x18) are gone. applyCullByGroup's
+  parameters were swapped in source: retail tests r4 as the show flag and compares r5 to the sub-index.
+  applyAmbient* return `int` (callers `cmpwi`). Chain virtuals are `vfunc8C(const f32* rgb)` /
+  `vfunc90(const f32* rgb, s32 lightSet)`.
+- `field_0x17C8` is `CMdlLook*` (`delete` replaces the ReleaseChecked view); `vfunc6C(const ml::CVec3*)` /
+  `vfunc70(f32, f32)` forward to setMdlLookTarget / setMdlLookAngles (the args were r4/f1/f2 passthroughs).
+- `lbl_eu_80663928` is the 4-byte .sdata "ref" string: declared `const char[4]` so both TUs address it
+  `@sda21` like retail.
+
+Remaining:
+- VTarget (CScn_80496B0C) is an nw4r AnmObj view (slot +0x1C SetFrame, +0x20 GetFrame, +0x34/+0x38 ...).
+- The cp177 Remaining list (CSchedule, CfObjectModel/CfObjectEff, CMenuSymbolMark, CCharVoice, EnumList,
+  CScnFilterMan), then the older skipped items.

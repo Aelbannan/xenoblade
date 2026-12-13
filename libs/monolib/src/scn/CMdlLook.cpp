@@ -47,7 +47,7 @@ CMdlLook::CMdlLook() {
 
 CMdlLook::~CMdlLook() {}
 
-extern "C" void buildMdlLookMatrices() {}
+extern "C" void buildMdlLookMatrices(CMdlLook* look, CScnItemModelNw4r* model) {}
 
 // If any component of the tracked vector differs from the input vector,
 // reset the z scale, then adopt the new vector.

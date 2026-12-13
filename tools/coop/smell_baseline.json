@@ -490,7 +490,7 @@
    "extern_c_nonlbl_def": 2,
    "goto_count": 2,
    "pseudo_member": 24,
-   "ptr_arith": 4,
+   "ptr_arith": 3,
    "void_ptr": 27
   },
   "libs/monolib/src/scn/CMdlLook.cpp": {
@@ -501,7 +501,7 @@
    "extern_c_nonlbl_decl": 3,
    "extern_c_nonlbl_def": 7,
    "self_params": 3,
-   "void_ptr": 10
+   "void_ptr": 5
   },
   "libs/monolib/src/scn/CMdlMouth.cpp": {},
   "libs/monolib/src/scn/CScn.cpp": {
@@ -600,7 +600,7 @@
    "extern_c_nonlbl_decl": 5,
    "extern_c_nonlbl_def": 27,
    "ptr_arith": 3,
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "libs/monolib/src/scn/CScnItemModelNw4r.cpp": {
    "extern_c_nonlbl_decl": 5,
@@ -608,7 +608,7 @@
    "goto_count": 6,
    "ptr_arith": 6,
    "self_params": 14,
-   "void_ptr": 20
+   "void_ptr": 19
   },
   "libs/monolib/src/scn/CScnItemPool.cpp": {
    "extern_c_nonlbl_decl": 3,
@@ -656,7 +656,7 @@
    "extern_c_nonlbl_def": 3,
    "ptr_arith": 14,
    "self_params": 16,
-   "void_ptr": 4
+   "void_ptr": 3
   },
   "libs/monolib/src/scn/CVirtualLightAmb.cpp": {},
   "libs/monolib/src/scn/CVirtualLightDir.cpp": {},

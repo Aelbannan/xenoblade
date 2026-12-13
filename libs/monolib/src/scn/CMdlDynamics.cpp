@@ -143,31 +143,12 @@ CMdlDynamics::CMdlDynamics() {
 
 CMdlDynamics::~CMdlDynamics() {}
 
-// MdlDyn_GetResMdlData (inline getter at 0x804E9FC8) defined once - all harness stubs
-// mapping to the same symbol reference it rather than redefining.
-u32 MdlDyn_GetResMdlData(u8* rootData) { return (u32)reinterpret_cast<CScnItemModelNw4r*>(rootData)->field_0x146C; }
-
-// (mapped to MdlDyn_GetResMdlData above)
-
-// (mapped to MdlDyn_GetResMdlData above)
-
-// (mapped to MdlDyn_GetResMdlData above)
-
-// (mapped to MdlDyn_GetResMdlData above)
-
-// (mapped to MdlDyn_GetResMdlData above)
-
-// (mapped to MdlDyn_GetResMdlData above)
-
-// (mapped to MdlDyn_GetResMdlData above)
-
-// (mapped to MdlDyn_GetResMdlData above)
+// Model resource accessor (retail keeps it out of line).
+u32 MdlDyn_GetResMdlData(CScnItemModelNw4r* model) { return (u32)model->field_0x146C; }
 
 void MdlDyn_StoreResRef(u8* dstData, const void* src) { *(u32*)dstData = *(const u32*)src; }
 
 u32 MdlDyn_GetListCount(u8* bufData) { return ((CMdlDynBuffer*)bufData)->field_0x4; }
-
-// (mapped to MdlDyn_GetResMdlData above)
 
 // us-804ed91c: deleting destructor for the dynamic buffer holder (retail keeps
 // the full MWCC scaffold: null check, r4 > 0 delete flag, return this).
@@ -448,14 +429,6 @@ void MdlDyn_InvertMatrix(const Mtx a, Mtx b) {
 void MdlDyn_NoopChrResult(nw4r::g3d::ChrAnmResult* chrResult) {}
 
 
-// Model object whose +0x4 points at the loaded model resource root.
-struct MdlDynObj {
-    u8 field_0x0[0x4]; // 0x0
-    CScnItemModelNw4r* field_0x4; // 0x4 owning model
-    u8 field_0x8[0x10];
-    u8* elems18;       // 0x18 base of the 0x98-stride element array
-    u32 elems18Count;  // 0x1C element count
-};
 
 // 0xB0-byte element of a dynamic-model array (same stride as MdlDyn_GetDynElem).
 struct CMdlDynElem {
@@ -526,9 +499,9 @@ CMdlDynElem* __dt__804EA0E8(CMdlDynElem* elem, s32 freeIt);
 // - dictB (sub-node user data) carries axis tags Dlrx/Dlry/Dlrz, each a
 //   4-float record whose first two entries are enable flags (bits accumulated
 //   in elem.field_0x8C) and whose last two are bounds kept ordered x <= y.
-void MdlDyn_BuildElem(MdlDynObj* model, CMdlDynList* list, u32 index) {
+void MdlDyn_BuildElem(CMdlDynamics* model, CMdlDynList* list, u32 index) {
     nw4r::g3d::ResMdl mdl(
-        (void*)(unsigned long)MdlDyn_GetResMdlData((u8*)model->field_0x4));
+        (void*)(unsigned long)MdlDyn_GetResMdlData(model->field_0x4));
     unsigned long nodeIdx =
         (unsigned long)mdl.GetResNode((u32)index).ptr();
     nw4r::g3d::ResNode resNode;
@@ -708,8 +681,8 @@ void MdlDyn_BuildElem(MdlDynObj* model, CMdlDynList* list, u32 index) {
         u32 off = 0;
         while (a < MdlDyn_GetEntryCount(&entry)) {
             for (u32 i = 0;
-                 i < MdlDyn_GetAnchorCount((u8*)&model->elems18); i++) {
-                u8* e98 = MdlDyn_GetAnchorElem((u8*)&model->elems18, i);
+                 i < MdlDyn_GetAnchorCount((u8*)&model->buf18); i++) {
+                u8* e98 = MdlDyn_GetAnchorElem((u8*)&model->buf18, i);
                 u32 elemId = *(u32*)e98;
                 u8* data = MdlDyn_GetEntryDataUnchecked(&entry);
                 if (*(u32*)(data + off) == elemId) {
@@ -732,8 +705,8 @@ void MdlDyn_BuildElem(MdlDynObj* model, CMdlDynList* list, u32 index) {
         MdlDyn_InitIdBuffer((u8*)&last->buf90, mem, matchCount);
         for (u32 k = 0; k < matchCount; k++) {
             nw4r::g3d::ResMdl mdl2(
-                (void*)(unsigned long)MdlDyn_GetResMdlData((u8*)model->field_0x4));
-            u8* e98 = MdlDyn_GetAnchorElem((u8*)&model->elems18, ids[k]);
+                (void*)(unsigned long)MdlDyn_GetResMdlData(model->field_0x4));
+            u8* e98 = MdlDyn_GetAnchorElem((u8*)&model->buf18, ids[k]);
             unsigned long nid =
                 (unsigned long)mdl2.GetResNode((u32)*(u32*)e98).ptr();
             nw4r::g3d::ResNode nres;
@@ -1199,7 +1172,7 @@ void MdlDyn_UpdateAnimSpeed(CMdlDynamics* dynamics) {
     dynamics->field_0x4->flags7A8 &= ~0x8;
 }
 
-u32 MdlDyn_GetFrameCount(u8* modelData) { return ((CScnItemModel*)modelData)->value7E8; }
+u32 MdlDyn_GetFrameCount(CScnItemModel* model) { return model->value7E8; }
 
 // --- Types shared by the dynamic-model collision helpers (targets 4/5) ---
 
@@ -1241,16 +1214,16 @@ void MdlDyn_AddMatrix(nw4r::math::MTX34* out, const nw4r::math::MTX34* a,
 void MdlDyn_ScaleMatrix(nw4r::math::MTX34* out, const nw4r::math::MTX34* a, f32 f);
 void MdlDyn_NormalizeMtx(nw4r::math::MTX34* m);
 void MdlDyn_ClampToBounds(CMdlDynamics* dynamics, nw4r::math::VEC3* vec, CMdlDynElem* elem);
-void MdlDyn_SolveElem(MdlDynObj* obj, CMdlDynTarget* tgt,
+void MdlDyn_SolveElem(CMdlDynamics* obj, CMdlDynTarget* tgt,
                               nw4r::math::MTX34* matrices);
 // (memberized: MdlDyn_SolveContacts -> CMdlDynamics::Dyn_SolveContacts; declaration moved into class CMdlDynamics)
 extern "C" u32 MdlDyn_GetAnchorBase(CMdlDynBuffer* buffer);
 u8* MdlDyn_GetAnchorEnd(u8* bufData);
-u32 MdlDyn_IsEnabled(u8* modelData);
-u32 MdlDyn_IsSuspended(u8* modelData);
-u32 MdlDyn_IsAnimHeldA(u8* modelData);
-u32 MdlDyn_IsAnimHeldB(u8* modelData);
-u32 MdlDyn_IsPoseFrozen(u8* modelData);
+u32 MdlDyn_IsEnabled(CScnItemModel* model);
+u32 MdlDyn_IsSuspended(CScnItemModel* model);
+u32 MdlDyn_IsAnimHeldA(CScnItemModel* model);
+u32 MdlDyn_IsAnimHeldB(CScnItemModel* model);
+u32 MdlDyn_IsPoseFrozen(CScnItemModel* model);
 void MdlDyn_FetchVec3(u8* mtxData, nw4r::math::VEC3* out);
 void MdlDyn_SetVec3(u8* vecData, float a, float b, float c);
 void MdlDyn_CopyVec3(nw4r::math::VEC3* dstData, const nw4r::math::VEC3* src);
@@ -1266,20 +1239,20 @@ extern "C" void MdlDyn_Update(CMdlDynamics* dynamics, nw4r::math::MTX34* matrice
     if (dynamics->field_0x4 == 0) {
         return;
     }
-    if (!MdlDyn_IsEnabled((u8*)dynamics->field_0x4)) {
+    if (!MdlDyn_IsEnabled(dynamics->field_0x4)) {
         return;
     }
-    if (MdlDyn_IsSuspended((u8*)dynamics->field_0x4)) {
+    if (MdlDyn_IsSuspended(dynamics->field_0x4)) {
         return;
     }
 
     // Pass 1: matrices[slot n]^-1 -> element local matrix, for kind-1 elements
-    // of the model's own 0x98-stride array at model+0x18.
-    u8* it98 = (u8*)MdlDyn_GetAnchorBase((CMdlDynBuffer*)&((MdlDynObj*)dynamics->field_0x4)->elems18);
-    while (it98 != MdlDyn_GetAnchorEnd((u8*)dynamics->field_0x4 + 0x18)) {
+    // of the dynamics' own 0x98-stride anchor array (buf18).
+    u8* it98 = (u8*)MdlDyn_GetAnchorBase(&dynamics->buf18);
+    while (it98 != MdlDyn_GetAnchorEnd((u8*)&dynamics->buf18)) {
         if (((CMdlDynElem98*)it98)->field_0x94 == 1) {
             nw4r::g3d::ResMdl mdl(
-                (void*)(unsigned long)MdlDyn_GetResMdlData((u8*)dynamics->field_0x4));
+                (void*)(unsigned long)MdlDyn_GetResMdlData(dynamics->field_0x4));
             unsigned long node =
                 (unsigned long)mdl.GetResNode((u32)*(u32*)it98).ptr();
             CMdlDynHolder wrapNode;
@@ -1294,8 +1267,8 @@ extern "C" void MdlDyn_Update(CMdlDynamics* dynamics, nw4r::math::MTX34* matrice
 
     // Anim-hold combination flag (bits 20/7 plus a model-level query).
     s32 flag = 0;
-    if (MdlDyn_IsAnimHeldA((u8*)dynamics->field_0x4) != 0 &&
-        MdlDyn_IsAnimHeldB((u8*)dynamics->field_0x4) != 0 &&
+    if (MdlDyn_IsAnimHeldA(dynamics->field_0x4) != 0 &&
+        MdlDyn_IsAnimHeldB(dynamics->field_0x4) != 0 &&
         simQueryLeafAnim(dynamics->field_0x4) != 0) {
         flag = 1;
     }
@@ -1304,7 +1277,7 @@ extern "C" void MdlDyn_Update(CMdlDynamics* dynamics, nw4r::math::MTX34* matrice
     u32 frame = 0;
     f32 zero = lbl_eu_8066B3D0;
     f32 eps = 0.36f;
-    while (frame < (u32)MdlDyn_GetFrameCount((u8*)dynamics->field_0x4)) {
+    while (frame < (u32)MdlDyn_GetFrameCount(dynamics->field_0x4)) {
         CMdlDynList** lstIt = (CMdlDynList**)MdlDyn_GetListBase((u8*)&dynamics->buf08);
         while (lstIt != (CMdlDynList**)MdlDyn_GetListEnd((u8*)&dynamics->buf08)) {
             u32 idx = 0;
@@ -1314,7 +1287,7 @@ extern "C" void MdlDyn_Update(CMdlDynamics* dynamics, nw4r::math::MTX34* matrice
                 // Resolve the element's res node (wrapper hop) and its data
                 // (second hop); the two holders yield two matrix indices.
                 nw4r::g3d::ResMdl mdl(
-                    (void*)(unsigned long)MdlDyn_GetResMdlData((u8*)dynamics->field_0x4));
+                    (void*)(unsigned long)MdlDyn_GetResMdlData(dynamics->field_0x4));
                 unsigned long node =
                     (unsigned long)mdl.GetResNode((u32)e->field_0x0).ptr();
                 CMdlDynHolder wrapNode; // node wrapper
@@ -1331,7 +1304,7 @@ extern "C" void MdlDyn_Update(CMdlDynamics* dynamics, nw4r::math::MTX34* matrice
                     dynOk = 0;
                 }
 
-                if (MdlDyn_IsPoseFrozen((u8*)dynamics->field_0x4) == 0) {
+                if (MdlDyn_IsPoseFrozen(dynamics->field_0x4) == 0) {
                     if (dynOk != 0 && frame == 0) {
                         // Seed the element pose from the anchor translation.
                         MdlDyn_FetchVec3((u8*)mD->mtx, &e->field_0x68);
@@ -1424,7 +1397,7 @@ extern "C" void MdlDyn_Update(CMdlDynamics* dynamics, nw4r::math::MTX34* matrice
                 nw4r::math::VEC3 vE0;
                 noopAnimVec3(&vE0);
 
-                if (MdlDyn_IsPoseFrozen((u8*)dynamics->field_0x4) == 0) {
+                if (MdlDyn_IsPoseFrozen(dynamics->field_0x4) == 0) {
                     quatFromToVec(&vF0, &v10C, &v100);
                     MdlDyn_QuatToMatrix(v2C0.mtx, &vF0);
                     nw4r::math::MTX34 v260;
@@ -1435,7 +1408,7 @@ extern "C" void MdlDyn_Update(CMdlDynamics* dynamics, nw4r::math::MTX34* matrice
                     nw4r::math::MTX34 v44;
                     cfCam_extractTrans(&v44, v2C0.mtx);
                     copyVec3Words(&e->field_0x68, &v44);
-                    MdlDyn_SolveElem((MdlDynObj*)dynamics, (CMdlDynTarget*)e, matrices);
+                    MdlDyn_SolveElem(dynamics, (CMdlDynTarget*)e, matrices);
                 }
 
                 nw4r::math::VEC3 v38;
@@ -1471,7 +1444,7 @@ extern "C" void MdlDyn_Update(CMdlDynamics* dynamics, nw4r::math::MTX34* matrice
                 MdlDyn_ConcatMatrix(&v140, mD, &e->field_0x2C);
                 cfCam_copyBlock48(mN, &v140);
 
-                if (MdlDyn_IsPoseFrozen((u8*)dynamics->field_0x4) == 0) {
+                if (MdlDyn_IsPoseFrozen(dynamics->field_0x4) == 0) {
                     nw4r::math::MTX34 v2Ct;
                     cfCam_extractTrans(&v2Ct, mN->mtx);
                     nw4r::math::VEC3* q = (nw4r::math::VEC3*)copyVec3Words(&e->field_0x68, &v2Ct);
@@ -1483,7 +1456,7 @@ extern "C" void MdlDyn_Update(CMdlDynamics* dynamics, nw4r::math::MTX34* matrice
                     // On the final frame, drop the accumulated velocity and
                     // re-seed the previous-position shadow.
                     if ((u32)(frame - 1) ==
-                        (u32)MdlDyn_GetFrameCount((u8*)dynamics->field_0x4)) {
+                        (u32)MdlDyn_GetFrameCount(dynamics->field_0x4)) {
                         cfCam_zeroVec3(&e->field_0x74);
                         copyVec3Words(&e->field_0x5C, &e->field_0x68);
                     }
@@ -1492,7 +1465,7 @@ extern "C" void MdlDyn_Update(CMdlDynamics* dynamics, nw4r::math::MTX34* matrice
             }
             lstIt++;
         }
-        if (MdlDyn_IsPoseFrozen((u8*)dynamics->field_0x4) == 0) {
+        if (MdlDyn_IsPoseFrozen(dynamics->field_0x4) == 0) {
             dynamics->Dyn_SolveContacts(matrices);
         }
         frame++;
@@ -1500,20 +1473,20 @@ extern "C" void MdlDyn_Update(CMdlDynamics* dynamics, nw4r::math::MTX34* matrice
     simSetValue7E8(dynamics->field_0x4, 1);
 }
 
-u32 MdlDyn_IsEnabled(u8* modelData) { return (((CScnItemModel*)modelData)->flags7A4 >> 3) & 1; }
+u32 MdlDyn_IsEnabled(CScnItemModel* model) { return (model->flags7A4 >> 3) & 1; }
 
-u32 MdlDyn_IsSuspended(u8* modelData) { return (((CScnItemModel*)modelData)->flags7A4 >> 19) & 1; }
+u32 MdlDyn_IsSuspended(CScnItemModel* model) { return (model->flags7A4 >> 19) & 1; }
 
 // Out-of-line copy of nw4r::g3d::ResNode::GetMtxID.
 u32 MdlDyn_GetMatrixIndex(const CMdlDynHolder* holder) {
     return reinterpret_cast<const nw4r::g3d::ResNode*>(holder)->GetMtxID();
 }
 
-u32 MdlDyn_IsAnimHeldA(u8* modelData) { return (((CScnItemModel*)modelData)->flags7A4 >> 20) & 1; }
+u32 MdlDyn_IsAnimHeldA(CScnItemModel* model) { return (model->flags7A4 >> 20) & 1; }
 
-u32 MdlDyn_IsAnimHeldB(u8* modelData) { return (((CScnItemModel*)modelData)->flags7A4 >> 7) & 1; }
+u32 MdlDyn_IsAnimHeldB(CScnItemModel* model) { return (model->flags7A4 >> 7) & 1; }
 
-u32 MdlDyn_IsPoseFrozen(u8* modelData) { return (((CScnItemModel*)modelData)->flags7A4 >> 17) & 1; }
+u32 MdlDyn_IsPoseFrozen(CScnItemModel* model) { return (model->flags7A4 >> 17) & 1; }
 
 void MdlDyn_FetchVec3(u8* mtxData, nw4r::math::VEC3* out) {
     // Declared x/y/z ascending so the FPR colours are f0/f1/f2; the
@@ -1701,7 +1674,7 @@ void MdlDyn_ClampToBounds(CMdlDynamics* dynamics, nw4r::math::VEC3* vec, CMdlDyn
     }
 }
 
-s32 MdlDyn_PushPole(MdlDynObj* obj, nw4r::math::VEC3* pos, nw4r::math::VEC3* out,
+s32 MdlDyn_PushPole(CMdlDynamics* obj, nw4r::math::VEC3* pos, nw4r::math::VEC3* out,
                   CMdlDynElem98* elem, nw4r::math::MTX34* matrices);
 
 // us-804f1370: sphere push-out against the bounding sphere of res node
@@ -1709,7 +1682,7 @@ s32 MdlDyn_PushPole(MdlDynObj* obj, nw4r::math::VEC3* pos, nw4r::math::VEC3* out
 // (direction from the matrix-array anchor to the point), writes the surface
 // point into *pos and the (scaled) penetration vector into *out. Returns 0
 // when the point is outside/on the sphere or degenerate, else 1.
-s32 MdlDyn_PushSphere(MdlDynObj* obj, nw4r::math::VEC3* pos, nw4r::math::VEC3* out,
+s32 MdlDyn_PushSphere(CMdlDynamics* obj, nw4r::math::VEC3* pos, nw4r::math::VEC3* out,
                   u32* idxPtr, nw4r::math::MTX34* matrices) {
     u32 idx = *idxPtr;
     CScnItemModelNw4r* root = obj->field_0x4;
@@ -1751,7 +1724,7 @@ fail:
 // around the +/-Y poles, resolves the element's res node and finally pushes
 // the position back through the world/matrix chain, reporting the penetration
 // vector scaled by lbl_eu_8066B3F4. Returns 0 when the point misses.
-s32 MdlDyn_PushPole(MdlDynObj* obj, nw4r::math::VEC3* pos, nw4r::math::VEC3* out,
+s32 MdlDyn_PushPole(CMdlDynamics* obj, nw4r::math::VEC3* pos, nw4r::math::VEC3* out,
                   CMdlDynElem98* elem, nw4r::math::MTX34* matrices) {
     // Unit-sphere pole anchor, starting at the origin.
     ml::CVec3 axis(0.0f, 0.0f, 0.0f);
@@ -1839,11 +1812,11 @@ s32 MdlDyn_PushPole(MdlDynObj* obj, nw4r::math::VEC3* pos, nw4r::math::VEC3* out
 // into both target velocities; kind 2 transforms the target position through
 // the element's local/view/world matrices and accumulates the (negated)
 // delta scaled by lbl_eu_8066B3F4 when view-space y is in front of the camera.
-void MdlDyn_SolveElem(MdlDynObj* obj, CMdlDynTarget* tgt, nw4r::math::MTX34* matrices) {
+void MdlDyn_SolveElem(CMdlDynamics* obj, CMdlDynTarget* tgt, nw4r::math::MTX34* matrices) {
     u32* it;
     for (it = tgt->ids90; it != tgt->ids90 + tgt->count94; it++) {
         // Element array base lives at obj+0x18 with a 0x98-byte stride.
-        CMdlDynElem98* e = (CMdlDynElem98*)(obj->elems18 + *it * 0x98);
+        CMdlDynElem98* e = (CMdlDynElem98*)(obj->buf18.field_0x0 + *it * 0x98);
         switch (e->field_0x94) {
         case 1: {
             // Sphere push-out helper; accumulate its output into both velocities.
@@ -2021,7 +1994,7 @@ void CMdlDynamics::Dyn_SolveContacts(nw4r::math::MTX34* matrices) {
                     vSum = *(ml::CVec3*)&pAcc->field_0x68 +
                            *(ml::CVec3*)&tgt->field_0x68;
                     pc = vSum * blendK;
-                    if (MdlDyn_PushSphere((MdlDynObj*)this,
+                    if (MdlDyn_PushSphere(this,
                                       (nw4r::math::VEC3*)&pc,
                                       (nw4r::math::VEC3*)&dOut1,
                                       &e->field_0x0, matrices)) {
@@ -2107,7 +2080,7 @@ void CMdlDynamics::Dyn_SolveContacts(nw4r::math::MTX34* matrices) {
                         *(ml::CVec3*)&tgt->field_0x68;
                     ml::CVec3 p = sum * blendK;
                     pc = p;
-                    if (MdlDyn_PushPole((MdlDynObj*)this,
+                    if (MdlDyn_PushPole(this,
                                       (nw4r::math::VEC3*)&pc,
                                       (nw4r::math::VEC3*)&dOut3, e,
                                       matrices)) {
@@ -2304,7 +2277,7 @@ extern "C" void MdlDyn_BuildLists(CMdlDynamics* dynamics,
                 list->field_0x8 = cnt;
             }
             for (u32 k = 0; k < cnt; k++) {
-                MdlDyn_BuildElem((MdlDynObj*)dynamics, list, ids[k]);
+                MdlDyn_BuildElem(dynamics, list, ids[k]);
             }
 
             if (list->field_0x4 != 0) {

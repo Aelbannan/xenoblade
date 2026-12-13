@@ -106,16 +106,16 @@ public:
     virtual u32 vfunc60() = 0;           // 0x60 Nw4r: mouth state word
     virtual void vfunc64(u32 a) = 0;     // 0x64 (1-arg notify, see simAttachModel)
     virtual int vfunc68() = 0;           // 0x68 Nw4r: eye-anim state (CMdlAnmEye value2C)
-    virtual void vfunc6C(u32 param) = 0; // 0x6C Nw4r: scnImN4LookBind
-    virtual void vfunc70() = 0;
+    virtual void vfunc6C(const ml::CVec3* target) = 0; // 0x6C Nw4r: CMdlLook target
+    virtual void vfunc70(f32 a, f32 b) = 0;            // 0x70 Nw4r: CMdlLook angles
     virtual u32 vfunc74() = 0;           // 0x74 Nw4r: has attached model
     virtual void vfunc78(CScnItemModel* parent);  // 0x78 bind parent model; no-op default (CfRes model sync)
     virtual void vfunc7C() {}            // 0x7C
     virtual void vfunc80(u32 enable);    // 0x80 flag 0x100 at 0x7A8
     virtual void vfunc84(u32 enable);    // 0x84 flag 0x200000 at 0x7A4
     virtual void vfunc88(int enable);    // 0x88 flag 0x8000000 at 0x7A4
-    virtual void vfunc8C(u32 a);         // 0x8C (1-arg notify, propagated down the chain)
-    virtual int vfunc90(const void* vec, u32 flags);  // 0x90 (probe, propagated; Nw4r: scnImN4CheckMat)
+    virtual void vfunc8C(const f32* rgb); // 0x8C ambient colour, propagated down the chain
+    virtual int vfunc90(const f32* rgb, s32 lightSet); // 0x90 per-light-set ambient colour, propagated
     virtual void vfunc94(const CScnItemModelBlock76C* src);  // 0x94 copy the env-light block, propagated down the chain
     virtual void vfunc98();              // 0x98 ready notify, propagated (Nw4r: scnImN4OnMatAct)
     virtual void vfunc9C(u32 a, u32 b);  // 0x9C (2-arg notify, propagated down the chain)
@@ -144,8 +144,8 @@ public:
     int attachModelParent(u32 param) { return vfunc2C((const char*)param); } // +0x2C
     void* getNamedNodeMtx(const char* name) { return vfunc3C(name); } // +0x3C
     void setModelFloatRate(float f) { vfunc48(f); }             // +0x48
-    void setModelFlag6C(u32 param) { vfunc6C(param); }          // +0x6C
-    int probeModelVec(const void* vec, u32 flags) { return vfunc90(vec, flags); } // +0x90
+    void setLookTarget(const ml::CVec3* target) { vfunc6C(target); } // +0x6C
+    int probeModelVec(const f32* rgb, s32 lightSet) { return vfunc90(rgb, lightSet); } // +0x90
     void notifyModelReady() { vfunc98(); }                      // +0x98
     void notifyModelAttached() { vfuncA0(); }                   // +0xA0
     IEffectAct* getEffectActOwner() { return vfuncA8(); }       // +0xA8
@@ -199,11 +199,11 @@ struct CScnItemModelEnvLight {
 // Cross-TU imports (retail C-ABI free functions defined in
 // CScn_80496B0C.cpp). extern "C" keeps the call reloc names verbatim
 // (reloc-site gate; MWCC would otherwise mangle C++ linkage names).
-float scn80496GetChild1Float(u8* self);
-float scn80496GetChild2Float(u8* self);
-extern "C" void scn80496CallChild1V5(u8* self, float value);
-extern "C" void scn80496UpdateCrossfade(u8* self);
-u32 scn80496HasChild1Node(u8* self);
+float scn80496GetChild1Float(CScn80496B0C* self);
+float scn80496GetChild2Float(CScn80496B0C* self);
+extern "C" void scn80496CallChild1V5(CScn80496B0C* self, float frame);
+extern "C" void scn80496UpdateCrossfade(CScn80496B0C* self);
+u32 scn80496HasChild1Node(CScn80496B0C* self);
 
 // Model factories. The CScnItemModel TU forwards to the Nw4r creators
 // (defined in CScnItemModelNw4r.cpp): BuildByIdx builds model `index` of the

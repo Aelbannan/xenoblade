@@ -4,6 +4,7 @@
 #include <harness_catalog.h>
 #include "monolib/scn/CScn.hpp"
 #include "libs/monolib/src/scn/CScn_80496B0C.hpp"
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include <string.h>
 
 #include "nw4r/g3d/res/g3d_resmdl.h"
@@ -56,14 +57,13 @@ struct ResDicSlot {
 };
 
 // Virtual dispatch target: v_i at vtable offset 8+4*i (MWCC RTTI header).
-struct CScnModel80496B0C;
 struct VTarget {
     virtual void v0() = 0;
-    virtual void v1(CScnModel80496B0C* model, u32 id, u32 flag) = 0; // +0x0c
+    virtual void v1(CScnItemModelNw4r* model, u32 id, u32 flag) = 0; // +0x0c
     virtual void v2() = 0;
     virtual void v3() = 0;
     virtual void v4() = 0;
-    virtual void v5() = 0;
+    virtual void v5(f32 frame) = 0; // +0x1C (set frame)
     virtual f32 v6() = 0;     // vtable + 0x20
     virtual void v7() = 0;
     virtual void v8(f32 frame) = 0; // +0x28 (set frame)
@@ -96,36 +96,7 @@ struct CScnNode80496B0C;
 struct CScn80496B0C;
 class CScn;
 
-// Animation object stored in CScn80496B0C::field_0x1D4: only vtable slot
-// +0x38 (index 12) is dispatched from this TU, with the blend object as its
-// sole argument (the retail call site passes one argument).
-struct CScnAnmChr80496B0C {
-    virtual void v0() = 0;
-    virtual void v1() = 0;
-    virtual void v2() = 0;
-    virtual void v3() = 0;
-    virtual void v4() = 0;
-    virtual void v5() = 0;
-    virtual void v6() = 0;
-    virtual void v7() = 0;
-    virtual void v8() = 0;
-    virtual void v9() = 0;
-    virtual void v10() = 0;
-    virtual void v11() = 0;
-    virtual void v12(void* pTarget) = 0;   // vtable + 0x38
-    virtual ~CScnAnmChr80496B0C() {}
-};
 
-// Model/owner object passed to scn80496SetupChildren: ResMdl data pointer at +0x146C
-// and the animation object at +0x147C.
-struct CScnModel80496B0C {
-    char field_0x0[0x7A4];                 // +0x00
-    u32 field_0x7A4;                       // +0x7A4 state flags
-    char field_0x7A8[0x146C - 0x7A8];      // +0x7A8
-    nw4r::g3d::ResMdlData* field_0x146C;   // +0x146C
-    char field_0x1470[0x147C - 0x1470];    // +0x1470
-    CScnAnmChr80496B0C* field_0x147C;      // +0x147C
-};
 
 // In-unit helpers (bodies recovered later; noinline keeps the call sites as
 // real `bl` relocs).
@@ -158,7 +129,7 @@ Construct__Q34nw4r3g3d14AnmObjChrBlendFP12MEMAllocatorPUlQ34nw4r3g3d6ResMdli(
     MEMAllocator* pAllocator, u32* pSize, nw4r::g3d::ResMdl mdl,
     int numChildren);
 
-void scn80496SetFloat178(u8* self, float val) { ((CScn80496B0C*)self)->field_0x178 = val; }
+void scn80496SetFloat178(CScn80496B0C* self, float val) { self->field_0x178 = val; }
 
 
 // Returns the virtual value at vtable offset 0x20 of the object at
@@ -175,24 +146,24 @@ f32 scn80496GetChild1V6(CScn80496B0C* root) {
 // Virtual dispatch target: v_i at vtable offset 8+4*i (MWCC RTTI header).
 // (type definitions live at the top of the file)
 
-extern "C" void scn80496CallChild1V5(CScn80496B0C* root) {
+extern "C" void scn80496CallChild1V5(CScn80496B0C* root, f32 frame) {
     CScnChild80496B0C* child = root->field_0x8;
     if (child == 0) return;
     CScnNode80496B0C* node = child->field_0x84[0];
     if (node == 0) return;
-    node->field_0x10->v5();
+    node->field_0x10->v5(frame);
 }
 
-float scn80496GetChild1Float(u8* root) {
-    CScnChild80496B0C* child = ((CScn80496B0C*)root)->field_0x8;
+float scn80496GetChild1Float(CScn80496B0C* root) {
+    CScnChild80496B0C* child = root->field_0x8;
     if (child == 0) return 0.0f;
     CScnNode80496B0C* node = child->field_0x84[0];
     if (node != 0) return node->field_0x1C;
     return 0.0f;
 }
 
-float scn80496GetChild2Float(u8* root) {
-    CScnChild80496B0C* child = ((CScn80496B0C*)root)->field_0xC;
+float scn80496GetChild2Float(CScn80496B0C* root) {
+    CScnChild80496B0C* child = root->field_0xC;
     if (child == 0) return 0.0f;
     CScnNode80496B0C* node = child->field_0x84[0];
     if (node != 0) return node->field_0x1C;
@@ -217,12 +188,12 @@ void scn80496RefreshBlendTag(CScn80496B0C* root, u32 tag) {
         scn80496RefreshChildTag(root->field_0xC, tag);
         if (root->field_0x1D4 != 0 && root->field_0x8->field_0x84[0] == 0) {
             root->field_0x17E = 0;
-            root->field_0x1D4->v12(root->field_0x1CC);
+            root->field_0x1D4->RemoveAnmObj(root->field_0x1CC);
         }
     }
 }
 
-u32 scn80496HasChild1Node(u8* root) { return ((CScn80496B0C*)root)->field_0x8->field_0x84[0] != 0; }
+u32 scn80496HasChild1Node(CScn80496B0C* root) { return root->field_0x8->field_0x84[0] != 0; }
 
 // Returns whether the +0x14 ids of the two chains' nodes differ, or 0 when
 // either chain is missing.
@@ -293,7 +264,7 @@ extern "C" void scn80496UpdateCrossfade(CScn80496B0C* self) {
     if (self->field_0x8->field_0x84[0] == NULL) {
         return;
     }
-    if (self->field_0x4->field_0x7A4 & 0x2000) {
+    if (self->field_0x4->flags7A4 & 0x2000) {
         // Quantized mode: round the scaled frame to an integer and feed the
         // same quantized frame to every bound animation object. The int->float
         // narrowing goes through the shared 0x4330 magic double (retail
@@ -1015,7 +986,7 @@ u32 scn80496SetupChrAnim(
     u32 result = scn80496BindChrAnim(child, *anmRes, (VTarget*)anmObj, anim, c, e);
 
     if (self->field_0x17E == 0) {
-        ((AnmObjResVt80497544*)self->field_0x1D4)->attachObj(self->field_0x1CC, 6);
+        self->field_0x1D4->SetAnmObj(self->field_0x1CC, nw4r::g3d::ScnMdlSimple::ANMOBJTYPE_NOT_SPECIFIED);
         self->field_0x17E = 1;
     }
 
@@ -1122,7 +1093,7 @@ void scn80496SetNodeIdByName(CScn80496B0C* root, const char* name) {
 // Sets up both child slots from the model: stores the scene/model handles,
 // copies the ResMdl and animation object out of the model, constructs the
 // chr-blend with the scene allocator, then wires both children to it.
-void scn80496SetupChildren(CScn80496B0C* root, CScn* scn, CScnModel80496B0C* model,
+void scn80496SetupChildren(CScn80496B0C* root, CScn* scn, CScnItemModelNw4r* model,
                    u16 slot) {
     root->field_0x0 = scn;
     root->field_0x4 = model;
@@ -1184,17 +1155,16 @@ u32 scn80496CrossfadeStep(CScn80496B0C* self, CScnItemAnim* anim, int index,
                      0, -1)
                  << 16;
 
-        // Current-frame query: result unused, kept for the virtual call's
-        // side effect. Reading child1 as a direct member leaves the dead
-        // default-constant arm in retail's schedule.
+        // Sync the new chain to the old chain's current frame. Reading child1
+        // as a direct member leaves the default-constant arm in retail's
+        // schedule.
         //
         CScnChild80496B0C*& c1v =
             (CScnChild80496B0C*&)self->field_0x8;
         CScnNode80496B0C* fh = c1v->field_0x84[0];
         f32 fv = fh != NULL ? fh->field_0x10->v6() : 0.0f;
-        (void)fv;
         if (self->field_0xC->field_0x84[0] != 0) {
-            self->field_0xC->field_0x84[0]->field_0x10->v5();
+            self->field_0xC->field_0x84[0]->field_0x10->v5(fv);
         }
         // Re-arm the model node release on the first bound slot (the -1
         // recheck is dead here -- phase 1 already proved id != -1 -- but

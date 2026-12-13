@@ -7,12 +7,11 @@
 class CScn;
 class CScnItemAnim;
 struct CScn80496B0C;
-struct CScnModel80496B0C;
+class CScnItemModelNw4r;
 struct CScnChild80496B0C;
 struct CScnNode80496B0C;
-struct CScnAnmChr80496B0C;
 struct VTarget;
-namespace nw4r { namespace g3d { class AnmObjChrBlend; } }
+namespace nw4r { namespace g3d { class AnmObjChrBlend; class ScnMdl; } }
 
 // Leaf node reached via child->field_0x84: one chr-animation binding record.
 struct CScnNode80496B0C {
@@ -55,7 +54,7 @@ struct CScn80496B0C {
     ~CScn80496B0C();
 
     CScn* field_0x0;                      // +0x00
-    CScnModel80496B0C* field_0x4;         // +0x04
+    CScnItemModelNw4r* field_0x4;         // +0x04 owning model
     CScnChild80496B0C* field_0x8;         // +0x08
     CScnChild80496B0C* field_0xC;         // +0x0C
     CScnChild80496B0C field_0x10;         // +0x10
@@ -68,7 +67,7 @@ struct CScn80496B0C {
     char field_0x180[0x1CC - 0x180];      // +0x180
     nw4r::g3d::AnmObjChrBlend* field_0x1CC; // +0x1CC
     nw4r::g3d::ResMdl field_0x1D0;        // +0x1D0
-    CScnAnmChr80496B0C* field_0x1D4;      // +0x1D4
+    nw4r::g3d::ScnMdl* field_0x1D4;       // +0x1D4 model scene object
     s32 field_0x1D8;                      // +0x1D8
     VTarget* field_0x1DC[4];              // +0x1DC model listener slots
 };
@@ -79,12 +78,12 @@ struct CScn80496B0C {
 // callers include this header instead of keeping flat extern "C" copies.
 void scn80496ReleaseChildren(CScn80496B0C* self);
 void scn80496SetupChildren(CScn80496B0C* self, CScn* scn,
-                           CScnModel80496B0C* model, u16 slot);
+                           CScnItemModelNw4r* model, u16 slot);
 void scn80496SetNodeIdByName(CScn80496B0C* self, const char* name);
 u32 scn80496IsNodeFlagBit(CScn80496B0C* self);
 u32 scn80496BindChrAnmPack(CScn80496B0C* self, CScnItemAnim* anim, int index,
                            u32 c, u32 d, u32 e, u32 f);
-void scn80496SetFloat178(u8* self, float val);
+void scn80496SetFloat178(CScn80496B0C* self, float val);
 u32 scn80496CrossfadeStep(CScn80496B0C* self, CScnItemAnim* anim, int index,
                           unsigned int frame, u32 g);
 f32 scn80496GetChild1V6(CScn80496B0C* self);

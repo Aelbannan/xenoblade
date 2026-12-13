@@ -230,7 +230,7 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
         setupFromModel(&this->mMaterial, this);
     }
     if (flags & 0x40) {
-        scn80496SetupChildren(&this->mChrAnim, pParent, (CScnModel80496B0C*)this, 2);
+        scn80496SetupChildren(&this->mChrAnim, pParent, this, 2);
     }
 
     // Anm-scene: bind the first scene animation, construct the AnmScnRes,
@@ -433,15 +433,15 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
             this->field_860 += 0x74;
         }
         if (buf != 0) {
-            this->field_0x17C8 = (s32)(uintptr_t)new (buf) CMdlLook();
+            this->field_0x17C8 = new (buf) CMdlLook();
             this->field_85C |= 0x2;
         } else {
             u32 handle = ((CScnItemModelNw4rRootHandle*)(uintptr_t)
                               getScnRootPtr(pParent))
                               ->v09();
-            this->field_0x17C8 = (s32)(uintptr_t)new (handle) CMdlLook();
+            this->field_0x17C8 = new (handle) CMdlLook();
         }
-        buildMdlLookMatrices((void*)(uintptr_t)this->field_0x17C8, this);
+        buildMdlLookMatrices(this->field_0x17C8, this);
     }
 
     UVAnm_RegisterPairs(&this->field_0x1730, this);
@@ -1279,8 +1279,7 @@ void CScnItemModelNw4r::vfuncCC() {
     }
     if (!(this->field_85C & 2)) {
         if (this->field_0x17C8 != 0) {
-            // Inlined ReleaseChecked keeps retail's dead second null-test.
-            ((CScnItemModelNw4rLook*)this->field_0x17C8)->ReleaseChecked();
+            delete this->field_0x17C8;
             this->field_0x17C8 = 0;
         }
     }
@@ -1325,23 +1324,25 @@ void scnImN4NotifyMat(CScnItemModelNw4r* model, u32 param, CScnItemModelNw4r* ot
     notifyGroupChain(&other->mMaterial, param, model);
 }
 
-extern "C" void applyCullByGroup(u8* material);
-extern "C" void scnImN4MatFn(u8* model) { ((void(*)(void*))applyCullByGroup)((u8*)&((CScnItemModelNw4r*)model)->mMaterial); }
+extern "C" void applyCullByGroup(CMdlMaterial* material, int show, u32 subIdx);
+extern "C" void scnImN4MatFn(CScnItemModelNw4r* model, int show, u32 subIdx) {
+    applyCullByGroup(&model->mMaterial, show, subIdx);
+}
 
 // scnImN4OnMatArg: like scnImN4OnMatAct, but the chain notify carries an argument.
-void CScnItemModelNw4r::vfunc8C(u32 param) {
-    if (applyAmbientAll(&this->mMaterial)) {
-        ((CScnItemModel*)this)->CScnItemModel::vfunc8C(param);
+void CScnItemModelNw4r::vfunc8C(const f32* rgb) {
+    if (applyAmbientAll(&this->mMaterial, rgb)) {
+        CScnItemModel::vfunc8C(rgb);
     }
 }
 
 // scnImN4CheckMat: when the material sub-object reports activity, OR its
 // status with the chain-wide 2-arg query and return whether either is
 // non-zero (bool-ized via retail's neg/or/srwi setnz).
-int CScnItemModelNw4r::vfunc90(const void* a, u32 b) {
-    int v = applyAmbientByLight(&this->mMaterial, (ml::CVec3*)a, b);
+int CScnItemModelNw4r::vfunc90(const f32* rgb, s32 lightSet) {
+    int v = applyAmbientByLight(&this->mMaterial, rgb, lightSet);
     if (v != 0) {
-        v = (v | ((CScnItemModel*)this)->CScnItemModel::vfunc90((const void*)a, b)) != 0;
+        v = (v | CScnItemModel::vfunc90(rgb, lightSet)) != 0;
     }
     return v;
 }
@@ -1397,7 +1398,7 @@ void CScnItemModelNw4r::vfunc9C(u32 arg2, u32 arg3) {
     vec.x = 1.0f;
     vec.y = 1.0f;
     vec.z = 1.0f;
-    if (applyAmbientByLight(&this->mMaterial, &vec, 0) != 0) {
+    if (applyAmbientByLight(&this->mMaterial, &vec.x, 0) != 0) {
         if (arg3 == 0) {
             simSetFlag1Tree((CScnItemModel*)this, 1);
             simSetFlag1MTree(this, 1);
@@ -1482,16 +1483,16 @@ extern "C" void scnImN4AddFrameId(CScnItemModelNw4r* model, u32 value) {
     } while (swapped);
 }
 
-void CScnItemModelNw4r::vfunc6C(u32 param) {
-    s32 v = this->field_0x17C8;
-    if (v == 0) return;
-    setMdlLookTarget((CMdlLook*)v, (const ml::CVec3*)param);
+void CScnItemModelNw4r::vfunc6C(const ml::CVec3* target) {
+    CMdlLook* look = this->field_0x17C8;
+    if (look == 0) return;
+    setMdlLookTarget(look, target);
 }
 
-void CScnItemModelNw4r::vfunc70() {
-    s32 v = this->field_0x17C8;
-    if (v == 0) return;
-    setMdlLookAngles(v);
+void CScnItemModelNw4r::vfunc70(f32 a, f32 b) {
+    CMdlLook* look = this->field_0x17C8;
+    if (look == 0) return;
+    setMdlLookAngles(look, a, b);
 }
 
 
@@ -1503,7 +1504,7 @@ void CScnItemModelNw4r::vfunc70() {
 void CScnItemModelNw4r::ExecCallbackB(nw4r::g3d::WorldMtxManip* pManip, nw4r::g3d::ResMdl mdl,
                                       nw4r::g3d::FuncObjCalcWorld* out) {
     if (this->field_0x17C8 != 0) {
-        syncMdlLookSlots((CMdlLook*)this->field_0x17C8, (u8*)this, out->GetCallbackNodeID(), (u32)pManip);
+        syncMdlLookSlots(this->field_0x17C8, (u8*)this, out->GetCallbackNodeID(), (u32)pManip);
     }
     u32 next = this->field_0x16C4 + 1;
     u32 limit = this->mFrameTbl.count;
@@ -2054,7 +2055,7 @@ static inline ResUserDataItem* ResUserDataItemAt(const void* ud,
         if (idx >= 0) {
             if (dic == NULL) {
                 nw4r::db::Panic(lbl_eu_8056E43C, 0x54, lbl_eu_8056E420,
-                                &lbl_eu_80663928, &lbl_eu_80663930);
+                                lbl_eu_80663928, &lbl_eu_80663930);
             }
             if (idx <= (s32)dic->numData - 1) {
                 valid = 1;
@@ -2063,14 +2064,14 @@ static inline ResUserDataItem* ResUserDataItemAt(const void* ud,
         if (valid == 0) {
             if (dic == NULL) {
                 nw4r::db::Panic(lbl_eu_8056E43C, 0x54, lbl_eu_8056E420,
-                                &lbl_eu_80663928, &lbl_eu_80663930);
+                                lbl_eu_80663928, &lbl_eu_80663930);
             }
             nw4r::db::Panic(lbl_eu_8056E3D0, 0x2A, lbl_eu_8056E398, idx, 0,
                             (s32)dic->numData - 1);
         }
         if (dic == NULL) {
             nw4r::db::Panic(lbl_eu_8056E43C, 0x54, lbl_eu_8056E420,
-                            &lbl_eu_80663928, &lbl_eu_80663930);
+                            lbl_eu_80663928, &lbl_eu_80663930);
         }
         s32 refOff = dic->refs[idx].dataOffset;
         item = (refOff != 0)

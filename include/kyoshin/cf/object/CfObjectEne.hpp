@@ -606,7 +606,7 @@ extern "C" u32 Bdat_GetMaxRow_B1EC(void* bdat);   // bdat row count (must match 
 extern "C" void func_8014B7B0(u8* obj);
 extern "C" void func_8015396C(u8* obj, u32 a, u32 b);
 // func_80174C98 / func_80174B4C are owned by kyoshin/cf/CfMapItemManager.hpp.
-extern "C" void CActorParam_updateTick(void* actor, f32 value, u32 arg);
+extern "C" void CActorParam_updateTick(cf::CActorParam* self, int arg, f32 delta);
 extern "C" unsigned long func_801BA2C8(void* self);
 // func_80148778 and getInstance__Q22cf14CBattleManagerFv are declared in
 // CAIAction.hpp / kyoshin/cf/CBattleManager.hpp (reachable via

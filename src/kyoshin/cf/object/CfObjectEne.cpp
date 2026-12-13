@@ -133,7 +133,7 @@ void cf::CfObjectEne::CfObject_UnkVirtualFunc4() {
     // retail multiplies as time * sub
     f32 t = sceneTimeSrc->getFrameDelta();
     f32 f = t * sub;
-    CActorParam_updateTick((u8*)this, f, 1);
+    CActorParam_updateTick(this, 1, f);
     // retail flattens the nested guards into two branches on one shared
     // else label (the CfObject_runMoveUpdate / UVF4 call); goto pins that shape
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000) == 0)

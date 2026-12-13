@@ -3228,11 +3228,11 @@ void UI::CPassiveSkillLine::syncEquipState() {
     cf::CtrlObjectParamEntry* data =
         CtrlObjectParam_GetCharEntry(charId);
     s16 ids[5];
-    ids[0] = data->shortArr[0];
-    ids[1] = data->shortArr[1];
-    ids[2] = data->shortArr[2];
-    ids[3] = data->shortArr[3];
-    ids[4] = data->shortArr[4];
+    ids[0] = data->equip.items[0];
+    ids[1] = data->equip.items[1];
+    ids[2] = data->equip.items[2];
+    ids[3] = data->equip.items[3];
+    ids[4] = data->equip.items[4];
     u8 cats[5] = {4, 5, 6, 7, 8};
     for (u8 i = 0; i < 5; i++) {
         s16 v = ids[i];
@@ -3553,7 +3553,6 @@ void UI::CPassiveSkill::draw(nw4r::lyt::DrawInfo* drawInfo) {
 
 // Callee declarations (retail plain/mangled names; also declared in
 // CArtsInfo.hpp / CCollepedia.hpp / CEquipItemBox.hpp for their TUs).
-extern "C" void CtrlObjectParam_SyncParamFromActorEx(void*, u32);
 // UI::CPassiveSkill teardown (retail CPassiveSkill_teardown): close the shared bdat
 // reader, release the two file handles and the arc resource accessor, tear
 // down the embedded line sub-object and syswin, release the mem-region
@@ -3570,7 +3569,7 @@ void UI::CPassiveSkill::teardown() {
     obj->field_20 = 0;
     obj->mUnk8.deleteRegion();
     for (u8 i = 1; i <= 8; i++) {
-        CtrlObjectParam_SyncParamFromActorEx(CtrlObjectParam_GetCharEntry(i), 1);
+        CtrlObjectParam_GetCharEntry(i)->syncParamFromActorEx(1);
     }
 }
 // Return the +0x26 visibility byte once the +0x1B8 system window is ready.

@@ -242,7 +242,6 @@ public:
     static void clearGameFlagMask(u32 mask);
     static u32 getBdatIndexMapping(u32 value);
     static void func_8007E9CC(u16 value, u32 mode);
-    void loadBdatGroupData();
     u32 getPackedResourceBits();
     static u16 getItemCountForGroup(u32 value);
     void stubEmptyA();

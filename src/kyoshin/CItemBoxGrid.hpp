@@ -439,7 +439,6 @@ extern "C" u32 getPresentRankA(void*);
 extern "C" u32 getPresentRankB(void*);
 extern "C" void CItem_thunkAllocRecord(u32, u32);
 extern "C" void UIWin_BuildFlagBufRec(u32, u32, u32);
-extern "C" void CtrlObjectParam_ClaimArtsSlotRow(void*, u8);
 // UIWin_BuildFlagBuf is owned by kyoshin/CUIWindowManager.hpp.
 
  extern "C" CBaseCur* __ct__CCur07(void*, void*);

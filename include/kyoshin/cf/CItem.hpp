@@ -515,7 +515,7 @@ extern "C" void* CItem_resolveFamilyBdat(u32 v, void* outA, void* outB);
 // Character-data / equip-table helpers (defined in CtrlObjectParam.cpp):
 // resolve the item instance for an equip slot, set an equip-slot entry, and
 // the u16 row-table readers/writers used by the party item-slot refresh.
-extern "C" u8* CtrlObjectParam_ResolveEquipItem(s16* arr, u32 idx);
+namespace cf { struct CtrlObjectParamEquipStats; }
 
 
 // CfGameManager party-inventory queries (defined in the CfGameManager unity

@@ -91,7 +91,7 @@ void artsRebuildUI(SArtsSub8022FA58* selfRaw) {
     for (u8 i = 0; i < code80135FDC_getByte_64077(); i++) {
         u8 v = GetCollectedFlagByte(i);
         if (v != 0) {
-            CtrlObjectParam_SyncParamFromActorEx(CtrlObjectParam_GetCharEntry(v), 1);
+            CtrlObjectParam_GetCharEntry(v)->syncParamFromActorEx(1);
         }
     }
 
@@ -673,7 +673,7 @@ void ArtsBusyPane_showPrimary(SArts30D18* pane) {
 // refresh virtual (vtable +0x32C) and re-apply the slot view.
 #define ARTS_D74_TAIL(artsObj, root)                                              \
     do {                                                                       \
-        CtrlObjectParam_SyncParamFromActorEx((root), 1);                                              \
+        root->syncParamFromActorEx(1);                                              \
         __ct__8009F8B8((root));                                                \
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);                        \
         if (player != 0) {                                                     \

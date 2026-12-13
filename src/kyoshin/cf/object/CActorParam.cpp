@@ -2,6 +2,7 @@
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/code_8025FB10.hpp"  // Counter_TestBit (owner)
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"  // CtrlObjectParam_GetCharEntry (owner)
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
@@ -2128,12 +2129,11 @@ void cf::CActorParam::CActorParam_resetArtsStatus(void* arts) {
 // six arts-stats rows (CtrlObjectParam_GetArtsStatsRow at +0x1C) into the stat fields, applies
 // the 0x1A-type arts-param blend, then updates 0x181A/0x174E from arts params and refreshes the 6-slot attack-parameter records.
 void cf::CActorParam::CActorParam_applyArtsStats(void* artsp) {
-    cf::CActorParam174Arg* arg = static_cast<cf::CActorParam174Arg*>(artsp);
+    cf::CtrlObjectParamEntry* arg = static_cast<cf::CtrlObjectParamEntry*>(artsp);
     if (arg == NULL) {
         if (this->CBattleState_getOwner() == NULL) return;
         if (!(((cf::CfObjectActor*)this->CBattleState_getOwner())->unk64 & 2)) return;
-        arg = reinterpret_cast<cf::CActorParam174Arg*>(
-            CtrlObjectParam_GetCharEntry(((cf::CfObjectActor*)this->CBattleState_getOwner())->unk8C_3));
+        arg = CtrlObjectParam_GetCharEntry(((cf::CfObjectActor*)this->CBattleState_getOwner())->unk8C_3);
     }
     // Member accesses below fold into base+displacement on this with no extra
     // saved register (retail shape).
@@ -2141,7 +2141,7 @@ void cf::CActorParam::CActorParam_applyArtsStats(void* artsp) {
     float scale = 100.0f;
     bool flag = true;
     for (int i = 0; i <= 5; i++) {
-            cf::CActorParamArtsRow* row = (cf::CActorParamArtsRow*)CtrlObjectParam_GetArtsStatsRow(&arg->field_0x1C, i);
+            cf::CActorParamArtsRow* row = (cf::CActorParamArtsRow*)arg->equip.getStats(i);
         this->unk17E4.field_44 += row->field_0x0;
         u32 masked = this->unk3374 & 0xFFFC0000;
         this->unk17E4.field_48 += row->field_0x4;
@@ -2225,7 +2225,7 @@ void cf::CActorParam::CActorParam_applyArtsStats(void* artsp) {
             this->unk17E4.field_36 = (s16)(this->unk17E4.field_36 + this->field_3378);
         }
     }
-    cf::CActorParamArtsRow* row5 = (cf::CActorParamArtsRow*)CtrlObjectParam_GetArtsStatsRow(&arg->field_0x1C, 5);
+    cf::CActorParamArtsRow* row5 = (cf::CActorParamArtsRow*)arg->equip.getStats(5);
     float def = 0.0f;
     for (int i = 0; i < 6; i++) {
         void* arts = this->CActorParam_getArtsSlotIds();

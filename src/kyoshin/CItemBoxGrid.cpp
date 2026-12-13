@@ -398,12 +398,12 @@ void CItemBoxGridFull::PopulateGridEntries(u8 cat, int ownerIdx, int refItemId, 
                             cf::CtrlObjectParamEntry* obj2 = CtrlObjectParam_GetCharEntry(pn & 0xFF);
                             s16 equipCheck = 0;
                             switch (subCat) {
-                                case 2: equipCheck = obj2->shortArr[5]; break;
-                                case 4: equipCheck = obj2->shortArr[0]; break;
-                                case 5: equipCheck = obj2->shortArr[1]; break;
-                                case 6: equipCheck = obj2->shortArr[2]; break;
-                                case 7: equipCheck = obj2->shortArr[3]; break;
-                                case 8: equipCheck = obj2->shortArr[4]; break;
+                                case 2: equipCheck = obj2->equip.items[5]; break;
+                                case 4: equipCheck = obj2->equip.items[0]; break;
+                                case 5: equipCheck = obj2->equip.items[1]; break;
+                                case 6: equipCheck = obj2->equip.items[2]; break;
+                                case 7: equipCheck = obj2->equip.items[3]; break;
+                                case 8: equipCheck = obj2->equip.items[4]; break;
                             }
                             if (equipCheck == (s16)keptSubId) {
                                 entry[2] = 1;
@@ -441,12 +441,12 @@ void CItemBoxGridFull::PopulateGridEntries(u8 cat, int ownerIdx, int refItemId, 
                 cf::CtrlObjectParamEntry* obj3 = CtrlObjectParam_GetCharEntry(pn & 0xFF);
                 s16 equipCheck = 0;
                 switch (cat) {
-                    case 2: equipCheck = obj3->shortArr[5]; break;
-                    case 4: equipCheck = obj3->shortArr[0]; break;
-                    case 5: equipCheck = obj3->shortArr[1]; break;
-                    case 6: equipCheck = obj3->shortArr[2]; break;
-                    case 7: equipCheck = obj3->shortArr[3]; break;
-                    case 8: equipCheck = obj3->shortArr[4]; break;
+                    case 2: equipCheck = obj3->equip.items[5]; break;
+                    case 4: equipCheck = obj3->equip.items[0]; break;
+                    case 5: equipCheck = obj3->equip.items[1]; break;
+                    case 6: equipCheck = obj3->equip.items[2]; break;
+                    case 7: equipCheck = obj3->equip.items[3]; break;
+                    case 8: equipCheck = obj3->equip.items[4]; break;
                 }
                 if (equipCheck == (s16)*(s16*)entry) {
                     if ((pn & 0xFF) > 8) entry[3] = 1;
@@ -3886,27 +3886,27 @@ void CItemBoxGrid::DispatchSubmenuConfirm() {
         u32 showDetail = 0;
 
         if (cf::CfGameManager::isResourceFlagSet(nameIdx & 0xFF)) {
-            u8* save = (u8*)CtrlObjectParam_GetCharEntry(nameIdx & 0xFF);
+            cf::CtrlObjectParamEntry* save = CtrlObjectParam_GetCharEntry(nameIdx & 0xFF);
             u32 cnt = CtrlObjectParam_GetCurrentRowKey(save) & 0xFF;
-            // Per-(character, slot) record in the collection-save area.
-            u8* rec = save + cnt * 0x49 + (tbl & 0xFF) * 2;
+            // Learn state of art `tbl` in the character's current arts row.
+            cf::CtrlObjectParamArtsState* rec = &save->artsRows[cnt].arts[tbl & 0xFF];
             u32 seenNew = 0;
 
             switch (catVal & 0xFF) {
             case 1:
-                if (rec[0xe8]) {
+                if (rec->mLevel) {
                     msg = (char*)BdatTouchStringCell("MNU_battle", "name", 0x40);
                 } else {
                     subMsg = (char*)BdatTouchStringCell("MNU_battle", "name", 0x39);
                     showDetail = 1;
                     seenNew = 1;
-                    CtrlObjectParam_ClaimArtsSlotRow(save, paramVal & 0xFF);
+                    save->claimArtsSlotRow(paramVal & 0xFF);
                 }
                 break;
             case 2:
-                if (rec[0xe8]) {
-                    if (!(rec[0xe9] & 1)) {
-                        rec[0xe9] |= 0x80;
+                if (rec->mLevel) {
+                    if (!(rec->mFlags & 1)) {
+                        rec->mFlags |= 0x80;
                         subMsg = (char*)BdatTouchStringCell("MNU_battle", "name", 0x3a);
                         showDetail = 1;
                         seenNew = 1;
@@ -3919,9 +3919,9 @@ void CItemBoxGrid::DispatchSubmenuConfirm() {
                 }
                 break;
             case 3:
-                if (rec[0xe8]) {
-                    if (!(rec[0xe9] & 2)) {
-                        rec[0xe9] |= 0xc0;
+                if (rec->mLevel) {
+                    if (!(rec->mFlags & 2)) {
+                        rec->mFlags |= 0xc0;
                         subMsg = (char*)BdatTouchStringCell("MNU_battle", "name", 0x3b);
                         showDetail = 1;
                         seenNew = 1;
@@ -4908,37 +4908,37 @@ void CItemBoxGrid::UnequipPartyItem(int kind, int id) {
             // Equipment slots: only a member actually wearing `id` proceeds.
             switch (kind) {
             case 2: {
-                int v = obj->shortArr[5];
+                int v = obj->equip.items[5];
                 if (v == -1 || v != id) continue;
                 CtrlObjectParam_SetEquipSlot5(obj, -1);
                 break;
             }
             case 4: {
-                int v = obj->shortArr[0];
+                int v = obj->equip.items[0];
                 if (v == -1 || v != id) continue;
                 CtrlObjectParam_SetEquipSlot0(obj, -1);
                 break;
             }
             case 5: {
-                int v = obj->shortArr[1];
+                int v = obj->equip.items[1];
                 if (v == -1 || v != id) continue;
                 CtrlObjectParam_SetEquipSlot1(obj, -1);
                 break;
             }
             case 6: {
-                int v = obj->shortArr[2];
+                int v = obj->equip.items[2];
                 if (v == -1 || v != id) continue;
                 obj->setArgType2(-1);
                 break;
             }
             case 7: {
-                int v = obj->shortArr[3];
+                int v = obj->equip.items[3];
                 if (v == -1 || v != id) continue;
                 obj->setArgType3(-1);
                 break;
             }
             case 8: {
-                int v = obj->shortArr[4];
+                int v = obj->equip.items[4];
                 if (v == -1 || v != id) continue;
                 CtrlObjectParam_SetEquipSlot4(obj, -1);
                 break;

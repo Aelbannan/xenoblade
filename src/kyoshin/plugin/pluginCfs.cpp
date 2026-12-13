@@ -12,6 +12,7 @@
 // rule if redeclared alongside. Rename the header forms out of the way for
 // this TU and declare the retail (int) shapes instead.
 #include "kyoshin/cf/CItemBlockApi.hpp"
+#include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/object/CfObjectMoveApi.hpp"
 #include "kyoshin/harness_catalog.hpp"
@@ -73,7 +74,6 @@ extern "C" {
     // redeclaration is harmless even if a header provides it again).
     void CtrlRemote_SetSharedBit(u32, u32);
     int CtrlObjectParam_HasSlotValue(int*, int);
-    int* CtrlObjectParam_ResolveEquipItem(int*, int);
     void setTrackedTarget(UnkClass_805764CC*, void*, int, float);    UnkClass_805764CC* getInstance__Fv();
 
     void setupBattleCamera__Q22cf13CfGameManagerFv(int, int);
@@ -1303,7 +1303,7 @@ int equipItem(VMThread* vmThread) {
     slots[3] = s3;
     slots[4] = idx;
 
-    int* charData = (int*)CtrlObjectParam_GetCharEntry(charId & 0xFFFF);
+    cf::CtrlObjectParamEntry* charData = CtrlObjectParam_GetCharEntry(charId & 0xFFFF);
     int* mgrData = CtrlObjectParam_GetSlotTableBase();
     // Note: full (unmasked) char id passed here, unlike EC9C above.
     // The E284 result reuses the rolling-index variable (retail folds both
@@ -1311,23 +1311,22 @@ int equipItem(VMThread* vmThread) {
     idx = CtrlObjectParam_HasSlotValue(mgrData, charId);
 
     for (slot = 0; slot <= 4; slot++) {
-        int* slotRec = CtrlObjectParam_ResolveEquipItem(&charData[7], slot);
+        CItemData* slotRec = charData->equip.getItem(slot);
         int itemId = slots[slot];
         int act = 0;
 
         if (slotRec != NULL) {
             // Same item type already equipped: nothing to do
-            if (itemId >= 0 && itemId != (*slotRec >> 20)) {
+            if (itemId >= 0 && itemId != (int)(slotRec->field_00 >> 20)) {
                 // Item-type probe via the singleton (result discarded)
-                CItem_initItemImplInstances((CItemData*)slotRec)
-                    ->vf10((CItemData*)slotRec);
+                CItem_initItemImplInstances(slotRec)->vf10(slotRec);
                 changed = 1;
                 act = 1;
             }
         } else {
             if (itemId < 0) {
                 // Negative id: read back the currently equipped id
-                itemId = *(u16*)((char*)charData + slot * 2 + 2);
+                itemId = charData->field_02[(u16)slot];
             } else {
                 act = 1;
             }
@@ -1337,9 +1336,9 @@ int equipItem(VMThread* vmThread) {
         if (act) {
             if (idx != 0) {
                 CItem_findOrCreateRec(itemId & 0xFFFF, &outShort, 1, (u32*)&outInt);
-                CtrlObjectParam_WriteEquipSlotValue(reinterpret_cast<cf::CtrlObjectParamEntry*>(charData), slot, outShort);
+                CtrlObjectParam_WriteEquipSlotValue(charData, slot, outShort);
             } else {
-                CtrlObjectParam_WriteU16RowEntry((cf::CtrlObjectParamEntry*)charData, slot & 0xFFFF, itemId & 0xFFFF);
+                CtrlObjectParam_WriteU16RowEntry(charData, slot & 0xFFFF, itemId & 0xFFFF);
             }
 
             // Equip-slot index -> item-type id
@@ -1382,8 +1381,8 @@ int equipItem(VMThread* vmThread) {
 int equipWeapon(VMThread* pThread) {
     int charId;
     int weaponId;
-    int* charData;
-    int* weaponSlot;
+    cf::CtrlObjectParamEntry* charData;
+    CItemData* weaponSlot;
 
     {
         VMArg* arg = vmArgPtrGet(pThread, 1);
@@ -1399,24 +1398,24 @@ int equipWeapon(VMThread* pThread) {
         return 0;
     }
 
-    charData = (int*)CtrlObjectParam_GetCharEntry(charId & 0xFFFF);
-    weaponSlot = CtrlObjectParam_ResolveEquipItem(&charData[7], 5);
+    charData = CtrlObjectParam_GetCharEntry(charId & 0xFFFF);
+    weaponSlot = charData->equip.getItem(5);
 
     if (weaponSlot != NULL) {
         // Already equipped with this type: nothing to do
-        if (weaponId == (int)((u32)*weaponSlot >> 20)) {
+        if (weaponId == (int)(weaponSlot->field_00 >> 20)) {
             return 0;
         }
         // Item-type probe via the item implementation singleton (result unused)
-        CItem_initItemImplInstances((CItemData*)weaponSlot)->vf10((CItemData*)weaponSlot);
+        CItem_initItemImplInstances(weaponSlot)->vf10(weaponSlot);
         short slotVal;
         int unkVal;
         CItem_findOrCreateRec(weaponId & 0xFFFF, &slotVal, 1, (u32*)&unkVal);
-        CtrlObjectParam_SetEquipSlot5(reinterpret_cast<cf::CtrlObjectParamEntry*>(charData), slotVal);
+        CtrlObjectParam_SetEquipSlot5(charData, slotVal);
         walkListByItemId(charId, 0);
         gmPauseFlags |= 0x08000000;
     } else {
-        CtrlObjectParam_WriteU16RowEntry((cf::CtrlObjectParamEntry*)(int*)CtrlObjectParam_GetCharEntry(charId & 0xFFFF), 5, weaponId & 0xFFFF);
+        CtrlObjectParam_WriteU16RowEntry(CtrlObjectParam_GetCharEntry(charId & 0xFFFF), 5, weaponId & 0xFFFF);
 
         if (charId >= 1 && charId <= 11) {
             int syncId;
@@ -1446,19 +1445,19 @@ int equipWeapon(VMThread* pThread) {
 // weapon slot record (+0x1C list, index 5); if absent, falls back to the
 // inventory slot 2 entry when its item-type nibble is 2 (weapon).
 int getWeaponSlot(VMThread* vmThread) {
-    int* slotData;
+    CItemData* slotData;
     int charId;
     int itemId;
 
     VMArg* arg = vmArgPtrGet(vmThread, 1);
     charId = vmArgIntGet(2, arg);
-    int* charData = (int*)CtrlObjectParam_GetCharEntry(charId & 0xFFFF);
+    cf::CtrlObjectParamEntry* charData = CtrlObjectParam_GetCharEntry(charId & 0xFFFF);
     itemId = 0;
-    slotData = CtrlObjectParam_ResolveEquipItem(&charData[7], 5);
+    slotData = charData->equip.getItem(5);
 
     if (slotData != NULL) {
-        CItemImpl* inst = CItem_initItemImplInstances((CItemData*)slotData);
-        itemId = inst->vf30((CItemData*)slotData) & 0xFFFF;
+        CItemImpl* inst = CItem_initItemImplInstances(slotData);
+        itemId = inst->vf30(slotData) & 0xFFFF;
     } else {
         // Swapped first guard blocks MWCC's unsigned-range fusion so the
         // two signed cmpi/branch pairs stay byte-identical to retail.
@@ -1486,7 +1485,7 @@ int getWeaponSlot(VMThread* vmThread) {
 // Writes a weapon id into the character's weapon slot (or the inventory
 // fallback for guest characters 1-11 without a slot record).
 int setWeaponSlot(VMThread* vmThread) {
-    int* slotData;
+    CItemData* slotData;
     int charId;
     int itemId;
 
@@ -1495,12 +1494,12 @@ int setWeaponSlot(VMThread* vmThread) {
     arg = vmArgPtrGet(vmThread, 2);
     itemId = vmArgIntGet(3, arg);
 
-    int* charData = (int*)CtrlObjectParam_GetCharEntry(charId & 0xFFFF);
-    slotData = CtrlObjectParam_ResolveEquipItem(&charData[7], 5);
+    cf::CtrlObjectParamEntry* charData = CtrlObjectParam_GetCharEntry(charId & 0xFFFF);
+    slotData = charData->equip.getItem(5);
 
     if (slotData != NULL) {
-        CItemImpl* inst = CItem_initItemImplInstances((CItemData*)slotData);
-        inst->vf34((CItemData*)slotData, itemId);
+        CItemImpl* inst = CItem_initItemImplInstances(slotData);
+        inst->vf34(slotData, itemId);
     } else {
         // Swapped-operand guards block MWCC's range-check fusion (see getWeaponSlot).
         do {

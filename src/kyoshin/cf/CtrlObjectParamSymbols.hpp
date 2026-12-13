@@ -7,6 +7,8 @@ struct CtrlObjectParamSwap;
 struct CtrlObjectParamArtsList;
 struct CtrlObjectParamArtsView;
 struct CtrlObjectParamEntry;
+struct CtrlObjectParamEquipStats;
+struct CtrlObjectParamArtsBlock;
 }
 
 // Canonical C++ declarations for the free helpers defined in CtrlObjectParam.cpp.
@@ -36,7 +38,6 @@ extern "C" void CtrlObjectParam_SetEquipSlot0(cf::CtrlObjectParamEntry* entry, s
 extern "C" void CtrlObjectParam_SetEquipSlot1(cf::CtrlObjectParamEntry* entry, s32 item);
 extern "C" void CtrlObjectParam_SetEquipSlot4(cf::CtrlObjectParamEntry* entry, s32 item);
 extern "C" void CtrlObjectParam_SetEquipSlot5(cf::CtrlObjectParamEntry* entry, s32 item);
-extern "C" void* CtrlObjectParam_GetArtsStatsRow(void* rows, u32 index);
 // Current arts row key of a character entry (stats[5] +0x1C).
 extern "C" u32 CtrlObjectParam_GetCurrentRowKey(void* entry);
 extern "C" int* CtrlObjectParam_GetSlotTableBase();

@@ -6,6 +6,7 @@
 #include "kyoshin/code_8025FB10.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfResPcImpl.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 // (getCameraDataBlock__Q22cf13CfGameManagerFv: CfSoundMan.hpp now carries the
@@ -82,9 +83,9 @@ void CfObjectPc_setupFrame(cf::CfObjectPc* obj, u32 arg) {
         // around the call like retail.
         const char* names;
         BdatFileData* file;
-        CfObjectPcArtsData* data;
+        cf::CtrlObjectParamEntry* data;
         int col;
-        data = (CfObjectPcArtsData*)CtrlObjectParam_GetCharEntry(f->field_0x3F28);
+        data = CtrlObjectParam_GetCharEntry(f->field_0x3F28);
         file = static_cast<BdatFileData*>(::cf::CfBdat::spBtlPcListFileData);
         col = 4;
         // Signed compare (cmpi) in retail.
@@ -103,7 +104,7 @@ void CfObjectPc_setupFrame(cf::CfObjectPc* obj, u32 arg) {
         f->field_0x162B = u2.b;
         u3.w = getBdatStringColumnValue(file, names + 0x19, col);
         f->field_0x162C = u3.b;
-        CtrlObjectParam_SyncParamFromActorEx((u8*)data, 1);
+        data->syncParamFromActorEx(1);
     }
 }
 
@@ -141,9 +142,9 @@ void cf::CfObjectPc::CfObject_releaseMoveTargets() {
     CActorParam_initStatusCounter();
     // Look up the arts data object for this PC's index, then write the
     // per-entry value at +0x17C from the CActorParam virtual 0x28C result.
-    CfObjectPcArtsData* artsData = (CfObjectPcArtsData*)CtrlObjectParam_GetCharEntry(
+    cf::CtrlObjectParamEntry* artsData = CtrlObjectParam_GetCharEntry(
         ((CfObjectPcSubFields*)this)->field_0x3F28);
-    CActorParam_copyAll(reinterpret_cast<cf::CActorParam*>(&artsData->field_0x17C),
+    CActorParam_copyAll(&artsData->mParam,
 reinterpret_cast<cf::CActorParam*>(CActorParam_getCopyParam()));
 }
 
@@ -159,14 +160,14 @@ void cf::CfObjectPc::CfObject_UnkVirtualFunc3() {
 // thunks reference the global identifier, and the wrapper also satisfies the
 // vtable slot for the virtual member (same pattern as enablePcFlag).
 void cf::CfObjectPc::CObjectParam_UnkVirtualFunc4() {
-    CfObjectPcArtsData* data = (CfObjectPcArtsData*)CtrlObjectParam_GetCharEntry(
+    cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(
         ((CfObjectPcSubFields*)this)->field_0x3F28);
     // Recomputed lookup: retail keeps both results live (the first feeds
     // CtrlObjectParam_RefreshCharEntry across the call, the second forms the +0x3534 pointer).
-    CfObjectPcArtsData* data2 = (CfObjectPcArtsData*)CtrlObjectParam_GetCharEntry(
+    cf::CtrlObjectParamEntry* data2 = CtrlObjectParam_GetCharEntry(
         ((CfObjectPcSubFields*)this)->field_0x3F28);
-    ((CfObjectPcSubFields*)this)->field_0x15E0 = (u32)data2 + 0x3534;
-    CtrlObjectParam_RefreshCharEntry(data, 0);
+    ((CfObjectPcSubFields*)this)->field_0x15E0 = (u32)&data2->mStatusTable;
+    data->refreshCharEntry(0);
     this->dispatchPlayerBranch();
     // Plain virtual calls: they dispatch through the CfObjectMove base at
     // +0x3E9C (retail re-materializes addi r3, r30, 0x3E9C for each).
@@ -199,10 +200,10 @@ void cf::CfObjectPc::CfObjectMove_attachEffectSlot(int a, u32 b, int c, u16 d, u
 // Scans the first six arts-data entries (indices 0..5) for one whose u16
 // flag at +0x1A is non-zero ("occupied"); stops at the first hit.
 void cf::CfObjectPc::scanArtsEntries() {
-    CfObjectPcArtsData* data = (CfObjectPcArtsData*)CtrlObjectParam_GetCharEntry(
+    cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(
         ((CfObjectPcSubFields*)this)->field_0x3F28);
     for (int i = 0; i <= 5; i++) {
-        if (((UnkStruct_8009D7E4_Ret*)CtrlObjectParam_GetArtsStatsRow(&data->mEntries, i))->field_0x1A != 0) break;
+        if (data->equip.getStats(i)->field_1A != 0) break;
     }
 }
 
@@ -213,14 +214,14 @@ void cf::CfObjectPc::scanArtsEntries() {
 void CfObjectPc_applyArtsEntry(cf::CfObjectPc* obj, void* dest, s32 itemId) {
     if ((u32)itemId == (u32)((CfObjectPcSubFields*)obj)->field_0x3F28) {
         CtrlObjectParam_CopyCharRow((u32)dest, itemId);
-        CfObjectPcArtsData* data =
-            (CfObjectPcArtsData*)CtrlObjectParam_GetCharEntry(itemId & 0xFFFF);
+        cf::CtrlObjectParamEntry* data =
+            CtrlObjectParam_GetCharEntry(itemId & 0xFFFF);
         obj->CActorParam_copyArtsBlock17E4(
-            reinterpret_cast<cf::CActorParam*>(&data->field_0x17C)->CActorParam_getArtsDataBlock());
+            data->mParam.CActorParam_getArtsDataBlock());
         // Copies the arts entry INTO this object's CActorParam (opposite
         // direction of syncArtsEntry).
         CActorParam_copyAll(reinterpret_cast<cf::CActorParam*>(obj->CActorParam_getCopyParam()),
-            reinterpret_cast<cf::CActorParam*>(&data->field_0x17C));
+            &data->mParam);
     }
 }
 
@@ -230,11 +231,11 @@ void cf::CfObjectPc::CActorParam_UnkVirtualFunc166() {
 }
 
 void cf::CfObjectPc::CActorParam_UnkVirtualFunc167() {
-    CtrlObjectParam_InitArtsSlotSet((u8*)CtrlObjectParam_GetCharEntry(((CfObjectPcSubFields*)this)->field_0x3F28));
+    (CtrlObjectParam_GetCharEntry(((CfObjectPcSubFields*)this)->field_0x3F28))->initArtsSlotSet();
 }
 
 int cf::CfObjectPc::resetArtsState() {
-    return CtrlObjectParam_LearnArtsSlots((u8*)CtrlObjectParam_GetCharEntry(((CfObjectPcSubFields*)this)->field_0x3F28));
+    return (CtrlObjectParam_GetCharEntry(((CfObjectPcSubFields*)this)->field_0x3F28))->learnArtsSlots();
 }
 
 // Adjuster-style override (retail mangled name is arg-less Fv but the vtable
@@ -242,7 +243,7 @@ int cf::CfObjectPc::resetArtsState() {
 // by the index at +0x3F28, passing the extra value through.
 void cf::CfObjectPc::applyArtsParam(int param) {
     if (param == 0) return;
-    CtrlObjectParam_ClaimArtsSlotRow((u8*)CtrlObjectParam_GetCharEntry(((CfObjectPcSubFields*)this)->field_0x3F28), param);
+    (CtrlObjectParam_GetCharEntry(((CfObjectPcSubFields*)this)->field_0x3F28))->claimArtsSlotRow(param);
 }
 
 void cf::CfObjectPc::dispatchPlayerBranch() {
@@ -278,10 +279,10 @@ void cf::CfObjectPc::setupActionTable() {
     if (((CfObjectPcSubFields*)this)->field_0x3F28 == 4) {
         // Arts-count bdat row: enable the art column when the string value's
         // first byte is '1' (the value is returned packed; read its low byte).
-        CfObjectPcArtsData* artsData = (CfObjectPcArtsData*)CtrlObjectParam_GetCharEntry(
+        cf::CtrlObjectParamEntry* artsData = CtrlObjectParam_GetCharEntry(
             ((CfObjectPcSubFields*)this)->field_0x3F28);
         u32 val = getBdatStringColumnValue(::cf::CfBdat::spItmWpnListFileData,
-            (const char*)lbl_eu_804FC5EC + 0x24, artsData->field_0xC);
+            (const char*)lbl_eu_804FC5EC + 0x24, artsData->field_02[5]);
         if (*(s8*)&val == 1) {
         aiInstallArts((u8*)&static_cast<cf::CAIAction&>(*this), 0x70, 0xd);
             return;
@@ -357,7 +358,7 @@ void cf::CfObjectPc::CfObject_UnkVirtualFunc4() {
     // Gauge scale: slot 0x8C value times the global scale factor.
     float gauge = this->cf::CfObjectMove::CfObject_getMoveSpeedRate();
     float scaled = gmScene->getFrameDelta() * gauge;
-    CActorParam_updateTick(this, scaled, 1);
+    CActorParam_updateTick(this, 1, scaled);
 
     cf::CObjectState* s4c = *(cf::CObjectState**)((u8*)this + 4);
     int chkFlag = testActorStatus(this, (int*)&(st3 = *(void**)s4c->getStateData()), 1);
@@ -451,8 +452,8 @@ int cf::CfObjectPc::CActorParam_getCurrencyBalance() {
 // state via slots 0x290/0x35C/0x5EC, then notifies the effect target.
 void cf::CfObjectPc::CActorParam_UnkVirtualFunc88(u32 arg1, u32 arg2, u32 arg3) {
     CfObjectPcSubFields* f = (CfObjectPcSubFields*)this;
-    CfObjectPcArtsData* arts =
-        (CfObjectPcArtsData*)CtrlObjectParam_GetCharEntry(f->field_0x3F28);
+    cf::CtrlObjectParamEntry* arts =
+        CtrlObjectParam_GetCharEntry(f->field_0x3F28);
     // Clamp cap 0x5F5E0FF; keep the subtraction inline at each use so MWCC
     // recomputes it (lis/subi) instead of caching it in a register.
     u32 v1604 = f->field_0x1604 + (u32)arg1;
@@ -471,10 +472,10 @@ void cf::CfObjectPc::CActorParam_UnkVirtualFunc88(u32 arg1, u32 arg2, u32 arg3) 
     // Drain the action queue through slot 0x35C.
     while (this->CActorParam_consumeCurrencyStep() != 0) {
         acted = 1;
-        CtrlObjectParam_BumpArtsCounter((u8*)arts, 1);
+        arts->bumpArtsCounter(1);
     }
     BpsStateQueueDamage(f->field_0x3F10, arg1, arg2, arg3);
-    if (arg3 != 0 && CtrlObjectParam_ReapplyArtsSet((u8*)arts) != 0) {
+    if (arg3 != 0 && arts->reapplyArtsSet() != 0) {
         fireLvUpMode4(f->field_0x3F10);
     }
     if (acted != 0) {
@@ -494,7 +495,7 @@ void cf::CfObjectPc::CActorParam_UnkVirtualFunc88(u32 arg1, u32 arg2, u32 arg3) 
         }
     actedDone:;
     }
-    CtrlObjectParam_SyncParamFromActorEx((u8*)arts, 0);
+    arts->syncParamFromActorEx(0);
     releaseVisionSlot((u8*)this, 0);
 }
 
@@ -505,11 +506,11 @@ int cf::CfObjectPc::CActorParam_UnkVirtualFunc178() {
     CfObjectPcSubFields* f = (CfObjectPcSubFields*)this;
     int spent = this->CActorParam_getCurrencyBalance();
     if (spent <= 0) {
-        CfObjectPcArtsData* data =
-            (CfObjectPcArtsData*)CtrlObjectParam_GetCharEntry(f->field_0x3F28);
-        CtrlObjectParam_RaiseArtsLevelBy((u8*)data, 1);
+        cf::CtrlObjectParamEntry* data =
+            CtrlObjectParam_GetCharEntry(f->field_0x3F28);
+        data->raiseArtsLevelBy(1);
         this->CActorParam_copyArtsBlock1650(
-            (const void*)reinterpret_cast<cf::CActorParam*>(&data->field_0x17C)->CActorParam_getArtsDataBlock());
+            (const void*)data->mParam.CActorParam_getArtsDataBlock());
         u32 gained = this->CActorParam_getSpentCurrency();
         u32 cur = f->field_0x1600;
         u32 total = (u32)spent + gained;

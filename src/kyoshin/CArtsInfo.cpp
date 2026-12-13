@@ -686,8 +686,8 @@ int CArtsInfo::GetStatF10() {
 // compare).
 int CArtsInfo::GetEquipValue(int arg2) {
     cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(field_0x54);
-    s16 ids[6] = {obj->shortArr[5], obj->shortArr[0], obj->shortArr[1],
-                  obj->shortArr[2], obj->shortArr[3], obj->shortArr[4]};
+    s16 ids[6] = {obj->equip.items[5], obj->equip.items[0], obj->equip.items[1],
+                  obj->equip.items[2], obj->equip.items[3], obj->equip.items[4]};
     u8 kinds[6] = {2, 4, 5, 6, 7, 8};
     int result = 0;
 
@@ -778,7 +778,7 @@ int CArtsInfo::GetGridB(u8 arg2, u8 arg3) {
 // Both int->float conversions use MWCC's s32 magic (xoris + pooled 2^52+2^31).
 int CArtsInfo::CalcDmg52() {
     cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(field_0x54);
-    s16 weapon = obj->shortArr[5];
+    s16 weapon = obj->equip.items[5];
     if (weapon != -1) {
         CItemExt* e = CItem_kindPtr(2, weapon);
         if (e != 0) {
@@ -807,7 +807,7 @@ int CArtsInfo::CalcDmg52() {
 // scale factor is 1.5f.
 int CArtsInfo::CalcDmg53() {
     cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(field_0x54);
-    s16 weapon = obj->shortArr[5];
+    s16 weapon = obj->equip.items[5];
     if (weapon != -1) {
         CItemExt* e = CItem_kindPtr(2, weapon);
         if (e != 0) {

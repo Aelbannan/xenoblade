@@ -582,7 +582,6 @@ extern "C" void __as__17UnkClass_8045F564FRC17UnkClass_8045F564(void* dest, void
 // Arts-slot re-arm ctor (CtrlObjectParam.cpp; plain-C retail symbol).
 extern "C" void __ct__8009F8B8(void* self);
 // Actor-param refresh + player resolution tail of artsClaimSlot.
-extern "C" void CtrlObjectParam_SyncParamFromActorEx(void* self, u32 flag);
 extern "C" void* getCfObjectPc__FPQ22cf12CfObjectMove(void* objMove);
 
 // Player object returned by getCfObjectPc in artsClaimSlot's tail: the u16

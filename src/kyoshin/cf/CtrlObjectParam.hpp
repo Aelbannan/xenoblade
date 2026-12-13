@@ -67,7 +67,7 @@ void CActorParam_copyAll(cf::CActorParam* dst, cf::CActorParam* src);           
 // Three args: actor (r3, already the lookup result at retail call sites),
 // f32 (f1) and u32 (r4). A 2-arg (f32, u32) declaration would put the u32
 // in r3 (MWCC assigns integer args to GPRs in order, floats independently).
-extern "C" void CActorParam_updateTick(void* actor, f32 value, u32 arg);                 // CActorParam.cpp
+extern "C" void CActorParam_updateTick(cf::CActorParam* self, int arg, f32 delta);                 // CActorParam.cpp
 
 extern "C" int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);  // code_800AA008.cpp (token formatter)
 
@@ -100,6 +100,8 @@ struct CEventDataTable;   // defined in src/kyoshin/cf/CTaskREvent.hpp (global s
 int CtrlObjectParam_InitItemSlotArea(u8* paramObj);
 cf::CActorParamStatusTable* KizunagramClearChart(cf::CActorParamStatusTable* paramObj);      // CPcKizunagram.cpp (affinity-slot clear)
 extern "C" void evtInitDataTable(CEventDataTable* paramObj);                    // CTaskREvent.cpp (event data table fill)
+
+struct CItemData;  // cf::CtrlObjectParamEquipStats::getItem (owner: kyoshin/cf/CItem.hpp)
 
 namespace cf {
 
@@ -232,7 +234,7 @@ namespace cf {
     // One real member per offset. The unk_* arrays are untouched bytes whose
     // layout is not yet recovered; they are not aliases of neighbouring fields.
 
-    // -- Per-equip-slot stats block (CtrlObjectParamEntry::stats, filled by
+    // -- Per-equip-slot stats block (CtrlObjectParamEquipStats::stats, filled by
     // CtrlObjectParam_RefreshEquipSlotBlock, returned by GetArtsStatsRow). f32
     // fields come from the u32->f64->f32 conversions, s16/u16 from column
     // lookups, bytes from byte columns.
@@ -253,9 +255,18 @@ namespace cf {
         u16  field_1E;   // +0x1E (sth; item flags on the arts slot [5])
     };  // 0x20
 
-    // Equip ids and their stats blocks as one run (CtrlObjectParamEntry +0x1C):
-    // the view GetArtsStatsRow indexes from a shortArr pointer.
+    // Equipped item indices (-1 = empty; [5] = arts item) and their stats
+    // blocks (CtrlObjectParamEntry::equip at +0x1C). ResolveEquipItem,
+    // GetArtsStatsRow and RefreshEquipSlotBlock take a pointer to it.
     struct CtrlObjectParamEquipStats {
+        // Item instance of slot `idx` (category idx+4, or 2 for the weapon slot 5);
+        // NULL when the slot is empty.
+        CItemData* getItem(u32 idx);
+        // Stats block of slot `index`.
+        CtrlObjectParamArtsBlock* getStats(u32 index);
+        // Re-derive stats[index] from the slot's item (or the entry's row ids).
+        void refresh(u32 index, CtrlObjectParamEntry* entry);
+
         s16 items[6];                        // +0x00 (entry +0x1C)
         CtrlObjectParamArtsBlock stats[6];   // +0x0C (entry +0x28)
     };
@@ -281,11 +292,10 @@ namespace cf {
         u16  field_02[6];        // 0x02..0x0D per-equip-slot bdat row ids (indexed by slot)
         u16  field_0E[6];        // 0x0E..0x19 (equip slot ids)
         u8   unk_1A[2];          // 0x1A..0x1B
-        s16  shortArr[6];        // 0x1C..0x27 (equip slot ids; [5] = arts item)
-        // One stats block per equip slot (shortArr[i] -> stats[i]); slot 5 (arts
+        // Equipped item indices and one stats block per slot; slot 5 (arts
         // item) carries the display values (+0x0C/+0x0E), the current arts row
         // key (+0x1C, GetCurrentRowKey) and the item flags (+0x1E).
-        CtrlObjectParamArtsBlock stats[6];   // 0x28..0xE7
+        CtrlObjectParamEquipStats equip;     // 0x1C..0xE7
         // Two 0x49-byte arts rows (selected by the wpn_list row key, see
         // CtrlObjectParam_GetCurrentRowKey).
         CtrlObjectParamArtsRow artsRows[2];  // 0xE8..0x179
@@ -304,6 +314,22 @@ namespace cf {
         CActorParamStatusTable mStatusTable;  // 0x3534..0x3DD3
 
         void adjustPartyArtsLevel(int* v1, int* v2, int* v3, int arg5, int arg6, int arg7);
+        // Character row refresh from the pc bdat (level, gauges, arts block).
+        void refreshCharEntry(u32 arg2);
+        // Arts slot set from the character's pc bdat columns.
+        void initArtsSlotSet();
+        // Arts-level raise by `amount` steps (weapon stats rescale).
+        void raiseArtsLevelBy(int amount);
+        // Copy the live actor's param back into mParam (arg2: reset arts status).
+        void syncParamFromActorEx(u32 arg2);
+        // Learn every arts slot whose level requirement is met; non-zero when any was learned.
+        int learnArtsSlots();
+        // Claim one arts slot row (pc_arts id `arg2`).
+        void claimArtsSlotRow(int arg2);
+        // Add `arg4` to the arts counter (status table +0x884, clamped).
+        void bumpArtsCounter(int arg4);
+        // Re-apply the arts set after learning; non-zero when anything changed.
+        int reapplyArtsSet();
         // Equip-slot setters for slots 2/3/5 (slots 0/1/4 use the C-linkage
         // CtrlObjectParam_SetEquipSlot* helpers) and the equip-id getter.
         void setArgType2(s32 arg);

@@ -7,7 +7,7 @@
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"  // CtrlObjectParam_GetArtsStatsRow (owner)
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"  // cf::CtrlObjectParamEntry (owner)
 
 extern UNKTYPE* findObjectById(BOOL r3);
 extern UNKTYPE* getEffOwner(UNKTYPE* r3);
@@ -25,35 +25,13 @@ extern "C" cf::CfResPcImpl* __ct__cf_CfResPcImpl(cf::CfResPcImpl* self, cf::CfOb
 // mtl::MemManager::allocate is declared once by monolib/util/MemManager.hpp.
 
 
-// Arts data object returned by CtrlObjectParam_GetCharEntry: the per-entry table scanned by
-// scanArtsEntries starts at +0x1C (passed to CtrlObjectParam_GetArtsStatsRow).
-struct CfObjectPcArtsData {
-    u8 _0[0xC];
-    u16 field_0xC;    // +0xC: u16 index read by setupActionTable
-    u8 _E[0x1C - 0xE];
-    u8 mEntries;      // +0x1C: start of the entry table
-    u8 _1D[0x17C - 0x1D];
-    u8 field_0x17C;   // +0x17C: write target of CActorParam_copyAll (syncArtsEntry)
-};
-
-// Return layout of CtrlObjectParam_GetArtsStatsRow (indexed entry within the arts data object):
-// the u16 flag at +0x1A is the "occupied" mark checked by scanArtsEntries.
-struct UnkStruct_8009D7E4_Ret {
-    u8 _0[0x1A];
-    u16 field_0x1A;
-};
-
 // C-ABI imports from other kyoshin units: retail links them under their
 // unmangled names, so the declarations need C linkage to emit the exact
 // reloc symbols (CtrlObjectParam_GetCharEntry is declared in kyoshin/CArtsInfo.hpp).
 extern "C" void __ct__8009F8B8(u8* obj);   // CtrlObjectParam.cpp (arts/param ctor)
-extern "C" void CtrlObjectParam_InitArtsSlotSet(u8* obj);    // CtrlObjectParam.cpp
-extern "C" int CtrlObjectParam_LearnArtsSlots(u8* obj);    // CtrlObjectParam.cpp
-extern "C" void CtrlObjectParam_ClaimArtsSlotRow(u8* obj, int value);      // CtrlObjectParam.cpp
 void aiResetTables(void* self);                  // CAIAction.cpp
 extern "C" void aiInstallArts(u8* obj, u32 a, u32 b);    // CAIAction.cpp
 
-extern "C" void CtrlObjectParam_RefreshCharEntry(void* self, u32 arg2);     // CtrlObjectParam.cpp
 void CfObjectMove_setRegionAttached(void* obj, int flag);      // CfObjectMove.cpp
 extern "C" void ColiSetMoveVec2(void* region, int param, float a, float b);
 void CtrlObjectParam_CopyCharRow(u32 rowA, u32 rowB);   // CtrlObjectParam.cpp
@@ -67,15 +45,11 @@ void aiActionStoreIndexedBytes(u8* self, int index, int a2, int a3, int a4,
     int a5, int a6, int a7, int a8, int a9, int a10, int a11, int a12, int a13);
 // getInstance__Q22cf14CBattleManagerFv is declared by kyoshin/cf/CBattleManager.hpp
 // (pulled in via CAIAction.hpp).
-extern "C" void CtrlObjectParam_RaiseArtsLevelBy(u8* obj, int flag);         // CtrlObjectParam.cpp
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-extern "C" void CtrlObjectParam_SyncParamFromActorEx(u8* obj, int flag);         // CtrlObjectParam.cpp
 void UIBattleReleaseAll();                          // camera/screen reset
-extern "C" void CActorParam_updateTick(void* actor, f32 value, u32 arg); // CActorParam.cpp
+extern "C" void CActorParam_updateTick(cf::CActorParam* self, int arg, f32 delta); // CActorParam.cpp
 extern "C" int UIWin_HasPendingUpdate(int flag);                   // CfObjectImplWalker.cpp
 extern "C" void BpsStateQueueDamage(u8* obj, int a, int b, int c);
-extern "C" void CtrlObjectParam_BumpArtsCounter(u8* obj, int flag);
-extern "C" int CtrlObjectParam_ReapplyArtsSet(u8* obj);
 extern "C" void fireLvUpMode4(u8* obj);
 extern "C" void fireLvUpCombo(u8* obj, int learned);
 // .rodata literal copied onto the stack by UnkVirtualFunc4 (struct defined

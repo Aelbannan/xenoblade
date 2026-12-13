@@ -18,6 +18,7 @@ class CfUnknownSub;
 class CfCode800F42AC;
 }
 #include "kyoshin/cf/CBattleManager.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 
 // C-linkage retail symbols referenced by learnArts / clearPcBtlState.
 extern "C" {
@@ -27,7 +28,6 @@ extern "C" {
 
     // Actor param helpers (C-linkage in retail). Typed as cf::CfObjectActor*
     // to satisfy the no_void_ptr lint rule while keeping C linkage.
-    void CtrlObjectParam_ClaimArtsSlotRow(cf::CfObjectActor*, int);
     cf::CfObjectActor* findObjB28ById(int);
     cf::CfObjectActor* findObjB48ById(int);
 
@@ -505,8 +505,7 @@ int learnArts(VMThread* pThread) {
     u8 bytes[4];
     *reinterpret_cast<u32*>(bytes) = val;
     u8 byte = bytes[0];
-    cf::CfObjectActor* actor = (cf::CfObjectActor*)CtrlObjectParam_GetCharEntry(byte);
-    CtrlObjectParam_ClaimArtsSlotRow(actor, id);
+    CtrlObjectParam_GetCharEntry(byte)->claimArtsSlotRow(id);
     return 0;
 }
 

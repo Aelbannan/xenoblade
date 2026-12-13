@@ -2103,7 +2103,7 @@ void CItemParty_refreshSlots(CItemPartySlots* party) {
     // Declared with the top-level locals per Rule A (retail colors it r30).
     u16 t;
     for (s32 id = 1; id <= 13; id++) {
-        u8* cd = (u8*)CtrlObjectParam_GetCharEntry((u16)id);
+        cf::CtrlObjectParamEntry* cd = CtrlObjectParam_GetCharEntry((u16)id);
         // Clear the three parallel per-character u16 tables (8 entries each).
         for (s32 k = 0; k <= 7; k++) {
             p[0x4E + k] = -1;    // mArr1[id-1][k]
@@ -2112,14 +2112,14 @@ void CItemParty_refreshSlots(CItemPartySlots* party) {
         }
         // Per-character working copies of the two cursors.
         sc = slots;
-        cdc = cd;
+        cdc = reinterpret_cast<u8*>(cd);
         pc = p;
         for (s32 s = 0; s <= 5; s++, cdc += 2) {
             *sc = -1;
             if (*(const s16*)(cdc + 0x1c) > -1) {
-                rec = (CItemData*)CtrlObjectParam_ResolveEquipItem((s16*)&cd[0x1c], (u32)s);
+                rec = cd->equip.getItem((u32)s);
                 if (rec->field_00 == 0) {
-                    CtrlObjectParam_WriteEquipSlotValue(reinterpret_cast<cf::CtrlObjectParamEntry*>(cd), (u32)s, -1);
+                    CtrlObjectParam_WriteEquipSlotValue(cd, (u32)s, -1);
                 } else {
                     u16 count =
                         (u16)CItem_initItemImplInstances(rec)->vf30(rec);
@@ -2138,11 +2138,10 @@ void CItemParty_refreshSlots(CItemPartySlots* party) {
                 }
                 CItem_initItemImplInstances(rec)->vf48(rec);
             }
-            u16* cd16 = (u16*)cd;
-            t = cd16[(u16)s + 1];
-            *sc = (s16)reinterpret_cast<cf::CtrlObjectParamEntry*>(cd)->getShortAt1C((u32)s);
-            CtrlObjectParam_WriteEquipSlotValue(reinterpret_cast<cf::CtrlObjectParamEntry*>(cd), (u32)s, -1);
-            CtrlObjectParam_WriteU16RowEntry((cf::CtrlObjectParamEntry*)cd, (u16)s, t);
+            t = cd->field_02[(u16)s];
+            *sc = (s16)cd->getShortAt1C((u32)s);
+            CtrlObjectParam_WriteEquipSlotValue(cd, (u32)s, -1);
+            CtrlObjectParam_WriteU16RowEntry(cd, (u16)s, t);
             sc++;
         }
         p += 8;
@@ -2239,7 +2238,7 @@ s32 CItem_rebuildBoxTables() {
     }
     // Re-sync every character's equip slots against the compacted tables.
     for (s32 id = 1; id <= 13; id++) {
-        u8* cd = (u8*)CtrlObjectParam_GetCharEntry((u16)id);
+        cf::CtrlObjectParamEntry* cd = CtrlObjectParam_GetCharEntry((u16)id);
         s16* p = &slots.mSlots[id - 1][0];
         s16* pb = &slots.mSlots[id - 1][2];
         for (s32 i = 0; i <= 5; i++) {
@@ -2261,8 +2260,8 @@ s32 CItem_rebuildBoxTables() {
             } else if (i == 5) {
                 slotVal = buf[0x258 / 2 + id2];
             }
-            CtrlObjectParam_WriteEquipSlotValue(reinterpret_cast<cf::CtrlObjectParamEntry*>(cd), (u32)i, slotVal);
-            CItemData* rec = (CItemData*)CtrlObjectParam_ResolveEquipItem((s16*)&cd[0x1c], (u32)i);
+            CtrlObjectParam_WriteEquipSlotValue(cd, (u32)i, slotVal);
+            CItemData* rec = cd->equip.getItem((u32)i);
             for (s32 j = 0; j < 8; j++) {
                 if (pb[0xb6 + j] == (s16)i) {
                     s16 slot2 = pb[0x4e + j];

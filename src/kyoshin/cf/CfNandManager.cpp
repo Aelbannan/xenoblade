@@ -2,6 +2,7 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include <types.h>
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 #include <cstring>
 #include "kyoshin/cf/CfNandManager.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
@@ -202,7 +203,6 @@ CScn* CfRes_getScene();
 extern "C" u32 CtrlObjectParam_GetArtsDataWord(u32);
 extern char lbl_eu_8050B470[];
 extern "C" u8* CtrlRemote_GetFileEventIds();
-extern "C" void CtrlObjectParam_RefreshCharEntry(void* data, u32 value);
 extern "C" void KizunagramUnpackChart(void* src, void* dst);
 namespace cf { struct CfGameManager {
     static void resetBattlePresentation();
@@ -410,7 +410,7 @@ int NandApplySave(CfNandSaveImage_Local* img) {
         dst = &image->workEntry[1];
         for (u32 i = 1; i < 14; i++) {
             expandWorkEntry(src, dst);
-            CtrlObjectParam_RefreshCharEntry(src, 0);
+            reinterpret_cast<cf::CtrlObjectParamEntry*>(src)->refreshCharEntry(0);
             src++;
             dst++;
         }

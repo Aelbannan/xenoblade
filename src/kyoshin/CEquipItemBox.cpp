@@ -154,12 +154,12 @@ void CEquipItemGrid::rebuildEIBGridPage(u8 v, u8 b, u8 hi) {
                             cf::CtrlObjectParamEntry* obj3 = CtrlObjectParam_GetCharEntry(catB);
                             s16 slot2 = 0;
                             switch (cat) {
-                            case 2: slot2 = obj3->shortArr[5]; break;
-                            case 4: slot2 = obj3->shortArr[0]; break;
-                            case 5: slot2 = obj3->shortArr[1]; break;
-                            case 6: slot2 = obj3->shortArr[2]; break;
-                            case 7: slot2 = obj3->shortArr[3]; break;
-                            case 8: slot2 = obj3->shortArr[4]; break;
+                            case 2: slot2 = obj3->equip.items[5]; break;
+                            case 4: slot2 = obj3->equip.items[0]; break;
+                            case 5: slot2 = obj3->equip.items[1]; break;
+                            case 6: slot2 = obj3->equip.items[2]; break;
+                            case 7: slot2 = obj3->equip.items[3]; break;
+                            case 8: slot2 = obj3->equip.items[4]; break;
                             }
                             if (slot2 == (s16)m2) {
                                 cell->unk2 = catB;
@@ -225,12 +225,12 @@ general:
                 cf::CtrlObjectParamEntry* obj3 = CtrlObjectParam_GetCharEntry(catB);
                 s16 slot2 = 0;
                 switch (v) {
-                case 2: slot2 = obj3->shortArr[5]; break;
-                case 4: slot2 = obj3->shortArr[0]; break;
-                case 5: slot2 = obj3->shortArr[1]; break;
-                case 6: slot2 = obj3->shortArr[2]; break;
-                case 7: slot2 = obj3->shortArr[3]; break;
-                case 8: slot2 = obj3->shortArr[4]; break;
+                case 2: slot2 = obj3->equip.items[5]; break;
+                case 4: slot2 = obj3->equip.items[0]; break;
+                case 5: slot2 = obj3->equip.items[1]; break;
+                case 6: slot2 = obj3->equip.items[2]; break;
+                case 7: slot2 = obj3->equip.items[3]; break;
+                case 8: slot2 = obj3->equip.items[4]; break;
                 }
                 if (slot2 == cell->unk0) {
                     cell->unk3 = 1;
@@ -2151,22 +2151,22 @@ void CEquipItemBox::handleEIBConfirm() {
                     s16 pieceId = -1;
                     switch (cat) {
                     case 2:
-                        pieceId = entry->shortArr[5];
+                        pieceId = entry->equip.items[5];
                         break;
                     case 4:
-                        pieceId = entry->shortArr[0];
+                        pieceId = entry->equip.items[0];
                         break;
                     case 5:
-                        pieceId = entry->shortArr[1];
+                        pieceId = entry->equip.items[1];
                         break;
                     case 6:
-                        pieceId = entry->shortArr[2];
+                        pieceId = entry->equip.items[2];
                         break;
                     case 7:
-                        pieceId = entry->shortArr[3];
+                        pieceId = entry->equip.items[3];
                         break;
                     case 8:
-                        pieceId = entry->shortArr[4];
+                        pieceId = entry->equip.items[4];
                         break;
                     }
                     CItemData* piece = (CItemData*)CItem_kindPtr(cat, pieceId);
@@ -2212,22 +2212,22 @@ void CEquipItemBox::handleEIBConfirm() {
             s16 pieceId = -1;
             switch (cat) {
             case 2:
-                pieceId = entry->shortArr[5];
+                pieceId = entry->equip.items[5];
                 break;
             case 4:
-                pieceId = entry->shortArr[0];
+                pieceId = entry->equip.items[0];
                 break;
             case 5:
-                pieceId = entry->shortArr[1];
+                pieceId = entry->equip.items[1];
                 break;
             case 6:
-                pieceId = entry->shortArr[2];
+                pieceId = entry->equip.items[2];
                 break;
             case 7:
-                pieceId = entry->shortArr[3];
+                pieceId = entry->equip.items[3];
                 break;
             case 8:
-                pieceId = entry->shortArr[4];
+                pieceId = entry->equip.items[4];
                 break;
             }
             CItemData* piece = (CItemData*)CItem_kindPtr(cat, pieceId);
@@ -2242,8 +2242,8 @@ void CEquipItemBox::handleEIBConfirm() {
     if (CtrlRemote_TouchBitByArg(0x31A4) == 0) {
         // Count the filled equipment and gem slots of the current member.
         u8 cats[6] = {2, 4, 5, 6, 7, 8};
-        s16 ids[6] = {entry->shortArr[5], entry->shortArr[0], entry->shortArr[1],
-                      entry->shortArr[2], entry->shortArr[3], entry->shortArr[4]};
+        s16 ids[6] = {entry->equip.items[5], entry->equip.items[0], entry->equip.items[1],
+                      entry->equip.items[2], entry->equip.items[3], entry->equip.items[4]};
         u8 filled = 0;
         for (u8 i = 0; i < 6; i++) {
             CItemData* item = (CItemData*)CItem_kindPtr(cats[i], ids[i]);
@@ -2434,12 +2434,12 @@ int CEquipItemBox::isEIBSelectBlocked() {
 
         // Equipped item id per equipment category (2 = weapon, 4..8 = armour).
         s16 equipped[14] = {0};
-        equipped[2] = entry->shortArr[5];
-        equipped[4] = entry->shortArr[0];
-        equipped[5] = entry->shortArr[1];
-        equipped[6] = entry->shortArr[2];
-        equipped[7] = entry->shortArr[3];
-        equipped[8] = entry->shortArr[4];
+        equipped[2] = entry->equip.items[5];
+        equipped[4] = entry->equip.items[0];
+        equipped[5] = entry->equip.items[1];
+        equipped[6] = entry->equip.items[2];
+        equipped[7] = entry->equip.items[3];
+        equipped[8] = entry->equip.items[4];
         CItemData* item = 0;
         s16 id = equipped[unk_36c[(s8)unk_373]];
         if (id != -1) {
@@ -2490,12 +2490,12 @@ u32 CEquipItemBox::findEIBEquipSlot() {
     u8 idx = (u8)((u8)unk_1f5 * 5 + unk_1f4);
     target = mGrid.getEIBItemId(idx);
     CEquipItemBoxSlotTable table = equipItemBoxSlotDefsTable;
-    table.slots[0].item = items->shortArr[5];
-    table.slots[1].item = items->shortArr[0];
-    table.slots[2].item = items->shortArr[1];
-    table.slots[3].item = items->shortArr[2];
-    table.slots[4].item = items->shortArr[3];
-    table.slots[5].item = items->shortArr[4];
+    table.slots[0].item = items->equip.items[5];
+    table.slots[1].item = items->equip.items[0];
+    table.slots[2].item = items->equip.items[1];
+    table.slots[3].item = items->equip.items[2];
+    table.slots[4].item = items->equip.items[3];
+    table.slots[5].item = items->equip.items[4];
     for (u8 e = 0; e < 6; e++) {
         s16 item = table.slots[e].item;
         if (item == -1) continue;

@@ -10,6 +10,7 @@
 #include "kyoshin/harness_catalog.hpp"
 
 #include "kyoshin/cf/CPartsChange.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"  // real CActorParam virtuals at primary-vtable slots
 #include "kyoshin/cf/object/CfObjectActor.hpp"  // real actor hierarchy (CfObjectMove at +0x3E9C)
 #include "kyoshin/cf/object/CfObjectTbox.hpp"  // real Tbox object (field_73C)
@@ -132,8 +133,6 @@ extern const char* lbl_eu_806624E8;
 extern u32 gmGameFlags;
 void awardCollectCount(void* mgr);
 int isCollepediaId(void* mgr);
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-void CtrlObjectParam_BumpArtsCounter(void* p, int flag);
 void fireLvUpMode2(void* p);
 
 // Manager-instance globals.
@@ -701,7 +700,7 @@ void CPartsChange_UpdateCollectionState(u8* obj) {
     if (isCollepediaId(obj) == 0) return;
     for (s32 i = 1; i <= 8; i++) {
         if (cf::CfGameManager::isResourceFlagSet((u32)i) != 0) {
-            CtrlObjectParam_BumpArtsCounter(CtrlObjectParam_GetCharEntry((u16)i), 1);
+            CtrlObjectParam_GetCharEntry((u16)i)->bumpArtsCounter(1);
         }
     }
     for (s32 j = 0; j < 3; j++) {

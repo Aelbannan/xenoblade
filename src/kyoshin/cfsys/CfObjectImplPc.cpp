@@ -1,6 +1,7 @@
 // Auto-scaffolded catalog TU for kyoshin/cfsys/CfObjectImplPc
 // Replace stubs with high-level C/C++ during decomp.
 
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/code_800AA008_Tok.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
@@ -1195,8 +1196,8 @@ L_tail:
     cf::CfObjectImplPc298Res* res = bt->v298();
     bt = pcActor(this);
     cf::CfObjectImplPc2A4Sub* sub = res->field_50;
-    u8* info = (u8*)CtrlObjectParam_GetArtsStatsRow((u8*)CtrlObjectParam_GetCharEntry(bt->field_3F28) + 0x1c, 5);
-    if (info[0x1c] != 0) {
+    cf::CtrlObjectParamArtsBlock* info = CtrlObjectParam_GetCharEntry(bt->field_3F28)->equip.getStats(5);
+    if (info->field_1C != 0) {
         return;
     }
     if ((res->field_78 & 0x800) == 0) {

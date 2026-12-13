@@ -1,7 +1,7 @@
 #pragma once
 #include "kyoshin/code_8025FB10.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"  // CtrlObjectParam_GetArtsStatsRow (owner)
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"  // cf::CtrlObjectParamEntry (owner)
 #include <types.h>
 namespace nw4r { namespace g3d { struct ResFileData; } }
 #include "kyoshin/CTaskGameEff.hpp"

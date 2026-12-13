@@ -413,7 +413,7 @@ int CEquipChange::RunMainFlow() {
     if ((u8)cat != 3) {
     switch ((u8)cat) {
     case 2: {
-        s16 id = obj->shortArr[5];
+        s16 id = obj->equip.items[5];
         if (id == -1)
             return 0;
         void* item = CItem_kindPtr(2, id);
@@ -429,7 +429,7 @@ int CEquipChange::RunMainFlow() {
         break;
     }
     case 4: {
-        s16 id = obj->shortArr[0];
+        s16 id = obj->equip.items[0];
         if (id == -1)
             return 0;
         void* item = CItem_kindPtr(4, id);
@@ -445,7 +445,7 @@ int CEquipChange::RunMainFlow() {
         break;
     }
     case 5: {
-        s16 id = obj->shortArr[1];
+        s16 id = obj->equip.items[1];
         if (id == -1)
             return 0;
         void* item = CItem_kindPtr(5, id);
@@ -461,7 +461,7 @@ int CEquipChange::RunMainFlow() {
         break;
     }
     case 6: {
-        s16 id = obj->shortArr[2];
+        s16 id = obj->equip.items[2];
         if (id == -1)
             return 0;
         void* item = CItem_kindPtr(6, id);
@@ -477,7 +477,7 @@ int CEquipChange::RunMainFlow() {
         break;
     }
     case 7: {
-        s16 id = obj->shortArr[3];
+        s16 id = obj->equip.items[3];
         if (id == -1)
             return 0;
         void* item = CItem_kindPtr(7, id);
@@ -493,7 +493,7 @@ int CEquipChange::RunMainFlow() {
         break;
     }
     case 8: {
-        s16 id = obj->shortArr[4];
+        s16 id = obj->equip.items[4];
         if (id == -1)
             return 0;
         void* item = CItem_kindPtr(8, id);
@@ -566,12 +566,12 @@ int CEquipChange::RunMainFlow() {
         v = ((int)(u8)v - 3 > 0) ? 2 : 0;
     s16 id = -1;
     switch (kind) {
-    case 2: id = obj->shortArr[5]; break;
-    case 4: id = obj->shortArr[0]; break;
-    case 5: id = obj->shortArr[1]; break;
-    case 6: id = obj->shortArr[2]; break;
-    case 7: id = obj->shortArr[3]; break;
-    case 8: id = obj->shortArr[4]; break;
+    case 2: id = obj->equip.items[5]; break;
+    case 4: id = obj->equip.items[0]; break;
+    case 5: id = obj->equip.items[1]; break;
+    case 6: id = obj->equip.items[2]; break;
+    case 7: id = obj->equip.items[3]; break;
+    case 8: id = obj->equip.items[4]; break;
     default: break;
     }
     kind = (int)CItem_kindPtr((u8)kind, id);
@@ -655,12 +655,12 @@ int CEquipChange::GetEquippedResId(u32 param) {
         int r0 = (u8)mEquipItemBox.getEIBSelCat();
         CItemExt* item;
         switch (r0) {
-        case 2: item = CItem_kindPtr(2, obj->shortArr[5]); break;
-        case 4: item = CItem_kindPtr(4, obj->shortArr[0]); break;
-        case 5: item = CItem_kindPtr(5, obj->shortArr[1]); break;
-        case 6: item = CItem_kindPtr(6, obj->shortArr[2]); break;
-        case 7: item = CItem_kindPtr(7, obj->shortArr[3]); break;
-        case 8: item = CItem_kindPtr(8, obj->shortArr[4]); break;
+        case 2: item = CItem_kindPtr(2, obj->equip.items[5]); break;
+        case 4: item = CItem_kindPtr(4, obj->equip.items[0]); break;
+        case 5: item = CItem_kindPtr(5, obj->equip.items[1]); break;
+        case 6: item = CItem_kindPtr(6, obj->equip.items[2]); break;
+        case 7: item = CItem_kindPtr(7, obj->equip.items[3]); break;
+        case 8: item = CItem_kindPtr(8, obj->equip.items[4]); break;
         default: return 0;
         }
         // tail duplicated per branch in retail (.L_80205894 / .L_80205960)
@@ -673,12 +673,12 @@ int CEquipChange::GetEquippedResId(u32 param) {
         CItemExt* item;
         // retail chain tests 0/4/6/8/10/11 (extsb. + cmpwi, all tests first)
         switch (r0) {
-        case 0: item = CItem_kindPtr(2, obj->shortArr[5]); break;
-        case 4: item = CItem_kindPtr(4, obj->shortArr[0]); break;
-        case 6: item = CItem_kindPtr(5, obj->shortArr[1]); break;
-        case 8: item = CItem_kindPtr(6, obj->shortArr[2]); break;
-        case 10: item = CItem_kindPtr(7, obj->shortArr[3]); break;
-        case 11: item = CItem_kindPtr(8, obj->shortArr[4]); break;
+        case 0: item = CItem_kindPtr(2, obj->equip.items[5]); break;
+        case 4: item = CItem_kindPtr(4, obj->equip.items[0]); break;
+        case 6: item = CItem_kindPtr(5, obj->equip.items[1]); break;
+        case 8: item = CItem_kindPtr(6, obj->equip.items[2]); break;
+        case 10: item = CItem_kindPtr(7, obj->equip.items[3]); break;
+        case 11: item = CItem_kindPtr(8, obj->equip.items[4]); break;
         default: return 0;
         }
         if (item != NULL && item->field_00 != 0)
@@ -901,20 +901,20 @@ void CEquipChange::RebuildCursorList() {
     int nRecs = 0;
 
     cf::CtrlObjectParamEntry* cd = CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(field_99));
-    CtrlObjectParam_SyncParamFromActorEx(cd, 1);
+    cd->syncParamFromActorEx(1);
     // Stats sub-object at +0x17C is an embedded cf::CActorParam; refresh it
     // through its real +0x224 slot (CActorParam_getBattleParams), not a
     // manual vtable-word call (CfNandManager subSlot precedent).
     cd->mParam.CActorParam_getBattleParams();
-    CtrlObjectParam_GetArtsStatsRow(&cd->shortArr[0], 5);
+    cd->equip.getStats(5);
 
-    s16 w4 = cd->shortArr[0];
-    s16 w5 = cd->shortArr[1];
-    s16 w6 = cd->shortArr[2];
-    s16 w7 = cd->shortArr[3];
-    s16 w8 = cd->shortArr[4];
+    s16 w4 = cd->equip.items[0];
+    s16 w5 = cd->equip.items[1];
+    s16 w6 = cd->equip.items[2];
+    s16 w7 = cd->equip.items[3];
+    s16 w8 = cd->equip.items[4];
 
-    void* weaponItem = CItem_kindPtr(2, cd->shortArr[5]);
+    void* weaponItem = CItem_kindPtr(2, cd->equip.items[5]);
     void* catItems[5];
     catItems[0] = CItem_kindPtr(4, w4);
     catItems[1] = CItem_kindPtr(5, w5);
@@ -1431,12 +1431,12 @@ void* CEquipChange::ResolveEquipItem() {
     if ((u8)cat != 3) {
         s16 id = -1;
         switch ((u8)cat) {
-        case 2: id = obj->shortArr[5]; break;
-        case 4: id = obj->shortArr[0]; break;
-        case 5: id = obj->shortArr[1]; break;
-        case 6: id = obj->shortArr[2]; break;
-        case 7: id = obj->shortArr[3]; break;
-        case 8: id = obj->shortArr[4]; break;
+        case 2: id = obj->equip.items[5]; break;
+        case 4: id = obj->equip.items[0]; break;
+        case 5: id = obj->equip.items[1]; break;
+        case 6: id = obj->equip.items[2]; break;
+        case 7: id = obj->equip.items[3]; break;
+        case 8: id = obj->equip.items[4]; break;
         }
         return CItem_kindPtr((u8)cat, id);
     } else {
@@ -1470,12 +1470,12 @@ void* CEquipChange::ResolveEquipItem() {
         flag = (int)((u32)((u8)idx - 3) < 1);
     s16 wid = -1;
     switch ((u8)mapped) {
-    case 2: wid = obj->shortArr[5]; break;
-    case 4: wid = obj->shortArr[0]; break;
-    case 5: wid = obj->shortArr[1]; break;
-    case 6: wid = obj->shortArr[2]; break;
-    case 7: wid = obj->shortArr[3]; break;
-    case 8: wid = obj->shortArr[4]; break;
+    case 2: wid = obj->equip.items[5]; break;
+    case 4: wid = obj->equip.items[0]; break;
+    case 5: wid = obj->equip.items[1]; break;
+    case 6: wid = obj->equip.items[2]; break;
+    case 7: wid = obj->equip.items[3]; break;
+    case 8: wid = obj->equip.items[4]; break;
     }
     void* item = CItem_kindPtr((u8)mapped, wid);
     if (item == NULL)

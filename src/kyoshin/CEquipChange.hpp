@@ -11,7 +11,7 @@
 #include "monolib/lib/UnkClass_8045F564.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CItemBoxInfo.hpp"
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"  // CtrlObjectParam_GetArtsStatsRow (owner)
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"  // cf::CtrlObjectParamEntry (owner)
 
 namespace nw4r {
 namespace lyt {
@@ -194,7 +194,6 @@ extern "C" u32 Bdat_GetMaxRow_B1EC(void* file);
 // Free-function form (retail: advanceItemBoxState__FP12CItemBoxInfo).
 
 // subcur visibility setter (CSubCur::ShowTwoSubPanes; see CCur.cpp).
-extern "C" void CtrlObjectParam_SyncParamFromActorEx(void* charObj, u32 flag);
 
 // Canonical return type from the owner header (cf/CItem.hpp). Kept attribute-
 // free here: CItemExt is only ever used through this pointer.

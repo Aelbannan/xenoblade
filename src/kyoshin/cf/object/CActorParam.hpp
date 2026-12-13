@@ -364,7 +364,7 @@ namespace cf {
         u8 field_0x3354;
     };
 
-    // Row returned by CtrlObjectParam_GetArtsStatsRow (the arts-stats sub-row at +0x1C of the
+    // Row returned by cf::CtrlObjectParamEquipStats::getStats (the arts-stats sub-row at +0x1C of the
     // char-data object); consumed by CActorParam_applyArtsStats.
     struct CActorParamArtsRow {
         float field_0x0;
@@ -381,14 +381,6 @@ namespace cf {
         u8 _pad1C[0x1D - 0x1C];
         u8 field_0x1D;
         u16 field_0x1E;
-    };
-
-    // Char-data object passed to CActorParam_applyArtsStats (retail ABI r4)
-    // or returned by CtrlObjectParam_GetCharEntry: arts-stats sub-row at +0x1C fed to
-    // CtrlObjectParam_GetArtsStatsRow.
-    struct CActorParam174Arg {
-        u8 _pad1C[0x1C];
-        u8 field_0x1C[0x40]; // +0x1C: arts-stats sub-row base
     };
 
     // Argument passed through the CActorParam_UnkVirtualFunc179 slot (retail
@@ -665,7 +657,7 @@ virtual void* CActorParam_getBonusStats(); //0x22C (retail impl returns the +0x1
         virtual float CActorParam_UnkVirtualFunc171(); //0x340
         virtual u32 CActorParam_UnkVirtualFunc172(); //0x344
         virtual void CActorParam_UnkVirtualFunc173(); //0x348
-        // Retail symbol is Fv; real ABI passes arts/char-data in r4 (CActorParam174Arg*).
+        // Retail symbol is Fv; real ABI passes arts/char-data in r4 (cf::CtrlObjectParamEntry*).
         virtual void CActorParam_applyArtsStats(void* arts); //0x34C
         virtual void CActorParam_updateHateEntries(float dt); //0x350
         virtual void CActorParam_decayArtsMatrix(float f1); //0x354

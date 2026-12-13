@@ -3163,3 +3163,26 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
   - code_8028130C linkSlots scan.
   - CfGameManager one-arg Counter_TestBit DEBT.
   - SysWinLog_ScanGrid takes `u8*` of the arts rows.
+
+## DONE cp204
+
+- Equip block at entry +0x1C is `cf::CtrlObjectParamEquipStats equip`:
+  - Layout: `s16 items[6]` followed by `CtrlObjectParamArtsBlock stats[6]`. It replaces the separate `shortArr[6]` and `stats[6]` fields.
+  - The three functions that address it are now members (4 renames):
+    - `getItem(idx)` (was CtrlObjectParam_ResolveEquipItem). It returns `CItemData*`, and the pluginCfs `int*` decl is gone.
+    - `getStats(index)` (was GetArtsStatsRow).
+    - `refresh(index, entry)` (was RefreshEquipSlotBlock(s16*, u32, void*), 67.23 → 71.77). Its third argument is the owning entry, not a u16 view.
+  - Retail decides it: `refresh` reads `entry->field_00` and `field_02[index]` through the third argument and `items`/`stats` through the first. `getItem` is called on `&entry->equip`.
+- CfGameManager "loadBdatGroupData" (us-8007F88C):
+  - It was never a CfGameManager member. resetItemGroupState calls it with (entry, i), and the body is a tail call `addi r3,r3,0x1c; b getItem`.
+  - It is now the free `CItemData* loadBdatGroupData(cf::CtrlObjectParamEntry*, u32)`. The hand-mangled extern "C" decl and the 1-arg ResolveEquipItem decl are removed (1 rename).
+- Removed views: `CActorParam174Arg`, `CfObjectPcArtsData`, `UnkStruct_8009D7E4_Ret`. CItem refreshSlots/rebuildBoxTables, CfObjectPc and CActorParam use `cf::CtrlObjectParamEntry*`.
+- `CActorParam_updateTick` is declared once as `(cf::CActorParam*, int, f32)`. The CfObjectPc/CfObjectEne/code_800B06A4 callers pass the actor first.
+- Eight free `CtrlObjectParam_X(entry, …)` functions are now `cf::CtrlObjectParamEntry` members, which removes the 13 local `u8*`/`void*` copies of their declarations (8 renames):
+  - `refreshCharEntry`, `initArtsSlotSet`, `raiseArtsLevelBy`, `syncParamFromActorEx`, `learnArtsSlots`, `claimArtsSlotRow`, `bumpArtsCounter`, `reapplyArtsSet`.
+  - `learnArtsSlots` returns `int`: CfObjectPc::resetArtsState returns it without `clrlwi`, and a `u8` return regressed that function to 90%.
+  - CItemBoxGrid DispatchSubmenuConfirm's `rec` is `&save->artsRows[cnt].arts[tbl]` (73.89 → 74.07).
+- Still open:
+  - CfNandManager `CfNandWorkEntrySrc`/`Dst` are byte views of the 0x3DD4 entry (save pack/unpack). The refreshCharEntry call casts `src` to the entry until the views are folded.
+  - Remaining pseudo-members on the entry: SyncParamFromActor(void*), GetArtsDataWord(void*), RampEntryArtsLevel, ApplyArtsRankUp, WriteArtsCounter, ActivateCharRow, GetCurrentRowKey(void*) (33 callers).
+  - code_8028130C linkSlots scan; CfGameManager Counter_TestBit DEBT; SysWinLog_ScanGrid `u8*`.

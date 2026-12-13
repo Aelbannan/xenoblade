@@ -2098,8 +2098,8 @@ namespace cf {
                     }else{
                         //likely an inline
                         if(pObjectEne != nullptr && (ene->field_3f00 & 0x2)){
-                            void* arts = CtrlObjectParam_GetCharEntry(ene->field_3f28);
-                            CtrlObjectParam_GetArtsStatsRow((u8*)arts + 0x1c, 1);
+                            cf::CtrlObjectParamEntry* arts = CtrlObjectParam_GetCharEntry(ene->field_3f28);
+                            arts->equip.getStats(1);
                         }
 
                         if((s32)pObjectEne->CActorParam_getActorType() == 1 ||
@@ -2115,8 +2115,8 @@ namespace cf {
                     }else{
                         //likely an inline
                         if(pObjectEne != nullptr && (ene->field_3f00 & 0x2)){
-                            void* arts = CtrlObjectParam_GetCharEntry(ene->field_3f28);
-                            CtrlObjectParam_GetArtsStatsRow((u8*)arts + 0x1c, 1);
+                            cf::CtrlObjectParamEntry* arts = CtrlObjectParam_GetCharEntry(ene->field_3f28);
+                            arts->equip.getStats(1);
                         }
 
                         if((s32)pObjectEne->CActorParam_getActorType() == 1 ||

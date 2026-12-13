@@ -115,10 +115,6 @@ extern "C" void gmFileObject(void* object);
 extern "C" s32 MenuSnd_RestartBGM_88D34(const char* name, s32 flag, float f1, float f2);
 
 
-// TU-local decl: loadBdatGroupData is a tail-call thunk (addi r3,r3,0x1c; b CtrlObjectParam_ResolveEquipItem)
-// that passes r4 through, so the 1-arg form is intentional here. The retail
-// 2-arg form (data + index) is declared in pluginCfs.cpp.
-extern "C" void CtrlObjectParam_ResolveEquipItem(CfGameManagerData1C* data);
 
 // --- imports for the func_8007xxxx / func_8008xxxx target bodies ---
 // (retail C-linkage names; signature params are informational, the emitted
@@ -348,7 +344,6 @@ extern "C" void bdatTotalRows();
 extern "C" void bdatSetResRow(u32, u32);
 // CtrlObjectParam helpers: retail calls them by flat name (cf. CfObjectPc.cpp
 // calling RefreshCharEntry the same way); signatures match the defining TU.
-extern "C" void CtrlObjectParam_RefreshCharEntry(void* entry, u32 arg2);
 extern "C" int CtrlObjectParam_ValidateSlotRange();
 extern "C" int CtrlObjectParam_InsertSlotEntry(cf::CtrlObjectParamSlots* slots, int value, int type, int index);
 void CtrlObjectParam_CompactSlotArrays(u8* data);
@@ -878,8 +873,6 @@ extern "C" u16 gmInitArg;
 extern "C" cf::CfObjectMove* func_8007FF6C__Q22cf13CfGameManagerFv(
     u16 objectId, u32 value, u32 unused, float amount);
 const char* bdatGetItemName(u16 index);
-extern "C" CfGameManagerData1C* loadBdatGroupData__Q22cf13CfGameManagerFv(
-    cf::CtrlObjectParamEntry* data, u32 index);
 extern "C" bool isItemEnabled__Q22cf13CfGameManagerFv(const UnkF0ACData* data);
 
 extern "C" bool CItemBlock_testKindFlag(u16 dataId, u32 mappedIndex);
@@ -2383,7 +2376,7 @@ void cf::CfGameManager::func_8007DCB8() {
                 CtrlObjectParam_WriteU16RowEntry(data, col, value);
             }
         }
-        CtrlObjectParam_RefreshCharEntry(data, 0);
+        data->refreshCharEntry(0);
     }
 }
 
@@ -2727,8 +2720,10 @@ extern "C" u32 getBdatEntryIndex__Q22cf13CfGameManagerFv(const UnkEEE0Data* data
 }
 
 
-void cf::CfGameManager::loadBdatGroupData() {
-    CtrlObjectParam_ResolveEquipItem(&field_0x1C);
+// Item equipped in slot `index` of a character entry (tail call into the
+// entry's equip block).
+CItemData* loadBdatGroupData(cf::CtrlObjectParamEntry* data, u32 index) {
+    return data->equip.getItem(index);
 }
 
 
@@ -2761,8 +2756,7 @@ void cf::CfGameManager::resetItemGroupState(u16 dataId) {
             continue;
         }
         bdatGetItemName(value);
-        CfGameManagerData1C* group =
-            loadBdatGroupData__Q22cf13CfGameManagerFv(data, i);
+        CItemData* group = loadBdatGroupData(data, i);
         if (group == nullptr) {
             continue;
         }
@@ -2944,7 +2938,7 @@ void cf::CfGameManager::func_8007F1FC(void* inList, s32 mode) {
                 CtrlObjectParam_GetCharEntry(static_cast<u16>(x));
             if (leader != 0 && x != 0x0b && CtrlRemote_TouchBitByArg(0x3508) == 0) {
                 CtrlObjectParam_RampEntryArtsLevel(obj, static_cast<u16>(leader));
-                CtrlObjectParam_RefreshCharEntry(obj, 0);
+                obj->refreshCharEntry(0);
                 CtrlObjectParam_ApplyArtsRankUp(obj, 0, gmJoinArtsPointTable[static_cast<u16>(x)], 0);
                 if (3 <= x && x <= 8) {
                     u16 c = static_cast<u16>(CtrlObjectParam_GetArtsDataWord(obj));

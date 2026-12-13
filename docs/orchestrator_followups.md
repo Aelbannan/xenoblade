@@ -2357,3 +2357,20 @@ the last function in the TU's `.text`.
   splits as `gap_08_…_bss`. The decomp can't own that gap symbol. symbols.txt sizes were corrected to the
   true 0x44/0x104 (code_800AA008's `lbl_eu_80572C80` already had the same gap at 94%). Regain options: have
   the report ignore `gap_*` bss symbols (tool change, land separately).
+
+## cp151 (2026-12-13): sinit sweep 2
+
+- CTaskEnvironment: three dtk labels (0x30/0x60/0x10) merged into the real `ml::CVec4 lbl_eu_80570830[10]`
+  (retail sinit uses one base with ten row pointers; Env_BuildLights reads rows 3 and 9). The hand stub
+  (0% fuzzy) became the compiler __sinit at 66%. Residual: retail keeps a per-row `this` (x via base+16i,
+  y/z/w via the row) while every ctor shape tried (body/init-list/set()/anon-struct/out-of-class inline,
+  auto/noauto) CSEs them onto one base. This is the same wall as code_804C8684/CScnItemCamera
+  ("2 bases max").
+- code_804EE558: `ml::CVec3 sMarkerFanVertexColors[10]` (fan texcoords) → ✓.
+- Skipped: code_804645CC (its sinit fills `sLodFogRamp`, which sits in code_80468434's bss block; the
+  boundary/ownership of the two LOD units must be settled first).
+- Identity lead: `noopAnimVec3`/`noopAnimQuat` (0x8004B788/8C, 4 bytes each, right after
+  `__ct__13CActParamAnimFv`) and `ScnEnvLgt_noopF59C` (right after code_804BD8E8's sinit, which passes it
+  to `__construct_array`) look like compiler-emitted weak copies of empty element ctors (CVec3/CQuat/a
+  0x24 record), emitted after first use. CMdlDynamics/CfCam call the CVec3 one by address. Reconstructing
+  them means real ctor names (scope:weak) across those TUs.

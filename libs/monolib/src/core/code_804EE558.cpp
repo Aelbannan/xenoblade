@@ -51,18 +51,28 @@ extern void getAnimPos(void* player, void* vec);
 extern Mtx* getTexMtx(u32 a, u32 b);
 void pushProjMtx(s32 update, f32 bottom, f32 top);
 
-// Static per-vertex color table, initialized by sinit_804F01C8.
-extern float sMarkerFanVertexColors[30];
-// [.bss] 0x80661748-0x80661850 (0x108 = 264B): zero-fill blocks.
-float sMarkerFanVertexColors[30];
+} // extern "C"
+
+// [.bss] 0x80661748-0x80661850 (0x108 = 264B).
+// Marker-fan vertex texcoords (centre + ring), constructed by the TU's __sinit.
+ml::CVec3 sMarkerFanVertexColors[10] = {
+    ml::CVec3(0.5f, 0.5f, 0.0f),
+    ml::CVec3(1.0f, 0.5f, 0.0f),
+    ml::CVec3(1.0f, 1.0f, 0.0f),
+    ml::CVec3(0.5f, 1.0f, 0.0f),
+    ml::CVec3(0.0f, 1.0f, 0.0f),
+    ml::CVec3(0.0f, 0.5f, 0.0f),
+    ml::CVec3(0.0f, 0.0f, 0.0f),
+    ml::CVec3(0.5f, 0.0f, 0.0f),
+    ml::CVec3(1.0f, 0.0f, 0.0f),
+    ml::CVec3(0.5f, 0.5f, 0.0f),
+};
 // [.bss] 0x806617C0-0x80661850 (0x90 = 144B): remaining zero-fill blocks.
 float sMarkerGradientRamp[12];
 float sDefaultDrawQuad[4];
 float sTexScaleParams[4];
 float sTexScaleMatrix[12];
 float sTexScaleOutput[4];
-
-} // extern "C"
 
 namespace {
 
@@ -784,41 +794,6 @@ void clampMarkerFanAttrs(ml::CVec3* verts, ml::CVec3* tex, ml::CVec3* colors) {
             colors[i] = colors[1];
         }
     }
-}
-
-// sinit_804F01C8: static initializer for the per-vertex color table.
-extern "C" void sinit_804F01C8() {
-    float* t = sMarkerFanVertexColors;
-    t[0] = 0.5f;
-    t[1] = 0.5f;
-    t[2] = 0.0f;
-    t[3] = 1.0f;
-    t[4] = 0.5f;
-    t[5] = 0.0f;
-    t[6] = 1.0f;
-    t[7] = 1.0f;
-    t[8] = 0.0f;
-    t[9] = 0.5f;
-    t[10] = 1.0f;
-    t[11] = 0.0f;
-    t[12] = 0.0f;
-    t[13] = 1.0f;
-    t[14] = 0.0f;
-    t[15] = 0.0f;
-    t[16] = 0.5f;
-    t[17] = 0.0f;
-    t[18] = 0.0f;
-    t[19] = 0.0f;
-    t[20] = 0.0f;
-    t[21] = 0.5f;
-    t[22] = 0.0f;
-    t[23] = 0.0f;
-    t[24] = 1.0f;
-    t[25] = 0.0f;
-    t[26] = 0.0f;
-    t[27] = 0.5f;
-    t[28] = 0.5f;
-    t[29] = 0.0f;
 }
 
 // ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====

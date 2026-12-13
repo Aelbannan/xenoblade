@@ -11,9 +11,9 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 5888 |
+| extern "C" (total lines) | 5876 |
 | extern "C" declarations (non-lbl_*, imports) | 2334 |
-| extern "C" definitions (forced names) | 1356 |
+| extern "C" definitions (forced names) | 1355 |
 | `self`/register-style params | 2154 |
 | `void*` (params + locals) | 4564 |
 | raw pointer offset arithmetic | 1165 |
@@ -50,8 +50,8 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 |---|---|---|
 | accepted | 12868 | 1949272 |
 | **clean** | 5686 | 940764 |
-| accepted but dirty | 2798 | 535376 |
-| accepted, body unlocated | 4384 | 473132 |
+| accepted but dirty | 2797 | 535232 |
+| accepted, body unlocated | 4385 | 473276 |
 
 - Clean TUs (every target clean): **73** / 665
 
@@ -60,7 +60,7 @@ Dirty accepted functions by smell family (a function can hit several):
 | metric | dirty functions |
 |---|---|
 | void* | 1060 |
-| extC-def | 941 |
+| extC-def | 940 |
 | pseudo-member | 848 |
 | self | 311 |
 | extC-decl | 222 |
@@ -166,7 +166,7 @@ Top TUs by view debt:
 | libs/monolib/src/core/CViewRoot.cpp | 0 | 2 | 1 | 1 | 0 | 1 | 0 | 0 | 22 | 0 | 0 | 0 | 0 | 2 | 0 |
 | libs/monolib/src/core/ScheduleList.cpp | 1 | 1 | 1 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/core/code_804DEDA8.cpp | 16 | 28 | 4 | 26 | 19 | 10 | 0 | 0 | 0 | 23 | 0 | 0 | 0 | 95 | 9 |
-| libs/monolib/src/core/code_804EE558.cpp | 18 | 6 | 5 | 33 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 2 |
+| libs/monolib/src/core/code_804EE558.cpp | 18 | 5 | 5 | 33 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 2 |
 | libs/monolib/src/core/code_804F0258.cpp | 15 | 8 | 2 | 26 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/device/CDeviceClock.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/device/CDeviceFile.cpp | 4 | 3 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 16 | 0 |
@@ -956,7 +956,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "deref_arith": 1,
   "extern_c_nonlbl_decl": 18,
-  "extern_c_nonlbl_def": 6,
+  "extern_c_nonlbl_def": 5,
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_arith": 3,

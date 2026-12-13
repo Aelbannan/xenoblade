@@ -2,6 +2,7 @@
 
 #include <types.h>
 #include "monolib/math/CVec3.hpp"
+#include "monolib/math/CVec4.hpp"
 #include "monolib/scn/CVirtualLightObj.hpp"
 
 // Env-controller list owner reached through the scene slot at +0x7C
@@ -95,7 +96,6 @@ struct CTaskEnvRotMtx {
 };
 
 // sdata2 constants shared by the clock/rotation/light helpers.
-extern const float lbl_eu_80666030;
 extern const float lbl_eu_80665FEC;
 
 // .data float constant used by Move's sun-angle computation.
@@ -116,11 +116,10 @@ void FogManCopyFogWords(u8* self, const void* src);
 extern "C" void scnVlApplyDir4C(CVirtualLightObj* self, const ml::CVec4* src,
                               f32 value);
 
-// Static-init table filled by sinit_80059D60 (160 bytes of floats) and the
-// ambient-light data tables read by Env_BuildLights.
-extern float lbl_eu_80570830[0xA0 / sizeof(float)];
-extern const float lbl_eu_80570860[4];
-extern const u8 lbl_eu_805708C0[];
+// Light-preset tables (.bss, constructed by the TU's __sinit): the
+// per-hour presets read by Move; rows 3/9 are the sun/ambient colours read
+// by Env_BuildLights.
+extern ml::CVec4 lbl_eu_80570830[10];
 
 // Retail CTaskEnvironment vtables (.data): interim CTask<CTaskEnvironment>
 // vtable written right after the raw CProcess base ctor, then the final one.

@@ -214,13 +214,13 @@ __declspec(noinline) void Env_BuildLights(CTaskEnvironment* self) {
         &ml::CVec4(FC0, FC0, FC0, FAC), &ml::CVec3(FC4, FC8, FC4));
     self->mLgtB8 =
         scnVlCreateAmb(self->mScene->field_0x5C, self->mScene->field_0x5C->field_0x4C,
-                      lbl_eu_805708C0);
+                      &lbl_eu_80570830[9]);
     self->mLgtBC = scnVlCreateAmb(
         self->mScene->field_0x5C, self->mScene->field_0x5C->field_0x2C,
         &ml::CVec4(FAC, FAC, FAC, FAC));
 
     // Sun colour/direction pair built from the sdata table scaled by FC0.
-    const float* sunTable = lbl_eu_80570860;
+    const float* sunTable = &lbl_eu_80570830[3].x;
     self->mLgtC0 = scnVlDirFromVec(
         self->mScene->field_0x5C, self->mScene->field_0x5C->field_0x2C,
         &ml::CVec4(sunTable[0] * FC0, sunTable[1] * FC0, sunTable[2] * FC0,
@@ -835,54 +835,19 @@ template<> void CTTask<CTaskEnvironment>::Draw() {
         (static_cast<CTaskEnvironment*>(this)->*mDrawFunc)();
     }
 }
-// Static initializer: fills the 10 four-float rows of the sdata table at
-// lbl_eu_80570830 with sdata2 constants (colour/light preset values).
-// NOTE (open item): retail materializes ten addi row pointers among the
-// constant loads and uses qr0-form psq FP saves; every straight-line source
-// shape tested (flat indices, advancing pointer, 2-D array type, split
-// base/row pointers, struct rows, pointer-param helper) normalizes to the
-// same smaller body - schedule/form is compiler-version-bound.
-void sinit_80059D60() {
-    float* t = lbl_eu_80570830;
-    t[0x00] = 0.99607843f;
-    t[0x01] = 0.7607843f;
-    t[0x02] = 0.57254905f;
-    t[0x03] = 1.0f;
-    t[0x04] = 0.99607843f;
-    t[0x05] = 0.7607843f;
-    t[0x06] = 0.57254905f;
-    t[0x07] = 1.0f;
-    t[0x08] = 1.0f;
-    t[0x09] = 1.0f;
-    t[0x0A] = 1.0f;
-    t[0x0B] = 1.0f;
-    t[0x0C] = 0.8f;
-    t[0x0D] = 0.68235296f;
-    t[0x0E] = 0.5882353f;
-    t[0x0F] = 1.0f;
-    t[0x10] = 0.34509805f;
-    t[0x11] = 0.40784314f;
-    t[0x12] = 0.59607846f;
-    t[0x13] = 1.0f;
-    t[0x14] = 0.0f;
-    t[0x15] = 0.0f;
-    t[0x16] = 0.0f;
-    t[0x17] = 1.0f;
-    t[0x18] = 0.6f;
-    t[0x19] = 0.35686275f;
-    t[0x1A] = 0.35686275f;
-    t[0x1B] = 1.0f;
-    t[0x1C] = 0.6f;
-    t[0x1D] = 0.35686275f;
-    t[0x1E] = 0.35686275f;
-    t[0x1F] = 1.0f;
-    t[0x20] = 0.09803922f;
-    t[0x21] = 0.101960786f;
-    t[0x22] = 0.14901961f;
-    t[0x23] = 1.0f;
-    t[0x24] = lbl_eu_80666030;
-    t[0x25] = lbl_eu_80666030;
-    t[0x26] = lbl_eu_80666030;
-    t[0x27] = 1.0f;
-}
+// Retail .bss light-preset table (dynamic init: each element runs the
+// ml::CVec4 ctor in the TU's __sinit). Rows 3 (sun colour) and 9 (ambient
+// colour) are read directly by Env_BuildLights.
+ml::CVec4 lbl_eu_80570830[10] = {
+    ml::CVec4(0.99607843f, 0.7607843f, 0.57254905f, 1.0f),
+    ml::CVec4(0.99607843f, 0.7607843f, 0.57254905f, 1.0f),
+    ml::CVec4(1.0f, 1.0f, 1.0f, 1.0f),
+    ml::CVec4(0.8f, 0.68235296f, 0.5882353f, 1.0f),
+    ml::CVec4(0.34509805f, 0.40784314f, 0.59607846f, 1.0f),
+    ml::CVec4(0.0f, 0.0f, 0.0f, 1.0f),
+    ml::CVec4(0.6f, 0.35686275f, 0.35686275f, 1.0f),
+    ml::CVec4(0.6f, 0.35686275f, 0.35686275f, 1.0f),
+    ml::CVec4(0.09803922f, 0.101960786f, 0.14901961f, 1.0f),
+    ml::CVec4(0.5019608f, 0.5019608f, 0.5019608f, 1.0f),
+};
 

@@ -74,7 +74,7 @@ cf::CfObjectEff* ChEff_LoadRes_CD9C(CCharEffectEne* effect, u32 index, s32 mode)
         obj = static_cast<cf::CfObjectEff*>(effect->mManager->CfObjectMove_loadResourceById((u32)mode));
     }
     if (obj != nullptr) {
-        bindPartnerO_(obj, (u8*)effect->mManager, (u8*)0);
+        bindPartnerO_(obj, effect->mManager, NULL);
     }
     return obj;
 }
@@ -90,7 +90,7 @@ cf::CfObjectEff* ChEff_LoadActorA_CE44(CCharEffectEne* effect, u32 index, s32 mo
         obj = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createBattleActor((u32)mode, 0));
     }
     if (obj != nullptr) {
-        bindPartnerO_(obj, (u8*)effect->mManager, (u8*)0);
+        bindPartnerO_(obj, effect->mManager, NULL);
     }
     return obj;
 }
@@ -103,7 +103,7 @@ cf::CfObjectEff* ChEff_LoadNpcBind_CED0(CCharEffectEne* effect, u32 index, s32 m
             if (entry < 0x200) {
                 obj = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(entry));
                 if (obj != nullptr) {
-                    bindPartnerO_(obj, (u8*)effect->mManager, (u8*)0);
+                    bindPartnerO_(obj, effect->mManager, NULL);
                 }
             } else {
                 obj = static_cast<cf::CfObjectEff*>(effect->mManager->CfObjectMove_loadResourceById(entry - 0x200));
@@ -137,7 +137,7 @@ void ChEff_Dispatch_CF90(CCharEffectEne* effect, void* target, u32 type, u32 fla
     if (data != nullptr) {
         dataSrc = data->vfA8();
     }
-    bindPartnerO_((cf::CfObjectEff*)target, (u8*)effect->mManager, (u8*)dataSrc);
+    bindPartnerO_((cf::CfObjectEff*)target, (cf::CfObjectModel*)effect->mManager, (IEffectAct*)dataSrc);
     reinterpret_cast<cf::CfObjectEff*>(target)->setEffLockFg_(bitFlag);
     setChild34Sc_(target, &effect->mManager->mSubObj98->mScale);
     setChildF50G_(target, simGetLeafDist7B0((CScnItemModel*)effect->mManager->mSubObj98));

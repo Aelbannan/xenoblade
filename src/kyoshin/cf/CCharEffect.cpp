@@ -344,7 +344,7 @@ void CharEffApplyToTarget(CCharEffect* effect, cf::CfObjectEff* eff, u32 type, u
         bitFlag = 1;
     }
 
-    bindPartnerO_((cf::CfObjectEff*)eff, (u8*)(CCharEffectMgr*)effect->mManager, (u8*)0);
+    bindPartnerO_((cf::CfObjectEff*)eff, (cf::CfObjectModel*)effect->mManager, NULL);
     eff->setEffLockFg_(bitFlag);
 
     s8 v = sCharEffTypeAction[type];

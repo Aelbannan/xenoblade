@@ -46,30 +46,6 @@ extern "C" SLList* sAlternateScheduleList = 0;
 extern "C" void*   lbl_eu_80665A58 = 0;
 extern "C" char    lbl_eu_80665A5C = 0;
 
-// ---------------------------------------------------------------------------
-// Virtual-dispatch interfaces. Both object families carry their vtable
-// pointer inside the retail layout (SLList at 0x00 as mSelfVtbl), so the
-// retail entry points are reached with
-// genuine C++ virtual calls. These abstract interface types mirror the
-// retail slots (two reserved entries precede the destructor slot in both
-// tables); nothing here is constructed or deleted, so MWCC emits no
-// compiler-generated vtables or typeinfo for them.
-// ---------------------------------------------------------------------------
-struct SLDispatch {
-    virtual void destroy(int flag) = 0;                     // +0x08
-    virtual void step(f32 dt) = 0;                          // +0x0c
-    virtual void updateAll() = 0;                           // +0x10
-    virtual void find(void* x) = 0;                         // +0x14
-    virtual CSchedule* add(ScheduleEntry* entries, void* p8,
-                           void* pc, u32 fa, u32 fb, void* p10) = 0; // +0x18
-    virtual void removeItem(CSchedule* item) = 0;           // +0x1c
-    virtual void clearTimes(u32 x) = 0;                     // +0x20
-    virtual void slSlot24(u8* x) = 0;                       // +0x24
-    virtual u32 count() = 0;                                // +0x28
-};
-
-
-
 // Global schedule-list mode flag (bit 12 selects the alternate list) packed
 // with the mem-manager allocation handle at +2 / +4. Defined in another TU;
 // incomplete-array extern keeps MWCC from choosing sda21 (retail uses lis+@l
@@ -381,16 +357,12 @@ ScheduleList::~ScheduleList() {
 void SchedList_TeardownAll(u32 x) {
     if (x != 0) {
         if (sAlternateScheduleList != 0) {
-            if (sAlternateScheduleList != 0) {
-                ((SLDispatch*)sAlternateScheduleList)->destroy(1);
-            }
+            delete sAlternateScheduleList;
             sAlternateScheduleList = 0;
         }
     }
     if (sMainScheduleList != 0) {
-        if (sMainScheduleList != 0) {
-            ((SLDispatch*)sMainScheduleList)->destroy(1);
-        }
+        delete sMainScheduleList;
         sMainScheduleList = 0;
     }
 }
@@ -399,11 +371,11 @@ void SchedList_TeardownAll(u32 x) {
 void SchedList_AdvanceBoth() {
     SLList* a = sMainScheduleList;
     if (a != 0) {
-        ((SLDispatch*)a)->updateAll();
+        a->sweepAll();
     }
     SLList* b = sAlternateScheduleList;
     if (b != 0) {
-        ((SLDispatch*)b)->updateAll();
+        b->sweepAll();
     }
 }
 
@@ -411,23 +383,23 @@ void SchedList_AdvanceBoth() {
 void SchedList_StepBoth(f32 x) {
     SLList* a = sMainScheduleList;
     if (a != 0) {
-        ((SLDispatch*)a)->step(x);
+        a->step(x);
     }
     SLList* b = sAlternateScheduleList;
     if (b != 0) {
-        ((SLDispatch*)b)->step(x);
+        b->step(x);
     }
 }
 
 // SchedList_FindBoth: hand an argument to both global schedule lists (vtable 0x14).
-void SchedList_FindBoth(u32 x) {
+void SchedList_FindBoth(CScn* scene) {
     SLList* a = sMainScheduleList;
     if (a != 0) {
-        ((SLDispatch*)a)->find((void*)x);
+        a->sweepMatched(scene);
     }
     SLList* b = sAlternateScheduleList;
     if (b != 0) {
-        ((SLDispatch*)b)->find((void*)x);
+        b->sweepMatched(scene);
     }
 }
 
@@ -439,8 +411,7 @@ void SchedList_RouteAddReq(u32 p0, u32 p1, u32 p2, u32 p3, u32 p4, u32 p5) {
         use54 = 1;
     }
     list = use54 ? sAlternateScheduleList : sMainScheduleList;
-    ((SLDispatch*)list)->add((ScheduleEntry*)p0, (void*)p1,
-                             (void*)p2, p3, p4, (void*)p5);
+    list->add((ScheduleEntry*)p0, (u8*)p1, (u8*)p2, p3, p4, (u8*)p5);
 }
 
 // ---------------------------------------------------------------------------
@@ -450,9 +421,7 @@ void __ct__804E4F9C() {
     SLList* list;
     SLList* old;
     if (sMainScheduleList != 0) {
-        if (sMainScheduleList != 0) {
-            ((SLDispatch*)sMainScheduleList)->destroy(1);
-        }
+        delete sMainScheduleList;
         sMainScheduleList = 0;
     }
     if (mtl::MemManager::getMaxAllocSize(slAllocHandle()) < 0x24) {
@@ -467,9 +436,7 @@ void __ct__804E4F9C() {
 
     old = sAlternateScheduleList;
     if (old != 0) {
-        if (old != 0) {
-            ((SLDispatch*)old)->destroy(1);
-        }
+        delete old;
         sAlternateScheduleList = 0;
         if (mtl::MemManager::getMaxAllocSize(slAllocHandle()) < 0x24) {
             list = 0;
@@ -484,14 +451,14 @@ void __ct__804E4F9C() {
 }
 
 // SchedList_DropBoth: forward an argument to both global schedule lists (vtable 0x1c).
-extern "C" void SchedList_DropBoth(u32 x) {
+extern "C" void SchedList_DropBoth(CSchedule* sched) {
     SLList* a = sMainScheduleList;
     if (a != 0) {
-        ((SLDispatch*)a)->removeItem((CSchedule*)x);
+        a->drop(sched);
     }
     SLList* b = sAlternateScheduleList;
     if (b != 0) {
-        ((SLDispatch*)b)->removeItem((CSchedule*)x);
+        b->drop(sched);
     }
 }
 
@@ -500,11 +467,11 @@ u32 SchedList_TallyBoth() {
     u32 total = 0;
     SLList* a = sMainScheduleList;
     if (a != 0) {
-        total = ((SLDispatch*)a)->count();
+        total = a->tally();
     }
     SLList* b = sAlternateScheduleList;
     if (b != 0) {
-        total += ((SLDispatch*)b)->count();
+        total += b->tally();
     }
     return total;
 }

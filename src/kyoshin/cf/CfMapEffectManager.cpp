@@ -334,7 +334,7 @@ void CfMapEffectManager::updateRow(int index, u8* bdat) {
             newObj->CfObject_setMoveTargetVec((const ml::CVec3*)pos);
             newObj->CfObject_setRotVec((const ml::CVec3*)args);
             if (extra != 0) {
-                bindPartnerO_((cf::CfObjectEff*)newObj, (u8*)extra, (u8*)0);
+                bindPartnerO_((cf::CfObjectEff*)newObj, static_cast<cf::CfObjectModel*>(extra), NULL);
             }
             GameSubManagerCamState* cam =
                 (GameSubManagerCamState*)cf::CfGameManager::getGameSubManager();

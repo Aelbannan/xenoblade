@@ -2916,3 +2916,33 @@ ScnMdlExpand PushBack, LightObj ct/dt, PackedFont, RomFont, GetSoundCount, GetRe
 
 Remaining: CfObjectModel/CfObjectEff, CMenuSymbolMark, CCharVoice, EnumList, CScnFilterMan, then the older
 skipped items, and the SLDispatch view of ScheduleList's vtable.
+
+## DONE cp181 — CfObjectEffChild is CSchedule; CSchedule pos/rot/scale/color typed; SLDispatch, EntryInputPos, CVoiceModelPos, CfEnumPosBlock gone
+
+- CfObjectEff::mChildEff is the `CSchedule*` that EffRoot_AddSchedReq returns. The CfObjectEffChild layout
+  matched it field for field: flags 0x00 (b14, b10), effect-act tags 0x14/0x18, translation 0x1C, rotation 0x28,
+  scale 0x34, tint 0x40, rate 0x50, 0x59, 0x5C. CSchedule's float runs are now `ml::CVec3 mPos/mRot/mScale` and
+  `ml::CCol4 mColor`.
+- The partner/target slots are typed. `mField9C`/`mFieldA0` are `cf::CfObjectModel*`; `mFieldAC`/`mFieldB8` and
+  `CfObjectModel::mFieldC0` are `IEffectAct*`. bindPartnerO_ / setTargetObj_ / detachPrtnrA_ / notifyDetach_ take
+  the typed pointers (four symbols renamed). detachTrgPrt_ / reattachTrg__ / CfModel_GetEffOwner have one typed
+  declaration (CfObjectModel.hpp); the `void*` copy in CfObjectEff.hpp is gone.
+- ScheduleList's SLDispatch vtable view is gone; the globals call the real virtuals. `delete list` supplies
+  retail's inner null check. SchedList_FindBoth takes `CScn*`; SchedList_DropBoth takes `CSchedule*`.
+- EntryInputPos (CMenuSymbolMark) and CVoiceModelPos (CCharVoice) were MTX34 translation-column views. They are
+  `nw4r::math::MTX34*` (`_03/_13/_23`); SymbolMarkEntry::posSample is typed. Two symbols renamed.
+- CfEnumPosBlock was a misread: retail reads `CfObject_getPosVector()->y` (`lfs 4(r3)`), not +0x1C.
+
+Open residual: setChildV40__ copies the CSchedule tint as four interleaved words (lwz r0/stw r0). No float or
+CCol4 copy produces that shape (checked in a scratch compile: struct copies batch the loads), so it stays word-wise.
+
+New follow-ups:
+- CfObjectEnumList has 18 scaffold-named `__ct__800Fxxxx` list operations (FBF08 x93, FB044 x40, FCF1C x21, …).
+  Several have conflicting free declarations (e.g. __ct__800FA9B4 takes `void*` in CfObjectSelectorObj.cpp and
+  CfObjectImplWalker.hpp), which leaves the function unpaired in the report. Make them CfObjEnumList members
+  declared once.
+- CUIErrMesWin's CErrMes* records and CVoiceOwnerIntf are views of the actor whose CfObjectMove sits at +0x3E9C.
+- The partner-object callers still cast actor views (CfObjectImplPc18 `+0x3E9C`, PcEffectScheduleSub,
+  CfObjectImplMoveSubObj) to `cf::CfObjectModel*`.
+
+Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled nw4r calls.

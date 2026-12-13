@@ -1373,12 +1373,8 @@ void __ct__800FA9B4(cf::CfObjEnumList* list, CScn* scene, u32 options) {
             t[0] = tmp;
             t[1] = tmp;
             // Blend the second slot's z toward the object's raw y by 0.2.
-            CfEnumPosBlock* ac1 =
-                reinterpret_cast<CfEnumPosBlock*>(obj->CfObject_getPosVector());
-            float ay = ac1->y;
-            CfEnumPosBlock* ac2 =
-                reinterpret_cast<CfEnumPosBlock*>(obj->CfObject_getPosVector());
-            t[1].z = 0.2f * (t[1].z - ac2->y) + ay;
+            float ay = obj->CfObject_getPosVector()->y;
+            t[1].z = 0.2f * (t[1].z - obj->CfObject_getPosVector()->y) + ay;
         } else {
             ml::CVec3* src = obj->CfObject_getPosVector();
             t[0] = *src;
@@ -2806,7 +2802,7 @@ extern "C" u32 findPrevCleanObjectId(cf::CfObjEnumList* list, int index) {
 
 // us-800fdee4 | probePartnerSegment: list-rebuild partner check.  The `list` param
 // is unused (retail never reads r3); aux's position comes from vtable 0x128
-// (CfEnumPosBlock, floats at +0xC/+0x1C/+0x2C) or, if null, vtable 0xAC (plain
+// (the bound world MTX34, translation _03/_13/_23) or, if null, vtable 0xAC (plain
 // vec3).  The two Ys are nudged by 0.1f and ordered so the first
 // arg to ScnRes_SegQueryForward_E348 has the larger Y.  A lazy-initialized 12-float probe
 // table (4 diagonal offsets) is added to both corners; any probe hit returns 1.

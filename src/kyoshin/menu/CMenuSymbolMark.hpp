@@ -2,6 +2,7 @@
 
 #include <types.h>
 #include <revolution/MTX.h>
+#include <nw4r/math/math_types.h>
 
 #include "monolib/lib/UnkClass_8045F564.hpp"
 #include "monolib/work/CTTask.hpp"
@@ -24,7 +25,7 @@ struct SymbolMarkEntry {
     f32 worldX;   // 0x10
     f32 worldY;   // 0x14
     f32 worldZ;   // 0x18
-    u32 unk1C;    // 0x1C
+    nw4r::math::MTX34* posSample; // 0x1C actor pose (CfObject_getPosSample), null: use world*
 };
 
 class CMenuSymbolMark : public IUICf, public IWorkEvent, public IScnRender {
@@ -75,7 +76,7 @@ public:
     void SymMark_AddKindMarks();
     void SymMark_SyncBufMarks();
     void SymMark_AddRangeMarks();
-    void SymMark_Store(u32 id, Vec* pos, void* argC, u32 argD, u32 argE);
+    void SymMark_Store(u32 id, Vec* pos, nw4r::math::MTX34* posSample, u32 argD, u32 argE);
 };
 
 // Header of the arrow resource blob held by CArrow3D::mDataPtr: offsets are
@@ -227,16 +228,6 @@ struct ScnXformBlock {
 // Retail imports used by SymMark_AddTouchMark.
 extern "C" void* prepareReslistArg(int idx);
 void* CPartsChange_GetLandmarkTable();
-
-// Input record consumed by SymMark_Place: three world floats at +0xC/+0x1C/+0x2C.
-struct EntryInputPos {
-    u8 pad00[0x0C];
-    f32 posX;                 // +0x0C
-    u8 pad10[0x1C - 0x10];
-    f32 posY;                 // +0x1C
-    u8 pad20[0x2C - 0x20];
-    f32 posZ;                 // +0x2C
-};
 
 // Current map/area id global (read by SymMark_Store's state gate).
 extern u32 gCurFldMapRow;

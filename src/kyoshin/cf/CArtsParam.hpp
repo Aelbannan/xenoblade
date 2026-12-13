@@ -5,7 +5,6 @@
 #include <types.h>
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 
-struct CVoiceModelPos;
 
 namespace cf {
 

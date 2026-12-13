@@ -427,7 +427,7 @@ void cf::CtrlPc::handleMenuSelect() {
                 if (player() != 0) {
                     tgt = &static_cast<cf::CfObjectMove&>(*player());
                 }
-                bindPartnerO_((cf::CfObjectEff*)hand, (u8*)tgt, (u8*)0);
+                bindPartnerO_((cf::CfObjectEff*)hand, tgt, NULL);
             }
             break;
         }
@@ -439,7 +439,7 @@ void cf::CtrlPc::handleMenuSelect() {
                 if (player() != 0) {
                     tgt = &static_cast<cf::CfObjectMove&>(*player());
                 }
-                bindPartnerO_((cf::CfObjectEff*)hand, (u8*)tgt, (u8*)0);
+                bindPartnerO_((cf::CfObjectEff*)hand, tgt, NULL);
             }
             break;
         }

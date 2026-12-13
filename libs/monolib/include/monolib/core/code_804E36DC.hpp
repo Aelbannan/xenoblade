@@ -42,7 +42,7 @@ extern "C" void EffFrame_Update(CEffectObj* obj);
 extern "C" void EffObj_StepNode(CEffectObj* obj);
 
 // ScheduleList callbacks / lookup
-extern "C" void SchedList_DropBoth(void* arg);
+extern "C" void SchedList_DropBoth(CSchedule* sched);
 extern "C" void* SchedRes_FindValueByKey(void* table, void* key);
 
 

@@ -278,7 +278,7 @@ u32 SchedFx_CountActive(void);
 void SchedRes_ReinitTables(void);
 void SchedRes_ClearBuf60(void);
 u32 SchedList_TallyBoth(void);
-void SchedList_FindBoth(u32 x);
+void SchedList_FindBoth(CScn* scene);
 
 struct CScnRootEnv;
 extern CScnRootEnv* sActiveSceneRoot;
@@ -658,7 +658,7 @@ extern "C" void func_804CBB84(EffectRoot* self, void* scene) {
             u32 b = SchedFx_CountActive();
             if (a != 0 && b != 0) {
                 SchedRes_ReinitTables();
-                SchedList_FindBoth((u32)scene);
+                SchedList_FindBoth((CScn*)scene);
                 lbl_eu_80663B3C = (scene == sActiveSceneRoot);
                 DbgCopyCamProj(&self->field_0x08, scene);
                 f32 h = u16ToF_b0c8(CDeviceVI::getRenderModeObj()->efbHeight);

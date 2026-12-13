@@ -80,19 +80,19 @@ int CSchedule::Init(ScheduleEntry* entries, u8* field_0x08_ptr, u8* field_0x0c_p
 
     this->field_0x50 = one;
     this->field_0x54 = zero;
-    this->field_0x1c = zero;
-    this->field_0x20 = zero;
-    this->field_0x24 = zero;
-    this->field_0x28 = zero;
-    this->field_0x2c = zero;
-    this->field_0x30 = zero;
-    this->field_0x34 = one;
-    this->field_0x38 = one;
-    this->field_0x3c = one;
-    this->field_0x4c = one;
-    this->field_0x48 = one;
-    this->field_0x44 = one;
-    this->field_0x40 = one;
+    this->mPos.x = zero;
+    this->mPos.y = zero;
+    this->mPos.z = zero;
+    this->mRot.x = zero;
+    this->mRot.y = zero;
+    this->mRot.z = zero;
+    this->mScale.x = one;
+    this->mScale.y = one;
+    this->mScale.z = one;
+    this->mColor.a = one;
+    this->mColor.b = one;
+    this->mColor.g = one;
+    this->mColor.r = one;
 
     // Copy identity matrix
     this->mMatrix = ml::CMat34::identity;
@@ -171,22 +171,22 @@ void CSchedule::Update(f32 dt) {
     f32 step = dt * this->field_0x50 * this->field_0x10->getFrameDelta();
 
     u32 hasTranslation =
-        (this->field_0x1c != lbl_eu_8066B2E4) || (this->field_0x20 != lbl_eu_8066B2E4) || (this->field_0x24 != lbl_eu_8066B2E4);
+        (this->mPos.x != lbl_eu_8066B2E4) || (this->mPos.y != lbl_eu_8066B2E4) || (this->mPos.z != lbl_eu_8066B2E4);
     flags->b13 = hasTranslation;
 
     u32 hasRotation =
-        (this->field_0x28 != lbl_eu_8066B2E4) || (this->field_0x2c != lbl_eu_8066B2E4) || (this->field_0x30 != lbl_eu_8066B2E4);
+        (this->mRot.x != lbl_eu_8066B2E4) || (this->mRot.y != lbl_eu_8066B2E4) || (this->mRot.z != lbl_eu_8066B2E4);
     flags->b12 = hasRotation;
 
     u32 hasScale =
-        (this->field_0x34 != 1.0f) || (this->field_0x38 != 1.0f) || (this->field_0x3c != 1.0f);
+        (this->mScale.x != 1.0f) || (this->mScale.y != 1.0f) || (this->mScale.z != 1.0f);
     flags->b11 = hasScale;
 
     if (flags->b13 || flags->b12 || flags->b11) {
-        CERotEulerXYZ(&this->mMatrix, &this->field_0x28);
-        this->mMatrix.m[0][3] += this->field_0x1c;
-        this->mMatrix.m[1][3] += this->field_0x20;
-        this->mMatrix.m[2][3] += this->field_0x24;
+        CERotEulerXYZ(&this->mMatrix, &this->mRot);
+        this->mMatrix.m[0][3] += this->mPos.x;
+        this->mMatrix.m[1][3] += this->mPos.y;
+        this->mMatrix.m[2][3] += this->mPos.z;
     } else {
         this->mMatrix = ml::CMat34::identity;
     }
@@ -288,7 +288,7 @@ void CSchedule::FeedTargetDist() {
         dist = PSVECMag(diff);
     } else {
         u8* target = (u8*)this->field_0x10->findCamera(-1);
-        ml::CVec3 diff = *(const ml::CVec3*)((u8*)target + 0x10C) - *(const ml::CVec3*)&this->field_0x1c;
+        ml::CVec3 diff = *(const ml::CVec3*)((u8*)target + 0x10C) - this->mPos;
         dist = PSVECMag(diff);
     }
     for (int i = 0; i < 32; i++) {

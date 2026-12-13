@@ -386,7 +386,7 @@ void advanceReload(cf::CfResReloadImpl* self) {
     if (entry->field_04 != self->field_00->field_70) {
         self->resetReloadState();
         CfRes_stub_63990();
-        notifyDetach_((u8*)self->field_00);
+        notifyDetach_((cf::CfObjectModel*)self->field_00);
         return;
     }
     if ((f6c & 0x2) != 0) {  // redundant re-test, kept for byte-identity (cr1)
@@ -625,7 +625,7 @@ extern "C" void resetReloadState(cf::CfResReloadImpl* reloadImpl) {
     reloadImpl->field_00->field_6C &= 0xFFD88C0C;  // clears 0x002773F3 flag bits
     reloadImpl->field_1C = 3;
     reloadImpl->field_08 = 0;
-    notifyDetach_((u8*)reloadImpl->field_00);
+    notifyDetach_((cf::CfObjectModel*)reloadImpl->field_00);
     if (reloadImpl->field_0C != 0) {
         reloadImpl->field_0C = 0;
         *(s16*)&reloadImpl->field_0A = -1;

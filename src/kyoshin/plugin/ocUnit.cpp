@@ -1655,7 +1655,7 @@ int followUnit(VMThread* pThread, int handle) {
         ctx = (CArtsSelectContainer*)ArtsSelect_GetContainer();
         target = (cf::CfObject*)ArtsSelect_Lookup(ctx, ((OcUnitHandle*)targetOC)->mObjId04);
     }
-    bindPartnerO_((cf::CfObjectEff*)obj, (u8*)target, (u8*)0);
+    bindPartnerO_((cf::CfObjectEff*)obj, static_cast<cf::CfObjectModel*>(target), NULL);
     return 0;
 }
 
@@ -1694,7 +1694,7 @@ int bindFollow(VMThread* pThread, int handle) {
             }
         }
     }
-    bindPartnerO_((cf::CfObjectEff*)obj, (u8*)parent, (u8*)child);
+    bindPartnerO_((cf::CfObjectEff*)obj, (cf::CfObjectModel*)parent, (IEffectAct*)child);
     return 0;
 }
 
@@ -1715,7 +1715,7 @@ int setUnitTarget(VMThread* pThread, int handle) {
         ctx = (CArtsSelectContainer*)ArtsSelect_GetContainer();
         target = (cf::CfObject*)ArtsSelect_Lookup(ctx, ((OcUnitHandle*)targetOC)->mObjId04);
     }
-    setTargetObj_((cf::CfObjectEff*)obj, (u8*)target);
+    setTargetObj_((cf::CfObjectEff*)obj, static_cast<cf::CfObjectModel*>(target));
     return 0;
 }
 

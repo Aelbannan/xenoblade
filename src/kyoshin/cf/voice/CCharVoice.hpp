@@ -1,6 +1,7 @@
 #pragma once
 
 #include <types.h>
+#include <nw4r/math/math_types.h>
 
 // Opaque sound-system / scene types referenced through pointers only.
 struct CVoiceSndMgr;        // sound-manager singleton (gmScene)
@@ -74,19 +75,6 @@ union CVoicePos {
     u32   u[3];
 };
 
-// Model transform behind the owner's sub-object word
-// (cf::CfObject::CfObject_getSubPosWord, +0x128; null when absent):
-// a 3x4 matrix whose translation sits at m[0][3], m[1][3], m[2][3]
-// (offsets 0x0C, 0x1C, 0x2C).
-struct CVoiceModelPos {
-    u8    _00[0x0C];
-    float x;  // 0x0C
-    u8    _10[0x0C];
-    float y;  // 0x1C
-    u8    _20[0x0C];
-    float z;  // 0x2C
-};
-
 // Legacy embedded-object stand-in, now used only by the CUIErrMesWin.hpp
 // record views (CErrMesVoiceHandle / CErrMesVoiceRecord / CErrMesGimmickSub /
 // CErrMesEnemyRec) prepared for the not-yet-decompiled ErrWin_PlayVoice_5254.
@@ -114,5 +102,5 @@ struct CVoiceOwnerIntf {
     virtual void v62();  virtual void v63();  virtual void v64();  virtual void v65();
     virtual void v66();  virtual void v67();  virtual void v68();  virtual void v69();
     virtual void v70();  virtual void v71();  // 0xB0-0x120
-    virtual CVoiceModelPos* getModelPos();                         // slot 72 = 0x128
+    virtual nw4r::math::MTX34* getModelPos();                      // slot 72 = 0x128 (CfObject_getSubPosWord)
 };

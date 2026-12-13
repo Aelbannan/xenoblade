@@ -133,7 +133,7 @@ void cf::CfObjectImplTbox::tickState0() {
                     eff->mFieldB0 = (u8*)static_cast<IObjectInfo*>(this);
 
                     mChild = eff;
-                    bindPartnerO_((cf::CfObjectEff*)eff, (u8*)tboxDriver(this), (u8*)0);
+                    bindPartnerO_((cf::CfObjectEff*)eff, tboxDriver(this), NULL);
 
                     // +0xE0 getter returns +0x60 in f1; +0xDC setter stores it into eff+0x60.
                     eff->CfObject_setObjScale(tboxDriver(this)->CfObject_getObjScale());
@@ -183,7 +183,7 @@ void cf::CfObjectImplTbox::tickState1() {
     eff->mFieldB0 = (u8*)static_cast<IObjectInfo*>(this);
 
     mChild = eff;
-    bindPartnerO_((cf::CfObjectEff*)eff, (u8*)tboxDriver(this), (u8*)0);
+    bindPartnerO_((cf::CfObjectEff*)eff, tboxDriver(this), NULL);
 
     obj = tboxDriver(this);
     // +0xE0 getter returns +0x60 in f1; +0xDC setter stores it into eff+0x60.

@@ -1,6 +1,8 @@
 #pragma once
 
 #include "monolib/math/CMat34.hpp"
+#include "monolib/math/CVec3.hpp"
+#include "monolib/math/CCol4.hpp"
 #include <types.h>
 #include "libs/monolib/src/scn/IEffectAct.hpp"
 
@@ -53,19 +55,10 @@ struct CSchedule {
     CScn* field_0x10;        // 0x10 owning scene
     IEffectAct* field_0x14;  // 0x14 effect-act position source (null: use field_0x1c)
     IEffectAct* field_0x18;  // 0x18 secondary effect-act tag (cleared with field_0x14)
-    float field_0x1c;        // 0x1c
-    float field_0x20;        // 0x20
-    float field_0x24;        // 0x24
-    float field_0x28;        // 0x28
-    float field_0x2c;        // 0x2c
-    float field_0x30;        // 0x30
-    float field_0x34;        // 0x34
-    float field_0x38;        // 0x38
-    float field_0x3c;        // 0x3c
-    float field_0x40;        // 0x40
-    float field_0x44;        // 0x44
-    float field_0x48;        // 0x48
-    float field_0x4c;        // 0x4c
+    ml::CVec3 mPos;          // 0x1c translation (CfObjectEff setMoveTargetVec)
+    ml::CVec3 mRot;          // 0x28 Euler rotation (CfObjectEff setRotVec)
+    ml::CVec3 mScale;        // 0x34 scale (CfObjectEff setObjScale)
+    ml::CCol4 mColor;        // 0x40 RGBA tint (setChildV40__)
     float field_0x50;        // 0x50
     float field_0x54;        // 0x54
     u8 field_0x58;           // 0x58

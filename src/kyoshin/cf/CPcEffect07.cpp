@@ -91,7 +91,7 @@ extern "C" s32 spawnPcEffect(u16 type, s32 slotSel) {
         reinterpret_cast<PcEffectScheduleSub*>(gpPcEffectData->mActor);
     if (sub != NULL)
         sub = &reinterpret_cast<PcEffectActorView*>(sub)->mSub;
-    bindPartnerO_((cf::CfObjectEff*)obj, (u8*)sub, (u8*)0);
+    bindPartnerO_((cf::CfObjectEff*)obj, (cf::CfObjectModel*)sub, NULL);
 
     // Store the object into the entry, then replace the table-sourced
     // transform pointer with the holder fetched from the sub-object
@@ -248,7 +248,7 @@ s32 startPcEffect(u32 handle, s32 index, s32 bankByte, s32 amount) {
     if (e->mActive != 1)
         return 0;
 
-    setTargetObj_((cf::CfObjectEff*)e->mObj, (u8*)(void*)handle);
+    setTargetObj_((cf::CfObjectEff*)e->mObj, (cf::CfObjectModel*)handle);
     e->mActive = 2;
     f32 lim = 2.0f;
     e->_10 = amount;

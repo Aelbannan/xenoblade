@@ -84,7 +84,7 @@ u8* __dt__800BAA24(u8* object, s32 deleteFlag) {
 // run the model-specific cleanup pair (vtable 0x17C then 0x178) and reset
 // the +0x70/+0x90/+0x94 words plus the +0x68 flag mask.
 void cf::CfObjectModel::CfObject_releaseMoveTargets() {
-    notifyDetach_((u8*)this);
+    notifyDetach_(this);
     if (mSubObj38 != 0) {
         mSubObj38->resetFull();
         if (mSubObj38 != 0) {
@@ -760,12 +760,12 @@ extern "C" void CfModel_ReattachTrg(cf::CfObjectModel* model) {
     CScnItemModelNw4r* sub = model->mSubObj98;
     IEffectAct* v = (sub != 0) ? sub->getEffectActOwner() : 0;
     if (v != 0) {
-        void* c0 = model->mFieldC0;
+        IEffectAct* c0 = model->mFieldC0;
         if (c0 == 0 && c0 != v) {
             CScnItemModelNw4r* sub2 = model->mSubObj98;
             IEffectAct* v2 = (sub2 != 0) ? sub2->getEffectActOwner() : 0;
             model->mFieldC0 = v2;
-            detachTrgPrt_(reinterpret_cast<u8*>(v2));
+            detachTrgPrt_(v2);
         }
     }
 }

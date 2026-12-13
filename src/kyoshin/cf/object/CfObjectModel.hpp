@@ -117,7 +117,7 @@ namespace cf {
         const char* field_B8;        // 0xB8 (name/fallback label stored by bindModelTo)
         u8 field_BC;          // 0xBC
         u8 field_BD;          // 0xBD
-        void* mFieldC0;       // 0xC0 (non-zero gates the +0x38 sub-object release in CfObjectModel_UnkVirtualFunc1)
+        IEffectAct* mFieldC0; // 0xC0 effect act parked by detachTrgPrt_ (non-zero gates the +0x38 sub-object release in CfObjectModel_UnkVirtualFunc1)
     CfObjectModel();
     int CfObject_initialize(CfObjectImpl* impl);
     void CfObject_releaseMoveTargets();
@@ -202,6 +202,7 @@ extern "C" void simSetFlags7A8_12(void* self, u32 a, u32 b);
 // the call-site reloc at the plain retail name (a C++ declaration makes
 // MWCC emit the mangled __FPUc reference).
 
-extern "C" void reattachTrg__(void* a, void* b);
-extern "C" void detachTrgPrt_(u8* arg);
+extern "C" void reattachTrg__(IEffectAct* parked, IEffectAct* act);
+extern "C" void detachTrgPrt_(IEffectAct* act);
+extern "C" IEffectAct* CfModel_GetEffOwner(cf::CfObjectModel* model);
 

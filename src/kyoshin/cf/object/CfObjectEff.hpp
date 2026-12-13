@@ -15,7 +15,6 @@ extern "C" {
 
     void* CfRes_findEntryById(void* self, u32 id);
     void* CfRes_findKypEntryA(void* self);
-    void* CfModel_GetEffOwner(void* obj);
     void* schedFindEntryByKey(void* effect);
 
 }
@@ -35,33 +34,6 @@ class CfObjectEff;
 
 namespace cf {
 
-// Minimal 3-component float vector used for the position/rotation copies.
-struct CfObjectEffVec3 {
-    float x;  // 0x00
-    float y;  // 0x04
-    float z;  // 0x08
-};
-
-struct CfObjectEffChild {
-    u16 unk0HighTop : 1; // bit 15
-    u16 flag4000 : 1;    // bit 14 (0x4000) - synced with slot-0x160 status
-    u16 unk0High : 3;    // bits 13-11
-    u16 flag400 : 1;     // bit 10 (0x400) - assigned from a flag in setChildFlag_
-    u16 unk0Low : 10;    // bits 9-0
-    u8 _pad02[0x14 - 0x02];
-    u8* field_14;        // 0x14 - partner object (bindPartnerO_)
-    u8* field_18;        // 0x18 - resolved partner object (setTargetObj_)
-    ml::CVec3 field_1C;  // 0x1C - position (setMoveTargetVec / snapMoveTarget)
-    ml::CVec3 mRot;      // 0x28 - rotation (setRotVec / setMoveHeadAngle)
-    u32 unk34[3];
-    u32 unk40[4];
-    float field_50;      // name-guess: retail setChildF50* writes a float at +0x50
-    u8 _pad54[0x59 - 0x54];
-    u8 unk59;
-    u8 _pad5A[0x5C - 0x5A];
-    int unk5C;
-};
-
 // Effect sources are ResInfoEntry records (cf. CfRes_getInstPtr170's
 // ResInfoEntry* cast in CfResObjImpl.cpp): +0x0C is the validity word
 // gating the 0x10/0x11 types, +0x2C is the cf::IResInfo whose vtable slot
@@ -79,18 +51,18 @@ public:
     // mObjectNameLen (effect name), unk8C_3 (effect count; createEffect_
     // passes count-1), field_0x8E (ptmf-table dispatch counter).
     // 0x90: CScheduleChild sub-object (vptr only).
-    CfObjectEffChild* mChildEff;  // 0x94
+    CSchedule* mChildEff;    // 0x94 effect schedule (EffRoot_AddSchedReq)
     u8* mField98;            // 0x98 - object (cleared with mField9C in detachBoundO_)
-    u8* mField9C;            // 0x9C - object (bindPartnerO_)
-    u8* mFieldA0;            // 0xA0 - target (setTargetObj_)
+    CfObjectModel* mField9C; // 0x9C - object (bindPartnerO_)
+    CfObjectModel* mFieldA0; // 0xA0 - target (setTargetObj_)
     u16 mFlagsA4;
     u16 mCountA6;
     u8* mFieldA8;            // 0xA8 - source object (createEffect_)
-    u8* mFieldAC;            // 0xAC - partner (bindPartnerO_)
+    IEffectAct* mFieldAC;    // 0xAC - partner effect act (bindPartnerO_)
     u8* mFieldB0;            // 0xB0 - object cleared by OnScheduleDelete (slot-0xC dispatch)
     u8 mFieldB4;             // 0xB4 - effect bound flag (createEffect_)
     u8 _padB5[0xB8 - 0xB5];
-    u8* mFieldB8;            // 0xB8 - detached target (detachTrgPrt_)
+    IEffectAct* mFieldB8;    // 0xB8 - parked partner (detachTrgPrt_)
     u8* mFieldBC;            // 0xBC - effect manager override (createEffect_)
 
     // Per-frame update steps, dispatched through sUpdateFuncs[field_0x8E]
@@ -133,7 +105,7 @@ public:
     virtual void OnScheduleDelete(CSchedule* pSchedule); // +0x18C (also the CScheduleChild slot via @144@)
     virtual void detachChildEf();              // +0x190
     virtual void setEffLockFg_(u32 flag);     // +0x194: retail passes the raw u32 bit (Ene CF90 leaves r4 live); a bool param inserts neg/or/srwi +0xC at callers
-    virtual bool detachPrtnrA_(u8* obj);       // +0x198
+    virtual bool detachPrtnrA_(CfObjectModel* obj);       // +0x198
     virtual bool detachBoundO_(u8* arg);       // +0x19C
     virtual void setChildFlag_(int flag);      // +0x1A0
     virtual bool testFlagA4___(u16 flags);     // +0x1A4

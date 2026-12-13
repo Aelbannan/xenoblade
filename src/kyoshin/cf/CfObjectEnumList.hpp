@@ -189,16 +189,6 @@ public:
     u32 field_3F10;                  // 0x3F10 (embedded CfEnumObject objectId)
 };
 
-// Object-position block returned by CfEnumObjPosView::v128()/v12C(): the
-// position floats sit at +0xC/+0x1C/+0x2C.
-struct CfEnumPosBlock {
-    u8 _pad_00[0xC];
-    float x;                 // 0xC
-    u8 _pad_10[0x1C - 0x10];
-    float y;                 // 0x1C
-    u8 _pad_20[0x2C - 0x20];
-    float z;                 // 0x2C
-};
 
 // Actor view whose vtable slot 0x128 (index 72) returns a float sort value
 // directly (used by resortByActorValue's distance refresh).

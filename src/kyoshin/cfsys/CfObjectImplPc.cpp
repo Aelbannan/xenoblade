@@ -776,7 +776,7 @@ void cf::CfObjectImplPc::driveRequest(void* src, CfMoveParam* moveParam)
         if (mgr == 0) {
             return;
         }
-        bindPartnerO_((cf::CfObjectEff*)mgr, (u8*)actor != 0 ? (u8*)&actor->mSub : 0, (u8*)child);
+        bindPartnerO_((cf::CfObjectEff*)mgr, actor != 0 ? (cf::CfObjectModel*)&actor->mSub : NULL, (IEffectAct*)child);
         mgr->vf194(bit7);
         if (pcDriver(this)->field_98 != 0) {
             setChild34Sc_(mgr, (u8*)pcDriver(this)->field_98 + 0x304);
@@ -787,7 +787,7 @@ void cf::CfObjectImplPc::driveRequest(void* src, CfMoveParam* moveParam)
         if (mgr == 0) {
             return;
         }
-        bindPartnerO_((cf::CfObjectEff*)mgr, (u8*)actor != 0 ? (u8*)&actor->mSub : 0, (u8*)child);
+        bindPartnerO_((cf::CfObjectEff*)mgr, actor != 0 ? (cf::CfObjectModel*)&actor->mSub : NULL, (IEffectAct*)child);
         mgr->vf194(bit7);
         if (pcDriver(this)->field_98 != 0) {
             setChild34Sc_(mgr, (u8*)pcDriver(this)->field_98 + 0x304);
@@ -807,7 +807,7 @@ void cf::CfObjectImplPc::driveRequest(void* src, CfMoveParam* moveParam)
                     if (actor != 0) {
                         actor = (cf::CfObjectImplPc18*)((u8*)actor + 0x3E9C);
                     }
-                    bindPartnerO_((cf::CfObjectEff*)mgr, (u8*)actor, (u8*)child);
+                    bindPartnerO_((cf::CfObjectEff*)mgr, (cf::CfObjectModel*)actor, (IEffectAct*)child);
                     mgr->vf194(bit7);
                     if (pcDriver(this)->field_98 != 0) {
                         setChild34Sc_(mgr, (u8*)pcDriver(this)->field_98 + 0x304);
@@ -820,7 +820,7 @@ void cf::CfObjectImplPc::driveRequest(void* src, CfMoveParam* moveParam)
                     if (actor != 0) {
                         actor = (cf::CfObjectImplPc18*)((u8*)actor + 0x3E9C);
                     }
-                    bindPartnerO_((cf::CfObjectEff*)mgr, (u8*)actor, (u8*)child);
+                    bindPartnerO_((cf::CfObjectEff*)mgr, (cf::CfObjectModel*)actor, (IEffectAct*)child);
                     mgr->vf194(bit7);
                     if (pcDriver(this)->field_98 != 0) {
                         setChild34Sc_(mgr, (u8*)pcDriver(this)->field_98 + 0x304);
@@ -835,7 +835,7 @@ void cf::CfObjectImplPc::driveRequest(void* src, CfMoveParam* moveParam)
                 if (actor != 0) {
                     actor = (cf::CfObjectImplPc18*)((u8*)actor + 0x3E9C);
                 }
-                bindPartnerO_((cf::CfObjectEff*)mgr, (u8*)actor, (u8*)child);
+                bindPartnerO_((cf::CfObjectEff*)mgr, (cf::CfObjectModel*)actor, (IEffectAct*)child);
                 mgr->vf194(bit7);
                 if (pcDriver(this)->field_98 != 0) {
                     setChild34Sc_(mgr, (u8*)pcDriver(this)->field_98 + 0x304);
@@ -881,7 +881,7 @@ void cf::CfObjectImplPc::driveRequest(void* src, CfMoveParam* moveParam)
             }
         }
         if (actor != 0) {
-            setTargetObj_((cf::CfObjectEff*)mgr, (u8*)actor != 0 ? (u8*)&actor->mSub : 0);
+            setTargetObj_((cf::CfObjectEff*)mgr, actor != 0 ? (cf::CfObjectModel*)&actor->mSub : NULL);
             if (actor->field_3F34 != 0) {
                 setChild34Sc_(mgr, (u8*)actor->field_3F34 + 0x304);
             }

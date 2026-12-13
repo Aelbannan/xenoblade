@@ -315,7 +315,7 @@ extern "C" cf::CfObjectEff* attachEffectById(EffHostObj* target, EffHostObj* hos
         if (dst != nullptr) {
             dst += 0x3E9C;
         }
-        bindPartnerO_(obj, (u8*)dst, (u8*)0);
+        bindPartnerO_(obj, (cf::CfObjectModel*)dst, NULL);
     }
     return obj;
 }
@@ -336,7 +336,7 @@ void* bindIndexedEffect(int index, void* manager) {
     cf::CfObject* eff = (cf::CfObject*)cf::CfGameManager::createNpcActor(index);
     cf::CfObjectEff* obj = (cf::CfObjectEff*)__dynamic_cast(eff, 0, &__RTTI__Q22cf11CfObjectEff, &__RTTI__Q22cf8CfObject, 0);
     if (obj != nullptr && manager != nullptr) {
-        bindPartnerO_(obj, (u8*)manager, (u8*)0);
+        bindPartnerO_(obj, (cf::CfObjectModel*)manager, NULL);
         cf::CfObjectMove* move = static_cast<cf::CfObjectMove*>(manager);
         CScnItemModelNw4r* data = move->mSubObj98;
         if (data != nullptr) {

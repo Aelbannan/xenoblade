@@ -4809,7 +4809,7 @@ void cf::CfGameManager::resetPlayerEffectsB(u32 objectValue,
                 UnkClass_800817BC* object =
                     (UnkClass_800817BC*)cf::CfGameManager::createBattleActor(objectValue, 0);
                 if (object != nullptr) {
-                    bindPartnerO_((cf::CfObjectEff*)object, (u8*)player, (u8*)0);
+                    bindPartnerO_((cf::CfObjectEff*)object, player, NULL);
                 }
             }
             if (triggerFirstPlayer && i == 0) {
@@ -4834,7 +4834,7 @@ extern "C" void triggerPlayerEffects__Q22cf13CfGameManagerFv(u32 objectValue,
                     (UnkClass_800817BC*)cf::CfGameManager::createBattleActor(objectValue, 0);
                 if (object != nullptr) {
                     setChildScl__(object, lbl_eu_80666564, 1.0f);
-                    bindPartnerO_((cf::CfObjectEff*)object, (u8*)player, (u8*)0);
+                    bindPartnerO_((cf::CfObjectEff*)object, player, NULL);
                 }
             }
             if (triggerFirstPlayer && i == 0) {

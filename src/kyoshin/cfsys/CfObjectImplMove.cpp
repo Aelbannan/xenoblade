@@ -748,22 +748,22 @@ void cf::CfObjectImplMove::driveRequest(void* src, CfMoveParam* param) {
     }
     // Common path: attach to the driver, pass the flag, then dispatch by
     // effect type (MWCC folds the == chain into a bit test + range check).
-    bindPartnerO_((cf::CfObjectEff*)obj, (u8*)mDriver, (u8*)0);
+    bindPartnerO_((cf::CfObjectEff*)obj, (cf::CfObjectModel*)mDriver, NULL);
     obj->vfn194(bit7);
     if (mDriver->field_0x98 != 0) {
         setChild34Sc_(obj, (u8*)mDriver->field_0x98 + 0x304);
     }
     bool keep = type7 == 1 || type7 == 4 || type7 == 5 || type7 == 6 || type7 == 0x85 || type7 == 0x86;
     if (keep) {
-        setTargetObj_((cf::CfObjectEff*)obj, (u8*)findObjectById((int)mActor->vf298()->field_0x4));
+        setTargetObj_((cf::CfObjectEff*)obj, (cf::CfObjectModel*)findObjectById((int)mActor->vf298()->field_0x4));
     }
     if (type7 == 2 || type7 == 5 || type7 == 0x85) {
         if (mDriver->field_0x6F8 != 0) {
-            bindPartnerO_((cf::CfObjectEff*)obj, (u8*)nullptr, (u8*)(u32)((CfMoveDriverSubObj*)mDriver->field_0x6F8)->vfnA8());
+            bindPartnerO_((cf::CfObjectEff*)obj, NULL, (IEffectAct*)((CfMoveDriverSubObj*)mDriver->field_0x6F8)->vfnA8());
         }
     } else if (type7 == 3 || type7 == 6 || type7 == 0x86) {
         if (mDriver->field_0x6FC != 0) {
-            bindPartnerO_((cf::CfObjectEff*)obj, (u8*)nullptr, (u8*)(u32)((CfMoveDriverSubObj*)mDriver->field_0x6FC)->vfnA8());
+            bindPartnerO_((cf::CfObjectEff*)obj, NULL, (IEffectAct*)((CfMoveDriverSubObj*)mDriver->field_0x6FC)->vfnA8());
         }
     }
     if (param->field_0xF != 0 && obj != 0 && obj->field_0x94 != 0) {

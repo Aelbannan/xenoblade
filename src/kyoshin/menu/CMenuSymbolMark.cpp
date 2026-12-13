@@ -49,7 +49,7 @@ void* getReslistBC8();
 // Naturally-mangled retail helpers (MWCC emits these exact symbols).
 void SymMark_Place(
     CMenuSymbolMark* self, SymbolMarkEntry* entry,
-    nw4r::math::VEC3* worldIn, EntryInputPos* posSrc, u32 flag);
+    nw4r::math::VEC3* worldIn, nw4r::math::MTX34* posSrc, u32 flag);
 // Panic/format string blobs.
 extern u8 lbl_eu_8052637C[];
 extern u8 lbl_eu_80526354[];
@@ -130,7 +130,7 @@ CMenuSymbolMark::CMenuSymbolMark(CScn* scn) : mScn(scn) {
     clearEntry.flag0 = 0;
     clearEntry.flag1 = 0;
     clearEntry.flag2 = 0;
-    clearEntry.unk1C = 0;
+    clearEntry.posSample = 0;
     SymbolMarkEntry* pCur = &mEntries[1];
     SymbolMarkEntry* pEnd = &mEntries[16];
     while (pCur < pEnd) {
@@ -350,7 +350,7 @@ public:
                 continue;                                                      \
             }                                                                  \
             self->mEntries[count].unk04 = name;                                \
-            EntryInputPos* speed = (EntryInputPos*)actorV->CfObject_getPosSample(100); \
+            nw4r::math::MTX34* speed = actorV->CfObject_getPosSample(100); \
             Vec* pos = (Vec*)actorV->CfObject_getPosVector();                                  \
             cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);                    \
             if (player == 0) {                                                 \
@@ -478,7 +478,7 @@ CMenuSymbolMark* CMenuSymbolMark::create(CProcess* parent, CScn* scene) {
 // special kinds, update via SymMark_Place, build the pane name string and
 // bind its texture before storing the entry. Id 7 instead just re-frames the
 // next entry's layout animation from the player distance.
-void CMenuSymbolMark::SymMark_Store(u32 id, Vec* pos, void* argC, u32 argD, u32 argE) {
+void CMenuSymbolMark::SymMark_Store(u32 id, Vec* pos, nw4r::math::MTX34* posSample, u32 argD, u32 argE) {
     if (this->mEntryCount >= 0x10) {
         return;
     }
@@ -521,7 +521,7 @@ void CMenuSymbolMark::SymMark_Store(u32 id, Vec* pos, void* argC, u32 argD, u32 
         entry->flag2 = 1;
     }
     SymMark_Place(this, entry, (nw4r::math::VEC3*)pos,
-                  (EntryInputPos*)argC, argE);
+                  posSample, argE);
     // String pool base materialized again only after the projection helper.
     const char* S = (const char*)&sSymbolMarkStrings[0];
     char* markerName = BdatGetPtrDirect(this->mAnotherFP, S + 0x7b, id);
@@ -538,7 +538,7 @@ void CMenuSymbolMark::SymMark_Store(u32 id, Vec* pos, void* argC, u32 argD, u32 
     entry->worldX = pos->x;
     entry->worldY = pos->y;
     entry->worldZ = pos->z;
-    entry->unk1C = (u32)argC;
+    entry->posSample = posSample;
     this->mEntryCount++;
 }
 
@@ -550,7 +550,7 @@ void CMenuSymbolMark::SymMark_Store(u32 id, Vec* pos, void* argC, u32 argD, u32 
 // comes straight from worldIn (with a fixed y lift chosen by flag).
 void SymMark_Place(
     CMenuSymbolMark* self, SymbolMarkEntry* entry,
-    nw4r::math::VEC3* worldIn, EntryInputPos* posSrc, u32 flag) {
+    nw4r::math::VEC3* worldIn, nw4r::math::MTX34* posSrc, u32 flag) {
 // Re-derive the root pane at every use: the pane stores can alias the layout
 // pointer slot, so MWCC reloads it for each store group (matches retail).
 #define SYM_ROOT_PANE() (((nw4r::lyt::Layout*)entry->layout)->GetRootPane())
@@ -561,9 +561,9 @@ void SymMark_Place(
     nw4r::math::VEC3 edge;
     nw4r::math::VEC3* world = worldIn;
     if (posSrc != 0) {
-        posTmp.z = posSrc->posZ;
-        posTmp.y = posSrc->posY;
-        posTmp.x = posSrc->posX;
+        posTmp.z = posSrc->_23;
+        posTmp.y = posSrc->_13;
+        posTmp.x = posSrc->_03;
         world = &posTmp;
     }
     worldPos = *world;
@@ -637,7 +637,7 @@ void SymMark_Place(
 // actors are polled (vtable 0x160 gate for ids 9-10) and their measured
 // values (vtable 0x12C / 0xAC) are forwarded to SymMark_Place.
 void CMenuSymbolMark::SymMark_Refresh() {
-    void* value12c;
+    nw4r::math::MTX34* value12c;
     u32 zero = 0;
     u8 i;
     for (i = 0; i < this->mEntryCount; i++) {
@@ -656,10 +656,10 @@ void CMenuSymbolMark::SymMark_Refresh() {
             value12c = actor->CfObject_getPosSample(100);
             Vec* valueAC = (Vec*)actor->CfObject_getPosVector();
             SymMark_Place(this, entry, (nw4r::math::VEC3*)valueAC,
-                          (EntryInputPos*)value12c, zero);
+                          value12c, zero);
         } else {
             SymMark_Place(this, entry, (nw4r::math::VEC3*)&entry->worldX,
-                          (EntryInputPos*)entry->unk1C, zero);
+                          entry->posSample, zero);
         }
     }
 }
@@ -872,7 +872,7 @@ void CMenuSymbolMark::SymMark_AddTouchMark() {
                 return;
             }
             this->mEntries[count].unk04 = name;
-            void* speed = actorV->CfObject_getPosSample(100);
+            nw4r::math::MTX34* speed = actorV->CfObject_getPosSample(100);
             Vec* pos = (Vec*)actorV->CfObject_getPosVector();
             this->SymMark_Store(7, pos, speed, 0, 0);
             SYMBOL_ITEM_TAIL(this, actorV->CfObject_getPosVector());
@@ -946,7 +946,7 @@ void CMenuSymbolMark::SymMark_AddTouchMark() {
                 return;
             }
             this->mEntries[count].unk04 = name;
-            void* speed = actorV->CfObject_getPosSample(100);
+            nw4r::math::MTX34* speed = actorV->CfObject_getPosSample(100);
             Vec* pos = (Vec*)actorV->CfObject_getPosVector();
             this->SymMark_Store(7, pos, speed, 0, 0);
             SYMBOL_ITEM_TAIL(this, actorV->CfObject_getPosVector());
@@ -979,7 +979,7 @@ void CMenuSymbolMark::SymMark_AddTouchMark() {
                 return;
             }
             this->mEntries[count].unk04 = name;
-            void* speed = actorV->CfObject_getPosSample(100);
+            nw4r::math::MTX34* speed = actorV->CfObject_getPosSample(100);
             Vec* pos = (Vec*)actorV->CfObject_getPosVector();
             this->SymMark_Store(7, pos, speed, 1, 0);
             SYMBOL_ITEM_TAIL(this, actorV->CfObject_getPosVector());
@@ -1012,7 +1012,7 @@ void CMenuSymbolMark::SymMark_AddTouchMark() {
                 return;
             }
             this->mEntries[count].unk04 = name;
-            void* speed = actorV->CfObject_getPosSample(100);
+            nw4r::math::MTX34* speed = actorV->CfObject_getPosSample(100);
             Vec* pos = (Vec*)actorV->CfObject_getPosVector();
             this->SymMark_Store(7, pos, speed, 1, 0);
             SYMBOL_ITEM_TAIL(this, actorV->CfObject_getPosVector());
@@ -1080,7 +1080,7 @@ void CMenuSymbolMark::SymMark_AddRangeMarks() {
                 continue;
             }
             this->mEntries[count].unk04 = name;
-            void* speed = actorV->CfObject_getPosSample(100);
+            nw4r::math::MTX34* speed = actorV->CfObject_getPosSample(100);
             Vec* pos2 = (Vec*)actorV->CfObject_getPosVector();
             void* player = cf::CfGameManager::getPlayer(0);
             if (player == 0) {
@@ -1241,11 +1241,11 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
                 }
                 this->mEntries[this->mEntryCount].unk04 = name;
                 if (kindNonzero) {
-                    void* speed = actorV->CfObject_getPosSample(100);
+                    nw4r::math::MTX34* speed = actorV->CfObject_getPosSample(100);
                     this->SymMark_Store(5, pos, speed, argD, 0);
                 } else {
                     u32 markId = kindOk ? 0xa : 9;
-                    void* speed = actorV->CfObject_getPosSample(100);
+                    nw4r::math::MTX34* speed = actorV->CfObject_getPosSample(100);
                     Vec* pos2 = (Vec*)actorV->CfObject_getPosVector();
                     void* player = cf::CfGameManager::getPlayer(0);
                     if (player == 0) {
@@ -1457,7 +1457,7 @@ void CMenuSymbolMark::SymMark_AddKindMarks() {
                 continue;
             }
             this->mEntries[count].unk04 = name;
-            void* speed = actorV->CfObject_getPosSample(100);
+            nw4r::math::MTX34* speed = actorV->CfObject_getPosSample(100);
             Vec* apos = (Vec*)actorV->CfObject_getPosVector();
             void* player = cf::CfGameManager::getPlayer(0);
             if (player == 0) {
@@ -1491,7 +1491,7 @@ void CMenuSymbolMark::SymMark_AddKindMarks() {
                 continue;
             }
             this->mEntries[count].unk04 = name;
-            void* speed = actorV->CfObject_getPosSample(100);
+            nw4r::math::MTX34* speed = actorV->CfObject_getPosSample(100);
             Vec* apos = (Vec*)actorV->CfObject_getPosVector();
             void* player = cf::CfGameManager::getPlayer(0);
             if (player == 0) {
@@ -1525,7 +1525,7 @@ void CMenuSymbolMark::SymMark_AddKindMarks() {
                 continue;
             }
             this->mEntries[count].unk04 = name;
-            void* speed = actorV->CfObject_getPosSample(100);
+            nw4r::math::MTX34* speed = actorV->CfObject_getPosSample(100);
             Vec* apos = (Vec*)actorV->CfObject_getPosVector();
             void* player = cf::CfGameManager::getPlayer(0);
             if (player == 0) {
@@ -1559,7 +1559,7 @@ void CMenuSymbolMark::SymMark_AddKindMarks() {
                 continue;
             }
             this->mEntries[count].unk04 = name;
-            void* speed = actorV->CfObject_getPosSample(100);
+            nw4r::math::MTX34* speed = actorV->CfObject_getPosSample(100);
             Vec* apos = (Vec*)actorV->CfObject_getPosVector();
             void* player = cf::CfGameManager::getPlayer(0);
             if (player == 0) {

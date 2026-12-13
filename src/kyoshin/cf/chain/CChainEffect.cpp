@@ -60,7 +60,7 @@ void chainBindEffectLink(cf::CChainEffect* effect, int a, int b, int c, int d, i
             if (m2 != 0) {
                 m2 += 0x3E9C;
             }
-            setTargetObj_((cf::CfObjectEff*)(void*)effect->unk4, (u8*)(void*)m2);
+            setTargetObj_((cf::CfObjectEff*)(void*)effect->unk4, (cf::CfObjectModel*)m2);
         }
         effect->unk8 = (u32)d;
         if (e != 0) {
@@ -73,7 +73,7 @@ void chainBindEffectLink(cf::CChainEffect* effect, int a, int b, int c, int d, i
     if (effect->unk4 != 0) {
         ((CChainObj*)effect->unk4)->field_b0 = 0;
         if (((CChainObj*)effect->unk4)->field_98 != 0) {
-            setTargetObj_((cf::CfObjectEff*)(void*)effect->unk4, (u8*)0);
+            setTargetObj_((cf::CfObjectEff*)(void*)effect->unk4, NULL);
             setChildB59__((void*)effect->unk4, 1);
         } else {
             removeManagedObject((UnkClass_805764CC*)getInstance(), (void*)effect->unk4);

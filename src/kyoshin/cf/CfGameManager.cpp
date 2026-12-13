@@ -2440,7 +2440,7 @@ void cf::CfGameManager::func_8007DCB8() {
             s16 extra;
             s32 active = 0;
             if (value != 0 && gmInitArg != 0 && dataId <= 7) {
-                CItem_findOrCreateRec(value, &result, 1, &extra);
+                CItem_findOrCreateRec(value, &result, 1, (u32*)&extra);
                 CtrlObjectParam_WriteU16RowEntry((cf::CtrlObjectParamU16RowTable*)data, col, value);
                 CtrlObjectParam_WriteEquipSlotValue(data, col, reinterpret_cast<void*>(static_cast<s32>(result)));
                 active = 1;

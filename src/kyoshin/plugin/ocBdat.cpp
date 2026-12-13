@@ -11,11 +11,11 @@
 s8 sBdatTableInit;
 // name-guess: .sbss pointer at 0x80663D14, whose address is returned by
 // Bdat_GetTable_AA34.
-void* sBdatReturnTable;
+BdatHeader* sBdatReturnTable;
 
 // name-guess: .bss table at 0x805705D0 holding the seven registered BDAT
 // name-index tables; the retail object has eight 4-byte slots.
-void* sBdatTables[8];
+BdatNameIndexHdr* sBdatTables[8];
 
 // Defining TU; canonical declaration lives in plugin/ocBdat.hpp
 // (retail signature u32 (void*, const char*, s32)).
@@ -146,7 +146,7 @@ extern "C" void* Bdat_GetTable_AA34() {
 }
 
 void* CBdat::clearEntries() {
-    void** table = sBdatTables;
+    BdatNameIndexHdr** table = sBdatTables;
     table[0] = 0;
     table[1] = 0;
     table[2] = 0;
@@ -158,7 +158,7 @@ void* CBdat::clearEntries() {
 }
 
 void CBdat::setBdatEntry(u32 idx, void* p) {
-    sBdatTables[idx] = p;
+    sBdatTables[idx] = static_cast<BdatNameIndexHdr*>(p);
     Bdat_DecodeEntries(p);
 }
 
@@ -167,7 +167,7 @@ void CBdat::getEntry(u32 idx) {
 }
 
 void* getFP(const char* pName) {
-    void** tableSlot;
+    BdatNameIndexHdr** tableSlot;
     BdatNameIndexHdr* hdr;
     s32 tableIdx;
     char* entry;
@@ -179,7 +179,7 @@ void* getFP(const char* pName) {
     tableSlot = sBdatTables;
     tableIdx = 0;
     while (tableIdx < 7) {
-        hdr = static_cast<BdatNameIndexHdr*>(*tableSlot);
+        hdr = *tableSlot;
         if (hdr != 0) {
             char* base = reinterpret_cast<char*>(hdr);
             lo = 0;
@@ -555,12 +555,12 @@ u32 func_8003B748(void* table, void* col, s32 row, s32 index){
 
 void Bdat_WriteVmArg_B800(VMArg* out, void* data, u32 type){
     VMArg* outArg;
-    void* dataArg;
+    u8* dataArg;
     s32 typeArg;
     u32 local;
 
     outArg = out;
-    dataArg = data;
+    dataArg = static_cast<u8*>(data);
     typeArg = static_cast<s32>(type);
     local = 0;
     switch (typeArg) {

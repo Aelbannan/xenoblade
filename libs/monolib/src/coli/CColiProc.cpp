@@ -12,10 +12,17 @@
 
 // CColiProcTarget/CColiProc definitions live in CColiProc.hpp (single source).
 
-// Context/link struct passed to ColiProc_ProcessSegments; only 0x3C is referenced here.
-struct CColiLinkObj {
-    u8 field_0x0[0x3C];
+// The collision object a spec dispatch runs against: field_0x4/field_0x3C are
+// used by ColiProc_RunCollideScan, and field_0x210/field_0x2d4 are cleared by
+// the spec walkers.
+struct CColiObjDispatch {
+    u32 field_0x0;
+    u8 field_0x4[0x38];
     CColiProc* field_0x3C;
+    u8 _40[0x210 - 0x40];
+    u32 field_0x210;
+    u8 _214[0x2d4 - 0x214];
+    u32 field_0x2d4;
 };
 
 // The single global CColiResCall instance (retail .bss 0x8065D0E8, size 0x50)
@@ -78,7 +85,7 @@ struct CColiEntry {
     u16 field_0x2; // flags: bit0 / bit1 / bit4
     u32 field_0x4; // absolute-ish data offset (added to the table base)
     u8 field_0x8[0x8];
-    u8 field_0x10; // raw data blob
+    u8 field_0x10[1]; // raw data blob
 };
 
 // Per-type metadata and handler vectors (retail .data tables).
@@ -121,7 +128,7 @@ extern "C" int ColiProc_ClassifyEntries(CColiWork* work, u16* outIndex, void** o
         u16 type = e->field_0x0;
         u16 flags = e->field_0x2;
         // Advance to the next entry first (chained by C0[type]+16).
-        e = (CColiEntry*)((u8*)e + ColiSpecEntryStep[type] + 16);
+        e = (CColiEntry*)&e->field_0x10[ColiSpecEntryStep[type]];
         if ((flags & 2) && type != 8) {
             total += 2 * ColiSpecEntrySize[type] + 0xc0;
         } else {
@@ -151,7 +158,7 @@ extern "C" int ColiProc_ClassifyEntries(CColiWork* work, u16* outIndex, void** o
             u8* dst = buf + offset;
             ColiSpecDataHandlers[q->field_0x0](
                 dst, (u32)colitable(work) + q->field_0x4, work->field_0x4,
-                &q->field_0x10);
+                q->field_0x10);
             memcpy(dst + (s32)ColiSpecEntrySize[q->field_0x0], dst,
                    (size_t)ColiSpecEntrySize[q->field_0x0]);
             offset += 2 * ColiSpecEntrySize[q->field_0x0] + 0xc0;
@@ -159,10 +166,10 @@ extern "C" int ColiProc_ClassifyEntries(CColiWork* work, u16* outIndex, void** o
             u8* dst = buf + offset;
             ColiSpecDataHandlers[q->field_0x0](
                 dst, (u32)colitable(work) + q->field_0x4, work->field_0x4,
-                &q->field_0x10);
+                q->field_0x10);
             offset += ColiSpecEntrySize[q->field_0x0];
         }
-        q = (CColiEntry*)((u8*)q + ColiSpecEntryStep[q->field_0x0] + 16);
+        q = (CColiEntry*)&q->field_0x10[ColiSpecEntryStep[q->field_0x0]];
     }
 
     *outBuf = buf;
@@ -180,15 +187,6 @@ extern "C" int ColiProc_ClassifyEntries(CColiWork* work, u16* outIndex, void** o
 extern "C" void ColiLinkSweepRecord(CColiObjDispatch* obj, u32 cls, u8* entry);
 
 // --- ColiProc_DispatchSpec dependencies ---
-
-// The collision object a spec dispatch runs against: only the two counters it
-// clears and the dispatch byte ColiDispatchByIndex consumes are touched here.
-struct CColiObjDispatch {
-    u8 _00[0x210];
-    u32 field_0x210;
-    u8 _214[0x2d4 - 0x214];
-    u32 field_0x2d4;
-};
 
 struct CColiSpecHead;       // spec table handed to ColiRegisterSubObjects
 struct CColiDispatchTarget; // object the method-table dispatcher runs on
@@ -219,13 +217,13 @@ struct CColiInstHead {
 // Per-type matrix handlers (retail .data ColiSpecMtxHandlers): fill one
 // instance record from the node's bone/root matrix. The expander family
 // (ColiSpecExpandHandlers) grows a duplicated payload in place.
-typedef void (*CColiMtxFn)(u8* inst, void* mgr, u8* data);
+typedef void (*CColiMtxFn)(u8* inst, u32 mgr, u8* data);
 typedef void (*CColiExpandFn)(u8* inst);
 
 extern CColiMtxFn ColiSpecMtxHandlers[];
 extern CColiExpandFn ColiSpecExpandHandlers[];
-extern "C" void Coli_ShiftMtxHist(CColiInstHead* head, void* dst, void* mgr);
-extern "C" void Coli_CopyBoneMtx(CColiInstHead* head, void* dst, void* mgr);
+extern "C" void Coli_ShiftMtxHist(CColiInstHead* head, CColiMtxOut* dst, u32 mgr);
+extern "C" void Coli_CopyBoneMtx(CColiInstHead* head, CColiMtxOut* dst, u32 mgr);
 
 // Rebuild the axes/matrices of every entry in the work object's table: seed
 // the shared bounds / xform-position / half-extent globals and the node index
@@ -255,33 +253,33 @@ extern "C" void ColiProc_RefreshAxes(CColiWork* work, CColiBounds* bounds,
                     (u8*)work->field_0x8 + offset +
                     ColiSpecEntrySize[e->field_0x0]);
                 ColiSpecMtxHandlers[e->field_0x0](
-                    (u8*)work->field_0x8 + offset, (void*)work->field_0x4,
-                    &e->field_0x10);
+                    (u8*)work->field_0x8 + offset, work->field_0x4,
+                    e->field_0x10);
                 Coli_ShiftMtxHist(
                     p,
-                    (u8*)work->field_0x8 + offset +
-                        2 * ColiSpecEntrySize[e->field_0x0],
-                    (void*)work->field_0x4);
+                    (CColiMtxOut*)((u8*)work->field_0x8 + offset +
+                        2 * ColiSpecEntrySize[e->field_0x0]),
+                    work->field_0x4);
             } else {
                 ColiSpecMtxHandlers[e->field_0x0](
-                    (u8*)work->field_0x8 + offset, (void*)work->field_0x4,
-                    &e->field_0x10);
+                    (u8*)work->field_0x8 + offset, work->field_0x4,
+                    e->field_0x10);
                 memcpy((u8*)(ColiSpecEntrySize[e->field_0x0] +
                              (u32)(work->field_0x8 + offset)),
                        (u8*)work->field_0x8 + offset,
                        (size_t)ColiSpecEntrySize[e->field_0x0]);
                 Coli_CopyBoneMtx(
                     p,
-                    (u8*)work->field_0x8 + offset +
-                        2 * ColiSpecEntrySize[e->field_0x0],
-                    (void*)work->field_0x4);
+                    (CColiMtxOut*)((u8*)work->field_0x8 + offset +
+                        2 * ColiSpecEntrySize[e->field_0x0]),
+                    work->field_0x4);
             }
             offset += 2 * ColiSpecEntrySize[e->field_0x0] + 0xc0;
             e = (CColiEntry*)(16 + colistep(e->field_0x0) + (u32)e);
         } else {
             ColiSpecMtxHandlers[e->field_0x0](
-                (u8*)work->field_0x8 + offset, (void*)work->field_0x4,
-                &e->field_0x10);
+                (u8*)work->field_0x8 + offset, work->field_0x4,
+                e->field_0x10);
             offset += ColiSpecEntrySize[e->field_0x0];
             e = (CColiEntry*)(16 + colistep(e->field_0x0) + (u32)e);
         }
@@ -290,7 +288,7 @@ extern "C" void ColiProc_RefreshAxes(CColiWork* work, CColiBounds* bounds,
 // Prepare the shared CColiProc instance against a work object, pass it to the
 // generic position update, then (on success) add the instance's offet vector.
 extern "C" u32 ColiProc_RunCollideScan(CColiWork* work, nw4r::math::VEC3* pVec,
-                             CColiLinkObj* pLink, s32 flag) {
+                             CColiObjDispatch* pLink, s32 flag) {
     CColiResCall* pColi = &g_coliResCall;
     f32 zero = 0.0f;
 
@@ -303,15 +301,14 @@ extern "C" u32 ColiProc_RunCollideScan(CColiWork* work, nw4r::math::VEC3* pVec,
     if (pColi != 0) {
         pLink->field_0x3C = pColi;
     } else {
-        pLink->field_0x3C = (CColiProc*)((u8*)pLink + 4);
+        pLink->field_0x3C = (CColiProc*)pLink->field_0x4;
     }
 
     if (flag != 0) {
         work->field_0xC |= 1;
     }
 
-    typedef int (*F2AA4)(CColiWork*, CColiLinkObj*);
-    if (((F2AA4)ColiProc_ProcessSegments)(work, pLink) != 0) {  // DEBT(callcast): C symbol; canonical decl uses CColiObjDispatch*, caller passes local CColiLinkObj* view
+    if (ColiProc_ProcessSegments(work, pLink) != 0) {
         nw4r::math::VEC3* pG =
             &g_coliResCall.acc;
         nw4r::math::VEC3Add(pVec, pVec, pG);
@@ -477,37 +474,36 @@ extern "C" int ColiProc_DispatchSpec(CColiWork* work,
 // through the two bone matrices, fold the delta into the accumulated offset,
 // then add the linear offset component. Both stages notify the target object.
 // ---------------------------------------------------------------------------
-extern "C" void ColiTranslatePoints(void* target);
+extern "C" void ColiTranslatePoints(CColiObjDispatch* target);
 
 // CColiResCall's virtual slot 0 (retail ColiMoverUpdate): the object itself,
 // reached through the CColiProc members pos (+0x0C) / off (+0x24) and the
 // CColiResCall members acc (+0x38) / src (+0x44) / target (+0x48).
 void CColiResCall::Update() {
-    CColiResCall* self = this;
     // Null-check the matrix source first; the vertical-offset gate only
     // evaluates when a source exists (short-circuit, matching retail's
     // early beq to the shared tail).
-    if (self->src != NULL) {
+    if (this->src != NULL) {
         // 0.0f is this TU's own .sdata2 pool slot (retail 0x8066AEA8),
         // shared with ColiProc_RunCollideScan by TU-wide literal dedup.
-        if (self->off.y > 0.0f) {
+        if (this->off.y > 0.0f) {
             Vec tmp;
-            Vec* pos = (Vec*)&self->pos;
-            PSMTXMultVec(self->src->old.m1.m, pos, (Vec*)&tmp);
-            PSMTXMultVec(self->src->cur.m0.m, (Vec*)&tmp, (Vec*)&tmp);
+            Vec* pos = (Vec*)&this->pos;
+            PSMTXMultVec(this->src->old.m1.m, pos, (Vec*)&tmp);
+            PSMTXMultVec(this->src->cur.m0.m, (Vec*)&tmp, (Vec*)&tmp);
             nw4r::math::VEC3Sub((nw4r::math::VEC3*)&tmp,
                                 (nw4r::math::VEC3*)&tmp,
-                                (nw4r::math::VEC3*)&self->pos);
-            nw4r::math::VEC3Add((nw4r::math::VEC3*)&self->acc,
-                                (nw4r::math::VEC3*)&self->acc,
+                                (nw4r::math::VEC3*)&this->pos);
+            nw4r::math::VEC3Add((nw4r::math::VEC3*)&this->acc,
+                                (nw4r::math::VEC3*)&this->acc,
                                 (nw4r::math::VEC3*)&tmp);
-            ColiTranslatePoints(self->target);
+            ColiTranslatePoints(this->target);
         }
     }
 
     // Tail: acc += off, then notify the target object.
-    nw4r::math::VEC3Add((nw4r::math::VEC3*)&self->acc,
-                        (nw4r::math::VEC3*)&self->acc,
-                        (nw4r::math::VEC3*)&self->off);
-    ColiTranslatePoints(self->target)
-;}
+    nw4r::math::VEC3Add((nw4r::math::VEC3*)&this->acc,
+                        (nw4r::math::VEC3*)&this->acc,
+                        (nw4r::math::VEC3*)&this->off);
+    ColiTranslatePoints(this->target);
+}

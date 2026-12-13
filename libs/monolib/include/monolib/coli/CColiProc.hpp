@@ -76,12 +76,14 @@ public:
     u8 field_0x41[0x48 - 0x41];    // +0x41
 };
 
+struct CColiObjDispatch;
+
 class CColiResCall : public CColiProc {
 public:
     virtual void Update(); // ColiMoverUpdate
     nw4r::math::VEC3 acc;          // +0x38 accumulated displacement
     CColiMtxOut* src;              // +0x44 matrix source (cleared by the walkers)
-    void* target;                  // +0x48 object the points are resolved against
+    CColiObjDispatch* target;      // +0x48 object the points are resolved against
     u32 field_0x4c;                // +0x4C
 };
 

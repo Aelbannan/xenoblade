@@ -549,7 +549,8 @@ extern "C" void CfT_FrameCounterStore();
 extern "C" void func_8009DBF4(void* a, unsigned long b, void* c);
 
 extern "C" void func_8009EF9C(void* data, u32 value);
-extern "C" void CItem_findOrCreateRec(u32 value, void* result, s32 mode, void* other);
+struct CItemExt;
+extern "C" CItemExt* CItem_findOrCreateRec(u32 a, s16* pOut1, u32 b, u32* pOut2);
 // func_8007DCB8 bdat-table scratch globals (.sbss /.data).
 
 // ---------------------------------------------------------------------------
@@ -700,7 +701,7 @@ int CtrlObjectParam_InsertSlotValue(cf::CtrlObjectParamSlots* self, int value, i
 extern "C" int func_8009E574(cf::CtrlObjectParamSlots* self, int value, int type, int index);
 extern "C" void func_8009E838(u8* self);
 s32 countCollepedia();
-extern "C" void CItem_famFlag(s32 value, s32 mode);
+extern "C" void CItem_famFlag(u32 v, u32 set);
 extern "C" u32 CtrlObjectParam_GetArtsDataWord(void* data);
 extern "C" void func_800A0860(void* data, u16 value);
 extern "C" void func_800A21F8(void* data, u32 a, u32 b, u32 c);
@@ -723,8 +724,7 @@ int CCharVoiceMan_EnqueueFaintVoice(void);
 extern "C" void func_8011C2FC();
 void CfRes_callFunc_67F10(s32 value);
 extern "C" bool func_80061D2C(UnkClass_80085334* object, u32 mode);
-void* CItemBlock_setKindFlag(u32 kind, u32 slot, u32 mode);
-extern "C" u16 CItem_getKindFromFamily(int param);
+u32 CItemBlock_setKindFlag(u32 v, u32 set, u32 kind);
 class CItemImplInstances;
 struct CItemData;
 namespace cf { class ItemImpl; }

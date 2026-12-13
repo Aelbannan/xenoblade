@@ -1339,7 +1339,7 @@ int equipItem(VMThread* vmThread) {
 
         if (act) {
             if (idx != 0) {
-                CItem_findOrCreateRec(itemId & 0xFFFF, &outShort, 1, &outInt);
+                CItem_findOrCreateRec(itemId & 0xFFFF, &outShort, 1, (u32*)&outInt);
                 CtrlObjectParam_WriteEquipSlotValue(charData, slot, (void*)(s32)outShort);
             } else {
                 CtrlObjectParam_WriteU16RowEntry((cf::CtrlObjectParamU16RowTable*)charData, slot & 0xFFFF, itemId & 0xFFFF);
@@ -1414,7 +1414,7 @@ int equipWeapon(VMThread* pThread) {
         CItem_initItemImplInstances((CItemData*)weaponSlot)->vf10((CItemData*)weaponSlot);
         short slotVal;
         int unkVal;
-        CItem_findOrCreateRec(weaponId & 0xFFFF, &slotVal, 1, &unkVal);
+        CItem_findOrCreateRec(weaponId & 0xFFFF, &slotVal, 1, (u32*)&unkVal);
         CtrlObjectParam_SetEquipSlot5(charData, slotVal);
         walkListByItemId(charId, 0);
         gmPauseFlags |= 0x08000000;

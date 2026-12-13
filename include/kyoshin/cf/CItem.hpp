@@ -14,9 +14,6 @@
 u32 Bdat_GetRowBase_B41C(void* bdat);
 extern "C" u32 Bdat_GetMaxRow_B1EC(void* bdat);
 
-// Item-box post-processing helper (used by CItem_createBoxContents).
-extern "C" void func_8013E424(void* self, int a);
-
 // Variadic format helper (MWCC emits the crclr cr1eq varargs marker before
 // the call; C linkage keeps the call-site reloc on the plain name).
 extern "C" int sprintf(char*, const char*, ...);
@@ -425,11 +422,11 @@ extern CItemSortBuf sItemSortBufB;
 // Item-implementation classes returned by CItem_initItemImplInstances.
 #include "kyoshin/cf/CItemImpl.hpp"
 
-// Lazy item-impl accessor: returns the per-category impl instance for self.
-CItemImpl* CItem_initItemImplInstances(CItemData* self);
+// Lazy item-impl accessor: returns the per-category impl instance for rec.
+CItemImpl* CItem_initItemImplInstances(CItemData* rec);
 
 // Item-slot initializer defined in kyoshin/cf/CItem.cpp.
-extern "C" void CItem_initSlot(CItemData* self, u32 family, u32 row, u16 kind);
+extern "C" void CItem_initSlot(CItemData* rec, u32 family, u32 row, u16 kind);
 
 
 // Sort scratch filler shared with CItem_sortBuf (writes the u8 at 0x00 and
@@ -444,10 +441,6 @@ struct CItemNameBuf {
     /* 0x00 */ char mStr[0x40];
     /* 0x40 */ s32 mLen;
 };
-
-// CfGameManager data-id refresh (retail C-linkage name; the unity TU
-// provides the definition).
-extern "C" void syncItemGroups__Q22cf13CfGameManagerFv();
 
 // Console language id (0..6): CDeviceSC::getLanguage from
 // monolib/device/CDeviceSC.hpp.
@@ -477,7 +470,7 @@ struct CItemPartySlots {
 extern "C" s32 CItemBlock_countEmpty(u32 arg);
 
 // Party item-slot table refresh (retail symbol unmangled - C linkage).
-extern "C" void CItemParty_refreshSlots(CItemPartySlots* self);
+extern "C" void CItemParty_refreshSlots(CItemPartySlots* party);
 
 // Compact one kind's record list into the out table (retail symbol
 // unmangled - C linkage; the capacity argument is ignored by the callee).
@@ -491,8 +484,8 @@ extern "C" s32 CItem_slotCnt(u32 arg);
 
 // Item-roll helpers called by CItem_rollWeighted4's weighted dispatch (retail
 // symbols unmangled - C linkage so call-site relocs use the plain names).
-extern "C" s32 CItem_rollThreeColAlt(CItemFour* self, u32 a, u32 unused, void* c, u32 d);
-extern "C" s32 CItem_rollTwoColPick(CItemFour* self, u32 a, u32 unused, void* c, u32 d, u32 e);
+extern "C" s32 CItem_rollThreeColAlt(CItemFour* block, u32 a, u32 unused, BdatFileData* c, u32 d);
+extern "C" s32 CItem_rollTwoColPick(CItemFour* block, u32 a, u32 unused, BdatFileData* c, u32 d, u32 e);
 
 // Find a free record in the item-block list for arg (writes the record
 // index to *pOut; retail symbol unmangled - C linkage).
@@ -523,7 +516,6 @@ extern "C" void* CItem_resolveFamilyBdat(u32 v, void* outA, void* outB);
 // resolve the item instance for an equip slot, set an equip-slot entry, and
 // the u16 row-table readers/writers used by the party item-slot refresh.
 extern "C" u8* CtrlObjectParam_ResolveEquipItem(s16* arr, u32 idx);
-extern "C" void func_8009DBF4(void* a, unsigned long b, void* c);
 
 
 // CfGameManager party-inventory queries (defined in the CfGameManager unity
@@ -532,11 +524,3 @@ extern "C" void func_8009DBF4(void* a, unsigned long b, void* c);
 // plain C-linkage identifiers.
 extern "C" u32 updatePlayerCameraLink__Q22cf13CfGameManagerFv(s32 playerIndex, u32 value);
 extern "C" u32 isEffectListEmpty__Q22cf13CfGameManagerFv(s32 playerIndex, u32 value);
-
-// Item-box engine helpers (defined in kyoshin/cf/CtrlObjectParam.cpp).
-// func_8009EC9C returns the character-data block for a u16 character id;
-// func_800A33C8 looks a character id up by comparing the given inventory
-// slot against the party's equipment; func_800A30E4 syncs equipment state.
-extern "C" void* func_8009EC9C(u32 index);
-extern "C" s32 func_800A33C8(CItemExt* obj);
-extern "C" void func_800A30E4(void* data);

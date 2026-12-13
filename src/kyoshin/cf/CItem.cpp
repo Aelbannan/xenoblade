@@ -2,6 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/cf/CfBdat.hpp"
+#include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CItem.hpp"
 #include "monolib/device/CDeviceSC.hpp" // CDeviceSC::getLanguage
 
@@ -14,8 +15,8 @@ struct CItemData;
 struct CItemParam;
 struct CItemExt;
 
-extern "C" void* CtrlObjectParam_GetCharEntry(u32); extern "C" void CtrlObjectParam_WriteEquipSlotValue(void*, unsigned long, void*); extern "C" u32 CtrlObjectParam_FindCharByItemInst(void*); extern "C" void CtrlObjectParam_RecollectArtsRows(void*); // zero-line fix: decls w/o shifting -ipa line numbers
-extern "C" void UIWin_CreateB4790Win(void* box, int flags); char* spItemBlock;
+extern "C" void CtrlObjectParam_WriteEquipSlotValue(u8*, unsigned long, s32); extern "C" u32 CtrlObjectParam_FindCharByItemInst(CItemExt*); extern "C" void CtrlObjectParam_RecollectArtsRows(u8*); // zero-line fix: decls w/o shifting -ipa line numbers
+extern "C" void UIWin_CreateB4790Win(CItemFour* box, int flags); char* spItemBlock;
 
 // Data definitions in retail emission order (.sdata column pointers here; the
 // .data name tables and remaining .sdata objects follow CItemRec_packFromBdat,
@@ -2116,9 +2117,9 @@ void CItemParty_refreshSlots(CItemPartySlots* party) {
         for (s32 s = 0; s <= 5; s++, cdc += 2) {
             *sc = -1;
             if (*(const s16*)(cdc + 0x1c) > -1) {
-                rec = (CItemData*)CtrlObjectParam_ResolveEquipItem((s16*)(cd + 0x1c), (u32)s);
+                rec = (CItemData*)CtrlObjectParam_ResolveEquipItem((s16*)&cd[0x1c], (u32)s);
                 if (rec->field_00 == 0) {
-                    CtrlObjectParam_WriteEquipSlotValue(cd, (u32)s, (void*)-1);
+                    CtrlObjectParam_WriteEquipSlotValue(cd, (u32)s, -1);
                 } else {
                     u16 count =
                         (u16)CItem_initItemImplInstances(rec)->vf30(rec);
@@ -2137,9 +2138,10 @@ void CItemParty_refreshSlots(CItemPartySlots* party) {
                 }
                 CItem_initItemImplInstances(rec)->vf48(rec);
             }
-            t = ((u16*)cd)[(u16)s + 1];
+            u16* cd16 = (u16*)cd;
+            t = cd16[(u16)s + 1];
             *sc = (s16)((cf::CtrlObjectParamData*)cd)->getShortAt1C((u32)s);
-            CtrlObjectParam_WriteEquipSlotValue(cd, (u32)s, (void*)-1);
+            CtrlObjectParam_WriteEquipSlotValue(cd, (u32)s, -1);
             CtrlObjectParam_WriteU16RowEntry((cf::CtrlObjectParamU16RowTable*)cd, (u16)s, t);
             sc++;
         }
@@ -2155,7 +2157,7 @@ void CItemParty_refreshSlots(CItemPartySlots* party) {
 // against the compacted indices and the party slot arrays (mArr1/mArr2/
 // mArr3), handing each (amount, item id) pair to the kind-impl vf44.
 s32 CItem_rebuildBoxTables() {
-    syncItemGroups__Q22cf13CfGameManagerFv();
+    cf::CfGameManager::syncItemGroups();
     s16* buf = (s16*)mtl::MemManager::allocate_head(
         mtl::MemManager::getHandleMEM2(), 0x960, 4);
     CItemPartySlots slots;  // 0x290
@@ -2172,8 +2174,7 @@ s32 CItem_rebuildBoxTables() {
     if (list2 != 0) {
         for (s32 i = 0; i < count2; i++) {
             CItemExt* rec = (CItemExt*)((char*)list2 + stride2 * i);
-            // Retail loads field_00 via the raw index (lwzx list+stride*i).
-            if (*(u32*)((char*)list2 + stride2 * i) != 0) {
+            if (rec->field_00 != 0) {
                 CItem_initItemImplInstances((CItemData*)rec)->vf48((CItemData*)rec);
             }
         }
@@ -2182,7 +2183,7 @@ s32 CItem_rebuildBoxTables() {
     if (list4 != 0) {
         for (s32 i = 0; i < count4; i++) {
             CItemExt* rec = (CItemExt*)((char*)list4 + stride4 * i);
-            if (*(u32*)((char*)list4 + stride4 * i) != 0) {
+            if (rec->field_00 != 0) {
                 CItem_initItemImplInstances((CItemData*)rec)->vf48((CItemData*)rec);
             }
         }
@@ -2191,7 +2192,7 @@ s32 CItem_rebuildBoxTables() {
     if (list5 != 0) {
         for (s32 i = 0; i < count5; i++) {
             CItemExt* rec = (CItemExt*)((char*)list5 + stride5 * i);
-            if (*(u32*)((char*)list5 + stride5 * i) != 0) {
+            if (rec->field_00 != 0) {
                 CItem_initItemImplInstances((CItemData*)rec)->vf48((CItemData*)rec);
             }
         }
@@ -2200,7 +2201,7 @@ s32 CItem_rebuildBoxTables() {
     if (list6 != 0) {
         for (s32 i = 0; i < count6; i++) {
             CItemExt* rec = (CItemExt*)((char*)list6 + stride6 * i);
-            if (*(u32*)((char*)list6 + stride6 * i) != 0) {
+            if (rec->field_00 != 0) {
                 CItem_initItemImplInstances((CItemData*)rec)->vf48((CItemData*)rec);
             }
         }
@@ -2209,7 +2210,7 @@ s32 CItem_rebuildBoxTables() {
     if (list7 != 0) {
         for (s32 i = 0; i < count7; i++) {
             CItemExt* rec = (CItemExt*)((char*)list7 + stride7 * i);
-            if (*(u32*)((char*)list7 + stride7 * i) != 0) {
+            if (rec->field_00 != 0) {
                 CItem_initItemImplInstances((CItemData*)rec)->vf48((CItemData*)rec);
             }
         }
@@ -2218,20 +2219,21 @@ s32 CItem_rebuildBoxTables() {
     if (list8 != 0) {
         for (s32 i = 0; i < count8; i++) {
             CItemExt* rec = (CItemExt*)((char*)list8 + stride8 * i);
-            if (*(u32*)((char*)list8 + stride8 * i) != 0) {
+            if (rec->field_00 != 0) {
                 CItem_initItemImplInstances((CItemData*)rec)->vf48((CItemData*)rec);
             }
         }
     }
     // Compact each kind's record list into the scratch buffer (the third
     // argument is the out-table capacity; the callee ignores it).
-    CItem_compactRecList(3, (u16*)buf, 0x12c);
-    CItem_compactRecList(2, (u16*)buf + 0x258 / 2, 0x96);
-    CItem_compactRecList(4, (u16*)buf + 0x384 / 2, 0x96);
-    CItem_compactRecList(5, (u16*)buf + 0x4b0 / 2, 0x96);
-    CItem_compactRecList(6, (u16*)buf + 0x5dc / 2, 0x96);
-    CItem_compactRecList(7, (u16*)buf + 0x708 / 2, 0x96);
-    CItem_compactRecList(8, (u16*)buf + 0x834 / 2, 0x96);
+    u16* buf16 = (u16*)buf;
+    CItem_compactRecList(3, buf16, 0x12c);
+    CItem_compactRecList(2, &buf16[0x258 / 2], 0x96);
+    CItem_compactRecList(4, &buf16[0x384 / 2], 0x96);
+    CItem_compactRecList(5, &buf16[0x4b0 / 2], 0x96);
+    CItem_compactRecList(6, &buf16[0x5dc / 2], 0x96);
+    CItem_compactRecList(7, &buf16[0x708 / 2], 0x96);
+    CItem_compactRecList(8, &buf16[0x834 / 2], 0x96);
     for (s32 k = 9; k < 14; k++) {
         CItem_compactRecList((u16)k, out9, 0x12c);
     }
@@ -2259,7 +2261,7 @@ s32 CItem_rebuildBoxTables() {
             } else if (i == 5) {
                 slotVal = buf[0x258 / 2 + id2];
             }
-            CtrlObjectParam_WriteEquipSlotValue(cd, (u32)i, (void*)(s32)slotVal);
+            CtrlObjectParam_WriteEquipSlotValue(cd, (u32)i, (s32)slotVal);
             CItemData* rec = (CItemData*)CtrlObjectParam_ResolveEquipItem((s16*)&cd[0x1c], (u32)i);
             for (s32 j = 0; j < 8; j++) {
                 if (pb[0xb6 + j] == (s16)i) {
@@ -2273,7 +2275,7 @@ s32 CItem_rebuildBoxTables() {
         }
     }
     if (buf != 0) mtl::MemManager::deallocate(buf);
-    syncItemGroups__Q22cf13CfGameManagerFv();
+    cf::CfGameManager::syncItemGroups();
     return 1;
 }
 
@@ -2613,7 +2615,7 @@ extern "C" void CItem_initSlot(CItemData* rec, u32 family, u32 row, u16 kind) {
 // strings with the iteration digit, roll against the percent column, and on
 // success build a kind-9 scratch record, refresh it via the impl vtable,
 // append it to block's record array and copy it out. Returns 1 on success.
-s32 CItem_rollTwoColPick(CItemFour* block, u32 a, u32 unused, void* c, u32 d, u32 e) {
+s32 CItem_rollTwoColPick(CItemFour* block, u32 a, u32 unused, BdatFileData* c, u32 d, u32 e) {
     CItemExt local;
     if (sTwoColPickLenInit == 0) {
         sTwoColPickLen = strlen(sTwoColPickColumnA) - 1;
@@ -2710,7 +2712,7 @@ s32 CItem_rollThreeCol(CItemFour* block, u32 a, u32 unused, void* c, u32 d) {
 // percent columns, and on a successful roll initialise the 52-byte scratch
 // record, refresh the kind-impl state (vf1C/vf34), append it to block's
 // record array and copy the record out. Returns 1 on success.
-s32 CItem_rollThreeColAlt(CItemFour* block, u32 a, u32 unused, void* c, u32 d) {
+s32 CItem_rollThreeColAlt(CItemFour* block, u32 a, u32 unused, BdatFileData* c, u32 d) {
     CItemExt local;
     if (sThreeColAltLenInit == 0) {
         sThreeColAltLen = strlen(sThreeColAltColumnA) - 1;
@@ -3291,13 +3293,11 @@ u8* CItem_setByteAtOff18(u32 unused, u8* obj, u32 idx, u8 val) {
 u8 CItem_getByteAtOff18(u32 unused, u8* obj, u32 idx) { return obj[idx + 0x12]; }
 
 u32 CItem_getIndexedCat(void* u, u8* p, u32 idx) {
-    u16* tab = (u16*)(p + 8);
-    return (tab[idx] >> 1) & 7;
+    return (((CItemU16Tab8*)p)->tab[idx] >> 1) & 7;
 }
 
 u32 CItem_getIndexedId(void* u, u8* p, u32 idx) {
-    u16* tab = (u16*)(p + 8);
-    return (tab[idx] >> 4) & 0xFFF;
+    return (((CItemU16Tab8*)p)->tab[idx] >> 4) & 0xFFF;
 }
 
 // Zero a buffer sized by the object's virtual size (vtable slot 0x14);
@@ -3332,7 +3332,7 @@ void CItem_clearUsedSubs(u32 unused, CItemExt* obj) {
             memset(obj->field_08 + i * 8, 0, 8);
             s32 r = CtrlObjectParam_FindCharByItemInst(obj);
             if (r > 0) {
-                CtrlObjectParam_RecollectArtsRows(CtrlObjectParam_GetCharEntry((u16)r));
+                CtrlObjectParam_RecollectArtsRows((u8*)CtrlObjectParam_GetCharEntry((u16)r));
             }
         }
     }
@@ -3366,7 +3366,7 @@ void CItemExt_setEquipEntry(u32 unused, CItemExt* item, s32 index, s16 value) {
         }
         s32 c = CtrlObjectParam_FindCharByItemInst(item);
         if (c > 0) {
-            CtrlObjectParam_RecollectArtsRows(CtrlObjectParam_GetCharEntry((u16)c));
+            CtrlObjectParam_RecollectArtsRows((u8*)CtrlObjectParam_GetCharEntry((u16)c));
         }
     }
 }

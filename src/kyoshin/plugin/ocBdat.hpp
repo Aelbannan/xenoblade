@@ -114,14 +114,7 @@ u32 func_8003B748(void* table, void* col, s32 row, s32 index);
 void Bdat_WriteVmArg_B800(VMArg* out, void* data, u32 type);
 int getVal(VMThread* t, void* bdat);
 int getArrayVal(VMThread* t, void* bdat);
-extern "C" {
-BOOL vmOCRegist(OCData* pOC);
-
-
-
-
-
-}
+extern "C" BOOL vmOCRegist(OCData* pOC);
 u32 Bdat_DecodeValue_B6A0(void* base, void* data, u32 type);
 u32 Bdat_FindColumn_AFC0(void* bdat, const char* col);
 u32 Bdat_FindColumnAlt_B204(void* bdat, const char* col);

@@ -129,18 +129,6 @@ struct CTalkAnimFrame {
     f32 mFrame;      // 0x10
 };
 
-// Position components read from the talk-source CfObject_findNodeMatrix(name)
-// result
-// (0x10-byte stride: +0x0C / +0x1C / +0x2C).
-struct CTalkWinPosObj {
-    u8  _00[0x0C];
-    f32 field_0x0C; // +0x0C
-    u8  _10[0x1C - 0x10];
-    f32 field_0x1C; // +0x1C
-    u8  _20[0x2C - 0x20];
-    f32 field_0x2C; // +0x2C
-};
-
 // findObjectById(id) result (talk-source actor) for Init / updateTalkWindow.
 // The actor is a cf::CfObject: its virtuals carry the dispatched slots -
 // 0x40 talk text (CObjectParam_getParamPtr), 0xAC position fallback

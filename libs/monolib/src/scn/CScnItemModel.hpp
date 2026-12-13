@@ -3,6 +3,7 @@
 #include <types.h>
 #include <monolib/scn/CScnItem.hpp>
 #include "libs/monolib/src/scn/IScnPolyShadow.hpp"
+#include "libs/monolib/src/scn/IEffectAct.hpp"
 #include "libs/monolib/src/scn/CScn_80496B0C.hpp"
 #include "monolib/math/CAttrTransform.hpp"
 #include "monolib/scn/code_804BF59C.hpp"
@@ -120,7 +121,7 @@ public:
     virtual void vfunc9C(u32 a, u32 b);  // 0x9C (2-arg notify, propagated down the chain)
     virtual void vfuncA0() = 0;          // 0xA0 Nw4r: scnImN4ResetAnims (post-attach notify)
     virtual void vfuncA4(u32 a) = 0;     // 0xA4 (1-arg notify, see simSetFlag2OnTree)
-    virtual u32 vfuncA8() = 0;           // 0xA8 Nw4r: scnImN4GetEffAct (effect-act owner word)
+    virtual IEffectAct* vfuncA8() = 0;   // 0xA8 effect-act table (Nw4r: &mEffectAct)
     virtual int vfuncAC(CScnItemModel* node);  // 0xAC link node into the 0x7B4 slot list
     virtual int vfuncB0(CScnItemModel* node);  // 0xB0 link node at 0x7C4
     virtual void vfuncB4(u32 a);         // 0xB4 (1-arg notify, propagated down the chain)
@@ -147,7 +148,7 @@ public:
     int probeModelVec(const void* vec, u32 flags) { return vfunc90(vec, flags); } // +0x90
     void notifyModelReady() { vfunc98(); }                      // +0x98
     void notifyModelAttached() { vfuncA0(); }                   // +0xA0
-    u32 getEffectActOwner() { return vfuncA8(); }               // +0xA8
+    IEffectAct* getEffectActOwner() { return vfuncA8(); }       // +0xA8
 
     CScn80496B0C mChrAnim;         // 0x0C..0x1F8 chr-anim binding root (scn80496* helpers)
     ml::CAttrTransform mTransform; // 0x1F8..0x2DC (act-data base returned by simGetLeafActData)

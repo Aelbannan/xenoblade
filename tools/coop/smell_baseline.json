@@ -532,10 +532,8 @@
    "goto_count": 1
   },
   "libs/monolib/src/scn/CScnEffectActNw4r.cpp": {
-   "extern_c_nonlbl_decl": 3,
-   "extern_c_nonlbl_def": 1,
-   "ptr_arith": 4,
-   "void_ptr": 1
+   "extern_c_nonlbl_decl": 1,
+   "extern_c_nonlbl_def": 1
   },
   "libs/monolib/src/scn/CScnEnvLgtCtrl.cpp": {
    "deref_arith": 3,
@@ -1452,13 +1450,13 @@
    "void_ptr": 20
   },
   "src/kyoshin/cf/CBattleManager.cpp": {
-   "deref_arith": 43,
+   "deref_arith": 40,
    "extern_c_nonlbl_decl": 71,
    "extern_c_nonlbl_def": 8,
    "goto_count": 119,
    "pseudo_member": 15,
-   "ptr_arith": 95,
-   "void_ptr": 258
+   "ptr_arith": 92,
+   "void_ptr": 257
   },
   "src/kyoshin/cf/CCharEffect.cpp": {
    "extern_c_nonlbl_decl": 1,
@@ -1744,7 +1742,7 @@
    "goto_count": 34,
    "pseudo_member": 1,
    "self_params": 2,
-   "void_ptr": 4
+   "void_ptr": 3
   },
   "src/kyoshin/cf/CtrlMoveBase.cpp": {
    "extern_c_nonlbl_decl": 3,
@@ -1945,7 +1943,7 @@
    "extern_c_nonlbl_def": 8,
    "pseudo_member": 4,
    "ptr_arith": 1,
-   "void_ptr": 8
+   "void_ptr": 6
   },
   "src/kyoshin/cf/object/CfObjectMove.cpp": {
    "deref_arith": 1,
@@ -1969,7 +1967,7 @@
    "extern_c_nonlbl_decl": 4,
    "extern_c_nonlbl_def": 1,
    "ptr_arith": 1,
-   "void_ptr": 10
+   "void_ptr": 7
   },
   "src/kyoshin/cf/object/CfObjectTbox.cpp": {
    "extern_c_nonlbl_def": 1,
@@ -2308,7 +2306,7 @@
    "extern_c_nonlbl_decl": 8,
    "extern_c_nonlbl_def": 2,
    "goto_count": 3,
-   "void_ptr": 42
+   "void_ptr": 40
   },
   "src/kyoshin/menu/CMenuFade.cpp": {
    "extern_c_nonlbl_decl": 1,

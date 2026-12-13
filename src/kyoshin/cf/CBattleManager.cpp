@@ -2786,11 +2786,11 @@ extern "C" void initBattleActorState(void* self_, void* actor_, u32 param) {
         // component halfway toward the sub-record's y, then measure the drop.
         ml::CVec3 hitPos;
         {
-    void* sample = static_cast<cf::CfObject*>(actor)->CfObject_getPosSample(0x64);
+    nw4r::math::MTX34* sample = static_cast<cf::CfObject*>(actor)->CfObject_getPosSample(0x64);
             if (sample != nullptr) {
-                hitPos.x = *(f32*)((u8*)sample + 0x0C);
-                hitPos.y = *(f32*)((u8*)sample + 0x1C);
-                hitPos.z = *(f32*)((u8*)sample + 0x2C);
+                hitPos.x = sample->_03;
+                hitPos.y = sample->_13;
+                hitPos.z = sample->_23;
             } else {
                 hitPos = *(ml::CVec3*)static_cast<cf::CfObject*>(actor)->CfObject_getPosVector();
             }

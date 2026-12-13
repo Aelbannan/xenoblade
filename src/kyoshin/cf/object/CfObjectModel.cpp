@@ -410,12 +410,12 @@ void cf::CfObjectModel::CfObject_setObjScale(float f) {
 float cf::CfObjectModel::CfObject_getObjScale() { return this->mFloat60; }
 
 // Returns bit 4 of the sub-object's +0x7A4 flag word (0 when no sub-object).
-extern "C" u32 CfModel_GetEffOwner(cf::CfObjectModel* model) {
+extern "C" IEffectAct* CfModel_GetEffOwner(cf::CfObjectModel* model) {
     CScnItemModelNw4r* sub = model->mSubObj98;
     if (sub != 0) {
         // Retail dispatches to the sub-object's vtable slot +0xA8 and returns
         // its value; Nw4r owner is scnImN4GetEffAct (getEffectActOwner alias).
-        return reinterpret_cast<CScnItemModel*>(sub)->getEffectActOwner();
+        return sub->getEffectActOwner();
     }
     return 0;
 }
@@ -439,7 +439,7 @@ float cf::CfObjectModel::CfObject_getHeightDiff() const {
 // per-node matrix slot (nw4r::g3d::ScnMdlSimple::GetWldMtxArray indexed by
 // the node mtx id). Retail symbol is Fv but the body reads the
 // node name from r4 - forced-name form.
-void* cf::CfObjectModel::CfObject_findNodeMatrix(const char* name) const {
+nw4r::math::MTX34* cf::CfObjectModel::CfObject_findNodeMatrix(const char* name) const {
     CScnItemModelNw4r* sub = this->mSubObj98;
     if (sub == 0) {
         return 0;
@@ -452,12 +452,12 @@ void* cf::CfObjectModel::CfObject_findNodeMatrix(const char* name) const {
     }
     // Dead-but-present assert on the same validity check: MWCC reuses the
     // outer compare's cr0 flag for both branches.
-    return table->GetWldMtxArray()[node.GetMtxID()];
+    return table->GetWldMtxArray() + node.GetMtxID();
 }
 
 // Same node-matrix lookup as CfObject_findNodeMatrix but by node index
 // (retail symbol is Fv even though the body reads the index from r4).
-void* cf::CfObjectModel::CfObject_getIndexedNodeMatrix(u32 idx) const {
+nw4r::math::MTX34* cf::CfObjectModel::CfObject_getIndexedNodeMatrix(u32 idx) const {
     CScnItemModelNw4r* sub = this->mSubObj98;
     if (sub == 0) {
         return 0;
@@ -468,7 +468,7 @@ void* cf::CfObjectModel::CfObject_getIndexedNodeMatrix(u32 idx) const {
     if (node.ptr() == 0) {
         return 0;
     }
-    return table->GetWldMtxArray()[node.GetMtxID()];
+    return table->GetWldMtxArray() + node.GetMtxID();
 }
 
 // Return the sub-object's bound world matrix (+0x14AC) when a sub-object
@@ -490,13 +490,12 @@ nw4r::math::MTX34* cf::CfObjectModel::CfObject_getSubPosWord() {
 // restores it into the +0x44 bctrl, whose callee is EffectActNw4rFindActById
 // (CScnEffectAct* (u32 idx)). Both dispatches go through the real owning
 // classes - no proxy.
-void* cf::CfObjectModel::CfObject_getPosSample(int arg) const {
+nw4r::math::MTX34* cf::CfObjectModel::CfObject_getPosSample(int arg) const {
     CScnItemModelNw4r* sub = this->mSubObj98;
     if (sub == 0) {
         return 0;
     }
-    CScnEffectActNw4r* acts = reinterpret_cast<CScnEffectActNw4r*>(
-        reinterpret_cast<CScnItemModel*>(sub)->getEffectActOwner());
+    CScnEffectActNw4r* acts = static_cast<CScnEffectActNw4r*>(sub->getEffectActOwner());
     return acts->EffectActNw4rFindActById((u32)arg);
 }
 
@@ -747,8 +746,8 @@ void cf::CfObjectModel::CfObjectModel_snapSubTarget(ml::CVec3* pos, float scale)
 void CfModel_InstallSub(cf::CfObjectModel* model, CScnItemModelNw4r* arg) {
     model->mSubObj98 = arg;
     if (arg != 0 && model->mFieldC0 != 0) {
-        u32 v = (arg != 0) ? reinterpret_cast<CScnItemModel*>(arg)->getEffectActOwner() : 0;
-        reattachTrg__(model->mFieldC0, reinterpret_cast<void*>(v));
+        IEffectAct* v = (arg != 0) ? arg->getEffectActOwner() : 0;
+        reattachTrg__(model->mFieldC0, v);
     }
     model->mFieldC0 = 0;
 }
@@ -759,13 +758,13 @@ void CfModel_InstallSub(cf::CfObjectModel* model, CScnItemModelNw4r* arg) {
 // is dead (c0 is 0 there) but present in retail.
 extern "C" void CfModel_ReattachTrg(cf::CfObjectModel* model) {
     CScnItemModelNw4r* sub = model->mSubObj98;
-    u32 v = (sub != 0) ? reinterpret_cast<CScnItemModel*>(sub)->getEffectActOwner() : 0;
+    IEffectAct* v = (sub != 0) ? sub->getEffectActOwner() : 0;
     if (v != 0) {
-        u32 c0 = reinterpret_cast<u32>(model->mFieldC0);
+        void* c0 = model->mFieldC0;
         if (c0 == 0 && c0 != v) {
             CScnItemModelNw4r* sub2 = model->mSubObj98;
-            u32 v2 = (sub2 != 0) ? reinterpret_cast<CScnItemModel*>(sub2)->getEffectActOwner() : 0;
-            model->mFieldC0 = reinterpret_cast<void*>(v2);
+            IEffectAct* v2 = (sub2 != 0) ? sub2->getEffectActOwner() : 0;
+            model->mFieldC0 = v2;
             detachTrgPrt_(reinterpret_cast<u8*>(v2));
         }
     }

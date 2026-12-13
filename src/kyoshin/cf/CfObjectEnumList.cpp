@@ -1233,14 +1233,14 @@ extern "C" void sortEntriesByScreenX(cf::CfObjEnumList* self) {
             continue;
         }
         cf::CfObject* obj = reinterpret_cast<cf::CfObject*>(p->object);
-        CfEnumPosBlock* blk = reinterpret_cast<CfEnumPosBlock*>(obj->CfObject_findNodeMatrix("move"));
+        nw4r::math::MTX34* blk = obj->CfObject_findNodeMatrix("move");
         ml::CVec3 tmp;   // transform source copy (retail sp+0x18)
         if (blk != 0) {
-            // Position floats sit at +0xC/+0x1C/+0x2C of the block.
+            // Translation column of the node's world matrix.
             ml::CVec3 t; // retail sp+0xC
-            float tz = blk->z;
-            float ty = blk->y;
-            float tx = blk->x;
+            float tz = blk->_23;
+            float ty = blk->_13;
+            float tx = blk->_03;
             t.x = tx;
             t.y = ty;
             t.z = tz;
@@ -1380,8 +1380,7 @@ void __ct__800FA9B4(cf::CfObjEnumList* list, CScn* scene, u32 options) {
                 reinterpret_cast<CfEnumPosBlock*>(obj->CfObject_getPosVector());
             t[1].z = 0.2f * (t[1].z - ac2->y) + ay;
         } else {
-            ml::CVec3* src = reinterpret_cast<ml::CVec3*>(
-                reinterpret_cast<CfEnumPosBlock*>(obj->CfObject_getPosVector()));
+            ml::CVec3* src = obj->CfObject_getPosVector();
             t[0] = *src;
             t[1] = t[0];
         }
@@ -1487,9 +1486,9 @@ void __ct__800FAE3C(cf::CfObjEnumList* list, ml::CVec3* arg1, u32 options) {
         cf::CfObjEnumList::sObjInfo* p = ctx.arr[i];
         cf::CfObject* objView =
             reinterpret_cast<cf::CfObject*>(p->object);
-        CfEnumPosBlock* v = reinterpret_cast<CfEnumPosBlock*>(objView->CfObject_getPosSample(0x64));
+        nw4r::math::MTX34* v = objView->CfObject_getPosSample(0x64);
         if (v == 0) {
-            v = reinterpret_cast<CfEnumPosBlock*>(objView->CfObject_getSubPosWord());
+            v = objView->CfObject_getSubPosWord();
         }
         ml::CVec3 vec;   // declared first -> higher frame slot (retail sp+20)
         ml::CVec3 tmp;   // second         -> lower frame slot (retail sp+8)
@@ -1497,9 +1496,9 @@ void __ct__800FAE3C(cf::CfObjEnumList* list, ml::CVec3* arg1, u32 options) {
         if (v != 0) {
             // 3-float copy: locals declared z,y,x -> FPRs f0,f1,f2 (retail
             // load-descending/store-ascending shape).
-            float tz = v->z;
-            float ty = v->y;
-            float tx = v->x;
+            float tz = v->_23;
+            float ty = v->_13;
+            float tx = v->_03;
             tmp.x = tx;
             tmp.y = ty;
             tmp.z = tz;

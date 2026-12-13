@@ -215,12 +215,12 @@ void cf::CtrlAct::updateActMain() {
         // two stack slots at sp+0x40 and sp+0x58 with a copy between).
         ml::CVec3 pos40;
         ml::CVec3 pos58;
-        CtrlActPosBlock* res =
-            (CtrlActPosBlock*)((cf::CfObjectActor*)this->mPlayer)->CfObject_getPosSample(0x64);
+        nw4r::math::MTX34* res =
+            ((cf::CfObjectActor*)this->mPlayer)->CfObject_getPosSample(0x64);
         if (res != 0) {
-            pos40.x = res->mFieldC;
-            pos40.y = res->mField1C;
-            pos40.z = res->mField2C;
+            pos40.x = res->_03;
+            pos40.y = res->_13;
+            pos40.z = res->_23;
         } else {
             pos40 = *((cf::CfObjectActor*)this->mPlayer)->CfObject_getPosVector();
         }

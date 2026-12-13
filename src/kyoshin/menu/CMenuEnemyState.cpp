@@ -291,7 +291,6 @@ struct PcEmbedLayout {
     u32 field74;          // +0x74  current battle-target id
 };
 
-struct RLayout;
 
 // Pose data returned by CScn::findCamera(unk60, -1).
 // Matrix at +0x9C (VEC3TransformNormal), two Vec3f clusters at +0x10C and
@@ -311,17 +310,6 @@ struct PoseLayout {
     f32 vec138_y;
     f32 vec138_z;
 };
-
-// Three f32 components at 16-byte stride (0x0C / 0x1C / 0x2C).
-struct RLayout {
-    u8 gap00[0x0C];
-    f32 val0C;
-    u8 gap10[0x1C - 0x10];
-    f32 val1C;
-    u8 gap20[0x2C - 0x20];
-    f32 val2C;
-};
-
 
 // ---------------------------------------------------------------------------
 // End of overlay structs
@@ -666,14 +654,13 @@ void CPcSelectCursor::EneSt_CursorUpdate() {
         Vec3f tmp;
         Vec3f posTmp;
         const Vec3f* src;
-        void* rRaw = reinterpret_cast<cf::CfObject*>(target)->CfObject_getPosSample(0x64);
-        RLayout* r = static_cast<RLayout*>(rRaw);
+        nw4r::math::MTX34* r = reinterpret_cast<cf::CfObject*>(target)->CfObject_getPosSample(0x64);
         if (r != NULL) {
             // Declared z,y,x then stored x,y,z - reproduces retail's batched
             // f0/f1/f2 loads followed by the three stack stores.
-            f32 fz = r->val2C;
-            f32 fy = r->val1C;
-            f32 fx = r->val0C;
+            f32 fz = r->_23;
+            f32 fy = r->_13;
+            f32 fx = r->_03;
             posTmp.x = fx;
             posTmp.y = fy;
             posTmp.z = fz;
@@ -1209,12 +1196,11 @@ void CMenuEnemyState::Move() {
             Vec3f posB;
             Vec3f* posTmpPtr = &posTmp;
 
-            void* rRaw = reinterpret_cast<cf::CfObject*>(handle)->CfObject_getPosSample(0x64);
-            RLayout* r = static_cast<RLayout*>(rRaw);
+            nw4r::math::MTX34* r = reinterpret_cast<cf::CfObject*>(handle)->CfObject_getPosSample(0x64);
             if (r != NULL) {
-                posTmpPtr->x = r->val0C;
-                posTmpPtr->y = r->val1C;
-                posTmpPtr->z = r->val2C;
+                posTmpPtr->x = r->_03;
+                posTmpPtr->y = r->_13;
+                posTmpPtr->z = r->_23;
                 posA = *posTmpPtr;
             } else {
                 ml::CVec3* p = reinterpret_cast<cf::CfObject*>(handle)->CfObject_getPosVector();
@@ -1507,11 +1493,11 @@ void EneSt_RegisterPanel(CMenuEnemyState* state, u32 actorId) {
     Vec3f posB;
     Vec3f posA;
     const Vec3f* posPtr;
-    RLayout* r = static_cast<RLayout*>(reinterpret_cast<cf::CfObject*>(obj)->CfObject_getPosSample(0x64));
+    nw4r::math::MTX34* r = reinterpret_cast<cf::CfObject*>(obj)->CfObject_getPosSample(0x64);
     if (r != NULL) {
-        layoutPos.x = r->val0C;
-        layoutPos.y = r->val1C;
-        layoutPos.z = r->val2C;
+        layoutPos.x = r->_03;
+        layoutPos.y = r->_13;
+        layoutPos.z = r->_23;
         posPtr = &layoutPos;
     } else {
         posPtr = reinterpret_cast<const Vec3f*>(reinterpret_cast<cf::CfObject*>(obj)->CfObject_getPosVector());
@@ -2388,12 +2374,12 @@ void CMenuEnemyState::EneSt_RefreshMenu() {
         // Position fetch (0x12C object vec or the 0xAC position).
         Vec3f posA;
         const Vec3f* posPtr;
-        RLayout* r = static_cast<RLayout*>(reinterpret_cast<cf::CfObject*>(obj)->CfObject_getPosSample(0x64));
+        nw4r::math::MTX34* r = reinterpret_cast<cf::CfObject*>(obj)->CfObject_getPosSample(0x64);
         if (r != NULL) {
             Vec3f tmp;
-            tmp.x = r->val0C;
-            tmp.y = r->val1C;
-            tmp.z = r->val2C;
+            tmp.x = r->_03;
+            tmp.y = r->_13;
+            tmp.z = r->_23;
             posPtr = &tmp;
         } else {
             posPtr = reinterpret_cast<const Vec3f*>(reinterpret_cast<cf::CfObject*>(obj)->CfObject_getPosVector());
@@ -2550,12 +2536,12 @@ void CMenuEnemyState::EneSt_RefreshMenu() {
         // Position fetch (0x12C object vec or the 0xAC position).
         Vec3f posA2;
         const Vec3f* posPtr2;
-        RLayout* r2 = static_cast<RLayout*>(reinterpret_cast<cf::CfObject*>(obj)->CfObject_getPosSample(0x64));
+        nw4r::math::MTX34* r2 = reinterpret_cast<cf::CfObject*>(obj)->CfObject_getPosSample(0x64);
         if (r2 != NULL) {
             Vec3f tmp2;
-            tmp2.x = r2->val0C;
-            tmp2.y = r2->val1C;
-            tmp2.z = r2->val2C;
+            tmp2.x = r2->_03;
+            tmp2.y = r2->_13;
+            tmp2.z = r2->_23;
             posPtr2 = &tmp2;
         } else {
             posPtr2 = reinterpret_cast<const Vec3f*>(reinterpret_cast<cf::CfObject*>(obj)->CfObject_getPosVector());

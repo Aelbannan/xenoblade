@@ -15,16 +15,6 @@ namespace cf {
 
 class CtrlMoveBase;
 
-// Position block returned by sub-object vtable slots: x/y/z floats.
-struct CtrlEnemyPos {
-    u8 _pad00[0x0C];               // 0x00-0x0B
-    f32 x;                         // 0x0C
-    u8 _pad10[0x1C - 0x10];        // 0x10-0x1B
-    f32 y;                         // 0x1C
-    u8 _pad20[0x2C - 0x20];        // 0x20-0x2B
-    f32 z;                         // 0x2C
-};
-
 // 16-byte position block returned by sub-object vtable slot 0xAC (paired
 // (x,y) then (z,w) - PS math reads the full 16 bytes).
 struct CtrlEnemyPos4 {

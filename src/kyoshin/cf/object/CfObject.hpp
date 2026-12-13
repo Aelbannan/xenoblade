@@ -145,10 +145,10 @@ namespace cf {
         virtual void CfObject_forwardNpcAction(int action) { (void)action; } //0x114
         virtual int CfObject_getNpcActionState() { return -1; } //0x118 (was UnkVirtualFunc50)
         virtual int CfObject_getNpcTargetAction() { return -1; } //0x11C (was UnkVirtualFunc51)
-        virtual void* CfObject_findNodeMatrix(const char* name) const { return 0; } //0x120
-        virtual void* CfObject_getIndexedNodeMatrix(u32 idx) const { return nullptr; } //0x124
+        virtual nw4r::math::MTX34* CfObject_findNodeMatrix(const char* name) const { return 0; } //0x120
+        virtual nw4r::math::MTX34* CfObject_getIndexedNodeMatrix(u32 idx) const { return nullptr; } //0x124
         virtual nw4r::math::MTX34* CfObject_getSubPosWord() { return 0; } //0x128
-        virtual void* CfObject_getPosSample(int arg) const { return 0; } //0x12C
+        virtual nw4r::math::MTX34* CfObject_getPosSample(int arg) const { return 0; } //0x12C
         virtual float CfObject_getHeightDiff() const { return 0.0f; } //0x130 (was UnkVirtualFunc56)
         virtual void CfObject_setMoveValue(float value) {} //0x134
         virtual u32* CfObject_getMoveRateScale() { return &gObjectMoveRateScale; } //0x138

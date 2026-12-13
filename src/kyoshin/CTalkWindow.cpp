@@ -493,13 +493,12 @@ void updateTalkWindow(CTalkWindow* self) {
     // Resolve the talk-source anchor: the named-position lookup (0x120)
     // yields strided components (+0xc/+0x1c/+0x2c), else the +0xAC fallback.
     const nw4r::math::VEC3* wsrc;
-    CTalkWinPosObj* obj = reinterpret_cast<CTalkWinPosObj*>(
-        src->CfObject_findNodeMatrix("ep100"));
+    nw4r::math::MTX34* obj = src->CfObject_findNodeMatrix("ep100");
     if (obj != 0) {
-        // Load the strided components in retail's z,y,x order.
-        f32 tz = obj->field_0x2C;
-        f32 ty = obj->field_0x1C;
-        f32 tx = obj->field_0x0C;
+        // Load the translation column in retail's z,y,x order.
+        f32 tz = obj->_23;
+        f32 ty = obj->_13;
+        f32 tx = obj->_03;
         tmp.x = tx;
         tmp.y = ty;
         tmp.z = tz;

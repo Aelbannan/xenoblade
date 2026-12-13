@@ -353,7 +353,7 @@ public:
     virtual void vfunc9C(u32 mode, u32 arg);                        // 0x9C
     virtual void vfuncA0();                                         // 0xA0
     virtual void vfuncA4(u32 param);                                // 0xA4
-    virtual u32 vfuncA8();                                          // 0xA8
+    virtual IEffectAct* vfuncA8();                                  // 0xA8
     virtual int vfuncAC(CScnItemModel* node);                       // 0xAC
     virtual int vfuncB0(CScnItemModel* node);                       // 0xB0
     virtual void vfuncB4(u32 enable);                               // 0xB4
@@ -402,7 +402,7 @@ public:
     /* 0x14AC */ nw4r::math::MTX34* field_0x14AC;   // bound node's world matrix (ScnMdl world-mtx array)
     /* 0x14B0 */ u32 field_0x14B0;                   // link id written by vfuncC0
     /* 0x14B4 */ nw4r::math::VEC3 field_0x14B4;      // translate result (GetTranslate by ExecCallbackA)
-    /* 0x14C0 */ u32 field_0x14C0;                  // pointer to mEffectAct (set after model build)
+    /* 0x14C0 */ IEffectAct* field_0x14C0;          // &mEffectAct (set after model build)
     /* 0x14C4 */ CScnEffectActNw4r mEffectAct;       // effect-act sub-object
     /* 0x1650 */ CScnMaruShadowNw4r mMaruShadow;     // round-shadow sub-object
     /* 0x16A4 */ void* field_0x16A4;                 // allocator alloc fn (scnImN4AllocFromBuf, ctor)
@@ -475,6 +475,7 @@ extern "C" void scnLgtRefreshLightMan(CScnEnvLgtCtrlResList* self);
 // Dynamics start/stop relays (CScnItemModelNw4r.cpp); DynStop forwards the
 // caller's vector to MdlDyn_AddVecAll.
 extern "C" void scnImN4DynStart(CScnItemModelNw4r* model);
+extern "C" void scnImN4PushXform(CScnItemModelNw4r* model);
 extern "C" void scnImN4SetShadFlg(CScnItemModelNw4r* model);
 extern "C" void scnImN4DynStop(CScnItemModelNw4r* model, const nw4r::math::VEC3* vec);
 
@@ -666,7 +667,6 @@ extern "C" void setupFromModel(void* self, void* model);
 extern "C" void scanNodeUserData(void* self, void* node, void* mtx);
 extern "C" void buildMdlLookMatrices(void* self, void* model);
 extern "C" void MaruShadowBuildScaleTable(void* self, u32* out, void* model);
-extern "C" void EffectActNw4rInitModel(void* self, void* mgr);
 extern "C" void scn80496SetupChildren(void* self, CScn* scn, void* model, u16 slot);
 
 // Node-table helpers (defined in CScnTexWorkMan.cpp): count the non-degenerate

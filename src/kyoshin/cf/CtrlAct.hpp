@@ -247,17 +247,6 @@ public:
 };
 } // namespace cf
 
-// Position block returned by the player's CfObject_getPosSample (slot 0x12C).
-struct CtrlActPosBlock {
-    u8 _00[0xC];
-    f32 mFieldC;             // 0x0C (anchor x)
-    u8 _10[0x1C - 0x10];
-    f32 mField1C;            // 0x1C (anchor y)
-    u8 _20[0x2C - 0x20];
-    f32 mField2C;            // 0x2C (anchor z)
-};
-
-
 // Stack frame block built by rotateActPose phase 0: the rotated placement
 // offset followed by a Y-rotation basis (cos/sin columns and the CFC y-scale).
 // Retail writes the whole block but only reads the offset back.

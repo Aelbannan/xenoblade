@@ -4282,12 +4282,11 @@ extern "C" void cfCam_pickFollowAim(ml::CVec3* out, cf::CfObject* src, ml::CVec3
     copyVec3f(&cur, src->CfObject_getPosVector());
     if (sel > 0) {
         ml::CVec3 v;
-        cfCam_extractTrans(&v.x, reinterpret_cast<const float*>(src->CfObject_getPosSample(sel)));
+        cfCam_extractTrans(&v.x, src->CfObject_getPosSample(sel)->a);
         copyVec3Words(&cur, &v);
     } else if (sel < 0) {
         ml::CVec3 v;
-        cfCam_extractTrans(&v.x, reinterpret_cast<const float*>(
-                                 src->CfObject_findNodeMatrix(cfCamJointNamePtrTable[-sel])));
+        cfCam_extractTrans(&v.x, src->CfObject_findNodeMatrix(cfCamJointNamePtrTable[-sel])->a);
         copyVec3Words(&cur, &v);
     } else {
         if (cfCam_isVecNear0(reinterpret_cast<void*>(pos)) != 0) {

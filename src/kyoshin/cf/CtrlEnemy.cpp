@@ -259,12 +259,11 @@ int CtrlEnemy_UnkFunc_80087EEC(cf::CtrlEnemy* self) {
         // Anchor position: slot 0x12C probe (arg 0x64) yields a ready
         // position block; otherwise lift the slot-0xAC position by (0,1,0).
         f32* src;
-        void* probe = self->field_0x80->CfObject_getPosSample(0x64);
+        nw4r::math::MTX34* probe = self->field_0x80->CfObject_getPosSample(0x64);
         if (probe != 0) {
-            cf::CtrlEnemyPos* pos = (cf::CtrlEnemyPos*)probe;
-            probePos[0] = pos->x;
-            probePos[1] = pos->y;
-            probePos[2] = pos->z;
+            probePos[0] = probe->_03;
+            probePos[1] = probe->_13;
+            probePos[2] = probe->_23;
             src = &probePos[0];
         } else {
             upVec[0] = 0.0f;

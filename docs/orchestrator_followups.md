@@ -2829,3 +2829,30 @@ Remaining:
   CScnItemModelNw4r.hpp (MdlDyn_BuildLists, setupFromModel, scanNodeUserData, buildMdlLookMatrices,
   MaruShadowBuildScaleTable, EffectActNw4rInitModel, scn80496SetupChildren) folds with them.
 - CScnFilterMan reslist fold (cp174).
+
+## DONE cp177 — CScnEffectActNw4r folded onto CScnItemModelNw4r; node-matrix getters return MTX34*
+
+- CScnEffectActMgr (a 44-pure-virtual CScnItemModelNw4r view), CScnEffectAct (a 44-slot view used both for
+  the linked model and for the act matrices) and CScnEffectActMgrActTable are gone. `mpMgr` is
+  `CScnItemModelNw4r*`, `mActs` are `nw4r::math::MTX34*` (`field_0x147C->GetWldMtxArray() + mtxID`), the
+  +0x7C4 link is `CScnItemModel*` and its +0xA8 slot returns the linked model's `IEffectAct*`
+  (`static_cast<CScnEffectActNw4r*>`).
+- Slot types from the model's vtable: 0x3C is `vfunc3C(const char*)`, so FindActGated/GetActPos take a node
+  name (TexMan_FindNode_0AF4 returns a ResNode, tested with IsValid). GetActPos returns `ml::CVec3` by value
+  (the hidden r3 return slot was declared as a `this` "out" pointer). The tail-call thunks are
+  `getName()` (0x18), `vfuncB4(u32)` and `vfunc48(f32)`; the +0x48/+0x78/+0xB8/+0xC4 act-data getters are
+  `&CAttrTransform::mLocalMat/mLocalMatInv/mPrevPos/mPrevRot`; StoreMgrScale is `mScale = *scale`. Ten
+  symbols renamed (our names; retail names unrecovered). Definitions follow retail text order.
+- `CScnItemModel::vfuncA8` / `getEffectActOwner` return `IEffectAct*` (field_0x14C0 too). The u32 sinks
+  (CSchedule::field_0x14, CCharEffect id compare, MakeCrystal) cast at the store.
+- `CfObject_findNodeMatrix` / `getIndexedNodeMatrix` / `getPosSample` return `nw4r::math::MTX34*`. RLayout,
+  CtrlActPosBlock, CinemAimBody, CtrlEnemyPos and CTalkWinPosObj (translation-column views) are gone; the
+  EnumList/CfCam/CArtsParam/CBattleManager consumers read `_03/_13/_23`.
+
+Remaining:
+- CSchedule::field_0x14 (two CSchedule headers) holds the IEffectAct*; CfObjectModel::mFieldC0,
+  CfObjectEff child field_18 / partner, CfModel_GetEffOwner's `void*` copy in CfObjectEff.hpp.
+- CMenuSymbolMark's EntryInputPos / SymMark_Store sink; CCharVoice.hpp's CVoiceModelPos CfObject view.
+- CfObjectEnumList reads `getPosVector()` + 0x1C through CfEnumPosBlock (check what retail reads).
+- DynModelRoot, ShadowCtx, CScnModel80496B0C and the remaining void* init hooks in CScnItemModelNw4r.hpp.
+- CScnFilterMan reslist fold (cp174).

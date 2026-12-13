@@ -220,17 +220,6 @@ public:
 };
 
 
-// Body object returned by the camera-source virtual accessors: three f32
-// aim/anchor coordinates at offsets 0x0C/0x1C/0x2C.
-struct CinemAimBody {
-    u8  _0[0x0C];
-    f32 x;    // 0x0C
-    u8  _10[0x1C - 0x10];
-    f32 y;    // 0x1C
-    u8  _20[0x2C - 0x20];
-    f32 z;    // 0x2C
-};
-
 // Vector-returning virtual accessor result.
 struct CinemVecOut {
     ml::CVec3 v;  // 0x00

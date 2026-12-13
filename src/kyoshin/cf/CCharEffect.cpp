@@ -375,7 +375,7 @@ void CharEffDetachBySubId(CCharEffect* effect, CScnItemModel* manager) {
             CCharEffectSlotSub* sub = (CCharEffectSlotSub*)slot->field_94;
             if (sub != NULL) {
                 id = sub->field_14;
-                if (id == manager->vfuncA8()) {
+                if (id == reinterpret_cast<u32>(manager->vfuncA8())) {
                     ((CCharEffectSlot*)p[1])->field_B0 = NULL;
                     ((CCharEffectSlotSub*)((CCharEffectSlot*)p[1])->field_94)->field_14 = 0;
                     ((CCharEffectSlot*)p[1])->field_68 |= 0x40;

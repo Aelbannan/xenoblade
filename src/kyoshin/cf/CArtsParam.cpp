@@ -482,11 +482,11 @@ int checkArtsFull(void* param, void* actor, int flags) {
                             f31 = ((f32*)obj->CActorParam_UnkVirtualFunc75())[0];
                         }
                         f32 vec70[3];
-                        CVoiceModelPos* vpos = (CVoiceModelPos*)obj->CfObject_getPosSample(0);
+                        nw4r::math::MTX34* vpos = obj->CfObject_getPosSample(0);
                         if (vpos != 0) {
-                            vec70[0] = vpos->x;
-                            vec70[1] = vpos->y;
-                            vec70[2] = vpos->z;
+                            vec70[0] = vpos->_03;
+                            vec70[1] = vpos->_13;
+                            vec70[2] = vpos->_23;
                         } else {
                             vec70[0] = ((f32*)obj->CfObject_getPosVector())[0];
                             vec70[1] = ((f32*)obj->CfObject_getPosVector())[4];

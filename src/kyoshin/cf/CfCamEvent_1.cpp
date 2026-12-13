@@ -669,13 +669,13 @@ void CamEvtCopyBlk(CfCamEventManager* dst, CfCamEventCopySrc* src) {
 // retail stfs-to-stack + GPR block-copy schedule; the follow-snap block is
 // textually duplicated because retail emits two identical copies.
 void CamEvtCalcAimPoint(ml::CVec3* out, cf::CfObjectMove* src) {
-    CinemAimBody* body;
+    nw4r::math::MTX34* body;
     nw4r::math::MTX34* anchor;
 
     if (src == nullptr)
         goto zero_init;
 
-    body = (CinemAimBody*)src->CfObject_getPosSample(100);
+    body = src->CfObject_getPosSample(100);
     anchor = src->CfObject_getSubPosWord();
 
     // Two independent ifs (no shared diamond join): keeps retail's
@@ -686,9 +686,9 @@ void CamEvtCalcAimPoint(ml::CVec3* out, cf::CfObjectMove* src) {
         // staging is member-wise on POD regions: ml::CVec3 methods emit
         // out-of-line __ct__/set/__as__ calls that retail inlined.
         ml::CVec3 pos;
-        pos.x = body->x;
-        pos.y = body->y;
-        pos.z = body->z;
+        pos.x = body->_03;
+        pos.y = body->_13;
+        pos.z = body->_23;
         *out = pos;
 
         if (anchor != nullptr && (src->unk64 & 4) &&

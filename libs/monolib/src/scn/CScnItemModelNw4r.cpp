@@ -522,7 +522,7 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
     }
 
     // Effect-act manager registration + per-frame flags.
-    this->field_0x14C0 = (u32)&this->mEffectAct;
+    this->field_0x14C0 = &this->mEffectAct;
     EffectActNw4rInitModel(&this->mEffectAct, this);
     simSetFlag2OnTree((CScnItemModel*)this, 1);
     scnImN4UpdateShadowPos(this);
@@ -577,7 +577,7 @@ CScnItemModelNw4r::~CScnItemModelNw4r() {
     field_0x147C->Destroy();
 }
 
-u32 CScnItemModelNw4r::vfuncA8() { return this->field_0x14C0; }
+IEffectAct* CScnItemModelNw4r::vfuncA8() { return this->field_0x14C0; }
 
 extern "C" void scnImN4SetShadFlg(CScnItemModelNw4r* model) {
     model->shadowNodes[0].field_0x1E |= 1;

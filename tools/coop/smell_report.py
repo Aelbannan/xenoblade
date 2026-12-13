@@ -1020,8 +1020,8 @@ def render_report_rvl(rows: dict[str, Stats], ctx: dict[str, dict[str, int]]) ->
         "the exact exported names) and would require the symbols rename ceremony to change."
     )
     lines.append(
-        "- Metrics count lines, not unique occurrences; `//` comments are stripped but "
-        "`/* */` comment bodies are not — a handful of counts may include retail-ASM notes."
+        "- Metrics count lines, not unique occurrences; `//` comments and `/* */` comment "
+        "bodies are not counted."
     )
     lines.append("")
     lines.append(BEGIN_BASELINE)

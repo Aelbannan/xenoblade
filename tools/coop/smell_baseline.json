@@ -381,8 +381,7 @@
   "libs/monolib/src/lod/code_8046A530.cpp": {
    "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 2,
-   "rn_params": 1,
-   "self_params": 14
+   "self_params": 13
   },
   "libs/monolib/src/lod/code_80471450.cpp": {},
   "libs/monolib/src/math/CAttrTransform.cpp": {},
@@ -800,7 +799,7 @@
   "libs/nw4r/src/g3d/g3d_anmvis.cpp": {},
   "libs/nw4r/src/g3d/g3d_calcmaterial.cpp": {},
   "libs/nw4r/src/g3d/g3d_calcview.cpp": {
-   "asm_code": 17,
+   "asm_code": 16,
    "rn_params": 6,
    "self_params": 6
   },
@@ -809,7 +808,7 @@
    "void_ptr": 12
   },
   "libs/nw4r/src/g3d/g3d_calcworld.cpp": {
-   "asm_code": 13
+   "asm_code": 12
   },
   "libs/nw4r/src/g3d/g3d_camera.cpp": {},
   "libs/nw4r/src/g3d/g3d_dcc.cpp": {},
@@ -1576,7 +1575,7 @@
    "void_ptr": 26
   },
   "src/kyoshin/cf/CfCam.cpp": {
-   "extern_c_nonlbl_decl": 36,
+   "extern_c_nonlbl_decl": 31,
    "extern_c_nonlbl_def": 103,
    "pseudo_member": 104,
    "self_params": 444,
@@ -1637,7 +1636,6 @@
    "void_ptr": 7
   },
   "src/kyoshin/cf/CfGimmickItem.cpp": {
-   "asm_code": 1,
    "goto_count": 6,
    "void_ptr": 1
   },
@@ -2175,11 +2173,8 @@
    "void_ptr": 88
   },
   "src/kyoshin/code_801862C0.cpp": {
-   "asm_code": 1,
    "extern_c_nonlbl_def": 2,
    "pseudo_member": 9,
-   "rn_params": 2,
-   "self_params": 2,
    "void_ptr": 16
   },
   "src/kyoshin/code_801A929C.cpp": {
@@ -2201,7 +2196,7 @@
   "src/kyoshin/code_8025FB10.cpp": {
    "extern_c_nonlbl_decl": 3,
    "extern_c_nonlbl_def": 4,
-   "goto_count": 339,
+   "goto_count": 338,
    "ptr_arith": 1,
    "void_ptr": 3
   },
@@ -2317,9 +2312,7 @@
    "void_ptr": 56
   },
   "src/kyoshin/menu/CMenuArtsSet.cpp": {},
-  "src/kyoshin/menu/CMenuBattleChain.cpp": {
-   "asm_code": 3
-  },
+  "src/kyoshin/menu/CMenuBattleChain.cpp": {},
   "src/kyoshin/menu/CMenuBattleCommu.cpp": {
    "self_params": 1
   },
@@ -2356,15 +2349,12 @@
    "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 2
   },
-  "src/kyoshin/menu/CMenuGCItem.cpp": {
-   "asm_code": 1
-  },
+  "src/kyoshin/menu/CMenuGCItem.cpp": {},
   "src/kyoshin/menu/CMenuGameClear.cpp": {
    "extern_c_nonlbl_decl": 1,
    "void_ptr": 2
   },
   "src/kyoshin/menu/CMenuGetItem.cpp": {
-   "asm_code": 1,
    "extern_c_nonlbl_decl": 2,
    "extern_c_nonlbl_def": 2,
    "pseudo_member": 4,
@@ -2379,9 +2369,7 @@
   "src/kyoshin/menu/CMenuItem.cpp": {
    "extern_c_nonlbl_decl": 2
   },
-  "src/kyoshin/menu/CMenuItemExchange.cpp": {
-   "asm_code": 1
-  },
+  "src/kyoshin/menu/CMenuItemExchange.cpp": {},
   "src/kyoshin/menu/CMenuKeyAssign.cpp": {
    "extern_c_nonlbl_decl": 2,
    "goto_count": 50,
@@ -2425,12 +2413,9 @@
    "void_ptr": 2
   },
   "src/kyoshin/menu/CMenuOption.cpp": {
-   "asm_code": 1,
    "extern_c_nonlbl_decl": 2
   },
-  "src/kyoshin/menu/CMenuPTChangeNotice.cpp": {
-   "asm_code": 1
-  },
+  "src/kyoshin/menu/CMenuPTChangeNotice.cpp": {},
   "src/kyoshin/menu/CMenuPTGauge.cpp": {
    "goto_count": 10
   },
@@ -2456,16 +2441,13 @@
    "extern_c_nonlbl_def": 2
   },
   "src/kyoshin/menu/CMenuSave.cpp": {
-   "asm_code": 1,
    "extern_c_nonlbl_decl": 1
   },
   "src/kyoshin/menu/CMenuSelectShop.cpp": {},
   "src/kyoshin/menu/CMenuShopBuy.cpp": {
    "pseudo_member": 4
   },
-  "src/kyoshin/menu/CMenuShopSell.cpp": {
-   "asm_code": 1
-  },
+  "src/kyoshin/menu/CMenuShopSell.cpp": {},
   "src/kyoshin/menu/CMenuSkipTimer.cpp": {
    "pseudo_member": 4
   },
@@ -2479,11 +2461,9 @@
   },
   "src/kyoshin/menu/CMenuTitle.cpp": {},
   "src/kyoshin/menu/CMenuTutorial.cpp": {
-   "asm_code": 1,
    "extern_c_nonlbl_decl": 5
   },
   "src/kyoshin/menu/CMenuTutorialList.cpp": {
-   "asm_code": 1,
    "extern_c_nonlbl_decl": 9,
    "extern_c_nonlbl_def": 1,
    "pseudo_member": 8

@@ -155,9 +155,44 @@ def scan_file(path: Path, skip_asm_bodies: bool = False) -> Stats:
     return s
 
 
+def mask_block_comments(text: str) -> str:
+    """Blank ``/* ... */`` comment bodies (newlines kept, so line numbers hold).
+
+    String and character literals are skipped (``extern "C"`` and ``"/*"`` stay
+    intact) and ``//`` comments are left for the per-line strip, so only text a
+    block comment hides stops counting as code.
+    """
+    out: list[str] = []
+    i, n = 0, len(text)
+    while i < n:
+        c = text[i]
+        if c in "\"'":
+            j = i + 1
+            while j < n and text[j] != c and text[j] != "\n":
+                j += 2 if text[j] == "\\" else 1
+            out.append(text[i:j + 1])
+            i = j + 1
+        elif text.startswith("//", i):
+            j = text.find("\n", i)
+            j = n if j < 0 else j
+            out.append(text[i:j])
+            i = j
+        elif text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            j = n if j < 0 else j + 2
+            out.append("".join(ch if ch == "\n" else " " for ch in text[i:j]))
+            i = j
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
+
+
 def scan_text(text: str, skip_asm_bodies: bool = False) -> Stats:
     """Scan raw source text (a whole TU or one function body); see scan_file."""
     s = Stats()
+    raw_text = text
+    text = mask_block_comments(text)
     lines = text.splitlines()
     in_extern_c = False
     in_asm = False
@@ -241,12 +276,12 @@ def scan_text(text: str, skip_asm_bodies: bool = False) -> Stats:
             s.schedule_pragma += 1
         if RE_IF0.search(line):
             s.if0 += 1
-    # Multi-line pass over the raw text (cast open and assignment may be on
-    # different lines; same accepted limitation as the `/* */` note in the
-    # report — comment bodies are not stripped here).
+    # Multi-line pass (cast open and assignment may be on different lines);
+    # block-comment bodies are already masked, `//` tails are not.
     s.init_side_effect = len(RE_INIT_SIDE_EFFECT.findall(text))
     # Path-scoped: scan_file zeroes it outside project C++ (bans.pseudo_member_applies).
-    s.pseudo_member = _bans.pseudo_member_count(text)
+    # bans masks comments itself; give it the unmasked text so counts match the land gate.
+    s.pseudo_member = _bans.pseudo_member_count(raw_text)
     return s
 
 

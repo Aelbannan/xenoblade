@@ -140,3 +140,20 @@ class TestCleanTier(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestBlockCommentMask(unittest.TestCase):
+    def test_block_comment_body_not_counted(self):
+        from tools.coop.smell_scan import scan_text
+        self.assertEqual(scan_text("/* then register the menu\n * goto x; */\nint a;\n").asm_code, 0)
+        self.assertEqual(scan_text("/* goto x; */ int a;\n").goto_count, 0)
+        self.assertEqual(scan_text("register int r;\n").asm_code, 1)
+
+    def test_strings_and_line_numbers_preserved(self):
+        from tools.coop.smell_scan import mask_block_comments
+        src = 'a /* x\n y */ b "/* s */" c // d /* e\nextern "C" void f();\n'
+        out = mask_block_comments(src)
+        self.assertEqual(out.count("\n"), src.count("\n"))
+        self.assertIn('"/* s */"', out)
+        self.assertIn('extern "C" void f();', out)
+        self.assertNotIn("x", out.split("\n")[0])

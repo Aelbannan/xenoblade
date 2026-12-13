@@ -53,15 +53,36 @@ public:
     u8 mField12;                                  // 0x12
 };
 
+struct UnkKizunaPair;
+
 class CKizunaLine {
 public:
     CKizunaLine(u32 arg4, u32 arg8, u8 arg3D);
     virtual ~CKizunaLine();
+    void buildKizLineLayout();
+    void tickLineState();
+    void freeLinePanes();
+    void lineEnterMode1();
+    void lineEnterMode3();
+    UnkKizunaPair getLinePanePair();
+    int tickKizMarker();
+    void refreshKizEntryPanes();
+    void resetKizPaneTags();
+    void lineCountUp();
+    void placeKizMarker(nw4r::math::VEC3* v);
+    bool buildKizEntryPanes();
+    u16 findKizByName(const char* name);
+    void lineStartSelect();
+    void lineTickSelIn();
+    void lineTickSelOut();
+    void lineClearSelect();
+    bool revealKizEntries();
+    void lineCountDown();
 
-    u32 field4;         // 0x04
-    u32 field8;         // 0x08
-    u32 field0C;        // 0x0C
-    u32 field10;        // 0x10
+    u32 field4;                          // 0x04
+    u32 field8;                          // 0x08
+    nw4r::lyt::Layout* field0C;          // 0x0C
+    nw4r::lyt::AnimTransform* field10;   // 0x10
     u8 field14;         // 0x14
     u8 field15;         // 0x15
     u8 field16;         // 0x16
@@ -178,11 +199,6 @@ struct UnkKizunaPair {
 
 
 // getLinePanePair receives: +0x0C -> the layout.
-struct UnkKizunaSelf59344 {
-    u8 _00[0x0C];
-    nw4r::lyt::Layout* field0C; // 0x0C
-};
-
 // ---------------------------------------------------------------------------
 // Targets lineCountUp / placeKizMarker support types.
 // ---------------------------------------------------------------------------
@@ -195,11 +211,6 @@ struct UnkKizunaSelf59C5C {
     u8 field15;               // 0x15
     u8 _16[0x40 - 0x16];
     f32 field40;              // 0x40
-};
-
-struct UnkKizunaSelf59394 {
-    u8 _00[0x0C];
-    nw4r::lyt::Layout* field0C; // 0x0C
 };
 
 // tickLineState view: child at +0x0C (slot-14 callable), mode bytes at
@@ -243,29 +254,7 @@ struct UnkKizunaSelfA11C {
 // Object whose vfunc at vtable slot 8 (+0x20) takes one u32.
 // MWCC prepends two implicit vtable slots, so target8 is the 6th declared
 // virtual (declared index 6) to land at retail slot 8.
-struct UnkKizunaObj59228 {
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual void target8(u32 a); // vtable slot 8 (+0x20)
-};
-
 // Self layout for lineEnterMode1 / lineEnterMode3 (sets byte flag + anim child).
-struct UnkKizunaSelf59228 {
-    u8 _00[0x0C];
-    UnkKizunaObj59228* field0C; // 0x0C
-    u32 field10;                 // 0x10
-    u8 field14;                  // 0x14
-    u8 field15;                  // 0x15
-    u8 _16[0x24-0x16];
-    u8 field24;                  // 0x24 (CKizunagram +0x8C selection flag)
-    u8 _25[0x40-0x25];
-    f32 field40;                 // 0x40
-};
-
 // ---------------------------------------------------------------------------
 // tickCurAnim support types.
 // ---------------------------------------------------------------------------
@@ -416,7 +405,6 @@ struct UnkKizunaObj57E58 {
 // Same-TU display-state helpers called by tickInfoMode / kizCursorDir1
 // family (retail links these unmangled; extern "C" keeps the bl relocs
 // binding to the unmangled names).
-void placeKizMarker(UnkKizunaSelf59394* self, nw4r::math::VEC3* v);
 
 // Shared timg resource accessor (code_80135FDC singleton) and BDAT progress-
 // table globals used by refreshKizLineDisplay.
@@ -427,8 +415,6 @@ struct UnkKizunaAccBA38 {
     virtual void v0();
     virtual char* getTex(int fourcc, const char* name, u32 flags);
 };
-struct UnkKizunaSelf9820;
-void refreshKizEntryPanes(UnkKizunaSelf9820* self);
 
 
 
@@ -436,10 +422,10 @@ void refreshKizEntryPanes(UnkKizunaSelf9820* self);
 extern const float lbl_eu_8066882C;
 extern const float lbl_eu_80668830;
 extern const float lbl_eu_8066884C;
-extern "C" void CMenuArtsSet_setPaneScale(UnkKizunaFunc31848Obj* self, const UnkKizunaPair* src);
+extern "C" void CMenuArtsSet_setPaneScale(UnkKizunaFunc31848Obj* obj, const UnkKizunaPair* src);
 extern "C" void copyVEC2(void*, const void*);
 extern "C" void copyVEC3(void* dst, const void* src);
-extern "C" void rewriteKizEntryText(UnkKizunaSelfAB* self, u32 a);
+extern "C" void rewriteKizEntryText(UnkKizunaSelfAB* obj, u32 a);
 void copyKizTag3(unsigned char* dst, const unsigned char* src);
 // memberized: void publishKizScaledVals(UnkKizunaSelfCE00* self);
 
@@ -460,11 +446,6 @@ struct UnkKizunaSelf9820 {
 
 // Self for resetKizPaneTags / freeLinePanes: shared arc layout at +0x0C whose
 // +0x10 field is the slot-15-callable root pane.
-struct UnkKizunaSelf59B18 {
-    u8 _00[0x0C];
-    nw4r::lyt::Layout* field0C; // 0x0C
-};
-
 // ---------------------------------------------------------------------------
 // rebuildKizLine support types.
 // ---------------------------------------------------------------------------
@@ -506,10 +487,10 @@ extern GXColorS10 kizLineTevColorRegion1ASecond;
 
 // Tag-context string helpers (CTagProcessor.cpp) and buildInfoLayout's font
 // result source.
-const wchar_t* getContextStr(u8* self);
-const wchar_t** getContextStrPtr(u8* self);
-extern "C" void* TagCtxAdvanceHead(const wchar_t** self, u32 arg);
-extern "C" const wchar_t* TagCtxGetNodeHeader(const wchar_t** self);
+const wchar_t* getContextStr(u8* obj);
+const wchar_t** getContextStrPtr(u8* obj);
+extern "C" void* TagCtxAdvanceHead(const wchar_t** obj, u32 arg);
+extern "C" const wchar_t* TagCtxGetNodeHeader(const wchar_t** obj);
 
 // sprintf for resetKizPaneTags's pane-name formatting.
 extern "C" int sprintf(char* str, const char* fmt, ...);
@@ -592,19 +573,19 @@ struct UnkKizunaSelf5949C {
 };
 
 // Same-TU callees (retail links these unmangled).
-extern "C" bool kizAnimAtEnd(UnkKizunaSelf592D8* self);
-void tickLineState(UnkKizunaSelf58F9C* self);
+extern "C" bool kizAnimAtEnd(UnkKizunaSelf592D8* obj);
+void tickLineState(UnkKizunaSelf58F9C* obj);
 // Same-TU callees used by tickLineState / the display-reset family.
-bool buildKizEntryPanes(UnkKizunaSelf59DE8* self);
-bool revealKizEntries(UnkKizunaSelfA11C* self);
-void lineStartSelect(void* self);
-void lineTickSelIn(UnkKizunaSelfAB* self);
-void lineTickSelOut(UnkKizunaSelfAB* self);
-void lineClearSelect(void* self);
-void lineCountUp(UnkKizunaSelf59C5C* self);
-void lineCountDown(UnkKizunaSelf59D44* self);
-extern "C" void tickCurAnim(UnkKizunaSelf57EE0* self);
-extern "C" void layoutKizLinePanes(UnkKizunaSelf57B6C* self);
+bool buildKizEntryPanes(UnkKizunaSelf59DE8* obj);
+bool revealKizEntries(UnkKizunaSelfA11C* obj);
+void lineStartSelect(void* obj);
+void lineTickSelIn(UnkKizunaSelfAB* obj);
+void lineTickSelOut(UnkKizunaSelfAB* obj);
+void lineClearSelect(void* obj);
+void lineCountUp(UnkKizunaSelf59C5C* obj);
+void lineCountDown(UnkKizunaSelf59D44* obj);
+extern "C" void tickCurAnim(UnkKizunaSelf57EE0* obj);
+extern "C" void layoutKizLinePanes(UnkKizunaSelf57B6C* obj);
 // memberized: void tryKizMode2(UnkKizunaSelfC580* self);
 // memberized: void tryKizMode3(UnkKizunaSelfC580* self);
 // memberized: void tryKizMode5(u8* self);
@@ -621,7 +602,7 @@ extern "C" int strcmp(const char*, const char*);
 
 // Same-TU callee: returns the new kizuna selection id (name = item + 0xBC).
 // Retail links it unmangled.
-u16 findKizByName(UnkKizunaSelf5949C* self, const char* name);
+u16 findKizByName(UnkKizunaSelf5949C* obj, const char* name);
 
 // Per-frame kizuna-entry row cursor shared with revealKizEntries.
 extern u16 sKizRowCursor;

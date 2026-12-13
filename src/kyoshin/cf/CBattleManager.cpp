@@ -3593,7 +3593,7 @@ void func_800DCB54(void* btlMgr, void* attacker, void* target,
             tgtValue = 0;
             f28 = (f32)(s32)tgtValue;
         }
-        if (bmFlagBit(*(u32*)(atkB + 0x3F00), 0x4) &&
+        if (bmFlagBit(reinterpret_cast<cf::CfObjectActor*>(atkB)->unk64, 0x4) &&
             (move->field_78 & 0x800)) {
             tgtValue = 0;
             f28 = (f32)(s32)tgtValue;
@@ -3611,7 +3611,7 @@ void func_800DCB54(void* btlMgr, void* attacker, void* target,
         if (move->field_78 & 0x200) {
             s32 vf = artsSubGetMax(sub);
             s32 rangeValue = sub->field_38 + (s32)sub->field_6C * (vf - 1);
-            if (bmFlagBit(*(u32*)(atkB + 0x3F00), 0x2)) {
+            if (bmFlagBit(reinterpret_cast<cf::CfObjectActor*>(atkB)->unk64, 0x2)) {
                 // Dual fctiwz spills (retail sp+168/176): keep both floats live.
                 f32 f2 = atkParam->field_24;
                 f32 atkValueF = (f32)(s32)atkValue;
@@ -3642,7 +3642,7 @@ void func_800DCB54(void* btlMgr, void* attacker, void* target,
         // --- non-guard: move->field_78 bits 20-21 (0x600) ---
         if (move->field_78 & 0x600) {
             // 0x800DDAB0: same r25 variance as above
-            if (bmFlagBit(*(u32*)(atkB + 0x3F00), 0x2)) {
+            if (bmFlagBit(reinterpret_cast<cf::CfObjectActor*>(atkB)->unk64, 0x2)) {
                 f32 f2 = atkParam->field_24;
                 f32 atkValueF = (f32)(s32)atkValue;
                 f32 f1 = atkParam->field_28 - f2;
@@ -3688,7 +3688,7 @@ void func_800DCB54(void* btlMgr, void* attacker, void* target,
         {
             void* p = ((cf::CActorParam*)(target))->CActorParam_getMoveRecord();
             if (((cf::CActorParam_UnkStruct1*)p)->mFlagsArray[1].flags & 0x400) {
-                void* f4 = *(void**)(tgtB + 0x4);
+                void* f4 = reinterpret_cast<cf::CActorState*>(tgtB)->unk4;
                 outVal = *(s32*)(((cf::CObjectState*)(f4))->getStateData());
                 // Retail: cmpi r3,0 (no bool-normalize neg/or).
                 if (testActorStatus(target, &outVal, 0x806) == 0 &&
@@ -3888,7 +3888,7 @@ void func_800DCB54(void* btlMgr, void* attacker, void* target,
         // crit block.
         // ================================================================
         // --- 0x800DE590: attacker/target chain-pos diff -> field_58 ---
-        if (*(u32*)(tgtB + 0x3374) & 0x20000) {
+        if (reinterpret_cast<cf::CActorParam*>(tgtB)->unk3374 & 0x20000) {
             BattleVec* vT = (BattleVec*)((cf::CfObject*)(tgtB + 0x3E9C))->CfObject_getPosVector();
             BattleVec* vA = (BattleVec*)((cf::CfObject*)(atkB + 0x3E9C))->CfObject_getPosVector();
             f32 d = vA->y - vT->y;
@@ -3917,14 +3917,14 @@ void func_800DCB54(void* btlMgr, void* attacker, void* target,
             // ================================================================
         s32 critRate = atkParam->field_38;
         // Retail: isolate bit -> double cntlzw bool -> lhax from pool+0x208 (post-call).
-        if (bmFlagBit(*(u32*)(atkB + 0x3F00), 0x2)) {
+        if (bmFlagBit(reinterpret_cast<cf::CfObjectActor*>(atkB)->unk64, 0x2)) {
             s32 idx = ((cf::CActorParam*)(attacker))->CActorParam_getStatusCount();
             s16* critTbl = (s16*)(pool + 0x208);
             critRate += critTbl[idx];
         }
         bool critBoost = false;
         if ((sub->field_78 & 0x4) &&
-            (*(u32*)(tgtB + 0x3374) & 0x100)) {   // bit23 -> 0x100
+            (reinterpret_cast<cf::CActorParam*>(tgtB)->unk3374 & 0x100)) {   // bit23 -> 0x100
             critBoost = true;
             critRate += 0x19;
         }
@@ -4010,7 +4010,7 @@ void func_800DCB54(void* btlMgr, void* attacker, void* target,
                 tgtValue = 0;
                 f28 = (f32)(s32)tgtValue;
             }
-            if (bmFlagBit(*(u32*)(atkB + 0x3F00), 0x4) &&
+            if (bmFlagBit(reinterpret_cast<cf::CfObjectActor*>(atkB)->unk64, 0x4) &&
                 (move->field_78 & 0x800)) {             // 0x800DEA24
                 tgtValue = 0;
                 f28 = (f32)(s32)tgtValue;
@@ -4028,7 +4028,7 @@ void func_800DCB54(void* btlMgr, void* attacker, void* target,
                 // 0x800DEAC0: variance computation
                 s32 vf = artsSubGetMax(sub);
                 s32 rangeValue = sub->field_38 + (s32)sub->field_6C * (vf - 1);
-                if (bmFlagBit(*(u32*)(atkB + 0x3F00), 0x2)) {
+                if (bmFlagBit(reinterpret_cast<cf::CfObjectActor*>(atkB)->unk64, 0x2)) {
                     f32 f2 = atkParam->field_24;
                     f32 atkValueF = (f32)(s32)atkValue;
                     f32 f1 = atkParam->field_28 - f2;
@@ -4056,7 +4056,7 @@ void func_800DCB54(void* btlMgr, void* attacker, void* target,
             // --- non-guard: move->field_78 bits 20-21 (0x600) ---
             if (move->field_78 & 0x600) {
                 // 0x800DEC58: same r25 variance as above
-                if (bmFlagBit(*(u32*)(atkB + 0x3F00), 0x2)) {
+                if (bmFlagBit(reinterpret_cast<cf::CfObjectActor*>(atkB)->unk64, 0x2)) {
                     f32 f2 = atkParam->field_24;
                     f32 atkValueF = (f32)(s32)atkValue;
                     f32 f1 = atkParam->field_28 - f2;
@@ -4079,14 +4079,14 @@ void func_800DCB54(void* btlMgr, void* attacker, void* target,
 
                 // --- 0x800DED98: vf0xE0-based half-damage selection ---
                 f32 f26b = 1.0f;
-                if (bmFlagBit(*(u32*)(atkB + 0x3F00), 0x2)) {
+                if (bmFlagBit(reinterpret_cast<cf::CfObjectActor*>(atkB)->unk64, 0x2)) {
                     s32 etype = (s32)((cf::CActorParam*)(target))->CActorParam_getActorType();
-                    u16 f28t = (*(u16*)(atkB + 0x3F28));
+                    u16 f28t = (reinterpret_cast<cf::CfObjectActor*>(atkB)->unk8C_3);
                     if (etype == 1) {
                         if (f28t != 1 && f28t != 8 &&
                             !((cf::CActorParam*)atkB)->CBattleState_isStatusActive(0xCF) &&
                             !((cf::CActorParam*)atkB)->CBattleState_isStatusActive(0xD0) &&
-                            !(*(u32*)(atkB + 0x3374) & 0x4000)) {
+                            !(reinterpret_cast<cf::CActorParam*>(atkB)->unk3374 & 0x4000)) {
                             f26b = 0.5f;
                         }
                     } else {
@@ -4094,7 +4094,7 @@ void func_800DCB54(void* btlMgr, void* attacker, void* target,
                         if (etype2 == 2) {
                             if (f28t != 8 &&
                                 !((cf::CActorParam*)atkB)->CBattleState_isStatusActive(0xD0) &&
-                                !(*(u32*)(atkB + 0x3374) & 0x8000)) {
+                                !(reinterpret_cast<cf::CActorParam*>(atkB)->unk3374 & 0x8000)) {
                                 f26b = 0.5f;
                             }
                         }
@@ -4150,7 +4150,7 @@ void func_800DCB54(void* btlMgr, void* attacker, void* target,
             {
                 void* p = ((cf::CActorParam*)(target))->CActorParam_getMoveRecord();
                 if (((cf::CActorParam_UnkStruct1*)p)->mFlagsArray[1].flags & 0x400) {
-                    void* f4 = *(void**)(tgtB + 0x4);
+                    void* f4 = reinterpret_cast<cf::CActorState*>(tgtB)->unk4;
                     outVal = *(s32*)(((cf::CObjectState*)(f4))->getStateData());
                     if (testActorStatus(target, &outVal, 0x806) == 0 &&
                         !(*(u16*)(tgtB + 0x3E6C) & 0x20))
@@ -4351,7 +4351,7 @@ void func_800DCB54(void* btlMgr, void* attacker, void* target,
             // ================================================================
             // ALT post-dispatch (0x800DF990): pos-diff, 0xCE, crit.
             // ================================================================
-            if (*(u32*)(tgtB + 0x3374) & 0x20000) {
+            if (reinterpret_cast<cf::CActorParam*>(tgtB)->unk3374 & 0x20000) {
                 BattleVec* vT = (BattleVec*)((cf::CfObject*)(tgtB + 0x3E9C))->CfObject_getPosVector();
                 BattleVec* vA = (BattleVec*)((cf::CfObject*)(atkB + 0x3E9C))->CfObject_getPosVector();
                 f32 d = vA->y - vT->y;
@@ -4373,14 +4373,14 @@ void func_800DCB54(void* btlMgr, void* attacker, void* target,
             if (!(move->field_74 & 0x8)) {
                 // CRIT BLOCK ALT -- base atkParam->field_3A (not field_38)
                 s32 critRate = atkParam->field_3A;
-                if (bmFlagBit(*(u32*)(atkB + 0x3F00), 0x2)) {
+                if (bmFlagBit(reinterpret_cast<cf::CfObjectActor*>(atkB)->unk64, 0x2)) {
                     s32 idx = ((cf::CActorParam*)(attacker))->CActorParam_getStatusCount();
                     s16* critTbl = (s16*)(pool + 0x208);
                     critRate += critTbl[idx];
                 }
                 bool critBoost = false;
                 if ((sub->field_78 & 0x4) &&
-                    (*(u32*)(tgtB + 0x3374) & 0x100)) {
+                    (reinterpret_cast<cf::CActorParam*>(tgtB)->unk3374 & 0x100)) {
                     critBoost = true;
                     critRate += 0x19;
                 }
@@ -4506,8 +4506,8 @@ post_dispatch:;
                     }
                 }
             }
-            if (bmFlagBit(*(u32*)(atkB + 0x3F00), 0x2) &&
-                (*(u16*)(atkB + 0x3F28)) == 5 &&
+            if (bmFlagBit(reinterpret_cast<cf::CfObjectActor*>(atkB)->unk64, 0x2) &&
+                (reinterpret_cast<cf::CfObjectActor*>(atkB)->unk8C_3) == 5 &&
                 (move->field_78 & 0x400)) {
                 f32 f1 = ((cf::CActorParam*)(attacker))->CActorParam_getArtsGauge();
                 move->field_58 += f1 / 150.0f;
@@ -4813,8 +4813,8 @@ post_dispatch:;
     // 0x800E0CA4: guards before the art loop
     // ================================================================
     if (((cf::CActorParam*)tgtB)->CBattleState_isStatusActive(0x10)) {
-        if (!(*(u32*)(tgtB + 0x3374) & 0x40000)) return;  // bit13
-        void* f4 = *(void**)(tgtB + 0x4);
+        if (!(reinterpret_cast<cf::CActorParam*>(tgtB)->unk3374 & 0x40000)) return;  // bit13
+        void* f4 = reinterpret_cast<cf::CActorState*>(tgtB)->unk4;
         outVal = *(s32*)(((cf::CObjectState*)(f4))->getStateData());
         if (testActorStatus(target, &outVal, 0x17) == 0) return;
     }
@@ -6760,7 +6760,7 @@ SysWinLog_PollSequenceProgress((CScenarioLogOwner*)target, (s32)(rate * (f32)(s3
     if (((cf::CActorParam*)target)->CBattleState_isStatusActive(0x10)) {       // 0x753C-0x754C
         if (!(((cf::CfObjectActor*)target)->unk3374 & 0x40000)) goto postLoop;   // 0x7550-0x7558
         {
-            void* sub4 = *(void**)((u8*)target + 0x04);
+            void* sub4 = reinterpret_cast<cf::CActorState*>(target)->unk4;
             int v = *(u32*)((cf::CObjectState*)(sub4))->getStateData();   // 0x755C-0x7570
             if (testActorStatus(target, &v, 0x17) == 0) goto postLoop;        // 0x7574-0x758C
         }
@@ -7135,7 +7135,7 @@ postLoop:
         if (sub->mType3C == 3) {
             // gates: 7x testActorStatus(target, &v, mask); v re-fetched each time
             {
-                void* sub4 = *(void**)((u8*)target + 0x04);
+                void* sub4 = reinterpret_cast<cf::CActorState*>(target)->unk4;
                 int v = *(u32*)((cf::CObjectState*)(sub4))->getStateData();
                 if (testActorStatus(target, &v, 0x0A)) goto afterType3;
                 v = *(u32*)((cf::CObjectState*)(sub4))->getStateData();
@@ -7162,7 +7162,7 @@ postLoop:
                     bindIndexedEffect(0xB0, (u32)(target ? (size_t)static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)target) : 0));
             } else {
                 {
-                    void* sub4 = *(void**)((u8*)target + 0x04);
+                    void* sub4 = reinterpret_cast<cf::CActorState*>(target)->unk4;
                     int v = *(u32*)((cf::CObjectState*)(sub4))->getStateData();
                     if (testActorStatus(target, &v, 0x1000)) goto afterType3;
                     v = *(u32*)((cf::CObjectState*)(sub4))->getStateData();
@@ -7232,7 +7232,7 @@ md2->field474 = getArtsScaledSpeed((const u8*)sub);
                     }
                     CfObjectMove_setAnimModeArgs((u8*)static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)target), 0x1E, 0, -1, 1);   // 0x8F3C
                 } else {
-                    void* sub4 = *(void**)((u8*)target + 0x04);
+                    void* sub4 = reinterpret_cast<cf::CActorState*>(target)->unk4;
                     int v = *(u32*)((cf::CObjectState*)(sub4))->getStateData();
                     if (testActorStatus(target, &v, 0x800)) goto afterType3;
                     v = *(u32*)((cf::CObjectState*)(sub4))->getStateData();
@@ -7248,7 +7248,7 @@ afterType3:
         if ((u32)((cf::CfObjectActor*)(actor))->CfObjectActor_sharesMoveFlags((cf::CfObjectActor*)target) == 0) {
             ((cf::CfObjectActor*)(target))->CActorParam_addHate(actor, 1.0f, 1.0f, 1.0f);   // (1,1,1) 0x900C-0x9030
         } else {
-            void* sub4 = *(void**)((u8*)target + 0x04);
+            void* sub4 = reinterpret_cast<cf::CActorState*>(target)->unk4;
             int v = *(u32*)((cf::CObjectState*)(sub4))->getStateData();
             if (testActorStatus(target, &v, 0x1000)) {   // 0x9034-0x9060
                 ((cf::CObjectState*)(sub4))->clearStateFlags8((int)(0x1000));   // 0x9068-0x907C
@@ -7559,7 +7559,7 @@ extern "C" void spreadChainArtsHits(cf::CBattleManager* mgr, cf::CfObjectActor* 
 
     // 0x800EA68C: status-id via the +4 holder, then the 0x2000000 gate
     {
-        cf::CObjectState* holder4 = *(cf::CObjectState**)((u8*)target + 0x04);
+        cf::CObjectState* holder4 = reinterpret_cast<cf::CObjectState*>(reinterpret_cast<cf::CActorState*>(target)->unk4);
         sid = *(u32*)holder4->getStateData();
         if (testActorStatus(target, (int*)&sid, 0x02000000)) return;
     }

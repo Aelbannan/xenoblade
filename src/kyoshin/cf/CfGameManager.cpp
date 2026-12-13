@@ -848,8 +848,6 @@ void cf::CObjectState::clearStateFlags8(int mask) {
     unk8 &= ~mask;
 }
 
-extern "C" void func_8007C198__Q22cf13CfGameManagerFv(u32 mode, u32 first, u32 second,
-                                                        float value, u8 enabled);
 
 extern const float lbl_eu_80666538;
 extern "C" void CfObjectMove_setMoveSpeedGated(cf::CfObjectMove* player, float value);
@@ -867,10 +865,7 @@ extern const float lbl_eu_80666564;
 extern "C" void setChildScl__(UnkClass_800817BC* object, float first, float second);
 extern "C" void CfObjectMove_resetMoveSpeed(cf::CfObjectMove* player);
 
-extern "C" void func_800838F4__Q22cf13CfGameManagerFv(u32 mode, u32 first, u32 second,
-                                                        u32 third, u32 fourth, float value);
 extern "C" void CUICfManager_setFlagState(int value);
-extern "C" void enableGameFlag__Q22cf13CfGameManagerFv(u32 mask);
 extern "C" float lbl_eu_8066653C;
 extern "C" u16 gmFlagPairs48[2];
 extern "C" u16 gmFlagPairs4C[2];
@@ -933,7 +928,6 @@ extern "C" CfGameManagerData1C* loadBdatGroupData__Q22cf13CfGameManagerFv(
     UnkClass_8009EC9C* data, u32 index);
 extern "C" bool isItemEnabled__Q22cf13CfGameManagerFv(const UnkF0ACData* data);
 
-extern "C" u32 getBdatIndexMapping__Q22cf13CfGameManagerFv(u32 value);
 extern "C" bool CItemBlock_testKindFlag(u16 dataId, u32 mappedIndex);
 extern "C" u32 getPackedResourceBits__Q22cf13CfGameManagerFv(
     cf::CfGameManager* packed);
@@ -971,7 +965,6 @@ DEFINE_POD_DTOR(__dt__Q22cf14CCharEffectEneFv)
 #undef DEFINE_POD_DTOR
 extern "C" bool isAllEventsDone__Q22cf13CfGameManagerFv();
 
-extern "C" u32 isEventFlagActive__Q22cf13CfGameManagerFv(u32 value);
 
 extern "C" void cfCam_zeroVec3(void* gmObj);
 extern "C" f32 cosAnimFIdx(f32 angle);
@@ -1071,7 +1064,6 @@ extern "C" void CamEvtPushCamEntry(CfCamEventManager* manager, int add, ml::CVec
 extern "C" UnkClass_800821F8* CamEvtCreateSlotObj(u32 first, cf::CfObjectMove* second,
                                              u32 third, u32 fourth, u32 fifth,
                                              u32 sixth, u32 seventh);
-extern "C" void maybeCreateCameraMember__Q22cf13CfGameManagerFv(bool special, u32 value);
 
 extern "C" void loadMapBdatFileDataPointers__Q22cf6CfBdatFii(u32 first, u32 second);
 cf::CfGameManager* CfRes_stub_63ACC(ml::FixStr<64>* text);
@@ -1090,7 +1082,6 @@ extern "C" bool CtrlObjectParam_FindSlotTypeIndex(int* object, u32 value, int* f
 extern "C" s32 gmDeferredFileEventId;
 extern "C" int isManagerInitialized__Q22cf13CfGameManagerFv();
 
-extern "C" void enableGameFlag__Q22cf13CfGameManagerFv(u32 mask);
 void Scn_SetTimeScale(CScn* scene, float value);
 
 extern "C" bool isFlag010000Set__Q22cf13CfGameManagerFv();
@@ -1385,19 +1376,14 @@ int ItemEx_HasInstance();
 extern "C" u32 getItemSlotCount__Q22cf13CfGameManagerFv(const UnkF044Data* data, u32 index);
 extern "C" void setPackedSlotId__Q22cf13CfGameManagerFv(Unk81CA0Data* data, u16 index, u32 offset);
 extern "C" bool isObjectFlagMaskSet__Q22cf13CfGameManagerFv(const cf::CfObject* data, u32 mask);
-extern "C" u32 packThreeFieldIds__Q22cf13CfGameManagerFv(u32 first, u32 second, u32 third);
-extern "C" u32 packTwoFieldIds__Q22cf13CfGameManagerFv(u32 first, u32 second);
 extern "C" void clearResourceStack__Q22cf13CfGameManagerFv(UnkReset28Data* data);
-extern "C" void resetPlayerEffectsB__Q22cf13CfGameManagerFv(u32 objectValue, u32 triggerFirstPlayer, float value);
 extern "C" BdatTextEntry* copyBdatTextEntryFull__Q22cf13CfGameManagerFv( BdatTextEntry* destination, const BdatTextEntry* source);
 extern "C" bool compareFloatVectors__Q22cf13CfGameManagerFv(const ml::CCol4* first, const ml::CCol4* second);
 extern "C" void setObjectFieldA8__Q22cf13CfGameManagerFv(Unk8187CData* data, u32 value);
 extern "C" void assignCameraTarget__Q22cf13CfGameManagerFv(u32 value);
 extern "C" UnkF0ACData* getItemSlotData__Q22cf13CfGameManagerFv(u32 first, u32 second);
-extern "C" void resetItemSlotA__Q22cf13CfGameManagerFv(u32 first, u32 second);
 extern "C" Unk87588TypedData* __dt__8008753C(Unk87588TypedData* object, s32 deleteFlag);
 extern "C" Unk80EE4Data* isObjectFlagSet__Q22cf13CfGameManagerFv( u32 first, u32 second, u32 value);
-extern "C" void isFieldDataReady__Q22cf13CfGameManagerFv(u32 first, u32 second);
 extern "C" void setGlobalByte64298__Q22cf13CfGameManagerFv(u32 value);
 extern "C" void setResourceField04__Q22cf13CfGameManagerFv(Unk812Data* data, u32 value);
 extern "C" void setResourceField08__Q22cf13CfGameManagerFv(Unk812Data* data, u32 value);
@@ -1456,12 +1442,12 @@ void CfGameManager::resetGameFlags(int mode) {
 } // namespace cf
 
 
-extern "C" void enableGameFlag__Q22cf13CfGameManagerFv(u32 flags) {
+void cf::CfGameManager::enableGameFlag(u32 flags) {
     gmGameFlags |= flags;
 }
 
 
-extern "C" void func_8007C198__Q22cf13CfGameManagerFv(u32 mode, u32 first, u32 second,
+void cf::CfGameManager::func_8007C198(u32 mode, u32 first, u32 second,
                                                         float value, u8 enabled) {
     BdatTextEntry* base = &gmBdatTextEntries[mode];
     base->value = value;
@@ -1505,11 +1491,11 @@ extern "C" BdatText* writeBdatTextEntry__Q22cf13CfGameManagerFv(BdatText* entry,
 
 extern "C" void queueBdatTextA__Q22cf13CfGameManagerFv(u32 first, u32 second, u8 enabled,
                                                         float value) {
-    func_8007C198__Q22cf13CfGameManagerFv(0, first, second, value, enabled);
+    cf::CfGameManager::func_8007C198(0, first, second, value, enabled);
 }
 
 void cf::CfGameManager::queueBdatTextB(u32 first, u32 second, f32 value) {
-    func_8007C198__Q22cf13CfGameManagerFv(1, first, second, value, 1);
+    cf::CfGameManager::func_8007C198(1, first, second, value, 1);
 }
 
 
@@ -1569,8 +1555,8 @@ cf::CfGameManager::~CfGameManager() {
     gmScene = nullptr;
 }
 
-extern "C" void resetManagerState__Q22cf13CfGameManagerFv(
-    cf::CfGameManager* manager) {
+void cf::CfGameManager::resetManagerState() {
+    cf::CfGameManager* manager = this;
     gmGameFlags &= 0x10000;
     gmPauseFlags &= 0x200000;
     gmEventQueue.clear();
@@ -1899,8 +1885,8 @@ void cf::CfGameManager::func_8007CBEC() {
     gmBaseTimeScale = 30.0f;
 }
 
-extern "C" void updateCameraState__Q22cf13CfGameManagerFv(
-    cf::CfGameManager* manager) {
+void cf::CfGameManager::updateCameraState() {
+    cf::CfGameManager* manager = this;
     if ((gmGameFlags & 0x1000) == 0) {
         return;
     }
@@ -2622,7 +2608,7 @@ void cf::CfGameManager::teardownGameManager() {
     gmGameFlags &= ~0x30000;
     CfScript_ResetMgr();
     Selector_ResetState((cf::CfObjectSelectorData*)Selector_GetInstance());
-    resetManagerState__Q22cf13CfGameManagerFv(manager);
+    (manager)->resetManagerState();
     CtrlRemote_InitSharedBufVoid();
     // Player-file slots at the top of the manager (offset 0x00): cancel the
     // in-flight file read, then release the object through its vtable+0x08
@@ -2663,7 +2649,7 @@ void cf::CfGameManager::teardownGameManager() {
 }
 
 
-extern "C" void clearGameFlagMask__Q22cf13CfGameManagerFv(u32 mask) {
+void cf::CfGameManager::clearGameFlagMask(u32 mask) {
     gmGameFlags &= ~mask;
 }
 
@@ -2753,7 +2739,7 @@ void cf::CfGameManager::func_8007E514(int mapId, int mapSub, const char* name, i
 extern "C" void loadPlayerResources__Q22cf13CfGameManagerFv(u32 first, u32 second) {
     cf::CfGameManager* manager = cf::CfGameManager::getInstance();
     loadMapBdatFileDataPointers__Q22cf6CfBdatFii(first, second);
-    isFieldDataReady__Q22cf13CfGameManagerFv(first, second);
+    cf::CfGameManager::isFieldDataReady(first, second);
     if (manager->unkA8 != nullptr) {
         BattleWork_FillStateWork(manager->unkA8);
     }
@@ -2770,7 +2756,7 @@ bool cf::CfGameManager::initParticleSystem(u32 value) {
 }
 
 
-extern "C" u32 getBdatIndexMapping__Q22cf13CfGameManagerFv(u32 value) {
+u32 cf::CfGameManager::getBdatIndexMapping(u32 value) {
     u32 result = 0;
     switch (value) {
     case 0: result = 4; break;
@@ -2786,7 +2772,7 @@ extern "C" u32 getBdatIndexMapping__Q22cf13CfGameManagerFv(u32 value) {
 // Retail symbol is Fv but callers pass (row id, mode) in r3/r4 - declared
 // extern "C" with a matching body so the Fv name is preserved while the
 // hidden args stay ABI-visible.
-extern "C" void func_8007E9CC__Q22cf13CfGameManagerFv(u16 value, u32 mode) {}
+void cf::CfGameManager::func_8007E9CC(u16 value, u32 mode) {}
 
 
 extern "C" u32 getBdatEntryIndex__Q22cf13CfGameManagerFv(const UnkEEE0Data* data, u16 index) {
@@ -2806,7 +2792,7 @@ u32 cf::CfGameManager::getPackedResourceBits() {
 
 
 // Canonical CItem_initItemImplInstances(CItemData*) comes from CfGameManager.hpp.
-extern "C" u16 getItemCountForGroup__Q22cf13CfGameManagerFv(u32 value) {
+u16 cf::CfGameManager::getItemCountForGroup(u32 value) {
     return CItem_initItemImplInstances((CItemData*)value)->vf30((CItemData*)value);
 }
 
@@ -2815,7 +2801,7 @@ void cf::CfGameManager::stubEmptyA() {}
 
 void cf::CfGameManager::stubEmptyB() {}
 
-extern "C" void resetItemGroupState__Q22cf13CfGameManagerFv(u16 dataId) {
+void cf::CfGameManager::resetItemGroupState(u16 dataId) {
     UnkClass_8009EC9C* data = (UnkClass_8009EC9C*)CtrlObjectParam_GetCharEntry(dataId);
     u32 total = 0;
     for (s32 i = 0; i < 5; ++i) {
@@ -2833,13 +2819,13 @@ extern "C" void resetItemGroupState__Q22cf13CfGameManagerFv(u16 dataId) {
         if (group == nullptr) {
             continue;
         }
-        for (s32 j = 0; j < getItemCountForGroup__Q22cf13CfGameManagerFv(
+        for (s32 j = 0; j < cf::CfGameManager::getItemCountForGroup(
                                     reinterpret_cast<u32>(group));
              ++j) {
             UnkF0ACData* item = getItemSlotData__Q22cf13CfGameManagerFv(
                 reinterpret_cast<u32>(group), j);
             if (item != nullptr && !isItemEnabled__Q22cf13CfGameManagerFv(item)) {
-                resetItemSlotA__Q22cf13CfGameManagerFv(
+                cf::CfGameManager::resetItemSlotA(
                     reinterpret_cast<u32>(group), j);
             }
         }
@@ -2862,7 +2848,7 @@ extern "C" bool isItemEnabled__Q22cf13CfGameManagerFv(const UnkF0ACData* data) {
     return data->flag_0x4 != 0;
 }
 
-extern "C" void resetItemSlotA__Q22cf13CfGameManagerFv(u32 first, u32 second) {
+void cf::CfGameManager::resetItemSlotA(u32 first, u32 second) {
     CItem_initItemImplInstances((CItemData*)first)->vf40((CItemData*)first, second);
 }
 
@@ -2870,15 +2856,15 @@ void* cf::CfGameManager::getNullPtrB() { return nullptr; }
 
 void cf::CfGameManager::syncItemGroups() {
     for (u16 dataId = 1; dataId <= 13; ++dataId) {
-        resetItemGroupState__Q22cf13CfGameManagerFv(dataId);
+        cf::CfGameManager::resetItemGroupState(dataId);
     }
     for (u16 dataId = 1; dataId <= 11; ++dataId) {
         CtrlObjectParam_GetCharEntry(dataId);
         for (s32 index = 0; index <= 5; ++index) {
             if (CItemBlock_testKindFlag(
-                    dataId, getBdatIndexMapping__Q22cf13CfGameManagerFv(index))) {
+                    dataId, cf::CfGameManager::getBdatIndexMapping(index))) {
                 cf::CfGameManager* packed = static_cast<cf::CfGameManager*>(CItemBlock_getKindSlot(
-                    getBdatIndexMapping__Q22cf13CfGameManagerFv(index), dataId, 0));
+                    cf::CfGameManager::getBdatIndexMapping(index), dataId, 0));
                 bdatGetItemName(static_cast<u16>(
                     getPackedResourceBits__Q22cf13CfGameManagerFv(packed)));
             }
@@ -2947,7 +2933,7 @@ void cf::CfGameManager::func_8007F1FC(void* inList, s32 mode) {
                 }
             }
             if (!listed) {
-                func_8007E9CC__Q22cf13CfGameManagerFv(static_cast<u16>(x), 0);
+                cf::CfGameManager::func_8007E9CC(static_cast<u16>(x), 0);
                 CtrlObjectParam_ClearSlotValue(party, x);
             }
         }
@@ -2968,7 +2954,7 @@ void cf::CfGameManager::func_8007F1FC(void* inList, s32 mode) {
             }
             if (!listed) {
                 CItem_famFlag(x, 1);
-                func_8007E9CC__Q22cf13CfGameManagerFv(static_cast<u16>(x), 1);
+                cf::CfGameManager::func_8007E9CC(static_cast<u16>(x), 1);
                 if (mode) {
                     if (!CtrlObjectParam_InsertSlotValue(party, x, 1)) {
                         CtrlObjectParam_InsertSlotValue(party, x, 2);
@@ -3158,7 +3144,7 @@ extern "C" void setPauseMode__Q22cf13CfGameManagerFv(bool enabled) {
 }
 
 
-extern "C" void togglePauseFlag__Q22cf13CfGameManagerFv(u32 mask, bool enable) {
+void cf::CfGameManager::togglePauseFlag(u32 mask, bool enable) {
     if (enable) {
         gmPauseFlags |= mask;
     } else {
@@ -3480,9 +3466,9 @@ extern "C" void func_80080F48__Q22cf13CfGameManagerFv(
         // `value` doubles as the row id here; the +1-0xC wrap test covers
         // rows 11..12.
         if ((value == 4 || (u16)(value + 1 - 0xc) <= 1) && cur == 0x2b) {
-            setResourceField00__Q22cf13CfGameManagerFv(data, packThreeFieldIds__Q22cf13CfGameManagerFv(value, cur, 0x14));
+            setResourceField00__Q22cf13CfGameManagerFv(data, cf::CfGameManager::packThreeFieldIds(value, cur, 0x14));
         } else {
-            setResourceField00__Q22cf13CfGameManagerFv(data, packThreeFieldIds__Q22cf13CfGameManagerFv(value, 0, 0x14));
+            setResourceField00__Q22cf13CfGameManagerFv(data, cf::CfGameManager::packThreeFieldIds(value, 0, 0x14));
         }
     }
     setResourceField18__Q22cf13CfGameManagerFv(data, (u32)handle);
@@ -3542,7 +3528,7 @@ extern "C" void setResourceField24__Q22cf13CfGameManagerFv(Unk812Data* data, u16
 extern "C" void setResourceField00__Q22cf13CfGameManagerFv(Unk812Data* data, u32 value) { data->field_0x0 = value; }
 
 
-extern "C" u32 packThreeFieldIds__Q22cf13CfGameManagerFv(u32 first, u32 second, u32 third) {
+u32 cf::CfGameManager::packThreeFieldIds(u32 first, u32 second, u32 third) {
     return 0x38000000 | (first << 20) | (second << 10) | third;
 }
 
@@ -3760,7 +3746,7 @@ extern "C" Unk80EE4Data* createItemObjectWrapper__Q22cf13CfGameManagerFv(
     return data;
 }
 
-extern "C" void createItemFromBdatId__Q22cf13CfGameManagerFv(u32 value) {
+void cf::CfGameManager::createItemFromBdatId(u32 value) {
     createMapObjectInstance__Q22cf13CfGameManagerFv(&lbl_eu_804FB824[0x6F], value, 0, 0);
 }
 
@@ -3870,7 +3856,7 @@ extern "C" void assignCameraTarget__Q22cf13CfGameManagerFv(u32 value) {
 }
 
 
-extern "C" void maybeCreateCameraMember__Q22cf13CfGameManagerFv(bool special,
+void cf::CfGameManager::maybeCreateCameraMember(bool special,
                                                         u32 value) {
     cf::CfGameManager* manager = cf::CfGameManager::getInstance();
     if (special) {
@@ -3952,12 +3938,12 @@ void cf::CfGameManager::getCamManagerData(u32 mode) {
     return;
 
 enabled:
-    maybeCreateCameraMember__Q22cf13CfGameManagerFv(true, 0);
+    cf::CfGameManager::maybeCreateCameraMember(true, 0);
     cf::CfGameManager::getCameraDataBlock()->setCameraMode(mode);
     return;
 
 enabledSingle:
-    maybeCreateCameraMember__Q22cf13CfGameManagerFv(true, 0);
+    cf::CfGameManager::maybeCreateCameraMember(true, 0);
     cf::CfGameManager::getCameraDataBlock()->setCameraMode(mode);
     return;
 
@@ -3966,7 +3952,7 @@ direct:
     return;
 
 disabled:
-    maybeCreateCameraMember__Q22cf13CfGameManagerFv(false, 0);
+    cf::CfGameManager::maybeCreateCameraMember(false, 0);
     return;
 }
 
@@ -3990,7 +3976,7 @@ void cf::CfGameManager::syncFieldAndBattle() {
     setMgrFixStrName((const char*)this);
 }
 
-extern "C" void isFieldDataReady__Q22cf13CfGameManagerFv(u32 first, u32 second) {
+void cf::CfGameManager::isFieldDataReady(u32 first, u32 second) {
     ml::FixStr<64> text;
     text.format(&lbl_eu_804FB824[0x98], first, second);
     cf::CfGameManager* manager = CfRes_stub_63ACC(&text);
@@ -4081,9 +4067,9 @@ extern "C" void addTableValueWithClamp__Q22cf13CfGameManagerFv(
 }
 
 
-extern "C" u32 isEventFlagActive__Q22cf13CfGameManagerFv(u32 data) { return CtrlRemote_TouchBitByArg(data + 0x312C); }
+u32 cf::CfGameManager::isEventFlagActive(u32 data) { return CtrlRemote_TouchBitByArg(data + 0x312C); }
 
-extern "C" void setEventFlag__Q22cf13CfGameManagerFv(u32 value, bool enable) {
+void cf::CfGameManager::setEventFlag(u32 value, bool enable) {
     if (cf::CfGameManager::getQueuedFileEventCount() > 3 ||
         cf::CfGameManager::isVisionPackLoaded()) {
         if (!isAllEventsDone__Q22cf13CfGameManagerFv()) {
@@ -4107,10 +4093,10 @@ void cf::CfGameManager::setEventManagerValue(u32 id, u32 value) {
 }
 
 void cf::CfGameManager::queueEventId(u32 value) {
-    if (!isEventFlagActive__Q22cf13CfGameManagerFv(value)) {
+    if (!cf::CfGameManager::isEventFlagActive(value)) {
         if (static_cast<u32>(gmEventQueue.getCount()) >= 32) {
             u16 removed = gmEventQueue.pop();
-            setEventFlag__Q22cf13CfGameManagerFv(removed, true);
+            cf::CfGameManager::setEventFlag(removed, true);
         }
         u16 queued = static_cast<u16>(value);
         gmEventQueue.push(queued);
@@ -4142,7 +4128,7 @@ void CfEventQueue::push(const u16& value) {
 void cf::CfGameManager::flushEventQueue() {
     while (gmEventQueue.getCount() != 0) {
         u16 value = gmEventQueue.pop();
-        setEventFlag__Q22cf13CfGameManagerFv(value, true);
+        cf::CfGameManager::setEventFlag(value, true);
     }
 }
 
@@ -4179,10 +4165,10 @@ extern "C" void linkEffectObjects__Q22cf13CfGameManagerFv(cf::CfGameManager*, u3
 void cf::CfGameManager::setPresentationFlag(bool enable) {
     cf::CfGameManager::getInstance();
     if (enable) {
-        enableGameFlag__Q22cf13CfGameManagerFv(0x40000000);
+        cf::CfGameManager::enableGameFlag(0x40000000);
         Scn_SetTimeScale(gmScene, 0.0f);
     } else {
-        clearGameFlagMask__Q22cf13CfGameManagerFv(0x40000000);
+        cf::CfGameManager::clearGameFlagMask(0x40000000);
         Scn_SetTimeScale(gmScene, 1.0f);
     }
     CfSoundMan_PauseAllRecords(enable, 10);
@@ -4511,7 +4497,7 @@ extern "C" void clearGlobalState__Q22cf13CfGameManagerFv(u32 first, u32 second,
     if (!active || special) {
         CfRes_callFunc_67E78();
         func_80084CA4__Q22cf13CfGameManagerFv(first, second, 1, false);
-        togglePauseFlag__Q22cf13CfGameManagerFv(0x10000, special);
+        cf::CfGameManager::togglePauseFlag(0x10000, special);
     }
     enableFlag10__Q22cf13CfGameManagerFv();
 }
@@ -4581,7 +4567,7 @@ void cf::CfGameManager::func_8008360C() {
                         u32 first = CfRes_extractBits20_7(field);
                         CfRes_extractBits10_10(field);
                         u32 packed =
-                            packTwoFieldIds__Q22cf13CfGameManagerFv(first, 1);
+                            cf::CfGameManager::packTwoFieldIds(first, 1);
                         if (CfRes_lookupLocalIndex(packed) == -1) {
                             CfRes_tryDelegateLoad1(packed, 6);
                         }
@@ -4593,7 +4579,7 @@ void cf::CfGameManager::func_8008360C() {
 }
 
 
-extern "C" u32 packTwoFieldIds__Q22cf13CfGameManagerFv(u32 first, u32 second) {
+u32 cf::CfGameManager::packTwoFieldIds(u32 first, u32 second) {
     u32 result = first << 20;
     result |= 0x58000000;
     return (second << 10) | result;
@@ -4639,7 +4625,7 @@ extern "C" void func_8008372C__Q22cf13CfGameManagerFv(
             gmGlobalFlag50 = value;
             CfScript_LoadSlot1(reinterpret_cast<const char*>(first));
             CfScript_FlagSlot1();
-            enableGameFlag__Q22cf13CfGameManagerFv(8);
+            cf::CfGameManager::enableGameFlag(8);
         }
         enableFlag40__Q22cf13CfGameManagerFv();
     }
@@ -4654,7 +4640,7 @@ extern "C" void notifyFieldChange__Q22cf13CfGameManagerFv(const char* text) {
     writeBdatTextEntry__Q22cf13CfGameManagerFv(&gmBdatNameText, text);
     if (!isFlag010000Set__Q22cf13CfGameManagerFv() && text != nullptr && CfScript_LoadSlot2(text)) {
         CfScript_FlagSlot2();
-        enableGameFlag__Q22cf13CfGameManagerFv(0x8000);
+        cf::CfGameManager::enableGameFlag(0x8000);
     }
 }
 
@@ -4662,7 +4648,7 @@ extern "C" void notifyFieldChange__Q22cf13CfGameManagerFv(const char* text) {
 // func_800838F4 - battle-start presentation driver. mode selects which screen
 // region gets the tint/color refresh (0 = none, 1/2 = the two sub-screens);
 // `value` is the fade factor stored back into the manager.
-extern "C" void func_800838F4__Q22cf13CfGameManagerFv(u32 mode, u32 first,
+void cf::CfGameManager::func_800838F4(u32 mode, u32 first,
                                                         u32 second, u32 third,
                                                         u32 fourth, float value) {
     cf::CfGameManager* mgr = cf::CfGameManager::getInstance();
@@ -4722,7 +4708,7 @@ extern "C" void func_800838F4__Q22cf13CfGameManagerFv(u32 mode, u32 first,
     gmQueuedEventCount = 0;
     CfRes_callFunc_67E78();
     CfRes_callFunc_67FE0();
-    enableGameFlag__Q22cf13CfGameManagerFv(4);
+    cf::CfGameManager::enableGameFlag(4);
     disableGameFlag__Q22cf13CfGameManagerFv(0x80);
     cf::CfGameManager::queueCameraRequest(0xb, first, second, 0, 0);
     copyVec3Words(reinterpret_cast<ml::CVec3*>(&mgr->field_0xC),
@@ -4797,14 +4783,14 @@ extern "C" BdatTextEntry* copyBdatTextEntryFull__Q22cf13CfGameManagerFv(
 
 extern "C" void queueSceneEventA__Q22cf13CfGameManagerFv(
     u32 first, u32 second, u32 third, u32 fourth, float value) {
-    func_800838F4__Q22cf13CfGameManagerFv(0, first, second, third, fourth, value);
+    cf::CfGameManager::func_800838F4(0, first, second, third, fourth, value);
 }
 
 extern "C" void queueSceneEventB__Q22cf13CfGameManagerFv(u32 first, u32 second,
                                                         u32 third, u32 fourth,
                                                         float value) {
     CUICfManager_setFlagState(0);
-    func_800838F4__Q22cf13CfGameManagerFv(1, first, second, third, fourth, value);
+    cf::CfGameManager::func_800838F4(1, first, second, third, fourth, value);
 }
 
 extern "C" void queueSceneEventC__Q22cf13CfGameManagerFv(
@@ -4816,9 +4802,9 @@ extern "C" void queueSceneEventC__Q22cf13CfGameManagerFv(
     gmFlagPairs48[0] = fifth;
     gmFlagPairs4C[0] = sixth;
     gmFlagPairs4C[1] = eighth;
-    func_800838F4__Q22cf13CfGameManagerFv(2, first, second, third, fourth, value);
-    enableGameFlag__Q22cf13CfGameManagerFv(0x80000);
-    resetPlayerEffectsB__Q22cf13CfGameManagerFv(fifth, sixth, lbl_eu_8066653C);
+    cf::CfGameManager::func_800838F4(2, first, second, third, fourth, value);
+    cf::CfGameManager::enableGameFlag(0x80000);
+    cf::CfGameManager::resetPlayerEffectsB(fifth, sixth, lbl_eu_8066653C);
 }
 
 
@@ -4835,7 +4821,7 @@ void cf::CfGameManager::resetPlayerEffectsA() {
 }
 
 
-extern "C" void resetPlayerEffectsB__Q22cf13CfGameManagerFv(u32 objectValue,
+void cf::CfGameManager::resetPlayerEffectsB(u32 objectValue,
                                                         u32 triggerFirstPlayer,
                                                         float value) {
     for (s32 i = 0; i < 3; ++i) {
@@ -5834,7 +5820,8 @@ bool cf::CfGameManager::isVisionPackLoaded() {
     return CtrlRemote_TouchBitByArg(0x3508) != 0;
 }
 
-extern "C" void updateVisionState__Q22cf13CfGameManagerFv(cf::CfGameManager* manager) {
+void cf::CfGameManager::updateVisionState() {
+    cf::CfGameManager* manager = this;
     if (!BpsStateSingletonToInt() && !UIBattleHasPendingLoads() &&
         (gmPauseFlags & 0x01000000) == 0) {
         u32 flags = gmGameFlags;

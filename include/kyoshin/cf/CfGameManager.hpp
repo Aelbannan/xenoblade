@@ -211,8 +211,8 @@ public:
     static void clearBdatTextEntries();
     // r3 is a mode flag (cmpwi r3,0), not `this`: callers pass 0/1.
     static void resetGameFlags(int mode);
-    void enableGameFlag(unsigned long flags);
-    void func_8007C198();
+    static void enableGameFlag(u32 flags);
+    static void func_8007C198(u32 mode, u32 first, u32 second, float value, u8 enabled);
     void writeBdatTextEntry();
     void queueBdatTextA();
     static void queueBdatTextB(u32 first, u32 second, f32 value);
@@ -246,17 +246,18 @@ public:
     static void fadeOutGameEffects();
     void loadPlayerResources();
     static bool initParticleSystem(u32 value);
-    void getBdatIndexMapping();
-    void func_8007E9CC();
+    static void clearGameFlagMask(u32 mask);
+    static u32 getBdatIndexMapping(u32 value);
+    static void func_8007E9CC(u16 value, u32 mode);
     void loadBdatGroupData();
     u32 getPackedResourceBits();
-    void getItemCountForGroup();
+    static u16 getItemCountForGroup(u32 value);
     void stubEmptyA();
     void stubEmptyB();
-    void resetItemGroupState();
+    static void resetItemGroupState(u16 dataId);
     void getItemSlotData();
     static void* getNullPtrA();
-    void resetItemSlotA();
+    static void resetItemSlotA(u32 first, u32 second);
     static void* getNullPtrB();
     static void syncItemGroups();
     static void func_8007F1FC(void* inList, s32 mode);
@@ -266,7 +267,7 @@ public:
     void linkItemNode();
     void checkFlagEquality();
     static bool isTimerActive();
-    void togglePauseFlag();
+    static void togglePauseFlag(u32 mask, bool enable);
     static u16 getEventCounterA();
     void setEventCounterA();
     static u8 getGlobalFlag34();
@@ -317,7 +318,7 @@ public:
     u16 getResourceField0C_2();
     void setResourceField24();
     void setResourceField00();
-    void packThreeFieldIds();
+    static u32 packThreeFieldIds(u32 first, u32 second, u32 third);
     void setResourceField18();
     void setResourceField20();
     void setResourceField22();
@@ -336,7 +337,7 @@ public:
     void createEffectForPlayer();
     void setObjectFieldA8();
     void createItemObjectWrapper();
-    void createItemFromBdatId();
+    static void createItemFromBdatId(u32 value);
     void func_80081A40();
     void setPackedSlotId();
     void setObjectItemId();
@@ -344,7 +345,7 @@ public:
     void getOrCreateBdatObj();
     void isObjectFlagSet();
     void assignCameraTarget();
-    void maybeCreateCameraMember();
+    static void maybeCreateCameraMember(bool special, u32 value);
     static void lookupEffectForResource(u32 first, u32 second, u32 third);
     void createBattleEffect();
     void updateBattleEffectState();
@@ -357,7 +358,7 @@ public:
     static CfObject* getActiveCameraObject();
     void resetFieldState();
     void syncFieldAndBattle();
-    void isFieldDataReady();
+    static void isFieldDataReady(u32 first, u32 second);
     static void clearQueuedEvents(u32 value, bool makeCurrent);
     static u32 getResourceFromTable(u32 resourceId);
     static bool isResourceFlagSet(u32 bit);
@@ -366,8 +367,8 @@ public:
     void getTableValueByPair();
     void clampValueToRange();
     void addTableValueWithClamp();
-    void isEventFlagActive();
-    void setEventFlag();
+    static u32 isEventFlagActive(u32 data);
+    static void setEventFlag(u32 value, bool enable);
     bool isAllEventsDone();
     static u32 getEventValue40(u32 id);
     static void setEventManagerValue(u32 id, u32 value);
@@ -403,11 +404,11 @@ public:
     void toggleFlag10();
     void enableFlag20();
     static void func_8008360C();
-    void packTwoFieldIds();
+    static u32 packTwoFieldIds(u32 first, u32 second);
     void func_8008372C();
     void enableFlag40();
     void notifyFieldChange();
-    void func_800838F4();
+    static void func_800838F4(u32 mode, u32 first, u32 second, u32 third, u32 fourth, float value);
     void* getDataArray219C();
     void compareFloatVectors();
     static void disableFlag20();
@@ -416,7 +417,7 @@ public:
     void queueSceneEventB();
     void queueSceneEventC();
     static void resetPlayerEffectsA();
-    void resetPlayerEffectsB();
+    static void resetPlayerEffectsB(u32 objectValue, u32 triggerFirstPlayer, float value);
     void triggerPlayerEffects();
     static void func_8008413C(u16 first, u32 second);
     void func_80084654();
@@ -707,7 +708,6 @@ extern "C" void func_800A0860(void* data, u16 value);
 extern "C" void func_800A21F8(void* data, u32 a, u32 b, u32 c);
 extern "C" void func_800A2974(void* data, u16 value);
 extern "C" void func_8025EE7C(void* block, u32 value);
-extern "C" void func_8007E9CC__Q22cf13CfGameManagerFv(u16 value, u32 mode);
 extern u32 gmJoinArtsPointTable[];
 
 // --- imports for func_80084654 / func_80085978 / func_8007E9CC / func_8008413C ---

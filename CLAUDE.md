@@ -27,7 +27,9 @@ path; ignore it unless the user asks for it.
    `docs/land_gate.md`.
 4. **Checkpoint** every few landings, or at a milestone:
    `.venv/bin/python3 -m tools.coop.land.checkpoint` (build, report compare, link/extab/text-order
-   gates, registry, faithful ratchet, tests), then commit the ledgered files, then
+   gates, registry, faithful ratchet, smell report + ratchet, tests), then commit the ledgered files
+   plus the files the checkpoint rewrites (`docs/CODE_SMELLS*.md`, `tools/coop/smell_baseline.json`,
+   `docs/evidence/{faithful,extab}_baseline.json` when changed), then
    `git push origin main` (work happens directly on `main` since 2026-12-06), then
    `.venv/bin/python3 -m tools.coop.land.checkpoint --accept`. Push only to origin
    (Aelbannan/xenoblade); never upstream; never force-push. The pre-commit hook refuses gated files

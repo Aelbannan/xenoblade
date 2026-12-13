@@ -2679,7 +2679,7 @@
    "from": 4,
    "to": 12,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 367eb3e19 2026-11-19 +4 (Checkpoint 4: identity sweeps, nw4r snd layout, CriWare .bss objects, ) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "libs/monolib/src/coli/code_804B2FF0.cpp",
@@ -2687,7 +2687,7 @@
    "from": 1,
    "to": 2,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 367eb3e19 2026-11-19 +4 (Checkpoint 4: identity sweeps, nw4r snd layout, CriWare .bss objects, ) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "libs/monolib/src/coli/code_804BAE10.cpp",
@@ -2695,7 +2695,7 @@
    "from": 3,
    "to": 4,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 367eb3e19 2026-11-19 +1 (Checkpoint 4: identity sweeps, nw4r snd layout, CriWare .bss objects, ) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "libs/monolib/src/core/CSchedule.cpp",
@@ -2703,7 +2703,7 @@
    "from": 1,
    "to": 7,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 655a618de 2026-12-11 +7 (CSchedule: merge code_804E36DC into one retail TU (shared .sdata2 pool) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "libs/monolib/src/core/CSchedule.cpp",
@@ -2711,7 +2711,7 @@
    "from": 1,
    "to": 3,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 655a618de 2026-12-11 +3 (CSchedule: merge code_804E36DC into one retail TU (shared .sdata2 pool) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "libs/monolib/src/core/CSchedule.cpp",
@@ -2719,7 +2719,7 @@
    "from": 1,
    "to": 2,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 655a618de 2026-12-11 +9 (CSchedule: merge code_804E36DC into one retail TU (shared .sdata2 pool) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "libs/monolib/src/core/CSchedule.cpp",
@@ -2727,7 +2727,7 @@
    "from": 0,
    "to": 2,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 655a618de 2026-12-11 +3 (CSchedule: merge code_804E36DC into one retail TU (shared .sdata2 pool) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "libs/monolib/src/core/ScheduleList.cpp",
@@ -2735,7 +2735,7 @@
    "from": 0,
    "to": 1,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 367eb3e19 2026-11-19 +7 (Checkpoint 4: identity sweeps, nw4r snd layout, CriWare .bss objects, ) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "libs/monolib/src/core/code_804DEDA8.cpp",
@@ -2743,7 +2743,7 @@
    "from": 13,
    "to": 16,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 367eb3e19 2026-11-19 +9 (Checkpoint 4: identity sweeps, nw4r snd layout, CriWare .bss objects, ) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "libs/monolib/src/core/code_804DEDA8.cpp",
@@ -2751,7 +2751,7 @@
    "from": 13,
    "to": 28,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 367eb3e19 2026-11-19 +36 (Checkpoint 4: identity sweeps, nw4r snd layout, CriWare .bss objects, ); d398665d6 2026-11-20 +3 (Checkpoint 10: hy4 wave j + pilot \u2014 +410 functions at 100% (15,110/19,) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "libs/monolib/src/core/code_804F0258.cpp",
@@ -2759,7 +2759,7 @@
    "from": 1,
    "to": 8,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 367eb3e19 2026-11-19 +7 (Checkpoint 4: identity sweeps, nw4r snd layout, CriWare .bss objects, ); d398665d6 2026-11-20 +1 (Checkpoint 10: hy4 wave j + pilot \u2014 +410 functions at 100% (15,110/19,) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "libs/monolib/src/device/CDeviceFont.cpp",
@@ -2767,7 +2767,7 @@
    "from": 1,
    "to": 2,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 98d046baf 2026-11-20 +1 (Checkpoint 12: hy4 header-fold / real-header / packed-string wave \u2014 15); 900c4da3f 2026-12-09 +1 (Font device: real CFontLayer/CDeviceFont/CDeviceFontLayer signatures; ) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "libs/monolib/src/effect/code_804C8718.cpp",
@@ -2775,7 +2775,7 @@
    "from": 5,
    "to": 19,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 367eb3e19 2026-11-19 +16 (Checkpoint 4: identity sweeps, nw4r snd layout, CriWare .bss objects, ) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "libs/monolib/src/effect/code_804D9274.cpp",
@@ -2783,7 +2783,7 @@
    "from": 1,
    "to": 2,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 2c2c653df 2026-11-23 +1 (Checkpoint 21: land gate in repo + batches 52-127 (wave-1 cheap-agent ) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "libs/monolib/src/lod/UnkClass_8046368C.cpp",
@@ -2791,7 +2791,7 @@
    "from": 7,
    "to": 8,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: d398665d6 2026-11-20 +1 (Checkpoint 10: hy4 wave j + pilot \u2014 +410 functions at 100% (15,110/19,) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "libs/monolib/src/lod/code_804645CC.cpp",
@@ -2799,7 +2799,7 @@
    "from": 1,
    "to": 3,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: dbdb4ae5f 2026-12-11 +2 (LOD: merge UnkClass_80466348 into code_804645CC (one retail TU: shared) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "libs/monolib/src/lod/code_80468434.cpp",
@@ -2807,7 +2807,7 @@
    "from": 1,
    "to": 2,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 55fd01582 2026-11-20 +1 (Checkpoint 14: pipeline batches 7-12 \u2014 15,778 functions at 100%, fuzzy) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "libs/monolib/src/nand/CNReqtaskCheck.cpp",
@@ -2815,7 +2815,7 @@
    "from": 0,
    "to": 2,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: TU created/merged after the 2026-11-17 ceilings (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "libs/monolib/src/nand/CNReqtaskLoad.cpp",
@@ -2823,7 +2823,7 @@
    "from": 0,
    "to": 2,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: TU created/merged after the 2026-11-17 ceilings (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "libs/monolib/src/nand/CNReqtaskReaddir.cpp",
@@ -2831,7 +2831,7 @@
    "from": 0,
    "to": 2,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: TU created/merged after the 2026-11-17 ceilings (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "libs/monolib/src/nand/CNReqtaskRemove.cpp",
@@ -2839,7 +2839,7 @@
    "from": 0,
    "to": 2,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: TU created/merged after the 2026-11-17 ceilings (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "libs/monolib/src/nand/CNReqtaskSave.cpp",
@@ -2847,7 +2847,7 @@
    "from": 0,
    "to": 2,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: TU created/merged after the 2026-11-17 ceilings (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "libs/monolib/src/nand/CNReqtaskSaveBanner.cpp",
@@ -2855,7 +2855,7 @@
    "from": 0,
    "to": 3,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: f05e3dc6c 2026-11-18 +3 (Real-class recovery pass: widgets, REvt, tutorial, talk/quest lists; f) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "libs/monolib/src/scn/CMdlMaterial.cpp",
@@ -2863,7 +2863,7 @@
    "from": 0,
    "to": 7,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 367eb3e19 2026-11-19 +8 (Checkpoint 4: identity sweeps, nw4r snd layout, CriWare .bss objects, ) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "libs/monolib/src/scn/CMdlMaterial.cpp",
@@ -2871,7 +2871,7 @@
    "from": 1,
    "to": 3,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 367eb3e19 2026-11-19 +3 (Checkpoint 4: identity sweeps, nw4r snd layout, CriWare .bss objects, ) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "libs/monolib/src/scn/CScnBlend.cpp",
@@ -2879,7 +2879,7 @@
    "from": 0,
    "to": 1,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: f6bcec18e 2026-11-30 +1 (Checkpoint 36: declaration-signature fixer (tools/coop/fix_decl_sigs.p) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "libs/monolib/src/scn/CScnBlend.cpp",
@@ -2887,7 +2887,7 @@
    "from": 1,
    "to": 2,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: f6bcec18e 2026-11-30 +1 (Checkpoint 36: declaration-signature fixer (tools/coop/fix_decl_sigs.p) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "libs/monolib/src/scn/CScnCameraMan.cpp",
@@ -2895,7 +2895,7 @@
    "from": 0,
    "to": 2,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 367eb3e19 2026-11-19 +10 (Checkpoint 4: identity sweeps, nw4r snd layout, CriWare .bss objects, ); 2c2c653df 2026-11-23 +2 (Checkpoint 21: land gate in repo + batches 52-127 (wave-1 cheap-agent ) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "libs/monolib/src/scn/CScnEffectActNw4r.cpp",
@@ -2903,7 +2903,7 @@
    "from": 2,
    "to": 3,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: f13114501 2026-12-06 +2 (CScnItemModelNw4r as a real MI subclass; one decl for the scn item hel) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "libs/monolib/src/scn/CScnEffectActNw4r.cpp",
@@ -2911,7 +2911,7 @@
    "from": 0,
    "to": 4,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 24821d886 2026-11-19 +4 (Checkpoint 8: hy4 wave \u2014 noinline 485->136, view_struct 2736->1222, of) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "libs/monolib/src/scn/CScnItemModel.cpp",
@@ -2919,7 +2919,7 @@
    "from": 7,
    "to": 8,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 24821d886 2026-11-19 +3 (Checkpoint 8: hy4 wave \u2014 noinline 485->136, view_struct 2736->1222, of); 2c2c653df 2026-11-23 +2 (Checkpoint 21: land gate in repo + batches 52-127 (wave-1 cheap-agent ) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "libs/monolib/src/scn/CScnTexWorkMan.cpp",
@@ -2927,7 +2927,7 @@
    "from": 4,
    "to": 8,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 367eb3e19 2026-11-19 +5 (Checkpoint 4: identity sweeps, nw4r snd layout, CriWare .bss objects, ); c72a1cdbc 2026-11-22 +3 (Checkpoint 20: batches 49b-51 (whole-pool R1 conversions, real JP name) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "libs/monolib/src/scn/code_804BC9EC.cpp",
@@ -2935,7 +2935,7 @@
    "from": 0,
    "to": 2,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 7a394c2fa 2026-11-29 +2 (Checkpoint 27: P0 unpaired-function sweep (tools/coop/fix_unpaired.py)) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "libs/monolib/src/scn/code_804BF59C.cpp",
@@ -2943,7 +2943,7 @@
    "from": 0,
    "to": 2,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 21c9a48ef 2026-12-11 +2 (code_804BF59C light env: ApplyLightRig/ApplyFalloff/scnVlUpdateColor m) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "libs/monolib/src/util/MemManager.cpp",
@@ -2951,7 +2951,7 @@
    "from": 0,
    "to": 1,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 4e3b5040d 2026-11-20 +1 (Checkpoint 17: batches 22-37 (INV10/INV11 debt cleanup: whole-pool R1 ) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "libs/monolib/src/work/CWorkSystem.cpp",
@@ -2959,7 +2959,7 @@
    "from": 0,
    "to": 1,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: f6bcec18e 2026-11-30 +1 (Checkpoint 36: declaration-signature fixer (tools/coop/fix_decl_sigs.p) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "libs/nw4r/src/g3d/g3d_calcview.cpp",
@@ -2967,7 +2967,7 @@
    "from": 6,
    "to": 17,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: c67af50fc 2026-12-11 +11 (nw4r g3d_calcview: SS source shape incl. paired-single SetMdlViewMtxSR) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "libs/nw4r/src/g3d/g3d_calcvtx.cpp",
@@ -2975,7 +2975,7 @@
    "from": 21,
    "to": 30,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: TU created/merged after the 2026-11-17 ceilings (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "libs/nw4r/src/g3d/g3d_calcworld.cpp",
@@ -2983,7 +2983,7 @@
    "from": 0,
    "to": 13,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 82ad303fb 2026-12-11 +13 (nw4r g3d: SS-shaped dcc maya/xsi/3dsmax (function-static funcTable), d) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "libs/nw4r/src/g3d/g3d_scnmdlexpand.cpp",
@@ -2991,7 +2991,7 @@
    "from": 0,
    "to": 1,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 2c2c653df 2026-11-23 +1 (Checkpoint 21: land gate in repo + batches 52-127 (wave-1 cheap-agent ) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "libs/nw4r/src/g3d/g3d_scnmdlsmpl.cpp",
@@ -2999,7 +2999,7 @@
    "from": 2,
    "to": 15,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: a25a311d2 2026-12-11 +13 (nw4r g3d: SS-shaped g3d_draw (13/13) and g3d_scnmdlsmpl (25/25); NW4R_) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "libs/nw4r/src/g3d/g3d_scnmdlsmpl.cpp",
@@ -3007,7 +3007,7 @@
    "from": 2,
    "to": 4,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: a25a311d2 2026-12-11 +3 (nw4r g3d: SS-shaped g3d_draw (13/13) and g3d_scnmdlsmpl (25/25); NW4R_) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "libs/nw4r/src/snd/snd_SeqFile.cpp",
@@ -3015,7 +3015,7 @@
    "from": 2,
    "to": 3,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: TU created/merged after the 2026-11-17 ceilings (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/CArtsInfo.cpp",
@@ -3023,7 +3023,7 @@
    "from": 15,
    "to": 40,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: d398665d6 2026-11-20 +1 (Checkpoint 10: hy4 wave j + pilot \u2014 +410 functions at 100% (15,110/19,); 98d046baf 2026-11-20 +37 (Checkpoint 12: hy4 header-fold / real-header / packed-string wave \u2014 15) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/CCol6Invite.cpp",
@@ -3031,7 +3031,7 @@
    "from": 0,
    "to": 1,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: TU created/merged after the 2026-11-17 ceilings (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/CFloorMap.cpp",
@@ -3039,7 +3039,7 @@
    "from": 20,
    "to": 21,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 24821d886 2026-11-19 +2 (Checkpoint 8: hy4 wave \u2014 noinline 485->136, view_struct 2736->1222, of) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/CItemBoxLine.cpp",
@@ -3047,7 +3047,7 @@
    "from": 6,
    "to": 13,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 2c2c653df 2026-11-23 +20 (Checkpoint 21: land gate in repo + batches 52-127 (wave-1 cheap-agent ) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/CMainMenu.cpp",
@@ -3055,7 +3055,7 @@
    "from": 2,
    "to": 8,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: TU created/merged after the 2026-11-17 ceilings (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/CPresentWin.cpp",
@@ -3063,7 +3063,7 @@
    "from": 40,
    "to": 44,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 2c2c653df 2026-11-23 +4 (Checkpoint 21: land gate in repo + batches 52-127 (wave-1 cheap-agent ) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/CSaveLoad.cpp",
@@ -3071,7 +3071,7 @@
    "from": 5,
    "to": 20,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: fc66a08df 2026-11-18 +50 (Real classes: equip/item-box owners, save/map-select/option, crystal d) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/CSystemWindow.cpp",
@@ -3079,7 +3079,7 @@
    "from": 0,
    "to": 1,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: cf310a6c6 2026-11-19 +3 (Checkpoint 7: noinline 1108->485 via real unit flags, real CScn/CScnRo) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/CTaskGameEvt.cpp",
@@ -3087,7 +3087,7 @@
    "from": 2,
    "to": 3,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: TU created/merged after the 2026-11-17 ceilings (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/CUICfManager.cpp",
@@ -3095,7 +3095,7 @@
    "from": 28,
    "to": 32,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 7a394c2fa 2026-11-29 +4 (Checkpoint 27: P0 unpaired-function sweep (tools/coop/fix_unpaired.py)) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/CCharEffect.cpp",
@@ -3103,7 +3103,7 @@
    "from": 0,
    "to": 1,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 403607fc5 2026-12-06 +1 (CfObjectImpl stage 1: real CCharVoice, CCharEffect family and CPartsCh) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/CCharEffect.cpp",
@@ -3111,7 +3111,7 @@
    "from": 0,
    "to": 1,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 7a394c2fa 2026-11-29 +2 (Checkpoint 27: P0 unpaired-function sweep (tools/coop/fix_unpaired.py)); 21c9a48ef 2026-12-11 +1 (code_804BF59C light env: ApplyLightRig/ApplyFalloff/scnVlUpdateColor m) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/CHelpManager.cpp",
@@ -3119,7 +3119,7 @@
    "from": 5,
    "to": 34,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: d60500c32 2026-12-06 +33 (CHelp family: real virtual classes; compiler-emitted vtables/RTTI in t) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/CPartsChange.cpp",
@@ -3127,7 +3127,7 @@
    "from": 5,
    "to": 7,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 98d046baf 2026-11-20 +1 (Checkpoint 12: hy4 header-fold / real-header / packed-string wave \u2014 15); 5405e9578 2026-12-13 +2 (Clean code smells across mini-hub and mega-hub headers) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/CSuddenCommu.cpp",
@@ -3135,7 +3135,7 @@
    "from": 0,
    "to": 18,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 28bc93eae 2026-11-20 +23 (Checkpoint 13: pipeline waves 1-3 \u2014 15,778/19,310 functions at 100%, f); 7a394c2fa 2026-11-29 +1 (Checkpoint 27: P0 unpaired-function sweep (tools/coop/fix_unpaired.py)) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/CTaskGameCf.cpp",
@@ -3143,7 +3143,7 @@
    "from": 0,
    "to": 1,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: TU created/merged after the 2026-11-17 ceilings (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/CfBdat.cpp",
@@ -3151,7 +3151,7 @@
    "from": 1,
    "to": 10,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 98d046baf 2026-11-20 +6 (Checkpoint 12: hy4 header-fold / real-header / packed-string wave \u2014 15); ec3a886e4 2026-12-07 +6 (Real CfBdat decompile; by-value crystalListAlignSlot) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/CfCam.cpp",
@@ -3159,7 +3159,7 @@
    "from": 23,
    "to": 36,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 2c2c653df 2026-11-23 +1 (Checkpoint 21: land gate in repo + batches 52-127 (wave-1 cheap-agent ); 7a394c2fa 2026-11-29 +1 (Checkpoint 27: P0 unpaired-function sweep (tools/coop/fix_unpaired.py)); 7d12da809 2026-12-05 +7 (Checkpoint 59: ORC-00 CfCam (real getNullPtrC(u32) signature, AddedQua) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/CfCam.cpp",
@@ -3167,7 +3167,7 @@
    "from": 392,
    "to": 444,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: aab982589 2026-11-19 +5 (Checkpoint 5: noinline removal via unit flags, TU-tail re-cuts, CriWar); cf310a6c6 2026-11-19 +1 (Checkpoint 7: noinline 1108->485 via real unit flags, real CScn/CScnRo); 7d12da809 2026-12-05 +50 (Checkpoint 59: ORC-00 CfCam (real getNullPtrC(u32) signature, AddedQua) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/CfCamEvent.cpp",
@@ -3175,7 +3175,7 @@
    "from": 12,
    "to": 13,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 555ff5640 2026-11-20 +1 (Checkpoint 11: hy4 label/volatile/data-fix wave \u2014 +665 functions at 10) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/CfGameManager.cpp",
@@ -3183,7 +3183,7 @@
    "from": 0,
    "to": 2,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 62bfdaa03 2026-12-06 +2 (Checkpoint 61: CFGM-POOL/POOL2/QUEUE/E514 \u2014 CfGameManager TU merged in) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/CfGameManager.cpp",
@@ -3191,7 +3191,7 @@
    "from": 137,
    "to": 233,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 211c26b99 2026-12-06 +1 (Checkpoint 60: CARTSINFO-POOL (CArtsInfo .sdata2 pool order), NAND-STE); 62bfdaa03 2026-12-06 +213 (Checkpoint 61: CFGM-POOL/POOL2/QUEUE/E514 \u2014 CfGameManager TU merged in) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/CfGameManager.cpp",
@@ -3199,7 +3199,7 @@
    "from": 64,
    "to": 69,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: d398665d6 2026-11-20 +3 (Checkpoint 10: hy4 wave j + pilot \u2014 +410 functions at 100% (15,110/19,); 62bfdaa03 2026-12-06 +62 (Checkpoint 61: CFGM-POOL/POOL2/QUEUE/E514 \u2014 CfGameManager TU merged in) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/CfGameManager.cpp",
@@ -3207,7 +3207,7 @@
    "from": 1,
    "to": 9,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 62bfdaa03 2026-12-06 +12 (Checkpoint 61: CFGM-POOL/POOL2/QUEUE/E514 \u2014 CfGameManager TU merged in) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/CfGameManager.cpp",
@@ -3215,7 +3215,7 @@
    "from": 6,
    "to": 7,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 62bfdaa03 2026-12-06 +1 (Checkpoint 61: CFGM-POOL/POOL2/QUEUE/E514 \u2014 CfGameManager TU merged in) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/CfGameManager.cpp",
@@ -3223,7 +3223,7 @@
    "from": 73,
    "to": 145,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 5fde12653 2026-12-06 +1 (CfGimmickEne: real virtual class with member states); dc5b0da71 2026-12-06 +1 (FQ-091: CfGameManager size 0xB8, retail .bss/.sbss/.data order); 7aaa2f670 2026-12-09 +1 (Chain actor pool members, setTrackedTarget, ErrWin voice upcast, func_) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/CfGimmick.cpp",
@@ -3231,7 +3231,7 @@
    "from": 14,
    "to": 18,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: d398665d6 2026-11-20 +6 (Checkpoint 10: hy4 wave j + pilot \u2014 +410 functions at 100% (15,110/19,) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/CfGimmickElv.cpp",
@@ -3239,7 +3239,7 @@
    "from": 1,
    "to": 20,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 1bb07ff23 2026-12-06 +20 (CfGimmickElv: real virtual class with member states) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/CfGimmickElv.cpp",
@@ -3247,7 +3247,7 @@
    "from": 9,
    "to": 10,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 1bb07ff23 2026-12-06 +2 (CfGimmickElv: real virtual class with member states) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/CfGimmickEne.cpp",
@@ -3255,7 +3255,7 @@
    "from": 1,
    "to": 5,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 5fde12653 2026-12-06 +4 (CfGimmickEne: real virtual class with member states) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/CfGimmickObject.cpp",
@@ -3263,7 +3263,7 @@
    "from": 2,
    "to": 3,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 7a394c2fa 2026-11-29 +1 (Checkpoint 27: P0 unpaired-function sweep (tools/coop/fix_unpaired.py)) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/CfGimmickObject.cpp",
@@ -3271,7 +3271,7 @@
    "from": 5,
    "to": 6,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: c49146995 2026-12-11 +1 (CfGimmickObject step machine: GimObjUpdateStep body (field_78 CfObject) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/CfNandManager.cpp",
@@ -3279,7 +3279,7 @@
    "from": 0,
    "to": 1,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 907d44fdd 2026-11-19 +1 (Checkpoint 9: hy4 wave i + Opus batches \u2014 +222 functions (14,724/19,31) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/CfNandManager.cpp",
@@ -3287,7 +3287,7 @@
    "from": 20,
    "to": 28,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 907d44fdd 2026-11-19 +10 (Checkpoint 9: hy4 wave i + Opus batches \u2014 +222 functions (14,724/19,31); 785c81161 2026-12-13 +1 (cp143: wave WF3 (15/15 small unmatched/low-match patches landed via om) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/CfObjectEnumList.cpp",
@@ -3295,7 +3295,7 @@
    "from": 4,
    "to": 22,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 7a394c2fa 2026-11-29 +3 (Checkpoint 27: P0 unpaired-function sweep (tools/coop/fix_unpaired.py)) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/CfResPcImpl.cpp",
@@ -3303,7 +3303,7 @@
    "from": 0,
    "to": 1,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 367eb3e19 2026-11-19 +1 (Checkpoint 4: identity sweeps, nw4r snd layout, CriWare .bss objects, ) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/CfResPcImpl.cpp",
@@ -3311,7 +3311,7 @@
    "from": 0,
    "to": 1,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 690d5bc67 2026-12-12 +1 (cp112: fake-vtable sweep \u2014 CfResObj/Tbox/PcImpl parent views -> real C) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/CfResTboxImpl.cpp",
@@ -3319,7 +3319,7 @@
    "from": 0,
    "to": 2,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 555ff5640 2026-11-20 +2 (Checkpoint 11: hy4 label/volatile/data-fix wave \u2014 +665 functions at 10) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/CfResTboxImpl.cpp",
@@ -3327,7 +3327,7 @@
    "from": 4,
    "to": 5,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 555ff5640 2026-11-20 +1 (Checkpoint 11: hy4 label/volatile/data-fix wave \u2014 +665 functions at 10) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/CfTFile.cpp",
@@ -3335,7 +3335,7 @@
    "from": 3,
    "to": 4,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 7a394c2fa 2026-11-29 +3 (Checkpoint 27: P0 unpaired-function sweep (tools/coop/fix_unpaired.py)) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/CtrlMoveBase.cpp",
@@ -3343,7 +3343,7 @@
    "from": 2,
    "to": 4,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 7a394c2fa 2026-11-29 +3 (Checkpoint 27: P0 unpaired-function sweep (tools/coop/fix_unpaired.py)) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/CtrlMoveBase.cpp",
@@ -3351,7 +3351,7 @@
    "from": 4,
    "to": 5,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 7a394c2fa 2026-11-29 +4 (Checkpoint 27: P0 unpaired-function sweep (tools/coop/fix_unpaired.py)) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/CtrlMoveEne.cpp",
@@ -3359,7 +3359,7 @@
    "from": 1,
    "to": 3,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 367eb3e19 2026-11-19 +6 (Checkpoint 4: identity sweeps, nw4r snd layout, CriWare .bss objects, ); 7a394c2fa 2026-11-29 +1 (Checkpoint 27: P0 unpaired-function sweep (tools/coop/fix_unpaired.py)); 27055176e 2026-12-05 +1 (Checkpoint 58: last Opus lanes landed (UL5-01 CPassiveSkill, UL7-00 CM) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/CtrlMoveEne.cpp",
@@ -3367,7 +3367,7 @@
    "from": 7,
    "to": 9,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 27055176e 2026-12-05 +2 (Checkpoint 58: last Opus lanes landed (UL5-01 CPassiveSkill, UL7-00 CM) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/CtrlMovePC.cpp",
@@ -3375,7 +3375,7 @@
    "from": 11,
    "to": 15,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 456916971 2026-12-06 +10 (VT-CTRLPC: cf::CtrlPc, CtrlRemote and CtrlPad as real classes) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/CtrlMovePC.cpp",
@@ -3383,7 +3383,7 @@
    "from": 33,
    "to": 37,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 456916971 2026-12-06 +10 (VT-CTRLPC: cf::CtrlPc, CtrlRemote and CtrlPad as real classes) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/CtrlPc.cpp",
@@ -3391,7 +3391,7 @@
    "from": 16,
    "to": 24,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 2aaa84a22 2026-12-10 +8 (CtrlPc: isPadIdle, updateBattleState and handleMenuSelect match (lost-) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/CtrlRemote.cpp",
@@ -3399,7 +3399,7 @@
    "from": 0,
    "to": 1,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: d398665d6 2026-11-20 +1 (Checkpoint 10: hy4 wave j + pilot \u2014 +410 functions at 100% (15,110/19,) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/chain/CChainActorEne.cpp",
@@ -3407,7 +3407,7 @@
    "from": 16,
    "to": 17,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 2c2c653df 2026-11-23 +7 (Checkpoint 21: land gate in repo + batches 52-127 (wave-1 cheap-agent ) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/chain/CChainTimer.cpp",
@@ -3415,7 +3415,7 @@
    "from": 2,
    "to": 3,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 7a394c2fa 2026-11-29 +1 (Checkpoint 27: P0 unpaired-function sweep (tools/coop/fix_unpaired.py)) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/code_800F42AC.cpp",
@@ -3423,7 +3423,7 @@
    "from": 1,
    "to": 4,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: d398665d6 2026-11-20 +8 (Checkpoint 10: hy4 wave j + pilot \u2014 +410 functions at 100% (15,110/19,) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/object/CBattleState.cpp",
@@ -3431,7 +3431,7 @@
    "from": 9,
    "to": 11,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 98d046baf 2026-11-20 +1 (Checkpoint 12: hy4 header-fold / real-header / packed-string wave \u2014 15) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/object/CfObjectColl.cpp",
@@ -3439,7 +3439,7 @@
    "from": 3,
    "to": 10,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 7a394c2fa 2026-11-29 +1 (Checkpoint 27: P0 unpaired-function sweep (tools/coop/fix_unpaired.py)); 34ebf9be0 2026-12-11 +1 (Symbol-name evidence pass: string pools named @stringBase0 where retai); 4f535569f 2026-12-11 +7 (CfColl*Impl merged into CfObjectColl (one retail TU: shared .sdata2 po) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/object/CfObjectColl.cpp",
@@ -3447,7 +3447,7 @@
    "from": 11,
    "to": 15,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 4f535569f 2026-12-11 +10 (CfColl*Impl merged into CfObjectColl (one retail TU: shared .sdata2 po) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/object/CfObjectMap.cpp",
@@ -3455,7 +3455,7 @@
    "from": 7,
    "to": 113,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: f6bcec18e 2026-11-30 +1 (Checkpoint 36: declaration-signature fixer (tools/coop/fix_decl_sigs.p); 291489147 2026-12-12 +106 (cp115: fake-vtable sweep \u2014 CfObject/CObjectParam/CObjectState real inl) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/object/CfObjectMap.cpp",
@@ -3463,7 +3463,7 @@
    "from": 19,
    "to": 22,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 291489147 2026-12-12 +5 (cp115: fake-vtable sweep \u2014 CfObject/CObjectParam/CObjectState real inl) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/voice/CCharVoiceMan.cpp",
@@ -3471,7 +3471,7 @@
    "from": 3,
    "to": 22,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: dd794e8ba 2026-11-19 +52 (Checkpoint 3: real window/voice/LOD classes, sofdec handle types, Wii/); d398665d6 2026-11-20 +1 (Checkpoint 10: hy4 wave j + pilot \u2014 +410 functions at 100% (15,110/19,) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/voice/cvsys/CVS_THREAD.cpp",
@@ -3479,7 +3479,7 @@
    "from": 3,
    "to": 4,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: fa56ec242 2026-12-11 +2 (CVS_THREAD unit fully decompiled (14/14 match, .text 0xDF0 == retail):) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/voice/cvsys/CVS_THREAD.cpp",
@@ -3487,7 +3487,7 @@
    "from": 1,
    "to": 11,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: fa56ec242 2026-12-11 +10 (CVS_THREAD unit fully decompiled (14/14 match, .text 0xDF0 == retail):) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/voice/cvsys/CVS_THREAD.cpp",
@@ -3495,7 +3495,7 @@
    "from": 0,
    "to": 1,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: fa56ec242 2026-12-11 +1 (CVS_THREAD unit fully decompiled (14/14 match, .text 0xDF0 == retail):) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BUF.cpp",
@@ -3503,7 +3503,7 @@
    "from": 0,
    "to": 3,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 5da410f50 2026-11-30 +3 (Checkpoint 48: hub batch 2 Q0+Q2-lite+Q1 (real cf::CVS_THREAD hierarch) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BUF.cpp",
@@ -3511,7 +3511,7 @@
    "from": 0,
    "to": 1,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 5da410f50 2026-11-30 +1 (Checkpoint 48: hub batch 2 Q0+Q2-lite+Q1 (real cf::CVS_THREAD hierarch) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BUF.cpp",
@@ -3519,7 +3519,7 @@
    "from": 0,
    "to": 4,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 5da410f50 2026-11-30 +4 (Checkpoint 48: hub batch 2 Q0+Q2-lite+Q1 (real cf::CVS_THREAD hierarch) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_EHP.cpp",
@@ -3527,7 +3527,7 @@
    "from": 0,
    "to": 3,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 5da410f50 2026-11-30 +3 (Checkpoint 48: hub batch 2 Q0+Q2-lite+Q1 (real cf::CVS_THREAD hierarch) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_EHP.cpp",
@@ -3535,7 +3535,7 @@
    "from": 0,
    "to": 1,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 5da410f50 2026-11-30 +1 (Checkpoint 48: hub batch 2 Q0+Q2-lite+Q1 (real cf::CVS_THREAD hierarch) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_HAGE.cpp",
@@ -3543,7 +3543,7 @@
    "from": 0,
    "to": 1,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 5da410f50 2026-11-30 +1 (Checkpoint 48: hub batch 2 Q0+Q2-lite+Q1 (real cf::CVS_THREAD hierarch) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_HP.cpp",
@@ -3551,7 +3551,7 @@
    "from": 0,
    "to": 2,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 5da410f50 2026-11-30 +2 (Checkpoint 48: hub batch 2 Q0+Q2-lite+Q1 (real cf::CVS_THREAD hierarch) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_HP.cpp",
@@ -3559,7 +3559,7 @@
    "from": 0,
    "to": 2,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 5da410f50 2026-11-30 +2 (Checkpoint 48: hub batch 2 Q0+Q2-lite+Q1 (real cf::CVS_THREAD hierarch) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_BREAK.cpp",
@@ -3567,7 +3567,7 @@
    "from": 1,
    "to": 3,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 5da410f50 2026-11-30 +2 (Checkpoint 48: hub batch 2 Q0+Q2-lite+Q1 (real cf::CVS_THREAD hierarch) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_TELL.cpp",
@@ -3575,7 +3575,7 @@
    "from": 0,
    "to": 1,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 5da410f50 2026-11-30 +1 (Checkpoint 48: hub batch 2 Q0+Q2-lite+Q1 (real cf::CVS_THREAD hierarch) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/cfsys/CfObjectImplMove.cpp",
@@ -3583,7 +3583,7 @@
    "from": 18,
    "to": 23,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 8d39bc1c8 2026-12-06 +5 (cf: make CfObjectImplMove and CfObjectImplObj real classes); 3b518b519 2026-12-11 +2 (CfGimmickObject field_74 isFlag/setFlag/clrFlag accessors (volatile ha) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/code_800A3B24.cpp",
@@ -3591,7 +3591,7 @@
    "from": 5,
    "to": 7,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: c72a1cdbc 2026-11-22 +8 (Checkpoint 20: batches 49b-51 (whole-pool R1 conversions, real JP name) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/code_800A75FC.cpp",
@@ -3599,7 +3599,7 @@
    "from": 9,
    "to": 32,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 9033fdf55 2026-12-09 +1 (KyoshinHeap: real singleton with getInstance local static, static Arts); 048ca1852 2026-12-09 +24 (KyoshinHeap: one canonical API header; merge CtrlObjectParamArtsSlot i) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/code_801A929C.cpp",
@@ -3607,7 +3607,7 @@
    "from": 6,
    "to": 9,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 7a394c2fa 2026-11-29 +4 (Checkpoint 27: P0 unpaired-function sweep (tools/coop/fix_unpaired.py)) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/code_8025FB10.cpp",
@@ -3615,7 +3615,7 @@
    "from": 2,
    "to": 4,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 7a394c2fa 2026-11-29 +6 (Checkpoint 27: P0 unpaired-function sweep (tools/coop/fix_unpaired.py)) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/code_8025FB10.cpp",
@@ -3623,7 +3623,7 @@
    "from": 2,
    "to": 3,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: a50f9b530 2026-11-18 +2 (Real CSysWin/CCur/IUIWindow classes, cf slot canonicalisation, library); 555ff5640 2026-11-20 +1 (Checkpoint 11: hy4 label/volatile/data-fix wave \u2014 +665 functions at 10) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/code_802B8A3C.cpp",
@@ -3631,7 +3631,7 @@
    "from": 0,
    "to": 1,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 5da410f50 2026-11-30 +1 (Checkpoint 48: hub batch 2 Q0+Q2-lite+Q1 (real cf::CVS_THREAD hierarch) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/makecrystal/CMCCrystalBox.cpp",
@@ -3639,7 +3639,7 @@
    "from": 0,
    "to": 1,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 24821d886 2026-11-19 +1 (Checkpoint 8: hy4 wave \u2014 noinline 485->136, view_struct 2736->1222, of); f4cb80304 2026-12-12 +1 (cp119: fake-vtable sweep \u2014 CLoad real ctor (CLoad 15/15 + extab), CMak) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/makecrystal/CMCGetItemBox.cpp",
@@ -3647,7 +3647,7 @@
    "from": 0,
    "to": 2,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: d63e0ba35 2026-12-09 +2 (Item-name tag expansion (CItemBoxInfo BuildNameRec x2, CItemBoxGrid Fo); a26da4ed0 2026-12-09 +2 (FixStr default ctor is a plain out-of-class template member (no dont_i) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/makecrystal/CMakeCrystalWin.cpp",
@@ -3655,7 +3655,7 @@
    "from": 2,
    "to": 3,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 7a394c2fa 2026-11-29 +3 (Checkpoint 27: P0 unpaired-function sweep (tools/coop/fix_unpaired.py)) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/menu/CMenuBattlePlayerState.cpp",
@@ -3663,7 +3663,7 @@
    "from": 5,
    "to": 6,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: d398665d6 2026-11-20 +2 (Checkpoint 10: hy4 wave j + pilot \u2014 +410 functions at 100% (15,110/19,); 7a394c2fa 2026-11-29 +1 (Checkpoint 27: P0 unpaired-function sweep (tools/coop/fix_unpaired.py)); 1887b61f6 2026-12-05 +1 (Checkpoint 57: Opus unit lanes UL1/UL3/UL5 (CBattleManager, CItemBoxIn) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/menu/CMenuKizunagram.cpp",
@@ -3671,7 +3671,7 @@
    "from": 1,
    "to": 17,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: f05e3dc6c 2026-11-18 +84 (Real-class recovery pass: widgets, REvt, tutorial, talk/quest lists; f) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/menu/CMenuKizunagram.cpp",
@@ -3679,7 +3679,7 @@
    "from": 15,
    "to": 29,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: f05e3dc6c 2026-11-18 +70 (Real-class recovery pass: widgets, REvt, tutorial, talk/quest lists; f) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/menu/CMenuLvUp.cpp",
@@ -3687,7 +3687,7 @@
    "from": 2,
    "to": 5,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: TU created/merged after the 2026-11-17 ceilings (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/menu/CMenuLvUp.cpp",
@@ -3695,7 +3695,7 @@
    "from": 2,
    "to": 3,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: TU created/merged after the 2026-11-17 ceilings (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/menu/CMenuMapSelect.cpp",
@@ -3703,7 +3703,7 @@
    "from": 0,
    "to": 1,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: f05e3dc6c 2026-11-18 +1 (Real-class recovery pass: widgets, REvt, tutorial, talk/quest lists; f) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/menu/CMenuMapSelectSC.cpp",
@@ -3711,7 +3711,7 @@
    "from": 1,
    "to": 5,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: f05e3dc6c 2026-11-18 +63 (Real-class recovery pass: widgets, REvt, tutorial, talk/quest lists; f) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/menu/CMenuMapSelectSC.cpp",
@@ -3719,7 +3719,7 @@
    "from": 1,
    "to": 2,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: f05e3dc6c 2026-11-18 +1 (Real-class recovery pass: widgets, REvt, tutorial, talk/quest lists; f); 555ff5640 2026-11-20 +2 (Checkpoint 11: hy4 label/volatile/data-fix wave \u2014 +665 functions at 10); f6bcec18e 2026-11-30 +1 (Checkpoint 36: declaration-signature fixer (tools/coop/fix_decl_sigs.p) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/menu/CMenuOption.cpp",
@@ -3727,7 +3727,7 @@
    "from": 0,
    "to": 1,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: fc66a08df 2026-11-18 +1 (Real classes: equip/item-box owners, save/map-select/option, crystal d) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/menu/CMenuPTChangeNotice.cpp",
@@ -3735,7 +3735,7 @@
    "from": 0,
    "to": 1,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 6015c4434 2026-12-06 +1 (CMenuPTChangeNotice: rebuild as a real IUIWindow/IWorkEvent/IScnRender) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/menu/CMenuSymbolMark.cpp",
@@ -3743,7 +3743,7 @@
    "from": 7,
    "to": 8,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 907d44fdd 2026-11-19 +2 (Checkpoint 9: hy4 wave i + Opus batches \u2014 +222 functions (14,724/19,31) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/menu/CMenuTutorial.cpp",
@@ -3751,7 +3751,7 @@
    "from": 3,
    "to": 5,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: f05e3dc6c 2026-11-18 +18 (Real-class recovery pass: widgets, REvt, tutorial, talk/quest lists; f) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/menu/CMenuTutorialList.cpp",
@@ -3759,7 +3759,7 @@
    "from": 1,
    "to": 9,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: f05e3dc6c 2026-11-18 +29 (Real-class recovery pass: widgets, REvt, tutorial, talk/quest lists; f) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/menu/CMenuZeal.cpp",
@@ -3767,7 +3767,7 @@
    "from": 0,
    "to": 2,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: TU created/merged after the 2026-11-17 ceilings (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/plugin/ocThread.cpp",
@@ -3775,7 +3775,7 @@
    "from": 0,
    "to": 1,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 7a394c2fa 2026-11-29 +1 (Checkpoint 27: P0 unpaired-function sweep (tools/coop/fix_unpaired.py)) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/plugin/pluginEve.cpp",
@@ -3783,7 +3783,7 @@
    "from": 1,
    "to": 2,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 555ff5640 2026-11-20 +19 (Checkpoint 11: hy4 label/volatile/data-fix wave \u2014 +665 functions at 10) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/realtimeevt/CREvtCamera.cpp",
@@ -3791,7 +3791,7 @@
    "from": 0,
    "to": 7,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: 555ff5640 2026-11-20 +7 (Checkpoint 11: hy4 label/volatile/data-fix wave \u2014 +665 functions at 10) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/realtimeevt/CREvtModel.cpp",
@@ -3799,7 +3799,7 @@
    "from": 0,
    "to": 3,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: a752ff010 2026-11-18 +5 (Real classes: CScrollBar, CSortMenu, CREvtModel family, CMCCrystalBox,) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "src/kyoshin/realtimeevt/CREvtObj.cpp",
@@ -3807,7 +3807,7 @@
    "from": 1,
    "to": 2,
    "date": "2026-12-13",
-   "reason": "see the 2026-12-13 re-baseline entry"
+   "reason": "raised by: f05e3dc6c 2026-11-18 +1 (Real-class recovery pass: widgets, REvt, tutorial, talk/quest lists; f) (see the 2026-12-13 re-baseline entry)"
   },
   {
    "tu": "*",
@@ -3815,7 +3815,7 @@
    "from": null,
    "to": null,
    "date": "2026-12-13",
-   "reason": "2026-12-13 re-baseline: ceilings were last written 2026-11-17 and the step was not in the checkpoint; the land gate's per-unit ban ratchet was the enforced guard for every landing since. Totals fell in every metric (extC-def 4989->1366, extC-decl 8155->2461, self 13092->2179, ptr-arith 5545->1165, void* 7760->4590, goto 3446->2322) except asm_code 107->132 (retail-shaped nw4r g3d paired-single asm, plus 2 'register' hits in /* */ comments). Per-TU rises are TU splits/merges and metric trades (extern-C defs -> members taking void*), each landed through the land gate."
+   "reason": "2026-12-13 re-baseline: ceilings were last written 2026-11-17 and the step was not in the checkpoint; the land gate's per-unit ban ratchet was the enforced guard for every landing since. Totals fell in every metric (extC-def 4989->1366, extC-decl 8155->2461, self 13092->2179, ptr-arith 5545->1165, void* 7760->4590, goto 3446->2322) except asm_code 107->132 (retail-shaped nw4r g3d paired-single asm, plus 2 'register' hits in /* */ comments). Per-TU rises: each row names its raising commit(s) \u2014 TU splits/merges, metric trades (extern-C defs -> members taking void*, u8* self -> typed owner), matching work, and pre-land-gate hy4 waves (2026-11-18..22). Not all were cleanup-neutral; they are queued as cleanup debt, not approved shapes."
   }
  ]
 }

@@ -367,7 +367,7 @@ hardened `mwcc-wii-capture:latest` Docker sandbox (in-process PE detour, no GDB,
 | `tools/coop/hexdiff.py` | Headless hex diff — the iteration tool |
 | `tools/coop/reloc_map.py` | Reloc name-drift detection/miner |
 | `tools/coop/extc.py` | `extern "C"` decl classifier, header-drift check, member-conversion plan |
-| `docs/CODE_SMELLS.md` | CI-freshness-checked legacy smell backlog (extern "C"/`void*`/`self` counts — trend to 0); regenerate with `tools/coop/smell_report.py` |
+| `docs/CODE_SMELLS.md` | Smell backlog (extern "C"/`void*`/`self`/pseudo-member counts — trend to 0); the checkpoint regenerates it and runs the shrink-only per-TU ratchet (`tools/coop/smell_baseline.json`) |
 | `tools/coop/land/` | Land gate: `pack` briefs, `check` (run it yourself), ledger + pre-commit `verify-staged` (`docs/land_gate.md`) |
 | `tools/coop/batch-cycle.py` | Mass-acceptance after matching |
 | `configure.py` | Per-object matching flags / `mw_version` |

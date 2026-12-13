@@ -2253,3 +2253,15 @@ virtual calls. They are not hand-placed free functions.
   (retail-shaped nw4r g3d paired-single asm, plus 2 "register" hits inside `/* */` comments, a known
   scanner limit). 142 per-TU rises (splits/merges, extern-C → member trades) are logged in
   `_ceiling_raises` with one summary entry. 20 new TUs registered.
+- **Smell audit detail (cp146).** Each of the 142 raised ceiling rows now names its raising commit(s)
+  in `_ceiling_raises`. Examples:
+  - matching rebuilds: CtrlPc goto +8 at 2aaa84a22;
+  - SS-shaped nw4r g3d: goto/asm at a25a311d2 and 82ad303fb;
+  - TU merges: CfGameManager goto at 62bfdaa03;
+  - trades: CPartsChange pseudo_member +2, from `u8* self` → `cf::CPartsChange*` on the
+    hub-header-smells branch merged after cp144;
+  - pre-gate hy4 waves (11-18..22): CArtsInfo ptr-arith, CREvtCamera.
+
+  These are cleanup debt, not approved shapes. Queued: mask `/* */` comment bodies in
+  `smell_scan.scan_text` (two `asm_code` "register" false positives, in CMenuOption and
+  CMenuPTChangeNotice, are now baked into ceilings). Land it on its own as a measurement change.

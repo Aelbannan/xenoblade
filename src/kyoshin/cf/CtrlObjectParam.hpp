@@ -91,15 +91,15 @@ extern "C" void KizunagramStoreTotalEntry(void* artsSet, u32 row, u32 slot, u32 
 extern "C" void KizunagramStoreChartEntry(void* artsSet, u32 row, u32 slot);            // slot clear
 void SysWinLog_SweepSlotPressure();                                            // post-scan tick
 
-void initItemNotch(struct CfMapItem* self);                                 // CfMapItemManager.cpp (row-sync helper)
-void MapItemStoreBytes567(void* self, u8 a, u8 b, u8 c);               // CfMapItemManager.cpp (row-sync helper)
+void initItemNotch(struct CfMapItem* paramObj);                                 // CfMapItemManager.cpp (row-sync helper)
+void MapItemStoreBytes567(void* paramObj, u8 a, u8 b, u8 c);               // CfMapItemManager.cpp (row-sync helper)
 
 struct CPcKizunagramBig;  // defined in src/kyoshin/CPcKizunagram.hpp (only used through a pointer here)
 struct CEventDataTable;   // defined in src/kyoshin/cf/CTaskREvent.hpp (global scope; only used through a pointer here)
 
-int CtrlObjectParam_InitItemSlotArea(u8* self);
-CPcKizunagramBig* KizunagramClearChart(CPcKizunagramBig* self);      // CPcKizunagram.cpp (affinity-slot clear)
-extern "C" void evtInitDataTable(CEventDataTable* self);                    // CTaskREvent.cpp (event data table fill)
+int CtrlObjectParam_InitItemSlotArea(u8* paramObj);
+CPcKizunagramBig* KizunagramClearChart(CPcKizunagramBig* paramObj);      // CPcKizunagram.cpp (affinity-slot clear)
+extern "C" void evtInitDataTable(CEventDataTable* paramObj);                    // CTaskREvent.cpp (event data table fill)
 
 namespace cf {
 

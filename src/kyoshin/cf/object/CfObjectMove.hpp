@@ -23,14 +23,14 @@ struct CVec3;
 // in kyoshin/cf/CtrlNpc.cpp, retail CtrlNpcInitMoveWindow family). extern "C" keeps
 // the call relocs unmangled - plain C++ global decls get __F-suffix mangled
 // at call sites (same scheme as CtrlNpc.hpp's CfObjectMove_setAnimModeArgs declarations).
-extern "C" void CtrlNpcSetupAction(cf::CtrlNpc* self, const ml::CVec3* vec, int val, f32 scale, f32 paramB);
-extern "C" void CtrlNpcSetFlagActivate(cf::CtrlNpc* self, u8 val);
+extern "C" void CtrlNpcSetupAction(cf::CtrlNpc* moveObj, const ml::CVec3* vec, int val, f32 scale, f32 paramB);
+extern "C" void CtrlNpcSetFlagActivate(cf::CtrlNpc* moveObj, u8 val);
 // NPC movement-target action setter (CtrlNpc.cpp, retail CtrlNpcSetAction):
 // CfObject_forwardNpcAction tail-dispatches the incoming action id.
-extern "C" void CtrlNpcSetAction(cf::CtrlNpc* self, u32 param);
+extern "C" void CtrlNpcSetAction(cf::CtrlNpc* moveObj, u32 param);
 // Action-advance query on the NPC movement target (CtrlNpc.cpp, retail
 // CtrlNpcCanAdvanceAction / US 0x800956F4): whether the NPC may advance.
-extern "C" int CtrlNpcCanAdvanceAction(const cf::CtrlNpc* self);
+extern "C" int CtrlNpcCanAdvanceAction(const cf::CtrlNpc* moveObj);
 // Region-library helpers (0x804B0xxx): attach/detach a region object to the
 // shared manager global below. CfGimmickLock.hpp also declares these but is
 // not included here (its func_800817BC return type conflicts with the
@@ -44,9 +44,9 @@ extern "C" void Coli_ListRemoveNode(void* manager, void* region);
 // kyoshin/cf/CActParamAnimGame.cpp and in CfObjectModel.cpp). extern "C"
 // keeps the bl relocs at the unmangled retail names (same scheme as
 // CfGimmickLock.hpp's __dt__Q22cf9CfGimmickFv declaration).
-extern "C" void __dt__804B095C(void* self, int flag);
-extern "C" void __ct__Q22cf17CActParamAnimGameFv(cf::CActParamAnimGame* self);
-extern "C" void __dt__Q22cf17CActParamAnimGameFv(void* self, int flag);
+extern "C" void __dt__804B095C(void* moveObj, int flag);
+extern "C" void __ct__Q22cf17CActParamAnimGameFv(cf::CActParamAnimGame* moveObj);
+extern "C" void __dt__Q22cf17CActParamAnimGameFv(void* moveObj, int flag);
 // CfGameManager resource loader (defined in CfGameManagerUnityHelpers.hpp as
 // extern "C" with Unk8187CData* return; declared void* here to avoid pulling
 // that unity-TU header into this TU).
@@ -89,14 +89,14 @@ extern "C" void setTurnAngle(void* target, f32 value);
 // CfObjectModel_UnkVirtualFunc1 (CfObjectMove); CfModel_SyncVisFlag forwards a
 // visibility flag to the +0x98 sub-object (CfObjectModel.cpp).
 extern "C" void ColiNodeReleaseBuffer(u8* region);
-void CfModel_SyncVisFlag(cf::CfObjectModel* self, u32 flag);
+void CfModel_SyncVisFlag(cf::CfObjectModel* moveObj, u32 flag);
 // Movement-position update (defined in this TU below; forward-declared here
 // because CfObject_updateMoveRate calls it). extern "C" keeps the call-site
 // reloc at the unmangled retail name.
 // (tickSpeed moved to cf::CfObjectMove::tickSpeed)
 // Movement-speed helper (defined in this TU below) and the status query used
 // by CfObjectMove::tickSpeed. extern "C" keeps the call-site relocs unmangled.
-extern "C" void CfObjectMove_updateSpeedA8(cf::CfObjectMove* self, u32 arg);
+extern "C" void CfObjectMove_updateSpeedA8(cf::CfObjectMove* moveObj, u32 arg);
 // (testMoveProximity moved to cf::CfObjectMove::testMoveProximity)
 // Same-TU movement/position helpers (defined in CfObjectMove.cpp below;
 // CfObject_UnkVirtualFunc4 dispatches CfObjectMove::refreshPosition).
@@ -117,17 +117,17 @@ extern "C" void* getPlayer__Q22cf13CfGameManagerFi(int index);
 extern "C" int ColiCheckMoveRadius(void* region, void* target, int arg2, int arg3, f32 dist);
 // +0x98 sub-object flag query (CfObjectModel.cpp, retail unmangled name) used
 // by CfObject_UnkVirtualFunc4.
-u32 CfModel_GetFlag7A8(cf::CfObjectModel* self);
+u32 CfModel_GetFlag7A8(cf::CfObjectModel* moveObj);
 // CActParamAnim helpers (defined in kyoshin/cf/CActParamAnimGame.cpp,
 // retail unmangled names). tickAnimFrame releases a +0xC8 target;
 // pushAnimNode / attachAnimObj attach model lists to the +0xC4 target;
 // startAnimModeA family drives the +0xC4 target's page state (CfObjectMove_initAnimTarget).
-extern "C" void tickAnimFrame(void* self);
-extern "C" void pushAnimNode(void* self, void* a, void* b);
-extern "C" void startAnimModeA(void* self);
-extern "C" void startAnimModeA2(void* self);
-extern "C" void startAnimModeC(void* self);
-extern "C" void startAnimModeB(void* self);
+extern "C" void tickAnimFrame(void* moveObj);
+extern "C" void pushAnimNode(void* moveObj, void* a, void* b);
+extern "C" void startAnimModeA(void* moveObj);
+extern "C" void startAnimModeA2(void* moveObj);
+extern "C" void startAnimModeC(void* moveObj);
+extern "C" void startAnimModeB(void* moveObj);
 // Region-library helpers used by CfObjectMove_resetMoveTarget / CfObjectMove_initAnimTarget.
 extern "C" void ColiNodeSetWord8Rebuild(void* region);
 extern "C" void ColiResolveNodeMove(void* region, void* out, const void* vec, void* out2);
@@ -161,7 +161,7 @@ extern "C" u32 bdatBitFromCol(u32 param1, const char* column, u32 param3);
 // declaration takes three args; retail func_800BE898 forwards only `this`
 // (addi r3,+0x28; b), so a one-arg C-ABI form is declared here to
 // reproduce the call site exactly.
-extern "C" bool playGated(void* self);
+extern "C" bool playGated(void* moveObj);
 // One-arg call form of the CActParamAnim translation helper (defined 2-arg
 // in kyoshin/action/CActParamAnim.cpp). Retail CfObject_UnkVirtualFunc22
 // calls it with only r3 set - r4 is left as the incoming vec, which the
@@ -176,7 +176,7 @@ extern "C" void scnImN4DynStart(cf::CfObjectModelSub98* sub);
 // EU-named camera-time helper (retail CfObject_syncModelRate calls it
 // with the +0x38 sub-object's vtable +0xE4 query result in r3 and a float
 // in f1); the US build keeps the EU name for this reloc.
-extern "C" void CharEffSetSlotFloat(void* self, float value);
+extern "C" void CharEffSetSlotFloat(void* moveObj, float value);
 // No-arg call form of the CCharEffect slot-release helper (defined in
 // kyoshin/cf/CCharEffect.cpp with a self param). Retail
 // CfObjectMove_flushEffectSlots calls it with the vtable query result
@@ -196,7 +196,7 @@ extern "C" void CharEffSetSlotFloat(void* self, float value);
 namespace cf {
 class CCharEffect;
 }
-bool CharEffIsSlotOccupied(cf::CCharEffect* self, int idx);
+bool CharEffIsSlotOccupied(cf::CCharEffect* moveObj, int idx);
 // CCharEffect slot-detach helper (defined in kyoshin/cf/CCharEffect.cpp
 // with (CCharEffect*, CCharEffectvtable*); CCharEffect.hpp is not
 // included here, so the canonical typed form is not visible). C linkage
@@ -220,9 +220,9 @@ bool CharEffIsSlotOccupied(cf::CCharEffect* self, int idx);
 // attaches a model list + state with a vtable-query parameter;
 // getAnimModelId returns the C4 target's page id.
 // Defined in kyoshin/cf/CActParamAnimGame.cpp with C++ linkage.
-void AnimGame_SetStateFlags(cf::CActParamAnimGame* self);
-extern "C" void attachAnimObj(void* self, void* object, void* state, u32 param);
-extern "C" u32 getAnimModelId(void* self);
+void AnimGame_SetStateFlags(cf::CActParamAnimGame* moveObj);
+extern "C" void attachAnimObj(void* moveObj, void* object, void* state, u32 param);
+extern "C" u32 getAnimModelId(void* moveObj);
 // Heap query + MemManager allocate used by CfObjectMove_ensureAnimTargets's +0xC8 target
 // construction (defined in CfRes.cpp / monolib; same declarations as
 // CfCamEvent.hpp, which is not included here).
@@ -234,11 +234,11 @@ u32 CfRes_getHeapHandle();
 // CModelDispMakeCrystal.cpp, retail unmangled name). Called by
 // CfObjectMove_detachModelList for each +0xC8/+0xCC target while the
 // +0x6D8 model list is present.
-extern "C" void releaseAnimObj(void* self, void* obj);
+extern "C" void releaseAnimObj(void* moveObj, void* obj);
 // CActParamAnim field setter (defined in kyoshin/action/CActParamAnim.cpp,
 // retail unmangled name; the retail body is stw r4,0x8(r3); blr). C
 // linkage keeps the call-site reloc at the plain retail name.
-extern "C" void setAnimOwner(void* self, void* value);// Battle-status setter (retail unmangled C symbol; canonical 5-arg form
+extern "C" void setAnimOwner(void* moveObj, void* value);// Battle-status setter (retail unmangled C symbol; canonical 5-arg form
 // matching CfObjectActor.hpp / CtrlNpc.hpp / all call sites; the retail
 // body only consumes r3-r6). Declared here so the CfObjectMove.cpp
 // definition inherits C linkage without a local extern "C".

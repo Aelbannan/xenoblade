@@ -131,15 +131,15 @@ extern "C" void Scn_SetPalFixFlag(u8* scene, unsigned char value);
 // that passes r4 through, so the 1-arg form is intentional here. The retail
 // 2-arg form (data + index) is declared in pluginCfs.cpp.
 extern "C" void CtrlObjectParam_ResolveEquipItem(CfGameManagerData1C* data);
-extern "C" void CtrlObjectParam_WriteEquipSlotValue(void* self, unsigned long index, void* value);
+extern "C" void CtrlObjectParam_WriteEquipSlotValue(void* gmObj, unsigned long index, void* value);
 
 // --- imports for the func_8007xxxx / func_8008xxxx target bodies ---
 // (retail C-linkage names; signature params are informational, the emitted
 // reloc symbol is the unmangled name)
-extern "C" void* __ct__80075298(void* self);
-extern "C" void* __ct__80186578(void* self);
-extern "C" void MenuSnd_ClearSlot_88584(void* self);
-extern "C" void BattleWork_InitStateWork(void* self);
+extern "C" void* __ct__80075298(void* gmObj);
+extern "C" void* __ct__80186578(void* gmObj);
+extern "C" void MenuSnd_ClearSlot_88584(void* gmObj);
+extern "C" void BattleWork_InitStateWork(void* gmObj);
 
 extern "C" void cfCam_seedFollowD();
 float getReloadDelay();
@@ -158,7 +158,7 @@ extern "C" void UIWin_SweepQueue(u32 value);
 extern "C" void CfScript_SleepReq2();
 extern "C" void evtUpdateSequenceKick();
 
-extern "C" void* __ct__Q22cf17UnkClass_8018EF3CFv(void* self);
+extern "C" void* __ct__Q22cf17UnkClass_8018EF3CFv(void* gmObj);
 
 // --- imports for func_80086B5C ---
 extern "C" void* MapFx_ResolveOwner(void* source);
@@ -195,7 +195,7 @@ extern u8 gSoundSystemInitFlag;
 extern "C" void cfCam_setClear04(void* manager, u32 mask, s32 flag);
 void loadLayoutScales();
 class UnkClass_805764CC;
-extern "C" void setTrackedTarget(UnkClass_805764CC* self, void* target, int flag, float value);
+extern "C" void setTrackedTarget(UnkClass_805764CC* gmObj, void* target, int flag, float value);
 extern "C" void cfCam_copyBlock16(void* dst, void* src);
 extern "C" void cfCam_syncFollowD();
 extern "C" void CfScript_MakeName(char* dest, const char* src1, const char* src2,
@@ -350,7 +350,7 @@ BdatTextEntry gmBdatNameEntry;
 // symbols.txt: Fv, but callers leave the index in r4 (see getPlayer).
 cf::CfObjectMove** getPlayerSlotPtr__Q22cf13CfGameManagerFv(cf::CfObjectMove** slots, int index);
 
-void __ct__Q22cf13CfGameManagerFv(cf::CfGameManager* self);
+void __ct__Q22cf13CfGameManagerFv(cf::CfGameManager* gmObj);
 
 void* __register_global_object(void* object, void* destructor, void* registration);
 }
@@ -684,9 +684,9 @@ extern "C" bool CfObject_isMoveActiveNow__Q22cf12CfObjectMoveFv(
     cf::CfObjectMove* player);
 // The +0xC4 move target (a cf::CActParamAnimGame).
 extern "C" void* cfCam_loadUnkC4(cf::CfObjectMove* player);
-extern "C" u32 testAnimMoveBit(const CActParamAnim* self);
+extern "C" u32 testAnimMoveBit(const CActParamAnim* gmObj);
 // Canonical signature from CfCam.hpp; the +0xC4 word is an object pointer.
-extern "C" unsigned int cfCam_getBit1_4EC(const void* self);
+extern "C" unsigned int cfCam_getBit1_4EC(const void* gmObj);
 
 extern "C" ItemListManager* getListB28__Fv();
 void loadLayoutScales();
@@ -893,7 +893,7 @@ struct ResourceLookup81694 {
 extern "C" Unk817A8Object* getManagerObjectA8__Q22cf13CfGameManagerFv();
 extern "C" bool isManagerFlag82C__Q22cf13CfGameManagerFv();
 
-extern "C" Unk815A4Object* __ct__800815A4(Unk815A4Object* self);
+extern "C" Unk815A4Object* __ct__800815A4(Unk815A4Object* gmObj);
 
 u32 CfRes_packThreeFields(u32 first, u32 second, u32 third);
 
@@ -908,8 +908,8 @@ extern "C" void func_80080F48__Q22cf13CfGameManagerFv(
 extern "C" Unk80EE4Data* createEffectForResource__Q22cf13CfGameManagerFv(
     void* object, u32 value);
 u32 CfRes_getHeapHandle();
-extern "C" Unk814BCObject* __ct__800814BC(Unk814BCObject* self);
-extern "C" Unk80338Object* __ct__80080338(Unk80338Object* self);
+extern "C" Unk814BCObject* __ct__800814BC(Unk814BCObject* gmObj);
+extern "C" Unk80338Object* __ct__80080338(Unk80338Object* gmObj);
 extern "C" void attachObjectText__Q22cf13CfGameManagerFv(
     Unk80EE4Data* data, const char* text, u32 value);
 extern "C" void clearTempTextBuffer__Q22cf13CfGameManagerFv(Unk87588Data* data);
@@ -919,7 +919,7 @@ extern "C" u32 Bdat_GetMaxRow_B1EC(void* file);
 u32 Bdat_GetRowBase_B41C(void* file);
 u32 CfRes_getAllocHandle();
 extern "C" void setObjectItemId__Q22cf13CfGameManagerFv(u8* data, u16 value);
-extern "C" Unk81B80Object* __ct__80081B80(Unk81B80Object* self);
+extern "C" Unk81B80Object* __ct__80081B80(Unk81B80Object* gmObj);
 struct FixStr32Storage {
     u8 data[0x24];
 };
@@ -973,7 +973,7 @@ extern "C" bool isAllEventsDone__Q22cf13CfGameManagerFv();
 
 extern "C" u32 isEventFlagActive__Q22cf13CfGameManagerFv(u32 value);
 
-extern "C" void cfCam_zeroVec3(void* self);
+extern "C" void cfCam_zeroVec3(void* gmObj);
 extern "C" f32 cosAnimFIdx(f32 angle);
 extern "C" f32 sinAnimFIdx(f32 angle);
 extern "C" void* writeVec3f(void* out, f32 x, f32 y, f32 z);
@@ -1003,7 +1003,7 @@ u32 Bdat_GetRowBase_B41C(void* file);
 
 extern "C" u8 __vt__Q22cf16CfObjectImplMove[];
 extern "C" u8 __vt__Q22cf15CfObjectImplEne[];
-extern "C" cf::CCharVoice* __ct__Q22cf10CCharVoiceFv(cf::CCharVoice* self);
+extern "C" cf::CCharVoice* __ct__Q22cf10CCharVoiceFv(cf::CCharVoice* gmObj);
 extern "C" void __ct__Q22cf14CCharEffectEneFv(void* effect);
 
 extern "C" void copyItemSourceNode__Q22cf13CfGameManagerFv(
@@ -1024,7 +1024,7 @@ extern "C" u32 CfRes_extractBits10_10(void* field);
 void CfRes_setE28Mask(u32 mask);
 extern "C" ItemListManager* getListB28__Fv();
 namespace cf { class CfObjectPc; }
-void CfObjectPc_applyArtsEntry(cf::CfObjectPc* self, void* destination, s32 itemId);
+void CfObjectPc_applyArtsEntry(cf::CfObjectPc* gmObj, void* destination, s32 itemId);
 void CtrlObjectParam_CopyCharRow(u32 rowA, u32 rowB);
 extern "C" u8 __vt__Q22cf18CfObjectImplWalker[];
 extern "C" u8 __vt__Q22cf14CfObjectImplPc[];
@@ -1034,17 +1034,17 @@ extern "C" void __ct__Q22cf11CCharEffectFv(void* effect);
 extern "C" u8 __vt__Q22cf15CfObjectImplObj[];
 extern "C" u8 __vt__Q22cf14CCharEffectObj[];
 extern "C" void __ct__Q22cf12CPartsChangeFv(void* parts);
-static inline Unk815A4Object* initUnk815A4Base(Unk815A4Object* self) {
-    self->field_0x4 = 0;
-    self->field_0x8 = 0;
-    self->vtable_0x0 = __vt__Q22cf16CfObjectImplMove;
-    self->vtable_0xC = &__vt__Q22cf16CfObjectImplMove[0xB4];
-    self->vtable_0x10 = &__vt__Q22cf16CfObjectImplMove[0xC4];
-    self->field_0x14 = 0;
-    self->field_0x18 = 0;
-    self->field_0x1C = 0;
-    __ct__Q22cf10CCharVoiceFv(&self->voice_0x28);
-    return self;
+static inline Unk815A4Object* initUnk815A4Base(Unk815A4Object* gmObj) {
+    gmObj->field_0x4 = 0;
+    gmObj->field_0x8 = 0;
+    gmObj->vtable_0x0 = __vt__Q22cf16CfObjectImplMove;
+    gmObj->vtable_0xC = &__vt__Q22cf16CfObjectImplMove[0xB4];
+    gmObj->vtable_0x10 = &__vt__Q22cf16CfObjectImplMove[0xC4];
+    gmObj->field_0x14 = 0;
+    gmObj->field_0x18 = 0;
+    gmObj->field_0x1C = 0;
+    __ct__Q22cf10CCharVoiceFv(&gmObj->voice_0x28);
+    return gmObj;
 }
 
 extern "C" u8 __vt__Q22cf15CfObjectImplNpc[];
@@ -3263,18 +3263,18 @@ void cf::CfObject::CfObject_syncMoveHead(float deg) {
     mRot.y = deg * ml::deg2rad;
 }
 
-extern "C" Unk80338Object* __ct__80080254(Unk80338Object* self) {
-    Unk80338Object* result = self;
+extern "C" Unk80338Object* __ct__80080254(Unk80338Object* gmObj) {
+    Unk80338Object* result = gmObj;
     u32 zero = 0;
-    self->field_0x4 = zero;
-    self->field_0x8 = zero;
-    self->vtable_0x0 = __vt__Q22cf16CfObjectImplMove;
-    self->vtable_0xC = &__vt__Q22cf16CfObjectImplMove[0xB4];
-    self->vtable_0x10 = &__vt__Q22cf16CfObjectImplMove[0xC4];
-    self->field_0x14 = zero;
-    self->field_0x18 = zero;
-    self->field_0x1C = zero;
-    __ct__Q22cf10CCharVoiceFv(&self->voice_0x28);
+    gmObj->field_0x4 = zero;
+    gmObj->field_0x8 = zero;
+    gmObj->vtable_0x0 = __vt__Q22cf16CfObjectImplMove;
+    gmObj->vtable_0xC = &__vt__Q22cf16CfObjectImplMove[0xB4];
+    gmObj->vtable_0x10 = &__vt__Q22cf16CfObjectImplMove[0xC4];
+    gmObj->field_0x14 = zero;
+    gmObj->field_0x18 = zero;
+    gmObj->field_0x1C = zero;
+    __ct__Q22cf10CCharVoiceFv(&gmObj->voice_0x28);
     result->vtable_0x0 = __vt__Q22cf14CfObjectImplPc;
     result->vtable_0xC = &__vt__Q22cf14CfObjectImplPc[0xB4];
     result->vtable_0x10 = &__vt__Q22cf14CfObjectImplPc[0xC4];
@@ -3294,18 +3294,18 @@ extern "C" Unk80338Object* __ct__80080254(Unk80338Object* self) {
 }
 
 
-extern "C" Unk80338Object* __ct__80080338(Unk80338Object* self) {
-    Unk80338Object* result = self;
+extern "C" Unk80338Object* __ct__80080338(Unk80338Object* gmObj) {
+    Unk80338Object* result = gmObj;
     u32 zero = 0;
-    self->field_0x4 = zero;
-    self->field_0x8 = zero;
-    self->vtable_0x0 = __vt__Q22cf16CfObjectImplMove;
-    self->vtable_0xC = &__vt__Q22cf16CfObjectImplMove[0xB4];
-    self->vtable_0x10 = &__vt__Q22cf16CfObjectImplMove[0xC4];
-    self->field_0x14 = zero;
-    self->field_0x18 = zero;
-    self->field_0x1C = zero;
-    __ct__Q22cf10CCharVoiceFv(&self->voice_0x28);
+    gmObj->field_0x4 = zero;
+    gmObj->field_0x8 = zero;
+    gmObj->vtable_0x0 = __vt__Q22cf16CfObjectImplMove;
+    gmObj->vtable_0xC = &__vt__Q22cf16CfObjectImplMove[0xB4];
+    gmObj->vtable_0x10 = &__vt__Q22cf16CfObjectImplMove[0xC4];
+    gmObj->field_0x14 = zero;
+    gmObj->field_0x18 = zero;
+    gmObj->field_0x1C = zero;
+    __ct__Q22cf10CCharVoiceFv(&gmObj->voice_0x28);
     result->vtable_0x0 = __vt__Q22cf14CfObjectImplPc;
     result->vtable_0xC = &__vt__Q22cf14CfObjectImplPc[0xB4];
     result->vtable_0x10 = &__vt__Q22cf14CfObjectImplPc[0xC4];
@@ -3332,13 +3332,13 @@ void cf::CObjectParam::CObjectParam_UnkVirtualFunc4() {
 // scale +/- 3pi/4, mode 0 writes the constant 1.0 into out+4; every
 // path then stores the aim vector via addVec3f.
 extern "C" void func_8008064C__Q22cf13CfGameManagerFv(
-    cf::CfCamPosSource* self, s32 mode, void* out) {
-    if (self != nullptr) {
+    cf::CfCamPosSource* gmObj, s32 mode, void* out) {
+    if (gmObj != nullptr) {
         // Slot owner: cf::CfObject owns 0xCC (getMoveHeadAngle) / 0xAC
         // (getPosVector) - CfCam.hpp:10; the source object arrives as
         // CfObjectMove (code_8018F8D8 passes unk94[0]), same vtable prefix.
         // Inline casts (no new local) to preserve MWCC's register coloring.
-    f32 scale = reinterpret_cast<cf::CfObject*>(self)->CfObject_getMoveHeadAngle();
+    f32 scale = reinterpret_cast<cf::CfObject*>(gmObj)->CfObject_getMoveHeadAngle();
     if (mode == 0) {
         cfCam_zeroVec3(out);
         *(f32*)((u8*)out + 4) = 1.0f;
@@ -3360,7 +3360,7 @@ extern "C" void func_8008064C__Q22cf13CfGameManagerFv(
         copyVec3Words(out, &tmp);
     }
         addVec3f(out,
-                      reinterpret_cast<cf::CfObject*>(self)->CfObject_getPosVector());
+                      reinterpret_cast<cf::CfObject*>(gmObj)->CfObject_getPosVector());
     } else {
         cfCam_zeroVec3(out);
     }
@@ -3597,8 +3597,8 @@ extern "C" Unk80EE4Data* createMapObjectInstance__Q22cf13CfGameManagerFv(
     return result;
 }
 
-extern "C" Unk814BCObject* __ct__800814BC(Unk814BCObject* self) {
-    Unk814BCObject* result = self;
+extern "C" Unk814BCObject* __ct__800814BC(Unk814BCObject* gmObj) {
+    Unk814BCObject* result = gmObj;
     Unk814BCObject* base = result;
     base->field_0x4 = 0;
     base->field_0x8 = 0;
@@ -3618,8 +3618,8 @@ extern "C" Unk814BCObject* __ct__800814BC(Unk814BCObject* self) {
     return result;
 }
 
-extern "C" Unk815A4Object* __ct__800815A4(Unk815A4Object* self) {
-    Unk815A4Object* result = self;
+extern "C" Unk815A4Object* __ct__800815A4(Unk815A4Object* gmObj) {
+    Unk815A4Object* result = gmObj;
     Unk815A4Object* base = result;
     base->field_0x4 = 0;
     base->field_0x8 = 0;
@@ -3805,23 +3805,23 @@ extern "C" Unk80EE4Data* func_80081A40__Q22cf13CfGameManagerFv(
     return result;
 }
 
-extern "C" Unk81B80Object* __ct__80081B80(Unk81B80Object* self) {
-    self->field_0x4 = 0;
-    self->field_0x8 = 0;
-    self->vtable_0x0 = __vt__Q22cf16CfObjectImplMove;
-    self->vtable_0xC = &__vt__Q22cf16CfObjectImplMove[0xB4];
-    self->vtable_0x10 = &__vt__Q22cf16CfObjectImplMove[0xC4];
-    self->field_0x14 = 0;
-    self->field_0x18 = 0;
-    self->field_0x1C = 0;
-    __ct__Q22cf10CCharVoiceFv(&self->voice_0x28);
-    self->vtable_0x0 = __vt__Q22cf15CfObjectImplEne;
-    self->vtable_0xC = &__vt__Q22cf15CfObjectImplEne[0xB4];
-    self->vtable_0x10 = &__vt__Q22cf15CfObjectImplEne[0xC4];
-    self->vtable_0x68 = &__vt__Q22cf15CfObjectImplEne[0xF0];
-    __ct__Q22cf14CCharEffectEneFv(&self->effect_0x6C);
-    self->field_0x36C = 0;
-    return self;
+extern "C" Unk81B80Object* __ct__80081B80(Unk81B80Object* gmObj) {
+    gmObj->field_0x4 = 0;
+    gmObj->field_0x8 = 0;
+    gmObj->vtable_0x0 = __vt__Q22cf16CfObjectImplMove;
+    gmObj->vtable_0xC = &__vt__Q22cf16CfObjectImplMove[0xB4];
+    gmObj->vtable_0x10 = &__vt__Q22cf16CfObjectImplMove[0xC4];
+    gmObj->field_0x14 = 0;
+    gmObj->field_0x18 = 0;
+    gmObj->field_0x1C = 0;
+    __ct__Q22cf10CCharVoiceFv(&gmObj->voice_0x28);
+    gmObj->vtable_0x0 = __vt__Q22cf15CfObjectImplEne;
+    gmObj->vtable_0xC = &__vt__Q22cf15CfObjectImplEne[0xB4];
+    gmObj->vtable_0x10 = &__vt__Q22cf15CfObjectImplEne[0xC4];
+    gmObj->vtable_0x68 = &__vt__Q22cf15CfObjectImplEne[0xF0];
+    __ct__Q22cf14CCharEffectEneFv(&gmObj->effect_0x6C);
+    gmObj->field_0x36C = 0;
+    return gmObj;
 }
 
 

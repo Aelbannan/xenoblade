@@ -497,7 +497,7 @@ public:
 #include "kyoshin/code_801A929C.hpp"
 extern "C" void CamEvtReleaseAllSlots(CfCamEventManager* object);
 extern "C" void* __dt__Q22cf13CfGameManagerFv(
-    cf::CfGameManager* self, s32 deleteFlag);
+    cf::CfGameManager* gmObj, s32 deleteFlag);
 // CtrlObjectParam_ResolveEquipItem is declared TU-locally where it is called (CfGameManager.cpp
 // thunk passes 1 arg + r4 passthrough; pluginCfs.cpp declares the full
 // 2-arg retail signature). Kept out of this header to avoid conflicting
@@ -533,7 +533,7 @@ cf::CfObject* firstObjB68();
 cf::CfObject* nextObjB48(cf::CfObject* obj);
 cf::CfObject* nextObjB68(cf::CfObject* obj);
 namespace cf {
-extern "C" void CfObjectMove_relaySubB0Slot2C(void* self);
+extern "C" void CfObjectMove_relaySubB0Slot2C(void* gmObj);
 }
 extern "C" u32 gEffectSystem[];
 void* getReslistB88();
@@ -606,11 +606,11 @@ extern "C" void func_8012F87C(u32 value);
 void CCharVoiceMan_DestroySingleton();
 extern "C" void destroyHelpManager();
 void CItemBlock_free();
-extern "C" void* __dt__801A9F78(void* self, s32 deleteFlag);
-extern "C" void* __dt__801865C4(void* self, int flags);
-extern "C" void* __dt__8007540C(void* self, s32 deleteFlag);
-extern "C" void* __dt__801886EC(void* self, s32 deleteFlag);
-extern "C" void* __dt__Q22cf17UnkClass_8018EF3CFv(void* self, s32 deleteFlag);
+extern "C" void* __dt__801A9F78(void* gmObj, s32 deleteFlag);
+extern "C" void* __dt__801865C4(void* gmObj, int flags);
+extern "C" void* __dt__8007540C(void* gmObj, s32 deleteFlag);
+extern "C" void* __dt__801886EC(void* gmObj, s32 deleteFlag);
+extern "C" void* __dt__Q22cf17UnkClass_8018EF3CFv(void* gmObj, s32 deleteFlag);
 extern "C" void CfScript_ResetMgr();
 extern "C" void CtrlRemote_InitSharedBufVoid();
 extern "C" u32 stopSoundMan__Fv();
@@ -670,9 +670,9 @@ extern "C" void queueSceneEventA__Q22cf13CfGameManagerFv(u32 first, u32 second,
                                                          u32 third, u32 fourth,
                                                          float value);
 // --- func_80086778 bdat-object collision imports (defined in CfObjectColl unit) ---
-extern "C" void func_800AC110(void* self, const void* pA, const void* pB, float f);
-extern "C" void func_800AC1BC(void* self, const void* pA, const void* pB, float f);
-extern "C" void func_800AC450(void* self, unsigned long a, unsigned long b);
+extern "C" void func_800AC110(void* gmObj, const void* pA, const void* pB, float f);
+extern "C" void func_800AC1BC(void* gmObj, const void* pA, const void* pB, float f);
+extern "C" void func_800AC450(void* gmObj, unsigned long a, unsigned long b);
 // CHelpManager singleton (func_802959AC argument; .sdata).
 // Event-done halfword countdown flag (.sbss) cleared by resetBattlePresentation.
 extern u16 gCfNandRestoredEventFlag;
@@ -696,10 +696,10 @@ extern "C" void func_80069F2C();
 
 // --- func_8007F1FC imports (CtrlObjectParam / cfsys CTaskParty units) ---
 extern "C" void func_8009E3C0();
-int CtrlObjectParam_ClearSlotValue(cf::CtrlObjectParamSlots* self, int value);
-int CtrlObjectParam_InsertSlotValue(cf::CtrlObjectParamSlots* self, int value, int type);
-extern "C" int func_8009E574(cf::CtrlObjectParamSlots* self, int value, int type, int index);
-extern "C" void func_8009E838(u8* self);
+int CtrlObjectParam_ClearSlotValue(cf::CtrlObjectParamSlots* gmObj, int value);
+int CtrlObjectParam_InsertSlotValue(cf::CtrlObjectParamSlots* gmObj, int value, int type);
+extern "C" int func_8009E574(cf::CtrlObjectParamSlots* gmObj, int value, int type, int index);
+extern "C" void func_8009E838(u8* gmObj);
 s32 countCollepedia();
 extern "C" void CItem_famFlag(u32 v, u32 set);
 extern "C" u32 CtrlObjectParam_GetArtsDataWord(void* data);
@@ -731,7 +731,7 @@ namespace cf { class ItemImpl; }
 typedef cf::ItemImpl CItemImpl;
 // Canonical declaration from the definition in kyoshin/cf/CItem.cpp; this
 // unity header reaches it without pulling in all of CItem.hpp.
-CItemImpl* CItem_initItemImplInstances(CItemData* self);
+CItemImpl* CItem_initItemImplInstances(CItemData* gmObj);
 extern "C" void func_8009DB28(void* data, u32 index);
 extern "C" void func_8009D790_full(void* data, u32 index);
 extern "C" void func_80141D48(void* dst, void* src, u8 value);

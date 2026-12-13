@@ -137,31 +137,31 @@ namespace cf{
 // cf::CBattleManager::CheckUnk84Flag(u32) declared above.
 
 // Per-frame battle-manager update (retail-unmangled updateBattleManager).
-void updateBattleManager(cf::CBattleManager* self);
+void updateBattleManager(cf::CBattleManager* btlMgr);
 
 // Battle event dispatch (retail-unmangled func_800F3970).
-extern "C" void func_800F3970(void* self, void* obj1, void* obj2, s32 idx, s32 addVal);
+extern "C" void func_800F3970(void* btlMgr, void* obj1, void* obj2, s32 idx, s32 addVal);
 
 struct BattleObjAccessor;
 struct BattleMoveObjAccessor;
 struct Func800EA9A8_Arg5;
 
 bool CBattleMan_ListHasValue(void* mgr, unsigned int value);
-void* CBattleMan_NextListItem(void* self);
-void* CBattleMan_FindNextActorRef(void* self, void* value);
-void CBattleMan_HandleMoveType45(void* self, BattleObjAccessor* obj, void* enemy,
+void* CBattleMan_NextListItem(void* btlMgr);
+void* CBattleMan_FindNextActorRef(void* btlMgr, void* value);
+void CBattleMan_HandleMoveType45(void* btlMgr, BattleObjAccessor* obj, void* enemy,
                                  BattleMoveObjAccessor* move);
-void CBattleMan_FireActorEvent918(void* self, BattleObjAccessor* actor,
+void CBattleMan_FireActorEvent918(void* btlMgr, BattleObjAccessor* actor,
                                   Func800EA9A8_Arg5* arg, void* id);
 void CBattleMan_RunBattleEvent(u32 a, u32 b, void* c, u32 d);
-void CBattleMan_ClearEventNotify(void* self, u32 id, u16 subId);
+void CBattleMan_ClearEventNotify(void* btlMgr, u32 id, u16 subId);
 void CBattleMan_ClearActorStatus(void* ignored, void* actor, void* arg);
-int CBattleMan_GetUnk94Count(void* self, int key);
+int CBattleMan_GetUnk94Count(void* btlMgr, int key);
 // CBattleMan_SetPartyFlagReset / BumpUnk94Key / FindActorByKind /
 // RaiseBattleFlag10 / DropBattleFlag10 / RefreshChainEnum are now
 // real cf::CBattleManager members above.
 // (line-neutral)
 // (line-neutral)
-void CBattleMan_MarkList48Flag40(void* self);
+void CBattleMan_MarkList48Flag40(void* btlMgr);
 void CBattleMan_RefreshChainEnum(cf::CBattleManager* mgr);
 

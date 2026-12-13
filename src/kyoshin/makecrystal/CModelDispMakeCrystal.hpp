@@ -215,12 +215,12 @@ public:
 // Canonical C++ declarations for the free helpers defined by this unit.
 // MWCC mangles these names; callers include this header instead of keeping
 // flat extern "C" copies.
-void MakeCrystal_InitFiles(CModelDispMakeCrystal* self);
-void MakeCrystal_CleanupFiles(CModelDispMakeCrystal* self);
-void MakeCrystal_TickAll(CModelDispMakeCrystal* self);
-void MakeCrystal_DrawAll(CModelDispMakeCrystal* self, nw4r::lyt::DrawInfo* drawInfo);
-int MakeCrystal_CheckReady(CModelDispMakeCrystal* self);
-int MakeCrystal_GetPromptState(CModelDispMakeCrystal* self);
+void MakeCrystal_InitFiles(CModelDispMakeCrystal* obj);
+void MakeCrystal_CleanupFiles(CModelDispMakeCrystal* obj);
+void MakeCrystal_TickAll(CModelDispMakeCrystal* obj);
+void MakeCrystal_DrawAll(CModelDispMakeCrystal* obj, nw4r::lyt::DrawInfo* drawInfo);
+int MakeCrystal_CheckReady(CModelDispMakeCrystal* obj);
+int MakeCrystal_GetPromptState(CModelDispMakeCrystal* obj);
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 
@@ -230,7 +230,7 @@ struct CMCryColorRow { u8 c[3]; };
 extern "C" const CMCryColorRow sCrystalColorTable[]; // name-guess: 8 color rows indexed by collected-flag byte
 // Retail hard symbols with C linkage (defined in this TU's retail .o).
 namespace cf { class CActParamAnimGame; }
-extern "C" void __ct__Q22cf17CActParamAnimGameFv(cf::CActParamAnimGame* self);
+extern "C" void __ct__Q22cf17CActParamAnimGameFv(cf::CActParamAnimGame* obj);
 
 
 // Plain-C-linkage functions defined in this TU (retail symbol = plain name).

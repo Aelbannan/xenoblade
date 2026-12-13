@@ -51,11 +51,11 @@ CBattleState::CBattleState() {
 // helpers), indexing entries[j] straight from `this` so the +0x8 array base
 // folds into the load displacements (0x14, 0x48, ...) and the scan base
 // stays `this` (retail mr r4, r26).
-static int findBattleEntry(cf::CBattleState* self, u32 id) {
+static int findBattleEntry(cf::CBattleState* btlState, u32 id) {
     cf::CBattleStateEntryArray* v;
     int j;
 
-    v = (cf::CBattleStateEntryArray*)self;
+    v = (cf::CBattleStateEntryArray*)btlState;
     for (j = 0; j < 0x68; j++) {
         if (id == v->entries[j].unk0C) {
             return 1;
@@ -67,11 +67,11 @@ static int findBattleEntry(cf::CBattleState* self, u32 id) {
 // Duplicate of findBattleEntry for CBattleState_clearEntriesByMask: a separate
 // static body lets -ipa inline it there independently without perturbing
 // clearStagingEntries's codegen.
-static int isBattleIdLive(cf::CBattleState* self, u32 id, int groups) {
+static int isBattleIdLive(cf::CBattleState* btlState, u32 id, int groups) {
     cf::CBattleStateEntryArray* v;
     int j;
 
-    v = (cf::CBattleStateEntryArray*)self;
+    v = (cf::CBattleStateEntryArray*)btlState;
     for (j = 0; j < groups * 8; j++) {
         if (id == v->entries[j].unk0C) {
             return 1;
@@ -344,11 +344,11 @@ void cf::CBattleState::CBattleState_applyArtsTable(const cf::CBattleStateSrcEntr
 //
 // Duplicate of findBattleEntry for CBattleState_applyEventEntry: a separate
 // static body lets -ipa inline it there independently.
-static int isBattleIdUsed(cf::CBattleState* self, u32 id) {
+static int isBattleIdUsed(cf::CBattleState* btlState, u32 id) {
     cf::CBattleStateEntryArray* v;
     int j;
 
-    v = (cf::CBattleStateEntryArray*)self;
+    v = (cf::CBattleStateEntryArray*)btlState;
     for (j = 0; j < 0x68; j++) {
         if (id == v->entries[j].unk0C) {
             return 1;
@@ -1041,15 +1041,15 @@ void cf::CBattleState::CBattleState_clearStagingEntry(u32 id) {
 void* cf::CBattleState::CBattleState_getStatusSlot(int index) {
     return (char*)&((cf::CBattleStateEntryArray*)this)->entries[index];
 }
-extern "C" void* CBattleState_fetchStatusSlot__Q22cf12CBattleStateFv(cf::CBattleState* self, unsigned long idx) {
-    return (char*)&((cf::CBattleStateEntryArray*)self)->entries[idx];
+extern "C" void* CBattleState_fetchStatusSlot__Q22cf12CBattleStateFv(cf::CBattleState* btlState, unsigned long idx) {
+    return (char*)&((cf::CBattleStateEntryArray*)btlState)->entries[idx];
 }
-extern "C" void* CBattleState_getEventSlot__Q22cf12CBattleStateFv(cf::CBattleState* self, unsigned long idx) {
-    return (char*)&((cf::CBattleStateEntry*)(self->unk8 + 0x680))[idx];
+extern "C" void* CBattleState_getEventSlot__Q22cf12CBattleStateFv(cf::CBattleState* btlState, unsigned long idx) {
+    return (char*)&((cf::CBattleStateEntry*)(btlState->unk8 + 0x680))[idx];
 }
 // Recovered extern "C" forms keep the retail Fv symbol (vfunc15 precedent).
-extern "C" void* CBattleState_readStatusSlot__Q22cf12CBattleStateFv(void* self, int idx) {
-    return (char*)self + idx * 0x34 + 0xd08;
+extern "C" void* CBattleState_readStatusSlot__Q22cf12CBattleStateFv(void* btlState, int idx) {
+    return (char*)btlState + idx * 0x34 + 0xd08;
 }
 // countBattleStatusEntries: r3 = self, r4 = id. Counts the 0x68 status slots at
 // self+0x8 (stride 0x34) whose unk0C halfword equals id; ids >= 0x12f
@@ -1058,8 +1058,8 @@ extern "C" void* CBattleState_readStatusSlot__Q22cf12CBattleStateFv(void* self, 
 // Inlined count helper: the -ipa file-inline of a static helper reproduces
 // the retail 13x8 mtctr/bdnz unroll with the dead +7 shadow counter (same
 // mechanism as findBattleEntry in clearStagingEntries).
-static int countBattleEntries(cf::CBattleState* self, u32 id) {
-    cf::CBattleStateEntryArray* v = (cf::CBattleStateEntryArray*)self;
+static int countBattleEntries(cf::CBattleState* btlState, u32 id) {
+    cf::CBattleStateEntryArray* v = (cf::CBattleStateEntryArray*)btlState;
     int j;
     int count = 0;
 

@@ -86,20 +86,20 @@ public:
                                u8** out48, u8** out4);
     void adjustBufferOffsets(int unused, int unused2, int delta);
 
-    static void registerChildSlot(UnkClass_8046D144* self, ::LODChildDesc* desc,
+    static void registerChildSlot(UnkClass_8046D144* memMan, ::LODChildDesc* desc,
                                   u8* mtx, int index);
     static void handleViewUpdate(nw4r::g3d::ScnProc* proc, int param);
-    static int bindResMdl(UnkClass_8046D144* self, CScn* archive, u32 mdlIdx,
+    static int bindResMdl(UnkClass_8046D144* memMan, CScn* archive, u32 mdlIdx,
                           u32 packed, const f32* mtxSrc);
-    static s32 acquireResFileSlot(UnkClass_8046D144* self,
+    static s32 acquireResFileSlot(UnkClass_8046D144* memMan,
                                   UnkClass_8046D144* pool, s32 id, s32* out);
-    static int bindModelToSlot(UnkClass_8046D144* self, CScn* archive,
+    static int bindModelToSlot(UnkClass_8046D144* memMan, CScn* archive,
                                nw4r::g3d::ResFile* resFile, u32 id, int mdlIdx,
                                const f32* mtxSrc);
-    static void delegateMergeToSub(LODMemMan* self, u32 target);
+    static void delegateMergeToSub(LODMemMan* memMan, u32 target);
     static void mergeElementList(LODElem20* list, u32 target);
-    static u8* allocatePoolBlock(LODPoolBlock* self, u32 size, int id);
-    static LODPoolBlock* findPoolBlockById(LODPoolBlock* self, int id);
+    static u8* allocatePoolBlock(LODPoolBlock* memMan, u32 size, int id);
+    static LODPoolBlock* findPoolBlockById(LODPoolBlock* memMan, int id);
     static void markPoolBlockReady(LODPoolBlock* list, u32 target);
     static void initElementList(LODElemList* head, u32 arg);
 

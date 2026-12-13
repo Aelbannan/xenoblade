@@ -142,9 +142,9 @@ public:
 // several of these (e.g. cfCam_nopVirtFloat takes one argument at this call site).
 extern "C" float cfCam_vecToAngles(ml::CVec3* pos274, ml::CVec3* lookat, ml::CVec3* out);
 extern "C" void cfCam_pickFollowAim(void* out);
-cf::CfCamDispatch* CfCamEvent_initCamIntfInstances(cf::CfCamEvent* self);
+cf::CfCamDispatch* CfCamEvent_initCamIntfInstances(cf::CfCamEvent* camEvt);
 extern const f32 lbl_eu_80666268;
-extern "C" void cfCam_andcUnk04(void* self, u32 mask);  // clears bits in the 0x04 flag word
+extern "C" void cfCam_andcUnk04(void* camEvt, u32 mask);  // clears bits in the 0x04 flag word
 
 // Minimal layout region of CfCamFollow: only the vtable slot (offset 0x00) is
 // touched here, to install the camera-event vtable in the factory.
@@ -152,7 +152,7 @@ struct CfCamFollowSlot {
     void* table;  // 0x00
 };
 
-extern "C" cf::CfCamFollow* __ct__cf_CfCamFollow(void* self, void* arg1, void* arg2);
+extern "C" cf::CfCamFollow* __ct__cf_CfCamFollow(void* camEvt, void* arg1, void* arg2);
 
 // Camera-event factory imports.
 u32 CfRes_getHeapHandle();

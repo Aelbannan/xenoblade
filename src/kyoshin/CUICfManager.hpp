@@ -247,18 +247,18 @@ struct CUICfIdTable {
 class CUICfManager;
 
 // Retail flat (unmangled) ctor symbol; the placement-new shim in the .cpp.
-extern "C" void* __ct__CUICfManager(CUICfManager* self, class CScnNw4r* pScene,
+extern "C" void* __ct__CUICfManager(CUICfManager* uiMgr, class CScnNw4r* pScene,
                                     unsigned long mHandle);
 
 // Same hidden-arg ABI: the retail OnFileEvent symbol is a no-arg member
 // (`Fv`) but the body reads r4 as the CEventFile* from the IWorkEvent
 // dispatcher (see the onFileEventThunk thunk). Declared extern "C" before the
 // class so the in-class friend binds to this same C linkage.
-extern "C" bool OnFileEvent__12CUICfManagerFv(CUICfManager* self, CEventFile* evt);
+extern "C" bool OnFileEvent__12CUICfManagerFv(CUICfManager* uiMgr, CEventFile* evt);
 
 // Flat retail helper that fills the CTTask move-function words; it needs
 // member access to the protected CTTask base storage.
-extern "C" void CUICfManager_initEventTriplet(CUICfManager* self);
+extern "C" void CUICfManager_initEventTriplet(CUICfManager* uiMgr);
 
 struct CUICfInitSlot {
     u8 unk00[4];
@@ -383,7 +383,7 @@ private:
 
     // The retail OnFileEvent body is emitted under this extern "C" free
     // function (Fv name + real CEventFile* arg); grant it member access.
-    friend bool OnFileEvent__12CUICfManagerFv(CUICfManager* self, CEventFile* evt);
+    friend bool OnFileEvent__12CUICfManagerFv(CUICfManager* uiMgr, CEventFile* evt);
 }; // size = 0xC94
 
 // Canonical C++ declarations for this unit's exported free functions.

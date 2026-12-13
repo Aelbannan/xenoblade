@@ -112,8 +112,8 @@ void CUICfManager::dtorThunk54() {
 // callee after adjusting `this` by -0x58. Emitted under the extern "C" flat
 // name so the exact retail symbol is produced (OnFileEvent precedent); the
 // in-class no-arg declaration stays declared-only.
-extern "C" void eventDispatchThunk__12CUICfManagerFv(CUICfManager* self, int id, int a1, int a2) {
-    ((CUICfManager*)((char*)self - 0x58))->eventDispatch(id, a1, a2);
+extern "C" void eventDispatchThunk__12CUICfManagerFv(CUICfManager* uiMgr, int id, int a1, int a2) {
+    ((CUICfManager*)((char*)uiMgr - 0x58))->eventDispatch(id, a1, a2);
 }
 
 // us-80136aa8
@@ -123,7 +123,7 @@ void CUICfManager::dtorThunk58() {
 
 void CUICfManager::Init() {
     CUICfInitProcess* process;
-    CUICfManager* self = this;
+    CUICfManager* uiMgr = this;
     char* vtFinal;
     u32 ptmfWord1;
     u32 ptmfWord0;
@@ -1178,8 +1178,8 @@ unlink_done:
 // triplet (lbl_eu_8052E294) onto self+0x3C. The pair copy stores w1 before
 // w0 (retail lwzu/lwz + reversed stw pair + trailing word).
 extern u32 lbl_eu_8052E294[3];
-extern "C" void CUICfManager_initEventTriplet(CUICfManager* self) {
-    if (self->mFileHandle != 0) {
+extern "C" void CUICfManager_initEventTriplet(CUICfManager* uiMgr) {
+    if (uiMgr->mFileHandle != 0) {
         return;
     }
     u32 w0;
@@ -1187,7 +1187,7 @@ extern "C" void CUICfManager_initEventTriplet(CUICfManager* self) {
     const u32* src = (const u32*)lbl_eu_8052E294;
     w0 = src[0];
     w1 = src[1];
-    u32* dst = reinterpret_cast<u32*>(&self->mMoveFunc);
+    u32* dst = reinterpret_cast<u32*>(&uiMgr->mMoveFunc);
     dst[1] = w1;
     dst[0] = w0;
     dst[2] = src[2];
@@ -2146,17 +2146,17 @@ extern "C" void CUICfManager_sortSlotList(u8* base) {
 // Retail keeps a flat unmangled ctor symbol, so the constructor is written as
 // a global function (CQuestWindow idiom); the creator CUICfManager_createInstance calls the
 // literal retail name.
-extern "C" void* __ct__CUICfManager(CUICfManager* self, CScnNw4r* pScene,
+extern "C" void* __ct__CUICfManager(CUICfManager* uiMgr, CScnNw4r* pScene,
                                     mtl::ALLOC_HANDLE mHandle) {
-    CUICfManager* const this_ = self;
+    CUICfManager* const this_ = uiMgr;
     // CTTask<CUICfManager> base-ctor emulation (a flat ctor gets no implicit
     // base construction): CProcess base, temp vtable, two null move/draw PTMF
     // triples into 0x3C..0x50, composite vtable + secondary-subobject slots.
     // The secondary vtable slots are plain label arithmetic: naming an
     // lvalue here makes it live across __ct__8CProcessFv and MWCC responds
     // with an stmw/lmw prologue (retail keeps everything in scratch regs).
-    u32* w = (u32*)self;
-    __ct__8CProcessFv(reinterpret_cast<CProcess*>(self));
+    u32* w = (u32*)uiMgr;
+    __ct__8CProcessFv(reinterpret_cast<CProcess*>(uiMgr));
     w[4] = (u32)lbl_eu_8052E444;          // 0x10 temp vtable
     w[15] = __ptmf_null[0];               // 0x3C move ptmf
     w[16] = __ptmf_null[1];
@@ -2223,7 +2223,7 @@ extern "C" void* __ct__CUICfManager(CUICfManager* self, CScnNw4r* pScene,
     for (u32 i = 0; i < 0xc; i++) {
         this_->unk138[i].next = NULL;
     }
-    return self;
+    return uiMgr;
 
 }
 // Singleton creator (us-801341b8): fall back to the MEM2 handle when the
@@ -2320,7 +2320,7 @@ slot_found:
 }
 // CUICfManager_createQueuedMenus: create the menu via CMenuMiniMap2::create and queue it
 // (mFlags bit 0x2; busy-bit/accessor gates + scene-mode guard).
-extern "C" u32 CUICfManager_createQueuedMenus(CUICfManager* self) {
+extern "C" u32 CUICfManager_createQueuedMenus(CUICfManager* uiMgr) {
     CUICfManager* inst;
     volatile u32 savedRet;
     int i;
@@ -2848,7 +2848,7 @@ slot_found:
 // us-8013492c: create the pause-style menu via CMenuPause's factory and queue
 // it. The 3rd factory arg is the u8-narrowed first param, the 2nd is the
 // caller's scene id or the manager's own unk11C when 0.
-extern "C" u32 CUICfManager_queuePauseItemMenu(CUICfManager* self, u32 arg1, u32 arg2) {
+extern "C" u32 CUICfManager_queuePauseItemMenu(CUICfManager* uiMgr, u32 arg1, u32 arg2) {
     CUICfManager* inst;
     volatile u32 savedRet;
     int i;
@@ -2863,7 +2863,7 @@ extern "C" u32 CUICfManager_queuePauseItemMenu(CUICfManager* self, u32 arg1, u32
     {
         u32 tempRet = reinterpret_cast<u32>(CMenuItem::create(
             reinterpret_cast<CProcess*>(inst->unk144),
-            reinterpret_cast<CScn*>(arg1 != 0 ? arg1 : inst->unk11C), (u8)self, arg2));
+            reinterpret_cast<CScn*>(arg1 != 0 ? arg1 : inst->unk11C), (u8)uiMgr, arg2));
         savedRet = tempRet;
         if (tempRet == 0) {
             return 0;
@@ -4228,9 +4228,9 @@ CUICfManager::~CUICfManager() {
 // in the .hpp so the exact Fv symbol name is produced; the class's member
 // `void OnFileEvent()` stays declared-only and the thunk's bl binds here.
 // ---------------------------------------------------------------------------
-static inline void loadPackedFont(CUICfManager* self, nw4r::ut::PackedFont& target,
+static inline void loadPackedFont(CUICfManager* uiMgr, nw4r::ut::PackedFont& target,
                                   int nameOff, u8*& fd) {
-    fd = static_cast<u8*>(self->mArcResourceAccessor->GetResource(
+    fd = static_cast<u8*>(uiMgr->mArcResourceAccessor->GetResource(
         0x666e7461, reinterpret_cast<const char*>(lbl_eu_805000A8) + nameOff, NULL));
     u32 fb = nw4r::ut::PackedFont::GetRequireBufferSize(fd, lbl_8066DCF8, 1.0f);
     u8* fbuf = static_cast<u8*>(mtl::MemManager::allocate_head(
@@ -4238,23 +4238,23 @@ static inline void loadPackedFont(CUICfManager* self, nw4r::ut::PackedFont& targ
     target.Construct(fbuf, fb, fd, lbl_8066DCF8);
 }
 
-extern "C" bool OnFileEvent__12CUICfManagerFv(CUICfManager* self, CEventFile* evt) {
-    CFileHandle* handle = self->mFileHandle;
+extern "C" bool OnFileEvent__12CUICfManagerFv(CUICfManager* uiMgr, CEventFile* evt) {
+    CFileHandle* handle = uiMgr->mFileHandle;
     if (handle == evt->mFileHandle) {
         u8* fileData = static_cast<u8*>(handle->getData());
-        self->mArcResourceAccessor = CLibLayout::createArcResourceAccessor();
-        self->mArcResourceAccessor->Attach(fileData,
+        uiMgr->mArcResourceAccessor = CLibLayout::createArcResourceAccessor();
+        uiMgr->mArcResourceAccessor->Attach(fileData,
                                            reinterpret_cast<const char*>(lbl_eu_805000A8) + 3);
         u8* fd;
-        loadPackedFont(self, self->mPackedFont60, 7, fd);
-        loadPackedFont(self, self->mPackedFont9C, 0x1b, fd);
-        loadPackedFont(self, self->mPackedFontD8, 0x2f, fd);
+        loadPackedFont(uiMgr, uiMgr->mPackedFont60, 7, fd);
+        loadPackedFont(uiMgr, uiMgr->mPackedFont9C, 0x1b, fd);
+        loadPackedFont(uiMgr, uiMgr->mPackedFontD8, 0x2f, fd);
 
     // Best-known tail shape: the null-guarded +0x58 IFlagEvent adjust is
     // computed inside the call (retail hoists it before CtrlRemote_FetchSharedBufPtr by
     // destroying its self copy - not reproducible without extra liveness).
-    self->mFileHandle = NULL;
-    cf::IFlagEvent* ev = static_cast<cf::IFlagEvent*>(self);
+    uiMgr->mFileHandle = NULL;
+    cf::IFlagEvent* ev = static_cast<cf::IFlagEvent*>(uiMgr);
     CtrlRemote_FetchSharedBufPtr();
     CtrlRemote_ResetSlotArrayObj(ev);
     return true;
@@ -4297,26 +4297,26 @@ struct CfResListBase {
     u8 unk18[0x1C - 0x18];
     u8 field_0x1C;            //0x1C - nonzero: fixed capacity (no heap buffer)
 };
-extern "C" void* __dt___reslist_base_IUICf(CfResListBase* self, s32 flags) {
-    if (self != NULL) {
-        self->mVTable = (void*)lbl_eu_8052E3B0;
-        CfResListNode* cur = self->mHead->mNext;
-        while (cur != self->mHead) {
+extern "C" void* __dt___reslist_base_IUICf(CfResListBase* uiMgr, s32 flags) {
+    if (uiMgr != NULL) {
+        uiMgr->mVTable = (void*)lbl_eu_8052E3B0;
+        CfResListNode* cur = uiMgr->mHead->mNext;
+        while (cur != uiMgr->mHead) {
             CfResListNode* prev = cur;
             cur = prev->mNext;
             prev->mNext = NULL;
         }
-        self->mHead->mNext = self->mHead;
-        self->mHead->mPrev = self->mHead;
-        if (self->field_0x1C == 0 && self->field_0x14 != NULL) {
-            operator delete[](self->field_0x14);
-            self->field_0x14 = NULL;
+        uiMgr->mHead->mNext = uiMgr->mHead;
+        uiMgr->mHead->mPrev = uiMgr->mHead;
+        if (uiMgr->field_0x1C == 0 && uiMgr->field_0x14 != NULL) {
+            operator delete[](uiMgr->field_0x14);
+            uiMgr->field_0x14 = NULL;
         }
         if (flags > 0) {
-            operator delete(self);
+            operator delete(uiMgr);
         }
     }
-    return self;
+    return uiMgr;
 }
 
 // ---------------------------------------------------------------------------

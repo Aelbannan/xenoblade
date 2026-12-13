@@ -2,6 +2,7 @@
 
 #include <types.h>
 
+class CScnItemAnim;
 class IActParamEvent; // kyoshin/cf/IActParamEvent.hpp: receiver held at CActParamData+0x24
 class CActParamAnim;  // kyoshin/action/CActParamAnim.hpp: owner of the embedded block
 
@@ -35,7 +36,7 @@ struct CActParamDataSub {
     u8     mByte30;             // 0x30
     s8     mByte31;             // 0x31
     u8     _pad32[2];              // 0x32
-    u32    mField34;           // 0x34
+    CScnItemAnim* mAnim34;     // 0x34 anim whose record was last evaluated
     u32    mField38;           // 0x38
     char*  mStr3C;           // 0x3C
     float  mFloat40;         // 0x40
@@ -79,7 +80,7 @@ public:
     u32 mField28;                   // 0x28
     u32 mField2C;                   // 0x2C
     u32 mWords30[(0x1D0 - 0x30) / 4];  // 0x30-0x1CF: inline record area
-    void* mKeys1D0[8];              // 0x1D0: node keys
+    CScnItemAnim* mKeys1D0[8];      // 0x1D0: anim per pushed stream (pushParamNode)
     void* mNodes1F0[8];             // 0x1F0: node per key
     u32 mCount210;                  // 0x210: number of pushed entries
     u8 mByte214;                    // 0x214
@@ -441,15 +442,6 @@ struct ActParamStackNode {
     u8 _pad1C[4];
     u8 mBytes20;                   // 0x20: payload passed to copyParamNameRec
 };
-struct ActParamStack {
-    u8 _pad00[8];
-    u32 mGate08;                   // 0x08: enables the name-list search
-    ActParamStackNode* mNode0C;    // 0x0C: list head
-    u8 _pad10[0x1C0];
-    ActParamStackNode* mSlots1D0[8]; // 0x1D0
-    ActParamStackNode* mSlots1F0[8]; // 0x1F0
-    u32 mCount210;                 // 0x210: number of pushed entries
-};
 // Record walked by registerParamSlots: linkable entries claim table slots.
 struct ActParamRegRec {
     u16 mOffset0;                  // 0x00: stride to the next record
@@ -467,7 +459,7 @@ class CScnItemAnim;
 int ItemAnim_FindIndex_E648(CScnItemAnim* obj, const char* name);
 // Register a stream's record chain into the table's slots; returns 0.
 extern "C" int registerParamSlots(CActParamLinkTable* table, CScnItemAnim* anim, ActParamStackNode* node);
-extern "C" int copyParamNameRec(ActParamStack* obj, ActParamStrRec* dst, ActParamStrRec* src);
+extern "C" int copyParamNameRec(CActParamData* data, ActParamStrRec* dst, ActParamStrRec* src);
 // getParamFloat08 / getParamFloat0C / resetParamSubB are CActParamData members
 // (declared in the class above); the flat C-linkage views were retired when the
 // retail placeholder symbols were renamed to the member manglings.
@@ -619,4 +611,4 @@ struct ActParamT1Host {
 };
 void* initParamBlock(ActParamT1Host* host, ActParamT1Dst* dst, ActParamT1Src* src);
 extern "C" void unlinkParamRecs(CActParamLinkTable* table, int flag, CActParamRecStream* stream);
-void pushParamNode(ActParamStack* obj, ActParamStackNode* a, ActParamStackNode* b);
+void pushParamNode(CActParamData* data, CScnItemAnim* anim, ActParamStackNode* node);

@@ -319,14 +319,14 @@ void cf::CfObjectMove::CfObjectModel_releaseModelList() {
     u32& list9C = this->field_0x9C;
     if (list9C != 0) {
         if (this->mTarget[0] != 0) {
-            this->mTarget[0]->releaseAnimObj(reinterpret_cast<ActParamStackNode*>(list9C));
+            this->mTarget[0]->releaseAnimObj(reinterpret_cast<CScnItemAnim*>(list9C));
         }
         Scn_ReleaseItem((CScnItem*)list9C);
         list9C = 0;
     }
     if (this->mField6D4 != 0) {
         if (this->mTarget[0] != 0) {
-            this->mTarget[0]->releaseAnimObj(reinterpret_cast<ActParamStackNode*>(this->mField6D4));
+            this->mTarget[0]->releaseAnimObj(reinterpret_cast<CScnItemAnim*>(this->mField6D4));
         }
         Scn_ReleaseItem((CScnItem*)this->mField6D4);
         this->mField6D4 = 0;
@@ -349,7 +349,7 @@ void cf::CfObjectMove::CfObjectMove_detachModelList() {
         for (int i = 0; i < 2; i++) {
             ::CActParamAnim* t = (::CActParamAnim*)mTarget[i + 1];
             if (t != 0) {
-                t->releaseAnimObj(reinterpret_cast<ActParamStackNode*>(mField6D8));
+                t->releaseAnimObj(reinterpret_cast<CScnItemAnim*>(mField6D8));
             }
         }
         Scn_ReleaseItem((CScnItem*)mField6D8);
@@ -836,10 +836,10 @@ void cf::CfObjectMove::initAnimTarget() {
             void* field6D4 = this->mField6D4;
             CScnItemModel* sub98 = reinterpret_cast<CScnItemModel*>(this->mSubObj98);
             void* anim = ((cf::CfObjectModel*)this)->CfObjectModel_getAnimState();
-            this->mTarget[0]->attachAnimObj(sub98, reinterpret_cast<ActParamStackNode*>(field6D4), (u32)anim);
-            this->mTarget[0]->pushAnimNode(reinterpret_cast<ActParamStackNode*>(this->field_0x9C), reinterpret_cast<ActParamStackNode*>(this->field_0x94));
+            this->mTarget[0]->attachAnimObj(sub98, reinterpret_cast<CScnItemAnim*>(field6D4), (u32)anim);
+            this->mTarget[0]->pushAnimNode(reinterpret_cast<CScnItemAnim*>(this->field_0x9C), reinterpret_cast<ActParamStackNode*>(this->field_0x94));
         } else {
-            this->mTarget[0]->attachAnimObj(reinterpret_cast<CScnItemModel*>(this->mSubObj98), reinterpret_cast<ActParamStackNode*>(this->field_0x9C), (u32)this->field_0x94);
+            this->mTarget[0]->attachAnimObj(reinterpret_cast<CScnItemModel*>(this->mSubObj98), reinterpret_cast<CScnItemAnim*>(this->field_0x9C), (u32)this->field_0x94);
         }
     }
     u32 f68 = this->mFlags68;
@@ -1014,7 +1014,7 @@ void cf::CfObjectMove::ensureAnimTargets() {
             if (mTarget[i + 1] != 0) {
                 AnimGame_SetStateFlags((cf::CActParamAnimGame*)mTarget[i + 1]);
                 u32 anim = (u32)reinterpret_cast<cf::CfObjectModel*>(this)->CfObjectModel_getAnimFlags();
-                (mTarget[i + 1])->attachAnimObj(reinterpret_cast<CScnItemModel*>(slot), reinterpret_cast<ActParamStackNode*>(mField6D8), anim);
+                (mTarget[i + 1])->attachAnimObj(reinterpret_cast<CScnItemModel*>(slot), reinterpret_cast<CScnItemAnim*>(mField6D8), anim);
                 if (mTarget[0] != 0) {
                     // Retail: bl getAnimModelId; mr r4,r3; lwz r3,<target>;
                     // li r5/r6/r7; bl startAnimSlot.
@@ -1677,7 +1677,7 @@ void cf::CfObjectMove::setModelListLock(int flag) {
     } else {
         if (mField6D4 != 0) {
             if (mTarget[0] != 0) {
-                mTarget[0]->releaseAnimObj(reinterpret_cast<ActParamStackNode*>(mField6D4));
+                mTarget[0]->releaseAnimObj(reinterpret_cast<CScnItemAnim*>(mField6D4));
             }
             Scn_ReleaseItem((CScnItem*)mField6D4);
             mField6D4 = 0;

@@ -1,5 +1,7 @@
 #pragma once
 
+class CScnItemAnim;
+
 #include <types.h>
 #include <monolib/scn/CScnItem.hpp>
 #include "libs/monolib/src/scn/IScnPolyShadow.hpp"
@@ -24,14 +26,6 @@ class CScnItemModelNw4r;
 struct CScnItemModelRefs {
     u8 _00[0x7AC];               // 0x00..0x7AC
     CScnItemModel* slots[4];     // 0x7AC (abs 0x7B4) .. 0x7B8 (abs 0x7C0)
-};
-
-// Animation-resource wrapper passed to simBindChrAnimChain / scn80496CrossfadeStep
-// (retail C-ABI). The embedded nw4r ResFile handle lives at +0xC, matching
-// the CScnItemAnim layout; simBindChrAnimChain queries its entry count.
-struct CScnItemAnimResFile {
-    u8 _00[0xC];                 // 0x00..0x0C
-    nw4r::g3d::ResFile resFile;  // 0x0C
 };
 
 // Sub-object at CScnItemModel+0x824 (0x10 bytes): owns a MemManager-backed
@@ -213,9 +207,9 @@ extern "C" CScnItemModelNw4r* scnImN4BuildByIdx(CScn* scene, nw4r::g3d::ResFileD
                                                 u32 enable, int index, u32 flags);
 // Attach / couple a sub-model built from `data` to `itemModel` (CScnItemModel.cpp).
 extern "C" u32 simAttachModel(CScnItemModel* itemModel, nw4r::g3d::ResFileData* data);
-extern "C" u32 simBindChrAnim(CScnItemModel* itemModel, CScnItemAnimResFile* resFile, int index, u32 c,
+extern "C" u32 simBindChrAnim(CScnItemModel* itemModel, CScnItemAnim* anim, int index, u32 c,
                               s32 f, u32 g, u32 h);
-extern "C" u32 simBindChrAnimChain(CScnItemModel* itemModel, CScnItemAnimResFile* resFile, int index,
+extern "C" u32 simBindChrAnimChain(CScnItemModel* itemModel, CScnItemAnim* anim, int index,
                                    u32 c, s32 f);
 u32 simCoupleModel(CScnItemModel* itemModel, nw4r::g3d::ResFileData* data);
 extern "C" CScnItemModelNw4r* scnImN4CreateModel(CScn* scene, nw4r::g3d::ResFileData* resFileData, u32 param);

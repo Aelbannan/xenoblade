@@ -30,6 +30,7 @@
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "libs/monolib/src/scn/CScnFrame.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
+#include "libs/monolib/src/scn/CScnFogMan.hpp"
 #include "libs/monolib/src/scn/CMdlMouth.hpp"
 #include "libs/monolib/src/scn/CMdlAnmUV.hpp"
 #include "libs/monolib/src/scn/CMdlLook.hpp"
@@ -274,16 +275,16 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
             if (fogType != 0) {
                 // RGBA bytes / 255 via the frame-slot 0x4330 double magic,
                 // stored in reverse member order (a, b, g, r slots).
-                f32 vec[4];
+                ml::CCol4 vec;
                 cvtA.lo = fogColor.a;
                 cvtB.lo = fogColor.b;
-                vec[3] = cvtToF_A8F0(cvtA);
+                vec.a = cvtToF_A8F0(cvtA);
                 cvtA.lo = fogColor.g;
-                vec[2] = cvtToF_A8F0(cvtB);
-                vec[1] = cvtToF_A8F0(cvtA);
+                vec.b = cvtToF_A8F0(cvtB);
+                vec.g = cvtToF_A8F0(cvtA);
                 cvtB.lo = fogColor.r;
-                vec[0] = cvtToF_A8F0(cvtB);
-                FogManCopyFogParams(this->mParent->mFogMan, (u32)fogType, vec,
+                vec.r = cvtToF_A8F0(cvtB);
+                FogManCopyFogParams(this->mParent->mFogMan, (u32)fogType, &vec,
                               startz, endz, nearz, farz);
             }
         }

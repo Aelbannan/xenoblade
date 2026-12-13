@@ -408,7 +408,7 @@ void cf::CREvtEffect::initModel(void* src, void* bdatEntry) {
         void* material = gmScene->createItemAnim((nw4r::g3d::ResFileData*)src, 0);
         mMaterial = material;
         if (material != 0) {
-            simBindChrAnim((CScnItemModel*)mModel, (CScnItemAnimResFile*)material, 0, 0, 0, 1, -1);
+            simBindChrAnim((CScnItemModel*)mModel, (CScnItemAnim*)material, 0, 0, 0, 1, -1);
 
             // Read the duration/type properties from the entry (retail reloads
             // mMaterial for each call rather than keeping a local alive).

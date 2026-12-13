@@ -645,7 +645,7 @@ u32 CActParamData::evalParamBySlot(u32* out, u32 paramIdx, u8 initFlag,
         // Locate the owning slot key whose node extent covers rec.
         // Retail walks a 4-byte cursor based at the object start, keeping
         // the 0x1F0 slot offset as a constant displacement.
-        u32 res;
+        CScnItemAnim* res;
         ActParamT1Node* nd;
         s32 idx = 0;
         s32 cnt = data->mCount210;
@@ -654,13 +654,13 @@ u32 CActParamData::evalParamBySlot(u32* out, u32 paramIdx, u8 initFlag,
             nd = cur[0x7C];
             u32 sz = nd->mSize04;
             if ((u32)nd < (u32)rec && (u32)nd + sz > (u32)rec) {
-                res = (u32)data->mKeys1D0[idx];
+                res = data->mKeys1D0[idx];
                 goto foundB;
             }
         }
         res = 0;
     foundB:
-        data->mSubB.mField34 = res;
+        data->mSubB.mAnim34 = res;
         evalParamChain(data, out, reinterpret_cast<u32>(rec), data->mByte216, gate);
         data->mSubB.mFloat50 = lbl_eu_80665F80;
         data->mSubB.mFloat54 = lbl_eu_80665F80;
@@ -680,7 +680,7 @@ u32 CActParamData::evalParamBySlot(u32* out, u32 paramIdx, u8 initFlag,
         *out = 0xFFFFFFFF;
         return 0;
     }
-    u32 res;
+    CScnItemAnim* res;
     ActParamT1Node* nd;
     s32 idx = 0;
     s32 cnt = data->mCount210;
@@ -689,13 +689,13 @@ u32 CActParamData::evalParamBySlot(u32* out, u32 paramIdx, u8 initFlag,
         nd = cur[0x7C];
         u32 sz = nd->mSize04;
         if ((u32)nd < (u32)rec && (u32)nd + sz > (u32)rec) {
-            res = (u32)data->mKeys1D0[idx];
+            res = data->mKeys1D0[idx];
             goto foundA;
         }
     }
     res = 0;
 foundA:
-    data->mSubA.mField34 = res;
+    data->mSubA.mAnim34 = res;
     evalParamChain(data, out, reinterpret_cast<u32>(rec), data->mByte216, gate);
     data->mSubA.mFloat50 = lbl_eu_80665F80;
     data->mSubA.mFloat54 = lbl_eu_80665F80;
@@ -905,7 +905,7 @@ void initActParamData(CActParamData* paramData, void* entry, void* obj, void* no
     paramData->mSubA.mFloat40 = 0.0f;
     paramData->mSubA.mFloat44 = 0.0f;
     paramData->mSubA.mField48 = 0;
-    paramData->mSubA.mField34 = 0;
+    paramData->mSubA.mAnim34 = 0;
     paramData->mSubA.mField38 = 0;
     paramData->mSubA.mStr3C = 0;
     paramData->mSubA.mField4C = 0;
@@ -939,7 +939,7 @@ void initActParamData(CActParamData* paramData, void* entry, void* obj, void* no
     paramData->mSubB.mFloat40 = 0.0f;
     paramData->mSubB.mFloat44 = 0.0f;
     paramData->mSubB.mField48 = 0;
-    paramData->mSubB.mField34 = 0;
+    paramData->mSubB.mAnim34 = 0;
     paramData->mSubB.mField38 = 0;
     paramData->mSubB.mStr3C = 0;
     paramData->mSubB.mField4C = 0;
@@ -996,7 +996,7 @@ void initActParamData(CActParamData* paramData, void* entry, void* obj, void* no
                       reinterpret_cast<CScnItemAnim*>(nodeA),
                       static_cast<ActParamStackNode*>(nodeB));
         u32 cnt = paramData->mCount210;
-        paramData->mKeys1D0[cnt] = nodeA;
+        paramData->mKeys1D0[cnt] = static_cast<CScnItemAnim*>(nodeA);
         cnt = paramData->mCount210;
         paramData->mNodes1F0[cnt] = nodeB;
         paramData->mCount210 = cnt + 1;
@@ -1661,7 +1661,7 @@ registerParamSlots(CActParamLinkTable* table, CScnItemAnim* anim, ActParamStackN
     if (node->mWord14 == 1) {
         node->mPtr08 = 0;
         node->mPtr0C = 0;
-        copyParamNameRec(reinterpret_cast<ActParamStack*>(table),
+        copyParamNameRec(reinterpret_cast<CActParamData*>(table),
                       reinterpret_cast<ActParamStrRec*>(recBase),
                       reinterpret_cast<ActParamStrRec*>(recBase));
     }
@@ -1673,16 +1673,16 @@ registerParamSlots(CActParamLinkTable* table, CScnItemAnim* anim, ActParamStackN
 
 // Push a node pair onto the stack slots, then splice b into the list after
 // the last node whose payload differs from b's.
-void pushParamNode(ActParamStack* stack, ActParamStackNode* a, ActParamStackNode* b) {
-    registerParamSlots(reinterpret_cast<CActParamLinkTable*>(stack), reinterpret_cast<CScnItemAnim*>(a), b);
-    stack->mSlots1D0[stack->mCount210] = a;
+void pushParamNode(CActParamData* stack, CScnItemAnim* a, ActParamStackNode* b) {
+    registerParamSlots(reinterpret_cast<CActParamLinkTable*>(stack), a, b);
+    stack->mKeys1D0[stack->mCount210] = a;
     // Post-increment inside the subscript: one load feeds both the address
     // and the deferred count store-back.
-    stack->mSlots1F0[stack->mCount210++] = b;
+    stack->mNodes1F0[stack->mCount210++] = b;
     if (b->mWord14 <= 1) {
         // Walk toward b: only the payload swaps are skipped once we reach it;
         // the append-at-tail step runs regardless.
-        ActParamStackNode* node = stack->mNode0C;
+        ActParamStackNode* node = static_cast<ActParamStackNode*>(stack->mNode0C);
         for (;;) {
             if (node != b) {
                 copyParamNameRec(stack, reinterpret_cast<ActParamStrRec*>(&node->mBytes20),
@@ -1826,9 +1826,9 @@ splice:
         it = nx;
     }
 
-    if (paramData->mSubA.mField34 == (u32)(uintptr_t)key) {
+    if (paramData->mSubA.mAnim34 == key) {
         paramData->mField1C = 0;
-        paramData->mSubA.mField34 = 0;
+        paramData->mSubA.mAnim34 = 0;
         paramData->mSubA.mField0C = 0;
         return 1;
     }
@@ -1873,7 +1873,7 @@ void CActParamData::resetParamSubB() {
     mSubB.mFloat40 = 0.0f;
     mSubB.mFloat44 = 0.0f;
     mSubB.mField48 = 0;
-    mSubB.mField34 = 0;
+    mSubB.mAnim34 = 0;
     mSubB.mField38 = 0;
     mSubB.mStr3C = 0;
     mSubB.mField4C = 0;
@@ -2772,14 +2772,14 @@ int linkParamNameRec(CActParamLinkTable* table, ActParamStrRec* list, ActParamSt
     }
 }
 
-int copyParamNameRec(ActParamStack* stack, ActParamStrRec* dst, ActParamStrRec* src) {
+int copyParamNameRec(CActParamData* stack, ActParamStrRec* dst, ActParamStrRec* src) {
     int count = 0;
     for (;;) {
         u16 type = src->mType2;
         if (type == 0x29) {
             ActParamStrRec* found = 0;
             ActParamStrRec* cur = dst;
-            if (stack->mGate08 != 0) {
+            if (stack->mNode08 != 0) {
                 for (;;) {
                     u16 t2 = cur->mType2;
                     if (t2 == 0) {
@@ -2806,7 +2806,7 @@ int copyParamNameRec(ActParamStack* stack, ActParamStrRec* dst, ActParamStrRec* 
         } else if (type == 6) {
             ActParamStrRec* found = 0;
             ActParamStrRec* cur = dst;
-            if (stack->mGate08 != 0) {
+            if (stack->mNode08 != 0) {
                 for (;;) {
                     u16 t2 = cur->mType2;
                     if (t2 == 0) {

@@ -30,6 +30,7 @@
 #include <revolution/mtx/quat.h>
 #include <revolution/mtx/vec.h>
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
+#include "libs/monolib/src/scn/CScnItemAnim.hpp"
 
 CActParamAnim::CActParamAnim() : field0C(0) {}
 
@@ -58,7 +59,7 @@ void CActParamAnim::initAnimState() {
     field398 = 1.0f;
     field39C = 0.0f;
     mModel = 0;
-    state3A4 = 0;
+    mAnim = 0;
     field3A8 = 0.0f;
     field3AC = 0.0f;
     field3B0 = 0.0f;
@@ -236,18 +237,18 @@ f32 CActParamAnim::getTurnTarget() {
     return anim->field444;
 }
 
-void CActParamAnim::attachAnimObj(CScnItemModel* model, ActParamStackNode* node, u32 param) {
+void CActParamAnim::attachAnimObj(CScnItemModel* model, CScnItemAnim* anim, u32 param) {
     this->mModel = model;
-    this->state3A4 = reinterpret_cast<u32>(node);
+    this->mAnim = anim;
     this->field0C |= 8;
-    initActParamData(&this->mData, this, this, node, reinterpret_cast<void*>(param));
+    initActParamData(&this->mData, this, this, anim, reinterpret_cast<void*>(param));
     startAnimSlot(this, 1, 0, -1, 0);
 }
 
-void CActParamAnim::releaseAnimObj(ActParamStackNode* node) {
-    if (this->state3A4 != 0 && lookupParamByKey(&this->mData, node)) {
-        if (this->state3A4 == reinterpret_cast<u32>(node)) {
-            this->state3A4 = reinterpret_cast<u32>(this->mData.mKeys1D0[0]);
+void CActParamAnim::releaseAnimObj(CScnItemAnim* anim) {
+    if (this->mAnim != 0 && lookupParamByKey(&this->mData, anim)) {
+        if (this->mAnim == anim) {
+            this->mAnim = this->mData.mKeys1D0[0];
         }
         this->field374 = 0;
         this->field37C = -1;
@@ -361,7 +362,7 @@ static inline void startSlotAnim(CActParamAnim* anim, u32 param, BOOL seed) {
     u32 ret = anim->mData.evalParamBySlot(&local, param, anim->field4BD,
                               anim->mData.getModelId() == 1 && (anim->mData.mSubA.mField00 & 0x10) == 0 &&
                                   (anim->mData.mSubA.mField00 & 0x8) == 0);
-    anim->switchSubAnim(local, ret, anim->mData.mSubA.mField34, 0);
+    anim->switchSubAnim(local, ret, anim->mData.mSubA.mAnim34, 0);
     anim->field0C &= ~0x200;
 }
 
@@ -400,7 +401,7 @@ extern "C" void startAnimSlot(CActParamAnim* obj, u32 anim, u32 noBlend, s32 tag
     u32 ret = obj->mData.evalParamBySlot(&local, anim, obj->field4BD,
                               obj->mData.getModelId() == 1 && (obj->mData.mSubA.mField00 & 0x10) == 0 &&
                                   (obj->mData.mSubA.mField00 & 0x8) == 0);
-    obj->switchSubAnim(local, ret, obj->mData.mSubA.mField34, noBlend);
+    obj->switchSubAnim(local, ret, obj->mData.mSubA.mAnim34, noBlend);
     obj->field0C &= ~0x200;
     obj->mData.clearParamShadow();
     obj->field4C8 = -1;
@@ -435,7 +436,7 @@ extern "C" void startAnimDual(CActParamAnim* anim, u32 param) {
                                           anim->mData.getModelId() == 1 &&
                                               (anim->mData.mSubA.mField00 & 0x10) == 0 &&
                                               (anim->mData.mSubA.mField00 & 0x8) == 0);
-                (anim)->switchSubAnim(localSmall, ret, anim->mData.mSubA.mField34, 0);
+                (anim)->switchSubAnim(localSmall, ret, anim->mData.mSubA.mAnim34, 0);
                 anim->field0C &= ~0x200;
             }
         } else {
@@ -443,7 +444,7 @@ extern "C" void startAnimDual(CActParamAnim* anim, u32 param) {
                                      anim->mData.mSubA.mField08 == 1 && (anim->mData.mSubA.mField00 & 0x10) == 0 &&
                                          (anim->mData.mSubA.mField00 & 0x8) == 0,
                                      0);
-            (anim)->switchSubAnim(localBig, ret, anim->mData.mSubA.mField34, (anim->field0C >> 9) & 1);
+            (anim)->switchSubAnim(localBig, ret, anim->mData.mSubA.mAnim34, (anim->field0C >> 9) & 1);
         }
     }
 }
@@ -452,15 +453,14 @@ extern "C" void startAnimDual(CActParamAnim* anim, u32 param) {
 // sub-object. sel selects the heading/frame source pair, resId overrides the
 // sub-object's resource file when non-zero, useDefaultScale forces the blend
 // frame count to the 0.0f default.
-void CActParamAnim::switchSubAnim(u32 param, u32 sel, u32 resId,
+void CActParamAnim::switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim,
                    u32 useDefaultScale) {
     if ((s32)param < 0) return;
     // Retail reuses the resource-id argument itself when falling back to the
     // sub-object's cached state word.
-    if (resId == 0) resId = this->state3A4;
-    if (resId == 0) return;
-    if ((s32)param >= (s32)GetResAnmChrNumEntries__Q34nw4r3g3d7ResFileCFv(
-                          reinterpret_cast<u8*>(resId) + 0xC))
+    if (anim == 0) anim = this->mAnim;
+    if (anim == 0) return;
+    if ((s32)param >= (s32)anim->mResFile.GetResAnmChrNumEntries())
         return;
 
     f32 prevBlend = reinterpret_cast<CActParamAnimVt0C*>(this)->f01();
@@ -549,7 +549,7 @@ void CActParamAnim::switchSubAnim(u32 param, u32 sel, u32 resId,
     if (sel != 0) {
         s32 frameS = static_cast<s32>(blendFrames);
         simBindChrAnimChain(this->mModel,
-                      reinterpret_cast<CScnItemAnimResFile*>(resId), param, static_cast<u16>(frameS),
+                      anim, param, static_cast<u16>(frameS),
                       this->mData.mSubB.mShort7C);
     } else {
         if (this->mData.getSubObjPlus14() == NULL) this->field4BD = 1;
@@ -562,7 +562,7 @@ void CActParamAnim::switchSubAnim(u32 param, u32 sel, u32 resId,
         }
         s32 frameS = static_cast<s32>(blendFrames);
         simBindChrAnim(this->mModel,
-                      reinterpret_cast<CScnItemAnimResFile*>(resId), param,
+                      anim, param,
                       static_cast<u16>(frameS),
                       (this->mData.mSubA.mField00 >> 6) & 1,
                       ((this->field4BD != 0) || ((this->mData.mSubA.mField00 & 0x800) == 0)) ? 1 : 0,
@@ -947,12 +947,12 @@ int CActParamAnim::dispatchAnimSlot(u32 param, u32 arg2) {
                 u32 ret = mData.evalParamBySlot(&localSmall, param, field4BD,
                                           mData.getModelId() == 1 && (mData.mSubA.mField00 & 0x10) == 0 &&
                                               (mData.mSubA.mField00 & 0x8) == 0);
-                (this)->switchSubAnim(localSmall, ret, mData.mSubA.mField34, 0);
+                (this)->switchSubAnim(localSmall, ret, mData.mSubA.mAnim34, 0);
                 field0C &= ~0x200;
             }
         } else {
             u32 ret = evalParamChain(&mData, &localBig, param, 1, 0);
-            (this)->switchSubAnim(localBig, ret, mData.mSubA.mField34, (field0C >> 9) & 1);
+            (this)->switchSubAnim(localBig, ret, mData.mSubA.mAnim34, (field0C >> 9) & 1);
         }
         return 1;
     }
@@ -2550,9 +2550,9 @@ extern "C" u32 getAnimEff(CActParamAnim* anim) {
     return anim->field4C0;
 }
 
-void CActParamAnim::pushAnimNode(ActParamStackNode* a, ActParamStackNode* b) {
-    if (this->state3A4 != 0) {
-        pushParamNode(reinterpret_cast<ActParamStack*>(&this->mData), a, b);
+void CActParamAnim::pushAnimNode(CScnItemAnim* anim, ActParamStackNode* node) {
+    if (this->mAnim != 0) {
+        pushParamNode(&this->mData, anim, node);
     }
 }
 

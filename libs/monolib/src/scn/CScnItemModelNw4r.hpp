@@ -659,10 +659,6 @@ int TexMan_CountRootNodes(nw4r::g3d::ResNode* pNode);
 extern "C" void TexMan_CollectNodeIds(nw4r::g3d::ResNode node,
                               CScnItemModelNw4rNodeIdList* pList);
 
-// Fog-manager param push (defined in CScnFogMan.cpp): (fogMan, fogType, color
-// vec, near/far params).
-extern "C" void FogManCopyFogParams(void* self, u32 value, const f32* src, f32 p0,
-                              f32 p1, f32 p2, f32 p3);
 
 // ScnMdlExpand construction (defined in g3d_scnmdlexpand.cpp; the shared
 // header only declares the class).

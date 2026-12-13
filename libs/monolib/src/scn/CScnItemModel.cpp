@@ -3,6 +3,7 @@
 
 #include <harness_catalog.h>
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
+#include "libs/monolib/src/scn/CScnItemAnim.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/scn/code_804BF59C.hpp"
 #include "monolib/scn/CScn.hpp"
@@ -580,20 +581,20 @@ extern "C" void simSetFlag2OnTree(CScnItemModel* itemModel, u32 param) {
 // / self chain (simQueryLeafAnim shape inlined twice) and self gets the same
 // 0x200 treatment, then self's 0x80 flag is set and the resource result is
 // returned. extern "C" keeps the call reloc names verbatim.
-extern "C" u32 simBindChrAnim(CScnItemModel* itemModel, CScnItemAnimResFile* resFile,
+extern "C" u32 simBindChrAnim(CScnItemModel* itemModel, CScnItemAnim* resFile,
                              int index, u32 c, s32 f, u32 g, u32 h) {
-    if ((int)resFile->resFile.GetResAnmChrNumEntries() <= index || index < 0) {
+    if ((int)resFile->mResFile.GetResAnmChrNumEntries() <= index || index < 0) {
         return 0;
     }
     u32 result;
     CScnItemModel* n1 = itemModel->field_0x7C4;
     if (n1 != 0) {
-        if ((int)resFile->resFile.GetResAnmChrNumEntries() <= index || index < 0) {
+        if ((int)resFile->mResFile.GetResAnmChrNumEntries() <= index || index < 0) {
             result = 0;
         } else {
             CScnItemModel* n2 = n1->field_0x7C4;
             if (n2 != 0) {
-                if ((int)resFile->resFile.GetResAnmChrNumEntries() <= index || index < 0) {
+                if ((int)resFile->mResFile.GetResAnmChrNumEntries() <= index || index < 0) {
                     result = 0;
                 } else {
                     CScnItemModel* n3 = n2->field_0x7C4;
@@ -601,7 +602,7 @@ extern "C" u32 simBindChrAnim(CScnItemModel* itemModel, CScnItemAnimResFile* res
                         result = simBindChrAnim(n3, resFile, index, c, f, g, h);
                     } else {
                         u32 leaf = simQueryLeafAnim(n2);
-                        result = scn80496BindChrAnmPack(&n2->mChrAnim, (CScnItemAnim*)resFile, index, c, f, g, h);
+                        result = scn80496BindChrAnmPack(&n2->mChrAnim, resFile, index, c, f, g, h);
                         if (leaf == 0 && simQueryLeafAnim(n2) != 0) {
                             n2->flags7A4 |= 0x200;
                         } else {
@@ -612,7 +613,7 @@ extern "C" u32 simBindChrAnim(CScnItemModel* itemModel, CScnItemAnimResFile* res
                 }
             } else {
                 u32 leaf = simQueryLeafAnim(n1);
-                result = scn80496BindChrAnmPack(&n1->mChrAnim, (CScnItemAnim*)resFile, index, c, f, g, h);
+                result = scn80496BindChrAnmPack(&n1->mChrAnim, resFile, index, c, f, g, h);
                 if (leaf == 0 && simQueryLeafAnim(n1) != 0) {
                     n1->flags7A4 |= 0x200;
                 } else {
@@ -753,7 +754,7 @@ extern "C" u32 simBindChrAnim(CScnItemModel* itemModel, CScnItemAnimResFile* res
                 leafAnim = scn80496HasChild1Node(&itemModel->mChrAnim);
             }
         }
-        result = scn80496BindChrAnmPack(&itemModel->mChrAnim, (CScnItemAnim*)resFile, index, c, f, g, h);
+        result = scn80496BindChrAnmPack(&itemModel->mChrAnim, resFile, index, c, f, g, h);
         if (leafAnim == 0) {
             // deep walk #2: re-walk when the first leaf was null.
             u32 w2;
@@ -904,37 +905,37 @@ extern "C" u32 simBindChrAnim(CScnItemModel* itemModel, CScnItemAnimResFile* res
 // chains longer than 4 recurse. Nested form: the four scn80496CrossfadeStep
 // return-handlers fall to the bottom of the function (retail order) and
 // the `return 0` blocks stay inline after each count check.
-extern "C" u32 simBindChrAnimChain(CScnItemModel* itemModel, CScnItemAnimResFile* resFile,
+extern "C" u32 simBindChrAnimChain(CScnItemModel* itemModel, CScnItemAnim* resFile,
                              int index, u32 c, s32 f) {
-    if ((int)resFile->resFile.GetResAnmChrNumEntries() <= index) {
+    if ((int)resFile->mResFile.GetResAnmChrNumEntries() <= index) {
         return 0;
     }
     CScnItemModel* n1 = itemModel->field_0x7C4;
     if (n1 != 0) {
-        if ((int)resFile->resFile.GetResAnmChrNumEntries() <= index) {
+        if ((int)resFile->mResFile.GetResAnmChrNumEntries() <= index) {
             return 0;
         }
         CScnItemModel* n2 = n1->field_0x7C4;
         if (n2 != 0) {
-            if ((int)resFile->resFile.GetResAnmChrNumEntries() <= index) {
+            if ((int)resFile->mResFile.GetResAnmChrNumEntries() <= index) {
                 return 0;
             }
             CScnItemModel* n3 = n2->field_0x7C4;
             if (n3 != 0) {
-                if ((int)resFile->resFile.GetResAnmChrNumEntries() <= index) {
+                if ((int)resFile->mResFile.GetResAnmChrNumEntries() <= index) {
                     return 0;
                 }
                 CScnItemModel* n4 = n3->field_0x7C4;
                 if (n4 != 0) {
                     return simBindChrAnimChain(n4, resFile, index, c, f);
                 }
-                return scn80496CrossfadeStep(&n3->mChrAnim, (CScnItemAnim*)resFile, index, c, f);
+                return scn80496CrossfadeStep(&n3->mChrAnim, resFile, index, c, f);
             }
-            return scn80496CrossfadeStep(&n2->mChrAnim, (CScnItemAnim*)resFile, index, c, f);
+            return scn80496CrossfadeStep(&n2->mChrAnim, resFile, index, c, f);
         }
-        return scn80496CrossfadeStep(&n1->mChrAnim, (CScnItemAnim*)resFile, index, c, f);
+        return scn80496CrossfadeStep(&n1->mChrAnim, resFile, index, c, f);
     }
-    return scn80496CrossfadeStep(&itemModel->mChrAnim, (CScnItemAnim*)resFile, index, c, f);
+    return scn80496CrossfadeStep(&itemModel->mChrAnim, resFile, index, c, f);
 }
 
 // simQueryLeafAnim: depth-first walk of the field_0x7C4 / field_0x7C8 tree,

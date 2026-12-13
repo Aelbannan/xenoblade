@@ -19,6 +19,7 @@
 #include <nw4r/g3d/res/g3d_resuserdata.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/cf/CTaskREvtSequence.hpp"
+#include "libs/monolib/src/scn/CScnItemAnim.hpp"
 namespace nw4r { namespace db { void Panic(const char* file, int line, const char* fmt, ...); } }
 
 extern "C" {
@@ -172,7 +173,7 @@ void CREvtModel::setEventData(void* pData, void* pModelData) {
     void* newData = gmScene->createItemAnim((nw4r::g3d::ResFileData*)pData, 0);
     mData = newData;
     simMarkTree100000(model, REvtCam_GetFieldA5Flag() == 0 ? 1 : 0);
-    simBindChrAnim(model, (CScnItemAnimResFile*)newData, 0, 0, 0, 1, -1);
+    simBindChrAnim(model, (CScnItemAnim*)newData, 0, 0, 0, 1, -1);
     setupShadow(model);
     model->vfunc84(0);
     simSetValue7E8(model, 1);
@@ -225,7 +226,7 @@ void CREvtModel::setupShadow(CScnItemModel* pModel) {
 }
 
 void CREvtModel::applyHideParts(void* pAnim, CScnItemModel* pModel, int flag) {
-    void* resData = static_cast<CScnItemAnimResFile*>(pAnim)->resFile.ptr();
+    void* resData = static_cast<CScnItemAnim*>(pAnim)->mResFile.ptr();
     nw4r::g3d::ResFile resFile(resData);
     int numAnmChr = resFile.GetResAnmChrNumEntries();
     for (int i = 0; i < numAnmChr; i++) {

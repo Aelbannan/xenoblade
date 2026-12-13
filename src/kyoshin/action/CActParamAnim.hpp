@@ -13,7 +13,8 @@
 
 class CActParamAnim; // real retail class; owning declaration for global-scope users
 struct CActParamAnimOwner; // pointer-only owner of the anim-state region
-struct ActParamStackNode;  // anim model-list node (CActParamData.hpp)
+struct ActParamStackNode;  // mca stream node (CActParamData.hpp)
+class CScnItemAnim;
 class CScnItemModel;
 
 
@@ -58,7 +59,7 @@ struct CActParamAnimInitView {
     f32 field398;           // +0x398
     f32 field39C;           // +0x39C
     CScnItemModel* mModel;  // +0x3A0
-    u32 state3A4;           // +0x3A4
+    CScnItemAnim* mAnim;    // +0x3A4
     f32 field3A8;           // +0x3A8 (float view)
     f32 field3AC;           // +0x3AC (float view)
     f32 field3B0;           // +0x3B0 (float view)
@@ -257,9 +258,9 @@ public:
     // Legacy non-virtual wrappers (kept for compatibility, now virtual above)
 
     // Converted free functions → members (non-virtual helpers)
-    void attachAnimObj(CScnItemModel* model, ActParamStackNode* node, u32 param);
-    void releaseAnimObj(ActParamStackNode* node);
-    void pushAnimNode(ActParamStackNode* a, ActParamStackNode* b);
+    void attachAnimObj(CScnItemModel* model, CScnItemAnim* anim, u32 param);
+    void releaseAnimObj(CScnItemAnim* anim);
+    void pushAnimNode(CScnItemAnim* anim, ActParamStackNode* node);
     void tickAnimFrame();
     void setAnimOwner(CActParamAnimOwner* val);
     u32 getAnimModelId();
@@ -290,7 +291,7 @@ public:
     f32 field398;               // +0x398
     f32 field39C;               // +0x39C
     CScnItemModel* mModel;      // +0x3A0: attached model
-    u32 state3A4;               // +0x3A4: sub-object state
+    CScnItemAnim* mAnim;        // +0x3A4: attached anim item (attachAnimObj)
     f32 field3A8;               // +0x3A8
     f32 field3AC;               // +0x3AC
     f32 field3B0;               // +0x3B0
@@ -401,7 +402,7 @@ public:
     void setActiveBit(u32 param);
     f32 getAnimWalkKmh();
     void addAnimHeight(f32 amount);
-    void switchSubAnim(u32 param, u32 sel, u32 resId, u32 useDefaultScale);
+    void switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim, u32 useDefaultScale);
     void func_800504DC();
     void func_80053198(ml::CVec3* v);
     void blendAnimHeading();
@@ -416,11 +417,6 @@ public:
     f32 getAnimPlayRate();
 };
 
-// Same-TU helper (target us-80053ac8), forward-declared for solveHeadRate.
-// extern "C" so the call-site reloc keeps the retail name verbatim.
-
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern "C" u32 GetResAnmChrNumEntries__Q34nw4r3g3d7ResFileCFv(u8* resFile);
 
 // getSubObjPlus14 is now CActParamData::getSubObjPlus14.
 // resetParamSubB is a CActParamData member (CActParamData.hpp).

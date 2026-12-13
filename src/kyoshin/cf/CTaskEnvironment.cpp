@@ -103,7 +103,7 @@ CTaskEnvironment::CTaskEnvironment(CProcess* pArg) {
 
     spTaskEnvironmentManager = reinterpret_cast<CTaskEnvGlobal*>(this);
     pFog = scene->mFogMan;
-    const u32* color = (const u32*)&pFog->field_0x64;
+    const u32* color = (const u32*)&pFog->mBaseColor;
     u32 c0 = color[0];
     u32 c1 = color[1];
     field_0x94 = c1;
@@ -125,7 +125,7 @@ void copyWord4(u32* dst, const u32* src) {
     d[3] = s[3];
 }
 
-u32* Env_GetSub64(CScnFogMan* self) { return (u32*)&self->field_0x64; }
+u32* Env_GetSub64(CScnFogMan* self) { return (u32*)&self->mBaseColor; }
 CScnFogMan* getSubField78(CScn* self) { return self->mFogMan; }
 
 extern "C" f32 Env_GetFloat54(CScnFogMan* self) { return self->field_0x54; }
@@ -252,7 +252,7 @@ __declspec(noinline) void Env_BuildLights(CTaskEnvironment* self) {
     TimeLightPushBack(static_cast<CTimeLightGrp*>(self->mUnkE4), self->mLgtD4);
     TimeLightPushBack(static_cast<CTimeLightGrp*>(self->mUnkE4), self->mLgtD8);
 
-    const u32* color = (const u32*)&self->mScene->mFogMan->field_0x64;
+    const u32* color = (const u32*)&self->mScene->mFogMan->mBaseColor;
     u32 c0 = color[0];
     u32 c1 = color[1];
     self->field_0x94 = c1;

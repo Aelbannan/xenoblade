@@ -2022,7 +2022,7 @@ void CModelDispMakeCrystal::StateConfirmDone() {
 void CModelDispMakeCrystal::ReleaseAnimObj(u8* obj) {
     CDeviceVI::waitForDrawDone();
     if (*reinterpret_cast<u32*>(obj) == 0) return;
-    reinterpret_cast<CActParamAnim*>(obj + 0x8)->releaseAnimObj(*reinterpret_cast<ActParamStackNode**>(obj + 0x4));
+    reinterpret_cast<CActParamAnim*>(obj + 0x8)->releaseAnimObj(*reinterpret_cast<CScnItemAnim**>(obj + 0x4));
     reinterpret_cast<CActParamAnim*>(obj + 0x8)->initAnimState();
     Scn_ReleaseItem((CScnItem*)(*reinterpret_cast<void**>(obj + 0x4)));
     Scn_ReleaseItem((CScnItem*)(*reinterpret_cast<u32*>(obj + 0x0)));
@@ -2676,7 +2676,7 @@ void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
         u32 handle = sub->field_5a4;
         sub->field_04 = initMcaFile(objs->field_0c, handle, &lbl_eu_805090FC[0xef]);
         reinterpret_cast<CActParamAnim*>(reinterpret_cast<u8*>(sub) + 0x8)->initAnimState();
-        reinterpret_cast<CActParamAnim*>(reinterpret_cast<u8*>(sub) + 0x8)->attachAnimObj(sub->field_00, reinterpret_cast<ActParamStackNode*>(sub->field_04), handle);
+        reinterpret_cast<CActParamAnim*>(reinterpret_cast<u8*>(sub) + 0x8)->attachAnimObj(sub->field_00, reinterpret_cast<CScnItemAnim*>(sub->field_04), handle);
         sub->field_14 |= 0x160;
         ModelDispEquip_SetActParamParent(reinterpret_cast<u8*>(sub) + 0x8,
                       this ? reinterpret_cast<void*>(reinterpret_cast<u8*>(this) + 4)
@@ -2773,7 +2773,7 @@ void CModelDispMakeCrystal::RebuildSubStruct(u8* subp) {
             *reinterpret_cast<void**>(reinterpret_cast<u8*>(this) + 0xc), f5a4,
             &lbl_eu_805090FC[0xef]);
         reinterpret_cast<CActParamAnim*>(subp + 0x8)->initAnimState();
-        reinterpret_cast<CActParamAnim*>(subp + 0x8)->attachAnimObj(sub->field_00, reinterpret_cast<ActParamStackNode*>(sub->field_04), f5a4);
+        reinterpret_cast<CActParamAnim*>(subp + 0x8)->attachAnimObj(sub->field_00, reinterpret_cast<CScnItemAnim*>(sub->field_04), f5a4);
         sub->field_14 |= 0x160;
         ModelDispEquip_SetActParamParent(
             subp + 0x8,

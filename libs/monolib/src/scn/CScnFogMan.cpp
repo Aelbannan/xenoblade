@@ -17,13 +17,7 @@
 #include "nw4r/math/math_arithmetic.h"
 #include "nw4r/math/math_triangular.h"
 #include "revolution/MTX.h"
-// CScnItemModelNw4r.hpp declares FogManCopyFogParams with a void*/f32* view of the
-// signature; this TU defines it with the typed CScnFogMan*/SWordVec* view.
-// Rename the header's declaration out of the way for this inclusion so only
-// the definition below is visible (same technique as CScnEnvLgtCtrl.cpp).
-#define FogManCopyFogParams FogManCopyFogParams_header_view
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"  // getScnRootSlot10
-#undef FogManCopyFogParams
 #include "libs/monolib/src/scn/CScnFogMan.hpp"
 
 // NW4R assert strings living in this TU's blob (see data below):
@@ -53,10 +47,10 @@ extern char lbl_eu_8056EC60[];
 CScnFogMan::CScnFogMan(u32 param) {
     this->field_0x04 = param;
     this->value08 = 0;
-    this->field_0xC = 0.0f;
-    this->field_0x10 = 0.0f;
-    this->field_0x14 = 0.0f;
-    this->field_0x18 = 1.0f;
+    this->mColor.r = 0.0f;
+    this->mColor.g = 0.0f;
+    this->mColor.b = 0.0f;
+    this->mColor.a = 1.0f;
     this->field_0x1c = 1000.0f;
     this->field_0x20 = 0.1f;
     this->field_0x24 = 0;
@@ -75,10 +69,10 @@ CScnFogMan::CScnFogMan(u32 param) {
     this->field_0x58 = 100.0f;
     this->field_0x5c = 1.0f;
     this->field_0x60 = 100.0f;
-    this->field_0x64 = 1.0f;
-    this->field_0x68 = 1.0f;
-    this->field_0x6c = 1.0f;
-    this->field_0x70 = 1.0f;
+    this->mBaseColor.r = 1.0f;
+    this->mBaseColor.g = 1.0f;
+    this->mBaseColor.b = 1.0f;
+    this->mBaseColor.a = 1.0f;
 }
 
 
@@ -107,21 +101,15 @@ bool FogManIsFogEnabled(CScnFogMan* fogMan) {
 // field_0x50, the four floats into 0x54-0x60, and the source word-vector is
 // mirrored into both 0x64-0x70 and 0xc-0x18. The word copies are bit-reinterpreted
 // integer stores so they compile to lwz/stw (retail has no float conversion).
-extern "C" void FogManCopyFogParams(CScnFogMan* fogMan, u32 value, const SWordVec* src,
+extern "C" void FogManCopyFogParams(CScnFogMan* fogMan, u32 value, const ml::CCol4* color,
                               f32 p0, f32 p1, f32 p2, f32 p3) {
     fogMan->field_0x50 = value;
     fogMan->field_0x54 = p0;
     fogMan->field_0x58 = p1;
     fogMan->field_0x5c = p2;
     fogMan->field_0x60 = p3;
-    *(u32*)&fogMan->field_0x64 = src->v0;
-    *(u32*)&fogMan->field_0x68 = src->v1;
-    *(u32*)&fogMan->field_0x6c = src->v2;
-    *(u32*)&fogMan->field_0x70 = src->v3;
-    *(u32*)&fogMan->field_0xC = src->v0;
-    *(u32*)&fogMan->field_0x10 = src->v1;
-    *(u32*)&fogMan->field_0x14 = src->v2;
-    *(u32*)&fogMan->field_0x18 = src->v3;
+    fogMan->mBaseColor = *color;
+    fogMan->mColor = *color;
     fogMan->field_0x1c = p1;
     fogMan->field_0x20 = p0;
 }
@@ -195,10 +183,10 @@ bool CScnFogMan::ApplyFog() {
         // Pack the scaled channels through a byte temp so MWCC emits the
         // retail stb/lwz/stw sequence.
         u8 tmp0[4];
-        tmp0[0] = (u8)(255.0f * this->field_0xC);
-        tmp0[1] = (u8)(255.0f * this->field_0x10);
-        tmp0[2] = (u8)(255.0f * this->field_0x14);
-        tmp0[3] = (u8)(255.0f * this->field_0x18);
+        tmp0[0] = (u8)(255.0f * this->mColor.r);
+        tmp0[1] = (u8)(255.0f * this->mColor.g);
+        tmp0[2] = (u8)(255.0f * this->mColor.b);
+        tmp0[3] = (u8)(255.0f * this->mColor.a);
         GXColor color0 = *(GXColor*)tmp0;
 
         if (fog.ptr() == NULL) {
@@ -269,11 +257,7 @@ bool CScnFogMan::ApplyFog() {
 
 
 void FogManCopyFogWords(CScnFogMan* fog, const void* src) {
-    const u32* words = static_cast<const u32*>(src);
-    *(u32*)&fog->field_0xC = words[0];
-    *(u32*)&fog->field_0x10 = words[1];
-    *(u32*)&fog->field_0x14 = words[2];
-    *(u32*)&fog->field_0x18 = words[3];
+    fog->mColor = *static_cast<const ml::CCol4*>(src);
 }
 
 

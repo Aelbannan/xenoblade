@@ -109,35 +109,10 @@ extern char lbl_eu_804FA890[];
 
 #include "kyoshin/CfEnumListHolder.hpp"
 
-// Object-registry layout at CTaskGame +0x174: 4 object pointers (stride 4)
-// each paired with a busy byte at +0x184 (stride 1); CTaskGame_allocObjSlot and
-// CTaskGame_freeObjSlot scan it.
-struct CTaskGameObjSlots {
-    u8 pad[0x174]; /* 0x00 */
-    u32 objs[4];   // +0x174 /* 0x174 */
-    u8 busy[4];    // +0x184 /* 0x184 */
-};
-
-// Object-registry slot finder / releaser (retail flat names; defined in this TU).
-void* CTaskGame_allocObjSlot();
-void CTaskGame_freeObjSlot(void* obj);
 
 // Enum-list message-fill helper (flat retail name; defined in CUICfManager.cpp).
 
 // Error-window singleton creator: ErrWin_Create, declared by CUIErrMesWin.hpp.
-
-// Polymorphic view of the CfObjEnumList / reslist base for the virtual
-// deleting-dtor dispatch in __dt__80043E88. MWCC lays vtables out as
-// [typeinfo @0, toffset @4, virtuals @8..], so the dtor entry sits at +0x08
-// and retail `delete list` dispatches through it with flag 1. A real virtual
-// call forces MWCC's r12 dispatch (lwz r12,0(r3); lwz r12,8(r12); mtctr;
-// bctrl) and the delete expansion supplies the redundant pointer test
-// (retail emits two beq against one cmpwi). The shared CfObjectEnumList.hpp
-// omits the polymorphic base, so the delete is expressed through this view;
-// the dtor is never defined here (dispatched virtually at runtime).
-struct CfObjEnumListVtView {
-    virtual ~CfObjEnumListVtView();
-};
 
 // Error-message-window active flag (.sdata); same symbol as CUIErrMesWin.hpp.
 extern u32 lbl_eu_80664C28;
@@ -157,13 +132,6 @@ extern UnkClass_805764CC* getInstance();
 // C++ runtime delete / array-delete (flat retail names; used by the reslist
 // base dtor).
 
-// _reslist_base<cf::CfObject*> deleting dtor (flat retail name; defined in
-// CTaskGame.cpp after its first caller).
-extern "C" void* __dt___reslist_base_cf_CfObject(void* listBase, int flag);
-
-// _reslist_base<cf::CfObject*> vtable (restored by its dtor
-// __dt___reslist_base_cf_CfObject).
-extern u8 lbl_eu_8052585C[];
 
 // .sdata flag byte (CTaskGame::movePrepFade branches on it to pick the move-hook).
 extern u8 gMoveHookFlag;

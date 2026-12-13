@@ -403,14 +403,14 @@ kyoshin/cf/code_800F42AC.cpp:
 	.text       start:0x800F4D94 end:0x800F5280
 
 kyoshin/cf/CfObjectEnumList.cpp:
-	extab       start:0x8000AC48 end:0x8000AD54
-	extabindex  start:0x800266A4 end:0x80026818
-	.text       start:0x800F5280 end:0x800FE25C
+	extab       start:0x8000AC48 end:0x8000AD4C
+	extabindex  start:0x800266A4 end:0x8002680C
+	.text       start:0x800F5280 end:0x800FE190
 
 kyoshin/cf/CfObjectSelectorObj.cpp:
-	extab       start:0x8000AD54 end:0x8000ADD0
-	extabindex  start:0x80026818 end:0x80026878
-	.text       start:0x800FE25C end:0x800FF518
+	extab       start:0x8000AD4C end:0x8000ADD0
+	extabindex  start:0x8002680C end:0x80026878
+	.text       start:0x800FE190 end:0x800FF518
 	.ctors      start:0x804FA000 end:0x804FA004
 
 kyoshin/CMainMenu.cpp:

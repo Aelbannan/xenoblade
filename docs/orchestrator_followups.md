@@ -3017,3 +3017,14 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
   ~CfObjectSelectorObj at 0x800FE190 sits flush before the SelectorObj split: likely that TU's first function
   (check for a vptr store in its asm before moving the split). destroy inlines four full list teardowns, so
   ~CfObjEnumList must be implicit/inline, which needs `CfObjEnumList : reslist<cf::CfObject*>`.
+
+## DONE cp190 — reslist<cf::CfObject*> real; selector fold (2026-12-13)
+- `CfObjEnumList : reslist<cf::CfObject*>` (implicit dtors; weak copies land after CTaskGame Term per retail). Vtables/RTTI/ctor/dtor labels renamed to compiler names.
+- `cf::CfObjectSelectorObj` (vptr + CfObjEnumList + request state, dtor first in its TU) and `cf::CfObjectSelectorData` (0xC188 singleton) are real classes; all `Selector_*` free functions are members (ReissueRequest takes no arg: retail never sets r4). create 15→100.
+- CTaskGame slots typed `cf::CfObjEnumList* mEnumLists[4]`; allocEnumList/freeEnumList statics.
+- code_800B06A4: all reslist members construct implicitly; FixStr<64> at 0xCB0 is a real member; 0xCA0-0xCAC are mem-initializers. UnkClass ctor 76→100.
+- Decision (user-approved): retail UnkClass_805764CC ctor/dtor inline nothing, even reslist's in-class ctor/dtor (every other TU inlines them; -O4,s and out-of-line template members tested and rejected by neighbours; only -inline off reproduces). One `#pragma dont_inline` block covers the pair. Revisit if a real cause turns up.
+- Open: `resetState` 99.16 — top-level mList1/mList2 destroyList inlined with r3/r4 swapped vs retail (inner lists match). Variants tried: clear()+tail, local pointer, global access, inline reset() helper, clearList decl order.
+- Open: fold reslist<cf::TboxInfo> / reslist<cf::IFactoryEvent*> hand specializations into the real template (layouts fit: TboxInfo node item 0x1C).
+- Open: ColiQuerySegment is declared in CfObjectEnumList.hpp (void*) and code_800A3B24.cpp (ColiProbeObj*); the real def is CTaskColiManager.cpp (CTaskColiManager*, const Vec*) — sEneColiProbe is likely the CTaskColiManager; unify on that.
+- Open: remaining 0x90E4 views over Selector_GetInstance() (CfObj90E4, CfWalkGlobal, Fe68CView, CfCamEvent_1, CfMapMineManager, ocUnit, CfObjectImplPc, CfCam cfCam_getInt90E4) → `Selector_GetInstance()->mPrimary.mResult`.

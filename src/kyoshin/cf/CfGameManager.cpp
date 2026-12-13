@@ -1561,7 +1561,7 @@ void cf::CfGameManager::resetManagerState() {
     *reinterpret_cast<ml::CVec3*>(&manager->field_0x18) = ml::CVec3::zero;
     CfResPcFileHost_clear(object);
     gmResetSubMgrs();
-    Selector_ResetState((cf::CfObjectSelectorData*)Selector_GetInstance());
+    Selector_GetInstance()->resetState();
     gmEnabledPadFlags |= 0xFFFFFFFF;
 }
 
@@ -1718,7 +1718,7 @@ void* cf::CfGameManager::func_8007C8C8() {
     }
     if ((gmGameFlags & 0xAFA40000) == 0 ||
         (gmPauseFlags & 0x1000000) == 0) {
-        Selector_FrameUpdate((cf::CfObjectSelectorData*)Selector_GetInstance());
+        Selector_GetInstance()->frameUpdate();
         if (cf::CfGameManager::getEffectFlagState() != 0) {
             if (gmGameFlags & 0x1000) {
                 refreshNpcRowFlags();
@@ -2294,7 +2294,7 @@ void cf::CfGameManager::func_8007D84C() {
     }
     CfRes_getInstPtr170();
     CfRes_updateEntry(0, 0, 0, 0);
-    Selector_ResetState((cf::CfObjectSelectorData*)Selector_GetInstance());
+    Selector_GetInstance()->resetState();
     cf::CBattleManager::getInstance()->resetBattleState();
     CfScript_ClearReq0();
     CfScript_ClearReq1();
@@ -2588,7 +2588,7 @@ void cf::CfGameManager::teardownGameManager() {
     gmScene = nullptr;
     gmGameFlags &= ~0x30000;
     CfScript_ResetMgr();
-    Selector_ResetState((cf::CfObjectSelectorData*)Selector_GetInstance());
+    Selector_GetInstance()->resetState();
     (manager)->resetManagerState();
     CtrlRemote_InitSharedBufVoid();
     // Player-file slots at the top of the manager (offset 0x00): cancel the
@@ -4231,9 +4231,9 @@ extern "C" void func_80082C48__Q22cf13CfGameManagerFv(
 
     Unk82C48Object* object = static_cast<Unk82C48Object*>(
         getCfObjectPc__FPQ22cf12CfObjectMove(player));
-    void* resource = CfRes_getGameScene();
-    void* system = Selector_GetInstance();
-    Selector_ReinitState((cf::CfObjectSelectorData*)system, (u32)object, (u32)resource);
+    CScn* scene = CfRes_getGameScene();
+    cf::CfObjectSelectorData* selector = Selector_GetInstance();
+    selector->reinitState(reinterpret_cast<cf::CfObjectActor*>(object), scene);
     if (object != nullptr) {
         gmInitArg = getItemId__Q22cf13CfGameManagerFv(
             reinterpret_cast<ItemListSubobject*>(player));

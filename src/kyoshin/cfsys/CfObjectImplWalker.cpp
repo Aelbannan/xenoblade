@@ -304,7 +304,7 @@ L3360:
         holder.get()->sortEntriesByDistance(selector);
         if (holder.get()->mObjList.mCount != 0) {
             u32 item = holder.get()->getObjectIdAt(0);
-            if (Selector_IssueRequest((cf::CfObjectSelectorObj*)Selector_GetInstance(), 0x80000003, 0,
+            if (Selector_GetInstance()->issueRequest(0x80000003, 0,
                               item) != 0) {
                 rebindHandler((void*)((cf::CfWalkGlobal*)Selector_GetInstance())->field_90E4);
             } else {
@@ -352,7 +352,7 @@ L3600:
     if (gmGameFlags & 0x1000000) goto end;
     {
         u32 m = walkActor(this)->mSub.m4C();
-        if (Selector_IssueRequest((cf::CfObjectSelectorObj*)Selector_GetInstance(), 0x80000003, 0, m) != 0) {
+        if (Selector_GetInstance()->issueRequest(0x80000003, 0, m) != 0) {
             if (cf::CBattleManager::getInstance()->CheckUnk84Flag(1) != 0) {
                 resolveActorRef();
             }
@@ -374,22 +374,20 @@ void cf::CfObjectImplWalker::dispatchBattleSub() {
     if (gmScene->getFrameDelta() != lbl_eu_80666B84 && cast != 0) {
         cf::CtrlBase* sub = cast;
         if (sub->vfunc44() != 0) {
-            ((cf::CfObjectSelectorObj*)Selector_GetInstance())->setTargetFlag04();
+            Selector_GetInstance()->setTargetFlag04();
         }
         if (sub->vfunc48() != 0) {
-            ((cf::CfObjectSelectorObj*)Selector_GetInstance())->setTargetFlag08();
+            Selector_GetInstance()->setTargetFlag08();
         }
         if (sub->vfunc20() != 0) {
-            Selector_FetchResult((cf::CfObjectSelectorObj*)Selector_GetInstance());
+            Selector_GetInstance()->fetchResult();
             rebindHandler(0);
         }
         if (sub->vfunc18() != 0) {
-            Selector_GetInstance();
-            Selector_ReissueRequest();
+            Selector_GetInstance()->reissueRequest();
         }
         if (sub->vfunc1C() != 0) {
-            Selector_GetInstance();
-            Selector_ReissueRequest();
+            Selector_GetInstance()->reissueRequest();
         }
         sub->vfunc30();
         sub->vfunc34();
@@ -417,12 +415,12 @@ void cf::CfObjectImplWalker::driveTransition(void* src, u32 cmd, u32 a4, u32 a5,
     switch (cmd) {
         case 0x12:
             walkActor(this)->mSub.m10(4);
-            ((cf::CfObjectSelectorObj*)Selector_GetInstance())->setRequestParams( 0x80000003, 0, 0);
+            Selector_GetInstance()->setRequestParams( 0x80000003, 0, 0);
             break;
         case 0x7:
             walkActor(this)->mSub.m10(0x400);
             walkActor(this)->mSub.field_68 &= ~0x800;
-            ((cf::CfObjectSelectorObj*)Selector_GetInstance())->setRequestParams( 0x80000004, 0x4002, 0);
+            Selector_GetInstance()->setRequestParams( 0x80000004, 0x4002, 0);
             break;
         case 0x2: {
             cf::CfWalkBattleObj* bo = walkActor(this);

@@ -641,9 +641,9 @@ kyoshin/cf/code_800F42AC.cpp:
 	.sdata2     start:0x80669758 end:0x80669780
 
 kyoshin/cf/CfObjectEnumList.cpp:
-	extab       start:0x8000ABE0 end:0x8000ACEC
-	extabindex  start:0x80026468 end:0x800265DC
-	.text       start:0x800F4798 end:0x800FD774
+	extab       start:0x8000ABE0 end:0x8000ACE4
+	extabindex  start:0x80026468 end:0x800265D0
+	.text       start:0x800F4798 end:0x800FD6A8
 	.rodata     start:0x804F84B8 end:0x804F8550
 	.data       start:0x8052F550 end:0x8052F5A8
 	.bss        start:0x80577228 end:0x80577258
@@ -652,9 +652,9 @@ kyoshin/cf/CfObjectEnumList.cpp:
 	.sdata2     start:0x80669780 end:0x806697C0
 
 kyoshin/cf/CfObjectSelectorObj.cpp:
-	extab       start:0x8000ACEC end:0x8000AD68
-	extabindex  start:0x800265DC end:0x8002663C
-	.text       start:0x800FD774 end:0x800FEA30
+	extab       start:0x8000ACE4 end:0x8000AD68
+	extabindex  start:0x800265D0 end:0x8002663C
+	.text       start:0x800FD6A8 end:0x800FEA30
 	.ctors      start:0x804F5940 end:0x804F5944
 	.rodata     start:0x804F8550 end:0x804F8568
 	.data       start:0x8052F5A8 end:0x8052F5B8

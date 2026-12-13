@@ -8991,8 +8991,7 @@ extern "C" s32 func_800EC918(void* btlMgr, void* pc, void* accessor, void* event
         // If the acc's sub-identifier object == player 0 -> HUD refresh
         cf::CfObjectMove* subIdent = getObjectMove(acc);
         if (subIdent == cf::CfGameManager::getPlayer(0)) {
-            void* hud = Selector_GetInstance();
-            Selector_UpdateFilter((cf::CfObjectSelectorObj*)hud, (unsigned int)((cf::CfObjectActor*)pc)->field_0x74);
+            Selector_GetInstance()->updateFilter((unsigned int)((cf::CfObjectActor*)pc)->field_0x74);
         }
 
         // Second half: only when the tgt lacks bit0 of field_78
@@ -9014,8 +9013,7 @@ extern "C" s32 func_800EC918(void* btlMgr, void* pc, void* accessor, void* event
 
             cf::CfObjectMove* pcSubIdent = getObjectMove(pc);
             if (pcSubIdent == cf::CfGameManager::getPlayer(0)) {
-                void* hud = Selector_GetInstance();
-                Selector_UpdateFilter((cf::CfObjectSelectorObj*)hud, (unsigned int)((cf::CfObjectActor*)acc)->field_0x74);
+                Selector_GetInstance()->updateFilter((unsigned int)((cf::CfObjectActor*)acc)->field_0x74);
             }
         }
         return 1;                               // li r3,1; b .L_800F41D4

@@ -276,7 +276,7 @@ int CChainActorPc::isLocked() {
 void CChainActorPc::setRunKey(int key) {
     unk0->CObjectParam_signalActionEnd(key);
     if (isPrimary() && key != 0) {
-        Selector_IssueRequest(Selector_GetInstance(), 0x80000003, 0, key);
+        Selector_GetInstance()->issueRequest(0x80000003, 0, key);
     }
 }
 

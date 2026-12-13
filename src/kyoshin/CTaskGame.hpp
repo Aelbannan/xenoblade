@@ -16,13 +16,7 @@ class CWorkThread;
 class CScnNw4r;
 class CTaskGameEvt;
 
-// Object stored in the four virtual-delete slots at CTaskGame +0x174..+0x184
-// (Term deletes each non-null entry through its vtable deleting-dtor slot).
-// Declaration-only dtor: no vtable is emitted in this TU.
-class CTaskGameSlotObj {
-public:
-    virtual ~CTaskGameSlotObj();
-};
+namespace cf { class CfObjEnumList; }
 
 class ITitleMenu{
 public:
@@ -124,6 +118,9 @@ public:
     void requestGameExit();
     static CTaskGame* create(CView* pView, CWorkThread* pThread, int r5);
     static s32 isMoveFuncActive();
+    // Pooled enum lists (mEnumLists): take a free one / give one back.
+    static cf::CfObjEnumList* allocEnumList();
+    static void freeEnumList(cf::CfObjEnumList* list);
 
     virtual void Term();
     void stub_80040A3C();
@@ -185,7 +182,8 @@ public:
     u8 unk130; /* 0x130 */
     u8 unk131[0x170 - 0x131]; /* 0x131 */
     u32 unk170; /* 0x170 */
-    CTaskGameSlotObj* unk174[5]; /* 0x174 */
+    cf::CfObjEnumList* mEnumLists[4]; /* 0x174 pooled enum lists */
+    u8 mEnumListBusy[4]; /* 0x184 */
     u8 unk188; /* 0x188 */
     u8 unk189[0x18C - 0x189]; //padding? /* 0x189 */
     UnkClass_8004041C unk18C; /* 0x18C */

@@ -189,9 +189,8 @@ void CTaskGame::Init(){
     // +0x184 cleared to 0.
     for (u32 i = 0; i < 4; i++) {
         mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM1();
-        cf::CfObjEnumList* obj = new (handle) cf::CfObjEnumList;
-        unk174[i] = reinterpret_cast<CTaskGameSlotObj*>(obj);
-        reinterpret_cast<CTaskGameObjSlots*>(this)->busy[i] = 0;
+        mEnumLists[i] = new (handle) cf::CfObjEnumList;
+        mEnumListBusy[i] = 0;
     }
 
     // Scene-create parameter block: defaults filled in first, then the
@@ -307,12 +306,12 @@ void CTaskGame::Term() {
     // Dual induction mirrors retail: slot byte counter and u32 offset.
     u32 i = 0;
     for (; i < 4; i++) {
-        CTaskGameSlotObj* obj = unk174[i];
+        cf::CfObjEnumList* obj = mEnumLists[i];
         if (obj != nullptr) {
             // Virtual deleting-dtor dispatch (vt+8, flag 1); the delete
             // expansion supplies the redundant pointer test (two beq).
             delete obj;
-            unk174[i] = nullptr;
+            mEnumLists[i] = nullptr;
         }
     }
     if (gLoadScreen != nullptr) {
@@ -327,46 +326,6 @@ void CTaskGame::Term() {
     CLibHbm::setHbmStopFlag(false);
 }
 
-// Retail __dt__Q22cf13CfObjEnumListFv (0x54) lives in this TU (weak placement).
-// The reslist base dtor is a separate retail symbol; call it explicitly.
-// -O4,s gives the retail stmw r30 prologue (like CTTask's dtor).
-cf::CfObjEnumList::~CfObjEnumList() {
-    if (this) {
-        __dt___reslist_base_cf_CfObject(this, 0);
-    }
-}
-
-// Target us-80040f64: _reslist_base<cf::CfObject*> destructor (retail flat
-// name). Restores the base vtable, walks the sentinel list nulling each
-// node's mNext, then frees the backing array when the owned-flag is clear
-// and deletes listBase when the delete flag is positive. Direct member access
-// reproduces retail's per-iteration reload of mStartNodePtr.
-// __declspec(noinline): retail callers (CfObjEnumList dtor / reslist dtor)
-// call this out of line; without it MWCC inlines the 0xAC body into them.
-extern "C" void* __dt___reslist_base_cf_CfObject(void* listBase, int flag) {
-    _reslist_base<cf::CfObject*>* base = static_cast<_reslist_base<cf::CfObject*>*>(listBase);
-    if (base != nullptr) {
-        *(void**)base = lbl_eu_8052585C;
-        {
-            _reslist_node<cf::CfObject*>* cur = base->mStartNodePtr->mNext;
-            while (cur != base->mStartNodePtr) {
-                _reslist_node<cf::CfObject*>* prev = cur;
-                cur = cur->mNext;
-                prev->mNext = nullptr;
-            }
-            base->mStartNodePtr->mNext = base->mStartNodePtr;
-            base->mStartNodePtr->mPrev = base->mStartNodePtr;
-        }
-        if (base->unk1C == false && base->mList != nullptr) {
-            operator delete[](base->mList);
-            base->mList = nullptr;
-        }
-        if (flag > 0) {
-            operator delete(base);
-        }
-    }
-    return listBase;
-}
 // Retail Draw__9CTaskGameFv is a 4-byte tail call to CTaskGame::updateStream.
 void CTaskGame::Draw() {
     this->updateStream();
@@ -1216,7 +1175,7 @@ void CTaskGame::moveResetFx() {
         getEffectTask();
         noopGameEffTask();
     }
-    Selector_ResetState((cf::CfObjectSelectorData*)Selector_GetInstance());
+    Selector_GetInstance()->resetState();
     teardownGameMgr(::getInstance());
     mMoveFunc = &CTaskGame::moveIdle;
     unk68 |= 0x10;
@@ -1696,34 +1655,32 @@ CTaskGame* CTaskGame::create(CView* pView, CWorkThread* pThread, int initFlag){
     taskGame->Regist(gameProcess, false);
     return taskGame;
 }
-// Retail CTaskGame_allocObjSlot: find the first non-busy slot in the global
+// Retail CTaskGame::allocEnumList: find the first non-busy slot in the global
 // CTaskGame instance's 4-entry object registry, mark it busy, and return
 // its object; null when all four slots are busy. __declspec(noinline):
 // retail callers (CTaskGame_enumListCtor / CTaskGame_enumListFill) call it out of line.
-void* CTaskGame_allocObjSlot() {
+cf::CfObjEnumList* CTaskGame::allocEnumList() {
     CTaskGame* game = gTaskGameInstance;
-    CTaskGameObjSlots* slots = reinterpret_cast<CTaskGameObjSlots*>(game);
     for (u32 i = 0; i < 4; i++) {
-        if (slots->busy[i] == 0) {
-            slots->busy[i] = 1;
+        if (game->mEnumListBusy[i] == 0) {
+            game->mEnumListBusy[i] = 1;
             // MWCC does not CSE the global reload (retail lwz lbl again).
-            return reinterpret_cast<void*>(
-                reinterpret_cast<CTaskGameObjSlots*>(gTaskGameInstance)->objs[i]);
+            return gTaskGameInstance->mEnumLists[i];
         }
     }
     return nullptr;
 }
-// Retail CTaskGame_freeObjSlot: find the registry slot whose object matches the
+// Retail CTaskGame::freeEnumList: find the registry slot whose object matches the
 // handle and clear its busy flag (two induction vars: slot byte index and
 // u32 offset). Early-returns when the handle is null.
-// noinline: retail __dt__80043E88 calls this out-of-line (bl CTaskGame_freeObjSlot);
+// noinline: retail __dt__80043E88 calls this out-of-line (bl CTaskGame::freeEnumList);
 // without it MWCC inlines the registry scan into the dtor.
-void CTaskGame_freeObjSlot(void* obj) {
-    if (obj == 0) return;
-    CTaskGameObjSlots* slots = reinterpret_cast<CTaskGameObjSlots*>(gTaskGameInstance);
+void CTaskGame::freeEnumList(cf::CfObjEnumList* list) {
+    if (list == 0) return;
+    CTaskGame* game = gTaskGameInstance;
     for (u32 i = 0; i < 4; i++) {
-        if ((void*)slots->objs[i] == obj) {
-            slots->busy[i] = 0;
+        if (game->mEnumLists[i] == list) {
+            game->mEnumListBusy[i] = 0;
             return;
         }
     }
@@ -2145,18 +2102,18 @@ int CTaskGame_playTimeGate() {
 // Retail __dt__80043E88: enum-list holder destructor. When the holder owns a
 // heap list (handle != -1) it virtual-deletes the list (vtable slot +8, flag 1)
 // and nulls the slot; when the list came from the CTaskGame object registry
-// (handle == -1) it returns the slot via CTaskGame_freeObjSlot. Deletes the holder
+// (handle == -1) it returns the slot via CTaskGame::freeEnumList. Deletes the holder
 // itself when flag > 0. The redundant second pointer test mirrors MWCC's
 // `delete` expansion (retail emits two beq against one cmpwi).
 CfEnumListHolder::~CfEnumListHolder() {
     if ((u32)this->handle != 0xFFFFFFFFu) {
         if (this->list != nullptr) {
             // Retail `delete list` (virtual deleting-dtor dispatch at vtable+8 with flag 1).
-            delete reinterpret_cast<CfObjEnumListVtView*>(this->list);
+            delete this->list;
             this->list = nullptr;
         }
     } else {
-        CTaskGame_freeObjSlot(this->list);
+        CTaskGame::freeEnumList(this->list);
     }
 }
 cf::CfObjEnumList* CfEnumListHolder::get() { return list; }
@@ -2185,12 +2142,12 @@ extern "C" void OnFileEvent__9CTaskGameFP10CEventFile(CEventFile* ev) {
     CTaskGame_fileEventStub(&static_cast<CTaskGame&>(*reinterpret_cast<IWorkEvent*>(ev)));
 }
 // Retail CTaskGame_enumListCtor: enum-list holder ctor. Seeds +0x00 from the CTaskGame
-// object registry (CTaskGame_allocObjSlot); when no slot is free, allocates a fresh
+// object registry (CTaskGame::allocEnumList); when no slot is free, allocates a fresh
 // CfObjEnumList from the MEM2 region. Zeroes the list's count fields and
 // returns the holder.
 CfEnumListHolder::CfEnumListHolder() {
     this->handle = -1;
-    this->list = reinterpret_cast<cf::CfObjEnumList*>(CTaskGame_allocObjSlot());
+    this->list = CTaskGame::allocEnumList();
     if (this->list == nullptr) {
         this->handle = mtl::MemManager::getHandleMEM2();
         this->list = new (this->handle) cf::CfObjEnumList;
@@ -2203,13 +2160,13 @@ void CTaskGame_thunkIWorkDtor(IWorkEvent* taskGame) {
     __dt__9CTaskGameFv(&static_cast<CTaskGame&>(*taskGame));
 }
 // Target us-800443a4: enum-list holder ctor with message fill. Seeds +0x00
-// from the CTaskGame object registry (CTaskGame_allocObjSlot); when no slot is free,
+// from the CTaskGame object registry (CTaskGame::allocEnumList); when no slot is free,
 // allocates a fresh CfObjEnumList from the MEM2 region. Unlike CTaskGame_enumListCtor
 // the count fields are NOT zeroed here; the list is passed straight to
 // startEnumObjects with the caller's type/filter and the holder is returned.
 CfEnumListHolder::CfEnumListHolder(u32 type, u32 filter) {
     this->handle = -1;
-    this->list = reinterpret_cast<cf::CfObjEnumList*>(CTaskGame_allocObjSlot());
+    this->list = CTaskGame::allocEnumList();
     if (this->list == nullptr) {
         this->handle = mtl::MemManager::getHandleMEM2();
         this->list = new (this->handle) cf::CfObjEnumList;
@@ -2241,21 +2198,3 @@ void CTaskGame_thunkErrDtor(IErrMesWinSel* errTask) {
     __dt__9CTaskGameFv(&static_cast<CTaskGame&>(*errTask));
 }
 
-// Retail __dt__24reslist<PQ22cf8CfObject>Fv: a thin deleting-dtor wrapper that
-// calls the flat-mangled base dtor out of line. The primary reslist<T> template
-// (reslist.hpp) defines an inline virtual dtor that MWCC would emit in the full
-// inlined form (vtable store + base body, ~0xB0) - the retail symbol is the
-// 0x50 wrapper, so provide a TU-local full class specialization: non-polymorphic
-// with a declared-only dtor, so MWCC emits no vtable store and no implicit base
-// call. The explicit extern "C" call pins the retail flat base symbol (MWCC
-// leaves __-prefixed names unmangled). -O4,s gives the stmw r30
-// prologue (like CTTask's dtor).
-template<>
-class reslist<cf::CfObject*> {
-public:
-    ~reslist();
-};
-
-reslist<cf::CfObject*>::~reslist() {
-    __dt___reslist_base_cf_CfObject(this, 0);
-}

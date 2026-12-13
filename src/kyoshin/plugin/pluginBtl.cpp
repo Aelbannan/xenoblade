@@ -261,8 +261,7 @@ int selectTgt(VMThread* pThread) {
         CArtsSelectContainer* mgr = (CArtsSelectContainer*)ArtsSelect_GetContainer();
         cf::CfObject* slot = (cf::CfObject*)ArtsSelect_Lookup(mgr, ((BtlSlotIdView*)ocObj)->slotId4);
         if (slot != 0) {
-            cf::CfObjectSelectorObj* cam = Selector_GetInstance();
-            Selector_UpdateFilter(cam, (unsigned int)(uintptr_t)((BtlSlot74View*)slot)->ptr74);
+            Selector_GetInstance()->updateFilter((unsigned int)(uintptr_t)((BtlSlot74View*)slot)->ptr74);
         }
     } else {
         CfEnumListHolder holder;
@@ -274,11 +273,9 @@ int selectTgt(VMThread* pThread) {
         ml::CVec3* target = ((cf::CfObject*)player)->CfObject_getPosVector();
         list = holder.get();
         list->sortEntriesByDistance(target);
-        cf::CfObjectSelectorObj* cam = Selector_GetInstance();
-        cam->setRequestParams(0x80000003, 0, 0);
+        Selector_GetInstance()->setRequestParams(0x80000003, 0, 0);
         u32 val = (u32)findFirstCleanObjectId(holder.get());
-        cam = Selector_GetInstance();
-        Selector_UpdateFilter(cam, val);
+        Selector_GetInstance()->updateFilter(val);
     }
     return 0;
 }

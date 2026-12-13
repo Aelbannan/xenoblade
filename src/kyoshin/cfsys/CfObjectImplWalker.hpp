@@ -910,7 +910,6 @@ void* getPlayer__Q22cf13CfGameManagerFi(int index);
 void* MapFx_ResolveOwner(void* src);
 void CfObjectTbox_ForwardToImpl(void* obj, int flag);
 void UIWin_ControlWindowLists(u32 a, u32 b);
-void Selector_ReissueRequest();
 void registerBattleActor(void* mgr, void* obj);
 void cfCam_setClear04(void* obj, u32 mask, int flag);
 

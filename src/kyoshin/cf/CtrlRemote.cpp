@@ -126,7 +126,7 @@ void cf::CtrlRemote::decideAction()
     cf::CfGameManager::getInstance();
     UnkClass_800821F8View* gm8 = (UnkClass_800821F8View*)cf::CfGameManager::getCameraDataBlock();
     cf::CfObjectMove* actionSrc =
-        (cf::CfObjectMove*)findObjectById(((CfObjAe80*)Selector_GetInstance())->mField90E4);
+        (cf::CfObjectMove*)findObjectById(Selector_GetInstance()->mPrimary.mResult);
 
     u32 v1a;
     u32 v1, v2, v8, v1000, v4000, v8b;
@@ -548,7 +548,7 @@ void cf::CtrlRemote::pollPadLatchBit()
         probePlayerCtrl(this, &v4, 4) == 0) {
         flag = false;
     }
-    if (((CfObjAe80*)Selector_GetInstance())->mField90E4 != 0) {
+    if (Selector_GetInstance()->mPrimary.mResult != 0) {
         flag = false;
     }
     if (flag) {
@@ -585,7 +585,7 @@ void cf::CtrlRemote::updateAim()
     cf::CfGameManager::getInstance();
     UnkClass_800821F8View* gm8 = (UnkClass_800821F8View*)cf::CfGameManager::getCameraDataBlock();
     cf::CfObjectMove* actionSrc =
-        (cf::CfObjectMove*)findObjectById(((CfObjAe80*)Selector_GetInstance())->mField90E4);
+        (cf::CfObjectMove*)findObjectById(Selector_GetInstance()->mPrimary.mResult);
 
     u32 v1;
     u32 v2;
@@ -823,7 +823,7 @@ void cf::CtrlRemote::menuBattleSweep()
     cf::CfGameManager::getCameraDataBlock();
     cf::CfObjectMove* actionSrc =
         (cf::CfObjectMove*)findObjectById(
-            (s32)((CfObjAe80*)Selector_GetInstance())->mField90E4);
+            (s32)Selector_GetInstance()->mPrimary.mResult);
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) {
         return;
     }
@@ -938,10 +938,10 @@ void cf::CtrlRemote::menuBattleSweep()
         }
     }
 
-    if ((((CfObjAe80*)Selector_GetInstance())->mFieldC180 & 1) != 0) {
+    if ((Selector_GetInstance()->mFlags & 1) != 0) {
         return;
     }
-    if ((((CfObjAe80*)Selector_GetInstance())->mFieldC180 & 2) == 0) {
+    if ((Selector_GetInstance()->mFlags & 2) == 0) {
         return;
     }
     if ((getActivePad()->mHeldButtonFlags & PAD_MASK(7)) == 0) {
@@ -951,9 +951,9 @@ void cf::CtrlRemote::menuBattleSweep()
     if (probePlayerCtrl(this, &v805, 0x805) != 0 ||
         player()->CBattleState_isStatusActive(0xf) != 0 ||
         player()->CBattleState_isStatusActive(0x11) != 0) {
-        Selector_SetActive((cf::CfObjectSelectorData*)Selector_GetInstance(), 1);
+        Selector_GetInstance()->setActive(1);
     }
-    if ((((CfObjAe80*)Selector_GetInstance())->mFieldC180 & 2) == 0) {
+    if ((Selector_GetInstance()->mFlags & 2) == 0) {
         return;
     }
     if (Selector_GetInstance()->testFlagBit10() != 0) {
@@ -984,7 +984,7 @@ void cf::CtrlRemote::pollActionLatchBit8()
 {
     cf::CfGameManager::getInstance();
     cf::CfGameManager::getCameraDataBlock();
-    void* handle = findObjectById(((CfObjAe80*)Selector_GetInstance())->mField90E4);
+    void* handle = findObjectById(Selector_GetInstance()->mPrimary.mResult);
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000)) {
         return;
     }
@@ -1105,7 +1105,7 @@ void cf::CtrlRemote::menuComboSweep()
 {
     // The actor-list count is local to the battle-menu gate below; the
     // circular list is walked only when the menu mask reaches that branch.
-    void* handle = findObjectById(((CfObjAe80*)Selector_GetInstance())->mField90E4);
+    void* handle = findObjectById(Selector_GetInstance()->mPrimary.mResult);
     if (handle == 0) {
         return;
     }

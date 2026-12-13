@@ -2,6 +2,7 @@
 
 #include "monolib/scn/code_804BD8E8.hpp"
 #include <types.h>
+#include "monolib/util/reslist.hpp"
 #include "kyoshin/util/QSort.hpp"
 #include "kyoshin/util/fixvector.hpp"
 
@@ -9,7 +10,9 @@ class CScn;
 
 namespace cf {
 
-class CfObjEnumList {
+class CfObject;
+
+class CfObjEnumList : public reslist<CfObject*> {
 public:
     struct sObjInfo {
         u32 objectId;
@@ -33,26 +36,8 @@ public:
     };
 
     CfObjEnumList();
-    ~CfObjEnumList();
 
-
-    // reslist base: vtable pointer (0x00), sentinel, backing storage, and
-    // ownership flag. The methods below are plain (direct-call) methods, but
-    // the OBJECT carries a reslist vtable pointer at +0x00, so the array and
-    // count sit at +0x20 / +0x620 (retail __ct__cf_CfObjEnumList stw r7,0x620).
-    struct sResNode {              // reslist sentinel node (12 bytes)
-        void* mNext;               // 0x00
-        void* mPrev;               // 0x04
-        void* mItem;               // 0x08
-    };
-
-    void* mVtable;                 // 0x00 (reslist base vtable)
-    sResNode* mStartNode;          // 0x04 (pointer to the embedded sentinel)
-    sResNode mStartNode_;          // 0x08 (sentinel node; mItem at +0x10)
-    void* mList;                   // 0x14 (backing array)
-    int mCapacity;                 // 0x18
-    bool mOwnsList;                // 0x1C
-    OBJ_LIST mObjList;         // 0x0020 (items +0x20, count +0x620)
+    OBJ_LIST mObjList;         // 0x0020 (items +0x20, count +0x620; reslist base 0x00-0x1F)
     sObjInfo mObjInfo[384];    // 0x0630
     u32 mObjInfoCount;         // 0x3030
     u32 field_3034;
@@ -246,22 +231,13 @@ public:
 #undef ENUM_VIEW_DUMMY
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern "C" int ColiQuerySegment(void* self, void* a, void* b, int filter, int isFirst); // object enum probe
+extern "C" int ColiQuerySegment(void* self, void* a, void* b, int filter, int isFirst); // object enum probe (monolib CTaskColiManager.cpp)
 // cone probe
 extern "C" int ColiCheckMoveScaled(void* self, void* spot, float a, float b, float c);
-// ColiQuerySegment (object enum probe) is declared above; do not redeclare here.
 extern "C" int ColiCheckMoveGate(void* self, void* spot, float threshold); // distance probe on aux+0x60C block
 
 // sEneColiProbe is declared once in the monolib coli owner header.
 #include "monolib/coli/code_804B2FF0.hpp"
-
-// reslist<T> vtable stored by the CfObjectSelectorObj +4 list dtor (retail
-// inlines the reslist-base dtor body: vtable store + sentinel walk + free).
-extern u8 lbl_eu_8052585C[0xC];
-
-// CfObjEnumList class vtable (stored at +0x00 by the ctor after the base
-// vtable store; the retail linker keeps both vtable stores).
-extern u8 lbl_eu_8052BD80[0xC];
 
 // .sdata2 float constant (shared sdata2 pool, loaded via sda21).
 extern const float lbl_eu_80666EF0;   // -1.0f (sdata2 word)

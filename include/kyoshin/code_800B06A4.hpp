@@ -57,7 +57,7 @@ struct FactoryPoolEntry {
 
 // Flat mirror of the reslist<cf::TboxInfo> layout (0x38 bytes) used by its
 // flattened constructor (struct-typed sentinel access reproduces the retail
-// store scheduling; see __ct__reslist_cf_TboxInfo).
+// store scheduling; see reslist<cf::TboxInfo>::reslist()).
 struct TboxInfoReslistLayout {
     void* mVtable;               // 0x00
     CfReslistNode* mStartNodePtr; // 0x04
@@ -599,8 +599,7 @@ struct B8B94Obj {
 // syntax in ~UnkClass_805764CC so MWCC emits the exact retail flat symbols:
 //   reslist<cf::IFactoryEvent*> -> __dt__30reslist<PQ22cf13IFactoryEvent>Fv (local)
 //   reslist<cf::TboxInfo>       -> __dt__23reslist<Q22cf8TboxInfo>Fv (local)
-//   reslist<cf::CfObject*>      -> __dt__24reslist<PQ22cf8CfObject>Fv
-//                                  (import; defined in CTaskGame.cpp)
+//   reslist<cf::CfObject*>      -> real template (weak copies kept in CTaskGame.cpp)
 class UnkClass_800B0AD8;
 void* firstReslistB28();      // head of the B28 object list
 void* firstReslistB48();      // head of the B48 object list
@@ -625,32 +624,13 @@ public:
     ~_reslist_base();
 };
 
-// The retail subobjects use the real reslist template name. Their ctors are
-// flattened free functions and their dtors/iterators are out-of-line retail
-// symbols, so specialise the real template here instead of shadowing its tags.
-// No ctor is declared: member-ctor mangling would emit __ct__23reslist<..>.
-template <>
-class reslist<cf::CfObject*> {
-public:
-    ~reslist();
-    u32 field_0x00;    // 0x00: vtable pointer
-    u32 field_0x04;    // 0x04: head pointer (this+8)
-    u32 sentinel_prev; // 0x08: sentinel node prev
-    u32 sentinel_next; // 0x0C: sentinel node next
-    u32 field_0x10;    // 0x10
-    u32 field_0x14;    // 0x14
-    u32 field_0x18;    // 0x18
-    u8 field_0x1c;     // 0x1c
-    u8 _pad_1d[3];     // 0x1d-0x1f
-    // total 0x20
-};
-
 // Specialization for cf::TboxInfo - adds fields at 0x10-0x37 (total 0x38).
 // Deliberately not derived from _reslist_base: deriving makes MWCC emit a call
 // to the base dtor instead of the standalone body retail uses.
 template <>
 class reslist<cf::TboxInfo> {
 public:
+    reslist();
     ~reslist();
     void destroy();
     void* mVtbl;            // 0x00
@@ -682,6 +662,7 @@ public:
         bool operator!=(const iterator& rhs) const;
         CfReslistNode* mNode;      // 0x00
     };
+    reslist();
     ~reslist();
     void* mVtbl;                  // 0x00
     CfReslistNode* mStartNodePtr; // 0x04
@@ -879,8 +860,6 @@ public:
     void* getPtr_1A8();
     void* getPtr_720();
     UnkClass_800B0AD8 field_0x20;
-    // Retail element type is cf::CfObject* (PQ22cf8CfObject); the pointer
-    // specialization keeps the flat dtor symbol importable.
     reslist<cf::CfObject*> field_0xB28;
     reslist<cf::CfObject*> field_0xB48;
     reslist<cf::CfObject*> field_0xB68;
@@ -896,10 +875,7 @@ public:
     cf::CfMapItemManager* mMapItemManager;    // 0xCA4
     cf::CfMapItemManager* mValueItemManager;  // 0xCA8 (a cf::CfValueItemManager)
     u32 field_0xCAC;
-    // raw 0x44 buffer for the FixStr<64> at 0xCB0; kept as bytes so the ctor
-    // can placement-new it in body order (a real FixStr member would
-    // auto-construct before the manual reslist ctor calls, breaking retail order)
-    u8 field_0xCB0[0x44];
+    ml::FixStr<64> field_0xCB0;
     u32 field_0xCF4;
     float field_0xCF8;
     CGimmickGlobal* field_0xCFC;

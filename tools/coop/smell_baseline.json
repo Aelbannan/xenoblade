@@ -1352,10 +1352,9 @@
   },
   "src/kyoshin/CTaskGame.cpp": {
    "extern_c_nonlbl_decl": 5,
-   "extern_c_nonlbl_def": 3,
+   "extern_c_nonlbl_def": 2,
    "goto_count": 14,
-   "pseudo_member": 4,
-   "void_ptr": 3
+   "pseudo_member": 3
   },
   "src/kyoshin/CTaskGameEff.cpp": {
    "extern_c_nonlbl_decl": 3,
@@ -1452,7 +1451,7 @@
    "goto_count": 119,
    "pseudo_member": 15,
    "ptr_arith": 92,
-   "void_ptr": 251
+   "void_ptr": 249
   },
   "src/kyoshin/cf/CCharEffect.cpp": {
    "extern_c_nonlbl_decl": 1,
@@ -1588,7 +1587,7 @@
    "extern_c_nonlbl_def": 69,
    "goto_count": 9,
    "ptr_arith": 7,
-   "void_ptr": 141
+   "void_ptr": 139
   },
   "src/kyoshin/cf/CfGimmick.cpp": {
    "extern_c_nonlbl_decl": 16,
@@ -1667,16 +1666,13 @@
    "extern_c_nonlbl_def": 6,
    "ptr_arith": 3,
    "self_params": 3,
-   "void_ptr": 13
+   "void_ptr": 10
   },
   "src/kyoshin/cf/CfObjectMove.cpp": {},
   "src/kyoshin/cf/CfObjectSelectorObj.cpp": {
-   "extern_c_nonlbl_decl": 5,
-   "extern_c_nonlbl_def": 1,
+   "extern_c_nonlbl_decl": 3,
    "goto_count": 12,
-   "pseudo_member": 9,
-   "self_params": 2,
-   "void_ptr": 8
+   "void_ptr": 1
   },
   "src/kyoshin/cf/CfPadTask.cpp": {
    "extern_c_nonlbl_decl": 1
@@ -2118,12 +2114,12 @@
   },
   "src/kyoshin/code_800B06A4.cpp": {
    "deref_arith": 8,
-   "extern_c_nonlbl_decl": 41,
-   "extern_c_nonlbl_def": 34,
+   "extern_c_nonlbl_decl": 38,
+   "extern_c_nonlbl_def": 31,
    "goto_count": 59,
    "pseudo_member": 5,
    "ptr_arith": 51,
-   "void_ptr": 254
+   "void_ptr": 250
   },
   "src/kyoshin/code_80135FDC.cpp": {
    "deref_arith": 1,

@@ -29,75 +29,6 @@ float cf::CfObjEnumList::OBJ_LIST::value(int idx) {
 }
 
 namespace cf {
-    // --- CfObjectSelectorObj's +4 member list (mirrors CfObjEnumList's
-    // embedded reslist base; see CfObjectEnumList.hpp) ---
-    // Retail ~CfObjectSelectorObj inlines the whole destruction chain:
-    // the CfObjEnumList dtor (implicit MWCC guard + explicit if(this)) then
-    // the reslist-base dtor (guard + vtable store + sentinel walk + array
-    // free).  Those three inlined dtor layers are the retail's three
-    // `beq` null-guards on this+4.
-
-    struct CfSelectorNode {         // reslist node (12 bytes)
-        CfSelectorNode* mNext;      // 0x00
-        CfSelectorNode* mPrev;      // 0x04
-        void* mItem;                // 0x08
-    };
-
-    class CfSelectorListBase {     // reslist<T> base mirror (0x20 bytes)
-    public:
-        ~CfSelectorListBase() {
-            // Explicit if(this): with MWCC's implicit guard this is the
-            // retail's 2nd+3rd beq.  The vtable store mirrors the base
-            // virtual-dtor's store of the retail label; the walk/free are
-            // the reslist-base dtor body.
-            if (this) {
-                mVtable = (void*)&lbl_eu_8052585C;
-                // clearList: null every node's mNext until back at the
-                // sentinel (mStartNode member re-read each iteration).
-                CfSelectorNode* cur;
-                CfSelectorNode* node = mStartNode->mNext;
-                while (node != mStartNode) {
-                    // Copy-then-advance: the null store goes through the old
-                    // node pointer while the walk register is reused for
-                    // next (retail mr/lwz/stw schedule).
-                    cur = node;
-                    node = node->mNext;
-                    cur->mNext = NULL;
-                }
-                mStartNode->mNext = mStartNode;
-                mStartNode->mPrev = mStartNode;
-                if (!mOwnsList && mList != NULL) {
-                    delete[] mList;   // retail __dla__FPv
-                    mList = NULL;
-                }
-            }
-        }
-        void* mVtable;              // 0x00
-        CfSelectorNode* mStartNode; // 0x04
-        CfSelectorNode mStartNode_; // 0x08
-        CfSelectorNode* mList;      // 0x14
-        int mCapacity;              // 0x18
-        bool mOwnsList;             // 0x1C
-    };
-
-    class CfSelectorObjEnumList {  // CfObjEnumList mirror (2nd dtor layer)
-    public:
-        // Empty body: MWCC's implicit guard is the retail's 1st beq, and
-        // mBase is auto-destroyed (inlined base dtor below, 2 more beqs).
-        ~CfSelectorObjEnumList() {}
-        CfSelectorListBase mBase;   // 0x00
-    };
-
-    class CfObjectSelectorObj {
-    public:
-        // NON-virtual: the retail dtor stores no class vtable at this+0.
-        ~CfObjectSelectorObj();
-
-    private:
-        void* m_pad00;              // 0x00
-        CfSelectorObjEnumList mList; // 0x04
-    };
-
     u32 CfObjEnumList::getObjectIdAt(int index) {
         return mObjList.mItems[index]->objectId;
     }
@@ -125,41 +56,15 @@ static void enumClearObjFlags(CfObjEnumList::sObjInfo* begin,
 
 }  // namespace cf
 
-// CfObjEnumList constructor.  The reslist<T> base is initialized inline first (base vtable store, backing
-// fields, sentinel linkage), then the derived fields: the class vtable store,
-// the array/count, the sort-descriptor vtables, the per-entry flag bytes
-// (element 0 by hand, the rest through a pointer loop MWCC unrolls by 8), and
-// finally the backing-array allocation (702 x 12-byte nodes; only each
-// entry's first word is cleared, capacity 702).
+// CfObjEnumList constructor.  The reslist<T> base ctor runs inline first,
+// then the class vtable store and mObjList's own ctor, then the per-entry
+// flag bytes (element 0 peeled, the rest through a pointer loop MWCC unrolls
+// by 8), and finally the backing node array (reserve: 702 nodes from MEM1).
 cf::CfObjEnumList::CfObjEnumList() {
-    // reslist<T> base ctor (inlined): the base vtable store is dead (the
-    // derived store below overwrites it), but retail still issues it here
-    // in the flattened-reslist ctor schedule (keeping the plain store
-    // preserves that dead write; MWCC_CASES "kyoshin code_800B06A4").
-    *(u32*)this = (u32)&lbl_eu_8052585C[0];
-    this->mList = NULL;
-    this->mCapacity = 0;
-    this->mOwnsList = false;
-    this->mStartNode = &this->mStartNode_;
-    this->mStartNode->mNext = &this->mStartNode_;
-    this->mStartNode->mPrev = &this->mStartNode_;
-    // derived fields (mObjList's count and vptrs are set by its own ctor)
-    this->mVtable = (void*)&lbl_eu_8052BD80[0];
-    // mObjInfo flag-byte init: element 0 peeled into the straight-line store
-    // block, the rest is MWCC's x8-unroll + scalar remainder of a pointer walk.
     this->mObjInfo[0].field_18 = 0;
     enumClearObjFlags(&this->mObjInfo[1], &this->mObjInfo[384]);
     this->mObjInfoCount = 0;
-    this->mList = mtl::MemManager::allocate_array(
-        0x20E8, mtl::MemManager::getHandleMEM1());
-    // Backing array: 702 x 12-byte nodes, only the first word cleared.  The
-    // stores alias this->mList, so MWCC reloads the member each iteration
-    // (retail: 8x lwz 0x14(r30) per unrolled block) - no cached local.
-    for (u32 i = 0; i < 0x2BE; i++) {
-        reinterpret_cast<cf::CfObjEnumList::sResNode*>(this->mList)[i].mNext =
-            NULL;
-    }
-    this->mCapacity = 0x2BE;
+    reserve(mtl::MemManager::getHandleMEM1(), 0x2BE);
     this->field_303C = 0;
     this->field_3034 = 0;
     this->field_3038 = 0;
@@ -2494,8 +2399,3 @@ int probePartnerSegment(cf::CfObjEnumList* list, CfEnumActor* aux,
     return 0;
 }
 
-// Retail dtor: implicit this-guard, then the inlined member-list destruction
-// chain (3 null-guards on this+4 + base body), then the delete-this epilogue
-// driven by the r4 flags param.  All three parts are compiler-generated from
-// the empty body + member layout above.
-cf::CfObjectSelectorObj::~CfObjectSelectorObj() {}

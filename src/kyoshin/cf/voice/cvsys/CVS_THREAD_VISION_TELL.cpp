@@ -3,6 +3,7 @@
 // slot-1 advance/play, slot-2 advance/play.
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_TELL.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "monolib/math/Random.hpp"
@@ -24,7 +25,7 @@ namespace cf {
 // Factory for CVS_THREAD_VISION_TELL. The priority slot is reserved first,
 // then the object is placement-constructed in the voice arena and the first
 // voice-event handler is installed.
-CVS_THREAD_VISION_TELL* CVS_THREAD_VISION_TELL::create(CVoiceHandle* h1, CVoiceHandle* h2) {
+CVS_THREAD_VISION_TELL* CVS_THREAD_VISION_TELL::create(cf::CfObjectActor* h1, cf::CfObjectActor* h2) {
     if (CCharVoiceMan_DispatchById(0x32, 1) == NULL) return NULL;
 
     void* mem = CCharVoiceMan_AllocVoiceArena(sizeof(CVS_THREAD_VISION_TELL));
@@ -42,14 +43,14 @@ void CVS_THREAD_VISION_TELL::playSlot1() {
     CVS_THREAD_VISION_TELL* self = this;
     mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_VISION_TELL::playSlot2);
-    CVoiceHandle* handle20 = self->field_0x20;
+    cf::CfObjectActor* handle20 = self->field_0x20;
 
     // Both slots must be populated
     if (handle20 == NULL) return;
     if (self->field_0x24 == NULL) return;
 
     // Check if slot 1 voice is still active (virtual dispatch -> r12 chain)
-    if (((cf::CActorParam*)handle20)->CActorParam_isBattleLocked() != 0) return;
+    if (handle20->CActorParam_isBattleLocked() != 0) return;
 
     // Get iterator from slot 2 handle
     if (HpVoice_ValidIter(HpVoice_MapSubState(self->field_0x24)) == 0) return;
@@ -68,7 +69,7 @@ void CVS_THREAD_VISION_TELL::playSlot1() {
         break;
     case 6:
         // Ternary arm order matters: retail emits li 0x76F; bne; li 0xCC.
-        voiceId = (HpVoice_CheckPair26((CVoiceHandleState*)self->field_0x20, (CVoiceHandleState*)self->field_0x24) == 0) ? 0xCC : 0x76F;
+        voiceId = (HpVoice_CheckPair26(self->field_0x20, self->field_0x24) == 0) ? 0xCC : 0x76F;
         break;
     case 7:
         voiceId = 0xCD;
@@ -77,7 +78,7 @@ void CVS_THREAD_VISION_TELL::playSlot1() {
         voiceId = 0xCE;
         break;
     case 1:
-        voiceId = (HpVoice_CheckPairGate((CVoiceHandle*)self->field_0x20, (CVoiceHandle*)self->field_0x24) == 0) ? 0xCF : 0x51A;
+        voiceId = (HpVoice_CheckPairGate((cf::CfObjectActor*)self->field_0x20, (cf::CfObjectActor*)self->field_0x24) == 0) ? 0xCF : 0x51A;
         break;
     default:
         self->PlayThreadVoice();
@@ -86,10 +87,7 @@ void CVS_THREAD_VISION_TELL::playSlot1() {
 
     // Get voice pointer from slot 1 handle. Retail re-reads field_0x20 from
     // memory here (does not reuse the init-time handle cache).
-    CCharVoice* voicePtr = (CCharVoice*)self->field_0x20;
-    if (self->field_0x20 != NULL) {
-        voicePtr = &self->field_0x20->voice;
-    }
+    cf::CfObjectMove* voicePtr = self->field_0x20;
 
     // Try to play the selected voice
     if (TryRequestVoice(self, voicePtr, voiceId) == 0) {
@@ -108,20 +106,17 @@ void CVS_THREAD_VISION_TELL::playSlot2() {
 
     mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_VISION_TELL::notifyComplete);
-    CVoiceHandle* handle24 = self->field_0x24;
+    cf::CfObjectActor* handle24 = self->field_0x24;
 
     // Initial active-state gate on the slot-2 handle (read once here).
     if (handle24 == NULL) return;
-    if (((cf::CActorParam*)handle24)->CActorParam_isBattleLocked() != 0) return;
+    if (handle24->CActorParam_isBattleLocked() != 0) return;
 
     // Iterator active?
     if (HpVoice_ValidIter(HpVoice_MapSubState(self->field_0x24)) != 0) {
         // Slot-1 voice is in an active state (1): play the scripted voice.
         if (self->field_0x20 != NULL && HpVoice_MapSubState(self->field_0x20) == 1) {
-            CCharVoice* voicePtr = (CCharVoice*)self->field_0x24;
-            if (self->field_0x24 != NULL) {
-                voicePtr = &self->field_0x24->voice;
-            }
+            cf::CfObjectMove* voicePtr = self->field_0x24;
             if (TryRequestVoice(self, voicePtr, 0x12D) == 0) {
                 self->PlayThreadVoice();
             }
@@ -129,10 +124,7 @@ void CVS_THREAD_VISION_TELL::playSlot2() {
         }
 
         // Random slot-2 voice from the first table.
-        CCharVoice* voicePtr = (CCharVoice*)self->field_0x24;
-        if (self->field_0x24 != NULL) {
-            voicePtr = &self->field_0x24->voice;
-        }
+        cf::CfObjectMove* voicePtr = self->field_0x24;
         if (TryRequestVoice(self, voicePtr, visionTellActiveVoiceIds[ml::math::mtRand(4)]) == 0) {
             self->PlayThreadVoice();
         }
@@ -146,10 +138,7 @@ void CVS_THREAD_VISION_TELL::playSlot2() {
     if (HpVoice_MapSubState(self->field_0x24) == 8 ||
         HpVoice_MapSubState(self->field_0x24) == 10) {
         // Random slot-2 voice from the second table.
-        CCharVoice* voicePtr = (CCharVoice*)self->field_0x24;
-        if (self->field_0x24 != NULL) {
-            voicePtr = &self->field_0x24->voice;
-        }
+        cf::CfObjectMove* voicePtr = self->field_0x24;
         if (TryRequestVoice(self, voicePtr, visionTellInactiveVoiceIds[ml::math::mtRand(3)]) == 0) {
             self->PlayThreadVoice();
         }
@@ -167,26 +156,20 @@ void CVS_THREAD_VISION_TELL::notifyComplete() {
 // us-802ac244 (VisionTell_RemoveVoice)
 // Detach a voice: run the base detach, then clear any slot whose owner's
 // embedded CCharVoice (+0x3E9C, or NULL for an empty slot) is that voice.
-void CVS_THREAD_VISION_TELL::DetachThreadVoice(CCharVoice* voicePtr) {
+void CVS_THREAD_VISION_TELL::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
     CVS_THREAD_VISION_TELL* self = this;
     CVS_THREAD::DetachThreadVoice(voicePtr);
 
     // Slot 0x20: load handle, bias if non-null, compare with voicePtr
-    CVoiceHandle* handle = self->field_0x20;
-    CCharVoice* biased = (CCharVoice*)handle;
-    if (handle != NULL) {
-        biased = &handle->voice;
-    }
+    cf::CfObjectActor* handle = self->field_0x20;
+    cf::CfObjectMove* biased = handle;
     if (biased == voicePtr) {
         self->field_0x20 = NULL;
     }
 
     // Slot 0x24: same pattern
     handle = self->field_0x24;
-    biased = (CCharVoice*)handle;
-    if (handle != NULL) {
-        biased = &handle->voice;
-    }
+    biased = handle;
     if (biased == voicePtr) {
         self->field_0x24 = NULL;
     }

@@ -15,12 +15,12 @@ namespace cf {
  */
 class CVS_THREAD_HP : public CVS_THREAD {
 public:
-    CVS_THREAD_HP(CVoiceHandle* handle, int voiceId)
+    CVS_THREAD_HP(cf::CfObjectActor* handle, int voiceId)
         : field_0x20(handle), field_0x24(voiceId) {}
 
-    static CVS_THREAD_HP* create(CVoiceHandle* handle, int arg);
+    static CVS_THREAD_HP* create(cf::CfObjectActor* handle, int arg);
 
-    virtual void DetachThreadVoice(CCharVoice* voice);
+    virtual void DetachThreadVoice(cf::CfObjectMove* voice);
     virtual int GetPriority();
 
     // Voice-event state handlers installed into the inherited state member.
@@ -28,7 +28,7 @@ public:
     void playChange();
     void notifyComplete();
 
-    CVoiceHandle* field_0x20;  // 0x20: voice handle pointer (slot 1)
+    cf::CfObjectActor* field_0x20;  // 0x20: voice handle pointer (slot 1)
     int field_0x24;            // 0x24: voice ID for HP-change playback
 };
 

@@ -53,7 +53,7 @@ void CVS_THREAD_ORDER::startOrderThreadPlayback() {
         return;
     }
 
-    CVoiceHandle* handle = (CVoiceHandle*)MapFx_ResolveOwner(cf::CfGameManager::getPlayer(0));
+    cf::CfObjectActor* handle = MapFx_ResolveOwner(cf::CfGameManager::getPlayer(0));
     if (handle == NULL) {
         return;
     }
@@ -69,10 +69,7 @@ void CVS_THREAD_ORDER::startOrderThreadPlayback() {
         return;
     }
 
-    cf::CCharVoice* biased = (cf::CCharVoice*)handle;
-    if (handle != NULL) {
-        biased = &handle->voice;
-    }
+    cf::CfObjectMove* biased = handle;
     if (TryRequestVoice(self, biased, tableVal) == 0) {
         self->PlayThreadVoice();
     }
@@ -85,9 +82,9 @@ void CVS_THREAD_ORDER::startOrderThreadPlayback() {
 // each idle entry.
 void CVS_THREAD_ORDER::dispatchOrderThreadPlayback() {
     CVS_THREAD_ORDER* self = this;
-    CVoiceHandle* handle;
-    CVoiceHandle* arr[3];
-    CVoiceHandle** bb;
+    cf::CfObjectActor* handle;
+    cf::CfObjectActor* arr[3];
+    cf::CfObjectActor** bb;
     int zz;
     int count;
     int rnd;
@@ -103,8 +100,8 @@ void CVS_THREAD_ORDER::dispatchOrderThreadPlayback() {
     mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_ORDER::completeOrderThreadVoice);
 
-    handle = (CVoiceHandle*)MapFx_ResolveOwner(cf::CfGameManager::getPlayer(0));
-    count = HpVoice_CollectIdle((CVoiceHandle**)arr, 3, handle);
+    handle = MapFx_ResolveOwner(cf::CfGameManager::getPlayer(0));
+    count = HpVoice_CollectIdle((cf::CfObjectActor**)arr, 3, handle);
 
     // Counter/walker loop matching retail's register layout: reusing
     // `handle` as the entry variable (instead of a separate loop local)
@@ -113,7 +110,7 @@ void CVS_THREAD_ORDER::dispatchOrderThreadPlayback() {
     zz = 0;
     while (zz < count) {
         handle = *bb;
-        CCharVoice* biased = (handle != NULL) ? &handle->voice : (CCharVoice*)handle;
+        cf::CfObjectMove* biased = handle;
         // Rand result held in its own temp; the bias is added at the call
         // site (retail keeps mr/addi separate around the argument setup).
         rnd = ml::math::mtRand(2);
@@ -208,11 +205,11 @@ int requestOrderConfigVoice() {
         }
     }
     s16 voiceId;
-    CVoiceHandle* playHandle;
+    cf::CfObjectActor* playHandle;
     if (cfg == NULL) {
         voiceId = -1;
     } else {
-        CVoiceHandle* h = (CVoiceHandle*)HpVoice_FindBySubState(cfg->field_4);
+        cf::CfObjectActor* h = (cf::CfObjectActor*)HpVoice_FindBySubState(cfg->field_4);
         if (h == NULL) {
             voiceId = -1;
         } else {
@@ -229,9 +226,6 @@ int requestOrderConfigVoice() {
     if (CCharVoiceMan_AllocVoiceArena(0x20) == NULL) {
         return 0;
     }
-    if (playHandle != NULL) {
-        playHandle = (CVoiceHandle*)&playHandle->voice;
-    }
-    RequestVoicePlayback((cf::CCharVoice*)playHandle, voiceId, 0x14);
+    RequestVoicePlayback(playHandle, voiceId, 0x14);
     return 0;
 }

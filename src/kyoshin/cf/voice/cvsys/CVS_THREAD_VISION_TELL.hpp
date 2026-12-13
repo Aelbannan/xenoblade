@@ -15,12 +15,12 @@ namespace cf {
  */
 class CVS_THREAD_VISION_TELL : public CVS_THREAD {
 public:
-    CVS_THREAD_VISION_TELL(CVoiceHandle* h1, CVoiceHandle* h2)
+    CVS_THREAD_VISION_TELL(cf::CfObjectActor* h1, cf::CfObjectActor* h2)
         : field_0x20(h1), field_0x24(h2) {}
 
-    static CVS_THREAD_VISION_TELL* create(CVoiceHandle* h1, CVoiceHandle* h2);
+    static CVS_THREAD_VISION_TELL* create(cf::CfObjectActor* h1, cf::CfObjectActor* h2);
 
-    virtual void DetachThreadVoice(CCharVoice* voice);
+    virtual void DetachThreadVoice(cf::CfObjectMove* voice);
     virtual int GetPriority();
 
     // Voice-event state handlers installed into the inherited state member.
@@ -28,8 +28,8 @@ public:
     void playSlot2();
     void notifyComplete();
 
-    CVoiceHandle* field_0x20;  // 0x20: voice handle pointer (slot 1)
-    CVoiceHandle* field_0x24;  // 0x24: voice handle pointer (slot 2)
+    cf::CfObjectActor* field_0x20;  // 0x20: voice handle pointer (slot 1)
+    cf::CfObjectActor* field_0x24;  // 0x24: voice handle pointer (slot 2)
 };
 
 } // namespace cf

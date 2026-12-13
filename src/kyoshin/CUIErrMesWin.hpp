@@ -83,7 +83,7 @@ extern "C" __declspec(noinline) void func_802B5148(CErrMesSub* sub);
 // names; C linkage stops MWCC appending a __F<argtypes> suffix).
 extern "C" {
 
-int RequestVoicePlayback(cf::CCharVoice* voicePtr, int voiceId, int arg);
+int RequestVoicePlayback(cf::CfObjectMove* voicePtr, int voiceId, int arg);
 }
 class CScn;
 CScn* CfRes_getScene();

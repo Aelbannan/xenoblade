@@ -17,25 +17,21 @@
 // TU-local helper declarations (moved from CVS_THREAD_EHP.hpp).
 // Manager-flag view over the voice-handle allocation: the flag word lives at
 // +0x3F08 (bit 15 = EHP playback enabled).
-struct CVoiceHandleFlags {
-    u8 _00[0x3F08];
-    u32 field_0x3F08;
-};
 
 // 4-byte-strided walk view over the rotating handle slots: each step lands
-// one CVoiceHandle* later, with the slot always seen at offset 0x2C.
+// one cf::CfObjectActor* later, with the slot always seen at offset 0x2C.
 struct CVSlotWalk {
     u8 _00[0x2C];
-    CVoiceHandle* slot;
+    cf::CfObjectActor* slot;
 };
 
 extern "C" {
-int RequestVoicePlayback(cf::CCharVoice* voicePtr, int voiceId, int arg);
-CVoiceHandle* HpVoice_PickIdleVoice(CVoiceHandle* exclude);
+int RequestVoicePlayback(cf::CfObjectMove* voicePtr, int voiceId, int arg);
+cf::CfObjectActor* HpVoice_PickIdleVoice(cf::CfObjectActor* exclude);
 }
 
 int selectEhpVoicePair(int a, int b);
-extern "C" int playEhpStartVoice(CVoiceHandle* voiceHandle);
+extern "C" int playEhpStartVoice(cf::CfObjectActor* voiceHandle);
 
 namespace cf {
 
@@ -47,11 +43,11 @@ namespace cf {
 // 0x48-byte object, placement-constructs it (the inline ctor zeroes the
 // rotating slots and randomizes the rotation direction) and installs the
 // first voice-event handler. Returns NULL on any gate failure.
-CVS_THREAD_EHP* CVS_THREAD_EHP::create(CVoiceHandle* handle, CVoiceHandle* owner2, s32 hp) {
+CVS_THREAD_EHP* CVS_THREAD_EHP::create(cf::CfObjectActor* handle, cf::CfObjectActor* owner2, s32 hp) {
     if (hp >= 0) {
         return NULL;
     }
-    if ((handle->field_0x3F00 & 4) == 0) {
+    if ((handle->unk64 & 4) == 0) {
         return NULL;
     }
 
@@ -100,16 +96,16 @@ CVS_THREAD_EHP* CVS_THREAD_EHP::create(CVoiceHandle* handle, CVoiceHandle* owner
 void CVS_THREAD_EHP::selectEhpVoiceByHp() {
     CVS_THREAD_EHP* self = this;
     if (self->field_0x20 != NULL && self->field_0x24 != NULL &&
-        ((cf::CActorParam*)self->field_0x24)->CActorParam_isBattleLocked() == 0) {
+        self->field_0x24->CActorParam_isBattleLocked() == 0) {
         // Gauge computation (textually duplicated in retail):
         //   ratio = (max - hp) / cur, then cur is re-fetched and
         //   frac = max / cur.
         float hp = (float)self->field_0x28;
-        CVoiceHandle* gauge = self->field_0x20;
-        float cur = ((cf::CActorParam*)gauge)->CActorParam_getDamageScale();
-        float ratio = (((cf::CActorParam*)gauge)->CActorParam_getHp() - hp) / cur;
-        cur = ((cf::CActorParam*)gauge)->CActorParam_getDamageScale();
-        float frac = ((cf::CActorParam*)gauge)->CActorParam_getHp() / cur;
+        cf::CfObjectActor* gauge = self->field_0x20;
+        float cur = gauge->CActorParam_getDamageScale();
+        float ratio = (gauge->CActorParam_getHp() - hp) / cur;
+        cur = gauge->CActorParam_getDamageScale();
+        float frac = gauge->CActorParam_getHp() / cur;
 
         // Retail materializes the branch condition into a boolean.
         int lowGauge = frac <= 0.0f && 0.0f < ratio;
@@ -117,9 +113,9 @@ void CVS_THREAD_EHP::selectEhpVoiceByHp() {
             // Low-gauge path: install the slot-state triple, collect free
             // rotating handles, pick a random index among them.
             mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_EHP::startEhpVoice);
-            CVoiceHandle* exclude = self->field_0x24;
+            cf::CfObjectActor* exclude = self->field_0x24;
 
-            int count = HpVoice_CollectIdle((CVoiceHandle**)self->field_0x2c, 3, exclude);
+            int count = HpVoice_CollectIdle((cf::CfObjectActor**)self->field_0x2c, 3, exclude);
             self->field_0x3c = count;
             if (count > 0) {
                 int idx = ml::math::mtRand(count);
@@ -131,22 +127,19 @@ void CVS_THREAD_EHP::selectEhpVoiceByHp() {
             // High-gauge path: duplicated gauge computation with the 0.3
             // threshold, then play a random damage voice on slot 0x24.
             float hp = (float)self->field_0x28;
-            CVoiceHandle* gauge = self->field_0x20;
-            float cur = ((cf::CActorParam*)gauge)->CActorParam_getDamageScale();
-            float ratio = (((cf::CActorParam*)gauge)->CActorParam_getHp() - hp) / cur;
-            cur = ((cf::CActorParam*)gauge)->CActorParam_getDamageScale();
-            float frac = ((cf::CActorParam*)gauge)->CActorParam_getHp() / cur;
+            cf::CfObjectActor* gauge = self->field_0x20;
+            float cur = gauge->CActorParam_getDamageScale();
+            float ratio = (gauge->CActorParam_getHp() - hp) / cur;
+            cur = gauge->CActorParam_getDamageScale();
+            float frac = gauge->CActorParam_getHp() / cur;
 
             int highGauge = frac <= 0.3f && 0.3f < ratio;
             if (highGauge != 0) {
                 mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_EHP::playEhpSlot2);
-                CVoiceHandle* handle = self->field_0x24;
+                cf::CfObjectActor* handle = self->field_0x24;
 
                 // Bias a non-null handle to its embedded CCharVoice.
-                CCharVoice* voicePtr = (CCharVoice*)handle;
-                if (handle != NULL) {
-                    voicePtr = &handle->voice;
-                }
+                cf::CfObjectMove* voicePtr = handle;
                 int rand = ml::math::mtRand(2);
                 if (TryRequestVoice(self, voicePtr, rand + 0x517) != 0) {
                     return;
@@ -167,13 +160,13 @@ void CVS_THREAD_EHP::selectEhpVoiceByHp() {
 void CVS_THREAD_EHP::startEhpVoice() {
     CVS_THREAD_EHP* self = this;
     mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_EHP::advanceEhpSlotIndex);
-    CVoiceHandle* owner = self->field_0x24;
+    cf::CfObjectActor* owner = self->field_0x24;
 
     int voiceId = -1;
 
-    if (owner != NULL && ((cf::CActorParam*)owner)->CActorParam_isBattleLocked() == 0) {
-        CVoiceHandle* rot = self->field_0x2c[self->field_0x38];
-        if (rot != NULL && ((cf::CActorParam*)rot)->CActorParam_isBattleLocked() == 0) {
+    if (owner != NULL && owner->CActorParam_isBattleLocked() == 0) {
+        cf::CfObjectActor* rot = self->field_0x2c[self->field_0x38];
+        if (rot != NULL && rot->CActorParam_isBattleLocked() == 0) {
             switch (HpVoice_MapSubState(self->field_0x24)) {
             case 1:
                 voiceId = 0xAF1;
@@ -193,7 +186,7 @@ void CVS_THREAD_EHP::startEhpVoice() {
             case 6:
                 // Ternary arm order matters: retail emits li 0x450; bne; li 0xAF6.
                 voiceId =
-                    (HpVoice_CheckPair26((CVoiceHandleState*)self->field_0x2c[self->field_0x38], (CVoiceHandleState*)self->field_0x24) == 0) ? 0xAF6 : 0x450;
+                    (HpVoice_CheckPair26(self->field_0x2c[self->field_0x38], self->field_0x24) == 0) ? 0xAF6 : 0x450;
                 break;
             case 7:
                 voiceId = 0xAF7;
@@ -215,11 +208,8 @@ void CVS_THREAD_EHP::startEhpVoice() {
             if (voiceId > 0) {
                 // Retail re-reads the rotating slot here (calls above may have
                 // changed it); bias a non-null handle to its CCharVoice.
-                CVoiceHandle* handle = self->field_0x2c[self->field_0x38];
-                CCharVoice* voicePtr = (CCharVoice*)handle;
-                if (handle != NULL) {
-                    voicePtr = &handle->voice;
-                }
+                cf::CfObjectActor* handle = self->field_0x2c[self->field_0x38];
+                cf::CfObjectMove* voicePtr = handle;
                 if (TryRequestVoice(self, voicePtr, voiceId) != 0) {
                     return;
                 }
@@ -278,18 +268,15 @@ void CVS_THREAD_EHP::playEhpSlot2() {
     }
 
     mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_EHP::EhpVxOnComplete);
-    CVoiceHandle* handle = self->field_0x24;
+    cf::CfObjectActor* handle = self->field_0x24;
 
     handle = HpVoice_PickIdleVoice(handle);
     if (handle != NULL) {
-        if (((cf::CActorParam*)handle)->CActorParam_isBattleLocked() == 0) {
+        if (handle->CActorParam_isBattleLocked() == 0) {
             // Voice is not active -- play a random voice ID. Bias the handle
             // to its embedded CCharVoice in place (retail reuses the handle
             // register for the biased pointer).
-            CCharVoice* voicePtr = (CCharVoice*)handle;
-            if (handle != NULL) {
-                voicePtr = &handle->voice;
-            }
+            cf::CfObjectMove* voicePtr = handle;
             int voiceId = ml::math::mtRand(2);
             if (TryRequestVoice(self, voicePtr, voiceId + 0x51D) != 0) {
                 return;
@@ -312,28 +299,22 @@ void CVS_THREAD_EHP::EhpVxOnComplete() {
 
 // us-802a8e94 (removeEhpVoice)
 // Detach a voice: run the base detach, then clear it from all slots by matching its embedded CCharVoice pointer.
-// A CVoiceHandle stores the CCharVoice at offset 0x3E9C, so a non-null handle
+// A cf::CfObjectActor stores the CCharVoice at offset 0x3E9C, so a non-null handle
 // is biased by 0x3E9C before comparing against the incoming voice pointer.
-void CVS_THREAD_EHP::DetachThreadVoice(CCharVoice* voicePtr) {
+void CVS_THREAD_EHP::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
     CVS_THREAD_EHP* self = this;
     CVS_THREAD::DetachThreadVoice(voicePtr);
 
     // Slot 0x20
-    CVoiceHandle* handle = self->field_0x20;
-    CCharVoice* biased = (CCharVoice*)handle;
-    if (handle != NULL) {
-        biased = &handle->voice;
-    }
+    cf::CfObjectActor* handle = self->field_0x20;
+    cf::CfObjectMove* biased = handle;
     if (biased == voicePtr) {
         self->field_0x20 = NULL;
     }
 
     // Slot 0x24
     handle = self->field_0x24;
-    biased = (CCharVoice*)handle;
-    if (handle != NULL) {
-        biased = &handle->voice;
-    }
+    biased = handle;
     if (biased == voicePtr) {
         self->field_0x24 = NULL;
     }
@@ -343,15 +324,12 @@ void CVS_THREAD_EHP::DetachThreadVoice(CCharVoice* voicePtr) {
     int i;
     for (i = 0; i < self->field_0x3c; i++) {
         handle = cursor->slot;
-        biased = (CCharVoice*)handle;
-        if (handle != NULL) {
-            biased = &handle->voice;
-        }
+        biased = handle;
         if (biased == voicePtr) {
             cursor->slot = NULL;
         }
         // advance one handle slot
-        cursor = (CVSlotWalk*)((CVoiceHandle**)cursor + 1);
+        cursor = (CVSlotWalk*)((cf::CfObjectActor**)cursor + 1);
     }
 }
 
@@ -371,15 +349,15 @@ int selectEhpVoicePair(int a, int b) {
         return 0;
     }
 
-    CVoiceHandle* handle = HpVoice_PickIdleVoice(NULL);
-    if (handle == NULL || ((cf::CActorParam*)handle)->CActorParam_isBattleLocked() != 0) {
+    cf::CfObjectActor* handle = HpVoice_PickIdleVoice(NULL);
+    if (handle == NULL || handle->CActorParam_isBattleLocked() != 0) {
         // Handle unusable (free-list miss or voice still active).
         return 0;
     }
 
     // The actor's +0x04 Move sub-object (CObjectState::getStateData, +0x30)
     // yields the category value used by the testActorStatus gate.
-    cf::CObjectState* subobj = (cf::CObjectState*)handle->unk4;
+    cf::CObjectState* subobj = static_cast<cf::CObjectState*>(handle->cf::CActorState::unk4);
     u32 value = *(u32*)subobj->getStateData();
     if (testActorStatus(handle, &value, 0x803) == 0) {
         return 0;
@@ -400,10 +378,7 @@ int selectEhpVoicePair(int a, int b) {
     }
 
     // Play the selected voice on the (biased) handle.
-    cf::CCharVoice* voicePtr = (cf::CCharVoice*)handle;
-    if (handle != NULL) {
-        voicePtr = &handle->voice;
-    }
+    cf::CfObjectMove* voicePtr = handle;
     RequestVoicePlayback(voicePtr, b, 0xAA);
     return 0;
 }
@@ -415,28 +390,28 @@ int selectEhpVoicePair(int a, int b) {
 // testActorStatus gate; if none qualifies nothing plays. Otherwise allocates
 // the 0x28-byte playback buffer and plays voice 0xA8D on this handle's
 // embedded CCharVoice. Returns 0 in all paths.
-extern "C" int playEhpStartVoice(CVoiceHandle* voiceHandle) {
-    CVoiceHandle* handle;
+extern "C" int playEhpStartVoice(cf::CfObjectActor* voiceHandle) {
+    cf::CfObjectActor* handle;
     reslist<cf::CfObject*>::iterator it;
     int played;
     reslist<cf::CfObject*>* list;
     played = 0;
 
-    if ((((CVoiceHandleFlags*)voiceHandle)->field_0x3F08 & 0x10000) == 0) {
+    if ((voiceHandle->field_0x6C & 0x10000) == 0) {
         return 0;
     }
-    if (((cf::CActorParam*)voiceHandle)->CActorParam_isBattleLocked() != 0) {
+    if (voiceHandle->CActorParam_isBattleLocked() != 0) {
         return 0;
     }
 
     // Walk the enemy list; items are the actors' CfObjectMove bases.
     list = getReslistB48();
     for (it = list->begin(); it != list->end(); ++it) {
-        handle = (CVoiceHandle*)static_cast<cf::CfObjectActor*>(*it);
-        if (((cf::CActorParam*)handle)->CActorParam_isBattleLocked() == 0) {
+        handle = (cf::CfObjectActor*)static_cast<cf::CfObjectActor*>(*it);
+        if (handle->CActorParam_isBattleLocked() == 0) {
             // Category check through the actor's +0x04 Move sub-object
             // (CObjectState::getStateData, +0x30).
-            cf::CObjectState* subobj = (cf::CObjectState*)handle->unk4;
+            cf::CObjectState* subobj = static_cast<cf::CObjectState*>(handle->cf::CActorState::unk4);
             u32 value = *(u32*)subobj->getStateData();
             if (testActorStatus(handle, &value, 0x803) != 0) {
                 played = 1;
@@ -456,10 +431,7 @@ extern "C" int playEhpStartVoice(CVoiceHandle* voiceHandle) {
         return 0;
     }
     // Bias voiceHandle to its embedded CCharVoice and play.
-    cf::CCharVoice* voicePtr = (cf::CCharVoice*)voiceHandle;
-    if (voiceHandle != NULL) {
-        voicePtr = &voiceHandle->voice;
-    }
+    cf::CfObjectMove* voicePtr = voiceHandle;
     RequestVoicePlayback(voicePtr, 0xA8D, 0x28);
     return 0;
 }

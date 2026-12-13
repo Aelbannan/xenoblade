@@ -1,4 +1,7 @@
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
+#include "kyoshin/cf/CActParamAnimGame.hpp"
+#include "kyoshin/action/CActParamAnimForeign.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"          // gmScene
@@ -56,9 +59,9 @@ cf::CVS_THREAD::CVS_THREAD() {
 
 // ── Extern symbols ────────────────────────────────────────────────────────
 extern cf::CCharVoiceMan* spCharVoiceMan;
-extern "C" int PickVoiceTarget(CVoiceHandle* actor);
-extern "C" int CheckEquipVoiceTarget(CVoiceHandle* actor);
-extern "C" int SelectBattleVoice(CVoiceHandle* actor);
+extern "C" int PickVoiceTarget(cf::CfObjectActor* actor);
+extern "C" int CheckEquipVoiceTarget(cf::CfObjectActor* actor);
+extern "C" int SelectBattleVoice(cf::CfObjectActor* actor);
 
 // Scene-voice tuning (.sdata): volume scale and the two audible ranges
 // (the long one for actors flagged with bit 2 of CfObject+0x64).
@@ -87,7 +90,7 @@ static inline void stopVoice(cf::CVS_THREAD* thread) {
     thread->mTargetSub = -1;
 }
 
-static inline int requestSceneVoice(cf::CCharVoice* voice, int voiceId, int priority) {
+static inline int requestSceneVoice(cf::CfObjectMove* voice, int voiceId, int priority) {
     if (voiceId < 0) {
         return 0;
     }
@@ -125,13 +128,13 @@ void cf::CVS_THREAD::PlayThreadVoice() {
     }
 }
 
-void cf::CVS_THREAD::DetachThreadVoice(CCharVoice* voice) {
+void cf::CVS_THREAD::DetachThreadVoice(cf::CfObjectMove* voice) {
     if (mTarget != 0 && mTarget == voice) {
         stopVoice(this);
     }
 }
 
-extern "C" int TryRequestVoice(cf::CVS_THREAD* thread, cf::CCharVoice* voice, int voiceId) {
+extern "C" int TryRequestVoice(cf::CVS_THREAD* thread, cf::CfObjectMove* voice, int voiceId) {
     if (voiceId < 0) {
         return 0;
     }
@@ -144,7 +147,7 @@ extern "C" int TryRequestVoice(cf::CVS_THREAD* thread, cf::CCharVoice* voice, in
     return result;
 }
 
-extern "C" int RequestVoicePlayback(cf::CCharVoice* voice, int voiceId, int priority) {
+extern "C" int RequestVoicePlayback(cf::CfObjectMove* voice, int voiceId, int priority) {
     return requestSceneVoice(voice, voiceId, priority);
 }
 
@@ -167,35 +170,32 @@ extern "C" int IsThreadVoiceActive(cf::CVS_THREAD* thread) {
 // ── Battle-voice selection (actor-level helpers) ─────────────────────────────
 
 // Sub-state id of the actor's current voice target, or -1 without one.
-static inline int voiceTargetSubState(CVoiceHandle* actor) {
-    return actor->unkTarget != NULL ? actor->unkTarget->field_0x08->field_0x18 : -1;
+static inline int voiceTargetSubState(cf::CfObjectActor* actor) {
+    return actor->mTarget[0] != NULL ? actor->mTarget[0]->owner08->field18 : -1;
 }
 
 // Mode-3 actors only talk while the file-event queue is short.
-static inline bool isQueueVoiceMode(CVoiceHandle* actor) {
+static inline bool isQueueVoiceMode(cf::CfObjectActor* actor) {
     return HpVoice_MapSubState(actor) == 3 && cf::CfGameManager::getQueuedFileEventCount() < 42;
 }
 
-static inline bool isRowOneMode(CVoiceHandle* actor) {
+static inline bool isRowOneMode(cf::CfObjectActor* actor) {
     if (HpVoice_MapSubState(actor) != 4) {
         return false;
     }
     return CtrlObjectParam_GetCurrentRowKey(CtrlObjectParam_GetCharEntry(4)) == 1;
 }
 
-static inline cf::CCharVoice* actorVoice(CVoiceHandle* actor) {
-    cf::CCharVoice* voice = (cf::CCharVoice*)actor;
-    if (actor != NULL) {
-        voice = &actor->voice;
-    }
+static inline cf::CfObjectMove* actorVoice(cf::CfObjectActor* actor) {
+    cf::CfObjectMove* voice = actor;
     return voice;
 }
 
-extern "C" cf::CVS_THREAD* FindThreadVoiceNode(CVoiceHandle* actor) {
-    if (!(actor->field_0x3F00 & 2)) {
+extern "C" cf::CVS_THREAD* FindThreadVoiceNode(cf::CfObjectActor* actor) {
+    if (!(actor->unk64 & 2)) {
         return NULL;
     }
-    if (((cf::CActorParam*)actor)->CActorParam_isBattleLocked()) {
+    if (actor->CActorParam_isBattleLocked()) {
         return NULL;
     }
     int voiceId = PickVoiceTarget(actor);
@@ -215,19 +215,19 @@ extern "C" cf::CVS_THREAD* FindThreadVoiceNode(CVoiceHandle* actor) {
     return NULL;
 }
 
-extern "C" int PickVoiceTarget(CVoiceHandle* actor) {
-    cf::CfObjectPc* pc = getCfObjectPc((cf::CfObjectMove*)findObjectById(((CVoiceVf167Res*)((cf::CActorParam*)actor)->CActorParam_getMoveRecord())->field_04));
+extern "C" int PickVoiceTarget(cf::CfObjectActor* actor) {
+    cf::CfObjectPc* pc = getCfObjectPc((cf::CfObjectMove*)findObjectById(((CVoiceVf167Res*)actor->CActorParam_getMoveRecord())->field_04));
     if (pc == NULL) {
         return -1;
     }
-    if (!((CVoiceVf167Res*)((cf::CActorParam*)actor)->CActorParam_getMoveRecord())->isWorkActive()) {
+    if (!((CVoiceVf167Res*)actor->CActorParam_getMoveRecord())->isWorkActive()) {
         return -1;
     }
     if (ml::math::mtRand(100) >= 25) {
         return -1;
     }
     int self = HpVoice_MapSubState(actor);
-    int other = HpVoice_MapSubState((CVoiceHandle*)pc);
+    int other = HpVoice_MapSubState((cf::CfObjectActor*)pc);
     if (self == 1 && other == 3) {
         return 0x8FD;
     }
@@ -240,20 +240,20 @@ extern "C" int PickVoiceTarget(CVoiceHandle* actor) {
     return -1;
 }
 
-extern "C" int CheckEquipVoiceTarget(CVoiceHandle* actor) {
+extern "C" int CheckEquipVoiceTarget(cf::CfObjectActor* actor) {
     int sub = voiceTargetSubState(actor);
     if (!(0x10 <= sub && sub <= 0x1F)) {
         return -1;
     }
     if (isQueueVoiceMode(actor)) {
-        UnkEquipData* equip = ((UnkWorkObj*)((CVoiceVf167Res*)((cf::CActorParam*)actor)->CActorParam_getMoveRecord()))->field_0x50;
+        UnkEquipData* equip = ((UnkWorkObj*)((CVoiceVf167Res*)actor->CActorParam_getMoveRecord()))->field_0x50;
         if (equip == NULL) {
             return -1;
         }
         sub = equip->field_0x77 + 0x10;
     }
     if (HpVoice_MapSubState(actor) == 10) {
-        UnkEquipData* equip = ((UnkWorkObj*)((CVoiceVf167Res*)((cf::CActorParam*)actor)->CActorParam_getMoveRecord()))->field_0x50;
+        UnkEquipData* equip = ((UnkWorkObj*)((CVoiceVf167Res*)actor->CActorParam_getMoveRecord()))->field_0x50;
         if (equip == NULL) {
             return -1;
         }
@@ -319,7 +319,7 @@ extern "C" int CheckEquipVoiceTarget(CVoiceHandle* actor) {
     }
 }
 
-extern "C" int SelectBattleVoice(CVoiceHandle* actor) {
+extern "C" int SelectBattleVoice(cf::CfObjectActor* actor) {
     bool loud = true;
     if ((cf::CfObjectMove*)actorVoice(actor) == cf::CfGameManager::getPlayer(0) && ml::math::mtRand(2) == 0) {
         loud = false;
@@ -354,7 +354,7 @@ extern "C" int SelectBattleVoice(CVoiceHandle* actor) {
         break;
     case 2:
         if (sub == 7) {
-            if (!((cf::CBattleState*)&actor->unk8)->CBattleState_isStatusActive(0xED)) {
+            if (!actor->CBattleState_isStatusActive(0xED)) {
                 return loud ? 0xDD1 : 0xDBD;
             }
             return loud ? 0xDD2 : 0xDBD;
@@ -364,7 +364,7 @@ extern "C" int SelectBattleVoice(CVoiceHandle* actor) {
         if (isQueueVoiceMode(actor)) {
             return loud ? 0xDD9 : 0xDAD;
         }
-        UnkEquipData* equip = ((UnkWorkObj*)((CVoiceVf167Res*)((cf::CActorParam*)actor)->CActorParam_getMoveRecord()))->field_0x50;
+        UnkEquipData* equip = ((UnkWorkObj*)((CVoiceVf167Res*)actor->CActorParam_getMoveRecord()))->field_0x50;
         if (equip != NULL) {
             switch (equip->subState) {
             case 0x77: return loud ? 0xDD1 : 0xDBF;
@@ -404,17 +404,17 @@ extern "C" int SelectBattleVoice(CVoiceHandle* actor) {
     return -1;
 }
 
-extern "C" cf::CVS_THREAD* PlayRandomVoice(CVoiceHandle* actor) {
-    if (!(actor->field_0x3F00 & 2)) {
+extern "C" cf::CVS_THREAD* PlayRandomVoice(cf::CfObjectActor* actor) {
+    if (!(actor->unk64 & 2)) {
         return NULL;
     }
-    if (((cf::CActorParam*)actor)->CActorParam_isBattleLocked()) {
+    if (actor->CActorParam_isBattleLocked()) {
         return NULL;
     }
-    if (actor->unkTarget == NULL) {
+    if (actor->mTarget[0] == NULL) {
         return NULL;
     }
-    int sub = actor->unkTarget->field_0x08->field_0x18;
+    int sub = actor->mTarget[0]->owner08->field18;
     if (!(1 <= sub && sub <= 6)) {
         return NULL;
     }

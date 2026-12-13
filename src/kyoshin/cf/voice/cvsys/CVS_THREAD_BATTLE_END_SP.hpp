@@ -14,7 +14,7 @@ namespace cf {
  * PlayVoice}; base list {__RTTI__Q22cf10CVS_THREAD, 0}.
  *
  * Object layout (allocated 0x34 bytes):
- *   0x20..0x2B  slots[3]      array of active CVoiceHandle pointers
+ *   0x20..0x2B  slots[3]      array of active cf::CfObjectActor pointers
  *   0x2C        count         number of active voice slots
  *   0x30        cmdString     pointer to the current command string
  */
@@ -24,7 +24,7 @@ public:
     // TryRequestVoice (retail plays IDs 0xCE4..).
     enum { VOICE_ID_BIAS = 0xCE4 };
 
-    CVS_THREAD_BATTLE_END_SP(int n, const u32* cmd, CVoiceHandle** active)
+    CVS_THREAD_BATTLE_END_SP(int n, const u32* cmd, cf::CfObjectActor** active)
         : count(n), cmdString((char*)cmd) {
         for (int k = 0; k < n; k++) {
             slots[k] = active[k];
@@ -33,14 +33,14 @@ public:
 
     static CVS_THREAD_BATTLE_END_SP* create();
 
-    virtual void DetachThreadVoice(CCharVoice* voice);
+    virtual void DetachThreadVoice(cf::CfObjectMove* voice);
     virtual int GetPriority();
 
     // Voice-event state handlers installed into the inherited state member.
     void resetAndSweep();
     void resetState();
 
-    CVoiceHandle* slots[3];  // 0x20: active voice slots
+    cf::CfObjectActor* slots[3];  // 0x20: active voice slots
     s32 count;               // 0x2C: number of active slots
     char* cmdString;         // 0x30: current command string
 };

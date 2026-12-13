@@ -4,11 +4,12 @@
 // are emitted by the compiler.
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_DOWN.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "monolib/math/Random.hpp"
 
 // TU-local helper declarations (moved from CVS_THREAD_DOWN.hpp).
-// vtable-access helper: exposes the CVoiceHandle vtable method at slot 175
+// vtable-access helper: exposes the cf::CfObjectActor vtable method at slot 175
 // (offset 0x2BC, the is-active check) as a real virtual so MWCC emits the
 // retail r12 dispatch (`lwz r12,0(rS); lwz r12,0x2bc(r12)`).  MWCC places
 #include "kyoshin/cf/object/CActorParam.hpp"
@@ -19,9 +20,9 @@ namespace cf {
 // flag (bit 1 of 0x3F00) set; the priority slot is reserved first, then the
 // object is placement-constructed in the voice arena and the first
 // voice-event handler is installed.
-CVS_THREAD_DOWN* CVS_THREAD_DOWN::create(CVoiceHandle* owner1, CVoiceHandle* owner2) {
-    if (!(owner1->field_0x3F00 & 2)) return NULL;
-    if (!(owner2->field_0x3F00 & 2)) return NULL;
+CVS_THREAD_DOWN* CVS_THREAD_DOWN::create(cf::CfObjectActor* owner1, cf::CfObjectActor* owner2) {
+    if (!(owner1->unk64 & 2)) return NULL;
+    if (!(owner2->unk64 & 2)) return NULL;
 
     if (CCharVoiceMan_DispatchById(0xF0, 1) == NULL) return NULL;
 
@@ -43,18 +44,15 @@ void CVS_THREAD_DOWN::advanceSlot1() {
     CVS_THREAD_DOWN* self = this;
     mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_DOWN::advanceSlot2);
-    CVoiceHandle* handle20 = self->field_0x20;
+    cf::CfObjectActor* handle20 = self->field_0x20;
 
     if (handle20 != NULL) {
         // Call vtable method at offset 0x2BC (is-active check) as a real
         // virtual so MWCC emits the r12 dispatch retail shows.
-        if (((cf::CActorParam*)handle20)->CActorParam_isBattleLocked() == 0) {
+        if (handle20->CActorParam_isBattleLocked() == 0) {
             // Voice is not active -- try to play a random voice
             handle20 = self->field_0x20;
-            CCharVoice* embedded = (CCharVoice*)handle20;
-            if (handle20 != NULL) {
-                embedded = &handle20->voice;
-            }
+            cf::CfObjectMove* embedded = handle20;
             if (TryRequestVoice(self, embedded, ml::math::mtRand(2) + 0x70C) == 0) {
                 self->PlayThreadVoice();
             }
@@ -75,21 +73,18 @@ void CVS_THREAD_DOWN::advanceSlot2() {
 
     mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_DOWN::onComplete);
-    CVoiceHandle* handle24 = self->field_0x24;
+    cf::CfObjectActor* handle24 = self->field_0x24;
 
     if (handle24 != NULL) {
         // Call vtable method at offset 0x2BC (is-active check) as a real
         // virtual so MWCC emits the r12 dispatch retail shows.
-        if (((cf::CActorParam*)handle24)->CActorParam_isBattleLocked() == 0) {
+        if (handle24->CActorParam_isBattleLocked() == 0) {
             // Voice is not active -- play a weighted random voice.
             // Retail computes the random voice ID first, then reloads the
             // slot handle so it is NOT live across the mtRand call.
             int voiceId = (ml::math::mtRand(2) != 0) ? 0x70E : 0x713;
             handle24 = self->field_0x24;
-            CCharVoice* embedded = (CCharVoice*)handle24;
-            if (handle24 != NULL) {
-                embedded = &handle24->voice;
-            }
+            cf::CfObjectMove* embedded = handle24;
             if (TryRequestVoice(self, embedded, voiceId) == 0) {
                 self->PlayThreadVoice();
             }
@@ -108,23 +103,17 @@ void CVS_THREAD_DOWN::onComplete() {
 // us-802a8588
 // Detach a voice: run the base detach, then clear any slot whose owner's
 // embedded CCharVoice (+0x3E9C, or NULL for an empty slot) is that voice.
-void CVS_THREAD_DOWN::DetachThreadVoice(CCharVoice* voice) {
+void CVS_THREAD_DOWN::DetachThreadVoice(cf::CfObjectMove* voice) {
     CVS_THREAD::DetachThreadVoice(voice);
 
-    CVoiceHandle* handle = field_0x20;
-    CCharVoice* embedded = (CCharVoice*)handle;
-    if (handle != NULL) {
-        embedded = &handle->voice;
-    }
+    cf::CfObjectActor* handle = field_0x20;
+    cf::CfObjectMove* embedded = handle;
     if (embedded == voice) {
         field_0x20 = NULL;
     }
 
     handle = field_0x24;
-    embedded = (CCharVoice*)handle;
-    if (handle != NULL) {
-        embedded = &handle->voice;
-    }
+    embedded = handle;
     if (embedded == voice) {
         field_0x24 = NULL;
     }

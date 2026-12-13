@@ -15,12 +15,12 @@ namespace cf {
  */
 class CVS_THREAD_PARTY_GAGE : public CVS_THREAD {
 public:
-    CVS_THREAD_PARTY_GAGE(CVoiceHandle* member, CVoiceHandle* gauge, u32 level)
+    CVS_THREAD_PARTY_GAGE(cf::CfObjectActor* member, cf::CfObjectActor* gauge, u32 level)
         : partyMember(member), gaugeData(gauge), thresholdLevel(level) {}
 
     static CVS_THREAD_PARTY_GAGE* create(int owner1, int owner2);
 
-    virtual void DetachThreadVoice(CCharVoice* voice);
+    virtual void DetachThreadVoice(cf::CfObjectMove* voice);
     virtual int GetPriority();
 
     // Voice-event state handlers installed into the inherited state member.
@@ -29,10 +29,10 @@ public:
     void notifyDone();
 
     // Voice handle for the party member character data (offset 0x20).
-    CVoiceHandle* partyMember;
+    cf::CfObjectActor* partyMember;
 
     // Voice handle for associated gauge data (offset 0x24).
-    CVoiceHandle* gaugeData;
+    cf::CfObjectActor* gaugeData;
 
     // Gauge change threshold level (0=low, 1=mid, 2=high) (offset 0x28).
     u32 thresholdLevel;

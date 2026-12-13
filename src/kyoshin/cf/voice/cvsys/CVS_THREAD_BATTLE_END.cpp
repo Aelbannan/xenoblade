@@ -52,7 +52,7 @@ void CVS_THREAD_BATTLE_END::initSlots() {
     CVS_THREAD_BATTLE_END* self = this;
     mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_BATTLE_END::playVoice);
 
-    int cnt = HpVoice_CollectIdle((CVoiceHandle**)self->field_0x20, 3, 0);
+    int cnt = HpVoice_CollectIdle((cf::CfObjectActor**)self->field_0x20, 3, 0);
     self->field_0x34 = cnt;
     if (cnt <= 0) {
         self->PlayThreadVoice();
@@ -91,7 +91,7 @@ void CVS_THREAD_BATTLE_END::playVoice() {
     mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_BATTLE_END::advanceSlot);
 
     int idx = self->field_0x30;
-    CVoiceHandle* handle = self->field_0x20[idx];
+    cf::CfObjectActor* handle = self->field_0x20[idx];
     if (handle == NULL) return;
     if (reinterpret_cast<cf::CActorParam*>(handle)->CActorParam_isBattleLocked() != 0) return;
 
@@ -100,7 +100,7 @@ void CVS_THREAD_BATTLE_END::playVoice() {
         // Counter at limit: choose a battle-end variant line by sub-state.
         // Each side carries its own request tail (retail emits the
         // slot-fetch/TryRequestVoice/PlayThreadVoice sequence twice).
-        CVoiceHandle* h = self->field_0x20[self->field_0x30];
+        cf::CfObjectActor* h = self->field_0x20[self->field_0x30];
         if (self->field_0x34 == 1 && HpVoice_MapSubState(h) == 1) {
             if (ml::math::mtRand(100) < 0x1e) {
                 voiceId = (ml::math::mtRand(100) < 0x32) ? 0xb55 : 0xb63;
@@ -123,11 +123,8 @@ void CVS_THREAD_BATTLE_END::playVoice() {
             if (self->field_0x39 != 0) voiceId = BattleEndForcedVoiceIdsA[ml::math::mtRand(2)];
             else voiceId = BattleEndVoiceIds[ml::math::mtRand(7)];
         }
-        CVoiceHandle* sl = self->field_0x20[self->field_0x30];
-        CCharVoice* vp = (CCharVoice*)sl;
-        if (sl != NULL) {
-            vp = &sl->voice;
-        }
+        cf::CfObjectActor* sl = self->field_0x20[self->field_0x30];
+        cf::CfObjectMove* vp = sl;
         if (TryRequestVoice(self, vp, voiceId) == 0) {
             self->PlayThreadVoice();
         }
@@ -135,11 +132,8 @@ void CVS_THREAD_BATTLE_END::playVoice() {
         // Counter not at limit: simpler random pick.
         if (self->field_0x39 != 0) voiceId = BattleEndForcedVoiceIdsB[ml::math::mtRand(2)];
         else voiceId = BattleEndAltVoiceIds[ml::math::mtRand(4)];
-        CVoiceHandle* sl = self->field_0x20[self->field_0x30];
-        CCharVoice* vp = (CCharVoice*)sl;
-        if (sl != NULL) {
-            vp = &sl->voice;
-        }
+        cf::CfObjectActor* sl = self->field_0x20[self->field_0x30];
+        cf::CfObjectMove* vp = sl;
         if (TryRequestVoice(self, vp, voiceId) == 0) {
             self->PlayThreadVoice();
         }
@@ -181,18 +175,15 @@ void CVS_THREAD_BATTLE_END::advanceSlot() {
 // us-802a74fc (EndVoice_RemoveVoice)
 // Detach a voice: run the base detach, then clear every slot whose owner's
 // embedded CCharVoice matches the one being freed.
-void CVS_THREAD_BATTLE_END::DetachThreadVoice(CCharVoice* voice) {
+void CVS_THREAD_BATTLE_END::DetachThreadVoice(cf::CfObjectMove* voice) {
     CVS_THREAD::DetachThreadVoice(voice);
-    CVoiceHandle* handle;
-    CCharVoice* vp;
+    cf::CfObjectActor* handle;
+    cf::CfObjectMove* vp;
     CVS_THREAD_BATTLE_END* p = this;
     int i;
     for (i = 0; i < field_0x34; i++) {
         handle = p->field_0x20[0];
-        vp = (CCharVoice*)handle;
-        if (handle != NULL) {
-            vp = &handle->voice;
-        }
+        vp = handle;
         if (vp == voice) {
             p->field_0x20[0] = NULL;
         }

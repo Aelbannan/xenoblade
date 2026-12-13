@@ -18,19 +18,19 @@ namespace cf {
  */
 class CVS_THREAD_VISION_BREAK : public CVS_THREAD {
 public:
-    CVS_THREAD_VISION_BREAK(CVoiceHandle* handle, int param)
+    CVS_THREAD_VISION_BREAK(cf::CfObjectActor* handle, int param)
         : field_0x20(handle), field_0x24(param) {}
 
-    static CVS_THREAD_VISION_BREAK* create(CVoiceHandle* handle, int param);
+    static CVS_THREAD_VISION_BREAK* create(cf::CfObjectActor* handle, int param);
 
-    virtual void DetachThreadVoice(CCharVoice* voice);
+    virtual void DetachThreadVoice(cf::CfObjectMove* voice);
     virtual int GetPriority();
 
     // Voice-event state handlers installed into the inherited state member.
     void dispatchPlayback();
     void tryRunSlotAction();
 
-    CVoiceHandle* field_0x20;   // 0x20: voice handle pointer
+    cf::CfObjectActor* field_0x20;   // 0x20: voice handle pointer
     s32 field_0x24;             // 0x24: phase counter / state selector
 };
 

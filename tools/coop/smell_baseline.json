@@ -2117,7 +2117,7 @@
    "goto_count": 59,
    "pseudo_member": 5,
    "ptr_arith": 51,
-   "void_ptr": 246
+   "void_ptr": 244
   },
   "src/kyoshin/code_80135FDC.cpp": {
    "deref_arith": 1,

@@ -4,11 +4,12 @@
 // are emitted by the compiler.
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_TENSION_UP.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/harness_catalog.hpp"
 
-extern "C" CVoiceHandle* HpVoice_PickIdleVoice(CVoiceHandle* exclude);
+extern "C" cf::CfObjectActor* HpVoice_PickIdleVoice(cf::CfObjectActor* exclude);
 
 namespace cf {
 
@@ -17,8 +18,8 @@ namespace cf {
 // of 0x3F00) must be set and the thread index must be >= 3; the priority
 // slot is reserved first, then the object is placement-constructed in the
 // voice arena and the first voice-event handler is installed.
-CVS_THREAD_TENSION_UP* CVS_THREAD_TENSION_UP::create(CVoiceHandle* owner, int index) {
-    if ((owner->field_0x3F00 & 2) == 0) return NULL;
+CVS_THREAD_TENSION_UP* CVS_THREAD_TENSION_UP::create(cf::CfObjectActor* owner, int index) {
+    if ((owner->unk64 & 2) == 0) return NULL;
     if (index < 3) return NULL;
 
     if (CCharVoiceMan_DispatchById(0x82, 1) == NULL) return NULL;
@@ -41,21 +42,18 @@ void CVS_THREAD_TENSION_UP::update() {
     CVS_THREAD_TENSION_UP* self = this;
     mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_TENSION_UP::selectAndPlay);
-    CVoiceHandle* handle = self->field_0x20;
+    cf::CfObjectActor* handle = self->field_0x20;
 
     if (handle != NULL) {
         // Voice still active: nothing to do.
-        if (((cf::CActorParam*)handle)->CActorParam_isBattleLocked() != 0) {
+        if (handle->CActorParam_isBattleLocked() != 0) {
             goto tail;
         }
 
         if (self->field_0x24 == 4) {
             handle = self->field_0x20;
             self->field_0x28 = 0;
-            CCharVoice* embedded = (CCharVoice*)handle;
-            if (handle != NULL) {
-                embedded = &handle->voice;
-            }
+            cf::CfObjectMove* embedded = handle;
             if (TryRequestVoice(self, embedded, 0x5DE) != 0) {
                 return;
             }
@@ -76,20 +74,14 @@ void CVS_THREAD_TENSION_UP::update() {
             if (isThird != 0) {
                 handle = self->field_0x20;
                 self->field_0x28 = 0;
-                CCharVoice* embedded = (CCharVoice*)handle;
-                if (handle != NULL) {
-                    embedded = &handle->voice;
-                }
+                cf::CfObjectMove* embedded = handle;
                 if (TryRequestVoice(self, embedded, 0x5DE) != 0) {
                     return;
                 }
             } else {
                 handle = self->field_0x20;
                 self->field_0x28 = 1;
-                CCharVoice* embedded = (CCharVoice*)handle;
-                if (handle != NULL) {
-                    embedded = &handle->voice;
-                }
+                cf::CfObjectMove* embedded = handle;
                 if (TryRequestVoice(self, embedded, 0x5DD) != 0) {
                     return;
                 }
@@ -114,7 +106,7 @@ void CVS_THREAD_TENSION_UP::selectAndPlay() {
 
     mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_TENSION_UP::tryRunSlotAction);
-    CVoiceHandle* handle = self->field_0x20;
+    cf::CfObjectActor* handle = self->field_0x20;
 
     handle = HpVoice_PickIdleVoice(handle);
     if (handle == NULL) {
@@ -151,20 +143,15 @@ void CVS_THREAD_TENSION_UP::selectAndPlay() {
     }
 
     // Special-case overrides checked against the freshly selected ID.
-    if (voiceId == 0x5E4 && HpVoice_CheckPair26((CVoiceHandleState*)handle, (CVoiceHandleState*)self->field_0x20) != 0) {
+    if (voiceId == 0x5E4 && HpVoice_CheckPair26(handle, self->field_0x20) != 0) {
         voiceId = 0x89F;
     }
-    if (voiceId == 0x5EB && HpVoice_CheckPair26((CVoiceHandleState*)handle, (CVoiceHandleState*)self->field_0x20) != 0) {
+    if (voiceId == 0x5EB && HpVoice_CheckPair26(handle, self->field_0x20) != 0) {
         voiceId = 0x451;
     }
 
     if (voiceId > 0) {
-        // Bias the handle to its embedded CCharVoice (+0x3E9C) IN PLACE -
-        // retail reuses the handle register for the biased pointer.
-        if (handle != NULL) {
-            handle = (CVoiceHandle*)&handle->voice;
-        }
-        if (TryRequestVoice(self, (CCharVoice*)handle, voiceId) != 0) {
+        if (TryRequestVoice(self, handle, voiceId) != 0) {
             return;
         }
     }
@@ -184,17 +171,14 @@ void CVS_THREAD_TENSION_UP::tryRunSlotAction() {
 
 // us-802ab9b0 (TensUp_RemoveVoice)
 // Remove a voice by matching its embedded CCharVoice pointer against the
-// single slot (field_0x20). A CVoiceHandle stores the CCharVoice at offset
+// single slot (field_0x20). A cf::CfObjectActor stores the CCharVoice at offset
 // 0x3E9C, so a non-null handle is biased by 0x3E9C before comparing.
-void CVS_THREAD_TENSION_UP::DetachThreadVoice(CCharVoice* voicePtr) {
+void CVS_THREAD_TENSION_UP::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
     CVS_THREAD_TENSION_UP* self = this;
     CVS_THREAD::DetachThreadVoice(voicePtr);
 
-    CVoiceHandle* handle = self->field_0x20;
-    CCharVoice* biased = (CCharVoice*)handle;
-    if (handle != NULL) {
-        biased = &handle->voice;
-    }
+    cf::CfObjectActor* handle = self->field_0x20;
+    cf::CfObjectMove* biased = handle;
     if (biased == voicePtr) {
         self->field_0x20 = NULL;
     }

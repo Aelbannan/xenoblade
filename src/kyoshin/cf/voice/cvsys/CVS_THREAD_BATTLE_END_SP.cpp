@@ -5,6 +5,7 @@
 // voice command-string selection.
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END_SP.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
 #include "monolib/math/Random.hpp"
 
@@ -170,18 +171,15 @@ CVS_THREAD_BATTLE_END_SP* CVS_THREAD_BATTLE_END_SP::create() {
     // Collect inactive voice handles from the voice-manager list. The loop
     // condition reloads the sentinel each iteration, as retail does.
     reslist<cf::CfObject*>* list = getListB28();
-    CVoiceHandle* active[8];
-    CVoiceHandle* handle;
+    cf::CfObjectActor* active[8];
+    cf::CfObjectActor* handle;
     int count = 0;
 
     _reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext;
     while (node != list->mStartNodePtr) {
         // Bias the embedded CfObjectMove back to its owning handle.
-        handle = (CVoiceHandle*)node->mItem;
-        if (handle != NULL) {
-            handle = (CVoiceHandle*)((u8*)handle - 0x3E9C);
-        }
-        if (((cf::CActorParam*)handle)->CActorParam_isBattleLocked() == 0) {
+        handle = static_cast<cf::CfObjectActor*>(node->mItem);
+        if (handle->CActorParam_isBattleLocked() == 0) {
             active[count++] = handle;
         }
         node = node->mNext;
@@ -284,10 +282,10 @@ void CVS_THREAD_BATTLE_END_SP::resetAndSweep() {
     mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_BATTLE_END_SP::resetState);
 
-    CCharVoice* vp;
+    cf::CfObjectMove* vp;
     int cmd0;
     int i;
-    CVoiceHandle* found;
+    cf::CfObjectActor* found;
     CVS_THREAD_BATTLE_END_SP* cur;
 
     for (;;) {
@@ -300,7 +298,7 @@ void CVS_THREAD_BATTLE_END_SP::resetAndSweep() {
             found = NULL;
             cur = self;
             for (i = 0; i < self->count; i++) {
-                CVoiceHandle* h = cur->slots[0];
+                cf::CfObjectActor* h = cur->slots[0];
                 if (h != NULL && HpVoice_MapSubState(h) == cmd0) {
                     found = self->slots[i];
                     goto matched;
@@ -315,14 +313,11 @@ matched:
             return;
         }
 
-        if (((cf::CActorParam*)found)->CActorParam_isBattleLocked() == 0) {
+        if (found->CActorParam_isBattleLocked() == 0) {
             // Voice inactive -- bias the handle to its embedded CCharVoice
             // and play the command's voice ID (|param| + 0xCE4).
             int voiceId = labs(self->cmdString[1]);
-            vp = (CCharVoice*)found;
-            if (found != NULL) {
-                vp = &found->voice;
-            }
+            vp = found;
             if (TryRequestVoice(self, vp,
                               voiceId + CVS_THREAD_BATTLE_END_SP::VOICE_ID_BIAS) == 0) {
                 self->PlayThreadVoice();
@@ -361,21 +356,18 @@ void CVS_THREAD_BATTLE_END_SP::resetState() {
 // cursor register (r5); the remaining 7-insn diff is a pure counter/handle
 // register-color swap (decomp i=r4/handle=r6 vs retail i=r6/handle=r4) that
 // resisted every declaration-order permutation tried.
-void CVS_THREAD_BATTLE_END_SP::DetachThreadVoice(CCharVoice* voicePtr) {
+void CVS_THREAD_BATTLE_END_SP::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
     CVS_THREAD_BATTLE_END_SP* self = this;
     CVS_THREAD::DetachThreadVoice(voicePtr);
 
-    CVoiceHandle* handle;
-    CCharVoice* vp;
+    cf::CfObjectActor* handle;
+    cf::CfObjectMove* vp;
     CVS_THREAD_BATTLE_END_SP* p = self;
     int i;
     for (i = 0; self->count > i; i++) {
         handle = p->slots[0];
         // Bias the handle to its embedded CCharVoice (BATTLE_END idiom).
-        vp = (CCharVoice*)handle;
-        if (handle != NULL) {
-            vp = &handle->voice;
-        }
+        vp = handle;
         if (vp == voicePtr) {
             p->slots[0] = NULL;
         }

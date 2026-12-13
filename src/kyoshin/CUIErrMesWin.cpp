@@ -236,7 +236,7 @@ extern "C" int ErrWin_PlayBattleVoice_5970(cf::CfObjectActor* owner, int actorA,
     if (testActorStatus(hA, &val, 0x803) == 0) return 0;
     if (CCharVoiceMan_DispatchById(0xa0, 1) == 0) return 0;
 
-    RequestVoicePlayback((cf::CCharVoice*)static_cast<cf::CfObjectMove*>(hA), voiceId, 0xa0);
+    RequestVoicePlayback((cf::CfObjectMove*)static_cast<cf::CfObjectMove*>(hA), voiceId, 0xa0);
     return 0;
 }
 
@@ -251,8 +251,8 @@ int ErrWin_PickOwnerRand_5AC8(cf::CfObjectActor* a, cf::CfObjectActor* b, cf::Cf
     if (!(b->unk64 & 0x2)) return -1;
     if (!(c->unk64 & 0x2)) return -1;
     if (ml::math::mtRand(100) >= 25) return -1;
-    int x = HpVoice_MapSubState((CVoiceHandle*)b);
-    int y = HpVoice_MapSubState((CVoiceHandle*)c);
+    int x = HpVoice_MapSubState((cf::CfObjectActor*)b);
+    int y = HpVoice_MapSubState((cf::CfObjectActor*)c);
     if (x == 1 && y == 3) return 0x900;
     if (x == 1 && y == 2) return 0x901;
     if (x == 1 && y == 4) return 0x902;

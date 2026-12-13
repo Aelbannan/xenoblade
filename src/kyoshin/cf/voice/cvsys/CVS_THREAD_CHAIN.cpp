@@ -4,6 +4,7 @@
 // RTTI and state PMF constant are emitted by the compiler.
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_CHAIN.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "monolib/math/Random.hpp"
@@ -37,14 +38,11 @@ void cf::CVS_THREAD_CHAIN::clearIdleSlot() {
 // us-802a8068
 // Detach a voice: run the base detach, then clear the slot if its owner's
 // embedded CCharVoice (+0x3E9C, or NULL for an empty slot) is that voice.
-void cf::CVS_THREAD_CHAIN::DetachThreadVoice(cf::CCharVoice* voice) {
+void cf::CVS_THREAD_CHAIN::DetachThreadVoice(cf::CfObjectMove* voice) {
     CVS_THREAD::DetachThreadVoice(voice);
 
-    CVoiceHandle* handle = field_0x20;
-    cf::CCharVoice* embedded = (cf::CCharVoice*)handle;
-    if (handle != NULL) {
-        embedded = &handle->voice;
-    }
+    cf::CfObjectActor* handle = field_0x20;
+    cf::CfObjectMove* embedded = handle;
     if (embedded == voice) {
         field_0x20 = NULL;
     }
@@ -52,23 +50,17 @@ void cf::CVS_THREAD_CHAIN::DetachThreadVoice(cf::CCharVoice* voice) {
 
 // us-802a80c0
 // Play a voice: stop the active one first, store the voice's owner (the
-// CVoiceHandle embedding it at +0x3E9C) in the slot, then request playback
+// cf::CfObjectActor embedding it at +0x3E9C) in the slot, then request playback
 // through the owner's embedded voice.
-int cf::CVS_THREAD_CHAIN::PlayVoice(cf::CCharVoice* voice, int voiceId) {
+int cf::CVS_THREAD_CHAIN::PlayVoice(cf::CfObjectMove* voice, int voiceId) {
     if (IsThreadVoiceActive(this) != 0) {
         StopThreadVoice(this);
     }
 
-    CVoiceHandle* handle = (CVoiceHandle*)voice;
-    if (voice != NULL) {
-        handle = (CVoiceHandle*)((char*)voice - 0x3E9C);
-    }
+    cf::CfObjectActor* handle = static_cast<cf::CfObjectActor*>(voice);
     field_0x20 = handle;
 
-    cf::CCharVoice* embedded = (cf::CCharVoice*)handle;
-    if (handle != NULL) {
-        embedded = &handle->voice;
-    }
+    cf::CfObjectMove* embedded = handle;
     return TryRequestVoice(this, embedded, voiceId);
 }
 
@@ -82,31 +74,25 @@ int cf::CVS_THREAD_CHAIN::GetPriority() {
 // voice is not already active (vtable[0x2BC/4]), and that the previous sound
 // is not the chain-stop marker; then reserves a 0x12C buffer and plays either
 // a random chain voice (flag==0) or a fixed chain voice (flag!=0). Returns 0.
-extern "C" int chainVoiceLifetimeHandler(CVoiceHandle* handle, int flag) {
-    if ((handle->field_0x3F00 & 2) == 0) {
+extern "C" int chainVoiceLifetimeHandler(cf::CfObjectActor* handle, int flag) {
+    if ((handle->unk64 & 2) == 0) {
         return 0;
     }
     // Idle-check via the handle's vtable slot at 0x2BC (real r12 chain).
-    if (((cf::CActorParam*)handle)->CActorParam_isBattleLocked() != 0) {
+    if (handle->CActorParam_isBattleLocked() != 0) {
         return 0;
     }
-    if (func_800BE8F4(&handle->voice) == 0x12C) {
+    if (func_800BE8F4(&static_cast<cf::CfObjectMove&>(*handle)) == 0x12C) {
         return 0;
     }
     if (CCharVoiceMan_DispatchById(0x12C, 1) == nullptr) {
         return 0;
     }
     if (flag == 0) {
-        cf::CCharVoice* embedded = (cf::CCharVoice*)handle;
-        if (handle != nullptr) {
-            embedded = &handle->voice;
-        }
+        cf::CfObjectMove* embedded = handle;
         RequestVoicePlayback(embedded, ml::math::mtRand(2) + 0x2BD, 0x12C);
     } else {
-        cf::CCharVoice* embedded = (cf::CCharVoice*)handle;
-        if (handle != nullptr) {
-            embedded = &handle->voice;
-        }
+        cf::CfObjectMove* embedded = handle;
         RequestVoicePlayback(embedded, 0x2BF, 0x12C);
     }
     return 0;
@@ -119,17 +105,14 @@ extern "C" int chainVoiceLifetimeHandler(CVoiceHandle* handle, int flag) {
 // flag (bit 1 of the 0x3F00 manager word) set; a thread buffer (0xA) is
 // reserved, then a random chain voice (mtRand(2) + 0x321) is played. Always
 // returns 0.
-extern "C" int chainVoiceActorTrigger(CVoiceHandle* handle, int flag) {
-    if ((handle->field_0x3F00 & 2) == 0) {
+extern "C" int chainVoiceActorTrigger(cf::CfObjectActor* handle, int flag) {
+    if ((handle->unk64 & 2) == 0) {
         return 0;
     }
     if (CCharVoiceMan_DispatchById(0xA, 1) == nullptr) {
         return 0;
     }
-    cf::CCharVoice* embedded = (cf::CCharVoice*)handle;
-    if (handle != nullptr) {
-        embedded = &handle->voice;
-    }
+    cf::CfObjectMove* embedded = handle;
     RequestVoicePlayback(embedded, ml::math::mtRand(2) + 0x321, 0xA);
     return 0;
 }

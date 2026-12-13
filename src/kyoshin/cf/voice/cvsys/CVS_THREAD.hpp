@@ -2,20 +2,13 @@
 
 #include <types.h>
 #include "kyoshin/cf/voice/CCharVoice.hpp"
+namespace cf {
+class CfObjectMove;
+class CfObjectActor;
+}
 #include <new>
 
 // ── Helper types for voice-ID selector functions ──────────────────────────
-
-// Target pointer chain: obj->field_0x3F60 -> field_0x08 -> field_0x18
-struct UnkTargetInner {
-    u8 _00[0x18];
-    s32 field_0x18;
-};
-
-struct UnkTarget {
-    u8 _00[8];
-    UnkTargetInner* field_0x08;
-};
 
 // Equipment data returned by vtable method at index 0xA9.
 struct UnkEquipData {
@@ -28,32 +21,6 @@ struct UnkEquipData {
 struct UnkWorkObj {
     u8 _00[0x50];
     UnkEquipData* field_0x50;
-};
-
-// Extended voice-handle covering the target field at 0x3F60.
-// Low-offset fields mirror CVS_THREAD layout for shared access.
-// Canonical definition: the embedded CCharVoice lives at +0x3E9C and the
-// manager flags at +0x3F00 (bit 1 = thread factory active). Subclass
-// headers must NOT redefine this type -- it is shared by every
-// CVS_THREAD_* variant TU.
-struct CVoiceHandle {
-    u32* vtable;                         // 0x00
-    u32 unk4;                            // 0x04
-    u32 unk8;                            // 0x08
-    u32 unkC;                            // 0x0C
-    u32 unk10;                           // 0x10
-    u32 unk14;                           // 0x14
-    u32 unk18;                           // 0x18
-    u8 _pad[0x3374 - 0x1C];             // 0x1C-0x3373
-    u32 field_0x3374;                   // 0x3374: handle state flags
-    u8 _padB[0x3E9C - 0x3378];          // 0x3378-0x3E9B
-    cf::CCharVoice voice;                // 0x3E9C-0x3EDB: embedded voice object
-    u8 _pad2[0x3F00 - 0x3EDC];          // 0x3EDC-0x3EFF
-    u32 field_0x3F00;                    // 0x3F00: manager flags (bit 1 = factory active)
-    u8 _pad3a[0x3F28 - 0x3F04];         // 0x3F04-0x3F27
-    u16 field_0x3F28;                   // 0x3F28: sub-state id matched against voice tables
-    u8 _pad3b[0x3F60 - 0x3F2A];         // 0x3F2A-0x3F5F
-    UnkTarget* unkTarget;                // 0x3F60
 };
 
 namespace cf {
@@ -74,7 +41,7 @@ public:
     // their own state handlers here.
     void (CVS_THREAD::*mState)();
     CVS_THREAD* mNext;          // 0x0C  CCharVoiceMan node list (ctor zeroes it)
-    CCharVoice* mTarget;        // 0x10  playing voice (released by DetachThreadVoice)
+    cf::CfObjectMove* mTarget;        // 0x10  playing voice (released by DetachThreadVoice)
     s32 mTargetSub;             // 0x14
     u32 mId;                    // 0x18  CCharVoiceMan_MakeVoiceEventId(...)
     // vptr at 0x1C (MWCC places it where the first virtual is declared)
@@ -86,12 +53,12 @@ public:
     void voiceNoop();
 
     virtual void PlayThreadVoice();                          // +0x08  CVS_THREAD.cpp
-    virtual void DetachThreadVoice(CCharVoice* voice);       // +0x0C  CVS_THREAD.cpp
+    virtual void DetachThreadVoice(cf::CfObjectMove* voice);       // +0x0C  CVS_THREAD.cpp
     // Slot +0x10: each create() passes this class's value to
     // CCharVoiceMan_DispatchById, which compares it against the live nodes.
     virtual int GetPriority() = 0;                           // +0x10  pure
     virtual bool IsReleasable();                             // +0x14  CCharVoiceMan.cpp
-    virtual int PlayVoice(CCharVoice* voice, int voiceId);   // +0x18  CCharVoiceMan.cpp
+    virtual int PlayVoice(cf::CfObjectMove* voice, int voiceId);   // +0x18  CCharVoiceMan.cpp
 };
 
 } // namespace cf
@@ -100,10 +67,10 @@ public:
 // unmangled placeholders, so they keep C linkage until they are memberised.
 extern "C" {
 int  IsThreadVoiceActive(cf::CVS_THREAD* thread);
-int  TryRequestVoice(cf::CVS_THREAD* thread, cf::CCharVoice* voice, int voiceId);
+int  TryRequestVoice(cf::CVS_THREAD* thread, cf::CfObjectMove* voice, int voiceId);
 void StopThreadVoice(cf::CVS_THREAD* thread);
 void releaseThreadVoice(cf::CVS_THREAD* thread);
-int  RequestVoicePlayback(cf::CCharVoice* voice, int voiceId, int priority);
+int  RequestVoicePlayback(cf::CfObjectMove* voice, int voiceId, int priority);
 }
 
 // MWCC member-function-pointer runtime helpers (compare / probe).

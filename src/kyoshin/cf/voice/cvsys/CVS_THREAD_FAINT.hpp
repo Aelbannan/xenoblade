@@ -17,12 +17,12 @@ namespace cf {
  */
 class CVS_THREAD_FAINT : public CVS_THREAD {
 public:
-    CVS_THREAD_FAINT(CVoiceHandle* owner1, CVoiceHandle* owner2)
+    CVS_THREAD_FAINT(cf::CfObjectActor* owner1, cf::CfObjectActor* owner2)
         : slot1(owner1), slot2(owner2) {}
 
-    static CVS_THREAD_FAINT* create(CVoiceHandle* owner1, CVoiceHandle* owner2);
+    static CVS_THREAD_FAINT* create(cf::CfObjectActor* owner1, cf::CfObjectActor* owner2);
 
-    virtual void DetachThreadVoice(CCharVoice* voice);
+    virtual void DetachThreadVoice(cf::CfObjectMove* voice);
     virtual int GetPriority();
 
     // Voice-event state handlers installed into the inherited state member.
@@ -30,8 +30,8 @@ public:
     void advanceSlot2();
     void onPlaybackComplete();
 
-    CVoiceHandle* slot1;  // 0x20: owner-1 voice handle
-    CVoiceHandle* slot2;  // 0x24: owner-2 voice handle
+    cf::CfObjectActor* slot1;  // 0x20: owner-1 voice handle
+    cf::CfObjectActor* slot2;  // 0x24: owner-2 voice handle
 };
 
 } // namespace cf

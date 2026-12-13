@@ -16,12 +16,12 @@ namespace cf {
  */
 class CVS_THREAD_REVIVE : public CVS_THREAD {
 public:
-    CVS_THREAD_REVIVE(CVoiceHandle* owner1, CVoiceHandle* owner2)
+    CVS_THREAD_REVIVE(cf::CfObjectActor* owner1, cf::CfObjectActor* owner2)
         : field_0x20(owner1), field_0x24(owner2) {}
 
-    static CVS_THREAD_REVIVE* create(CVoiceHandle* owner1, CVoiceHandle* owner2);
+    static CVS_THREAD_REVIVE* create(cf::CfObjectActor* owner1, cf::CfObjectActor* owner2);
 
-    virtual void DetachThreadVoice(CCharVoice* voice);
+    virtual void DetachThreadVoice(cf::CfObjectMove* voice);
     virtual int GetPriority();
 
     // Voice-event state handlers installed into the inherited state member.
@@ -29,13 +29,13 @@ public:
     void playSlot2();
     void onComplete();
 
-    CVoiceHandle* field_0x20;  // 0x20: voice handle pointer (slot 1)
-    CVoiceHandle* field_0x24;  // 0x24: voice handle pointer (slot 2)
+    cf::CfObjectActor* field_0x20;  // 0x20: voice handle pointer (slot 1)
+    cf::CfObjectActor* field_0x24;  // 0x24: voice handle pointer (slot 2)
 };
 
 } // namespace cf
 
 // C-linkage imports from sibling voice modules (retail-unmangled names).
 extern "C" {
-    int RequestVoicePlayback(cf::CCharVoice* voicePtr, int voiceId, int arg);
+    int RequestVoicePlayback(cf::CfObjectMove* voicePtr, int voiceId, int arg);
 }

@@ -9,14 +9,14 @@
 // Scheduler queue descriptor filled by BufVxFillSchedDesc in create().
 // 0x0/0x4 are the destination arrays (handles and IDs), 0x8 the running count.
 struct CVSPlayQueue {
-    CVoiceHandle** handleArr;  // 0x0
+    cf::CfObjectActor** handleArr;  // 0x0
     int*           idArr;      // 0x4
     int            count;      // 0x8
 };
 
 // Fills the queue with up to three (handle, voice id) pairs for the two
 // owners and the third create() argument; returns the queued count.
-int BufVxFillSchedDesc(CVSPlayQueue* queue, CVoiceHandle* owner1, CVoiceHandle* owner2,
+int BufVxFillSchedDesc(CVSPlayQueue* queue, cf::CfObjectActor* owner1, cf::CfObjectActor* owner2,
                        void* arg);
 
 namespace cf {
@@ -38,23 +38,23 @@ namespace cf {
  */
 class CVS_THREAD_BUF : public CVS_THREAD {
 public:
-    CVS_THREAD_BUF(CVoiceHandle** handles, int* ids, int count) : field_0x3c(0) {
+    CVS_THREAD_BUF(cf::CfObjectActor** handles, int* ids, int count) : field_0x3c(0) {
         memcpy(slotHandles, handles, sizeof(slotHandles));
         memcpy(slotIds, ids, sizeof(slotIds));
         field_0x38 = count;
     }
 
     // owner1/owner2/arg are forwarded unchanged to BufVxFillSchedDesc.
-    static CVS_THREAD_BUF* create(CVoiceHandle* owner1, CVoiceHandle* owner2, void* arg);
+    static CVS_THREAD_BUF* create(cf::CfObjectActor* owner1, cf::CfObjectActor* owner2, void* arg);
 
-    virtual void DetachThreadVoice(CCharVoice* voice);
+    virtual void DetachThreadVoice(cf::CfObjectMove* voice);
     virtual int GetPriority();
 
     // Voice-event state handlers installed into the inherited state member.
     void advanceSlot();
     void advanceIndex();
 
-    CVoiceHandle* slotHandles[3];  // 0x20-0x2B: per-slot voice handles
+    cf::CfObjectActor* slotHandles[3];  // 0x20-0x2B: per-slot voice handles
     int           slotIds[3];      // 0x2C-0x37: per-slot voice IDs
     int           field_0x38;      // 0x38: scheduled voice count (limit)
     int           field_0x3c;      // 0x3C: current slot index

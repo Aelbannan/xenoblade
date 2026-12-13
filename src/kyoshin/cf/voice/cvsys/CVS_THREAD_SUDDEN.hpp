@@ -19,13 +19,13 @@ public:
 
     static CVS_THREAD_SUDDEN* create();
 
-    virtual void DetachThreadVoice(CCharVoice* voice);
-    virtual int PlayVoice(CCharVoice* voice, int voiceId);
+    virtual void DetachThreadVoice(cf::CfObjectMove* voice);
+    virtual int PlayVoice(cf::CfObjectMove* voice, int voiceId);
     virtual int GetPriority();
 
     void clearIdleSlot();
 
-    CVoiceHandle* field_0x20;  // 0x20: voice handle slot
+    cf::CfObjectActor* field_0x20;  // 0x20: voice handle slot
 };
 
 } // namespace cf

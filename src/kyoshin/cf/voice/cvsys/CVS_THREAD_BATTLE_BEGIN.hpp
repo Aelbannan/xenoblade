@@ -35,7 +35,7 @@ class EVS_THREAD_LIB : public CVS_THREAD_LIB {
  */
 class CVS_THREAD_BATTLE_BEGIN : public CVS_THREAD, private CVS_THREAD_LIB, private EVS_THREAD_LIB {
 public:
-    CVS_THREAD_BATTLE_BEGIN(CVoiceHandle* handle, int phase)
+    CVS_THREAD_BATTLE_BEGIN(cf::CfObjectActor* handle, int phase)
         : field_0x24(handle), field_0x34(phase) {
         memset(field_0x28, 0, sizeof(field_0x28));
         field_0x36 = 0;
@@ -43,9 +43,9 @@ public:
         field_0x3a = (ml::math::mtRand(2) != 0);
     }
 
-    static CVS_THREAD_BATTLE_BEGIN* create(CVoiceHandle* handle, CVoiceHandle* A);
+    static CVS_THREAD_BATTLE_BEGIN* create(cf::CfObjectActor* handle, cf::CfObjectActor* A);
 
-    virtual void DetachThreadVoice(CCharVoice* voice);
+    virtual void DetachThreadVoice(cf::CfObjectMove* voice);
     virtual int GetPriority();
 
     // Voice-event state handlers installed into the inherited state member.
@@ -53,10 +53,10 @@ public:
     void reinitSlots();
     void advanceSlot();
 
-    int selectVoiceId(CVoiceHandle* handle);
+    int selectVoiceId(cf::CfObjectActor* handle);
 
-    CVoiceHandle*  field_0x24;           // 0x24: single voice handle
-    CVoiceHandle*  field_0x28[3];        // 0x28-0x33: voice-handle slot array
+    cf::CfObjectActor*  field_0x24;           // 0x24: single voice handle
+    cf::CfObjectActor*  field_0x28[3];        // 0x28-0x33: voice-handle slot array
     s16            field_0x34;           // 0x34: sub-state / phase
     s16            field_0x36;           // 0x36: active-slot index / counter
     s16            field_0x38;           // 0x38: slot count / limit

@@ -4,6 +4,7 @@
 // are emitted by the compiler.
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_HAGE.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "monolib/math/Random.hpp"
@@ -15,9 +16,9 @@ namespace cf {
 // flag (bit 1 of 0x3F00) set; the priority slot is reserved first, then the
 // object is placement-constructed in the voice arena and the first
 // voice-event handler is installed.
-CVS_THREAD_HAGE* CVS_THREAD_HAGE::create(CVoiceHandle* owner1, CVoiceHandle* owner2) {
-    if (!(owner1->field_0x3F00 & 2)) return NULL;
-    if (!(owner2->field_0x3F00 & 2)) return NULL;
+CVS_THREAD_HAGE* CVS_THREAD_HAGE::create(cf::CfObjectActor* owner1, cf::CfObjectActor* owner2) {
+    if (!(owner1->unk64 & 2)) return NULL;
+    if (!(owner2->unk64 & 2)) return NULL;
 
     if (CCharVoiceMan_DispatchById(0xF0, 1) == NULL) return NULL;
 
@@ -40,14 +41,14 @@ void CVS_THREAD_HAGE::advanceSlot1() {
     CVS_THREAD_HAGE* self = this;
     mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_HAGE::advanceSlot2);
-    CVoiceHandle* handle = self->field_0x20;
+    cf::CfObjectActor* handle = self->field_0x20;
 
     // Both slots must be populated (slot 2 is re-read from memory here)
     if (handle == NULL) return;
     if (self->field_0x24 == NULL) return;
 
     // Voice idle check: real CActorParam slot 138 (vtable 0x2BC).
-    if (((cf::CActorParam*)handle)->CActorParam_isBattleLocked() != 0) return;
+    if (handle->CActorParam_isBattleLocked() != 0) return;
 
     // Get voice iterator from slot 2 handle
     int iter = HpVoice_MapSubState(self->field_0x24);
@@ -62,7 +63,7 @@ void CVS_THREAD_HAGE::advanceSlot1() {
         default: // 0 -- dynamic selection: iterator must pass its check and
                  // the two slots must not conflict, otherwise retry.
             if (HpVoice_ValidIter(iter) != 0 &&
-                HpVoice_CheckPair26((CVoiceHandleState*)self->field_0x20, (CVoiceHandleState*)self->field_0x24) == 0) {
+                HpVoice_CheckPair26(self->field_0x20, self->field_0x24) == 0) {
                 voiceId = iter + 0xC1C;
             }
             break;
@@ -80,11 +81,8 @@ void CVS_THREAD_HAGE::advanceSlot1() {
 
     // Try to play the selected voice on slot 1's embedded CCharVoice
     // (conditional bias pattern, no else branch).
-    CVoiceHandle* playHandle = self->field_0x20;
-    CCharVoice* voicePtr = (CCharVoice*)playHandle;
-    if (playHandle != NULL) {
-        voicePtr = &playHandle->voice;
-    }
+    cf::CfObjectActor* playHandle = self->field_0x20;
+    cf::CfObjectMove* voicePtr = playHandle;
     if (TryRequestVoice(self, voicePtr, voiceId) == 0) {
         // Playback failed -- call completion callback
         self->PlayThreadVoice();
@@ -101,18 +99,15 @@ void CVS_THREAD_HAGE::advanceSlot2() {
     if (IsThreadVoiceActive(self) == 0) {
         mState = static_cast<void (CVS_THREAD::*)()>(
             &CVS_THREAD_HAGE::onComplete);
-        CVoiceHandle* handle = self->field_0x24;
+        cf::CfObjectActor* handle = self->field_0x24;
 
         if (handle != NULL) {
             // Voice idle check: real CActorParam slot 138 (vtable 0x2BC).
-            if (((cf::CActorParam*)handle)->CActorParam_isBattleLocked() == 0) {
+            if (handle->CActorParam_isBattleLocked() == 0) {
                 // Voice is not active -- try to play a random voice
                 // Use conditional bias pattern to match retail (no else branch)
-                CVoiceHandle* tmpHandle = self->field_0x24;
-                CCharVoice* voicePtr = (CCharVoice*)tmpHandle;
-                if (tmpHandle != NULL) {
-                    voicePtr = &tmpHandle->voice;
-                }
+                cf::CfObjectActor* tmpHandle = self->field_0x24;
+                cf::CfObjectMove* voicePtr = tmpHandle;
                 int voiceId = ml::math::mtRand(2);
                 voiceId += 0xC27;
                 if (TryRequestVoice(self, voicePtr, voiceId) == 0) {
@@ -135,26 +130,20 @@ void CVS_THREAD_HAGE::onComplete() {
 // us-802a9908 (HageRemoveVoice)
 // Detach a voice: run the base detach, then clear any slot whose owner's
 // embedded CCharVoice (+0x3E9C, or NULL for an empty slot) is that voice.
-void CVS_THREAD_HAGE::DetachThreadVoice(CCharVoice* voicePtr) {
+void CVS_THREAD_HAGE::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
     CVS_THREAD_HAGE* self = this;
     CVS_THREAD::DetachThreadVoice(voicePtr);
 
     // Slot 0x20: load handle, bias if non-null, compare with voicePtr
-    CVoiceHandle* handle = self->field_0x20;
-    CCharVoice* biased = (CCharVoice*)handle;
-    if (handle != NULL) {
-        biased = &handle->voice;
-    }
+    cf::CfObjectActor* handle = self->field_0x20;
+    cf::CfObjectMove* biased = handle;
     if (biased == voicePtr) {
         self->field_0x20 = NULL;
     }
 
     // Slot 0x24: same pattern
     handle = self->field_0x24;
-    biased = (CCharVoice*)handle;
-    if (handle != NULL) {
-        biased = &handle->voice;
-    }
+    biased = handle;
     if (biased == voicePtr) {
         self->field_0x24 = NULL;
     }

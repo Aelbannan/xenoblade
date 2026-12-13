@@ -3,6 +3,7 @@
 // battle-start voice lines.
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "monolib/math/Random.hpp"
@@ -29,9 +30,9 @@ int btlBegVoiceRelationTable[10][12] = {
 // C-linkage imports used by this TU's thread helpers (genuine retail C/ABI
 // symbols from sibling modules).
 extern "C" {
-    int RequestVoicePlayback(cf::CCharVoice* voicePtr, int voiceId, int arg);
-    int BmVoice_FindPoolA(CVoiceHandle* owner);
-    int BmVoice_HasEntry(CVoiceHandle* a);
+    int RequestVoicePlayback(cf::CfObjectMove* voicePtr, int voiceId, int arg);
+    int BmVoice_FindPoolA(cf::CfObjectActor* owner);
+    int BmVoice_HasEntry(cf::CfObjectActor* a);
 }
 
 #include "kyoshin/cf/object/CActorParam.hpp"
@@ -43,13 +44,10 @@ namespace cf {
 // handle's embedded character matches player 0 (and the data source is
 // ready), computes a phase count from the handle/data sizes (0, 1 or 2),
 // then allocates and initialises a new CVS_THREAD_BATTLE_BEGIN object.
-CVS_THREAD_BATTLE_BEGIN* CVS_THREAD_BATTLE_BEGIN::create(CVoiceHandle* handle, CVoiceHandle* A) {
+CVS_THREAD_BATTLE_BEGIN* CVS_THREAD_BATTLE_BEGIN::create(cf::CfObjectActor* handle, cf::CfObjectActor* A) {
     // Bias the handle to its embedded character voice (or keep NULL).
-    CCharVoice* biased = (CCharVoice*)handle;
-    if (handle != NULL) {
-        biased = &handle->voice;
-    }
-    if (biased != (CCharVoice*)cf::CfGameManager::getPlayer(0)) {
+    cf::CfObjectMove* biased = handle;
+    if (biased != (cf::CfObjectMove*)cf::CfGameManager::getPlayer(0)) {
         return NULL;
     }
     if (BmVoice_HasEntry(A) != 0) {
@@ -62,10 +60,10 @@ CVS_THREAD_BATTLE_BEGIN* CVS_THREAD_BATTLE_BEGIN::create(CVoiceHandle* handle, C
     // is written as the right operand to land its +/-6 boundary between the
     // two virtual calls.
     int count;
-    if ((int)((cf::CActorParam*)A)->CActorParam_getActorLevel() <= (int)((cf::CActorParam*)handle)->CActorParam_getActorLevel() - 6)
+    if ((int)A->CActorParam_getActorLevel() <= (int)handle->CActorParam_getActorLevel() - 6)
         count = 0;
     else
-        count = (int)((int)((cf::CActorParam*)A)->CActorParam_getActorLevel() < (int)((cf::CActorParam*)handle)->CActorParam_getActorLevel() + 6 ? 1 : 2);
+        count = (int)((int)A->CActorParam_getActorLevel() < (int)handle->CActorParam_getActorLevel() + 6 ? 1 : 2);
 
     // Reserve the priority slot, then placement-construct the object in the
     // voice arena and install the first voice-event handler.
@@ -89,7 +87,7 @@ CVS_THREAD_BATTLE_BEGIN* CVS_THREAD_BATTLE_BEGIN::create(CVoiceHandle* handle, C
 void CVS_THREAD_BATTLE_BEGIN::initSlots() {
     mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_BATTLE_BEGIN::reinitSlots);
 
-    int cnt = HpVoice_CollectIdle((CVoiceHandle**)&field_0x28[0], 3, 0);
+    int cnt = HpVoice_CollectIdle((cf::CfObjectActor**)&field_0x28[0], 3, 0);
     s16 scnt = (s16)cnt;
     field_0x38 = scnt;
     if (scnt > 0) return;
@@ -127,31 +125,25 @@ void CVS_THREAD_BATTLE_BEGIN::advanceSlot() {
 // us-802b2c20 (BtlBeg_RemoveVoice_01B0)
 // Remove a released voice from the slot array (and the dedicated slot) by
 // matching the embedded CCharVoice pointer against the one being freed.
-void CVS_THREAD_BATTLE_BEGIN::DetachThreadVoice(CCharVoice* voicePtr) {
+void CVS_THREAD_BATTLE_BEGIN::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
     CVS_THREAD::DetachThreadVoice(voicePtr);
-    CVoiceHandle* handle;
-    CCharVoice* vp;
+    cf::CfObjectActor* handle;
+    cf::CfObjectMove* vp;
     // Word-walk over the object so the slot loads fold the 0x28 field offset
     // (retail walks with base = this, load offset 0x28, step 4).
     u32* w = (u32*)this;
     int i = 0;
     while (i < field_0x38) {
-        handle = *(CVoiceHandle**)(w + 0xA);
-        vp = (CCharVoice*)handle;
-        if (handle != NULL) {
-            vp = &handle->voice;
-        }
+        handle = *(cf::CfObjectActor**)(w + 0xA);
+        vp = handle;
         if (vp == voicePtr) {
-            *(CVoiceHandle**)(w + 0xA) = NULL;
+            *(cf::CfObjectActor**)(w + 0xA) = NULL;
         }
         w++;
         i++;
     }
     handle = field_0x24;
-    vp = (CCharVoice*)handle;
-    if (handle != NULL) {
-        vp = &handle->voice;
-    }
+    vp = handle;
     if (vp == voicePtr) {
         field_0x24 = NULL;
     }
@@ -160,11 +152,11 @@ void CVS_THREAD_BATTLE_BEGIN::DetachThreadVoice(CCharVoice* voicePtr) {
 // us-802b2cb8 (BtlBeg_SelectVoiceId_0248)
 // Select a battle-start voice ID from the current handle playback state.
 // Dispatches on HpVoice_MapSubState(handle); `this` is unused.
-int CVS_THREAD_BATTLE_BEGIN::selectVoiceId(CVoiceHandle* handle) {
+int CVS_THREAD_BATTLE_BEGIN::selectVoiceId(cf::CfObjectActor* handle) {
     int r;
     switch (HpVoice_MapSubState(handle)) {
     case 1: {
-        int x = (int)handle->field_0x3374;
+        int x = (int)handle->unk3374;
         if ((x & 0x4000) != 0) {
             r = 1;
         } else {
@@ -176,12 +168,12 @@ int CVS_THREAD_BATTLE_BEGIN::selectVoiceId(CVoiceHandle* handle) {
         r = 3;
         break;
     case 3: {
-        int y = handle->field_0x3F28;
+        int y = handle->unk8C_3;
         r = (((y - 8) == 0) ? 1 : 0) + 4;
         break;
     }
     case 4: {
-        int x = (int)handle->field_0x3374;
+        int x = (int)handle->unk3374;
         if ((x & 0x4000) != 0) {
             r = 7;
         } else {
@@ -218,11 +210,10 @@ int CVS_THREAD_BATTLE_BEGIN::GetPriority() {
 // us-802b2db4 (BtlBeg_PlayLine_0344)
 // Play a battle-start line: when the manager flags are active, compute the
 // embedded voice pointer and play the 0x1E-byte voice for the current ID.
-extern "C" int BtlBeg_PlayLine_0344(CVoiceHandle* handle) {
-    if (!(handle->field_0x3F00 & 0x04)) return 0;
-    CVoiceHandle* h = handle;
-    cf::CCharVoice* vp = (cf::CCharVoice*)h;
-    if (h != NULL) vp = &h->voice;
+extern "C" int BtlBeg_PlayLine_0344(cf::CfObjectActor* handle) {
+    if (!(handle->unk64 & 0x04)) return 0;
+    cf::CfObjectActor* h = handle;
+    cf::CfObjectMove* vp = h;
     RequestVoicePlayback(vp, BmVoice_FindPoolA(handle), 0x1e);
     return 0;
 }
@@ -230,7 +221,7 @@ extern "C" int BtlBeg_PlayLine_0344(CVoiceHandle* handle) {
 // us-802b2e14 (BtlBeg_IsVoiceBit_03A4)
 // Bit test on the shared voice-ID helper: report whether its second-lowest
 // bit is set.
-extern "C" int BtlBeg_IsVoiceBit_03A4(CVoiceHandle* handle) {
+extern "C" int BtlBeg_IsVoiceBit_03A4(cf::CfObjectActor* handle) {
     int x = BmVoice_FindPoolA(handle);
     return (int)((((u32)(-x) & (u32)(~x)) >> 31) & 1);
 }

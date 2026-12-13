@@ -33,7 +33,7 @@ public:
 
     static CVS_THREAD_BATTLE_END* create(int forced);
 
-    virtual void DetachThreadVoice(CCharVoice* voice);
+    virtual void DetachThreadVoice(cf::CfObjectMove* voice);
     virtual int GetPriority();
 
     // Voice-event state handlers installed into the inherited state member.
@@ -41,7 +41,7 @@ public:
     void playVoice();
     void advanceSlot();
 
-    CVoiceHandle* field_0x20[3];  // 0x20: voice-handle slots
+    cf::CfObjectActor* field_0x20[3];  // 0x20: voice-handle slots
     s32 field_0x2c;               // 0x2c: starting slot index
     s32 field_0x30;               // 0x30: active-slot index
     s32 field_0x34;               // 0x34: slot count

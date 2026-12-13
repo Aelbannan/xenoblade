@@ -98,9 +98,9 @@ extern "C" int BtlBeg_IsVoiceBit_03A4(void* actor);
 extern "C" cf::CVS_THREAD* ReviveVxInitVoice3C();
 extern "C" cf::CVS_THREAD* ErrWin_PlayBattleVoice_5970();
 cf::CVS_THREAD* requestOrderConfigVoice();
-struct CVoiceHandle;
-extern "C" cf::CVS_THREAD* FindThreadVoiceNode(CVoiceHandle* actor);
-extern "C" cf::CVS_THREAD* chainVoiceLifetimeHandler(CVoiceHandle* actor, int flag);
+namespace cf { class CfObjectActor; }
+extern "C" cf::CVS_THREAD* FindThreadVoiceNode(cf::CfObjectActor* actor);
+extern "C" cf::CVS_THREAD* chainVoiceLifetimeHandler(cf::CfObjectActor* actor, int flag);
 extern "C" cf::CVS_THREAD* chainVoiceActorTrigger(void* actor, int flag);
 extern "C" int __ptmf_cmpr(void* a, void* b);
 extern "C" long __ptmf_test(void* ptmf);
@@ -121,7 +121,7 @@ int CCharVoiceMan_EnqueueFaintVoice(void);
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 extern "C" cf::CVS_THREAD* BattleGaugeTierVoiceGate();
-extern "C" cf::CVS_THREAD* PlayRandomVoice(CVoiceHandle* actor);
+extern "C" cf::CVS_THREAD* PlayRandomVoice(cf::CfObjectActor* actor);
 extern "C" cf::CVS_THREAD* TutorialList_PlayTutorialVoice();
 extern "C" cf::CVS_THREAD* ReviveVxInitVoice6E();
 extern "C" cf::CVS_THREAD* PartyGage_InitVoiceId_8628(void* actor);

@@ -2,18 +2,17 @@
 
 #include <types.h>
 
-struct CVoiceHandle;
-struct CVoiceHandleState;
+namespace cf { class CfObjectActor; }
 
 // Canonical C++ declarations for the helpers owned by CVS_THREAD_HP.cpp.
-int HpVoice_InitPlayerVoice(CVoiceHandle* self);
-int HpVoice_InitVoiceId(CVoiceHandle* self);
-int HpVoice_MapSubState(CVoiceHandle* handle);
-int HpVoice_CollectIdle(CVoiceHandle** out, int capacity, CVoiceHandle* exclude);
-int HpVoice_CountActiveVoices(CVoiceHandle* exclude);
-int HpVoice_CheckPair26(CVoiceHandleState* a, CVoiceHandleState* b);
-int HpVoice_CheckPair13(CVoiceHandleState* a, CVoiceHandleState* b);
-int HpVoice_CheckHpBase(CVoiceHandle* handle);
-int HpVoice_CheckPairGate(CVoiceHandle* a, CVoiceHandle* b);
-int HpVoice_CheckIdleGate(CVoiceHandle* handle);
+int HpVoice_InitPlayerVoice(cf::CfObjectActor* self);
+int HpVoice_InitVoiceId(cf::CfObjectActor* self);
+int HpVoice_MapSubState(cf::CfObjectActor* handle);
+int HpVoice_CollectIdle(cf::CfObjectActor** out, int capacity, cf::CfObjectActor* exclude);
+int HpVoice_CountActiveVoices(cf::CfObjectActor* exclude);
+int HpVoice_CheckPair26(cf::CfObjectActor* a, cf::CfObjectActor* b);
+int HpVoice_CheckPair13(cf::CfObjectActor* a, cf::CfObjectActor* b);
+int HpVoice_CheckHpBase(cf::CfObjectActor* handle);
+int HpVoice_CheckPairGate(cf::CfObjectActor* a, cf::CfObjectActor* b);
+int HpVoice_CheckIdleGate(cf::CfObjectActor* handle);
 int HpVoice_SeqBelow94();

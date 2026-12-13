@@ -5,6 +5,7 @@
 // BufVxFillSchedDesc is not decompiled yet.
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_BUF.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
@@ -12,11 +13,11 @@
 // TU-local helper declarations (moved from CVS_THREAD_BUF.hpp).
 // C-linkage imports (genuine retail C-ABI symbols from sibling voice modules).
 extern "C" {
-    int    RequestVoicePlayback(cf::CCharVoice* voicePtr, int voiceId, int arg);
+    int    RequestVoicePlayback(cf::CfObjectMove* voicePtr, int voiceId, int arg);
 
     void*  findObjectById__Fi(int id);
 }
-CVoiceHandle* HpVoice_FindBySubState(int a);
+cf::CfObjectActor* HpVoice_FindBySubState(int a);
 
 namespace cf {
 
@@ -25,8 +26,8 @@ namespace cf {
 // single entry is played directly, otherwise the priority slot is reserved,
 // the thread is placement-constructed in the voice arena with the queued
 // handles/ids and the first voice-event handler is installed.
-CVS_THREAD_BUF* CVS_THREAD_BUF::create(CVoiceHandle* owner1, CVoiceHandle* owner2, void* arg) {
-    CVoiceHandle* handles[3];
+CVS_THREAD_BUF* CVS_THREAD_BUF::create(cf::CfObjectActor* owner1, cf::CfObjectActor* owner2, void* arg) {
+    cf::CfObjectActor* handles[3];
     int ids[3];
     CVSPlayQueue init;
     init.handleArr = handles;
@@ -42,11 +43,8 @@ CVS_THREAD_BUF* CVS_THREAD_BUF::create(CVoiceHandle* owner1, CVoiceHandle* owner
         return NULL;
     }
     if (count == 1) {
-        CVoiceHandle* h = handles[0];
-        CCharVoice* vp = (CCharVoice*)h;
-        if (h != NULL) {
-            vp = &h->voice;
-        }
+        cf::CfObjectActor* h = handles[0];
+        cf::CfObjectMove* vp = h;
         RequestVoicePlayback(vp, ids[0], 0x104);
         return NULL;
     }
@@ -69,21 +67,18 @@ void CVS_THREAD_BUF::advanceSlot() {
     CVS_THREAD_BUF* self = this;
     mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_BUF::advanceIndex);
 
-    CVoiceHandle* handle = self->slotHandles[self->field_0x3c];
+    cf::CfObjectActor* handle = self->slotHandles[self->field_0x3c];
     if (handle == NULL) {
         goto restart;
     }
     // If the voice is still strongly active, do not push another line.
-    if (((cf::CActorParam*)handle)->CActorParam_isBattleLocked() != 0) {
+    if (handle->CActorParam_isBattleLocked() != 0) {
         goto restart;
     }
 
     // Voice not active -- try to play the slot's recorded voice ID.
     handle = self->slotHandles[self->field_0x3c];
-    CCharVoice* vp = (CCharVoice*)handle;
-    if (handle != NULL) {
-        vp = &handle->voice;
-    }
+    cf::CfObjectMove* vp = handle;
     if (TryRequestVoice(self, vp, self->slotIds[self->field_0x3c]) == 0) {
         goto restart;
     }
@@ -114,19 +109,16 @@ void CVS_THREAD_BUF::advanceIndex() {
 // us-802a7814 (BufVxRemoveVoice)
 // Detach a voice: run the base detach, then clear each slot whose owner's
 // embedded CCharVoice (+0x3E9C, or NULL for an empty slot) is that voice.
-void CVS_THREAD_BUF::DetachThreadVoice(CCharVoice* voice) {
+void CVS_THREAD_BUF::DetachThreadVoice(cf::CfObjectMove* voice) {
     CVS_THREAD::DetachThreadVoice(voice);
 
-    CVoiceHandle* h;
-    CCharVoice* vp;
+    cf::CfObjectActor* h;
+    cf::CfObjectMove* vp;
     CVS_THREAD_BUF* p = this;
     int i;
     for (i = 0; i < 3; i++) {
         h = p->slotHandles[0];
-        vp = (CCharVoice*)h;
-        if (h != NULL) {
-            vp = &h->voice;
-        }
+        vp = h;
         if (vp == voice) {
             p->slotHandles[0] = NULL;
         }

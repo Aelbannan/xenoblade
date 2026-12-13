@@ -20,7 +20,7 @@ extern OrderConfigEntry lbl_eu_8053B840[];
 
 // C-ABI function imports (retail symbols are unmangled C -> extern "C").
 extern "C" {
-    int                 RequestVoicePlayback(cf::CCharVoice* voicePtr, int voiceId, int arg);
+    int                 RequestVoicePlayback(cf::CfObjectMove* voicePtr, int voiceId, int arg);
 }
 void*               HpVoice_FindBySubState(int arg);
 

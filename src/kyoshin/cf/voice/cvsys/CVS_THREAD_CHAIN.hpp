@@ -22,19 +22,19 @@ public:
 
     static CVS_THREAD_CHAIN* create();
 
-    virtual void DetachThreadVoice(CCharVoice* voice);
-    virtual int PlayVoice(CCharVoice* voice, int voiceId);
+    virtual void DetachThreadVoice(cf::CfObjectMove* voice);
+    virtual int PlayVoice(cf::CfObjectMove* voice, int voiceId);
     virtual int GetPriority();
 
     void clearIdleSlot();
 
-    CVoiceHandle* field_0x20;  // 0x20: voice handle slot
+    cf::CfObjectActor* field_0x20;  // 0x20: voice handle slot
 };
 
 } // namespace cf
 
 // C-linkage imports from sibling voice modules (retail-unmangled names).
 extern "C" {
-    int           RequestVoicePlayback(cf::CCharVoice* voicePtr, int voiceId, int arg);
-    int           func_800BE8F4(cf::CCharVoice* voicePtr);
+    int           RequestVoicePlayback(cf::CfObjectMove* voicePtr, int voiceId, int arg);
+    int           func_800BE8F4(cf::CfObjectMove* voicePtr);
 }

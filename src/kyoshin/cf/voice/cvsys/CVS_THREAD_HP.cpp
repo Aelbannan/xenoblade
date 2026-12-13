@@ -5,6 +5,7 @@
 // RTTI and state PMF constants are emitted by the compiler.
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_HP.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "monolib/math/Random.hpp"
@@ -16,23 +17,19 @@
 
 // C-linkage imports from sibling voice modules (retail-unmangled names).
 extern "C" {
-    int RequestVoicePlayback(cf::CCharVoice* voicePtr, int voiceId, int arg);
+    int RequestVoicePlayback(cf::CfObjectMove* voicePtr, int voiceId, int arg);
 }
 
 
-// Tail view of a CVoiceHandle covering the voice sub-state index at +0x3F28
+// Tail view of a cf::CfObjectActor covering the voice sub-state index at +0x3F28
 // (the actor's CfObject::unk8C_3 at +0x3F28; the base header's
-// CVoiceHandle reaches +0x3F60 only as opaque padding).
-struct CVoiceHandleState {
-    u8 _00[0x3F28];
-    u16 field_0x3F28;  // 0x3F28: sub-state index (8 -> base 3)
-};
+// cf::CfObjectActor reaches +0x3F60 only as opaque padding).
 
 
 // Randomly pick one idle voice handle from the voice-manager circular list,
 // excluding `exclude` (NULL when none available). Retail symbol is the plain
 // unmangled name, so keep C linkage.
-extern "C" CVoiceHandle* HpVoice_PickIdleVoice(CVoiceHandle* exclude);
+extern "C" cf::CfObjectActor* HpVoice_PickIdleVoice(cf::CfObjectActor* exclude);
 
 
 namespace cf {
@@ -49,12 +46,12 @@ namespace cf {
 // (no out-of-line copy survives). Retail reaches one shared `li r30,-1` from
 // both the idle gate and the final fall-through, i.e. a single trailing
 // `return -1`, which is this helper's shape.
-static int selectHpVoice(CVoiceHandle* handle, int arg) {
-    if (((cf::CActorParam*)handle)->CActorParam_isBattleLocked() == 0) {
-        f32 den = ((cf::CActorParam*)handle)->CActorParam_getDamageScale();
-        f32 rem = (((cf::CActorParam*)handle)->CActorParam_getHp() - arg) / den;
-        den = ((cf::CActorParam*)handle)->CActorParam_getDamageScale();
-        f32 ratio = ((cf::CActorParam*)handle)->CActorParam_getHp() / den;
+static int selectHpVoice(cf::CfObjectActor* handle, int arg) {
+    if (handle->CActorParam_isBattleLocked() == 0) {
+        f32 den = handle->CActorParam_getDamageScale();
+        f32 rem = (handle->CActorParam_getHp() - arg) / den;
+        den = handle->CActorParam_getDamageScale();
+        f32 ratio = handle->CActorParam_getHp() / den;
         if (ratio <= 0.1f && 0.1f < rem) {
             return 0x516;
         }
@@ -65,11 +62,11 @@ static int selectHpVoice(CVoiceHandle* handle, int arg) {
     return -1;
 }
 
-CVS_THREAD_HP* CVS_THREAD_HP::create(CVoiceHandle* handle, int arg) {
+CVS_THREAD_HP* CVS_THREAD_HP::create(cf::CfObjectActor* handle, int arg) {
     if (arg >= 0) {
         return NULL;
     }
-    if ((handle->field_0x3F00 & 2) == 0) {
+    if ((handle->unk64 & 2) == 0) {
         return NULL;
     }
 
@@ -104,13 +101,10 @@ void CVS_THREAD_HP::advancePlay() {
         &CVS_THREAD_HP::playChange);
 
     // Idle-check via the handle's vtable slot at 0x2BC (real r12 chain).
-    CVoiceHandle* handle = self->field_0x20;
-    if (handle != NULL && ((cf::CActorParam*)handle)->CActorParam_isBattleLocked() == 0) {
+    cf::CfObjectActor* handle = self->field_0x20;
+    if (handle != NULL && handle->CActorParam_isBattleLocked() == 0) {
         // Bias a non-null handle to its embedded CCharVoice (+0x3E9C).
-        CCharVoice* biased = (CCharVoice*)self->field_0x20;
-        if (self->field_0x20 != NULL) {
-            biased = &self->field_0x20->voice;
-        }
+        cf::CfObjectMove* biased = self->field_0x20;
         if (TryRequestVoice(self, biased, self->field_0x24) == 0) {
             self->PlayThreadVoice();
         }
@@ -130,16 +124,13 @@ void CVS_THREAD_HP::playChange() {
         &CVS_THREAD_HP::notifyComplete);
 
     // Pick a random idle handle, excluding this thread's own voice slot.
-    CVoiceHandle* handle = HpVoice_PickIdleVoice(self->field_0x20);
+    cf::CfObjectActor* handle = HpVoice_PickIdleVoice(self->field_0x20);
     if (handle == NULL) {
         self->PlayThreadVoice();
         return;
     }
     // Bias the handle to its embedded CCharVoice (voice lives at +0x3E9C).
-    CCharVoice* biased = (CCharVoice*)handle;
-    if (handle != NULL) {
-        biased = &handle->voice;
-    }
+    cf::CfObjectMove* biased = handle;
     if (TryRequestVoice(self, biased, ml::math::mtRand(2) + 0x51F) == 0) {
         self->PlayThreadVoice();
     }
@@ -158,14 +149,11 @@ void CVS_THREAD_HP::notifyComplete() {
 // us-802a9d48 (HpVoice_RemoveVoice)
 // Detach a voice: run the base detach, then clear the slot if its owner's
 // embedded CCharVoice (+0x3E9C, or NULL for an empty slot) is that voice.
-void CVS_THREAD_HP::DetachThreadVoice(CCharVoice* voice) {
+void CVS_THREAD_HP::DetachThreadVoice(cf::CfObjectMove* voice) {
     CVS_THREAD::DetachThreadVoice(voice);
 
-    CVoiceHandle* handle = field_0x20;
-    CCharVoice* embedded = (CCharVoice*)handle;
-    if (handle != NULL) {
-        embedded = &handle->voice;
-    }
+    cf::CfObjectActor* handle = field_0x20;
+    cf::CfObjectMove* embedded = handle;
     if (embedded == voice) {
         field_0x20 = NULL;
     }
@@ -183,28 +171,22 @@ int CVS_THREAD_HP::GetPriority() {
 // Player-voice init: only when the handle's voice is the first player's and
 // the handle is idle, allocate a voice buffer and play a random HP-change
 // voice (base 0xED9). Always returns 0.
-int HpVoice_InitPlayerVoice(CVoiceHandle* handle) {
+int HpVoice_InitPlayerVoice(cf::CfObjectActor* handle) {
     if (handle == NULL) {
         return 0;
     }
     // Bias the handle to its embedded CCharVoice (voice lives at +0x3E9C).
-    cf::CCharVoice* biased = (cf::CCharVoice*)handle;
-    if (handle != NULL) {
-        biased = &handle->voice;
-    }
-    if (biased != (cf::CCharVoice*)cf::CfGameManager::getPlayer(0)) {
+    cf::CfObjectMove* biased = handle;
+    if (biased != (cf::CfObjectMove*)cf::CfGameManager::getPlayer(0)) {
         return 0;
     }
-    if (((cf::CActorParam*)handle)->CActorParam_isBattleLocked() != 0) {
+    if (handle->CActorParam_isBattleLocked() != 0) {
         return 0;
     }
     if (CCharVoiceMan_DispatchById(0x136, 1) == NULL) {
         return 0;
     }
-    cf::CCharVoice* handleBiased = (cf::CCharVoice*)handle;
-    if (handle != NULL) {
-        handleBiased = &handle->voice;
-    }
+    cf::CfObjectMove* handleBiased = handle;
     RequestVoicePlayback(handleBiased, ml::math::mtRand(2) + 0xED9, 0x136);
     return 0;
 }
@@ -213,11 +195,11 @@ int HpVoice_InitPlayerVoice(CVoiceHandle* handle) {
 // Voice-ID init helper. If the handle has its manager flag set, is not
 // actively playing, and a handle buffer can be allocated, play a random
 // HP-change voice (base 0xC81) through the sound system. Always returns 0.
-int HpVoice_InitVoiceId(CVoiceHandle* handle) {
-    if ((handle->field_0x3F00 & 2) == 0) {
+int HpVoice_InitVoiceId(cf::CfObjectActor* handle) {
+    if ((handle->unk64 & 2) == 0) {
         return 0;
     }
-    if (((cf::CActorParam*)handle)->CActorParam_isBattleLocked() != 0) {
+    if (handle->CActorParam_isBattleLocked() != 0) {
         return 0;
     }
     if (CCharVoiceMan_DispatchById(0x41, 1) == NULL) {
@@ -225,10 +207,7 @@ int HpVoice_InitVoiceId(CVoiceHandle* handle) {
     }
 
     // Bias the handle to its embedded CCharVoice (voice lives at +0x3E9C).
-    cf::CCharVoice* biased = (cf::CCharVoice*)handle;
-    if (handle != NULL) {
-        biased = &handle->voice;
-    }
+    cf::CfObjectMove* biased = handle;
     RequestVoicePlayback(biased, ml::math::mtRand(3) + 0xC81, 0x41);
     return 0;
 }
@@ -236,10 +215,10 @@ int HpVoice_InitVoiceId(CVoiceHandle* handle) {
 // Map a voice handle's sub-state index (+0x3F28) to a voice-iterator value:
 // 8 -> 3, 9 -> 8, 0xA -> 9, 0xB -> 0xA, 0xC -> 0xB, 0xD -> 0xC; any other
 // value is returned unchanged.
-int HpVoice_MapSubState(CVoiceHandle* handle) {
+int HpVoice_MapSubState(cf::CfObjectActor* handle) {
     // Masking to 0xFFFF folds into the lhz but types the value as signed
     // int, so MWCC emits signed cmpi like retail.
-    int subState = ((CVoiceHandleState*)handle)->field_0x3F28 & 0xFFFF;
+    int subState = handle->unk8C_3 & 0xFFFF;
     if (subState == 8) {
         return 3;
     }
@@ -274,8 +253,8 @@ int HpVoice_ValidIter(int iter) {
 // Collect idle voice handles from the voice-manager circular list into an
 // output array (excluding one handle), returning how many were stored.
 // `capacity` is a caller-side hint and is not used by the retail body.
-int HpVoice_CollectIdle(CVoiceHandle** out, int capacity, CVoiceHandle* exclude) {
-    CVoiceHandle* handle;
+int HpVoice_CollectIdle(cf::CfObjectActor** out, int capacity, cf::CfObjectActor* exclude) {
+    cf::CfObjectActor* handle;
     reslist<cf::CfObject*>* mgr = getListB28();
     _reslist_node<cf::CfObject*>* node;
     int count;
@@ -283,11 +262,11 @@ int HpVoice_CollectIdle(CVoiceHandle** out, int capacity, CVoiceHandle* exclude)
          node = node->mNext) {
         // mItem points at the embedded CfObjectMove; bias it back to the owning
         // handle in place (retail keeps one register for both).
-        handle = (CVoiceHandle*)node->mItem;
+        handle = reinterpret_cast<cf::CfObjectActor*>(node->mItem);
         if (handle != NULL) {
-            handle = (CVoiceHandle*)((u8*)handle - 0x3E9C);
+            handle = (cf::CfObjectActor*)((u8*)handle - 0x3E9C);
         }
-        if (((cf::CActorParam*)handle)->CActorParam_isBattleLocked() == 0 && handle != exclude) {
+        if (handle->CActorParam_isBattleLocked() == 0 && handle != exclude) {
             out[count++] = handle;
         }
     }
@@ -297,9 +276,9 @@ int HpVoice_CollectIdle(CVoiceHandle** out, int capacity, CVoiceHandle* exclude)
 // us-802aa040 (HpVoice_CountActiveVoices)
 // Count idle voice handles in the voice-manager circular list, excluding one
 // handle (used by the party-gauge factory to check the free-voice pool).
-int HpVoice_CountActiveVoices(CVoiceHandle* exclude) {
+int HpVoice_CountActiveVoices(cf::CfObjectActor* exclude) {
     int count;
-    CVoiceHandle* handle;
+    cf::CfObjectActor* handle;
     _reslist_node<cf::CfObject*>* node;
     reslist<cf::CfObject*>* mgr = getListB28();
     // Sentinel is re-read from the manager every iteration (the idle-check
@@ -308,12 +287,12 @@ int HpVoice_CountActiveVoices(CVoiceHandle* exclude) {
          node = node->mNext) {
         // mItem points at the embedded CfObjectMove; bias it back to the owning
         // handle in place (retail keeps one register for both).
-        handle = (CVoiceHandle*)node->mItem;
+        handle = reinterpret_cast<cf::CfObjectActor*>(node->mItem);
         if (handle != NULL) {
-            handle = (CVoiceHandle*)((u8*)handle - 0x3E9C);
+            handle = (cf::CfObjectActor*)((u8*)handle - 0x3E9C);
         }
         // Idle-check via the handle's vtable slot at 0x2BC (real r12 chain).
-        if (((cf::CActorParam*)handle)->CActorParam_isBattleLocked() == 0 && handle != exclude) {
+        if (handle->CActorParam_isBattleLocked() == 0 && handle != exclude) {
             count++;
         }
     }
@@ -323,20 +302,20 @@ int HpVoice_CountActiveVoices(CVoiceHandle* exclude) {
 // us-802aa0cc (HpVoice_PickIdleVoice)
 // Randomly pick one idle voice handle from the voice-manager circular list,
 // excluding `exclude`. Returns NULL when no idle handle is available.
-CVoiceHandle* HpVoice_PickIdleVoice(CVoiceHandle* exclude) {
+cf::CfObjectActor* HpVoice_PickIdleVoice(cf::CfObjectActor* exclude) {
     reslist<cf::CfObject*>* mgr = getListB28();
     int count = 0;
-    CVoiceHandle* handle;
-    CVoiceHandle* out[3];  // one slot per active party member
+    cf::CfObjectActor* handle;
+    cf::CfObjectActor* out[3];  // one slot per active party member
     _reslist_node<cf::CfObject*>* node = mgr->mStartNodePtr->mNext;
     while (node != mgr->mStartNodePtr) {
         // mItem points at the embedded CfObjectMove; bias it back to the owning
         // handle in place (retail keeps one register for both).
-        handle = (CVoiceHandle*)node->mItem;
+        handle = reinterpret_cast<cf::CfObjectActor*>(node->mItem);
         if (handle != NULL) {
-            handle = (CVoiceHandle*)((u8*)handle - 0x3E9C);
+            handle = (cf::CfObjectActor*)((u8*)handle - 0x3E9C);
         }
-        if (((cf::CActorParam*)handle)->CActorParam_isBattleLocked() == 0 && handle != exclude) {
+        if (handle->CActorParam_isBattleLocked() == 0 && handle != exclude) {
             out[count++] = handle;
         }
         node = node->mNext;
@@ -353,20 +332,20 @@ CVoiceHandle* HpVoice_PickIdleVoice(CVoiceHandle* exclude) {
 // Collect idle voice handles from the voice-manager circular list, then
 // return the first one whose sub-state maps to the given iterator value
 // `match` (NULL when none matches).
-CVoiceHandle* HpVoice_FindBySubState(int match) {
+cf::CfObjectActor* HpVoice_FindBySubState(int match) {
     reslist<cf::CfObject*>* mgr = getListB28();
     int count = 0;
-    CVoiceHandle* handle;
-    CVoiceHandle* out[3];  // one slot per active party member
+    cf::CfObjectActor* handle;
+    cf::CfObjectActor* out[3];  // one slot per active party member
     _reslist_node<cf::CfObject*>* node = mgr->mStartNodePtr->mNext;
     while (node != mgr->mStartNodePtr) {
         // mItem points at the embedded CfObjectMove; bias it back to the owning
         // handle in place (retail keeps one register for both).
-        handle = (CVoiceHandle*)node->mItem;
+        handle = reinterpret_cast<cf::CfObjectActor*>(node->mItem);
         if (handle != NULL) {
-            handle = (CVoiceHandle*)((u8*)handle - 0x3E9C);
+            handle = (cf::CfObjectActor*)((u8*)handle - 0x3E9C);
         }
-        if (((cf::CActorParam*)handle)->CActorParam_isBattleLocked() == 0 && handle != NULL) {
+        if (handle->CActorParam_isBattleLocked() == 0 && handle != NULL) {
             out[count++] = handle;
         }
         node = node->mNext;
@@ -384,7 +363,7 @@ CVoiceHandle* HpVoice_FindBySubState(int match) {
 // Battle-state gate: map both handles' sub-state indexes to voice-iterator
 // values; the HP-change voice may fire only when the pair is (2, 6) and the
 // cf sequence counter is below 0x91.
-int HpVoice_CheckPair26(CVoiceHandleState* a, CVoiceHandleState* b) {
+int HpVoice_CheckPair26(cf::CfObjectActor* a, cf::CfObjectActor* b) {
     if (a == NULL) {
         return 0;
     }
@@ -394,7 +373,7 @@ int HpVoice_CheckPair26(CVoiceHandleState* a, CVoiceHandleState* b) {
     // u16 -> int conversion: the lhz still loads, but the compares become
     // signed cmpi like retail.
     int iterA;
-    int subA = a->field_0x3F28;
+    int subA = a->unk8C_3;
     if (subA == 8) {
         iterA = 3;
     } else if (subA == 9) {
@@ -411,7 +390,7 @@ int HpVoice_CheckPair26(CVoiceHandleState* a, CVoiceHandleState* b) {
         iterA = subA;
     }
     int iterB;
-    int subB = b->field_0x3F28;
+    int subB = b->unk8C_3;
     if (subB == 8) {
         iterB = 3;
     } else if (subB == 9) {
@@ -441,7 +420,7 @@ int HpVoice_CheckPair26(CVoiceHandleState* a, CVoiceHandleState* b) {
 // Battle-state gate: same sub-state mapping as HpVoice_CheckPair26; the voice may
 // fire only when the pair is (1, 3) and the cf sequence counter is below
 // 0x24.
-int HpVoice_CheckPair13(CVoiceHandleState* a, CVoiceHandleState* b) {
+int HpVoice_CheckPair13(cf::CfObjectActor* a, cf::CfObjectActor* b) {
     if (a == NULL) {
         return 0;
     }
@@ -449,7 +428,7 @@ int HpVoice_CheckPair13(CVoiceHandleState* a, CVoiceHandleState* b) {
         return 0;
     }
     int iterA;
-    int subA = a->field_0x3F28;
+    int subA = a->unk8C_3;
     if (subA == 8) {
         iterA = 3;
     } else if (subA == 9) {
@@ -466,7 +445,7 @@ int HpVoice_CheckPair13(CVoiceHandleState* a, CVoiceHandleState* b) {
         iterA = subA;
     }
     int iterB;
-    int subB = b->field_0x3F28;
+    int subB = b->unk8C_3;
     if (subB == 8) {
         iterB = 3;
     } else if (subB == 9) {
@@ -494,14 +473,14 @@ int HpVoice_CheckPair13(CVoiceHandleState* a, CVoiceHandleState* b) {
 // Map a voice handle's sub-state index (+0x3F28) to a voice-iterator value
 // (same mapping as HpVoice_MapSubState); when the result is the HP base state (3),
 // also require the game-manager sequence counter to be below 0x24.
-int HpVoice_CheckHpBase(CVoiceHandle* handle) {
+int HpVoice_CheckHpBase(cf::CfObjectActor* handle) {
     if (handle == NULL) {
         return 0;
     }
     int iter;
     // Masking to 0xFFFF folds into the lhz but types the value as signed
     // int, so MWCC emits signed cmpi like retail.
-    int subState = ((CVoiceHandleState*)handle)->field_0x3F28 & 0xFFFF;
+    int subState = handle->unk8C_3 & 0xFFFF;
     if (subState == 8) {
         iter = 3;
     } else if (subState == 9) {
@@ -529,7 +508,7 @@ int HpVoice_CheckHpBase(CVoiceHandle* handle) {
 // Battle-state gate: map both handles' sub-state indexes to voice-iterator
 // values; the HP-change voice may fire only when the pair is (7, 1) and the
 // cf sequence counter is below 0x85.
-int HpVoice_CheckPairGate(CVoiceHandle* a, CVoiceHandle* b) {
+int HpVoice_CheckPairGate(cf::CfObjectActor* a, cf::CfObjectActor* b) {
     if (a == NULL) {
         return 0;
     }
@@ -537,7 +516,7 @@ int HpVoice_CheckPairGate(CVoiceHandle* a, CVoiceHandle* b) {
         return 0;
     }
     int iterA;
-    int subA = ((CVoiceHandleState*)a)->field_0x3F28;
+    int subA = a->unk8C_3;
     if (subA == 8) {
         iterA = 3;
     } else if (subA == 9) {
@@ -554,7 +533,7 @@ int HpVoice_CheckPairGate(CVoiceHandle* a, CVoiceHandle* b) {
         iterA = subA;
     }
     int iterB;
-    int subB = ((CVoiceHandleState*)b)->field_0x3F28;
+    int subB = b->unk8C_3;
     if (subB == 8) {
         iterB = 3;
     } else if (subB == 9) {
@@ -582,11 +561,11 @@ int HpVoice_CheckPairGate(CVoiceHandle* a, CVoiceHandle* b) {
 // Count idle voice handles in the voice-manager circular list; when the
 // source handle's sub-state maps to one of the iterator values {1, 3, 7},
 // return whether at most one idle handle is available.
-int HpVoice_CheckIdleGate(CVoiceHandle* handle) {
+int HpVoice_CheckIdleGate(cf::CfObjectActor* handle) {
     if (handle == NULL) {
         return 0;
     }
-    int sub = ((CVoiceHandleState*)handle)->field_0x3F28;
+    int sub = handle->unk8C_3;
     int iter;
     if (sub == 8) {
         iter = 3;
@@ -616,16 +595,16 @@ int HpVoice_CheckIdleGate(CVoiceHandle* handle) {
     if (result) {
         reslist<cf::CfObject*>* mgr = getListB28();
         int count = 0;
-        CVoiceHandle* h;
+        cf::CfObjectActor* h;
         _reslist_node<cf::CfObject*>* node = mgr->mStartNodePtr->mNext;
         while (node != mgr->mStartNodePtr) {
             // mItem points at the embedded CfObjectMove; bias it back to the owning
             // handle in place (retail keeps one register for both).
-            h = (CVoiceHandle*)node->mItem;
+            h = reinterpret_cast<cf::CfObjectActor*>(node->mItem);
             if (h != NULL) {
-                h = (CVoiceHandle*)((u8*)h - 0x3E9C);
+                h = (cf::CfObjectActor*)((u8*)h - 0x3E9C);
             }
-            if (((cf::CActorParam*)h)->CActorParam_isBattleLocked() == 0 && h != NULL) {
+            if (h->CActorParam_isBattleLocked() == 0 && h != NULL) {
                 count++;
             }
             node = node->mNext;

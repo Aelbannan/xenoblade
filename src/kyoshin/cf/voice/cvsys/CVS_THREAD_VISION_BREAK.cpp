@@ -3,6 +3,7 @@
 // factory constructor, and the playback/iteration dispatcher.
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_BREAK.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
@@ -20,9 +21,9 @@ extern s16 visionBreakEarlyVoiceIds[4]; // Voice IDs for field_0x24 < 3 phase
 
 // C-linkage imports from sibling voice TUs (retail-unmangled names).
 extern "C" {
-    int           RequestVoicePlayback(cf::CCharVoice* voicePtr, int voiceId, int arg);
+    int           RequestVoicePlayback(cf::CfObjectMove* voicePtr, int voiceId, int arg);
 }
-CVoiceHandle* HpVoice_FindBySubState(int arg);
+cf::CfObjectActor* HpVoice_FindBySubState(int arg);
 
 // Standalone vision-break voice request (called by CCharVoiceMan).
 int VisBreak_AllocVoiceHandle();
@@ -34,12 +35,12 @@ namespace cf {
 // owner's factory-active flag (bit 1 of 0x3F00) set and its voice idle; the
 // priority slot is reserved first, then the object is placement-constructed
 // in the voice arena and the first voice-event handler is installed.
-CVS_THREAD_VISION_BREAK* CVS_THREAD_VISION_BREAK::create(CVoiceHandle* handle, int param) {
+CVS_THREAD_VISION_BREAK* CVS_THREAD_VISION_BREAK::create(cf::CfObjectActor* handle, int param) {
     if (param <= 0) return NULL;
-    if ((handle->field_0x3F00 & 2) == 0) return NULL;
+    if ((handle->unk64 & 2) == 0) return NULL;
 
     // Voice-idle check (CActorParam +0x2BC).
-    if (((cf::CActorParam*)handle)->CActorParam_isBattleLocked() != 0) return NULL;
+    if (handle->CActorParam_isBattleLocked() != 0) return NULL;
 
     if (CCharVoiceMan_DispatchById(0xF, 1) == NULL) return NULL;
 
@@ -64,14 +65,14 @@ void CVS_THREAD_VISION_BREAK::dispatchPlayback() {
     reslist<cf::CfObject*>* list;
     mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_VISION_BREAK::tryRunSlotAction);
-    CVoiceHandle* handle = self->field_0x20;
+    cf::CfObjectActor* handle = self->field_0x20;
 
     if (handle == NULL) {
         return;
     }
 
     // The handle must be voice-idle (CActorParam +0x2BC).
-    if (((cf::CActorParam*)handle)->CActorParam_isBattleLocked() != 0) {
+    if (handle->CActorParam_isBattleLocked() != 0) {
         return;
     }
 
@@ -79,26 +80,23 @@ void CVS_THREAD_VISION_BREAK::dispatchPlayback() {
     list = getListB28();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         cf::CfObject* obj = *it;
-        // MapFx_ResolveOwner returns a CVoiceHandle*, and the CCharVoice is embedded at +0x3E9C.
-        CVoiceHandle* resultHandle = (CVoiceHandle*)MapFx_ResolveOwner(obj);
+        // MapFx_ResolveOwner returns a cf::CfObjectActor*, and the CCharVoice is embedded at +0x3E9C.
+        cf::CfObjectActor* resultHandle = MapFx_ResolveOwner(obj);
         if (resultHandle != NULL) {
-            ((cf::CfObjectMove*)&resultHandle->voice)->releaseVoiceHandle();
+            resultHandle->releaseVoiceHandle();
         }
     }
 
     // Select a voice ID from the appropriate phase table based on field_0x24.
     // h declared once ahead of the branch so its web claims a fresh saved
     // register (retail r31) rather than reusing the dead iterator register.
-    CVoiceHandle* h;
-    CCharVoice* voicePtr;
+    cf::CfObjectActor* h;
+    cf::CfObjectMove* voicePtr;
     int voiceId;
     if (self->field_0x24 >= 3) {
         // Late phase: handle + voice IDs from visionBreakLateVoiceIds.
         h = self->field_0x20;
-        voicePtr = (CCharVoice*)h;
-        if (self->field_0x20 != NULL) {
-            voicePtr = &h->voice;
-        }
+        voicePtr = h;
         voiceId = visionBreakLateVoiceIds[ml::math::mtRand(3)];
         if (TryRequestVoice(self, voicePtr, voiceId) == 0) {
             // Play failed -- fire the advance/process virtual (vtable offset
@@ -108,10 +106,7 @@ void CVS_THREAD_VISION_BREAK::dispatchPlayback() {
     } else {
         // Early phase: handle + voice IDs from visionBreakEarlyVoiceIds.
         h = self->field_0x20;
-        voicePtr = (CCharVoice*)h;
-        if (self->field_0x20 != NULL) {
-            voicePtr = &h->voice;
-        }
+        voicePtr = h;
         voiceId = visionBreakEarlyVoiceIds[ml::math::mtRand(3)];
         if (TryRequestVoice(self, voicePtr, voiceId) == 0) {
             // Play failed -- fire the advance/process virtual (vtable offset
@@ -135,17 +130,14 @@ void CVS_THREAD_VISION_BREAK::tryRunSlotAction() {
 
 // us-802abcdc (VisBreak_RemoveVoiceSlot)
 // Remove a voice from the field_0x20 slot by matching its embedded CCharVoice.
-// A CVoiceHandle stores the CCharVoice at offset 0x3E9C, so a non-null handle
+// A cf::CfObjectActor stores the CCharVoice at offset 0x3E9C, so a non-null handle
 // is biased by 0x3E9C before comparing against the incoming voice pointer.
-void CVS_THREAD_VISION_BREAK::DetachThreadVoice(CCharVoice* voicePtr) {
+void CVS_THREAD_VISION_BREAK::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
     CVS_THREAD_VISION_BREAK* self = this;
     CVS_THREAD::DetachThreadVoice(voicePtr);
 
-    CVoiceHandle* handle = self->field_0x20;
-    CCharVoice* biased = (CCharVoice*)handle;
-    if (handle != NULL) {
-        biased = &handle->voice;
-    }
+    cf::CfObjectActor* handle = self->field_0x20;
+    cf::CfObjectMove* biased = handle;
     if (biased == voicePtr) {
         self->field_0x20 = NULL;
     }
@@ -164,7 +156,7 @@ int CVS_THREAD_VISION_BREAK::GetPriority() {
 // HpVoice_FindBySubState(1), allocates a 0x32-byte buffer, and plays a voice ID chosen
 // based on the current game-manager frame count. Always returns 0.
 int VisBreak_AllocVoiceHandle() {
-    CVoiceHandle* handle = HpVoice_FindBySubState(1);
+    cf::CfObjectActor* handle = HpVoice_FindBySubState(1);
     if (handle == NULL) {
         return 0;
     }
@@ -190,10 +182,7 @@ int VisBreak_AllocVoiceHandle() {
     }
 
     // Bias the handle to its embedded CCharVoice.
-    cf::CCharVoice* voicePtr = (cf::CCharVoice*)handle;
-    if (handle != NULL) {
-        voicePtr = &handle->voice;
-    }
+    cf::CfObjectMove* voicePtr = handle;
 
     RequestVoicePlayback(voicePtr, voiceId, 0x32);
     return 0;

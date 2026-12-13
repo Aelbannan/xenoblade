@@ -2265,3 +2265,15 @@ virtual calls. They are not hand-placed free functions.
   These are cleanup debt, not approved shapes. Queued: mask `/* */` comment bodies in
   `smell_scan.scan_text` (two `asm_code` "register" false positives, in CMenuOption and
   CMenuPTChangeNotice, are now baked into ceilings). Land it on its own as a measurement change.
+- **CfObjectMap real class (cp147).** The hand vtable and base list are gone. The compiler emits
+  `__vt__Q22cf11CfObjectMap`, keyed on the out-of-line dtor. Map's own functions are real overrides
+  of the base slots (0x58/5C/60/68/6C/74/158/18C/190), renamed with `rename_syms` (all names were
+  decomp-invented). The ctor is a real inline ctor (`new (mem) cf::CfObjectMap()` in
+  `spawnMaskedObject`), and `UnkClass_8047BB54` gains its inline ctor/dtor. All 14 previously ✓
+  functions are still ✓, with +40 data bytes. Faithful score 134 → 14.
+  - **spawnMaskedObject** (not ✓): objdiff 70.91 → 70.03 from regalloc. Retail's inline ctor also
+    has an empty array-bounds compare (this+0x1C8 vs this+0x2E14). That is an inline element ctor
+    of an array inside `mpfsys::UnkClass_80471EC8`, which neither the old hand code nor the new ctor
+    models.
+  - **Next:** model that member array, then memberize `__dt__8047BDA8` (really a clear/release
+    member) and the remaining `extern "C"` mpfsys/LOD imports (10 `mangled_c`).

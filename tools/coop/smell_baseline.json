@@ -1961,12 +1961,12 @@
    "void_ptr": 24
   },
   "src/kyoshin/cf/object/CfObjectMap.cpp": {
-   "extern_c_nonlbl_decl": 113,
-   "extern_c_nonlbl_def": 5,
+   "extern_c_nonlbl_decl": 2,
+   "extern_c_nonlbl_def": 2,
    "goto_count": 4,
    "pseudo_member": 4,
-   "self_params": 13,
-   "void_ptr": 22
+   "self_params": 4,
+   "void_ptr": 12
   },
   "src/kyoshin/cf/object/CfObjectModel.cpp": {
    "deref_arith": 1,

@@ -1189,7 +1189,6 @@ struct B20B4Payload {
 
 // Imports used by func_800B20B4 (retail symbol names).
 extern "C" void* func_80061FE8();
-extern "C" void __ct__Q22cf13CfObjectModelFv(void* obj);
 extern "C" void __ct__Q22cf10CfObjectPcFv(void* obj);
 extern "C" void CfObjectMove_setSubB0FieldC(void* obj, u16 id);
 extern "C" void CfObjectMove_setSubB0FieldA(void* obj, s32 a);
@@ -1207,7 +1206,6 @@ extern "C" void* func_80062D44(s32 id);
 extern "C" void func_80066714(int flag);
 extern void* __vt__Q22cf13CfObjectPoint[];
 extern u8 __vt__Q22cf8CfObject[];
-extern void* lbl_eu_80529128[];
 extern void* lbl_eu_80528600[];
 // Flat constructors/dtor called from the spawner (retail symbol names).
 extern "C" void __ct__Q22cf11CfObjectEffFv(void* obj);
@@ -1601,7 +1599,6 @@ extern "C" void* CPartsChange_FindActorByObj(void* a, void* b);
 unsigned long CfRes_getAllocHandle();
 void* copyIterFrom(void* a, void* b);
 void unlinkListNode(void* a, void* b, void* c);
-extern "C" void __dt__8047BDA8(void*);
 void allocNodePool(UnkClass_805764CC* mgr, unsigned long handle, s32 count);
 void walkReslistByMask(void* object, u32 arg);
 void walkReslistByType(void* object, u32 arg);

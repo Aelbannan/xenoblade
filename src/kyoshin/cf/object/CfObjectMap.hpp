@@ -103,8 +103,6 @@ extern "C" void CfRes_tryUpdateSlot16C(void* r3);
 
     // getBdatStringColumnValue: canonical decl in plugin/ocBdat.hpp.
 
-    // ---- this TU's own retail symbols (Fv-annotated / unmangled) ----
-    void setMapEffectFlag__Q22cf11CfObjectMapFv(cf::CfObjectMap* self, void* task);
 
 
 
@@ -148,15 +146,26 @@ namespace cf {
         float field_0x2F48;                // 0x2F48
         u8 field_0x2F4C[0x2F50 - 0x2F4C];  // 0x2F4C-0x2F4F
 
-        void* checkTarget();
-        void cleanupMap();
-        void setMapVisibility(u32 arg);
-        void setMapId(unsigned long v);
-        void dispatchMapState();
+        // Inline ctor (retail inlines it into spawnMaskedObject's 0x200 case).
+        CfObjectMap()
+            : field_0xDC(0), field_0xE0(0), field_0xE4(0), field_0xE8(0), field_0xEC(0),
+              field_0x2F38(0), field_0x2F3C(0), field_0x2F40(0), field_0x2F48(1.0f) {}
+
+        // Key function: the out-of-line dtor puts __vt__Q22cf11CfObjectMap in
+        // this TU (retail .data 0x80529128). It re-runs the 0x68 teardown
+        // (cleanup) through the vtable before the members and base go.
         virtual ~CfObjectMap();
-        bool isObjectMapReady();
-        void clearStatus();
-        virtual void CfObject_pushRefreshValue(float f);
-        void nopMap();
+
+        // CfObject / CfObjectModel slot overrides (base slot names).
+        virtual int CfObject_initialize(CfObjectImpl* impl);            //0x58 resolve the bound map id
+        virtual void CfObject_UnkVirtualFunc3();                        //0x5C clear map state
+        virtual void CfObject_UnkVirtualFunc4();                        //0x60 dispatch map state
+        virtual void CfObject_releaseMoveTargets();                     //0x68 release map resources
+        virtual void CfObject_UnkVirtualFunc7();                        //0x6C
+        virtual bool CfObject_isMoveActiveNow();                        //0x74 map ready (CfGameManager.cpp)
+        virtual void CfObject_pushRefreshValue(float f);                //0x88
+        virtual void setPointEnabled(int flag);                         //0x158 map visibility
+        virtual void* CfObjectModel_checkTargetNode(void* packedId);    //0x18C load map by packed id
+        virtual void CfObjectModel_snapSubTarget(ml::CVec3* pos, float scale); //0x190 map effect flag
     };
 } // namespace cf

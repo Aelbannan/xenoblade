@@ -16,8 +16,19 @@ class G3dObj;
 
 // Map-layer owner embedded at +0xF0 of the field map object (size 0x2E3C).
 // Layout recovered from the retail destructor/accessor bodies.
+class UnkClass_8047BB54;
+// Clears the map-layer state and releases the ResFile / scratch buffer / G3D
+// object (us-8047fd78; the ctor, dtor and resetMpfInstance all call it).
+extern "C" void __dt__8047BDA8(UnkClass_8047BB54* obj);
+
 class UnkClass_8047BB54 {
 public:
+    // Inline in retail: CfObjectMap's ctor/dtor inline both.
+    UnkClass_8047BB54() : field_0x10(0), field_0x14(0), mResFile(NULL), field_0x2E38(NULL) {
+        __dt__8047BDA8(this);
+    }
+    ~UnkClass_8047BB54() { __dt__8047BDA8(this); }
+
     static UnkSceneDataObj* spInstance; // retail .sbss symbol spInstance__17UnkClass_8047BB54
     void initMpfSystem();
     void checkMpfFlags();

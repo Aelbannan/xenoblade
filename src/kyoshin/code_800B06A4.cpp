@@ -641,7 +641,7 @@ u32 UnkClass_805764CC::get_u32_04(){return mObjList.field_0x04;}
 void* __dt__800B2D30(void* obj, int flags) {
     void* ret = obj;
     if (obj != NULL) {
-        __dt__8047BDA8(obj);
+        __dt__8047BDA8((UnkClass_8047BB54*)obj);
         if (flags > 0) {
             operator delete(obj);
         }
@@ -4065,29 +4065,8 @@ void* spawnMaskedObject(UnkClass_805764CC* mgr, u32 mask,
     case 0x200: {
         // ObjectModel: flat ctor then a hand-inlined finisher over the block.
         void* mem = mtl::MemManager::allocate(0x2f50, (unsigned long)CfRes_getHeapHandle());
-        cf::CfObjectMap* map;
-        if (mem != 0) {
-            __ct__Q22cf13CfObjectModelFv(mem);
-            map = (cf::CfObjectMap*)mem;
-            u32 zero = 0;
-            *(void**)mem = (void*)lbl_eu_80529128;
-            map->field_0xDC = (void*)zero;
-            map->field_0xE0 = (void*)zero;
-            map->field_0xE4 = (void*)zero;
-            map->field_0xE8 = (void*)zero;
-            map->field_0xEC = (void*)zero;
-            map->field_0xF0.field_0x10 = zero;
-            map->field_0xF0.field_0x14 = (UnkSceneDataObj*)zero;
-            map->field_0xF0.mResFile = nw4r::g3d::ResFile((void*)zero);
-            map->field_0xF0.field_0x2E38 = (nw4r::g3d::G3dObj*)zero;
-            __dt__8047BDA8(&map->field_0xF0);
-            map->field_0x2F38 = zero;
-            float fDCm = lbl_eu_806669DC;
-            map->field_0x2F3C = (CScnEnvLgtCtrlListItem*)zero;
-            map->field_0x2F40 = 0;
-            map->field_0x2F48 = fDCm;
-        }
-        obj = mem;
+        cf::CfObjectMap* map = new (mem) cf::CfObjectMap();
+        obj = map;
         if (obj == 0) {
             break;
         }

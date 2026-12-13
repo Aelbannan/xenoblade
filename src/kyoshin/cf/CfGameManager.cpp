@@ -2247,7 +2247,8 @@ void cf::CfGameManager::prepareTextBuffer() {
 }
 
 
-bool cf::CfObjectMap::isObjectMapReady() {
+// CfObjectMap slot 0x74 (map ready); retail emits it here, after its first virtual caller.
+bool cf::CfObjectMap::CfObject_isMoveActiveNow() {
     return field_0x8E >= 2;
 }
 

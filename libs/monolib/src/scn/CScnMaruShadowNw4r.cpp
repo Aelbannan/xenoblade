@@ -597,7 +597,7 @@ void MaruShadowDrawBillboard(CScnMaruShadowNw4r* shadow, ShadowCtx* ctx, float s
 }
 
 // us-804926f0: MaruShadowPickScale (0x20 bytes)
-void CScnMaruShadowNw4r::pickScale(int condition) {
+void CScnMaruShadowNw4r::pickScale(int condition, float scale) {
     if (condition != 0) {
         field_0x1c = lbl_eu_8066A994;
         return;

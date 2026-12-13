@@ -24,16 +24,6 @@ struct CActParamAnimGameLink {
     u8 active;                     // +0x714
 };
 
-// Sub-object reachable via +0x3A0 then +0x7EC; the +0x7EC slot points to a
-// CActParam7ECTarget (see kyoshin/action/CActParamAnim.hpp) notified through
-// +0x08 (int gate, func_8005D2C4), +0x14 (position) and +0x18 (flag).
-struct CActParamAnimGameObj3A0 {
-    u8 _00[0x7CC];
-    ml::CVec3 pos7CC;  // +0x7CC airborne drift accumulator
-    u8 _7D8[0x7EC - 0x7D8];
-    void* sub7EC;   // +0x7EC
-};
-
 // Retail hierarchy: cf::CActParamAnimGame : CActParamAnim (base ctor/dtor are
 // __ct__13CActParamAnimFv / __dt__13CActParamAnimFv). Object size 0x53C.
 class CActParamAnimGame : public ::CActParamAnim {

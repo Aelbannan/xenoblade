@@ -23,6 +23,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 extern "C" void ColiSetMoveVec2(void* region, int flag, f32 a, f32 b);
 // CAIAction.cpp C-ABI imports: the +0x3380 CAIAction subobject helpers
 // (declared in CfObjectPc.hpp for the Pc TU; this TU does not include it).
@@ -143,9 +144,9 @@ void cf::CfObjectEne::CfObject_UnkVirtualFunc4() {
             ->getStateData();
         if (testActorStatus(this, &wordC, 0x1) != 0)
             goto defaultPath;
-        cf::CfObjectModelSub98* p = this->mSubObj98;
+        CScnItemModelNw4r* p = this->mSubObj98;
         if (p != 0)
-            p->field_7A4 |= 0x80000000;
+            p->flags7A4 |= 0x80000000;
         // distinct expression families keep MWCC from CSE-ing +0x3E9C
         // (slots +0x80/+0x64 = UVF12/UVF5)
         this->CfObject_refreshSubB0();

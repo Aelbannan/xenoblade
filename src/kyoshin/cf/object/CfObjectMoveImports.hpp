@@ -68,7 +68,6 @@ extern "C" bool playGated(void* moveObj);
 // kyoshin/cf/CfCamEvent.cpp, which declares it no-arg). Retail
 // CfObject_UnkVirtualFunc22 calls it with the +0x98 sub-object in r3, so the
 // arg-carrying form reproduces the null-check load landing in r3.
-extern "C" void scnImN4DynStart(cf::CfObjectModelSub98* sub);
 // EU-named camera-time helper (retail CfObject_syncModelRate calls it
 // with the +0x38 sub-object's vtable +0xE4 query result in r3 and a float
 // in f1); the US build keeps the EU name for this reloc.

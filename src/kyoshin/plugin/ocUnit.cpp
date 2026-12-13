@@ -13,6 +13,7 @@
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/cf/CtrlPlayerObj.hpp"
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
 // .sdata2 pool plant: MWCC's implicit int->double conversion magic
 // (2^52 + 2^31). With this planted under its retail name AND the other
@@ -1352,12 +1353,12 @@ int setUnitVisible(VMThread* pThread, int handle) {
         } else {
             obj->mFlags68 &= ~0x8000;
         }
-        cf::CfObjectModelSub98* model = ((cf::CfObjectModel*)obj)->mSubObj98;
+        CScnItemModelNw4r* model = ((cf::CfObjectModel*)obj)->mSubObj98;
         if (model) {
             if (enable) {
-                ((cf::CfObjectModelSub98*)model)->field_7A8 |= 0x1000;
+                model->flags7A8 |= 0x1000;
             } else {
-                ((cf::CfObjectModelSub98*)model)->field_7A8 &= ~0x1000;
+                model->flags7A8 &= ~0x1000;
             }
         }
     }

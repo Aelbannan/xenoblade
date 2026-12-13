@@ -2412,7 +2412,7 @@ int evalParamTimed(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParam
 invoke:
     if (fire != 0) {
         CScnItemModel* model = reinterpret_cast<CScnItemModel*>(
-            static_cast<CActParamAnim*>(host->mObj04)->object3A0);
+            static_cast<CActParamAnim*>(host->mObj04)->mModel);
         if (model != NULL) {
             model->vfunc28(src->mName0C, src->mByte0A != 0);
         }

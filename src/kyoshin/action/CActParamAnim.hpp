@@ -3,6 +3,7 @@
 #include <types.h>
 
 #include "libs/monolib/src/scn/CScn_80496B0C.hpp"
+#include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "kyoshin/action/CActParamData.hpp"
 
 #include "monolib/math/CVec3.hpp"  // ml::CVec3 for alignAnimQuat (same-TU helper)
@@ -56,7 +57,7 @@ struct CActParamAnimInitView {
     f32 field394;           // +0x394
     f32 field398;           // +0x398
     f32 field39C;           // +0x39C
-    u8* object3A0;          // +0x3A0
+    CScnItemModel* mModel;  // +0x3A0
     u32 state3A4;           // +0x3A4
     f32 field3A8;           // +0x3A8 (float view)
     f32 field3AC;           // +0x3AC (float view)
@@ -147,19 +148,7 @@ struct CActParamAnimInitView {
     u32 field4E4;           // +0x4E4
 };
 
-// Cast-only view of the attached sub-object region read by updateLeafDist:
-// the anim divisor value at +0x304.
-struct CActParamAnimSubObjView {
-    u8 _pad_000[0x304];
-    f32 field304;   // +0x304
-};
-
 // C-linkage callees in sibling units (retail names, keep verbatim).
-extern "C" float simGetLeafAnimDist(void* object);
-int scn80496HasChild2Node(u8* object);
-extern "C" float simGetLeafAnimDist4(u8* object);
-extern "C" int simRefreshFadeDist(u8* object);
-extern "C" int simRefreshFadeDist2(u8* object, u32 param);
 // evalParamBySlot / getParamByteSel / saveParamShadow / clearParamTags /
 // resetParamShorts / hasParamSubObjB / checkParamBlks / clearParamShadow
 // are now real CActParamData members in kyoshin/action/CActParamData.hpp.
@@ -184,26 +173,6 @@ extern "C" void ScnRes_CopyEntryMid(void* out, int a);
 
 // Deleted fake views folded onto owning class virtuals (see CActParamAnimForeign split)
 
-// Notify target behind CActParamAnim::object3A0+0x7EC (reached via the
-// +0x3A0 attached sub-object). Retail dispatches vtable+0x08 with an int
-// fall-state gate (func_8005D2C4), +0x14 with a position vector
-// (trackGroundAt/func_8005EEB4), and +0x18 with an int flag
-// (func_8005EEB4). The +0x0C/+0x10 slots mirror CObjectState
-
-// from the anim TUs.
-class CActParam7ECTarget {
-public:
-    // Widened: CfObjectMove::CfObjectMove_initAnimTarget passes (1, lbl_eu_8066AF20).
-    // AnimGame fall-notify forwards f4F8 so f1 stays live from the compare
-    // (retail: no second lfs before +0x08 bctrl).
-    virtual void func08(u32 arg, float f); // +0x08 fall-state / scale gate
-    virtual int func0C(int arg);        // +0x0C (mirrors CObjectState UVF2)
-    virtual void func10(u32 arg);       // +0x10 (mirrors CObjectState UVF3)
-    virtual void func14(const void* vec);  // +0x14 position notify
-    virtual void func18(int arg);       // +0x18 flag
-    u8 unk04[0x26];                     // +0x04..+0x29
-    u8 field2A;                         // +0x2A anim sub-target flag byte
-};
 
 
 // Interface base named by retail RTTI (__RTTI__14IActParamShift, the only
@@ -320,7 +289,7 @@ public:
     f32 field394;               // +0x394: anim speed
     f32 field398;               // +0x398
     f32 field39C;               // +0x39C
-    u8* object3A0;              // +0x3A0: attached sub-object
+    CScnItemModel* mModel;      // +0x3A0: attached model
     u32 state3A4;               // +0x3A4: sub-object state
     f32 field3A8;               // +0x3A8
     f32 field3AC;               // +0x3AC
@@ -451,10 +420,7 @@ public:
 // extern "C" so the call-site reloc keeps the retail name verbatim.
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-void* simGetLeafActData(void* object);
 extern "C" u32 GetResAnmChrNumEntries__Q34nw4r3g3d7ResFileCFv(u8* resFile);
-extern "C" void simRefreshFlag8(void* obj, f32 value);
-extern "C" int scn80496IsComplete(u8* obj);
 
 // getSubObjPlus14 is now CActParamData::getSubObjPlus14.
 // resetParamSubB is a CActParamData member (CActParamData.hpp).

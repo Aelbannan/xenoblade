@@ -91,5 +91,7 @@ f32 scn80496GetChild1V6(CScn80496B0C* self);
 f32 scn80496GetChild2V6(CScn80496B0C* self);
 void scn80496RefreshBlendTag(CScn80496B0C* self, u32 tag);
 u32 scn80496ChildIdsDiffer(CScn80496B0C* self);
+extern "C" u32 scn80496IsComplete(CScn80496B0C* self);
+u32 scn80496HasChild2Node(CScn80496B0C* self);
 void scn80496RefreshTRS(CScn80496B0C* self, ml::CVec3* outA, ml::CVec3* outB,
                         ml::CVec3* outC, u32 nodeIdx);

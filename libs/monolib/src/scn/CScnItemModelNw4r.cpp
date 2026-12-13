@@ -587,10 +587,9 @@ extern "C" void scnImN4SetShadFlg(u8* model) {
     m->shadowNodes[1].field_0x1E |= 1;
 }
 
-extern "C" void scnImN4DynStart(u8* model) { MdlDyn_MarkAllDynamic(reinterpret_cast<CMdlDynSet*>(&((CScnItemModelNw4r*)model)->mDynamics)); }
+extern "C" void scnImN4DynStart(CScnItemModelNw4r* model) { MdlDyn_MarkAllDynamic(reinterpret_cast<CMdlDynSet*>(&model->mDynamics)); }
 
-void MdlDyn_AddVecAll(u8* model);
-extern "C" void scnImN4DynStop(u8* model) { ((void(*)(void*))MdlDyn_AddVecAll)(&((CScnItemModelNw4r*)model)->mDynamics); }
+extern "C" void scnImN4DynStop(CScnItemModelNw4r* model, const nw4r::math::VEC3* vec) { MdlDyn_AddVecAll(reinterpret_cast<CMdlDynSet*>(&model->mDynamics), vec); }
 
 // scnImN4RefreshVis: refresh per-node visibility for this model's node table.
 // The +0x7A4 bit-30 (with bit-16 clear) enables the pass, further gated on
@@ -854,11 +853,11 @@ void CScnItemModelNw4r::update() {
                                    *(const nw4r::math::MTX34*)&this->mTransform.mLocalMat);
     }
     ((CScnItemModelNw4rScnScale*)this->field_0x147C)->mScale[0] =
-        this->value304;
+        this->mScale.x;
     ((CScnItemModelNw4rScnScale*)this->field_0x147C)->mScale[1] =
-        this->value308;
+        this->mScale.y;
     ((CScnItemModelNw4rScnScale*)this->field_0x147C)->mScale[2] =
-        this->value30C;
+        this->mScale.z;
     if (this->flags7A4 & 0x1000) {
         MdlDyn_UpdateAnimSpeed(reinterpret_cast<CMdlDynModelRef*>(&this->mDynamics));
     }
@@ -927,18 +926,18 @@ void CScnItemModelNw4r::vfuncD0() {
     ((CScnItemModel*)this)->CScnItemModel::vfuncD0();
     CScnItemModelNw4r14AC* src = this->field_0x14AC;
     if (src != 0) {
-        this->value310 = src->f0xC;
-        this->value314 = src->f0x1C;
-        this->value318 = src->f0x2C;
+        this->mPos.x = src->f0xC;
+        this->mPos.y = src->f0x1C;
+        this->mPos.z = src->f0x2C;
     } else {
         ml::CAttrTransform* t = (ml::CAttrTransform*)simGetLeafActData(this);
         // Two u32 copies with the +4 store first (retail's exact order and
         // register colors: x->r4, y->r0, then stores 0x314, 0x310).
         u32 lo = *(u32*)&t->mPrevPos.x;
         u32 hi = *(u32*)&t->mPrevPos.y;
-        *(u32*)&this->value314 = hi;
-        *(u32*)&this->value310 = lo;
-        *(u32*)&this->value318 = *(u32*)&t->mPrevPos.z;
+        *(u32*)&this->mPos.y = hi;
+        *(u32*)&this->mPos.x = lo;
+        *(u32*)&this->mPos.z = *(u32*)&t->mPrevPos.z;
     }
 }
 
@@ -950,9 +949,9 @@ extern "C" void scnImN4PushXform(CScnItemModelNw4r* model) {
     model->field_0x147C->SetMtx(nw4r::g3d::ScnObj::MTX_LOCAL,
                                *(const nw4r::math::MTX34*)&model->mTransform.mLocalMat);
     CScnItemModelNw4rScnScale* scn = (CScnItemModelNw4rScnScale*)model->field_0x147C;
-    scn->mScale[0] = model->value304;
-    scn->mScale[1] = model->value308;
-    scn->mScale[2] = model->value30C;
+    scn->mScale[0] = model->mScale.x;
+    scn->mScale[1] = model->mScale.y;
+    scn->mScale[2] = model->mScale.z;
 }
 
 u32 CScnItemModelNw4r::vfunc74() {
@@ -987,19 +986,19 @@ void CScnItemModelNw4r::apply() {
         } else {
             // Halve the summed bbox extents, scale by the per-axis scale
             // triple, then track the max scale for the radius.
-            f32 X = this->value304 *
+            f32 X = this->mScale.x *
                     (0.5f * (this->value2F8 + this->value2EC));
-            f32 Y = this->value308 *
+            f32 Y = this->mScale.y *
                     (0.5f * (this->value2FC + this->value2F0));
-            f32 Z = this->value30C *
+            f32 Z = this->mScale.z *
                     (0.5f * (this->value300 + this->value2F4));
             this->value2DC = X;
             this->value2E0 = Y;
             this->value2E4 = Z;
-            f32 mx = this->value308 > this->value304 ? this->value308
-                                                            : this->value304;
-            if (this->value30C > mx) {
-                mx = this->value30C;
+            f32 mx = this->mScale.y > this->mScale.x ? this->mScale.y
+                                                            : this->mScale.x;
+            if (this->mScale.z > mx) {
+                mx = this->mScale.z;
             }
             this->value2E8 = this->value7AC * mx;
             PSMTXMultVec(((ml::CAttrTransform*)simGetLeafActData(this))->mLocalMat.m,
@@ -1676,20 +1675,20 @@ void CScnItemModelNw4r::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing param,
         }
     } else {
         this->value2DC =
-            this->value304 *
+            this->mScale.x *
             (0.5f * (this->value2F8 + this->value2EC));
         this->value2E0 =
-            this->value308 *
+            this->mScale.y *
             (0.5f * (this->value2FC + this->value2F0));
         this->value2E4 =
-            this->value30C *
+            this->mScale.z *
             (0.5f * (this->value300 + this->value2F4));
-        f32 mx = this->value304;
-        if (this->value308 > mx) {
-            mx = this->value308;
+        f32 mx = this->mScale.x;
+        if (this->mScale.y > mx) {
+            mx = this->mScale.y;
         }
-        if (this->value30C > mx) {
-            mx = this->value30C;
+        if (this->mScale.z > mx) {
+            mx = this->mScale.z;
         }
         this->value2E8 = this->value7AC * mx;
         ml::CAttrTransform* t = (ml::CAttrTransform*)simGetLeafActData(this);
@@ -1726,27 +1725,27 @@ void CScnItemModelNw4r::ExecCallbackA(nw4r::g3d::ChrAnmResult* out, nw4r::g3d::R
     if (this->field_0x14A0 == frame->GetCallbackNodeID()) {
         if (this->mChrAnim.field_0x0 != 0) {
             nw4r::math::VEC3 v;
-            scn80496RefreshTRS(&this->mChrAnim, (ml::CVec3*)&this->value7CC,
-                          (ml::CVec3*)&this->value7D8, (ml::CVec3*)&v,
+            scn80496RefreshTRS(&this->mChrAnim, &this->mDeltaTrans,
+                          &this->mDeltaRot, (ml::CVec3*)&v,
                           this->field_0x14A0);
 
             {
                 const nw4r::math::MTX34* mtx =
                     (const nw4r::math::MTX34*)&((ml::CAttrTransform*)simGetLeafActData(this))->mLocalMat;
-                nw4r::math::VEC3TransformNormal((nw4r::math::VEC3*)&this->value7CC, mtx,
-                                                (nw4r::math::VEC3*)&this->value7CC);
+                nw4r::math::VEC3TransformNormal((nw4r::math::VEC3*)&this->mDeltaTrans, mtx,
+                                                (nw4r::math::VEC3*)&this->mDeltaTrans);
             }
             {
                 const nw4r::math::MTX34* mtx =
                     (const nw4r::math::MTX34*)&((ml::CAttrTransform*)simGetLeafActData(this))->mLocalMat;
-                nw4r::math::VEC3TransformNormal((nw4r::math::VEC3*)&this->value7D8, mtx,
-                                                (nw4r::math::VEC3*)&this->value7D8);
+                nw4r::math::VEC3TransformNormal((nw4r::math::VEC3*)&this->mDeltaRot, mtx,
+                                                (nw4r::math::VEC3*)&this->mDeltaRot);
             }
             {
             ml::CAttrTransform* t = (ml::CAttrTransform*)simGetLeafActData(this);
             nw4r::math::VEC3Add((nw4r::math::VEC3*)&t->mPos,
                                 (nw4r::math::VEC3*)&t->mPos,
-                                (nw4r::math::VEC3*)&this->value7CC);
+                                (nw4r::math::VEC3*)&this->mDeltaTrans);
             }
         }
         if ((this->flags7A4 & 0x20) == 0 && this->field_854 == 0) {
@@ -2318,9 +2317,9 @@ void CScnItemModelNw4r::vfunc48(float param) {
 // the base's +0x7EC slot.
 void CScnItemModelNw4r::vfunc50(u32 mode) {
     if ((s32)mode == 1) {
-        this->field_7EC = (u32)&this->mMaruShadow;
+        this->mPolyShadow = &this->mMaruShadow;
     } else {
-        this->field_7EC = 0;
+        this->mPolyShadow = 0;
     }
 }
 

@@ -215,7 +215,7 @@ void CREvtModel::setupShadow(CScnItemModel* pModel) {
     } else { type = 1; }
     pModel->vfunc50(type == 0 ? 0 : 1);
     CScnMaruShadowNw4r* shadow =
-        dynamic_cast<CScnMaruShadowNw4r*>(reinterpret_cast<IScnPolyShadow*>(pModel->field_7EC));
+        dynamic_cast<CScnMaruShadowNw4r*>(pModel->mPolyShadow);
     if (shadow != nullptr) {
         if (type == 1) { shadow->mMono = 1; }
         else if (type == 2) { shadow->mMono = 0; }

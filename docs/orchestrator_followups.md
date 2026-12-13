@@ -2760,3 +2760,39 @@ Remaining:
 - `clearTempTextBuffer` is really the `ml::FixStr<32>` ctor.
 - CScnFilterMan real class: fold the hand reslist code into the reslist template (out-of-line members
   under `-inline off`), then the real ctor; removes the premangled IScnRender ctor declaration.
+
+## DONE cp175 — CActParamAnim::mModel is CScnItemModel*; CfObjectModelSub98/CCtrlNpcSearch/CActParam7ECTarget views folded
+
+- `CActParamAnim::object3A0` is `CScnItemModel* mModel` (83 uses). The casts fold to real members:
+  `mModel->mParent` (was `*(CScn**)(obj + 4)`), `&mModel->mChrAnim` (obj + 0xC), `mModel->mScale.x`
+  (CActParamAnimSubObjView::field304), `mModel->vfunc64/68` (CActParamAnimObjVt6468 dispatch).
+  scanActorList read the model's +0 word where retail reads +4 (`mParent`); fixed.
+- CScnItemModel: `ml::CVec3 mScale` (0x304), `mPos` (0x310), `mDeltaTrans` (0x7CC), `mDeltaRot` (0x7D8,
+  the scn80496RefreshTRS outputs), `IScnPolyShadow* mPolyShadow` (0x7EC). The ctor stays byte-identical
+  with CVec3 member initialisers.
+- The sim* model helpers are declared once (src CScnItemModel.hpp, extern "C" block) with the
+  definitions' `CScnItemModel*` signatures: simGetLeafAnimDist/2/4, simRefreshFlag8,
+  simRefreshFadeDist/2. The per-TU `void*`/`u8*` re-declarations in CActParamAnim, CtrlNpc, CREvtCamera
+  and CREvtModelPc/Map/Obj are gone. simRefreshFadeDist2 is one-argument (the definition never reads r4).
+  `scn80496HasChild2Node(CScn80496B0C*)` and `scn80496IsComplete(CScn80496B0C*)` are declared in
+  CScn_80496B0C.hpp.
+- `IScnPolyShadow::pickScale(int, float)`: every caller loads f1 before the slot-0x08 bctrl, and the maru
+  shadow ignores it (renamed `pickScale__18CScnMaruShadowNw4rFif`). CActParam7ECTarget (a duplicate
+  IScnPolyShadow view) and CActParamAnimGameObj3A0 are deleted; the +0x2A byte writes are
+  `static_cast<CScnMaruShadowNw4r*>(p)->mMono`.
+- `scnImN4DynStop(CScnItemModelNw4r*, const VEC3*)` forwards the caller's vector to
+  `MdlDyn_AddVecAll(CMdlDynSet*, const VEC3*)` (was a function-pointer cast dropping r4).
+  `scnImN4DynStart(CScnItemModelNw4r*)`; CfCamEvent's no-argument call passes `payload->mField98` (retail
+  keeps it live in r3 from the null test).
+- `cf::CfObjectModelSub98` (a CScnItemModelNw4r view, 58 uses) is gone: `CfObjectModel::mSubObj98`,
+  CtrlMoveEne `field_98`, CfModel_InstallSub (renamed `…P17CScnItemModelNw4r`) are `CScnItemModelNw4r*`.
+  `CCtrlNpcSearch` (a CScnItemModel view; its "findNameIndex" was declared at vtable slot 0x08 but
+  retail calls +0x44) is `CScnItemModel*` with `vfunc44`/`flags7A4`.
+
+Remaining:
+- `CfObjectEff::mField98` is `u8*` but holds the model (CfCamEvent casts it for scnImN4DynStart).
+- `CScnItemModelNw4r::field_0x147C` is the ScnMdl (constructed by ScnMdl::Construct) but typed ScnObj*;
+  ~30 casts in CScnItemModelNw4r.cpp.
+- `CfObject_getSubPosWord` returns u32 but hands back the 0x14AC scale-source object pointer.
+- simSetValue7E8 / scnImN4SetShadFlg still have divergent per-TU declarations.
+- The CScnFilterMan reslist fold (cp174) is still open.

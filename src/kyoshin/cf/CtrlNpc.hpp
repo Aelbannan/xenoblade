@@ -1,5 +1,6 @@
 #pragma once
 #include "kyoshin/cf/CfCamSymbols.hpp"
+#include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include <types.h>
 #include <revolution/MTX.h>  // nw4r::math::VEC3 (segment-projection helper decl)
 #include "kyoshin/cf/object/CObjectState.hpp"
@@ -22,17 +23,6 @@ struct CtrlNpcVec3W {
     u32 z;   // 0x08
 };
 
-// Name-index search helper reached through CCtrlNpcChar::field_98 (vtable
-// +0x44 query consumed by CtrlNpc::updateTalk; returns -1 when the name is not
-// found). Never instantiated here, so no vtable is emitted.
-class CCtrlNpcSearch {
-public:
-    virtual int findNameIndex(const char* name);   // +0x44 retail slot
-
-    u8 _pad00[0x7A0];
-    u32 field_7A4;   // flags word (bit 0x00010000 tested by CtrlNpc::updateAction)
-};
-
 // Character-model object reached through CtrlNpc::field_28 (CfObjectMove
 // family, cf-chain vtable). Real virtuals are on CfObject/CfObjectModel/
 // CfObjectMove/CObjectState/CObjectParam - this struct is now a plain data
@@ -47,7 +37,7 @@ struct CCtrlNpcChar {
     u8 _pad78[0x8C - 0x78];       // 0x78..0x8B
     u16 field_8C;                 // 0x8C npc-kind halfword
     u8 _pad8E[0x98 - 0x8E];       // 0x8E..0x97
-    CCtrlNpcSearch* field_98;     // 0x98 name-index search helper
+    CScnItemModel* field_98;      // 0x98 character model (vfunc44 node lookup, flags7A4)
     u8 _pad9C[0xC4 - 0x9C];       // 0x9C..0xC3
     ::CfMoveC4Obj* field_C4;      // 0xC4 C4 status object (null-tested)
     u8 _padC8[0x6C4 - 0xC8];      // 0xC8..0x6C3
@@ -239,6 +229,3 @@ extern const void* gNpcAnimModeHandlers[];   // action 5 handlers
 extern const void* gNpcActionState2Handlers[];   // action 3 handlers
 
 // Search-helper helpers reached with CCtrlNpcChar::field_98.
-namespace cf { struct CfObjectModelSub98; }
-extern "C" float simGetLeafAnimDist(void* obj);
-extern "C" void scnImN4DynStart(cf::CfObjectModelSub98* sub);

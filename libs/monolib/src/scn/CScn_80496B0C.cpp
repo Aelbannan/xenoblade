@@ -252,7 +252,7 @@ extern "C" u32 scn80496IsComplete(CScn80496B0C* self) {
     return !(nb->field_0x14 - na->field_0x14);
 }
 
-u32 scn80496HasChild2Node(u8* self) { return ((CScn80496B0C*)self)->field_0xC->field_0x84[0] != 0; }
+u32 scn80496HasChild2Node(CScn80496B0C* self) { return self->field_0xC->field_0x84[0] != 0; }
 
 // Refreshes the child's TRS outputs from the model node selected by nodeIdx:
 // the translate output receives the node's position (or zero when the node is

@@ -13,6 +13,7 @@
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
 namespace cf {}
 using namespace cf;
@@ -85,9 +86,9 @@ void cf::CfResObjImpl::ResObj_ReleaseModels_C98C() {
         this->field_00->field_0x90 = CfRes_findEntryById(entry, handle1);
         f32 anim = this->field_00->CfObject_getObjScale();
         CScnItemModelNw4r* obj = scnImN4BuildByIdx(gmScene, (nw4r::g3d::ResFileData*)this->field_00->field_0x90, 6, 1, 0, 0x70);
-        CfModel_InstallSub(this->field_00, (cf::CfObjectModelSub98*)obj);
+        CfModel_InstallSub(this->field_00, (CScnItemModelNw4r*)obj);
         if (this->field_00->mSubObj98 != 0 &&
-            (this->field_00->mSubObj98->field_7A4 & 0x800000) != 0 &&
+            (this->field_00->mSubObj98->flags7A4 & 0x800000) != 0 &&
             cf::CfGameManager::getGameSubManager() != 0 &&
             ((cf::CfResObjGm98View*)cf::CfGameManager::getGameSubManager())->field_98 != 0) {
             ((CScnItemModel*)this->field_00->mSubObj98)->vfunc78(((cf::CfResObjGm98View*)cf::CfGameManager::getGameSubManager())->field_98);

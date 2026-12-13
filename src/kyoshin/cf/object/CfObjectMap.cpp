@@ -233,7 +233,7 @@ void CfObjectMap_updateEvents(cf::CfObjectMap* self) {
         self->field_0x90 = (u8*)CfRes_getLazyField10(resB->field_0x2C, resB);
         self->field_0xDC = CfRes_getLazyField20(resC->field_0x2C, resC);
         void* sub = scnImN4BuildByIdx(gmScene, (nw4r::g3d::ResFileData*)self->field_0x90, 5, 1, 0, 0x30);
-        CfModel_InstallSub(self, (cf::CfObjectModelSub98*)sub);
+        CfModel_InstallSub(self, (CScnItemModelNw4r*)sub);
         self->field_0x2F2C.clearPoolData();
         if (self->field_0xDC != 0) {
             self->field_0xEC = gmScene->createItemId((u32)self->field_0xDC, buf);

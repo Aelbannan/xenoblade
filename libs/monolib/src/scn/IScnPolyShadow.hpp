@@ -10,7 +10,7 @@ struct ShadowCtx;
 // its own vtable.
 class __declspec(novtable) IScnPolyShadow {
 public:
-    virtual void pickScale(int condition) = 0;        // 0x08
+    virtual void pickScale(int condition, float scale) = 0;  // 0x08 (callers pass f1; the maru shadow ignores it)
     virtual int isEnabled() = 0;                      // 0x0C
     virtual void update(ShadowCtx* ctx) = 0;          // 0x10
     virtual void setOffsetFrom(const void* src) = 0;  // 0x14 (sets flag 0x40)
@@ -35,7 +35,7 @@ public:
     CScnMaruShadowNw4r();
     ~CScnMaruShadowNw4r();
 
-    virtual void pickScale(int condition);
+    virtual void pickScale(int condition, float scale);
     virtual int isEnabled() { return 1; }
     virtual void update(ShadowCtx* ctx);
     virtual void setOffsetFrom(const void* src);

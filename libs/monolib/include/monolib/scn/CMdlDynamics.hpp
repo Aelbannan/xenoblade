@@ -35,5 +35,6 @@ struct CMdlDynModelRef;
 
 // Real C++ entry points defined in CMdlDynamics.cpp (retail mangles them).
 void MdlDyn_MarkAllDynamic(CMdlDynSet* self);
+extern "C" void MdlDyn_AddVecAll(CMdlDynSet* dynSet, const nw4r::math::VEC3* src);
 void MdlDyn_FreeAll(CMdlDynamics* self);
 void MdlDyn_UpdateAnimSpeed(CMdlDynModelRef* self);

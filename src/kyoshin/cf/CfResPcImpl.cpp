@@ -25,6 +25,7 @@
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "kyoshin/cf/IResInfo.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
 // Resolve ml::FixStr<128>::format calls to the explicit specialization that
 // CfScript.cpp defines (retail symbol format__Q22ml10FixStr<128>FPCce).  The
@@ -830,9 +831,9 @@ void CfResPcImpl_advance(cf::CfResPcImpl* impl) {
         impl->field_00->field_0x90 = (u8*)h;
         void* hnd = CfRes_getScene()->loadModel((nw4r::g3d::ResFileData*)impl->field_00->field_0x90, -1, 1);
         u8* d = (u8*)__dynamic_cast(hnd, 0, &lbl_eu_806624C0, &lbl_eu_806624D0, 0);
-        CfModel_InstallSub(impl->field_00, (cf::CfObjectModelSub98*)d);
+        CfModel_InstallSub(impl->field_00, (CScnItemModelNw4r*)d);
         simResetAnimAtC(impl->field_00->mSubObj98, "JUspA");
-        impl->field_00->mSubObj98->field_7A4 |= 0x400000;
+        impl->field_00->mSubObj98->flags7A4 |= 0x400000;
         if (impl->field_00->mSubObj98 != 0) {
             reinterpret_cast<CScnItemModel*>(impl->field_00->mSubObj98)->vfunc64(0);
         }

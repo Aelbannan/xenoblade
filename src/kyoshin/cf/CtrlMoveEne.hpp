@@ -347,7 +347,7 @@ struct CFunc8008E760Data {
 struct CFunc80090DB4Sub {
     void* vtable;                       // 0x00
     u8 _pad04[0x98 - 0x04];                             // 0x04-0x97
-    CfObjectModelSub98* field_98;                       // 0x98 (CfObjectModel::mSubObj98)
+    CScnItemModelNw4r* field_98;                       // 0x98 (CfObjectModel::mSubObj98)
     u8 _pad9C[0xC4 - 0x9C];                             // 0x9C-0xC3
     void* field_C4;                                     // 0xC4
     u8 _padC8[0x63C - 0xC8];                            // 0xC8-0x63B
@@ -396,7 +396,7 @@ struct CFunc8008D51CObj {
 struct CFunc8008FE8CSub {
     void* vtable;                       // 0x00
     u8 _pad04[0x98 - 0x04];                             // 0x04-0x97
-    CfObjectModelSub98* field_98;                       // 0x98 (CfObjectModel::mSubObj98)
+    CScnItemModelNw4r* field_98;                       // 0x98 (CfObjectModel::mSubObj98)
     u8 _pad9C[0xC4 - 0x9C];                             // 0x9C-0xC3
     void* field_C4;                                     // 0xC4
     u8 _padC8[0x63C - 0xC8];                            // 0xC8-0x63B

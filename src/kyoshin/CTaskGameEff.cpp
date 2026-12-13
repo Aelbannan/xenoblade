@@ -12,6 +12,7 @@
 #include "monolib/device/CDeviceGX.hpp"
 #include "monolib/core/CViewRoot.hpp"
 #include "monolib/core/CTaskManager.hpp"
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
 // name-guess: .sbss:0x80663D40 singleton set by Init/Term and read by the effect helpers.
 CTaskGameEff* spGameEffTask;
@@ -337,9 +338,9 @@ void* bindIndexedEffect(int index, void* manager) {
     if (obj != nullptr && manager != nullptr) {
         bindPartnerO_(obj, (u8*)manager, (u8*)0);
         cf::CfObjectMove* move = static_cast<cf::CfObjectMove*>(manager);
-        cf::CfObjectModelSub98* data = move->mSubObj98;
+        CScnItemModelNw4r* data = move->mSubObj98;
         if (data != nullptr) {
-            setChild34Sc_(obj, &data->mScale304);
+            setChild34Sc_(obj, &data->mScale);
         }
     }
     return obj;

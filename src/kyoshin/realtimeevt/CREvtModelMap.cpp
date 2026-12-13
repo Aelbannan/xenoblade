@@ -78,7 +78,6 @@ void Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFl
 u32 REvtCam_IsField98Set();
 s32 REvtCam_IsMode2B0Eq1();
 s32 REvtCam_IsMode2B0Eq2();
-void simRefreshFlag8(void* pEmote, float time);
 void scnLgtRemoveLgtItem(CScnEnvLgtCtrlResList* pData, void* resource);
 void* scnLgtCreateEnvController(CScnEnvLgtCtrlResList* pData, void* pFile, int flags);
 mtl::ALLOC_HANDLE getScnCounter__Fv();

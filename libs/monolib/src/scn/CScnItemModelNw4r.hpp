@@ -521,9 +521,10 @@ void EyeAnm_SetState(CMdlAnmEye* self, u32 val);
 void scnLgtDeactLightMan(CScnEnvLgtCtrlResList* self, CScnItemModelNw4rEnvLight* lgt);
 extern "C" void scnLgtRefreshLightMan(CScnEnvLgtCtrlResList* self);
 
-// Cross-TU sub-object hooks (defined in CMdlDynamics.cpp; retail names are
-// unmangled func_* symbols).
-extern "C" void MdlDyn_AddVecAll(u8* self);
+// Dynamics start/stop relays (CScnItemModelNw4r.cpp); DynStop forwards the
+// caller's vector to MdlDyn_AddVecAll.
+extern "C" void scnImN4DynStart(CScnItemModelNw4r* model);
+extern "C" void scnImN4DynStop(CScnItemModelNw4r* model, const nw4r::math::VEC3* vec);
 
 // scnImN4Teardown cross-TU imports: anim sub-object teardown (defined in
 // CScn_80496B0C.cpp), pool deregistration (CScnItemModel.cpp), CMdlDynamics

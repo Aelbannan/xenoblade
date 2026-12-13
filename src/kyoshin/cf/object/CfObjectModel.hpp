@@ -2,6 +2,7 @@
 
 #include <types.h>
 #include "kyoshin/cf/object/CfObject.hpp"
+class CScnItemModelNw4r;
 #include "monolib/math/CVec3.hpp"
 
 // Retail data labels referenced by this unit.
@@ -27,27 +28,6 @@ extern ml::CVec3 zero__Q22ml5CVec3;
 namespace cf {
     // Sub-object at CfObjectModel+0x98: flag words read by CfModel_GetFlag7A8
     // (bit 0 of field_7A8) and CfObject_isVisibleFlag (bit 1 of field_7A4).
-    // Per-node matrix table reached through CfObjectModelSub98+0x147C:
-    // nw4r::g3d::ScnMdlSimple owns the world-matrix array at +0xEC
-    // (CfObject_findNodeMatrix/53 indexes it by node mtx id, stride 0x30).
-    struct CfObjectModelSub98 {
-        u8 _pad00[0x304];             // 0x00-0x303
-        ml::CVec3 mScale304;         // name-guess: sub-object scale (CfObject_setObjScale x/y/z; setChild34Sc_ copies 3 words)
-        ml::CVec3 mPos310;           // name-guess: sub-object position (CfObject_getPosTriple at 0x310)
-        u8 field_31C;                // 0x31C anim-target flag byte
-        u8 unk31D[0x7A0 - 0x31D];    // 0x31D-0x79F
-        u32 field_7A0;               // 0x7A0 anim-target flags
-        u32 field_7A4;                // 0x7A4
-        u32 field_7A8;                // 0x7A8
-        u8 unk7AC[0x7EC - 0x7AC];     // 0x7AC-0x7EB
-        void* field_7EC;             // 0x7EC anim sub-target pointer
-        u8 unk7F0[0x146C - 0x7F0];    // 0x7F0-0x146B
-        nw4r::g3d::ResMdlData* field_146C;  // 0x146C (model resource data)
-        u8 _pad1470[0x147C - 0x1470]; // 0x1470-0x147B
-        nw4r::g3d::ScnMdlSimple* field_147C;  // 0x147C
-        u8 _pad1480[0x14AC - 0x1480]; // 0x1480-0x14AB
-        u32 field_14AC;               // 0x14AC (read by CfObject_getSubPosWord)
-    };
     // Tiny iface for the +0xB0 resource-impl word: DELETED (Batch F). The
     // slot +0x08 table head is the owning impl class's deleting destructor
     // (CfResTboxImpl, vptr at +0x10 via its prefix); the dtor now uses
@@ -128,7 +108,7 @@ namespace cf {
         // mObjectName / mObjectNameLen / unk8C_3 / field_0x8E).
         u8* field_0x90;              // 0x90-0x93: resource handle (CfRes_findEntryById result; CfResObjImpl/CfResPcImpl)
         s32 field_0x94;              // 0x94-0x97: object type selector
-        CfObjectModelSub98* mSubObj98; // 0x98-0x9B
+        CScnItemModelNw4r* mSubObj98; // 0x98 model
         u32 field_0x9C;              // 0x9C-0x9F: packed resource id
         float field_A0;              // 0xA0-0xA3
         ml::CVec3 mMoveRates;        // 0xA4 approach/speed/factor
@@ -200,7 +180,7 @@ struct CfObjectModelVec3 {
 // Releases a sub-object (used by CfObjectModel_UnkVirtualFunc1).
 // Fills the two output vectors for the model sub-object (used by
 // CfObject_UnkVirtualFunc56).
-extern "C" void TexMan_GetDefaultXf_0A44(cf::CfObjectModelSub98* obj, CfObjectModelVec3* outA, CfObjectModelVec3* outB);
+extern "C" void TexMan_GetDefaultXf_0A44(CScnItemModelNw4r* obj, CfObjectModelVec3* outA, CfObjectModelVec3* outB);
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // Function is defined in CfBdat.cpp with C linkage (retail uses unmangled name)

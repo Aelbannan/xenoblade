@@ -66,7 +66,7 @@ struct ResInfoEntry;     // fwd; full def in kyoshin/cf/IResInfo.hpp (global sco
 // the CfRes manager exists (CfRes.cpp).
 char* CfRes_getInstPtr170();
 extern "C" u8* CfRes_findEntryById(ResInfoEntry* entry, u32 id);
-namespace cf { class CfObjectModel; struct CfObjectModelSub98; } void CfModel_InstallSub(cf::CfObjectModel* self, cf::CfObjectModelSub98* arg);  // kyoshin/cf/object/CfObjectModel.hpp
+namespace cf { class CfObjectModel; } class CScnItemModelNw4r; void CfModel_InstallSub(cf::CfObjectModel* self, CScnItemModelNw4r* arg);  // kyoshin/cf/object/CfObjectModel.hpp
 extern "C" u8* initMcaFile(CScn* scene, u32 id, const char* name);
 class CScn;
 CScn* CfRes_getScene();

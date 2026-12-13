@@ -15,6 +15,7 @@
 #include "kyoshin/cf/CfResTboxImpl.hpp"  // complete type for delete below
 #include "kyoshin/code_801862C0.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
 namespace {
 // (The former SubObjB0 destroy-view is gone: the dtor deletes the +0xB0
@@ -334,7 +335,7 @@ ml::CVec3* cf::CfObjectModel::CfObject_getPosVector() {
     return reinterpret_cast<ml::CVec3*>(reinterpret_cast<uintptr_t>(this) + 0x3C);
 }
 
-void* cf::CfObjectModel::CfObject_getPosTriple() { cf::CfObjectModelSub98* p = this->mSubObj98; if (p != 0) { return &p->mPos310; } return &this->mPos; }
+void* cf::CfObjectModel::CfObject_getPosTriple() { CScnItemModelNw4r* p = this->mSubObj98; if (p != 0) { return &p->mPos; } return &this->mPos; }
 
 // Copies the vector into the sub-object transform's rotation and refreshes
 // it, then mirrors the vector into this object's +0x48 position (retail
@@ -375,7 +376,7 @@ void cf::CfObjectModel::CfObject_setMoveHeadAngle(float value) {
 }
 
 float cf::CfObjectModel::CfObject_getMoveHeadAngle() {
-    cf::CfObjectModelSub98* sub = this->mSubObj98;
+    CScnItemModelNw4r* sub = this->mSubObj98;
     if (sub != 0) {
         ml::CAttrTransform* transform = static_cast<ml::CAttrTransform*>(simGetLeafActData(sub));
         return transform->mPrevRot.y;
@@ -397,11 +398,11 @@ float cf::CfObjectModel::CfObject_getScaledAngle() {
 }
 
 void cf::CfObjectModel::CfObject_setObjScale(float f) {
-    cf::CfObjectModelSub98* p = this->mSubObj98;
+    CScnItemModelNw4r* p = this->mSubObj98;
     if (p != 0) {
-        p->mScale304.x = f;
-        p->mScale304.y = f;
-        p->mScale304.z = f;
+        p->mScale.x = f;
+        p->mScale.y = f;
+        p->mScale.z = f;
     }
     this->mFloat60 = f;
 }
@@ -410,7 +411,7 @@ float cf::CfObjectModel::CfObject_getObjScale() { return this->mFloat60; }
 
 // Returns bit 4 of the sub-object's +0x7A4 flag word (0 when no sub-object).
 extern "C" u32 CfModel_GetEffOwner(cf::CfObjectModel* model) {
-    cf::CfObjectModelSub98* sub = model->mSubObj98;
+    CScnItemModelNw4r* sub = model->mSubObj98;
     if (sub != 0) {
         // Retail dispatches to the sub-object's vtable slot +0xA8 and returns
         // its value; Nw4r owner is scnImN4GetEffAct (getEffectActOwner alias).
@@ -439,12 +440,12 @@ float cf::CfObjectModel::CfObject_getHeightDiff() const {
 // the node mtx id). Retail symbol is Fv but the body reads the
 // node name from r4 - forced-name form.
 void* cf::CfObjectModel::CfObject_findNodeMatrix(const char* name) const {
-    cf::CfObjectModelSub98* sub = this->mSubObj98;
+    CScnItemModelNw4r* sub = this->mSubObj98;
     if (sub == 0) {
         return 0;
     }
-    nw4r::g3d::ResMdl resMdl(sub->field_146C);
-    nw4r::g3d::ScnMdlSimple* table = sub->field_147C;
+    nw4r::g3d::ResMdl resMdl(sub->field_0x146C);
+    nw4r::g3d::ScnMdlSimple* table = static_cast<nw4r::g3d::ScnMdlSimple*>(sub->field_0x147C);
     nw4r::g3d::ResNode node = resMdl.GetResNode(name);
     if (node.ptr() == 0) {
         return 0;
@@ -457,12 +458,12 @@ void* cf::CfObjectModel::CfObject_findNodeMatrix(const char* name) const {
 // Same node-matrix lookup as CfObject_findNodeMatrix but by node index
 // (retail symbol is Fv even though the body reads the index from r4).
 void* cf::CfObjectModel::CfObject_getIndexedNodeMatrix(u32 idx) const {
-    cf::CfObjectModelSub98* sub = this->mSubObj98;
+    CScnItemModelNw4r* sub = this->mSubObj98;
     if (sub == 0) {
         return 0;
     }
-    nw4r::g3d::ResMdl resMdl(sub->field_146C);
-    nw4r::g3d::ScnMdlSimple* table = sub->field_147C;
+    nw4r::g3d::ResMdl resMdl(sub->field_0x146C);
+    nw4r::g3d::ScnMdlSimple* table = static_cast<nw4r::g3d::ScnMdlSimple*>(sub->field_0x147C);
     nw4r::g3d::ResNode node = resMdl.GetResNode(idx);
     if (node.ptr() == 0) {
         return 0;
@@ -474,10 +475,10 @@ void* cf::CfObjectModel::CfObject_getIndexedNodeMatrix(u32 idx) const {
 // +0x7A4 0x40000000 flag is set, else 0. The retail symbol is Fv with a
 // value return, so the exact mangled name is written verbatim.
 u32 cf::CfObjectModel::CfObject_getSubPosWord() {
-    cf::CfObjectModelSub98* sub = this->mSubObj98;
-    u32 flag = (sub != 0) && ((sub->field_7A4 & 0x40000000) != 0);
+    CScnItemModelNw4r* sub = this->mSubObj98;
+    u32 flag = (sub != 0) && ((sub->flags7A4 & 0x40000000) != 0);
     if (flag != 0) {
-        return sub->field_14AC;
+        return reinterpret_cast<u32>(sub->field_0x14AC);
     }
     return 0;
 }
@@ -491,7 +492,7 @@ u32 cf::CfObjectModel::CfObject_getSubPosWord() {
 // (CScnEffectAct* (u32 idx)). Both dispatches go through the real owning
 // classes - no proxy.
 void* cf::CfObjectModel::CfObject_getPosSample(int arg) const {
-    cf::CfObjectModelSub98* sub = this->mSubObj98;
+    CScnItemModelNw4r* sub = this->mSubObj98;
     if (sub == 0) {
         return 0;
     }
@@ -521,8 +522,8 @@ void* cf::CfObjectModel::CfObjectModel_getModelName() {
 // If the sub-object's +0x7A4 bit-1 flag differs from the requested flag,
 // forward (sub, flag) to the model visibility helper as a tail call.
 void CfModel_SyncVisFlag(cf::CfObjectModel* model, u32 flag) {
-    cf::CfObjectModelSub98* sub = model->mSubObj98;
-    if (sub != 0 && ((sub->field_7A4 >> 1) & 1) != flag) {
+    CScnItemModelNw4r* sub = model->mSubObj98;
+    if (sub != 0 && ((sub->flags7A4 >> 1) & 1) != flag) {
         simSetFlag2OnTree((CScnItemModel*)sub, flag);
     }
 }
@@ -536,8 +537,8 @@ void cf::CfObjectModel::setPointEnabled(int flag) {
     } else {
         this->mFlags68 &= ~0x00100000;
     }
-    cf::CfObjectModelSub98* sub = this->mSubObj98;
-    if (sub != 0 && ((sub->field_7A4 >> 1) & 1) != flag) {
+    CScnItemModelNw4r* sub = this->mSubObj98;
+    if (sub != 0 && ((sub->flags7A4 >> 1) & 1) != flag) {
         simSetFlag2OnTree((CScnItemModel*)sub, flag);
     }
 }
@@ -555,8 +556,8 @@ void cf::CfObjectModel::CfObject_setVisibleFlag(int flag) {
         this->mFlags68 &= ~0x00400000;
     }
     int bit20 = (this->mFlags68 >> 20) & 1;
-    cf::CfObjectModelSub98* sub = this->mSubObj98;
-    if (sub != 0 && ((sub->field_7A4 >> 1) & 1) != ((flag != 0) && (bit20 != 0))) {
+    CScnItemModelNw4r* sub = this->mSubObj98;
+    if (sub != 0 && ((sub->flags7A4 >> 1) & 1) != ((flag != 0) && (bit20 != 0))) {
         simSetFlag2OnTree((CScnItemModel*)sub, (flag != 0) && (bit20 != 0));
     }
 }
@@ -566,7 +567,7 @@ void cf::CfObjectModel::CfObject_setVisibleFlag(int flag) {
 // symbol is Fv (no params) even though the function reads f1, so the exact
 // mangled name is written verbatim (MWCC emits names containing __ as-is).
 void cf::CfObjectModel::CfObject_syncModelRate(float value) {
-    cf::CfObjectModelSub98* sub = this->mSubObj98;
+    CScnItemModelNw4r* sub = this->mSubObj98;
     this->field_A0 = value;
     if (sub == 0) {
         return;
@@ -624,7 +625,7 @@ void cf::CfObjectModel::CfObjectModel_bindModelTo(cf::CfObject* other, const cha
         }
 
         ml::CVec3 pos;
-        cf::CfObjectModelSub98* srcSub = ((cf::CfObjectModel*)other)->mSubObj98;
+        CScnItemModelNw4r* srcSub = ((cf::CfObjectModel*)other)->mSubObj98;
         if (srcSub != 0) {
             float* mtx = (float*)reinterpret_cast<CScnItemModel*>(srcSub)->getNamedNodeMtx(target);
             pos = ml::CVec3(mtx[3], mtx[7], mtx[11]);
@@ -652,18 +653,18 @@ void cf::CfObjectModel::CfObjectModel_snapToBone(cf::CfObject* other, const char
 
 u32 CfModel_GetFlag7A8(cf::CfObjectModel* model) {
     // Return bit 0 of the sub-object's +0x7A8 flag word (0 when no sub-object).
-    cf::CfObjectModelSub98* sub = model->mSubObj98;
+    CScnItemModelNw4r* sub = model->mSubObj98;
     if (sub != 0) {
-        return sub->field_7A8 & 1;
+        return sub->flags7A8 & 1;
     }
     return 0;
 }
 
 u32 cf::CfObjectModel::CfObject_isVisibleFlag() {
     // Return bit 1 of the sub-object's +0x7A4 flag word (0 when no sub-object).
-    cf::CfObjectModelSub98* sub = this->mSubObj98;
+    CScnItemModelNw4r* sub = this->mSubObj98;
     if (sub != 0) {
-        return (sub->field_7A4 >> 1) & 1;
+        return (sub->flags7A4 >> 1) & 1;
     }
     return 0;
 }
@@ -677,10 +678,10 @@ u32 cf::CfObjectModel::CfObject_isVisibleFlag() {
 int cf::CfObjectModel::CfObject_UnkVirtualFunc68(const ml::CVec3* vec) {
     (void)vec;
     int result = 0;
-    cf::CfObjectModelSub98* sub = this->mSubObj98;
+    CScnItemModelNw4r* sub = this->mSubObj98;
     if (sub != 0) {
         result = 0;
-        if ((sub->field_7A4 & 0x2) != 0) {
+        if ((sub->flags7A4 & 0x2) != 0) {
             if (this->CfObject_getProgressLow() < 1.0f &&
                 this->CfObject_getProgressHigh() > 0.0f) {
                 result = 1;
@@ -718,7 +719,7 @@ extern "C" void CfModel_GetSpeedRate(cf::CfObjectModel* model, f32* vec) {
 // reference; the header virtual is CfObjectModel_getSubFlag04 (Wave-60).
 u32 cf::CfObjectModel::CfObjectModel_getSubFlag04() {
     if (this->mSubObj98 != 0) {
-        return (this->mSubObj98->field_7A4 >> 4) & 1;
+        return (this->mSubObj98->flags7A4 >> 4) & 1;
     }
     return 0;
 }
@@ -744,7 +745,7 @@ void cf::CfObjectModel::CfObjectModel_snapSubTarget(ml::CVec3* pos, float scale)
 // arg != 0 re-check is redundant but present in retail (MWCC reuses the
 // cr1 flag from the entry compare). The +0xC0 target is the header's
 // mFieldC0 member.
-void CfModel_InstallSub(cf::CfObjectModel* model, cf::CfObjectModelSub98* arg) {
+void CfModel_InstallSub(cf::CfObjectModel* model, CScnItemModelNw4r* arg) {
     model->mSubObj98 = arg;
     if (arg != 0 && model->mFieldC0 != 0) {
         u32 v = (arg != 0) ? reinterpret_cast<CScnItemModel*>(arg)->getEffectActOwner() : 0;
@@ -758,12 +759,12 @@ void CfModel_InstallSub(cf::CfObjectModel* model, cf::CfObjectModelSub98* arg) {
 // at +0xC0 and notify the effect reattachment helper. The `c0 == v` re-check
 // is dead (c0 is 0 there) but present in retail.
 extern "C" void CfModel_ReattachTrg(cf::CfObjectModel* model) {
-    cf::CfObjectModelSub98* sub = model->mSubObj98;
+    CScnItemModelNw4r* sub = model->mSubObj98;
     u32 v = (sub != 0) ? reinterpret_cast<CScnItemModel*>(sub)->getEffectActOwner() : 0;
     if (v != 0) {
         u32 c0 = reinterpret_cast<u32>(model->mFieldC0);
         if (c0 == 0 && c0 != v) {
-            cf::CfObjectModelSub98* sub2 = model->mSubObj98;
+            CScnItemModelNw4r* sub2 = model->mSubObj98;
             u32 v2 = (sub2 != 0) ? reinterpret_cast<CScnItemModel*>(sub2)->getEffectActOwner() : 0;
             model->mFieldC0 = reinterpret_cast<void*>(v2);
             detachTrgPrt_(reinterpret_cast<u8*>(v2));

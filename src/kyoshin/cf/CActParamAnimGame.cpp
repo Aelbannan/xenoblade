@@ -18,6 +18,7 @@
 #include "monolib/device/CDeviceVI.hpp"
 namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 #include "monolib/scn/code_804BC9EC.hpp"
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 // CBattleState +0x10 (__vt__Q22cf12CBattleState / JP __vt__Q22cf12CBattleState word 3):
 // retail symbol remains CBattleState_UnkVirtualFunc3. Owner TU is out of scope;
 // no already-real same-slot alias exists (unlike getOwner for +0x08). Call sites
@@ -139,9 +140,8 @@ void applyFallMove(cf::CActParamAnimGame* selfV) {
         ml::CVec3 sumA = faceSum;
         ml::CVec3 delta = sumA + moveStep;
         // Fold in the +0x3A0 chain's airborne accumulator.
-        if (self->object3A0 != 0) {
-            cf::CActParamAnimGameObj3A0* obj = (cf::CActParamAnimGameObj3A0*)self->object3A0;
-            delta += obj->pos7CC;
+        if (self->mModel != 0) {
+            delta += self->mModel->mDeltaTrans;
         }
         // Ground clamp: pull y toward the ground height once past the bound.
         {
@@ -220,7 +220,6 @@ int ScnRes_TableByteThunk_E5A8(void*, u32, u32, u32);
 void* ScnRes_GetEntryHead2_E520(int);
 void* ScnRes_GetEntryPtr_E50C(u32);
 
-extern "C" void scnImN4DynStop(void*, void*);
 int ColiResolveNodeMove(void*, ml::CVec3*, ml::CVec3*, ml::CVec3*);
 int Coli_WalkReport(void*, ml::CVec3*, ml::CVec3*, ml::CVec3*, ml::CVec3*);
 void setAnimHeight(CActParamAnim* anim, f32 val);
@@ -283,7 +282,7 @@ void trackGroundAt(cf::CActParamAnimGame* selfV) {
                 ml::CVec3 vec88 = self->vec3A8() + self->vec520();
                 self->field488 += self->field524;
                 setAnimSubPos((CActParamAnim*)self, (const CActParamAnimData3*)&vec88);
-                if (self->object3A0) scnImN4DynStop(self->object3A0, &self->vec520());
+                if (self->mModel) scnImN4DynStop(static_cast<CScnItemModelNw4r*>(self->mModel), self->vec520());
             }
         }
         if ((self->field0C & 0x80) == 0) {
@@ -310,7 +309,7 @@ void trackGroundAt(cf::CActParamAnimGame* selfV) {
                     self->field488 += self->field524;
                     setAnimSubPos((CActParamAnim*)self, (const CActParamAnimData3*)&vec);
                     if (localF != 0.0f) setTurnScale((CActParamAnim*)self, localF + self->field444);
-                    if (self->object3A0) scnImN4DynStop(self->object3A0, &self->vec520());
+                    if (self->mModel) scnImN4DynStop(static_cast<CScnItemModelNw4r*>(self->mModel), self->vec520());
                 }
             }
         } else {
@@ -322,7 +321,7 @@ void trackGroundAt(cf::CActParamAnimGame* selfV) {
                     ml::CVec3 vec = self->vec3A8() + self->vec520();
                     self->field488 += self->field524;
                     setAnimSubPos((CActParamAnim*)self, (const CActParamAnimData3*)&vec);
-                    if (self->object3A0) scnImN4DynStop(self->object3A0, &self->vec520());
+                    if (self->mModel) scnImN4DynStop(static_cast<CScnItemModelNw4r*>(self->mModel), self->vec520());
                 }
             }
         }
@@ -483,13 +482,13 @@ shared:
                 *(u32*)&self->field3D8 = *(u32*)&o2->x;
                 *(u32*)&self->field3DC = *(u32*)&o2->y;
                 *(u32*)&self->field3E0 = *(u32*)&o2->z;
-                void* sub = ((cf::CActParamAnimGameObj3A0*)self->object3A0)->sub7EC;
+                IScnPolyShadow* sub = self->mModel->mPolyShadow;
                 if (sub != 0) {
                     ml::CVec3 vec;
                     vec.x = self->field3E4;
                     vec.y = self->field3E8;
                     vec.z = self->field3EC;
-                    ((CActParam7ECTarget*)sub)->func14(&vec);
+                    sub->setOffsetFrom(&vec);
                 }
                 if ((self->field4EC & 0x20000000) && faceFlag == 0) {
                     f32 dot = self->field3D8 * self->field3CC + self->field3EC * self->field3D4;
@@ -667,7 +666,7 @@ void runBattleMove(void* selfV) {
     (self)->shiftAnimPos();
 
     if ((self->field0C & 0x100) != 0) goto exit;
-    if (self->object3A0 == 0) goto exit;
+    if (self->mModel == 0) goto exit;
 
     moved = 1;
     flags = self->field530 | 0x800;
@@ -1054,20 +1053,20 @@ void cf::CActParamAnimGame::dispatchState() {
     // Notify the +0x3A0 chain's +0x7EC sub-object when the fall state and
     // distance from ground allow it. The +0x4AC word is read before the
     // sub-object null test (retail interleave).
-    void* obj = v->object3A0;
+    CScnItemModel* obj = v->mModel;
     if (obj != 0) {
-        void* sub = ((CActParamAnimGameObj3A0*)obj)->sub7EC;
+        IScnPolyShadow* sub = obj->mPolyShadow;
         u32 ac = v->field4AC;
         if (sub != 0) {
             // Forward field4F8 as the float arg so f1 stays live from the
-            // compare into CActParam7ECTarget::func08 (+0x08), matching
+            // compare into IScnPolyShadow::pickScale (+0x08), matching
             // retail (no second lfs before the bctrl).
             f32 air = v->field4F8;
             int arg = 0;
             if (ac < 5 && air < 0.1f && (v->field4EC & 0x8000000) == 0) {
                 arg = 1;
             }
-            ((CActParam7ECTarget*)sub)->func08(arg, air);
+            sub->pickScale(arg, air);
         }
     }
 
@@ -1273,9 +1272,9 @@ bool cf::CActParamAnimGame::isAnimChainActive() {
 // re-fetched from the manager every iteration (retail reloads it at the loop
 // bottom).
 bool cf::CActParamAnimGame::scanActorList(u32 type) {
-    CActParamAnimGameObj3A0* obj = (CActParamAnimGameObj3A0*)object3A0;
+    CScnItemModel* obj = mModel;
     if (obj == 0) return false;
-    if (*(u32*)obj->_00 != (u32)gmScene) return false;
+    if (obj->mParent != gmScene) return false;
 
     CActParamAnimGameListNode* node =
         (CActParamAnimGameListNode*)((CActParamAnimGameMgr*)getGimmickListHead__Q22cf13CfGameManagerFv())->head;
@@ -2127,8 +2126,8 @@ l60418:
         field4EC &= 0xFFE2FFFF;
     }
     if (field4EC & 0x4000) {
-        if (object3A0 != 0) {
-            void* sub = ((cf::CActParamAnimGameObj3A0*)object3A0)->sub7EC;
+        if (mModel != 0) {
+            IScnPolyShadow* sub = mModel->mPolyShadow;
             if (sub != 0) {
                 ml::CVec3 v14 = *pos + ml::CVec3(0.0f, 1.0f, 0.0f);
                 ml::CVec3 vBC = v14;
@@ -2139,8 +2138,8 @@ l60418:
 if (Coli_WalkReport(sEneColiProbe, &vD4, &vC8, &vBC, &vB0)) {
                     if (vD4.y > field3E8 - 0.05f) {
                         ml::CVec3 v44 = vD4;
-                        ((CActParam7ECTarget*)sub)->func14(&v44);
-                        ((CActParam7ECTarget*)sub)->func18(1);
+                        sub->setOffsetFrom(&v44);
+                        sub->setFlag100(1);
                     }
                 }
             }

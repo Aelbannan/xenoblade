@@ -38,7 +38,6 @@ extern "C" void* CfRes_tryResolveToken(u32 handle, int* outType);
     extern void simSetFlag2000Chain(void* model, int flag);
     void simSetLeafFlag4000(CScnItemModel* self, u32 param);
 
-    extern void simRefreshFlag8(void* model, f32 val);
 
 
 }

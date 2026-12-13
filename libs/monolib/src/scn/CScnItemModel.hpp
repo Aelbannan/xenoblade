@@ -2,6 +2,7 @@
 
 #include <types.h>
 #include <monolib/scn/CScnItem.hpp>
+#include "libs/monolib/src/scn/IScnPolyShadow.hpp"
 #include "libs/monolib/src/scn/CScn_80496B0C.hpp"
 #include "monolib/math/CAttrTransform.hpp"
 #include "monolib/scn/code_804BF59C.hpp"
@@ -153,19 +154,15 @@ public:
     f32 value2DC;                  // 0x2DC
     f32 value2E0;                  // 0x2E0
     f32 value2E4;                  // 0x2E4
-    f32 value2E8;                  // 0x2E8 (value7AC * value304, see update)
+    f32 value2E8;                  // 0x2E8 (value7AC * mScale.x, see update)
     f32 value2EC;                  // 0x2EC
     f32 value2F0;                  // 0x2F0
     f32 value2F4;                  // 0x2F4
     f32 value2F8;                  // 0x2F8
     f32 value2FC;                  // 0x2FC
     f32 value300;                  // 0x300
-    f32 value304;                  // 0x304
-    f32 value308;                  // 0x308
-    f32 value30C;                  // 0x30C
-    f32 value310;                  // 0x310
-    f32 value314;                  // 0x314
-    f32 value318;                  // 0x318
+    ml::CVec3 mScale;              // 0x304
+    ml::CVec3 mPos;                // 0x310 (translation; vfuncD0 refreshes it)
     CScnEnvLgtData mEnvLight;      // 0x31C..0x7A4 light environment
     u32 flags7A4;                  // 0x7A4
     u32 flags7A8;                  // 0x7A8
@@ -174,15 +171,11 @@ public:
     CScnItemModel* slots7B4[4];    // 0x7B4..0x7C4 (reference list, iterated by simNotifyVfunc28/98/84C84)
     CScnItemModel* field_0x7C4;    // 0x7C4
     CScnItemModel* field_0x7C8;    // 0x7C8
-    f32 value7CC;                  // 0x7CC
-    f32 value7D0;                  // 0x7D0
-    f32 value7D4;                  // 0x7D4
-    f32 value7D8;                  // 0x7D8
-    f32 value7DC;                  // 0x7DC
-    f32 value7E0;                  // 0x7E0
+    ml::CVec3 mDeltaTrans;         // 0x7CC per-frame root translation (scn80496RefreshTRS)
+    ml::CVec3 mDeltaRot;           // 0x7D8 per-frame root rotation (scn80496RefreshTRS)
     u32 value7E4;                  // 0x7E4
     u32 value7E8;                  // 0x7E8
-    u32 field_7EC;                 // 0x7EC
+    IScnPolyShadow* mPolyShadow;   // 0x7EC shadow (CScnItemModelNw4r::vfunc50 points it at mMaruShadow)
     u32 field_0x7F0[0xC];          // 0x7F0..0x820
     int count820;                  // 0x820 (signed: retail cmpw/cmpwi compares)
     CScnItemModel824 member824;    // 0x824..0x834 (buffer holder)
@@ -238,6 +231,12 @@ void simRemoveWordFromBuf(CScnItemModel* self, u32 value);
 void simSetFlag2OnTree(CScnItemModel* self, u32 enable);
 void simSetLeafDist7B0(CScnItemModel* self, f32 value);
 f32 simGetLeafDist7B0(CScnItemModel* self);
+float simGetLeafAnimDist(CScnItemModel* itemModel);
+float simGetLeafAnimDist2(CScnItemModel* itemModel);
+void simRefreshFlag8(CScnItemModel* itemModel, float value);
+f32 simGetLeafAnimDist4(CScnItemModel* itemModel);
+bool simRefreshFadeDist(CScnItemModel* itemModel);
+bool simRefreshFadeDist2(CScnItemModel* itemModel);
 }
 
 // View of the act-data region at CScnItemModel+0x1F8 (0x5AC bytes) as the

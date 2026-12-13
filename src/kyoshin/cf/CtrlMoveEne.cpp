@@ -23,6 +23,7 @@
 namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
 // From CtrlNpc.cpp (do not include CtrlNpc.hpp here - its C-ABI decls
 // clash with CtrlMoveEne.hpp on ColiSetAxisBlockInverse / scnImN4DynStart).
@@ -1261,7 +1262,7 @@ extern "C" int CtrlMoveEne_CheckPursuitStop(cf::CtrlMoveEne* self, ml::CVec3* ou
                 cf::CfObjectMove* moveSub = static_cast<cf::CfObjectMove*>(self->mpDataPtr->mPosObj);
                 ((cf::CfObject*)moveSub)->CfObject_setMoveHeadAngle(ang);
                 if (moveSub->mTarget[0] != 0 && moveSub->mSubObj98 != 0 &&
-                    (moveSub->mSubObj98->field_7A4 & 0x10000u) == 0) {
+                    (moveSub->mSubObj98->flags7A4 & 0x10000u) == 0) {
                     CfObjectMove_setAnimModeArgs((u8*)(moveSub), 3, 0, -1, 1);
                     ((cf::CfObject*)moveSub)->setStateBitFlag(4);
                     self->field_0x17C |= 1;
@@ -1313,7 +1314,7 @@ extern "C" int CtrlMoveEne_CheckPursuitStop(cf::CtrlMoveEne* self, ml::CVec3* ou
         cf::CfObjectMove* moveSub = static_cast<cf::CfObjectMove*>(self->mpDataPtr->mPosObj);
         ((cf::CfObject*)moveSub)->CfObject_setMoveHeadAngle(want);
         if (moveSub->mTarget[0] != 0 && moveSub->mSubObj98 != 0 &&
-            (moveSub->mSubObj98->field_7A4 & 0x10000u) == 0) {
+            (moveSub->mSubObj98->flags7A4 & 0x10000u) == 0) {
             CfObjectMove_setAnimModeArgs((u8*)(moveSub), 3, 0, -1, 1);
             ((cf::CfObject*)moveSub)->setStateBitFlag(4);
             self->field_0x17C |= 1;
@@ -2030,8 +2031,8 @@ void cf::CtrlMoveEne::UpdateMoveHeading() {
     if ((this->field_0x17C & 1u) != 0) {
         cf::CfObjectMove* sub =
             static_cast<cf::CfObjectMove*>(this->mpDataPtr->mPosObj);
-        cf::CfObjectModelSub98* p98 = sub->mSubObj98;
-        if (p98 != 0 && (p98->field_7A4 & 0x10000u) != 0) {
+        CScnItemModelNw4r* p98 = sub->mSubObj98;
+        if (p98 != 0 && (p98->flags7A4 & 0x10000u) != 0) {
             if (sub->mTarget[0] != 0) {
                 startAnimSlot(reinterpret_cast<CActParamAnim*>(sub->mTarget[0]), 1, 0, -1, 0);
             }
@@ -2066,9 +2067,9 @@ check:
             cf::CfObjectMove* sub =
                 static_cast<cf::CfObjectMove*>(data->mPosObj);
             ((cf::CfObject*)sub)->CfObject_setMoveHeadAngle(h4c);
-            cf::CfObjectModelSub98* p98 = sub->mSubObj98;
+            CScnItemModelNw4r* p98 = sub->mSubObj98;
             if (sub->mTarget[0] != 0 && p98 != 0 &&
-                (p98->field_7A4 & 0x10000u) == 0) {
+                (p98->flags7A4 & 0x10000u) == 0) {
                 CfObjectMove_setAnimModeArgs((u8*)(sub), 3, 0, -1, 1);
                 ((cf::CfObject*)sub)->setStateBitFlag(4);
                 this->field_0x17C |= 1;
@@ -2168,7 +2169,7 @@ void cf::CtrlMoveEne::UpdatePursuit() {
                 cf::CfObjectMove* moveSub = static_cast<cf::CfObjectMove*>(this->mpDataPtr->mPosObj);
                 ((cf::CfObject*)moveSub)->CfObject_setMoveHeadAngle(ang);
                 if (moveSub->mTarget[0] != 0 && moveSub->mSubObj98 != 0 &&
-                    (moveSub->mSubObj98->field_7A4 & 0x10000u) == 0) {
+                    (moveSub->mSubObj98->flags7A4 & 0x10000u) == 0) {
                     CfObjectMove_setAnimModeArgs((u8*)(moveSub), 3, 0, -1, 1);
                     ((cf::CfObject*)moveSub)->setStateBitFlag(4);
                     this->field_0x17C |= 1;
@@ -2192,7 +2193,7 @@ void cf::CtrlMoveEne::UpdatePursuit() {
             cf::CfObjectMove* moveSub = static_cast<cf::CfObjectMove*>(this->mpDataPtr->mPosObj);
             ((cf::CfObject*)moveSub)->CfObject_setMoveHeadAngle(ang);
             if (moveSub->mTarget[0] != 0 && moveSub->mSubObj98 != 0 &&
-                (moveSub->mSubObj98->field_7A4 & 0x10000u) == 0) {
+                (moveSub->mSubObj98->flags7A4 & 0x10000u) == 0) {
                 CfObjectMove_setAnimModeArgs((u8*)(moveSub), 3, 0, -1, 1);
                 ((cf::CfObject*)moveSub)->setStateBitFlag(4);
                 this->field_0x17C |= 1;
@@ -2208,8 +2209,8 @@ void cf::CtrlMoveEne::UpdatePursuit() {
     int done;
     if ((this->field_0x17C & 1u) != 0) {
         cf::CfObjectMove* moveSub = static_cast<cf::CfObjectMove*>(this->mpDataPtr->mPosObj);
-        cf::CfObjectModelSub98* p98 = moveSub->mSubObj98;
-        if (p98 != 0 && (p98->field_7A4 & 0x10000u) != 0) {
+        CScnItemModelNw4r* p98 = moveSub->mSubObj98;
+        if (p98 != 0 && (p98->flags7A4 & 0x10000u) != 0) {
             if (moveSub->mTarget[0] != 0) {
                 startAnimSlot(reinterpret_cast<CActParamAnim*>(moveSub->mTarget[0]), 1, 0, -1, 0);
             }
@@ -2480,7 +2481,7 @@ void cf::CtrlMoveEne::StepMoveList() {
                 f32 ang = nw4r::math::Atan2FIdx(d.x, d.z);
                 reinterpret_cast<cf::CfObject*>(sub)->CfObject_setMoveHeadAngle(0.02454369328916073f * ang);
                 if (sub->field_C4 != 0 && sub->field_98 != 0 &&
-                    (sub->field_98->field_7A4 &
+                    (sub->field_98->flags7A4 &
                      0x10000u) == 0) {
                     CfObjectMove_setAnimModeArgs((u8*)(sub), 3, 0, -1, 1);
                     reinterpret_cast<cf::CObjectState*>(sub)->setStateBitFlag(4);
@@ -2511,7 +2512,7 @@ void cf::CtrlMoveEne::StepMoveList() {
                 f32 ang = nw4r::math::Atan2FIdx(d.x, d.z);
                 reinterpret_cast<cf::CfObject*>(sub)->CfObject_setMoveHeadAngle(0.02454369328916073f * ang);
                 if (sub->field_C4 != 0 && sub->field_98 != 0 &&
-                    (sub->field_98->field_7A4 &
+                    (sub->field_98->flags7A4 &
                      0x10000u) == 0) {
                     CfObjectMove_setAnimModeArgs((u8*)(sub), 3, 0, -1, 1);
                     reinterpret_cast<cf::CObjectState*>(sub)->setStateBitFlag(4);
@@ -2539,7 +2540,7 @@ void cf::CtrlMoveEne::StepMoveList() {
         f32 ang = nw4r::math::Atan2FIdx(dir.x, dir.z);
         reinterpret_cast<cf::CfObject*>(sub)->CfObject_setMoveHeadAngle(0.02454369328916073f * ang);
         if (sub->field_C4 != 0 && sub->field_98 != 0 &&
-            (sub->field_98->field_7A4 &
+            (sub->field_98->flags7A4 &
              0x10000u) == 0) {
             CfObjectMove_setAnimModeArgs((u8*)(sub), 3, 0, -1, 1);
             reinterpret_cast<cf::CObjectState*>(sub)->setStateBitFlag(4);
@@ -2558,9 +2559,9 @@ void cf::CtrlMoveEne::StepMoveList() {
     int r0 = 0;
     if ((view->field_0x17C & 1u) != 0) {
         sub = (cf::CFunc8008FE8CSub*)this->mpDataPtr->mPosObj;
-        cf::CfObjectModelSub98* p98 = sub->field_98;
+        CScnItemModelNw4r* p98 = sub->field_98;
         if (p98 != 0 &&
-            (p98->field_7A4 & 0x10000u) != 0) {
+            (p98->flags7A4 & 0x10000u) != 0) {
             if (sub->field_C4 != 0) {
                 startAnimSlot(reinterpret_cast<CActParamAnim*>(sub->field_C4), 1, 0, -1, 0);
             }
@@ -2842,7 +2843,7 @@ void cf::CtrlMoveEne::StepMoveEntry() {
                 f32 ang = nw4r::math::Atan2FIdx(dir.x, dir.z);
                 reinterpret_cast<cf::CfObject*>(sub2)->CfObject_setMoveHeadAngle(0.02454369328916073f * ang);
                 if (sub2->field_C4 != 0 && sub2->field_98 != 0 &&
-                    (sub2->field_98->field_7A4 &
+                    (sub2->field_98->flags7A4 &
                      0x10000u) == 0) {
                     CfObjectMove_setAnimModeArgs((u8*)(sub2), 3, 0, -1, 1);
                     reinterpret_cast<cf::CObjectState*>(sub2)->setStateBitFlag(4);
@@ -2873,7 +2874,7 @@ void cf::CtrlMoveEne::StepMoveEntry() {
             f32 ang = nw4r::math::Atan2FIdx(dir.x, dir.z);
             reinterpret_cast<cf::CfObject*>(sub2)->CfObject_setMoveHeadAngle(0.02454369328916073f * ang);
             if (sub2->field_C4 != 0 && sub2->field_98 != 0 &&
-                (sub2->field_98->field_7A4 &
+                (sub2->field_98->flags7A4 &
                  0x10000u) == 0) {
                 CfObjectMove_setAnimModeArgs((u8*)(sub2), 3, 0, -1, 1);
                 reinterpret_cast<cf::CObjectState*>(sub2)->setStateBitFlag(4);
@@ -2894,9 +2895,9 @@ void cf::CtrlMoveEne::StepMoveEntry() {
         // Talk-state takeover: dismiss the +0xC4 icon while the busy state
         // holds the +0x10000 bit, hand control to the icon query, else drop
         // the +1 flag.
-        cf::CfObjectModelSub98* p98 = sub->field_98;
+        CScnItemModelNw4r* p98 = sub->field_98;
         if (p98 != 0 &&
-            (p98->field_7A4 & 0x10000u) != 0) {
+            (p98->flags7A4 & 0x10000u) != 0) {
             if (sub->field_C4 != 0) {
                 startAnimSlot(reinterpret_cast<CActParamAnim*>(sub->field_C4), 1, 0, -1, 0);
             }
@@ -3095,8 +3096,8 @@ void cf::CtrlMoveEne::RunMoveStateMachine() {
     if ((this->field_0x17C & 1) != 0) {
         cf::CfObjectMove* movesub =
             static_cast<cf::CfObjectMove*>(this->mpDataPtr->mPosObj);
-        cf::CfObjectModelSub98* s98 = movesub->mSubObj98;
-        if (s98 != 0 && (s98->field_7A4 & 0x10000) != 0) {
+        CScnItemModelNw4r* s98 = movesub->mSubObj98;
+        if (s98 != 0 && (s98->flags7A4 & 0x10000) != 0) {
             if (movesub->mTarget[0] != 0) {
                 startAnimSlot(reinterpret_cast<CActParamAnim*>(movesub->mTarget[0]), 1, 0, -1, 0);
             }
@@ -3450,7 +3451,7 @@ void cf::CtrlMoveEne::RunMoveStateMachine() {
         cf::CfObjectMove* sub =
             static_cast<cf::CfObjectMove*>(this->mpDataPtr->mPosObj);
         if (sub->mTarget[0] != 0 && sub->mSubObj98 != 0 &&
-            (sub->mSubObj98->field_7A4 & 0x10000) ==
+            (sub->mSubObj98->flags7A4 & 0x10000) ==
                 0) {
             CfObjectMove_setAnimModeArgs((u8*)(sub), 3, 0, -1, 1);
             ((cf::CfObject*)sub)->setStateBitFlag(4);
@@ -3606,7 +3607,7 @@ void cf::CtrlMoveEne::RunMoveStateMachine() {
                 ((cf::CfObject*)sub)
                     ->CfObject_setMoveHeadAngle(0.02454369328916073f * ang);
                 if (sub->mTarget[0] != 0 && sub->mSubObj98 != 0 &&
-                    (sub->mSubObj98->field_7A4 &
+                    (sub->mSubObj98->flags7A4 &
                      0x10000) == 0) {
                     CfObjectMove_setAnimModeArgs((u8*)(sub), 3, 0, -1, 1);
                     ((cf::CfObject*)sub)->setStateBitFlag(4);

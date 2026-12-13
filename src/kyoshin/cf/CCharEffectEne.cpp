@@ -10,6 +10,7 @@
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/cf/object/CfObjectEffSymbols.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
 // name-guess: 44-entry id table used by ChEff_LoadNpcA_CD04.
 static const u16 sNpcEffectIds[44] = {
@@ -138,6 +139,6 @@ void ChEff_Dispatch_CF90(CCharEffectEne* effect, void* target, u32 type, u32 fla
     }
     bindPartnerO_((cf::CfObjectEff*)target, (u8*)effect->mManager, (u8*)dataSrc);
     reinterpret_cast<cf::CfObjectEff*>(target)->setEffLockFg_(bitFlag);
-    setChild34Sc_(target, &effect->mManager->mSubObj98->mScale304);
+    setChild34Sc_(target, &effect->mManager->mSubObj98->mScale);
     setChildF50G_(target, simGetLeafDist7B0((CScnItemModel*)effect->mManager->mSubObj98));
 }

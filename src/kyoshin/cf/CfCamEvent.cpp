@@ -9,6 +9,7 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include <string.h>
 #include <math.h>
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
 extern "C" {
 s8 sCamType8DispatchInit;
@@ -312,7 +313,7 @@ void CfCamEvt_Update(CfCamEvent* camEvt) {
             payload = static_cast<cf::CfObjectEff*>(node->field_8);
             if (payload->mField98 != 0) {
                 if ((payload->mFlags68 & 0x8000) == 0) {
-                    scnImN4DynStart();
+                    scnImN4DynStart(reinterpret_cast<CScnItemModelNw4r*>(payload->mField98));
                 }
                 simSetValue7E8(payload->mField98, 1);
                 scnImN4SetShadFlg(payload->mField98);

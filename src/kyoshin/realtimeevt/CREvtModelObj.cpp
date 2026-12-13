@@ -40,7 +40,6 @@ extern "C" int CfRes_tryDelegateLoad1(u32 packed, int);
 extern u32 getScnCounter__Fv(void);
 
 
-extern void simRefreshFlag8(CScnItemModel* model, float frame);
 
 extern int labs(int);
 

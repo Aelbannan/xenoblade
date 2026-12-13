@@ -39,12 +39,11 @@ extern "C" u32 simQueryLeafAnim(CScnItemModel* node);
 CScnItemModel::CScnItemModel(CScn* pParent, u32 resData)
     : CScnItem(pParent, 1), value2DC(0.0f), value2E0(0.0f), value2E4(0.0f),
       value2E8(0.0f), value2EC(0.0f), value2F0(0.0f), value2F4(0.0f),
-      value2F8(0.0f), value2FC(0.0f), value300(0.0f), value304(1.0f),
-      value308(1.0f), value30C(1.0f), value310(0.0f), value314(0.0f),
-      value318(0.0f), flags7A4(0), flags7A8(0), value7AC(0.0f), value7B0(1.0f),
-      field_0x7C4(0), field_0x7C8(0), value7CC(0.0f), value7D0(0.0f),
-      value7D4(0.0f), value7D8(0.0f), value7DC(0.0f), value7E0(0.0f),
-      value7E4(resData), value7E8(1), field_7EC(0), count820(0), field_854(0),
+      value2F8(0.0f), value2FC(0.0f), value300(0.0f), mScale(1.0f, 1.0f, 1.0f),
+      mPos(0.0f, 0.0f, 0.0f), flags7A4(0), flags7A8(0), value7AC(0.0f), value7B0(1.0f),
+      field_0x7C4(0), field_0x7C8(0), mDeltaTrans(0.0f, 0.0f, 0.0f),
+      mDeltaRot(0.0f, 0.0f, 0.0f),
+      value7E4(resData), value7E8(1), mPolyShadow(0), count820(0), field_854(0),
       value858(-1.0f), field_85C(0), field_860(0) {
     mTransform.clear();
     for (int i = 0; i < 4; i++) {

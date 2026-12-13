@@ -22,6 +22,7 @@
 #include "kyoshin/cf/CfTFile.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 // CfT_PlayRateGet is declared in CfGameManager.hpp as extern "C" float.
 
 // typed retail data (replaces old byte blobs): strings sized to retail gaps,
@@ -171,7 +172,7 @@ bodyStart:
         if ((this->mField2C & 0x08) != 0) {
             this->mField14 = lbl_eu_80666698;
             // Search helper kept live across the calls (retail r30).
-            cf::CCtrlNpcSearch* search = NpcCharView(this->mField28)->field_98;
+            CScnItemModel* search = NpcCharView(this->mField28)->field_98;
             if (search == 0)
                 goto mask08;
             if (simGetLeafAnimDist(search) < lbl_eu_806666A4)
@@ -193,8 +194,8 @@ bodyStart:
             // retail keeps this as an int tested with cmpi, not a bool.
             int ready = this->mField28->CfObject_checkTargetState();
             if (ready == 0) {
-                cf::CCtrlNpcSearch* s = NpcCharView(this->mField28)->field_98;
-                if (s != 0 && (s->field_7A4 & 0x00010000) != 0)
+                CScnItemModel* s = NpcCharView(this->mField28)->field_98;
+                if (s != 0 && (s->flags7A4 & 0x00010000) != 0)
                     ready = 1;
             }
             if (ready == 0)
@@ -248,7 +249,7 @@ bodyStart:
                 if (o->CfObject_getProgressLow() >= lbl_eu_806666A4)
                     goto tail;
             settle3:
-                scnImN4DynStart(reinterpret_cast<cf::CfObjectModelSub98*>(NpcCharView(o)->field_98));
+                scnImN4DynStart(static_cast<CScnItemModelNw4r*>(NpcCharView(o)->field_98));
             }
             goto tail;
         }
@@ -274,7 +275,7 @@ bodyStart:
                 if (o->CfObject_getProgressLow() >= lbl_eu_806666A4)
                     goto tail;
             settle4:
-                scnImN4DynStart(reinterpret_cast<cf::CfObjectModelSub98*>(NpcCharView(o)->field_98));
+                scnImN4DynStart(static_cast<CScnItemModelNw4r*>(NpcCharView(o)->field_98));
             }
             goto tail;
         }
@@ -296,7 +297,7 @@ bodyStart:
                 if (o->CfObject_getProgressLow() >= lbl_eu_806666A4)
                     goto tail;
             settle5:
-                scnImN4DynStart(reinterpret_cast<cf::CfObjectModelSub98*>(NpcCharView(o)->field_98));
+                scnImN4DynStart(static_cast<CScnItemModelNw4r*>(NpcCharView(o)->field_98));
             }
             goto tail;
         }
@@ -370,12 +371,12 @@ void cf::CtrlNpc::updateTalk() {
                     page <= 0x26)
                     flag = 0;
                 if (flag != 0) {
-                    cf::CCtrlNpcSearch* search = NpcCharView(this->mField28)->field_98;
+                    CScnItemModel* search = NpcCharView(this->mField28)->field_98;
                     if (search != 0) {
                         // retail compares against 0xFFFFFFFF (unsigned ->
                         // addis+cmplwi form).
                         u32 found =
-                            (u32)search->findNameIndex("JUhead");
+                            (u32)search->vfunc44("JUhead");
                         if (found != 0xFFFFFFFF) {
                             char* t = (char*)target;
                             if (t != 0) t -= 0x3E9C;

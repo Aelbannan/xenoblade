@@ -207,7 +207,7 @@ void cf::CfObjectMove::CfObject_UnkVirtualFunc4() {
         }
         if ((this->unk64 & 0x2) != 0 || (this->unk64 & 0x4) != 0) {
             if (this->mSubObj98 != 0) {
-                effReady = (this->mSubObj98->field_7A4 & 0x04000000) == 0;
+                effReady = (this->mSubObj98->flags7A4 & 0x04000000) == 0;
             }
             if (((cf::CfSubObj38Slots*)this->mSubObj38)->getCharEffect() != 0) {
                 if (this->mSubObj98 != 0) {
@@ -732,7 +732,7 @@ void cf::CfObjectMove::refreshPosition() {
         // The bit-3 test is normalized through the double-cntlzw idiom (the
         // retail booleanizes it; the top-level tests stay direct).
         if (((u32)__cntlzw((u32)__cntlzw(this->unk64 & 0x8) >> 5) >> 5) != 0) {
-            if ((this->mSubObj98->field_7A4 & 0x10000) != 0 && (*(volatile u32*)&gmGameFlags & 0x01040000) == 0) {
+            if ((this->mSubObj98->flags7A4 & 0x10000) != 0 && (*(volatile u32*)&gmGameFlags & 0x01040000) == 0) {
                 if (this->checkStateFlags8(0x1000) == 0) {
                     this->resetMoveTarget();
                     ((bool (*)(void*, void*))setAnimLastPos)(this->mTarget[0], &this->mPos);
@@ -908,11 +908,11 @@ void cf::CfObjectMove::initAnimTarget() {
         if (this->mSubObj98 != 0) {
             if (bit14 != 0) {
                 ((CScnItemModel*)this->mSubObj98)->vfunc50(1);
-                cf::CfObjectModelSub98* sub = this->mSubObj98;
+                CScnItemModelNw4r* sub = this->mSubObj98;
                 if (sub != 0) {
-                    void* p = sub->field_7EC;
+                    IScnPolyShadow* p = sub->mPolyShadow;
                     if (p != 0) {
-                        ((CActParam7ECTarget*)p)->field2A = (u8)this->field_6CC;
+                        static_cast<CScnMaruShadowNw4r*>(p)->mMono = (u8)this->field_6CC;
                     }
                 }
             } else {
@@ -926,11 +926,11 @@ void cf::CfObjectMove::initAnimTarget() {
                 this->mFlags68 |= 0x20000;
                 if (this->mSubObj98 != 0) {
                     ((CScnItemModel*)this->mSubObj98)->vfunc50(1);
-                    cf::CfObjectModelSub98* sub = this->mSubObj98;
+                    CScnItemModelNw4r* sub = this->mSubObj98;
                     if (sub != 0) {
-                        void* p = sub->field_7EC;
+                        IScnPolyShadow* p = sub->mPolyShadow;
                         if (p != 0) {
-                            ((CActParam7ECTarget*)p)->field2A = (u8)this->field_6CC;
+                            static_cast<CScnMaruShadowNw4r*>(p)->mMono = (u8)this->field_6CC;
                         }
                     }
                 }
@@ -938,10 +938,10 @@ void cf::CfObjectMove::initAnimTarget() {
         }
     }
     if ((this->unk64 & 0x4) != 0) {
-        cf::CfObjectModelSub98* sub = this->mSubObj98;
-        void* p = sub->field_7EC;
+        CScnItemModelNw4r* sub = this->mSubObj98;
+        IScnPolyShadow* p = sub->mPolyShadow;
         if (p != 0) {
-            ((CActParam7ECTarget*)p)->func08(1, lbl_eu_8066AF20);
+            p->pickScale(1, lbl_eu_8066AF20);
         }
     }
     u32 moveMode = this->mMode6C9.mid4;
@@ -958,10 +958,10 @@ void cf::CfObjectMove::initAnimTarget() {
         const u8* s = (const u8*)getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, lbl_eu_804FC550, gCurFldMapRow);
         u8 b = *s;
         if ((b & 0x2) != 0) {
-            this->mSubObj98->field_7A0 &= ~0x10000000;
+            this->mSubObj98->mEnvLight.mFlags &= ~0x10000000;
         }
         if ((b & 0x8) != 0) {
-            ScnEnvLgt_EnableFlag100((CScnEnvLgtData*)&this->mSubObj98->field_31C, 1);
+            ScnEnvLgt_EnableFlag100(&this->mSubObj98->mEnvLight, 1);
         }
     }
     if (this->mSubObj38 != 0) {
@@ -1445,7 +1445,7 @@ void* cf::CfObjectMove::CObjectParam_getParamPtr() {
 void cf::CfObjectMove::setMoveModeField(u32 value) {
     // Insert (value << 1) into bits 27-30 of mFlags6C9, then forward the
     // inserted nibble to the +0x98 sub-object's vtable +0x64 (tail call).
-    cf::CfObjectModelSub98* target = mSubObj98;
+    CScnItemModelNw4r* target = mSubObj98;
     mMode6C9.mid4 = value;
     if (target != 0) {
         reinterpret_cast<CScnItemModel*>(target)->vfunc64(mMode6C9.mid4);
@@ -1653,11 +1653,11 @@ void cf::CfObjectMove::setModelDisplayFlag(int flag) {
     if (mSubObj98 != 0) {
         if (flag != 0) {
             reinterpret_cast<CScnItemModel*>(mSubObj98)->vfunc50(1);
-            cf::CfObjectModelSub98* sub = mSubObj98;
+            CScnItemModelNw4r* sub = mSubObj98;
             if (sub != 0) {
-                CActParam7ECTarget* p = (CActParam7ECTarget*)sub->field_7EC;
+                IScnPolyShadow* p = sub->mPolyShadow;
                 if (p != 0) {
-                    p->field2A = (u8)field_6CC;
+                    static_cast<CScnMaruShadowNw4r*>(p)->mMono = (u8)field_6CC;
                 }
             }
         } else {
@@ -2061,8 +2061,8 @@ void cf::CfObjectMove::CfObjectModel_setModelVisible(int flag) {
         this->mFlags68 &= ~0x00200000;
     }
     for (int i = 0; i < 2; i++) {
-        cf::CfObjectModelSub98* s = (cf::CfObjectModelSub98*)this->mField6F8[i];
-        if (s != 0 && (((s->field_7A4 >> 1) & 1) != flag)) {
+        CScnItemModelNw4r* s = (CScnItemModelNw4r*)this->mField6F8[i];
+        if (s != 0 && (((s->flags7A4 >> 1) & 1) != flag)) {
             simSetFlag2OnTree((CScnItemModel*)s, flag);
         }
     }

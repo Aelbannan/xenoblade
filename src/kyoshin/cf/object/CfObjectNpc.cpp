@@ -16,6 +16,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 
 #include "kyoshin/plugin/ocBdat.hpp"
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
 
 // The eight float constants are written at their use sites; MWCC pools them in
@@ -93,9 +94,9 @@ void CfObjectNpc::CfObject_UnkVirtualFunc4() {
             this->checkStateFlags(1) == 0 &&
             this->checkStateFlags(0x10) == 0) {
             // Fast path: flag the model and reset the trigger timer.
-            CfObjectModelSub98* model = this->mSubObj98;
+            CScnItemModelNw4r* model = this->mSubObj98;
             if (model != nullptr) {
-                model->field_7A4 |= 0x80000000;
+                model->flags7A4 |= 0x80000000;
             }
             this->CfObject_refreshSubB0();
             this->CfObject_updateMoveRate();

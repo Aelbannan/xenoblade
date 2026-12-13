@@ -8,6 +8,7 @@
 #include "monolib/core/CSchedule.hpp"
 #include "monolib/core/CScheduleItem.hpp"
 #include "monolib/core/code_804DEDA8.hpp"
+#include "monolib/scn/CScn.hpp"
 #include "monolib/effect/CERand.hpp"
 
 #include "monolib/math/CVec3.hpp"
@@ -218,7 +219,7 @@ struct CResLookup {
     u8 _pad03;                 // 0x03
     u32 _pad04;                // 0x04
     CResLookupEntry* mEntries; // 0x08: {value,key} entries, 8-byte stride
-    u32* mTable;               // 0x0C: index -> u32 table (SchedRes_ResetAnimViaTable)
+    nw4r::g3d::ResFileData** mTable; // 0x0C: index -> model ResFile (SchedRes_ResetAnimViaTable)
     ResTable* mResTable;       // 0x10: res-table pointer (SchedRes_EntryByIndex)
 };
 
@@ -347,16 +348,12 @@ extern "C" u8* SchedRes_EntryByIndex(CResLookup* lookup, int index) {
     return (u8*)base + entries[index].offset;
 }
 
-// Import from monolib/src/scn/CScn.cpp (retail symbol Scn_ResetAnim, C linkage).
-extern "C" int Scn_ResetAnim(int a, int b, int c);
-
-// Look up mTable[index]; a non-zero entry is forwarded to Scn_ResetAnim along
-// with the caller's argument. The -1 third argument is dead at the callee
-// (Scn_ResetAnim hard-codes 8 into r5) but kept for byte-identical codegen.
-extern "C" int SchedRes_ResetAnimViaTable(CResLookup* lookup, int a, int index) {
-    u32 entry = lookup->mTable[index];
+// Look up mTable[index]; a non-zero entry is handed to CScn::createModel.
+// The -1 argument is dead at the callee (createModel passes 8 in r5).
+extern "C" CScnItemModel* SchedRes_ResetAnimViaTable(CResLookup* lookup, CScn* scene, int index) {
+    nw4r::g3d::ResFileData* entry = lookup->mTable[index];
     if (entry != 0) {
-        return Scn_ResetAnim(a, entry, -1);
+        return scene->createModel(entry, -1);
     }
     return 0;
 }

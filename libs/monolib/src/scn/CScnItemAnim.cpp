@@ -49,7 +49,7 @@ extern "C" nw4r::g3d::ResAnmChr ItemAnim_GetChr_E708(CScnItemAnim* pAnim, int in
 // Binds the ResFile, creates a CScnItemAnim (kind 2) in the scene's item pool
 // and registers it back into the pool. Returns the item, or null when the
 // file has no chr-anm data.
-extern "C" CScnItemAnim* __ct__8049E710(CScn* pScn, nw4r::g3d::ResFileData* data, u32 param) {
+extern "C" CScnItemAnim* __ct__8049E710(CScn* pScn, nw4r::g3d::ResFileData* data, const char* name) {
     ResFileAC resFile(data);
     if (!resFile.HasResAnmChr()) {
         return 0;
@@ -60,6 +60,6 @@ extern "C" CScnItemAnim* __ct__8049E710(CScn* pScn, nw4r::g3d::ResFileData* data
     CScnItemAnim* item =
         new (CScnItemPool_allocSmallSlot((u8*)pScn->mItemPool)) CScnItemAnim(pScn, data);
 
-    ((u32 (*)(u8*, void*, u32))CScnItemPool_registerOtherList)((u8*)pScn->mItemPool, item, param);
+    CScnItemPool_registerOtherList((u8*)pScn->mItemPool, item, (u32)name);
     return item;
 }

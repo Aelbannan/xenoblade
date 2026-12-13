@@ -115,16 +115,7 @@ extern "C" void makePerspProj__8CGXCacheFv(CGXCache* cache, f32* projOut,
 
 // Scene-item pool helpers (retail reloc names are unmangled short forms, so
 // C-linkage declarations reproduce them; the retail map resolves the symbols).
-struct CScnCameraItemHost;
-
 u8* CScnItemPool_allocBigSlot(u8* owner);
-
-
-// Host object for ScnCamFactory: a scene-item pool at +0x60.
-struct CScnCameraItemHost {
-    u8 pad_0x00[0x60];
-    u8* mPool;                   // 0x60 - scene-item pool
-};
 
 
 
@@ -642,8 +633,8 @@ extern "C" void ScnCamTurnAim(CScnItemCamera* self, const ml::CVec3* delta) {
 // then rebuild its frustum parameters. Returns the new camera (or null when
 // the pool is full).
 // ============================================================
-CScnItemCamera* ScnCamFactory(CScnCameraItemHost* self, int arg2) {
-    if (CScnItemPool_hasFreeSlot((u8*)self->mPool, 4) == 0) {
+CScnItemCamera* ScnCamFactory(CScn* scene, int arg2) {
+    if (CScnItemPool_hasFreeSlot((u8*)scene->mItemPool, 4) == 0) {
         return 0;
     }
 
@@ -651,7 +642,7 @@ CScnItemCamera* ScnCamFactory(CScnCameraItemHost* self, int arg2) {
     ml::FixStr<32> str(true);
     str.format(sCameraFormat, arg2);
 
-    u8* alloc = CScnItemPool_allocBigSlot(self->mPool);
+    u8* alloc = CScnItemPool_allocBigSlot((u8*)scene->mItemPool);
     CScnItemCamera* cam = (CScnItemCamera*)alloc;
     if (alloc != 0) {
         // Construct the Nw4r camera. The try/catch is the retail exception
@@ -659,7 +650,7 @@ CScnItemCamera* ScnCamFactory(CScnCameraItemHost* self, int arg2) {
         // extab around the constructor call; the handler rethrows via the
         // runtime __throw(0, 0, 0) (retail `li r3,0; li r4,0; li r5,0; bl
         // __throw`).
-        new (alloc) CScnItemCameraNw4r((CScn*)self, (const char*)&str);
+        new (alloc) CScnItemCameraNw4r(scene, (const char*)&str);
     }
 
     CScnItemCameraLayout* lay = (CScnItemCameraLayout*)cam;
@@ -720,7 +711,7 @@ CScnItemCamera* ScnCamFactory(CScnCameraItemHost* self, int arg2) {
     lay->mDepthFarNear = lay->mDepthNear * lay->mAspectRatio;
     lay->mDepthFar = lay->mDepthMid * lay->mAspectRatio;
 
-    ((u32 (*)(u8*, void*, u32))CScnItemPool_registerOtherList)((u8*)self->mPool, alloc, 0);
+    CScnItemPool_registerOtherList((u8*)scene->mItemPool, cam, 0);
     return cam;
 }
 

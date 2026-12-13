@@ -52,7 +52,6 @@ extern "C" {
     void* scnLgtCreateEnvController(CScnEnvLgtCtrlResList* mgr, const void* name, int flag);
     void scnLgtRemoveLgtItem(CScnEnvLgtCtrlResList* mgr, void* resource);
     void scnLgtPushLgtValue(CScnEnvLgtCtrlResList* mgr, u16 value, float amount);
-    void* scnImN4BuildByIdx(void* r3, void* r4, u32 r5, u32 r6, u32 r7, u32 r8);
     extern "C++" void CfModel_InstallSub(cf::CfObjectModel* self, cf::CfObjectModelSub98* arg);  // kyoshin/cf/object/CfObjectModel.hpp
 
     // ---- CfRes helpers ----

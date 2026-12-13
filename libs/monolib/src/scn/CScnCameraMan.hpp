@@ -39,17 +39,7 @@ struct CScnCameraList {
     CScnCameraNode* sentinel; // +0x04
 };
 
-// Parameter object for the camera manager: view id at +0x4C, pool at +0x60.
-// The opaque field at +0x54 is handed to the view release/attach callbacks
-// (enqueueContextMsg and the vtable+0xB8 slot) as a pointer.
-struct CScnCameraParam {
-    u8 _00[0x4C];         // +0x00
-    u32 mViewId;          // +0x4C - current view id
-    u8 _50[4];            // +0x50
-    u32 field_0x54;       // +0x54 - opaque; its address is passed to view callbacks
-    u8 _58[8];            // +0x58 .. +0x60
-    u8* mPool;            // +0x60 - scene item pool
-};
+class CScn;
 
 // Event payload object handed to WorkEvent1: indexed accessors resolve slots
 // in an array at +0x1104 (defined with C linkage in work/CEvent1.cpp).
@@ -100,7 +90,7 @@ extern "C" void* CScnItemPool_lookupSubPool(void* pool, int kind);
 // current camera through the scene pool's camera item list.
 class CScnCameraMan : public IWorkEvent {
 public:
-    CScnCameraMan(CScnCameraParam* param);
+    CScnCameraMan(CScn* scene);
     virtual ~CScnCameraMan();
     virtual bool WorkEvent1(UNKTYPE* r4, const char* r5);
     virtual bool WorkEvent3(UNKTYPE* r4);
@@ -113,22 +103,20 @@ public:
     CWorkThread* getViewThread(s32 id);
     CScnCameraItem* findItem(s32 id);
     CScnCameraItem* getItem(s32 id);
-    CScnCameraItem* findViewItem(CScnCameraParam* param);
-    CScnCameraItem* getViewItem(CScnCameraParam* param);
+    CScnCameraItem* findViewItem(CView* view);
+    CScnCameraItem* getViewItem(CView* view);
 
     // +0x00: vtable (compiler-managed)
-    CScnCameraParam* mParam;   // +0x04
+    CScn* mScene;              // +0x04 owning scene
     u32 mViews[10];            // +0x08 - camera id -> view id table
     u32 mCount;                // +0x30
     s32 mCamId;                // +0x34
 };
 
 class CScnItemCamera;
-// Scene-item pool host whose +0x60 field is the pool (see CScnItemCamera.cpp).
-struct CScnCameraItemHost;
 // Camera-manager factory: creates camera `idx` in the pool (defined in
 // CScnItemCamera.cpp).
-CScnItemCamera* ScnCamFactory(CScnCameraItemHost* self, int idx);
+CScnItemCamera* ScnCamFactory(CScn* scene, int idx);
 
 // Tail mirror of CGXCache: the read-only CGXCache.hpp header stops before the
 // scissor-rect fields, so the s16 scissor deltas used by the camera aspect

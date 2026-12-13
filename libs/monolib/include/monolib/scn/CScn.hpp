@@ -33,6 +33,9 @@ struct ScnRenderCB {
 
 class CScnCameraMan;
 class CScnItemId;
+class CScnItemModel;
+class CScnItemAnim;
+namespace nw4r { namespace g3d { struct ResFileData; } }
 class CScnVirtualLight;
 class CScnLightMan;
 class CScnFogMan;
@@ -67,6 +70,12 @@ public:
     u32 getGroupHandle();
     void releaseItem(u32 key);
     CScnItemId* createItemId(u32 value, const char* name);
+    // Model / animation item factories (relays to the CScnItemModel and
+    // CScnItemAnim creators).
+    CScnItemModel* loadModel(nw4r::g3d::ResFileData* data, s32 param, u32 enable);
+    CScnItemModel* loadModel(nw4r::g3d::ResFileData* data);
+    CScnItemModel* createModel(nw4r::g3d::ResFileData* data, int);
+    CScnItemAnim* createItemAnim(nw4r::g3d::ResFileData* data, const char* name);
     CScnBloomView* getBloom();
 
     // Fade wrappers over mFadeMan (CScnFadeMan).

@@ -458,7 +458,6 @@ extern "C" void func_80080F48__Q22cf13CfGameManagerFv(u32 value, cf::CfResPcLoad
 // C-ABI imports used by CfResPcImpl_open / CfResPcImpl_reload (defined in IResInfo.cpp /
 // CfGameManager.cpp / the model layer). extern "C" keeps the call-site relocs
 // at the plain retail names.
-extern "C" u8* scnImN4BuildByIdx(u8* global, u8* handle, int a, int b, int c, int d);
 extern "C" u32 scnImN4SetShadowNd(void* obj, u32 bdat, u32 arg);
 extern "C" void scnImN4StampShadNd(void* obj, u32 bdat, f32 f1, f32 f2);
 int CfRes_tryDelegateLoad0(int a, int b);
@@ -470,7 +469,6 @@ class CScn;
 CScn* CfRes_getScene();
 class CMcaFile;
 extern "C" void __ct__CMcaFile(CMcaFile* self, void* data);
-extern "C" void* Scn_InitGlobalA(void* global, void* data, void* buf);
 
 // Area-id table walked by CfResPcImpl_refreshMapAreaEvents (8 x 8-byte entries, .data).
 // Defined as struct bytes in CfResPcImpl.cpp (Elv pattern); this decl stays
@@ -493,7 +491,6 @@ namespace cf { class CfObjectModel; struct CfObjectModelSub98; } void CfModel_In
 extern "C" u8* initMcaFile(CScn* scene, u32 id, const char* name);
 extern "C" void simResetAnimAtC(void* obj, const char* name);
 extern "C" void simAttachModel(void* obj, u8* handle);
-extern "C" void* Scn_SetupAnim(CScn* scene, u32 id, int a, int b);
 extern "C" char* Tok_FormatRes(void* handle);
 extern "C" int ScnRes_Notify5Ptr_E470(void* a1, void* a2, void* a3, void* a4, void* a5);
 extern "C" void* __dynamic_cast(void* obj, long offset, const void* src_type,

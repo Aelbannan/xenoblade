@@ -6,6 +6,7 @@
 #define IWORK_EVENT_INLINE_DTOR
 #include <types.h>
 #include "libs/monolib/src/scn/CScnCameraMan.hpp"
+#include "monolib/scn/CScn.hpp"
 #include <revolution/MTX.h>
 #include "monolib/device/CDeviceGX.hpp"
 #include "monolib/device/CDeviceVI.hpp"
@@ -24,10 +25,10 @@ const char* sCamSetCmdKey = camSetCmdFormat;
 // name-guess: retail .sdata 0x80663A0C holds the no-view sentinel.
 u32 sNoViewId = 0xFFFFFFFF;
 
-// Stores the camera parameter block, fills every view slot with the "no view"
+// Stores the owning scene, fills every view slot with the "no view"
 // sentinel, then creates the ten default cameras (0..9) in the scene pool.
-CScnCameraMan::CScnCameraMan(CScnCameraParam* param) {
-    mParam = param;
+CScnCameraMan::CScnCameraMan(CScn* scene) {
+    mScene = scene;
     mCamId = 0;
     // The counter is a plain int (retail has no u16 masking): each slot
     // stores its index to mCount and is filled through mCount, so every
@@ -44,45 +45,36 @@ CScnCameraMan::CScnCameraMan(CScnCameraParam* param) {
     }
     mCount = 10;
     for (int i = 0; i < 10; i++) {
-        ScnCamFactory((CScnCameraItemHost*)mParam, i);
+        ScnCamFactory(mScene, i);
     }
 }
 
 CScnCameraMan::~CScnCameraMan() {
     // Release every view this camera manager had registered (vtable+0xB8 with
-    // the param block), then free the object when the deleting flag is set.
+    // the scene's IWorkEvent base), then free the object when the deleting flag is set.
     for (s16 i = 0; i < mCount; i++) {
         CView* view = CViewRoot::getView(mViews[i]);
         if (view != NULL) {
-            CScnCameraParam* param = mParam;
-            if (param != NULL) {
-                param = (CScnCameraParam*)&param->field_0x54;
-            }
-            view->CView_UnkVirtualFunc4((IWorkEvent*)param);
+            IWorkEvent* event = mScene;
+            view->CView_UnkVirtualFunc4(event);
         }
     }
 }
 
 // Registers `view` at mViews[idx]: first releases the previously registered
-// view (vtable+0xB8 with the param block) when it is still valid and differs
-// from the new one, then hands the new view the param block and stores its id.
+// view (vtable+0xB8 with the scene's IWorkEvent base) when it is still valid and
+// differs from the new one, then hands the new view the scene event and stores its id.
 void CScnCameraMan::swapViewParam(CView* view, u32 idx) {
     u32 vid = mViews[idx];
     if (vid != 0xFFFFFFFF && vid != view->mWorkID) {
         CView* v = CViewRoot::getView(vid);
         if (v != NULL) {
-            CScnCameraParam* param = mParam;
-            if (param != NULL) {
-                param = (CScnCameraParam*)&param->field_0x54;
-            }
-            v->CView_UnkVirtualFunc4((IWorkEvent*)param);
+            IWorkEvent* event = mScene;
+            v->CView_UnkVirtualFunc4(event);
         }
     }
-    CScnCameraParam* param = mParam;
-    if (param != NULL) {
-        param = (CScnCameraParam*)&param->field_0x54;
-    }
-    view->enqueueContextMsg((u32)param);
+    IWorkEvent* event = mScene;
+    view->enqueueContextMsg((u32)event);
     mViews[idx] = view->mWorkID;
 }
 
@@ -91,8 +83,8 @@ void CScnCameraMan::swapViewParam(CView* view, u32 idx) {
 // shape is what makes the inlined body emit retail's bne-continue/b-found
 // branch pair instead of a folded single beq (see MWCC_CASES btm_bda_to_acl).
 static CScnCameraItem* findCamByViewId(CScnCameraMan* cam, CView* view) {
-    CScnCameraParam* p = cam->mParam;
-    u8* pool = p->mPool;
+    CScn* p = cam->mScene;
+    CScnItemPool* pool = p->mItemPool;
     CScnCameraNode* node;
     CScnCameraNode* sentinel =
         ((CScnCameraList*)CScnItemPool_lookupSubPool(pool, 4))->sentinel;
@@ -158,7 +150,7 @@ void CScnCameraMan::refreshCurrentCamera() {
     }
 
     CScnCameraList* list =
-        (CScnCameraList*)CScnItemPool_lookupSubPool(mParam->mPool, 4);
+        (CScnCameraList*)CScnItemPool_lookupSubPool(mScene->mItemPool, 4);
     CScnCameraItem* item = findCamById(list->sentinel, id);
     item->vf3();
 }
@@ -183,7 +175,7 @@ CWorkThread* CScnCameraMan::getViewThread(s32 id) {
     }
 
     CScnCameraList* list =
-        (CScnCameraList*)CScnItemPool_lookupSubPool(mParam->mPool, 4);
+        (CScnCameraList*)CScnItemPool_lookupSubPool(mScene->mItemPool, 4);
     CScnCameraNode* node;
     CScnCameraNode* sentinel = list->sentinel;
     node = sentinel->next;
@@ -220,7 +212,7 @@ CScnCameraItem* CScnCameraMan::findItem(s32 id) {
     }
 
     CScnCameraList* list =
-        (CScnCameraList*)CScnItemPool_lookupSubPool(mParam->mPool, 4);
+        (CScnCameraList*)CScnItemPool_lookupSubPool(mScene->mItemPool, 4);
     CScnCameraNode* sentinel = list->sentinel;
     CScnCameraNode* node = sentinel->next;
     while (node != sentinel) {
@@ -240,7 +232,7 @@ CScnCameraItem* CScnCameraMan::getItem(s32 id) {
     }
 
     CScnCameraList* list =
-        (CScnCameraList*)CScnItemPool_lookupSubPool(mParam->mPool, 4);
+        (CScnCameraList*)CScnItemPool_lookupSubPool(mScene->mItemPool, 4);
     CScnCameraNode* node;
     CScnCameraNode* sentinel = list->sentinel;
     node = sentinel->next;
@@ -257,19 +249,19 @@ CScnCameraItem* CScnCameraMan::getItem(s32 id) {
 // Finds the camera item whose view id (cam->mViews[mIndex]) matches the
 // parameter's current view id.
 // NOTE (byte-matching): MWCC's allocation here is shape-sensitive - the view
-// table read must be a named local compared against param->mViewId in that
+// table read must be a named local compared against view->mWorkID in that
 // order, and sentinel must be declared before node, or sentinel/node land in
 // r6/r7 instead of the retail r5/r6.
-CScnCameraItem* CScnCameraMan::findViewItem(CScnCameraParam* param) {
-    CScnCameraParam* p = mParam;
-    u8* pool = p->mPool;
+CScnCameraItem* CScnCameraMan::findViewItem(CView* view) {
+    CScn* p = mScene;
+    CScnItemPool* pool = p->mItemPool;
     CScnCameraNode* sentinel =
         ((CScnCameraList*)CScnItemPool_lookupSubPool(pool, 4))->sentinel;
     CScnCameraNode* node = sentinel->next;
     while (node != sentinel) {
         CScnCameraItem* item = node->item;
         u32 viewId = mViews[item->mIndex];
-        if (viewId == param->mViewId) {
+        if (viewId == view->mWorkID) {
             return item;
         }
         node = node->next;
@@ -279,19 +271,19 @@ CScnCameraItem* CScnCameraMan::findViewItem(CScnCameraParam* param) {
 
 // Same view-id camera lookup as findViewItem.
 // NOTE (byte-matching): residual vs retail is purely MWCC register coloring:
-// retail colors node=r5/sentinel=r6 with the mParam load hoisted ahead of the
+// retail colors node=r5/sentinel=r6 with the mScene load hoisted ahead of the
 // callee-saves; every tried declaration/body shape yields either
 // sentinel=r5/node=r6 (this form, fewest mismatches) or sentinel=r6/node=r7.
 // Instruction sequence, control flow, size and relocs match exactly.
-CScnCameraItem* CScnCameraMan::getViewItem(CScnCameraParam* param) {
-    CScnCameraParam* p = mParam;
-    CScnCameraList* list = (CScnCameraList*)CScnItemPool_lookupSubPool(p->mPool, 4);
+CScnCameraItem* CScnCameraMan::getViewItem(CView* view) {
+    CScn* p = mScene;
+    CScnCameraList* list = (CScnCameraList*)CScnItemPool_lookupSubPool(p->mItemPool, 4);
     CScnCameraNode* node = list->sentinel->next;
     CScnCameraNode* sentinel = list->sentinel;
     while (node != sentinel) {
         CScnCameraItem* item = node->item;
         u32 viewId = mViews[item->mIndex];
-        if (viewId == param->mViewId) {
+        if (viewId == view->mWorkID) {
             return item;
         }
         node = node->next;
@@ -313,7 +305,7 @@ bool CScnCameraMan::WorkEvent3(UNKTYPE* event) {
         }
 
         CScnCameraItem* item = findCamById2(
-            camId, (CScnCameraList*)CScnItemPool_lookupSubPool(mParam->mPool, 4));
+            camId, (CScnCameraList*)CScnItemPool_lookupSubPool(mScene->mItemPool, 4));
         if (item != NULL) {
             CScriptCode::parseLines(this, (u8*)ev->pData, ev->dataSize);
             return true;
@@ -348,7 +340,7 @@ bool CScnCameraMan::WorkEvent1(UNKTYPE* payload, const char* cmd) {
     s32 camId = mCamId;
 
     CScnCameraList* list =
-        (CScnCameraList*)CScnItemPool_lookupSubPool(mParam->mPool, 4);
+        (CScnCameraList*)CScnItemPool_lookupSubPool(mScene->mItemPool, 4);
     CScnItemCamera* item = NULL;
     for (CScnCameraNode* node = list->sentinel->next; node != list->sentinel;
          node = node->next) {

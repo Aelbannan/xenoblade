@@ -99,7 +99,6 @@ void CrySupUnloadLayout(void* dispObj);
 void CrySupDrawLayout(void*, void*);
 void tickAnimFrame(void*);
 void releaseAnimObj(void*, void*);
-void* Scn_SetupAnim(void*, int, int, ...);
 void simSetLeafFlag4000(void*, int);
 extern "C" void simAttachModel(void*, void*);
 void simMarkTree100000(void*, int);
@@ -2554,8 +2553,7 @@ void CModelDispMakeCrystal::SetupDispBuffers() {
         // Retail reuses the base+0x28 value (still in r4 from the check) as
         // the allocator's second argument.
         *reinterpret_cast<void**>(base + 0x20) =
-            Scn_SetupAnim(*reinterpret_cast<void**>(base + 0xc),
-                          *reinterpret_cast<u32*>(base + 0x28), -1, 1);
+            (*reinterpret_cast<CScn**>(base + 0xc))->loadModel(*reinterpret_cast<nw4r::g3d::ResFileData**>(base + 0x28), -1, 1);
         simSetLeafFlag4000(*reinterpret_cast<void**>(base + 0x20), 1);
         simMarkTree100000(*reinterpret_cast<void**>(base + 0x20), 1);
         reinterpret_cast<CScnItemModel*>(*reinterpret_cast<void**>(base + 0x20))->vfunc48(
@@ -2637,10 +2635,10 @@ void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
     CMCCryChgActor* actor =
         reinterpret_cast<CMCCryChgActor*>(getCfObjectPc(reinterpret_cast<cf::CfObjectMove*>(cfMove)));
     int ready = actor != nullptr ? 1 : 0;
-    u32 crystalCount = 0;
+    nw4r::g3d::ResFileData* modelData = 0;
     if (actor != nullptr) {
-        crystalCount = actor->field_3f2c;
-        if (crystalCount == 0) ready = 0;
+        modelData = actor->field_3f2c;
+        if (modelData == 0) ready = 0;
         if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_isMoveActiveNow() == 0) ready = 0;
         if (sub->field_5a4 == 0) {
             if (sub->field_5a0 == 0) {
@@ -2660,7 +2658,7 @@ void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
     CMCCrySelfFields* objs = reinterpret_cast<CMCCrySelfFields*>(this);
     if (sub->field_00 == nullptr && ready != 0) {
         // Build the crystal display model for this slot.
-        sub->field_00 = Scn_SetupAnim(objs->field_0c, crystalCount, -1, 1);
+        sub->field_00 = objs->field_0c->loadModel(modelData, -1, 1);
         sub->mCrystalVals[1] =
             (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(1) >> 12) &
             0x3ff;
@@ -2766,9 +2764,7 @@ void CModelDispMakeCrystal::RebuildSubStruct(u8* subp) {
     if (anyLoaded == 0) {
         // Build the display model from the re-armed buffers (shared tail
         // with CModelDispMakeCrystal::BuildCrystalList's initial build).
-        sub->field_00 = Scn_SetupAnim(
-            *reinterpret_cast<void**>(reinterpret_cast<u8*>(this) + 0xc),
-            *reinterpret_cast<u32*>(subp + 0x568), -1, 1);
+        sub->field_00 = (*reinterpret_cast<CScn**>(reinterpret_cast<u8*>(this) + 0xc))->loadModel(*reinterpret_cast<nw4r::g3d::ResFileData**>(subp + 0x568), -1, 1);
         simSetLeafFlag4000(sub->field_00, 1);
         simMarkTree100000(sub->field_00, 1);
         if (sub->field_00 == 0) return;

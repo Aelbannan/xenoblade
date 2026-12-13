@@ -8,6 +8,7 @@
 #include "monolib/scn/CScn.hpp"
 #include "monolib/util/MemManager.hpp"
 #include <monolib/scn/CScnItemCameraNw4r.hpp>
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
 // Cross-unit pool iterator (retail C-ABI, unmangled symbol; defined in
 // CScnItemPool.cpp). Iterates the pool's reslist and clears matching
@@ -235,8 +236,8 @@ void* simGetLeafActData(void* object) {
 // shape, recursing simMarkTree80000(c, 1) at depth 3), then sync bit 9 of
 // self->flags7A4 onto the model (set 0x40 / clear 0x400000), notify via
 // vtable 0x64 and return 1. extern "C" keeps the call reloc names verbatim.
-extern "C" u32 simAttachModel(CScnItemModel* itemModel, void* nameParam) {
-    CScnItemModel* model = Scn_SetupAnimDefault((u32)itemModel->mParent, nameParam);
+extern "C" u32 simAttachModel(CScnItemModel* itemModel, nw4r::g3d::ResFileData* data) {
+    CScnItemModel* model = itemModel->mParent->loadModel(data);
     if (model == 0) {
         return 0;
     }
@@ -336,7 +337,7 @@ u32 simCoupleModel(CScnItemModel* itemModel, void* nameParam) {
     if (itemModel->field_0x7C4 != 0) {
         return 1;
     }
-    CScnItemModel* model = Scn_SetupAnimDefault((u32)itemModel->mParent, nameParam);
+    CScnItemModel* model = itemModel->mParent->loadModel((nw4r::g3d::ResFileData*)nameParam);
     if (model == 0) {
         return 0;
     }
@@ -2249,11 +2250,12 @@ void CScnItemModel::vfuncD0() {
     }
 }
 
-extern "C" void scnImN4BuildByIdx(void* a, void* b, void* c, void* d, void* e, int f);
-extern "C" void simFwdAnimSetup102(u8* itemModel, void* b, void* c, void* d, void* e) { scnImN4BuildByIdx(itemModel, b, c, d, e, 102); }
-
-extern "C" void scnImN4CreateModel(void* itemModel);
-extern "C" void simFwdAnimReset(void* itemModel) { scnImN4CreateModel(itemModel); }
+extern "C" CScnItemModel* simFwdAnimSetup102(CScn* scene, nw4r::g3d::ResFileData* data, s32 param, u32 enable, int index) {
+    return scnImN4BuildByIdx(scene, data, param, enable, index, 102);
+}
+extern "C" CScnItemModel* simFwdAnimReset(CScn* scene, nw4r::g3d::ResFileData* data, u32 param) {
+    return scnImN4CreateModel(scene, data, param);
+}
 
 // simGetTvFadeConst: return the TV-format dependent float constant.
 float simGetTvFadeConst() {
@@ -2284,11 +2286,11 @@ void CScnItemModel::vfunc88(int enable) {
     }
 }
 
-extern "C" void simSetFlag2000000(u8* itemModel, u32 enable) {
+extern "C" void simSetFlag2000000(CScnItemModel* itemModel, u32 enable) {
     if (enable != 0) {
-        ((CScnItemModel*)itemModel)->flags7A4 |= 0x02000000;
+        itemModel->flags7A4 |= 0x02000000;
     } else {
-        ((CScnItemModel*)itemModel)->flags7A4 &= ~0x02000000;
+        itemModel->flags7A4 &= ~0x02000000;
     }
 }
 

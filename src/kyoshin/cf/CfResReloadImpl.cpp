@@ -436,7 +436,7 @@ void advanceReload(cf::CfResReloadImpl* self) {
         if (self->field_00->field_98 == 0) {
             u8* slot18 = entry->field_2C->lookupNameSlot0((ResInfoEntry*)entry);
             self->field_00->field_90 = slot18;
-            u8* h = scnImN4BuildByIdx((u8*)gmScene, self->field_00->field_90, -1, 1, 0, 0x76);
+            CScnItemModelNw4r* h = scnImN4BuildByIdx(gmScene, (nw4r::g3d::ResFileData*)self->field_00->field_90, -1, 1, 0, 0x76);
             CfModel_InstallSub((cf::CfObjectModel*)self->field_00, (cf::CfObjectModelSub98*)h);
         }
     }

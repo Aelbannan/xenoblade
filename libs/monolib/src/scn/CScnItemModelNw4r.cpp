@@ -1824,12 +1824,11 @@ void CScnItemModelNw4r::ExecCallback_DRAW_XLU(nw4r::g3d::ScnObj::Timing mode,
 // (align 0x20). The +0x7A4 0x800000 flag mirrors the ResFile bind result.
 // Returns the new model, or 0 when busy / out of pool space / the file is
 // invalid.
-extern "C" CScnItemModelNw4r* scnImN4BuildByIdx(CScn* scn,
-                                 nw4r::g3d::ResFileData* resFileData,
+extern "C" CScnItemModelNw4r* scnImN4BuildByIdx(CScn* scn, nw4r::g3d::ResFileData* resFileData,
                                  u32 param, u32 enable, int index, u32 flags) {
     bool bound;
     mtl::ALLOC_HANDLE handle;
-    u8* pool;
+    CScnItemPool* pool;
     CScnItemModelNw4r* model;
     if (scn->unk_3E4 != 0) {
         return 0;
@@ -1869,9 +1868,9 @@ extern "C" CScnItemModelNw4r* scnImN4BuildByIdx(CScn* scn,
     if (model == 0) {
         return 0;
     }
-    pool = (u8*)scn->mItemPool;  // retail loads the pool before the vtable call
+    pool = scn->mItemPool;  // retail loads the pool before the vtable call
     u32 listId = ((CScnItemModelNw4rVtbl*)model)->v04();
-    ((u32 (*)(u8*, void*, u32))CScnItemPool_registerOtherList)((u8*)pool, model, listId);
+    CScnItemPool_registerOtherList((u8*)pool, model, listId);
     if (!bound) {
         model->flags7A4 |= 0x800000;
     } else {
@@ -1885,8 +1884,7 @@ extern "C" CScnItemModelNw4r* scnImN4BuildByIdx(CScn* scn,
 // scene-item pool. The +0x7A4 0x800000 flag mirrors the ResFile bind result;
 // +0x7A8 bit 9 is raised on the new model. Returns the new model, or 0 when
 // busy / out of pool space / the file is invalid.
-extern "C" CScnItemModelNw4r* scnImN4CreateModel(CScn* self,
-                                 nw4r::g3d::ResFileData* resFileData,
+extern "C" CScnItemModelNw4r* scnImN4CreateModel(CScn* self, nw4r::g3d::ResFileData* resFileData,
                                  u32 param) {
     CScnItemModelNw4r* model;
     if (self->unk_3E4 != 0) {
@@ -1921,9 +1919,9 @@ extern "C" CScnItemModelNw4r* scnImN4CreateModel(CScn* self,
     if (model == 0) {
         return 0;
     }
-    u8* pool = (u8*)self->mItemPool;  // retail loads the pool before the vtable call
+    CScnItemPool* pool = self->mItemPool;  // retail loads the pool before the vtable call
     u32 listId = ((CScnItemModelNw4rVtbl*)model)->v04();
-    ((u32 (*)(u8*, void*, u32))CScnItemPool_registerOtherList)((u8*)pool, model, listId);
+    CScnItemPool_registerOtherList((u8*)pool, model, listId);
     if (!bound) {
         model->flags7A4 |= 0x800000;
     } else {

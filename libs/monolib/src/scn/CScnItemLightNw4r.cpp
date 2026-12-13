@@ -7,11 +7,7 @@
 #include "libs/monolib/src/scn/CScnItemLight.hpp"
 #include <monolib/util/FixStr.hpp>
 #include "monolib/util/MemManager.hpp"
-
-extern "C" {
-    extern "C++" u32 CScnItemPool_hasFreeSlot(u8* pool, s32 kind);
-    extern "C++" u32 CScnItemPool_registerOtherList(u8* pool, u8* item);
-}
+#include "monolib/scn/CScnItemPool.hpp"
 
 extern "C" CScnItemLightNw4r* __ct__CScnItemLightNw4r(CScn* ths, int index,
                                                       void* pUserData) {
@@ -22,6 +18,6 @@ extern "C" CScnItemLightNw4r* __ct__CScnItemLightNw4r(CScn* ths, int index,
     str.format("Global(%d)", index);
     CScnItemLightNw4r* light = new (ths->getGroupHandle())
         CScnItemLightNw4r(ths, str.c_str(), index, pUserData);
-    ((u32 (*)(u8*, void*, u32))CScnItemPool_registerOtherList)((u8*)ths->mItemPool, light, 0);
+    CScnItemPool_registerOtherList((u8*)ths->mItemPool, light, 0);
     return light;
 }

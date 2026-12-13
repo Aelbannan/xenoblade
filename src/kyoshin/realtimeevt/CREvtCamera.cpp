@@ -13,8 +13,6 @@
 // External function declarations
 extern "C" {
     void cfCam_setClear04(void* mgr, u32 mask, int flag);
-    CScnItemModel* Scn_SetupAnim(u32 global, u8* handle, int flag, int flag2);
-    void* Scn_InitGlobalA(void* mgr, void* param, int flag);
     float simGetLeafAnimDist2(void* obj);
     void simBindChrAnim(void* obj, void* param, int a, int b, int c, int d, int e);
 
@@ -185,7 +183,7 @@ void cf::CREvtCamera::vfunc_04() {
     StaticDataHandle handle;
     CLibStaticData::getStaticFileData(lbl_eu_805036D8, &handle, 0);
     if (handle.data) {
-        CScnItemModel* obj = Scn_SetupAnim((u32)gmScene, (u8*)handle.data, -1, 1);
+        CScnItemModel* obj = gmScene->loadModel((nw4r::g3d::ResFileData*)handle.data, -1, 1);
         mField1C = (u32)obj;
         simSetFlag2000Chain(obj, 1);
         simSetLeafDist7B0((CScnItemModel*)mField1C, lbl_eu_806678B0);
@@ -279,7 +277,7 @@ void REvtCam_SetupEvent(CREvtCamera* self, void* eventData, void* someParam) {
             self->mField20 = 0;
         }
         if (eventData) {
-            void* taskObj = Scn_InitGlobalA((void*)gmScene, eventData, 0);
+            void* taskObj = gmScene->createItemAnim((nw4r::g3d::ResFileData*)eventData, 0);
             self->mField20 = (u32)taskObj;
             simBindChrAnim((void*)self->mField1C, taskObj, 0, 0, 0, 1, -1);
             self->mField43C = (s32)(u32)simGetLeafAnimDist2((void*)self->mField1C);

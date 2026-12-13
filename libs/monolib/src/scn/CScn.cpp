@@ -194,18 +194,18 @@ bool Scn_ReleaseItem(CScnItem* item) {
 void CScn::releaseItem(u32 key) {
     CScnItemPool_releaseItemByKey(mItemPool, key);
 }
-extern "C" void* Scn_SetupAnim(void* a, void* b, void* c, void* d) {
-    return simFwdAnimSetup102(a, b, c, d, 0);
+CScnItemModel* CScn::loadModel(nw4r::g3d::ResFileData* data, s32 param, u32 enable) {
+    return simFwdAnimSetup102(this, data, param, enable, 0);
 }
-CScnItemModel* Scn_SetupAnimDefault(u32 param_1, void* param_2) {
-    return (CScnItemModel*)simFwdAnimSetup102(
-        (void*)param_1, (void*)param_2, (void*)-1, (void*)0, 0);
+CScnItemModel* CScn::loadModel(nw4r::g3d::ResFileData* data) {
+    return simFwdAnimSetup102(this, data, -1, 0, 0);
 }
-extern "C" int Scn_ResetAnim(int a, int b) {
-    return simFwdAnimReset(a, b, 8);
+// The caller's third argument is dead: the relay always passes 8.
+CScnItemModel* CScn::createModel(nw4r::g3d::ResFileData* data, int) {
+    return simFwdAnimReset(this, data, 8);
 }
-extern "C" void Scn_InitGlobalA() {
-    __ct__8049E710();
+CScnItemAnim* CScn::createItemAnim(nw4r::g3d::ResFileData* data, const char* name) {
+    return __ct__8049E710(this, data, name);
 }
 CScnItemId* CScn::createItemId(u32 value, const char* name) {
     return __ct__804820F8(this, value, name);
@@ -345,12 +345,11 @@ ml::CMat34* CScn::getCameraMtxInv(s32 id) {
 CScnItemCamera* CScn::findCamera(s32 id) {
     return (CScnItemCamera*)mCamWork->findItem(id);
 }
-// CScnCameraMan still types the view as CScnCameraParam (see followups).
 CScnItemCamera* CScn::findViewCamera(CView* view) {
-    return (CScnItemCamera*)mCamWork->findViewItem((CScnCameraParam*)view);
+    return (CScnItemCamera*)mCamWork->findViewItem(view);
 }
 CScnItemCamera* CScn::getViewCamera(CView* view) {
-    return (CScnItemCamera*)mCamWork->getViewItem((CScnCameraParam*)view);
+    return (CScnItemCamera*)mCamWork->getViewItem(view);
 }
 CView* CScn::getView(s32 id) {
     return static_cast<CView*>(mCamWork->getViewThread((s16)id));

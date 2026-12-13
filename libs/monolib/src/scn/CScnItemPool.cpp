@@ -582,11 +582,12 @@ u32 CScnItemPool_hasFreeSlot(u8* owner, s32 kind) {
     return cap > size;
 }
 // CScnItemPool_registerOtherList: registers `other`'s list into the sub-pool selected by
-// other->value08, then reports success.
-u32 CScnItemPool_registerOtherList(u8* owner, u8* other) {
-    u16 kind = CScnItemPool_getItemKind(other);
+// other->value08, then reports success. Every caller passes the item's key
+// in r5; retail never reads it.
+u32 CScnItemPool_registerOtherList(u8* owner, CScnItem* item, u32 key) {
+    u16 kind = CScnItemPool_getItemKind((u8*)item);
     u8* slot = CScnItemPool_lookupSubPool(owner, kind);
-    CScnItemPool_pushOtherToList((u32)owner, (u32)slot, (u32)other);
+    CScnItemPool_pushOtherToList((u32)owner, (u32)slot, (u32)item);
     return 1;
 }
 // CScnItemPool_allocBigSlot: allocates a free slot from the big-item pool (flags at 0xD4,

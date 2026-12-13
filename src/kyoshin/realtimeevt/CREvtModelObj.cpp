@@ -40,7 +40,6 @@ extern "C" int CfRes_tryDelegateLoad1(u32 packed, int);
 extern u32 getScnCounter__Fv(void);
 
 
-extern CScnItemModel* Scn_SetupAnim(CScn* scn, void* data, int priority, int);
 extern void simRefreshFlag8(CScnItemModel* model, float frame);
 
 extern int labs(int);
@@ -515,7 +514,7 @@ void CREvtModelObj::stepSetup() {
             if (evtData()->mFlags & 4) {
                 priority = 8;
             }
-            mModel = Scn_SetupAnim(scn, modelData, priority, 1);
+            mModel = scn->loadModel((nw4r::g3d::ResFileData*)modelData, priority, 1);
             if (mModel != nullptr) {
                 mModel->flags7A4 |= 0x20000000;
                 simSetLeafDist7B0(mModel, 0.0f);
@@ -591,7 +590,7 @@ void CREvtModelObj::stepSetup() {
                 mExtractData = data;
             }
 
-            mModel = Scn_SetupAnim(gmScene, mExtractData, -1, 1);
+            mModel = gmScene->loadModel((nw4r::g3d::ResFileData*)mExtractData, -1, 1);
             if (mModel != nullptr) {
                 simSetLeafDist7B0(mModel, 0.0f);
                 mModel->flags7A4 |= 0x20000000;

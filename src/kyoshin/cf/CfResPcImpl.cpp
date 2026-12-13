@@ -828,7 +828,7 @@ void CfResPcImpl_advance(cf::CfResPcImpl* impl) {
             }
         }
         impl->field_00->field_0x90 = (u8*)h;
-        void* hnd = Scn_SetupAnim(CfRes_getScene(), (u32)impl->field_00->field_0x90, -1, 1);
+        void* hnd = CfRes_getScene()->loadModel((nw4r::g3d::ResFileData*)impl->field_00->field_0x90, -1, 1);
         u8* d = (u8*)__dynamic_cast(hnd, 0, &lbl_eu_806624C0, &lbl_eu_806624D0, 0);
         CfModel_InstallSub(impl->field_00, (cf::CfObjectModelSub98*)d);
         simResetAnimAtC(impl->field_00->mSubObj98, "JUspA");
@@ -1000,9 +1000,9 @@ void CfResPcImpl_open(cf::CfResPcImpl* impl) {
         mtl::MemManager::setMemInitFlag(false);
         CScnItemModel* obj98 = reinterpret_cast<CScnItemModel*>(impl->field_00->mSubObj98);
         if ((impl->field_00->field_0x6C & 0x1000) && impl->field_00->mField6F8[0] == 0) {
-            impl->field_00->mField700 = (u32)(entry_d->field_2C)->getResourceBase((ResInfoEntry*)entry_d, slot);
+            impl->field_00->mField700 = (nw4r::g3d::ResFileData*)(entry_d->field_2C)->getResourceBase((ResInfoEntry*)entry_d, slot);
             if (((cf::CfResPc700Obj*)impl->field_00->mField700)->field_00 != 0) {
-                impl->field_00->mField6F8[0] = (CScnItemModel*)scnImN4BuildByIdx((u8*)gmScene, (u8*)impl->field_00->mField700, -1, 0, 0, 0x70);
+                impl->field_00->mField6F8[0] = (CScnItemModel*)scnImN4BuildByIdx(gmScene, impl->field_00->mField700, -1, 0, 0, 0x70);
                 if (impl->field_00->mField6F8[0] != 0) {
                     impl->field_00->mField6F8[0]->flags7A4 |= 0x400000;
                 }
@@ -1027,9 +1027,9 @@ u32 bdat = (u32)cf::CfBdat::getBdatStringEntry(impl->field_00->field_70C[0]);
             }
         }
         if ((impl->field_00->field_0x6C & 0x2000) && impl->field_00->mField6F8[1] == 0) {
-            impl->field_00->mField700 = (u32)(entry_d->field_2C)->getResourceBase((ResInfoEntry*)entry_d, slot);
+            impl->field_00->mField700 = (nw4r::g3d::ResFileData*)(entry_d->field_2C)->getResourceBase((ResInfoEntry*)entry_d, slot);
             if (((cf::CfResPc700Obj*)impl->field_00->mField700)->field_00 != 0) {
-                impl->field_00->mField6F8[1] = (CScnItemModel*)scnImN4BuildByIdx((u8*)gmScene, (u8*)impl->field_00->mField700, -1, 0, 0, 0x70);
+                impl->field_00->mField6F8[1] = (CScnItemModel*)scnImN4BuildByIdx(gmScene, impl->field_00->mField700, -1, 0, 0, 0x70);
                 if (impl->field_00->mField6F8[1] != 0) {
                     impl->field_00->mField6F8[1]->flags7A4 |= 0x400000;
                 }
@@ -1059,7 +1059,7 @@ u32 bdat2 = (u32)cf::CfBdat::getBdatStringEntry(impl->field_00->field_70C[1]);
             impl->field_00->mField704 = (entry_e->field_2C)->getResourceBase((ResInfoEntry*)entry_e, slot);
             CfResPcMca mca;
             __ct__CMcaFile((CMcaFile*)&mca, impl->field_00->mField704);
-            impl->field_00->mField6D8 = Scn_InitGlobalA(CfRes_getScene(), mca.field_0C, (void*)&buf);
+            impl->field_00->mField6D8 = CfRes_getScene()->createItemAnim((nw4r::g3d::ResFileData*)mca.field_0C, buf.c_str());
             impl->field_00->ensureAnimTargets();
         }
         if (!(impl->field_00->mFlags68 & 0x100000)) {

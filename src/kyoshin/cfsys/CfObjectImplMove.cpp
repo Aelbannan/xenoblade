@@ -1708,7 +1708,7 @@ void cf::CfObjectImplMove::runEffectVirtuals(u32 arg) {
         return;
     struct Actor3F2CView {
         u8 _pad00[0x3F2C];
-        u32 field_3F2C;  // 0x3F2C
+        nw4r::g3d::ResFileData* field_3F2C;  // 0x3F2C loaded model ResFile
     };
     if (reinterpret_cast<Actor3F2CView*>(mActor)->field_3F2C == 0)
         return;

@@ -385,7 +385,7 @@ void cf::CREvtEffect::initModel(void* src, void* bdatEntry) {
             getStaticFileData__14CLibStaticDataFPCcP16StaticDataHandlePUl(
                 &lbl_eu_80503800[0], &handle, 0);
 
-        mModel = scnImN4BuildByIdx((u8*)gmScene, (u8*)handle, 1, 1, 0, 0x50);
+        mModel = scnImN4BuildByIdx(gmScene, (nw4r::g3d::ResFileData*)handle, 1, 1, 0, 0x50);
             simSetLeafDist7B0((CScnItemModel*)mModel, 1.0f);
             ((CLibLayoutModel*)mModel)->mFlags |= 4;
 
@@ -405,7 +405,7 @@ void cf::CREvtEffect::initModel(void* src, void* bdatEntry) {
         }
 
         // Load the material entry for the source.
-        void* material = Scn_InitGlobalA(gmScene, src, 0);
+        void* material = gmScene->createItemAnim((nw4r::g3d::ResFileData*)src, 0);
         mMaterial = material;
         if (material != 0) {
             simBindChrAnim(mModel, material, 0, 0, 0, 1, -1);

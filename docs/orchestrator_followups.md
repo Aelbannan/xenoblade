@@ -2632,3 +2632,36 @@ Remaining:
 - `scnLgtDispatchEnv` is `CScnEnvLgtCtrlResList::dispatchEnv(CLightEnv*)` (the old `CScnVirtualLightSub`
   view hid that it operates on the res list). `CScnItemPool_unlinkAndReleaseItem` is declared in
   the public CScnItemPool.hpp with C++ linkage like its siblings.
+
+## DONE cp171 — CScnCameraMan/ScnCamFactory take CScn; Scn_* model relays are CScn members
+
+- `CScnCameraMan(CScn*)`, `mScene` (was `CScnCameraParam` view). Its "+0x54 opaque field" was the
+  CScn → IWorkEvent upcast (null-checked `&p->field_0x54`); written as `IWorkEvent* event = mScene;`.
+  `findViewItem`/`getViewItem` take `CView*` (compare `view->mWorkID`, +0x4C).
+  `ScnCamFactory(CScn*, int)` (CScnCameraItemHost removed).
+- `CScnItemPool_registerOtherList(u8* owner, CScnItem* item, u32 key)`: retail callers all pass a
+  third word in r5 (never read); the five function-pointer casts are gone. Kept `u8* owner` (TU
+  convention) until the CScnItemPool class unification (typed `CScnItemPool*` first param trips
+  ban:pseudo_member; the fix is the real member).
+- `Scn_SetupAnim`/`Scn_SetupAnimDefault` → `CScn::loadModel(void*, s32, u32)` / `loadModel(void*)`;
+  `Scn_ResetAnim` → `CScn::createModel(void*, int)` (unnamed int: SchedRes_ResetAnimViaTable passes a
+  dead -1, the relay overwrites r5 with 8); `Scn_InitGlobalA` → `CScn::createItemAnim(void*, const
+  char* name)` (callers pass the mca name; the factory forwards it as the ignored registration word).
+  ~12 stale per-TU declarations removed. CREvtModel passed `&gmScene` (retail loads `gmScene`).
+- Typed: `simFwdAnimSetup102`/`simFwdAnimReset` (CScnItemModel TU) and `scnImN4BuildByIdx`/
+  `scnImN4CreateModel` take `(CScn*, void* resFileData, ...)`, declared once in CScnItemModel.hpp.
+  PC actor +0x3F2C and CfObjectMove +0x700 are `void*` model data; MakeCrystal +0x0C is `CScn*`.
+  simQueryLeafAnim/simGetLeafFlagBit9/simSetFlag2000000/simSetFlag1MTree declarations unified on
+  `CScnItemModel*`.
+
+Remaining:
+- CScnItemPool unification: two class definitions (CScnItemPool.cpp flat layout with manual
+  vtable stores vs src CScn.hpp `: IWorkEvent`). Real class = `IWorkEvent, CDeviceVICb` bases with
+  `__vt__12CScnItemPool` at lbl_eu_8056E488; then the ~30 `CScnItemPool_*(u8* owner)` helpers become
+  members.
+- CfObjectMoveImports.hpp void* CActParamAnim helper re-declarations (see cp170).
+- Model data is `nw4r::g3d::ResFileData*` through the whole chain (CScn::loadModel/createModel/
+  createItemAnim, the forwarders, scnImN4*, CScnItemAnim, simAttachModel). Casts remain only where a
+  resource lookup hands back `void*`/`u8*` (getResourceBase, CfObjectModel +0x90 which Tbox also reads
+  as a string table, CREvt handles). simCoupleModel (C++ linkage, two per-TU `void*` declarations in
+  CREvtModelPc/Obj) still takes `void*`; unify with simAttachModel's declarations next.

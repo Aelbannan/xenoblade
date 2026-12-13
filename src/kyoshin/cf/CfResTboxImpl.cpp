@@ -247,7 +247,7 @@ void CfResTboxImpl::ResTbox_OpenResource() {
         field_00->field_0x90 =
             (u8*)CfRes_lookupStrTable((char*)field_00->field_0x90, 0, (void**)&outC);
         float anim = field_00->CfObject_getObjScale();
-        u8* obj = scnImN4BuildByIdx((u8*)gmScene, field_00->field_0x90, 6, 1, 0, 0x70);
+        CScnItemModelNw4r* obj = scnImN4BuildByIdx(gmScene, (nw4r::g3d::ResFileData*)field_00->field_0x90, 6, 1, 0, 0x70);
         CfModel_InstallSub(field_00, (cf::CfObjectModelSub98*)obj);
         field_00->CfObject_setObjScale(anim);
     }

@@ -3,6 +3,7 @@
 #include "kyoshin/cf/CtrlNpcApi.hpp"
 
 #include <types.h>
+namespace nw4r { namespace g3d { struct ResFileData; } }
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "kyoshin/cf/CfGameManagerApi.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
@@ -304,7 +305,7 @@ namespace cf {
         u8 _6F4;                 // 0x6F4 (ctor stores 0)
         u8 _6F5[3];             // 0x6F5-0x6F7
         ::CScnItemModel* mField6F8[2]; // 0x6F8-0x6FF attached part models (slots walked by CfObjectModel_UnkVirtualFunc19)
-        u32 mField700;           // 0x700-0x703 (ctor stores 0)
+        nw4r::g3d::ResFileData* mField700; // 0x700 accessory model ResFile (ctor stores 0)
         void* mField704;         // 0x704-0x707 (CfObjectMove_detachModelList clears with 0x6D8)
         u32 mField708;           // 0x708-0x70B (ctor stores 0)
         u16 field_70C[2];        // 0x70C-0x70F (bdat id array written by CfObject_UnkVirtualFunc45)

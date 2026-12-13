@@ -84,7 +84,7 @@ void cf::CfResObjImpl::ResObj_ReleaseModels_C98C() {
         u32 handle1 = this->ResObj_GetWork_CCBC(1);
         this->field_00->field_0x90 = CfRes_findEntryById(entry, handle1);
         f32 anim = this->field_00->CfObject_getObjScale();
-        u8* obj = scnImN4BuildByIdx((u8*)gmScene, this->field_00->field_0x90, 6, 1, 0, 0x70);
+        CScnItemModelNw4r* obj = scnImN4BuildByIdx(gmScene, (nw4r::g3d::ResFileData*)this->field_00->field_0x90, 6, 1, 0, 0x70);
         CfModel_InstallSub(this->field_00, (cf::CfObjectModelSub98*)obj);
         if (this->field_00->mSubObj98 != 0 &&
             (this->field_00->mSubObj98->field_7A4 & 0x800000) != 0 &&

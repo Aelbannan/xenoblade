@@ -1,6 +1,7 @@
 #pragma once
 
 #include <types.h>
+namespace nw4r { namespace g3d { struct ResFileData; } }
 #define IWORK_EVENT_INLINE_DTOR
 #include "monolib/work/IWorkEvent.hpp"
 #include "kyoshin/cf/IActParamEvent.hpp"
@@ -73,7 +74,7 @@ struct CMCCryChgActor {
     u8 _00[0x3e9c];
     u8 move[0x3f28 - 0x3e9c]; // embedded CfObjectMove
     u16 field_3f28;            // +0x3f28
-    u32 field_3f2c;            // +0x3f2c
+    nw4r::g3d::ResFileData* field_3f2c; // +0x3f2c loaded model ResFile
 };
 
 // 12-byte crystal sub-buffer (stride 0xc); 6 per display slot at +0x564.
@@ -133,7 +134,7 @@ struct CMCrystalDispSub {
 // CModelDispMakeCrystal fields used by CModelDispMakeCrystal::BuildCrystalList.
 struct CMCCrySelfFields {
     u8 _00[0xc];
-    u8* field_0c;            // +0x0c allocator/parent
+    CScn* field_0c;          // +0x0c owning scene
     u8 _10[0xbe0 - 0x10];
     f32 field_be0;             // +0xbe0
 };

@@ -573,7 +573,7 @@
   "main/monolib/src/scn/CScnFilterMan": 30,
   "main/monolib/src/scn/CScnFogMan": 31,
   "main/monolib/src/scn/CScnItemAnim": 10,
-  "main/monolib/src/scn/CScnItemCamera": 22,
+  "main/monolib/src/scn/CScnItemCamera": 21,
   "main/monolib/src/scn/CScnItemModel": 28,
   "main/monolib/src/scn/CScnItemModelNw4r": 195,
   "main/monolib/src/scn/CScnItemPool": 17,

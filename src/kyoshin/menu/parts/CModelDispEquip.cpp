@@ -388,7 +388,7 @@ void ModelDispEquip_BuildPartyModel(CModelDispEquip* equip) {
         if (cfMove != 0) {
             CModelDispActor* actor = getCfObjectPc(cfMove);
             int ready = actor != 0;
-            u32 m = 0;
+            nw4r::g3d::ResFileData* m = 0;
             if (actor != 0) {
                 m = actor->field_3F2C;
                 if (m == 0) ready = 0;
@@ -398,7 +398,7 @@ void ModelDispEquip_BuildPartyModel(CModelDispEquip* equip) {
             if (holder->field_0x00 == 0 && ready != 0) {
                 // ---- build the display model (retail statement order) ----
                 holder->currentModelPtr = (u32)actor;
-                holder->field_0x00 = Scn_SetupAnim(equip->somePtr, m, -1, 1);
+                holder->field_0x00 = equip->somePtr->loadModel(m, -1, 1);
                 reinterpret_cast<CScnItemModel*>(holder->field_0x00)->vfunc64(0);
                 holder->equipPtrs[1] =
 ((u32)reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(1) >> 10) & 0x3FF;
@@ -409,7 +409,7 @@ void ModelDispEquip_BuildPartyModel(CModelDispEquip* equip) {
 if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 0) {
                         cf::IResInfo* obj = param[idx].field_2C;
                         simAttachModel(reinterpret_cast<CScnItemModel*>(holder->field_0x00),
-                                      reinterpret_cast<CModelDispNameParam*>(obj->getResourceBase((ResInfoEntry*)&param[idx], actor->field_3F28)));
+                                      reinterpret_cast<nw4r::g3d::ResFileData*>(obj->getResourceBase((ResInfoEntry*)&param[idx], actor->field_3F28)));
                         holder->equipPtrs[idx] =
 ((u32)reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) >> 10) & 0x3FF;
                     }
@@ -441,8 +441,7 @@ if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 
                 equip->colorA = 0.0f;
                 CModelDispParamSlot* mainSlot = CfRes_getArrayElem18Idx(be);
                 if ((actor->field_3F08 & 0x1000) != 0) {
-                    holder->animModelPtrs[0] = Scn_SetupAnimDefault((u32)equip->somePtr,
-                        reinterpret_cast<CModelDispNameParam*>(mainSlot->field_2C->getResourceBase((ResInfoEntry*)mainSlot, 0)));
+                    holder->animModelPtrs[0] = equip->somePtr->loadModel((nw4r::g3d::ResFileData*)mainSlot->field_2C->getResourceBase((ResInfoEntry*)mainSlot, 0));
                     if (holder->animModelPtrs[0] != 0) {
                         reinterpret_cast<CScnItemModel*>(holder->field_0x00)->vfuncC4(
                             reinterpret_cast<CScnItemModel*>(holder->animModelPtrs[0]),
@@ -450,8 +449,7 @@ if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 
                     }
                 }
                 if ((actor->field_3F08 & 0x2000) != 0) {
-                    holder->animModelPtrs[1] = Scn_SetupAnimDefault((u32)equip->somePtr,
-                        reinterpret_cast<CModelDispNameParam*>(mainSlot->field_2C->getResourceBase((ResInfoEntry*)mainSlot, 0)));
+                    holder->animModelPtrs[1] = equip->somePtr->loadModel((nw4r::g3d::ResFileData*)mainSlot->field_2C->getResourceBase((ResInfoEntry*)mainSlot, 0));
                     if (holder->animModelPtrs[1] != 0) {
                         reinterpret_cast<CScnItemModel*>(holder->field_0x00)->vfuncC4(
                             reinterpret_cast<CScnItemModel*>(holder->animModelPtrs[1]),
@@ -463,7 +461,7 @@ if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 
                 if ((actor->field_3F08 & 0x20000) != 0) {
                     if (reinterpret_cast<cf::CfObjectModel*>(&actor->move)->CfObjectModel_getAnimFlags() != 0) {
                         __ct__CMcaFile(&mca, reinterpret_cast<cf::CfObjectModel*>(&actor->move)->CfObjectModel_getAnimFlags());
-                        holder->unk_55C = (CModelDispObj*)Scn_InitGlobalA(equip->somePtr, mca.mDataAdj, &lbl_eu_80507FF8[8]);
+                        holder->unk_55C = (CModelDispObj*)equip->somePtr->createItemAnim((nw4r::g3d::ResFileData*)mca.mDataAdj, &lbl_eu_80507FF8[8]);
                         for (u8 i = 0; i < 2; i++) {
                             CScnItemModel* am =
                                 reinterpret_cast<CScnItemModel*>(holder->animModelPtrs[i]);
@@ -642,38 +640,38 @@ void ModelDispEquip_BuildEquipModel(CModelDispEquip* equip) {
     // ---- build the display model ----
     // No cached model local: retail reloads holder->field_0x00 (r30-based
     // lwz) before every use; an extra live value shifts the saved-reg pool.
-    holder->field_0x00 = Scn_SetupAnim(equip->somePtr, (u32)equip->fileSlots[0].data, -1, 1);
+    holder->field_0x00 = equip->somePtr->loadModel(reinterpret_cast<nw4r::g3d::ResFileData*>(equip->fileSlots[0].data), -1, 1);
     reinterpret_cast<CScnItemModel*>(holder->field_0x00)->vfunc64(0);
     simSetLeafFlag4000(reinterpret_cast<CModelDispObj*>(holder->field_0x00), 1);
     simMarkTree100000(reinterpret_cast<CModelDispObj*>(holder->field_0x00), 1);
     if (holder->field_0x00 == 0) return;
     simAttachModel(reinterpret_cast<CScnItemModel*>(holder->field_0x00),
-                  reinterpret_cast<CModelDispNameParam*>(equip->fileSlots[1].data));
+                  reinterpret_cast<nw4r::g3d::ResFileData*>(equip->fileSlots[1].data));
     simAttachModel(reinterpret_cast<CScnItemModel*>(holder->field_0x00),
-                  reinterpret_cast<CModelDispNameParam*>(equip->fileSlots[2].data));
+                  reinterpret_cast<nw4r::g3d::ResFileData*>(equip->fileSlots[2].data));
     simAttachModel(reinterpret_cast<CScnItemModel*>(holder->field_0x00),
-                  reinterpret_cast<CModelDispNameParam*>(equip->fileSlots[3].data));
+                  reinterpret_cast<nw4r::g3d::ResFileData*>(equip->fileSlots[3].data));
     simAttachModel(reinterpret_cast<CScnItemModel*>(holder->field_0x00),
-                  reinterpret_cast<CModelDispNameParam*>(equip->fileSlots[4].data));
+                  reinterpret_cast<nw4r::g3d::ResFileData*>(equip->fileSlots[4].data));
 
     // Pick the anim-model set for the weapon type (2 = off-hand only,
     // 3 = both, 8 = both, anything else = main-hand only).
     // f5/wtype stay untyped-register-friendly: retail holds f5 in r20 across
     // the whole dispatch and the wtype byte in r0.
-    CModelDispNameParam* f5 = reinterpret_cast<CModelDispNameParam*>(equip->fileSlots[5].data);
+    nw4r::g3d::ResFileData* f5 = reinterpret_cast<nw4r::g3d::ResFileData*>(equip->fileSlots[5].data);
     u8 wtype = (u8)BdatGetU8ByTableKey(&lbl_eu_80507FF8[0x2F], &lbl_eu_80507FF8[0x58], rec->weaponId);
     if (wtype == 8) {
-        holder->animModelPtrs[0] = Scn_SetupAnimDefault((u32)equip->somePtr, f5);
-        holder->animModelPtrs[1] = Scn_SetupAnimDefault((u32)equip->somePtr, f5);
+        holder->animModelPtrs[0] = equip->somePtr->loadModel(f5);
+        holder->animModelPtrs[1] = equip->somePtr->loadModel(f5);
     } else {
         wtype = (u8)BdatGetU8ByTableKey(&lbl_eu_80507FF8[0x2F], &lbl_eu_80507FF8[0x62], rec->weaponId);
         if (wtype == 3) {
-            holder->animModelPtrs[0] = Scn_SetupAnimDefault((u32)equip->somePtr, reinterpret_cast<CModelDispNameParam*>(f5));
-            holder->animModelPtrs[1] = Scn_SetupAnimDefault((u32)equip->somePtr, reinterpret_cast<CModelDispNameParam*>(f5));
+            holder->animModelPtrs[0] = equip->somePtr->loadModel(f5);
+            holder->animModelPtrs[1] = equip->somePtr->loadModel(f5);
         } else if (wtype == 2) {
-            holder->animModelPtrs[0] = Scn_SetupAnimDefault((u32)equip->somePtr, f5);
+            holder->animModelPtrs[0] = equip->somePtr->loadModel(f5);
         } else {
-            holder->animModelPtrs[1] = Scn_SetupAnimDefault((u32)equip->somePtr, f5);
+            holder->animModelPtrs[1] = equip->somePtr->loadModel(f5);
         }
     }
 
@@ -724,7 +722,7 @@ void ModelDispEquip_BuildEquipModel(CModelDispEquip* equip) {
 
     u32 f8 = (u32)equip->fileSlots[8].data;
     __ct__CMcaFile(&mca, f8);
-    holder->unk_55C = (CModelDispObj*)Scn_InitGlobalA(equip->somePtr, mca.mDataAdj, &lbl_eu_80507FF8[8]);
+    holder->unk_55C = (CModelDispObj*)equip->somePtr->createItemAnim((nw4r::g3d::ResFileData*)mca.mDataAdj, &lbl_eu_80507FF8[8]);
 
     // Wire both anim-model slots into the act-param array and start their anims.
     for (u8 i = 0; i < 2; i++) {

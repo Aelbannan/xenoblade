@@ -211,10 +211,13 @@ extern "C" void scn80496CallChild1V5(u8* self, float value);
 extern "C" void scn80496UpdateCrossfade(u8* self);
 u32 scn80496HasChild1Node(u8* self);
 
-// Cross-TU query: returns the model owned by the given scene owner's pool.
-// Retail forwards two arguments (owner in r3, name param in r4) and returns
-// the created model in r3; defined in CScn.cpp.
-CScnItemModel* Scn_SetupAnimDefault(u32 owner, void* param);
+// Model factories. The CScnItemModel TU forwards to the Nw4r creators
+// (defined in CScnItemModelNw4r.cpp): BuildByIdx builds model `index` of the
+// ResFile with draw `param` and model `flags` (bit 0 = enable); CreateModel
+// builds model 0 with fixed flags 0x11.
+extern "C" CScnItemModelNw4r* scnImN4BuildByIdx(CScn* scene, nw4r::g3d::ResFileData* resFileData, u32 param,
+                                                u32 enable, int index, u32 flags);
+extern "C" CScnItemModelNw4r* scnImN4CreateModel(CScn* scene, nw4r::g3d::ResFileData* resFileData, u32 param);
 
 void* simGetLeafActData(void* object);
 

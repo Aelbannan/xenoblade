@@ -2202,7 +2202,7 @@ extern "C" void SchedAnim_InitPosDir(CSchedAnimItem* item, u8* base, bool sel);
 extern "C" void SchedAnim_InitColor10(CSchedAnimItem* item, u8* base);
 void SchedAnim_InitVec10(CSchedAnimItem* item, u8* base);
 // Resource lookup query (code_804DEDA8.cpp).
-extern "C" s32 SchedRes_ResetAnimViaTable(void* lookup, void* a, s32 index);
+extern "C" CScnItemModel* SchedRes_ResetAnimViaTable(void* lookup, CScn* scene, s32 index);
 // CETrail constructor (CETrail.cpp; retail linker name).
 extern "C" void* __dt__804D6C60(CETrail* t, u32 count, s32 segCount, void* linkArg,
                                 u32 dataA, u32 dataB, bool flag158, u32 id15C);
@@ -2268,7 +2268,7 @@ extern "C" void EffFxInitSceneFromSrc(EffectScene* out, const EffSrc3* src) {
     if ((((SceneSubObj*)out->field_0x0c)->field_0x1c >> 10) & 1) {
         MatFlags* obj = (MatFlags*)out->field_0x08;
         out->field_0x32c =
-            (void*)SchedRes_ResetAnimViaTable(obj->field_0x0c, obj->field_0x10,
+            SchedRes_ResetAnimViaTable(obj->field_0x0c, obj->field_0x10,
                                  (s32)out->field_0x258);
     }
 

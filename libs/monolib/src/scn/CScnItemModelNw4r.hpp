@@ -495,7 +495,7 @@ extern "C" int applyAmbientByLight(CMdlMaterial* sub, ml::CVec3* vec,
 // param).
 // Defined in monolib/src/scn/CMdlLook.cpp with C++ linkage.
 void syncMdlLookSlots(CMdlLook* look, u8* unk, u32 frame, u32 param);
-extern "C" void simSetFlag1MTree(CScnItemModelNw4r* self, u32 param);
+extern "C" void simSetFlag1MTree(CScnItemModel* self, u32 param);
 
 // Cross-TU imports used by scnImN4UnlinkChain / scnImN4SetNodeVis / scnImN4NotifyMat:
 // model release (defined in CScn.cpp), chain-wide 2-arg notify (defined in
@@ -578,10 +578,10 @@ extern "C" void EyeAnm_TickBlink(void* self);
 
 // Fade refresh (defined in CScnItemModel.cpp).
 // Handled-state queries (defined in CScnItemModel.cpp).
-extern "C" int simGetLeafFlagBit9(CScnItemModelNw4r* self);
-extern "C" int simQueryLeafAnim(CScnItemModelNw4r* self);
+extern "C" u32 simGetLeafFlagBit9(CScnItemModel* self);
+extern "C" u32 simQueryLeafAnim(CScnItemModel* self);
 // Flag-bit setter for scnImN4UpdateVis (defined in CScnItemModel.cpp).
-extern "C" void simSetFlag2000000(CScnItemModelNw4r* self, u32 enable);
+extern "C" void simSetFlag2000000(CScnItemModel* self, u32 enable);
 // Material fade apply (defined in CScnItemModel.cpp), scnImN4UpdateMatFade tail.
 // CMdlDynamics per-frame refresh (defined in CMdlDynamics.cpp), scnImN4UpdateVis
 // +0x17A0 hook.

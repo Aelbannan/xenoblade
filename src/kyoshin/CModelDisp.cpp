@@ -237,10 +237,10 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
         // once materializing ok via the subic/subfe carry trick.
         int ok = actor != NULL;
         cf::CActParamAnimGame* ap;
-        u32 charId = 0;
+        nw4r::g3d::ResFileData* modelData = 0;
         if (actor != NULL) {
-            charId = actor->field_3F2C;
-            if (charId == 0)
+            modelData = actor->field_3F2C;
+            if (modelData == 0)
                 ok = false;
             s16 idx = ((cf::CfObjectMove*)&actor->move[0])->getSubB0FieldA();
             CModelDispParamSlot* table = CfRes_getPcGridEntry(idx, 0);
@@ -248,7 +248,7 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
                 if (reinterpret_cast<cf::CfObject*>(&actor->move[0])->CfObject_getSlotBits(j) == 0)
                     continue;
                 CModelDispParamSlot* ps = &table[j];
-                if (reinterpret_cast<CModelDispNameParam*>(ps->field_2C->getResourceBase((ResInfoEntry*)ps, actor->field_3F28)) == NULL) {
+                if (ps->field_2C->getResourceBase((ResInfoEntry*)ps, actor->field_3F28) == NULL) {
                     ok = false;
                     break;
                 }
@@ -270,7 +270,7 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
         // both values like the retail branch chain.
         if (h->field_0x00 == NULL && ok != false) {
             // Build: create the display model and rebind both anim slots.
-            h->field_0x00 = Scn_SetupAnim(self->mInitParam, charId, -1, 1);
+            h->field_0x00 = self->mInitParam->loadModel(modelData, -1, 1);
             ((CScnItemModel*)h->field_0x00)->vfunc64(0);
             u32 stateBits = reinterpret_cast<cf::CfObject*>(&actor->move[0])->CfObject_getSlotBits(1);
             ((CModelDispSub*)h)->mFlagFD4 = (stateBits >> 10) & 0x3FF;
@@ -279,7 +279,7 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
             for (u8 j = 2; j <= 5; j++) {
                 if (reinterpret_cast<cf::CfObject*>(&actor->move[0])->CfObject_getSlotBits(j) != 0) {
                     CModelDispParamSlot* ps = &table2[j];
-                    CModelDispNameParam* p = reinterpret_cast<CModelDispNameParam*>(ps->field_2C->getResourceBase((ResInfoEntry*)ps, actor->field_3F28));
+                    nw4r::g3d::ResFileData* p = reinterpret_cast<nw4r::g3d::ResFileData*>(ps->field_2C->getResourceBase((ResInfoEntry*)ps, actor->field_3F28));
                     simAttachModel((CScnItemModel*)h->field_0x00, p);
                     u32 bits = reinterpret_cast<cf::CfObject*>(&actor->move[0])->CfObject_getSlotBits(j);
                     // Slot words are addressed word-wise off the holder base.
@@ -342,7 +342,7 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
             CModelDispParamSlot* e3 = CfRes_getArrayElem18Idx(idx2);
             if (actor->field_3F08 & 0x1000) {
                 h->animModelPtrs[0] =
-                    Scn_SetupAnimDefault((u32)self->mInitParam, reinterpret_cast<CModelDispNameParam*>(e3->field_2C->getResourceBase((ResInfoEntry*)e3, 0)));
+                    self->mInitParam->loadModel((nw4r::g3d::ResFileData*)e3->field_2C->getResourceBase((ResInfoEntry*)e3, 0));
                 if (h->animModelPtrs[0] != NULL) {
                     ((CScnItemModel*)h->field_0x00)->vfuncC4(
                         (CScnItemModel*)h->animModelPtrs[0],
@@ -351,7 +351,7 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
             }
             if (actor->field_3F08 & 0x2000) {
                 h->animModelPtrs[1] =
-                    Scn_SetupAnimDefault((u32)self->mInitParam, reinterpret_cast<CModelDispNameParam*>(e3->field_2C->getResourceBase((ResInfoEntry*)e3, 0)));
+                    self->mInitParam->loadModel((nw4r::g3d::ResFileData*)e3->field_2C->getResourceBase((ResInfoEntry*)e3, 0));
                 if (h->animModelPtrs[1] != NULL) {
                     ((CScnItemModel*)h->field_0x00)->vfuncC4(
                         (CScnItemModel*)h->animModelPtrs[1],
@@ -363,8 +363,7 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
                 CModelDispMca mca;
                 __ct__CMcaFile(
                     &mca, reinterpret_cast<cf::CfObjectModel*>(&actor->move[0])->CfObjectModel_getAnimFlags());
-                h->unk_55C = (CModelDispObj*)Scn_InitGlobalA(self->mInitParam, mca.mDataAdj,
-                                           (char*)"AAA");
+                h->unk_55C = (CModelDispObj*)self->mInitParam->createItemAnim((nw4r::g3d::ResFileData*)mca.mDataAdj, "AAA");
                 for (u8 j = 0; j < 2; j++) {
                     CScnItemModel* mp = (CScnItemModel*)h->animModelPtrs[j];
                     if (mp != NULL && h->unk_55C != NULL) {

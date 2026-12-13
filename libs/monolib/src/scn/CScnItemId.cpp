@@ -50,6 +50,6 @@ CScnItemId* __ct__804820F8(CScn* self, u32 value, const char* name) {
         item = new ((mtl::ALLOC_HANDLE)self->getGroupHandle()) CScnItemId((CScn*)self, name, value);
     }
 
-    ((u32 (*)(u8*, void*, u32))CScnItemPool_registerOtherList)((u8*)self->mItemPool, item, value);
+    CScnItemPool_registerOtherList((u8*)self->mItemPool, item, value);
     return item;
 }

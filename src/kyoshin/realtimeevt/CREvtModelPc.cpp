@@ -35,7 +35,6 @@ extern "C" void* CfRes_tryResolveToken(u32 handle, int* outType);
     // Archive
 
     // Model helpers
-    extern void* Scn_SetupAnim(void* a, void* b, int c, int d);
     extern void simSetFlag2000Chain(void* model, int flag);
     void simSetLeafFlag4000(CScnItemModel* self, u32 param);
     u32 simAttachModel(CScnItemModel* self, void* nameParam);
@@ -510,7 +509,7 @@ void CREvtModelPc::createModel() {
     }
 
     if (data0 != 0 && allLoaded) {
-        mModel = (CScnItemModel*)Scn_SetupAnim(gmScene, data0, -1, 1);
+        mModel = gmScene->loadModel((nw4r::g3d::ResFileData*)data0, -1, 1);
         simSetLeafDist7B0(mModel, 0.0f);
         simSetFlag2000Chain(mModel, 1);
         simSetLeafFlag4000(mModel, 1);

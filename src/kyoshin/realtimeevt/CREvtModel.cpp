@@ -22,7 +22,6 @@
 namespace nw4r { namespace db { void Panic(const char* file, int line, const char* fmt, ...); } }
 
 extern "C" {
-extern void* Scn_InitGlobalA(void* global, void* data, int param);
 
 
 extern u32  REvtCam_IsField98Set(void);
@@ -171,7 +170,7 @@ void CREvtModel::setEventData(void* pData, void* pModelData) {
         }
         return;
     }
-    void* newData = Scn_InitGlobalA(&gmScene, pData, 0);
+    void* newData = gmScene->createItemAnim((nw4r::g3d::ResFileData*)pData, 0);
     mData = newData;
     simMarkTree100000(model, REvtCam_GetFieldA5Flag() == 0 ? 1 : 0);
 simBindChrAnim(model, newData, 0, 0, 0, 1, -1);

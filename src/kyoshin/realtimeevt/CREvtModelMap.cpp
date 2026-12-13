@@ -78,7 +78,6 @@ void Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFl
 u32 REvtCam_IsField98Set();
 s32 REvtCam_IsMode2B0Eq1();
 s32 REvtCam_IsMode2B0Eq2();
-void* Scn_SetupAnim(void* a, void* b, int c, int d);
 void simRefreshFlag8(void* pEmote, float time);
 void scnLgtRemoveLgtItem(CScnEnvLgtCtrlResList* pData, void* resource);
 void* scnLgtCreateEnvController(CScnEnvLgtCtrlResList* pData, void* pFile, int flags);
@@ -336,7 +335,7 @@ void CREvtModelMap::finishLoad()
 {
     if (mFlags & 2) {
         if (!mFileHandle1 && mFileData1 && !mEmoteModel) {
-            mEmoteModel = (CScnItemModel*)Scn_SetupAnim(gmScene, mFileData1, 7, 1);
+            mEmoteModel = gmScene->loadModel((nw4r::g3d::ResFileData*)mFileData1, 7, 1);
             simSetFlag2OnTree(mEmoteModel, 0);
             simSetLeafDist7B0(mEmoteModel, 0.0f);
             mEmoteModel->flags7A8 |= 4;

@@ -2,6 +2,7 @@
 
 #include "monolib/core/CSchedule.hpp"
 #include <types.h>
+namespace nw4r { namespace g3d { struct ResFileData; } }
 #include <PowerPC_EABI_Support/Runtime/MWCPlusLib.h>
 
 #include "monolib/device/CFileHandle.hpp"
@@ -164,7 +165,7 @@ struct CModelDispActor {
     u32 field_3F08;           // +0x3F08 flags (bits 12/13/17 tested)
     u8 _3F0C[0x3F28 - 0x3F0C];
     u16 field_3F28;           // +0x3F28
-    u32 field_3F2C;           // +0x3F2C
+    nw4r::g3d::ResFileData* field_3F2C; // +0x3F2C loaded model ResFile
     u32 field_3F30;           // +0x3F30
     u32 field_3F34;           // +0x3F34
 };
@@ -243,9 +244,7 @@ extern "C" void* CfRes_tryResolveToken(u32 id, u32* outType);
 extern "C" void simSetLeafFlag4000(void* model, int flag);
 extern "C" void simMarkTree100000(void* model, int flag);
 extern "C" CModelDispObj* initMcaFile(CScn* scene, u32 id, const char* name);
-extern "C" CScnItemModel* Scn_SetupAnim(CScn* scene, u32 id, int a, int b);
 // Loader helper defined in CScn.cpp; callers consume the model in r3.
-extern "C" void* Scn_InitGlobalA(CScn* scene, void* data, void* buf);
 
 // into an s16 local, forcing the extsh into the home register at assignment.
 extern "C" CModelDispParamSlot* CfRes_getPcGridEntry(s16 id, int a);
@@ -256,7 +255,7 @@ extern "C" void attachAnimObj(CActParamAnim* self, CScnItemModel* model, CModelD
 extern "C" CModelDispObj* getAnimModelId(CActParamAnim* self);
 // Defined in kyoshin/cf/CActParamAnimGame.cpp with C++ linkage.
 void AnimGame_SetStateFlags(cf::CActParamAnimGame* self);
-extern "C" void simAttachModel(CScnItemModel* model, CModelDispNameParam* param);
+extern "C" void simAttachModel(CScnItemModel* model, nw4r::g3d::ResFileData* data);
 extern "C" void __ct__CMcaFile(CModelDispMca* self, u32 anim);
 // __construct_array is declared once by the MWCC runtime owner header above.
 

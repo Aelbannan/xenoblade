@@ -4,6 +4,7 @@ extern "C" int Counter_TestBit(void* obj, u32 idx);
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"  // CtrlObjectParam_GetArtsStatsRow (owner)
 #include <types.h>
+namespace nw4r { namespace g3d { struct ResFileData; } }
 #include "kyoshin/CTaskGameEff.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "kyoshin/CUICfManager.hpp"
@@ -830,7 +831,7 @@ public:
     u8 _pad3F14[0x3F28 - 0x3F14];    // 0x3F14-0x3F27
     u16 field_3F28;                  // 0x3F28
     u8 _pad3F2A[0x3F2C - 0x3F2A];    // 0x3F2A-0x3F2B
-    u32 field_3F2C;                  // 0x3F2C
+    nw4r::g3d::ResFileData* field_3F2C; // 0x3F2C loaded model ResFile
     u8 _pad3F30[0x3F34 - 0x3F30];    // 0x3F30-0x3F33
     u8* field_3F34;                  // 0x3F34 data block (setChild34Sc_ src)
     u8 _pad3F38[0x3F60 - 0x3F38];    // 0x3F38-0x3F5F

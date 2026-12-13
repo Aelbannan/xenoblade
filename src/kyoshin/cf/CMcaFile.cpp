@@ -3,6 +3,7 @@
 #include "kyoshin/harness_catalog.hpp"
 #include "monolib/util/CPathUtil.hpp"
 #include "kyoshin/cf/CMcaFile.hpp"
+#include "monolib/scn/CScn.hpp"
 
 struct McaHeadView { u8 magic[4]; u32 dataOff; };
 extern "C" void __ct__CMcaFile(CMcaFile* mcaFile, u8* data) {
@@ -42,7 +43,7 @@ void* lbl_eu_80526348[3] = {
     (void*)__dt__8CMcaFileFv,
 };
 
-extern "C" void initMcaFile(u8* global, u8* data, const char* name) {
+extern "C" void initMcaFile(CScn* scene, u8* data, const char* name) {
     s32 hasMagic = 0;
     u8* dataAdj = data;
 
@@ -54,10 +55,10 @@ extern "C" void initMcaFile(u8* global, u8* data, const char* name) {
     if (hasMagic != 0) {
         u8 buf[68];
         ml::CPathUtil::getNoPathExtName(*(ml::FixStr<64>*)buf, name);
-        Scn_InitGlobalA(global, dataAdj, *(ml::FixStr<64>*)buf);
+        scene->createItemAnim((nw4r::g3d::ResFileData*)dataAdj, ((ml::FixStr<64>*)buf)->c_str());
     } else {
         u8 buf[68];
         ml::CPathUtil::getNoPathExtName(*(ml::FixStr<64>*)buf, name);
-        Scn_InitGlobalA(global, data, *(ml::FixStr<64>*)buf);
+        scene->createItemAnim((nw4r::g3d::ResFileData*)data, ((ml::FixStr<64>*)buf)->c_str());
     }
 }

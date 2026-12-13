@@ -9,6 +9,7 @@
 #include "monolib/mpfsys/code_8047BB54.hpp"
 
 class CPad;
+struct CfSpawnRecord;
 class CScn;
 class CScnNw4r;
 class CView;
@@ -243,13 +244,9 @@ public:
     static void func_8007E9CC(u16 value, u32 mode);
     u32 getPackedResourceBits();
     static u16 getItemCountForGroup(u32 value);
-    void stubEmptyA();
-    void stubEmptyB();
     static void resetItemGroupState(u16 dataId);
     void getItemSlotData();
-    static void* getNullPtrA();
     static void resetItemSlotA(u32 first, u32 second);
-    static void* getNullPtrB();
     static void syncItemGroups();
     static void func_8007F1FC(void* inList, s32 mode);
     void setupBattleCamera();
@@ -289,33 +286,10 @@ public:
     void lookupResourceByKeys();
     // Release a spawned object (tail call into gmFileObject).
     static void releaseObject(CfObject* obj);
-    void func_80080F48();
-    void clearResourceStack();
-    void setResourceField04();
-    void getBdatTextId0();
-    void setResourceField08();
-    void getBdatTextId1();
-    void setResourceField10();
-    void getBdatTextId2();
-    void setResourceField0C();
-    void getBdatTextId3();
-    void setResourceField14();
-    void getBdatTextId4();
-    u16 getResourceField0E();
-    u16 getResourceWord10();
-    u16 getResourceWord12();
-    u16 getResourceWord14();
-    u16 getResourceWord16();
-    void getBdatTextId5();
-    u16 getResourceField0C_2();
-    void setResourceField24();
-    void setResourceField00();
+    // Fill a pc spawn record for character `charId` (mode: equip slots vs
+    // base part rows; flag: weapon id column).
+    static void fillPcSpawnRecord(u16 charId, CfSpawnRecord* rec, u32 mode, u32 flag);
     static u32 packThreeFieldIds(u32 first, u32 second, u32 third);
-    void setResourceField18();
-    void setResourceField20();
-    void setResourceField22();
-    void setResourceField1C();
-    void setResourceField1E();
     void createMapObjectInstance();
     void createPlayerEffectInstance();
     Unk817A8Object* getManagerObjectA8();
@@ -329,7 +303,7 @@ public:
     void createEffectForPlayer();
     void setObjectFieldA8();
     void createItemObjectWrapper();
-    static void createItemFromBdatId(u32 value);
+    static void createItemFromBdatId(u16 value);
     void func_80081A40();
     void setPackedSlotId();
     void setObjectItemId();

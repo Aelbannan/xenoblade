@@ -143,9 +143,9 @@ void CEquipItemGrid::rebuildEIBGridPage(u8 v, u8 b, u8 hi) {
                     CItemInstance* obj2 = (CItemInstance*)CItem_kindPtr(cat, (s16)m);
                     if (obj2 == 0 || obj2->word == 0) continue;
                     CItemImpl* impl2 = CItem_initItemImplInstances((CItemData*)obj2);
-                    u16 num = (u16)impl2->vf30((CItemData*)obj2);
+                    u16 num = (u16)impl2->getSlotNum((CItemData*)obj2);
                     for (u16 p = 0; p < num; p++) {
-                        s16 slot = impl2->vf40((CItemData*)obj2, (u8)p);
+                        s16 slot = impl2->getSlotGemId((CItemData*)obj2, (u8)p);
                         if (slot == -1) continue;
                         if (slot != cell->unk0) continue;
                         cell->unk3 = 2;
@@ -179,7 +179,7 @@ void CEquipItemGrid::rebuildEIBGridPage(u8 v, u8 b, u8 hi) {
             cell->unk6 = 1;
             // Name check: name-byte 1/2 clears the cell when the window kind
             // disagrees with the vf54 name.
-            u8 name1 = BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "attach", (u16)CItem_initItemImplInstances((CItemData*)obj)->vf54((CItemData*)obj));
+            u8 name1 = BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "attach", (u16)CItem_initItemImplInstances((CItemData*)obj)->getSkillId((CItemData*)obj));
             if ((u8)name1 == 1) {
                 if (hi != 2) cell->unk6 = 0;
             } else if ((u8)name1 == 2) {
@@ -377,11 +377,11 @@ s8 CEquipItemGrid::chkEIBEquip(u16 param) {
             case 6:
             case 7:
             case 8: {
-                u8 count = (u8)CItem_initItemImplInstances((CItemData*)obj)->vf30((CItemData*)obj);
+                u8 count = (u8)CItem_initItemImplInstances((CItemData*)obj)->getSlotNum((CItemData*)obj);
                 if (count != 0) {
                     for (u8 i = 0; i < count; i++) {
-                        if ((s16)CItem_initItemImplInstances((CItemData*)obj)->vf40((CItemData*)obj, i) == -1) {
-                            CItemInstance* entry = (CItemInstance*)CItem_initItemImplInstances((CItemData*)obj)->vf2C((CItemData*)obj, i);
+                        if ((s16)CItem_initItemImplInstances((CItemData*)obj)->getSlotGemId((CItemData*)obj, i) == -1) {
+                            CItemInstance* entry = (CItemInstance*)CItem_initItemImplInstances((CItemData*)obj)->getSlotGem((CItemData*)obj, i);
                             if (entry != 0 && (entry->flags & 1) != 0) {
                                 return -3;
                             }
@@ -477,11 +477,11 @@ char* CEquipItemGrid::fmtEIBItemName(u32 param) {
         if (obj != 0) {
             if (obj->word != 0) {
                 sprintf(&field_2006[0], "%s",
-                        CItem_initItemImplInstances((CItemData*)obj)->vf20((CItemData*)obj));
+                        CItem_initItemImplInstances((CItemData*)obj)->getName((CItemData*)obj));
                 if (cat == 3) {
                     // Retail re-fetches the impl accessor before the slot probe
                     // and keeps v unmasked until the count expression.
-                    u32 v = CItem_initItemImplInstances((CItemData*)obj)->vf08((CItemData*)obj);
+                    u32 v = CItem_initItemImplInstances((CItemData*)obj)->getRank((CItemData*)obj);
                     char* str = BdatTouchStringCell("MNU_item", "name", 0x1e - ((u8)v - 1));
                     sprintf(&field_2006[0], "%s%s", &field_2006[0], str);
                 }
@@ -658,17 +658,17 @@ u32 CEquipItemGrid::calcEIBCountKey(CItemInstance* item) {
     u16 id = BdatGetItemId(kind);
     u32 result = 0;
     if (cat == 3) {
-        u32 key = CItem_initItemImplInstances((CItemData*)item)->vf54((CItemData*)item);
-        u16 rank = CItem_initItemImplInstances((CItemData*)item)->vf08((CItemData*)item);
+        u32 key = CItem_initItemImplInstances((CItemData*)item)->getSkillId((CItemData*)item);
+        u16 rank = CItem_initItemImplInstances((CItemData*)item)->getRank((CItemData*)item);
         u32 count = BdatGetU16Direct(::cf::CfBdat::spBtlSkillListFileData, "money", (u16)key);
         CEquipItemBoxF32Record rec = equipItemBoxF32Record;
         result = count * rec.f[(u8)rank];
     } else if (cat == 9) {
         CEquipItemBoxF32Record gemRec;
-        u16 rank = CItem_initItemImplInstances((CItemData*)item)->vf08((CItemData*)item);
+        u16 rank = CItem_initItemImplInstances((CItemData*)item)->getRank((CItemData*)item);
         CEquipItemBoxF32Record rec = equipItemBoxF32Record;
         for (u8 i = 0; i < 4; i++) {
-            u16 gem = CItem_initItemImplInstances((CItemData*)item)->vf4C((CItemData*)item, i);
+            u16 gem = CItem_initItemImplInstances((CItemData*)item)->getSlotSkillId((CItemData*)item, i);
             if (gem != 0) {
                 u16 count = BdatGetU16Direct(::cf::CfBdat::spBtlSkillListFileData, "money", gem);
                 // Retail re-copies the multiplier record before every use.
@@ -679,7 +679,7 @@ u32 CEquipItemGrid::calcEIBCountKey(CItemInstance* item) {
     } else if ((u8)cat >= 2 && (u8)cat <= 8) {
         result = BdatGetU16Direct((const void*)LookupItemTypeTable(kind), "money", id);
         float scale = 1.0f;
-        u8 n = CItem_initItemImplInstances((CItemData*)item)->vf30((CItemData*)item);
+        u8 n = CItem_initItemImplInstances((CItemData*)item)->getSlotNum((CItemData*)item);
         while (n-- != 0) {
             scale += 0.2f;
         }
@@ -716,8 +716,8 @@ void CEquipItemGrid::sortEIBGridByCat(u32 cat) {
             CItemInstance* objB = (CItemInstance*)CItem_kindPtr(this->cat, b->unk0);
             if (cat == 3) {
                 // Descending vf54 name-key sort.
-                u32 keyB = CItem_initItemImplInstances((CItemData*)objB)->vf54((CItemData*)objB);
-                u32 keyA = CItem_initItemImplInstances((CItemData*)objA)->vf54((CItemData*)objA);
+                u32 keyB = CItem_initItemImplInstances((CItemData*)objB)->getSkillId((CItemData*)objB);
+                u32 keyA = CItem_initItemImplInstances((CItemData*)objA)->getSkillId((CItemData*)objA);
                 if ((keyA & 0xFFFF) > (keyB & 0xFFFF)) {
                     CEquipItemData tC;
                     CEquipItemData tB;
@@ -732,10 +732,10 @@ void CEquipItemGrid::sortEIBGridByCat(u32 cat) {
                 // the rest by the rank bits of byte 7.
                 u32 kA = IsSkillItem(objA);
                 u32 kB = IsSkillItem(objB);
-                if ((u16)CItem_initItemImplInstances((CItemData*)objA)->vf80((CItemData*)objA) != 0) {
+                if ((u16)CItem_initItemImplInstances((CItemData*)objA)->isCylinder((CItemData*)objA) != 0) {
                     kA = 0;
                 }
-                if ((u16)CItem_initItemImplInstances((CItemData*)objB)->vf80((CItemData*)objB) != 0) {
+                if ((u16)CItem_initItemImplInstances((CItemData*)objB)->isCylinder((CItemData*)objB) != 0) {
                     kB = 0;
                 }
                 if (kA != 0 || kB != 0) {
@@ -835,8 +835,8 @@ void CEquipItemGrid::sortEIBByVf08() {
             CEquipItemData* b = &mItems[j + 1];
             CItemInstance* objA = (CItemInstance*)CItem_kindPtr(cat, a->unk0);
             objB = (CItemInstance*)CItem_kindPtr(cat, b->unk0);
-            u16 keyB = (u16)CItem_initItemImplInstances((CItemData*)objB)->vf08((CItemData*)objB);
-            if ((u16)CItem_initItemImplInstances((CItemData*)objA)->vf08((CItemData*)objA) < keyB) {
+            u16 keyB = (u16)CItem_initItemImplInstances((CItemData*)objB)->getRank((CItemData*)objB);
+            if ((u16)CItem_initItemImplInstances((CItemData*)objA)->getRank((CItemData*)objA) < keyB) {
                 CEquipItemData tC;
                 CEquipItemData tB;
                 CEquipItemData tA;
@@ -860,8 +860,8 @@ void CEquipItemGrid::sortEIBBySkillCategory(int param) {
             CEquipItemData* b = &mItems[j + 1];
             CItemInstance* objA = (CItemInstance*)CItem_kindPtr(cat, a->unk0);
             CItemInstance* objB = (CItemInstance*)CItem_kindPtr(cat, b->unk0);
-            u32 keyA = CItem_initItemImplInstances((CItemData*)objA)->vf54((CItemData*)objA);
-            u32 keyB = CItem_initItemImplInstances((CItemData*)objB)->vf54((CItemData*)objB);
+            u32 keyA = CItem_initItemImplInstances((CItemData*)objA)->getSkillId((CItemData*)objA);
+            u32 keyB = CItem_initItemImplInstances((CItemData*)objB)->getSkillId((CItemData*)objB);
             u8 valA = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "category", (u16)keyA);
             u8 valB = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "category", (u16)keyB);
             u32 eqA = (u32)(valA == param);
@@ -890,8 +890,8 @@ void CEquipItemGrid::sortEIBBySkillAttach(int param) {
             CEquipItemData* b = &mItems[j + 1];
             CItemInstance* objA = (CItemInstance*)CItem_kindPtr(cat, a->unk0);
             CItemInstance* objB = (CItemInstance*)CItem_kindPtr(cat, b->unk0);
-            u32 keyA = CItem_initItemImplInstances((CItemData*)objA)->vf54((CItemData*)objA);
-            u32 keyB = CItem_initItemImplInstances((CItemData*)objB)->vf54((CItemData*)objB);
+            u32 keyA = CItem_initItemImplInstances((CItemData*)objA)->getSkillId((CItemData*)objA);
+            u32 keyB = CItem_initItemImplInstances((CItemData*)objB)->getSkillId((CItemData*)objB);
             u8 valA = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "attach", (u16)keyA);
             u8 valB = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "attach", (u16)keyB);
             u32 eqA = (u32)(valA == param);
@@ -948,8 +948,8 @@ void CEquipItemGrid::sortEIBByVf30() {
             CEquipItemData* b = &mItems[j + 1];
             CItemInstance* objA = (CItemInstance*)CItem_kindPtr(cat, a->unk0);
             objB = (CItemInstance*)CItem_kindPtr(cat, b->unk0);
-            u16 keyB = CItem_initItemImplInstances((CItemData*)objB)->vf30((CItemData*)objB);
-            u16 keyA = CItem_initItemImplInstances((CItemData*)objA)->vf30((CItemData*)objA);
+            u16 keyB = CItem_initItemImplInstances((CItemData*)objB)->getSlotNum((CItemData*)objB);
+            u16 keyA = CItem_initItemImplInstances((CItemData*)objA)->getSlotNum((CItemData*)objA);
             if (keyA < keyB) {
                 CEquipItemData tC;
                 CEquipItemData tB;
@@ -1238,8 +1238,8 @@ void CEquipItemGrid::sortEIBByVf90() {
             CEquipItemData* b = &mItems[j + 1];
             objA = (CItemInstance*)CItem_kindPtr(cat, a->unk0);
             CItemInstance* objB = (CItemInstance*)CItem_kindPtr(cat, b->unk0);
-            u32 keyA = CItem_initItemImplInstances((CItemData*)objA)->vf90((CItemData*)objA);
-            u32 keyB = CItem_initItemImplInstances((CItemData*)objB)->vf90((CItemData*)objB);
+            u32 keyA = CItem_initItemImplInstances((CItemData*)objA)->getSkillValue((CItemData*)objA);
+            u32 keyB = CItem_initItemImplInstances((CItemData*)objB)->getSkillValue((CItemData*)objB);
             if ((u8)keyA < (u8)keyB) {
                 CEquipItemData tC;
                 CEquipItemData tB;
@@ -1279,10 +1279,10 @@ double CEquipItemGrid::getEIBProgress(CItemInstance* item) {
 // set, else 0. The instance accessor is re-fetched per iteration (retail
 // shape); vtable slots [12]/[11] are the count and get-item methods.
 u32 CEquipItemGrid::hasEIBSlotFlag(CItemInstance* item) {
-    u16 count = CItem_initItemImplInstances((CItemData*)item)->vf30((CItemData*)item);
+    u16 count = CItem_initItemImplInstances((CItemData*)item)->getSlotNum((CItemData*)item);
     for (u8 i = 0; i < count; i++) {
         CItemInstance* entry =
-                (CItemInstance*)CItem_initItemImplInstances((CItemData*)item)->vf2C((CItemData*)item, i);
+                (CItemInstance*)CItem_initItemImplInstances((CItemData*)item)->getSlotGem((CItemData*)item, i);
         if (entry != 0 && (entry->flags & 1) != 0) {
             return 1;
         }
@@ -2172,7 +2172,7 @@ void CEquipItemBox::handleEIBConfirm() {
                     }
                     CItemData* piece = (CItemData*)CItem_kindPtr(cat, pieceId);
                     if (piece != 0 && piece->field_00 != 0) {
-                        CItem_initItemImplInstances(piece)->vf44(piece, gemSlot, itemId);
+                        CItem_initItemImplInstances(piece)->setSlotGemId(piece, gemSlot, itemId);
                     }
                     playUISound(20);
                     incrementEventCounter(119);
@@ -2233,7 +2233,7 @@ void CEquipItemBox::handleEIBConfirm() {
             }
             CItemData* piece = (CItemData*)CItem_kindPtr(cat, pieceId);
             if (piece != 0 && piece->field_00 != 0) {
-                CItem_initItemImplInstances(piece)->vf44(piece, gemSlot, itemId);
+                CItem_initItemImplInstances(piece)->setSlotGemId(piece, gemSlot, itemId);
             }
             playUISound(20);
             incrementEventCounter(119);
@@ -2249,12 +2249,12 @@ void CEquipItemBox::handleEIBConfirm() {
         for (u8 i = 0; i < 6; i++) {
             CItemData* item = (CItemData*)CItem_kindPtr(cats[i], ids[i]);
             if (item == 0) break;
-            u8 n = CItem_initItemImplInstances(item)->vf30(item);
+            u8 n = CItem_initItemImplInstances(item)->getSlotNum(item);
             for (u8 k = 0; k < n; k++) {
-                if ((s16)CItem_initItemImplInstances(item)->vf40(item, k) != -1) {
+                if ((s16)CItem_initItemImplInstances(item)->getSlotGemId(item, k) != -1) {
                     filled++;
                 } else {
-                    CItemRec* rec = CItem_initItemImplInstances(item)->vf2C(item, k);
+                    CItemRec* rec = CItem_initItemImplInstances(item)->getSlotGem(item, k);
                     if (rec != 0 && (rec->field_04 & 1)) {
                         filled++;
                     }
@@ -2503,10 +2503,10 @@ u32 CEquipItemBox::findEIBEquipSlot() {
         CItemInstance* obj = (CItemInstance*)CItem_kindPtr(table.slots[e].cat, item);
         if (obj == 0) continue;
         if (obj->word == 0) continue;
-        u8 count = (u8)CItem_initItemImplInstances((CItemData*)obj)->vf30((CItemData*)obj);
+        u8 count = (u8)CItem_initItemImplInstances((CItemData*)obj)->getSlotNum((CItemData*)obj);
         for (u8 i = 0; i < count; i++) {
             int slot = (s16)CItem_initItemImplInstances((CItemData*)obj)
-                           ->vf40((CItemData*)obj, i);
+                           ->getSlotGemId((CItemData*)obj, i);
             if (slot == -1) continue;
             if (slot == target) return (u8)(i + table.slots[e].extra);
         }
@@ -2658,7 +2658,7 @@ void CEquipItemBox::bindEIBCellTexture(u16 kind, void* itemPtr,
     if (obj != 0 && ((((CItemInstance*)obj)->word >> 16) & 0xF) == 3) {
         // Gem items: the attribute type picks a fixed gem texture.
         char* name = 0;
-        u32 id = CItem_initItemImplInstances((CItemData*)obj)->vf54((CItemData*)obj);
+        u32 id = CItem_initItemImplInstances((CItemData*)obj)->getSkillId((CItemData*)obj);
         switch ((u8)BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "atr_type", (u16)id)) {
         case 4: name = MakeTplNameSysFile(0x144); break;
         case 5: name = MakeTplNameSysFile(0x145); break;
@@ -2716,7 +2716,7 @@ void CEquipItemBox::bindEIBCellIcon(u16 kind, void* item, u8 i) {
         if (((((CItemInstance*)obj)->word >> 16) & 0xF) == 3) {
             char* name = 0;
             u16 id =
-                (u16)CItem_initItemImplInstances((CItemData*)obj)->vf08((CItemData*)obj);
+                (u16)CItem_initItemImplInstances((CItemData*)obj)->getRank((CItemData*)obj);
             switch (id) {
             case 1: name = MakeTplNameSysFile(0x197); break;
             case 2: name = MakeTplNameSysFile(0x196); break;
@@ -2748,7 +2748,7 @@ void CEquipItemBox::bindEIBCellIcon(u16 kind, void* item, u8 i) {
             {
                 char* name = 0;
                 u16 id =
-                    (u16)CItem_initItemImplInstances((CItemData*)obj)->vf08((CItemData*)obj);
+                    (u16)CItem_initItemImplInstances((CItemData*)obj)->getRank((CItemData*)obj);
                 switch (id) {
                 case 1: name = MakeTplNameSysFile(0x191); break;
                 case 2: name = MakeTplNameSysFile(0x190); break;
@@ -2806,7 +2806,7 @@ void CEquipItemBox::refreshEIBCellText(s8 v,
     u8 kind = (p != 0) ? ((p->word >> 16) & 0xF) : 0;
     if (kind == 3 || kind == 9) {
         CItemImpl* impl = CItem_initItemImplInstances((CItemData*)p);
-        u32 n = impl->vf08((CItemData*)p);
+        u32 n = impl->getRank((CItemData*)p);
         char* str = BdatTouchStringCell("MNU_item", "name",
                                   0x1e - ((u8)n - 1));
         sprintf(bufText, "%s", str);
@@ -3582,19 +3582,19 @@ void CEquipItemBox::rebuildEIBKind3Page(int kind, int item) {
     BdatGetItemType(kind);
     BdatGetItemId(kind);
     CItemInstance* obj = (CItemInstance*)item;
-    u32 key = CItem_initItemImplInstances((CItemData*)obj)->vf54((CItemData*)obj);
+    u32 key = CItem_initItemImplInstances((CItemData*)obj)->getSkillId((CItemData*)obj);
     // Count text: "xN" scaled by the vf08 slot count.
-    u32 id = CItem_initItemImplInstances((CItemData*)obj)->vf08((CItemData*)obj);
+    u32 id = CItem_initItemImplInstances((CItemData*)obj)->getRank((CItemData*)obj);
     char* str = BdatTouchStringCell("MNU_item", "name", 0x1e - ((u8)id - 1));
     LayoutSetTextBoxFmtValue(field_38, "txt_value50", str, 0);
     // Name text from the bdat lookup keyed by the vf54 name key.
-    u32 nameKey = CItem_initItemImplInstances((CItemData*)obj)->vf54((CItemData*)obj);
+    u32 nameKey = CItem_initItemImplInstances((CItemData*)obj)->getSkillId((CItemData*)obj);
     char* name = BdatGetPtrDirect(
         (const void*)::cf::CfBdat::spBtlSkillListFileData, "name", (u16)nameKey);
     LayoutSetTextBoxFmtValue(field_38, "txt_para51", name, 0);
     // Detail text: when the vf90 value is present, suffix the unit string
     // for rvs_type 3/4; otherwise bind the empty placeholder.
-    if (CItem_initItemImplInstances((CItemData*)obj)->vf90((CItemData*)obj) == 0) {
+    if (CItem_initItemImplInstances((CItemData*)obj)->getSkillValue((CItemData*)obj) == 0) {
         LayoutSetTextBoxFmtValue(field_38, "txt_value51", "", 0);
     } else {
         char buf[0x20];
@@ -3602,15 +3602,15 @@ void CEquipItemBox::rebuildEIBKind3Page(int kind, int item) {
         if (type != 0) {
             if (type == 3 || type == 4) {
                 sprintf(buf, "%d%s",
-                        CItem_initItemImplInstances((CItemData*)obj)->vf90((CItemData*)obj),
+                        CItem_initItemImplInstances((CItemData*)obj)->getSkillValue((CItemData*)obj),
                         BdatTouchStringCell("MNU_item", "name", 0x21));
             } else {
                 sprintf(buf, "%d ",
-                        CItem_initItemImplInstances((CItemData*)obj)->vf90((CItemData*)obj));
+                        CItem_initItemImplInstances((CItemData*)obj)->getSkillValue((CItemData*)obj));
             }
         } else {
             sprintf(buf, "%d ",
-                    CItem_initItemImplInstances((CItemData*)obj)->vf90((CItemData*)obj));
+                    CItem_initItemImplInstances((CItemData*)obj)->getSkillValue((CItemData*)obj));
         }
         LayoutSetTextBoxText(field_38, "txt_value51", buf, 0);
     }
@@ -3630,8 +3630,8 @@ void CEquipItemBox::rebuildEIBKind3Page(int kind, int item) {
     ScalePaneWorldPos(&pos, paneDetail, paneAnchor, field_38->GetRootPane());
     mPage.mItemIds[8] = (u16)key;
     mPage.mBytesA8[8] = 3;
-    mPage.mBytesB4[8] = (u8)CItem_initItemImplInstances((CItemData*)obj)->vf08((CItemData*)obj);
-    mPage.SetValue(8, (short)CItem_initItemImplInstances((CItemData*)obj)->vf90((CItemData*)obj));
+    mPage.mBytesB4[8] = (u8)CItem_initItemImplInstances((CItemData*)obj)->getRank((CItemData*)obj);
+    mPage.SetValue(8, (short)CItem_initItemImplInstances((CItemData*)obj)->getSkillValue((CItemData*)obj));
     nw4r::math::VEC3 pos2 = pos;
     copyVEC3(&mPage.mPos[8], &pos2);
 }
@@ -3646,7 +3646,7 @@ void CEquipItemBox::rebuildEIBKind2Cells(int a, int b) {
     if (b == 0) return;
     if (((CItemInstance*)b)->word == 0) return;
     CItemImpl* impl = CItem_initItemImplInstances((CItemData*)b);
-    u16 count = (u16)impl->vf30((CItemData*)b);
+    u16 count = (u16)impl->getSlotNum((CItemData*)b);
     int idx = 0;
     do {
         char buf[0x20];
@@ -3667,14 +3667,14 @@ void CEquipItemBox::rebuildEIBKind2Cells(int a, int b) {
         } else {
             setPaneVisible(pane, 1);
             s16 slot = CItem_initItemImplInstances((CItemData*)b)
-                           ->vf40((CItemData*)b, (u8)idx);
+                           ->getSlotGemId((CItemData*)b, (u8)idx);
             if (slot != -1) {
                 CItemInstance* item = (CItemInstance*)CItem_kindPtr(3, slot);
                 u32 g = (u32)::cf::CfBdat::spBtlSkillListFileData;
-                u16 kind = (u16)CItem_initItemImplInstances((CItemData*)item)->vf54((CItemData*)item);
+                u16 kind = (u16)CItem_initItemImplInstances((CItemData*)item)->getSkillId((CItemData*)item);
                 storeKind = kind;
                 char* name = BdatTouchStringCell("MNU_item", "name",
-                                            0x1e - ((u16)CItem_initItemImplInstances((CItemData*)item)->vf08((CItemData*)item) - 1));
+                                            0x1e - ((u16)CItem_initItemImplInstances((CItemData*)item)->getRank((CItemData*)item) - 1));
                 switch ((u8)BdatGetU8Direct((const void*)g, "atr_type", kind)) {
                 case 0:
                     icon = field_34->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys00.tpl", 0);
@@ -3698,7 +3698,7 @@ void CEquipItemBox::rebuildEIBKind2Cells(int a, int b) {
                     icon = field_34->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys06.tpl", 0);
                     break;
                 }
-                u32 key90 = CItem_initItemImplInstances((CItemData*)item)->vf90((CItemData*)item);
+                u32 key90 = CItem_initItemImplInstances((CItemData*)item)->getSkillValue((CItemData*)item);
                 if (key90 == 0) {
                     sprintf(buf, "txt_ethvalue%02d", i1);
                     LayoutSetTextBoxFmtValue(field_38, buf, "", 0);
@@ -3715,12 +3715,12 @@ void CEquipItemBox::rebuildEIBKind2Cells(int a, int b) {
                 }
                 char* str2 = BdatGetPtrDirect((const void*)g, "name", kind);
                 sprintf(buf40, "%s%s", str2, name);
-                storeByte = (u8)CItem_initItemImplInstances((CItemData*)item)->vf08((CItemData*)item);
-                storeKey = (s16)CItem_initItemImplInstances((CItemData*)item)->vf90((CItemData*)item);
+                storeByte = (u8)CItem_initItemImplInstances((CItemData*)item)->getRank((CItemData*)item);
+                storeKey = (s16)CItem_initItemImplInstances((CItemData*)item)->getSkillValue((CItemData*)item);
                 PaneSetTexPalette(pane, (TPLPalette*)((unsigned long)icon));
             } else {
                 CItemInstance* entry = (CItemInstance*)CItem_initItemImplInstances((CItemData*)b)
-                                           ->vf2C((CItemData*)b, (u8)idx);
+                                           ->getSlotGem((CItemData*)b, (u8)idx);
                 if (entry != 0 && (entry->flags & 1)) {
                     u16 kind2 = (u16)((entry->word >> 16) & 0xFFF);
                     u32 g2 = (u32)::cf::CfBdat::spBtlSkillListFileData;
@@ -3879,11 +3879,11 @@ int CEquipItemBox::useEIBSelectedItem() {
                             for (u16 j = 0; j < n; j++) {
                                 CItemData* piece = (CItemData*)CItem_kindPtr(cat, j);
                                 if (piece != 0 && piece->field_00 != 0) {
-                                    u8 slots = CItem_initItemImplInstances(piece)->vf30(piece);
+                                    u8 slots = CItem_initItemImplInstances(piece)->getSlotNum(piece);
                                     for (u8 k = 0; k < slots; k++) {
-                                        s16 gem = CItem_initItemImplInstances(piece)->vf40(piece, k);
+                                        s16 gem = CItem_initItemImplInstances(piece)->getSlotGemId(piece, k);
                                         if (gem == itemId) {
-                                            CItem_initItemImplInstances(piece)->vf44(piece, k, -1);
+                                            CItem_initItemImplInstances(piece)->setSlotGemId(piece, k, -1);
                                             found = 1;
                                             break;
                                         }
@@ -3928,11 +3928,11 @@ int CEquipItemBox::useEIBSelectedItem() {
                 for (u16 j = 0; j < n; j++) {
                     CItemData* piece = (CItemData*)CItem_kindPtr(cat, j);
                     if (piece != 0 && piece->field_00 != 0) {
-                        u8 slots = CItem_initItemImplInstances(piece)->vf30(piece);
+                        u8 slots = CItem_initItemImplInstances(piece)->getSlotNum(piece);
                         for (u8 k = 0; k < slots; k++) {
-                            s16 gem = CItem_initItemImplInstances(piece)->vf40(piece, k);
+                            s16 gem = CItem_initItemImplInstances(piece)->getSlotGemId(piece, k);
                             if (gem == itemId) {
-                                CItem_initItemImplInstances(piece)->vf44(piece, k, -1);
+                                CItem_initItemImplInstances(piece)->setSlotGemId(piece, k, -1);
                                 found = 1;
                                 break;
                             }

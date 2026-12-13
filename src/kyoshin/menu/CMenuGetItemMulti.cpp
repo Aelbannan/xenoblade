@@ -392,15 +392,15 @@ void CMenuGetItemMulti::Init() {
                     ml::FixStr<32> rankText(false);
                     rankText.mString[0] = 0;
                     rankText.mLength = 0;
-                    u16 rankCount = (u16)CItem_initItemImplInstances((CItemData*)entry)->vf08((CItemData*)entry);
-                    itemName = (char*)CItem_initItemImplInstances((CItemData*)entry)->vf20((CItemData*)entry);
+                    u16 rankCount = (u16)CItem_initItemImplInstances((CItemData*)entry)->getRank((CItemData*)entry);
+                    itemName = (char*)CItem_initItemImplInstances((CItemData*)entry)->getName((CItemData*)entry);
                     char* rankName = BdatTouchStringCell("MNU_item",
                                                    "name",
                                                    30 - (rankCount - 1));
                     rankText.format("%s%s", itemName, rankName);
                     LayoutSetTextBoxFmtValue(mLayout, itemPaneName, rankText.mString, 0);
                 } else {
-                    itemName = (char*)CItem_initItemImplInstances((CItemData*)entry)->vf20((CItemData*)entry);
+                    itemName = (char*)CItem_initItemImplInstances((CItemData*)entry)->getName((CItemData*)entry);
                     LayoutSetTextBoxFmtValue(mLayout, itemPaneName, itemName, 0);
                 }
 
@@ -459,15 +459,15 @@ void CMenuGetItemMulti::Init() {
                     {
                         // u32 + (u8) cast: retail clrlwi into the live slotCount
                         // reg (r19); a u8 local truncates to r0 then mr.
-                        u32 slotCount = (u8)CItem_initItemImplInstances((CItemData*)entry)->vf30((CItemData*)entry);
+                        u32 slotCount = (u8)CItem_initItemImplInstances((CItemData*)entry)->getSlotNum((CItemData*)entry);
                         if (slotCount != 0) {
                             LayoutSetTextBoxFmtValue(mLayout, itemPaneName, getErrMesText16(), 0);
                             PaneMatSetTevColorsByName(mLayout, itemPaneName, &gItemMultiPaneColor0A,
                                          &gItemMultiPaneColor0B);
                             for (u8 slot = 0; slot < slotCount; ++slot) {
-                                if ((s16)CItem_initItemImplInstances((CItemData*)entry)->vf40((CItemData*)entry, slot) == -1) {
+                                if ((s16)CItem_initItemImplInstances((CItemData*)entry)->getSlotGemId((CItemData*)entry, slot) == -1) {
                                     u16* slotData = reinterpret_cast<u16*>(
-                                        CItem_initItemImplInstances((CItemData*)entry)->vf2C((CItemData*)entry, slot));
+                                        CItem_initItemImplInstances((CItemData*)entry)->getSlotGem((CItemData*)entry, slot));
                                     if (slotData != NULL && (slotData[2] & 1) != 0) {
                                         LayoutSetTextBoxFmtValue(mLayout, itemPaneName, getErrMesText15(), 0);
                                         PaneMatSetTevColorsByName(mLayout, itemPaneName, &gItemMultiPaneColor0C,
@@ -482,7 +482,7 @@ void CMenuGetItemMulti::Init() {
                 case 3:
                 case 9:
                     {
-                        u16 rankCount = (u16)CItem_initItemImplInstances((CItemData*)entry)->vf08((CItemData*)entry);
+                        u16 rankCount = (u16)CItem_initItemImplInstances((CItemData*)entry)->getRank((CItemData*)entry);
                         LayoutSetTextBoxFmtValue(mLayout, itemPaneName,
                                        BdatTouchStringCell("MNU_item",
                                                     "name",
@@ -1069,15 +1069,15 @@ void CMenuGetItemMulti::RefreshList() {
                     ml::FixStr<32> rankText(false);
                     rankText.mString[0] = 0;
                     rankText.mLength = 0;
-                    u16 rankCount = (u16)CItem_initItemImplInstances((CItemData*)entry)->vf08((CItemData*)entry);
-                    itemName = (char*)CItem_initItemImplInstances((CItemData*)entry)->vf20((CItemData*)entry);
+                    u16 rankCount = (u16)CItem_initItemImplInstances((CItemData*)entry)->getRank((CItemData*)entry);
+                    itemName = (char*)CItem_initItemImplInstances((CItemData*)entry)->getName((CItemData*)entry);
                     char* rankName = BdatTouchStringCell("MNU_item",
                                                    "name",
                                                    30 - (rankCount - 1));
                     rankText.format("%s%s", itemName, rankName);
                     LayoutSetTextBoxFmtValue(mLayout, nameBuf, rankText.mString, 0);
                 } else {
-                    itemName = (char*)CItem_initItemImplInstances((CItemData*)entry)->vf20((CItemData*)entry);
+                    itemName = (char*)CItem_initItemImplInstances((CItemData*)entry)->getName((CItemData*)entry);
                     LayoutSetTextBoxFmtValue(mLayout, nameBuf, itemName, 0);
                 }
 
@@ -1159,15 +1159,15 @@ void CMenuGetItemMulti::RefreshList() {
             case 6:
             case 7:
             case 8: {
-                u8 slotCount = (u8)CItem_initItemImplInstances((CItemData*)entry)->vf30((CItemData*)entry);
+                u8 slotCount = (u8)CItem_initItemImplInstances((CItemData*)entry)->getSlotNum((CItemData*)entry);
                 if (slotCount != 0) {
                     LayoutSetTextBoxFmtValue(mLayout, paneName, getErrMesText16(), 0);
                     PaneMatSetTevColorsByName(mLayout, paneName, &gItemMultiPaneColor0A,
                                  &gItemMultiPaneColor0B);
                     for (u8 slot = 0; slot < slotCount; ++slot) {
-                        if ((s16)CItem_initItemImplInstances((CItemData*)entry)->vf40((CItemData*)entry, slot) == -1) {
+                        if ((s16)CItem_initItemImplInstances((CItemData*)entry)->getSlotGemId((CItemData*)entry, slot) == -1) {
                             u16* slotData = reinterpret_cast<u16*>(
-                                CItem_initItemImplInstances((CItemData*)entry)->vf2C((CItemData*)entry, slot));
+                                CItem_initItemImplInstances((CItemData*)entry)->getSlotGem((CItemData*)entry, slot));
                             if (slotData != NULL && (slotData[2] & 1) != 0) {
                                 LayoutSetTextBoxFmtValue(mLayout, paneName, getErrMesText15(), 0);
                                 PaneMatSetTevColorsByName(mLayout, paneName, &gItemMultiPaneColor0C,
@@ -1181,7 +1181,7 @@ void CMenuGetItemMulti::RefreshList() {
             }
             case 3:
             case 9: {
-                u16 rankCount = (u16)CItem_initItemImplInstances((CItemData*)entry)->vf08((CItemData*)entry);
+                u16 rankCount = (u16)CItem_initItemImplInstances((CItemData*)entry)->getRank((CItemData*)entry);
                 LayoutSetTextBoxFmtValue(mLayout, paneName,
                                BdatTouchStringCell("MNU_item",
                                             "name",
@@ -1822,7 +1822,7 @@ void CMenuGetItemMulti::ShowItemRank(int arg2, CItemExt* arg3) {
     }
 
     u32 itemId2 = (arg3 != 0)
-                       ? CItem_initItemImplInstances((CItemData*)arg3)->vf54((CItemData*)arg3)
+                       ? CItem_initItemImplInstances((CItemData*)arg3)->getSkillId((CItemData*)arg3)
                        : BdatGetItemId((u16)itemId);
 
     // Rank count is a nested ternary temporary inside the BdatTouchStringCell
@@ -1831,7 +1831,7 @@ void CMenuGetItemMulti::ShowItemRank(int arg2, CItemExt* arg3) {
     char* rankName = BdatTouchStringCell(
         "MNU_item", "name",
         30 - ((u8)((arg3 != 0)
-                       ? (u16)CItem_initItemImplInstances((CItemData*)arg3)->vf08((CItemData*)arg3)
+                       ? (u16)CItem_initItemImplInstances((CItemData*)arg3)->getRank((CItemData*)arg3)
                        : (u16)BdatGetU8Direct((const void*)::cf::CfBdat::spItmItemListFileData, "rankType",
                                             (u16)itemId)) -
               1));
@@ -1841,7 +1841,7 @@ void CMenuGetItemMulti::ShowItemRank(int arg2, CItemExt* arg3) {
     char* rankText = BdatTouchStringCell("MNU_shop", "name", 0xf);
     if (arg3 != 0) {
         setLayoutTextBoxNumber(mLayout, "txt_value51",
-                      CItem_initItemImplInstances((CItemData*)arg3)->vf90((CItemData*)arg3));
+                      CItem_initItemImplInstances((CItemData*)arg3)->getSkillValue((CItemData*)arg3));
     } else {
         LayoutSetTextBoxFmtValue(mLayout, "txt_value51",
                       (v == 1) ? "" : rankText, 0);
@@ -1918,7 +1918,7 @@ void CMenuGetItemMulti::FillEntryRankPane(CItemExt* arg3) {
         "nul_para_30", true);
     pane->SetVisible(true);
 
-    u16 rankCount = (u16)CItem_initItemImplInstances((CItemData*)arg3)->vf08((CItemData*)arg3);
+    u16 rankCount = (u16)CItem_initItemImplInstances((CItemData*)arg3)->getRank((CItemData*)arg3);
     char* rankName = BdatTouchStringCell("MNU_item",
                                    "name",
                                    30 - ((u8)rankCount - 1));
@@ -1930,7 +1930,7 @@ void CMenuGetItemMulti::FillEntryRankPane(CItemExt* arg3) {
     for (u8 i = 0; i < 4; ++i) {
         // Signed id: MWCC records the truncation (clrlwi.) and emits the
         // signed `ble` skip (retail shape); a u16 here collapses to `beq`.
-        s32 itemId = (u16)CItem_initItemImplInstances((CItemData*)arg3)->vf4C((CItemData*)arg3, i);
+        s32 itemId = (u16)CItem_initItemImplInstances((CItemData*)arg3)->getSlotSkillId((CItemData*)arg3, i);
         if (itemId <= 0) {
             continue;
         }
@@ -1957,7 +1957,7 @@ void CMenuGetItemMulti::FillEntryRankPane(CItemExt* arg3) {
 
         ml::FixStr<32> str;
         sprintf(paneName, "txt_value%02d", paneNo + 0x1f);
-        u32 slotId = CItem_initItemImplInstances((CItemData*)arg3)->vf64((CItemData*)arg3, i);
+        u32 slotId = CItem_initItemImplInstances((CItemData*)arg3)->getSlotSkillValue((CItemData*)arg3, i);
         str.format("%d%s", (u16)slotId,
                    BdatTouchStringCell("MNU_item", "name", 0x21));
         LayoutSetTextBoxFmtValue(mLayout, paneName, str.mString, 0);
@@ -2023,7 +2023,7 @@ void CMenuGetItemMulti::FillRankSlots(int arg2, CItemExt* arg3) {
     str.mLength = 0;
     char buf[32];
     if (arg3 != NULL && arg3->field_00 != 0) {
-        u16 count = (u16)CItem_initItemImplInstances((CItemData*)arg3)->vf30((CItemData*)arg3);
+        u16 count = (u16)CItem_initItemImplInstances((CItemData*)arg3)->getSlotNum((CItemData*)arg3);
         for (u8 i = 0; i < 3; ++i) {
             sprintf(buf, "pic_ethcol%02d", (u8)i + 1);
             nw4r::lyt::Pane* pane =
@@ -2036,7 +2036,7 @@ void CMenuGetItemMulti::FillRankSlots(int arg2, CItemExt* arg3) {
                 void* texture = 0;
                 pane->SetVisible(true);
                 CItemRec* slot =
-                    CItem_initItemImplInstances((CItemData*)arg3)->vf2C((CItemData*)arg3, i);
+                    CItem_initItemImplInstances((CItemData*)arg3)->getSlotGem((CItemData*)arg3, i);
                 if (slot != 0 && (slot->field_04 & 1) != 0) {
                     slotItemId = (slot->field_04 >> 4) & 0xFFF;
                     void* fontTbl = ::cf::CfBdat::spBtlSkillListFileData;

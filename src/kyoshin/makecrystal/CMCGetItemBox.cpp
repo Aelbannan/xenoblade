@@ -175,7 +175,7 @@ s8 getMCItemSubKind(CMCItemBoxSub* x, u32 index) {
         CMCItemBoxEntry* p = base + x->table[idx];
         if (p != 0) {
             CItemImpl* inst = CItem_initItemImplInstances((CItemData*)p);
-            u32 r = inst->vf08((CItemData*)p);
+            u32 r = inst->getRank((CItemData*)p);
             return (s8)(u16)r;
         }
     }
@@ -192,10 +192,10 @@ char* getMCItemSubName(CMCItemBoxSub* sub, u16 index) {
     if (idx < sub->count) {
         CMCItemBoxEntry* p = base + sub->table[idx];
         if (p != 0) {
-            ((ml::FixStr<64>*)&sub->shortName)->format("%s", CItem_initItemImplInstances((CItemData*)p)->vf20((CItemData*)p));
+            ((ml::FixStr<64>*)&sub->shortName)->format("%s", CItem_initItemImplInstances((CItemData*)p)->getName((CItemData*)p));
             if (sub->pad_102 == 3) {
                 // Gems get their rank's name appended.
-                u8 rank = CItem_initItemImplInstances((CItemData*)p)->vf08((CItemData*)p);
+                u8 rank = CItem_initItemImplInstances((CItemData*)p)->getRank((CItemData*)p);
                 char* rankName = BdatTouchStringCell("MNU_item", "name", 0x1e - (rank - 1));
                 CMCSubFixStr64 name;
                 name = sub->shortName;
@@ -223,7 +223,7 @@ char* getMCItemSubText(CMCItemBoxSub* sub, u16 index) {
     CMCItemBoxEntry* p = base + sub->table[idx];
     if (p == 0) goto fail;
     if (IsSkillItem(p) != 0) {
-        u32 v = CItem_initItemImplInstances((CItemData*)p)->vf88((CItemData*)p);
+        u32 v = CItem_initItemImplInstances((CItemData*)p)->getDropRow((CItemData*)p);
         char* s = BdatGetPtrDirect((void*)::cf::CfBdat::spItmDropCrystalListFileData, "comment", (u16)v);
         ((ml::FixStr<128>*)&sub->name)->format("%s", s);
     } else if (((CItemData*)p)->IsKind9State3()) {
@@ -233,13 +233,13 @@ char* getMCItemSubText(CMCItemBoxSub* sub, u16 index) {
         // Gem: the skill caption's "$1"/"$2" tags expand to the gem's value
         // and its rank's percent column.
         void* skills = (void*)::cf::CfBdat::spBtlSkillListFileData;
-        u32 skill = CItem_initItemImplInstances((CItemData*)p)->vf54((CItemData*)p);
-        u8 rank = CItem_initItemImplInstances((CItemData*)p)->vf08((CItemData*)p);
+        u32 skill = CItem_initItemImplInstances((CItemData*)p)->getSkillId((CItemData*)p);
+        u8 rank = CItem_initItemImplInstances((CItemData*)p)->getRank((CItemData*)p);
         CMCSubFixStr128 text;
         char tailBuf[0x80];
         char buf[0x20];
         char tmp[0x20];
-        sprintf(buf, "%d", CItem_initItemImplInstances((CItemData*)p)->vf90((CItemData*)p));
+        sprintf(buf, "%d", CItem_initItemImplInstances((CItemData*)p)->getSkillValue((CItemData*)p));
         u8 fmt = BdatGetU8Direct(skills, "rvs_type", (u16)skill);
         ((ml::FixStr<128>*)&sub->name)->format("%s", BdatGetPtrDirect(skills, "rvs_caption", (u16)skill));
         text = sub->name;
@@ -883,7 +883,7 @@ void setMCSlotIconTex(CMCGetItemBox* box, u32 idx, CMCItemBoxEntry* entry, u8 n)
         if (type == 3) {
             char* name = 0;
             CItemImpl* inst = CItem_initItemImplInstances((CItemData*)e);
-            u32 k = inst->vf54((CItemData*)e);
+            u32 k = inst->getSkillId((CItemData*)e);
             u8 r = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "atr_type", (u16)k);
             switch (r) {
                 case 4: name = MakeTplNameSysFile(0x144); break;
@@ -899,7 +899,7 @@ void setMCSlotIconTex(CMCGetItemBox* box, u32 idx, CMCItemBoxEntry* entry, u8 n)
                 h = (TPLPalette*)box->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
         } else if (type == 9) {
             CItemImpl* inst = CItem_initItemImplInstances((CItemData*)e);
-            u32 cnt = inst->vf80((CItemData*)e);
+            u32 cnt = inst->isCylinder((CItemData*)e);
             if ((u16)cnt == 0) {
                 // Empty slot: a bdat-managed entry uses the 0x155 chain,
                 // otherwise the gem-icon chain keyed on byte 7 >> 2.
@@ -964,7 +964,7 @@ void setMCSlotNameTex(CMCGetItemBox* box, u32 idx, CMCItemBoxEntry* entry, u8 n)
         if (type == 3) {
             char* name = 0;
             CItemImpl* inst = CItem_initItemImplInstances((CItemData*)e);
-            switch ((u16)inst->vf08((CItemData*)e)) {
+            switch ((u16)inst->getRank((CItemData*)e)) {
                 case 1: name = MakeTplNameSysFile(0x197); break;
                 case 2: name = MakeTplNameSysFile(0x196); break;
                 case 3: name = MakeTplNameSysFile(0x195); break;
@@ -978,7 +978,7 @@ void setMCSlotNameTex(CMCGetItemBox* box, u32 idx, CMCItemBoxEntry* entry, u8 n)
                 h = (TPLPalette*)box->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
         } else if (type == 9) {
             CItemImpl* inst = CItem_initItemImplInstances((CItemData*)e);
-            if ((u16)inst->vf80((CItemData*)e) == 0) {
+            if ((u16)inst->isCylinder((CItemData*)e) == 0) {
                 // Empty slot: only resolve a name when the entry is a valid
                 // type-9 item (bdat-managed or flagged in byte 7).
                 do {
@@ -990,7 +990,7 @@ void setMCSlotNameTex(CMCGetItemBox* box, u32 idx, CMCItemBoxEntry* entry, u8 n)
                     }
                     char* name = 0;
                     CItemImpl* inst2 = CItem_initItemImplInstances((CItemData*)e);
-                    switch ((u16)inst2->vf08((CItemData*)e)) {
+                    switch ((u16)inst2->getRank((CItemData*)e)) {
                         case 1: name = MakeTplNameSysFile(0x191); break;
                         case 2: name = MakeTplNameSysFile(0x190); break;
                         case 3: name = MakeTplNameSysFile(0x18f); break;
@@ -1006,7 +1006,7 @@ void setMCSlotNameTex(CMCGetItemBox* box, u32 idx, CMCItemBoxEntry* entry, u8 n)
                 // Item present: kind-keyed name chain 0x19c..
                 char* name = 0;
                 CItemImpl* inst2 = CItem_initItemImplInstances((CItemData*)e);
-                switch ((u16)inst2->vf08((CItemData*)e)) {
+                switch ((u16)inst2->getRank((CItemData*)e)) {
                     case 1: name = MakeTplNameSysFile(0x19c); break;
                     case 2: name = MakeTplNameSysFile(0x19b); break;
                     case 3: name = MakeTplNameSysFile(0x19a); break;

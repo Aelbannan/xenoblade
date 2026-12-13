@@ -3284,3 +3284,21 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
   `CfObjectPoint::mFlag91`, actorAux is `CfObjectMove::mTarget[0]` (slot 0x80 = calcAnimBlendWeight);
   `func_800BBC0C` returns `cf::CfObjectMove*`; `CObjectState::getStateData` returns `u32*`, `CActorState::unk4` is
   `CObjectState*`. rebuildByDualCone 79.52 -> 80.98, probePartnerSegment renamed to take `CfObjectMove*`.
+
+## DONE cp210 (2026-12-14)
+
+- spawnrec: the 0x28 spawn record (old B20B4Payload / Unk812Data / CfResStackObject / CfResPcLoadBuffer views) is
+  `CfSpawnRecord` (include/kyoshin/cf/CfSpawnRecord.hpp) with member setters + `clear()`; the 25
+  `setResourceFieldXX/getBdatTextIdN/getResourceWordXX__CfGameManagerFv` pseudo-members are CfSpawnRecord /
+  CtrlObjectParamEntry members (`getSlotRes0..5`, `getBaseRow0..4`, `getSlotRow5`); func_8009E120 is
+  `CtrlObjectParamEntry::getSlotRes(u16)`; func_80080F48 is static `CfGameManager::fillPcSpawnRecord(u16, CfSpawnRecord*, u32, u32)`
+  (87.72 -> 93.78); createMapObjectInstance / createItemFromBdatId take u16 (ocUnit already declared u16).
+  Residual: the four `setH1C/H1E(lookupBdatCol7/11(...))` calls; retail copies the result to r0 before loading `rec`.
+  Only an inline u16-returning layer reproduces it (probe 100%); not landed as an invented helper.
+- itemimpl: cf::ItemImpl vtable recovery (helper). 98 CItem free bodies are Item*Impl members, overlays gone,
+  `LookupItemBdatCol` is `ItemImpl::getBdatValue` (out of line in CtrlObjectParam at its retail slot).
+  The six shared stubs are ItemImpl default bodies: getSlotNum/setSlotNum (pluginCfs, after getWeaponSlot/setWeaponSlot),
+  setSlotGemId/clearSlotGems/getSlotGem/getSlotGemId (CfGameManager). Retail placement fits inline-virtual emission
+  after the first caller; defined out of line at those positions for now. CItem .data 46.61 -> 81.59.
+  Open: base `__vt__Q22cf8ItemImpl` emitted at CItem .data 0x6A8 (retail dead-strips it); Equip bodies still cast
+  CItemData* -> CItemExt*; clearSlotGems 0xA4 vs 0xA8; removeEquipSlot 67.29.

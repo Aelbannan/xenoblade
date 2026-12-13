@@ -281,6 +281,23 @@ namespace cf {
         // RefreshCharEntry, data888 = per-row SP, field_0x89C = selected row).
         CActorParamStatusTable mStatusTable;  // 0x3534..0x3DD3
 
+        // Resolved bdat resource for an equip slot (equipped row, else the
+        // base part row; 0xFFFF = empty).
+        u32 getSlotRes(u16 slot);
+        // Per-slot thunks and raw row reads used by
+        // CfGameManager::fillPcSpawnRecord (out of line in that TU).
+        u32 getSlotRes0();
+        u32 getSlotRes1();
+        u32 getSlotRes2();
+        u32 getSlotRes3();
+        u32 getSlotRes4();
+        u16 getBaseRow0();
+        u16 getBaseRow1();
+        u16 getBaseRow2();
+        u16 getBaseRow3();
+        u16 getBaseRow4();
+        u32 getSlotRes5();
+        u16 getSlotRow5();
         void adjustPartyArtsLevel(int* v1, int* v2, int* v3, int arg5, int arg6, int arg7);
         // Character row refresh from the pc bdat (level, gauges, arts block).
         void refreshCharEntry(u32 arg2);

@@ -76,7 +76,6 @@ extern "C" void* getEffOwner____FPv(void* data);
 extern void* func_800B61FFC();
 void allocTboxPool(void* tboxList, unsigned long handle, unsigned long count);
 
-extern "C" void setResourceField04__Q22cf13CfGameManagerFv(void* obj, void* value);
 
 // us-800b0f70 - Store float and its square to several globals.
 // Retail emits frsp f2,f1 for `float sq` - the float->double->float round-trip
@@ -278,10 +277,10 @@ void gmResetSubMgrs() {
 
 // us-800b9df0 - spawnObjFromRes
 void spawnObjFromRes(cf::CfObject* obj) {
-    u8 stackBuf[0x28];
-    ((cf::CfGameManager*)stackBuf)->clearResourceStack();
-    setResourceField04__Q22cf13CfGameManagerFv(stackBuf, obj);
-    spawnMaskedObject(getInstance(), 0x200, (const B20B4Payload*)stackBuf, 0);
+    CfSpawnRecord rec;
+    rec.clear();
+    rec.setW04((u32)obj);
+    spawnMaskedObject(getInstance(), 0x200, &rec, 0);
 }
 
 // us-800b23f8 - resetSubManagers
@@ -1658,21 +1657,17 @@ void* mapKindToSpawn(void* record, u32 arg) {
     case 16:
     case 17: mask = 0x800020; break;
     }
-    return spawnMaskedObject(getInstance(), mask, (const B20B4Payload*)record, arg);
+    return spawnMaskedObject(getInstance(), mask, (const CfSpawnRecord*)record, arg);
 }
-// CfGameManager imports used by spawnFromRecord (retail mangled names);
-// clearResourceStack / setResourceField04 are declared at the top of this
-// TU (shared with spawnObjFromRes).
-extern "C" void setResourceField00__Q22cf13CfGameManagerFv(void* obj, unsigned long value);
-// us-800ba178: build a scratch Unk812Data record on the stack, seed it from
-// the three arguments via the CfGameManager setters, then hand it to
+// us-800ba178: build a scratch spawn record on the stack, seed it from
+// the three arguments, then hand it to
 // mapKindToSpawn.
 extern "C" void spawnFromRecord(void* argA, void* argB, void* argC) {
-    u8 buf[0x28];
-    ((cf::CfGameManager*)buf)->clearResourceStack();
-    setResourceField04__Q22cf13CfGameManagerFv(buf, argA);
-    setResourceField00__Q22cf13CfGameManagerFv(buf, (unsigned long)argB);
-    mapKindToSpawn(buf, (u32)(uintptr_t)argC);
+    CfSpawnRecord rec;
+    rec.clear();
+    rec.setW04((u32)argA);
+    rec.setW00((u32)argB);
+    mapKindToSpawn(&rec, (u32)(uintptr_t)argC);
 }
 void init_98C8(){}
 u32 UnkClass_805764CC::get_u32_620(){return field_0x20.field_0x600;}
@@ -2432,12 +2427,12 @@ void setObjField738(void* obj, void* arg) {
 cf::CfObjectTbox* spawnVoiceActor(void* tag, void* argB, void* argC, float val) {
     void* resA = CfRes_packFourFields(6, 0x53, 0, tag);
     void* resB = CfRes_packFourFields(0xa, 0x53, 0, tag);
-    u8 buf[0x28];
-    ((cf::CfGameManager*)buf)->clearResourceStack();
-    setResourceField04__Q22cf13CfGameManagerFv(buf, resA);
-    setResourceField00__Q22cf13CfGameManagerFv(buf, (unsigned long)resB);
+    CfSpawnRecord rec;
+    rec.clear();
+    rec.setW04((u32)resA);
+    rec.setW00((u32)resB);
     UnkClass_805764CC* inst = getInstance();
-    cf::CfObject* obj = (cf::CfObject*)spawnMaskedObject(inst, 0x100, (const B20B4Payload*)buf, 0);
+    cf::CfObject* obj = (cf::CfObject*)spawnMaskedObject(inst, 0x100, &rec, 0);
     if (obj != 0) {
         setObjField734(obj, tag);
         // Results land in saved regs unmasked; the (u16) zero-extension is
@@ -3998,7 +3993,7 @@ struct B20B4EvtNode {
     } while (0)
 
 void* spawnMaskedObject(UnkClass_805764CC* mgr, u32 mask,
-                    const B20B4Payload* payload, u32 arg) {
+                    const CfSpawnRecord* payload, u32 arg) {
     void* obj = 0;
     void* res = CfRes_getInstanceField();
     u32 w00 = 0;

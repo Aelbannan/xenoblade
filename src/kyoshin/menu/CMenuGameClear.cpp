@@ -100,7 +100,7 @@ void CMenuGameClear::Init() {
     for (u16 j = 0; j < itemCount; j++) {
         CItemData* item = (CItemData*)CItem_kindPtr(12, j);
         if (item != NULL && *(u32*)item != 0) {
-            CItem_initItemImplInstances(item)->vf10(item);
+            CItem_initItemImplInstances(item)->clear(item);
         }
     }
 

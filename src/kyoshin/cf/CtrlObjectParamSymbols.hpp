@@ -25,6 +25,4 @@ extern "C" void CtrlObjectParam_MergeArtsListNode(cf::CtrlObjectParamArtsList* l
 extern "C" u32 CtrlObjectParam_GetArtsListTotalSize(cf::CtrlObjectParamArtsList* list);
 extern "C" int CtrlObjectParam_WriteArtsListEntry(cf::CtrlObjectParamArtsList* list, void* data, u32 index, u32 value);
 extern "C" cf::CtrlObjectParamEntry* CtrlObjectParam_GetCharEntry(u32 idx);
-// Resolved bdat item for an equip slot's row id (0xFFFF = empty).
-extern "C" u32 func_8009E120(cf::CtrlObjectParamEntry* entry, u16 slot);
 extern "C" cf::CtrlObjectParamSlots* CtrlObjectParam_GetSlotTableBase();

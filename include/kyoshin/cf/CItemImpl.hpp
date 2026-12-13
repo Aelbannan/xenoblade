@@ -4,8 +4,14 @@
 // item kinds (retail vtables __vt__Q22cf21ItemPurifyKessyouImpl ..
 // __vt__Q22cf13ItemDummyImpl, 0xA0 bytes = RTTI + 0 + 38 virtuals, base lists
 // from the retail hierarchy objects). Shared by the item owner
-// (kyoshin/cf/CItem.hpp) and its UI callers. Slot names are offsets until the
-// per-kind overrides are recovered.
+// (kyoshin/cf/CItem.hpp) and its UI callers. Every virtual takes the item
+// record it operates on; the impl objects themselves are stateless
+// (vptr-only singletons handed out by CItem_initItemImplInstances).
+//
+// Slot ownership comes from the retail vtables: a body shared by unrelated
+// kinds is the ItemImpl default, a body shared by a kind and its subclass
+// belongs to the kind. Slots 0x10/0x14/0x18/0x20/0x24 have no shared body
+// (every kind overrides them), so they are pure.
 #include <types.h>
 
 struct CItemData;
@@ -15,54 +21,149 @@ namespace cf {
 
 class ItemImpl {
 public:
-    virtual u32 vf08(CItemData* p);              // 0x08
-    virtual void vf0C(CItemData* p, u32 x);      // 0x0C
-    virtual void vf10(CItemData* p);             // 0x10
-    virtual void vf14();                         // 0x14
-    virtual void vf18();                         // 0x18
-    virtual u32 vf1C(CItemData* p);                              // 0x1C
-    virtual const char* vf20(CItemData* p);            // 0x20 (name string; retail passes the item in r4, no post-mask)
-    virtual void vf24();                                         // 0x24
-    virtual u16 vf28(CItemData* p, const char* col);              // 0x28
-    virtual CItemRec* vf2C(CItemData* p, u32 x);                 // 0x2C (returns the 8-byte sub-record)
-    virtual u16 vf30(CItemData* p);                              // 0x30 (slot count; u16 per getItemCountForGroup pass-through)
-    virtual void vf34(CItemData* p, u32 x);      // 0x34
-    virtual void vf38();                         // 0x38
-    virtual void vf3C(CItemData* p, u32 x);      // 0x3C
-    virtual u32 vf40(CItemData* p, u32 x);       // 0x40
-    virtual void vf44(CItemData* p, u32 x, u32 y); // 0x44
-    virtual void vf48(CItemData* p);             // 0x48
-    virtual u32 vf4C(CItemData* p, u32 x);       // 0x4C
-    virtual u32 vf50(CItemData* p, u32 x, u16 y); // 0x50
-    virtual u32 vf54(CItemData* p);              // 0x54 (retail keeps the full width)
-    virtual void vf58(CItemData* p, u32 x);      // 0x58
-    virtual void vf5C();                         // 0x5C
-    virtual void vf60();                         // 0x60
-    virtual u32 vf64(CItemData* p, u32 x);            // 0x64 (slot value; retail passes (item,(u8)i), stb's r3)
-    virtual u32 vf68(CItemData* p, u32 x, u16 y); // 0x68
-    virtual void vf6C();                         // 0x6C
-    virtual void vf70();                         // 0x70
-    virtual void vf74();                         // 0x74
-    virtual u32 vf78(CItemData* p);              // 0x78
-    virtual void vf7C(CItemData* p, u16 x);      // 0x7C
-    virtual u32 vf80(CItemData* p);              // 0x80
-    virtual u32 vf84(CItemData* p, u32 x);       // 0x84
-    virtual u32 vf88(CItemData* p);              // 0x88 (drop-crystal comment row)
-    virtual void vf8C(CItemData* p, u32 x);      // 0x8C
-    virtual int vf90(CItemData* p);              // 0x90 (value; full-width int)
-    virtual u32 vf94(CItemData* p, u32 x);       // 0x94
-    virtual void vf98();                         // 0x98
-    virtual void vf9C();                         // 0x9C
+    virtual u32 getRank(CItemData* item);                          // 0x08
+    virtual void setRank(CItemData* item, u32 rank);               // 0x0C
+    virtual void clear(CItemData* item) = 0;                       // 0x10 (zero a getSize()-byte record)
+    virtual u32 getSize() = 0;                                     // 0x14 (record size of the kind)
+    virtual u32 getAddableNum(CItemData* item) = 0;                // 0x18 (stack limit minus count)
+    virtual void setup(CItemData* item);                           // 0x1C (fill a fresh record from BDAT)
+    virtual const char* getName(CItemData* item) = 0;              // 0x20 ("name" column)
+    virtual const char* getQuestName(CItemData* item) = 0;         // 0x24 ("qst_name" column)
+    virtual u32 getBdatValue(CItemData* item, const char* col);    // 0x28 (defined in CtrlObjectParam.cpp)
+    virtual CItemRec* getSlotGem(CItemData* item, u32 idx);        // 0x2C (8-byte gem sub-record)
+    virtual u16 getSlotNum(CItemData* item);                       // 0x30 (gem slot count)
+    virtual void setSlotNum(CItemData* item, u32 num);             // 0x34
+    virtual u8 getEquipPart(CItemData* item);                      // 0x38 (1..5 armour part, 6 weapon)
+    virtual void setEquipPart(CItemData* item, u32 part);          // 0x3C
+    virtual u32 getSlotGemId(CItemData* item, int idx);            // 0x40
+    virtual void setSlotGemId(CItemData* item, int idx, s16 id);   // 0x44
+    virtual void clearSlotGems(CItemData* item);                   // 0x48
+    virtual u32 getSlotSkillId(CItemData* item, u32 idx);          // 0x4C
+    virtual void setSlotSkill(CItemData* item, int idx, int id);   // 0x50 (skill id + its rank)
+    virtual u32 getSkillId(CItemData* item);                       // 0x54
+    virtual void setSkillId(CItemData* item, u32 id);              // 0x58
+    virtual u32 getSlotSkillRank(CItemData* item, u32 idx);        // 0x5C
+    virtual u32 getSkillRank(CItemData* item);                     // 0x60
+    virtual u32 getSlotSkillValue(CItemData* item, u32 idx);       // 0x64
+    virtual void setSlotSkillValue(CItemData* item, u32 idx, u16 value); // 0x68
+    virtual u8 getCrystalType(CItemData* item);                    // 0x6C ("crs_type")
+    virtual u32 getState(CItemData* item);                         // 0x70 (byte-7 state bits)
+    virtual void setState(CItemData* item, u32 state);             // 0x74
+    virtual u32 getEnemyId(CItemData* item);                       // 0x78 (dropping enemy)
+    virtual void setEnemyId(CItemData* item, u16 id);              // 0x7C
+    virtual u32 isCylinder(CItemData* item);                       // 0x80 ("cylinder")
+    virtual void setCylinder(CItemData* item, u32 cylinder);       // 0x84
+    virtual u32 getDropRow(CItemData* item);                       // 0x88 (drop-list row)
+    virtual void setDropRow(CItemData* item, u32 row);             // 0x8C
+    virtual int getSkillValue(CItemData* item);                    // 0x90
+    virtual void setSkillValue(CItemData* item, u32 value);        // 0x94
+    virtual u32 getSkillRate(CItemData* item);                     // 0x98
+    virtual void setSkillRate(CItemData* item, u32 rate);          // 0x9C
 };
 
-class ItemDummyImpl : public ItemImpl {};
-class ItemConsImpl : public ItemImpl {};
-class ItemEquipImpl : public ItemImpl {};
-class ItemCrystalImpl : public ItemImpl {};
-class ItemDropCrystalImpl : public ItemCrystalImpl {};
-class ItemPurifyCrystalImpl : public ItemCrystalImpl {};
-class ItemKessyouImpl : public ItemImpl {};
-class ItemPurifyKessyouImpl : public ItemKessyouImpl {};
+class ItemDummyImpl : public ItemImpl {
+public:
+    virtual void clear(CItemData* item);
+    virtual u32 getSize();
+    virtual u32 getAddableNum(CItemData* item);
+    virtual const char* getName(CItemData* item);
+    virtual const char* getQuestName(CItemData* item);
+};
+
+class ItemConsImpl : public ItemImpl {
+public:
+    virtual void clear(CItemData* item);
+    virtual u32 getSize();
+    virtual u32 getAddableNum(CItemData* item);
+    virtual const char* getName(CItemData* item);
+    virtual const char* getQuestName(CItemData* item);
+};
+
+class ItemEquipImpl : public ItemImpl {
+public:
+    virtual void clear(CItemData* item);
+    virtual u32 getSize();
+    virtual u32 getAddableNum(CItemData* item);
+    virtual void setup(CItemData* item);
+    virtual const char* getName(CItemData* item);
+    virtual const char* getQuestName(CItemData* item);
+    virtual CItemRec* getSlotGem(CItemData* item, u32 idx);
+    virtual u16 getSlotNum(CItemData* item);
+    virtual void setSlotNum(CItemData* item, u32 num);
+    virtual u8 getEquipPart(CItemData* item);
+    virtual void setEquipPart(CItemData* item, u32 part);
+    virtual u32 getSlotGemId(CItemData* item, int idx);
+    virtual void setSlotGemId(CItemData* item, int idx, s16 id);
+    virtual void clearSlotGems(CItemData* item);
+    virtual u32 getSlotSkillId(CItemData* item, u32 idx);
+};
+
+class ItemCrystalImpl : public ItemImpl {
+public:
+    virtual void clear(CItemData* item);
+    virtual u32 getSize();
+    virtual u32 getAddableNum(CItemData* item);
+    virtual void setup(CItemData* item);
+    virtual const char* getName(CItemData* item);
+    virtual const char* getQuestName(CItemData* item);
+    virtual u32 getSlotSkillId(CItemData* item, u32 idx);
+    virtual void setSlotSkill(CItemData* item, int idx, int id);
+    virtual u32 getSlotSkillRank(CItemData* item, u32 idx);
+    virtual u32 getSlotSkillValue(CItemData* item, u32 idx);
+    virtual void setSlotSkillValue(CItemData* item, u32 idx, u16 value);
+    virtual u8 getCrystalType(CItemData* item);
+    virtual u32 getState(CItemData* item);
+    virtual void setState(CItemData* item, u32 state);
+    virtual u32 getEnemyId(CItemData* item);
+    virtual void setEnemyId(CItemData* item, u16 id);
+    virtual u32 isCylinder(CItemData* item);
+    virtual void setCylinder(CItemData* item, u32 cylinder);
+    virtual u32 getDropRow(CItemData* item);
+    virtual void setDropRow(CItemData* item, u32 row);
+};
+
+class ItemDropCrystalImpl : public ItemCrystalImpl {
+public:
+    virtual void setup(CItemData* item);
+    virtual const char* getName(CItemData* item);
+    virtual u8 getCrystalType(CItemData* item);
+};
+
+class ItemPurifyCrystalImpl : public ItemCrystalImpl {
+public:
+    virtual void setup(CItemData* item);
+    virtual const char* getName(CItemData* item);
+    virtual void setSlotSkill(CItemData* item, int idx, int id);
+    virtual u8 getCrystalType(CItemData* item);
+};
+
+class ItemKessyouImpl : public ItemImpl {
+public:
+    virtual u32 getRank(CItemData* item);
+    virtual void clear(CItemData* item);
+    virtual u32 getSize();
+    virtual u32 getAddableNum(CItemData* item);
+    virtual void setup(CItemData* item);
+    virtual const char* getName(CItemData* item);
+    virtual const char* getQuestName(CItemData* item);
+    virtual CItemRec* getSlotGem(CItemData* item, u32 idx);
+    virtual u32 getSkillId(CItemData* item);
+    virtual void setSkillId(CItemData* item, u32 id);
+    virtual u32 getSkillRank(CItemData* item);
+    virtual int getSkillValue(CItemData* item);
+    virtual void setSkillValue(CItemData* item, u32 value);
+    virtual u32 getSkillRate(CItemData* item);
+    virtual void setSkillRate(CItemData* item, u32 rate);
+};
+
+class ItemPurifyKessyouImpl : public ItemKessyouImpl {
+public:
+    virtual void setRank(CItemData* item, u32 rank);
+    virtual void setup(CItemData* item);
+    virtual void setSkillId(CItemData* item, u32 id);
+    virtual u32 getState(CItemData* item);
+    virtual void setState(CItemData* item, u32 state);
+};
 
 } // namespace cf
 

@@ -1,5 +1,6 @@
 // The header declares the 2-arg (delete-flag) form of the UnkClass_8018EF3C
 #include "kyoshin/cf/CtrlObjectParam.hpp"
+#include "kyoshin/cf/CfSpawnRecord.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
@@ -546,9 +547,6 @@ void gmResetSubMgrs();
 // types trip MWCC 10563 when both headers land in one TU.
 extern ml::CVec3 zero__Q22ml5CVec3;
 
-struct UnkReset28Data {
-    u8 field_0x0[0x28];
-};
 
 // Dispatch-only shim for the item/effect record returned by gmSpawnMask8000 /
 // loadMapObjectByName. Vtable slots used here: initEffect +0x48 (index 16),
@@ -819,14 +817,6 @@ extern "C" Unk815A4Object* __ct__800815A4(Unk815A4Object* gmObj);
 
 u32 CfRes_packThreeFields(u32 first, u32 second, u32 third);
 
-struct CfResStackObject {
-    u8 field_0x0[0x30];
-};
-struct CfResStackObject81358 {
-    u8 field_0x0[0x20];
-};
-extern "C" void func_80080F48__Q22cf13CfGameManagerFv(
-    u32 value, CfResStackObject* resource, u32 first, u32 second);
 extern "C" Unk80EE4Data* createEffectForResource__Q22cf13CfGameManagerFv(
     void* object, u32 value);
 u32 CfRes_getHeapHandle();
@@ -935,7 +925,7 @@ extern "C" u16 gmInitArg;
 void* CfRes_getInstanceField();
 extern "C" s32 CfRes_lookupLocalIndex(u32 handle);
 extern "C" int CfRes_tryDelegateLoad1(int a, int b);
-extern "C" void* CfRes_getField18(CfResStackObject* resource);
+extern "C" void* CfRes_getField18(CfSpawnRecord* resource);
 extern "C" u32 CfRes_extractBits20_7(void* field);
 extern "C" u32 CfRes_extractBits10_10(void* field);
 void CfRes_setE28Mask(u32 mask);
@@ -1214,21 +1204,6 @@ void* mapKindToSpawn(void* object, u32 arg);
 
 
 
-struct Unk812Data {
-    u32 field_0x0;
-    u32 field_0x4;
-    u32 field_0x8;
-    u16 field_0xC;
-    u16 field_0xE;
-    u32 field_0x10;
-    u32 field_0x14;
-    u32 field_0x18;
-    u16 field_0x1C;
-    u16 field_0x1E;
-    u16 field_0x20;
-    u16 field_0x22;
-    u16 field_0x24;
-};
 
 extern u8 gFixedMapItemFlag;
 
@@ -1274,7 +1249,6 @@ int ItemEx_HasInstance();
 extern "C" u32 getItemSlotCount__Q22cf13CfGameManagerFv(const cf::CActorParamStatusTable* data, u32 index);
 extern "C" void setPackedSlotId__Q22cf13CfGameManagerFv(Unk81CA0Data* data, u16 index, u32 offset);
 extern "C" bool isObjectFlagMaskSet__Q22cf13CfGameManagerFv(const cf::CfObject* data, u32 mask);
-extern "C" void clearResourceStack__Q22cf13CfGameManagerFv(UnkReset28Data* data);
 extern "C" BdatTextEntry* copyBdatTextEntryFull__Q22cf13CfGameManagerFv( BdatTextEntry* destination, const BdatTextEntry* source);
 extern "C" bool compareFloatVectors__Q22cf13CfGameManagerFv(const ml::CCol4* first, const ml::CCol4* second);
 extern "C" void setObjectFieldA8__Q22cf13CfGameManagerFv(Unk8187CData* data, u32 value);
@@ -1283,24 +1257,6 @@ extern "C" UnkF0ACData* getItemSlotData__Q22cf13CfGameManagerFv(u32 first, u32 s
 extern "C" Unk87588TypedData* __dt__8008753C(Unk87588TypedData* object, s32 deleteFlag);
 extern "C" Unk80EE4Data* isObjectFlagSet__Q22cf13CfGameManagerFv( u32 first, u32 second, u32 value);
 extern "C" void setGlobalByte64298__Q22cf13CfGameManagerFv(u32 value);
-extern "C" void setResourceField04__Q22cf13CfGameManagerFv(Unk812Data* data, u32 value);
-extern "C" void setResourceField08__Q22cf13CfGameManagerFv(Unk812Data* data, u32 value);
-extern "C" void setResourceField10__Q22cf13CfGameManagerFv(Unk812Data* data, u32 value);
-extern "C" void setResourceField0C__Q22cf13CfGameManagerFv(Unk812Data* data, u32 value);
-extern "C" void setResourceField14__Q22cf13CfGameManagerFv(Unk812Data* data, u32 value);
-extern "C" u16 getResourceField0E__Q22cf13CfGameManagerFv(Unk812Data* data);
-extern "C" u16 getResourceWord10__Q22cf13CfGameManagerFv(const u8* data);
-extern "C" u16 getResourceWord12__Q22cf13CfGameManagerFv(const u8* data);
-extern "C" u16 getResourceWord14__Q22cf13CfGameManagerFv(const u8* data);
-extern "C" u16 getResourceWord16__Q22cf13CfGameManagerFv(const u8* data);
-extern "C" u16 getResourceField0C_2__Q22cf13CfGameManagerFv(Unk812Data* data);
-extern "C" void setResourceField24__Q22cf13CfGameManagerFv(Unk812Data* data, u16 value);
-extern "C" void setResourceField00__Q22cf13CfGameManagerFv(Unk812Data* data, u32 value);
-extern "C" void setResourceField18__Q22cf13CfGameManagerFv(Unk812Data* data, u32 value);
-extern "C" void setResourceField20__Q22cf13CfGameManagerFv(Unk812Data* data, u16 value);
-extern "C" void setResourceField22__Q22cf13CfGameManagerFv(Unk812Data* data, u16 value);
-extern "C" void setResourceField1C__Q22cf13CfGameManagerFv(Unk812Data* data, u16 value);
-extern "C" void setResourceField1E__Q22cf13CfGameManagerFv(Unk812Data* data, u16 value);
 extern "C" void* getDataArray219C__Q22cf13CfGameManagerFv(u8* data);
 
 namespace cf {
@@ -2340,7 +2296,7 @@ void cf::CfGameManager::func_8007DCB8() {
 }
 
 u32 cf::CfGameManager::getBdatEntryColumn(u32 index, u32 value) {
-    return func_8009E120(CtrlObjectParam_GetCharEntry(static_cast<u16>(index)), value);
+    return CtrlObjectParam_GetCharEntry(static_cast<u16>(index))->getSlotRes(value);
 }
 
 
@@ -2354,21 +2310,21 @@ extern "C" bool syncBdatDataCache__Q22cf13CfGameManagerFv(s32 value, s32* curren
         cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(static_cast<u16>(value));
         s32 destination = CfRes_acquireSlot(value, 0, 0);
         if (destination >= 0 && destination != *current) {
-            func_8009E120(CtrlObjectParam_GetCharEntry(static_cast<u16>(value)), 0);
+            CtrlObjectParam_GetCharEntry(static_cast<u16>(value))->getSlotRes(0);
             CfRes_tryResolveByBits(destination,
-                          func_8009E120(CtrlObjectParam_GetCharEntry(static_cast<u16>(value)), 0),
+                          CtrlObjectParam_GetCharEntry(static_cast<u16>(value))->getSlotRes(0),
                           size);
             CfRes_tryResolveByBits(destination,
-                          func_8009E120(CtrlObjectParam_GetCharEntry(static_cast<u16>(value)), 1),
+                          CtrlObjectParam_GetCharEntry(static_cast<u16>(value))->getSlotRes(1),
                           size);
             CfRes_tryResolveByBits(destination,
-                          func_8009E120(CtrlObjectParam_GetCharEntry(static_cast<u16>(value)), 2),
+                          CtrlObjectParam_GetCharEntry(static_cast<u16>(value))->getSlotRes(2),
                           size);
             CfRes_tryResolveByBits(destination,
-                          func_8009E120(CtrlObjectParam_GetCharEntry(static_cast<u16>(value)), 3),
+                          CtrlObjectParam_GetCharEntry(static_cast<u16>(value))->getSlotRes(3),
                           size);
             CfRes_tryResolveByBits(destination,
-                          func_8009E120(CtrlObjectParam_GetCharEntry(static_cast<u16>(value)), 4),
+                          CtrlObjectParam_GetCharEntry(static_cast<u16>(value))->getSlotRes(4),
                           size);
             CfRes_tryResolveByBits(destination,
                           resolveWpnTok__Q22cf6CfBdatFUl(data->field_0E[5]), size);
@@ -2695,13 +2651,14 @@ u32 cf::CfGameManager::getPackedResourceBits() {
 
 // Canonical CItem_initItemImplInstances(CItemData*) comes from CfGameManager.hpp.
 u16 cf::CfGameManager::getItemCountForGroup(u32 value) {
-    return CItem_initItemImplInstances((CItemData*)value)->vf30((CItemData*)value);
+    return CItem_initItemImplInstances((CItemData*)value)->getSlotNum((CItemData*)value);
 }
 
-void cf::CfGameManager::stubEmptyA() {}
+// cf::ItemImpl default bodies (retail keeps the copies emitted in this TU).
+void cf::ItemImpl::setSlotGemId(CItemData* item, int idx, s16 id) {}
 
 
-void cf::CfGameManager::stubEmptyB() {}
+void cf::ItemImpl::clearSlotGems(CItemData* item) {}
 
 void cf::CfGameManager::resetItemGroupState(u16 dataId) {
     cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(dataId);
@@ -2739,10 +2696,10 @@ extern "C" u32 getItemSlotCount__Q22cf13CfGameManagerFv(const cf::CActorParamSta
 }
 
 extern "C" UnkF0ACData* getItemSlotData__Q22cf13CfGameManagerFv(u32 first, u32 second) {
-    return (UnkF0ACData*)CItem_initItemImplInstances((CItemData*)first)->vf2C((CItemData*)first, second);
+    return (UnkF0ACData*)CItem_initItemImplInstances((CItemData*)first)->getSlotGem((CItemData*)first, second);
 }
 
-void* cf::CfGameManager::getNullPtrA() { return nullptr; }
+CItemRec* cf::ItemImpl::getSlotGem(CItemData* item, u32 idx) { return nullptr; }
 
 
 extern "C" bool isItemEnabled__Q22cf13CfGameManagerFv(const UnkF0ACData* data) {
@@ -2750,10 +2707,10 @@ extern "C" bool isItemEnabled__Q22cf13CfGameManagerFv(const UnkF0ACData* data) {
 }
 
 void cf::CfGameManager::resetItemSlotA(u32 first, u32 second) {
-    CItem_initItemImplInstances((CItemData*)first)->vf40((CItemData*)first, second);
+    CItem_initItemImplInstances((CItemData*)first)->getSlotGemId((CItemData*)first, second);
 }
 
-void* cf::CfGameManager::getNullPtrB() { return nullptr; }
+u32 cf::ItemImpl::getSlotGemId(CItemData* item, int idx) { return 0; }
 
 void cf::CfGameManager::syncItemGroups() {
     for (u16 dataId = 1; dataId <= 13; ++dataId) {
@@ -3303,148 +3260,121 @@ extern "C" Unk8187CData* lookupResourceByKeys__Q22cf13CfGameManagerFv(u32 first,
 void cf::CfGameManager::releaseObject(CfObject* obj) { gmFileObject(obj); }
 
 
-// func_80080F48 - resource-slot query. Fills the caller's CfResStackObject
-// (Unk812Data layout) either directly from the bdat row getters (mode != 0)
-// or through the per-index level lookup table, then resolves the slot ids.
-extern "C" void func_80080F48__Q22cf13CfGameManagerFv(
-    u32 value, CfResStackObject* resource, u32 mode, u32 flag) {
-    cf::CtrlObjectParamEntry* table =
-        CtrlObjectParam_GetCharEntry(value);
-    Unk812Data* data = reinterpret_cast<Unk812Data*>(resource);
-    clearResourceStack__Q22cf13CfGameManagerFv(reinterpret_cast<UnkReset28Data*>(table));
+// Fills a pc spawn record for character `value`: the part resources come
+// from the equip slots (mode != 0) or the character's base part rows, then
+// the packed id, model handle and weapon ids.
+void cf::CfGameManager::fillPcSpawnRecord(u16 value, CfSpawnRecord* rec, u32 mode, u32 flag) {
+    CtrlObjectParamEntry* entry = CtrlObjectParam_GetCharEntry(value);
+    rec->clear();
     if (mode != 0) {
-        setResourceField04__Q22cf13CfGameManagerFv(data, func_8009E120(table, 0));
-        setResourceField08__Q22cf13CfGameManagerFv(data, func_8009E120(table, 1));
-        setResourceField10__Q22cf13CfGameManagerFv(data, func_8009E120(table, 2));
-        setResourceField0C__Q22cf13CfGameManagerFv(data, func_8009E120(table, 3));
-        setResourceField14__Q22cf13CfGameManagerFv(data, func_8009E120(table, 4));
+        rec->setW04(entry->getSlotRes0());
+        rec->setW08(entry->getSlotRes1());
+        rec->setW10(entry->getSlotRes2());
+        rec->setW0C(entry->getSlotRes3());
+        rec->setW14(entry->getSlotRes4());
     } else {
-        setResourceField04__Q22cf13CfGameManagerFv(
-            data, bdatPcPartsRes(value, (s16)getResourceField0E__Q22cf13CfGameManagerFv(
-                                       reinterpret_cast<Unk812Data*>(table)),
-                                 1, 0));
-        setResourceField08__Q22cf13CfGameManagerFv(
-            data,
-            bdatPcPartsRes(value, (s16)getResourceWord10__Q22cf13CfGameManagerFv(reinterpret_cast<const u8*>(table)),
-                          2, 0));
-        setResourceField10__Q22cf13CfGameManagerFv(
-            data,
-            bdatPcPartsRes(value, (s16)getResourceWord12__Q22cf13CfGameManagerFv(reinterpret_cast<const u8*>(table)),
-                          3, 0));
-        setResourceField0C__Q22cf13CfGameManagerFv(
-            data,
-            bdatPcPartsRes(value, (s16)getResourceWord14__Q22cf13CfGameManagerFv(reinterpret_cast<const u8*>(table)),
-                          4, 0));
-        setResourceField14__Q22cf13CfGameManagerFv(
-            data,
-            bdatPcPartsRes(value, (s16)getResourceWord16__Q22cf13CfGameManagerFv(reinterpret_cast<const u8*>(table)),
-                          5, 0));
+        rec->setW04(bdatPcPartsRes(value, (s16)entry->getBaseRow0(), 1, 0));
+        rec->setW08(bdatPcPartsRes(value, (s16)entry->getBaseRow1(), 2, 0));
+        rec->setW10(bdatPcPartsRes(value, (s16)entry->getBaseRow2(), 3, 0));
+        rec->setW0C(bdatPcPartsRes(value, (s16)entry->getBaseRow3(), 4, 0));
+        rec->setW14(bdatPcPartsRes(value, (s16)entry->getBaseRow4(), 5, 0));
     }
 
-    void* handle = (void*)(uintptr_t)func_8009E120(table, 5);
-    u32 aFull = CItem_getNameIdFromFam(getResourceField0C_2__Q22cf13CfGameManagerFv(data));
-    u32 kind = (u32)(u16)bdatMountValue((u32)(u16)aFull, 1);
-    u32 b = 0;
+    void* handle = (void*)(uintptr_t)entry->getSlotRes5();
+    u16 a = CItem_getNameIdFromFam(entry->getSlotRow5());
+    u16 b = 0;
+    u16 kind = bdatMountValue(a, 1);
     if (kind == 3) {
-        b = aFull;
+        b = a;
     } else if (kind == 1) {
-        b = aFull;
-        aFull = 0;
+        b = a;
+        a = 0;
     }
 
     u32 cur = CfRes_extractBits20_7(handle);
     if (mode != 0) {
-        setResourceField24__Q22cf13CfGameManagerFv(data, 1);
-        setResourceField00__Q22cf13CfGameManagerFv(data, CfRes_packFourFields(8, value, 0, 0));
+        rec->setH24(1);
+        rec->setW00(CfRes_packFourFields(8, value, 0, 0));
+    } else if ((value == 4 || value == 12 || value == 13) && cur == 0x2b) {
+        rec->setW00(packThreeFieldIds(value, cur, 0x14));
     } else {
-        // `value` doubles as the row id here; the +1-0xC wrap test covers
-        // rows 11..12.
-        if ((value == 4 || (u16)(value + 1 - 0xc) <= 1) && cur == 0x2b) {
-            setResourceField00__Q22cf13CfGameManagerFv(data, cf::CfGameManager::packThreeFieldIds(value, cur, 0x14));
-        } else {
-            setResourceField00__Q22cf13CfGameManagerFv(data, cf::CfGameManager::packThreeFieldIds(value, 0, 0x14));
-        }
+        rec->setW00(packThreeFieldIds(value, 0, 0x14));
     }
-    setResourceField18__Q22cf13CfGameManagerFv(data, (u32)handle);
-    setResourceField20__Q22cf13CfGameManagerFv(data, (u16)aFull);
-    setResourceField22__Q22cf13CfGameManagerFv(data, (u16)b);
+    rec->setW18((u32)handle);
+    rec->setH20(a);
+    rec->setH22(b);
     if (flag != 0) {
-        setResourceField1C__Q22cf13CfGameManagerFv(data, (u16)CfObjectMove_lookupBdatCol7((u16)aFull, 0));
-        setResourceField1E__Q22cf13CfGameManagerFv(data, (u16)CfObjectMove_lookupBdatCol7((u16)b, 1));
+        rec->setH1C(CfObjectMove_lookupBdatCol7(a, 0));
+        rec->setH1E(CfObjectMove_lookupBdatCol7(b, 1));
     } else {
-        setResourceField1C__Q22cf13CfGameManagerFv(data, (u16)CfObjectMove_lookupBdatCol11((u16)aFull, 0));
-        setResourceField1E__Q22cf13CfGameManagerFv(data, (u16)CfObjectMove_lookupBdatCol11((u16)b, 1));
+        rec->setH1C(CfObjectMove_lookupBdatCol11(a, 0));
+        rec->setH1E(CfObjectMove_lookupBdatCol11(b, 1));
     }
 }
 
+void CfSpawnRecord::clear() { memset(this, 0, sizeof(*this)); }
 
-extern "C" void clearResourceStack__Q22cf13CfGameManagerFv(UnkReset28Data* data) {
-    memset(data, 0, sizeof(*data));
-}
+void CfSpawnRecord::setW04(u32 value) { w04 = value; }
 
+u32 cf::CtrlObjectParamEntry::getSlotRes0() { return getSlotRes(0); }
 
-extern "C" void setResourceField04__Q22cf13CfGameManagerFv(Unk812Data* data, u32 value) { data->field_0x4 = value; }
+void CfSpawnRecord::setW08(u32 value) { w08 = value; }
 
-extern "C" void getBdatTextId0__Q22cf13CfGameManagerFv(cf::CtrlObjectParamEntry* data) { func_8009E120(data, 0); }
+u32 cf::CtrlObjectParamEntry::getSlotRes1() { return getSlotRes(1); }
 
-extern "C" void setResourceField08__Q22cf13CfGameManagerFv(Unk812Data* data, u32 value) { data->field_0x8 = value; }
+void CfSpawnRecord::setW10(u32 value) { w10 = value; }
 
-extern "C" void getBdatTextId1__Q22cf13CfGameManagerFv(cf::CtrlObjectParamEntry* data) { func_8009E120(data, 1); }
+u32 cf::CtrlObjectParamEntry::getSlotRes2() { return getSlotRes(2); }
 
-extern "C" void setResourceField10__Q22cf13CfGameManagerFv(Unk812Data* data, u32 value) { data->field_0x10 = value; }
+void CfSpawnRecord::setW0C(u32 value) { w0C = value; }
 
-extern "C" void getBdatTextId2__Q22cf13CfGameManagerFv(cf::CtrlObjectParamEntry* data) { func_8009E120(data, 2); }
+u32 cf::CtrlObjectParamEntry::getSlotRes3() { return getSlotRes(3); }
 
-extern "C" void setResourceField0C__Q22cf13CfGameManagerFv(Unk812Data* data, u32 value) { *reinterpret_cast<u32*>(reinterpret_cast<u8*>(data) + 0xC) = value; }
+void CfSpawnRecord::setW14(u32 value) { w14 = value; }
 
-extern "C" void getBdatTextId3__Q22cf13CfGameManagerFv(cf::CtrlObjectParamEntry* data) { func_8009E120(data, 3); }
+u32 cf::CtrlObjectParamEntry::getSlotRes4() { return getSlotRes(4); }
 
-extern "C" void setResourceField14__Q22cf13CfGameManagerFv(Unk812Data* data, u32 value) { data->field_0x14 = value; }
+u16 cf::CtrlObjectParamEntry::getBaseRow0() { return field_0E[0]; }
 
-extern "C" void getBdatTextId4__Q22cf13CfGameManagerFv(cf::CtrlObjectParamEntry* data) { func_8009E120(data, 4); }
+u16 cf::CtrlObjectParamEntry::getBaseRow1() { return field_0E[1]; }
 
-extern "C" u16 getResourceField0E__Q22cf13CfGameManagerFv(Unk812Data* data) { return data->field_0xE; }
+u16 cf::CtrlObjectParamEntry::getBaseRow2() { return field_0E[2]; }
 
-extern "C" u16 getResourceWord10__Q22cf13CfGameManagerFv(const u8* data) { return *reinterpret_cast<const u16*>(data + 0x10); }
+u16 cf::CtrlObjectParamEntry::getBaseRow3() { return field_0E[3]; }
 
-extern "C" u16 getResourceWord12__Q22cf13CfGameManagerFv(const u8* data) { return *reinterpret_cast<const u16*>(data + 0x12); }
+u16 cf::CtrlObjectParamEntry::getBaseRow4() { return field_0E[4]; }
 
-extern "C" u16 getResourceWord14__Q22cf13CfGameManagerFv(const u8* data) { return *reinterpret_cast<const u16*>(data + 0x14); }
+u32 cf::CtrlObjectParamEntry::getSlotRes5() { return getSlotRes(5); }
 
-extern "C" u16 getResourceWord16__Q22cf13CfGameManagerFv(const u8* data) { return *reinterpret_cast<const u16*>(data + 0x16); }
+u16 cf::CtrlObjectParamEntry::getSlotRow5() { return field_02[5]; }
 
-extern "C" void getBdatTextId5__Q22cf13CfGameManagerFv(cf::CtrlObjectParamEntry* data) { func_8009E120(data, 5); }
+void CfSpawnRecord::setH24(u16 value) { h24 = value; }
 
-extern "C" u16 getResourceField0C_2__Q22cf13CfGameManagerFv(Unk812Data* data) { return data->field_0xC; }
-
-extern "C" void setResourceField24__Q22cf13CfGameManagerFv(Unk812Data* data, u16 value) { data->field_0x24 = value; }
-
-extern "C" void setResourceField00__Q22cf13CfGameManagerFv(Unk812Data* data, u32 value) { data->field_0x0 = value; }
+void CfSpawnRecord::setW00(u32 value) { w00 = value; }
 
 
 u32 cf::CfGameManager::packThreeFieldIds(u32 first, u32 second, u32 third) {
     return 0x38000000 | (first << 20) | (second << 10) | third;
 }
 
-extern "C" void setResourceField18__Q22cf13CfGameManagerFv(Unk812Data* data, u32 value) { data->field_0x18 = value; }
+void CfSpawnRecord::setW18(u32 value) { w18 = value; }
 
-extern "C" void setResourceField20__Q22cf13CfGameManagerFv(Unk812Data* data, u16 value) { data->field_0x20 = value; }
+void CfSpawnRecord::setH20(u16 value) { h20 = value; }
 
-extern "C" void setResourceField22__Q22cf13CfGameManagerFv(Unk812Data* data, u16 value) { data->field_0x22 = value; }
+void CfSpawnRecord::setH22(u16 value) { h22 = value; }
 
-extern "C" void setResourceField1C__Q22cf13CfGameManagerFv(Unk812Data* data, u16 value) { data->field_0x1C = value; }
+void CfSpawnRecord::setH1C(u16 value) { h1C = value; }
 
-extern "C" void setResourceField1E__Q22cf13CfGameManagerFv(Unk812Data* data, u16 value) { data->field_0x1E = value; }
+void CfSpawnRecord::setH1E(u16 value) { h1E = value; }
 
 extern "C" Unk80EE4Data* createMapObjectInstance__Q22cf13CfGameManagerFv(
-    const char* name, u32 value, u32 third, u32 fourth) {
+    const char* name, u16 value, u32 third, u32 fourth) {
     cf::CfGameManager::getInstance();
     if (static_cast<u16>(value + 0xFFFF) > 12) {
         return nullptr;
     }
-    CfResStackObject81358 resource;
-    func_80080F48__Q22cf13CfGameManagerFv(
-        value, reinterpret_cast<CfResStackObject*>(&resource), third, true);
+    CfSpawnRecord resource;
+    cf::CfGameManager::fillPcSpawnRecord(value, &resource, third, true);
     Unk80EE4Data* result =
         createEffectForResource__Q22cf13CfGameManagerFv(&resource, 0);
     if (result != nullptr) {
@@ -3640,7 +3570,7 @@ extern "C" Unk80EE4Data* createItemObjectWrapper__Q22cf13CfGameManagerFv(
     return data;
 }
 
-void cf::CfGameManager::createItemFromBdatId(u32 value) {
+void cf::CfGameManager::createItemFromBdatId(u16 value) {
     createMapObjectInstance__Q22cf13CfGameManagerFv(&lbl_eu_804FB824[0x6F], value, 0, 0);
 }
 
@@ -4447,8 +4377,8 @@ void cf::CfGameManager::func_8008360C() {
                 continue;
             }
             {
-                CfResStackObject resource;
-                    func_80080F48__Q22cf13CfGameManagerFv(
+                CfSpawnRecord resource;
+                    cf::CfGameManager::fillPcSpawnRecord(
                         static_cast<u16>(value), &resource, true, true);
                     u32 handle = CfRes_packFourFields(8, value, 0, 0);
                     if (CfRes_lookupLocalIndex(handle) == -1) {

@@ -44,10 +44,10 @@ extern "C" void* CItem_resolveFamilyBdat(u32 v, void* outA, void* outB);
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 extern "C" void* CItemData_lookupOrAlloc(void* item, int v);
 class UnkClass_805764CC;
-struct B20B4Payload;
+struct CfSpawnRecord;
 UnkClass_805764CC* getInstance();
 extern "C" void* spawnMaskedObject(UnkClass_805764CC* self, u32 mask,
-                                   const B20B4Payload* payload, u32 arg);
+                                   const CfSpawnRecord* payload, u32 arg);
 extern "C" void ObjPoint_SetName_13FC(void* obj, void* name, u32 len);
 extern "C" void setChildB59__(void* obj, s8 val);
 

@@ -206,6 +206,16 @@ struct CItemHalf18 {
     u16 mVal : 15;
 };
 
+// Crystal record body (+0x08..0x17, kind 9): four skill slots (id + rank),
+// the drop-list row, the four per-slot skill values and the "crs_type" byte.
+struct CItemCrystalBody {
+    /* 0x08 */ CItemSlotFlags mSkills[4];
+    /* 0x10 */ u16 mDropRow;
+    /* 0x12 */ u8 mSkillValues[4];
+    /* 0x16 */ u8 mCrystalType;
+    /* 0x17 */ u8 field_17;
+};
+
 struct CItemData {
     /* 0x00 */ union {
         u32 field_00;
@@ -218,7 +228,11 @@ struct CItemData {
         u8 field_07;
         CItemByte7 mByte7;
     };
-    /* 0x08 */ u8 field_08[0x10];
+    /* 0x08 */ union {
+        u8 field_08[0x10];
+        CItemRec mGem;              // kessyou (kind 3): the gem's skill record
+        CItemCrystalBody mCrystal;  // crystal (kind 9)
+    };
     /* 0x18 */ union {
         u16 field_18;
         CItemHalf18 mHalf18;
@@ -276,7 +290,10 @@ struct CItemExt {
         u8 field_07;
         CItemByte7 mByte7;
     };
-    /* 0x08 */ u8 field_08[0x20];
+    /* 0x08 */ union {
+        u8 field_08[0x20];
+        CItemRec mGems[4];  // equip: the gem record socketed in each slot
+    };
     /* 0x28 */ s16 mEntries[4];
     /* 0x30 */ u8 mCount;
     /* 0x31 */ u8 field_31;
@@ -374,45 +391,19 @@ struct CItemBlockCounters {
     /* 0x1211C */ u16 mFlag1C;
 };
 
-// Item parameter block: u16 category/id word at 0x0C, u16 flags at 0x10,
-// u16 halfword at 0x18.
-struct CItemParam {
-    u8 field_00[0xC];
-    /* 0x0C */ union {
-        u16 field_0C;
-        CItemSlotFlags mSlot;
-    };
-    /* 0x0E */ u16 field_0E;
-    /* 0x10 */ u16 field_10;
-    u8 field_12[6];
-    /* 0x18 */ u16 field_18_bit15 : 1;  // name-guess: retail +0x18 bit-15 setter/getter
-    u16 field_18_low15 : 15;            // name-guess: retail +0x18 low-15 mask
-};
-
-// Object exposing an item size via its 4th virtual (vtable slot 0x14;
-// MWCC leaves 2 reserved slots at 0x00/0x04 before user virtuals here).
-// CItem_clearVtblBuf dispatches to slot 0x14 to size a memset of an output buffer.
-struct CItemVtblSize {
-    virtual void vf00() = 0;
-    virtual void vf04() = 0;
-    virtual void vf08() = 0;
-    virtual u32 vf14() = 0;
-};
-
 // u16 flag table compared against the item kind by CItem_famFlag.
 extern u16 sItemFamFlagTable[];
 
 // Lazy-init guard flag and shared sort scratch buffer used by
-// CItem_sortBuf / CItem_buildSortName (u8 at 0x00, u32 at 0x40).
+// ItemCrystalImpl::getName / CItem_buildSortName (name string + its length).
 extern s8 sItemSortBufInit;
 struct CItemSortBuf {
-    /* 0x00 */ u8 field_00;
-    /* 0x01 */ u8 field_01[0x3F];
-    /* 0x40 */ u32 field_40;
+    /* 0x00 */ char mStr[0x40];  // built display name (crystal getName result)
+    /* 0x40 */ u32 mLen;
 };
 extern CItemSortBuf sItemSortBuf;
 
-// Second lazy-init guard/buffer pair used by CItemData_fillSortBufA / CItemData_fillSortBufB
+// Lazy-init guard/buffer pairs used by ItemDropCrystalImpl::getName / ItemPurifyCrystalImpl::getName
 // (same layout as CItemSortBuf).
 extern s8 sItemSortBufAInit;
 extern s8 sItemSortBufBInit;

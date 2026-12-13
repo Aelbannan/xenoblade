@@ -345,19 +345,19 @@ void MCCrystal_BuildItemBuf(CrystalItemBuf* out, CMCCrystalInfo* info, u32 data,
     BdatGetItemType(data);
     BdatGetItemId(data);
     CItemImpl* inst = CItem_initItemImplInstances((CItemData*)item2);
-    u8 count = (u8)inst->vf08((CItemData*)item2);
+    u8 count = (u8)inst->getRank((CItemData*)item2);
     buf.count = count;
     buf.str = (char*)BdatTouchStringCell("MNU_item", "name",
                                    0x1e - (count - 1));
     buf.field21 = 0;
     for (u32 i = 0; i < 4; i++) {
         CItemImpl* inst2 = CItem_initItemImplInstances((CItemData*)item2);
-        u16 n = (u16)inst2->vf4C((CItemData*)item2, (u8)i);
+        u16 n = (u16)inst2->getSlotSkillId((CItemData*)item2, (u8)i);
         if (n > 0) {
             buf.names[buf.field21] = BdatGetPtrDirect((char*)::cf::CfBdat::spBtlSkillListFileData,
                                                    "name", n);
             CItemImpl* inst3 = CItem_initItemImplInstances((CItemData*)item2);
-            buf.flags[buf.field21] = (u8)inst3->vf64((CItemData*)item2, (u8)i);
+            buf.flags[buf.field21] = (u8)inst3->getSlotSkillValue((CItemData*)item2, (u8)i);
             buf.field21++;
         }
     }

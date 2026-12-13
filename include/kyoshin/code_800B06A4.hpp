@@ -1,5 +1,6 @@
 #ifndef KYOSHIN_CODE_800B06A4_HPP
 #define KYOSHIN_CODE_800B06A4_HPP
+#include "kyoshin/cf/CfSpawnRecord.hpp"
 #include <types.h>
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"  // getBdatStringColumnValue (owner)
@@ -1145,21 +1146,6 @@ public:
     virtual void e03(void* obj);               // +0xC
 };
 
-// Payload record consumed by func_800B20B4.
-struct B20B4Payload {
-    u32 w00;   // +0x00
-    u32 w04;   // +0x04
-    u32 w08;   // +0x08
-    u32 w0C;   // +0x0C
-    u32 w10;   // +0x10
-    u32 w14;   // +0x14
-    u32 w18;   // +0x18
-    u16 h1C;   // +0x1C
-    u16 h1E;   // +0x1E
-    u16 h20;   // +0x20
-    u16 h22;   // +0x22
-    u16 h24;   // +0x24 npc/pc selector
-};
 
 // Imports used by func_800B20B4 (retail symbol names).
 extern "C" void* func_80061FE8();
@@ -1181,7 +1167,7 @@ extern void* lbl_eu_80528600[];
 // Flat constructors/dtor called from the spawner (retail symbol names).
 extern "C" void __ct__Q22cf11CfObjectEffFv(void* obj);
 extern "C" void* spawnMaskedObject(UnkClass_805764CC* mgr, u32 mask,
-                                const B20B4Payload* payload, u32 arg);
+                                const CfSpawnRecord* payload, u32 arg);
 
 // Slot 21 (+0x54): failure teardown hook used when a spawned npc/pc cannot
 // be given a resource slot.
@@ -1581,7 +1567,7 @@ void walkReslistByMask(void* object, u32 arg);
 void walkReslistByType(void* object, u32 arg);
 void allocEventPool(void* obj, unsigned long handle, unsigned long count);
 extern "C" void* spawnMaskedObject(UnkClass_805764CC* mgr, u32 arg1,
-                                const B20B4Payload* arg2, u32 arg3);
+                                const CfSpawnRecord* arg2, u32 arg3);
 // CfRes.cpp import (retail exports the unmangled name).
 u32 CfRes_extractBits27_5(void* obj);
 extern "C" void allocFactoryPool(UnkClass_805764CC* mgr, unsigned long count);

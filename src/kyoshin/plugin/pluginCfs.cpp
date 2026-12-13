@@ -13,6 +13,7 @@
 // this TU and declare the retail (int) shapes instead.
 #include "kyoshin/cf/CItemBlockApi.hpp"
 #include "kyoshin/cf/CItem.hpp"
+#include "kyoshin/cf/CItemImpl.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/object/CfObjectMoveApi.hpp"
 #include "kyoshin/harness_catalog.hpp"
@@ -1315,7 +1316,7 @@ int equipItem(VMThread* vmThread) {
             // Same item type already equipped: nothing to do
             if (itemId >= 0 && itemId != (int)(slotRec->field_00 >> 20)) {
                 // Item-type probe via the singleton (result discarded)
-                CItem_initItemImplInstances(slotRec)->vf10(slotRec);
+                CItem_initItemImplInstances(slotRec)->clear(slotRec);
                 changed = 1;
                 act = 1;
             }
@@ -1351,7 +1352,7 @@ int equipItem(VMThread* vmThread) {
                 if (itemId == 0) {
                     // Empty equip: refresh the inventory entry's item view
                     CItem_initItemImplInstances((CItemData*)invSlot)
-                        ->vf10((CItemData*)invSlot);
+                        ->clear((CItemData*)invSlot);
                 } else {
                     CItemData_initFromFamily(invSlot, itemId & 0xFFFF, 1);
                 }
@@ -1403,7 +1404,7 @@ int equipWeapon(VMThread* pThread) {
             return 0;
         }
         // Item-type probe via the item implementation singleton (result unused)
-        CItem_initItemImplInstances(weaponSlot)->vf10(weaponSlot);
+        CItem_initItemImplInstances(weaponSlot)->clear(weaponSlot);
         short slotVal;
         int unkVal;
         CItem_findOrCreateRec(weaponId & 0xFFFF, &slotVal, 1, (u32*)&unkVal);
@@ -1418,7 +1419,7 @@ int equipWeapon(VMThread* pThread) {
             void* invSlot = CItemBlock_getKindSlot(2, charId, 0);
             if (weaponId == 0) {
                 // Empty equip: refresh the inventory entry's item view (discarded)
-                CItem_initItemImplInstances((CItemData*)invSlot)->vf10((CItemData*)invSlot);
+                CItem_initItemImplInstances((CItemData*)invSlot)->clear((CItemData*)invSlot);
             } else {
                 CItemData_initFromFamily(invSlot, weaponId & 0xFFFF, 1);
                 CItem_reCount(invSlot);
@@ -1453,7 +1454,7 @@ int getWeaponSlot(VMThread* vmThread) {
 
     if (slotData != NULL) {
         CItemImpl* inst = CItem_initItemImplInstances(slotData);
-        itemId = inst->vf30(slotData) & 0xFFFF;
+        itemId = inst->getSlotNum(slotData) & 0xFFFF;
     } else {
         // Swapped first guard blocks MWCC's unsigned-range fusion so the
         // two signed cmpi/branch pairs stay byte-identical to retail.
@@ -1465,7 +1466,7 @@ int getWeaponSlot(VMThread* vmThread) {
             // MWCC fold shift+mask into a single rotate and emit cmpli.
             if ((*invSlot >> 16 & 0xF) == 2) {
                 CItemImpl* inst = CItem_initItemImplInstances((CItemData*)invSlot);
-                itemId = inst->vf30((CItemData*)invSlot) & 0xFFFF;
+                itemId = inst->getSlotNum((CItemData*)invSlot) & 0xFFFF;
             }
         } while (0);
     }
@@ -1495,7 +1496,7 @@ int setWeaponSlot(VMThread* vmThread) {
 
     if (slotData != NULL) {
         CItemImpl* inst = CItem_initItemImplInstances(slotData);
-        inst->vf34(slotData, itemId);
+        inst->setSlotNum(slotData, itemId);
     } else {
         // Swapped-operand guards block MWCC's range-check fusion (see getWeaponSlot).
         do {
@@ -1503,7 +1504,7 @@ int setWeaponSlot(VMThread* vmThread) {
             if (11 < charId) break;
             int* invSlot = (int*)CItemBlock_getKindSlot(2, charId, 0);
             CItemImpl* inst = CItem_initItemImplInstances((CItemData*)invSlot);
-            inst->vf34((CItemData*)invSlot, itemId);
+            inst->setSlotNum((CItemData*)invSlot, itemId);
         } while (0);
     }
 
@@ -1968,13 +1969,13 @@ int isVoiceJP(VMThread* vmThread) {
 // Already-matched functions (kept as-is)
 // ============================================================================
 
-bool Cfs_AlwaysFalse_A2E8() {
-    return false;
+// cf::ItemImpl default bodies for the gem-slot count slots (0x30/0x34);
+// retail keeps the copies emitted after getWeaponSlot / setWeaponSlot.
+u16 cf::ItemImpl::getSlotNum(CItemData* item) {
+    return 0;
 }
 
-void Cfs_Noop_A400() {
-    // Intentionally empty
-}
+void cf::ItemImpl::setSlotNum(CItemData* item, u32 num) {}
 
 int clearTbox() {
     UnkClass_805764CC* ptr = getInstance__Fv();

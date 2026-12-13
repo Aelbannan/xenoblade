@@ -1414,16 +1414,16 @@ void CModelDispMakeCrystal::FinalizeCylCount() {
     item.field_00 = 0;
     *reinterpret_cast<u16*>(&item.field_04) = 0;
     CItem_initKind9Rec(&item, 1);
-    ((CItemImpl*)CItem_initItemImplInstances((CItemData*)&item))->vf1C((CItemData*)&item);
-    ((CItemImpl*)CItem_initItemImplInstances((CItemData*)&item))->vf84((CItemData*)&item, 1);
+    ((CItemImpl*)CItem_initItemImplInstances((CItemData*)&item))->setup((CItemData*)&item);
+    ((CItemImpl*)CItem_initItemImplInstances((CItemData*)&item))->setCylinder((CItemData*)&item, 1);
     CItemData_callVf0C(&item, entries[1]);
     for (u8 i = 0; i < 4; i++) {
-        ((CItemImpl*)CItem_initItemImplInstances((CItemData*)&item))->vf50((CItemData*)&item, i, 0);
-        ((CItemImpl*)CItem_initItemImplInstances((CItemData*)&item))->vf68((CItemData*)&item, i, 0);
+        ((CItemImpl*)CItem_initItemImplInstances((CItemData*)&item))->setSlotSkill((CItemData*)&item, i, 0);
+        ((CItemImpl*)CItem_initItemImplInstances((CItemData*)&item))->setSlotSkillValue((CItemData*)&item, i, 0);
     }
     u16 idx = (u16)((s8)((u8*)this)[0x2dc1] + (s8)((u8*)this)[0x2dc2]);
-    ((CItemImpl*)CItem_initItemImplInstances((CItemData*)&item))->vf50((CItemData*)&item, 0, *(u16*)(entries + ((u16)idx << 3) + 2));
-    ((CItemImpl*)CItem_initItemImplInstances((CItemData*)&item))->vf68((CItemData*)&item, 0, *(u16*)(entries + ((u16)idx << 3) + 4));
+    ((CItemImpl*)CItem_initItemImplInstances((CItemData*)&item))->setSlotSkill((CItemData*)&item, 0, *(u16*)(entries + ((u16)idx << 3) + 2));
+    ((CItemImpl*)CItem_initItemImplInstances((CItemData*)&item))->setSlotSkillValue((CItemData*)&item, 0, *(u16*)(entries + ((u16)idx << 3) + 4));
     u8 n = ((u8*)this)[0x2dc0];
     ((u8*)this)[0x2dc0] = n + 1;
     CItem_copyRecMasked((u8*)this + n * 0x34 + 0x13c0, &item);
@@ -2314,7 +2314,7 @@ void MakeCrystal_AppendItemSteps(void* selfp)
         tier = ch;
     }
     CItem_initSlot(&item, idx, n, tier);
-    ((CItemImpl*)CItem_initItemImplInstances((CItemData*)&item))->vf58((CItemData*)&item, n);
+    ((CItemImpl*)CItem_initItemImplInstances((CItemData*)&item))->setSkillId((CItemData*)&item, n);
     void* g2 = ::cf::CfBdat::spBtlSkillListFileData;
     u32 first = 0;
     u32 second = 0;
@@ -2373,7 +2373,7 @@ void MakeCrystal_AppendItemSteps(void* selfp)
         u16 countB = (u16)(count - b);
         result = (u8)((s32)((float)diff * ((float)countB * 0.01f)) + first);
     }
-    ((CItemImpl*)CItem_initItemImplInstances((CItemData*)&item))->vf94((CItemData*)&item, result);
+    ((CItemImpl*)CItem_initItemImplInstances((CItemData*)&item))->setSkillValue((CItemData*)&item, result);
     // Append the step record (stride 0x34 at +0x13c0) the requested times.
     for (u8 k = 0; k < copyCount; k++) {
         u8 stepN = base[0x2dc0];

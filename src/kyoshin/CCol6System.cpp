@@ -1709,7 +1709,7 @@ void Col6_SyncBoxSlot_0EE4(CCol6System* sys, s32 arg) {
         if (count == (s32)v) {
             CItemImpl* inst =
                 CItem_initItemImplInstances((CItemData*)item);
-            inst->vf10((CItemData*)item);
+            inst->clear((CItemData*)item);
         } else {
             CItemData_initFromFamily(item, id2, (u32)(count - v));
         }

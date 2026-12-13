@@ -10,9 +10,7 @@
 #include "monolib/util/MemManager.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 // Forward declarations for item-related classes
-struct CItemInfo;
 struct CItemData;
-struct CItemParam;
 struct CItemExt;
 
 extern "C" u32 CtrlObjectParam_FindCharByItemInst(CItemExt*); // zero-line fix: decls w/o shifting -ipa line numbers
@@ -290,10 +288,10 @@ __declspec(noinline) CItemImpl* CItem_initItemImplInstances(CItemData* rec) {
 }
 
 // retail: lwz r0,0x0(r4); extrwi r3,r0,3,27 = (x>>2)&7
-u32 CItem_getWordCat(void* unusedObj, const void* p) { return (*(const u32*)p >> 2) & 7; }
+u32 cf::ItemImpl::getRank(CItemData* item) { return item->mWord.mCat; }
 
-void setItemCategory(CItemData*, unsigned long* ptr, unsigned long val) {
-    ((CItemWord*)ptr)->mCat = val;
+void cf::ItemImpl::setRank(CItemData* item, u32 rank) {
+    item->mWord.mCat = rank;
 }
 
 // Resolve the family BDAT handle for rec's packed record and look up the
@@ -304,28 +302,14 @@ extern "C" u32 CItemData_lookupBdatCol(CItemData* rec, const char* colName) {
     return getBdatStringColumnValue(h, colName, (rec->field_00 >> 5) & 0x7FF);
 }
 
-char* CItem_defaultNameStr() {
+const char* cf::ItemDummyImpl::getName(CItemData* item) {
     return "";
 }
 
 
-// Recovered CItemData bitfield area (offsets 0x7/0x8/0x18)
-struct ItemByte7 { u8 pad0 : 6; u8 b01 : 2; };
-struct ItemWord8 { u32 pad0 : 11; u32 f11 : 11; u32 pad1 : 3; u32 f7 : 7; };
-// Opaque CItemInfo byte at +22 (CItemInfo_getByte22 and its two dups).
-struct CItemInfoByte22 { u8 _pad[22]; u8 byte22; };
-// Plain word at +8 of a byte buffer (CItem_getWord8Bits10).
-struct CItemWordAt8 { u8 _pad[8]; u32 word; };
-// 8-byte sub-record with the category/id halfword at +4
-// (CItemExt_getSubRecId reads p + idx*8 + 0xc, i.e. word+4 of entry idx).
-struct CItemSubRec8 { u8 _pad[4]; u16 catId; u16 _pad2; };
-// u16 table at +8 of a byte buffer (CItem_getIndexedCat/Id read tab[idx]
-// through (u16*)(p + 8); CItem_packSlotValRank writes base + index*2 + 8).
-struct CItemU16Tab8 { u8 _pad[8]; u16 tab[1]; };
+const char* cf::ItemDummyImpl::getQuestName(CItemData* item) { return ""; }
 
-const char* CItem_cDefaultName(void) { return ""; }
-
-const char* CItemRec_lookup88(u32 unused, CItemRec* rec) {
+const char* cf::ItemConsImpl::getName(CItemData* rec) {
     u32 v = rec->field_00;
     const char* col = sItemNameColumnA;
     u16 a, b;
@@ -343,7 +327,7 @@ const char* CItemRec_lookup88(u32 unused, CItemRec* rec) {
 // bits 16-26 of the record word (extrwi 11,16 = (x>>5)&0x7FF). Empty lookups
 // fall back to the default item-name string. The record word is re-read
 // after the call (volatile).
-const char* CItemRec_lookup8C(u32 unused, CItemRec* rec) {
+const char* cf::ItemConsImpl::getQuestName(CItemData* rec) {
     u32 v = rec->field_00;
     // Plain scalar read of the .sdata column-name pointer (retail:
     // lwz r31, sItemNameColumnB@sda21(r0) - d-form r0 is literal zero).
@@ -360,7 +344,7 @@ const char* CItemRec_lookup8C(u32 unused, CItemRec* rec) {
 }
 
 // Same as CItemRec_lookup8C but using the sItemNameColumnA column pointer.
-const char* CItemRec_twin88b(u32 unused, CItemRec* rec) {
+const char* cf::ItemEquipImpl::getName(CItemData* rec) {
     u32 v = rec->field_00;
     const char* col = sItemNameColumnA;
     u16 a, b;
@@ -375,7 +359,7 @@ const char* CItemRec_twin88b(u32 unused, CItemRec* rec) {
 // Item-name resolver gated on the packed word's category: only kind 2
 // resolves through the BDAT lookup; everything else falls straight back to
 // the default item-name string.
-const char* CItemRec_getNameIfKind2(u32 unused, CItemRec* rec) {
+const char* cf::ItemEquipImpl::getQuestName(CItemData* rec) {
     u32 v = rec->field_00;
     const char* result;
     if (((v >> 16) & 0xF) == 2) {
@@ -396,75 +380,73 @@ const char* CItemRec_getNameIfKind2(u32 unused, CItemRec* rec) {
 // Build the sort scratch buffer for rec: lazily zero the shared buffer,
 // then collect the per-category impl counts (vtable slots 0x4C/0x80/0x78/
 // 0x08) plus the packed field_07 bits and hand them to CItem_buildSortName.
-CItemSortBuf* CItem_sortBuf(u32 unused, CItemData* rec) {
+const char* cf::ItemCrystalImpl::getName(CItemData* rec) {
     if (!sItemSortBufInit) {
-        sItemSortBuf.field_00 = 0;
-        sItemSortBuf.field_40 = 0;
+        sItemSortBuf.mStr[0] = 0;
+        sItemSortBuf.mLen = 0;
         sItemSortBufInit = 1;
     }
-    u32 v1 = CItem_initItemImplInstances(rec)->vf4C(rec, 0);
-    u32 v2 = CItem_initItemImplInstances(rec)->vf80(rec);
+    u32 v1 = CItem_initItemImplInstances(rec)->getSlotSkillId(rec, 0);
+    u32 v2 = CItem_initItemImplInstances(rec)->isCylinder(rec);
     u32 v27 = (rec->field_07 >> 24) & 0x3F;
-    u32 v3 = CItem_initItemImplInstances(rec)->vf78(rec);
-    u32 v4 = CItem_initItemImplInstances(rec)->vf08(rec);
+    u32 v3 = CItem_initItemImplInstances(rec)->getEnemyId(rec);
+    u32 v4 = CItem_initItemImplInstances(rec)->getRank(rec);
     CItem_buildSortName(&sItemSortBuf, rec->field_07 & 3, (u16)v4, (u16)v3, v27, (u16)v2, (u16)v1);
-    return &sItemSortBuf;
+    return sItemSortBuf.mStr;
 }
 
-int CItemInfo_getSize0(CItemInfo*) { return 0; }
+u32 cf::ItemImpl::getEnemyId(CItemData* item) { return 0; }
 
-int CItemInfo_isEnabled0(CItemInfo*) { return 0; }
+u32 cf::ItemImpl::isCylinder(CItemData* item) { return 0; }
 
-int CItemInfo_getFlag0(CItemInfo*) { return 0; }
+u32 cf::ItemImpl::getSlotSkillId(CItemData* item, u32 idx) { return 0; }
 
-// Tail-thunk into slot +0x20: forwards the incoming item pointer (r4) to
-// vf20, so the body stays a bare lwz/mtctr/bctr (retail shape). The thunk
-// itself is only reached through the vtable (never called by name), so the
-// extra param is free - r4 already holds it on entry.
-void CItemImpl_thunkVf20(CItemImpl* impl, CItemData* p) { impl->vf20(p); }
+// Crystals have no quest name: fall back to the built display name (a bare
+// lwz/mtctr/bctr tail call through this kind's slot 0x20).
+const char* cf::ItemCrystalImpl::getQuestName(CItemData* item) { return getName(item); }
 
 // Lazy-init the shared sort scratch buffer, then collect the per-category
 // impl counts (vtable slots 0x4C/0x80/0x78/0x08) plus the packed field_07
 // bits and hand them to CItem_buildSortName. Same shape as CItem_sortBuf but with
 // its own guard/buffer pair.
-CItemSortBuf* CItemData_fillSortBufA(u32 unused, CItemData* rec) {
+const char* cf::ItemDropCrystalImpl::getName(CItemData* rec) {
     if (!sItemSortBufAInit) {
-        sItemSortBufA.field_00 = 0;
-        sItemSortBufA.field_40 = 0;
+        sItemSortBufA.mStr[0] = 0;
+        sItemSortBufA.mLen = 0;
         sItemSortBufAInit = 1;
     }
-    u32 v1 = CItem_initItemImplInstances(rec)->vf4C(rec, 0);
-    u32 v2 = CItem_initItemImplInstances(rec)->vf80(rec);
+    u32 v1 = CItem_initItemImplInstances(rec)->getSlotSkillId(rec, 0);
+    u32 v2 = CItem_initItemImplInstances(rec)->isCylinder(rec);
     u32 v27 = (rec->field_07 >> 2) & 0x3F;
-    u32 v3 = CItem_initItemImplInstances(rec)->vf78(rec);
+    u32 v3 = CItem_initItemImplInstances(rec)->getEnemyId(rec);
     CItem_buildSortName(&sItemSortBufA, rec->field_07 & 3,
-                  (u16)CItem_initItemImplInstances(rec)->vf08(rec),
+                  (u16)CItem_initItemImplInstances(rec)->getRank(rec),
                   (u16)v3, v27, (u16)v2, (u16)v1);
-    return &sItemSortBufA;
+    return sItemSortBufA.mStr;
 }
 
 // Same lazy-init sort-scratch helper as CItemData_fillSortBufA with its own guard
 // (sItemSortBufBInit) and buffer (sItemSortBufB).
-CItemSortBuf* CItemData_fillSortBufB(u32 unused, CItemData* rec) {
+const char* cf::ItemPurifyCrystalImpl::getName(CItemData* rec) {
     if (!sItemSortBufBInit) {
-        sItemSortBufB.field_00 = 0;
-        sItemSortBufB.field_40 = 0;
+        sItemSortBufB.mStr[0] = 0;
+        sItemSortBufB.mLen = 0;
         sItemSortBufBInit = 1;
     }
-    u32 v1 = CItem_initItemImplInstances(rec)->vf4C(rec, 0);
-    u32 v2 = CItem_initItemImplInstances(rec)->vf80(rec);
+    u32 v1 = CItem_initItemImplInstances(rec)->getSlotSkillId(rec, 0);
+    u32 v2 = CItem_initItemImplInstances(rec)->isCylinder(rec);
     u32 v27 = (rec->field_07 >> 2) & 0x3F;
-    u32 v3 = CItem_initItemImplInstances(rec)->vf78(rec);
+    u32 v3 = CItem_initItemImplInstances(rec)->getEnemyId(rec);
     // Inlining the last vf call in the argument list fuses its (u16)
     // truncation into the arg move (rlwinm r5,r3 instead of or+rlwinm).
     CItem_buildSortName(&sItemSortBufB, rec->field_07 & 3,
-                  (u16)CItem_initItemImplInstances(rec)->vf08(rec),
+                  (u16)CItem_initItemImplInstances(rec)->getRank(rec),
                   (u16)v3, v27, (u16)v2, (u16)v1);
-    return &sItemSortBufB;
+    return sItemSortBufB.mStr;
 }
 
 // Byte-identical twin of CItemRec_lookup88 (same column pointer).
-const char* CItemRec_twin88c(u32 unused, CItemRec* rec) {
+const char* cf::ItemKessyouImpl::getName(CItemData* rec) {
     u32 v = rec->field_00;
     const char* col = sItemNameColumnA;
     u16 a, b;
@@ -477,7 +459,7 @@ const char* CItemRec_twin88c(u32 unused, CItemRec* rec) {
 }
 
 // Same as CItemRec_lookup88 but using the sItemNameColumnB column pointer.
-const char* CItemRec_twin8Cb(u32 unused, CItemRec* rec) {
+const char* cf::ItemKessyouImpl::getQuestName(CItemData* rec) {
     u32 v = rec->field_00;
     const char* col = sItemNameColumnB;
     u16 a, b;
@@ -494,7 +476,8 @@ const char* CItemRec_twin8Cb(u32 unused, CItemRec* rec) {
 // (kind 2 / 4..8), re-derive the item-name byte, and rebuild the 8-byte
 // records at field_08 from the +0x4A/+0x51 columns ('1'.. suffixed name
 // column).
-void CItem_RebuildEntries(u32 unused, CItemExt* item) {
+void cf::ItemEquipImpl::setup(CItemData* data) {
+    CItemExt* item = (CItemExt*)data;
     u32 w1 = item->field_00;
     item->mEntries[0] = -1;
     item->mEntries[1] = -1;
@@ -596,11 +579,11 @@ void CItem_RebuildEntries(u32 unused, CItemExt* item) {
 
 // Refresh an item slot from its BDAT row (same family as CItem_refRow2):
 // resolve the family's kind/row ids, refresh the +0x16 name byte and the
-// field_07 name bits, roll a random amount for the impl state (vf0C), then
+// field_07 name bits, roll a random amount for the impl state (setRank), then
 // build a shuffled 8-entry slot table (slot ids offset by the category's
 // base, shuffled via mtRand pairs) and hand the first four entries to
-// vf50/vf68 with a per-entry random amount in [min, max).
-void CItemData_refreshShuffle(u32 unused, CItemData* rec) {
+// setSlotSkill/setSlotSkillValue with a per-entry random amount in [min, max).
+void cf::ItemCrystalImpl::setup(CItemData* rec) {
     u16 tbl[0x100];  // 0x28 (only [0..7] is filled/shuffled; retail frame reserves the full 0x200)
     union { u32 v; u8 b[4]; } t1;  // 0x20
     union { u32 v; u8 b[4]; } t2;  // 0x1c
@@ -626,7 +609,7 @@ void CItemData_refreshShuffle(u32 unused, CItemData* rec) {
     } else {
         rnd = byte3;
     }
-    CItem_initItemImplInstances(rec)->vf0C(rec, (u16)rnd);
+    CItem_initItemImplInstances(rec)->setRank(rec, (u16)rnd);
     t5.v = getBdatStringColumnValue(handle, "atr_type", row);
     u32 byte5 = t5.b[0];
     t6.v = getBdatStringColumnValue(handle, "skill_max", row);
@@ -667,29 +650,29 @@ void CItemData_refreshShuffle(u32 unused, CItemData* rec) {
         if (i < (s32)rnd2) {
             u16 slotId = tbl[i];
             u32 rnd3 = (min < max) ? (u32)ml::math::mtRand(min, max) : max;
-            CItem_initItemImplInstances(rec)->vf50(rec, i, slotId);
-            CItem_initItemImplInstances(rec)->vf68(rec, i, (u16)rnd3);
+            CItem_initItemImplInstances(rec)->setSlotSkill(rec, i, slotId);
+            CItem_initItemImplInstances(rec)->setSlotSkillValue(rec, i, (u16)rnd3);
         } else {
-            CItem_initItemImplInstances(rec)->vf50(rec, i, 0);
-            CItem_initItemImplInstances(rec)->vf68(rec, i, 0);
+            CItem_initItemImplInstances(rec)->setSlotSkill(rec, i, 0);
+            CItem_initItemImplInstances(rec)->setSlotSkillValue(rec, i, 0);
         }
     }
 }
 
-void CItem_noop0() {}
+void cf::ItemImpl::setSlotSkill(CItemData* item, int idx, int id) {}
 
-void CItem_noop1() {}
+void cf::ItemImpl::setSlotSkillValue(CItemData* item, u32 idx, u16 value) {}
 
-u8 CItemInfo_getByte22(u32, CItemInfo* obj) { return ((CItemInfoByte22*)obj)->byte22; }
+u8 cf::ItemCrystalImpl::getCrystalType(CItemData* item) { return item->mCrystal.mCrystalType; }
 
 // Refresh an item slot from its BDAT row: query the per-category impl state
-// (vf78/vf0C/vf84), clear the u16 at +0x10, set the +0x16 byte, pack the
+// (getEnemyId/setRank/setCylinder), clear the u16 at +0x10, set the +0x16 byte, pack the
 // +0x6D name byte into field_07, then derive two u16 halfword columns
 // (+0xA9/+0xB0) and a slot-size roll: a boolean plus a 25% chance picks a
 // (min, max) pair from the sItemSlotSizeRange table, and each of the two
-// halfword entries is initialized via vf50/vf68 with a random amount in
+// halfword entries is initialized via setSlotSkill/setSlotSkillValue with a random amount in
 // [min, max) (halved for the second entry).
-void CItem_refRow2(u32 unused, CItemData* rec) {
+void cf::ItemDropCrystalImpl::setup(CItemData* rec) {
     u16 halfs[2];
     union {
         u32 v;
@@ -723,12 +706,12 @@ void CItem_refRow2(u32 unused, CItemData* rec) {
     u32 word = rec->field_00;
     handle = (BdatFileData*)::cf::CfBdat::spItmDropCrystalListFileData;
     row = (word >> 5) & 0x7FF;
-    n = CItem_initItemImplInstances(rec)->vf78(rec);
+    n = CItem_initItemImplInstances(rec)->getEnemyId(rec);
     *(u16*)&rec->field_08[8] = 0;
     t1.v = getBdatStringColumnValue(handle, "rank", row);
-    CItem_initItemImplInstances(rec)->vf0C(rec, t1.b[0]);
+    CItem_initItemImplInstances(rec)->setRank(rec, t1.b[0]);
     t2.v = getBdatStringColumnValue(handle, "cylinder", row);
-    CItem_initItemImplInstances(rec)->vf84(rec, t2.b[0]);
+    CItem_initItemImplInstances(rec)->setCylinder(rec, t2.b[0]);
     rec->field_08[0xE] = 1;
     t3.v = getBdatStringColumnValue(handle, "atr_type", row);
     rec->mByte7.mAtr = t3.b[0];
@@ -758,38 +741,38 @@ void CItem_refRow2(u32 unused, CItemData* rec) {
             // Ternary keeps retail's branchy cmplw/bl/mr/mr/b/mr select; the
             // u16 local puts the single truncation on the join path.
             u16 rnd = (min < n) ? (u32)ml::math::mtRand(min, n) : n;
-            CItem_initItemImplInstances(rec)->vf50(rec, i, *hp);
+            CItem_initItemImplInstances(rec)->setSlotSkill(rec, i, *hp);
             if (i == 1) {
-                CItem_initItemImplInstances(rec)->vf68(rec, i, (rnd >> 1) & 0x7FFF);
+                CItem_initItemImplInstances(rec)->setSlotSkillValue(rec, i, (rnd >> 1) & 0x7FFF);
             } else {
-                CItem_initItemImplInstances(rec)->vf68(rec, i, rnd);
+                CItem_initItemImplInstances(rec)->setSlotSkillValue(rec, i, rnd);
             }
         } else {
-            CItem_initItemImplInstances(rec)->vf50(rec, i, 0);
-            CItem_initItemImplInstances(rec)->vf68(rec, i, 0);
+            CItem_initItemImplInstances(rec)->setSlotSkill(rec, i, 0);
+            CItem_initItemImplInstances(rec)->setSlotSkillValue(rec, i, 0);
         }
     }
 }
 
-void CItem_noop2() {}
+void cf::ItemImpl::setCylinder(CItemData* item, u32 cylinder) {}
 
-u8 CItemInfo_getByte22_dup1(u32, CItemInfo* obj) { return ((CItemInfoByte22*)obj)->byte22; }
+u8 cf::ItemDropCrystalImpl::getCrystalType(CItemData* item) { return item->mCrystal.mCrystalType; }
 
 // One of the four u16 slot flag words at CItemData+0x08.
 
 // Prepare an item slot for use: force a non-zero family/row id, clear the
-// slot flag word, refresh the per-category impl state (vf0C/vf84), re-derive
+// slot flag word, refresh the per-category impl state (setRank/setCylinder), re-derive
 // the item-name byte from BDAT (column +0x6D), pack the id into field_18,
 // then re-rank the four u16 slot flags (clear the 12-bit id, store the
 // CItem_rankVal rank).
-void CItem_rerank4(u32 unused, CItemData* rec) {
+void cf::ItemPurifyCrystalImpl::setup(CItemData* rec) {
     u32 word = rec->field_00;
     BdatFileData* handle = (BdatFileData*)::cf::CfBdat::spBtlSkillListFileData;
     u32 v = (word >> 5) & 0x7FF;
     if (v == 0) v = 1;
     *(u16*)&rec->field_08[8] = 0;
-    CItem_initItemImplInstances(rec)->vf0C(rec, 1);
-    CItem_initItemImplInstances(rec)->vf84(rec, 1);
+    CItem_initItemImplInstances(rec)->setRank(rec, 1);
+    CItem_initItemImplInstances(rec)->setCylinder(rec, 1);
     rec->field_08[0xE] = 1;
     union {
         u32 value;
@@ -805,12 +788,12 @@ void CItem_rerank4(u32 unused, CItemData* rec) {
     }
 }
 
-u8 CItemInfo_getByte22_dup2(u32, CItemInfo* obj) { return ((CItemInfoByte22*)obj)->byte22; }
+u8 cf::ItemPurifyCrystalImpl::getCrystalType(CItemData* item) { return item->mCrystal.mCrystalType; }
 
 // Pack the family/row ids into the slot word and refresh the per-index u16
 // record flags for a CItemData slot. When the row is 0, also refresh the
 // item name from BDAT (column +0x6D of the default-name handle).
-void CItemData_setSlotFamily(u32 unused, CItemData* obj, int index, int value) {
+void cf::ItemPurifyCrystalImpl::setSlotSkill(CItemData* obj, int index, int value) {
     if (value != 0 && index == 0) {
         obj->mWord.mId = value;
         obj->mWord.mRow = value;
@@ -829,12 +812,12 @@ void CItemData_setSlotFamily(u32 unused, CItemData* obj, int index, int value) {
 
 // Refresh the item-slot word of rec: re-derive the item-name id from BDAT
 // (column +0x4A) when the family id is non-zero, pack it into bits 5-15,
-// refresh the per-category impl state via vf0C, then rebuild the 8-byte
+// refresh the per-category impl state via setRank, then rebuild the 8-byte
 // record at field_08 (memset when family is 0, else via CItemRec_packFromBdat with
 // the +0x4A/+0x51 column values).
-void CItem_wordRef(u32 unused, CItemData* rec) {
+void cf::ItemKessyouImpl::setup(CItemData* rec) {
     rec->mWord.mRow = CItem_itemRowOf(rec->mWord.mId);
-    CItem_initItemImplInstances(rec)->vf0C(rec, CItem_rankTypeOf(rec->mWord.mId));
+    CItem_initItemImplInstances(rec)->setRank(rec, CItem_rankTypeOf(rec->mWord.mId));
     u32 family = rec->mWord.mId;
     if (family == 0) {
         memset(&rec->field_08, 0, 8);
@@ -844,7 +827,7 @@ void CItem_wordRef(u32 unused, CItemData* rec) {
     }
 }
 
-void CItemData_ensureCatPack(u32 unused, CItemData* obj) {
+void cf::ItemPurifyKessyouImpl::setup(CItemData* obj) {
     // Category bits live in field_00 bits 2-4; set them to 1 when still 0.
     // Volatile forces the retail's reload-merge-store shape around the rlwimi.
     volatile ItemWordCat* flags = (volatile ItemWordCat*)&obj->field_00;
@@ -856,12 +839,12 @@ void CItemData_ensureCatPack(u32 unused, CItemData* obj) {
     CItemRec_packFromBdat((CItemRec*)obj->field_08, word >> 20, (word >> 5) & 0x7FF, 0, (word >> 2) & 7);
 }
 
-void CItemData_setCatAndPack(u32 unused, CItemData* obj, u32 val) {
+void cf::ItemPurifyKessyouImpl::setRank(CItemData* obj, u32 val) {
     obj->mWord.mCat = val;
     return CItemRec_packFromBdat((CItemRec*)obj->field_08, obj->mWord.mId, obj->mWord.mRow, 0, obj->mWord.mCat);
 }
 
-void CItemData_setRowAndPack(u32 unused, CItemData* obj, u32 val) {
+void cf::ItemPurifyKessyouImpl::setSkillId(CItemData* obj, u32 val) {
     obj->mWord.mRow = val;
     return CItemRec_packFromBdat((CItemRec*)obj->field_08, obj->mWord.mId, obj->mWord.mRow, 0, obj->mWord.mCat);
 }
@@ -905,9 +888,9 @@ extern "C" void* CItem_copyRecMasked(void* dst, const void* src) {
     return dst;
 }
 
-// Dispatch to the per-category impl's vf0C (slot 0x0C) with the passthrough arg.
+// Dispatch to the per-category impl's setRank with the passthrough arg.
 extern "C" void CItemData_callVf0C(CItemData* rec, u32 arg) {
-    CItem_initItemImplInstances(rec)->vf0C(rec, arg);
+    CItem_initItemImplInstances(rec)->setRank(rec, arg);
 }
 
 // Reset the global item block: free any previous allocation, then allocate
@@ -1501,7 +1484,7 @@ extern "C" void __declspec(noinline) CItemData_initFromFamily(CItemData* rec, u3
         rec->field_06 = (u8)b;
     } else if (kind == 2) {
         rec->field_06 = 1;
-        CItem_initItemImplInstances(rec)->vf3C(rec, 6);
+        CItem_initItemImplInstances(rec)->setEquipPart(rec, 6);
     } else if (kind >= 4 && kind <= 8) {
         rec->field_06 = 1;
         u32 sub = 0;
@@ -1516,7 +1499,7 @@ extern "C" void __declspec(noinline) CItemData_initFromFamily(CItemData* rec, u3
         } else if (kind == 8) {
             sub = 5;
         }
-        CItem_initItemImplInstances(rec)->vf3C(rec, sub);
+        CItem_initItemImplInstances(rec)->setEquipPart(rec, sub);
     } else if (kind == 9) {
         rec->field_06 = (u8)b;
     } else if (kind == 3) {
@@ -1532,7 +1515,7 @@ extern "C" void __declspec(noinline) CItemData_initFromFamily(CItemData* rec, u3
     }
 }
 
-void CItem_noop3() {}
+void cf::ItemImpl::setEquipPart(CItemData* item, u32 part) {}
 
 // Initialize a kind-9 item record: clear a size-9 record, pack the family/
 // kind/row ids plus the byte-7 low flags, then refresh the impl state via
@@ -1545,17 +1528,17 @@ extern "C" void CItem_initKind9Rec(CItemData* rec, u32 id) {
     rec->mByte7.mState = 3;
     rec->SetIdent(0x610, 9, id);
     rec->field_06 = 1;
-    CItem_initItemImplInstances(rec)->vf58(rec, id);
-    CItem_initItemImplInstances(rec)->vf0C(rec, 1);
+    CItem_initItemImplInstances(rec)->setSkillId(rec, id);
+    CItem_initItemImplInstances(rec)->setRank(rec, 1);
     rec->mByte7.mAtr = 4;
 }
 
-void CItem_noop4() {}
+void cf::ItemImpl::setSkillId(CItemData* item, u32 id) {}
 
-// Enable the family flag: set low 2 bits of byte 7 (ItemByte7::b01).
+// Enable the family flag: set the byte-7 state bits to 1.
 extern "C" void CItemData_enableFamFlag(CItemData* rec, u32 a) {
     CItemData_initFromFamily(rec, a, 1);
-    ((ItemByte7*)&rec->field_07)->b01 = 1;
+    rec->mByte7.mState = 1;
 }
 
 // Create/locate an item record for the family id: when the +0xBD name column
@@ -1647,20 +1630,20 @@ extern "C" __declspec(noinline) CItemExt* CItem_findOrCreateRec(u32 a, s16* pOut
         ((CItemRec*)result)->field_04 = 0;
     }
     if (result != 0) {
-        CItem_initItemImplInstances((CItemData*)result)->vf1C((CItemData*)result);
+        CItem_initItemImplInstances((CItemData*)result)->setup((CItemData*)result);
         if (((result->field_00 >> 16) & 0xF) == 3) {
             t3.v = getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData, "percent", a);
             if (t3.b[0] != 0) {
-                CItem_initItemImplInstances((CItemData*)result)->vf94((CItemData*)result, t3.b[0]);
+                CItem_initItemImplInstances((CItemData*)result)->setSkillValue((CItemData*)result, t3.b[0]);
             }
         }
     }
     return result;
 }
 
-void CItem_noop5() {}
+void cf::ItemImpl::setup(CItemData* item) {}
 
-void CItem_noop6() {}
+void cf::ItemImpl::setSkillValue(CItemData* item, u32 value) {}
 
 // Thunk: forwards to CItem_findOrCreateRec with two stack out-params.
 extern "C" void CItem_thunkAllocRecord(u32 a, u32 b) {
@@ -2122,9 +2105,9 @@ void CItemParty_refreshSlots(CItemPartySlots* party) {
                     cd->writeEquipSlot((u32)s, -1);
                 } else {
                     u16 count =
-                        (u16)CItem_initItemImplInstances(rec)->vf30(rec);
+                        (u16)CItem_initItemImplInstances(rec)->getSlotNum(rec);
                     for (s32 k = 0; k < count; k++) {
-                        u32 v = CItem_initItemImplInstances(rec)->vf40(rec, (u32)k);
+                        u32 v = CItem_initItemImplInstances(rec)->getSlotGemId(rec, (u32)k);
                         if ((s16)v != -1) {
                             // Store the slot index and sub-index directly
                             // (retail has no separate write counter - the
@@ -2136,7 +2119,7 @@ void CItemParty_refreshSlots(CItemPartySlots* party) {
                         }
                     }
                 }
-                CItem_initItemImplInstances(rec)->vf48(rec);
+                CItem_initItemImplInstances(rec)->clearSlotGems(rec);
             }
             t = cd->field_02[(u16)s];
             *sc = (s16)cd->getShortAt1C((u32)s);
@@ -2150,11 +2133,11 @@ void CItemParty_refreshSlots(CItemPartySlots* party) {
 }
 
 // Rebuild the item-box tables: refresh the per-kind impl state for every
-// non-empty record of kinds 2,4,5,6,7,8 (vf48), compact each kind's record
+// non-empty record of kinds 2,4,5,6,7,8 (clearSlotGems), compact each kind's record
 // list into the scratch buffer via CItem_compactRecList (kinds 3 and 9..13 into
 // the stack table), then for each character re-sync the six equip slots
 // against the compacted indices and the party slot arrays (mArr1/mArr2/
-// mArr3), handing each (amount, item id) pair to the kind-impl vf44.
+// mArr3), handing each (amount, item id) pair to the kind-impl setSlotGemId.
 s32 CItem_rebuildBoxTables() {
     cf::CfGameManager::syncItemGroups();
     s16* buf = (s16*)mtl::MemManager::allocate_head(
@@ -2174,7 +2157,7 @@ s32 CItem_rebuildBoxTables() {
         for (s32 i = 0; i < count2; i++) {
             CItemExt* rec = (CItemExt*)((char*)list2 + stride2 * i);
             if (rec->field_00 != 0) {
-                CItem_initItemImplInstances((CItemData*)rec)->vf48((CItemData*)rec);
+                CItem_initItemImplInstances((CItemData*)rec)->clearSlotGems((CItemData*)rec);
             }
         }
     }
@@ -2183,7 +2166,7 @@ s32 CItem_rebuildBoxTables() {
         for (s32 i = 0; i < count4; i++) {
             CItemExt* rec = (CItemExt*)((char*)list4 + stride4 * i);
             if (rec->field_00 != 0) {
-                CItem_initItemImplInstances((CItemData*)rec)->vf48((CItemData*)rec);
+                CItem_initItemImplInstances((CItemData*)rec)->clearSlotGems((CItemData*)rec);
             }
         }
     }
@@ -2192,7 +2175,7 @@ s32 CItem_rebuildBoxTables() {
         for (s32 i = 0; i < count5; i++) {
             CItemExt* rec = (CItemExt*)((char*)list5 + stride5 * i);
             if (rec->field_00 != 0) {
-                CItem_initItemImplInstances((CItemData*)rec)->vf48((CItemData*)rec);
+                CItem_initItemImplInstances((CItemData*)rec)->clearSlotGems((CItemData*)rec);
             }
         }
     }
@@ -2201,7 +2184,7 @@ s32 CItem_rebuildBoxTables() {
         for (s32 i = 0; i < count6; i++) {
             CItemExt* rec = (CItemExt*)((char*)list6 + stride6 * i);
             if (rec->field_00 != 0) {
-                CItem_initItemImplInstances((CItemData*)rec)->vf48((CItemData*)rec);
+                CItem_initItemImplInstances((CItemData*)rec)->clearSlotGems((CItemData*)rec);
             }
         }
     }
@@ -2210,7 +2193,7 @@ s32 CItem_rebuildBoxTables() {
         for (s32 i = 0; i < count7; i++) {
             CItemExt* rec = (CItemExt*)((char*)list7 + stride7 * i);
             if (rec->field_00 != 0) {
-                CItem_initItemImplInstances((CItemData*)rec)->vf48((CItemData*)rec);
+                CItem_initItemImplInstances((CItemData*)rec)->clearSlotGems((CItemData*)rec);
             }
         }
     }
@@ -2219,7 +2202,7 @@ s32 CItem_rebuildBoxTables() {
         for (s32 i = 0; i < count8; i++) {
             CItemExt* rec = (CItemExt*)((char*)list8 + stride8 * i);
             if (rec->field_00 != 0) {
-                CItem_initItemImplInstances((CItemData*)rec)->vf48((CItemData*)rec);
+                CItem_initItemImplInstances((CItemData*)rec)->clearSlotGems((CItemData*)rec);
             }
         }
     }
@@ -2266,8 +2249,8 @@ s32 CItem_rebuildBoxTables() {
                 if (pb[0xb6 + j] == (s16)i) {
                     s16 slot2 = pb[0x4e + j];
                     if (slot2 != -1) {
-                        CItem_initItemImplInstances(rec)->vf44(
-                            rec, (u32)pb[0x11e + j], (u32)buf[slot2]);
+                        CItem_initItemImplInstances(rec)->setSlotGemId(
+                            rec, pb[0x11e + j], buf[slot2]);
                     }
                 }
             }
@@ -2338,7 +2321,7 @@ extern "C" CItemExt* CItemData_lookupOrAlloc(CItemData* obj, s16* pOut) {
 // out index, bail when the character id is out of range, locate the 8-byte
 // sub-slot record for (charId, sub), and when it is non-empty clear the
 // matching u16 entry in the shared slot table and append the record to the
-// item block (CItemData_lookupOrAlloc). Finally bumps the kind-impl state via vf10.
+// item block (CItemData_lookupOrAlloc). Finally bumps the kind-impl state via clear.
 extern "C" s32 CItem_clearCharSubSlot(u32 charId, u32 sub, s16* pOut) {
     *pOut = -1;
     if (charId > 0xb) return 0;
@@ -2352,14 +2335,14 @@ extern "C" s32 CItem_clearCharSubSlot(u32 charId, u32 sub, s16* pOut) {
         slot[0x2039] = 0;
         added = (s32)CItemData_lookupOrAlloc((CItemData*)rec, 0);
     }
-    CItem_initItemImplInstances(rec)->vf10(rec);
+    CItem_initItemImplInstances(rec)->clear(rec);
     return added;
 }
 
 // Consume `count` items of family `family` from the item block: each
 // iteration resolves the family's kind table via the +0xBD name column,
 // finds the matching record, and consumes one record (bumping the kind-impl
-// state via vf10). When the name column is in [0x0A, 0x0D] the record's +6
+// state via clear). When the name column is in [0x0A, 0x0D] the record's +6
 // byte caps how many items one record can absorb. Returns the leftover count.
 extern "C" s32 CItem_consumeFamilyCnt(u32 family, s32 count) {
     if (family == 0) {
@@ -2403,13 +2386,13 @@ found:
             u8 v6 = rec->field_06;
             if (count >= v6) {
                 count -= v6;
-                CItem_initItemImplInstances((CItemData*)rec)->vf10((CItemData*)rec);
+                CItem_initItemImplInstances((CItemData*)rec)->clear((CItemData*)rec);
             } else {
                 rec->field_06 = (u8)(v6 - count);
                 count = 0;
             }
         } else {
-            CItem_initItemImplInstances((CItemData*)rec)->vf10((CItemData*)rec);
+            CItem_initItemImplInstances((CItemData*)rec)->clear((CItemData*)rec);
             count--;
         }
     }
@@ -2421,7 +2404,7 @@ found:
 // name, item name, sub-name) from BDAT columns and concatenate them in a
 // console-language-specific order (some languages weave the prefix in
 // between the parts). The running lengths are tracked per stage and the
-// final length is written to buf->field_40.
+// final length is written to buf->mLen.
 
 // name-guess: dead-stripped name-column helper; SJIS/name/qst_name fill the
 // retail pool gap between itemType and cylinder_name.
@@ -2445,8 +2428,8 @@ __declspec(noinline) void CItem_buildSortName(CItemSortBuf* buf, u32 a,
     CItemNameBuf t5[3];   // 0x11c (lang 5)
     CItemNameBuf t4[4];   // 0x0c (lang 4)
     union { u32 v; u8 b[4]; } tmp;  // 0x08
-    buf->field_00 = 0;
-    buf->field_40 = 0;
+    buf->mStr[0] = 0;
+    buf->mLen = 0;
     s1.mStr[0] = 0;
     s1.mLen = 0;
     s2.mStr[0] = 0;
@@ -2497,8 +2480,8 @@ __declspec(noinline) void CItem_buildSortName(CItemSortBuf* buf, u32 a,
         strcpy(t2[2].mStr, t2[1].mStr);
         strcat(t2[2].mStr, s3.mStr);
         t2[2].mLen += strlen(s3.mStr);
-        buf->field_40 = (u32)strlen(t2[2].mStr);
-        strcpy((char*)buf, t2[2].mStr);
+        buf->mLen = (u32)strlen(t2[2].mStr);
+        strcpy(buf->mStr, t2[2].mStr);
         break;
     case 1:
     case 6:  // s1 + prefix + s2 + prefix + s3
@@ -2518,8 +2501,8 @@ __declspec(noinline) void CItem_buildSortName(CItemSortBuf* buf, u32 a,
         strcpy(t16[3].mStr, t16[2].mStr);
         strcat(t16[3].mStr, s3.mStr);
         t16[3].mLen += strlen(s3.mStr);
-        buf->field_40 = (u32)strlen(t16[3].mStr);
-        strcpy((char*)buf, t16[3].mStr);
+        buf->mLen = (u32)strlen(t16[3].mStr);
+        strcpy(buf->mStr, t16[3].mStr);
         break;
     case 3:  // s3 + prefix + s2 + prefix + s1
         t3[0].mLen = strlen(s3.mStr);
@@ -2538,8 +2521,8 @@ __declspec(noinline) void CItem_buildSortName(CItemSortBuf* buf, u32 a,
         strcpy(t3[3].mStr, t3[2].mStr);
         strcat(t3[3].mStr, s1.mStr);
         t3[3].mLen += strlen(s1.mStr);
-        buf->field_40 = (u32)strlen(t3[3].mStr);
-        strcpy((char*)buf, t3[3].mStr);
+        buf->mLen = (u32)strlen(t3[3].mStr);
+        strcpy(buf->mStr, t3[3].mStr);
         break;
     case 5:  // s1 + s3 + prefix + s2
         t5[0].mLen = strlen(s1.mStr);
@@ -2554,8 +2537,8 @@ __declspec(noinline) void CItem_buildSortName(CItemSortBuf* buf, u32 a,
         strcpy(t5[2].mStr, t5[1].mStr);
         strcat(t5[2].mStr, s2.mStr);
         t5[2].mLen += strlen(s2.mStr);
-        buf->field_40 = (u32)strlen(t5[2].mStr);
-        strcpy((char*)buf, t5[2].mStr);
+        buf->mLen = (u32)strlen(t5[2].mStr);
+        strcpy(buf->mStr, t5[2].mStr);
         break;
     case 4:  // s3 + prefix + s2 + prefix + s1
         t4[0].mLen = strlen(s3.mStr);
@@ -2574,8 +2557,8 @@ __declspec(noinline) void CItem_buildSortName(CItemSortBuf* buf, u32 a,
         strcpy(t4[3].mStr, t4[2].mStr);
         strcat(t4[3].mStr, s1.mStr);
         t4[3].mLen += strlen(s1.mStr);
-        buf->field_40 = (u32)strlen(t4[3].mStr);
-        strcpy((char*)buf, t4[3].mStr);
+        buf->mLen = (u32)strlen(t4[3].mStr);
+        strcpy(buf->mStr, t4[3].mStr);
         break;
     default:  // lang 0: s1 + s2 + s3
         t0[0].mLen = strlen(s1.mStr);
@@ -2586,8 +2569,8 @@ __declspec(noinline) void CItem_buildSortName(CItemSortBuf* buf, u32 a,
         strcpy(t0[1].mStr, t0[0].mStr);
         strcat(t0[1].mStr, s3.mStr);
         t0[1].mLen += strlen(s3.mStr);
-        buf->field_40 = (u32)strlen(t0[1].mStr);
-        strcpy((char*)buf, t0[1].mStr);
+        buf->mLen = (u32)strlen(t0[1].mStr);
+        strcpy(buf->mStr, t0[1].mStr);
         break;
     }
 }
@@ -2607,7 +2590,7 @@ extern "C" void CItem_initSlot(CItemData* rec, u32 family, u32 row, u16 kind) {
     rec->mWord.mCat = kind;
     rec->mWord.mRow = row;
     rec->field_06 = 1;
-    CItem_initItemImplInstances(rec)->vf1C(rec);
+    CItem_initItemImplInstances(rec)->setup(rec);
 }
 
 // Roll one item from the two-column roll list: mutate the two column-name
@@ -2639,9 +2622,9 @@ s32 CItem_rollTwoColPick(CItemFour* block, u32 a, u32 unused, BdatFileData* c, u
             local.mByte7.mState = 2;
             local.SetIdent(id.h, 9, id.h);
             local.field_06 = 1;
-            CItem_initItemImplInstances((CItemData*)&local)->vf7C((CItemData*)&local, (u16)e);
-            CItem_initItemImplInstances((CItemData*)&local)->vf1C((CItemData*)&local);
-            CItem_initItemImplInstances((CItemData*)&local)->vf8C((CItemData*)&local, a);
+            CItem_initItemImplInstances((CItemData*)&local)->setEnemyId((CItemData*)&local, (u16)e);
+            CItem_initItemImplInstances((CItemData*)&local)->setup((CItemData*)&local);
+            CItem_initItemImplInstances((CItemData*)&local)->setDropRow((CItemData*)&local, a);
             local.mWord.mLow = d;
             block->Append(&local);
             return 1;
@@ -2650,14 +2633,14 @@ s32 CItem_rollTwoColPick(CItemFour* block, u32 a, u32 unused, BdatFileData* c, u
     return 0;
 }
 
-void CItem_noop7() {}
+void cf::ItemImpl::setEnemyId(CItemData* item, u16 id) {}
 
-void CItem_noop8() {}
+void cf::ItemImpl::setDropRow(CItemData* item, u32 row) {}
 
 // Roll a random item in the kind list (three-column variant): mutate the
 // three column-name strings with the iteration digit, read the BDAT name/
 // percent columns, and on a successful roll initialise the 52-byte scratch
-// record, refresh the kind-impl state (vf1C/vf34), append it to block's
+// record, refresh the kind-impl state (setup/setSlotNum), append it to block's
 // record array and copy the record out. Returns 1 on success.
 s32 CItem_rollThreeCol(CItemFour* block, u32 a, u32 unused, void* c, u32 d) {
     CItemExt local;
@@ -2696,8 +2679,8 @@ s32 CItem_rollThreeCol(CItemFour* block, u32 a, u32 unused, void* c, u32 d) {
         int r = ml::math::mtRand(10000);
         if (r1v.h[0] != 0 && (u32)r < (u32)v2b) {
             CItemData_initFromFamily((CItemData*)&local, r1v.h[0], 1);
-            CItem_initItemImplInstances((CItemData*)&local)->vf1C((CItemData*)&local);
-            CItem_initItemImplInstances((CItemData*)&local)->vf34((CItemData*)&local, (u32)v3b);
+            CItem_initItemImplInstances((CItemData*)&local)->setup((CItemData*)&local);
+            CItem_initItemImplInstances((CItemData*)&local)->setSlotNum((CItemData*)&local, (u32)v3b);
             local.mWord.mLow = d;
             block->Append(&local);
             return 1;
@@ -2709,7 +2692,7 @@ s32 CItem_rollThreeCol(CItemFour* block, u32 a, u32 unused, void* c, u32 d) {
 // Roll a random item in the kind list (three-column variant): mutate the
 // three column-name strings with the iteration digit, read the BDAT name/
 // percent columns, and on a successful roll initialise the 52-byte scratch
-// record, refresh the kind-impl state (vf1C/vf34), append it to block's
+// record, refresh the kind-impl state (setup/setSlotNum), append it to block's
 // record array and copy the record out. Returns 1 on success.
 s32 CItem_rollThreeColAlt(CItemFour* block, u32 a, u32 unused, BdatFileData* c, u32 d) {
     CItemExt local;
@@ -2748,9 +2731,9 @@ s32 CItem_rollThreeColAlt(CItemFour* block, u32 a, u32 unused, BdatFileData* c, 
         int r = ml::math::mtRand(100);
         if (r1v.h[0] != 0 && r < v2b) {
             CItemData_initFromFamily((CItemData*)&local, r1v.h[0], 1);
-            CItem_initItemImplInstances((CItemData*)&local)->vf1C((CItemData*)&local);
+            CItem_initItemImplInstances((CItemData*)&local)->setup((CItemData*)&local);
             local.mWord.mLow = d;
-            CItem_initItemImplInstances((CItemData*)&local)->vf34((CItemData*)&local, (u32)v3b);
+            CItem_initItemImplInstances((CItemData*)&local)->setSlotNum((CItemData*)&local, (u32)v3b);
             block->Append(&local);
             return 1;
         }
@@ -2790,7 +2773,7 @@ s32 CItem_rollTwoCol(CItemFour* block, u32 a, u32 unused, void* c, u32 d) {
         int r = ml::math::mtRand(100);
         if (r1v.h[0] != 0 && r < v2b) {
             CItemData_initFromFamily((CItemData*)&local, r1v.h[0], 1);
-            CItem_initItemImplInstances((CItemData*)&local)->vf1C((CItemData*)&local);
+            CItem_initItemImplInstances((CItemData*)&local)->setup((CItemData*)&local);
             local.mWord.mLow = d;
             block->Append(&local);
             return 1;
@@ -2830,7 +2813,7 @@ s32 CItem_rollTwoColAlt(CItemFour* block, u32 a, u32 unused, void* c, u32 d) {
         int r = ml::math::mtRand(100);
         if (r1v.h[0] != 0 && r < v2b) {
             CItemData_initFromFamily((CItemData*)&local, r1v.h[0], 1);
-            CItem_initItemImplInstances((CItemData*)&local)->vf1C((CItemData*)&local);
+            CItem_initItemImplInstances((CItemData*)&local)->setup((CItemData*)&local);
             local.mWord.mLow = d;
             block->Append(&local);
             return 1;
@@ -2844,7 +2827,7 @@ s32 CItem_rollTwoColAlt(CItemFour* block, u32 a, u32 unused, void* c, u32 d) {
 // Try each of the eight numbered sub-columns for one item roll: mutate the
 // two column-name strings' last character with the iteration digit, read the
 // BDAT name/percent columns, and on a passing roll build a 52-byte item
-// record (CItemData_initFromFamily + vf1C), tag its low flag bits, append it to block's
+// record (CItemData_initFromFamily + setup), tag its low flag bits, append it to block's
 // record array, and stop. Returns 1 when a record was appended.
 __declspec(noinline) s32 CItem_rollSubColumns(CItemFour* block, u32 item,
                                                   u32 count, void* handle, u32 x) {
@@ -2863,7 +2846,7 @@ __declspec(noinline) s32 CItem_rollSubColumns(CItemFour* block, u32 item,
         int rnd = ml::math::mtRand(100);
         if (id.h != 0 && rnd < pct) {
             CItemData_initFromFamily((CItemData*)&local, id.h, 1);
-            CItem_initItemImplInstances((CItemData*)&local)->vf1C((CItemData*)&local);
+            CItem_initItemImplInstances((CItemData*)&local)->setup((CItemData*)&local);
             local.mWord.mLow = x;
             block->Append(&local);
             return 1;
@@ -2875,7 +2858,7 @@ __declspec(noinline) s32 CItem_rollSubColumns(CItemFour* block, u32 item,
 // Roll up to maxCount items for the shared four-record block: mutate the two
 // column-name strings' last character with the iteration digit, read the
 // BDAT name/percent columns, and on a passing roll build a 52-byte item
-// record (CItemData_initFromFamily + vf1C) and append it to block's record array.
+// record (CItemData_initFromFamily + setup) and append it to block's record array.
 // forceA/forceB and the second-iteration guarantee force a 100% roll.
 void CItem_rollForced(CItemFour* block, u32 row, s32 maxCount,
                               u32 forceA, u32 randomize, u32 forceB) {
@@ -2909,7 +2892,7 @@ void CItem_rollForced(CItemFour* block, u32 row, s32 maxCount,
         if (i == 1 && added == 0) pct = 100;
         if (r1v.h[0] != 0 && rnd < pct) {
             CItemData_initFromFamily((CItemData*)&local, (u16)r1v.h[0], 1);
-            CItem_initItemImplInstances((CItemData*)&local)->vf1C((CItemData*)&local);
+            CItem_initItemImplInstances((CItemData*)&local)->setup((CItemData*)&local);
             local.mWord.mLow = 0;
             block->Append(&local);
             added++;
@@ -3068,18 +3051,18 @@ void CItem_rollWeighted4B(CItemFour* block, u32 item, u32 count) {
 
 // Refresh every item in the four-record list: records whose packed kind
 // (field_00 bits 12-15) is 9, or whose field_07 low bits are 2, get the
-// 4-iteration vf4C refresh; others get the count-driven vf2C/vf30 refresh.
+// 4-iteration getSlotSkillId refresh; others get the count-driven getSlotGem/getSlotNum refresh.
 void CItem_refreshFourRec(CItemFour* block) {
     for (u32 i = 0; i < block->mCount; i++) {
         u32 kind = block->mItems[i].mWord.mKind;
         CItemData* item = (CItemData*)&block->mItems[i];
         if (kind == 9 || CItem_isKindState(kind, &block->mItems[i], 9, 2)) {
             for (int j = 0; j < 4; j++) {
-                CItem_initItemImplInstances(item)->vf4C(item, j);
+                CItem_initItemImplInstances(item)->getSlotSkillId(item, j);
             }
         } else {
-            for (int j = 0; j < (u16)CItem_initItemImplInstances(item)->vf30(item); j++) {
-                CItem_initItemImplInstances(item)->vf2C(item, j);
+            for (int j = 0; j < (u16)CItem_initItemImplInstances(item)->getSlotNum(item); j++) {
+                CItem_initItemImplInstances(item)->getSlotGem(item, j);
             }
         }
     }
@@ -3158,7 +3141,7 @@ extern "C" s32 CItem_rollBoxEntry(s32 type, u32 row) {
 
 // Create the item box contents for the given box id: scan the +0x13A name
 // column rows for a match, then for each of the four +0x140 sub-columns
-// build a 52-byte item record (CItemData_initFromFamily + vf1C) and append it to the
+// build a 52-byte item record (CItemData_initFromFamily + setup) and append it to the
 // shared four-record block. Refreshes the block and re-syncs it afterwards.
 // Returns 1 when any record was created.
 extern "C" s32 CItem_createBoxContents(u32 id) {
@@ -3187,7 +3170,7 @@ extern "C" s32 CItem_createBoxContents(u32 id) {
                 t2.v = getBdatStringColumnValue(handle, buf, row);
                 if (t2.h[0] != 0) {
                     CItemData_initFromFamily((CItemData*)&scratch, (u16)t2.h[0], 1);
-                    CItem_initItemImplInstances((CItemData*)&scratch)->vf1C((CItemData*)&scratch);
+                    CItem_initItemImplInstances((CItemData*)&scratch)->setup((CItemData*)&scratch);
                     block->Append(&scratch);
                 }
             }
@@ -3202,134 +3185,128 @@ extern "C" s32 CItem_createBoxContents(u32 id) {
     return 0;
 }
 
-int CItemData_isFalse0(CItemData*) { return 0; }
+u32 cf::ItemImpl::getDropRow(CItemData* item) { return 0; }
 
-int CItemData_isTrue(CItemData*) { return 1; }
+u8 cf::ItemImpl::getCrystalType(CItemData* item) { return 1; }
 
-int CItemData_isFalse1(CItemData*) { return 0; }
+u32 cf::ItemImpl::getSlotSkillValue(CItemData* item, u32 idx) { return 0; }
 
-int CItemData_isFalse2(CItemData*) { return 0; }
+u32 cf::ItemImpl::getSlotSkillRank(CItemData* item, u32 idx) { return 0; }
 
-int CItemData_isFalse3(CItemData*) { return 0; }
+u8 cf::ItemImpl::getEquipPart(CItemData* item) { return 0; }
 
-void CItem_setWord8Field7(void* u, u8* p, u32 val) { ((ItemWord8*)(p + 8))->f7 = val; }
+void cf::ItemKessyouImpl::setSkillRate(CItemData* item, u32 rate) { item->mGem.mWord.mD = rate; }
 
-// retail: lwz r0,0x8(r4); clrlwi r3,r0,25 = (x>>8) & 0x7F... = *(u32*)(p+8) & 0x7F
-u32 CItem_getWord8Low7(void* unusedObj, const void* p) { return *(const u32*)((const char*)p + 8) & 0x7F; }
+u32 cf::ItemKessyouImpl::getSkillRate(CItemData* item) { return item->mGem.mWord.mD; }
 
-void CItem_setWord8Field11(void* u, u8* p, u32 val) { ((ItemWord8*)(p + 8))->f11 = val; }
+void cf::ItemKessyouImpl::setSkillValue(CItemData* item, u32 value) { item->mGem.mWord.mB = value; }
 
-s16 CItem_getWord8Bits10(void* u, u8* p) {
-    u32 x = ((CItemWordAt8*)p)->word;
-    return (s16)((x >> 10) & 0x7FF);
+int cf::ItemKessyouImpl::getSkillValue(CItemData* item) {
+    return (s16)item->mGem.mWord.mB;
 }
 
-u32 CItemParam_getCategory(u32, CItemParam* obj) { return (obj->field_0C >> 1) & 7; }
+u32 cf::ItemKessyouImpl::getSkillRank(CItemData* item) { return item->mGem.mSlot.rank; }
 
-u32 CItemParam_getId(u32, CItemParam* obj) { return (obj->field_0C >> 4) & 0xFFF; }
+u32 cf::ItemKessyouImpl::getSkillId(CItemData* item) { return item->mGem.mSlot.hi; }
 
-u8* CItemData_getBuffer(u32, CItemData* obj) { return obj->field_08; }
+CItemRec* cf::ItemKessyouImpl::getSlotGem(CItemData* item, u32 idx) { return &item->mGem; }
 
-u32 CItemData_getInvByte6(u32, CItemData* obj) { return 1 - obj->field_06; }
+u32 cf::ItemKessyouImpl::getAddableNum(CItemData* item) { return 1 - item->field_06; }
 
-// Clear a size-bytes buffer; the size comes from the object's vtable slot 0x14.
-void CItem_clearVtblBuf(CItemVtblSize* obj, u8* buf) {
-    memset(buf, 0, obj->vf14());
+// Zero the record; its size comes from the kind's virtual getSize().
+void cf::ItemKessyouImpl::clear(CItemData* item) {
+    memset(item, 0, getSize());
 }
 
-int CItemData_getSize16(CItemData*) { return 16; }
+u32 cf::ItemKessyouImpl::getSize() { return 16; }
 
-u32 CItemData_getBits7to9(u32, CItemData* obj) { return (*(u32*)obj->field_08 >> 7) & 7; }
+u32 cf::ItemKessyouImpl::getRank(CItemData* item) { return item->mGem.mWord.mC; }
 
-void CItem_setByte7Bits01(void* u, u8* p, u32 val) { ((ItemByte7*)(p + 7))->b01 = (u8)val; }
+void cf::ItemPurifyKessyouImpl::setState(CItemData* item, u32 state) { item->mByte7.mState = state; }
 
-u32 CItemData_getByte7Bits01(u32, CItemData* obj) { return obj->field_07 & 3; }
+u32 cf::ItemPurifyKessyouImpl::getState(CItemData* item) { return item->mByte7.mState; }
 
-void CItem_noop9() {}
+void cf::ItemImpl::setState(CItemData* item, u32 state) {}
 
-int CItemData_isFalse4(CItemData*) { return 0; }
+u32 cf::ItemImpl::getState(CItemData* item) { return 0; }
 
-// Pack the family id into u16 field_0C bits 0-11 and the rank (from
-// CItem_rankVal) into bits 12-14.
-void CItemParam_setIdAndRank(u32 unused, CItemParam* obj, u32 val) {
-    obj->mSlot.hi = val;
-    obj->mSlot.rank = CItem_rankVal(val);
+// Store the gem's skill id and its rank (from CItem_rankVal).
+void cf::ItemKessyouImpl::setSkillId(CItemData* item, u32 id) {
+    item->mGem.mSlot.hi = id;
+    item->mGem.mSlot.rank = CItem_rankVal(id);
 }
 
-void CItem_noopTen() {}
+void cf::ItemImpl::setSkillRate(CItemData* item, u32 rate) {}
 
-int CItemParam_isFalse0(CItemParam*) { return 0; }
+u32 cf::ItemImpl::getSkillRate(CItemData* item) { return 0; }
 
-int CItemParam_isFalse1(CItemParam*) { return 0; }
+int cf::ItemImpl::getSkillValue(CItemData* item) { return 0; }
 
-int CItemParam_isFalse2(CItemParam*) { return 0; }
+u32 cf::ItemImpl::getSkillRank(CItemData* item) { return 0; }
 
-int CItemParam_isFalse3(CItemParam*) { return 0; }
+u32 cf::ItemImpl::getSkillId(CItemData* item) { return 0; }
 
-u32 CItemParam_setField16(u32 unused, CItemParam* obj, u16 val) { obj->field_10 = val; return unused; }
+void cf::ItemCrystalImpl::setDropRow(CItemData* item, u32 row) { item->mCrystal.mDropRow = row; }
 
-u16 CItemParam_getField16(u32, CItemParam* obj) { return obj->field_10; }
+u32 cf::ItemCrystalImpl::getDropRow(CItemData* item) { return item->mCrystal.mDropRow; }
 
-void CItem_setHalf18Bit15(void* u, CItemParam* p, u32 val) { p->field_18_bit15 = (u16)val; }
+void cf::ItemCrystalImpl::setCylinder(CItemData* item, u32 cylinder) { item->mHalf18.mFlag = cylinder; }
 
-u32 CItemParam_getField24Bit15(u32, CItemParam* obj) { return obj->field_18_bit15; }
+u32 cf::ItemCrystalImpl::isCylinder(CItemData* item) { return item->mHalf18.mFlag; }
 
-void CItem_setHalf18Low15(void* u, CItemParam* p, u32 val) { p->field_18_low15 = (u16)val; }
+void cf::ItemCrystalImpl::setEnemyId(CItemData* item, u16 id) { item->mHalf18.mVal = id; }
 
-u32 CItemParam_getField24Mask(u32, CItemParam* obj) { return obj->field_18_low15; }
+u32 cf::ItemCrystalImpl::getEnemyId(CItemData* item) { return item->mHalf18.mVal; }
 
-void CItem_setByte7Low2Dup(void* u, u8* p, u32 val) { ((ItemByte7*)(p + 7))->b01 = (u8)val; }
+void cf::ItemCrystalImpl::setState(CItemData* item, u32 state) { item->mByte7.mState = state; }
 
-u32 CItemData_getByte7Bits01_dup(u32, CItemData* obj) { return obj->field_07 & 3; }
+u32 cf::ItemCrystalImpl::getState(CItemData* item) { return item->mByte7.mState; }
 
-u32 CItemData_getInvByte6_dup(u32, CItemData* obj) { return 1 - obj->field_06; }
+u32 cf::ItemCrystalImpl::getAddableNum(CItemData* item) { return 1 - item->field_06; }
 
-u8* CItem_setByteAtOff18(u32 unused, u8* obj, u32 idx, u8 val) {
-    obj[idx + 18] = val;
-    return obj + idx;
+void cf::ItemCrystalImpl::setSlotSkillValue(CItemData* item, u32 idx, u16 value) {
+    item->mCrystal.mSkillValues[idx] = value;
 }
 
-u8 CItem_getByteAtOff18(u32 unused, u8* obj, u32 idx) { return obj[idx + 0x12]; }
+u32 cf::ItemCrystalImpl::getSlotSkillValue(CItemData* item, u32 idx) { return item->mCrystal.mSkillValues[idx]; }
 
-u32 CItem_getIndexedCat(void* u, u8* p, u32 idx) {
-    return (((CItemU16Tab8*)p)->tab[idx] >> 1) & 7;
+u32 cf::ItemCrystalImpl::getSlotSkillRank(CItemData* item, u32 idx) {
+    return item->mCrystal.mSkills[idx].rank;
 }
 
-u32 CItem_getIndexedId(void* u, u8* p, u32 idx) {
-    return (((CItemU16Tab8*)p)->tab[idx] >> 4) & 0xFFF;
+u32 cf::ItemCrystalImpl::getSlotSkillId(CItemData* item, u32 idx) {
+    return item->mCrystal.mSkills[idx].hi;
 }
 
-// Zero a buffer sized by the object's virtual size (vtable slot 0x14);
-// same shape as the matched CItem_clearVtblBuf.
-void CItem_zeroVtblBufB(CItemVtblSize* obj, u8* buf) {
-    memset(buf, 0, obj->vf14());
+// Zero the record; its size comes from the kind's virtual getSize().
+void cf::ItemCrystalImpl::clear(CItemData* item) {
+    memset(item, 0, getSize());
 }
 
-int CItemExt_getSize28(CItemExt*) { return 28; }
+u32 cf::ItemCrystalImpl::getSize() { return 28; }
 
-// Merge the value into the u16 field at (base + index*2 + 8) bits 16-27,
-// call the rank function with it, then merge the rank into bits 28-30.
-void CItem_packSlotValRank(void* a, u8* base, u32 index, u32 value) {
-    CItemSlotFlags* p = (CItemSlotFlags*)&((CItemU16Tab8*)base)->tab[index];
+// Store the skill id of slot index and its rank (from CItem_rankVal).
+void cf::ItemCrystalImpl::setSlotSkill(CItemData* item, int index, int value) {
+    CItemSlotFlags* p = &item->mCrystal.mSkills[index];
     p->hi = value;
     p->rank = CItem_rankVal(value);
 }
 
-u32 CItemData_getInvByte6_dup2(u32, CItemData* obj) { return 1 - obj->field_06; }
+u32 cf::ItemEquipImpl::getAddableNum(CItemData* item) { return 1 - item->field_06; }
 
 // Clear used item sub-records: for every entry whose index is below the
 // live count, reset the matching 8-byte record at 0x08 and, when the slot
 // still resolves to a character, refresh its equipment state.
-void CItem_clearUsedSubs(u32 unused, CItemExt* obj) {
-    for (s32 i = 0; i < obj->mCount; i++) {
+void cf::ItemEquipImpl::clearSlotGems(CItemData* item) {
+    for (s32 i = 0; i < ((CItemExt*)item)->mCount; i++) {
         s16 v = 0;
-        if (i < obj->mCount) {
-            v = obj->mEntries[i];
+        if (i < ((CItemExt*)item)->mCount) {
+            v = ((CItemExt*)item)->mEntries[i];
         }
-        if (v != -1 && i < obj->mCount) {
-            obj->mEntries[i] = -1;
-            memset(obj->field_08 + i * 8, 0, 8);
-            s32 r = CtrlObjectParam_FindCharByItemInst(obj);
+        if (v != -1 && i < ((CItemExt*)item)->mCount) {
+            ((CItemExt*)item)->mEntries[i] = -1;
+            memset(((CItemExt*)item)->field_08 + i * 8, 0, 8);
+            s32 r = CtrlObjectParam_FindCharByItemInst((CItemExt*)item);
             if (r > 0) {
                 CtrlObjectParam_GetCharEntry((u16)r)->recollectArtsRows();
             }
@@ -3341,80 +3318,80 @@ void CItem_clearUsedSubs(u32 unused, CItemExt* obj) {
 // item (-1 clears the slot instead), refresh the 8-byte sub-record at
 // field_08[index*8] from the family-3 impl record; a cleared slot zeroes
 // the sub-record. Finally re-sync the character's equipment state.
-void CItemExt_setEquipEntry(u32 unused, CItemExt* item, s32 index, s16 value) {
-    if (index < item->mCount) {
-        item->mEntries[index] = value;
+void cf::ItemEquipImpl::setSlotGemId(CItemData* data, int index, s16 value) {
+    if (index < ((CItemExt*)data)->mCount) {
+        ((CItemExt*)data)->mEntries[index] = value;
         if (value != -1) {
             CItemExt* rec = 0;
             s16 v = 0;
-            if (index < item->mCount) {
-                v = item->mEntries[index];
+            if (index < ((CItemExt*)data)->mCount) {
+                v = ((CItemExt*)data)->mEntries[index];
             }
             if (v != -1) {
                 rec = CItem_kindPtr(3, v);
                 if (rec->field_00 == 0) rec = 0;
             }
             if (rec != 0) {
-                CItemRec* r = CItem_initItemImplInstances((CItemData*)rec)->vf2C((CItemData*)rec, 0);
-                CItemRec* dst = (CItemRec*)&item->field_08[index * 8];
+                CItemRec* r = CItem_initItemImplInstances((CItemData*)rec)->getSlotGem((CItemData*)rec, 0);
+                CItemRec* dst = (CItemRec*)&((CItemExt*)data)->field_08[index * 8];
                 dst->field_00 = r->field_00;
                 dst->field_04 = r->field_04;
             }
         } else {
-            memset(&item->field_08[index * 8], 0, 8);
+            memset(&((CItemExt*)data)->field_08[index * 8], 0, 8);
         }
-        s32 c = CtrlObjectParam_FindCharByItemInst(item);
+        s32 c = CtrlObjectParam_FindCharByItemInst((CItemExt*)data);
         if (c > 0) {
             CtrlObjectParam_GetCharEntry((u16)c)->recollectArtsRows();
         }
     }
 }
 
-s16 CItemExt_getEntry(u32 unused, CItemExt* obj, int idx) {
+u32 cf::ItemEquipImpl::getSlotGemId(CItemData* item, int idx) {
+    CItemExt* obj = (CItemExt*)item;
     s16 result = 0;
     if (idx < obj->mCount) result = obj->mEntries[idx];
     return result;
 }
 
-u32 CItemExt_getSubRecId(void* u, u8* p, u32 idx) {
-    CItemSubRec8* tab = (CItemSubRec8*)(p + 8);
-    return (tab[idx].catId >> 4) & 0xFFF;
+u32 cf::ItemEquipImpl::getSlotSkillId(CItemData* item, u32 idx) {
+    return ((CItemExt*)item)->mGems[idx].mSlot.hi;
 }
 
-u32 CItemExt_setByte49(u32 unused, CItemExt* obj, u8 val) { obj->field_31 = val; return unused; }
+void cf::ItemEquipImpl::setEquipPart(CItemData* item, u32 part) { ((CItemExt*)item)->field_31 = part; }
 
-u8 CItemExt_getByte49(u32, CItemExt* obj) { return obj->field_31; }
+u8 cf::ItemEquipImpl::getEquipPart(CItemData* item) { return ((CItemExt*)item)->field_31; }
 
-u32 CItemExt_setByte48(u32 unused, CItemExt* obj, u8 val) { obj->mCount = val; return unused; }
+void cf::ItemEquipImpl::setSlotNum(CItemData* item, u32 num) { ((CItemExt*)item)->mCount = num; }
 
-u8 CItemExt_getByte48(u32, CItemExt* obj) { return obj->mCount; }
+u16 cf::ItemEquipImpl::getSlotNum(CItemData* item) { return ((CItemExt*)item)->mCount; }
 
-u8* CItemExt_getSubRecPtr(void* u, u8* p, u32 idx) { return p + idx * 8 + 8; }
+CItemRec* cf::ItemEquipImpl::getSlotGem(CItemData* item, u32 idx) { return &((CItemExt*)item)->mGems[idx]; }
 
-// Zero a buffer sized by the object's virtual size (vtable slot 0x14).
-void CItem_zeroVtblBufC(CItemVtblSize* obj, u8* buf) {
-    memset(buf, 0, obj->vf14());
+// Zero the record; its size comes from the kind's virtual getSize().
+void cf::ItemEquipImpl::clear(CItemData* item) {
+    memset(item, 0, getSize());
 }
 
-int CItemExt_getSize52(CItemExt*) { return 52; }
+u32 cf::ItemEquipImpl::getSize() { return 52; }
 
-u32 CItemExt_get99minusByte6(u32, CItemExt* obj) { return 99 - obj->field_06; }
+u32 cf::ItemConsImpl::getAddableNum(CItemData* item) { return 99 - item->field_06; }
 
-// Zero a buffer sized by the object's virtual size (vtable slot 0x14).
-void CItem_zeroVtblBufD(CItemVtblSize* obj, u8* buf) {
-    memset(buf, 0, obj->vf14());
+// Zero the record; its size comes from the kind's virtual getSize().
+void cf::ItemConsImpl::clear(CItemData* item) {
+    memset(item, 0, getSize());
 }
 
-int CItemExt_getSize8(CItemExt*) { return 8; }
+u32 cf::ItemConsImpl::getSize() { return 8; }
 
-u32 CItemExt_getInvByte6(u32, CItemExt* obj) { return 1 - obj->field_06; }
+u32 cf::ItemDummyImpl::getAddableNum(CItemData* item) { return 1 - item->field_06; }
 
-// Zero a buffer sized by the object's virtual size (vtable slot 0x14).
-void CItem_zeroVtblBufE(CItemVtblSize* obj, u8* buf) {
-    memset(buf, 0, obj->vf14());
+// Zero the record; its size comes from the kind's virtual getSize().
+void cf::ItemDummyImpl::clear(CItemData* item) {
+    memset(item, 0, getSize());
 }
 
-int CItemExt_getSize8_dup(CItemExt*) { return 8; }
+u32 cf::ItemDummyImpl::getSize() { return 8; }
 
 // --- hard-symbol stubs (scaffold_hard_symbols) ---
 // Retail sinit_8015B9D8: the two shared CItemFour blocks have non-trivial

@@ -507,7 +507,7 @@ void clpSelectItem(CLPCatalog* self_, u32 row, u32 col) {
     if (remaining <= 0) {
         // Grant the item via its impl instance (virtual slot 0x10 = vf10)
         CItemImpl* itemInst = CItem_initItemImplInstances((CItemData*)res);
-        itemInst->vf10((CItemData*)res);
+        itemInst->clear((CItemData*)res);
     } else {
         CItemData_initFromFamily((void*)res, itemId, remaining);
     }

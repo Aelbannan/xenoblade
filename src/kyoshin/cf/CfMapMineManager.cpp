@@ -591,7 +591,7 @@ int mineDropItem(CfMapMineManager* self, MinePoint* pt,
 
     CItemData_enableFamFlag(item);
     CItemImpl* impl = CItem_initItemImplInstances((CItemData*)item);
-    impl->vf1C((CItemData*)item);
+    impl->setup((CItemData*)item);
 
     u8 colA;
     u8 colB;
@@ -637,9 +637,9 @@ int mineDropItem(CfMapMineManager* self, MinePoint* pt,
 
     for (int k = 0; k < 4; k++) {
         CItemImpl* im = CItem_initItemImplInstances((CItemData*)item);
-        im->vf50((CItemData*)item, k, 0);
+        im->setSlotSkill((CItemData*)item, k, 0);
         CItemImpl* im2 = CItem_initItemImplInstances((CItemData*)item);
-        im2->vf68((CItemData*)item, k, 0);
+        im2->setSlotSkillValue((CItemData*)item, k, 0);
     }
 
     // Rare drops allow up to 4 items, normal drops only 2 (need at least 1).
@@ -684,9 +684,9 @@ int mineDropItem(CfMapMineManager* self, MinePoint* pt,
             if (dup == 0) {
                 u16 qty = ml::math::mtRand(lo, hi);
                 CItemImpl* im = CItem_initItemImplInstances((CItemData*)item);
-                im->vf50((CItemData*)item, got, itemId);
+                im->setSlotSkill((CItemData*)item, got, itemId);
                 CItemImpl* im2 = CItem_initItemImplInstances((CItemData*)item);
-                im2->vf68((CItemData*)item, got, qty);
+                im2->setSlotSkillValue((CItemData*)item, got, qty);
                 *dst++ = itemId;
                 got++;
                 if (got >= limit) {
@@ -852,7 +852,7 @@ extern "C" void mineUpdateAll(CfMapMineManager* self) {
     char msgText[0x40];
     msgText[0] = 0;
     CItemImpl* im = CItem_initItemImplInstances((CItemData*)&drop);
-    const char* nm = im->vf20((CItemData*)&drop);
+    const char* nm = im->getName((CItemData*)&drop);
     u32 msgLen = strlen(nm);
     strcpy(msgText, nm);
     f32 msgTime = 22.0f;
@@ -886,7 +886,7 @@ extern "C" void mineUpdateAll(CfMapMineManager* self) {
     else if (cval == 0x1F4) cf::CfGameManager::queueEventId(0x72);
 
     CItemImpl* im2 = CItem_initItemImplInstances((CItemData*)&drop);
-    u32 rarity = im2->vf08((CItemData*)&drop);
+    u32 rarity = im2->getRank((CItemData*)&drop);
     if ((rarity & 0xFFFF) >= 5) {
         cf::CfGameManager::queueEventId(0x76);
     }

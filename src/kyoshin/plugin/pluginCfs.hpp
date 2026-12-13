@@ -6,9 +6,6 @@
 // Plugin script functions for the CFS (Common File System / script) subsystem.
 // These are registered via pluginCfsRegist() and called from the VM.
 
-extern "C" bool Cfs_AlwaysFalse_A2E8();
-extern "C" void Cfs_Noop_A400();
-
 extern "C" void pluginCfsRegist();
 
 // ml::CVec3 is already complete when the catalog include closure pulled

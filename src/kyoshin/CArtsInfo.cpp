@@ -698,18 +698,18 @@ int CArtsInfo::GetEquipValue(int arg2) {
         if (e->field_00 == 0) continue;
         // Retail re-fetches the impl object at every dispatch (5 bl's); a
         // hoisted local would drop two of them.
-        u8 count = CItem_initItemImplInstances((CItemData*)e)->vf30((CItemData*)e);
+        u8 count = CItem_initItemImplInstances((CItemData*)e)->getSlotNum((CItemData*)e);
         for (u8 j = 0; j < count; j++) {
-            s16 id = CItem_initItemImplInstances((CItemData*)e)->vf40((CItemData*)e, j);
+            s16 id = CItem_initItemImplInstances((CItemData*)e)->getSlotGemId((CItemData*)e, j);
             if (id != -1) {
                 CItemExt* e3 = CItem_kindPtr(3, id);
                 if (e3 != 0 && e3->field_00 != 0) {
-                    if ((u32)arg2 == (u16)CItem_initItemImplInstances((CItemData*)e3)->vf54((CItemData*)e3)) {
-                        result += CItem_initItemImplInstances((CItemData*)e3)->vf90((CItemData*)e3);
+                    if ((u32)arg2 == (u16)CItem_initItemImplInstances((CItemData*)e3)->getSkillId((CItemData*)e3)) {
+                        result += CItem_initItemImplInstances((CItemData*)e3)->getSkillValue((CItemData*)e3);
                     }
                 }
             } else {
-                CArtsItemInfo* p = (CArtsItemInfo*)CItem_initItemImplInstances((CItemData*)e)->vf2C((CItemData*)e, j);
+                CArtsItemInfo* p = (CArtsItemInfo*)CItem_initItemImplInstances((CItemData*)e)->getSlotGem((CItemData*)e, j);
                 if (p != 0) {
                     if ((u32)arg2 == ((p->field_0x4 >> 4) & 0xfff)) {
                         result += (s16)((p->field_0x0 >> 10) & 0x7ff);

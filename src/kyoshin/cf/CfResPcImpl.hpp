@@ -86,15 +86,6 @@ struct CfResPcFindEntry {
     /* 0x0C */ u32 field_0C;
 };
 
-// Stack buffer filled by func_80080F48 (CfGameManager slot query): seven
-// words plus four u16 ids.
-struct CfResPcLoadBuffer {
-    /* 0x00 */ u32 field_00[7];
-    /* 0x1C */ u16 field_1C;
-    /* 0x1E */ u16 field_1E;
-    /* 0x20 */ u16 field_20;
-    /* 0x22 */ u16 field_22;
-};
 
 // 8-byte entry of the area-id table at lbl_eu_805327F8 (walked by
 // CfResPcImpl_refreshMapAreaEvents): scene id plus area id/sub-id pair.
@@ -442,8 +433,6 @@ extern "C" void updateReloadTypeState(u32 a, u32 b);
 // Defined in code_800B06A4.cpp with C++ linkage.
 void scanTboxByXY();
 
-// Stack-buffer slot query (CfGameManager helper): fills CfResPcLoadBuffer.
-extern "C" void func_80080F48__Q22cf13CfGameManagerFv(u32 value, cf::CfResPcLoadBuffer* resource, u32 first, u32 second);
 
 // C-ABI imports used by CfResPcImpl_open / CfResPcImpl_reload (defined in IResInfo.cpp /
 // CfGameManager.cpp / the model layer). extern "C" keeps the call-site relocs

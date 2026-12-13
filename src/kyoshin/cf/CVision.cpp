@@ -142,10 +142,8 @@ extern "C" void setChildF50G_(void* self, float v);
 extern "C" void aiRebootAction(void* obj);
 extern "C" void aiRingPrepend(void* a, void* b);
 extern "C" int aiFetchAction(void* a, void* b);
-extern "C" bool CtrlObjectParam_FindSlotTypeIndex(int* a, u32 b, int* outA, int* outB);
-extern "C" u8 CtrlObjectParam_GetRowColumnByte(void* row);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-extern "C" void CtrlObjectParam_RunPartyArtsFlow(void* a, int b, void* c, int d, int e, int f, int g);
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 extern "C" void CtrlRemote_SetSharedBit(u32 a, u32 b);
 extern "C" void cfCam_copySavedState(int id);
 extern "C" void CCharVoiceMan_EnqueuePendingActionVoice(u32 a, u32 b, void* c);
@@ -183,7 +181,7 @@ void driveVisionUpdate(int id);             // CMenuVision.cpp defines an empty 
 void CCharVoiceMan_ReleaseVoices(u8 flag);              // CCharVoiceMan.cpp defines an empty stub
 
 // Kept inline (not moved to CVision.hpp): sibling TUs declare/stub these.
-// CtrlObjectParam_GetSlotTableBase / CtrlObjectParam_FindSlotTypeIndex / CtrlObjectParam_GetRowColumnByte / CtrlObjectParam_GetCharEntry are declared
+// CtrlObjectParam_GetSlotTableBase / CtrlObjectParam_GetCharEntry are declared
 // in the imports section of kyoshin/cf/CVision.hpp -- sibling TUs use those
 // symbols with different signatures or define stubs, so the shared decls live
 // in the common header instead of being repeated inline here.
@@ -1588,14 +1586,13 @@ int CVision::tryEngageVisionCutscene(CVisionObjV* obj, CVisionObjV* targetObj) {
             return 0;
         }
         s32 mode = CtrlRemote_TouchBitByArg(0x20);
-        f32 outDamage;
-        u32 outCount;
-        s32 ok = CtrlObjectParam_FindSlotTypeIndex(CtrlObjectParam_GetSlotTableBase(), 1, (int*)&outDamage, (int*)&outCount);
+        int type;
+        int index;
+        s32 ok = CtrlObjectParam_GetSlotTableBase()->findTypeIndex(1, &type, &index);
         if (ok == 0 && mode != 0x166) {
             return 0;
         }
-        void* row = CtrlObjectParam_GetCharEntry(1);
-        if (CtrlObjectParam_GetRowColumnByte(row) != 0) {
+        if (CtrlObjectParam_GetCharEntry(1)->getRowColumnByte() != 0) {
             return 0;
         }
         if (mode <= 0x1f) {
@@ -2214,8 +2211,8 @@ void routeVisionSlotFx(CVision* self, void* slotPtr, int mode, int voiceEnabled,
             u16 objId = ((CVisionObjV*)pl)->field_3F28;
             u32 rv = (u32)fu->vf1E8(data);
             s32 n = (s32)(data.f[4] * (f64)rv);
-            void* handle = CtrlObjectParam_GetCharEntry(objId);
-            CtrlObjectParam_RunPartyArtsFlow(handle, n, 0, (int)fu->vf108(), 0, 0, 1);
+            cf::CtrlObjectParamEntry* handle = CtrlObjectParam_GetCharEntry(objId);
+            handle->runPartyArtsFlow(n, 0, (int)fu->vf108(), 0, 0, 1);
         }
     }
 }

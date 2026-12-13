@@ -3218,3 +3218,32 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
   - CActorParamArtsRow vs CtrlObjectParamArtsBlock (sign differences).
   - B83ACCharObj (code_800B06A4).
   - code_8028130C linkSlots scan; CfGameManager Counter_TestBit DEBT; SysWinLog_ScanGrid `u8*`.
+
+## DONE cp206
+
+- `cf::CActorParamArtsRow` was a view of `CtrlObjectParamArtsBlock`, and is now removed. CActorParam_applyArtsStats takes `equip.getStats(i)` directly.
+  - The two types disagreed on signedness at +0x12/+0x16/+0x18. Retail settles it: `lha` in the stat adds, `lhz` only where the value is scaled as u16. The block fields are now s16, and the scaling sites keep their explicit `(u16)`.
+  - An all-u16 variant scored 83.64 instead of 83.21, but it used the wrong loads, so it was rejected.
+- 11 more entry free functions are `CtrlObjectParamEntry` members (13 renames):
+  - `removeEquipSlot`, `writeEquipSlot`, `refreshArtsStatus`, `setEquipSlot0..5`, `setSlotRowId`, `runPartyArtsFlow`, `recollectArtsRows`, `getRowColumnByte`.
+  - `setArgType2/3` are renamed to `setEquipSlot2/3`.
+  - `setArgType5` was an unlinked duplicate of SetEquipSlot5 and is removed.
+  - The `UnkStruct_8009EC9C_Ret` view in CBattleManagerImports is removed.
+  - runPartyArtsFlow callers keep a typed entry local. Retail fetches the entry before evaluating the arguments, so an inline `GetCharEntry(i)->run(...)` lost 2% in spreadChainArtsHits.
+- Party slot table: `CtrlObjectParamSlots` is the real 0x64 block at work+0x1F98.
+  - Layout: `u8 field_00`, then a 0x30 `CtrlObjectParamPartyIds ids` {arr1[3] battle, arr2[6] reserve, arr3[3]}, then `field_34[12]`.
+  - Evidence for the 0x30 sub-struct: three by-value 12-word copies from +4 (CMenuBattlePlayerState, CItemBoxInfo ×2). pluginCfs also stores arr3 at +0x28/+0x2C/+0x30.
+  - `CtrlObjectParamSwap` and `CtrlObjectParamClear` were views of the same block and are removed. `clearStruct` had no symbol (an unlinked duplicate of InitItemSlotArea) and is removed too.
+  - The 11 free slot helpers are members (12 renames): `swapValues(u8,u8)`, `swapEntries`, `hasValue`, `bool findTypeIndex`, `validate`, `moveToHead`, `insertEntry`, `insertValue`, `clearValue`, `clear`, `compact`.
+    - insertEntry 71→100, hasValue 94→100.
+    - The parameter types come from the callers: CPartyState's u8 argument conversion happens at the call (the old fn-pointer cast spelled `(int*, u8, u8)`), and CfGameManager tests `findTypeIndex` as a bool without normalizing.
+  - `CtrlObjectParam_GetSlotTableBase` returns `cf::CtrlObjectParamSlots*`.
+  - `UnkClass_8009ECB0` (CfGameManager/pluginCfs) and the `int*` indexing sites are folded. That covers CUIBattleManager, CBattleManager, CChainActorPc, CChainTimer, CMenuArtsSelect, CMenuBattlePlayerState, CMenuKizunaTalk, CVision, CfGimmickObject and CTaskGameCf.
+  - The CfGameManager `#define CtrlObjectParam_FindSlotTypeIndex` hack and its local decls are removed.
+  - `getField04Ptr` was a CfGameManager "member" only ever called with the slot block as `this` (via a hand-mangled extern). It is now the free `getPartyIdList(CtrlObjectParamSlots*)`.
+  - Regain items, both address-recompute residuals:
+    - `__ct__8009D604` −0.15: retail passes the slots_58 end pointer to clear(); `work->party.clear()` recomputes `&party`.
+    - AvgPartyArtsLevel −0.16.
+- Still open:
+  - The remaining GetSlotTableBase views: CItemBoxInfo `PartyData`/D8E copy loop, code_80135FDC `ListData`, CfMapMineManager, CfObjectImplWalker, CMenuEnemyState, CItemBoxGrid, code_800B06A4, code_8018F8D8 `PartySlotList`, CtrlMovePC `CfPartyList`.
+  - CfNandManager entry views; B83ACCharObj; code_8028130C linkSlots; Counter_TestBit DEBT; SysWinLog_ScanGrid.

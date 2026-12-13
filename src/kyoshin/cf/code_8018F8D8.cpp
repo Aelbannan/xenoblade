@@ -190,7 +190,7 @@ int CfCmd_PartyRebuild(CFuncHost* host, u32 p1, u32 p2, u32 p3, u32 p4) {
         u32 entry = slotList->slots[i];
         if (entry == 0) continue;
         cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry((u16)entry);
-        CtrlObjectParam_RecollectArtsRows(data);
+        data->recollectArtsRows();
         data->mParam.CActorParam_resetArtsStatus(NULL);
         data->mParam.CActorParam_commitArtsStatus(1);
         data->syncParamFromActor();

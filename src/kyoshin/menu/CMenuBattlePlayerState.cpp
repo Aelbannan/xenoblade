@@ -38,6 +38,7 @@
 #include "kyoshin/cf/chain/CChainImports.hpp"  // TU imports formerly reached via the fat CBattleManager/chain headers
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 
 // Batch 2026-07-14g: menu-bps-cbrender owns cbRenderBefore exclusively.
 // Batch 2026-07-14h: menu-bps-move owns Move exclusively; do not touch
@@ -441,10 +442,10 @@ void CMenuBattlePlayerState::Init() {
 
         void* actors[3];
         {
-            int* party = CtrlObjectParam_GetSlotTableBase();
-            actors[0] = findObjB28ById(party[1]);
-            actors[1] = findObjB28ById(party[2]);
-            actors[2] = findObjB28ById(party[3]);
+            cf::CtrlObjectParamSlots* party = CtrlObjectParam_GetSlotTableBase();
+            actors[0] = findObjB28ById(party->ids.arr1[0]);
+            actors[1] = findObjB28ById(party->ids.arr1[1]);
+            actors[2] = findObjB28ById(party->ids.arr1[2]);
         }
 
         {
@@ -556,12 +557,10 @@ void CMenuBattlePlayerState::Move() {
         actors[1] = NULL;
         actors[2] = NULL;
 
-        int* party = CtrlObjectParam_GetSlotTableBase();
+        cf::CtrlObjectParamSlots* party = CtrlObjectParam_GetSlotTableBase();
         u8 fi = 0;
         while (fi < 3) {
-            // Retail: clrlslwi fi; add party; lwz 4(r3); ... stwx actors,same shift.
-            int* p = party + fi;
-            void* actor = findObjB28ById(p[1]);
+            void* actor = findObjB28ById(party->ids.arr1[fi]);
             actors[fi] = actor;
             if (actor != NULL) {
                 aliveCount += 1;
@@ -1011,13 +1010,10 @@ extern "C" void BpsStateQueueDamage(int id, u32 a, u32 b, u32 c) {
         return;
     }
     u8 idxByte = handle->unk8C & 0xFF;
-    struct PartyData {
-        u32 w[12];
-    };
-    PartyData party = *(PartyData*)((u8*)CtrlObjectParam_GetSlotTableBase() + 4);
+    cf::CtrlObjectParamPartyIds party = CtrlObjectParam_GetSlotTableBase()->ids;
 
     for (u8 i = 0; i < 3; i++) {
-        if (idxByte == static_cast<int>(party.w[i])) {
+        if (idxByte == party.arr1[i]) {
             BtlDmg_QueueEnqueue(&state->mSlots[i].mQueue, a, b, c);
             return;
         }

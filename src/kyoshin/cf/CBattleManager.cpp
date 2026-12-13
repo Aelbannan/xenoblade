@@ -6078,10 +6078,10 @@ SysWinLog_PollSequenceProgress((cf::CfObjectActor*)target, (s32)(move->field_5C 
                     if (list->mObjList.mCount == 2) {
                         attackerKind = 1;
                     } else {
-                        int* table = CtrlObjectParam_GetSlotTableBase();
+                        cf::CtrlObjectParamSlots* table = CtrlObjectParam_GetSlotTableBase();
                         u16 id = ((cf::CfObjectActor*)attacker)->unk8C_3;
-                        if (id != (u32)table[2]) attackerKind = 1;
-                        else if (id != (u32)table[3]) attackerKind = 2;
+                        if (id != (u32)table->ids.arr1[1]) attackerKind = 1;
+                        else if (id != (u32)table->ids.arr1[2]) attackerKind = 2;
                     }
                 }
             }
@@ -6524,10 +6524,10 @@ f32 c0 = getArtsScaledSpeed((const u8*)sub);
                     if (list->mObjList.mCount == 2) {
                         attackerKind = 1;
                     } else {
-                        int* table = CtrlObjectParam_GetSlotTableBase();
+                        cf::CtrlObjectParamSlots* table = CtrlObjectParam_GetSlotTableBase();
                         u16 id = ((cf::CfObjectActor*)attacker)->unk8C_3;
-                        if (id != (u32)table[2]) attackerKind = 1;
-                        else if (id != (u32)table[3]) attackerKind = 2;
+                        if (id != (u32)table->ids.arr1[1]) attackerKind = 1;
+                        else if (id != (u32)table->ids.arr1[2]) attackerKind = 2;
                     }
                 }
             }
@@ -7574,10 +7574,11 @@ extern "C" void spreadChainArtsHits(cf::CBattleManager* mgr, cf::CfObjectActor* 
                 s32 flag = (move != nullptr)
                     ? (s32)((move->field_74 >> 14) & 1)
                     : 0;
-                UnkStruct_8009EC9C_Ret* arts = (UnkStruct_8009EC9C_Ret*)CtrlObjectParam_GetCharEntry((u16)i);
-CtrlObjectParam_RunPartyArtsFlow(arts, (s32)(uintptr_t)((cf::CActorParam*)target)->CActorParam_getSpentCurrency(),
-(void*)(uintptr_t)((cf::CActorParam*)target)->CActorParam_getSecondCurrency(),
-                              (s32)(uintptr_t)((cf::CActorParam*)target)->CActorParam_getActorLevel(), flag, 0, 0);
+                cf::CtrlObjectParamEntry* arts = CtrlObjectParam_GetCharEntry((u16)i);
+                arts->runPartyArtsFlow(
+                    ((cf::CActorParam*)target)->CActorParam_getSpentCurrency(),
+                    ((cf::CActorParam*)target)->CActorParam_getSecondCurrency(),
+                    ((cf::CActorParam*)target)->CActorParam_getActorLevel(), flag, 0, 0);
             }
         }
 
@@ -10912,9 +10913,8 @@ extern "C" s32 func_800EC918(void* btlMgr, void* pc, void* accessor, void* event
                     statObj = ((cf::CActorParam*)pc)->CActorParam_getStatusTable();      // retail calls vf290 twice
                     if (Counter_TestBit(statObj, 0x78)) {
                         for (s32 n = 1; n <= 8; n++) { // li r16,1 ; ble 8
-                            void* obj = CtrlObjectParam_GetCharEntry((u16)n);
-                            CtrlObjectParam_RunPartyArtsFlow(obj, (u32)acc->CActorParam_getSpentCurrency() >> 1, 0,
-                                          acc->CActorParam_getActorLevel(), 0, 1, 0);
+                            cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry((u16)n);
+                            obj->runPartyArtsFlow((u32)acc->CActorParam_getSpentCurrency() >> 1, 0, acc->CActorParam_getActorLevel(), 0, 1, 0);
                         }
                         chainResult = 1; selectedArts = 3;
                         break;
@@ -10931,9 +10931,8 @@ extern "C" s32 func_800EC918(void* btlMgr, void* pc, void* accessor, void* event
                     statObj = ((cf::CActorParam*)pc)->CActorParam_getStatusTable();
                     if (Counter_TestBit(statObj, 0x79)) {
                         for (s32 n = 1; n <= 8; n++) {
-                            void* obj = CtrlObjectParam_GetCharEntry((u16)n);
-CtrlObjectParam_RunPartyArtsFlow(obj, 0, (void*)(uintptr_t)((u32)acc->CActorParam_getSecondCurrency() >> 1),
-                                          acc->CActorParam_getActorLevel(), 0, 1, 0);
+                            cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry((u16)n);
+                            obj->runPartyArtsFlow(0, (u32)acc->CActorParam_getSecondCurrency() >> 1, acc->CActorParam_getActorLevel(), 0, 1, 0);
                         }
                         chainResult = 2; selectedArts = 4;
                         break;

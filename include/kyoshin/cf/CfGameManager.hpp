@@ -234,7 +234,6 @@ public:
     void syncBdatDataCache();
     u16 getField18Value();
     static u32 syncFieldData(u32 value, bool searchEntries);
-    CfObject** getField04Ptr();
     static void recoverFieldState(bool alternate);
     static void fadeOutGameEffects();
     void loadPlayerResources();
@@ -683,8 +682,6 @@ extern "C" void func_80069F2C();
 
 // --- func_8007F1FC imports (CtrlObjectParam / cfsys CTaskParty units) ---
 extern "C" void func_8009E3C0();
-int CtrlObjectParam_ClearSlotValue(cf::CtrlObjectParamSlots* gmObj, int value);
-int CtrlObjectParam_InsertSlotValue(cf::CtrlObjectParamSlots* gmObj, int value, int type);
 extern "C" int func_8009E574(cf::CtrlObjectParamSlots* gmObj, int value, int type, int index);
 extern "C" void func_8009E838(u8* gmObj);
 s32 countCollepedia();

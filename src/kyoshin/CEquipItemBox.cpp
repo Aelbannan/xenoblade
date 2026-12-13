@@ -2122,22 +2122,22 @@ void CEquipItemBox::handleEIBConfirm() {
                 if (type != 3) {
                     switch (type) {
                     case 2:
-                        CtrlObjectParam_SetEquipSlot5(entry, itemId);
+                        entry->setEquipSlot5(itemId);
                         break;
                     case 4:
-                        CtrlObjectParam_SetEquipSlot0(entry, itemId);
+                        entry->setEquipSlot0(itemId);
                         break;
                     case 5:
-                        CtrlObjectParam_SetEquipSlot1(entry, itemId);
+                        entry->setEquipSlot1(itemId);
                         break;
                     case 6:
-                        entry->setArgType2(itemId);
+                        entry->setEquipSlot2(itemId);
                         break;
                     case 7:
-                        entry->setArgType3(itemId);
+                        entry->setEquipSlot3(itemId);
                         break;
                     case 8:
-                        CtrlObjectParam_SetEquipSlot4(entry, itemId);
+                        entry->setEquipSlot4(itemId);
                         break;
                     }
                     entry->syncParamFromActor();
@@ -2183,22 +2183,22 @@ void CEquipItemBox::handleEIBConfirm() {
         if (type != 3) {
             switch (type) {
             case 2:
-                CtrlObjectParam_SetEquipSlot5(entry, itemId);
+                entry->setEquipSlot5(itemId);
                 break;
             case 4:
-                CtrlObjectParam_SetEquipSlot0(entry, itemId);
+                entry->setEquipSlot0(itemId);
                 break;
             case 5:
-                CtrlObjectParam_SetEquipSlot1(entry, itemId);
+                entry->setEquipSlot1(itemId);
                 break;
             case 6:
-                entry->setArgType2(itemId);
+                entry->setEquipSlot2(itemId);
                 break;
             case 7:
-                entry->setArgType3(itemId);
+                entry->setEquipSlot3(itemId);
                 break;
             case 8:
-                CtrlObjectParam_SetEquipSlot4(entry, itemId);
+                entry->setEquipSlot4(itemId);
                 break;
             }
             entry->syncParamFromActor();
@@ -3849,22 +3849,22 @@ int CEquipItemBox::useEIBSelectedItem() {
                         cf::CtrlObjectParamEntry* owner = CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(member));
                         switch (type) {
                         case 2:
-                            CtrlObjectParam_SetEquipSlot5(owner, -1);
+                            owner->setEquipSlot5(-1);
                             break;
                         case 4:
-                            CtrlObjectParam_SetEquipSlot0(owner, -1);
+                            owner->setEquipSlot0(-1);
                             break;
                         case 5:
-                            CtrlObjectParam_SetEquipSlot1(owner, -1);
+                            owner->setEquipSlot1(-1);
                             break;
                         case 6:
-                            owner->setArgType2(-1);
+                            owner->setEquipSlot2(-1);
                             break;
                         case 7:
-                            owner->setArgType3(-1);
+                            owner->setEquipSlot3(-1);
                             break;
                         case 8:
-                            CtrlObjectParam_SetEquipSlot4(owner, -1);
+                            owner->setEquipSlot4(-1);
                             break;
                         }
                         owner->syncParamFromActor();
@@ -3899,22 +3899,22 @@ int CEquipItemBox::useEIBSelectedItem() {
             cf::CtrlObjectParamEntry* owner = CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(member));
             switch (type) {
             case 2:
-                CtrlObjectParam_SetEquipSlot5(owner, -1);
+                owner->setEquipSlot5(-1);
                 break;
             case 4:
-                CtrlObjectParam_SetEquipSlot0(owner, -1);
+                owner->setEquipSlot0(-1);
                 break;
             case 5:
-                CtrlObjectParam_SetEquipSlot1(owner, -1);
+                owner->setEquipSlot1(-1);
                 break;
             case 6:
-                owner->setArgType2(-1);
+                owner->setEquipSlot2(-1);
                 break;
             case 7:
-                owner->setArgType3(-1);
+                owner->setEquipSlot3(-1);
                 break;
             case 8:
-                CtrlObjectParam_SetEquipSlot4(owner, -1);
+                owner->setEquipSlot4(-1);
                 break;
             }
             owner->syncParamFromActor();

@@ -31,7 +31,6 @@
 // at every call. This int-param extern "C" overload resolves instead for
 // integer arguments (approved reloc-name fix, PLAN.md 17.6).
 
-struct UnkClass_8009ECB0;
 struct UnkClass_805764CC;
 
 // ============================================================================
@@ -73,7 +72,6 @@ extern "C" {
     // concurrent rename, so spell the (u32,u32) form locally (identical
     // redeclaration is harmless even if a header provides it again).
     void CtrlRemote_SetSharedBit(u32, u32);
-    int CtrlObjectParam_HasSlotValue(int*, int);
     void setTrackedTarget(UnkClass_805764CC*, void*, int, float);    UnkClass_805764CC* getInstance__Fv();
 
     void setupBattleCamera__Q22cf13CfGameManagerFv(int, int);
@@ -91,8 +89,6 @@ extern "C" {
     void CollObjSetResIdPairName(void*, int, int, const char*);
     void notifyFieldChange__Q22cf13CfGameManagerFv(const char*);
 
-    bool CtrlObjectParam_FindSlotTypeIndex(void*, int, int*, int*);
-    void CtrlObjectParam_ValidateSlotRange();
     int  CItem_thunkAllocRecord(int, int);
     void CItem_consumeFamilyCnt(int, int);
     int  CItem_sumFamilyByte6(int);
@@ -974,8 +970,8 @@ int isMainParty(VMThread* pThread) {
     int out[2];
     out[0] = 0;
     out[1] = -1;
-    int* data = CtrlObjectParam_GetSlotTableBase();
-    CtrlObjectParam_FindSlotTypeIndex((void*)data, val, &out[0], &out[1]);
+    cf::CtrlObjectParamSlots* data = CtrlObjectParam_GetSlotTableBase();
+    data->findTypeIndex(val, &out[0], &out[1]);
     
     ret.type = (out[0] != 1) + VM_TYPE_TRUE;
     vmRetValSet(pThread, &ret);
@@ -991,8 +987,8 @@ int isResvParty(VMThread* pThread) {
     int out[2];
     out[0] = 0;
     out[1] = -1;
-    int* data = CtrlObjectParam_GetSlotTableBase();
-    CtrlObjectParam_FindSlotTypeIndex((void*)data, val, &out[0], &out[1]);
+    cf::CtrlObjectParamSlots* data = CtrlObjectParam_GetSlotTableBase();
+    data->findTypeIndex(val, &out[0], &out[1]);
     
     ret.type = (out[0] != 2) + VM_TYPE_TRUE;
     vmRetValSet(pThread, &ret);
@@ -1008,12 +1004,12 @@ int addParty(VMThread* pThread) {
     int out[2];
     out[0] = 0;
     out[1] = -1;
-    CtrlObjectParam_FindSlotTypeIndex(CtrlObjectParam_GetSlotTableBase(), v31, &out[0], &out[1]);
+    CtrlObjectParam_GetSlotTableBase()->findTypeIndex(v31, &out[0], &out[1]);
 
     // count==2 (or the folded duplicate test) skips the group bookkeeping
     int isEq = out[0] == 2;
     if (isEq != 1 && isEq != 2) {
-        UnkClass_8009ECB0* data2 = (UnkClass_8009ECB0*)CtrlObjectParam_GetSlotTableBase();
+        cf::CtrlObjectParamSlots* data2 = CtrlObjectParam_GetSlotTableBase();
         int group = 0;
 
         if (v31 == 9)       group = 6;
@@ -1023,10 +1019,10 @@ int addParty(VMThread* pThread) {
         else if (v31 == 12) group = 4;
         else if (v31 == 13) group = 4;
 
-        if (group) CtrlObjectParam_ClearSlotValue((cf::CtrlObjectParamSlots*)data2, group);
+        if (group) data2->clearValue(group);
 
-        if (!CtrlObjectParam_InsertSlotValue((cf::CtrlObjectParamSlots*)data2, v31, 1)) {
-            CtrlObjectParam_InsertSlotValue((cf::CtrlObjectParamSlots*)data2, v31, 2);
+        if (!data2->insertValue(v31, 1)) {
+            data2->insertValue(v31, 2);
         }
     }
 
@@ -1142,8 +1138,8 @@ int makeParty(VMThread* pThread) {
     cf::CfGameManager::func_8007F1FC(party, 1);
 
     if (warpFlag != 0) {
-        int* d = CtrlObjectParam_GetSlotTableBase();
-        cf::CfGameManager::func_80080888(d[1] & 0xFFFF, 1);
+        cf::CtrlObjectParamSlots* d = CtrlObjectParam_GetSlotTableBase();
+        cf::CfGameManager::func_80080888(d->ids.arr1[0] & 0xFFFF, 1);
     }
 
     if (cf::CfGameManager::getQueuedFileEventCount() == 1 &&
@@ -1193,11 +1189,11 @@ int makeGuestParty(VMThread* pThread) {
     if (vmArgOmitChk(pThread, v31)) { v31 = 0; }
     else { VMArg* arg = vmArgPtrGet(pThread, v31++); v31 = vmArgIntGet(v31, arg); }
     
-    int* data = CtrlObjectParam_GetSlotTableBase();
-    data[0x28 / 4] = v30 & 0xFFFF;
-    data[0x2C / 4] = v29 & 0xFFFF;
-    data[0x30 / 4] = v31 & 0xFFFF;
-    CtrlObjectParam_ValidateSlotRange();
+    cf::CtrlObjectParamSlots* data = CtrlObjectParam_GetSlotTableBase();
+    data->ids.arr3[0] = v30 & 0xFFFF;
+    data->ids.arr3[1] = v29 & 0xFFFF;
+    data->ids.arr3[2] = v31 & 0xFFFF;
+    data->validate();
     return 0;
 }
 
@@ -1205,8 +1201,8 @@ int makeGuestParty(VMThread* pThread) {
 int delParty(VMThread* pThread) {
     VMArg* arg = vmArgPtrGet(pThread, 1);
     int v31 = vmArgIntGet(2, arg);
-    int* data = CtrlObjectParam_GetSlotTableBase();
-    CtrlObjectParam_ClearSlotValue((cf::CtrlObjectParamSlots*)data, v31);
+    cf::CtrlObjectParamSlots* data = CtrlObjectParam_GetSlotTableBase();
+    data->clearValue(v31);
     return 0;
 }
 
@@ -1304,11 +1300,11 @@ int equipItem(VMThread* vmThread) {
     slots[4] = idx;
 
     cf::CtrlObjectParamEntry* charData = CtrlObjectParam_GetCharEntry(charId & 0xFFFF);
-    int* mgrData = CtrlObjectParam_GetSlotTableBase();
+    cf::CtrlObjectParamSlots* mgrData = CtrlObjectParam_GetSlotTableBase();
     // Note: full (unmasked) char id passed here, unlike EC9C above.
     // The E284 result reuses the rolling-index variable (retail folds both
     // into r29).
-    idx = CtrlObjectParam_HasSlotValue(mgrData, charId);
+    idx = mgrData->hasValue(charId);
 
     for (slot = 0; slot <= 4; slot++) {
         CItemData* slotRec = charData->equip.getItem(slot);
@@ -1336,9 +1332,9 @@ int equipItem(VMThread* vmThread) {
         if (act) {
             if (idx != 0) {
                 CItem_findOrCreateRec(itemId & 0xFFFF, &outShort, 1, (u32*)&outInt);
-                CtrlObjectParam_WriteEquipSlotValue(charData, slot, outShort);
+                charData->writeEquipSlot(slot, outShort);
             } else {
-                CtrlObjectParam_WriteU16RowEntry(charData, slot & 0xFFFF, itemId & 0xFFFF);
+                charData->setSlotRowId(slot & 0xFFFF, itemId & 0xFFFF);
             }
 
             // Equip-slot index -> item-type id
@@ -1411,11 +1407,11 @@ int equipWeapon(VMThread* pThread) {
         short slotVal;
         int unkVal;
         CItem_findOrCreateRec(weaponId & 0xFFFF, &slotVal, 1, (u32*)&unkVal);
-        CtrlObjectParam_SetEquipSlot5(charData, slotVal);
+        charData->setEquipSlot5(slotVal);
         walkListByItemId(charId, 0);
         gmPauseFlags |= 0x08000000;
     } else {
-        CtrlObjectParam_WriteU16RowEntry(CtrlObjectParam_GetCharEntry(charId & 0xFFFF), 5, weaponId & 0xFFFF);
+        CtrlObjectParam_GetCharEntry(charId & 0xFFFF)->setSlotRowId(5, weaponId & 0xFFFF);
 
         if (charId >= 1 && charId <= 11) {
             int syncId;
@@ -1772,8 +1768,8 @@ int partyMember(VMThread* vmThread) {
         memberIdx = vmArgIntGet(2, arg);
     }
 
-    int* partyData = CtrlObjectParam_GetSlotTableBase();
-    int memberVal = *(partyData + 1 + (memberIdx - 1));
+    cf::CtrlObjectParamSlots* partyData = CtrlObjectParam_GetSlotTableBase();
+    int memberVal = partyData->ids.arr1[memberIdx - 1];
 
     VMArg ret;
     ret.type = !memberVal + VM_TYPE_TRUE;

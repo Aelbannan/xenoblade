@@ -22,12 +22,6 @@ struct SimpleListNode {
     void* data;           // +0x08
 };
 
-// Return layout of CtrlObjectParam_GetCharEntry (accessed at +0x1C, cast_int_arith L63/L80)
-struct UnkStruct_8009EC9C_Ret {
-    u8 pad_00[0x1C];
-    u8 unk1C;
-};
-
 // Layout for CBattleMan_NextListItem self: list sentinel ptr at +0x08
 struct Func800EA384_Self {
     u8 pad_00[0x08];
@@ -273,4 +267,3 @@ struct DB7F8_MoveSub {
 };
 
 // Formerly reached through kyoshin/cf/CVisionImports.hpp.
-extern "C" void CtrlObjectParam_RunPartyArtsFlow(void* a, int b, void* c, int d, int e, int f, int g);

@@ -328,10 +328,10 @@ void stepPartySelectBack(CPartyState* partyState) {
 // Selection confirm: swap the party member at the highlight slot (0x4D) with
 // the selected member (0x4C), reset the highlight, refresh, and mark ready.
 void swapPartyMembers(CPartyState* partyState) {
-    int* party = CtrlObjectParam_GetSlotTableBase();
+    cf::CtrlObjectParamSlots* party = CtrlObjectParam_GetSlotTableBase();
     // (u8) result cast instead of `& 0xFF` -- same mask, different VR birth.
     u8 slotA = (u8)GetCollectedFlagByte((u8)partyState->field_0x4D);
-    ((void (*)(int*, u8, u8))CtrlObjectParam_SwapSlotValues)(party, slotA, GetCollectedFlagByte(partyState->field_0x4C));
+    party->swapValues(slotA, GetCollectedFlagByte(partyState->field_0x4C));
     BuildSlotItemLists(0);
     cf::CfGameManager::func_80080888(GetCollectedFlagByte(0), 0);
     rebuildPartySelect(partyState);

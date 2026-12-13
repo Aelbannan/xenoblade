@@ -364,25 +364,6 @@ namespace cf {
         u8 field_0x3354;
     };
 
-    // Row returned by cf::CtrlObjectParamEquipStats::getStats (the arts-stats sub-row at +0x1C of the
-    // char-data object); consumed by CActorParam_applyArtsStats.
-    struct CActorParamArtsRow {
-        float field_0x0;
-        float field_0x4;
-        float field_0x8;
-        s16 field_0xC;
-        s16 field_0xE;
-        u16 field_0x10;
-        s16 field_0x12;
-        u16 field_0x14;
-        s16 field_0x16;
-        s16 field_0x18;
-        u16 field_0x1A;
-        u8 _pad1C[0x1D - 0x1C];
-        u8 field_0x1D;
-        u16 field_0x1E;
-    };
-
     // Argument passed through the CActorParam_UnkVirtualFunc179 slot (retail
     // ABI r4): u16 dispatch id at +0xC (same shape as CfActorParamArg in
     // CfObjectActor.hpp, whose override calls this base with the same arg).

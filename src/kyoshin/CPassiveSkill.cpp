@@ -3257,19 +3257,19 @@ void UI::CPassiveSkillLine::syncEquipState() {
         if (flag != 0) {
             switch (b) {
             case 4:
-                CtrlObjectParam_SetEquipSlot0(data, -1);
+                data->setEquipSlot0(-1);
                 break;
             case 5:
-                CtrlObjectParam_SetEquipSlot1(data, -1);
+                data->setEquipSlot1(-1);
                 break;
             case 6:
-                data->setArgType2(-1);
+                data->setEquipSlot2(-1);
                 break;
             case 7:
-                data->setArgType3(-1);
+                data->setEquipSlot3(-1);
                 break;
             case 8:
-                CtrlObjectParam_SetEquipSlot4(data, -1);
+                data->setEquipSlot4(-1);
                 break;
             }
         }

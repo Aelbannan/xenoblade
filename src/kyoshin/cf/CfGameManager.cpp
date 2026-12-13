@@ -69,7 +69,6 @@
 // and its TU are owned elsewhere; nothing here is redeclared.
 #define CItem_getNameIdFromFam cbattleFunc_80158018
 
-#define CtrlObjectParam_FindSlotTypeIndex cbattleFunc_8009E344
 #define __dt__Q22cf16CfObjectImplMoveFv
 #define getPlayer__Q22cf13CfGameManagerFi cbattleGetPlayer
 #define lookupWorkAtAddr cbattleFunc_800B8920
@@ -77,7 +76,6 @@
 #define getReslistBE8 cbattleFunc_800B6C34
 #define addTableValueWithClamp__Q22cf13CfGameManagerFv cbattleAddTableValueWithClamp
 #include "kyoshin/cf/CBattleManager.hpp"
-#undef CtrlObjectParam_FindSlotTypeIndex
 #undef __dt__Q22cf16CfObjectImplMoveFv
 #undef getPlayer__Q22cf13CfGameManagerFi
 #undef lookupWorkAtAddr
@@ -344,9 +342,6 @@ extern "C" void bdatTotalRows();
 extern "C" void bdatSetResRow(u32, u32);
 // CtrlObjectParam helpers: retail calls them by flat name (cf. CfObjectPc.cpp
 // calling RefreshCharEntry the same way); signatures match the defining TU.
-extern "C" int CtrlObjectParam_ValidateSlotRange();
-extern "C" int CtrlObjectParam_InsertSlotEntry(cf::CtrlObjectParamSlots* slots, int value, int type, int index);
-void CtrlObjectParam_CompactSlotArrays(u8* data);
 void mineResetAll();
 void resetHelpManager(cf::CHelpManager* object);
 extern float lbl_eu_806669C8;
@@ -758,18 +753,6 @@ struct Unk87588TypedData {
 };
 
 class UnkClass_800AA714;
-class UnkClass_8009ECB0 {
-public:
-    u32 field_0x0;
-    union {
-        s32 entries_0x4[7];
-        struct {
-            u8 field_0x4[0x14];
-            u16 textId_0x18;
-            u8 field_0x1A[6];
-        };
-    };
-};
 // Dispatch-only shim for the camera data block (getCameraDataBlock result).
 // setCameraMode is virtual at vtable +0x40 (index 14).
 struct UnkClass_800821F8 {
@@ -950,8 +933,6 @@ extern "C" ItemListSubobject** getObjectNodePtr__Q22cf13CfGameManagerFv(
     UnkF8C0Node* iterator);
 extern "C" u16 getItemId__Q22cf13CfGameManagerFv(ItemListSubobject* object);
 extern "C" u16 gmInitArg;
-extern "C" s32* getField04Ptr__Q22cf13CfGameManagerFv(
-    UnkClass_8009ECB0* data);
 
 void* CfRes_getInstanceField();
 extern "C" s32 CfRes_lookupLocalIndex(u32 handle);
@@ -1020,8 +1001,6 @@ void cfResNopValueSink(u32 value);
 // syncFieldData must bl the retail symbol syncBdatDataCache, not the
 // anti-inline wrap alias used while this header is #included.
 extern "C" bool syncBdatDataCache__Q22cf13CfGameManagerFv(s32 value, s32* current, u32 size);
-extern "C" bool CtrlObjectParam_FindSlotTypeIndex(int* object, u32 value, int* firstOut,
-                                int* secondOut);
 
 extern "C" s32 gmDeferredFileEventId;
 extern "C" int isManagerInitialized__Q22cf13CfGameManagerFv();
@@ -1168,7 +1147,6 @@ struct Unk82C48Object {
 };
 class CScn;
 CScn* CfRes_getGameScene();
-extern "C" void* CtrlObjectParam_MoveValueToHead(void* object, u16 value);
 extern const float lbl_eu_80666558;
 
 extern "C" u8 gmResetWorkArea[];
@@ -2323,7 +2301,7 @@ cf::CfGameManager* UnkClass_8007DAE0::init(CScnNw4r* scene, CView* view,
     gmInitArg = arg;
     // Bare Fv-name call: retail leaves r3 untouched here.
     cf::CfGameManager::func_8007DCB8();
-    CtrlObjectParam_MoveValueToHead(CtrlObjectParam_GetSlotTableBase(), gmInitArg);
+    CtrlObjectParam_GetSlotTableBase()->moveToHead(gmInitArg);
     s32 fallback = -1;
     syncBdatDataCache__Q22cf13CfGameManagerFv(gmInitArg, &fallback, 4);
     CfRes_tryRefreshSlot220(0x70100000, 4);
@@ -2364,13 +2342,13 @@ void cf::CfGameManager::func_8007DCB8() {
             s32 active = 0;
             if (value != 0 && gmInitArg != 0 && dataId <= 7) {
                 CItem_findOrCreateRec(value, &result, 1, (u32*)&extra);
-                CtrlObjectParam_WriteU16RowEntry(data, col, value);
-                CtrlObjectParam_WriteEquipSlotValue(reinterpret_cast<cf::CtrlObjectParamEntry*>(data), col, result);
+                data->setSlotRowId(col, value);
+                (reinterpret_cast<cf::CtrlObjectParamEntry*>(data))->writeEquipSlot(col, result);
                 active = 1;
             }
             if (active == 0) {
-                CtrlObjectParam_WriteEquipSlotValue(reinterpret_cast<cf::CtrlObjectParamEntry*>(data), col, -1);
-                CtrlObjectParam_WriteU16RowEntry(data, col, value);
+                (reinterpret_cast<cf::CtrlObjectParamEntry*>(data))->writeEquipSlot(col, -1);
+                data->setSlotRowId(col, value);
             }
         }
         data->refreshCharEntry(0);
@@ -2426,8 +2404,8 @@ u16 cf::CfGameManager::getField18Value() {
 
 u32 cf::CfGameManager::syncFieldData(u32 value, bool searchEntries) {
     if (searchEntries) {
-        UnkClass_8009ECB0* data = (UnkClass_8009ECB0*)CtrlObjectParam_GetSlotTableBase();
-        s32* entry = &data->entries_0x4[0];
+        cf::CtrlObjectParamSlots* data = CtrlObjectParam_GetSlotTableBase();
+        int* entry = &data->ids.arr1[0];
         for (u32 i = 0; i < 7; ++i, ++entry) {
             if (*entry == static_cast<s32>(value)) {
                 s32 fallback = -1;
@@ -2444,14 +2422,15 @@ u32 cf::CfGameManager::syncFieldData(u32 value, bool searchEntries) {
 }
 
 
-cf::CfObject** cf::CfGameManager::getField04Ptr() {
-    return &field_0x4;
+// First party row id (ids.arr1[0]); callers walk the ids as one array.
+int* getPartyIdList(cf::CtrlObjectParamSlots* slots) {
+    return slots->ids.arr1;
 }
 
 
 void cf::CfGameManager::recoverFieldState(bool alternate) {
-    UnkClass_8009ECB0* data = (UnkClass_8009ECB0*)CtrlObjectParam_GetSlotTableBase();
-    s32* entry = &data->entries_0x4[0];
+    cf::CtrlObjectParamSlots* data = CtrlObjectParam_GetSlotTableBase();
+    int* entry = &data->ids.arr1[0];
     s32 start = 0;
     u32 size = 4;
     if (alternate || (gmGameFlags & 0x400000) != 0) {
@@ -2683,10 +2662,10 @@ extern "C" void loadPlayerResources__Q22cf13CfGameManagerFv(u32 first, u32 secon
 }
 
 bool cf::CfGameManager::initParticleSystem(u32 value) {
-    s32 firstOut;
-    s32 secondOut;
-    UnkClass_8009ECB0* object = (UnkClass_8009ECB0*)CtrlObjectParam_GetSlotTableBase();
-    bool found = CtrlObjectParam_FindSlotTypeIndex(reinterpret_cast<int*>(object), value, (int*)&firstOut, (int*)&secondOut);
+    int firstOut;
+    int secondOut;
+    cf::CtrlObjectParamSlots* object = CtrlObjectParam_GetSlotTableBase();
+    bool found = object->findTypeIndex(value, &firstOut, &secondOut);
     bool result = false;
     if (found && firstOut == 1) result = true;
     return result;
@@ -2817,13 +2796,12 @@ void cf::CfGameManager::syncItemGroups() {
 
 
 void cf::CfGameManager::func_8007F1FC(void* inList, s32 mode) {
-    cf::CtrlObjectParamSlots* party =
-        reinterpret_cast<cf::CtrlObjectParamSlots*>(CtrlObjectParam_GetSlotTableBase());
-    CtrlObjectParam_ValidateSlotRange();
+    cf::CtrlObjectParamSlots* party = CtrlObjectParam_GetSlotTableBase();
+    party->validate();
     u16 match[9];
-    const u32* slotWords = reinterpret_cast<const u32*>(party);
+    const int* slotWords = party->ids.arr1;
     for (int i = 0; i < 9; ++i) {
-        match[i] = static_cast<u16>(slotWords[i + 1]);
+        match[i] = static_cast<u16>(slotWords[i]);
     }
 
     const s16* list = static_cast<const s16*>(inList);
@@ -2869,7 +2847,7 @@ void cf::CfGameManager::func_8007F1FC(void* inList, s32 mode) {
             }
             if (!listed) {
                 cf::CfGameManager::func_8007E9CC(static_cast<u16>(x), 0);
-                CtrlObjectParam_ClearSlotValue(party, x);
+                party->clearValue(x);
             }
         }
     }
@@ -2891,13 +2869,13 @@ void cf::CfGameManager::func_8007F1FC(void* inList, s32 mode) {
                 CItem_famFlag(x, 1);
                 cf::CfGameManager::func_8007E9CC(static_cast<u16>(x), 1);
                 if (mode) {
-                    if (!CtrlObjectParam_InsertSlotValue(party, x, 1)) {
-                        CtrlObjectParam_InsertSlotValue(party, x, 2);
+                    if (!party->insertValue(x, 1)) {
+                        party->insertValue(x, 2);
                     }
                 } else if (i < 3) {
-                    CtrlObjectParam_InsertSlotEntry(party, x, 1, i);
+                    party->insertEntry(x, 1, i);
                 } else {
-                    CtrlObjectParam_InsertSlotEntry(party, x, 2, i - 3);
+                    party->insertEntry(x, 2, i - 3);
                 }
             }
         }
@@ -2978,7 +2956,7 @@ void cf::CfGameManager::func_8007F1FC(void* inList, s32 mode) {
         }
     }
     if (mode) {
-        CtrlObjectParam_CompactSlotArrays(reinterpret_cast<u8*>(party));
+        party->compact();
     }
 }
 
@@ -4154,8 +4132,8 @@ void cf::CfGameManager::processFieldEffects() {
     oldPlayers[0] = *getPlayerSlotPtr__Q22cf13CfGameManagerFv(manager->unk94, 0);
     oldPlayers[1] = *getPlayerSlotPtr__Q22cf13CfGameManagerFv(manager->unk94, 1);
     oldPlayers[2] = *getPlayerSlotPtr__Q22cf13CfGameManagerFv(manager->unk94, 2);
-    UnkClass_8009ECB0* data = (UnkClass_8009ECB0*)CtrlObjectParam_GetSlotTableBase();
-    s32* requestedIds = getField04Ptr__Q22cf13CfGameManagerFv(data);
+    cf::CtrlObjectParamSlots* data = CtrlObjectParam_GetSlotTableBase();
+    int* requestedIds = getPartyIdList(data);
     for (s32 destination = 0; destination < 3; ++destination) {
         if (requestedIds[destination] != 0) {
             for (s32 source = 0; source < 3; ++source) {
@@ -4194,11 +4172,11 @@ extern "C" void func_80082C48__Q22cf13CfGameManagerFv(
         ((cf::CfObjectMove*)(reinterpret_cast<u8*>(object) + 0x3E9C))->setModelListLock(1);
         Selector_GetInstance();
         Selector_GetInstance()->setFloatPair(lbl_eu_80666558);
-        void* data = CtrlObjectParam_GetSlotTableBase();
+        cf::CtrlObjectParamSlots* data = CtrlObjectParam_GetSlotTableBase();
         u16 value = getItemId__Q22cf13CfGameManagerFv(
             reinterpret_cast<ItemListSubobject*>(
                 reinterpret_cast<u8*>(object) + 0x3E9C));
-        CtrlObjectParam_MoveValueToHead(data, value);
+        data->moveToHead(value);
         object->tbl[0x600 / 4](object);
         if (previous != nullptr) {
             Unk82C48Object* previousObject =
@@ -4474,8 +4452,8 @@ void cf::CfGameManager::func_8008360C() {
     cf::CfGameManager::getInstance();
     if (!testResInfoFlag(0x400)) {
         s32 byteOffset;
-        UnkClass_8009ECB0* data = (UnkClass_8009ECB0*)CtrlObjectParam_GetSlotTableBase();
-        s32* values = getField04Ptr__Q22cf13CfGameManagerFv(data);
+        cf::CtrlObjectParamSlots* data = CtrlObjectParam_GetSlotTableBase();
+        int* values = getPartyIdList(data);
         CfRes_getInstanceField();
         byteOffset = 0;
         for (s32 i = 0; i < 13; ++i, byteOffset += 4) {
@@ -4929,8 +4907,8 @@ void cf::CfGameManager::resetBattlePresentation() {
             }
         }
         UnkC1B4Data* video = reinterpret_cast<UnkC1B4Data*>(NandPartySnap());
-        gmInitArg = (u16)CtrlObjectParam_GetSlotTableBase()[1];
-        CtrlObjectParam_MoveValueToHead(CtrlObjectParam_GetSlotTableBase(), gmInitArg);
+        gmInitArg = (u16)CtrlObjectParam_GetSlotTableBase()->ids.arr1[0];
+        CtrlObjectParam_GetSlotTableBase()->moveToHead(gmInitArg);
         CfFileEventIdsView* ids = CtrlRemote_GetFileEventIds();
         queueSceneEventA__Q22cf13CfGameManagerFv(
             ids->field_0x2, ids->field_0x0, reinterpret_cast<u32>(video),

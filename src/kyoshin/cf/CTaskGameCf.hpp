@@ -88,6 +88,5 @@ CUIBattleManager* UIBattleGetOrCreate(CProcess* self, CScnNw4r* pScene, u32 memH
 extern "C" void CUICfManager_createInstance(CProcess* pParent, CScnNw4r* pScene, s32 memHandle);
 extern "C" void evtCreateTaskRegister(CProcess* pParent, CScnNw4r* pScene, CView* pView);
 namespace cf { struct CtrlObjectParamSlots; }
-extern "C" int CtrlObjectParam_InsertSlotEntry(cf::CtrlObjectParamSlots* self, int value, int type, int index);
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 extern "C" void CTaskGame_setLoadScreen(int a, int b);

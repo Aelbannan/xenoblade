@@ -425,7 +425,7 @@ int CEquipChange::RunMainFlow() {
             if (isOne && CtrlRemote_TouchBitByArg(0x3508) == 0)
                 return 0;
         }
-        CtrlObjectParam_SetEquipSlot5(obj, -1);
+        obj->setEquipSlot5(-1);
         break;
     }
     case 4: {
@@ -441,7 +441,7 @@ int CEquipChange::RunMainFlow() {
             if (isOne && CtrlRemote_TouchBitByArg(0x3508) == 0)
                 return 0;
         }
-        CtrlObjectParam_SetEquipSlot0(obj, -1);
+        obj->setEquipSlot0(-1);
         break;
     }
     case 5: {
@@ -457,7 +457,7 @@ int CEquipChange::RunMainFlow() {
             if (isOne && CtrlRemote_TouchBitByArg(0x3508) == 0)
                 return 0;
         }
-        CtrlObjectParam_SetEquipSlot1(obj, -1);
+        obj->setEquipSlot1(-1);
         break;
     }
     case 6: {
@@ -473,7 +473,7 @@ int CEquipChange::RunMainFlow() {
             if (isOne && CtrlRemote_TouchBitByArg(0x3508) == 0)
                 return 0;
         }
-        obj->setArgType2(-1);
+        obj->setEquipSlot2(-1);
         break;
     }
     case 7: {
@@ -489,7 +489,7 @@ int CEquipChange::RunMainFlow() {
             if (isOne && CtrlRemote_TouchBitByArg(0x3508) == 0)
                 return 0;
         }
-        obj->setArgType3(-1);
+        obj->setEquipSlot3(-1);
         break;
     }
     case 8: {
@@ -505,7 +505,7 @@ int CEquipChange::RunMainFlow() {
             if (isOne && CtrlRemote_TouchBitByArg(0x3508) == 0)
                 return 0;
         }
-        CtrlObjectParam_SetEquipSlot4(obj, -1);
+        obj->setEquipSlot4(-1);
         break;
     }
     default:

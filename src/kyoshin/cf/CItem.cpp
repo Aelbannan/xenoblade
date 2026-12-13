@@ -2119,7 +2119,7 @@ void CItemParty_refreshSlots(CItemPartySlots* party) {
             if (*(const s16*)(cdc + 0x1c) > -1) {
                 rec = cd->equip.getItem((u32)s);
                 if (rec->field_00 == 0) {
-                    CtrlObjectParam_WriteEquipSlotValue(cd, (u32)s, -1);
+                    cd->writeEquipSlot((u32)s, -1);
                 } else {
                     u16 count =
                         (u16)CItem_initItemImplInstances(rec)->vf30(rec);
@@ -2140,8 +2140,8 @@ void CItemParty_refreshSlots(CItemPartySlots* party) {
             }
             t = cd->field_02[(u16)s];
             *sc = (s16)cd->getShortAt1C((u32)s);
-            CtrlObjectParam_WriteEquipSlotValue(cd, (u32)s, -1);
-            CtrlObjectParam_WriteU16RowEntry(cd, (u16)s, t);
+            cd->writeEquipSlot((u32)s, -1);
+            cd->setSlotRowId((u16)s, t);
             sc++;
         }
         p += 8;
@@ -2260,7 +2260,7 @@ s32 CItem_rebuildBoxTables() {
             } else if (i == 5) {
                 slotVal = buf[0x258 / 2 + id2];
             }
-            CtrlObjectParam_WriteEquipSlotValue(cd, (u32)i, slotVal);
+            cd->writeEquipSlot((u32)i, slotVal);
             CItemData* rec = cd->equip.getItem((u32)i);
             for (s32 j = 0; j < 8; j++) {
                 if (pb[0xb6 + j] == (s16)i) {
@@ -3331,7 +3331,7 @@ void CItem_clearUsedSubs(u32 unused, CItemExt* obj) {
             memset(obj->field_08 + i * 8, 0, 8);
             s32 r = CtrlObjectParam_FindCharByItemInst(obj);
             if (r > 0) {
-                CtrlObjectParam_RecollectArtsRows(CtrlObjectParam_GetCharEntry((u16)r));
+                CtrlObjectParam_GetCharEntry((u16)r)->recollectArtsRows();
             }
         }
     }
@@ -3365,7 +3365,7 @@ void CItemExt_setEquipEntry(u32 unused, CItemExt* item, s32 index, s16 value) {
         }
         s32 c = CtrlObjectParam_FindCharByItemInst(item);
         if (c > 0) {
-            CtrlObjectParam_RecollectArtsRows(CtrlObjectParam_GetCharEntry((u16)c));
+            CtrlObjectParam_GetCharEntry((u16)c)->recollectArtsRows();
         }
     }
 }

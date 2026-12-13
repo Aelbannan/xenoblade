@@ -31,6 +31,7 @@
 #include "kyoshin/cf/CSuddenCommu.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/chain/CChainActorInline.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 
 // Offset-typed view of cf::CBattleManager for the chain-start gates (the full
 // class header drags in a conflicting playActorSound declaration chain).
@@ -200,7 +201,7 @@ void ChainTmr_CheckArts_D478(cf::CChainState* state, cf::CfObjectActor* obj) {
         }
         action->unk58 += rate2;
 
-        if (CtrlObjectParam_GetSlotTableBase()[1] == 1) {
+        if (CtrlObjectParam_GetSlotTableBase()->ids.arr1[0] == 1) {
             f32 sum2 = action->unk5C + action->unk60;
             int count2;
             if (sum2 < 0.0f) {

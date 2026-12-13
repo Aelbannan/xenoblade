@@ -18,6 +18,7 @@
 static float delta = 0.0f;
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "monolib/scn/code_804BC9EC.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 
 // .data 0xD8: PMF dispatch tables and column-name pointer tables (the
 // column names are unpooled literals: long ones in .rodata 80507AA0-80507B3C,
@@ -900,7 +901,7 @@ void GimObjApplyLodFrame(cf::CfGimmickObject* self, u8 lod,
 
 // GimObjProbePartySlots - party-membership gate. With the 0x8000 flag of +0x152 set,
 // returns 1 when any flagged character slot (bits 0..14) IS registered in the
-// party (CtrlObjectParam_HasSlotValue != 0); otherwise returns 1 when any flagged slot is
+// party (CtrlObjectParamSlots::hasValue != 0); otherwise returns 1 when any flagged slot is
 // NOT registered. field_152 is re-read every iteration because the party
 // queries may mutate it.
 int GimObjProbePartySlots(cf::CfGimmickObject* gimObj) {
@@ -909,13 +910,13 @@ int GimObjProbePartySlots(cf::CfGimmickObject* gimObj) {
         if ((flags & 0x8000) != 0) {
             for (int i = 0; i < 15; i++) {
                 if ((gimObj->field_152 & (1 << i)) != 0 &&
-                    CtrlObjectParam_HasSlotValue(CtrlObjectParam_GetSlotTableBase(), i + 1) != 0)
+                    CtrlObjectParam_GetSlotTableBase()->hasValue(i + 1) != 0)
                     return 1;
             }
         } else {
             for (int i = 0; i < 15; i++) {
                 if ((gimObj->field_152 & (1 << i)) != 0 &&
-                    CtrlObjectParam_HasSlotValue(CtrlObjectParam_GetSlotTableBase(), i + 1) == 0)
+                    CtrlObjectParam_GetSlotTableBase()->hasValue(i + 1) == 0)
                     return 1;
             }
         }

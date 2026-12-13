@@ -1738,10 +1738,10 @@ extern "C" void func_80104454(CMenuArtsSelect* self) {
         if (self->unk324 != 4 && isArtsSpecialKind((const u8*)p) != 0) {
             self->unk330 = 0;
             if (hasArtsGauge((u8*)p) != 0) {
-                int* cfg = CtrlObjectParam_GetSlotTableBase();
+                cf::CtrlObjectParamSlots* cfg = CtrlObjectParam_GetSlotTableBase();
                 for (s32 i = 0; i < 3; i++) {
-                    if (cfg[i + 1] == (s32)actor->mField3F28) continue;
-                    void* obj = findObjB28ById(cfg[i + 1]);
+                    if (cfg->ids.arr1[i] == (s32)actor->mField3F28) continue;
+                    void* obj = findObjB28ById(cfg->ids.arr1[i]);
                     if (reinterpret_cast<cf::CActorParam*>(obj)->CActorParam_getHp() > 0.0f) {
                         self->unk330 = i;
                         break;
@@ -2006,7 +2006,8 @@ extern "C" void handleConfirm(CMenuArtsSelect* self) {
             self->unk7E = static_cast<u8>(self->unk330);
         } else {
             self->mScn->findCamera(-1);
-            int* cfg = CtrlObjectParam_GetSlotTableBase();            u32 id = cfg[self->unk330 + 1];
+            cf::CtrlObjectParamSlots* cfg = CtrlObjectParam_GetSlotTableBase();
+            u32 id = cfg->ids.arr1[self->unk330];
             BattleActor* cand =
                 static_cast<BattleActor*>(findObjB28ById(id));
             cf::CfObjectModel* mv = reinterpret_cast<cf::CfObjectModel*>(cand);
@@ -2071,7 +2072,7 @@ extern "C" void handleConfirm(CMenuArtsSelect* self) {
     if (actor == NULL) return;
 
     void* pose = self->mScn->findCamera(-1);
-    int* cfg = CtrlObjectParam_GetSlotTableBase();
+    cf::CtrlObjectParamSlots* cfg = CtrlObjectParam_GetSlotTableBase();
 
     s32 listIdx = self->unk324;
     if (listIdx == 4) {
@@ -2091,7 +2092,7 @@ extern "C" void handleConfirm(CMenuArtsSelect* self) {
     f32 zeroF = 0.0f;
     s32 count = 0;
     for (s32 i = 0; i < 3; i++) {
-        u32 entryId = cfg[i + 1];
+        u32 entryId = cfg->ids.arr1[i];
         BattleActor* cand = static_cast<BattleActor*>(findObjB28ById(entryId));
         cf::CfObjectModel* mv = reinterpret_cast<cf::CfObjectModel*>(cand);
         if (mv != NULL) {

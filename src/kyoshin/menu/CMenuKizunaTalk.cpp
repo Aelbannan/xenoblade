@@ -32,6 +32,7 @@
 #include "kyoshin/CUICfManager_Res.hpp"
 
 #include "kyoshin/cf/CfGameManager.hpp"  // CtrlRemote_SetSharedBit
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 extern "C" void SplitU32ToS16s(short*, unsigned long);
 
 // Defined later in this TU (retail symbol is unmangled).
@@ -430,7 +431,7 @@ void checkKizunaGate(CMenuKizunaTalk* self) {
             if ((u8)talk == 3) talk = 8;
             if ((u8)talk2 == 3) talk2 = 8;
         }
-        int* list = CtrlObjectParam_GetSlotTableBase() + 1;
+        int* list = CtrlObjectParam_GetSlotTableBase()->ids.arr1;
         for (u32 i = 0; i < 3; i++) {
             u32 v = (u32)list[i];
             if (talk == v) {

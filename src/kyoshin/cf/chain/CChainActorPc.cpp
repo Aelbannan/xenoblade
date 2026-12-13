@@ -226,16 +226,14 @@ void CChainActorPc::clearStock() const {
     PartyGaugeSetClamped(reinterpret_cast<UnkClass_8018C5FC*>(&reinterpret_cast<BattleMeterView*>(cf::CBattleManager::getInstance())->meter), 0);
 }
 
-// Compares the halfword at this->unk0 + 0x3f28 against the result of
-// CtrlObjectParam_GetSlotTableBase() (a global config struct). Returns 0, 1, or 2 if the
-// value matches fields at offsets 4, 8, or 12 respectively; returns 3
-// otherwise.
+// Battle-member slot (0..2) of this actor's character id in the party
+// table; 3 when it is not a battle member.
 int CChainActorPc::getSlotType() {
-    int* config = CtrlObjectParam_GetSlotTableBase();
+    cf::CtrlObjectParamSlots* config = CtrlObjectParam_GetSlotTableBase();
     u16 value = unk0->unk8C_3;
-    if (value == config[1]) return 0;
-    if (value == config[2]) return 1;
-    if (value == config[3]) return 2;
+    if (value == config->ids.arr1[0]) return 0;
+    if (value == config->ids.arr1[1]) return 1;
+    if (value == config->ids.arr1[2]) return 2;
     return 3;
 }
 int CChainActorPc::getCharaId() {

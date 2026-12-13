@@ -4909,37 +4909,37 @@ void CItemBoxGrid::UnequipPartyItem(int kind, int id) {
             case 2: {
                 int v = obj->equip.items[5];
                 if (v == -1 || v != id) continue;
-                CtrlObjectParam_SetEquipSlot5(obj, -1);
+                obj->setEquipSlot5(-1);
                 break;
             }
             case 4: {
                 int v = obj->equip.items[0];
                 if (v == -1 || v != id) continue;
-                CtrlObjectParam_SetEquipSlot0(obj, -1);
+                obj->setEquipSlot0(-1);
                 break;
             }
             case 5: {
                 int v = obj->equip.items[1];
                 if (v == -1 || v != id) continue;
-                CtrlObjectParam_SetEquipSlot1(obj, -1);
+                obj->setEquipSlot1(-1);
                 break;
             }
             case 6: {
                 int v = obj->equip.items[2];
                 if (v == -1 || v != id) continue;
-                obj->setArgType2(-1);
+                obj->setEquipSlot2(-1);
                 break;
             }
             case 7: {
                 int v = obj->equip.items[3];
                 if (v == -1 || v != id) continue;
-                obj->setArgType3(-1);
+                obj->setEquipSlot3(-1);
                 break;
             }
             case 8: {
                 int v = obj->equip.items[4];
                 if (v == -1 || v != id) continue;
-                CtrlObjectParam_SetEquipSlot4(obj, -1);
+                obj->setEquipSlot4(-1);
                 break;
             }
             }

@@ -2141,32 +2141,32 @@ void cf::CActorParam::CActorParam_applyArtsStats(void* artsp) {
     float scale = 100.0f;
     bool flag = true;
     for (int i = 0; i <= 5; i++) {
-            cf::CActorParamArtsRow* row = (cf::CActorParamArtsRow*)arg->equip.getStats(i);
-        this->unk17E4.field_44 += row->field_0x0;
+        cf::CtrlObjectParamArtsBlock* row = arg->equip.getStats(i);
+        this->unk17E4.field_44 += row->field_00;
         u32 masked = this->unk3374 & 0xFFFC0000;
-        this->unk17E4.field_48 += row->field_0x4;
-        this->unk17E4.field_24 += (float)(s16)row->field_0xC;
-        this->unk17E4.field_28 += (float)(s16)row->field_0xE;
-        this->unk17E4.field_3C = (u8)(this->unk17E4.field_3C + (u8)row->field_0x10);
-        this->unk17E4.field_40 += row->field_0x8;
-        this->field_3378 = (s16)(this->field_3378 + row->field_0x12);
-        this->unk17E4.field_55 = (u8)(this->unk17E4.field_55 + (u8)row->field_0x14);
-        this->unk17E4.field_2E = (s16)(this->unk17E4.field_2E + row->field_0x16);
-        this->unk17E4.field_32 = (s16)(this->unk17E4.field_32 + row->field_0x18);
+        this->unk17E4.field_48 += row->field_04;
+        this->unk17E4.field_24 += (float)row->field_0C;
+        this->unk17E4.field_28 += (float)row->field_0E;
+        this->unk17E4.field_3C = (u8)(this->unk17E4.field_3C + (u8)row->field_10);
+        this->unk17E4.field_40 += row->field_08;
+        this->field_3378 = (s16)(this->field_3378 + row->field_12);
+        this->unk17E4.field_55 = (u8)(this->unk17E4.field_55 + (u8)row->field_14);
+        this->unk17E4.field_2E = (s16)(this->unk17E4.field_2E + row->field_16);
+        this->unk17E4.field_32 = (s16)(this->unk17E4.field_32 + row->field_18);
         this->unk3374 = masked;
-        if (row->field_0x1E & 1) this->unk3374 |= 0x4000;
-        if (row->field_0x1E & 2) this->unk3374 |= 0x8000;
+        if (row->field_1E & 1) this->unk3374 |= 0x4000;
+        if (row->field_1E & 2) this->unk3374 |= 0x8000;
         if (this->CActorParam_getStatusTable() != NULL && i != 5) {
             s32 sv;
             cf::CActorParamF64Conv ux;
-            switch (row->field_0x1A) {
+            switch (row->field_1A) {
             case 3:
                 if (IdTable_GetSum(this->CActorParam_getStatusTable(), 0xD, &sv)) {
                     float f1 = (float)sv;
-                    float f2 = (float)(u16)row->field_0x16;
+                    float f2 = (float)(u16)row->field_16;
                     float f0 = (float)(s16)this->unk17E4.field_2E;
                     this->unk17E4.field_2E = (s16)(int)(f2 * (f1 / scale) + f0);
-                    float g2 = (float)(u16)row->field_0x18;
+                    float g2 = (float)(u16)row->field_18;
                     float g0 = (float)(s16)this->unk17E4.field_32;
                     this->unk17E4.field_32 = (s16)(int)(g2 * (f1 / scale) + g0);
                 }
@@ -2177,10 +2177,10 @@ void cf::CActorParam::CActorParam_applyArtsStats(void* artsp) {
             case 2:
                 if (IdTable_GetSum(this->CActorParam_getStatusTable(), 0xC, &sv)) {
                     float f1 = (float)sv;
-                    float f2 = (float)(u16)row->field_0x16;
+                    float f2 = (float)(u16)row->field_16;
                     float f0 = (float)(s16)this->unk17E4.field_2E;
                     this->unk17E4.field_2E = (s16)(int)(f2 * (f1 / scale) + f0);
-                    float g2 = (float)(u16)row->field_0x18;
+                    float g2 = (float)(u16)row->field_18;
                     float g0 = (float)(s16)this->unk17E4.field_32;
                     this->unk17E4.field_32 = (s16)(int)(g2 * (f1 / scale) + g0);
                 }
@@ -2188,10 +2188,10 @@ void cf::CActorParam::CActorParam_applyArtsStats(void* artsp) {
             case 1:
                 if (IdTable_GetSum(this->CActorParam_getStatusTable(), 0xB, &sv)) {
                     float f1 = (float)sv;
-                    float f2 = (float)(u16)row->field_0x16;
+                    float f2 = (float)(u16)row->field_16;
                     float f0 = (float)(s16)this->unk17E4.field_2E;
                     this->unk17E4.field_2E = (s16)(int)(f2 * (f1 / scale) + f0);
-                    float g2 = (float)(u16)row->field_0x18;
+                    float g2 = (float)(u16)row->field_18;
                     float g0 = (float)(s16)this->unk17E4.field_32;
                     this->unk17E4.field_32 = (s16)(int)(g2 * (f1 / scale) + g0);
                 }
@@ -2199,7 +2199,7 @@ void cf::CActorParam::CActorParam_applyArtsStats(void* artsp) {
             default: break;
             }
         }
-        if (row->field_0x1A != 0) flag = false;
+        if (row->field_1A != 0) flag = false;
     }
     this->unk3374 &= 0xFFFFFE00;
     if (this->CActorParam_getStatusTable() != NULL) {
@@ -2225,15 +2225,15 @@ void cf::CActorParam::CActorParam_applyArtsStats(void* artsp) {
             this->unk17E4.field_36 = (s16)(this->unk17E4.field_36 + this->field_3378);
         }
     }
-    cf::CActorParamArtsRow* row5 = (cf::CActorParamArtsRow*)arg->equip.getStats(5);
+    cf::CtrlObjectParamArtsBlock* row5 = arg->equip.getStats(5);
     float def = 0.0f;
     for (int i = 0; i < 6; i++) {
         void* arts = this->CActorParam_getArtsSlotIds();
         if (((u16*)arts)[i] == 0) continue;
         void* arts2 = this->CActorParam_getArtsSlotIds();
         cf::CAttackParam* atk = (cf::CAttackParam*)getAtkParam(arts2, i);
-        atk->unk40 = row5->field_0x1D;
-        atk->unk3C = (u16)getArtsTier(row5->field_0x1D);
+        atk->unk40 = row5->field_1D;
+        atk->unk3C = (u16)getArtsTier(row5->field_1D);
         float gauge = this->unk17E4.field_48;
         if (gauge == def) {
             gauge = this->unk17E4.field_44;

@@ -15,6 +15,7 @@
 #include "kyoshin/code_80296898.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/util/MemManager.hpp"  // canonical mtl::MemManager::allocate
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 
 // Minimal local declaration of cf::CTaskREvent: CTaskREvent.hpp currently
 // conflicts with CfGameManager.hpp (both declare a global CtrlRemote_GetFileEventIds with
@@ -185,16 +186,16 @@ void CTaskGameCf::setPooledMove(){
             CtrlObjectParam_GetSlotTableBase();
             CfT_ResetEventState();
         } else {
-            cf::CtrlObjectParamSlots* party = reinterpret_cast<cf::CtrlObjectParamSlots*>(CtrlObjectParam_GetSlotTableBase());
+            cf::CtrlObjectParamSlots* party = CtrlObjectParam_GetSlotTableBase();
             CtrlObjectParam_GetSlotTableBase();
 
             if((gmPauseFlags & 0x01000000) == 0){
-                CtrlObjectParam_InsertSlotEntry(party, 2, 1, 1);
-                CtrlObjectParam_InsertSlotEntry(party, 4, 1, 2);
-                CtrlObjectParam_InsertSlotEntry(party, 3, 2, 0);
-                CtrlObjectParam_InsertSlotEntry(party, 5, 2, 1);
-                CtrlObjectParam_InsertSlotEntry(party, 6, 2, 2);
-                CtrlObjectParam_InsertSlotEntry(party, 7, 2, 3);
+                party->insertEntry(2, 1, 1);
+                party->insertEntry(4, 1, 2);
+                party->insertEntry(3, 2, 0);
+                party->insertEntry(5, 2, 1);
+                party->insertEntry(6, 2, 2);
+                party->insertEntry(7, 2, 3);
             }
         }
 

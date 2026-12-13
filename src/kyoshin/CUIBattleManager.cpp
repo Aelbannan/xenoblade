@@ -125,6 +125,7 @@ void* findObjectById(int id);
 // (CtrlRemote_TouchBitByArg -> CtrlRemote_TouchBitByArg); plain C++ decl mirrors the
 // pre-rename TU state (cf. CMiniMap.cpp) so call-site codegen is unchanged.
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 typedef u32* (*GetU32Fn)(void*);
 typedef int (*GetIntFn)(void*);
 
@@ -411,7 +412,7 @@ void CUIBattleManager::Move() {
                     mHeap, "menu/jp/tpl/arts_sys.arc", battleWorkEvent(), 0, 0);
             }
             for (i = 0; i < 3; i++) {
-                partyId = CtrlObjectParam_GetSlotTableBase()[i + 1];
+                partyId = CtrlObjectParam_GetSlotTableBase()->ids.arr1[i];
                 if (partyId > 0) {
                     if (mFileArtsPcBusy[i] == NULL) {
                         faceId = (u8)partyId;
@@ -761,10 +762,7 @@ int CUIBattleManager::OnFileEvent(CUIBattleFileEvt* evt) {
         acc = CLibLayout::createArcResourceAccessor();
         mFaceAccessor[i] = acc;
         acc->Attach(buf, "arc");
-        // Pointer-arithmetic spelling: reduces to retail's bare i*4
-        // induction (add r3,base,i*4 / lwz r0,4(r3)) instead of an indexed
-        // load.
-        partyId = *(CtrlObjectParam_GetSlotTableBase() + 1 + i);
+        partyId = CtrlObjectParam_GetSlotTableBase()->ids.arr1[i];
         partyId &= 0xFF;
         if (partyId == 0) {
             continue;

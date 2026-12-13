@@ -81,29 +81,12 @@ void MapItemStoreBytes567(void* paramObj, u8 a, u8 b, u8 c);               // Cf
 struct cf::CActorParamStatusTable;  // defined in src/kyoshin/CPcKizunagram.hpp (only used through a pointer here)
 struct CEventDataTable;   // defined in src/kyoshin/cf/CTaskREvent.hpp (global scope; only used through a pointer here)
 
-int CtrlObjectParam_InitItemSlotArea(u8* paramObj);
 cf::CActorParamStatusTable* KizunagramClearChart(cf::CActorParamStatusTable* paramObj);      // CPcKizunagram.cpp (affinity-slot clear)
 extern "C" void evtInitDataTable(CEventDataTable* paramObj);                    // CTaskREvent.cpp (event data table fill)
 
 struct CItemData;  // cf::CtrlObjectParamEquipStats::getItem (owner: kyoshin/cf/CItem.hpp)
 
 namespace cf {
-
-    // -- Swap view (swapIntFields): int arrays at +4 and +16 -----------------
-    struct CtrlObjectParamSwap {
-        u8  pad_00[4];       // 0x00..0x03
-        int intArr1[3];      // 0x04..0x0F  (type 1, indices 0,1,2)
-        int intArr2[3];      // 0x10..0x1B  (type 2, indices 0,1,2)
-        int SlotEntries(int firstType, int firstIndex, int secondType, int secondIndex);
-    };
-
-    // -- Clear view (clearStruct): byte + 24 ints ---------------------------
-    struct CtrlObjectParamClear {
-        u8  firstByte;        // 0x00
-        u32 words[24];        // 0x04..0x63
-
-        int clearStruct();
-    };
 
 
     // -- Opaque work-buffer type for the global destructor's typed delete ----
@@ -205,14 +188,32 @@ namespace cf {
     };
 
     // -- Party slot block (work+0x1F98, CtrlObjectParam_GetSlotTableBase) ----------------
-    // Character row ids: arr1 = the 3 battle members, arr2 = the 6 reserve
-    // members. Membership tests walk arr1 then arr2 (two loops).
+    // Character row ids: arr1 = the 3 battle members (slot type 1), arr2 =
+    // the 6 reserve members (slot type 2). Membership tests walk arr1 then
+    // arr2 (two loops). Menus copy the whole 0x30 block by value.
+    struct CtrlObjectParamPartyIds {
+        int arr1[3];      // +0x00..0x0B
+        int arr2[6];      // +0x0C..0x23
+        int arr3[3];      // +0x24..0x2F (trailing ids, BuildSlotItemLists listC)
+    };  // 0x30
+
     struct CtrlObjectParamSlots {
-        u8  field_00;     // +0x00 (cleared by CtrlObjectParam_Init)
-        u8  pad_01[3];    // +0x01..0x03
-        int arr1[3];      // +0x04..0x0F
-        int arr2[6];      // +0x10..0x27
-    };
+        int clear();
+        int hasValue(int value);
+        bool findTypeIndex(int value, int* type, int* index);
+        int validate();
+        int swapValues(u8 a, u8 b);
+        int swapEntries(int firstType, int firstIndex, int secondType, int secondIndex);
+        int moveToHead(unsigned int value);
+        int insertEntry(int value, int type, int index);
+        int insertValue(int value, int type);
+        int clearValue(int value);
+        void compact();
+
+        u8  field_00;                // +0x00 (cleared by CtrlObjectParam_Init)
+        CtrlObjectParamPartyIds ids; // +0x04..0x33
+        u32 field_34[12];            // +0x34..0x63 (zeroed by clear)
+    };  // 0x64
 
     // -- Work-buffer entry (stride 0x3DD4; 14 entries at work+0x41F0) -------
     // One real member per offset. The unk_* arrays are untouched bytes whose
@@ -229,10 +230,10 @@ namespace cf {
         s16  field_0C;   // +0x0C
         s16  field_0E;   // +0x0E
         u16  field_10;   // +0x10
-        u16  field_12;   // +0x12
+        s16  field_12;   // +0x12 (lha in CActorParam_applyArtsStats)
         u16  field_14;   // +0x14
-        u16  field_16;   // +0x16
-        u16  field_18;   // +0x18
+        s16  field_16;   // +0x16 (lha; lhz where scaled as u16)
+        s16  field_18;   // +0x18
         u16  field_1A;   // +0x1A
         u8   field_1C;   // +0x1C (stb)
         u8   field_1D;   // +0x1D (stb)
@@ -240,8 +241,7 @@ namespace cf {
     };  // 0x20
 
     // Equipped item indices (-1 = empty; [5] = arts item) and their stats
-    // blocks (CtrlObjectParamEntry::equip at +0x1C). ResolveEquipItem,
-    // GetArtsStatsRow and RefreshEquipSlotBlock take a pointer to it.
+    // blocks (CtrlObjectParamEntry::equip at +0x1C).
     struct CtrlObjectParamEquipStats {
         // Item instance of slot `idx` (category idx+4, or 2 for the weapon slot 5);
         // NULL when the slot is empty.
@@ -328,11 +328,28 @@ namespace cf {
         void writeArtsCounter(u16 arg2);
         // Current arts row key (equip.stats[5] +0x1C; selects artsRows[]).
         u32 getCurrentRowKey();
-        // Equip-slot setters for slots 2/3/5 (slots 0/1/4 use the C-linkage
-        // CtrlObjectParam_SetEquipSlot* helpers) and the equip-id getter.
-        void setArgType2(s32 arg);
-        void setArgType3(s32 arg);
-        void setArgType5(s32 arg);
+        // Equip-slot writes: item index `value` into slot `index` (-1 clears
+        // it), with the arts-row and stats refresh; setEquipSlotN forward a
+        // fixed slot (setEquipSlot4 also learns arts for character 8).
+        void removeEquipSlot(u32 index);
+        void writeEquipSlot(u32 index, s32 value);
+        void setEquipSlot0(s32 item);
+        void setEquipSlot1(s32 item);
+        void setEquipSlot4(s32 item);
+        void setEquipSlot5(s32 item);
+        // Equip-slot bdat row id write (field_02[index]).
+        void setSlotRowId(u16 index, u16 value);
+        // Rebuild the arts rows from the equipped items (recollectArtsRows)
+        // and reset/commit the param's arts status.
+        void refreshArtsStatus();
+        void recollectArtsRows();
+        // Party-member arts/level flow (rank/level output block).
+        void runPartyArtsFlow(int arg4, int arg5, int arg6, int arg7, int arg8, int arg9);
+        // Arts row selector of the arts item (wpn_list column, byte).
+        u8 getRowColumnByte();
+        // Equip-slot setters for slots 2/3 and the equip-id getter.
+        void setEquipSlot2(s32 arg);
+        void setEquipSlot3(s32 arg);
         long getShortAt1C(unsigned long index);
     };  // total 0x3DD4
 
@@ -348,8 +365,7 @@ namespace cf {
         s16  field_54;                       // 0x0054
         s16  field_56;                       // 0x0056
         u8   slots_58[0x3E8][8];             // 0x0058..0x1F97 (1000 x 8-byte item slots)
-        CtrlObjectParamSlots party;          // 0x1F98..0x1FBF (party row ids, CtrlObjectParam_GetSlotTableBase)
-        u8   pad_1FC0[0x3C];                 // 0x1FC0..0x1FFB
+        CtrlObjectParamSlots party;          // 0x1F98..0x1FFB (party row ids, CtrlObjectParam_GetSlotTableBase)
         u8   bitmap_1FFC[0x186A];            // 0x1FFC..0x3865 (50000-bit bitmap)
         u8   bitmap_3866[0x28];              // 0x3866..0x388D (320-bit bitmap)
         u8   pad_388E[2];                    // 0x388E..0x388F
@@ -381,9 +397,6 @@ namespace cf {
         u8  pad_04[0x10 - 0x04];
         f32 field_10;           // +0x10: f32 scale
     };
-
-    // -- CtrlObjectParam_WriteU16RowEntry view: u16 row table with 2-byte header ---------------
-    // The value is written to row [index] (u16 rows starting at +2).
 
     // -- CtrlObjectParam_RampArtsStatStep view: arts stat object (getArtsDataBlock result) ----
     // The 0x78-byte stat record copied to the slot-0x224 result: u32 head,

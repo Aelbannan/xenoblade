@@ -201,7 +201,6 @@ void GimObjRefreshLodTimer(cf::CfGimmickObject* gimObj, u8 lod, int mode);
 // Cross-TU imports (retail names - C linkage keeps the raw names unmangled;
 // MWCC would otherwise append __F<argtypes> to global functions).
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-int CtrlObjectParam_HasSlotValue(int* data, int id);
 
 
 

@@ -21,7 +21,7 @@ extern "C" {
 
 
 // Tail view of a CVoiceHandle covering the voice sub-state index at +0x3F28
-// (same layout family as CScenarioLogOwner::field_0x3F28; the base header's
+// (the actor's CfObject::unk8C_3 at +0x3F28; the base header's
 // CVoiceHandle reaches +0x3F60 only as opaque padding).
 struct CVoiceHandleState {
     u8 _00[0x3F28];

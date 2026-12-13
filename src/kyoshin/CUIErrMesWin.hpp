@@ -31,7 +31,8 @@ extern char lbl_eu_805135E0[];
 // cf::CfGameManager error-message helper (ErrWin_RegEntryS1_48E4 dispatches 0x29/0x24).
 // Retail ships the no-arg-Fv mangled name verbatim; keep it under C linkage so
 // the call site binds to the retail symbol (same pattern as lookupEffectForResource).
-extern "C" void createBattleEffect__Q22cf13CfGameManagerFv(u32, u8*);
+namespace cf { class CfObjectMove; }
+extern "C" void createBattleEffect__Q22cf13CfGameManagerFv(u32, cf::CfObjectMove*);
 
 // Capsule geometry types used by ErrWin_PlayVoice_5254. nw4r defines these in
 // math_geometry.cpp (not in the shipped headers); identical layout here so the
@@ -77,93 +78,6 @@ extern "C" __declspec(noinline) void func_802B5148(CErrMesSub* sub);
 
 // Layout DrawInfo setup helper - retail emits the mangled name
 // SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo, so it is a plain C++ declaration.
-
-// Owner object for ErrWin_RegEntryS1_48E4: battle-object-like layout with the embedded
-// CfObjectMove at +0x3E9C (its address is passed to createBattleEffect), a flag
-// word at +0x3F00 (bit 1 = battle active) and a comparison word at +0x3F10.
-struct CErrMesOwner {
-    u8 _00[0x3E9C];             // 0x00..0x3E9B
-    u8 field_0x3E9C;            // 0x3E9C - embedded CfObjectMove sub-object
-    u8 _3E9D[0x3F00 - 0x3E9D];  // 0x3E9D..0x3EFF
-    u32 field_0x3F00;           // 0x3F00 - flag word (bit 1 = battle active)
-    u8 _3F04[0x3F10 - 0x3F04];  // 0x3F04..0x3F0F
-    u32 field_0x3F10;           // 0x3F10 - comparison word
-};
-
-
-// CfObjectMove-like view (MapFx_ResolveOwner result / error-message owner): the
-// embedded CObjectParam sub-object sits at +0x3E9C and its +0x4C virtual
-// (CObjectParam_getSelfObjectId) returns the actor/action id fed to
-// findObjectById.
-struct CErrMesObjView {
-    u8 _00[0x3E9C];
-    cf::CObjectParam objectParam;  // +0x3E9C
-};
-
-// Voice/actor record base (MapFx_ResolveOwner result, e.g. ErrWin_PlayBattleVoice_5970's actor
-// sources and ErrWin_PlayVoice_5254's candidate): vtable at +0 is the real actor
-// table (cf::CActorParam lineage; the voice-idle check is slot 138 at 0x2BC
-// via CActorParam_isBattleLocked, same as CVS_THREAD_HAGE / CBattleManager),
-// +0x4 is the actor-state sub-object (slot 0x30 via cf::CHelpBattleSub4::vf30
-// from CTitle.hpp), and +0x3E9C is the embedded voice-owner interface
-// (getPosition at 0xAC). Plain data - the pad vtables are gone.
-struct CErrMesVoiceHandle {
-    void* vtable;               // 0x00 - real actor vtable
-    cf::CHelpBattleSub4* unk4;  // 0x04 - actor-state sub-object
-    u8 _08[0x3E9C - 0x08];      // 0x08..0x3E9B
-    CVoiceOwnerIntf sub;        // 0x3E9C - embedded voice-owner interface
-};
-
-// d80 scene-object view
-struct CErrMesD80 {
-    u8 _00[0x10C];
-    f32 field_0x10C;  // +0x10C x
-    f32 field_0x110;  // +0x110 y
-    f32 field_0x114;  // +0x114 z
-};
-
-// Voice-list record (ErrWin_PlayVoice_5254 sweep 1): the list item points at the
-// embedded +0x3E9C sub-object, so the record base is item - 0x3E9C; the
-// active flag lives at +0x4590.
-struct CErrMesVoiceRecord {
-    u8 _00[0x3E9C];
-    CVoiceOwnerIntf sub;         // +0x3E9C - embedded voice-owner interface
-    u8 _3E9D[0x4590 - 0x3E9D];   // 0x3E9D..0x458F
-    u8 field_0x4590;             // +0x4590 active flag
-};
-
-// Gimmick-record sub-object (ErrWin_PlayVoice_5254 sweep 2): the +0x3E9C sub-object
-// carries per-record capsule parameters at +0x63C / +0x640.
-struct CErrMesGimmickSub : CVoiceOwnerIntf {
-    u8 _04[0x63C - 0x04];
-    f32 field_0x63C;  // +0x63C capsule radius
-    f32 field_0x640;  // +0x640 capsule offset-y
-};
-
-// Gimmick record (ErrWin_PlayVoice_5254 sweep 2): same embedding as the voice
-// record; item points at the +0x3E9C sub-object.
-struct CErrMesGimmickRecord {
-    u8 _00[0x3E9C];
-    CErrMesGimmickSub sub;       // +0x3E9C
-    u8 _3E9D[0x4590 - 0x3E9D];
-    u8 field_0x4590;             // +0x4590 active flag
-};
-
-// Enemy record (ErrWin_PlayVoice_5254 sweep 3): the list item points at the record
-// base; vtable at +0 (getPosition at 0xAC); active flag at +0x6F4.
-struct CErrMesEnemyRec {
-    CVoiceOwnerIntf sub;     // +0x00
-    u8 _04[0x6F4 - 0x04];
-    u8 field_0x6F4;          // +0x6F4 active flag
-};
-
-// Actor-source view (MapFx_ResolveOwner(findObjectById(...)) result): signed word
-// at +0x15E4 (battle-state counter compared against 4).
-struct CErrMesActor15E4 {
-    u8 _00[0x15E4];
-    s32 field_0x15E4;  // +0x15E4
-};
-
 
 // C-ABI imports used by the error-window state machine (retail-unmangled
 // names; C linkage stops MWCC appending a __F<argtypes> suffix).

@@ -18,16 +18,6 @@ struct CfGimmickLockSub {
     u16 timer;         // 0xB2
 };
 
-// Player object base (list-object pointer minus 0x3E9C) read by CfGimmickLock_MarkSlots.
-struct CfGimmickLockPlayer {
-    u8 pad_00[0x63C];
-    f32 field_63C;              // 0x63C - read by CfGimmickLock_Update (distance addend)
-    u8 pad_640[0x3374 - 0x640];
-    u32 flags3374;              // 0x3374 - per-player "locked" bit word
-    u8 pad_3378[0x456C - 0x3378];
-    u16 id456C;                 // 0x456C - lock id (>> 4 compared to lockId[])
-};
-
 // Lock gimmick (size 0x1FC).  Base fields used: field_04 (area position),
 // field_10 (area rotation), mCollider (area collider; its kind is also the
 // state index), field_64
@@ -56,7 +46,6 @@ public:
 typedef void (*CfGimmickLockSetPosFn)(void*, const f32*);
 typedef void (*CfGimmickLockSetYFn)(void*, f32);
 typedef void (*CfGimmickLockSetScaleFn)(void*, f32);
-typedef void* (*CfGimmickLockGetTargetFn)(void*);
 
 } // namespace cf
 

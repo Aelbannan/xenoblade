@@ -270,7 +270,7 @@ void cf::CfObjectEne::CObjectParam_UnkVirtualFunc4() {
     this->unk162A = 0;
     this->unk162B = 3;
     this->unk162C = 7;
-    u16 w456c = (u16)_6D0;
+    u16 w456c = mGroupId;
     s32 half = (s32)w456c >> 4;
     if (half != 0) {
         // level-name letter written into both name strings at +3
@@ -631,7 +631,7 @@ void cf::CfObjectEne::CActorParam_UnkVirtualFunc167() {
 // retail leaves it in r3).
 u32 cf::CfObjectEne::getEneBdatColumn(const char* column) {
     return getBdatStringColumnValue((void*)cf::CfGameManager::getGlobalPtr6409C(), column,
-                                    (u16)_6D0 >> 4);
+                                    mGroupId >> 4);
 }
 
 

@@ -15,8 +15,8 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" declarations (non-lbl_*, imports) | 1958 |
 | extern "C" definitions (forced names) | 1218 |
 | `self`/register-style params | 1921 |
-| `void*` (params + locals) | 4170 |
-| raw pointer offset arithmetic | 1114 |
+| `void*` (params + locals) | 4166 |
+| raw pointer offset arithmetic | 1112 |
 | deref-through-cast arithmetic | 242 |
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
@@ -49,8 +49,8 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 12868 | 1949272 |
-| **clean** | 5700 | 942540 |
-| accepted but dirty | 2263 | 427656 |
+| **clean** | 5702 | 945664 |
+| accepted but dirty | 2261 | 424532 |
 | accepted, body unlocated | 4905 | 579076 |
 
 - Clean TUs (every target clean): **74** / 665
@@ -59,13 +59,13 @@ Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| void* | 1009 |
+| void* | 1007 |
 | extC-def | 829 |
 | pseudo-member | 377 |
 | self | 282 |
 | extC-decl | 204 |
 | goto | 138 |
-| ptr-arith | 113 |
+| ptr-arith | 112 |
 | deref-arith | 25 |
 | asm | 17 |
 | rN | 16 |
@@ -94,12 +94,12 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 2144  |  inside accepted functions: **368**  |  unmatched: 1776
+- expression sites: 2142  |  inside accepted functions: **367**  |  unmatched: 1775
 
 | expression shape | sites | accepted |
 |---|---|---|
-| `cast_byte_ptr_arith` | 885 | 181 |
-| `ptr_offset_deref` | 405 | 65 |
+| `cast_byte_ptr_arith` | 884 | 180 |
+| `ptr_offset_deref` | 404 | 65 |
 | `cast_byte_offset_deref` | 372 | 34 |
 | `subscript_on_cast` | 243 | 35 |
 | `reinterpret_arith` | 225 | 49 |
@@ -421,7 +421,7 @@ Top TUs by view debt:
 | src/kyoshin/CTutorialList.cpp | 0 | 1 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CUIBattleManager.cpp | 6 | 1 | 22 | 31 | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | 4 |
 | src/kyoshin/CUICfManager.cpp | 24 | 32 | 0 | 18 | 11 | 0 | 0 | 0 | 199 | 4 | 0 | 0 | 0 | 53 | 26 |
-| src/kyoshin/CUIErrMesWin.cpp | 0 | 1 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CUIErrMesWin.cpp | 0 | 1 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CUIWindowManager.cpp | 11 | 23 | 20 | 17 | 0 | 0 | 0 | 0 | 101 | 5 | 0 | 0 | 0 | 33 | 27 |
 | src/kyoshin/action/CActParamAnim.cpp | 0 | 25 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/action/CActParamData.cpp | 0 | 2 | 0 | 31 | 0 | 0 | 0 | 0 | 56 | 0 | 0 | 0 | 0 | 14 | 5 |
@@ -455,7 +455,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/CfGimmickEne.cpp | 3 | 0 | 3 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfGimmickItem.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 3 | 0 |
 | src/kyoshin/cf/CfGimmickJump.cpp | 7 | 0 | 5 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CfGimmickLock.cpp | 0 | 0 | 3 | 5 | 3 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 3 | 0 |
+| src/kyoshin/cf/CfGimmickLock.cpp | 0 | 0 | 3 | 5 | 2 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/cf/CfGimmickObject.cpp | 0 | 0 | 18 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfGimmickWarp.cpp | 9 | 0 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfHikariItemManager.cpp | 1 | 2 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -546,7 +546,7 @@ Top TUs by view debt:
 | src/kyoshin/code_801F3BE0.cpp | 0 | 0 | 14 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/code_802405F4.cpp | 0 | 3 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 1 |
 | src/kyoshin/code_8025FB10.cpp | 3 | 4 | 0 | 3 | 1 | 0 | 0 | 0 | 338 | 0 | 0 | 0 | 0 | 1 | 0 |
-| src/kyoshin/code_8028130C.cpp | 0 | 4 | 0 | 3 | 5 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 4 | 2 |
+| src/kyoshin/code_8028130C.cpp | 0 | 4 | 0 | 1 | 4 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 3 | 1 |
 | src/kyoshin/code_80296E20.cpp | 0 | 1 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/code_802B8A3C.cpp | 0 | 0 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/code_802B9064.cpp | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -4012,7 +4012,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 0,
   "schedule_pragma": 0,
-  "void_ptr": 5
+  "void_ptr": 3
  },
  "src/kyoshin/CUIWindowManager.cpp": {
   "asm_insn_shim": 0,
@@ -4408,8 +4408,8 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 1,
   "init_side_effect": 0,
   "pseudo_member": 3,
-  "ptr_arith": 3,
-  "ptr_sites": 3,
+  "ptr_arith": 2,
+  "ptr_sites": 2,
   "schedule_pragma": 0,
   "self_params": 3,
   "void_ptr": 5
@@ -5403,11 +5403,11 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 3,
   "init_side_effect": 0,
   "pseudo_member": 0,
-  "ptr_arith": 5,
-  "ptr_sites": 4,
-  "ptr_sites_accepted": 2,
+  "ptr_arith": 4,
+  "ptr_sites": 3,
+  "ptr_sites_accepted": 1,
   "schedule_pragma": 0,
-  "void_ptr": 3
+  "void_ptr": 1
  },
  "src/kyoshin/code_80296898.cpp": {
   "asm_insn_shim": 0,

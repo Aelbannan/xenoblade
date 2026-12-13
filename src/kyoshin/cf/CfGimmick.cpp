@@ -10,6 +10,7 @@
 #include "kyoshin/CTaskGameImports.hpp"   // getInstance (UnkClass_805764CC)
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
 #include <nw4r/math.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/cf/CfGameManager.hpp"   // cf::CfGameManager
@@ -459,11 +460,11 @@ extern "C" int CfGimmick_CheckTriggerGated(u32 mask, CfGimmickCollider* gimmick,
 
 // A party member counts for trigger queries while alive and not flagged
 // 0x100000 in its +0x3F60 sub-object.
-static inline bool cfIsPlayerActive(CfPlayerBase* base) {
+static inline bool cfIsPlayerActive(cf::CfObjectActor* base) {
     if (base != 0) {
         if (base->CActorParam_getHp() <= 0.0f)
             return false;
-        if (base->subField3F60 != 0 && base->subField3F60->hasFlag100000())
+        if (base->mTarget[0] != 0 && base->mTarget[0]->hasFlag100000())
             return false;
         return true;
     }
@@ -532,18 +533,18 @@ extern "C" int CfGimmick_QueryTrigger(u32 mask, CfGimmickCollider* gimmick, cons
         }
         if (mask & 0x80) {
             if (mask & 0x10) {
-                CfPlayerBase* base = static_cast<CfPlayerBase*>((CfPlayerSpot*)cf::CfGameManager::getPlayer(0));
+                cf::CfObjectActor* base = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
                 if (cfIsPlayerActive(base)) {
-                    if (jumptable_eu_80535830[gimmick->kind](gimmick, ((cf::CfObject*)&static_cast<CfPlayerSpot&>(*base))->CfObject_getPosVector(), point))
+                    if (jumptable_eu_80535830[gimmick->kind](gimmick, base->CfObject_getPosVector(), point))
                         return 1;
                 }
             } else {
                 for (i = 0; i < 3; ++i) {
                     if (gGimmickPartyFlags & (0x10 << i))
                         continue;
-                    CfPlayerBase* base = static_cast<CfPlayerBase*>((CfPlayerSpot*)cf::CfGameManager::getPlayer(i));
+                    cf::CfObjectActor* base = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(i));
                     if (cfIsPlayerActive(base)) {
-                        if (jumptable_eu_80535830[gimmick->kind](gimmick, ((cf::CfObject*)&static_cast<CfPlayerSpot&>(*base))->CfObject_getPosVector(), point))
+                        if (jumptable_eu_80535830[gimmick->kind](gimmick, base->CfObject_getPosVector(), point))
                             return 1;
                     }
                 }
@@ -557,18 +558,18 @@ extern "C" int CfGimmick_QueryTrigger(u32 mask, CfGimmickCollider* gimmick, cons
                 return 1;
         }
     } else if (mask & 0x10) {
-        CfPlayerBase* base = static_cast<CfPlayerBase*>((CfPlayerSpot*)cf::CfGameManager::getPlayer(0));
+        cf::CfObjectActor* base = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
         if (cfIsPlayerActive(base)) {
-            if (jumptable_eu_80535830[gimmick->kind](gimmick, ((cf::CfObject*)&static_cast<CfPlayerSpot&>(*base))->CfObject_getPosVector(), point))
+            if (jumptable_eu_80535830[gimmick->kind](gimmick, base->CfObject_getPosVector(), point))
                 return 1;
         }
     } else {
         for (i = 0; i < 3; ++i) {
             if (gGimmickPartyFlags & (0x10 << i))
                 continue;
-            CfPlayerBase* base = static_cast<CfPlayerBase*>((CfPlayerSpot*)cf::CfGameManager::getPlayer(i));
+            cf::CfObjectActor* base = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(i));
             if (cfIsPlayerActive(base)) {
-                if (jumptable_eu_80535830[gimmick->kind](gimmick, ((cf::CfObject*)&static_cast<CfPlayerSpot&>(*base))->CfObject_getPosVector(), point))
+                if (jumptable_eu_80535830[gimmick->kind](gimmick, base->CfObject_getPosVector(), point))
                     return 1;
             }
         }
@@ -666,9 +667,8 @@ extern "C" int CfGimmick_CheckFightListPlayerAlive(u32 playerId) {
     int result = 1;
     float zero = 0.0f;
     while (it != list->end()) {
-        // List objects are the CfPlayerSpot subobject (+0x3E9C) of the player.
-        CfPlayerBase* base = static_cast<CfPlayerBase*>((CfPlayerSpot*)*it);
-        if ((int)base->id456C >> 4 == playerId) {
+        cf::CfObjectActor* base = static_cast<cf::CfObjectActor*>(*it);
+        if ((int)base->mGroupId >> 4 == playerId) {
             float hp = base->CActorParam_getHp();
             // Retail materializes the le-test through cror/mfcr/extrwi.
             int lowHP = hp <= zero;

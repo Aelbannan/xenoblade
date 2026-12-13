@@ -133,29 +133,6 @@ struct CfGimmickObject : public cf::CfObject {
 // Player object helpers are provided by cf::CfObject / cf::CfObjectMove
 // (vtable slots +0x74, +0xAC, +0xCC, +0x160 and raw field +0xC4).
 
-// Player sub-object (base at getPlayer(i)-0x3E9C) used for the per-player
-// eligibility checks in CfGimmick_QueryTrigger.
-struct CfPlayerSpot {
-    void** vtable;              // 0x00 (object at player+0x3E9C; slot 0xAC yields the target)
-};
-// Leading part of the player actor that precedes its +0x3E9C object sub-object:
-// the actor's CActorParam base (HP query at vtable +0x128).
-struct CfPlayerHead : cf::CActorParam {
-    u8 pad[0x3E9C - sizeof(cf::CActorParam)];
-};
-// Player base object scanned by CfGimmick_CheckFightListPlayerAlive.  HP is CActorParam::CActorParam_getHp at +0x128.
-// The fight-list / getPlayer object is its CfPlayerSpot base at +0x3E9C, so
-// static_cast between the two applies the null-checked 0x3E9C adjust.
-struct CfPlayerBase : CfPlayerHead, CfPlayerSpot {
-    u8 pad2[0x3F04 - 0x3EA0];
-    u32 field_3F04;             // 0x3F04 - state bits (0x40 raised by GimObjDriveSpawnEffects)
-    u32 field_3F08;             // 0x3F08 - state bits (0x08000000 raised by GimObjDriveSpawnEffects)
-    u8 pad3[0x3F60 - 0x3F0C];
-    cf::CActParamAnimGame* subField3F60; // 0x3F60 primary anim target (CfObjectMove::mTarget[0])
-    u8 pad4[0x456C - 0x3F64];
-    u16 id456C;                 // 0x456C - party id (high 12 bits) / slot (low nibble)
-};
-
 // CfGimmick::field_78 dispatch at +0x88 is driven through the CfObject view
 // (CfObject_pushRefreshValue slot, float arity) at the CfGimmick_PushRefreshValue
 // definition in CfGimmick.cpp.

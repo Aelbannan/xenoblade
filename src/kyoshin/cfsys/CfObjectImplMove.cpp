@@ -664,7 +664,7 @@ void cf::CfObjectImplMove::repositionEffect() {
                 }
                 if (mActor->f173() != 0 || clamped) {
                     mActor->field_3374 |= 0x2000000;
-                    SysWinLog_GateOwner((CScenarioLogOwner*)mActor);
+                    SysWinLog_GateOwner((cf::CfObjectActor*)mActor);
                 }
             }
         } else if (evt->field532 >= 100 &&

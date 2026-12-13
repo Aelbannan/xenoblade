@@ -27,12 +27,12 @@
 // (memberized: ErrWin_UpdateSub_515C -> CErrMesSub::Win_UpdateSub; declaration moved into class CErrMesSub)
 // (memberized: ErrWin_ClearAllLists_58A4 -> CErrMesSub::Win_ClearAllLists; declaration moved into class CErrMesSub)
 __declspec(noinline) void ErrWin_PlayVoice_5254(CErrMesSub* sub,
-                                                    CErrMesObjView* player,
-                                                    void* candidate, void* d80);
+                                                    cf::CfObjectActor* player,
+                                                    cf::CfObjectActor* candidate, void* d80);
 // ErrWin_PickOwnerRand_5AC8 is defined later in this TU; forward-declared so ErrWin_PlayBattleVoice_5970
 // (defined before it) can call it. C linkage: the retail symbol is the
 // unmangled global name ErrWin_PickOwnerRand_5AC8.
-int ErrWin_PickOwnerRand_5AC8(CErrMesOwner* a, CErrMesOwner* b, CErrMesOwner* c);
+int ErrWin_PickOwnerRand_5AC8(cf::CfObjectActor* a, cf::CfObjectActor* b, cf::CfObjectActor* c);
 
 // ErrWin_ResetRecord_4B84 (us-802b75f4) - reset an error-message record, then hand the
 // embedded sub-object to func_802B5148. Defined BEFORE func_802B5148's body so
@@ -159,21 +159,17 @@ void func_802B5148(CErrMesSub* sub) {
 void CErrMesSub::Win_UpdateSub(int flag) {
     if (flag != 0) {
         void* d80 = CfRes_getScene()->findCamera(-1);
-        CErrMesObjView* p1 =
-            reinterpret_cast<CErrMesObjView*>(
-                MapFx_ResolveOwner(cf::CfGameManager::getPlayer(0)));
-        CErrMesObjView* p2 =
-            reinterpret_cast<CErrMesObjView*>(
-                MapFx_ResolveOwner(cf::CfGameManager::getPlayer(0)));
-        void* candidate;
+        cf::CfObjectActor* p1 = MapFx_ResolveOwner(cf::CfGameManager::getPlayer(0));
+        cf::CfObjectActor* p2 = MapFx_ResolveOwner(cf::CfGameManager::getPlayer(0));
+        cf::CfObjectActor* candidate;
         if (p2 == 0) {
             candidate = 0;
         } else {
-            BOOL id = p2->objectParam.CObjectParam_getSelfObjectId();
+            BOOL id = p2->CObjectParam_getSelfObjectId();
             if (id == 0) {
                 candidate = 0;
             } else {
-                void* src = MapFx_ResolveOwner(findObjectById(id));
+                cf::CfObjectActor* src = MapFx_ResolveOwner(findObjectById(id));
                 if (src != 0) {
                     candidate = src;
                 } else {
@@ -196,8 +192,8 @@ void CErrMesSub::Win_UpdateSub(int flag) {
 // ErrWin_PlayVoice_5254 (us-802b7cc4) - play the error-message voice. Stub (matched in
 // a separate session); noinline keeps ErrWin_UpdateSub_515C's call a direct bl.
 __declspec(noinline) void ErrWin_PlayVoice_5254(CErrMesSub* sub,
-                                                    CErrMesObjView* player,
-                                                    void* candidate, void* d80) {}
+                                                    cf::CfObjectActor* player,
+                                                    cf::CfObjectActor* candidate, void* d80) {}
 // ErrWin_ClearAllLists_58A4 (us-802b8314) - clear the active flag on every live record in
 // the voice/actor list, the gimmick list and the enemy list, then clear this
 // sub-object's own active flag. The actor-list items point at the embedded
@@ -226,27 +222,21 @@ void CErrMesSub::Win_ClearAllLists() {
 // ErrWin_PickOwnerRand_5AC8, verifies the arts-state gate (testActorStatus, mode 0x803)
 // and allocates a 0xA0 voice handle before playing through the attacker's
 // embedded +0x3E9C sub-object. Always returns 0.
-extern "C" int ErrWin_PlayBattleVoice_5970(CErrMesOwner* owner, int actorA, int actorB) {
-    CErrMesVoiceHandle* hA = reinterpret_cast<CErrMesVoiceHandle*>(
-        MapFx_ResolveOwner(findObjectById(actorA)));
-    CErrMesVoiceHandle* hB = reinterpret_cast<CErrMesVoiceHandle*>(
-        MapFx_ResolveOwner(findObjectById(actorB)));
+extern "C" int ErrWin_PlayBattleVoice_5970(cf::CfObjectActor* owner, int actorA, int actorB) {
+    cf::CfObjectActor* hA = MapFx_ResolveOwner(findObjectById(actorA));
+    cf::CfObjectActor* hB = MapFx_ResolveOwner(findObjectById(actorB));
     if (hA == 0 || hB == 0) return 0;
-    if (reinterpret_cast<cf::CActorParam*>(hA)->CActorParam_isBattleLocked() != 0) return 0;
-    if (reinterpret_cast<cf::CActorParam*>(hB)->CActorParam_isBattleLocked() != 0) return 0;
-    int voiceId = ErrWin_PickOwnerRand_5AC8(owner, reinterpret_cast<CErrMesOwner*>(hA),
-                                reinterpret_cast<CErrMesOwner*>(hB));
+    if (hA->CActorParam_isBattleLocked() != 0) return 0;
+    if (hB->CActorParam_isBattleLocked() != 0) return 0;
+    int voiceId = ErrWin_PickOwnerRand_5AC8(owner, hA, hB);
     if (voiceId <= 0) return 0;
 
-    // Query the attacker's +4 arts-state sub-object and gate on its word.
-    u32 val = *hA->unk4->vf30();
+    // Query the attacker's arts-state word and gate on it.
+    u32 val = *(u32*)static_cast<cf::CObjectState*>(hA->cf::CActorState::unk4)->getStateData();
     if (testActorStatus(hA, &val, 0x803) == 0) return 0;
     if (CCharVoiceMan_DispatchById(0xa0, 1) == 0) return 0;
 
-    // Retail upcasts the actor to its +0x3E9C voice base in place (null stays
-    // null); the view struct models that base as the `sub` member.
-    if (hA != 0) hA = reinterpret_cast<CErrMesVoiceHandle*>(&hA->sub);
-    RequestVoicePlayback(reinterpret_cast<cf::CCharVoice*>(hA), voiceId, 0xa0);
+    RequestVoicePlayback((cf::CCharVoice*)static_cast<cf::CfObjectMove*>(hA), voiceId, 0xa0);
     return 0;
 }
 
@@ -256,10 +246,10 @@ extern "C" int ErrWin_PlayBattleVoice_5970(CErrMesOwner* owner, int actorA, int 
 // then maps the two actors' battle states (HpVoice_MapSubState) to a voice id
 // (0x900..0x902) or -1. C linkage so the definition emits the retail
 // unmangled name ErrWin_PickOwnerRand_5AC8.
-int ErrWin_PickOwnerRand_5AC8(CErrMesOwner* a, CErrMesOwner* b, CErrMesOwner* c) {
-    if (!(a->field_0x3F00 & 0x4)) return -1;
-    if (!(b->field_0x3F00 & 0x2)) return -1;
-    if (!(c->field_0x3F00 & 0x2)) return -1;
+int ErrWin_PickOwnerRand_5AC8(cf::CfObjectActor* a, cf::CfObjectActor* b, cf::CfObjectActor* c) {
+    if (!(a->unk64 & 0x4)) return -1;
+    if (!(b->unk64 & 0x2)) return -1;
+    if (!(c->unk64 & 0x2)) return -1;
     if (ml::math::mtRand(100) >= 25) return -1;
     int x = HpVoice_MapSubState((CVoiceHandle*)b);
     int y = HpVoice_MapSubState((CVoiceHandle*)c);
@@ -322,28 +312,21 @@ void func_802B48B8(CErrMesEntry* entry) {
 // same owner word; otherwise store the owner word, mark the record active and
 // snapshot the battle-active bit. On a fresh registration dispatch 0x29 (or
 // 0x24 when battle is not active) with the owner's +0x3E9C sub-object.
-void ErrWin_RegEntryS1_48E4(CErrMesEntry* entry, CErrMesOwner* owner) {
+void ErrWin_RegEntryS1_48E4(CErrMesEntry* entry, cf::CfObjectActor* owner) {
     int flag;
-    if (entry->field_4 == 1 && entry->field_0 == owner->field_0x3F10) {
+    if (entry->field_4 == 1 && entry->field_0 == owner->field_0x74) {
         flag = 0;
     } else {
-        entry->field_0 = owner->field_0x3F10;
+        entry->field_0 = owner->field_0x74;
         entry->field_4 = 1;
-        entry->field_8 = (u8)((owner->field_0x3F00 >> 1) & 1);
+        entry->field_8 = (u8)((owner->unk64 >> 1) & 1);
         flag = 1;
     }
     if (flag != 0) {
-        if (owner->field_0x3F00 & 0x2) {
-            // Pass the embedded +0x3E9C sub-object address, or 0 when owner is
-            // null. Expressed as default+override so MWCC emits the retail
-            // conditional `addi` (no separate null materialization).
-            u8* sub = reinterpret_cast<u8*>(owner);
-            if (owner != 0) sub = &owner->field_0x3E9C;
-            createBattleEffect__Q22cf13CfGameManagerFv(0x29, sub);
+        if (owner->unk64 & 0x2) {
+            createBattleEffect__Q22cf13CfGameManagerFv(0x29, owner);
         } else {
-            u8* sub = reinterpret_cast<u8*>(owner);
-            if (owner != 0) sub = &owner->field_0x3E9C;
-            createBattleEffect__Q22cf13CfGameManagerFv(0x24, sub);
+            createBattleEffect__Q22cf13CfGameManagerFv(0x24, owner);
         }
     }
 }
@@ -352,38 +335,32 @@ void ErrWin_RegEntryS1_48E4(CErrMesEntry* entry, CErrMesOwner* owner) {
 // registration, snapshot the battle-active bit and dispatch 0x27 (or 0x11
 // when the actor's battle counter is below 4) with the owner's +0x3E9C
 // sub-object.
-void ErrWin_RegEntryS2_4968(CErrMesEntry* entry, CErrMesOwner* owner) {
+void ErrWin_RegEntryS2_4968(CErrMesEntry* entry, cf::CfObjectActor* owner) {
     int flag;
-    if (entry->field_4 == 2 && entry->field_0 == owner->field_0x3F10) {
+    if (entry->field_4 == 2 && entry->field_0 == owner->field_0x74) {
         flag = 0;
     } else {
-        entry->field_0 = owner->field_0x3F10;
+        entry->field_0 = owner->field_0x74;
         entry->field_4 = 2;
-        entry->field_8 = (u8)((owner->field_0x3F00 >> 1) & 1);
+        entry->field_8 = (u8)((owner->unk64 >> 1) & 1);
         flag = 1;
     }
     if (flag != 0) {
-        if (owner->field_0x3F00 & 0x2) {
-            CErrMesActor15E4* src = reinterpret_cast<CErrMesActor15E4*>(
-                MapFx_ResolveOwner(findObjectById(
-                    reinterpret_cast<CErrMesObjView*>(owner)
-                        ->objectParam.CObjectParam_getSelfObjectId())));
+        if (owner->unk64 & 0x2) {
+            cf::CfObjectActor* src =
+                MapFx_ResolveOwner(findObjectById(owner->CObjectParam_getSelfObjectId()));
             // Materialise the battle-counter check as a 0/1 word (retail keeps
             // it in r0 and re-tests it) rather than fusing it into a branch.
             int cond;
             if (src != 0) {
-                cond = src->field_0x15E4 >= 4;
+                cond = src->unk15E4 >= 4;
             } else {
                 cond = 0;
             }
             if (cond == 0) {
-                u8* sub = reinterpret_cast<u8*>(owner);
-                if (owner != 0) sub = &owner->field_0x3E9C;
-                createBattleEffect__Q22cf13CfGameManagerFv(0x11, sub);
+                createBattleEffect__Q22cf13CfGameManagerFv(0x11, owner);
             } else {
-                u8* sub = reinterpret_cast<u8*>(owner);
-                if (owner != 0) sub = &owner->field_0x3E9C;
-                createBattleEffect__Q22cf13CfGameManagerFv(0x27, sub);
+                createBattleEffect__Q22cf13CfGameManagerFv(0x27, owner);
             }
         }
     }
@@ -393,43 +370,35 @@ void ErrWin_RegEntryS2_4968(CErrMesEntry* entry, CErrMesOwner* owner) {
 // registration, snapshot the battle-active bit; when battle is active dispatch
 // 0x28 (or 0x12 when the actor's battle counter is below 4) with the owner's
 // +0x3E9C sub-object, otherwise dispatch 0x25.
-void ErrWin_RegEntryS3_4A68(CErrMesEntry* entry, CErrMesOwner* owner) {
+void ErrWin_RegEntryS3_4A68(CErrMesEntry* entry, cf::CfObjectActor* owner) {
     int flag;
-    if (entry->field_4 == 3 && entry->field_0 == owner->field_0x3F10) {
+    if (entry->field_4 == 3 && entry->field_0 == owner->field_0x74) {
         flag = 0;
     } else {
-        entry->field_0 = owner->field_0x3F10;
+        entry->field_0 = owner->field_0x74;
         entry->field_4 = 3;
-        entry->field_8 = (u8)((owner->field_0x3F00 >> 1) & 1);
+        entry->field_8 = (u8)((owner->unk64 >> 1) & 1);
         flag = 1;
     }
     if (flag != 0) {
-        if (owner->field_0x3F00 & 0x2) {
-            CErrMesActor15E4* src = reinterpret_cast<CErrMesActor15E4*>(
-                MapFx_ResolveOwner(findObjectById(
-                    reinterpret_cast<CErrMesObjView*>(owner)
-                        ->objectParam.CObjectParam_getSelfObjectId())));
+        if (owner->unk64 & 0x2) {
+            cf::CfObjectActor* src =
+                MapFx_ResolveOwner(findObjectById(owner->CObjectParam_getSelfObjectId()));
             // Materialise the battle-counter check as a 0/1 word (retail keeps
             // it in r0 and re-tests it) rather than fusing it into a branch.
             int cond;
             if (src != 0) {
-                cond = src->field_0x15E4 >= 4;
+                cond = src->unk15E4 >= 4;
             } else {
                 cond = 0;
             }
             if (cond == 0) {
-                u8* sub = reinterpret_cast<u8*>(owner);
-                if (owner != 0) sub = &owner->field_0x3E9C;
-                createBattleEffect__Q22cf13CfGameManagerFv(0x12, sub);
+                createBattleEffect__Q22cf13CfGameManagerFv(0x12, owner);
             } else {
-                u8* sub = reinterpret_cast<u8*>(owner);
-                if (owner != 0) sub = &owner->field_0x3E9C;
-                createBattleEffect__Q22cf13CfGameManagerFv(0x28, sub);
+                createBattleEffect__Q22cf13CfGameManagerFv(0x28, owner);
             }
         } else {
-            u8* sub = reinterpret_cast<u8*>(owner);
-            if (owner != 0) sub = &owner->field_0x3E9C;
-            createBattleEffect__Q22cf13CfGameManagerFv(0x25, sub);
+            createBattleEffect__Q22cf13CfGameManagerFv(0x25, owner);
         }
     }
 }

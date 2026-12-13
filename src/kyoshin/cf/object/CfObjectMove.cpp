@@ -112,7 +112,7 @@ CfObjectMove::CfObjectMove() {
     field_6CC = 1;
     field_6CE = -1;
     field_6CF = -1;
-    _6D0 = 0;
+    mGroupId = 0;
     mField6D4 = 0;
     mField6D8 = 0;
     mField6DC = 0;

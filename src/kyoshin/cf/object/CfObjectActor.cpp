@@ -409,9 +409,9 @@ float CfObjectActor::CfObjectActor_getAdjustedFacing() {
 }
 
 float CfObjectActor::CfObjectActor_readActionScale() {
-    // Word at absolute offset 0x3E74 (CAIAction trailer area) is used as a
-    // pointer to an object holding a float at +0x7C.
-    cf::CfFloat7C* p = reinterpret_cast<cf::CfFloat7C*>(reinterpret_cast<cf::CfActorField3E74*>(this)->field_0x3E74);
+    // The CAIAction trailer slot's +0x18 word is a pointer to an object
+    // holding a float at +0x7C.
+    cf::CfFloat7C* p = reinterpret_cast<cf::CfFloat7C*>(trailer.unk18);
     if (p == 0) return lbl_eu_8066776C;
     return p->field_0x7C;
 }

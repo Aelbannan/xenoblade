@@ -47,7 +47,7 @@ void CVS_THREAD_ORDER::startOrderThreadPlayback() {
     mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_ORDER::dispatchOrderThreadPlayback);
 
-    if (((BattleMgrView*)cf::CBattleManager::getInstance())->field_0x20C8 != 0) {
+    if (static_cast<s16>(cf::CBattleManager::getInstance()->unk20C8.unk0) != 0) {
         // Battle is active: jump straight to playback.
         self->PlayThreadVoice();
         return;
@@ -95,7 +95,7 @@ void CVS_THREAD_ORDER::dispatchOrderThreadPlayback() {
     if (IsThreadVoiceActive(self) != 0) {
         return;
     }
-    if (((BattleMgrView*)cf::CBattleManager::getInstance())->field_0x20C8 != 0) {
+    if (static_cast<s16>(cf::CBattleManager::getInstance()->unk20C8.unk0) != 0) {
         self->PlayThreadVoice();
         return;
     }
@@ -158,9 +158,9 @@ OrderConfigEntry lbl_eu_8053B840[8] = {
 // the gimmick list comparing each object's name against 0x803. Play the found
 // entry's voice. Returns 0 unconditionally.
 // Look up the order-config row keyed by the object's +0x3F28 id.
-static inline OrderConfigEntry* findOrderConfig(GimmickHandleData* obj) {
+static inline OrderConfigEntry* findOrderConfig(cf::CfObjectActor* obj) {
     for (OrderConfigEntry* e = lbl_eu_8053B840; e->key != 0; e++) {
-        if (e->key == obj->field_3F28) {
+        if (e->key == obj->unk8C_3) {
             return e;
         }
     }
@@ -169,12 +169,12 @@ static inline OrderConfigEntry* findOrderConfig(GimmickHandleData* obj) {
 
 int requestOrderConfigVoice() {
     OrderConfigEntry* cfg;
-    CVoiceHandle* handle = (CVoiceHandle*)MapFx_ResolveOwner((void*)cf::CfGameManager::getPlayer(0));
+    cf::CfObjectActor* handle = MapFx_ResolveOwner((void*)cf::CfGameManager::getPlayer(0));
     if (handle == NULL) {
         cfg = NULL;
     } else {
-        int sel = ((CVoiceSelView*)&handle->voice)->mAt4C();
-        GimmickHandleData* src = (GimmickHandleData*)MapFx_ResolveOwner(findObjectById(sel));
+        int sel = handle->CObjectParam_getSelfObjectId();
+        cf::CfObjectActor* src = MapFx_ResolveOwner(findObjectById(sel));
         if (src == NULL) {
             cfg = NULL;
         } else {
@@ -182,11 +182,11 @@ int requestOrderConfigVoice() {
         }
     }
     if (cfg == NULL) {
-        BattleMgrView* bm = (BattleMgrView*)cf::CBattleManager::getInstance();
+        cf::CBattleManager* bm = cf::CBattleManager::getInstance();
         int count = 0;
-        u8* p = *(u8**)bm->listHead;
-        u8* list = bm->listHead;
-        for (; p != list; p = *(u8**)p) {
+        _reslist_node<cf::CfObjectActor*>* p = bm->mActorList3.mStartNodePtr->mNext;
+        _reslist_node<cf::CfObjectActor*>* list = bm->mActorList3.mStartNodePtr;
+        for (; p != list; p = p->mNext) {
             count++;
         }
         if (count <= 0) {
@@ -195,9 +195,8 @@ int requestOrderConfigVoice() {
             cfg = NULL;
             reslist<cf::CfObject*>* glist = getReslistB48();
             for (reslist<cf::CfObject*>::iterator it = glist->begin(); it != glist->end(); ++it) {
-                GimmickHandleData* gh = (GimmickHandleData*)static_cast<cf::CfObjectActor*>(*it);
-                GimmickNameValue* nameObj = ((CGimmickNameView*)gh->field_4)->mAt30();
-                u32 val = nameObj->name;
+                cf::CfObjectActor* gh = static_cast<cf::CfObjectActor*>(*it);
+                u32 val = *(u32*)static_cast<cf::CObjectState*>(gh->cf::CActorState::unk4)->getStateData();
                 if (testActorStatus(gh, &val, 0x803) != 0) {
                     OrderConfigEntry* e = findOrderConfig(gh);
                     if (e != NULL) {

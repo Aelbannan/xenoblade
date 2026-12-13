@@ -757,7 +757,7 @@ virtual void* CActorParam_getBonusStats(); //0x22C (retail impl returns the +0x1
 
         UNKTYPE* unk15DC;
         CActorParamStatusTable* unk15E0;
-        u32 unk15E4;
+        s32 unk15E4;
         float unk15E8;
         u32 unk15EC;
         s32 unk15F0;          // 0x15F0 busy/state word (signed compares at every reader)

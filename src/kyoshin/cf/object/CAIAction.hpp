@@ -119,7 +119,7 @@ public:
     // 0x0: vtable
     CAIActionRing ring; // 0x4 .. 0x21C (slot queue at 0xC)
     CAIActionEntry entries[160]; // 0x21C .. 0xADC (160 * 0xE)
-    u8 trailer[0x20];  // 0xADC .. 0xAFC (CAIActionSlot)
+    CAIActionSlot trailer; // 0xADC .. 0xAFC
     u32 unkAFC;        // 0xAFC
     u8 unkB00;         // 0xB00
     u8 padB01[0xF];    // 0xB01

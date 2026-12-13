@@ -293,7 +293,7 @@ namespace cf {
         u16 field_6CC;          // 0x6CC-0x6CD (u16 read by CfObjectMove::setModelDisplayFlag)
         s8 field_6CE;           // 0x6CE
         s8 field_6CF;            // 0x6CF
-        s16 _6D0;               // 0x6D0-0x6D1 (ctor stores 0)
+        u16 mGroupId;           // 0x6D0-0x6D1 group id (high 12 bits) / slot (low nibble); ctor stores 0
         u8 _6D2[2];             // 0x6D2-0x6D3
         CScnItemAnim* mField6D4; // 0x6D4-0x6D7 anim item (initMcaFile of mField708)
         CScnItemAnim* mField6D8; // 0x6D8-0x6DB anim item (CScn::createItemAnim)

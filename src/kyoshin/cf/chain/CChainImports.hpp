@@ -13,7 +13,6 @@
 // addresses through to the reset helpers).
 struct CBattleChainMenuState;
 struct CErrMesEntry;
-struct CErrMesOwner;
 
 // CChain_PickVoiceId is defined in this TU (C linkage inherited from the extern
 // "C" block below, so both the definition and the call reloc stay unmangled).
@@ -126,9 +125,9 @@ extern "C" {
     // Chain-menu / err-mes helpers (CMenuBattleChain.cpp / CUIErrMesWin.cpp).
 
     extern "C++" void func_802B48B8(CErrMesEntry* self);
-    extern "C++" void ErrWin_RegEntryS1_48E4(CErrMesEntry* self, CErrMesOwner* owner);
-    extern "C++" void ErrWin_RegEntryS2_4968(CErrMesEntry* self, CErrMesOwner* owner);
-    extern "C++" void ErrWin_RegEntryS3_4A68(CErrMesEntry* self, CErrMesOwner* owner);
+    extern "C++" void ErrWin_RegEntryS1_48E4(CErrMesEntry* self, cf::CfObjectActor* owner);
+    extern "C++" void ErrWin_RegEntryS2_4968(CErrMesEntry* self, cf::CfObjectActor* owner);
+    extern "C++" void ErrWin_RegEntryS3_4A68(CErrMesEntry* self, cf::CfObjectActor* owner);
     // Error-message record register helpers (CUIErrMesWin.cpp) - same family
     // as func_802B48A0 / func_802B48B8 above (chain-state codes 1/2/3).
     // Battle-chain menu helpers (CMenuBattleChain.cpp).

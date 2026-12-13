@@ -944,7 +944,7 @@ CfPartsElem4C* CPartsChange_FindEntryById(u8* mgr, u32 id) {
 
 extern "C" CfPartsElem4C* CPartsChange_FindPartsElem(u8* mgr, u8* obj) {
     if ((asActor(obj)->unk64 & 0x4) != 0) {
-        u16 raw = *(u16*)&asActor(obj)->_6D0;
+        u16 raw = asActor(obj)->mGroupId;
         u32 idx = (u32)((s32)raw >> 4);
         if (idx != 0) {
             CfPartsElem4C* p = reinterpret_cast<CfPartsManager*>(mgr)->mElems.mElems;

@@ -6,19 +6,18 @@
 // retail emits their mangled names). The argument record types are declared
 // with their owning header, CSysWinScenarioLog.hpp; only pointers cross this
 // boundary here.
-struct CScenarioLogOwner;
+namespace cf { class CfObjectActor; class CActorParam; }
 struct CScenarioLogArg2;
-struct CSysWinDevice;
 
 void SysWinLog_PollBattleEnd();
 void SysWinLog_ResetState();
 void SysWinLog_PollBattleStart();
-void SysWinLog_PollSequenceProgress(CScenarioLogOwner* owner, s32 value,
+void SysWinLog_PollSequenceProgress(cf::CfObjectActor* owner, s32 value,
                                     CScenarioLogArg2* arg);
-void SysWinLog_DrivePair(CScenarioLogOwner* first, CScenarioLogOwner* second);
-void SysWinLog_LatchOneShot(CSysWinDevice* device);
-void SysWinLog_GateDevice(CSysWinDevice* device);
-void SysWinLog_GateOwner(CScenarioLogOwner* owner);
+void SysWinLog_DrivePair(cf::CfObjectActor* first, cf::CfObjectActor* second);
+void SysWinLog_LatchOneShot(cf::CActorParam* device);
+void SysWinLog_GateDevice(cf::CActorParam* device);
+void SysWinLog_GateOwner(cf::CfObjectActor* owner);
 void SysWinLog_AdvanceTiers(s32 value);
 void SysWinLog_ScanGrid(u8* self);
 

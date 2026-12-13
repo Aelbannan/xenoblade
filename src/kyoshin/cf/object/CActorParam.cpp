@@ -751,7 +751,7 @@ void cf::CActorParam::CActorParam_updateStatusEntries(float dt) {
         bool ok = (b >= 1 && b <= 0x18);
         if (!ok) flag = false;
     }
-    SysWinLog_LatchOneShot((CSysWinDevice*)this);
+    SysWinLog_LatchOneShot(this);
 
     cf::CBattleStateEntry* entries =
         (cf::CBattleStateEntry*)static_cast<cf::CBattleState&>(*this).unk8;
@@ -833,7 +833,7 @@ unk28_done:
                 if (this->CBattleState_isStatusActive(1)) f15 = 0.0f;
                 int dmgKind = (f15 < 0.0f) ? 3 : 1;
                 this->CActorParam_applyDamage((float)(-(int)f15), dmgKind, 0, 0);
-                SysWinLog_GateDevice((CSysWinDevice*)this);
+                SysWinLog_GateDevice(this);
                 break;
             }
             case 0x66: case 0x67: case 0x68: case 0x69: {
@@ -962,7 +962,7 @@ unk28_done:
                 }
                 int dmgKind = (f15 < 0.0f) ? 3 : 1;
                 this->CActorParam_applyDamage((float)(-(int)f15), dmgKind, 0, 0);
-                SysWinLog_GateDevice((CSysWinDevice*)this);
+                SysWinLog_GateDevice(this);
                 if (this->CBattleState_isStatusActive(9)) this->CBattleState_clearStatusId(9);
                 break;
             }
@@ -1082,7 +1082,7 @@ unk28_done:
                 if (this->CBattleState_isStatusActive(1)) a = 0;
                 int dmgKind = (a >= 0) ? 2 : 3;
                 this->CActorParam_applyDamage((float)(-a), dmgKind, 0, 0);
-                SysWinLog_GateDevice((CSysWinDevice*)this);
+                SysWinLog_GateDevice(this);
                 int code;
                 switch (classifyBattleCommand(e->unk0C)) {
                 case 4: code = 0x42; break;

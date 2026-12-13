@@ -193,8 +193,7 @@ void cf::CfGimmickLock::CfGimmick_Update() {
         // Timed proximity probe: when the player stands inside the region long
         // enough, consume the key resource and open the lock.
         if ((field_66 & 0x4) == 0 && field_6A != 0) {
-            cf::CfGimmickLockPlayer* player =
-                (cf::CfGimmickLockPlayer*)cf::CfGameManager::getPlayer(0);
+            cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
             if (player != 0) {
                 if ((field_74 & 0x4) != 0) {
                     if (CfGimmick_IsMessageSystemBusy() == 0) {
@@ -202,11 +201,9 @@ void cf::CfGimmickLock::CfGimmick_Update() {
                     }
                 } else if (field_1F8 <= 0) {
                     field_1F8 = 0;
-                    player = (cf::CfGimmickLockPlayer*)cf::CfGameManager::getPlayer(0);
-                    f32 f31 = player->field_63C;
-                    CfGimmickLockGetTargetFn getTarget =
-                        *(CfGimmickLockGetTargetFn*)(*(u32*)player + 0xac);
-                    void* target = getTarget(player);
+                    player = cf::CfGameManager::getPlayer(0);
+                    f32 f31 = player->mField63C;
+                    void* target = player->CfObject_getPosVector();
                     if (ColiCheckMoveRadius(&subA, target, 1, 0, 0.01f + f31) != 0) {
                         if ((field_74 & 0x8) == 0) {
                             CfGimmick_PostGimmickName(field_6A);
@@ -485,7 +482,7 @@ void CfGimmickLock_Activate(cf::CfGimmickLock* self) {
 // flagged "locked" (or unflagged when the lock is released).
 void CfGimmickLock_MarkSlots(cf::CfGimmickLock* self, int flag) {
     reslist<cf::CfObject*>* list;
-    CfGimmickLockPlayer* base;
+    cf::CfObjectActor* base;
     u32 id;
     u32 mask = 0x20;
 
@@ -501,15 +498,15 @@ void CfGimmickLock_MarkSlots(cf::CfGimmickLock* self, int flag) {
 
     list = getReslistB48();
     for (_reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext; node != list->mStartNodePtr; node = node->mNext) {
-        base = (CfGimmickLockPlayer*)static_cast<cf::CfObjectActor*>(node->mItem);
-        id = (u32)((s32)base->id456C >> 4);
+        base = static_cast<cf::CfObjectActor*>(node->mItem);
+        id = (u32)((s32)base->mGroupId >> 4);
         for (int i = 0; i < 4; ++i) {
             if (self->lockId[i] != 0 && id == self->lockId[i]) {
                 if (flag != 0) {
-                    base->flags3374 |= 0x800000;
+                    base->unk3374 |= 0x800000;
                     self->field_74 |= mask << i;
                 } else {
-                    base->flags3374 &= ~0x800000;
+                    base->unk3374 &= ~0x800000;
                 }
                 break;
             }

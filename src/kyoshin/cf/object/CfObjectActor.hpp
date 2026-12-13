@@ -152,13 +152,6 @@ namespace cf {
         float field_0x7C;  // 0x7C
     };
 
-    // View of CfObjectActor's word at absolute offset 0x3E74 (CAIAction
-    // trailer-area word, used as a pointer by CfObjectActor_readActionScale).
-    struct CfActorField3E74 {
-        u8 _pad[0x3E74];
-        u32 field_0x3E74;  // 0x3E74
-    };
-
     // View of CfObjectActor's pointer at absolute offset 0x04 (the
     // CActorState sub-object pointer): its vtable slot +0x30 returns a u32*
     // whose first word is the actor id queried by testActorStatus.

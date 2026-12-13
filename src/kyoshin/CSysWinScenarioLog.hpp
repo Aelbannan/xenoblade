@@ -66,7 +66,6 @@ public:
 // SysWinLog_GateDevice vtable view on the device object: with -RTTI, index N sits at
 // vtable offset (N+2)*4, so mAt9C (index 37) lands on 0x9c and mAt2BC (index
 // 173) on 0x2bc. The slab virtuals are padding to reach those indices.
-struct CScenarioLogOwner;
 // Minimal intrusive singly-linked list node used by the battle-list scans
 // in this unit (next pointer at +0x00).
 struct CSysWinListNode {
@@ -153,83 +152,11 @@ struct CSysWinPadView {
     u32 mButtons; // +0x4
 };
 
-// Sub-object structure used by SysWinLog_AdvanceOwnerLadder: the owner stores a pointer to a
-// small sub-state object at +0x3F60 whose +0x8 points at an inner object with
-// a u32 sub-state value at +0x18.
-struct CScenarioLogSubInner {
-    u8 _0[0x18];
-    u32 field_0x18;                      // +0x18 sub-state value
-};
-struct CScenarioLogSub {
-    u8 _0[0x8];
-    CScenarioLogSubInner* field_0x8;     // +0x8
-};
-
-// SysWinLog_PollSequenceProgress / SysWinLog_AdvanceOwnerLadder / SysWinLog_DriveCounters argument view: a big object
-// with a scenario-flag dword at +0x3F00 (bit 1 = gate), a u16 flag at
-// +0x3E6C (bit 12), and an embedded player object whose address at +0x3E9C is
-// compared against CfGameManager::getPlayer(0). The sub-state tracking fields
-// (+0x3F28 u16 index, +0x3F60 sub-object pointer) are read by SysWinLog_AdvanceOwnerLadder.
-struct CScenarioLogOwner {
-    u8 _0[0x4];
-    void* field_0x4;                     // +0x4 arts-state source object (SysWinLog_CheckOpenGate)
-    u8 _8[0x3374 - 0x8];
-    u32 field_0x3374;                    // +0x3374 device flags (SysWinLog_ScanDeviceOwners)
-    u8 _3378[0x3E6C - 0x3378];
-    u16 field_0x3E6C;                    // +0x3E6C flags (bit 12 = forced player)
-    u8 _3E6E[0x3E9C - 0x3E6E];
-    u8 field_0x3E9C;                     // +0x3E9C embedded player marker (address compared to getPlayer(0))
-    u8 _3E9D[0x3F00 - 0x3E9D];
-    u32 field_0x3F00;                    // +0x3F00 scenario flag word (bit 0 = gate)
-    u8 _3F04[0x3F28 - 0x3F04];
-    u16 field_0x3F28;                    // +0x3F28 sub-state index (0x8 -> base 3)
-    u8 _3F2A[0x3F60 - 0x3F2A];
-    CScenarioLogSub* field_0x3F60;       // +0x3F60 sub-state object
-};
-
 // Type returned by SysWinLog_DriveCounters's per-object virtual calls (vtable offset
 // 0x224): the field_0 scalar drives the 0x5d / 0x5e close comparison.
 struct CSysWinDevEntry {
     u32 field_0;                          // +0x0
 };
-
-// SysWinLog_DriveCounters arg0 view: the device object. Only the flag word at +0x3374
-// is read directly here; the vtable calls are dispatched via the helpers below.
-struct CSysWinDevice {
-    u8 _0[0x3374];
-    u32 field_0x3374;                     // +0x3374 flags
-};
-
-// SysWinLog_DriveCounters device-object vtable view: with -RTTI a virtual declared at
-// index N lands at vtable offset (N+2)*4, so mAtE0 (index 54) sits on 0xE0 and
-// mAt224 (index 135) on 0x224. Genuine virtual calls make MWCC emit retail's
-// `lwz r12, 0(rN) / lwz r12, off(r12) / mtctr / bctrl` dispatch.
-// SysWinLog_DriveCounters helper: invoke a virtual at a runtime vtable offset on a raw
-// object pointer. MWCC cannot express these as member calls without emitting a
-// whole new vtable, so the call goes through the object's stored vtable.
-inline u32 csysWinCallE0(void* self) {
-    return ((cf::CActorParam*)self)->CActorParam_getActorType();
-}
-inline CScenarioLogOwner* csysWinCall9C(void* self) {
-    return (CScenarioLogOwner*)((cf::CActorParam*)self)->CBattleState_getOwner();
-}
-inline CSysWinDevEntry* csysWinCall224(void* self) {
-    return (CSysWinDevEntry*)((cf::CActorParam*)self)->CActorParam_getBattleParams();
-}
-
-// Vtable view of the scenario-log owner's virtual table used by
-// SysWinLog_GateOwner / SysWinLog_DrivePair: the dispatch target sits at retail vtable
-// offset 0x28c. With -RTTI on, MWCC inserts a 2-entry (offset-to-top +
-// typeinfo) vtable prefix, so a virtual declared at index N lands at vtable
-// offset (N+2)*4: the 161 slab virtuals below place mAt28C at index 161 ->
-// (161+2)*4 = 0x28c. A genuine virtual call makes MWCC emit the retail
-// `lwz r12, 0(rN) / lwz r12, 0x28c(r12) / mtctr / bctrl` dispatch sequence.
-// SysWinLog_GateOwner / SysWinLog_DrivePair helper: invoke the virtual at vtable offset
-// 0x28c on a scenario-log owner object. Retail uses the returned device/window
-// object as an argument to SysWinLog_DriveCounters.
-inline CSysWinDevice* csysWinCall28C(CScenarioLogOwner* self) {
-    return (CSysWinDevice*)((cf::CActorParam*)self)->CActorParam_getCopyParam();
-}
 
 // arg2 view for SysWinLog_PollSequenceProgress: window/state dword at +0x74 (bit 8) and
 // +0x78 (bit 1).

@@ -56,7 +56,7 @@ CAIAction::CAIAction() {
     slotBase = ring.queue.slots;
     ring.queue.capacity = 0x10;
     q = (u8*)this->entries;
-    p = this->trailer;
+    p = (u8*)&this->trailer;
     *(void**)end = slotBase;
     ring.queue.count = 0;
     ring.queue.head = 0;
@@ -66,8 +66,8 @@ CAIAction::CAIAction() {
         q += 0xE;
     } while (q < p);
 
-    std::memset(this->trailer + 4, 0, 0xE);
-    std::memset(trailer, 0, 0x20);
+    std::memset(&this->trailer.unk04, 0, 0xE);
+    std::memset(&trailer, 0, 0x20);
 
     unkAFC = 1;
     ring.unk0 = 1;
@@ -85,7 +85,7 @@ cf::CAIActionTable* gAIActionTable;
 // (src in r9, 8-then-4). ring.queue.slots[]/dstBytes identical; dual buffer aliases regress.
 // EQUIVALENT blocked by ring-loop bounds / Z3 timeout. No insn_patches/asm void.
 void cf::CAIAction::CAIAction_UnkVirtualFunc1(cf::CAIActionSlot* outA, cf::CAIActionExport* outB) {
-    cf::CAIActionSlot* trailer = (cf::CAIActionSlot*)this->trailer;
+    cf::CAIActionSlot* trailer = &this->trailer;
 
     outA->unk00 = trailer->unk00;
     {
@@ -138,7 +138,7 @@ void cf::CAIAction::CAIAction_UnkVirtualFunc1(cf::CAIActionSlot* outA, cf::CAIAc
 //
 //
 void cf::CAIAction::CAIAction_UnkVirtualFunc2(cf::CAIActionSlot* inA, cf::CAIActionExport* inB) {
-    cf::CAIActionSlot* trailer = (cf::CAIActionSlot*)this->trailer;
+    cf::CAIActionSlot* trailer = &this->trailer;
     u32 i;
 
     this->ring.queue.count = 0;
@@ -342,7 +342,7 @@ extern "C" int aiAppendToRing(cf::CAIAction* self, const cf::CAIActionSlot* in) 
     return 1;
 }
 void* aiActionClearBlockADC(void* action) {
-    return memset(static_cast<cf::CAIAction*>(action)->trailer, 0, 0x20);
+    return memset(&static_cast<cf::CAIAction*>(action)->trailer, 0, 0x20);
 }
 void aiActionUpdateEntriesDelta(void* action, float delta) {
     struct Entry {
@@ -433,7 +433,7 @@ void aiRingConsume(cf::CAIAction* self, u32 index) {
     if (flags & 2)
         slot->unk10 = flags & 0xfffd;
 
-    cf::CAIActionSlot* trailer = (cf::CAIActionSlot*)self->trailer;
+    cf::CAIActionSlot* trailer = &self->trailer;
     cf::CAIActionSlot* cur = (cf::CAIActionSlot*)(
         (u8*)self->ring.queue.buffer +
         (((self->ring.queue.head + index) % self->ring.queue.capacity) << 5));
@@ -2636,7 +2636,7 @@ extern "C" void aiRebootAction(cf::CAIAction* action) {
     action->ring.unk4 = action->ring.unk4 | 4;
     action->ring.queue.count = 0;
     action->ring.queue.head = 0;
-    std::memset(action->trailer, 0, 0x20);
+    std::memset(&action->trailer, 0, 0x20);
 
     // Three tagged probes on the party's state sub-object (vt slot 0x30).
     // Retail re-reads action->unkB14 before every probe and caches the party

@@ -29,6 +29,8 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
+#include "kyoshin/cf/CActParamAnimGame.hpp"
+#include "kyoshin/action/CActParamAnimForeign.hpp"
 #include "kyoshin/CTaskGame.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/device/CDeviceFile.hpp"
@@ -109,16 +111,6 @@ struct CBattleListOwner {
 
 
 // ---------------------------------------------------------------------------
-// SysWinLog_TickCounter0B (us-80282c88)
-// Object that owns a state-flags dword at +0x3F00.
-// ---------------------------------------------------------------------------
-struct CScenarioFlagObj {
-    u8 _0[0x3F00];
-    u32 field_0x3F00;   // flags
-};
-
-
-// ---------------------------------------------------------------------------
 // SysWinLog_ResetState (us-80281524)
 // Clears the "scenario log open / state" globals to their closed values.
 // ---------------------------------------------------------------------------
@@ -157,8 +149,8 @@ void SysWinLog_PollBattleStart() {
 // counter passes 100. The shared scenarioBump helper is inlined, giving
 // retail's hoisted keep-copy and `beq bump; b after` guard pair.
 void SysWinLog_TickCounter0B(void* flagObj) {
-    CScenarioFlagObj* owner = (CScenarioFlagObj*)flagObj;
-    if ((owner->field_0x3F00 & 0x2) != 0) {
+    cf::CfObjectActor* owner = static_cast<cf::CfObjectActor*>(flagObj);
+    if ((owner->unk64 & 0x2) != 0) {
         u32 n = scenarioBump(0xB);
         if (n >= 0x64) {
             bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
@@ -278,25 +270,25 @@ done:
 // then, when the embedded player matches, runs a 1..7 ladder (0x3F..0x45) and
 // marks the shown flag.
 // ---------------------------------------------------------------------------
-extern "C" void SysWinLog_AdvanceOwnerLadder(CScenarioLogOwner* owner) {
-    if ((owner->field_0x3F00 & 0x2) == 0) {
+extern "C" void SysWinLog_AdvanceOwnerLadder(cf::CfObjectActor* owner) {
+    if ((owner->unk64 & 0x2) == 0) {
         return;
     }
     // Guard 1: base==1 with the sub-state value exactly 7 forces an early
     // return. The test is computed into a result (retail's cntlzw boolean),
     // with the else-branches written first so MWCC keeps retail's layout.
     {
-        u16 h = owner->field_0x3F28;
+        u16 h = owner->unk8C_3;
         int base = (h == 0x8) ? 3 : h;
         int result;
         if (base != 1) {
             result = 0;
         } else {
-            CScenarioLogSub* p = (CScenarioLogSub*)owner->field_0x3F60;
+            cf::CActParamAnimGame* p = owner->mTarget[0];
             if (p == 0) {
                 result = 0;
             } else {
-                result = (p->field_0x8->field_0x18 == 7);
+                result = (p->owner08->field18 == 7);
             }
         }
         if (result != 0) {
@@ -306,17 +298,17 @@ extern "C" void SysWinLog_AdvanceOwnerLadder(CScenarioLogOwner* owner) {
     // Guard 2: base==5 with the sub-state value in [7,14] forces an early
     // return.
     {
-        u16 h = owner->field_0x3F28;
+        u16 h = owner->unk8C_3;
         int base = (h == 0x8) ? 3 : h;
         int result;
         if (base != 5) {
             result = 0;
         } else {
-            CScenarioLogSub* p = (CScenarioLogSub*)owner->field_0x3F60;
+            cf::CActParamAnimGame* p = owner->mTarget[0];
             if (p == 0) {
                 result = 0;
             } else {
-                s32 val = (s32)p->field_0x8->field_0x18;
+                s32 val = (s32)p->owner08->field18;
                 switch (val) {
                 default:
                     result = 0;
@@ -348,13 +340,9 @@ extern "C" void SysWinLog_AdvanceOwnerLadder(CScenarioLogOwner* owner) {
     }
     // Player check: continue with the ladder only for the first player slot or
     // when force-flagged.
-    const u8* p0 = (const u8*)owner;
-    if (owner != 0) {
-        p0 = (const u8*)owner + 0x3E9C;
-    }
-    if (p0 == (const u8*)cf::CfGameManager::getPlayer(0) ||
-        (owner->field_0x3E6C & 0x1000)) {
-        u16 h3 = owner->field_0x3F28;
+    if (owner == cf::CfGameManager::getPlayer(0) ||
+        (owner->trailer.unk10 & 0x1000)) {
+        u16 h3 = owner->unk8C_3;
         int base3 = (h3 == 0x8) ? 3 : h3;
         if (base3 == 1) {
             if (scenarioBump(0x3F) >= 0x64) {
@@ -403,8 +391,8 @@ extern "C" void SysWinLog_AdvanceOwnerLadder(CScenarioLogOwner* owner) {
 // the 0x26/0x38 counters, then marks the global flags and increments the
 // open-window counter.
 // ---------------------------------------------------------------------------
-void SysWinLog_PollSequenceProgress(CScenarioLogOwner* owner, s32 value, CScenarioLogArg2* arg) {
-    if (owner->field_0x3F00 & 0x2) {
+void SysWinLog_PollSequenceProgress(cf::CfObjectActor* owner, s32 value, CScenarioLogArg2* arg) {
+    if (owner->unk64 & 0x2) {
         if (value >= 0xBB8) {
             scenarioClose(0x1);
         }
@@ -435,12 +423,8 @@ void SysWinLog_PollSequenceProgress(CScenarioLogOwner* owner, s32 value, CScenar
 
         // Player check: enter the 0x38 ladder when the embedded player matches
         // the first player slot, or the forced-player flag is set.
-        const u8* p0 = (const u8*)owner;
-        if (owner != 0) {
-            p0 = (const u8*)owner + 0x3E9C;
-        }
-        if (p0 == (const u8*)cf::CfGameManager::getPlayer(0) ||
-            (owner->field_0x3E6C & 0x1000)) {
+        if (owner == cf::CfGameManager::getPlayer(0) ||
+            (owner->trailer.unk10 & 0x1000)) {
             if (arg->field_0x78 & 0x2) {
                 u32 v38 = scenarioBump(0x38);
                 if (v38 >= 1) {
@@ -457,10 +441,7 @@ void SysWinLog_PollSequenceProgress(CScenarioLogOwner* owner, s32 value, CScenar
 
         // Second player check: advance owner to the embedded player marker in
         // place (retail's addi writes r29), then gate the shown flag.
-        if (owner != 0) {
-            owner = (CScenarioLogOwner*)((u8*)owner + 0x3E9C);
-        }
-        if ((const u8*)owner == (const u8*)cf::CfGameManager::getPlayer(0)) {
+        if (owner == cf::CfGameManager::getPlayer(0)) {
             if (value > 0) {
                 sSysWinLogSequenceShown = 1;
             }
@@ -479,13 +460,13 @@ void SysWinLog_PollSequenceProgress(CScenarioLogOwner* owner, s32 value, CScenar
 // SysWinLog_DriveCounters has an unmangled retail name, so it is defined with C linkage
 // (same convention as the SysWinLog_BumpEventValue/SysWinLog_QueueEvent helpers) to keep the
 // call-site relocs named SysWinLog_DriveCounters.
-void SysWinLog_DriveCounters(CSysWinDevice* device, void* other);
+void SysWinLog_DriveCounters(cf::CActorParam* device, cf::CActorParam* other);
 
 
-void SysWinLog_DrivePair(CScenarioLogOwner* first, CScenarioLogOwner* second) {
-    if ((first->field_0x3F00 & 4) != 0 && (second->field_0x3F00 & 2) != 0) {
-        CSysWinDevice* devOther = csysWinCall28C(second);
-        SysWinLog_DriveCounters(csysWinCall28C(first), devOther);
+void SysWinLog_DrivePair(cf::CfObjectActor* first, cf::CfObjectActor* second) {
+    if ((first->unk64 & 4) != 0 && (second->unk64 & 2) != 0) {
+        cf::CActorParam* devOther = (cf::CActorParam*)second->CActorParam_getCopyParam();
+        SysWinLog_DriveCounters((cf::CActorParam*)first->CActorParam_getCopyParam(), devOther);
     }
 }
 
@@ -501,8 +482,8 @@ void SysWinLog_DrivePair(CScenarioLogOwner* first, CScenarioLogOwner* second) {
 // embedded player matches the first slot, compare progress values (vtable
 // 0x224) and close 0x5d/0x5e once other trails device by 5 / 10.
 // ---------------------------------------------------------------------------
-void SysWinLog_DriveCounters(CSysWinDevice* device, void* other) {
-    u32 dev = csysWinCallE0(device);
+void SysWinLog_DriveCounters(cf::CActorParam* device, cf::CActorParam* other) {
+    u32 dev = device->CActorParam_getActorType();
     u32 guard = 0;
 
     u32 v4 = scenarioBump(0x4);
@@ -536,7 +517,7 @@ void SysWinLog_DriveCounters(CSysWinDevice* device, void* other) {
         if (guard == 0) {
             // Bool-materialized gate (retail emits li r3,0 / two bit tests /
             // li r3,1 / cmpi): enter the ladder only when neither flag is set.
-            u32 flags = device->field_0x3374;
+            u32 flags = device->unk3374;
             int ok = 0;
             if ((flags & 0x100) == 0) {
                 if ((flags & 0x10000) == 0) {
@@ -557,7 +538,7 @@ void SysWinLog_DriveCounters(CSysWinDevice* device, void* other) {
             }
         }
         if (guard == 0) {
-            if (device->field_0x3374 & 0x100) {
+            if (device->unk3374 & 0x100) {
                 u32 v13 = scenarioBump(0x13);
                 if (v13 >= 0x1E) {
                     scenarioClose(0x13);
@@ -598,7 +579,7 @@ void SysWinLog_DriveCounters(CSysWinDevice* device, void* other) {
             }
         }
         if (guard == 0) {
-            if (device->field_0x3374 & 0x10000) {
+            if (device->unk3374 & 0x10000) {
                 u32 v1c = scenarioBump(0x1C);
                 if (v1c >= 0x1E) {
                     scenarioClose(0x1C);
@@ -608,19 +589,15 @@ void SysWinLog_DriveCounters(CSysWinDevice* device, void* other) {
     }
 
     if (other != 0) {
-        CScenarioLogOwner* p = csysWinCall9C(other);
-        const u8* pp = (const u8*)p;
-        if (p != 0) {
-            pp += 0x3E9C;
-        }
-        if (pp == (const u8*)cf::CfGameManager::getPlayer(0)) {
-            u32 a0 = csysWinCall224(device)->field_0;
-            u32 b0 = csysWinCall224(other)->field_0;
+        cf::CfObjectActor* p = static_cast<cf::CfObjectActor*>(other->CBattleState_getOwner());
+        if (p == cf::CfGameManager::getPlayer(0)) {
+            u32 a0 = ((CSysWinDevEntry*)device->CActorParam_getBattleParams())->field_0;
+            u32 b0 = ((CSysWinDevEntry*)other->CActorParam_getBattleParams())->field_0;
             if (b0 + 5 <= a0) {
                 scenarioClose(0x5D);
             }
-            a0 = csysWinCall224(device)->field_0;
-            b0 = csysWinCall224(other)->field_0;
+            a0 = ((CSysWinDevEntry*)device->CActorParam_getBattleParams())->field_0;
+            b0 = ((CSysWinDevEntry*)other->CActorParam_getBattleParams())->field_0;
             if (b0 + 10 <= a0) {
                 scenarioClose(0x5E);
             }
@@ -634,14 +611,14 @@ void SysWinLog_DriveCounters(CSysWinDevice* device, void* other) {
 // live, store the device's usable result (vtable 0x2bc) into the one-shot
 // byte sSysWinLogDeviceLatches[0].
 // ---------------------------------------------------------------------------
-void SysWinLog_LatchOneShot(CSysWinDevice* device) {
+void SysWinLog_LatchOneShot(cf::CActorParam* device) {
     int flag = 0;
-    if (((cf::CActorParam*)device)->CBattleState_getOwner() != 0 &&
-        (((CScenarioLogOwner*)((cf::CActorParam*)device)->CBattleState_getOwner())->field_0x3F00 & 4)) {
+    if (device->CBattleState_getOwner() != 0 &&
+        (static_cast<cf::CfObjectActor*>(device->CBattleState_getOwner())->unk64 & 4)) {
         flag = 1;
     }
     if (flag != 0) {
-        sSysWinLogDeviceLatches[0] = (u8)((cf::CActorParam*)device)->CActorParam_isBattleLocked();
+        sSysWinLogDeviceLatches[0] = (u8)device->CActorParam_isBattleLocked();
     }
 }
 
@@ -653,14 +630,14 @@ void SysWinLog_LatchOneShot(CSysWinDevice* device) {
 // (vtable 0x2bc) whether it is usable; if so, drive the pair's counters via
 // SysWinLog_DriveCounters and latch the one-shot byte.
 // ---------------------------------------------------------------------------
-void SysWinLog_GateDevice(CSysWinDevice* device) {
+void SysWinLog_GateDevice(cf::CActorParam* device) {
     bool flag = false;
-    if (((cf::CActorParam*)device)->CBattleState_getOwner() != 0 &&
-        (((CScenarioLogOwner*)((cf::CActorParam*)device)->CBattleState_getOwner())->field_0x3F00 & 0x4)) {
+    if (device->CBattleState_getOwner() != 0 &&
+        (static_cast<cf::CfObjectActor*>(device->CBattleState_getOwner())->unk64 & 0x4)) {
         flag = true;
     }
     if (flag == false || sSysWinLogDeviceLatches[0] != 0 ||
-        ((cf::CActorParam*)device)->CActorParam_isBattleLocked() == 0) {
+        device->CActorParam_isBattleLocked() == 0) {
         return;
     }
     SysWinLog_DriveCounters(device, 0);
@@ -685,17 +662,17 @@ void SysWinLog_GateDevice(CSysWinDevice* device) {
 // BYTE-MATCH 100% via hexdiff.
 // ---------------------------------------------------------------------------
 
-extern "C" void SysWinLog_ScanDeviceOwners(CSysWinDevice* device) {
+extern "C" void SysWinLog_ScanDeviceOwners(cf::CActorParam* device) {
     int flag = 0;
-    if (((cf::CActorParam*)device)->CBattleState_getOwner() != 0 &&
-        (((CScenarioLogOwner*)((cf::CActorParam*)device)->CBattleState_getOwner())->field_0x3F00 & 4)) {
+    if (device->CBattleState_getOwner() != 0 &&
+        (static_cast<cf::CfObjectActor*>(device->CBattleState_getOwner())->unk64 & 4)) {
         flag = 1;
     }
     // One || chain for all three guards: the flag recheck stays (mid-chain
     // disjuncts can't be folded past the lbl byte read) and the final test
     // renders as retail's branch-over-branch (bne body; b epilogue).
     if (flag == 0 || sSysWinLogDeviceLatches[0] != 0 ||
-        ((cf::CActorParam*)device)->CActorParam_isBattleLocked() == 0) {
+        device->CActorParam_isBattleLocked() == 0) {
         return;
     }
     reslist<cf::CfObject*>* list = getListB28();
@@ -739,10 +716,10 @@ emit:
 // member of the battle manager's list, resolve the owner's device object via
 // its vtable and drive the scenario-log counters for that device.
 // ---------------------------------------------------------------------------
-void SysWinLog_GateOwner(CScenarioLogOwner* owner) {
-    if ((owner->field_0x3F00 & 4) != 0) {
+void SysWinLog_GateOwner(cf::CfObjectActor* owner) {
+    if ((owner->unk64 & 4) != 0) {
         if (CBattleMan_ListHasValue(cf::CBattleManager::getInstance(), (unsigned int)owner) != 0) {
-            SysWinLog_DriveCounters(csysWinCall28C(owner), 0);
+            SysWinLog_DriveCounters((cf::CActorParam*)owner->CActorParam_getCopyParam(), 0);
         }
     }
 }

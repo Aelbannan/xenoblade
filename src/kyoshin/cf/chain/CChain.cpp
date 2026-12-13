@@ -662,7 +662,7 @@ void cf::CChain::TickChain() {
         if (testActorStatus(battleObj, &local14, 0xa) == 0) {
             if (mHead.field_6 != 0) {
                 ErrWin_RegEntryS1_48E4((CErrMesEntry*)&unk1F0C[8],
-                              (CErrMesOwner*)actor->unk0);
+                              (cf::CfObjectActor*)actor->unk0);
                 mHead.field_6 = 0;
             }
             if (mChainTimer1.unk0 > 0) break;
@@ -675,7 +675,7 @@ void cf::CChain::TickChain() {
             mHead.field_2 = 0xd;
         } else {
             ErrWin_RegEntryS3_4A68((CErrMesEntry*)&unk1F0C[8],
-                          (CErrMesOwner*)actor->unk0);
+                          (cf::CfObjectActor*)actor->unk0);
             mChainTimer1.unk0 = 5;
             mHead.field_2++;
         }
@@ -1285,7 +1285,7 @@ void cf::CChain::TryExtend() {
             // Timer expired / gauge did not move / actor inactive: reset the
             // extension state.
             ErrWin_RegEntryS2_4968((CErrMesEntry*)&unk1F0C[8],
-                          (CErrMesOwner*)actor->unk0);
+                          (cf::CfObjectActor*)actor->unk0);
             requestAnimReset((CBattleChainMenuState*)&unk1F0C[0]);
             mChainTimer2.unk0 = 0x2d;
             mHead.field_6 = 0;
@@ -1330,7 +1330,7 @@ void cf::CChain::TryExtend() {
         }
         if (cond != 0) {
             ErrWin_RegEntryS2_4968((CErrMesEntry*)&unk1F0C[8],
-                          (CErrMesOwner*)actor->unk0);
+                          (cf::CfObjectActor*)actor->unk0);
             mHead.field_2 = 0x12;
             return;
         }
@@ -1338,13 +1338,13 @@ void cf::CChain::TryExtend() {
     if (local != 0) {
         if (actor->getCharaId() == 4) {
             ErrWin_RegEntryS3_4A68((CErrMesEntry*)&unk1F0C[8],
-                          (CErrMesOwner*)actor->unk0);
+                          (cf::CfObjectActor*)actor->unk0);
             mHead.field_2 = 0x14;
             return;
         }
     }
     ErrWin_RegEntryS3_4A68((CErrMesEntry*)&unk1F0C[8],
-                  (CErrMesOwner*)actor->unk0);
+                  (cf::CfObjectActor*)actor->unk0);
     mHead.field_2 = 0xa;
 }
 // Chain-extension driver: resolve the member actor and its battle object,

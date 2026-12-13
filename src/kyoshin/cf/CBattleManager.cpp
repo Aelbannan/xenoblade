@@ -336,7 +336,6 @@ extern "C" f32 getArtsGaugeRate(void*);                         // table[clamp(i
 extern "C" void CCharVoiceMan_EnqueueDamageVoice(void*, void*, void*);          // battle-voice enqueue (3 args)
 extern "C" void CCharVoiceMan_ClearPlayerVoiceCount(void*);                        // battle-voice clear
 extern "C" void CCharVoiceMan_EnqueueHurtVoice(void*, void*, void*);          // battle-voice enqueue (3 args)
-void SysWinLog_PollSequenceProgress(CScenarioLogOwner*, s32, CScenarioLogArg2*); // battle-voice (3 args)
 extern "C" void seedReloadTmr(s32);
 extern "C" s32 CPartsChange_SubmitSpawnRequest(u32, u16);
 extern "C" void CCharVoiceMan_EnqueueBattleEventVoice(void*, void*, void*);
@@ -346,7 +345,6 @@ extern "C" void CCharVoiceMan_PlayPairVoice(void*, void*);
 extern "C" void CCharVoiceMan_TriggerBattleOrPlainVoice(void*);
 extern "C" void CCharVoiceMan_TickPlayerVoiceCount(void*);
 #include "kyoshin/code_8028130C.hpp"
-void SysWinLog_DrivePair(CScenarioLogOwner*, CScenarioLogOwner*);
 extern "C" void* getLiveParamPtr(void*);
 extern "C" void attachEffectById(void*, void*, u32, u32);
 extern "C" void SuddenCommuDispatchAttacker(void*, void*, void*, void*);
@@ -5905,7 +5903,7 @@ void updateBattleAction(cf::CBattleManager* btlMgr, cf::CfObjectActor* attackerI
         }
         CCharVoiceMan_EnqueueDamageVoice(attacker, target, (void*)amt);
         CCharVoiceMan_ClearPlayerVoiceCount(target);
-SysWinLog_PollSequenceProgress((CScenarioLogOwner*)target, (s32)(move->field_5C * f27), (CScenarioLogArg2*)move);
+SysWinLog_PollSequenceProgress((cf::CfObjectActor*)target, (s32)(move->field_5C * f27), (CScenarioLogArg2*)move);
         ((cf::CActorParam*)(attacker))->CActorParam_applyEventStatus((cf::CActorParam12Arg*)(move));
 
         // 0x3BF4
@@ -6100,7 +6098,7 @@ SysWinLog_PollSequenceProgress((CScenarioLogOwner*)target, (s32)(move->field_5C 
             ((cf::CActorParam*)(target))->CActorParam_applyDamage((float)((f64)(-appliedDamage)), (int)(mvType), (int)((u32)attackerKind), (int)(move->field_74));
             CCharVoiceMan_EnqueueDamageVoice(target, attacker, (void*)(-appliedDamage));
             CCharVoiceMan_ClearPlayerVoiceCount(attacker);
-SysWinLog_PollSequenceProgress((CScenarioLogOwner*)attacker, appliedDamage, (CScenarioLogArg2*)move);
+SysWinLog_PollSequenceProgress((cf::CfObjectActor*)attacker, appliedDamage, (CScenarioLogArg2*)move);
             if (move->field_50 == nullptr) return;
 
             if (appliedDamage >= 0) SuddenCommuDispatchAttacker(&btlMgr->mSuddenCommu, attacker, target, &localMove);
@@ -6155,7 +6153,7 @@ SysWinLog_PollSequenceProgress((CScenarioLogOwner*)attacker, appliedDamage, (CSc
                     if (((cf::CBattleManager*)btlMgr)->mChain.mHead.field_2 >= 1 && ((cf::CBattleManager*)btlMgr)->mChain.mHead.field_2 <= 0x18) {
                         cf::PartyGaugeAddClamped(reinterpret_cast<cf::UnkClass_8018C5FC*>(&btlMgr->unk194), 0x64);
                     }
-SysWinLog_DrivePair((CScenarioLogOwner*)target, (CScenarioLogOwner*)attacker);
+SysWinLog_DrivePair((cf::CfObjectActor*)target, (cf::CfObjectActor*)attacker);
                     isSelfTarget = false;
                 } else {
                     if ((localMove.field_74 & 0x100) && (((cf::CfObjectActor*)target)->unk64 & 0x2)) {
@@ -6738,7 +6736,7 @@ void processBattleMove(cf::CBattleManager* btlMgr, void* actor, void* arg5, void
             // voice event B (0x74A0-0x7520)
             {
                 s32 p = calcPower(move);              // re-computed
-SysWinLog_PollSequenceProgress((CScenarioLogOwner*)target, (s32)(rate * (f32)(s32)p), (CScenarioLogArg2*)move);
+SysWinLog_PollSequenceProgress((cf::CfObjectActor*)target, (s32)(rate * (f32)(s32)p), (CScenarioLogArg2*)move);
             }
             ((cf::CActorParam*)(actor))->CActorParam_applyEventStatus((cf::CActorParam12Arg*)(move));   // 0x7524-0x7538
         }

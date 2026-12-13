@@ -8,6 +8,7 @@
 #include "kyoshin/cf/CfTFile.hpp" // CfT_FrameCountA (owner)
 #include "kyoshin/cf/object/CfObjectMoveApi.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/CTaskGame.hpp"
@@ -1032,8 +1033,8 @@ static int cfCountMatchingPlayers(u32 id) {
     reslist<cf::CfObject*>* list = getReslistB48();
     int count = 0;
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
-        CfPlayerBase* base = static_cast<CfPlayerBase*>((CfPlayerSpot*)*it);
-        if ((u32)(base->id456C >> 4) == id)
+        cf::CfObjectActor* base = static_cast<cf::CfObjectActor*>(*it);
+        if ((u32)(base->mGroupId >> 4) == id)
             count++;
     }
     return count;
@@ -1071,8 +1072,8 @@ int GimObjScanIdTable(cf::CfGimmickObject* self, u16* table) {
             reslist<cf::CfObject*>::iterator it = list->begin();
             int remaining = self->field_196;
             for (; it != list->end(); ++it) {
-                CfPlayerBase* base = static_cast<CfPlayerBase*>((CfPlayerSpot*)*it);
-                u16 pid = base->id456C;
+                cf::CfObjectActor* base = static_cast<cf::CfObjectActor*>(*it);
+                u16 pid = base->mGroupId;
                 int slot = pid & 0xF;
                 if ((pid >> 4) == id) {
                     remaining--;
@@ -1504,26 +1505,26 @@ int cf::CfGimmickObject::GimObjDriveSpawnEffects() {
                 if (area->field_00 != 0 && area->field_02 == cf::CfGameManager::getResourceFromTable(area->field_00))
                     return 0;
             }
-            CfPlayerBase* found[10];
+            cf::CfObjectActor* found[10];
             u32 id;
             for (int i = 0; i < 3; i++) {
                 if ((id = field_144[i]) != 0) {
                     int count = 0;
-                    CfPlayerBase* base;
+                    cf::CfObjectActor* base;
                     _reslist_node<cf::CfObject*>* head = getReslistB48()->mStartNodePtr;
                     for (_reslist_node<cf::CfObject*>* n = head->mNext; n != head; n = n->mNext) {
-                        base = static_cast<CfPlayerBase*>((CfPlayerSpot*)n->mItem);
-                        if (base->id456C >> 4 == id) {
+                        base = static_cast<cf::CfObjectActor*>(n->mItem);
+                        if (base->mGroupId >> 4 == id) {
                             found[count++] = base;
                             if (count >= 10)
                                 break;
                         }
                     }
                     for (int j = 0; j < count; j++) {
-                        CfPlayerBase* base = found[j];
-                        base->field_3F04 |= 0x40;
-                        base->field_3F08 |= 0x08000000;
-                        cf::CfGameManager::releaseObject((cf::CfObject*)static_cast<CfPlayerSpot*>(base));
+                        cf::CfObjectActor* base = found[j];
+                        base->mFlags68 |= 0x40;
+                        base->field_0x6C |= 0x08000000;
+                        cf::CfGameManager::releaseObject(base);
                     }
                 }
             }

@@ -1,3 +1,4 @@
+#include "monolib/scn/CScn.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/CQuestWindowApi.hpp"
@@ -428,8 +429,8 @@ CUIWindowManager::CUIWindowManager(CScn* pScene, mtl::ALLOC_HANDLE mHandle)
     unkA0 = false;
     unkA1 = false;
 
-    mWindowList1.reserve(Scn_CallUnk8C_V10(pScene), 8);
-    mWindowList2.reserve(Scn_CallUnk8C_V10(pScene), 8);
+    mWindowList1.reserve(pScene->getAllocHandle(), 8);
+    mWindowList2.reserve(pScene->getAllocHandle(), 8);
 
     Col6_ClearGlobals_D0B8();
     resetQuestWindow();

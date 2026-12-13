@@ -55,7 +55,7 @@ cf::CCharEffect::CCharEffect() {
 void CharEffInit(void* effect, void* manager, void* battleObj) {
     static_cast<CCharEffect*>(effect)->mManager = manager;
     static_cast<CCharEffect*>(effect)->mBattleObj = static_cast<cf::CCharEffectBattleObj*>(battleObj);
-    gmScene->getAllocHandle();
+    gmScene->getBaseHandle();
     memset(&static_cast<CCharEffect*>(effect)->mSlots[1], 0, 0xb0);
     memset(static_cast<CCharEffect*>(effect)->mSlots2, 0, 0xb0);
     memset(static_cast<CCharEffect*>(effect)->mSlotList2, 0, 0x20);

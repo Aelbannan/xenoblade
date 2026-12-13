@@ -627,7 +627,7 @@ void cf::CTaskREvent::Init() {
 
 // Loads an SFD movie through the CRI player when the manager is idle
 // (mCri == (CLibCri*)-1). `handle` selects the buffer source: a fresh MEM2
-// handle vs the scene alloc handle (gmScene->getAllocHandle()). The
+// handle vs the scene alloc handle (gmScene->getBaseHandle()). The
 // finished player is stored back through the global, re-read after the call
 // because it may have been replaced.
 void evtStartMoviePlayback(const char* path, int flag, u8* handle) {
@@ -637,7 +637,7 @@ void evtStartMoviePlayback(const char* path, int flag, u8* handle) {
         if (handle != 0) {
             buffer = mtl::MemManager::getHandleMEM2();
         } else {
-            buffer = gmScene->getAllocHandle();
+            buffer = gmScene->getBaseHandle();
         }
         CLibCri* cri = startMovie__7CLibCriFv(
             path, mtl::MemManager::getHandleMEM2(), buffer, flag, 0);

@@ -175,7 +175,6 @@ int UIWin_FlagBufCanShow(CFlagBuffer* flagBuf);
 // (owning TUs: CScn / CCol6System / CQuestWindow / CMenuGetItemMulti /
 // CTalkWindow / code_8003B148 family). C linkage so call relocs bind to the
 // literal retail names.
-mtl::ALLOC_HANDLE Scn_CallUnk8C_V10(void* ptr); // void* param: must match CUIBattleManager.hpp (10197)
 void Col6_ClearGlobals_D0B8();
 void resetQuestWindow();
 

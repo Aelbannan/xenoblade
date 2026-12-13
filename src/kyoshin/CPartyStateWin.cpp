@@ -66,7 +66,7 @@ mtl::ALLOC_HANDLE PartyStateWin_PickAllocHandle(CPartyStateWinMem* mem, s32 size
         handle = mtl::MemManager::getHandleMEM1();
         mem->field_0x0 -= size + 0x80;
     } else if (size < mem->field_0x4 - 0x80000) {
-        handle = gmScene->getAllocHandle();
+        handle = gmScene->getBaseHandle();
         mem->field_0x4 -= size + 0x80;
     }
     return handle;
@@ -1399,7 +1399,7 @@ void PartyStateWin_PushRingRecord(CPartyStateWinRing* self, u32 flag) {
 // handle; returns mem (retail keeps `this` in r31 and returns it).
 CPartyStateWinMem* PartyStateWin_InitMemCounters(CPartyStateWinMem* mem) {
     mem->field_0x0 = mtl::MemManager::getMaxAllocSize(mtl::MemManager::getHandleMEM1());
-    mem->field_0x4 = mtl::MemManager::getMaxAllocSize(gmScene->getAllocHandle());
+    mem->field_0x4 = mtl::MemManager::getMaxAllocSize(gmScene->getBaseHandle());
     return mem;
 }
 

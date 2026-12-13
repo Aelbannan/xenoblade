@@ -138,7 +138,6 @@ extern "C" void __ct__8CProcessFv(CProcess* self);
 
 // C-linkage imports used by the environment-light setup (retail symbols).
 extern "C" void scnVlResetMgr(CTaskEnvScnMgr* mgr, int flag);
-extern "C" u32 Scn_CallUnk8C_V10(void* scene);
 extern "C" CTimeLightGrp* __ct__CTimeLightGrp(CTimeLightGrp* self,
                                                void* parent);
 extern "C" CVirtualLightObj* scnVlCreateAmb(CTaskEnvScnMgr* mgr, const u8* slot,

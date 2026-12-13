@@ -16,7 +16,6 @@ extern "C" void* MapFx_ResolveOwner(void* r3);
 // Itanium-mangled name, so declare unmangled.
 
 // C-linkage imports used by the battle-manager constructor.
-extern "C" mtl::ALLOC_HANDLE Scn_CallUnk8C_V10(void* ptr);
 void CMenuArtsSelect_clearArtsRef();
 // Layout/BDAT helpers used by the file-event handler.
 

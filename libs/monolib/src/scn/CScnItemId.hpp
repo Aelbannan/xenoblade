@@ -10,7 +10,6 @@ void resetScnData(void* p);
 int Coli_ParseChunks(void* outStruct, u32 data);
 
 // Host scene-object accessors (unmangled C-linkage retail names).
-extern "C" u32 Scn_CallUnk8C_V8(void* self);                       // scene allocation handle
 extern "C" void* CScnItemPool_lookupSubPool(void* pool, int kind); // sub-pool slot accessor
 
 // Node in the scene-id circular list (single link at +0x00).

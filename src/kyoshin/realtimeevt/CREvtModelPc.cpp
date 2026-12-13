@@ -357,9 +357,9 @@ void CREvtModelPc::loadFiles() {
                     mFileReq[i] = CDeviceFile::readCommonArchiveFile(mem, path.c_str(), this, 0, 0);
                 } else {
                     mtl::ALLOC_HANDLE heap = mtl::MemManager::getHandleMEM2();
-                    mtl::ALLOC_HANDLE param = gmScene->getAllocHandle();
+                    mtl::ALLOC_HANDLE param = gmScene->getBaseHandle();
                     if (((CREvtModelPcEvtData*)mPtr1C)->mLoadFlags & 2) {
-                        heap = gmScene->getAllocHandle();
+                        heap = gmScene->getBaseHandle();
                         param = mtl::MemManager::getHandleMEM2();
                     }
                     mFileReq[i] = CDeviceFile::readFile(heap, path.c_str(), this, 0, 0);
@@ -396,9 +396,9 @@ void CREvtModelPc::loadFiles() {
             mFileReq[0] = CDeviceFile::readCommonArchiveFile(mem, path0.c_str(), this, 0, 0);
         } else {
             mtl::ALLOC_HANDLE heap = mtl::MemManager::getHandleMEM2();
-            mtl::ALLOC_HANDLE param = gmScene->getAllocHandle();
+            mtl::ALLOC_HANDLE param = gmScene->getBaseHandle();
             if (((CREvtModelPcEvtData*)mPtr1C)->mLoadFlags & 2) {
-                heap = gmScene->getAllocHandle();
+                heap = gmScene->getBaseHandle();
                 param = mtl::MemManager::getHandleMEM2();
             }
             mFileReq[0] = CDeviceFile::readFile(heap, path0.c_str(), this, 0, 0);
@@ -433,9 +433,9 @@ void CREvtModelPc::loadFiles() {
             mFileReq[5] = CDeviceFile::readCommonArchiveFile(mem, path5.c_str(), this, 0, 0);
         } else {
             mtl::ALLOC_HANDLE heap = mtl::MemManager::getHandleMEM2();
-            mtl::ALLOC_HANDLE param = gmScene->getAllocHandle();
+            mtl::ALLOC_HANDLE param = gmScene->getBaseHandle();
             if (((CREvtModelPcEvtData*)mPtr1C)->mLoadFlags & 2) {
-                heap = gmScene->getAllocHandle();
+                heap = gmScene->getBaseHandle();
                 param = mtl::MemManager::getHandleMEM2();
             }
             mFileReq[5] = CDeviceFile::readFile(heap, path5.c_str(), this, 0, 0);

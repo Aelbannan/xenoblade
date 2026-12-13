@@ -94,7 +94,6 @@ extern "C" u32 sVoiceEventIdCounter;
 cf::CVS_THREAD* VisBreak_AllocVoiceHandle();
 extern "C" cf::CVS_THREAD* playEhpStartVoice(void* actor);
 cf::CVS_THREAD* selectEhpVoicePair(int newCount, int oldCount);
-extern "C" mtl::ALLOC_HANDLE Scn_CallUnk8C_V10(void* src);
 extern "C" int BtlBeg_IsVoiceBit_03A4(void* actor);
 extern "C" cf::CVS_THREAD* ReviveVxInitVoice3C();
 extern "C" cf::CVS_THREAD* ErrWin_PlayBattleVoice_5970();

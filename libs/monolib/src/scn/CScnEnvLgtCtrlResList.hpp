@@ -39,11 +39,11 @@ struct CScnEnvLgtCtrlResList {
         u32 mCount;                        // +0x00 interface vtable slot / count
         u32 flags;                         // +0x00 flags view (bit 3 = blend/bloom pair)
     };
-    CScnItemModelNw4rOwner* mOwner;    // +0x04 scene owner (Scn_CallUnk8C_V8 arg)
+    CScnItemModelNw4rOwner* mOwner;    // +0x04 owning scene (a CScn view)
     reslist<IScnEnvCtl*> base;         // +0x08 embedded reslist<IScnEnvCtl*>
     CScnEnvLgtBlend* field_0x28;       // +0x28 blend object (released via vtable slot 2)
     CScnBloom* field_0x2C;             // +0x2C bloom filter
-    CScnEnvLgtCtrlLgtParamCtl* field_0x30;  // +0x30 light-param control (Scn_CallUnk8C_V11)
+    CScnEnvLgtCtrlLgtParamCtl* field_0x30;  // +0x30 the scene bloom (CScn::getBloom; CScnBloomView)
     f32 field_0x34;                    // +0x34 slot-blend weight (scnLgtPushSlotBlend)
     f32 field_0x38;                    // +0x38 slot-blend direction (scnLgtPushSlotBlend)
     void* field_0x3C;                  // +0x3C light-data arg (scnLgtBindLightArg; blend bound word)

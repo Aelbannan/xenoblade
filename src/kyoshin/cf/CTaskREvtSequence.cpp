@@ -1008,7 +1008,7 @@ void EvtSeqStartSequence(cf::CTaskREvtSequence* seq) {
         u32 l3 = strlen(tail);
         strcat(buf, tail);
         len = len + l3;
-        u32 handle = gmScene->getAllocHandle();
+        u32 handle = gmScene->getBaseHandle();
         if ((reinterpret_cast<UnkStateC4*>(seq->field_0xC4)->field_0x4C &
              1) != 0) {
             handle = static_cast<u32>(mtl::MemManager::getHandleMEM1());

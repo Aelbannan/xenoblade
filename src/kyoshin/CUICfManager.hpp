@@ -67,7 +67,6 @@ extern char lbl_8066DCF8[4];     // .sbss2 font-name blob (address used as pName
 extern "C" int sprintf(char* str, const char* fmt, ...);
 // Memory-handle getter for the ctor's node-pool allocation (CUIWindowManager.hpp).
 class CScn;
-extern "C" mtl::ALLOC_HANDLE Scn_CallUnk8C_V10(void* ptr); // void* param: must match CUIBattleManager.hpp (10197)
 
 // This unit's own slot helpers (flat retail names; bodies live in the .cpp).
 extern "C" int CUICfManager_checkMenuOpenGate(u8* singleton);

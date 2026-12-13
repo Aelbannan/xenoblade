@@ -1,19 +1,3 @@
-// Virtual dispatch target: v_i at vtable offset 8+4*i (MWCC RTTI header).
-struct VTarget {
-    virtual void v0() = 0;
-    virtual void v1() = 0;
-    virtual void v2() = 0;
-    virtual void v3() = 0;
-    virtual void v4() = 0;
-    virtual void v5() = 0;
-    virtual void v6() = 0;
-    virtual void v7() = 0;
-    virtual void v8() = 0;
-    virtual unsigned long v9() = 0; // mtl::ALLOC_HANDLE (scene heap handle)
-    virtual void v10() = 0;
-    virtual void v11() = 0;
-    virtual ~VTarget() {}
-};
 
 // Inline-empty ~IWorkEvent for this TU so MWCC elides the empty base-dtor
 // call in CScn::~CScn (retail shape; see IWorkEvent.hpp note).
@@ -23,6 +7,7 @@ struct VTarget {
 #include "monolib/scn/IScnRender.hpp"
 #include "libs/monolib/src/scn/CScn.hpp"
 #include "monolib/scn/CScnFadeMan.hpp"
+#include "monolib/scn/CScnRoot.hpp"
 #include "libs/monolib/src/scn/CScnCameraMan.hpp"
 #include "libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
@@ -89,7 +74,7 @@ CScn::CScn() {
     mFadeMan = NULL;
     mFrame84 = NULL;
     unk88 = NULL;
-    mUnk8C = NULL;
+    mRoot = NULL;
     unk90 = 0;
     unk98 = 10.0f;
     unk9C = 0x100;
@@ -177,7 +162,7 @@ void CScn::Draw() {
 
                 if (unk_3E5 != 0) {
                     if (unk_3E6 != 0) {
-                        mUnk8C->vf18();
+                        mRoot->DrawFrame();
                     }
                 }
 
@@ -191,7 +176,7 @@ void CScn::Draw() {
 
                 lbl_eu_80665908 = 0;
                 unk_3E8 = 1;
-                mUnk8C->vf1C();
+                mRoot->AttachQueued();
             }
         }
     }
@@ -225,25 +210,20 @@ extern "C" void Scn_InitGlobalA() {
 extern "C" void Scn_InitGlobalB() {
     __ct__804820F8();
 }
-extern "C" void Scn_CallUnk8C_V6(u8* self) {
-    VTarget* obj = (VTarget*)((CScn*)self)->mUnk8C;
-    obj->v6();
+void CScn::addRenderPair(IScnRender* cb, u32 frame) {
+    mRoot->AddPair(cb, frame);
 }
-extern "C" void Scn_CallUnk8C_V7(u8* self) {
-    VTarget* obj = (VTarget*)((CScn*)self)->mUnk8C;
-    obj->v7();
+void CScn::removeRenderPair(IScnRender* cb, s32 frame) {
+    mRoot->RemovePair(cb, frame);
+}
+u32 CScn::getBaseHandle() {
+    return mRoot->getBaseHandle();
 }
 u32 CScn::getAllocHandle() {
-    VTarget* obj = (VTarget*)mUnk8C;
-    return obj->v9();
+    return mRoot->getAllocHandle();
 }
-extern "C" void Scn_CallUnk8C_V10(u8* self) {
-    VTarget* obj = (VTarget*)((CScn*)self)->mUnk8C;
-    obj->v10();
-}
-extern "C" void Scn_CallUnk8C_V8(u8* self) {
-    VTarget* obj = (VTarget*)((CScn*)self)->mUnk8C;
-    obj->v8();
+u32 CScn::getGroupHandle() {
+    return mRoot->getGroupHandle();
 }
 void CScn::startFade(u32 frames, const ml::CCol4& color) {
     mFadeMan->startFade(frames, color);
@@ -427,9 +407,8 @@ void CScn::setPalFixFlag(u8 flag) {
     unk_3E9 = flag;
 }
 
-extern "C" void Scn_CallUnk8C_V11(u8* self) {
-    VTarget* obj = (VTarget*)((CScn*)self)->mUnk8C;
-    obj->v11();
+CScnBloomView* CScn::getBloom() {
+    return mRoot->getBloom();
 }
 
 
@@ -503,11 +482,11 @@ void CScn::Term() {
         }
         mFrame84 = NULL;
     }
-    if (mUnk8C != NULL) {
-        if (mUnk8C != NULL) {  // twin guard matches retail's paired beq
-            ((ScnTermRelease*)mUnk8C)->release(1);
+    if (mRoot != NULL) {
+        if (mRoot != NULL) {  // twin guard matches retail's paired beq
+            ((ScnTermRelease*)mRoot)->release(1);
         }
-        mUnk8C = NULL;
+        mRoot = NULL;
     }
 }
 // CScn::Move() (retail Move__4CScnFv). Runs every scene subsystem's per-frame
@@ -519,7 +498,7 @@ void CScn::Move() {
         mItemPool->update();
         mFilterMan->update();
         mFadeMan->update();
-        mUnk8C->vf14();
+        mRoot->UpdateFrame();
         mItemPool->updateItemD0();
     }
     unk_3E8 = 0;

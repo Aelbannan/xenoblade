@@ -10,7 +10,7 @@
 extern char lbl_eu_8056E720[];
 extern char lbl_eu_8056E6F8[];
 
-// Minimal layout of the CScnRootNw4r object pointed to by CScn::mUnk8C.
+// Minimal layout of the CScnRootNw4r object pointed to by CScn::mRoot.
 // Only the +0x10 scene-root slot is touched by this TU.
 struct CScnRootNw4rLayout {
     void* field_0x0;                          // +0x00 vptr

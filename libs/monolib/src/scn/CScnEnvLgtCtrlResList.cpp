@@ -93,7 +93,7 @@ CScnEnvLgtCtrlResList::CScnEnvLgtCtrlResList(CScnItemModelNw4rOwner* owner)
     field_0x38 = kLgtBlendHalf;
     field_0x3C = 0;
     field_0x40 = 0;
-    base.reserve(Scn_CallUnk8C_V8((CScn*)mOwner), 8);
+    base.reserve(reinterpret_cast<CScn*>(mOwner)->getGroupHandle(), 8);
     mCount = 0;
 }
 
@@ -138,10 +138,10 @@ void scnLgtSetBlendBloom(CScnEnvLgtCtrlResList* self, int init) {
     if (init != 0) {
         if (!(self->flags & 0x8)) {
             CScnEnvLgtBlend* blend =
-                (CScnEnvLgtBlend*)new (Scn_CallUnk8C_V8((CScn*)self->mOwner)) CScnBlend;
+                (CScnEnvLgtBlend*)new (reinterpret_cast<CScn*>(self->mOwner)->getGroupHandle()) CScnBlend;
             self->field_0x28 = blend;
-            self->field_0x2C = new (Scn_CallUnk8C_V8((CScn*)self->mOwner)) CScnBloom;
-            self->field_0x30 = Scn_CallUnk8C_V11(self->mOwner);
+            self->field_0x2C = new (reinterpret_cast<CScn*>(self->mOwner)->getGroupHandle()) CScnBloom;
+            self->field_0x30 = (CScnEnvLgtCtrlLgtParamCtl*)reinterpret_cast<CScn*>(self->mOwner)->getBloom();
             // Reload everything from self (retail keeps only r31 alive).
             ScnFilterMan_appendFilter(((CScnEnvLgtOwnerLgt*)self->mOwner)->field_0x70,
                           self->field_0x28);
@@ -508,7 +508,7 @@ static inline u32 LgtRingDistance(
 extern "C" void* scnLgtCreateEnvController(CScnEnvLgtCtrlResList* self, const u32* data, void* arg) {
     reslist<IScnEnvCtl*>* list = &self->base;
     IScnEnvCtl* obj = scnLgtFactoryCreate(
-        Scn_CallUnk8C_V8((CScn*)self->mOwner), data, arg);
+        reinterpret_cast<CScn*>(self->mOwner)->getGroupHandle(), data, arg);
     if (obj != NULL) {
         list->push_back(obj);
         self->flags |= 2;

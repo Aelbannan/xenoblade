@@ -222,11 +222,6 @@ public:
     /* 0x74 */ ResListCScn mSceneList;          // scene list (vtable lbl_eu_80525C6C)
 }; // size 0x94
 
-// Render-callback / scene helper imports (retail unmangled symbols - keep
-// extern "C" so the call reloc is Scn_CallUnk8C_V6/80495FDC, not mangled).
-extern "C" void Scn_CallUnk8C_V6(CScn* scn, IScnRender* cb, u32 prio);
-extern "C" void Scn_CallUnk8C_V7(CScn* scn, IScnRender* cb, u32 prio);
-
 // Effect-task singleton (set by Init; renamed from the retail .sbss label).
 extern CTaskGameEff* spGameEffTask;
 

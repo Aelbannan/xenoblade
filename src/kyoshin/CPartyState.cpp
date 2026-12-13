@@ -635,12 +635,12 @@ bool CPartyState::OnFileEvent(CEventFile* pEventFile) {
 void loadPartyLayoutArc(CPartyState* partyState) {
     int fileSize = CDeviceFile::getFileSize(sPartyStateArcPathPtr, 1);
     int mem1Max = (int)mtl::MemManager::getMaxAllocSize(mtl::MemManager::getHandleMEM1());
-    int mem2Max = (int)mtl::MemManager::getMaxAllocSize(gmScene->getAllocHandle());
+    int mem2Max = (int)mtl::MemManager::getMaxAllocSize(gmScene->getBaseHandle());
     mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
     if (fileSize < mem1Max - 0x10000) {
         handle = mtl::MemManager::getHandleMEM1();
     } else if (fileSize < mem2Max - 0x80000) {
-        handle = gmScene->getAllocHandle();
+        handle = gmScene->getBaseHandle();
     }
     partyState->mFileHandle = CDeviceFile::readFile(handle, sPartyStateArcPathPtr,
         reinterpret_cast<IWorkEvent*>(partyState), 0, 0);

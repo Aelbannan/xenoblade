@@ -177,7 +177,7 @@ void CTaskGameEff::Init() {
     // call site via the two-statement guard idiom.
     IScnRender* cb = reinterpret_cast<IScnRender*>(this);
     if (this) cb = &field_0x54;
-    Scn_CallUnk8C_V6(mScene, cb, 8);
+    mScene->addRenderPair(cb, 8);
 
     cb = reinterpret_cast<IScnRender*>(this);
     if (this) cb = &field_0x58;
@@ -222,7 +222,7 @@ void CTaskGameEff::Term() {
 
     IScnRender* cb54 = reinterpret_cast<IScnRender*>(this);
     if (this) cb54 = &field_0x54;
-    Scn_CallUnk8C_V7(mScene, cb54, 8);
+    mScene->removeRenderPair(cb54, 8);
 
     mScene->removeRenderCB(&field_0x70);
     EffSys_Teardown(&gEffectSystem[0]);
@@ -377,7 +377,7 @@ void registerEffScene(CScn* scene) {
         CTaskGameEff* gt = spGameEffTask;
         IScnRender* cb54 = reinterpret_cast<IScnRender*>(gt);
         if (gt != nullptr) cb54 = &gt->field_0x54;
-        Scn_CallUnk8C_V6(scene, cb54, 8);
+        scene->addRenderPair(cb54, 8);
 
         gt = spGameEffTask;
         IScnRender* cb58 = reinterpret_cast<IScnRender*>(gt);
@@ -413,7 +413,7 @@ void unregisterEffectScene(CScn* scene) {
     gt = spGameEffTask;
     cb = reinterpret_cast<IScnRender*>(gt);
     if (gt != nullptr) cb = &gt->field_0x54;
-    Scn_CallUnk8C_V7(node->mItem, cb, 8);
+    node->mItem->removeRenderPair(cb, 8);
 
     gt = spGameEffTask;
     node->mItem->removeRenderCB(&gt->field_0x70);

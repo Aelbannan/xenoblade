@@ -8,7 +8,7 @@
 // separate from the public monolib/scn/CScn.hpp.
 
 
-// The canonical CScn class (and ScnRenderCB / UnkScn68 / UnkScn8C) lives in
+// The canonical CScn class (and ScnRenderCB / UnkScn68) lives in
 // the public monolib/scn/CScn.hpp; this header only adds CScn-TU helpers.
 #include "monolib/scn/CScn.hpp"
 

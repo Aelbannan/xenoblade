@@ -1,11 +1,11 @@
 // Auto-scaffolded catalog TU for kyoshin/CTimeLightGrp
 // High-level C++ reconstruction from retail ASM.
 
+#include "monolib/scn/CScn.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "monolib/util/reslist.hpp"
 #include "kyoshin/CTimeLightGrp.hpp"
 
-extern "C" void* Scn_CallUnk8C_V10(void* scene);
 
 // ================== __dt__13CTimeLightGrpFv ==================
 // Complete-object destructor. Installs the derived vtable, clears the light
@@ -21,7 +21,7 @@ extern "C" void* Scn_CallUnk8C_V10(void* scene);
 // restoring the true base vtable (lbl_eu_80526448) only during destruction.
 struct CTimeLightGrp_BaseLayout {
     void* vtbl;                                                      // +0x00
-    void* parent;                                                    // +0x04
+    CScn* parent;                                                    // +0x04 owning scene
     void* resVtbl;                                                   // +0x08
     _reslist_node<CVirtualLightObjPtr>* mStartNodePtr;               // +0x0C
     _reslist_node<CVirtualLightObjPtr> mStartNode;                   // +0x10
@@ -37,7 +37,7 @@ struct CTimeLightGrp_BaseLayout {
 };
 
 // ================== __ct__CTimeLightGrp ==================
-extern "C" CTimeLightGrp_BaseLayout* __ct__CTimeLightGrp(CTimeLightGrp_BaseLayout* self, void* parent) {
+extern "C" CTimeLightGrp_BaseLayout* __ct__CTimeLightGrp(CTimeLightGrp_BaseLayout* self, CScn* parent) {
     CTimeLightGrp_BaseLayout* p = self;
     _reslist_base<CVirtualLightObjPtr>* base =
         (_reslist_base<CVirtualLightObjPtr>*)((u8*)self + 8);
@@ -72,7 +72,7 @@ extern "C" CTimeLightGrp_BaseLayout* __ct__CTimeLightGrp(CTimeLightGrp_BaseLayou
     // Allocate and initialise node array
     base->mList = (_reslist_node<CVirtualLightObjPtr>*)
         mtl::MemManager::allocate_array(
-            0x180, (u32)Scn_CallUnk8C_V10(parent));
+            0x180, (u32)parent->getAllocHandle());
 
     for (i = 0; i < 32; i++) {
         base->mList[i].mNext = nullptr;

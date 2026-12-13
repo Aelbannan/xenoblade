@@ -2,6 +2,7 @@
 // CScnItemId - scene id item. Its vtable makes this the first TU (in link
 // order) to emit the weak CScnItem::update/apply copies.
 
+#include "monolib/scn/CScn.hpp"
 #include "libs/monolib/src/scn/CScnItemId.hpp"
 #include "monolib/scn/CScnItemPool.hpp"
 #include "monolib/util/MemManager.hpp"
@@ -43,10 +44,10 @@ CScnItemId* __ct__804820F8(CScnItemIdHost* self, u32 value, const char* name) {
         // fills it (no ctor call in the retail body).
         u8 nameBuf[0x44];
         ml::CPathUtil::getNoPathExtName(*(ml::FixStr<64>*)nameBuf, name);
-        item = new ((mtl::ALLOC_HANDLE)Scn_CallUnk8C_V8(self))
+        item = new ((mtl::ALLOC_HANDLE)reinterpret_cast<CScn*>(self)->getGroupHandle())
             CScnItemId((CScn*)self, ((ml::FixStr<64>*)nameBuf)->mString, value);
     } else {
-        item = new ((mtl::ALLOC_HANDLE)Scn_CallUnk8C_V8(self)) CScnItemId((CScn*)self, name, value);
+        item = new ((mtl::ALLOC_HANDLE)reinterpret_cast<CScn*>(self)->getGroupHandle()) CScnItemId((CScn*)self, name, value);
     }
 
     ((u32 (*)(u8*, void*, u32))CScnItemPool_registerOtherList)((u8*)self->mPool, item, value);

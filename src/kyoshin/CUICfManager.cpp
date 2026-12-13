@@ -2208,7 +2208,7 @@ extern "C" void* __ct__CUICfManager(CUICfManager* uiMgr, CScnNw4r* pScene,
     this_->unkC88[0] = 0;                            // 0xC8C
     this_->mFlags = 0;                               // 0xC90
     this_->unk138 = (CUICfListNode*)mtl::MemManager::allocate_array(
-        0x90, Scn_CallUnk8C_V10((CScn*)pScene));
+        0x90, pScene->getAllocHandle());
     this_->unk13C = 0xc;
     for (u32 i = 0; i < 0xc; i++) {
         this_->unk138[i].next = NULL;

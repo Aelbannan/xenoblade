@@ -159,7 +159,7 @@ extern "C" void setPlainDrawNode__Q26mpfsys18MPFDrawDisplayListFv(
 extern "C" void setColorDrawNode__Q26mpfsys18MPFDrawDisplayListFv(
     mpfsys::MPFDrawDisplayList* self, void* arg);
 void* getScnRoot45C(CScn* self);
-CScnRootNw4r* getScnRootPtr(CScn* self); // CScn::mUnk8C
+CScnRootNw4r* getScnRootPtr(CScn* self); // CScn::mRoot
 extern "C" void mpfRunDescQuery__17UnkClass_8047CA88Fv(
     UnkClass_8047CA88* self, void* desc, void* dataPtr,
     nw4r::math::VEC3* vec, f32 scale);

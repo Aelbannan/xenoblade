@@ -3,6 +3,7 @@
 #include <types.h>
 
 class CScn;
+class IScnRender;
 class CScnBloomView;
 struct CScnCamLayout;
 
@@ -22,8 +23,8 @@ public:
     virtual void UpdateFrame() = 0;                     // +0x14
     virtual void DrawFrame() = 0;                       // +0x18
     virtual void AttachQueued() = 0;                    // +0x1C
-    virtual void AddPair(u32 cb, u32 id) = 0;           // +0x20
-    virtual void RemovePair(u32 cb, s32 id) = 0;        // +0x24
+    virtual void AddPair(IScnRender* cb, u32 frame) = 0;    // +0x20
+    virtual void RemovePair(IScnRender* cb, s32 frame) = 0; // +0x24
     virtual u32 getGroupHandle();                       // +0x28
     virtual u32 getBaseHandle();                        // +0x2C
     virtual u32 getAllocHandle();                       // +0x30

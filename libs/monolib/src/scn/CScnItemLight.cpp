@@ -8,7 +8,6 @@
 // Opaque retail helpers resolved by the symbol map (C linkage keeps the
 // retail symbol names).
 extern "C" {
-    u32 Scn_CallUnk8C_V8(void* item);
     void scnVlPushFrame(void* a, void* b, void* c);
     // The factory (CScnItemLightNw4r.cpp) also takes the user data, which
     // this wrapper forwards untouched in r5.
@@ -17,7 +16,7 @@ extern "C" {
 
 CScnItemLight::CScnItemLight(CScn* pParent, const char* name, int index, void* pUserData)
     : CScnItem(pParent, 3), mUserData(pUserData), mIndex(index),
-      mEnv(Scn_CallUnk8C_V8(pParent)), mName(name), mDirty(0) {}
+      mEnv(pParent->getGroupHandle()), mName(name), mDirty(0) {}
 
 CScnItemLight::~CScnItemLight() {}
 

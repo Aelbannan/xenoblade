@@ -339,7 +339,7 @@ void CScnItemCamera::apply() {
                                fovY, nearZ, farZ);
 
     CScn* parent = (CScn*)cam->mParent;
-    ((CScnItemSceneRegIf*)parent->mUnk8C)->registerCamera(this);
+    ((CScnItemSceneRegIf*)parent->mRoot)->registerCamera(this);
 }
 
 void CScnItemCamera::update() {}

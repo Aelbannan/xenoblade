@@ -2538,3 +2538,27 @@ Remaining:
   owning TU.
 - Scn_SetupAnim / Scn_InitGlobalA / initMcaFile / Scn_CallUnk8C_V* are the remaining CScn relays.
 - jp `getFrameDelta` is 0xC bytes (no PAL scaling); we build the PAL body for all regions.
+
+## DONE cp168 — CScn root relays -> members; CScnRoot pair table typed
+
+- `CScn::mUnk8C` is `CScnRoot* mRoot` (UnkScn8C/VTarget removed). The five Scn_CallUnk8C_V*
+  relays map onto CScnRoot virtuals: V6 AddPair (+0x20) -> `addRenderPair(IScnRender*, u32)`,
+  V7 RemovePair (+0x24) -> `removeRenderPair`, V8 (+0x28) -> `getGroupHandle`,
+  V10 (+0x30) -> `getAllocHandle`, V11 (+0x34) -> `getBloom`. The old `CScn::getAllocHandle`
+  forwards +0x2C, so it is `getBaseHandle`; all ~30 callers were renamed.
+- CScnPairCb was IScnRender: slot +0xC is called with `mpScn`. `CScnRoot::AddPair/RemovePair`
+  take `IScnRender*`, and the CScnRootNw4r pair table `mArrA` is `IScnRender*[4]` (renamed
+  symbols). Term/Move/Draw call DrawFrame/AttachQueued/UpdateFrame by name.
+
+Remaining (the next unit):
+- Fold the hand-written CScn "host" views into CScn: CScnItemIdHost, CScnItemAnimHost,
+  CScnLightItemHost, CScnItemModelNw4rOwner, CTaskEnvScene,
+  CScnEnvLgtOwnerLgt/CScnEnvLgtCtrlOwnerLight(Man). Their +0x5C/+0x60/+0x64/+0x68/+0x70/+0x7C/
+  +0x84/+0x8C fields are CScn subsystems; type CScn's fields with the real classes.
+  The getFrameDelta/getGroupHandle/getBloom callers on these views currently use
+  `reinterpret_cast<CScn*>`.
+- After that: Scn_InitGlobalA (-> __ct__8049E710 CScnItemAnim factory), Scn_InitGlobalB
+  (-> __ct__804820F8 CScnItemId factory), Scn_SetupAnim/Scn_SetupAnimDefault/Scn_ResetAnim
+  (model factories) become CScn members once the factories take `CScn*`.
+- CScnEnvLgtCtrlResList::field_0x30 is the scene CScnBloomView (CScnEnvLgtCtrlLgtParamCtl*
+  views).

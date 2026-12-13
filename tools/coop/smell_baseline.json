@@ -486,19 +486,19 @@
   },
   "libs/monolib/src/scn/CMdlDynamics.cpp": {
    "deref_arith": 3,
-   "extern_c_nonlbl_decl": 31,
+   "extern_c_nonlbl_decl": 30,
    "extern_c_nonlbl_def": 2,
    "goto_count": 2,
    "pseudo_member": 24,
    "ptr_arith": 4,
-   "void_ptr": 31
+   "void_ptr": 29
   },
   "libs/monolib/src/scn/CMdlLook.cpp": {
    "extern_c_nonlbl_decl": 2,
    "extern_c_nonlbl_def": 2
   },
   "libs/monolib/src/scn/CMdlMaterial.cpp": {
-   "extern_c_nonlbl_decl": 4,
+   "extern_c_nonlbl_decl": 3,
    "extern_c_nonlbl_def": 7,
    "self_params": 3,
    "void_ptr": 10
@@ -506,9 +506,9 @@
   "libs/monolib/src/scn/CMdlMouth.cpp": {},
   "libs/monolib/src/scn/CScn.cpp": {
    "extern_c_nonlbl_decl": 1,
-   "extern_c_nonlbl_def": 12,
+   "extern_c_nonlbl_def": 7,
    "pseudo_member": 3,
-   "self_params": 13,
+   "self_params": 3,
    "void_ptr": 3
   },
   "libs/monolib/src/scn/CScnBlend.cpp": {
@@ -557,7 +557,7 @@
   "libs/monolib/src/scn/CScnFadeMan.cpp": {},
   "libs/monolib/src/scn/CScnFilter.cpp": {},
   "libs/monolib/src/scn/CScnFilterMan.cpp": {
-   "extern_c_nonlbl_decl": 18,
+   "extern_c_nonlbl_decl": 17,
    "extern_c_nonlbl_def": 11,
    "goto_count": 2,
    "pseudo_member": 21,
@@ -591,11 +591,11 @@
    "self_params": 4
   },
   "libs/monolib/src/scn/CScnItemLight.cpp": {
-   "extern_c_nonlbl_decl": 3,
-   "void_ptr": 3
+   "extern_c_nonlbl_decl": 2,
+   "void_ptr": 2
   },
   "libs/monolib/src/scn/CScnItemLightNw4r.cpp": {
-   "extern_c_nonlbl_decl": 4,
+   "extern_c_nonlbl_decl": 3,
    "void_ptr": 1
   },
   "libs/monolib/src/scn/CScnItemModel.cpp": {
@@ -614,7 +614,7 @@
    "void_ptr": 22
   },
   "libs/monolib/src/scn/CScnItemPool.cpp": {
-   "extern_c_nonlbl_decl": 15,
+   "extern_c_nonlbl_decl": 14,
    "extern_c_nonlbl_def": 7,
    "pseudo_member": 9,
    "ptr_arith": 5,
@@ -1376,11 +1376,10 @@
    "extern_c_nonlbl_def": 1
   },
   "src/kyoshin/CTimeLightGrp.cpp": {
-   "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 5,
    "ptr_arith": 2,
    "self_params": 5,
-   "void_ptr": 7
+   "void_ptr": 4
   },
   "src/kyoshin/CTitle.cpp": {
    "pseudo_member": 1,
@@ -1691,13 +1690,13 @@
    "extern_c_nonlbl_decl": 1
   },
   "src/kyoshin/cf/CfRes.cpp": {
-   "extern_c_nonlbl_decl": 7,
+   "extern_c_nonlbl_decl": 6,
    "extern_c_nonlbl_def": 23,
    "goto_count": 2,
    "pseudo_member": 49,
    "ptr_arith": 16,
    "self_params": 72,
-   "void_ptr": 74
+   "void_ptr": 73
   },
   "src/kyoshin/cf/CfResObjImpl.cpp": {},
   "src/kyoshin/cf/CfResPcImpl.cpp": {

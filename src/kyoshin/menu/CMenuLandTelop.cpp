@@ -157,19 +157,19 @@ void CMenuLandTelop::Move() {
             // Area-entry cue; volume comes from the scene BGM level.
             switch (kind) {
             case 0: {
-                u32 heap = gmScene->getAllocHandle();
+                u32 heap = gmScene->getBaseHandle();
                 CTaskGame_openStream(0, "snd/adx/j04.adx", heap, 2, 1, 0,
                                      MenuSnd_GetMasterVol_95EC());
                 break;
             }
             case 1: {
-                u32 heap = gmScene->getAllocHandle();
+                u32 heap = gmScene->getBaseHandle();
                 CTaskGame_openStream(0, "snd/adx/j05.adx", heap, 2, 1, 0x5a,
                                      MenuSnd_GetMasterVol_95EC());
                 break;
             }
             case 2: {
-                u32 heap = gmScene->getAllocHandle();
+                u32 heap = gmScene->getBaseHandle();
                 CTaskGame_openStream(0, "snd/adx/j03.adx", heap, 2, 1, 0,
                                      0.5f * MenuSnd_GetMasterVol_95EC());
                 break;

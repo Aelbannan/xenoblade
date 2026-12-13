@@ -1,4 +1,5 @@
 // Auto-scaffolded catalog TU for monolib/src/scn/CScnItemPool
+#include "monolib/scn/CScn.hpp"
 #include <harness_catalog.h>
 #include "monolib/util/MemManager.hpp"
 #include "monolib/scn/CScnItemPool.hpp"
@@ -718,7 +719,6 @@ extern "C" void __ct__IWorkEvent(void* obj);
 extern "C" void __ct__11CDeviceVICbFv(void* obj);
 extern "C" void __ct__16reslist_CScnItemFv(void* obj);
 extern "C" u32 lbl_eu_8056E488[];
-extern "C" u32 Scn_CallUnk8C_V8(CScn* scene); // scene -> mtl::ALLOC_HANDLE
 CScnItemPool::CScnItemPool(CScn* scene, u32 cnt0C, u32 cnt2C, u32 cnt4C,
                            u32 cnt6C, u32 cnt8C) {
     __ct__IWorkEvent(this);
@@ -735,18 +735,18 @@ CScnItemPool::CScnItemPool(CScn* scene, u32 cnt0C, u32 cnt2C, u32 cnt4C,
     __ct__16reslist_CScnItemFv(&mListAC);
     mSubCountDC = 0;
     // Node-array init order matches retail: 0xC, 0x4C, 0x6C, 0x2C, 0x8C.
-    CScnItemPool_initNodeArray((CScnItemPoolNodeArray*)&mList0C, Scn_CallUnk8C_V8(scene), cnt0C);
-    CScnItemPool_initNodeArray((CScnItemPoolNodeArray*)&mList4C, Scn_CallUnk8C_V8(scene), cnt4C);
-    CScnItemPool_initNodeArray((CScnItemPoolNodeArray*)&mList6C, Scn_CallUnk8C_V8(scene), cnt6C);
-    CScnItemPool_initNodeArray((CScnItemPoolNodeArray*)&mList2C, Scn_CallUnk8C_V8(scene), cnt2C);
-    CScnItemPool_initNodeArray((CScnItemPoolNodeArray*)&mList8C, Scn_CallUnk8C_V8(scene), cnt8C);
+    CScnItemPool_initNodeArray((CScnItemPoolNodeArray*)&mList0C, scene->getGroupHandle(), cnt0C);
+    CScnItemPool_initNodeArray((CScnItemPoolNodeArray*)&mList4C, scene->getGroupHandle(), cnt4C);
+    CScnItemPool_initNodeArray((CScnItemPoolNodeArray*)&mList6C, scene->getGroupHandle(), cnt6C);
+    CScnItemPool_initNodeArray((CScnItemPoolNodeArray*)&mList2C, scene->getGroupHandle(), cnt2C);
+    CScnItemPool_initNodeArray((CScnItemPoolNodeArray*)&mList8C, scene->getGroupHandle(), cnt8C);
     // Sub-pool 0xAC shares the 0xC node count.
-    CScnItemPool_initNodeArray((CScnItemPoolNodeArray*)&mListAC, Scn_CallUnk8C_V8(scene), cnt0C);
-    mFlagsCC = (u8*)mtl::MemManager::allocate_head(Scn_CallUnk8C_V8(scene), cnt2C, 4);
-    mSlotsD0 = (CScnItem*)mtl::MemManager::allocate_head(Scn_CallUnk8C_V8(scene), cnt2C * 0x58, 4);
+    CScnItemPool_initNodeArray((CScnItemPoolNodeArray*)&mListAC, scene->getGroupHandle(), cnt0C);
+    mFlagsCC = (u8*)mtl::MemManager::allocate_head(scene->getGroupHandle(), cnt2C, 4);
+    mSlotsD0 = (CScnItem*)mtl::MemManager::allocate_head(scene->getGroupHandle(), cnt2C * 0x58, 4);
     memset(mFlagsCC, 0, cnt2C);
-    mFlagsD4 = (u8*)mtl::MemManager::allocate_head(Scn_CallUnk8C_V8(scene), cnt6C, 4);
-    mSlotsD8 = (CScnItemBig*)mtl::MemManager::allocate_head(Scn_CallUnk8C_V8(scene), cnt6C * 0x3A8, 4);
+    mFlagsD4 = (u8*)mtl::MemManager::allocate_head(scene->getGroupHandle(), cnt6C, 4);
+    mSlotsD8 = (CScnItemBig*)mtl::MemManager::allocate_head(scene->getGroupHandle(), cnt6C * 0x3A8, 4);
     memset(mFlagsD4, 0, cnt6C);
 }
 

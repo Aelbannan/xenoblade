@@ -675,7 +675,6 @@ extern const char* spScnImN4UserDataItemName;
 // Node-buffer setup / owner-memory helpers (defined in CScnItemModel.cpp /
 // CScn.cpp): set the model's working param, resolve the owner's memory
 // handle.
-extern "C" u32 Scn_CallUnk8C_V8(CScn* owner);
 // Flag-bit setter for the ctor's effect-act registration (defined in
 // CScnItemModel.cpp): syncs the +0x7A4 bit-30 flag to `param`.
 // Node lookup by name (defined in CScnTexWorkMan.cpp; returns the model

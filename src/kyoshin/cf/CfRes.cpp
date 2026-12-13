@@ -27,7 +27,6 @@ int CfRes_vcall14(void* self);
 int CfRes_vcall17(void* self, u32 val);
 void CfRes_vcall34(void* self);
 void CfRes_vcall38(void* self);
-extern "C" mtl::ALLOC_HANDLE Scn_CallUnk8C_V10(void* src);
 
 // Typed views retiring raw (u8 */char *)+offset arithmetic inside the
 // already-accepted helpers below. Offsets are exact by construction (array
@@ -240,14 +239,14 @@ CScn* CfRes_getScene() { return gCfResScene; }
 
 CScn* CfRes_setScene(CScn* scene) { gCfResScene = scene; return scene; }
 
-// retail: lwz r3,lbl; cmpwi; beq; b CScn::getAllocHandle / b getHandleMEM1 (tail calls)
+// retail: lwz r3,lbl; cmpwi; beq; b CScn::getBaseHandle / b getHandleMEM1 (tail calls)
 mtl::ALLOC_HANDLE CfRes_getHeapHandle() {
-    if (gCfResScene != 0) { return gCfResScene->getAllocHandle(); }
+    if (gCfResScene != 0) { return gCfResScene->getBaseHandle(); }
     return mtl::MemManager::getHandleMEM1();
 }
 
 mtl::ALLOC_HANDLE CfRes_getAllocHandle() {
-    if (gCfResScene != 0) { return Scn_CallUnk8C_V10((void*)gCfResScene); }
+    if (gCfResScene != 0) { return gCfResScene->getAllocHandle(); }
     return mtl::MemManager::getHandleMEM1();
 }
 
@@ -1768,7 +1767,7 @@ int CfRes_dispatchLoad(void* self, u32 packed, int flag, int kind) {
                     } else if (h == 1) {
                         handle = (u32)mtl::MemManager::getHandleMEM1();
                     } else {
-                        handle = CfRes_getGameScene()->getAllocHandle();
+                        handle = CfRes_getGameScene()->getBaseHandle();
                     }
                     if (rounded <= mtl::MemManager::getMaxAllocSize(handle)) {
                         buf = h == 0 ? mtl::MemManager::allocate_tail(handle, rounded, 0x20)

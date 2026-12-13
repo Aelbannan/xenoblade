@@ -1382,7 +1382,6 @@ void scnLgtResetLightState(CScnEnvLgtCtrlResList* self);
 
 
 // Cross-TU helpers (definitions live in CScn.cpp / CScnFilterMan.cpp).
-extern "C" CScnEnvLgtCtrlLgtParamCtl* Scn_CallUnk8C_V11(CScnItemModelNw4rOwner* owner);
 extern "C" void ScnFilterMan_appendFilter(u8* man, CScnEnvLgtBlend* filter);
 extern "C" void ScnFilterMan_toggleFilter(u8* man, CScnEnvLgtBlend* filter);
 

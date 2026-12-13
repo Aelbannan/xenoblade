@@ -282,20 +282,20 @@ int CREvtModelObj::vfunc_10() {
 // Lets the scene allocator take large requests, falling back to MEM2/MEM1.
 static inline void setFileHeaps(CFileHandle* handle, u32 flags, u32 scnLimit) {
     if (flags & 2) {
-        if (mtl::MemManager::getMaxAllocSize(gmScene->getAllocHandle()) > scnLimit) {
-            CDeviceFile::setHandleParam(handle, gmScene->getAllocHandle());
+        if (mtl::MemManager::getMaxAllocSize(gmScene->getBaseHandle()) > scnLimit) {
+            CDeviceFile::setHandleParam(handle, gmScene->getBaseHandle());
         }
         CDeviceFile::setHandleParam(handle, mtl::MemManager::getHandleMEM2());
     } else if (flags & 0x20) {
         if (mtl::MemManager::getMaxAllocSize(mtl::MemManager::getHandleMEM1()) > 0x40000) {
             CDeviceFile::setHandleParam(handle, mtl::MemManager::getHandleMEM1());
         }
-        CDeviceFile::setHandleParam(handle, gmScene->getAllocHandle());
+        CDeviceFile::setHandleParam(handle, gmScene->getBaseHandle());
         CDeviceFile::setHandleParam(handle, mtl::MemManager::getHandleMEM2());
     } else {
         CDeviceFile::setHandleParam(handle, mtl::MemManager::getHandleMEM2());
-        if (mtl::MemManager::getMaxAllocSize(gmScene->getAllocHandle()) > 0x40000) {
-            CDeviceFile::setHandleParam(handle, gmScene->getAllocHandle());
+        if (mtl::MemManager::getMaxAllocSize(gmScene->getBaseHandle()) > 0x40000) {
+            CDeviceFile::setHandleParam(handle, gmScene->getBaseHandle());
         }
     }
     CDeviceFile::setHandleParam(handle, mtl::MemManager::getHandleMEM1());

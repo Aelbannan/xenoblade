@@ -211,7 +211,7 @@ CUIBattleManager::CUIBattleManager(CScnNw4r* pScene, mtl::ALLOC_HANDLE handle)
     {
         // Child-node slot array (8 x 0xC nodes) from the scene's alloc region.
         u32* list = reinterpret_cast<u32*>(
-            mtl::MemManager::allocate_array(0x60, Scn_CallUnk8C_V10(pScene)));
+            mtl::MemManager::allocate_array(0x60, pScene->getAllocHandle()));
         int i;
         mChildList.mList = reinterpret_cast<_reslist_node<IUIBattle*>*>(list);
         for (i = 0; i < 8; i++) {

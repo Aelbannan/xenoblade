@@ -1,6 +1,7 @@
 // Auto-scaffolded catalog TU for monolib/src/scn/CMdlMaterial
 // Replace stubs with high-level C/C++ during decomp.
 
+#include "monolib/scn/CScn.hpp"
 #include <harness_catalog.h>
 #include <string.h>
 #include "monolib/scn/CMdlMaterial.hpp"
@@ -15,7 +16,6 @@
 // Forward declarations for external C-ABI functions (retail unmangled names).
 extern "C" void* scnImN4PoolHasSpc(void* owner, u32 size);
 void* scnImN4PoolAlloc(void* owner, u32 size);
-extern "C" u32 Scn_CallUnk8C_V8(u32 handle);
 
 // Node user-data scanner (retail unmangled symbol; declared with C linkage in
 // CScnItemModelNw4r.hpp, which is not self-contained - mirrored here).
@@ -220,8 +220,7 @@ extern "C" void setupFromModel(CMdlMaterial* self, void* arg) {
         self->flag_0x10 = 1;
     } else {
         // Fallback: allocate via MemManager (buffer owned by this object).
-        u32 handle = Scn_CallUnk8C_V8(
-            *reinterpret_cast<u32*>(reinterpret_cast<u8*>(arg) + 4));
+        u32 handle = (*reinterpret_cast<CScn**>(reinterpret_cast<u8*>(arg) + 4))->getGroupHandle();
         self->buffer = mtl::MemManager::allocate_array(
             resMdl.GetResMatNumEntries() * 16, handle);
     }

@@ -944,7 +944,7 @@ void CTaskGame::moveTitleTick() {
     unk68 |= 0x400000;
     if (windowGate() == 0) {
         if (unk86 == 0 && CTaskGame_playTimeGate() == 0 && EvtSeqGetStateBit10() != 0) {
-            CTaskGame_openStream(0, &lbl_eu_804FA890[0x6E], unk74->getAllocHandle(), 0, 1, 0, 1.0f);
+            CTaskGame_openStream(0, &lbl_eu_804FA890[0x6E], unk74->getBaseHandle(), 0, 1, 0, 1.0f);
         }
         if (unkD4 != nullptr) {
             unkD4->clearSeqState();
@@ -1929,7 +1929,7 @@ __declspec(noinline) void CTaskGame_setUnkF8(CTaskGame* obj, int val) {
 // the unkDC budget is not exceeded: resolve the file extension; when the
 // hasPackFile pack check identifies an archive path (func_804DDD54) the
 // size check is skipped; otherwise getFileSize(path, 1) must be >= 0. Then
-// run the shared reset (CTaskGame_resetStream), pick the alloc handle (CScn::getAllocHandle
+// run the shared reset (CTaskGame_resetStream), pick the alloc handle (CScn::getBaseHandle
 // on gmScene when the caller passed -1), copy the path into a local
 // FixStr<256> (mLength + strcpy; DevFile_SubstLangPath path fix-up for the
 // non-archive case), open the CRI stream (dispatchFilePlayback) into unkD8, set the
@@ -1965,7 +1965,7 @@ void CTaskGame_openStream(u32 a1, const char* path, u32 a3, u32 a4, u32 a5, u32 
     }
     CTaskGame_resetStream();
     if ((u32)(a3 + 0x10000) == 0xFFFF) {
-        a3 = gmScene->getAllocHandle();
+        a3 = gmScene->getBaseHandle();
     }
     ml::FixStr<256> filename(false);
     filename.mLength = static_cast<int>(strlen(path));

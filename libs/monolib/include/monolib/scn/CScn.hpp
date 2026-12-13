@@ -14,6 +14,8 @@
 
 class IScnRender;
 class CView;
+class CScnRoot;
+class CScnBloomView;
 class CScnItemCamera;
 namespace ml { struct CMat34; }
 class ICulling;
@@ -36,15 +38,6 @@ struct UnkScn68 {
 };
 
 // Object at CScn+0x8C; Draw calls vf+0x18 / vf+0x1C (RTTI vtable).
-struct UnkScn8C {
-    virtual ~UnkScn8C() {}
-    virtual void vf0C() = 0;
-    virtual void vf10() = 0;
-    virtual void vf14() = 0;
-    virtual void vf18() = 0;
-    virtual void vf1C() = 0;
-};
-
 class CScn : public CTTask<CScn>, public IWorkEvent{
 public:
     // Retail: __dt__4CScnFv (0x80499E30) is out of line; declaring it here
@@ -62,9 +55,13 @@ public:
     // to the end of __vt__4CScn in this declaration order.
     virtual bool WorkEvent4();
     virtual bool WorkEvent3(UNKTYPE* r4);
-    // 0x8049A068: tail-calls mUnk8C's vtable+0x2C virtual, yielding the
-    // scene's heap handle (an mtl::ALLOC_HANDLE, i.e. u32).
+    // Scene-root relays (mRoot, CScnRoot virtuals +0x20..+0x34).
+    void addRenderPair(IScnRender* cb, u32 frame);
+    void removeRenderPair(IScnRender* cb, s32 frame);
+    u32 getBaseHandle();
     u32 getAllocHandle();
+    u32 getGroupHandle();
+    CScnBloomView* getBloom();
 
     // Fade wrappers over mFadeMan (CScnFadeMan).
     void startFade(u32 frames, const ml::CCol4& color);
@@ -107,7 +104,7 @@ public:
     CScnFadeMan* mFadeMan; //0x080
     CScnFrame* mFrame84; //0x084 scene frame (mElapsed/mStep read by CScn::getFrameDelta/SetTimeScale)
     void* unk88; //0x088 scene-root subobject destroyed by ~CScn
-    UnkScn8C* mUnk8C; //0x08C
+    CScnRoot* mRoot; //0x08C scene root (CScnRootNw4r)
     u32 unk90; //0x090
     u32 unk94; //0x094 (ctor leaves it uninitialized)
     f32 unk98; //0x098 scene time scale

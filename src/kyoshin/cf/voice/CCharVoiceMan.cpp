@@ -165,7 +165,7 @@ int cf::CVS_THREAD::PlayVoice(cf::CCharVoice* voice, int voiceId) { return 0; }
 
 // Allocate the 0x234-byte CCharVoiceMan and store it as the singleton.
 void CCharVoiceMan_CreateSingleton() {
-    mtl::ALLOC_HANDLE handle = Scn_CallUnk8C_V10(gmScene);
+    mtl::ALLOC_HANDLE handle = gmScene->getAllocHandle();
     cf::CCharVoiceMan* man = new (handle) cf::CCharVoiceMan();
     spCharVoiceMan = man;
     sVoiceEventIdCounter = 0;

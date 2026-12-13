@@ -10,6 +10,7 @@
 #include "monolib/core/code_804E36DC.hpp"
 #include "monolib/scn/CScnRoot.hpp"
 #include "monolib/scn/CScn.hpp"
+#include "monolib/scn/IScnRender.hpp"
 #include <revolution/MEM.h>
 
 class CScnRootNw4r;  // fwd (imports below reference it)
@@ -78,13 +79,6 @@ struct CGXCacheScissorArea {
 // viewport rect.
 
 
-
-// Callback object stored in the (callback, id) pair table (mArrA).
-// Slot +0xC is dispatched by RootNw4r_DispatchFrame each frame.
-struct CScnPairCb {
-    virtual ~CScnPairCb() {}          // +0x8
-    virtual void vf1(u32 value) = 0;  // +0xC
-};
 
 // Non-virtual scene-root helpers (retail C-linkage names; also called from
 // CScnItemModelNw4r.cpp).
@@ -165,8 +159,8 @@ public:
     virtual void UpdateFrame();
     virtual void DrawFrame();
     virtual void AttachQueued();
-    virtual void AddPair(u32 cb, u32 id);
-    virtual void RemovePair(u32 cb, s32 id);
+    virtual void AddPair(IScnRender* cb, u32 frame);
+    virtual void RemovePair(IScnRender* cb, s32 frame);
     virtual u32 getGroupHandle();
     virtual u32 getBaseHandle() { return mGroup[0].mHandle; }
     virtual u32 getAllocHandle();
@@ -181,7 +175,7 @@ public:
     u8 mInBloomPass;                  // +0x19 (draw-in-progress flag)
     u8 mRedrawReq;                    // +0x1A (redraw-request latch)
     u32 mFrame;                       // +0x1C (frame counter / pair id)
-    u32 mArrA[4];                     // +0x20 (pair table: callbacks)
+    IScnRender* mArrA[4];             // +0x20 (pair table: per-frame render callbacks)
     s32 mArrB[4];                     // +0x30 (pair table: ids)
     u32 mPairCount;                   // +0x40
     u32 mIds[256];                    // +0x44 (queued camera layouts)

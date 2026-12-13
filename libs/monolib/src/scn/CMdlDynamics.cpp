@@ -101,7 +101,6 @@ inline void ResCommonCheckData(const void* mpData) {
 // Element-array allocator used by MdlDyn_ScanShapes.
 void* scnImN4PoolAlloc(void* heap, u32 size);
 extern "C" s32 scnImN4PoolHasSpc(void* heap, u32 size); // heap space query
-extern "C" u32 Scn_CallUnk8C_V8(void* scene); // scene -> mtl::ALLOC_HANDLE
 extern "C" void simMarkTree100000(CScnItemModel* model, u32 param);
 
 
@@ -2194,7 +2193,7 @@ void CMdlDynamics::Dyn_SolveContacts(nw4r::math::MTX34* matrices) {
 // ResMdl data word at 0x146C.
 struct DynModelRoot {
     u8 pad[0x4];
-    void* field_0x4;  // 0x04 scene object (Scn_CallUnk8C_V8 arg)
+    CScn* field_0x4;  // 0x04 owning scene
     u8 pad2[0x79C];   // 0x08..0x7A4
     u32 flags7A4;     // 0x7A4
     u8 pad3[0xCC4];   // 0x7A8..0x146C
@@ -2333,7 +2332,7 @@ extern "C" void MdlDyn_BuildLists(CMdlDynamics* dynamics,
                 list->field_0x4 = 0;
                 list->field_0x8 = cnt;
             } else {
-                list->field_0xC = Scn_CallUnk8C_V8(root->field_0x4);
+                list->field_0xC = root->field_0x4->getGroupHandle();
                 list->field_0x0 = (CMdlDynElem*)mtl::MemManager::allocate_head(
                     list->field_0xC, bytes, 4);
                 list->field_0x4 = 0;
@@ -2372,7 +2371,7 @@ extern "C" void MdlDyn_BuildLists(CMdlDynamics* dynamics,
     }
 
     if (keptCount != 0) {
-        dynamics->buf08.field_0xC = Scn_CallUnk8C_V8(root->field_0x4);
+        dynamics->buf08.field_0xC = root->field_0x4->getGroupHandle();
         dynamics->buf08.field_0x0 = (u8*)mtl::MemManager::allocate_head(
             dynamics->buf08.field_0xC, keptCount * 4, 4);
         dynamics->buf08.field_0x4 = 0;

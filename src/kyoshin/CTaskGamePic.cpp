@@ -55,7 +55,7 @@ void GamePicShiftTexParams(CTaskGamePic* pic, u32 index, const ml::CCol4& src) {
 // ---------------------------------------------------------------------------
 void GamePicStartFileLoad(CTaskGamePic* ths, const char* path) {
     IWorkEvent* ev = ths;
-    u32 handle = ths->mScene->getAllocHandle();
+    u32 handle = ths->mScene->getBaseHandle();
     CFileHandle* fh = CDeviceFile::readFile(handle, path, ev, 0, 0);
     ths->mFileHandle = fh;
     CDeviceFile::tryUpdateJobPriority(fh, 0);

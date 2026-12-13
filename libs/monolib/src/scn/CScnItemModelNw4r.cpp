@@ -357,7 +357,7 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
                 this->field_860 += bytes;
             } else {
                 u32 handle =
-                    Scn_CallUnk8C_V8(pParent);
+                    pParent->getGroupHandle();
                 this->member824.field_8 = (u8*)(uintptr_t)handle;
                 this->member824.field_0 = (u8*)mtl::MemManager::allocate_head(
                     handle, bytes, 4);
@@ -370,7 +370,7 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
             list.array = 0;
             list.count = 0;
             u32 handle =
-                Scn_CallUnk8C_V8(pParent);
+                pParent->getGroupHandle();
             list.array = (u32*)mtl::MemManager::allocate_head(handle, bytes, 4);
             list.count = 0;
             u32 nodeId = (u32)nodeCount;
@@ -770,7 +770,7 @@ static inline void Func80487EE0Tail(CScnItemModelNw4r* self) {
         if (!(flags & 0x1000)) {
             return;
         }
-        if (RootNw4r_DetachCamChild((CScnRootNw4r*)self->mParent->mUnk8C,
+        if (RootNw4r_DetachCamChild((CScnRootNw4r*)self->mParent->mRoot,
                           (CScnCamLayout*)self) != 0) {
             self->flags7A4 |= 0x1000;
         } else {
@@ -781,7 +781,7 @@ static inline void Func80487EE0Tail(CScnItemModelNw4r* self) {
         if (flags & 0x1000) {
             return;
         }
-        if (RootNw4r_AttachCamOne((CScnRootNw4r*)self->mParent->mUnk8C,
+        if (RootNw4r_AttachCamOne((CScnRootNw4r*)self->mParent->mRoot,
                           (CScnCamLayout*)self) != 0) {
             self->flags7A4 |= 0x1000;
         } else {
@@ -1140,7 +1140,7 @@ store_path:
     return;
 alloc_path:
     this->field_0x1494 = mtl::MemManager::allocate_head(
-        Scn_CallUnk8C_V8(this->mParent), size, 4);
+        this->mParent->getGroupHandle(), size, 4);
 }
 
 // scnImN4LinkGrpB: link `other` into this model's reference list
@@ -1188,7 +1188,7 @@ store_path:
     return;
 alloc_path:
     this->field_0x1498 = mtl::MemManager::allocate_head(
-        Scn_CallUnk8C_V8(this->mParent), size, 4);
+        this->mParent->getGroupHandle(), size, 4);
 }
 
 // scnImN4UnlinkChain: unlink the +0x7C4 chain model. Notify the material chain
@@ -1300,7 +1300,7 @@ void CScnItemModelNw4r::vfuncCC() {
     MdlDyn_FreeAll(&this->mDynamics);
     u32 f = this->flags7A4;
     if (!(f & 0x20) && !(f & 0x100) && !(f & 0x04000000)) {
-        RootNw4r_DetachCamChild((CScnRootNw4r*)this->mParent->mUnk8C, (CScnCamLayout*)this);
+        RootNw4r_DetachCamChild((CScnRootNw4r*)this->mParent->mRoot, (CScnCamLayout*)this);
     }
     if (this->field_0x1470 != 0) {
         this->field_0x1470->Remove((nw4r::g3d::ScnObj*)this->field_0x1474);
@@ -1858,7 +1858,7 @@ extern "C" CScnItemModelNw4r* scnImN4BuildByIdx(CScn* scn,
     if (enable != 0) {
         flags |= 1;
     }
-    handle = scn->getAllocHandle();
+    handle = scn->getBaseHandle();
     if (mtl::MemManager::getMaxAllocSize(handle) < 0x3038) {
         model = new (-0x20, mtl::MemManager::getHandleMEM2())
             CScnItemModelNw4r(scn, resFile.GetResMdl(index), resFileData, param, flags);
@@ -1913,7 +1913,7 @@ extern "C" CScnItemModelNw4r* scnImN4CreateModel(CScn* self,
     if (resFile.GetResMdl(0).ptr() == 0) {
         return 0;
     }
-    mtl::ALLOC_HANDLE handle = self->getAllocHandle();
+    mtl::ALLOC_HANDLE handle = self->getBaseHandle();
     if (mtl::MemManager::getMaxAllocSize(handle) < 0x3038) {
         return 0;
     }
@@ -2752,7 +2752,7 @@ void CScnItemModelNw4r::vfunc84(u32 param) {
     u32 f = *f7a4;
     if (f & 0x04000000) {
         if (!(f & 0x1000)) return;
-        u32 cleared = (RootNw4r_DetachCamChild((CScnRootNw4r*)this->mParent->mUnk8C,
+        u32 cleared = (RootNw4r_DetachCamChild((CScnRootNw4r*)this->mParent->mRoot,
                                      (CScnCamLayout*)this) == 0);
         if (cleared) {
             *f7a4 |= 0x1000;
@@ -2761,7 +2761,7 @@ void CScnItemModelNw4r::vfunc84(u32 param) {
         }
     } else {
         if (f & 0x1000) return;
-        if (RootNw4r_AttachCamOne((CScnRootNw4r*)this->mParent->mUnk8C, (CScnCamLayout*)this) != 0) {
+        if (RootNw4r_AttachCamOne((CScnRootNw4r*)this->mParent->mRoot, (CScnCamLayout*)this) != 0) {
             *f7a4 |= 0x1000;
         } else {
             *f7a4 &= ~0x1000;
@@ -2796,7 +2796,7 @@ void CScnItemModelNw4r::vfunc80(u32 param) {
     u32 f = *f7a4;
     if (f & 0x04000000) {
         if (!(f & 0x1000)) return;
-        u32 cleared = (RootNw4r_DetachCamChild((CScnRootNw4r*)this->mParent->mUnk8C,
+        u32 cleared = (RootNw4r_DetachCamChild((CScnRootNw4r*)this->mParent->mRoot,
                                      (CScnCamLayout*)this) == 0);
         if (cleared) {
             *f7a4 |= 0x1000;
@@ -2805,7 +2805,7 @@ void CScnItemModelNw4r::vfunc80(u32 param) {
         }
     } else {
         if (f & 0x1000) return;
-        if (RootNw4r_AttachCamOne((CScnRootNw4r*)this->mParent->mUnk8C, (CScnCamLayout*)this) != 0) {
+        if (RootNw4r_AttachCamOne((CScnRootNw4r*)this->mParent->mRoot, (CScnCamLayout*)this) != 0) {
             *f7a4 |= 0x1000;
         } else {
             *f7a4 &= ~0x1000;

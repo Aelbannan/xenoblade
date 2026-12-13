@@ -6,6 +6,7 @@
 
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/CItemBoxInfo.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
 
@@ -1982,9 +1983,9 @@ void CMenuGetItemMulti::ShowCat13(int arg2) {
     u8 pcType = BdatGetU8Direct((const void*)tbl, "pc_type", tableId);
     u8 getArts = BdatGetU8Direct((const void*)tbl, "get_arts", tableId);
     u8 artIdx = BdatGetU8ByTableKey("pc_arts", "idx", getArts);
-    CItemBoxCharEntry* lookup = (CItemBoxCharEntry*)CtrlObjectParam_GetCharEntry(pcType);
+    cf::CtrlObjectParamEntry* lookup = CtrlObjectParam_GetCharEntry(pcType);
     u8 row = (u8)CtrlObjectParam_GetCurrentRowKey(lookup);
-    CItemBoxArtSlot* art = &lookup->mArtRows[row].mArts[artIdx];
+    cf::CtrlObjectParamArtsState* art = &lookup->artsRows[row].arts[artIdx];
     char* rankName = BdatTouchStringCell("MNU_item", "name", 0x2c);
 
     switch (kind) {

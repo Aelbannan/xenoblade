@@ -16,6 +16,7 @@
 class CTitleAHelp;
 
 #include "kyoshin/CArtsInfo.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 
 // Pane object whose +0x44/+0x48 floats receive the scale (CMenuArtsSet_setPaneScale).
 struct SArtsPaneScaleObj {
@@ -204,14 +205,6 @@ public:
     u8 field_0x21;                  // 0x21
     char _pad_22[0x28 - 0x22];
     u8* field_0x28;                 // 0x28
-};
-
-// Element of the 0x49-byte array indexed by ArtsElem_setDataByte.
-class SArtsSubDElem {
-public:
-    char _pad[0x30];
-    u8 field_0x30;          // 0x30 flag
-    u8 data[0x18];          // 0x31-0x48
 };
 
 // Object with two layouts at 0x08/0x14 plus byte state at
@@ -498,19 +491,6 @@ public:
 // Arts-slot record lookup on the receiver returned by CActorParam_getArtsSet
 // (plain-C retail symbol; sel is the demo/character gate complement).
 
-// Root returned by CtrlObjectParam_GetCharEntry; the CActorParam sits at offset 0x17C and
-// an array of 0x49-byte arts elements starts at offset 0xE8 (ArtsSlot_isWindowEmpty).
-struct SArtsManagerRoot {
-    char _pad[0xE8];
-    SArtsSubDElem mElemsE8[1];   // 0xE8 - arts element array (0x49-byte rows)
-    char _pad2[0x17C - (0xE8 + sizeof(SArtsSubDElem))];
-    cf::CActorParam mObj17C;   // 0x17C (vtable)
-};
-
-
-
-
-
 class CArtsList : public IWorkEvent {
 public:
     CArtsList();
@@ -575,7 +555,7 @@ public:
 // callers must use these declarations instead of per-TU prototypes.
 namespace nw4r { namespace lyt { class DrawInfo; } }
 void ArtsLayoutPair_completeLayoutOut(SArts2FF74* self);
-void ArtsElem_setDataByte(SArtsSubDElem* self, u8 val, u32 idx, u32 sub, u32 off);
+void ArtsElem_setDataByte(cf::CtrlObjectParamArtsRow* rows, u8 val, u32 idx, u32 sub, u32 off);
 void CArtsList_startLoad(CArtsList* self);
 int CArtsList_isReady(CArtsList* self);
 void CMenuArtsSet_draw(CArtsList* self, nw4r::lyt::DrawInfo* info);
@@ -811,9 +791,6 @@ struct SArts320C0Block {
 extern const SArts320C0Block lbl_eu_8050ABFC;
 // Scrollbar list rebuild (artsFillTable tail).
 
-// String-table lookup (artsAvailFlag) and learn-arts flag-grid query
-// (artsAvailFlag); C-linkage retail symbols.
-bool ResTbox_IsCellBitSet(unsigned char*, int, int);
 // Accumulated pane translate (AccumPaneWorldPos, defined in code_80135FDC.cpp)
 // and pane translate setter (CBaseCur::SetPaneTranslate, defined in CCur.cpp).
 

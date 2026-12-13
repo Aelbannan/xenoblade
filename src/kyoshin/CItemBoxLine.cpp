@@ -2375,22 +2375,21 @@ void CItemBoxLine::FormatKindDName(u32 itemData) {
     u8 defName = BdatGetU8ByTableKey("pc_arts", "idx", vC);
     cf::CtrlObjectParamEntry* tbl = CtrlObjectParam_GetCharEntry(vB);
     u8 idx = (u8)CtrlObjectParam_GetCurrentRowKey(tbl);
-    const u8* entry = (const u8*)tbl + idx * 73;
-    entry += defName << 1;
+    const cf::CtrlObjectParamArtsState* entry = &tbl->artsRows[idx].arts[defName];
     char* str = BdatTouchStringCell("MNU_item", "name", 44);
     switch (vA) {
     case 1:
-        if (entry[232] != 0) {
+        if (entry->mLevel != 0) {
             str = BdatTouchStringCell("MNU_item", "name", 43);
         }
         break;
     case 2:
-        if ((entry[233] >> 7) & 1) {
+        if ((entry->mFlags >> 7) & 1) {
             str = BdatTouchStringCell("MNU_item", "name", 43);
         }
         break;
     case 3:
-        if ((entry[233] >> 6) & 1) {
+        if ((entry->mFlags >> 6) & 1) {
             str = BdatTouchStringCell("MNU_item", "name", 43);
         }
         break;
@@ -2492,9 +2491,8 @@ void CItemBoxLine::BuildPageData(u32 itemData) {
 
 // ============================================================================
 // ItemBoxLine_ProbeAvailability: kind/availability probe. Resolve the item's kind via the
-// owner tables, index into the 0x49-byte character-data rows with the page
-// lookup, and report whether the flagged slot (kind-dependent bit in +0xE8/
-// +0xE9 of the row entry) is set. The first parameter is unused (retail keeps
+// owner tables, index the character's current arts row with the page lookup,
+// and report whether the art's kind-dependent level/flag bit is set. The first parameter is unused (retail keeps
 // it in r3 and works from r4).
 // ============================================================================
 int CItemBoxLine::ProbeAvailability(u32 key) {
@@ -2510,7 +2508,7 @@ int CItemBoxLine::ProbeAvailability(u32 key) {
     cf::CtrlObjectParamEntry* lookup = CtrlObjectParam_GetCharEntry((u8)b);
     u8 cat = (u8)CtrlObjectParam_GetCurrentRowKey(lookup);
     // Same typed art-row walk as CItemBoxInfo::BuildSelRec.
-    CItemBoxArtSlot* entry = &((CItemBoxCharEntry*)lookup)->mArtRows[cat].mArts[d];
+    cf::CtrlObjectParamArtsState* entry = &lookup->artsRows[cat].arts[d];
 
     switch (a) {
     case 1:

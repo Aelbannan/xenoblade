@@ -304,9 +304,9 @@ struct CEquipItemBoxSlotTable {
     CEquipItemBoxSlotDef slots[6];
 };
 
-/* The CtrlObjectParam_GetCharEntry item list is CItemBoxCharEntry in
-   CItemBoxInfo.hpp; its six s16 slotIds at +0x1C..+0x27 supply the ids
-   patched into the slot table by findEIBEquipSlot. */
+/* The CtrlObjectParam_GetCharEntry record is cf::CtrlObjectParamEntry; its
+   six s16 shortArr ids at +0x1C..+0x27 supply the ids patched into the slot
+   table by findEIBEquipSlot. */
 
 // 36-byte equipment-slot table (data import, same .data block as the string pool).
 extern const CEquipItemBoxSlotTable equipItemBoxSlotDefsTable;

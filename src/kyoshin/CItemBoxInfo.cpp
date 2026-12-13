@@ -284,8 +284,8 @@ void func_80127BD8(void*, float*);
 // TU-local cast-only views (CItemBoxInfo.hpp is shared, so these live here):
 // - CItemBoxVecTable: the info+0xB0 table (the header keeps the raw _B0 u8
 //   view): 12 s16 ids followed by twelve 3-float VEC3 slots at +0x18.
-// The CtrlObjectParam_GetCharEntry record is CItemBoxCharEntry in the header;
-// its six s16 slotIds and counterArea are shared with the other item-box UIs.
+// The CtrlObjectParam_GetCharEntry record is cf::CtrlObjectParamEntry; its six
+// s16 shortArr ids and mStatusTable are shared with the other item-box UIs.
 struct CItemBoxVecTable {
     s16 ids[12];       // +0x00 twelve slot ids
     float vecs[12][3]; // +0x18 twelve VEC3 slots
@@ -845,7 +845,7 @@ CItemBoxSelRec CItemBoxInfo::BuildSelRec(u32 item) {
     cf::CtrlObjectParamEntry* lookup = CtrlObjectParam_GetCharEntry((u8)count);
     u8 cat = (u8)CtrlObjectParam_GetCurrentRowKey(lookup);
     rec.flag2 = 0;
-    CItemBoxArtSlot* entry = &((CItemBoxCharEntry*)lookup)->mArtRows[cat].mArts[val];
+    cf::CtrlObjectParamArtsState* entry = &lookup->artsRows[cat].arts[val];
     switch (rec.category) {
         case 1: if (entry->mLevel != 0) rec.flag2 = 1; break;
         case 2: if ((entry->mFlags >> 7) & 1) rec.flag2 = 1; break;
@@ -4774,7 +4774,7 @@ CItemBoxSelRec CItemBoxInfo2::BuildSelRec(u32 item) {
     cf::CtrlObjectParamEntry* lookup = CtrlObjectParam_GetCharEntry((u8)count);
     u8 cat = (u8)CtrlObjectParam_GetCurrentRowKey(lookup);
     rec.flag2 = 0;
-    CItemBoxArtSlot* entry = &((CItemBoxCharEntry*)lookup)->mArtRows[cat].mArts[val];
+    cf::CtrlObjectParamArtsState* entry = &lookup->artsRows[cat].arts[val];
     switch (rec.category) {
         case 1: if (entry->mLevel != 0) rec.flag2 = 1; break;
         case 2: if ((entry->mFlags >> 7) & 1) rec.flag2 = 1; break;

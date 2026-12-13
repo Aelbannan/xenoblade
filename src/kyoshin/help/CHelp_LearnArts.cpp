@@ -16,7 +16,7 @@ void CHelp_LearnArts::reset() {
 UNKWORD CHelp_LearnArts::isTriggered() {
     int bound;
     s16 threshold;
-    u8* artsBase;
+    cf::CtrlObjectParamArtsRow* artsBase;
     u8 byteVal;
     int counter;
     int j;
@@ -50,7 +50,7 @@ UNKWORD CHelp_LearnArts::isTriggered() {
     threshold = mWpnTypeCount;
     for (int character = 1; character <= 13; ++character) {
         cf::CtrlObjectParamEntry* charData = CtrlObjectParam_GetCharEntry((u16)character);
-        artsBase = reinterpret_cast<u8*>(&charData->equipArts);
+        artsBase = charData->artsRows;
         col.v = getBdatStringColumnValue(::cf::CfBdat::spItmWpnListFileData, "wpn_type", charData->field_02[5]);
         byteVal = col.b[0];
         bound = ((s16)character == 1) ? 8 : 16;

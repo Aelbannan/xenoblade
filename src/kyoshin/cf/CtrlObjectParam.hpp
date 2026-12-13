@@ -260,6 +260,22 @@ namespace cf {
         CtrlObjectParamArtsBlock stats[6];   // +0x0C (entry +0x28)
     };
 
+    // Learn state of one art: level byte (non-zero once learned) and a flag
+    // byte whose top bits gate the arts-book sources.
+    struct CtrlObjectParamArtsState {
+        u8 mLevel;  // +0x00 // name-guess
+        u8 mFlags;  // +0x01 // name-guess
+    };
+
+    // One 0x49-byte arts row: per-art learn state indexed by pc_arts idx, a
+    // dirty byte, and the art palette slots CtrlObjectParam_ClaimArtsSlotRow
+    // stamps (eight per palette; type 1 uses the second palette for cols > 7).
+    struct CtrlObjectParamArtsRow {
+        CtrlObjectParamArtsState arts[24];  // +0x00 // name-guess
+        u8 dirty;                           // +0x30 // name-guess
+        u8 palette[3][8];                   // +0x31 // name-guess
+    };
+
     struct CtrlObjectParamEntry {
         u16  field_00;           // 0x00 row type id (character id)
         u16  field_02[6];        // 0x02..0x0D per-equip-slot bdat row ids (indexed by slot)
@@ -270,15 +286,9 @@ namespace cf {
         // item) carries the display values (+0x0C/+0x0E), the current arts row
         // key (+0x1C, GetCurrentRowKey) and the item flags (+0x1E).
         CtrlObjectParamArtsBlock stats[6];   // 0x28..0xE7
-        // Eight 0x49-stride arts rows live inside this area: a u16 id pair at
-        // +0xE8 and a byte flag at +0x119 are copied between two rows.
-        struct ArtsRowArea {
-            u16  artsIds[8];      // 0xE8..0xF7
-            u8   unk_F8[0x21];    // 0xF8..0x118
-            u8   rowFlags[8];     // 0x119..0x120
-            u8   unk_121[0x59];   // 0x121..0x179
-        };
-        ArtsRowArea equipArts;    // 0xE8..0x179
+        // Two 0x49-byte arts rows (selected by the wpn_list row key, see
+        // CtrlObjectParam_GetCurrentRowKey).
+        CtrlObjectParamArtsRow artsRows[2];  // 0xE8..0x179
         u8   unk_17A[2];         // 0x17A..0x17B
         CActorParam mParam;      // 0x17C..0x34FB (vtable at 0x17C)
         u32  field_34FC;         // 0x34FC..0x34FF (vtable-like pointer, lbl_eu_805280E8)
@@ -475,3 +485,9 @@ namespace cf {
     };
 
 } // namespace cf
+
+// Arts-row cell helpers (defined in CfResTboxImpl.cpp): rows is an entry's
+// artsRows; art indexes the learn-state array (page * 8 + art for the setters).
+bool ResTbox_IsCellBitSet(cf::CtrlObjectParamArtsRow* rows, int row, int art);
+extern "C" void ResTbox_SetCellBit80(cf::CtrlObjectParamArtsRow* rows, int row, int page, int art);
+extern "C" void ResTbox_SetCellBit40(cf::CtrlObjectParamArtsRow* rows, int row, int page, int art);

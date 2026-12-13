@@ -193,16 +193,16 @@ void artsGoPrevItem(SArtsSub8022FA58* slotCursor) {
 
 // CActorParam_getSecondCurrency (vtable +0x200) on the +0x17C CActorParam.
 int ArtsCharList_getProgress(SArtsSub8022FA58* slotCursor) {
-    SArtsManagerRoot* root =
-        (SArtsManagerRoot*)CtrlObjectParam_GetCharEntry(ArtsCharList_getId(slotCursor, slotCursor->field_0x14));
-    cf::CActorParam* obj = &root->mObj17C;
+    cf::CtrlObjectParamEntry* root =
+        CtrlObjectParam_GetCharEntry(ArtsCharList_getId(slotCursor, slotCursor->field_0x14));
+    cf::CActorParam* obj = &root->mParam;
     return obj->CActorParam_getSecondCurrency();
 }
 
 void artsShiftProg(SArtsSub8022FA58* slotCursor, int arg2) {
-    SArtsManagerRoot* root =
-        (SArtsManagerRoot*)CtrlObjectParam_GetCharEntry(ArtsCharList_getId(slotCursor, slotCursor->field_0x14));
-    cf::CActorParam* obj = &root->mObj17C;
+    cf::CtrlObjectParamEntry* root =
+        CtrlObjectParam_GetCharEntry(ArtsCharList_getId(slotCursor, slotCursor->field_0x14));
+    cf::CActorParam* obj = &root->mParam;
     s32 prev = obj->CActorParam_getSecondCurrency();
     obj->CActorParam_setSecondCurrency(prev - arg2);
     ArtsCharList_refreshDisplay(slotCursor);
@@ -332,12 +332,12 @@ void ArtsCharList_refreshDisplay(SArtsSub8022FA58* list) {
 
     // Info window: format the entry name and push the manager progress.
     u8 id = ArtsCharList_getId(list, list->field_0x14);
-    SArtsManagerRoot* root = (SArtsManagerRoot*)CtrlObjectParam_GetCharEntry(id);
+    cf::CtrlObjectParamEntry* root = CtrlObjectParam_GetCharEntry(id);
     char* buf = BdatTouchStringCell(lbl_eu_8050AC70 + 0x50, lbl_eu_8050AC70 + 0x5b,
                               0x18);
     setLayoutTextBoxNumber(
         list->field_0x00, lbl_eu_8050AC70 + 0x6f,
-        root->mObj17C.CActorParam_getSecondCurrency());
+        root->mParam.CActorParam_getSecondCurrency());
     LayoutSetTextBoxFmtValue(list->field_0x00, lbl_eu_8050AC70 + 0x100,
                   buf, 0);
 }
@@ -490,7 +490,7 @@ void artsSyncSlots(SArtsSub8022FA58* slotCursor, u8 v) {
     SArts308B0Block panes = sArtsPaneNamePtrs;
     SArts308B0Block names = sArtsIconNamePtrs;
 
-    cf::CArtsSet* recv = ((SArtsManagerRoot*)CtrlObjectParam_GetCharEntry(v))->mObj17C.CActorParam_getArtsSet();
+    cf::CArtsSet* recv = (CtrlObjectParam_GetCharEntry(v))->mParam.CActorParam_getArtsSet();
     char* base = lbl_eu_8050AC70;
 
     u32 msg;
@@ -697,13 +697,12 @@ void artsClaimSlot(SArtsSub8022FA58* slotCursor,
     // All locals declared at function scope: retail keeps every one of them in
     // a callee-saved home across both arms (stmw r25, frame 0x30).
     s32 v;
-    SArtsManagerRoot* root;
-    SArtsSubDElem* elems;
-    SArtsSubDElem* e;
+    cf::CtrlObjectParamEntry* root;
+    cf::CtrlObjectParamArtsRow* elems;
+    cf::CtrlObjectParamArtsRow* e;
     u8 arts;
     int flag;
     u8 sel;
-    int off;
     u8 c20;
     u8 c21;
     u8 cur;
@@ -714,8 +713,8 @@ void artsClaimSlot(SArtsSub8022FA58* slotCursor,
     if (v == -1) {
         // Clear arm: clamp both cursors (4 -> none), then write each old row
         // value back into the cursor-0x20 slot (clearing both entries).
-        root = (SArtsManagerRoot*)CtrlObjectParam_GetCharEntry(slotCursor->field_0x26);
-        elems = &root->mElemsE8[0];
+        root = CtrlObjectParam_GetCharEntry(slotCursor->field_0x26);
+        elems = root->artsRows;
         arts = (u8)CtrlObjectParam_GetCurrentRowKey(root);
         flag = (sArtsDemoModeFlag[0] != 0) || (slotCursor->field_0x26 != 1);
         c20 = slotCursor->field_0x20;
@@ -727,16 +726,15 @@ void artsClaimSlot(SArtsSub8022FA58* slotCursor,
         if ((u32)c21 >= 4) {
             c21 -= 1;
         }
-        off = sel * 8;
         e = &elems[arts];
-        ArtsElem_setDataByte(elems, (&e->data[off])[c20], arts, sel, c20);
-        ArtsElem_setDataByte(elems, (&e->data[off])[c21], arts, sel, c20);
+        ArtsElem_setDataByte(elems, e->palette[sel][c20], arts, sel, c20);
+        ArtsElem_setDataByte(elems, e->palette[sel][c21], arts, sel, c20);
         ARTS_D74_TAIL(slotCursor, root);
     } else {
         // Claim arm: pick the active cursor (busy flag selects 0x21 over
         // 0x20), clear the previous owner when it held a smaller value.
-        root = (SArtsManagerRoot*)CtrlObjectParam_GetCharEntry(slotCursor->field_0x26);
-        elems = &root->mElemsE8[0];
+        root = CtrlObjectParam_GetCharEntry(slotCursor->field_0x26);
+        elems = root->artsRows;
         arts = (u8)CtrlObjectParam_GetCurrentRowKey(root);
         if (slotCursor->field_0x27 != 0) {
             cur = slotCursor->field_0x21;
@@ -748,13 +746,12 @@ void artsClaimSlot(SArtsSub8022FA58* slotCursor,
         }
         flag = (sArtsDemoModeFlag[0] != 0) || (slotCursor->field_0x26 != 1);
         sel = (flag == 0);
-        off = sel * 8;
         e = &elems[arts];
-        curVal = (&e->data[off])[cur];
+        curVal = e->palette[sel][cur];
         // Retail gates the previous-owner scan on val > 0 (not on curVal).
         if (v > 0) {
             for (i = 0; i < 8; i++) {
-                if (v == (&e->data[off])[i]) {
+                if (v == e->palette[sel][i]) {
                     ArtsElem_setDataByte(elems, curVal, arts, sel, i);
                     break;
                 }
@@ -765,11 +762,11 @@ void artsClaimSlot(SArtsSub8022FA58* slotCursor,
     }
 }
 
-void ArtsElem_setDataByte(SArtsSubDElem* elem, u8 val, u32 idx, u32 sub, u32 off) {
-    SArtsSubDElem* e = &elem[idx];
-    u8* d = e->data + sub * 8;
+void ArtsElem_setDataByte(cf::CtrlObjectParamArtsRow* elem, u8 val, u32 idx, u32 sub, u32 off) {
+    cf::CtrlObjectParamArtsRow* e = &elem[idx];
+    u8* d = e->palette[sub];
     d[off] = val;
-    e->field_0x30 = 1;
+    e->dirty = 1;
 }
 
 // Arts-list selected-entry query (retail C symbol). Refreshes the character
@@ -777,12 +774,12 @@ void ArtsElem_setDataByte(SArtsSubDElem* elem, u8 val, u32 idx, u32 sub, u32 off
 // dispatches on the 0x26 character id: id 0 returns 0, ids 2-7 map to fixed
 // action ids, id 1 probes character 1's category, and id 8 resolves the
 // current item entry through the BDAT text table. Other modes read the
-// per-character state byte from the 0x49-byte arts element row (offset 8
-// when the byte-table gate and the mode byte are both valid).
+// palette slot from the current arts row (palette 1 for character 1 outside
+// the demo mode).
 u8 artsReadSelId(SArtsSub8022FA58* slotCursor) {
-    SArtsManagerRoot* root = (SArtsManagerRoot*)CtrlObjectParam_GetCharEntry(slotCursor->field_0x26);
-    root->mObj17C.CActorParam_getArtsSet();
-    SArtsSubDElem* elems = &root->mElemsE8[0];
+    cf::CtrlObjectParamEntry* root = CtrlObjectParam_GetCharEntry(slotCursor->field_0x26);
+    root->mParam.CActorParam_getArtsSet();
+    cf::CtrlObjectParamArtsRow* elems = root->artsRows;
     u8 arts = (u8)CtrlObjectParam_GetCurrentRowKey(root);
     u8 result = 0;
     u8 mode = slotCursor->field_0x20;
@@ -842,7 +839,7 @@ u8 artsReadSelId(SArtsSub8022FA58* slotCursor) {
         if ((u32)idx >= 4) {
             idx -= 1;
         }
-        SArtsSubDElem* e = &elems[arts];
+        cf::CtrlObjectParamArtsRow* e = &elems[arts];
         // Same gate idiom as ArtsSlot_isWindowEmpty: phi-stored byte flag, re-booleaned
         // so the negate-multiply extract stays on the full 8-bit lane.
         u8 flag = 0;
@@ -850,8 +847,7 @@ u8 artsReadSelId(SArtsSub8022FA58* slotCursor) {
             flag = 1;
         }
         flag = (flag == 0);
-        int off = flag * 8;
-        return (&e->data[off])[idx];
+        return e->palette[flag][idx];
     }
     return result;
 }
@@ -864,9 +860,9 @@ u8 artsReadSelId(SArtsSub8022FA58* slotCursor) {
 // reports the entry set - return the high byte of the 16-bit value at the
 // flagged offset.
 u8 artsAvailFlag(SArtsSub8022FA58* slotCursor) {
-    SArtsManagerRoot* root = (SArtsManagerRoot*)CtrlObjectParam_GetCharEntry(slotCursor->field_0x26);
-    root->mObj17C.CActorParam_getArtsSet();
-    SArtsSubDElem* elems = &root->mElemsE8[0];
+    cf::CtrlObjectParamEntry* root = CtrlObjectParam_GetCharEntry(slotCursor->field_0x26);
+    root->mParam.CActorParam_getArtsSet();
+    cf::CtrlObjectParamArtsRow* elems = root->artsRows;
     u8 arts = (u8)CtrlObjectParam_GetCurrentRowKey(root);
     u8 result = 0;
     u8 idx = slotCursor->field_0x20;
@@ -877,12 +873,11 @@ u8 artsAvailFlag(SArtsSub8022FA58* slotCursor) {
         // Constant [0]: MWCC fuses the sda21 displacement, leaving clamped
         // idx as the dead d-form base register.
         int flag = (sArtsDemoModeFlag[0] != 0) || (slotCursor->field_0x26 != 1);
-        int off = (flag == 0) * 8;
-        u8 v = elems[arts].data[off + idx];
+        u8 v = elems[arts].palette[flag == 0][idx];
         char* base = lbl_eu_8050AC70;
         u32 r = BdatGetU8ByTableKey(base + 0x1C8, base + 0x1FE, v);
-        if (ResTbox_IsCellBitSet((u8*)elems, arts, (u8)r) != 0) {
-            u16 w = *(const u16*)((u8*)&elems[arts] + ((u8)r << 1));
+        if (ResTbox_IsCellBitSet(elems, arts, (u8)r) != 0) {
+            u16 w = *(const u16*)&elems[arts].arts[(u8)r];
             result = *(const u8*)&w;
         }
     }
@@ -890,24 +885,23 @@ u8 artsAvailFlag(SArtsSub8022FA58* slotCursor) {
 }
 
 // Arts-list availability check: ask the arts manager (vtable +0x27C) to
-// recompute the list, then scan the 8-byte window at data[off..off+7] of the
-// current arts element for all-zero state. The window starts at data[8] when
-// the arts id is valid (byte-table entry 0 and mode byte 1), else at data[0].
+// recompute the list, then scan one 8-slot palette of the current arts row for
+// all-zero state. Palette 1 is used for character 1 outside the demo mode,
+// else palette 0.
 // Returns 1 when all scanned bytes are zero.
 u32 ArtsSlot_isWindowEmpty(SArtsSub8022FA58* slotCursor) {
-    SArtsManagerRoot* root = (SArtsManagerRoot*)CtrlObjectParam_GetCharEntry(slotCursor->field_0x26);
-    root->mObj17C.CActorParam_getArtsSet();
-    SArtsSubDElem* base = &root->mElemsE8[0];
+    cf::CtrlObjectParamEntry* root = CtrlObjectParam_GetCharEntry(slotCursor->field_0x26);
+    root->mParam.CActorParam_getArtsSet();
+    cf::CtrlObjectParamArtsRow* base = root->artsRows;
     u8 arts = (u8)CtrlObjectParam_GetCurrentRowKey(root);
     u8 b = 0;
     if (sArtsDemoModeFlag[0] != 0 || slotCursor->field_0x26 != 1) {
         b = 1;
     }
     b = (b == 0);
-    SArtsSubDElem* e = &base[arts];
-    int off = b * 8;
+    cf::CtrlObjectParamArtsRow* e = &base[arts];
     for (u8 i = 0; i < 8; i++) {
-        if (e->data[off + i] != 0) return 0;
+        if (e->palette[b][i] != 0) return 0;
     }
     return 1;
 }
@@ -1310,8 +1304,8 @@ void artsFillTable(SArts322BC* table, u8 arg) {
     table->field_0x21 = 0;
     table->field_0x26 = arg;
     table->field_0x12C = 0;
-    SArtsManagerRoot* root = (SArtsManagerRoot*)CtrlObjectParam_GetCharEntry(arg);
-    SArtsSubDElem* elems = &root->mElemsE8[0];
+    cf::CtrlObjectParamEntry* root = CtrlObjectParam_GetCharEntry(arg);
+    cf::CtrlObjectParamArtsRow* elems = root->artsRows;
     SArts320C0Block tmp;
     tmp = lbl_eu_8050ABFC;
     u32 charIdx = CtrlObjectParam_GetCurrentRowKey(root);
@@ -1323,11 +1317,10 @@ void artsFillTable(SArts322BC* table, u8 arg) {
     for (u8 i = 0; i < p->count; i++) {
         u8 artId = BdatGetU8ByTableKey(lbl_eu_8050AC70 + 0x1C8, lbl_eu_8050AC70 + 0x1FE,
                                   p->id + i);
-        if (ResTbox_IsCellBitSet((u8*)elems, charIdx, artId) == 0) {
+        if (ResTbox_IsCellBitSet(elems, charIdx, artId) == 0) {
             continue;
         }
-        const u8* elemBytes = (const u8*)&elems[charIdx];
-        u16 w = *(const u16*)&elemBytes[(u8)artId << 1];
+        u16 w = *(const u16*)&elems[charIdx].arts[(u8)artId];
         if (*(const u8*)&w == 0) {
             continue;
         }
@@ -1424,15 +1417,15 @@ void ArtsTable_bumpUsage(SArts322BC* table, int key) {
     if (key == -1) {
         // base declared ahead of root: MWCC hands out callee-saved regs to
         // pointer locals top-down, so this ordering yields root=r29/base=r30.
-        SArtsSubDElem* base;
-        SArtsManagerRoot* root = (SArtsManagerRoot*)CtrlObjectParam_GetCharEntry(table->field_0x26);
-        root->mObj17C.CActorParam_getArtsSet();
-        base = &root->mElemsE8[0];
+        cf::CtrlObjectParamArtsRow* base;
+        cf::CtrlObjectParamEntry* root = CtrlObjectParam_GetCharEntry(table->field_0x26);
+        root->mParam.CActorParam_getArtsSet();
+        base = root->artsRows;
         u8 arts = (u8)CtrlObjectParam_GetCurrentRowKey(root);
         u8* row = &table->mTable[((int)table->field_0x21 + (int)table->field_0x20) << 4];
         // Usage counters live as byte pairs inside the arts element block,
         // indexed by arts*0x49 + row-slot*2; low byte mirrors into the row.
-        u8* p = (u8*)base + arts * 0x49 + ((u8)row[1] << 1);
+        u8* p = &base[arts].arts[(u8)row[1]].mLevel;
         *p += 1;
         row[2] = *p;
         SysWinLog_ScanGrid((u8*)base);
@@ -1440,11 +1433,11 @@ void ArtsTable_bumpUsage(SArts322BC* table, int key) {
         artsRenderRow((SArts327B0*)table);
         ArtsTableCursor_refresh((SArts327B0*)table);
     } else {
-        SArtsManagerRoot* root;
-        SArtsSubDElem* base;
-        root = (SArtsManagerRoot*)CtrlObjectParam_GetCharEntry(table->field_0x26);
-        root->mObj17C.CActorParam_getArtsSet();
-        base = &root->mElemsE8[0];
+        cf::CtrlObjectParamEntry* root;
+        cf::CtrlObjectParamArtsRow* base;
+        root = CtrlObjectParam_GetCharEntry(table->field_0x26);
+        root->mParam.CActorParam_getArtsSet();
+        base = root->artsRows;
         // Call first, truncate after reading count: retail emits the count
         // load ahead of the arts clrlwi.
         int raw = CtrlObjectParam_GetCurrentRowKey(root);
@@ -1458,7 +1451,7 @@ void ArtsTable_bumpUsage(SArts322BC* table, int key) {
                 break;
             }
         }
-        u8* p = (u8*)base + arts * 0x49 + ((u8)row[1] << 1);
+        u8* p = &base[arts].arts[(u8)row[1]].mLevel;
         *p += 1;
         row[2] = *p;
         SysWinLog_ScanGrid((u8*)base);
@@ -1691,7 +1684,7 @@ void artsRenderRow(SArts327B0* selfRaw) {
         // Find which of the 8 slots currently holds this row's art; when
         // found, re-show the slot pane fetched above.
         cf::CArtsSet* recv =
-            ((SArtsManagerRoot*)CtrlObjectParam_GetCharEntry(table->field_0x26))->mObj17C.CActorParam_getArtsSet();
+            (CtrlObjectParam_GetCharEntry(table->field_0x26))->mParam.CActorParam_getArtsSet();
         for (int j = 0; j < 8; j++) {
             int flag = (sArtsDemoModeFlag[0] != 0 || table->field_0x26 != 1);
             int sel = (flag == 0);

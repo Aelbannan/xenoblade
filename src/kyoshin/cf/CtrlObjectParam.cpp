@@ -138,7 +138,7 @@ void __ct__8009D604() {
                 e->shortArr[4] = -1;
                 e->shortArr[5] = -1;
                 memset(e->stats, 0, sizeof(e->stats));
-                memset(&e->equipArts, 0, sizeof(e->equipArts));
+                memset(e->artsRows, 0, sizeof(e->artsRows));
                 new (&e->mParam) cf::CActorParam(
                     reinterpret_cast<UNKTYPE*>(&e->field_34FC),
                     reinterpret_cast<UNKTYPE*>(&e->mStatusTable));
@@ -346,30 +346,33 @@ extern "C" void CtrlObjectParam_WriteEquipSlotValue(cf::CtrlObjectParamEntry* en
             u32 col1 = getBdatStringColumnValue(bdat, &strBase[0x58], oldSlot);
             u32 col2 = getBdatStringColumnValue(bdat, &strBase[0x58], newSlot);
             if ((u8)col1 != (u8)col2) {
-                // Copy the eight (u16, u8) stat pairs between the two
-                // 0x49-stride arts rows selected by the column bytes.
-                cf::CtrlObjectParamEntry* src =
-                    reinterpret_cast<cf::CtrlObjectParamEntry*>(
-                    reinterpret_cast<u8*>(entry) + (u32)(u8)col1 * 0x49);
-                cf::CtrlObjectParamEntry* dst =
-                    reinterpret_cast<cf::CtrlObjectParamEntry*>(
-                        reinterpret_cast<u8*>(entry) + (u32)(u8)col2 * 0x49);
-                dst->equipArts.artsIds[0] = src->equipArts.artsIds[0];
-                dst->equipArts.rowFlags[0] = src->equipArts.rowFlags[0];
-                dst->equipArts.artsIds[1] = src->equipArts.artsIds[1];
-                dst->equipArts.rowFlags[1] = src->equipArts.rowFlags[1];
-                dst->equipArts.artsIds[2] = src->equipArts.artsIds[2];
-                dst->equipArts.rowFlags[2] = src->equipArts.rowFlags[2];
-                dst->equipArts.artsIds[3] = src->equipArts.artsIds[3];
-                dst->equipArts.rowFlags[3] = src->equipArts.rowFlags[3];
-                dst->equipArts.artsIds[4] = src->equipArts.artsIds[4];
-                dst->equipArts.rowFlags[4] = src->equipArts.rowFlags[4];
-                dst->equipArts.artsIds[5] = src->equipArts.artsIds[5];
-                dst->equipArts.rowFlags[5] = src->equipArts.rowFlags[5];
-                dst->equipArts.artsIds[6] = src->equipArts.artsIds[6];
-                dst->equipArts.rowFlags[6] = src->equipArts.rowFlags[6];
-                dst->equipArts.artsIds[7] = src->equipArts.artsIds[7];
-                dst->equipArts.rowFlags[7] = src->equipArts.rowFlags[7];
+                // Carry the first eight arts (state + palette slot) over to
+                // the arts row of the new weapon type.
+                // Each state pair moves as one halfword (retail lhz/sth).
+                *reinterpret_cast<u16*>(&entry->artsRows[(u8)col2].arts[0]) =
+                    *reinterpret_cast<u16*>(&entry->artsRows[(u8)col1].arts[0]);
+                entry->artsRows[(u8)col2].palette[0][0] = entry->artsRows[(u8)col1].palette[0][0];
+                *reinterpret_cast<u16*>(&entry->artsRows[(u8)col2].arts[1]) =
+                    *reinterpret_cast<u16*>(&entry->artsRows[(u8)col1].arts[1]);
+                entry->artsRows[(u8)col2].palette[0][1] = entry->artsRows[(u8)col1].palette[0][1];
+                *reinterpret_cast<u16*>(&entry->artsRows[(u8)col2].arts[2]) =
+                    *reinterpret_cast<u16*>(&entry->artsRows[(u8)col1].arts[2]);
+                entry->artsRows[(u8)col2].palette[0][2] = entry->artsRows[(u8)col1].palette[0][2];
+                *reinterpret_cast<u16*>(&entry->artsRows[(u8)col2].arts[3]) =
+                    *reinterpret_cast<u16*>(&entry->artsRows[(u8)col1].arts[3]);
+                entry->artsRows[(u8)col2].palette[0][3] = entry->artsRows[(u8)col1].palette[0][3];
+                *reinterpret_cast<u16*>(&entry->artsRows[(u8)col2].arts[4]) =
+                    *reinterpret_cast<u16*>(&entry->artsRows[(u8)col1].arts[4]);
+                entry->artsRows[(u8)col2].palette[0][4] = entry->artsRows[(u8)col1].palette[0][4];
+                *reinterpret_cast<u16*>(&entry->artsRows[(u8)col2].arts[5]) =
+                    *reinterpret_cast<u16*>(&entry->artsRows[(u8)col1].arts[5]);
+                entry->artsRows[(u8)col2].palette[0][5] = entry->artsRows[(u8)col1].palette[0][5];
+                *reinterpret_cast<u16*>(&entry->artsRows[(u8)col2].arts[6]) =
+                    *reinterpret_cast<u16*>(&entry->artsRows[(u8)col1].arts[6]);
+                entry->artsRows[(u8)col2].palette[0][6] = entry->artsRows[(u8)col1].palette[0][6];
+                *reinterpret_cast<u16*>(&entry->artsRows[(u8)col2].arts[7]) =
+                    *reinterpret_cast<u16*>(&entry->artsRows[(u8)col1].arts[7]);
+                entry->artsRows[(u8)col2].palette[0][7] = entry->artsRows[(u8)col1].palette[0][7];
             }
         }
     }
@@ -1504,7 +1507,7 @@ extern "C" u8 CtrlObjectParam_LearnArtsSlots(cf::CtrlObjectParamEntry* paramObj)
     const u32 tblB5 = srcB[4];
     const u32 tblB6 = srcB[5];
     const u32 tblB7 = srcB[6];
-    u8* rows = reinterpret_cast<u8*>(paramObj) + rowIdx * 0x49 + 0xE8;
+    cf::CtrlObjectParamArtsRow* row = &paramObj->artsRows[rowIdx];
     for (int gridRow = 0; gridRow < 3; gridRow++) {
         u8 rowCh = (u8)(gridRow + 0x31);
         for (int gridCol = 0; gridCol < 8; gridCol++) {
@@ -1516,23 +1519,23 @@ extern "C" u8 CtrlObjectParam_LearnArtsSlots(cf::CtrlObjectParamEntry* paramObj)
             if (artsId == 0) continue;
             u32 v = getBdatStringColumnValue(fp, &strBase[0x109], artsId);
             u8 col2 = *(const u8*)&v;   // memory round-trip (retail stw/lbz)
-            u8* slotRow = rows + col2 * 2;
+            cf::CtrlObjectParamArtsState* slotRow = &row->arts[col2];
             if (paramObj->field_00 == 8 && gridRow == 2) {
                 u16 level = CItem_getNameIdFromFam(paramObj->field_02[4]);
                 void* armorBdat = reinterpret_cast<void*>(::cf::CfBdat::spItmEquipListFileData);
                 if ((u16)level == 0) {
-                    rows[0x41] = artsId;
-                    rows[0x30] = 1;
+                    row->palette[2][0] = artsId;
+                    row->dirty = 1;
                 } else {
                     u32 v2 = getBdatStringColumnValue(armorBdat, &strBase[0x66], (u16)level);
                     artsId = (u8)(artsId + (u8)v2 - 4);
-                    if (*slotRow != 0) {
-                        rows[0x41] = artsId;
-                        rows[0x30] = 1;
+                    if (slotRow->mLevel != 0) {
+                        row->palette[2][0] = artsId;
+                        row->dirty = 1;
                     }
                 }
             }
-            if (*slotRow != 0) continue;
+            if (slotRow->mLevel != 0) continue;
             u32 v3 = getBdatStringColumnValue(fp, &strBase[0x243], artsId);
             u32 v4 = getBdatStringColumnValue(fp, &strBase[0x24C], artsId);
             u32 reqLevel = (u8)v4;
@@ -1558,15 +1561,15 @@ extern "C" u8 CtrlObjectParam_LearnArtsSlots(cf::CtrlObjectParamEntry* paramObj)
             slotB[5] = tblB5;
             slotB[6] = tblB6;
             slotB[7] = tblB7;
-            *slotRow = 1;
+            slotRow->mLevel = 1;
             for (int k = 0; k < 8; k++) {
                 int sel = (gridRow == 2) ? 2 : 0;
                 u32 off = (gridRow == 2) ? slotA[k] : slotB[k];
                 if (paramObj->field_00 == 1) sel = gridRow;
-                u8* slot = rows + sel * 8 + off + 0x31;
+                u8* slot = &row->palette[sel][off];
                 if (*slot == 0) {
                     *slot = artsId;
-                    rows[0x30] = 1;
+                    row->dirty = 1;
                     cf::CArtsSet* artsSet = paramObj->mParam.CActorParam_getArtsSet();
                     cf::CtrlObjectParamArtsRecRC2* rec = reinterpret_cast<cf::CtrlObjectParamArtsRecRC2*>(
                         artsSet->getArtsParamRC2(sel, off));
@@ -1593,14 +1596,13 @@ void cf::CActorParam::CActorParam_UnkVirtualFunc166() {}
 
 // -- CtrlObjectParam_ClaimArtsSlotRow (us-800a227c) -------------------------------------------
 // Arts-slot update: resolve the actor for the type id, refresh the embedded
-// CActorParam (via CActorParam_copyAll or the 0xA4 slot), then claim an arts-slot
-// row in the 0x49-stride table at +0xE8: the bdat columns +0x58/+0x253/+0x109
-// select the row and the (offset-table) slot index; an empty slot (byte at
-// base+elem*8+flag*8+0x31 == 0) is stamped with arg2, else a 0x76 fallback
-// writes the two byte slots directly. Finally re-arms the arts list via
+// CActorParam (via CActorParam_copyAll or the 0xA4 slot), then claim a slot in
+// the arts row (artsRows): the bdat columns +0x58/+0x253/+0x109 select the row and
+// the art; the first empty palette slot (offset-table order) is stamped with
+// arg2, else a 0x76 fallback takes palette slot 7. Finally re-arms the arts list via
 // __ct__8009F8B8 and refreshes the actor param again.
 extern "C" void CtrlObjectParam_ClaimArtsSlotRow(cf::CtrlObjectParamEntry* owner, int arg2) {
-    u8* rows;
+    cf::CtrlObjectParamArtsRow* rows;
     if (arg2 == 0) return;
     cf::CActorParam* actor = static_cast<cf::CActorParam*>(findObjB28ById(owner->field_00));
     cf::CActorParam* actor2 = static_cast<cf::CActorParam*>(findObjB28ById(owner->field_00));
@@ -1613,7 +1615,7 @@ extern "C" void CtrlObjectParam_ClaimArtsSlotRow(cf::CtrlObjectParamEntry* owner
     }
     const char* strBase = lbl_eu_804FBCB0;   // materialized before Bdat_GetTable_AA34 (retail lis/addi r22)
     u16 rowKey = owner->field_02[5];
-    rows = reinterpret_cast<u8*>(&owner->equipArts);
+    rows = owner->artsRows;
     Bdat_GetTable_AA34();
     BdatFileData* fp = static_cast<BdatFileData*>(getFP(&strBase[0x101]));
     union { u32 w; u8 b[4]; } v;
@@ -1626,32 +1628,32 @@ extern "C" void CtrlObjectParam_ClaimArtsSlotRow(cf::CtrlObjectParamEntry* owner
     union { u32 w; u8 b[4]; } v3;
     v3.w = getBdatStringColumnValue(fp, &strBase[0x109], arg2);
     int col = v3.b[0];
-    if ((rows + rowIdx * 0x49)[col * 2] != 0) return;
+    if (rows[rowIdx].arts[col].mLevel != 0) return;
 
-    // 8-word offset table + per-slot claim scan. The flag switches the slot
-    // offset by 8 when the type id is 1 and the column byte exceeds 7. The row
-    // base (rows + rowIdx*0x49) is spelled out at each use: retail re-derives
-    // it from rows (r31) and the row offset (r0) rather than keeping a pointer.
+    // 8-word offset table + per-slot claim scan. The flag selects the second
+    // palette when the type id is 1 and the column byte exceeds 7. The row is
+    // indexed at each use: retail re-derives it from rows (r31) and the row
+    // offset (r0) rather than keeping a pointer.
     int found = 0;
     int i = 0;
     // retail stores the marker before the table copy below (stbx sits between
     // the copy's loads and its 8 stack stores).
-    (rows + rowIdx * 0x49)[col * 2] = 1;
+    rows[rowIdx].arts[col].mLevel = 1;
     CtrlObjectParamOffsetTable stackArr = sCtrlObjectParamOffsetTable;
     for (; i < 8; i++) {
         int flag = ((u16)owner->field_00 == 1 && col > 7) ? 1 : 0;
         int elem = stackArr.words[i];
-        u8* slot = rows + rowIdx * 0x49 + flag * 8 + elem + 0x31;
+        u8* slot = &rows[rowIdx].palette[flag][elem];
         if (*slot == 0) {
-            (rows + rowIdx * 0x49)[flag * 8 + stackArr.words[i] + 0x31] = (u8)arg2;
-            (rows + rowIdx * 0x49)[0x30] = 1;
+            rows[rowIdx].palette[flag][stackArr.words[i]] = (u8)arg2;
+            rows[rowIdx].dirty = 1;
             found = 1;
             break;
         }
     }
     if (!found && arg2 == 0x76) {
-        (rows + rowIdx * 0x49)[0x38] = (u8)arg2;
-        (rows + rowIdx * 0x49)[0x30] = 1;
+        rows[rowIdx].palette[0][7] = (u8)arg2;
+        rows[rowIdx].dirty = 1;
     }
     __ct__8009F8B8(owner);
     if (actor != 0) {

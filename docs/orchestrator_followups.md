@@ -3138,3 +3138,28 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
   - The 0x49-stride arts-row area at +0xE8 (`equipArts`). Menus read `{u8 level, u8 flags}` pairs at `0xE8 + row*0x49 + 2*idx` (CItemBoxCharEntry `mArtRows`, 5 sites). CtrlObjectParam's row copy moves u16 at `+0xE8+2k` and u8 at `+0x119+k`, which does not fit a plain `pair[36] + tail` row. The layout stays unresolved, so `mArtRows` and the `reinterpret_cast<u8*>(&equipArts)` row bases (CHelp_LearnArts, ClaimArtsSlotRow) remain.
   - pluginCfs still uses an `int*` char-entry view (`&charData[7]` = shortArr); its local `CtrlObjectParam_ResolveEquipItem(int*, int)` conflicts with the `u8*(s16*, u32)` definition.
   - `CtrlObjectParam_GetCurrentRowKey(void*)` callers hold views (CfObjectPcArtsData, SArtsManagerRoot).
+
+## DONE cp203
+
+- The arts-row area at entry +0xE8 is `cf::CtrlObjectParamArtsRow artsRows[2]`. Each 0x49-byte row holds:
+  - `CtrlObjectParamArtsState arts[24]`: `{u8 mLevel, u8 mFlags}` per pc_arts idx.
+  - `u8 dirty` at +0x30.
+  - `u8 palette[3][8]` at +0x31.
+- Evidence for the layout:
+  - ClaimArtsSlotRow writes `palette[flag][elem]`, `dirty` and `palette[0][7]` at 100%.
+  - ResTbox_SetCellBit80/40 address `rows + row*73 + page*16 + art*2` (100% with `&rows[row].arts[page * 8] + art`).
+  - WriteEquipSlotValue's weapon-type copy moves `arts[k]` (halfword) and `palette[0][k]`, which resolves the cp202 "u16 at +0xE8 / u8 at +0x119" puzzle.
+- `arts` stays flat `[24]` because most readers index it by pc_arts idx (menus, IsCellBitSet). A 2D `[3][8]` form also matches the setters.
+- Retail moves an arts state as one `lhz`/`sth`. A byte-aligned struct copy emits two `lbz`/`stb`, so the WriteEquipSlotValue copy and two menu readers keep a `u16` load of the state pair.
+- Views folded into the typed row:
+  - CItemBoxCharEntry / CItemBoxArtRow / CItemBoxArtSlot (CItemBoxInfo.hpp) are removed; the 5 menu sites and FormatKindDName (→ ✓) use `lookup->artsRows[row].arts[idx]`.
+  - SArtsManagerRoot / SArtsSubDElem (CMenuArtsSet.hpp) are removed; the code_80231950 arts menu uses the entry, `artsRows`, `palette[sel][i]` and `dirty`.
+  - pluginBtl `BtlCharCellView` is removed.
+  - CHelp_LearnArts and LearnArtsSlots use the typed row.
+- `ResTbox_IsCellBitSet/SetCellBit80/SetCellBit40` take `cf::CtrlObjectParamArtsRow*` and are declared once in CtrlObjectParam.hpp; the 4 local copies are removed. This needed 2 renames (IsCellBitSet, ArtsElem_setDataByte).
+- Still open:
+  - pluginCfs `int*` entry view / ResolveEquipItem declaration.
+  - CfObjectPcArtsData view (GetCurrentRowKey still takes `void*`).
+  - code_8028130C linkSlots scan.
+  - CfGameManager one-arg Counter_TestBit DEBT.
+  - SysWinLog_ScanGrid takes `u8*` of the arts rows.

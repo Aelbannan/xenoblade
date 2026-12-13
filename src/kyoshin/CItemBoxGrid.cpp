@@ -5028,7 +5028,7 @@ u32 CItemBoxGrid::IsItemTeachable(u32 kind) {
     v = BdatGetU8ByTableKey((const char*)"pc_arts", (const char*)"idx", unk);
     cf::CtrlObjectParamEntry* lookup = CtrlObjectParam_GetCharEntry(charId);
     u8 row = (u8)CtrlObjectParam_GetCurrentRowKey(lookup);
-    CItemBoxArtSlot* entry = &((CItemBoxCharEntry*)lookup)->mArtRows[row].mArts[v];
+    cf::CtrlObjectParamArtsState* entry = &lookup->artsRows[row].arts[v];
     switch (flag) {
     case 1:
         if (entry->mLevel != 0) return 0;

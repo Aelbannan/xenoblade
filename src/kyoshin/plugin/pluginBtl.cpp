@@ -2,6 +2,7 @@
 // Plugin functions for the YGG VM "btl" subsystem (battle management).
 // These are called from script via the function table registered in
 // pluginBtlRegist.
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/menu/code_8018C5FC.hpp"
@@ -82,7 +83,6 @@ struct BtlUnitIdView { u8 _00[0x3F28]; u16 id3F28; };
 struct BtlSlot74View { u8 _00[0x74]; void* ptr74; };
 struct BtlRing8View { u8 _00[8]; cf::BtlRingNode* ring8; };
 struct BtlSlotIdView { u8 _00[4]; u32 slotId4; };
-struct BtlCharCellView { u8 _00[0xE8]; u8 cellE8; };
 struct BtlVisionSlotView { u8 _00[0x219C]; u8 visionSlot; };
 
 // (Actor slots now fold onto their owners: tension 0x304 ->
@@ -114,10 +114,6 @@ extern "C" {
     void* ArtsSelect_GetContainer();
     void* ArtsSelect_Lookup(void* mgr, int slot);
 
-    // Monado arts unlock
-
-    void ResTbox_SetCellBit80(void* self, int, int, int);
-    void ResTbox_SetCellBit40(void* self, int, int, int);
 
     // Game state / flags
 
@@ -325,11 +321,10 @@ int isVoiceEvent(VMThread* pThread) {
 }
 
 int unlockMonadoArts(VMThread* pThread) {
-    u8* data = (u8*)CtrlObjectParam_GetCharEntry(1);
-    u8* ptr = &((BtlCharCellView*)data)->cellE8;
+    cf::CtrlObjectParamArtsRow* rows = CtrlObjectParam_GetCharEntry(1)->artsRows;
     for (int i = 0; i < 8; i++) {
-        ResTbox_SetCellBit80(ptr, 0, 1, i);
-        ResTbox_SetCellBit40(ptr, 0, 1, i);
+        ResTbox_SetCellBit80(rows, 0, 1, i);
+        ResTbox_SetCellBit40(rows, 0, 1, i);
     }
     return 0;
 }

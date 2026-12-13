@@ -27,5 +27,4 @@ public:
 UNKWORD hasQuestWindow();
 u32 GetItemMulti_IsActiveFlag();
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-bool ResTbox_IsCellBitSet(unsigned char* p, int i, int j);
 

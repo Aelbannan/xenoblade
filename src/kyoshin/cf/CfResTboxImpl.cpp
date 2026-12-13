@@ -3,6 +3,7 @@
 
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/CfResTboxImpl.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/object/CfObjectObj.hpp"
 #include "kyoshin/cf/IResInfo.hpp"
 #include "monolib/util/MemManager.hpp"
@@ -298,16 +299,16 @@ void CfResTboxImpl::ResObj_DispatchState_CCE0() {
 
 cf::CfResTboxImpl::~CfResTboxImpl() {}
 
-bool ResTbox_IsCellBitSet(unsigned char* p, int i, int j) {
-    return p[i * 0x49 + j * 2] != 0;
+bool ResTbox_IsCellBitSet(cf::CtrlObjectParamArtsRow* rows, int row, int art) {
+    return rows[row].arts[art].mLevel != 0;
 }
 
-extern "C" void ResTbox_SetCellBit80(unsigned char* base, int idx1, int idx2, int idx3) {
-    unsigned char* p = base + idx1 * 73 + idx2 * 16 + idx3 * 2;
-    p[1] |= 0x80;
+void ResTbox_SetCellBit80(cf::CtrlObjectParamArtsRow* rows, int row, int page, int art) {
+    cf::CtrlObjectParamArtsState* p = &rows[row].arts[page * 8] + art;
+    p->mFlags |= 0x80;
 }
 
-void ResTbox_SetCellBit40(unsigned char* base, int idx1, int idx2, int idx3) {
-    unsigned char* p = base + idx1 * 73 + idx2 * 16 + idx3 * 2;
-    p[1] |= 0x40;
+void ResTbox_SetCellBit40(cf::CtrlObjectParamArtsRow* rows, int row, int page, int art) {
+    cf::CtrlObjectParamArtsState* p = &rows[row].arts[page * 8] + art;
+    p->mFlags |= 0x40;
 }

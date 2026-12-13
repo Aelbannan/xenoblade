@@ -24,12 +24,6 @@ u32 CfModel_GetFlag7A8(cf::CfObjectModel* moveObj);
 // retail unmangled names). tickAnimFrame releases a +0xC8 target;
 // pushAnimNode / attachAnimObj attach model lists to the +0xC4 target;
 // startAnimModeA family drives the +0xC4 target's page state (CfObjectMove_initAnimTarget).
-extern "C" void tickAnimFrame(void* moveObj);
-extern "C" void pushAnimNode(void* moveObj, void* a, void* b);
-extern "C" void startAnimModeA(void* moveObj);
-extern "C" void startAnimModeA2(void* moveObj);
-extern "C" void startAnimModeC(void* moveObj);
-extern "C" void startAnimModeB(void* moveObj);
 // Region-library helpers used by CfObjectMove_resetMoveTarget / CfObjectMove_initAnimTarget.
 extern "C" void ColiNodeSetWord8Rebuild(void* region);
 extern "C" void ColiResolveNodeMove(void* region, void* out, const void* vec, void* out2);
@@ -122,8 +116,6 @@ bool CharEffIsSlotOccupied(cf::CCharEffect* moveObj, int idx);
 // getAnimModelId returns the C4 target's page id.
 // Defined in kyoshin/cf/CActParamAnimGame.cpp with C++ linkage.
 void AnimGame_SetStateFlags(cf::CActParamAnimGame* moveObj);
-extern "C" void attachAnimObj(void* moveObj, void* object, void* state, u32 param);
-extern "C" u32 getAnimModelId(void* moveObj);
 // Heap query + MemManager allocate used by CfObjectMove::ensureAnimTargets's +0xC8 target
 // construction (defined in CfRes.cpp / monolib; same declarations as
 // CfCamEvent.hpp, which is not included here).
@@ -135,8 +127,6 @@ u32 CfRes_getHeapHandle();
 // CModelDispMakeCrystal.cpp, retail unmangled name). Called by
 // CfObjectMove_detachModelList for each +0xC8/+0xCC target while the
 // +0x6D8 model list is present.
-extern "C" void releaseAnimObj(void* moveObj, void* obj);
 // CActParamAnim field setter (defined in kyoshin/action/CActParamAnim.cpp,
 // retail unmangled name; the retail body is stw r4,0x8(r3); blr). C
 // linkage keeps the call-site reloc at the plain retail name.
-extern "C" void setAnimOwner(void* moveObj, void* value);

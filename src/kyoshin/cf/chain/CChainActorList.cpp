@@ -1,3 +1,4 @@
+#include "kyoshin/action/CActParamAnim.hpp"
 #include "kyoshin/cf/chain/CChainActorList.hpp"
 #include "kyoshin/cf/chain/CChainApi.hpp"
 #include "kyoshin/code_8025FB10.hpp"
@@ -406,7 +407,7 @@ int cf::CChainActorList::CheckActivatable(u32 key) {
     // The battle object's arts-selection state must not match the no-chain id.
     int local = *reinterpret_cast<int*>(static_cast<cf::CObjectState*>(obj->cf::CActorState::unk4)->getStateData());
     if (testActorStatus((void*)key, &local, 0x1f) != 0) return 0;
-    if (getAnimModelId(((cf::CChainField3F60*)obj->mTarget[0])) == 0x31)
+    if (obj->mTarget[0]->getAnimModelId() == 0x31)
         return 0;
     if (actor->checkArtsUsable(1) == 0) return 0;
     // Count how many other actors are chainable against the candidate.

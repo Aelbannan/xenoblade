@@ -545,7 +545,6 @@ extern "C" void __ct__800FBA18(void*, f32, f32, f32, s32);
 extern "C" void rebuildByDualCone(void*, void*, f32, f32, f32, f32, f32, s32);
 void dispatchBattleAI(void*, void*, void*, void*);
 extern "C" void* getObjectIdAt(void*, int);
-extern "C" u32 getAnimModelId(void*);
 
 // Same-TU battle helper (retail-unmangled name; defined later in this file).
 extern "C" void prepareBattleMove(void*, void*, void*, void*);
@@ -3288,7 +3287,7 @@ extern "C" void prepareBattleMove(void* btlMgr, void* obj, void* arg2, void* mov
         if (!blocked) blocked = ((cf::CActorParam*)arg2)->CBattleState_isStatusActive(0x106) != 0;
         // Extra-object page gate.
         if (!blocked && ((void*)((cf::CfObjectActor*)tgt)->mTarget[0]) == nullptr) blocked = true;
-        if (!blocked && getAnimModelId(((void*)((cf::CfObjectActor*)tgt)->mTarget[0])) == 0x31) blocked = true;
+        if (!blocked && ((cf::CfObjectActor*)tgt)->mTarget[0]->getAnimModelId() == 0x31) blocked = true;
 
         if (!blocked) {
             f32 chance = 0.0f;

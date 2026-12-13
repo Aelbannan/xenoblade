@@ -1,3 +1,4 @@
+#include "kyoshin/action/CActParamAnim.hpp"
 // Auto-scaffolded catalog TU for kyoshin/cf/CtrlAct
 // Replace stubs with high-level C/C++ during decomp.
 
@@ -442,7 +443,7 @@ void cf::CtrlAct::aimVoiceOwner() {
         }
         ((cf::CfObjectActor*)this->mPlayer)->CfObjectModel_bindModelTo((cf::CfObject*)arg, "JUhead");
         if (this->mPlayer->mField3F60 != 0) {
-            int page = getAnimModelId(this->mPlayer->mField3F60);
+            int page = ((CActParamAnim*)this->mPlayer->mField3F60)->getAnimModelId();
             if (page < 0x21 || page > 0x2a) {
                 ml::CVec3* p1 = ((cf::CfObjectActor*)this->mPlayer)->CfObject_getPosVector();
                 CVoicePos* p2 = (CVoicePos*)((cf::CfObjectMove*)src)->CfObject_getPosVector();

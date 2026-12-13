@@ -236,23 +236,21 @@ f32 CActParamAnim::getTurnTarget() {
     return anim->field444;
 }
 
-extern "C" void attachAnimObj(CActParamAnim* anim, u8* object, u8* state,
-                              u32 param) {
-    anim->object3A0 = object;
-    anim->state3A4 = reinterpret_cast<u32>(state);
-    anim->field0C |= 8;
-    initActParamData(&anim->mData, anim, anim, state,
-                  reinterpret_cast<void*>(param));
-    startAnimSlot(anim, 1, 0, -1, 0);
+void CActParamAnim::attachAnimObj(CScnItemModel* model, ActParamStackNode* node, u32 param) {
+    this->object3A0 = reinterpret_cast<u8*>(model);
+    this->state3A4 = reinterpret_cast<u32>(node);
+    this->field0C |= 8;
+    initActParamData(&this->mData, this, this, node, reinterpret_cast<void*>(param));
+    startAnimSlot(this, 1, 0, -1, 0);
 }
 
-extern "C" void releaseAnimObj(CActParamAnim* anim, u8* object) {
-    if (anim->state3A4 != 0 && lookupParamByKey(&anim->mData, object)) {
-        if (anim->state3A4 == reinterpret_cast<u32>(object)) {
-            anim->state3A4 = reinterpret_cast<u32>(anim->mData.mKeys1D0[0]);
+void CActParamAnim::releaseAnimObj(ActParamStackNode* node) {
+    if (this->state3A4 != 0 && lookupParamByKey(&this->mData, node)) {
+        if (this->state3A4 == reinterpret_cast<u32>(node)) {
+            this->state3A4 = reinterpret_cast<u32>(this->mData.mKeys1D0[0]);
         }
-        anim->field374 = 0;
-        anim->field37C = -1;
+        this->field374 = 0;
+        this->field37C = -1;
     }
 }
 
@@ -554,7 +552,8 @@ void CActParamAnim::switchSubAnim(u32 param, u32 sel, u32 resId,
 
     if (sel != 0) {
         s32 frameS = static_cast<s32>(blendFrames);
-        simBindChrAnimChain(this->object3A0, resId, param, static_cast<u16>(frameS),
+        simBindChrAnimChain(reinterpret_cast<CScnItemModel*>(this->object3A0),
+                      reinterpret_cast<CScnItemAnimResFile*>(resId), param, static_cast<u16>(frameS),
                       this->mData.mSubB.mShort7C);
     } else {
         if (this->mData.getSubObjPlus14() == NULL) this->field4BD = 1;
@@ -566,7 +565,8 @@ void CActParamAnim::switchSubAnim(u32 param, u32 sel, u32 resId,
             }
         }
         s32 frameS = static_cast<s32>(blendFrames);
-        simBindChrAnim(this->object3A0, resId, param,
+        simBindChrAnim(reinterpret_cast<CScnItemModel*>(this->object3A0),
+                      reinterpret_cast<CScnItemAnimResFile*>(resId), param,
                       static_cast<u16>(frameS),
                       (this->mData.mSubA.mField00 >> 6) & 1,
                       ((this->field4BD != 0) || ((this->mData.mSubA.mField00 & 0x800) == 0)) ? 1 : 0,
@@ -870,34 +870,34 @@ void CActParamAnim::updateLeafDist() {
     }
 }
 
-extern "C" void tickAnimFrame(CActParamAnim* anim) {
-    if ((anim->field0C & 0x800) != 0) return;
-    if (anim->object3A0 != 0) {
+void CActParamAnim::tickAnimFrame() {
+    if ((this->field0C & 0x800) != 0) return;
+    if (this->object3A0 != 0) {
         // The sub-object's current position is read as ints and re-floated
         // (retail: fctiwz + int-to-float conversion) before the state sync call.
-        f32 v1 = (f32)(s32)simGetLeafAnimDist4(anim->object3A0);
-        f32 v2 = (f32)(s32)simGetLeafAnimDist(anim->object3A0);
-        updateParamFloats(&anim->mData, v2, v1);
-        f32 rate = anim->field388;
-        f32 t = reinterpret_cast<CScn**>(anim->object3A0)[1]->getFrameDelta();
-        anim->field390 = t * rate;
-        anim->field4B0 = 0;
-        if (reinterpret_cast<CScn**>(anim->object3A0)[1]->getFrameDelta() > 0.0f && anim->field4D8 < 10) {
-            anim->field4D8++;
+        f32 v1 = (f32)(s32)simGetLeafAnimDist4(this->object3A0);
+        f32 v2 = (f32)(s32)simGetLeafAnimDist(this->object3A0);
+        updateParamFloats(&this->mData, v2, v1);
+        f32 rate = this->field388;
+        f32 t = reinterpret_cast<CScn**>(this->object3A0)[1]->getFrameDelta();
+        this->field390 = t * rate;
+        this->field4B0 = 0;
+        if (reinterpret_cast<CScn**>(this->object3A0)[1]->getFrameDelta() > 0.0f && this->field4D8 < 10) {
+            this->field4D8++;
         }
     }
-    (anim)->blendAnimHeading();
-    anim->mData.saveParamShadow();
-    anim->mData.checkParamBlks();
-    anim->mData.clearParamShadow();
-    (anim)->updateLeafDist();
-    reinterpret_cast<CActParamAnimVtE4*>(anim)->dispatchE4();
-    if ((anim->field0C & 0x80000) != 0 && (anim->mData.mSubA.mField00 & 0x20) == 0) {
+    (this)->blendAnimHeading();
+    this->mData.saveParamShadow();
+    this->mData.checkParamBlks();
+    this->mData.clearParamShadow();
+    (this)->updateLeafDist();
+    reinterpret_cast<CActParamAnimVtE4*>(this)->dispatchE4();
+    if ((this->field0C & 0x80000) != 0 && (this->mData.mSubA.mField00 & 0x20) == 0) {
         // Retail reloads the flag word for the clear (lwz/stw pair) -- a volatile
         // access keeps MWCC from reusing the value loaded by the test.
-        *(volatile u32*)&anim->field0C &= ~0x80000;
+        *(volatile u32*)&this->field0C &= ~0x80000;
     }
-    anim->field4D6++;
+    this->field4D6++;
 }
 
 // Compares the sub-object's progress float against an int threshold widened
@@ -1050,8 +1050,8 @@ u32 cf::CtrlBase::vfunc14() {
     return 1;
 }
 
-extern "C" void setAnimOwner(CActParamAnim* anim, CActParamAnimOwner* val) {
-    anim->owner08 = val;
+void CActParamAnim::setAnimOwner(CActParamAnimOwner* val) {
+    this->owner08 = val;
 }
 
 extern "C" void setAnimHeight(CActParamAnim* anim, f32 val) {
@@ -2095,9 +2095,9 @@ void CActParamAnim::clampAnimMove() {
 }
 
 
-extern "C" void startAnimModeA(CActParamAnim* anim) {
-    anim->field4A8 = 0x00044A05;
-    anim->field0C |= 0x00800000;
+void CActParamAnim::startAnimModeA() {
+    this->field4A8 = 0x00044A05;
+    this->field0C |= 0x00800000;
 }
 
 int testAnimBit13(CActParamData* data) {
@@ -2449,11 +2449,11 @@ void CActParamAnim::setBlendGate(s32 param) {
     anim->field0C &= ~0x04000000u;
 }
 
-extern "C" u32 getAnimModelId(CActParamAnim* anim) {
-    u32 p = anim->mData.mSubB.mField0C;
+u32 CActParamAnim::getAnimModelId() {
+    u32 p = this->mData.mSubB.mField0C;
     if (p != 0)
         return p;
-    return anim->mData.mSubA.mField0C;
+    return this->mData.mSubA.mField0C;
 }
 
 extern "C" f32 atan2AnimFIdx(f32 a, f32 b) {
@@ -2556,24 +2556,24 @@ extern "C" u32 getAnimEff(CActParamAnim* anim) {
     return anim->field4C0;
 }
 
-extern "C" void pushAnimNode(CActParamAnim* anim, ActParamStackNode* a, ActParamStackNode* b) {
-    if (anim->state3A4 != 0) {
-        pushParamNode(reinterpret_cast<ActParamStack*>(&anim->mData), a, b);
+void CActParamAnim::pushAnimNode(ActParamStackNode* a, ActParamStackNode* b) {
+    if (this->state3A4 != 0) {
+        pushParamNode(reinterpret_cast<ActParamStack*>(&this->mData), a, b);
     }
 }
 
-extern "C" void startAnimModeA2(CActParamAnim* anim) {
-    anim->field4A8 = 0x44A05;
-    anim->field484 = 0.3f;
-    anim->field0C |= 0x800000;
+void CActParamAnim::startAnimModeA2() {
+    this->field4A8 = 0x44A05;
+    this->field484 = 0.3f;
+    this->field0C |= 0x800000;
 }
 
-extern "C" void startAnimModeB(CActParamAnim* anim) {
-    anim->field4A8 = 0x44A09;
-    anim->field484 = 0.3f;
+void CActParamAnim::startAnimModeB() {
+    this->field4A8 = 0x44A09;
+    this->field484 = 0.3f;
 }
 
-extern "C" void startAnimModeC(CActParamAnim* anim) {
-    anim->field4A8 = 0x44A11;
-    anim->field484 = 0.3f;
+void CActParamAnim::startAnimModeC() {
+    this->field4A8 = 0x44A11;
+    this->field484 = 0.3f;
 }

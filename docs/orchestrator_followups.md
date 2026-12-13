@@ -2659,7 +2659,7 @@ Remaining:
   vtable stores vs src CScn.hpp `: IWorkEvent`). Real class = `IWorkEvent, CDeviceVICb` bases with
   `__vt__12CScnItemPool` at lbl_eu_8056E488; then the ~30 `CScnItemPool_*(u8* owner)` helpers become
   members.
-- CfObjectMoveImports.hpp void* CActParamAnim helper re-declarations (see cp170).
+- ~~CfObjectMoveImports.hpp void* CActParamAnim helper re-declarations (see cp170).~~ DONE cp173.
 - Model data is `nw4r::g3d::ResFileData*` through the whole chain (CScn::loadModel/createModel/
   createItemAnim, the forwarders, scnImN4*, CScnItemAnim, simAttachModel). Casts remain only where a
   resource lookup hands back `void*`/`u8*` (getResourceBase, CfObjectModel +0x90 which Tbox also reads
@@ -2698,4 +2698,26 @@ Remaining:
   they should become the reslist template's members, not CScnItemPool members.
 - CScnFrame/CScnFogMan `virtual void release(int) = 0` "fourth vtable word" views; check what retail
   slot 0xC is.
-- CfObjectMoveImports.hpp void* CActParamAnim helper re-declarations (see cp170).
+- ~~CfObjectMoveImports.hpp void* CActParamAnim helper re-declarations (see cp170).~~ DONE cp173.
+
+## DONE cp173 — CActParamAnim helpers are members; CfObjectMove::mTarget typed; simBindChrAnim declared once
+
+- `CfObjectMove::mTarget[3]` is `CActParamAnim*` (was `void*`); the CfObjectActorInner,
+  CfObjectMoveC4Target and CTalkWinTalkC4 views are gone (CTalkWindow::mTalkC4 is `CActParamAnim*`).
+- The ten extern "C" helpers in CActParamAnim.cpp (attachAnimObj, releaseAnimObj, tickAnimFrame,
+  setAnimOwner, startAnimModeA/A2/B/C, getAnimModelId, pushAnimNode) are `CActParamAnim` members
+  (retail passes the anim in r3; byte-identical). The per-TU `void*` re-declarations in 12 headers/TUs
+  are removed; callers include CActParamAnim.hpp. attachAnimObj is
+  `(CScnItemModel*, ActParamStackNode*, u32)`: arg 1 is the model, arg 2 the mca anim item
+  (initMcaFile/createItemAnim result), arg 3 a plain word.
+- `simBindChrAnim`/`simBindChrAnimChain` are declared once in src CScnItemModel.hpp with the definition's
+  signature; the three divergent declarations (CActParamAnim.hpp, CREvtEffect.hpp, CREvtCamera.cpp) are
+  gone. The stray `copyVec3Words(void*, const B47Vec3*)` in code_800B06A4.cpp is gone.
+
+Remaining:
+- The node argument of attach/release/pushAnimNode is really the anim item (CScnItemAnim; CfObjectMove
+  +0x9C/+0x6D4/+0x6D8, CModelDisp holder +0x04/+0x08/+0x55C). `ActParamStackNode` is a view over it,
+  and callers reinterpret_cast into it. Reconcile ActParamStackNode with CScnItemAnim, then retype the
+  holders. `CActParamAnim::object3A0` (83 uses) is a `CScnItemModel*`. `CScnItemAnimResFile` is a
+  CScnItemAnim view.
+- CtrlNpc still uses `CfMoveC4Obj` (a CActParamAnimGame +0x4EC view) at two sites.

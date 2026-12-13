@@ -148,4 +148,3 @@ extern "C" void CtrlObjectParam_RecollectArtsRows(void* data);
 void CtrlObjectParam_SyncParamFromActor(void* data);
 
 // CActParamAnim page-id query (retail unmangled name; same form as CtrlAct.hpp).
-extern "C" u32 getAnimModelId(void* battleObj);

@@ -4,6 +4,7 @@
 
 #include <types.h>
 namespace nw4r { namespace g3d { struct ResFileData; } }
+class CActParamAnim;
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "kyoshin/cf/CfGameManagerApi.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
@@ -268,7 +269,7 @@ namespace cf {
 
         //0x0: vtable
         //0x0-C3: CfObjectModel (mFieldC0 at +0xC0)
-        void* mTarget[3];        // 0xC4-0xCF (primary + 2 sub anim targets)
+        CActParamAnim* mTarget[3]; // 0xC4-0xCF (primary + 2 sub anim targets)
         u8 _D0[0x53C];           // 0xD0-0x60B
         // 0x60C-0x6B3 collision region (ColiNode* APIs take &_60C_region and
         // index the whole 0xA8 block; the region continues past this array).

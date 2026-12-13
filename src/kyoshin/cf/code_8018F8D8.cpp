@@ -1,3 +1,4 @@
+#include "kyoshin/action/CActParamAnim.hpp"
 // Auto-scaffolded catalog TU for kyoshin/cf/code_8018F8D8
 // Replace stubs with high-level C/C++ during decomp.
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
@@ -665,7 +666,7 @@ extern "C" int CfCmd_PickChain(FuncResultRef* result, FuncActorRef* actor, int m
     if (probeGate90940(actor, 0xa) == 0) return 0;
     if (probeGate90940(actor, 0xb) == 0) return 0;
     if (probeGate90940(actor, 0x1a) == 0) return 0;
-    if (getAnimModelId(actor->field_3f60) == 0x31) return 0;
+    if (((CActParamAnim*)actor->field_3f60)->getAnimModelId() == 0x31) return 0;
 
     int gaugeMax = reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getSecondGaugeMax();
     int gauge = reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getSecondGauge();
@@ -744,7 +745,7 @@ extern "C" int CfCmd_PickChain(FuncResultRef* result, FuncActorRef* actor, int m
             u8* candPos = reinterpret_cast<u8*>(&cand->field_3e9c);
             if (reinterpret_cast<cf::CfObject*>(candPos)->CfObject_queryTargetState() == 0)
                 continue;
-            if (getAnimModelId(cand->field_3f60) != 5) continue;
+            if (((CActParamAnim*)cand->field_3f60)->getAnimModelId() != 5) continue;
             if (probeGate90940(cand, 0x1d) != 0) continue;
             if (bm->field_0x194 < 100) continue;
             if (dists[k] > 2.5f) continue;

@@ -111,8 +111,8 @@ void ModelDispTeardownSlot(void* disp, CActParamHolder* h) {
             h->animModelPtrs[i] = NULL;
         }
     }
-    releaseAnimObj(&h->actParam, h->field_0x04);
-    releaseAnimObj(&h->actParam, h->field_0x08);
+    h->actParam.releaseAnimObj(reinterpret_cast<ActParamStackNode*>(h->field_0x04));
+    h->actParam.releaseAnimObj(reinterpret_cast<ActParamStackNode*>(h->field_0x08));
     reinterpret_cast<CActParamAnim*>(&h->actParam)->initAnimState();
     Scn_ReleaseItem((CScnItem*)h->field_0x04);
     Scn_ReleaseItem((CScnItem*)h->field_0x08);
@@ -292,10 +292,8 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
                 self->mInitParam,
                 reinterpret_cast<u32>(reinterpret_cast<cf::CfObjectModel*>(&actor->move[0])->CfObjectModel_getAnimState()), (char*)"FFF");
             reinterpret_cast<CActParamAnim*>(&h->actParam)->initAnimState();
-            attachAnimObj(&h->actParam, (CScnItemModel*)h->field_0x00,
-                          h->field_0x08,
-                          reinterpret_cast<u32>(reinterpret_cast<cf::CfObjectModel*>(&actor->move[0])->CfObjectModel_getAnimState()));
-            pushAnimNode(&h->actParam, h->field_0x04, actor->field_3F30);
+            h->actParam.attachAnimObj((CScnItemModel*)h->field_0x00, reinterpret_cast<ActParamStackNode*>(h->field_0x08), reinterpret_cast<u32>(reinterpret_cast<cf::CfObjectModel*>(&actor->move[0])->CfObjectModel_getAnimState()));
+            h->actParam.pushAnimNode(reinterpret_cast<ActParamStackNode*>(h->field_0x04), reinterpret_cast<ActParamStackNode*>(actor->field_3F30));
             // Clear act-param flag bit 8, then restart its chain buffer.
             ((CDispHolderWordView*)h)->flags18 &= ~0x100;
             startAnimSlot(reinterpret_cast<CActParamAnim*>(&h->actParam), 1, 0, -1, 0);
@@ -370,9 +368,7 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
                         ap = &h->actParams[j];
                         ap->field378 = j;
                         AnimGame_SetStateFlags(ap);
-                        attachAnimObj(
-                            ap, mp, h->unk_55C,
-                            reinterpret_cast<cf::CfObjectModel*>(&actor->move[0])->CfObjectModel_getAnimFlags());
+                        ap->attachAnimObj(mp, reinterpret_cast<ActParamStackNode*>(h->unk_55C), reinterpret_cast<cf::CfObjectModel*>(&actor->move[0])->CfObjectModel_getAnimFlags());
                         startAnimSlot(ap, 1, 0, -1, 0);
                     }
                 }
@@ -437,7 +433,7 @@ __declspec(noinline) void ModelDispFlushSlotAnims(CModelDisp* self) {
             startAnimSlot(reinterpret_cast<CActParamAnim*>(&realSub->mObj0C), 1, 0, -1, 0);
             realSub->mTimer548 = 150;
         }
-        tickAnimFrame((CActParamAnim*)((u8*)sub + 0x14));
+        ((CActParamAnim*)((u8*)sub + 0x14))->tickAnimFrame();
     }
 }
 #pragma pop

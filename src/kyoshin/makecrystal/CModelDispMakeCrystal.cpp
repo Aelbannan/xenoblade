@@ -97,8 +97,6 @@ void crystalListDispatch(void* dispObj);
 void CrySupTickAnim(void* dispObj);
 void CrySupUnloadLayout(void* dispObj);
 void CrySupDrawLayout(void*, void*);
-void tickAnimFrame(void*);
-void releaseAnimObj(void*, void*);
 void simSetLeafFlag4000(void*, int);
 void simMarkTree100000(void*, int);
 
@@ -141,7 +139,6 @@ extern "C" void CItem_initSlot(void* dispObj, u32 family, u32 row, u16 kind);
 void CrySupBuildLayout(void*);
 void EffSched_LookupA(void*);
 void* initMcaFile(void*, unsigned int, const char*);
-void attachAnimObj(void*, void*, void*, unsigned int);
 void ModelDispEquip_SetActParamParent(void*, void*);
 void crystalListClearSlots(void*, u8);
 void __dt__80222984(void*);
@@ -610,7 +607,7 @@ void CModelDispMakeCrystal::StateChargeWait() {
         for (u8 i = 0; i < 2; i++) {
             u8* p = base + (u32)i * 0x5cc;
             if (*reinterpret_cast<u32*>(p + 0x44)) {
-                tickAnimFrame(p + 0x4c);
+                reinterpret_cast<CActParamAnim*>(p + 0x4c)->tickAnimFrame();
             }
         }
     }
@@ -2025,7 +2022,7 @@ void CModelDispMakeCrystal::StateConfirmDone() {
 void CModelDispMakeCrystal::ReleaseAnimObj(u8* obj) {
     CDeviceVI::waitForDrawDone();
     if (*reinterpret_cast<u32*>(obj) == 0) return;
-    releaseAnimObj(obj + 0x8, *reinterpret_cast<void**>(obj + 0x4));
+    reinterpret_cast<CActParamAnim*>(obj + 0x8)->releaseAnimObj(*reinterpret_cast<ActParamStackNode**>(obj + 0x4));
     reinterpret_cast<CActParamAnim*>(obj + 0x8)->initAnimState();
     Scn_ReleaseItem((CScnItem*)(*reinterpret_cast<void**>(obj + 0x4)));
     Scn_ReleaseItem((CScnItem*)(*reinterpret_cast<u32*>(obj + 0x0)));
@@ -2679,7 +2676,7 @@ void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
         u32 handle = sub->field_5a4;
         sub->field_04 = initMcaFile(objs->field_0c, handle, &lbl_eu_805090FC[0xef]);
         reinterpret_cast<CActParamAnim*>(reinterpret_cast<u8*>(sub) + 0x8)->initAnimState();
-        attachAnimObj(reinterpret_cast<u8*>(sub) + 0x8, sub->field_00, sub->field_04, handle);
+        reinterpret_cast<CActParamAnim*>(reinterpret_cast<u8*>(sub) + 0x8)->attachAnimObj(sub->field_00, reinterpret_cast<ActParamStackNode*>(sub->field_04), handle);
         sub->field_14 |= 0x160;
         ModelDispEquip_SetActParamParent(reinterpret_cast<u8*>(sub) + 0x8,
                       this ? reinterpret_cast<void*>(reinterpret_cast<u8*>(this) + 4)
@@ -2776,7 +2773,7 @@ void CModelDispMakeCrystal::RebuildSubStruct(u8* subp) {
             *reinterpret_cast<void**>(reinterpret_cast<u8*>(this) + 0xc), f5a4,
             &lbl_eu_805090FC[0xef]);
         reinterpret_cast<CActParamAnim*>(subp + 0x8)->initAnimState();
-        attachAnimObj(subp + 0x8, sub->field_00, sub->field_04, f5a4);
+        reinterpret_cast<CActParamAnim*>(subp + 0x8)->attachAnimObj(sub->field_00, reinterpret_cast<ActParamStackNode*>(sub->field_04), f5a4);
         sub->field_14 |= 0x160;
         ModelDispEquip_SetActParamParent(
             subp + 0x8,

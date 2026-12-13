@@ -1,3 +1,4 @@
+#include "kyoshin/action/CActParamAnim.hpp"
 // CTalkWindow - talk-window process (unit kyoshin/CTalkWindow).
 //
 // Real MI class (IUIWindow + IWorkEvent + IScnRender, see the header): the
@@ -748,9 +749,9 @@ void driveTalkIntro(CTalkWindow* self) {
                 // a local would shrink the body by two loads.
                 if (src->mTalkC4 != 0) {
                     // Talk-stop flag: leave the intro playing.
-                    if ((src->mTalkC4->field_270 & 0x80) != 0) return;
+                    if ((src->mTalkC4->mData.mSubA.mField00 & 0x80) != 0) return;
                     src->mVoice->play(1, 0);
-                    int page = getAnimModelId(src->mTalkC4);
+                    int page = src->mTalkC4->getAnimModelId();
                     // Two separate compares branching to a shared call site
                     // (not a fused range test): retail keeps
                     // `cmpwi 0x21 / cmpwi 0x26` with blt/ble gates.
@@ -830,10 +831,10 @@ void driveTalkMessage(CTalkWindow* self) {
                 if (findObjectById(self->mField68) != 0) {
                     CTalkWinTalkSrc* src =
                         reinterpret_cast<CTalkWinTalkSrc*>(func_800BBC0C());
-                    CTalkWinTalkC4* talkC4 = src->mTalkC4;
+                    CActParamAnim* talkC4 = src->mTalkC4;
                     if (talkC4 != 0) {
                         src->mVoice->play(0, 0);
-                        int page = getAnimModelId(talkC4);
+                        int page = talkC4->getAnimModelId();
                         if (page < 0x21 || page > 0x26) {
                             startAnimSlot(talkC4, 1, 0, -1, 0);
                         }

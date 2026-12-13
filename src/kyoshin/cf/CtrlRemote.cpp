@@ -1,3 +1,4 @@
+#include "kyoshin/action/CActParamAnim.hpp"
 // Auto-scaffolded catalog TU for kyoshin/cf/CtrlRemote
 // Replace stubs with high-level C/C++ during decomp.
 
@@ -1358,7 +1359,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         prm.h10 = 0;
         prm.b06 = 0x25;
         if (player()->mTarget[0] != NULL) {
-            getAnimModelId(player()->mTarget[0]);
+            player()->mTarget[0]->getAnimModelId();
             CfObjectMove_setAnimModeArgs((u8*)&static_cast<cf::CfObjectMove&>(*player()), 1, 0, -1, 1);
         }
         break;
@@ -1371,7 +1372,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         prm.h10 = 0;
         prm.b06 = 0x25;
         if (player()->mTarget[0] != NULL) {
-            getAnimModelId(player()->mTarget[0]);
+            player()->mTarget[0]->getAnimModelId();
             CfObjectMove_setAnimModeArgs((u8*)&static_cast<cf::CfObjectMove&>(*player()), 1, 0, -1, 1);
         }
         break;
@@ -1384,7 +1385,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         prm.h10 = 0;
         prm.b06 = 0x25;
         if (player()->mTarget[0] != NULL) {
-            getAnimModelId(player()->mTarget[0]);
+            player()->mTarget[0]->getAnimModelId();
             CfObjectMove_setAnimModeArgs((u8*)&static_cast<cf::CfObjectMove&>(*player()), 1, 0, -1, 1);
         }
         break;
@@ -1397,7 +1398,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         prm.h10 = 0;
         prm.b06 = 0x25;
         if (player()->mTarget[0] != NULL) {
-            getAnimModelId(player()->mTarget[0]);
+            player()->mTarget[0]->getAnimModelId();
             CfObjectMove_setAnimModeArgs((u8*)&static_cast<cf::CfObjectMove&>(*player()), 1, 0, -1, 1);
         }
         break;
@@ -1410,7 +1411,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         prm.h10 = 0;
         prm.b06 = 0x25;
         if (player()->mTarget[0] != NULL) {
-            getAnimModelId(player()->mTarget[0]);
+            player()->mTarget[0]->getAnimModelId();
             CfObjectMove_setAnimModeArgs((u8*)&static_cast<cf::CfObjectMove&>(*player()), 1, 0, -1, 1);
         }
         break;

@@ -1,3 +1,4 @@
+#include "kyoshin/action/CActParamAnim.hpp"
 // Auto-scaffolded catalog TU for kyoshin/cf/CtrlNpc
 #include "kyoshin/code_800A3B24.hpp"
 // Replace stubs with high-level C/C++ during decomp.
@@ -362,7 +363,7 @@ void cf::CtrlNpc::updateTalk() {
             cf::CfObject* target =
                 (cf::CfObject*)findObjectById(reinterpret_cast<cf::CObjectParam*>(this->mField28)->CObjectParam_getSelfObjectId());
             if (target != 0 && NpcCharView(this->mField28)->field_C4 != 0) {
-                int page = (int)getAnimModelId(NpcCharView(this->mField28)->field_C4);
+                int page = (int)this->mField28->mTarget[0]->getAnimModelId();
                 int flag = 1;
                 u32 st = NpcCharView(this->mField28)->field_8C;
                 if ((st == 1 || st == 8 || st == 0x13) && page >= 0x21 &&
@@ -808,8 +809,8 @@ void CtrlNpcFireAnimMode16CorE(cf::CtrlNpc* npc) {
 // into the battle-status helper and bump the busy counter.
 void CtrlNpcFireAnimModeIdleE(cf::CtrlNpc* npc) {
     cf::CfObjectMove* obj = npc->mField28;
-    CfMoveC4Obj* flag = static_cast<CfMoveC4Obj*>(obj->mTarget[0]);
-    if (flag != 0 && (obj->CfObject_queryTargetState() != 0 || getAnimModelId(flag) == 1)) {
+    CActParamAnim* flag = obj->mTarget[0];
+    if (flag != 0 && (obj->CfObject_queryTargetState() != 0 || flag->getAnimModelId() == 1)) {
         if (npc->field_16E != 0) {
             int zero = (npc->mField28->CfObject_getNpcTargetAction() == 0);
             CfObjectMove_setAnimModeArgs((u8*)npc->mField28, npc->field_16E, zero, -1, 1);
@@ -1217,7 +1218,7 @@ void CtrlNpcAdvanceWaypoint(cf::CtrlNpc* npc) {
 
     // While a forced-wait flag is set on the C4 status object and few
     // waypoints remain, creep forward until within the small threshold.
-    CfMoveC4Obj* flag = static_cast<CfMoveC4Obj*>(npc->mField28->mTarget[0]);
+    CfMoveC4Obj* flag = reinterpret_cast<CfMoveC4Obj*>(npc->mField28->mTarget[0]);
     if (flag != 0) {
         if ((flag->field_4EC & 0x02000000) != 0 && npc->field_15C <= 2) {
             f32 mag = PSVECMag(

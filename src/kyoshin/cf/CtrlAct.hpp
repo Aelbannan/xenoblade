@@ -328,7 +328,6 @@ struct CtrlActChainObj {
 // ---------------------------------------------------------------------------
 long testActorStatus(void* actor, void* outVal, unsigned long flags); // matches CfMapItemManager.hpp
 
-extern "C" u32 getAnimModelId(void* battleObj);  // battle-state page id
 // updateActMain / tickTargetAct extra imports (retail C-ABI names).
 f32 CfCmd_GetThreshold();                    // battle-list fallback height
 // Chain-start gate (chain/CChain.cpp); retail call site uses the plain name.

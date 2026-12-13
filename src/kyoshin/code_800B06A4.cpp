@@ -1,3 +1,4 @@
+#include "kyoshin/action/CActParamAnim.hpp"
 // Auto-scaffolded catalog TU for kyoshin/code_800B06A4
 // Replace stubs with high-level C/C++ during decomp.
 
@@ -49,7 +50,6 @@ void UnkClass_800B0AD8::clearCounters() {
 
 extern "C" void subVec3f(void* out, void* a, void* b);
 extern "C" void CfRes_initHighGrid();
-extern "C" void tickAnimFrame(void* obj);
 void CfRes_tickIfFlagged(void* obj);
 int CfRes_hashIndex11(void* obj, int a);
 extern "C" s32 CPartsChange_FindVoiceIndex(void* voice, u32 key);
@@ -60,7 +60,6 @@ int CollObjTestResIdReady(void* item);
 void CollObjLerpVecPair(ml::CVec3* out, cf::CfObjectColl* obj);
 int CfRes_acquireSlot(int id, int incRef, int incCount);
 extern "C" int CollObjLoadResourceTimed(void* obj, void* arg, int flag, float range);
-extern "C" void copyVec3Words(void* dst, const B47Vec3* src);
 
 extern "C" void CfRes_releaseCachedBase(int flag);
 extern "C" void CPartsChange_FlushChangeList(unsigned long a, void* b);
@@ -3382,7 +3381,7 @@ void tickObjectLists(UnkClass_805764CC* mgr, void* arg, void* other) {
             } else {
                 if ((f68 & 0x20) != 0 && (data->flags64 & 0x100) != 0 &&
                     data->field_C4 != 0) {
-                    tickAnimFrame((void*)data->field_C4);
+                    ((CActParamAnim*)data->field_C4)->tickAnimFrame();
                 }
                 data->unk19();
             }

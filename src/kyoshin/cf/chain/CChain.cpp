@@ -1,3 +1,4 @@
+#include "kyoshin/action/CActParamAnim.hpp"
 #include <types.h>
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/code_8025FB10.hpp"
@@ -1988,8 +1989,8 @@ int cf::CChainActor::checkVoice() {
     cf::CfObjectActor* battleObj = unk0;
     int local1 = *(int*)static_cast<cf::CObjectState*>(battleObj->cf::CActorState::unk4)->getStateData();
     if (testActorStatus(battleObj, &local1, 0x1000) != 0) return 0;
-    cf::CChainField3F60* f = ((cf::CChainField3F60*)unk0->mTarget[0]);
-    if (f != 0 && getAnimModelId(f) == 0x31) return 0;
+    CActParamAnim* f = unk0->mTarget[0];
+    if (f != 0 && f->getAnimModelId() == 0x31) return 0;
     cf::CfObjectActor* battleObj2 = unk0;
     int local2 = *(int*)static_cast<cf::CObjectState*>(battleObj2->cf::CActorState::unk4)->getStateData();
     if (testActorStatus(battleObj2, &local2, 0x6) == 0) return 0;

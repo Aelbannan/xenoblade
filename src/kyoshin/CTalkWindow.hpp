@@ -1,6 +1,7 @@
 #pragma once
 
 #include <types.h>
+class CActParamAnim;
 
 #include "monolib/work/CProcess.hpp"
 #include "monolib/lib/UnkClass_8045F564.hpp"
@@ -114,16 +115,11 @@ public:
     virtual void play(int flag, int priority); // 0x58
 };
 
-struct CTalkWinTalkC4 {
-    u8  _00[0x270];      // 0x00
-    u32 field_270;       // 0x270 (talk-stop flag bit 0x80)
-};
-
 struct CTalkWinTalkSrc {
     u8  _00[0x98];                    // 0x00 vtable + data
     CTalkWinVoice* mVoice;            // 0x98 character voice
     u8  _9C[0xC4 - 0x9C];             // 0x9C
-    CTalkWinTalkC4* mTalkC4;          // 0xC4 message state
+    CActParamAnim* mTalkC4;           // 0xC4 message state (anim target)
 };
 
 // Talk-window anim frame slot: the retail talk-window AnimTransform variant
@@ -170,8 +166,6 @@ void driveTalkIntro(CTalkWindow* self);
 void driveTalkMessage(CTalkWindow* self);
 void layoutTalkPanes(CTalkWindow* self);
 CTalkWinTalkSrc* func_800BBC0C();
-extern "C" int getAnimModelId(CTalkWinTalkC4* talkC4);
-extern "C" void startAnimSlot(CTalkWinTalkC4* talkC4, int a, int b, int c, int d);
 int TagProcPumpMessage(nw4r::lyt::AnimTransform* tag, nw4r::lyt::Pane* a,
                   nw4r::lyt::Pane* b, nw4r::lyt::Pane* c);
 int TagProcStepMessage(nw4r::lyt::AnimTransform* tag, nw4r::lyt::Pane* a,

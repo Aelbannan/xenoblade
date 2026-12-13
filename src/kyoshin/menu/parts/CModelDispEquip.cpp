@@ -313,7 +313,7 @@ void CModelDispEquip::TeardownHolder(CActParamHolder* holder) {
         if (m != 0) {
             if (equipSlot >= 3) {
                 reinterpret_cast<CScnItemModel*>(holder->field_0x00)->vfuncC8(m);
-                releaseAnimObj(&holder->actParams[i], holder->unk_55C);
+                holder->actParams[i].releaseAnimObj(reinterpret_cast<ActParamStackNode*>(holder->unk_55C));
             }
             reinterpret_cast<CActParamAnim*>(&holder->actParams[i])->initAnimState();
         }
@@ -327,8 +327,8 @@ void CModelDispEquip::TeardownHolder(CActParamHolder* holder) {
             holder->animModelPtrs[i] = 0;
         }
     }
-    releaseAnimObj(&holder->actParam, holder->field_0x04);
-    releaseAnimObj(&holder->actParam, holder->field_0x08);
+    holder->actParam.releaseAnimObj(reinterpret_cast<ActParamStackNode*>(holder->field_0x04));
+    holder->actParam.releaseAnimObj(reinterpret_cast<ActParamStackNode*>(holder->field_0x08));
     reinterpret_cast<CActParamAnim*>(&holder->actParam)->initAnimState();
     Scn_ReleaseItem((CScnItem*)holder->field_0x04);
     Scn_ReleaseItem((CScnItem*)holder->field_0x08);
@@ -418,9 +418,8 @@ if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 
                 holder->field_0x08 = initMcaFile(equip->somePtr,
                     reinterpret_cast<u32>(reinterpret_cast<cf::CfObjectModel*>(&actor->move)->CfObjectModel_getAnimState()), &lbl_eu_80507FF8[4]);
                 reinterpret_cast<CActParamAnim*>(&holder->actParam)->initAnimState();
-                attachAnimObj(&holder->actParam, reinterpret_cast<CScnItemModel*>(holder->field_0x00),
-                              holder->field_0x08, reinterpret_cast<u32>(reinterpret_cast<cf::CfObjectModel*>(&actor->move)->CfObjectModel_getAnimState()));
-                pushAnimNode(&holder->actParam, holder->field_0x04, actor->field_3F30);
+                holder->actParam.attachAnimObj(reinterpret_cast<CScnItemModel*>(holder->field_0x00), reinterpret_cast<ActParamStackNode*>(holder->field_0x08), reinterpret_cast<u32>(reinterpret_cast<cf::CfObjectModel*>(&actor->move)->CfObjectModel_getAnimState()));
+                holder->actParam.pushAnimNode(reinterpret_cast<ActParamStackNode*>(holder->field_0x04), reinterpret_cast<ActParamStackNode*>(actor->field_3F30));
                 holder->actParam.field0C &= ~0x100;
                 setAnimSubPos((CActParamAnim*)&holder->actParam, (const CActParamAnimData3*)
                     (const f32*)writeVec3f(tmpB, 0.2f, 0.0f, 0.0f));
@@ -469,10 +468,9 @@ if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 
                                 continue;
                             holder->actParams[i].field378 = i;
                             AnimGame_SetStateFlags((cf::CActParamAnimGame*)&holder->actParams[i]);
-                            attachAnimObj(&holder->actParams[i], am, holder->unk_55C,
-                                          reinterpret_cast<cf::CfObjectModel*>(&actor->move)->CfObjectModel_getAnimFlags());
+                            holder->actParams[i].attachAnimObj(am, reinterpret_cast<ActParamStackNode*>(holder->unk_55C), reinterpret_cast<cf::CfObjectModel*>(&actor->move)->CfObjectModel_getAnimFlags());
                             startAnimSlot(reinterpret_cast<CActParamAnim*>(&holder->actParams[i]),
-                                          (int)(u32)getAnimModelId(&holder->actParam), 0, -1, 0);
+                                          (int)(u32)holder->actParam.getAnimModelId(), 0, -1, 0);
                         }
                     }
                 }
@@ -698,9 +696,8 @@ void ModelDispEquip_BuildEquipModel(CModelDispEquip* equip) {
     holder->field_0x04 = initMcaFile(equip->somePtr, f7, &lbl_eu_80507FF8[0]);
     holder->field_0x08 = initMcaFile(equip->somePtr, f6, &lbl_eu_80507FF8[4]);
     reinterpret_cast<CActParamAnim*>(&holder->actParam)->initAnimState();
-    attachAnimObj(&holder->actParam, reinterpret_cast<CScnItemModel*>(holder->field_0x00),
-                  holder->field_0x08, f6);
-    pushAnimNode(&holder->actParam, holder->field_0x04, f7);
+    holder->actParam.attachAnimObj(reinterpret_cast<CScnItemModel*>(holder->field_0x00), reinterpret_cast<ActParamStackNode*>(holder->field_0x08), f6);
+    holder->actParam.pushAnimNode(reinterpret_cast<ActParamStackNode*>(holder->field_0x04), reinterpret_cast<ActParamStackNode*>(f7));
     holder->actParam.field0C &= ~0x100;
     setAnimSubPos((CActParamAnim*)&holder->actParam, (const CActParamAnimData3*)
                   (const f32*)writeVec3f(tmpB, 0.2f, 0.0f, 0.0f));
@@ -730,8 +727,8 @@ void ModelDispEquip_BuildEquipModel(CModelDispEquip* equip) {
         if (am != 0 && holder->unk_55C != 0) {
             holder->actParams[i].field378 = i;
             AnimGame_SetStateFlags((cf::CActParamAnimGame*)&holder->actParams[i]);
-            attachAnimObj(&holder->actParams[i], am, holder->unk_55C, f8);
-            startAnimSlot(reinterpret_cast<CActParamAnim*>(&holder->actParams[i]), (int)(u32)getAnimModelId(&holder->actParam), 0, -1, 0);
+            holder->actParams[i].attachAnimObj(am, reinterpret_cast<ActParamStackNode*>(holder->unk_55C), f8);
+            startAnimSlot(reinterpret_cast<CActParamAnim*>(&holder->actParams[i]), (int)(u32)holder->actParam.getAnimModelId(), 0, -1, 0);
         }
     }
 
@@ -807,10 +804,10 @@ void ModelDispEquip_TickAnim(CModelDispEquip* equip) {
         holder->timer = 0x96;
     }
     holder->timer--;
-    tickAnimFrame(&holder->actParam);
+    holder->actParam.tickAnimFrame();
     for (i = 0; i < 2; i++) {
         if (holder->animModelPtrs[i] != 0)
-            tickAnimFrame(&holder->actParams[i]);
+            holder->actParams[i].tickAnimFrame();
     }
 }
 

@@ -15,12 +15,6 @@
 
 namespace cf {
 
-// Target-state object behind CtrlMoveEne::mTargetC4: CfObject_checkTargetState
-// reads bit 23 of the +0x270 state word.
-struct CfObjectMoveC4Target {
-    u8 _pad[0x270];         // 0x00-0x26F
-    u32 field_0x270;        // 0x270
-};
 
 // One entry of the move-list array at +0x78 (0x14 bytes each): three floats,
 // a flags halfword, two bytes and a scaled float.
@@ -597,4 +591,3 @@ void CtrlMoveEne_CheckActorState(cf::CtrlMoveEne* self, void* obj, int arg2, u32
 extern "C" void CtrlMoveEne_TrackMoveTarget(cf::CtrlMoveEne* self, ml::CVec3* out, f32 f1);
 
 // CActParamAnim page-id query (retail unmangled name; same form as CtrlAct.hpp).
-extern "C" u32 getAnimModelId(void* battleObj);

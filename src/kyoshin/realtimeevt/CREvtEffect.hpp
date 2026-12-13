@@ -142,7 +142,6 @@ extern "C" void schedDetachChildSlot(void* effect, void* parent);
 // Model / animation
 extern "C" nw4r::g3d::ChrAnmResult* scnImN4AnimFn(void* model, const char* animName, f32 time);
 extern "C" void simSetFlag2000Chain(void* model, int val);
-extern "C" void simBindChrAnim(void* model, void* animData, int, int, int, int, int);
 
 // Memory
 

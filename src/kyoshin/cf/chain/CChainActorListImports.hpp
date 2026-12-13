@@ -40,7 +40,6 @@ extern "C" u32 SysWinLog_BumpEventValue(u32 self, u32 arg);
 extern "C" int Chain_CheckChanceRoll(cf::CChainChanceS* self,
                              cf::CfObjectActor* objA,
                              cf::CfObjectActor* objB);
-extern "C" u32 getAnimModelId(void* battleObj);
 
 // Tail view of the battle object (shared with CChain.cpp / CSuddenCommu):
 // an embedded sub-object with a manual vtable sits at +0x3E9C, and +0x3F60

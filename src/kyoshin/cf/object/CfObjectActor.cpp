@@ -1,3 +1,4 @@
+#include "kyoshin/action/CActParamAnim.hpp"
 #include "monolib/math/Utility.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/menu/code_8018C5FC.hpp"
@@ -12,12 +13,6 @@
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "kyoshin/action/CActParamData.hpp"
 
-
-// Object behind
-struct CfObjectActorInner {
-    u8 _pad00[0x37c];
-    u32 mArgStorage;  // 0x37c
-};
 
 namespace cf {
 
@@ -404,10 +399,10 @@ float CfObjectActor::CfObjectActor_getAdjustedFacing() {
     // Base height at 0x3EE8; if the move target (0x3F60) is set, add the
     // signed short value the CActParamData helper returns (s16 -> float via
     // MWCC's 2^52 double-trick, which emits the retail fsubs sequence).
-    u8* p = static_cast<u8*>(mTarget[0]);
+    CActParamAnim* p = mTarget[0];
     if (p != 0) {
         float base = mRot.y;
-        return base + (float)(s16)((CActParamData*)(p + 16))->getParamSelS16(0);
+        return base + (float)(s16)p->mData.getParamSelS16(0);
     }
     return mRot.y;
 }
@@ -458,7 +453,7 @@ void CfObjectActor::CfObject_pushRefreshValue(float value) {
 
 void CfObjectActor::CfObjectMove_setTargetC4Arg(u32 id) {
     if (mTarget[0] != 0) {
-        static_cast<CfObjectActorInner*>(mTarget[0])->mArgStorage = id;
+        mTarget[0]->field37C = id;
     }
     mActionSrcId = id;
 }

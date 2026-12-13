@@ -173,7 +173,7 @@ void CREvtModel::setEventData(void* pData, void* pModelData) {
     void* newData = gmScene->createItemAnim((nw4r::g3d::ResFileData*)pData, 0);
     mData = newData;
     simMarkTree100000(model, REvtCam_GetFieldA5Flag() == 0 ? 1 : 0);
-simBindChrAnim(model, newData, 0, 0, 0, 1, -1);
+    simBindChrAnim(model, (CScnItemAnimResFile*)newData, 0, 0, 0, 1, -1);
     setupShadow(model);
     model->vfunc84(0);
     simSetValue7E8(model, 1);

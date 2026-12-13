@@ -14,7 +14,6 @@
 extern "C" {
     void cfCam_setClear04(void* mgr, u32 mask, int flag);
     float simGetLeafAnimDist2(void* obj);
-    void simBindChrAnim(void* obj, void* param, int a, int b, int c, int d, int e);
 
     u32 REvtCam_IsTaskListEmpty();
     u8 REvtCam_GetFieldA5Flag();
@@ -279,7 +278,7 @@ void REvtCam_SetupEvent(CREvtCamera* self, void* eventData, void* someParam) {
         if (eventData) {
             void* taskObj = gmScene->createItemAnim((nw4r::g3d::ResFileData*)eventData, 0);
             self->mField20 = (u32)taskObj;
-            simBindChrAnim((void*)self->mField1C, taskObj, 0, 0, 0, 1, -1);
+            simBindChrAnim((CScnItemModel*)self->mField1C, (CScnItemAnimResFile*)taskObj, 0, 0, 0, 1, -1);
             self->mField43C = (s32)(u32)simGetLeafAnimDist2((void*)self->mField1C);
             EvtSeqResolveAnmChr((u8*)(uintptr_t)self->mField20, lbl_eu_805036D8 + 4, (s32*)&self->mField98);
             EvtSeqResolveAnmChr((u8*)(uintptr_t)self->mField20, lbl_eu_805036D8 + 15, (s32*)&self->mField9C);

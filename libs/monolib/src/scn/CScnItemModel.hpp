@@ -219,6 +219,10 @@ extern "C" CScnItemModelNw4r* scnImN4BuildByIdx(CScn* scene, nw4r::g3d::ResFileD
                                                 u32 enable, int index, u32 flags);
 // Attach / couple a sub-model built from `data` to `itemModel` (CScnItemModel.cpp).
 extern "C" u32 simAttachModel(CScnItemModel* itemModel, nw4r::g3d::ResFileData* data);
+extern "C" u32 simBindChrAnim(CScnItemModel* itemModel, CScnItemAnimResFile* resFile, int index, u32 c,
+                              s32 f, u32 g, u32 h);
+extern "C" u32 simBindChrAnimChain(CScnItemModel* itemModel, CScnItemAnimResFile* resFile, int index,
+                                   u32 c, s32 f);
 u32 simCoupleModel(CScnItemModel* itemModel, nw4r::g3d::ResFileData* data);
 extern "C" CScnItemModelNw4r* scnImN4CreateModel(CScn* scene, nw4r::g3d::ResFileData* resFileData, u32 param);
 

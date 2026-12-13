@@ -208,7 +208,6 @@ extern u32 gEffectSystem[];
 extern const u32 equipSignAnimTable[2];
 // Imports used by this unit's functions. Retail C symbols: extern "C" keeps
 // MWCC from C++-mangling the call relocs (plain decls emit tickAnimFrame__FP..).
-extern "C" void tickAnimFrame(CActParamAnim* self);
 
 extern "C" CSchedule* EffRoot_AddSchedReq(const u32* mgr, u8* bdat, CScn* scene, int r6, int r7, int r8);
 extern "C" void schedAttachChildSlot(CSchedule* effect, CScheduleChild* parent);
@@ -249,10 +248,6 @@ extern "C" CModelDispObj* initMcaFile(CScn* scene, u32 id, const char* name);
 // into an s16 local, forcing the extsh into the home register at assignment.
 extern "C" CModelDispParamSlot* CfRes_getPcGridEntry(s16 id, int a);
 extern "C" CModelDispParamSlot* CfRes_getArrayElem18Idx(s16 id);
-extern "C" void releaseAnimObj(CActParamAnim* self, CModelDispObj* obj);
-extern "C" void pushAnimNode(CActParamAnim* self, CModelDispObj* obj, u32 param);
-extern "C" void attachAnimObj(CActParamAnim* self, CScnItemModel* model, CModelDispObj* anim, u32 param);
-extern "C" CModelDispObj* getAnimModelId(CActParamAnim* self);
 // Defined in kyoshin/cf/CActParamAnimGame.cpp with C++ linkage.
 void AnimGame_SetStateFlags(cf::CActParamAnimGame* self);
 extern "C" void __ct__CMcaFile(CModelDispMca* self, u32 anim);

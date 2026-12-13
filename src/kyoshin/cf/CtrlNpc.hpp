@@ -198,7 +198,6 @@ extern const char* gNpcTimeColumnNamesAlt[];     // per-row column names (index 
 extern "C" void* func_800BBC0C(void* obj);
 // Talk/page helper: takes the character object's field_C4 word, returns a
 // page id (unsigned compare at the call site).
-extern "C" u32 getAnimModelId(void* arg);
 
 extern "C" void beginNpcMove(cf::CtrlMoveNpc* self, const ml::CVec3* vec, f32 scale, f32 paramB);
 extern "C" int NpcMove_DispatchState(cf::CtrlMoveNpc* self);

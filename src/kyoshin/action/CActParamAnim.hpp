@@ -12,6 +12,8 @@
 
 class CActParamAnim; // real retail class; owning declaration for global-scope users
 struct CActParamAnimOwner; // pointer-only owner of the anim-state region
+struct ActParamStackNode;  // anim model-list node (CActParamData.hpp)
+class CScnItemModel;
 
 
 // Word-copy view of the sub-object returned by simGetLeafActData: the anim
@@ -286,6 +288,16 @@ public:
     // Legacy non-virtual wrappers (kept for compatibility, now virtual above)
 
     // Converted free functions → members (non-virtual helpers)
+    void attachAnimObj(CScnItemModel* model, ActParamStackNode* node, u32 param);
+    void releaseAnimObj(ActParamStackNode* node);
+    void pushAnimNode(ActParamStackNode* a, ActParamStackNode* b);
+    void tickAnimFrame();
+    void setAnimOwner(CActParamAnimOwner* val);
+    u32 getAnimModelId();
+    void startAnimModeA();
+    void startAnimModeA2();
+    void startAnimModeB();
+    void startAnimModeC();
     float getScale();
     int checkRenderFlag();
     float getField10();
@@ -443,9 +455,6 @@ public:
 void* simGetLeafActData(void* object);
 extern "C" u32 GetResAnmChrNumEntries__Q34nw4r3g3d7ResFileCFv(u8* resFile);
 extern "C" void simRefreshFlag8(void* obj, f32 value);
-extern "C" void simBindChrAnimChain(void* obj, u32 resId, u32 animIdx, u16 frame, s16 half);
-extern "C" void simBindChrAnim(void* obj, u32 resId, u32 animIdx, u16 frame, u32 gateBit, u32 flag,
-                              s16 half);
 extern "C" int scn80496IsComplete(u8* obj);
 
 // getSubObjPlus14 is now CActParamData::getSubObjPlus14.

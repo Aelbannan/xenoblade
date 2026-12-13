@@ -1425,8 +1425,8 @@
   },
   "src/kyoshin/ErrMesData.cpp": {},
   "src/kyoshin/action/CActParamAnim.cpp": {
-   "extern_c_nonlbl_decl": 2,
-   "extern_c_nonlbl_def": 35,
+   "extern_c_nonlbl_decl": 1,
+   "extern_c_nonlbl_def": 26,
    "void_ptr": 6
   },
   "src/kyoshin/action/CActParamData.cpp": {
@@ -1454,7 +1454,7 @@
   },
   "src/kyoshin/cf/CBattleManager.cpp": {
    "deref_arith": 43,
-   "extern_c_nonlbl_decl": 72,
+   "extern_c_nonlbl_decl": 71,
    "extern_c_nonlbl_def": 8,
    "goto_count": 119,
    "pseudo_member": 15,
@@ -1954,7 +1954,7 @@
    "goto_count": 1,
    "pseudo_member": 4,
    "ptr_arith": 1,
-   "void_ptr": 32
+   "void_ptr": 30
   },
   "src/kyoshin/cf/object/CfObjectNpc.cpp": {},
   "src/kyoshin/cf/object/CfObjectObj.cpp": {},
@@ -2126,12 +2126,12 @@
   },
   "src/kyoshin/code_800B06A4.cpp": {
    "deref_arith": 8,
-   "extern_c_nonlbl_decl": 43,
+   "extern_c_nonlbl_decl": 41,
    "extern_c_nonlbl_def": 34,
    "goto_count": 59,
    "pseudo_member": 5,
    "ptr_arith": 51,
-   "void_ptr": 257
+   "void_ptr": 255
   },
   "src/kyoshin/code_80135FDC.cpp": {
    "deref_arith": 1,
@@ -2263,7 +2263,7 @@
    "void_ptr": 9
   },
   "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp": {
-   "extern_c_nonlbl_decl": 49,
+   "extern_c_nonlbl_decl": 46,
    "pseudo_member": 4,
    "ptr_arith": 22,
    "void_ptr": 42
@@ -2552,11 +2552,11 @@
   "src/kyoshin/plugin/pluginVoice.cpp": {},
   "src/kyoshin/plugin/pluginWait.cpp": {},
   "src/kyoshin/realtimeevt/CREvtCamera.cpp": {
-   "extern_c_nonlbl_decl": 9,
+   "extern_c_nonlbl_decl": 8,
    "pseudo_member": 1,
    "ptr_arith": 7,
    "self_params": 2,
-   "void_ptr": 5
+   "void_ptr": 4
   },
   "src/kyoshin/realtimeevt/CREvtEffect.cpp": {
    "void_ptr": 8

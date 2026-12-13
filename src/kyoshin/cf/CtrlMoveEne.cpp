@@ -1492,7 +1492,7 @@ int CtrlMoveEne_CheckKeepMoving(cf::CtrlMoveEne* self) {
     cf::CfObj3F60View* f60 = obj->field_3F60;
     int keepMoving = 1;
     if ((view->field_0x17C & 0x8u) != 0 && f60 != 0) {
-        if (getAnimModelId((void*)f60) == 0x66) {
+        if (((CActParamAnim*)f60)->getAnimModelId() == 0x66) {
             keepMoving = 0;
         } else {
             view->field_0x17C &= ~0x8u;
@@ -2270,9 +2270,7 @@ check:
 // when the target is absent.
 int cf::CfObjectMove::CfObject_checkTargetState() {
     if (mTarget[0] != 0) {
-        cf::CfObjectMoveC4Target* target =
-            static_cast<cf::CfObjectMoveC4Target*>(mTarget[0]);
-        return (target->field_0x270 >> 8) & 1;
+        return (mTarget[0]->mData.mSubA.mField00 >> 8) & 1;
     }
     return 1;
 }

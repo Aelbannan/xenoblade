@@ -6,6 +6,7 @@
 // IWorkEvent (+0x6C) and IScnRender (+0x70) base-dtor calls (CScrollBar /
 // CSortMenu / CMCCrystalList shape).
 #define IWORK_EVENT_INLINE_DTOR
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/harness_catalog.hpp"
@@ -400,13 +401,13 @@ void closeQuestWindow(QuestWinObj* self) {
     if (self->field_0xDC != 0) {
         f64 two52 = 4503599627370496.0;
         for (int i = 1; i <= 8; i++) {
-            void* obj = CtrlObjectParam_GetCharEntry((u16)i);
+            cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry((u16)i);
             if (cf::CfGameManager::isResourceFlagSet(i) != 0 ||
                 (i == 4 && CtrlObjectParam_GetCurrentRowKey(obj) != 0)) {
-                char* p = (char*)obj + 0x3534;
+                cf::CActorParamStatusTable* p = &obj->mStatusTable;
                 int v = 0x64;
                 if (Counter_TestBit(p, 0x89) != 0) {
-                    v = IdTable_SumValues((cf::CActorParamStatusTable*)p, 0x89) + 0x64;
+                    v = IdTable_SumValues(p, 0x89) + 0x64;
                 }
                 // int->double via the 0x4330 magic-high-word idiom: bits
                 // (0x43300000|n) as f64 equal n+2^52; retail preloads the 2^52

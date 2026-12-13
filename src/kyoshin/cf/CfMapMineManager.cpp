@@ -1,4 +1,5 @@
 // CfMapMineManager - mine-point management (field collection points)
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
 #include "kyoshin/cf/CfMapMineManager.hpp"
@@ -603,10 +604,9 @@ int mineDropItem(CfMapMineManager* self, MinePoint* pt,
     for (int i = 0; i < 9; i++, entry++) {
         u32 v = *entry;
         if (1 <= v && v <= 8) {
-            u8* rec = (u8*)CtrlObjectParam_GetCharEntry((u16)v);
-            u8* data = rec + 0x3534;
+            cf::CActorParamStatusTable* data = &CtrlObjectParam_GetCharEntry((u16)v)->mStatusTable;
             if (data != NULL && Counter_TestBit(data, 0x91) != 0) {
-                total += IdTable_SumValues((cf::CActorParamStatusTable*)data, 0x91);
+                total += IdTable_SumValues(data, 0x91);
             }
         }
     }

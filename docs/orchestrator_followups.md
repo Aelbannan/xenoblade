@@ -3099,3 +3099,21 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
 - `calcBattleDamage` in CfObjectImplPc.hpp now matches the definition (`float(void*, void*, void*)`); the old `void(int, void*, int)` copy blocked including CfObjectActor.hpp.
 - CCharVoiceMan: CVoiceActorState / CVoiceActorBase / CVoiceF3F60* are folded into `cf::CfObjectActor`. Slot mapping: v130 → `CActorParam_UnkVirtualFunc39`, v108 → `getActorLevel`, v2BC → `isBattleLocked`, move sf4C → `CObjectParam_getSelfObjectId`. The `&actor->moveBase` guarded compare is the implicit upcast, and player lookups are `static_cast<cf::CfObjectActor*>(getPlayer(0))`. `CharVoiceMan_TryPlayCharVoice` is a CfObjectActor member (1 rename). CHelpManager's `updateBattleHelpState` takes the actor.
 - Open: `getCfObjectPc` is still declared as returning `CfObjectImplPc18*` in CfObjectImplPc.hpp, which conflicts with the real `cf::CfObjectPc*` (CfObjectObj.hpp). Folding CfObjectImplPc18 (45 uses in CfObjectImplPc.cpp) unblocks the last view in CCharVoiceMan (the `br->field_3ED4` = `mSubObj38->hasAnyFlags(0x800)` gate). CCharVoiceMan's `void*`-param helpers (`…__FPvPv`: PushChainVoiceNode, EnqueueCtrlActVoiceA/B/C, EnqueueGaugeResultVoice, EnqueueFreqAndLevelVoice, EnqueuePcActionVoice) take actors, but their mangled names are repo-chosen. Char-entry `+0x3534` casts (CArtsInfo, CItemBox*, CQuestWindow, CModelDispMakeCrystal, CfMapMineManager, CMenuLandTelop, CtrlObjectParam) should become a status-table member of the char record.
+
+## DONE cp201
+
+- One status-table class. `CPcKizunagramBig`, `CUnk8025FB10`, `CUnkItem8025FB10` and `CUnkGroup8025FB10` were all the same 0x8A0-byte chart. They are now `cf::CActorParamStatusTable` in the new `cf/object/CActorParamStatusTable.hpp`: 11 `CPcKizunaSlot` (5 link + 6 char) + `field_0x86C` + `idBits[5]` + `field_0x884` + `data888[5]` + `field_0x89C`. 9 renames (`16CPcKizunagramBig` / `12CUnk8025FB10` → `Q22cf22CActorParamStatusTable`).
+- `CtrlObjectParamEntry` embeds it as `mStatusTable` at 0x3534. This replaces `artsGroups[11]` / `field_3DA0` / `artsCostCaps` / `field_3DD0`, and CtrlObjectParamArtsGroup(Slot) is removed.
+- CPassiveSkill views removed: CPSkillCharState / CPSkillRecord / CPSkillSlot / CPSkillLearnRecord → the status table / `CPcKizunaSlot` / `CPcKizunaSlotEntry`. Gains: updateLearnGrid +0.4, loadSkillData +1.4.
+- `CtrlObjectParam_GetCharEntry` returns `cf::CtrlObjectParamEntry*` (C linkage, so the symbol is unchanged). 43 redundant entry casts were dropped. pluginCfs reads `field_00[6]`; CfCmd_PartyRebuild uses `data->mParam`.
+- `Counter_TestBit` (C linkage) takes `cf::CActorParamStatusTable*`. Changes:
+  - 7 duplicate `void*` declarations were removed, along with the unused C++-linkage copy in `code_8025FB10_TestBit.hpp` (file deleted).
+  - Every char-entry `+0x3534` byte cast is now `&CtrlObjectParam_GetCharEntry(i)->mStatusTable`: CArtsInfo, CItemBox{Line,Grid,Info}, CEquipItemBox, CQuestWindow, CModelDispMakeCrystal, CfMapMineManager, CMenuLandTelop, CfObjectImplWalker, CtrlObjectParam.
+  - `CItemBoxCharEntry::counterArea` is now a typed `mStatusTable`.
+  - The CVision view `vf290` returns the table.
+- Still open:
+  - Fold the CItemBoxCharEntry view (~150 uses) into `cf::CtrlObjectParamEntry`. It needs `mBdatTable`/`mBdatRow`/`mArtRows` mapped onto `field_00[]` and `equipArts`.
+  - Fold CfGameManager's `UnkClass_8009EC9C` (char-entry view; `itemCounts_0x3534` is the status table).
+  - Fold `CtrlObjectParamArtsSlotOwner`.
+  - code_8028130C's CSysWinCharSlot loop (`linkSlots` free-entry scan).
+  - The CfGameManager `cleanupPlayerEffectList` one-arg Counter_TestBit call (DEBT).

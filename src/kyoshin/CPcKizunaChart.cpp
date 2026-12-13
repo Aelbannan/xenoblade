@@ -1,4 +1,4 @@
-// TU for the PC affinity-chart data (CPcKizunagramBig): pack/unpack, slot
+// TU for the PC affinity-chart data (cf::CActorParamStatusTable): pack/unpack, slot
 // list rebuild and the BDAT-backed entry stores.
 // Retail evidence for a TU of its own, separate from CPcKizunagram.cpp: its
 // own .rodata string pool ("name", "", "skill", "val1", ...) and .sdata2
@@ -14,13 +14,13 @@
 
 CPcKizunaSlotEntry* KizunaEntryFindListHead(CPcKizunaSlotEntry* p);
 
-// Compress an 11-slot CPcKizunagramBig into the compact CPcKizunaCompact:
+// Compress an 11-slot cf::CActorParamStatusTable into the compact CPcKizunaCompact:
 // each 0xC4 slot collapses to 0xD bytes (the set state bytes only).
 // Retail saves r30/r31 with individual stw's (speed-style prologue) even
 // though the unit is -O4,s; disable lmw/stmw for this function only.
 // src is non-const: a const param makes MWCC hoist the tail-field loads
 // above the LR-save/prologue stores, which retail does not do.
-extern "C" void KizunagramPackChart(CPcKizunaCompact* dst, CPcKizunagramBig* src) {
+extern "C" void KizunagramPackChart(CPcKizunaCompact* dst, cf::CActorParamStatusTable* src) {
     dst->field_0xA8 = src->field_0x89C;
     dst->field_0x90 = src->field_0x884;
     memcpy(dst->data94, src->data888, 0x14);
@@ -53,7 +53,7 @@ extern "C" void KizunagramPackChart(CPcKizunaCompact* dst, CPcKizunagramBig* src
 
 // Invert KizunagramPackChart: rebuild each 0xC4 slot from its compact 0xD form.
 // Retail signature is (src=compact, dst=big) - r3 holds the compact struct.
-extern "C" void KizunagramUnpackChart(CPcKizunaCompact* src, CPcKizunagramBig* dst) {
+extern "C" void KizunagramUnpackChart(CPcKizunaCompact* src, cf::CActorParamStatusTable* dst) {
     dst->field_0x89C = src->field_0xA8;
     dst->field_0x884 = src->field_0x90;
     memcpy(dst->data888, src->data94, 0x14);
@@ -92,7 +92,7 @@ extern "C" void KizunagramUnpackChart(CPcKizunaCompact* src, CPcKizunagramBig* d
 // Clear the 11 affinity slots (each 0xC4 bytes) and the trailing counters.
 // Declaration order j/slot/sub/i drives the retail register coloring
 // (r30/r29/r28/r27) under MWCC's descending declaration-order allocator.
-CPcKizunagramBig* KizunagramClearChart(CPcKizunagramBig* self) {
+cf::CActorParamStatusTable* KizunagramClearChart(cf::CActorParamStatusTable* self) {
     int j;
     CPcKizunaSlot* slot = &self->slots[0];
     CPcKizunaSlotEntry* sub;
@@ -118,7 +118,7 @@ CPcKizunagramBig* KizunagramClearChart(CPcKizunagramBig* self) {
     return self;
 }
 
-void CPcKizunagramBig::SetActiveSlot(int slotIdx) {
+void cf::CActorParamStatusTable::SetActiveSlot(int slotIdx) {
     if (this->field_0x89C != slotIdx) {
         this->field_0x89C = slotIdx;
         KizunagramRebuildSlotList(this);
@@ -129,7 +129,7 @@ void CPcKizunagramBig::SetActiveSlot(int slotIdx) {
 // of the five link slots, then load the active slot's head entry from the
 // link BDAT row. Its "valN" column is the first free entry (1-5), or 6 when
 // the slot is full.
-void KizunagramRebuildSlotList(CPcKizunagramBig* self) {
+void KizunagramRebuildSlotList(cf::CActorParamStatusTable* self) {
     for (int i = 0; i < 5; i++) {
         self->ClearEntry(self->slots, i, 0);
     }
@@ -161,7 +161,7 @@ void KizunagramRebuildSlotList(CPcKizunagramBig* self) {
 // the id bitmap, set its bit and stop. Otherwise, when the entry is flagged
 // for list insertion (byte14 bit 1), link it into the doubly-linked list that
 // shares its id, inserting before the list head.
-void CPcKizunagramBig::PersistSlotEntry(CPcKizunaSlotEntry* entry) {
+void cf::CActorParamStatusTable::PersistSlotEntry(CPcKizunaSlotEntry* entry) {
     u32 id = entry->field04;
     u32 bit = 1u << (id & 0x1f);
     u32 word = idBits[id >> 5];
@@ -199,7 +199,7 @@ CPcKizunaSlotEntry* KizunaEntryFindListHead(CPcKizunaSlotEntry* p) {
 
 // (Re)load the chart entry at (slot a, entry b) from the passive-skill BDAT:
 // clear it, then repopulate its runtime columns and re-persist it.
-extern "C" void KizunagramStoreChartEntry(CPcKizunagramBig* self, int a, int b, int value) {
+extern "C" void KizunagramStoreChartEntry(cf::CActorParamStatusTable* self, int a, int b, int value) {
     BdatValue flag, time, val2, val1, skill;
     self->ClearEntry(self->slots, a, b);
     void* bdat = cf::CfBdat::spBtlPsvSkillFileData;
@@ -218,7 +218,7 @@ extern "C" void KizunagramStoreChartEntry(CPcKizunagramBig* self, int a, int b, 
 }
 
 // Same (re)load as KizunagramStoreChartEntry.
-extern "C" void KizunagramStoreTotalEntry(CPcKizunagramBig* self, int a, int b, int value) {
+extern "C" void KizunagramStoreTotalEntry(cf::CActorParamStatusTable* self, int a, int b, int value) {
     BdatValue flag, time, val2, val1, skill;
     self->ClearEntry(self->slots, a, b);
     void* bdat = cf::CfBdat::spBtlPsvSkillFileData;
@@ -237,7 +237,7 @@ extern "C" void KizunagramStoreTotalEntry(CPcKizunagramBig* self, int a, int b, 
 }
 
 // Same (re)load on a per-character slot.
-void CPcKizunagramBig::KizunagramStoreWorkEntry(int a, int b, int value) {
+void cf::CActorParamStatusTable::KizunagramStoreWorkEntry(int a, int b, int value) {
     BdatValue flag, time, val2, val1, skill;
     ClearEntry(charSlots, a, b);
     void* bdat = cf::CfBdat::spBtlPsvSkillFileData;
@@ -255,6 +255,6 @@ void CPcKizunagramBig::KizunagramStoreWorkEntry(int a, int b, int value) {
     PersistSlotEntry(&charSlots[a].entries[b]);
 }
 
-void CPcKizunagramBig::KizunagramClearChartEntry(int a, int b) {
+void cf::CActorParamStatusTable::KizunagramClearChartEntry(int a, int b) {
     ClearEntry(charSlots, a, b);
 }

@@ -27,7 +27,6 @@ extern "C" {
 
     // Actor param helpers (C-linkage in retail). Typed as cf::CfObjectActor*
     // to satisfy the no_void_ptr lint rule while keeping C linkage.
-    void* CtrlObjectParam_GetCharEntry(u32 index);
     void CtrlObjectParam_ClaimArtsSlotRow(cf::CfObjectActor*, int);
     cf::CfObjectActor* findObjB28ById(int);
     cf::CfObjectActor* findObjB48ById(int);

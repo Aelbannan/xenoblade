@@ -7,6 +7,7 @@
 // Matching session: Term / cbRenderBefore / consumeTelopEntry / createLandTelop /
 // constructor.
 
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/harness_catalog.hpp"
@@ -132,11 +133,11 @@ void CMenuLandTelop::Move() {
                     if (cf::CfGameManager::isResourceFlagSet(i) == 0)
                         continue;
 
-                    u32 data = (u32)CtrlObjectParam_GetCharEntry((u16)i);
-                    u32 rec = data + 0x3534;
+                    cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry((u16)i);
+                    cf::CActorParamStatusTable* rec = &data->mStatusTable;
                     u32 weight = 100;
-                    if (Counter_TestBit((void*)rec, 0x8a) != 0) {
-                        weight = IdTable_SumValues((cf::CActorParamStatusTable*)(void*)rec, 0x8a) + 100;
+                    if (Counter_TestBit(rec, 0x8a) != 0) {
+                        weight = IdTable_SumValues(rec, 0x8a) + 100;
                     }
                     s32 frames = (s32)(0.01f * (u32)(msgId * weight) +
                                        ((0.01f * (u32)(msgId * weight) > 0.0f) ? 0.5 : -0.5));

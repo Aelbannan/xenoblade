@@ -2210,7 +2210,7 @@ void routeVisionSlotFx(CVision* self, void* slotPtr, int mode, int voiceEnabled,
             CVisionBattleObj* pl = (CVisionBattleObj*)MapFx_ResolveOwner(cf::CfGameManager::getPlayer(i));
             if (pl == 0) continue;
             if (pl->vf290() == 0) continue;
-            if (Counter_TestBit((void*)pl->vf290(), 0x8c) == 0) continue;
+            if (Counter_TestBit(pl->vf290(), 0x8c) == 0) continue;
             u16 objId = ((CVisionObjV*)pl)->field_3F28;
             u32 rv = (u32)fu->vf1E8(data);
             s32 n = (s32)(data.f[4] * (f64)rv);

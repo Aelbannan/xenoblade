@@ -248,7 +248,7 @@ void CArtsInfo::OpenDetail6() {
     // Update layout elements with arts data: fetch the character data, then
     // read the display value through the stats sub-object's vtable+0x200
     // virtual (user virtual #126).
-    cf::CtrlObjectParamEntry* obj = (cf::CtrlObjectParamEntry*)CtrlObjectParam_GetCharEntry(field_0x54);
+    cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(field_0x54);
     char* str1 = BdatTouchStringCell((char*)"MNU_battle", (char*)"name", 0x18);
     int dispVal = (int)obj->mParam.CActorParam_getSecondCurrency();
 
@@ -653,7 +653,7 @@ void CArtsInfo::UpdateCursor() {
 // in r3, so callers (CArtsInfo::FmtRow04/802384F4) add it directly without an
 // explicit extsh (retail codegen).
 int CArtsInfo::GetStatId1C() {
-    cf::CtrlObjectParamEntry* obj = (cf::CtrlObjectParamEntry*)CtrlObjectParam_GetCharEntry(field_0x54);
+    cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(field_0x54);
     CArtsStatBlock* st = (CArtsStatBlock*)obj->mParam.CActorParam_getBattleParams();
     return st->field_0x1C;
 }
@@ -664,7 +664,7 @@ int CArtsInfo::GetStatId1C() {
 // .text:0x16E8, size 0x38
 // a bl to the retail (unmangled) symbol, not an inlined vtable dispatch.
 int CArtsInfo::GetStatId20() {
-    cf::CtrlObjectParamEntry* obj = (cf::CtrlObjectParamEntry*)CtrlObjectParam_GetCharEntry(field_0x54);
+    cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(field_0x54);
     CArtsStatBlock* st = (CArtsStatBlock*)obj->mParam.CActorParam_getBattleParams();
     return st->field_0x20;
 }
@@ -673,7 +673,7 @@ int CArtsInfo::GetStatId20() {
 // .text:0x1720, size 0x44
 // bl to the retail (unmangled) symbol, not an inlined vtable dispatch.
 int CArtsInfo::GetStatF10() {
-    cf::CtrlObjectParamEntry* obj = (cf::CtrlObjectParamEntry*)CtrlObjectParam_GetCharEntry(field_0x54);
+    cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(field_0x54);
     CArtsStatBlock* st = (CArtsStatBlock*)obj->mParam.CActorParam_getBattleParams();
     return (int)st->field_0x10;
 }
@@ -685,7 +685,7 @@ int CArtsInfo::GetStatF10() {
 // result. Finally the result is capped at the row value from the 0x1d4 table (signed
 // compare).
 int CArtsInfo::GetEquipValue(int arg2) {
-    cf::CtrlObjectParamEntry* obj = (cf::CtrlObjectParamEntry*)CtrlObjectParam_GetCharEntry(field_0x54);
+    cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(field_0x54);
     s16 ids[6] = {obj->shortArr[5], obj->shortArr[0], obj->shortArr[1],
                   obj->shortArr[2], obj->shortArr[3], obj->shortArr[4]};
     u8 kinds[6] = {2, 4, 5, 6, 7, 8};
@@ -729,18 +729,18 @@ int CArtsInfo::GetEquipValue(int arg2) {
 // return: the caller's (float) conversion uses the signed xoris magic (retail
 // codegen).
 int CArtsInfo::GetSkill5C() {
-    u8* obj = (u8*)CtrlObjectParam_GetCharEntry(field_0x54) + 0x3534;
+    cf::CActorParamStatusTable* obj = &CtrlObjectParam_GetCharEntry(field_0x54)->mStatusTable;
     if (Counter_TestBit(obj, 0x5C) != 0) {
-        return IdTable_SumValues((cf::CActorParamStatusTable*)obj, 0x5C);
+        return IdTable_SumValues(obj, 0x5C);
     }
     return 0;
 }
 
 // Skill id (0x2D) read from the character record.
 u32 CArtsInfo::GetSkill2D() {
-    u8* obj = (u8*)CtrlObjectParam_GetCharEntry(field_0x54) + 0x3534;
+    cf::CActorParamStatusTable* obj = &CtrlObjectParam_GetCharEntry(field_0x54)->mStatusTable;
     if (Counter_TestBit(obj, 0x2D) != 0) {
-        return IdTable_SumValues((cf::CActorParamStatusTable*)obj, 0x2D);
+        return IdTable_SumValues(obj, 0x2D);
     }
     return 0;
 }
@@ -777,7 +777,7 @@ int CArtsInfo::GetGridB(u8 arg2, u8 arg3) {
 // scale2 * ((hp & 0xffff) * (skill + artLevel + 100)) masked to 16 bits.
 // Both int->float conversions use MWCC's s32 magic (xoris + pooled 2^52+2^31).
 int CArtsInfo::CalcDmg52() {
-    cf::CtrlObjectParamEntry* obj = (cf::CtrlObjectParamEntry*)CtrlObjectParam_GetCharEntry(field_0x54);
+    cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(field_0x54);
     s16 weapon = obj->shortArr[5];
     if (weapon != -1) {
         CItemExt* e = CItem_kindPtr(2, weapon);
@@ -806,7 +806,7 @@ int CArtsInfo::CalcDmg52() {
 // CArtsInfo::CalcDmg52 but the name-row string offset is 0x205 and the HP
 // scale factor is 1.5f.
 int CArtsInfo::CalcDmg53() {
-    cf::CtrlObjectParamEntry* obj = (cf::CtrlObjectParamEntry*)CtrlObjectParam_GetCharEntry(field_0x54);
+    cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(field_0x54);
     s16 weapon = obj->shortArr[5];
     if (weapon != -1) {
         CItemExt* e = CItem_kindPtr(2, weapon);

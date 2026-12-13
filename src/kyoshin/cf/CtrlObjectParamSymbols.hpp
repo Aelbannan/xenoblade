@@ -7,6 +7,7 @@ struct CtrlObjectParamU16RowTable;
 struct CtrlObjectParamSwap;
 struct CtrlObjectParamArtsList;
 struct CtrlObjectParamArtsView;
+struct CtrlObjectParamEntry;
 }
 
 // Canonical C++ declarations for the free helpers defined in CtrlObjectParam.cpp.
@@ -24,7 +25,7 @@ extern "C" void* func_800A36A4(cf::CtrlObjectParamArtsList* list, u32 size, u32 
 extern "C" void CtrlObjectParam_MergeArtsListNode(cf::CtrlObjectParamArtsList* list, void* data);
 extern "C" u32 CtrlObjectParam_GetArtsListTotalSize(cf::CtrlObjectParamArtsList* list);
 extern "C" int CtrlObjectParam_WriteArtsListEntry(cf::CtrlObjectParamArtsList* list, void* data, u32 index, u32 value);
-extern "C" void* CtrlObjectParam_GetCharEntry(u32 idx);
+extern "C" cf::CtrlObjectParamEntry* CtrlObjectParam_GetCharEntry(u32 idx);
 extern "C" void* CtrlObjectParam_GetArtsStatsRow(void* rows, u32 index);
 // Current arts row key of a character entry (stats[5] +0x1C).
 extern "C" u32 CtrlObjectParam_GetCurrentRowKey(void* entry);

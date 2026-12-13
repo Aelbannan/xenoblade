@@ -1899,12 +1899,11 @@ int getWeaponID(VMThread* vmThread) {
         charId = vmArgIntGet(2, arg);
     }
 
-    cf::CtrlObjectParamArtsSlotOwner* charData =
-        static_cast<cf::CtrlObjectParamArtsSlotOwner*>(CtrlObjectParam_GetCharEntry(charId & 0xFFFF));
+    cf::CtrlObjectParamEntry* charData = CtrlObjectParam_GetCharEntry(charId & 0xFFFF);
 
     VMArg ret;
     ret.type = 3;
-    ret.value.intVal = charData->field_0C;
+    ret.value.intVal = charData->field_00[6];
     vmRetValSet(vmThread, &ret);
     return 1;
 }

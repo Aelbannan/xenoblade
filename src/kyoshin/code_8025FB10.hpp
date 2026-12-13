@@ -7,7 +7,6 @@
 #include <types.h>
 
 class CView;
-struct CUnk8025FB10;
 namespace cf {
 class CActorParamStatusTable;
 }
@@ -15,11 +14,11 @@ class CActorParamStatusTable;
 s32 IdTable_SumValues(cf::CActorParamStatusTable* obj, int index);
 s32 IdTable_MaxValueC(cf::CActorParamStatusTable* obj, int index);
 f32 IdTable_MaxValue10(cf::CActorParamStatusTable* obj, int index);
-void Counter_AddClamped(CUnk8025FB10* obj, int index, int value);
-void Counter_SetClamped(CUnk8025FB10* obj, int index, int value);
+void Counter_AddClamped(cf::CActorParamStatusTable* obj, int index, int value);
+void Counter_SetClamped(cf::CActorParamStatusTable* obj, int index, int value);
 // Retail symbol is the plain C name Counter_TestBit (config/us/symbols.txt).
-extern "C" int Counter_TestBit(void* obj, u32 index);
-void Counter884_AddClamped(CUnk8025FB10* obj, int delta);
+extern "C" int Counter_TestBit(cf::CActorParamStatusTable* obj, u32 index);
+void Counter884_AddClamped(cf::CActorParamStatusTable* obj, int delta);
 void Counter884_SetClamped(u8* obj, int value);
 void TextState_Init(CView* arg);
 void TextState_Reset(int arg);

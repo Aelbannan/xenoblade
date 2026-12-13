@@ -1,6 +1,7 @@
 #pragma once
 
 #include <types.h>
+#include "kyoshin/code_8025FB10.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/object/IObjectInfo.hpp"
 #include "monolib/core/CSchedule.hpp"
@@ -352,7 +353,7 @@ namespace cf{
         virtual void f153();   virtual void f154();   virtual void f155();   virtual void f156();
         virtual void f157();   virtual void f158();   virtual void f159();   virtual void f160();
         virtual void f161();
-        virtual int vf290();     // index 162 -> vtable 0x290
+        virtual cf::CActorParamStatusTable* vf290();     // index 162 -> vtable 0x290 (CActorParam_getStatusTable)
         virtual void f163();
         virtual CVisionInitBlock* vf298();        // index 164 -> vtable 0x298
         virtual CVisionInitBlock* vf29C(u32 idx); // index 165 -> vtable 0x29c

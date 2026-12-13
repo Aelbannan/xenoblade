@@ -1124,7 +1124,7 @@
    "void_ptr": 10
   },
   "src/kyoshin/CArtsInfo.cpp": {
-   "ptr_arith": 40,
+   "ptr_arith": 38,
    "void_ptr": 2
   },
   "src/kyoshin/CBattery.cpp": {
@@ -1160,7 +1160,6 @@
   "src/kyoshin/CEquipItemBox.cpp": {
    "extern_c_nonlbl_def": 1,
    "goto_count": 10,
-   "ptr_arith": 2,
    "void_ptr": 31
   },
   "src/kyoshin/CErrMes.cpp": {
@@ -1187,8 +1186,8 @@
    "extern_c_nonlbl_decl": 2,
    "extern_c_nonlbl_def": 3,
    "goto_count": 45,
-   "ptr_arith": 14,
-   "void_ptr": 98
+   "ptr_arith": 13,
+   "void_ptr": 97
   },
   "src/kyoshin/CItemBoxGridSubMenu.cpp": {
    "pseudo_member": 2,
@@ -1196,18 +1195,17 @@
   },
   "src/kyoshin/CItemBoxInfo.cpp": {
    "deref_arith": 48,
-   "extern_c_nonlbl_decl": 11,
+   "extern_c_nonlbl_decl": 10,
    "goto_count": 2,
-   "ptr_arith": 52,
-   "void_ptr": 164
+   "ptr_arith": 50,
+   "void_ptr": 159
   },
   "src/kyoshin/CItemBoxLine.cpp": {
    "extern_c_nonlbl_decl": 13,
    "goto_count": 9,
    "pseudo_member": 1,
-   "ptr_arith": 2,
    "self_params": 5,
-   "void_ptr": 17
+   "void_ptr": 15
   },
   "src/kyoshin/CKizunaTalkList.cpp": {
    "ptr_arith": 5,
@@ -1294,9 +1292,8 @@
   },
   "src/kyoshin/CQuestWindow.cpp": {
    "extern_c_nonlbl_decl": 1,
-   "ptr_arith": 1,
    "self_params": 3,
-   "void_ptr": 3
+   "void_ptr": 2
   },
   "src/kyoshin/CSaveLoad.cpp": {
    "extern_c_nonlbl_decl": 20,
@@ -1451,7 +1448,7 @@
    "goto_count": 119,
    "pseudo_member": 15,
    "ptr_arith": 92,
-   "void_ptr": 236
+   "void_ptr": 233
   },
   "src/kyoshin/cf/CCharEffect.cpp": {
    "extern_c_nonlbl_decl": 1,
@@ -1774,8 +1771,8 @@
    "extern_c_nonlbl_decl": 9,
    "extern_c_nonlbl_def": 30,
    "pseudo_member": 43,
-   "ptr_arith": 2,
-   "void_ptr": 85
+   "ptr_arith": 1,
+   "void_ptr": 84
   },
   "src/kyoshin/cf/CtrlPc.cpp": {
    "goto_count": 24,
@@ -2092,7 +2089,7 @@
   "src/kyoshin/cfsys/CfObjectImplWalker.cpp": {
    "extern_c_nonlbl_decl": 2,
    "goto_count": 87,
-   "ptr_arith": 4,
+   "ptr_arith": 3,
    "void_ptr": 22
   },
   "src/kyoshin/code_800A3B24.cpp": {
@@ -2152,7 +2149,7 @@
    "extern_c_nonlbl_def": 4,
    "goto_count": 338,
    "ptr_arith": 1,
-   "void_ptr": 3
+   "void_ptr": 2
   },
   "src/kyoshin/code_8028130C.cpp": {
    "extern_c_nonlbl_def": 4,
@@ -2522,10 +2519,10 @@
   },
   "src/kyoshin/plugin/pluginUnit.cpp": {
    "deref_arith": 2,
-   "extern_c_nonlbl_decl": 12,
+   "extern_c_nonlbl_decl": 11,
    "ptr_arith": 2,
    "self_params": 1,
-   "void_ptr": 3
+   "void_ptr": 2
   },
   "src/kyoshin/plugin/pluginVoice.cpp": {},
   "src/kyoshin/plugin/pluginWait.cpp": {},

@@ -607,7 +607,7 @@ u32 CItemBoxGridFull::GetCellSellPrice(u16 idx) {
             for (u32 i = 0; (u8)i < partyCount; i++) {
                 u8 member = GetCollectedFlagByte((u8)i);
                 CItemBoxCharEntry* charData = (CItemBoxCharEntry*)CtrlObjectParam_GetCharEntry(member);
-                counters = (cf::CActorParamStatusTable*)charData->counterArea;
+                counters = &charData->mStatusTable;
                 // Members with counter 0x93 add its summed values to the percentage.
                 if (Counter_TestBit(counters, 0x93)) {
                     rate += IdTable_SumValues(counters, 0x93);
@@ -649,7 +649,7 @@ u32 CItemBoxGridFull::GetScaledItemValue(u16 id, void* item, int reserved) {
         for (i = 0; i < partyCount; i++) {
             u8 member = GetCollectedFlagByte(i);
             CItemBoxCharEntry* charData = (CItemBoxCharEntry*)CtrlObjectParam_GetCharEntry(member);
-            counters = (cf::CActorParamStatusTable*)charData->counterArea;
+            counters = &charData->mStatusTable;
             // Members with counter 0x8F add its summed values to the percentage.
             if (Counter_TestBit(counters, 0x8f)) {
                 base += IdTable_SumValues(counters, 0x8f);
@@ -5209,7 +5209,7 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
         u8 cnt = code80135FDC_getByte_64077();
         u8 j;
         for (j = 0; j < cnt; j++) {
-            void* chp = (u8*)CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(j)) + 0x3534;
+            cf::CActorParamStatusTable* chp = &CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(j))->mStatusTable;
             if (!Counter_TestBit(chp, 0x8f) && !Counter_TestBit(chp, 0x93)) continue;
             GXColorS10 cA = PaneMatGetS16QuadByName(layout, "txt_buyvalue02", 0);
             GXColorS10 cB = PaneMatGetS16QuadByName(layout, "txt_buyvalue02", 1);

@@ -115,11 +115,11 @@ void CMenuGameClear::Init() {
         artsRow[arts * 2 + 1] |= 0xC0;
     }
 
-    cf::CtrlObjectParamEntry* src = (cf::CtrlObjectParamEntry*)CtrlObjectParam_GetCharEntry(8);
-    cf::CtrlObjectParamEntry* dst = (cf::CtrlObjectParamEntry*)CtrlObjectParam_GetCharEntry(3);
-    ((CPcKizunagramBig*)dst->artsGroups)->SetActiveSlot(src->field_3DD0);
+    cf::CtrlObjectParamEntry* src = CtrlObjectParam_GetCharEntry(8);
+    cf::CtrlObjectParamEntry* dst = CtrlObjectParam_GetCharEntry(3);
+    dst->mStatusTable.SetActiveSlot(src->mStatusTable.field_0x89C);
     for (u8 m = 0; m < 5; m++) {
-        Counter_SetClamped((CUnk8025FB10*)dst->artsGroups, m, src->artsCostCaps[m]);
+        Counter_SetClamped(&dst->mStatusTable, m, src->mStatusTable.data888[m]);
     }
     dst->mParam.CActorParam_setSecondCurrency(src->mParam.CActorParam_getSecondCurrency());
 

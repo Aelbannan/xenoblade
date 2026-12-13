@@ -1390,8 +1390,8 @@ done1744_1B8C:;
         f32 add = (f32)(s32)(hp - 1);
         move->field_58 = move->field_58 + add;
         move->field_5C = move->field_54 * move->field_58;
-        if ((void*)((cf::CActorParam*)(arg1))->CActorParam_getStatusTable() != 0) {
-            void* p = (void*)((cf::CActorParam*)(arg1))->CActorParam_getStatusTable();
+        if (((cf::CActorParam*)(arg1))->CActorParam_getStatusTable() != 0) {
+            cf::CActorParamStatusTable* p = ((cf::CActorParam*)(arg1))->CActorParam_getStatusTable();
             if (Counter_TestBit(p, 0x9C) != 0) {
                 if (subObj->field_66 == 3) {
                     move->field_58 = move->field_58 + 1.0f;
@@ -2971,7 +2971,7 @@ extern "C" void initBattleActorState(void* self_, void* actor_, u32 param) {
 
     if (((cf::CActorParam*)actor)->CActorParam_getStatusTable() != 0) {
         if (findFreeBattleSlot((D7D24_Obj*)sub) != 0) {
-            void* skill3 = ((cf::CActorParam*)actor)->CActorParam_getStatusTable();
+            cf::CActorParamStatusTable* skill3 = ((cf::CActorParam*)actor)->CActorParam_getStatusTable();
             if (Counter_TestBit(skill3, 0x3C) != 0) {
                 if (sub->mFlagsArray[1].flags & 0x00100000) {
                     if (subObj->field_28 != 1) {
@@ -5100,7 +5100,7 @@ postSwitch:
             move->unk58 = move->unk58 + (f32)(s32)(subObj->field_68 - 1);
             move->unk5C = move->unk54 * move->unk58;
             if (((cf::CfObjectActor*)attacker)->CActorParam_getStatusTable() != 0) {
-                void* chain = (void*)((cf::CfObjectActor*)attacker)->CActorParam_getStatusTable();
+                cf::CActorParamStatusTable* chain = ((cf::CfObjectActor*)attacker)->CActorParam_getStatusTable();
                 if (Counter_TestBit(chain, 0x9C) != 0) {
                     if (subObj->field_66 == 3) {
                         move->unk58 = move->unk58 + 1.0f;
@@ -8410,24 +8410,24 @@ s32 emitBattleMoveEvents(void* mgr /*r24*/, void* actorA /*r25*/, void* actorB /
             if (*(s32*)((u8*)((cf::CActorParam*)actorB)->CBattleState_findStatusEntry(140) + 0x10) >= 100) goto fail_10;
         }
         if ((void*)((cf::CActorParam*)(actorB))->CActorParam_getStatusTable() != nullptr) {
-            if (Counter_TestBit((void*)((cf::CActorParam*)(actorB))->CActorParam_getStatusTable(), 0x7B)) goto fail_10;
-            if (Counter_TestBit((void*)((cf::CActorParam*)(actorB))->CActorParam_getStatusTable(), 0x66)) goto fail_10;
+            if (Counter_TestBit(((cf::CActorParam*)(actorB))->CActorParam_getStatusTable(), 0x7B)) goto fail_10;
+            if (Counter_TestBit(((cf::CActorParam*)(actorB))->CActorParam_getStatusTable(), 0x66)) goto fail_10;
         }
         break;
 
     // ---- cmd 82: retail 0x800ECBB8. ----
     case 82:
         if ((void*)((cf::CActorParam*)(actorB))->CActorParam_getStatusTable() != nullptr) {
-            if (Counter_TestBit((void*)((cf::CActorParam*)(actorB))->CActorParam_getStatusTable(), 0x7B)) goto fail_10;
-            if (Counter_TestBit((void*)((cf::CActorParam*)(actorB))->CActorParam_getStatusTable(), 0x66)) goto fail_10;
+            if (Counter_TestBit(((cf::CActorParam*)(actorB))->CActorParam_getStatusTable(), 0x7B)) goto fail_10;
+            if (Counter_TestBit(((cf::CActorParam*)(actorB))->CActorParam_getStatusTable(), 0x66)) goto fail_10;
         }
         break;
 
     // ---- cmd 84: retail 0x800ECC20. ----
     case 84:
         if ((void*)((cf::CActorParam*)(actorB))->CActorParam_getStatusTable() != nullptr) {
-            if (Counter_TestBit((void*)((cf::CActorParam*)(actorB))->CActorParam_getStatusTable(), 0x7D)) goto fail_10;
-            if (Counter_TestBit((void*)((cf::CActorParam*)(actorB))->CActorParam_getStatusTable(), 0x66)) goto fail_10;
+            if (Counter_TestBit(((cf::CActorParam*)(actorB))->CActorParam_getStatusTable(), 0x7D)) goto fail_10;
+            if (Counter_TestBit(((cf::CActorParam*)(actorB))->CActorParam_getStatusTable(), 0x66)) goto fail_10;
         }
         break;
 
@@ -8435,7 +8435,7 @@ s32 emitBattleMoveEvents(void* mgr /*r24*/, void* actorA /*r25*/, void* actorB /
     case 83:
     case 87:
         if ((void*)((cf::CActorParam*)(actorB))->CActorParam_getStatusTable() != nullptr) {
-            if (Counter_TestBit((void*)((cf::CActorParam*)(actorB))->CActorParam_getStatusTable(), 0x66)) goto fail_10;
+            if (Counter_TestBit(((cf::CActorParam*)(actorB))->CActorParam_getStatusTable(), 0x66)) goto fail_10;
         }
         if (((cf::CActorParam*)actorB)->CBattleState_isStatusActive(0x26) != nullptr) {
             cf::CBattleStateEntry* e = (cf::CBattleStateEntry*)((cf::CActorParam*)actorB)->CBattleState_findStatusEntry(0x26);
@@ -8458,7 +8458,7 @@ s32 emitBattleMoveEvents(void* mgr /*r24*/, void* actorA /*r25*/, void* actorB /
     case 60:
     case 61:
         if ((void*)((cf::CActorParam*)(actorB))->CActorParam_getStatusTable() != nullptr) {
-            if (Counter_TestBit((void*)((cf::CActorParam*)(actorB))->CActorParam_getStatusTable(), 0x66)) goto fail_10;
+            if (Counter_TestBit(((cf::CActorParam*)(actorB))->CActorParam_getStatusTable(), 0x66)) goto fail_10;
         }
         if (((cf::CActorParam*)actorB)->CBattleState_isStatusActive(0x26) != nullptr) {
             cf::CBattleStateEntry* e = (cf::CBattleStateEntry*)((cf::CActorParam*)actorB)->CBattleState_findStatusEntry(0x26);

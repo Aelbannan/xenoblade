@@ -8,6 +8,7 @@
 #include "kyoshin/cf/CfRes.hpp"  // real CfResBuffer (popRecord ring pump)
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/cf/code_8018F8D8.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/menu/CMenuZeal.hpp"
 #include "kyoshin/CTaskGameImports.hpp"
 // NOTE: CfObjectActor.hpp is deliberately NOT included here:
@@ -188,11 +189,10 @@ int CfCmd_PartyRebuild(CFuncHost* host, u32 p1, u32 p2, u32 p3, u32 p4) {
     for (int i = 0; i < 9; i++) {
         u32 entry = slotList->slots[i];
         if (entry == 0) continue;
-        u8* data = static_cast<u8*>(CtrlObjectParam_GetCharEntry((u16)entry));
+        cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry((u16)entry);
         CtrlObjectParam_RecollectArtsRows(data);
-        cf::CActorParam* cdParam = reinterpret_cast<cf::CActorParam*>(data + 0x17c);
-        cdParam->CActorParam_resetArtsStatus(NULL);
-        cdParam->CActorParam_commitArtsStatus(1);
+        data->mParam.CActorParam_resetArtsStatus(NULL);
+        data->mParam.CActorParam_commitArtsStatus(1);
         CtrlObjectParam_SyncParamFromActor(data);
     }
 

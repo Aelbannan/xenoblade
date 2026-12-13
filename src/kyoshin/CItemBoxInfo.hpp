@@ -4,6 +4,7 @@
 #include "monolib/lib/UnkClass_8045F564.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
+#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include <nw4r/math/math_types.h>
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
@@ -58,7 +59,7 @@ struct CItemBoxCharEntry {
     u8 _179[0x17C - 0x179];
     cf::CActorParam mParam;  // +0x17C (embedded actor parameter block)
     u8 _3500[0x3534 - 0x34FC]; // +0x3500..+0x3533
-    u8 counterArea[0x8A0];   // +0x3534
+    cf::CActorParamStatusTable mStatusTable; // +0x3534
 };
 
 // Opaque item sub-record returned by CItemImpl::vf2C: a u32 at +0 and a

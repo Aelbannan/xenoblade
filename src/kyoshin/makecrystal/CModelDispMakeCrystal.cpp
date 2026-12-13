@@ -2,6 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 #define IWORK_EVENT_INLINE_DTOR
 
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include <types.h>
@@ -2097,15 +2098,13 @@ void CModelDispMakeCrystal::RefreshSlotEntries() {
     base[0x13b8 + (s8)base[0x5f0]] = 0;
     base[0x13b8 + (s8)base[0xbbc]] = 0;
     base[0x2dd3] = 0;
-    u8* a = reinterpret_cast<u8*>(CtrlObjectParam_GetCharEntry(flagA));
-    u8* b = a + 0x3534;
+    cf::CActorParamStatusTable* b = &CtrlObjectParam_GetCharEntry(flagA)->mStatusTable;
     if (Counter_TestBit(b, 0x90)) {
-        base[0x2dd3] = (u8)(base[0x2dd3] + IdTable_SumValues((cf::CActorParamStatusTable*)b, 0x90));
+        base[0x2dd3] = (u8)(base[0x2dd3] + IdTable_SumValues(b, 0x90));
     }
-    u8* a2 = reinterpret_cast<u8*>(CtrlObjectParam_GetCharEntry(flagB));
-    u8* b2 = a2 + 0x3534;
+    cf::CActorParamStatusTable* b2 = &CtrlObjectParam_GetCharEntry(flagB)->mStatusTable;
     if (Counter_TestBit(b2, 0x90)) {
-        base[0x2dd3] = (u8)(base[0x2dd3] + IdTable_SumValues((cf::CActorParamStatusTable*)b2, 0x90));
+        base[0x2dd3] = (u8)(base[0x2dd3] + IdTable_SumValues(b2, 0x90));
     }
 }
 

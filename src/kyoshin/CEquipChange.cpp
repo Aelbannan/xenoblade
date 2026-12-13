@@ -361,7 +361,7 @@ void CEquipChange::ConfirmSelect() {
         return;
     }
     // gate closed branch (.L_80204A8C)
-    cf::CtrlObjectParamEntry* data = (cf::CtrlObjectParamEntry*)CtrlObjectParam_GetCharEntry((u8)GetCollectedFlagByte(field_99));
+    cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry((u8)GetCollectedFlagByte(field_99));
     if (data->mParam.unk15F0 == 1) {
         if ((u8)MapCursorToCat() == 3)
             return;
@@ -396,7 +396,7 @@ void CEquipChange::ConfirmSelect() {
 // item cannot be equipped; 1 after the generic refresh; 2/3 from the weapon-row
 // paths. Retail frame saves 4 regs via stmw (opt-space prologue).
 int CEquipChange::RunMainFlow() {
-    cf::CtrlObjectParamEntry* obj = (cf::CtrlObjectParamEntry*)CtrlObjectParam_GetCharEntry((u8)GetCollectedFlagByte(field_99));
+    cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry((u8)GetCollectedFlagByte(field_99));
     if (obj->mParam.unk15F0 == 1) {
         s8 cur = field_98;
         if (cur == 0 || cur == 4 || cur == 6 || cur == 8 || cur == 10 || cur == 12)
@@ -650,7 +650,7 @@ int CEquipChange::GetEquippedResId(u32 param) {
     if (mEquipItemBox.getEIBOpenFlag() != 0) {
         if (param == 0 && mEquipItemBox.isEIBCatMatch() == 0)
             return 0;
-        cf::CtrlObjectParamEntry* obj = (cf::CtrlObjectParamEntry*)CtrlObjectParam_GetCharEntry((u8)GetCollectedFlagByte(field_99));
+        cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry((u8)GetCollectedFlagByte(field_99));
         // signed compare (retail cmpi chain) - category value 2/4/5/6/7/8
         int r0 = (u8)mEquipItemBox.getEIBSelCat();
         CItemExt* item;
@@ -668,7 +668,7 @@ int CEquipChange::GetEquippedResId(u32 param) {
             return item->field_00 >> 20;
     } else {
         // box gate closed - key off the cursor-run flag field_98
-        cf::CtrlObjectParamEntry* obj = (cf::CtrlObjectParamEntry*)CtrlObjectParam_GetCharEntry((u8)GetCollectedFlagByte(field_99));
+        cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry((u8)GetCollectedFlagByte(field_99));
         s8 r0 = field_98;
         CItemExt* item;
         // retail chain tests 0/4/6/8/10/11 (extsb. + cmpwi, all tests first)
@@ -900,7 +900,7 @@ void CEquipChange::RebuildCursorList() {
     int count = 0;
     int nRecs = 0;
 
-    cf::CtrlObjectParamEntry* cd = (cf::CtrlObjectParamEntry*)CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(field_99));
+    cf::CtrlObjectParamEntry* cd = CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(field_99));
     CtrlObjectParam_SyncParamFromActorEx(cd, 1);
     // Stats sub-object at +0x17C is an embedded cf::CActorParam; refresh it
     // through its real +0x224 slot (CActorParam_getBattleParams), not a
@@ -1426,7 +1426,7 @@ void CEquipChange::RefreshCategory(u8 cat) {
 void* CEquipChange::ResolveEquipItem() {
     // cat declared first - its home web (shared with mapped) gets priority.
     int cat;
-    cf::CtrlObjectParamEntry* obj = (cf::CtrlObjectParamEntry*)CtrlObjectParam_GetCharEntry((u8)GetCollectedFlagByte(field_99));
+    cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry((u8)GetCollectedFlagByte(field_99));
     cat = MapCursorToCat();
     if ((u8)cat != 3) {
         s16 id = -1;

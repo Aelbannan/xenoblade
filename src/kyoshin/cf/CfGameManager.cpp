@@ -1250,7 +1250,7 @@ extern "C" void gmNotifyCA0(void* object);
 void gmCallInit1120();
 void CmText_InitCallbackTable();
 void CmText_RegisterCallback(void (*fn)(), int);
-// (memberized: KizunagramSetActiveSlot -> CPcKizunagramBig::SetActiveSlot; declaration moved into class CPcKizunagramBig)
+// (memberized: KizunagramSetActiveSlot -> cf::CActorParamStatusTable::SetActiveSlot; declaration moved into class cf::CActorParamStatusTable)
 void MiniMapResetLayoutAnims();
 
 // lwz getters - return global vars
@@ -2365,7 +2365,7 @@ void cf::CfGameManager::func_8007DCB8() {
     static void* table = ::cf::CfBdat::spBtlPcListFileData;
     char* base = lbl_eu_804FB824;
     for (s32 dataId = 1; dataId <= 13; ++dataId) {
-        UnkClass_8009EC9C* data = static_cast<UnkClass_8009EC9C*>(CtrlObjectParam_GetCharEntry(static_cast<u16>(dataId)));
+        UnkClass_8009EC9C* data = reinterpret_cast<UnkClass_8009EC9C*>(CtrlObjectParam_GetCharEntry(static_cast<u16>(dataId)));
         reinterpret_cast<u16*>(data->field_0x0)[0] = static_cast<u16>(dataId);
         for (s32 col = 0; col <= 5; ++col) {
             u16 value = 0;
@@ -2983,7 +2983,7 @@ void cf::CfGameManager::func_8007F1FC(void* inList, s32 mode) {
             if (x == 8) {
                 UnkClass_8009EC9C* obj3 =
                     reinterpret_cast<UnkClass_8009EC9C*>(CtrlObjectParam_GetCharEntry(3));
-                reinterpret_cast<CPcKizunagramBig*>(&obj->itemCounts_0x3534)->SetActiveSlot(*reinterpret_cast<u32*>( reinterpret_cast<u8*>(obj3) + 0x3DD0));
+                reinterpret_cast<cf::CActorParamStatusTable*>(&obj->itemCounts_0x3534)->SetActiveSlot(*reinterpret_cast<u32*>( reinterpret_cast<u8*>(obj3) + 0x3DD0));
                 // Slot owner: CActorParam is embedded at +0x17C (vtable) -
                 // CtrlObjectParam.hpp; 0x200 is getSecondCurrency (() -> u32),
                 // 0x1F8 is setSecondCurrency (u32). Both called via the

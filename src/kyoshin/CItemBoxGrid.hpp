@@ -1,5 +1,4 @@
 #pragma once
-extern "C" int Counter_TestBit(void*, u32);
 #include "kyoshin/code_8025FB10.hpp"
 
 #include <types.h>

@@ -1,5 +1,4 @@
 #pragma once
-extern "C" int Counter_TestBit(void* obj, u32 idx);
 #include "kyoshin/code_8025FB10.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"  // CtrlObjectParam_GetArtsStatsRow (owner)

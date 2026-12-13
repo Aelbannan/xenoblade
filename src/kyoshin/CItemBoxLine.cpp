@@ -3,6 +3,7 @@
 
 #define IWORK_EVENT_INLINE_DTOR // ~CItemBoxLine elides the empty base dtor (retail)
 
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/code_8025FB10.hpp"
@@ -214,7 +215,7 @@ void ItemBoxLine_BuildTabEntries(CIBLTab* self, u8 kind, u16 row, u8 pc) {
                     if (self->field92 != 2) {
                         arts = ::cf::CfBdat::spItmEquipListFileData;
                         u8 armType = BdatGetU8Direct(arts, "arm_type", BdatGetItemId(item));
-                        void* skills = (u8*)CtrlObjectParam_GetCharEntry(pc) + 0x3534;
+                        cf::CActorParamStatusTable* skills = &CtrlObjectParam_GetCharEntry(pc)->mStatusTable;
                         if (armType == 3) {
                             if (Counter_TestBit(skills, 0x85) == 0) entry->f9 = false;
                         } else if (armType == 2) {
@@ -292,7 +293,7 @@ void ItemBoxLine_BuildTabEntries(CIBLTab* self, u8 kind, u16 row, u8 pc) {
                     if (self->field92 != 2) {
                         void* equip = ::cf::CfBdat::spItmEquipListFileData;
                         u8 armType = BdatGetU8Direct(equip, "arm_type", BdatGetItemId(item));
-                        void* skills = (u8*)CtrlObjectParam_GetCharEntry(pc) + 0x3534;
+                        cf::CActorParamStatusTable* skills = &CtrlObjectParam_GetCharEntry(pc)->mStatusTable;
                         if (armType == 3) {
                             if (Counter_TestBit(skills, 0x85) == 0) entry->f9 = false;
                         } else if (armType == 2) {

@@ -8,9 +8,9 @@
 // is needed or wanted here; the single optimize_for_size pair below marks the
 // one function retail demonstrably compiled in speed mode (see its comment).
 
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include <cstring>
-extern "C" int Counter_TestBit(void*, u32);
 #include "kyoshin/code_8025FB10.hpp"
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/CTitleAHelp.hpp"
@@ -659,7 +659,7 @@ CItemBoxSlotFlags CItemBoxInfo::BuildSlotFlags(u32 item) {
         rec.equipable[(u8)i] = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, (const char*)buf, id) != 0;
         if (rec.equipable[(u8)i] == 0) continue;
         CItemBoxCharEntry* member = (CItemBoxCharEntry*)CtrlObjectParam_GetCharEntry((u8)slot);
-        void* counters = member->counterArea;
+        cf::CActorParamStatusTable* counters = &member->mStatusTable;
         // Shield/armor kinds also need the party member's skill flag; the
         // comparison against the equipped piece runs for every kind.
         if ((u8)reqKind == 3) {
@@ -3926,11 +3926,11 @@ u32 CItemBoxInfo::SumGemBonus(void* member, u32 category, void* candidate, s32 s
     return (u32)sum;
 }
 u32 CItemBoxInfo::GetCondStat(void* b, u32 arg2) {
-    void* obj;
+    cf::CActorParamStatusTable* obj;
     u32 result = 0;
-    obj = (u8*)CtrlObjectParam_GetCharEntry((u32)b) + 0x3534;
+    obj = &CtrlObjectParam_GetCharEntry((u32)b)->mStatusTable;
     if (Counter_TestBit(obj, arg2) != 0) {
-        result = IdTable_SumValues((cf::CActorParamStatusTable*)obj, arg2);
+        result = IdTable_SumValues(obj, arg2);
     }
     return result;
 }
@@ -4582,7 +4582,7 @@ CItemBoxSlotFlags CItemBoxInfo2::BuildSlotFlags(u32 item) {
         rec.equipable[(u8)i] = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, (const char*)buf, id) != 0;
         if (rec.equipable[(u8)i] == 0) continue;
         CItemBoxCharEntry* member = (CItemBoxCharEntry*)CtrlObjectParam_GetCharEntry((u8)slot);
-        void* counters = member->counterArea;
+        cf::CActorParamStatusTable* counters = &member->mStatusTable;
         // Shield/armor kinds also need the party member's skill flag; the
         // comparison against the equipped piece runs for every kind.
         if ((u8)reqKind == 3) {
@@ -6666,9 +6666,9 @@ s32 CItemBoxInfo2::CalcBonus2(u16 b, s32 arg2, void* d) {
 }
 
 u32 CItemBoxInfo2::GetCondStat2D(void* arg1) {
-    void* obj = (u8*)CtrlObjectParam_GetCharEntry((u8)(u32)arg1) + 0x3534;
+    cf::CActorParamStatusTable* obj = &CtrlObjectParam_GetCharEntry((u8)(u32)arg1)->mStatusTable;
     if (Counter_TestBit(obj, 0x2d) != 0) {
-        return IdTable_SumValues((cf::CActorParamStatusTable*)obj, 0x2d);
+        return IdTable_SumValues(obj, 0x2d);
     }
     return 0;
 }
@@ -6770,11 +6770,11 @@ u32 CItemBoxInfo2::GetEffect(u32 b, u32 c, void* d) {
 u32 CItemBoxInfo2::GetCondStatById(u32 arg1, u32 arg2) {
     // Retail keeps obj in r31 and result in r30 (obj declared first gets the
     // highest saved register); the result=0 init lands before the call.
-    void* obj;
+    cf::CActorParamStatusTable* obj;
     u32 result = 0;
-    obj = ((CItemBoxCharEntry*)CtrlObjectParam_GetCharEntry(arg1))->counterArea;
+    obj = &CtrlObjectParam_GetCharEntry(arg1)->mStatusTable;
     if (Counter_TestBit(obj, arg2) != 0) {
-        result = IdTable_SumValues((cf::CActorParamStatusTable*)obj, arg2);
+        result = IdTable_SumValues(obj, arg2);
     }
     return result;
 }

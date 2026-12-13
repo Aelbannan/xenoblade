@@ -107,7 +107,7 @@ void PartyGaugeTickDecay(UnkClass_8018C5FC* _this) {
                 }
 
                 ret = ret != 0
-                          ? Counter_TestBit((void*)node->data->obj.vtable->func_290(&node->data->obj),
+                          ? Counter_TestBit((cf::CActorParamStatusTable*)node->data->obj.vtable->func_290(&node->data->obj),
                                             0x69)
                           : 0;
 

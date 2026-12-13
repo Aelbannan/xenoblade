@@ -1,6 +1,7 @@
 // Auto-scaffolded catalog TU for kyoshin/cfsys/CfObjectImplWalker
 // Replace stubs with high-level C/C++ during decomp.
 
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
@@ -1109,7 +1110,7 @@ void cf::CfObjectImplWalker::tryStartBattle() {
         u32* base = (u32*)CtrlObjectParam_GetSlotTableBase() + 1;
         for (int j = 0; j < 9; j++) {
             if (base[j] != 0 &&
-                Counter_TestBit((u8*)CtrlObjectParam_GetCharEntry((u16)base[j]) + 0x3534, 0x8f) != 0) {
+                Counter_TestBit(&CtrlObjectParam_GetCharEntry((u16)base[j])->mStatusTable, 0x8f) != 0) {
                 found = 1;
             }
         }

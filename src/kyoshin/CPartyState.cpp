@@ -119,13 +119,13 @@ void cancelPartySelect(CPartyState* partyState) {
     u8 cur = partyState->field_0x4C;
     if ((s8)highlight != (s8)cur) {
         if ((s8)cur == 0) {
-            cf::CtrlObjectParamEntry* data = (cf::CtrlObjectParamEntry*)CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(highlight));
+            cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(highlight));
             if (data->mParam.unk15F0 == 1) {
                 playUISound(5);
                 return;
             }
         } else if ((s8)highlight == 0) {
-            cf::CtrlObjectParamEntry* data = (cf::CtrlObjectParamEntry*)CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(cur));
+            cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(cur));
             if (data->mParam.unk15F0 == 1) {
                 playUISound(5);
                 return;
@@ -178,13 +178,13 @@ void confirmPartySelect(CPartyState* partyState) {
     u8 cur = partyState->field_0x4C;
     if ((s8)highlight != (s8)cur) {
         if ((s8)cur == 0) {
-            cf::CtrlObjectParamEntry* data = (cf::CtrlObjectParamEntry*)CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(highlight));
+            cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(highlight));
             if (data->mParam.unk15F0 == 1) {
                 playUISound(5);
                 return;
             }
         } else if ((s8)highlight == 0) {
-            cf::CtrlObjectParamEntry* data = (cf::CtrlObjectParamEntry*)CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(cur));
+            cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(cur));
             if (data->mParam.unk15F0 == 1) {
                 playUISound(5);
                 return;
@@ -395,7 +395,7 @@ void rebuildPartySelect(CPartyState* partyState) {
             continue;
         }
         u8 member = GetCollectedFlagByte(i);
-        cf::CtrlObjectParamEntry* data = (cf::CtrlObjectParamEntry*)CtrlObjectParam_GetCharEntry(member);
+        cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(member);
         cf::CActorParam* s = &data->mParam;
         s32 v0 = s->CActorParam_getActorLevel();
         s32 v1 = (int)s->CActorParam_getHp();
@@ -434,7 +434,7 @@ void rebuildPartySelect(CPartyState* partyState) {
                 PaneSetTexPaletteByName(partyState->mLayout, (const char*)buf78, (TPLPalette*)tex);
             }
         } else {
-            cf::CtrlObjectParamEntry* data2 = (cf::CtrlObjectParamEntry*)CtrlObjectParam_GetCharEntry(member);
+            cf::CtrlObjectParamEntry* data2 = CtrlObjectParam_GetCharEntry(member);
             u32 next = i + 1;
             sprintf(buf78, "nul_sklcat%02d", next);
             nw4r::lyt::Pane* pane = partyState->mLayout->GetRootPane()->FindPaneByName(buf78, true);
@@ -442,7 +442,7 @@ void rebuildPartySelect(CPartyState* partyState) {
                 setPaneVisible(pane, 0);
             } else {
                 setPaneVisible(pane, 1);
-                sprintf(buf78, "mf20_skl01_pc%02dcat%02d.tpl", member, data2->field_3DD0 + 1);
+                sprintf(buf78, "mf20_skl01_pc%02dcat%02d.tpl", member, data2->mStatusTable.field_0x89C + 1);
                 u32 tex = (u32)partyState->mArcResAcc->GetResource(0x74696D67, buf78, 0);
                 if (tex != 0) {
                     sprintf(buf78, "pic_sklcat%02d", next);
@@ -493,12 +493,12 @@ void refreshPartyHeader(CPartyState* partyState) {
 // value to the current party member's progress. The ratio is clamped to
 // [0, 1] and applied to the pane X translate.
 void scalePartySlotPane(CPartyState* partyState, u32 memberIdx, const char* paneName) {
-    cf::CtrlObjectParamEntry* data = (cf::CtrlObjectParamEntry*)CtrlObjectParam_GetCharEntry(memberIdx);
-    u8 slot = (u8)data->field_3DD0;
-    s32 cur = data->artsCostCaps[slot];
+    cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(memberIdx);
+    u8 slot = (u8)data->mStatusTable.field_0x89C;
+    s32 cur = data->mStatusTable.data888[slot];
     u32 found = 0;
     for (u8 i = 1; i <= 5; i++) {
-        if (data->artsGroups[slot].slots[i - 1].tag == 0) {
+        if (data->mStatusTable.slots[slot].entries[i].word == 0) {
             found = BdatGetU8ByTableKey("BTL_PSVskill", "point_PP",
                                   (u8)(i + slot * 5 + (memberIdx - 1) * 0x19)) * 100;
             break;

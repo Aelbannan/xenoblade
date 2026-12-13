@@ -15,6 +15,7 @@
 #include "kyoshin/CQuestWindow_Pane.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
+#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 
 // ---------------------------------------------------------------------------
 // CPcKizunaCur - the per-character cursor sub-object (0x18 bytes) embedded at
@@ -72,39 +73,8 @@ extern "C" int KizunagramIsOpen(CPcKizunagram* pKizunagram);
 // Large object KizunagramSetActiveSlot / KizunagramRebuildSlotList operate on (u32 field at 0x89C).
 // KizunagramClearChart clears an array of 11 slots (stride 0xC4) plus tail fields.
 
-// Per-0x20 block in an affinity slot: only the low byte of word and byte14
-// carry state; the rest is memset to zero. Word-granular access at +0x00
-// (retail uses lwz/stw on this field) requires a u32 member.
-struct CPcKizunaSlotEntry {           // 0x20 bytes
-    u32 word;                         // 0x00 (low byte = value)
-    u16 field04;                      // 0x04 - per-entry runtime id (BDAT key)
-    u8  field06[2];                   // 0x06 .. 0x07
-    u32 field08;                      // 0x08 - runtime word (KizunagramRebuildSlotList)
-    u16 field0C;                      // 0x0C - runtime halfword (KizunagramStoreChartEntry)
-    u8  field0E[2];                   // 0x0E .. 0x0F
-    f32 field10;                      // 0x10 - runtime float (KizunagramStoreChartEntry)
-    u8  byte14;                       // 0x14
-    u8  field15[3];                   // 0x15 .. 0x17
-    CPcKizunaSlotEntry* pField18;     // 0x18 - runtime linked-list next
-    CPcKizunaSlotEntry* pField1C;     // 0x1C - runtime linked-list prev
-};
-
-struct CPcKizunaSlot {                // 0xC4 bytes
-    CPcKizunaSlotEntry entries[6];    // 0x00 .. 0xBF
-    u8 byteC0;                        // 0xC0
-    u8 _padC1[3];                     // 0xC1
-
-    // Index (0-4) of the first empty skill entry after the head, or -1.
-    int FindFreeEntry() const {
-        for (int i = 0; i < 5; i++) {
-            if (entries[i + 1].word == 0) return i;
-        }
-        return -1;
-    }
-};
-
 // Compact per-slot form (stride 0xD) produced by KizunagramPackChart from a
-// CPcKizunagramBig, inverted by KizunagramUnpackChart. Byte order matches the packing
+// cf::CActorParamStatusTable, inverted by KizunagramUnpackChart. Byte order matches the packing
 // loops: [0]=data00.lo, [1]=data00.b14, [2,4,6,8,10]=sub[k].lo,
 // [3,5,7,9,11]=sub[k].b14, [0xC]=byteC0.
 struct CPcKizunaCompactSlot {         // 0xD bytes
@@ -120,52 +90,6 @@ struct CPcKizunaCompact {             // 0xAD bytes
     u32 field_0xA8;                   // 0xA8 (from field_0x89C)
 };
 
-// The affinity chart: 11 slots of six skill entries each, plus the bitmap of
-// skill ids present in the chart (bit id, ids below 0x9e).
-// Slots 5..10 are the per-character working chart (KizunagramStoreWorkEntry /
-// KizunagramClearChartEntry take a working-row index).
-struct CPcKizunagramBig {
-    union {
-        CPcKizunaSlot slots[0xb];       // 0x000 .. 0x86C
-        struct {
-            CPcKizunaSlot linkSlots[5]; // 0x000 - link (party) slots
-            CPcKizunaSlot charSlots[6]; // 0x3D4 - per-character slots
-        };
-    };
-    u32 field_0x86C;                    // 0x86C
-    u32 idBits[5];                      // 0x870 .. 0x884
-    u32 field_0x884;                    // 0x884
-    u8 data888[0x14];                   // 0x888 .. 0x89C
-    int field_0x89C;                    // 0x89C
-
-    bool HasSkillId(u16 id) const {
-        if (id >= 0x9e) return false;
-        for (int i = 0; i < 0xb; i++) {
-            for (int j = 0; j < 6; j++) {
-                if (id == slots[i].entries[j].field04) return true;
-            }
-        }
-        return false;
-    }
-    // Unlink the entry from its id list and zero it (keeping byte14 bit 0);
-    // drop the id's bitmap bit once no other entry holds it.
-    void ClearEntry(CPcKizunaSlot* table, int slot, int idx) {
-        CPcKizunaSlotEntry* next = table[slot].entries[idx].pField18;
-        u32 id = table[slot].entries[idx].field04;
-        CPcKizunaSlotEntry* prev = table[slot].entries[idx].pField1C;
-        if (next != 0) next->pField1C = prev;
-        if (prev != 0) prev->pField18 = next;
-        u8 keep = table[slot].entries[idx].byte14 & 1;
-        memset(&table[slot].entries[idx], 0, sizeof(CPcKizunaSlotEntry));
-        table[slot].entries[idx].byte14 = keep;
-        if (!HasSkillId(id)) idBits[id >> 5] &= ~(1 << (id & 0x1f));
-    }
-
-    void SetActiveSlot(int slotIdx);
-    void PersistSlotEntry(CPcKizunaSlotEntry* entry);
-    void KizunagramClearChartEntry(int a, int b);
-    void KizunagramStoreWorkEntry(int a, int b, int value);
-};
 
 // KizunaTreeSetLeafPos: nested pointer chain -> leaf struct holding a Vec3 at 0x2C.
 struct CPcKizunaTreeLeaf {
@@ -207,7 +131,7 @@ void KizunagramFinishClosing(CPcKizunagram* self);
 void KizunagramPulseRise(CPcKizunagram* self);
 void KizunagramPulseFall(CPcKizunagram* self);
 void KizunagramUpdateMoodIcons(CPcKizunagram* self, u32 value);
-void KizunagramRebuildSlotList(CPcKizunagramBig* self);
+void KizunagramRebuildSlotList(cf::CActorParamStatusTable* self);
 int KizunagramCheckMappedRowValid(CPcKizunagram* self, const void* table, int val);
 int KizunagramCheckRowHighlight(CPcKizunagram* self, const void* table, int id);
 int KizunagramCheckRowAvailable(CPcKizunagram* self, const void* table, int id);

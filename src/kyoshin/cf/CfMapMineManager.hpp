@@ -39,7 +39,7 @@ extern "C" void* ArtsSelect_GetEntry(int id);
 // CItem_initItemImplInstances: canonical decl from CfGameManager.hpp.
 extern "C" void CItemData_enableFamFlag(void* item);
 extern "C" void CItemData_callVf0C(void* item, u16 v);
-extern "C" void CItem_resolveFamilyBdat(u16 v, void* outA, void* outB);
+extern "C" void* CItem_resolveFamilyBdat(u32 v, void* outA, void* outB);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 extern "C" void* CItemData_lookupOrAlloc(void* item, int v);

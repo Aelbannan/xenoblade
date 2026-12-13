@@ -1162,7 +1162,7 @@ void cf::CActorParam::CActorParam_UnkVirtualFunc88(u32 val, u32 argA, u32 argB) 
     this->CActorParam_addSecondCurrency(argA);
     u8* obj = (u8*)this->unk15E0;
     if (obj != NULL) {
-        Counter_AddClamped((CUnk8025FB10*)obj, ((cf::CfActorObj89CView*)obj)->field_0x89C, argB);
+        Counter_AddClamped((cf::CActorParamStatusTable*)obj, ((cf::CfActorObj89CView*)obj)->field_0x89C, argB);
     }
 }
 

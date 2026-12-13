@@ -2,9 +2,9 @@
 
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/code_8025FB10.hpp"
+#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 
 #include <types.h>
-extern "C" int Counter_TestBit(void* data, u32 flag);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/CArtsSet.hpp"
@@ -86,19 +86,19 @@ extern "C" void* CItem_resolveFamilyBdat(u32 v, void* outA, void* outB);        
 
 
 // CtrlObjectParam_ReapplyArtsSet helpers (code_8025F2E8.cpp / code_80280F44.cpp).
-extern "C" void IdTable_DeepCopy(void* dst, void* artsSet);                  // arts-set copy hook
-extern "C" void KizunagramStoreTotalEntry(void* artsSet, u32 row, u32 slot, u32 idx);   // slot fill
-extern "C" void KizunagramStoreChartEntry(void* artsSet, u32 row, u32 slot);            // slot clear
+extern "C" void IdTable_DeepCopy(void* dst, cf::CActorParamStatusTable* artsSet);                  // arts-set copy hook
+extern "C" void KizunagramStoreTotalEntry(cf::CActorParamStatusTable* artsSet, u32 row, u32 slot, u32 idx);   // slot fill
+extern "C" void KizunagramStoreChartEntry(cf::CActorParamStatusTable* artsSet, u32 row, u32 slot);            // slot clear
 void SysWinLog_SweepSlotPressure();                                            // post-scan tick
 
 void initItemNotch(struct CfMapItem* paramObj);                                 // CfMapItemManager.cpp (row-sync helper)
 void MapItemStoreBytes567(void* paramObj, u8 a, u8 b, u8 c);               // CfMapItemManager.cpp (row-sync helper)
 
-struct CPcKizunagramBig;  // defined in src/kyoshin/CPcKizunagram.hpp (only used through a pointer here)
+struct cf::CActorParamStatusTable;  // defined in src/kyoshin/CPcKizunagram.hpp (only used through a pointer here)
 struct CEventDataTable;   // defined in src/kyoshin/cf/CTaskREvent.hpp (global scope; only used through a pointer here)
 
 int CtrlObjectParam_InitItemSlotArea(u8* paramObj);
-CPcKizunagramBig* KizunagramClearChart(CPcKizunagramBig* paramObj);      // CPcKizunagram.cpp (affinity-slot clear)
+cf::CActorParamStatusTable* KizunagramClearChart(cf::CActorParamStatusTable* paramObj);      // CPcKizunagram.cpp (affinity-slot clear)
 extern "C" void evtInitDataTable(CEventDataTable* paramObj);                    // CTaskREvent.cpp (event data table fill)
 
 namespace cf {
@@ -262,22 +262,6 @@ namespace cf {
     // -- Work-buffer entry (stride 0x3DD4; 14 entries at work+0x41F0) -------
     // One real member per offset. The unk_* arrays are untouched bytes whose
     // layout is not yet recovered; they are not aliases of neighbouring fields.
-    // -- Arts-set groups (at +0x3534, 11 x 0xC4) ----------------------------
-    // Each group holds a dirty flag at +4 and five 0x20-byte slot records
-    // starting at +0x20 (tag word at the record head, u16 flag at +4).
-    struct CtrlObjectParamArtsGroupSlot {
-        u32 tag;                // +0x00 (group +0x20 + s*0x20): 0 = empty
-        u16 flag;               // +0x04
-        u8  unk_06[0x1A];
-    };
-    struct CtrlObjectParamArtsGroup {
-        u16 field_00;           // +0x00
-        u8  unk_02[2];          // +0x02
-        u16 flag_04;            // +0x04 (rebuild trigger checked after the scan)
-        u8  unk_06[0x1A];
-        CtrlObjectParamArtsGroupSlot slots[5];   // +0x20..0xBF
-        u8  unk_C0[4];
-    };  // total 0xC4
 
     // -- Per-equip-slot stats block (CtrlObjectParamEntry::stats, filled by
     // CtrlObjectParam_RefreshEquipSlotBlock, returned by GetArtsStatsRow). f32
@@ -335,11 +319,9 @@ namespace cf {
         u8   unk_350D[0x1F];     // 0x350D..0x352B
         u32  field_352C;         // 0x352C
         u32  field_3530;         // 0x3530
-        CtrlObjectParamArtsGroup artsGroups[11]; // 0x3534..0x3DB7
-        u32  field_3DA0;         // 0x3DA0 (character row key written by RefreshCharEntry)
-        u8   unk_3DA4[0x18];      // 0x3DA4..0x3DBB (unrecovered bytes)
-        int  artsCostCaps[5];    // 0x3DBC..0x3DCF // name-guess: per-row cost caps
-        u32  field_3DD0;         // 0x3DD0 (selected arts row)
+        // Skill/affinity chart (field_0x86C = character row key written by
+        // RefreshCharEntry, data888 = per-row SP, field_0x89C = selected row).
+        CActorParamStatusTable mStatusTable;  // 0x3534..0x3DD3
 
         void adjustPartyArtsLevel(int* v1, int* v2, int* v3, int arg5, int arg6, int arg7);
     };  // total 0x3DD4

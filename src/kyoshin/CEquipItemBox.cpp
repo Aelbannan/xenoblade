@@ -212,10 +212,10 @@ general:
                 if ((u32)(name3 - 4) <= 9) {
                     /* no-op */
                 } else if (name3 == 3) {
-                    if (Counter_TestBit(((u8*)CtrlObjectParam_GetCharEntry(b) + 0x3534), 0x85) == 0) cell->unk6 = 0;
+                    if (Counter_TestBit(&CtrlObjectParam_GetCharEntry(b)->mStatusTable, 0x85) == 0) cell->unk6 = 0;
                 }
                 if (name3 == 2) {
-                    if (Counter_TestBit(((u8*)CtrlObjectParam_GetCharEntry(b) + 0x3534), 0x84) == 0) cell->unk6 = 0;
+                    if (Counter_TestBit(&CtrlObjectParam_GetCharEntry(b)->mStatusTable, 0x84) == 0) cell->unk6 = 0;
                 }
             }
             // Second category scan: match the cell's item id against the

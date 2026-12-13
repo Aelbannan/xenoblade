@@ -1,5 +1,4 @@
 #pragma once
-extern "C" int Counter_TestBit(void* data, u32 flag);
 #include "kyoshin/code_8025FB10.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include <types.h>

@@ -142,7 +142,7 @@ void __ct__8009D604() {
                 memset(&e->equipArts, 0, sizeof(e->equipArts));
                 new (&e->mParam) cf::CActorParam(
                     reinterpret_cast<UNKTYPE*>(&e->field_34FC),
-                    reinterpret_cast<UNKTYPE*>(e->artsGroups));
+                    reinterpret_cast<UNKTYPE*>(&e->mStatusTable));
                 e->field_3500 = 0;
                 e->field_3504 = 0;
                 e->field_3508 = 0;
@@ -150,7 +150,7 @@ void __ct__8009D604() {
                 e->field_350C = 0;
                 e->field_352C = 0;
                 e->field_3530 = 0;
-                KizunagramClearChart(reinterpret_cast<CPcKizunagramBig*>(e->artsGroups));
+                KizunagramClearChart(&e->mStatusTable);
                 ++e;
             } while (e < eEnd);
             // Reset the freshly built buffer before publishing it (retail
@@ -809,7 +809,7 @@ extern "C" int CtrlObjectParam_GetStateBitFlag(unsigned int idx) {
     return (bitmap[idx >> 3] >> (idx & 7)) & 1;
 }
 
-void* CtrlObjectParam_GetCharEntry(u32 idx) {
+cf::CtrlObjectParamEntry* CtrlObjectParam_GetCharEntry(u32 idx) {
     return &reinterpret_cast<cf::CtrlObjectParamWork*>(spCtrlObjectParamWork)->entries[idx];
 }
 
@@ -890,7 +890,7 @@ void CtrlObjectParam_CopyCharRow(u32 rowA, u32 rowB) {
 // CtrlObjectParam_InitArtsSlotSet, CtrlObjectParam_ReapplyArtsSet) and refreshes the actor param.
 extern "C" void CtrlObjectParam_RefreshCharEntry(cf::CtrlObjectParamEntry* paramObj, u32 arg2) {
     void* actor = findObjB28ById(paramObj->field_00[0]);
-    paramObj->field_3DA0 = paramObj->field_00[0];
+    paramObj->mStatusTable.field_0x86C = paramObj->field_00[0];
     if (arg2 == 0) {
         void* bdat = reinterpret_cast<void*>(::cf::CfBdat::spBtlPcListFileData);
         int result = paramObj->mParam.CActorParam_getActorLevel();
@@ -1704,7 +1704,7 @@ extern "C" void CtrlObjectParam_ApplyArtsRankUp(void* selfV, u32 value, u32 a, u
     }
     paramObj->mParam.CActorParam_addSpentCurrency(val);
     paramObj->mParam.CActorParam_addSecondCurrency(argA);
-    Counter_AddClamped((CUnk8025FB10*)paramObj->artsGroups, view->field_3DD0, argB);
+    Counter_AddClamped(&paramObj->mStatusTable, view->mStatusTable.field_0x89C, argB);
     // Local declaration order mirrors the retail register pool fill.
     const char* strBase = lbl_eu_804FBCB0;
     f32 scaleA = 1.4f;
@@ -1765,10 +1765,10 @@ extern "C" void CtrlObjectParam_ApplyArtsRankUp(void* selfV, u32 value, u32 a, u
                 if ((u32)cf::CfGameManager::getQueuedFileEventCount() >= 0x1D) {
                     // skip
                 } else {
-                    Counter884_AddClamped((CUnk8025FB10*)paramObj->artsGroups, 1);
+                    Counter884_AddClamped(&paramObj->mStatusTable, 1);
                 }
             } else {
-                Counter884_AddClamped((CUnk8025FB10*)paramObj->artsGroups, 1);
+                Counter884_AddClamped(&paramObj->mStatusTable, 1);
             }
         }
         paramObj->mParam.CActorParam_setSpentCurrency(-deficit);
@@ -1846,7 +1846,8 @@ void cf::CtrlObjectParamEntry::adjustPartyArtsLevel(int* v1, int* v2, int* v3,
                   paramObj->field_00[0], &tmpType, &tmpIndex);
     int levelA = (tmpType == 1) ? 100 : 90;
     int levelB = levelA;
-    u8* lookup = reinterpret_cast<u8*>(spCtrlObjectParamWork + paramObj->field_00[0] * 0x3DD4 + 0x7724);
+    cf::CActorParamStatusTable* lookup =
+        &reinterpret_cast<cf::CtrlObjectParamWork*>(spCtrlObjectParamWork)->entries[paramObj->field_00[0]].mStatusTable;
     if (Counter_TestBit(lookup, 0x8B)) levelA = 100;
     if (Counter_TestBit(lookup, 0x8E)) levelB = 100;
     *v1 = *v1 * levelA / 100;
@@ -1868,7 +1869,7 @@ void cf::CtrlObjectParamEntry::adjustPartyArtsLevel(int* v1, int* v2, int* v3,
 // parameter) and switches the base values from 100/100 to 125/125.
 void CtrlObjectParam_AccumCharLevelRank(u32 rowIndex, int* outA, int* outB,
                               int unkArg4, int unkArg5, int flag) {
-    cf::CtrlObjectParamArtsGroup* lookup = reinterpret_cast<cf::CtrlObjectParamWork*>(spCtrlObjectParamWork)->entries[(u16)rowIndex].artsGroups;
+    cf::CActorParamStatusTable* lookup = &reinterpret_cast<cf::CtrlObjectParamWork*>(spCtrlObjectParamWork)->entries[(u16)rowIndex].mStatusTable;
     *outB = 100;
     *outA = 100;
     if (flag != 0) {
@@ -1876,17 +1877,17 @@ void CtrlObjectParam_AccumCharLevelRank(u32 rowIndex, int* outA, int* outB,
         *outB += 25;
     }
     if (Counter_TestBit(lookup, 0x86)) {
-        *outA += IdTable_SumValues((cf::CActorParamStatusTable*)lookup, 0x86);
+        *outA += IdTable_SumValues(lookup, 0x86);
     }
     if (Counter_TestBit(lookup, 0x8D)) {
-        *outB += IdTable_SumValues((cf::CActorParamStatusTable*)lookup, 0x8D);
+        *outB += IdTable_SumValues(lookup, 0x8D);
     }
     u32 gameState = cf::CfGameManager::getCurrentSlotIndex();
     if (Counter_TestBit(lookup, 0x87) && gameState != 4) {
-        *outA += IdTable_SumValues((cf::CActorParamStatusTable*)lookup, 0x87);
+        *outA += IdTable_SumValues(lookup, 0x87);
     }
     if (Counter_TestBit(lookup, 0x88) && gameState == 4) {
-        *outA += IdTable_SumValues((cf::CActorParamStatusTable*)lookup, 0x88);
+        *outA += IdTable_SumValues(lookup, 0x88);
     }
     // Battle-state status table of the row's CActorParam (its CBattleState
     // base at mParam+8).
@@ -2022,7 +2023,7 @@ extern "C" void CtrlObjectParam_BumpArtsCounter(cf::CtrlObjectParamEntry* entry,
     if (entry->field_00[0] == 3) {
         if ((u32)cf::CfGameManager::getQueuedFileEventCount() >= 0x1D) return;
     }
-    Counter884_AddClamped((CUnk8025FB10*)entry->artsGroups, arg4);
+    Counter884_AddClamped(&entry->mStatusTable, arg4);
 }
 
 // -- CtrlObjectParam_WriteArtsCounter (us-800a334c) -------------------------------------------
@@ -2039,7 +2040,7 @@ void CtrlObjectParam_WriteArtsCounter(void* entryArg, u16 arg2) {
     if (entry->field_00[0] == 3) {
         if ((u32)cf::CfGameManager::getQueuedFileEventCount() >= 0x1D) return;
     }
-    Counter884_SetClamped(reinterpret_cast<u8*>(entry->artsGroups), arg2);
+    Counter884_SetClamped(reinterpret_cast<u8*>(&entry->mStatusTable), arg2);
 }
 
 u32 cf::CActorParam::CActorParam_getSpentCurrency() {
@@ -2078,11 +2079,11 @@ extern "C" int CtrlObjectParam_ReapplyArtsSet(cf::CtrlObjectParamEntry* selfV) {
     // Lifetime/order mirror of the retail register map:
     //   row(r27) strBase(r22) table(r26) grpCursor(r31) cap(r28)
     //   rowSlotBase(r30) learned(r29) g(r25) s(r21)
-    u32 row = view->field_3DD0;
+    u32 row = view->mStatusTable.field_0x89C;
     const char* strBase = lbl_eu_804FBCB0;
     void* table = reinterpret_cast<void*>(::cf::CfBdat::spBtlPsvSkillFileData);
-    u8* grpCursor = reinterpret_cast<u8*>(view->artsGroups);
-    int cap = view->artsCostCaps[row];
+    u8* grpCursor = reinterpret_cast<u8*>(&view->mStatusTable);
+    int cap = view->mStatusTable.data888[row];
     u32 rowSlotBase = row * 4 + row;
     u32 g = 0;
     do {
@@ -2097,18 +2098,18 @@ extern "C" int CtrlObjectParam_ReapplyArtsSet(cf::CtrlObjectParamEntry* selfV) {
                     colv.w = getBdatStringColumnValue(table, &strBase[0x26D], idx);
                     int cost = (int)*(const u8*)&colv * 100;
                     if (cost <= cap) {
-                        Counter_AddClamped((CUnk8025FB10*)view->artsGroups,
-                                      view->field_3DD0, -cost);
-                        KizunagramStoreTotalEntry((u8*)view->artsGroups,
+                        Counter_AddClamped(&view->mStatusTable,
+                                      view->mStatusTable.field_0x89C, -cost);
+                        KizunagramStoreTotalEntry(&view->mStatusTable,
                                       row, s + 1, (u32)idx);
                         CtrlObjectParam_ReapplyArtsSet(selfV);
-                        cap = view->artsCostCaps[view->field_3DD0];
+                        cap = view->mStatusTable.data888[view->mStatusTable.field_0x89C];
                         learned = 1;
                     }
                     break;
                 }
             } else if (*(const u16*)(rec + 0x24) == 0) {
-                KizunagramStoreChartEntry((u8*)view->artsGroups, g, s + 1);
+                KizunagramStoreChartEntry(&view->mStatusTable, g, s + 1);
             }
             s++;
             rec += 0x20;
@@ -2116,18 +2117,17 @@ extern "C" int CtrlObjectParam_ReapplyArtsSet(cf::CtrlObjectParamEntry* selfV) {
         g++;
         grpCursor += 0xC4;
     } while (g < 11);
-    if (*(const u16*)(reinterpret_cast<const u8*>(view->artsGroups) +
-                      view->field_3DD0 * 0xC4 + 4) != 0 || learned != 0) {
-        KizunagramRebuildSlotList(reinterpret_cast<CPcKizunagramBig*>(view->artsGroups));
+    if (view->mStatusTable.slots[view->mStatusTable.field_0x89C].entries[0].field04 != 0 || learned != 0) {
+        KizunagramRebuildSlotList(&view->mStatusTable);
     }
     if (view->field_00[0] == 3) {
         u8* p = reinterpret_cast<u8*>(spCtrlObjectParamWork) + 0x265C4;
-        IdTable_DeepCopy(p, view->artsGroups);
+        IdTable_DeepCopy(p, &view->mStatusTable);
         *reinterpret_cast<u32*>(p + 0x6E30) = 8;
     }
     if (view->field_00[0] == 8) {
         u8* p = reinterpret_cast<u8*>(spCtrlObjectParamWork) + 0x130A0;
-        IdTable_DeepCopy(p, view->artsGroups);
+        IdTable_DeepCopy(p, &view->mStatusTable);
         *reinterpret_cast<u32*>(p + 0x390C) = 3;
     }
     SysWinLog_SweepSlotPressure();

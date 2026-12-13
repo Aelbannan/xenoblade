@@ -59,35 +59,6 @@ public:
 };
 
 
-// 0x20-byte skill slot in the character skill blob (charData+0x3534): a
-// word at +0 (non-zero = occupied), a u16 id at +4 (matched by
-// CPassiveSkillLine::countSkillId), and a flag byte at +0x14 whose bit 0 is the learned
-// marker checked by CPassiveSkillLine::isLearned.
-struct CPSkillSlot {
-    u32 word;             // +0x00
-    u16 id;               // +0x04
-    u8 _pad6[0xE];        // +0x06..0x13
-    u8 byte14;            // +0x14
-    u8 _pad15[0xB];       // +0x15..0x1F
-};
-
-// 0xC4-byte skill record: 6 slots (index 1..5 used) + padding.
-struct CPSkillRecord {
-    CPSkillSlot slots[6]; // +0x00..0xBF
-    u8 _padC0[0x4];       // +0xC0..0xC3
-};
-
-// Skill blob at charData+0x3534: 5 primary records then 6 secondary ones
-// (the secondary area starts at +0x3D4 = 5 * 0xC4; CPassiveSkillLine::isLearned /
-// CPassiveSkillLine::isOccupied index records2 by the table row, CPassiveSkillLine::countSkillId scans both).
-struct CPSkillCharState {
-    CPSkillRecord records[5];   // +0x00..0x3D3
-    CPSkillRecord records2[6];  // +0x3D4..0x86B
-    u8 _pad86C[0x18];           // +0x86C..0x883
-    u32 totalSP;                // +0x884 - total available SP
-    u32 costs[8];               // +0x888 - per-row SP costs
-};
-
 // 8-byte skill-grid cell embedded at CPassiveSkillLine+0x20 (the ctor's
 // memset 0xC8 zeroes the whole 5x5 grid; CPassiveSkillLine::teardown deletes each
 // layout through its virtual dtor). The +0x04 slot holds the cell layout's
@@ -98,14 +69,6 @@ struct CPSkillGridCell {
 };
 
 
-// Skill-learn record view for CPassiveSkill::learnAllSkills's learn-all loop (records2[row].slots[1].byte14 of
-// the CPSkillCharState at charData+0x3534): rows are
-// 0xC4 bytes apart starting at charData+0x393C, and bit 0 of the byte at
-// +0x393C is the learned marker.
-struct CPSkillLearnRecord {
-    u8 _pad0[0x393C];    // +0x00..0x393B
-    u8 byte393C;         // +0x393C - learned flag (bit 0)
-};
 
 class CPassiveSkillInfo {
 public:

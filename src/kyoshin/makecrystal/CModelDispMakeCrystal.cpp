@@ -130,6 +130,7 @@ void* CfRes_getPcGridEntry(short, int);
 
 extern "C" void* CfRes_tryResolveToken(u32, void*);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
+#include "kyoshin/cf/CMcaFile.hpp"
 extern "C" void CItem_copyRecMasked(void* dst, const void* src);
 u32 bdatPcPartsRes(u32, s16, u32, u32);
 
@@ -138,7 +139,6 @@ extern "C" void CItem_initSlot(void* dispObj, u32 family, u32 row, u16 kind);
 // OnFileEvent now uses real C++ constructors/destructors and member calls directly.
 void CrySupBuildLayout(void*);
 void EffSched_LookupA(void*);
-void* initMcaFile(void*, unsigned int, const char*);
 void ModelDispEquip_SetActParamParent(void*, void*);
 void crystalListClearSlots(void*, u8);
 void __dt__80222984(void*);
@@ -2674,9 +2674,9 @@ void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
             }
         } while (++idx <= 5);
         u32 handle = sub->field_5a4;
-        sub->field_04 = initMcaFile(objs->field_0c, handle, &lbl_eu_805090FC[0xef]);
+        sub->field_04 = initMcaFile(objs->field_0c, (u8*)handle, &lbl_eu_805090FC[0xef]);
         reinterpret_cast<CActParamAnim*>(reinterpret_cast<u8*>(sub) + 0x8)->initAnimState();
-        reinterpret_cast<CActParamAnim*>(reinterpret_cast<u8*>(sub) + 0x8)->attachAnimObj(sub->field_00, reinterpret_cast<CScnItemAnim*>(sub->field_04), handle);
+        reinterpret_cast<CActParamAnim*>(reinterpret_cast<u8*>(sub) + 0x8)->attachAnimObj(sub->field_00, sub->field_04, handle);
         sub->field_14 |= 0x160;
         ModelDispEquip_SetActParamParent(reinterpret_cast<u8*>(sub) + 0x8,
                       this ? reinterpret_cast<void*>(reinterpret_cast<u8*>(this) + 4)
@@ -2760,7 +2760,7 @@ void CModelDispMakeCrystal::RebuildSubStruct(u8* subp) {
     if (anyLoaded == 0) {
         // Build the display model from the re-armed buffers (shared tail
         // with CModelDispMakeCrystal::BuildCrystalList's initial build).
-        sub->field_00 = (*reinterpret_cast<CScn**>(reinterpret_cast<u8*>(this) + 0xc))->loadModel(*reinterpret_cast<nw4r::g3d::ResFileData**>(subp + 0x568), -1, 1);
+        sub->field_00 = this->mScene->loadModel(*reinterpret_cast<nw4r::g3d::ResFileData**>(subp + 0x568), -1, 1);
         simSetLeafFlag4000(sub->field_00, 1);
         simMarkTree100000(sub->field_00, 1);
         if (sub->field_00 == 0) return;
@@ -2770,10 +2770,10 @@ void CModelDispMakeCrystal::RebuildSubStruct(u8* subp) {
         simAttachModel(sub->field_00, *reinterpret_cast<nw4r::g3d::ResFileData**>(subp + 0x598));
         u32 f5a4 = sub->field_5a4;
         sub->field_04 = initMcaFile(
-            *reinterpret_cast<void**>(reinterpret_cast<u8*>(this) + 0xc), f5a4,
+            this->mScene, (u8*)f5a4,
             &lbl_eu_805090FC[0xef]);
         reinterpret_cast<CActParamAnim*>(subp + 0x8)->initAnimState();
-        reinterpret_cast<CActParamAnim*>(subp + 0x8)->attachAnimObj(sub->field_00, reinterpret_cast<CScnItemAnim*>(sub->field_04), f5a4);
+        reinterpret_cast<CActParamAnim*>(subp + 0x8)->attachAnimObj(sub->field_00, sub->field_04, f5a4);
         sub->field_14 |= 0x160;
         ModelDispEquip_SetActParamParent(
             subp + 0x8,

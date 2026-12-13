@@ -1,6 +1,7 @@
 // Auto-scaffolded catalog TU for kyoshin/cfsys/CfObjectImplPc
 // Replace stubs with high-level C/C++ during decomp.
 
+#include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/code_800AA008_Tok.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/menu/code_8018C5FC.hpp"
@@ -30,7 +31,7 @@
 // TU-local C-ABI import (moved out of CfObjectImplPc.hpp so that header stays
 // co-includable with kyoshin/cf/object/CfObjectMove.hpp). Only this TU uses it.
 extern "C" {
-void startAnimSlot(void* obj, u32 a, u32 b, void* c, u32 d);
+
 }
 
 // mDriver / mActor seen through this TU's views. Retail has one driver and
@@ -762,10 +763,10 @@ void cf::CfObjectImplPc::driveRequest(void* src, CfMoveParam* moveParam)
 
     cf::CfObjectImplPcTgt* tgt = 0;
     if (type7 == 2 || type7 == 5 || type7 == 0x85 ||
-        (u32)src == actor->field_3F64) {
+        (u32)src == (u32)actor->field_3F64) {
         tgt = actor->field_4594;
     } else if (type7 == 3 || type7 == 6 || type7 == 0x86 ||
-               (u32)src == actor->field_3F68) {
+               (u32)src == (u32)actor->field_3F68) {
         tgt = actor->field_4598;
     }
 
@@ -1244,46 +1245,46 @@ void cf::CfObjectImplPc::driveTransition(void* src, u32 a3, u32 a4, u32 a5, u32 
     // reset through setAnimCount and pair again. field_18 is reloaded per
     // access (no cached pointers - retail holds none).
     if (pcActor(this)->field_3F64 != 0) {
-        ((cf::CfObjectImplPc3F60*)pcActor(this)->field_3F64)->field_4B4 =
-            getAnimChain((cf::CfObjectImplPc3F60*)pcActor(this)->field_3F60);
-        startAnimSlot((cf::CfObjectImplPc3F60*)pcActor(this)->field_3F64, a3,
+        pcActor(this)->field_3F64->field4B4 =
+            getAnimChain(pcActor(this)->field_3F60);
+        startAnimSlot(pcActor(this)->field_3F64, a3,
                       0,
-                      ((cf::CfObjectImplPc3F60*)pcActor(this)->field_3F60)
-                          ->field_4C8,
+                      pcActor(this)->field_3F60
+                          ->field4C8,
                       0);
-        if (((cf::CfObjectImplPc3F60*)pcActor(this)->field_3F60)->field_374 !=
-            ((cf::CfObjectImplPc3F60*)pcActor(this)->field_3F64)->field_374) {
-            setAnimCount((cf::CfObjectImplPc3F60*)pcActor(this)->field_3F64,
-                          ((cf::CfObjectImplPc3F60*)pcActor(this)->field_3F60)
-                              ->field_374);
-            ((cf::CfObjectImplPc3F60*)pcActor(this)->field_3F64)->field_4B4 =
+        if (pcActor(this)->field_3F60->field374 !=
+            pcActor(this)->field_3F64->field374) {
+            setAnimCount(pcActor(this)->field_3F64,
+                          pcActor(this)->field_3F60
+                              ->field374);
+            pcActor(this)->field_3F64->field4B4 =
                 getAnimChain(
-                    (cf::CfObjectImplPc3F60*)pcActor(this)->field_3F60);
+                    pcActor(this)->field_3F60);
             startAnimSlot(
-                (cf::CfObjectImplPc3F60*)pcActor(this)->field_3F64, a3, 0,
-                ((cf::CfObjectImplPc3F60*)pcActor(this)->field_3F60)->field_4C8,
+                pcActor(this)->field_3F64, a3, 0,
+                pcActor(this)->field_3F60->field4C8,
                 0);
         }
     }
     if (pcActor(this)->field_3F68 != 0) {
-        ((cf::CfObjectImplPc3F60*)pcActor(this)->field_3F68)->field_4B4 =
-            getAnimChain((cf::CfObjectImplPc3F60*)pcActor(this)->field_3F60);
-        startAnimSlot((cf::CfObjectImplPc3F60*)pcActor(this)->field_3F68, a3,
+        pcActor(this)->field_3F68->field4B4 =
+            getAnimChain(pcActor(this)->field_3F60);
+        startAnimSlot(pcActor(this)->field_3F68, a3,
                       0,
-                      ((cf::CfObjectImplPc3F60*)pcActor(this)->field_3F60)
-                          ->field_4C8,
+                      pcActor(this)->field_3F60
+                          ->field4C8,
                       0);
-        if (((cf::CfObjectImplPc3F60*)pcActor(this)->field_3F60)->field_374 !=
-            ((cf::CfObjectImplPc3F60*)pcActor(this)->field_3F68)->field_374) {
-            setAnimCount((cf::CfObjectImplPc3F60*)pcActor(this)->field_3F68,
-                          ((cf::CfObjectImplPc3F60*)pcActor(this)->field_3F60)
-                              ->field_374);
-            ((cf::CfObjectImplPc3F60*)pcActor(this)->field_3F68)->field_4B4 =
+        if (pcActor(this)->field_3F60->field374 !=
+            pcActor(this)->field_3F68->field374) {
+            setAnimCount(pcActor(this)->field_3F68,
+                          pcActor(this)->field_3F60
+                              ->field374);
+            pcActor(this)->field_3F68->field4B4 =
                 getAnimChain(
-                    (cf::CfObjectImplPc3F60*)pcActor(this)->field_3F60);
+                    pcActor(this)->field_3F60);
             startAnimSlot(
-                (cf::CfObjectImplPc3F60*)pcActor(this)->field_3F68, a3, 0,
-                ((cf::CfObjectImplPc3F60*)pcActor(this)->field_3F60)->field_4C8,
+                pcActor(this)->field_3F68, a3, 0,
+                pcActor(this)->field_3F60->field4C8,
                 0);
         }
     }
@@ -1343,8 +1344,8 @@ void cf::CfObjectImplPc::driveTransition(void* src, u32 a3, u32 a4, u32 a5, u32 
         // duplicated via gotos so MWCC keeps four separate BE12C sites
         // (retail does not tail-merge them).
         s32 st = pcActor(this)->field_3F60 != 0
-                     ? ((cf::CfObjectImplPc3F60*)pcActor(this)->field_3F60)
-                           ->field_374
+                     ? pcActor(this)->field_3F60
+                           ->field374
                      : 0;
         if (st == 0xc) {
             goto L_st_c;
@@ -1400,7 +1401,7 @@ void cf::CfObjectImplPc::driveTransition(void* src, u32 a3, u32 a4, u32 a5, u32 
         break;
     case 6:
         if (pcActor(this)->field_3F60 != 0 &&
-            (((cf::CfObjectImplPc3F60*)pcActor(this)->field_3F60)->field_4EC &
+            (pcActor(this)->field_3F60->field4EC &
              0x40000000) == 0) {
             dispatchItemLoad(pcActor(this), 4);
             CCharVoiceMan_EnqueuePcActionVoice(MapFx_ResolveOwner((u8*)pcDriver(this)));
@@ -1854,7 +1855,7 @@ void cf::CfObjectImplPc::dispatchEvent(cf::CBattleStateEntry* param)
     case 0xeb:
         if (reinterpret_cast<cf::CfObjectImplPcSub3E9CData*>(&pcActor(this)->mSub)->field_8C == 2 &&
             reinterpret_cast<cf::CfObjectImplPcSub3E9CData*>(&pcActor(this)->mSub)
-                ->field_C4->field_374 != 0xb) {
+                ->field_C4->field374 != 0xb) {
             CfObjectMove_setAnimModeArgs((u8*)&pcActor(this)->mSub, 0x31, 0, -1, 1);
         }
         break;
@@ -1862,7 +1863,7 @@ void cf::CfObjectImplPc::dispatchEvent(cf::CBattleStateEntry* param)
         cf::CfObjectImplPcSub3E9CData* sub = reinterpret_cast<cf::CfObjectImplPcSub3E9CData*>(
             &pcActor(this)->mSub);
         if (sub->field_8C == 5) {
-            s32 state = sub->field_C4->field_374;
+            s32 state = sub->field_C4->field374;
             if (state != 0xb) {
                 if (state == 0xc) {
                     CfObjectMove_setAnimModeArgs((u8*)sub, 0x31, 0, -1, 1);
@@ -1876,7 +1877,7 @@ void cf::CfObjectImplPc::dispatchEvent(cf::CBattleStateEntry* param)
     case 0xf0: {
         cf::CfObjectImplPcSub3E9CData* sub = reinterpret_cast<cf::CfObjectImplPcSub3E9CData*>(
             &pcActor(this)->mSub);
-        if (sub->field_8C == 5 && sub->field_C4->field_374 != 0xb) {
+        if (sub->field_8C == 5 && sub->field_C4->field374 != 0xb) {
             CfObjectMove_setAnimModeArgs((u8*)sub, 0x31, 0, -1, 1);
             CCharVoiceMan_EnqueuePcStateVoice(pcActor(this));
         }
@@ -1885,7 +1886,7 @@ void cf::CfObjectImplPc::dispatchEvent(cf::CBattleStateEntry* param)
     case 0xf1: {
         cf::CfObjectImplPcSub3E9CData* sub = reinterpret_cast<cf::CfObjectImplPcSub3E9CData*>(
             &pcActor(this)->mSub);
-        if (sub->field_8C == 5 && sub->field_C4->field_374 != 0xb) {
+        if (sub->field_8C == 5 && sub->field_C4->field374 != 0xb) {
             CfObjectMove_setAnimModeArgs((u8*)sub, 0x31, 0, -1, 1);
         }
         break;
@@ -2048,7 +2049,7 @@ void cf::CfObjectImplPc::forwardVf0C(int a, u32 b, int c, u16 d, u8 e)
 void cf::CfObjectImplPc::startDispatch()
 {
     CfObjectImplMove::startDispatch();
-    pcActor(this)->field_3F60->field_0C |= 0x400000;
+    pcActor(this)->field_3F60->field0C |= 0x400000;
     if (pcDriver(this)->field_8C == 8) {
         if ((u32)cf::CfGameManager::getQueuedFileEventCount() >= 0x167) {
             pcDriver(this)->field_98->vf28("core", 0);

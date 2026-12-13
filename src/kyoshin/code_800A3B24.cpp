@@ -37,7 +37,7 @@ extern float lbl_eu_80528178[4];
 // parameters: the retail call site in VecMath_GroundProbeDown only sets r3-r6 and f1
 // (r4 = the second pointer argument), and the callee reads only the four GPR
 // arguments (the trailing float is ignored).
-extern "C" int ScnRes_VertRayForward_E398(void* vec, int a, int b, int c, f32 d, f32 e);
+extern "C" int ScnRes_VertRayForward_E398(void* vec, u32 a, u32 b, u32 c, f32 d, f32 e);
 // Debug-draw setup: binds a CDrawGX to the scene + view (r5 = view, 0 = current).
 extern "C" void TexMan_ApplyCamPersp_034C(void* a, void* b, CView* c);
 // Copy the 12-byte header / info block of scene-resource entry [index].

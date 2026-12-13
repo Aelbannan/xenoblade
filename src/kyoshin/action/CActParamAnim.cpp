@@ -1072,10 +1072,10 @@ void clearFlagMask(u32* flags, u32 mask) {
     *flags &= ~mask;
 }
 
-void copyVec3f(f32* out, const f32* src) {
-    out[0] = src[0];
-    out[1] = src[1];
-    out[2] = src[2];
+void copyVec3f(ml::CVec3* out, const ml::CVec3* src) {
+    out->x = src->x;
+    out->y = src->y;
+    out->z = src->z;
 }
 
 extern "C" void setAnimPosVec(CActParamAnim* anim, const u32* srcVec) {
@@ -1806,8 +1806,7 @@ void CActParamAnim::shiftAnimPos() {
             normVec3(reinterpret_cast<ml::CVec3*>(&iv->field408));            \
         }                                                                         \
         nw4r::math::VEC3 unitYCopy;                                               \
-        copyVec3f(&unitYCopy.x,                                               \
-                      reinterpret_cast<const f32*>(&ml::CVec3::unitY));            \
+        copyVec3f(reinterpret_cast<ml::CVec3*>(&unitYCopy), &ml::CVec3::unitY);    \
         Quaternion qa;                                                            \
         Quaternion qb;                                                            \
         noopAnimQuat(&qa);                                                       \
@@ -1894,7 +1893,7 @@ void CActParamAnim::steerAnimHead() {
         // Turn mode: converge the move direction onto the desired heading.
         if (testAnimMoveBit(this) != 0) {
             nw4r::math::VEC3 n;
-            copyVec3f(&n.x, &iv->field3D8);
+            copyVec3f(reinterpret_cast<ml::CVec3*>(&n), &iv->vec3D8());
             if (iv->field3DC < 0.707099974155426f) {
                 f32 root = safeFSqrt(iv->field3E0 * iv->field3E0 +
                                          iv->field3D8 * iv->field3D8);
@@ -1932,7 +1931,7 @@ void CActParamAnim::steerAnimHead() {
         // Strafe/dash mode: orbit the heading around the radial direction.
         if (testAnimMoveBit(this) != 0) {
             nw4r::math::VEC3 n;
-            copyVec3f(&n.x, &iv->field3D8);
+            copyVec3f(reinterpret_cast<ml::CVec3*>(&n), &iv->vec3D8());
             if (iv->field3DC < 0.707099974155426f) {
                 f32 root = safeFSqrt(iv->field3E0 * iv->field3E0 +
                                          iv->field3D8 * iv->field3D8);

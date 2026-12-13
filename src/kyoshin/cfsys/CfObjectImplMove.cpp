@@ -1,6 +1,7 @@
 // Auto-scaffolded catalog TU for kyoshin/cfsys/CfObjectImplMove
 // Replace stubs with high-level C/C++ during decomp.
 
+#include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/object/CfObjectEffSymbols.hpp"
@@ -152,10 +153,10 @@ void cf::CfObjectImplMove::dispatchStart(cf::CBattleStateEntry* param) {
                 // Re-request the base move state unless the c4 object
                 // reports 5.
             CfEmbeddedSubObj_3E9C* sub = &mActor->sub;
-            if (((CfMoveC4Obj*)sub->field_C4)->field_374 != 5) {
+            if (sub->field_C4->field374 != 5) {
                 CfObjectMove_setAnimModeArgs((u8*)sub, 0xc, 0, -1, 1);
                 sub = &mActor->sub;
-                if (((CfMoveC4Obj*)sub->field_C4)->field_374 != 5)
+                if (sub->field_C4->field374 != 5)
                     CfObjectMove_setAnimModeArgs((u8*)sub, 0x31, 0, -1, 1);
             }
             } else {
@@ -343,7 +344,7 @@ void cf::CfObjectImplMove::dispatchEvent(cf::CBattleStateEntry* param) {
             break;
         CfEmbeddedSubObj_3E9C* sub = &mActor->sub;
         if ((sub->field_64 & 2) != 0) {
-            if ((((CfMoveC4Obj*)sub->field_C4)->field_4EC & 2) == 0) {
+            if ((sub->field_C4->field4EC & 2) == 0) {
                 CfObjectMove_setAnimModeArgs((u8*)sub, 0x30, 0, -1, 1);
             }
         } else {
@@ -567,7 +568,7 @@ inline ml::CMat34* cf::CfObjectImplMove::getJointMtx(const char* name) {
 // clamped to 1 and raises event 0x82), fires presentEffect, and ticks the
 // presentation timer and the effect cooldown.
 void cf::CfObjectImplMove::repositionEffect() {
-    CfMoveEvt60* evt = (CfMoveEvt60*)mActor->sub.field_C4;
+    cf::CActParamAnimGame* evt = mActor->sub.field_C4;
     if (evt == nullptr) {
         return;
     }
@@ -575,13 +576,13 @@ void cf::CfObjectImplMove::repositionEffect() {
         return;
     }
     bool release = true;
-    f32 t = evt->field_4F8;
-    if (t > 0.0f && evt->field_4AC != 8) {
+    f32 t = evt->field4F8;
+    if (t > 0.0f && evt->field4AC != 8) {
         mActor->f52();
         CfEmbeddedSubObj_3E9C* sub = &mActor->sub;
         if ((sub->field_64 & 2) != 0 &&
             ((gmGameFlags & 0x2000000) | (gmGameFlags & 0x400)) == 0 && t > 0.6f) {
-            t = evt->field_4FC;
+            t = evt->field4FC;
             if (t - ((ml::CVec3*)sub->getPos())->y < 2.0f) {
                 ml::CVec3* src = dispatchObjectFunc23();
                 ml::CVec3 pos;
@@ -603,7 +604,7 @@ void cf::CfObjectImplMove::repositionEffect() {
                     pos.y = y;
                     pos.z = z;
                 }
-                f32 height = evt->field_4FC;
+                f32 height = evt->field4FC;
                 pos.y = 0.01f + height;
                 if (mLinkEff == nullptr) {
                     mLinkEff = (CfObjectEff*)cf::CfGameManager::createNpcActor(0x16);
@@ -623,9 +624,9 @@ void cf::CfObjectImplMove::repositionEffect() {
         mLinkEff->mFlags68 |= 0x40;
         mLinkEff = 0;
     }
-    if ((evt->field_4EC & 0x10000) != 0) {
+    if ((evt->field4EC & 0x10000) != 0) {
         if (mActor->f173() == 0) {
-            s16 rate = evt->field_532;
+            s16 rate = evt->field532;
             f32 drain = mActor->f73();
             drain = drain * rate / 100.0f;
             bool clamped = false;
@@ -634,7 +635,7 @@ void cf::CfObjectImplMove::repositionEffect() {
                     drain = 0.0f;
                 } else {
                     if (((cf::CBattleState*)mActor->field_08)->CBattleState_isStatusActive(0xe8) != 0 &&
-                        evt->field_532 < 100) {
+                        evt->field532 < 100) {
                         drain *= 1.0f - ((cf::CBattleState*)mActor->field_08)->CBattleState_findStatusEntry(0xe8)->unk10 / 100.0f;
                     }
                     if (actorAsMove(mActor) !=
@@ -666,7 +667,7 @@ void cf::CfObjectImplMove::repositionEffect() {
                     SysWinLog_GateOwner((CScenarioLogOwner*)mActor);
                 }
             }
-        } else if (evt->field_532 >= 100 &&
+        } else if (evt->field532 >= 100 &&
                    actorAsMove(mActor) ==
                        cf::CfGameManager::getPlayerContainerForCam()) {
             mActor->field_3374 |= 0x2000000;
@@ -675,8 +676,8 @@ void cf::CfObjectImplMove::repositionEffect() {
             }
         }
     }
-    if (mField24 <= 0.0f && (evt->field_4EC & 0x400000) != 0 && evt->field_3C4 < -0.01f &&
-        ((gmGameFlags & 0x2000000) | (gmGameFlags & 0x400)) == 0 && evt->field_4AC != 8) {
+    if (mField24 <= 0.0f && (evt->field4EC & 0x400000) != 0 && evt->field3C4 < -0.01f &&
+        ((gmGameFlags & 0x2000000) | (gmGameFlags & 0x400)) == 0 && evt->field4AC != 8) {
         presentEffect();
     }
     if (mField24 > 0.0f) {
@@ -1225,12 +1226,12 @@ void cf::CfObjectImplMove::driveTransition(void* src, u32 kind, u32, u32 chainId
             ScMain_Reset((ScMain*)cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj());
         }
         CfActorObj* ac2 = mActor;
-        CfMoveC4Obj* evt = (CfMoveC4Obj*)ac2->sub.field_C4;
-        u32 t = (evt != nullptr) ? evt->field_374 : 0;
+        cf::CActParamAnimGame* evt = ac2->sub.field_C4;
+        u32 t = (evt != nullptr) ? evt->field374 : 0;
         if (t >= 0xb) {
-            t = (evt != nullptr) ? evt->field_374 : 0;
+            t = (evt != nullptr) ? evt->field374 : 0;
             if (t <= 0xf) {
-                t = (evt != nullptr) ? evt->field_374 : 0;
+                t = (evt != nullptr) ? evt->field374 : 0;
                 if (t == 0xf && ac2->sub.field_0x8C >= 0x9c5 &&
                     ac2->sub.field_0x8C <= 0x9c7) {
                     dispatchItemLoad(ac2, 0x10);
@@ -1257,22 +1258,22 @@ void cf::CfObjectImplMove::driveTransition(void* src, u32 kind, u32, u32 chainId
                 goto tail;
             }
         }
-        t = (evt != nullptr) ? evt->field_374 : 0;
+        t = (evt != nullptr) ? evt->field374 : 0;
         if (t == 4) {
             dispatchItemLoad(mActor, 0x17);
             goto tail;
         }
-        t = (evt != nullptr) ? evt->field_374 : 0;
+        t = (evt != nullptr) ? evt->field374 : 0;
         if (t == 5) {
             dispatchItemLoad(mActor, 0x15);
             goto tail;
         }
-        t = (evt != nullptr) ? evt->field_374 : 0;
+        t = (evt != nullptr) ? evt->field374 : 0;
         if (t == 1) {
             dispatchItemLoad(mActor, 0x11);
             goto tail;
         }
-        t = (evt != nullptr) ? evt->field_374 : 0;
+        t = (evt != nullptr) ? evt->field374 : 0;
         if (t == 0xa) {
             dispatchItemLoad(mActor, 0x10);
             goto tail;
@@ -1341,8 +1342,8 @@ void cf::CfObjectImplMove::driveTransition(void* src, u32 kind, u32, u32 chainId
         // pair is live, in which case refresh vision first.
         mActor->sub.f03();
         CfActorObj* a9 = mActor;
-        CfMoveC4Obj* e9 = (CfMoveC4Obj*)a9->sub.field_C4;
-        if ((a9->sub.field_64 & 2) == 0 || (e9->field_4EC & 2) == 0) {
+        cf::CActParamAnimGame* e9 = a9->sub.field_C4;
+        if ((a9->sub.field_64 & 2) == 0 || (e9->field4EC & 2) == 0) {
             setAnimCount(e9, 0xb);
             dispatchItemLoad(mActor, 0x19);
         }
@@ -1355,8 +1356,8 @@ void cf::CfObjectImplMove::driveTransition(void* src, u32 kind, u32, u32 chainId
     case 0x1a: {
         mActor->sub.f03();
         CfActorObj* aa = mActor;
-        CfMoveC4Obj* ea = (CfMoveC4Obj*)aa->sub.field_C4;
-        if ((aa->sub.field_64 & 2) == 0 || (ea->field_4EC & 2) == 0) {
+        cf::CActParamAnimGame* ea = aa->sub.field_C4;
+        if ((aa->sub.field_64 & 2) == 0 || (ea->field4EC & 2) == 0) {
             setAnimCount(ea, 0xb);
             dispatchItemLoad(mActor, 0x1a);
         }
@@ -1371,7 +1372,7 @@ void cf::CfObjectImplMove::driveTransition(void* src, u32 kind, u32, u32 chainId
     case 0x31: {
         // Reset body: clear both request words and the embedded handlers,
         // then re-arm the move buffer bookkeeping.
-        setAnimCount((CfMoveC4Obj*)((CfActorObj*)mActor)->sub.field_C4,
+        setAnimCount(((CfActorObj*)mActor)->sub.field_C4,
             0xb);
         mActor->sub.vfn204(0, 0, -1, 0, 0);
         mActor->sub.vfn204(1, 0, -1, 0, 0);
@@ -1482,9 +1483,9 @@ tail:
                 other->sub.vfn110()->field_0x18 = moved;
                 void* xfer = aT2->vf5cc();
                 other->vf5c8(xfer);
-                CfMoveC4Obj* oEvt = (CfMoveC4Obj*)other->sub.field_C4;
-                CfMoveC4Obj* sEvt = (CfMoveC4Obj*)aT2->sub.field_C4;
-                setAnimCount(oEvt, (sEvt != nullptr) ? sEvt->field_374 : 0);
+                cf::CActParamAnimGame* oEvt = other->sub.field_C4;
+                cf::CActParamAnimGame* sEvt = aT2->sub.field_C4;
+                setAnimCount(oEvt, (sEvt != nullptr) ? sEvt->field374 : 0);
                 CfObjectMove_setAnimModeArgs((u8*)&other->sub, kind, 0, -1, 1);
                 aT2->vf5d0();
             } else {
@@ -1739,17 +1740,17 @@ void cf::CfObjectImplMove::presentEffect() {
         return;
     }
     ml::CVec3 vec = mtx->getTranslation();
-    vec.y = ((CfMoveEvt60*)((CfActorObj*)mActor)->sub.field_C4)
-                ->field_4FC + 0.01f;
+    vec.y = ((CfActorObj*)mActor)->sub.field_C4
+                ->field4FC + 0.01f;
 
     CfObjectImplMoveSubObj* sub = mDriver;
-    CfMoveEvt60* e60 =
-        (CfMoveEvt60*)((CfEmbeddedSubObj_3E9C*)sub)->field_C4;
+    cf::CActParamAnimGame* e60 =
+        ((CfEmbeddedSubObj_3E9C*)sub)->field_C4;
     u32 flag = 0;      // set when the shake counter is positive
     u32 kind = 0x2e;   // default effect id
     u32 sndId = 0xd9;  // default impact sound
-    if (e60->field_3C4 > -4.0f ||
-        e60->field_4F8 < 0.9f) {
+    if (e60->field3C4 > -4.0f ||
+        e60->field4F8 < 0.9f) {
         // Move window expired: fixed tier plus a shake trigger while the
         // global presentation counter runs.
         kind = 0x2d;
@@ -1787,7 +1788,7 @@ void cf::CfObjectImplMove::groundProbeA(CfMoveContact* param) {
     if (mDriver->mSomeId == 0) {
         return;
     }
-    if ((((CfMoveEvt60*)mDriver->mSomeId)->field_0xC & 2) == 0) {
+    if ((mDriver->mSomeId->field0C & 2) == 0) {
         return;
     }
 
@@ -1826,22 +1827,22 @@ void cf::CfObjectImplMove::groundProbeA(CfMoveContact* param) {
     // Only assigned on the early path; the orientation block below reads the
     // stack slot stale on the tier-selection path (matches retail).
     f32 timer98;
-    if (((CfMoveEvt60*)mDriver->mSomeId)->field_4F8 > 0.0f) {
-        if (((CfMoveEvt60*)mDriver->mSomeId)->field_4AC == 8) {
+    if (mDriver->mSomeId->field4F8 > 0.0f) {
+        if (mDriver->mSomeId->field4AC == 8) {
             return;
         }
         if (param->field_0xA == 0x13 &&
-            ((CfMoveEvt60*)mDriver->mSomeId)->field_4F8 >= 0.1f) {
+            mDriver->mSomeId->field4F8 >= 0.1f) {
             presentEffect();
             return;
         }
-        if (!(((CfMoveEvt60*)mDriver->mSomeId)->field_4F8 <= 0.6f)) {
+        if (!(mDriver->mSomeId->field4F8 <= 0.6f)) {
             return;
         }
         // Early presentation path: attach effect 0x15 at the contact point
         // and fire the fixed 0xce sound chain.
         timer98 = 0.01f +
-                  ((CfMoveEvt60*)mDriver->mSomeId)->field_4FC;
+                  mDriver->mSomeId->field4FC;
         cf::CfObjectEff* mgr =
             static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(0x15));
         mgr->CfObject_setMoveTargetVec(&world);
@@ -1863,7 +1864,7 @@ void cf::CfObjectImplMove::groundProbeA(CfMoveContact* param) {
     // (effId, -1 = skip) and a sound id (sndId, -1 = none).
     int effId = -1;
     u32 sndId = (u32)-1;
-    u32 state = ((CfMoveEvt60*)mDriver->mSomeId)->field_4AC;
+    u32 state = mDriver->mSomeId->field4AC;
     u8 sel = param->field_0xA;
     if (sel == 0) {
         if (state == 4) {
@@ -1892,7 +1893,7 @@ void cf::CfObjectImplMove::groundProbeA(CfMoveContact* param) {
             effId = 0x32;
             sndId = 0xda;
         }
-        if (((CfMoveEvt60*)mDriver->mSomeId)->field_39C < -6.0f) {
+        if (mDriver->mSomeId->field39C < -6.0f) {
             effId += 1;
         }
         if (state == 6) {
@@ -1904,7 +1905,7 @@ void cf::CfObjectImplMove::groundProbeA(CfMoveContact* param) {
     }
 
     if (effId >= 0 && state != 1 && state != 2 &&
-        (((CfMoveEvt60*)mDriver->mSomeId)->field_4EC & 0x01000000) == 0) {
+        (mDriver->mSomeId->field4EC & 0x01000000) == 0) {
         // Orientation update: spawn the tiered effect, rebuild its rotation
         // from the move direction (quaternion toward the surface normal),
         // then decompose into the angle triple.
@@ -1915,8 +1916,8 @@ void cf::CfObjectImplMove::groundProbeA(CfMoveContact* param) {
             timer98 += 0.04f;
         }
         mgr->CfObject_setMoveTargetVec(&world);
-        CfMoveEvt60* mv = (CfMoveEvt60*)mDriver->mSomeId;
-        f32 ang = 0.5f * mv->field_444;
+        cf::CActParamAnimGame* mv = mDriver->mSomeId;
+        f32 ang = 0.5f * mv->field444;
         f32 k = 40.743664f * ang;
         (void)nw4r::math::SinFIdx(ang);
         Quaternion dirq;
@@ -2027,7 +2028,7 @@ void cf::CfObjectImplMove::groundProbeB(CfMoveContact* param) {
         return;
     if (drv->mSomeId == 0)
         return;
-    if ((((CfMoveEvt60*)drv->mSomeId)->field_0xC & 2) == 0)
+    if ((drv->mSomeId->field0C & 2) == 0)
         return;
 
     // Contact point -> world space: driver matrix (slot 0x120) or the shared
@@ -2066,7 +2067,7 @@ void cf::CfObjectImplMove::groundProbeB(CfMoveContact* param) {
 
     f32 scale =
         ((CfMoveEvt60*)mDriver->field_0x98)->field_2E8;   // f26
-    f32 timer = ((CfMoveEvt60*)mDriver->mSomeId)->field_4F8;
+    f32 timer = mDriver->mSomeId->field4F8;
     // NOTE: retail only initializes t on the short-timer path; the long path
     // reads the stack slot stale and adds its offsets to garbage.
     f32 t;
@@ -2075,7 +2076,7 @@ void cf::CfObjectImplMove::groundProbeB(CfMoveContact* param) {
         if (timer > 0.6f)
             return;
         t = 0.01f +
-            ((CfMoveEvt60*)mDriver->mSomeId)->field_4FC;
+            mDriver->mSomeId->field4FC;
         cf::CfObjectEff* mgr =
             static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(0x2d));
         if (mgr == nullptr)
@@ -2102,7 +2103,7 @@ void cf::CfObjectImplMove::groundProbeB(CfMoveContact* param) {
         else if (scale > 2.0f)
             sndId = 0x19b;
     } else {
-        u32 state = ((CfMoveEvt60*)mDriver->mSomeId)->field_4AC;
+        u32 state = mDriver->mSomeId->field4AC;
         int effId = 0x2b;
         if (state == 4)
             effId = 0x29;
@@ -2112,7 +2113,7 @@ void cf::CfObjectImplMove::groundProbeB(CfMoveContact* param) {
             effId = 0x18;
         effId++;
         if (effId >= 0 && state != 1 &&
-            (((CfMoveEvt60*)mDriver->mSomeId)->field_4EC &
+            (mDriver->mSomeId->field4EC &
              0x01000000) == 0) {
             // Orientation update: rebuild the effect rotation from the move
             // direction. dirQuat is unitY scaled by k with w = k.
@@ -2123,7 +2124,7 @@ void cf::CfObjectImplMove::groundProbeB(CfMoveContact* param) {
                 cf::CfGameManager::createNpcActor(effId));
             mgr->CfObject_setMoveTargetVec(&world);
             f32 ang = 0.5f *
-                      ((CfMoveEvt60*)mDriver->mSomeId)->field_444;
+                      mDriver->mSomeId->field444;
             f32 k = 40.743664f * ang;
             f32 sy = nw4r::math::SinFIdx(k);
             Quaternion dirq;

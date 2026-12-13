@@ -16,6 +16,7 @@
 u16 getReloadParam0();
 
 namespace cf { class IResInfo; }
+class CScnItemAnim;
 class CScnItemModel; // fwd; real owner of parent+0x98 model (vfunc64/vfunc88)
 namespace cf { class CfObjectModel; }  // CfModel_ReattachTrg operand
 
@@ -52,7 +53,7 @@ struct CfResReloadParent {
     /* 0x90 */ u8* field_90;  // slot +0x18 result (cleared by runReloadDrive)
     /* 0x94 */ u8* field_94;  // slot +0x1C result (cleared by runReloadDrive)
     /* 0x98 */ ::CScnItemModel* field_98;  // model object (vtable slots 0x64/0x88 -> CScnItemModel::vfunc64/vfunc88)
-    /* 0x9C */ u8* field_9C;
+    /* 0x9C */ CScnItemAnim* field_9C; // anim item (initMcaFile result)
     u8 field_A0[0x24];        // 0xA0..0xC3
     /* 0xC4 */ CfResReloadParentSub* field_C4;  // sub-object (flag words at +0x0C/+0x4EC)
     u8 field_C8[0x544];       // 0xC8..0x60B
@@ -228,7 +229,7 @@ extern "C" void CfModel_ReattachTrg(cf::CfObjectModel* self);
 
 namespace cf { class CfObjectModel; } class CScnItemModelNw4r; void CfModel_InstallSub(cf::CfObjectModel* self, CScnItemModelNw4r* arg);  // kyoshin/cf/object/CfObjectModel.hpp
 // Tok_FormatStr is declared in IResInfo.hpp (ml::FixStr version)
-extern "C" u8* initMcaFile(CScn* scene, u32 id, const char* name);
+#include "kyoshin/cf/CMcaFile.hpp"
 class CScn;
 CScn* CfRes_getScene();
 void CfRes_stub_63990();

@@ -1,3 +1,4 @@
+#include "kyoshin/cf/CActParamAnimGame.hpp"
 #include <stdlib.h> // atoi
 
 #include "kyoshin/cfsys/CfObjectImplObj.hpp"

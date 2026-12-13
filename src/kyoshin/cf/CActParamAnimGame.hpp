@@ -82,7 +82,7 @@ public:
     f32 field528;                         // +0x528
     int field52C;                         // +0x52C
     u16 field530;                         // +0x530
-    u16 field532;                         // +0x532
+    s16 field532;                         // +0x532
     u16 field534;                         // +0x534
     u16 field536;                         // +0x536
     u16 field538;                         // +0x538
@@ -190,7 +190,6 @@ void* findObjectById(int id);
 // C-linkage imports (retail names, defined in kyoshin/action/CActParamAnim.cpp).
 // memberized: extern "C" int isSpeedInRange(CActParamAnim* self);
 extern "C" int isSpeedAbove(CActParamAnim* self);
-extern "C" void setAnimCount(void* self, u32 param);
 
 // C-linkage imports from kyoshin/action/CActParamData.cpp: float getters on
 // the +0x10 child-data region, and a global state query (func_8005D2C4).

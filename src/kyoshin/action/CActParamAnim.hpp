@@ -358,7 +358,7 @@ public:
     f32 field4A0;               // +0x4A0
     f32 field4A4;               // +0x4A4 (fallback anim ratio)
     u32 field4A8;               // +0x4A8 (collision filter)
-    u32 field4AC;               // +0x4AC
+    s32 field4AC;               // +0x4AC
     u32 field4B0;               // +0x4B0 (tickAnimFrame: cleared each frame)
     u32 field4B4;               // +0x4B4 (eff timer fallback when no owner)
     u32 field4B8;               // +0x4B8 (anim id matched in fireOwnerIdGt)
@@ -422,6 +422,7 @@ public:
 // resetParamSubB is a CActParamData member (CActParamData.hpp).
 // flushParamPair is now CActParamData::flushParamPair.
 extern "C" void startAnimSlot(CActParamAnim* obj, u32 anim, u32 noBlend, s32 tag, int seed);
+extern "C" void setAnimCount(CActParamAnim* anim, u32 value);
 extern "C" u32 ScnRes_ResolveGroundHeight(void* a, void* b, u32 c, u32 d, u32 e, u32 f,
                               f32 g, f32 h, f32 i, f32 j, f32 k);
 extern "C" u8 lbl_eu_80663D4C;
@@ -453,7 +454,7 @@ extern "C" void clearFlagMask(u32* flags, u32 mask);
 extern "C" f32 getOwnerFloat(CActParamAnimOwner* obj);
 extern "C" int takeAnimBit18(CActParamData* data);
 extern "C" int testAnimBit16(CActParamData* data);
-extern "C" void copyVec3f(f32* out, const f32* src);
+extern "C" void copyVec3f(ml::CVec3* out, const ml::CVec3* src);
 extern "C" void* copyVec3Words(void* dst, const void* src);
 extern "C" void* writeVec3f(void* out, f32 a, f32 b, f32 c);
 extern "C" void noopAnimQuat(void* q);

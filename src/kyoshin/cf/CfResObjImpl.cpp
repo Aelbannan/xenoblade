@@ -106,8 +106,8 @@ void cf::CfResObjImpl::ResObj_ReleaseModels_C98C() {
             Tok_FormatStr(*(ml::FixStr<64>*)buf64, handle0, 0, 0);
             u32 handle1 = this->ResObj_GetWork_CCBC(0);
             this->field_00->field_0x94 = (s32)CfRes_findEntryById(entry, handle1);
-            this->field_00->field_0x9C = (u32)initMcaFile(
-                CfRes_getScene(), (u32)this->field_00->field_0x94, (const char*)buf64);
+            this->field_00->field_0x9C = initMcaFile(
+                CfRes_getScene(), (u8*)this->field_00->field_0x94, (const char*)buf64);
         }
     }
     mtl::MemManager::setMemInitFlag(true);

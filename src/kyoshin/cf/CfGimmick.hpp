@@ -10,7 +10,7 @@
 // Forward declarations for the C-linkage imports below.
 class UnkClass_805764CC;
 struct BdatFileData;
-namespace cf { class CfObjectMove; }
+namespace cf { class CfObjectMove; class CActParamAnimGame; }
 
 // Container whose first member (0x00) is a registered-object pointer used by
 // CfGimmick_UnregisterSpawnedObject to unregister from the global resource manager.
@@ -148,11 +148,6 @@ struct CfGimmickList {
 
 // Player sub-object (base at getPlayer(i)-0x3E9C) used for the per-player
 // eligibility checks in CfGimmick_QueryTrigger.
-struct CfPlayerSub3F60 {
-    u8 pad[0x4EC];
-    u32 field_4EC;              // 0x4EC
-    bool isFlag(u32 mask) const { return (field_4EC & mask) != 0; }
-};
 struct CfPlayerSpot {
     void** vtable;              // 0x00 (object at player+0x3E9C; slot 0xAC yields the target)
 };
@@ -169,7 +164,7 @@ struct CfPlayerBase : CfPlayerHead, CfPlayerSpot {
     u32 field_3F04;             // 0x3F04 - state bits (0x40 raised by GimObjDriveSpawnEffects)
     u32 field_3F08;             // 0x3F08 - state bits (0x08000000 raised by GimObjDriveSpawnEffects)
     u8 pad3[0x3F60 - 0x3F0C];
-    void* subField3F60;         // 0x3F60
+    cf::CActParamAnimGame* subField3F60; // 0x3F60 primary anim target (CfObjectMove::mTarget[0])
     u8 pad4[0x456C - 0x3F64];
     u16 id456C;                 // 0x456C - party id (high 12 bits) / slot (low nibble)
 };

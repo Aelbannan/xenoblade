@@ -457,7 +457,7 @@ void advanceReload(cf::CfResReloadImpl* self) {
             self->field_00->field_94 = slot1C;
             // three-arg call: getD80Flag result lands in r3 like retail
             self->field_00->field_9C =
-                initMcaFile(CfRes_getScene(), (u32)self->field_00->field_94, (const char*)work.buf);
+                initMcaFile(CfRes_getScene(), self->field_00->field_94, (const char*)work.buf);
         }
     }
     if (entry->field_2C->lookupNameSlot2cached((ResInfoEntry*)entry) != 0) {

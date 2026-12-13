@@ -9,6 +9,7 @@
 // Internal driver struct for CfObjectImplMove.
 // Function CfObjectImplMove::matchIdSetRegion accesses a sub-object at +0x14 and reads a uint at +0xc4.
 struct CfObjectImplMoveSubObj;
+namespace cf { class CActParamAnimGame; }
 struct CfObjectImplMoveData {
     u8 _00_13[0x14];              // 0x00-0x13
     CfObjectImplMoveSubObj* mSubObj;                // 0x14, sub-object with field at +0xc4
@@ -87,7 +88,7 @@ public:
     u8 _94_97[0x98 - 0x94];       // 0x94-0x97
     unsigned int field_0x98;      // 0x98 (event / handle id; also an object ptr in CfObjectImplMove::syncEffectState)
     u8 _9C_C3[0x28];              // 0x9c-0xc3
-    void* mSomeId;                // 0xc4 (anim target the events are matched against)
+    cf::CActParamAnimGame* mSomeId; // 0xc4 primary anim target (CfObjectMove::mTarget[0]); events are matched against it
     u8 _C8_6F7[0x6f8 - 0xc8];     // 0xc8-0x6f7
     void* field_0x6F8;            // 0x6f8 (partner object, vtable slot 0xa8)
     void* field_0x6FC;            // 0x6fc (partner object, vtable slot 0xa8)
@@ -244,7 +245,7 @@ struct CfEmbeddedSubObj_3E9C {
     u8 _8E_97[0x98 - 0x8e];       // 0x8e-0x97
     void* field_98;               // +0x98 (actor 0x3F34, simRemoveWordFromBuf target)
     u8 _9C_C3[0x28];              // 0x9c-0xc3
-    void* field_C4;               // +0xc4 (actor 0x3F60: anim target / battle event object)
+    cf::CActParamAnimGame* field_C4; // +0xc4 (actor 0x3F60: primary anim target, CfObjectMove::mTarget[0])
     u8 _C8_6F7[0x6f8 - 0xc8];     // 0xc8-0x6f7
     void* field_6F8;              // +0x6f8 (partner object)
     void* field_6FC;              // +0x6fc (partner object)
@@ -419,15 +420,6 @@ public:
 // Result object behind CfActorObj::f139() (vtable 0x234): float at +0x00.
 struct CfMoveF139Result {
     f32 field_0;
-};
-
-// Object referenced by the embedded sub-object's +0xc4 pointer
-// (CfObjectImplMove::dispatchEvent probes bit 0x2 of its +0x4ec word).
-struct CfMoveC4Obj {
-    u8 _00_73[0x374];
-    s32 field_374;                // 0x374 (compared against 5)
-    u8 _378_E8[0x4ec - 0x378];
-    u32 field_4EC;
 };
 
 // Event object behind the embedded sub-object's +0x98 registration slot
@@ -765,7 +757,6 @@ void CCharVoiceMan_FlushPendingActorVoice(void* actor);
 struct ScMain;
 void ScMain_Reset(ScMain* obj);
 // Battle-status add helper (CActParamAnimGame.cpp), used by CfObjectImplMove::driveTransition.
-extern "C" void setAnimCount(void* obj, u32 param);
 
 // (CBattleManager.cpp): retail symbols are unmangled, so keep C linkage
 // (same pattern as the other imports above).

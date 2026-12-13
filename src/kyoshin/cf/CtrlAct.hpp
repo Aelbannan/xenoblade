@@ -149,7 +149,7 @@ struct CtrlActPlayerView {
     u8 _3F04[0x3F10 - 0x3F04];
     u32 mField3F10;              // 0x3F10 (battle-target actor id, runArtsAttack)
     u8 _3F14[0x3F60 - 0x3F14];
-    CtrlPlayerSub3F60* mField3F60;  // 0x3F60 (voice/battle target)
+    cf::CActParamAnimGame* mField3F60; // 0x3F60 primary anim target (CfObjectMove::mTarget[0])
     u8 _3F64[0x44D8 - 0x3F64];
     f32 mField44D8;              // 0x44D8 (proximity radius, scanPlayerTgt)
 };

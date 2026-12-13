@@ -1,3 +1,4 @@
+#include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/action/CActParamAnim.hpp"
 // Auto-scaffolded catalog TU for kyoshin/cf/CtrlNpc
 #include "kyoshin/code_800A3B24.hpp"
@@ -911,7 +912,7 @@ void CtrlNpcUpdateMovement(cf::CtrlNpc* npc) {
         npc->field_BC -= 1;
     cf::CfObjectMove* obj = npc->mField28;
     if (NpcCharView(obj)->field_C4 != 0) {
-        if ((NpcCharView(obj)->field_C4->field_4EC & 0x02000000) != 0) {
+        if ((NpcCharView(obj)->field_C4->field4EC & 0x02000000) != 0) {
             if (npc->field_BC <= 0) {
                 npc->field_B8 = 0;
                 npc->field_BA = 0;
@@ -1219,9 +1220,9 @@ void CtrlNpcAdvanceWaypoint(cf::CtrlNpc* npc) {
 
     // While a forced-wait flag is set on the C4 status object and few
     // waypoints remain, creep forward until within the small threshold.
-    CfMoveC4Obj* flag = reinterpret_cast<CfMoveC4Obj*>(npc->mField28->mTarget[0]);
+    cf::CActParamAnimGame* flag = static_cast<cf::CActParamAnimGame*>(npc->mField28->mTarget[0]);
     if (flag != 0) {
-        if ((flag->field_4EC & 0x02000000) != 0 && npc->field_15C <= 2) {
+        if ((flag->field4EC & 0x02000000) != 0 && npc->field_15C <= 2) {
             f32 mag = PSVECMag(
                 reinterpret_cast<const Vec*>(npc->mField28->getSubObj54()));
             s16 bc = npc->field_BC;

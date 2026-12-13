@@ -26,6 +26,7 @@ namespace cf { class CfObjectActor; }
 #include "kyoshin/cf/CVision.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/chain/CChainActorInline.hpp"
+#include "kyoshin/cf/CActParamAnimGame.hpp"
 
 // C-linkage pseudo-imports for this TU now live in the "C-linkage imports"
 // section of kyoshin/cf/chain/CChainActorList.hpp (real imports).

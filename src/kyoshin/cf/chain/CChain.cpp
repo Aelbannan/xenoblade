@@ -34,6 +34,7 @@ extern "C" void CfObjectMove_setAnimModeArgs(u8* obj, int a, int b, int c, int d
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/chain/CChainActorInline.hpp"
+#include "kyoshin/cf/CActParamAnimGame.hpp"
 // (The former TU-local voice-dispatch pads are gone. Their slots are
 // recovered: the first dispatched on the actor's CfObjectMove base at +0x3E9C
 // (slots +0x4C / +0x50 = CObjectParam_getSelfObjectId /

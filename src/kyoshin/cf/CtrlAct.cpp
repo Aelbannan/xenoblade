@@ -1,3 +1,4 @@
+#include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/action/CActParamAnim.hpp"
 // Auto-scaffolded catalog TU for kyoshin/cf/CtrlAct
 // Replace stubs with high-level C/C++ during decomp.
@@ -443,7 +444,7 @@ void cf::CtrlAct::aimVoiceOwner() {
         }
         ((cf::CfObjectActor*)this->mPlayer)->CfObjectModel_bindModelTo((cf::CfObject*)arg, "JUhead");
         if (this->mPlayer->mField3F60 != 0) {
-            int page = ((CActParamAnim*)this->mPlayer->mField3F60)->getAnimModelId();
+            int page = this->mPlayer->mField3F60->getAnimModelId();
             if (page < 0x21 || page > 0x2a) {
                 ml::CVec3* p1 = ((cf::CfObjectActor*)this->mPlayer)->CfObject_getPosVector();
                 CVoicePos* p2 = (CVoicePos*)((cf::CfObjectMove*)src)->CfObject_getPosVector();
@@ -2344,8 +2345,8 @@ int cf::CtrlAct::probeTargetReset(ml::CVec3* out, int flag) { return 0; }
 // facing is clear (return 0).
 int isMoveBlocked(cf::CtrlAct* self) {
     if ((self->mPlayer->mField3374 & 0x10000) != 0) {
-        CtrlPlayerSub3F60* target = self->mPlayer->mField3F60;
-        if (target != 0 && target->mField4F8 > 0.0f) {
+        cf::CActParamAnimGame* target = self->mPlayer->mField3F60;
+        if (target != 0 && target->field4F8 > 0.0f) {
             f32 cos = nw4r::math::CosFIdx(self->mFieldC * 40.743664f);
             f32 sin = nw4r::math::SinFIdx(self->mFieldC * 40.743664f);
             ml::CVec3 local(sin, 0.0f, cos);
@@ -2394,7 +2395,7 @@ int isMoveBlocked(cf::CtrlAct* self) {
 // flags and the target's 0x4EC bit 8, and latch the result into mField74.
 int testHeightGap(cf::CtrlAct* self, int flag) {
     self->mField74 &= 0xfff1;
-    CtrlPlayerSub3F60* target = self->mPlayer->mField3F60;
+    cf::CActParamAnimGame* target = self->mPlayer->mField3F60;
     if (target != 0) {
     f32 cos = nw4r::math::CosFIdx(self->mFieldC * 40.743664f);
     f32 y;
@@ -2435,14 +2436,14 @@ int testHeightGap(cf::CtrlAct* self, int flag) {
                         low = ((ml::CVec3*)ScnRes_GetEntryPtr_E50C(i))->y;
                     }
                 }
-                if (bestY - low > target->mField508) {
+                if (bestY - low > target->field508) {
                     self->mField74 |= 8;
                     return 1;
                 }
             }
         }
         if (ScnRes_EntryFlagThunk_E5A4(0x20000, best) != 0) {
-            if ((target->mField4EC & 0x100) == 0) {
+            if ((target->field4EC & 0x100) == 0) {
                 self->mField74 |= 4;
                 return 1;
             }
@@ -2764,8 +2765,8 @@ probe_done:
             u16 v = self->mField74;
             if (v & 0x400) {
                 self->mField14 = 0.0f;
-                CtrlPlayerSub3F60* target = self->mPlayer->mField3F60;
-                if (target != 0 && (target->mField4EC & 1) == 0) {
+                cf::CActParamAnimGame* target = self->mPlayer->mField3F60;
+                if (target != 0 && (target->field4EC & 1) == 0) {
                     self->mField7B = self->mField7B + 1;
                 } else {
                     self->mField7B = self->mField7B + 2;
@@ -2775,8 +2776,8 @@ probe_done:
                     self->mField74 &= ~0x800;
                 }
             } else {
-                CtrlPlayerSub3F60* target = self->mPlayer->mField3F60;
-                if (target != 0 && (target->mField4EC & 1) != 0) {
+                cf::CActParamAnimGame* target = self->mPlayer->mField3F60;
+                if (target != 0 && (target->field4EC & 1) != 0) {
                     self->mField7B = self->mField7B + 1;
                     if (self->mField7B >= 0xF) {
                         self->mField7B = 0;

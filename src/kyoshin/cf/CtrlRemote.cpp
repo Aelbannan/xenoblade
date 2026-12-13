@@ -37,6 +37,7 @@
 #include "kyoshin/menu/CMenuBattleCommu.hpp"
 #include "kyoshin/cf/CSuddenCommu.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
+#include "kyoshin/cf/CActParamAnimGame.hpp"
 
 // Retail 0x800995BC.
 cf::CtrlRemote::CtrlRemote(void* owner, int arg) : CtrlPc(owner, arg) {
@@ -144,21 +145,21 @@ void cf::CtrlRemote::decideAction()
     int probe1a = probePlayerCtrl(this, &v1a, 0x1a);
 
     {
-        CtrlPlayerSub3F60* sub3f60 = (CtrlPlayerSub3F60*)player()->mTarget[0];
+        cf::CActParamAnimGame* sub3f60 = player()->mTarget[0];
         if (sub3f60 != NULL) {
             if (probe1a != 0) {
-                if ((sub3f60->mField4EC & 0x10) == 0) {
-                    sub3f60->mField4EC |= 0x10;
+                if ((sub3f60->field4EC & 0x10) == 0) {
+                    sub3f60->field4EC |= 0x10;
                     ml::CVec3* pos = player()->CfObject_getPosVector();
-                    ((CtrlPlayerSub3F60*)player()->mTarget[0])->mField510 = pos->y;
+                    player()->mTarget[0]->field510 = pos->y;
                 }
             } else {
                 if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) == 0) {
-                    CtrlPlayerSub3F60* s = (CtrlPlayerSub3F60*)player()->mTarget[0];
-                    u32 f4ec = s->mField4EC;
+                    cf::CActParamAnimGame* s = player()->mTarget[0];
+                    u32 f4ec = s->field4EC;
                     if ((f4ec & 0x10) != 0) {
-                        if ((s->mFieldC & 2) != 0 || (f4ec & 2) != 0) {
-                            s->mField4EC &= ~0x10;
+                        if ((s->field0C & 2) != 0 || (f4ec & 2) != 0) {
+                            s->field4EC &= ~0x10;
                         }
                     }
                 }
@@ -218,13 +219,13 @@ void cf::CtrlRemote::decideAction()
                 player()->CBattleState_isStatusActive(0xf) != 0) {
                 mField8 = 0.0f;
                 if (player()->mTarget[0] != NULL) {
-                    ((CtrlPlayerSub3F60*)player()->mTarget[0])->mFieldC |= 0x400;
+                    player()->mTarget[0]->field0C |= 0x400;
                 }
             } else {
                 if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) {
                     mField8 = 0.0f;
                     if (player()->mTarget[0] != NULL) {
-                        ((CtrlPlayerSub3F60*)player()->mTarget[0])->mFieldC |= 0x400;
+                        player()->mTarget[0]->field0C |= 0x400;
                     }
                 }
             }
@@ -1016,8 +1017,8 @@ void cf::CtrlRemote::pollActionLatchBit8()
             probePlayerCtrl(this, &v1f, 0x1f) != 0) {
             // Camera-sweep path: only when the voice/battle target exists,
             // its cutscene bit is clear, and the handle resolves.
-            CtrlPlayerSub3F60* sub3f60 = (CtrlPlayerSub3F60*)player()->mTarget[0];
-            if (sub3f60 != NULL && (sub3f60->mField4EC & 0x2) == 0) {
+            cf::CActParamAnimGame* sub3f60 = player()->mTarget[0];
+            if (sub3f60 != NULL && (sub3f60->field4EC & 0x2) == 0) {
                 if (MapFx_ResolveOwner(handle) != 0) {
                     CfEnumListHolder holder;
                     startEnumObjects(holder.get(), 0x20, 1);
@@ -1041,11 +1042,11 @@ void cf::CtrlRemote::pollActionLatchBit8()
         if (player()->mSubObj38->hasAnyFlags(0x400) != 0) {
             return;
         }
-        CtrlPlayerSub3F60* sub3f60 = (CtrlPlayerSub3F60*)player()->mTarget[0];
+        cf::CActParamAnimGame* sub3f60 = player()->mTarget[0];
         if (sub3f60 == NULL) {
             return;
         }
-        if (sub3f60->mField4EC & 0x2) {
+        if (sub3f60->field4EC & 0x2) {
             return;
         }
         if (player()->mSubObj38->hasAnyFlags(0x4000) != 0) {

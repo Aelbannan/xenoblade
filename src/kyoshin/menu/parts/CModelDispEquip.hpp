@@ -242,7 +242,7 @@ int CfRes_isGridLoadIdle();
 extern "C" void* CfRes_tryResolveToken(u32 id, u32* outType);
 extern "C" void simSetLeafFlag4000(void* model, int flag);
 extern "C" void simMarkTree100000(void* model, int flag);
-extern "C" CModelDispObj* initMcaFile(CScn* scene, u32 id, const char* name);
+#include "kyoshin/cf/CMcaFile.hpp"
 // Loader helper defined in CScn.cpp; callers consume the model in r3.
 
 // into an s16 local, forcing the extsh into the home register at assignment.

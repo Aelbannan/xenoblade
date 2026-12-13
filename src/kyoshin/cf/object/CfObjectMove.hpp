@@ -269,7 +269,7 @@ namespace cf {
 
         //0x0: vtable
         //0x0-C3: CfObjectModel (mFieldC0 at +0xC0)
-        CActParamAnim* mTarget[3]; // 0xC4-0xCF (primary + 2 sub anim targets)
+        cf::CActParamAnimGame* mTarget[3]; // 0xC4-0xCF (primary + 2 sub anim targets)
         u8 _D0[0x53C];           // 0xD0-0x60B
         // 0x60C-0x6B3 collision region (ColiNode* APIs take &_60C_region and
         // index the whole 0xA8 block; the region continues past this array).
@@ -295,8 +295,8 @@ namespace cf {
         s8 field_6CF;            // 0x6CF
         s16 _6D0;               // 0x6D0-0x6D1 (ctor stores 0)
         u8 _6D2[2];             // 0x6D2-0x6D3
-        void* mField6D4;         // 0x6D4-0x6D7 (model list released by CfObjectMove::setModelListLock)
-        void* mField6D8;         // 0x6D8-0x6DB (CfObjectMove_detachModelList model list)
+        CScnItemAnim* mField6D4; // 0x6D4-0x6D7 anim item (initMcaFile of mField708)
+        CScnItemAnim* mField6D8; // 0x6D8-0x6DB anim item (CScn::createItemAnim)
         void* mField6DC;         // 0x6DC-0x6DF (CfObjectMove_loadResourceById)
         u32 mField6E0;           // 0x6E0-0x6E3 packed resource token (CfObjectMove_loadResourceById)
         float mField6E4;          // 0x6E4-0x6E7 (CfObject_setMoveValue stores f1)

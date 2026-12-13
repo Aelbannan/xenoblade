@@ -52,7 +52,7 @@ struct FuncActorRef {
     u8 _3ea0[0x3f28 - 0x3ea0];
     volatile u16 field_3f28;          // +0x3F28 state word
     u8 _3f2a[0x3f60 - 0x3f2a];
-    u8* field_3f60;                   // +0x3F60 talk/state object
+    cf::CActParamAnimGame* field_3f60; // +0x3F60 primary anim target (CfObjectMove::mTarget[0])
     u8 _3f64[0x44d8 - 0x3f64];
     float field_44d8;                 // +0x44D8 distance bias
 };
@@ -84,11 +84,6 @@ struct BmPtmf28354 {
 };
 
 // Sub-object at talk/state pointer +0x374.
-struct Sub3F60View {
-    u8 _0[0x374];
-    volatile u32 field_0x374;
-};
-
 // Enum list view used by CfCmd_PickChain's candidate sweep.
 struct CfEnumList90940 {
     u8 _0[0x620];

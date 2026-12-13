@@ -13,6 +13,7 @@
 // (CTaskGame_openVision now has a single unified decl.)
 // The battle-manager singleton getter has ONE canonical declaration in
 // kyoshin/cf/CBattleManager.hpp; no rename guards are needed anymore.
+#include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/menu/CMenuBattleDamageSymbols.hpp"
@@ -119,7 +120,7 @@ struct BattleActor {
     u8 _pad3e9d[0x3f28 - 0x3e9d];
     u16 mField3F28;          // +0x3f28: same u16 as CfObjectMove+0x8C
     u8 _pad3f2a[0x3f60 - 0x3f2a];
-    void* mField3F60;        // +0x3f60: sub-object pointer (move wrapper)
+    cf::CActParamAnimGame* mField3F60; // +0x3f60: primary anim target (CfObjectMove::mTarget[0])
 };
 
 // BattleManager window (checkArtUsable reads s16@0x20C8, u8@0x1AA).
@@ -128,12 +129,6 @@ struct ArtsBmWindow {
     u8 mField1AA;            // +0x1AA: battle mode byte (1..24 = in battle)
     u8 _pad1AB[0x20C8 - 0x1AB];
     s16 mField20C8;          // +0x20C8: battle flag
-};
-
-// Sub-object at BattleActor::mField3F60 (+0x3f60); u16@+0x530 bit0.
-struct ArtsSubObj {
-    u8 _pad00[0x530];
-    u16 mFlag530;            // +0x530 - bit0 gates arts-select availability
 };
 
 // Result of findObjectById (battle action source); u32@+0x64 bit2.
@@ -2770,8 +2765,8 @@ int CMenuArtsSelect_ShouldStayOpen(CMenuArtsSelect* menu) {
         u32* pVal = reinterpret_cast<u32*>(sub->getStateData());
         int localVal = pVal[0];
         if (testActorStatus(actor, &localVal, 0x803) == 0) {
-            ArtsSubObj* subObj = static_cast<ArtsSubObj*>(actor->mField3F60);
-            if (subObj != NULL && (subObj->mFlag530 & 1)) return 1;
+            cf::CActParamAnimGame* subObj = actor->mField3F60;
+            if (subObj != NULL && (subObj->field530 & 1)) return 1;
             // CfObjectMove sub-object virtual call: getMax-ish slot 0x4c.
             cf::CObjectParam* moveObj = reinterpret_cast<cf::CObjectParam*>(&actor->mMoveStart);
             int ret = moveObj->CObjectParam_getSelfObjectId();
@@ -2797,7 +2792,7 @@ int CMenuArtsSelect::isSlotAvailable(s32 index) {
 
     // Sub-object ready flag blocks everything.
     if (actor->mField3F60 != NULL) {
-        if (*reinterpret_cast<u32*>(reinterpret_cast<u8*>(actor->mField3F60) + 0x4c0) != 0) {
+        if (actor->mField3F60->field4C0 != 0) {
             return 1;
         }
     }
@@ -2884,7 +2879,7 @@ int CMenuArtsSelect::checkSlotUsable(s32 index) {
         if (p->mCheckFlag == 0) return 1;
         if (checkArtsFull(p, actor, 0) & 0xd0) return 1;
         if (actor->mField3F60 != NULL) {
-            u32 f = *reinterpret_cast<u32*>(reinterpret_cast<u8*>(actor->mField3F60) + 0x4ec);
+            u32 f = actor->mField3F60->field4EC;
             if ((f & 0x2) != 0 || (f & 0x100000) != 0) return 1;
         }
         if (unk31C == 1 && hasArtsGauge(reinterpret_cast<u8*>(p)) != 0) return 1;
@@ -2928,7 +2923,7 @@ int CMenuArtsSelect::checkSlotUsable(s32 index) {
             if (checkArtsFull(rc, actor, 0) & 0xc0) return 1;
         }
         if (actor->mField3F60 != NULL) {
-            u32 f = *reinterpret_cast<u32*>(reinterpret_cast<u8*>(actor->mField3F60) + 0x4ec);
+            u32 f = actor->mField3F60->field4EC;
             if ((f & 0x2) != 0 || (f & 0x100000) != 0) return 1;
         }
         if (CChain_isValidChain(
@@ -3228,7 +3223,7 @@ int CMenuArtsSelect_CheckTalentUse(CMenuArtsSelect* menu) {
         getCfObjectPc__FPQ22cf12CfObjectMove(cf::CfGameManager::getPlayer(0));
     if (actor != NULL) {
         if ((u8)actor->mField3F28 != 7) return 1;
-        ArtsSubObj* sub = static_cast<ArtsSubObj*>(actor->mField3F60);
+        cf::CActParamAnimGame* sub = actor->mField3F60;
         if (sub == NULL) return 0;
         int v = countActiveSlots();
         if (pushYawToLink(sub) != 0) {

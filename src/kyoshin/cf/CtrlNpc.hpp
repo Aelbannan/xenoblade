@@ -11,7 +11,7 @@
 #include "kyoshin/cf/CtrlBase.hpp"
 #include "kyoshin/cf/CtrlMoveNpc.hpp"
 
-struct CfMoveC4Obj;  // real +0x4EC owner (kyoshin/cfsys/CfObjectImplMove.hpp)
+namespace cf { class CActParamAnimGame; }
 
 namespace cf {
 
@@ -39,7 +39,7 @@ struct CCtrlNpcChar {
     u8 _pad8E[0x98 - 0x8E];       // 0x8E..0x97
     CScnItemModel* field_98;      // 0x98 character model (vfunc44 node lookup, flags7A4)
     u8 _pad9C[0xC4 - 0x9C];       // 0x9C..0xC3
-    ::CfMoveC4Obj* field_C4;      // 0xC4 C4 status object (null-tested)
+    cf::CActParamAnimGame* field_C4; // 0xC4 primary anim target (CfObjectMove::mTarget[0])
     u8 _padC8[0x6C4 - 0xC8];      // 0xC8..0x6C3
     u32 field_6C4;                // 0x6C4 state word (0x21..0x2A = active states)
 };

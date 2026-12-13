@@ -1951,7 +1951,7 @@
    "goto_count": 1,
    "pseudo_member": 4,
    "ptr_arith": 1,
-   "void_ptr": 27
+   "void_ptr": 26
   },
   "src/kyoshin/cf/object/CfObjectNpc.cpp": {},
   "src/kyoshin/cf/object/CfObjectObj.cpp": {},
@@ -2094,10 +2094,9 @@
    "void_ptr": 1
   },
   "src/kyoshin/cfsys/CfObjectImplPc.cpp": {
-   "extern_c_nonlbl_decl": 1,
    "goto_count": 39,
    "ptr_arith": 13,
-   "void_ptr": 13
+   "void_ptr": 12
   },
   "src/kyoshin/cfsys/CfObjectImplTbox.cpp": {},
   "src/kyoshin/cfsys/CfObjectImplWalker.cpp": {
@@ -2260,10 +2259,10 @@
    "void_ptr": 9
   },
   "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp": {
-   "extern_c_nonlbl_decl": 46,
+   "extern_c_nonlbl_decl": 45,
    "pseudo_member": 4,
    "ptr_arith": 22,
-   "void_ptr": 42
+   "void_ptr": 41
   },
   "src/kyoshin/menu/CMenuArtsSelect.cpp": {
    "extern_c_nonlbl_decl": 16,
@@ -2272,7 +2271,7 @@
    "pseudo_member": 2,
    "ptr_arith": 9,
    "self_params": 13,
-   "void_ptr": 55
+   "void_ptr": 54
   },
   "src/kyoshin/menu/CMenuArtsSet.cpp": {},
   "src/kyoshin/menu/CMenuBattleChain.cpp": {},

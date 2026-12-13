@@ -2953,3 +2953,11 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
 - CScnFogMan/CScnFrame vtable slot 0x0C documented as a retail pure virtual (null vtable word).
 - ActParamStack/CScnItemAnimResFile views folded onto the real `CScnItemAnim*`: CActParamDataSub::mAnim34, mKeys1D0[8], CActParamAnim::mAnim, attach/release/pushAnimNode/switchSubAnim/pushParamNode/simBindChrAnim(Chain) typed (renamed in all regions).
 - Follow-up: the holder fields that carry the anim item (CfObjectMove +0x9C/+0x6D4/+0x6D8, CModelDisp holder +0x04/+0x08/+0x55C) still need `reinterpret_cast<CScnItemAnim*>` at call sites; type them when those structs are next touched.
+
+## DONE cp183
+
+- `initMcaFile` has one declaration (CMcaFile.hpp) and returns `CScnItemAnim*`. The fields holding its result are typed: CActParamHolder +0x04/+0x08/+0x54C, CMCrystalDispSub::field_04, CfObjectModel::field_0x9C, CfObjectMove::mField6D4/6D8 and CfResReloadImpl's view. CChainEffect's item is the real CfObjectEff (its +0x9C is the bound CfObjectModel).
+- `CfObjectMove::mTarget[3]` is `cf::CActParamAnimGame*` (constructed as that type; +0xD0 is an embedded one). The views of it are folded onto the real class: CfMoveC4Obj, CfMoveEvt60 (C4 uses), CfObjectImplEneC4, CfObjectImplPcC4, CfObjectImplPc3F60, CtrlPlayerSub3F60, CfPlayerSub3F60, Sub3F60View (volatile dropped), ArtsSubObj, CArtsParamField3F60. Retail evidence made `CActParamAnim::field4AC` s32 and `CActParamAnimGame::field532` s16 (cmpwi/lha).
+- Declarations unified: `setAnimCount(CActParamAnim*, u32)` (owner CActParamAnim.hpp), `copyVec3f(ml::CVec3*, const ml::CVec3*)`, `ScnRes_CopyEntryMid` returns void, and `ScnRes_VertRayForward_E398` takes u32 masks.
+- Follow-up: CfGimmickWarp::doWarp still declares `ScnRes_VertRayForward_E398` locally as taking `ml::CVec3` by value (C++ linkage). Retail copy-constructs the probe vector (lfs/stfs) before passing its address. Every other caller passes a pointer with no copy, and no pointer-form source reproduces the copy (best is 99.24, slot order).
+- Follow-up: CfMoveEvt60 is still used for the +0x98 model and mDriver->field_0x98, which is a model view rather than the anim target.

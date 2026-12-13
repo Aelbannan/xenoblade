@@ -1,4 +1,5 @@
 // Translation unit for kyoshin/plugin/pluginCfs
+#include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/cf/object/CfObjectColl.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"  // CtrlObjectParam U16-row helpers (owner)

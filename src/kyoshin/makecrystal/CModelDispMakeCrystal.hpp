@@ -1,6 +1,8 @@
 #pragma once
 
 #include <types.h>
+
+class CScnItemAnim;
 namespace nw4r { namespace g3d { struct ResFileData; } }
 class CScnItemModel;
 #define IWORK_EVENT_INLINE_DTOR
@@ -111,7 +113,7 @@ struct CMCrystalDispSub {
     ~CMCrystalDispSub();
 
     CScnItemModel* field_00;   // +0x00 built display model (CScn::loadModel)
-    void* field_04;            // +0x04 (assigned from void* func -> kept void*)
+    CScnItemAnim* field_04;    // +0x04 anim item (initMcaFile result)
     void* mAnimVptr;           // +0x08 inline CActParamAnimGame vptr
     u8 _0c[0x14 - 0x0c];       // +0x0c anim-object payload
     u32 field_14;              // +0x14 anim flags (CActParamAnimGame::field_0C)

@@ -1,5 +1,6 @@
 // cf::CfObjectImplEne: enemy move impl (CfObjectImplMove + private CScheduleChild).
 
+#include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/cfsys/CfObjectImplEne.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
@@ -94,7 +95,7 @@ void cf::CfObjectImplEne::updateState() {
     }
     if (mDriver->mSomeId != 0) {
         cf::CfImplEneBattleObj* battleObj = (cf::CfImplEneBattleObj*)mActor;
-        ((cf::CfObjectImplEneC4*)mDriver->mSomeId)->field_50C = battleObj->bfD8();
+        mDriver->mSomeId->field50C = battleObj->bfD8();
     }
     getCharEffect()->CharEffUpdateAll();
     updatePosition(&mVoice);

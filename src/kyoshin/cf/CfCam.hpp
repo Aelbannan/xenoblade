@@ -47,7 +47,8 @@ extern "C" float cfCamFollowRelativePosMirror[3];
 extern "C" float cfCamProbeVec[3];  // .bss vec3 (retail 0x80570A50)
 extern "C" float cfCamProbeWeights[6];  // .bss 6 floats (retail 0x80570A5C, size 0x18)
 extern "C" void ScnRes_CopyEntryHead(void*, int);
-extern "C" void* ScnRes_CopyEntryMid(void*, int);
+extern "C" void ScnRes_CopyEntryMid(void*, int);
+extern "C" void copyVec3f(ml::CVec3* out, const ml::CVec3* src); // owner: kyoshin/action/CActParamAnim.hpp
 float scaleByGlobal(float val);
 u32 CfRes_getHeapHandle();                          // mtl heap handle for cf allocations
 // cfCam_selectCamTarget callees (flat retail names, same naming class)
@@ -270,7 +271,6 @@ int cfCam_correctCamGround(cf::CfCamFollow* self, ml::CVec3* arg2, ml::CVec3* ou
 
 
 void cfCam_tuneZoomDist(cf::CfCamFollow* self);           // in-TU def (defined below its first use), same signature (mixed linkage)
-ml::CVec3* copyVec3f(ml::CVec3* out, const ml::CVec3* v); // retail 0x8004BE74 (vec helper)
 void cfCam_setClear1D4(cf::CfCamFollow* self, u32 mask, int flag); // CfCam sibling (retail 0x8006D098)
 void cfCam_prepFollowVec(void* out, cf::CfCamFollow* self, void* dir, int sel); // follow-cam vector prep
 

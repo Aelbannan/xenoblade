@@ -3,6 +3,7 @@
 #include <types.h>
 #include "kyoshin/cf/object/CfObject.hpp"
 class CScnItemModelNw4r;
+class CScnItemAnim;
 #include "monolib/math/CVec3.hpp"
 
 // Retail data labels referenced by this unit.
@@ -109,7 +110,7 @@ namespace cf {
         u8* field_0x90;              // 0x90-0x93: resource handle (CfRes_findEntryById result; CfResObjImpl/CfResPcImpl)
         s32 field_0x94;              // 0x94-0x97: object type selector
         CScnItemModelNw4r* mSubObj98; // 0x98 model
-        u32 field_0x9C;              // 0x9C-0x9F: packed resource id
+        CScnItemAnim* field_0x9C;    // 0x9C-0x9F: anim item (initMcaFile result)
         float field_A0;              // 0xA0-0xA3
         ml::CVec3 mMoveRates;        // 0xA4 approach/speed/factor
         void* mSubObjB0;             // 0xB0-0xB3

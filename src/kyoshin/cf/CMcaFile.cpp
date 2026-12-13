@@ -43,7 +43,7 @@ void* lbl_eu_80526348[3] = {
     (void*)__dt__8CMcaFileFv,
 };
 
-extern "C" void initMcaFile(CScn* scene, u8* data, const char* name) {
+extern "C" CScnItemAnim* initMcaFile(CScn* scene, u8* data, const char* name) {
     s32 hasMagic = 0;
     u8* dataAdj = data;
 
@@ -55,10 +55,10 @@ extern "C" void initMcaFile(CScn* scene, u8* data, const char* name) {
     if (hasMagic != 0) {
         u8 buf[68];
         ml::CPathUtil::getNoPathExtName(*(ml::FixStr<64>*)buf, name);
-        scene->createItemAnim((nw4r::g3d::ResFileData*)dataAdj, ((ml::FixStr<64>*)buf)->c_str());
+        return scene->createItemAnim((nw4r::g3d::ResFileData*)dataAdj, ((ml::FixStr<64>*)buf)->c_str());
     } else {
         u8 buf[68];
         ml::CPathUtil::getNoPathExtName(*(ml::FixStr<64>*)buf, name);
-        scene->createItemAnim((nw4r::g3d::ResFileData*)data, ((ml::FixStr<64>*)buf)->c_str());
+        return scene->createItemAnim((nw4r::g3d::ResFileData*)data, ((ml::FixStr<64>*)buf)->c_str());
     }
 }

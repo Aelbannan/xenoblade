@@ -121,7 +121,7 @@ struct CfPartyList {
 
 // C-linkage imports used by this TU (retail names, defined in CtrlMoveBase).
 extern "C" {
-int  ScnRes_VertRayForward_E398(void* vec, int a, int b, int c, f32 d, f32 e);
+int  ScnRes_VertRayForward_E398(void* vec, u32 a, u32 b, u32 c, f32 d, f32 e);
 void PSVECNormalize(const Vec* a, Vec* b);
 int  moveBaseUpdate(void* self, ml::CVec3* out, ml::CVec3* pos, int a, int b);
 void moveBaseChase(cf::CtrlMovePC* self, ml::CVec3* a, const ml::CVec3* b);

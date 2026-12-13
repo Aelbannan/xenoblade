@@ -13,6 +13,7 @@
 struct CFileHandle;
 class CEventFile;
 struct CModelDispObj;
+class CScnItemAnim;
 
 // File slot: 12 bytes per entry
 struct FileSlot {
@@ -29,11 +30,11 @@ struct CActParamHolder {
     CActParamHolder() {}
     ~CActParamHolder();
     void* field_0x00; // +0x00 object pointer (vtable dispatch at 0xC4/0xC8)
-    CModelDispObj* field_0x04; // +0x04 anim object (initMcaFile result)
-    CModelDispObj* field_0x08; // +0x08 anim object (initMcaFile result)
+    CScnItemAnim* field_0x04; // +0x04 anim item (initMcaFile result)
+    CScnItemAnim* field_0x08; // +0x08 anim item (initMcaFile result)
     cf::CActParamAnimGame actParam; // +0x0C (0x53C bytes)
     s32 timer;        // +0x548
-    CModelDispObj* unk_55C; // +0x54C loaded-model record (Scn_InitGlobalA result)
+    CScnItemAnim* unk_55C; // +0x54C anim item (CScn::createItemAnim result)
     cf::CActParamAnimGame actParams[2]; // +0x550 (0xA78 bytes)
     void* animModelPtrs[2]; // +0xFC8 animation model slot pointers (indexed by r5/i)
     u32 equipPtrs[8];       // +0xFD0

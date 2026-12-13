@@ -1,6 +1,7 @@
 // Auto-scaffolded catalog TU for kyoshin/cf/CfGimmick
 // Replace stubs with high-level C/C++ during decomp.
 
+#include "kyoshin/cf/CActParamAnimGame.hpp"
 #include <cstdio>
 #include <cstring>
 
@@ -462,7 +463,7 @@ static inline bool cfIsPlayerActive(CfPlayerBase* base) {
     if (base != 0) {
         if (base->CActorParam_getHp() <= 0.0f)
             return false;
-        if (base->subField3F60 != 0 && ((CfPlayerSub3F60*)base->subField3F60)->isFlag(0x100000))
+        if (base->subField3F60 != 0 && base->subField3F60->hasFlag100000())
             return false;
         return true;
     }

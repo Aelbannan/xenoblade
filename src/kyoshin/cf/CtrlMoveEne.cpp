@@ -24,6 +24,7 @@ namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
+#include "kyoshin/cf/CActParamAnimGame.hpp"
 
 // From CtrlNpc.cpp (do not include CtrlNpc.hpp here - its C-ABI decls
 // clash with CtrlMoveEne.hpp on ColiSetAxisBlockInverse / scnImN4DynStart).

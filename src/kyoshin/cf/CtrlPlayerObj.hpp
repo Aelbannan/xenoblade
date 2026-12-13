@@ -100,20 +100,6 @@ extern "C" u32 getPadConfigEntry(int index);
 // (getCfObjectPc(cf::CfObjectMove*) is declared by
 // kyoshin/cf/object/CfObjectObj.hpp, returning the real cf::CfObjectPc*.)
 
-// player->mField3F60 (voice/battle target): flag word at +0x4EC (bits 2/3)
-// and a status word at +0x0C (bit 2 tested).
-struct CtrlPlayerSub3F60 {
-    u8 _00[0xC];
-    u32 mFieldC;             // 0x0C (bit 1 tested)
-    u8 _10[0x4EC - 0x10];
-    u32 mField4EC;           // 0x4EC (bits 1/4 set/clear)
-    u8 _4F0[0x4F8 - 0x4F0];
-    f32 mField4F8;           // 0x4F8 active timer
-    u8 _4FC[0x508 - 0x4FC];
-    f32 mField508;           // 0x508 height threshold
-    u8 _50C[0x510 - 0x50C];
-    f32 mField510;           // 0x510 (target position y snapshot)
-};
 
 // Retail CtrlPc_HandleMenuSelect / CtrlPc_InstallArtsAction imports.
 // GetZealObjPtr result view: selector word at +0xB8.

@@ -857,8 +857,8 @@ void CfResPcImpl_advance(cf::CfResPcImpl* impl) {
         if (impl->field_00->field_0x9C == 0) {
             Tok_FormatStr(name, (u32)b->field_04, 1, 0);
             impl->field_00->field_0x94 = (s32)(b->field_2C)->getResourceBase((ResInfoEntry*)b, slot);
-            impl->field_00->field_0x9C = (u32)initMcaFile(CfRes_getScene(),
-                                                         (u32)impl->field_00->field_0x94,
+            impl->field_00->field_0x9C = initMcaFile(CfRes_getScene(),
+                                                         (u8*)impl->field_00->field_0x94,
                                                          (const char*)&name);
         }
         if (impl->field_00->field_0x6C & 0x10000) {
@@ -866,7 +866,7 @@ void CfResPcImpl_advance(cf::CfResPcImpl* impl) {
                 Tok_FormatStr(name, (u32)f->field_04, 1, 0);
                 impl->field_00->mField708 = (u32)(f->field_2C)->getResourceBase((ResInfoEntry*)f, slot);
                 impl->field_00->mField6D4 = initMcaFile(CfRes_getScene(),
-                                                              (u32)impl->field_00->mField708,
+                                                              (u8*)impl->field_00->mField708,
                                                               (const char*)&name);
             }
         }

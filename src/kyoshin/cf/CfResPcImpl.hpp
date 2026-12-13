@@ -488,7 +488,7 @@ extern const float lbl_eu_80667A60;
 // the plain retail names.
 extern "C" cf::CfResPcTableEntry* CfRes_getPcGridEntry(int id, int a);
 namespace cf { class CfObjectModel; } class CScnItemModelNw4r; void CfModel_InstallSub(cf::CfObjectModel* self, CScnItemModelNw4r* arg);  // kyoshin/cf/object/CfObjectModel.hpp
-extern "C" u8* initMcaFile(CScn* scene, u32 id, const char* name);
+#include "kyoshin/cf/CMcaFile.hpp"
 extern "C" void simResetAnimAtC(void* obj, const char* name);
 extern "C" char* Tok_FormatRes(void* handle);
 extern "C" int ScnRes_Notify5Ptr_E470(void* a1, void* a2, void* a3, void* a4, void* a5);

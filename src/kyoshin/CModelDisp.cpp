@@ -111,8 +111,8 @@ void ModelDispTeardownSlot(void* disp, CActParamHolder* h) {
             h->animModelPtrs[i] = NULL;
         }
     }
-    h->actParam.releaseAnimObj(reinterpret_cast<CScnItemAnim*>(h->field_0x04));
-    h->actParam.releaseAnimObj(reinterpret_cast<CScnItemAnim*>(h->field_0x08));
+    h->actParam.releaseAnimObj(h->field_0x04);
+    h->actParam.releaseAnimObj(h->field_0x08);
     reinterpret_cast<CActParamAnim*>(&h->actParam)->initAnimState();
     Scn_ReleaseItem((CScnItem*)h->field_0x04);
     Scn_ReleaseItem((CScnItem*)h->field_0x08);
@@ -254,7 +254,7 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
                 }
             }
             if (actor->field_3F30 == 0 ||
-                reinterpret_cast<u32>(reinterpret_cast<cf::CfObjectModel*>(&actor->move[0])->CfObjectModel_getAnimState()) == 0)
+                static_cast<u8*>(reinterpret_cast<cf::CfObjectModel*>(&actor->move[0])->CfObjectModel_getAnimState()) == 0)
                 ok = false;
             CModelDispParamSlot* e = CfRes_getArrayElem18Idx(idx);
             if (e->field_2C->getResourceBase((ResInfoEntry*)e, 0) == NULL)
@@ -286,14 +286,14 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
                     ((CModelDispSub*)((u32*)h + j))->mFlagFD0 = (bits >> 10) & 0x3FF;
                 }
             }
-            h->field_0x04 = initMcaFile(self->mInitParam, actor->field_3F30,
+            h->field_0x04 = initMcaFile(self->mInitParam, (u8*)actor->field_3F30,
                                           (char*)"BBB");
             h->field_0x08 = initMcaFile(
                 self->mInitParam,
-                reinterpret_cast<u32>(reinterpret_cast<cf::CfObjectModel*>(&actor->move[0])->CfObjectModel_getAnimState()), (char*)"FFF");
+                static_cast<u8*>(reinterpret_cast<cf::CfObjectModel*>(&actor->move[0])->CfObjectModel_getAnimState()), (char*)"FFF");
             reinterpret_cast<CActParamAnim*>(&h->actParam)->initAnimState();
-            h->actParam.attachAnimObj((CScnItemModel*)h->field_0x00, reinterpret_cast<CScnItemAnim*>(h->field_0x08), reinterpret_cast<u32>(reinterpret_cast<cf::CfObjectModel*>(&actor->move[0])->CfObjectModel_getAnimState()));
-            h->actParam.pushAnimNode(reinterpret_cast<CScnItemAnim*>(h->field_0x04), reinterpret_cast<ActParamStackNode*>(actor->field_3F30));
+            h->actParam.attachAnimObj((CScnItemModel*)h->field_0x00, h->field_0x08, reinterpret_cast<u32>(reinterpret_cast<cf::CfObjectModel*>(&actor->move[0])->CfObjectModel_getAnimState()));
+            h->actParam.pushAnimNode(h->field_0x04, reinterpret_cast<ActParamStackNode*>(actor->field_3F30));
             // Clear act-param flag bit 8, then restart its chain buffer.
             ((CDispHolderWordView*)h)->flags18 &= ~0x100;
             startAnimSlot(reinterpret_cast<CActParamAnim*>(&h->actParam), 1, 0, -1, 0);
@@ -361,14 +361,14 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
                 CModelDispMca mca;
                 __ct__CMcaFile(
                     &mca, reinterpret_cast<cf::CfObjectModel*>(&actor->move[0])->CfObjectModel_getAnimFlags());
-                h->unk_55C = (CModelDispObj*)self->mInitParam->createItemAnim((nw4r::g3d::ResFileData*)mca.mDataAdj, "AAA");
+                h->unk_55C = self->mInitParam->createItemAnim((nw4r::g3d::ResFileData*)mca.mDataAdj, "AAA");
                 for (u8 j = 0; j < 2; j++) {
                     CScnItemModel* mp = (CScnItemModel*)h->animModelPtrs[j];
                     if (mp != NULL && h->unk_55C != NULL) {
                         ap = &h->actParams[j];
                         ap->field378 = j;
                         AnimGame_SetStateFlags(ap);
-                        ap->attachAnimObj(mp, reinterpret_cast<CScnItemAnim*>(h->unk_55C), reinterpret_cast<cf::CfObjectModel*>(&actor->move[0])->CfObjectModel_getAnimFlags());
+                        ap->attachAnimObj(mp, h->unk_55C, reinterpret_cast<cf::CfObjectModel*>(&actor->move[0])->CfObjectModel_getAnimFlags());
                         startAnimSlot(ap, 1, 0, -1, 0);
                     }
                 }

@@ -261,8 +261,8 @@ void CfResTboxImpl::ResTbox_OpenResource() {
             field_00->field_0x94 = (s32)CfRes_findEntryById(entry, handle1);
             field_00->field_0x94 =
                 (s32)CfRes_lookupStrTable((char*)field_00->field_0x94, 1, (void**)&out8);
-            field_00->field_0x9C = (u32)initMcaFile(
-                CfRes_getScene(), (u32)field_00->field_0x94, (const char*)buf64);
+            field_00->field_0x9C = initMcaFile(
+                CfRes_getScene(), (u8*)field_00->field_0x94, (const char*)buf64);
         }
     }
     mtl::MemManager::setMemInitFlag(true);

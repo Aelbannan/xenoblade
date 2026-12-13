@@ -12,6 +12,7 @@
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "kyoshin/action/CActParamData.hpp"
+#include "kyoshin/cf/CActParamAnimGame.hpp"
 
 
 namespace cf {

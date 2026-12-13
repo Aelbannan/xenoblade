@@ -1,6 +1,7 @@
 // Auto-scaffolded catalog TU for kyoshin/cf/object/CfObjectMove
 // Replace stubs with high-level C/C++ during decomp.
 
+#include "libs/monolib/src/scn/CScnItemAnim.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 
@@ -167,7 +168,7 @@ void cf::CfObjectMove::CfObject_UnkVirtualFunc4() {
         this->refreshPosition();
         // Pointer-induction release walk (retail steps the slot pointer by 4
         // with a separate counter).
-        CActParamAnim** slot;
+        cf::CActParamAnimGame** slot;
         int i = 0;
         slot = &this->mTarget[1];
         while (i < 2) {
@@ -314,21 +315,18 @@ void cf::CfObjectMove::CfObjectModel_releaseModelList() {
     // and +0x6D4) through the C4 target, then hop the +0xB0 sub-object's
     // vtable slot +0x24.
     this->CfObjectMove_detachModelList();
-    // The base class declares +0x9C as a packed u32 resource word; the model
-    // list handle is stored in that word.
-    u32& list9C = this->field_0x9C;
-    if (list9C != 0) {
+    if (this->field_0x9C != 0) {
         if (this->mTarget[0] != 0) {
-            this->mTarget[0]->releaseAnimObj(reinterpret_cast<CScnItemAnim*>(list9C));
+            this->mTarget[0]->releaseAnimObj(this->field_0x9C);
         }
-        Scn_ReleaseItem((CScnItem*)list9C);
-        list9C = 0;
+        Scn_ReleaseItem(this->field_0x9C);
+        this->field_0x9C = 0;
     }
     if (this->mField6D4 != 0) {
         if (this->mTarget[0] != 0) {
-            this->mTarget[0]->releaseAnimObj(reinterpret_cast<CScnItemAnim*>(this->mField6D4));
+            this->mTarget[0]->releaseAnimObj(this->mField6D4);
         }
-        Scn_ReleaseItem((CScnItem*)this->mField6D4);
+        Scn_ReleaseItem(this->mField6D4);
         this->mField6D4 = 0;
     }
     // Base +0x17C (Model's empty releaseModelList), called non-virtually.
@@ -349,10 +347,10 @@ void cf::CfObjectMove::CfObjectMove_detachModelList() {
         for (int i = 0; i < 2; i++) {
             ::CActParamAnim* t = (::CActParamAnim*)mTarget[i + 1];
             if (t != 0) {
-                t->releaseAnimObj(reinterpret_cast<CScnItemAnim*>(mField6D8));
+                t->releaseAnimObj(mField6D8);
             }
         }
-        Scn_ReleaseItem((CScnItem*)mField6D8);
+        Scn_ReleaseItem(mField6D8);
         mField6D8 = 0;
         mField704 = 0;
     }
@@ -803,7 +801,7 @@ void cf::CfObjectMove::initAnimTarget() {
     ColiNodeSetWord8Rebuild(this->_60C_region);
     if (this->field_0x9C != 0 && this->mTarget[0] == 0) {
         // Construct the +0xD0 CActParamAnimGame sub-object as the C4 target.
-        this->mTarget[0] = reinterpret_cast<CActParamAnim*>(this->_D0);
+        this->mTarget[0] = reinterpret_cast<cf::CActParamAnimGame*>(this->_D0);
         // Fresh C4 target is the +0xD0 CActParamAnimGame (see above).
         ((::CActParamAnim*)this->mTarget[0])->initAnimState();
         ((cf::CActParamAnimGame*)this->mTarget[0])->field4E8 = (cf::CActParamAnimGameLink*)this;
@@ -833,13 +831,13 @@ void cf::CfObjectMove::initAnimTarget() {
         if ((w6C & 0x10000) != 0 && (this->unk64 & 0x2) != 0) {
             // Both model pointers are loaded before the virtual dispatch and
             // stay live across it (retail colours them into r28/r29).
-            void* field6D4 = this->mField6D4;
+            CScnItemAnim* field6D4 = this->mField6D4;
             CScnItemModel* sub98 = reinterpret_cast<CScnItemModel*>(this->mSubObj98);
             void* anim = ((cf::CfObjectModel*)this)->CfObjectModel_getAnimState();
-            this->mTarget[0]->attachAnimObj(sub98, reinterpret_cast<CScnItemAnim*>(field6D4), (u32)anim);
-            this->mTarget[0]->pushAnimNode(reinterpret_cast<CScnItemAnim*>(this->field_0x9C), reinterpret_cast<ActParamStackNode*>(this->field_0x94));
+            this->mTarget[0]->attachAnimObj(sub98, field6D4, (u32)anim);
+            this->mTarget[0]->pushAnimNode(this->field_0x9C, reinterpret_cast<ActParamStackNode*>(this->field_0x94));
         } else {
-            this->mTarget[0]->attachAnimObj(reinterpret_cast<CScnItemModel*>(this->mSubObj98), reinterpret_cast<CScnItemAnim*>(this->field_0x9C), (u32)this->field_0x94);
+            this->mTarget[0]->attachAnimObj(reinterpret_cast<CScnItemModel*>(this->mSubObj98), this->field_0x9C, (u32)this->field_0x94);
         }
     }
     u32 f68 = this->mFlags68;
@@ -1014,7 +1012,7 @@ void cf::CfObjectMove::ensureAnimTargets() {
             if (mTarget[i + 1] != 0) {
                 AnimGame_SetStateFlags((cf::CActParamAnimGame*)mTarget[i + 1]);
                 u32 anim = (u32)reinterpret_cast<cf::CfObjectModel*>(this)->CfObjectModel_getAnimFlags();
-                (mTarget[i + 1])->attachAnimObj(reinterpret_cast<CScnItemModel*>(slot), reinterpret_cast<CScnItemAnim*>(mField6D8), anim);
+                (mTarget[i + 1])->attachAnimObj(reinterpret_cast<CScnItemModel*>(slot), mField6D8, anim);
                 if (mTarget[0] != 0) {
                     // Retail: bl getAnimModelId; mr r4,r3; lwz r3,<target>;
                     // li r5/r6/r7; bl startAnimSlot.
@@ -1677,9 +1675,9 @@ void cf::CfObjectMove::setModelListLock(int flag) {
     } else {
         if (mField6D4 != 0) {
             if (mTarget[0] != 0) {
-                mTarget[0]->releaseAnimObj(reinterpret_cast<CScnItemAnim*>(mField6D4));
+                mTarget[0]->releaseAnimObj(mField6D4);
             }
-            Scn_ReleaseItem((CScnItem*)mField6D4);
+            Scn_ReleaseItem(mField6D4);
             mField6D4 = 0;
         }
         field_0x6C &= ~0x10000;

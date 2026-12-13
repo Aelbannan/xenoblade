@@ -25,11 +25,6 @@ struct CfObjectImplEneActor {
 };
 
 // Object at field_14->field_C4: float written at +0x50C.
-struct CfObjectImplEneC4 {
-    u8 _pad00[0x50C];                        // 0x00-0x50B
-    float field_50C;                         // 0x50C
-};
-
 // Result of getEffOwner(self->field_14): u16 flag word at +0x45CA.
 struct CfObjectImplEneFlag {
     u8 _pad00[0x45CA];                       // 0x00-0x45C9

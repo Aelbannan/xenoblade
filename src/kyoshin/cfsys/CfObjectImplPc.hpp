@@ -25,6 +25,7 @@ struct CfObjectImplPcSubObj {
 namespace cf {
 
 class CfObjectMove;  // forward decl (getCfObjectPc signature)
+class CActParamAnimGame;
 
 // ---------------------------------------------------------------------------
 // vtable dispatch views (never instantiated; no vtables emitted).
@@ -76,21 +77,6 @@ public:
     virtual void q78();
     virtual void q7C();
     virtual u32 vf80(u32 flag);      // index 30 -> vtable offset 0x80
-};
-
-// Object referenced by CfObjectImplPc18::field_3F60 / field_3F64 /
-// field_3F68 (also compared against raw battle ids as integers).
-struct CfObjectImplPc3F60 {
-    u8 _pad00[0x0C];                 // 0x00-0x0B
-    u32 field_0C;                    // 0x0C
-    u8 _pad10[0x374 - 0x10];
-    s32 field_374;                   // 0x374 state word
-    u8 _pad378[0x4B4 - 0x378];
-    u32 field_4B4;                   // 0x4B4
-    u8 _pad4B8[0x4C8 - 0x4B8];
-    void* field_4C8;                 // 0x4C8
-    u8 _pad4CC[0x4EC - 0x4CC];
-    u32 field_4EC;                   // 0x4EC flags (bit 30)
 };
 
 // Battle object's +0x04 sub-object: vtable slots 0x20 (flag setter) and 0x30
@@ -253,11 +239,6 @@ public:
 
 // Object referenced by CfObjectImplPcSub3E9C::field_C4: signed state word at
 // +0x374 (compared signed against 0xB/0xC).
-struct CfObjectImplPcC4 {
-    u8 _pad00[0x374];
-    s32 field_374;                   // 0x374
-};
-
 // Data overlay over the +0x3E9C embedded sub-object's scalar fields (the
 // dispatch view above carries a vptr, so it cannot also host the data
 // layout).
@@ -265,7 +246,7 @@ struct CfObjectImplPcSub3E9CData {
     u8 _pad00[0x8C];
     u16 field_8C;                    // 0x08C action state
     u8 _pad8E[0xC4 - 0x8E];
-    CfObjectImplPcC4* field_C4;      // 0x0C4
+    cf::CActParamAnimGame* field_C4; // 0x0C4 primary anim target
 };
 
 // Result of CfObjectImplPc18::vf27C: u16 word at +0x00 (cleared by
@@ -835,9 +816,9 @@ public:
     u8 _pad3F30[0x3F34 - 0x3F30];    // 0x3F30-0x3F33
     u8* field_3F34;                  // 0x3F34 data block (setChild34Sc_ src)
     u8 _pad3F38[0x3F60 - 0x3F38];    // 0x3F38-0x3F5F
-    CfObjectImplPc3F60* field_3F60;  // 0x3F60
-    u32 field_3F64;                  // 0x3F64 own battle id
-    u32 field_3F68;                  // 0x3F68 secondary battle id
+    cf::CActParamAnimGame* field_3F60; // 0x3F60 anim targets (CfObjectMove::mTarget[0..2])
+    cf::CActParamAnimGame* field_3F64; // 0x3F64
+    cf::CActParamAnimGame* field_3F68; // 0x3F68
     u8 _pad3F6C[0x4594 - 0x3F6C];    // 0x3F6C-0x4593
     CfObjectImplPcTgt* field_4594;   // 0x4594
     CfObjectImplPcTgt* field_4598;   // 0x4598
@@ -919,7 +900,6 @@ void CfObjectMove_relaySubB0Slot58(void* sub, u32 a, u32 b);
 // CfObjectMove_setAnimModeArgs is TU-local in CfObjectImplPc.cpp (same (void*,u32,u32,s32,u32)
 // form as below): the shared CfObjectMove.hpp owner decl (u8*,int x4) is a
 // distinct overload here (MWCC 10197), and only this TU uses it.
-void setAnimCount(void* obj, u32 val); // canonical u32 form (CActParamAnimGame.hpp/ImplMove.hpp)
 
 void dropPendingFx(int value);
 // (func_800F3970: single shared import lives on CBattleManager.hpp.)

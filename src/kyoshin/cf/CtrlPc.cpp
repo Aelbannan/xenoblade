@@ -6,6 +6,7 @@
 // clobber. Functions marked REBUILD-STUB are compilable placeholders whose
 // original drafts must be re-derived; their bodies may regress prior
 // non-target matches.
+#include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
@@ -264,19 +265,19 @@ probe100:
         v8 = *(u32*)((cf::CObjectState*)pl->CActorState::unk4)->getStateData();
         if (testActorStatus(pl, &v8, 0x1A) != 0) {
             // Lock-on target: snapshot its y position once the flag is set.
-            CtrlPlayerSub3F60* t = (CtrlPlayerSub3F60*)player()->mTarget[0];
-            if ((t->mField4EC & 0x10) == 0) {
-                t->mField4EC |= 0x10;
+            cf::CActParamAnimGame* t = player()->mTarget[0];
+            if ((t->field4EC & 0x10) == 0) {
+                t->field4EC |= 0x10;
                 f32 y = player()->CfObject_getPosVector()->y;
-                ((CtrlPlayerSub3F60*)player()->mTarget[0])->mField510 = y;
+                player()->mTarget[0]->field510 = y;
             }
         } else if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) == 0) {
             // Clear the lock-on bit when the target is stale (rlwinm
             // keep-range with wraparound == clearing one bit).
-            CtrlPlayerSub3F60* t = (CtrlPlayerSub3F60*)player()->mTarget[0];
-            u32 f = t->mField4EC;
-            if ((f & 0x10) != 0 && ((t->mFieldC & 2) != 0 || (f & 2) != 0)) {
-                t->mField4EC &= ~0x10;
+            cf::CActParamAnimGame* t = player()->mTarget[0];
+            u32 f = t->field4EC;
+            if ((f & 0x10) != 0 && ((t->field0C & 2) != 0 || (f & 2) != 0)) {
+                t->field4EC &= ~0x10;
             }
         }
     }
@@ -489,23 +490,23 @@ void cf::CtrlPc::updateBattleState() {
         int inBattle = (bs >= 1u && 0x18u >= bs) ? 1 : 0;
         if (inBattle != 0 ||
             cf::CBattleManager::getInstance()->unk20C8.unk0 != 0) {
-            ((CtrlPlayerSub3F60*)player()->mTarget[0])->mField4EC |= 4;
+            player()->mTarget[0]->field4EC |= 4;
         } else {
             // rlwinm keep-range with wraparound == clearing a single bit.
-            ((CtrlPlayerSub3F60*)player()->mTarget[0])->mField4EC &= ~4;
+            player()->mTarget[0]->field4EC &= ~4;
         }
 
         p = player();
         { u32 v = *(u32*)((cf::CObjectState*)p->CActorState::unk4)->getStateData(); if (testActorStatus(p, &v, 0x803) == 0) goto clear; }
         p = player();
-        if ((((CtrlPlayerSub3F60*)p->mTarget[0])->mFieldC & 2) == 0) goto clear;
+        if ((p->mTarget[0]->field0C & 2) == 0) goto clear;
         { u32 v = *(u32*)((cf::CObjectState*)p->CActorState::unk4)->getStateData(); if (testActorStatus(p, &v, 0x19) != 0) goto clear; }
         p = player();
         { u32 v = *(u32*)((cf::CObjectState*)p->CActorState::unk4)->getStateData(); if (testActorStatus(p, &v, 0x1A) != 0) goto clear; }
-        ((CtrlPlayerSub3F60*)player()->mTarget[0])->mField4EC |= 8;
+        player()->mTarget[0]->field4EC |= 8;
         return;
     clear:
-        ((CtrlPlayerSub3F60*)player()->mTarget[0])->mField4EC &= ~8;
+        player()->mTarget[0]->field4EC &= ~8;
     }
 }
 

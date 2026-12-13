@@ -91,7 +91,7 @@ int CfResPcImpl_getHandlerLimit() { return 2; }
 
 // CfResPcImpl_teardown - PC resource teardown: dispatches the parent's vtable slots
 // +0x1CC/+0x17C/+0x178 around CfModel_ReattachTrg, zeroes the parent's
-// +0x90/+0x94/+0x704 words, runs CfObjectMove_resetAnimModeArgs, then invalidates the three
+// +0x90/+0x94/+0x704 words, runs CfObjectMove::resetAnimModeArgs, then invalidates the three
 // state halfwords (+0x38/+0x3A/+0x3C) and clears the +0x34 slot.
 void CfResPcImpl_teardown(cf::CfResPcImpl* impl) {
     impl->field_00->CfObjectMove_detachModelList();
@@ -101,7 +101,7 @@ void CfResPcImpl_teardown(cf::CfResPcImpl* impl) {
     impl->field_00->field_0x90 = 0;
     impl->field_00->field_0x94 = 0;
     impl->field_00->mField704 = 0;
-    CfObjectMove_resetAnimModeArgs(impl->field_00);
+    impl->field_00->resetAnimModeArgs();
     impl->field_38 = -1;
     impl->field_3A = -1;
     impl->field_3C = -1;
@@ -653,7 +653,7 @@ void CfResPcImpl_reload(cf::CfResPcImpl* impl) {
         CfResPcImpl_requestResourceByBits((cf::CfResPcImpl*)impl, (u32)v, (u32)i);
     }
     if (impl->field_00->unk64 & 0x2) {
-        CfObjectMove_setModelListLock(impl->field_00, 1);
+        impl->field_00->setModelListLock(1);
     }
     (impl)->CfResPcImpl_probeAndDispatch0(v034_0);
     if (runSync != 0) {
@@ -1061,7 +1061,7 @@ u32 bdat2 = (u32)cf::CfBdat::getBdatStringEntry(impl->field_00->field_70C[1]);
             CfResPcMca mca;
             __ct__CMcaFile((CMcaFile*)&mca, impl->field_00->mField704);
             impl->field_00->mField6D8 = Scn_InitGlobalA((void*)CfRes_getD80Flag(), mca.field_0C, (void*)&buf);
-            CfObjectMove_ensureAnimTargets(impl->field_00);
+            impl->field_00->ensureAnimTargets();
         }
         if (!(impl->field_00->mFlags68 & 0x100000)) {
             for (int i = 0; i < 2; i++) {

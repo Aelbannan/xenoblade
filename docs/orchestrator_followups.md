@@ -2380,3 +2380,12 @@ the last function in the TU's `.text`.
   `u32 cat` re-extends BdatGetItemId's. `u16 vf54` fixes BuildNameRec but breaks 9 ✓ (CItemBoxGrid etc. keep
   `u32 skill = vf54()` and mask at use). The consistent model is that BdatGetItemId/BdatGetItemType
   return u32 and callers hold u32 locals, which means a 164-caller sweep.
+- CfObjectMove pseudo-members (2026-12-13): 13 of 35 became real members. The other 22 are still free
+  functions because their callers declare them in "caller shape" (`void*` receivers, a `CfObjectModel*`
+  receiver for `relaySubB0Slot60`, mismatched arg/return types such as `short getSubB0FieldA`, f32-vs-int
+  `relaySubB0Slot54`), or call them from TUs that cannot include CfObjectMove.hpp yet (CModelDisp,
+  CModelDispEquip, CVS_THREAD, CfObjectImplPc: conflicting `tickAnimFrame`/`setAnimModeArgs` decls).
+  The skipped functions: setSubB0FieldC/A/E, getSubB0FieldA/E, relaySubB0Slot28/40/54/58/60/68,
+  setMoveSpeed(Gated), releaseVoiceHandle, syncRegionToPos, setMoveModeField, setFlag6C9Bit0,
+  attachMoveRegion, getSelfIfActive, getBdatNameCol7/11, checkSubCounter. To finish: type each caller
+  (receiver = cf::CfObjectMove*, the def's arg types) one TU at a time and settle the header conflicts.

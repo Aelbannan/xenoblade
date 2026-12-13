@@ -1221,7 +1221,7 @@ void CtrlNpcAdvanceWaypoint(cf::CtrlNpc* npc) {
     if (flag != 0) {
         if ((flag->field_4EC & 0x02000000) != 0 && npc->field_15C <= 2) {
             f32 mag = PSVECMag(
-                reinterpret_cast<const Vec*>(CfObjectMove_getSubObj54(npc->mField28)));
+                reinterpret_cast<const Vec*>(npc->mField28->getSubObj54()));
             s16 bc = npc->field_BC;
             if (bc >= 0x1e || mag >= 0.1f) {
                 distSq = lbl_eu_80666698;

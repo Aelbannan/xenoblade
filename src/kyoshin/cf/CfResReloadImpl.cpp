@@ -578,7 +578,7 @@ void tickReloadState(cf::CfResReloadImpl* reloadImpl) {
                             goto efe8;
                         }
                     }
-                    CfObjectMove_resetMoveSpeed((cf::CfObjectMove*)reloadImpl->field_00);
+                    ((cf::CfObjectMove*)reloadImpl->field_00)->resetMoveSpeed();
                     reinterpret_cast<cf::CfObject*>(reloadImpl->field_00)->CfObject_syncModelRate(0.999f);
                     return;
                 efe8:

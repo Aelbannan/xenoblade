@@ -421,7 +421,7 @@ int dispOff(VMThread* pThread, int handle) {
     if (flag == 0) {
         obj->setPointEnabled(0);
     } else {
-        CfObjectMove_detachMoveRegion((cf::CfObjectMove*)obj);
+        ((cf::CfObjectMove*)obj)->detachMoveRegion();
     }
     return 0;
 }
@@ -445,7 +445,7 @@ int hideUnit(VMThread* pThread, int handle) {
     if (arg == 0) {
         obj->setPointEnabled(0);
     } else {
-        CfObjectMove_detachMoveRegion((cf::CfObjectMove*)obj);
+        ((cf::CfObjectMove*)obj)->detachMoveRegion();
     }
     return 0;
 }
@@ -1375,7 +1375,7 @@ int setUnitState(VMThread* pThread, int handle) {
     void* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ctx, handle);
     if (obj) {
-        CfObjectMove_setModelDisplayFlag((cf::CfObjectMove*)obj, enable ? 1 : 0);
+        ((cf::CfObjectMove*)obj)->setModelDisplayFlag(enable ? 1 : 0);
     }
     return 0;
 }

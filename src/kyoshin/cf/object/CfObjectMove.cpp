@@ -87,8 +87,6 @@ __attribute__((used)) const char lbl_eu_804FC550[0x20] = "mapATR\0def_mount\0bat
 
 
 // Forward declarations of functions defined below in retail order.
-void CfObjectMove_relaySubB0Slot38(cf::CfObjectMove* moveObj);
-void CfObjectMove_relaySubB0Slot3C(cf::CfObjectMove* moveObj, u32 id, u32 flag);
 
 namespace cf {
 
@@ -406,22 +404,22 @@ extern "C" void CfObjectMove_attachMoveRegion(cf::CfObjectMove* moveObj) {
     }
 }
 
-void CfObjectMove_detachMoveRegion(cf::CfObjectMove* moveObj) {
+void cf::CfObjectMove::detachMoveRegion() {
     // Set bit 14 of mFlags68 (clearing bit 13 first; retail keeps both ops).
     // When the global flag bit 26 is set, also clear bit 14 and copy the
     // shared speed constant to +0xA4. Finally detach the position region.
-    u32 flags = moveObj->mFlags68;
+    u32 flags = mFlags68;
     flags = (flags & ~0x2000u) | 0x4000u;
-    moveObj->mFlags68 = flags;
+    mFlags68 = flags;
     if (gmPauseFlags & 0x04000000u) {
         // const-declared SDA global: MWCC hoists the lfs above the flag
         // store and keeps the stw/stfs order, matching retail exactly.
         float v = 0.0f;
-        moveObj->mFlags68 = flags & ~0x4000u;
-        moveObj->mMoveRates.x = v;
+        mFlags68 = flags & ~0x4000u;
+        mMoveRates.x = v;
     }
     if (sEneColiProbe != 0) {
-        Coli_ListRemoveNode(sEneColiProbe, moveObj->_60C_region);
+        Coli_ListRemoveNode(sEneColiProbe, _60C_region);
     }
 }
 
@@ -429,21 +427,21 @@ namespace cf {
 
 
 
-// Retail CfObjectMove_resetMoveSpeed: clear bits 0xC00 of mFlags68 (rlwinm r0,r0,0,22,19)
+// Retail CfObjectMove::resetMoveSpeed: clear bits 0xC00 of mFlags68 (rlwinm r0,r0,0,22,19)
 // and reset the movement speed to the shared constant. (The old
 // setMoveSpeed/resetMoveSpeed method bodies duplicated the already-FULL
 // CfObjectMove_setMoveSpeed twin and this retail body; retail keeps one unmangled copy.)
-extern "C" void CfObjectMove_resetMoveSpeed(cf::CfObjectMove* moveObj) {
-    u32 flags = moveObj->mFlags68;
+void cf::CfObjectMove::resetMoveSpeed() {
+    u32 flags = mFlags68;
     f32 value = 0.0f;
-    moveObj->mMoveSpeed = value;
-    moveObj->mFlags68 = flags & ~0xC00;
+    mMoveSpeed = value;
+    mFlags68 = flags & ~0xC00;
 }
 } // namespace cf
 
 namespace cf {
-extern "C" void CfObjectMove_setSubB0ScaledRate(cf::CfObjectMove* moveObj, float v) {
-    cf::CfResImpl* o = (cf::CfResImpl*)(moveObj->mSubObjB0);
+void cf::CfObjectMove::setSubB0ScaledRate(float v) {
+    cf::CfResImpl* o = (cf::CfResImpl*)(mSubObjB0);
     o->field_04 = 30.0f * v;
 }
 } // namespace cf
@@ -515,33 +513,33 @@ int cf::CfObjectMove::testMoveProximity() {
 // 0.7f (epsilon-snap via ml::epsilon, then step down by
 // 0.03f or up by 0.06f, clamped at the target) or a
 // plain increase clamped at 1.0f.
-void CfObjectMove_updateSpeedA8(cf::CfObjectMove* moveObj, u32 arg) {
+void cf::CfObjectMove::updateSpeedA8(u32 arg) {
     if (arg != 0) {
-        moveObj->mMoveRates.y -= 0.1f;
-        if (moveObj->mMoveRates.y < 0.0f) {
-            moveObj->mMoveRates.y = 0.0f;
+        mMoveRates.y -= 0.1f;
+        if (mMoveRates.y < 0.0f) {
+            mMoveRates.y = 0.0f;
         }
         return;
     }
-    if ((moveObj->mFlags68 & 0x00800000) != 0) {
-        if (ml::math::abs(moveObj->mMoveRates.y - 0.7f) <= ml::epsilon) {
-            moveObj->mMoveRates.y = 0.7f;
+    if ((mFlags68 & 0x00800000) != 0) {
+        if (ml::math::abs(mMoveRates.y - 0.7f) <= ml::epsilon) {
+            mMoveRates.y = 0.7f;
         }
-        if (moveObj->mMoveRates.y > 0.7f) {
-            moveObj->mMoveRates.y -= 0.03f;
-            if (moveObj->mMoveRates.y < 0.7f) {
-                moveObj->mMoveRates.y = 0.7f;
+        if (mMoveRates.y > 0.7f) {
+            mMoveRates.y -= 0.03f;
+            if (mMoveRates.y < 0.7f) {
+                mMoveRates.y = 0.7f;
             }
         } else {
-            moveObj->mMoveRates.y += 0.06f;
-            if (moveObj->mMoveRates.y > 0.7f) {
-                moveObj->mMoveRates.y = 0.7f;
+            mMoveRates.y += 0.06f;
+            if (mMoveRates.y > 0.7f) {
+                mMoveRates.y = 0.7f;
             }
         }
     } else {
-        moveObj->mMoveRates.y += 0.06f;
-        if (moveObj->mMoveRates.y > 1.0f) {
-            moveObj->mMoveRates.y = 1.0f;
+        mMoveRates.y += 0.06f;
+        if (mMoveRates.y > 1.0f) {
+            mMoveRates.y = 1.0f;
         }
     }
 }
@@ -625,7 +623,7 @@ void cf::CfObjectMove::tickSpeed() {
             if (this->_6F4 != 0 || this->testMoveProximity() != 0) {
                 r = 1;
             }
-            CfObjectMove_updateSpeedA8(this, r);
+            this->updateSpeedA8(r);
         }
     }
     float v = 1.0f - this->mMoveRates.z * (this->mMoveRates.y *
@@ -986,48 +984,48 @@ int CScnItemModelNw4r::vfunc54() {
 // getAnimModelId + the 5-arg startAnimSlot form. Retail re-reads the
 // member target for the object field writes (no register reuse), so the
 // writes go through the member re-derivation.
-extern "C" void CfObjectMove_ensureAnimTargets(cf::CfObjectMove* moveObj) {
+void cf::CfObjectMove::ensureAnimTargets() {
     // Walk the two +0x6F8 animation slots; both per-slot reads (the slot
     // array and the +0xC8/+0xCC target pair) index the same i so MWCC
     // strength-reduces them onto one stepped cursor.
     for (int i = 0; i < 2; i++) {
-        void* slot = moveObj->mField6F8[i];
-        if (slot != 0 && moveObj->mField6D8 != 0) {
-            if (moveObj->mTarget[i + 1] == 0) {
+        void* slot = mField6F8[i];
+        if (slot != 0 && mField6D8 != 0) {
+            if (mTarget[i + 1] == 0) {
                 // obj declared/zeroed before the allocation sequence (same
                 // scheme as CfObject_createMoveTarget) so MWCC colours the
                 // alloc result deterministically.
                 cf::CActParamAnimGame* obj = 0;
                 obj = new (CfRes_getHeapHandle())
-                    cf::CActParamAnimGame(reinterpret_cast<cf::CActParamAnimGameLink*>(moveObj));
+                    cf::CActParamAnimGame(reinterpret_cast<cf::CActParamAnimGameLink*>(this));
                 // Retail stores the (possibly null) result to the slot
                 // BEFORE the field writes, and writes field_378 straight
                 // from the alloc result; the remaining fields re-read the
                 // member (no register reuse).
-                moveObj->mTarget[i + 1] = obj;
+                mTarget[i + 1] = obj;
                 obj->field378 = i;
-                void* ta = moveObj->mTarget[i + 1];
-                ((cf::CActParamAnimGame*)ta)->field04 = (u32)moveObj->mSubObj38;
-                ta = moveObj->mTarget[i + 1];
-                ((cf::CActParamAnimGame*)ta)->mData.mField24 = (u32)moveObj->mSubObj38;
-                ta = moveObj->mTarget[i + 1];
-                ((cf::CActParamAnimGame*)ta)->field4F4 = (cf::CActParamAnimGameLink*)moveObj;
+                void* ta = mTarget[i + 1];
+                ((cf::CActParamAnimGame*)ta)->field04 = (u32)mSubObj38;
+                ta = mTarget[i + 1];
+                ((cf::CActParamAnimGame*)ta)->mData.mField24 = (u32)mSubObj38;
+                ta = mTarget[i + 1];
+                ((cf::CActParamAnimGame*)ta)->field4F4 = (cf::CActParamAnimGameLink*)this;
             }
-            if (moveObj->mTarget[i + 1] != 0) {
-                AnimGame_SetStateFlags((cf::CActParamAnimGame*)moveObj->mTarget[i + 1]);
-                u32 anim = (u32)reinterpret_cast<cf::CfObjectModel*>(moveObj)->CfObjectModel_getAnimFlags();
-                attachAnimObj(moveObj->mTarget[i + 1], slot, moveObj->mField6D8, anim);
-                if (moveObj->mTarget[0] != 0) {
+            if (mTarget[i + 1] != 0) {
+                AnimGame_SetStateFlags((cf::CActParamAnimGame*)mTarget[i + 1]);
+                u32 anim = (u32)reinterpret_cast<cf::CfObjectModel*>(this)->CfObjectModel_getAnimFlags();
+                attachAnimObj(mTarget[i + 1], slot, mField6D8, anim);
+                if (mTarget[0] != 0) {
                     // Retail: bl getAnimModelId; mr r4,r3; lwz r3,<target>;
                     // li r5/r6/r7; bl startAnimSlot.
-                    startAnimSlot(reinterpret_cast<CActParamAnim*>(moveObj->mTarget[i + 1]),
-                                  getAnimModelId(moveObj->mTarget[0]), 0, -1, 0);
+                    startAnimSlot(reinterpret_cast<CActParamAnim*>(mTarget[i + 1]),
+                                  getAnimModelId(mTarget[0]), 0, -1, 0);
                 }
             }
         }
     }
-    if (moveObj->mSubObj98 != 0) {
-        simSetFlag1Tree((CScnItemModel*)moveObj->mSubObj98, 1);
+    if (mSubObj98 != 0) {
+        simSetFlag1Tree((CScnItemModel*)mSubObj98, 1);
     }
 }
 
@@ -1407,7 +1405,7 @@ int cf::CfObjectMove::CfObject_queryTargetState() {
 
 namespace cf {
 
-extern "C" void* CfObjectMove_getSubObj54(CfObjectMove* moveObj) { return &moveObj->mSubObj54; }
+void* cf::CfObjectMove::getSubObj54() { return &mSubObj54; }
 } // namespace cf
 
 namespace cf {
@@ -1477,13 +1475,13 @@ void CfObjectMove_setAnimModeArgs(u8* obj, int a, int b, int c, int d) {
     }
 }
 
-extern "C" void CfObjectMove_resetAnimModeArgs(cf::CfObjectMove* moveObj) {
+void cf::CfObjectMove::resetAnimModeArgs() {
     // Store 1 at +0x6C4, -1 at +0x6C8, and clear bits 24-26 of mFlags6C9.
     // Bitfield clear: MWCC emits the retail rlwinm r0,r0,0,27,23 directly
     // (a plain AND on the byte field folds the mask to 27,31).
-    moveObj->mField6C4 = 1;
-    moveObj->mField6C8 = -1;
-    moveObj->mMode6C9.top3 = 0;
+    mField6C4 = 1;
+    mField6C8 = -1;
+    mMode6C9.top3 = 0;
 }
 
 namespace cf {
@@ -1567,8 +1565,8 @@ void cf::CfObjectMove::CfObjectMove_updateNpcTarget(const ml::CVec3* vec, float 
 }
 } // namespace cf
 
-void CfObjectMove_forwardNpcSignal(cf::CfObjectMove* moveObj, u8 enable) {
-    cf::CtrlNpc* target = (cf::CtrlNpc*)moveObj->mTarget6C0;
+void cf::CfObjectMove::forwardNpcSignal(u8 enable) {
+    cf::CtrlNpc* target = (cf::CtrlNpc*)mTarget6C0;
     if (target != 0) {
         CtrlNpcSetFlagActivate(target, enable);
     }
@@ -1646,24 +1644,24 @@ void cf::CfObjectMove::CfObjectMove_restartNpcTarget(int a, int b, int c) {
 // set path, the sub-object is re-read (retail reloads +0x98 after the call)
 // and its +0x7EC pointer's +0x2A byte receives the low byte of the +0x6CC
 // u16 field.
-void CfObjectMove_setModelDisplayFlag(cf::CfObjectMove* moveObj, int flag) {
+void cf::CfObjectMove::setModelDisplayFlag(int flag) {
     if (flag != 0) {
-        moveObj->mFlags68 |= 0x00020000;
+        mFlags68 |= 0x00020000;
     } else {
-        moveObj->mFlags68 &= ~0x00020000;
+        mFlags68 &= ~0x00020000;
     }
-    if (moveObj->mSubObj98 != 0) {
+    if (mSubObj98 != 0) {
         if (flag != 0) {
-            reinterpret_cast<CScnItemModel*>(moveObj->mSubObj98)->vfunc50(1);
-            cf::CfObjectModelSub98* sub = moveObj->mSubObj98;
+            reinterpret_cast<CScnItemModel*>(mSubObj98)->vfunc50(1);
+            cf::CfObjectModelSub98* sub = mSubObj98;
             if (sub != 0) {
                 CActParam7ECTarget* p = (CActParam7ECTarget*)sub->field_7EC;
                 if (p != 0) {
-                    p->field2A = (u8)moveObj->field_6CC;
+                    p->field2A = (u8)field_6CC;
                 }
             }
         } else {
-            reinterpret_cast<CScnItemModel*>(moveObj->mSubObj98)->vfunc50(0);
+            reinterpret_cast<CScnItemModel*>(mSubObj98)->vfunc50(0);
         }
     }
 }
@@ -1672,19 +1670,19 @@ void CfObjectMove_setModelDisplayFlag(cf::CfObjectMove* moveObj, int flag) {
 // +0x6C bit 16 is raised and the +0xB0 sub-object's vtable +0x38 is invoked;
 // with it clear the model list (0x6D4) is released through the C4 target and
 // the list destructor, then bit 16 is lowered.
-void CfObjectMove_setModelListLock(cf::CfObjectMove* moveObj, int flag) {
+void cf::CfObjectMove::setModelListLock(int flag) {
     if (flag != 0) {
-        moveObj->field_0x6C |= 0x10000;
-        CfObjectMove_relaySubB0Slot38(moveObj);
+        field_0x6C |= 0x10000;
+        relaySubB0Slot38();
     } else {
-        if (moveObj->mField6D4 != 0) {
-            if (moveObj->mTarget[0] != 0) {
-                releaseAnimObj(moveObj->mTarget[0], moveObj->mField6D4);
+        if (mField6D4 != 0) {
+            if (mTarget[0] != 0) {
+                releaseAnimObj(mTarget[0], mField6D4);
             }
-            Scn_IsAnimActiveOrNull((CScnItemModel*)moveObj->mField6D4);
-            moveObj->mField6D4 = 0;
+            Scn_IsAnimActiveOrNull((CScnItemModel*)mField6D4);
+            mField6D4 = 0;
         }
-        moveObj->field_0x6C &= ~0x10000;
+        field_0x6C &= ~0x10000;
     }
 }
 
@@ -1993,11 +1991,11 @@ void cf::CfObjectMove::CfObject_refreshSubB0() {
 }
 } // namespace cf
 
-// Slot +0x38 relay, inlined into CfObjectMove_setModelListLock; the
+// Slot +0x38 relay, inlined into CfObjectMove::setModelListLock; the
 // out-of-line copy was dead-stripped in retail, but it places the weak
 // CfResImpl::CfResObj_false38 right after CfResObj_noop10.
-void CfObjectMove_relaySubB0Slot38(cf::CfObjectMove* moveObj) {
-    reinterpret_cast<cf::CfResImpl*>(moveObj->mSubObjB0)->CfResObj_false38();
+void cf::CfObjectMove::relaySubB0Slot38() {
+    reinterpret_cast<cf::CfResImpl*>(mSubObjB0)->CfResObj_false38();
 }
 
 namespace cf {
@@ -2112,8 +2110,8 @@ int cf::CfObjectMove::CfObject_clearAnimEntry(u32 arg) {
 // Slot +0x3C relay, inlined into the CfObject_armAnimSlot* family; the
 // out-of-line copy was dead-stripped in retail, but it places the weak
 // CfResImpl::CfResObj_unk3C right after CfResObj_unk4C.
-void CfObjectMove_relaySubB0Slot3C(cf::CfObjectMove* moveObj, u32 id, u32 flag) {
-    reinterpret_cast<cf::CfResImpl*>(moveObj->mSubObjB0)->CfResObj_unk3C(id, flag);
+void cf::CfObjectMove::relaySubB0Slot3C(u32 id, u32 flag) {
+    reinterpret_cast<cf::CfResImpl*>(mSubObjB0)->CfResObj_unk3C(id, flag);
 }
 
 // Look up a bdat column (offset 0x7 into the column-name table) for the
@@ -2174,7 +2172,7 @@ int cf::CfObjectMove::CfObject_armAnimSlot0(u32 arg1, u32 arg2) {
         this->field_70C[0] = (u16)((int (*)(u32))lookupExwpTag)(arg2);
         this->CfObject_setAnimSlotEntry(6, (u32)r);
         if (this->mSubObj98 != 0) {
-            CfObjectMove_relaySubB0Slot3C(this, (u32)r, 0);
+            this->relaySubB0Slot3C((u32)r, 0);
         }
     }
     return 1;
@@ -2199,7 +2197,7 @@ int cf::CfObjectMove::CfObject_armAnimSlot0N(u32 arg1, u32 arg2) {
         this->field_70C[0] = (u16)((int (*)(u32))lookupExwpTag)(name);
         this->CfObject_setAnimSlotEntry(6, (u32)r);
         if (this->mSubObj98 != 0) {
-            CfObjectMove_relaySubB0Slot3C(this, (u32)r, 0);
+            this->relaySubB0Slot3C((u32)r, 0);
         }
     }
     return 1;
@@ -2218,7 +2216,7 @@ int cf::CfObjectMove::CfObject_armAnimSlot1(u32 arg1, u32 arg2) {
         this->field_70C[1] = (u16)((int (*)(u32))lookupExwpTag)(arg2);
         this->CfObject_setAnimSlotEntry(7, (u32)r);
         if (this->mSubObj98 != 0) {
-            CfObjectMove_relaySubB0Slot3C(this, (u32)r, 1);
+            this->relaySubB0Slot3C((u32)r, 1);
         }
     }
     return 1;
@@ -2244,7 +2242,7 @@ int cf::CfObjectMove::CfObject_armAnimSlot1N(u32 arg1, u32 arg2) {
         this->field_70C[1] = (u16)((int (*)(u32))lookupExwpTag)(name);
         this->CfObject_setAnimSlotEntry(7, (u32)r);
         if (this->mSubObj98 != 0) {
-            CfObjectMove_relaySubB0Slot3C(this, (u32)r, 1);
+            this->relaySubB0Slot3C((u32)r, 1);
         }
     }
     return 1;
@@ -2291,8 +2289,8 @@ extern "C" void CfObjectMove_relaySubB0Slot58(cf::CfObjectMove* moveObj, int arg
 
 // Slot +0x5C relay: nothing calls it, so retail dead-stripped it, but it
 // places the weak CfResImpl::CfResObj_unk5C right after CfResObj_noop58.
-void CfObjectMove_relaySubB0Slot5C(cf::CfObjectMove* moveObj, int arg2, int arg3, int arg4) {
-    reinterpret_cast<cf::CfResImpl*>(moveObj->mSubObjB0)->CfResObj_unk5C(arg2, arg3, arg4);
+void cf::CfObjectMove::relaySubB0Slot5C(int arg2, int arg3, int arg4) {
+    reinterpret_cast<cf::CfResImpl*>(mSubObjB0)->CfResObj_unk5C(arg2, arg3, arg4);
 }
 
 namespace cf {

@@ -255,7 +255,6 @@ void* CfRes_getInstanceField();
 // More C-ABI imports used by seedReloadTmr / tickReloadState / runReloadMain.
 extern "C" float CfT_PlayTimeGet();
 extern "C" void CfObjectMove_setMoveSpeedGated(cf::CfObjectMove* player, float value);
-extern "C" void CfObjectMove_resetMoveSpeed(cf::CfObjectMove* player);
 
 // Flag words defined in CUICfManager.cpp (.sbss); read by tryResolveReloadSlot30 /
 // getReloadDelay.

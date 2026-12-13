@@ -67,7 +67,7 @@ CfObjectNpc::~CfObjectNpc() {
 int CfObjectNpc::CfObject_initialize(CfObjectImpl* impl) {
     this->CfObjectModel::CfObject_initialize(impl);
     mFlags68 |= 0x100000;
-    CfObjectMove_setModelDisplayFlag((cf::CfObjectMove*)this, 1);
+    ((cf::CfObjectMove*)this)->setModelDisplayFlag(1);
     CfObjectMove_setRegionAttached(this, 1);
     ColiSetMoveVec2(_60C_region, 0, 0.6f, 1.8f);
     *(u16*)&_60C_region[0xB2] = 0x15E;

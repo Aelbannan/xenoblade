@@ -392,7 +392,6 @@ extern "C" int CfSoundMan_CloseRecord(int index);
 int CfRes_tryRefreshSlot16C(int a, int b);
 extern "C" void runMgrTeardownSeq();
 extern "C" void CfModel_ReattachTrg(cf::CfObjectModel* self);
-extern "C" void CfObjectMove_resetAnimModeArgs(cf::CfObjectMove* self);
 extern "C" void CfResPcImpl_refreshMapAreaEvents(cf::CfResPcMgrFileHost* impl);
 char* CfRes_getEntryPtrCol0(int arg);
 extern "C" int CfSoundMan_PlayActorParam(int a, int b, u8* c, float f1, float f2);
@@ -465,7 +464,6 @@ extern "C" cf::CfResPcFindEntry* findResEntry(u8* self, u32 id, u32* outIndex, u
 void* CfRes_findMidEntry(u8* self, u32 id, u32* outIdx);
 extern "C" u32 func_8009E120(cf::CfResPcCharData* object, u16 value);
 extern "C" u32 bdatPcPartsRes(u32 param1, s16 param2, u32 param3, u32 param4);
-extern "C" void CfObjectMove_ensureAnimTargets(cf::CfObjectMove* self);
 int CfRes_getD80Flag();
 class CMcaFile;
 extern "C" void __ct__CMcaFile(CMcaFile* self, void* data);

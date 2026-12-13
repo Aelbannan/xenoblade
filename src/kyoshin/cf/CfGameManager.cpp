@@ -863,7 +863,6 @@ typedef UnkClass_800817BC Unk8187CData;
 extern "C" void CfObjectMove_setMoveSpeed(cf::CfObjectMove* player, float value);
 extern const float lbl_eu_80666564;
 extern "C" void setChildScl__(UnkClass_800817BC* object, float first, float second);
-extern "C" void CfObjectMove_resetMoveSpeed(cf::CfObjectMove* player);
 
 extern "C" void CUICfManager_setFlagState(int value);
 extern "C" float lbl_eu_8066653C;
@@ -4260,7 +4259,7 @@ extern "C" void func_80082C48__Q22cf13CfGameManagerFv(
     if (object != nullptr) {
         gmInitArg = getItemId__Q22cf13CfGameManagerFv(
             reinterpret_cast<ItemListSubobject*>(player));
-        CfObjectMove_setModelListLock((cf::CfObjectMove*)(reinterpret_cast<u8*>(object) + 0x3E9C), 1);
+        ((cf::CfObjectMove*)(reinterpret_cast<u8*>(object) + 0x3E9C))->setModelListLock(1);
         Selector_GetInstance();
         Selector_GetInstance()->setFloatPair(lbl_eu_80666558);
         void* data = CtrlObjectParam_GetSlotTableBase();
@@ -4865,7 +4864,7 @@ extern "C" void triggerPlayerEffects__Q22cf13CfGameManagerFv(u32 objectValue,
                 CfSoundMan_PlayLinkedParam(1, triggerFirstPlayer, (u32)playerValue,
                               1.0f, 30.0f);
             }
-            CfObjectMove_resetMoveSpeed(player);
+            player->resetMoveSpeed();
             player->CfObject_syncModelRate(1.0f);
             CfObjectMove_setMoveSpeedGated(player, value);
         }

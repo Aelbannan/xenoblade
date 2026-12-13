@@ -53,16 +53,3 @@ private:
 }; // size: 0xF0
 
 // CTitle controller helpers (retail C-linkage, defined in CTitle.cpp).
-int CTitle_isLoadDone(CTitle* self);
-int CTitle_isAnimDone(CTitle* self);
-int CTitle_confirmSelection(CTitle* self);
-void CTitle_beginLogoOutro(CTitle* self);
-void CTitle_beginMenuOutro(CTitle* self);
-void CTitle_moveCursorUp(CTitle* self);
-void CTitle_moveCursorDown(CTitle* self);
-void CTitle_stepLogoMenu(CTitle* self);
-void CTitle_showMenu(CTitle* self);
-void CTitle_startLoad(CTitle* self);
-void CTitle_teardown(CTitle* self);
-void CTitle_update(CTitle* self);
-void CTitle_draw(CTitle* self, void* drawInfo);

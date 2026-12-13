@@ -54,7 +54,7 @@ extern "C" void* createEffectForPlayer__Q22cf13CfGameManagerFv(u32 first, u32 va
 
 // Retail data labels referenced by this unit.
 extern const char lbl_eu_804FC550[];   // bdat column-name table (CfObjectMove_lookupBdatCol7 / CfObjectMove_lookupBdatCol11)
-extern u32 gmPauseFlags;   // global flag word (bit 26) gating the CfObjectMove_detachMoveRegion flag clear
+extern u32 gmPauseFlags;   // global flag word (bit 26) gating the CfObjectMove::detachMoveRegion flag clear
 // Global flag word (bits 25/9) gating CfObjectMove_tickSpeed's flag block. Non-volatile
 // extern so the type agrees with CSystemWindow.hpp and the .sbss definition in
 // CUICfManager.cpp; reads that must stay separate use explicit volatile casts
@@ -96,7 +96,6 @@ void CfModel_SyncVisFlag(cf::CfObjectModel* moveObj, u32 flag);
 // (tickSpeed moved to cf::CfObjectMove::tickSpeed)
 // Movement-speed helper (defined in this TU below) and the status query used
 // by CfObjectMove::tickSpeed. extern "C" keeps the call-site relocs unmangled.
-extern "C" void CfObjectMove_updateSpeedA8(cf::CfObjectMove* moveObj, u32 arg);
 // (testMoveProximity moved to cf::CfObjectMove::testMoveProximity)
 // Same-TU movement/position helpers (defined in CfObjectMove.cpp below;
 // CfObject_UnkVirtualFunc4 dispatches CfObjectMove::refreshPosition).
@@ -211,7 +210,7 @@ bool CharEffIsSlotOccupied(cf::CCharEffect* moveObj, int idx);
 // retail unmangled names). setTurnScale is the float-taking translation
 // helper; startAnimSlot is declared in CActParamAnim.hpp.
 
-// CActParamAnim-view helpers used by CfObjectMove_ensureAnimTargets (defined in
+// CActParamAnim-view helpers used by CfObjectMove::ensureAnimTargets (defined in
 // kyoshin/action/CActParamAnim.cpp / CActParamAnimGame.cpp, retail
 // unmangled names; the canonical CModelDispEquip.hpp declarations take
 // CActParamAnimView* which is not visible here - CfObjectMove.hpp's
@@ -223,11 +222,11 @@ bool CharEffIsSlotOccupied(cf::CCharEffect* moveObj, int idx);
 void AnimGame_SetStateFlags(cf::CActParamAnimGame* moveObj);
 extern "C" void attachAnimObj(void* moveObj, void* object, void* state, u32 param);
 extern "C" u32 getAnimModelId(void* moveObj);
-// Heap query + MemManager allocate used by CfObjectMove_ensureAnimTargets's +0xC8 target
+// Heap query + MemManager allocate used by CfObjectMove::ensureAnimTargets's +0xC8 target
 // construction (defined in CfRes.cpp / monolib; same declarations as
 // CfCamEvent.hpp, which is not included here).
 u32 CfRes_getHeapHandle();
-// Model sub-object helper used by CfObjectMove_ensureAnimTargets's tail (defined in the
+// Model sub-object helper used by CfObjectMove::ensureAnimTargets's tail (defined in the
 // monolib scene library, same family as simSetFlag2OnTree in
 // CfObjectModel.hpp).
 // CModelDisp release helper (defined in kyoshin/makecrystal/
@@ -365,6 +364,20 @@ namespace cf {
         virtual void CfObjectMove_setAllEffectBits(); //0x21C
         virtual void* CfObjectMove_loadResourceById(u32 id); //0x220 (loader result; 0 when mField6DC/mField6E0 NULL)
 
+        void detachMoveRegion();
+        void resetMoveSpeed();
+        void setSubB0ScaledRate(float v);
+        void updateSpeedA8(u32 arg);
+        void ensureAnimTargets();
+        void* getSubObj54();
+        void resetAnimModeArgs();
+        void forwardNpcSignal(u8 enable);
+        void setModelDisplayFlag(int flag);
+        void setModelListLock(int flag);
+        void relaySubB0Slot38();
+        void relaySubB0Slot3C(u32 id, u32 flag);
+        void relaySubB0Slot5C(int arg2, int arg3, int arg4);
+
         //0x0: vtable
         //0x0-C3: CfObjectModel (mFieldC0 at +0xC0)
         void* mTarget[3];        // 0xC4-0xCF (primary + 2 sub anim targets)
@@ -381,19 +394,19 @@ namespace cf {
         u8 unk6BC[2];           // 0x6BC-0x6BD
         u16 mField6BE;          // 0x6BE (chain actor stores 0x64/0xEC; CChainActorPc::update/setChainMode)
         void* mTarget6C0;         // 0x6C0-0x6C3
-        u32 mField6C4;           // 0x6C4-0x6C7 (CfObjectMove_resetAnimModeArgs stores 1)
-        s8 mField6C8;            // 0x6C8 (CfObjectMove_resetAnimModeArgs stores -1)
+        u32 mField6C4;           // 0x6C4-0x6C7 (CfObjectMove::resetAnimModeArgs stores 1)
+        s8 mField6C8;            // 0x6C8 (CfObjectMove::resetAnimModeArgs stores -1)
         union {
             u8 mFlags6C9;         // 0x6C9
             CfFlags6C9 mMode6C9;
         };
         s16 _6CA;               // 0x6CA-0x6CB (ctor stores -1)
-        u16 field_6CC;          // 0x6CC-0x6CD (u16 read by CfObjectMove_setModelDisplayFlag)
+        u16 field_6CC;          // 0x6CC-0x6CD (u16 read by CfObjectMove::setModelDisplayFlag)
         s8 field_6CE;           // 0x6CE
         s8 field_6CF;            // 0x6CF
         s16 _6D0;               // 0x6D0-0x6D1 (ctor stores 0)
         u8 _6D2[2];             // 0x6D2-0x6D3
-        void* mField6D4;         // 0x6D4-0x6D7 (model list released by CfObjectMove_setModelListLock)
+        void* mField6D4;         // 0x6D4-0x6D7 (model list released by CfObjectMove::setModelListLock)
         void* mField6D8;         // 0x6D8-0x6DB (CfObjectMove_detachModelList model list)
         void* mField6DC;         // 0x6DC-0x6DF (CfObjectMove_loadResourceById)
         u32 mField6E0;           // 0x6E0-0x6E3 packed resource token (CfObjectMove_loadResourceById)

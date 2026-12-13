@@ -40,7 +40,7 @@ CMenuTitle::~CMenuTitle() {}
 void CMenuTitle::Init() {
     IScnRender* render = this;
     mScene->addRenderCB(render, 0xd, 1);
-    CTitle_startLoad(&mTitle);
+    mTitle.startLoad();
 }
 
 // CMenuTitle::Term (us-802b8750) - wait for draw completion, detach the render
@@ -49,7 +49,7 @@ void CMenuTitle::Term() {
     CDeviceVI::waitForDrawDone();
     IScnRender* render = this;
     mScene->removeRenderCB(render);
-    CTitle_teardown(&mTitle);
+    mTitle.teardown();
     sInstance = 0;
 }
 
@@ -57,7 +57,7 @@ void CMenuTitle::Term() {
 // advance the title.
 void CMenuTitle::Move() {
     (this->*sStateFuncs[mState])();
-    CTitle_update(&mTitle);
+    mTitle.update();
 }
 
 // CMenuTitle::cbRenderBefore (us-802b87f0) - when the input-enable byte is
@@ -68,7 +68,7 @@ void CMenuTitle::cbRenderBefore(CScn*) {
         GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
         nw4r::lyt::DrawInfo drawInfo;
         SetWideLocAdjust(&drawInfo);
-        CTitle_draw(&mTitle, &drawInfo);
+        mTitle.draw(&drawInfo);
     }
 }
 
@@ -104,19 +104,19 @@ void CMenuTitle::stateSetReady() { mState = 1; }
 
 void CMenuTitle::stateOnLoadDone() {
     // Opening menu: query the +0x60 sub-menu, flag this menu when it opens.
-    if (CTitle_isLoadDone(&mTitle)) {
+    if (mTitle.isLoadDone()) {
         mState = 0x2;
     }
 }
 
 void CMenuTitle::stateShowSub() {
     mState = 3;
-    CTitle_showMenu(&mTitle);
+    mTitle.showMenu();
 }
 
 void CMenuTitle::stateOnAnimDone4() {
     // Non-zero sub-menu query -> open the sub-menu transition state.
-    if (CTitle_isAnimDone(&mTitle)) {
+    if (mTitle.isAnimDone()) {
         mState = 0x4;
     }
 }
@@ -130,21 +130,21 @@ void CMenuTitle::statePollPress() {
     u32 mask = (cf::CfGameManager::isClassicController(-1) != 0) ? 0x1fe0060fU : 0x1effU;
     if (pad->mPadPressedFlags & mask) {
         mState = 5;
-        CTitle_beginMenuOutro(&mTitle);
+        mTitle.beginMenuOutro();
         mProgress = 10.0f;
     }
 }
 
 void CMenuTitle::stateAdvanceProgress() {
     // Sub-menu still closed: poll input and open it on the activation mask.
-    if (CTitle_isAnimDone(&mTitle) == 0) {
+    if (mTitle.isAnimDone() == 0) {
         CfPadDataLocal* pad =
             (CfPadDataLocal*)cf::CfGameManager::getCfPadData();
         u32 mask = (cf::CfGameManager::isClassicController(-1) != 0)
                        ? 0x1fe0060fU
                        : 0x1effU;
         if (pad->mPadPressedFlags & mask) {
-            CTitle_stepLogoMenu(&mTitle);
+            mTitle.stepLogoMenu();
         }
         mProgress = 0.0f;
     } else {
@@ -202,29 +202,29 @@ void CMenuTitle::stateHandleInput() {
 
         // Each branch handles one input; every path falls through to the exit.
         if (trigger1 != 0) {
-            if (CTitle_confirmSelection(&mTitle) != 0) {
+            if (mTitle.confirmSelection() != 0) {
                 mState = 8;
             }
         } else if (trigger2 != 0) {
             mState = 7;
-            CTitle_beginLogoOutro(&mTitle);
+            mTitle.beginLogoOutro();
         } else if (dirButton != 0) {
-            CTitle_moveCursorUp(&mTitle);
+            mTitle.moveCursorUp();
         } else if (cancelButton != 0) {
-            CTitle_moveCursorDown(&mTitle);
+            mTitle.moveCursorDown();
         }
     }
 }
 
 void CMenuTitle::stateOnAnimDone2() {
     // Non-zero sub-menu query -> re-open the sub-menu transition state.
-    if (CTitle_isAnimDone(&mTitle)) {
+    if (mTitle.isAnimDone()) {
         mState = 0x2;
     }
 }
 
 void CMenuTitle::stateOnAnimDone9() {
-    if (CTitle_isAnimDone(&mTitle)) {
+    if (mTitle.isAnimDone()) {
         mState = 0x9;
     }
 }

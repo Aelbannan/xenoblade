@@ -77,7 +77,7 @@ CfObjectEne::~CfObjectEne() {
 int cf::CfObjectEne::CfObject_initialize(CfObjectImpl* impl) {
     CfObjectModel::CfObject_initialize(impl);
     setPointEnabled(1);
-    CfObjectMove_setModelDisplayFlag(&static_cast<CfObjectMove&>(*this), 1);
+    (*(&static_cast<CfObjectMove&>(*this))).setModelDisplayFlag(1);
     dispatchItemLoad(this, 0x100000);
     dispatchItemLoad(this, 0x08000000);
     dispatchItemLoad(this, 0x10000000);

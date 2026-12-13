@@ -41,6 +41,17 @@ public:
     /* 0x19 */ u8 field_0x19; // phase flag (init 1)
     /* 0x1A */ u8 field_0x1A; // state machine index (0..3)
 
+    void build(nw4r::lyt::ArcResourceAccessor* arcResAcc);
+    void update();
+    void draw(nw4r::lyt::DrawInfo* drawInfo);
+    void release();
+    void activate();
+    void beginOutro();
+    void stepState1();
+    void bindIntro();
+    void bindAnim1();
+    void bindAnim2();
+
     // State handlers dispatched through sStateFuncs[field_0x1A].
     void nop();
     void onAnim0Done();
@@ -65,7 +76,23 @@ public:
     /* 0x24 */ u8 field_0x24; // active flag
     /* 0x25 */ u8 field_0x25; // phase flag (init 1)
     /* 0x26 */ u8 field_0x26; // state machine index (0..6)
+
+    void build(nw4r::lyt::ArcResourceAccessor* arcResAcc);
+    void update();
+    void draw(nw4r::lyt::DrawInfo* drawInfo);
+    void release();
+    void activate();
+    void beginOutro();
+    void advanceToState4();
+    void beginFinal();
+    void stepState4();
+    void bindIntro();
     void bindAnim1();
+    void bindAnim2();
+    void bindAnim3();
+    void bindAnim4();
+    void bindOutro();
+    nw4r::math::VEC3 calcCursorPos(u8 val);
 
     // State handlers dispatched through sStateFuncs[field_0x26].
     void nop();
@@ -106,6 +133,20 @@ public:
     /* 0x48 */ CTitleMenu mMenu;
     /* 0x70 */ CCur18 mCur;
 
+    void startLoad();
+    void update();
+    void draw(nw4r::lyt::DrawInfo* drawInfo);
+    void teardown();
+    int isLoadDone();
+    int isAnimDone();
+    void showMenu();
+    void beginLogoOutro();
+    void beginMenuOutro();
+    void moveCursorUp();
+    void moveCursorDown();
+    int confirmSelection();
+    void stepLogoMenu();
+
     // State handlers dispatched through sStateFuncs[field_0x24].
     void nopA();
     void setState2IfFlag();
@@ -125,7 +166,6 @@ void CTitle_fileEventCallback(void* a, unsigned int b, unsigned char v);
 int NandTitleFile(void (*pCallback)(void*, unsigned int, unsigned char));
 // Menu-cursor SFX cue (mangles to playUISound__FUl).
 // Cursor-position builder (retail calls it via bl, so keep it out of line).
-void CTitleMenu_calcCursorPos(nw4r::math::VEC3* dest, CTitleMenu* menu, u8 val);
 
 extern u32 gmPauseFlags;
 #include "kyoshin/CTitleAHelp.hpp"  // setGXColorS10 (defined in CTitleAHelp.cpp)

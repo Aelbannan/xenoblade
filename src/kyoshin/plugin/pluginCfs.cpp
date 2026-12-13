@@ -1636,7 +1636,7 @@ int setScheduleType(VMThread* vmThread) {
     if (obj != NULL) {
         int flags = (int)obj->unk64;
         if (flags & 0x08) {
-            CfObjectMove_forwardNpcSignal(obj, enable != 0);
+            obj->forwardNpcSignal(enable != 0);
         }
     }
 

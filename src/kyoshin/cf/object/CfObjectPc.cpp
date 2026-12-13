@@ -122,7 +122,7 @@ int cf::CfObjectPc::CfObject_initialize(CfObjectImpl* impl) {
         ((CfObjectPcSubFields*)self)->field_0x3F08 |= 1;
     }
     this->setPointEnabled(1);
-    CfObjectMove_setModelDisplayFlag(&static_cast<cf::CfObjectMove&>(*this), 1);
+    (*(&static_cast<cf::CfObjectMove&>(*this))).setModelDisplayFlag(1);
     this->CfObjectModel_setModelVisible(1);
     dispatchItemLoad(self, 0x8000000);
     dispatchItemLoad(self, 0x10000000);

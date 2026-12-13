@@ -1428,7 +1428,7 @@ void ArtsTable_bumpUsage(SArts322BC* table, int key) {
         u8* p = &base[arts].arts[(u8)row[1]].mLevel;
         *p += 1;
         row[2] = *p;
-        SysWinLog_ScanGrid((u8*)base);
+        SysWinLog_ScanGrid(base);
         root->syncParamFromActor();
         artsRenderRow((SArts327B0*)table);
         ArtsTableCursor_refresh((SArts327B0*)table);
@@ -1454,7 +1454,7 @@ void ArtsTable_bumpUsage(SArts322BC* table, int key) {
         u8* p = &base[arts].arts[(u8)row[1]].mLevel;
         *p += 1;
         row[2] = *p;
-        SysWinLog_ScanGrid((u8*)base);
+        SysWinLog_ScanGrid(base);
         root->syncParamFromActor();
         artsRenderRow((SArts327B0*)table);
         ArtsTableCursor_refresh((SArts327B0*)table);

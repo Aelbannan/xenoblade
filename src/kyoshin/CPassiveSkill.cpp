@@ -1742,7 +1742,7 @@ void UI::CPassiveSkillLine::closeDispatch() {
 // character skill charSkills. KizunagramClearChartEntry's trailing argument registers are left
 // unset by retail, so only the charSkills pointer is passed.
 // (memberized: KizunagramSetActiveSlot -> cf::CActorParamStatusTable::SetActiveSlot; declaration moved into class cf::CActorParamStatusTable)
-void SysWinLog_ScanSegmentSlots(u8* obj);
+#include "kyoshin/code_8028130C.hpp"
 
 // Main input/update handler for the +0x28 skill-line sub-object (retail
 // CPassiveSkillLine::handleInput). When the lazily-attached syswin is armed and active it
@@ -1769,7 +1769,7 @@ void UI::CPassiveSkillLine::handleInput() {
                     ((cf::CActorParamStatusTable*)charSkills)->KizunagramStoreWorkEntry(row, fe + 1, field_F8 + field_F7 * 5 + (f4 - 1) * 0x19 + 1);
                     CPcKizunaSlotEntry* slot = &charSkills->charSlots[row].entries[fe + 1];
                     slot->byte14 |= 1;
-                    SysWinLog_ScanSegmentSlots((u8*)charSkills);
+                    SysWinLog_ScanSegmentSlots(charSkills);
                     enterStateA();
                     playUISound(0x93);
                 } else if (field_11E == 1) {
@@ -1889,7 +1889,7 @@ void UI::CPassiveSkillLine::handleInput() {
             ((cf::CActorParamStatusTable*)charSkills)->KizunagramStoreWorkEntry(skillId, fe + 1, field_F8 + field_F7 * 5 + (f4 - 1) * 0x19 + 1);
             CPcKizunaSlotEntry* slot2 = &charSkills->charSlots[skillId].entries[fe + 1];
             slot2->byte14 |= 1;
-            SysWinLog_ScanSegmentSlots((u8*)charSkills);
+            SysWinLog_ScanSegmentSlots(charSkills);
             enterStateA();
             playUISound(0x93);
             return;
@@ -1898,7 +1898,7 @@ void UI::CPassiveSkillLine::handleInput() {
         field_11F = 0;
         ((cf::CActorParamStatusTable*)charSkills)->KizunagramStoreWorkEntry(skillId, fe + 1, field_F8 + field_F7 * 5 + (f4 - 1) * 0x19 + 1);
         slot->byte14 |= 1;
-        SysWinLog_ScanSegmentSlots((u8*)charSkills);
+        SysWinLog_ScanSegmentSlots(charSkills);
         enterStateA();
         playUISound(0x93);
     }

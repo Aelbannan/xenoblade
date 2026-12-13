@@ -104,22 +104,6 @@ union CSysWinF64Conv {
     double d;
 };
 
-// SysWinLog_SweepSlotPressure view: character-slot entry at +0x3534 of the CtrlObjectParam_GetCharEntry
-// data (0xC4 stride; five sub-slot pointers at +0x20..+0xA0, 0x20 apart).
-struct CSysWinCharSlot {
-    u8 _0[0x20];
-    void* sub0;             // +0x20
-    u8 _24[0x40 - 0x24];
-    void* sub1;             // +0x40
-    u8 _44[0x60 - 0x44];
-    void* sub2;             // +0x60
-    u8 _64[0x80 - 0x64];
-    void* sub3;             // +0x80
-    u8 _84[0xA0 - 0x84];
-    void* sub4;             // +0xA0
-    u8 _A4[0xC4 - 0xA4];
-};
-
 // Battle-manager view used by SysWinLog_PollBattleEnd: the list sentinel node lives at
 // +0x48 and the iteration counts nodes until it reaches the sentinel again.
 struct CSysWinBattleMgrView {

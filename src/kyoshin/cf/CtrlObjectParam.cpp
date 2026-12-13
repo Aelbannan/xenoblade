@@ -2199,18 +2199,16 @@ void CtrlObjectParam_RefreshAllEquipImpls() {
 }
 
 extern "C" u32 CtrlObjectParam_FindCharByItemInst(void* arg) {
-    // Look a character up in the party's equip slots: walk the 9-row slot
-    // table; for each non-empty row, walk the 6 equip entries and compare
-    // the resolved item instance against arg.
-    u32 work = spCtrlObjectParamWork;
+    // Look a character up in the party's equip slots: walk the 9 party ids
+    // (arr1 + arr2); for each non-empty one, walk its 6 equip entries and
+    // compare the resolved item instance against arg.
+    cf::CtrlObjectParamWork* work = (cf::CtrlObjectParamWork*)spCtrlObjectParamWork;
     if (arg != 0) {
-        u8* slots = reinterpret_cast<u8*>(work) + 0x1F9C;
+        int* ids = work->party.ids.arr1;
         for (int i = 0; i < 9; ++i) {
-            if (*(u32*)(slots + (i << 2)) != 0) {
+            if (ids[i] != 0) {
                 cf::CtrlObjectParamEntry* row =
-                    reinterpret_cast<cf::CtrlObjectParamEntry*>(
-                        reinterpret_cast<u8*>(spCtrlObjectParamWork) +
-                        (u16)*(u32*)(slots + (i << 2)) * 0x3DD4 + 0x41F0);
+                    &((cf::CtrlObjectParamWork*)spCtrlObjectParamWork)->entries[(u16)ids[i]];
                 for (int j = 0; j <= 5; ++j) {
                     // Element reference for the test; the call re-reads the slot
                     // (same shape as CtrlObjectParamEquipStats::getItem).
@@ -2220,7 +2218,7 @@ extern "C" u32 CtrlObjectParam_FindCharByItemInst(void* arg) {
                         inst = CItem_kindPtr((u32)j > 4 ? 2 : j + 4, row->equip.items[j]);
                     }
                     if (inst == arg) {
-                        return *(u32*)(slots + (i << 2));
+                        return ids[i];
                     }
                 }
             }

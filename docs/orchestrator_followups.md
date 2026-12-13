@@ -3260,3 +3260,10 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
 - `CColiNode804B09C8` (0xB4, ctor ColiNodeInit, dtor __dt__804B095C) moved to `monolib/coli/CColiNode804B09C8.hpp`. It is embedded as `CfObjectMove::mColi` (+0x60C; this replaces the `_60C_region`/mField63C..6BE pads) and as CfGimmickLock subA/subB (CfGimmickLockSub folded), and it is used in CfResReloadParent. PcExt60CView was removed.
 - Regain item: SetupDetail 85.21 -> 85.15 (party-ids fold in CItemBoxInfo).
 - Still open: the CfEnumActorView `field_60C` overlay in CfObjectEnumList (should be the CfObjectMove node).
+
+## DONE cp208 (2026-12-14)
+- FindCharByItemInst walks `work->party.ids.arr1` (9 ids, arr1+arr2) instead of a `u8*` +0x1F9C walk (94.38 -> 94.58). The residual is offset-vs-pointer induction (retail keeps base+`i*4` in lwzx).
+- SysWinLog_ScanGrid takes `cf::CtrlObjectParamArtsRow*` (arts[].mLevel walk, still ✓). SysWinLog_ScanSegmentSlots takes `cf::CActorParamStatusTable*` (charSlots / entries[1].field04, ✓).
+- SysWinLog_SweepSlotPressure uses `mStatusTable.linkSlots` + the inline `CPcKizunaSlot::FindFreeEntry()` (93.15 -> ✓). CSysWinCharSlot was removed.
+- LookupItemBdatCol: it is the ItemImpl vtable slot 0x28 (an inline virtual emitted in CtrlObjectParam by first use). Fixing it is part of the CItem ItemImpl virtual recovery (the vtables still name free functions), so it is queued there.
+- Next: the CfObjectEnumList fake-actor classes (CfEnumActor/CfEnumActorView/ValueView/SubObj views → cf::CfObjectActor / CfObjectMove / CActorParam virtuals). The mapping table is ready (value128 = CActorParam_getHp 0x128, f31 = CfObject_queryTargetState 0x84, vfn13 = CObjectParam_getSelfObjectId 0x4C, 3F00/3F10 = CfObject unk64/field_0x74, vf298 = CActorParam_getBattleStats, 60C/63C = CfObjectMove::mColi).

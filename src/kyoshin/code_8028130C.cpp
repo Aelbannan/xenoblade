@@ -863,30 +863,30 @@ void SysWinLog_AdvanceTiers(s32 value) {
 
 // ---------------------------------------------------------------------------
 // SysWinLog_ScanGrid (us-80283240)
-// Scan a 2x2 grid of 8 u8 samples (stride 2) for values exceeding thresholds
-// and notify the scenario log at ascending severities; count how many entries
+// Scan the first 16 arts levels of both arts rows (two 8-arts halves each)
+// and notify the scenario log at ascending severities; count how many levels
 // are >= 10 and emit a summary gate at 5 / 10 / 16.
 // ---------------------------------------------------------------------------
-void SysWinLog_ScanGrid(u8* grid) {
+void SysWinLog_ScanGrid(cf::CtrlObjectParamArtsRow* rows) {
     // Declaration order drives MWCC callee-saved coloring (first -> r31);
     // this order reproduces retail's register assignment.
     u8 val;
     // Alias keeps the parameter in the declaration stream so MWCC colors it
     // r30 like retail (params otherwise color last).
-    u8* p = grid;
-    u8* p1;
-    u8* p2;
+    cf::CtrlObjectParamArtsRow* p = rows;
+    cf::CtrlObjectParamArtsState* p1;
+    cf::CtrlObjectParamArtsState* p2;
     int count;
     int o;
     int m;
     int i;
     count = 0;
     for (o = 0; o < 2; o++) {
-        p1 = p;
+        p1 = p->arts;
         for (m = 0; m < 2; m++) {
             p2 = p1;
             for (i = 0; i < 8; i++) {
-                val = p2[0];
+                val = p2->mLevel;
                 if (val >= 2) {
                     SysWinLog_QueueEvent(0x48);
                 }
@@ -899,11 +899,11 @@ void SysWinLog_ScanGrid(u8* grid) {
                 if (val >= 10) {
                     count++;
                 }
-                p2 += 2;
+                p2++;
             }
-            p1 += 0x10;
+            p1 += 8;
         }
-        p += 0x49;
+        p++;
     }
     if (count >= 5) {
         SysWinLog_QueueEvent(0x4B);
@@ -925,24 +925,24 @@ void SysWinLog_ScanGrid(u8* grid) {
 // slot. The three run-scans are written out inline (retail unrolls them),
 // and the segment stride is +0x24C (3 * 0xC4).
 // ---------------------------------------------------------------------------
-void SysWinLog_ScanSegmentSlots(u8* base) {
-    u8* p;
-    u8* s;
+void SysWinLog_ScanSegmentSlots(cf::CActorParamStatusTable* table) {
+    CPcKizunaSlot* p;
+    CPcKizunaSlotEntry* s;
     int k;
     int i;
-    // Six 0xC4-byte rows of five 0x20-byte slots; any row with no taken slot
-    // (u16 at +0x24) aborts. MWCC unrolls the row loop by three.
-    p = base + 0x3D4;
+    // Six per-character slots of five skill entries after the head; any slot
+    // with no taken entry (field04 id) aborts. MWCC unrolls the slot loop by three.
+    p = table->charSlots;
     for (k = 0; k < 6; k++) {
-        s = p;
+        s = p->entries;
         for (i = 0;; i++) {
             if (i >= 5)
                 return;
-            if (*(u16*)(s + 0x24) != 0)
+            if (s[1].field04 != 0)
                 break;
-            s += 0x20;
+            s++;
         }
-        p += 0xC4;
+        p++;
     }
     SysWinLog_QueueEvent(0x4E);
 }
@@ -970,75 +970,30 @@ void SysWinLog_SweepSlotPressure() {
     int i;
     for (i = 1; i <= 7; i++) {
         if (i != 3) {
-            u8* p = (u8*)CtrlObjectParam_GetCharEntry((u16)i) + 0x3534;
+            CPcKizunaSlot* p = CtrlObjectParam_GetCharEntry((u16)i)->mStatusTable.linkSlots;
             count = 0;
             for (int k = nN; k > 0; k--) {
-                CSysWinCharSlot* e = (CSysWinCharSlot*)p;
-                int slot;
-                if (e->sub0 == 0) {
-                    slot = 0;
-                } else if (e->sub1 == 0) {
-                    slot = 1;
-                } else if (e->sub2 == 0) {
-                    slot = 2;
-                } else if (e->sub3 == 0) {
-                    slot = 3;
-                } else if (e->sub4 == 0) {
-                    slot = 4;
-                } else {
-                    slot = -1;
-                }
-                if (slot == -1) {
+                if (p->FindFreeEntry() == -1) {
                     count++;
                 }
-                p += 0xC4;
+                p++;
             }
         } else {
-            u8* p3 = (u8*)CtrlObjectParam_GetCharEntry(3) + 0x3534;
+            CPcKizunaSlot* p3 = CtrlObjectParam_GetCharEntry(3)->mStatusTable.linkSlots;
             c3 = 0;
             for (int k = n3; k > 0; k--) {
-                CSysWinCharSlot* e = (CSysWinCharSlot*)p3;
-                int slot;
-                if (e->sub0 == 0) {
-                    slot = 0;
-                } else if (e->sub1 == 0) {
-                    slot = 1;
-                } else if (e->sub2 == 0) {
-                    slot = 2;
-                } else if (e->sub3 == 0) {
-                    slot = 3;
-                } else if (e->sub4 == 0) {
-                    slot = 4;
-                } else {
-                    slot = -1;
-                }
-                if (slot == -1) {
+                if (p3->FindFreeEntry() == -1) {
                     c3++;
                 }
-                p3 += 0xC4;
+                p3++;
             }
-            u8* p8 = (u8*)CtrlObjectParam_GetCharEntry(8) + 0x3534;
+            CPcKizunaSlot* p8 = CtrlObjectParam_GetCharEntry(8)->mStatusTable.linkSlots;
             count = 0;
             for (int k = n8; k > 0; k--) {
-                CSysWinCharSlot* e = (CSysWinCharSlot*)p8;
-                int slot;
-                if (e->sub0 == 0) {
-                    slot = 0;
-                } else if (e->sub1 == 0) {
-                    slot = 1;
-                } else if (e->sub2 == 0) {
-                    slot = 2;
-                } else if (e->sub3 == 0) {
-                    slot = 3;
-                } else if (e->sub4 == 0) {
-                    slot = 4;
-                } else {
-                    slot = -1;
-                }
-                if (slot == -1) {
+                if (p8->FindFreeEntry() == -1) {
                     count++;
                 }
-                p8 += 0xC4;
+                p8++;
             }
             if (count < c3) {
                 count = c3;

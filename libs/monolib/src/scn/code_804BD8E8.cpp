@@ -97,6 +97,46 @@ void* __dt__804BD8E8(ScnRmObj* obj, s32 flags) {
     return obj;
 }
 
+// Triangle descriptor referenced by the resource-entry header words.
+struct ScnTriInfo {
+    u8 field_0x00[0x04];
+    u16 idxA;         // 0x04
+    u16 field_0x06;
+    u16 idxB;         // 0x08
+    u8 field_0x0A[2];
+    u8 idxC;          // 0x0C
+    u8 idxD;          // 0x0D
+    u8 idxE;          // 0x0E
+    u8 field_0x0F;
+    u16 vtxIdx;       // 0x10 - index (x6 bytes) into the s16 vertex buffer
+    u16 field_0x12;     // 0x12 - table-select word read by EDFC/EE54/EEAC
+};
+
+// 0x24-byte resource entry (32 of them at lbl_eu_8065F428).
+struct ScnResourceEntry {
+    ml::CVec3 head;              // 0x00 - hit position
+    ml::CVec3 mid;               // 0x0C - hit normal
+    ScnTriInfo* tri;             // 0x18 - triangle info
+    f32 (*mtx)[4];               // 0x1C - transform (may be null)
+    int value;                   // 0x20
+};
+
+// 12-byte position record kept in the crossing history table.
+struct Rec12 {
+    f32 x;
+    f32 y;
+    f32 z;
+};
+
+// Overlay spanning the resource table, anchor vector and history table so
+// the walk below can use a single base register like retail does.
+struct ScnWork {
+    ScnResourceEntry entries[32];  // 0x000 (lbl_eu_8065F428)
+    f32 anchor[3];          // 0x480 (ScnResAnchorArray)
+    u8 pad[0x498 - 0x48C];  // 0x48C
+    Rec12 recs[32];         // 0x498 (ScnResHistoryRecords)
+};
+
 // Begin a registration pass over the scene resources. select picks between
 // the default matrix configuration pass (beginColiPass) and the linked-
 // object/default-table swapping pass (beginLinkPass).
@@ -111,19 +151,7 @@ void* __dt__804BD8E8(ScnRmObj* obj, s32 flags) {
 // the reference listing; control flow here follows the visible structure.
 extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, const ml::CVec3* anchor, u32 filterA, u32 filterB,
                                           s32 pushMode, u32 flag, f32 t1, f32 t2, f32 t3, f32 t4, f32 t5) {
-    // Local layout views (the shared structs are declared further down the TU).
-    struct EntL {
-        u8 pad0[0x0C];
-        f32 field_0x0C;
-        f32 field_0x10;
-        f32 field_0x14;
-        u8 pad1[0x24 - 0x18];
-    };
-    struct WorkL {
-        EntL entries[32];   // lbl_eu_8065F428
-        f32 anchor[3];      // ScnResAnchorArray
-    };
-    WorkL* w = (WorkL*)lbl_eu_8065F428;
+    ScnWork* w = (ScnWork*)lbl_eu_8065F428;
     // Retail calls this helper with the entry index; the TU-local definition
     // is declared without parameters, so go through a typed pointer.
     s32 (*recordCrossing)(s32) = (s32 (*)(s32))&ScnRes_DispatchCrossCb_EEEC;
@@ -161,11 +189,11 @@ extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, const ml::CVec3* ancho
 
     // Pass 1: walk every enabled entry, accumulate crossings.
     for (s32 i = 0; i < (s32)lbl_eu_80665988; ++i) {
-        EntL* e = &w->entries[i];
-        e->field_0x0C += cur.x;
-        e->field_0x10 += cur.y;
-        e->field_0x14 += cur.z;
-        e->field_0x10 += moveY;
+        ScnResourceEntry* e = &w->entries[i];
+        e->mid.x += cur.x;
+        e->mid.y += cur.y;
+        e->mid.z += cur.z;
+        e->mid.y += moveY;
         beginColiPass(lbl_eu_8065F32C, &base.x, 0, 1);
         if (lbl_eu_80665988 == 0) {
             continue;
@@ -176,9 +204,9 @@ extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, const ml::CVec3* ancho
                 continue;
             }
             // Distance from the tracked point to entry j's position.
-            f32 dx = base.x - w->entries[j].field_0x0C;
-            f32 dyy = base.y - w->entries[j].field_0x10;
-            f32 dz2 = base.z - w->entries[j].field_0x14;
+            f32 dx = base.x - w->entries[j].mid.x;
+            f32 dyy = base.y - w->entries[j].mid.y;
+            f32 dz2 = base.z - w->entries[j].mid.z;
             f32 distSq = dx * dx + dyy * dyy + dz2 * dz2;
             if (distSq >= dy) {
                 continue;
@@ -186,14 +214,14 @@ extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, const ml::CVec3* ancho
             f32 inv = nw4r::math::FSqrt(distSq);
             f32 scale = eps / inv;
             if (pushMode != 0) {
-                w->entries[j].field_0x0C += (t1 - scale) * dx;
-                w->entries[j].field_0x10 += (t1 - scale) * dyy;
-                w->entries[j].field_0x14 += (t1 - scale) * dz2;
+                w->entries[j].mid.x += (t1 - scale) * dx;
+                w->entries[j].mid.y += (t1 - scale) * dyy;
+                w->entries[j].mid.z += (t1 - scale) * dz2;
                 base.x += scale * dx / t1;
                 base.y += scale * dyy / t1;
                 base.z += scale * dz2 / t1;
             } else {
-                w->entries[j].field_0x10 -= scale * dyy;
+                w->entries[j].mid.y -= scale * dyy;
                 ScnResCrossNotifyFlag = 1;
             }
             ++count;
@@ -208,11 +236,11 @@ extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, const ml::CVec3* ancho
         if (!((1 << i) & lbl_eu_8066598C)) {
             continue;
         }
-        EntL* e = &w->entries[i];
-        f32 dx = base.x - e->field_0x0C;
-        f32 dyy = base.y - e->field_0x10;
-        f32 dz2 = base.z - e->field_0x14;
-        if (base.y > e->field_0x10) {
+        ScnResourceEntry* e = &w->entries[i];
+        f32 dx = base.x - e->mid.x;
+        f32 dyy = base.y - e->mid.y;
+        f32 dz2 = base.z - e->mid.z;
+        if (base.y > e->mid.y) {
             f32 distSq = dx * dx + dyy * dyy + dz2 * dz2;
             if (distSq >= dy) {
                 continue;
@@ -220,9 +248,9 @@ extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, const ml::CVec3* ancho
             f32 inv = nw4r::math::FSqrt(distSq);
             f32 scale = eps / inv;
             f32 push = scale * (t1 - scale);
-            w->entries[i].field_0x0C += push * dx;
-            w->entries[i].field_0x10 += push * dyy;
-            w->entries[i].field_0x14 += push * dz2;
+            w->entries[i].mid.x += push * dx;
+            w->entries[i].mid.y += push * dyy;
+            w->entries[i].mid.z += push * dz2;
             ScnResCrossNotifyFlag = 1;
             if (crossed == 0) {
                 crossed = recordCrossing(i);
@@ -234,7 +262,7 @@ extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, const ml::CVec3* ancho
             }
             f32 inv = nw4r::math::FSqrt(distSq);
             f32 scale = eps / inv;
-            w->entries[i].field_0x10 += scale * dyy;
+            w->entries[i].mid.y += scale * dyy;
             ScnResCrossNotifyFlag = 1;
         }
     }
@@ -243,9 +271,9 @@ extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, const ml::CVec3* ancho
     f32 bestY = base.y;
     s32 found = 0;
     for (s32 i = 0; i < (s32)lbl_eu_80665988; ++i) {
-        EntL* e = &w->entries[i];
-        if (e->field_0x10 < zero && e->field_0x10 > pos->y && e->field_0x10 < bestY) {
-            bestY = e->field_0x10;
+        ScnResourceEntry* e = &w->entries[i];
+        if (e->mid.y < zero && e->mid.y > pos->y && e->mid.y < bestY) {
+            bestY = e->mid.y;
             found = 1;
         }
     }
@@ -256,15 +284,15 @@ extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, const ml::CVec3* ancho
         f32 hi = 0.0f;
         s32 seen = 0;
         for (s32 i = 0; i < (s32)lbl_eu_80665988; ++i) {
-            EntL* e = &w->entries[i];
-            if (e->field_0x10 > zero && base.y - e->field_0x10 > lowest) {
+            ScnResourceEntry* e = &w->entries[i];
+            if (e->mid.y > zero && base.y - e->mid.y > lowest) {
                 continue;
             }
-            if (e->field_0x10 < hi || seen == 0) {
-                hi = e->field_0x10;
+            if (e->mid.y < hi || seen == 0) {
+                hi = e->mid.y;
                 seen = 1;
             }
-            if (e->field_0x10 > t4) {
+            if (e->mid.y > t4) {
                 result = 1;
             }
         }
@@ -315,38 +343,9 @@ s32 ScnRes_MoverRayProject(ml::CVec3* out, const ml::CVec3* pos, u32 filter, u32
     return 0;
 }
 
-struct ScnResourceEntry {
-    ml::CVec3 head;              // 0x00 - hit position
-    ml::CVec3 mid;               // 0x0C - hit normal
-    void* field_0x18;            // 0x18 - payload pointer
-    u32 field_0x1C;              // 0x1C
-    int value;                   // 0x20
-};
 
-// Float view of the 0x24-byte resource entry.
-struct ScnEntryF {
-    u8 field_0x00[0x0C];
-    f32 field_0x0C;              // 0x0C
-    f32 field_0x10;              // 0x10
-    f32 field_0x14;              // 0x14
-    u8 field_0x18[0x24 - 0x18];
-};
 
-// 12-byte position record kept in the crossing history table.
-struct Rec12 {
-    f32 x;
-    f32 y;
-    f32 z;
-};
 
-// Overlay spanning the resource table, anchor vector and history table so
-// the walk below can use a single base register like retail does.
-struct ScnWork {
-    ScnEntryF entries[32];  // 0x000 (lbl_eu_8065F428)
-    f32 anchor[3];          // 0x480 (ScnResAnchorArray)
-    u8 pad[0x498 - 0x48C];  // 0x48C
-    Rec12 recs[32];         // 0x498 (ScnResHistoryRecords)
-};
 
 s32 ScnRes_Notify2Word_E458(const void* from, const void* to) {
     return launchRayScan(lbl_eu_8065F32C, from, to);
@@ -387,9 +386,7 @@ extern "C" s32 ScnRes_ProjThunk_E538(ml::CVec3* out) { return ScnRes_ProjectTrac
 
 // Fetch the scale/pair table row referenced by resource entry [index].
 s32 ScnRes_FetchScaleRow_E53C(f32* dst, s32 index) {
-    s32 ofs = index * 0x24;
-    const u8* info = *(const u8* const*)(lbl_eu_8065F428 + ofs + 0x18);
-    u8 code = info[0x0F];
+    u8 code = ((ScnResourceEntry*)lbl_eu_8065F428)[index].tri->field_0x0F;
     if (code != 0) {
         s32 sel = code - 1;
         dst[0] = ((ScnTblObj*)lbl_eu_8065F32C)->field_0x4C[sel * 2];
@@ -436,27 +433,7 @@ int ScnRes_IsEntryValued_E604(int index) {
 
 extern "C" void ScnRes_XCrossCbThunk_E628(s32 flag) { ScnRes_InstallCrossCb_F3B4(flag); }
 
-// Triangle descriptor referenced by the resource-entry header words.
-struct ScnTriInfo {
-    u8 field_0x00[0x04];
-    u16 idxA;         // 0x04
-    u16 field_0x06;
-    u16 idxB;         // 0x08
-    u8 field_0x0A[2];
-    u8 idxC;          // 0x0C
-    u8 idxD;          // 0x0D
-    u8 idxE;          // 0x0E
-    u8 field_0x0F;
-    u16 vtxIdx;       // 0x10 - index (x6 bytes) into the s16 vertex buffer
-    u16 field_0x12;     // 0x12 - table-select word read by EDFC/EE54/EEAC
-};
 
-// Entry-header pointer view: word 0x18 is the triangle info, 0x1C a matrix.
-struct ScnEntryPtrs {
-    u8 field_0x00[0x18];
-    ScnTriInfo* tri;  // 0x18
-    f32* mtx;         // 0x1C
-};
 
 // Collision-manager state object (lbl_eu_8065F32C) array pointers.
 struct ScnStateObj2 {
@@ -468,8 +445,6 @@ struct ScnStateObj2 {
     u32* table;          // 0x28 - mask table read by EDFC/EE54/EEAC
 };
 
-void PSMTXMultVec(const f32* m, const f32* src, f32* dst);
-
 // Project the tracked height position onto the triangle of resource entry 0,
 // resolving the closest point across the three edge pairs. Returns 1 when a
 // projected position was written to out, 0 when no data is active.
@@ -478,7 +453,7 @@ s32 ScnRes_ProjectTracked(ml::CVec3* out) {
         return 0;
     }
 
-    ScnEntryPtrs* e = (ScnEntryPtrs*)lbl_eu_8065F428;
+    ScnResourceEntry* e = (ScnResourceEntry*)lbl_eu_8065F428;
     ScnTriInfo* info = e->tri;
     ScnStateObj2* st = (ScnStateObj2*)lbl_eu_8065F32C;
 
@@ -493,7 +468,7 @@ s32 ScnRes_ProjectTracked(ml::CVec3* out) {
     ml::CVec3 xf;
     const ml::CVec3* q = &pos;
     if (e->mtx != NULL) {
-        PSMTXMultVec(e->mtx, &pos.x, &xf.x);
+        PSMTXMultVec(e->mtx, (const Vec*)&pos, (Vec*)&xf);
         q = &xf;
     }
 
@@ -631,7 +606,7 @@ s32 ScnRes_ProjectTracked(ml::CVec3* out) {
 s32 ScnRes_ReadTableByte_EDFC(u32* dst, u32 mask, u32 index, u32 offset) {
     ScnResourceEntry* entries = (ScnResourceEntry*)lbl_eu_8065F428;
     u32* table = ((ScnStateObj2*)lbl_eu_8065F32C)->table;
-    u32 sel = ((ScnTriInfo*)entries[index].field_0x18)->field_0x12;
+    u32 sel = entries[index].tri->field_0x12;
     if (table[sel] & mask) {
         *dst = ((u8*)&table[sel + 1])[offset];
         return 1;
@@ -649,7 +624,7 @@ int ScnRes_ScanFlaggedEntry_EE54(u32 flags) {
         ScnResourceEntry* p = (ScnResourceEntry*)lbl_eu_8065F428;
         u32* table = ((ScnStateObj2*)lbl_eu_8065F32C)->table;
         for (; count > 0; --count) {
-            u32 sel = ((ScnTriInfo*)p->field_0x18)->field_0x12;
+            u32 sel = p->tri->field_0x12;
             if (flags & table[sel]) {
                 return 1;
             }
@@ -666,7 +641,7 @@ int ScnRes_ScanFlaggedEntry_EE54(u32 flags) {
 int ScnRes_IsEntryFlagged_EEAC(u32 flags, u32 index) {
     ScnResourceEntry* entries = (ScnResourceEntry*)lbl_eu_8065F428;
     u32* table = ((ScnStateObj2*)lbl_eu_8065F32C)->table;
-    u32 sel = ((ScnTriInfo*)entries[index].field_0x18)->field_0x12;
+    u32 sel = entries[index].tri->field_0x12;
     return (flags & table[sel]) != 0 ? 1 : 0;
 }
 #pragma pop
@@ -790,8 +765,8 @@ s32 ScnRes_ValidateCrossing(s32 idx) {
 s32 ScnRes_RecordCrossing(s32 index) {
     ScnWork* w = (ScnWork*)lbl_eu_8065F428;
     const f32 thrMin = -0.05f;
-    ScnEntryF* e = &w->entries[index];
-    f32 y = e->field_0x10;
+    ScnResourceEntry* e = &w->entries[index];
+    f32 y = e->mid.y;
     if (y >= thrMin) {
         if (y >= 0.5f) {
             lbl_eu_80665978++;
@@ -803,10 +778,10 @@ s32 ScnRes_RecordCrossing(s32 index) {
         Rec12* slot = &w->recs[n];
         // The projection math rounds the coordinates to single precision
         // while the history record keeps the raw field values.
-        double xd = e->field_0x0C;
-        double zd = e->field_0x14;
-        slot->x = e->field_0x0C;
-        slot->z = e->field_0x14;
+        double xd = e->mid.x;
+        double zd = e->mid.z;
+        slot->x = e->mid.x;
+        slot->z = e->mid.z;
         s32 cnt = lbl_eu_80665978;
         const f32 limHi = -0.79f;
         const f32 limLo = -0.4f;
@@ -824,8 +799,8 @@ s32 ScnRes_RecordCrossing(s32 index) {
         }
         lbl_eu_80665974++;
     }
-    if (ScnResGroundCrossFlag == 0 && e->field_0x10 < ScnResHeightThreshold) {
-        f32 t = w->anchor[2] * e->field_0x14 + w->anchor[0] * e->field_0x0C;
+    if (ScnResGroundCrossFlag == 0 && e->mid.y < ScnResHeightThreshold) {
+        f32 t = w->anchor[2] * e->mid.z + w->anchor[0] * e->mid.x;
         if (t < 0.0f) {
             ScnResGroundCrossFlag = 1;
         }

@@ -15,7 +15,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" declarations (non-lbl_*, imports) | 1977 |
 | extern "C" definitions (forced names) | 1219 |
 | `self`/register-style params | 1921 |
-| `void*` (params + locals) | 4202 |
+| `void*` (params + locals) | 4201 |
 | raw pointer offset arithmetic | 1115 |
 | deref-through-cast arithmetic | 242 |
 | inline asm / `register` | 116 |
@@ -49,8 +49,8 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 12868 | 1949272 |
-| **clean** | 5699 | 942460 |
-| accepted but dirty | 2264 | 427736 |
+| **clean** | 5700 | 942540 |
+| accepted but dirty | 2263 | 427656 |
 | accepted, body unlocated | 4905 | 579076 |
 
 - Clean TUs (every target clean): **74** / 665
@@ -59,7 +59,7 @@ Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| void* | 1010 |
+| void* | 1009 |
 | extC-def | 829 |
 | pseudo-member | 377 |
 | self | 282 |
@@ -94,14 +94,14 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 2148  |  inside accepted functions: **368**  |  unmatched: 1780
+- expression sites: 2149  |  inside accepted functions: **369**  |  unmatched: 1780
 
 | expression shape | sites | accepted |
 |---|---|---|
 | `cast_byte_ptr_arith` | 889 | 182 |
 | `ptr_offset_deref` | 406 | 65 |
 | `cast_byte_offset_deref` | 372 | 34 |
-| `subscript_on_cast` | 242 | 34 |
+| `subscript_on_cast` | 243 | 35 |
 | `reinterpret_arith` | 225 | 49 |
 | `cast_int_arith` | 14 | 4 |
 
@@ -266,7 +266,7 @@ Top TUs by view debt:
 | libs/monolib/src/scn/code_8047D2AC.cpp | 12 | 4 | 19 | 19 | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 |
 | libs/monolib/src/scn/code_8049431C.cpp | 2 | 3 | 2 | 3 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/code_804BC9EC.cpp | 2 | 2 | 0 | 6 | 26 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 44 | 0 |
-| libs/monolib/src/scn/code_804BD8E8.cpp | 14 | 8 | 3 | 12 | 1 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 4 | 2 |
+| libs/monolib/src/scn/code_804BD8E8.cpp | 14 | 8 | 3 | 11 | 1 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 5 | 3 |
 | libs/monolib/src/scn/code_804BF59C.cpp | 2 | 3 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/util/CPathUtil.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/util/MemManager.cpp | 1 | 0 | 0 | 22 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 12 | 0 |
@@ -2125,11 +2125,11 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 4,
   "ptr_arith": 1,
-  "ptr_sites": 4,
-  "ptr_sites_accepted": 2,
+  "ptr_sites": 5,
+  "ptr_sites_accepted": 3,
   "schedule_pragma": 0,
   "self_params": 3,
-  "void_ptr": 12
+  "void_ptr": 11
  },
  "libs/monolib/src/scn/code_804BF59C.cpp": {
   "asm_insn_shim": 0,

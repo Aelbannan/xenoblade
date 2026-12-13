@@ -702,7 +702,7 @@
    "pseudo_member": 4,
    "ptr_arith": 1,
    "self_params": 3,
-   "void_ptr": 12
+   "void_ptr": 11
   },
   "libs/monolib/src/scn/code_804BF59C.cpp": {
    "extern_c_nonlbl_decl": 2,

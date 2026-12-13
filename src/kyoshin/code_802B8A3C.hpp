@@ -5,17 +5,8 @@
 #include "monolib/math/Random.hpp"
 
 #include "kyoshin/cf/CBattleManager.hpp"
-
-// Local minimal layout for the gimmick list consumed by getReslistB48.
-struct OrderGimmickNode {
-    OrderGimmickNode* next; // 0x00
-    u8 _04[4];              // 0x04..0x07
-    u8* object;           // 0x08
-};
-struct OrderGimmickList {
-    u8* field_00;         // 0x00
-    OrderGimmickNode* head; // 0x04
-};
+#include "kyoshin/cf/CfMapEffectManager.hpp"
+#include "kyoshin/ObjListAccess.hpp"
 
 // Battle-manager view for the two offsets this unit touches: the battle
 // object-list sentinel at +0x48 and the active-battle s16 flag at +0x20C8
@@ -94,9 +85,7 @@ extern OrderConfigEntry lbl_eu_8053B840[];
 // C-ABI function imports (retail symbols are unmangled C -> extern "C").
 extern "C" {
     int                 RequestVoicePlayback(cf::CCharVoice* voicePtr, int voiceId, int arg);
-    void*               MapFx_ResolveOwner(void* r3);
 }
-OrderGimmickList*   getReslistB48();
 void*               HpVoice_FindBySubState(int arg);
 
 // C++-mangled retail helper findObjectById__Fi (actor id -> action source).

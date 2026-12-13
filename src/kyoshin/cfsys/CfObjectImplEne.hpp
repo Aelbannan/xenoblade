@@ -10,6 +10,7 @@
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "kyoshin/cfsys/CfObjectImplMove.hpp"
+#include "kyoshin/cf/CfMapEffectManager.hpp"
 
 // cf::CfObjectImplEne itself is declared in kyoshin/cfsys/CfObjectImpl.hpp.
 
@@ -490,7 +491,6 @@ extern "C" {
 void CharEffInit(void* a, void* b, void* c);
 void attachOwner(void* self, void* owner);
 void* lookupCA0By45C0(void* self);
-void* MapFx_ResolveOwner(void* src);
 void registerBattleActor(void* mgr, void* obj);
 int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
 void schedClearFlag15Update(CSchedule* self);

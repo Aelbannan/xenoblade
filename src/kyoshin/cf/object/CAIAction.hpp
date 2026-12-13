@@ -250,8 +250,6 @@ struct CAIActionQuery {
 // code_802B8A3C.hpp / the other ~30 TU-local declarations (divergent extern
 // "C" type lists for one symbol break every TU whose include chain pulls two
 // of them together with "illegal function overloading" 10197).
-
-extern "C" void* MapFx_ResolveOwner(void*);          // -> MapFx_ResolveOwner
 // NOTE (agent pi-019fef06, 2026-08-11): the two declarations below were
 // changed from CAIActionEnumHolder* to void* to match the identical extern
 // "C" declarations already in CVision.hpp (included alongside this header
@@ -275,6 +273,7 @@ extern "C" void* findObjB28ById(s32);
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
+#include "kyoshin/cf/CfMapEffectManager.hpp"
 extern "C" int rand(void);
 extern "C" f32 CREvtLight_DistToTarget(void*, void*);
 extern "C" int CREvtLight_AngleState(void*, void*);

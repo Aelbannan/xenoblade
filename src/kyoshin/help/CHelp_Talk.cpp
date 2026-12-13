@@ -27,11 +27,11 @@ void CHelp_Talk::reset() {
 // under mw_version="GC/3.0a5.2".
 UNKWORD CHelp_Talk::isTriggered() {
     // Get the current voice action for player 0.
-    CVoiceRec* voice = static_cast<CVoiceRec*>(MapFx_ResolveOwner(CfGameManager::getPlayer(0)));
+    CfObjectActor* voice = MapFx_ResolveOwner(CfGameManager::getPlayer(0));
     bool voiceActive = false;
 
     if (voice != nullptr) {
-        u32* ret = voice->field_04->vf30();
+        u32* ret = (u32*)static_cast<CObjectState*>(voice->CActorState::unk4)->getStateData();
         u32 localVal = *ret;
 
         if (testActorStatus(voice, &localVal, 1) != 0) {

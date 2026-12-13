@@ -462,7 +462,7 @@ void CUIBattleManager::Move() {
         if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x10000000) == 0) {
             player = cf::CfGameManager::getPlayer(0);
             if (player != NULL) {
-                actor = static_cast<CUIBattleActor*>(MapFx_ResolveOwner(NULL));
+                actor = reinterpret_cast<CUIBattleActor*>(MapFx_ResolveOwner(NULL));
                 vcallRes = *vslot<GetU32Fn>(actor->field_04, 0x30)(actor->field_04);
                 if (testActorStatus(actor, &vcallRes, 0x803) != 0) {
                     if (CMenuArtsSelect_isCreated() == 0) {

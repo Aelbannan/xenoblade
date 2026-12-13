@@ -42,8 +42,6 @@ extern u32 gQuestBdatTables[];
 
 
 
-void* getReslistB68();
-void* getReslistBC8();
 // Scene pose block comes from the typed view in the header
 // (ScnXformBlock, returned by CScn::findCamera).
 // Naturally-mangled retail helpers (MWCC emits these exact symbols).
@@ -93,6 +91,7 @@ int SymMark_IsNew(u32 regionBase) {
 
 // Render-gate globals/callees (declared locally to avoid header conflicts).
 #include "kyoshin/code_801F3BE0.hpp"
+#include "kyoshin/ObjListAccess.hpp"
 extern u32 gmPauseFlags;
 // C++-linkage helpers - retail emits the mangled forms
 // SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo / drawLayout__FPQ34nw4r3lyt6Layout...

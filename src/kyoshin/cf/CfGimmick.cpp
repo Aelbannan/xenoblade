@@ -525,9 +525,9 @@ extern "C" int CfGimmick_QueryTrigger(u32 mask, CfGimmickCollider* gimmick, cons
             return 1;
     } else if (mask & 0xC0) {
         // Fight-list scan, then optionally the player scan.
-        CfGimmickList* list = getReslistB48();
-        for (CfGimmickListNode* n = list->head->next; n != list->head; n = n->next) {
-            if (jumptable_eu_80535830[gimmick->kind](gimmick, n->object->CfObject_getPosVector(), point))
+        reslist<cf::CfObject*>* list = getReslistB48();
+        for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
+            if (jumptable_eu_80535830[gimmick->kind](gimmick, (*it)->CfObject_getPosVector(), point))
                 return 1;
         }
         if (mask & 0x80) {
@@ -551,9 +551,9 @@ extern "C" int CfGimmick_QueryTrigger(u32 mask, CfGimmickCollider* gimmick, cons
         }
     } else if (gGimmickPartyFlags & 4) {
         // Enemy list.
-        CfGimmickList* list = getReslistB68();
-        for (CfGimmickListNode* n = list->head->next; n != list->head; n = n->next) {
-            if (jumptable_eu_80535830[gimmick->kind](gimmick, n->object->CfObject_getPosVector(), point))
+        reslist<cf::CfObject*>* list = getReslistB68();
+        for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
+            if (jumptable_eu_80535830[gimmick->kind](gimmick, (*it)->CfObject_getPosVector(), point))
                 return 1;
         }
     } else if (mask & 0x10) {
@@ -661,13 +661,13 @@ extern "C" void CfGimmick_ApplyPartyMoveSpeedGated(float value) {
 // Scans the fight list for a player whose (id >> 4) matches playerId and is
 // still alive (vtable +0x128 HP query > 0); returns 0 in that case.
 extern "C" int CfGimmick_CheckFightListPlayerAlive(u32 playerId) {
-    CfGimmickList* list = getReslistB48();
-    CfGimmickListNode* node = list->head->next;
+    reslist<cf::CfObject*>* list = getReslistB48();
+    reslist<cf::CfObject*>::iterator it = list->begin();
     int result = 1;
     float zero = 0.0f;
-    while (node != list->head) {
+    while (it != list->end()) {
         // List objects are the CfPlayerSpot subobject (+0x3E9C) of the player.
-        CfPlayerBase* base = static_cast<CfPlayerBase*>((CfPlayerSpot*)node->object);
+        CfPlayerBase* base = static_cast<CfPlayerBase*>((CfPlayerSpot*)*it);
         if ((int)base->id456C >> 4 == playerId) {
             float hp = base->CActorParam_getHp();
             // Retail materializes the le-test through cror/mfcr/extrwi.
@@ -675,7 +675,7 @@ extern "C" int CfGimmick_CheckFightListPlayerAlive(u32 playerId) {
             if (!lowHP)
                 result = 0;
         }
-        node = node->next;
+        ++it;
     }
     return result;
 }

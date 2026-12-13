@@ -108,6 +108,7 @@ namespace nw4r { namespace db { void Panic(const char* file, int line, const cha
 namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/ObjListAccess.hpp"
 
 // ---- retail data symbols (small-data / absolute addressing per retail) ----
 u32 spMiniMap2;
@@ -144,8 +145,6 @@ void bdatGetPosXYZ(ml::CVec3* out, u32 index);
 int sprintf(char*, const char*, ...);
 // (memberized: MiniMapRequestMapImage -> CMMMapImg::MiniMapRequestMapImage; declaration moved into class CMMMapImg)
 }
-void* getReslistBC8();
-void* getReslistB68();
 void* CPartsChange_GetLandmarkTable();
 void MiniMapRebuildGimmickPanes(void* self);
 void MiniMapPlaceMarkers(void* self, u32 row);

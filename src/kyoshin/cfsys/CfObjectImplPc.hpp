@@ -875,8 +875,6 @@ struct CfObjectImplPcEvt {
 extern "C" {
 void CharEffInit(void* a, void* b, void* c);
 void attachOwner(void* self, void* owner);
-
-void* MapFx_ResolveOwner(void* src); // canonical void* form (CAIAction/CtrlPc owners)
 // Enum-list helper family: single canonical extern "C" void* forms
 // (CVision.hpp owner) so TUs including several of these headers see one
 // declaration per retail name (MWCC 10197). Opaque pointers - ABI unchanged.
@@ -904,6 +902,7 @@ void calcBattleDamage(int a, void* obj, int c);
 
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
+#include "kyoshin/cf/CfMapEffectManager.hpp"
 }
 u32 CfRes_getHeapHandle();
 void CCharVoiceMan_EnqueuePcStateVoice(void* obj);

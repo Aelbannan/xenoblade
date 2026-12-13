@@ -10,7 +10,6 @@
 
 // Unit-private imports (retail symbol names - keep linkage/signatures verbatim)
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern "C" void* MapFx_ResolveOwner(void* obj);
 // Shared-arc text value (unmangled retail symbol); feeds setLayoutTextBoxFont.
 // 4-short colour pairs read off a pane (unmangled retail symbol).
 void EneSt_RegisterPanel(CMenuEnemyState* state, u32 actorId);
@@ -347,6 +346,7 @@ class CfObjectMove;    // forward (getCfObjectPc param type, getPlayer return)
 #include "kyoshin/cf/CBattleManager.hpp"
 
 #include "kyoshin/CTaskGame.hpp"
+#include "kyoshin/cf/CfMapEffectManager.hpp"
 
 // findObjectById(BOOL)/getCfObjectPc(CfObjectMove*) declared (not extern "C")
 // - MWCC's own C++ mangling matches the retail linker names
@@ -379,8 +379,6 @@ extern u8 sEnemyMenuOnceFlag;        // once-guard byte
 extern f32 sEnemyPulseVector[];    // mutable pulse vector (shake/scale-like)
 extern const f32 sEnemyPanelAnimMarker; // anim-state marker value
 extern const f64 sEnemyTextDoubleBias; // damage-text double bias
-
-extern "C" void* MapFx_ResolveOwner(void* obj);
 // sdata2 member aliases (after the last local decl, before later uses).
 void CfModel_NotifyReady(void* model);
 

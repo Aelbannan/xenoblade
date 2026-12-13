@@ -1077,7 +1077,7 @@ void init_6800(){}
 void init_68A8(){}
 void init_6AF4(){}
 UnkClass_805764CC* getGameMgr() { return getInstance(); }
-extern "C" void* getListB28__Fv() { return &getInstance()->field_0xB28; }
+reslist<cf::CfObject*>* getListB28() { return &getInstance()->field_0xB28; }
 reslist<cf::CfObject*>* getReslistC08() { return &getInstance()->field_0xC08; }
 reslist<cf::TboxInfo>* getReslistC48() { return &getInstance()->field_0xC48; }
 extern "C" reslist<cf::CfObject*>* prepareReslistC28() {
@@ -1810,7 +1810,7 @@ extern "C" void walkListByItemId(u32 arg1, u32 arg2) {
     // node declared first so its vreg is born earliest (retail colors it
     // r31); source follows and lands in r30.
     u32 node;
-    const F8C0ListSource* source = (const F8C0ListSource*)getListB28__Fv();
+    const F8C0ListSource* source = (const F8C0ListSource*)getListB28();
     // Stack slots (MWCC reverse-decl allocation): outerIter=sp+0x10,
     // dest=sp+0xC, innerIter=sp+0x8.
     F8C0IteratorNode outerIter;
@@ -2633,7 +2633,7 @@ void reloadMatchingItems(UnkClass_805764CC* mgr, const F8C0ListSource* list) {
         if (testObj68bit6((u8*)p + 0x3e9c) == 0) {
             u8 matched = (u8)getEneBdatColumn__Q22cf11CfObjectEneFPCc(p, "POP_TIME");
             if (matched != 0 && CPartsChange_CheckReloadGate(ctx) == 0 &&
-                cfCam_queryVoxArts(reinterpret_cast<cf::CVoiceRec*>(p), 0x802) != 0) {
+                cfCam_queryVoxArts(static_cast<cf::CfObjectActor*>(p), 0x802) != 0) {
                 CfObjectMove_setRegionAttached((u8*)p + 0x3e9c, 0);
                 if (big != 0) {
                     orObj68bit6((u8*)p + 0x3e9c);
@@ -2875,7 +2875,7 @@ bool probeReadyLists() {
         __register_global_object(sFactoryMgrInstance, (void*)__dt__17UnkClass_805764CCFv, sFactoryMgrRegisterNode);
         sFactoryMgrInitialized = 1;
     }
-    if (!listReady45A0(getListB28__Fv())) {
+    if (!listReady45A0(getListB28())) {
         return false;
     }
     if (!listReady45A0(getReslistB48())) {
@@ -5120,8 +5120,8 @@ int scaleAboveZero() {
 // Singleton reslist addressors and first-item helpers.
 reslist<cf::CfObject*>* getReslistB48() { return &getInstance()->field_0xB48; }
 reslist<cf::CfObject*>* getReslistB68() { return &getInstance()->field_0xB68; }
-void* getReslistB88() { return &getInstance()->field_0xB88; }
-void* getReslistBE8() { return &getInstance()->field_0xBE8; }
+reslist<cf::CfObject*>* getReslistB88() { return &getInstance()->field_0xB88; }
+reslist<cf::CfObject*>* getReslistBE8() { return &getInstance()->field_0xBE8; }
 reslist<cf::CfObject*>* getReslistBC8() { return &getInstance()->field_0xBC8; }
 cf::CfObject* resetMgrReslist() { return reslistFirstItem(getInstance()); }
 void* firstReslistB28() { return reslistFirstItem(&getInstance()->field_0xB28); }

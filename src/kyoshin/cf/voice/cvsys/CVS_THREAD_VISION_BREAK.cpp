@@ -9,11 +9,10 @@
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "monolib/math/Random.hpp"
 #include "monolib/util/reslist.hpp"
+#include "kyoshin/cf/CfMapEffectManager.hpp"
+#include "kyoshin/ObjListAccess.hpp"
 
 // TU-local helper declarations (moved from CVS_THREAD_VISION_BREAK.hpp).
-// Global object-manager list accessor (C++ linkage; retail mangled name
-// getListB28__Fv). Returns a reslist of CfObject pointers.
-reslist<cf::CfObject*>* getListB28();
 
 // Voice-ID tables indexed by mtRand(3) (halfword entries).
 extern s16 visionBreakLateVoiceIds[4]; // Voice IDs for field_0x24 >= 3 phase
@@ -22,7 +21,6 @@ extern s16 visionBreakEarlyVoiceIds[4]; // Voice IDs for field_0x24 < 3 phase
 // C-linkage imports from sibling voice TUs (retail-unmangled names).
 extern "C" {
     int           RequestVoicePlayback(cf::CCharVoice* voicePtr, int voiceId, int arg);
-    void*         MapFx_ResolveOwner(void* obj);
 }
 CVoiceHandle* HpVoice_FindBySubState(int arg);
 

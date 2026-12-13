@@ -11,21 +11,6 @@
 #include <cstring>
 
 // TU-local helper declarations (moved from CVS_THREAD_BATTLE_END.hpp).
-// Intrusive voice list returned by the global voice-item manager.
-// Layout mirrors kyoshin/cf/CfGameManagerUnityHelpers.hpp.
-struct ItemListNode {
-    ItemListNode* next;   // 0x00
-    u32 field_0x4;        // 0x04
-    u8*  object;          // 0x08: embedded CCharVoice (handle+0x3E9C)
-};
-struct ItemListManager {
-    u32 field_0x0;        // 0x00
-    ItemListNode* sentinel; // 0x04
-};
-// Voice/actor-manager list accessor (retail mangled name getListB28__Fv -
-// a global-scope C++ function with no args, so plain C++ linkage is correct).
-ItemListManager* getListB28();
-
 // Voice-ID tables defined at the end of this TU (name-guess markers are
 // attached to the definitions).
 extern u32 BattleEndVoiceIds[];
@@ -34,6 +19,8 @@ extern u32 BattleEndForcedVoiceIdsA[2];
 extern u32 BattleEndForcedVoiceIdsB[2];
 
 #include "kyoshin/cf/object/CActorParam.hpp"
+#include "kyoshin/ObjListAccess.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
 
 namespace cf {
 
@@ -82,21 +69,12 @@ void CVS_THREAD_BATTLE_END::initSlots() {
     u8 live = self->field_0x3a;
     if (live == 0) {
         // No forced direction: scan the manager's voice list for a live one.
-        ItemListManager* mgr = getListB28();
-        ItemListNode* node = mgr->sentinel->next;
-        while (node != mgr->sentinel) {
-            // node->object points at the embedded CCharVoice (handle+0x3E9C);
-            // recover the owning CVoiceHandle.
-            CVoiceHandle* handle = (CVoiceHandle*)node->object;
-            if (handle != NULL) {
-                handle = (CVoiceHandle*)((u8*)handle - 0x3E9C);
-            }
-            // Real virtual call -> lwz r12,0(r3) dispatch (not r4 FP temp).
-            if (reinterpret_cast<cf::CActorParam*>(handle)->CActorParam_isBattleLocked() != 0) {
+        reslist<cf::CfObject*>* list = getListB28();
+        for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
+            if (static_cast<cf::CfObjectActor*>(*it)->CActorParam_isBattleLocked() != 0) {
                 live = 1;
                 goto store;
             }
-            node = node->next;
         }
         live = 0;
     }

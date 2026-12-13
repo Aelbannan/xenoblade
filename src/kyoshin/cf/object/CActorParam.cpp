@@ -51,7 +51,6 @@ extern "C" void SysWinLog_ScanDeviceOwners(void*);
 int classifyBattleCommand(int);
 int isBattleEventKind3(int); // battle-state status-id classifier (CBattleState.cpp)
 bool isBattleStatusValid(unsigned int);
-extern "C" void* MapFx_ResolveOwner(void*);
 extern void* findObjectById(int);            // C++ linkage -> findObjectById__Fi
 
 void broadcastBattleDamage(void*, void*, s32, s32, s32, s32, void*);
@@ -64,6 +63,7 @@ extern "C" int IdTable_GetSumMax(void*, int, s32*, s32*); // dual accessor (CUnk
 extern "C" int rand(void);
 #include "kyoshin/code_8028130C.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
+#include "kyoshin/cf/CfMapEffectManager.hpp"
 void CCharVoiceMan_EnqueueGaugeClampVoice(int a, int b, int c);
 
 

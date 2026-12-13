@@ -65,6 +65,7 @@ static PluginFuncData sBtlPluginFuncs[] = {
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cf/object/CAIActionApi.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/cf/CfMapEffectManager.hpp"
 
 namespace cf {
 // Intrusive ring-list node used by CBattleManager's unit list (sentinel at +0x8).
@@ -107,7 +108,6 @@ extern "C" {
     void routeVisionSlotFx(void* vision, void* visionList, int a, int b, int c);
 
     // Voice / action helpers
-    void* MapFx_ResolveOwner(void* source);
     void aiRebootAction(void* self);
 
     // PTG / tension helpers

@@ -199,13 +199,13 @@ void SysWinLog_PollBattleEnd() {
                     cf::CfGameManager::queueEventId(0xC);
                 }
             }
-            // Player voice/action range check: both sides call the same virtual.
+            // Player hit-rate window check: both sides call the same virtual.
             bool inRange;
-            cf::CfObject* obj = (cf::CfObject*)MapFx_ResolveOwner(cf::CfGameManager::getPlayer(0));
-            if (obj != 0) {
+            cf::CfObjectActor* actor = MapFx_ResolveOwner(cf::CfGameManager::getPlayer(0));
+            if (actor != 0) {
                 inRange = false;
-                if (0.0f < obj->CfObject_getHeightDiff() &&
-                    obj->CfObject_getHeightDiff() < 0.15f) {
+                if (0.0f < actor->CActorParam_getHitRate() &&
+                    actor->CActorParam_getHitRate() < 0.15f) {
                     inRange = true;
                 }
             } else {
@@ -235,32 +235,24 @@ void SysWinLog_PollBattleEnd() {
 void SysWinLog_CheckOpenGate() {
     int result;
     u32 n;
-    CSysWinActorList* list = getListB28();
+    reslist<cf::CfObject*>* list = getListB28();
     // Declaration order drives MWCC callee-saved coloring (retail colors the
-    // walk pointer r29 and the adjusted device base r30).
-    u8* base;
-    CSysWinActorListNode* node = list->sentinel->next;
-    while (node != list->sentinel) {
-        // First usable-gate call takes the base pointer as a pure argument
+    // walk pointer r29 and the actor r30).
+    cf::CfObjectActor* actor;
+    for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
+        // First usable-gate call takes the actor as a pure argument
         // expression (retail keeps it in the caller-temp r3, not a
         // callee-saved); only the arts-state half below materializes it.
-        if (((cf::CActorParam*)(node->object != 0 ? node->object - 0x3E9C
-                                                  : node->object))
-                ->CActorParam_isBattleLocked() == 0) {
+        if (static_cast<cf::CfObjectActor*>(*it)->CActorParam_isBattleLocked() == 0) {
             result = 0;
             goto done;
         }
-        base = node->object;
-        if (base != 0) {
-            base -= 0x3E9C;
-        }
-        u32 x = ((CSysWinSubResult*)((cf::CObjectState*)((CSysWinOwnerSubView*)base)->field_0x4)
-                    ->getStateData())->field_0;
-        if (testActorStatus(base, &x, 0x1d) != 0) {
+        actor = static_cast<cf::CfObjectActor*>(*it);
+        u32 x = *(u32*)static_cast<cf::CObjectState*>(actor->CActorState::unk4)->getStateData();
+        if (testActorStatus(actor, &x, 0x1d) != 0) {
             result = 0;
             goto done;
         }
-        node = node->next;
     }
     // All actors passed the gates: result = 1 on the loop fall-through only
     // (the failure paths jump past this, matching retail's volatile r0).
@@ -706,17 +698,16 @@ extern "C" void SysWinLog_ScanDeviceOwners(CSysWinDevice* device) {
         ((cf::CActorParam*)device)->CActorParam_isBattleLocked() == 0) {
         return;
     }
-    CSysWinActorList* list = getListB28();
-    CScenarioLogOwner* found;
-    CScenarioLogOwner* owner;
-    CSysWinActorListNode* node = list->sentinel->next;
-    while (node != list->sentinel) {
-        owner = (CScenarioLogOwner*)(node->object != 0 ? node->object - 0x3E9C
-                                                      : node->object);
+    reslist<cf::CfObject*>* list = getListB28();
+    cf::CfObjectActor* found;
+    cf::CfObjectActor* owner;
+    _reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext;
+    while (node != list->mStartNodePtr) {
+        owner = static_cast<cf::CfObjectActor*>(node->mItem);
         int result;
-        u16 h = owner->field_0x3F28;
+        u16 h = owner->unk8C_3;
         if (h == 1) {
-            u32 flags = owner->field_0x3374;
+            u32 flags = owner->unk3374;
             result = 1;
             if ((flags & 0x4000) == 0) {
                 if ((flags & 0x8000) == 0) {
@@ -732,7 +723,7 @@ extern "C" void SysWinLog_ScanDeviceOwners(CSysWinDevice* device) {
             found = owner;
             goto emit;
         }
-        node = node->next;
+        node = node->mNext;
     }
     // Loop fell through with no matching owner: pass null. (The
     // found-owner path jumps past this default, matching retail.)

@@ -724,7 +724,6 @@ extern void* findObjectById(int id);
 
 // C-linkage imports (retail symbol names are unmangled - keep verbatim).
 extern "C" {
-void* MapFx_ResolveOwner(void* source);
 
 void updatePosition(void* self);
 
@@ -850,3 +849,4 @@ struct CfMoveSndParam {
 // the leaf overrides): mode byte at +0xA, an ASCII digit at +0x1C.
 // CfMoveReqParam: defined with its interface in kyoshin/cf/IActParamEvent.hpp.
 #include "kyoshin/cf/IActParamEvent.hpp"
+#include "kyoshin/cf/CfMapEffectManager.hpp"

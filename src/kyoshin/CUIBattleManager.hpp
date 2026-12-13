@@ -8,9 +8,9 @@
 #include <nw4r/lyt/lyt_arcResourceAccessor.h>
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/cf/CfMapEffectManager.hpp"
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern "C" void* MapFx_ResolveOwner(void* r3);
 
 // Accessor teardown helper (code_80135FDC.cpp); retail symbol is the
 // Itanium-mangled name, so declare unmangled.

@@ -108,7 +108,6 @@ extern "C" long __ptmf_test(void* ptmf);
 // __ptmf_cmpr/__ptmf_test, never dispatched here.
 typedef void (cf::CVS_THREAD::*VoiceManPmf)();
 extern "C" VoiceManPmf voiceNoopPmfEntry;
-extern "C" void* MapFx_ResolveOwner(void* src);
 extern "C" void unlinkFactoryById(void* owner, cf::IFactoryEvent* event);
 extern "C" cf::CfObjectImplPc18* getCfObjectPc__FPQ22cf12CfObjectMove(void* owner);
 extern "C" cf::CVS_THREAD* BtlBeg_PlayLine_0344(void* src);
@@ -120,6 +119,7 @@ extern "C" cf::CVS_THREAD* playFaintVoice();
 int CCharVoiceMan_EnqueueFaintVoice(void);
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
+#include "kyoshin/cf/CfMapEffectManager.hpp"
 extern "C" cf::CVS_THREAD* BattleGaugeTierVoiceGate();
 extern "C" cf::CVS_THREAD* PlayRandomVoice(CVoiceHandle* actor);
 extern "C" cf::CVS_THREAD* TutorialList_PlayTutorialVoice();

@@ -414,15 +414,15 @@ void GimSetVisionResumeDist(CGimmickGlobal* gimmickGlobal, f32 value) {
         // for the clear instead of reusing the test's value)
         *(volatile u32*)&gimmickGlobal->mFlags &= ~0x20;
     }
-    CfGimmickList* list = getReslistB48();
+    reslist<cf::CfObject*>* list = getReslistB48();
     cf::CfObjectActor* obj;
-    CfGimmickListNode* node = list->head->next;
-    while (node != list->head) {
-        obj = static_cast<cf::CfObjectActor*>((cf::CfObjectMove*)node->object);
+    reslist<cf::CfObject*>::iterator it = list->begin();
+    while (it != list->end()) {
+        obj = static_cast<cf::CfObjectActor*>(*it);
         u32 local = *(u32*)static_cast<cf::CObjectState*>(obj->cf::CActorState::unk4)->getStateData();
         if (testActorStatus(obj, (int*)&local, 3) == 0)
             obj->CfObject_pushRefreshValue(value);
-        node = node->next;
+        ++it;
     }
     for (s32 i = 0; i < 3; i++) {
         cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(i));

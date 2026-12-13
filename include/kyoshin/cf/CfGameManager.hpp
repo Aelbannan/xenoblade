@@ -529,7 +529,6 @@ namespace cf {
 extern "C" void CfObjectMove_relaySubB0Slot2C(void* gmObj);
 }
 extern "C" u32 gEffectSystem[];
-void* getReslistB88();
 extern "C" void func_80141B54();
 extern "C" void func_8006A12C();
 extern "C" void func_8006A1A0();

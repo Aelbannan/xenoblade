@@ -33,8 +33,6 @@ static const u64 sArtsSelectFlags[12] = {
 // keeps the call-site relocs at the retail unmangled names.
 extern "C" int checkArtsFull(void* param, void* actor, int flags);
 
-extern "C" void* MapFx_ResolveOwner(void* src);
-
 // float constants (retail .sdata2 pool) used by the effect-dispatch paths
 extern const float lbl_eu_80667464;
 extern const float lbl_eu_80667468;
@@ -369,6 +367,7 @@ extern int IdTable_GetSum(void* self, int id, void* out);
 extern int getAnimEff(void* obj);
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
+#include "kyoshin/cf/CfMapEffectManager.hpp"
 extern int ColiQuerySpecDispatch(void* self, void* src, int a, int b);
 
 // ---------------------------------------------------------------------------

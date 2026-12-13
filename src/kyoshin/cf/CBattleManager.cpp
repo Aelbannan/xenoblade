@@ -277,7 +277,6 @@ const char lbl_eu_804FCBE4[] = "_reslist_base<cf::CfObjectActor *>";
 
 // Global battle manager instance pointer (defined later in this file)
 // Voice action helper:
-void* MapFx_ResolveOwner(void*);
 
 // Attack sound-id table (retail .rodata 0x804FCA08; 10 known entries of the
 // 0x34-byte symbol). Defined with the retail name so the lwzx reloc binds.
@@ -355,6 +354,7 @@ extern "C" int IdTable_GetSumMax(void*, int, u32*, u32*);
 extern "C" int IdTable_QuerySumMaxFloat(void*, int, u32*, u32*, u32*);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
+#include "kyoshin/cf/CfMapEffectManager.hpp"
 void broadcastBattleDamage(void*, void*, s32, s32, s32, s32, void*);
 s32 CBattleMan_ApplyHitStop9(void*, BattleObjAccessor*, void*, void*);
 s32 CBattleMan_ApplyHitStop10(void*, BattleObjAccessor*, void*, void*);

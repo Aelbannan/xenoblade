@@ -78,40 +78,6 @@ extern "C" __declspec(noinline) void func_802B5148(CErrMesSub* sub);
 // Layout DrawInfo setup helper - retail emits the mangled name
 // SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo, so it is a plain C++ declaration.
 
-// Circular-list views used by ErrWin_ClearAllLists_58A4's active-flag sweeps. The lists
-// returned by getListB28__Fv / getReslistC08 share the same shape: the
-// sentinel head lives at +0x04 and each node carries its item at +0x08.
-struct CErrMesListNode {
-    CErrMesListNode* next;  // 0x00
-    u8 _04[4];              // 0x04..0x07
-    u8* object;             // 0x08 - item (points at the +0x3E9C sub-object for the actor lists)
-};
-struct CErrMesList {
-    u8* field_0x0;          // 0x00
-    CErrMesListNode* sentinel;  // 0x04
-};
-
-// Voice/actor-manager list accessor (retail mangled name getListB28__Fv -
-// plain C++ linkage reproduces the Fv suffix).
-CErrMesList* getListB28();
-
-// Enemy-manager list accessor (retail unmangled C symbol).
-CErrMesList* getReslistC08();
-
-// Record base recovered from a list item by subtracting 0x3E9C (the item
-// points at the embedded CfObjectMove sub-object). ErrWin_ClearAllLists_58A4 clears the
-// +0x4590 active flag on every live record.
-struct CErrMesRecord {
-    u8 _00[0x4590];
-    u8 field_0x4590;  // active flag
-};
-
-// Enemy record view for ErrWin_ClearAllLists_58A4's third sweep (byte at +0x6F4).
-struct CErrMesEnemyObj {
-    u8 _00[0x6F4];
-    u8 field_0x6F4;  // active flag
-};
-
 // Owner object for ErrWin_RegEntryS1_48E4: battle-object-like layout with the embedded
 // CfObjectMove at +0x3E9C (its address is passed to createBattleEffect), a flag
 // word at +0x3F00 (bit 1 = battle active) and a comparison word at +0x3F10.
@@ -203,8 +169,6 @@ struct CErrMesActor15E4 {
 // names; C linkage stops MWCC appending a __F<argtypes> suffix).
 extern "C" {
 
-void* MapFx_ResolveOwner(void* source);
-
 int RequestVoicePlayback(cf::CCharVoice* voicePtr, int voiceId, int arg);
 }
 class CScn;
@@ -220,6 +184,8 @@ class CUIErrMesWin;
 extern void (CUIErrMesWin::*const lbl_eu_8053AEB0[])();
 
 #include "monolib/scn/CScn.hpp"
+#include "kyoshin/cf/CfMapEffectManager.hpp"
+#include "kyoshin/ObjListAccess.hpp"
 
 // CProcess/CTask base (0x00-0x53): CDoubleListNode, vtable at +0x10, Move/Draw
 // ptmf hooks at +0x3C/+0x48. The retail object is CTTask<CUIErrMesWin>-derived

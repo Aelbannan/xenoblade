@@ -4,8 +4,8 @@
 #include "kyoshin/help/CHelp.hpp"
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern "C" void* MapFx_ResolveOwner(void* source);
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/cf/CfMapEffectManager.hpp"
 
 namespace cf {
 
@@ -71,27 +71,6 @@ struct CTalkActor : public CParamSub4C {
 
     u8 _pad04[0x8C - 0x04];
     u16 field_8C; // 0x8C
-};
-
-// Result of MapFx_ResolveOwner: sub-object pointer at +0x04 whose vtable slot
-// 0x30 yields the word queried by testActorStatus.
-struct CVoiceSub30 {
-    virtual void* f00();
-    virtual void* f01();
-    virtual void* f02();
-    virtual void* f03();
-    virtual void* f04();
-    virtual void* f05();
-    virtual void* f06();
-    virtual void* f07();
-    virtual void* f08();
-    virtual void* f09();
-    virtual u32* vf30(); // index 10 -> vtable 0x30 (returns pointed-to query word)
-};
-
-struct CVoiceRec {
-    u8 _pad00[0x4];
-    CVoiceSub30* field_04; // 0x04
 };
 
 // CHelp_Talk inherits CHelpSwitch (mFlag at +0xC). Extra fields at +0x10..+0x16.

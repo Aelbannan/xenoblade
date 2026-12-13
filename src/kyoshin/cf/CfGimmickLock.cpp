@@ -11,6 +11,7 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/cf/CfGameManager.hpp"  // real static manager accessors
 #include "kyoshin/cf/object/CfObjectMove.hpp"  // real battle-actor object type
+#include "kyoshin/cf/object/CfObjectActor.hpp"
 
 namespace cf {}
 using namespace cf;
@@ -449,15 +450,13 @@ void CfGimmickLock_Activate(cf::CfGimmickLock* self) {
                 self->actor()->CfObject_setObjScale(self->mCollider.extents[0] / 30.0f);
             }
             // Touch the target of every fight-list entry.
-            CfGimmickList* list = getReslistB48();
-            CfGimmickListNode* node = list->head->next;
-            while (node != list->head) {
-                cf::CfObjectMove* entry = static_cast<cf::CfObjectMove*>(node->object);
+            reslist<cf::CfObject*>* list = getReslistB48();
+            for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
+                cf::CfObjectMove* entry = static_cast<cf::CfObjectMove*>(*it);
                 void* target = entry->CfObject_getCurrentTarget();
                 if (target != 0) {
                     CtrlMoveEne_MarkActiveSteady((u8*)target + 0x84);
                 }
-                node = node->next;
             }
         }
     } else {
@@ -485,11 +484,10 @@ void CfGimmickLock_Activate(cf::CfGimmickLock* self) {
 // the flags word, then every fight-list player whose id matches a slot is
 // flagged "locked" (or unflagged when the lock is released).
 void CfGimmickLock_MarkSlots(cf::CfGimmickLock* self, int flag) {
-    CfGimmickList* list;
+    reslist<cf::CfObject*>* list;
     CfGimmickLockPlayer* base;
     u32 id;
     u32 mask = 0x20;
-    CfGimmickListNode* node;
 
     // Tag every unused lock slot with its presence bit (retail unrolls this
     // constant-trip loop, keeping 0x20 << i as a shift).
@@ -502,12 +500,8 @@ void CfGimmickLock_MarkSlots(cf::CfGimmickLock* self, int flag) {
     }
 
     list = getReslistB48();
-    node = list->head->next;
-    while (node != list->head) {
-        base = (CfGimmickLockPlayer*)node->object;
-        if (node->object != 0) {
-            base = (CfGimmickLockPlayer*)((char*)node->object - 0x3E9C);
-        }
+    for (_reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext; node != list->mStartNodePtr; node = node->mNext) {
+        base = (CfGimmickLockPlayer*)static_cast<cf::CfObjectActor*>(node->mItem);
         id = (u32)((s32)base->id456C >> 4);
         for (int i = 0; i < 4; ++i) {
             if (self->lockId[i] != 0 && id == self->lockId[i]) {
@@ -520,7 +514,6 @@ void CfGimmickLock_MarkSlots(cf::CfGimmickLock* self, int flag) {
                 break;
             }
         }
-        node = node->next;
     }
 }
 

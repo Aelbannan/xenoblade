@@ -884,6 +884,7 @@ void BtlDmg_FilterNotifyDamage(u32 a, u32 b, u32 c);
 void evalBattleTarget(void* mgr, void* battleObj);
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
+#include "kyoshin/cf/CfMapEffectManager.hpp"
 void CfObjectMove_relaySubB0Slot58(void* sub, u32 a, u32 b, u32 c); // 3-arg form: this TU passes st in r6 (retail 800C5850); CfObjectImplPc passes 2, so the relay stays a free function
 // Shop-exchange flag (CMenuItemExchange.cpp): bare retail symbol, so C linkage.
 // Defined in CMenuItemExchange.cpp (C++ linkage).
@@ -892,7 +893,6 @@ void CfObjectMove_relaySubB0Slot58(void* sub, u32 a, u32 b, u32 c); // 3-arg for
 void* func_800BBC0C(void* objParam);
 int UIWin_HasPendingUpdate(int v);
 void* getPlayer__Q22cf13CfGameManagerFi(int index);
-void* MapFx_ResolveOwner(void* src);
 void CfObjectTbox_ForwardToImpl(void* obj, int flag);
 void UIWin_ControlWindowLists(u32 a, u32 b);
 void registerBattleActor(void* mgr, void* obj);

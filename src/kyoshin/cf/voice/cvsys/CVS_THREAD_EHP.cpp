@@ -11,6 +11,8 @@
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "monolib/math/Random.hpp"
 #include <string.h>
+#include "kyoshin/ObjListAccess.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
 
 // TU-local helper declarations (moved from CVS_THREAD_EHP.hpp).
 // Manager-flag view over the voice-handle allocation: the flag word lives at
@@ -27,24 +29,10 @@ struct CVSlotWalk {
     CVoiceHandle* slot;
 };
 
-// Voice-handle type. The actual CCharVoice is embedded at offset 0x3E9C
-// within the handle allocation (0x3E9C bytes of handle data + CCharVoice).
-struct CVoiceHandleListNode {
-    CVoiceHandleListNode* next;
-    CVoiceHandleListNode* previous;
-    CVoiceHandle* value;
-};
-
-struct CVoiceHandleList {
-    CVoiceHandleListNode* head;
-    CVoiceHandleListNode* end;
-};
-
 extern "C" {
 int RequestVoicePlayback(cf::CCharVoice* voicePtr, int voiceId, int arg);
 CVoiceHandle* HpVoice_PickIdleVoice(CVoiceHandle* exclude);
 }
-CVoiceHandleList* getReslistB48();
 
 int selectEhpVoicePair(int a, int b);
 extern "C" int playEhpStartVoice(CVoiceHandle* voiceHandle);
@@ -429,9 +417,9 @@ int selectEhpVoicePair(int a, int b) {
 // embedded CCharVoice. Returns 0 in all paths.
 extern "C" int playEhpStartVoice(CVoiceHandle* voiceHandle) {
     CVoiceHandle* handle;
-    CVoiceHandleListNode* node;
+    reslist<cf::CfObject*>::iterator it;
     int played;
-    CVoiceHandleList* list;
+    reslist<cf::CfObject*>* list;
     played = 0;
 
     if ((((CVoiceHandleFlags*)voiceHandle)->field_0x3F08 & 0x10000) == 0) {
@@ -441,15 +429,10 @@ extern "C" int playEhpStartVoice(CVoiceHandle* voiceHandle) {
         return 0;
     }
 
-    // Walk the global handle list; each node's value is biased by +0x3E9C
-    // (points at the embedded CCharVoice), so undo the bias to recover the
-    // handle base before dispatching virtuals.
+    // Walk the enemy list; items are the actors' CfObjectMove bases.
     list = getReslistB48();
-    for (node = list->end->next; node != list->end; node = node->next) {
-        handle = node->value;
-        if (handle != NULL) {
-            handle = (CVoiceHandle*)((u8*)handle - 0x3E9C);
-        }
+    for (it = list->begin(); it != list->end(); ++it) {
+        handle = (CVoiceHandle*)static_cast<cf::CfObjectActor*>(*it);
         if (((cf::CActorParam*)handle)->CActorParam_isBattleLocked() == 0) {
             // Category check through the actor's +0x04 Move sub-object
             // (CObjectState::getStateData, +0x30).

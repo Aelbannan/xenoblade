@@ -62,7 +62,6 @@ void* findObjectById(int id);       // findObjectById__Fi
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 extern "C" {
 void __ct__Q22cf11CtrlMoveEneFPQ22cf9CtrlEnemy(void* self, cf::CtrlEnemy* parent);  // +0x84 sub-object ctor (CtrlMoveEne::CtrlMoveEne(CtrlEnemy*); free-function owner ctor cannot member-init it yet)
-void* MapFx_ResolveOwner(void* source);              // voice/battle-list resolve
 void CtrlMoveEne_ForwardBaseRefresh(void* self);                 // +0x84 sub-object dtor (blr)
 int cachedMoveReq(cf::CtrlMoveBase* self, ml::CVec3* out, void* arg, f32 val);
 void aimMoveTarget(cf::CtrlMoveBase* self, ml::CVec3* dst,
@@ -81,6 +80,7 @@ int CtrlMoveEne_ConsumeTargetResolve(void* sub);
 }
 #include "kyoshin/code_801F3BE0.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
+#include "kyoshin/cf/CfMapEffectManager.hpp"
 
 // Enum-list helpers: C++ void* forms (match CfObjectImplMove.hpp / majority).
 // The two flat retail names are C-linkage definitions in CfObjectEnumList.cpp.

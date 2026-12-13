@@ -2,6 +2,7 @@
 
 #include <types.h>
 #include "kyoshin/cf/object/IObjectInfo.hpp"
+#include "kyoshin/ObjListAccess.hpp"
 
 namespace cf {
     //size: 0xC
@@ -74,7 +75,6 @@ void setChildB59__(void* obj, s8 val);
 
 }
 void removeManagedObject(class UnkClass_805764CC* self, void* target);
-void* getReslistBE8(void);
 void* CollObjHasFlag64Bit5(void* param);
 // Plain global C++ callee (retail symbol getInstance__Fv); canonical
 // declaration lives in the owning code_800B06A4.hpp.

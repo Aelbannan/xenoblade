@@ -133,19 +133,6 @@ struct CfGimmickObject : public cf::CfObject {
 // Player object helpers are provided by cf::CfObject / cf::CfObjectMove
 // (vtable slots +0x74, +0xAC, +0xCC, +0x160 and raw field +0xC4).
 
-// Circular object list returned by getReslistB48 / getReslistB68.  The head
-// node stored at +0x04 is the sentinel; real nodes are reached from head->next
-// and terminate when they wrap back to head.
-struct CfGimmickListNode {
-    CfGimmickListNode* next;    // 0x00
-    u8 gap04[0x08 - 0x04];      // 0x04..0x07
-    cf::CfObject* object;       // 0x08
-};
-struct CfGimmickList {
-    u32* field_00;              // 0x00
-    CfGimmickListNode* head;    // 0x04
-};
-
 // Player sub-object (base at getPlayer(i)-0x3E9C) used for the per-player
 // eligibility checks in CfGimmick_QueryTrigger.
 struct CfPlayerSpot {
@@ -182,6 +169,7 @@ struct CfPlayerBase : CfPlayerHead, CfPlayerSpot {
 class UnkClass_805764CC;
 void removeManagedObject(UnkClass_805764CC* self, void* target);
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/ObjListAccess.hpp"
 
 // Small-data globals accessed by CfGimmick-region helpers (@sda21 loads/stores).
 extern "C" u32 gGimmickPartyId;
@@ -226,8 +214,6 @@ extern "C" u32 CfGimmick_PlaySoundAtPosScaled(u16 id, const ml::CVec3* pos, f32 
 // Checker functions dispatched by the collider's placement kind (jumptable_eu_80535830).
 typedef int (*CfGimmickChecker)(cf::CfGimmickCollider*, const ml::CVec3*, const ml::CVec3*);
 extern "C" CfGimmickChecker jumptable_eu_80535830[];
-CfGimmickList* getReslistB48();
-CfGimmickList* getReslistB68();
 // Fixed rotation angle used by CfGimmick_QueryTrigger's mask-0x4 occlusion test.
 extern "C" f32 gGimmickFixedRotationAngle;
 

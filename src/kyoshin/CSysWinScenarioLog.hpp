@@ -73,22 +73,6 @@ struct CSysWinListNode {
     CSysWinListNode* next; // +0x00
 };
 
-// Actor/device-list walk used by SysWinLog_ScanDeviceOwners / SysWinLog_CheckOpenGate: the list
-// returned by getListB28__Fv shares the CErrMesList shape (sentinel at
-// +0x04, item pointer at +0x08 pointing at the embedded +0x3E9C sub-object).
-struct CSysWinActorListNode {
-    CSysWinActorListNode* next;  // 0x00
-    u8 _04[4];                   // 0x04
-    u8* object;                  // 0x08 - item (points at the +0x3E9C sub-object)
-};
-struct CSysWinActorList {
-    u8* field_0x0;               // 0x00
-    CSysWinActorListNode* sentinel;  // 0x04
-};
-
-// Voice/actor-manager list accessor (retail mangled name getListB28__Fv -
-// plain C++ linkage reproduces the Fv suffix).
-CSysWinActorList* getListB28();
 
 // SysWinLog_CheckOpenGate view: the owner's +0x4 sub-object carries a virtual at vtable
 // offset 0x30 returning an object whose field_0 feeds the testActorStatus
@@ -262,7 +246,6 @@ struct CScenarioLogArg2 {
 // ---------------------------------------------------------------------------
 
 #include "kyoshin/cf/CBattleManager.hpp"
-extern "C" void* MapFx_ResolveOwner(void* source);
 extern "C" u16  gNandTeardownFlag;          // pause / non-enemy-scene flag
 extern "C" u16  gmGlobalFlag42;          // current area id (SysWinLog_DriveCounters gate)
 
@@ -304,3 +287,5 @@ void SysWinLog_OpenContent(CSysWinScenarioLog* self);
 extern "C" u32 __declspec(noinline) SysWinLog_BumpEventValue(u32 self, u32 arg);
 extern "C" void __declspec(noinline) SysWinLog_QueueEvent(u32 self);
 #include "kyoshin/KyoshinHeap.hpp"
+#include "kyoshin/cf/CfMapEffectManager.hpp"
+#include "kyoshin/ObjListAccess.hpp"

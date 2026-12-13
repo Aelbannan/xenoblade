@@ -31,6 +31,7 @@
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/menu/CMenuBattleCommu.hpp"
+#include "kyoshin/cf/CfMapEffectManager.hpp"
 
 // Mirror of the font object returned by CDeviceFont::getFontInfo: vtable
 // slot 0x24 (index 9, no args) yields the u32 bound into the layout's font
@@ -90,7 +91,6 @@ extern "C" {
 
 // Arts-state gate helpers used by Move (retail unmangled; declared in their
 // own TUs but not by any included header).
-void* MapFx_ResolveOwner(void* source);
 
 }
 bool CMenuArtsSelect_isCreated();

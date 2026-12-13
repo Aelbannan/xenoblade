@@ -12,6 +12,7 @@
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
 #include "kyoshin/cf/object/CfObject.hpp"  // owner of the 0x74/0xAC/0xCC/0x120/0x128/0x12C slots (unk164 / 73DDC / 74090 / 74230)
 #include "kyoshin/cf/CfCamBase.hpp"
+#include "kyoshin/cf/CfMapEffectManager.hpp"
 
 // 48-byte / 12-word camera data block copied whole by cfCam_copyBlock48.
 struct CfCamWordBlock48 {
@@ -21,6 +22,7 @@ struct CfCamWordBlock48 {
 namespace cf {
 struct CfCamFollow; // fwd decl for extern-C imports below (full layout later)
 class CfObject;     // active camera-state object (cfCam_getActiveObj return)
+class CfObjectActor;
 } // namespace cf
 
 // ---------------------------------------------------------------------------
@@ -110,27 +112,6 @@ namespace cf {
 // merged here on purpose.
 struct CfCamFollow; // fwd decl for extern-C imports below (full layout later)
 class CfObject;     // active camera-state object (cfCam_getActiveObj return)
-// Owner view for cfCam_queryVoxArts's +0x04 sub-object (slot 0x30 -> query word).
-// Owned by kyoshin/help/CHelp_Talk.hpp (CVoiceRec/CVoiceSub30: result of
-// MapFx_ResolveOwner) - repeated here so this TU stays self-contained;
-// same shape as CHelp_Talk::isTalkHelpReady (voice->field_04->vf30()).
-struct CVoiceSub30 {
-    virtual void* f00();
-    virtual void* f01();
-    virtual void* f02();
-    virtual void* f03();
-    virtual void* f04();
-    virtual void* f05();
-    virtual void* f06();
-    virtual void* f07();
-    virtual void* f08();
-    virtual void* f09();
-    virtual u32* vf30(); // index 10 -> vtable 0x30 (returns pointed-to query word)
-};
-struct CVoiceRec {
-    u8 _pad00[0x4];
-    CVoiceSub30* field_04; // 0x04
-};
 // cf::CfCam (base camera object) is defined in kyoshin/cf/CfCamBase.hpp.
 
 // Derived follow camera; base CfCam occupies +0x00..+0x10, follow extends
@@ -376,14 +357,13 @@ float cfCam_getFloat508(void* x);
 int cfCam_getBit13_4EC(void* x);
 int testAnimMoveBit(void* x);               // vec helper probe
 void noopAnimQuat(void* v);              // vec helper
-void* MapFx_ResolveOwner(void* source);        // object state getter
 float cfCamTuneScaledVec[3];                 // .bss vec3 (retail 0x80570A2C)
 u8 cfCamStateBackupBuffer[];                     // .bss fallback camera-state buffer
 // In-TU definitions (CfCam.cpp) whose differing signatures keep the bl at
 // call sites (see the extern-C-only-views pattern above).
 extern "C" void cfCam_quatSlerp(Quaternion* out, const Quaternion* a, const Quaternion* b, float t);
 extern "C" Quaternion* cfCam_normQuat(void* q);                       // in-TU def
-extern "C" int cfCam_queryVoxArts(cf::CVoiceRec* self, int flags);     // in-TU def (defined below its first use)
+extern "C" int cfCam_queryVoxArts(cf::CfObjectActor* self, int flags);     // in-TU def (defined below its first use)
 extern "C" void cfCam_quatToMat33(ml::CMat33* out, const ml::CQuat* q); // in-TU def: quat -> 3x3 rotation matrix (mixed linkage keeps the unmangled bl)
 }
 int lookupWorkAtAddr(void* obj);             // follow-target liveness probe

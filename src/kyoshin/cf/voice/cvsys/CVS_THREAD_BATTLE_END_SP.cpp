@@ -12,24 +12,9 @@
 // The handle is-active check is cf::CActorParam::CActorParam_isBattleLocked
 // (vtable +0x2BC), dispatched through the real class.
 #include "kyoshin/cf/object/CActorParam.hpp"
-// Circular voice-node list returned by the voice manager getListB28().
-// Each node's field_8 points at the CCharVoice embedded in the handle
-// (i.e. handle + 0x3E9C).
-struct CVoiceListNode {
-    CVoiceListNode* field_0;  // 0x00: next node
-    CVoiceListNode* field_4;  // 0x04: previous node (mirrors CVS_THREAD_EHP.hpp CVoiceHandleListNode)
-    cf::CCharVoice* field_8;  // 0x08: &handle->voice
-};
-
-struct CVoiceManager {
-    u32 field_0;                // 0x00 (unused here)
-    CVoiceListNode* field_4;    // 0x04: circular-list sentinel
-};
-
+#include "kyoshin/ObjListAccess.hpp"
 extern "C" int labs(int n);
 
-// C++-linkage voice-manager query (retail mangled name getListB28__Fv).
-CVoiceManager* getListB28();
 
 // Command-list table scanned by create() (see the .cpp).
 extern u32 BattleEndSpVoiceCommandList[];
@@ -184,22 +169,22 @@ namespace cf {
 CVS_THREAD_BATTLE_END_SP* CVS_THREAD_BATTLE_END_SP::create() {
     // Collect inactive voice handles from the voice-manager list. The loop
     // condition reloads the sentinel each iteration, as retail does.
-    CVoiceManager* mgr = (CVoiceManager*)getListB28();
+    reslist<cf::CfObject*>* list = getListB28();
     CVoiceHandle* active[8];
     CVoiceHandle* handle;
     int count = 0;
 
-    CVoiceListNode* node = mgr->field_4->field_0;
-    while (node != mgr->field_4) {
-        // Bias the embedded CCharVoice back to its owning handle.
-        handle = (CVoiceHandle*)node->field_8;
+    _reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext;
+    while (node != list->mStartNodePtr) {
+        // Bias the embedded CfObjectMove back to its owning handle.
+        handle = (CVoiceHandle*)node->mItem;
         if (handle != NULL) {
             handle = (CVoiceHandle*)((u8*)handle - 0x3E9C);
         }
         if (((cf::CActorParam*)handle)->CActorParam_isBattleLocked() == 0) {
             active[count++] = handle;
         }
-        node = node->field_0;
+        node = node->mNext;
     }
 
     if (count <= 0) {

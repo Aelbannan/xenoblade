@@ -7,6 +7,7 @@
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_BUF.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
+#include "kyoshin/cf/CfMapEffectManager.hpp"
 
 // TU-local helper declarations (moved from CVS_THREAD_BUF.hpp).
 // C-linkage imports (genuine retail C-ABI symbols from sibling voice modules).
@@ -14,7 +15,6 @@ extern "C" {
     int    RequestVoicePlayback(cf::CCharVoice* voicePtr, int voiceId, int arg);
 
     void*  findObjectById__Fi(int id);
-    void*  MapFx_ResolveOwner(void* src);
 }
 CVoiceHandle* HpVoice_FindBySubState(int a);
 

@@ -9,6 +9,7 @@
 #include "monolib/math/CVec3.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
+#include "kyoshin/cf/CfMapEffectManager.hpp"
 
 namespace cf {
 
@@ -195,5 +196,4 @@ int ScnData_FwdBC9A0(void);
 // C-linkage imports from libs/monolib/src/scn/code_804BC9EC.cpp (sound
 // system global state / query) and kyoshin/CUIBattleManager.cpp (link
 // resolution), used by func_8005D2C4.
-extern "C" void* MapFx_ResolveOwner(void* r3);
 

@@ -9,19 +9,16 @@
 #include "monolib/util.hpp"
 
 int voice_play(VMThread* pThread) {
-    VoiceActorListNode* node;
     int voiceId = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     int vol = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
 
-    VoiceActorList* list = getListB28();
+    reslist<cf::CfObject*>* list = getListB28();
 
-    for(node = list->sentinel->next; node != list->sentinel; node = node->next){
-        // Items point at the embedded CfObjectMove (base+0x3E9C);
-        // recover the owning actor base (NULL stays NULL).
-        u8* object = node->object != 0 ? node->object - 0x3E9C : node->object;
-        if(((cf::CfObjectPc*)object)->CActorParam_isBattleLocked() == 0){
-            if(voiceId == ((VoiceActorVoiceId*)object)->field_3F28){
-                ((cf::CfObject*)(object + 0x3E9C))->requestVoice(vol, 0x14, 1.0f, 30.0f);
+    for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
+        cf::CfObjectPc* pc = static_cast<cf::CfObjectPc*>(*it);
+        if (pc->CActorParam_isBattleLocked() == 0) {
+            if (voiceId == pc->unk8C_3) {
+                pc->requestVoice(vol, 0x14, 1.0f, 30.0f);
                 break;
             }
         }

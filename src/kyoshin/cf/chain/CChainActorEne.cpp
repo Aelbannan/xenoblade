@@ -12,6 +12,8 @@
 #include "kyoshin/cf/object/CObjectState.hpp"
 #include "kyoshin/cf/chain/CChainEffect.hpp"
 #include "kyoshin/cf/chain/CChainActorInline.hpp"
+#include "kyoshin/cf/CfMapEffectManager.hpp"
+#include "kyoshin/ObjListAccess.hpp"
 
 // ---- Cross-TU helper declarations ---------------------------------------
 // getEffOwner / findObjectById are mangled C++ retail symbols; the rest are
@@ -19,8 +21,6 @@
 extern "C" void* CPartsChange_GetActorTable(void);
 extern "C" void* CPartsChange_FindActorByObj(void* list, void* obj);
 extern "C" void* CPartsChange_FindActorById(void* list, u32 id);
-void* getReslistB48(void);
-extern "C" void* MapFx_ResolveOwner(void* src);
 void* getEffOwner__(void* obj);
 
 

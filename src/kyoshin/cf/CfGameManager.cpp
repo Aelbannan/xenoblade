@@ -147,21 +147,6 @@ extern "C" void evtUpdateSequenceKick();
 
 extern "C" void* __ct__Q22cf17UnkClass_8018EF3CFv(void* gmObj);
 
-// --- imports for func_80086B5C ---
-extern "C" void* MapFx_ResolveOwner(void* source);
-// Circular gimmick list
-// CfGimmick.hpp's CfGimmickList; kept TU-local to avoid pulling the header).
-struct Func800B6BECNode {
-    Func800B6BECNode* next;  // 0x00
-    u8 gap04[4];
-    void* object;            // 0x08
-};
-struct Func800B6BECList {
-    void* field_0x0;
-    Func800B6BECNode* head;  // 0x04 sentinel
-};
-Func800B6BECList* getReslistB68();
-
 // Real cf::CfObjectColl tree for func_80085978's copyCollPosition (+0xB8 Fv)
 // call: Coll's no-arg override of that slot, shared with the main object tree.
 // Include-only: CfObjectColl.cpp / .hpp owned elsewhere; nothing redefined.
@@ -674,7 +659,6 @@ extern "C" u32 testAnimMoveBit(const CActParamAnim* gmObj);
 // Canonical signature from CfCam.hpp; the +0xC4 word is an object pointer.
 extern "C" unsigned int cfCam_getBit1_4EC(const void* gmObj);
 
-extern "C" ItemListManager* getListB28__Fv();
 void loadLayoutScales();
 void CfRes_callFunc_67FE0();
 extern "C" void* getCfObjectPc__FPQ22cf12CfObjectMove(
@@ -973,6 +957,7 @@ extern "C" Unk80EE4Data* spawnFromRecord(UnkClass_800AA714* first,
 
 class BdatFilePointer;
 #include "kyoshin/plugin/ocBdat.hpp"  // getBdatStringColumnValue (owner)
+#include "kyoshin/ObjListAccess.hpp"
 extern "C" void* Bdat_GetTable_AA34();
 extern "C" u32 Bdat_GetMaxRow_B1EC(void* file);
 u32 Bdat_GetRowBase_B41C(void* file);
@@ -998,7 +983,6 @@ extern "C" void* CfRes_getField18(CfResStackObject* resource);
 extern "C" u32 CfRes_extractBits20_7(void* field);
 extern "C" u32 CfRes_extractBits10_10(void* field);
 void CfRes_setE28Mask(u32 mask);
-extern "C" ItemListManager* getListB28__Fv();
 namespace cf { class CfObjectPc; }
 void CfObjectPc_applyArtsEntry(cf::CfObjectPc* gmObj, void* destination, s32 itemId);
 void CtrlObjectParam_CopyCharRow(u32 rowA, u32 rowB);
@@ -1096,7 +1080,6 @@ extern "C" bool CfRes_markKey(UnkClass_80085334* object, u32 mode);
 extern "C" bool CfRes_findKey(UnkClass_80085334* object, u32 mode);
 
 VoiceList* getGameMgr();
-extern "C" void* MapFx_ResolveOwner(void* source);
 
 extern "C" u32 gmQueuedEventCount;
 bool CfRes_getE24Bit18();
@@ -1290,9 +1273,7 @@ extern "C" float lbl_eu_80667700;
 void* mapKindToSpawn(void* object, u32 arg);
 
 typedef int (*CounterTestBitNoArg)(void*);
-void* getReslistB48();
 
-void* getReslistB48();
 
 struct Unk812Data {
     u32 field_0x0;
@@ -3040,7 +3021,7 @@ u32 cf::CActorParam::CActorParam_getSecondCurrency() {
   // CtrlObjectParam.cpp
 extern "C" void setupBattleCamera__Q22cf13CfGameManagerFv(void* destination,
                                                         u16 itemId) {
-    ItemListManager* manager = getListB28__Fv();
+    ItemListManager* manager = (ItemListManager*)getListB28();
     ItemListNode* sentinel = manager->sentinel;
     ItemListNode* node = sentinel->next;
     while (node != sentinel) {
@@ -4266,7 +4247,7 @@ CfObjectMove* CfGameManager::getPlayer(int playerIndex) {
 
 cf::CfObjectMove* cf::CfGameManager::getPlayerContainerForCam() {
     cf::CfGameManager* gameManager = cf::CfGameManager::getInstance();
-    ItemListManager* itemManager = getListB28__Fv();
+    ItemListManager* itemManager = (ItemListManager*)getListB28();
     UnkF8C0Node iterator;
     copyItemSourceNode__Q22cf13CfGameManagerFv(
         &iterator, reinterpret_cast<const UnkF8C0Source*>(itemManager));
@@ -5053,7 +5034,7 @@ void cf::CfGameManager::func_800853C8() {
     area->entryB.field_0x24[0] = 0;
     area->entryB.field_0x44 = 0;
     MenuSnd_SetBalancePush_96A8(1, 1.0f, 0.0f);
-    ItemListManager* list = getListB28__Fv();
+    ItemListManager* list = (ItemListManager*)getListB28();
     ItemListNode* node = list->sentinel->next;
     while (node != list->sentinel) {
         Unk80EE4Data* object = static_cast<Unk80EE4Data*>(
@@ -5204,15 +5185,15 @@ extern "C" void func_80085978__Q22cf13CfGameManagerFv(int param) {
         // lbl_eu_80528600 (cf::CfObjectColl) has copyCollPosition at +0xB8;
         // call through the Coll tree (macro-included above) so MWCC emits a
         // no-arg bctrl (main-tree applyMoveOffset(vec,float) would load r4/f1).
-        Func800B6BECList* list = (Func800B6BECList*)getReslistB48();
-        Func800B6BECNode* node = list->head->next;
-        while (node != list->head) {
+        reslist<cf::CfObject*>* list = getReslistB48();
+        _reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext;
+        while (node != list->mStartNodePtr) {
             cf::CfObjectColl* obj =
-                static_cast<cf::CfObjectColl*>(getEffOwner(node->object));
+                static_cast<cf::CfObjectColl*>(getEffOwner(node->mItem));
             if (obj != nullptr) {
                 obj->copyCollPosition();
             }
-            node = node->next;
+            node = node->mNext;
         }
         gmFieldCountdown = lbl_eu_806669C8;
         CfSoundMan_StopSlotByMode(0, 0x1bb, 0xf);
@@ -5323,7 +5304,7 @@ void cf::CfGameManager::func_80085FB8() {
     loadLayoutScales();
     ArtsSelect_NotifyAll(reinterpret_cast<void*>(1));
     if ((gmPauseFlags & 0x20000000) == 0) {
-        ItemListManager* list = getListB28__Fv();
+        ItemListManager* list = (ItemListManager*)getListB28();
         ItemListNode* node = list->sentinel->next;
         while (node != list->sentinel) {
             Unk80EE4Data* object = static_cast<Unk80EE4Data*>(
@@ -5393,7 +5374,7 @@ void cf::CfGameManager::clearBattleFlagsAndQueue() {
     }
     CfRes_callFunc_67FE0();
     cf::CfMapEffectManager::setPointEnabled(true);
-    ItemListManager* manager = getListB28__Fv();
+    ItemListManager* manager = (ItemListManager*)getListB28();
     Unk80EE4Data* object;
     ItemListNode* node = manager->sentinel->next;
     while (node != manager->sentinel) {
@@ -5539,7 +5520,7 @@ cf::CfObject* nextObjB48(cf::CfObject* obj) { return nextReslistB48(obj); }
 cf::CfObject* nextObjB68(cf::CfObject* obj) { return insertReslistB68(obj); }
 
 
-void* cf::CfGameManager::getGimmickListHead() { return getListB28__Fv(); }
+void* cf::CfGameManager::getGimmickListHead() { return (ItemListManager*)getListB28(); }
 
 void* cf::CfGameManager::getGimmickList() { return getReslistB48(); }
 
@@ -5592,10 +5573,10 @@ void cf::CfGameManager::func_80086B5C(int arg1, int arg2, int flag) {
         }
         CfT_SetPlayClock((u16)slot, arg2, 0);
         // Refresh every gimmick object's 0x3E9C container.
-        Func800B6BECList* list = getReslistB68();
-        for (Func800B6BECNode* node = list->head->next; node != list->head;
-             node = node->next) {
-            void* rawObj = MapFx_ResolveOwner(node->object);
+        reslist<cf::CfObject*>* list = getReslistB68();
+        for (_reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext; node != list->mStartNodePtr;
+             node = node->mNext) {
+            void* rawObj = MapFx_ResolveOwner(node->mItem);
             if (rawObj == nullptr) {
                 continue;
             }
@@ -5615,10 +5596,10 @@ void cf::CfGameManager::func_80086B5C(int arg1, int arg2, int flag) {
         gmDispatchPair(cf::CfGameManager::getPlayer(0), 1);
     }
     CfT_SetPlayClock(arg1, arg2, 0);
-    Func800B6BECList* list = getReslistB68();
-    for (Func800B6BECNode* node = list->head->next; node != list->head;
-         node = node->next) {
-        void* rawObj = MapFx_ResolveOwner(node->object);
+    reslist<cf::CfObject*>* list = getReslistB68();
+    for (_reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext; node != list->mStartNodePtr;
+         node = node->mNext) {
+        void* rawObj = MapFx_ResolveOwner(node->mItem);
         if (rawObj == nullptr) {
             continue;
         }

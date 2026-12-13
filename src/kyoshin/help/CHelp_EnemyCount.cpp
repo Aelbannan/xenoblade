@@ -9,16 +9,8 @@ void CHelp_EnemyCount::reset() {
 
 UNKWORD CHelp_EnemyCount::isTriggered() {
     if (unkC <= 0) {
-        // Count active enemy entries in the circular list from getReslistC08.
-        CHelp_EnemyList* list = getReslistC08();
-        CHelp_EnemyListNode* node;      // node reuses the func-return register (r3)
-        int count = 0;                   // r4
-        CHelp_EnemyListNode* head = list->mHead; // r5
-        node = head->mNext;
-        while (node != head) {
-            node = node->mNext;
-            count++;
-        }
+        // Count the live enemies (reslist::size walks the ring).
+        int count = getReslistC08()->size();
 
         if (count == 0) {
             return false;

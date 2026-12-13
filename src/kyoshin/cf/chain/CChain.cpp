@@ -25,7 +25,6 @@ int sChainVoiceIdMode2Default[3] = { 0x7DB, 0x7DC, 0x7DF };
 #include "monolib/math/Random.hpp"
 #include "kyoshin/cf/object/CAIActionApi.hpp"
 #include "kyoshin/cf/CSuddenCommu.hpp"
-CChainGimmickList* getReslistB48();
 // CfObjectMove_setAnimModeArgs is also declared locally (with different arg spellings) by
 // CBattleManager.cpp / CVision.cpp, which include CChain.hpp via
 // CBattleManager.hpp - keep it out of the header like the trio above.
@@ -35,6 +34,7 @@ extern "C" void CfObjectMove_setAnimModeArgs(u8* obj, int a, int b, int c, int d
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/chain/CChainActorInline.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
+#include "kyoshin/ObjListAccess.hpp"
 // (The former TU-local voice-dispatch pads are gone. Their slots are
 // recovered: the first dispatched on the actor's CfObjectMove base at +0x3E9C
 // (slots +0x4C / +0x50 = CObjectParam_getSelfObjectId /
@@ -1539,15 +1539,15 @@ void cf::CChain::NotifyStateChange(u32 param) {
 // Retail passes the chain object in r3 at every call site (e.g.
 // CChain::ProbeActorReady's `mr r3, r28; bl CChain::ScanGimmickArts`); the body ignores it.
 int cf::CChain::ScanGimmickArts() {
-    CChainGimmickList* list = getReslistB48();
-    CChainGimmickListNode* head = list->head;
-    CChainGimmickListNode* node;
+    reslist<cf::CfObject*>* list = getReslistB48();
+    _reslist_node<cf::CfObject*>* head = list->mStartNodePtr;
+    _reslist_node<cf::CfObject*>* node;
     int local;
     cf::CfObjectActor* obj;
-    for (node = head->next; node != head; node = node->next) {
+    for (node = head->mNext; node != head; node = node->mNext) {
         // Retail folds the null check into a conditional subtract on the
         // same register (a null entry just faults through the id read).
-        obj = static_cast<cf::CfObjectActor*>((cf::CfObjectMove*)node->object);
+        obj = static_cast<cf::CfObjectActor*>(node->mItem);
         if (obj->unk8C_3 == 0x9C5) {
             local = *(int*)static_cast<cf::CObjectState*>(obj->cf::CActorState::unk4)->getStateData();
             if (testActorStatus(obj, &local, 0xA) == 0) return 0;

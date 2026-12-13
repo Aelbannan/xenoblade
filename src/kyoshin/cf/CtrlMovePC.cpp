@@ -31,6 +31,7 @@ void* setAnimPosVec(void* out, const ml::CVec3* src); // matches CfGameManager.h
 #include "monolib/math/Random.hpp"
 #include <nw4r/math/math_types.h>
 #include <monolib/math/CVec3.hpp>
+#include "kyoshin/cf/CfMapEffectManager.hpp"
 namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 
 using cf::CtrlMovePC;
@@ -53,7 +54,6 @@ void __ptmf_scall(...);
 
 // Engine helpers (allocFreeNode / dispatchScnCommand / updateWalker come
 // from kyoshin/cf/CtrlMoveBase.hpp).
-void* MapFx_ResolveOwner(void* obj);
 // getInstance__Q22cf14CBattleManagerFv comes from CfGameManager.hpp
 // (extern "C" CBattleManagerView* form) - do not redeclare here.
 

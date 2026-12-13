@@ -28,8 +28,6 @@
 
 // Imports from code_800F42AC.cpp (TU-local, as in the other callers).
 
-extern "C" void* MapFx_ResolveOwner(void* src);
-
 // CfObjectMove.hpp (via the CBattleManager.hpp include above) declares it
 // const float. This TU uses neither copy.
 // getReloadParam0: CAIAction.hpp's int form is already in; rename
@@ -46,6 +44,7 @@ extern "C" void* MapFx_ResolveOwner(void* src);
 
 #include <revolution/GX.h>
 #include <nw4r/lyt.h>
+#include "kyoshin/cf/CfMapEffectManager.hpp"
 
 // Imports used by this unit (data/globals referenced at their retail names).
 // Secondary-mode flags bitfield (bit 21 = 0x200000 gated in Move/cbRenderBefore).

@@ -51,8 +51,6 @@ u32 Bdat_GetMaxRow_B1EC(void* p);
 
 void CtrlRemote_SetSharedBit(u32 v, u32 w);
 
-void* MapFx_ResolveOwner(void* p);
-
 
 int func_80083118__Q22cf13CfGameManagerFv(int v);
 int CfGimmick_CheckStateFlag2CC8(int v);
@@ -71,6 +69,7 @@ u32 getReloadParam0();
 int CMainMenu_CheckOpenState();
 #include "kyoshin/code_8028130C.hpp"
 #include "kyoshin/CUICfManager.hpp"
+#include "kyoshin/cf/CfMapEffectManager.hpp"
 
 extern u32 gmGameFlags;
 

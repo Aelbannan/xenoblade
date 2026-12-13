@@ -570,7 +570,6 @@ u16 CfActorAccessors::GetField9E() { return reinterpret_cast<cf::CActorParam*>(t
 // VecMath_PushApartCircles into a scratch vector that is accumulated on success.
 // The gimmick list returned by getReslistB48 is a real reslist of
 // cf::CfObject pointers (the CfObjectMove sub-object base).
-extern "C" reslist<cf::CfObject*>* getReslistB48();
 extern "C" int VecMath_PushApartCircles(void* a, void* b, f32 c, f32 d, void* out);
 
 int CPartsChange_AverageGimmickOffsets(ml::CVec3* out, u8* arg2, f32 f1) {
@@ -682,6 +681,7 @@ void CPartsChange_UpdateElemSpeeds(CfPartsManager* mgr) {
 u32 CfActorAccessors::TestFlag400() { return (reinterpret_cast<cf::CActorParam*>(this)->mFlags1E >> 10) & 0x1u; }
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/ObjListAccess.hpp"
 
 // Retail bl's CtrlRemote_TouchBitByArg(obj+0x1D44), then cntlzw/rlwinm bool coerce.
 int CPartsChange_IsSubStateClear(u8* obj) {
@@ -1029,17 +1029,6 @@ extern "C" void CPartsChange_ResetBattleEntry(u8* obj, u32 a, u32 b) {
 // The actor gets the position (raised by the 0x80667AE8 offset) through the
 // 0x9C slot, the angle through 0xC4, the 0x80667B24 constant through 0xDC,
 // the id at +0x73C, the Tbox copy, and a per-row sound.
-struct CfDropNode {
-    CfDropNode* next;   // 0x00
-    u8 pad_04[4];
-    u8* object;         // 0x08
-};
-struct CfDropList {
-    u8* field_00;
-    CfDropNode* sentinel;   // 0x04
-};
-
-CfDropList* getReslistC08();
 s32 CItem_rollBoxContents(u32 row, u32 flag);
 void evictTboxOverflow();
 cf::CfObjectTbox* spawnVoiceActor(void* tag, void* argB, void* argC, f32 val);
@@ -1048,16 +1037,16 @@ extern const u16 sPartsChangeDropSoundIds[4];  // name-guess: 0/0x1CC/0x1CD/0x1C
 
 void CPartsChange_SpawnItemDrop(u32 id, u8* obj, f32* pos, u8* arg4, f32 angle) {
     f32 ang = angle;
-    CfDropList* list = getReslistC08();
-    CfDropNode* sentinel = list->sentinel;
-    CfDropNode* node = sentinel->next;
+    reslist<cf::CfObject*>* list = getReslistC08();
+    _reslist_node<cf::CfObject*>* sentinel = list->mStartNodePtr;
+    _reslist_node<cf::CfObject*>* node = sentinel->mNext;
     u32 found = 0;
     while (node != sentinel) {
-        if (*(u32*)(node->object + 0x73C) == id) {
+        if (static_cast<cf::CfObjectTbox*>(node->mItem)->field_73C == id) {
             found = 1;
             break;
         }
-        node = node->next;
+        node = node->mNext;
     }
     if (found) return;
     if ((*(u32*)gmGameFlags & 0x20) != 0) return;

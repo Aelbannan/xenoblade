@@ -135,16 +135,15 @@ void cf::CfGimmickSaveOff::CfGimmick_Update() {
         // Walk an intrusive linked list; the terminator is re-read from
         // list+4 every iteration (sentinel node). Each node's vtable slot
         // 0x44 (0x110/4) returns an object whose +0x84 gets poked.
-        CfGimmickList* list = (CfGimmickList*)getReslistB48();
-        CfGimmickListNode* tail = list->head;
-        CfGimmickListNode* entry = tail->next;
-        while (entry != list->head) {
-            IUnkVt110* obj = (IUnkVt110*)entry->object;
+        reslist<cf::CfObject*>* list = getReslistB48();
+        _reslist_node<cf::CfObject*>* entry = list->mStartNodePtr->mNext;
+        while (entry != list->mStartNodePtr) {
+            IUnkVt110* obj = (IUnkVt110*)entry->mItem;
             SaveOffPoke84* result = obj->getObjAt84();
             if (result != NULL) {
                 CtrlMoveEne_MarkActiveSteady(&result->at84);
             }
-            entry = entry->next;
+            entry = entry->mNext;
         }
     } else if ((s32)mType == 1) {
         CfGimmick_SetGlobalFlag200000();

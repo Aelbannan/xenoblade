@@ -8,6 +8,7 @@
 #include "kyoshin/cf/CBattleManager.hpp"
 #include <monolib/device/CDeviceVI.hpp>
 #include <functions.hpp>
+#include "kyoshin/ObjListAccess.hpp"
 
 // Flag-memory bit 0x3357 unlocks the party gauge.
 static inline bool PartyGaugeLocked() {
@@ -62,7 +63,6 @@ extern "C" {
     // which would emit CtrlRemote_TouchBitByArg__Fi; the cf-namespace extern "C" decl
     // below shadows it so the unmangled CtrlRemote_TouchBitByArg reloc is emitted.
 
-    CMB_PartyList_8018C5FC* getListB28__Fv();
 
 }
 
@@ -96,7 +96,7 @@ void PartyGaugeTickDecay(UnkClass_8018C5FC* _this) {
             // character (virtual call via vtable+0x290 on the low-priority
             // subobject) to decide whether to drop the gauge by 1 or 2. The
             // loop reloads list->headNode at its bottom like retail.
-            CMB_PartyList_8018C5FC* list = getListB28__Fv();
+            CMB_PartyList_8018C5FC* list = (CMB_PartyList_8018C5FC*)getListB28();
             s32 found = 0;
             for (CMB_ListNode_8018C5FC* node = list->headNode->next;
                  node != list->headNode; node = node->next)

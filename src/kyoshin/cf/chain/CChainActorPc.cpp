@@ -13,6 +13,7 @@ namespace cf { class CBattleManager; class CfObjectMove; class CfGameManager; cl
 #include "kyoshin/cf/chain/CChainApi.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/ObjListAccess.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "kyoshin/cf/chain/CChainActorInline.hpp"
@@ -120,7 +121,7 @@ void CChainActorPc::detach() {
 // External declarations used by setChainMode
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
-#include "kyoshin/CUIErrMesWin.hpp" // CErrMesList / getListB28 (battle-actor list)
+#include "kyoshin/ObjListAccess.hpp"
 extern "C" float calcBattleDamage(void* obj, void* target, void* source);
 
 namespace cf {
@@ -167,9 +168,9 @@ arg0:
     }
     if (0.0f < f30) {
         if (unk0->CActorParam_isBattleLocked() == 0) {
-            CErrMesList* list = getListB28();
-            for (CErrMesListNode* node = list->sentinel->next; node != list->sentinel; node = node->next) {
-                CfObjectActor* actor = static_cast<CfObjectActor*>((CfObjectMove*)node->object);
+            reslist<CfObject*>* list = getListB28();
+            for (reslist<CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
+                CfObjectActor* actor = static_cast<CfObjectActor*>(*it);
                 if (actor->CActorParam_isBattleLocked() == 0) {
                     cf::CBattleManager::getInstance();
                     float f31 = calcBattleDamage(0, actor, 0);

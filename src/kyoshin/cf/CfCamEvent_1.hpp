@@ -397,7 +397,6 @@ using nw4r::math::CosFIdx;
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 extern "C" CfCamDataTable cfCamEventDataTable;
 extern "C" CfCamEventGlobal* cfCamEventManagerPtr;
-extern "C" void* MapFx_ResolveOwner(void* source);
 #include "kyoshin/cf/CfGameManager.hpp"
 extern "C" void* findObjectById__Fi(int id);
 extern "C" void* func_800BBC0C(void* obj);
@@ -470,3 +469,4 @@ extern "C" int MapFxAllocEntry(int state, int arg0, int arg1);
 
 
 #include "kyoshin/cf/CfCamEventApi.hpp"
+#include "kyoshin/cf/CfMapEffectManager.hpp"

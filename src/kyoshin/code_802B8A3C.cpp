@@ -8,6 +8,7 @@
 #include "kyoshin/harness_catalog.hpp"
 
 #include "kyoshin/code_802B8A3C.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
 
 namespace cf {
 
@@ -192,12 +193,9 @@ int requestOrderConfigVoice() {
             cfg = NULL;
         } else {
             cfg = NULL;
-            OrderGimmickList* glist = getReslistB48();
-            for (OrderGimmickNode* cur = glist->head->next; cur != glist->head; cur = cur->next) {
-                GimmickHandleData* gh = (GimmickHandleData*)cur->object;
-                if (gh != NULL) {
-                    gh = (GimmickHandleData*)((char*)gh - 0x3E9C);
-                }
+            reslist<cf::CfObject*>* glist = getReslistB48();
+            for (reslist<cf::CfObject*>::iterator it = glist->begin(); it != glist->end(); ++it) {
+                GimmickHandleData* gh = (GimmickHandleData*)static_cast<cf::CfObjectActor*>(*it);
                 GimmickNameValue* nameObj = ((CGimmickNameView*)gh->field_4)->mAt30();
                 u32 val = nameObj->name;
                 if (testActorStatus(gh, &val, 0x803) != 0) {

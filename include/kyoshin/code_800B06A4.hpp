@@ -16,7 +16,7 @@ void CfObjectMap_refreshRegion(void* obj);
 namespace cf {
 class CfMapItemManager;
 struct TboxInfo { char _pad[4]; };
-struct CVoiceRec;
+class CfObjectActor;
 }
 
 // Fixed-size pool node used by reslist<cf::IFactoryEvent*> (0xc bytes per entry).
@@ -607,7 +607,6 @@ void* firstReslistB68();
 cf::CfObject* firstReslistB88();
 cf::CfObject* firstReslistBC8();
 cf::CfObject* firstReslistC08();
-extern "C" void* MapFx_ResolveOwner(void* source);
 #include "monolib/util/FixStr.hpp"
 #include "monolib/util/reslist.hpp"
 // The two retail base destructors below are out-of-line symbols, and their
@@ -893,7 +892,7 @@ public:
 // Mirror of retail UnkF8C0Node/UnkF8C0Source (CfGameManager.cpp). The
 // iterator node holds the current ItemListNode pointer; the list header is
 // the shared { +0x00 unused, +0x04 head-sentinel } shape used by
-// CfGimmickList / CFloorMapObjList / ItemListManager alike.
+// reslist<cf::CfObject*> (ObjListAccess.hpp) / CFloorMapObjList / ItemListManager alike.
 struct F8C0IteratorNode {
     u32 field_0x0;                // +0x00 current list node
 };
@@ -915,7 +914,6 @@ extern "C" u16 getItemId__Q22cf13CfGameManagerFv(void* object);
 
 // Imports used by walkListByItemId / func_800B7214 (retail symbol names).
 u32 getGlobalU32_40F4();
-extern "C" void* getListB28__Fv();
 extern "C" void func_800BFDE0(void* obj, u32 flag);
 
 // Payload record stored inside each 0x24-byte pool slot of the TboxInfo
@@ -1031,8 +1029,6 @@ extern "C" int func_800AC470(void* item);
 extern "C" void func_800AC460(void* item, int flag);
 extern "C" void func_8013DCAC(u32 a, u32 b);
 extern "C" void func_80062600();
-reslist<cf::CfObject*>* getReslistC08();
-reslist<cf::CfObject*>* getReslistBC8();
 extern "C" int func_800AB580(void* obj, void* arg, int flag, float range);
 extern const float lbl_eu_80666A30;
 
@@ -1518,9 +1514,6 @@ public:
 u16 CfObjectMove_getSubB0FieldC(void* obj);
 
 // Circular object-list accessors (defined in this unit's retail span).
-reslist<cf::CfObject*>* getReslistB48();
-reslist<cf::CfObject*>* getReslistB68();
-void* getReslistB88();
 cf::CfObject* resetMgrReslist();
 extern "C" void* insertReslistB88(void* obj);
 void gflagNandMask(int mask);
@@ -1596,8 +1589,8 @@ extern "C" int testResInfoFlag(unsigned long mask);
 extern "C" void* func_8006A6D0();
 extern "C" u8 func_800AF7E4(void* container, const char* name);
 extern "C" int CPartsChange_CheckReloadGate(void* ctx);
-extern "C" int cfCam_queryVoxArts(cf::CVoiceRec* obj, int flags);  // canonical CfCam.hpp view
 void CfObjectMove_setRegionAttached(void* data, int flag);
+extern "C" int cfCam_queryVoxArts(cf::CfObjectActor* obj, int flags);  // canonical CfCam.hpp view
 void orObj68bit6(void* data);
 void orObj68bits5_6(void* data);
 
@@ -1824,7 +1817,6 @@ void CfRes_callFunc_68110(u32 value);
 void CfRes_callFunc_68078();
 
 // Extra list heads / misc imports for probeReadyLists / func_800B1120.
-void* getReslistBE8();
 void CfRes_initResEntries(u32 arg);
 void CfRes_initTblEntries(u32 arg);
 void CfRes_decResRefByHandle(int handle);
@@ -2355,6 +2347,8 @@ extern "C" void func_80068358(void* obj);
 // site casts to the local IDispB3A88Mgr vtable proxy.)
 #include "kyoshin/cf/CfGameManagerApi.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
+#include "kyoshin/cf/CfMapEffectManager.hpp"
+#include "kyoshin/ObjListAccess.hpp"
 class CfCamEventManager;
 extern "C" CfCamEventManager* cfCam_getEventMgr();  // canonical CfCam.hpp view
 extern "C" void* func_800755B0(void* mgr, int index);

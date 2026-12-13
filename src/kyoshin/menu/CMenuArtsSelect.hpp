@@ -10,6 +10,7 @@ struct CTagProcessor;
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/scn/IScnRender.hpp"
 #include "kyoshin/cf/object/IObjectInfo.hpp"
+#include "kyoshin/cf/CfMapEffectManager.hpp"
 
 // Object pointed by lbl_eu_80663F24 (SDA); Term clears +0xb0 and ORs +0x68.
 struct UnkArtsSelectRef {
@@ -174,6 +175,5 @@ void* EneSt_GetSingleton();
 void* BpsStateSingletonToInt();
 extern "C" void BtlDmg_CursorReset(void*);
 extern "C" void CUICfManager_queueMoveBaseMenu();
-extern "C" void* MapFx_ResolveOwner(void* r3);
 
 int CMenuArtsSelect_IsAvailable();

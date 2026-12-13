@@ -517,8 +517,6 @@ struct CFloorMapCase2Elem {
 // lives TU-local there; the shared decl is the canonical u16 one on
 // code_80135FDC.hpp.)
 extern "C" void* prepareReslistArg(int);
-void* getReslistBC8();
-void* getReslistB68();
 void* CPartsChange_GetLandmarkTable();
 extern "C" void bdatGetPosXYZ(ml::CVec3* out, int row);
 
@@ -530,6 +528,7 @@ extern "C" void bdatGetPosXYZ(ml::CVec3* out, int row);
 // symbol BdatTouchStringCell__FPcPcUl = (char*, char*, u32); fixed args so MWCC
 // does not emit the varargs CR1 clear); LayoutSetTextBoxFmtValue updates a pane.
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/ObjListAccess.hpp"
 
 // Flat C-ABI imports used by the map-cursor functions (retail symbols are
 // unmangled). playUISound keeps C++ linkage so MWCC emits the retail

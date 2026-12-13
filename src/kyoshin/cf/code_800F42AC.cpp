@@ -11,12 +11,12 @@ extern "C" void UIWin_FlagBufClear();
 
 #include "kyoshin/cf/code_800F42AC.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
+#include "kyoshin/cf/CfMapEffectManager.hpp"
 
 // Imported C-ABI symbols used only inside this TU.
 
 
 extern "C" int findObjectById__Fi(int id);
-extern "C" void* MapFx_ResolveOwner(void* src);
 
 extern "C" void* UIWin_QueryPageFlag(u32 a);
 // UIWin_BuildFlagBuf is owned by kyoshin/CUIWindowManager.hpp.

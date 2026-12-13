@@ -253,23 +253,3 @@ void movePcCondFullReset(void* ctrl, int flag);  // CtrlMovePC helper (CtrlMoveB
 // Cast-only helper layouts (CfGimmickObject.cpp GimObjUpdateStep / GimObjScanIdTable).
 // ---------------------------------------------------------------------------
 
-// Circular object list returned by getReslistB48 (mirror of
-// CfGimmickList/CfGimmickListNode in CfGimmick.hpp with a typed node).
-struct CfGimmickObjectListNode {
-    CfGimmickObjectListNode* next;  // +0x00
-    u8 gap_04[4];
-    void* object;                   // +0x08
-};
-struct CfGimmickObjectList {
-    void* field_00;                 // +0x00
-    CfGimmickObjectListNode* head;  // +0x04
-};
-
-// Type-distinct view of the fight-list header (sentinel pointer also at
-// +0x04). Used for the init read in cfCountMatchingPlayers so MWCC keeps it
-// separate from the loop-condition read (retail hoists that one alone).
-struct CfGimmickListNodeRoot {
-    u8 pad[4];
-    CfGimmickListNode* root;   // +0x04
-};
-

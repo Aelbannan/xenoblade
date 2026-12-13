@@ -59,20 +59,6 @@ extern int lbl_eu_805381C8[3];
 // CChainActorList.cpp; the chain-menu / err-mes helpers in
 // CMenuBattleChain.cpp / CUIErrMesWin.cpp.
 
-// Circular gimmick object list consumed by getReslistB48 (layout mirror of
-// the CfGimmick.hpp structs - that header's removeManagedObject C-import clashes
-// with CChainEffect.hpp's void* variant, so its getReslistB48 C-import and
-// the list structs are mirrored here instead).
-struct CChainGimmickListNode {
-    CChainGimmickListNode* next; //0x00
-    u8 gap04[0x08 - 0x04];
-    void* object;               //0x08
-};
-struct CChainGimmickList {
-    void* field_00;             //0x00
-    CChainGimmickListNode* head; //0x04
-};
-
 // Gauge-delta literals consumed by CChain::RegisterCombo (.sdata float / doubles).
 extern float lbl_eu_80668A30;
 extern double lbl_eu_80668A20;

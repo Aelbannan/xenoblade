@@ -1355,9 +1355,9 @@ extern "C" void cfCam_syncCamFlags(cf::CfCamFollow* self, void* arg) {
     int flag;
     int magFlag;
     void* x;
-    void* a = MapFx_ResolveOwner(obj);
+    cf::CfObjectActor* a = MapFx_ResolveOwner(obj);
     if (a != 0) {
-        flag = cfCam_queryVoxArts(static_cast<cf::CVoiceRec*>(a), 4);
+        flag = cfCam_queryVoxArts(a, 4);
     } else {
         flag = 0;
     }
@@ -1410,12 +1410,10 @@ extern "C" void cfCam_syncCamFlags(cf::CfCamFollow* self, void* arg) {
         cfCam_setClear1D4(self, 0x100000, cfCam_getBit13_4EC(x));
     }
 }
-// cfCam_queryVoxArts: query the +0x4 sub-object's slot-0x30 state word (owner view:
-// CVoiceSub30/CVoiceRec in kyoshin/help/CHelp_Talk.hpp - same shape as
-// CHelp_Talk::isTalkHelpReady) and feed it to the testActorStatus arts-state
-// gate. noinline keeps the retail `bl cfCam_queryVoxArts` at call sites.
-extern "C" int cfCam_queryVoxArts(cf::CVoiceRec* self, int flags) {
-    u32 val = *self->field_04->vf30();
+// cfCam_queryVoxArts: read the actor's state word (CActorState's owner state,
+// getStateData) and feed it to the testActorStatus arts-state gate. noinline keeps the retail `bl cfCam_queryVoxArts` at call sites.
+extern "C" int cfCam_queryVoxArts(cf::CfObjectActor* self, int flags) {
+    u32 val = *(u32*)static_cast<cf::CObjectState*>(self->CActorState::unk4)->getStateData();
     return testActorStatus(self, &val, flags);
 }
 // func_8006DC* probe series: flag bits of the word at +0x4EC / floats at +0x4F8..+0x508.
@@ -1435,7 +1433,7 @@ extern "C" int cfCam_getBit13_4EC(void* self) { return (*reinterpret_cast<u32*>(
 // MapFx_ResolveOwner, requires the CfGameManager gate, and returns true only when
 // NONE of the 3/4/1 state flags and ALL... i.e. the 8 flag probe reports clear.
 extern "C" int cfCam_artsGateClr(void* obj) {
-    cf::CVoiceRec* a = static_cast<cf::CVoiceRec*>(MapFx_ResolveOwner(obj));
+    cf::CfObjectActor* a = MapFx_ResolveOwner(obj);
     if (a == 0) {
         return 0;
     }
@@ -3428,7 +3426,7 @@ bool cfCam_nop2194(cf::CfCamFollow* self, void* arg) {
     int fallMode;
     int probeMode;
     bool far;
-    void* owner;
+    cf::CfObjectActor* owner;
     int missCount;
     int dropCount;
     int lowIdx;
@@ -3533,11 +3531,11 @@ bool cfCam_nop2194(cf::CfCamFollow* self, void* arg) {
         copyVec3Words(&vel, &self->field_0x18C);
         speed = VecMath_NormalizeRetMag(&vel);
         owner = MapFx_ResolveOwner(self->unk164);
-        cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(owner);
+        cf::CfObjectActor* actor = owner;
         int canProbe = 0;
         probeMode = 0;
         if (owner != 0 && fallMode == 0 &&
-            cfCam_queryVoxArts(static_cast<cf::CVoiceRec*>(owner), 4) == 0 &&
+            cfCam_queryVoxArts(owner, 4) == 0 &&
             cfCam_canAimFree(self) != 0 && cfCam_maskUnk1D4((int)self, 8) == 0 &&
             cfCam_maskUnk1D4((int)self, 0x400) == 0 &&
             cfCam_testUnk04M((int)self, 0x1000000) == 0) {

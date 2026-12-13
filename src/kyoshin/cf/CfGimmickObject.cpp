@@ -1029,10 +1029,10 @@ void GimObjDispatchStateRefresh(cf::CfGimmickObject* self, u8 arg) {
 // Counts the fight-list players whose party id (high 12 bits of +0x456C)
 // matches `id`.
 static int cfCountMatchingPlayers(u32 id) {
-    CfGimmickListNode* head = getReslistB48()->head;
+    reslist<cf::CfObject*>* list = getReslistB48();
     int count = 0;
-    for (CfGimmickListNode* n = head->next; n != head; n = n->next) {
-        CfPlayerBase* base = static_cast<CfPlayerBase*>((CfPlayerSpot*)n->object);
+    for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
+        CfPlayerBase* base = static_cast<CfPlayerBase*>((CfPlayerSpot*)*it);
         if ((u32)(base->id456C >> 4) == id)
             count++;
     }
@@ -1067,11 +1067,11 @@ int GimObjScanIdTable(cf::CfGimmickObject* self, u16* table) {
                 self->field_184 = 0;
                 return 0;
             }
-            CfGimmickList* list = getReslistB48();
-            CfGimmickListNode* n = list->head->next;
+            reslist<cf::CfObject*>* list = getReslistB48();
+            reslist<cf::CfObject*>::iterator it = list->begin();
             int remaining = self->field_196;
-            for (; n != list->head; n = n->next) {
-                CfPlayerBase* base = static_cast<CfPlayerBase*>((CfPlayerSpot*)n->object);
+            for (; it != list->end(); ++it) {
+                CfPlayerBase* base = static_cast<CfPlayerBase*>((CfPlayerSpot*)*it);
                 u16 pid = base->id456C;
                 int slot = pid & 0xF;
                 if ((pid >> 4) == id) {
@@ -1402,9 +1402,9 @@ int cf::CfGimmickObject::GimObjDriveSpawnEffects() {
                                                      &field_04) != 0)
                 result = 0;
         } else if (mode & 0xC0) {
-            CfGimmickList* list = getReslistB48();
-            for (CfGimmickListNode* n = list->head->next; n != list->head; n = n->next) {
-                if (jumptable_eu_80535830[field_F4.kind](&field_F4, n->object->CfObject_getPosVector(),
+            reslist<cf::CfObject*>* list = getReslistB48();
+            for (_reslist_node<cf::CfObject*>* n = list->mStartNodePtr->mNext; n != list->mStartNodePtr; n = n->mNext) {
+                if (jumptable_eu_80535830[field_F4.kind](&field_F4, n->mItem->CfObject_getPosVector(),
                                                          &field_04) != 0) {
                     result = 0;
                     break;
@@ -1430,9 +1430,9 @@ int cf::CfGimmickObject::GimObjDriveSpawnEffects() {
                 }
             }
         } else if (gGimmickPartyFlags & 0x4) {
-            CfGimmickList* list = getReslistB68();
-            for (CfGimmickListNode* n = list->head->next; n != list->head; n = n->next) {
-                if (jumptable_eu_80535830[field_F4.kind](&field_F4, n->object->CfObject_getPosVector(),
+            reslist<cf::CfObject*>* list = getReslistB68();
+            for (_reslist_node<cf::CfObject*>* n = list->mStartNodePtr->mNext; n != list->mStartNodePtr; n = n->mNext) {
+                if (jumptable_eu_80535830[field_F4.kind](&field_F4, n->mItem->CfObject_getPosVector(),
                                                          &field_04) != 0) {
                     result = 0;
                     break;
@@ -1510,9 +1510,9 @@ int cf::CfGimmickObject::GimObjDriveSpawnEffects() {
                 if ((id = field_144[i]) != 0) {
                     int count = 0;
                     CfPlayerBase* base;
-                    CfGimmickListNode* head = getReslistB48()->head;
-                    for (CfGimmickListNode* n = head->next; n != head; n = n->next) {
-                        base = static_cast<CfPlayerBase*>((CfPlayerSpot*)n->object);
+                    _reslist_node<cf::CfObject*>* head = getReslistB48()->mStartNodePtr;
+                    for (_reslist_node<cf::CfObject*>* n = head->mNext; n != head; n = n->mNext) {
+                        base = static_cast<CfPlayerBase*>((CfPlayerSpot*)n->mItem);
                         if (base->id456C >> 4 == id) {
                             found[count++] = base;
                             if (count >= 10)

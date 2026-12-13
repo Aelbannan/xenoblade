@@ -9,6 +9,7 @@
 #include "kyoshin/cf/CfMapItemManager.hpp"
 
 #include "kyoshin/CUIErrMesWin.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/CfGimmick.hpp"
@@ -202,23 +203,18 @@ __declspec(noinline) void ErrWin_PlayVoice_5254(CErrMesSub* sub,
 // sub-object's own active flag. The actor-list items point at the embedded
 // +0x3E9C sub-object, so the record base is recovered by subtracting 0x3E9C.
 void CErrMesSub::Win_ClearAllLists() {
-    u8* base;
-    CErrMesList* list = getListB28();
-    for (CErrMesListNode* node = list->sentinel->next; node != list->sentinel; node = node->next) {
-        base = node->object;
-        if (base != 0) base -= 0x3E9C;
-        reinterpret_cast<CErrMesRecord*>(base)->field_0x4590 = 0;
+    reslist<cf::CfObject*>* list = getListB28();
+    for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
+        static_cast<cf::CfObjectActor*>(*it)->_6F4 = 0;
     }
-    CfGimmickList* glist = getReslistB48();
-    for (CfGimmickListNode* gnode = glist->head->next; gnode != glist->head; gnode = gnode->next) {
-        base = reinterpret_cast<u8*>(gnode->object);
-        if (base != 0) base -= 0x3E9C;
-        reinterpret_cast<CErrMesRecord*>(base)->field_0x4590 = 0;
+    reslist<cf::CfObject*>* glist = getReslistB48();
+    for (reslist<cf::CfObject*>::iterator it = glist->begin(); it != glist->end(); ++it) {
+        static_cast<cf::CfObjectActor*>(*it)->_6F4 = 0;
     }
 
-    CErrMesList* elist = getReslistC08();
-    for (CErrMesListNode* enode = elist->sentinel->next; enode != elist->sentinel; enode = enode->next) {
-        reinterpret_cast<CErrMesEnemyObj*>(enode->object)->field_0x6F4 = 0;
+    reslist<cf::CfObject*>* elist = getReslistC08();
+    for (reslist<cf::CfObject*>::iterator it = elist->begin(); it != elist->end(); ++it) {
+        static_cast<cf::CfObjectMove*>(*it)->_6F4 = 0;
     }
 
     this->field_0 = 0;

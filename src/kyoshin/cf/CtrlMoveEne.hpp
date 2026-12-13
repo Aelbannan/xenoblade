@@ -486,7 +486,6 @@ extern "C" void moveBaseChase(cf::CtrlMoveEne* self, ml::CVec3* out,
                               const ml::CVec3* src);
 // Circular gimmick-object list accessor (CfGimmick.cpp) and battle-event
 // helper (CfObjectImpl.cpp); testActorStatus queries an actor word (CfAct.cpp).
-reslist<cf::CfObject*>* getReslistB48();  // CfGameManager +0xB48 gimmick-object list
 // Icon-display helper (CActParamAnim.cpp).
 // bdat row-value reader (CfObjectEne.cpp): (obj, column, row) -> raw word.
 // Move-data approach helper (CtrlMoveBase.cpp) and coli segment probe used by
@@ -534,7 +533,6 @@ extern "C" int rand(void);
 // CtrlMoveEne_UpdateBattleAI call sites: battle-object helpers, the CfGameManager /
 // CBattleManager singletons and the parts/actor lookups (retail names).
 extern "C" int findObjectById__Fi(int id);
-extern "C" void* MapFx_ResolveOwner(void* src);
 extern "C" int CPartsChange_GetEnemySlotAt(void* self, int index);
 // CfGameManager::getInstance is declared in include/kyoshin/cf/CfGameManager.hpp.
 // NOTE: deliberately no extern "C" - matches the plain-C++-linkage form
@@ -543,6 +541,8 @@ extern "C" int CPartsChange_GetEnemySlotAt(void* self, int index);
 #include "kyoshin/code_801F3BE0.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
+#include "kyoshin/cf/CfMapEffectManager.hpp"
+#include "kyoshin/ObjListAccess.hpp"
 extern "C" void unregisterBattleActor(void* self, void* obj);
 // CtrlMoveEne_UpdateBattleAI call site: game-flag query (C++ linkage mangles to the retail
 // isGlobalCamFlagSet__Fi).

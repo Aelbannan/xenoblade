@@ -1191,11 +1191,10 @@
   },
   "src/kyoshin/CFloorMap.cpp": {
    "deref_arith": 3,
-   "extern_c_nonlbl_decl": 7,
-   "goto_count": 21,
-   "pseudo_member": 29,
-   "ptr_arith": 8,
-   "void_ptr": 28
+   "extern_c_nonlbl_decl": 4,
+   "goto_count": 19,
+   "ptr_arith": 6,
+   "void_ptr": 15
   },
   "src/kyoshin/CGame.cpp": {},
   "src/kyoshin/CItemBoxGrid.cpp": {

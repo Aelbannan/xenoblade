@@ -61,6 +61,13 @@ The goal is to match the original source shape! No cheating, temporary hacks, or
   `docs/orchestrator_deepseek.md`, `docs/opus_unit_batch_prompt.md`) is retired. Use it only if the
   user asks. Never Codex.
 
+## Checkpoints
+
+- `.venv/bin/python3 -m tools.coop.land.checkpoint` also regenerates the smell reports and ratchets
+  the gate baselines. Commit the files it rewrites along with the ledgered files:
+  `docs/CODE_SMELLS*.md`, `tools/coop/smell_baseline.json`, and
+  `docs/evidence/{faithful,extab}_baseline.json` when changed.
+
 ## More commands
 
 CI gates, code-smell report, and the pi-harness / coop-runner cheatsheets live in `SKILL.md` (Key

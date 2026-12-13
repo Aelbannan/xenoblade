@@ -240,13 +240,11 @@ extern "C" void initLodState__Q23LOD17UnkClass_8046A530Fv(LOD::UnkClass_8046A530
 void LOD::UnkClass_8046A530::isLodActive() { advanceLodAnim(); }
 
 // ---------------------------------------------------------------------------
-// updateLodPositions: record the type at 0x121c and set the 0x1200/0x1204/0x1208
-// floats from per-type constants.  The retail symbol is Fv-mangled but the
-// body reads r4 as its argument, so it is defined here with the exact
-// mangled name and a real parameter list.
+// setVariation: record the type at 0x121c and set the 0x1200/0x1204/0x1208
+// floats from per-type constants.
 // ---------------------------------------------------------------------------
-void setVariation__Q23LOD17UnkClass_8046A530Fv(LOD::UnkClass_8046A530* self, int type) {
-    LODLayout_8046A530* l = reinterpret_cast<LODLayout_8046A530*>(self);
+void LOD::UnkClass_8046A530::setVariation(int type) {
+    LODLayout_8046A530* l = reinterpret_cast<LODLayout_8046A530*>(this);
     l->field_0x121C = type;
     if (type == 0) {
         l->field_0x1200 = 0.0f;

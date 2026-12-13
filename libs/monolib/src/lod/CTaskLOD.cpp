@@ -5,10 +5,6 @@
 #include "monolib/scn/CScn.hpp"
 #include "libs/monolib/src/scn/CScnEnvLgtCtrl.hpp"
 
-// DEBT(mangled): updateSubObject (and its callee UnkClass_8046A530::updateLodPositions)
-// really take the r4 value syncLODTask receives; until that chain gets real
-// signatures the call keeps the retail-named C-linkage declaration.
-extern "C" void updateSubObject__Q23LOD17UnkClass_8046D144Fv(LOD::UnkClass_8046D144* self, CTaskLOD* task);
 
 // The one live CTaskLOD instance (published by create).
 CTaskLOD* CTaskLOD::spInstance;
@@ -198,9 +194,9 @@ void CTaskLOD::updateLODRange(u16 value, float amount) {
     }
 }
 
-void CTaskLOD::syncLODTask() {
+void CTaskLOD::syncLODTask(int type) {
     if (spInstance) {
-        updateSubObject__Q23LOD17UnkClass_8046D144Fv(spInstance->mpActiveLOD, this);
+        spInstance->mpActiveLOD->updateSubObject(type);
     }
 }
 

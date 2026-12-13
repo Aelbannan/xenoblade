@@ -344,8 +344,6 @@
    "void_ptr": 2
   },
   "libs/monolib/src/lod/CTaskLOD.cpp": {
-   "extern_c_nonlbl_decl": 1,
-   "self_params": 1,
    "void_ptr": 4
   },
   "libs/monolib/src/lod/LODMemMan.cpp": {
@@ -381,7 +379,7 @@
   "libs/monolib/src/lod/code_8046A530.cpp": {
    "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 2,
-   "self_params": 13
+   "self_params": 11
   },
   "libs/monolib/src/lod/code_80471450.cpp": {},
   "libs/monolib/src/math/CAttrTransform.cpp": {},
@@ -428,9 +426,9 @@
   },
   "libs/monolib/src/mpfsys/code_8047BB54.cpp": {
    "deref_arith": 3,
-   "extern_c_nonlbl_decl": 19,
-   "extern_c_nonlbl_def": 2,
-   "self_params": 17,
+   "extern_c_nonlbl_decl": 17,
+   "extern_c_nonlbl_def": 1,
+   "self_params": 12,
    "void_ptr": 33
   },
   "libs/monolib/src/mpfsys/code_8047CA88.cpp": {
@@ -1961,12 +1959,12 @@
    "void_ptr": 24
   },
   "src/kyoshin/cf/object/CfObjectMap.cpp": {
-   "extern_c_nonlbl_decl": 2,
+   "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 2,
    "goto_count": 4,
    "pseudo_member": 4,
    "self_params": 4,
-   "void_ptr": 12
+   "void_ptr": 11
   },
   "src/kyoshin/cf/object/CfObjectModel.cpp": {
    "deref_arith": 1,
@@ -2162,7 +2160,7 @@
    "goto_count": 59,
    "pseudo_member": 5,
    "ptr_arith": 51,
-   "void_ptr": 260
+   "void_ptr": 258
   },
   "src/kyoshin/code_80135FDC.cpp": {
    "deref_arith": 1,

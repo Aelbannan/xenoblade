@@ -11,6 +11,7 @@
 #include "monolib/math/CVec3.hpp"
 #include "monolib/math/CVec4.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/IResInfo.hpp"  // real cf::IResInfo owner (getResourceBase/isInUse/cmpField4Eq)
 #include "libs/monolib/src/scn/CScnEnvLgtCtrl.hpp"  // real CScnEnvLgtCtrlListItem owner (v25/v31/v32/v33/v35)
 #include "kyoshin/cf/CTaskCulling.hpp"
@@ -48,7 +49,7 @@ void cf::CfObjectMap::CfObject_releaseMoveTargets() {
     if (this->field_0xE0 != 0) {
         this->field_0xE0 = 0;
         CDeviceVI::waitForDrawDone();
-        resetMpfInstance__17UnkClass_8047BB54Fv(&this->field_0xF0);
+        this->field_0xF0.resetMpfInstance();
         this->field_0x6C &= ~0x8000;
     }
     if (this->field_0x2F40 != 0) {
@@ -80,7 +81,6 @@ void cf::CfObjectMap::setPointEnabled(int flag) {
     }
 }
 
-extern "C" void* checkMpfFlags__17UnkClass_8047BB54Fv(void*, void*);
 extern "C" void* Scn_HasCamItem(void*, void*);
 // When the +0x6C bit-15 flag is set, refresh the region pairing through the
 // shared scene-view globals and re-bind the +0xF0 sub-object's +0x9C offset.
@@ -88,7 +88,7 @@ void CfObjectMap_refreshRegion(void* mapObj) {
     cf::CfObjectMap* map = (cf::CfObjectMap*)mapObj;
     if (map->field_0x6C & 0x8000) {
         CScnItemCamera* camera = (CScnItemCamera*)Scn_HasCamItem(gmScene, gmCurrentView);
-        checkMpfFlags__17UnkClass_8047BB54Fv(&map->field_0xF0, &camera->mTransform.mLocalMat);
+        map->field_0xF0.checkMpfFlags(&camera->mTransform.mLocalMat);
     }
 }
 
@@ -243,8 +243,8 @@ void CfObjectMap_updateEvents(cf::CfObjectMap* self) {
             initFromConfig__17UnkClass_8047CD0CFv(&self->field_0x2F2C, self->field_0xDC);
         }
         if (self->field_0xE0 != 0) {
-            if (initMpfSystem__17UnkClass_8047BB54Fv(&self->field_0xF0, self->field_0xE0,
-                                                     gmScene, gmCurrentView) != 0) {
+            if (self->field_0xF0.initMpfSystem((UnkDesc8047BB54*)self->field_0xE0,
+                                               gmScene, gmCurrentView) != 0) {
                 self->field_0x6C |= 0x8000;
             }
         }
@@ -332,7 +332,7 @@ void CfObjectMap_updateFrame(cf::CfObjectMap* self) {
     } else {
         v = getReloadParam1() & 0xFFFF;
     }
-    syncLODTask__8CTaskLODFv(v);
+    CTaskLOD::syncLODTask(v);
     if (&self->field_0xF0 != 0) {
         self->field_0xF0.forwardMpfCallA(v);
     }
@@ -392,8 +392,8 @@ void cf::CfObjectMap::CfObjectModel_snapSubTarget(ml::CVec3* enable, float scale
         }
     }
     CTaskLOD::setLODFilterFlag(enable);
-    if (getMapEffectManager__Q22cf13CfGameManagerFv() != 0) {
-        getMapEffectManager__Q22cf13CfGameManagerFv()->setSlotFlag((int)enable);
+    if (cf::CfGameManager::getMapEffectManager() != 0) {
+        cf::CfGameManager::getMapEffectManager()->setSlotFlag((int)enable);
     }
 }
 

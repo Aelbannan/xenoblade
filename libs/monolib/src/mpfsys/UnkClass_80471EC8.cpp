@@ -397,29 +397,29 @@ void mpfsys::UnkClass_80471EC8::initLayerRecords() {
     int row1 = 1;
     int row2 = 2;
     for (int i = 0; i < 0x40; i++) {
-        rec->f00.x = lbl_eu_8066A744;
-        rec->f00.y = (f32)row0;
-        rec->f00.z = lbl_eu_8066A744;
+        rec->chain[0].x = lbl_eu_8066A744;
+        rec->chain[0].y = (f32)row0;
+        rec->chain[0].z = lbl_eu_8066A744;
         // Zero-vector copies: retail hoists the +4 word load into a temp
         // ahead of the +0 load/store pair, so mirror that evaluation order.
         u32 z1a = zw[1];
-        rec->f24.w[0] = zw[0];
-        rec->f24.w[1] = z1a;
-        rec->f24.w[2] = zw[2];
-        rec->f0C.x = lbl_eu_8066A744;
-        rec->f0C.y = (f32)row1;
-        rec->f0C.z = lbl_eu_8066A744;
+        rec->target[0].w[0] = zw[0];
+        rec->target[0].w[1] = z1a;
+        rec->target[0].w[2] = zw[2];
+        rec->chain[1].x = lbl_eu_8066A744;
+        rec->chain[1].y = (f32)row1;
+        rec->chain[1].z = lbl_eu_8066A744;
         u32 z1b = zw[1];
-        rec->f30.w[0] = zw[0];
-        rec->f30.w[1] = z1b;
-        rec->f30.w[2] = zw[2];
-        rec->f18.x = lbl_eu_8066A744;
-        rec->f18.y = (f32)row2;
-        rec->f18.z = lbl_eu_8066A744;
+        rec->target[1].w[0] = zw[0];
+        rec->target[1].w[1] = z1b;
+        rec->target[1].w[2] = zw[2];
+        rec->chain[2].x = lbl_eu_8066A744;
+        rec->chain[2].y = (f32)row2;
+        rec->chain[2].z = lbl_eu_8066A744;
         u32 z1c = zw[1];
-        rec->f3C.w[0] = zw[0];
-        rec->f3C.w[1] = z1c;
-        rec->f3C.w[2] = zw[2];
+        rec->target[2].w[0] = zw[0];
+        rec->target[2].w[1] = z1c;
+        rec->target[2].w[2] = zw[2];
         PSMTXIdentity(rec->mtxA);
         PSMTXIdentity(rec->mtxB);
         // Direction vector: two random draws scaled into [-c, c]. The first
@@ -649,8 +649,8 @@ void mpfsys::UnkClass_80471EC8::simulateLayer(
     const u32* zw = (const u32*)&ml::CVec3::zero;
     f32 dt = st->field_2DEC * arg;
     f32 scaledDt = dt;
-    MpfsysVec3* P = &rec->f00;  // chain points   (+0x00, +0x0C, +0x18)
-    MpfsysVec3* Q = &rec->f24;  // target points  (+0x24, +0x30, +0x3C)
+    MpfsysVec3* P = rec->chain;  // chain points   (+0x00, +0x0C, +0x18)
+    MpfsysVec3* Q = rec->target; // target points  (+0x24, +0x30, +0x3C)
 
     // When amplitude is at its floor and dt is exactly 1, soften the
     // constraint response; the gate reads the PREVIOUS frame's tip target

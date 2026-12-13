@@ -40,7 +40,7 @@ public:
     static float getLODScale();
     static void setLODFilterFlag(void* enable);
     static void updateLODRange(u16 value, float amount);
-    void syncLODTask();
+    static void syncLODTask(int type);
     static void dispatchLODArgs(u16 a, u16 b, u16 c);
     static void activateLOD(int id);
     static void deactivateLOD(int id);

@@ -2277,3 +2277,31 @@ virtual calls. They are not hand-placed free functions.
     models.
   - **Next:** model that member array, then memberize `__dt__8047BDA8` (really a clear/release
     member) and the remaining `extern "C"` mpfsys/LOD imports (10 `mangled_c`).
+
+## cp148 (2026-12-13): cp147 follow-ups — layer arrays, UnkClass_8047BB54::clear, CfObjectMap member calls
+
+- **MpfsysLayerRec arrays.** `simulateLayer` walks +0x00/+0x0C/+0x18 and +0x24/+0x30/+0x3C as `P[i]`/`Q[i]`,
+  so the record is now `MpfsysVec3 chain[3]; MpfsysVec3 target[3]; MpfsysVec3 dir; Mtx mtxA, mtxB;` and
+  MpfsysVec3 has an empty inline ctor. Retail's inlined CfObjectMap ctor (in spawnMaskedObject) has the
+  element-construct loop over `mLayers` (bounds this+0x1C8 / this+0x2E14, i.e. element 1 .. end), which only
+  appears when an array member of an element type with a ctor exists (MWCC scratch matrix). Residual: retail
+  emits the *short* trip-check form (`li r0,0 / bgt / li r0,1 / cmpwi`); our build emits the unrolled
+  trip-count form (`mulhw`). In the scratch matrix the unrolled form appears exactly when the enclosing member
+  (UnkClass_8047BB54) has a dtor; `~UnkClass_80471EC8() {}` restores the short form but breaks the retail
+  CfObjectMap dtor (extra saved reg), so it was rejected. Compiler versions (Wii 1.0–1.7, GC 3.0a*) all
+  behave the same. Open: what else in retail makes the short form.
+- **`__dt__8047BDA8` → `UnkClass_8047BB54::clear()`** (rename; called by the inline ctor/dtor, resetMpfInstance,
+  initMpfSystem, draw-buffer failure). `__dt__800B2D30__FPvi` is the compiler-emitted weak copy of the inline
+  `~UnkClass_8047BB54` (right after its first use in spawnMaskedObject): hand body deleted, symbol renamed to
+  `__dt__17UnkClass_8047BB54Fv` scope:weak (100%). `clear` stays ✗ (was ✗): retail keeps the 0 constant in r31.
+- **CfObjectMap imports → real calls.** LOD chain given real signatures: `CTaskLOD::syncLODTask(int)` (static),
+  `UnkClass_8046D144::updateSubObject(int)`, `UnkClass_8046A530::setVariation(int)` (was the misnamed
+  `updateLodPositions`; now ✓). `UnkClass_8047BB54::initMpfSystem(UnkDesc8047BB54*, CScn*, CView*)`,
+  `checkMpfFlags(ml::CMat34*)` (matrix passed through, unused), `resetMpfInstance()`;
+  `CfGameManager::getMapEffectManager` made static (body uses getInstance()). Remaining mangled_c in CfObjectMap:
+  the 4 UnkClass_8047CD0C pool calls.
+- **Next unit: split UnkClass_8047CD0C.** The TU conflates two classes: a 0xC owner (mData/mField04/mField08;
+  initFromConfig, initNodePool, allocFreeNode, releaseNode, clearPoolData, resetPoolState — embedded at
+  CfObjectMap+0x2F2C, which only has 0xC bytes) and the 0x20 global walk-node pool `sWalkTableLocator`
+  (clearPoolFlags, allocateNodeStorage, configurePoolLayout, getNodeBlock, freePoolAllocation, create/freeGlobalHeap).
+  Users: CtrlMovePC/Base, CTaskGame, code_8047D2AC, UnkClass_8047E110.

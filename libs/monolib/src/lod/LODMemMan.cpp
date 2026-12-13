@@ -486,9 +486,9 @@ float LOD::UnkClass_8046D144::getBaseScale() {
     return mFloat_7C;
 }
 
-// Tail-forward call to embedded sub-object's updateLodPositions.
-void LOD::UnkClass_8046D144::updateSubObject() {
-    mSubObject.updateLodPositions();
+// Tail-forward call to embedded sub-object's setVariation.
+void LOD::UnkClass_8046D144::updateSubObject(int type) {
+    mSubObject.setVariation(type);
 }
 
 // --- Remaining harness stubs (empty bodies) ---

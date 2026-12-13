@@ -635,19 +635,8 @@ void tickMineSubobject(UnkClass_805764CC* mgr) {
     }
 }
 u32 UnkClass_805764CC::get_u32_04(){return mObjList.field_0x04;}
-// us-800b35fc - __dt__800B2D30
-// Destructor that calls subobject destructor, then frees memory if flags > 0.
-// Returns self (standard MWCC destructor convention).
-void* __dt__800B2D30(void* obj, int flags) {
-    void* ret = obj;
-    if (obj != NULL) {
-        __dt__8047BDA8((UnkClass_8047BB54*)obj);
-        if (flags > 0) {
-            operator delete(obj);
-        }
-    }
-    return ret;
-}
+// us-800b35fc: __dt__17UnkClass_8047BB54Fv is the compiler-emitted copy of the
+// inline ~UnkClass_8047BB54 (first use: CfObjectMap ctor in spawnMaskedObject).
 void cf::IFactoryEvent::FactoryEvent1() {}
 void UnkClass_805764CC::fwdTo_2DB0(int param){extern void fwd_2DB0_body(void*, void*); fwd_2DB0_body(this, &param);}
 void fwd_2DB0_body(){}

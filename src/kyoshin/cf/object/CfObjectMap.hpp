@@ -51,21 +51,12 @@ class CfMapEffectManager;
 struct CScnEnvLgtCtrlResList;  // env-controller list owner (CScn::mLgtCtrl)
 
 extern "C" {
-    // ---- CTaskLOD task helpers ----
-    void syncLODTask__8CTaskLODFv(u32 value);
-
-    // ---- embedded UnkClass_8047BB54 subobject (at +0xF0) ----
-    void* initMpfSystem__17UnkClass_8047BB54Fv(void* self, void* r4, void* r5, void* r6);
-    void resetMpfInstance__17UnkClass_8047BB54Fv(void* self);
-
     // ---- embedded UnkClass_8047CD0C node-pool manager (at +0x2F2C) ----
     void initFromConfig__17UnkClass_8047CD0CFv(void* self, void* r4);
     void initNodePool__17UnkClass_8047CD0CFv(void* self, void* r4, u32 r5, u32 r6);
     void clearPoolData__17UnkClass_8047CD0CFv(void* self);
     void resetPoolState__17UnkClass_8047CD0CFv(void* self);
 
-    // ---- CfGameManager / map-effect helpers ----
-    cf::CfMapEffectManager* getMapEffectManager__Q22cf13CfGameManagerFv();
 
 
 
@@ -79,7 +70,6 @@ extern "C" {
     void* Scn_InitGlobalB(void* r3, void* r4, void* r5);
     void* scnImN4BuildByIdx(void* r3, void* r4, u32 r5, u32 r6, u32 r7, u32 r8);
     extern "C++" void CfModel_InstallSub(cf::CfObjectModel* self, cf::CfObjectModelSub98* arg);  // kyoshin/cf/object/CfObjectModel.hpp
-    void* getHandleMEM1__Q23mtl10MemManagerFv();
 
     // ---- CfRes helpers ----
 extern "C" u32 CfRes_getNameRecCount();

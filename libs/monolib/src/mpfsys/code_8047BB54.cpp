@@ -206,8 +206,7 @@ void UnkClass_8047BB54::forwardMpfCallC(int index) {
     mSub.setFlag(index);
 }
 
-extern "C" void __dt__8047BDA8(UnkClass_8047BB54* obj);
-void UnkClass_8047BB54::resetMpfInstance(void) { __dt__8047BDA8(this); }
+void UnkClass_8047BB54::resetMpfInstance(void) { clear(); }
 
 void UnkClass_8047BB54::flushMpfBuffer() {
     mSub.markDirty();
@@ -239,30 +238,29 @@ void __dt__8047BFA8() {
 }
 
 // --- Target 5: us-8047fd78 ---------------------------------------------------
-// Task-block destructor: reset the position, tear down the embedded ResFile
+// Clear: reset the position, tear down the embedded ResFile
 // when its flag is set, free the scratch buffer unless the global scene is
 // present, then detach + destroy the G3D object held at +0x2E38.
-extern "C" void __dt__8047BDA8(UnkClass_8047BB54* obj) {
-    UnkClass_8047BB54* self = (UnkClass_8047BB54*)obj;
-    self->mPos = ml::CVec3::zero;
-    self->field_0xC = 0;
-    if (self->field_0x10 & 1) {
-        self->mResFile.Terminate();
+void UnkClass_8047BB54::clear() {
+    mPos = ml::CVec3::zero;
+    field_0xC = 0;
+    if (field_0x10 & 1) {
+        mResFile.Terminate();
     }
-    self->field_0x10 = 0;
-    if (UnkClass_8047BB54::spInstance == NULL && self->field_0x14 != NULL) {
-        delete self->field_0x14;
-        self->field_0x14 = NULL;
+    field_0x10 = 0;
+    if (UnkClass_8047BB54::spInstance == NULL && field_0x14 != NULL) {
+        delete field_0x14;
+        field_0x14 = NULL;
     }
-    self->field_0x14 = NULL;
-    if (self->field_0x2E38 != NULL) {
-        nw4r::g3d::ScnObj* scnObj = getScnGroupChild(self->mSub.mCamera, 8);
+    field_0x14 = NULL;
+    if (field_0x2E38 != NULL) {
+        nw4r::g3d::ScnObj* scnObj = getScnGroupChild(mSub.mCamera, 8);
         if (((nw4r::g3d::ScnGroup*)scnObj)->Size() != 0) {
             ((nw4r::g3d::ScnGroup*)scnObj)->Remove(
-                (nw4r::g3d::ScnObj*)self->field_0x2E38);
-            self->field_0x2E38->Destroy();
+                (nw4r::g3d::ScnObj*)field_0x2E38);
+            field_0x2E38->Destroy();
         }
-        self->field_0x2E38 = NULL;
+        field_0x2E38 = NULL;
     }
 }
 
@@ -311,26 +309,23 @@ extern u32* lbl_eu_80665864;
 // UnkClass_80471EC8 to (re)attach the descriptor + ResFile, and on success
 // allocate the draw buffer, create the ScnProc callback node and append it
 // to the scene root group.
-extern "C" int initMpfSystem__17UnkClass_8047BB54Fv(UnkClass_8047BB54* self,
-                                         UnkDesc8047BB54* desc,
-                                         CScn* cscn, u32 a6) {
-    UnkClass_8047BB54* layout = (UnkClass_8047BB54*)self;
-    __dt__8047BDA8(self);
-    if (layout->mSub.tryAttach(
-            desc, (MpfsysResFileHandle*)&layout->mResFile, cscn, a6) != 0) {
-        layout->field_0xC = desc;
-        layout->field_0x10 = 0x15;
-        __dt__8047BC74(self, 0x96000, 0x64000);
+int UnkClass_8047BB54::initMpfSystem(UnkDesc8047BB54* desc, CScn* cscn, CView* view) {
+    clear();
+    if (mSub.tryAttach(
+            desc, (MpfsysResFileHandle*)&mResFile, cscn, (u32)view) != 0) {
+        field_0xC = desc;
+        field_0x10 = 0x15;
+        __dt__8047BC74(this, 0x96000, 0x64000);
         setLayerScale__Q26mpfsys17UnkClass_80471EC8Fv(
-            &layout->mSub, 4.0);
+            &mSub, 4.0);
         u32 size;
         nw4r::g3d::ScnProc* proc = nw4r::g3d::ScnProc::Construct(
             (MEMAllocator*)getScnRoot45C(cscn), &size,
             &initMpfDrawBuffer__17UnkClass_8047BB54Fv, true, true, 0);
-        layout->field_0x2E38 = proc;
-        proc->SetUserData(self);
+        field_0x2E38 = proc;
+        proc->SetUserData(this);
         nw4r::g3d::ScnObj* procCopy =
-            (nw4r::g3d::ScnObj*)layout->field_0x2E38;
+            (nw4r::g3d::ScnObj*)field_0x2E38;
         nw4r::g3d::ScnGroup* group = getScnGroupChild(cscn, 8);
         group->PushBack(procCopy);
         return 1;
@@ -475,7 +470,7 @@ extern "C" void __dt__8047BC74(UnkClass_8047BB54* self, u32 sizeA, u32 sizeB) {
             sizeA + sizeB, mtl::MemManager::getHandleMEM1(), 0x20);
     }
     if (!layout->field_0x14) {
-        __dt__8047BDA8(self);
+        self->clear();
     } else {
         layout->field_0x10 |= 2;
         memset(layout->field_0x14, 0, 0x2c);
@@ -636,11 +631,11 @@ u32 lbl_eu_806658B8pad;  // second word of the 8-byte retail slot; no identified
 // --- Target 1: us-8047fc24 ---------------------------------------------------
 // Gate on two flag bits; when both are set, forward into the embedded
 // subobject at +0x24 (tail call).
-void UnkClass_8047BB54::checkMpfFlags() {
-    UnkClass_8047BB54* self = (UnkClass_8047BB54*)this;
-    u32 flags = self->field_0x10;
+// The view matrix is passed through untouched (update ignores it).
+void UnkClass_8047BB54::checkMpfFlags(ml::CMat34* viewMtx) {
+    u32 flags = field_0x10;
     if ((flags & 1) == 0) return;
     if ((flags & 4) == 0) return;
-    self->mSub.update();
+    mSub.update();
 }
 

@@ -13,6 +13,9 @@ class CScn;
 // Uses a trivial POD vector so member copies stay inline word copies
 // (retail never calls the ml::CVec3 assignment operator here).
 struct MpfsysVec3 {
+    // Empty inline ctor: the member arrays below make owners emit an
+    // (empty) element-construct loop over mLayers, as retail does.
+    MpfsysVec3() {}
     union {
         struct {
             f32 x;
@@ -23,12 +26,8 @@ struct MpfsysVec3 {
     };
 };
 struct MpfsysLayerRec {
-    MpfsysVec3 f00;   // +0x00
-    MpfsysVec3 f0C;   // +0x0C
-    MpfsysVec3 f18;   // +0x18
-    MpfsysVec3 f24;   // +0x24
-    MpfsysVec3 f30;   // +0x30
-    MpfsysVec3 f3C;   // +0x3C
+    MpfsysVec3 chain[3];  // +0x00 point chain (simulateLayer P[])
+    MpfsysVec3 target[3]; // +0x24 target points (simulateLayer Q[])
     MpfsysVec3 dir;   // +0x48
     Mtx mtxA;         // +0x54
     Mtx mtxB;         // +0x84

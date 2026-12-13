@@ -375,7 +375,7 @@ public:
     static void queueEventId(u32 id);
     static void flushEventQueue();
     void drainEventQueue();
-    CfMapEffectManager* getMapEffectManager();
+    static CfMapEffectManager* getMapEffectManager();
     static u32 getEffectFlagState();
     void linkEffectObjects();
     static void resetBattleGauge();

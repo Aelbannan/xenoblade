@@ -154,7 +154,7 @@ public:
     void setBaseScale(float a);
     float getBaseScale();
     void configureFadeMode(int mode, int value, f32 f1);
-    void updateSubObject();
+    void updateSubObject(int type);
     void updateViewLayers(LODViewDesc* view);
     void updateBoxElement(LODBoxElem* box);
     void refreshGroupFromList(u16 value, u8* data);

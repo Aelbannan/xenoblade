@@ -26,7 +26,7 @@ namespace cf {
         // slot takes one argument (see docs/MWCC_CASES.md "cf::CfObject slots
         // whose retail callers and callee disagree").
         virtual int setStateBitMask0(int mask, int flag); //0x2C
-        virtual void* getStateData(); //0x30
+        virtual u32* getStateData(); //0x30 (&unk8)
         virtual void* setStateBitMask2(); //0x34
         virtual void setStateBitMask3(); //0x38
 

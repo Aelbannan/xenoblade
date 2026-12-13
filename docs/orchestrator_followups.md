@@ -3267,3 +3267,20 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
 - SysWinLog_SweepSlotPressure uses `mStatusTable.linkSlots` + the inline `CPcKizunaSlot::FindFreeEntry()` (93.15 -> ✓). CSysWinCharSlot was removed.
 - LookupItemBdatCol: it is the ItemImpl vtable slot 0x28 (an inline virtual emitted in CtrlObjectParam by first use). Fixing it is part of the CItem ItemImpl virtual recovery (the vtables still name free functions), so it is queued there.
 - Next: the CfObjectEnumList fake-actor classes (CfEnumActor/CfEnumActorView/ValueView/SubObj views → cf::CfObjectActor / CfObjectMove / CActorParam virtuals). The mapping table is ready (value128 = CActorParam_getHp 0x128, f31 = CfObject_queryTargetState 0x84, vfn13 = CObjectParam_getSelfObjectId 0x4C, 3F00/3F10 = CfObject unk64/field_0x74, vf298 = CActorParam_getBattleStats, 60C/63C = CfObjectMove::mColi).
+
+## Queued: CfGameManager unity-TU pseudo-members (2026-12-14)
+- About 112 `extern "C" X__Q22cf13CfGameManagerFv(...)` definitions in CfGameManager.cpp carry the Fv spelling but take parameters. Most are out-of-line accessors of other classes emitted in the CfGameManager unity TU: Unk812Data resource words, CtrlObjectParamEntry bdat ids (getBdatTextId0..5 = `func_8009E120(entry, n)`), status-table counters, and so on.
+- Fix them per function: find the owner from the first parameter's real type, make it a member (or a static of CfGameManager when it takes a player index), and rename with rename_syms.
+- Done so far: playerHasSkillId / sumPlayerSkillValues (static), CActorParamStatusTable::testIdBit, isPlayerReadyForEvent (static, `(int, bool)`).
+- isObjectFlagMaskSet is still open. Its code_800B06A4 callers carry DEBT(callcast).
+
+## DONE cp209 (2026-12-14)
+
+- skillbit: CfGameManager pseudo-members recovered: `playerHasSkillId(int, u32)` / `sumPlayerSkillValues(int, int)` are static
+  CfGameManager members; `CActorParamStatusTable::testIdBit(u32)` replaces the DEBT callcast `cleanupPlayerEffectList`.
+  CfPlayerExtraData/CfPlayerComposite views gone (`static_cast<cf::CfObjectActor*>`). All 100%.
+- readyevt: `isPlayerReadyForEvent(int, bool)` static member; stale extern decls removed (CPartyStateWin, CfGameManager.cpp).
+- enumreal: CfObjectEnumList fakes removed. CfEnumObject.hpp deleted; enum entries are `cf::CfObject`, type91 is
+  `CfObjectPoint::mFlag91`, actorAux is `CfObjectMove::mTarget[0]` (slot 0x80 = calcAnimBlendWeight);
+  `func_800BBC0C` returns `cf::CfObjectMove*`; `CObjectState::getStateData` returns `u32*`, `CActorState::unk4` is
+  `CObjectState*`. rebuildByDualCone 79.52 -> 80.98, probePartnerSegment renamed to take `CfObjectMove*`.

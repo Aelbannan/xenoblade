@@ -1,8 +1,10 @@
 #pragma once
+
+namespace cf { class CfObjectMove; }
 #include <types.h>
 #include "kyoshin/action/CActInput.hpp"
 
-extern "C" void* func_800BBC0C(void* objParam);
+extern "C" cf::CfObjectMove* func_800BBC0C(void* objParam);
 
 namespace cf {
 

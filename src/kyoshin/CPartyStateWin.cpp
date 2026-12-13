@@ -30,6 +30,7 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/cf/object/CfObjectMove.hpp"
 
 // 3-word item-filter enum table used by CPartyStateWin::StateEquipRefresh.
 // name-guess: three enum ids passed to startEnumObjects in retail order.
@@ -484,7 +485,7 @@ int CPartyStateWin::QueryMenuClose() {
     if (field_6BE4 == 0xC) {
         return 1;
     }
-    if (isPlayerReadyForEvent__Q22cf13CfGameManagerFv(0, 1) == 0) {
+    if (cf::CfGameManager::isPlayerReadyForEvent(0, true) == 0) {
         return 1;
     }
     if (mSysWin.isOpened() != 0) {
@@ -561,7 +562,7 @@ void CPartyStateWin::StatePartyInput() {
         if (mPartyState.isPartyHighlightSet() != 0) {
             func_801FD594(&mPartyState);
             RefreshTitleHelp();
-        } else if (isPlayerReadyForEvent__Q22cf13CfGameManagerFv(0, 1)) {
+        } else if (cf::CfGameManager::isPlayerReadyForEvent(0, true)) {
             mTitleHelp.beginClose();
             startPartyPanelClose(&mPartyState);
             ModelDispStartFadeIn(&mModelDisp);

@@ -1,4 +1,6 @@
 #pragma once
+
+namespace cf { class CfObjectMove; }
 #include "monolib/scn/code_804BD8E8.hpp"
 #include "kyoshin/menu/CMenuZeal.hpp"
 #include <types.h>
@@ -335,7 +337,7 @@ void cfCam_copyWordB(void*, void*);         // CfCam sibling word copy (dst, src
 void cfCam_copyHalf(void*, void*);         // CfCam sibling halfword copy (dst, src)
 void cfCam_andcUnk1D4(cf::CfCamFollow* self, u32 mask); // CfCam sibling flag set
 
-void* func_800BBC0C(void* obj);           // talk-source getter (takes an arg here)
+cf::CfObjectMove* func_800BBC0C(void* obj);           // talk-source getter (takes an arg here)
 void* cfCam_loadUnkC4(void* obj);           // CfCam sibling
 int cfCam_testBit0530(void* self);            // CfCam sibling: bit 0 of the +0x530 halfword
 int cfCam_testBitsC530(void* self);           // CfCam sibling: bits 0xC of the +0x530 halfword

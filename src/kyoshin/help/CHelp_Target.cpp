@@ -1,7 +1,7 @@
 #include "kyoshin/help/CHelp_Target.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
-#include "kyoshin/cf/CfEnumObject.hpp"
+#include "kyoshin/cf/object/CfObjectColl.hpp"
 #include "kyoshin/CEquipItemBox.hpp"
 
 
@@ -43,10 +43,10 @@ namespace cf{
             break;
             case 3:
             {
-                CfEnumObject* object = static_cast<CfEnumObject*>(
+                cf::CfObjectPoint* object = static_cast<cf::CfObjectPoint*>(
                     getValidObject(findObjectById(objPc->CObjectParam_getSelfObjectId())));
                 if(object == nullptr) return false;
-                if((s8)object->type91 == 0xC) break;
+                if((s8)object->mFlag91 == 0xC) break;
                 else return false;
             }
             break;

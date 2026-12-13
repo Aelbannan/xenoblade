@@ -1544,7 +1544,7 @@ void EneSt_RegisterPanel(CMenuEnemyState* state, u32 actorId) {
     Actor2Layout* actor2 = reinterpret_cast<Actor2Layout*>(MapFx_ResolveOwner(obj));
     if (actor2 == NULL) return;
 
-    int v = *static_cast<int*>(reinterpret_cast<cf::CObjectState*>(actor2->subObj4)->getStateData());
+    int v = *reinterpret_cast<cf::CObjectState*>(actor2->subObj4)->getStateData();
     panel->drawLayout0Flag = static_cast<u8>(testActorStatus(actor2, &v, 0x802));
 
     panel->unk24 = reinterpret_cast<cf::CActorParam*>(actor2)->CActorParam_getActorLevel();
@@ -1857,9 +1857,9 @@ void CMenuEnemyState::EneSt_UpdatePanelHighlight(u8* panelData) {
             }
         }
 
-        int v1 = *static_cast<int*>(reinterpret_cast<cf::CObjectState*>(actor2->subObj4)->getStateData());
+        int v1 = *reinterpret_cast<cf::CObjectState*>(actor2->subObj4)->getStateData();
         if (testActorStatus(actor2, &v1, 0xa) == 0) {
-            int v2 = *static_cast<int*>(reinterpret_cast<cf::CObjectState*>(actor2->subObj4)->getStateData());
+            int v2 = *reinterpret_cast<cf::CObjectState*>(actor2->subObj4)->getStateData();
             if (testActorStatus(actor2, &v2, 9) == 0) {
                 goto tail;
             }
@@ -2436,7 +2436,7 @@ void CMenuEnemyState::EneSt_RefreshMenu() {
         if (panel->unk1F == 0) {
             Actor2Layout* actor2 = reinterpret_cast<Actor2Layout*>(MapFx_ResolveOwner(obj));
             if (actor2 != NULL) {
-                int v = *static_cast<int*>(reinterpret_cast<cf::CObjectState*>(actor2->subObj4)->getStateData());
+                int v = *reinterpret_cast<cf::CObjectState*>(actor2->subObj4)->getStateData();
                 panel->drawLayout0Flag = static_cast<u8>(testActorStatus(actor2, &v, 0x802));
 
                 panel->unk24 = reinterpret_cast<cf::CActorParam*>(actor2)->CActorParam_getActorLevel();
@@ -2598,7 +2598,7 @@ void CMenuEnemyState::EneSt_RefreshMenu() {
         if (panel->unk1F == 0) {
             Actor2Layout* actor2 = reinterpret_cast<Actor2Layout*>(MapFx_ResolveOwner(obj));
             if (actor2 != NULL) {
-                int v2 = *static_cast<int*>(reinterpret_cast<cf::CObjectState*>(actor2->subObj4)->getStateData());
+                int v2 = *reinterpret_cast<cf::CObjectState*>(actor2->subObj4)->getStateData();
                 panel->drawLayout0Flag = static_cast<u8>(testActorStatus(actor2, &v2, 0x802));
 
                 panel->unk24 = reinterpret_cast<cf::CActorParam*>(actor2)->CActorParam_getActorLevel();

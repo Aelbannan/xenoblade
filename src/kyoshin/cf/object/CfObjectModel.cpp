@@ -5,6 +5,7 @@
 #include <types.h>
 #include "kyoshin/cf/object/CfObjectEffSymbols.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
+#include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "monolib/math/CAttrTransform.hpp"
@@ -790,12 +791,12 @@ extern "C" const char* CfModel_GetBdatString(u16 index) {
 
 // Return the object when any of the +0x64 flag bits (2, 4, 8, 0x80, 0x100)
 // is set, else 0 (retail reads cf::CfObject::unk64).
-extern "C" cf::CfObject* func_800BBC0C(cf::CfObject* object) {
+extern "C" cf::CfObjectMove* func_800BBC0C(cf::CfObject* object) {
     if (object != 0) {
         u32 flags = object->unk64;
         if ((flags & 0x2) != 0 || (flags & 0x4) != 0 || (flags & 0x8) != 0 ||
             (flags & 0x80) != 0 || (flags & 0x100) != 0) {
-            return object;
+            return static_cast<cf::CfObjectMove*>(object);
         }
     }
     return 0;

@@ -21,6 +21,7 @@
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/cf/object/CfObjectMove.hpp"
 
 // const routes the symbol into the readonly sdata2 pool; MWCC then hoists the
 // lfs ABOVE the frame stores (retail shape) - see MWCC_CASES §CExchangeWin.

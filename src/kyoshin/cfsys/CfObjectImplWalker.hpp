@@ -1,4 +1,6 @@
 #pragma once
+
+namespace cf { class CfObjectMove; }
 #include "monolib/scn/code_804BD8E8.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
@@ -890,7 +892,7 @@ void CfObjectMove_relaySubB0Slot58(void* sub, u32 a, u32 b, u32 c); // 3-arg for
 // Defined in CMenuItemExchange.cpp (C++ linkage).
 // Enum-list helpers: get__16CfEnumListHolderFv is the extern "C" void* form
 // from CVision.hpp / CtrlPc.hpp (already in scope); the rest are TU-local.
-void* func_800BBC0C(void* objParam);
+cf::CfObjectMove* func_800BBC0C(void* objParam);
 int UIWin_HasPendingUpdate(int v);
 void* getPlayer__Q22cf13CfGameManagerFi(int index);
 void CfObjectTbox_ForwardToImpl(void* obj, int flag);

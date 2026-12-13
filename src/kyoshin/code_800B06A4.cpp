@@ -1198,29 +1198,29 @@ cf::CfObject* nextReslistB48(cf::CfObject* obj) {
 }
 
 // extern "C": retail symbol is the unmangled name (see reloc fix in hexdiff).
-extern "C" void* nextReslistBE8(cf::CfObject* obj) {
+extern "C" cf::CfObject* nextReslistBE8(cf::CfObject* obj) {
     UnkClass_805764CC* ctx = getInstance();
     // Return whatever reslistFindObj left in r3 (retail has no explicit return
     // materialization -- keep the call result live as the function result).
-    return ::reslistFindObj(&ctx->field_0xBE8, obj);
+    return (cf::CfObject*)::reslistFindObj(&ctx->field_0xBE8, obj);
 }
 
 // us-800b8218 - Add CfObject to reslist at field_0xBC8
-extern "C" void insertReslistBC8(cf::CfObject* obj) {
+extern "C" cf::CfObject* insertReslistBC8(cf::CfObject* obj) {
     UnkClass_805764CC* ctx = getInstance();
-    ::reslistFindObj(&ctx->field_0xBC8, obj);
+    return (cf::CfObject*)::reslistFindObj(&ctx->field_0xBC8, obj);
 }
 
 // us-800b8250 - Add CfObject to reslist at field_0xBA8
-extern "C" void insertReslistBA8(cf::CfObject* obj) {
+extern "C" cf::CfObject* insertReslistBA8(cf::CfObject* obj) {
     UnkClass_805764CC* ctx = getInstance();
-    ::reslistFindObj(&ctx->field_0xBA8, obj);
+    return (cf::CfObject*)::reslistFindObj(&ctx->field_0xBA8, obj);
 }
 
 // us-800b8288 - Add CfObject to reslist at field_0xC08
-extern "C" void insertReslistC08(cf::CfObject* obj) {
+extern "C" cf::CfObject* insertReslistC08(cf::CfObject* obj) {
     UnkClass_805764CC* ctx = getInstance();
-    ::reslistFindObj(&ctx->field_0xC08, obj);
+    return (cf::CfObject*)::reslistFindObj(&ctx->field_0xC08, obj);
 }
 void init_79A4(){}
 cf::CfObject* firstReslistBE8();
@@ -1529,9 +1529,6 @@ void* lookupCA0BySelf(void* obj) {
 // nextReslistB28/nextReslistB48); when an entry's +0x8C id matches, resolve it
 // through MapFx_ResolveOwner and return. Each step re-runs the inlined singleton
 // init guard.
-void* firstReslistB28();
-void* firstReslistB48();
-
 extern "C" void* findObjB28ById(s32 id) {
     if (id == 0) {
         return 0;
@@ -2224,8 +2221,8 @@ void gmFileObject(void* obj) {
 
 // us-800b7978 - gmInsertObject
 // Wrapper: fetch the singleton and insert obj into it via reslistFindObj.
-void gmInsertObject(void* obj) {
-    ::reslistFindObj(getInstance(), obj);
+cf::CfObject* gmInsertObject(void* obj) {
+    return (cf::CfObject*)::reslistFindObj(getInstance(), obj);
 }
 
 // ---------------------------------------------------------------------------
@@ -5122,17 +5119,17 @@ reslist<cf::CfObject*>* getReslistB88() { return &getInstance()->field_0xB88; }
 reslist<cf::CfObject*>* getReslistBE8() { return &getInstance()->field_0xBE8; }
 reslist<cf::CfObject*>* getReslistBC8() { return &getInstance()->field_0xBC8; }
 cf::CfObject* resetMgrReslist() { return reslistFirstItem(getInstance()); }
-void* firstReslistB28() { return reslistFirstItem(&getInstance()->field_0xB28); }
-void* firstReslistB48() { return reslistFirstItem(&getInstance()->field_0xB48); }
-void* firstReslistB68() { return reslistFirstItem(&getInstance()->field_0xB68); }
+cf::CfObject* firstReslistB28() { return reslistFirstItem(&getInstance()->field_0xB28); }
+cf::CfObject* firstReslistB48() { return reslistFirstItem(&getInstance()->field_0xB48); }
+cf::CfObject* firstReslistB68() { return reslistFirstItem(&getInstance()->field_0xB68); }
 cf::CfObject* firstReslistB88() { return reslistFirstItem(&getInstance()->field_0xB88); }
 cf::CfObject* firstReslistBE8() { return reslistFirstItem(&getInstance()->field_0xBE8); }
 cf::CfObject* firstReslistBC8() { return reslistFirstItem(&getInstance()->field_0xBC8); }
 cf::CfObject* firstReslistC08() { return reslistFirstItem(&getInstance()->field_0xC08); }
 cf::CfObject* firstReslistBA8() { return reslistFirstItem(&getInstance()->field_0xBA8); }
-extern "C" void* insertReslistB88(void* obj) {
+extern "C" cf::CfObject* insertReslistB88(void* obj) {
     UnkClass_805764CC* mgr = getInstance();
-    return reslistFindObj(&mgr->field_0xB88, obj);
+    return (cf::CfObject*)reslistFindObj(&mgr->field_0xB88, obj);
 }
 
 // List mutation helpers.

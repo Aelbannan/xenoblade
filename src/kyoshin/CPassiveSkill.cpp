@@ -19,6 +19,7 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "monolib/lib/CLibLayout.hpp"
 #include "kyoshin/CPassiveSkill.hpp"

@@ -37,7 +37,8 @@ namespace cf {
         u16 field_3C;
         u8 pad3E[2];
         u16 unk40;
-        u8 pad42[2];
+        u8 field_42;   // 0x42 arts group id (CfObjEnumList::filterArtsGroup)
+        u8 pad43;
         u8 field_44;
         u8 pad45[3];
         u16 field_48;

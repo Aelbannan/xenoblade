@@ -522,5 +522,3 @@ namespace cf { struct CtrlObjectParamEquipStats; }
 // TU, src/kyoshin/cf/CfGameManagerUnityHelpers.hpp): count/sum the items of
 // a kind across the party members. The retail mangled names are kept as the
 // plain C-linkage identifiers.
-extern "C" u32 updatePlayerCameraLink__Q22cf13CfGameManagerFv(s32 playerIndex, u32 value);
-extern "C" u32 isEffectListEmpty__Q22cf13CfGameManagerFv(s32 playerIndex, u32 value);

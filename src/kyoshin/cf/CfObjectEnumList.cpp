@@ -13,7 +13,11 @@
 #include <nw4r/math/math_arithmetic.h>  // FrSqrt
 #include <nw4r/db/db_assert.h>    // nw4r::db::Warning
 #include <revolution/mtx/vec.h>   // PSVECAdd
-#include "kyoshin/cf/CfEnumObject.hpp"  // canonical CfEnumObject + flags64/type91
+#include "kyoshin/cf/object/CfObjectActor.hpp"
+#include "kyoshin/cf/object/CfObjectColl.hpp"
+#include "kyoshin/cf/CActParamAnimGame.hpp"
+#include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/code_800B06A4.hpp"
 #include "monolib/core/CView.hpp"       // real CView viewport/frame members
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
@@ -127,205 +131,14 @@ void cf::CfObjEnumList::startEnumObjects(u32 param, u32 param2) {
     runEnumObjects(field_3034, field_3038);
 }
 
-#define ENUM_DUMMY_VIRTUAL(n_) virtual void v##n_() = 0
-
-// CfEnumObjectBase virtual slots are declared in the canonical header.
-// The real declaration now lives in kyoshin/cf/CfEnumObject.hpp;
-// callers (including CMenuKeyAssign) use the same class instead of
-// a TU-local overlay. Retail vtable slot order is unchanged.
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-
-class CfEnumActorAuxBase {
-public:
-    ENUM_DUMMY_VIRTUAL(0);  ENUM_DUMMY_VIRTUAL(1);  ENUM_DUMMY_VIRTUAL(2);
-    ENUM_DUMMY_VIRTUAL(3);  ENUM_DUMMY_VIRTUAL(4);  ENUM_DUMMY_VIRTUAL(5);
-    ENUM_DUMMY_VIRTUAL(6);  ENUM_DUMMY_VIRTUAL(7);  ENUM_DUMMY_VIRTUAL(8);
-    ENUM_DUMMY_VIRTUAL(9);  ENUM_DUMMY_VIRTUAL(10); ENUM_DUMMY_VIRTUAL(11);
-    ENUM_DUMMY_VIRTUAL(12); ENUM_DUMMY_VIRTUAL(13); ENUM_DUMMY_VIRTUAL(14);
-    ENUM_DUMMY_VIRTUAL(15); ENUM_DUMMY_VIRTUAL(16); ENUM_DUMMY_VIRTUAL(17);
-    ENUM_DUMMY_VIRTUAL(18); ENUM_DUMMY_VIRTUAL(19); ENUM_DUMMY_VIRTUAL(20);
-    ENUM_DUMMY_VIRTUAL(21); ENUM_DUMMY_VIRTUAL(22); ENUM_DUMMY_VIRTUAL(23);
-    ENUM_DUMMY_VIRTUAL(24); ENUM_DUMMY_VIRTUAL(25); ENUM_DUMMY_VIRTUAL(26);
-    ENUM_DUMMY_VIRTUAL(27); ENUM_DUMMY_VIRTUAL(28); ENUM_DUMMY_VIRTUAL(29);
-};
-
-class CfEnumActorAux : public CfEnumActorAuxBase {
-public:
-    virtual bool test(int) = 0; // vtable +0x80
-};
-
-// CfEnumObject data members (flags64 at +0x64, type91 at +0x91).
-// The real declaration now lives in kyoshin/cf/CfEnumObject.hpp;
-// callers (including CMenuKeyAssign) use the same class instead of
-// a TU-local overlay. Retail vtable slot order is unchanged.
-//
-//
-//
-//
-//
-//
-//
-//
-
-class CfEnumActorBase {
-public:
-    ENUM_DUMMY_VIRTUAL(0);   ENUM_DUMMY_VIRTUAL(1);   ENUM_DUMMY_VIRTUAL(2);
-    ENUM_DUMMY_VIRTUAL(3);   ENUM_DUMMY_VIRTUAL(4);   ENUM_DUMMY_VIRTUAL(5);
-    ENUM_DUMMY_VIRTUAL(6);   ENUM_DUMMY_VIRTUAL(7);   ENUM_DUMMY_VIRTUAL(8);
-    ENUM_DUMMY_VIRTUAL(9);   ENUM_DUMMY_VIRTUAL(10);  ENUM_DUMMY_VIRTUAL(11);
-    ENUM_DUMMY_VIRTUAL(12);  ENUM_DUMMY_VIRTUAL(13);  ENUM_DUMMY_VIRTUAL(14);
-    ENUM_DUMMY_VIRTUAL(15);  ENUM_DUMMY_VIRTUAL(16);  ENUM_DUMMY_VIRTUAL(17);
-    ENUM_DUMMY_VIRTUAL(18);  ENUM_DUMMY_VIRTUAL(19);  ENUM_DUMMY_VIRTUAL(20);
-    ENUM_DUMMY_VIRTUAL(21);  ENUM_DUMMY_VIRTUAL(22);  ENUM_DUMMY_VIRTUAL(23);
-    ENUM_DUMMY_VIRTUAL(24);  ENUM_DUMMY_VIRTUAL(25);  ENUM_DUMMY_VIRTUAL(26);
-    ENUM_DUMMY_VIRTUAL(27);  ENUM_DUMMY_VIRTUAL(28);  ENUM_DUMMY_VIRTUAL(29);
-    ENUM_DUMMY_VIRTUAL(30);  ENUM_DUMMY_VIRTUAL(31);  ENUM_DUMMY_VIRTUAL(32);
-    ENUM_DUMMY_VIRTUAL(33);  ENUM_DUMMY_VIRTUAL(34);  ENUM_DUMMY_VIRTUAL(35);
-    ENUM_DUMMY_VIRTUAL(36);  ENUM_DUMMY_VIRTUAL(37);  ENUM_DUMMY_VIRTUAL(38);
-    ENUM_DUMMY_VIRTUAL(39);  ENUM_DUMMY_VIRTUAL(40);  ENUM_DUMMY_VIRTUAL(41);
-    ENUM_DUMMY_VIRTUAL(42);  ENUM_DUMMY_VIRTUAL(43);  ENUM_DUMMY_VIRTUAL(44);
-    ENUM_DUMMY_VIRTUAL(45);  ENUM_DUMMY_VIRTUAL(46);  ENUM_DUMMY_VIRTUAL(47);
-    ENUM_DUMMY_VIRTUAL(48);  ENUM_DUMMY_VIRTUAL(49);  ENUM_DUMMY_VIRTUAL(50);
-    ENUM_DUMMY_VIRTUAL(51);  ENUM_DUMMY_VIRTUAL(52);  ENUM_DUMMY_VIRTUAL(53);
-    ENUM_DUMMY_VIRTUAL(54);  ENUM_DUMMY_VIRTUAL(55);  ENUM_DUMMY_VIRTUAL(56);
-    ENUM_DUMMY_VIRTUAL(57);  ENUM_DUMMY_VIRTUAL(58);  ENUM_DUMMY_VIRTUAL(59);
-    ENUM_DUMMY_VIRTUAL(60);  ENUM_DUMMY_VIRTUAL(61);  ENUM_DUMMY_VIRTUAL(62);
-    ENUM_DUMMY_VIRTUAL(63);  ENUM_DUMMY_VIRTUAL(64);  ENUM_DUMMY_VIRTUAL(65);
-    ENUM_DUMMY_VIRTUAL(66);  ENUM_DUMMY_VIRTUAL(67);  ENUM_DUMMY_VIRTUAL(68);
-    ENUM_DUMMY_VIRTUAL(69);  ENUM_DUMMY_VIRTUAL(70);  ENUM_DUMMY_VIRTUAL(71);
-    ENUM_DUMMY_VIRTUAL(72);  ENUM_DUMMY_VIRTUAL(73);
-    virtual float value() = 0;   // decl idx 74 -> retail vtable +0x130 (sort key)
-    ENUM_DUMMY_VIRTUAL(75);  ENUM_DUMMY_VIRTUAL(76);  ENUM_DUMMY_VIRTUAL(77);
-    ENUM_DUMMY_VIRTUAL(78);  ENUM_DUMMY_VIRTUAL(79);  ENUM_DUMMY_VIRTUAL(80);
-    ENUM_DUMMY_VIRTUAL(81);  ENUM_DUMMY_VIRTUAL(82);  ENUM_DUMMY_VIRTUAL(83);
-    ENUM_DUMMY_VIRTUAL(84);  ENUM_DUMMY_VIRTUAL(85);
-    virtual float value2() = 0;  // decl idx 86 -> retail vtable +0x160 (sort key)
-    ENUM_DUMMY_VIRTUAL(87);  ENUM_DUMMY_VIRTUAL(88);  ENUM_DUMMY_VIRTUAL(89);
-    ENUM_DUMMY_VIRTUAL(90);  ENUM_DUMMY_VIRTUAL(91);  ENUM_DUMMY_VIRTUAL(92);
-    ENUM_DUMMY_VIRTUAL(93);  ENUM_DUMMY_VIRTUAL(94);  ENUM_DUMMY_VIRTUAL(95);
-    ENUM_DUMMY_VIRTUAL(96);  ENUM_DUMMY_VIRTUAL(97);  ENUM_DUMMY_VIRTUAL(98);
-    ENUM_DUMMY_VIRTUAL(99);  ENUM_DUMMY_VIRTUAL(100); ENUM_DUMMY_VIRTUAL(101);
-    ENUM_DUMMY_VIRTUAL(102); ENUM_DUMMY_VIRTUAL(103); ENUM_DUMMY_VIRTUAL(104);
-    ENUM_DUMMY_VIRTUAL(105); ENUM_DUMMY_VIRTUAL(106); ENUM_DUMMY_VIRTUAL(107);
-    ENUM_DUMMY_VIRTUAL(108); ENUM_DUMMY_VIRTUAL(109); ENUM_DUMMY_VIRTUAL(110);
-    ENUM_DUMMY_VIRTUAL(111); ENUM_DUMMY_VIRTUAL(112); ENUM_DUMMY_VIRTUAL(113);
-    ENUM_DUMMY_VIRTUAL(114); ENUM_DUMMY_VIRTUAL(115); ENUM_DUMMY_VIRTUAL(116);
-    ENUM_DUMMY_VIRTUAL(117); ENUM_DUMMY_VIRTUAL(118); ENUM_DUMMY_VIRTUAL(119);
-    ENUM_DUMMY_VIRTUAL(120); ENUM_DUMMY_VIRTUAL(121); ENUM_DUMMY_VIRTUAL(122);
-    ENUM_DUMMY_VIRTUAL(123); ENUM_DUMMY_VIRTUAL(124); ENUM_DUMMY_VIRTUAL(125);
-    ENUM_DUMMY_VIRTUAL(126); ENUM_DUMMY_VIRTUAL(127); ENUM_DUMMY_VIRTUAL(128);
-    ENUM_DUMMY_VIRTUAL(129); ENUM_DUMMY_VIRTUAL(130); ENUM_DUMMY_VIRTUAL(131);
-    ENUM_DUMMY_VIRTUAL(132); ENUM_DUMMY_VIRTUAL(133); ENUM_DUMMY_VIRTUAL(134);
-    ENUM_DUMMY_VIRTUAL(135); ENUM_DUMMY_VIRTUAL(136); ENUM_DUMMY_VIRTUAL(137);
-    ENUM_DUMMY_VIRTUAL(138); ENUM_DUMMY_VIRTUAL(139); ENUM_DUMMY_VIRTUAL(140);
-    ENUM_DUMMY_VIRTUAL(141); ENUM_DUMMY_VIRTUAL(142); ENUM_DUMMY_VIRTUAL(143);
-    ENUM_DUMMY_VIRTUAL(144); ENUM_DUMMY_VIRTUAL(145); ENUM_DUMMY_VIRTUAL(146);
-    ENUM_DUMMY_VIRTUAL(147); ENUM_DUMMY_VIRTUAL(148); ENUM_DUMMY_VIRTUAL(149);
-    ENUM_DUMMY_VIRTUAL(150); ENUM_DUMMY_VIRTUAL(151); ENUM_DUMMY_VIRTUAL(152);
-    ENUM_DUMMY_VIRTUAL(153); ENUM_DUMMY_VIRTUAL(154); ENUM_DUMMY_VIRTUAL(155);
-    ENUM_DUMMY_VIRTUAL(156); ENUM_DUMMY_VIRTUAL(157); ENUM_DUMMY_VIRTUAL(158);
-    ENUM_DUMMY_VIRTUAL(159); ENUM_DUMMY_VIRTUAL(160); ENUM_DUMMY_VIRTUAL(161);
-    ENUM_DUMMY_VIRTUAL(162); ENUM_DUMMY_VIRTUAL(163); ENUM_DUMMY_VIRTUAL(164);
-    ENUM_DUMMY_VIRTUAL(165); ENUM_DUMMY_VIRTUAL(166); ENUM_DUMMY_VIRTUAL(167);
-    ENUM_DUMMY_VIRTUAL(168); ENUM_DUMMY_VIRTUAL(169); ENUM_DUMMY_VIRTUAL(170);
-    ENUM_DUMMY_VIRTUAL(171); ENUM_DUMMY_VIRTUAL(172);
-    virtual bool filter() = 0; // primary vtable +0x2BC
-
-    u32 field_004;
-    u8 tagState;
-    u8 _pad_009[0x3374 - 0x009];
-    u32 flags3374;
-    u8 _pad_3378[0x3E9C - 0x3378];
-};
-
-class CfEnumActor : public CfEnumActorBase, public CfEnumObject {
-public:
-    CfEnumObject* getMoveObject() {
-        return static_cast<CfEnumObject*>(this);
-    }
-};
-
-#undef ENUM_DUMMY_VIRTUAL
-
+// C-linkage imports (retail flat names).
 extern "C" {
-void* getInstance__Fv();
-
-CfEnumObject* gmInsertObject(CfEnumObject*);
-
-CfEnumObject* nextReslistB28(CfEnumObject*);
-
-CfEnumObject* insertReslistBA8(CfEnumObject*);
-
-CfEnumObject* nextReslistB48(CfEnumObject*);
-
-CfEnumObject* insertReslistB68(CfEnumObject*);
-
-CfEnumObject* insertReslistB88(CfEnumObject*);
-
-CfEnumObject* nextReslistBE8(CfEnumObject*);
-
-CfEnumObject* insertReslistBC8(CfEnumObject*);
-
-CfEnumObject* insertReslistC08(CfEnumObject*);
-CfEnumActor* func_800BBC0C(CfEnumObject*);
-int isSpeedAbove(CfEnumActorAux*);
-
-CfEnumObject* CollObjHasFlag64Bit15(CfEnumObject*);
-CfEnumObject* findObjectById__Fi(int);
-CfEnumObject* getPlayer__Q22cf13CfGameManagerFi(int);
-// In-TU definition later (list-rebuild partner check); C-linkage so the
-// retail unmangled reloc name matches (same convention as runEnumObjects).
-
-
 int CamMan_ProjectToScreen(void* out, void* pose, void* pos); // view-space transform
 int ColiCheckStateGate(void* self, void* a, void* b); // aux cone probe (two vecs)
 }
 
-int probePartnerSegment(cf::CfObjEnumList* list, CfEnumActor* aux,
+int probePartnerSegment(cf::CfObjEnumList* list, cf::CfObjectMove* aux,
 ml::CVec3* spot);
-CfEnumObject* resetMgrReslist();
-CfEnumObject* firstReslistB28();
-CfEnumObject* firstReslistBA8();
-CfEnumObject* firstReslistB48();
-CfEnumObject* firstReslistB68();
-CfEnumObject* firstReslistB88();
-CfEnumObject* firstReslistBE8();
-CfEnumObject* firstReslistBC8();
-CfEnumObject* firstReslistC08();
 
 // Two register-allocation variants of the append helper.  The retail's
 // deferred stores to the info local keep (object, objectId) order in most
@@ -335,7 +148,7 @@ CfEnumObject* firstReslistC08();
 #define ENUM_ADD_OBJECT(info_, object_)                                      \
     do {                                                                     \
         (info_).field_18 = false;                                            \
-        (info_).objectId = (object_)->objectId;                              \
+        (info_).objectId = (object_)->field_0x74;                              \
         (info_).object = (object_);                                          \
         this->mObjInfo[this->mObjInfoCount++] = (info_);                     \
         this->mObjList.mItems[this->mObjList.mCount++] =                                 \
@@ -347,7 +160,7 @@ CfEnumObject* firstReslistC08();
     do {                                                                     \
         (info_).field_18 = false;                                            \
         (info_).object = (object_);                                          \
-        (info_).objectId = (object_)->objectId;                              \
+        (info_).objectId = (object_)->field_0x74;                              \
         this->mObjInfo[this->mObjInfoCount++] = (info_);                     \
         this->mObjList.mItems[this->mObjList.mCount++] =                                 \
             &this->mObjInfo[this->mObjInfoCount - 1];                        \
@@ -356,24 +169,24 @@ CfEnumObject* firstReslistC08();
 #define ENUM_BASIC_FILTERS(rejected_, object_, options_, compare_)           \
     do {                                                                     \
         if (!(rejected_) && !((options_) & 1) &&                             \
-            !(object_)->isEnabled()) {                        \
+            !(object_)->CfObject_isMoveActiveNow()) {                        \
             (rejected_) = true;                                              \
         }                                                                    \
         if (!(rejected_) && ((options_) & 2) &&                              \
-            (!(object_)->filterA() ||                         \
-             (compare_) != (object_)->filterC())) {           \
+            (!(object_)->CfObject_checkSubReady() ||                         \
+             (compare_) != (object_)->CfObject_getProgressLow())) {           \
             (rejected_) = true;                                              \
         }                                                                    \
     } while (false)
 
 #define ENUM_ACTOR_CORE_FILTERS(rejected_, object_, actor_, options_, zero_, one_) \
     do {                                                                           \
-        if (!(rejected_) && !((options_) & 1) && !(object_)->isEnabled()) {        \
+        if (!(rejected_) && !((options_) & 1) && !(object_)->CfObject_isMoveActiveNow()) {        \
             (rejected_) = true;                                                    \
         }                                                                          \
         if (!(rejected_) && ((options_) & 2) &&                                    \
-            (!(actor_)->filterA() || (zero_) != (actor_)->filterC() ||             \
-             (one_) != (actor_)->filterD() || !(actor_)->filterB())) {             \
+            (!(actor_)->CfObject_checkSubReady() || (zero_) != (actor_)->CfObject_getProgressLow() ||             \
+             (one_) != (actor_)->CfObject_getProgressHigh() || !(actor_)->CfObject_isVisibleFlag())) {             \
             (rejected_) = true;                                                    \
         }                                                                          \
     } while (false)
@@ -383,28 +196,28 @@ CfEnumObject* firstReslistC08();
         ENUM_ACTOR_CORE_FILTERS(                                              \
             rejected_, object_, actor_, options_, zero_, one_);              \
         if (!(rejected_) && ((options_) & 0x100) &&                           \
-            ((cf::CBattleState*)(&(actor_)->tagState))->CBattleState_isStatusActive(0xE5)) {                       \
+            (actor_)->CBattleState_isStatusActive(0xE5)) {                       \
             (rejected_) = true;                                               \
         }                                                                     \
         if (!(rejected_) && ((options_) & 0x200)) {                           \
-            if (((cf::CBattleState*)(&(actor_)->tagState))->CBattleState_isStatusActive(0xE6)) {                   \
+            if ((actor_)->CBattleState_isStatusActive(0xE6)) {                   \
                 (rejected_) = true;                                           \
-            } else if ((actor_)->actorAux == 0 ||                            \
-                       !isSpeedAbove((actor_)->actorAux)) {                  \
+            } else if ((actor_)->mTarget[0] == 0 ||                            \
+                       !isSpeedAbove((actor_)->mTarget[0])) {                  \
                 (rejected_) = true;                                           \
             }                                                                 \
         }                                                                     \
         if (!(rejected_) && ((options_) & 0x800)) {                           \
-            if ((actor_)->filter()) {                           \
+            if ((actor_)->CActorParam_isBattleLocked()) {                           \
                 (rejected_) = true;                                           \
             }                                                                 \
-            if (((cf::CBattleState*)(&(actor_)->tagState))->CBattleState_isStatusActive(0xF8)) {                   \
+            if ((actor_)->CBattleState_isStatusActive(0xF8)) {                   \
                 (rejected_) = true;                                           \
             }                                                                 \
         }                                                                     \
         if (!(rejected_) && ((options_) & 0x1000) &&                          \
-            (actor_)->filter() &&                               \
-            (actor_)->actorAux->test(0)) {                                    \
+            (actor_)->CActorParam_isBattleLocked() &&                               \
+            (actor_)->mTarget[0]->calcAnimBlendWeight(0)) {                                    \
             (rejected_) = true;                                               \
         }                                                                     \
         if (!(rejected_) && ((options_) & 0x2000) &&                          \
@@ -434,52 +247,52 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
     cf::CfObjEnumList::sObjInfo info17;
     cf::CfObjEnumList::sObjInfo info18;
     bool rejected;
-    CfEnumObject* object;
-    CfEnumActor* actor;
+    cf::CfObject* object;
+    cf::CfObjectActor* actor;
 
     if (flags == 0) {
         return;
     }
 
     if (flags & 1) {
-        getInstance__Fv();
+        getInstance();
         object = resetMgrReslist();
         float zero = 0.0f;
         float one = 1.0f;
         while (object != 0) {
             rejected = false;
-            if (!(options & 1) && !object->isEnabled()) {
+            if (!(options & 1) && !object->CfObject_isMoveActiveNow()) {
                 rejected = true;
             }
             if (!rejected && (options & 2) &&
-                (!object->filterA() ||
-                 zero != object->filterC())) {
+                (!object->CfObject_checkSubReady() ||
+                 zero != object->CfObject_getProgressLow())) {
                 rejected = true;
             }
             if (!rejected && flags == 0x200 &&
-                (object->filterD() < one ||
-                 (object->field68 & 0x4800))) {
+                (object->CfObject_getProgressHigh() < one ||
+                 (object->mFlags68 & 0x4800))) {
                 rejected = true;
             }
             if (rejected) {
-                getInstance__Fv();
+                getInstance();
                 object = gmInsertObject(object);
                 continue;
             }
             ENUM_ADD_OBJECT(info0, object);
-            getInstance__Fv();
+            getInstance();
             object = gmInsertObject(object);
         }
         return;
     } else if (flags & 4) {
-        CfEnumObject* object = (CfEnumObject*)Selector_GetInstance()->mPrimary.mResult;
-        if (object != 0) {
-            object = findObjectById__Fi((int)object);
+        u32 id = Selector_GetInstance()->mPrimary.mResult;
+        if (id != 0) {
+            cf::CfObject* object = static_cast<cf::CfObject*>(findObjectById(id));
             ENUM_ADD_OBJECT_ALT(info1, object);
         }
         flags &= ~4u;
     } else if (flags & 0x10) {
-        CfEnumObject* object = getPlayer__Q22cf13CfGameManagerFi(0);
+        cf::CfObject* object = cf::CfGameManager::getPlayer(0);
         if (object != 0) {
             ENUM_ADD_OBJECT_ALT(info2, object);
         }
@@ -491,75 +304,75 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
         }
         flags &= ~0x40000u;
     } else if (flags & 0x20) {
-        getInstance__Fv();
+        getInstance();
         object = firstReslistB28();
         float one = 1.0f;
         float zero = 0.0f;
         while (object != 0) {
             rejected = false;
-            actor = (CfEnumActor*)MapFx_ResolveOwner(object);
-            if (!(object->flags64 & 2)) {
+            actor = MapFx_ResolveOwner(object);
+            if (!(object->unk64 & 2)) {
                 rejected = true;
             }
             ENUM_ACTOR_CORE_FILTERS(rejected, object, actor, options, zero, one);
             if (!rejected && (options & 0x100) &&
-                ((cf::CBattleState*)(&actor->tagState))->CBattleState_isStatusActive(0xE5)) {
+                actor->CBattleState_isStatusActive(0xE5)) {
                 rejected = true;
             }
             if (!rejected && (options & 0x200)) {
-                if (((cf::CBattleState*)(&actor->tagState))->CBattleState_isStatusActive(0xE6)) {
+                if (actor->CBattleState_isStatusActive(0xE6)) {
                     rejected = true;
-                } else if (actor->actorAux == 0 ||
-                           !isSpeedAbove(actor->actorAux)) {
+                } else if (actor->mTarget[0] == 0 ||
+                           !isSpeedAbove(actor->mTarget[0])) {
                     rejected = true;
                 }
             }
             if (!rejected && (options & 0x800)) {
-                if (actor->filter()) {
+                if (actor->CActorParam_isBattleLocked()) {
                     rejected = true;
                 }
-                if (((cf::CBattleState*)(&actor->tagState))->CBattleState_isStatusActive(0xF8)) {
+                if (actor->CBattleState_isStatusActive(0xF8)) {
                     rejected = true;
                 }
             }
             if (!rejected && (options & 0x1000) &&
-                actor->filter()) {
+                actor->CActorParam_isBattleLocked()) {
                 rejected = true;
             }
             if (rejected) {
-                getInstance__Fv();
+                getInstance();
                 object = nextReslistB28(object);
                 continue;
             }
             ENUM_ADD_OBJECT_ALT(info3, object);
-            getInstance__Fv();
+            getInstance();
             object = nextReslistB28(object);
         }
         flags &= ~0x20u;
     } else if (flags & 0x100000) {
-        CfEnumObject* object = getPlayer__Q22cf13CfGameManagerFi(1);
+        cf::CfObject* object = cf::CfGameManager::getPlayer(1);
         if (object != 0) {
             ENUM_ADD_OBJECT_ALT(info4, object);
         }
         flags &= ~0x100000u;
     } else if (flags & 0x200000) {
-        CfEnumObject* object = getPlayer__Q22cf13CfGameManagerFi(2);
+        cf::CfObject* object = cf::CfGameManager::getPlayer(2);
         if (object != 0) {
             ENUM_ADD_OBJECT_ALT(info5, object);
         }
         flags &= ~0x200000u;
     } else if (flags & 8) {
-        getInstance__Fv();
+        getInstance();
         object = firstReslistBA8();
         float zero = 0.0f;
         while (object != 0) {
             rejected = false;
-            if (!(object->flags64 & 0x200)) {
+            if (!(object->unk64 & 0x200)) {
                 rejected = true;
             }
             ENUM_BASIC_FILTERS(rejected, object, options, zero);
             if (rejected) {
-                getInstance__Fv();
+                getInstance();
                 object = insertReslistBA8(object);
                 continue;
             }
@@ -568,51 +381,51 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
         }
         flags &= ~8u;
     } else if (flags & 0x100) {
-        getInstance__Fv();
+        getInstance();
         object = firstReslistB48();
         float one = 1.0f;
         while (object != 0) {
             rejected = false;
-            actor = (CfEnumActor*)MapFx_ResolveOwner(object);
-            if (!(object->flags64 & 4)) {
+            actor = MapFx_ResolveOwner(object);
+            if (!(object->unk64 & 4)) {
                 rejected = true;
             }
-            if (!rejected && (actor->flags3374 & 0x2000)) {
+            if (!rejected && (actor->unk3374 & 0x2000)) {
                 rejected = true;
             }
             if (!rejected && !(options & 1) &&
-                (!object->isEnabled() ||
-                 (actor->flags3374 & 0x08000000))) {
+                (!object->CfObject_isMoveActiveNow() ||
+                 (actor->unk3374 & 0x08000000))) {
                 rejected = true;
             }
             if (!rejected && (options & 2) &&
-                (!actor->filterA() ||
-                 one != actor->filterD() ||
-                 !actor->filterB())) {
+                (!actor->CfObject_checkSubReady() ||
+                 one != actor->CfObject_getProgressHigh() ||
+                 !actor->CfObject_isVisibleFlag())) {
                 rejected = true;
             }
             if (!rejected && (options & 0x100) &&
-                ((cf::CBattleState*)(&actor->tagState))->CBattleState_isStatusActive(0xE5)) {
+                actor->CBattleState_isStatusActive(0xE5)) {
                 rejected = true;
             }
             if (!rejected && (options & 0x200)) {
-                if (((cf::CBattleState*)(&actor->tagState))->CBattleState_isStatusActive(0xE6)) {
+                if (actor->CBattleState_isStatusActive(0xE6)) {
                     rejected = true;
-                } else if (actor->actorAux == 0 ||
-                           !isSpeedAbove(actor->actorAux)) {
+                } else if (actor->mTarget[0] == 0 ||
+                           !isSpeedAbove(actor->mTarget[0])) {
                     rejected = true;
                 }
             }
             if (!rejected && (options & 0x800)) {
-                if (actor->filter()) {
+                if (actor->CActorParam_isBattleLocked()) {
                     rejected = true;
                 }
-                if (((cf::CBattleState*)(&actor->tagState))->CBattleState_isStatusActive(0xF8)) {
+                if (actor->CBattleState_isStatusActive(0xF8)) {
                     rejected = true;
                 }
             }
             if (!rejected && (options & 0x1000) &&
-                actor->filter() && actor->actorAux->test(0)) {
+                actor->CActorParam_isBattleLocked() && actor->mTarget[0]->calcAnimBlendWeight(0)) {
                 rejected = true;
             }
             if (!rejected && (options & 0x2000) &&
@@ -620,37 +433,37 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
                 rejected = true;
             }
             if (rejected) {
-                getInstance__Fv();
+                getInstance();
                 object = nextReslistB48(object);
                 continue;
             }
             ENUM_ADD_OBJECT(info7, object);
-            getInstance__Fv();
+            getInstance();
             object = nextReslistB48(object);
         }
         flags &= ~0x100u;
     } else if (flags & 0x400000) {
-        getInstance__Fv();
+        getInstance();
         object = firstReslistB48();
         float one = 1.0f;
         while (object != 0) {
             rejected = false;
-            actor = (CfEnumActor*)MapFx_ResolveOwner(object);
-            if (!(object->flags64 & 4)) {
+            actor = MapFx_ResolveOwner(object);
+            if (!(object->unk64 & 4)) {
                 rejected = true;
             }
-            if (!rejected && !(actor->flags3374 & 0x2000)) {
+            if (!rejected && !(actor->unk3374 & 0x2000)) {
                 rejected = true;
             }
             if (!rejected && !(options & 1) &&
-                (!object->isEnabled() ||
-                 (actor->flags3374 & 0x08000000))) {
+                (!object->CfObject_isMoveActiveNow() ||
+                 (actor->unk3374 & 0x08000000))) {
                 rejected = true;
             }
             if (!rejected && (options & 2) &&
-                (!actor->filterA() ||
-                 one != actor->filterD() ||
-                 !actor->filterB())) {
+                (!actor->CfObject_checkSubReady() ||
+                 one != actor->CfObject_getProgressHigh() ||
+                 !actor->CfObject_isVisibleFlag())) {
                 rejected = true;
             }
             if (!rejected && (options & 0x2000) &&
@@ -658,265 +471,277 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
                 rejected = true;
             }
             if (rejected) {
-                getInstance__Fv();
+                getInstance();
                 object = nextReslistB48(object);
                 continue;
             }
             ENUM_ADD_OBJECT_ALT(info8, object);
-            getInstance__Fv();
+            getInstance();
             object = nextReslistB48(object);
         }
         flags &= ~0x400000u;
     } else if (flags & 0x200) {
-        getInstance__Fv();
+        getInstance();
         object = firstReslistB68();
         float one = 1.0f;
         float zero = 0.0f;
         while (object != 0) {
             rejected = false;
-            actor = func_800BBC0C(object);
-            if (!(object->flags64 & 8)) {
+            cf::CfObjectMove* move =
+                func_800BBC0C(object);
+            if (!(object->unk64 & 8)) {
                 rejected = true;
             }
-            if (!rejected && !(options & 1) && !object->isEnabled()) {
+            if (!rejected && !(options & 1) && !object->CfObject_isMoveActiveNow()) {
                 rejected = true;
             }
-            CfEnumObject* actorObject = reinterpret_cast<CfEnumObject*>(actor);
             if (!rejected && (options & 2) &&
-                (!actorObject->filterA() || zero != actorObject->filterC() ||
-                 one != actorObject->filterD() || !actorObject->filterB())) {
+                (!move->CfObject_checkSubReady() || zero != move->CfObject_getProgressLow() ||
+                 one != move->CfObject_getProgressHigh() || !move->CfObject_isVisibleFlag())) {
                 rejected = true;
             }
             if (rejected) {
-                getInstance__Fv();
+                getInstance();
                 object = insertReslistB68(object);
                 continue;
             }
             ENUM_ADD_OBJECT_ALT(info9, object);
-            getInstance__Fv();
+            getInstance();
             object = insertReslistB68(object);
         }
         flags &= ~0x200u;
     } else if (flags & 0x400) {
-        getInstance__Fv();
+        getInstance();
         object = firstReslistB88();
         float zero = 0.0f;
         while (object != 0) {
             rejected = false;
-            if (!(object->flags64 & 0x80)) {
+            if (!(object->unk64 & 0x80)) {
                 rejected = true;
             }
             ENUM_BASIC_FILTERS(rejected, object, options, zero);
             if (rejected) {
-                getInstance__Fv();
+                getInstance();
                 object = insertReslistB88(object);
                 continue;
             }
             ENUM_ADD_OBJECT_ALT(info10, object);
-            getInstance__Fv();
+            getInstance();
             object = insertReslistB88(object);
         }
 
-        getInstance__Fv();
+        getInstance();
         object = firstReslistB48();
         float one = 1.0f;
         float secondZero = 0.0f;
         while (object != 0) {
             rejected = false;
-            actor = (CfEnumActor*)MapFx_ResolveOwner(object);
-            if (!(object->flags64 & 4)) {
+            actor = MapFx_ResolveOwner(object);
+            if (!(object->unk64 & 4)) {
                 rejected = true;
             }
-            if (!rejected && !(actor->flags3374 & 0x2000)) {
+            if (!rejected && !(actor->unk3374 & 0x2000)) {
                 rejected = true;
             }
-            if (!rejected && !(options & 1) && !object->isEnabled()) {
+            if (!rejected && !(options & 1) && !object->CfObject_isMoveActiveNow()) {
                 rejected = true;
             }
             if (!rejected && (options & 2) &&
-                (!actor->filterA() || secondZero != actor->filterC() ||
-                 one != actor->filterD() || !actor->filterB())) {
+                (!actor->CfObject_checkSubReady() || secondZero != actor->CfObject_getProgressLow() ||
+                 one != actor->CfObject_getProgressHigh() || !actor->CfObject_isVisibleFlag())) {
                 rejected = true;
             }
             if (rejected) {
-                getInstance__Fv();
+                getInstance();
                 object = nextReslistB48(object);
                 continue;
             }
             ENUM_ADD_OBJECT_ALT(info11, object);
-            getInstance__Fv();
+            getInstance();
             object = nextReslistB48(object);
         }
         flags &= ~0x400u;
     } else if (flags & 0x80000) {
-        getInstance__Fv();
+        getInstance();
         object = firstReslistBE8();
         float zero = 0.0f;
         while (object != 0) {
             rejected = false;
-            if (!(object->flags64 & 0x20)) {
+            if (!(object->unk64 & 0x20)) {
                 rejected = true;
             }
             ENUM_BASIC_FILTERS(rejected, object, options, zero);
             if (rejected) {
-                getInstance__Fv();
+                getInstance();
                 object = nextReslistBE8(object);
                 continue;
             }
             ENUM_ADD_OBJECT_ALT(info12, object);
-            getInstance__Fv();
+            getInstance();
             object = nextReslistBE8(object);
         }
         flags &= ~0x80000u;
     } else if (flags & 0x800) {
-        getInstance__Fv();
+        getInstance();
         object = firstReslistBC8();
         float zero = 0.0f;
         bool rejected = false;
         while (object != 0) {
             rejected = false;
-            if (!(object->flags64 & 0x4000) &&
-                !(object->flags64 & 0x8000)) {
+            if (!(object->unk64 & 0x4000) &&
+                !(object->unk64 & 0x8000)) {
                 rejected = true;
             }
             ENUM_BASIC_FILTERS(rejected, object, options, zero);
             if (!rejected && (options & 0x8000) &&
-                (u16)(object->type8C + 0xFED1) <= 1) {
+                (u16)(object->unk8C_3 + 0xFED1) <= 1) {
                 rejected = true;
             }
             if (!rejected) {
                 bool unavailable = CtrlRemote_TouchBitByArg(0x3354) == 0;
                 if (unavailable) {
-                    CfEnumObject* kind = CollObjHasFlag64Bit15(object);
-                    if (kind != 0 && kind->type91 == 6) {
+                    cf::CfObjectColl* coll = CollObjHasFlag64Bit15(object);
+                    if (coll != 0 && coll->mFlag91 == 6) {
                         rejected = true;
                     }
                 }
             }
             if (rejected) {
-                getInstance__Fv();
+                getInstance();
                 object = insertReslistBC8(object);
                 continue;
             }
             ENUM_ADD_OBJECT(info13, object);
-            getInstance__Fv();
+            getInstance();
             object = insertReslistBC8(object);
         }
         flags &= ~0x800u;
     } else if (flags & 0x1000) {
-        getInstance__Fv();
+        getInstance();
         object = firstReslistC08();
         float zero = 0.0f;
         while (object != 0) {
             rejected = false;
-            if (!(object->flags64 & 0x100)) {
+            if (!(object->unk64 & 0x100)) {
                 rejected = true;
             }
             ENUM_BASIC_FILTERS(rejected, object, options, zero);
             if (rejected) {
-                getInstance__Fv();
+                getInstance();
                 object = insertReslistC08(object);
                 continue;
             }
             ENUM_ADD_OBJECT_ALT(info14, object);
-            getInstance__Fv();
+            getInstance();
             object = insertReslistC08(object);
         }
         flags &= ~0x1000u;
     } else if (flags & 0x4000) {
         void* manager = cf::CBattleManager::getInstance();
-        CfEnumActor* source = (CfEnumActor*)CBattleMan_NextListItem(manager);
+        cf::CfObjectActor* source =
+            static_cast<cf::CfObjectActor*>(CBattleMan_NextListItem(manager));
         object = source;
         float one = 1.0f;
         float zero = 0.0f;
         while (object != 0) {
             rejected = false;
-            actor = (CfEnumActor*)MapFx_ResolveOwner(object);
+            actor = MapFx_ResolveOwner(object);
             ENUM_ACTOR_FILTERS(rejected, object, actor, options, zero, one);
             if (rejected) {
                 manager = cf::CBattleManager::getInstance();
-                source = (CfEnumActor*)CBattleMan_FindNextActorRef(manager, object);
+                source = static_cast<cf::CfObjectActor*>(
+                    CBattleMan_FindNextActorRef(manager, object));
                 object = source;
                 continue;
             }
             ENUM_ADD_OBJECT(info15, object);
             manager = cf::CBattleManager::getInstance();
-            source = (CfEnumActor*)CBattleMan_FindNextActorRef(manager, object);
+            source = static_cast<cf::CfObjectActor*>(
+                    CBattleMan_FindNextActorRef(manager, object));
             object = source;
         }
         flags &= ~0x4000u;
     } else if (flags & 0x8000) {
         void* manager = cf::CBattleManager::getInstance();
-        CfEnumActor* source = (CfEnumActor*)CBattleMan_NextListItem(manager);
+        cf::CfObjectActor* source =
+            static_cast<cf::CfObjectActor*>(CBattleMan_NextListItem(manager));
         object = source;
         float one = 1.0f;
         float zero = 0.0f;
         while (object != 0) {
             rejected = false;
-            actor = (CfEnumActor*)MapFx_ResolveOwner(object);
-            if (!(object->flags64 & 2)) {
+            actor = MapFx_ResolveOwner(object);
+            if (!(object->unk64 & 2)) {
                 rejected = true;
             }
             ENUM_ACTOR_FILTERS(rejected, object, actor, options, zero, one);
             if (rejected) {
                 manager = cf::CBattleManager::getInstance();
-                source = (CfEnumActor*)CBattleMan_FindNextActorRef(manager, object);
+                source = static_cast<cf::CfObjectActor*>(
+                    CBattleMan_FindNextActorRef(manager, object));
                 object = source;
                 continue;
             }
             ENUM_ADD_OBJECT(info16, object);
             manager = cf::CBattleManager::getInstance();
-            source = (CfEnumActor*)CBattleMan_FindNextActorRef(manager, object);
+            source = static_cast<cf::CfObjectActor*>(
+                    CBattleMan_FindNextActorRef(manager, object));
             object = source;
         }
         flags &= ~0x8000u;
     } else if (flags & 0x10000) {
         void* manager = cf::CBattleManager::getInstance();
-        CfEnumActor* source = (CfEnumActor*)CBattleMan_NextListItem(manager);
+        cf::CfObjectActor* source =
+            static_cast<cf::CfObjectActor*>(CBattleMan_NextListItem(manager));
         object = source;
         float zero = 0.0f;
         float one = 1.0f;
         while (object != 0) {
             rejected = false;
-            actor = (CfEnumActor*)MapFx_ResolveOwner(object);
-            if (object->flags64 & 4) {
+            actor = MapFx_ResolveOwner(object);
+            if (object->unk64 & 4) {
                 rejected = true;
             }
             ENUM_ACTOR_FILTERS(rejected, object, actor, options, zero, one);
             if (rejected) {
                 manager = cf::CBattleManager::getInstance();
-                source = (CfEnumActor*)CBattleMan_FindNextActorRef(manager, object);
+                source = static_cast<cf::CfObjectActor*>(
+                    CBattleMan_FindNextActorRef(manager, object));
                 object = source;
                 continue;
             }
             ENUM_ADD_OBJECT(info17, object);
             manager = cf::CBattleManager::getInstance();
-            source = (CfEnumActor*)CBattleMan_FindNextActorRef(manager, object);
+            source = static_cast<cf::CfObjectActor*>(
+                    CBattleMan_FindNextActorRef(manager, object));
             object = source;
         }
         flags &= ~0x10000u;
     } else if (flags & 0x20000) {
         void* manager = cf::CBattleManager::getInstance();
-        CfEnumActor* source = (CfEnumActor*)CBattleMan_NextListItem(manager);
+        cf::CfObjectActor* source =
+            static_cast<cf::CfObjectActor*>(CBattleMan_NextListItem(manager));
         object = source;
         while (object != 0) {
             rejected = false;
             func_800BBC0C(object);
-            if (object->flags64 & 8) {
+            if (object->unk64 & 8) {
                 rejected = true;
             }
-            if (!rejected && !(options & 1) && !object->isEnabled()) {
+            if (!rejected && !(options & 1) && !object->CfObject_isMoveActiveNow()) {
                 rejected = true;
             }
             if (rejected) {
                 manager = cf::CBattleManager::getInstance();
-                source = (CfEnumActor*)CBattleMan_FindNextActorRef(manager, object);
+                source = static_cast<cf::CfObjectActor*>(
+                    CBattleMan_FindNextActorRef(manager, object));
                 object = source;
                 continue;
             }
             ENUM_ADD_OBJECT_ALT(info18, object);
             manager = cf::CBattleManager::getInstance();
-            source = (CfEnumActor*)CBattleMan_FindNextActorRef(manager, object);
+            source = static_cast<cf::CfObjectActor*>(
+                    CBattleMan_FindNextActorRef(manager, object));
             object = source;
         }
         flags &= ~0x20000u;
@@ -937,14 +762,14 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
 // the remaining fields are copied as-is from the local's stack slot, matching
 // the retail garbage-field copy.
 void cf::CfObjEnumList::appendObjectById(int objectId) {
-    CfEnumObject* obj = findObjectById__Fi(objectId);
+    cf::CfObject* obj = static_cast<cf::CfObject*>(findObjectById(objectId));
     if (obj == 0) {
         return;
     }
     cf::CfObjEnumList::sObjInfo info;
     info.object = obj;
     info.field_18 = false;
-    info.objectId = obj->objectId;
+    info.objectId = obj->field_0x74;
     mObjInfo[mObjInfoCount++] = info;
     mObjList.mItems[mObjList.mCount++] =
         &mObjInfo[mObjInfoCount - 1];
@@ -985,9 +810,9 @@ void cf::CfObjEnumList::resortByActorValue() {
     }
     for (u32 i = 0; i < mObjList.mCount; i++) {
         cf::CfObjEnumList::sObjInfo* p = mObjList.mItems[i];
-        CfEnumActor* actor = (CfEnumActor*)MapFx_ResolveOwner(reinterpret_cast<CfEnumObject*>(p->object));
+        cf::CfObjectActor* actor = MapFx_ResolveOwner(p->object);
         if (actor != NULL) {
-            p->field_14 = reinterpret_cast<CfEnumActorValueView*>(actor)->value128();
+            p->field_14 = actor->CActorParam_getHp();
         }
     }
     int hi = mObjList.mCount - 1;
@@ -1006,7 +831,7 @@ void cf::CfObjEnumList::sortEntriesByDistance(ml::CVec3* spot) {
     for (u32 i = 0; i < mObjList.mCount; i++) {
         cf::CfObjEnumList::sObjInfo* p = mObjList.mItems[i];
         nw4r::math::VEC3* pos = reinterpret_cast<nw4r::math::VEC3*>(
-            reinterpret_cast<cf::CfObject*>(p->object)->CfObject_getPosVector());
+            p->object->CfObject_getPosVector());
         nw4r::math::VEC3 delta;
         nw4r::math::VEC3Sub(&delta, pos,
                             reinterpret_cast<const nw4r::math::VEC3*>(spot));
@@ -1039,7 +864,7 @@ void cf::CfObjEnumList::sortEntriesByScreenX() {
         if ((p->field_18 & 1) != 0) {
             continue;
         }
-        cf::CfObject* obj = reinterpret_cast<cf::CfObject*>(p->object);
+        cf::CfObject* obj = p->object;
         nw4r::math::MTX34* blk = obj->CfObject_findNodeMatrix("move");
         ml::CVec3 tmp;   // transform source copy (retail sp+0x18)
         if (blk != 0) {
@@ -1135,7 +960,7 @@ void cf::CfObjEnumList::filterOnScreen(CScn* scene, u32 options) {
 
     for (u32 i = 0; i < ctx.mCount; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
-        cf::CfObject* obj = reinterpret_cast<cf::CfObject*>(p->object);
+        cf::CfObject* obj = p->object;
         ml::CVec3 t[2];
         nw4r::math::MTX34* blk = obj->CfObject_getSubPosWord();
         if (blk != 0) {
@@ -1242,7 +1067,7 @@ void cf::CfObjEnumList::filterLineOfSight(ml::CVec3* arg1, u32 options) {
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
         cf::CfObject* objView =
-            reinterpret_cast<cf::CfObject*>(p->object);
+            p->object;
         nw4r::math::MTX34* v = objView->CfObject_getPosSample(0x64);
         if (v == 0) {
             v = objView->CfObject_getSubPosWord();
@@ -1312,8 +1137,8 @@ void cf::CfObjEnumList::filterInRange(ml::CVec3* spot, u32 options,
     mObjList.mCount = 0;
     for (u32 i = 0; i < ctx.mCount; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
-        CfEnumObject* obj = reinterpret_cast<CfEnumObject*>(p->object);
-        CfEnumActor* aux = func_800BBC0C(obj);
+        cf::CfObject* obj = p->object;
+        cf::CfObjectMove* aux = func_800BBC0C(obj);
         // Three stacked delta temps (address-taken array keeps the middle
         // dead copy alive): VEC3Sub fills slot 0, scalar copies fill slots
         // 1 and 2, PSVECMag consumes slot 2.
@@ -1321,7 +1146,7 @@ void cf::CfObjEnumList::filterInRange(ml::CVec3* spot, u32 options,
         nw4r::math::VEC3Sub(
             &tmp[0],
             reinterpret_cast<nw4r::math::VEC3*>(
-                reinterpret_cast<cf::CfObject*>(obj)->CfObject_getPosVector()),
+                obj->CfObject_getPosVector()),
             reinterpret_cast<const nw4r::math::VEC3*>(spot));
         tmp[1].x = tmp[0].x;
         tmp[1].y = tmp[0].y;
@@ -1332,12 +1157,12 @@ void cf::CfObjEnumList::filterInRange(ml::CVec3* spot, u32 options,
         p->field_14 = PSVECMag((const Vec*)&tmp[2]);
         if (aux != 0) {
             p->field_14 -=
-                reinterpret_cast<CfEnumActorView*>(aux)->field_63C;
+                aux->mColi.field_0x24[3];
         }
         int flag = p->field_14 < threshold;
-        if ((obj->field68 & 4) && flag && aux != 0) {
+        if ((obj->mFlags68 & 4) && flag && aux != 0) {
             flag = ColiCheckMoveGate(
-                       &reinterpret_cast<CfEnumActorView*>(aux)->field_60C,
+                       &aux->mColi,
                        spot, threshold) == 0;
         }
         if (!flag && (options & 8)) {
@@ -1381,15 +1206,15 @@ void cf::CfObjEnumList::rebuildByDistanceCone(ml::CVec3* spot, u32 flags,
     mObjList.mCount = 0;
     for (u32 i = 0; i < ctx.mCount; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
-        CfEnumObject* obj = reinterpret_cast<CfEnumObject*>(p->object);
-        CfEnumActor* aux = func_800BBC0C(obj);
+        cf::CfObject* obj = p->object;
+        cf::CfObjectMove* aux = func_800BBC0C(obj);
         float targetDist = range;
         if (aux != 0) {
             targetDist = range +
-                reinterpret_cast<CfEnumActorView*>(aux)->field_63C;
+                aux->mColi.field_0x24[3];
         }
         nw4r::math::VEC3* pos = reinterpret_cast<nw4r::math::VEC3*>(
-            reinterpret_cast<cf::CfObject*>(obj)->CfObject_getPosVector());
+            obj->CfObject_getPosVector());
         nw4r::math::VEC3Sub(deltap, pos,
                             reinterpret_cast<const nw4r::math::VEC3*>(spot));
         d.x = deltap->x;
@@ -1411,9 +1236,9 @@ void cf::CfObjEnumList::rebuildByDistanceCone(ml::CVec3* spot, u32 flags,
         // Precise aux-side cone probe rescues coarse rejections (accept on
         // nonzero); the FD3FC fallback double-checks coarse acceptances
         // (reject on zero).
-        if ((obj->field68 & 4) && rejected && aux != 0) {
+        if ((obj->mFlags68 & 4) && rejected && aux != 0) {
             rejected = ColiCheckMoveScaled(
-                           &reinterpret_cast<CfEnumActorView*>(aux)->field_60C,
+                           &aux->mColi,
                            spot, range, cone, angleOffset) == 0;
         }
         if (!rejected && (flags & 8)) {
@@ -1451,15 +1276,15 @@ void cf::CfObjEnumList::rebuildByDualCone(ml::CVec3* spot, u32 flags,
     u32 invert = flags & 2;
     for (u32 i = 0; i < ctx.mCount; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
-        CfEnumObject* obj = reinterpret_cast<CfEnumObject*>(p->object);
-        CfEnumActor* aux = func_800BBC0C(obj);
+        cf::CfObject* obj = p->object;
+        cf::CfObjectMove* aux = func_800BBC0C(obj);
         float targetDist = range;
         if (aux != 0) {
             targetDist = range +
-                reinterpret_cast<CfEnumActorView*>(aux)->field_63C;
+                aux->mColi.field_0x24[3];
         }
         nw4r::math::VEC3* pos = reinterpret_cast<nw4r::math::VEC3*>(
-            reinterpret_cast<cf::CfObject*>(obj)->CfObject_getPosVector());
+            obj->CfObject_getPosVector());
         nw4r::math::VEC3 delta;
         nw4r::math::VEC3Sub(&delta, pos,
                             reinterpret_cast<const nw4r::math::VEC3*>(spot));
@@ -1481,7 +1306,7 @@ void cf::CfObjEnumList::rebuildByDualCone(ml::CVec3* spot, u32 flags,
             // Second probe pass: recompute against the angleMax offset and
             // the cone2 half-angle.
             pos = reinterpret_cast<nw4r::math::VEC3*>(
-                reinterpret_cast<cf::CfObject*>(obj)->CfObject_getPosVector());
+                obj->CfObject_getPosVector());
             nw4r::math::VEC3Sub(&delta, pos,
                                 reinterpret_cast<const nw4r::math::VEC3*>(spot));
             nw4r::math::VEC3 d2;
@@ -1499,13 +1324,13 @@ void cf::CfObjEnumList::rebuildByDualCone(ml::CVec3* spot, u32 flags,
             hit = targetDist >= dist && -cone2 * 0.5f <= ang &&
                   ang <= cone2 * 0.5f;
         }
-        if ((obj->field68 & 4) && hit && aux != 0) {
+        if ((obj->mFlags68 & 4) && hit && aux != 0) {
             // Both cone pairs must fail to clear the hit.
             hit = ColiCheckMoveScaled(
-                      &reinterpret_cast<CfEnumActorView*>(aux)->field_60C,
+                      &aux->mColi,
                       spot, range, cone, angleOffset) == 0 &&
                   ColiCheckMoveScaled(
-                      &reinterpret_cast<CfEnumActorView*>(aux)->field_60C,
+                      &aux->mColi,
                       spot, range, cone2, angleMax) == 0;
         }
         if (!hit && (flags & 8)) {
@@ -1607,10 +1432,10 @@ void cf::CfObjEnumList::filterInSweep(ml::CVec3* spot, float range,
     u32 invert = options & 2;
     for (u32 i = 0; i < ctx.mCount; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
-        CfEnumObject* obj = reinterpret_cast<CfEnumObject*>(p->object);
-        CfEnumActor* aux = func_800BBC0C(obj);
+        cf::CfObject* obj = p->object;
+        cf::CfObjectMove* aux = func_800BBC0C(obj);
         nw4r::math::VEC3* pos = reinterpret_cast<nw4r::math::VEC3*>(
-            reinterpret_cast<cf::CfObject*>(obj)->CfObject_getPosVector());
+            obj->CfObject_getPosVector());
         // Segment direction and projection parameter of pos onto PA-PB.
         nw4r::math::VEC3 dv;
         nw4r::math::VEC3Sub(&dv, reinterpret_cast<nw4r::math::VEC3*>(&pb),
@@ -1633,15 +1458,15 @@ void cf::CfObjEnumList::filterInSweep(ml::CVec3* spot, float range,
         float d2 = dxq * dxq + dyq * dyq;
         float dist = nw4r::math::FSqrt(d2);
         if (aux != NULL) {
-            dist -= reinterpret_cast<CfEnumActorView*>(aux)->field_63C;
+            dist -= aux->mColi.field_0x24[3];
         }
         bool rejected =
             dist > threshold || dist == threshold;
-        if ((obj->field68 & 4) && rejected) {
-            CfEnumActor* aux2 = func_800BBC0C(obj);
+        if ((obj->mFlags68 & 4) && rejected) {
+            cf::CfObjectMove* aux2 = func_800BBC0C(obj);
             if (aux2 != NULL) {
                 rejected = ColiCheckStateGate(
-                    &reinterpret_cast<CfEnumActorView*>(aux2)->field_60C, &pa,
+                    &aux2->mColi, &pa,
                     &pb) == 0;
             }
         }
@@ -1663,7 +1488,7 @@ void cf::CfObjEnumList::filterInSweep(ml::CVec3* spot, float range,
 }
 
 // filterBattleStatus: rebuild the object list filtering entries through the
-// arts-state gate: (CfEnumActor*)MapFx_ResolveOwner(object) then isBattleStatusActive(actor+8, tag).
+// arts-state gate: MapFx_ResolveOwner(object) then the actor's CBattleState status test.
 // flags bit 1 inverts the accept decision; accepted entries get the 0x70
 // mark and are only re-appended when flags bit 0 is set.
 void cf::CfObjEnumList::filterBattleStatus(u32 tag, u32 flags) {
@@ -1681,12 +1506,11 @@ void cf::CfObjEnumList::filterBattleStatus(u32 tag, u32 flags) {
     u32 n = ctx.mCount;
     for (u32 i = 0; i < n; ++it, i++) {
         cf::CfObjEnumList::sObjInfo* p = *it;
-        CfEnumActor* actor =
-            (CfEnumActor*)MapFx_ResolveOwner(reinterpret_cast<CfEnumObject*>(p->object));
+        cf::CfObjectActor* actor = MapFx_ResolveOwner(p->object);
         if (actor == 0) {
             continue;
         }
-        int hit = ((cf::CBattleState*)(reinterpret_cast<u8*>(actor) + 8))->CBattleState_isStatusActive(tag);
+        int hit = actor->CBattleState_isStatusActive(tag);
         bool ok = hit == 0;
         if (invert) {
             ok = !ok;
@@ -1721,14 +1545,13 @@ void cf::CfObjEnumList::filterBattleStatus(u32 tag1, u32 tag2, u32 options) {
     u32 n = ctx.mCount;
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
-        CfEnumActor* actor =
-            (CfEnumActor*)MapFx_ResolveOwner(reinterpret_cast<CfEnumObject*>(p->object));
+        cf::CfObjectActor* actor = MapFx_ResolveOwner(p->object);
         if (actor == 0) {
             continue;
         }
         bool rejected = false;
-        if (((cf::CBattleState*)(&actor->tagState))->CBattleState_isStatusActive(tag1) == 0 &&
-            ((cf::CBattleState*)(&actor->tagState))->CBattleState_isStatusActive(tag2) == 0) {
+        if (actor->CBattleState_isStatusActive(tag1) == 0 &&
+            actor->CBattleState_isStatusActive(tag2) == 0) {
             rejected = true;
         }
         if (options & 2) {
@@ -1759,15 +1582,13 @@ void cf::CfObjEnumList::filterActorStatus(u32 arg1, u32 options) {
     u32 n = ctx.mCount;
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
-        CfEnumActor* actor =
-            (CfEnumActor*)MapFx_ResolveOwner(reinterpret_cast<CfEnumObject*>(p->object));
+        cf::CfObjectActor* actor = MapFx_ResolveOwner(p->object);
         if (actor == 0) {
             continue;
         }
-        CfEnumActorView* actorView = reinterpret_cast<CfEnumActorView*>(actor);
-        u32 val = actorView->field_04->b30()->field_0;
+        u32 val = *actor->CActorState::unk4->getStateData();
         bool rejected = testActorStatus(actor, &val, (int)arg1) == 0;
-        if (arg1 == 0x1c && !rejected && actorView->sub.f31() == 0) {
+        if (arg1 == 0x1c && !rejected && actor->CfObject_queryTargetState() == 0) {
             rejected = !rejected;   // rejected is provably 0 here -> becomes 1
         }
         if (options & 2) {
@@ -1798,21 +1619,19 @@ void cf::CfObjEnumList::filterActorStatus(u32 arg1, u32 arg2, u32 options) {
     u32 n = ctx.mCount;
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
-        CfEnumActor* actor =
-            (CfEnumActor*)MapFx_ResolveOwner(reinterpret_cast<CfEnumObject*>(p->object));
+        cf::CfObjectActor* actor = MapFx_ResolveOwner(p->object);
         if (actor == 0) {
             continue;
         }
-        CfEnumActorView* actorView = reinterpret_cast<CfEnumActorView*>(actor);
         bool rejected = false;
-        u32 val1 = actorView->field_04->b30()->field_0;
+        u32 val1 = *actor->CActorState::unk4->getStateData();
         if (testActorStatus(actor, &val1, (int)arg1) == 0) {
-            u32 val2 = actorView->field_04->b30()->field_0;
+            u32 val2 = *actor->CActorState::unk4->getStateData();
             if (testActorStatus(actor, &val2, (int)arg2) == 0) {
                 rejected = true;
             }
         }
-        if (arg1 == 0x1c && !rejected && actorView->sub.f31() == 0) {
+        if (arg1 == 0x1c && !rejected && actor->CfObject_queryTargetState() == 0) {
             rejected = !rejected;
         }
         if (options & 2) {
@@ -1841,11 +1660,11 @@ void cf::CfObjEnumList::filterValueBelow(u32 flags, float threshold) {
     u32 n = ctx.mCount;
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
-        CfEnumActor* actor = (CfEnumActor*)MapFx_ResolveOwner(reinterpret_cast<CfEnumObject*>(p->object));
+        cf::CfObjectActor* actor = MapFx_ResolveOwner(p->object);
         if (actor == 0) {
             continue;
         }
-        float value = actor->value();
+        float value = actor->CActorParam_getHitRate();
         bool keep = value >= threshold;
         if (flags & 2) {
             keep = !keep;
@@ -1882,11 +1701,11 @@ void cf::CfObjEnumList::filterValueAtLeast(u32 flags, float threshold) {
     u32 n = ctx.mCount;
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
-        CfEnumActor* actor = (CfEnumActor*)MapFx_ResolveOwner(reinterpret_cast<CfEnumObject*>(p->object));
+        cf::CfObjectActor* actor = MapFx_ResolveOwner(p->object);
         if (actor == 0) {
             continue;
         }
-        float value = actor->value();
+        float value = actor->CActorParam_getHitRate();
         bool keep = value < threshold;
         if (flags & 2) {
             keep = !keep;
@@ -1914,11 +1733,11 @@ void cf::CfObjEnumList::filterValue2Below(u32 flags, float threshold) {
     u32 n = ctx.mCount;
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
-        CfEnumActor* actor = (CfEnumActor*)MapFx_ResolveOwner(reinterpret_cast<CfEnumObject*>(p->object));
+        cf::CfObjectActor* actor = MapFx_ResolveOwner(p->object);
         if (actor == 0) {
             continue;
         }
-        float value = actor->value2();
+        float value = actor->CActorParam_getArtsGaugeRatio();
         bool keep = value >= threshold;
         if (flags & 2) {
             keep = !keep;
@@ -1946,11 +1765,11 @@ void cf::CfObjEnumList::filterValue2AtLeast(u32 flags, float threshold) {
     u32 n = ctx.mCount;
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
-        CfEnumActor* actor = (CfEnumActor*)MapFx_ResolveOwner(reinterpret_cast<CfEnumObject*>(p->object));
+        cf::CfObjectActor* actor = MapFx_ResolveOwner(p->object);
         if (actor == 0) {
             continue;
         }
-        float value = actor->value2();
+        float value = actor->CActorParam_getArtsGaugeRatio();
         bool keep = value < threshold;
         if (flags & 2) {
             keep = !keep;
@@ -1979,14 +1798,12 @@ void cf::CfObjEnumList::filterNotTargeting(u32 spotId, u32 options) {
     u32 n = ctx.mCount;
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
-        CfEnumActor* actor =
-            (CfEnumActor*)MapFx_ResolveOwner(reinterpret_cast<CfEnumObject*>(p->object));
+        cf::CfObjectActor* actor = MapFx_ResolveOwner(p->object);
         if (actor == 0) {
             continue;
         }
-        CfEnumActorView* actorView = reinterpret_cast<CfEnumActorView*>(actor);
         bool rejected = false;
-        u32 subId = actorView->sub.vfn13();
+        u32 subId = actor->CObjectParam_getSelfObjectId();
         if (subId != spotId ||
             CBattleMan_ListHasValue(cf::CBattleManager::getInstance(), (unsigned int)actor) == 0) {
             rejected = true;
@@ -2016,26 +1833,24 @@ void cf::CfObjEnumList::filterNotEngaged(u32 spotId, u32 options) {
     OBJ_LIST ctx = mObjList;
 
     mObjList.mCount = 0;
-    CfEnumObject* obj = findObjectById__Fi(spotId);
-    u32 flags = obj->flags64;
+    cf::CfObject* obj = static_cast<cf::CfObject*>(findObjectById(spotId));
+    u32 flags = obj->unk64;
     u32 n = ctx.mCount;
     bool flagBit1 = (flags >> 1) & 1;   // extrwi rD,rS,1,30
     bool flagBit2 = (flags >> 2) & 1;   // extrwi rD,rS,1,29
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
-        CfEnumActor* actor =
-            (CfEnumActor*)MapFx_ResolveOwner(reinterpret_cast<CfEnumObject*>(p->object));
+        cf::CfObjectActor* actor = MapFx_ResolveOwner(p->object);
         if (actor == 0) {
             continue;
         }
-        CfEnumActorView* actorView = reinterpret_cast<CfEnumActorView*>(actor);
         bool rejected = false;
-        if (flagBit1 && (actorView->field_3F00 & 2)) {
+        if (flagBit1 && (actor->unk64 & 2)) {
             rejected = true;
-        } else if (flagBit2 && (actorView->field_3F00 & 4)) {
+        } else if (flagBit2 && (actor->unk64 & 4)) {
             rejected = true;
         }
-        u32 subId = actorView->sub.vfn13();
+        u32 subId = actor->CObjectParam_getSelfObjectId();
         if (subId == spotId) {
             rejected = true;
         }
@@ -2069,8 +1884,7 @@ void cf::CfObjEnumList::filterHasRival(u32 arg1, u32 options) {
     u32 n = ctx.mCount;
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
-        CfEnumActor* actor =
-            (CfEnumActor*)MapFx_ResolveOwner(reinterpret_cast<CfEnumObject*>(p->object));
+        cf::CfObjectActor* actor = MapFx_ResolveOwner(p->object);
         if (actor == 0) {
             continue;
         }
@@ -2079,46 +1893,27 @@ void cf::CfObjEnumList::filterHasRival(u32 arg1, u32 options) {
         // only issued inside the partner check below.
         u32 actorId;
         bool found = false;
-        // Adjust the call result in place (stays in r3 through the null
-        // check), then copy to cur once: retail cmpwi/beq/addi/mr order.
-        CfEnumActor* t = (CfEnumActor*)CBattleMan_NextListItem(cf::CBattleManager::getInstance());
-        if (t != 0) {
-            t = reinterpret_cast<CfEnumActor*>(reinterpret_cast<u8*>(t) + 0x3E9C);
-        }
-        CfEnumObject* cur = reinterpret_cast<CfEnumObject*>(t);
+        // Battle-manager actor list, walked through each actor's
+        // CfObjectMove part (null-guarded upcast to cf::CfObject).
+        cf::CfObject* cur = static_cast<cf::CfObjectActor*>(
+            CBattleMan_NextListItem(cf::CBattleManager::getInstance()));
         while (cur != 0) {
-            CfEnumActor* cand = (CfEnumActor*)MapFx_ResolveOwner(cur);
+            cf::CfObjectActor* cand = MapFx_ResolveOwner(cur);
             if (cand == 0 || cand == actor) {
-                CfEnumActor* t2 = (CfEnumActor*)CBattleMan_FindNextActorRef(
-                    cf::CBattleManager::getInstance(), cur);
-                if (t2 != 0) {
-                    t2 = reinterpret_cast<CfEnumActor*>(
-                        reinterpret_cast<u8*>(t2) + 0x3E9C);
-                }
-                cur = reinterpret_cast<CfEnumObject*>(t2);
-            } else if (reinterpret_cast<CfEnumActorView*>(cand)->field_3F10 == arg1) {
-                CfEnumActor* t2 = (CfEnumActor*)CBattleMan_FindNextActorRef(
-                    cf::CBattleManager::getInstance(), cur);
-                if (t2 != 0) {
-                    t2 = reinterpret_cast<CfEnumActor*>(
-                        reinterpret_cast<u8*>(t2) + 0x3E9C);
-                }
-                cur = reinterpret_cast<CfEnumObject*>(t2);
+                cur = static_cast<cf::CfObjectActor*>(CBattleMan_FindNextActorRef(
+                    cf::CBattleManager::getInstance(), cur));
+            } else if (cand->field_0x74 == arg1) {
+                cur = static_cast<cf::CfObjectActor*>(CBattleMan_FindNextActorRef(
+                    cf::CBattleManager::getInstance(), cur));
             } else {
-                actorId = reinterpret_cast<CfEnumActorView*>(actor)->field_3F10;
-                if (actorId ==
-                        reinterpret_cast<CfEnumActorView*>(cand)->sub.vfn13() &&
+                actorId = actor->field_0x74;
+                if (actorId == cand->CObjectParam_getSelfObjectId() &&
                     CBattleMan_ListHasValue(cf::CBattleManager::getInstance(), (unsigned int)cand) != 0) {
                     found = true;
                     break;
                 }
-                CfEnumActor* t2 = (CfEnumActor*)CBattleMan_FindNextActorRef(
-                    cf::CBattleManager::getInstance(), cur);
-                if (t2 != 0) {
-                    t2 = reinterpret_cast<CfEnumActor*>(
-                        reinterpret_cast<u8*>(t2) + 0x3E9C);
-                }
-                cur = reinterpret_cast<CfEnumObject*>(t2);
+                cur = static_cast<cf::CfObjectActor*>(CBattleMan_FindNextActorRef(
+                    cf::CBattleManager::getInstance(), cur));
             }
         }
         if (options & 2) {
@@ -2148,19 +1943,17 @@ void cf::CfObjEnumList::filterArtsGroup(int arg1, u32 options) {
     u32 n = ctx.mCount;
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
-        CfEnumActor* actor =
-            (CfEnumActor*)MapFx_ResolveOwner(reinterpret_cast<CfEnumObject*>(p->object));
+        cf::CfObjectActor* actor = MapFx_ResolveOwner(p->object);
         if (actor == 0) {
             continue;
         }
-        CfEnumActorView* actorView = reinterpret_cast<CfEnumActorView*>(actor);
-        u32 val = actorView->field_04->b30()->field_0;
+        u32 val = *actor->CActorState::unk4->getStateData();
         bool rejected = testActorStatus(actor, &val, 0x806) == 0;
         if (!rejected) {
-            CfEnumBattleBlock* blk =
-                actorView->vf298()->field_0x50;
+            cf::CActorParam_UnkStruct2* blk =
+                actor->CActorParam_getBattleStats()->unk50;
             if (blk != 0) {
-                if (arg1 != blk->field_0x42) {
+                if (arg1 != blk->field_42) {
                     rejected = true;
                 }
             } else {
@@ -2194,18 +1987,16 @@ void cf::CfObjEnumList::filterArtsKind(u32 options) {
     u32 n = ctx.mCount;
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
-        CfEnumActor* actor =
-            (CfEnumActor*)MapFx_ResolveOwner(reinterpret_cast<CfEnumObject*>(p->object));
+        cf::CfObjectActor* actor = MapFx_ResolveOwner(p->object);
         if (actor == 0) {
             continue;
         }
-        CfEnumActorView* actorView = reinterpret_cast<CfEnumActorView*>(actor);
         bool rejected = true;
-        u32 val = actorView->field_04->b30()->field_0;
+        u32 val = *actor->CActorState::unk4->getStateData();
         if (testActorStatus(actor, &val, 0xa) != 0) {
-            CfEnumBattleBlock* blk = actorView->vf298()->field_0x50;
+            cf::CActorParam_UnkStruct2* blk = actor->CActorParam_getBattleStats()->unk50;
             if (blk != 0) {
-                int t = blk->field_0x3C;
+                int t = blk->field_3C;
                 if (t == 2 || t == 3 || t == 6) {
                     rejected = false;
                 }
@@ -2293,11 +2084,11 @@ u32 cf::CfObjEnumList::findPrevCleanObjectId(int index) {
 // vec3).  The two Ys are nudged by 0.1f and ordered so the first
 // arg to ScnRes_SegQueryForward_E348 has the larger Y.  A lazy-initialized 12-float probe
 // table (4 diagonal offsets) is added to both corners; any probe hit returns 1.
-int probePartnerSegment(cf::CfObjEnumList* list, CfEnumActor* aux,
+int probePartnerSegment(cf::CfObjEnumList* list, cf::CfObjectMove* aux,
                              ml::CVec3* spot) {
     // Copy into a local first: MWCC then moves the param into a callee-saved
     // reg BEFORE the null-test branch (retail cmpwi/mr/bne order).
-    CfEnumActor* actor = aux;
+    cf::CfObjectMove* actor = aux;
     if (actor == 0) {
         return 1;
     }
@@ -2317,7 +2108,7 @@ int probePartnerSegment(cf::CfObjEnumList* list, CfEnumActor* aux,
     spotCopy.x = sx;
     spotCopy.y = sy;
     spotCopy.z = sz;
-    nw4r::math::MTX34* blk = reinterpret_cast<cf::CfObject*>(actor)->CfObject_getSubPosWord();
+    nw4r::math::MTX34* blk = actor->CfObject_getSubPosWord();
     if (blk != 0) {
         float tz = blk->_23;
         float ty = blk->_13;
@@ -2328,7 +2119,7 @@ int probePartnerSegment(cf::CfObjEnumList* list, CfEnumActor* aux,
         objPos = tmp;   // word copy (retail lwz/stw)
     } else {
         objPos = *reinterpret_cast<ml::CVec3*>(
-            reinterpret_cast<cf::CfObject*>(actor)->CfObject_getPosVector());
+            actor->CfObject_getPosVector());
     }
     // Pointers declared before the nudges so the compare schedule matches
     // retail (fcmpo on f1=spotCopy.y vs f0=objPos.y).

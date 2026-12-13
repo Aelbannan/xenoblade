@@ -197,7 +197,7 @@ int onPcArtsAttack(VMThread* pThread) {
         matched = true;
     } else {
         // Fall back to vtable slot +0x30 value.
-        val = *static_cast<u32*>(subObj->getStateData());
+        val = *subObj->getStateData();
         if (testActorStatus(actor, (int*)&val, 0xa) != 0) {
             matched = true;
         }
@@ -316,7 +316,7 @@ int onEneArtsAttack(VMThread* pThread) {
         matched = true;
     } else {
         // Fall back to vtable slot +0x30 value.
-        val = *static_cast<u32*>(subObj->getStateData());
+        val = *subObj->getStateData();
         if (testActorStatus(actor, (int*)&val, 0xa) != 0) {
             matched = true;
         }

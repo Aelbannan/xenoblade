@@ -1,4 +1,6 @@
 #pragma once
+
+namespace cf { class CfObjectMove; }
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include <types.h>
 #include "kyoshin/CTaskGameEff.hpp"
@@ -425,7 +427,7 @@ int TagWriterMeasureScratch(void* unused, void* unused2, TagWriterHolder* holder
 // Accumulated pane translate (code_80135FDC.cpp).
 
 // TagProcStepMessage's C-ABI imports: flat (or pre-mangled) retail names.
-extern "C" void* func_800BBC0C(void* obj);  // talk-source getter (retail r3 = prior call's result)
+extern "C" cf::CfObjectMove* func_800BBC0C(void* obj);  // talk-source getter (retail r3 = prior call's result)
 extern "C" void startAnimSlot(void* w, int a, int b, int c, int d);
 
 void CtrlRemote_SetSharedBit(u32 owner, u32 value);

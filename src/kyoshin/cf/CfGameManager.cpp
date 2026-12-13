@@ -535,8 +535,6 @@ struct SceneCDA8View {
 
 extern "C" s32 gmCommandCounter;
 extern "C" u8 gmGlobalFlag34;
-extern "C" bool isPlayerReadyForEvent__Q22cf13CfGameManagerFv(
-    s32 playerIndex, bool requireFlag);
 extern "C" void BattleWork_TickDriver(UnkClass_8007E864* object);
 
 #include "kyoshin/code_801A929C.hpp"
@@ -1050,20 +1048,7 @@ extern "C" int CfRes_callFunc_67E78();
 void CfRes_callFunc_67FE0();
 extern "C" void enableFlag20__Q22cf13CfGameManagerFv();
 
-// Padding between CActorParam and the CfObjectMove subobject so Move sits at
-// retail +0x3E9C (sizeof(CActorParam)=0x3380 → ExtraData = 0x3E9C-0x3380 =
-// 0xB1C). When CActorParam measured 0x33B4 the 0xAE8 pad was correct; after
-// it shrank by 0x34 the cast emitted subi -0x3E68, so the pad grew by 0x34.
-struct CfPlayerExtraData {
-    u8 field_0x0[0xB1C];
-};
 
-class CfPlayerComposite : public cf::CActorParam,
-                          public CfPlayerExtraData,
-                          public cf::CfObjectMove {};
-
-extern "C" u32 cleanupPlayerEffectList__Q22cf13CfGameManagerFv(
-    cf::CActorParamStatusTable* data, u32 value);
 
 // Dispatch-only shim for the active camera object at this call site: slot
 // +0x5C (index 21) receives the player-container argument. The CfObject Fv
@@ -1227,7 +1212,6 @@ extern "C" float lbl_eu_80667700;
 
 void* mapKindToSpawn(void* object, u32 arg);
 
-typedef int (*CounterTestBitNoArg)(void*);
 
 
 struct Unk812Data {
@@ -1804,7 +1788,7 @@ void cf::CfGameManager::updateCameraState() {
     if ((gmGameFlags & 0x1000) == 0) {
         return;
     }
-    if (!isPlayerReadyForEvent__Q22cf13CfGameManagerFv(0, false)) {
+    if (!isPlayerReadyForEvent(0, false)) {
         return;
     }
     if (cf::CfGameManager::isSceneLoading() &&
@@ -4220,14 +4204,14 @@ cf::CfObjectMove* cf::CfGameManager::getPlayerContainerForCam() {
     return *getPlayerSlotPtr__Q22cf13CfGameManagerFv(gameManager->unk94, 0);
 }
 
-extern "C" u32 updatePlayerCameraLink__Q22cf13CfGameManagerFv(s32 playerIndex, u32 value) {
-    cf::CfObjectMove* player = cf::CfGameManager::getPlayer(playerIndex);
-    CfPlayerComposite* composite = static_cast<CfPlayerComposite*>(player);
-    if (composite != nullptr) {
-        cf::CActorParamStatusTable* data =
-            composite->CActorParam_getStatusTable();
-        if (data != nullptr) {
-            return cleanupPlayerEffectList__Q22cf13CfGameManagerFv(data, value);
+// Whether player playerIndex's skill chart holds skill id (idBits).
+u32 cf::CfGameManager::playerHasSkillId(int playerIndex, u32 id) {
+    cf::CfObjectMove* player = getPlayer(playerIndex);
+    cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(player);
+    if (actor != nullptr) {
+        cf::CActorParamStatusTable* table = actor->CActorParam_getStatusTable();
+        if (table != nullptr) {
+            return table->testIdBit(id);
         }
     }
     return 0;
@@ -4238,27 +4222,25 @@ cf::CActorParamStatusTable* cf::CActorParam::CActorParam_getStatusTable() {
     return *reinterpret_cast<cf::CActorParamStatusTable**>(reinterpret_cast<u8*>(this) + 0x15E0);
 }
 
-  // DEBT(callcast): retail passes only r3 to Counter_TestBit; canonical arity differs (LOSTFIX proof)
-void cf::CfGameManager::cleanupPlayerEffectList() { ((CounterTestBitNoArg)Counter_TestBit)(this); }
+u32 cf::CActorParamStatusTable::testIdBit(u32 id) { return Counter_TestBit(this, id); }
 
 
-extern "C" u32 isEffectListEmpty__Q22cf13CfGameManagerFv(s32 playerIndex, u32 value) {
-    cf::CfObjectMove* player = cf::CfGameManager::getPlayer(playerIndex);
-    CfPlayerComposite* composite = static_cast<CfPlayerComposite*>(player);
-    if (composite != nullptr) {
-        cf::CActorParamStatusTable* data =
-            composite->CActorParam_getStatusTable();
-        if (data != nullptr) {
-            return IdTable_SumValues(data, (int)value);
+// Sum of player playerIndex's chart values for skill id.
+s32 cf::CfGameManager::sumPlayerSkillValues(int playerIndex, int id) {
+    cf::CfObjectMove* player = getPlayer(playerIndex);
+    cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(player);
+    if (actor != nullptr) {
+        cf::CActorParamStatusTable* table = actor->CActorParam_getStatusTable();
+        if (table != nullptr) {
+            return IdTable_SumValues(table, id);
         }
     }
     return 0;
 }
 
-extern "C" bool isPlayerReadyForEvent__Q22cf13CfGameManagerFv(s32 playerIndex,
-                                                        bool requireFlag) {
+bool cf::CfGameManager::isPlayerReadyForEvent(int playerIndex, bool requireFlag) {
     bool result = false;
-    cf::CfObjectMove* player = cf::CfGameManager::getPlayer(playerIndex);
+    cf::CfObjectMove* player = getPlayer(playerIndex);
     if (player != nullptr && player->CfObject_isMoveActiveNow()) {
         if (requireFlag &&
             !isObjectFlagMaskSet__Q22cf13CfGameManagerFv(player, 0x100000)) {

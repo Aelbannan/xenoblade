@@ -1,5 +1,7 @@
 #pragma once
 
+namespace cf { class CfObjectMove; }
+
 #include "monolib/scn/code_804BD8E8.hpp"
 #include <types.h>
 #include "monolib/math.hpp"
@@ -166,7 +168,7 @@ extern "C" void stubEmptyE__Q22cf13CfGameManagerFv(u32);
 
 extern "C" void cfCam_nopVirtFloat(void*);
 extern "C" void cfCam_syncCamFlags(void*, void*);
-extern "C" void* func_800BBC0C(void*);
+extern "C" cf::CfObjectMove* func_800BBC0C(void*);
 int lookupWorkAtAddr(void*);
 extern "C" void cfCam_nop07C0(void*, void*, void*);
 extern "C" int cfCam_correctCamGround(void*, ml::CVec3*, ml::CVec3*, ml::CVec3*, int);

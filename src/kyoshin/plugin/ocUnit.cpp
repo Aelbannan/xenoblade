@@ -727,7 +727,7 @@ int isTalk(VMThread* pThread, int handle) {
     return 0;
 }
 
-void* cf::CObjectState::getStateData() { return &unk8; }
+u32* cf::CObjectState::getStateData() { return &unk8; }
 
 int onEvent(VMThread* pThread, int handle) {
     void* ctx = ArtsSelect_GetContainer();

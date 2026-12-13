@@ -408,9 +408,9 @@ extern "C" u32 Tok_ParseFile(const char* path);
 
 // Null-guarded bit-15 flag test on +0x64
 // set (retail keeps the object pointer in r3 and tests with r0 via bclr 4,2).
-extern "C" cf::CfObject* CollObjHasFlag64Bit15(cf::CfObject* coll) {
-    if (coll && (coll->unk64 & 0x8000))
-        return coll;
+cf::CfObjectColl* CollObjHasFlag64Bit15(cf::CfObject* obj) {
+    if (obj && (obj->unk64 & 0x8000))
+        return static_cast<cf::CfObjectColl*>(obj);
     return 0;
 }
 

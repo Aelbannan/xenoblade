@@ -244,10 +244,6 @@ extern char lbl_eu_80507C94[];
 // C-linkage CSysWin helper imports (retail unmangled names, defined in
 // CSysWin.cpp / CEquipChange-adjacent units).
 
-// cf::CfGameManager helper (retail pre-mangled Fv name with a vestigial arg;
-// same convention as CfGameManagerUnityHelpers.hpp).
-extern "C" bool isPlayerReadyForEvent__Q22cf13CfGameManagerFv(s32 playerIndex,
-                                                       bool requireFlag);
 
 // CfGameManager controller-type query. Retail materializes r3=-1 into the
 // pre-mangled Fv symbol; the inline s16 wrapper in CfGameManager.hpp would

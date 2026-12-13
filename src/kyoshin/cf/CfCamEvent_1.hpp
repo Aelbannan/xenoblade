@@ -1,5 +1,7 @@
 #pragma once
 
+namespace cf { class CfObjectMove; }
+
 #include "monolib/scn/code_804BD8E8.hpp"
 #include <types.h>
 #include <monolib/math/CVec3.hpp>
@@ -399,7 +401,7 @@ extern "C" CfCamDataTable cfCamEventDataTable;
 extern "C" CfCamEventGlobal* cfCamEventManagerPtr;
 #include "kyoshin/cf/CfGameManager.hpp"
 extern "C" void* findObjectById__Fi(int id);
-extern "C" void* func_800BBC0C(void* obj);
+extern "C" cf::CfObjectMove* func_800BBC0C(void* obj);
 extern "C" f32   lbl_eu_8066641C;
 extern "C" f32   lbl_eu_80666418;
 extern "C" const char cfCamEventAssertStrings[0xf4];

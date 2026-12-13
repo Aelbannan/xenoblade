@@ -1,4 +1,6 @@
 #pragma once
+
+namespace cf { class CfObjectMove; }
 #include "monolib/scn/code_804BD8E8.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include <types.h>
@@ -751,7 +753,7 @@ void ScMain_Reset(ScMain* obj);
 
 // (CBattleManager.cpp): retail symbols are unmangled, so keep C linkage
 // (same pattern as the other imports above).
-extern "C" void* func_800BBC0C(void* objParam);
+extern "C" cf::CfObjectMove* func_800BBC0C(void* objParam);
 extern "C" void evalBattleTarget(void* mgr, void* battleObj);
 
 // getInstance__Q22cf14CBattleManagerFv: the one shared declaration lives in

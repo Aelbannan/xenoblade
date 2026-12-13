@@ -32,14 +32,14 @@ const char* sItemNameColumnB = "qst_name";
 s32 CItem_rollBoxContents(u32 row, u32 flag) {
     s32 sum1 = 0;
     for (s32 i = 0; i < 3; i++) {
-        if (updatePlayerCameraLink__Q22cf13CfGameManagerFv(i, 0x92) != 0) {
-            sum1 += isEffectListEmpty__Q22cf13CfGameManagerFv(i, 0x92);
+        if (cf::CfGameManager::playerHasSkillId(i, 0x92) != 0) {
+            sum1 += cf::CfGameManager::sumPlayerSkillValues(i, 0x92);
         }
     }
     s32 sum2 = 0;
     for (s32 i = 0; i < 3; i++) {
-        if (updatePlayerCameraLink__Q22cf13CfGameManagerFv(i, 0x94) != 0) {
-            sum2 += isEffectListEmpty__Q22cf13CfGameManagerFv(i, 0x94);
+        if (cf::CfGameManager::playerHasSkillId(i, 0x94) != 0) {
+            sum2 += cf::CfGameManager::sumPlayerSkillValues(i, 0x94);
         }
     }
     void* handle = ::cf::CfBdat::spCurBtlEneListFileData;

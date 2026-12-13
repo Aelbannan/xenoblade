@@ -8,6 +8,7 @@
 #include "kyoshin/cf/CfCamSymbols.hpp"
 // Unmangled retail symbols called by code_800B06A4.cpp.
 namespace cf { class CfObjectPc; }
+namespace cf { class CfObjectMove; }
 void CfObjectPc_setupFrame(cf::CfObjectPc* obj, u32 arg);
 void CfObjectMap_refreshRegion(void* obj);
 #include "kyoshin/cf/object/CfObject.hpp"
@@ -601,10 +602,11 @@ struct B8B94Obj {
 //   reslist<cf::TboxInfo>       -> __dt__23reslist<Q22cf8TboxInfo>Fv (local)
 //   reslist<cf::CfObject*>      -> real template (weak copies kept in CTaskGame.cpp)
 class UnkClass_800B0AD8;
-void* firstReslistB28();      // head of the B28 object list
-void* firstReslistB48();      // head of the B48 object list
-void* firstReslistB68();
+cf::CfObject* firstReslistB28();      // head of the B28 object list
+cf::CfObject* firstReslistB48();      // head of the B48 object list
+cf::CfObject* firstReslistB68();
 cf::CfObject* firstReslistB88();
+cf::CfObject* firstReslistBE8();
 cf::CfObject* firstReslistBC8();
 cf::CfObject* firstReslistC08();
 #include "monolib/util/FixStr.hpp"
@@ -1515,7 +1517,18 @@ u16 CfObjectMove_getSubB0FieldC(void* obj);
 
 // Circular object-list accessors (defined in this unit's retail span).
 cf::CfObject* resetMgrReslist();
-extern "C" void* insertReslistB88(void* obj);
+extern "C" cf::CfObject* insertReslistB88(void* obj);
+// Object-list successors: each returns the entry after obj in its list (flat
+// retail names; the gm list walk is gmInsertObject).
+extern "C" {
+cf::CfObject* nextReslistB28(cf::CfObject* obj);
+cf::CfObject* nextReslistB48(cf::CfObject* obj);
+cf::CfObject* insertReslistB68(cf::CfObject* obj);
+cf::CfObject* nextReslistBE8(cf::CfObject* obj);
+cf::CfObject* insertReslistBA8(cf::CfObject* obj);
+cf::CfObject* insertReslistBC8(cf::CfObject* obj);
+cf::CfObject* insertReslistC08(cf::CfObject* obj);
+}
 void gflagNandMask(int mask);
 void factoryEventNopA(UnkClass_805764CC* mgr);
 void factoryEventNopB(UnkClass_805764CC* mgr);
@@ -1544,7 +1557,7 @@ extern "C" void teardownGameMgr(UnkClass_805764CC* mgr);
 extern "C" void __dt__800B151C(FactoryPoolList* list);
 extern "C" void __dt__800B18CC(FactoryPoolList* list);
 void notifyObjCA0(UnkClass_805764CC* mgr, void* arg);
-extern "C" void gmInsertObject(void* obj);
+extern "C" cf::CfObject* gmInsertObject(void* obj);
 extern "C" void gmNotifyCA0(void* obj);
 void* mapKindToSpawn(void* record, u32 arg);
 extern "C" void gmFileObject(void* obj);
@@ -2336,7 +2349,7 @@ extern "C" float cfCam_xzLength(const ml::CVec3* v);  // canonical CfCam.hpp vie
 void refreshCamItems(void* owner);
 void* CfRes_getInstanceField();
 extern "C" void func_80067DB4();
-extern "C" void* func_800BBC0C(void* data);
+extern "C" cf::CfObjectMove* func_800BBC0C(void* data);
 extern "C" void func_8004CF00();
 cf::CfObject* firstReslistBA8();
 s32 scanAcquireTarget(UnkClass_805764CC* mgr, class IB7Arg* arg);

@@ -1,4 +1,6 @@
 #pragma once
+
+namespace cf { class CfObjectMove; }
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include <types.h>
@@ -185,7 +187,7 @@ extern const char* gNpcTimeColumnNamesAlt[];     // per-row column names (index 
 // unmangled (plain C++ global decls get __F-suffix mangled at call sites).
 // Signature matches the CfCam/CfCamEvent family form (void*(void*)) so the
 // declarations coexist when those headers are visible; call sites cast.
-extern "C" void* func_800BBC0C(void* obj);
+extern "C" cf::CfObjectMove* func_800BBC0C(void* obj);
 // Talk/page helper: takes the character object's field_C4 word, returns a
 // page id (unsigned compare at the call site).
 

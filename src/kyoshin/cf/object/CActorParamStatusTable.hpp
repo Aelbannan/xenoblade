@@ -84,6 +84,7 @@ public:
         if (!HasSkillId(id)) idBits[id >> 5] &= ~(1 << (id & 0x1f));
     }
 
+    u32 testIdBit(u32 id);
     void SetActiveSlot(int slotIdx);
     void PersistSlotEntry(CPcKizunaSlotEntry* entry);
     void KizunagramClearChartEntry(int a, int b);

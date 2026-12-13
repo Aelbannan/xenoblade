@@ -379,10 +379,9 @@ int testHeightGap(cf::CtrlAct* self, int flag);
 class CScn;
 
 
-// Sub-object / player resolvers used by the cf::CtrlAct ctor.
-typedef void CtrlActorObj;
 // Sub-object resolver used by the cf::CtrlAct ctor (retail plain C name).
-extern "C" CtrlActorObj* func_800BBC0C(void* param);
+namespace cf { class CfObjectMove; }
+extern "C" cf::CfObjectMove* func_800BBC0C(void* param);
 
 // sdata2 float constants (const so MWCC references the retail pool slots).
 extern const f32 lbl_eu_80666CF8;   // 0.0f

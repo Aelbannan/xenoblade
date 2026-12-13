@@ -28,6 +28,11 @@ public:
     void notifyChildUpdate(const ml::CVec3* pos); // non-virtual helper (external)
     virtual void CfObject_setMoveTargetVec(const ml::CVec3* vec); // +0x9C (defined in pluginCfs.cpp)
     int isCollEnabled();                          // +0x160 retail spelling
+
+    // size 0x94: the factory's 0x4000 case allocates 0x94 bytes, stores the
+    // CfObjectPoint vtable and clears +0x90 (code_800B06A4).
+    u8 mFlag90;     // 0x90
+    u8 mFlag91;     // 0x91 object kind (CMenuKeyAssign / CHelp_Target / CfObjEnumList)
 };
 
 class CfObjectColl : public CfObjectPoint {
@@ -38,9 +43,6 @@ public:
     void refreshCollLink(const ml::CVec3* pos); // +0x6C
     void copyCollPosition();              // +0xB8
 
-    u8 mFlag90;     // 0x90
-    u8 mFlag91;     // 0x91
-    u8 pad92[0x94 - 0x92];
     u32 field_0x94;
     u32 field_0x98;
     u32 field_0x9C;                    // packed resource id
@@ -128,3 +130,7 @@ void CollObjSetupRotBoxState4Timed(cf::CfObjectColl* self, ml::CVec3* pos,
 void CollObjSetNameSlot(cf::CfObjectColl* self, const char* name, int index);
 void CollObjPackResIdWords(void* self, u32 a, u32 b);
 void CollObjSetResIdReady(void* self, u32 value);
+
+// Null-guarded coll-object test: the object when its +0x64 bit 0x8000 (coll
+// object) is set, else 0. Defined in CfObjectColl.cpp (flat retail name).
+extern "C" cf::CfObjectColl* CollObjHasFlag64Bit15(cf::CfObject* obj);

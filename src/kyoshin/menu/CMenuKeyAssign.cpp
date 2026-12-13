@@ -7,7 +7,7 @@
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/menu/CMenuKeyAssign.hpp"
 #include "kyoshin/menu/CMenuArtsSelect.hpp"
-#include "kyoshin/cf/CfEnumObject.hpp"  // canonical findObjectById result type
+#include "kyoshin/cf/object/CfObjectColl.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
@@ -67,16 +67,6 @@ struct CMenuKeyAssignPlayer {
     CMenuKeyAssignBattleObj* mSub38;   // +0x38
 };
 
-// findObjectById result view: +0x64 flags word, +0x91 type byte.
-// Kept as one explicit counted view: the real owner (CfEnumObject) is defined
-// only in CfObjectEnumList.cpp (VS-OBJ owns the CfObject* headers), and its
-// header declaration still lacks the +0x91 type byte.
-// findObjectById results are real cf-enum objects. The canonical
-// CfEnumObject declaration in kyoshin/cf/CfEnumObject.hpp supplies the
-// +0x64 flags word (flags64) and the +0x91 actor-kind byte (type91);
-// the former TU-local CActorTargetView duplicated those two fields.
-//
-//
 
 // C-ABI import used by cbRenderBefore (retail unmangled name; not declared by
 // any shared header yet, so declared here).
@@ -319,7 +309,7 @@ void CMenuKeyAssign::Move() {
                     if (id != 0) {
                         void* target = findObjectById(id);
                         if (target != 0) {
-                            u32 flags = ((CfEnumObject*)target)->flags64;
+                            u32 flags = static_cast<cf::CfObject*>(target)->unk64;
                             if (flags & 0x10000000) {
                                 void* bf = ((cf::CfObjectMove*)target)->getSelfIfActive();
                                 u32 st =
@@ -340,7 +330,7 @@ void CMenuKeyAssign::Move() {
                                 }
                             }
                             if ((flags & 0x4000) || (flags & 0x8000)) {
-                                switch (((CfEnumObject*)target)->type91) {
+                                switch (static_cast<cf::CfObjectPoint*>(target)->mFlag91) {
                                 case 6:
                                     self->openKeyAssignColumns(0x15, 1, 0);
                                     goto done;
@@ -514,7 +504,7 @@ void CMenuKeyAssign::Move() {
                 if (id != 0) {
                     void* target = findObjectById(id);
                     if (target != 0) {
-                        u32 flags = ((CfEnumObject*)target)->flags64;
+                        u32 flags = static_cast<cf::CfObject*>(target)->unk64;
                         if (flags & 0x10000000) {
                             void* bf = ((cf::CfObjectMove*)target)->getSelfIfActive();
                             u32 st =
@@ -535,7 +525,7 @@ void CMenuKeyAssign::Move() {
                             }
                         }
                         if ((flags & 0x4000) || (flags & 0x8000)) {
-                            switch (((CfEnumObject*)target)->type91) {
+                            switch (static_cast<cf::CfObjectPoint*>(target)->mFlag91) {
                             case 6:
                                 self->openKeyAssignColumns(0x15, 1, 0);
                                 goto done;

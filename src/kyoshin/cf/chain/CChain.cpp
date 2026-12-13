@@ -68,9 +68,6 @@ namespace cf {
         CChain_DiscardVoiceId(((void* (*)(CErrMesEntry*))func_802B48A0)((CErrMesEntry*)&unk1F0C[8]));
     }
 
-    void CChain::chkActorList(u32 key) {
-        mChainActorList.FindOrCreateActor((CfObjectActor*)key);
-    }
 
 }
 
@@ -374,11 +371,11 @@ void cf::CChain::StartArtsCombo(cf::CfObjectActor* target) {
         (g)->unk58 += mul; \
     } while (0)
 
-extern "C" void CChain_RegisterCombo(cf::CChain* self, cf::CfObjectActor* target) {
-    cf::CChainMemberListMirror* mv = (cf::CChainMemberListMirror*)self;
-    if (!chainIsComboType(self)) return;
+void cf::CChain::RegisterCombo(cf::CfObjectActor* target) {
+    cf::CChainMemberListMirror* mv = (cf::CChainMemberListMirror*)this;
+    if (!chainIsComboType(this)) return;
 
-    s8 idx = self->mHead.field_0;
+    s8 idx = mHead.field_0;
     cf::CChainActor* actor;
     if ((int)idx < (int)mv->mChainMember.mCount) {
         actor = mv->mChainMember.mActors[idx];
@@ -388,14 +385,14 @@ extern "C" void CChain_RegisterCombo(cf::CChain* self, cf::CfObjectActor* target
     u32 key = (actor != 0) ? (u32)actor->unk0 : 0;
     if ((u32)target != key) return;
 
-    if (self->mHead.field_8 != 0) {
+    if (mHead.field_8 != 0) {
         cf::CActorParam_UnkStruct1* g = target->CActorParam_getBattleStats();
         float mul;
         // Retail gates on the chain head's +9 state byte, not the gauge
         // sub-object.
-        if (self->mHead.field_9 != 0) {
+        if (mHead.field_9 != 0) {
             CHAIN_GAUGE_ROUND(g, target, 0x4a);
-            if (((cf::CChainList*)&self->mChainMember)->HasCount(1) != 0) {
+            if (((cf::CChainList*)&mChainMember)->HasCount(1) != 0) {
                 CHAIN_GAUGE_ROUND(g, target, 0x4b);
             }
         } else {
@@ -405,21 +402,21 @@ extern "C" void CChain_RegisterCombo(cf::CChain* self, cf::CfObjectActor* target
 
     // Tail: register the combo once, then mark the next actor index from the
     // arts-holder's count byte.
-    if (self->mHead.field_3 == 0) {
-        payoutChainCombo(&self->mChainCombo, (cf::CfObjectActor*)target);
+    if (mHead.field_3 == 0) {
+        payoutChainCombo(&mChainCombo, (cf::CfObjectActor*)target);
     }
-    self->mHead.field_3 = 1;
+    mHead.field_3 = 1;
     ::CChainCombo_ArtsCategoryHolder* holder = (::CChainCombo_ArtsCategoryHolder*)target->CActorParam_getMoveRecord();
     if (holder->mArtsCategory != 0) {
         holder = (::CChainCombo_ArtsCategoryHolder*)target->CActorParam_getMoveRecord();
         int cnt = ((cf::CChainGaugeCnt44*)holder->mArtsCategory)->field_0x44;
         if (target->CActorParam_getStatsSlot() >= cnt - 1) {
-            self->mHead.field_4 = 1;
+            mHead.field_4 = 1;
         } else {
-            self->mHead.field_4 = 0;
+            mHead.field_4 = 0;
         }
     } else {
-        self->mHead.field_4 = 1;
+        mHead.field_4 = 1;
     }
 }
 // Chain-state driver: after the chain-start gate (battle-manager mode flag /
@@ -1501,28 +1498,33 @@ int cf::CChain::CheckActivateReady(u32 param) {
     return mChainActorList.CheckActivatable(param);
 }
 
+// Retail size 0x8: this-adjust +0x18 into the embedded actor list, then tail call.
+void cf::CChain::chkActorList(cf::CfObjectActor* actor) {
+    mChainActorList.FindOrCreateActor(actor);
+}
+
 // Dispatches a chain-state change to every registered actor: first the actor
 // reslist (walked through the slot-array head at mList), then the member
 // list, then the actor-list removal / member-list append helpers. Retail
 // keeps the second helper's compare as a dead instruction - the original
 // source chained both results with `== 0` (empty body).
-extern "C" void CChain_NotifyStateChange(cf::CChain* self, u32 param) {
+void cf::CChain::NotifyStateChange(u32 param) {
     int i;
     _reslist_node<cf::CChainActor*>* node;
-    node = self->mChainActorList.mChainActorList.mStartNodePtr->mNext;
-    while (node != self->mChainActorList.mChainActorList.mStartNodePtr) {
+    node = mChainActorList.mChainActorList.mStartNodePtr->mNext;
+    while (node != mChainActorList.mChainActorList.mStartNodePtr) {
         node->mItem->releaseEffect(param);
         node = node->mNext;
     }
-    cf::CChainMemberListMirror* v = (cf::CChainMemberListMirror*)self;
+    cf::CChainMemberListMirror* v = (cf::CChainMemberListMirror*)this;
     for (i = 0; i < (int)v->mChainMember.mCount; i++) {
         v->mChainMember.mActors[i]->releaseEffect(param);
     }
     // Retail keeps the second helper's compare as a dead instruction: the
     // original source nested `if (CChainList::RemoveKey(...) == 0) return;` inside
     // the outer gate (the trailing branch folds, the compare stays).
-    if (self->mChainActorList.RemoveActor(param) == 0) {
-        if (((cf::CChainList*)&self->mChainMember)->RemoveKey(param) == 0) {
+    if (mChainActorList.RemoveActor(param) == 0) {
+        if (((cf::CChainList*)&mChainMember)->RemoveKey(param) == 0) {
             return;
         }
     }
@@ -1560,28 +1562,28 @@ int cf::CChain::ScanGimmickArts() {
 // otherwise re-validates the type range and requires the target to resolve
 // to the first player's embedded spot before allowing the actor's manual
 // vtable slot 0x28 hook (whose result becomes the return value).
-extern "C" int CChain_ValidateTarget(cf::CChain* self, CChainBattleObjTail* target) {
+int cf::CChain::ValidateTarget(CChainBattleObjTail* target) {
     register cf::CChainActor* actor;
-    if (!chainIsBattleType(self)) return 0;
-    if ((actor = ((cf::CChainList*)&self->mChainMember)->FindKey((u32)target)) == 0)
+    if (!chainIsBattleType(this)) return 0;
+    if ((actor = ((cf::CChainList*)&mChainMember)->FindKey((u32)target)) == 0)
         return 0;
     // Gauge-range chain types report ready. Each unsigned constant compare
     // lowers to MWCC's (v|~C)-((v-C)>>1) sign-bit idiom (logical shifts).
     int ret;
-    int cond = ((u32)self->mHead.field_2 >= 0xA);
+    int cond = ((u32)mHead.field_2 >= 0xA);
     if (cond != 0) {
-        cond = ((u32)self->mHead.field_2 <= 0xC);
+        cond = ((u32)mHead.field_2 <= 0xC);
     }
     ret = cond;
     if (ret == 0) {
-        if (chainIsBattleType(self)) {
+        if (chainIsBattleType(this)) {
             if (target != 0)
                 target = (CChainBattleObjTail*)&static_cast<cf::CfObjectMove&>(*(cf::CfObjectActor*)target);
             if (target !=
                 (CChainBattleObjTail*)cf::CfGameManager::getPlayer(0)) {
                 ret = 0;
             } else {
-                ret = self->mHead.field_10;
+                ret = mHead.field_10;
             }
         }
     }
@@ -1621,12 +1623,12 @@ int cf::CChain::ProbeActorReady(CChainBattleObjTail* target) {
 }
 // Chain-membership probe: valid only for chain types 1..0x18, then reports
 // whether the member list holds an entry whose unk0 equals @p target.
-bool CChain_HasMemberEntry(cf::CChain* chain, CChainBattleObjTail* target) {
-    u32 v = chain->mHead.field_2;
+bool cf::CChain::HasMemberEntry(CChainBattleObjTail* target) {
+    u32 v = mHead.field_2;
     int valid = 0;
     if (1 <= v && v <= 0x18) valid = 1;
     if (valid == 0) return false;
-    return ((cf::CChainList*)&chain->mChainMember)->FindKey((u32)target) != 0;
+    return ((cf::CChainList*)&mChainMember)->FindKey((u32)target) != 0;
 }
 // Binds the actor to battle object @p obj and clears its mode flags.
 void cf::CChainActor::attach(cf::CfObjectActor* obj) {
@@ -1997,8 +1999,4 @@ int cf::CChainActor::checkVoice() {
     return 1;
 }
 
-// Retail C wrapper (size 0x8): this-adjust +0x18 into the embedded actor list.
-extern "C" void CChain_chkActorList(cf::CChain* chain, u32 key) {
-    chain->chkActorList(key);
-}
 

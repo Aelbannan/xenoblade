@@ -70,7 +70,6 @@ void aiActionStoreIndexedBytes(u8* self, int index, int a2, int a3, int a4,
 extern "C" void CtrlObjectParam_RaiseArtsLevelBy(u8* obj, int flag);         // CtrlObjectParam.cpp
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 extern "C" void CtrlObjectParam_SyncParamFromActorEx(u8* obj, int flag);         // CtrlObjectParam.cpp
-extern "C" void CfResPcImpl_loadPcState(cf::CfResPcImpl* self);                   // CfResPcImpl.cpp
 void UIBattleReleaseAll();                          // camera/screen reset
 extern "C" void CActorParam_updateTick(void* actor, f32 value, u32 arg); // CActorParam.cpp
 extern "C" int UIWin_HasPendingUpdate(int flag);                   // CfObjectImplWalker.cpp

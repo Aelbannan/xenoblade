@@ -913,7 +913,6 @@ void startEnumObjects(void* list, u32 type, u32 filter);
 u8* __ct__cf_CPcEffect07(u8* obj, u8* actor);
 
 
-bool CChain_HasMemberEntry(void* chain, void* obj);
 bool IdTable_GetSum(void* obj, s32 idx, s32* out);
 void CfObjectMove_relaySubB0Slot58(void* sub, u32 a, u32 b);
 // CfObjectMove_setAnimModeArgs is TU-local in CfObjectImplPc.cpp (same (void*,u32,u32,s32,u32)

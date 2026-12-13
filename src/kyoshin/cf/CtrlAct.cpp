@@ -265,9 +265,8 @@ void cf::CtrlAct::updateActMain() {
                 (((cf::CBattleManager*)cf::CBattleManager::getInstance())->mChain.mHead.field_2);
             if ((1 <= rangeByte2 && rangeByte2 <= 0x18) != 0
                 && 3.0f > f28) {
-                int r = CChain_ValidateTarget(
-                    &((cf::CBattleManager*)cf::CBattleManager::getInstance())->mChain,
-                    this->mPlayer);
+                int r = ((cf::CBattleManager*)cf::CBattleManager::getInstance())
+                            ->mChain.ValidateTarget((CChainBattleObjTail*)this->mPlayer);
                 // Retail lowers this via cntlzw/srwi: nonzero result picks
                 // D1C, zero keeps CF8.
                 f27 = (r != 0) ? 9999.0f : 0.0f;

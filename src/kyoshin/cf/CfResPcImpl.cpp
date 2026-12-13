@@ -134,35 +134,35 @@ u32 CfResPcImpl_getSlotTableEntry(cf::CfResPcImpl* impl, int idx)
     return 0;
 }
 
-// CfResPcImpl_loadPcState - PC state load: dispatches the +0x28 slot, queries the
+// CfResPcImpl::loadPcState - PC state load: dispatches the +0x28 slot, queries the
 // slot-table buffer via func_80080F48 and installs the queried ids into the
 // secondary-interface slots (+0x30) and the parent +0x70C..+0x712 words.
 // The +0x30 slot index order (0,1,2,4,3,5,6) matches retail.
-extern "C" void CfResPcImpl_loadPcState(cf::CfResPcImpl* impl, u16 arg2) {
+void cf::CfResPcImpl::loadPcState(int arg2) {
     cf::CfResPcLoadBuffer buf;
-    (impl)->CfResPcImpl_teardown();
-    func_80080F48__Q22cf13CfGameManagerFv(impl->field_00->unk8C_3, &buf, 0, 1);
-    impl->field_40 = arg2;
+    CfResPcImpl_teardown();
+    func_80080F48__Q22cf13CfGameManagerFv(field_00->unk8C_3, &buf, 0, 1);
+    field_40 = arg2;
     if (arg2 == 0) {
-        (impl)->CfResPcImpl_setSlotTableEntry(0, buf.field_00[0]);
-        (impl)->CfResPcImpl_setSlotTableEntry(1, buf.field_00[1]);
-        (impl)->CfResPcImpl_setSlotTableEntry(2, buf.field_00[2]);
-        (impl)->CfResPcImpl_setSlotTableEntry(4, buf.field_00[3]);
-        (impl)->CfResPcImpl_setSlotTableEntry(3, buf.field_00[4]);
-        (impl)->CfResPcImpl_setSlotTableEntry(5, buf.field_00[5]);
-        (impl)->CfResPcImpl_setSlotTableEntry(6, buf.field_00[6]);
+        CfResPcImpl_setSlotTableEntry(0, buf.field_00[0]);
+        CfResPcImpl_setSlotTableEntry(1, buf.field_00[1]);
+        CfResPcImpl_setSlotTableEntry(2, buf.field_00[2]);
+        CfResPcImpl_setSlotTableEntry(4, buf.field_00[3]);
+        CfResPcImpl_setSlotTableEntry(3, buf.field_00[4]);
+        CfResPcImpl_setSlotTableEntry(5, buf.field_00[5]);
+        CfResPcImpl_setSlotTableEntry(6, buf.field_00[6]);
     }
     if (buf.field_1E != 0) {
-        (impl)->CfResPcImpl_setSlotTableEntry(7, buf.field_00[6]);
+        CfResPcImpl_setSlotTableEntry(7, buf.field_00[6]);
     }
-    impl->field_00->field_70C[0] = buf.field_1C;
-    impl->field_00->field_70C[1] = buf.field_1E;
-    impl->field_00->field_710[0] = buf.field_20;
-    impl->field_00->field_710[1] = buf.field_22;
-    impl->field_00->field_0x6C |= 0x1;
-    impl->field_08 = 0;
-    impl->field_3E = 3;
-    impl->field_00->field_0x6C |= 0x1;
+    field_00->field_70C[0] = buf.field_1C;
+    field_00->field_70C[1] = buf.field_1E;
+    field_00->field_710[0] = buf.field_20;
+    field_00->field_710[1] = buf.field_22;
+    field_00->field_0x6C |= 0x1;
+    field_08 = 0;
+    field_3E = 3;
+    field_00->field_0x6C |= 0x1;
 }
 
 // CfResPcImpl_notifySound - PC sound-notify: when the state at field_0E is valid and

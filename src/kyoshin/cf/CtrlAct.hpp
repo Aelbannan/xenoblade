@@ -332,7 +332,6 @@ extern "C" u32 getAnimModelId(void* battleObj);  // battle-state page id
 // updateActMain / tickTargetAct extra imports (retail C-ABI names).
 f32 CfCmd_GetThreshold();                    // battle-list fallback height
 // Chain-start gate (chain/CChain.cpp); retail call site uses the plain name.
-extern "C" int CChain_ValidateTarget(void* a, void* b);
 // monolib coli segment probes (retail C-ABI names).
 extern "C" int ColiQuerySpecDispatch(void* self, void* src, int a, int b);
 extern "C" int Coli_WalkQuery(void* a, void* b, void* c, int d, int e, int f);

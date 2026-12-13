@@ -247,11 +247,9 @@ extern u32 sAttackSoundIdTable[];       // attack sound-id table (retail .rodata
 // CBattleManager.hpp so call sites in this unit emit the retail reloc names
 // instead of a namespace-mangled C++ form).
 extern "C" void CBattleMan_OnActorsEmpty(cf::CBattleManager* mgr);
-extern "C" void CChain_NotifyStateChange(cf::CChain* chain, cf::CfObjectActor* actor);
 extern "C" void CChain_ForwardVoiceClear(cf::CChain* chain);
 void setupBattleMove(void* self, void* obj, void* enemy, void* move);
 extern "C" void handleBattleMoveEvent(void* self, void* obj, void* enemy, void* move);
-extern "C" int CChain_HasMemberEntry(void* chain, void* obj);
 
 // C++-mangled retail import
 void* findObjectById(int id);

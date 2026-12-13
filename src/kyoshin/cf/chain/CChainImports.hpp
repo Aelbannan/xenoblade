@@ -73,7 +73,7 @@ struct CChainGimmickList {
     CChainGimmickListNode* head; //0x04
 };
 
-// Gauge-delta literals consumed by CChain_RegisterCombo (.sdata float / doubles).
+// Gauge-delta literals consumed by CChain::RegisterCombo (.sdata float / doubles).
 extern float lbl_eu_80668A30;
 extern double lbl_eu_80668A20;
 extern double lbl_eu_80668A28;

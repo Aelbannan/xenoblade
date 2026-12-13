@@ -11,17 +11,17 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 5619 |
-| extern "C" declarations (non-lbl_*, imports) | 2133 |
-| extern "C" definitions (forced names) | 1302 |
-| `self`/register-style params | 2004 |
-| `void*` (params + locals) | 4510 |
+| extern "C" (total lines) | 5612 |
+| extern "C" declarations (non-lbl_*, imports) | 2131 |
+| extern "C" definitions (forced names) | 1297 |
+| `self`/register-style params | 1998 |
+| `void*` (params + locals) | 4509 |
 | raw pointer offset arithmetic | 1135 |
 | deref-through-cast arithmetic | 247 |
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
 | goto | 2319 |
-| member functions written as free `Owner_name(Owner*)` functions | 733 |
+| member functions written as free `Owner_name(Owner*)` functions | 727 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
 | assignment inside cast / init-list (fakematch candidate) | 0 |
@@ -34,7 +34,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | src/kyoshin/cf/CfCam.cpp | 2120 |
 | src/kyoshin/cf/CtrlMovePC.cpp | 938 |
 | libs/monolib/src/coli/code_804A7878.cpp | 894 |
-| src/kyoshin/cf/CBattleManager.cpp | 715 |
+| src/kyoshin/cf/CBattleManager.cpp | 712 |
 | libs/monolib/src/effect/code_804CC2B8.cpp | 540 |
 | src/kyoshin/cf/CfGameManager.cpp | 524 |
 | src/kyoshin/code_800B06A4.cpp | 489 |
@@ -50,8 +50,8 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 |---|---|---|
 | accepted | 12868 | 1949272 |
 | **clean** | 5683 | 940772 |
-| accepted but dirty | 2350 | 439116 |
-| accepted, body unlocated | 4835 | 569384 |
+| accepted but dirty | 2347 | 438580 |
+| accepted, body unlocated | 4838 | 569920 |
 
 - Clean TUs (every target clean): **74** / 665
 
@@ -60,8 +60,8 @@ Dirty accepted functions by smell family (a function can hit several):
 | metric | dirty functions |
 |---|---|
 | void* | 1043 |
-| extC-def | 890 |
-| pseudo-member | 408 |
+| extC-def | 888 |
+| pseudo-member | 405 |
 | self | 311 |
 | extC-decl | 212 |
 | goto | 138 |
@@ -429,7 +429,7 @@ Top TUs by view debt:
 | src/kyoshin/action/CActParamData.cpp | 0 | 2 | 0 | 31 | 0 | 0 | 0 | 0 | 56 | 0 | 0 | 0 | 0 | 14 | 5 |
 | src/kyoshin/cf/CActParamAnimGame.cpp | 20 | 1 | 34 | 13 | 6 | 4 | 0 | 0 | 19 | 1 | 0 | 0 | 0 | 6 | 0 |
 | src/kyoshin/cf/CArtsParam.cpp | 2 | 8 | 2 | 20 | 14 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 18 | 2 |
-| src/kyoshin/cf/CBattleManager.cpp | 74 | 8 | 0 | 259 | 95 | 43 | 0 | 0 | 119 | 15 | 0 | 0 | 0 | 93 | 9 |
+| src/kyoshin/cf/CBattleManager.cpp | 72 | 8 | 0 | 258 | 95 | 43 | 0 | 0 | 119 | 15 | 0 | 0 | 0 | 93 | 9 |
 | src/kyoshin/cf/CCharEffect.cpp | 1 | 1 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CCharEffectEne.cpp | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
 | src/kyoshin/cf/CHelpManager.cpp | 0 | 3 | 0 | 34 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -469,7 +469,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/CfObjectSelectorObj.cpp | 11 | 1 | 10 | 16 | 0 | 0 | 0 | 0 | 12 | 9 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfPadTask.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfRes.cpp | 7 | 23 | 72 | 74 | 16 | 0 | 0 | 0 | 2 | 49 | 0 | 0 | 0 | 3 | 0 |
-| src/kyoshin/cf/CfResPcImpl.cpp | 1 | 3 | 0 | 9 | 1 | 0 | 0 | 0 | 0 | 24 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CfResPcImpl.cpp | 1 | 2 | 0 | 9 | 1 | 0 | 0 | 0 | 0 | 23 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfResReloadImpl.cpp | 0 | 15 | 3 | 4 | 8 | 3 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 10 | 0 |
 | src/kyoshin/cf/CfResTboxImpl.cpp | 135 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfScript.cpp | 4 | 19 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
@@ -487,7 +487,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/CtrlRemote.cpp | 2 | 1 | 2 | 6 | 3 | 0 | 0 | 0 | 1 | 8 | 0 | 0 | 0 | 3 | 0 |
 | src/kyoshin/cf/ICamControl.cpp | 1 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/IResInfo.cpp | 11 | 20 | 8 | 24 | 3 | 0 | 0 | 0 | 1 | 4 | 0 | 0 | 0 | 5 | 2 |
-| src/kyoshin/cf/chain/CChain.cpp | 1 | 5 | 6 | 7 | 0 | 0 | 1 | 0 | 5 | 7 | 0 | 0 | 0 | 4 | 0 |
+| src/kyoshin/cf/chain/CChain.cpp | 1 | 1 | 0 | 7 | 0 | 0 | 1 | 0 | 5 | 2 | 0 | 0 | 0 | 4 | 0 |
 | src/kyoshin/cf/chain/CChainActorEne.cpp | 4 | 0 | 0 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/chain/CChainActorList.cpp | 0 | 2 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/chain/CChainActorPc.cpp | 2 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -4108,7 +4108,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "src/kyoshin/cf/CBattleManager.cpp": {
   "asm_insn_shim": 0,
   "deref_arith": 43,
-  "extern_c_nonlbl_decl": 74,
+  "extern_c_nonlbl_decl": 72,
   "extern_c_nonlbl_def": 8,
   "goto_count": 119,
   "init_side_effect": 0,
@@ -4118,7 +4118,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_sites_accepted": 9,
   "schedule_pragma": 0,
   "view_total": 1,
-  "void_ptr": 259
+  "void_ptr": 258
  },
  "src/kyoshin/cf/CCharEffect.cpp": {
   "asm_insn_shim": 0,
@@ -4572,9 +4572,9 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "src/kyoshin/cf/CfResPcImpl.cpp": {
   "asm_insn_shim": 0,
   "extern_c_nonlbl_decl": 1,
-  "extern_c_nonlbl_def": 3,
+  "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
-  "pseudo_member": 24,
+  "pseudo_member": 23,
   "ptr_arith": 1,
   "schedule_pragma": 0,
   "void_ptr": 9
@@ -4777,13 +4777,12 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_code": 1,
   "asm_insn_shim": 0,
   "extern_c_nonlbl_decl": 1,
-  "extern_c_nonlbl_def": 5,
+  "extern_c_nonlbl_def": 1,
   "goto_count": 5,
   "init_side_effect": 0,
-  "pseudo_member": 7,
+  "pseudo_member": 2,
   "ptr_sites": 4,
   "schedule_pragma": 0,
-  "self_params": 6,
   "void_ptr": 7
  },
  "src/kyoshin/cf/chain/CChainActorEne.cpp": {

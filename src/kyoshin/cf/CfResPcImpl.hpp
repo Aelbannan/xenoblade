@@ -218,6 +218,7 @@ public:
     CfResPcImpl();
     int requestResourceByBits(u32 arg2, u32 arg3);
     int requestResourceLoad(int arg2, int arg3);
+    void loadPcState(int arg2);
     virtual ~CfResPcImpl();                 // 0x08
     virtual void CfResPcImpl_dispatchReloadHandler();           // 0x0C
     virtual void CfResPcImpl_cleanupStateCounters();           // 0x10

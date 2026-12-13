@@ -2448,3 +2448,14 @@ Remaining:
   getAnimModelId) is defined in CActParamAnim.cpp with `CActParamAnim*`, but it is declared with
   `void*` and other shapes in about 10 headers. These are CActParamAnim pseudo-members; unify them
   when that unit is converted.
+
+## DONE cp163 — CChain (5) and CfResPcImpl::loadPcState -> members
+
+- `CChain::chkActorList(CfObjectActor*)` is now the retail 8-byte this-adjust tail call. Our build
+  had emitted an extra non-retail `chkActorList__Q22cf6CChainFUl` beside the C wrapper; that is
+  gone, and the definition now sits before NotifyStateChange, its retail position.
+- RegisterCombo, NotifyStateChange (u32 key, like RemoveActor/RemoveKey), ValidateTarget and
+  HasMemberEntry are members. ValidateTarget and HasMemberEntry keep the `CChainBattleObjTail*`
+  view parameter, like ProbeActorReady: ValidateTarget's ✓ body reassigns it.
+- `CfResPcImpl::loadPcState(int)`: retail `cmpwi r30,0` makes it a full word.
+  CfObjectPc_setupFrame forwards its own r4 `arg`. That is why "every caller loads r4".

@@ -1806,7 +1806,7 @@ L_f0:
 L_10a:
     ((cf::CfObjectMove*)&pcActor(this)->mSub)->relaySubB0Slot54(0x66, 0, 0, 1.0f, 30.0f);
 L_chainEnd:
-    if (CChain_HasMemberEntry(&cf::CBattleManager::getInstance()->mChain, (CChainBattleObjTail*)pcActor(this)) == 0) {
+    if (cf::CBattleManager::getInstance()->mChain.HasMemberEntry((CChainBattleObjTail*)pcActor(this)) == 0) {
         if ((u32)(evt->id() - 0xF) <= 1 || evt->id() == 9 || evt->id() == 0xB) {
             if (pcActor(this)->vf308() == 4) {
                 pcActor(this)->vf304(3);

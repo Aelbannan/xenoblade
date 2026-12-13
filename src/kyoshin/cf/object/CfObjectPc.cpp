@@ -6,6 +6,7 @@
 #include "kyoshin/code_8025FB10.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
+#include "kyoshin/cf/CfResPcImpl.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 // (getCameraDataBlock__Q22cf13CfGameManagerFv: CfSoundMan.hpp now carries the
 // single winning decl from CfGameManagerApi.hpp; only playActorSound is
@@ -58,10 +59,10 @@ cf::CfObjectPc::~CfObjectPc() {
 // +0x1629..+0x162C using the row from CtrlObjectParam_GetCurrentRowKey (the column getter
 // returns a string pointer; only its first byte is consumed).
 // Every retail caller loads r4 (0, or walkListByItemId's second argument)
-// before the call, so the function takes a second argument the body never reads.
+// before the call; it is forwarded untouched as loadPcState's argument.
 void CfObjectPc_setupFrame(cf::CfObjectPc* obj, u32 arg) {
     CfObjectPcSubFields* f = (CfObjectPcSubFields*)obj;
-    CfResPcImpl_loadPcState(f->mPtr3F4C);
+    f->mPtr3F4C->loadPcState(arg);
     obj->resetArtsState();
     obj->CActorParam_rearmAttackList();
     obj->dispatchPlayerBranch();

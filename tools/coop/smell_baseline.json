@@ -1465,12 +1465,12 @@
   },
   "src/kyoshin/cf/CBattleManager.cpp": {
    "deref_arith": 43,
-   "extern_c_nonlbl_decl": 74,
+   "extern_c_nonlbl_decl": 72,
    "extern_c_nonlbl_def": 8,
    "goto_count": 119,
    "pseudo_member": 15,
    "ptr_arith": 95,
-   "void_ptr": 259
+   "void_ptr": 258
   },
   "src/kyoshin/cf/CCharEffect.cpp": {
    "extern_c_nonlbl_decl": 1,
@@ -1711,8 +1711,8 @@
   "src/kyoshin/cf/CfResObjImpl.cpp": {},
   "src/kyoshin/cf/CfResPcImpl.cpp": {
    "extern_c_nonlbl_decl": 1,
-   "extern_c_nonlbl_def": 3,
-   "pseudo_member": 24,
+   "extern_c_nonlbl_def": 2,
+   "pseudo_member": 23,
    "ptr_arith": 1,
    "void_ptr": 9
   },
@@ -1833,10 +1833,9 @@
   "src/kyoshin/cf/chain/CChain.cpp": {
    "asm_code": 1,
    "extern_c_nonlbl_decl": 1,
-   "extern_c_nonlbl_def": 5,
+   "extern_c_nonlbl_def": 1,
    "goto_count": 5,
-   "pseudo_member": 7,
-   "self_params": 6,
+   "pseudo_member": 2,
    "void_ptr": 7
   },
   "src/kyoshin/cf/chain/CChainActorEne.cpp": {

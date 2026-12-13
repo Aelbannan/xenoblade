@@ -51,7 +51,11 @@ namespace cf {
         };
         ~CChain(){}
         void CChain_ResetChainState();
-        void chkActorList(u32 key);
+        void chkActorList(CfObjectActor* actor);
+        void RegisterCombo(CfObjectActor* target);
+        void NotifyStateChange(u32 param);
+        int ValidateTarget(CChainBattleObjTail* target);
+        bool HasMemberEntry(CChainBattleObjTail* target);
 
         union {
             u8 unk0[0x18];           // legacy byte view still used by menu callers
@@ -112,14 +116,14 @@ namespace cf {
         s8 field_0xD;              // 0xD
     };
 
-    // Count byte probed by CChain_RegisterCombo at +0x44 of the object reached
+    // Count byte probed by CChain::RegisterCombo at +0x44 of the object reached
     // through the arts-holder's +0x50 pointer.
     struct CChainGaugeCnt44 {
         u8 pad[0x44];
         u8 field_0x44;           //0x44
     };
 
-    // Layout mirror of CChain used by CChain_NotifyStateChange:
+    // Layout mirror of CChain used by CChain::NotifyStateChange:
     // as a CChainList member so member-array accesses fold the 0x1DC8 offset
     // into the load (a C-style cast of &self->mChainMember would materialize
     // the base into a register first).

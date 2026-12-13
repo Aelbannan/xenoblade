@@ -11,17 +11,17 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 5710 |
-| extern "C" declarations (non-lbl_*, imports) | 2194 |
+| extern "C" (total lines) | 5696 |
+| extern "C" declarations (non-lbl_*, imports) | 2180 |
 | extern "C" definitions (forced names) | 1330 |
-| `self`/register-style params | 2066 |
+| `self`/register-style params | 2034 |
 | `void*` (params + locals) | 4545 |
 | raw pointer offset arithmetic | 1135 |
 | deref-through-cast arithmetic | 247 |
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
 | goto | 2319 |
-| member functions written as free `Owner_name(Owner*)` functions | 778 |
+| member functions written as free `Owner_name(Owner*)` functions | 762 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
 | assignment inside cast / init-list (fakematch candidate) | 0 |
@@ -50,8 +50,8 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 |---|---|---|
 | accepted | 12868 | 1949272 |
 | **clean** | 5686 | 940572 |
-| accepted but dirty | 2391 | 452256 |
-| accepted, body unlocated | 4791 | 556444 |
+| accepted but dirty | 2382 | 442412 |
+| accepted, body unlocated | 4800 | 566288 |
 
 - Clean TUs (every target clean): **73** / 665
 
@@ -59,9 +59,9 @@ Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| void* | 1048 |
+| void* | 1046 |
 | extC-def | 916 |
-| pseudo-member | 444 |
+| pseudo-member | 435 |
 | self | 311 |
 | extC-decl | 213 |
 | goto | 138 |
@@ -78,7 +78,6 @@ Top TUs by accepted-but-dirty bytes:
 | src/kyoshin/cf/CBattleManager.cpp | 28 | 14572 | 6 | 88 |
 | src/kyoshin/CItemBoxGrid.cpp | 33 | 10660 | 79 | 19448 |
 | src/kyoshin/plugin/ocUnit.cpp | 58 | 10176 | 16 | 2840 |
-| src/kyoshin/menu/CMenuGetItemMulti.cpp | 9 | 9844 | 7 | 2224 |
 | src/kyoshin/cf/CfGameManager.cpp | 76 | 8812 | 118 | 10712 |
 | src/kyoshin/code_800B06A4.cpp | 107 | 8732 | 45 | 5848 |
 | src/kyoshin/CUICfManager.cpp | 50 | 8096 | 11 | 1180 |
@@ -89,6 +88,7 @@ Top TUs by accepted-but-dirty bytes:
 | src/kyoshin/cf/CVision.cpp | 11 | 6588 | 15 | 4388 |
 | src/kyoshin/cf/CItem.cpp | 42 | 6312 | 43 | 6488 |
 | src/kyoshin/CMainMenu.cpp | 4 | 6148 | 9 | 1108 |
+| src/kyoshin/cf/CtrlObjectParam.cpp | 46 | 5708 | 31 | 2264 |
 
 ## Actionable pointer arithmetic (curated, per-expression)
 
@@ -578,7 +578,7 @@ Top TUs by view debt:
 | src/kyoshin/menu/CMenuFade.cpp | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/menu/CMenuGameClear.cpp | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/menu/CMenuGetItem.cpp | 2 | 2 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/menu/CMenuGetItemMulti.cpp | 15 | 0 | 32 | 15 | 0 | 0 | 0 | 0 | 0 | 16 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/menu/CMenuGetItemMulti.cpp | 1 | 0 | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/menu/CMenuItem.cpp | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/menu/CMenuKeyAssign.cpp | 2 | 0 | 0 | 9 | 0 | 0 | 0 | 0 | 50 | 0 | 0 | 0 | 0 | 12 | 0 |
 | src/kyoshin/menu/CMenuKizunaTalk.cpp | 1 | 0 | 10 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
@@ -5861,11 +5861,10 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/menu/CMenuGetItemMulti.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 15,
+  "extern_c_nonlbl_decl": 1,
   "init_side_effect": 0,
-  "pseudo_member": 16,
+  "pseudo_member": 0,
   "schedule_pragma": 0,
-  "self_params": 32,
   "void_ptr": 15
  },
  "src/kyoshin/menu/CMenuItem.cpp": {

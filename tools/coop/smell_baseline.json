@@ -2349,9 +2349,7 @@
    "self_params": 4
   },
   "src/kyoshin/menu/CMenuGetItemMulti.cpp": {
-   "extern_c_nonlbl_decl": 15,
-   "pseudo_member": 16,
-   "self_params": 32,
+   "extern_c_nonlbl_decl": 1,
    "void_ptr": 15
   },
   "src/kyoshin/menu/CMenuItem.cpp": {

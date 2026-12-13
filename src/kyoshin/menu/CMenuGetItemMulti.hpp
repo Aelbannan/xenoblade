@@ -64,6 +64,23 @@ public:
     virtual void cbRenderBefore(CScn* scene);
     virtual bool OnFileEvent(CEventFile* pEvent);
 
+    void SetCursorToSelection();
+    void FitPanes();
+    void RefreshList();
+    void ShowDetail(int arg2, CItemExt* arg3);
+    void ClearRanks();
+    void ShowEquipped(int arg2, CItemExt* arg3);
+    void ShowEntryDetailPanes(int arg2, CItemExt* arg3);
+    void ShowItemRank(int arg2, CItemExt* arg3);
+    void ShowIdCategoryPanes(int arg2);
+    void FillEntryRankPane(CItemExt* arg3);
+    void ShowCat13(int arg2);
+    void FillRankSlots(int arg2, CItemExt* arg3);
+    void HandlePad();
+    void PruneEntries();
+    void HandleWindowPadAuto();
+    void HandleWindowPadOnce();
+
     // IUIWindow (+0x00..+0x6B), IWorkEvent (+0x6C) and IScnRender (+0x70)
     // are real bases; MWCC emits their vptrs and the composite vtable.
     CScn* mScn;                              // +0x74

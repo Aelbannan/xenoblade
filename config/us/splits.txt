@@ -1577,8 +1577,8 @@ kyoshin/cf/CfGimmickObject.cpp:
 	extabindex  start:0x8002C6D4 end:0x8002C800
 	.text       start:0x801F6C24 end:0x801FA970
 
-	.data        start:0x80534e70 end:0x80534f70
-	.rodata        start:0x80507aa0 end:0x80507b3c
+	.data        start:0x80534e70 end:0x80534fb8
+	.rodata        start:0x80507aa0 end:0x80507c60
 	.sdata      start:0x80662700 end:0x80662710
 	.sdata2     start:0x80668168 end:0x806681d0
 kyoshin/cf/object/CfObjectTbox.cpp:
@@ -1591,7 +1591,7 @@ kyoshin/cf/CfResTboxImpl.cpp:
 	extabindex  start:0x8002C824 end:0x8002C860
 	.text       start:0x801FAAF0 end:0x801FAF94
 
-	.data        start:0x80534F70 end:0x80535288
+	.data        start:0x80534FB8 end:0x80535288
 	.sbss        start:0x80664660 end:0x80664668
 	.sdata2        start:0x806681d0 end:0x806681d8
 	.sdata      start:0x80662710 end:0x80662718
@@ -1601,7 +1601,7 @@ kyoshin/CPartyStateWin.cpp:
 	.text       start:0x801FAF94 end:0x801FDA84
 
 	.data        start:0x80535288 end:0x80535390
-	.rodata        start:0x80507b3c end:0x80507ce8
+	.rodata        start:0x80507c60 end:0x80507ce8
 	.sdata        start:0x80662718 end:0x80662720
 	.sdata2        start:0x806681d8 end:0x806681e8
 kyoshin/CModelDisp.cpp:

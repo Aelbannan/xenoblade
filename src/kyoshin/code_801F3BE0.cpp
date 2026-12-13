@@ -11,6 +11,7 @@
 #include "kyoshin/cf/CfGimmickWarp.hpp"
 #include "kyoshin/cf/CfGimmickElv.hpp"
 #include "kyoshin/cf/CfGimmickEne.hpp"
+#include "kyoshin/cf/CfGimmickObject.hpp"
 
 #include "kyoshin/cf/chain/CChainTimer.hpp"
 #include "kyoshin/cf/CItem.hpp"
@@ -88,9 +89,6 @@ u32 CfRes_getAllocHandle();
 // and their recovered u16 row signatures are not byte-matched yet), so they
 // are declared with C linkage here to keep the call relocs on the retail
 // names. The row is passed untruncated (32-bit) like the retail call sites.
-extern "C" CGimmickEntry* __ct__cf_CfGimmickObject(CGimmickEntry* obj, int row,
-                                                    CGimmickEntry** arr, int idx,
-                                                    u8* buf);
 
 // CfGimmick shared bdat-row reset (CfGimmick.cpp): stores the row into a
 // global state slot.
@@ -214,16 +212,14 @@ bool GimSpawnObjects(CGimmickGlobal* gimmickGlobal) {
     Bdat_GetTable_AA34();
     u32 row = Bdat_GetRowBase_B41C(bdat);
     s32 n = (s32)Bdat_GetMaxRow_B1EC(bdat);
-    u8 buf[0x20];
-    memset(buf, 0, 0x20);
+    u32 buf[8];
+    memset(buf, 0, sizeof(buf));
     CfGimmick_SetGlobalB8Value(row - 1);
     s32 count0 = gimmickGlobal->mGimmickCount;
     for (s32 i = 0; i < n; i++) {
-        CGimmickEntry* obj =
-            (CGimmickEntry*)mtl::MemManager::allocate(0x19c, CfRes_getAllocHandle());
-        if (obj)
-            obj = __ct__cf_CfGimmickObject(obj, row, &gimmickGlobal->mGimmicks[count0],
-                                           gimmickGlobal->mGimmickCount - count0, buf);
+        CGimmickEntry* obj = (CGimmickEntry*)new (CfRes_getAllocHandle()) cf::CfGimmickObject(
+            row, (cf::CfGimmickObject**)&gimmickGlobal->mGimmicks[count0],
+            gimmickGlobal->mGimmickCount - count0, buf);
         gimmickGlobal->mGimmicks[gimmickGlobal->mGimmickCount] = obj;
         gimmickGlobal->mGimmickCount++;
         if (gimmickGlobal->mGimmickCount >= 0x80) {
@@ -445,7 +441,7 @@ void GimDispatch14ByRow(CGimmickGlobal* gimmickGlobal, s32 id) {
     }
 }
 
-void cf::CfGimmick::GimNoopB() {}
+void cf::CfGimmick::setBusyBit() {}
 
 // Dispatch slot 0x18 on every eligible (state bit 15) gimmick whose bdat row
 // id matches.
@@ -457,7 +453,7 @@ void GimDispatch18ByRow(CGimmickGlobal* gimmickGlobal, s32 id) {
     }
 }
 
-void cf::CfGimmick::GimNoopC() {}
+void cf::CfGimmick::clearStepBits() {}
 
 // Dispatch slot 0x1C on the type-1 gimmick whose bdat row id matches.
 void GimDispatch1CType1(CGimmickGlobal* gimmickGlobal, s32 id) {
@@ -468,7 +464,7 @@ void GimDispatch1CType1(CGimmickGlobal* gimmickGlobal, s32 id) {
     }
 }
 
-void cf::CfGimmick::GimNoopD() {}
+void cf::CfGimmick::finishStep() {}
 
 // Look up the type-3 (elevator) gimmick with the given bdat row id and toggle
 // its LOD visibility (tail-call into CfGimmickElv::setLodVisible).

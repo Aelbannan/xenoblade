@@ -13,6 +13,7 @@
 #include <nw4r/math.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/cf/CfGameManager.hpp"   // cf::CfGameManager
+#include "kyoshin/cf/object/CfObjectEff.hpp"
 
 // typed retail data (replaces old byte blobs): declared up top so MWCC emits
 // them before its own code-literal pool (else the int->double magics land at
@@ -82,9 +83,9 @@ CfGimmick::CfGimmick() {
 CfGimmick::~CfGimmick() {}
 
 void CfGimmick::releaseEffect(CfObjectEff* eff) {
-    CfGameManager* cur = field_78;
-    if (cur != (CfGameManager*)eff) return;
-    cur->unkB0 = 0;
+    CfObjectEff* cur = field_78;
+    if (cur != eff) return;
+    cur->mFieldB0 = 0;
     field_78 = 0;
 }
 
@@ -169,14 +170,14 @@ void CfGimmickCollider::BuildColliderMtx(const f32* basis, const ml::CVec3* poin
 
 // Sound-id helpers: first arg is a u16/u32 effect id (Elv val1B6 / Item field_8E),
 // second is a position pointer passed through as an integer to CfSoundMan_PlayLinkedParam.
-extern "C" void CfGimmick_PlaySoundAtPos(u32 id, const ml::CVec3* pos) {
-    CfSoundMan_PlayLinkedParam(1, id, (u32)pos,
+extern "C" u32 CfGimmick_PlaySoundAtPos(u16 id, const ml::CVec3* pos) {
+    return CfSoundMan_PlayLinkedParam(1, id, (u32)pos,
                   1.0f, 30.0f);
 }
 
-extern "C" void CfGimmick_PlaySoundAtPosScaled(u32 id, const ml::CVec3* pos, float second) {
-    CfSoundMan_PlayLinkedParam(1, id, (u32)pos,
-                  1.0f, second);
+extern "C" u32 CfGimmick_PlaySoundAtPosScaled(u16 id, const ml::CVec3* pos, f32 distance) {
+    return CfSoundMan_PlayLinkedParam(1, id, (u32)pos,
+                  1.0f, distance);
 }
 
 void cf::CfGimmick::StopManagedSound() {
@@ -265,75 +266,75 @@ void CfGimmick_InitPartyGlobals() {
 // retail: stw r3, gGimmickSelectedRow; blr - store arg to global
 void CfGimmick_SetGlobalB8Value(u32 value) { gGimmickSelectedRow = value; }
 
-extern "C" void CfGimmick_ClearManagerBinding(cf::CfGimmick* gimmick) {
-    if (gimmick->field_78) {
-        gimmick->field_78->unkB0 = 0;
-        gimmick->field_78->clearPlayerEffect();
-        gimmick->field_78 = 0;
+void CfGimmick::clearManagerBinding() {
+    if (field_78) {
+        field_78->mFieldB0 = 0;
+        CfGameManager::releaseObject(field_78);
+        field_78 = 0;
     }
 }
 
-extern "C" void CfGimmick_LoadBdatAreaPos(CfGimmick* gimmick, float* out, void** bdatTable, BdatFileData** holder) {
+void CfGimmick::LoadBdatAreaPos(float* out, void*, BdatFileData** holder) {
     // Read three adjacent bdat columns starting at each +2 prefix, converting
     // each integer cell to a scaled float written into the output vector.
     // The table keeps its declared void*[] type (no reinterpret); each entry
     // is converted to the column-name string type at the use site.
     const void** col = gGimmickBdatColumns;
     out[0] = 0.01f * (f32)(s32)getBdatStringColumnValue(
-        *holder, &((const char*)col[0])[2], gimmick->field_64);
+        *holder, &((const char*)col[0])[2], field_64);
     out[1] = 0.01f * (f32)(s32)getBdatStringColumnValue(
-        *holder, &((const char*)col[1])[2], gimmick->field_64);
+        *holder, &((const char*)col[1])[2], field_64);
     out[2] = 0.01f * (f32)(s32)getBdatStringColumnValue(
-        *holder, &((const char*)col[2])[2], gimmick->field_64);
+        *holder, &((const char*)col[2])[2], field_64);
 }
 
-extern "C" void CfGimmick_LoadBdatAreaExtents(CfGimmick* gimmick, CfGimmickCollider* out, void** bdatTable, BdatFileData** holder) {
+void CfGimmick::LoadBdatAreaExtents(CfGimmickCollider* out, void*, BdatFileData** holder) {
     const void** col = gGimmickBdatColumns;
     u32 rawA = getBdatStringColumnValue(
-        *holder, &((const char*)col[3])[2], gimmick->field_64);
+        *holder, &((const char*)col[3])[2], field_64);
     out->extents[0] = 0.01f * (f32)*(const u16*)&rawA;
     u32 rawB = getBdatStringColumnValue(
-        *holder, &((const char*)col[4])[2], gimmick->field_64);
+        *holder, &((const char*)col[4])[2], field_64);
     out->extents[1] = 0.01f * (f32)*(const u16*)&rawB;
     u32 rawC = getBdatStringColumnValue(
-        *holder, &((const char*)col[5])[2], gimmick->field_64);
+        *holder, &((const char*)col[5])[2], field_64);
     out->extents[2] = 0.01f * (f32)*(const u16*)&rawC;
     u32 rawD = getBdatStringColumnValue(
-        *holder, &((const char*)col[6])[2], gimmick->field_64);
+        *holder, &((const char*)col[6])[2], field_64);
     out->extents[3] = 0.01f * (f32)*(const u16*)&rawD;
 }
 
-extern "C" void CfGimmick_LoadBdatClAreaExtents(CfGimmick* gimmick, CfGimmickCollider* out, void** bdatTable, BdatFileData** holder) {
+void CfGimmick::LoadBdatClAreaExtents(CfGimmickCollider* out, void*, BdatFileData** holder) {
     // Retail truncates
     // (stw + lhz, not rlwinm); writing the truncation as a deref of the
     // call result's storage reproduces the memory-load idiom.  The f32 cast
     // then uses MWCC's 2^52 double-trick (lfd + fsubs).
-    u32 rawA = getBdatStringColumnValue(*holder, "cl_area_x", gimmick->field_64);
+    u32 rawA = getBdatStringColumnValue(*holder, "cl_area_x", field_64);
     out->extents[0] = 0.01f * (f32)*(const u16*)&rawA;
-    u32 rawB = getBdatStringColumnValue(*holder, "cl_area_py", gimmick->field_64);
+    u32 rawB = getBdatStringColumnValue(*holder, "cl_area_py", field_64);
     out->extents[1] = 0.01f * (f32)*(const u16*)&rawB;
-    u32 rawC = getBdatStringColumnValue(*holder, "cl_area_my", gimmick->field_64);
+    u32 rawC = getBdatStringColumnValue(*holder, "cl_area_my", field_64);
     out->extents[2] = 0.01f * (f32)*(const u16*)&rawC;
-    u32 rawD = getBdatStringColumnValue(*holder, "cl_area_z", gimmick->field_64);
+    u32 rawD = getBdatStringColumnValue(*holder, "cl_area_z", field_64);
     out->extents[3] = 0.01f * (f32)*(const u16*)&rawD;
 }
 
-extern "C" void CfGimmick_LoadBdatAreaRotation(CfGimmick* gimmick, f32* out, void** bdatTable, BdatFileData** table) {
+void CfGimmick::LoadBdatAreaRotation(f32* out, void*, BdatFileData** table) {
     // Address-taking forces the call result to spill; the s16 deref reload
     // emits retail's stw + lha memory truncation idiom.
     const void** col = gGimmickBdatColumns;
     s32 rawA = getBdatStringColumnValue(
-        *table, &((const char*)col[7])[2], gimmick->field_64);
+        *table, &((const char*)col[7])[2], field_64);
     out[0] = (f32)*(const s16*)&rawA * ml::deg2rad;
     s32 rawB = getBdatStringColumnValue(
-        *table, &((const char*)col[8])[2], gimmick->field_64);
+        *table, &((const char*)col[8])[2], field_64);
     out[1] = (f32)*(const s16*)&rawB * ml::deg2rad;
     s32 rawC = getBdatStringColumnValue(
-        *table, &((const char*)col[9])[2], gimmick->field_64);
+        *table, &((const char*)col[9])[2], field_64);
     out[2] = (f32)*(const s16*)&rawC * ml::deg2rad;
 }
 
-extern "C" void CfGimmick_LoadBdatAreaPosIndexed(CfGimmick* gimmick, f32* out, void** bdatTable, BdatFileData** holder, int v) {
+void CfGimmick::LoadBdatAreaPosIndexed(f32* out, void*, BdatFileData** holder, int v) {
     // Column-name slots through the declared void*[] table type (a named u8*
     // local spilled the table base into r30 vs retail's r5, so the entries
     // are converted at the use site).
@@ -346,31 +347,31 @@ extern "C" void CfGimmick_LoadBdatAreaPosIndexed(CfGimmick* gimmick, f32* out, v
     char* patch0 = (char*)col[0];
     patch0[0] = (u8)c;
     out[0] = 0.01f * (f32)(s32)getBdatStringColumnValue(
-        *holder, (const char*)col[0], gimmick->field_64);
+        *holder, (const char*)col[0], field_64);
     out[1] = 0.01f * (f32)(s32)getBdatStringColumnValue(
-        *holder, (const char*)col[1], gimmick->field_64);
+        *holder, (const char*)col[1], field_64);
     out[2] = 0.01f * (f32)(s32)getBdatStringColumnValue(
-        *holder, (const char*)col[2], gimmick->field_64);
+        *holder, (const char*)col[2], field_64);
 }
 
-extern "C" void CfGimmick_LoadBdatAreaExtentsIndexed(CfGimmick* gimmick, CfGimmickCollider* out, void** bdatTable, BdatFileData** holder, int v) {
+void CfGimmick::LoadBdatAreaExtentsIndexed(CfGimmickCollider* out, void*, BdatFileData** holder, int v) {
     char** col = (char**)gGimmickBdatColumns;
     u8 c = (u8)(v + 0x41);
     col[6][0] = (u8)c;
     col[5][0] = (u8)c;
     col[4][0] = (u8)c;
     col[3][0] = (u8)c;
-    u32 rawA = getBdatStringColumnValue(*holder, col[3], gimmick->field_64);
+    u32 rawA = getBdatStringColumnValue(*holder, col[3], field_64);
     out->extents[0] = 0.01f * (f32)*(const u16*)&rawA;
-    u32 rawB = getBdatStringColumnValue(*holder, col[4], gimmick->field_64);
+    u32 rawB = getBdatStringColumnValue(*holder, col[4], field_64);
     out->extents[1] = 0.01f * (f32)*(const u16*)&rawB;
-    u32 rawC = getBdatStringColumnValue(*holder, col[5], gimmick->field_64);
+    u32 rawC = getBdatStringColumnValue(*holder, col[5], field_64);
     out->extents[2] = 0.01f * (f32)*(const u16*)&rawC;
-    u32 rawD = getBdatStringColumnValue(*holder, col[6], gimmick->field_64);
+    u32 rawD = getBdatStringColumnValue(*holder, col[6], field_64);
     out->extents[3] = 0.01f * (f32)*(const u16*)&rawD;
 }
 
-extern "C" void CfGimmick_LoadBdatAreaRotationIndexed(CfGimmick* gimmick, f32* out, void** bdatTable, BdatFileData** holder, int v) {
+void CfGimmick::LoadBdatAreaRotationIndexed(f32* out, void*, BdatFileData** holder, int v) {
     char** col = (char**)gGimmickBdatColumns;
     u8 c = (u8)(v + 0x41);
     col[9][0] = c;
@@ -379,23 +380,23 @@ extern "C" void CfGimmick_LoadBdatAreaRotationIndexed(CfGimmick* gimmick, f32* o
     // Address-taking forces the call result to spill; the s16 deref reload
     // emits retail's stw + lha memory truncation idiom (same as CfGimmick_LoadBdatAreaRotation).
     s32 rawA = getBdatStringColumnValue(
-        *holder, col[7], gimmick->field_64);
+        *holder, col[7], field_64);
     out[0] = (f32)*(const s16*)&rawA * ml::deg2rad;
     s32 rawB = getBdatStringColumnValue(
-        *holder, col[8], gimmick->field_64);
+        *holder, col[8], field_64);
     out[1] = (f32)*(const s16*)&rawB * ml::deg2rad;
     s32 rawC = getBdatStringColumnValue(
-        *holder, col[9], gimmick->field_64);
+        *holder, col[9], field_64);
     out[2] = (f32)*(const s16*)&rawC * ml::deg2rad;
 }
 
-extern "C" int CfGimmick_CheckStateFlag1D44(u8* obj) {
-    int v = CtrlRemote_TouchBitByArg((u32)(obj + 0x1d44));
+extern "C" int CfGimmick_CheckStateFlag1D44(u16 flag) {
+    int v = CtrlRemote_TouchBitByArg(flag + 0x1d44);
     return (v == 1) ? 1 : 0;
 }
 
-extern "C" int CfGimmick_CheckStateFlag2CC8(u8* obj) {
-    int v = CtrlRemote_TouchBitByArg((u32)(obj + 0x2cc8));
+extern "C" int CfGimmick_CheckStateFlag2CC8(u16 flag) {
+    int v = CtrlRemote_TouchBitByArg(flag + 0x2cc8);
     return (v == 1) ? 1 : 0;
 }
 
@@ -986,7 +987,7 @@ int CfGimmick_CheckerBoxLocal(CfGimmickCollider* collider, const ml::CVec3* poin
 void cf::CfGimmick::PushRefreshValue(float value) {
     if (field_78 == 0)
         return;
-    reinterpret_cast<cf::CfObject*>(field_78)->CfObject_pushRefreshValue(value);
+    field_78->CfObject_pushRefreshValue(value);
 }
 
 

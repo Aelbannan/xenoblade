@@ -296,7 +296,8 @@ public:
     void loadMapObjectByName();
     void attachObjectText();
     void lookupResourceByKeys();
-    void clearPlayerEffect();
+    // Release a spawned object (tail call into gmFileObject).
+    static void releaseObject(CfObject* obj);
     void func_80080F48();
     void clearResourceStack();
     void setResourceField04();

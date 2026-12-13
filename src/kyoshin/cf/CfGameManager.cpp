@@ -2911,10 +2911,7 @@ void cf::CfGameManager::func_8007F1FC(void* inList, s32 mode) {
     cf::CfGameManager* gm = cf::CfGameManager::getInstance();
     for (int i = 0; i < 3; ++i) {
         if (gm->unk94[i] != 0) {
-            // clearPlayerEffect is an Fv-hidden-arg helper whose `this` is the
-            // player object (calls gmFileObject(this)) - dispatch via cast.
-            reinterpret_cast<cf::CfGameManager*>(gm->unk94[i])
-                ->clearPlayerEffect();
+            cf::CfGameManager::releaseObject(gm->unk94[i]);
             gm->unk94[i] = 0;
         }
     }
@@ -3406,7 +3403,7 @@ extern "C" Unk8187CData* lookupResourceByKeys__Q22cf13CfGameManagerFv(u32 first,
 }
 
 
-void cf::CfGameManager::clearPlayerEffect() { gmFileObject(this); }
+void cf::CfGameManager::releaseObject(CfObject* obj) { gmFileObject(obj); }
 
 
 // func_80080F48 - resource-slot query. Fills the caller's CfResStackObject

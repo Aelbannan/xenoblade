@@ -14,11 +14,9 @@
 // Retail .data/.sdata2/.sbss externs for the hand-built tables below.
 // Free-function spellings name the exact retail (link) symbols; the
 // .text of this TU never calls them (10/10 matched), they only feed
-// ADDR32 relocs. releaseEffect__Q22cf9CfGimmickFPQ22cf11CfObjectEff is the
-// virtual cf::CfGimmick::releaseEffect (kyoshin/cf/CfGimmick.cpp).
+// ADDR32 relocs.
 extern "C" {
 void __dt__Q22cf12CfObjectTboxFv(void*, int); // ABI deleting dtor
-void __dt__Q22cf15CfGimmickObjectFv(void*, int); // ABI deleting dtor
 void CObjectParam_setObjectName__Q22cf12CObjectParamFPCc(void);
 void CObjectParam_getParamPtr__Q22cf12CfObjectMoveFv(void);
 void CObjectParam_getSelfObjectId__Q22cf12CObjectParamFv(void);
@@ -37,7 +35,6 @@ void setStateBitMask0__Q22cf12CObjectStateFii(void);
 void setStateBitMask2__Q22cf12CObjectStateFv(void);
 void setStateBitMask3__Q22cf12CObjectStateFv(void);
 void setStateBitMask__Q22cf12CObjectStateFUl(void);
-void releaseEffect__Q22cf9CfGimmickFPQ22cf11CfObjectEff(void);
 void CfObjectModel_setModelFloatA8__Q22cf13CfObjectModelFf(void);
 void CfObjectModel_getModelRate__Q22cf13CfObjectModelFv(void);
 void CfObjectModel_setModelRate__Q22cf13CfObjectModelFf(void);
@@ -151,48 +148,19 @@ void CfObject_setMoveHeadAngle__Q22cf12CfObjectMoveFf(void);
 void CfObject_setMoveReadyFlag__Q22cf12CfObjectMoveFi(void);
 void CfObject_setMoveTargetPtr__Q22cf12CfObjectMoveFPv(void);
 void CfObject_setMoveTargetVec__Q22cf12CfObjectMoveFPCQ22ml5CVec3(void);
-void GimObjClearStepBits(void);
-void GimObjDriveStepMachine(void);
-void GimObjFinishStep(void);
 
 void initTbox__Q22cf12CfObjectTboxFv(void);
 void CfObject_initialize__Q22cf11CfObjectObjFPQ22cf12CfObjectImpl(void);
 void reset__Q22cf11CfObjectObjFv(void);
 }
 
-namespace cf { class CfGimmickObject; }
-void GimObjSetBusyBit(void* self);
-void GimObjRebuildColliders(cf::CfGimmickObject* self);
 
-extern char __RTTI__Q22cf15CfGimmickObject[]; // .sdata RTTI (defined by CPartyStateWin.o)
-extern char __RTTI__Q22cf11IObjectInfo[];
-extern char __RTTI__Q22cf9CfGimmick[];
 extern char __RTTI__Q22cf12CfObjectTbox[];
 
 using namespace cf;
 
-// --- hand-built retail data (splits: .data 80534F70-805351E0); defined
+// --- hand-built retail data (splits: .data 80534FB8-805351E0); defined
 // ahead of the functions so it precedes the dispatch table in .data ---
-// T1 (80534F70): CfGimmickObject 9-slot vtable (RTTI, null, dtor, 6 funcs).
-__declspec(section ".data") __attribute__((used, aligned(8)))
-const void* lbl_eu_80534F70[9] = {
-    __RTTI__Q22cf15CfGimmickObject, 0, (const void*)__dt__Q22cf15CfGimmickObjectFv,
-    (const void*)releaseEffect__Q22cf9CfGimmickFPQ22cf11CfObjectEff,
-    (const void*)GimObjDriveStepMachine, (const void*)GimObjSetBusyBit,
-    (const void*)GimObjClearStepBits, (const void*)GimObjFinishStep,
-    (const void*)GimObjRebuildColliders,
-};
-// T2 (80534F94): 5-word descriptor row (sdata locator, null, sdata, 0, 0).
-__declspec(section ".data") __attribute__((used, aligned(4)))
-const void* lbl_eu_80534F94[5] = {
-    __RTTI__Q22cf11IObjectInfo, 0, __RTTI__Q22cf9CfGimmick, 0,
-    0,
-};
-// T3 (80534FA8): 4-word descriptor row (sdata locator + zeros).
-__declspec(section ".data") __attribute__((used, aligned(4)))
-const void* lbl_eu_80534FA8[4] = {
-    __RTTI__Q22cf11IObjectInfo, 0, 0, 0,
-};
 // T4 (80534FB8): CfObjectTbox full vtable (RTTI, null, 135 virtuals, null).
 // Layout from the retail .rela.data (every slot but +0x04/+0x224 carries
 // ADDR32); the trailing +0x224 word is a literal zero like retail.

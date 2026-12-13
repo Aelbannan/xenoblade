@@ -61,7 +61,6 @@ typedef void (CfGimmickItem::*CfGimmickItemState)();
 // have C linkage in retail so extern "C" is required to emit the raw name.
 // ---------------------------------------------------------------------------
 extern "C" {
-void CfGimmick_ClearManagerBinding(cf::CfGimmick* self);
 void CfGimmick_PostGimmickName(unsigned short id);
 unsigned int CfGimmick_IsMessageSystemBusy(void);
 
@@ -70,14 +69,9 @@ void CItem_thunkAllocRecord(u32 a, u32 b);
 
 int CfGimmick_CheckTriggerGated(u32 mask, cf::CfGimmickCollider* gimmick, const ml::CVec3* point,
                   const f32* ang, u32 partyId);
-void CfGimmick_PlaySoundAtPos(u32 id, const ml::CVec3* pos);
 unsigned int CItem_findRecByFamily(unsigned short id);
 void* Bdat_GetTable_AA34(void);
-extern "C" void CfGimmick_LoadBdatAreaPos(cf::CfGimmick* self, float* out, void* unused, void* holder);
-extern "C" void CfGimmick_LoadBdatAreaExtents(cf::CfGimmick* self, cf::CfGimmickCollider* out, void* unused, void* holder);
-extern "C" void CfGimmick_LoadBdatAreaRotation(cf::CfGimmick* self, f32* out, void* bdat, void* table);
 
-int CfGimmick_CheckStateFlag2CC8(u8* obj);
 }
 void CamEvtProgramEventCam(int idx);
 void CfGimmick_SetGlobalFlagC0042(void);

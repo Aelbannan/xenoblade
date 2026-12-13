@@ -36,18 +36,18 @@ cf::CfGimmickItem::CfGimmickItem(int rowId) {
     void* mgr = Bdat_GetTable_AA34();
     // Retail keeps the bdat table handle in a dedicated frame slot and
     // reloads it for every column read (its address escapes below).
-    u32 bdat = (u32)::cf::CfBdat::spCurItemGmFileData;
+    BdatFileData* bdat = ::cf::CfBdat::spCurItemGmFileData;
     this->field_64 = rowId;
 
     // Area position / extents (collider view) / rotation.
-    CfGimmick_LoadBdatAreaPos(this, &this->field_04.x, mgr, &bdat);
-    CfGimmick_LoadBdatAreaExtents(this, &this->mCollider, mgr, &bdat);
-    CfGimmick_LoadBdatAreaRotation(this, &this->field_10.x, mgr, &bdat);
+    LoadBdatAreaPos(&this->field_04.x, mgr, &bdat);
+    LoadBdatAreaExtents(&this->mCollider, mgr, &bdat);
+    LoadBdatAreaRotation(&this->field_10.x, mgr, &bdat);
 
     // Column name buffers "A_Item"/"A_Lost" get the slot letter written in
     // (the table pointer holds them at lbl_eu_806627B8[0]/[1]).
     BdatCol c66;
-    c66.w = getBdatStringColumnValue((void*)bdat, "rectype", rowId);
+    c66.w = getBdatStringColumnValue(bdat, "rectype", rowId);
     this->field_66 = c66.b;
     for (int i = 0; i < 3; ++i) {
         char* lostColumn = lbl_eu_806627B8[1];
@@ -55,66 +55,66 @@ cf::CfGimmickItem::CfGimmickItem(int rowId) {
         char* itemColumn = lbl_eu_806627B8[0];
         itemColumn[0] = lostColumn[0] = c;
         BdatCol cid;
-        cid.w = getBdatStringColumnValue((void*)bdat, itemColumn, rowId);
+        cid.w = getBdatStringColumnValue(bdat, itemColumn, rowId);
         lostColumn = lbl_eu_806627B8[1];
         this->field_84[i] = cid.h;
         BdatCol clost;
-        clost.w = getBdatStringColumnValue((void*)bdat, lostColumn, rowId);
+        clost.w = getBdatStringColumnValue(bdat, lostColumn, rowId);
         if (clost.b != 0) {
             this->field_74 |= (1u << i);
         }
     }
 
     BdatCol c8A;
-    c8A.w = getBdatStringColumnValue((void*)bdat, "geItem", rowId);
+    c8A.w = getBdatStringColumnValue(bdat, "geItem", rowId);
     this->field_8A = c8A.h;
     BdatCol c6A;
-    c6A.w = getBdatStringColumnValue((void*)bdat, "MSG1", rowId);
+    c6A.w = getBdatStringColumnValue(bdat, "MSG1", rowId);
     this->field_6A = c6A.h;
     BdatCol c8C;
-    c8C.w = getBdatStringColumnValue((void*)bdat, "MSG2", rowId);
+    c8C.w = getBdatStringColumnValue(bdat, "MSG2", rowId);
     this->field_8C = c8C.h;
     BdatCol c98;
-    c98.w = getBdatStringColumnValue((void*)bdat, "time", rowId);
+    c98.w = getBdatStringColumnValue(bdat, "time", rowId);
     this->field_98 = c98.b;
     BdatCol c70;
-    c70.w = getBdatStringColumnValue((void*)bdat, "LODObj", rowId);
+    c70.w = getBdatStringColumnValue(bdat, "LODObj", rowId);
     this->mLod[0] = c70.b;
     BdatCol c99;
-    c99.w = getBdatStringColumnValue((void*)bdat, "LODSub", rowId);
+    c99.w = getBdatStringColumnValue(bdat, "LODSub", rowId);
     this->field_99 = c99.b;
     BdatCol c9A;
-    c9A.w = getBdatStringColumnValue((void*)bdat, "LODType", rowId);
+    c9A.w = getBdatStringColumnValue(bdat, "LODType", rowId);
     this->field_9A = c9A.b;
     BdatCol c9B;
-    c9B.w = getBdatStringColumnValue((void*)bdat, "EFF", rowId);
+    c9B.w = getBdatStringColumnValue(bdat, "EFF", rowId);
     this->field_9B = c9B.b;
     BdatCol c92;
-    c92.w = getBdatStringColumnValue((void*)bdat, "camID", rowId);
+    c92.w = getBdatStringColumnValue(bdat, "camID", rowId);
     this->field_92 = c92.h;
     BdatCol c8E;
-    c8E.w = getBdatStringColumnValue((void*)bdat, "swtSE", rowId);
+    c8E.w = getBdatStringColumnValue(bdat, "swtSE", rowId);
     this->field_8E = c8E.h;
     BdatCol c90;
-    c90.w = getBdatStringColumnValue((void*)bdat, "finSE", rowId);
+    c90.w = getBdatStringColumnValue(bdat, "finSE", rowId);
     this->field_90 = c90.h;
     BdatCol c9C;
-    c9C.w = getBdatStringColumnValue((void*)bdat, "ct", rowId);
+    c9C.w = getBdatStringColumnValue(bdat, "ct", rowId);
     this->field_9C = c9C.b;
     BdatCol c6C;
-    c6C.w = getBdatStringColumnValue((void*)bdat, ((char**)gGimmickBdatColumns)[13], rowId);
+    c6C.w = getBdatStringColumnValue(bdat, ((char**)gGimmickBdatColumns)[13], rowId);
     this->field_6C = c6C.h;
     BdatCol c6E;
-    c6E.w = getBdatStringColumnValue((void*)bdat, ((char**)gGimmickBdatColumns)[14], rowId);
+    c6E.w = getBdatStringColumnValue(bdat, ((char**)gGimmickBdatColumns)[14], rowId);
     this->field_6E = c6E.h;
     BdatCol c94;
-    c94.w = getBdatStringColumnValue((void*)bdat, ((char**)gGimmickBdatColumns)[15], rowId);
+    c94.w = getBdatStringColumnValue(bdat, ((char**)gGimmickBdatColumns)[15], rowId);
     this->field_94 = c94.h;
     BdatCol c96;
-    c96.w = getBdatStringColumnValue((void*)bdat, "quest_Max", rowId);
+    c96.w = getBdatStringColumnValue(bdat, "quest_Max", rowId);
     this->field_96 = c96.b;
     BdatCol c97;
-    c97.w = getBdatStringColumnValue((void*)bdat, "quest_Min\0\0\0", rowId);
+    c97.w = getBdatStringColumnValue(bdat, "quest_Min\0\0\0", rowId);
     this->field_97 = c97.b;
 
     CfGimmick_UpdateColliderMatrix();
@@ -126,13 +126,13 @@ cf::CfGimmickItem::CfGimmickItem(int rowId) {
         CTaskLOD::removeLODEntry(this->mLod[0], lbl_eu_80668448);
     }
 
-    if (CfGimmick_CheckStateFlag2CC8((u8*)(u32)this->field_64) != 0 && this->field_9C == 3) {
+    if (CfGimmick_CheckStateFlag2CC8(this->field_64) != 0 && this->field_9C == 3) {
         this->field_9E = 5;
     }
 }
 
 cf::CfGimmickItem::~CfGimmickItem() {
-    CfGimmick_ClearManagerBinding(this);
+    clearManagerBinding();
     this->field_7C.UnregisterSpawnedObject();
 }
 
@@ -189,7 +189,7 @@ void GimItem_WorkFrameUpdate(cf::CfGimmickItem* item) {
     // While toggled-on, fire the per-frame effect at the placement point.
     if (item->field_66 & 1) {
         if (item->field_8E != 0) {
-            CfGimmick_PlaySoundAtPos((u32)item->field_8E, &item->field_04);
+            CfGimmick_PlaySoundAtPos(item->field_8E, &item->field_04);
         }
     }
 
@@ -269,13 +269,13 @@ void GimItem_LodFxUpdate(cf::CfGimmickItem* item) {
 
         item->field_74 |= 8;
         if (item->field_90 != 0) {
-            CfGimmick_PlaySoundAtPos((u32)item->field_90, &item->field_04);
+            CfGimmick_PlaySoundAtPos(item->field_90, &item->field_04);
         }
 
         if (item->field_9B != 0) {
             cf::CfGimmickItemMgr* obj =
                 (cf::CfGimmickItemMgr*)cf::CfGameManager::createBattleActor(item->field_9B, 0);
-            item->field_78 = (cf::CfGameManager*)obj;
+            item->field_78 = (cf::CfObjectEff*)obj;
             if (obj != 0) {
                 obj->field_B0 = item;
             }

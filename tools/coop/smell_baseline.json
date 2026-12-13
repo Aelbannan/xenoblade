@@ -1511,11 +1511,11 @@
    "extern_c_nonlbl_def": 2
   },
   "src/kyoshin/cf/CSuddenCommu.cpp": {
-   "extern_c_nonlbl_decl": 18,
+   "extern_c_nonlbl_decl": 17,
    "extern_c_nonlbl_def": 1,
    "ptr_arith": 2,
    "self_params": 25,
-   "void_ptr": 26
+   "void_ptr": 25
   },
   "src/kyoshin/cf/CTaskCulling.cpp": {
    "extern_c_nonlbl_decl": 1
@@ -1610,29 +1610,29 @@
   },
   "src/kyoshin/cf/CfGimmick.cpp": {
    "extern_c_nonlbl_decl": 16,
-   "extern_c_nonlbl_def": 21,
+   "extern_c_nonlbl_def": 13,
    "goto_count": 4,
-   "pseudo_member": 14,
+   "pseudo_member": 6,
    "void_ptr": 2
   },
   "src/kyoshin/cf/CfGimmickElv.cpp": {
-   "extern_c_nonlbl_decl": 17,
-   "self_params": 5,
-   "void_ptr": 9
+   "extern_c_nonlbl_decl": 10,
+   "self_params": 1,
+   "void_ptr": 6
   },
   "src/kyoshin/cf/CfGimmickEne.cpp": {
-   "extern_c_nonlbl_decl": 5,
-   "self_params": 5,
-   "void_ptr": 7
+   "extern_c_nonlbl_decl": 3,
+   "self_params": 3,
+   "void_ptr": 5
   },
   "src/kyoshin/cf/CfGimmickItem.cpp": {
    "goto_count": 6,
    "void_ptr": 1
   },
   "src/kyoshin/cf/CfGimmickJump.cpp": {
-   "extern_c_nonlbl_decl": 14,
-   "self_params": 10,
-   "void_ptr": 7
+   "extern_c_nonlbl_decl": 7,
+   "self_params": 5,
+   "void_ptr": 2
   },
   "src/kyoshin/cf/CfGimmickLock.cpp": {
    "deref_arith": 1,
@@ -1640,21 +1640,17 @@
    "pseudo_member": 3,
    "ptr_arith": 4,
    "self_params": 3,
-   "void_ptr": 7
+   "void_ptr": 6
   },
   "src/kyoshin/cf/CfGimmickObject.cpp": {
-   "extern_c_nonlbl_decl": 1,
-   "extern_c_nonlbl_def": 3,
-   "self_params": 29,
-   "void_ptr": 6
+   "self_params": 18,
+   "void_ptr": 2
   },
-  "src/kyoshin/cf/CfGimmickSaveOff.cpp": {
-   "void_ptr": 1
-  },
+  "src/kyoshin/cf/CfGimmickSaveOff.cpp": {},
   "src/kyoshin/cf/CfGimmickWarp.cpp": {
-   "extern_c_nonlbl_decl": 17,
-   "self_params": 6,
-   "void_ptr": 6
+   "extern_c_nonlbl_decl": 11,
+   "self_params": 2,
+   "void_ptr": 3
   },
   "src/kyoshin/cf/CfHikariItemManager.cpp": {
    "extern_c_nonlbl_decl": 1,
@@ -1729,10 +1725,9 @@
    "void_ptr": 4
   },
   "src/kyoshin/cf/CfResTboxImpl.cpp": {
-   "extern_c_nonlbl_decl": 140,
+   "extern_c_nonlbl_decl": 135,
    "extern_c_nonlbl_def": 1,
-   "self_params": 2,
-   "void_ptr": 5
+   "void_ptr": 1
   },
   "src/kyoshin/cf/CfScript.cpp": {
    "extern_c_nonlbl_decl": 4,
@@ -2175,7 +2170,6 @@
    "void_ptr": 5
   },
   "src/kyoshin/code_801F3BE0.cpp": {
-   "extern_c_nonlbl_decl": 1,
    "self_params": 14,
    "void_ptr": 4
   },

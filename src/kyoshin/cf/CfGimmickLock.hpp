@@ -65,10 +65,6 @@ typedef void* (*CfGimmickLockGetTargetFn)(void*);
 // ---------------------------------------------------------------------------
 
 // CfGimmick TU helpers (defined in CfGimmick.cpp).
-extern "C" void CfGimmick_ClearManagerBinding(cf::CfGimmick* self);
-extern "C" void CfGimmick_LoadBdatAreaPos(cf::CfGimmick* self, float* out, void* unused, void* holder);
-extern "C" void CfGimmick_LoadBdatAreaExtents(cf::CfGimmick* self, cf::CfGimmickCollider* out, void* unused, void* holder);
-extern "C" void CfGimmick_LoadBdatAreaRotation(cf::CfGimmick* self, f32* out, void* bdat, void* table);
 
 // 0x804B0xxx region-object library (not decompiled here).
 extern "C" void ColiNodeInit(void* region);

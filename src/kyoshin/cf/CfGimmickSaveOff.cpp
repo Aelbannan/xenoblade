@@ -10,12 +10,12 @@ cf::CfGimmickSaveOff::CfGimmickSaveOff(s32 row) {
     field_82 = 8;
 
     UnkClass_8003AA34* mgr = (UnkClass_8003AA34*)Bdat_GetTable_AA34();
-    void* holder = ::cf::CfBdat::spCurGimSvOffFileData;
+    BdatFileData* holder = ::cf::CfBdat::spCurGimSvOffFileData;
     field_64 = (u16)row;
 
-    CfGimmick_LoadBdatAreaPos(this, &field_04.x, mgr, &holder);
-    CfGimmick_LoadBdatAreaExtents(this, &mCollider, mgr, &holder);
-    CfGimmick_LoadBdatAreaRotation(this, &field_10.x, mgr, &holder);
+    LoadBdatAreaPos(&field_04.x, mgr, &holder);
+    LoadBdatAreaExtents(&mCollider, mgr, &holder);
+    LoadBdatAreaRotation(&field_10.x, mgr, &holder);
 
     // Read three bdat string cells (the cells are string pointers); lower
     // 16 bits go into the u16 bounds, the low byte into the type.

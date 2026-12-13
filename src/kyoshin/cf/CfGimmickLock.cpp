@@ -25,12 +25,12 @@ cf::CfGimmickLock::CfGimmickLock(int row) {
     field_82 = 2;
 
     void* bdat = Bdat_GetTable_AA34();
-    void* holder = cf::CfBdat::spCurFieldLockFileData;
+    BdatFileData* holder = cf::CfBdat::spCurFieldLockFileData;
     field_64 = row;
 
-    CfGimmick_LoadBdatAreaPos(this, &field_04.x, bdat, &holder);
-    CfGimmick_LoadBdatAreaExtents(this, &mCollider, bdat, &holder);
-    CfGimmick_LoadBdatAreaRotation(this, &field_10.x, bdat, &holder);
+    LoadBdatAreaPos(&field_04.x, bdat, &holder);
+    LoadBdatAreaExtents(&mCollider, bdat, &holder);
+    LoadBdatAreaRotation(&field_10.x, bdat, &holder);
 
     // Bdat columns: min/max unlock bounds and the resource id (the cells are
     // string pointers; only the low 16 bits are used).
@@ -84,7 +84,7 @@ cf::CfGimmickLock::CfGimmickLock(int row) {
 // sub-objects from the global registry (flag-gated), then destroy the
 // region members; MWCC appends the CfGimmick base dtor and delete wrapper.
 cf::CfGimmickLock::~CfGimmickLock() {
-    CfGimmick_ClearManagerBinding(this);
+    clearManagerBinding();
 
     // Inner region (0x8C) was registered with the global manager.
     if (field_74 & 1) {
@@ -171,7 +171,7 @@ void cf::CfGimmickLock::CfGimmick_Update() {
             } else {
                 if ((field_74 & 2) != 0) {
                     field_74 &= ~0x803;
-                    CfGimmick_ClearManagerBinding(this);
+                    clearManagerBinding();
                     if ((field_74 & 0x1000) != 0) {
                         if (sEneColiProbe != 0) {
                             Coli_ListRemoveNode(sEneColiProbe, &subB);
@@ -239,7 +239,7 @@ cleanup:
     }
     if ((field_74 & 2) != 0) {
         field_74 &= ~0x803;
-        CfGimmick_ClearManagerBinding(this);
+        clearManagerBinding();
         if ((field_74 & 0x1000) != 0) {
             if (sEneColiProbe != 0) {
                 Coli_ListRemoveNode(sEneColiProbe, &subB);
@@ -261,7 +261,7 @@ void gimmickLockClearBinding(cf::CfGimmickLock* lock) {
         // volatile re-read forces the retail lwz (MWCC would otherwise CSE
         // the two adjacent flag reads into one register).
         *(volatile u32*)&lock->field_74 &= ~0x802;
-        CfGimmick_ClearManagerBinding(lock);
+        lock->clearManagerBinding();
         if (lock->field_74 & 0x1000) {
             if (sEneColiProbe != 0) {
                 Coli_ListRemoveNode(sEneColiProbe, &lock->subB);
@@ -423,9 +423,9 @@ void CfGimmickLock_Refresh(cf::CfGimmickLock* self) {
 void CfGimmickLock_Activate(cf::CfGimmickLock* self) {
     if ((self->field_74 & 2) == 0) {
         if (self->mCollider.kind - 3 <= 1) {
-            self->field_78 = (cf::CfGameManager*)(cf::CfGameManager::createBattleActor(0x4d, 0));
+            self->field_78 = (cf::CfObjectEff*)(cf::CfGameManager::createBattleActor(0x4d, 0));
         } else if (self->mCollider.kind - 1 <= 1) {
-            self->field_78 = (cf::CfGameManager*)(cf::CfGameManager::createBattleActor(0x4c, 0));
+            self->field_78 = (cf::CfObjectEff*)(cf::CfGameManager::createBattleActor(0x4c, 0));
         } else {
             return;
         }

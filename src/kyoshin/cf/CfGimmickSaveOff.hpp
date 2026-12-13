@@ -12,9 +12,6 @@ class UnkClass_8003AA34;
 
 // Gimmick work-area registration helpers (register three column blocks with
 // the bdat manager returned by Bdat_GetTable_AA34).
-extern "C" void CfGimmick_LoadBdatAreaPos(cf::CfGimmick* self, float* out, void* unused, void* holder);
-extern "C" void CfGimmick_LoadBdatAreaExtents(cf::CfGimmick* self, cf::CfGimmickCollider* out, void* unused, void* holder);
-extern "C" void CfGimmick_LoadBdatAreaRotation(cf::CfGimmick* self, f32* out, void* bdat, void* table);
 
 // State-machine side effects shared with CfGimmickObject.
 void CfGimmick_SetGlobalFlag200000();

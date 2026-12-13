@@ -11,18 +11,11 @@
 // C-linkage imports (retail symbol names).
 // ---------------------------------------------------------------------------
 extern "C" {
-void CfGimmick_ClearManagerBinding(cf::CfGimmick* self);
-void CfGimmick_LoadBdatAreaPos(cf::CfGimmick* self, float* out, void* unused, void* holder);
-void CfGimmick_LoadBdatAreaExtents(cf::CfGimmick* self, cf::CfGimmickCollider* out, void* unused, void* holder);
-void CfGimmick_LoadBdatAreaRotation(cf::CfGimmick* self, f32* out, void* bdat, void* table);
-void CfGimmick_LoadBdatClAreaExtents(cf::CfGimmick* self, cf::CfGimmickCollider* out, void* bdat, void* holder);
 void CfGimmick_PostGimmickName(u16 resourceId);
 unsigned int CfGimmick_IsMessageSystemBusy(void);
 int CfGimmick_CheckPartyIdLoaded(cf::CfGimmick* self, CfGimmickObject* obj);
-int CfGimmick_CheckStateFlag2CC8(u16 flag);
 int CfGimmick_CheckTriggerGated(u32 mask, cf::CfGimmickCollider* collider, const ml::CVec3* point,
                                 const f32* rotation, CfGimmickObject* obj);
-u16 CfGimmick_PlaySoundAtPosScaled(u32 id, const ml::CVec3* pos, f32 distance);
 void* CfSoundMan_TouchSlotById(u16 handle);
 void CfSoundMan_WriteSlotParam(u16 handle, const ml::CVec3* pos);
 void setAnimHeight(CActParamAnim* anim, f32 height);
@@ -84,13 +77,13 @@ CfGimmickJump::CfGimmickJump(int row) {
     field_82 = 5;
 
     void* bdat = Bdat_GetTable_AA34();
-    void* holder = CfBdat::spCurJumpGmFileData;
+    BdatFileData* holder = CfBdat::spCurJumpGmFileData;
     field_64 = row;
 
-    CfGimmick_LoadBdatAreaPos(this, &field_04.x, bdat, &holder);
-    CfGimmick_LoadBdatAreaExtents(this, &mCollider, bdat, &holder);
-    CfGimmick_LoadBdatAreaRotation(this, &field_10.x, bdat, &holder);
-    CfGimmick_LoadBdatClAreaExtents(this, &mClCollider, bdat, &holder);
+    LoadBdatAreaPos(&field_04.x, bdat, &holder);
+    LoadBdatAreaExtents(&mCollider, bdat, &holder);
+    LoadBdatAreaRotation(&field_10.x, bdat, &holder);
+    LoadBdatClAreaExtents(&mClCollider, bdat, &holder);
 
     // Landing point (centimetres) and facing (degrees).
     mLandPos.x = 0.01f * (f32)(s32)getBdatStringColumnValue(holder, "lnPosX", row);
@@ -157,7 +150,7 @@ CfGimmickJump::CfGimmickJump(int row) {
 }
 
 CfGimmickJump::~CfGimmickJump() {
-    CfGimmick_ClearManagerBinding(this);
+    clearManagerBinding();
     field_7C.UnregisterSpawnedObject();
 }
 
@@ -292,7 +285,7 @@ void CfGimmickJump::startLift() {
 
     if (mTimer >= (f32)(mWait * 30)) {
         mTimer = mWait * 30;
-        field_78 = (CfGameManager*)cf::CfGameManager::createBattleActor(mJumpEffect, 0);
+        field_78 = (CfObjectEff*)cf::CfGameManager::createBattleActor(mJumpEffect, 0);
         if (field_78 != 0) {
             jumpWork(this)->field_B0 = this;
             if ((mEffectAttr & 0x10) != 0) {

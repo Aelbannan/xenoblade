@@ -2402,3 +2402,23 @@ the last function in the TU's `.text`.
   CfGimmick_LoadBdatArea{Pos,Extents,Rotation}Indexed (their `void** bdatTable` is unused; callers pass
   Bdat_GetTable_AA34()'s `void*`, so the param needs the real table-set type first). The five checkers stay free (reached
   through the jumptable_eu_80535830 function-pointer table).
+- DONE 2026-12-13 (cp161): cf::CfGimmickObject now derives from cf::CfGimmick. Real ctor
+  (`__ct__Q22cf15CfGimmickObjectFlPPQ22cf15CfGimmickObjectiPUl`; retail extab carries the base-dtor
+  cleanup action, which confirms a real derived ctor), compiler vtable `__vt__Q22cf15CfGimmickObject`,
+  overrides CfGimmick_Update / setBusyBit / clearStepBits / finishStep / CfGimmick_UpdateColliderMatrix
+  (base no-op slots renamed from GimNoopB/C/D). Splits: CfGimmickObject .data now ends at 0x80534FB8
+  (vtable + RTTI base rows moved out of CfResTboxImpl), and its .rodata ends at 0x80507C60: the RTTI
+  names and the ctor's pooled column literals ("rectype".."s2lockPC") were wrongly split into
+  CPartyStateWin. `CfGimmick::field_78` is now `CfObjectEff*`; `CfGameManager::clearPlayerEffect()` is
+  `static releaseObject(CfObject*)`. Members now: clearManagerBinding and the seven LoadBdatArea*
+  loaders. Their second argument is the unused Bdat_GetTable_AA34() singleton (kept as an opaque
+  `void*`; the real return type is still a guess, `&sBdatReturnTable`, declared 36 times as `void*`).
+  CfGimmick_PlaySoundAtPos(Scaled) return the sound handle (u32 tail call), and CheckStateFlag2CC8/1D44
+  take a u16 flag id; each has one declaration in CfGimmick.hpp.
+  Remaining: the CfGimmickObject ctor body is 0x908 of 0xB24 bytes (the LOD block is missing
+  removeLODEntry/refreshLOD; the loop shapes differ). CfGimmick_CheckPartyIdLoaded stays free because
+  gGimmickPartyId is u32 and set by CfGimmick_UpdatePartyAnchorState(u32, ...) (mangled __FUlll, no
+  source callers). Retype both to `::CfGimmickObject*` once that caller is known. CfObjectEff::mFieldB0
+  is an owner with a slot-0x0C release(eff) virtual (CfGimmick::releaseEffect or CPcEffectBank), so
+  type it as that interface instead of u8*. CfObjectTbox's vtable (0x80534FB8) is still hand-built in
+  CfResTboxImpl. CGimmickEntry/CGimmickDispatch in code_801F3BE0 are views of cf::CfGimmick.

@@ -216,7 +216,7 @@ SPLITS_LITERAL_FIXES: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] = (
         ),
     ),
     (
-        "CfResTboxImpl -> CfObjectTbox .data 0x80534F70..0x805351E0",
+        "CfResTboxImpl -> CfObjectTbox .data 0x80534FB8..0x805351E0",
         (
             (
                 "kyoshin/cf/object/CfObjectTbox.cpp:\n"
@@ -229,12 +229,12 @@ SPLITS_LITERAL_FIXES: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] = (
                 "\textabindex  start:0x8002C824 end:0x8002C860\n"
                 "\t.text       start:0x801FAAF0 end:0x801FAF94\n"
                 "\n"
-                "\t.data        start:0x80534F70 end:0x80535288",
+                "\t.data        start:0x80534FB8 end:0x80535288",
                 "kyoshin/cf/object/CfObjectTbox.cpp:\n"
                 "\textab       start:0x80012498 end:0x800124D8\n"
                 "\textabindex  start:0x8002C800 end:0x8002C824\n"
                 "\t.text       start:0x801FA970 end:0x801FAAF0\n"
-                "\t.data       start:0x80534F70 end:0x805351E0\n"
+                "\t.data       start:0x80534FB8 end:0x805351E0\n"
                 "\n"
                 "kyoshin/cf/CfResTboxImpl.cpp:\n"
                 "\textab       start:0x800124D8 end:0x80012500\n"

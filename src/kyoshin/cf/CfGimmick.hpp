@@ -46,9 +46,9 @@ public:
     virtual ~CfGimmick();                                        // +0x08
     virtual void releaseEffect(CfObjectEff* eff);                // +0x0C
     virtual void CfGimmick_Update();                             // +0x10 (per-frame update; base no-op)
-    virtual void GimNoopB();                                     // +0x14
-    virtual void GimNoopC();                                     // +0x18
-    virtual void GimNoopD();                                     // +0x1C
+    virtual void setBusyBit();                                     // +0x14
+    virtual void clearStepBits();                                     // +0x18
+    virtual void finishStep();                                     // +0x1C
     virtual void CfGimmick_UpdateColliderMatrix();               // +0x20
 
     // vptr at 0x00 (compiler-managed)
@@ -63,13 +63,27 @@ public:
     /* 0x6E */ u16 field_6E;
     /* 0x70 */ u8 mLod[4];  // LOD model ids (meaning per gimmick type)
     /* 0x74 */ u32 field_74;
-    /* 0x78 */ CfGameManager* field_78;
+    /* 0x78 */ CfObjectEff* field_78;  // bound effect object (back-pointer at its +0xB0)
     /* 0x7C */ CfGimmickReg field_7C;  // spawned gimmick-object registration slot
     /* 0x80 */ u16 field_80;
     /* 0x82 */ u16 field_82;   // gimmick type id (set by the derived ctors)
 
     int CfGimmick_CheckerKind0Always();
     void StopManagedSound();
+    // Bdat area loaders: read this gimmick's row (field_64) from the file
+    // data in *holder. The second argument is the Bdat_GetTable_AA34()
+    // singleton, passed through but unused.
+    void LoadBdatAreaPos(f32* out, void* bdat, BdatFileData** holder);
+    void LoadBdatAreaExtents(CfGimmickCollider* out, void* bdat, BdatFileData** holder);
+    void LoadBdatClAreaExtents(CfGimmickCollider* out, void* bdat, BdatFileData** holder);
+    void LoadBdatAreaRotation(f32* out, void* bdat, BdatFileData** holder);
+    // Indexed variants: stamp the area letter ('A' + index) into the shared
+    // column names first.
+    void LoadBdatAreaPosIndexed(f32* out, void* bdat, BdatFileData** holder, int index);
+    void LoadBdatAreaExtentsIndexed(CfGimmickCollider* out, void* bdat, BdatFileData** holder, int index);
+    void LoadBdatAreaRotationIndexed(f32* out, void* bdat, BdatFileData** holder, int index);
+    // Detach and release the bound effect object (field_78).
+    void clearManagerBinding();
     void PushRefreshValue(float value);
 
     // Set or clear global gimmick flag 0x80 and record the value.
@@ -176,6 +190,9 @@ void removeManagedObject(UnkClass_805764CC* self, void* target);
 
 // Small-data globals accessed by CfGimmick-region helpers (@sda21 loads/stores).
 extern "C" u32 gGimmickPartyId;
+// Story-flag probes: test flag `flag` in the 0x2CC8 / 0x1D44 flag banks.
+extern "C" int CfGimmick_CheckStateFlag2CC8(u16 flag);
+extern "C" int CfGimmick_CheckStateFlag1D44(u16 flag);
 extern "C" u32 gGimmickPartyFlags;
 // Cached value written by CfGimmick_SetGlobalB8Value (retail: single stw + blr).
 extern "C" u32 gGimmickSelectedRow;
@@ -208,6 +225,10 @@ extern "C" void CfObjectMove_setMoveSpeed(cf::CfObjectMove* player, float value)
 // CfSoundMan_PlayLinkedParam(u32 mode, u32 value, u32 playerValue, float first, float second)
 // u32 spellings (not unsigned int): must match CfObjectImplMove.hpp/UnityHelpers exactly
 void CfGimmick_TriggerSound2CC8(u32 id, u32 value);
+// Play a positional gimmick sound (falloff 30 / `distance`); returns the
+// sound handle.
+extern "C" u32 CfGimmick_PlaySoundAtPos(u16 id, const ml::CVec3* pos);
+extern "C" u32 CfGimmick_PlaySoundAtPosScaled(u16 id, const ml::CVec3* pos, f32 distance);
 
 // Checker functions dispatched by the collider's placement kind (jumptable_eu_80535830).
 typedef int (*CfGimmickChecker)(cf::CfGimmickCollider*, const ml::CVec3*, const ml::CVec3*);

@@ -19,8 +19,6 @@
 // C-linkage imports (retail symbol names).
 // ---------------------------------------------------------------------------
 extern "C" {
-void CfGimmick_ClearManagerBinding(cf::CfGimmick* self);
-void CfGimmick_LoadBdatAreaPos(cf::CfGimmick* self, float* out, void* bdat, void* holder);
 void ScnData_FwdB7D9C(void* scn, u8 lod);
 void ScnData_FwdB7DD4(void* scn, u8 lod);
 int Scn_GetCurrentScene();
@@ -51,9 +49,9 @@ CfGimmickEne::CfGimmickEne(int row) {
     field_82 = 7;
 
     void* bdat = Bdat_GetTable_AA34();
-    void* holder = CfBdat::spCurGimEneFileData;
+    BdatFileData* holder = CfBdat::spCurGimEneFileData;
     field_64 = row;
-    CfGimmick_LoadBdatAreaPos(this, &field_04.x, bdat, &holder);
+    LoadBdatAreaPos(&field_04.x, bdat, &holder);
 
     BdatValue eneId;
     eneId.w = getBdatStringColumnValue(holder, "eneID", row);
@@ -152,7 +150,7 @@ inline void CfGimmickEne::releaseProc() {
 }
 
 CfGimmickEne::~CfGimmickEne() {
-    CfGimmick_ClearManagerBinding(this);
+    clearManagerBinding();
     releaseProc();
 }
 
@@ -202,9 +200,9 @@ void CfGimmickEne::start() {
         }
     }
     if (mEffect != 0) {
-        CfGimmick_ClearManagerBinding(this);
+        clearManagerBinding();
         CfGimmickWork* work = (CfGimmickWork*)cf::CfGameManager::createBattleActor(mEffect, 0);
-        field_78 = (CfGameManager*)work;
+        field_78 = (CfObjectEff*)work;
         if (work != 0) {
             work->field_B0 = this;
         }

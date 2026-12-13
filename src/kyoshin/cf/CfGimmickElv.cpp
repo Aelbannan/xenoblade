@@ -13,19 +13,11 @@
 // C-linkage imports (retail symbol names).
 // ---------------------------------------------------------------------------
 extern "C" {
-void CfGimmick_LoadBdatAreaPosIndexed(cf::CfGimmick* self, f32* out, void* bdat, void* holder, int index);
-void CfGimmick_LoadBdatAreaRotationIndexed(cf::CfGimmick* self, f32* out, void* bdat, void* holder, int index);
-void CfGimmick_LoadBdatAreaExtentsIndexed(cf::CfGimmick* self, cf::CfGimmickCollider* out, void* bdat, void* holder,
-                                          int index);
-void CfGimmick_ClearManagerBinding(cf::CfGimmick* self);
 void CfGimmick_PostGimmickName(u16 resourceId);
 unsigned int CfGimmick_IsMessageSystemBusy(void);
 int CfGimmick_CheckPartyIdLoaded(cf::CfGimmick* self, CfGimmickObject* obj);
-int CfGimmick_CheckStateFlag2CC8(u16 flag);
 int CfGimmick_CheckTriggerGated(u32 mask, cf::CfGimmickCollider* collider, const ml::CVec3* point,
                                 const f32* rotation, CfGimmickObject* obj);
-u16 CfGimmick_PlaySoundAtPos(u16 id, const ml::CVec3* pos);
-u16 CfGimmick_PlaySoundAtPosScaled(u16 id, const ml::CVec3* pos, f32 distance);
 CfGimmickObject* CfGimmick_SpawnNamedObject(const char* name, int kind, const ml::CVec3* pos);
 const char* CfGimmick_LookupBdatGimmickName(int index, int mod);
 void ScnData_FwdB7D9C(void* scn, u8 lod);
@@ -84,18 +76,18 @@ CfGimmickElv::CfGimmickElv(int row) {
     recTypeD.w = getBdatStringColumnValue(holder, columns[10], row);
     mRectypeD = recTypeD.b;
 
-    CfGimmick_LoadBdatAreaPosIndexed(this, &field_04.x, bdat, &holder, 0);
-    CfGimmick_LoadBdatAreaRotationIndexed(this, &field_10.x, bdat, &holder, 0);
-    CfGimmick_LoadBdatAreaExtentsIndexed(this, &mCollider, bdat, &holder, 0);
-    CfGimmick_LoadBdatAreaPosIndexed(this, &mPosB.x, bdat, &holder, 1);
-    CfGimmick_LoadBdatAreaRotationIndexed(this, &mRotB.x, bdat, &holder, 1);
-    CfGimmick_LoadBdatAreaExtentsIndexed(this, &mColliderB, bdat, &holder, 1);
-    CfGimmick_LoadBdatAreaPosIndexed(this, &mPosC.x, bdat, &holder, 2);
-    CfGimmick_LoadBdatAreaRotationIndexed(this, &mRotC.x, bdat, &holder, 2);
-    CfGimmick_LoadBdatAreaExtentsIndexed(this, &mColliderC, bdat, &holder, 2);
-    CfGimmick_LoadBdatAreaPosIndexed(this, &mPosD.x, bdat, &holder, 3);
-    CfGimmick_LoadBdatAreaRotationIndexed(this, &mRotD.x, bdat, &holder, 3);
-    CfGimmick_LoadBdatAreaExtentsIndexed(this, &mColliderD, bdat, &holder, 3);
+    LoadBdatAreaPosIndexed(&field_04.x, bdat, &holder, 0);
+    LoadBdatAreaRotationIndexed(&field_10.x, bdat, &holder, 0);
+    LoadBdatAreaExtentsIndexed(&mCollider, bdat, &holder, 0);
+    LoadBdatAreaPosIndexed(&mPosB.x, bdat, &holder, 1);
+    LoadBdatAreaRotationIndexed(&mRotB.x, bdat, &holder, 1);
+    LoadBdatAreaExtentsIndexed(&mColliderB, bdat, &holder, 1);
+    LoadBdatAreaPosIndexed(&mPosC.x, bdat, &holder, 2);
+    LoadBdatAreaRotationIndexed(&mRotC.x, bdat, &holder, 2);
+    LoadBdatAreaExtentsIndexed(&mColliderC, bdat, &holder, 2);
+    LoadBdatAreaPosIndexed(&mPosD.x, bdat, &holder, 3);
+    LoadBdatAreaRotationIndexed(&mRotD.x, bdat, &holder, 3);
+    LoadBdatAreaExtentsIndexed(&mColliderD, bdat, &holder, 3);
 
     CfGimmick_UpdateColliderMatrix();
 
@@ -209,7 +201,7 @@ CfGimmickElv::CfGimmickElv(int row) {
 }
 
 CfGimmickElv::~CfGimmickElv() {
-    CfGimmick_ClearManagerBinding(this);
+    clearManagerBinding();
     field_7C.UnregisterSpawnedObject();
     mMarkerB.UnregisterSpawnedObject();
     mMarkerC.UnregisterSpawnedObject();
@@ -306,7 +298,7 @@ void CfGimmickElv::waitArmed() {
 
 inline void CfGimmickElv::spawnSwitchEffect(const ml::CVec3* pos, f32 angle) {
     if (mSwitchEffect != 0) {
-        CfGimmick_ClearManagerBinding(this);
+        clearManagerBinding();
         switchEffect() = (CfObjectEff*)cf::CfGameManager::createBattleActor(mSwitchEffect, 0);
         if (switchEffect() != 0) {
             switchEffect()->mFieldB0 = (u8*)this;

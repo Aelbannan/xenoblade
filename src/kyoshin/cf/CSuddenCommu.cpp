@@ -234,7 +234,6 @@ extern "C" {
 
     // Commu camera/trigger helpers (retail pre-mangled names; the Fv suffix
     // does not reflect the actual argument counts - see addTableValueWithClamp).
-    void clearPlayerEffect__Q22cf13CfGameManagerFv(void* obj);
     // Camera/trigger object accessors (gmScene is a global pointer).
     int GetZealResult(int);
     void AddZealEffect(void* obj, int arg);
@@ -1035,7 +1034,7 @@ void SuddenCommuInitResetState(CSuddenCommu* commu) {
 // (global flag mask / camera distance) runs the end-of-commu reset; after it
 // the pad dispatch advances the voice-cue on bit 0x8 or reads pad input on
 // bit 0x10. When the tick ends with no dispatch, the live cue object is
-// released (via clearPlayerEffect when the commu just ended, else setChildB59__).
+// released (via CfGameManager::releaseObject when the commu just ended, else setChildB59__).
 int SuddenCommuTickActive(CSuddenCommu* self) {
     // camRun mirrors retail r31 (camera/pad path taken), ended retail r30.
     int camRun;
@@ -1188,7 +1187,7 @@ int SuddenCommuTickActive(CSuddenCommu* self) {
     if (self->field_20p != 0) {
         self->field_20p->field_B0 = 0;
         if (ended != 0) {
-            clearPlayerEffect__Q22cf13CfGameManagerFv(self->field_20p);
+            cf::CfGameManager::releaseObject((cf::CfObject*)self->field_20p);
         } else {
             setChildB59__((void*)self->field_20p, 1);
         }

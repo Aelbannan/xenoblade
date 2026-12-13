@@ -16,18 +16,11 @@
 // C-linkage imports (retail symbol names).
 // ---------------------------------------------------------------------------
 extern "C" {
-void CfGimmick_LoadBdatAreaPosIndexed(cf::CfGimmick* self, f32* out, void* bdat, void* holder, int index);
-void CfGimmick_LoadBdatAreaRotationIndexed(cf::CfGimmick* self, f32* out, void* bdat, void* holder, int index);
-void CfGimmick_LoadBdatAreaExtentsIndexed(cf::CfGimmick* self, cf::CfGimmickCollider* out, void* bdat, void* holder,
-                                          int index);
-void CfGimmick_ClearManagerBinding(cf::CfGimmick* self);
 void CfGimmick_PostGimmickName(u16 resourceId);
 unsigned int CfGimmick_IsMessageSystemBusy(void);
 int CfGimmick_CheckPartyIdLoaded(cf::CfGimmick* self, CfGimmickObject* obj);
-int CfGimmick_CheckStateFlag2CC8(u16 flag);
 int CfGimmick_CheckTriggerGated(u32 mask, cf::CfGimmickCollider* collider, const ml::CVec3* point,
                                 const f32* rotation, CfGimmickObject* obj);
-u16 CfGimmick_PlaySoundAtPos(u16 id, const ml::CVec3* pos);
 void CfGimmick_ApplyPartyMoveSpeedGated(f32 value);
 void setChildB59__(void* obj, s8 val);
 int ScnRes_VertRayForward_E398(ml::CVec3 vec, int a, int b, int c, f32 d, f32 e);
@@ -66,7 +59,7 @@ struct WarpMoveTarget {
 };
 
 static inline CfObjectEff*& warpEffect0(CfGimmickWarp* self) {
-    return reinterpret_cast<CfObjectEff*&>(self->field_78);
+    return self->field_78;
 }
 
 CfGimmickWarp::CfGimmickWarp(int row) {
@@ -89,12 +82,12 @@ CfGimmickWarp::CfGimmickWarp(int row) {
     msgId.w = getBdatStringColumnValue(holder, (const char*)gGimmickBdatColumns[12], row);
     field_6A = msgId.h;
 
-    CfGimmick_LoadBdatAreaPosIndexed(this, &field_04.x, bdat, &holder, 0);
-    CfGimmick_LoadBdatAreaRotationIndexed(this, &field_10.x, bdat, &holder, 0);
-    CfGimmick_LoadBdatAreaExtentsIndexed(this, &mCollider, bdat, &holder, 0);
-    CfGimmick_LoadBdatAreaPosIndexed(this, &mPosB.x, bdat, &holder, 1);
-    CfGimmick_LoadBdatAreaRotationIndexed(this, &mRotB.x, bdat, &holder, 1);
-    CfGimmick_LoadBdatAreaExtentsIndexed(this, &mColliderB, bdat, &holder, 1);
+    LoadBdatAreaPosIndexed(&field_04.x, bdat, &holder, 0);
+    LoadBdatAreaRotationIndexed(&field_10.x, bdat, &holder, 0);
+    LoadBdatAreaExtentsIndexed(&mCollider, bdat, &holder, 0);
+    LoadBdatAreaPosIndexed(&mPosB.x, bdat, &holder, 1);
+    LoadBdatAreaRotationIndexed(&mRotB.x, bdat, &holder, 1);
+    LoadBdatAreaExtentsIndexed(&mColliderB, bdat, &holder, 1);
 
     // The rectype column name starts with the side letter.
     char** columns = (char**)gGimmickBdatColumns;
@@ -144,7 +137,7 @@ CfGimmickWarp::CfGimmickWarp(int row) {
 }
 
 CfGimmickWarp::~CfGimmickWarp() {
-    CfGimmick_ClearManagerBinding(this);
+    clearManagerBinding();
     field_7C.UnregisterSpawnedObject();
     mProximityB.UnregisterSpawnedObject();
 }

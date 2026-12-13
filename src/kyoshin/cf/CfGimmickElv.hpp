@@ -37,7 +37,7 @@ public:
 
     // Spawn the switch effect at a call point, facing the given angle.
     void spawnSwitchEffect(const ml::CVec3* pos, f32 angle);
-    CfObjectEff*& switchEffect() { return reinterpret_cast<CfObjectEff*&>(field_78); }
+    CfObjectEff*& switchEffect() { return field_78; }
 
     /* 0x084 */ ml::CVec3 mPosB;
     /* 0x090 */ ml::CVec3 mPosC;

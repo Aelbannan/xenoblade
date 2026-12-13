@@ -9,8 +9,11 @@
 #include "kyoshin/cf/object/CfObjectMoveApi.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
+#include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/cf/CfGimmickObject.hpp"
+#include "kyoshin/cf/CfBdat.hpp"
+
 static float delta = 0.0f;
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "monolib/scn/code_804BC9EC.hpp"
@@ -61,10 +64,10 @@ using namespace cf;
 
 // Column fetch helpers mirroring retail's (u16)/(u8) truncation round-trip
 // through the ctor frame (same shape as the matched CfGimmickItem ctor).
-static inline u16 ctorCol16(void* table, const char* col, s32 row) {
+static inline u16 ctorCol16(BdatFileData* table, const char* col, s32 row) {
     return (u16)getBdatStringColumnValue(table, col, row);
 }
-static inline u8 ctorCol8(void* table, const char* col, s32 row) {
+static inline u8 ctorCol8(BdatFileData* table, const char* col, s32 row) {
     return (u8)getBdatStringColumnValue(table, col, row);
 }
 
@@ -77,73 +80,69 @@ static inline u8 ctorCol8(void* table, const char* col, s32 row) {
  * a duplicate area id suppresses the initial step-machine start, and the
  * first LOD-matching peer becomes the linked object at +0x168 (both sides).
  */
-extern "C" cf::CfGimmickObject* __ct__cf_CfGimmickObject(
-    cf::CfGimmickObject* self, s32 row, cf::CfGimmickObject** tail, int count,
-    u32* flagWords) {
-    __ct__cf_CfGimmick((void*)self);
-    *(void**)self = (void*)lbl_eu_80534F70;
-    self->field_82 = 1;
-    self->field_194 = 0;
+cf::CfGimmickObject::CfGimmickObject(s32 row, CfGimmickObject** tail, int count,
+                                     u32* flagWords) {
+    field_82 = 1;
+    field_194 = 0;
 
     void* mgr = Bdat_GetTable_AA34();
-    void* holder = ((CfGimmickTableSet*)mgr)->mObjectGimmickBdatTable;
-    char* colBase = lbl_eu_80507B60;
-    self->field_64 = row;
+    BdatFileData* holder = CfBdat::spCurGimListFileData;
+    field_64 = row;
 
-    // Scalar columns from lbl_eu_80507B60 and the gGimmickBdatColumns pointer
+    // Scalar columns (pooled literals) and the gGimmickBdatColumns pointer
     // table, read in the exact retail order.
-    self->field_66 = ctorCol8(holder, &colBase[0], row);
+    field_66 = ctorCol8(holder, "rectype", row);
 
     // Sub-object init: placement vec (+0x04), collider A (+0x1C), collider B
     // (+0xF4), reference point (+0x10); then the vtable slot 0x20 hook.
-    CfGimmick_LoadBdatAreaPos(self, &self->field_04, mgr, &holder);
-    CfGimmick_LoadBdatAreaExtents(self, &self->field_1C, mgr, &holder);
-    CfGimmick_LoadBdatClAreaExtents(self, &self->field_F4, mgr, &holder);
-    CfGimmick_LoadBdatAreaRotation(self, &self->field_10, mgr, &holder);
-    self->vf_801F7930();
+    LoadBdatAreaPos(&field_04.x, mgr, &holder);
+    LoadBdatAreaExtents(&mCollider, mgr, &holder);
+    LoadBdatClAreaExtents(&field_F4, mgr, &holder);
+    LoadBdatAreaRotation(&field_10.x, mgr, &holder);
+    CfGimmick_UpdateColliderMatrix();
 
-    // Scalar columns from lbl_eu_80507B60 and the gGimmickBdatColumns pointer
+    // Scalar columns (pooled literals) and the gGimmickBdatColumns pointer
     // table. Retail interleaves each call with the next column address, so
     // the reads/writes below are kept in the exact retail order.
-    self->field_15E = ctorCol8(holder, &colBase[0x8], row);
-    self->field_161 = ctorCol8(holder, &colBase[0xb], row);
-    self->field_13C = ctorCol16(holder, *(char**)&gGimmickBdatColumns[0x3c], row);
-    self->field_13E = ctorCol16(holder, *(char**)&gGimmickBdatColumns[0x40], row);
-    self->field_6C = ctorCol16(holder, *(char**)&gGimmickBdatColumns[0x34], row);
-    self->field_6E = ctorCol16(holder, *(char**)&gGimmickBdatColumns[0x38], row);
-    self->field_140 = ctorCol16(holder, *(char**)&gGimmickBdatColumns[0x2c], row);
-    self->field_142 = ctorCol16(holder, &colBase[0x13], row);
-    self->field_15F = ctorCol8(holder, &colBase[0x1d], row);
-    self->field_160 = ctorCol8(holder, &colBase[0x26], row);
-    self->field_68 = ctorCol16(holder, &colBase[0x2f], row);
-    self->field_70[0] = ctorCol8(holder, &colBase[0x36], row);
-    self->field_70[1] = ctorCol8(holder, &colBase[0x3d], row);
-    self->field_6A = ctorCol16(holder, &colBase[0x45], row);
-    self->field_156 = ctorCol16(holder, &colBase[0x4d], row);
-    self->field_162 = ctorCol8(holder, &colBase[0x55], row);
-    self->field_163 = ctorCol8(holder, &colBase[0x61], row);
-    self->field_164 = ctorCol8(holder, &colBase[0x6d], row);
-    self->field_144[0] = ctorCol16(holder, &colBase[0x79], row);
-    self->field_144[1] = ctorCol16(holder, &colBase[0x84], row);
-    self->field_144[2] = ctorCol16(holder, &colBase[0x8f], row);
-    self->field_14A[0] = ctorCol16(holder, &colBase[0x9a], row);
-    self->field_14A[1] = ctorCol16(holder, &colBase[0xa5], row);
-    self->field_14A[2] = ctorCol16(holder, &colBase[0xb0], row);
-    self->field_158 = ctorCol16(holder, &colBase[0xbb], row);
-    self->field_15A = ctorCol16(holder, &colBase[0xc5], row);
-    self->field_15C = ctorCol16(holder, &colBase[0xcc], row);
+    field_15E = ctorCol8(holder, "ct", row);
+    field_161 = ctorCol8(holder, "visible", row);
+    field_13C = ctorCol16(holder, *(char**)&gGimmickBdatColumns[0x3c], row);
+    field_13E = ctorCol16(holder, *(char**)&gGimmickBdatColumns[0x40], row);
+    field_6C = ctorCol16(holder, *(char**)&gGimmickBdatColumns[0x34], row);
+    field_6E = ctorCol16(holder, *(char**)&gGimmickBdatColumns[0x38], row);
+    field_140 = ctorCol16(holder, *(char**)&gGimmickBdatColumns[0x2c], row);
+    field_142 = ctorCol16(holder, "named_FLG", row);
+    field_15F = ctorCol8(holder, "popSTIME", row);
+    field_160 = ctorCol8(holder, "popETIME", row);
+    field_68 = ctorCol16(holder, "mapOBJ", row);
+    mLod[0] = ctorCol8(holder, "LODOBJ", row);
+    mLod[1] = ctorCol8(holder, "LODOBJ2", row);
+    field_6A = ctorCol16(holder, "s1MSGID", row);
+    field_156 = ctorCol16(holder, "s2MSGID", row);
+    field_162 = ctorCol8(holder, "s3cleartype", row);
+    field_163 = ctorCol8(holder, "s4cleartype", row);
+    field_164 = ctorCol8(holder, "s3gimENskip", row);
+    field_144[0] = ctorCol16(holder, "s3gimENID1", row);
+    field_144[1] = ctorCol16(holder, "s3gimENID2", row);
+    field_144[2] = ctorCol16(holder, "s3gimENID3", row);
+    field_14A[0] = ctorCol16(holder, "s5gimENID1", row);
+    field_14A[1] = ctorCol16(holder, "s5gimENID2", row);
+    field_14A[2] = ctorCol16(holder, "s5gimENID3", row);
+    field_158 = ctorCol16(holder, "s3touchSE", row);
+    field_15A = ctorCol16(holder, "s3wait", row);
+    field_15C = ctorCol16(holder, "s4wait", row);
 
     // Either non-0.0f id table raises its availability flag.
-    if (self->field_144[0] != 0 || self->field_144[1] != 0 ||
-        self->field_144[2] != 0)
-        self->field_74 |= 0x800;
-    if (self->field_14A[0] != 0 || self->field_14A[1] != 0 ||
-        self->field_14A[2] != 0)
-        self->field_74 |= 0x1000;
+    if (field_144[0] != 0 || field_144[1] != 0 ||
+        field_144[2] != 0)
+        field_74 |= 0x800;
+    if (field_14A[0] != 0 || field_14A[1] != 0 ||
+        field_14A[2] != 0)
+        field_74 |= 0x1000;
 
-    self->field_154 = ctorCol16(holder, &colBase[0xd3], row);
-    self->field_165 = ctorCol8(holder, &colBase[0xdc], row);
-    self->field_150 = ctorCol16(holder, &colBase[0xe7], row);
+    field_154 = ctorCol16(holder, "nextqFLG", row);
+    field_165 = ctorCol8(holder, "nextqstFLG", row);
+    field_150 = ctorCol16(holder, "nextwait", row);
 
     // Per-area tables: the shared column-name slots get the slot digit
     // ('1'/'2') stamped in before each batch of eight columns is read.
@@ -153,7 +152,7 @@ extern "C" cf::CfGimmickObject* __ct__cf_CfGimmickObject(
         char digit = (char)('1' + i);
         for (int k = 0; k < 8; ++k)
             gGimObjAreaColumnNames[k][1] = digit;
-        CfGimmickObjectArea* e = &self->field_84[i];
+        CfGimmickObjectArea* e = &field_84[i];
         e->field_00 = ctorCol16(holder, gGimObjAreaColumnNames[0], row);
         e->field_02 = ctorCol16(holder, gGimObjAreaColumnNames[1], row);
         e->field_04 = ctorCol16(holder, gGimObjAreaColumnNames[2], row);
@@ -164,14 +163,14 @@ extern "C" cf::CfGimmickObject* __ct__cf_CfGimmickObject(
         e->field_0E = ctorCol16(holder, gGimObjAreaColumnNames[7], row);
     }
 
-    self->field_152 = ctorCol16(holder, &colBase[0xf0], row);
+    field_152 = ctorCol16(holder, "s2lockPC", row);
 
     // Per-step entries (5 x 16 bytes). Steps 4+ hard-code field_00 to 0.
     for (int i = 0; i < 5; ++i) {
         char digit = (char)('1' + i);
         for (int k = 0; k < 10; ++k)
             gGimObjStepColumnNames[k][1] = digit;
-        CfGimmickObjectStep* s = &self->field_A4[i];
+        CfGimmickObjectStep* s = &field_A4[i];
         if (i < 4)
             s->field_00 = ctorCol16(holder, gGimObjStepColumnNames[0], row);
         else
@@ -190,17 +189,17 @@ extern "C" cf::CfGimmickObject* __ct__cf_CfGimmickObject(
     // Register both configured LOD tasks unless their shared flag bit is
     // already claimed by another gimmick; registration claims the bit.
     for (int i = 0; i < 2; ++i) {
-        u8 lod = self->field_70[i];
+        u8 lod = mLod[i];
         if (lod == 0)
             continue;
         u32 bit = 1u << (lod & 31);
         u32* word = &flagWords[lod >> 5];
         if ((*word & bit) != 0)
             continue;
-        if ((self->field_161 & 0x2) != 0) {
+        if ((field_161 & 0x2) != 0) {
             CTaskLOD::setLODEnable(lod, 0);
             ScnData_FwdB7DD4(getScnHandle(), lod);
-        } else if (self->field_162 != 0 || self->field_163 != 0) {
+        } else if (field_162 != 0 || field_163 != 0) {
             CTaskLOD::setLODEnable(lod, 1);
             ScnData_FwdB7D9C(getScnHandle(), lod);
         }
@@ -208,101 +207,89 @@ extern "C" cf::CfGimmickObject* __ct__cf_CfGimmickObject(
         *word |= bit;
     }
 
-    if ((self->field_C9 & 0x40) != 0)
-        self->field_74 |= 0x100;
+    if ((field_C9 & 0x40) != 0)
+        field_74 |= 0x100;
 
     // Active-mode seeding: reset the step machine, and when either high mode
     // bit is set force mode 3 and clear the working state.
     int stepInit = 1;
-    self->field_188 = 0;
-    self->field_18C = 0;
-    if ((self->field_15E & 0xC0) != 0) {
-        if ((self->field_15E & 0x40) != 0) {
-            self->field_74 |= 0x01000000;
+    field_188 = 0;
+    field_18C = 0;
+    if ((field_15E & 0xC0) != 0) {
+        if ((field_15E & 0x40) != 0) {
+            field_74 |= 0x01000000;
             stepInit = 0;
         }
-        u16 f66 = self->field_66 | 0x8000;
-        self->field_15E = 3;
-        u32 f74 = self->field_74 | 0x8000;
-        self->field_74 = f74;
-        self->field_1C.kind = 0;
-        self->field_F4.kind = 0;
-        self->field_66 = f66 & 0xFFDE;
+        u16 f66 = field_66 | 0x8000;
+        field_15E = 3;
+        u32 f74 = field_74 | 0x8000;
+        field_74 = f74;
+        mCollider.kind = 0;
+        field_F4.kind = 0;
+        field_66 = f66 & 0xFFDE;
     }
-    if ((self->field_66 & 0x8061) == 0 && self->field_1C.kind == 0 &&
-        self->field_F4.kind == 0)
-        self->field_66 |= 0x8000;
+    if ((field_66 & 0x8061) == 0 && mCollider.kind == 0 &&
+        field_F4.kind == 0)
+        field_66 |= 0x8000;
 
-    if ((self->field_66 & 0x20) != 0) {
+    if ((field_66 & 0x20) != 0) {
         // Collision-gated: run the availability chain and jump straight to
         // step 3 when the map object and both checks pass.
-        if (CfGimmick_CheckStateFlag2CC8(self->field_64) != 0 &&
-            self->GimObjGateOnStateFlags() != 0 && self->GimObjGateStepAvailability() != 0) {
-            GimObjActivateStepRange(self, 0, 3);
-            self->field_188 = 3;
+        if (CfGimmick_CheckStateFlag2CC8(field_64) != 0 &&
+            GimObjGateOnStateFlags() != 0 && GimObjGateStepAvailability() != 0) {
+            GimObjActivateStepRange(this, 0, 3);
+            field_188 = 3;
         }
-    } else if (self->field_15E == 3) {
-        self->field_74 |= 0x200;
-        if (CfGimmick_CheckStateFlag2CC8(self->field_64) != 0) {
-            self->field_74 &= ~0x8200u;
+    } else if (field_15E == 3) {
+        field_74 |= 0x200;
+        if (CfGimmick_CheckStateFlag2CC8(field_64) != 0) {
+            field_74 &= ~0x8200u;
             // Duplicate-area suppression: another spawned object sharing our
             // LOD id and any area/effect id blocks the initial step-5 start.
             int uniq = 1;
-            u8 lod = self->field_70[0];
+            u8 lod = mLod[0];
             if (lod != 0) {
                 for (int j = 0; j < count; ++j) {
                     cf::CfGimmickObject* o = tail[j];
-                    if (o->field_70[0] != lod)
+                    if (o->mLod[0] != lod)
                         continue;
-                    if (o->field_140 == self->field_64 ||
-                        o->field_84[0].field_08 == self->field_64 ||
-                        o->field_84[1].field_08 == self->field_64) {
+                    if (o->field_140 == field_64 ||
+                        o->field_84[0].field_08 == field_64 ||
+                        o->field_84[1].field_08 == field_64) {
                         uniq = 0;
                         break;
                     }
                 }
             }
             if (uniq != 0 && stepInit != 0)
-                GimObjActivateStepRange(self, 0, 5);
+                GimObjActivateStepRange(this, 0, 5);
             else
-                self->field_188 = 6;
+                field_188 = 6;
         }
     }
 
     // Link the first container entry sharing our first LOD id as the peer
     // (+0x168, wired on both sides).
-    self->field_168 = 0;
-    if (self->field_70[0] != 0) {
+    field_168 = 0;
+    if (mLod[0] != 0) {
         for (int j = 0; j < count; ++j) {
             cf::CfGimmickObject* o = tail[j];
-            if (o->field_70[0] == self->field_70[0]) {
-                self->field_168 = o;
-                o->field_168 = self;
+            if (o->mLod[0] == mLod[0]) {
+                field_168 = o;
+                o->field_168 = this;
                 break;
             }
         }
     }
 
     // Neither special-effect bit set means the per-frame driver starts busy.
-    if ((self->field_161 & 0x4) == 0 && (self->field_161 & 0x10) == 0)
-        self->field_74 |= 0x08000000;
-    return self;
-}
-
-// Rebuild both collider matrices from the object's basis (+0x04) and the
-// reference point (+0x10); collider A lives at +0x1C, collider B at +0xF4.
-void GimObjRebuildColliders(cf::CfGimmickObject* gimObj) {
-    gimObj->field_1C.BuildColliderMtx(gimObj->field_04, &gimObj->field_10);
-    gimObj->field_F4.BuildColliderMtx(gimObj->field_04, &gimObj->field_10);
+    if ((field_161 & 0x4) == 0 && (field_161 & 0x10) == 0)
+        field_74 |= 0x08000000;
 }
 
 cf::CfGimmickObject::~CfGimmickObject() {
-    *(void**)this = (void*)lbl_eu_80534F70;
-    CfGimmick_ClearManagerBinding((void*)this);
-    this->field_7C.UnregisterSpawnedObject();
-    __dt__Q22cf9CfGimmickFv((void*)this, 0);
-    // MWCC appends the deleting-dtor prologue (null guard) and epilogue
-    // (delete-flag ? operator delete(this) : skip) automatically.
+    clearManagerBinding();
+    field_7C.UnregisterSpawnedObject();
 }
 
 // GimObjDriveStepMachine - step-machine driver. While the step index stays below 6,
@@ -310,38 +297,38 @@ cf::CfGimmickObject::~CfGimmickObject() {
 // field_74 0x400 gate: the sStepStateHandlers PMF table when set, otherwise the
 // GimObjUpdateStepCountdowns helper (which may clear work via CfGimmick_SetGlobalFlag8) or the
 // sGateStateHandlers PMF table. Stop on a 0 return and run the cleanup hook.
-extern "C" void GimObjDriveStepMachine(cf::CfGimmickObject* gimObj) {
-    while (gimObj->field_188 < 6) {
-        if (gimObj->isFlag(0x80000))
-            gimObj->setFlag(0x40000);
-        if (!gimObj->isFlag(0x400)) {
-            if (GimObjUpdateStepCountdowns(gimObj) != 0) {
-                if (gimObj->isFlag(0x200))
+void cf::CfGimmickObject::CfGimmick_Update() {
+    while (field_188 < 6) {
+        if (isFlag(0x80000))
+            setFlag(0x40000);
+        if (!isFlag(0x400)) {
+            if (GimObjUpdateStepCountdowns(this) != 0) {
+                if (isFlag(0x200))
                     CfGimmick_SetGlobalFlag8();
                 break;
             }
-            if ((gimObj->*cf::CfGimmickObject::sGateStateHandlers[gimObj->field_188])() == 0)
+            if ((this->*sGateStateHandlers[field_188])() == 0)
                 break;
-            gimObj->setFlag(0x400);
+            setFlag(0x400);
         } else {
-            if ((gimObj->*cf::CfGimmickObject::sStepStateHandlers[gimObj->field_188])() == 0)
+            if ((this->*sStepStateHandlers[field_188])() == 0)
                 break;
         }
     }
-    GimObjCleanupStepMachine(gimObj);
+    GimObjCleanupStepMachine(this);
 }
 
-void GimObjSetBusyBit(void* gimObj) {
-    ((cf::CfGimmickObject*)gimObj)->field_74 |= 0x10000;
+void cf::CfGimmickObject::setBusyBit() {
+    field_74 |= 0x10000;
 }
 
-extern "C" void GimObjClearStepBits(cf::CfGimmickObject* gimObj) {
-    gimObj->field_74 &= ~0x18000;
+void cf::CfGimmickObject::clearStepBits() {
+    field_74 &= ~0x18000;
 }
 
-extern "C" void GimObjFinishStep(cf::CfGimmickObject* gimObj) {
-    gimObj->field_188 = 6;
-    gimObj->field_74 = 0;
+void cf::CfGimmickObject::finishStep() {
+    field_188 = 6;
+    field_74 = 0;
 }
 
 // GimObjActivateStepRange - step-range activation. Re-seeds the step machine from the
@@ -450,20 +437,20 @@ void GimObjActivateStepRange(cf::CfGimmickObject* gimObj, int a, int b) {
     }
 
     if (mgrId != 0) {
-        CfGimmick_ClearManagerBinding(gimObj);
-        cf::CfObjectModel* mgr =
-            (cf::CfObjectModel*)cf::CfGameManager::createBattleActor(mgrId, 0);
-        gimObj->field_78 = mgr;
-        if (mgr != 0)
-            mgr->mSubObjB0 = gimObj;
+        gimObj->clearManagerBinding();
+        cf::CfObjectEff* eff =
+            (cf::CfObjectEff*)cf::CfGameManager::createBattleActor(mgrId, 0);
+        gimObj->field_78 = eff;
+        if (eff != 0)
+            eff->mFieldB0 = (u8*)gimObj;
         if ((effFlags & 0x10) != 0) {
             // Attach position basis (+0x04) and the reference height so the
             // area manager tracks the gimmick.
-            gimObj->field_78->CfObject_setMoveTargetVec((const ml::CVec3*)gimObj->field_04);
+            gimObj->field_78->CfObject_setMoveTargetVec(&gimObj->field_04);
             gimObj->field_78->CfObject_setMoveHeadAngle(gimObj->field_10.y);
         }
     } else if (effClear != 0) {
-        CfGimmick_ClearManagerBinding(gimObj);
+        gimObj->clearManagerBinding();
     }
 
     // The 0x18000 flag pair forces the pending sound to be dropped.
@@ -494,7 +481,7 @@ void GimObjActivateStepRange(cf::CfGimmickObject* gimObj, int a, int b) {
     // Per-LOD refresh: scan [a, b) for the last LOD control byte / frame
     // count, then dispatch the task updates on both registered LOD slots.
     for (int i = 0; i < 2; i++) {
-        u8 lod = gimObj->field_70[i];
+        u8 lod = gimObj->mLod[i];
         if (lod == 0)
             continue;
         u8 lastId = 0;
@@ -555,22 +542,21 @@ void GimObjActivateStepRange(cf::CfGimmickObject* gimObj, int a, int b) {
 // Refresh the per-LOD task registrations and the linked map object.
 void GimObjRefreshLodTasks(cf::CfGimmickObject* gimObj, int mode) {
     for (int i = 0; i < 2; i++) {
-        if (gimObj->field_70[i] != 0) {
-            CTaskLOD::setLODEnable(gimObj->field_70[i], mode);
+        if (gimObj->mLod[i] != 0) {
+            CTaskLOD::setLODEnable(gimObj->mLod[i], mode);
             if (mode != 0) {
-                ScnData_FwdB7D9C(getScnHandle(), gimObj->field_70[i]);
+                ScnData_FwdB7D9C(getScnHandle(), gimObj->mLod[i]);
             } else {
-                ScnData_FwdB7DD4(getScnHandle(), gimObj->field_70[i]);
+                ScnData_FwdB7DD4(getScnHandle(), gimObj->mLod[i]);
             }
         }
     }
 
     if (gimObj->field_68 != 0) {
-        ::CfGimmickObject* obj = (::CfGimmickObject*)ArtsSelect_GetEntry(gimObj->field_68);
-        if (obj != 0) {
-            cf::CfGimmickObject* mapObj = (cf::CfGimmickObject*)obj;
-            ((cf::CfObject*)mapObj)->setPointEnabled(mode);
-            ColiSetMoveEnableFlag(mapObj->field_60C, mode);
+        cf::CfObjectMove* mapObj = (cf::CfObjectMove*)ArtsSelect_GetEntry(gimObj->field_68);
+        if (mapObj != 0) {
+            mapObj->setPointEnabled(mode);
+            ColiSetMoveEnableFlag(mapObj->_60C_region, mode);
         }
     }
 }
@@ -630,19 +616,19 @@ int GimObjUpdateStepCountdowns(cf::CfGimmickObject* self) {
             if (v <= 0.0f) {
                 self->clrFlag(0x2);
                 for (int i = 0; i < 2; i++) {
-                    if (self->field_70[i] != 0)
-                        CTaskLOD::refreshLOD(self->field_70[i], 1.0f);
+                    if (self->mLod[i] != 0)
+                        CTaskLOD::refreshLOD(self->mLod[i], 1.0f);
                 }
             } else if (v / (f32)self->field_18A < 1.0f) {
                 f32 alpha = 1.0f - v / (f32)self->field_18A;
                 for (int i = 0; i < 2; i++) {
-                    if (self->field_70[i] != 0)
-                        CTaskLOD::refreshLOD(self->field_70[i], alpha);
+                    if (self->mLod[i] != 0)
+                        CTaskLOD::refreshLOD(self->mLod[i], alpha);
                 }
             } else {
                 for (int i = 0; i < 2; i++) {
-                    if (self->field_70[i] != 0)
-                        CTaskLOD::refreshLOD(self->field_70[i], 0.0f);
+                    if (self->mLod[i] != 0)
+                        CTaskLOD::refreshLOD(self->mLod[i], 0.0f);
                 }
             }
             result = 1;
@@ -661,14 +647,14 @@ int GimObjUpdateStepCountdowns(cf::CfGimmickObject* self) {
                     self->clrFlag(0x4);
                     GimObjRefreshLodTasks(self, 0);
                     for (int i = 0; i < 2; i++) {
-                        if (self->field_70[i] != 0)
-                            CTaskLOD::refreshLOD(self->field_70[i], 1.0f);
+                        if (self->mLod[i] != 0)
+                            CTaskLOD::refreshLOD(self->mLod[i], 1.0f);
                     }
                 } else {
                     f32 alpha = v / (f32)self->field_18A;
                     for (int i = 0; i < 2; i++) {
-                        if (self->field_70[i] != 0)
-                            CTaskLOD::refreshLOD(self->field_70[i], alpha);
+                        if (self->mLod[i] != 0)
+                            CTaskLOD::refreshLOD(self->mLod[i], alpha);
                     }
                 }
             } else {
@@ -685,13 +671,13 @@ int GimObjUpdateStepCountdowns(cf::CfGimmickObject* self) {
             } else {
                 f32 step = v / 120.0f * dt;
                 for (int i = 0; i < 2; i++) {
-                    if (self->field_70[i] != 0) {
-                        f32 dist = CTaskLOD::getLODDistance(self->field_70[i]);
-                        f32 level = CTaskLOD::getLODLevel(self->field_70[i]);
+                    if (self->mLod[i] != 0) {
+                        f32 dist = CTaskLOD::getLODDistance(self->mLod[i]);
+                        f32 level = CTaskLOD::getLODLevel(self->mLod[i]);
                         f32 next = dist + step;
                         if (level <= next)
                             next -= level;
-                        CTaskLOD::removeLODEntry(self->field_70[i], next);
+                        CTaskLOD::removeLODEntry(self->mLod[i], next);
                     }
                 }
                 result = 1;
@@ -706,9 +692,9 @@ int GimObjUpdateStepCountdowns(cf::CfGimmickObject* self) {
                 self->field_74 = cleared;
                 if (flags & 0x40000000) {
                     for (int i = 0; i < 2; i++) {
-                        if (self->field_70[i] != 0) {
-                            CTaskLOD::removeLODEntry(self->field_70[i], 0.0f);
-                            CTaskLOD::attachLODObject(self->field_70[i], 0);
+                        if (self->mLod[i] != 0) {
+                            CTaskLOD::removeLODEntry(self->mLod[i], 0.0f);
+                            CTaskLOD::attachLODObject(self->mLod[i], 0);
                         }
                     }
                     self->clrFlag(0x40000000);
@@ -754,7 +740,7 @@ void GimObjUpdateStep(cf::CfGimmickObject* self) {
     }
 
     for (int i = 0; i < 2; i++) {
-        u8 lod = self->field_70[i];
+        u8 lod = self->mLod[i];
         if (lod != 0)
             GimObjApplyLodFrame(self, lod, (const CfGimmickLodFrame*)step);
     }
@@ -766,7 +752,7 @@ void GimObjUpdateStep(cf::CfGimmickObject* self) {
     }
 
     if (step->field_08 & 0x4) {
-        CfGimmick_ClearManagerBinding(self);
+        self->clearManagerBinding();
     } else if ((step->field_08 & 0x40) && self->field_78 != 0) {
         self->field_180 = 30.0f;
     }
@@ -787,14 +773,14 @@ void GimObjUpdateStep(cf::CfGimmickObject* self) {
     }
 
     if (step->field_07 != 0) {
-        CfGimmick_ClearManagerBinding(self);
-        cf::CfObjectModel* mgr =
-            (cf::CfObjectModel*)cf::CfGameManager::createBattleActor(step->field_07, 0);
-        self->field_78 = mgr;
-        if (mgr != 0) {
-            mgr->mSubObjB0 = self;
+        self->clearManagerBinding();
+        cf::CfObjectEff* eff =
+            (cf::CfObjectEff*)cf::CfGameManager::createBattleActor(step->field_07, 0);
+        self->field_78 = eff;
+        if (eff != 0) {
+            eff->mFieldB0 = (u8*)self;
             if (step->field_08 & 0x10) {
-                self->field_78->CfObject_setMoveTargetVec((const ml::CVec3*)self->field_04);
+                self->field_78->CfObject_setMoveTargetVec(&self->field_04);
                 self->field_78->CfObject_setMoveHeadAngle(self->field_10.y);
             }
         }
@@ -823,11 +809,11 @@ void GimObjUpdateStep(cf::CfGimmickObject* self) {
                 self->field_80 = cf::CfSoundMan::playActorSound(1, step->field_0A, 0, 0, 1.0f);
             } else {
                 if (f & 0x20)
-                    self->field_80 = CfGimmick_PlaySoundAtPosScaled(step->field_0A, self->field_04, 240.0f);
+                    self->field_80 = CfGimmick_PlaySoundAtPosScaled(step->field_0A, &self->field_04, 240.0f);
                 else if (f & 0x40)
-                    self->field_80 = CfGimmick_PlaySoundAtPosScaled(step->field_0A, self->field_04, 120.0f);
+                    self->field_80 = CfGimmick_PlaySoundAtPosScaled(step->field_0A, &self->field_04, 120.0f);
                 else
-                    self->field_80 = CfGimmick_PlaySoundAtPos(step->field_0A, self->field_04);
+                    self->field_80 = CfGimmick_PlaySoundAtPos(step->field_0A, &self->field_04);
                 if (self->field_80 != 0xFFFF && (step->field_0E & 0x2))
                     CfSoundMan_WriteSlotGain(1, self->field_80, 0x10);
             }
@@ -888,7 +874,7 @@ void GimObjApplyLodFrame(cf::CfGimmickObject* self, u8 lod,
                 self->setFlag(0x8);
                 self->field_174 = 120.0f;
                 for (int i = 0; i < 2; i++) {
-                    u8* id = &self->field_70[i];
+                    u8* id = &self->mLod[i];
                     if (*id != 0) {
                         f32 dist = CTaskLOD::getLODDistance(*id);
                         f32 level = CTaskLOD::getLODLevel(*id);
@@ -1158,7 +1144,7 @@ int GimObjTickStepCountdown(cf::CfGimmickObject* gimObj) {
             gimObj->field_170 = 30.0f;
             if (gimObj->field_80 != 0xFFFF)
                 CfSoundMan_ApplySlotStop(1, gimObj->field_80, 0xa);
-            gimObj->field_80 = CfGimmick_PlaySoundAtPos(gimObj->field_158, gimObj->field_04);
+            gimObj->field_80 = CfGimmick_PlaySoundAtPos(gimObj->field_158, &gimObj->field_04);
             if (gGimmickPartyFlags & 0x8)
                 gimObj->setFlag(0x800000);
             return 1;
@@ -1176,7 +1162,7 @@ int GimObjTickStepCountdown(cf::CfGimmickObject* gimObj) {
 // volume (CfSoundMan_TouchSlotById +0x1C) is forced to 0/1 by the global 0x8 flag.
 void GimObjCleanupStepMachine(cf::CfGimmickObject* self) {
     if (self->isFlag(0x40000) && !(gGimmickPartyFlags & 0x8)) {
-        self->field_7C.UpdateProximity((const ml::CVec3*)self->field_04, self->field_6A, 5.0f, 0, 0);
+        self->field_7C.UpdateProximity(&self->field_04, self->field_6A, 5.0f, 0, 0);
         self->clrFlag(0x40000);
     } else {
         self->field_7C.UnregisterSpawnedObject();
@@ -1187,7 +1173,7 @@ void GimObjCleanupStepMachine(cf::CfGimmickObject* self) {
             self->field_180 -= Scn_GetFrameDelta(gmScene);
             if (self->field_180 <= 0.0f) {
                 self->field_180 = 0.0f;
-                CfGimmick_ClearManagerBinding(self);
+                self->clearManagerBinding();
             } else {
                 f32 v[4];
                 v[3] = self->field_180 / 30.0f;
@@ -1216,11 +1202,11 @@ void GimObjCleanupStepMachine(cf::CfGimmickObject* self) {
                 break;
             default:
                 if (self->field_192 == 2)
-                    self->field_80 = CfGimmick_PlaySoundAtPosScaled(self->field_190, self->field_04, 240.0f);
+                    self->field_80 = CfGimmick_PlaySoundAtPosScaled(self->field_190, &self->field_04, 240.0f);
                 else if (self->field_192 == 1)
-                    self->field_80 = CfGimmick_PlaySoundAtPosScaled(self->field_190, self->field_04, 120.0f);
+                    self->field_80 = CfGimmick_PlaySoundAtPosScaled(self->field_190, &self->field_04, 120.0f);
                 else
-                    self->field_80 = CfGimmick_PlaySoundAtPos(self->field_190, self->field_04);
+                    self->field_80 = CfGimmick_PlaySoundAtPos(self->field_190, &self->field_04);
                 if (self->isFlag(0x200000) && self->field_80 != 0xFFFF)
                     CfSoundMan_WriteSlotGain(1, self->field_80, 0x10);
                 break;
@@ -1263,6 +1249,13 @@ inline bool cf::CfGimmickObject::pollNamePost(u16 id) {
         return true;
     }
     return false;
+}
+
+// Rebuild both collider matrices from the object's basis (+0x04) and the
+// reference point (+0x10); collider A lives at +0x1C, collider B at +0xF4.
+void cf::CfGimmickObject::CfGimmick_UpdateColliderMatrix() {
+    mCollider.BuildColliderMtx(&field_04.x, &field_10);
+    field_F4.BuildColliderMtx(&field_04.x, &field_10);
 }
 
 int cf::CfGimmickObject::GimObjGateOnStateFlags() {
@@ -1364,7 +1357,7 @@ int cf::CfGimmickObject::GimObjTickStepGate() {
             }
         }
     }
-    if (CfGimmick_QueryTrigger(field_66, &field_1C, (const ml::CVec3*)field_04, &field_10.x,
+    if (CfGimmick_QueryTrigger(field_66, &mCollider, &field_04, &field_10.x,
                                field_7C.field_00) != 0) {
         for (int i = 0; i < 2; i++) {
             CfGimmickObjectArea* area = &field_84[i];
@@ -1396,7 +1389,7 @@ int cf::CfGimmickObject::GimObjDriveSpawnEffects() {
     int result = 1;
     u16 mode = field_66;
     if (mode & 0x20) {
-        if (CfGimmick_QueryTrigger(mode, &field_1C, (const ml::CVec3*)field_04, &field_10.x,
+        if (CfGimmick_QueryTrigger(mode, &mCollider, &field_04, &field_10.x,
                                    field_7C.field_00) != 0) {
             result = 1;
             CfGimmick_TriggerSound2CC8(field_64, 0);
@@ -1406,13 +1399,13 @@ int cf::CfGimmickObject::GimObjDriveSpawnEffects() {
     } else if (mode != 0 && field_F4.kind != 0) {
         if (mode & 0x1) {
             if (jumptable_eu_80535830[field_F4.kind](&field_F4, &gGimmickAnchorPoint,
-                                                     (const ml::CVec3*)field_04) != 0)
+                                                     &field_04) != 0)
                 result = 0;
         } else if (mode & 0xC0) {
             CfGimmickList* list = getReslistB48();
             for (CfGimmickListNode* n = list->head->next; n != list->head; n = n->next) {
                 if (jumptable_eu_80535830[field_F4.kind](&field_F4, n->object->CfObject_getPosVector(),
-                                                         (const ml::CVec3*)field_04) != 0) {
+                                                         &field_04) != 0) {
                     result = 0;
                     break;
                 }
@@ -1422,14 +1415,14 @@ int cf::CfGimmickObject::GimObjDriveSpawnEffects() {
                     cf::CfObjectMove* pc = cf::CfGameManager::getPlayer(0);
                     if (pc != 0 &&
                         jumptable_eu_80535830[field_F4.kind](&field_F4, pc->CfObject_getPosVector(),
-                                                             (const ml::CVec3*)field_04) != 0)
+                                                             &field_04) != 0)
                         result = 0;
                 } else {
                     for (int i = 0; i < 3; i++) {
                         cf::CfObjectMove* pc = cf::CfGameManager::getPlayer(i);
                         if (pc != 0 &&
                             jumptable_eu_80535830[field_F4.kind](&field_F4, pc->CfObject_getPosVector(),
-                                                                 (const ml::CVec3*)field_04) != 0) {
+                                                                 &field_04) != 0) {
                             result = 0;
                             break;
                         }
@@ -1440,7 +1433,7 @@ int cf::CfGimmickObject::GimObjDriveSpawnEffects() {
             CfGimmickList* list = getReslistB68();
             for (CfGimmickListNode* n = list->head->next; n != list->head; n = n->next) {
                 if (jumptable_eu_80535830[field_F4.kind](&field_F4, n->object->CfObject_getPosVector(),
-                                                         (const ml::CVec3*)field_04) != 0) {
+                                                         &field_04) != 0) {
                     result = 0;
                     break;
                 }
@@ -1449,14 +1442,14 @@ int cf::CfGimmickObject::GimObjDriveSpawnEffects() {
             cf::CfObjectMove* pc = cf::CfGameManager::getPlayer(0);
             if (pc != 0 &&
                 jumptable_eu_80535830[field_F4.kind](&field_F4, pc->CfObject_getPosVector(),
-                                                     (const ml::CVec3*)field_04) != 0)
+                                                     &field_04) != 0)
                 result = 0;
         } else {
             for (int i = 0; i < 3; i++) {
                 cf::CfObjectMove* pc = cf::CfGameManager::getPlayer(i);
                 if (pc != 0 &&
                     jumptable_eu_80535830[field_F4.kind](&field_F4, pc->CfObject_getPosVector(),
-                                                         (const ml::CVec3*)field_04) != 0) {
+                                                         &field_04) != 0) {
                     result = 0;
                     break;
                 }
@@ -1530,7 +1523,7 @@ int cf::CfGimmickObject::GimObjDriveSpawnEffects() {
                         CfPlayerBase* base = found[j];
                         base->field_3F04 |= 0x40;
                         base->field_3F08 |= 0x08000000;
-                        reinterpret_cast<cf::CfGameManager*>(static_cast<CfPlayerSpot*>(base))->clearPlayerEffect();
+                        cf::CfGameManager::releaseObject((cf::CfObject*)static_cast<CfPlayerSpot*>(base));
                     }
                 }
             }

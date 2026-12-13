@@ -57,12 +57,10 @@
 // CtrlPc.cpp's camera/object helpers (mask-3 resets). Include-only: owned
 // elsewhere.
 #define cfCam_setClear04 ctrlPcFunc_8006BBF4
-#define appendObjectById ctrlPcFunc_800F6D50
 
 #define GetZealResult ctrlPcFunc_8017FD4C
 #include "kyoshin/cf/CtrlPlayerObj.hpp"
 #undef cfCam_setClear04
-#undef appendObjectById
 
 #undef GetZealResult
 // Full battle-manager class for resetBattlePresentation's real slot-0x1C call

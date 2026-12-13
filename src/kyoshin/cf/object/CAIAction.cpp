@@ -1222,11 +1222,11 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
     case 6: {
         if (((cf::CBattleState*)((u8*)self->unkB14 + 8))->CBattleState_isStatusActive(0x11)) {
             void* o = ((cf::CBattleState*)((u8*)self->unkB14 + 8))->CBattleState_findStatusEntry(0x11);
-            appendObjectById(holder.get(), *(u32*)((u8*)o + 0x10));
+            holder.get()->appendObjectById(*(u32*)((u8*)o + 0x10));
         } else if (self->unkB18) {
             void* v = MapFx_ResolveOwner(findObjectById((int)self->unkB18));
             if (v && ((cf::CActorParam*)v)->CActorParam_isBattleLocked() == 0)
-                appendObjectById(holder.get(), (u32)self->unkB18);
+                holder.get()->appendObjectById((u32)self->unkB18);
             else
                 self->unkB18 = 0;
         } else {
@@ -1236,9 +1236,9 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
                 u32 mf = *(u32*)(moveBase + 0x64);
                 if (mf & 0x2) {
                     if (!(((cf::CfObjectActor*)v)->unk64 & 0x2))
-                        appendObjectById(holder.get(), (u32)(uintptr_t)((cf::CObjectParam*)moveBase)->CObjectParam_getSelfObjectId());
+                        holder.get()->appendObjectById((u32)(uintptr_t)((cf::CObjectParam*)moveBase)->CObjectParam_getSelfObjectId());
                 } else if (!(((cf::CfObjectActor*)v)->unk64 & 0x4)) {
-                    appendObjectById(holder.get(), (u32)(uintptr_t)((cf::CObjectParam*)moveBase)->CObjectParam_getSelfObjectId());
+                    holder.get()->appendObjectById((u32)(uintptr_t)((cf::CObjectParam*)moveBase)->CObjectParam_getSelfObjectId());
                 }
             }
         }
@@ -1246,13 +1246,13 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
     }
 
     case 35:
-        appendObjectById(holder.get(), *(u32*)((const u8*)c + 0x00));
+        holder.get()->appendObjectById(*(u32*)((const u8*)c + 0x00));
         break;
 
     case 36: {
         void* v = MapFx_ResolveOwner(findObjectById(*(u32*)((const u8*)c + 0x00)));
         if (v)
-            appendObjectById(holder.get(), (u32)(uintptr_t)aiMoveBaseSelfId((u8*)v));
+            holder.get()->appendObjectById((u32)(uintptr_t)aiMoveBaseSelfId((u8*)v));
         break;
     }
 
@@ -1260,11 +1260,11 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
     case 10: {
         if (((cf::CBattleState*)((u8*)self->unkB14 + 8))->CBattleState_isStatusActive(0x11)) {
             void* o = ((cf::CBattleState*)((u8*)self->unkB14 + 8))->CBattleState_findStatusEntry(0x11);
-            appendObjectById(holder.get(), *(u32*)((u8*)o + 0x10));
+            holder.get()->appendObjectById(*(u32*)((u8*)o + 0x10));
         } else if (self->unkB18) {
             void* v = MapFx_ResolveOwner(findObjectById((int)self->unkB18));
             if (v && ((cf::CActorParam*)v)->CActorParam_isBattleLocked() == 0)
-                appendObjectById(holder.get(), (u32)self->unkB18);
+                holder.get()->appendObjectById((u32)self->unkB18);
             else
                 self->unkB18 = 0;
         } else {
@@ -1273,13 +1273,13 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
                 filter = 0x20;
             holder.get()->startEnumObjects(filter, 0x800);
             if (holder.get()->mObjList.mCount == 0)
-                appendObjectById(holder.get(), (u32)(uintptr_t)aiMoveBaseSelfId((u8*)self->unkB14));
+                holder.get()->appendObjectById((u32)(uintptr_t)aiMoveBaseSelfId((u8*)self->unkB14));
         }
         break;
     }
 
     case 2:
-        appendObjectById(holder.get(), ((cf::CfObjectActor*)self->unkB14)->field_0x74);
+        holder.get()->appendObjectById(((cf::CfObjectActor*)self->unkB14)->field_0x74);
         break;
 
     case 4:
@@ -1296,7 +1296,7 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
                 if (obj)
                     obj = (u8*)obj - 0x3E9C;
                 // unconditional lwzu deref (retail null path quirk).
-                appendObjectById(holder.get(), (u32)(uintptr_t)aiMoveBaseSelfId(obj));
+                holder.get()->appendObjectById((u32)(uintptr_t)aiMoveBaseSelfId(obj));
             }
         }
         break;
@@ -1339,14 +1339,14 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
                     filter = 0x80000000;
                 h2.get()->startEnumObjects(filter, 0);
             }
-            appendObjectById(holder.get(), (u32)(uintptr_t)aiMoveBaseSelfId((u8*)self->unkB14));
+            holder.get()->appendObjectById((u32)(uintptr_t)aiMoveBaseSelfId((u8*)self->unkB14));
             for (i = 0; i < h2.get()->mObjList.mCount; i++) {
                 void* sub = h2.get()->getObjectAt(i);
                 void* base = sub;
                 if (sub)
                     base = (u8*)sub - 0x3E9C;
                 if (base != (void*)self->unkB14)
-                    appendObjectById(holder.get(), (u32)(uintptr_t)aiMoveBaseSelfId(base));
+                    holder.get()->appendObjectById((u32)(uintptr_t)aiMoveBaseSelfId(base));
             }
         }
         break;
@@ -1357,7 +1357,7 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
         if (b != 0) {
             u32 val = *(u32*)((u8*)b + 0x00);
             if (val != 0)
-                appendObjectById(holder.get(), val);
+                holder.get()->appendObjectById(val);
         }
         break;
     }
@@ -1367,7 +1367,7 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
         if (b != 0) {
             u32 val = *(u32*)((u8*)b + 0x04);
             if (val != 0)
-                appendObjectById(holder.get(), val);
+                holder.get()->appendObjectById(val);
         }
         break;
     }
@@ -1385,7 +1385,7 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
         s32 want = (s32)sel - 13;
         while (node) {
             if (want == (s32)(u16)*(u16*)((u8*)node + 0x8C)) {
-                appendObjectById(holder.get(), *(u32*)((u8*)node + 0x74));
+                holder.get()->appendObjectById(*(u32*)((u8*)node + 0x74));
                 break;
             }
             getInstance();
@@ -1479,7 +1479,7 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
                     obj = (void*)(uintptr_t)((cf::CObjectParam*)cf::CfGameManager::getPlayer(0))->CObjectParam_getSelfObjectId();
             }
         done1:
-            appendObjectById(holder.get(), (u32)(uintptr_t)obj);
+            holder.get()->appendObjectById((u32)(uintptr_t)obj);
         }
         break;
     }
@@ -1503,7 +1503,7 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
                     obj = (void*)(uintptr_t)((cf::CObjectParam*)cf::CfGameManager::getPlayer(0))->CObjectParam_getSelfObjectId();
             }
         done2:
-            appendObjectById(holder.get(), (u32)(uintptr_t)obj);
+            holder.get()->appendObjectById((u32)(uintptr_t)obj);
         }
         break;
     }
@@ -1572,13 +1572,13 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
     }
 
     case 59:
-        resortByActorValue(holder.get());
+        holder.get()->resortByActorValue();
         holder.get()->filterValueBelow(0, 0.2f);
         holder.get()->filterActorStatus(0x1C, 2);
         break;
 
     case 60:
-        resortByActorValue(holder.get());
+        holder.get()->resortByActorValue();
         holder.get()->filterActorStatus(0x1C, 0);
         break;
 
@@ -1938,7 +1938,7 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
         }
     }
     if (holder.get()->mObjList.mCount != 0)
-        result = findFirstCleanObjectId(holder.get());
+        result = (void*)holder.get()->findFirstCleanObjectId();
     return result;
 }
 
@@ -1972,7 +1972,7 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
     // ---- first switch: action class ---------------------------------------
     if (b6 == 2) {
         // +0x605C
-        appendObjectById(it.get(), ((CfObjBase*)self->unkB14)->unk3F10);
+        it.get()->appendObjectById(((CfObjBase*)self->unkB14)->unk3F10);
     } else if (b6 == 7 || b6 == 9) {
         // +0x6084
         u32 filter = (((CfObjBase*)self->unkB14)->moveFlags & 0x4) ? 0x80000000 : 32;
@@ -1997,7 +1997,7 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
         void* node = firstReslistB28();
         while (node != 0) {
             if (*(u16*)((u8*)node + 0x8C) == (u16)(b6 - 13)) {
-                appendObjectById(it.get(), *(u32*)((u8*)node + 0x74));
+                it.get()->appendObjectById(*(u32*)((u8*)node + 0x74));
                 break;
             }
             getInstance();
@@ -2007,13 +2007,13 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
         // +0x61D0 : battle vision object's field +4
         void* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
         if (vision != 0 && *(u32*)((u8*)vision + 4) != 0) {
-            appendObjectById(it.get(), *(u32*)((u8*)vision + 4));
+            it.get()->appendObjectById(*(u32*)((u8*)vision + 4));
         }
     } else {
         // +0x6200 default
         if (((cf::CBattleState*)((u8*)self->unkB14 + 8))->CBattleState_isStatusActive(274)) {
             void* tag = ((cf::CBattleState*)((u8*)self->unkB14 + 8))->CBattleState_findStatusEntry(274);
-            appendObjectById(it.get(), *(u32*)((u8*)tag + 0x10));
+            it.get()->appendObjectById(*(u32*)((u8*)tag + 0x10));
         } else if (b6 <= 34) {
             // ---- sub-switch (jumptable_eu_8052F1AC, 35 entries 0..34) ----
             switch (b6) {
@@ -2029,13 +2029,13 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
                 // +0x6410
                 if (((cf::CBattleState*)((u8*)self->unkB14 + 8))->CBattleState_isStatusActive(17)) {
                     void* tag = ((cf::CBattleState*)((u8*)self->unkB14 + 8))->CBattleState_findStatusEntry(17);
-                    appendObjectById(it.get(), *(u32*)((u8*)tag + 0x10));
+                    it.get()->appendObjectById(*(u32*)((u8*)tag + 0x10));
                     break;
                 }
                 if (self->unkB18 != 0) {
                     void* obj = MapFx_ResolveOwner(findObjectById((int)self->unkB18));
                     if (obj != 0 && ((cf::CActorParam*)obj)->CActorParam_isBattleLocked() == 0) {
-                        appendObjectById(it.get(), self->unkB18);
+                        it.get()->appendObjectById(self->unkB18);
                     } else {
                         self->unkB18 = 0;
                     }
@@ -2048,7 +2048,7 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
                     list->startEnumObjects(filter, 0x800);
                     if (list->mObjList.mCount != 0) {
                         void* id = (void*)(uintptr_t)((cf::CObjectParam*)((u8*)((CfObjBase*)self->unkB14) + 0x3E9C))->CObjectParam_getSelfObjectId();
-                        appendObjectById(it.get(), (u32)(uintptr_t)id);
+                        it.get()->appendObjectById((u32)(uintptr_t)id);
                     }
                 }
                 break;
@@ -2070,7 +2070,7 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
                         void* base = l2->getObjectAt(0);   // entries[0][1]
                         if (base) base = (u8*)base - 0x3E9C;
                         u32 id = (u32)(uintptr_t)((cf::CObjectParam*)((u8*)base + 0x3E9C))->CObjectParam_getSelfObjectId();
-                        appendObjectById(it.get(), id);
+                        it.get()->appendObjectById(id);
                     }
                 }
                 break;
@@ -2080,13 +2080,13 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
                 // +0x6260
                 if (((cf::CBattleState*)((u8*)self->unkB14 + 8))->CBattleState_isStatusActive(17)) {
                     void* tag = ((cf::CBattleState*)((u8*)self->unkB14 + 8))->CBattleState_findStatusEntry(17);
-                    appendObjectById(it.get(), *(u32*)((u8*)tag + 0x10));
+                    it.get()->appendObjectById(*(u32*)((u8*)tag + 0x10));
                     break;
                 }
                 if (self->unkB18 != 0) {
                     void* obj = MapFx_ResolveOwner(findObjectById((int)self->unkB18));
                     if (obj != 0 && ((cf::CActorParam*)obj)->CActorParam_isBattleLocked() == 0) {
-                        appendObjectById(it.get(), self->unkB18);
+                        it.get()->appendObjectById(self->unkB18);
                     } else {
                         self->unkB18 = 0;
                     }
@@ -2104,12 +2104,12 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
                     if (((CfObjBase*)self->unkB14)->moveFlags & 0x2) {
                         if (obj->moveFlags & 0x2) break;
                         u32 id2 = (u32)(uintptr_t)((cf::CObjectParam*)((u8*)((CfObjBase*)self->unkB14) + 0x3E9C))->CObjectParam_getSelfObjectId();
-                        appendObjectById(it.get(), id2);
+                        it.get()->appendObjectById(id2);
                         break;
                     }
                     if (obj->moveFlags & 0x4) break;
                     u32 id3 = (u32)(uintptr_t)((cf::CObjectParam*)((u8*)((CfObjBase*)self->unkB14) + 0x3E9C))->CObjectParam_getSelfObjectId();
-                    appendObjectById(it.get(), id3);
+                    it.get()->appendObjectById(id3);
                 }
                 break;
             }
@@ -2122,13 +2122,13 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
                     u32 filter = (((CfObjBase*)self->unkB14)->moveFlags & 0x4) ? 0x80000000 : 32;
                     l3->startEnumObjects(filter, 0);
                     u32 id0 = (u32)(uintptr_t)((cf::CObjectParam*)((u8*)((CfObjBase*)self->unkB14) + 0x3E9C))->CObjectParam_getSelfObjectId();
-                    appendObjectById(it.get(), id0);
+                    it.get()->appendObjectById(id0);
                     for (u32 i = 0; i < l3->mObjList.mCount; i++) {
                         void* base = l3->getObjectAt(i);
                         if (base) base = (u8*)base - 0x3E9C;
                         if (base != ((CfObjBase*)self->unkB14)) {
                             u32 id = (u32)(uintptr_t)((cf::CObjectParam*)((u8*)base + 0x3E9C))->CObjectParam_getSelfObjectId();
-                            appendObjectById(it.get(), id);
+                            it.get()->appendObjectById(id);
                         }
                     }
                 }
@@ -2139,7 +2139,7 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
                 // +0x6680
                 void* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
                 if (vision != 0 && *(u32*)((u8*)vision + 0) != 0) {
-                    appendObjectById(it.get(), *(u32*)((u8*)vision + 0));
+                    it.get()->appendObjectById(*(u32*)((u8*)vision + 0));
                 }
                 break;
             }
@@ -2192,7 +2192,7 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
                     }
                 }
             }
-            appendObjectById(it.get(), id);
+            it.get()->appendObjectById(id);
             break;
         }
 
@@ -2215,7 +2215,7 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
                     }
                 }
             }
-            appendObjectById(it.get(), id);
+            it.get()->appendObjectById(id);
             break;
         }
 
@@ -2263,14 +2263,14 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
 
         case 59:
             // +0x6A4C
-            resortByActorValue(it.get());
+            it.get()->resortByActorValue();
             it.get()->filterValueBelow(0, 0.2f);
             it.get()->filterActorStatus(28, 2);
             break;
 
         case 60:
             // +0x6A84
-            resortByActorValue(it.get());
+            it.get()->resortByActorValue();
             it.get()->filterActorStatus(28, 0);
             break;
 
@@ -2604,7 +2604,7 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
     {
         cf::CfObjEnumList* list = it.get();
         if (list->mObjList.mCount != 0) {
-            result = (u32)(uintptr_t)findFirstCleanObjectId(it.get());
+            result = it.get()->findFirstCleanObjectId();
         }
     }
     return (void*)result;

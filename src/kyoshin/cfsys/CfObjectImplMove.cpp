@@ -506,7 +506,7 @@ void cf::CfObjectImplMove::sweepMoveEffects() {
         ml::CVec3* pos = dispatchObjectFunc23();
         holder.get()->sortEntriesByDistance(pos);
         if (holder.get()->mObjList.mCount != 0) {
-            rebindHandler(findFirstCleanObjectId(holder.get()));
+            rebindHandler((void*)holder.get()->findFirstCleanObjectId());
             void* entry = holder.get()->getObjectAt(0);
             void* arg = entry;
             if (entry != nullptr) {
@@ -1516,7 +1516,7 @@ void cf::CfObjectImplMove::sweepReposition() {
                 0.0f);
         }
     }
-    rebindHandler(findFirstCleanObjectId(holder.get()));
+    rebindHandler((void*)holder.get()->findFirstCleanObjectId());
     resolveActorRef();
 }
 

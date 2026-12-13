@@ -274,7 +274,7 @@ int selectTgt(VMThread* pThread) {
         list = holder.get();
         list->sortEntriesByDistance(target);
         Selector_GetInstance()->setRequestParams(0x80000003, 0, 0);
-        u32 val = (u32)findFirstCleanObjectId(holder.get());
+        u32 val = holder.get()->findFirstCleanObjectId();
         Selector_GetInstance()->updateFilter(val);
     }
     return 0;

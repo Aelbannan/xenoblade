@@ -266,9 +266,6 @@ int aiJudgeAction(cf::CAIAction*, const u8*, cf::CAIActionSlot*);
 void aiRingConsume(cf::CAIAction*, u32);
 
 // CfObjEnumList helper family (retail names unmangled -> extern "C").
-extern "C" void appendObjectById(void*, u32);
-extern "C" void* findFirstCleanObjectId(void*);
-extern "C" void resortByActorValue(void*);
 namespace cf { class CfObject; }
 void* firstReslistB28();
 extern "C" cf::CfObject* nextReslistB28(cf::CfObject* obj);

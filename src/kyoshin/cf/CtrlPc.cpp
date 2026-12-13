@@ -597,13 +597,13 @@ void CtrlPc_InstallArtsAction(cf::CtrlPc* self, char arg1, char arg2) {
         list->mObjList.mCount = 0;
         list->mObjInfoCount = 0;
         if (arg2 == 0) {
-            appendObjectById(holder.get(), self->player()->field_0x74);
+            holder.get()->appendObjectById(self->player()->field_0x74);
         } else if (arg2 == 1) {
             holder.get()->startEnumObjects(0x100000, 0);
         } else if (arg2 == 2) {
             holder.get()->startEnumObjects(0x200000, 0);
         }
-        slot.w00 = (u32)findFirstCleanObjectId(holder.get());
+        slot.w00 = holder.get()->findFirstCleanObjectId();
         slot.b_0D = artsIdx;
         slot.b_0E = 0x64;
         slot.h_12 = 0;

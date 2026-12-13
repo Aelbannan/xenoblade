@@ -627,7 +627,7 @@ L_flags:
     if (holder.get()->mObjList.mCount != 0) {
         // Non-empty list: reset iteration (holder passed directly), publish
         // the result via vtable 0x70, and forward entry 0's actor to 0x2C4.
-        rebindHandler(findFirstCleanObjectId(&holder));
+        rebindHandler((void*)holder.get()->findFirstCleanObjectId());
         u8* item = (u8*)holder.get()->getObjectAt(0);
         u8* target = item;
         if (target != 0) {
@@ -1455,7 +1455,7 @@ void cf::CfObjectImplPc::sweepReposition()
             pcActor(this)->vf2C4((u8*)obj, 0.0f, 0.0f, 0.0f);
             i++;
         }
-        listId = (u32)findFirstCleanObjectId(holder.get());
+        listId = holder.get()->findFirstCleanObjectId();
     }
     if (pcActor(this)->mSub.sf4C() == 0) {
         pcActor(this)->mSub.sf50(listId);

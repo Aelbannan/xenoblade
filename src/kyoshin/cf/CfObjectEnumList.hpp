@@ -44,6 +44,12 @@ public:
     u32 field_3038;
     CScn* field_303C;
     void appendEnumEntries(CfObjEnumList* src);
+    void appendObjectById(int objectId);
+    u32 findFirstCleanObjectId();
+    u32 findNextCleanObjectId(int index);
+    u32 findPrevCleanObjectId(int index);
+    void resortByActorValue();
+    void sortEntriesByScreenX();
     void startEnumObjects(u32 type, u32 filter);
     void runEnumObjects(int flags, u32 options);
     void sortEntriesByDistance(ml::CVec3* spot);

@@ -2884,7 +2884,7 @@ extern "C" void initBattleActorState(void* self_, void* actor_, u32 param) {
             list->mObjList.mCount = 0;
             list->mObjInfoCount = 0;
             if (subObj->field_5C == 2) {
-                appendObjectById(list, (u32)actor->field_0x74);
+                list->appendObjectById((u32)actor->field_0x74);
             }
             break;
         }
@@ -2902,7 +2902,7 @@ extern "C" void initBattleActorState(void* self_, void* actor_, u32 param) {
                 }
             }
             if (!registered) {
-                appendObjectById(holder.get(), (u32)actor->field_0x74);
+                holder.get()->appendObjectById((u32)actor->field_0x74);
             }
         }
 

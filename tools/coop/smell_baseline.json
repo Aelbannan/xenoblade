@@ -1442,7 +1442,7 @@
    "extern_c_nonlbl_def": 8,
    "ptr_arith": 14,
    "self_params": 2,
-   "void_ptr": 16
+   "void_ptr": 15
   },
   "src/kyoshin/cf/CBattleManager.cpp": {
    "deref_arith": 40,
@@ -1663,14 +1663,12 @@
   },
   "src/kyoshin/cf/CfObjectEnumList.cpp": {
    "extern_c_nonlbl_decl": 17,
-   "extern_c_nonlbl_def": 6,
    "ptr_arith": 2,
-   "self_params": 3,
+   "self_params": 1,
    "void_ptr": 10
   },
   "src/kyoshin/cf/CfObjectMove.cpp": {},
   "src/kyoshin/cf/CfObjectSelectorObj.cpp": {
-   "extern_c_nonlbl_decl": 3,
    "goto_count": 12,
    "void_ptr": 1
   },

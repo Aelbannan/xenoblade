@@ -292,7 +292,7 @@ int findChainBattleActor(cf::CChainActorPc* actor) {
     if (holder.get()->mObjList.mCount == 0) {
         return 0;
     }
-    int id = (int)findFirstCleanObjectId(holder.get());
+    int id = holder.get()->findFirstCleanObjectId();
     if (getEffOwner__(findObjectById(id)) == 0) {
         return 0;
     }

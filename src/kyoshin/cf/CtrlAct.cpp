@@ -2125,7 +2125,7 @@ void aimNearestFoe(cf::CtrlAct* self) {
             cf::CfObjEnumList* lst = holder.get();
             lst->startEnumObjects(masks[i], 0);
             lst = holder.get();
-            int id = (int)(intptr_t)findFirstCleanObjectId(lst);
+            int id = lst->findFirstCleanObjectId();
             if (id != 0) {
                 void* actor = findObjectById(id);
                 if (actor != 0) {

@@ -3031,3 +3031,9 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
 
 ## DONE cp191 — selector 0x90E4 views folded onto CfObjectSelectorData::mPrimary.mResult
 - CfMapMineManager, ocUnit, CMenuEnemyState, CfObjectImplPc, CfObjectImplWalker, CfCamEvent_1, CtrlPc, CfObjectEnumList and CfCam read `Selector_GetInstance()->mPrimary.mResult`; view structs CfObj90E4, CfWalkGlobal, CfObjectImplPcFe68C, Fe68CView, CfObjAe80 removed. No score change.
+
+## DONE cp192 — CfObjEnumList C-ABI helpers are members
+- appendObjectById / findFirstCleanObjectId / findNextCleanObjectId / findPrevCleanObjectId / resortByActorValue / sortEntriesByScreenX → `cf::CfObjEnumList` members (renamed in all regions); the five scattered `void*` extern decls and CfGameManager's `#define appendObjectById` shim removed; callers use `holder.get()->…`.
+- CfObjectImplPc::sweepMoveEffects passed `&holder` where retail calls `get()` first (99.21→99.58).
+- Open: `rebindHandler(void*)` (CfObjectImpl vtable +0x70) actually takes an object id (u32): every caller casts an id to `void*`. Retype across CfObjectImpl/Move/Walker/Pc and drop the casts.
+- Open: `aiDispatchAct` returns `void*` but its result is an object id (u32).

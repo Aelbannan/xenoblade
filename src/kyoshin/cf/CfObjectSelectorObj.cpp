@@ -19,14 +19,6 @@ extern f32 lbl_eu_80661DB0;
 extern f32 lbl_eu_80663F10;
 extern cf::CfObjectSelectorData* lbl_eu_80663F14;
 
-// Enum-list scan helpers defined in CfObjectEnumList.cpp.
-extern "C" {
-void sortEntriesByScreenX(cf::CfObjEnumList* list);
-u32 findNextCleanObjectId(cf::CfObjEnumList* list, int index);
-u32 findPrevCleanObjectId(cf::CfObjEnumList* list, int index);
-// testActorStatus / findObjectById / findFirstCleanObjectId come from the
-// kyoshin headers already on the include chain.
-}
 
 // Player aux block whose radius widens the distance threshold.
 struct SelActorAuxView {
@@ -203,14 +195,14 @@ void cf::CfObjectSelectorObj::runRequest() {
         ml::CVec3* spot = mSource->CfObject_getPosVector();
         mList.sortEntriesByDistance(spot);
         u32 got =
-            (u32)findFirstCleanObjectId(&mList);
+            (u32)mList.findFirstCleanObjectId();
         mResult = got;
         mFlags &= ~0x30000000u;
         if (got == 0) {
             mFlags |= 0x10;
         }
     } else {
-        sortEntriesByScreenX(&mList);
+        mList.sortEntriesByScreenX();
         // Find the current result entry's index in the rebuilt list.
         u32 idx = 0;
         do {
@@ -228,9 +220,9 @@ void cf::CfObjectSelectorObj::runRequest() {
         u32 flags = mFlags;
         if (!(flags & 0x20) && !(flags & 0x40)) {
             if (flags & 4) {
-                mResult = findNextCleanObjectId(&mList, idx);
+                mResult = mList.findNextCleanObjectId(idx);
             } else if (flags & 8) {
-                mResult = findPrevCleanObjectId(&mList, idx);
+                mResult = mList.findPrevCleanObjectId(idx);
             }
         }
         mFlags &= ~0x30000000u;

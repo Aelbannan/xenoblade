@@ -880,7 +880,6 @@ void* MapFx_ResolveOwner(void* src); // canonical void* form (CAIAction/CtrlPc o
 // Enum-list helper family: single canonical extern "C" void* forms
 // (CVision.hpp owner) so TUs including several of these headers see one
 // declaration per retail name (MWCC 10197). Opaque pointers - ABI unchanged.
-void* findFirstCleanObjectId(void* list);
 
 u8* __ct__cf_CPcEffect07(u8* obj, u8* actor);
 

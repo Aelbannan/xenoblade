@@ -954,7 +954,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
 // local sObjInfo is only partially initialized (field_18/objectId/object);
 // the remaining fields are copied as-is from the local's stack slot, matching
 // the retail garbage-field copy.
-extern "C" void appendObjectById(cf::CfObjEnumList* list, int objectId) {
+void cf::CfObjEnumList::appendObjectById(int objectId) {
     CfEnumObject* obj = findObjectById__Fi(objectId);
     if (obj == 0) {
         return;
@@ -963,16 +963,16 @@ extern "C" void appendObjectById(cf::CfObjEnumList* list, int objectId) {
     info.object = obj;
     info.field_18 = false;
     info.objectId = obj->objectId;
-    list->mObjInfo[list->mObjInfoCount++] = info;
-    list->mObjList.mItems[list->mObjList.mCount++] =
-        &list->mObjInfo[list->mObjInfoCount - 1];
+    mObjInfo[mObjInfoCount++] = info;
+    mObjList.mItems[mObjList.mCount++] =
+        &mObjInfo[mObjInfoCount - 1];
 }
 
 // findFirstCleanObjectId: find the first entry (cycling from index 0 through
 // count-1) whose field_18 has none of the 0x70 flag bits set; return its
 // objectId, or 0 if every entry is flagged.
-extern "C" u32 findFirstCleanObjectId(cf::CfObjEnumList* list) {
-    volatile u32* countPtr = &list->mObjList.mCount;
+u32 cf::CfObjEnumList::findFirstCleanObjectId() {
+    volatile u32* countPtr = &mObjList.mCount;
     u32 count = *countPtr;
     if (count == 0) {
         return 0;
@@ -980,13 +980,13 @@ extern "C" u32 findFirstCleanObjectId(cf::CfObjEnumList* list) {
     int last = count - 1;
     int i = (last + 1) % count;
     while (last != i) {
-        cf::CfObjEnumList::sObjInfo* obj = list->mObjList.mItems[i];
+        cf::CfObjEnumList::sObjInfo* obj = mObjList.mItems[i];
         if ((obj->field_18 & 0x70) == 0) {
             return obj->objectId;
         }
         i = (i + 1) % *countPtr;
     }
-    cf::CfObjEnumList::sObjInfo* obj = list->mObjList.mItems[last];
+    cf::CfObjEnumList::sObjInfo* obj = mObjList.mItems[last];
     if ((obj->field_18 & 0x70) != 0) {
         return 0;
     }
@@ -997,20 +997,20 @@ extern "C" u32 findFirstCleanObjectId(cf::CfObjEnumList* list) {
 // 0x128 float accessor (reached through MapFx_ResolveOwner), then quicksort the
 // embedded sortable list at +0x624 over [0, count-1].  Needs at least two
 // entries to do anything.
-extern "C" void resortByActorValue(cf::CfObjEnumList* self) {
-    if (self->mObjList.mCount < 2) {
+void cf::CfObjEnumList::resortByActorValue() {
+    if (mObjList.mCount < 2) {
         return;
     }
-    for (u32 i = 0; i < self->mObjList.mCount; i++) {
-        cf::CfObjEnumList::sObjInfo* p = self->mObjList.mItems[i];
+    for (u32 i = 0; i < mObjList.mCount; i++) {
+        cf::CfObjEnumList::sObjInfo* p = mObjList.mItems[i];
         CfEnumActor* actor = (CfEnumActor*)MapFx_ResolveOwner(reinterpret_cast<CfEnumObject*>(p->object));
         if (actor != NULL) {
             p->field_14 = reinterpret_cast<CfEnumActorValueView*>(actor)->value128();
         }
     }
-    int hi = self->mObjList.mCount - 1;
-    self->mObjList.mReverse = 1;
-    self->mObjList.sort(0, hi);
+    int hi = mObjList.mCount - 1;
+    mObjList.mReverse = 1;
+    mObjList.sort(0, hi);
 }
 
 // sortEntriesByDistance: recompute each entry's distance from spot (vtable 0xAC
@@ -1044,16 +1044,16 @@ void cf::CfObjEnumList::sortEntriesByDistance(ml::CVec3* spot) {
 // value as screen-x minus half the frame origin, quicksort, find the largest
 // unflagged |sort value| as a centre, then re-append entries from a stack
 // snapshot round-robin.
-extern "C" void sortEntriesByScreenX(cf::CfObjEnumList* self) {
-    if (self->mObjList.mCount < 2) {
+void cf::CfObjEnumList::sortEntriesByScreenX() {
+    if (mObjList.mCount < 2) {
         return;
     }
-    CView* vf = self->field_303C->getView(0);
-    void* pose = self->field_303C->findCamera(0);
+    CView* vf = field_303C->getView(0);
+    void* pose = field_303C->findCamera(0);
 
     // Pass 1: view-space transform of each entry without the bit-0 mark.
-    for (u32 i = 0; i < self->mObjList.mCount; i++) {
-        cf::CfObjEnumList::sObjInfo* p = self->mObjList.mItems[i];
+    for (u32 i = 0; i < mObjList.mCount; i++) {
+        cf::CfObjEnumList::sObjInfo* p = mObjList.mItems[i];
         if ((p->field_18 & 1) != 0) {
             continue;
         }
@@ -1087,22 +1087,22 @@ extern "C" void sortEntriesByScreenX(cf::CfObjEnumList* self) {
     // stays an int; the int->float conversion happens inside the loop.
     vf->mFrame.getFrame2ViewOffset();
     int half = vf->mRectData.mViewSize.x / 2;
-    for (u32 i = 0; i < self->mObjList.mCount; i++) {
-        cf::CfObjEnumList::sObjInfo* p = self->mObjList.mItems[i];
+    for (u32 i = 0; i < mObjList.mCount; i++) {
+        cf::CfObjEnumList::sObjInfo* p = mObjList.mItems[i];
         p->field_14 = p->field_08 - (float)half;
     }
 
     // Pass 3: quicksort the embedded sortable list.
-    int hi = self->mObjList.mCount - 1;
-    self->mObjList.mReverse = 0;
-    self->mObjList.sort(0, hi);
+    int hi = mObjList.mCount - 1;
+    mObjList.mReverse = 0;
+    mObjList.sort(0, hi);
 
     // Pass 4: find the unmarked entry nearest the screen centre (smallest
     // |sort value|, truncated to int), seeded from entry 0.
-    int nearest = (int)__fabsf(self->mObjList.mItems[0]->field_14);
+    int nearest = (int)__fabsf(mObjList.mItems[0]->field_14);
     u32 start = 0;
-    for (u32 i = 0; i < self->mObjList.mCount; i++) {
-        cf::CfObjEnumList::sObjInfo* p = self->mObjList.mItems[i];
+    for (u32 i = 0; i < mObjList.mCount; i++) {
+        cf::CfObjEnumList::sObjInfo* p = mObjList.mItems[i];
         if (p->field_18 & 0x70) {
             continue;
         }
@@ -1115,11 +1115,11 @@ extern "C" void sortEntriesByScreenX(cf::CfObjEnumList* self) {
 
     // Pass 5: snapshot the list, clear it, then re-append every entry
     // rotated so the centre-most one comes first.
-    cf::CfObjEnumList::OBJ_LIST ctx = self->mObjList;
+    cf::CfObjEnumList::OBJ_LIST ctx = mObjList;
 
-    self->mObjList.mCount = 0;
+    mObjList.mCount = 0;
     for (u32 i = 0; i < ctx.mCount; i++) {
-        self->mObjList.mItems[self->mObjList.mCount++] = *ctx.get((start + i) % ctx.mCount);
+        mObjList.mItems[mObjList.mCount++] = *ctx.get((start + i) % ctx.mCount);
     }
 }
 
@@ -2267,17 +2267,17 @@ void cf::CfObjEnumList::removeMarked() {
 // findNextCleanObjectId: search forward from (index + 1) mod count for the first
 // entry whose field_18 has none of the 0x70 flag bits set; return its
 // objectId, or 0 if the whole cycle is flagged.
-extern "C" u32 findNextCleanObjectId(cf::CfObjEnumList* list, int index) {
-    volatile u32* countPtr = &list->mObjList.mCount;
+u32 cf::CfObjEnumList::findNextCleanObjectId(int index) {
+    volatile u32* countPtr = &mObjList.mCount;
     int i = (index + 1) % *countPtr;
     while (index != i) {
-        cf::CfObjEnumList::sObjInfo* obj = list->mObjList.mItems[i];
+        cf::CfObjEnumList::sObjInfo* obj = mObjList.mItems[i];
         if ((obj->field_18 & 0x70) == 0) {
             return obj->objectId;
         }
         i = (i + 1) % *countPtr;
     }
-    cf::CfObjEnumList::sObjInfo* obj = list->mObjList.mItems[index];
+    cf::CfObjEnumList::sObjInfo* obj = mObjList.mItems[index];
     if ((obj->field_18 & 0x70) != 0) {
         return 0;
     }
@@ -2287,19 +2287,19 @@ extern "C" u32 findNextCleanObjectId(cf::CfObjEnumList* list, int index) {
 // findPrevCleanObjectId: search backward from (index + count - 1) mod count for the
 // first entry whose field_18 has none of the 0x70 flag bits set; return its
 // objectId, or 0 if the whole cycle is flagged.
-extern "C" u32 findPrevCleanObjectId(cf::CfObjEnumList* list, int index) {
-    volatile u32* countPtr = &list->mObjList.mCount;
+u32 cf::CfObjEnumList::findPrevCleanObjectId(int index) {
+    volatile u32* countPtr = &mObjList.mCount;
     u32 count = *countPtr;
     int i = (index + count - 1) % count;
     while (index != i) {
-        cf::CfObjEnumList::sObjInfo* obj = list->mObjList.mItems[i];
+        cf::CfObjEnumList::sObjInfo* obj = mObjList.mItems[i];
         if ((obj->field_18 & 0x70) == 0) {
             return obj->objectId;
         }
         count = *countPtr;
         i = (i + count - 1) % count;
     }
-    cf::CfObjEnumList::sObjInfo* obj = list->mObjList.mItems[index];
+    cf::CfObjEnumList::sObjInfo* obj = mObjList.mItems[index];
     if ((obj->field_18 & 0x70) != 0) {
         return 0;
     }

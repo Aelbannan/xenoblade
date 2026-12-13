@@ -366,7 +366,6 @@ extern u16 gmGlobalFlag42;               // current area id
 // names at these call sites drift until the headers are updated).
 extern int getEffectBankByte();
 extern int IdTable_GetSum(void* self, int id, void* out);
-extern void* appendObjectById(void* list, int index);
 extern int getAnimEff(void* obj);
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
@@ -572,7 +571,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
                             } else {
                                 void* idObj = (void*)obj->CObjectParam_getSelfObjectId();
                                 cf::CfObjEnumList* list = holder.get();
-                                appendObjectById(list, (int)idObj);
+                                list->appendObjectById((int)idObj);
                             }
                             cf::CfObjEnumList* list = holder.get();
                             list->filterInRange(&vec70, dmgKind, f31);
@@ -590,7 +589,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
                             } else {
                                 void* idObj = (void*)obj->CObjectParam_getSelfObjectId();
                                 cf::CfObjEnumList* list = holder.get();
-                                appendObjectById(list, (int)idObj);
+                                list->appendObjectById((int)idObj);
                             }
                             cf::CfObjEnumList* list = holder.get();
                             list->filterInRange(&vec70, dmgKind, f31);

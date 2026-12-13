@@ -952,7 +952,7 @@ int cf::CfObjectImplWalker::stepBattleArts(u32 battleId, u32 slot) {
             }
             CfEnumListHolder holder;
             holder.get()->startEnumObjects(mask, 0);
-            mField394 = (u32)findFirstCleanObjectId(holder.get());
+            mField394 = holder.get()->findFirstCleanObjectId();
         }
         cf::CfWalkTalkSrc* talk =
             (cf::CfWalkTalkSrc*)func_800BBC0C(findObjectById((int)mField394));

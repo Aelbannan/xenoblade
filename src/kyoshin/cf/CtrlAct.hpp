@@ -348,7 +348,7 @@ void ctrlActSetupActionKind(cf::CtrlAct* self, u32 kind, int param);
 // Attack-param table lookup (CArtsSet.cpp): base + index*0x88 + 0x10.
 extern "C" void* getAtkParam(void* base, int index);
 // Enum-list actor-id query (target 5 scan loop).
-// findFirstCleanObjectId is declared in CtrlPc.hpp (extern "C" void* form).
+// findFirstCleanObjectId is a cf::CfObjEnumList member (CfObjectEnumList.hpp).
 // In-TU facing helper called by progressPhase (retail plain C name).
 int testFacingGap(cf::CtrlAct* self, CtrlActSrc* src);
 

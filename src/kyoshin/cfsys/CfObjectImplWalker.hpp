@@ -914,7 +914,6 @@ extern "C" void handleFieldTransition__Q22cf13CfGameManagerFv(); // CfGameManage
 void* __dynamic_cast(void* obj, long offset, const void* srcType, const void* dstType, void* tmp);
 
 // Enum-list / selector helpers (CfObjectEnumList + selector subsystem).
-void* findFirstCleanObjectId(void* list);
 
 // Bdat table helpers.
 void* Bdat_GetTable_AA34(void);

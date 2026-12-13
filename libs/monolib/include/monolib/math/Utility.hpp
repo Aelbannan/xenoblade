@@ -1,6 +1,7 @@
 #pragma once
 
 #include <nw4r/math.h>
+#include "monolib/math/MathConstants.hpp"
 
 #define PI 3.14159265f
 #define DEG2RAD(x) ((x)*(PI/180.0f))
@@ -26,6 +27,13 @@ namespace ml{
     // Round to the nearest integer, halves away from zero.
     inline int round(float x){
         return x + (x > 0.0f ? 0.5 : -0.5);
+    }
+
+    // name-guess: degrees -> radians through the shared deg2rad constant. The
+    // inline call (not a bare `x * deg2rad`) is what gives retail's register
+    // order in CtrlAct's static initializer.
+    inline float degToRad(float deg){
+        return deg * deg2rad;
     }
 
     inline float sin(float x){

@@ -8,6 +8,8 @@
 // of the "active" callback slot, field24 is the continue-flag that a callback
 // can set to keep the dispatch loop running.
 struct Unk805739F8 {
+    Unk805739F8() : field20(0), field24(0) {}
+
     void (*fns[8])(void);   // 0x00 - 0x1F  callback pointers
     u32 field20;            // 0x20  active slot index
     u8 field24;             // 0x24  continue flag
@@ -81,5 +83,4 @@ void CmText_RegisterEntry(CmTextProc* proc, int key, const char* name, const cha
 void CmText_ParseWithStaticProc(const char* text, CmTextTable* buf);
 void CmText_ParseTextBuffer(CmTextProc* proc, const char* text, CmTextTable* buf);
 void CmText_RegisterCallback(void (*callback)(void), u8 flag);
-void sinit_800C1F2C();
 }

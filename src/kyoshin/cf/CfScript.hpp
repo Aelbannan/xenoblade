@@ -2,6 +2,7 @@
 
 #include <types.h>
 #include "kyoshin/KyoshinHeap.hpp"
+#include "monolib/util/FixStr.hpp"
 #include "monolib/work/CEventFile.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 
@@ -114,7 +115,7 @@ public:
     void resetScripts();
 
     // File-owned state defined in CfScript.cpp.
-    static char sPathBuffer[0x48];
+    static ml::FixStr<64> sPathBuffer;
     static char* spDirPointer;
     static CfScriptPMF sWaitHandlers[2];
 };

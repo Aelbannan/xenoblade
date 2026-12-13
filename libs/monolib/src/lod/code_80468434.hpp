@@ -1,4 +1,5 @@
 #pragma once
+#include "monolib/math/CMat34.hpp"
 
 #include <types.h>
 #include <revolution/MTX.h>
@@ -60,8 +61,8 @@ extern f32 LodCachedDistance;          // cached LOD distance value
 extern f32 LodMatrixWorkArea[][3][4];  // per-record matrix work area (stride 0x30)
 extern f32 LodBillboardMatrixTable[][3][4];  // shared billboard matrix table (stride 0x30)
 extern f32 LodFixedMatrixTable[][3][4];  // fixed LOD matrix table (stride 0x30)
-extern f32 LodViewMatrix[][3][4];  // shared view matrix (stride 0x30)
-extern f32 lbl_eu_80657FD8[][3][4];  // fixed LOD view matrix
+extern ml::CMat34 LodViewMatrix;   // shared view matrix
+extern ml::CMat34 lbl_eu_80657FD8; // fixed LOD view matrix
 extern u32 LodMatrixIndexTable;          // matrix-index pointer table base
 extern u32 LodMatrixDataTable;          // matrix-data pointer table base
 extern u32 LodStateFlags;          // LOD dirty flags

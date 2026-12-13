@@ -32,7 +32,7 @@ extern "C" char* CfScript_CopyName(char* dest, const char* src);
 
 // CfScript_InitPath - initializer for path string
 extern "C" void CfScript_InitPath() {
-    CfScript_CopyName(cf::CfScriptManager::sPathBuffer, cf::CfScriptManager::spDirPointer);
+    CfScript_CopyName(cf::CfScriptManager::sPathBuffer.mString, cf::CfScriptManager::spDirPointer);
 }
 
 // CfScript_CopyName - copy string with length tracking; returns dest
@@ -297,14 +297,14 @@ extern "C" bool CfScript_LoadScript(CfScript* script, const char* name) {
     // Build "dir + bare-name" into path (format varargs).
     ml::CPathUtil::getNoPathExtName(*(ml::FixStr<64>*)&extBuffer, (*(ml::FixStr<128>*)pathStorage).mString);
     ml::FixStr<128>& path = *(ml::FixStr<128>*)pathStorage;
-    path.format("%s%s", cf::CfScriptManager::sPathBuffer, extBuffer.mString);
+    path.format("%s%s", cf::CfScriptManager::sPathBuffer.c_str(), extBuffer.mString);
 
     (*(ml::FixStr<128>*)pathStorage) += ".sb";
 
     // If the current directory already matches, sanity-check the file exists.
     // Retail materializes the strcmp == 0 test into a named int temp
     // (MWCC cntlzw/srwi boolean idiom, CR reused by the branch).
-    int sameDir = strcmp(cf::CfScriptManager::sPathBuffer, cf::CfScriptManager::spDirPointer) == 0;
+    int sameDir = strcmp(cf::CfScriptManager::sPathBuffer.c_str(), cf::CfScriptManager::spDirPointer) == 0;
     if (sameDir) {
         if (CDeviceFile::getFileSize((*(ml::FixStr<128>*)pathStorage).mString, 1) < 0) {
             if (strstr((*(ml::FixStr<128>*)pathStorage).mString, "am.sb") == nullptr) {
@@ -529,15 +529,6 @@ void CfScriptManager::resetScripts() {
     vmInit();
 }
 
-// sinit_800696C8 - static initializer
-void sinit_800696C8() {
-    const char* src = cf::CfScriptManager::spDirPointer;
-    char* dest = cf::CfScriptManager::sPathBuffer;
-    u32 len = strlen(src);
-    ((CfScriptNameBuffer*)dest)->mLength = len;
-    strcpy(dest, src);
-}
-
 } // namespace cf
 
 // ============================================================================
@@ -560,7 +551,7 @@ void sinit_800696C8() {
 //   camera-default Vec3 (0xC, copied as 3 words into CfCam's 80570A2C by
 //   resetCamConsts).
 // - .sbss: singleton-init flag.
-// - .ctors: {sinit_800696C8} (retail static-init entry).
+// - .ctors: {__sinit_\CfScript_cpp} (compiler-emitted for sPathBuffer).
 // ============================================================================
 
 // --- .rodata (retail 0x50): dir prefix + compiler-emitted typeinfo name + pool ---
@@ -589,10 +580,11 @@ cf::CfScriptPMF cf::CfScriptManager::sWaitHandlers[2] = { &cf::CfScript::waitLoa
 
 // NOTE: no aligned() attribute on the path/manager buffers: an alignment
 // attribute on the definition perturbs MWCC's scheduling of the users
-// (sinit_800696C8, CfScript_LoadScript) away from retail. Section align 8
+// (the TU __sinit, CfScript_LoadScript) away from retail. Section align 8
 // is held by the camera vector below (0x150 is 8-aligned, so it is free).
-__attribute__((used))
-char cf::CfScriptManager::sPathBuffer[0x48];  // name-guess: current script path buffer written by InitPath/sinit
+// name-guess: current script path buffer, rewritten by InitPath and
+// constructed from spDirPointer by the TU's __sinit.
+ml::FixStr<64> cf::CfScriptManager::sPathBuffer(cf::CfScriptManager::spDirPointer);
 __attribute__((used))
 char lbl_eu_80570918[0x108];
 // Camera-default vector (copied as 3 words into CfCam's 80570A2C).
@@ -608,10 +600,6 @@ s8 lbl_eu_80663D88;
 // fill) and closes the section at exactly 0x8.
 __attribute__((used))
 u8 cfscript_sbss_fill[4];
-
-// --- .ctors (retail 1 entry): static-init entry point ---
-__declspec(section ".ctors") __attribute__((used))
-static void (*cfscript_ctors_entry)() = cf::sinit_800696C8;
 
 // ml::FixStr<128>::format (retail standalone symbol, last in this unit's .text):
 // vsnprintf into a 0x100 stack buffer, then copy into the fixed string.

@@ -41,17 +41,9 @@ struct UnkSceneDataObj {
 // Global singleton slot (retail .sbss 0x806658B8), now the class's real
 // static spInstance; no retail occupant was found for the second word.
 
-// Singleton draw-object table filled by sinit_8047CA2C (retail .bss
-// 0x806584E8, six pointers).
-struct MPFDrawSingletonTable {
-    mpfsys::MPFDrawBillboard* billboard;     // +0x00
-    mpfsys::MPFDrawCross* cross;             // +0x04
-    mpfsys::MPFDrawDisplayList* displayList; // +0x08
-    mpfsys::MPFDrawMdlNoColor* mdlNoColor;   // +0x0C
-    mpfsys::MPFDrawMdlColor* mdlColor;       // +0x10
-    mpfsys::MPFDrawBillLayTex* billLayTex;   // +0x14
-};
-extern MPFDrawSingletonTable sMpfDrawObjects;
+// Singleton draw-object table (retail .bss 0x806584E8, six pointers),
+// indexed by each layer entry's field_0x2; filled by the TU's __sinit.
+extern mpfsys::MPFDraw* sMpfDrawObjects[6];
 
 // Global scratch draw context returned by getMpfStatus (retail .bss
 // 0x80658500, 0x18 bytes). mpfDrawLayerOpa / mpfDrawLayerXlu fill it from the
@@ -408,7 +400,7 @@ extern "C" void mpfCullMarkLayers__17UnkClass_8047BB54Fv(void* self, void* ptr,
                     mark->height = f26 * (distance - f27v);
                     slot[0] += 2;
                     if (slot[0] >= obj->field_0x4[0] - 2) {
-                        void* draw = ((void**)&sMpfDrawObjects)[sub->field_0x2];
+                        void* draw = sMpfDrawObjects[sub->field_0x2];
                         ((MPFDrawVtC_2*)draw)->vf1(
                             (u8*)obj->field_0x0 + sub->field_0x18, slot);
                         slot[0] = 1;
@@ -426,7 +418,7 @@ extern "C" void mpfCullMarkLayers__17UnkClass_8047BB54Fv(void* self, void* ptr,
                                        sMpfCullHeightScale[0];
                         slot[0] += 2;
                         if (slot[0] >= obj->field_0x4[0] - 2) {
-                            void* draw = ((void**)&sMpfDrawObjects)[sub->field_0x2];
+                            void* draw = sMpfDrawObjects[sub->field_0x2];
                             ((MPFDrawVtC_2*)draw)->vf1(
                                 (u8*)obj->field_0x0 + sub->field_0x18, slot);
                             slot[0] = 1;
@@ -437,7 +429,7 @@ extern "C" void mpfCullMarkLayers__17UnkClass_8047BB54Fv(void* self, void* ptr,
                         slot[slot[0]] = view->field_0x4 + j;
                         slot[0] += 1;
                         if (slot[0] >= obj->field_0x4[0]) {
-                            void* draw = ((void**)&sMpfDrawObjects)[sub->field_0x2];
+                            void* draw = sMpfDrawObjects[sub->field_0x2];
                             ((MPFDrawVt8_2*)draw)->vf0(
                                 (u8*)obj->field_0x0 + sub->field_0x18, slot);
                             slot[0] = 1;
@@ -540,7 +532,7 @@ extern "C" void mpfDrawLayerXlu__17UnkClass_8047BB54Fv(
                 &obj->field_0x4[obj->field_0x4[0] * (i + count) + 1];
             if (slot[0] > 1) {
                 UnkDrawEntry* e = &obj->field_0x10[i];
-                void* draw = ((void**)&sMpfDrawObjects)[e->field_0x2];
+                void* draw = sMpfDrawObjects[e->field_0x2];
                 ((MPFDrawVtC_2*)draw)->vf1(
                     (u8*)obj->field_0x0 + e->field_0x18, slot);
             }
@@ -591,7 +583,7 @@ extern "C" void mpfDrawLayerOpa__17UnkClass_8047BB54Fv(
             if (obj->field_0x4[obj->field_0x4[0] * i + 1] > 1) {
                 UnkDrawEntry* e = &obj->field_0x10[i];
                 if (e->field_0x1E & 1) {
-                    void* draw = ((void**)&sMpfDrawObjects)[e->field_0x2];
+                    void* draw = sMpfDrawObjects[e->field_0x2];
                     ((MPFDrawVt8*)draw)->vf0((u8*)obj->field_0x0 + e->field_0x18);
                 }
             }
@@ -599,23 +591,19 @@ extern "C" void mpfDrawLayerOpa__17UnkClass_8047BB54Fv(
     }
 }
 
-// --- Target 4: us-804809fc ---------------------------------------------------
-// Static-init: populate the singleton draw-object table.
-void sinit_8047CA2C() {
-    sMpfDrawObjects.billboard = mpfsys::MPFDrawBillboard::getInstance();
-    sMpfDrawObjects.cross = mpfsys::MPFDrawCross::getInstance();
-    sMpfDrawObjects.displayList = mpfsys::MPFDrawDisplayList::getInstance();
-    sMpfDrawObjects.mdlNoColor = mpfsys::MPFDrawMdlNoColor::getInstance();
-    sMpfDrawObjects.mdlColor = mpfsys::MPFDrawMdlColor::getInstance();
-    sMpfDrawObjects.billLayTex = mpfsys::MPFDrawBillLayTex::getInstance();
-}
-
 // ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
 // [.bss] 0x806584E8-0x80658518 (0x30 = 48B): singleton draw-object table
 // (6 pointers) + scratch draw context (0x18).
-// name-guess: six singleton MPF draw objects installed by sinit_8047CA2C and
-// indexed by each layer entry's field_0x2.
-MPFDrawSingletonTable sMpfDrawObjects;
+// name-guess: six singleton MPF draw objects indexed by each layer entry's
+// field_0x2.
+mpfsys::MPFDraw* sMpfDrawObjects[6] = {
+    mpfsys::MPFDrawBillboard::getInstance(),
+    mpfsys::MPFDrawCross::getInstance(),
+    mpfsys::MPFDrawDisplayList::getInstance(),
+    mpfsys::MPFDrawMdlNoColor::getInstance(),
+    mpfsys::MPFDrawMdlColor::getInstance(),
+    mpfsys::MPFDrawBillLayTex::getInstance(),
+};
 // name-guess: scratch draw context returned by getMpfStatus and filled from
 // the map descriptor before the per-layer draw calls.
 UnkDrawObj sMpfDrawScratch;

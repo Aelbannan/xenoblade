@@ -2548,10 +2548,9 @@ bool CActParamAnim::isAnimTransActive() { return false; }
 
 bool CActParamAnim::isAnimFrameActive() { return false; }
 
-// --- hard-symbol stubs (scaffold_hard_symbols) ---
-extern "C" void sinit_800539E0() {
-    lbl_eu_80663D48 = lbl_eu_8066AF20;
-}
+// [.sbss] 0x80663D48: anim gate threshold read by stepAnimState, copied
+// from the shared sdata2 constant by the TU's __sinit.
+float lbl_eu_80663D48 = lbl_eu_8066AF20;
 
 extern "C" u32 getAnimEff(CActParamAnim* anim) {
     return anim->field4C0;

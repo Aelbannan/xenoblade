@@ -2,10 +2,21 @@
 
 #include "monolib/vm/yvm2.h"
 
-/* BSS list headers (retail .bss); sinit fills the leading fields. */
+/* BSS list headers (retail .bss); the TU's __sinit runs their ctors. */
 /* Ring/list header shared with the ocMsg plugin (same layout as
  * OcMsgRingHdr): capacity is pre-set to 9 by the static initializer. */
 struct OcThreadListHdr {
+    OcThreadListHdr() { clear(); }
+
+    /* Same store sequence as the ocMsg "init" selector (OcMsgRingReset). */
+    void clear() {
+        count = 0;
+        wrap = 0;
+        writeIdx = 0;
+        readIdx = 0;
+        capacity = 9;
+    }
+
     u32 wrap;
     u32 capacity;
     u32 readIdx;
@@ -47,7 +58,6 @@ void ocThreadRegist();
 /* List-head accessors used by the script VM's thread bookkeeping. */
 
 
-void sinit_8003A4F8();
 
 #ifdef __cplusplus
 }

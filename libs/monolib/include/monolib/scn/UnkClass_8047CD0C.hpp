@@ -10,6 +10,9 @@ struct UnkClass_8047E064; // 0x28-byte walk node (code_8047D2AC.cpp)
 // the walk-table geometry derived from the scene config.
 class UnkClass_8047D02C {
 public:
+    // Inline: the TU's static initializer (retail .ctors) zeroes these three.
+    UnkClass_8047D02C() : mData(0), mField04(0), mFlags(0) {}
+
     void clearPoolFlags();
     u8* allocateNodeStorage(mtl::ALLOC_HANDLE handle, u32 size, u32 nodeCount);
     void configurePoolLayout(UnkClass_8047D02C* src);

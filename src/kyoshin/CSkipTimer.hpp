@@ -115,4 +115,3 @@ void CSkipTimer_UpdateSlotFrame(CSkipTimer* timer);
 int CSkipTimerMapKeyToAction(CSkipTimer* timer);
 void CSkipTimerBindAnim20(CSkipTimer* timer);
 void CSkipTimerBindAnim24(CSkipTimer* timer);
-extern "C" void sinit_802A07D8();

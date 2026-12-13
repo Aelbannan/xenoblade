@@ -17,7 +17,6 @@ s8 sLanguageOverride = -1;     // language override (-1 = auto)
 u32 sDeviceFileInstance;   // CDeviceFile singleton pointer (.sbss)
 int sSubstLangPathCount;   // filename-substitution table entry count (.sbss)
 const char* const* sSubstLangPathTable[16]; // filename-substitution table (.bss, 64B)
-extern u8 sDeviceFileStaticState[0x108]; // .bss 264B (defined at bottom)
 
 // Minimal class views
 // mangled names exactly, so calls emit the retail reloc names. Full
@@ -783,12 +782,6 @@ u8* CEventFile::getFileDataPtr() {
     return r;
 }
 
-// --- hard-symbol stubs (scaffold_hard_symbols) ---
-extern "C" void sinit_eu_80452248() {
-    extern unsigned char sDeviceFileStaticState[];
-    sDeviceFileStaticState[0] = 0;
-    *(unsigned int*)(sDeviceFileStaticState + 0x100) = 0;
-}
-
-// [.bss] 0x806575C0-0x806576C8 (264B).
-u8 sDeviceFileStaticState[0x108];
+// [.bss] 0x806575C0-0x806576C8: unreferenced 256-char path buffer; its
+// constructor is the TU's __sinit.
+ml::FixStr<256> sDeviceFileStaticState;

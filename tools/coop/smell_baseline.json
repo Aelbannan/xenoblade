@@ -182,7 +182,7 @@
   },
   "libs/monolib/src/device/CDeviceFile.cpp": {
    "extern_c_nonlbl_decl": 4,
-   "extern_c_nonlbl_def": 4,
+   "extern_c_nonlbl_def": 3,
    "self_params": 1,
    "void_ptr": 3
   },
@@ -372,7 +372,7 @@
   "libs/monolib/src/lod/code_80468434.cpp": {
    "deref_arith": 2,
    "extern_c_nonlbl_decl": 13,
-   "extern_c_nonlbl_def": 2,
+   "extern_c_nonlbl_def": 1,
    "ptr_arith": 15,
    "self_params": 13
   },
@@ -418,7 +418,7 @@
   },
   "libs/monolib/src/mpfsys/MPFDrawMdlNoColor.cpp": {},
   "libs/monolib/src/mpfsys/UnkClass_80471EC8.cpp": {
-   "extern_c_nonlbl_decl": 6,
+   "extern_c_nonlbl_decl": 5,
    "extern_c_nonlbl_def": 2,
    "ptr_arith": 6,
    "self_params": 3,
@@ -679,7 +679,6 @@
   },
   "libs/monolib/src/scn/UnkClass_8047CD0C.cpp": {
    "extern_c_nonlbl_decl": 2,
-   "extern_c_nonlbl_def": 1,
    "self_params": 2,
    "void_ptr": 1
   },
@@ -1334,7 +1333,6 @@
   },
   "src/kyoshin/CSimpleEveTalkWin.cpp": {},
   "src/kyoshin/CSkipTimer.cpp": {
-   "extern_c_nonlbl_def": 1,
    "pseudo_member": 2,
    "void_ptr": 2
   },
@@ -1445,7 +1443,7 @@
   "src/kyoshin/ErrMesData.cpp": {},
   "src/kyoshin/action/CActParamAnim.cpp": {
    "extern_c_nonlbl_decl": 2,
-   "extern_c_nonlbl_def": 36,
+   "extern_c_nonlbl_def": 35,
    "void_ptr": 6
   },
   "src/kyoshin/action/CActParamData.cpp": {

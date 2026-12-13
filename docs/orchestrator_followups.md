@@ -2324,3 +2324,36 @@ virtual calls. They are not hand-placed free functions.
 - Open: `gm + 0x2F2C` casts in CtrlMove* (UnkClass_80083298 = game sub-manager is probably the
   CfObjectMap itself); `sinit_8047D290` hand-writes what is likely an inline ctor of UnkClass_8047D02C;
   UnkClass_8047E110.cpp still views `sWalkTableLocator` as `Fe48Table`.
+
+## cp150 (2026-12-13): hand sinit stubs → compiler __sinit (sweep 1)
+
+Hand `sinit_XXXXXXXX` functions replaced with real global objects / dynamic initializers, so MWCC emits
+`__sinit_\<TU>_cpp` (scope:local) and the `.ctors` entry itself. Only possible where the retail sinit is
+the last function in the TU's `.text`.
+- Converted (all ✓): UnkClass_8047CD0C (inline ctor of UnkClass_8047D02C), UnkClass_80471EC8 and
+  code_80468434 (`ml::CMat34` globals, empty ctor → empty 4-byte sinit), CSkipTimer and CActParamAnim
+  (dynamic float init), code_800AA008 (`ml::FixStr<64>` global), CDeviceFile (`ml::FixStr<256>`), code_800C17DC
+  (`Unk805739F8` ctor zeroes field20/24), code_8047BB54 (`mpfsys::MPFDraw* sMpfDrawObjects[6]` initialized from
+  the six getInstance() calls; users index it directly), CtrlAct (facing-angle arrays; needs an inline
+  `ml::math::degToRad` — a bare `x * deg2rad` allocates deg2rad to f5 instead of retail's f3),
+  CfScript (`ml::FixStr<64> CfScriptManager::sPathBuffer(spDirPointer)`; hand `.ctors` entry removed),
+  ocThread (`OcThreadListHdr` ctor → `clear()`, the same sequence as ocMsg's "init" selector).
+- Skipped:
+  - CMiniMap: sinit is mid-TU (0x18 follows), so this is probably two retail TUs.
+  - CScnVirtualLight: retail tail-calls the weak out-of-line `ml::CCol4(f,f,f,f)` ctor. Our -inline noauto
+    build inlines it. `-O4,s` breaks the rest of the TU. `#pragma dont_inline` at EOF matches the sinit, but
+    deferred codegen then de-inlines the whole TU. Still unexplained.
+  - CfTFile / code_8016F2E0: 8-byte sbss objects whose ctor zeroes only the first word/half; real type unknown.
+  - CfObjectSelectorObj: the globals live in the split1.s asm blob.
+  - UnkClass_8047E110, CScnMaruShadowNw4r, code_804BAE10, code_804C8718: empty sinits in TUs with no bss,
+    probably a header-defined static with an empty ctor; not found.
+- Remaining END candidates are float tables (CTaskEnvironment, code_804645CC, code_804EE558, code_804C8684,
+  CScnItemCamera, CfCam, CfCamEvent_1), which likely need CCol4/CVec3 element ctors, plus code_800B06A4,
+  CSuddenCommu (PTMF array), code_804B59C8/code_804BC9EC (register_global_object dtors) and code_804BD8E8
+  (__construct_array).
+- Data metric: matched_data_percent 54.45 → 54.41. Every converted TU gains its 4-byte `.ctors`, but CfScript
+  and CDeviceFile lose their whole `.bss` section match. `sizeof(ml::FixStr<64>) == 0x44` (retail CTaskCulling:
+  `unkDC` at 0xDC, next field at 0x120), and the 8-aligned next object leaves 4 bytes of padding that dtk
+  splits as `gap_08_…_bss`. The decomp can't own that gap symbol. symbols.txt sizes were corrected to the
+  true 0x44/0x104 (code_800AA008's `lbl_eu_80572C80` already had the same gap at 94%). Regain options: have
+  the report ignore `gap_*` bss symbols (tool change, land separately).

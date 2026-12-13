@@ -459,7 +459,7 @@ void CSkipTimerActivateTimer(CSkipTimer* timer) {
 }
 
 float sSkipTimerFrameScale = 0.2f; // name-guess: frame step used by CSkipTimer_UpdateSlotFrame
-float sSkipTimerFrameOffset; // name-guess: sinit 11.0f*(60.0f*0.2f) frame bias
+float sSkipTimerFrameOffset = 11.0f * (60.0f * sSkipTimerFrameScale); // name-guess: frame bias (dynamic init)
 
 void CSkipTimer_UpdateSlotFrame(CSkipTimer* timer) {
     float cur;
@@ -529,6 +529,3 @@ bool CSkipTimer::OnFileEvent(CEventFile* pEventFile) {
     return false;
 }
 
-extern "C" void sinit_802A07D8() {
-    sSkipTimerFrameOffset = 11.0f * (60.0f * sSkipTimerFrameScale);
-}

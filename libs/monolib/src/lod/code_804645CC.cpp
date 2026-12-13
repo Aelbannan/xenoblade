@@ -214,7 +214,7 @@ void LOD::UnkClass_804645CC::setupLodTexFog(CScn* item, LodDrawObj* obj) {
     v.x = 10000.0f;
     v.y = 10000.0f;
     v.z = 0.0f;
-    PSMTXMultVec(*lbl_eu_80657FD8, &v, &v);
+    PSMTXMultVec(lbl_eu_80657FD8.m, &v, &v);
 
     sLodLightMask0 = obj->field_0x410;
     sLodLightMask1 = obj->field_0x69C;

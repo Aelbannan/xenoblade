@@ -3,7 +3,7 @@
 // Node-pool manager shared by the scene path/walker classes (UnkClass_8047D2AC,
 // UnkClass_8047E064 -- see code_8047D2AC.cpp).  It tracks a single allocation
 // in the global sWalkNodeStorage slot, exposes a set of "get/clear" helpers on
-// the pool object at sWalkTableLocator, and is initialised by sinit_8047D290.
+// the pool object at sWalkTableLocator, and is zeroed by the TU static initializer (inline UnkClass_8047D02C ctor).
 //
 // Retail main.dol is stripped; symbols.txt annotates every method as Fv even
 // though getNodeBlock really takes a register index argument.  That one
@@ -343,15 +343,6 @@ void UnkClass_8047D02C::freeGlobalHeap() {
     sWalkNodeStorage = 0;
 }
 
-// ------------------------------------------------------------------
-// Static init: zero the pool object (node-pool lifetime guard).
-// ------------------------------------------------------------------
-
-extern "C" void sinit_8047D290() {
-    sWalkTableLocator.mData = 0;
-    sWalkTableLocator.mField04 = 0;
-    sWalkTableLocator.mFlags = 0;
-}
 
 // ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
 // [.bss] 0x80658540-0x80658648 (0x108 = 264B): node-pool manager object

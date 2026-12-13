@@ -102,25 +102,3 @@ OcThreadListHdr* getOcMsgList() {
 OcThreadListHdr* getOcLogList() {
     return &sOcLogList;
 }
-
-// Static initializer: clears both BSS list headers. The odd store order
-// mirrors retail; capacity is set to 9 in each header. Locals use the
-// derived storage types so no base conversion perturbs MWCC's register
-// allocation (header fields are inherited at identical offsets).
-void sinit_8003A4F8() {
-    OcThreadMsgStorage* a = &sOcMsgList;
-    OcThreadLogStorage* b = &sOcLogList;
-
-    // Retail store order (both headers).
-    a->count = 0;
-    a->wrap = 0;
-    a->writeIdx = 0;
-    a->readIdx = 0;
-    a->capacity = 9;
-
-    b->count = 0;
-    b->wrap = 0;
-    b->writeIdx = 0;
-    b->readIdx = 0;
-    b->capacity = 9;
-}

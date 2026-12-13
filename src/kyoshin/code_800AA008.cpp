@@ -17,9 +17,10 @@ struct FormatEntry {
 
 extern "C" {
 extern FormatEntry sTokFormatTable[0x1F]; // token format table (.data)
-extern char lbl_eu_80572C80[0x44];
 extern char lbl_eu_80661A40;
 }
+
+ml::FixStr<64> lbl_eu_80572C80;
 
 static inline char* fixstr_buf(ml::FixStr<64>& buf) {
     return const_cast<char*>(buf.c_str());
@@ -170,8 +171,8 @@ int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFla
 // (retail re-materializes r3 = &lbl_eu_80572C80 after the call; dispatch-table
 // slot, so the result is consumed by a caller).
 extern "C" ml::FixStr<64>* Tok_FormatRes(void* arg) {
-    Tok_FormatStr(*(ml::FixStr<64>*)lbl_eu_80572C80, (u32)arg, 0, 1);
-    return (ml::FixStr<64>*)lbl_eu_80572C80;
+    Tok_FormatStr(lbl_eu_80572C80, (u32)arg, 0, 1);
+    return &lbl_eu_80572C80;
 }
 
 u32 Tok_GetPrefix(const char* str) {
@@ -289,7 +290,4 @@ u32 Tok_ParseFile(const char* path) {
     }
 
     return result;
-}
-void sinit_800AABBC() {
-    reinterpret_cast<ml::FixStr<64>*>(lbl_eu_80572C80)->clear();
 }

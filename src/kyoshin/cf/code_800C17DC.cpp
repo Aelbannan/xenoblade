@@ -279,15 +279,6 @@ void CmText_DispatchCallbacks() {
 void CmText_DefaultNoopCallback(void) {}
 
 
-
-// Default no-op callback stored in the callback table at sCmTextCallbackTable.
-// Called by CmText_DispatchCallbacks when it iterates the callback array and a slot has no
-// registered handler.  The empty body corresponds to a single blr instruction.
-void sinit_800C1F2C() {
-    sCmTextCallbackTable.field20 = 0;
-    sCmTextCallbackTable.field24 = 0;
-}
-
 // ---------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------

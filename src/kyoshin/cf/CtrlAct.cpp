@@ -24,13 +24,18 @@
 #include "kyoshin/cf/object/CAIActionApi.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 
-// name-guess: retail lbl_eu_80573A20 (.bss, 0x10-byte f32[4]); written by
-// sinit_800D79B4 and indexed by the action parameter word as facing angles.
-f32 gCtrlActFacingAngles[4];
+// name-guess: retail lbl_eu_80573A20 (.bss, 0x10-byte f32[4]); indexed by
+// the action parameter word as facing angles (dynamic init: deg2rad is extern).
+f32 gCtrlActFacingAngles[4] = {
+    ml::math::degToRad(90.0f), ml::math::degToRad(-90.0f), 0.0f, ml::math::degToRad(180.0f),
+};
 
-// name-guess: retail lbl_eu_80663EF8 (.sbss, 0x8-byte f32[2]); written by
-// sinit_800D79B4 and selected by action kinds 5/6 as facing angles.
-f32 gCtrlActFacingAnglePair[2];
+// name-guess: retail lbl_eu_80663EF8 (.sbss, 0x8-byte f32[2]); selected by
+// action kinds 5/6 as facing angles.
+f32 gCtrlActFacingAnglePair[2] = {
+    ml::math::degToRad(170.0f),
+    ml::math::degToRad(-170.0f),
+};
 
 // Retail getArtsGaugeMax__Q22cf12CAttackParamFv lives in this
 // TU's absorbed split (CtrlAct.s @ 800D34CC), so its out-of-line definition
@@ -2805,19 +2810,3 @@ finish:
 }
 
 
-// --- hard-symbol stubs (scaffold_hard_symbols) ---
-// Static init: fill the facing tables with scaled defaults -
-// gCtrlActFacingAngles[0..3] (index 2 untouched) and
-// gCtrlActFacingAnglePair[0..1].
-void sinit_800D79B4() {
-    f32 a = 90.0f * ml::deg2rad;
-    f32 b = -90.0f * ml::deg2rad;
-    f32 c = 180.0f * ml::deg2rad;
-    f32 d = 170.0f * ml::deg2rad;
-    f32 e = -170.0f * ml::deg2rad;
-    gCtrlActFacingAngles[0] = a;
-    gCtrlActFacingAngles[1] = b;
-    gCtrlActFacingAngles[3] = c;
-    gCtrlActFacingAnglePair[0] = d;
-    gCtrlActFacingAnglePair[1] = e;
-}

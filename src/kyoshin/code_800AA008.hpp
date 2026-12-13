@@ -16,4 +16,3 @@ extern "C" u32 Tok_GetPrefix(const char* str);
 // Retail symbol is unmangled (Tok_ParseFile), so C linkage: every caller's
 // reloc must use the plain name.
 extern "C" u32 Tok_ParseFile(const char* path);
-void sinit_800AABBC();

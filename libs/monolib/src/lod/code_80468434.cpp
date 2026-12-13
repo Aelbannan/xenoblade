@@ -177,13 +177,13 @@ void dispatchLodRecord__Q23LOD17UnkClass_80468434Fv(UnkClass_80468434* self,
         u8* p88 = *(u8**)((u8*)&LodMatrixIndexTable + LodMatrixSlotBias);
         u8* p8C = *(u8**)((u8*)&LodMatrixDataTable + LodMatrixSlotBias * 2);
         u8* src = p8C + *(u16*)(p88 + LodMatrixSlotBias * 2) * 0x48;
-        u32* d = (u32*)&LodViewMatrix[0][0][0];
+        u32* d = (u32*)&LodViewMatrix.m[0][0];
         u32* s = (u32*)src;
         for (u32 i = 0; i < 12; i++) {
             d[i] = s[i];
         }
     } else {
-        f32* d = &LodViewMatrix[0][0][0];
+        f32* d = &LodViewMatrix.m[0][0];
         const f32* s = (const f32*)arg2;
         for (u32 i = 0; i < 12; i++) {
             d[i] = s[i];
@@ -193,7 +193,7 @@ void dispatchLodRecord__Q23LOD17UnkClass_80468434Fv(UnkClass_80468434* self,
     // Concatenate the fixed view matrix with the shared one and upload both
     // position and normal matrices.
     Mtx mtxA;
-    PSMTXConcat(lbl_eu_80657FD8[0], LodViewMatrix[0], mtxA);
+    PSMTXConcat(lbl_eu_80657FD8.m, LodViewMatrix.m, mtxA);
     GXLoadPosMtxImm(mtxA, 3);
     PSMTXInverse(mtxA, LodFixedMatrixTable[0]);
     Mtx mtxB;
@@ -226,8 +226,8 @@ void dispatchLodRecord__Q23LOD17UnkClass_80468434Fv(UnkClass_80468434* self,
         LodRec1* rec = &records[i];
         if ((rec->field_0x0 & 1) != 0) {
             Mtx mtxC;
-            PSMTXConcat(LodViewMatrix[0], LodMatrixWorkArea[i], mtxC);
-            PSMTXConcat(mtxC, lbl_eu_80657FD8[0], mtxC);
+            PSMTXConcat(LodViewMatrix.m, LodMatrixWorkArea[i], mtxC);
+            PSMTXConcat(mtxC, lbl_eu_80657FD8.m, mtxC);
             GXLoadPosMtxImm(mtxC, ((u8*)rec)[3] + 3);
             PSMTXInverse(mtxC, LodBillboardMatrixTable[0]);
             PSMTXTranspose(LodBillboardMatrixTable[0], mtxC);
@@ -999,8 +999,8 @@ extern "C" char lbl_eu_8056DAD8[0x20] = {
 
 // [.bss] 0x80657FD8-0x80658458 (0x480, align 8): work matrices + record tables.
 extern "C" {
-__declspec(align(8)) f32 lbl_eu_80657FD8[3][4];
-f32 LodViewMatrix[3][4];
+__declspec(align(8)) ml::CMat34 lbl_eu_80657FD8;
+ml::CMat34 LodViewMatrix; // (empty inline ctors -> empty TU static initializer)
 u32 LodFadeScalars[4];
 f32 LodMatrixWorkArea[8][3][4];
 f32 LodBillboardMatrixTable[8][3][4];
@@ -1068,5 +1068,3 @@ u32  lbl_eu_80665820;
 u32  lbl_eu_80665824;
 }
 
-// --- hard-symbol stubs (scaffold_hard_symbols) ---
-extern "C" void sinit_8046A52C() {}

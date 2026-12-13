@@ -460,7 +460,7 @@ extern "C" u8 lbl_eu_80663D4C;
 // until steerAnimHead's pool residual is fixed).
 extern float lbl_eu_80665EB8;
 extern const float lbl_eu_80665EA0; // const: lets MWCC hoist the sdata2 load like a pool constant (MWCC_REF §SDA hoist)
-extern float lbl_eu_80663D48; // (sdata anim gate, sinit_800539E0 + stepAnimState)
+extern float lbl_eu_80663D48; // (sbss anim gate, dynamic-init + stepAnimState)
 extern float lbl_eu_80665F3C;
 extern float lbl_eu_80665F6C;
 extern float lbl_eu_80665F70;

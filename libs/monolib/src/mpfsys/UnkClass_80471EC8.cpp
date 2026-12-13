@@ -3,6 +3,7 @@
 
 #include "monolib/mpfsys/UnkClass_80471EC8.hpp"
 #include "monolib/mpfsys/MPFDrawDisplayList.hpp"
+#include "monolib/math/CMat34.hpp"
 #include <harness_catalog.h>
 
 #include <revolution/GX.h>
@@ -83,7 +84,7 @@ struct MpfsysViewEntry {
 };
 extern MpfsysViewEntry sBillboardCornerTable[2];
 extern u8 lbl_eu_80658410[];
-extern Mtx sMpfIdentityMatrix; // identity matrix (defined at the bottom of this TU)
+extern ml::CMat34 sMpfIdentityMatrix; // identity matrix (defined at the bottom of this TU)
 
 // sdata2 constants used by the five functions below.
 extern const u32 lbl_eu_8066A72C; // index mask
@@ -1528,17 +1529,17 @@ void loadLayerMatrix__Q26mpfsys17UnkClass_80471EC8Fv(int idx, s32 layerIdx,
     m[1][3] = ofs->y;
     m[2][3] = ofs->z;
 
-    PSMTXConcat(sMpfIdentityMatrix, m, out);
+    PSMTXConcat(sMpfIdentityMatrix.m, m, out);
     GXLoadPosMtxImm(out, 3);
     if (layerIdx != 0) {
         mpfsys::UnkClass_80471EC8* inst = (mpfsys::UnkClass_80471EC8*)sMpfsysDrawState;
         u8* ent = (u8*)inst->getLayerRecord(layerSel);
         ent += (((u32)idx + layerIdx) & lbl_eu_8066A72C) * 0xB4;
         PSMTXConcat(m, *(Mtx*)(ent + 0x84), out);
-        PSMTXConcat(sMpfIdentityMatrix, out, out);
+        PSMTXConcat(sMpfIdentityMatrix.m, out, out);
         GXLoadPosMtxImm(out, 6);
         PSMTXConcat(m, *(Mtx*)(ent + 0x54), out);
-        PSMTXConcat(sMpfIdentityMatrix, out, out);
+        PSMTXConcat(sMpfIdentityMatrix.m, out, out);
         GXLoadPosMtxImm(out, 9);
     }
 }
@@ -1786,12 +1787,6 @@ void mpfsys::UnkClass_80471EC8::enableZMode() {
     GXSetZMode(GX_TRUE, GX_LEQUAL, GX_FALSE);
 }
 
-// --- hard-symbol stubs (scaffold_hard_symbols) ---
-// Static initializer referenced by .ctors section.
-// No runtime initialisation required; returns immediately (blr).
-extern "C" void sinit_80474F7C(void)
-{
-}
 
 
 // [.sdata] 0x80663850-0x80663868 (0x18 = 24B). The word pair before it
@@ -1809,7 +1804,7 @@ char sMpfRefTag1[4] = {'r', 'e', 'f', '\0'}; // name-guess: adjacent "ref" strin
 char sMpfRefTag2[4] = {'r', 'e', 'f', '\0'}; // name-guess: adjacent "ref" string, no remaining code ref
 
 // [.bss]
-Mtx sMpfIdentityMatrix; // name-guess: zero-initialised 0x30 matrix passed as the PSMTXConcat identity operand
+ml::CMat34 sMpfIdentityMatrix; // name-guess: (empty inline ctor -> empty TU static initializer) 0x30 matrix passed as the PSMTXConcat identity operand
 
 // [.sbss] 0x80665860-0x80665888 (0x28 = 40B) zero-fill
 u32 sLastBillDrawData;

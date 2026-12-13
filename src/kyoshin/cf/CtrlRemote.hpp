@@ -189,15 +189,6 @@ extern const f32 lbl_eu_80666748;
 // Imports / views used by CtrlRemote_MenuBattleSweep.
 // ---------------------------------------------------------------------------
 
-// Selector_GetInstance object view covering both the actor-id word (+0x90E4) and the
-// demo/idle state word (+0xC180) probed by CtrlRemote_MenuBattleSweep.
-struct CfObjAe80 {
-    u8 _00[0x90E4];
-    u32 mField90E4;                  // 0x90E4
-    u8 _90E8[0xC180 - 0x90E8];
-    u32 mFieldC180;                  // 0xC180
-};
-
 // Selector-system helpers (retail C-ABI names; CfObjectSelectorObj.cpp).
 
 

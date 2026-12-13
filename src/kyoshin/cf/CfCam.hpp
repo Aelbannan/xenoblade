@@ -389,11 +389,12 @@ int lookupWorkAtAddr(void* obj);             // follow-target liveness probe
 
 // Imports used by cfCam_updateFollowCam / cfCam_recomputeEyeTarget / cfCam_syncFollowSnapshot /
 // cfCam_updateCamHeading (flat retail names).
+namespace cf { class CfObjectSelectorData; }
 extern "C" {
 int cfCam_getBit2_64(void* obj);
 int cfCam_artsGateClr(void* obj); // in-TU def (follow-cam arts gate)
 int testResInfoFlag(unsigned int mask);
-int cfCam_getInt90E4(int obj);
+u32 cfCam_getInt90E4(cf::CfObjectSelectorData* selector);
 int findObjectById__Fi(int arg);
 int cfCam_getBit27_64(void* obj);
 float dotVec3f(const f32* a, const f32* b); // vec dot product

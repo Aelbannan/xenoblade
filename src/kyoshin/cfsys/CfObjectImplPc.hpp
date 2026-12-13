@@ -299,13 +299,6 @@ struct CfObjectImplPcEvtCmd {
     char cmd[0x18];                  // 0x1C command name
 };
 
-// View of the object returned by Selector_GetInstance: word at +0x90E4 feeds
-// findObjectById in ObjPc_BattleStartEffects_891C's actor fallback.
-struct CfObjectImplPcFe68C {
-    u8 _pad00[0x90E4];
-    u32 field_90E4;                  // 0x90E4
-};
-
 // Status-effect request built on the stack in ObjPc_BattleEventCmdDispatch_75D4 (memset 0x34).
 struct CfObjectImplPcEffArg {
     u32 field_00;                    // 0x00 battle id

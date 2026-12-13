@@ -16,7 +16,7 @@
 #include "kyoshin/cf/CfCamEvent_1.hpp"
 #include "kyoshin/code_800A3B24.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
-#include "kyoshin/cf/CtrlPlayerObj.hpp"  // CfObj90E4: real selector object type
+#include "kyoshin/cf/CtrlPlayerObj.hpp"
 using nw4r::math::SinFIdx;
 using nw4r::math::CosFIdx;
 #include "monolib/math/FloatUtils.hpp"
@@ -908,8 +908,7 @@ void CamEvtSolveAimPair(ml::CVec3* out1, ml::CVec3* out2, cf::CfObjectActor* a, 
 
     // Demo-mode pitch correction between the two voices' current positions.
     if (c1 == 1 && c2 == 1 && Selector_GetInstance() != 0) {
-        void* sel = Selector_GetInstance();
-        void* handle = findObjectById__Fi((int)((CfObj90E4*)sel)->mField90E4);
+        void* handle = findObjectById__Fi((int)Selector_GetInstance()->mPrimary.mResult);
         if (handle != 0) {
             f32 ya = a->CfObject_getPosVector()->y;
             CinemVecOut* vb = (CinemVecOut*)((cf::CfObject*)handle)

@@ -3027,4 +3027,7 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
 - Open: `resetState` 99.16 — top-level mList1/mList2 destroyList inlined with r3/r4 swapped vs retail (inner lists match). Variants tried: clear()+tail, local pointer, global access, inline reset() helper, clearList decl order.
 - Open: fold reslist<cf::TboxInfo> / reslist<cf::IFactoryEvent*> hand specializations into the real template (layouts fit: TboxInfo node item 0x1C).
 - Open: ColiQuerySegment is declared in CfObjectEnumList.hpp (void*) and code_800A3B24.cpp (ColiProbeObj*); the real def is CTaskColiManager.cpp (CTaskColiManager*, const Vec*) — sEneColiProbe is likely the CTaskColiManager; unify on that.
-- Open: remaining 0x90E4 views over Selector_GetInstance() (CfObj90E4, CfWalkGlobal, Fe68CView, CfCamEvent_1, CfMapMineManager, ocUnit, CfObjectImplPc, CfCam cfCam_getInt90E4) → `Selector_GetInstance()->mPrimary.mResult`.
+- DONE (cp191): remaining 0x90E4 views over Selector_GetInstance() (CfObj90E4, CfWalkGlobal, Fe68CView, CfCamEvent_1, CfMapMineManager, ocUnit, CfObjectImplPc, CfCam cfCam_getInt90E4) → `Selector_GetInstance()->mPrimary.mResult`.
+
+## DONE cp191 — selector 0x90E4 views folded onto CfObjectSelectorData::mPrimary.mResult
+- CfMapMineManager, ocUnit, CMenuEnemyState, CfObjectImplPc, CfObjectImplWalker, CfCamEvent_1, CtrlPc, CfObjectEnumList and CfCam read `Selector_GetInstance()->mPrimary.mResult`; view structs CfObj90E4, CfWalkGlobal, CfObjectImplPcFe68C, Fe68CView, CfObjAe80 removed. No score change.

@@ -1091,7 +1091,7 @@ int getPartyHandle(VMThread* pThread, int handle) {
     ocHandle = obj->CObjectParam_getSelfObjectId();
     if (!ocHandle) {
         if (obj == (cf::CfObject*)cf::CfGameManager::getPlayer(0)) {
-            ocHandle = ((CfObj90E4*)(uintptr_t)Selector_GetInstance())->mField90E4;
+            ocHandle = Selector_GetInstance()->mPrimary.mResult;
         }
     }
     VMArg retVal;

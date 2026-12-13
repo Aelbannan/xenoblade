@@ -401,7 +401,7 @@ void mineFindNearestPoint(MineNode** out, CfMapMineManager* mgr,
 
     u32 marker;
     if (Selector_GetInstance() != 0) {
-        marker = *(u32*)((u8*)Selector_GetInstance() + 0x90E4);
+        marker = Selector_GetInstance()->mPrimary.mResult;
     } else {
         marker = 0;
     }

@@ -2,6 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
@@ -332,7 +333,6 @@ int CamMan_ProjectToScreen(void* out, void* pose, void* pos); // view-space tran
 int ColiCheckStateGate(void* self, void* a, void* b); // aux cone probe (two vecs)
 }
 
-CfEnumObject* Selector_GetInstance();
 int probePartnerSegment(cf::CfObjEnumList* list, CfEnumActor* aux,
 ml::CVec3* spot);
 CfEnumObject* resetMgrReslist();
@@ -490,8 +490,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
         }
         return;
     } else if (flags & 4) {
-        CfEnumObject* selector = Selector_GetInstance();
-        CfEnumObject* object = *(CfEnumObject**)((u8*)selector + 0x90E4);
+        CfEnumObject* object = (CfEnumObject*)Selector_GetInstance()->mPrimary.mResult;
         if (object != 0) {
             object = findObjectById__Fi((int)object);
             ENUM_ADD_OBJECT_ALT(info1, object);

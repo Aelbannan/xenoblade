@@ -62,12 +62,6 @@ struct CBattleManagerViewPc {
     s16 mField20C8;          // 0x20C8 chain/timer state (signed)
 };
 
-// Object behind Selector_GetInstance (lbl_eu_80663F14): actor-id word at +0x90E4.
-struct CfObj90E4 {
-    u8 _00[0x90E4];
-    u32 mField90E4;  // 0x90E4
-};
-
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 extern "C" int moveBaseSway(cf::CtrlMoveBase* self, ml::CVec3* out);
 extern "C" void aimMoveTarget(cf::CtrlMoveBase* self, ml::CVec3* dst,

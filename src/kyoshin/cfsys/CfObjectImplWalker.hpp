@@ -660,11 +660,6 @@ public:
     u32 field_C4;                              // 0xC4
 };
 
-// Object behind Selector_GetInstance (lbl_eu_80663F14): actor-id word at +0x90E4.
-struct CfWalkGlobal {
-    u8 _00[0x90E4];                            // 0x00-0x90E3
-    u32 field_90E4;                            // 0x90E4
-};
 
 
 // Item returned by getEntryAt: object pointer at +0x4, position at +0x8,

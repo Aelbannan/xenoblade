@@ -224,12 +224,6 @@ struct ObjFlagBits {
     u32 f30 : 1;     // msb 30  -> panelData[0x1C]
 };
 
-// Selector_GetInstance() result: last-selected actor id at +0x90E4.
-struct Fe68CView {
-    u8 gap00[0x90E4];
-    u32 lastId90E4;       // +0x90E4
-};
-
 // CBattleMan_FetchVisionObj() result: current battle-target id at +0x04.
 struct BattleTargetView {
     u8 gap00[4];
@@ -968,8 +962,7 @@ void CMenuEnemyState::Move() {
 
         if (cf::CfGameManager::getPlayer(0) != NULL) {
             // Reading offset 0x90E4 from Selector_GetInstance().
-            u32 lastId = *reinterpret_cast<u32*>(
-                reinterpret_cast<u8*>(Selector_GetInstance()) + 0x90E4);
+            u32 lastId = Selector_GetInstance()->mPrimary.mResult;
 
             if (lastId != 0) {
                 Obj64_91* obj = reinterpret_cast<Obj64_91*>(findObjectById(static_cast<int>(lastId)));
@@ -1770,11 +1763,11 @@ void CMenuEnemyState::EneSt_UpdatePanelHighlight(u8* panelData) {
 
     // Retail evaluates actorId first (cmpl r3,r0 operand order).
     if (panel->actorId !=
-        reinterpret_cast<Fe68CView*>(Selector_GetInstance())->lastId90E4) {
+        Selector_GetInstance()->mPrimary.mResult) {
         return;
     }
     Obj64_91* lastObj = reinterpret_cast<Obj64_91*>(findObjectById(
-        static_cast<int>(reinterpret_cast<Fe68CView*>(Selector_GetInstance())->lastId90E4)));
+        static_cast<int>(Selector_GetInstance()->mPrimary.mResult)));
     if (lastObj == NULL) return;
 
     u32 sub74 = lastObj->word74;
@@ -2184,7 +2177,7 @@ void CMenuEnemyState::EneSt_RefreshNameColor(u8* panelData) {
     // Enemy slot list scan: light unk40 when a slot holds the same actor id.
     // (Retail reloads panel->unk40 for the clear and the set.)
     reinterpret_cast<ObjBBFlag*>(panel->unk40)->flagBB &= 0xFE;
-    u32 lastId = reinterpret_cast<Fe68CView*>(Selector_GetInstance())->lastId90E4;
+    u32 lastId = Selector_GetInstance()->mPrimary.mResult;
     Obj64_91* lastObj = reinterpret_cast<Obj64_91*>(
         findObjectById(static_cast<int>(lastId)));
     if (lastObj != NULL) {
@@ -2318,7 +2311,7 @@ void CMenuEnemyState::EneSt_RefreshMenu() {
     u32 lastId;
     MenuEnemyPanel* panel;
     panel = &this->panels[23];
-    lastId = reinterpret_cast<Fe68CView*>(Selector_GetInstance())->lastId90E4;
+    lastId = Selector_GetInstance()->mPrimary.mResult;
     u8* panelData = reinterpret_cast<u8*>(panel);
 
     if (panel->visible != 0) {

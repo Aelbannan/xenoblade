@@ -1482,7 +1482,7 @@ void cfCam_updateFollowCam(cf::CfCamFollow* self, void* arg) {
             cfCam_testUnk04M(reinterpret_cast<int>(self), 0x20000) == 0 &&
             Selector_GetInstance() != 0) {
             Selector_GetInstance();
-int sel = findObjectById__Fi(cfCam_getInt90E4((int)Selector_GetInstance()));
+int sel = findObjectById__Fi(cfCam_getInt90E4(Selector_GetInstance()));
             // angle lands in tmp2c.y (retail stores it at tmp+4)
             ml::CVec3 tmp2c;
             if (sel != 0) {
@@ -1540,7 +1540,7 @@ extern "C" int cfCam_getBit2_64(void* obj) {
     const cf::CfObject* self = static_cast<const cf::CfObject*>(obj);
     return (self->unk64 >> 2) & 1;
 }
-int cfCam_getInt90E4(int self) { return *reinterpret_cast<int*>(self + 0x90E4); }
+u32 cfCam_getInt90E4(cf::CfObjectSelectorData* selector) { return selector->mPrimary.mResult; }
 int cf::CActorParam::CActorParam_UnkVirtualFunc22() { return unk15E4; }
 int cfCam_getBit27_64(void* self) { return (*reinterpret_cast<u32*>(reinterpret_cast<char*>(self) + 100) >> 27) & 1; }
 extern "C" f32 cfCam_vecLenSq(const nw4r::math::VEC3* vector) {

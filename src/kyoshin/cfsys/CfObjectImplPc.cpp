@@ -1512,8 +1512,7 @@ void cf::CfObjectImplPc::battleStartEffects()
     if (actor == 0) {
         actor = reinterpret_cast<cf::CfObjectImplPc18*>(MapFx_ResolveOwner((u8*)
             findObjectById(
-                (int)reinterpret_cast<cf::CfObjectImplPcFe68C*>(Selector_GetInstance())
-                    ->field_90E4)));
+                (int)Selector_GetInstance()->mPrimary.mResult)));
         if (actor == 0) {
             return;
         }

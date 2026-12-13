@@ -66,8 +66,8 @@ void cf::CtrlPad::updateAim() {
 
     cf::CfGameManager::getInstance();
     gmSub = (UnkClass_800821F8View*)cf::CfGameManager::getCameraDataBlock();
-    CfObj90E4* g = (CfObj90E4*)Selector_GetInstance();
-    vh = (cf::CfObjectMove*)findObjectById((int)g->mField90E4);
+    cf::CfObjectSelectorData* g = Selector_GetInstance();
+    vh = (cf::CfObjectMove*)findObjectById((int)g->mPrimary.mResult);
     p = player();
     v1 = *(u32*)((cf::CObjectState*)p->CActorState::unk4)->getStateData();
     if (testActorStatus(p, &v1, 1) != 0) {

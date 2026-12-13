@@ -28,4 +28,3 @@ public:
 extern "C" void ResTbox_SetCellBit40(u8* base, int idx1, int idx2, int idx3);
 char* CfRes_getInstPtr29C();
 void* CfRes_lookupStrTable(char* self, int index, void** out);
-extern "C" void CfObjectMove_setMoveSpeedGated(cf::CfObjectMove* player, float value);

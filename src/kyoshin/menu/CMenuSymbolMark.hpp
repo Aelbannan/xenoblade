@@ -336,3 +336,6 @@ void CamMan_ProjectToScreen(nw4r::math::VEC3* out, ScnXformBlock* pose,
 
 // Naturally mangled retail helpers (global scope: no extern "C" needed).
 void* getFP(const char* name);
+
+// Scene camera-item lookup (monolib CScn.cpp; unified on void*(void*, int)).
+extern "C" void* Scn_FindCamItem(void* obj, int index);

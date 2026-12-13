@@ -595,3 +595,6 @@ extern "C" void* setAnimPosVec(void* out, const ml::CVec3* src);
 extern "C" void CtrlMoveEne_ResetMoveState(cf::CtrlMoveEne* ctrl, cf::CFunc8008D444Obj* obj, int flag);
 void CtrlMoveEne_CheckActorState(cf::CtrlMoveEne* self, void* obj, int arg2, u32 arg3);
 extern "C" void CtrlMoveEne_TrackMoveTarget(cf::CtrlMoveEne* self, ml::CVec3* out, f32 f1);
+
+// CActParamAnim page-id query (retail unmangled name; same form as CtrlAct.hpp).
+extern "C" u32 getAnimModelId(void* battleObj);

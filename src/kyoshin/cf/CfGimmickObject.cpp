@@ -939,7 +939,7 @@ void GimObjDispatchStateRefresh(cf::CfGimmickObject* self, u8 arg) {
             cf::CfObjectMove* obj = (cf::CfObjectMove*)ArtsSelect_GetEntry(self->field_68);
             if (obj != 0) {
                 obj->CfObject_syncModelRate(1.0f);
-                CfObjectMove_setMoveSpeedGated(obj, 20.0f);
+                obj->setMoveSpeedGated(20.0f);
             }
         }
         GimObjRefreshLodTasks(self, 1);
@@ -952,7 +952,7 @@ void GimObjDispatchStateRefresh(cf::CfGimmickObject* self, u8 arg) {
             cf::CfObjectMove* obj = (cf::CfObjectMove*)ArtsSelect_GetEntry(self->field_68);
             if (obj != 0) {
                 obj->CfObject_syncModelRate(1.0f);
-                CfObjectMove_setMoveSpeedGated(obj, 20.0f);
+                obj->setMoveSpeedGated(20.0f);
             }
         }
         GimObjRefreshLodTasks(self, 1);
@@ -965,7 +965,7 @@ void GimObjDispatchStateRefresh(cf::CfGimmickObject* self, u8 arg) {
             cf::CfObjectMove* obj = (cf::CfObjectMove*)ArtsSelect_GetEntry(self->field_68);
             if (obj != 0) {
                 obj->CfObject_syncModelRate(1.0f);
-                CfObjectMove_setMoveSpeedGated(obj, 20.0f);
+                obj->setMoveSpeedGated(20.0f);
             }
         }
         GimObjRefreshLodTasks(self, 1);
@@ -979,7 +979,7 @@ void GimObjDispatchStateRefresh(cf::CfGimmickObject* self, u8 arg) {
                 cf::CfObjectMove* obj = (cf::CfObjectMove*)ArtsSelect_GetEntry(self->field_68);
                 if (obj != 0) {
                     obj->CfObject_syncModelRate(1.0f);
-                    CfObjectMove_setMoveSpeed(obj, 20.0f);
+                    obj->setMoveSpeed(20.0f);
                 }
             }
             GimObjRefreshLodTasks(self, 1);
@@ -994,7 +994,7 @@ void GimObjDispatchStateRefresh(cf::CfGimmickObject* self, u8 arg) {
                 cf::CfObjectMove* obj = (cf::CfObjectMove*)ArtsSelect_GetEntry(self->field_68);
                 if (obj != 0) {
                     obj->CfObject_syncModelRate(1.0f);
-                    CfObjectMove_setMoveSpeed(obj, 20.0f);
+                    obj->setMoveSpeed(20.0f);
                 }
             }
             GimObjRefreshLodTasks(self, 1);
@@ -1009,7 +1009,7 @@ void GimObjDispatchStateRefresh(cf::CfGimmickObject* self, u8 arg) {
                 cf::CfObjectMove* obj = (cf::CfObjectMove*)ArtsSelect_GetEntry(self->field_68);
                 if (obj != 0) {
                     obj->CfObject_syncModelRate(1.0f);
-                    CfObjectMove_setMoveSpeed(obj, 20.0f);
+                    obj->setMoveSpeed(20.0f);
                 }
             }
             GimObjRefreshLodTasks(self, 1);

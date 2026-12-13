@@ -219,8 +219,6 @@ u32 Bdat_GetRowBase_B41C(void* bdat);
 extern "C" u32 Bdat_GetMaxRow_B1EC(void* bdat);
 
 // Player per-heal helpers paired with CfObject_syncModelRate (+0x168).
-extern "C" void CfObjectMove_setMoveSpeedGated(cf::CfObjectMove* player, float value);
-extern "C" void CfObjectMove_setMoveSpeed(cf::CfObjectMove* player, float value);
 
 // CfSoundMan_PlayLinkedParam(u32 mode, u32 value, u32 playerValue, float first, float second)
 // u32 spellings (not unsigned int): must match CfObjectImplMove.hpp/UnityHelpers exactly

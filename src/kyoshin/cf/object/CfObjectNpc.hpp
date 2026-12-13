@@ -2,7 +2,6 @@
 
 #include <types.h>
 #include "kyoshin/cf/object/CfObjectMove.hpp"
-#include "kyoshin/cf/object/CfObjectMoveHelpers.hpp"
 
 #include "kyoshin/plugin/ocBdat.hpp"
 

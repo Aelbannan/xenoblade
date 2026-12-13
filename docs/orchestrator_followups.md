@@ -2422,3 +2422,29 @@ the last function in the TU's `.text`.
   is an owner with a slot-0x0C release(eff) virtual (CfGimmick::releaseEffect or CPcEffectBank), so
   type it as that interface instead of u8*. CfObjectTbox's vtable (0x80534FB8) is still hand-built in
   CfResTboxImpl. CGimmickEntry/CGimmickDispatch in code_801F3BE0 are views of cf::CfGimmick.
+
+## DONE cp162 — CfObjectMove pseudo-members -> real members (21)
+
+setMoveSpeed/Gated, attach/syncRegion, setMoveModeField, checkSubCounter, releaseVoiceHandle,
+get/setSubB0FieldA/C/E, getBdatNameCol7/11, relaySubB0Slot28/40/54/60/68, setFlag6C9Bit0,
+getSelfIfActive are now `cf::CfObjectMove` members. Callers cast their view receivers to
+`cf::CfObjectMove*` (the CfObjectActor base at +0x3E9C). CfObjectMove.hpp's TU-private C-linkage
+imports moved to `CfObjectMoveImports.hpp` so the class header can be included next to
+CModelDispEquip.hpp/CCharVoice.cpp. Signature decisions, from retail call sites:
+- setSubB0FieldA/E take `short`: retail callers `extsh r4` before the call.
+- relaySubB0Slot68 returns `u32`, as the old caller declaration did.
+- CfObjectImplPc's Slot54 calls are `(0x66, 0, 0, 1.0f, 30.0f)`: the same registers as its old
+  `(u32, f32, u32, f32, u32)` local form.
+- releaseVoiceHandle tail-calls `extern "C" stopVoiceB(CCharVoice*)`, now declared in CCharVoice.hpp.
+
+Remaining:
+- **relaySubB0Slot58 stays free** (`CfObjectMove_relaySubB0Slot58`). Retail CfObjectImplWalker
+  passes a third argument in r6 (0x800C5850 `lwz r6,0x388`), while CfObjectImplPc passes two. No
+  single member signature reproduces both call sites.
+- CVS_THREAD::mTarget, TryRequestVoice/DetachThreadVoice `CCharVoice*` params, and
+  CVS_THREAD_VISION_BREAK's `voice` field are really the CfObjectMove base (they are cast to it
+  for checkSubCounter/releaseVoiceHandle). Retype them.
+- The anim-helper family (tickAnimFrame, pushAnimNode, attachAnimObj, releaseAnimObj,
+  getAnimModelId) is defined in CActParamAnim.cpp with `CActParamAnim*`, but it is declared with
+  `void*` and other shapes in about 10 headers. These are CActParamAnim pseudo-members; unify them
+  when that unit is converted.

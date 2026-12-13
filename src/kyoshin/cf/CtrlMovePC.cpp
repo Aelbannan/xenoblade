@@ -25,7 +25,6 @@ int  ColiWalkSegment(void* a, void* b, void* c, void* d, int e, int f, void* g);
 int  Coli_SweepSegNodes(void* a, void* b, void* c, int d, int e);
 void* findObjectById__Fi(int id);
 void* setAnimPosVec(void* out, const ml::CVec3* src); // matches CfGameManager.hpp decl
-void CfObjectMove_setMoveSpeedGated(void* a, f32 b);
 // cf::CfGameManager::getPlayer(int) is declared in kyoshin/cf/CfGameManager.hpp.
 }
 #include "kyoshin/cf/CtrlActApi.hpp"
@@ -618,7 +617,7 @@ void func_8019A9C4(cf::CtrlMovePC* self) {
     cf::CfObject* emb = (cf::CfObject*)((char*)self->mObject + 0x3e9c);
     emb->CfObject_syncMoveTarget(&out);                  // vtable 0xa8
     emb->CfObject_syncModelRate(1.0f);        // vtable 0x168
-    CfObjectMove_setMoveSpeedGated((char*)self->mObject + 0x3e9c, 20.0f);
+    ((cf::CfObjectMove*)((char*)self->mObject + 0x3e9c))->setMoveSpeedGated(20.0f);
     cf::CfMoveSub* sub2 = ((cf::CfObjWrap*)self->mObject)->mSub;
     if (sub2 != 0) {
         sub2->mField3F0 = ml::CVec3::zero.x;
@@ -2226,7 +2225,7 @@ int movePcUpdateReposition(cf::CtrlMovePC* self) {
     emb->CfObject_syncMoveTarget((const ml::CVec3*)&goal);
     emb->CfObject_setMoveYaw(self->mFloat100);
     emb->CfObject_syncModelRate(1.0f);
-    CfObjectMove_setMoveSpeedGated((char*)self->mObject + 0x3e9c, 20.0f);
+    ((cf::CfObjectMove*)((char*)self->mObject + 0x3e9c))->setMoveSpeedGated(20.0f);
 
     if (obj->mSub != 0) {
         cf::CfMoveSub* sub2 = obj->mSub;

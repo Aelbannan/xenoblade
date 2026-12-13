@@ -1,6 +1,5 @@
 #pragma once
 
-#include "kyoshin/cf/object/CfObjectMoveHelpers.hpp"
 #include "monolib/core/CSchedule.hpp"
 #include <types.h>
 #include <PowerPC_EABI_Support/Runtime/MWCPlusLib.h>
@@ -79,7 +78,7 @@ struct CModelDispObj {
     u8 _00[4];
 };
 
-// Name/param record returned by CfObjectMove_getBdatNameCol11 / CfObjectMove_getBdatNameCol7 / CfModel_GetBdatString.
+// Name/param record returned by CfObjectMove::getBdatNameCol11 / CfObjectMove::getBdatNameCol7 / CfModel_GetBdatString.
 struct CModelDispNameParam {
     u8 _00[4];
 };
@@ -250,7 +249,6 @@ extern "C" CScnItemModel* Scn_SetupAnim(u32 global, u32 id, int a, int b);
 // Loader helper defined in CScn.cpp; callers consume the model in r3.
 extern "C" void* Scn_InitGlobalA(u32 global, void* data, void* buf);
 
-extern "C" int CfObjectMove_getSubB0FieldA(cf::CfObjectMove* move); // int return: callers store
 // into an s16 local, forcing the extsh into the home register at assignment.
 extern "C" CModelDispParamSlot* CfRes_getPcGridEntry(s16 id, int a);
 extern "C" CModelDispParamSlot* CfRes_getArrayElem18Idx(s16 id);

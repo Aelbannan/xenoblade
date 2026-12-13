@@ -2532,7 +2532,7 @@ extern "C" void removeTboxById(void* obj) {
 // us-800b8334 - triggerObjsByType
 // Iterate the two circular object lists (getReslistB48 then getReslistB68)
 // with the CfGameManager item-list iterator primitives; for each object whose
-// type id ((u16)CfObjectMove_getSubB0FieldC) equals arg, trigger CfObjectMove_relaySubB0Slot28 on it.
+// type id ((u16)CfObjectMove_getSubB0FieldC) equals arg, trigger CfObjectMove::relaySubB0Slot28 on it.
 extern "C" void triggerObjsByType(s32 arg) {
     if (arg < 0) {
         return;
@@ -2545,9 +2545,9 @@ extern "C" void triggerObjsByType(s32 arg) {
         F8C0IteratorNode end;
         while (checkFlagEquality__Q22cf13CfGameManagerFv(&end, (const F8C0ListSource*)list),
                compareFlagValues__Q22cf13CfGameManagerFv(&iterator.field_0x0, &end.field_0x0)) {
-            void* object = *getObjectNodePtr__Q22cf13CfGameManagerFv(&iterator);
+            cf::CfObjectMove* object = (cf::CfObjectMove*)*getObjectNodePtr__Q22cf13CfGameManagerFv(&iterator);
             if (arg == (u16)CfObjectMove_getSubB0FieldC(object)) {
-                CfObjectMove_relaySubB0Slot28(object);
+                object->relaySubB0Slot28();
             }
             linkItemNode__Q22cf13CfGameManagerFv(&previous, &iterator, 0);
         }
@@ -2813,7 +2813,7 @@ void scanTboxByXY() {
             obj->unk49(((B7410Node*)tboxIterItem(&cursor))->field_10);
             obj->unk55(lbl_eu_80666A10);
             ((UnkClass_805764CC*)obj)->maskField_6C(0x20000000, 1);
-            CfObjectMove_setMoveSpeedGated(obj, lbl_eu_80666A08);
+            ((cf::CfObjectMove*)obj)->setMoveSpeedGated(lbl_eu_80666A08);
             *(void**)tboxIterItem(&cursor) = (void*)((UnkClass_805764CC*)obj)->get_u32_74();
         }
     }
@@ -2829,7 +2829,7 @@ void scanTboxByXY() {
 // either flagged via setObj6Cbit1/setObj6Cbit0 (depending on the D10 gate
 // and the running count), and its id (+0x70 value) is appended to the local
 // dedup list unless already present; the count accumulates the per-entry
-// weight from CfObjectMove_relaySubB0Slot68.
+// weight from CfObjectMove::relaySubB0Slot68.
 void processSortedBuffer(UnkClass_805764CC* mgr, SpeedSortBuffer* buf) {
     void** end = sortBufEnd(buf);
     qsortEntries(sortBufIdentity(buf), end, cmpFloatAt4);
@@ -2882,7 +2882,7 @@ void processSortedBuffer(UnkClass_805764CC* mgr, SpeedSortBuffer* buf) {
                 if (!found) {
                     pushWordToBuf((UnkClass_805764CC*)itBuf, &v);
                 }
-                count += CfObjectMove_relaySubB0Slot68(obj);
+                count += ((cf::CfObjectMove*)obj)->relaySubB0Slot68();
             }
         }
         cur++;
@@ -3196,7 +3196,7 @@ int scanBattleReady() {
 // colors apply=r29 while keeping li r29,1 in-loop, or inspect hexdiff --asm; (c) GPR targets:
 // retail r26=partner r27=list r28=flag r29=apply r30=obj r31=objPos. Entries are filtered (busy check
 // via testObj64bit16, resource-flag 0x100); with flag==0 the object's slot-0x174
-// level gates a CfObjectMove_setMoveSpeedGated boost; otherwise the partner distance drives a
+// level gates a CfObjectMove::setMoveSpeedGated boost; otherwise the partner distance drives a
 // fade toward the shared cap before CfObjectMove_setRegionAttached commits the result.
 void applyProximitySpeed(UnkClass_805764CC* mgr, void* partner,
                               const void* listv, int flag, float limit) {
@@ -3221,7 +3221,7 @@ void applyProximitySpeed(UnkClass_805764CC* mgr, void* partner,
                 if (testObj68mask(obj, 0x10) != 0) {
                     float level = ((IB68Obj*)obj)->unk5D();
                     if (level > lbl_eu_806669D8) {
-                        CfObjectMove_setMoveSpeedGated(obj, 20.0f);
+                        ((cf::CfObjectMove*)obj)->setMoveSpeedGated(20.0f);
                     } else {
                         apply = 0;
                     }
@@ -3396,7 +3396,7 @@ void tickObjectLists(UnkClass_805764CC* mgr, void* arg, void* other) {
             } else if ((sub->field68 & 0x800) != 0) {
                 // Leave the flags untouched.
             } else if (((IB68Obj*)sub)->unk5B() < one) {
-                CfObjectMove_setMoveSpeed(sub, 20.0f);
+                ((cf::CfObjectMove*)sub)->setMoveSpeed(20.0f);
             } else {
                 data->flags68 = data->flags68 & 0x70;
             }
@@ -3469,7 +3469,7 @@ void removeManagedObject(UnkClass_805764CC* owner, void* objv) {
         }
     }
     if (cfCam_bit1At0x64(obj)) {
-        s32 id = CfObjectMove_getSubB0FieldE(obj);
+        s32 id = ((cf::CfObjectMove*)obj)->getSubB0FieldE();
         CfRes_decResRefByHandle(getItemId__Q22cf13CfGameManagerFv(obj));
         if (id >= 0) {
             CfRes_decTblRefByIdx(id);
@@ -3489,9 +3489,9 @@ void removeManagedObject(UnkClass_805764CC* owner, void* objv) {
         if (flag == 0) {
             CPartsChange_TeardownContainer(container, 1);
         } else {
-            if (CfObjectMove_relaySubB0Slot60((u8*)obj) >= 0) {
+            if (((cf::CfObjectMove*)obj)->relaySubB0Slot60() >= 0) {
                 u32 key = (u32)((UnkClass_805764CC*)obj)->get_u32_74();
-                CfSoundMan_StopSoundSlots(key, (u32)CfObjectMove_relaySubB0Slot60((u8*)obj), 0xa);
+                CfSoundMan_StopSoundSlots(key, (u32)((cf::CfObjectMove*)obj)->relaySubB0Slot60(), 0xa);
             }
             void* voice = lookupCA0By45C0(container);
             if (voice != 0 && CPartsChange_FindVoiceIndex(voice, (u32)((UnkClass_805764CC*)obj)->get_u32_74()) >= 0) {
@@ -4126,9 +4126,9 @@ void* spawnMaskedObject(UnkClass_805764CC* mgr, u32 mask,
                 ((IB20B4Vt54*)obj)->fail(1);
                 return 0;
             }
-            CfObjectMove_setSubB0FieldC(obj, (u16)resId);
-            CfObjectMove_setSubB0FieldA(obj, (s16)slot);
-            CfObjectMove_setSubB0FieldE(obj, (s16)handle);
+            ((cf::CfObjectMove*)obj)->setSubB0FieldC((u16)resId);
+            ((cf::CfObjectMove*)obj)->setSubB0FieldA((s16)slot);
+            ((cf::CfObjectMove*)obj)->setSubB0FieldE((s16)handle);
             B20B4_SET_FIELDS(obj)
             {
                 // Deep fields: counter snapshot then the halfword row.
@@ -4212,8 +4212,8 @@ void* spawnMaskedObject(UnkClass_805764CC* mgr, u32 mask,
         if (obj == 0) {
             break;
         }
-        CfObjectMove_setSubB0FieldC(obj, 0);
-        CfObjectMove_setSubB0FieldA(obj, -1);
+        ((cf::CfObjectMove*)obj)->setSubB0FieldC(0);
+        ((cf::CfObjectMove*)obj)->setSubB0FieldA(-1);
         ((IB20B4Set*)obj)->setField(0, w00);
         ((IB20B4Set*)obj)->setField(1, w04);
         B20B4_BUMP(((cf::CfObjectMove*)obj)->field_0x74);
@@ -4693,8 +4693,8 @@ void gatherSpeedEntries(UnkClass_805764CC* mgr, IB8FC4Player* anchor, void* list
                 if (owner != 0 &&
                     testMode15F0Range((UnkClass_805764CC*)owner) != 0) {
                     rec.w *= 0.6f;
-                    if (CfObjectMove_relaySubB0Slot68((u8*)owner + 0x3e9c) != 0) {
-                        if (CfObjectMove_relaySubB0Slot68((u8*)owner + 0x3e9c) >= 5 &&
+                    if (((cf::CfObjectMove*)((u8*)owner + 0x3e9c))->relaySubB0Slot68() != 0) {
+                        if (((cf::CfObjectMove*)((u8*)owner + 0x3e9c))->relaySubB0Slot68() >= 5 &&
                             testMode15F0Eq((UnkClass_805764CC*)owner, 5) != 0) {
                             rec.w = rec.w / 10.0f;
                             goto emit;
@@ -4702,7 +4702,7 @@ void gatherSpeedEntries(UnkClass_805764CC* mgr, IB8FC4Player* anchor, void* list
                         // Raw 64-bit bit-cast of {r27, fc7c-result} minus D0.
                         B6C8F64Conv conv;
                         conv.w[0] = (u32)(unsigned long)scaleBase;
-                        conv.w[1] = CfObjectMove_relaySubB0Slot68((u8*)owner + 0x3e9c);
+                        conv.w[1] = ((cf::CfObjectMove*)((u8*)owner + 0x3e9c))->relaySubB0Slot68();
                         rec.w = rec.w / (float)conv.w[1];
                     }
                 }
@@ -4741,13 +4741,13 @@ void gatherSpeedEntries(UnkClass_805764CC* mgr, IB8FC4Player* anchor, void* list
             {
                 float f17n = f22 - tmp20;
                 if (gFlag20 != 0 && cfCam_getBit2_64(obj) != 0 && obj->q74() != 0) {
-                    CfObjectMove_setMoveSpeedGated(obj, 20.0f);
+                    ((cf::CfObjectMove*)obj)->setMoveSpeedGated(20.0f);
                     goto loop_end;
                 }
                 if (bit8Flag != 0 || bit2Flag != 0) {
                     if (cfCam_getBit2_64(obj) != 0 &&
                         obj->lvl16C() > lbl_eu_806669D8) {
-                        CfObjectMove_setMoveSpeedGated(obj, 20.0f);
+                        ((cf::CfObjectMove*)obj)->setMoveSpeedGated(20.0f);
                     }
                     B5994Obj* tgt = getObjField98(obj);
                     if (tgt == 0) {

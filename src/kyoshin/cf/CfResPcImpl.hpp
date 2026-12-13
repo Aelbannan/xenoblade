@@ -1,7 +1,6 @@
 #pragma once
 #include "kyoshin/cf/CfTFile.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
-#include "kyoshin/cf/object/CfObjectMoveHelpers.hpp"
 #include "kyoshin/menu/MenuSndApi.hpp"
 
 #include <types.h>
@@ -494,7 +493,6 @@ extern "C" void simResetAnimAtC(void* obj, const char* name);
 extern "C" void simAttachModel(void* obj, u8* handle);
 extern "C" void* Scn_SetupAnim(u32 global, u32 id, int a, int b);
 extern "C" char* Tok_FormatRes(void* handle);
-extern "C" void CfObjectMove_setMoveSpeedGated(cf::CfObjectMove* player, float value);
 extern "C" int ScnRes_Notify5Ptr_E470(void* a1, void* a2, void* a3, void* a4, void* a5);
 extern "C" void* __dynamic_cast(void* obj, long offset, const void* src_type,
                                 const void* dst_type, void* src2dst);
@@ -532,3 +530,7 @@ extern const float lbl_eu_80667A64;
 extern const float lbl_eu_80667A68;
 extern const float lbl_eu_80666B08;
 extern f32 lbl_eu_8066AF20; // f32 form: must match CtrlMoveBase.hpp (10197/10505 on mixed spellings)
+
+// Collision/position stepper (retail unmangled name): 6 int-ish args + 5 float args.
+extern "C" u32 ScnRes_ResolveGroundHeight(void* a, void* b, u32 c, u32 d, u32 e, u32 f,
+                              f32 g, f32 h, f32 i, f32 j, f32 k);

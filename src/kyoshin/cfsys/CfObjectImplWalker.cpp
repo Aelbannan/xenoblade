@@ -2,6 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/cf/CfBdat.hpp"
+#include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/menu/code_8018C5FC.hpp"
 #include "kyoshin/code_801F3BE0.hpp"
@@ -513,7 +514,7 @@ void cf::CfObjectImplWalker::toggleTargetSel() {
         v = findObjectById((int)walkActor(this)->mSub.m4C());
     }
     if (v == 0) return;
-    cf::CfWalkTalkSrc* mgr = (cf::CfWalkTalkSrc*)CfObjectMove_getSelfIfActive(v);
+    cf::CfWalkTalkSrc* mgr = (cf::CfWalkTalkSrc*)((cf::CfObjectMove*)v)->getSelfIfActive();
     if (mgr == 0) return;
 
     CfEnumListHolder holder;
@@ -524,7 +525,7 @@ void cf::CfObjectImplWalker::toggleTargetSel() {
         if (src == mgr) continue;
         if (src->field_64 & 0x10000) continue;
         if (src->t160() == 0) continue;
-        CfObjectMove_setMoveSpeed(src, lbl_eu_80666BA4);
+        ((cf::CfObjectMove*)src)->setMoveSpeed(lbl_eu_80666BA4);
     }
 }
 
@@ -573,7 +574,7 @@ void cf::CfObjectImplWalker::dispatchObjectFunc52() {
     u32 f64 = ((cf::CfWalkActorObj*)actor)->field_64;
 #undef __cntlzw
     if (((u32)__cntlzw((u32)__cntlzw(f64 & 8) >> 5) >> 5) != 0) {
-        cf::CfWalkTalkSrc* mgr = (cf::CfWalkTalkSrc*)CfObjectMove_getSelfIfActive(actor);
+        cf::CfWalkTalkSrc* mgr = (cf::CfWalkTalkSrc*)((cf::CfObjectMove*)actor)->getSelfIfActive();
         if (mgr->vf228() == 9) return;
         if (mgr->vf174() < 1.0f) return;
         if (!(mgr->field_68 & 0x100000)) return;
@@ -620,7 +621,7 @@ void cf::CfObjectImplWalker::dispatchObjectFunc52() {
                 } else {
                     // Retail converts the sdata2 constant through
                     // __cvt_fp2unsigned for the fourth argument.
-                    CfObjectMove_relaySubB0Slot54(mgr, 0x65, 0,
+                    ((cf::CfObjectMove*)mgr)->relaySubB0Slot54(0x65, 0,
                                   (u32)__cvt_fp2unsigned(80.0f),
                                   1.0f, 30.0f);
                 }
@@ -646,7 +647,7 @@ void cf::CfObjectImplWalker::dispatchObjectFunc52() {
                         holder.get(), i)));
                 if (src != mgr) {
                     if (src->t160() != 0) {
-                        CfObjectMove_setMoveSpeed(src, 20.0f);
+                        ((cf::CfObjectMove*)src)->setMoveSpeed(20.0f);
                     }
                 }
             }
@@ -679,7 +680,7 @@ void cf::CfObjectImplWalker::dispatchObjectFunc52() {
                     (cf::CfWalkTalkSrc*)func_800BBC0C(findObjectById(
                         (int)(uintptr_t)getObjectIdAt(holder.get(), i)));
                 if (talk->t160() != 0) {
-                    CfObjectMove_setMoveSpeed(talk, 20.0f);
+                    ((cf::CfObjectMove*)talk)->setMoveSpeed(20.0f);
                 }
             }
         }
@@ -810,7 +811,7 @@ void cf::CfObjectImplWalker::noopDC() {
                     findObjectById((int)(uintptr_t)getObjectIdAt(
                         holder.get(), i)));
                 if (src->field_68 & 0x100000) {
-                    CfObjectMove_setMoveSpeedGated(src, 20.0f);
+                    ((cf::CfObjectMove*)src)->setMoveSpeedGated(20.0f);
                 }
             }
             void* actor = findObjectById((int)walkActor(this)->mSub.m4C());
@@ -850,7 +851,7 @@ void cf::CfObjectImplWalker::noopDC() {
                     }
                 if (((cf::CfWalkActorObj*)actor)->field_64 & 8) {
                     cf::CfWalkTalkSrc* mgr =
-                        (cf::CfWalkTalkSrc*)CfObjectMove_getSelfIfActive(actor);
+                        (cf::CfWalkTalkSrc*)((cf::CfObjectMove*)actor)->getSelfIfActive();
                     if (mgr->vf22C() != 0) {
                         u32 v = mgr->vf22C();
                         CtrlRemote_SetSharedBit((u32)(uintptr_t)v + 0xa20, 1);
@@ -1072,8 +1073,7 @@ void cf::CfObjectImplWalker::tryStartBattle() {
     if ((0x167 <= t && t <= 0x169) || (0x437 <= t && t <= 0x439)) return;
 
     if (((cf::CfWalkActorObj*)actor)->field_64 & 8) {
-        cf::CfWalkTalkSrc* mgr = (cf::CfWalkTalkSrc*)CfObjectMove_getSelfIfActive(
-            (void*)(uintptr_t)actor);
+        cf::CfWalkTalkSrc* mgr = (cf::CfWalkTalkSrc*)((cf::CfObjectMove*)actor)->getSelfIfActive();
         if ((s32)mgr->vf228() != 2) return;
         if (mgr->vf174() < 1.0f) return;
         if (!(mgr->field_68 & 0x100000) || (mgr->field_68 & 0x6000)) return;
@@ -1100,7 +1100,7 @@ void cf::CfObjectImplWalker::tryStartBattle() {
                     holder.get(), i)));
             if (src == mgr) continue;
             if (src->t160() == 0) continue;
-            CfObjectMove_setMoveSpeed(src, 20.0f);
+            ((cf::CfObjectMove*)src)->setMoveSpeed(20.0f);
         }
         dispatchItemLoad(walkActor(this), 1);
         walkActor(this)->vf230();
@@ -1134,8 +1134,7 @@ extern "C" u32 __cvt_fp2unsigned(double);
 int cf::CfObjectImplWalker::advanceBattleStep(u32 a, u32 b) {
     // Resolve the global actor and its talk-source manager.
     void* tbl98;
-    cf::CfWalkTalkSrc* mgr = (cf::CfWalkTalkSrc*)CfObjectMove_getSelfIfActive(
-        findObjectById((int)((cf::CfWalkGlobal*)Selector_GetInstance())->field_90E4));
+    cf::CfWalkTalkSrc* mgr = (cf::CfWalkTalkSrc*)((cf::CfObjectMove*)findObjectById((int)((cf::CfWalkGlobal*)Selector_GetInstance())->field_90E4))->getSelfIfActive();
     tbl98 = ::cf::CfBdat::spFldNpcListFileData;
 
     int found = 0;
@@ -1186,7 +1185,7 @@ int cf::CfObjectImplWalker::advanceBattleStep(u32 a, u32 b) {
             mField38C = kind;
             UIWin_CreateTalkWin(mgr->field_74, col, 1);
             // Retail converts the sdata2 constant through __cvt_fp2unsigned.
-            CfObjectMove_relaySubB0Slot54(mgr, 0x65, 0,
+            ((cf::CfObjectMove*)mgr)->relaySubB0Slot54(0x65, 0,
                           (u32)__cvt_fp2unsigned(80.0f),
                           1.0f, 30.0f);
             mField388++;
@@ -1206,7 +1205,7 @@ int cf::CfObjectImplWalker::advanceBattleStep(u32 a, u32 b) {
                               ::cf::CfBdat::spCurExTalkListFileData, "exc_talk2",
                               mField38C),
                           1);
-            CfObjectMove_relaySubB0Slot54(mgr, 0x66, 0,
+            ((cf::CfObjectMove*)mgr)->relaySubB0Slot54(0x66, 0,
                           (u32)__cvt_fp2unsigned(80.0f),
                           1.0f, 30.0f);
             mField388++;

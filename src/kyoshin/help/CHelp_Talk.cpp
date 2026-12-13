@@ -50,8 +50,8 @@ UNKWORD CHelp_Talk::isTriggered() {
                 MapFx_ResolveOwner(CfGameManager::getPlayer(0)));
             // The embedded CfObjectMove's CObjectParam slot yields the actor id.
             CTalkActor* targetObj = targetResult != nullptr
-                ? static_cast<CTalkActor*>(CfObjectMove_getSelfIfActive(findObjectById(
-                    targetResult->CObjectParam_getSelfObjectId())))
+                ? (CTalkActor*)((cf::CfObjectMove*)findObjectById(
+                    targetResult->CObjectParam_getSelfObjectId()))->getSelfIfActive()
                 : nullptr;
 
             field_0x16 = targetObj != nullptr && field_0x10 == targetObj->field_8C;
@@ -68,8 +68,8 @@ UNKWORD CHelp_Talk::isTriggered() {
                 MapFx_ResolveOwner(CfGameManager::getPlayer(0)));
             // vtable 0x228: current state id; success when it equals 3.
             CTalkActor* stateObj = actorResult != nullptr
-                ? static_cast<CTalkActor*>(CfObjectMove_getSelfIfActive(findObjectById(
-                    actorResult->CObjectParam_getSelfObjectId())))
+                ? (CTalkActor*)((cf::CfObjectMove*)findObjectById(
+                    actorResult->CObjectParam_getSelfObjectId()))->getSelfIfActive()
                 : nullptr;
             bool stateOk = false;
             if (stateObj != nullptr && stateObj->vf228() == 3) {

@@ -1,6 +1,7 @@
 #define IWORK_EVENT_INLINE_DTOR
 // kyoshin/menu/CMenuKeyAssign - key-assign (button mapping) menu (singleton).
 #include "kyoshin/menu/CMenuZeal.hpp"
+#include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/code_801F3BE0.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
@@ -89,7 +90,6 @@ extern "C" {
 
 // Arts-state gate helpers used by Move (retail unmangled; declared in their
 // own TUs but not by any included header).
-void* CfObjectMove_getSelfIfActive(void* objParam);
 void* MapFx_ResolveOwner(void* source);
 
 }
@@ -321,7 +321,7 @@ void CMenuKeyAssign::Move() {
                         if (target != 0) {
                             u32 flags = ((CfEnumObject*)target)->flags64;
                             if (flags & 0x10000000) {
-                                void* bf = CfObjectMove_getSelfIfActive(target);
+                                void* bf = ((cf::CfObjectMove*)target)->getSelfIfActive();
                                 u32 st =
                                     ((u32 (*)(void*))((void**)bf)[0x228 / 4])(bf);
                                 switch (st) {
@@ -516,7 +516,7 @@ void CMenuKeyAssign::Move() {
                     if (target != 0) {
                         u32 flags = ((CfEnumObject*)target)->flags64;
                         if (flags & 0x10000000) {
-                            void* bf = CfObjectMove_getSelfIfActive(target);
+                            void* bf = ((cf::CfObjectMove*)target)->getSelfIfActive();
                             u32 st =
                                 ((u32 (*)(void*))((void**)bf)[0x228 / 4])(bf);
                             switch (st) {

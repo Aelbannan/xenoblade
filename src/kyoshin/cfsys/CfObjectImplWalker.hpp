@@ -903,8 +903,7 @@ void BtlDmg_FilterNotifyDamage(u32 a, u32 b, u32 c);
 void evalBattleTarget(void* mgr, void* battleObj);
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
-void* CfObjectMove_getSelfIfActive(void* objParam);
-void CfObjectMove_relaySubB0Slot58(void* sub, u32 a, u32 b, u32 c); // 4-arg form (this TU passes st; def CfObjectMove.cpp takes void*)
+void CfObjectMove_relaySubB0Slot58(void* sub, u32 a, u32 b, u32 c); // 3-arg form: this TU passes st in r6 (retail 800C5850); CfObjectImplPc passes 2, so the relay stays a free function
 // Shop-exchange flag (CMenuItemExchange.cpp): bare retail symbol, so C linkage.
 // Defined in CMenuItemExchange.cpp (C++ linkage).
 // Enum-list helpers: get__16CfEnumListHolderFv is the extern "C" void* form
@@ -912,7 +911,6 @@ void CfObjectMove_relaySubB0Slot58(void* sub, u32 a, u32 b, u32 c); // 4-arg for
 void startEnumObjects(void* list, u32 type, u32 filter);
 void* getObjectIdAt(void* list, int index);
 void* func_800BBC0C(void* objParam);
-void CfObjectMove_setMoveSpeed(void* player, float value);
 int UIWin_HasPendingUpdate(int v);
 void* getPlayer__Q22cf13CfGameManagerFi(int index);
 void* MapFx_ResolveOwner(void* src);
@@ -960,8 +958,6 @@ int CtrlNpcIsActive(void);
 // getInstance__11CSysWinBuffFv is declared in CMainMenu.hpp (already in scope).
 int ScnRes_VertRayForward_E398(void* vec, int a, int b, int c, f32 d, f32 e); // canonical int form (CtrlMoveBase.hpp owner)
 void* ScnRes_GetEntryHead2_E520(int index);
-void CfObjectMove_relaySubB0Slot54(void* obj, int a, int b, u32 c, f32 d, f32 e);
-void CfObjectMove_setMoveSpeedGated(void* obj, f32 value);
 int TalkWin_IsActive_CD24(void);
 void UIWin_ShowTalkWindow(void* obj);
 void CtrlRemote_SetSharedBit(u32 destination, u32 value);

@@ -115,7 +115,6 @@ extern "C" cf::CfObjectMove* func_8007FF6C__Q22cf13CfGameManagerFv(u16 objectId,
                                                                     void* obj,
                                                                     u32 selector,
                                                                     float amount);
-extern "C" void CfObjectMove_setMoveSpeedGated(cf::CfObjectMove* player, float value);
 extern "C" void triggerPlayerEffects__Q22cf13CfGameManagerFv(u32 objectValue, u32 flag,
                                                         float value);
 
@@ -147,3 +146,6 @@ struct CfResBuffer;
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 extern "C" void CtrlObjectParam_RecollectArtsRows(void* data);
 void CtrlObjectParam_SyncParamFromActor(void* data);
+
+// CActParamAnim page-id query (retail unmangled name; same form as CtrlAct.hpp).
+extern "C" u32 getAnimModelId(void* battleObj);

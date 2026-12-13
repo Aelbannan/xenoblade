@@ -488,7 +488,7 @@ int CfCmd_PartyMenuDisp(u32 p0, u32 cmd, u32 a2, u32 a3, u32 a4) {
                 // +0x168 virtual tint setter and the gauge reset helper.
                 player->mFlags68 &= ~0x10000000;
                 player->CfObject_syncModelRate(1.0f);
-                CfObjectMove_setMoveSpeedGated(player, 10.0f);
+                player->setMoveSpeedGated(10.0f);
             }
         }
         CfRes_pushRec(p0, 6, 0x1e, 0, 0, 0);

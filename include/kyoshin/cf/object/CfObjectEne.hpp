@@ -2,7 +2,6 @@
 #define CF_OBJECT_ENE_HPP
 
 #include "kyoshin/cf/CfBdat.hpp"
-#include "kyoshin/cf/object/CfObjectMoveHelpers.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 
 // CfResReloadImpl is only referenced as a pointer member (field_0x3f4c) below,

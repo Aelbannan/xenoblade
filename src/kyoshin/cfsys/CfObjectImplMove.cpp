@@ -1006,7 +1006,6 @@ void cf::CfObjectImplMove::dispatchRequest(void* src, const CfMoveReqParam* para
     }
 }
 
-extern "C" void CfObjectMove_relaySubB0Slot54(void* self, int a, int b, int c, float f1, float f2);
 
 // Sound trigger: when the event comes from the bound anim target (and no
 // presentation cooldown runs), play the parameter block's sound at the named
@@ -1033,7 +1032,7 @@ void cf::CfObjectImplMove::driveMoveSounds(void* src, CfMoveSndParam* param) {
     default:
         return;
     case 2: {
-        CfObjectMove_relaySubB0Slot54(mDriver, param->soundId, param->relayId, 0,
+        ((cf::CfObjectMove*)mDriver)->relaySubB0Slot54(param->soundId, param->relayId, 0,
             0.01f * param->volume * (1.0f - ((f32*)Scn_QueryUnk80State((CScn*)gmScene))[3]), range);
         return;
     }

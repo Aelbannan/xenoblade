@@ -3,6 +3,7 @@
 #define IWORK_EVENT_INLINE_DTOR
 
 #include "kyoshin/cf/CfBdat.hpp"
+#include "kyoshin/cf/object/CfObjectMove.hpp"
 #include <types.h>
 #include "kyoshin/code_8025FB10.hpp"
 #include "kyoshin/CScrollBar.hpp"
@@ -132,7 +133,6 @@ void* getEntryAt(void*, unsigned int); // &slot -> +0x4 holds the move ptr
 void* CfRes_getPcGridEntry(short, int);
 
 extern "C" void* CfRes_tryResolveToken(u32, void*);
-short CfObjectMove_getSubB0FieldA(void*);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 extern "C" void CItem_copyRecMasked(void* dst, const void* src);
 u32 bdatPcPartsRes(u32, s16, u32, u32);
@@ -2665,7 +2665,7 @@ void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
         sub->mCrystalVals[1] =
             (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(1) >> 12) &
             0x3ff;
-        s16 be = CfObjectMove_getSubB0FieldA(&actor->move);
+        s16 be = reinterpret_cast<cf::CfObjectMove*>(&actor->move)->getSubB0FieldA();
         CMCCryParamSlot* params =
             reinterpret_cast<CMCCryParamSlot*>(CfRes_getPcGridEntry(be, 0));
         // Crystal attachment points 2..5; do-while keeps the retail loop shape.

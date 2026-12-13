@@ -23,7 +23,6 @@
 #include "kyoshin/plugin/pluginCam.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "monolib/scn/code_804BC9EC.hpp"
-#include "kyoshin/cf/object/CfObjectMoveHelpers.hpp"
 
 // Retail passes the character id to CItemBlock_getKindSlot untruncated; the
 // CfGameManager.hpp declaration takes u16, which would force a rlwinm mask

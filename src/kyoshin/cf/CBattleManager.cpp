@@ -909,7 +909,6 @@ struct E484_Global6C {      // getEffectTask result: f32 at +0x6C
 void CCharVoiceMan_FlagBattleActiveVoice();
 extern "C" void dispatchScenarioHelp(void*);
 extern "C" void updateBattleHelpState(void*, void*);
-extern "C" void CfObjectMove_relaySubB0Slot54(void*, int, int, u32, f32, f32);
 void Scn_SetTimeScale(CScn* scene, float value);
 void* getEffectTask();
 void followUpBattleMove(void*, void*, void*, void*);
@@ -7282,22 +7281,22 @@ void followUpBattleMove(void* btlMgr, void* actor, void* target, void* move) {
             // neg/or/srwi pair in retail computes (stat/0x10A result != 0).
             switch (type) {
             case 6:
-                CfObjectMove_relaySubB0Slot54((u8*)static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)actor), 0x67 + (stat != nullptr), 0, 0, 0.6f, 30.0f);
+                static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)actor)->relaySubB0Slot54(0x67 + (stat != nullptr), 0, 0, 0.6f, 30.0f);
                 break;
             case 4:
-                CfObjectMove_relaySubB0Slot54((u8*)static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)actor), 0x69 + (stat != nullptr), 0, 0, 0.6f, 30.0f);
+                static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)actor)->relaySubB0Slot54(0x69 + (stat != nullptr), 0, 0, 0.6f, 30.0f);
                 break;
             case 7:
-                CfObjectMove_relaySubB0Slot54((u8*)static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)actor), 0x6B + (stat != nullptr), 0, 0, 0.6f, 30.0f);
+                static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)actor)->relaySubB0Slot54(0x6B + (stat != nullptr), 0, 0, 0.6f, 30.0f);
                 break;
             case 8:
-                CfObjectMove_relaySubB0Slot54((u8*)static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)actor), 0x6D + (stat != nullptr), 0, 0, 0.6f, 30.0f);
+                static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)actor)->relaySubB0Slot54(0x6D + (stat != nullptr), 0, 0, 0.6f, 30.0f);
                 break;
             case 9:
-                CfObjectMove_relaySubB0Slot54((u8*)static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)actor), 0x6F + (stat != nullptr), 0, 0, 0.6f, 30.0f);
+                static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)actor)->relaySubB0Slot54(0x6F + (stat != nullptr), 0, 0, 0.6f, 30.0f);
                 break;
             case 5:
-                CfObjectMove_relaySubB0Slot54((u8*)static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)actor), 0x71 + (stat != nullptr), 0, 0, 0.6f, 30.0f);
+                static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)actor)->relaySubB0Slot54(0x71 + (stat != nullptr), 0, 0, 0.6f, 30.0f);
                 break;
             }
 

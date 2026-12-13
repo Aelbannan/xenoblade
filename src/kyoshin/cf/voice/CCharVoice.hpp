@@ -53,6 +53,9 @@ public:
 
 } // namespace cf
 
+// Stop the voice playing on `voice` (retail unmangled name; defined in CCharVoice.cpp).
+extern "C" void stopVoiceB(cf::CCharVoice* voice);
+
 // 4-byte zero blob at .rodata:0x805106D4 (empty default voice name).
 // Declared as a struct so a struct-pointer local makes MWCC materialize
 // the base address once (lis/addi) instead of rematerializing per use.

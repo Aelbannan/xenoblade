@@ -2,6 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/harness_catalog.hpp"
+#include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/action/CActParamAnim.hpp"
 #include "kyoshin/CModelDisp.hpp"
 // CfObjectImplMove.hpp (via harness_catalog) declares the canonical extern "C"
@@ -15,7 +16,6 @@
 #undef startEnumObjects
 #undef getPlayer__Q22cf13CfGameManagerFi
 #include "kyoshin/CfEnumListHolder.hpp"
-#include "kyoshin/cf/object/CfObjectMoveHelpers.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 
 void ModelDispUpdateSlots(CModelDisp* self);
@@ -242,7 +242,7 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
             charId = actor->field_3F2C;
             if (charId == 0)
                 ok = false;
-            s16 idx = CfObjectMove_getSubB0FieldA((cf::CfObjectMove*)&actor->move[0]);
+            s16 idx = ((cf::CfObjectMove*)&actor->move[0])->getSubB0FieldA();
             CModelDispParamSlot* table = CfRes_getPcGridEntry(idx, 0);
             for (u8 j = 2; j <= 5; j++) {
                 if (reinterpret_cast<cf::CfObject*>(&actor->move[0])->CfObject_getSlotBits(j) == 0)
@@ -274,7 +274,7 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
             ((CScnItemModel*)h->field_0x00)->vfunc64(0);
             u32 stateBits = reinterpret_cast<cf::CfObject*>(&actor->move[0])->CfObject_getSlotBits(1);
             ((CModelDispSub*)h)->mFlagFD4 = (stateBits >> 10) & 0x3FF;
-            s16 idx2 = CfObjectMove_getSubB0FieldA((cf::CfObjectMove*)&actor->move[0]);
+            s16 idx2 = ((cf::CfObjectMove*)&actor->move[0])->getSubB0FieldA();
             CModelDispParamSlot* table2 = CfRes_getPcGridEntry(idx2, 0);
             for (u8 j = 2; j <= 5; j++) {
                 if (reinterpret_cast<cf::CfObject*>(&actor->move[0])->CfObject_getSlotBits(j) != 0) {
@@ -346,7 +346,7 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
                 if (h->animModelPtrs[0] != NULL) {
                     ((CScnItemModel*)h->field_0x00)->vfuncC4(
                         (CScnItemModel*)h->animModelPtrs[0],
-                        reinterpret_cast<const char*>(CfObjectMove_getBdatNameCol7((cf::CfObjectMove*)&actor->move[0], 0)), 0);
+                        reinterpret_cast<const char*>(((cf::CfObjectMove*)&actor->move[0])->getBdatNameCol7(0)), 0);
                 }
             }
             if (actor->field_3F08 & 0x2000) {
@@ -355,7 +355,7 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
                 if (h->animModelPtrs[1] != NULL) {
                     ((CScnItemModel*)h->field_0x00)->vfuncC4(
                         (CScnItemModel*)h->animModelPtrs[1],
-                        reinterpret_cast<const char*>(CfObjectMove_getBdatNameCol7((cf::CfObjectMove*)&actor->move[0], 1)), 0);
+                        reinterpret_cast<const char*>(((cf::CfObjectMove*)&actor->move[0])->getBdatNameCol7(1)), 0);
                 }
             }
             if (actor->field_3F08 & 0x20000 &&
@@ -482,11 +482,11 @@ void CModelDisp::actParamNop0(CModelDispParent* param, int enable, int slotIdx) 
                         switch (slotIdx) {
                         case 0:
                             flag = 0;
-                            res = CfObjectMove_getBdatNameCol11((cf::CfObjectMove*)&actor->move[0], 0);
+                            res = ((cf::CfObjectMove*)&actor->move[0])->getBdatNameCol11(0);
                             break;
                         case 1:
                             flag = 1;
-                            res = CfObjectMove_getBdatNameCol11((cf::CfObjectMove*)&actor->move[0], 1);
+                            res = ((cf::CfObjectMove*)&actor->move[0])->getBdatNameCol11(1);
                             break;
                         }
                         if (res != NULL) {
@@ -497,11 +497,11 @@ void CModelDisp::actParamNop0(CModelDispParent* param, int enable, int slotIdx) 
                         switch (slotIdx) {
                         case 0:
                             flag = 0;
-                            res = CfObjectMove_getBdatNameCol7((cf::CfObjectMove*)&actor->move[0], 0);
+                            res = ((cf::CfObjectMove*)&actor->move[0])->getBdatNameCol7(0);
                             break;
                         case 1:
                             flag = 1;
-                            res = CfObjectMove_getBdatNameCol7((cf::CfObjectMove*)&actor->move[0], 1);
+                            res = ((cf::CfObjectMove*)&actor->move[0])->getBdatNameCol7(1);
                             break;
                         }
                         if (res != NULL) {

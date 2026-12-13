@@ -1,6 +1,7 @@
 // cf::CfObjectImplEne: enemy move impl (CfObjectImplMove + private CScheduleChild).
 
 #include "kyoshin/cfsys/CfObjectImplEne.hpp"
+#include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CPartsChange.hpp"  // CPartsChange_GetSlotEntryAt (real owner)
 #include "kyoshin/cf/object/CfObjectMoveApi.hpp"
@@ -135,7 +136,7 @@ void cf::CfObjectImplEne::onBattleChange() {
     int idI;
     if (testActorStatus(battleObj, &idA, 0x1e) != 0) {
         if (*(float*)battleObj->bh34() > 0.0f) {
-            CfObjectMove_setMoveSpeed(&battleObj->mSub, 20.0f);
+            ((cf::CfObjectMove*)&battleObj->mSub)->setMoveSpeed(20.0f);
         }
         f32 f31 = battleObj->mSub.sg6C();
         if (cf::CfGameManager::isGlobalCamFlagSet(0x04000000) == 0 && f31 == 1.0f &&

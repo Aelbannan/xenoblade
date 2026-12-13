@@ -1190,9 +1190,6 @@ struct B20B4Payload {
 // Imports used by func_800B20B4 (retail symbol names).
 extern "C" void* func_80061FE8();
 extern "C" void __ct__Q22cf10CfObjectPcFv(void* obj);
-extern "C" void CfObjectMove_setSubB0FieldC(void* obj, u16 id);
-extern "C" void CfObjectMove_setSubB0FieldA(void* obj, s32 a);
-extern "C" void CfObjectMove_setSubB0FieldE(void* obj, s32 a);
 extern "C" s32 func_80063560(s32 kind, s32 a, s32 b);
 void cfResNopValueSink(u32 value);
 extern "C" u32 func_80063310(u32 a);
@@ -1543,7 +1540,6 @@ public:
 
 // Object type-id / trigger helpers (CfObjectMove.cpp).
 u16 CfObjectMove_getSubB0FieldC(void* obj);
-extern "C" void CfObjectMove_relaySubB0Slot28(void* obj);
 
 // Circular object-list accessors (defined in this unit's retail span).
 reslist<cf::CfObject*>* getReslistB48();
@@ -1585,7 +1581,6 @@ void* mapKindToSpawn(void* record, u32 arg);
 extern "C" void gmFileObject(void* obj);
 void* findWorkById(UnkClass_805764CC* mgr, int arg);
 void gflagSetOrClear(int arg, void* ptr);
-extern "C" void CfObjectMove_setMoveSpeedGated(void* obj, float val);
 // Owner declaration for the C++-linkage actor-id lookup defined in this unit
 // (retail mangling findObjectById__Fi). Callers include this header.
 void* findObjectById(int id);
@@ -1849,7 +1844,6 @@ void setObj6Cbit0(void* target);
 void orObj6Cmask(void* obj, u32 mask);
 int testObj6Cmask(void* obj, u32 flag);
 extern "C" int isObjectFlagMaskSet__Q22cf13CfGameManagerFv(void* obj);
-extern "C" u32 CfObjectMove_relaySubB0Slot68(void* obj);
 extern "C" u32 func_800A8C84();
 void CfRes_callFunc_68110(u32 value);
 void CfRes_callFunc_68078();
@@ -2376,7 +2370,6 @@ void refreshCamItems(void* owner);
 void* CfRes_getInstanceField();
 extern "C" void func_80067DB4();
 extern "C" void* func_800BBC0C(void* data);
-extern "C" void CfObjectMove_setMoveSpeed(void* obj, float val);
 extern "C" void func_8004CF00();
 cf::CfObject* firstReslistBA8();
 s32 scanAcquireTarget(UnkClass_805764CC* mgr, class IB7Arg* arg);
@@ -2390,10 +2383,8 @@ extern "C" void func_80068358(void* obj);
 class CfCamEventManager;
 extern "C" CfCamEventManager* cfCam_getEventMgr();  // canonical CfCam.hpp view
 extern "C" void* func_800755B0(void* mgr, int index);
-extern "C" s32 CfObjectMove_getSubB0FieldE(void* obj);
 extern "C" void func_80063900(u32 id);
 extern "C" void func_800638B4(s32 id);
-extern "C" s32 CfObjectMove_relaySubB0Slot60(void* obj);
 extern "C" void func_eu_801C17FC(u32 a, u32 b, int c);
 extern "C" s32 func_80198400(void* voice, u32 key);
 extern "C" void func_80197B4C(void* container, int flag);
@@ -2583,4 +2574,7 @@ void emitSpeedEvent(SpeedSortBuffer* buf, void* rec);
 extern "C" float cfCam_absFloat(const f32* obj);  // canonical CfCam.hpp view
 B5994Obj* getObjField98(void* obj);
 int testObj64bit26(void* obj);
+// Game heap handle query (defined in CfRes.cpp).
+u32 CfRes_getHeapHandle();
+
 #endif

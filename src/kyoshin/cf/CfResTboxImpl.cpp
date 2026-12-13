@@ -271,7 +271,7 @@ void CfResTboxImpl::ResTbox_OpenResource() {
         field_00->field_0x6C =
             *(volatile u32*)&field_00->field_0x6C & ~0x20000000;
         field_00->CfObject_syncModelRate(anim);
-        CfObjectMove_setMoveSpeedGated(field_00, 20.0f);
+        field_00->setMoveSpeedGated(20.0f);
     }
     field_00->initAnimTarget();
     if (field_00->mSubObj38 != 0) {

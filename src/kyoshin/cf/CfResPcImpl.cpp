@@ -19,7 +19,6 @@
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
-#include "kyoshin/cf/object/CfObjectMoveHelpers.hpp"
 
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
@@ -883,7 +882,7 @@ void CfResPcImpl_advance(cf::CfResPcImpl* impl) {
         CfModel_SyncVisFlag(impl->field_00, 0);
 impl->field_00->CfObject_syncModelRate(lbl_eu_80667A60);
         if (!(impl->field_00->mFlags68 & 0x10000000)) {
-            CfObjectMove_setMoveSpeedGated(impl->field_00, lbl_eu_80667A64);
+            impl->field_00->setMoveSpeedGated(lbl_eu_80667A64);
         }
     }
     if (impl->field_00 != cf::CfGameManager::getPlayer(0)) {

@@ -4,13 +4,13 @@
 // Inline-empty ~IWorkEvent: the derived dtor elides the base call (retail shape).
 #define IWORK_EVENT_INLINE_DTOR
 #include "kyoshin/menu/parts/CModelDispEquip.hpp"
+#include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "monolib/work/CEventFile.hpp"
 
 
 #include "kyoshin/code_80135FDC.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/cf/object/CfObjectMoveHelpers.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 // Forward decls: state-dispatch callees defined later in this TU.
@@ -402,7 +402,7 @@ void ModelDispEquip_BuildPartyModel(CModelDispEquip* equip) {
                 reinterpret_cast<CScnItemModel*>(holder->field_0x00)->vfunc64(0);
                 holder->equipPtrs[1] =
 ((u32)reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(1) >> 10) & 0x3FF;
-                s16 be = CfObjectMove_getSubB0FieldA(reinterpret_cast<cf::CfObjectMove*>(&actor->move));
+                s16 be = (reinterpret_cast<cf::CfObjectMove*>(&actor->move))->getSubB0FieldA();
                 CModelDispParamSlot* param = CfRes_getPcGridEntry(be, 0);
                 // u8 index: retail emits clrlwi/mulli address math + cmplwi/ble
                 for (u8 idx = 2; idx <= 5; idx++) {
@@ -446,7 +446,7 @@ if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 
                     if (holder->animModelPtrs[0] != 0) {
                         reinterpret_cast<CScnItemModel*>(holder->field_0x00)->vfuncC4(
                             reinterpret_cast<CScnItemModel*>(holder->animModelPtrs[0]),
-                            reinterpret_cast<const char*>(CfObjectMove_getBdatNameCol7(reinterpret_cast<cf::CfObjectMove*>(&actor->move), 0)), 0);
+                            reinterpret_cast<const char*>((reinterpret_cast<cf::CfObjectMove*>(&actor->move))->getBdatNameCol7(0)), 0);
                     }
                 }
                 if ((actor->field_3F08 & 0x2000) != 0) {
@@ -455,7 +455,7 @@ if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 
                     if (holder->animModelPtrs[1] != 0) {
                         reinterpret_cast<CScnItemModel*>(holder->field_0x00)->vfuncC4(
                             reinterpret_cast<CScnItemModel*>(holder->animModelPtrs[1]),
-                            reinterpret_cast<const char*>(CfObjectMove_getBdatNameCol7(reinterpret_cast<cf::CfObjectMove*>(&actor->move), 1)), 0);
+                            reinterpret_cast<const char*>((reinterpret_cast<cf::CfObjectMove*>(&actor->move))->getBdatNameCol7(1)), 0);
                     }
                 }
                 // Retail nests the actParam walk inside both 0x20000 and
@@ -887,8 +887,8 @@ void CModelDispEquip::RearmAnimSlotChecked(void* move, void* arg, int index) {
 // us-80202ca8 | CModelDispEquip::SwapPartyEquip
 // ============================================================
 // Stop the previous equipment model and hand the picked name record to
-// CModelDispEquip::RearmAnimSlotChecked: `kind` 0 uses the anim slot (CfObjectMove_getBdatNameCol11), `kind` 1 the
-// equipment slot (CfObjectMove_getBdatNameCol7); `subKind` picks the slot index.
+// CModelDispEquip::RearmAnimSlotChecked: `kind` 0 uses the anim slot (CfObjectMove::getBdatNameCol11), `kind` 1 the
+// equipment slot (CfObjectMove::getBdatNameCol7); `subKind` picks the slot index.
 void CModelDispEquip::SwapPartyEquip(CModelDispParent* parent,
                               int kind, int subKind) {
     CActParamHolder* holder = &actParamHolder;
@@ -915,11 +915,11 @@ void CModelDispEquip::SwapPartyEquip(CModelDispParent* parent,
                 switch (subKind) {
                 case 0:
                     idx = 0;
-                    res = CfObjectMove_getBdatNameCol11(reinterpret_cast<cf::CfObjectMove*>(&actor->move), idx);
+                    res = (reinterpret_cast<cf::CfObjectMove*>(&actor->move))->getBdatNameCol11(idx);
                     break;
                 case 1:
                     idx = 1;
-                    res = CfObjectMove_getBdatNameCol11(reinterpret_cast<cf::CfObjectMove*>(&actor->move), idx);
+                    res = (reinterpret_cast<cf::CfObjectMove*>(&actor->move))->getBdatNameCol11(idx);
                     break;
                 }
                 if (res != 0) RearmAnimSlotChecked(actor, (void*)res, idx);
@@ -928,11 +928,11 @@ void CModelDispEquip::SwapPartyEquip(CModelDispParent* parent,
                 switch (subKind) {
                 case 0:
                     idx = 0;
-                    res = CfObjectMove_getBdatNameCol7(reinterpret_cast<cf::CfObjectMove*>(&actor->move), idx);
+                    res = (reinterpret_cast<cf::CfObjectMove*>(&actor->move))->getBdatNameCol7(idx);
                     break;
                 case 1:
                     idx = 1;
-                    res = CfObjectMove_getBdatNameCol7(reinterpret_cast<cf::CfObjectMove*>(&actor->move), idx);
+                    res = (reinterpret_cast<cf::CfObjectMove*>(&actor->move))->getBdatNameCol7(idx);
                     break;
                 }
                 if (res != 0) RearmAnimSlotChecked(actor, (void*)res, idx);

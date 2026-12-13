@@ -409,7 +409,6 @@ extern const float lbl_eu_80666544;
 // Typed helpers recovered from the original CfGameManager unity translation unit.
 // Self-contained includes: the file has no other includes and is parsed
 // standalone by the label-centralization gate.
-#include "kyoshin/cf/object/CfObjectMoveHelpers.hpp"
 #include "kyoshin/code_800AA008_Tok.hpp"
 #include "kyoshin/cf/CItemBlockApi.hpp"
 #include "kyoshin/cf/object/CfObjectEffSymbols.hpp"
@@ -850,7 +849,6 @@ void cf::CObjectState::clearStateFlags8(int mask) {
 
 
 extern const float lbl_eu_80666538;
-extern "C" void CfObjectMove_setMoveSpeedGated(cf::CfObjectMove* player, float value);
 class UnkClass_800817BC {
 public:
     u8 field_0x0[0x64];
@@ -860,7 +858,6 @@ public:
 };
 typedef UnkClass_800817BC Unk8187CData;
 
-extern "C" void CfObjectMove_setMoveSpeed(cf::CfObjectMove* player, float value);
 extern const float lbl_eu_80666564;
 extern "C" void setChildScl__(UnkClass_800817BC* object, float first, float second);
 
@@ -1108,7 +1105,6 @@ struct CfResCleanupEntry; void CfRes_cancelPendingRead(CfResCleanupEntry* child,
 
 extern "C" void CfRes_rolloverResFields();
 // Defined in CfObjectMove.cpp; no owner header carries this spelling yet.
-extern "C" void CfObjectMove_relaySubB0Slot40(cf::CfObject* object, bool enabled);
 
 extern "C" bool CfRes_markKey(UnkClass_80085334* object, u32 mode);
 extern "C" bool CfRes_findKey(UnkClass_80085334* object, u32 mode);
@@ -3213,7 +3209,7 @@ void cf::CfGameManager::processEffectList() {
     VoiceSource* source = (VoiceSource*)firstReslistB68();
     while (source != nullptr) {
         if ((source->flags_0x64 & 0x80000000) != 0) {
-            CfObjectMove_relaySubB0Slot40((cf::CfObject*)source, true);
+            ((cf::CfObjectMove*)source)->relaySubB0Slot40(true);
         }
         source = (VoiceSource*)insertReslistB68((cf::CfObject*)source);
     }
@@ -3226,7 +3222,7 @@ void cf::CfGameManager::processEventList() {
     VoiceSource* source = (VoiceSource*)firstReslistB68();
     while (source != nullptr) {
         if ((source->flags_0x64 & 0x80000000) != 0) {
-            CfObjectMove_relaySubB0Slot40((cf::CfObject*)source, false);
+            ((cf::CfObjectMove*)source)->relaySubB0Slot40(false);
         }
         source = (VoiceSource*)insertReslistB68((cf::CfObject*)source);
     }
@@ -4811,7 +4807,7 @@ void cf::CfGameManager::resetPlayerEffectsA() {
         if (player != nullptr) {
             clearObjectMask__Q22cf13CfGameManagerFv(player, 0x10000000);
             player->CfObject_syncModelRate(1.0f);
-            CfObjectMove_setMoveSpeedGated(player, lbl_eu_80666538);
+            player->setMoveSpeedGated(lbl_eu_80666538);
         }
     }
     cf::CfGameManager::checkAvailableValue(28);
@@ -4837,7 +4833,7 @@ void cf::CfGameManager::resetPlayerEffectsB(u32 objectValue,
                               1.0f, 30.0f);
             }
             player->CfObject_syncModelRate(0.0f);
-            CfObjectMove_setMoveSpeed(player, value);
+            player->setMoveSpeed(value);
         }
     }
 }
@@ -4863,7 +4859,7 @@ extern "C" void triggerPlayerEffects__Q22cf13CfGameManagerFv(u32 objectValue,
             }
             player->resetMoveSpeed();
             player->CfObject_syncModelRate(1.0f);
-            CfObjectMove_setMoveSpeedGated(player, value);
+            player->setMoveSpeedGated(value);
         }
     }
 }

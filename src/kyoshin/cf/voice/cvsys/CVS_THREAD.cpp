@@ -1,4 +1,5 @@
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD.hpp"
+#include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"          // gmScene
 #include "libs/monolib/src/scn/CScn_8049603C.hpp"     // Scn_QueryUnk80State (single owner decl)
@@ -55,8 +56,6 @@ cf::CVS_THREAD::CVS_THREAD() {
 }
 
 // ── Extern symbols ────────────────────────────────────────────────────────
-extern "C" void CfObjectMove_releaseVoiceHandle(void* voice);
-int CfObjectMove_checkSubCounter(cf::CfObjectMove* self, int value);
 extern cf::CCharVoiceMan* spCharVoiceMan;
 extern "C" int PickVoiceTarget(CVoiceHandle* actor);
 extern "C" int CheckEquipVoiceTarget(CVoiceHandle* actor);
@@ -71,7 +70,7 @@ float sVoiceRangeFar = 1000.0f;
 // Inline thread helpers shared by the virtuals and the C-ABI entry points.
 static inline int isVoicePlaying(cf::CVS_THREAD* thread) {
     if (thread->mTarget != 0 && thread->mTargetSub >= 0) {
-        int active = CfObjectMove_checkSubCounter((cf::CfObjectMove*)thread->mTarget, thread->mTargetSub);
+        int active = ((cf::CfObjectMove*)thread->mTarget)->checkSubCounter(thread->mTargetSub);
         if (!active) {
             thread->mTarget = 0;
             thread->mTargetSub = -1;
@@ -83,7 +82,7 @@ static inline int isVoicePlaying(cf::CVS_THREAD* thread) {
 
 static inline void stopVoice(cf::CVS_THREAD* thread) {
     if (thread->mTarget != 0) {
-        CfObjectMove_releaseVoiceHandle(thread->mTarget);
+        ((cf::CfObjectMove*)thread->mTarget)->releaseVoiceHandle();
     }
     thread->mTarget = 0;
     thread->mTargetSub = -1;
@@ -158,7 +157,7 @@ extern "C" void StopThreadVoice(cf::CVS_THREAD* thread) {
 // ctx draft; gives this TU its .text anchor for the retail symbol).
 extern "C" void releaseThreadVoice(cf::CVS_THREAD* thread) {
     if (thread->mTarget != 0) {
-        CfObjectMove_releaseVoiceHandle(thread->mTarget);
+        ((cf::CfObjectMove*)thread->mTarget)->releaseVoiceHandle();
     }
 }
 

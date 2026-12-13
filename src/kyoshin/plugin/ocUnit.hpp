@@ -110,8 +110,6 @@ extern "C" {
 #endif
 
 
-void CfObjectMove_attachMoveRegion(cf::CfObject* obj);
-void* CfObjectMove_getSelfIfActive(void* objParam);
 void UIWin_CreateTalkWin(u32 obj, const char* str, int mode);
 void UIWin_CreateEveTalkWin(u32 obj, const char* str);
 unsigned int UIWin_GetTimer();

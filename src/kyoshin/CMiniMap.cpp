@@ -138,7 +138,6 @@ void bdatGetPosXYZ(ml::CVec3* out, u32 index);
 
 // (memberized: MiniMapBuildMarkerPanes -> MiniMapTable::BuildMarkerPanes; declaration moved into class MiniMapTable)
 // (memberized: MiniMapInitGimmickTables -> CMiniMapGimmickData::InitGimmickTables; declaration moved into class CMiniMapGimmickData)
-void* CfObjectMove_getSelfIfActive(void* obj);
 // nw4r::lyt::Pane::SetName(const char*) is declared in <nw4r/lyt/lyt_pane.h>.
 // nw4r::lyt::Pane::RemoveChild(Pane*) is declared in <nw4r/lyt/lyt_pane.h>.
 // nw4r::lyt::Pane::AppendChild(Pane*) is declared in <nw4r/lyt/lyt_pane.h>.
@@ -1140,7 +1139,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                 if (!o) continue;
                 if (!o->v160()) continue;
                 if ((o->m64 & 0x8) == 0) continue;
-                if (((MiniMapObj*)CfObjectMove_getSelfIfActive(o))->v228() != 3) continue;
+                if (((MiniMapObj*)((cf::CfObjectMove*)o)->getSelfIfActive())->v228() != 3) continue;
                 f32 objY = o->GetPos()->y;
                 u8 rowA = 0;
                 if (cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0)) {

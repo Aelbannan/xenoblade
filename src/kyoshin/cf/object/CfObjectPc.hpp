@@ -1,7 +1,6 @@
 #pragma once
 
 #include "kyoshin/cf/CfBdat.hpp"
-#include "kyoshin/cf/object/CfObjectMoveHelpers.hpp"
 #include "kyoshin/code_8025FB10.hpp"
 
 #include <types.h>

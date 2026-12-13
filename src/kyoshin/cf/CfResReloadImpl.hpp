@@ -254,7 +254,6 @@ extern "C" cf::SoundSlotEntry* CfSoundMan_TouchSlotById(u16 handle);
 void* CfRes_getInstanceField();
 // More C-ABI imports used by seedReloadTmr / tickReloadState / runReloadMain.
 extern "C" float CfT_PlayTimeGet();
-extern "C" void CfObjectMove_setMoveSpeedGated(cf::CfObjectMove* player, float value);
 
 // Flag words defined in CUICfManager.cpp (.sbss); read by tryResolveReloadSlot30 /
 // getReloadDelay.

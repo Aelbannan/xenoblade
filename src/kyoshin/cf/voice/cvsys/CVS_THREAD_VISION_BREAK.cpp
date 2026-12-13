@@ -3,6 +3,7 @@
 // factory constructor, and the playback/iteration dispatcher.
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_BREAK.hpp"
+#include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
@@ -22,7 +23,6 @@ extern s16 visionBreakEarlyVoiceIds[4]; // Voice IDs for field_0x24 < 3 phase
 extern "C" {
     int           RequestVoicePlayback(cf::CCharVoice* voicePtr, int voiceId, int arg);
     void*         MapFx_ResolveOwner(void* obj);
-    void          CfObjectMove_releaseVoiceHandle(void* voice);
 }
 CVoiceHandle* HpVoice_FindBySubState(int arg);
 
@@ -84,7 +84,7 @@ void CVS_THREAD_VISION_BREAK::dispatchPlayback() {
         // MapFx_ResolveOwner returns a CVoiceHandle*, and the CCharVoice is embedded at +0x3E9C.
         CVoiceHandle* resultHandle = (CVoiceHandle*)MapFx_ResolveOwner(obj);
         if (resultHandle != NULL) {
-            CfObjectMove_releaseVoiceHandle(&resultHandle->voice);
+            ((cf::CfObjectMove*)&resultHandle->voice)->releaseVoiceHandle();
         }
     }
 

@@ -634,7 +634,7 @@ void CfGimmick_ApplyPartyMoveSpeed(float value) {
                 // +0x168 = CfObject_syncModelRate (CfObjectMove
                 // implicitly overrides the slot, so no view cast is needed).
                 player->CfObject_syncModelRate(zero);
-                CfObjectMove_setMoveSpeed(player, value);
+                player->setMoveSpeed(value);
             } else {
                 player->CfObject_syncModelRate(1.0f);
             }
@@ -650,7 +650,7 @@ extern "C" void CfGimmick_ApplyPartyMoveSpeedGated(float value) {
             if (value != zero) {
                 // Same +0x168 slot as CfGimmick_ApplyPartyMoveSpeed (no view cast needed).
                 player->CfObject_syncModelRate(1.0f);
-                CfObjectMove_setMoveSpeedGated(player, value);
+                player->setMoveSpeedGated(value);
             } else {
                 player->CfObject_syncModelRate(zero);
             }

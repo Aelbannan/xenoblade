@@ -2,6 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
+#include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/object/CfObjectColl.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
@@ -11,7 +12,6 @@
 #include "monolib/device/CDeviceVI.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/cf/object/CfObjectMoveHelpers.hpp"
 #include "kyoshin/cf/CtrlPlayerObj.hpp"
 
 // .sdata2 pool plant: MWCC's implicit int->double conversion magic
@@ -27,16 +27,13 @@ extern "C" {
     extern u32 gmPauseFlags;
     extern u16 gmGlobalFlag42;
     extern u16 gmGlobalFlag44;
-    void CfObjectMove_syncRegionToPos(void* obj);
     extern char lbl_eu_804FA74C[];
     extern void* __RTTI__Q22cf12CfObjectMove;
     extern void* __RTTI__Q22cf8CfObject;
     extern void* __RTTI__Q22cf13CfObjectModel;
     extern "C" void* __RTTI__Q22cf13CfObjectActor;
 
-    void CfObjectMove_setMoveModeField(void* obj, int target);
     void* func_800BBC0C();
-    void CfObjectMove_setFlag6C9Bit0(void* obj, int flag);
     void setChildB59__(void* obj, s8 val);
     void CollObjStoreResIdRaw(void* obj, u16 param);
     void UIWin_CreateTalkWin(u32 obj, const char* str, int flag);
@@ -69,7 +66,7 @@ int isTalkBlocked(void* obj) {
         // Booleanize the state byte's low bit (MWCC clrlwi/neg/or/srwi idiom).
         bit = ((cf::CfObjectMove*)cur)->mFlags6C9 & 1;
         talkable = (u32)(-bit | bit) >> 31;
-        CfObjectMove_setFlag6C9Bit0(cur, 0);
+        cur->setFlag6C9Bit0(0);
         if (!(gmGameFlags & 0x00400000) && (((cf::CfObject*)cur)->unk64 & 8)) {
             ca = (cf::CfObjectMove*)cur;
             v1 = ca->CfObject_getNpcActionState();
@@ -367,7 +364,7 @@ int applyPos(VMThread* pThread, int handle) {
     obj->CfObject_applyMoveOffset(reinterpret_cast<const ml::CVec3*>(&vec),
                                    1000.0f);
     if (!(gmGameFlags & 0xAFA40000) && (obj->unk64 & 8)) {
-        CfObjectMove_syncRegionToPos(obj);
+        static_cast<cf::CfObjectMove*>(obj)->syncRegionToPos();
     }
     if (obj != 0 && obj == (cf::CfObject*)cf::CfGameManager::getPlayer(0) &&
         (gmGameFlags & 0x00400000)) {
@@ -391,7 +388,7 @@ int dispOn(VMThread* pThread, int handle) {
     if (flag == 0) {
         obj->setPointEnabled(1);
     } else {
-        CfObjectMove_attachMoveRegion(obj);
+        static_cast<cf::CfObjectMove*>(obj)->attachMoveRegion();
     }
     return 0;
 }
@@ -409,7 +406,7 @@ int dispOff(VMThread* pThread, int handle) {
     cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ctx, handle);
     // If the current display object still accepts display-off, bail out
     // before hiding this object.
-    cf::CfObject* disp = (cf::CfObject*)CfObjectMove_getSelfIfActive(obj);
+    cf::CfObject* disp = (cf::CfObject*)static_cast<cf::CfObjectMove*>(obj)->getSelfIfActive();
     if (disp != 0 && !(disp->unk64 & 0x10000)) {
         if (((cf::CObjectState*)disp)->checkStateFlags8(1) != 0 ||
             ((cf::CObjectState*)disp)->checkStateFlags(1) != 0) {
@@ -1324,7 +1321,7 @@ int setEye(VMThread* pThread, int handle) {
     void* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ctx, handle);
     if (obj) {
-        CfObjectMove_setMoveModeField(obj, target);
+        static_cast<cf::CfObjectMove*>(obj)->setMoveModeField(target);
     }
     return 0;
 }
@@ -1389,7 +1386,7 @@ int setGameFlag(VMThread* pThread, int handle) {
     ArtsSelect_Lookup(ctx, handle);
     cf::CfObjectMove* gameObj = (cf::CfObjectMove*)func_800BBC0C();
     if (gameObj) {
-        CfObjectMove_setFlag6C9Bit0(gameObj, enable);
+        gameObj->setFlag6C9Bit0(enable);
     }
     return 0;
 }

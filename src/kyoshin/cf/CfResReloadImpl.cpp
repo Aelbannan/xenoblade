@@ -514,7 +514,7 @@ reinterpret_cast<cf::CfObject*>(self->field_00)->CfObject_syncModelRate(1.0f);
             reinterpret_cast<CScnItemModel*>(p->field_98)->vfunc88(0);
             // fresh parent load: retail does not keep the pointer live
             // across the virtual call above
-            CfObjectMove_setMoveSpeedGated((cf::CfObjectMove*)self->field_00, 2.0f);
+            ((cf::CfObjectMove*)self->field_00)->setMoveSpeedGated(2.0f);
         }
     }
     self->syncReloadObjectNameScale();
@@ -591,7 +591,7 @@ void tickReloadState(cf::CfResReloadImpl* reloadImpl) {
     if (obj != 0) {
         obj->field_45CA &= 0xFFF9;
     }
-    CfObjectMove_setMoveSpeedGated((cf::CfObjectMove*)reloadImpl->field_00, 20.0f);
+    ((cf::CfObjectMove*)reloadImpl->field_00)->setMoveSpeedGated(20.0f);
     reloadImpl->field_08++;
 }
 

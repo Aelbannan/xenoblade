@@ -25,7 +25,7 @@ extern float lbl_eu_80668A48;
 extern float lbl_eu_80668A50;
 extern float lbl_eu_80668A54;
 extern u8 visionSharedStateFlags;
-// Battle-manager mode-flag word (.sbss) probed by CChain_TickChain's chain-start
+// Battle-manager mode-flag word (.sbss) probed by CChain::TickChain's chain-start
 // gate (bit 22). Same declaration as CBattleManager.hpp's extern "C" row.
 
 // Voice-timing threshold compared against the voice sub-object's slot-0x110
@@ -109,7 +109,7 @@ extern "C" {
 
 
 
-    // Chain-start helpers used by CChain_TryActivateChain / CChain_AdvanceChainLink
+    // Chain-start helpers used by CChain::TryActivateChain / CChain::AdvanceChainLink
     // (CChainActorList.cpp / CMenuBattleChain.cpp).
 
 
@@ -135,7 +135,6 @@ extern "C" {
     void aiRingCompact(void* self);
 
     // Same-TU helper (defined in CChain.cpp after its first caller).
-    void CChain_TickChain(cf::CChain* self);
     // Same-TU chain-voice reset (defined in CChain.cpp); used by the ctor.
 
     // Chain-menu / err-mes helpers (CMenuBattleChain.cpp / CUIErrMesWin.cpp).
@@ -149,13 +148,9 @@ extern "C" {
     // Battle-chain menu helpers (CMenuBattleChain.cpp).
 
 
-    // Chain-state-machine helpers used by CChain_TickChain (same-TU or
+    // Chain-state-machine helpers used by CChain::TickChain (same-TU or
     // CChainActorList.cpp / CUIErrMesWin.cpp / CMenuBattleChain.cpp).
     void CChain_ResetVoiceMgr();
-    void CChain_AdvanceChainLink(cf::CChain* self);
-    void CChain_TryExtend(cf::CChain* self);
-    void CChain_DriveChainExtend(cf::CChain* self);
-    extern "C" cf::CChainActor* Chain_FindOrCreateActor(cf::CChainActorList* self, cf::CfObjectActor* obj); // CChainActorList.cpp
 
 
 
@@ -172,26 +167,9 @@ extern "C" {
     void aiAppendToRing(u8* self, cf::CChainScratch20* scratch);
 
 }
-void Chain_ClearAll(cf::CChainActorList* self);
-cf::CChainActor* ChainList_FindKey(cf::CChainList* self, u32 key);
-void ChainList_Clear(cf::CChainList* self);
-void Chain_SweepDeadActors(cf::CChainActorList* self);
-void Chain_RebuildLinks(cf::CChainActorList* self);
-void ChainList_SweepDead(cf::CChainList* self);
-void ChainList_UpdateAll(cf::CChainList* self);
 void Chain_TickChanceCount(cf::CChainChanceS* self);
-int  Chain_RemoveActor(cf::CChainActorList* self, u32 key);
-int  Chain_CheckActivatable(cf::CChainActorList* self, u32 key);
-int  ChainList_RemoveKey(cf::CChainList* self, u32 key);
-void Chain_CollectChainable(cf::CChainActorList* self, cf::CChainList* other, cf::CfObjectActor* target);
-void ChainList_StepTargets(cf::CChainList* self, int target);
-void Chain_LinkList(cf::CChainList* self, int target, int index);
 void Chain_EmitThresholdEvents(cf::CChainFlag* self);
 void Chain_EmitCountEvents(cf::CChainFlag* self);
-void Chain_MergeList(cf::CChainActorList* self, cf::CChainList* list);
-int  Chain_HasValidTarget(cf::CChainActorList* self);
-int  ChainList_CheckCondition(cf::CChainList* self, int target, int check);
-int  ChainList_HasCount(cf::CChainList* self, int key);
 int  Chain_ReadPadAction(cf::CChainAction* self, u8* out);
 void ChainCounter_Drain(cf::CChainCounter* self);
 void trackChainPlayer(CBattleChainMenuState* self);

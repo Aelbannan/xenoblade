@@ -387,7 +387,7 @@
   "main/kyoshin/cf/IResInfo": 2,
   "main/kyoshin/cf/chain/CChain": 10,
   "main/kyoshin/cf/chain/CChainActorEne": 2,
-  "main/kyoshin/cf/chain/CChainActorList": 34,
+  "main/kyoshin/cf/chain/CChainActorList": 32,
   "main/kyoshin/cf/chain/CChainActorPc": 4,
   "main/kyoshin/cf/chain/CChainCombo": 2,
   "main/kyoshin/cf/chain/CChainEffect": 1,

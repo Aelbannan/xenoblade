@@ -2065,9 +2065,7 @@ extern "C" void handleConfirm(CMenuArtsSelect* self) {
 
         bool skipState = false;
         if (self->unk324 == 4 && self->unk328 == 7) {
-            if (CChain_CheckActivateReady(
-                    reinterpret_cast<cf::CChain*>(reinterpret_cast<u8*>(cf::CBattleManager::getInstance()) + 0x1a8),
-                    0) == 0) {
+            if ((reinterpret_cast<cf::CChain*>(reinterpret_cast<u8*>(cf::CBattleManager::getInstance()) + 0x1a8))->CheckActivateReady(0) == 0) {
                 skipState = true;
             }
         }
@@ -2984,7 +2982,7 @@ int CMenuArtsSelect::checkSlotUsable(s32 index) {
         u8* chain = reinterpret_cast<u8*>(cf::CBattleManager::getInstance()) + 0x1a8;
         cf::CBattleManager* bm = cf::CBattleManager::getInstance();
         if (*reinterpret_cast<s32*>(reinterpret_cast<u8*>(bm) + 0x194) != 0x12c ||
-            CChain_CheckActivateReady(reinterpret_cast<cf::CChain*>(chain), 0) == 0) {
+            (reinterpret_cast<cf::CChain*>(chain))->CheckActivateReady(0) == 0) {
             return 1;
         }
     }

@@ -774,7 +774,7 @@ void cf::CtrlAct::parseActEntry() {
             break;
         }
         void* bm = cf::CBattleManager::getInstance();
-        CChain_TryActivateChain(&((cf::CBattleManager*)bm)->mChain, (u32)this->mPlayer);
+        (*(&((cf::CBattleManager*)bm)->mChain)).TryActivateChain((u32)this->mPlayer);
         break;
     }
     default:

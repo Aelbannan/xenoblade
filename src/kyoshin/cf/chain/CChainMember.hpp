@@ -5,7 +5,6 @@
 namespace cf {
     class CChainList;
 }
-void ChainList_Clear(cf::CChainList* self);
 
 namespace cf {
     //size: 0xEC
@@ -19,7 +18,7 @@ namespace cf {
         //0xE8: vtable
 
         CChainMember() {
-            ChainList_Clear((CChainList*)this);
+            ((CChainList*)this)->Clear();
         }
         virtual ~CChainMember() {}
     };

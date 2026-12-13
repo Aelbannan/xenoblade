@@ -29,27 +29,25 @@ namespace cf { class CfObjectActor; }
 // C-linkage pseudo-imports for this TU now live in the "C-linkage imports"
 // section of kyoshin/cf/chain/CChainActorList.hpp (real imports).
 
-// Search helper for Chain_FindOrCreateActor: written with return-inside-loop so MWCC
+// Search helper for CChainActorList::FindOrCreateActor: written with return-inside-loop so MWCC
 // inlines it with the retail two-branch shape (bne-next / b-merge).
 static cf::CChainActor* findActorByTarget(u32 key, cf::CChainActorList* actorList);
 static void sweepChainable(cf::CChainActorList* actorList, cf::CChainList* other,
                            cf::CfObjectActor* target);
 static cf::CChainActor* findActorForBB4C(u32 key, cf::CChainActorList* actorList);
 static cf::CChainActor* findActorForKey(cf::CChainActorList* actorList, u32 key);
-__declspec(noinline) void ChainList_PushBack(cf::CChainList* chainList, cf::CChainActor* p);
 
 static cf::CChainActor* searchActorByKey(cf::CChainActorList* actorList, u32 key);
-// Head-pointer variant used by Chain_FindOrCreateActor: taking the sentinel node
+// Head-pointer variant used by CChainActorList::FindOrCreateActor: taking the sentinel node
 // instead of the list keeps no live copy of `actorList` across the inline
 // boundary, freeing r5/r6 for head/node like retail.
 static cf::CChainActor* searchActorByHead(_reslist_node<cf::CChainActor*>* head, u32 key);
 // Retail keeps Chain_EmitTallyEvents as one bare-C function and emits a real
 // bl for it from ChainCounter_Drain; noinline keeps MWCC (-inline auto) from
-// inlining the same-TU definition at the call site (ChainList_Clear idiom).
+// inlining the same-TU definition at the call site (CChainList::Clear idiom).
 __declspec(noinline) void Chain_EmitTallyEvents(unsigned int param);
 // noinline: -inline auto would inline this same-TU helper at call sites, but
-// retail emits a real bl ChainList_Clear (MWCC_CASES §8720).
-__declspec(noinline) void ChainList_Clear(cf::CChainList* chainList);
+// retail emits a real bl CChainList::Clear (MWCC_CASES §8720).
 
 namespace cf {
 
@@ -76,7 +74,7 @@ namespace cf {
 
     CChainActorList::~CChainActorList(){
         // Pass 1: destroy every actor through its manual vtable slot 17
-        // (same body as Chain_ClearAll, inlined by retail).
+        // (same body as CChainActorList::ClearAll, inlined by retail).
         _reslist_node<cf::CChainActor*>* node =
             mChainActorList.mStartNodePtr->mNext;
         while (node != mChainActorList.mStartNodePtr) {
@@ -106,16 +104,16 @@ namespace cf {
 }
 
 
-void Chain_ClearAll(cf::CChainActorList* actorList){
+void cf::CChainActorList::ClearAll() {
     // Pass 1: call the vtable[5] (destroy/remove) hook on every actor.
     _reslist_node<cf::CChainActor*>* node =
-        actorList->mChainActorList.mStartNodePtr->mNext;
-    while (node != actorList->mChainActorList.mStartNodePtr) {
+        mChainActorList.mStartNodePtr->mNext;
+    while (node != mChainActorList.mStartNodePtr) {
         node->mItem->detach();
         node = node->mNext;
     }
     // Pass 2: detach every node (marking each slot free via mNext = 0).
-    _reslist_node<cf::CChainActor*>* head = actorList->mChainActorList.mStartNodePtr;
+    _reslist_node<cf::CChainActor*>* head = mChainActorList.mStartNodePtr;
     node = head->mNext;
     while (node != head) {
         _reslist_node<cf::CChainActor*>* cur = node;
@@ -125,23 +123,23 @@ void Chain_ClearAll(cf::CChainActorList* actorList){
         node->mPrev = prev;
         cur->mNext = 0;
     }
-    actorList->unk0.resetIndices();
-    actorList->unk1DA8[0] = 0;
+    unk0.resetIndices();
+    unk1DA8[0] = 0;
 }
 
 
 
 // Removes every reslist actor whose referenced object is dead.
-void Chain_SweepDeadActors(cf::CChainActorList* actorList){
-    _reslist_node<cf::CChainActor*>* node = actorList->mChainActorList.mStartNodePtr->mNext;
-    while (node != actorList->mChainActorList.mStartNodePtr) {
+void cf::CChainActorList::SweepDeadActors() {
+    _reslist_node<cf::CChainActor*>* node = mChainActorList.mStartNodePtr->mNext;
+    while (node != mChainActorList.mStartNodePtr) {
         cf::CfObjectActor* obj0 = node->mItem->unk0;
         if (lookupWorkAtAddr(static_cast<cf::CfObjectMove*>(obj0)) == 0) {
             cf::CChainActor* actor = node->mItem;
             actor->detach();
             // Pass the node's own item slot so the inlined remove compares
             // curr->mItem against a re-read r30->mItem (retail shape).
-            actorList->mChainActorList.remove(node->mItem);
+            mChainActorList.remove(node->mItem);
             node = node->mPrev;
         }
         node = node->mNext;
@@ -154,14 +152,14 @@ void Chain_SweepDeadActors(cf::CChainActorList* actorList){
 // successor keeps vtable[17](first,next) nonzero, records the run members into
 // one of two local arrays (chainable via vtable[8] go to chainArr, the rest to
 // otherArr), then drives each array's chain/skill linkage through vtable[12].
-void Chain_RebuildLinks(cf::CChainActorList* actorList){
+void cf::CChainActorList::RebuildLinks() {
     // Stack order matters: retail puts otherArr at r1+0x8 and chainArr at
     // r1+0xf4; MWCC places the first-declared array at the higher slot.
     cf::CChainActor* chainArr[0x3B];
     cf::CChainActor* otherArr[0x3B];
     _reslist_node<cf::CChainActor*>* node =
-        actorList->mChainActorList.mStartNodePtr->mNext;
-    while (node != actorList->mChainActorList.mStartNodePtr) {
+        mChainActorList.mStartNodePtr->mNext;
+    while (node != mChainActorList.mStartNodePtr) {
         int chainCount = 0;
         int otherCount = 0;
         int key = node->mItem->getRunKey();
@@ -179,7 +177,7 @@ void Chain_RebuildLinks(cf::CChainActorList* actorList){
                 cur = cur->mNext;
                 otherArr[otherCount++] = actor;
             }
-            if (cur == actorList->mChainActorList.mStartNodePtr) break;
+            if (cur == mChainActorList.mStartNodePtr) break;
             if (node->mItem->isChainableWith(cur->mItem) == 0) break;
         }
 
@@ -246,15 +244,15 @@ void Chain_RebuildLinks(cf::CChainActorList* actorList){
 }
 
 
-extern "C" cf::CChainActor* Chain_FindOrCreateActor(cf::CChainActorList* actorList, cf::CfObjectActor* obj){
+cf::CChainActor* cf::CChainActorList::FindOrCreateActor(cf::CfObjectActor* obj) {
     // Inlined search: testing the call result directly keeps the value in
     // the return register r3 at the merge, matching retail.
     cf::CChainActor* found =
-        searchActorByHead(actorList->mChainActorList.mStartNodePtr, (u32)obj);
+        searchActorByHead(mChainActorList.mStartNodePtr, (u32)obj);
     if (found == 0) {
-        cf::CChainActor* newActor = actorList->unk0.allocActor(obj);
-        Chain_InsertOrdered(actorList, newActor);
-        if (actorList->unk1DA8[0]) {
+        cf::CChainActor* newActor = unk0.allocActor(obj);
+        InsertOrdered(newActor);
+        if (unk1DA8[0]) {
             newActor->setMoveLock(1);
         }
     } else {
@@ -268,8 +266,8 @@ extern "C" cf::CChainActor* Chain_FindOrCreateActor(cf::CChainActorList* actorLi
 
 // Removes the first actor whose unk0 matches @p key: destroys it via
 // vtable[5] and unlinks its reslist node. Returns 1 if found, else 0.
-int Chain_RemoveActor(cf::CChainActorList* actorList, u32 key) {
-    _reslist_node<cf::CChainActor*>* head = actorList->mChainActorList.mStartNodePtr;
+int cf::CChainActorList::RemoveActor(u32 key) {
+    _reslist_node<cf::CChainActor*>* head = mChainActorList.mStartNodePtr;
     _reslist_node<cf::CChainActor*>* node = head->mNext;
     while (node != head) {
         cf::CChainActor* actor = node->mItem;
@@ -277,7 +275,7 @@ int Chain_RemoveActor(cf::CChainActorList* actorList, u32 key) {
             actor->detach();
             // Pass the node's own item slot: the inlined remove re-reads
             // node->mItem each iteration (retail keeps the node in r31).
-            actorList->mChainActorList.remove(node->mItem);
+            mChainActorList.remove(node->mItem);
             return 1;
         }
         node = node->mNext;
@@ -292,14 +290,14 @@ int Chain_RemoveActor(cf::CChainActorList* actorList, u32 key) {
 // <= @p actor's. The sentinel pointer is re-read from @p actorList at every compare
 // (retail never caches it). Uses an empty node slot from the preallocated
 // node array, as reslist::insert does. Retail's symbol is the unmangled C-ABI
-// name Chain_InsertOrdered (call sites must reference it unmangled).
-void Chain_InsertOrdered(cf::CChainActorList* actorList, cf::CChainActor* actor) {
+// name CChainActorList::InsertOrdered (call sites must reference it unmangled).
+void cf::CChainActorList::InsertOrdered(cf::CChainActor* actor) {
     int myVal = actor->getSlotType();
     _reslist_node<cf::CChainActor*>* pre =
-        actorList->mChainActorList.mStartNodePtr->mNext;
-    while (pre != actorList->mChainActorList.mStartNodePtr) {
+        mChainActorList.mStartNodePtr->mNext;
+    while (pre != mChainActorList.mStartNodePtr) {
         if (pre->mItem->isChainableWith(actor)) {
-            while (pre != actorList->mChainActorList.mStartNodePtr &&
+            while (pre != mChainActorList.mStartNodePtr &&
                    pre->mItem->isChainableWith(actor)) {
                 if (myVal < pre->mItem->getSlotType()) break;
                 pre = pre->mNext;
@@ -310,8 +308,8 @@ void Chain_InsertOrdered(cf::CChainActorList* actorList, cf::CChainActor* actor)
     }
     // Find an empty slot in the preallocated node array and link before @p pre.
     _reslist_node<cf::CChainActor*>* temp;
-    int i = actorList->mChainActorList.findFirstEmptySlotIndex();
-    temp = &actorList->mChainActorList.mList[i];
+    int i = mChainActorList.findFirstEmptySlotIndex();
+    temp = &mChainActorList.mList[i];
     temp->setItem(actor);
     temp->mNext = pre;
     temp->mPrev = pre->mPrev;
@@ -320,27 +318,27 @@ void Chain_InsertOrdered(cf::CChainActorList* actorList, cf::CChainActor* actor)
 }
 
 
-void Chain_CollectChainable(cf::CChainActorList* actorList, cf::CChainList* other,
+void cf::CChainActorList::CollectChainable(cf::CChainList* other,
                    cf::CfObjectActor* target) {
     // 1. Activate the resident actor whose unk0 references @p target.
-    cf::CChainActor* found = findActorByTarget((u32)target, actorList);
+    cf::CChainActor* found = findActorByTarget((u32)target, this);
     if (found != 0) found->clearStock();
-    ChainList_Clear(other);
+    other->Clear();
     // 2. Sweep every actor; the ones chainable against target move into @p other.
-    sweepChainable(actorList, other, target);
+    sweepChainable(this, other, target);
 }
 
 
 // For each actor in @p list, ensures it is present in @p actorList's reslist
-// (adding it via Chain_InsertOrdered when missing), then clears @p list.
-void Chain_MergeList(cf::CChainActorList* actorList, cf::CChainList* list){
+// (adding it via CChainActorList::InsertOrdered when missing), then clears @p list.
+void cf::CChainActorList::MergeList(cf::CChainList* list) {
     cf::CChainList* l = list;
     for (int i = 0; i < (int)l->mCount; i++) {
         cf::CChainActor* actor = (i < (int)list->mCount) ? list->mActors[i] : 0;
-        if (findActorForBB4C((u32)actor->unk0, actorList) == 0)
-            Chain_InsertOrdered(actorList, actor);
+        if (findActorForBB4C((u32)actor->unk0, this) == 0)
+            InsertOrdered(actor);
     }
-    ChainList_Clear(list);
+    list->Clear();
 }
 
 // Removes slave/target actors that have become chainable against @p target.
@@ -349,7 +347,7 @@ void Chain_MergeList(cf::CChainActorList* actorList, cf::CChainList* list){
 // remaining chainable actor (vtable slot 18 against target, and slot 8
 // against target's move subobject) is appended to @p other and removed from
 // the reslist.
-// Return-inside-loop search helper: when inlined at Chain_CollectChainable's first
+// Return-inside-loop search helper: when inlined at CChainActorList::CollectChainable's first
 // phase, MWCC keeps the key in the caller's incoming param register and emits
 // the retail two-branch shape (bne-next / b-merge with li r3,0 at the merge).
 static cf::CChainActor* findActorByTarget(u32 key, cf::CChainActorList* actorList) {
@@ -375,7 +373,7 @@ static void sweepChainable(cf::CChainActorList* actorList, cf::CChainList* other
         if ((*it)->isChainableWith(target) != 0) {
             if ((*it)->checkReady(
                     target->CObjectParam_getSelfObjectId()) != 0) {
-                ChainList_PushBack(other, *it);
+                other->PushBack(*it);
                 actorList->mChainActorList.remove(*it);
                 --it;
             }
@@ -387,10 +385,10 @@ static void sweepChainable(cf::CChainActorList* actorList, cf::CChainList* other
 // Chain-activation validator
 // when the candidate passes its activation gates AND at least two actors in
 // the list are chainable against it, else 0.
-int Chain_CheckActivatable(cf::CChainActorList* actorList, u32 key){
+int cf::CChainActorList::CheckActivatable(u32 key) {
     cf::CfObjectActor* obj = obj;
     // Locate the actor whose unk0 matches key.
-    cf::CChainActor* actor = findActorForKey(actorList, key);
+    cf::CChainActor* actor = findActorForKey(this, key);
     if (actor == 0) return 0;
     // The candidate must pass its own activation gate (vtable[19]).
     int gate = (actor != 0) ? actor->hasStock() : 0;
@@ -415,8 +413,8 @@ int Chain_CheckActivatable(cf::CChainActorList* actorList, u32 key){
     // The end iterator is cached; MWCC keeps the retail sentinel compare.
     int count = 0;
     typedef reslist<cf::CChainActor*>::iterator ActorIter;
-    for (ActorIter it = actorList->mChainActorList.begin(),
-                   end = actorList->mChainActorList.end();
+    for (ActorIter it = mChainActorList.begin(),
+                   end = mChainActorList.end();
          it != end; ++it) {
         if ((*it)->isChainableWith(obj) != 0) {
             if ((*it)->checkReady(
@@ -461,12 +459,12 @@ static cf::CChainActor* findActorForBB4C(u32 key, cf::CChainActorList* actorList
 // Returns 1 if some reslist actor is a valid chain-activation target, else 0.
 // The target object (actor->unk0) is re-read before each probe so it stays in
 // temps across the isBattleStatusActive calls; only the post-check read lives in a
-// callee-saved register (retail r31), matching the Chain_SweepDeadActors pattern.
-int Chain_HasValidTarget(cf::CChainActorList* actorList){
+// callee-saved register (retail r31), matching the CChainActorList::SweepDeadActors pattern.
+int cf::CChainActorList::HasValidTarget() {
     _reslist_node<cf::CChainActor*>* node;
     cf::CfObjectActor* obj;
-    node = actorList->mChainActorList.mStartNodePtr->mNext;
-    while (node != actorList->mChainActorList.mStartNodePtr) {
+    node = mChainActorList.mStartNodePtr->mNext;
+    while (node != mChainActorList.mStartNodePtr) {
         if (reinterpret_cast<cf::CfObjectActor*>(node->mItem->unk0)->CBattleState_isStatusActive(0x10c) == 0 &&
             reinterpret_cast<cf::CfObjectActor*>(node->mItem->unk0)->CBattleState_isStatusActive(0xf8) == 0) {
             obj = reinterpret_cast<cf::CfObjectActor*>(node->mItem->unk0);
@@ -478,7 +476,7 @@ int Chain_HasValidTarget(cf::CChainActorList* actorList){
     return 0;
 }
 
-// Same-TU search helper inlined at Chain_CheckActivatable. Argument order (actorList, key)
+// Same-TU search helper inlined at CChainActorList::CheckActivatable. Argument order (actorList, key)
 // reproduces retail's register coloring (the located actor lands in r31).
 static cf::CChainActor* findActorForKey(cf::CChainActorList* actorList, u32 key) {
     typedef reslist<cf::CChainActor*>::iterator ActorIter;
@@ -678,29 +676,29 @@ int Chain_ReadPadAction(cf::CChainAction* padState, u8* out){
 
 // Zeroes the actor list: clears the pointer array, count, and flag.
 // noinline + extern "C": retail callers emit a real bl to the bare symbol
-// ChainList_Clear (MWCC_CASES §8720, §8717).
-__declspec(noinline) void ChainList_Clear(cf::CChainList* chainList) {
-    memset(chainList->mActors, 0, sizeof(chainList->mActors));
-    chainList->mCount = 0;
-    chainList->mFlag = 0;
+// CChainList::Clear (MWCC_CASES §8720, §8717).
+__declspec(noinline) void cf::CChainList::Clear() {
+    memset(mActors, 0, sizeof(mActors));
+    mCount = 0;
+    mFlag = 0;
 }
 
 
 // Removes from @p chainList every actor whose referenced object is dead
 // (lookupWorkAtAddr), calling vtable[5] and shifting the array down.
-void ChainList_SweepDead(cf::CChainList* chainList){
+void cf::CChainList::SweepDead() {
     cf::CChainActor** p;
     int i = 0;
-    while (i < (int)chainList->mCount) {
-        p = &chainList->mActors[i];
+    while (i < (int)mCount) {
+        p = &mActors[i];
         cf::CfObjectActor* obj0 = (*p)->unk0;
         if (lookupWorkAtAddr(static_cast<cf::CfObjectMove*>(obj0)) == 0) {
             cf::CChainActor* actor = *p;
             actor->detach();
-            if ((int)chainList->mCount - i - 1 > 0) {
-                memcpy(p, p + 1, ((int)chainList->mCount - 1 - i) * 4);
+            if ((int)mCount - i - 1 > 0) {
+                memcpy(p, p + 1, ((int)mCount - 1 - i) * 4);
             }
-            chainList->mCount--;
+            mCount--;
             i--;
         }
         i++;
@@ -710,9 +708,9 @@ void ChainList_SweepDead(cf::CChainList* chainList){
 
 // Calls vtable[4] on every actor in the list (r12 bidirectional dispatch via
 // the manual vtable at +0x70).
-void ChainList_UpdateAll(cf::CChainList* chainList) {
-    for (int i = 0; i < (int)chainList->mCount; i++) {
-        cf::CChainActor* a = chainList->mActors[i];
+void cf::CChainList::UpdateAll() {
+    for (int i = 0; i < (int)mCount; i++) {
+        cf::CChainActor* a = mActors[i];
         a->update();
     }
 }
@@ -720,25 +718,25 @@ void ChainList_UpdateAll(cf::CChainList* chainList) {
 
 // Appends @p p to the actor list at index mCount, then increments mCount.
 // noinline + extern "C": retail callers emit a real bl to the bare symbol
-// ChainList_PushBack (MWCC_CASES §8720, §8717).
-__declspec(noinline) void ChainList_PushBack(cf::CChainList* chainList, cf::CChainActor* p) {
-    chainList->mActors[chainList->mCount++] = p;
+// CChainList::PushBack (MWCC_CASES §8720, §8717).
+__declspec(noinline) void cf::CChainList::PushBack(cf::CChainActor* p) {
+    mActors[mCount++] = p;
 }
 
 
 
 // Removes the actor whose unk0 matches @p key (if any); returns whether found.
-int ChainList_RemoveKey(cf::CChainList* chainList, u32 key){
-    for (int i = 0; i < (int)chainList->mCount; i++) {
-        if ((u32)chainList->mActors[i]->unk0 == key) {
-            cf::CChainActor** p = &chainList->mActors[i];
-            cf::CChainActor* actor = chainList->mActors[i];
+int cf::CChainList::RemoveKey(u32 key) {
+    for (int i = 0; i < (int)mCount; i++) {
+        if ((u32)mActors[i]->unk0 == key) {
+            cf::CChainActor** p = &mActors[i];
+            cf::CChainActor* actor = mActors[i];
             actor->detach();
-            if ((int)chainList->mCount - i - 1 > 0) {
-                memcpy(p, p + 1, ((int)chainList->mCount - 1 - i) * 4);
+            if ((int)mCount - i - 1 > 0) {
+                memcpy(p, p + 1, ((int)mCount - 1 - i) * 4);
             }
-            chainList->mCount--;
-            chainList->mFlag = 1;
+            mCount--;
+            mFlag = 1;
             return 1;
         }
     }
@@ -754,10 +752,10 @@ int ChainList_RemoveKey(cf::CChainList* chainList, u32 key){
 // the computed base+index form, exactly like retail.
 #define CHAIN_LINK_BODY(idxVar, slotExpr) \
     do { \
-        cf::CChainActor* actor = ((idxVar) < (int)chainList->mCount) ? (slotExpr) : 0; \
-        int next = (((idxVar) + 1 < (int)chainList->mCount) ? (idxVar) + 1 : 0); \
+        cf::CChainActor* actor = ((idxVar) < (int)mCount) ? (slotExpr) : 0; \
+        int next = (((idxVar) + 1 < (int)mCount) ? (idxVar) + 1 : 0); \
         cf::CChainActor* nextActor = \
-            (next < (int)chainList->mCount) ? chainList->mActors[next] : 0; \
+            (next < (int)mCount) ? mActors[next] : 0; \
         actor->bindEffect(target, nextActor, 0); \
     } while (0)
 
@@ -765,24 +763,24 @@ int ChainList_RemoveKey(cf::CChainList* chainList, u32 key){
 // @p index is -1: the -1 path nests three slot loops (retail's dead i/j/k ==
 // -1 guards fall through, and the != -1 single-slot blocks come after), with
 // the innermost re-entering this function per slot.
-// extern "C" definition (same idiom as Chain_InsertOrdered/ChainList_Clear): retail's
-// symbol is the bare name Chain_LinkList, and the recursive innermost-loop
-// call must emit `bl Chain_LinkList` (unmangled) to match retail's reloc.
-void Chain_LinkList(cf::CChainList* chainList, int target, int index){
+// extern "C" definition (same idiom as CChainActorList::InsertOrdered/CChainList::Clear): retail's
+// symbol is the bare name CChainList::LinkList, and the recursive innermost-loop
+// call must emit `bl CChainList::LinkList` (unmangled) to match retail's reloc.
+void cf::CChainList::LinkList(int target, int index) {
     int i, j, k, m;
     cf::CChainActor** it;
     cf::CChainActor** jt;
     cf::CChainActor** kt;
     if (index == -1) {
-        for (i = 0, it = chainList->mActors; i < (int)chainList->mCount; i++, it++) {
+        for (i = 0, it = mActors; i < (int)mCount; i++, it++) {
             if (i == -1) {
-                for (j = 0, jt = chainList->mActors; j < (int)chainList->mCount; j++, jt++) {
+                for (j = 0, jt = mActors; j < (int)mCount; j++, jt++) {
                     if (j == -1) {
-                        for (k = 0, kt = chainList->mActors; k < (int)chainList->mCount;
+                        for (k = 0, kt = mActors; k < (int)mCount;
                              k++, kt++) {
                             if (k == -1) {
-                                for (m = 0; m < (int)chainList->mCount; m++) {
-                                    Chain_LinkList(chainList, target, m);
+                                for (m = 0; m < (int)mCount; m++) {
+                                    LinkList(target, m);
                                 }
                             } else {
                                 CHAIN_LINK_BODY(k, *kt);
@@ -797,7 +795,7 @@ void Chain_LinkList(cf::CChainList* chainList, int target, int index){
             }
         }
     } else {
-        CHAIN_LINK_BODY(index, chainList->mActors[index]);
+        CHAIN_LINK_BODY(index, mActors[index]);
     }
 }
 
@@ -809,15 +807,15 @@ void Chain_LinkList(cf::CChainList* chainList, int target, int index){
 // The actor pointer is re-read from the list before each use (retail reloads
 // *r31 after every call), and the next-index saturation is `(i+1 < count)
 // ? i+1 : 0` (the retail min idiom yields 0, not count, when i+1 >= count).
-void ChainList_StepTargets(cf::CChainList* chainList, int target){
-    for (int i = 0; i < (int)chainList->mCount; i++) {
-        chainList->mActors[i]->setChainMode(target);
-        if (target != 0 && chainList->mActors[i]->isEnabled() != 0) {
-            int next = (i + 1 < (int)chainList->mCount) ? (i + 1) : 0;
+void cf::CChainList::StepTargets(int target) {
+    for (int i = 0; i < (int)mCount; i++) {
+        mActors[i]->setChainMode(target);
+        if (target != 0 && mActors[i]->isEnabled() != 0) {
+            int next = (i + 1 < (int)mCount) ? (i + 1) : 0;
             if (i != next) {
-                cf::CChainActor* other = chainList->mActors[next];
+                cf::CChainActor* other = mActors[next];
                 addTableValueWithClamp__Q22cf13CfGameManagerFv(
-                    reinterpret_cast<cf::CfObjectActor*>(chainList->mActors[i]->unk0)->unk8C_3,
+                    reinterpret_cast<cf::CfObjectActor*>(mActors[i]->unk0)->unk8C_3,
                     reinterpret_cast<cf::CfObjectActor*>(other->unk0)->unk8C_3, 0xa);
             }
         }
@@ -826,9 +824,9 @@ void ChainList_StepTargets(cf::CChainList* chainList, int target){
 
 
 // Returns 1 if any resident actor's vtable[22] (+0x58) value matches @p key.
-int ChainList_HasCount(cf::CChainList* chainList, int key) {
-    for (int i = 0; i < (int)chainList->mCount; i++) {
-        cf::CChainActor* actor = chainList->mActors[i];
+int cf::CChainList::HasCount(int key) {
+    for (int i = 0; i < (int)mCount; i++) {
+        cf::CChainActor* actor = mActors[i];
         if (actor->getCharaId() == key)
             return 1;
     }
@@ -837,10 +835,10 @@ int ChainList_HasCount(cf::CChainList* chainList, int key) {
 
 
 // Returns the list entry whose first u32 field matches @p key.
-cf::CChainActor* ChainList_FindKey(cf::CChainList* chainList, u32 key) {
-    for (int i = 0; i < (int)chainList->mCount; i++) {
-        if ((u32)chainList->mActors[i]->unk0 == key)
-            return chainList->mActors[i];
+cf::CChainActor* cf::CChainList::FindKey(u32 key) {
+    for (int i = 0; i < (int)mCount; i++) {
+        if ((u32)mActors[i]->unk0 == key)
+            return mActors[i];
     }
     return 0;
 }
@@ -848,13 +846,13 @@ cf::CChainActor* ChainList_FindKey(cf::CChainList* chainList, u32 key) {
 
 // Checks (via testActorStatus) whether the resident actors satisfy @p condition;
 // the polarity of the result depends on @p check.
-int ChainList_CheckCondition(cf::CChainList* chainList, int target, int check){
+int cf::CChainList::CheckCondition(int target, int check) {
     cf::CChainActor** p;
     cf::CfObjectActor* obj;
     if (check == 0) {
         obj = 0;
-        p = chainList->mActors;
-        for (int i = 0; i < (int)chainList->mCount; i++) {
+        p = mActors;
+        for (int i = 0; i < (int)mCount; i++) {
             obj = reinterpret_cast<cf::CfObjectActor*>((*p)->unk0);
             int local = *reinterpret_cast<int*>(static_cast<cf::CObjectState*>(obj->cf::CActorState::unk4)->getStateData());
             if (testActorStatus(obj, &local, target) != 0) return 1;
@@ -863,8 +861,8 @@ int ChainList_CheckCondition(cf::CChainList* chainList, int target, int check){
         return 0;
     }
     obj = 0;
-    p = chainList->mActors;
-    for (int i = 0; i < (int)chainList->mCount; i++) {
+    p = mActors;
+    for (int i = 0; i < (int)mCount; i++) {
         obj = reinterpret_cast<cf::CfObjectActor*>((*p)->unk0);
         int local = *reinterpret_cast<int*>(static_cast<cf::CObjectState*>(obj->cf::CActorState::unk4)->getStateData());
         if (testActorStatus(obj, &local, target) == 0) return 0;

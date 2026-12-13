@@ -9,7 +9,6 @@
 #include "kyoshin/cf/chain/CChainCombo.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 
-void ChainList_Clear(cf::CChainList* self);
 
 namespace cf {
     //size: 0x1F0C?
@@ -18,6 +17,16 @@ namespace cf {
         // The head sub-object is part of CChain's real layout: the chain
         // state machine and CBattleManager read these fields through mHead.
         CChain();
+        void AccumGaugeDelta(cf::CChainFlag* flag, float f1);
+        void StartArtsCombo(cf::CfObjectActor* target);
+        void TickChain();
+        void AdvanceChainLink();
+        void TryExtend();
+        void DriveChainExtend();
+        int TryActivateChain(u32 param);
+        int CheckActivateReady(u32 param);
+        int ScanGimmickArts();
+        int ProbeActorReady(CChainBattleObjTail* target);
 
         // Head fields of CChain used by CChain_TickChain's state machine: the
         // 0x18-byte head region with typed fields (s8 index bytes, u8 state/flag

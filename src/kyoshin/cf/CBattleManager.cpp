@@ -2739,7 +2739,7 @@ extern "C" void initBattleActorState(void* self_, void* actor_, u32 param) {
     }
 
     CCharVoiceMan_CheckAutoTalk(actor);
-    CChain_StartArtsCombo(&((cf::CBattleManager*)mgr)->mChain, (cf::CfObjectActor*)actor);
+    (*(&((cf::CBattleManager*)mgr)->mChain)).StartArtsCombo((cf::CfObjectActor*)actor);
     dispatchBattleAI((void*)cf::CBattleManager::spInstance, actor, res, sub);
 
     // 24-word splash parameter table copied pairwise from .rodata.

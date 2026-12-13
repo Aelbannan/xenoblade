@@ -7,6 +7,10 @@
 #include "kyoshin/cf/chain/UnkClass_8027AD70.hpp"
 
 namespace cf {
+    class CChainActor;
+    class CChainList;
+    class CfObjectActor;
+
     //size: 0x1DB0
     class CChainActorList {
     public:
@@ -17,6 +21,17 @@ namespace cf {
 
         CChainActorList();
         virtual ~CChainActorList();
+        void ClearAll();
+        void SweepDeadActors();
+        void RebuildLinks();
+        cf::CChainActor* FindOrCreateActor(cf::CfObjectActor* obj);
+        int RemoveActor(u32 key);
+        void InsertOrdered(cf::CChainActor* actor);
+        void CollectChainable(cf::CChainList* other,
+                       cf::CfObjectActor* target);
+        void MergeList(cf::CChainList* list);
+        int CheckActivatable(u32 key);
+        int HasValidTarget();
     };
 
     // size 0xE8: fixed array of CChainActor* with an element count
@@ -26,6 +41,17 @@ namespace cf {
         CChainActor* mActors[0x38]; //0x0
         u32 mCount;                 //0xE0
         u8 mFlag;                   //0xE4
+
+        void Clear();
+        void SweepDead();
+        void UpdateAll();
+        void PushBack(cf::CChainActor* p);
+        int RemoveKey(u32 key);
+        void StepTargets(int target);
+        int HasCount(int key);
+        cf::CChainActor* FindKey(u32 key);
+        int CheckCondition(int target, int check);
+        void LinkList(int target, int index);
     };
 
     // Mirror of CChainChance with signed 16-bit fields: Chain_TickChanceCount reads the

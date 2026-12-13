@@ -103,9 +103,10 @@ def _rise(key: str, orig: Path, final: Path) -> int:
     rise = 0
     for f in final.rglob("*") if final.is_dir() else []:
         if f.is_file():
-            o = orig / f.relative_to(final)
-            before = bans.count(o.read_text(errors="replace")).get(key, 0) if o.is_file() else 0
-            rise += bans.count(f.read_text(errors="replace")).get(key, 0) - before
+            rel = f.relative_to(final).as_posix()
+            o = orig / rel
+            before = bans.count(o.read_text(errors="replace"), rel).get(key, 0) if o.is_file() else 0
+            rise += bans.count(f.read_text(errors="replace"), rel).get(key, 0) - before
     return rise
 
 

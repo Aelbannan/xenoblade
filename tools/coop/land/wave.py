@@ -1074,8 +1074,8 @@ def wait(wave: str, timeout: int = 5400, poll: int = 20) -> dict[str, str]:
 _HARD = {k: v for k, v in faithful.HARD.items() if k != "packed_string"}
 
 
-def _counts(text: str) -> dict[str, int]:
-    out = {f"ban:{k}": v for k, v in bans.count(text).items()}
+def _counts(text: str, path: str | None = None) -> dict[str, int]:
+    out = {f"ban:{k}": v for k, v in bans.count(text, path).items()}
     code = faithful.strip_comments(text)
     out.update({k: len(p.findall(code)) for k, p in _HARD.items()})
     return out
@@ -1100,7 +1100,7 @@ def screen(
         return "drop", ["comment/whitespace only"]
     rises = []
     for f in changed:
-        b, a = _counts(orig.get(f, "")), _counts(final[f])
+        b, a = _counts(orig.get(f, ""), f), _counts(final[f], f)
         rises += [f"{k} +{a[k] - b.get(k, 0)}" for k in a if a[k] > b.get(k, 0)]
     if rises:
         return "hold", rises
@@ -1111,8 +1111,8 @@ def screen(
             after_tot: Counter[str] = Counter()
             all_files = set(orig) | set(final)
             for f in all_files:
-                bc = _counts(orig.get(f, ""))
-                ac = _counts(final.get(f, orig.get(f, "")))
+                bc = _counts(orig.get(f, ""), f)
+                ac = _counts(final.get(f, orig.get(f, "")), f)
                 bs = None
                 as_ = None
                 for k in req:

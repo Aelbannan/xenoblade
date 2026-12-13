@@ -2463,7 +2463,7 @@ void allocTboxPool(void* tboxList, unsigned long handle, unsigned long count) {
 extern "C" void* CfRes_packFourFields(unsigned long a, unsigned long b, unsigned long c, void* d);
 extern "C" void set_u8_73A__17UnkClass_805764CCFUcUc(void* obj, unsigned long a, unsigned long b);
 extern "C" void setObjField720(void* obj, u32 val);
-void copyObjVec724(void* obj, void* arg);
+void copyObjVec724(void* obj, const ml::CVec3* arg);
 
 // us-800b9fe0 - store arg at +0x734
 void setObjField734(void* obj, void* arg) {
@@ -2498,7 +2498,7 @@ cf::CfObjectTbox* spawnVoiceActor(void* tag, void* argB, void* argC, float val) 
         set_u8_73A__17UnkClass_805764CCFUcUc(obj, v, w);
         setObjField720((u8*)obj, (u32)((UnkClass_805764CC*)obj)->get_u32_74());
         setObjField738(obj, argB);
-        copyObjVec724(obj, argC);
+        copyObjVec724(obj, (const ml::CVec3*)argC);
         ((UnkClass_805764CC*)obj)->set_float_730(val);
         unsigned long handle = (unsigned long)CfRes_getHeapHandle();
         void* child = mtl::MemManager::allocate(0x7c, handle);
@@ -5235,11 +5235,9 @@ void emitSpeedEvent(SpeedSortBuffer* buf, void* rec) {
     *dst = word;
     *(float*)(dst + 1) = value;
 }
-void copyObjVec724(void* obj, void* src) {
+void copyObjVec724(void* obj, const ml::CVec3* src) {
     cf::CfObjectTbox* vec = (cf::CfObjectTbox*)obj;
-    vec->field_724 = ((u32*)src)[0];
-    vec->field_728 = ((u32*)src)[1];
-    vec->field_72C = ((u32*)src)[2];
+    vec->field_724 = *src;
 }
 u32 getGlobalU32_40F4() {
     return (u32)::cf::CfBdat::spItmWpnListFileData;

@@ -29,16 +29,15 @@ u32 sNoViewId = 0xFFFFFFFF;
 CScnCameraMan::CScnCameraMan(CScnCameraParam* param) {
     mParam = param;
     mCamId = 0;
-    // The sentinel is read through a pointer that may alias the view table /
-    // counter (retail reloads it after every store and keeps every mCount
-    // writeback; direct reads get CSE'd into one load).
-    // Sentinel read through a pointer (retail reloads it per slot); the
-    // member-counter loop fully unrolls with one mCount writeback per slot.
-    // Best-known shape: unrolls x10 like retail; residual vs retail is
-    // MWCC post-unroll strength reduction (retail keeps slwi/add addressing
-    // and an addi counter chain; every source form folds to displacements
-    // plus hoisted constants - cf. KB CtrlObjectParam_RunPartyArtsFlow note).
-    unsigned short n = 0;
+    // The counter is a plain int (retail has no u16 masking): each slot
+    // stores its index to mCount and is filled through mCount, so every
+    // mCount writeback and every sentinel reload survives. MWCC fully
+    // unrolls the ×10 loop like retail, but folds the indices to constant
+    // displacements with hoisted li values, whereas retail keeps an addi
+    // counter chain and index*4 addressing in callee-saved registers
+    // (stmw r26, frame 0x20). Member-counter forms were tried: they either
+    // do not unroll or unroll ×5 keeping a mCount reload per slot.
+    int n = 0;
     for (; n < 10; n++) {
         mCount = n;
         mViews[mCount] = sNoViewId;

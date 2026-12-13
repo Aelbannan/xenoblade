@@ -355,12 +355,16 @@ def measure_hard(root: Path = ROOT) -> tuple[dict[str, dict[str, int]], dict[str
     finally:
         faithful.SMELL_MEMO = None
 
-    def ban_count(text: str) -> dict[str, int]:
+    def ban_count(text: str, path: str) -> dict[str, int]:
         import hashlib
         key = hashlib.sha1(text.encode("utf-8", "surrogatepass")).hexdigest()
+        # path-scoped counters (bans.pseudo_member) make the result depend on
+        # the file's kind, not just its text: key on that too
+        if not bans.pseudo_member_applies(path):
+            key += ":np"
         hit = bans_memo.get(key)
         if hit is None:
-            hit = bans_memo[key] = bans.count(text)
+            hit = bans_memo[key] = bans.count(text, path)
         bans_memo.setdefault("__used__", set()).add(key)
         return hit
 
@@ -371,7 +375,7 @@ def measure_hard(root: Path = ROOT) -> tuple[dict[str, dict[str, int]], dict[str
                 continue
             f = root / p
             if f.is_file():
-                for k, v in ban_count(f.read_text(encoding="utf-8", errors="replace")).items():
+                for k, v in ban_count(f.read_text(encoding="utf-8", errors="replace"), str(p)).items():
                     tot["ban:" + k] = tot.get("ban:" + k, 0) + v
         return tot
 

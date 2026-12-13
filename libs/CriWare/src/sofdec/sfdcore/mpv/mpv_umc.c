@@ -20,8 +20,8 @@ extern void MPVMC16_OneRefV2_TuneC(void);
 extern void MPVMC16_OneRefH2_TuneC(void);
 extern void MPVMC16_OneRef4p_TuneC(void);
 
-u32 mpvumc_oneref[8];   /* JP map name; 8-px one-reference MC function table */
-u32 mpvumc_oneref_y[8]; /* JP map name; 16-px (luma) one-reference MC function table */
+void (*mpvumc_oneref[8])(s32*);   /* JP map name; 8-px one-reference MC function table */
+void (*mpvumc_oneref_y[8])(s32*); /* JP map name; 16-px (luma) one-reference MC function table */
 
 void mpvumc_OneReadMb(MpvHn* ctx, s32 arg, s32* sizes,
                       MpvFrameSub* sub, MpvMvPair* mv);
@@ -35,26 +35,26 @@ void MPVUMC_Finish() {}
 
 /* Install the one-reference motion compensation function tables */
 void mpvumc_InitOneRef(void) {
-    u32 *t08 = mpvumc_oneref;
-    u32 *t16 = mpvumc_oneref_y;
+    void (**t08)(s32*) = mpvumc_oneref;
+    void (**t16)(s32*) = mpvumc_oneref_y;
 
-    t08[0] = (u32)MPVMC08_OneRef1p_TuneC;
-    t08[1] = (u32)MPVMC08_OneRefH2_TuneC;
-    t08[2] = (u32)MPVMC08_OneRefV2_TuneC;
-    t08[3] = (u32)MPVMC08_OneRef4p_TuneC;
-    t08[4] = (u32)MPVMC08_OneRef1p_TuneC;
-    t08[5] = (u32)MPVMC08_OneRefH2_TuneC;
-    t08[6] = (u32)MPVMC08_OneRefV2_TuneC;
-    t08[7] = (u32)MPVMC08_OneRefV2_TuneC;
+    t08[0] = (void (*)(s32*))MPVMC08_OneRef1p_TuneC;
+    t08[1] = (void (*)(s32*))MPVMC08_OneRefH2_TuneC;
+    t08[2] = (void (*)(s32*))MPVMC08_OneRefV2_TuneC;
+    t08[3] = (void (*)(s32*))MPVMC08_OneRef4p_TuneC;
+    t08[4] = (void (*)(s32*))MPVMC08_OneRef1p_TuneC;
+    t08[5] = (void (*)(s32*))MPVMC08_OneRefH2_TuneC;
+    t08[6] = (void (*)(s32*))MPVMC08_OneRefV2_TuneC;
+    t08[7] = (void (*)(s32*))MPVMC08_OneRefV2_TuneC;
 
-    t16[0] = (u32)MPVMC16_OneRef1p_TuneC;
-    t16[1] = (u32)MPVMC16_OneRefH2_TuneC;
-    t16[2] = (u32)MPVMC16_OneRefV2_TuneC;
-    t16[3] = (u32)MPVMC16_OneRef4p_TuneC;
-    t16[4] = (u32)MPVMC16_OneRef1p_TuneC;
-    t16[5] = (u32)MPVMC16_OneRefH2_TuneC;
-    t16[6] = (u32)MPVMC16_OneRefV2_TuneC;
-    t16[7] = (u32)MPVMC16_OneRefV2_TuneC;
+    t16[0] = (void (*)(s32*))MPVMC16_OneRef1p_TuneC;
+    t16[1] = (void (*)(s32*))MPVMC16_OneRefH2_TuneC;
+    t16[2] = (void (*)(s32*))MPVMC16_OneRefV2_TuneC;
+    t16[3] = (void (*)(s32*))MPVMC16_OneRef4p_TuneC;
+    t16[4] = (void (*)(s32*))MPVMC16_OneRef1p_TuneC;
+    t16[5] = (void (*)(s32*))MPVMC16_OneRefH2_TuneC;
+    t16[6] = (void (*)(s32*))MPVMC16_OneRefV2_TuneC;
+    t16[7] = (void (*)(s32*))MPVMC16_OneRefV2_TuneC;
 }
 
 /* Validate and set up the output frame buffers (with rounded fallback) */
@@ -320,52 +320,47 @@ void fn_803B01BC(MpvHn* ctx) {
  * calls (two luma blocks at +0/+64, one chroma pair at +128). */
 void mpvumc_OneReadMb(MpvHn* ctx, s32 arg, s32* sizes,
                       MpvFrameSub* sub, MpvMvPair* mv) {
-    MpvHn* umc = ctx;
-    s32* out = umc->mcParams;
+    s32* out = ctx->mcParams;
     s32 v = mv->cac;
     s32 b = mv->ca8;
-    s32 cc = (s32)umc->cfgImg[3];
+    u32 cc = ctx->cfgImg[3];
     /* round toward zero by adding the sign bit; the low bits select the
      * interpolation kernels (luma: bit 1 of the rounded vectors, chroma:
      * raw LSBs) */
     s32 vx = v + ((u32)v >> 31);
     s32 bx = b + ((u32)b >> 31);
-    u32 fn1 = mpvumc_oneref_y[cc * 4 + (v & 1) * 2 + (b & 1)];
-    u32 fn2 = mpvumc_oneref[cc * 4 + ((vx >> 1) & 1) * 2 + ((bx >> 1) & 1)];
     s32 h1 = sub->stride;
     s32 h2 = sub->chromaStride;
     s32 da = sizes[0] + (bx >> 2) + (vx >> 2) * h1;
     s32 db = sizes[1] + (b >> 1) + (v >> 1) * h2;
-    s32 fl = ((bx >> 30) & 1) & cc;
+    s32 fl = ((bx >> 1) & 1) & cc;
     s32 fc = (b & 1) & cc;
-    s32 d9;
-    s32 d10;
-    s32 d11;
-
+    void (*fn2)(s32*) = mpvumc_oneref[cc * 4 + ((vx >> 1) & 1) * 2 + ((bx >> 1) & 1)];
+    void (*fn1)(s32*) = mpvumc_oneref_y[cc * 4 + (v & 1) * 2 + (b & 1)];
     /* luma blocks: bases differ only in the sub-block origin word */
-    d9 = (s32)sub->bases.plane0 + da;
-    d10 = d9 + fl + h1;
+    s32 d9 = (s32)sub->bases.plane0 + da;
+    s32 d10 = d9 + fl + h1;
     out[8] = h1;
     out[6] = arg;
     out[9] = d9;
     out[10] = d10;
-    ((void (*)(void*, s32, s32, s32))fn2)(out, arg, d9, d10);
+    fn2(out);
 
-    d9 = (s32)sub->bases.plane1 + da;
+    d9 = (s32)sub->bases.word4 + da;
     d10 = d9 + fl + h1;
     out[6] = arg + 64;
     out[9] = d9;
     out[10] = d10;
-    ((void (*)(void*, s32, s32, s32))fn2)(out, arg + 64, d9, d10);
+    fn2(out);
 
     /* chroma: table 16 kernel, half-pel edge flag from the raw LSB */
-    d11 = (s32)sub->bases.plane1 + db;
+    s32 d11 = (s32)sub->bases.plane1 + db;
     d10 = d11 + h2 + fc;
     out[6] = arg + 128;
     out[8] = h2;
     out[9] = d11;
     out[10] = d10;
-    ((void (*)(void*, s32, s32, s32))fn1)(out, arg + 128, d11, d10);
+    fn1(out);
 }
 
 /* Lay the six decoded blocks back over the frame: with v < 0 every pixel is

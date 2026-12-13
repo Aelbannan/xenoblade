@@ -340,8 +340,31 @@ void mwPlyCalcYccPlane(void *a, void *b, void *c, MwSfdYccPlane *out) {
     out->f = tmp.d;
 }
 
-void mwPlyRelCurFrm() {
-    MWSFSVM_Error("E1122615 mwPlyRelCurFrm: handle is invalid.");
+extern s32 MWSFD_IsEnableHndl(MWSFDPLY* self);
+extern int SFD_RelFrm(void* self, void* frm);
+extern void* mwPlyGetSfdHn(void* self);
+void mwPlyRelCurFrm(MWSFDPLY* hndl) {
+    void* curFrm;
+    s32 cnt9c;
+    s32 cntA0;
+    void* sfdHn;
+    if (MWSFD_IsEnableHndl(hndl) != 1) {
+        MWSFSVM_Error("E1122615 mwPlyRelCurFrm: handle is invalid.");
+        return;
+    }
+    curFrm = hndl->field_0x98;
+    cnt9c = hndl->field_0x9c;
+    cntA0 = hndl->field_0xa0;
+    if (hndl->field_0x638 == 0) {
+        hndl->field_0x638 = 1;
+    } else if (hndl->field_0x638 != 1) {
+        MWSFSVM_Error("E4110902 Don't use another type get/rel frame API together.");
+    }
+    sfdHn = mwPlyGetSfdHn(hndl);
+    if (cnt9c > cntA0) {
+        SFD_RelFrm(sfdHn, curFrm);
+        hndl->field_0x9c = ++hndl->field_0xa0;
+    }
 }
 
 // name-guess: message owners and checks inferred from the error text.

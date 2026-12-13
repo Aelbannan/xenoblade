@@ -138,7 +138,9 @@ typedef struct MWSFDPLY {
     u32 field_0x8c;         /* 0x08c */
     u8 field_0x90[0x04];    /* 0x090..0x093 */
     u32 field_0x94;         /* 0x094 */
-    u8 pad_0x98[0x0c];      /* 0x098..0x0a3 */
+    void* field_0x98;        /* 0x098 current frame (passed to SFD_RelFrm) */
+    s32 field_0x9c;          /* 0x09c */
+    s32 field_0xa0;          /* 0x0a0 */
     u32 field_0xa4;         /* 0x0a4 */
     u8 pad_0xa8[0x20];      /* 0x0a8..0x0c7 */
     void* sfx;              /* 0x0c8 */
@@ -189,7 +191,7 @@ typedef struct MWSFDPLY {
     MwsfSstHn sst[2];       /* 0x5d8 stereo stream sub-objects */
     u8 field_0x628[0x0C];   /* 0x628..0x633 */
     u32* field_0x634;       /* 0x634 */
-    u32 field_0x638;        /* 0x638 */
+    s32 field_0x638;        /* 0x638 */
     u32 field_0x63c;        /* 0x63c */
     u32 field_0x640;        /* 0x640 */
     u32 field_0x644;        /* 0x644 */

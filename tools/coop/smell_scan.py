@@ -6,6 +6,11 @@ Scans .cpp/.hpp files for the smell families the team wants to track:
   self_param    - free functions whose first param is named `self` (i.e. should
                   be a member function) OR `self->` member-style access on a
                   free function
+  pseudo_member - member functions written as free functions,
+                  `void CFoo_Update(CFoo* foo) {…}` (owner prefix + owner-typed
+                  first parameter, whatever the parameter is named); project C++
+                  only. Same detector as the land-gate ban `pseudo_member`
+                  (tools/coop/land/bans.py)
   void_ptr      - void* in params/locals/casts
   ptr_arith     - raw pointer offset arithmetic: (char*)p + N, *(u32*)(p+0x..)
   asm_code      - inline asm / register bindings / volatile fake stacks
@@ -30,6 +35,10 @@ import os
 import re
 import sys
 from pathlib import Path
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from tools.coop.land import bans as _bans  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -85,6 +94,7 @@ class Stats:
         self.extern_c_other = 0
         self.self_params = 0
         self.self_access = 0
+        self.pseudo_member = 0
         self.void_ptr = 0
         self.void_ptr_cast = 0
         self.ptr_arith = 0
@@ -114,6 +124,16 @@ class Stats:
         self.includes = 0
 
 
+def _repo_rel(path: Path) -> str | None:
+    """Repo-relative posix path of *path*, or None outside the repo."""
+    for p, root in ((path, ROOT), (path.resolve(), ROOT.resolve())):
+        try:
+            return (p if p.is_absolute() else (Path.cwd() / p)).relative_to(root).as_posix()
+        except ValueError:
+            continue
+    return None
+
+
 def scan_file(path: Path, skip_asm_bodies: bool = False) -> Stats:
     """Scan one TU for smell families.
 
@@ -128,7 +148,11 @@ def scan_file(path: Path, skip_asm_bodies: bool = False) -> Stats:
         text = path.read_text(errors="replace")
     except OSError:
         return Stats()
-    return scan_text(text, skip_asm_bodies)
+    s = scan_text(text, skip_asm_bodies)
+    rel = _repo_rel(Path(path))
+    if rel is None or not _bans.pseudo_member_applies(rel):
+        s.pseudo_member = 0  # C / vendored / generated: `Prefix_name(T*)` is real there
+    return s
 
 
 def scan_text(text: str, skip_asm_bodies: bool = False) -> Stats:
@@ -221,6 +245,8 @@ def scan_text(text: str, skip_asm_bodies: bool = False) -> Stats:
     # different lines; same accepted limitation as the `/* */` note in the
     # report — comment bodies are not stripped here).
     s.init_side_effect = len(RE_INIT_SIDE_EFFECT.findall(text))
+    # Path-scoped: scan_file zeroes it outside project C++ (bans.pseudo_member_applies).
+    s.pseudo_member = _bans.pseudo_member_count(text)
     return s
 
 

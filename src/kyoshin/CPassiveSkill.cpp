@@ -248,32 +248,39 @@ void CPassiveSkillInit_step(UI_PassiveSkillInit* init) {
 }
 
 // Animation trigger: when the init flag is 1, rewind the anim transform, mark the
-// sub-state active and show the skill pane.
+// sub-state active and show the skill pane. The sub-state byte is re-tested right
+// after the store; retail keeps the folded hide-call as an unreachable `bl`.
 void CPassiveSkillInit_triggerPane14(UI_PassiveSkillInit* obj) {
-    // Animation trigger: when the init flag is 1, rewind the anim transform,
-    // mark the sub-state active and show the skill pane.
     if (obj->field_1B == 1) {
         obj->field_C->SetFrame(lbl_eu_80668904);
         obj->field_1A = 1;
-        setPaneVisible(obj->field_14, 1);
+        if (obj->field_1A == 1) {
+            setPaneVisible(obj->field_14, 1);
+        } else {
+            setPaneVisible(obj->field_14, 0);
+            return;
+        }
     } else {
         obj->field_19 = 0;
         obj->field_1A = 1;
-        setPaneVisible(obj->field_14, 0);
     }
 }
 
-// Same trigger as CPassiveSkillInit_triggerPane14 but drives the other pane (+0x10).
+// Same trigger as CPassiveSkillInit_triggerPane14 but drives the other pane (+0x10);
+// the sub-state byte is re-tested after the store (retail's folded hide-call leaves
+// the unreachable `bl` between the branches).
 void CPassiveSkillInit_triggerPane10(UI_PassiveSkillInit* obj) {
-    // Same trigger as CPassiveSkillInit_triggerPane14 but drives the other pane (+0x10).
     if (obj->field_1B == 1) {
         obj->field_C->SetFrame(lbl_eu_80668904);
         obj->field_1A = 0;
+        if (obj->field_1A != 0) {
+            setPaneVisible(obj->field_10, 0);
+            return;
+        }
         setPaneVisible(obj->field_10, 1);
     } else {
         obj->field_19 = 0;
         obj->field_1A = 0;
-        setPaneVisible(obj->field_10, 0);
     }
 }
 

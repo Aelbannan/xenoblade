@@ -81827,7 +81827,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "copyObjVec724",
-      "symbol": "copyObjVec724__FPvPv",
+      "symbol": "copyObjVec724__FPvPCQ22ml5CVec3",
       "address": "0x800BA004",
       "size": "0x1C",
       "unit": "kyoshin/code_800B06A4",

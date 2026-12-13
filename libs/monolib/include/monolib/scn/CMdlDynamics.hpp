@@ -17,24 +17,24 @@ struct CMdlDynBuffer {
     ~CMdlDynBuffer();
 };
 
+class CScnItemModelNw4r;
+
 class CMdlDynamics {
 public:
     CMdlDynamics();
     virtual ~CMdlDynamics();
 
     // 0x0: vtable
-    u32 field_0x4;          // 0x4
+    CScnItemModelNw4r* field_0x4;  // 0x4 owning model
     // Two dynamic buffers; destroyed in reverse declaration order.
     CMdlDynBuffer buf08;    // 0x8 (list-pointer array)
     CMdlDynBuffer buf18;    // 0x18 (element-kind array)
     void Dyn_SolveContacts(nw4r::math::MTX34* matrices);
 };
 
-struct CMdlDynSet;
-struct CMdlDynModelRef;
 
 // Real C++ entry points defined in CMdlDynamics.cpp (retail mangles them).
-void MdlDyn_MarkAllDynamic(CMdlDynSet* self);
-extern "C" void MdlDyn_AddVecAll(CMdlDynSet* dynSet, const nw4r::math::VEC3* src);
+void MdlDyn_MarkAllDynamic(CMdlDynamics* dynamics);
+extern "C" void MdlDyn_AddVecAll(CMdlDynamics* dynamics, const nw4r::math::VEC3* src);
 void MdlDyn_FreeAll(CMdlDynamics* self);
-void MdlDyn_UpdateAnimSpeed(CMdlDynModelRef* self);
+void MdlDyn_UpdateAnimSpeed(CMdlDynamics* dynamics);

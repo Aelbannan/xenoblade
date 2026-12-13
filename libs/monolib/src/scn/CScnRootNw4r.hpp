@@ -113,27 +113,12 @@ int simSyncBuf824Flags(CScnItemModel* self, u32 param);
 extern "C" void* CScnItemPool_lookupSubPool(void* pool, int kind);
 int MaruShadowSetupTexturePipe(CScn* scene);
 
-// Per-model draw hook object stored at CScnItemModel+0x7EC. Dispatched at
-// vtable offset 0x10 during the opaque-draw pass.
-struct CScnModelDrawHook {
-    virtual ~CScnModelDrawHook() {}  // +0x08
-    virtual void unk_0C();           // +0x0C
-    virtual void unk_10();           // +0x10 dispatched
-};
-
-// Tail view of CScnItemModel exposing the +0x7EC hook pointer (the shared
-// header types that field as u32).
-struct CScnItemModelHooks {
-    u8 pad_0x0[0x7EC];        // 0x00..0x7EC
-    CScnModelDrawHook* hook;  // 0x7EC
-};
-
 // _reslist_node/_reslist_base view of the pool's kind-1 draw list
 // (links at +0x0/+0x4, item pointer at +0x8; sentinel pointer at +0x4).
 struct CScnDrawNode {
     CScnDrawNode* mNext;          // 0x00
     CScnDrawNode* mPrev;          // 0x04
-    CScnItemModelHooks* mItem;    // 0x08
+    CScnItemModel* mItem;         // 0x08
 };
 
 struct CScnDrawList {

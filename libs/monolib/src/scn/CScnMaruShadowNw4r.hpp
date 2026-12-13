@@ -17,7 +17,6 @@ extern const float lbl_eu_8066A9CC;
 #include <nw4r/g3d/res/g3d_resmdl.h>
 #include <nw4r/g3d/res/g3d_resnode.h>
 // ResFile and ResTex are included by the .cpp for its local handles.
-// ShadowCtx keeps the same single-pointer ResMdl field layout.
 // No local stand-in resource types are needed here.
 
 // Simple monolib vector used by the shadow draw path.
@@ -25,28 +24,8 @@ struct mlCVec3 {
     float x, y, z;
 };
 
-// Scene-level context shared by the maru-shadow functions.
-// Large; only fields touched by this TU are named.
-struct ShadowCtx {
-    u8 _pad0[0x4];
-    CScn* field_0x04; // owning scene
-    u8 _pad1[0x2D0];
-    u32 field_0x7a4; // config flags
-    u8 _pad5[0x934];
-    float field_0x2DC;
-    float field_0x2E0;
-    float field_0x2E4;
-    float field_0x2E8;
-    u8 _pad2[0x18];
-    float field_0x304;
-    u8 _pad3[0x1164];
-    nw4r::g3d::ResMdl resMdl; // 0x146c
-    void* field_0x147C;       // -> render-record array (elems + 0xec)
-    u8 _pad4[0x2C];
-    ml::CMat34* field_0x14AC;
-};
-
 class CScnMaruShadowNw4r;
+class CScnItemModelNw4r;
 
 // nw4r g3d / db imports used by this TU.
 extern "C" {
@@ -66,7 +45,7 @@ extern bool ScnRes_CopyEntryMid(mlCVec3* v, int flag);
 extern void* ScnRes_GetEntryPtr_E50C(int idx);
 // Canonical void*(void*) act-data accessor from CScnItemModel.cpp.
 
-extern void MaruShadowDrawBillboard(CScnMaruShadowNw4r* shadow, ShadowCtx* ctx, float scale);
+extern void MaruShadowDrawBillboard(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* ctx, float scale);
 
 } // extern "C"
 void* simGetLeafActData(void* object);

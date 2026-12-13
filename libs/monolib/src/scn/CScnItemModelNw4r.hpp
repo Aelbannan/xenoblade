@@ -486,7 +486,7 @@ extern "C" void scnImN4DynStop(CScnItemModelNw4r* model, const nw4r::math::VEC3*
 
 // CMdlDynamics world-matrix sync (defined in CMdlDynamics.cpp), called by
 // scnImN4SyncShadow after the shadow-matrix copy pass.
-extern "C" void MdlDyn_Update(void* self, nw4r::math::MTX34* mtxs);
+extern "C" void MdlDyn_Update(CMdlDynamics* dynamics, nw4r::math::MTX34* mtxs);
 // Shadow-matrix propagation tail of scnImN4SyncShadow (defined later in this TU).
 void scnImN4UpdateShadowMtx(CScnItemModelNw4r* self, nw4r::math::MTX34* worldMtxBase);
 extern "C" void* getScnRootSlot10(void* self);
@@ -516,7 +516,7 @@ extern const char* spScnImN4NodeName;
 // Cross-TU callees used by the flag-sync functions (scnImN4SyncVisFlg /
 // scnImN4SyncCamFlg): bit-21/bit-8 flag setters (CScnItemModel.cpp) and the
 // camera-hookup helpers (CScnRootNw4r.cpp).
-bool RootNw4r_DetachCamChild(CScnRootNw4r* self, CScnCamLayout* cam);
+s32 RootNw4r_DetachCamChild(CScnRootNw4r* self, CScnCamLayout* cam);
 s32 RootNw4r_AttachCamOne(CScnRootNw4r* self, CScnCamLayout* cam);
 
 // Reference-list notify (defined in CScnItemModel.cpp): vtable-0x28 on every
@@ -569,28 +569,28 @@ extern char lbl_eu_8066390C;     // panic vararg string (.sdata, @sda21)
 
 // scnImN4ScanUserData nw4r ResUserData accessor assert strings (.data) + varargs
 // (.sdata, @sda21) + the searched name pointer (.sdata).
-extern char lbl_eu_80530D18[];   // user-data null assert file
- extern char lbl_eu_80530CFC[];
- extern char lbl_eu_80530CF0[];
+extern const char lbl_eu_80530D18[];   // user-data null assert file
+ extern const char lbl_eu_80530CFC[];
+ extern const char lbl_eu_80530CF0[];
 extern char lbl_eu_8066391C;     // user-data null assert vararg
- extern char lbl_eu_80530F08[];   // dic misaligned assert file
- extern char lbl_eu_80530EE0[];
+ extern const char lbl_eu_80530F08[];   // dic misaligned assert file
+ extern const char lbl_eu_80530EE0[];
 extern char lbl_eu_8056E43C[];   // dic null assert file (bounds path)
  extern char lbl_eu_8056E420[];
 extern char lbl_eu_80663928;     // dic null assert vararg
  extern char lbl_eu_80663930;
 extern char lbl_eu_8056E3D0[];   // idx-out-of-range assert file
  extern char lbl_eu_8056E398[];
-extern char lbl_eu_80530D54[];   // item misaligned assert file (0x26)
- extern char lbl_eu_80530D2C[];
-extern char lbl_eu_80530DC4[];   // item null assert file #1
- extern char lbl_eu_80530DA8[];
- extern char lbl_eu_80530D68[];
+extern const char lbl_eu_80530D54[];   // item misaligned assert file (0x26)
+ extern const char lbl_eu_80530D2C[];
+extern const char lbl_eu_80530DC4[];   // item null assert file #1
+ extern const char lbl_eu_80530DA8[];
+ extern const char lbl_eu_80530D68[];
 extern char lbl_eu_80663924;     // item null assert vararg #1
- extern char lbl_eu_80530E1C[];   // valueType assert file (0x36)
- extern char lbl_eu_80530DD8[];
-extern char lbl_eu_80530D94[];   // item null assert file #2
- extern char lbl_eu_80530D78[];
+ extern const char lbl_eu_80530E1C[];   // valueType assert file (0x36)
+ extern const char lbl_eu_80530DD8[];
+extern const char lbl_eu_80530D94[];   // item null assert file #2
+ extern const char lbl_eu_80530D78[];
 extern char lbl_eu_80663920;     // item null assert vararg #2
 // scnImN4ScanUserData searched user-data item name (.sdata pointer; the string it
 // points to is .data). Loaded with lwz @sda21, passed to strcmp.
@@ -662,11 +662,10 @@ u32 getScnRootPtr(CScn* self);
 // (MdlMouthBindModel), CMdlAnmUV (UVAnm_RegisterPairs), CMdlAnmEye (EyeAnm_RegisterMats),
 // CMdlLook (buildMdlLookMatrices), CScnMaruShadowNw4r (MaruShadowBuildScaleTable),
 // CScnEffectActNw4r (EffectActNw4rInitModel), anim sub-object (scn80496SetupChildren).
-extern "C" void MdlDyn_BuildLists(void* self, void* model);
+extern "C" void MdlDyn_BuildLists(CMdlDynamics* dynamics, CScnItemModelNw4r* model);
 extern "C" void setupFromModel(void* self, void* model);
 extern "C" void scanNodeUserData(void* self, void* node, void* mtx);
 extern "C" void buildMdlLookMatrices(void* self, void* model);
-extern "C" void MaruShadowBuildScaleTable(void* self, u32* out, void* model);
 extern "C" void scn80496SetupChildren(void* self, CScn* scn, void* model, u16 slot);
 
 // Node-table helpers (defined in CScnTexWorkMan.cpp): count the non-degenerate

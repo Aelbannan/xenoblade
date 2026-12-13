@@ -2856,3 +2856,21 @@ Remaining:
 - CfObjectEnumList reads `getPosVector()` + 0x1C through CfEnumPosBlock (check what retail reads).
 - DynModelRoot, ShadowCtx, CScnModel80496B0C and the remaining void* init hooks in CScnItemModelNw4r.hpp.
 - CScnFilterMan reslist fold (cp174).
+
+## DONE cp178 — ShadowCtx, root draw-hook and CMdlDynamics model views folded onto CScnItemModelNw4r
+
+- ShadowCtx is gone: `IScnPolyShadow::update` / `CScnMaruShadowNw4r::update` and `MaruShadowDrawQuad` take
+  `CScnItemModelNw4r*` (mParent, flags7A4, value2DC..2E8, mScale, `field_0x146C` ResMdl,
+  `field_0x147C->GetWldMtxArray()`, `field_0x14AC` MTX34 translation column). The duplicate panic/label
+  externs now agree on `const char[]`.
+- CScnRootNw4r's opaque pass dispatches `item->mPolyShadow->update(item)` (retail passes the item in r4);
+  CScnModelDrawHook / CScnItemModelHooks are gone and the kind-1 draw node holds `CScnItemModel*`.
+  RootNw4r_DrawDispatch is now ✓. `RootNw4r_DetachCamChild` is `s32` everywhere (callers never zero-extend).
+- `CMdlDynamics::field_0x4` is the owning `CScnItemModelNw4r*`. DynModelRoot, MdlResRoot, CMdlDynSet and
+  CMdlDynModelRef (all views of the model or of CMdlDynamics itself) are gone; MdlDyn_BuildLists /
+  MdlDyn_Update are declared typed. Three of our symbol names were renamed.
+
+Remaining:
+- MdlDynObj (a CMdlDynamics view: elems18 = buf18) and the u8*-model MdlDyn_Is*/GetFrameCount helpers.
+- CScnModel80496B0C; setupFromModel / scanNodeUserData / buildMdlLookMatrices / scn80496SetupChildren void* hooks.
+- The cp177 Remaining list (CSchedule, CfObjectModel/CfObjectEff, CMenuSymbolMark, CCharVoice, EnumList, CScnFilterMan).

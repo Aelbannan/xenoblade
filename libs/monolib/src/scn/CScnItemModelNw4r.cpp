@@ -584,9 +584,9 @@ extern "C" void scnImN4SetShadFlg(CScnItemModelNw4r* model) {
     model->shadowNodes[1].field_0x1E |= 1;
 }
 
-extern "C" void scnImN4DynStart(CScnItemModelNw4r* model) { MdlDyn_MarkAllDynamic(reinterpret_cast<CMdlDynSet*>(&model->mDynamics)); }
+extern "C" void scnImN4DynStart(CScnItemModelNw4r* model) { MdlDyn_MarkAllDynamic(&model->mDynamics); }
 
-extern "C" void scnImN4DynStop(CScnItemModelNw4r* model, const nw4r::math::VEC3* vec) { MdlDyn_AddVecAll(reinterpret_cast<CMdlDynSet*>(&model->mDynamics), vec); }
+extern "C" void scnImN4DynStop(CScnItemModelNw4r* model, const nw4r::math::VEC3* vec) { MdlDyn_AddVecAll(&model->mDynamics, vec); }
 
 // scnImN4RefreshVis: refresh per-node visibility for this model's node table.
 // The +0x7A4 bit-30 (with bit-16 clear) enables the pass, further gated on
@@ -850,7 +850,7 @@ void CScnItemModelNw4r::update() {
     }
     this->field_0x147C->SetScale(*static_cast<const nw4r::math::VEC3*>(this->mScale));
     if (this->flags7A4 & 0x1000) {
-        MdlDyn_UpdateAnimSpeed(reinterpret_cast<CMdlDynModelRef*>(&this->mDynamics));
+        MdlDyn_UpdateAnimSpeed(&this->mDynamics);
     }
     if (!(this->flags7A4 & 0x1000)) {
         if (((CScnItemModelNw4rV74*)this)->v27() == 0 &&
@@ -1040,7 +1040,7 @@ void CScnItemModelNw4r::apply() {
             this->mEnvLight.mFlags &= ~2;
         }
         if (!(this->flags7A8 & 0x1000)) {
-            MdlDyn_MarkAllDynamic(reinterpret_cast<CMdlDynSet*>(&this->mDynamics));
+            MdlDyn_MarkAllDynamic(&this->mDynamics);
         }
     }
 }

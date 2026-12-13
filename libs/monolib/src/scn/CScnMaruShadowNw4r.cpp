@@ -14,6 +14,7 @@
 #include "monolib/lib/CLibStaticData.hpp"
 #include "monolib/scn/code_804BD8E8.hpp"
 #include "libs/monolib/src/scn/CScnMaruShadowNw4r.hpp"
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include <monolib/scn/MaruShadowData.hpp>
 #include "monolib/math/CAttrTransform.hpp"
 #include <nw4r/g3d/res/g3d_resuserdata.h>
@@ -28,12 +29,10 @@
 #include <nw4r/math/math_triangular.h>
 namespace nw4r { namespace db { void Panic(const char* file, int line, const char* fmt, ...); } }
 
-void MaruShadowDrawQuad(CScnMaruShadowNw4r* shadow, ShadowCtx* ctx, float f1, float f2, u32 unk);
+void MaruShadowDrawQuad(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* ctx, float f1, float f2, u32 unk);
 
 // MaruShadowSetupTexturePipe support: static-data loader + nw4r g3d texture accessors.
 
-extern const char lbl_eu_8052637C[];  // panic site file
-extern const char lbl_eu_80526354[];  // panic site fmt
 extern const char* lbl_eu_80663958;   // texture resource name
 
 
@@ -163,7 +162,7 @@ static const char* sMaruShadowJointNames[] = {
 
 // us-80491574: MaruShadowUpdate (0x658 bytes)
 // Per-frame maru-shadow update/draw driver.
-void CScnMaruShadowNw4r::update(ShadowCtx* ctx) {
+void CScnMaruShadowNw4r::update(CScnItemModelNw4r* ctx) {
     u16 flags = field_0x28;
     if ((flags & 1) == 0 || (flags & 0x40) != 0) {
         return;
@@ -173,7 +172,7 @@ void CScnMaruShadowNw4r::update(ShadowCtx* ctx) {
         return;
     }
 
-    u32 cfg = ctx->field_0x7a4;
+    u32 cfg = ctx->flags7A4;
     bool cond1 = ((cfg & 2) == 0 && (cfg & 0x8000) == 0);
     bool cond2 = cond1 && (cfg & 0x4000) == 0;
     if (!cond2) {
@@ -181,25 +180,25 @@ void CScnMaruShadowNw4r::update(ShadowCtx* ctx) {
     }
 
     mlCVec3 pos;
-    pos.x = ctx->field_0x2DC;
-    pos.y = ctx->field_0x2E0 + 0.1f;
-    pos.z = ctx->field_0x2E4;
-    float fscale = 2.0f * ctx->field_0x2E8;
+    pos.x = ctx->value2DC;
+    pos.y = ctx->value2E0 + 0.1f;
+    pos.z = ctx->value2E4;
+    float fscale = 2.0f * ctx->value2E8;
 
     float anchorY = 0.0f;
     if ((field_0x28 & 0x10) != 0) {
-        fscale = 1.0f + ctx->field_0x2E8;
+        fscale = 1.0f + ctx->value2E8;
         anchorY = field_0x14;
         field_0x28 &= ~0x40;
     } else {
-        u32 cfg2 = ctx->field_0x7a4;
+        u32 cfg2 = ctx->flags7A4;
         if ((cfg2 & 0x20) == 0 && (cfg2 & 0x100) == 0) {
-            ml::CMat34* p = ctx->field_0x14AC;
+            nw4r::math::MTX34* p = ctx->field_0x14AC;
             fscale = 5.0f;
             if (p != NULL) {
-                pos.x = p->m[0][3];
-                pos.y = p->m[1][3];
-                pos.z = p->m[2][3];
+                pos.x = p->_03;
+                pos.y = p->_13;
+                pos.z = p->_23;
             }
             pos.y += 0.1f;
         } else {
@@ -214,7 +213,7 @@ void CScnMaruShadowNw4r::update(ShadowCtx* ctx) {
     // Ground offset fades the shadow with height above the anchor plane.
     field_0x20 = 1.0f;
     float lim = 0.7f * fscale;
-    float d = ctx->field_0x2E0 - anchorY;
+    float d = ctx->value2E0 - anchorY;
     if (d > lim) {
         float t = (d - 0.7f * fscale) / (0.3f * fscale);
         field_0x20 = 1.0f - t;
@@ -249,7 +248,7 @@ void CScnMaruShadowNw4r::update(ShadowCtx* ctx) {
 
     bool draw = true;
     if ((field_0x28 & 2) != 0) {
-        ml::CMat34* rec = ctx->field_0x04->getCameraMtx(-1);
+        ml::CMat34* rec = ctx->mParent->getCameraMtx(-1);
         float cx = rec->m[0][3];
         float cy = rec->m[1][3];
         float cz = rec->m[2][3];
@@ -277,7 +276,7 @@ void CScnMaruShadowNw4r::update(ShadowCtx* ctx) {
         return;
     }
 
-    float baseScale = mRadiusScale * ctx->field_0x304;
+    float baseScale = mRadiusScale * ctx->mScale.x;
     if ((field_0x28 & 0x10) != 0) {
         // One quad per entry in the per-node table.
         u8 n = field_0x2b;
@@ -290,7 +289,7 @@ void CScnMaruShadowNw4r::update(ShadowCtx* ctx) {
         return;
     }
 
-    nw4r::g3d::ResMdl mdl = ctx->resMdl;
+    nw4r::g3d::ResMdl mdl(ctx->field_0x146C);
     const char* const* names = sMaruShadowJointNames;
     if (mMono == 2) {
         nw4r::g3d::ResNode node = mdl.GetResNode(names[5]);
@@ -390,10 +389,10 @@ void MaruShadowStreamVerts(void* entries, const float* head, u32 count, float of
 // us-80491d8c: MaruShadowDrawQuad (0x5E0 bytes)
 // Draws one maru-shadow quad: either the projected shadow-map path or the
 // billboard path depending on shadow->field_0x28 bit 0x10.
-void MaruShadowDrawQuad(CScnMaruShadowNw4r* shadow, ShadowCtx* ctx, float f1, float f2, u32 unk) {
+void MaruShadowDrawQuad(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* ctx, float f1, float f2, u32 unk) {
     u32 flags = shadow->field_0x28;
     float shadowScale = lbl_eu_80663964;
-    u8* recBase = *(u8**)((char*)ctx->field_0x147C + 0xEC);
+    u8* recBase = reinterpret_cast<u8*>(ctx->field_0x147C->GetWldMtxArray());
     u8* rec = recBase + (flags & 0x10);
 
     if ((flags & 0x10) != 0) {
@@ -415,7 +414,7 @@ void MaruShadowDrawQuad(CScnMaruShadowNw4r* shadow, ShadowCtx* ctx, float f1, fl
         mtx[1][0] = zero; mtx[1][1] = k; mtx[1][2] = zero; mtx[1][3] = ty;
         mtx[2][0] = zero; mtx[2][1] = zero; mtx[2][2] = k; mtx[2][3] = tzOff - 0.5f * f2;
 
-        ml::CMat34* posMtx = ctx->field_0x04->getCameraMtxInv(-1);
+        ml::CMat34* posMtx = ctx->mParent->getCameraMtxInv(-1);
         GXLoadPosMtxImm(posMtx->m, GX_PNMTX0);
         GXSetVtxAttrFmt(GX_VTXFMT0, (GXAttr)0xD, GX_TEX_ST, (GXCompType)4, 0);
 
@@ -491,7 +490,7 @@ void MaruShadowDrawQuad(CScnMaruShadowNw4r* shadow, ShadowCtx* ctx, float f1, fl
     scaled.x += v1[0]; scaled.y += v1[1]; scaled.z += v1[2];
     (void)scaled;
 
-    ml::CMat34* posMtx = ctx->field_0x04->getCameraMtxInv(0);
+    ml::CMat34* posMtx = ctx->mParent->getCameraMtxInv(0);
     PSMTXConcat(tmp, tmp, posMtx->m);
     GXLoadPosMtxImm(posMtx->m, GX_PNMTX0);
     GXBegin(GX_QUADS, GX_VTXFMT0, 4);
@@ -514,7 +513,7 @@ struct ShadowMtx {
     float m[3][4];
 };
 
-void MaruShadowDrawBillboard(CScnMaruShadowNw4r* shadow, ShadowCtx* ctx, float scale) {
+void MaruShadowDrawBillboard(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* ctx, float scale) {
     // Frame layout (scalars reverse-per-class ascending, aggregates forward):
     // posX@8 posY@12 posZ@16 angPitch@20 angYaw@24 pitch@28,
     // concatOut@32 rotTilt@80 rotYaw@128 copyDst@176 rotPitch@224.
@@ -584,7 +583,7 @@ void MaruShadowDrawBillboard(CScnMaruShadowNw4r* shadow, ShadowCtx* ctx, float s
     rotPitch.m[1][3] = posY;
     rotPitch.m[2][3] = posZ;
 
-    PSMTXConcat(ctx->field_0x04->getCameraMtxInv(-1)->m, rotPitch.m,
+    PSMTXConcat(ctx->mParent->getCameraMtxInv(-1)->m, rotPitch.m,
                 concatOut.m);
     copyDst = concatOut;
     GXLoadPosMtxImm(copyDst.m, GX_PNMTX0);
@@ -609,10 +608,10 @@ void CScnMaruShadowNw4r::pickScale(int condition, float scale) {
 // Walks every ResNode of the model, reads each node's user-data dictionary
 // and fills the per-node shadow scale table (up to 8 entries) plus the
 // shadow flag accumulator.
-extern "C" void MaruShadowBuildScaleTable(CScnMaruShadowNw4r* shadow, u32* flagAcc, ShadowCtx* ctx) {
+extern "C" void MaruShadowBuildScaleTable(CScnMaruShadowNw4r* shadow, u32* flagAcc, CScnItemModelNw4r* ctx) {
     int count = 0;
     *flagAcc = 0;
-    nw4r::g3d::ResMdl mdl = ctx->resMdl;
+    nw4r::g3d::ResMdl mdl(ctx->field_0x146C);
     int numNodes = mdl.GetResNodeNumEntries();
     const float baseScale = 100.0;
     MaruShadowEntry* cur = shadow->entries;

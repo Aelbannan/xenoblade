@@ -2,7 +2,7 @@
 
 #include <types.h>
 
-struct ShadowCtx;
+class CScnItemModelNw4r;
 
 // IScnPolyShadow - polymorphic shadow interface held by CScnItemModel
 // (+0x7EC). RTTI "IScnPolyShadow" (no bases). novtable: no retail
@@ -12,7 +12,7 @@ class __declspec(novtable) IScnPolyShadow {
 public:
     virtual void pickScale(int condition, float scale) = 0;  // 0x08 (callers pass f1; the maru shadow ignores it)
     virtual int isEnabled() = 0;                      // 0x0C
-    virtual void update(ShadowCtx* ctx) = 0;          // 0x10
+    virtual void update(CScnItemModelNw4r* model) = 0; // 0x10 (CScnRootNw4r opaque pass)
     virtual void setOffsetFrom(const void* src) = 0;  // 0x14 (sets flag 0x40)
     virtual void setFlag100(u32 enable) = 0;          // 0x18
     virtual void setFlag80(u32 enable, float v) = 0;  // 0x1C
@@ -37,7 +37,7 @@ public:
 
     virtual void pickScale(int condition, float scale);
     virtual int isEnabled() { return 1; }
-    virtual void update(ShadowCtx* ctx);
+    virtual void update(CScnItemModelNw4r* model);
     virtual void setOffsetFrom(const void* src);
     virtual void setFlag100(u32 enable);
     virtual void setFlag80(u32 enable, float v);
@@ -61,3 +61,6 @@ public:
     /* 0x4C */ u32 field_0x4c;
     /* 0x50 */ u32 field_0x50;
 };
+
+// Per-limb shadow table build (plain C retail symbol), run by the model ctor.
+extern "C" void MaruShadowBuildScaleTable(CScnMaruShadowNw4r* shadow, u32* flagAcc, CScnItemModelNw4r* model);

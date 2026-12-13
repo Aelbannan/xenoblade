@@ -19,6 +19,7 @@
 #include <monolib/core/code_804E36DC.hpp> // CScn::getFrameDelta frame-delta query (C ABI)
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "monolib/scn/CMdlDynamics.hpp"
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
 // --- Cross-TU retail data imports (global scope: plain extern, no extern "C") ---
 extern const char lbl_eu_80530D54[]; // panic file name
@@ -76,7 +77,6 @@ extern "C" void cfCam_copyBlock48(void* out, const nw4r::math::MTX34* m);
 extern "C" s32 cfCam_isVecNear0(void* vecData);
 extern "C" void normVec3(void* vecData);
 extern "C" void clearFlagMask(u32* flagsPtr, u32 flags);
-extern "C" s32 simQueryLeafAnim(void* model);
 
 // --- Cross-TU imports used by MdlDyn_BuildElem ---
 float scaleByGlobal(float val);
@@ -140,17 +140,12 @@ CMdlDynamics::CMdlDynamics() {
     buf18.field_0xC = -1;
 }
 
-// Model resource root; the ResMdl data word used for node lookups sits at 0x146C.
-struct MdlResRoot {
-    u8 field_0x0[0x146C];
-    u32 field_0x146C;
-};
 
 CMdlDynamics::~CMdlDynamics() {}
 
 // MdlDyn_GetResMdlData (inline getter at 0x804E9FC8) defined once - all harness stubs
 // mapping to the same symbol reference it rather than redefining.
-u32 MdlDyn_GetResMdlData(u8* rootData) { return ((MdlResRoot*)rootData)->field_0x146C; }
+u32 MdlDyn_GetResMdlData(u8* rootData) { return (u32)reinterpret_cast<CScnItemModelNw4r*>(rootData)->field_0x146C; }
 
 // (mapped to MdlDyn_GetResMdlData above)
 
@@ -277,15 +272,11 @@ void MdlDyn_ScanShapes(CMdlDynamics* dynamics) {
     // Pass 1: collect shape-node ids.
     for (u32 i = 0;
          i < nw4r::g3d::ResMdl(
-                 (void*)(unsigned long)((MdlResRoot*)(unsigned long)
-                                           dynamics->field_0x4)
-                     ->field_0x146C)
+                 (void*)(unsigned long)dynamics->field_0x4->field_0x146C)
                  .GetResNodeNumEntries();
          i++) {
         nw4r::g3d::ResMdl mdl(
-            (void*)(unsigned long)((MdlResRoot*)(unsigned long)
-                                      dynamics->field_0x4)
-                ->field_0x146C);
+            (void*)(unsigned long)dynamics->field_0x4->field_0x146C);
         const nw4r::g3d::ResNode resNode = mdl.GetResNode(i);
         DynShapeNode* node = (DynShapeNode*)&resNode.ref();
         // Retail asserts the node twice before touching the payload.
@@ -363,7 +354,7 @@ void MdlDyn_ScanShapes(CMdlDynamics* dynamics) {
 
     if (count != 0) {
         u8* base = (u8*)scnImN4PoolAlloc(
-            (void*)(unsigned long)dynamics->field_0x4,
+            dynamics->field_0x4,
             count * sizeof(CMdlDynElem98));
         dynamics->buf18.field_0x0 = base;
         dynamics->buf18.field_0x4 = 0;
@@ -372,9 +363,7 @@ void MdlDyn_ScanShapes(CMdlDynamics* dynamics) {
         const u32* idIt = ids;
         for (u32 k = 0; k < count; k++) {
             nw4r::g3d::ResMdl mdl(
-                (void*)(unsigned long)((MdlResRoot*)(unsigned long)
-                                          dynamics->field_0x4)
-                    ->field_0x146C);
+                (void*)(unsigned long)dynamics->field_0x4->field_0x146C);
             const nw4r::g3d::ResNode resNode = mdl.GetResNode(idIt[k]);
             DynShapeNode* node = (DynShapeNode*)&resNode.ref();
             u32 nodeVal = (u32)node;
@@ -462,7 +451,7 @@ void MdlDyn_NoopChrResult(nw4r::g3d::ChrAnmResult* chrResult) {}
 // Model object whose +0x4 points at the loaded model resource root.
 struct MdlDynObj {
     u8 field_0x0[0x4]; // 0x0
-    u8* field_0x4;     // 0x4 resource root
+    CScnItemModelNw4r* field_0x4; // 0x4 owning model
     u8 field_0x8[0x10];
     u8* elems18;       // 0x18 base of the 0x98-stride element array
     u32 elems18Count;  // 0x1C element count
@@ -499,12 +488,6 @@ struct CMdlDynList {
     u32 field_0xC;          // 0xC allocation sentinel (0xFFFFFFFF = not owned)
 };
 
-// Object owning the list-pointer array (MdlDyn_MarkAllDynamic).
-struct CMdlDynSet {
-    u8 field_0x0[0x8];
-    CMdlDynList** field_0x8; // 0x8
-    u32 field_0xC;           // 0xC
-};
 
 // .sdata2 float constants (retail names; values live in retail .sdata2).
 extern const float lbl_eu_8066B3D0; // 0.0f
@@ -1027,9 +1010,9 @@ void MdlDyn_AppendRec(CMdlDynBuffer* pRec, const u32* pSrc) {
 }
 
 // Sets the dynamic flag (0x40) on every element of every list.
-void MdlDyn_MarkAllDynamic(CMdlDynSet* dynSet) {
-    CMdlDynList** it = dynSet->field_0x8;
-    while (it != dynSet->field_0x8 + dynSet->field_0xC) {
+void MdlDyn_MarkAllDynamic(CMdlDynamics* dynamics) {
+    CMdlDynList** it = (CMdlDynList**)dynamics->buf08.field_0x0;
+    while (it != (CMdlDynList**)dynamics->buf08.field_0x0 + dynamics->buf08.field_0x4) {
         u32 i = 0;
         while (i != (*it)->field_0x4) {
             (*it)->field_0x0[i++].field_0x8C |= 0x40;
@@ -1044,9 +1027,9 @@ void MdlDyn_MarkAllDynamic(CMdlDynSet* dynSet) {
 // sequence instead of scalar lfs/fadds. The list slot is re-read through the
 // iterator in the inner bound test, exactly as retail reloads it every
 // iteration (the element stores may alias the list array).
-extern "C" void MdlDyn_AddVecAll(CMdlDynSet* dynSet, const nw4r::math::VEC3* src) {
-    CMdlDynList** it = dynSet->field_0x8;
-    while (it != dynSet->field_0x8 + dynSet->field_0xC) {
+extern "C" void MdlDyn_AddVecAll(CMdlDynamics* dynamics, const nw4r::math::VEC3* src) {
+    CMdlDynList** it = (CMdlDynList**)dynamics->buf08.field_0x0;
+    while (it != (CMdlDynList**)dynamics->buf08.field_0x0 + dynamics->buf08.field_0x4) {
         u32 i = 0;
         do {
             CMdlDynElem* e = &(*it)->field_0x0[i];
@@ -1177,11 +1160,6 @@ void MdlDyn_FreeAll(CMdlDynamics* dynamics) {
     dynamics->buf18.field_0xC = 0xFFFFFFFFu;
 }
 
-// Holder with a CScnItemModel reference at +4 (MdlDyn_UpdateAnimSpeed).
-struct CMdlDynModelRef {
-    u8 field_0x0[0x4];        // 0x0
-    CScnItemModel* field_0x4; // 0x4
-};
 
 // .sdata2 float constants (retail names; values live in retail .sdata2).
 extern const float lbl_eu_8066B3D0; // 0.0f - scaled frame-delta zero check
@@ -1197,28 +1175,28 @@ extern const float lbl_eu_8066B3D4;
 // (0x4/0x8) is set, multiplies by the frame delta, and flips model flag
 // 0x20000 when the scaled delta is zero and the 0x7E8 counter is 1; clears
 // model flag 0x8 afterwards.
-void MdlDyn_UpdateAnimSpeed(CMdlDynModelRef* modelRef) {
-    if (modelRef->field_0x4 == 0) {
+void MdlDyn_UpdateAnimSpeed(CMdlDynamics* dynamics) {
+    if (dynamics->field_0x4 == 0) {
         return;
     }
-    f32 scale = simGetLeafDist7B0(modelRef->field_0x4);
-    if ((modelRef->field_0x4->flags7A8 & 0x4) != 0 || (modelRef->field_0x4->flags7A8 & 0x8) != 0) {
+    f32 scale = simGetLeafDist7B0(dynamics->field_0x4);
+    if ((dynamics->field_0x4->flags7A8 & 0x4) != 0 || (dynamics->field_0x4->flags7A8 & 0x8) != 0) {
         scale = lbl_eu_8066B3D4;
     }
     s32 flag = 0;
-    f32 t = scale * modelRef->field_0x4->mParent->getFrameDelta();
+    f32 t = scale * dynamics->field_0x4->mParent->getFrameDelta();
     // retail compares the counter as signed (cmpi) here
-    if (t == lbl_eu_8066B3D0 && (s32)modelRef->field_0x4->value7E8 == 1) {
+    if (t == lbl_eu_8066B3D0 && (s32)dynamics->field_0x4->value7E8 == 1) {
         flag = 1;
     }
     // one dominant base load feeding both arms (retail +88)
-    u32* flags7A4p = &modelRef->field_0x4->flags7A4;
+    u32* flags7A4p = &dynamics->field_0x4->flags7A4;
     if (flag != 0) {
         *flags7A4p |= 0x20000;
     } else {
         *flags7A4p &= ~0x20000;
     }
-    modelRef->field_0x4->flags7A8 &= ~0x8;
+    dynamics->field_0x4->flags7A8 &= ~0x8;
 }
 
 u32 MdlDyn_GetFrameCount(u8* modelData) { return ((CScnItemModel*)modelData)->value7E8; }
@@ -1262,7 +1240,7 @@ void MdlDyn_AddMatrix(nw4r::math::MTX34* out, const nw4r::math::MTX34* a,
                    const nw4r::math::MTX34* b);
 void MdlDyn_ScaleMatrix(nw4r::math::MTX34* out, const nw4r::math::MTX34* a, f32 f);
 void MdlDyn_NormalizeMtx(nw4r::math::MTX34* m);
-void MdlDyn_ClampToBounds(CMdlDynSet* owner, nw4r::math::VEC3* vec, CMdlDynElem* elem);
+void MdlDyn_ClampToBounds(CMdlDynamics* dynamics, nw4r::math::VEC3* vec, CMdlDynElem* elem);
 void MdlDyn_SolveElem(MdlDynObj* obj, CMdlDynTarget* tgt,
                               nw4r::math::MTX34* matrices);
 // (memberized: MdlDyn_SolveContacts -> CMdlDynamics::Dyn_SolveContacts; declaration moved into class CMdlDynamics)
@@ -1318,7 +1296,7 @@ extern "C" void MdlDyn_Update(CMdlDynamics* dynamics, nw4r::math::MTX34* matrice
     s32 flag = 0;
     if (MdlDyn_IsAnimHeldA((u8*)dynamics->field_0x4) != 0 &&
         MdlDyn_IsAnimHeldB((u8*)dynamics->field_0x4) != 0 &&
-        simQueryLeafAnim((void*)dynamics->field_0x4) != 0) {
+        simQueryLeafAnim(dynamics->field_0x4) != 0) {
         flag = 1;
     }
 
@@ -1469,7 +1447,7 @@ extern "C" void MdlDyn_Update(CMdlDynamics* dynamics, nw4r::math::MTX34* matrice
                 normVec3(&v100);
                 quatFromToVec(&vF0, &v10C, &v100);
                 MdlDyn_QuatToEuler(&vF0, &vE0);
-                MdlDyn_ClampToBounds((CMdlDynSet*)dynamics, &vE0, e);
+                MdlDyn_ClampToBounds(dynamics, &vE0, e);
                 MdlDyn_SetRotXYZ(&v2C0, (const f32*)&vE0);
 
                 if (e->field_0x10 == zero) {
@@ -1519,7 +1497,7 @@ extern "C" void MdlDyn_Update(CMdlDynamics* dynamics, nw4r::math::MTX34* matrice
         }
         frame++;
     }
-    simSetValue7E8((CScnItemModel*)dynamics->field_0x4, 1);
+    simSetValue7E8(dynamics->field_0x4, 1);
 }
 
 u32 MdlDyn_IsEnabled(u8* modelData) { return (((CScnItemModel*)modelData)->flags7A4 >> 3) & 1; }
@@ -1702,7 +1680,7 @@ u8* MdlDyn_GetAnchorEnd(u8* bufData) { return (u8*)*(void**)bufData + *(u32*)((u
 // when its flag bit is set in field_0x8C (bit0=minX, bit1=maxX, bit2=minY,
 // bit3=maxY, bit4=minZ, bit5=maxZ). The first parameter is unused by the
 // body (retail keeps it in r3; caller passes the owning object).
-void MdlDyn_ClampToBounds(CMdlDynSet* owner, nw4r::math::VEC3* vec, CMdlDynElem* elem) {
+void MdlDyn_ClampToBounds(CMdlDynamics* dynamics, nw4r::math::VEC3* vec, CMdlDynElem* elem) {
     if (elem->field_0x8C & 0x1) {
         if (vec->x < elem->minX) vec->x = elem->minX;
     }
@@ -1734,8 +1712,8 @@ s32 MdlDyn_PushPole(MdlDynObj* obj, nw4r::math::VEC3* pos, nw4r::math::VEC3* out
 s32 MdlDyn_PushSphere(MdlDynObj* obj, nw4r::math::VEC3* pos, nw4r::math::VEC3* out,
                   u32* idxPtr, nw4r::math::MTX34* matrices) {
     u32 idx = *idxPtr;
-    MdlResRoot* root = (MdlResRoot*)obj->field_0x4;
-    nw4r::g3d::ResMdl mdl((void*)(unsigned long)root->field_0x146C);
+    CScnItemModelNw4r* root = obj->field_0x4;
+    nw4r::g3d::ResMdl mdl(root->field_0x146C);
     const nw4r::g3d::ResNode node = mdl.GetResNode(idx);
     u32 n = node.GetMtxID();
 
@@ -1829,8 +1807,8 @@ s32 MdlDyn_PushPole(MdlDynObj* obj, nw4r::math::VEC3* pos, nw4r::math::VEC3* out
     if (radSq < one * one) {
         if (radSq != 0.0f) {
             // Resolve the element's res node (offset at 0x5C, 4-aligned).
-            MdlResRoot* root = (MdlResRoot*)obj->field_0x4;
-            nw4r::g3d::ResMdl mdl((void*)(unsigned long)root->field_0x146C);
+            CScnItemModelNw4r* root = obj->field_0x4;
+            nw4r::g3d::ResMdl mdl(root->field_0x146C);
             nw4r::math::MTX34* anchor =
                 &matrices[mdl.GetResNode((u32)elem->field_0x0).GetParentNode().GetMtxID()];
 
@@ -1891,8 +1869,8 @@ void MdlDyn_SolveElem(MdlDynObj* obj, CMdlDynTarget* tgt, nw4r::math::MTX34* mat
             world = view;
             if (world.y > 0.0f) {
                 // Resolve the element's res node (offset at 0x5C, 4-aligned).
-                MdlResRoot* root = (MdlResRoot*)obj->field_0x4;
-                nw4r::g3d::ResMdl mdl((void*)root->field_0x146C);
+                CScnItemModelNw4r* root = obj->field_0x4;
+                nw4r::g3d::ResMdl mdl(root->field_0x146C);
                 u32 n = mdl.GetResNode((u32)e->field_0x0).GetParentNode().GetMtxID();
 
                 // Project onto the anchor plane: flatten view-space y, push
@@ -2000,8 +1978,8 @@ void CMdlDynamics::Dyn_SolveContacts(nw4r::math::MTX34* matrices) {
             while (ent != (CMdlDynEntry*)(tgt->bufA0.field_0x0 +
                                           tgt->bufA0.field_0x4 *
                                               sizeof(CMdlDynEntry))) {
-                MdlResRoot* root = (MdlResRoot*)this->field_0x4;
-                nw4r::g3d::ResMdl mdl((void*)root->field_0x146C);
+                CScnItemModelNw4r* root = this->field_0x4;
+                nw4r::g3d::ResMdl mdl(root->field_0x146C);
                 u32 n = mdl.GetResNode((u32)ent->id).GetMtxID();
                 nw4r::math::MTX34* anchorMtx = matrices + n;
 
@@ -2075,8 +2053,8 @@ void CMdlDynamics::Dyn_SolveContacts(nw4r::math::MTX34* matrices) {
                     PSMTXMultVec(e->field_0x64.mtx, (const Vec*)&world, (Vec*)&view);
                     vFlat = *(ml::CVec3*)&view;
                     if (vFlat.y > clipY) {
-                        MdlResRoot* root = (MdlResRoot*)this->field_0x4;
-                        nw4r::g3d::ResMdl mdl((void*)root->field_0x146C);
+                        CScnItemModelNw4r* root = this->field_0x4;
+                        nw4r::g3d::ResMdl mdl(root->field_0x146C);
                         u32 n = mdl.GetResNode((u32)e->field_0x0)
                                     .GetParentNode()
                                     .GetMtxID();
@@ -2187,18 +2165,6 @@ void CMdlDynamics::Dyn_SolveContacts(nw4r::math::MTX34* matrices) {
     }
 }
 
-// Typed view of the model resource root used by MdlDyn_BuildLists: scene/
-// allocator-provider pointer at +0x4, update flag word at 0x7A4, and the
-// ResMdl data word at 0x146C.
-struct DynModelRoot {
-    u8 pad[0x4];
-    CScn* field_0x4;  // 0x04 owning scene
-    u8 pad2[0x79C];   // 0x08..0x7A4
-    u32 flags7A4;     // 0x7A4
-    u8 pad3[0xCC4];   // 0x7A8..0x146C
-    u32 field_0x146C; // ResMdl data word
-};
-
 // 12-byte record inside an element's bufA0: target element pointer plus
 // payload words (resolved by the link-clearing pass below).
 struct CMdlDynLink {
@@ -2213,8 +2179,8 @@ struct CMdlDynLink {
 // matching sub-nodes. Kept lists are registered in the owner's list array,
 // cross-links are resolved, and a final pass flags every live element.
 extern "C" void MdlDyn_BuildLists(CMdlDynamics* dynamics,
-                                                   DynModelRoot* root) {
-    dynamics->field_0x4 = (u32)root;
+                                                   CScnItemModelNw4r* root) {
+    dynamics->field_0x4 = root;
     MdlDyn_ScanShapes(dynamics);
 
     CMdlDynList* kept[16];
@@ -2222,9 +2188,9 @@ extern "C" void MdlDyn_BuildLists(CMdlDynamics* dynamics,
     u32 keptCount = 0;
 
     u32 i = 0;
-    while (i < nw4r::g3d::ResMdl((void*)(unsigned long)root->field_0x146C)
+    while (i < nw4r::g3d::ResMdl(root->field_0x146C)
                       .GetResNodeNumEntries()) {
-        nw4r::g3d::ResMdl mdl((void*)(unsigned long)root->field_0x146C);
+        nw4r::g3d::ResMdl mdl(root->field_0x146C);
         const nw4r::g3d::ResNode resNode = mdl.GetResNode(i);
         DynShapeNode* node = (DynShapeNode*)&resNode.ref();
         DynShapeData* d;
@@ -2261,10 +2227,10 @@ extern "C" void MdlDyn_BuildLists(CMdlDynamics* dynamics,
             u32 cnt = 0;
             u32 j = i + 1;
             while (j <
-                   nw4r::g3d::ResMdl((void*)(unsigned long)root->field_0x146C)
+                   nw4r::g3d::ResMdl(root->field_0x146C)
                        .GetResNodeNumEntries()) {
                 nw4r::g3d::ResMdl mdl2(
-                    (void*)(unsigned long)root->field_0x146C);
+                    root->field_0x146C);
                 nw4r::g3d::ResNode subNode = mdl2.GetResNode(j);
                 DynShapeNode* nd = (DynShapeNode*)&((const nw4r::g3d::ResNode&)subNode).ref();
                 DynShapeData* dd;
@@ -2331,7 +2297,7 @@ extern "C" void MdlDyn_BuildLists(CMdlDynamics* dynamics,
                 list->field_0x4 = 0;
                 list->field_0x8 = cnt;
             } else {
-                list->field_0xC = root->field_0x4->getGroupHandle();
+                list->field_0xC = root->mParent->getGroupHandle();
                 list->field_0x0 = (CMdlDynElem*)mtl::MemManager::allocate_head(
                     list->field_0xC, bytes, 4);
                 list->field_0x4 = 0;
@@ -2370,7 +2336,7 @@ extern "C" void MdlDyn_BuildLists(CMdlDynamics* dynamics,
     }
 
     if (keptCount != 0) {
-        dynamics->buf08.field_0xC = root->field_0x4->getGroupHandle();
+        dynamics->buf08.field_0xC = root->mParent->getGroupHandle();
         dynamics->buf08.field_0x0 = (u8*)mtl::MemManager::allocate_head(
             dynamics->buf08.field_0xC, keptCount * 4, 4);
         dynamics->buf08.field_0x4 = 0;
@@ -2426,7 +2392,7 @@ extern "C" void MdlDyn_BuildLists(CMdlDynamics* dynamics,
         }
     }
 
-    simMarkTree100000((CScnItemModel*)dynamics->field_0x4, 0);
+    simMarkTree100000(dynamics->field_0x4, 0);
     for (CMdlDynList** it = (CMdlDynList**)dynamics->buf08.field_0x0;
          it != (CMdlDynList**)dynamics->buf08.field_0x0 +
                            dynamics->buf08.field_0x4;

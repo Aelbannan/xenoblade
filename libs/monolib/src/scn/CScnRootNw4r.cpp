@@ -10,6 +10,7 @@
 #include "libs/monolib/src/scn/CScnCameraMan.hpp"  // refreshCurrentCamera
 #include "monolib/util/MemManager.hpp"            // mtl::MemManager
 #include "monolib/scn/CScnBloomView.hpp"
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "libs/monolib/src/scn/CScnRoot.hpp"     // ctor param/region views, sdata2 constants
 #include <stdlib.h>                                // labs
 
@@ -433,8 +434,9 @@ void RootNw4r_DrawDispatch(CScnRootNw4r* root, int flag) {
         if (MaruShadowSetupTexturePipe(root->mpScn) != 0) {
             for (CScnDrawNode* node = list->mStartNodePtr->mNext;
                  node != list->mStartNodePtr; node = node->mNext) {
-                if (node->mItem->hook != NULL) {
-                    node->mItem->hook->unk_10();
+                CScnItemModel* item = node->mItem;
+                if (item->mPolyShadow != NULL) {
+                    item->mPolyShadow->update(static_cast<CScnItemModelNw4r*>(item));
                 }
             }
         }
@@ -453,7 +455,7 @@ void RootNw4r_DrawDispatch(CScnRootNw4r* root, int flag) {
         root->mRedrawReq = 0;
         for (node = list->mStartNodePtr->mNext;
              node != list->mStartNodePtr; node = node->mNext) {
-            pending = (simSyncBuf824Flags((CScnItemModel*)node->mItem, 1) | pending) != 0;
+            pending = (simSyncBuf824Flags(node->mItem, 1) | pending) != 0;
         }
 
         if (pending != 0) {
@@ -470,7 +472,7 @@ void RootNw4r_DrawDispatch(CScnRootNw4r* root, int flag) {
         // Clear the per-item request flags.
         for (nodeClear = list->mStartNodePtr->mNext;
              nodeClear != list->mStartNodePtr; nodeClear = nodeClear->mNext) {
-            simSyncBuf824Flags((CScnItemModel*)nodeClear->mItem, 0);
+            simSyncBuf824Flags(nodeClear->mItem, 0);
         }
         root->mInBloomPass = 0;
     }

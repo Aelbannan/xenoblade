@@ -147,7 +147,7 @@ public:
     u32 mArg1;                             // 0x08 ctor arg 1
     u32 mArg2;                             // 0x0C ctor arg 2
     CScn* mScene;                          // 0x10 owning scene (0 until assigned)
-    CWorkThread* mWork14;                  // 0x14 child work thread (0 until assigned)
+    CView* mWork14;                        // 0x14 child view (0 until assigned)
     CTitleAHelp mTitleHelp;                // 0x18
     CModelDisp mModelDisp;                 // 0x50
     CPartyState mPartyState;               // 0x3038
@@ -630,7 +630,6 @@ struct PartyGaugeRecord {
 extern "C" void __as__11CTitleAHelpFRC11CTitleAHelp(CTitleAHelp* dest, CTitleAHelp* src); // weak CTitleAHelp::operator= (interim until CPartyStateWin is a real class)
 void ModelDispInitPoseSlots(CModelDisp* self);
 void loadPartyLayoutArc(CPartyState* self);
-extern "C" void Scn_GetCamWorkInt(CScn* scn, CWorkThread* work, u32 flag);
 void PartyStateWin_BuildRectQuad(CPartyStateS16Quad* dst, CPartyStateWinRectSrc* obj);
 void PartyStateWin_StoreVec4Quad(CPartyStateWin* self, const u32* src);
 // Defined with C++ linkage in CTaskGameEff.cpp; declared here to match.

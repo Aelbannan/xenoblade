@@ -907,7 +907,6 @@ struct E484_Global6C {      // getEffectTask result: f32 at +0x6C
 void CCharVoiceMan_FlagBattleActiveVoice();
 extern "C" void dispatchScenarioHelp(void*);
 extern "C" void updateBattleHelpState(void*, void*);
-void Scn_SetTimeScale(CScn* scene, float value);
 void* getEffectTask();
 void followUpBattleMove(void*, void*, void*, void*);
 void dispatchBattleMove(void*, void*, void*, void*);
@@ -7823,7 +7822,7 @@ void cf::CBattleManager::CBattleMan_ResetTimer() {
 extern "C" void refreshBattleActors(cf::CBattleManager* mgr, f32 value, int flags) {
 
     if (flags & 0x8) {                                       // 0x800EAF78
-        Scn_SetTimeScale(gmScene, value);
+        gmScene->setTimeScale(value);
     }
 
     CfEnumListHolder h1;

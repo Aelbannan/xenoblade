@@ -81,13 +81,12 @@ void cf::CfObjectMap::setPointEnabled(int flag) {
     }
 }
 
-extern "C" void* Scn_HasCamItem(void*, void*);
 // When the +0x6C bit-15 flag is set, refresh the region pairing through the
 // shared scene-view globals and re-bind the +0xF0 sub-object's +0x9C offset.
 void CfObjectMap_refreshRegion(void* mapObj) {
     cf::CfObjectMap* map = (cf::CfObjectMap*)mapObj;
     if (map->field_0x6C & 0x8000) {
-        CScnItemCamera* camera = (CScnItemCamera*)Scn_HasCamItem(gmScene, gmCurrentView);
+        CScnItemCamera* camera = (CScnItemCamera*)gmScene->findViewCamera(gmCurrentView);
         map->field_0xF0.checkMpfFlags(&camera->mTransform.mLocalMat);
     }
 }
@@ -294,7 +293,7 @@ void CfObjectMap_updateEvents(cf::CfObjectMap* self) {
     self->field_0x2F44 = 10;
     cf::CTaskCulling::reloadOccFrustums();
     if (Scn_GetFrameDelta(gmScene) > 0.05f) {
-        Scn_SetTimeScale(gmScene, 1.0f);
+        gmScene->setTimeScale(1.0f);
     }
     CfSoundMan_ClearFxEffect(0, 0);
     CfSoundMan_ClearFxEffect(1, 0);

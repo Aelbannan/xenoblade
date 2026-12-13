@@ -2,6 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include "monolib/mpfsys/UnkClass_80471EC8.hpp"
+#include "monolib/scn/CScn.hpp"
 #include "monolib/mpfsys/MPFDrawDisplayList.hpp"
 #include "monolib/math/CMat34.hpp"
 #include <harness_catalog.h>
@@ -112,7 +113,6 @@ extern char sMpfRefTag2[4];
 // pushLayerDraw is still retail at 0x80474064); extern "C" keeps the call-site
 // relocs verbatim (MWCC would otherwise re-mangle the `__` names with the
 // parameter encoding).
-extern "C" void* Scn_HasCamItem(void* camera, void* view);
 // Current-scene getter (scn TU) and its env-light controller push.
 extern "C" void* Scn_GetCurrentScene();
 extern "C" void scnLgtEnterMode20(void* ctrl);
@@ -143,10 +143,11 @@ struct MpfsysViewFrame {
 
 // ResFile/camera state tail of UnkClass_80471EC8 (offsets recovered from
 // func_80471FCC / func_80471EC8). The compiled class header has no fields.
+class CView;
 struct MpfsysResState {
     u8 field_0x0[0x2E08];
-    void* field_0x2E08; // camera (Scn_HasCamItem arg)
-    void* field_0x2E0C; // view (Scn_HasCamItem arg)
+    CScn* field_0x2E08; // scene (CScn::findViewCamera receiver)
+    CView* field_0x2E0C; // view (CScn::findViewCamera arg)
     u8 field_0x2E10;
 };
 
@@ -222,8 +223,8 @@ bool mpfsys::UnkClass_80471EC8::tryAttach(
             // copy-assignment operator call that retail does not have.
             a5->mpData = resFile.ptr();
             MpfsysResState* s = (MpfsysResState*)this;
-            s->field_0x2E08 = a6;
-            s->field_0x2E0C = (void*)a7;
+            s->field_0x2E08 = (CScn*)a6;
+            s->field_0x2E0C = (CView*)a7;
         }
         this->initLayerRecords();
         return true;
@@ -244,7 +245,7 @@ void mpfsys::UnkClass_80471EC8::submitDraw(void* a4, void* a5, void* a6, u32 a7)
     MpfsysDescFCC* d = (MpfsysDescFCC*)a4;
     if (d->field_0x10 != 0) {
         MpfsysViewFrame* vf =
-            (MpfsysViewFrame*)Scn_HasCamItem(s->field_0x2E08, s->field_0x2E0C);
+            (MpfsysViewFrame*)s->field_0x2E08->findViewCamera(s->field_0x2E0C);
         f32 scale = vf->field_0x1E0;
         ((mpfsys::UnkClass_80471EC8*)a4)->pushLayerDraw(
             vf->field_0x9C, a5, a6, scale);

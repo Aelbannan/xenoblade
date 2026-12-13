@@ -71,7 +71,6 @@ class CView;
 extern CView* gmCurrentView;
 
 // Scene/camera helpers (retail C-linkage symbols).
-extern "C" void* Scn_HasCamItem(void* scene, void* view);
 // Manager singleton getter (retail ClearMenu_GetGlobal10, defined in CMenuGameClear).
 cf::CfHikariItemManager* ClearMenu_GetGlobal10();
 

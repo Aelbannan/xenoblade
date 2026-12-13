@@ -7,6 +7,7 @@
 #include <revolution/gx.h>
 #include <monolib/math.hpp>
 #include <monolib/core/CViewFrame.hpp>
+#include "monolib/scn/CScn.hpp"
 
 // Shared BSS fog descriptor: written by resolveEffectFog, read by pushEffectFog.
 struct FogDesc {
@@ -85,18 +86,12 @@ struct ScnObj {
     void* field_0x0c;
 };
 extern "C" ScnObj* Scn_FindCamItem(void* src, s32 index);
-extern "C" CView* Scn_SetCamIndex(void* scene, s32 index);
 
-// Source object owning a texture-work pointer at +0x6c.
-struct TexSrc {
-    u8 pad_0x00[0x6c];
-    void* field_0x6c;
-};
 
 // Minimal draw-context object (CDrawGX draw state).
 enum DrawCtxState { DCTX_EMPTY = 0 };
 struct CDrawCtx {
-    TexSrc* field_0x00;    // 0x00 owning tex-work source (has a +0x6c ptr)
+    CScn* field_0x00;    // 0x00 owning scene (tex-work manager at +0x6c)
     s32   field_0x04;   // 0x04 texture-object handle / guard
     u8    field_0x08;   // 0x08 copy flag
 };
@@ -194,8 +189,8 @@ void resolveEffectFog() {
 // desktop's tex-work pointer at +0x6C and forward it (callee ignores r3).
 extern "C" void TexMan_SnapCursor_0314(void* x);
 extern "C" void TexMan_RestoreCursor_032C(void* x);
-extern "C" void snapTexCursor(TexSrc* desktop) { TexMan_SnapCursor_0314(desktop->field_0x6c); }
-extern "C" void restoreTexCursor(TexSrc* desktop) { TexMan_RestoreCursor_032C(desktop->field_0x6c); }
+extern "C" void snapTexCursor(CScn* desktop) { TexMan_SnapCursor_0314(desktop->unk6C); }
+extern "C" void restoreTexCursor(CScn* desktop) { TexMan_RestoreCursor_032C(desktop->unk6C); }
 
 
 // pushEffectFog: push fog state (or a cleared/default fog).
@@ -219,7 +214,7 @@ void releaseEffectDrawTex(CDrawCtx* draw) {
     if (draw->field_0x04 != 0) {
         // handle passed through as a dead 2nd arg; its load is CSE'd with the
         // guard compare, which is what puts the tested value in r4 like retail.
-        TexMan_ReleaseArg_02D8(draw->field_0x00->field_0x6c, draw->field_0x04);
+        TexMan_ReleaseArg_02D8(draw->field_0x00->unk6C, draw->field_0x04);
         draw->field_0x04 = 0;
     }
     draw->field_0x00 = 0;
@@ -234,19 +229,19 @@ extern "C" void initEffectDrawCtx(CDrawCtx* draw) {
 
 // setupEffectDrawCtx: establish the draw context for a desktop/material, computing
 //       the target texture size from the owning view's rect.
-int setupEffectDrawCtx(CDrawCtx* draw, TexSrc* desktop, void* material) {
+int setupEffectDrawCtx(CDrawCtx* draw, CScn* desktop, void* material) {
     ScnObj* obj = Scn_FindCamItem(desktop, -1);
-    CView* view = Scn_SetCamIndex(desktop, (s32)obj->field_0x0c);
+    CView* view = desktop->getView((s32)obj->field_0x0c);
     ml::CRect rect;
     insetRectToView__5CViewFRQ22ml5CRectP5CView(rect, view);
-    draw->field_0x00 = (TexSrc*)desktop;
+    draw->field_0x00 = (CScn*)desktop;
     draw->field_0x08 = (u8)(u32)material;
     if (material == 0) {
-        draw->field_0x04 = (s32)TexMan_AllocBuffer_0208(desktop->field_0x6c,
+        draw->field_0x04 = (s32)TexMan_AllocBuffer_0208(desktop->unk6C,
                                                (u16)rect.mSize.x,
                                                (u16)rect.mSize.y, 6);
     } else {
-        draw->field_0x04 = (s32)TexMan_AllocBuffer_0208(desktop->field_0x6c,
+        draw->field_0x04 = (s32)TexMan_AllocBuffer_0208(desktop->unk6C,
                                                (u16)((u32)(s32)rect.mSize.x >> 1),
                                                (u16)((u32)(s32)rect.mSize.y >> 1), 6);
     }
@@ -259,7 +254,7 @@ int setupEffectDrawCtx(CDrawCtx* draw, TexSrc* desktop, void* material) {
 // blitEffectViewRect: load the draw-context texture and blit the view rect into it.
 extern "C" void blitEffectViewRect(CDrawCtx* draw, GXTexMapID p2, const ml::CVec2* p3) {
     ScnObj* obj = Scn_FindCamItem(draw->field_0x00, -1);
-    CView* view = Scn_SetCamIndex(draw->field_0x00, (s32)obj->field_0x0c);
+    CView* view = draw->field_0x00->getView((s32)obj->field_0x0c);
     ml::CRect rect;
     insetRectToView__5CViewFRQ22ml5CRectP5CView(rect, view);
     s32 w = rect.mSize.x;

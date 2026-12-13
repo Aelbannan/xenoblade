@@ -60,7 +60,6 @@ extern "C" {
     void updateReloadFloat(int);
     void seedReloadTmr(int);
 
-    void Scn_SetPalFixFlag(int, int);
     // CDeviceVI::isTvFormatPal is a static member declared in CDeviceVI.hpp.
     // CItem_initItemImplInstances now uses its definition's
     // CItemImpl*(CItemData*) signature from CfGameManager.hpp; item pointers
@@ -1958,7 +1957,7 @@ int isPal(VMThread* vmThread) {
 int setIgnorePal(VMThread* vmThread) {
     VMArg* arg = vmArgPtrGet(vmThread, 1);
     int val = vmArgBoolGet(2, arg);
-    Scn_SetPalFixFlag((int)gmScene, val != 0);
+    gmScene->setPalFixFlag(val != 0);
     return 0;
 }
 

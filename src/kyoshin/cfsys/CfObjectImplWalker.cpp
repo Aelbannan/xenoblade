@@ -706,7 +706,7 @@ void cf::CfObjectImplWalker::noopDC() {
         __ct__800FA9B4(holder.get(), gmScene, 1);
         cf::CfWalkRect4 rect;
         insetRectToView__5CViewFRQ22ml5CRectP5CView(
-            &rect, Scn_SetCamIndex(gmScene, -1));
+            &rect, gmScene->getView(-1));
         // No user float locals here: retail hoists the int->float bias double
         // (lbl_eu_80666BA8) and the two comparison constants (B84, B8C) straight
         // into f29/f30/f31 in first-use order.

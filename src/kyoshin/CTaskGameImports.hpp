@@ -324,7 +324,6 @@ void CtrlObjectParam_DestroyWork(); // CtrlObjectParam.cpp
 class CTaskGameEvt;
 class CTaskGamePic;
 // Scene async-load kick + resource-flag setter.
-extern "C" void Scn_GetCamWorkInt(CScn* scn, CWorkThread* work, u32 flag);
 // Scene factory (defined in monolib with the flat retail symbol).
 extern "C" CScnNw4r* create__8CScnNw4rFv(CProcess* parent, char* name,
                                          u32 arg1, u32 handle, void* param);

@@ -117,7 +117,7 @@ int simSyncBuf824Flags(CScnItemModel* self, u32 param);
 
 // Kind-1 sub-pool list returned by the scene-item-pool accessor.
 extern "C" void* CScnItemPool_lookupSubPool(void* pool, int kind);
-int MaruShadowSetupTexturePipe(void* scene);
+int MaruShadowSetupTexturePipe(CScn* scene);
 
 // Per-model draw hook object stored at CScnItemModel+0x7EC. Dispatched at
 // vtable offset 0x10 during the opaque-draw pass.

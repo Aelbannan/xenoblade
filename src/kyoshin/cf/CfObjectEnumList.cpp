@@ -15,6 +15,7 @@
 #include <revolution/mtx/vec.h>   // PSVECAdd
 #include "kyoshin/cf/CfEnumObject.hpp"  // canonical CfEnumObject + flags64/type91
 #include "monolib/core/CView.hpp"       // real CView viewport/frame members
+#include "monolib/scn/CScn.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 // Forward decl (was pulled in via CfCam.hpp, which now conflicts with this
 // TU's extern "C" declarations of MapFx_ResolveOwner/func_800BBC0C).
@@ -424,7 +425,6 @@ CfEnumObject* getPlayer__Q22cf13CfGameManagerFi(int);
 
 
 void* Scn_FindCamItem(void* scene, int index);   // scene pose/xform block
-void* Scn_SetCamIndex(void* scene, int flag);    // scene view frame
 int CamMan_ProjectToScreen(void* out, void* pose, void* pos); // view-space transform
 int ColiCheckStateGate(void* self, void* a, void* b); // aux cone probe (two vecs)
 }
@@ -1224,7 +1224,7 @@ extern "C" void sortEntriesByScreenX(cf::CfObjEnumList* self) {
     if (self->mPtrCount < 2) {
         return;
     }
-    CView* vf = static_cast<CView*>(Scn_SetCamIndex((void*)self->field_303C, 0));
+    CView* vf = ((CScn*)self->field_303C)->getView(0);
     void* pose = Scn_FindCamItem((void*)self->field_303C, 0);
 
     // Pass 1: view-space transform of each entry without the bit-0 mark.
@@ -1315,13 +1315,13 @@ extern "C" void sortEntriesByScreenX(cf::CfObjEnumList* self) {
 }
 
 // __ct__800FA9B4: rebuild the list by projecting every object position through
-// the scene's view transform: Scn_FindCamItem/Scn_SetCamIndex fetch the pose block
+// the scene's view transform: Scn_FindCamItem/CScn::getView fetch the pose block
 // and view frame, CamMan_ProjectToScreen writes the view-space position into info+8 for
 // two probe slots, then a screen-rect gate (getFrame2ViewOffset), the coli
 // probe ScnRes_SegQueryForward_E348 on t[k]+border-offset, and the global ColiQuerySegment
 // probe decide acceptance.  Accepted entries get the 0x10 mark bit; every
 // entry is re-appended.
-void __ct__800FA9B4(cf::CfObjEnumList* list, void* scene, u32 options) {
+void __ct__800FA9B4(cf::CfObjEnumList* list, CScn* scene, u32 options) {
     u32 count = list->mPtrCount;
     u32 markInvert = options & 2;   // option bit 2 flips the 0x10 marking
     // Remember the scene pointer in the trailing field for later refreshes.
@@ -1330,7 +1330,7 @@ void __ct__800FA9B4(cf::CfObjEnumList* list, void* scene, u32 options) {
         return;
     }
     void* pose = Scn_FindCamItem(scene, 0);
-    CView* vf = static_cast<CView*>(Scn_SetCamIndex(scene, 0));
+    CView* vf = scene->getView(0);
     s16 border = -20;   // screen-space border, live across the whole loop
 
     // Snapshot context: leading never-written word, array copy, sort descriptor.

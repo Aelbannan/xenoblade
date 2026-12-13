@@ -6,6 +6,7 @@
 
 #include <types.h>
 
+class CView;
 struct CUnk8025FB10;
 struct CUnkObj8025FB10;
 
@@ -18,5 +19,5 @@ void Counter_SetClamped(CUnk8025FB10* obj, int index, int value);
 extern "C" int Counter_TestBit(void* obj, u32 index);
 void Counter884_AddClamped(CUnk8025FB10* obj, int delta);
 void Counter884_SetClamped(u8* obj, int value);
-void TextState_Init(u8* arg);
+void TextState_Init(CView* arg);
 void TextState_Reset(int arg);

@@ -274,18 +274,19 @@ bool CScn::isFadeOutDone() {
 u32 CScn::isFadeSettled() {
     return mFadeMan->isFadeSettled();
 }
-extern "C" void Scn_GetCamWorkInt(CScn* self, CView* view, u32 idx) {
-    ((CScnCameraMan*)self->mCamWork)->swapViewParam(view, idx);
+void CScn::swapViewParam(CView* view, u32 idx) {
+    ((CScnCameraMan*)mCamWork)->swapViewParam(view, idx);
 }
 // Fetches the camera item for `id` and copies its +0x194 projection matrix
 // (MTX44, 16 words) into dest. Per-slot coloring recipe (MWCC_CASES.md
 // LODMemMan rule): the hi-word temp is DECLARED first (colors r0 like
 // retail) while reads/stores run lo-word first (pins emission order); each
 // slot uses a fresh declaration pair so slots 1..7 keep the same colors.
-extern "C" void Scn_CopyCamProjMatrix(CScn* self, ScnCamParams* dest, s32 id) {
+void CScn::copyProjMtx(Mtx44 out, s32 id) {
+    ScnCamParams* dest = (ScnCamParams*)out;
     // Camera-item lookup by camera id (CScnCameraMan::findItem).
     CScnItemCamera* item =
-        (CScnItemCamera*)((CScnCameraMan*)self->mCamWork)->findItem(id);
+        (CScnItemCamera*)((CScnCameraMan*)mCamWork)->findItem(id);
     u32* proj = (u32*)item->mProjMtx2;
     // Decl order colors the temps (hi -> r0, lo -> r4 like retail); the
     // read/store order below pins the emission order (lo word first).
@@ -347,30 +348,33 @@ extern "C" void Scn_CopyCamProjMatrix(CScn* self, ScnCamParams* dest, s32 id) {
 // Get the camera item handle, lazily creating id -1 when missing; returns
 // the item's local matrix (+0x9C, sibling Scn_GetCamItemCC returns the
 // inverse at +0xCC).
-extern "C" void* Scn_GetCamItem9C(CScn* self, s32 id) {
-    CScnItemCamera* r = (CScnItemCamera*)((CScnCameraMan*)self->mCamWork)->getItem(id);
+ml::CMat34* CScn::getCameraMtx(s32 id) {
+    CScnItemCamera* r = (CScnItemCamera*)((CScnCameraMan*)mCamWork)->getItem(id);
     if (!r)
-        r = (CScnItemCamera*)((CScnCameraMan*)self->mCamWork)->getItem(-1);
-    return (void*)&r->mTransform.mLocalMat;
+        r = (CScnItemCamera*)((CScnCameraMan*)mCamWork)->getItem(-1);
+    return &r->mTransform.mLocalMat;
 }
 
 // Sibling returning the inverse local matrix (+0xCC).
-extern "C" void* Scn_GetCamItemCC(CScn* self, s32 id) {
-    CScnItemCamera* r = (CScnItemCamera*)((CScnCameraMan*)self->mCamWork)->getItem(id);
+ml::CMat34* CScn::getCameraMtxInv(s32 id) {
+    CScnItemCamera* r = (CScnItemCamera*)((CScnCameraMan*)mCamWork)->getItem(id);
     if (!r)
-        r = (CScnItemCamera*)((CScnCameraMan*)self->mCamWork)->getItem(-1);
-    return (void*)&r->mTransform.mLocalMatInv;
+        r = (CScnItemCamera*)((CScnCameraMan*)mCamWork)->getItem(-1);
+    return &r->mTransform.mLocalMatInv;
 }
 extern "C" void* Scn_FindCamItem(CScn* self, s32 id) {
     return ((CScnCameraMan*)self->mCamWork)->findItem(id);
 }
-extern "C" void* Scn_HasCamItem(CScn* self, CScnCameraParam* view) {
-    return ((CScnCameraMan*)self->mCamWork)->findViewItem(view);
+// CScnCameraMan still types the view as CScnCameraParam (see followups).
+CScnItemCamera* CScn::findViewCamera(CView* view) {
+    return (CScnItemCamera*)((CScnCameraMan*)mCamWork)->findViewItem((CScnCameraParam*)view);
 }
-extern "C" void* Scn_GetCamList(CScn* self, CScnCameraParam* view) {
-    return ((CScnCameraMan*)self->mCamWork)->getViewItem(view);
+CScnItemCamera* CScn::getViewCamera(CView* view) {
+    return (CScnItemCamera*)((CScnCameraMan*)mCamWork)->getViewItem((CScnCameraParam*)view);
 }
-extern "C" void Scn_SetCamIndex(CScn* self, int arg) { ((CScnCameraMan*)self->mCamWork)->getViewThread((short)arg); }
+CView* CScn::getView(s32 id) {
+    return static_cast<CView*>(((CScnCameraMan*)mCamWork)->getViewThread((s16)id));
+}
 // Scene time scale: PAL consoles without the speed fix run at 1.2x.
 float Scn_GetFrameDelta(void* self_) {
     CScn* self = (CScn*)self_;
@@ -388,14 +392,14 @@ float Scn_GetFrameDelta(void* self_) {
     return scale * mul;
 }
 // retail: lwz r3,0x84(r3); stfs f1,0xC(r3); blr
-void Scn_SetTimeScale(CScn* self, float v) {
-    self->mFrame84->mStep = v;
+void CScn::setTimeScale(f32 scale) {
+    mFrame84->mStep = scale;
 }
-extern "C" void Scn_SetPauseFlag(void* p, unsigned char v) {
-    ((CScn*)p)->unk_3E5 = v;
+void CScn::setPauseFlag(u8 flag) {
+    unk_3E5 = flag;
 }
 // retail: stb r4,0x3e6(r3); blr
-extern "C" void Scn_SetStopFlag(u8* self, u8 v) { ((CScn*)self)->unk_3E6 = v; }
+void CScn::setStopFlag(u8 flag) { unk_3E6 = flag; }
 // IWorkEvent overrides: forward the event to the camera manager / item pool
 // (both IWorkEvent-derived). Overriding a secondary-base virtual makes MWCC
 // append these real bodies to the end of __vt__4CScn and route the +0x54
@@ -420,8 +424,8 @@ void resetScriptCode(void) { CamMan_EvalScript_B408(); }
 // Virtual dispatch target: v_i at vtable offset 8+4*i (MWCC RTTI header).
 
 
-extern "C" void Scn_SetPalFixFlag(u8* self, unsigned char byte) {
-    ((CScn*)self)->unk_3E9 = byte;
+void CScn::setPalFixFlag(u8 flag) {
+    unk_3E9 = flag;
 }
 
 extern "C" void Scn_CallUnk8C_V11(u8* self) {

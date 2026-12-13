@@ -71,7 +71,6 @@ extern "C" {
 // (dead premangled decl removed)
 extern void PSVECNormalize(const Vec*, Vec*);
 // (dead premangled decl removed)
-extern void* Scn_HasCamItem(void*, void*);
 // (dead premangled decl removed)
 
 extern const u32 sThresholdLookup[28];

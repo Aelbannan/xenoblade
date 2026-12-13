@@ -1164,7 +1164,7 @@ void EvtSeqStartSequence(cf::CTaskREvtSequence* seq) {
     {
         gmScene->startFade(0xF, ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
     }
-    Scn_SetPalFixFlag((u8*)gmScene, 1);
+    gmScene->setPalFixFlag(1);
     seq->field_0x104 = 0;
     seq->field_0x5C |= 0x400;
 }
@@ -1235,10 +1235,10 @@ void EvtSeqUpdateSeqAlt(cf::CTaskREvtSequence* seq) {
         flag2 = (g->field_0x5C >> 18) & 1;
     }
     if (flag2 != 0) {
-        Scn_SetTimeScale(gmScene, 0.00001f);
+        gmScene->setTimeScale(0.00001f);
         cond = 0;
     } else {
-        Scn_SetTimeScale(gmScene, 1.0f);
+        gmScene->setTimeScale(1.0f);
         UnkStateTable_D0* d0 = seq->field_0xD0;
         entry = reinterpret_cast<UnkStateTable_D0*>(
             reinterpret_cast<u8*>(d0) + d0->field_0x4 * seq->field_0xF8);
@@ -1251,7 +1251,7 @@ void EvtSeqUpdateSeqAlt(cf::CTaskREvtSequence* seq) {
     if (cond != 0) {
         if ((seq->field_0x5C & 0x4) == 0) {
             // Fade-in path: undo any fade-counter bump and arm the 0x800 bit.
-            Scn_SetTimeScale(gmScene, 0.00001f);
+            gmScene->setTimeScale(0.00001f);
             seq->field_0x104 = snap104;
             seq->field_0x5C |= 0x800;
             seq->field_0x100 = snap100;
@@ -1260,7 +1260,7 @@ void EvtSeqUpdateSeqAlt(cf::CTaskREvtSequence* seq) {
             // advance the walk index and dispatch, then swap the ptmf table
             // depending on whether the walk index is exhausted.
             seq->field_0x5C &= ~0x1000u;
-            Scn_SetTimeScale(gmScene, 1.0f);
+            gmScene->setTimeScale(1.0f);
             for (;;) {
                 s32 n = CXReadUncompLH(
                     reinterpret_cast<CXUncompContextLH*>(seq->mCxBuffer),
@@ -1388,10 +1388,10 @@ void EvtSeqUpdateSequence(cf::CTaskREvtSequence* seq) {
     // callee-saved register across the walks and re-tested before BB38.
     u32 cond;
     if (flag2 != 0) {
-        Scn_SetTimeScale(gmScene, 0.00001f);
+        gmScene->setTimeScale(0.00001f);
         cond = 0;
     } else {
-        Scn_SetTimeScale(gmScene, 1.0f);
+        gmScene->setTimeScale(1.0f);
         UnkStateTable_D0* d0 = seq->field_0xD0;
         UnkStateTable_D0* entry = reinterpret_cast<UnkStateTable_D0*>(
             reinterpret_cast<u8*>(d0) + d0->field_0x4 * seq->field_0xF8);
@@ -1844,7 +1844,7 @@ void cf::CTaskREvtSequence::Term() {
     // Clear the scene's byte flag, then run the sequence teardown callback if
     // the 0x115 gate is clear. EvtSeqStopSequence's stub body is empty, so call it
     // through a cast to stop MWCC from inlining/eliding the call.
-    Scn_SetPalFixFlag((u8*)gmScene, 0);
+    gmScene->setPalFixFlag(0);
     if (field_0x115 == 0) {
         ((void(*)(void*))EvtSeqStopSequence)(this);
     }
@@ -2180,7 +2180,7 @@ bool EvtSeqOnFileEvent(cf::CTaskREvtSequence* seq, EvtSeqFileEvent* ev) {
                 // null-guards the adjustment).
                 IScnRender* cb = reinterpret_cast<EvtSeqWithRender*>(seq);
                 gmScene->addRenderCB(cb, 0x12, 0);
-                TextState_Init(Scn_SetCamIndex(gmScene, -1));
+                TextState_Init(gmScene->getView(-1));
                 TextState_Reset(seq->field_0xC4 + v);
             }
         }

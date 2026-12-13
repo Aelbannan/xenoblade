@@ -164,8 +164,7 @@ extern "C" void mpfRunDescQuery__17UnkClass_8047CA88Fv(
     UnkClass_8047CA88* self, void* desc, void* dataPtr,
     nw4r::math::VEC3* vec, f32 scale);
 
-extern "C" void* Scn_GetCurrentScene(CView* view);
-extern "C" void* Scn_HasCamItem(void* camera, CView* view);
+extern "C" CScn* Scn_GetCurrentScene();
 
 // .sdata2 float for the layer-scale setup (func_8047230C).
 // Embedded subobject pointer cache (this+0x24) written by initMpfDrawBuffer.
@@ -491,7 +490,7 @@ extern "C" void initMpfDrawBuffer__17UnkClass_8047BB54Fv(
     if ((self->field_0x10 & 4) == 0) return;
     if (getScnRootPtr(self->mSub.mCamera)->mInBloomPass != 0) return;
     view = CView::getCurrentView();
-    vf = Scn_HasCamItem(Scn_GetCurrentScene(view), view);
+    vf = Scn_GetCurrentScene()->findViewCamera(view);
     sMpfsysDrawState = &self->mSub;
     if (opa) {
         self->mSub.submitDraw(

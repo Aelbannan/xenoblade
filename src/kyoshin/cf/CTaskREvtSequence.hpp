@@ -8,7 +8,6 @@
 #include "kyoshin/menu/MenuSndApi.hpp"
 #include "kyoshin/CUIBattleManager.hpp"
 
-extern "C" void Scn_SetPalFixFlag(u8* obj, unsigned char byte); // C-linkage runtime import (retail signature)
 void TextState_DrawStaged();
 float MaruShadowLoadGlobalFloat();
 u8* getGlobalSda(void);
@@ -130,7 +129,6 @@ extern "C" void EvtMovie_StartPlayback_4980(CREvtMovie* obj);
 // Imports for EvtSeqOnFileEvent (async file-event handler): scene dim helper
 // (CfObjectImplWalker.cpp) and the menu tag-processor (re)init pair
 // (code_8025FB10.cpp).
-extern "C" u8* Scn_SetCamIndex(CScn* scene, int flag);
 // Imports for EvtSeqPumpCxStream (fade/arm sequence state): CfGameManager helpers
 // (caller shape - retail symbols are Fv) and the voice/UI-system arm helper
 // (code_801A929C.cpp).
@@ -799,7 +797,6 @@ extern "C" void BattleWork_StoreFlagByte1B(u8 v);
 
 // Imports for EvtSeqUpdateSequence (event-sequence update): scene fade helpers
 // (CfObjectImplWalker.cpp).
-void Scn_SetTimeScale(CScn* scene, float value);
 
 // ptmf tables copied into field_0x3C by EvtSeqUpdateSeqAlt (retail .data:
 // fixed offsets 0x78/0x84/0x90 inside the sBootSeqCallbacks pool).

@@ -2481,3 +2481,27 @@ Remaining:
   as `int` in about 10 headers, so callers cast for now.
 - CScn camera group (Scn_FindCamItem and family), CallUnk8C_*, Set*Flag, SetTimeScale and
   GetFrameDelta are next.
+
+## DONE cp166 — CScn camera/flag wrappers -> members
+
+- swapViewParam, copyProjMtx(Mtx44, s32), getCameraMtx/getCameraMtxInv (CMat34*), findViewCamera/
+  getViewCamera(CView*) -> CScnItemCamera*, getView(s32) (the relay narrows with extsh; retail
+  callers pass a full word), setTimeScale, setPauseFlag/StopFlag/PalFixFlag(u8). jp has no
+  PalFix function (PAL-only path).
+- copyProjMtx stays non-const: `const` reorders the prologue (95.6%). The debug callers
+  DbgCopyCamProj/DbgSetPerspectiveProj now take `CScn*`.
+- Receivers typed for real: TexSrc (code_804D854C) was CScn (tex-work manager at +0x6C), and
+  setupEffectDrawCtx takes CScn*. TexMan_ApplyCamPersp_034C's first parameter is the scene.
+  ShadowCtx+0x04 is the owning CScn*, and MaruShadowSetupTexturePipe takes CScn*.
+  CPartyStateWin::mWork14 is the CView from pssCreateView. TextState_Init takes the CView.
+  CfGimmickLock reads camera->mTransform.mPrevPos (+0x10C).
+
+Remaining:
+- CScnCameraMan types the view as `CScnCameraParam*` and the camera as `CScnCameraItem*`. Those
+  are views of CView and CScnItemCamera; CScn.cpp casts at the boundary. Retype CScnCameraMan.
+- LODViewFrame / MpfsysViewFrame / UnkViewFrame are CScnItemCamera (+0x9C mTransform.mLocalMat,
+  +0x1E0 mFovY). They are kept because the consumers (UnkClass_8046D144::updateLodLayersForView,
+  pushLayerDraw, mpfDrawLayer*) take `u8*`/`void*` matrices. Retype those to `const ml::CMat34*`.
+- The CfObjEnumList `__ct__800F*` family (e.g. `__ct__800FA9B4`) is unpaired: our build emits
+  C++-mangled names, while symbols.txt has bare names. These are CfObjEnumList pseudo-members;
+  convert them as a unit.

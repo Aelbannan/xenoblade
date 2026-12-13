@@ -5,6 +5,7 @@
 // accumulate the world-space bounds of the node positions (recursive).
 
 #include <harness_catalog.h>
+#include "monolib/scn/CScn.hpp"
 #include <nw4r/db/db_assert.h>
 #include <nw4r/g3d/res/g3d_resmdl.h>
 #include <revolution/gx.h>
@@ -201,7 +202,6 @@ extern "C" void TexMan_RestoreCursor_032C() {
 }
 
 // Camera resolver in CScn.cpp (retail also receives the view in r4).
-extern "C" void* Scn_GetCamList(void* scene, void* view);
 
 // Apply the camera's perspective (matrix at cam+0x9c, fov/near/far at
 // cam+0x1e0/0x1ec/0x1f0) to the given CDrawGX; falls back to the current view.
@@ -217,12 +217,12 @@ struct CScnTexWorkManCamPersp {
     f32 field_0x1f0; // far
 };
 
-extern "C" int TexMan_ApplyCamPersp_034C(CScnTexWorkMan* scene, CDrawGX* gx, CView* view) {
+extern "C" int TexMan_ApplyCamPersp_034C(CScn* scene, CDrawGX* gx, CView* view) {
     if (view == NULL) {
         view = CView::getCurrentView();
     }
     const CScnTexWorkManCamPersp* cam =
-        (const CScnTexWorkManCamPersp*)Scn_GetCamList(scene, view);
+        (const CScnTexWorkManCamPersp*)scene->getViewCamera(view);
     // Sequenced to match retail's load order (far, mat addr, mid, near).
     const f32 valFar = cam->field_0x1f0;
     const ml::CMat34& mat = cam->field_0x9c;

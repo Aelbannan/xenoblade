@@ -459,7 +459,7 @@ void CPartyStateWin::FrameStep() {
         zero.x = 0;
         zero.y = 0;
         CPartyStateS16Quad quad;
-        reinterpret_cast<CView*>(mWork14)->setRect(
+        mWork14->setRect(
             *reinterpret_cast<ml::CRect16*>(
                 PartyStateWin_BuildS16Quad(&quad, &zero, &obj->mPair1C8)));
     }
@@ -1213,11 +1213,10 @@ void CPartyStateWin::OpenWindow() {
     CWorkThread* work =
         reinterpret_cast<CWorkThread*>(PartyStateWin_GetGameWorkThread(reinterpret_cast<u8*>(game)));
     CProc* proc = reinterpret_cast<CProc*>(PartyStateWin_GetGameProc(reinterpret_cast<u8*>(game)));
-    mWork14 =
-        reinterpret_cast<CWorkThread*>(proc->pssCreateView(lbl_eu_80507C94, work, 0));
+    mWork14 = proc->pssCreateView(lbl_eu_80507C94, work, 0);
 
     PartyStateWin_BuildRectQuad(&quad, reinterpret_cast<CPartyStateWinRectSrc*>(PartyStateWin_GetSharedWinObj()));
-    reinterpret_cast<CView*>(mWork14)->setRect(
+    mWork14->setRect(
         *reinterpret_cast<ml::CRect16*>(&quad));
 
     f32 c = 0.0f;
@@ -1235,7 +1234,7 @@ void CPartyStateWin::OpenWindow() {
                                     &lbl_eu_80507C94[0xf], 0x09000000,
                                     handle, &gauge);
     mScene = scn;
-    Scn_GetCamWorkInt(scn, mWork14, 0);
+    scn->swapViewParam(mWork14, 0);
     registerEffScene(scn);
     scnVlInitLights2(getField5C(scn));
     mtl::MemManager::setOptimalAlloc(true);

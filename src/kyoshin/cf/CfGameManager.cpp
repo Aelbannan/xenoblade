@@ -99,7 +99,7 @@
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "kyoshin/cf/CfNandManager.hpp"  // gCfNandRestoredEventFlag (owner)
 #include "kyoshin/code_800AA008.hpp"  // Tok_ParseFile (owner)
-#include "kyoshin/cf/CTaskEnvironment.hpp"  // Scn_SetPalFixFlag (owner)
+#include "kyoshin/cf/CTaskEnvironment.hpp"
 #include "monolib/work/CProcess.hpp"
 #include "kyoshin/CMainMenu.hpp"
 #include "kyoshin/menu/CMenuPause.hpp"
@@ -115,7 +115,6 @@ extern void clearReloadGlobals();
 extern "C" s32 MiniMapHasGlobalData();
 extern "C" void gmFileObject(void* object);
 extern "C" s32 MenuSnd_RestartBGM_88D34(const char* name, s32 flag, float f1, float f2);
-extern "C" void Scn_SetPalFixFlag(u8* scene, unsigned char value);
 
 
 // TU-local decl: loadBdatGroupData is a tail-call thunk (addi r3,r3,0x1c; b CtrlObjectParam_ResolveEquipItem)
@@ -1069,7 +1068,6 @@ extern "C" bool CtrlObjectParam_FindSlotTypeIndex(int* object, u32 value, int* f
 extern "C" s32 gmDeferredFileEventId;
 extern "C" int isManagerInitialized__Q22cf13CfGameManagerFv();
 
-void Scn_SetTimeScale(CScn* scene, float value);
 
 extern "C" bool isFlag010000Set__Q22cf13CfGameManagerFv();
 class UnkClass_80113E1C;
@@ -4147,10 +4145,10 @@ void cf::CfGameManager::setPresentationFlag(bool enable) {
     cf::CfGameManager::getInstance();
     if (enable) {
         cf::CfGameManager::enableGameFlag(0x40000000);
-        Scn_SetTimeScale(gmScene, 0.0f);
+        gmScene->setTimeScale(0.0f);
     } else {
         cf::CfGameManager::clearGameFlagMask(0x40000000);
-        Scn_SetTimeScale(gmScene, 1.0f);
+        gmScene->setTimeScale(1.0f);
     }
     CfSoundMan_PauseAllRecords(enable, 10);
 }
@@ -4645,7 +4643,7 @@ void cf::CfGameManager::func_800838F4(u32 mode, u32 first,
                     reinterpret_cast<u8*>(cf::CBattleManager::getInstance())));
             sub->teardownVisionFx(1);
             CfRes_getE14();
-            Scn_SetTimeScale(reinterpret_cast<CScn*>(CfRes_getE14()), 1.0f);
+            (reinterpret_cast<CScn*>(CfRes_getE14()))->setTimeScale(1.0f);
         }
     }
     cf::CfGameManager::enablePadFlags(0x1FE01EFF, false);
@@ -5037,7 +5035,7 @@ void cf::CfGameManager::func_800853C8() {
         }
         cf::CfGameManager::queueCameraRequest(6, 2, 0, 0, 0);
         cf::CfGameManager::queueCameraRequest(0x12, 0, 0, 0, 0);
-        Scn_SetPalFixFlag((u8*)gmScene, 0);
+        gmScene->setPalFixFlag(0);
     } else if ((gmGameFlags & 0x2000000) != 0 ||
                (gmGameFlags & 0x400) != 0) {
         evtUpdateSequenceKick();

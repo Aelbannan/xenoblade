@@ -224,7 +224,7 @@ void CTaskGame::Init(){
     unk74 = static_cast<CScnNw4r*>(create__8CScnNw4rFv(
         CTaskManager::GetRootProcScn(), lbl_eu_80661908, 0x440000, mem1,
         &param));
-    Scn_GetCamWorkInt(unk74, unk70, 0);
+    unk74->swapViewParam(unk70, 0);
     CfRes_setD80Flag((u32)unk74);
     __ct__8009D604();
     createGameEffTask(this, unk74);

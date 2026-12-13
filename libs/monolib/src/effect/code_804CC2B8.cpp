@@ -2,6 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include <harness_catalog.h>
+#include "monolib/scn/CScn.hpp"
 
 #include <math.h>
 
@@ -4288,7 +4289,7 @@ void EffFxArmNodeFlag40(EffectScene* scene) {
 class CScn;
 struct D3B14CamObj {
     u8 pad_0x00[0x10];
-    CScn* field_0x10; // scene handle passed to Scn_CopyCamProjMatrix (CScn* in CScn.cpp)
+    CScn* field_0x10; // scene handle passed to CScn::copyProjMtx
 };
 struct D3B14Cam {
     u8 pad_0x00[0x08];
@@ -4312,7 +4313,7 @@ s32 EffFxProjectWorldToScreen(D3B14Cam* cam, Vec* outA, Vec* outB) {
     if (lbl_eu_8066B0DC <= z) {
         Mtx m;
         f32 s = lbl_eu_8066B0D8 / -z;
-        Scn_CopyCamProjMatrix(cam->field_0x08->field_0x10, m, -1);
+        cam->field_0x08->field_0x10->copyProjMtx(m, -1);
 
         Vec v;
         v.y = outA->x * m[1][0] + outA->y * m[1][1] + outA->z * m[1][2] + m[1][3];

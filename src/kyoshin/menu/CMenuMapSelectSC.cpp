@@ -40,7 +40,6 @@ void MapSelectSCHandleInput(CMenuMapSelectSC* menu);
 // CScn-side helpers: scene enable flag + render-callback management.
 // int return (mismatched vs the (void*, u8) definition) blocks -ipa inlining
 // of the 1-line body, keeping the retail `bl Scn_SetPauseFlag` call site.
-extern "C" void Scn_SetPauseFlag(void* p, unsigned char v);
 // CFloorMap helpers (retail unmangles these member helpers).
 // (memberized: FloorMap_SetMapTable -> CFloorMap::SetMapTable; declaration moved into class CFloorMap)
 // CTitleAHelp / CFade draw + reset helpers.
@@ -131,7 +130,7 @@ void CMenuMapSelectSC::Init() {
 
 void CMenuMapSelectSC::Term() {
     CDeviceVI::waitForDrawDone();
-    Scn_SetPauseFlag(reinterpret_cast<CScn*>(mParentRef), 1);
+    (reinterpret_cast<CScn*>(mParentRef))->setPauseFlag(1);
 
     reinterpret_cast<CScn*>(mParentRef)->removeRenderCB(this);
 
@@ -225,7 +224,7 @@ void MapSelectSCBeginFadeIn(CMenuMapSelectSC* menu) {
 // the confirm sound.
 void MapSelectSCPrepFloorMap(CMenuMapSelectSC* menu) {
     if (CFade_IsVisible(&menu->mFade) != 0) {
-        Scn_SetPauseFlag(reinterpret_cast<CScn*>(menu->mParentRef), 0);
+        (reinterpret_cast<CScn*>(menu->mParentRef))->setPauseFlag(0);
         (&menu->mFloorMap)->SetMapTable((u8)gCurFldMapRow);
         menu->mFloorMap.LoadMapFiles();
         menu->mState = 2;

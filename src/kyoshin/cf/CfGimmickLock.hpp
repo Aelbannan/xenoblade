@@ -2,6 +2,7 @@
 
 #include <types.h>
 #include "kyoshin/cf/CfGimmick.hpp"
+class CView;
 #include "kyoshin/cf/object/CfObjectMove.hpp"  // real type for field_78 battle actors
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 
@@ -87,7 +88,6 @@ extern "C" unsigned int CfGimmick_IsMessageSystemBusy();
 void CfGimmick_SetGlobalFlag8008();
 
 // Scene / frame-time helpers.
-extern "C" void* Scn_HasCamItem(void* a, void* b);
 extern "C" void setChild34Sc_(void* obj, const void* src);
 extern "C" void CtrlMoveEne_MarkActiveSteady(u8* target);
 
@@ -100,7 +100,7 @@ void CfGimmickLock_MarkSlots(cf::CfGimmickLock* self, int flag);
 #include "kyoshin/cf/CfObjectEnumList.hpp"  // owning header for sEneColiProbe
 #include "kyoshin/cf/CfBdat.hpp"  // cf::CfBdat::spCurFieldLockFileData
 extern const void* sGimmickLockIdColumns[2];      // sda21 pointer table (first word is lock-id column name buffer)
-extern void* gmCurrentView;    // scene/manager global
+extern CView* gmCurrentView;    // current scene view
 extern u32 gGimmickPartyFlags;
 
 // Free functions defined in this TU (real C++ linkage, retail-mangled names).

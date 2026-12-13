@@ -277,10 +277,10 @@
    "void_ptr": 71
   },
   "libs/monolib/src/effect/code_804D854C.cpp": {
-   "extern_c_nonlbl_decl": 9,
+   "extern_c_nonlbl_decl": 8,
    "extern_c_nonlbl_def": 4,
    "self_params": 1,
-   "void_ptr": 10
+   "void_ptr": 8
   },
   "libs/monolib/src/effect/code_804D9274.cpp": {
    "extern_c_nonlbl_decl": 2,
@@ -348,7 +348,7 @@
   },
   "libs/monolib/src/lod/LODMemMan.cpp": {
    "deref_arith": 2,
-   "extern_c_nonlbl_decl": 16,
+   "extern_c_nonlbl_decl": 15,
    "extern_c_nonlbl_def": 1,
    "goto_count": 6,
    "ptr_arith": 10,
@@ -418,18 +418,18 @@
   },
   "libs/monolib/src/mpfsys/MPFDrawMdlNoColor.cpp": {},
   "libs/monolib/src/mpfsys/UnkClass_80471EC8.cpp": {
-   "extern_c_nonlbl_decl": 5,
+   "extern_c_nonlbl_decl": 4,
    "extern_c_nonlbl_def": 2,
    "ptr_arith": 6,
    "self_params": 3,
-   "void_ptr": 20
+   "void_ptr": 17
   },
   "libs/monolib/src/mpfsys/code_8047BB54.cpp": {
    "deref_arith": 3,
-   "extern_c_nonlbl_decl": 17,
+   "extern_c_nonlbl_decl": 16,
    "extern_c_nonlbl_def": 1,
    "self_params": 12,
-   "void_ptr": 33
+   "void_ptr": 31
   },
   "libs/monolib/src/mpfsys/code_8047CA88.cpp": {
    "deref_arith": 1,
@@ -507,10 +507,10 @@
   "libs/monolib/src/scn/CMdlMouth.cpp": {},
   "libs/monolib/src/scn/CScn.cpp": {
    "extern_c_nonlbl_decl": 1,
-   "extern_c_nonlbl_def": 23,
-   "pseudo_member": 14,
-   "self_params": 25,
-   "void_ptr": 10
+   "extern_c_nonlbl_def": 13,
+   "pseudo_member": 5,
+   "self_params": 14,
+   "void_ptr": 5
   },
   "libs/monolib/src/scn/CScnBlend.cpp": {
    "extern_c_nonlbl_decl": 11,
@@ -571,7 +571,7 @@
   },
   "libs/monolib/src/scn/CScnFrame.cpp": {},
   "libs/monolib/src/scn/CScnIdMan.cpp": {
-   "extern_c_nonlbl_decl": 5,
+   "extern_c_nonlbl_decl": 4,
    "extern_c_nonlbl_def": 1,
    "void_ptr": 2
   },
@@ -627,11 +627,10 @@
   },
   "libs/monolib/src/scn/CScnMaruShadowNw4r.cpp": {
    "deref_arith": 1,
-   "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 3,
    "goto_count": 1,
    "ptr_arith": 10,
-   "void_ptr": 11
+   "void_ptr": 7
   },
   "libs/monolib/src/scn/CScnMem.cpp": {
    "extern_c_nonlbl_decl": 5,
@@ -646,9 +645,8 @@
    "void_ptr": 4
   },
   "libs/monolib/src/scn/CScnTexWorkMan.cpp": {
-   "extern_c_nonlbl_decl": 6,
-   "extern_c_nonlbl_def": 8,
-   "void_ptr": 1
+   "extern_c_nonlbl_decl": 5,
+   "extern_c_nonlbl_def": 8
   },
   "libs/monolib/src/scn/CScnVirtualLight.cpp": {
    "deref_arith": 4,
@@ -1596,7 +1594,7 @@
   },
   "src/kyoshin/cf/CfGameManager.cpp": {
    "deref_arith": 2,
-   "extern_c_nonlbl_decl": 228,
+   "extern_c_nonlbl_decl": 227,
    "extern_c_nonlbl_def": 69,
    "goto_count": 9,
    "ptr_arith": 7,
@@ -1632,9 +1630,9 @@
    "deref_arith": 1,
    "goto_count": 1,
    "pseudo_member": 3,
-   "ptr_arith": 4,
+   "ptr_arith": 3,
    "self_params": 3,
-   "void_ptr": 6
+   "void_ptr": 5
   },
   "src/kyoshin/cf/CfGimmickObject.cpp": {
    "self_params": 18,
@@ -1675,11 +1673,11 @@
    "void_ptr": 21
   },
   "src/kyoshin/cf/CfObjectEnumList.cpp": {
-   "extern_c_nonlbl_decl": 21,
+   "extern_c_nonlbl_decl": 20,
    "extern_c_nonlbl_def": 22,
    "ptr_arith": 3,
    "self_params": 21,
-   "void_ptr": 46
+   "void_ptr": 44
   },
   "src/kyoshin/cf/CfObjectMove.cpp": {},
   "src/kyoshin/cf/CfObjectSelectorObj.cpp": {
@@ -1939,12 +1937,11 @@
    "void_ptr": 24
   },
   "src/kyoshin/cf/object/CfObjectMap.cpp": {
-   "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 2,
    "goto_count": 4,
    "pseudo_member": 4,
    "self_params": 4,
-   "void_ptr": 11
+   "void_ptr": 10
   },
   "src/kyoshin/cf/object/CfObjectModel.cpp": {
    "deref_arith": 1,
@@ -2264,7 +2261,7 @@
    "void_ptr": 2
   },
   "src/kyoshin/makecrystal/CMenuMakeCrystal.cpp": {
-   "extern_c_nonlbl_decl": 10,
+   "extern_c_nonlbl_decl": 9,
    "self_params": 5,
    "void_ptr": 9
   },
@@ -2354,11 +2351,10 @@
    "extern_c_nonlbl_decl": 1
   },
   "src/kyoshin/menu/CMenuKizunagram.cpp": {
-   "extern_c_nonlbl_decl": 17,
+   "extern_c_nonlbl_decl": 16,
    "extern_c_nonlbl_def": 2,
    "goto_count": 4,
-   "self_params": 29,
-   "void_ptr": 1
+   "self_params": 29
   },
   "src/kyoshin/menu/CMenuLandTelop.cpp": {
    "extern_c_nonlbl_def": 1,
@@ -2371,16 +2367,15 @@
    "void_ptr": 3
   },
   "src/kyoshin/menu/CMenuMapSelect.cpp": {
-   "extern_c_nonlbl_decl": 3,
+   "extern_c_nonlbl_decl": 2,
    "ptr_arith": 1,
-   "self_params": 4,
-   "void_ptr": 1
+   "self_params": 4
   },
   "src/kyoshin/menu/CMenuMapSelectSC.cpp": {
-   "extern_c_nonlbl_decl": 5,
+   "extern_c_nonlbl_decl": 4,
    "extern_c_nonlbl_def": 1,
    "self_params": 7,
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "src/kyoshin/menu/CMenuOption.cpp": {
    "extern_c_nonlbl_decl": 2
@@ -2390,7 +2385,7 @@
    "goto_count": 10
   },
   "src/kyoshin/menu/CMenuPTState.cpp": {
-   "extern_c_nonlbl_decl": 5
+   "extern_c_nonlbl_decl": 4
   },
   "src/kyoshin/menu/CMenuPassiveSkill.cpp": {},
   "src/kyoshin/menu/CMenuPause.cpp": {
@@ -2525,7 +2520,7 @@
   },
   "src/kyoshin/plugin/pluginCfs.cpp": {
    "deref_arith": 1,
-   "extern_c_nonlbl_decl": 36,
+   "extern_c_nonlbl_decl": 35,
    "extern_c_nonlbl_def": 1,
    "ptr_arith": 1,
    "void_ptr": 3

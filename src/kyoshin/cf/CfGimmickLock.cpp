@@ -4,6 +4,7 @@
 #include "kyoshin/harness_catalog.hpp"
 #include "monolib/coli/code_804B2FF0.hpp"
 #include "monolib/scn/CScn.hpp"
+#include "monolib/scn/CScnItemCamera.hpp"
 #include "kyoshin/cf/CfGimmickLock.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include <nw4r/math.h>
@@ -361,9 +362,9 @@ void CfGimmickLock_Refresh(cf::CfGimmickLock* self) {
 
     // Probe the lock area; on success mark it open and release the outer
     // region if it was registered.
-    void* scene = Scn_HasCamItem(gmScene, gmCurrentView);
+    CScnItemCamera* camera = gmScene->findViewCamera(gmCurrentView);
     int hit = jumptable_eu_80535830[self->mCollider.kind](
-        &self->mCollider, (const ml::CVec3*)((u8*)scene + 0x10c), &self->field_04);
+        &self->mCollider, &camera->mTransform.mPrevPos, &self->field_04);
     if (hit != 0) {
         self->field_74 |= 0x800;
         if ((self->field_74 & 0x1000) != 0) {

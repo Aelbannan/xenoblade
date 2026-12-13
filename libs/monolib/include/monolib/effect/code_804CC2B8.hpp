@@ -53,7 +53,6 @@ extern "C" U16Pair* SchedRes_EntryByIndex(const void* p);
 extern "C" void CERotZMatrix(Mtx* out);
 extern "C" void CERotEulerOrder(Mtx* out, const Vec* p, s32 field);
 extern "C" void CERotEulerXYZ(Mtx* out, const Vec* angles);
-extern "C" void Scn_CopyCamProjMatrix(const void* src, Mtx out, s32 flag);
 
 // Active scene root cached by the effect system (defined in this unit's .sbss).
 struct CScnRootEnv;

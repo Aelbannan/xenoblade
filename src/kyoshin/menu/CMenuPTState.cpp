@@ -400,7 +400,6 @@ struct CMenuPTWinCopyView {
 
 
 int UIBattleGetFlagE8();
-extern "C" int Scn_SetPauseFlag(CScn* scn, int flag);
 // BgTex_Release_3D9C: CBgTex member (kyoshin/CBgTex.hpp)
 
 extern "C" void processEventList__Q22cf13CfGameManagerFv();
@@ -686,7 +685,7 @@ void CMenuPTState::Init() {
 #undef s
 
     static_cast<CScn*>(mStoredParent)->addRenderCB(this, 0xd, 1);
-    Scn_SetPauseFlag(static_cast<CScn*>(mStoredParent), 0);
+    (static_cast<CScn*>(mStoredParent))->setPauseFlag(0);
 }
 
 // Memberwise copy of the SCopy_80191C88 state blob from src to dst, in the
@@ -1032,7 +1031,7 @@ void CopyPTStateBlob(SCopy_80192268* dst, const SCopy_80192268* src) {
 
 void CMenuPTState::Term() {
     CDeviceVI::waitForDrawDone();
-    Scn_SetPauseFlag(static_cast<CScn*>(mStoredParent), 1);
+    (static_cast<CScn*>(mStoredParent))->setPauseFlag(1);
     static_cast<CScn*>(mStoredParent)->removeRenderCB(this);
     mBgTex.BgTex_Release_3D9C();
     mPartyStateWin.TeardownWindow();

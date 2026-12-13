@@ -10,6 +10,7 @@
 //   sinit_8048EAA4 -- static initializer (empty, .ctors registration)
 
 #include <harness_catalog.h>
+#include "monolib/scn/CScn.hpp"
 #include "monolib/lib/CLibStaticData.hpp"
 #include "monolib/scn/code_804BD8E8.hpp"
 #include "libs/monolib/src/scn/CScnMaruShadowNw4r.hpp"
@@ -30,7 +31,6 @@ namespace nw4r { namespace db { void Panic(const char* file, int line, const cha
 void MaruShadowDrawQuad(CScnMaruShadowNw4r* shadow, ShadowCtx* ctx, float f1, float f2, u32 unk);
 
 // MaruShadowSetupTexturePipe support: static-data loader + nw4r g3d texture accessors.
-extern "C" void Scn_CopyCamProjMatrix(void* scene, void* mtx, int id);
 
 extern const char lbl_eu_8052637C[];  // panic site file
 extern const char lbl_eu_80526354[];  // panic site fmt
@@ -82,7 +82,7 @@ CScnMaruShadowNw4r::~CScnMaruShadowNw4r() {}
 // Shadow-texture GX pipeline setup: loads the shadow texture from static data,
 // builds a GXTexObj, configures the fixed-function pipeline (1 TEV stage,
 // alpha blend, texcoord gen), and returns 1 when the path is ready.
-int MaruShadowSetupTexturePipe(void* scene) {
+int MaruShadowSetupTexturePipe(CScn* scene) {
     // NOTE: MWCC allocates stack homes per size-class in REVERSE declaration
     // order; this order reproduces the retail frame layout
     // (bias@8, w@10, h@12, resTex@16, img@20, minLod@24, maxLod@28,
@@ -146,7 +146,7 @@ int MaruShadowSetupTexturePipe(void* scene) {
                           125);
         GXLoadTexObj(&texObj, (GXTexMapID)0);
 
-        Scn_CopyCamProjMatrix(scene, projMtx, -1);
+        scene->copyProjMtx(projMtx, -1);
         GXSetProjection(projMtx, (GXProjectionType)0);
         GXSetCurrentMtx(0);
         return 1;
@@ -249,7 +249,7 @@ void CScnMaruShadowNw4r::update(ShadowCtx* ctx) {
 
     bool draw = true;
     if ((field_0x28 & 2) != 0) {
-        ml::CMat34* rec = static_cast<ml::CMat34*>(Scn_GetCamItem9C(ctx->field_0x04, -1));
+        ml::CMat34* rec = ctx->field_0x04->getCameraMtx(-1);
         float cx = rec->m[0][3];
         float cy = rec->m[1][3];
         float cz = rec->m[2][3];
@@ -415,8 +415,8 @@ void MaruShadowDrawQuad(CScnMaruShadowNw4r* shadow, ShadowCtx* ctx, float f1, fl
         mtx[1][0] = zero; mtx[1][1] = k; mtx[1][2] = zero; mtx[1][3] = ty;
         mtx[2][0] = zero; mtx[2][1] = zero; mtx[2][2] = k; mtx[2][3] = tzOff - 0.5f * f2;
 
-        void* posMtx = Scn_GetCamItemCC(ctx->field_0x04, -1);
-        GXLoadPosMtxImm((const float (*)[4])posMtx, GX_PNMTX0);
+        ml::CMat34* posMtx = ctx->field_0x04->getCameraMtxInv(-1);
+        GXLoadPosMtxImm(posMtx->m, GX_PNMTX0);
         GXSetVtxAttrFmt(GX_VTXFMT0, (GXAttr)0xD, GX_TEX_ST, (GXCompType)4, 0);
 
         float smtx[3][4];
@@ -491,9 +491,9 @@ void MaruShadowDrawQuad(CScnMaruShadowNw4r* shadow, ShadowCtx* ctx, float f1, fl
     scaled.x += v1[0]; scaled.y += v1[1]; scaled.z += v1[2];
     (void)scaled;
 
-    void* posMtx = Scn_GetCamItemCC(ctx->field_0x04, 0);
-    PSMTXConcat(tmp, tmp, (float (*)[4])posMtx);
-    GXLoadPosMtxImm((const float (*)[4])posMtx, GX_PNMTX0);
+    ml::CMat34* posMtx = ctx->field_0x04->getCameraMtxInv(0);
+    PSMTXConcat(tmp, tmp, posMtx->m);
+    GXLoadPosMtxImm(posMtx->m, GX_PNMTX0);
     GXBegin(GX_QUADS, GX_VTXFMT0, 4);
     // Four vertices: position + two attribute bytes each (matches retail pipe writes).
     GXPosition3f32(-f1, f1, 0.0f); GXColor1x8(0); GXColor1x8(0);
@@ -584,7 +584,7 @@ void MaruShadowDrawBillboard(CScnMaruShadowNw4r* shadow, ShadowCtx* ctx, float s
     rotPitch.m[1][3] = posY;
     rotPitch.m[2][3] = posZ;
 
-    PSMTXConcat((float (*)[4])Scn_GetCamItemCC(ctx->field_0x04, -1), rotPitch.m,
+    PSMTXConcat(ctx->field_0x04->getCameraMtxInv(-1)->m, rotPitch.m,
                 concatOut.m);
     copyDst = concatOut;
     GXLoadPosMtxImm(copyDst.m, GX_PNMTX0);

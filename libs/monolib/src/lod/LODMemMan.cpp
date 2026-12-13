@@ -438,7 +438,6 @@ u32 ScnRes_Notify2Word_E458(u32 a1, u32 a2);
 // Scene / view helpers defined in other monolib TUs.  Retail kept the plain
 // unmangled names; C linkage forces the verbatim names at the call sites.
 extern "C" CScn* Scn_GetCurrentScene();
-extern "C" LODViewFrame* Scn_HasCamItem(CScn* camera, CView* view);
 u32 getScnRootPtr(CScn* memMan);
 nw4r::g3d::ScnGroup* getScnGroupChild(CScn* memMan, u32 idx);
 void* getScnRoot44C(CScn* memMan);
@@ -2703,7 +2702,7 @@ void LOD::UnkClass_8046D144::bindLodChildren(const f32* matrixBlock) {
 // ---------------------------------------------------------------------------
 void LOD::UnkClass_8046D144::dispatchViewUpdate(LOD::UnkClass_8046D144* memMan, int task) {
     CView* view = CView::getCurrentView();
-    LODViewFrame* frame = Scn_HasCamItem(Scn_GetCurrentScene(), view);
+    LODViewFrame* frame = (LODViewFrame*)Scn_GetCurrentScene()->findViewCamera(view);
     LOD::UnkClass_8046D144* sub = (LOD::UnkClass_8046D144*)memMan->mG3dMgr.mChildren[2].mBlock;
     if (task != 0) {
         if (((LODScnGate*)getScnRootPtr(Scn_GetCurrentScene()))->field_0x19 == 0) {
@@ -2727,7 +2726,7 @@ void LOD::LODMemMan::handleViewUpdate(nw4r::g3d::ScnProc* proc, int param) {
         }
         CView* view = CView::getCurrentView();
         CScn* scn3 = Scn_GetCurrentScene();
-        LODViewFrame* vf = Scn_HasCamItem(scn3, view);
+        LODViewFrame* vf = (LODViewFrame*)scn3->findViewCamera(view);
         LOD::UnkClass_8046D144* sub = (LOD::UnkClass_8046D144*)((LODScnProcUD*)proc)->mUserData;
         sub->updateSubViewFrame(vf->field_0x9C, param);
     }

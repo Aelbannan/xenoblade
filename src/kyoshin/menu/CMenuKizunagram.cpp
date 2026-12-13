@@ -57,7 +57,6 @@ void CFade_FadeOut(CFade* self);
 // Scene/task-system helpers (retail-unmangled callee names).
 
 
-extern "C" void Scn_SetPauseFlag(void* p, unsigned char v);
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 
 // code_80135FDC helpers (retail-unmangled).
@@ -152,7 +151,7 @@ void CMenuKizunagram::Init() {}
 
 void CMenuKizunagram::Term() {
     CDeviceVI::waitForDrawDone();
-    Scn_SetPauseFlag(reinterpret_cast<CScn*>(mParentRef), 1);
+    (reinterpret_cast<CScn*>(mParentRef))->setPauseFlag(1);
 
     (reinterpret_cast<CScn*>(mParentRef))->removeRenderCB(this);
 

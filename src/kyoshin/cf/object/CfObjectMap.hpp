@@ -93,7 +93,6 @@ u32 getReloadParam2();
 u32 getReloadParam1();
 
 // Real C++ declaration from monolib/scn/CScnTimeApi.hpp.
-void Scn_SetTimeScale(CScn* scene, float value);
 
 // ---- data symbols
 extern CView* gmCurrentView;     // global scene object (secondary)

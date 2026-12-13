@@ -29,7 +29,7 @@ struct mlCVec3 {
 // Large; only fields touched by this TU are named.
 struct ShadowCtx {
     u8 _pad0[0x4];
-    u32 field_0x04;
+    CScn* field_0x04; // owning scene
     u8 _pad1[0x2D0];
     u32 field_0x7a4; // config flags
     u8 _pad5[0x934];
@@ -58,8 +58,6 @@ extern "C" {
 
 
 // monolib helpers called from the maru-shadow draw path.
-extern void* Scn_GetCamItemCC(u32 unk, int id);
-extern void* Scn_GetCamItem9C(u32 unk, int id);
 extern void* getScnHandle();
 
 extern bool ScnRes_VertRayForward_E398(mlCVec3* out, float x, float y, int a, int b);

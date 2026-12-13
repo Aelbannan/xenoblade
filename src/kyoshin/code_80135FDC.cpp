@@ -576,7 +576,7 @@ void drawLayout(
         CScn* camera = gmScene;
         CView* view = CView::getCurrentView();
         CViewFrame37038* viewFrame =
-            reinterpret_cast<CViewFrame37038*>(Scn_HasCamItem(camera, view));
+            reinterpret_cast<CViewFrame37038*>(camera->findViewCamera(view));
         GXSetProjection(viewFrame->projection, GX_PERSPECTIVE);
 
         drawInfo->SetViewMtx(viewFrame->mtx);

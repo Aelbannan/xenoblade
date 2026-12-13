@@ -227,8 +227,7 @@ void cf::CfHikariItemManager::cbRenderBefore(CScn*) {
         return;
     }
 
-    CfViewFrame* viewFrame = (CfViewFrame*)Scn_HasCamItem(gmScene,
-                                                         gmCurrentView);
+    CfViewFrame* viewFrame = (CfViewFrame*)gmScene->findViewCamera(gmCurrentView);
     GXSetProjection(viewFrame->projection, GX_PERSPECTIVE);
     GXSetCurrentMtx(0);
 

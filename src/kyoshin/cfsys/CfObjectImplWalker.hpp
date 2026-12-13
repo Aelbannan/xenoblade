@@ -949,7 +949,6 @@ u32 func_80084654__Q22cf13CfGameManagerFv(int flag);
 // NOTE: real decl below returns cf::CfWalkEA444* via overload-free rename.
 
 // Action/art play + system helpers.
-void* Scn_SetCamIndex(void* scene, int flag);
 void insetRectToView__5CViewFRQ22ml5CRectP5CView(void* rect, void* view);
 
 // cf::CfGameManager::isAnyFieldFlagSet (retail mangled C++ name).

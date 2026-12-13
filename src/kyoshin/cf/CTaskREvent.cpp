@@ -958,7 +958,7 @@ void cf::CTaskREvent::Move() {
         }
         playing = (st != 0) ? 1 : 0;
     }
-    Scn_SetStopFlag(reinterpret_cast<u8*>(gmScene), playing);
+    gmScene->setStopFlag(playing);
 
     // Frame-time tracking: watch for stalls while the game manager idles.
     s32 cur = CTaskGame_getStreamPos();

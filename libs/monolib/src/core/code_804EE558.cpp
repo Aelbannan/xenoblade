@@ -397,7 +397,7 @@ extern "C" void drawScreenMarker(void* desktop, const ml::CVec3* pos, const floa
     snapTexCursor(desktop);
     CDrawCtxLocal draw;
     initEffectDrawCtx(&draw);
-    if (setupEffectDrawCtx(reinterpret_cast<CDrawCtx*>(&draw), reinterpret_cast<TexSrc*>(desktop), material) != 0) {
+    if (setupEffectDrawCtx(reinterpret_cast<CDrawCtx*>(&draw), static_cast<CScn*>(desktop), material) != 0) {
         if (mtxSrc == NULL || mtxSrc->mTex == NULL || mtxSrc->mIndex < 0) {
             blitEffectViewRect(&draw, 0, 0);
             drawScreenMarkerFan(0, &draw, pos, color, size, clampInfo, -1, NULL, angleDeg, alpha,

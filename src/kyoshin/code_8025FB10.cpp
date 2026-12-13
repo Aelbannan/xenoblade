@@ -1461,7 +1461,7 @@ u8* textStateTextBuffer;
 int textStateMessageIndex = -1;
 int textStateMessageText;
 
-void TextState_Init(u8* arg) {
+void TextState_Init(CView* arg) {
     textStateEnabled = 0;
     textStateMessageCursor = 0;
     textStateMessageIndex = -1;

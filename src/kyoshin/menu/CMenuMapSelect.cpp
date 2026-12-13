@@ -30,7 +30,6 @@ extern "C" {
 extern char lbl_eu_8050B498[];
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 
-void Scn_SetPauseFlag(void* p, unsigned char v);
 
 void UIWin_ControlWindowLists(u32, u32);
 
@@ -106,7 +105,7 @@ void CMenuMapSelect::Init() {
 
 void CMenuMapSelect::Term() {
     CDeviceVI::waitForDrawDone();
-    Scn_SetPauseFlag(static_cast<CScn*>(mParent), 1);
+    (static_cast<CScn*>(mParent))->setPauseFlag(1);
 
     static_cast<CScn*>(mParent)->removeRenderCB(this);
 
@@ -141,7 +140,7 @@ void CMenuMapSelect::Move() {
         mState = 1;
         playUISound(0x6d);
         UIWin_ControlWindowLists(1, 0);
-        Scn_SetPauseFlag(static_cast<CScn*>(mParent), 0);
+        (static_cast<CScn*>(mParent))->setPauseFlag(0);
         break;
 
     case 1:

@@ -348,7 +348,6 @@ extern "C" {
     REvtActor* getEffOwner____FPv(REvtActor* obj);
     // Imports for cf::CTaskREvent::Move
 
-    void Scn_SetStopFlag(u8* self, u32 flag);
 
     // (CDeviceFile::readFile is declared in CDeviceFile.hpp.)
     //

@@ -40,7 +40,6 @@ void CUICfManager_createQueuedMenus();
 void mkCrystalTick(void* self);                            // CMakeCrystalWin tick
 void ArtsInfo_SetReadyFlag();
 // CBgTex and UnkClass_8045F564 copies use their real C++ declarations.
-void Scn_SetPauseFlag(void*, int);
 // BgTex_Release_3D9C: CBgTex member (kyoshin/CBgTex.hpp)
 void mkCrystalTeardown(void*);
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
@@ -179,8 +178,7 @@ void CMenuMakeCrystal::Init() {
         render = reinterpret_cast<u8*>(this) + 0x58;
     }
     mScene->addRenderCB(static_cast<IScnRender*>(render), 0xD, 1);
-    Scn_SetPauseFlag(*reinterpret_cast<void**>(reinterpret_cast<u8*>(this) + 0x5C),
-                  0);
+    mScene->setPauseFlag(0);
 
     reinterpret_cast<MCTailState*>(this)->gate = (CtrlRemote_TouchBitByArg(0x3386) != 0);
     MiniMapSetActiveFlag();
@@ -250,7 +248,7 @@ MCStateRecord* MakeCrystalCopyStateRecord(MCStateRecord* dst, volatile MCStateRe
 void CMenuMakeCrystal::Term() {
     CDeviceVI::waitForDrawDone();
     CUICfManager_createQueuedMenus();
-    Scn_SetPauseFlag(mScene, 1);
+    mScene->setPauseFlag(1);
     IScnRender* render = this;
     mScene->removeRenderCB(render);
     mBgTex.BgTex_Release_3D9C();

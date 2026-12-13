@@ -4,6 +4,7 @@
 #include "monolib/work/CTTask.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/math/CCol4.hpp"
+#include <revolution/mtx/mtxtypes.h>
 
 // Canonical CScn definition. Every TU that needs CScn (kyoshin render-callback
 // users, monolib scene managers, CScnNw4r) includes this header; the CScn TU
@@ -12,6 +13,9 @@
 // TU can include it without dragging in unrelated declarations.
 
 class IScnRender;
+class CView;
+class CScnItemCamera;
+namespace ml { struct CMat34; }
 class ICulling;
 class CScnItemPool;
 class CScnFilterMan;
@@ -71,6 +75,20 @@ public:
     bool isFadeOutDone();
     u32 isFadeSettled();
 
+    // Camera wrappers over mCamWork (CScnCameraMan).
+    void swapViewParam(CView* view, u32 idx);
+    void copyProjMtx(Mtx44 out, s32 id);
+    ml::CMat34* getCameraMtx(s32 id);
+    ml::CMat34* getCameraMtxInv(s32 id);
+    CScnItemCamera* findViewCamera(CView* view);
+    CScnItemCamera* getViewCamera(CView* view);
+    CView* getView(s32 id);
+
+    void setTimeScale(f32 scale);
+    void setPauseFlag(u8 flag);
+    void setStopFlag(u8 flag);
+    void setPalFixFlag(u8 flag);
+
     //0x000: vtable 1 (CTTask)
     //0x000-054: CTTask
     //0x054: vtable 2 (IWorkEvent)
@@ -119,4 +137,3 @@ class CScn;
 
 // Real C++ entry points defined in monolib/src/scn/CScn.cpp.
 f32 Scn_GetFrameDelta(void* view);
-void Scn_SetTimeScale(CScn* self, float value);

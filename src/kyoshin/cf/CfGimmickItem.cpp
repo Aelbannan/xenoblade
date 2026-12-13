@@ -133,7 +133,7 @@ cf::CfGimmickItem::CfGimmickItem(int rowId) {
 
 cf::CfGimmickItem::~CfGimmickItem() {
     CfGimmick_ClearManagerBinding(this);
-    CfGimmick_UnregisterSpawnedObject(&this->field_7C);
+    this->field_7C.UnregisterSpawnedObject();
 }
 
 void cf::CfGimmickItem::CfGimmick_Update() {
@@ -143,12 +143,12 @@ void cf::CfGimmickItem::CfGimmick_Update() {
     if (field_74 & kItemFlagWork) {
         if (field_66 & 1) {
             // Attach an item object at the placement point while working.
-            CfGimmick_UpdateProximity(&field_7C, &field_04, field_6A,
+            field_7C.UpdateProximity(&field_04, field_6A,
                           lbl_eu_8066844C, 0, 0);
         }
         field_74 &= ~kItemFlagWork;
     } else {
-        CfGimmick_UnregisterSpawnedObject(&field_7C);
+        field_7C.UnregisterSpawnedObject();
     }
 }
 

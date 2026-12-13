@@ -13,14 +13,11 @@
 // C-linkage imports (retail symbol names).
 // ---------------------------------------------------------------------------
 extern "C" {
-void CfGimmick_ClearManagerBinding(cf::CfGimmick* self);
-void CfGimmick_UnregisterSpawnedObject(CfGimmickReg* reg);
-void CfGimmick_BuildColliderMtx(cf::CfGimmickCollider* collider, const f32* basis, const ml::CVec3* point);
 void CfGimmick_LoadBdatAreaPosIndexed(cf::CfGimmick* self, f32* out, void* bdat, void* holder, int index);
 void CfGimmick_LoadBdatAreaRotationIndexed(cf::CfGimmick* self, f32* out, void* bdat, void* holder, int index);
 void CfGimmick_LoadBdatAreaExtentsIndexed(cf::CfGimmick* self, cf::CfGimmickCollider* out, void* bdat, void* holder,
                                           int index);
-void CfGimmick_UpdateProximity(CfGimmickReg* reg, const ml::CVec3* point, u16 resourceId, f32 radius, s32 mod, s32 arg);
+void CfGimmick_ClearManagerBinding(cf::CfGimmick* self);
 void CfGimmick_PostGimmickName(u16 resourceId);
 unsigned int CfGimmick_IsMessageSystemBusy(void);
 int CfGimmick_CheckPartyIdLoaded(cf::CfGimmick* self, CfGimmickObject* obj);
@@ -58,7 +55,7 @@ CfGimmickElv::CfGimmickElv(int row) {
     field_82 = 3;
 
     void* bdat = Bdat_GetTable_AA34();
-    void* holder = CfBdat::spCurElvGmFileData;
+    BdatFileData* holder = CfBdat::spCurElvGmFileData;
     field_64 = row;
 
     BdatValue gimId;
@@ -213,10 +210,10 @@ CfGimmickElv::CfGimmickElv(int row) {
 
 CfGimmickElv::~CfGimmickElv() {
     CfGimmick_ClearManagerBinding(this);
-    CfGimmick_UnregisterSpawnedObject(&field_7C);
-    CfGimmick_UnregisterSpawnedObject(&mMarkerB);
-    CfGimmick_UnregisterSpawnedObject(&mMarkerC);
-    CfGimmick_UnregisterSpawnedObject(&mMarkerD);
+    field_7C.UnregisterSpawnedObject();
+    mMarkerB.UnregisterSpawnedObject();
+    mMarkerC.UnregisterSpawnedObject();
+    mMarkerD.UnregisterSpawnedObject();
 }
 
 void CfGimmickElv::CfGimmick_Update() {
@@ -243,10 +240,10 @@ void CfGimmickElv::setLodVisible(int show) {
 }
 
 void CfGimmickElv::CfGimmick_UpdateColliderMatrix() {
-    CfGimmick_BuildColliderMtx(&mCollider, &field_04.x, &field_10);
-    CfGimmick_BuildColliderMtx(&mColliderB, &mPosB.x, &mRotB);
-    CfGimmick_BuildColliderMtx(&mColliderC, &mPosC.x, &mRotC);
-    CfGimmick_BuildColliderMtx(&mColliderD, &mPosD.x, &mRotD);
+    mCollider.BuildColliderMtx(&field_04.x, &field_10);
+    mColliderB.BuildColliderMtx(&mPosB.x, &mRotB);
+    mColliderC.BuildColliderMtx(&mPosC.x, &mRotC);
+    mColliderD.BuildColliderMtx(&mPosD.x, &mRotD);
 }
 
 // Keep the call-point markers spawned, and the shutter markers while the
@@ -260,14 +257,14 @@ void CfGimmickElv::updateMarkers() {
     }
     if (field_74 & 0x100) {
         if ((mRectypeC & 1) && (field_74 & 0x800000)) {
-            CfGimmick_UpdateProximity(&mMarkerC, &mPosC, field_6A, 5.0f, 1, 0);
+            mMarkerC.UpdateProximity(&mPosC, field_6A, 5.0f, 1, 0);
         }
         if ((mRectypeD & 1) && (field_74 & 0x1000000)) {
-            CfGimmick_UpdateProximity(&mMarkerD, &mPosD, field_6A, 5.0f, 1, 0);
+            mMarkerD.UpdateProximity(&mPosD, field_6A, 5.0f, 1, 0);
         }
     } else {
-        CfGimmick_UnregisterSpawnedObject(&mMarkerC);
-        CfGimmick_UnregisterSpawnedObject(&mMarkerD);
+        mMarkerC.UnregisterSpawnedObject();
+        mMarkerD.UnregisterSpawnedObject();
     }
     field_74 &= ~0x1E00100;
 }

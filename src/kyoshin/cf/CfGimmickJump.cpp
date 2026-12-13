@@ -12,13 +12,10 @@
 // ---------------------------------------------------------------------------
 extern "C" {
 void CfGimmick_ClearManagerBinding(cf::CfGimmick* self);
-void CfGimmick_UnregisterSpawnedObject(CfGimmickReg* reg);
-void CfGimmick_BuildColliderMtx(cf::CfGimmickCollider* collider, const f32* basis, const ml::CVec3* point);
 void CfGimmick_LoadBdatAreaPos(cf::CfGimmick* self, float* out, void* unused, void* holder);
 void CfGimmick_LoadBdatAreaExtents(cf::CfGimmick* self, cf::CfGimmickCollider* out, void* unused, void* holder);
 void CfGimmick_LoadBdatAreaRotation(cf::CfGimmick* self, f32* out, void* bdat, void* table);
 void CfGimmick_LoadBdatClAreaExtents(cf::CfGimmick* self, cf::CfGimmickCollider* out, void* bdat, void* holder);
-void CfGimmick_UpdateProximity(CfGimmickReg* reg, const ml::CVec3* point, u16 resourceId, f32 radius, s32 mod, s32 arg);
 void CfGimmick_PostGimmickName(u16 resourceId);
 unsigned int CfGimmick_IsMessageSystemBusy(void);
 int CfGimmick_CheckPartyIdLoaded(cf::CfGimmick* self, CfGimmickObject* obj);
@@ -161,16 +158,16 @@ CfGimmickJump::CfGimmickJump(int row) {
 
 CfGimmickJump::~CfGimmickJump() {
     CfGimmick_ClearManagerBinding(this);
-    CfGimmick_UnregisterSpawnedObject(&field_7C);
+    field_7C.UnregisterSpawnedObject();
 }
 
 void CfGimmickJump::CfGimmick_UpdateColliderMatrix() {
     mLiftCollider = mCollider;
-    CfGimmick_BuildColliderMtx(&mCollider, &field_04.x, &field_10);
+    mCollider.BuildColliderMtx(&field_04.x, &field_10);
     // The lift collider spans the whole rise.
     mLiftCollider.extents[1] = mTop;
-    CfGimmick_BuildColliderMtx(&mLiftCollider, &field_04.x, &field_10);
-    CfGimmick_BuildColliderMtx(&mClCollider, &field_04.x, &field_10);
+    mLiftCollider.BuildColliderMtx(&field_04.x, &field_10);
+    mClCollider.BuildColliderMtx(&field_04.x, &field_10);
 }
 
 void CfGimmickJump::CfGimmick_Update() {
@@ -182,11 +179,11 @@ void CfGimmickJump::CfGimmick_Update() {
 
     if ((field_74 & 0x400) != 0) {
         if ((field_66 & 1) != 0) {
-            CfGimmick_UpdateProximity(&field_7C, &field_04, field_6A, 5.0f, 0, 0);
+            field_7C.UpdateProximity(&field_04, field_6A, 5.0f, 0, 0);
         }
         field_74 &= ~0x400;
     } else {
-        CfGimmick_UnregisterSpawnedObject(&field_7C);
+        field_7C.UnregisterSpawnedObject();
     }
 }
 

@@ -276,7 +276,7 @@ void gimmickLockClearBinding(cf::CfGimmickLock* lock) {
 // inner region according to the placement kind (1/2 = door, 3/4 = lift shape)
 // and restart the unlock timer/state.
 void cf::CfGimmickLock::CfGimmick_UpdateColliderMatrix() {
-    CfGimmick_BuildColliderMtx(&mCollider, &field_04.x, &field_10);
+    mCollider.BuildColliderMtx(&field_04.x, &field_10);
 
     // Branchy bool so MWCC keeps the retail li/beq shape (not a bit extract).
     int flag = 0;

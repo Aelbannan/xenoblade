@@ -2389,3 +2389,16 @@ the last function in the TU's `.text`.
   setMoveSpeed(Gated), releaseVoiceHandle, syncRegionToPos, setMoveModeField, setFlag6C9Bit0,
   attachMoveRegion, getSelfIfActive, getBdatNameCol7/11, checkSubCounter. To finish: type each caller
   (receiver = cf::CfObjectMove*, the def's arg types) one TU at a time and settle the header conflicts.
+- cf::CfGimmickObject should derive from cf::CfGimmick (2026-12-13). Evidence: the hand vtable
+  `lbl_eu_80534F70` (defined in CfResTboxImpl.cpp for .data order) has the RTTI base list IObjectInfo,
+  CfGimmick, slot 0x0C is the inherited `CfGimmick::releaseEffect`, and slots 0x10..0x20 are this
+  class's overrides (GimObjDriveStepMachine/SetBusyBit/ClearStepBits/FinishStep/RebuildColliders ->
+  CfGimmick_Update/GimNoopB/C/D/CfGimmick_UpdateColliderMatrix). The ctor calls the CfGimmick ctor
+  and the fields 0x04..0x83 replicate CfGimmick's. Until that derivation lands, six CfGimmick helpers
+  stay free functions because CfGimmickObject.cpp calls them on its own receiver:
+  CfGimmick_LoadBdatAreaPos/Extents/ClAreaExtents/Rotation, CfGimmick_ClearManagerBinding,
+  CfGimmick_CheckPartyIdLoaded (callers pass the registered `::CfGimmickObject*`; check whether
+  gGimmickPartyId should be that pointer type instead of u32). Also still free:
+  CfGimmick_LoadBdatArea{Pos,Extents,Rotation}Indexed (their `void** bdatTable` is unused; callers pass
+  Bdat_GetTable_AA34()'s `void*`, so the param needs the real table-set type first). The five checkers stay free (reached
+  through the jumptable_eu_80535830 function-pointer table).

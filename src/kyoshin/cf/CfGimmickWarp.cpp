@@ -16,14 +16,11 @@
 // C-linkage imports (retail symbol names).
 // ---------------------------------------------------------------------------
 extern "C" {
-void CfGimmick_ClearManagerBinding(cf::CfGimmick* self);
-void CfGimmick_UnregisterSpawnedObject(CfGimmickReg* reg);
-void CfGimmick_BuildColliderMtx(cf::CfGimmickCollider* collider, const f32* basis, const ml::CVec3* point);
 void CfGimmick_LoadBdatAreaPosIndexed(cf::CfGimmick* self, f32* out, void* bdat, void* holder, int index);
 void CfGimmick_LoadBdatAreaRotationIndexed(cf::CfGimmick* self, f32* out, void* bdat, void* holder, int index);
 void CfGimmick_LoadBdatAreaExtentsIndexed(cf::CfGimmick* self, cf::CfGimmickCollider* out, void* bdat, void* holder,
                                           int index);
-void CfGimmick_UpdateProximity(CfGimmickReg* reg, const ml::CVec3* point, u16 resourceId, f32 radius, s32 mod, s32 arg);
+void CfGimmick_ClearManagerBinding(cf::CfGimmick* self);
 void CfGimmick_PostGimmickName(u16 resourceId);
 unsigned int CfGimmick_IsMessageSystemBusy(void);
 int CfGimmick_CheckPartyIdLoaded(cf::CfGimmick* self, CfGimmickObject* obj);
@@ -76,7 +73,7 @@ CfGimmickWarp::CfGimmickWarp(int row) {
     field_82 = 4;
 
     void* bdat = Bdat_GetTable_AA34();
-    void* holder = CfBdat::spCurWarpGmFileData;
+    BdatFileData* holder = CfBdat::spCurWarpGmFileData;
     field_64 = row;
 
     BdatValue gimId;
@@ -148,23 +145,23 @@ CfGimmickWarp::CfGimmickWarp(int row) {
 
 CfGimmickWarp::~CfGimmickWarp() {
     CfGimmick_ClearManagerBinding(this);
-    CfGimmick_UnregisterSpawnedObject(&field_7C);
-    CfGimmick_UnregisterSpawnedObject(&mProximityB);
+    field_7C.UnregisterSpawnedObject();
+    mProximityB.UnregisterSpawnedObject();
 }
 
 void CfGimmickWarp::CfGimmick_Update() {
     (this->*sStateFuncs[mState])();
     if ((field_74 & 0x10) != 0) {
         if ((field_66 & 1) != 0) {
-            CfGimmick_UpdateProximity(&field_7C, &field_04, field_6A, 5.0f, 0, 0);
+            field_7C.UpdateProximity(&field_04, field_6A, 5.0f, 0, 0);
         }
         if ((mRectypeB & 1) != 0) {
-            CfGimmick_UpdateProximity(&mProximityB, &mPosB, field_6A, 5.0f, 0, 0);
+            mProximityB.UpdateProximity(&mPosB, field_6A, 5.0f, 0, 0);
         }
         field_74 &= ~0x10;
     } else {
-        CfGimmick_UnregisterSpawnedObject(&field_7C);
-        CfGimmick_UnregisterSpawnedObject(&mProximityB);
+        field_7C.UnregisterSpawnedObject();
+        mProximityB.UnregisterSpawnedObject();
     }
 }
 
@@ -177,8 +174,8 @@ void CfGimmickWarp::releaseEffect(CfObjectEff* eff) {
 }
 
 void CfGimmickWarp::CfGimmick_UpdateColliderMatrix() {
-    CfGimmick_BuildColliderMtx(&mCollider, &field_04.x, &field_10);
-    CfGimmick_BuildColliderMtx(&mColliderB, &mPosB.x, &mRotB);
+    mCollider.BuildColliderMtx(&field_04.x, &field_10);
+    mColliderB.BuildColliderMtx(&mPosB.x, &mRotB);
 }
 
 inline void CfGimmickWarp::releaseEffects() {

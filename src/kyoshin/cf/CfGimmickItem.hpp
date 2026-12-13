@@ -62,12 +62,9 @@ typedef void (CfGimmickItem::*CfGimmickItemState)();
 // ---------------------------------------------------------------------------
 extern "C" {
 void CfGimmick_ClearManagerBinding(cf::CfGimmick* self);
-void CfGimmick_UnregisterSpawnedObject(CfGimmickReg* self);                     // unregister field_7C object
 void CfGimmick_PostGimmickName(unsigned short id);
 unsigned int CfGimmick_IsMessageSystemBusy(void);
 
-void CfGimmick_UpdateProximity(CfGimmickReg* reg, const ml::CVec3* point,
-                   unsigned short c, float d, int e, int g);
 s32 CItem_consumeFamilyCnt(u32 family, s32 count);
 void CItem_thunkAllocRecord(u32 a, u32 b);
 

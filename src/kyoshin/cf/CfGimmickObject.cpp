@@ -292,14 +292,14 @@ extern "C" cf::CfGimmickObject* __ct__cf_CfGimmickObject(
 // Rebuild both collider matrices from the object's basis (+0x04) and the
 // reference point (+0x10); collider A lives at +0x1C, collider B at +0xF4.
 void GimObjRebuildColliders(cf::CfGimmickObject* gimObj) {
-    CfGimmick_BuildColliderMtx(&gimObj->field_1C, gimObj->field_04, &gimObj->field_10);
-    CfGimmick_BuildColliderMtx(&gimObj->field_F4, gimObj->field_04, &gimObj->field_10);
+    gimObj->field_1C.BuildColliderMtx(gimObj->field_04, &gimObj->field_10);
+    gimObj->field_F4.BuildColliderMtx(gimObj->field_04, &gimObj->field_10);
 }
 
 cf::CfGimmickObject::~CfGimmickObject() {
     *(void**)this = (void*)lbl_eu_80534F70;
     CfGimmick_ClearManagerBinding((void*)this);
-    CfGimmick_UnregisterSpawnedObject(&this->field_7C);
+    this->field_7C.UnregisterSpawnedObject();
     __dt__Q22cf9CfGimmickFv((void*)this, 0);
     // MWCC appends the deleting-dtor prologue (null guard) and epilogue
     // (delete-flag ? operator delete(this) : skip) automatically.
@@ -1168,7 +1168,7 @@ int GimObjTickStepCountdown(cf::CfGimmickObject* gimObj) {
 }
 
 // GimObjCleanupStepMachine - step-machine cleanup: resolves the +0x6A area registration
-// (CfGimmick_UpdateProximity / CfGimmick_UnregisterSpawnedObject), runs the +0x180 effect countdown
+// (CfGimmickReg::UpdateProximity / CfGimmickReg::UnregisterSpawnedObject), runs the +0x180 effect countdown
 // (Scn_GetFrameDelta delta; on expiry notify CfGimmick_ClearManagerBinding, otherwise scale the
 // remaining time into setChildV40__'s position vector), and plays / refreshes
 // the step sound selected by field_192 (playActorSound for kind 3,
@@ -1176,10 +1176,10 @@ int GimObjTickStepCountdown(cf::CfGimmickObject* gimObj) {
 // volume (CfSoundMan_TouchSlotById +0x1C) is forced to 0/1 by the global 0x8 flag.
 void GimObjCleanupStepMachine(cf::CfGimmickObject* self) {
     if (self->isFlag(0x40000) && !(gGimmickPartyFlags & 0x8)) {
-        CfGimmick_UpdateProximity(&self->field_7C, (const ml::CVec3*)self->field_04, self->field_6A, 5.0f, 0, 0);
+        self->field_7C.UpdateProximity((const ml::CVec3*)self->field_04, self->field_6A, 5.0f, 0, 0);
         self->clrFlag(0x40000);
     } else {
-        CfGimmick_UnregisterSpawnedObject(&self->field_7C);
+        self->field_7C.UnregisterSpawnedObject();
     }
 
     if (self->field_180) {

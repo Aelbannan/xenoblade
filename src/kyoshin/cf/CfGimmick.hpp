@@ -9,6 +9,7 @@
 
 // Forward declarations for the C-linkage imports below.
 class UnkClass_805764CC;
+struct BdatFileData;
 namespace cf { class CfObjectMove; }
 
 // Container whose first member (0x00) is a registered-object pointer used by
@@ -16,6 +17,9 @@ namespace cf { class CfObjectMove; }
 struct CfGimmickObject;  // defined below
 struct CfGimmickReg {
     CfGimmickObject* field_00;
+
+    void UnregisterSpawnedObject();
+    void UpdateProximity(const ml::CVec3* point, s32 index, f32 radius, s32 mod, s32 arg7);
 };
 
 namespace cf {
@@ -32,6 +36,8 @@ struct CfGimmickCollider {
     /* 0x30 */ f32 extents[4];  // radius / half-width, vertical high, vertical low, depth
     /* 0x40 */ f32 distance;    // squared interaction distance
     /* 0x44 */ u32 kind;        // placement kind (0..4)
+
+    void BuildColliderMtx(const f32* basis, const ml::CVec3* point);
 };
 
 class CfGimmick : public IObjectInfo {
@@ -63,6 +69,8 @@ public:
     /* 0x82 */ u16 field_82;   // gimmick type id (set by the derived ctors)
 
     int CfGimmick_CheckerKind0Always();
+    void StopManagedSound();
+    void PushRefreshValue(float value);
 
     // Set or clear global gimmick flag 0x80 and record the value.
     void setGlobalFlag80AndValue(int flag, u32 value);

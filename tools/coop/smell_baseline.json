@@ -1609,16 +1609,16 @@
    "void_ptr": 145
   },
   "src/kyoshin/cf/CfGimmick.cpp": {
-   "extern_c_nonlbl_decl": 18,
-   "extern_c_nonlbl_def": 23,
+   "extern_c_nonlbl_decl": 16,
+   "extern_c_nonlbl_def": 21,
    "goto_count": 4,
-   "pseudo_member": 19,
+   "pseudo_member": 14,
    "void_ptr": 2
   },
   "src/kyoshin/cf/CfGimmickElv.cpp": {
-   "extern_c_nonlbl_decl": 20,
+   "extern_c_nonlbl_decl": 17,
    "self_params": 5,
-   "void_ptr": 10
+   "void_ptr": 9
   },
   "src/kyoshin/cf/CfGimmickEne.cpp": {
    "extern_c_nonlbl_decl": 5,
@@ -1630,7 +1630,7 @@
    "void_ptr": 1
   },
   "src/kyoshin/cf/CfGimmickJump.cpp": {
-   "extern_c_nonlbl_decl": 17,
+   "extern_c_nonlbl_decl": 14,
    "self_params": 10,
    "void_ptr": 7
   },
@@ -1652,9 +1652,9 @@
    "void_ptr": 1
   },
   "src/kyoshin/cf/CfGimmickWarp.cpp": {
-   "extern_c_nonlbl_decl": 20,
+   "extern_c_nonlbl_decl": 17,
    "self_params": 6,
-   "void_ptr": 7
+   "void_ptr": 6
   },
   "src/kyoshin/cf/CfHikariItemManager.cpp": {
    "extern_c_nonlbl_decl": 1,

@@ -66,7 +66,6 @@ typedef void* (*CfGimmickLockGetTargetFn)(void*);
 
 // CfGimmick TU helpers (defined in CfGimmick.cpp).
 extern "C" void CfGimmick_ClearManagerBinding(cf::CfGimmick* self);
-extern "C" void CfGimmick_BuildColliderMtx(cf::CfGimmickCollider* collider, const f32* basis, const ml::CVec3* point);
 extern "C" void CfGimmick_LoadBdatAreaPos(cf::CfGimmick* self, float* out, void* unused, void* holder);
 extern "C" void CfGimmick_LoadBdatAreaExtents(cf::CfGimmick* self, cf::CfGimmickCollider* out, void* unused, void* holder);
 extern "C" void CfGimmick_LoadBdatAreaRotation(cf::CfGimmick* self, f32* out, void* bdat, void* table);

@@ -46,8 +46,8 @@ public:
     f32 field_1004;                  // 0x1004
     u8 field_1008[2];                // 0x1008-0x1009: per-page entry counts (field_1008[page])
     u8 mPageIndex;                   // 0x100A: page index for entry lookup (<< 11)
-    s16 field_100C;                  // 0x100C (s16; PlayAward_RequestOpen reads it via a u16 cast)
-    s16 field_100E;                  // 0x100E (s16; PlayAward_RequestOpen reads it via a u16 cast)
+    s16 field_100C;                  // 0x100C (s16; CPlayAwardList::RequestOpen reads it via a u16 cast)
+    s16 field_100E;                  // 0x100E (s16; CPlayAwardList::RequestOpen reads it via a u16 cast)
 };
 
 // Minimal mirror of cf::CfPadData (see kyoshin/cf/CfPadData.hpp; the real
@@ -95,7 +95,7 @@ struct CPlayAwardPaneUser {
 
 // Object behind CPlayAwardList::field_0x2C: only observed uses are `delete`
 // through the virtual dtor (vtable +0x08) and passing the pointer bits as the
-// second award text attr (PlayAward_RefreshEntryPanes). Never constructed here, so the dtor
+// second award text attr (CPlayAwardList::RefreshEntryPanes). Never constructed here, so the dtor
 // stays undefined and no vtable is emitted.
 class CPlayAwardAttrObj {
 public:
@@ -108,34 +108,59 @@ public:
     virtual ~CPlayAwardList();
     virtual bool OnFileEvent(CEventFile* event);
 
+    void LoadLayouts();
+    void UpdateList();
+    void DrawList(nw4r::lyt::DrawInfo* drawInfo);
+    void ReleaseList();
+    int IsListReady();
+    int IsReadyFlag();
+    void RequestOpen();
+    void RequestClose();
+    void MoveCursorUp();
+    void MoveCursorDown();
+    void ScrollPageUp();
+    void ScrollPageDown();
+    void FlipPage();
+    s32 GetPageCue();
+    void FinishOpenAnimA();
+    void FinishOpenAnimB();
+    void FinishCloseAnimA();
+    void FinishCloseAnimB();
+    void BindCloseAnims();
+    void BindOpenAnims();
+    void RefreshEntryPanes();
+    void RefreshCursor();
+    void RefreshPageTitles();
+    void LoadEntries();
+
     // Layout (IWorkEvent base at 0x00-0x03, then members):
     // 0x04-0x13: UnkClass_8045F564 layout memory region
     // 0x14/0x18: CDeviceFile read handles (readFile / readCommonArchiveFile)
-    // 0x20:      Layout* render target (drawn by PlayAward_DrawList)
-    // 0x24:      AnimTransform* reverse-advance target (PlayAward_FinishCloseAnimB/80271480)
-    // 0x28:      AnimTransform* reverse-advance target (PlayAward_FinishCloseAnimA)
+    // 0x20:      Layout* render target (drawn by CPlayAwardList::DrawList)
+    // 0x24:      AnimTransform* reverse-advance target (CPlayAwardList::FinishCloseAnimB/80271480)
+    // 0x28:      AnimTransform* reverse-advance target (CPlayAwardList::FinishCloseAnimA)
     // 0x30-0x47: cursor region (drawn via CBaseCur::DrawLayout)
     // 0x48-0x87: CScrollBar region (0x40, opaque)
-    // 0x88:      render gate (nonzero enables PlayAward_DrawList) | 0x89: state byte
+    // 0x88:      render gate (nonzero enables CPlayAwardList::DrawList) | 0x89: state byte
     // 0x8A/0x8B: flag bytes
     // 0x8C/0x8E: s16 scroll position fields | 0x90: page byte | 0x94: entry array
     UnkClass_8045F564 mMemRegion;           // 0x04-0x13: layout memory region
     CFileHandle* mFileHandle;               // 0x14: readFile handle
     CFileHandle* mFileHandle2;              // 0x18: readCommonArchiveFile handle
-    nw4r::lyt::ArcResourceAccessor* mArcAccessor1C; // 0x1C: layout arc accessor (freed by PlayAward_ReleaseList)
-    nw4r::lyt::Layout* mLayout20;           // 0x20: layout drawn by PlayAward_DrawList
+    nw4r::lyt::ArcResourceAccessor* mArcAccessor1C; // 0x1C: layout arc accessor (freed by CPlayAwardList::ReleaseList)
+    nw4r::lyt::Layout* mLayout20;           // 0x20: layout drawn by CPlayAwardList::DrawList
     nw4r::lyt::AnimTransform* mAnimTrans24; // 0x24
     nw4r::lyt::AnimTransform* mAnimTrans28; // 0x28
-    u32 field_0x2C;                         // 0x2C: second award text color/attr (PlayAward_RefreshEntryPanes)
+    u32 field_0x2C;                         // 0x2C: second award text color/attr (CPlayAwardList::RefreshEntryPanes)
     CCur18 mCursor;                         // 0x30-0x47
     CScrollBar mScrollBar;                  // 0x48-0x87
-    u8 field_0x88;                          // 0x88: render gate checked by PlayAward_DrawList
+    u8 field_0x88;                          // 0x88: render gate checked by CPlayAwardList::DrawList
     u8 field_0x89;                          // 0x89: state byte (5/0/2 on transitions)
-    u8 field_0x8A;                          // 0x8A: checked by PlayAward_IsListReady
+    u8 field_0x8A;                          // 0x8A: checked by CPlayAwardList::IsListReady
     u8 field_0x8B;                          // 0x8B: some state/flag byte
     s16 field_0x8C;                         // 0x8C: scroll position (halfword)
     s16 field_0x8E;                         // 0x8E: scroll offset (halfword)
-    s8 field_0x90;                          // 0x90: page byte used by PlayAward_GetPageCue
+    s8 field_0x90;                          // 0x90: page byte used by CPlayAwardList::GetPageCue
     CPlayAwardEntryArray mEntryArray;       // 0x94: 512-entry array + state fields
 };
 
@@ -169,11 +194,11 @@ public:
 // MWCC runtime operator delete (freeing dtor helper).
 
 // .sdata2 float pool: 1.0f -- animation frame step for the award list
-// open/close transitions (PlayAward_FinishCloseAnimA / PlayAward_FinishCloseAnimB / PlayAward_FinishOpenAnimA).
+// open/close transitions (CPlayAwardList::FinishCloseAnimA / CPlayAwardList::FinishCloseAnimB / CPlayAwardList::FinishOpenAnimA).
 extern const float lbl_eu_806689C0;
 
 // .sdata2 float pool: entry-array init constant (PlayAward_InitEntryArray) and the
-// scrollbar init vector for PlayAward_RequestOpen (x/y at 806689B8/BC, z at 806689A8).
+// scrollbar init vector for CPlayAwardList::RequestOpen (x/y at 806689B8/BC, z at 806689A8).
 extern const float lbl_eu_806689A8;
 extern const float lbl_eu_806689B8;
 extern const float lbl_eu_806689BC;
@@ -184,7 +209,7 @@ extern const float lbl_eu_8066899C;
 extern const float lbl_eu_806689A0;
 
 // .sdata2 double pool: 2^52 (0x4330000000000000) -- unsigned->float conversion
-// constant for the award texture row/column sizes (PlayAward_RefreshPageTitles). The lfd
+// constant for the award texture row/column sizes (CPlayAwardList::RefreshPageTitles). The lfd
 // reloc binds a TU-local pool entry (@N) that cannot be named in source
 // (makecrystal precedent); the value matches the retail symbol.
 extern const double lbl_eu_806689B0;
@@ -216,38 +241,14 @@ extern const float lbl_eu_80668998;
 // Retail-unmangled free functions of this unit (US retail strips the
 // mangling). C linkage keeps call relocs on the bare retail names.
 // Return types are int (not u8) so callers compare with cmpwi directly.
-extern "C" int PlayAward_IsReadyFlag(CPlayAwardList* self);
-extern "C" void PlayAward_BindCloseAnims(CPlayAwardList* self);
-extern "C" void PlayAward_BindOpenAnims(CPlayAwardList* self);
-extern "C" void PlayAward_RefreshCursor(CPlayAwardList* self);
-extern "C" void PlayAward_ReleaseList(CPlayAwardList* self);
-extern "C" int PlayAward_IsListReady(CPlayAwardList* self);
-extern "C" void PlayAward_RequestOpen(CPlayAwardList* self);
-extern "C" void PlayAward_FinishOpenAnimA(CPlayAwardList* self);
-extern "C" void PlayAward_FinishOpenAnimB(CPlayAwardList* self);
-extern "C" void PlayAward_FinishCloseAnimA(CPlayAwardList* self);
-extern "C" void PlayAward_FinishCloseAnimB(CPlayAwardList* self);
-extern "C" void PlayAward_RefreshEntryPanes(CPlayAwardList* self);
-extern "C" void PlayAward_FlipPage(CPlayAwardList* self);
-extern "C" void PlayAward_MoveCursorUp(CPlayAwardList* self);
-extern "C" void PlayAward_ScrollPageDown(CPlayAwardList* self);
-extern "C" void PlayAward_MoveCursorDown(CPlayAwardList* self);
-extern "C" void PlayAward_LoadEntries(CPlayAwardList* self);
-extern "C" void PlayAward_RefreshPageTitles(CPlayAwardList* self);
 extern "C" void PlayAward_BuildEntries(CPlayAwardEntryArray* self);
-extern "C" void PlayAward_DrawList(CPlayAwardList* self, nw4r::lyt::DrawInfo* drawInfo);
 extern "C" u8* PlayAward_FindEntry(CPlayAwardEntryArray* self, int param);
 
 // Per-frame list update (retail-unmangled name; same C-linkage scheme as
 // the rest of this unit).
-extern "C" void PlayAward_UpdateList(CPlayAwardList* self);
-extern "C" void PlayAward_LoadLayouts(CPlayAwardList* self);
 extern "C" void PlayAward_CopyEntry(CPlayAwardEntry* dst, const CPlayAwardEntry* src);
-extern "C" void PlayAward_ScrollPageUp(CPlayAwardList* self);
-extern "C" s32 PlayAward_GetPageCue(CPlayAwardList* self);
 
 // Award-list state handlers / helpers (retail-unmangled names; see above).
-extern "C" void PlayAward_RequestClose(CPlayAwardList* self);
 
 
 // Title/help bar idle query -- free-function form of CTitleAHelp::isIdle()
@@ -272,7 +273,7 @@ extern "C" void PlayAward_RequestClose(CPlayAwardList* self);
 extern "C" void ArtsInfo_SetReadyFlag();
 
 // Shared layout-arc resource manager (retail-unmangled; ArcResourceAccessor
-// with GetResource at vtable +0x0C, used by PlayAward_RefreshPageTitles).
+// with GetResource at vtable +0x0C, used by CPlayAwardList::RefreshPageTitles).
 
 // CfGameManager controller-type query (retail pre-mangled name; declared
 // under C linkage so calls bind the literal identifier).
@@ -280,7 +281,7 @@ extern "C" void ArtsInfo_SetReadyFlag();
 
 // Cursor draw import (retail-unmangled name).
 
-// Cursor/scrollbar helpers used by the close sequence (PlayAward_RequestClose).
+// Cursor/scrollbar helpers used by the close sequence (CPlayAwardList::RequestClose).
 
 // Layout text-binding helper (retail-unmangled; 3rd arg is the raw text word).
 

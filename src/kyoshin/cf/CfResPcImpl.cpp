@@ -301,43 +301,43 @@ void CfResPcImpl_teardownLookupEntry(cf::CfResPcImpl* impl) {
     impl->field_00->mField6E0 = 0;
 }
 
-// CfResPcImpl_requestResourceByBits - PC resource request: when arg2 != 0 and the state at
+// CfResPcImpl::requestResourceByBits - PC resource request: when arg2 != 0 and the state at
 // field_0A is valid, queries the resource table with (state, arg2, 3); on
 // success dispatches the secondary vtable slot +0x30 with (arg3, arg2) and
 // sets parent flag bits 0x20/0x40/0x80/0x100/0x200 for arg3 == 1..5, then
 // resets the handler index field_08 to 1. Returns whether the query
 // succeeded (retail neg/or/srwi normalize reused for branch+return).
-int CfResPcImpl_requestResourceByBits(cf::CfResPcImpl* impl, u32 arg2, u32 arg3) {
+int cf::CfResPcImpl::requestResourceByBits(u32 arg2, u32 arg3) {
     if (arg2 == 0) {
         return 0;
     }
-    s16 state = impl->field_0A;
+    s16 state = field_0A;
     if (state < 0) {
         return 0;
     }
     int ret = CfRes_tryResolveByBits(state, arg2, 3);
     int ok = (u32)(-ret | ret) >> 31;
     if (ok) {
-        (impl)->CfResPcImpl_setSlotTableEntry(arg3, arg2);
+        (this)->CfResPcImpl_setSlotTableEntry(arg3, arg2);
         if ((int)arg3 == 1) {
-            impl->field_00->field_0x6C |= 0x20;
+            field_00->field_0x6C |= 0x20;
         } else if ((int)arg3 == 2) {
-            impl->field_00->field_0x6C |= 0x40;
+            field_00->field_0x6C |= 0x40;
         } else if ((int)arg3 == 3) {
-            impl->field_00->field_0x6C |= 0x80;
+            field_00->field_0x6C |= 0x80;
         } else if ((int)arg3 == 4) {
-            impl->field_00->field_0x6C |= 0x100;
+            field_00->field_0x6C |= 0x100;
         } else if ((int)arg3 == 5) {
-            impl->field_00->field_0x6C |= 0x200;
+            field_00->field_0x6C |= 0x200;
         }
-        impl->field_08 = 1;
+        field_08 = 1;
     }
     return ok;
 }
 
-// retail: clrlwi r5, r4, 22; b CfResPcImpl_requestResourceByBits (r5 = arg2 & 0x3FF)
+// retail: clrlwi r5, r4, 22; b CfResPcImpl::requestResourceByBits (r5 = arg2 & 0x3FF)
 extern "C" void CfResPcImpl_requestResourceMasked(cf::CfResPcImpl* impl, u32 a, u32 b){
-    CfResPcImpl_requestResourceByBits(impl, a, a & 0x3FF);
+    impl->requestResourceByBits(a, a & 0x3FF);
 }
 
 // CfResPcImpl_probeAndDispatch0 - PC lookup probe: when the state at field_0A is valid,
@@ -650,7 +650,7 @@ void CfResPcImpl_reload(cf::CfResPcImpl* impl) {
             v = (int)slotRes;
             (impl)->CfResPcImpl_setSlotTableEntry(i, slotRes);
         }
-        CfResPcImpl_requestResourceByBits((cf::CfResPcImpl*)impl, (u32)v, (u32)i);
+        ((cf::CfResPcImpl*)impl)->requestResourceByBits((u32)v, (u32)i);
     }
     if (impl->field_00->unk64 & 0x2) {
         impl->field_00->setModelListLock(1);
@@ -1201,15 +1201,15 @@ int CfResPcImpl_handleFileEventLoad(cf::CfResPcFileHost* impl, u32 arg2, u32 arg
     return result;
 }
 
-// CfResPcImpl_requestResourceLoad - PC resource load request: when CfRes_resolveSelfPacked(arg3, 5)
+// CfResPcImpl::requestResourceLoad - PC resource load request: when CfRes_resolveSelfPacked(arg3, 5)
 // succeeds, clears the game-manager mode flag bit 16 (0x10000); otherwise
 // runs the 0x26 event with (arg2+1, arg3) and reports success.
-int CfResPcImpl_requestResourceLoad(cf::CfResPcImpl* impl, int arg2, int arg3) {
+int cf::CfResPcImpl::requestResourceLoad(int arg2, int arg3) {
     int result = 0;
     if (CfRes_resolveSelfPacked((void*)arg3, 5) != 0) {
         gmPauseFlags &= ~0x10000;
     } else {
-        pushBackwards((u32)impl, 0x26, (u16)(arg2 + 1), (u32)arg3, 0, 0);
+        pushBackwards((u32)this, 0x26, (u16)(arg2 + 1), (u32)arg3, 0, 0);
         result = 1;
     }
     return result;

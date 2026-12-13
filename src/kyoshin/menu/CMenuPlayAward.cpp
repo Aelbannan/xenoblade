@@ -53,7 +53,7 @@ void CMenuPlayAward::Init() {
     mTitleAHelp.CTitleAHelp_load();
 
     mPlayAwardList = CPlayAwardList(0);
-    PlayAward_LoadLayouts(&mPlayAwardList);
+    mPlayAwardList.LoadLayouts();
 
     // Register this screen as a render callback on the owning scene.
     mScene->addRenderCB(this, 0xd, 0);
@@ -66,7 +66,7 @@ void CMenuPlayAward::Term() {
 
     mBgTex.BgTex_Release_3D9C();
     mTitleAHelp.teardown();
-    PlayAward_ReleaseList(&mPlayAwardList);
+    mPlayAwardList.ReleaseList();
 
     sInstance = 0;
     cf::CfGameManager::setPresentationFlag(0);
@@ -113,7 +113,7 @@ void CMenuPlayAward::Move() {
 
     mBgTex.BgTex_Tick_3D54();
     mTitleAHelp.updateHelp();
-    PlayAward_UpdateList(&mPlayAwardList);
+    mPlayAwardList.UpdateList();
 }
 
 void CMenuPlayAward::cbRenderBefore(CScn*) {
@@ -125,7 +125,7 @@ void CMenuPlayAward::cbRenderBefore(CScn*) {
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
     mBgTex.BgTex_Draw_3D7C(&drawInfo);
-    PlayAward_DrawList(&mPlayAwardList, &drawInfo);
+    mPlayAwardList.DrawList(&drawInfo);
     mTitleAHelp.drawHelp(&drawInfo);
 }
 
@@ -151,9 +151,9 @@ unsigned long PlayAward_IsActive(void) { return CMenuPlayAward::sInstance != 0; 
 void CMenuPlayAward::PlayAward_Phase0_ShowHelp() {
     if (mBgTex.BgTex_IsLoaded_3E34() != 0
         && mTitleAHelp.isInitialized() != 0
-        && PlayAward_IsListReady(&mPlayAwardList) != 0) {
+        && mPlayAwardList.IsListReady() != 0) {
         mTitleAHelp.func_801C412C();
-        PlayAward_RequestOpen(&mPlayAwardList);
+        mPlayAwardList.RequestOpen();
         mField1160 = 1;
         playUISound(0x6d);
     }
@@ -162,7 +162,7 @@ void CMenuPlayAward::PlayAward_Phase0_ShowHelp() {
 // Help-bar show: when the title/help bar is idle and the award list is in its
 // "ready" state, display the help bar (byte at 0x1160 = 2).
 void CMenuPlayAward::PlayAward_Phase1_Advance() {
-    if (mTitleAHelp.func_801C4124() != 0 && PlayAward_IsReadyFlag(&mPlayAwardList) != 0) {
+    if (mTitleAHelp.func_801C4124() != 0 && mPlayAwardList.IsReadyFlag() != 0) {
         mField1160 = 2;
     }
 }
@@ -210,27 +210,27 @@ void CMenuPlayAward::PlayAward_Phase2_HandleInput() {
         // nothing -- blocks the remaining input handlers
     } else if (right) {
         mTitleAHelp.beginClose();
-        PlayAward_RequestClose(&mPlayAwardList);
+        mPlayAwardList.RequestClose();
         mField1160 = 3;
     } else if (up) {
-        PlayAward_MoveCursorUp(&mPlayAwardList);
+        mPlayAwardList.MoveCursorUp();
     } else if (down) {
-        PlayAward_MoveCursorDown(&mPlayAwardList);
+        mPlayAwardList.MoveCursorDown();
     } else if (pageUp) {
-        PlayAward_ScrollPageUp(&mPlayAwardList);
+        mPlayAwardList.ScrollPageUp();
     } else if (pageDown) {
-        PlayAward_ScrollPageDown(&mPlayAwardList);
+        mPlayAwardList.ScrollPageDown();
     } else if (pageLeft) {
-        PlayAward_FlipPage(&mPlayAwardList);
+        mPlayAwardList.FlipPage();
     }
-    s32 page = PlayAward_GetPageCue(&mPlayAwardList);
+    s32 page = mPlayAwardList.GetPageCue();
     mTitleAHelp.layoutHelpRow((u8)page);
 }
 
 // Help-bar hide: when the title/help bar is idle and the award list is in its
 // "ready" state, mark the menu as closing (byte at 0x54 = 1).
 void CMenuPlayAward::PlayAward_Phase3_RequestClose() {
-    if (mTitleAHelp.func_801C4124() != 0 && PlayAward_IsReadyFlag(&mPlayAwardList) != 0) {
+    if (mTitleAHelp.func_801C4124() != 0 && mPlayAwardList.IsReadyFlag() != 0) {
         mField54 = 1;
     }
 }

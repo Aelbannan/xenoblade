@@ -217,6 +217,8 @@ struct CfResPcImplPrefix {
 class __declspec(novtable) CfResPcImpl : public CfResPcImplPrefix {
 public:
     CfResPcImpl();
+    int requestResourceByBits(u32 arg2, u32 arg3);
+    int requestResourceLoad(int arg2, int arg3);
     virtual ~CfResPcImpl();                 // 0x08
     virtual void CfResPcImpl_dispatchReloadHandler();           // 0x0C
     virtual void CfResPcImpl_cleanupStateCounters();           // 0x10
@@ -411,7 +413,7 @@ extern "C" cf::CfResPcSoundSlotEntry* CfSoundMan_TouchSlotById(u16 handle);
 extern "C" void CfModel_ReleaseAll(cf::CfObjectModel* self);
 char* CfRes_getInstPtr170();
 
-// C-ABI imports used by CfResPcImpl_euReregisterOnFlag / CfResPcImpl_notifyReloadSimple / CfResPcImpl_requestResourceLoad /
+// C-ABI imports used by CfResPcImpl_euReregisterOnFlag / CfResPcImpl_notifyReloadSimple / CfResPcImpl::requestResourceLoad /
 // CfResPcImpl_loadPlayerOrEvent2 (defined in CfRes.cpp / CfSoundMan.cpp /
 // CfGameManagerUnityHelpers.hpp). extern "C" keeps the call-site relocs at
 // the plain retail names.
@@ -426,7 +428,7 @@ extern "C" void loadPlayerResources__Q22cf13CfGameManagerFv(u32 first, u32 secon
 extern "C" void CTaskGame_setLoadScreen(int a, int b);
 
 // Game-manager flag words read/written by CfResPcImpl_handleMapChangeEvent / CfResPcImpl_loadFileEventTable /
-// CfResPcImpl_requestResourceLoad / CfResPcImpl_reloadMapSection.
+// CfResPcImpl::requestResourceLoad / CfResPcImpl_reloadMapSection.
 extern u32 gmPauseFlags;
 extern u16 gmGlobalFlag46;
 extern u16 gmGlobalFlag42;  // current area id (written by CfResPcImpl_reloadMapSection)

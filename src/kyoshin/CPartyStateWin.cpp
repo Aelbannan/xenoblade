@@ -395,7 +395,7 @@ void CPartyStateWin::TeardownWindow() {
 // When the equip model display (+0x3090) is active, mark the +0x6BE4 state
 // byte 7 and run the +0x18 sub-object init.
 void CPartyStateWin::StateMarkEquipActive() {
-    if (ModelDispEquip_GetState20(&mModelDispEquip) != 0) {
+    if (mModelDispEquip.GetState20() != 0) {
         field_6BE4 = 7;
         mTitleHelp.setActive(1);
     }
@@ -433,7 +433,7 @@ void CPartyStateWin::FrameStep() {
         break;
     case 0x10: StateEquipExit(); break;
     case 0x11:
-        if (ModelDispEquip_GetState20(&mModelDispEquip) != 0) {
+        if (mModelDispEquip.GetState20() != 0) {
             field_6BE4 = 0x12;
         }
         break;
@@ -444,7 +444,7 @@ void CPartyStateWin::FrameStep() {
     mTitleHelp.updateHelp();
     ModelDispTickState(&mModelDisp);
     advancePartyPanel(&mPartyState);
-    ModelDispEquip_StepStateDispatch(&mModelDispEquip);
+    mModelDispEquip.StepStateDispatch();
     if (field_6BE4 != 0x12) {
         mEquipChange.AdvanceScreen();
     }
@@ -624,12 +624,11 @@ void CPartyStateWin::StateRefresh() {
             BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x6b);
         mTitleHelp.setNameText(name);
         mTitleHelp.layoutHelpRow(0x15);
-        ModelDispEquip_SetEquipSlot(&mModelDispEquip,
-                      (u8)mPartyState.getPartySelectIndex());
+        mModelDispEquip.SetEquipSlot((u8)mPartyState.getPartySelectIndex());
         // The slot value goes through a local so the mask lands after the
         // receiver setup (retail: mr r0,r3 / addi r3 / clrlwi r4,r0,24 -
         // same shape as CPartyStateWin::StateEquipNext).
-        u32 equipSlot = ModelDispEquip_GetEquipSlot(&mModelDispEquip);
+        u32 equipSlot = mModelDispEquip.GetEquipSlot();
         mEquipChange.RefreshCategory((u8)equipSlot);
         field_6BE4 = 0x5;
     }
@@ -675,7 +674,7 @@ void CPartyStateWin::StateEquipInput() {
                 mSysWin.openPhase1();
                 field_6BE4 = 0xD;
             } else {
-                ModelDispEquip_StartFadeIn(&mModelDispEquip);
+                mModelDispEquip.StartFadeIn();
                 field_6BE4 = 0xB;
                 playUISound(0xA);
             }
@@ -690,14 +689,14 @@ void CPartyStateWin::StateEquipInput() {
                 mSysWin.openPhase1();
                 field_6BE4 = 0xD;
             } else {
-                ModelDispEquip_StartFadeIn(&mModelDispEquip);
+                mModelDispEquip.StartFadeIn();
                 field_6BE4 = 0xA;
                 playUISound(0xA);
             }
         } else if ((cfPad->mPad.mPressedButtonFlags & 0x00200000) != 0) {
             mEquipChange.ConfirmSelect();
             if (mEquipChange.GetBoxCount() != 0) {
-                ModelDispEquip_StartFadeIn(&mModelDispEquip);
+                mModelDispEquip.StartFadeIn();
                 field_6BE4 = 0xC;
             } else if ((u8)mEquipChange.GetLockedState() == 2) {
                 playUISound(0x5);
@@ -723,7 +722,7 @@ void CPartyStateWin::StateEquipInput() {
             } else {
                 mTitleHelp.markReplayClose();
                 mEquipChange.CloseScreen();
-                ModelDispEquip_StartFadeIn(&mModelDispEquip);
+                mModelDispEquip.StartFadeIn();
                 field_6BE4 = 0x8;
             }
         } else if ((cfPad->mTurboPressButtonFlags & 0x8004) != 0) {
@@ -742,7 +741,7 @@ void CPartyStateWin::StateEquipInput() {
             if (mEquipChange.IsSortOrSubPage() == 0) {
                 u8 v = (u8)mEquipChange.RunMainFlow();
                 if (v == 1) {
-                    ModelDispEquip_StartFadeIn(&mModelDispEquip);
+                    mModelDispEquip.StartFadeIn();
                     field_6BE4 = 0xC;
                 } else if (v == 2) {
                     mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x84)), 0);
@@ -767,10 +766,10 @@ void CPartyStateWin::StateEquipInput() {
             }
         } else if ((cfPad->mPad.mPressedButtonFlags & 0x00000400) != 0) {
             if (mEquipChange.IsSortOrSubPage() == 0 &&
-                ModelDispEquip_GetState21(&mModelDispEquip) != 0 &&
+                mModelDispEquip.GetState21() != 0 &&
                 mEquipChange.CheckBoxOpen() == 0) {
                 field_6BE4 = 0x10;
-                ModelDispEquip_StartFadeIn(&mModelDispEquip);
+                mModelDispEquip.StartFadeIn();
                 playUISound(0x2);
             } else if (mEquipChange.CheckBoxOpen() != 0) {
                 mEquipChange.TryCloseEIBRow();
@@ -796,7 +795,7 @@ void CPartyStateWin::StateEquipInput() {
                     mSysWin.openPhase1();
                     field_6BE4 = 0xD;
                 } else {
-                    ModelDispEquip_StartFadeIn(&mModelDispEquip);
+                    mModelDispEquip.StartFadeIn();
                     field_6BE4 = 0xB;
                     playUISound(0xA);
                 }
@@ -808,7 +807,7 @@ void CPartyStateWin::StateEquipInput() {
                     mSysWin.openPhase1();
                     field_6BE4 = 0xD;
                 } else {
-                    ModelDispEquip_StartFadeIn(&mModelDispEquip);
+                    mModelDispEquip.StartFadeIn();
                     field_6BE4 = 0xA;
                     playUISound(0xA);
                 }
@@ -816,7 +815,7 @@ void CPartyStateWin::StateEquipInput() {
         } else if ((cfPad->mPad.mPressedButtonFlags & 0x10) != 0) {
             mEquipChange.ConfirmSelect();
             if (mEquipChange.GetBoxCount() != 0) {
-                ModelDispEquip_StartFadeIn(&mModelDispEquip);
+                mModelDispEquip.StartFadeIn();
                 field_6BE4 = 0xC;
             } else if ((u8)mEquipChange.GetLockedState() == 2) {
                 playUISound(0x5);
@@ -842,7 +841,7 @@ void CPartyStateWin::StateEquipInput() {
             } else {
                 mTitleHelp.markReplayClose();
                 mEquipChange.CloseScreen();
-                ModelDispEquip_StartFadeIn(&mModelDispEquip);
+                mModelDispEquip.StartFadeIn();
                 field_6BE4 = 0x8;
             }
         } else if ((cfPad->mTurboPressButtonFlags & 0x8004) != 0) {
@@ -861,7 +860,7 @@ void CPartyStateWin::StateEquipInput() {
             if (mEquipChange.IsSortOrSubPage() == 0) {
                 u8 v = (u8)mEquipChange.RunMainFlow();
                 if (v == 1) {
-                    ModelDispEquip_StartFadeIn(&mModelDispEquip);
+                    mModelDispEquip.StartFadeIn();
                     field_6BE4 = 0xC;
                 } else if (v == 2) {
                     mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x84)), 0);
@@ -886,10 +885,10 @@ void CPartyStateWin::StateEquipInput() {
             }
         } else if ((cfPad->mPad.mPressedButtonFlags & 0x40) != 0) {
             if (mEquipChange.IsSortOrSubPage() == 0 &&
-                ModelDispEquip_GetState21(&mModelDispEquip) != 0 &&
+                mModelDispEquip.GetState21() != 0 &&
                 mEquipChange.CheckBoxOpen() == 0) {
                 field_6BE4 = 0x10;
-                ModelDispEquip_StartFadeIn(&mModelDispEquip);
+                mModelDispEquip.StartFadeIn();
                 playUISound(0x2);
             } else if (mEquipChange.CheckBoxOpen() != 0) {
                 mEquipChange.TryCloseEIBRow();
@@ -913,7 +912,7 @@ void CPartyStateWin::StateEquipInput() {
 // pool names, refresh all sub-objects) and arm state 0x9.
 void CPartyStateWin::StateRebuild() {
     if (mTitleHelp.func_801C4124() &&
-        ModelDispEquip_GetState20(&mModelDispEquip) &&
+        mModelDispEquip.GetState20() &&
         mEquipChange.IsActiveFlag()) {
         ModelDispEquip_ResetDisplay(&mModelDispEquip);
         char* name = BdatTouchStringCell(&lbl_eu_80507C94[0x1e], &lbl_eu_80507C94[0x28], 1);
@@ -939,9 +938,9 @@ void CPartyStateWin::StateGateReopen() {
 // Equip display enter: once state20 clears, restart the display, hand the
 // current equip-slot category to CEquipChange and arm the window (state 0x7).
 void CPartyStateWin::StateEquipNext() {
-    if (ModelDispEquip_GetState20(&mModelDispEquip)) {
-        ModelDispEquip_NextEquipSlot(&mModelDispEquip);
-        u32 equipSlot = ModelDispEquip_GetEquipSlot(&mModelDispEquip);
+    if (mModelDispEquip.GetState20()) {
+        mModelDispEquip.NextEquipSlot();
+        u32 equipSlot = mModelDispEquip.GetEquipSlot();
         mEquipChange.RefreshCategory((u8)equipSlot);
         field_6BE4 = 0x7;
     }
@@ -952,9 +951,9 @@ void CPartyStateWin::StateEquipNext() {
 // display, hand the current equip-slot category to CEquipChange and arm the
 // window (state 0x7).
 void CPartyStateWin::StateEquipPrev() {
-    if (ModelDispEquip_GetState20(&mModelDispEquip)) {
-        ModelDispEquip_PrevEquipSlot(&mModelDispEquip);
-        u32 equipSlot = ModelDispEquip_GetEquipSlot(&mModelDispEquip);
+    if (mModelDispEquip.GetState20()) {
+        mModelDispEquip.PrevEquipSlot();
+        u32 equipSlot = mModelDispEquip.GetEquipSlot();
         mEquipChange.RefreshCategory((u8)equipSlot);
         field_6BE4 = 0x7;
     }
@@ -965,13 +964,13 @@ void CPartyStateWin::StateEquipPrev() {
 // party has fewer than 3 members filter the party list by the slot's name-table entry
 // and detach the matching member's object. Arms state 0x7.
 void CPartyStateWin::StateEquipRefresh() {
-    if (ModelDispEquip_GetState20(&mModelDispEquip)) {
-        ModelDispEquip_SetEquipSlot(&mModelDispEquip, -1);
+    if (mModelDispEquip.GetState20()) {
+        mModelDispEquip.SetEquipSlot(-1);
         // The slot value goes through a local so the mask lands after the
         // receiver setup (retail: mr r0,r3 / addi r3 / clrlwi r4,r0,24).
-        u32 v = ModelDispEquip_GetEquipSlot(&mModelDispEquip);
+        u32 v = mModelDispEquip.GetEquipSlot();
         mEquipChange.RefreshCategory((u8)v);
-        if ((u8)ModelDispEquip_GetEquipSlot(&mModelDispEquip) < 3) {
+        if ((u8)mModelDispEquip.GetEquipSlot() < 3) {
             u32 names[3];
             // Post-increment loads fold the base materialization into the
             // first access (retail: lis + lwzu + +4/+8 displacements) - same
@@ -982,7 +981,7 @@ void CPartyStateWin::StateEquipRefresh() {
             names[2] = *src++;
             CfEnumListHolder holder;
             startEnumObjects(holder.get(),
-                          names[(u8)ModelDispEquip_GetEquipSlot(&mModelDispEquip)], 0);
+                          names[(u8)mModelDispEquip.GetEquipSlot()], 0);
             if (reinterpret_cast<CPartyStateWinList*>(holder.get())
                     ->field_0x620 >= 1) {
                 CPartyStateWinListSlot* slot = reinterpret_cast<CPartyStateWinListSlot*>(
@@ -1020,10 +1019,10 @@ void CPartyStateWin::StateShortcutOpen() {
 // Equip display exit: once state20 clears, arm the window (state 0x11),
 // restart the display and repaint it.
 void CPartyStateWin::StateEquipExit() {
-    if (ModelDispEquip_GetState20(&mModelDispEquip)) {
+    if (mModelDispEquip.GetState20()) {
         field_6BE4 = 0x11;
-        ModelDispEquip_StartFadeOut(&mModelDispEquip);
-        ModelDispEquip_ResetColorWhite(&mModelDispEquip);
+        mModelDispEquip.StartFadeOut();
+        mModelDispEquip.ResetColorWhite();
     }
 }
 
@@ -1048,19 +1047,19 @@ void CPartyStateWin::StateEquipDisplay() {
         int c6 = (held >> 2) & 1;
         int c7 = (held >> 3) & 1;
         if (down) {
-            ModelDispEquip_ResetColorWhite(&mModelDispEquip);
+            mModelDispEquip.ResetColorWhite();
         } else if (left) {
-            ModelDispEquip_ScaleDepthDown(&mModelDispEquip);
+            mModelDispEquip.ScaleDepthDown();
         } else if (right) {
-            ModelDispEquip_ScaleDepthUp(&mModelDispEquip);
+            mModelDispEquip.ScaleDepthUp();
         } else if (c4) {
-            ModelDispEquip_FadeAlphaDown(&mModelDispEquip);
+            mModelDispEquip.FadeAlphaDown();
         } else if (c5) {
-            ModelDispEquip_FadeAlphaUp(&mModelDispEquip);
+            mModelDispEquip.FadeAlphaUp();
         } else if (c6) {
-            ModelDispEquip_ScaleHeightUp(&mModelDispEquip);
+            mModelDispEquip.ScaleHeightUp();
         } else if (c7) {
-            ModelDispEquip_ScaleHeightDown(&mModelDispEquip);
+            mModelDispEquip.ScaleHeightDown();
         } else if (y) {
             goto helpBlock;
         } else if (aCond) {
@@ -1089,22 +1088,22 @@ void CPartyStateWin::StateEquipDisplay() {
         if (wUp) {
             mTitleHelp.layoutHelpRow(0x2d);
             if (down) {
-                ModelDispEquip_ResetColorWhite(&mModelDispEquip);
+                mModelDispEquip.ResetColorWhite();
             } else if (left) {
-                ModelDispEquip_ScaleDepthDown(&mModelDispEquip);
+                mModelDispEquip.ScaleDepthDown();
             } else if (right) {
-                ModelDispEquip_ScaleDepthUp(&mModelDispEquip);
+                mModelDispEquip.ScaleDepthUp();
             } else if (c4b) {
-                ModelDispEquip_FadeAlphaDown(&mModelDispEquip);
+                mModelDispEquip.FadeAlphaDown();
             } else if (c5b) {
-                ModelDispEquip_FadeAlphaUp(&mModelDispEquip);
+                mModelDispEquip.FadeAlphaUp();
             }
             return;
         }
         if (c6b) {
-            ModelDispEquip_ScaleHeightDown(&mModelDispEquip);
+            mModelDispEquip.ScaleHeightDown();
         } else if (c7b) {
-            ModelDispEquip_ScaleHeightUp(&mModelDispEquip);
+            mModelDispEquip.ScaleHeightUp();
         } else if (y) {
             goto helpBlock;
         } else if (aCond) {
@@ -1125,7 +1124,7 @@ helpBlock:
     return;
 armBlock:
     field_6BE4 = 0x13;
-    ModelDispEquip_StartFadeIn(&mModelDispEquip);
+    mModelDispEquip.StartFadeIn();
     playUISound(0x2);
 }
 
@@ -1133,10 +1132,10 @@ armBlock:
 // Menu-open for the equip window: once state20 clears, arm the window
 // (state 0x14), restart the display and repaint it.
 void CPartyStateWin::StateEquipMenuOpen() {
-    if (ModelDispEquip_GetState20(&mModelDispEquip)) {
+    if (mModelDispEquip.GetState20()) {
         field_6BE4 = 0x14;
-        ModelDispEquip_StartFadeOut(&mModelDispEquip);
-        ModelDispEquip_ResetColorStep(&mModelDispEquip);
+        mModelDispEquip.StartFadeOut();
+        mModelDispEquip.ResetColorStep();
     }
 }
 
@@ -1267,7 +1266,7 @@ void CPartyStateWin::OpenWindow() {
                   reinterpret_cast<CPartyStateWinBlob10C0*>(equipViewTmp));
     __dt__15CModelDispEquipFv(
         reinterpret_cast<CModelDispEquip*>(equipViewTmp), -1);
-    ModelDispEquip_SyncScalePose(&mModelDispEquip);
+    mModelDispEquip.SyncScalePose();
 
     __ct__12CEquipChangeFv(reinterpret_cast<CEquipChange*>(equipChangeTmp));
     PartyStateWin_CopyEquipChange(&mEquipChange,

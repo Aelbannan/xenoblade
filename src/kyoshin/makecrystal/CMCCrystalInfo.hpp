@@ -7,6 +7,7 @@
 #include "kyoshin/CItemBoxGrid_Color.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
+#include "kyoshin/makecrystal/CMCCrystalData.hpp"
 
 
 // Opaque item-object handle. `void*` is banned by TU lint; a typedef of
@@ -14,18 +15,9 @@
 typedef void CMCCItemHandle;
 
 
-// Item/crystal data header read by MCCrystal_ShowItem. word0 packs the item code
-// (bits 20-31) and a type field (bits 12-15); byte 7 holds flags in bits 0-1.
-struct CMCCItemData {
-    u32 word0;   // 0x00
-    u8 field04;  // 0x04
-    u8 field05;  // 0x05
-    u8 field06;  // 0x06
-    u8 field07;  // 0x07
-};
 
 // Crystal result buffer written by MCCrystal_BuildItemBuf and consumed by
-// MCCrystal_ShowSlots. Sized 0x24; the caller copies it wholesale.
+// CMCCrystalInfo::ShowSlots. Sized 0x24; the caller copies it wholesale.
 struct CrystalItemBuf {
     u8 count;          // 0x00 number of matching crystal items
     u8 pad00[3];       // 0x01
@@ -48,6 +40,33 @@ public:
     CMCCrystalInfo();
     virtual ~CMCCrystalInfo();
     virtual bool OnFileEvent(CEventFile* pEventFile);
+
+    void LoadLayouts();
+    void StepState();
+    void DrawLayout(nw4r::lyt::DrawInfo* drawInfo);
+    void Teardown();
+    void OpenFromClosed();
+    void PlayOutro();
+    void PlayAnim4();
+    void PlayAnim3A();
+    void PlayAnim3B();
+    void ShowItem(u16 arg4, CMCCrystalItemObj* item);
+    void FillSlot(u8 idxBase, u16 skillId, u16 value, u8 dimmed);
+    void ClearSlots();
+    void AlignPane(CMCCrystalInfo* other, u32 paneIdx);
+    void StepIntro();
+    void StepMain();
+    void RewindMain();
+    void RewindIntro();
+    void StepAnim4();
+    void StepAnim3();
+    void RewindAnim3();
+    void ShowSlots(u16 arg2, CMCCItemHandle* item);
+    void ClearTexts();
+    void BindIntro();
+    void BindMain();
+    void BindAnim3();
+    void BindAnim4();
 
     /* 0x00 */ // IWorkEvent base (vptr)
     /* 0x04 */ UnkClass_8045F564 mMemRegion1;
@@ -75,16 +94,6 @@ public:
 // declaring flat extern "C" copies.
 namespace nw4r { namespace lyt { class DrawInfo; } }
 
-void MCCrystal_LoadLayouts(CMCCrystalInfo* self);
-void MCCrystal_StepState(CMCCrystalInfo* self);
-void MCCrystal_DrawLayout(CMCCrystalInfo* self, nw4r::lyt::DrawInfo* drawInfo);
-void MCCrystal_Teardown(CMCCrystalInfo* self);
-void MCCrystal_OpenFromClosed(CMCCrystalInfo* self);
-void MCCrystal_PlayOutro(CMCCrystalInfo* self);
-void MCCrystal_PlayAnim4(CMCCrystalInfo* self);
-void MCCrystal_PlayAnim3A(CMCCrystalInfo* self);
-void MCCrystal_PlayAnim3B(CMCCrystalInfo* self);
-void MCCrystal_AlignPane(CMCCrystalInfo* self, CMCCrystalInfo* other, u32 paneIdx);
 
 // ---------------------------------------------------------------------------
 // Imports. All retail names here are unmangled, so plain global C++ (MWCC
@@ -93,14 +102,6 @@ void MCCrystal_AlignPane(CMCCrystalInfo* self, CMCCrystalInfo* other, u32 paneId
 // ---------------------------------------------------------------------------
 // Same-TU helpers; retail symbols are unmangled, so C linkage keeps both the
 // definitions and the call relocs bound to the retail names.
-extern "C" void MCCrystal_StepIntro(CMCCrystalInfo* self);
-extern "C" void MCCrystal_BindIntro(CMCCrystalInfo* self);
-extern "C" void MCCrystal_BindMain(CMCCrystalInfo* self);
-extern "C" void MCCrystal_BindAnim3(CMCCrystalInfo* self);
-extern "C" void MCCrystal_BindAnim4(CMCCrystalInfo* self);
-extern "C" void MCCrystal_ClearTexts(CMCCrystalInfo* self);
-extern "C" void MCCrystal_ShowSlots(CMCCrystalInfo* self, u16 arg2, CMCCItemHandle* item);
-extern "C" void MCCrystal_FillSlot(CMCCrystalInfo* self, u8 idxBase, u16 skillId, u16 value, u8 dimmed);
 
 // Imports whose retail symbols are unmangled (plain global C++ would be
 // mangled by MWCC, e.g. CUICfManager_getPackedFont9C__Fv) -- C linkage keeps the call relocs

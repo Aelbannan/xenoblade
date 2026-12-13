@@ -11,17 +11,17 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 5773 |
-| extern "C" declarations (non-lbl_*, imports) | 2237 |
-| extern "C" definitions (forced names) | 1349 |
+| extern "C" (total lines) | 5728 |
+| extern "C" declarations (non-lbl_*, imports) | 2208 |
+| extern "C" definitions (forced names) | 1333 |
 | `self`/register-style params | 2148 |
-| `void*` (params + locals) | 4561 |
+| `void*` (params + locals) | 4560 |
 | raw pointer offset arithmetic | 1137 |
 | deref-through-cast arithmetic | 247 |
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
 | goto | 2321 |
-| member functions written as free `Owner_name(Owner*)` functions | 1002 |
+| member functions written as free `Owner_name(Owner*)` functions | 868 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
 | assignment inside cast / init-list (fakematch candidate) | 0 |
@@ -49,9 +49,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 12868 | 1949272 |
-| **clean** | 5686 | 940824 |
-| accepted but dirty | 2568 | 485528 |
-| accepted, body unlocated | 4614 | 522920 |
+| **clean** | 5687 | 941028 |
+| accepted but dirty | 2445 | 463948 |
+| accepted, body unlocated | 4736 | 544296 |
 
 - Clean TUs (every target clean): **73** / 665
 
@@ -59,13 +59,13 @@ Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| void* | 1055 |
-| extC-def | 935 |
-| pseudo-member | 620 |
+| void* | 1052 |
+| extC-def | 919 |
+| pseudo-member | 498 |
 | self | 311 |
-| extC-decl | 218 |
+| extC-decl | 214 |
 | goto | 139 |
-| ptr-arith | 121 |
+| ptr-arith | 120 |
 | deref-arith | 25 |
 | asm | 17 |
 | rN | 16 |
@@ -76,7 +76,6 @@ Top TUs by accepted-but-dirty bytes:
 |---|---|---|---|---|
 | src/kyoshin/cf/CfCam.cpp | 102 | 17964 | 11 | 1236 |
 | src/kyoshin/cf/CBattleManager.cpp | 28 | 14572 | 6 | 88 |
-| src/kyoshin/CPassiveSkill.cpp | 55 | 11584 | 14 | 1944 |
 | src/kyoshin/CItemBoxGrid.cpp | 33 | 10660 | 79 | 19448 |
 | src/kyoshin/plugin/ocUnit.cpp | 58 | 10176 | 16 | 2840 |
 | src/kyoshin/menu/CMenuGetItemMulti.cpp | 9 | 9844 | 7 | 2224 |
@@ -89,20 +88,21 @@ Top TUs by accepted-but-dirty bytes:
 | src/kyoshin/cf/CfRes.cpp | 82 | 6884 | 57 | 5004 |
 | src/kyoshin/cf/CVision.cpp | 11 | 6588 | 15 | 4388 |
 | src/kyoshin/cf/CItem.cpp | 42 | 6312 | 43 | 6488 |
+| src/kyoshin/CMainMenu.cpp | 4 | 6148 | 9 | 1108 |
 
 ## Actionable pointer arithmetic (curated, per-expression)
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 2191  |  inside accepted functions: **402**  |  unmatched: 1789
+- expression sites: 2191  |  inside accepted functions: **398**  |  unmatched: 1793
 
 | expression shape | sites | accepted |
 |---|---|---|
-| `cast_byte_ptr_arith` | 904 | 191 |
+| `cast_byte_ptr_arith` | 904 | 188 |
 | `ptr_offset_deref` | 408 | 65 |
 | `cast_byte_offset_deref` | 385 | 35 |
 | `subscript_on_cast` | 244 | 54 |
-| `reinterpret_arith` | 236 | 52 |
+| `reinterpret_arith` | 236 | 51 |
 | `cast_int_arith` | 14 | 5 |
 
 Top TUs by raw offsets inside accepted functions:
@@ -395,11 +395,10 @@ Top TUs by view debt:
 | src/kyoshin/COption.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CPartyState.cpp | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CPartyStateWin.cpp | 0 | 0 | 2 | 0 | 2 | 0 | 0 | 0 | 4 | 7 | 0 | 0 | 0 | 2 | 2 |
-| src/kyoshin/CPassiveSkill.cpp | 31 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 64 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CPassiveSkill.cpp | 11 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CPcKizunaChart.cpp | 0 | 4 | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CPcKizunagram.cpp | 0 | 0 | 0 | 5 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
 | src/kyoshin/CPresentWin.cpp | 0 | 7 | 44 | 12 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CQstLogInfo.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 20 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CQstLogList.cpp | 2 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 4 | 2 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/CQuestWindow.cpp | 1 | 0 | 3 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 |
 | src/kyoshin/CSaveLoad.cpp | 20 | 4 | 0 | 9 | 2 | 0 | 0 | 0 | 42 | 0 | 0 | 0 | 0 | 2 | 1 |
@@ -559,8 +558,8 @@ Top TUs by view debt:
 | src/kyoshin/help/CHelp_Talk.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/help/CHelp_Target.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/main.cpp | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/makecrystal/CMCCrystalBox.cpp | 1 | 0 | 1 | 26 | 7 | 1 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 6 | 0 |
-| src/kyoshin/makecrystal/CMCCrystalInfo.cpp | 7 | 1 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 26 | 0 | 0 | 0 | 7 | 3 |
+| src/kyoshin/makecrystal/CMCCrystalBox.cpp | 1 | 0 | 1 | 25 | 7 | 1 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 6 | 0 |
+| src/kyoshin/makecrystal/CMCCrystalInfo.cpp | 0 | 1 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 0 |
 | src/kyoshin/makecrystal/CMCCrystalList.cpp | 3 | 4 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/makecrystal/CMCCrystalSupport.cpp | 2 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/makecrystal/CMCEffStart.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -608,7 +607,7 @@ Top TUs by view debt:
 | src/kyoshin/menu/code_8018C5FC.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/menu/code_80231950.cpp | 1 | 1 | 0 | 6 | 6 | 1 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 8 | 3 |
 | src/kyoshin/menu/code_80272AD8.cpp | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 27 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/menu/parts/CModelDispEquip.cpp | 3 | 19 | 0 | 6 | 1 | 0 | 0 | 0 | 0 | 31 | 0 | 0 | 0 | 4 | 1 |
+| src/kyoshin/menu/parts/CModelDispEquip.cpp | 1 | 3 | 0 | 6 | 1 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 4 | 0 |
 | src/kyoshin/plugin/ocBdat.cpp | 0 | 4 | 0 | 26 | 1 | 0 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 2 | 2 |
 | src/kyoshin/plugin/ocBuiltin.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/plugin/ocCfp.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -3751,9 +3750,9 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/CPassiveSkill.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 31,
+  "extern_c_nonlbl_decl": 11,
   "init_side_effect": 0,
-  "pseudo_member": 64,
+  "pseudo_member": 1,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -3789,7 +3788,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "src/kyoshin/CQstLogInfo.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
-  "pseudo_member": 20,
+  "pseudo_member": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/CQstLogList.cpp": {
@@ -5659,17 +5658,15 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_sites": 6,
   "schedule_pragma": 0,
   "self_params": 1,
-  "void_ptr": 26
+  "void_ptr": 25
  },
  "src/kyoshin/makecrystal/CMCCrystalInfo.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 7,
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
-  "pseudo_member": 26,
+  "pseudo_member": 0,
   "ptr_arith": 3,
   "ptr_sites": 7,
-  "ptr_sites_accepted": 3,
   "schedule_pragma": 0
  },
  "src/kyoshin/makecrystal/CMCCrystalList.cpp": {
@@ -6179,13 +6176,12 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/menu/parts/CModelDispEquip.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 3,
-  "extern_c_nonlbl_def": 19,
+  "extern_c_nonlbl_decl": 1,
+  "extern_c_nonlbl_def": 3,
   "init_side_effect": 0,
-  "pseudo_member": 31,
+  "pseudo_member": 6,
   "ptr_arith": 1,
   "ptr_sites": 4,
-  "ptr_sites_accepted": 1,
   "schedule_pragma": 0,
   "void_ptr": 6
  },

@@ -212,7 +212,7 @@ void CMCCrystalBox::refreshCrystalBoxName() {
 void CMCCrystalBox::setCrystalNameLabel() {
     // Declared first so MWCC claims r31 for q (first-declared -> highest
     // saved register), matching retail's {d:r29, idx:r30, q:r31}.
-    void* q;
+    CMCCrystalItemObj* q;
     u16 p;
     u8 idx = this->unk2CC + (u8)this->unk2CD * 10;
     CMCCrystalData* d = &this->data;
@@ -226,9 +226,9 @@ void CMCCrystalBox::setCrystalNameLabel() {
             // call.
             q = d->getItemObject(idx);
             p = d->getSubCategory(idx);
-            MCCrystal_ShowItem(&this->crystalInfo, p, q);
+            this->crystalInfo.ShowItem(p, q);
         } else {
-            MCCrystal_ShowItem(&this->crystalInfo, 0, 0);
+            this->crystalInfo.ShowItem(0, 0);
         }
     }
 }
@@ -409,7 +409,7 @@ void CMCCrystalBox::initCrystalBoxResources() {
     // Read the sub-object layout archives and drive the syswin through its
     // slot-0x88 virtual, then reset the shared BDAT cursor and notify.
     this->sortMenu.Init();
-    MCCrystal_LoadLayouts(&this->crystalInfo);
+    this->crystalInfo.LoadLayouts();
     this->mScrollBar.loadLayoutArc();
     this->sysWin.loadSystemArc();
     gpCrystalBoxSkillBdat = 0;
@@ -446,7 +446,7 @@ void CMCCrystalBox::updateCrystalBoxState() {
     // placed sub-object.
     reinterpret_cast<CLytVf38*>(this->mLayout)->vf_30(0);
     this->sortMenu.Move();
-    MCCrystal_StepState(&this->crystalInfo);
+    this->crystalInfo.StepState();
     this->mCur07.Update();
     this->mCur09.Update();
     this->mCur18A.Update();
@@ -464,7 +464,7 @@ void CMCCrystalBox::drawCrystalBox(nw4r::lyt::DrawInfo* di) {
     if (this->unk60 == 0) return;
     if (this->unk64 == 0) return;
     drawLayout((nw4r::lyt::Layout*)this->mLayout, di, 0, 1);
-    MCCrystal_DrawLayout(&this->crystalInfo, di);
+    this->crystalInfo.DrawLayout(di);
     this->sortMenu.Draw(di);
     u8 lim = this->data.limit;
     u8 active = lim != 0 ? lim : 1;
@@ -500,7 +500,7 @@ void CMCCrystalBox::teardownCrystalBox() {
         this->mMemRegion1.deleteRegion();
         this->mMemRegion2.deleteRegion();
         this->sortMenu.Term();
-        MCCrystal_Teardown(&this->crystalInfo);
+        this->crystalInfo.Teardown();
         // Deactivate each placed cursor sub-object via its slot-0x0C virtual.
         this->mCur07.cleanup();
         this->mCur09.cleanup();
@@ -539,15 +539,14 @@ void CMCCrystalBox::openCrystalBox() {
     this->unk64 = 1;
     this->unk69 = 0;
     rebuildCrystalSortMenu();
-    MCCrystal_OpenFromClosed(&this->crystalInfo);
+    this->crystalInfo.OpenFromClosed();
     // idx materialized before d's address so MWCC assigns idx:r30, d:r29
     // (retail order).
     u8 idx = this->unk2CC + this->unk2CD * 10;
     CMCCrystalData* d = &this->data;
     // Nested-call form: MWCC evaluates MakeCrystal_GetItemObject (rightmost arg) first
     // like retail.
-    MCCrystal_ShowItem(&this->crystalInfo,
-                  d->getSubCategory(idx), d->getItemObject(idx));
+    this->crystalInfo.ShowItem(d->getSubCategory(idx), d->getItemObject(idx));
     rebuildCrystalGridTable();
     float vec[3];
     // Retail reuses setVec3's returned dest pointer as the vec argument.
@@ -571,7 +570,7 @@ void CMCCrystalBox::enterCrystalBoxState4() {
     this->mCur09.SetVisible(0);
     this->mCur16.SetVisible(0);
     this->mCur11.SetVisible(0);
-    MCCrystal_PlayOutro(&this->crystalInfo);
+    this->crystalInfo.PlayOutro();
     this->mScrollBar.requestScrollOut();
     playCrystalAnim7();
 }
@@ -587,7 +586,7 @@ void CMCCrystalBox::enterCrystalBoxState6() {
     this->mCur16.SetVisible(0);
     this->mCur11.SetVisible(0);
     this->mScrollBar.requestScrollOut();
-    MCCrystal_PlayAnim4(&this->crystalInfo);
+    this->crystalInfo.PlayAnim4();
     playCrystalAnim10();
     playUISound(0x6d);
 }
@@ -601,7 +600,7 @@ void CMCCrystalBox::enterCrystalBoxState8() {
     this->mCur09.SetVisible(0);
     this->mCur16.SetVisible(0);
     this->mCur11.SetVisible(0);
-    MCCrystal_PlayAnim3A(&this->crystalInfo);
+    this->crystalInfo.PlayAnim3A();
     playCrystalAnim9();
     playUISound(0x6d);
 }
@@ -615,7 +614,7 @@ void CMCCrystalBox::enterCrystalBoxState13() {
     this->mCur09.SetVisible(0);
     this->mCur16.SetVisible(0);
     this->mCur11.SetVisible(0);
-    MCCrystal_PlayAnim3B(&this->crystalInfo);
+    this->crystalInfo.PlayAnim3B();
     playCrystalAnim10();
 }
 
@@ -2354,7 +2353,7 @@ void CMCCrystalBox::refreshCrystalBoxCursors() {
     char buf8[0xC];     // normal quad
     bool flag;          // window-kind <2 guard (retail keeps it in r30; bool: no int->bool convert)
     if (this->unk1500 != 0) {
-        MCCrystal_AlignPane(reinterpret_cast<CMCCrystalInfo*>(buf2C), &this->crystalInfo, static_cast<u32>(this->unk1501));
+        (reinterpret_cast<CMCCrystalInfo*>(buf2C))->AlignPane(&this->crystalInfo, static_cast<u32>(this->unk1501));
         this->mCur18B.setRootPaneTranslate(reinterpret_cast<const nw4r::math::VEC3*>(buf2C));
         this->mCur18B.SetVisible(1);
         this->mCur07.SetVisible(0);
@@ -2555,7 +2554,7 @@ void CMCCrystalBox::rebuildCrystalGridTable() {
 
     // Push up to 8 rows (starting at the scroll offset unk1502) into the info
     // pane, recording the id under the cursor row unk1501.
-    MCCrystal_ClearSlots(&this->crystalInfo);
+    this->crystalInfo.ClearSlots();
     this->unk1504 = 0;
     for (i = 0; i < 8; i++) {
         int idx = i + (s8)this->unk1502;
@@ -2566,7 +2565,7 @@ void CMCCrystalBox::rebuildCrystalGridTable() {
         if ((int)i == (int)(s8)this->unk1501) {
             this->unk1504 = e->m0;
         }
-        MCCrystal_FillSlot(&this->crystalInfo, i, e->m0, e->m2, e->m4);
+        this->crystalInfo.FillSlot(i, e->m0, e->m2, e->m4);
     }
     this->mScrollBar.UpdateThumb(8, count);
     this->mScrollBar.PlaceThumb((u16)(s8)this->unk1502);

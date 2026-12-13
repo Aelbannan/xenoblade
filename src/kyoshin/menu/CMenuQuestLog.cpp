@@ -48,7 +48,7 @@ void CMenuQuestLog::Init() {
     mQstLogList.LoadArc();
 
     mQstLogInfo = CQstLogInfo();
-    QstLogInfo_LoadArcHandle(&mQstLogInfo);
+    mQstLogInfo.LoadArcHandle();
 
     // Register the render callback (IScnRender base at +0x58).
     reinterpret_cast<CScn*>(mScene)->addRenderCB(this, 0x10, 0);
@@ -66,7 +66,7 @@ void CMenuQuestLog::Term() {
     mBgTex.BgTex_Release_3D9C();
     mTitleAHelp.teardown();
     mQstLogList.Teardown();
-    QstLogInfo_TeardownLayout(&mQstLogInfo);
+    mQstLogInfo.TeardownLayout();
     spQuestLogMenuInstance[0] = 0;
     DecMenuCounter64080();
     if (code80135FDC_getByte_64080() == 0)
@@ -134,7 +134,7 @@ void CMenuQuestLog::Move() {
     mBgTex.BgTex_Tick_3D54();
     mTitleAHelp.updateHelp();
     mQstLogList.FrameUpdate();
-    QstLogInfo_StepStateMachine(&mQstLogInfo);
+    mQstLogInfo.StepStateMachine();
 }
 
 void CMenuQuestLog::cbRenderBefore(CScn*) {
@@ -150,7 +150,7 @@ void CMenuQuestLog::cbRenderBefore(CScn*) {
         SetWideLocAdjust(&drawInfo);
         mBgTex.BgTex_Draw_3D7C(&drawInfo);
         mQstLogList.Draw(&drawInfo);
-        QstLogInfo_DrawLayoutTail(&mQstLogInfo, &drawInfo);
+        mQstLogInfo.DrawLayoutTail(&drawInfo);
         mTitleAHelp.drawHelp(&drawInfo);
     }
 }
@@ -278,7 +278,7 @@ void selectQuestLogEntry(CMenuQuestLog* questLog)
     if (base->mTitleAHelp.func_801C4124() && base->mQstLogList.IsSortEnabled()) {
         unsigned int value = base->mQstLogList.GetSelectedQuestLo();
         base->mQstLogInfo.QstLogInfo_SetQuestIdSlot(static_cast<unsigned short>(value));
-        QstLogInfo_LoadCommonArchive(&base->mQstLogInfo);
+        base->mQstLogInfo.LoadCommonArchive();
         base->mState = 5;
     }
 }
@@ -292,7 +292,7 @@ void startQuestLogInfo(CMenuQuestLog* questLog) {
     if (questLog->mQstLogInfo.QstLogInfo_GetLoadedMark()) {
         questLog->mTitleAHelp.layoutHelpRow(0x3d);
         questLog->mTitleAHelp.reopenFromClose();
-        QstLogInfo_Start(&questLog->mQstLogInfo);
+        questLog->mQstLogInfo.Start();
         questLog->mState = 6;
     }
 }
@@ -325,7 +325,7 @@ void closeQuestLogMenu(CMenuQuestLog* questLog) {
     }
     if (close) {
         questLog->mTitleAHelp.markReplayClose();
-        QstLogInfo_Resume(&questLog->mQstLogInfo);
+        questLog->mQstLogInfo.Resume();
         questLog->mState = 8;
     }
 }

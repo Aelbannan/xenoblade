@@ -73,8 +73,6 @@ struct CQuestLogPadData {
     u8 _08[0x104 - 0x8];
     u32 mTurboPressButtonFlags; // +0x104
 };
-void QstLogInfo_Start(CQstLogInfo* info);
-void QstLogInfo_Resume(CQstLogInfo* info);
 
 // Init() imports (retail unmangled names).
 extern "C" const char lbl_eu_804FE518[];   // menu text string pool (split1 .rodata)
@@ -84,7 +82,6 @@ extern "C" const char lbl_eu_804FE518[];   // menu text string pool (split1 .rod
 
 // Widget teardown helpers called by Term (retail unmangled names).
 // BgTex_Release_3D9C: CBgTex member (kyoshin/CBgTex.hpp)
-void QstLogInfo_TeardownLayout(CQstLogInfo* info);
 
 // Term tail helpers.
 extern "C" void CUICfManager_setTimeout30();
@@ -105,7 +102,6 @@ extern u32 gmPauseFlags;
 // BgTex_IsLoaded_3E34: CBgTex member (kyoshin/CBgTex.hpp)
 // BgTex_Tick_3D54: CBgTex member (kyoshin/CBgTex.hpp)
 // BgTex_Draw_3D7C: CBgTex member (kyoshin/CBgTex.hpp)
-void QstLogInfo_StepStateMachine(CQstLogInfo* info);
 
 // CfGameManager helpers (retail pre-mangled names).
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).

@@ -206,14 +206,7 @@ namespace cf { class CfObjectMove; }
 // with the same extern "C" symbols). Return types are int where the retail
 // call sites cmpwi the result directly (an u8 return would make MWCC emit a
 // normalizing rlwinm before the compare).
-extern "C" int ModelDispEquip_GetState20(CModelDispEquip*);
-extern "C" void ModelDispEquip_StartFadeOut(CModelDispEquip*);
-extern "C" u32 ModelDispEquip_GetEquipSlot(CModelDispEquip*);
-extern "C" void ModelDispEquip_NextEquipSlot(CModelDispEquip*);
-extern "C" void ModelDispEquip_PrevEquipSlot(CModelDispEquip*);
 class CModelDispEquip;
-void ModelDispEquip_ResetColorStep(CModelDispEquip* self);
-void ModelDispEquip_ResetColorWhite(CModelDispEquip* self);
 extern "C" void ModelDispEquip_ResetDisplay(CModelDispEquip*);
 
 // C-linkage import for the embedded CEquipChange sub-object used by
@@ -382,15 +375,12 @@ void unregisterEffectScene(CScn*);
 // unmangled; the embedded sub-object headers cannot be included here).
 void ModelDispTickState(CModelDisp*);
 void advancePartyPanel(CPartyState*);
-extern "C" void ModelDispEquip_StepStateDispatch(CModelDispEquip*);
 
 // C-linkage imports for the embedded CEquipChange / CSysWin / CModelDispEquip
 // sub-object handlers used by CPartyStateWin::StateEquipInput's pad-dispatch chains (retail
 // unmangled; the embedded sub-object headers cannot be included here).
 // u8/u16 returns where the retail masks the call result (clrlwi) before
 // comparing; int returns where the retail cmpwi's the call result directly.
-extern "C" int ModelDispEquip_GetState21(CModelDispEquip*);
-extern "C" void ModelDispEquip_StartFadeIn(CModelDispEquip*);
 
 // Shared window object pointer value (.sdata, retail unmangled; PartyStateWin_GetSharedWinObj
 // returns it, CPartyStateWin::FrameStep reads its stored s16 pair at +0x1C8).
@@ -399,7 +389,6 @@ extern u32 gmCurrentView;
 // CModelDispEquip select-slot setter used by CPartyStateWin::StateRefresh (retail unmangled;
 // the value is masked to u8 at the call site, but the parameter is int: the
 // CPartyStateWin::StateEquipRefresh call site passes -1 as a full word).
-extern "C" void ModelDispEquip_SetEquipSlot(CModelDispEquip*, int);
 
 // Enum list/slot views used by CPartyStateWin::StateEquipRefresh's item-filter block
 // (CfEnumListHolder::get() results).
@@ -641,7 +630,6 @@ struct PartyGaugeRecord {
 extern "C" void __as__11CTitleAHelpFRC11CTitleAHelp(CTitleAHelp* dest, CTitleAHelp* src); // weak CTitleAHelp::operator= (interim until CPartyStateWin is a real class)
 void ModelDispInitPoseSlots(CModelDisp* self);
 void loadPartyLayoutArc(CPartyState* self);
-extern "C" void ModelDispEquip_SyncScalePose(CModelDispEquip* self);
 extern "C" void Scn_GetCamWorkInt(CScn* scn, CWorkThread* work, u32 flag);
 void PartyStateWin_BuildRectQuad(CPartyStateS16Quad* dst, CPartyStateWinRectSrc* obj);
 void PartyStateWin_StoreVec4Quad(CPartyStateWin* self, const u32* src);
@@ -677,12 +665,6 @@ void PartyStateWin_CopyEquipChange(CEquipChange* dst, CEquipChange* src);
 
 // Equip-display pad-chain targets used by CPartyStateWin::StateEquipDisplay (retail unmangled;
 // the CModelDispEquip header cannot be included here).
-extern "C" void ModelDispEquip_ScaleDepthDown(CModelDispEquip*);
-extern "C" void ModelDispEquip_ScaleDepthUp(CModelDispEquip*);
-extern "C" void ModelDispEquip_FadeAlphaDown(CModelDispEquip*);
-extern "C" void ModelDispEquip_FadeAlphaUp(CModelDispEquip*);
-extern "C" void ModelDispEquip_ScaleHeightUp(CModelDispEquip*);
-extern "C" void ModelDispEquip_ScaleHeightDown(CModelDispEquip*);
 
 // CTitleAHelp idle check distinct from (retail
 // unmangled; int return so the caller cntlzw/srwi-normalizes it)->func_801C4124().

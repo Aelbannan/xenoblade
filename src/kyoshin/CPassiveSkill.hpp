@@ -40,11 +40,14 @@ namespace UI {
 class CPassiveSkillCur {
 public:
     /* 0x18-byte slot cursor (mf00_reg00_curs05 layout). Embedded in
-     * CPassiveSkillLine at +0x15C; built by CPassiveSkillCur_initLayout and
+     * CPassiveSkillLine at +0x15C; built by CPassiveSkillCur::initLayout and
      * toggled per slot by CPassiveSkillRegion_syncSlotPanes. */
     CPassiveSkillCur(nw4r::lyt::ArcResourceAccessor* accessor);
     virtual ~CPassiveSkillCur();
     void releaseLayout();
+    void initLayout();
+    void stepAnim();
+    void finishOpenAnim();
 
     nw4r::lyt::ArcResourceAccessor* mArcResAcc; // +0x04
     nw4r::lyt::Layout* mpLayout;                // +0x08
@@ -58,8 +61,8 @@ public:
 
 // 0x20-byte skill slot in the character skill blob (charData+0x3534): a
 // word at +0 (non-zero = occupied), a u16 id at +4 (matched by
-// CPassiveSkillLine_countSkillId), and a flag byte at +0x14 whose bit 0 is the learned
-// marker checked by CPassiveSkillLine_isLearned.
+// CPassiveSkillLine::countSkillId), and a flag byte at +0x14 whose bit 0 is the learned
+// marker checked by CPassiveSkillLine::isLearned.
 struct CPSkillSlot {
     u32 word;             // +0x00
     u16 id;               // +0x04
@@ -75,8 +78,8 @@ struct CPSkillRecord {
 };
 
 // Skill blob at charData+0x3534: 5 primary records then 6 secondary ones
-// (the secondary area starts at +0x3D4 = 5 * 0xC4; CPassiveSkillLine_isLearned /
-// CPassiveSkillLine_isOccupied index records2 by the table row, CPassiveSkillLine_countSkillId scans both).
+// (the secondary area starts at +0x3D4 = 5 * 0xC4; CPassiveSkillLine::isLearned /
+// CPassiveSkillLine::isOccupied index records2 by the table row, CPassiveSkillLine::countSkillId scans both).
 struct CPSkillCharState {
     CPSkillRecord records[5];   // +0x00..0x3D3
     CPSkillRecord records2[6];  // +0x3D4..0x86B
@@ -86,16 +89,16 @@ struct CPSkillCharState {
 };
 
 // 8-byte skill-grid cell embedded at CPassiveSkillLine+0x20 (the ctor's
-// memset 0xC8 zeroes the whole 5x5 grid; CPassiveSkillLine_teardown deletes each
+// memset 0xC8 zeroes the whole 5x5 grid; CPassiveSkillLine::teardown deletes each
 // layout through its virtual dtor). The +0x04 slot holds the cell layout's
-// animation transform, whose frame CPassiveSkillLine_updateSkillTabs drives via SetFrame.
+// animation transform, whose frame CPassiveSkillLine::updateSkillTabs drives via SetFrame.
 struct CPSkillGridCell {
     nw4r::lyt::Layout* mpLayout;        // +0x00
     nw4r::lyt::AnimTransform* mpAnimTrans; // +0x04
 };
 
 
-// Skill-learn record view for CPassiveSkill_learnAllSkills's learn-all loop (records2[row].slots[1].byte14 of
+// Skill-learn record view for CPassiveSkill::learnAllSkills's learn-all loop (records2[row].slots[1].byte14 of
 // the CPSkillCharState at charData+0x3534): rows are
 // 0xC4 bytes apart starting at charData+0x393C, and bit 0 of the byte at
 // +0x393C is the learned marker.
@@ -114,6 +117,12 @@ public:
     virtual ~CPassiveSkillInfo();
     void releaseBoth();
     void setNameMsg135();
+    void init();
+    void draw(nw4r::lyt::DrawInfo* drawInfo);
+    void setNameTex(u8 id1, u8 id2);
+    void toggleNamePanes();
+    void stepToState3();
+    void stepToState3Alt();
 
     nw4r::lyt::ArcResourceAccessor* mArcResAcc; // +0x04
     nw4r::lyt::Layout* mpLayout;                // +0x08 - main layout
@@ -136,34 +145,86 @@ public:
     void cursorDown();
     void cursorRight();
     void openRefresh();
+    void refreshSkillCell(int state, int id,
+                              int row, int col, int spId);
+    void refreshSP(int id);
+    void setCellMessage(int charId, int row, int slot);
+    void setSlotNamePanes(u8 index);
+    void rebuildLayouts();
+    void update();
+    void draw(nw4r::lyt::DrawInfo* drawInfo);
+    void teardown();
+    u32 isBusy();
+    void startClose();
+    void decCharIdx();
+    void cursorUp();
+    void cursorLeft();
+    void closeDispatch();
+    void handleInput();
+    void learnedClose();
+    void syswinAdvance();
+    void maybeEnterState2();
+    void stepOpenTo5();
+    void stepToState7();
+    void resetToState0();
+    void stepState8();
+    void stepState6();
+    void stepState4();
+    void stepState3();
+    void stepState14();
+    void stepState9();
+    void stepStateB();
+    void stepStateC();
+    void closeMoveCur();
+    void enterState8();
+    void enterState4();
+    void enterState3();
+    void enterState9();
+    void enterStateD();
+    void enterStateB();
+    void enterStateA();
+    void enterState14();
+    void refreshNameTex();
+    void updateSkillTabs();
+    void updateLearnGrid();
+    void refreshLearnGrid();
+    void updateStatePanes();
+    u8 isLearned();
+    u8 isOccupied();
+    void syncEquipState();
+    void refreshGridPositions();
+    void refreshGridAlpha();
+    u8 countSkillId(int id);
+    void linearizeGridSlot(u8 row, u8 col, u8 slot);
+    u8 getCellFlag();
 
     nw4r::lyt::ArcResourceAccessor* mArg; // +0x004 - resource accessor (set by the ctor)
-    nw4r::lyt::Layout* field_8;          // +0x008 - layout driven by CPassiveSkillLine_enterState4
-    nw4r::lyt::AnimTransform* field_C;   // +0x00C - anim transform checked by CPassiveSkillLine_stepToState7, bound by CPassiveSkillLine_startClose
-    nw4r::lyt::AnimTransform* field_10;  // +0x010 - anim transform bound/enabled by CPassiveSkillLine_enterState4
-    nw4r::lyt::AnimTransform* field_14;  // +0x014 - anim transform unbound by CPassiveSkillLine_startClose
-    nw4r::lyt::Layout* field_18;         // +0x018 - secondary layout (CPassiveSkillLine_enterState9)
-    nw4r::lyt::AnimTransform* field_1C;  // +0x01C - secondary anim transform (CPassiveSkillLine_enterState9)
+    nw4r::lyt::Layout* field_8;          // +0x008 - layout driven by CPassiveSkillLine::enterState4
+    nw4r::lyt::AnimTransform* field_C;   // +0x00C - anim transform checked by CPassiveSkillLine::stepToState7, bound by CPassiveSkillLine::startClose
+    nw4r::lyt::AnimTransform* field_10;  // +0x010 - anim transform bound/enabled by CPassiveSkillLine::enterState4
+    nw4r::lyt::AnimTransform* field_14;  // +0x014 - anim transform unbound by CPassiveSkillLine::startClose
+    nw4r::lyt::Layout* field_18;         // +0x018 - secondary layout (CPassiveSkillLine::enterState9)
+    nw4r::lyt::AnimTransform* field_1C;  // +0x01C - secondary anim transform (CPassiveSkillLine::enterState9)
     CPSkillGridCell cells[5][5];         // +0x020..0x0E7 - 5x5 skill grid (zeroed by ctor memset 0xC8)
-    u8 field_E8;                         // +0x0E8 - menu state byte (set to 4 by CPassiveSkillLine_enterState4)
+    u8 field_E8;                         // +0x0E8 - menu state byte (set to 4 by CPassiveSkillLine::enterState4)
     u8 field_E9;                         // +0x0E9 - menu state byte
-    u8 field_EA[0x8];                    // +0x0EA..0x0F1 - grid column skill ids (CPassiveSkillLine_isLearned/CPassiveSkillLine_isOccupied)
+    u8 field_EA[0x8];                    // +0x0EA..0x0F1 - grid column skill ids (CPassiveSkillLine::isLearned/CPassiveSkillLine::isOccupied)
     u8 field_F2;                         // +0x0F2 - zeroed by the ctor
-    u8 field_F3;                         // +0x0F3 - countdown byte (CPassiveSkillLine_decCharIdx)
+    u8 field_F3;                         // +0x0F3 - countdown byte (CPassiveSkillLine::decCharIdx)
     u8 field_F4;                         // +0x0F4 - zeroed by the ctor
-    u8 field_F5;                         // +0x0F5 - cleared by CPassiveSkillLine_decCharIdx
-    u8 field_F6;                         // +0x0F6 - cleared by CPassiveSkillLine_decCharIdx
-    u8 field_F7;                         // +0x0F7 - skill grid row byte (cleared by CPassiveSkillLine_stepState14)
-    u8 field_F8;                         // +0x0F8 - skill grid col byte (cleared by CPassiveSkillLine_stepState14)
+    u8 field_F5;                         // +0x0F5 - cleared by CPassiveSkillLine::decCharIdx
+    u8 field_F6;                         // +0x0F6 - cleared by CPassiveSkillLine::decCharIdx
+    u8 field_F7;                         // +0x0F7 - skill grid row byte (cleared by CPassiveSkillLine::stepState14)
+    u8 field_F8;                         // +0x0F8 - skill grid col byte (cleared by CPassiveSkillLine::stepState14)
     u8 field_F9;                         // +0x0F9 - zeroed by the ctor
     u8 field_FA;                         // +0x0FA - zeroed by the ctor
-    u8 field_FB;                         // +0x0FB - tab-availability flag (read by CPassiveSkillLine_cursorRight/CPassiveSkillLine_cursorLeft)
-    u8 field_FC;                         // +0x0FC - tab-availability flag (read by CPassiveSkillLine_cursorRight/CPassiveSkillLine_cursorLeft)
-    u8 field_FD;                         // +0x0FD - cleared by CPassiveSkillLine_decCharIdx
-    u8 field_FE;                         // +0x0FE - cleared by CPassiveSkillLine_decCharIdx
+    u8 field_FB;                         // +0x0FB - tab-availability flag (read by CPassiveSkillLine_cursorRight/CPassiveSkillLine::cursorLeft)
+    u8 field_FC;                         // +0x0FC - tab-availability flag (read by CPassiveSkillLine_cursorRight/CPassiveSkillLine::cursorLeft)
+    u8 field_FD;                         // +0x0FD - cleared by CPassiveSkillLine::decCharIdx
+    u8 field_FE;                         // +0x0FE - cleared by CPassiveSkillLine::decCharIdx
     f32 field_100;                       // +0x100 - frame float (0.0f, set by the ctor)
     u8 field_104[0x19];                  // +0x104..0x11C - per-cell affordable/learned flag (row*5+i-1)
-    u8 field_11D;                        // +0x11D - set to 1 by CPassiveSkillLine_closeMoveCur
+    u8 field_11D;                        // +0x11D - set to 1 by CPassiveSkillLine::closeMoveCur
     u8 field_11E;                        // +0x11E - close-mode selector (1 -> state 0xC, else 0xF)
     u8 field_11F;                        // +0x11F - zeroed by the ctor
     CPassiveSkillInfo mInfo;             // +0x120 - embedded info panel
@@ -179,6 +240,9 @@ public:
     virtual bool OnFileEvent(CEventFile* pEventFile);
     void loadSkillData();
     void setByte180(u8 value);
+    void markClosing();
+    void markClosed();
+    void learnAllSkills();
     void teardown();
     void draw(nw4r::lyt::DrawInfo* drawInfo);
     void update();
@@ -296,7 +360,7 @@ extern const float lbl_eu_80668904;
 // UI_CPassiveSkill_thunk1b8_CSysWin_getUnk34 is now UI::CPassiveSkill::thunk1b8_CSysWin_getUnk34.
 
 // Skill-row table (split .rodata) indexed by (id-1)*8 + grid-entry - 1 by
-// CPassiveSkillLine_isLearned / CPassiveSkillLine_isOccupied; the byte selects the character-data record
+// CPassiveSkillLine::isLearned / CPassiveSkillLine::isOccupied; the byte selects the character-data record
 // row (CtrlObjectParam_GetCharEntry result + 0x3534).
 extern const u8 sPassiveSkillCharRows[0x40];
 
@@ -305,7 +369,7 @@ extern const u8 sPassiveSkillCharRows[0x40];
 extern "C" int sprintf(char* str, const char* fmt, ...);
 
 
-// Texture-dimension record read by CPassiveSkillInfo_init: the 'timg' texture
+// Texture-dimension record read by CPassiveSkillInfo::init: the 'timg' texture
 // resource's +0x8 chain pointer leads (via +0x0) to a pair of u16 dims.
 struct CPSkillTexCoords {
     u16 c0;   // +0x00
@@ -340,14 +404,14 @@ struct CPSkillTexRes {
 // setPaneVisible (declared in CQuestWindow_Pane.hpp) sets a pane's visible
 // flag; isPaneVisible queries it and is declared once in CTitleAHelp.hpp.
 
-// Message-table lookup used by CPassiveSkillLine_setSlotNamePanes (retail symbol unmangled):
+// Message-table lookup used by CPassiveSkillLine::setSlotNamePanes (retail symbol unmangled):
 // returns the u16 id for (table, label, category).
 
 // Character-data lookup by id (retail symbol unmangled; also declared in
 // CMapSel.hpp / CItemBoxGrid.hpp).
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 
-// Character index splitter used by CPassiveSkill_learnAllSkills (retail symbol unmangled;
+// Character index splitter used by CPassiveSkill::learnAllSkills (retail symbol unmangled;
 // 3-arg form also declared in CPcKizunagram.hpp).
 
 // Shared BDAT character table pointer (.sdata; value resolved at link time).
@@ -356,7 +420,7 @@ struct CPSkillTexRes {
 
 // Skill grid data tables (.sdata pointers; values resolved at link time).
 // gpPassiveSkillBdat is passed as the message table to BdatGetU16Direct by
-// CPassiveSkillLine_setSlotNamePanes; CPassiveSkillLine_refreshLearnGrid reads all three (80664880 name lookup,
+// CPassiveSkillLine::setSlotNamePanes; CPassiveSkillLine::refreshLearnGrid reads all three (80664880 name lookup,
 // 80664888 slot-category lookup, 8066488C learned-slot lookup).
 struct BdatFileData;
 extern BdatFileData* gpPassiveSkillBdat;
@@ -371,7 +435,7 @@ extern BdatFileData* gpPassiveSkillEffectBdat;
 // (MWCC would otherwise mangle the C++ reference to CPassiveSkillLine_openRefresh__FPUc).
 // CPassiveSkillLine_openRefresh is now UI::CPassiveSkillLine::openRefresh.
 
-// Equipment lookup helpers for CPassiveSkillLine_syncEquipState (retail symbols unmangled;
+// Equipment lookup helpers for CPassiveSkillLine::syncEquipState (retail symbols unmangled;
 // same flat declarations as CItemBoxInfo.hpp / CEquipChange.hpp).
 extern "C" void CtrlObjectParam_SetEquipSlot0(void*, int);
 extern "C" void CtrlObjectParam_SetEquipSlot1(void*, int);
@@ -385,7 +449,7 @@ class CfObjEnumList;
 
 
 // First word of a CItem_kindPtr item record: the top 12 bits are the item
-// category (CPassiveSkillLine_syncEquipState reads them via BdatGetItemId).
+// category (CPassiveSkillLine::syncEquipState reads them via BdatGetItemId).
 struct CPSkillItem {
     u32 word;    // +0x00
 };

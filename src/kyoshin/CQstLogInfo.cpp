@@ -97,22 +97,22 @@ int CQstLogInfo::QstLogInfo_GetReadyMark() { return mField39; }
 
 // Start the quest-log state machine: mark busy (+0x34=1), clear the 0x39
 // flag, run the state step and play sound 0x6d. Guarded by the state.
-void QstLogInfo_Start(CQstLogInfo* qstLogInfo) {
-    if (qstLogInfo->field_0x34 == 0) {
-        qstLogInfo->field_0x34 = 1;
-        qstLogInfo->mField39 = 0;
-        QstLogInfo_SwapAnimEnablePair(qstLogInfo);
+void CQstLogInfo::Start() {
+    if (field_0x34 == 0) {
+        field_0x34 = 1;
+        mField39 = 0;
+        SwapAnimEnablePair();
         playUISound(0x6d);
     }
 }
 
 // Continue the quest-log machine when idle-at-step-3: mark busy (+0x34=4),
 // clear the 0x39 flag, step and play sound 6.
-void QstLogInfo_Resume(CQstLogInfo* qstLogInfo) {
-    if (qstLogInfo->field_0x34 == 3) {
-        qstLogInfo->field_0x34 = 4;
-        qstLogInfo->mField39 = 0;
-        QstLogInfo_SwapAnimEnableDual(qstLogInfo);
+void CQstLogInfo::Resume() {
+    if (field_0x34 == 3) {
+        field_0x34 = 4;
+        mField39 = 0;
+        SwapAnimEnableDual();
         playUISound(6);
     }
 }
@@ -141,145 +141,144 @@ CQstLogInfo::CQstLogInfo() : mMemRegion() {
     field_0x3C = 0;
 }
 
-// us-8022b5a8 - QstLogInfo_AdvanceState1To2
+// us-8022b5a8 - CQstLogInfo::AdvanceState1To2
 // If the animation at 0x24 finishes, transition to state 2.
-void QstLogInfo_AdvanceState1To2(CQstLogInfo* qstLogInfo) {
+void CQstLogInfo::AdvanceState1To2() {
     f32 frame = 1.0f;
-    nw4r::lyt::AnimTransform* anim = qstLogInfo->field_0x24;
+    nw4r::lyt::AnimTransform* anim = field_0x24;
     if (advanceAnimTransform(anim, frame) != 0) {
-        qstLogInfo->field_0x34 = 2;
-        QstLogInfo_SwapAnimEnableDual(qstLogInfo);
+        field_0x34 = 2;
+        SwapAnimEnableDual();
     }
 }
 
-// us-8022b5f4 - QstLogInfo_AdvanceState2To3
+// us-8022b5f4 - CQstLogInfo::AdvanceState2To3
 // If the animation at 0x28 finishes, transition to state 3 and set field 0x39.
-void QstLogInfo_AdvanceState2To3(CQstLogInfo* qstLogInfo) {
+void CQstLogInfo::AdvanceState2To3() {
     f32 frame = 1.0f;
-    nw4r::lyt::AnimTransform* anim = qstLogInfo->field_0x28;
+    nw4r::lyt::AnimTransform* anim = field_0x28;
     if (advanceAnimTransform(anim, frame) != 0) {
-        qstLogInfo->field_0x34 = 3;
-        qstLogInfo->mField39 = 1;
+        field_0x34 = 3;
+        mField39 = 1;
     }
 }
 
-// us-8022b640 - QstLogInfo_RewindState4To5
+// us-8022b640 - CQstLogInfo::RewindState4To5
 // If the animation at 0x28 is done (via AnimRewindFrame), transition to state 5.
-void QstLogInfo_RewindState4To5(CQstLogInfo* qstLogInfo) {
-    if (AnimRewindFrame(qstLogInfo->field_0x28, 1.0f) != 0) {
-        qstLogInfo->field_0x34 = 5;
-        QstLogInfo_SwapAnimEnablePair(qstLogInfo);
+void CQstLogInfo::RewindState4To5() {
+    if (AnimRewindFrame(field_0x28, 1.0f) != 0) {
+        field_0x34 = 5;
+        SwapAnimEnablePair();
     }
 }
 
-// us-8022b68c - QstLogInfo_RewindState5To0
+// us-8022b68c - CQstLogInfo::RewindState5To0
 // If the animation at 0x24 is done (via AnimRewindFrame), reset to state 0.
-void QstLogInfo_RewindState5To0(CQstLogInfo* qstLogInfo) {
-    if (AnimRewindFrame(qstLogInfo->field_0x24, 1.0f) != 0) {
-        qstLogInfo->field_0x34 = 0;
-        qstLogInfo->mField39 = 1;
+void CQstLogInfo::RewindState5To0() {
+    if (AnimRewindFrame(field_0x24, 1.0f) != 0) {
+        field_0x34 = 0;
+        mField39 = 1;
     }
 }
 
-// us-8022b2f8 - QstLogInfo_LoadArcHandle
+// us-8022b2f8 - CQstLogInfo::LoadArcHandle
 // Load the quest-log arc into a mem2 file handle, then clear the loaded flag.
-void QstLogInfo_LoadArcHandle(CQstLogInfo* qstLogInfo) {
-    qstLogInfo->mFileHandle = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
-                                              "menu/jp/QstLogInfo.arc", qstLogInfo, 0, 0);
-    qstLogInfo->mField38 = 0;
+void CQstLogInfo::LoadArcHandle() {
+    mFileHandle = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
+                                              "menu/jp/QstLogInfo.arc", this, 0, 0);
+    mField38 = 0;
 }
 
 // Same SetAnimationEnable shape as CQstLogList::QstLogList_ShowOpenAnim (FULL_MATCH).
-void QstLogInfo_SwapAnimEnablePair(CQstLogInfo* qstLogInfo) {
-    qstLogInfo->mUnk20->SetAnimationEnable(qstLogInfo->field_0x28, false);
-    qstLogInfo->mUnk20->SetAnimationEnable(qstLogInfo->field_0x24, true);
+void CQstLogInfo::SwapAnimEnablePair() {
+    mUnk20->SetAnimationEnable(field_0x28, false);
+    mUnk20->SetAnimationEnable(field_0x24, true);
 }
 
-void QstLogInfo_SwapAnimEnableDual(CQstLogInfo* qstLogInfo) {
-    qstLogInfo->mUnk20->SetAnimationEnable(qstLogInfo->field_0x24, false);
-    qstLogInfo->mUnk20->SetAnimationEnable(qstLogInfo->field_0x28, true);
+void CQstLogInfo::SwapAnimEnableDual() {
+    mUnk20->SetAnimationEnable(field_0x24, false);
+    mUnk20->SetAnimationEnable(field_0x28, true);
 }
 
 // State machine driver: while the quest-log info is active, dispatch on the
 // current state (1/2/4/5) to the per-state animation handlers, then advance
 // the layout animation by one frame.
-void QstLogInfo_StepStateMachine(CQstLogInfo* qstLogInfo) {
-    if (qstLogInfo->mUnk30 == 0) return;
-    switch (qstLogInfo->field_0x34) {
-    case 1: QstLogInfo_AdvanceState1To2(qstLogInfo); break;
-    case 2: QstLogInfo_AdvanceState2To3(qstLogInfo); break;
-    case 4: QstLogInfo_RewindState4To5(qstLogInfo); break;
-    case 5: QstLogInfo_RewindState5To0(qstLogInfo); break;
+void CQstLogInfo::StepStateMachine() {
+    if (mUnk30 == 0) return;
+    switch (field_0x34) {
+    case 1: AdvanceState1To2(); break;
+    case 2: AdvanceState2To3(); break;
+    case 4: RewindState4To5(); break;
+    case 5: RewindState5To0(); break;
     }
-    qstLogInfo->mUnk20->Animate(0);
+    mUnk20->Animate(0);
 }
 
 // Quest-log teardown: release the bdat handle, close the two arc handles,
 // delete the layout + tag processor, release the resource accessor and tear
 // down the scratch region.
-void QstLogInfo_TeardownLayout(CQstLogInfo* qstLogInfo) {
+void CQstLogInfo::TeardownLayout() {
     CBdat::getEntry(2);
-    closeFileHandle(&qstLogInfo->mFileHandle);
-    closeFileHandle(&qstLogInfo->field_0x18);
-    qstLogInfo->mUnk30 = 0;
-    if (qstLogInfo->mUnk20 != nullptr) {
-        delete qstLogInfo->mUnk20;
-        qstLogInfo->mUnk20 = nullptr;
+    closeFileHandle(&mFileHandle);
+    closeFileHandle(&field_0x18);
+    mUnk30 = 0;
+    if (mUnk20 != nullptr) {
+        delete mUnk20;
+        mUnk20 = nullptr;
     }
-    if (qstLogInfo->field_0x2C != 0) {
-        delete (CTagProcessor*)qstLogInfo->field_0x2C;
-        qstLogInfo->field_0x2C = 0;
+    if (field_0x2C != 0) {
+        delete (CTagProcessor*)field_0x2C;
+        field_0x2C = 0;
     }
-    releaseArcResourceAccessor((nw4r::lyt::ArcResourceAccessor*)qstLogInfo->field_0x1C);
-    qstLogInfo->mMemRegion.deleteRegion();
+    releaseArcResourceAccessor((nw4r::lyt::ArcResourceAccessor*)field_0x1C);
+    mMemRegion.deleteRegion();
 }
 
 // Loads the quest-category arc: maps mField3A through the quest-name table
 // (sQstLogTplNames) and reads the common archive file into field_0x18,
 // clearing the loaded flag mField38.
-void QstLogInfo_LoadCommonArchive(CQstLogInfo* qstLogInfo) {
-    qstLogInfo->field_0x18 = CDeviceFile::readCommonArchiveFile(
+void CQstLogInfo::LoadCommonArchive() {
+    field_0x18 = CDeviceFile::readCommonArchiveFile(
         KyoshinHeap_GetField44(),
-        sQstLogTplNames[SearchThresholdIdx(qstLogInfo->mField3A)], // name-guess: .data[0x78] of 30 quest TPL names ("t05.tpl", "mf00_reg20_cat06.tpl", …)
-        qstLogInfo, 0, 0);
-    qstLogInfo->mField38 = 0;
+        sQstLogTplNames[SearchThresholdIdx(mField3A)], // name-guess: .data[0x78] of 30 quest TPL names ("t05.tpl", "mf00_reg20_cat06.tpl", …)
+        this, 0, 0);
+    mField38 = 0;
 }
 
 // Full quest-log refresh: reset the log to the current quest id, then run the
 // name / description / pane-color / icon chain of sub-updates.
-void QstLogInfo_RefreshQuestDisplay(CQstLogInfo* qstLogInfo) {
-    QstLogInfo_ClearAllLogPanes(qstLogInfo);
-    u8 v = (u8)CtrlRemote_TouchBitByArg(qstLogInfo->mField3A + 0x220);
-    u32 idx = SearchThresholdIdx(qstLogInfo->mField3A);
-    QstLogInfo_UpdateNameIconPane(qstLogInfo, (const char*)gQuestBdatTables[idx], qstLogInfo->mField3A, v);
-    QstLogInfo_UpdateClearReasonPane(qstLogInfo, (const char*)gQuestBdatTables[idx], qstLogInfo->mField3A);
-    QstLogInfo_UpdateExpRewardPane(qstLogInfo, (const char*)qstLogInfo->field_0x3C, qstLogInfo->mField3A);
-    QstLogInfo_UpdateBandObjectives(qstLogInfo, (const char*)gQuestBdatTables[idx], qstLogInfo->mField3A, v);
-    QstLogInfo_UpdateTypeObjectives(qstLogInfo, (const char*)gQuestBdatTables[idx], qstLogInfo->mField3A, v);
+void CQstLogInfo::RefreshQuestDisplay() {
+    ClearAllLogPanes();
+    u8 v = (u8)CtrlRemote_TouchBitByArg(mField3A + 0x220);
+    u32 idx = SearchThresholdIdx(mField3A);
+    UpdateNameIconPane((const char*)gQuestBdatTables[idx], mField3A, v);
+    UpdateClearReasonPane((const char*)gQuestBdatTables[idx], mField3A);
+    UpdateExpRewardPane((const char*)field_0x3C, mField3A);
+    UpdateBandObjectives((const char*)gQuestBdatTables[idx], mField3A, v);
+    UpdateTypeObjectives((const char*)gQuestBdatTables[idx], mField3A, v);
 }
 
 // Name-pane + icon update for one quest entry: BDAT text lookup into the
 // layout, root-pane icon lookup, then a 'timg' texture resource select by the
 // quest-category column, applied to the icon pane.
-void QstLogInfo_UpdateNameIconPane(CQstLogInfo* qstLogInfo,
-    const char* table, u32 key, u8 v) {
+void CQstLogInfo::UpdateNameIconPane(const char* table, u32 key, u8 v) {
     char* str = BdatGetPtrDirect(table, "title", key);
-    LayoutSetTextBoxFmtValue(qstLogInfo->mUnk20, "txt_tit", str, 0);
-    nw4r::lyt::Pane* pane = qstLogInfo->mUnk20->GetRootPane()->FindPaneByName(
+    LayoutSetTextBoxFmtValue(mUnk20, "txt_tit", str, 0);
+    nw4r::lyt::Pane* pane = mUnk20->GetRootPane()->FindPaneByName(
         "pic_icon_tit", true);
     u8 kind = BdatGetU8Direct((const void*)table, "qst_genre", key);
     TPLPalette* res = 0;
     switch (kind) {
     case 0:
-        res = (TPLPalette*)((nw4r::lyt::ArcResourceAccessor*)qstLogInfo->field_0x1C)
+        res = (TPLPalette*)((nw4r::lyt::ArcResourceAccessor*)field_0x1C)
                   ->GetResource(0x74696D67, "mf00_reg00_qt01.tpl", 0);
         break;
     case 1:
-        res = (TPLPalette*)((nw4r::lyt::ArcResourceAccessor*)qstLogInfo->field_0x1C)
+        res = (TPLPalette*)((nw4r::lyt::ArcResourceAccessor*)field_0x1C)
                   ->GetResource(0x74696D67, "mf00_reg00_qt02.tpl", 0);
         break;
     case 3:
-        res = (TPLPalette*)((nw4r::lyt::ArcResourceAccessor*)qstLogInfo->field_0x1C)
+        res = (TPLPalette*)((nw4r::lyt::ArcResourceAccessor*)field_0x1C)
                   ->GetResource(0x74696D67, "mf00_reg00_qt03.tpl", 0);
         break;
     }
@@ -294,12 +293,11 @@ void QstLogInfo_UpdateNameIconPane(CQstLogInfo* qstLogInfo,
 // conversion (GetBdatNameByNumId) into the pane, then picks the follow-up text
 // ("cleared"/"uncleared"/level-up variants) by quest state and category and
 // updates the "txt_clear_reason" pane at 0xab.
-void QstLogInfo_UpdateClearReasonPane(CQstLogInfo* qstLogInfo,
-    const char* table, u32 key) {
+void CQstLogInfo::UpdateClearReasonPane(const char* table, u32 key) {
     u16 v = BdatGetU16Direct(table, "npc_id", key);
     const char* numName = GetBdatNameByNumId(BdatGetPtrDirect(
         (const char*)::cf::CfBdat::spFldNpcListFileData, "name", v));
-    LayoutSetTextBoxFmtValue(qstLogInfo->mUnk20, "txt_man", numName, 0);
+    LayoutSetTextBoxFmtValue(mUnk20, "txt_man", numName, 0);
     int flag = 0;
     if (v >= 0x36C && v <= 0x36E || v == 0x38C || v == 0x391 || v == 0x393) {
         flag = 1;
@@ -316,15 +314,15 @@ void QstLogInfo_UpdateClearReasonPane(CQstLogInfo* qstLogInfo,
             str = BdatTouchStringCell("MNU_quest", "name", 0x35);
         }
     }
-    LayoutSetTextBoxFmtValue(qstLogInfo->mUnk20, "txt_map", str, 0);
+    LayoutSetTextBoxFmtValue(mUnk20, "txt_map", str, 0);
 }
 
 // Sets the quest-log "txt_exp" pane from the BDAT table `table`: looks up
 // the "purpose" column of row `key` and writes the result into the layout
 // (field_0x2C selects the pane color/state).
-void QstLogInfo_UpdateExpRewardPane(CQstLogInfo* qstLogInfo, const char* table, u32 key) {
+void CQstLogInfo::UpdateExpRewardPane(const char* table, u32 key) {
     char* str = BdatGetPtrDirect(table, "purpose", key);
-    LayoutSetTextBoxFmtValue(qstLogInfo->mUnk20, "txt_exp", str, qstLogInfo->field_0x2C);
+    LayoutSetTextBoxFmtValue(mUnk20, "txt_exp", str, field_0x2C);
 }
 
 // Quest-log objective/sub-objective update. For each of the four level bands
@@ -332,8 +330,7 @@ void QstLogInfo_UpdateExpRewardPane(CQstLogInfo* qstLogInfo, const char* table, 
 // format, looks the row up in the BDAT quest table, and binds the found text
 // into the layout; the odd/even variant of each format picks the column. The
 // kind != 1 path repeats the fixed rows (loop over i) and binds them by name.
-void QstLogInfo_UpdateBandObjectives(CQstLogInfo* qstLogInfo,
-    const char* table, u32 key, u8 v) {
+void CQstLogInfo::UpdateBandObjectives(const char* table, u32 key, u8 v) {
     char bufE8[0x20];
     char bufC8[0x20];
     char bufA8[0x20];
@@ -343,16 +340,16 @@ void QstLogInfo_UpdateBandObjectives(CQstLogInfo* qstLogInfo,
     char buf28[0x20];
     char buf8[0x20];
     if (BdatGetU8Direct((const void*)table, "order_succ_A", key) == 1) {
-        char* s = BdatGetPtrDirect((const void*)qstLogInfo->field_0x3C,
+        char* s = BdatGetPtrDirect((const void*)field_0x3C,
                                 "info_prog", key);
-        LayoutSetTextBoxFmtValue(qstLogInfo->mUnk20, "txt_subtit01", s,
-                      qstLogInfo->field_0x2C);
-        setPaneVisible(qstLogInfo->mUnk20->GetRootPane()->FindPaneByName(
+        LayoutSetTextBoxFmtValue(mUnk20, "txt_subtit01", s,
+                      field_0x2C);
+        setPaneVisible(mUnk20->GetRootPane()->FindPaneByName(
                           "txt_subtit01", true), 1);
-        setPaneVisible(qstLogInfo->mUnk20->GetRootPane()->FindPaneByName(
+        setPaneVisible(mUnk20->GetRootPane()->FindPaneByName(
                           "pic_chbx01", true), 1);
         if (v > 1) {
-            setPaneVisible(qstLogInfo->mUnk20->GetRootPane()->FindPaneByName(
+            setPaneVisible(mUnk20->GetRootPane()->FindPaneByName(
                               "pic_ch01", true), 1);
         }
         u32 idx = 1;
@@ -370,18 +367,18 @@ void QstLogInfo_UpdateBandObjectives(CQstLogInfo* qstLogInfo,
                 } else {
                     sprintf(bufE8, "info_succ_B1");
                 }
-                char* s2 = BdatGetPtrDirect((const void*)qstLogInfo->field_0x3C,
+                char* s2 = BdatGetPtrDirect((const void*)field_0x3C,
                                          bufE8, key);
                 sprintf(bufE8, "txt_subtit%02d", 2);
-                LayoutSetTextBoxFmtValue(qstLogInfo->mUnk20, bufE8, s2, qstLogInfo->field_0x2C);
-                setPaneVisible(qstLogInfo->mUnk20->GetRootPane()->FindPaneByName(
+                LayoutSetTextBoxFmtValue(mUnk20, bufE8, s2, field_0x2C);
+                setPaneVisible(mUnk20->GetRootPane()->FindPaneByName(
                                   bufE8, true), 1);
                 sprintf(bufE8, "pic_chbx%02d", 2);
-                setPaneVisible(qstLogInfo->mUnk20->GetRootPane()->FindPaneByName(
+                setPaneVisible(mUnk20->GetRootPane()->FindPaneByName(
                                   bufE8, true), 1);
                 if (v >= 0x79) {
                     sprintf(bufE8, "pic_ch%02d", 2);
-                    setPaneVisible(qstLogInfo->mUnk20->GetRootPane()->FindPaneByName(
+                    setPaneVisible(mUnk20->GetRootPane()->FindPaneByName(
                                       bufE8, true), 1);
                 }
                 idx = 2;
@@ -401,18 +398,18 @@ void QstLogInfo_UpdateBandObjectives(CQstLogInfo* qstLogInfo,
                 } else {
                     sprintf(bufC8, "info_succ_B2");
                 }
-                char* s2 = BdatGetPtrDirect((const void*)qstLogInfo->field_0x3C,
+                char* s2 = BdatGetPtrDirect((const void*)field_0x3C,
                                          bufC8, key);
                 sprintf(bufC8, "txt_subtit%02d", idx + 1);
-                LayoutSetTextBoxFmtValue(qstLogInfo->mUnk20, bufC8, s2, qstLogInfo->field_0x2C);
-                setPaneVisible(qstLogInfo->mUnk20->GetRootPane()->FindPaneByName(
+                LayoutSetTextBoxFmtValue(mUnk20, bufC8, s2, field_0x2C);
+                setPaneVisible(mUnk20->GetRootPane()->FindPaneByName(
                                   bufC8, true), 1);
                 sprintf(bufC8, "pic_chbx%02d", idx + 1);
-                setPaneVisible(qstLogInfo->mUnk20->GetRootPane()->FindPaneByName(
+                setPaneVisible(mUnk20->GetRootPane()->FindPaneByName(
                                   bufC8, true), 1);
                 if (v >= 0x83) {
                     sprintf(bufC8, "pic_ch%02d", idx + 1);
-                    setPaneVisible(qstLogInfo->mUnk20->GetRootPane()->FindPaneByName(
+                    setPaneVisible(mUnk20->GetRootPane()->FindPaneByName(
                                       bufC8, true), 1);
                 }
                 idx++;
@@ -432,18 +429,18 @@ void QstLogInfo_UpdateBandObjectives(CQstLogInfo* qstLogInfo,
                 } else {
                     sprintf(bufA8, "info_succ_B3");
                 }
-                char* s2 = BdatGetPtrDirect((const void*)qstLogInfo->field_0x3C,
+                char* s2 = BdatGetPtrDirect((const void*)field_0x3C,
                                          bufA8, key);
                 sprintf(bufA8, "txt_subtit%02d", idx + 1);
-                LayoutSetTextBoxFmtValue(qstLogInfo->mUnk20, bufA8, s2, qstLogInfo->field_0x2C);
-                setPaneVisible(qstLogInfo->mUnk20->GetRootPane()->FindPaneByName(
+                LayoutSetTextBoxFmtValue(mUnk20, bufA8, s2, field_0x2C);
+                setPaneVisible(mUnk20->GetRootPane()->FindPaneByName(
                                   bufA8, true), 1);
                 sprintf(bufA8, "pic_chbx%02d", idx + 1);
-                setPaneVisible(qstLogInfo->mUnk20->GetRootPane()->FindPaneByName(
+                setPaneVisible(mUnk20->GetRootPane()->FindPaneByName(
                                   bufA8, true), 1);
                 if (v >= 0xFC) {
                     sprintf(bufA8, "pic_ch%02d", idx + 1);
-                    setPaneVisible(qstLogInfo->mUnk20->GetRootPane()->FindPaneByName(
+                    setPaneVisible(mUnk20->GetRootPane()->FindPaneByName(
                                       bufA8, true), 1);
                 }
                 idx++;
@@ -451,18 +448,18 @@ void QstLogInfo_UpdateBandObjectives(CQstLogInfo* qstLogInfo,
         }
         if (v >= 0xFC) {
             if (BdatGetU8Direct((const void*)table, "no_report", key) == 0) {
-                char* s2 = BdatGetPtrDirect((const void*)qstLogInfo->field_0x3C,
+                char* s2 = BdatGetPtrDirect((const void*)field_0x3C,
                                          "info_report", key);
                 sprintf(buf88, "txt_subtit%02d", idx + 1);
-                LayoutSetTextBoxFmtValue(qstLogInfo->mUnk20, buf88, s2, qstLogInfo->field_0x2C);
-                setPaneVisible(qstLogInfo->mUnk20->GetRootPane()->FindPaneByName(
+                LayoutSetTextBoxFmtValue(mUnk20, buf88, s2, field_0x2C);
+                setPaneVisible(mUnk20->GetRootPane()->FindPaneByName(
                                   buf88, true), 1);
                 sprintf(buf88, "pic_chbx%02d", idx + 1);
-                setPaneVisible(qstLogInfo->mUnk20->GetRootPane()->FindPaneByName(
+                setPaneVisible(mUnk20->GetRootPane()->FindPaneByName(
                                   buf88, true), 1);
                 if (v >= 0xFE) {
                     sprintf(buf88, "pic_ch%02d", idx + 1);
-                    setPaneVisible(qstLogInfo->mUnk20->GetRootPane()->FindPaneByName(
+                    setPaneVisible(mUnk20->GetRootPane()->FindPaneByName(
                                       buf88, true), 1);
                 }
                 idx++;
@@ -470,29 +467,29 @@ void QstLogInfo_UpdateBandObjectives(CQstLogInfo* qstLogInfo,
         }
         if (v >= 0xFE) {
             char* s2 = (v & 1) != 0
-                ? BdatGetPtrDirect((const void*)qstLogInfo->field_0x3C,
+                ? BdatGetPtrDirect((const void*)field_0x3C,
                                 "info_end_B", key)
-                : BdatGetPtrDirect((const void*)qstLogInfo->field_0x3C,
+                : BdatGetPtrDirect((const void*)field_0x3C,
                                 "info_end_A", key);
             sprintf(buf68, "txt_subtit%02d", idx + 1);
-            LayoutSetTextBoxFmtValue(qstLogInfo->mUnk20, buf68, s2, qstLogInfo->field_0x2C);
-            setPaneVisible(qstLogInfo->mUnk20->GetRootPane()->FindPaneByName(
+            LayoutSetTextBoxFmtValue(mUnk20, buf68, s2, field_0x2C);
+            setPaneVisible(mUnk20->GetRootPane()->FindPaneByName(
                               buf68, true), 1);
         }
     } else {
-        char* s = BdatGetPtrDirect((const void*)qstLogInfo->field_0x3C,
+        char* s = BdatGetPtrDirect((const void*)field_0x3C,
                                 "info_prog", key);
-        LayoutSetTextBoxFmtValue(qstLogInfo->mUnk20, "txt_subtit01", s,
-                      qstLogInfo->field_0x2C);
-        setPaneVisible(qstLogInfo->mUnk20->GetRootPane()->FindPaneByName(
+        LayoutSetTextBoxFmtValue(mUnk20, "txt_subtit01", s,
+                      field_0x2C);
+        setPaneVisible(mUnk20->GetRootPane()->FindPaneByName(
                           "txt_subtit01", true), 1);
-        setPaneVisible(qstLogInfo->mUnk20->GetRootPane()->FindPaneByName(
+        setPaneVisible(mUnk20->GetRootPane()->FindPaneByName(
                           "pic_chbx01", true), 1);
         u32 odd = ((s32)v >= 0xFC ? v - 1 : v) & 1;
         CFlagBuffer* queryBuf = UIWin_BuildFlagBuf(key);
         u32 notOdd = !odd;
         if (UIWin_QueryItemAvail((CItemQuery*)queryBuf, notOdd, 0) != 0) {
-            setPaneVisible(qstLogInfo->mUnk20->GetRootPane()->FindPaneByName(
+            setPaneVisible(mUnk20->GetRootPane()->FindPaneByName(
                               "pic_ch01", true), 1);
         }
         u32 idx = 1;
@@ -509,26 +506,26 @@ void QstLogInfo_UpdateBandObjectives(CQstLogInfo* qstLogInfo,
                 } else {
                     sprintf(buf48, "info_succ_B%d", i + 1);
                 }
-                char* s2 = BdatGetPtrDirect((const void*)qstLogInfo->field_0x3C,
+                char* s2 = BdatGetPtrDirect((const void*)field_0x3C,
                                          buf48, key);
                 sprintf(buf48, "txt_subtit%02d", idx + 1);
-                LayoutSetTextBoxFmtValue(qstLogInfo->mUnk20, buf48, s2, qstLogInfo->field_0x2C);
-                setPaneVisible(qstLogInfo->mUnk20->GetRootPane()->FindPaneByName(
+                LayoutSetTextBoxFmtValue(mUnk20, buf48, s2, field_0x2C);
+                setPaneVisible(mUnk20->GetRootPane()->FindPaneByName(
                                   buf48, true), 1);
                 sprintf(buf48, "pic_chbx%02d", idx + 1);
-                setPaneVisible(qstLogInfo->mUnk20->GetRootPane()->FindPaneByName(
+                setPaneVisible(mUnk20->GetRootPane()->FindPaneByName(
                                   buf48, true), 1);
                 if (i == 3) {
                     if (v >= 0xFC) {
                         sprintf(buf48, "pic_ch%02d", idx + 1);
-                        setPaneVisible(qstLogInfo->mUnk20->GetRootPane()->FindPaneByName(
+                        setPaneVisible(mUnk20->GetRootPane()->FindPaneByName(
                                           buf48, true), 1);
                         idx++;
                     }
                 } else {
                     if (UIWin_QueryItemAvail((CItemQuery*)queryBuf, notOdd, i + 1) != 0) {
                         sprintf(buf48, "pic_ch%02d", idx + 1);
-                        setPaneVisible(qstLogInfo->mUnk20->GetRootPane()->FindPaneByName(
+                        setPaneVisible(mUnk20->GetRootPane()->FindPaneByName(
                                           buf48, true), 1);
                     }
                     idx++;
@@ -537,18 +534,18 @@ void QstLogInfo_UpdateBandObjectives(CQstLogInfo* qstLogInfo,
         }
         if (v >= 0xFC) {
             if (BdatGetU8Direct((const void*)table, "no_report", key) == 0) {
-                char* s2 = BdatGetPtrDirect((const void*)qstLogInfo->field_0x3C,
+                char* s2 = BdatGetPtrDirect((const void*)field_0x3C,
                                          "info_report", key);
                 sprintf(buf28, "txt_subtit%02d", idx + 1);
-                LayoutSetTextBoxFmtValue(qstLogInfo->mUnk20, buf28, s2, qstLogInfo->field_0x2C);
-                setPaneVisible(qstLogInfo->mUnk20->GetRootPane()->FindPaneByName(
+                LayoutSetTextBoxFmtValue(mUnk20, buf28, s2, field_0x2C);
+                setPaneVisible(mUnk20->GetRootPane()->FindPaneByName(
                                   buf28, true), 1);
                 sprintf(buf28, "pic_chbx%02d", idx + 1);
-                setPaneVisible(qstLogInfo->mUnk20->GetRootPane()->FindPaneByName(
+                setPaneVisible(mUnk20->GetRootPane()->FindPaneByName(
                                   buf28, true), 1);
                 if (v >= 0xFE) {
                     sprintf(buf28, "pic_ch%02d", idx + 1);
-                    setPaneVisible(qstLogInfo->mUnk20->GetRootPane()->FindPaneByName(
+                    setPaneVisible(mUnk20->GetRootPane()->FindPaneByName(
                                       buf28, true), 1);
                 }
                 idx++;
@@ -556,24 +553,23 @@ void QstLogInfo_UpdateBandObjectives(CQstLogInfo* qstLogInfo,
         }
         if (v >= 0xFE) {
             char* s2 = (v & 1) != 0
-                ? BdatGetPtrDirect((const void*)qstLogInfo->field_0x3C,
+                ? BdatGetPtrDirect((const void*)field_0x3C,
                                 "info_end_B", key)
-                : BdatGetPtrDirect((const void*)qstLogInfo->field_0x3C,
+                : BdatGetPtrDirect((const void*)field_0x3C,
                                 "info_end_A", key);
             sprintf(buf8, "txt_subtit%02d", idx + 1);
-            LayoutSetTextBoxFmtValue(qstLogInfo->mUnk20, buf8, s2, qstLogInfo->field_0x2C);
-            setPaneVisible(qstLogInfo->mUnk20->GetRootPane()->FindPaneByName(
+            LayoutSetTextBoxFmtValue(mUnk20, buf8, s2, field_0x2C);
+            setPaneVisible(mUnk20->GetRootPane()->FindPaneByName(
                               buf8, true), 1);
         }
     }
 }
 
 // Quest-log objective/sub-objective update with per-band pane binding (see
-// QstLogInfo_UpdateBandObjectives for the v >= 0xFE band). The two loops are identical except
+// CQstLogInfo::UpdateBandObjectives for the v >= 0xFE band). The two loops are identical except
 // for their pane-name formats and buffers; the switch maps the BDAT quest
 // type (v1) to the table that supplies the objective text.
-void QstLogInfo_UpdateTypeObjectives(CQstLogInfo* qstLogInfo,
-    const char* table, u32 key, u8 v) {
+void CQstLogInfo::UpdateTypeObjectives(const char* table, u32 key, u8 v) {
     char buf8[0x20];
     char buf28[0x20];
     char buf48[0x20];
@@ -582,17 +578,17 @@ void QstLogInfo_UpdateTypeObjectives(CQstLogInfo* qstLogInfo,
     if (v >= 0xFE) {
         u8 kind = BdatGetU8Direct((const void*)table, "reward_mes", key);
         if (kind == 1) {
-            LayoutSetTextBoxFmtValue(qstLogInfo->mUnk20, "txt_item01",
+            LayoutSetTextBoxFmtValue(mUnk20, "txt_item01",
                           BdatTouchStringCell("MNU_quest",
                                         "name", 0x33), 0);
-            setLayoutTextBoxNumber(qstLogInfo->mUnk20, "txt_gold00", 0);
-            setLayoutTextBoxNumber(qstLogInfo->mUnk20, "txt_exp01", 0);
+            setLayoutTextBoxNumber(mUnk20, "txt_gold00", 0);
+            setLayoutTextBoxNumber(mUnk20, "txt_exp01", 0);
             return;
         }
         u16 a = BdatGetU16Direct(table, "reward_exp", key);
         u16 b = BdatGetU16Direct(table, "reward_money", key);
-        setLayoutTextBoxNumber(qstLogInfo->mUnk20, "txt_gold00", b * 10);
-        setLayoutTextBoxNumber(qstLogInfo->mUnk20, "txt_exp01", a * 10);
+        setLayoutTextBoxNumber(mUnk20, "txt_gold00", b * 10);
+        setLayoutTextBoxNumber(mUnk20, "txt_exp01", a * 10);
         u32 odd = v & 1;
         for (u8 i = 0; i < 3; i++) {
             if (odd) {
@@ -656,37 +652,37 @@ void QstLogInfo_UpdateTypeObjectives(CQstLogInfo* qstLogInfo,
                 } else {
                     sprintf(buf68, "%s", str);
                 }
-                LayoutSetTextBoxText(qstLogInfo->mUnk20, buf48, buf68, 0);
+                LayoutSetTextBoxText(mUnk20, buf48, buf68, 0);
             } else if (i == 0) {
                 str = BdatTouchStringCell("MNU_quest",
                                     "name", 0x33);
-                LayoutSetTextBoxFmtValue(qstLogInfo->mUnk20, "txt_item01", str, 0);
+                LayoutSetTextBoxFmtValue(mUnk20, "txt_item01", str, 0);
             }
         }
     } else {
         u8 kind = BdatGetU8Direct((const void*)table, "reward_mes", key);
         if (kind == 3) {
-            LayoutSetTextBoxFmtValue(qstLogInfo->mUnk20, "txt_item01",
+            LayoutSetTextBoxFmtValue(mUnk20, "txt_item01",
                           BdatTouchStringCell("MNU_quest",
                                         "name", 0x32), 0);
             u16 a = BdatGetU16Direct(table, "reward_exp", key);
             u16 b = BdatGetU16Direct(table, "reward_money", key);
-            setLayoutTextBoxNumber(qstLogInfo->mUnk20, "txt_gold00", b * 10);
-            setLayoutTextBoxNumber(qstLogInfo->mUnk20, "txt_exp01", a * 10);
+            setLayoutTextBoxNumber(mUnk20, "txt_gold00", b * 10);
+            setLayoutTextBoxNumber(mUnk20, "txt_exp01", a * 10);
             return;
         }
         if (kind == 1) {
-            LayoutSetTextBoxFmtValue(qstLogInfo->mUnk20, "txt_item01",
+            LayoutSetTextBoxFmtValue(mUnk20, "txt_item01",
                           BdatTouchStringCell("MNU_quest",
                                         "name", 0x33), 0);
-            setLayoutTextBoxNumber(qstLogInfo->mUnk20, "txt_gold00", 0);
-            setLayoutTextBoxNumber(qstLogInfo->mUnk20, "txt_exp01", 0);
+            setLayoutTextBoxNumber(mUnk20, "txt_gold00", 0);
+            setLayoutTextBoxNumber(mUnk20, "txt_exp01", 0);
             return;
         }
         u16 a = BdatGetU16Direct(table, "reward_exp", key);
         u16 b = BdatGetU16Direct(table, "reward_money", key);
-        setLayoutTextBoxNumber(qstLogInfo->mUnk20, "txt_gold00", b * 10);
-        setLayoutTextBoxNumber(qstLogInfo->mUnk20, "txt_exp01", a * 10);
+        setLayoutTextBoxNumber(mUnk20, "txt_gold00", b * 10);
+        setLayoutTextBoxNumber(mUnk20, "txt_exp01", a * 10);
         u32 odd = v & 1;
         for (u8 i = 0; i < 3; i++) {
             if (v == 1) {
@@ -760,11 +756,11 @@ void QstLogInfo_UpdateTypeObjectives(CQstLogInfo* qstLogInfo,
                 } else {
                     sprintf(buf28, "%s", str);
                 }
-                LayoutSetTextBoxText(qstLogInfo->mUnk20, buf8, buf28, 0);
+                LayoutSetTextBoxText(mUnk20, buf8, buf28, 0);
             } else if (i == 0) {
                 str = BdatTouchStringCell("MNU_quest",
                                     "name", 0x33);
-                LayoutSetTextBoxFmtValue(qstLogInfo->mUnk20, "txt_item01", str, 0);
+                LayoutSetTextBoxFmtValue(mUnk20, "txt_item01", str, 0);
             }
         }
     }
@@ -772,48 +768,48 @@ void QstLogInfo_UpdateTypeObjectives(CQstLogInfo* qstLogInfo,
 
 // Quest-log reset: clears every quest-name / objective / status pane back to
 // the empty string (pool+0x2a2) and resets the state panes' visibility.
-void QstLogInfo_ClearAllLogPanes(CQstLogInfo* qstLogInfo) {
-    LayoutSetTextBoxFmtValue(qstLogInfo->mUnk20, "txt_tit", "", 0);
-    LayoutSetTextBoxFmtValue(qstLogInfo->mUnk20, "txt_man", "", 0);
-    LayoutSetTextBoxFmtValue(qstLogInfo->mUnk20, "txt_map", "", 0);
-    LayoutSetTextBoxFmtValue(qstLogInfo->mUnk20, "txt_exp", "", 0);
-    setPaneVisible(qstLogInfo->mUnk20->GetRootPane()->FindPaneByName(
+void CQstLogInfo::ClearAllLogPanes() {
+    LayoutSetTextBoxFmtValue(mUnk20, "txt_tit", "", 0);
+    LayoutSetTextBoxFmtValue(mUnk20, "txt_man", "", 0);
+    LayoutSetTextBoxFmtValue(mUnk20, "txt_map", "", 0);
+    LayoutSetTextBoxFmtValue(mUnk20, "txt_exp", "", 0);
+    setPaneVisible(mUnk20->GetRootPane()->FindPaneByName(
                       "pic_icon_tit", true), 0);
-    LayoutSetTextBoxFmtValue(qstLogInfo->mUnk20, "txt_subtit01", "", 0);
-    LayoutSetTextBoxFmtValue(qstLogInfo->mUnk20, "txt_subtit02", "", 0);
-    LayoutSetTextBoxFmtValue(qstLogInfo->mUnk20, "txt_subtit03", "", 0);
-    LayoutSetTextBoxFmtValue(qstLogInfo->mUnk20, "txt_subtit04", "", 0);
-    LayoutSetTextBoxFmtValue(qstLogInfo->mUnk20, "txt_subtit05", "", 0);
-    LayoutSetTextBoxFmtValue(qstLogInfo->mUnk20, "txt_subtit06", "", 0);
-    setPaneVisible(qstLogInfo->mUnk20->GetRootPane()->FindPaneByName(
+    LayoutSetTextBoxFmtValue(mUnk20, "txt_subtit01", "", 0);
+    LayoutSetTextBoxFmtValue(mUnk20, "txt_subtit02", "", 0);
+    LayoutSetTextBoxFmtValue(mUnk20, "txt_subtit03", "", 0);
+    LayoutSetTextBoxFmtValue(mUnk20, "txt_subtit04", "", 0);
+    LayoutSetTextBoxFmtValue(mUnk20, "txt_subtit05", "", 0);
+    LayoutSetTextBoxFmtValue(mUnk20, "txt_subtit06", "", 0);
+    setPaneVisible(mUnk20->GetRootPane()->FindPaneByName(
                       "pic_chbx01", true), 0);
-    setPaneVisible(qstLogInfo->mUnk20->GetRootPane()->FindPaneByName(
+    setPaneVisible(mUnk20->GetRootPane()->FindPaneByName(
                       "pic_chbx02", true), 0);
-    setPaneVisible(qstLogInfo->mUnk20->GetRootPane()->FindPaneByName(
+    setPaneVisible(mUnk20->GetRootPane()->FindPaneByName(
                       "pic_chbx03", true), 0);
-    setPaneVisible(qstLogInfo->mUnk20->GetRootPane()->FindPaneByName(
+    setPaneVisible(mUnk20->GetRootPane()->FindPaneByName(
                       "pic_chbx04", true), 0);
-    setPaneVisible(qstLogInfo->mUnk20->GetRootPane()->FindPaneByName(
+    setPaneVisible(mUnk20->GetRootPane()->FindPaneByName(
                       "pic_chbx05", true), 0);
-    setPaneVisible(qstLogInfo->mUnk20->GetRootPane()->FindPaneByName(
+    setPaneVisible(mUnk20->GetRootPane()->FindPaneByName(
                       "pic_chbx06", true), 0);
-    setPaneVisible(qstLogInfo->mUnk20->GetRootPane()->FindPaneByName(
+    setPaneVisible(mUnk20->GetRootPane()->FindPaneByName(
                       "pic_ch01", true), 0);
-    setPaneVisible(qstLogInfo->mUnk20->GetRootPane()->FindPaneByName(
+    setPaneVisible(mUnk20->GetRootPane()->FindPaneByName(
                       "pic_ch02", true), 0);
-    setPaneVisible(qstLogInfo->mUnk20->GetRootPane()->FindPaneByName(
+    setPaneVisible(mUnk20->GetRootPane()->FindPaneByName(
                       "pic_ch03", true), 0);
-    setPaneVisible(qstLogInfo->mUnk20->GetRootPane()->FindPaneByName(
+    setPaneVisible(mUnk20->GetRootPane()->FindPaneByName(
                       "pic_ch04", true), 0);
-    setPaneVisible(qstLogInfo->mUnk20->GetRootPane()->FindPaneByName(
+    setPaneVisible(mUnk20->GetRootPane()->FindPaneByName(
                       "pic_ch05", true), 0);
-    setPaneVisible(qstLogInfo->mUnk20->GetRootPane()->FindPaneByName(
+    setPaneVisible(mUnk20->GetRootPane()->FindPaneByName(
                       "pic_ch06", true), 0);
-    LayoutSetTextBoxFmtValue(qstLogInfo->mUnk20, "txt_item01", "", 0);
-    LayoutSetTextBoxFmtValue(qstLogInfo->mUnk20, "txt_item02", "", 0);
-    LayoutSetTextBoxFmtValue(qstLogInfo->mUnk20, "txt_item03", "", 0);
-    LayoutSetTextBoxFmtValue(qstLogInfo->mUnk20, "txt_gold00", "", 0);
-    LayoutSetTextBoxFmtValue(qstLogInfo->mUnk20, "txt_exp01", "", 0);
+    LayoutSetTextBoxFmtValue(mUnk20, "txt_item01", "", 0);
+    LayoutSetTextBoxFmtValue(mUnk20, "txt_item02", "", 0);
+    LayoutSetTextBoxFmtValue(mUnk20, "txt_item03", "", 0);
+    LayoutSetTextBoxFmtValue(mUnk20, "txt_gold00", "", 0);
+    LayoutSetTextBoxFmtValue(mUnk20, "txt_exp01", "", 0);
 }
 
 // File-load completion callback for the two quest-log arc handles. The
@@ -853,7 +849,7 @@ bool CQstLogInfo::OnFileEvent(CEventFile* event) {
         LayoutSetTextBoxFmtValue(mUnk20, "txt_gold01",
                       BdatTouchStringCell("MNU_item",
                                     "name", 3), 0);
-        QstLogInfo_SwapAnimEnablePair(this);
+        this->SwapAnimEnablePair();
         mUnk20->Animate(0);
         char buf[0x18];
         for (u8 i = 1; i <= 6; i++) {
@@ -876,7 +872,7 @@ bool CQstLogInfo::OnFileEvent(CEventFile* event) {
         CBdat::setBdatEntry(2, field_0x18->getData());
         Bdat_GetTable_AA34();
         field_0x3C = (u32)getFP(sQstLogBdatColumnNames[SearchThresholdIdx(mField3A)]); // name-guess: .data[0x70] of BDAT column strings ("d%s", "eva_rate", "pc_arts", …)
-        QstLogInfo_RefreshQuestDisplay(this);
+        this->RefreshQuestDisplay();
         mField38 = 1;
         field_0x18 = 0;
         return 1;
@@ -885,7 +881,7 @@ bool CQstLogInfo::OnFileEvent(CEventFile* event) {
 }
 
 // retail: if (mUnk30) tail drawLayout(mUnk20, drawInfo passthrough, 0, 1)
-void QstLogInfo_DrawLayoutTail(CQstLogInfo* qstLogInfo, nw4r::lyt::DrawInfo* drawInfo) {
-    if (qstLogInfo->mUnk30 == 0) return;
-    drawLayout(qstLogInfo->mUnk20, drawInfo, 0, 1);
+void CQstLogInfo::DrawLayoutTail(nw4r::lyt::DrawInfo* drawInfo) {
+    if (mUnk30 == 0) return;
+    drawLayout(mUnk20, drawInfo, 0, 1);
 }

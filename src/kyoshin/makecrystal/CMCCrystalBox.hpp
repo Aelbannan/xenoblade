@@ -392,8 +392,6 @@ extern "C" int isCrystalKindGem(void*);
 // Message-resource / text helpers shared with the other kyoshin menu TUs.
 extern "C" void copyVEC3(void*, const void*);
 
-extern "C" void MCCrystal_ShowItem(void*, unsigned short, void*);
-void MCCrystal_ClearSlots(CMCCrystalInfo* self);   // crystal-info grid refresh (CMCCrystalInfo.cpp)
 int IsSkillItem(void*);
 
 // comes from kyoshin/cf/CfGameManager.hpp; call sites cast the item pointer.

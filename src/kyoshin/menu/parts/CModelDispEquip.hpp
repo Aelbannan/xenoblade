@@ -43,7 +43,7 @@ struct CModelDispFileCtx {
     u32 field_0x04; // +4 remaining MEM2 budget
 };
 
-// Object pointed to by animPtrs[i] in ModelDispEquip_StepFadeIn: four color words at +0x40.
+// Object pointed to by animPtrs[i] in CModelDispEquip::StepFadeIn: four color words at +0x40.
 struct CModelDispAnimColor {
     u8 _00[0x40];
     u32 field_0x40; // +0x40
@@ -147,14 +147,14 @@ struct CModelDispMca {
 };
 
 // Parent object whose +0x3A0 field must equal the holder's model pointer
-// (ModelDispEquip_SwapPartyEquip's early guard).
+// (CModelDispEquip::SwapPartyEquip's early guard).
 struct CModelDispParent {
     u8 _00[0x3A0];
     CModelDispObj* field_0x3A0; // +0x3A0
 };
 
 // 12-byte filter triple copied by value out of equipFilterTriple in
-// ModelDispEquip_SwapPartyEquip (retail loads it as one struct: lwzu/lwz/lwz).
+// CModelDispEquip::SwapPartyEquip (retail loads it as one struct: lwzu/lwz/lwz).
 struct CModelDispFilterTbl {
     u32 slot[3];
 };
@@ -185,16 +185,16 @@ struct CModelDispSlot {
 
 // Sub-object at CModelDispEquip+0x10: 3 vtable words + act-param objects.
 // The animModelPtrs array sits at the holder's tail (+0xFC8) - retail code
-// addresses it through the holder base (e.g. ModelDispEquip_RearmAnimSlot's lwz 0xfc8(r31)).
+// addresses it through the holder base (e.g. CModelDispEquip::RearmAnimSlot's lwz 0xfc8(r31)).
 
 // C-linkage imports (retail unmangled symbols).
 extern "C" void* writeVec3f(void*, f32, f32, f32);
 
 // Data written by sinit_802019F8 (set-vector helper args); read back as raw
-// 32-bit words by ModelDispEquip_SyncScalePose (lwzu/lwz word copies into scale1/scale2).
+// 32-bit words by CModelDispEquip::SyncScalePose (lwzu/lwz word copies into scale1/scale2).
 extern u32 equipScaleBaseA[3];
 extern u32 equipScaleBaseB[3];
-// 3 state filter values selected by equipSlot (ModelDispEquip_BuildPartyModel / ModelDispEquip_SwapPartyEquip).
+// 3 state filter values selected by equipSlot (ModelDispEquip_BuildPartyModel / CModelDispEquip::SwapPartyEquip).
 extern u32 equipFilterTripleAlt[];
 extern u32 equipFilterTriple[];
 // Equip-name string table (accessed at +0x0/+0x4/+0x8/+0xC/+0x58/+0x62).
@@ -230,7 +230,7 @@ extern "C" void EffSched_LookupA(void* mgr, void* data);
 extern "C" void EffSched_LookupB(void* arg, void* data); // (manager, buffer): the
 // buffer rides in r4 from the null-check load - keeps the check color r4.
 
-// ---- Enum-list / actor imports (ModelDispEquip_TeardownHolder / 801FFDC4 / 80200FB0) ----
+// ---- Enum-list / actor imports (CModelDispEquip::TeardownHolder / 801FFDC4 / 80200FB0) ----
 extern "C" void startEnumObjects(void* list, u32 type, u32 filter);
 extern "C" CModelDispSlot* getEntryAt(CModelDispEnumList* list, u32 index);
 extern "C" void schedClearFlag15Update(CSchedule* effect);
@@ -270,5 +270,3 @@ extern "C" void __ct__CMcaFile(CModelDispMca* self, u32 anim);
 CModelDispActor* getCfObjectPc(cf::CfObjectMove* move);
 
 // Free functions defined in this TU (real C++ linkage, retail-mangled names).
-void ModelDispEquip_ResetColorStep(CModelDispEquip* equip);
-void ModelDispEquip_ResetColorWhite(CModelDispEquip* equip);

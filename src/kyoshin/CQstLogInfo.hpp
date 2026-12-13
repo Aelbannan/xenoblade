@@ -21,16 +21,13 @@ struct CFileHandle;
 struct CEventFile;
 class CQstLogInfo;
 
-// C-linkage imports used by QstLogInfo_LoadCommonArchive (retail names are unmangled).
+// C-linkage imports used by CQstLogInfo::LoadCommonArchive (retail names are unmangled).
 #include "kyoshin/KyoshinHeap.hpp"
 // Random / name-table helpers (retail unmangled).
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 
 // Real C++ linkage helpers defined in CQstLogInfo.cpp (retail symbols carry
 // these manglings).
-void QstLogInfo_LoadArcHandle(CQstLogInfo* qstLogInfo);
-void QstLogInfo_LoadCommonArchive(CQstLogInfo* qstLogInfo);
-void QstLogInfo_DrawLayoutTail(CQstLogInfo* qstLogInfo, nw4r::lyt::DrawInfo* drawInfo);
 extern u32 gQuestBdatTables[];  // quest-name table (split1 .rodata)
 // Pane helpers (retail unmangled).
 
@@ -47,34 +44,33 @@ extern char* sQstLogBdatColumnNames[];
 
 class CQstLogInfo;
 
-// Same-TU helpers called by QstLogInfo_StepStateMachine etc. (retail names unmangled).
-// Retail callers emit real `bl` branches. extern "C" binds the call relocs to
-// the unmangled retail symbol names.
-void QstLogInfo_AdvanceState1To2(CQstLogInfo* qstLogInfo);
-void QstLogInfo_AdvanceState2To3(CQstLogInfo* qstLogInfo);
-void QstLogInfo_RewindState4To5(CQstLogInfo* qstLogInfo);
-void QstLogInfo_RewindState5To0(CQstLogInfo* qstLogInfo);
-void QstLogInfo_SwapAnimEnablePair(CQstLogInfo* qstLogInfo);
-void QstLogInfo_SwapAnimEnableDual(CQstLogInfo* qstLogInfo);
-// Quest-log sub-widget updates (called from QstLogInfo_RefreshQuestDisplay).
-void QstLogInfo_UpdateNameIconPane(CQstLogInfo* qstLogInfo,
-    const char* table, u32 key, u8 v);
-void QstLogInfo_UpdateClearReasonPane(CQstLogInfo* qstLogInfo,
-    const char* table, u32 key);
-void QstLogInfo_UpdateExpRewardPane(CQstLogInfo* qstLogInfo,
-    const char* table, u32 key);
-void QstLogInfo_UpdateBandObjectives(CQstLogInfo* qstLogInfo,
-    const char* table, u32 key, u8 v);
-void QstLogInfo_UpdateTypeObjectives(CQstLogInfo* qstLogInfo,
-    const char* table, u32 key, u8 v);
-void QstLogInfo_ClearAllLogPanes(CQstLogInfo* qstLogInfo);
-
 /* Quest-log info panel; receives its arcs through IWorkEvent::OnFileEvent. */
 class CQstLogInfo : public IWorkEvent {
 public:
     CQstLogInfo();
     virtual ~CQstLogInfo();
     virtual bool OnFileEvent(CEventFile* event);
+
+    void Start();
+    void Resume();
+    void AdvanceState1To2();
+    void AdvanceState2To3();
+    void RewindState4To5();
+    void RewindState5To0();
+    void LoadArcHandle();
+    void SwapAnimEnablePair();
+    void SwapAnimEnableDual();
+    void StepStateMachine();
+    void TeardownLayout();
+    void LoadCommonArchive();
+    void RefreshQuestDisplay();
+    void UpdateNameIconPane(const char* table, u32 key, u8 v);
+    void UpdateClearReasonPane(const char* table, u32 key);
+    void UpdateExpRewardPane(const char* table, u32 key);
+    void UpdateBandObjectives(const char* table, u32 key, u8 v);
+    void UpdateTypeObjectives(const char* table, u32 key, u8 v);
+    void ClearAllLogPanes();
+    void DrawLayoutTail(nw4r::lyt::DrawInfo* drawInfo);
 
     int QstLogInfo_GetLoadedMark();
     int QstLogInfo_GetReadyMark();

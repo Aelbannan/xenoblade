@@ -5,7 +5,11 @@
 // First word of a CItem_kindPtr item record (packed id word; >>20 is the
 // sub-category).
 struct CMCCrystalItemObj {
-    u32 word0;
+    u32 word0;   // 0x00 packed id word: item code (bits 20-31), type (bits 16-19)
+    u8 field04;  // 0x04
+    u8 field05;  // 0x05
+    u8 field06;  // 0x06
+    u8 field07;  // 0x07 flags in bits 0-1
 };
 
 // One crystal-state entry (item index + selected flag). The default ctor is

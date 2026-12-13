@@ -64,6 +64,33 @@ public:
     void setState14();
     void setState14_3();
     static void storeFloats(float* dest, float a, float b, float c, float d);
+    void SyncScalePose();
+    void StepStateDispatch();
+    int GetState20();
+    int GetState21();
+    void StartFadeOut();
+    void StartFadeIn();
+    u32 GetEquipSlot();
+    void StepFadeOut();
+    void StepFadeIn();
+    void TeardownHolder(CActParamHolder* holder);
+    void RearmAnimSlot(void* arg, int index);
+    void RearmAnimSlotChecked(void* move, void* arg, int index);
+    void SwapPartyEquip(CModelDispParent* parent,
+                              int kind, int subKind);
+    void SwapWeaponEquip(u32 unused,
+                              int kind, int subKind);
+    void SetEquipSlot(s32 val);
+    void NextEquipSlot();
+    void PrevEquipSlot();
+    void FadeAlphaUp();
+    void FadeAlphaDown();
+    void ScaleHeightUp();
+    void ScaleHeightDown();
+    void ScaleDepthDown();
+    void ScaleDepthUp();
+    void ResetColorStep();
+    void ResetColorWhite();
 
     // ---- Layout ----
     // +0x00/+0x04/+0x08: IWorkEvent / IActParamEvent / CScheduleChild vptrs.

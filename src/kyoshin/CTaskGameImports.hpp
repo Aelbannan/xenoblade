@@ -11,7 +11,7 @@
 // monolib/scn/CScnNw4r.hpp) declares CTaskGame_setLoadScreen as a plain C++ function,
 // and a later extern "C" redeclaration is an MWCC error. Declaring the C
 // linkage first makes the plain redeclaration inherit it, so the call sites
-// in CTaskGame_moveFadeTick / CTaskGame_moveWaitPad emit the flat retail reloc.
+// in CTaskGame::moveFadeTick / CTaskGame::moveWaitPad emit the flat retail reloc.
 extern "C" void CTaskGame_setLoadScreen(int a, int b);
 
 #include "monolib/core.hpp"
@@ -34,7 +34,7 @@ class DrawInfo;
 namespace cf {
 class CfObject; // reslist<cf::CfObject*> instantiation in CTaskGame.cpp
 class CfObjEnumList; // enum list holder target (CfObjectEnumList.hpp)
-class CTaskGameCf; // task created by CTaskGame_moveStartMission (create__Q22cf11CTaskGameCfFv)
+class CTaskGameCf; // task created by CTaskGame::moveStartMission (create__Q22cf11CTaskGameCfFv)
 }
 
 
@@ -47,29 +47,17 @@ class CTaskGameCf; // task created by CTaskGame_moveStartMission (create__Q22cf1
 // as the members above).
 extern "C" void fadeStreamVolume__7CLibCriFv(s32 handle, float volume, float time, s32 mode);
 // CRI handle-state query / active-set (caller-shape scheme as above; retail
-// CTaskGame_updateStream branches on the query result and forwards the booleanized OR
+// CTaskGame::updateStream branches on the query result and forwards the booleanized OR
 // of two gates as the active flag).
 extern "C" void setStreamPause__7CLibCriFv(int handle, bool active);
 
 
-// Mirror of the CTTask move-hook ptmf region (0x3C-0x48) for word-wise pool
-// copies, so stores use named fields instead of raw offset arithmetic. The
-// pad places the fields at the absolute offsets retail writes (self+0x3C...).
-struct CTaskGamePtmfWords {
-    u8 pad[0x3C]; /* 0x00 */
-    u32 field_0x3C; /* 0x3C */
-    u32 field_0x40; /* 0x40 */
-    u32 field_0x44; /* 0x44 */
-};
 
 
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
 
-// 12-byte static Move-hook ptmf pool entry compared against CTTask mMoveFunc by
-// retail CTaskGame_isMoveHook (this unit's .data region 0x80525850).
-extern CTTask<CTaskGame>::MoveFunc lbl_eu_80525850;
 
 // Retail no-arg reset helper CTaskGame_resetStream (DISCOVERY target us-80044160 in
 // this unit); CTaskGame_stopVision calls it with the C-ABI flat name.
@@ -81,12 +69,12 @@ extern "C" void startMode2Con(cf::CTaskGameCf* instance);
 // Retail CTaskGame_resetStream calls it behind the unk68 bit 0x80 gate.
 
 // NAND state-check helpers (flat retail names; defined in CfNandManager.cpp).
-// Retail call sites (CTaskGame_moveNandChk690 / CTaskGame_moveNandChkBA0 / CTaskGame_moveNandChkCCC) pass the
+// Retail call sites (CTaskGame::moveNandChk690 / CTaskGame::moveNandChkBA0 / CTaskGame::moveNandChkCCC) pass the
 // address of the CTaskGame_nandCallback callback and branch on a non-zero result.
 int NandQueueChk690(void (*cb)(u32, u32, u32, u32));
 int NandQueueChkBA0(void (*cb)(u32, u32, u32, u32));
 int NandQueueChkCCC(void (*cb)(u32, u32, u32, u32));
-// CTaskGame_moveNandChk5CC passes just the callback; CTaskGame_moveNandChkFc passes (unkFC, cb).
+// CTaskGame::moveNandChk5CC passes just the callback; CTaskGame::moveNandChkFc passes (unkFC, cb).
 int NandQueueChk5CC(void (*cb)(u32, u32, u32, u32));
 int NandQueueChkFc(u32 value, void (*cb)(u32, u32, u32, u32));
 // Address-taken callback passed to the NAND state checks above (flat retail
@@ -94,21 +82,20 @@ int NandQueueChkFc(u32 value, void (*cb)(u32, u32, u32, u32));
 // dispatches (mode, a, b, c) to the per-mode helpers above by tail call.
 void CTaskGame_nandCallback(u32 mode, u32 a, u32 b, u32 c);
 // Window-state gate (flat retail name; stub body in this TU). Retail
-// CTaskGame_movePrepDual / CTaskGame_movePrepFade call it and branch on the result. Declared
-// with the task pointer: retail CTaskGame_moveShowTitle explicitly re-passes self in
+// CTaskGame::movePrepDual / CTaskGame::movePrepFade call it and branch on the result. Declared
+// with the task pointer: retail CTaskGame::moveShowTitle explicitly re-passes self in
 // r3 (mr r3, r30 before the call), which only a with-arg call emits.
-u32 CTaskGame_windowGate(CTaskGame* self);
 // Menu-state gates (flat retail names; defined in CMenuSave.cpp /
-// CMenuOption.cpp). CTaskGame_moveAfterSave / CTaskGame_moveAfterOpt branch on them.
+// CMenuOption.cpp). CTaskGame::moveAfterSave / CTaskGame::moveAfterOpt branch on them.
 u32 isSaveMenuActive();
 extern "C" u32 hasOptionMenu();
 // NAND state-check helpers (flat retail names; defined in CfNandManager.cpp).
 // NandQueueReset is called with the CTaskGame_nandCallback callback and branched on
-// (CTaskGame_moveNandReset); NandResetMode takes a single int mode.
+// (CTaskGame::moveNandReset); NandResetMode takes a single int mode.
 int NandQueueReset(void (*cb)(u32, u32, u32, u32));
 void NandResetMode(int mode);
 // CScn empty-per-frame stub (flat retail name; 8-byte retail body). The
-// retail call site in CTaskGame_moveFadeOut passes (self, 0, vec4) with the flat
+// retail call site in CTaskGame::moveFadeOut passes (self, 0, vec4) with the flat
 // verbatim reloc, so declare the caller's shape (CScnNw4r.hpp's member form
 // would mangle an __FiP... suffix).
 // NOTE: params are void* so this prototype is IDENTICAL to the one in
@@ -120,78 +107,17 @@ extern "C" void Scn_ReleaseUnk80(void* scene, int index, const ml::CCol4& vec);
 void* Scn_GetUnk80Handle(CScn* scene);
 
 // Hbm state toggle (flat retail names; defined in CLibHbm.cpp). Retail
-// CTaskGame_moveNandReset disables via setHbmActiveFlag then re-enables via setHbmStopFlag.
+// CTaskGame::moveNandReset disables via setHbmActiveFlag then re-enables via setHbmStopFlag.
 extern "C" void DevFile_SetByteA9(int value);
 // Per-mode dispatch helpers for the CTaskGame_nandCallback callback (flat retail
 // names; stub bodies in this TU). Retail CTaskGame_nandCallback tail-calls them.
-void CTaskGame_setFlag200(CTaskGame* inst, u32 a, u32 b);
-void CTaskGame_setFlag400(CTaskGame* inst, u32 a, u32 b, u32 c);
-void CTaskGame_setNandFlag80000(CTaskGame* inst, u32 a, u32 b, u32 c);
-void CTaskGame_setNandFlag800(CTaskGame* inst, u32 a, u32 b, u32 c);
-void CTaskGame_setFlag100000(CTaskGame* inst, u32 a, u32 b, u32 c);
-void CTaskGame_setFlag1000000(CTaskGame* inst, u32 a);
-// Default caption/title string data (.data); setLoadingCaption / CTaskGame_moveSetCaption
+// Default caption/title string data (.data); setLoadingCaption / CTaskGame::moveSetCaption
 // index into it for the empty-caption fallback (offsets 0x6D / 0x8A).
 extern char lbl_eu_804FA890[];
 
-// Move-hook ptmf pool entries (.data): retail CTaskGame_moveHook8M / CTaskGame_moveClrErrWin2
-// copy the 12-byte CTTask mMoveFunc at +0x3C from these 3-word pools.
-extern u32 lbl_eu_8052564C[3];
-extern u32 lbl_eu_80525670[3];
-extern u32 lbl_eu_8052567C[3];
-extern u32 lbl_eu_805256A0[3];
-extern u32 lbl_eu_805256AC[3];
-extern u32 lbl_eu_805256B8[3];
-extern u32 lbl_eu_805256C4[3];
-extern u32 lbl_eu_805256E8[3];
-extern u32 lbl_eu_805256F4[3];
-extern u32 lbl_eu_80525700[3];
-extern u32 lbl_eu_8052570C[3];
-extern u32 lbl_eu_80525718[3];
-extern u32 lbl_eu_80525724[3];
-extern u32 lbl_eu_80525730[3];
-extern u32 lbl_eu_8052573C[3];
-extern u32 lbl_eu_80525778[3];
-extern u32 lbl_eu_805257C0[3];
-extern u32 lbl_eu_805257CC[3];
-extern u32 lbl_eu_805257FC[3];
-extern u32 lbl_eu_80525820[3];
-extern u32 lbl_eu_80525598[3];
-extern u32 lbl_eu_805255A4[3];
-extern u32 lbl_eu_80525658[3];
-extern u32 lbl_eu_80525664[3];
-extern u32 lbl_eu_80525688[3];
-extern u32 lbl_eu_80525694[3];
-extern u32 lbl_eu_80525748[3];
-extern u32 lbl_eu_80525754[3];
-extern u32 lbl_eu_805256D0[3];
-extern u32 lbl_eu_805256DC[3];
-extern u32 lbl_eu_80525808[3];
-extern u32 lbl_eu_80525814[3];
-extern u32 lbl_eu_80525610[3];
-extern u32 lbl_eu_8052561C[3];
-extern u32 lbl_eu_80525838[3];
-extern u32 lbl_eu_80525844[3];
-extern u32 lbl_eu_8052558C[3];
-extern u32 lbl_eu_805255B0[3];
-extern u32 lbl_eu_805255BC[3];
-extern u32 lbl_eu_805255C8[3];
 // cf::CfGameManager controller-type query (flat retail name): the call site
 // must load r3=-1 before the bl, so bind the caller's shape directly (the
 // CfGameManager.hpp inline wrapper drops the argument).
-extern u32 lbl_eu_80525760[3];
-extern u32 lbl_eu_8052576C[3];
-extern u32 lbl_eu_8052582C[3];
-extern u32 lbl_eu_80525784[3];
-extern u32 lbl_eu_805257D8[3];
-extern u32 lbl_eu_805257E4[3];
-extern u32 lbl_eu_805255F8[3];
-extern u32 lbl_eu_80525604[3];
-extern u32 lbl_eu_80525790[3];
-extern u32 lbl_eu_805257F0[3];
-// Base of the move-hook ptmf pool region holding pools at +0xC0/+0xCC/+0xD8
-// (retail CTaskGame_moveSelectErrWin indexes it with addi from one materialized base).
-extern u32 lbl_eu_80525568[];
 
 #include "kyoshin/CfEnumListHolder.hpp"
 
@@ -244,7 +170,7 @@ struct CfObjEnumListVtView {
 // Error-message-window active flag (.sdata); same symbol as CUIErrMesWin.hpp.
 extern u32 lbl_eu_80664C28;
 
-// Unmangled callee imports for the CTaskGame_moveResetFx reset sequence. The retail
+// Unmangled callee imports for the CTaskGame::moveResetFx reset sequence. The retail
 // relocs carry these flat names; the defining TUs (CTaskGameEff.cpp /
 // CfObjectSelectorObj.cpp / code_800B06A4.cpp) emit C-linkage symbols.
 u32 getEffectTask();
@@ -254,48 +180,43 @@ extern "C" void teardownGameMgr(void* obj);
 class UnkClass_805764CC;
 extern UnkClass_805764CC* getInstance();
 
-// (definition moved above class CTaskGame; see CTaskGamePtmfWords)
 
-// Three-word ptmf pool entry view (&lbl_eu_80525568 + offset); member access
-// through this view makes MWCC materialize the entry address in a register
-// and load w1/w2 relative to it (retail addi rX,base,off / lwz 4(rX) shape).
-struct CTaskGamePtmfPool {
-    u32 w0; /* 0x00 */
-    u32 w1; /* 0x04 */
-    u32 w2; /* 0x08 */
-};
 
 // C++ runtime delete / array-delete (flat retail names; used by the reslist
 // base dtor).
+
+// _reslist_base<cf::CfObject*> deleting dtor (flat retail name; defined in
+// CTaskGame.cpp after its first caller).
+extern "C" void* __dt___reslist_base_cf_CfObject(void* listBase, int flag);
 
 // _reslist_base<cf::CfObject*> vtable (restored by its dtor
 // __dt___reslist_base_cf_CfObject).
 extern u8 lbl_eu_8052585C[];
 
-// .sdata flag byte (CTaskGame_movePrepFade branches on it to pick the move-hook).
+// .sdata flag byte (CTaskGame::movePrepFade branches on it to pick the move-hook).
 extern u8 gMoveHookFlag;
 
 // Object pointed to by CTaskGame::unkD0 / unkCC: a busy/active flag byte at
-// +0x8C (CTaskGame_movePrepFade clears/sets it).
+// +0x8C (CTaskGame::movePrepFade clears/sets it).
 struct CTaskGameFlag8C {
     u8 pad[0x8C]; /* 0x00 */
     u8 field_0x8C;   // +0x8C /* 0x8C */
 };
 
 // Raw view of the unk68 flag word for stores that must not CSE with earlier
-// gate reads (CTaskGame_moveErrWin56 reloads unk68 fresh before raising bit 0x2000).
+// gate reads (CTaskGame::moveErrWin56 reloads unk68 fresh before raising bit 0x2000).
 struct CTaskGameFlags68 {
     u8 pad[0x68]; /* 0x00 */
     volatile u32 flags;   // +0x68 /* 0x68 */
 };
 
-// Float constant used by retail CTaskGame_moveFadeOut as the 4th arg of the first
+// Float constant used by retail CTaskGame::moveFadeOut as the 4th arg of the first
 // vec4 setter call (lbl_eu_80665D6C, .sdata2); the shared zero argument is a
 // source 0.0f literal.
 extern const f32 lbl_eu_80665D6C;
 
 // FixStr<32> view of the caption buffer at CTaskGame +0x104 (mLength at
-// +0x124); CTaskGame_moveSetCaption assigns the default caption through this view.
+// +0x124); CTaskGame::moveSetCaption assigns the default caption through this view.
 // The declared CTaskGame fields at 0x104/0x124 stay byte/u32 so the ctor
 // init list is untouched.
 struct CTaskGameCaptionStr {
@@ -312,14 +233,14 @@ struct CTaskGameCaption130 {
 };
 
 // Byte-flag view of the cf::CTaskGameCf object at +0x39 (inside the CProcess
-// base; no named member in CTaskGameCf.hpp); CTaskGame_moveSetCaption sets it to 1.
+// base; no named member in CTaskGameCf.hpp); CTaskGame::moveSetCaption sets it to 1.
 struct CTaskGameCfFlag39 {
     u8 pad[0x39]; /* 0x00 */
     u8 field_0x39;   // +0x39 /* 0x39 */
 };
 
 // Byte-flag view of the objects pointed to by CTaskGame::unkCC / unkD0 /
-// unkF0 (CTaskGame_moveShowTitle / CTaskGame_moveExitFade set +0x39 to 1 when clearing/null-ing
+// unkF0 (CTaskGame::moveShowTitle / CTaskGame::moveExitFade set +0x39 to 1 when clearing/null-ing
 // the pointers; the same busy-flag semantics as CTaskGameCfFlag39 but for the
 // task's own object slots).
 struct CTaskGameFlag39 {
@@ -327,40 +248,39 @@ struct CTaskGameFlag39 {
     u8 field_0x39;   // +0x39 /* 0x39 */
 };
 
-// Flat retail imports used by the CTaskGame_moveFadeTick / CTaskGame_moveShowTitle /
-// CTaskGame_moveExitFade / CTaskGame_updateStream / CTaskGame_moveWaitPad call sites. extern "C" keeps
+// Flat retail imports used by the CTaskGame::moveFadeTick / CTaskGame::moveShowTitle /
+// CTaskGame::moveExitFade / CTaskGame::updateStream / CTaskGame::moveWaitPad call sites. extern "C" keeps
 // the retail verbatim symbol (a plain C++ declaration would append an
 // __F-arg mangling suffix at the call site, even for func_-prefixed names).
 // Move-state gate (flat retail name; DISCOVERY stub in this TU): retail
-// CTaskGame_moveFadeTick / CTaskGame_moveWaitPad call it with the task pointer and branch on
+// CTaskGame::moveFadeTick / CTaskGame::moveWaitPad call it with the task pointer and branch on
 // the result.
-int CTaskGame_padConfirm(CTaskGame* self);
 // Effect/particle reset helpers (flat retail names; defined in
 // CfResPcImpl.cpp / code_804C8684.cpp). CTaskGame_setLoadScreen is declared before the
 // monolib includes above (functions.hpp declares it plain C++).
 extern "C" void EffCtl_StoreFlagAndParams(int a, int b);
 // Battle/script-time gate (flat retail name; stub body in
-// CTaskREvtSequence.cpp): retail CTaskGame_updateStream ORs its result with
+// CTaskREvtSequence.cpp): retail CTaskGame::updateStream ORs its result with
 // isSceneLoading and forwards the boolean to the CRI active-setter.
 // Vision resource-copy helper (flat retail name; defined in this TU). Retail
-// CTaskGame_updateStream passes the unk18C struct fields and branches on the result.
+// CTaskGame::updateStream passes the unk18C struct fields and branches on the result.
 int CTaskGame_openVision(u32 a, u32 b, f32 f, u32 c, u32 d, u32 e);
 // Vision streaming-open helper (flat retail name; defined in this TU). Retail
-// CTaskGame_moveTitleTick / CTaskGame_openVision call it out of line with the path/handle set.
+// CTaskGame::moveTitleTick / CTaskGame_openVision call it out of line with the path/handle set.
 extern "C" void CTaskGame_openStream(u32 a1, const char* path, u32 a3, u32 a4, u32 a5, u32 a6, float volume);
 // Play-time gate (flat retail name; defined in this TU).
 int CTaskGame_playTimeGate();
 // CRI volume/seek helper (flat retail name; defined in this TU).
 void CTaskGame_setStreamVol(float volume);
 // Window/error-message reset (flat retail name; declared in
-// CMenuKizunagram.hpp): CTaskGame_moveShowTitle runs it before the title-menu ctor.
+// CMenuKizunagram.hpp): CTaskGame::moveShowTitle runs it before the title-menu ctor.
 void CTaskGame_deleteLoad();
 // CRI stream volume/rate ramp (flat retail name; defined later in this TU
-// with C linkage): retail CTaskGame_moveExitFade calls it out of line with
+// with C linkage): retail CTaskGame::moveExitFade calls it out of line with
 // (framerate/2, volume constant) before the vec4 scene push.
 void CTaskGame_fadeStream(int frames, float volume);
-// Caller-shape imports for the CTaskGame_moveTitleTick / CTaskGame_openStream /
-// CTaskGame_openVision / CTaskGame_moveStartMission call sites (same scheme as the CLibCri
+// Caller-shape imports for the CTaskGame::moveTitleTick / CTaskGame_openStream /
+// CTaskGame_openVision / CTaskGame::moveStartMission call sites (same scheme as the CLibCri
 // caller-shape imports above). Flat retail names; the defining TUs emit
 // C-linkage symbols.
 extern "C" void CUICfManager_openSaveMenu();
@@ -377,11 +297,11 @@ void DevFile_SubstLangPath(char* str);
 extern "C" cf::CTaskGameCf* create__Q22cf11CTaskGameCfFv(CProcess* pParent, int arg2);
 // Scene object (alloc-handle source for CScn::getAllocHandle; same symbol as
 // CTaskREvent.hpp).
-// Global flag word raised to 0x10000000 by retail CTaskGame_moveStartMission after the
+// Global flag word raised to 0x10000000 by retail CTaskGame::moveStartMission after the
 // cf::CTaskGameCf create call.
 extern u32 gmPauseFlags;
 // FixStr<32> append helpers (flat retail names; defined later in this TU
-// with C linkage): retail CTaskGame_moveStartMission appends the mission-caption suffix
+// with C linkage): retail CTaskGame::moveStartMission appends the mission-caption suffix
 // segments through them.
 char* CTaskGame_strAppend(ml::FixStr<32>* str, const char* s);
 char* CTaskGame_strAppend2(ml::FixStr<32>* str, const char* s);
@@ -444,8 +364,6 @@ extern "C" CTaskGamePic* create__12CTaskGamePicFv(CProcess* parent, int arg);
 // Scene-create name pointer (.sdata; points into .sdata2 string space).
 extern char* lbl_eu_80661908;
 extern const f32 lbl_eu_80665D70;
-// Move-hook ptmf pool entry used by Init (lbl_eu_80525568 + 0xC).
-extern u32 lbl_eu_80525574[3];
 int CMenuGCItem_IsActive();
 int CMainMenu_IsOpen();
 bool CMenuArtsSelect_isCreated();

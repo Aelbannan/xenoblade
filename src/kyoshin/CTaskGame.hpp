@@ -37,7 +37,7 @@ public:
 };
 
 struct UnkClass_8004041C{
-    void CTaskGame_setVisionParam(u8 r4, float f1, int r5, u32 r6, u8 r7, u32 r8, u32 r9);
+    void setVisionParam(u8 a1, float a2, int a3, u32 a4, u32 a5, u32 a6, u32 a7);
 
     u8 unk0;
     float unk4; /* 0x04 */
@@ -63,29 +63,70 @@ public:
     static u32 isFlag2000Set(); // isUnk68Bit13Set: (spInstance->unk68 >> 13) & 1
     virtual void Init();
 
-    // Retail CTaskGame_isMoveHook compares the inherited CTTask move-hook ptmf against
-    // a static ptmf pool entry (lbl_eu_80525850). Passed by value so MWCC
-    // materializes the pool entry on the stack before __ptmf_cmpr.
+    // Compares the inherited CTTask move-hook ptmf. Passed by value so MWCC
+    // materializes the &CTaskGame::moveX constant on the stack before __ptmf_cmpr.
     bool isMoveFunc(CTTask<CTaskGame>::MoveFunc f) const {
         return mMoveFunc == f;
     }
 
-    // mMoveFunc is protected in CTTask; the pool-swap helpers assign the
-    // whole 12-byte ptmf through this inline member.
-    void setMoveFunc(CTTask<CTaskGame>::MoveFunc f) { mMoveFunc = f; }
-    void setMoveFuncFrom(const CTTask<CTaskGame>::MoveFunc* src) { mMoveFunc = *src; }
-
     void setLoadingCaption(u16 r4, u16 r5, const char* r6, s16 r7);
     static bool isFlag01Set();
     void setInitFlag();
+
+    // Move hooks (mMoveFunc targets) and NAND/flag helpers.
+    void moveWaitReady();
+    void movePrepDual();
+    void moveHook8M();
+    void moveHook24();
+    int checkBusy7C();
+    void setFlag200(u32 a, u32 b);
+    void setFlag400(u32 a, u32 b, u32 c);
+    void setFlag100000(u32 a, u32 b, u32 c);
+    void setFlag1000000(u32 enabled);
+    void setFlag800000(int enabled);
+    void enableFlag1000(int value);
+    void moveFadeOut();
+    void movePrepFade();
+    void moveFadeTick();
+    void moveWaitPad();
+    void moveTeardown();
+    void moveNandReset();
+    void moveSelectErrWin();
+    void moveClrErrWin();
+    void moveNandChkFc();
+    void moveErrWin56();
+    void moveNandChk860();
+    void moveErrWin56b();
+    void moveNandChkBA0();
+    void moveErrWin54();
+    void moveNandChk690();
+    void moveErrWin56c();
+    void moveNandChkCCC();
+    void moveNandChk5CC();
+    void moveClrErrWin2();
+    void moveShowTitle();
+    void moveTitleTick();
+    void moveLoadCaption();
+    void moveAfterSave();
+    void moveAfterOpt();
+    void moveExitFade();
+    void moveStartMission();
+    void moveReqExit();
+    void moveIdle();
+    void moveSetCaption();
+    void moveResetFx();
+    u32 windowGate();
+    int padConfirm();
+    s32 isMoveHook();
+    void updateStream();
+    void setNandFlag80000(u32 a, u32 b, u32 c);
+    void setNandFlag800(u32 a, u32 b, u32 c);
     void requestGameExit();
     static CTaskGame* create(CView* pView, CWorkThread* pThread, int r5);
     static s32 isMoveFuncActive();
 
     virtual void Term();
     void stub_80040A3C();
-    void stub_80042720();
-    void setFlag_1000(int value);
     virtual void ITitleMenu__UnkVirtualFunc1();
     virtual void IErrMesWinSel__UnkVirtualFunc1();
     virtual bool gameExceptionCB(u32 r4);

@@ -12,7 +12,6 @@
 // snd_SoundArchive.h does not declare it (only the detail file-reader
 // variant); declared here with extern "C" so the call reloc binds to the
 // retail mangled-name symbol.
-extern "C" int GetSoundCount__Q34nw4r3snd12SoundArchiveCFv(const nw4r::snd::SoundArchive* self);
 
 // Retail nw4r::snd::SoundSystem::IsInitializedSoundSystem() - the fork's
 // snd_SoundSystem.h does not declare it (it is defined in the nw4r lib as a

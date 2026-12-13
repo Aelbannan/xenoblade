@@ -36,6 +36,7 @@
 #include "libs/monolib/src/scn/CMdlLook.hpp"
 #include <new>
 #include <monolib/scn/CScnItemCameraNw4r.hpp>
+#include <nw4r/g3d/g3d_scnmdlexpand.hpp>
 
 // 2^52) via the union trick, so the ctor's float compare emits no local
 // .sdata2 pool.
@@ -165,9 +166,8 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
             this->field_0x1470 = nw4r::g3d::ScnGroup::Construct(
                 &this->allocator, 0, 3);
             this->field_0x1480 =
-                Construct__Q34nw4r3g3d12ScnMdlExpandFP12MEMAllocatorPUlUlPQ34nw4r3g3d12ScnMdlSimple(
-                    &this->allocator, 0, 4,
-                    this->field_0x147C);
+                nw4r::g3d::ScnMdlExpand::Construct(&this->allocator, 0, 4,
+                                                   this->field_0x147C);
             this->field_0x1478 = nw4r::g3d::ScnGroup::Construct(
                 &this->allocator, 0, 1);
             this->field_0x1470->Insert(this->field_0x1470->Size(),
@@ -1262,8 +1262,8 @@ void CScnItemModelNw4r::vfuncCC() {
     if (this->field_0x1470 != 0) {
         this->field_0x1470->Remove((nw4r::g3d::ScnObj*)this->field_0x1474);
         this->field_0x1470->Remove((nw4r::g3d::ScnObj*)this->field_0x1478);
-        this->field_0x1470->Remove((nw4r::g3d::ScnObj*)this->field_0x1480);
-        ((nw4r::g3d::G3dObj*)this->field_0x1480)->Destroy();
+        this->field_0x1470->Remove(this->field_0x1480);
+        this->field_0x1480->Destroy();
         this->field_0x1480 = 0;
         ((nw4r::g3d::G3dObj*)this->field_0x1474)->Destroy();
         this->field_0x1474 = 0;
@@ -1916,8 +1916,7 @@ int CScnItemModelNw4r::vfuncC0(CScnItemModel* node, u32 priority, const ml::CMat
     nw4r::g3d::ScnObj* scnObj = other->field_0x147C;
     ((CScnItemModelNw4rVtbl*)this)->v17();
     ((CScnItemModelNw4rVtbl*)other)->v16();
-    bool pushed = PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjUl(
-        (nw4r::g3d::ScnMdlExpand*)this->field_0x1480, scnObj, priority);
+    bool pushed = this->field_0x1480->PushBack(scnObj, priority);
     if (pushed) {
         if (mtx != 0) {
             ml::CAttrTransform* act = &((CScnItemModel*)other)->mTransform;

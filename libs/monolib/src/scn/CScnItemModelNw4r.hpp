@@ -373,7 +373,7 @@ public:
     /* 0x1474 */ nw4r::g3d::ScnGroup* field_0x1474;  // scene group receiving inserted scene objects (Insert)
     /* 0x1478 */ nw4r::g3d::ScnGroup* field_0x1478;  // second scene group (Insert at Size by vfuncB0)
     /* 0x147C */ nw4r::g3d::ScnMdl* field_0x147C;    // g3d scene model (ScnMdl::Construct)
-    /* 0x1480 */ nw4r::g3d::ScnGroup* field_0x1480;  // scene group (Remove by vfuncC8)
+    /* 0x1480 */ nw4r::g3d::ScnMdlExpand* field_0x1480;  // expand group (ScnMdlExpand::Construct)
     /* 0x1484 */ void* field_0x1484;                 // G3dObj (anm scene; released via ScnRoot::RemoveAnmScn)
     /* 0x1488 */ void* field_0x1488;                 // G3dObj (anm obj; removed from ScnMdl + Destroy)
     /* 0x148C */ void* field_0x148C;                 // G3dObj (anm obj; removed from ScnMdl + Destroy)
@@ -598,8 +598,6 @@ extern "C" nw4r::g3d::ResNode TexMan_FindNode_0AF4(void* self, const char* name)
 
 // CopiedMatAccess's retail "Ex" accessors are real members (declared in the
 // shared g3d_scnmdl.h).
-extern "C" bool PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjUl(
-    nw4r::g3d::ScnMdlExpand* group, nw4r::g3d::ScnObj* obj, u32 nodeID);
 
 // scnImN4SyncMatCol's .sdata2 constant (the mode/color table is defined in
 // CScnItemModelNw4r.cpp, first in its .data).
@@ -660,12 +658,6 @@ extern "C" void TexMan_CollectNodeIds(nw4r::g3d::ResNode node,
                               CScnItemModelNw4rNodeIdList* pList);
 
 
-// ScnMdlExpand construction (defined in g3d_scnmdlexpand.cpp; the shared
-// header only declares the class).
-extern "C" nw4r::g3d::ScnMdlExpand*
-    Construct__Q34nw4r3g3d12ScnMdlExpandFP12MEMAllocatorPUlUlPQ34nw4r3g3d12ScnMdlSimple(
-        MEMAllocator* pAllocator, u32* pSize, u32 maxNumChildren,
-        nw4r::g3d::ScnMdlSimple* pMdl);
 
 // Runtime throw helper (NMWException.h is not included; noreturn elides the
 // __end__catch epilogue of the ctor's catch-all handler).

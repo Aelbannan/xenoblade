@@ -2961,3 +2961,9 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
 - Declarations unified: `setAnimCount(CActParamAnim*, u32)` (owner CActParamAnim.hpp), `copyVec3f(ml::CVec3*, const ml::CVec3*)`, `ScnRes_CopyEntryMid` returns void, and `ScnRes_VertRayForward_E398` takes u32 masks.
 - Follow-up: CfGimmickWarp::doWarp still declares `ScnRes_VertRayForward_E398` locally as taking `ml::CVec3` by value (C++ linkage). Retail copy-constructs the probe vector (lfs/stfs) before passing its address. Every other caller passes a pointer with no copy, and no pointer-form source reproduces the copy (best is 99.24, slot order).
 - Follow-up: CfMoveEvt60 is still used for the +0x98 model and mDriver->field_0x98, which is a model view rather than the anim target.
+
+## DONE cp184 — nw4r mangled externs → real declarations
+- `nw4r::ut::RomFont::GetRequireBufferSize` is declared static in `ut_RomFont.h`. CDeviceFontInfoRom calls it directly, and the premangled extern is gone.
+- `g3d_scnmdl.h` now carries the full `ScnMdlExpand` class (Construct, ctor, virtuals, PushBack, mpScnMdl/mpNodeIDArray). `CScnItemModelNw4r::field_0x1480` is typed `ScnMdlExpand*`, and its Construct/PushBack/Remove/Destroy calls are member calls.
+- Removed the unused `GetSoundCount` extern from CfSoundMan.hpp.
+- Follow-up: the PackedFont ctor/dtor/Destroy calls (CDeviceFontInfoExt.cpp, CUICfManager.cpp) still use premangled externs. PackedFont is private to ut_PackedFont.cpp, and ut_ArchiveFontBase.cpp and ut_PackedFont.cpp each hold their own inconsistent ArchiveFontBase/ResFontBase definitions. This needs a shared nw4r ut header reconciliation first.

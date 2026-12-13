@@ -11,10 +11,6 @@
 // the dtor (adjacent to spDeviceFont/sDeviceFontInitCount in retail .sbss).
 CDeviceFontInfoRom* spDeviceFontInfoRom;
 
-// No-arg import of the retail RomFont::GetRequireBufferSize symbol (retail
-// callers invoke it without a this-arg; see the ctor comment).
-extern "C" u32 GetRequireBufferSize__Q34nw4r2ut7RomFontFv();
-
 // ---- CDeviceFontInfoRom constructor (0x804576A8) ----
 // All zero fields live in the member-init list in declaration order; MWCC
 // keeps the zero in r31 across the RomFont ctor call for the 0x30 store,
@@ -35,12 +31,9 @@ CDeviceFontInfoRom::CDeviceFontInfoRom(void)
         mFontInfo = mFontData;
     }
 
-    // Allocate the RomFont runtime buffer and load. Retail calls
-    // GetRequireBufferSize WITHOUT setting up `this` (the callee reads no
-    // members - it switches on OSGetFontEncode), so the call is expressed as
-    // a no-arg extern "C" import (same arrangement as the CDeviceFont.cpp
-    // layer-dispatcher imports) to avoid the extra `addi r3,r30,0x14`.
-    u32 bufSize = GetRequireBufferSize__Q34nw4r2ut7RomFontFv();
+    // Allocate the RomFont runtime buffer and load. GetRequireBufferSize is
+    // static (retail sets up no `this` for the call).
+    u32 bufSize = nw4r::ut::RomFont::GetRequireBufferSize();
     mFontBuffer = mtl::MemManager::allocate_tail(
         mtl::MemManager::getHandleStatic(), bufSize, 0x20);
     mRomFont.Load(mFontBuffer);

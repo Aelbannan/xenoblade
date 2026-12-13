@@ -41,7 +41,7 @@ public:
     virtual bool HasGlyph(u16 ch) const;               // at 0x54
     virtual FontEncoding GetEncoding() const;           // at 0x58
 
-    u32 GetRequireBufferSize();
+    static u32 GetRequireBufferSize();
     bool Load(void* pBuffer);
     void* Unload();
 

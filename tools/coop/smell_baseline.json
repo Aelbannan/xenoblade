@@ -212,9 +212,7 @@
    "self_params": 5,
    "void_ptr": 5
   },
-  "libs/monolib/src/device/CDeviceFontInfoRom.cpp": {
-   "extern_c_nonlbl_decl": 1
-  },
+  "libs/monolib/src/device/CDeviceFontInfoRom.cpp": {},
   "libs/monolib/src/device/CDeviceFontLayer.cpp": {
    "extern_c_nonlbl_decl": 1,
    "self_params": 3,

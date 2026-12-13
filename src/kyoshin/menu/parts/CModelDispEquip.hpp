@@ -17,7 +17,7 @@
 // definitions (CActParamAnim, CScnItemModel) come through intact.
 // writeVec3f: unified to `void*` (the call sites consume r3; decl now matches
 // the definition in CActParamAnim.cpp) - no shield needed.
-// Scn_IsAnimActiveOrNull: unified on `bool(void*)` (CScn.cpp definition)
+// Scn_ReleaseItem: declared once in monolib/scn/CScn.hpp.
 #include "kyoshin/action/CActParamAnim.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"

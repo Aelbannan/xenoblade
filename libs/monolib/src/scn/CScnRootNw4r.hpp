@@ -87,7 +87,7 @@ s32 RootNw4r_DetachCamChild(CScnRootNw4r* self, CScnCamLayout* cam);
 void RootNw4r_DrawDispatch(CScnRootNw4r* self, int flag);
 
 // Unmangled monolib callees (retail C-linkage names).
-void Scn_SetCurrentScene(u32 value);
+void Scn_SetCurrentScene(CScn* scene);
 void scnLgtBindCamera(CScnEnvLgtCtrlResList* ctrl);
 void scnLgtUpdateSceneLights(CScnEnvLgtCtrlResList* ctrl);
 extern "C" void scnLgtEnterMode20(CScnEnvLgtCtrlResList* ctrl);

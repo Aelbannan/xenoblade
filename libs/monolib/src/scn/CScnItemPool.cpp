@@ -1,5 +1,6 @@
 // Auto-scaffolded catalog TU for monolib/src/scn/CScnItemPool
 #include "monolib/scn/CScn.hpp"
+#include "monolib/scn/CScnRoot.hpp"
 #include <harness_catalog.h>
 #include "monolib/util/MemManager.hpp"
 #include "monolib/scn/CScnItemPool.hpp"
@@ -205,7 +206,7 @@ public:
 
     u8 _00[0x04];              // 0x00 IWorkEvent base
     u8 mViCb[0x04];            // 0x04 CDeviceVICb base
-    u32 mId;                   // 0x08
+    CScn* mScene;              // 0x08
     u8 mList0C[0x20];          // 0x0C reslist sub-pool #0
     u8 mList2C[0x20];          // 0x2C
     u8 mList4C[0x20];          // 0x4C
@@ -260,7 +261,7 @@ u32 CScnItemPool_getListCapacity(u8* owner) { return ((CScnItemPoolState*)owner)
 u16 CScnItemPool_getItemKind(u8* owner) { return ((CScnItemPoolState*)owner)->value08; }
 // retail CALLS this from CScnItemPool_releaseItemByKind's kind-1 branch instead of
 // folding the field load into the caller (-inline noauto).
-extern "C" u32 CScnItemPool_resolveScene(u8* owner) { return ((CScnItemPoolState*)owner)->value8C; }
+extern "C" CScnRoot* CScnItemPool_resolveScene(CScn* scene) { return scene->mRoot; }
 u32 CScnItemPool_getItemPtr(u8* owner) { return ((CScnItemPoolState*)owner)->value00 + 8; }
 // CScnItemPool_pushItemToList: push an item pointer onto the reslist ring. Finds the first
 // free slot (a node whose mNext is null), stores the item through the guarded
@@ -327,15 +328,9 @@ u8* CScnItemPool_getSubPoolForKind(u8* owner, s32 kind) {
     default: return nullptr;
     }
 }
-// Scene-side receiver for CScnItemPool_releaseItemByKind's kind-1 branch: opaque object whose
-// second declared virtual (vtable+0x0C under -RTTI on) takes the item.
-struct CScnPoolSceneIf {
-    virtual void pad08();
-    virtual void apply(CScnItem* item);
-};
 
 // CScnItemPool_releaseItemByKind: releases `item` from the pool per its kind.
-//  kind 1: scene = pool->id resolved via CScnItemPool_resolveScene; scene->apply(item);
+//  kind 1: the scene root (CScnItemPool_resolveScene) drops the item's id (RemoveId);
 //          item->vfuncCC(); simSetFlag2OnTree(item, 0); recycle onto sub-pool 0xAC
 //          via CScnItemPool_pushItemToList.
 //  kind 2: item->vfunc08(-1); clear small-slot flag at (item-mSlotsD0)/0x58.
@@ -344,8 +339,7 @@ struct CScnPoolSceneIf {
 //  other:  double-checked-null item->vfunc08(1).
 void CScnItemPool_releaseItemByKind(CScnItemPool* pool, CScnItem* item) {
     if (CScnItemPool_getItemKind((u8*)item) == 1) {
-        CScnPoolSceneIf* scene = (CScnPoolSceneIf*)CScnItemPool_resolveScene(*(u8**)((char*)pool + 8));
-        scene->apply(item);
+        CScnItemPool_resolveScene(pool->mScene)->RemoveId((u32)item);
         item->vfuncCC();
         simSetFlag2OnTree(item, 0);
         CScnItemPool_pushItemToList((u32)pool->mListAC, (u32*)&item);
@@ -395,7 +389,7 @@ void CScnItemPool_unlinkNode(CScnItemPoolLink** out, u32 unused, CScnItemPoolLin
 // Returns 1 when the item was found and unlinked, 0 otherwise.
 // retail CALLS this from CScnItemPool_releaseItemByKey instead of inlining the
 // whole sub-pool walk (C690/C698/CA34/C750 cascade) into the caller.
-extern "C" int CScnItemPool_unlinkAndReleaseItem(CScnItemPool* pool, CScnItem* item) {
+bool CScnItemPool_unlinkAndReleaseItem(CScnItemPool* pool, CScnItem* item) {
     u16 kind = CScnItemPool_getItemKind((u8*)item);
     _reslist_base<CScnItem*>* list = (_reslist_base<CScnItem*>*)CScnItemPool_lookupSubPool((u8*)pool, kind);
     _reslist_node<CScnItem*>* found;     // sp+0x20
@@ -723,7 +717,7 @@ CScnItemPool::CScnItemPool(CScn* scene, u32 cnt0C, u32 cnt2C, u32 cnt4C,
                            u32 cnt6C, u32 cnt8C) {
     __ct__IWorkEvent(this);
     __ct__11CDeviceVICbFv(&mViCb[0]);
-    mId = (u32)scene;
+    mScene = scene;
     u32 vt = (u32)&lbl_eu_8056E488;
     ((u32*)this)[0] = vt;
     ((u32*)this)[1] = vt + 0x88;

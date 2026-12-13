@@ -32,11 +32,16 @@ struct ScnRenderCB {
 }; // size = 0xC
 
 class CScnCameraMan;
+class CScnItemId;
 class CScnVirtualLight;
 class CScnLightMan;
 class CScnFogMan;
 
 // Object at CScn+0x8C; Draw calls vf+0x18 / vf+0x1C (RTTI vtable).
+// Returns a scene item to its scene's item pool (null items count as released).
+class CScnItem;
+bool Scn_ReleaseItem(CScnItem* item);
+
 class CScn : public CTTask<CScn>, public IWorkEvent{
 public:
     // Retail: __dt__4CScnFv (0x80499E30) is out of line; declaring it here
@@ -60,6 +65,8 @@ public:
     u32 getBaseHandle();
     u32 getAllocHandle();
     u32 getGroupHandle();
+    void releaseItem(u32 key);
+    CScnItemId* createItemId(u32 value, const char* name);
     CScnBloomView* getBloom();
 
     // Fade wrappers over mFadeMan (CScnFadeMan).

@@ -53,9 +53,9 @@ void* getEffOwner(void* obj);
 // the retail symbols are the unmangled names.
 
 // bdat column lookup helper (defined in kyoshin/cf/CfBdat.cpp, retail
-// unmangled name). Declared here because the canonical CModelDispEquip.hpp
-// declaration conflicts with CfObjectModel.hpp's Scn_IsAnimActiveOrNull (C-linkage
-// overload) and CfBdat.hpp (read-only) does not declare it.
+// unmangled name). Declared here because CModelDispEquip.hpp (the other
+// declaring header) is not included by this TU and CfBdat.hpp does not
+// declare it.
 extern "C" u32 bdatBitFromCol(u32 param1, const char* column, u32 param3);
 
 // Retail unmangled import used by the CfObjectMove wrappers: voice-request
@@ -116,8 +116,7 @@ bool CharEffIsSlotOccupied(cf::CCharEffect* moveObj, int idx);
 // CActParamAnim-view helpers used by CfObjectMove::ensureAnimTargets (defined in
 // kyoshin/action/CActParamAnim.cpp / CActParamAnimGame.cpp, retail
 // unmangled names; the canonical CModelDispEquip.hpp declarations take
-// CActParamAnimView* which is not visible here - CfObjectMove.hpp's
-// Scn_IsAnimActiveOrNull C-linkage form conflicts with that header).
+// CActParamAnim*/CScnItemModel*, and that menu header is not included here).
 // AnimGame_SetStateFlags advances the view's animation model; attachAnimObj
 // attaches a model list + state with a vtable-query parameter;
 // getAnimModelId returns the C4 target's page id.

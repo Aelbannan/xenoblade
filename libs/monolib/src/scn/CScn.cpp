@@ -11,6 +11,7 @@
 #include "libs/monolib/src/scn/CScnCameraMan.hpp"
 #include "libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
+#include "libs/monolib/src/scn/CScnItemId.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"
 #include "monolib/core/CView.hpp"
 #include "monolib/device/CDeviceVI.hpp"
@@ -184,15 +185,14 @@ void CScn::Draw() {
 }
 
 
-extern "C" bool Scn_IsAnimActiveOrNull(CScnItemModel* self) {
-    extern bool CScnItemPool_unlinkAndReleaseItem(void*, void*);
-    if (self == 0) {
+bool Scn_ReleaseItem(CScnItem* item) {
+    if (item == 0) {
         return 1;
     }
-    return CScnItemPool_unlinkAndReleaseItem(self->mParent->mItemPool, self);
+    return CScnItemPool_unlinkAndReleaseItem(item->mParent->mItemPool, item);
 }
-extern "C" bool Scn_HasWorkItem(CScn* self) {
-    return ((bool (*)(void*))CScnItemPool_releaseItemByKey)(self->mItemPool); // DEBT(callcast)
+void CScn::releaseItem(u32 key) {
+    CScnItemPool_releaseItemByKey(mItemPool, key);
 }
 extern "C" void* Scn_SetupAnim(void* a, void* b, void* c, void* d) {
     return simFwdAnimSetup102(a, b, c, d, 0);
@@ -207,8 +207,8 @@ extern "C" int Scn_ResetAnim(int a, int b) {
 extern "C" void Scn_InitGlobalA() {
     __ct__8049E710();
 }
-extern "C" void Scn_InitGlobalB() {
-    __ct__804820F8();
+CScnItemId* CScn::createItemId(u32 value, const char* name) {
+    return __ct__804820F8(this, value, name);
 }
 void CScn::addRenderPair(IScnRender* cb, u32 frame) {
     mRoot->AddPair(cb, frame);
@@ -390,11 +390,11 @@ bool CScn::WorkEvent3(UNKTYPE* event) {
 bool CScn::WorkEvent4() {
     return mItemPool->WorkEvent4();
 }
-void Scn_SetCurrentScene(u32 value) {
-    lbl_eu_80665908 = (CScn *)value;
+void Scn_SetCurrentScene(CScn* scene) {
+    lbl_eu_80665908 = scene;
 }
-extern "C" int Scn_GetCurrentScene() {
-    return (int)lbl_eu_80665908;
+extern "C" CScn* Scn_GetCurrentScene() {
+    return lbl_eu_80665908;
 }
 void CamMan_EvalScript0_B3FC();
 void CamMan_EvalScript_B408();

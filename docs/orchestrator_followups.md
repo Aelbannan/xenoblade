@@ -2603,3 +2603,32 @@ Remaining:
   CSchedule::Init (u8*), raw-offset receivers `*(CScn**)(object3A0 + 4)` (CActParamAnim),
   `*reinterpret_cast<CScn**>(base + 0xc)` (MakeCrystal),
   `*(CScn**)((u8*)scene->field_0x08 + 0x10)` (code_804CC2B8), CMdlMaterial `arg + 4`.
+
+## DONE cp170 — CScnVirtualLight public header; CTaskEnvScene/CScnVirtualLight sub → CScn
+
+- New public `monolib/scn/CScnVirtualLight.hpp` (class + reslist node types, `field_0x10C[3]`);
+  the private src header keeps the stub CLight/LightCtl imports and includes it.
+  `CScnEnvLgtMgrView` removed (CScnEnvLgtCtrlResList reads `mOwner->mVirtualLight->enabled`).
+- CTaskEnvironment: `CTaskEnvScene`/`CTaskEnvScnMgr`/`CTaskEnvWorld` removed; `mScene` is
+  `CScn*`, +0x5C is CScnVirtualLight, +0x78 is CScnFogMan (fog near/far +0x54/+0x58, color word
+  block +0x64; the old day/hour names were wrong). Colour copies stay as `const u32*` word copies
+  (retail paired lwz/stw). Renamed `Env_GetSub64__FP10CScnFogMan`, `getSubField78__FP4CScn`,
+  `FogManCopyFogWords__FP10CScnFogManPCv`, `FogManSetNearFar__FP10CScnFogManff`.
+- `CScnVirtualLight::mScene` is `CScn*` (was `CScnVirtualLightSrc` view);
+  `CScnItemPool::mScene` (+0x08) is `CScn*`, kind-1 release calls `resolveScene(...)->RemoveId`.
+  Renamed `__ct__16CScnVirtualLightFP4CScn`.
+- CScn relays are members: `CScn::releaseItem(u32)` (was Scn_HasWorkItem),
+  `CScn::createItemId(u32, const char*)` (was Scn_InitGlobalB);
+  `Scn_SetCurrentScene(CScn*)`. `Scn_IsAnimActiveOrNull` is `bool Scn_ReleaseItem(CScnItem*)`
+  (C++ linkage, the name matches what it does: null → true, else unlink+release from the item's
+  scene pool). `CScnItemPool_unlinkAndReleaseItem` returns `bool` (0/1; an `int` return makes the
+  tail call materialize a bool conversion).
+
+Remaining:
+- CfObjectMoveImports.hpp re-declares CActParamAnim helpers as `void*` (tickAnimFrame,
+  pushAnimNode, attachAnimObj, getAnimModelId, releaseAnimObj, startAnimMode*) that
+  CModelDispEquip.hpp declares typed. The faithful home is CActParamAnim.hpp; move the typed
+  declarations there and drop both copies (call sites pass `mTarget[i]` which needs typing).
+- `scnLgtDispatchEnv` is `CScnEnvLgtCtrlResList::dispatchEnv(CLightEnv*)` (the old `CScnVirtualLightSub`
+  view hid that it operates on the res list). `CScnItemPool_unlinkAndReleaseItem` is declared in
+  the public CScnItemPool.hpp with C++ linkage like its siblings.

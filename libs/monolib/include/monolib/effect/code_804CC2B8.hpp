@@ -36,7 +36,6 @@ extern "C" s32 sCachedTevMode;
 extern "C" s32 sCachedMatColor;
 extern "C" s32 sCachedTexGenCount;
 extern "C" u32 lbl_eu_8066B124;
-extern "C" void Scn_HasWorkItem(void* p);
 extern "C" void __dt__804D80F0(void* p, int flag);
 EffectNode* SchedNode_FetchByIndex(s32 index);
 void SchedNode_ReleaseHandle(s16 index);

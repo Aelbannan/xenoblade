@@ -4,53 +4,13 @@
 #include "monolib/math/CVec3.hpp"
 #include "monolib/math/CVec4.hpp"
 #include "monolib/scn/CVirtualLightObj.hpp"
+#include "monolib/scn/CScn.hpp"
+#include "monolib/scn/CScnVirtualLight.hpp"
+#include "libs/monolib/src/scn/CScnFogMan.hpp"
 
 // Env-controller list owner reached through the scene slot at +0x7C
 // (monolib CScnEnvLgtCtrl.hpp; Init ORs 0x80 into its flag word).
 struct CScnEnvLgtCtrlResList;
-
-// World/clock source object reached through CTaskEnvScene +0x78 (and through
-// the scene-process argument of the constructor). Its clamped time fields are
-// copied into CTaskEnvironment at construction and in Env_BuildLights.
-struct CTaskEnvWorld {
-    u8 field_0x00[0x54];
-    f32 field_0x54;   // +0x54
-    f32 field_0x58;
-    u8 pad5C[0x64 - 0x5C];
-    u32 field_0x64;   // +0x64 day-of-month
-    u32 field_0x68;   // +0x68 hour
-    u32 field_0x6C;   // +0x6C minute
-    u32 field_0x70;   // +0x70
-};
-
-// Scene manager sub-object (CTaskEnvScene +0x5C). The light-setup helper
-// registers lights into named slots and toggles the +0x19 flag.
-struct CTaskEnvScnMgr {
-    u8 pad00[0xC];
-    u8 field_0x0C[0x19 - 0x0C];  // slot A (base address passed to scn helpers)
-    u8 field_0x19;               // flag set after the first light registration
-    u8 pad1A[0x2C - 0x1A];
-    u8 field_0x2C[0x20];         // slot B
-    u8 field_0x4C[0x20];         // slot C
-    u8 field_0x6C[0x20];         // slot D
-};
-
-// Scene object held by CTaskEnvironment at +0x54 (retail CScn manager layout;
-// the env-light-control slot sits at +0x7C).
-struct CTaskEnvScene {
-    u8 field_0x00[0x54];
-    f32 field_0x54;                       // +0x54
-    f32 field_0x58;                       // +0x58
-    CTaskEnvScnMgr* field_0x5C;           // +0x5C scene manager sub-object
-    u8 pad60[0x64 - 0x60];
-    u32 field_0x64;                       // +0x64 day-of-month
-    u32 field_0x68;                       // +0x68 hour
-    u32 field_0x6C;                       // +0x6C minute
-    u32 field_0x70;                       // +0x70
-    u8 pad74[0x78 - 0x74];
-    CTaskEnvWorld* field_0x78;            // +0x78 world/clock object
-    CScnEnvLgtCtrlResList* mEnvLgtCtrl;   // +0x7C
-};
 
 // Opaque monolib light-group objects created by Env_BuildLights.
 class CTimeLightGrp;
@@ -111,9 +71,9 @@ extern "C" void* copyVec3Words(void* dst, const void* src);
 extern "C" void* writeVec3f(void* out, float x, float y, float z);
 extern "C" float cosAnimFIdx(float angle);
 extern "C" void TimeLightApplyScaledColor(CTimeLightGrp* grp);
-void FogManSetNearFar(u8* self, float a, float b);
-void FogManCopyFogWords(u8* self, const void* src);
-extern "C" void scnVlApplyDir4C(CVirtualLightObj* self, const ml::CVec4* src,
+void FogManSetNearFar(CScnFogMan* self, float a, float b);
+void FogManCopyFogWords(CScnFogMan* self, const void* src);
+extern "C" void scnVlApplyDir4C(CScnVirtualLight* self, const ml::CVec4* src,
                               f32 value);
 
 // Light-preset tables (.bss, constructed by the TU's __sinit): the
@@ -137,12 +97,12 @@ extern u32 __ptmf_null[3];
 extern "C" void __ct__8CProcessFv(CProcess* self);
 
 // C-linkage imports used by the environment-light setup (retail symbols).
-extern "C" void scnVlResetMgr(CTaskEnvScnMgr* mgr, int flag);
+extern "C" void scnVlResetMgr(CScnVirtualLight* mgr, int flag);
 extern "C" CTimeLightGrp* __ct__CTimeLightGrp(CTimeLightGrp* self,
                                                void* parent);
-extern "C" CVirtualLightObj* scnVlCreateAmb(CTaskEnvScnMgr* mgr, const u8* slot,
+extern "C" CVirtualLightObj* scnVlCreateAmb(CScnVirtualLight* mgr, CScnVirtualLightReslist* list,
                                            const void* color);
-extern "C" CVirtualLightObj* scnVlDirFromVec(CTaskEnvScnMgr* mgr, const u8* slot,
+extern "C" CVirtualLightObj* scnVlDirFromVec(CScnVirtualLight* mgr, CScnVirtualLightReslist* list,
                                            const void* color, const void* dir);
 extern "C" void TimeLightPushBack(CTimeLightGrp* grp, CVirtualLightObj* obj);
 
@@ -173,7 +133,7 @@ public:
     void Move();
     void Draw();
 
-    /* 0x54 */ CTaskEnvScene* mScene;
+    /* 0x54 */ CScn* mScene;
     /* 0x58 */ u8 field_0x58;
     /* 0x5C */ u32 field_0x5C;      // ctor: 2000
     /* 0x60 */ u32 field_0x60;
@@ -188,12 +148,12 @@ public:
     /* 0x84 */ f32 field_0x84;
     /* 0x88 */ f32 field_0x88;
     /* 0x8C */ f32 field_0x8C;
-    /* 0x90 */ u32 field_0x90;      // world clock copy: day
-    /* 0x94 */ u32 field_0x94;      // world clock copy: hour
-    /* 0x98 */ u32 field_0x98;      // world clock copy: minute
-    /* 0x9C */ u32 field_0x9C;      // world clock copy: +0x70
-    /* 0xA0 */ f32 field_0xA0;
-    /* 0xA4 */ f32 field_0xA4;
+    /* 0x90 */ u32 field_0x90;      // fog colour words (CScnFogMan +0x64 copy)
+    /* 0x94 */ u32 field_0x94;
+    /* 0x98 */ u32 field_0x98;
+    /* 0x9C */ u32 field_0x9C;
+    /* 0xA0 */ f32 field_0xA0;      // fog near (CScnFogMan +0x54 copy)
+    /* 0xA4 */ f32 field_0xA4;      // fog far (CScnFogMan +0x58 copy)
     /* 0xA8 */ u8 field_0xA8;
     /* 0xAC */ CVirtualLightObj* mLgtAC;  // sun colour light
     /* 0xB0 */ CVirtualLightObj* mLgtB0;  // ambient
@@ -244,8 +204,8 @@ void Env_AdvanceClock(CTaskEnvTime* time, float delta);
 void Env_ApplyRotX(CTaskEnvRotMtx* mtx, float angle);
 
 // Flat-name accessors shared with Move (retail unmangled symbols).
-CTaskEnvWorld* getSubField78(CTaskEnvScene* self);
-u32* Env_GetSub64(CTaskEnvWorld* self);
-extern "C" f32 Env_GetFloat54(CTaskEnvWorld* self);
-extern "C" f32 Env_GetFloat58(CTaskEnvWorld* self);
+CScnFogMan* getSubField78(CScn* self);
+u32* Env_GetSub64(CScnFogMan* self);
+extern "C" f32 Env_GetFloat54(CScnFogMan* self);
+extern "C" f32 Env_GetFloat58(CScnFogMan* self);
 extern "C" void nopFunc();

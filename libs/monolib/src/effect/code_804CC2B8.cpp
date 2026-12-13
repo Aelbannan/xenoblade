@@ -15,7 +15,7 @@
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/effect/CERand.hpp"
 #include "libs/monolib/src/scn/CScnCameraMan.hpp"
-#include "libs/monolib/src/scn/CScnVirtualLight.hpp"
+#include "monolib/scn/CScnVirtualLight.hpp"
 #include <new>
 #include "monolib/effect/CETrail.hpp"
 #include "monolib/util/MemManager.hpp"
@@ -218,10 +218,7 @@ struct EffectVirtObj : EffectSubBase {
 extern "C" void __dt__804CC2E4(EffectStruct* self) {
     void* saved = self->field_0x32c;
     if (saved != 0) {
-        // Two-arg call form keeps the checked pointer live in r4 across the
-        // compare (retail passes it through as a spare argument).
-        ((void (*)(void*, void*))Scn_HasWorkItem)(
-            *(void**)((u8*)self->field_0x08 + 0x10), saved);
+        (*(CScn**)((u8*)self->field_0x08 + 0x10))->releaseItem((u32)saved);
         self->field_0x32c = 0;
     }
     if (self->field_0x328) {

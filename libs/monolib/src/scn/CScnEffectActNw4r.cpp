@@ -6,6 +6,7 @@
 // manager's act chain). The .data vtable below binds these functions to the
 // retail slots.
 
+#include "monolib/scn/CScn.hpp"
 #include <harness_catalog.h>
 #include <string.h>
 #include <nw4r/db/db_assert.h>
@@ -39,7 +40,7 @@ CScnEffectActNw4r::~CScnEffectActNw4r() {}
 
 // Most slots are one-line forwarders: load mpMgr and tail-call into the
 // manager's implementation.
-void CScnEffectActNw4r::EffectActNw4rProbeAnimActive() { Scn_IsAnimActiveOrNull((CScnItemModel*)this->mpMgr); }
+void CScnEffectActNw4r::EffectActNw4rProbeAnimActive() { Scn_ReleaseItem((CScnItem*)this->mpMgr); }
 
 void CScnEffectActNw4r::EffectActNw4rSetLeafDist(f32 dist) { simSetLeafDist7B0((CScnItemModel*)this->mpMgr, dist); }
 

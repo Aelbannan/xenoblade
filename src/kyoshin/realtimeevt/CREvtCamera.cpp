@@ -108,11 +108,11 @@ cf::CREvtCamera::~CREvtCamera() {
     vfunc_08();
 
     if (mField20) {
-        if (gmScene) Scn_IsAnimActiveOrNull((CScnItemModel*)mField20);
+        if (gmScene) Scn_ReleaseItem((CScnItem*)mField20);
         mField20 = 0;
     }
     if (mField1C) {
-        if (gmScene) Scn_IsAnimActiveOrNull((CScnItemModel*)mField1C);
+        if (gmScene) Scn_ReleaseItem((CScnItem*)mField1C);
         mField1C = 0;
     }
 }
@@ -250,7 +250,7 @@ ScnCamLoadMtx((CScnItemCamera*)camObj, (const ml::CMat34*)mMatrix58);
 // ============================================================================
 void cf::CREvtCamera::vfunc_08() {
     if (mField24) {
-        Scn_IsAnimActiveOrNull((CScnItemModel*)mField24);
+        Scn_ReleaseItem((CScnItem*)mField24);
         mField24 = 0;
     }
 }

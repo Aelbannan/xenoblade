@@ -20,7 +20,6 @@ class CScnVirtualLight;      // CScnVirtualLight.hpp
 class CScnCameraMan;         // CScnCameraMan.hpp (+0x68 camera work / findItem)
 class CLightEnv;             // CVirtualLightObj.hpp
 class CScnEnvLgtData;        // code_804BF59C.hpp
-struct CScnVirtualLightSub;  // CScnVirtualLight.hpp
 struct CScnEnvLgtCtrlLightEnvView;
 struct CScnEnvLgtCtrlLgtData;
 struct CScnEnvLgtCtrlLgtEnv484;
@@ -1150,16 +1149,6 @@ struct CScnEnvLgtLightSlot {
 
 // Virtual-light manager view used by scnLgtUpdateSceneLights.
 
-// CScnVirtualLight (CScnVirtualLight.hpp) as scnLgtUpdateSceneLights reads it:
-// that header cannot be included here (its stub CLight / LightCtl* imports
-// clash with CLight.hpp), so this view mirrors the two members it touches.
-struct CScnEnvLgtMgrView {
-    u8 _00[0xD0];
-    u8 field_0xD0;    // +0xD0 enabled
-    u8 _D1[0x3B];
-    f32 field_0x10C[3];  // +0x10C color triple
-};
-
 // Owner +0x78 is the real CScnFogMan (CScnFogMan.hpp); scnLgtUpdateSceneLights
 // stores its +0x24 timeout word.
 
@@ -1222,7 +1211,6 @@ void scnVlApplyDir6C(CScnVirtualLight* self, const ml::CVec4* src, f32 value);
 // scnLgtDispatchEnv (us-804c5494): per-frame env-light dispatch. The retail
 // call site (CScnVirtualLight.cpp) passes the +0x7C pool sub-object (the
 // CScnEnvLgtCtrlResList env-controller list owner) plus the CLightEnv. C linkage keeps the flat retail name.
-extern "C" void scnLgtDispatchEnv(CScnVirtualLightSub* sub, CLightEnv* env);
 
 // Same-TU light-slot refresh called by scnLgtApplyLightCmdScaled.
 int scnLgtFillLightVec4(CScnEnvLgtCtrl* self, ml::CCol4* out,

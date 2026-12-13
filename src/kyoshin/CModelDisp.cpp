@@ -103,20 +103,20 @@ void ModelDispTeardownSlot(void* disp, CActParamHolder* h) {
             reinterpret_cast<CActParamAnim*>(&h->actParams[i])->initAnimState();
         }
     }
-    Scn_IsAnimActiveOrNull((CScnItemModel*)h->unk_55C);
+    Scn_ReleaseItem((CScnItem*)h->unk_55C);
     h->unk_55C = NULL;
     for (u8 i = 0; i < 2; i++) {
         if (h->animModelPtrs[i] != NULL) {
-            Scn_IsAnimActiveOrNull((CScnItemModel*)h->animModelPtrs[i]);
+            Scn_ReleaseItem((CScnItem*)h->animModelPtrs[i]);
             h->animModelPtrs[i] = NULL;
         }
     }
     releaseAnimObj(&h->actParam, h->field_0x04);
     releaseAnimObj(&h->actParam, h->field_0x08);
     reinterpret_cast<CActParamAnim*>(&h->actParam)->initAnimState();
-    Scn_IsAnimActiveOrNull((CScnItemModel*)h->field_0x04);
-    Scn_IsAnimActiveOrNull((CScnItemModel*)h->field_0x08);
-    Scn_IsAnimActiveOrNull((CScnItemModel*)h->field_0x00);
+    Scn_ReleaseItem((CScnItem*)h->field_0x04);
+    Scn_ReleaseItem((CScnItem*)h->field_0x08);
+    Scn_ReleaseItem((CScnItem*)h->field_0x00);
     h->field_0x00 = NULL;
 }
 #pragma pop

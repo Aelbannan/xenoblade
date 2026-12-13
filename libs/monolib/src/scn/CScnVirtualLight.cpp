@@ -7,6 +7,7 @@
 #include "libs/monolib/src/scn/CScnCameraMan.hpp"
 #include "libs/monolib/src/scn/CScnFilterMan.hpp"
 #include "monolib/math/CVec3.hpp"
+#include "libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp"
 #include "monolib/math/CVec4.hpp"
 #include <new>
 
@@ -46,8 +47,8 @@ extern "C" CScnVirtualLightReslist* __ct__80492074(CScnVirtualLightReslist* obj)
 // 8/8/8/2 nodes, the CLight[0x80] / LightObj[0x80] arrays are built with
 // __construct_new_array and cross-linked via LightCtlSetObj, the 128-slot
 // allocation is created, and the lights are initialized by scnVlInitLights.
-CScnVirtualLight::CScnVirtualLight(CScnVirtualLightSrc* src) {
-    this->mSub = src;
+CScnVirtualLight::CScnVirtualLight(CScn* scene) {
+    this->mScene = scene;
     this->value08 = (u32)-1;
     __ct__80492074(&this->res_0C);
     __ct__80492074(&this->res_2C);
@@ -59,7 +60,7 @@ CScnVirtualLight::CScnVirtualLight(CScnVirtualLightSrc* src) {
     f32 d4 = 5.0f;
     // comma sequencing pins the byte store ahead of the float store
     this->enabled = 1, this->valueD4 = d4;
-    u32 handle = ((CScnVirtualLightHandleSrc*)CScnItemPool_resolveScene(src))->GetHandle();
+    u32 handle = CScnItemPool_resolveScene(scene)->getBaseHandle();
     this->value08 = mtl::MemManager::create(handle, 0x10000, "VLGT Mem");
     scnVlReserve(&this->res_0C, this->value08, 8);
     scnVlReserve(&this->res_2C, this->value08, 8);
@@ -588,8 +589,8 @@ extern "C" void scnVlPushFrame(CScnVirtualLight* lightMgr, CLightEnv* env) {
     // AA74 is the 0.9f literal at its single use site
     f32 range;           // light range returned by scnVlGetRange
 
-    if (checkBitFlag(getSubField7C(lightMgr->mSub)) != 0) {
-        scnLgtDispatchEnv(getSubField7C(lightMgr->mSub), env);
+    if (checkBitFlag(getSubField7C(lightMgr->mScene)) != 0) {
+        getSubField7C(lightMgr->mScene)->dispatchEnv(env);
     } else {
         selectLightSlot(env, 0);
         scnVlLoadValue((CScnVirtualLightData*)&v34, (CScnVirtualLightValueSrc*)&lightMgr->res_0C);
@@ -628,7 +629,7 @@ extern "C" void scnVlPushFrame(CScnVirtualLight* lightMgr, CLightEnv* env) {
         u32* p58;
         u32* p68;
         u32* p48;
-        u32 cam = scnVlGetCamId((CScnCameraMan*)scnVlGetVal68((CScnVirtualLightData*)lightMgr->mSub));
+        u32 cam = scnVlGetCamId((CScnCameraMan*)scnVlGetVal68((CScnVirtualLightData*)lightMgr->mScene));
         slotFields[0] = scnVlGetSlotFld(env, 0);
         slotFields[1] = scnVlGetSlotFld(env, 1);
         slotFields[2] = scnVlGetSlotFld(env, 2);
@@ -766,12 +767,12 @@ void scnVlUpdate(CScnVirtualLight* lightMgr, CScnEnvLgtData* data,
     u32 enabled = scnVlGetEnabled((CScnVirtualLightData*)lightMgr);
     CLight* dst;
     scnVlUpdateShape(data, vec, mode, enabled, f1 + scnVlGetFade((CScnVirtualLightData*)lightMgr));
-    if (checkBitFlag(getSubField7C(lightMgr->mSub)) != 0) {
-        scnLgtGatherLights((CScnEnvLgtCtrlResList*)getSubField7C(lightMgr->mSub), data, (void*)vec, f1);
+    if (checkBitFlag(getSubField7C(lightMgr->mScene)) != 0) {
+        scnLgtGatherLights(getSubField7C(lightMgr->mScene), data, (void*)vec, f1);
     } else {
         scnVlInitVec4(&v18);
         CScnVirtualLightData* p = (CScnVirtualLightData*)scnVlPtrVal14(
-            (CScnVirtualLightData*)scnVlGetHandle((CScnVirtualLightData*)scnVlGetVal64((CScnVirtualLightData*)lightMgr->mSub)));
+            (CScnVirtualLightData*)scnVlGetHandle((CScnVirtualLightData*)scnVlGetVal64((CScnVirtualLightData*)lightMgr->mScene)));
         if (scnVlTestBit0((CScnVirtualLightData*)data) != 0) {
             exportSlotLights((CLightEnv*)p, data, 3);
         } else {

@@ -634,8 +634,9 @@ void PartyStateWin_BuildRectQuad(CPartyStateS16Quad* dst, CPartyStateWinRectSrc*
 void PartyStateWin_StoreVec4Quad(CPartyStateWin* self, const u32* src);
 // Defined with C++ linkage in CTaskGameEff.cpp; declared here to match.
 void registerEffScene(CScn* scn);
-extern "C" u8* getField5C(CScn* scn);
-extern "C" void scnVlInitLights2(u8* unk5c);
+class CScnVirtualLight;
+extern "C" CScnVirtualLight* getField5C(CScn* scn);
+extern "C" void scnVlInitLights2(CScnVirtualLight* lightMgr);
 class CProcess;
 class CScnNw4r;
 // Canonical form (definition in monolib/scn/CScn.cpp); the gauge slot is the

@@ -114,7 +114,7 @@ extern char sMpfRefTag2[4];
 // relocs verbatim (MWCC would otherwise re-mangle the `__` names with the
 // parameter encoding).
 // Current-scene getter (scn TU) and its env-light controller push.
-extern "C" void* Scn_GetCurrentScene();
+extern "C" CScn* Scn_GetCurrentScene();
 extern "C" void scnLgtEnterMode20(void* ctrl);
 // nw4r diagnostics / math helpers used by simulateLayer (retail-named).
 extern "C" void paintDrawNode__Q26mpfsys18MPFDrawDisplayListFv(
@@ -485,11 +485,6 @@ struct MpfsysDlRefSrc {
 };
 
 // Scene object tail consumed by the env-light refresh in drawMapLayer.
-struct MpfsysSceneCtrl {
-    u8 pad[0x7C];
-    void* envLgtCtrl;
-};
-
 // Simulation constants tail of UnkClass_80471EC8 (simulateLayer).
 struct MpfsysSimState {
     u8 pad[0x2DE8];
@@ -1309,7 +1304,7 @@ void drawMapLayer__Q26mpfsys17UnkClass_80471EC8Fv(
     }
 
     // Refresh the scene env-light controller, then reload fog state 0x40.
-    scnLgtEnterMode20(((MpfsysSceneCtrl*)Scn_GetCurrentScene())->envLgtCtrl);
+    scnLgtEnterMode20(Scn_GetCurrentScene()->mLgtCtrl);
     MpfFogIndex = 0;
     nw4r::g3d::G3DState::LoadFog(0x40);
 }

@@ -73,11 +73,11 @@ int CREvtModel::reset() {
     }
     vfunc_08();
     if (mData != nullptr) {
-        Scn_IsAnimActiveOrNull((CScnItemModel*)mData);
+        Scn_ReleaseItem((CScnItem*)mData);
         mData = nullptr;
     }
     if (mModel != nullptr) {
-        Scn_IsAnimActiveOrNull(mModel);
+        Scn_ReleaseItem(mModel);
         mModel = nullptr;
     }
     mFlags |= 0x80;
@@ -87,11 +87,11 @@ int CREvtModel::reset() {
 void CREvtModel::releaseAnims() {
     vfunc_08();
     if (mData != nullptr) {
-        Scn_IsAnimActiveOrNull((CScnItemModel*)mData);
+        Scn_ReleaseItem((CScnItem*)mData);
         mData = nullptr;
     }
     if (mModel != nullptr) {
-        Scn_IsAnimActiveOrNull(mModel);
+        Scn_ReleaseItem(mModel);
         mModel = nullptr;
     }
 }
@@ -141,7 +141,7 @@ void CREvtModel::vfunc_04() {
 
 void CREvtModel::vfunc_08() {
     if (mPtr28 != nullptr) {
-        Scn_IsAnimActiveOrNull((CScnItemModel*)mPtr28);
+        Scn_ReleaseItem((CScnItem*)mPtr28);
         mPtr28 = nullptr;
     }
 }

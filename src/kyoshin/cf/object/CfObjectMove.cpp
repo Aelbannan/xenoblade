@@ -321,14 +321,14 @@ void cf::CfObjectMove::CfObjectModel_releaseModelList() {
         if (this->mTarget[0] != 0) {
             releaseAnimObj(this->mTarget[0], reinterpret_cast<void*>(list9C));
         }
-        Scn_IsAnimActiveOrNull((CScnItemModel*)list9C);
+        Scn_ReleaseItem((CScnItem*)list9C);
         list9C = 0;
     }
     if (this->mField6D4 != 0) {
         if (this->mTarget[0] != 0) {
             releaseAnimObj(this->mTarget[0], this->mField6D4);
         }
-        Scn_IsAnimActiveOrNull((CScnItemModel*)this->mField6D4);
+        Scn_ReleaseItem((CScnItem*)this->mField6D4);
         this->mField6D4 = 0;
     }
     // Base +0x17C (Model's empty releaseModelList), called non-virtually.
@@ -352,7 +352,7 @@ void cf::CfObjectMove::CfObjectMove_detachModelList() {
                 releaseAnimObj(t, mField6D8);
             }
         }
-        Scn_IsAnimActiveOrNull((CScnItemModel*)mField6D8);
+        Scn_ReleaseItem((CScnItem*)mField6D8);
         mField6D8 = 0;
         mField704 = 0;
     }
@@ -1679,7 +1679,7 @@ void cf::CfObjectMove::setModelListLock(int flag) {
             if (mTarget[0] != 0) {
                 releaseAnimObj(mTarget[0], mField6D4);
             }
-            Scn_IsAnimActiveOrNull((CScnItemModel*)mField6D4);
+            Scn_ReleaseItem((CScnItem*)mField6D4);
             mField6D4 = 0;
         }
         field_0x6C &= ~0x10000;
@@ -2018,7 +2018,7 @@ void cf::CfObjectMove::CfObjectMove_releaseSlotById(int index) {
                     CharEffDetachBySubId((::CCharEffect*)q, (CScnItemModel*)moveObj->mField6F8[index]);
                 }
             }
-            Scn_IsAnimActiveOrNull((CScnItemModel*)moveObj->mField6F8[index]);
+            Scn_ReleaseItem((CScnItem*)moveObj->mField6F8[index]);
             moveObj->mField6F8[index] = 0;
         }
         if (index == 1) {

@@ -1,6 +1,7 @@
 // Auto-scaffolded catalog TU for kyoshin/cf/object/CfObjectModel
 // Replace stubs with high-level C/C++ during decomp.
 
+#include "monolib/scn/CScn.hpp"
 #include <types.h>
 #include "kyoshin/cf/object/CfObjectEffSymbols.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
@@ -103,7 +104,7 @@ void cf::CfObjectModel::CfObject_releaseMoveTargets() {
 // Vtable +0x178 (Move calls it qualified as its base step).
 void cf::CfObjectModel::CfObjectModel_releaseModelSub() {
     if (mSubObj98 != 0) {
-        Scn_IsAnimActiveOrNull((CScnItemModel*)mSubObj98);
+        Scn_ReleaseItem((CScnItem*)mSubObj98);
         mSubObj98 = 0;
     }
 }

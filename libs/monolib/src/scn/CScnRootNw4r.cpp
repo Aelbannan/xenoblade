@@ -350,7 +350,7 @@ void CScnRootNw4r::UpdateFrame() {
     }
 
     mFrame = 0;
-    Scn_SetCurrentScene((u32)mpScn);
+    Scn_SetCurrentScene(mpScn);
 
     nw4r::g3d::AnmScn* anm = mScnRoot->mpAnmScn;
     if (anm != NULL) {

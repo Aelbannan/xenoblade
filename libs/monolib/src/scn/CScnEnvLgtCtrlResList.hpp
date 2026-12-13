@@ -3,6 +3,8 @@
 #include <types.h>
 #include "monolib/util/reslist.hpp"
 
+class CLightEnv;
+
 // Env-controller list owner (the object at CScn+0x7C). Split out of
 // CScnEnvLgtCtrl.hpp so scene-side TUs (CScn, CTaskEnvironment, ...) can use the
 // real owner type without pulling in the whole light-controller header.
@@ -48,6 +50,7 @@ struct CScnEnvLgtCtrlResList {
     f32 field_0x38;                    // +0x38 slot-blend direction (scnLgtPushSlotBlend)
     void* field_0x3C;                  // +0x3C light-data arg (scnLgtBindLightArg; blend bound word)
     u32 field_0x40;                    // +0x40 flash step counter (scnLgtUpdateSceneLights)
+    void dispatchEnv(CLightEnv* env);
     void CallLightV26(void* a, void* b);
     void CallLightV27(void* a, void* b, float f);
 };

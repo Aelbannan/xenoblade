@@ -169,7 +169,7 @@ int CREvtModelMap::reset()
     }
     CREvtModel::reset();
     if (mEmoteModel) {
-        Scn_IsAnimActiveOrNull(mEmoteModel);
+        Scn_ReleaseItem(mEmoteModel);
         mEmoteModel = nullptr;
     }
     if (mLoadedModelData) {

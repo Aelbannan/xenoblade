@@ -1,0 +1,81 @@
+#pragma once
+
+#include <types.h>
+
+// CScnVirtualLight - the scene's virtual-light manager (CScn::mVirtualLight,
+// +0x5C). This header carries only the class layout and its reslist member
+// type, so any TU can include it; the TU-private declarations and the
+// size-only CLight / LightObj stubs stay in libs/monolib/src/scn/CScnVirtualLight.hpp.
+
+class CLight;
+class CVirtualLightObj;
+class CScn;
+namespace nw4r {
+namespace g3d {
+class LightObj;
+}
+}
+
+// Sentinel/list node of the reslist ring (mirrors _reslist_node<T> from
+// monolib/util/reslist.hpp). The item is the stored CVirtualLightObjPtr
+// (a raw CVirtualLightObj*; 4-byte item keeps the node stride at 0xC).
+struct CScnVirtualLightNode {
+    CScnVirtualLightNode* mNext;  // +0x00
+    CScnVirtualLightNode* mPrev;  // +0x04
+    CVirtualLightObj* mItem;      // +0x08
+};
+
+// reslist<CVirtualLightObjPtr>-shaped object: vtable + _reslist_base storage
+// (sentinel ring at +0x08, backing array +0x14, capacity +0x18, ownership
+// flag +0x1C). Mirrors _reslist_base<T> in monolib/util/reslist.hpp with a
+// named vtable slot. The flattened ctors __ct__804920B0 / __ct__80492074
+// (below) initialize it.
+class CScnVirtualLightReslist {
+public:
+    void* mVtable;                     // +0x00
+    CScnVirtualLightNode* mStartNodePtr;  // +0x04 (points at mStartNode)
+    CScnVirtualLightNode mStartNode;   // +0x08 (mNext/mPrev/mItem)
+    CScnVirtualLightNode* mList;       // +0x14
+    s32 mCapacity;                     // +0x18
+    u8 field_0x1C;                     // +0x1C
+    void VlAllocNodes(u32 handle, int capacity);
+    void VlClearList();
+};
+
+// Scene light manager: compiler-emitted vtable slot at +0, four
+// CVirtualLightObjPtr reslist members (+0x0C..+0x8B) holding the amb/dir
+// light nodes, three vec4 blend fields (+0x8C..+0xBB) and the light arrays /
+// allocations torn down by the dtor (+0xC0..+0xC8). The virtual dtor is the
+// key function and supplies the deleting epilogue (flag > 0 -> __dl__FPv).
+class CScnVirtualLight {
+public:
+    virtual ~CScnVirtualLight();
+
+    // CScn releases this manager through ScnTermRelease::release; the fourth
+    // retail vtable word is that unimplemented slot.
+    virtual void release(int flag) = 0;
+
+    CScnVirtualLight(CScn* scene);
+
+    CScn* mScene;                   // +0x04 owning scene (ctor arg)
+    u32 value08;                    // +0x08 (ALLOC_HANDLE, erased by the dtor)
+    CScnVirtualLightReslist res_0C; // +0x0C
+    CScnVirtualLightReslist res_2C; // +0x2C
+    CScnVirtualLightReslist res_4C; // +0x4C
+    CScnVirtualLightReslist res_6C; // +0x6C
+    f32 field_0x8C[4];              // +0x8C (blend target)
+    f32 field_0x9C[4];              // +0x9C (blend start)
+    f32 field_0xAC[4];              // +0xAC (blend current)
+    f32 field_0xBC;                 // +0xBC (blend factor)
+    CLight* mCLights;               // +0xC0 (delete[]'d by the dtor)
+    u32* mExtraAlloc;               // +0xC4 (deallocated by the dtor; 128 u32 slots)
+    nw4r::g3d::LightObj* mLightObjs;  // +0xC8 (delete[]'d by the dtor)
+    u32 valueCC;                    // +0xCC (slot bound in scnVlUpdate)
+    u8 enabled;                     // +0xD0 (armed flag, set to 1 by the ctor)
+    u8 _D1[3];                      // +0xD1
+    f32 valueD4;                    // +0xD4
+    u8 _D8[0x34];                   // +0xD8
+    f32 field_0x10C[3];             // +0x10C color triple (scnLgtUpdateSceneLights)
+    u8 _118[0x68];                  // +0x118..+0x17F
+    u32 value480;                   // +0x180
+};

@@ -31,7 +31,6 @@ class CView;
 extern "C" void* simFwdAnimSetup102(void*, void*, void*, void*, int);
 extern "C" int simFwdAnimReset(int, int, int);
 extern "C" void __ct__8049E710();
-extern "C" void __ct__804820F8();
 // The former flat imports CamMan_SwapViewParam_AED4, CamMan_FindItemA_B158,
 // CamMan_FindViewItemA and CamMan_FindViewItemB are real CScnCameraMan members
 // (libs/monolib/src/scn/CScnCameraMan.hpp); the scene-API wrappers in CScn.cpp

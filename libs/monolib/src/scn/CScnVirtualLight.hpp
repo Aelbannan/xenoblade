@@ -4,6 +4,10 @@
 #include "monolib/math/CCol4.hpp"
 #include "monolib/math/CVec3.hpp"  // ml::CVec3 (light position vec, returned by value)
 #include "PowerPC_EABI_Support/Runtime/MWCPlusLib.h"  // ConstructorDestructor (__construct_new_array)
+#include "monolib/scn/CScnVirtualLight.hpp"
+#include "monolib/scn/CScnRoot.hpp"
+
+struct CScnEnvLgtCtrlResList;
 
 // Retail-owned data referenced by sinit_80494300 (monolib bss / sdata2 slice).
 extern ml::CCol4 sVlBlendVec;  // name-guess: bss vec4 used by scnVlMakeAmb4C/2C/6C
@@ -213,17 +217,11 @@ class LightObj;  // full definition below
 }
 }
 
-// Scene pool backing the virtual lights (CScnVirtualLight::mSub, +0x4).
-// Opaque here; only the flat getters below touch it.
-struct CScnVirtualLightSrc;
-// +0x7C sub-object of the pool (getSubField7C result; tested by checkBitFlag
-// and passed to scnLgtGatherLights).
-struct CScnVirtualLightSub;
-
-// Pool getters (CScnItemPool.cpp / retail 0x80058E58 / 0x80059F74).
-extern "C" u32 CScnItemPool_resolveScene(CScnVirtualLightSrc* scenePool);
-extern "C" CScnVirtualLightSub* getSubField7C(CScnVirtualLightSrc* scenePool);
-extern "C" u32 checkBitFlag(CScnVirtualLightSub* sub);
+// Scene getters (CScnItemPool.cpp / CTaskEnvironment.cpp, flat names): the
+// scene root (CScn::mRoot) and the env-light list (CScn::mLgtCtrl).
+extern "C" CScnRoot* CScnItemPool_resolveScene(CScn* scene);
+extern "C" CScnEnvLgtCtrlResList* getSubField7C(CScn* scene);
+extern "C" u32 checkBitFlag(CScnEnvLgtCtrlResList* list);
 
 // Light-slot selection / env-state helpers used by scnVlPushFrame's per-frame
 // environment push (CVirtualLightObj.cpp / CScnEnvLgtCtrl.cpp flat-name
@@ -231,7 +229,6 @@ extern "C" u32 checkBitFlag(CScnVirtualLightSub* sub);
 // call site passes (sub, env), so the full ABI pair is declared here.
 void selectLightSlot(CLightEnv* env, u32 idx);
 void resetLightSlotIndex(CLightEnv* env);
-extern "C" void scnLgtDispatchEnv(CScnVirtualLightSub* sub, CLightEnv* env);
 
 // Runtime array constructor (retail __construct_new_array; block layout
 // includes the size/count header). ctor/dtor take MWCC ConstructorDestructor
@@ -272,31 +269,6 @@ extern "C" f32 cfCam_vecLenSq(const ml::CVec3* v);
 
 class CVirtualLightObj;  // full definition below
 
-// Sentinel/list node of the reslist ring (mirrors _reslist_node<T> from
-// monolib/util/reslist.hpp). The item is the stored CVirtualLightObjPtr
-// (a raw CVirtualLightObj*; 4-byte item keeps the node stride at 0xC).
-struct CScnVirtualLightNode {
-    CScnVirtualLightNode* mNext;  // +0x00
-    CScnVirtualLightNode* mPrev;  // +0x04
-    CVirtualLightObj* mItem;      // +0x08
-};
-
-// reslist<CVirtualLightObjPtr>-shaped object: vtable + _reslist_base storage
-// (sentinel ring at +0x08, backing array +0x14, capacity +0x18, ownership
-// flag +0x1C). Mirrors _reslist_base<T> in monolib/util/reslist.hpp with a
-// named vtable slot. The flattened ctors __ct__804920B0 / __ct__80492074
-// (below) initialize it.
-class CScnVirtualLightReslist {
-public:
-    void* mVtable;                     // +0x00
-    CScnVirtualLightNode* mStartNodePtr;  // +0x04 (points at mStartNode)
-    CScnVirtualLightNode mStartNode;   // +0x08 (mNext/mPrev/mItem)
-    CScnVirtualLightNode* mList;       // +0x14
-    s32 mCapacity;                     // +0x18
-    u8 field_0x1C;                     // +0x1C
-    void VlAllocNodes(u32 handle, int capacity);
-    void VlClearList();
-};
 
 class CLight {
 public:
@@ -330,24 +302,6 @@ public:
     virtual ml::CVec3 GetPosition() = 0;    // +0x0C
 };
 
-// Virtual-dispatch view of the allocation-source object behind CScnItemPool_resolveScene
-// (the pool's +0x8C): slot +0x2C returns the ALLOC_HANDLE the ctor passes to
-// mtl::MemManager::create. Declared-only / abstract; never instantiated.
-// dtor + 8 filler virtuals place GetHandle at +0x2C (after the two header
-// slots and the dtor).
-class CScnVirtualLightHandleSrc {
-public:
-    virtual ~CScnVirtualLightHandleSrc() = 0;  // +0x08
-    virtual void vfn01() = 0;                  // +0x0C
-    virtual void vfn02() = 0;                  // +0x10
-    virtual void vfn03() = 0;                  // +0x14
-    virtual void vfn04() = 0;                  // +0x18
-    virtual void vfn05() = 0;                  // +0x1C
-    virtual void vfn06() = 0;                  // +0x20
-    virtual void vfn07() = 0;                  // +0x24
-    virtual void vfn08() = 0;                  // +0x28
-    virtual u32 GetHandle() = 0;               // +0x2C
-};
 
 // Minimal view of nw4r::g3d::LightObj for the CScnVirtualLight dtor's
 // `delete[] mLightObjs` (the retail emits __destroy_new_array with the
@@ -363,41 +317,6 @@ public:
 }
 }
 
-// Scene light manager: compiler-emitted vtable slot at +0, four
-// CVirtualLightObjPtr reslist members (+0x0C..+0x8B) holding the amb/dir
-// light nodes, three vec4 blend fields (+0x8C..+0xBB) and the light arrays /
-// allocations torn down by the dtor (+0xC0..+0xC8). The virtual dtor is the
-// key function and supplies the deleting epilogue (flag > 0 -> __dl__FPv).
-class CScnVirtualLight {
-public:
-    virtual ~CScnVirtualLight();
-
-    // CScn releases this manager through ScnTermRelease::release; the fourth
-    // retail vtable word is that unimplemented slot.
-    virtual void release(int flag) = 0;
-
-    CScnVirtualLight(CScnVirtualLightSrc* src);
-
-    CScnVirtualLightSrc* mSub;      // +0x04 (scene pool; ctor arg)
-    u32 value08;                    // +0x08 (ALLOC_HANDLE, erased by the dtor)
-    CScnVirtualLightReslist res_0C; // +0x0C
-    CScnVirtualLightReslist res_2C; // +0x2C
-    CScnVirtualLightReslist res_4C; // +0x4C
-    CScnVirtualLightReslist res_6C; // +0x6C
-    f32 field_0x8C[4];              // +0x8C (blend target)
-    f32 field_0x9C[4];              // +0x9C (blend start)
-    f32 field_0xAC[4];              // +0xAC (blend current)
-    f32 field_0xBC;                 // +0xBC (blend factor)
-    CLight* mCLights;               // +0xC0 (delete[]'d by the dtor)
-    u32* mExtraAlloc;               // +0xC4 (deallocated by the dtor; 128 u32 slots)
-    nw4r::g3d::LightObj* mLightObjs;  // +0xC8 (delete[]'d by the dtor)
-    u32 valueCC;                    // +0xCC (slot bound in scnVlUpdate)
-    u8 enabled;                     // +0xD0 (armed flag, set to 1 by the ctor)
-    u8 _D1[3];                      // +0xD1
-    f32 valueD4;                    // +0xD4
-    u8 _D8[0xA8];                   // +0xD8..+0x17F
-    u32 value480;                   // +0x180
-};
 
 // reslist<CVirtualLightObj> teardown (nw4r library, flat-name symbol): called
 // explicitly with flag -1 for each reslist member at the end of the

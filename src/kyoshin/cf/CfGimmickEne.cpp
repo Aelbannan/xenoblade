@@ -21,7 +21,7 @@
 extern "C" {
 void ScnData_FwdB7D9C(void* scn, u8 lod);
 void ScnData_FwdB7DD4(void* scn, u8 lod);
-int Scn_GetCurrentScene();
+extern "C" CScn* Scn_GetCurrentScene();
 }
 void* getScnHandle();
 void* getScnRoot45C(CScn* self);
@@ -484,7 +484,7 @@ void CfGimmickEne::finish() {
 void CfGimmickEne::idle() {}
 
 void CfGimmickEne::drawProc(nw4r::g3d::ScnProc* proc, bool opa) {
-    if (getScnRootPtr((CScn*)Scn_GetCurrentScene())->mInBloomPass == 0 && !opa) {
+    if (getScnRootPtr(Scn_GetCurrentScene())->mInBloomPass == 0 && !opa) {
         ((CfGimmickEne*)proc->GetUserData())->draw(opa);
     }
 }

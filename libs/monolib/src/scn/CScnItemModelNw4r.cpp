@@ -1193,7 +1193,7 @@ alloc_path:
 
 // scnImN4UnlinkChain: unlink the +0x7C4 chain model. Notify the material chain
 // (scnImN4NotifyMat), drop the chain model's scene object from the +0x1478
-// group, release the chain model (Scn_IsAnimActiveOrNull), clear the link, free the
+// group, release the chain model (Scn_ReleaseItem), clear the link, free the
 // +0x1498 node table unless the +0x85C bit-3 pool flag is set, and clear the
 // +0x7A4 bit-0x80 visibility flag. The scnImN4NotifyMat call goes through a cast
 // pointer (C-linkage forward decl above) so the reloc keeps the unmangled
@@ -1204,7 +1204,7 @@ void CScnItemModelNw4r::vfuncB8() {
             this, 1, (CScnItemModelNw4r*)this->field_0x7C4);
         this->field_0x1478->Remove(
             ((CScnItemModelNw4r*)this->field_0x7C4)->field_0x147C);
-        Scn_IsAnimActiveOrNull(this->field_0x7C4);
+        Scn_ReleaseItem(this->field_0x7C4);
         this->field_0x7C4 = 0;
         if ((this->field_85C & 8) == 0) {
             if (this->field_0x1498 != 0) {
@@ -1260,7 +1260,7 @@ void CScnItemModelNw4r::vfuncCC() {
                        CScnItemModelNw4r*))scnImN4NotifyMat)(this, 1,
                                                           static_cast<CScnItemModelNw4r*>(this->slots7B4[i]));
             this->field_0x1474->Remove(static_cast<CScnItemModelNw4r*>(this->slots7B4[i])->field_0x147C);
-            Scn_IsAnimActiveOrNull((CScnItemModel*)this->slots7B4[i]);
+            Scn_ReleaseItem((CScnItem*)this->slots7B4[i]);
             this->slots7B4[i] = 0;
         }
     }

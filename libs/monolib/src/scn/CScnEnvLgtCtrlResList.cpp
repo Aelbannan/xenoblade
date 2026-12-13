@@ -31,6 +31,7 @@
 #include "libs/monolib/src/scn/CScnCameraMan.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"  // getScnRootSlot10 / CScn::getFrameDelta queries
 #include "libs/monolib/src/scn/CScnFogMan.hpp"
+#include "monolib/scn/CScnVirtualLight.hpp"
 #include "monolib/scn/CScnBloom.hpp"
 #include "monolib/math/CVec4.hpp"       // ml::CVec4 (scnLgtDispatchEnv slot/walk vecs)
 // The catalog header declares the post-update hook ScnEnvLgt_noopF940 as (void),
@@ -224,7 +225,7 @@ u32 scnLgtStepLightItems(CScnEnvLgtCtrlResList* self) {
     }
     return ret;
 }
-// scnLgtDispatchEnv (us-804c5494): per-frame light-env dispatch. Resolves the
+// CScnEnvLgtCtrlResList::dispatchEnv (us-804c5494): per-frame light-env dispatch. Resolves the
 // camera item through the owner's +0x68 camera-work blob, re-inits the four
 // CLightEnv slots (selectLightSlot + blendSlotAmbient with the AFD8/AFDC color
 // pair + resetLightSlotIndex), then walks the light-item ring forward dispatching
@@ -232,11 +233,10 @@ u32 scnLgtStepLightItems(CScnEnvLgtCtrlResList* self) {
 // scnVlApplyDir4C / scnVlApplyDir6C on the owner's +0x5C virtual-light manager
 // when they return nonzero), and backward dispatching v10(env,
 // &camItem->field_0x10C) on active items.
-void scnLgtDispatchEnv(CScnVirtualLightSub* sub, CLightEnv* env) {
-    CScnEnvLgtCtrlResList* self = (CScnEnvLgtCtrlResList*)sub;
+void CScnEnvLgtCtrlResList::dispatchEnv(CLightEnv* env) {
     CScnCameraItem* camView =
-        self->mOwner->mCamWork->findItem(
-        self->mOwner->mCamWork->mCamId);
+        mOwner->mCamWork->findItem(
+        mOwner->mCamWork->mCamId);
     ml::CVec4 v18;   // sp+0x18 ring-walk vec4 (declared first -> higher slot)
     ml::CVec4 v8;    // sp+0x8 slot color
     for (u32 i = 0; i < 4; i++) {
@@ -248,23 +248,23 @@ void scnLgtDispatchEnv(CScnVirtualLightSub* sub, CLightEnv* env) {
         blendSlotAmbient(env, (const ml::CVec3*)&v8);
         resetLightSlotIndex(env);
     }
-    CScnEnvLgtCtrlListNode* node = self->base.mStartNodePtr->mNext;
-    while (node != self->base.mStartNodePtr) {
+    CScnEnvLgtCtrlListNode* node = base.mStartNodePtr->mNext;
+    while (node != base.mStartNodePtr) {
         if (node->mItem->scnLgtIsStepping()) {
             node->mItem->scnLgtRebuildSlots(env);
             if (node->mItem->scnLgtReadLightDataWords((CScnEnvLgtCtrlLgtData*)&v18)) {
-                scnVlApplyDir4C(self->mOwner->mVirtualLight,
+                scnVlApplyDir4C(mOwner->mVirtualLight,
                               &v18, kLgtBlendOne);
             }
             if (node->mItem->scnLgtReadLightDataRaw(&v18)) {
-                scnVlApplyDir6C(self->mOwner->mVirtualLight,
+                scnVlApplyDir6C(mOwner->mVirtualLight,
                               &v18, kLgtBlendOne);
             }
         }
         node = node->mNext;
     }
-    node = self->base.mStartNodePtr->mPrev;
-    while (node != self->base.mStartNodePtr) {
+    node = base.mStartNodePtr->mPrev;
+    while (node != base.mStartNodePtr) {
         if (node->mItem->scnLgtIsStepping()) {
             node->mItem->scnLgtApplyAmbColor(env,
                                              (const u32*)&camView->mPos);
@@ -704,8 +704,8 @@ void scnLgtUpdateSceneLights(CScnEnvLgtCtrlResList* self) {
     }
     flag = 0;
     if (self->flags & 0x80) {
-        CScnEnvLgtMgrView* mgr = (CScnEnvLgtMgrView*)self->mOwner->mVirtualLight;
-        if (mgr->field_0xD0 != 0) {
+        CScnVirtualLight* mgr = self->mOwner->mVirtualLight;
+        if (mgr->enabled != 0) {
             ml::CVec3 v;
             ml::CVec3 base;
             base.x = kLgtBlendZero;

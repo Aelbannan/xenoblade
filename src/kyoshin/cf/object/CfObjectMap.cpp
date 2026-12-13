@@ -42,7 +42,7 @@ int cf::CfObjectMap::CfObject_initialize(CfObjectImpl* impl) {
 void cf::CfObjectMap::CfObject_releaseMoveTargets() {
     this->CfObjectModel_releaseModelSub();
     if (this->field_0xEC != 0) {
-        Scn_IsAnimActiveOrNull((CScnItemModel*)this->field_0xEC);
+        Scn_ReleaseItem((CScnItem*)this->field_0xEC);
         this->field_0xEC = 0;
     }
     this->field_0x2F2C.resetPoolState();
@@ -100,7 +100,7 @@ void noopMapStub() {}
 int CfObjectMap_resolveResource(cf::CfObjectMap* self, u32 a, u32 b) {
     self->CfObjectModel_releaseModelSub();
     if (self->field_0xEC != 0) {
-        Scn_IsAnimActiveOrNull((CScnItemModel*)self->field_0xEC);
+        Scn_ReleaseItem((CScnItem*)self->field_0xEC);
         self->field_0xEC = 0;
     }
     void* handle = CfRes_tryResolveLink(a, b, 3);
@@ -236,7 +236,7 @@ void CfObjectMap_updateEvents(cf::CfObjectMap* self) {
         CfModel_InstallSub(self, (cf::CfObjectModelSub98*)sub);
         self->field_0x2F2C.clearPoolData();
         if (self->field_0xDC != 0) {
-            self->field_0xEC = Scn_InitGlobalB(gmScene, self->field_0xDC, buf);
+            self->field_0xEC = gmScene->createItemId((u32)self->field_0xDC, buf);
             self->field_0x2F2C.initNodePool(mtl::MemManager::getHandleMEM1(), 0xB0000, 0x32);
             self->field_0x2F2C.initFromConfig((u8*)self->field_0xDC);
         }

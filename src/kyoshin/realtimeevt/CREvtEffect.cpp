@@ -87,11 +87,11 @@ cf::CREvtEffect::~CREvtEffect() {
         EffSched_LookupB(&gEffectSystem, mBdatData);
     }
     if (mMaterial != 0) {
-        Scn_IsAnimActiveOrNull((CScnItemModel*)mMaterial);
+        Scn_ReleaseItem((CScnItem*)mMaterial);
         mMaterial = 0;
     }
     if (mModel != 0) {
-        Scn_IsAnimActiveOrNull((CScnItemModel*)mModel);
+        Scn_ReleaseItem((CScnItem*)mModel);
         mModel = 0;
     }
 }
@@ -102,7 +102,7 @@ cf::CREvtEffect::~CREvtEffect() {
 // ============================================================================
 void cf::CREvtEffect::vfunc_08() {
     if (mAnim28 != 0) {
-        Scn_IsAnimActiveOrNull((CScnItemModel*)mAnim28);
+        Scn_ReleaseItem((CScnItem*)mAnim28);
         mAnim28 = 0;
     }
 }
@@ -373,7 +373,7 @@ void cf::CREvtEffect::initModel(void* src, void* bdatEntry) {
 
         // Free the old model when no new source is provided.
         if (src == 0 && mModel != 0) {
-            Scn_IsAnimActiveOrNull((CScnItemModel*)mModel);
+            Scn_ReleaseItem((CScnItem*)mModel);
             mModel = 0;
         }
     }

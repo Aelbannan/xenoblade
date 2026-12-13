@@ -268,8 +268,7 @@ bool CScnFogMan::ApplyFog() {
 
 
 
-void FogManCopyFogWords(u8* fogMan, const void* src) {
-    CScnFogMan* fog = reinterpret_cast<CScnFogMan*>(fogMan);
+void FogManCopyFogWords(CScnFogMan* fog, const void* src) {
     const u32* words = static_cast<const u32*>(src);
     *(u32*)&fog->field_0xC = words[0];
     *(u32*)&fog->field_0x10 = words[1];
@@ -279,8 +278,7 @@ void FogManCopyFogWords(u8* fogMan, const void* src) {
 
 
 
-void FogManSetNearFar(u8* fogMan, float a, float b) {
-    CScnFogMan* fog = reinterpret_cast<CScnFogMan*>(fogMan);
+void FogManSetNearFar(CScnFogMan* fog, float a, float b) {
     fog->field_0x20 = a;
     fog->field_0x1c = b;
 }

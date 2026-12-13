@@ -2029,8 +2029,8 @@ void CModelDispMakeCrystal::ReleaseAnimObj(u8* obj) {
     if (*reinterpret_cast<u32*>(obj) == 0) return;
     releaseAnimObj(obj + 0x8, *reinterpret_cast<void**>(obj + 0x4));
     reinterpret_cast<CActParamAnim*>(obj + 0x8)->initAnimState();
-    Scn_IsAnimActiveOrNull((CScnItemModel*)(*reinterpret_cast<void**>(obj + 0x4)));
-    Scn_IsAnimActiveOrNull((CScnItemModel*)(*reinterpret_cast<u32*>(obj + 0x0)));
+    Scn_ReleaseItem((CScnItem*)(*reinterpret_cast<void**>(obj + 0x4)));
+    Scn_ReleaseItem((CScnItem*)(*reinterpret_cast<u32*>(obj + 0x0)));
     u8 i = 0;
     *reinterpret_cast<u32*>(obj + 0x0) = 0;
     // Release the 6 sub-buffers (stride 0xC stores pointer+flag pairs).
@@ -2423,7 +2423,7 @@ void CModelDispMakeCrystal::TeardownUI() {
             mField1C = nullptr;
         }
         if (mField20 != nullptr) {
-            Scn_IsAnimActiveOrNull((CScnItemModel*)mField20);
+            Scn_ReleaseItem((CScnItem*)mField20);
             mField20 = nullptr;
         }
         if (mField28 != nullptr) {

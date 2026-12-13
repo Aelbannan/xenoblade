@@ -318,21 +318,21 @@ void CModelDispEquip::TeardownHolder(CActParamHolder* holder) {
             reinterpret_cast<CActParamAnim*>(&holder->actParams[i])->initAnimState();
         }
     }
-    Scn_IsAnimActiveOrNull((CScnItemModel*)holder->unk_55C);
+    Scn_ReleaseItem((CScnItem*)holder->unk_55C);
     holder->unk_55C = 0;
     for (u8 i = 0; i < 2; i++) {
         CModelDispObj* m = reinterpret_cast<CModelDispObj*>(holder->animModelPtrs[i]);
         if (m != 0) {
-            Scn_IsAnimActiveOrNull((CScnItemModel*)m);
+            Scn_ReleaseItem((CScnItem*)m);
             holder->animModelPtrs[i] = 0;
         }
     }
     releaseAnimObj(&holder->actParam, holder->field_0x04);
     releaseAnimObj(&holder->actParam, holder->field_0x08);
     reinterpret_cast<CActParamAnim*>(&holder->actParam)->initAnimState();
-    Scn_IsAnimActiveOrNull((CScnItemModel*)holder->field_0x04);
-    Scn_IsAnimActiveOrNull((CScnItemModel*)holder->field_0x08);
-    Scn_IsAnimActiveOrNull((CScnItemModel*)holder->field_0x00);
+    Scn_ReleaseItem((CScnItem*)holder->field_0x04);
+    Scn_ReleaseItem((CScnItem*)holder->field_0x08);
+    Scn_ReleaseItem((CScnItem*)holder->field_0x00);
     holder->field_0x00 = 0;
     // Direct member indexing: MWCC CSEs the &fileSlots[i] temp into the same
     // scratch color the earlier anim-slot walks used (retail r28).

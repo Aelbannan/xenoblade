@@ -2998,3 +2998,22 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
 - The slot views CEquipEnumListSlot, CPartyStateWinListSlot, CItemBoxGridEnumSlot and pluginUi CfEnumListItem are now `cf::CfObjEnumList::sObjInfo` (`slot->object`). The raw `+4` reads in CUICfManager and CModelDispMakeCrystal now read `slot->object`. There were no score changes.
 - Open: `sObjInfo` +0x08..+0x10. CamMan_ProjectToScreen writes a view-space vec3 there, and filterOnScreen/rebuild read it as floats. appendEnumEntries copies it with lwz in the order +0x0C, +0x08, store, store, then +0x10, which is an aggregate copy. Every float-typed aggregate tried (nw4r VEC3, `_VEC3`, `Vec`, anonymous `{f32 x,y,z}`) copies with lfs/stfs (appendEnumEntries 97.6 → 68.5, filterOnScreen 72.0 → 75.1), so the u32 fields and the deferred-store locals stay for now. A non-float aggregate type (or the retail struct being copied whole elsewhere) is the next thing to try.
 - Still views: CfWalkEnumItem (Walker:714 reads +0x08 as float; this waits on the +0x08 type), CfMoveEnumList (SelectorObj:481 findFirstCleanObjectId, CtrlRemote.hpp forward declaration), and CtrlPlayerObj's CfEnumList (base of CfListBig).
+
+## DONE cp189 — CfObjEnumList::OBJ_LIST real (fixvector + QSort)
+
+- New `kyoshin/util/fixvector.hpp` / `QSort.hpp`; `cf::CfObjEnumList::OBJ_LIST : fixvector<sObjInfo*,384>, QSort<sObjInfo*,float>`
+  per retail RTTI (QSort subobject +0x604, own vptr +0x608, mReverse +0x60C). Snapshot blocks are the implicit
+  copy ctor (`OBJ_LIST ctx = mObjList;`). Sort helpers are QSort members; `value()` moved to the CfObjectEnumList
+  TU start (split moved one function in all regions). Real `CfObjEnumList()` ctor (86%; base stores still hand).
+- sortEntriesByScreenX now has retail's nearest-to-centre rotation (83.09 → 84.10).
+- Interim: CfObjectSelectorObj::create constructs its four lists with placement new on the local view
+  (71.92 → 15.17: placement new adds null-guard + EH blocks). Comes back with the fold below.
+- FOLLOW-UP (selector fold, needs the real reslist base first): retail RTTI string at the selector .data vtable
+  (lbl_eu_8052BDD8 = {RTTI "cf::CfObjectSelectorObj", 0, __dt__}) is stored at block+0x60A0 / +0x910C, so the
+  0x306C "CfSelectorUnit" IS `cf::CfObjectSelectorObj` (vptr + CfObjEnumList at +4 + request state). The 0xC188
+  singleton block is a separate vptr-less class (two CfObjEnumList + two CfObjectSelectorObj); retail create is
+  `new (MEM2) Block` with inline ctors (create has a 0x44 extab = member-ctor cleanup). setFloatPair/testFlagBit10/
+  setTargetFlag*/setRequestParams/Selector_* take the block as `this`, so they belong to the block class.
+  ~CfObjectSelectorObj at 0x800FE190 sits flush before the SelectorObj split: likely that TU's first function
+  (check for a vptr store in its asm before moving the split). destroy inlines four full list teardowns, so
+  ~CfObjEnumList must be implicit/inline, which needs `CfObjEnumList : reslist<cf::CfObject*>`.

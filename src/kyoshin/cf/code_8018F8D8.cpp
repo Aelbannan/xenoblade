@@ -691,7 +691,7 @@ extern "C" int CfCmd_PickChain(FuncResultRef* result, FuncActorRef* actor, int m
     // each candidate's bias float). The two-slot arrays intentionally overlap
     // later stack slots like retail when more than two entries appear.
     int count = 0;
-    for (int i = 0; i < (int)holder.get()->mPtrCount; i++) {
+    for (int i = 0; i < (int)holder.get()->mObjList.mCount; i++) {
         u8* basePos = actor ? reinterpret_cast<u8*>(&actor->field_3e9c)
                             : reinterpret_cast<u8*>(NULL);
         u8* data = static_cast<u8*>(holder.get()->getObjectAt(i));

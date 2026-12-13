@@ -383,7 +383,7 @@ void ModelDispEquip_BuildPartyModel(CModelDispEquip* equip) {
     CActParamHolder* holder = &equip->actParamHolder;
     CfEnumListHolder lh;
     lh.get()->startEnumObjects(src[equip->equipSlot], 0);
-    if (lh.get()->mPtrCount >= 1) {
+    if (lh.get()->mObjList.mCount >= 1) {
         cf::CfObjEnumList::sObjInfo* slot = lh.get()->getEntryAt(0);
         cf::CfObjectMove* cfMove = static_cast<cf::CfObjectMove*>(slot->object);
         if (cfMove != 0) {
@@ -896,7 +896,7 @@ void CModelDispEquip::SwapPartyEquip(CModelDispParent* parent,
     lh.get()->startEnumObjects(tbl.slot[equipSlot], 0);
     // Fresh enum-list walks: the count check and the slot lookup each re-call
     // get__16CfEnumListHolderFv (retail never reuses the previous result).
-    if (lh.get()->mPtrCount >= 1) {
+    if (lh.get()->mObjList.mCount >= 1) {
         cf::CfObjEnumList::sObjInfo* slot = lh.get()->getEntryAt(0);
         cf::CfObjectMove* cfMove = static_cast<cf::CfObjectMove*>(slot->object);
         if (cfMove != 0) {

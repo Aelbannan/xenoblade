@@ -192,9 +192,3 @@ void* CfCode_GetOptPtr0C(void* obj) {
     return v ? v : 0;
 }
 
-/// Returns items[idx]->v_14, negated when field_60C == 1.
-float Sc4798_GetSignedItemValue(Sc4798* obj, int idx) {
-    if (obj->field_60C == 1)
-        return -obj->items[idx]->v_14;
-    return obj->items[idx]->v_14;
-}

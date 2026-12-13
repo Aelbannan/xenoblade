@@ -1034,7 +1034,7 @@ after_flags:
         enumIdx++;
     enum_check:
         list = holder.get();
-        if ((u32)enumIdx < static_cast<cf::CfObjEnumList*>(list)->mPtrCount) {
+        if ((u32)enumIdx < static_cast<cf::CfObjEnumList*>(list)->mObjList.mCount) {
             goto enum_body;
         }
     }
@@ -4081,7 +4081,7 @@ extern "C" int CUICfManager_checkMenuOpenGate(u8* singleton) {
         enumList = holder.get();
         enumList->filterActorStatus(3, 4, 0);
         enumList = holder.get();
-        if (enumList->mPtrCount == 0) {
+        if (enumList->mObjList.mCount == 0) {
             return 2;
         }
     }

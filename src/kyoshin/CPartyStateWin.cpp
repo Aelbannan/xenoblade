@@ -982,7 +982,7 @@ void CPartyStateWin::StateEquipRefresh() {
             names[2] = *src++;
             CfEnumListHolder holder;
             holder.get()->startEnumObjects(names[(u8)mModelDispEquip.GetEquipSlot()], 0);
-            if (holder.get()->mPtrCount >= 1) {
+            if (holder.get()->mObjList.mCount >= 1) {
                 cf::CfObjEnumList::sObjInfo* slot = holder.get()->getEntryAt(0);
                 if (slot->object != 0) {
                     CfObjectPc_setupFrame(

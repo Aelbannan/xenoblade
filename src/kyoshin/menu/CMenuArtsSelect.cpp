@@ -87,6 +87,7 @@
 extern const f32 lbl_eu_80666F28; // 0.0f
 
 
+#include "kyoshin/cf/CfObjectEnumList.hpp"
 extern "C" {
 // Batch 2026-07-14g: menu-arts-cbrender owns cbRenderBefore exclusively.
 // Batch 2026-07-14j: menu-arts-move owns Move exclusively.
@@ -238,7 +239,6 @@ void PTGaugeTickSP();
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/CTagProcessorBase.hpp"
-#include "kyoshin/cf/CfObjectEnumList.hpp"
 extern "C" char lbl_eu_80661E08[8];  // sdata: empty-name fallback (fixed size keeps @sda21)
 extern "C" u32 lbl_eu_80666F48;  // 4-byte talent table header
 extern "C" u8 lbl_eu_80666F4C;   // 5th byte of talent table
@@ -2024,7 +2024,7 @@ extern "C" void handleConfirm(CMenuArtsSelect* self) {
                     cf::CfObjEnumList* list = holder.get();
                     list->startEnumObjects(ids.id[k], 0);
                     list = holder.get();
-                    if (list->mPtrCount == 0) continue;
+                    if (list->mObjList.mCount == 0) continue;
                     list = holder.get();
                     cf::CfObjEnumList::sObjInfo* slot = list->getEntryAt(0);
                     if (slot->object == NULL) continue;

@@ -2114,7 +2114,7 @@ void CEquipItemBox::handleEIBConfirm() {
         CEquipItemBoxMoveTable tbl = sEquipMoveSearchTypes;
         CfEnumListHolder holder;
         holder.get()->startEnumObjects(tbl.w[member], 0);
-        if (holder.get()->mPtrCount >= 1) {
+        if (holder.get()->mObjList.mCount >= 1) {
             cf::CfObjEnumList::sObjInfo* info =
                 static_cast<cf::CfObjEnumList::sObjInfo*>(holder.get()->getEntryAt(0));
             if (info->object != 0) {
@@ -3839,7 +3839,7 @@ int CEquipItemBox::useEIBSelectedItem() {
             u32 searchTypes[3] = {0x10, 0x100000, 0x200000};
             CfEnumListHolder holder;
             holder.get()->startEnumObjects(searchTypes[member], 0);
-            if (holder.get()->mPtrCount >= 1) {
+            if (holder.get()->mObjList.mCount >= 1) {
                 cf::CfObjEnumList::sObjInfo* info =
                     static_cast<cf::CfObjEnumList::sObjInfo*>(holder.get()->getEntryAt(0));
                 if (info->object != 0) {

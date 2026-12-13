@@ -225,7 +225,7 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
         CActParamHolder* h = (CActParamHolder*)((u8*)self + i * 0xFF0 + 8);
         CfEnumListHolder holder;
         holder.get()->startEnumObjects(names[i], 0);
-        if (holder.get()->mPtrCount == 0) {
+        if (holder.get()->mObjList.mCount == 0) {
             ModelDispTeardownSlot(self, h);
             continue;
         }
@@ -465,7 +465,7 @@ void CModelDisp::actParamNop0(CModelDispParent* param, int enable, int slotIdx) 
             names[2] = *src++;
             CfEnumListHolder holder;
             holder.get()->startEnumObjects(names[i], 0);
-            if (holder.get()->mPtrCount >= 1) {
+            if (holder.get()->mObjList.mCount >= 1) {
                 cf::CfObjEnumList::sObjInfo* slot = holder.get()->getEntryAt(0);
                 if (slot->object != NULL) {
                     CModelDispActor* actor = getCfObjectPc(static_cast<cf::CfObjectMove*>(slot->object));

@@ -267,7 +267,7 @@ int setTrust(VMThread* pThread) {
 
         // Spawn the effect on the arg1 player slot.
         holder.get()->startEnumObjects(tbl.values[arg1], 0);
-        if (holder.get()->mPtrCount >= 1) {
+        if (holder.get()->mObjList.mCount >= 1) {
             if (code80135FDC_getByte_64059() == 0) {
                 cf::CfObjEnumList::sObjInfo* item = holder.get()->getEntryAt(0);
                 cf::CfObjectMove* cast =
@@ -279,7 +279,7 @@ int setTrust(VMThread* pThread) {
 
         // Same for the arg2 slot; both must succeed before notifying.
         holder.get()->startEnumObjects(tbl.values[arg2], 0);
-        if (holder.get()->mPtrCount >= 1) {
+        if (holder.get()->mObjList.mCount >= 1) {
             if (code80135FDC_getByte_64059() == 0) {
                 cf::CfObjEnumList::sObjInfo* item = holder.get()->getEntryAt(0);
                 cf::CfObjectMove* cast =

@@ -11,17 +11,17 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 5368 |
-| extern "C" declarations (non-lbl_*, imports) | 1987 |
+| extern "C" (total lines) | 5363 |
+| extern "C" declarations (non-lbl_*, imports) | 1986 |
 | extern "C" definitions (forced names) | 1230 |
-| `self`/register-style params | 1937 |
-| `void*` (params + locals) | 4264 |
+| `self`/register-style params | 1929 |
+| `void*` (params + locals) | 4238 |
 | raw pointer offset arithmetic | 1117 |
 | deref-through-cast arithmetic | 242 |
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
 | goto | 2319 |
-| member functions written as free `Owner_name(Owner*)` functions | 705 |
+| member functions written as free `Owner_name(Owner*)` functions | 704 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
 | assignment inside cast / init-list (fakematch candidate) | 0 |
@@ -49,9 +49,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 12868 | 1949272 |
-| **clean** | 5695 | 942060 |
-| accepted but dirty | 2286 | 431044 |
-| accepted, body unlocated | 4887 | 576168 |
+| **clean** | 5693 | 941476 |
+| accepted but dirty | 2285 | 430996 |
+| accepted, body unlocated | 4890 | 576800 |
 
 - Clean TUs (every target clean): **74** / 665
 
@@ -61,7 +61,7 @@ Dirty accepted functions by smell family (a function can hit several):
 |---|---|
 | void* | 1019 |
 | extC-def | 838 |
-| pseudo-member | 387 |
+| pseudo-member | 386 |
 | self | 283 |
 | extC-decl | 205 |
 | goto | 138 |
@@ -94,11 +94,11 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 2154  |  inside accepted functions: **369**  |  unmatched: 1785
+- expression sites: 2151  |  inside accepted functions: **369**  |  unmatched: 1782
 
 | expression shape | sites | accepted |
 |---|---|---|
-| `cast_byte_ptr_arith` | 892 | 182 |
+| `cast_byte_ptr_arith` | 889 | 182 |
 | `ptr_offset_deref` | 406 | 65 |
 | `cast_byte_offset_deref` | 374 | 34 |
 | `subscript_on_cast` | 242 | 34 |
@@ -463,8 +463,8 @@ Top TUs by view debt:
 | src/kyoshin/cf/CfMapItemManager.cpp | 12 | 0 | 0 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfMapMineManager.cpp | 0 | 2 | 7 | 8 | 6 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 9 | 0 |
 | src/kyoshin/cf/CfNandManager.cpp | 12 | 4 | 0 | 21 | 28 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 47 | 0 |
-| src/kyoshin/cf/CfObjectEnumList.cpp | 17 | 6 | 10 | 39 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 0 |
-| src/kyoshin/cf/CfObjectSelectorObj.cpp | 6 | 1 | 3 | 8 | 0 | 0 | 0 | 0 | 12 | 9 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CfObjectEnumList.cpp | 17 | 6 | 3 | 13 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | 0 |
+| src/kyoshin/cf/CfObjectSelectorObj.cpp | 5 | 1 | 2 | 8 | 0 | 0 | 0 | 0 | 12 | 9 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfPadTask.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfRes.cpp | 6 | 23 | 72 | 73 | 16 | 0 | 0 | 0 | 2 | 49 | 0 | 0 | 0 | 3 | 0 |
 | src/kyoshin/cf/CfResPcImpl.cpp | 1 | 2 | 0 | 9 | 1 | 0 | 0 | 0 | 0 | 23 | 0 | 0 | 0 | 0 | 0 |
@@ -493,7 +493,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/chain/CChainEffect.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/chain/CChainTimer.cpp | 1 | 3 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/code_800C17DC.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/code_800F42AC.cpp | 4 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 9 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/code_800F42AC.cpp | 4 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/code_8016F2E0.cpp | 1 | 5 | 3 | 8 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/code_8018F8D8.cpp | 15 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/code_80194310.cpp | 0 | 2 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -4498,10 +4498,10 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_arith": 3,
-  "ptr_sites": 11,
+  "ptr_sites": 8,
   "schedule_pragma": 0,
-  "self_params": 10,
-  "void_ptr": 39
+  "self_params": 3,
+  "void_ptr": 13
  },
  "src/kyoshin/cf/CfObjectMove.cpp": {
   "asm_insn_shim": 0,
@@ -4511,13 +4511,13 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/cf/CfObjectSelectorObj.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 6,
+  "extern_c_nonlbl_decl": 5,
   "extern_c_nonlbl_def": 1,
   "goto_count": 12,
   "init_side_effect": 0,
   "pseudo_member": 9,
   "schedule_pragma": 0,
-  "self_params": 3,
+  "self_params": 2,
   "view_total": 2,
   "void_ptr": 8
  },
@@ -4832,7 +4832,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "extern_c_nonlbl_decl": 4,
   "init_side_effect": 0,
-  "pseudo_member": 9,
+  "pseudo_member": 8,
   "schedule_pragma": 0,
   "void_ptr": 4
  },

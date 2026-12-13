@@ -289,7 +289,7 @@ int findChainBattleActor(cf::CChainActorPc* actor) {
     holder.get()->startEnumObjects(0x80000002, 0);
     ml::CVec3* pos = actor->unk0->CfObject_getPosVector();
     holder.get()->sortEntriesByDistance(pos);
-    if (holder.get()->mPtrCount == 0) {
+    if (holder.get()->mObjList.mCount == 0) {
         return 0;
     }
     int id = (int)findFirstCleanObjectId(holder.get());

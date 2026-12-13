@@ -182,7 +182,7 @@ int isEnd(VMThread* pThread) {
         cf::CfObjEnumList* list = holder.get();
         list->filterActorStatus(3, 4, 0);
         list = holder.get();
-        if (list->mPtrCount != 0) {
+        if (list->mObjList.mCount != 0) {
             result = 1;
         }
     }
@@ -240,7 +240,7 @@ int attackEne(VMThread* pThread) {
     CfEnumListHolder holder;
     holder.get()->startEnumObjects(0x100, 0);
     // Count is re-read via the holder accessor every iteration (retail shape).
-    for (u32 i = 0; i < holder.get()->mPtrCount; i++) {
+    for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
         cf::CActorParam* unit = (cf::CActorParam*)MapFx_ResolveOwner(holder.get()->getObjectAt(i));
         if (targetId == ((BtlUnitIdView*)unit)->id3F28) {
             registerBattleActor(cf::CBattleManager::getInstance(), unit);

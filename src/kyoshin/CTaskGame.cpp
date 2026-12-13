@@ -189,11 +189,7 @@ void CTaskGame::Init(){
     // +0x184 cleared to 0.
     for (u32 i = 0; i < 4; i++) {
         mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM1();
-        cf::CfObjEnumList* obj = static_cast<cf::CfObjEnumList*>(
-            mtl::MemManager::allocate(0x3040, handle));
-        if (obj != nullptr) {
-            obj = __ct__cf_CfObjEnumList(obj);
-        }
+        cf::CfObjEnumList* obj = new (handle) cf::CfObjEnumList;
         unk174[i] = reinterpret_cast<CTaskGameSlotObj*>(obj);
         reinterpret_cast<CTaskGameObjSlots*>(this)->busy[i] = 0;
     }
@@ -2197,15 +2193,10 @@ CfEnumListHolder::CfEnumListHolder() {
     this->list = reinterpret_cast<cf::CfObjEnumList*>(CTaskGame_allocObjSlot());
     if (this->list == nullptr) {
         this->handle = mtl::MemManager::getHandleMEM2();
-        cf::CfObjEnumList* list = static_cast<cf::CfObjEnumList*>(
-            mtl::MemManager::allocate(0x3040, this->handle));
-        if (list != nullptr) {
-            list = __ct__cf_CfObjEnumList(list);
-        }
-        this->list = list;
+        this->list = new (this->handle) cf::CfObjEnumList;
     }
-    CfObjEnumListFields* list = reinterpret_cast<CfObjEnumListFields*>(this->list);
-    list->mPtrCount = 0;
+    cf::CfObjEnumList* list = this->list;
+    list->mObjList.mCount = 0;
     list->mObjInfoCount = 0;
 }
 void CTaskGame_thunkIWorkDtor(IWorkEvent* taskGame) {
@@ -2221,12 +2212,7 @@ CfEnumListHolder::CfEnumListHolder(u32 type, u32 filter) {
     this->list = reinterpret_cast<cf::CfObjEnumList*>(CTaskGame_allocObjSlot());
     if (this->list == nullptr) {
         this->handle = mtl::MemManager::getHandleMEM2();
-        cf::CfObjEnumList* list = static_cast<cf::CfObjEnumList*>(
-            mtl::MemManager::allocate(0x3040, this->handle));
-        if (list != nullptr) {
-            list = __ct__cf_CfObjEnumList(list);
-        }
-        this->list = list;
+        this->list = new (this->handle) cf::CfObjEnumList;
     }
     this->list->startEnumObjects(type, filter);
 }

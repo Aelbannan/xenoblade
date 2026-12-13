@@ -400,12 +400,12 @@ kyoshin/cf/CBattleManager.cpp:
 kyoshin/cf/code_800F42AC.cpp:
 	extab       start:0x8000AC20 end:0x8000AC48
 	extabindex  start:0x80026668 end:0x800266A4
-	.text       start:0x800F4D94 end:0x800F52B0
+	.text       start:0x800F4D94 end:0x800F5280
 
 kyoshin/cf/CfObjectEnumList.cpp:
 	extab       start:0x8000AC48 end:0x8000AD54
 	extabindex  start:0x800266A4 end:0x80026818
-	.text       start:0x800F52B0 end:0x800FE25C
+	.text       start:0x800F5280 end:0x800FE25C
 
 kyoshin/cf/CfObjectSelectorObj.cpp:
 	extab       start:0x8000AD54 end:0x8000ADD0

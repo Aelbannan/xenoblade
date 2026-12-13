@@ -70,7 +70,7 @@ static inline bool hasPtStateActor() {
     u32 i = 0;
     // List handle is re-fetched twice per iteration (count check + element
     // fetch); never cached in a register across calls.
-    while (holder.get()->mPtrCount > i) {
+    while (holder.get()->mObjList.mCount > i) {
         // Test-before-copy shape: retail tests r3 straight from the call,
         // copies it, then subtracts the record offset when non-null.
         actor = (u8*)holder.get()->getObjectAt(i);

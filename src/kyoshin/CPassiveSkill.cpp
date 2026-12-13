@@ -3294,7 +3294,7 @@ void UI::CPassiveSkillLine::syncEquipState() {
         u32 names[3] = {0x10, 0x100000, 0x200000};
         CfEnumListHolder holder;
         holder.get()->startEnumObjects(names[(s8)field_F3], 0);
-        if (holder.get()->mPtrCount >= 1) {
+        if (holder.get()->mObjList.mCount >= 1) {
             cf::CfObjEnumList::sObjInfo* slot = holder.get()->getEntryAt(0);
             cf::CfObjectMove* move = static_cast<cf::CfObjectMove*>(slot->object);
             if (move != 0) {

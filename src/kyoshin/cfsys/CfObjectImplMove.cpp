@@ -505,7 +505,7 @@ void cf::CfObjectImplMove::sweepMoveEffects() {
         holder.get()->startEnumObjects(0x20, 0x800);
         ml::CVec3* pos = dispatchObjectFunc23();
         holder.get()->sortEntriesByDistance(pos);
-        if (holder.get()->mPtrCount != 0) {
+        if (holder.get()->mObjList.mCount != 0) {
             rebindHandler(findFirstCleanObjectId(holder.get()));
             void* entry = holder.get()->getObjectAt(0);
             void* arg = entry;
@@ -526,7 +526,7 @@ void cf::CfObjectImplMove::sweepMoveEffects() {
         } else {
             dispatchItemLoad(mActor, 5);
             mActor->f138();
-            for (u32 i = 0; i < holder.get()->mPtrCount; i++) {
+            for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
                 MapFx_ResolveOwner(holder.get()->getObjectAt(i));
             }
         }
@@ -1508,8 +1508,8 @@ void cf::CfObjectImplMove::sweepReposition() {
     holder.get()->sortEntriesByDistance(pos);
     // The count is re-read through get__16CfEnumListHolderFv on every use (retail makes
     // a fresh call each time).
-    if (holder.get()->mPtrCount != 0) {
-        for (u32 i = 0; i < holder.get()->mPtrCount; i++) {
+    if (holder.get()->mObjList.mCount != 0) {
+        for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
             void* entry =
                 MapFx_ResolveOwner(holder.get()->getObjectAt(i));
             mActor->vf2C4(entry, 0.0f, 0.0f,

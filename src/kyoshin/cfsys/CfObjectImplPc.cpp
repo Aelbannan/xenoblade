@@ -311,7 +311,7 @@ L_tail:
                 if (findObjB48ById(0x9c5)) {
                     CfEnumListHolder h58;
                     h58.get()->startEnumObjects(0x20, 0x800);
-                    if (h58.get()->mPtrCount != 0) {
+                    if (h58.get()->mObjList.mCount != 0) {
                     } else {
                         // No other actors queued: drop every player into the
                         // battle-start state.
@@ -378,7 +378,7 @@ L_tail:
             {
                 CfEnumListHolder h50;
                 h50.get()->startEnumObjects(0x20, 0x1000);
-                if (h50.get()->mPtrCount != 0) {
+                if (h50.get()->mObjList.mCount != 0) {
                     pcActor(this)->v11C(1.0f);
                     pcActor(this)->v314();
                     CfObjectMove_setAnimModeArgs((u8*)&pcActor(this)->mSub, 0x2f, 1, -1, 1);
@@ -436,7 +436,7 @@ L_tail:
             CfEnumListHolder h48;
             h48.get()->startEnumObjects(0x20, 0);
             cf::CfObjEnumList* list = h48.get();
-            for (u32 i = 0; i < list->mPtrCount; i++) {
+            for (u32 i = 0; i < list->mObjList.mCount; i++) {
                 cf::CfObjectImplPc18* o2 = reinterpret_cast<cf::CfObjectImplPc18*>(
                     MapFx_ResolveOwner(
                         h48.get()->getObjectAt(i)));
@@ -477,7 +477,7 @@ L_tail:
                     if (q != 0) {
                         if (IdTable_GetSum(q, 0x48, (s32*)&w38)) {
                             cf::CfObjEnumList* list2 = h40.get();
-                            for (u32 i = 0; i < list2->mPtrCount; i++) {
+                            for (u32 i = 0; i < list2->mObjList.mCount; i++) {
                                 cf::CfObjectImplPc18* o2 =
                                     reinterpret_cast<cf::CfObjectImplPc18*>(
                                         MapFx_ResolveOwner(h40.get()->getObjectAt(i)));
@@ -492,7 +492,7 @@ L_tail:
                     }
                 }
                 for (u32 i = 0;
-                     i < h40.get()->mPtrCount;
+                     i < h40.get()->mObjList.mCount;
                      i++) {
                     cf::CfObjectImplPc18* o2 =
                         reinterpret_cast<cf::CfObjectImplPc18*>(MapFx_ResolveOwner(
@@ -539,7 +539,7 @@ L_tail:
                                       (Func800EA9A8_Arg5*)&eff, (void*)0x9a);
                     }
                     if (IdTable_GetSum(o2->vf290(), 0x62, (s32*)&w38)) {
-                        if (h40.get()->mPtrCount
+                        if (h40.get()->mObjList.mCount
                             == 1) {
                             cf::PartyGaugeAddClamped(reinterpret_cast<cf::UnkClass_8018C5FC*>(
                                 &cf::CBattleManager::getInstance()->unk194),
@@ -624,7 +624,7 @@ L_flags:
     holder.get()->startEnumObjects(0x80000002, 0);
     ml::CVec3* startPos = dispatchObjectFunc23();
     holder.get()->sortEntriesByDistance(startPos);
-    if (holder.get()->mPtrCount != 0) {
+    if (holder.get()->mObjList.mCount != 0) {
         // Non-empty list: reset iteration (holder passed directly), publish
         // the result via vtable 0x70, and forward entry 0's actor to 0x2C4.
         rebindHandler(findFirstCleanObjectId(&holder));
@@ -1449,7 +1449,7 @@ void cf::CfObjectImplPc::sweepReposition()
         // Unrotated in retail (init; b cond; body; incr; cond) - kept as a plain
         // while since MWCC emits identical bytes either way.
         u32 i = 0;
-        while (i < holder.get()->mPtrCount) {
+        while (i < holder.get()->mObjList.mCount) {
             cf::CfObjectImplPc18* obj = (cf::CfObjectImplPc18*)MapFx_ResolveOwner(
                 holder.get()->getObjectAt(i));
             pcActor(this)->vf2C4((u8*)obj, 0.0f, 0.0f, 0.0f);
@@ -2007,7 +2007,7 @@ int cf::CfObjectImplPc::battleActorRecount()
     mField37C = 0;
     CfEnumListHolder holder;
     holder.get()->startEnumObjects(0x80000000, 0x800);
-    for (i = 0; i < holder.get()->mPtrCount; i++) {
+    for (i = 0; i < holder.get()->mObjList.mCount; i++) {
         cf::CfObjectImplPc18* obj = (cf::CfObjectImplPc18*)MapFx_ResolveOwner(
             holder.get()->getObjectAt(i));
         targetId = pcActor(this)->field_3F10;

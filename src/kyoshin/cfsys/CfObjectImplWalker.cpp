@@ -192,7 +192,7 @@ L2EE8:
             cf::CBattleManager* bm = cf::CBattleManager::getInstance();
             if (bm->mActorList3.size() != 0) goto L3030;
         }
-        if (holder.get()->mPtrCount == 0) goto L3030;
+        if (holder.get()->mObjList.mCount == 0) goto L3030;
 
         // Start the battle: notify the battle hooks, arm the move
         // sub-object's fight command and close the manager call.
@@ -213,7 +213,7 @@ L3030:
         CfWalkBMView* bm =
             (CfWalkBMView*)cf::CBattleManager::getInstance();
         if (bm->field_194 < 0x64) goto L30C4;
-        if (holder.get()->mPtrCount == 0) goto L30C4;
+        if (holder.get()->mObjList.mCount == 0) goto L30C4;
         // Count live battles on the second list; an empty chain or the
         // multi-battle flag disarms.
         if (cf::CBattleManager::getInstance()->mActorList2.size() != 0 &&
@@ -302,7 +302,7 @@ L3360:
         holder.get()->startEnumObjects(0x80000002, 0);
         ml::CVec3* selector = dispatchObjectFunc23();
         holder.get()->sortEntriesByDistance(selector);
-        if (holder.get()->mPtrCount != 0) {
+        if (holder.get()->mObjList.mCount != 0) {
             u32 item = holder.get()->getObjectIdAt(0);
             if (Selector_IssueRequest((cf::CfObjectSelectorObj*)Selector_GetInstance(), 0x80000003, 0,
                               item) != 0) {
@@ -475,7 +475,7 @@ void cf::CfObjectImplWalker::sweepReposition() {
     // Sweep the party list, pushing each member into the move's fight state.
     CfEnumListHolder holder;
     holder.get()->startEnumObjects(0x20, 1);
-    for (u32 i = 0; i < holder.get()->mPtrCount; i++) {
+    for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
         void* obj = findObjectById(holder.get()->getObjectIdAt(i));
         if (obj != cf::CfGameManager::getPlayer(0)) {
             ((cf::CfWalkPlayerRec*)MapFx_ResolveOwner(obj))->mSub.m08(0x100);
@@ -519,7 +519,7 @@ void cf::CfObjectImplWalker::toggleTargetSel() {
 
     CfEnumListHolder holder;
     holder.get()->startEnumObjects(0x300, 0);
-    for (u32 i = 0; i < holder.get()->mPtrCount; i++) {
+    for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
         cf::CfWalkTalkSrc* src = (cf::CfWalkTalkSrc*)func_800BBC0C(
             findObjectById(holder.get()->getObjectIdAt(i)));
         if (src == mgr) continue;
@@ -641,7 +641,7 @@ void cf::CfObjectImplWalker::dispatchObjectFunc52() {
         {
             CfEnumListHolder holder;
             holder.get()->startEnumObjects(0x300, 0);
-            for (u32 i = 0; i < holder.get()->mPtrCount; i++) {
+            for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
                 cf::CfWalkTalkSrc* src = (cf::CfWalkTalkSrc*)func_800BBC0C(
                     findObjectById(holder.get()->getObjectIdAt(i)));
                 if (src != mgr) {
@@ -674,7 +674,7 @@ void cf::CfObjectImplWalker::dispatchObjectFunc52() {
         {
             CfEnumListHolder holder;
             holder.get()->startEnumObjects(0x300, 0);
-            for (u32 i = 0; i < holder.get()->mPtrCount; i++) {
+            for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
                 cf::CfWalkTalkSrc* talk =
                     (cf::CfWalkTalkSrc*)func_800BBC0C(findObjectById(
                         holder.get()->getObjectIdAt(i)));
@@ -710,7 +710,7 @@ void cf::CfObjectImplWalker::noopDC() {
         // (lbl_eu_80666BA8) and the two comparison constants (B84, B8C) straight
         // into f29/f30/f31 in first-use order.
         s32 found = 0;
-        for (u32 i = 0; i < holder.get()->mPtrCount; i++) {
+        for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
             cf::CfWalkEnumItem* item = (cf::CfWalkEnumItem*)holder.get()->getEntryAt(i);
             cf::CfWalkTalkSrc* src =
                 (cf::CfWalkTalkSrc*)func_800BBC0C(item->field_04);
@@ -785,7 +785,7 @@ void cf::CfObjectImplWalker::noopDC() {
             if (getQuestWindow() != 0) goto L4070;
             CfEnumListHolder holder;
             holder.get()->startEnumObjects(0xa20, 0);
-            for (u32 i = 0; i < holder.get()->mPtrCount; i++) {
+            for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
                 void* obj = findObjectById(holder.get()->getObjectIdAt(i));
                 void* msub = walkActor(this);
                 if (msub != 0) {
@@ -803,7 +803,7 @@ void cf::CfObjectImplWalker::noopDC() {
             if (done != 0) goto L4064;
             if (UIWin_HasPendingUpdate(1) != 0) goto L4064;
             holder.get()->startEnumObjects(0x300, 0);
-            for (u32 i = 0; i < holder.get()->mPtrCount; i++) {
+            for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
                 cf::CfWalkTalkSrc* src = (cf::CfWalkTalkSrc*)func_800BBC0C(
                     findObjectById(holder.get()->getObjectIdAt(i)));
                 if (src->field_68 & 0x100000) {
@@ -1090,7 +1090,7 @@ void cf::CfObjectImplWalker::tryStartBattle() {
         // except the one we are starting the battle with.
         CfEnumListHolder holder;
         holder.get()->startEnumObjects(0x300, 0);
-        for (u32 i = 0; i < holder.get()->mPtrCount; i++) {
+        for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
             cf::CfWalkTalkSrc* src = (cf::CfWalkTalkSrc*)func_800BBC0C(
                 findObjectById(holder.get()->getObjectIdAt(i)));
             if (src == mgr) continue;
@@ -1136,7 +1136,7 @@ int cf::CfObjectImplWalker::advanceBattleStep(u32 a, u32 b) {
     {
         CfEnumListHolder holder;
         holder.get()->startEnumObjects(0x220, 0);
-        for (u32 i = 0; i < (u32)holder.get()->mPtrCount; i++) {
+        for (u32 i = 0; i < (u32)holder.get()->mObjList.mCount; i++) {
             cf::CfWalkTalkSrc* talk =
                 (cf::CfWalkTalkSrc*)func_800BBC0C(
                     findObjectById(holder.get()->getObjectIdAt(i)));
@@ -1252,7 +1252,7 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
     {
         CfEnumListHolder holderA;
         holderA.get()->startEnumObjects(0x20, 0);
-        for (u32 i = 0; i < holderA.get()->mPtrCount; i++) {
+        for (u32 i = 0; i < holderA.get()->mObjList.mCount; i++) {
             cf::CfWalkPlayerRec* rec = (cf::CfWalkPlayerRec*)MapFx_ResolveOwner(
                 holderA.get()->getObjectAt((int)i));
             if (rec->CActorParam_getStatusCount() == 0) {
@@ -1279,7 +1279,7 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
     const u16 effA = 0x44;
     const u16 effB = 0x45;
     const u16 effC = 0x2;
-    for (u32 i = 0; i < (u32)holder.get()->mPtrCount; i++) {
+    for (u32 i = 0; i < (u32)holder.get()->mObjList.mCount; i++) {
         cf::CfWalkPlayerRec* rec = (cf::CfWalkPlayerRec*)MapFx_ResolveOwner(
             holder.get()->getObjectAt((int)i));
         if (rec->CActorParam_getStatusTable() == 0) continue;
@@ -1302,7 +1302,7 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
             spawn.field_C = effA;
             spawn.field_10 = val10;
             spawn.field_20 = val8;
-            for (u32 j = 0; j < (u32)holder.get()->mPtrCount; j++) {
+            for (u32 j = 0; j < (u32)holder.get()->mObjList.mCount; j++) {
                 void* item = MapFx_ResolveOwner(
                     holder.get()->getObjectAt((int)j));
                 CBattleMan_FireActorEvent918(cf::CBattleManager::getInstance(), (BattleObjAccessor*)item,
@@ -1317,7 +1317,7 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
             spawn.field_C = effB;
             spawn.field_10 = val10;
             spawn.field_20 = val8;
-            for (u32 j = 0; j < (u32)holder.get()->mPtrCount; j++) {
+            for (u32 j = 0; j < (u32)holder.get()->mObjList.mCount; j++) {
                 void* item = MapFx_ResolveOwner(
                     holder.get()->getObjectAt((int)j));
                 CBattleMan_FireActorEvent918(cf::CBattleManager::getInstance(), (BattleObjAccessor*)item,
@@ -1330,7 +1330,7 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
             spawn.field_C = effC;
             spawn.field_10 = val10;
             spawn.field_20 = val8;
-            for (u32 j = 0; j < (u32)holder.get()->mPtrCount; j++) {
+            for (u32 j = 0; j < (u32)holder.get()->mObjList.mCount; j++) {
                 void* item = MapFx_ResolveOwner(
                     holder.get()->getObjectAt((int)j));
                 CBattleMan_FireActorEvent918(cf::CBattleManager::getInstance(), (BattleObjAccessor*)item,
@@ -1339,7 +1339,7 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
         }
         sub = rec->CActorParam_getStatusTable();
         if (IdTable_GetSum((void*)(uintptr_t)sub, 0x36, &val10) != 0) {
-            for (u32 j = 0; j < (u32)holder.get()->mPtrCount; j++) {
+            for (u32 j = 0; j < (u32)holder.get()->mObjList.mCount; j++) {
                 cf::CfWalkPlayerRec* item = (cf::CfWalkPlayerRec*)MapFx_ResolveOwner(
                     holder.get()->getObjectAt((int)j));
                 item->CActorParam_accumulateTension(val10);

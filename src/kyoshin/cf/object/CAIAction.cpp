@@ -634,11 +634,11 @@ int aiJudgeAction(cf::CAIAction* self, const u8* e, cf::CAIActionSlot* out) {
                 h.get()->startEnumObjects(sel, 0x800);
                 cf::CfObjEnumList* it = h.get();
                 if (k == 4)
-                    fail = (b[i] != it->mPtrCount);
+                    fail = (b[i] != it->mObjList.mCount);
                 else if (k == 5)
-                    fail = (it->mPtrCount < b[i]);
+                    fail = (it->mObjList.mCount < b[i]);
                 else
-                    fail = (it->mPtrCount > b[i]);
+                    fail = (it->mObjList.mCount > b[i]);
             }
             if (fail)
                 return 0;
@@ -653,11 +653,11 @@ int aiJudgeAction(cf::CAIAction* self, const u8* e, cf::CAIActionSlot* out) {
                 h.get()->startEnumObjects(sel, 0x800);
                 cf::CfObjEnumList* it = h.get();
                 if (k == 1)
-                    fail = (b[i] != it->mPtrCount);
+                    fail = (b[i] != it->mObjList.mCount);
                 else if (k == 2)
-                    fail = (it->mPtrCount < b[i]);
+                    fail = (it->mObjList.mCount < b[i]);
                 else
-                    fail = (it->mPtrCount > b[i]);
+                    fail = (it->mObjList.mCount > b[i]);
             }
             if (fail)
                 return 0;
@@ -831,7 +831,7 @@ int aiJudgeAction(cf::CAIAction* self, const u8* e, cf::CAIActionSlot* out) {
         if (!(party->move.moveFlags & 2)) {
             CfEnumListHolder h;
             h.get()->startEnumObjects(0x20, 0x800);
-            for (u32 i = 0; i < h.get()->mPtrCount; i++) {
+            for (u32 i = 0; i < h.get()->mObjList.mCount; i++) {
                 void* obj = MapFx_ResolveOwner(h.get()->getObjectAt(i));
                 if (obj == 0)
                     continue;
@@ -1197,7 +1197,7 @@ void* aiTargetQuery(cf::CAIAction* self, CAIActionQuery* in) {
 
 
 static inline void aiListClear(cf::CfObjEnumList* list) {
-    list->mPtrCount = 0;
+    list->mObjList.mCount = 0;
     list->mObjInfoCount = 0;
 }
 static f32 mlAbs(f32 x) { return x < 0.0f ? -x : x; }
@@ -1272,7 +1272,7 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
             if (!(((cf::CfObjectActor*)self->unkB14)->unk64 & 0x4))
                 filter = 0x20;
             holder.get()->startEnumObjects(filter, 0x800);
-            if (holder.get()->mPtrCount == 0)
+            if (holder.get()->mObjList.mCount == 0)
                 appendObjectById(holder.get(), (u32)(uintptr_t)aiMoveBaseSelfId((u8*)self->unkB14));
         }
         break;
@@ -1291,7 +1291,7 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
         {
             CfEnumListHolder h2;
             h2.get()->startEnumObjects(0x10, 0);
-            if (h2.get()->mPtrCount != 0) {
+            if (h2.get()->mObjList.mCount != 0) {
                 obj = h2.get()->getObjectAt(0);
                 if (obj)
                     obj = (u8*)obj - 0x3E9C;
@@ -1317,7 +1317,7 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
         if (((cf::CfObjectActor*)self->unkB14)->unk64 & 0x4)
             filter = 0x80000000;
         holder.get()->startEnumObjects(filter, 0);
-        for (i = 0; i < holder.get()->mPtrCount; i++) {
+        for (i = 0; i < holder.get()->mObjList.mCount; i++) {
             cf::CfObjEnumList::sObjInfo* slot = holder.get()->getEntryAt(i);
             void* obj = slot ? MapFx_ResolveOwner(slot->object) : 0;
             if (obj && obj == (void*)self->unkB14) {
@@ -1340,7 +1340,7 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
                 h2.get()->startEnumObjects(filter, 0);
             }
             appendObjectById(holder.get(), (u32)(uintptr_t)aiMoveBaseSelfId((u8*)self->unkB14));
-            for (i = 0; i < h2.get()->mPtrCount; i++) {
+            for (i = 0; i < h2.get()->mObjList.mCount; i++) {
                 void* sub = h2.get()->getObjectAt(i);
                 void* base = sub;
                 if (sub)
@@ -1408,10 +1408,10 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
     }
 
     // ---- .L_80153344 : common pre-dispatch check ------------------------
-    if (holder.get()->mPtrCount == 0) {
+    if (holder.get()->mObjList.mCount == 0) {
         return 0;
     }
-    countBefore = holder.get()->mPtrCount;
+    countBefore = holder.get()->mObjList.mCount;
 
     // ---- second dispatch on op (byte 7), 0..178 -------------------------
     switch (op) {
@@ -1425,8 +1425,8 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
     case 151: {
         u32 i;
         cf::CfObjEnumList* list = holder.get();
-        if (list->mPtrCount != 0) {
-            for (i = 0; i < holder.get()->mPtrCount; i++) {
+        if (list->mObjList.mCount != 0) {
+            for (i = 0; i < holder.get()->mObjList.mCount; i++) {
                 cf::CfObjEnumList::sObjInfo* slot = holder.get()->getEntryAt(i);
                 void* obj = slot ? MapFx_ResolveOwner(slot->object) : 0;
                 if (!(obj && (((cf::CfObjectActor*)obj)->unk64 & 0x2) &&
@@ -1450,7 +1450,7 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
     case 161:
     case 162:
     case 163: {
-        if (holder.get()->mPtrCount != 0) {
+        if (holder.get()->mObjList.mCount != 0) {
             cf::CfObjEnumList::sObjInfo* slot = holder.get()->getEntryAt(0);
             void* obj = slot ? MapFx_ResolveOwner(slot->object) : 0;
             if (!(obj && (((cf::CfObjectActor*)obj)->unk64 & 0x4) &&
@@ -1799,7 +1799,7 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
     case 177:
     case 178: {
         u32 i;
-        for (i = 0; i < holder.get()->mPtrCount; i++) {
+        for (i = 0; i < holder.get()->mObjList.mCount; i++) {
             cf::CfObjEnumList::sObjInfo* slot = holder.get()->getEntryAt(i);
             void* obj = slot ? MapFx_ResolveOwner(slot->object) : 0;
             if (!obj)
@@ -1831,7 +1831,7 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
     case 135:
     case 136: {
         u32 i;
-        for (i = 0; i < holder.get()->mPtrCount; i++) {
+        for (i = 0; i < holder.get()->mObjList.mCount; i++) {
             cf::CfObjEnumList::sObjInfo* slot = holder.get()->getEntryAt(i);
             void* obj = slot ? MapFx_ResolveOwner(slot->object) : 0;
             if (!obj) {
@@ -1854,7 +1854,7 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
     case 174:
     case 175: {
         u32 i;
-        for (i = 0; i < holder.get()->mPtrCount; i++) {
+        for (i = 0; i < holder.get()->mObjList.mCount; i++) {
             cf::CfObjEnumList::sObjInfo* slot = holder.get()->getEntryAt(i);
             void* obj = slot ? MapFx_ResolveOwner(slot->object) : 0;
             if (!obj || ((cf::CActorParam*)obj)->CActorParam_isBattleLocked() != 0) {
@@ -1933,11 +1933,11 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
 
     // ---- .L_801541A4 : epilogue checks ---------------------------------
     if (sel >= 9 && sel <= 10) {
-        if (holder.get()->mPtrCount != countBefore) {
+        if (holder.get()->mObjList.mCount != countBefore) {
             return 0;
         }
     }
-    if (holder.get()->mPtrCount != 0)
+    if (holder.get()->mObjList.mCount != 0)
         result = findFirstCleanObjectId(holder.get());
     return result;
 }
@@ -1982,7 +1982,7 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
         u32 filter = (((CfObjBase*)self->unkB14)->moveFlags & 0x4) ? 0x80000000 : 32;
         cf::CfObjEnumList* list = it.get();
         list->startEnumObjects(filter, 0);
-        for (u32 i = 0; i < list->mPtrCount; i++) {
+        for (u32 i = 0; i < list->mObjList.mCount; i++) {
             cf::CfObjEnumList::sObjInfo* e = list->getEntryAt(i);
             void* obj = e ? MapFx_ResolveOwner(e->object) : 0;
             if (obj == 0) continue;
@@ -2046,7 +2046,7 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
                     u32 filter = (((CfObjBase*)self->unkB14)->moveFlags & 0x4) ? 32 : 0x80000000;
                     cf::CfObjEnumList* list = it.get();
                     list->startEnumObjects(filter, 0x800);
-                    if (list->mPtrCount != 0) {
+                    if (list->mObjList.mCount != 0) {
                         void* id = (void*)(uintptr_t)((cf::CObjectParam*)((u8*)((CfObjBase*)self->unkB14) + 0x3E9C))->CObjectParam_getSelfObjectId();
                         appendObjectById(it.get(), (u32)(uintptr_t)id);
                     }
@@ -2066,7 +2066,7 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
                     CfEnumListHolder it2;
                     cf::CfObjEnumList* l2 = it2.get();
                     l2->startEnumObjects(16, 0);
-                    if (l2->mPtrCount != 0) {
+                    if (l2->mObjList.mCount != 0) {
                         void* base = l2->getObjectAt(0);   // entries[0][1]
                         if (base) base = (u8*)base - 0x3E9C;
                         u32 id = (u32)(uintptr_t)((cf::CObjectParam*)((u8*)base + 0x3E9C))->CObjectParam_getSelfObjectId();
@@ -2123,7 +2123,7 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
                     l3->startEnumObjects(filter, 0);
                     u32 id0 = (u32)(uintptr_t)((cf::CObjectParam*)((u8*)((CfObjBase*)self->unkB14) + 0x3E9C))->CObjectParam_getSelfObjectId();
                     appendObjectById(it.get(), id0);
-                    for (u32 i = 0; i < l3->mPtrCount; i++) {
+                    for (u32 i = 0; i < l3->mObjList.mCount; i++) {
                         void* base = l3->getObjectAt(i);
                         if (base) base = (u8*)base - 0x3E9C;
                         if (base != ((CfObjBase*)self->unkB14)) {
@@ -2160,10 +2160,10 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
     // ---- second switch setup (+0x66F0) ------------------------------------
     {
         cf::CfObjEnumList* list = it.get();
-        if (list->mPtrCount == 0) {
+        if (list->mObjList.mCount == 0) {
             return 0;
         }
-        savedCount = list->mPtrCount;   // retail keeps it in r22
+        savedCount = list->mObjList.mCount;   // retail keeps it in r22
     }
 
     if (b5 <= 178) {
@@ -2178,7 +2178,7 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
             if (((cf::CBattleState*)((u8*)self->unkB14 + 8))->CBattleState_isStatusActive(17)) break;
             if (self->unkB18 != 0) break;
             cf::CfObjEnumList* list = it.get();
-            list->mPtrCount = 0;
+            list->mObjList.mCount = 0;
             list->mObjInfoCount = 0;
             void* battleObj = ((cf::CActorParam*)((CfObjBase*)self->unkB14))->CActorParam_findMaxGaugeEntry();
             u32 id = 0;
@@ -2201,7 +2201,7 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
             if (((cf::CBattleState*)((u8*)self->unkB14 + 8))->CBattleState_isStatusActive(17)) break;
             if (self->unkB18 != 0) break;
             cf::CfObjEnumList* list = it.get();
-            list->mPtrCount = 0;
+            list->mObjList.mCount = 0;
             list->mObjInfoCount = 0;
             void* battleObj = ((cf::CActorParam*)((CfObjBase*)self->unkB14))->CActorParam_findMinGaugeEntry();
             u32 id = 0;
@@ -2356,7 +2356,7 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
         case 135: case 136: {
             // +0x7184 : mark entries by obj->unk1530
             cf::CfObjEnumList* list = it.get();
-            for (u32 i = 0; i < list->mPtrCount; i++) {
+            for (u32 i = 0; i < list->mObjList.mCount; i++) {
                 cf::CfObjEnumList::sObjInfo* e = list->getEntryAt(i);
                 CfObjBase* obj = e ? (CfObjBase*)MapFx_ResolveOwner(e->object) : 0;
                 if (obj == 0) {
@@ -2376,7 +2376,7 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
         case 137: case 138: case 172: case 173: case 174: {
             // +0x723C : mark entries by obj state (vt[0x308]) and liveness
             cf::CfObjEnumList* list = it.get();
-            for (u32 i = 0; i < list->mPtrCount; i++) {
+            for (u32 i = 0; i < list->mObjList.mCount; i++) {
                 cf::CfObjEnumList::sObjInfo* e = list->getEntryAt(i);
                 CfObjBase* obj = e ? (CfObjBase*)MapFx_ResolveOwner(e->object) : 0;
                 if (obj == 0 || ((cf::CActorParam*)obj)->CActorParam_isBattleLocked() == 0) {
@@ -2417,7 +2417,7 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
                 it.get()->filterNotTargeting(obj->unk3F10, 0);
             } else {
                 cf::CfObjEnumList* list = it.get();
-                list->mPtrCount = 0;
+                list->mObjList.mCount = 0;
                 list->mObjInfoCount = 0;
             }
             break;
@@ -2426,7 +2426,7 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
         case 176: case 177: case 178: {
             // +0x7038 : mark entries by tags 279/110..113 and unk3374
             cf::CfObjEnumList* list = it.get();
-            for (u32 i = 0; i < list->mPtrCount; i++) {
+            for (u32 i = 0; i < list->mObjList.mCount; i++) {
                 cf::CfObjEnumList::sObjInfo* e = list->getEntryAt(i);
                 CfObjBase* obj = e ? (CfObjBase*)MapFx_ResolveOwner(e->object) : 0;
                 if (obj == 0) {
@@ -2467,7 +2467,7 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
                 u32 word = (pair == 0) ? b9 : b11;
                 u32 other = (pair == 0) ? b10 : b12;
                 if (word == 0) continue;
-                for (u32 i = 0; i < list->mPtrCount; i++) {
+                for (u32 i = 0; i < list->mObjList.mCount; i++) {
                     cf::CfObjEnumList::sObjInfo* e = list->getEntryAt(i);
                     CfObjBase* obj = e ? (CfObjBase*)MapFx_ResolveOwner(e->object) : 0;
                     if (obj == 0) continue;
@@ -2597,13 +2597,13 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
     // ---- finalization (+0x7A08) -------------------------------------------
     if (b6 == 9 || b6 == 10) {
         cf::CfObjEnumList* list = it.get();
-        if (savedCount != list->mPtrCount) {
+        if (savedCount != list->mObjList.mCount) {
             return 0;
         }
     }
     {
         cf::CfObjEnumList* list = it.get();
-        if (list->mPtrCount != 0) {
+        if (list->mObjList.mCount != 0) {
             result = (u32)(uintptr_t)findFirstCleanObjectId(it.get());
         }
     }

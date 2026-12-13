@@ -637,13 +637,13 @@ kyoshin/cf/CBattleManager.cpp:
 kyoshin/cf/code_800F42AC.cpp:
 	extab       start:0x8000ABB8 end:0x8000ABE0
 	extabindex  start:0x8002642C end:0x80026468
-	.text       start:0x800F42AC end:0x800F47C8
+	.text       start:0x800F42AC end:0x800F4798
 	.sdata2     start:0x80669758 end:0x80669780
 
 kyoshin/cf/CfObjectEnumList.cpp:
 	extab       start:0x8000ABE0 end:0x8000ACEC
 	extabindex  start:0x80026468 end:0x800265DC
-	.text       start:0x800F47C8 end:0x800FD774
+	.text       start:0x800F4798 end:0x800FD774
 	.rodata     start:0x804F84B8 end:0x804F8550
 	.data       start:0x8052F550 end:0x8052F5A8
 	.bss        start:0x80577228 end:0x80577258

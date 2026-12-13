@@ -88,6 +88,10 @@ void func_8021F2D8(CModelDispMakeCrystal*);
 // passes their addresses to __construct_array). C linkage keeps the
 // __construct_array relocs bound to the bare retail names.
 
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
+#include "kyoshin/cf/CMcaFile.hpp"
+#include "kyoshin/cf/CfObjectEnumList.hpp"
+
 // --- external C-linkage helpers and global data for this TU ---
 extern "C" {
 void* writeVec3f(void*, f32, f32, f32);
@@ -127,9 +131,6 @@ int sprintf(char*, const char*, ...);
 void* CfRes_getPcGridEntry(short, int);
 
 extern "C" void* CfRes_tryResolveToken(u32, void*);
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-#include "kyoshin/cf/CMcaFile.hpp"
-#include "kyoshin/cf/CfObjectEnumList.hpp"
 extern "C" void CItem_copyRecMasked(void* dst, const void* src);
 u32 bdatPcPartsRes(u32, s16, u32, u32);
 

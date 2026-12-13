@@ -4954,7 +4954,7 @@ void CItemBoxGrid::UnequipPartyItem(int kind, int id) {
         for (i = 0; i < 3; i++) {
             holder.get()->startEnumObjects(names[i], 0);
             cf::CfObjEnumList* list = holder.get();
-            if (list->mPtrCount >= 1) {
+            if (list->mObjList.mCount >= 1) {
                 list = holder.get();
                 cf::CfObjEnumList::sObjInfo* slot = list->getEntryAt(0);
                 if (slot->object) {

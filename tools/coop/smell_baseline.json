@@ -1666,16 +1666,16 @@
    "extern_c_nonlbl_decl": 17,
    "extern_c_nonlbl_def": 6,
    "ptr_arith": 3,
-   "self_params": 10,
-   "void_ptr": 39
+   "self_params": 3,
+   "void_ptr": 13
   },
   "src/kyoshin/cf/CfObjectMove.cpp": {},
   "src/kyoshin/cf/CfObjectSelectorObj.cpp": {
-   "extern_c_nonlbl_decl": 6,
+   "extern_c_nonlbl_decl": 5,
    "extern_c_nonlbl_def": 1,
    "goto_count": 12,
    "pseudo_member": 9,
-   "self_params": 3,
+   "self_params": 2,
    "void_ptr": 8
   },
   "src/kyoshin/cf/CfPadTask.cpp": {
@@ -1853,7 +1853,7 @@
   },
   "src/kyoshin/cf/code_800F42AC.cpp": {
    "extern_c_nonlbl_decl": 4,
-   "pseudo_member": 9,
+   "pseudo_member": 8,
    "void_ptr": 4
   },
   "src/kyoshin/cf/code_8016F2E0.cpp": {

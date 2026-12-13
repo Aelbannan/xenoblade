@@ -615,7 +615,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
                         int reject = 0;
                         int i = 0;
                         cf::CfObjEnumList* list = holder.get();
-                        while (i < list->mPtrCount) {
+                        while (i < list->mObjList.mCount) {
                             cf::CfObjEnumList* list2 = holder.get();
                             void* target = list2->getObjectAt(i);
                             if (target != 0 && MapFx_ResolveOwner(target) != 0) {
@@ -736,7 +736,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
                 cf::CfObjEnumList* list = holder2.get();
                 list->startEnumObjects(0x20, 0x800);
                 list = holder2.get();
-                if (list->mPtrCount <= 1) result |= 0x80;
+                if (list->mObjList.mCount <= 1) result |= 0x80;
             }
             if (p->unk48 == 0x119 && obj->CActorParam_getStatusCount() < 3) result |= 0x80;
         }

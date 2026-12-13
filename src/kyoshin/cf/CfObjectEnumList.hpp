@@ -2,6 +2,8 @@
 
 #include "monolib/scn/code_804BD8E8.hpp"
 #include <types.h>
+#include "kyoshin/util/QSort.hpp"
+#include "kyoshin/util/fixvector.hpp"
 
 class CScn;
 
@@ -17,6 +19,17 @@ public:
         u32 field_10;
         float field_14;
         u8 field_18;   // flag bits (0x70 filter mark) - u8, not bool: retail stores the raw byte
+    };
+
+    // Pointer list over mObjInfo, sortable by sObjInfo::field_14. Layout:
+    // fixvector base 0x000-0x603, QSort base vptr 0x604, own vptr 0x608,
+    // mReverse 0x60C (value() negates the key when it is 1).
+    class OBJ_LIST : public fixvector<sObjInfo*, 384>, public QSort<sObjInfo*, float> {
+    public:
+        virtual sObjInfo** get(int idx) { return &mItems[idx]; }
+        virtual float value(int idx);
+
+        int mReverse;
     };
 
     CfObjEnumList();
@@ -39,11 +52,7 @@ public:
     void* mList;                   // 0x14 (backing array)
     int mCapacity;                 // 0x18
     bool mOwnsList;                // 0x1C
-    sObjInfo* mPtrArray[384];      // 0x0020
-    u32 mPtrCount;             // 0x0620
-    void* mSortVtableA;        // 0x0624
-    void* mSortVtableB;        // 0x0628
-    u32 field_062C;            // 0x062C
+    OBJ_LIST mObjList;         // 0x0020 (items +0x20, count +0x620)
     sObjInfo mObjInfo[384];    // 0x0630
     u32 mObjInfoCount;         // 0x3030
     u32 field_3034;
@@ -61,7 +70,7 @@ public:
     sObjInfo* getEntryAt(int index);
     void* getObjectAt(u32 idx);
 
-    // Filters: rebuild mPtrArray from a snapshot, marking rejected entries
+    // Filters: rebuild mObjList.mItems from a snapshot, marking rejected entries
     // in sObjInfo::field_18. Options bit 1 inverts the test, bit 0 keeps
     // marked entries in the list.
     void filterOnScreen(CScn* scene, u32 options);
@@ -90,20 +99,6 @@ public:
 // Retail C-ABI element accessor defined in CfObjectEnumList.cpp. Kept as the
 // single canonical declaration; all callers include this owning header.
 
-// Sortable-list interface
-// get(), +0x14 value(); the retail vtable has two extra leading slots vs the
-// Sortable-list interface used by partitionSortList.  The retail vtable is 8
-// bytes past the declaration's slot 0 (MWCC emits two leading non-user
-// vtable entries here, same +2 as CfEnumActorBase), so get()/value() land at
-// retail +0x08/+0x0C.  get() returns a pointer to the element slot; the
-// partition swaps elements by writing through those pointers.
-class CfSortableList {
-public:
-    virtual void* get(int idx) = 0;     // decl idx 0 -> retail +0x08
-    virtual float value(int idx) = 0;   // decl idx 1 -> retail +0x0C
-    int findSortPivot(int lo, int hi);
-    int partitionSortList(int lo, int hi, int pivot);
-};
 
 
 
@@ -251,8 +246,6 @@ public:
 #undef ENUM_VIEW_DUMMY
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-// Sc4798_GetSignedItemValue is declared with its typed signature in
-// kyoshin/cf/code_800F42AC.hpp.
 extern "C" int ColiQuerySegment(void* self, void* a, void* b, int filter, int isFirst); // object enum probe
 // cone probe
 extern "C" int ColiCheckMoveScaled(void* self, void* spot, float a, float b, float c);
@@ -261,10 +254,6 @@ extern "C" int ColiCheckMoveGate(void* self, void* spot, float threshold); // di
 
 // sEneColiProbe is declared once in the monolib coli owner header.
 #include "monolib/coli/code_804B2FF0.hpp"
-
-// Data import used by removeMarked
-// descriptor table; only its address is taken, at +0 and +8).
-extern u8 gCfEnumListSortDispatch[0x20];
 
 // reslist<T> vtable stored by the CfObjectSelectorObj +4 list dtor (retail
 // inlines the reslist-base dtor body: vtable store + sentinel walk + free).

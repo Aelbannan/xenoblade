@@ -1056,7 +1056,7 @@ static inline void resetEnumeratedBattleActors() {
     CfEnumListHolder holder;
     holder.get()->startEnumObjects(0x20, 0);
 
-    for (u32 i = 0; i < holder.get()->mPtrCount; i++) {
+    for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
         cf::CActorParam* actor = (cf::CActorParam*)MapFx_ResolveOwner(holder.get()->getObjectAt(i));
         actor->CActorParam_setupActorState();
         actor->CActorParam_refreshBattleStatus();
@@ -1445,7 +1445,7 @@ done1744_1B8C:;
         {
             CfEnumListHolder holder;
             holder.get()->startEnumObjects(0x8000, 0);
-            for (u32 i = 0; i < holder.get()->mPtrCount; i++) {
+            for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
                 void* o = MapFx_ResolveOwner(holder.get()->getObjectAt(i));
                 if (o != arg2) emitBattleMoveEvents(btlMgr, arg1, o, &ev, move);
             }
@@ -2881,7 +2881,7 @@ extern "C" void initBattleActorState(void* self_, void* actor_, u32 param) {
         default: {
             // empty the enum list.
             cf::CfObjEnumList* list = holder.get();
-            list->mPtrCount = 0;
+            list->mObjList.mCount = 0;
             list->mObjInfoCount = 0;
             if (subObj->field_5C == 2) {
                 appendObjectById(list, (u32)actor->field_0x74);
@@ -2895,7 +2895,7 @@ extern "C" void initBattleActorState(void* self_, void* actor_, u32 param) {
             bool registered = false;
             for (u32 i = 0;; i++) {
                 cf::CfObjEnumList* list = holder.get();
-                if (i >= list->mPtrCount) break;
+                if (i >= list->mObjList.mCount) break;
                 if (list->getObjectIdAt(i) == actor->field_0x74) {
                     registered = true;
                     break;
@@ -5151,7 +5151,7 @@ postSwitch:
             {
                 CfEnumListHolder holder;
                 holder.get()->startEnumObjects(0x8000, 0);
-                for (u32 i = 0; i < holder.get()->mPtrCount; i++) {
+                for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
                     void* o = MapFx_ResolveOwner(holder.get()->getObjectAt(i));
                     if (o != target) {
                         emitBattleMoveEvents(btlMgr, attacker, o, &ev, move);
@@ -5471,7 +5471,7 @@ void evalBattleTarget(void* mgr, void* actor) {
             if (((E1B5C_TargetObj*)targetPtr)->flags_78 & 0x8000) {
                 CfEnumListHolder holder;
                 holder.get()->startEnumObjects(0x20, 0);
-                for (u32 i = 0; i < holder.get()->mPtrCount;
+                for (u32 i = 0; i < holder.get()->mObjList.mCount;
                      i++) {
                     cf::CActorParam* o = (cf::CActorParam*)MapFx_ResolveOwner(
                         holder.get()->getObjectAt(i));
@@ -6080,7 +6080,7 @@ SysWinLog_PollSequenceProgress((CScenarioLogOwner*)target, (s32)(move->field_5C 
                     cf::CfObjEnumList* list = holder.get();
                     list->startEnumObjects(0x20, 0);
                     list = holder.get();
-                    if (list->mPtrCount == 2) {
+                    if (list->mObjList.mCount == 2) {
                         attackerKind = 1;
                     } else {
                         int* table = CtrlObjectParam_GetSlotTableBase();
@@ -6526,7 +6526,7 @@ f32 c0 = getArtsScaledSpeed((const u8*)sub);
                     cf::CfObjEnumList* list = holder.get();
                     list->startEnumObjects(0x20, 0);
                     list = holder.get();
-                    if (list->mPtrCount == 2) {
+                    if (list->mObjList.mCount == 2) {
                         attackerKind = 1;
                     } else {
                         int* table = CtrlObjectParam_GetSlotTableBase();
@@ -7040,7 +7040,7 @@ postLoop:
                         holder.get()->startEnumObjects(0x80000000, 0);
                         for (u32 i = 0; ; i++) {
                             cf::CfObjEnumList* list = holder.get();
-                            u32 count = list->mPtrCount;
+                            u32 count = list->mObjList.mCount;
                             if (i >= count) break;
                             void* elem = MapFx_ResolveOwner(holder.get()->getObjectAt(i));
                             if (elem != target)
@@ -7601,7 +7601,7 @@ CtrlObjectParam_RunPartyArtsFlow(arts, (s32)(uintptr_t)((cf::CActorParam*)target
                 CfEnumListHolder holder;
                 holder.get()->startEnumObjects(0x20, 0x800);
 
-                for (u32 i = 0; i < holder.get()->mPtrCount; i++) {
+                for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
                     cf::CfObjectActor* obj = (cf::CfObjectActor*)MapFx_ResolveOwner(holder.get()->getObjectAt(i));
                     cf::CfObjectActor* listActor = obj;
                     if (obj == attacker) {                       // 0x800EA8A0
@@ -7615,7 +7615,7 @@ CtrlObjectParam_RunPartyArtsFlow(arts, (s32)(uintptr_t)((cf::CActorParam*)target
                             ev.field_10 = out14;
                             ev.field_20 = out0c;
                             ev.field_0C = 2;
-                            for (u32 j = 0; j < holder.get()->mPtrCount; j++) {
+                            for (u32 j = 0; j < holder.get()->mObjList.mCount; j++) {
                                 cf::CfObjectActor* sub = (cf::CfObjectActor*)MapFx_ResolveOwner(holder.get()->getObjectAt(j));
                                 ev.field_00 = (u32)(uintptr_t)((BattleObjAccessor*)sub)->field_3f10;
                                 ev.field_04 = 0x35;
@@ -7823,7 +7823,7 @@ extern "C" void refreshBattleActors(cf::CBattleManager* mgr, f32 value, int flag
 
         if (flags & 0x1) {                                       // 0x800EAFAC
             h1.get()->startEnumObjects(0x408, 0);
-            for (u32 i = 0; i < h1.get()->mPtrCount; i++) {
+            for (u32 i = 0; i < h1.get()->mObjList.mCount; i++) {
                 cf::CfObject* o = (cf::CfObject*)h1.get()->getObjectAt(i);
                 cf::CfObjectModel* c = dynamic_cast<cf::CfObjectModel*>(static_cast<cf::CfObject*>(o));
                 ((cf::CfObject*)c)->CfObject_pushRefreshValue((float)value);
@@ -7833,11 +7833,11 @@ extern "C" void refreshBattleActors(cf::CBattleManager* mgr, f32 value, int flag
         if (flags & 0x2) {                                       // 0x800EB020
             h1.get()->startEnumObjects((0x40 << 16) + 0x320, 1);
             h2.get()->startEnumObjects(0x80000, 0);
-            for (u32 i = 0; i < h1.get()->mPtrCount; i++) {
+            for (u32 i = 0; i < h1.get()->mObjList.mCount; i++) {
                 cf::CfObject* o = (cf::CfObject*)h1.get()->getObjectAt(i);
                 cf::CfObjectModel* actorObj = dynamic_cast<cf::CfObjectModel*>(static_cast<cf::CfObject*>(o));
                 ((cf::CfObject*)actorObj)->CfObject_pushRefreshValue((float)value);
-                for (u32 j = 0; j < h2.get()->mPtrCount; j++) {
+                for (u32 j = 0; j < h2.get()->mObjList.mCount; j++) {
                     cf::CfObject* o2 = (cf::CfObject*)h2.get()->getObjectAt(j);
                     cf::CfObjectEff* typeObj = dynamic_cast<cf::CfObjectEff*>(static_cast<cf::CfObject*>(o2));
                     if (((E484_TypeObj*)typeObj)->field_9C == actorObj)
@@ -7861,7 +7861,7 @@ extern "C" void refreshBattleActors(cf::CBattleManager* mgr, f32 value, int flag
 
         if (flags & 0x20) {                                      // 0x800EB180
             h1.get()->startEnumObjects(0x80000, 0);
-            for (u32 i = 0; i < h1.get()->mPtrCount; i++) {
+            for (u32 i = 0; i < h1.get()->mObjList.mCount; i++) {
                 cf::CfObject* o = (cf::CfObject*)h1.get()->getObjectAt(i);
                 cf::CfObjectEff* typeObj = dynamic_cast<cf::CfObjectEff*>(static_cast<cf::CfObject*>(o));
                 // int local over the u16 field: retail emits a zero-extending
@@ -7889,7 +7889,7 @@ extern "C" void refreshBattleActors(cf::CBattleManager* mgr, f32 value, int flag
 
         if (flags & 0x40) {                                      // 0x800EB244
             h1.get()->startEnumObjects(0x80000, 0);
-            for (u32 i = 0; i < h1.get()->mPtrCount; i++) {
+            for (u32 i = 0; i < h1.get()->mObjList.mCount; i++) {
                 cf::CfObject* o = (cf::CfObject*)h1.get()->getObjectAt(i);
                 cf::CfObjectEff* typeObj = dynamic_cast<cf::CfObjectEff*>(static_cast<cf::CfObject*>(o));
                 int t = ((E484_TypeObj*)typeObj)->type8C;
@@ -7912,7 +7912,7 @@ extern "C" void refreshBattleActors(cf::CBattleManager* mgr, f32 value, int flag
     ((cf::CfObjectActor*)ownerA)->CfObject_pushRefreshValue((float)value);
     ((cf::CfObjectActor*)ownerB)->CfObject_pushRefreshValue((float)value);
                 h2.get()->startEnumObjects(0x80000, 0);
-                for (u32 i = 0; i < h2.get()->mPtrCount; i++) {
+                for (u32 i = 0; i < h2.get()->mObjList.mCount; i++) {
                     cf::CfObjectEff* typeObj = dynamic_cast<cf::CfObjectEff*>(static_cast<cf::CfObject*>(h2.get()->getObjectAt(i)));
                     // Match the cast object's +0x9C pointer against either vision
                     // actor (or its embedded move sub-object at +0x3E9C).
@@ -9733,7 +9733,7 @@ extern "C" s32 func_800EC918(void* btlMgr, void* pc, void* accessor, void* event
             // field_10 != 0 path (0x800EFC60..0x800EFD5C)
             CfEnumListHolder holder;
             holder.get()->startEnumObjects(0x80000000, 0);  // lis r4,0x8000
-            for (u32 i = 0; i < holder.get()->mPtrCount; i++) {
+            for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
                 void* actorAcc = MapFx_ResolveOwner(holder.get()->getObjectAt(i));
                 // ((cf::CActorParam*)actorAcc)->CActorParam_findGaugeEntry(acc->3F10) -> hit result (or 0)
                 void* res = ((cf::CActorParam*)actorAcc)->CActorParam_findGaugeEntry(acc->field_0x74);
@@ -9937,7 +9937,7 @@ extern "C" s32 func_800EC918(void* btlMgr, void* pc, void* accessor, void* event
             // filterInRange(list, f28b, idObj, 8)
             holder.get()->filterInRange(idObj, 8, f28b);
 
-            for (u32 i = 0; i < holder.get()->mPtrCount; i++) {
+            for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
                 void* actorAcc = MapFx_ResolveOwner(holder.get()->getObjectAt(i));
                 // ((cf::CActorParam*)actorAcc)->CActorParam_addHate(pc, 0.0f, 0.0f, (f32)(s32)r15)
                 ((cf::CfObjectActor*)actorAcc)->CActorParam_addHate(pc, 0.0f, 0.0f, (f32)(s32)hateTotal);
@@ -10276,7 +10276,7 @@ extern "C" s32 func_800EC918(void* btlMgr, void* pc, void* accessor, void* event
 
                 for (u32 i = 0;; i++) {
                     cf::CfObjEnumList* l = holder.get();
-                    u32 count = l->mPtrCount;
+                    u32 count = l->mObjList.mCount;
                     if (i >= count) break;
                     void* actorAcc = MapFx_ResolveOwner(holder.get()->getObjectAt(i));
                     func_800EC918(btlMgr, pc, (cf::CfObjectActor*)actorAcc,
@@ -10289,7 +10289,7 @@ extern "C" s32 func_800EC918(void* btlMgr, void* pc, void* accessor, void* event
             {
                 for (u32 i = 0;; i++) {
                     cf::CfObjEnumList* l = holder.get();
-                    u32 count = l->mPtrCount;
+                    u32 count = l->mObjList.mCount;
                     if (i >= count) break;
                     void* actorAcc = MapFx_ResolveOwner(holder.get()->getObjectAt(i));
                     if (actorAcc == acc) continue; // cmplw r3,r24; beq
@@ -10314,7 +10314,7 @@ extern "C" s32 func_800EC918(void* btlMgr, void* pc, void* accessor, void* event
 
                 for (u32 i = 0;; i++) {
                     cf::CfObjEnumList* l = holder.get();
-                    u32 count = l->mPtrCount;
+                    u32 count = l->mObjList.mCount;
                     if (i >= count) break;
                     void* actorAcc = MapFx_ResolveOwner(holder.get()->getObjectAt(i));
                     if (actorAcc == acc) continue; // cmplw r3,r24; beq .L_800F1700
@@ -10592,7 +10592,7 @@ extern "C" s32 func_800EC918(void* btlMgr, void* pc, void* accessor, void* event
             list->startEnumObjects(0x20, 0x800);
 
             cf::CfObjEnumList* l = holder.get();
-            s32 count = (s32)l->mPtrCount;
+            s32 count = (s32)l->mObjList.mCount;
             if (count > 0) {
                 s32 idx = rand() % count;        // divwu/mullw/subf
                 void* item = holder.get()->getObjectAt((u32)idx);
@@ -10789,7 +10789,7 @@ extern "C" s32 func_800EC918(void* btlMgr, void* pc, void* accessor, void* event
         {
             CfEnumListHolder actorList;
             actorList.get()->startEnumObjects(0x80000000, 0);  // lis r4,0x8000 ; li r5,0
-            for (s32 i = 0; i < (s32)actorList.get()->mPtrCount; i++) {
+            for (s32 i = 0; i < (s32)actorList.get()->mObjList.mCount; i++) {
                 void* actor = MapFx_ResolveOwner(actorList.get()->getObjectAt(i));
                 void* result = ((cf::CActorParam*)actor)->CActorParam_findGaugeEntry(((cf::CfObjectActor*)acc)->field_0x74);
                 if (result != nullptr) {
@@ -10839,7 +10839,7 @@ extern "C" s32 func_800EC918(void* btlMgr, void* pc, void* accessor, void* event
             // actor-list walker, filter (0x20, 0x800)
             CfEnumListHolder actorList;
             actorList.get()->startEnumObjects(0x20, 0x800);
-            for (s32 i = 0; i < (s32)actorList.get()->mPtrCount; i++) {
+            for (s32 i = 0; i < (s32)actorList.get()->mObjList.mCount; i++) {
                 void* actor = MapFx_ResolveOwner(actorList.get()->getObjectAt(i));
                 if (actor != nullptr && actor != acc) {   // cmplw r3,r24 ; beq
                     cf::CBattleState& sub = *(cf::CfObjectActor*)actor;
@@ -11579,7 +11579,7 @@ void CBattleMan_RefreshChainEnum(cf::CBattleManager* mgr) {
         // r30 for the counter.
         cf::CActorParam* element = nullptr;
         u32 i = 0;
-        while (i < holder.get()->mPtrCount) {
+        while (i < holder.get()->mObjList.mCount) {
             element = (cf::CActorParam*)MapFx_ResolveOwner(holder.get()->getObjectAt(i));
             // Retail uses canonical r12 virtual dispatch (slots 0xB0/0xB8/0x314).
             ((cf::CActorParam*)element)->CActorParam_setupActorState();
@@ -11648,7 +11648,7 @@ void CBattleMan_OnActorsEmpty(cf::CBattleManager* mgr) {
                     list->startEnumObjects(0x20, 0x800);
 
                     list = holder.get();
-                    if (list->mPtrCount != 0) {
+                    if (list->mObjList.mCount != 0) {
                         UIWin_CreateB4790Win((u32)(uintptr_t)lbl_eu_80573EEC, 0);
 
                         CItem_clearSharedBox();

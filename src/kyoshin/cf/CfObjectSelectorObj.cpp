@@ -9,7 +9,8 @@
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "monolib/util/reslist.hpp"
 #include <nw4r/math.h>
-#include "monolib/util/MemManager.hpp"  // canonical mtl::MemManager::allocate
+#include "monolib/util/MemManager.hpp"
+#include <new>  // canonical mtl::MemManager::allocate
 class CScn;
 
 namespace cf {
@@ -22,7 +23,6 @@ class CfObject;
 // ---------------------------------------------------------------------
 // Retail emits bare (unmangled-C) symbol names for these imports; keep
 // C linkage so the relocs reference the exact retail names.
-extern "C" void __ct__cf_CfObjEnumList(u8* self);
 // KEEP (extern-C cleanup 2026-10-23): calling these through operator delete/delete[]
 // changes the extab cleanup actions (retail keeps the may-throw call shape).
 extern "C" void __dl__FPv(void* p);
@@ -160,6 +160,7 @@ struct CfSelectorLayout {
 // Selector_ResetState.
 class CfObjEnumList : public reslist<CfObjEnumItem*> {
 public:
+    CfObjEnumList();
     // Retail reslist::destroyList: clear + free + reset capacity.
     void destroyList() {
         _reslist_node<CfObjEnumItem*>* old;
@@ -562,10 +563,10 @@ void cf::CfObjectSelectorObj::create() {
     if (lbl_eu_80663F14 == NULL) {
         cf::CfObjectSelectorData* obj = (cf::CfObjectSelectorData*)mtl::MemManager::allocate(0xC188, mtl::MemManager::getHandleMEM2());
         if (obj != NULL) {
-            __ct__cf_CfObjEnumList((u8*)&obj->mList1);
-            __ct__cf_CfObjEnumList((u8*)&obj->mList2);
+            new (&obj->mList1) cf::CfObjEnumList;
+            new (&obj->mList2) cf::CfObjEnumList;
             obj->mInner1.vtable = (u32)lbl_eu_8052BDD8;
-            __ct__cf_CfObjEnumList((u8*)&obj->mInner1.mList);
+            new (&obj->mInner1.mList) cf::CfObjEnumList;
             u32 zero = 0;
             obj->mInner1.w3044 = zero;
             f32 fv = 0.0f;
@@ -575,7 +576,7 @@ void cf::CfObjectSelectorObj::create() {
             obj->mInner1.f3058 = fv;
             obj->mInner1.w3068 = zero;
             obj->mInner2.vtable = (u32)lbl_eu_8052BDD8;
-            __ct__cf_CfObjEnumList((u8*)&obj->mInner2.mList);
+            new (&obj->mInner2.mList) cf::CfObjEnumList;
             obj->mInner2.w3044 = zero;
             fv = 0.0f;
             obj->mInner2.w3048 = zero;

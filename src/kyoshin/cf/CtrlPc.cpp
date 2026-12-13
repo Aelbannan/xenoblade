@@ -594,7 +594,7 @@ void CtrlPc_InstallArtsAction(cf::CtrlPc* self, char arg1, char arg2) {
     if (arg2 != -1) {
         CfEnumListHolder holder;
         cf::CfObjEnumList* list = holder.get();
-        list->mPtrCount = 0;
+        list->mObjList.mCount = 0;
         list->mObjInfoCount = 0;
         if (arg2 == 0) {
             appendObjectById(holder.get(), self->player()->field_0x74);
@@ -643,7 +643,7 @@ u32 CtrlPc_FindSyncSource(cf::CtrlPc* self) {
     holder.get()->startEnumObjects(0x80000002, 0);
     holder.get()->filterInRange(self->player()->CfObject_getPosVector(), 0, radius);
     u32 id;
-    for (u32 i = 0; i < holder.get()->mPtrCount; i++) {
+    for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
         id = holder.get()->getObjectIdAt(i);
         if (((cf::CActorParam*)MapFx_ResolveOwner(findObjectById(id)))->CActorParam_isBattleLocked() == 0) {
             return id;

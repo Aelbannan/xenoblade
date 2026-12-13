@@ -4,7 +4,7 @@
  * @file code_800F42AC.hpp
  * @brief Class definition for the TU kyoshin/cf/code_800F42AC.
  *
- * This class contains methods from ScMain_GetRoundedMetric through Sc4798_GetSignedItemValue,
+ * This class contains methods from ScMain_GetRoundedMetric through CfCode_GetOptPtr0C,
  * all of which are in the cf namespace and precede CfObjEnumList.
  *
  * FULL_MATCH symbols in this TU:
@@ -126,18 +126,6 @@ struct ScMain {
     f32 field_830;               // 0x830 - float value
 };
 
-// ---------------------------------------------------------------------------
-// Object for Sc4798_GetSignedItemValue: a pointer table at offset 0x00 (indexed by the
-// function's 2nd argument) followed by a count field at 0x60C.
-// ---------------------------------------------------------------------------
-struct Sc4798Item {
-    u8 pad_00[0x14];             // 0x00
-    f32 v_14;                    // 0x14 - value returned (negated when active)
-};
-struct Sc4798 {
-    Sc4798Item* items[0x183];    // 0x000 - pointer table
-    s32 field_60C;               // 0x60C - comparison flag
-};
 
 // ---------------------------------------------------------------------------
 // Object for ScMain_IsDistinctFrom. `this` gives a pointer at 0x04; the 2nd argument
@@ -187,6 +175,5 @@ void ScMain_Reset(ScMain* self);
 int ScMain_GetSummedInt(ScMain* self);
 int ScMain_IsDistinctFrom(ScMain* other, Sc46C0Other* self);
 u32 ScMain_DecodeFlagPriority(ScMain* self);
-float Sc4798_GetSignedItemValue(Sc4798* self, int idx);
 extern "C" cf::CfUnknownSub* CfCode_GetSubObject(cf::CfCode800F42AC* self);
 void* CfCode_GetOptPtr0C(void* self);

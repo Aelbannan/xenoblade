@@ -118,21 +118,6 @@ struct CTaskGameObjSlots {
     u8 busy[4];    // +0x184 /* 0x184 */
 };
 
-// Field-offset view of the CfObjEnumList object. The shared
-// CfObjectEnumList.hpp omits the polymorphic reslist base (vtable at +0x00),
-// so its member offsets compile 4 low; this view matches the retail layout
-// (mPtrCount at +0x620, mObjInfoCount at +0x3030).
-struct CfObjEnumListFields {
-    u8 pad[0x620]; /* 0x00 */
-    u32 mPtrCount;          // +0x620 /* 0x620 */
-    u8 pad2[0x3030 - 0x624]; /* 0x624 */
-    u32 mObjInfoCount;      // +0x3030 /* 0x3030 */
-};
-
-// CfObjEnumList ctor called with the raw allocated buffer; returns the object
-// in r3 (retail reloc carries the recovered name __ct__cf_CfObjEnumList, not
-// C++ mangling).
-extern "C" cf::CfObjEnumList* __ct__cf_CfObjEnumList(cf::CfObjEnumList* self);
 // Object-registry slot finder / releaser (retail flat names; defined in this TU).
 void* CTaskGame_allocObjSlot();
 void CTaskGame_freeObjSlot(void* obj);

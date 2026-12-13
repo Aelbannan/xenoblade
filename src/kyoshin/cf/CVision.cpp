@@ -1759,7 +1759,7 @@ int CVision::setupVisionEngagement(void* obj, void* obj2) {
     {
         CfEnumListHolder vdlist;
         vdlist.get()->startEnumObjects(0x20, 0);
-        for (u32 i = 0; i < vdlist.get()->mPtrCount; i++) {
+        for (u32 i = 0; i < vdlist.get()->mObjList.mCount; i++) {
             void* elem = vdlist.get()->getObjectAt(i);
             void* actor = dynamic_cast<cf::CfObjectActor*>(static_cast<cf::CfObject*>(elem));
             if (actor != obj && actor != obj2) {
@@ -1867,7 +1867,7 @@ void CVision::driveVisionFxUpdates() {
         u32 off, i;
         i = 0;
         off = 0;
-        for (; i < vdlist.get()->mPtrCount; off += 0x4818, i++) {
+        for (; i < vdlist.get()->mObjList.mCount; off += 0x4818, i++) {
             void* elem = vdlist.get()->getObjectAt(i);
             void* obj = dynamic_cast<cf::CfObjectActor*>(static_cast<cf::CfObject*>(elem));
             if (obj == (void*)p1 || obj == (void*)p2) {
@@ -1902,7 +1902,7 @@ void CVision::driveVisionFxUpdates() {
     // [0xa1,0xa4] and [0xb8,0xb8] (visionEffectClassTable).
     CfEnumListHolder vdlist2;
     vdlist2.get()->startEnumObjects(0x80000, 0);
-    for (u32 i = 0; i < vdlist2.get()->mPtrCount; i++) {
+    for (u32 i = 0; i < vdlist2.get()->mObjList.mCount; i++) {
         void* elem = vdlist2.get()->getObjectAt(i);
         void* obj = dynamic_cast<cf::CfObjectEff*>(static_cast<cf::CfObject*>(elem));
         if (obj == 0) {
@@ -1930,7 +1930,7 @@ void CVision::teardownVisionFx(int releaseFx) {
     }
     CfEnumListHolder vdlist;
     vdlist.get()->startEnumObjects(0x328, 0);
-    for (u32 i = 0; i < vdlist.get()->mPtrCount; i++) {
+    for (u32 i = 0; i < vdlist.get()->mObjList.mCount; i++) {
         void* elem = vdlist.get()->getObjectAt(i);
         void* obj = dynamic_cast<cf::CfObjectModel*>(static_cast<cf::CfObject*>(elem));
         if (obj == 0) {
@@ -2093,7 +2093,7 @@ void routeVisionSlotFx(CVision* self, void* slotPtr, int mode, int voiceEnabled,
     if (mode != 0) {
         CfEnumListHolder vdlist;
         vdlist.get()->startEnumObjects(0x20, 0);
-        for (u32 i = 0; i < vdlist.get()->mPtrCount; i++) {
+        for (u32 i = 0; i < vdlist.get()->mObjList.mCount; i++) {
             CVisionBattleObj* obj = (CVisionBattleObj*)MapFx_ResolveOwner(vdlist.get()->getObjectAt(i));
             if (obj->vf308() == 3) {
                 obj->vf304(4);

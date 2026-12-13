@@ -86,8 +86,4 @@ int CtrlMoveEne_ConsumeTargetResolve(void* sub);
 // The two flat retail names are C-linkage definitions in CfObjectEnumList.cpp.
 void startEnumObjects(void* list, u32 a, u32 b);
 extern "C" void* getObjectIdAt(void* list, int idx);
-extern "C" void* __ct__800FB044(void* list, f32 f, void* obj, int a);
-void* __ct__800FAE3C(void* list, void* vec, int a);
-void* __ct__800FD0B4(void* list, int a);
-void* __ct__800FC4FC(void* list, f32 f, int a);
 #include "kyoshin/cf/CfObjectEnumListApi.hpp"  // rebuildByDistanceCone

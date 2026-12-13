@@ -11,6 +11,7 @@
 #include "kyoshin/cf/CtrlEnemy.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/CfEnumListHolder.hpp"
+#include "kyoshin/cf/CfObjectEnumList.hpp"
 
 namespace cf {
 class CtrlBase;
@@ -239,11 +240,12 @@ int CtrlEnemy_UnkFunc_80087EEC(cf::CtrlEnemy* self) {
     f32 lifted[3];
     f32 upVec[3];
     f32 probePos[3];
-    f32 anchor[3];
+    ml::CVec3 anchor;
     f64 powTmp;
     int i;
     int id;
     cf::CfObjectActor* obj;
+    ml::CVec3* pos;
     void* sub;
     cf::CfObjectActor* actor;
 
@@ -279,51 +281,51 @@ int CtrlEnemy_UnkFunc_80087EEC(cf::CtrlEnemy* self) {
             lifted[2] = sumTmp[2];
             src = &lifted[0];
         }
-        anchor[0] = src[0];
-        anchor[1] = src[1];
-        anchor[2] = src[2];
+        anchor.x = src[0];
+        anchor.y = src[1];
+        anchor.z = src[2];
     }
     CfEnumListHolder holder;
     switch (*self->field_0x80->CActorParam_UnkVirtualFunc113()) {
     case 1:
         startEnumObjects(holder.get(), 0x20, 0x900);
-        sub = self->field_0x80->CfObject_getPosVector();
+        pos = self->field_0x80->CfObject_getPosVector();
         powTmp = self->field_0x80->CfObject_getMoveHeadAngle();
         {
             f32 f270 = *self->field_0x80->CActorParam_UnkVirtualFunc119();
             f32 f268 = *self->field_0x80->CActorParam_UnkVirtualFunc117();
-            rebuildByDistanceCone(holder.get(), (ml::CVec3*)sub, 0, f268, f270,
+            rebuildByDistanceCone(holder.get(), pos, 0, f268, f270,
                           (f32)powTmp);
         }
-        __ct__800FAE3C(holder.get(), anchor, 0);
+        holder.get()->filterLineOfSight(&anchor, 0);
         break;
     case 2:
         startEnumObjects(holder.get(), 0x20, 0xa00);
-        sub = self->field_0x80->CfObject_getPosVector();
+        pos = self->field_0x80->CfObject_getPosVector();
         {
             f32 f268 = *self->field_0x80->CActorParam_UnkVirtualFunc117();
-            __ct__800FB044(holder.get(), f268, sub, 0);
+            holder.get()->filterInRange(pos, 0, f268);
         }
-        __ct__800FAE3C(holder.get(), anchor, 0);
+        holder.get()->filterLineOfSight(&anchor, 0);
         break;
     case 3:
         startEnumObjects(holder.get(), 0x20, 0x800);
-        sub = self->field_0x80->CfObject_getPosVector();
+        pos = self->field_0x80->CfObject_getPosVector();
         {
             f32 f268 = *self->field_0x80->CActorParam_UnkVirtualFunc117();
-            __ct__800FB044(holder.get(), f268, sub, 0);
+            holder.get()->filterInRange(pos, 0, f268);
         }
-        __ct__800FD0B4(holder.get(), 0);
-        __ct__800FAE3C(holder.get(), anchor, 0);
+        holder.get()->filterArtsKind(0);
+        holder.get()->filterLineOfSight(&anchor, 0);
         break;
     case 4:
         startEnumObjects(holder.get(), 0x20, 0x800);
-        sub = self->field_0x80->CfObject_getPosVector();
+        pos = self->field_0x80->CfObject_getPosVector();
         {
             f32 f268 = *self->field_0x80->CActorParam_UnkVirtualFunc117();
-            __ct__800FB044(holder.get(), f268, sub, 0);
+            holder.get()->filterInRange(pos, 0, f268);
         }
-        __ct__800FC4FC(holder.get(), 0.15f, 0);
+        holder.get()->filterValueBelow(0, 0.15f);
         break;
     }
     // Scan candidates: nearest eligible enemy wins.
@@ -395,7 +397,7 @@ int CtrlEnemy_UnkFunc_80087EEC(cf::CtrlEnemy* self) {
 // the enemy's vtable-0x2E8 action object if found. Gate: the battle actor
 // must report a nonzero +0x260 state and the battle manager must be idle
 // (slot 0x28 with 0x1000). The list is filtered to 0x80000000 entries and
-// the sub-object slot-0xAC position feeds the 800FB044 target ctor first.
+// the sub-object slot-0xAC position feeds filterInRange first.
 int CtrlEnemy_UnkFunc_80088620(cf::CtrlEnemy* ctrlEnemy) {
     if (ctrlEnemy->field_0x80->CActorParam_UnkVirtualFunc115() == 0) return 0;
     if (((cf::CBattleManager*)cf::CBattleManager::getInstance())->CheckUnk84Flag(0x1000) !=
@@ -407,7 +409,7 @@ int CtrlEnemy_UnkFunc_80088620(cf::CtrlEnemy* ctrlEnemy) {
     startEnumObjects(holder.get(), 0x80000000, 0);
     ml::CVec3* pos = ctrlEnemy->field_0x80->CfObject_getPosVector();
     f32 gauge = *ctrlEnemy->field_0x80->CActorParam_UnkVirtualFunc117();
-    __ct__800FB044(holder.get(), gauge, pos, 0);
+    holder.get()->filterInRange(pos, 0, gauge);
     for (u32 i = 0; i < ((cf::CVisionEnumList*)holder.get())->count; i++) {
         cf::CfObjectActor* obj = (cf::CfObjectActor*)MapFx_ResolveOwner(
             findObjectById((int)getObjectIdAt(holder.get(), i)));

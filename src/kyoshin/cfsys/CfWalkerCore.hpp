@@ -2,6 +2,8 @@
 
 #include <types.h>
 
+namespace ml { struct CVec3; }
+
 // Move-sub view of the walker's battle object, split out of
 // CfObjectImplWalker.hpp so TUs that only need the class (pluginBtl) do not
 // inherit that header's C++-linkage function decls (they clash with the
@@ -59,7 +61,7 @@ public:
     virtual void mA0();                        // index 38
     virtual void mA4();                        // index 39
     virtual void mA8();                        // index 40
-    virtual void* mAC();                       // index 41 -> vtable 0xAC
+    virtual ml::CVec3* mAC();                  // index 41 -> vtable 0xAC
     virtual void mB0();                        // index 42
     virtual void mB4();                        // index 43
     virtual void mB8();                        // index 44

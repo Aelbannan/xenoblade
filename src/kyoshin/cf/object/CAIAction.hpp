@@ -278,15 +278,6 @@ extern "C" void* getObjectAt(void*, u32);
 extern "C" void* getEntryAt(void*, u32);
 extern "C" void sortEntriesByDistance(void*, void*);
 extern "C" void resortByActorValue(void*);
-extern "C" void __ct__800FC040(void*, u32, u32, u32);
-extern "C" void __ct__800FC19C(void*, u32, u32);
-extern "C" void __ct__800FC648(void*, u32, f32);
-extern "C" void __ct__800FC790(void*, u32, f32);
-extern "C" void __ct__800FC8DC(void*, u32, f32);
-extern "C" void __ct__800FCA24(void*, void*, u32);
-extern "C" void __ct__800FCB80(void*, void*, u32);
-extern "C" void __ct__800FCD10(void*, void*, u32);
-extern "C" void __ct__800FD250(void*);
 namespace cf { class CfObject; }
 void* firstReslistB28();
 extern "C" cf::CfObject* nextReslistB28(cf::CfObject* obj);

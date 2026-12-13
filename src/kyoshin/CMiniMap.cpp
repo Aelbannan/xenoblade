@@ -107,6 +107,7 @@ void MiniMapUpdateSubobject(CMiniMap* self);
 namespace nw4r { namespace db { void Panic(const char* file, int line, const char* fmt, ...); } }
 namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 #include "kyoshin/plugin/ocBdat.hpp"
+#include "kyoshin/cf/CfObjectEnumList.hpp"
 
 // ---- retail data symbols (small-data / absolute addressing per retail) ----
 u32 spMiniMap2;
@@ -124,12 +125,10 @@ extern "C" {
 
 u32 Bdat_GetMaxRow_B1EC(void*);
 void startEnumObjects(void* list, u32 type, u32 filter);
-void* __ct__800FB044(void* list, f32, void* obj, int);
 void* prepareReslistArg(int);
 
 
 void* prepareReslistC28();
-u32 getObjectIdAt(void* list, u32 index);
 
 void CollObjScaledVecSum(ml::CVec3* out, void* obj);
 void bdatGetPosXYZ(ml::CVec3* out, u32 index);
@@ -592,8 +591,8 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
     list = (MiniMapEnumList*)holder.get();
     startEnumObjects(list, 0xB00, 0);
     {
-        void* playerPos = cf::CfGameManager::getPlayer(0)->CfObject_getPosVector();
-        __ct__800FB044(holder.get(), 36.0f * self->m20, playerPos, 0);
+        ml::CVec3* playerPos = cf::CfGameManager::getPlayer(0)->CfObject_getPosVector();
+        holder.get()->filterInRange(playerPos, 0, 36.0f * self->m20);
     }
     if (sMiniMapFrameCounter++ > 30) {
         sMiniMapFrameCounter = 0;

@@ -502,7 +502,6 @@ extern void getCfObjectPc(cf::CfObjectMove* moveObj);
 extern "C" u8 lbl_eu_80573EEC[];
 
 
-extern "C" void* __ct__800FB044(void* list, f32 f, void* obj, int kind);
 extern "C" float calcBattleDamage(void* obj, void* target, void* source);
 
 
@@ -541,7 +540,6 @@ extern "C" void CCharVoiceMan_CheckAutoTalk(void*);
 extern "C" void CCharVoiceMan_EnqueueDownedActorVoice(void*);
 extern "C" void SysWinLog_AdvanceOwnerLadder(void*);
 void CCharVoiceMan_EnqueueFreqAndLevelVoice(void*);
-extern "C" void __ct__800FBA18(void*, f32, f32, f32, s32);
 extern "C" void rebuildByDualCone(void*, void*, f32, f32, f32, f32, f32, s32);
 void dispatchBattleAI(void*, void*, void*, void*);
 extern "C" void* getObjectIdAt(void*, int);
@@ -2849,37 +2847,37 @@ extern "C" void initBattleActorState(void* self_, void* actor_, u32 param) {
         case 1:
             startEnumObjects(holder.get(), tblWord, 0x1000);
             rebuildByDistanceCone(holder.get(), &hitPos, dmgKind, power, range, gauge);
-            __ct__800FB044(holder.get(), power, &hitPos, 0);
+            holder.get()->filterInRange(&hitPos, 0, power);
             break;
         case 2:
             startEnumObjects(holder.get(), tblWord, 0x1000);
             rebuildByDistanceCone(holder.get(), &hitPos, dmgKind, power, range,
                           gauge + ml::pi);
-            __ct__800FB044(holder.get(), power, &hitPos, 0);
+            holder.get()->filterInRange(&hitPos, 0, power);
             break;
         case 3:
             startEnumObjects(holder.get(), tblWord, 0x1000);
             rebuildByDualCone(holder.get(), &hitPos, power, range,
                           gauge + ml::pi * 0.5f, range,
                           gauge - ml::pi * 0.5f, dmgKind);
-            __ct__800FB044(holder.get(), power, &hitPos, 0);
+            holder.get()->filterInRange(&hitPos, 0, power);
             break;
         case 4:
             startEnumObjects(holder.get(), tblWord, 0x1000);
-            __ct__800FB044(holder.get(), power, &hitPos, dmgKind);
+            holder.get()->filterInRange(&hitPos, dmgKind, power);
             break;
         case 5: {
             range = (f32)subObj->field_64 / 100.0f;
             startEnumObjects(holder.get(), tblWord, 0x1000);
-            __ct__800FBA18(holder.get(), power, range, gauge, dmgKind);
-            __ct__800FB044(holder.get(), power, &hitPos, 0);
+            holder.get()->filterInSweep(&hitPos, power, range, gauge, dmgKind);
+            holder.get()->filterInRange(&hitPos, 0, power);
             break;
         }
         case 6: {
             range = (f32)subObj->field_64 / 100.0f;
-            void* pos = ((cf::CfObject*)static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)res))->CfObject_getPosVector();
+            ml::CVec3* pos = ((cf::CfObject*)static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)res))->CfObject_getPosVector();
             startEnumObjects(holder.get(), tblWord, 0x1000);
-            __ct__800FB044(holder.get(), range, pos, dmgKind);
+            holder.get()->filterInRange(pos, dmgKind, range);
             break;
         }
         case 7:
@@ -9939,10 +9937,10 @@ extern "C" s32 func_800EC918(void* btlMgr, void* pc, void* accessor, void* event
             CfEnumListHolder holder;
             startEnumObjects(holder.get(), 0x100, 0);  // li r4,0x100; li r5,0
 
-            void* idObj = ((cf::CfObjectActor*)pc)->CfObject_getPosVector();   // slot 0xAC
+            ml::CVec3* idObj = ((cf::CfObjectActor*)pc)->CfObject_getPosVector();   // slot 0xAC
 
-            // __ct__800FB044(list, f28b, idObj, 8)
-            __ct__800FB044(holder.get(), f28b, idObj, 8);
+            // filterInRange(list, f28b, idObj, 8)
+            holder.get()->filterInRange(idObj, 8, f28b);
 
             for (u32 i = 0; i < holder.get()->mPtrCount; i++) {
                 void* actorAcc = MapFx_ResolveOwner(getObjectAt(holder.get(), i));
@@ -10270,16 +10268,16 @@ extern "C" s32 func_800EC918(void* btlMgr, void* pc, void* accessor, void* event
             CfEnumListHolder holder;
 
             // Pass 1 (0x800F14B4-0x800F15C0): filter (0x20, 0x800) then
-            // __ct__800FB044(list, f28, pc->subIdent->vfAC(), 0);
+            // filterInRange(list, f28, pc->subIdent->vfAC(), 0);
             // apply event 0x58 to every listed actor via recursion.
             {
                 cf::CfObjEnumList* list = holder.get();
                 startEnumObjects(list, 0x20, 0x800);
 
-                void* idObj = ((cf::CfObjectActor*)pc)->CfObject_getPosVector();
+                ml::CVec3* idObj = ((cf::CfObjectActor*)pc)->CfObject_getPosVector();
 
                 list = holder.get();
-                __ct__800FB044(list, f28, idObj, 0);
+                list->filterInRange(idObj, 0, f28);
 
                 for (u32 i = 0;; i++) {
                     cf::CfObjEnumList* l = holder.get();
@@ -10308,16 +10306,16 @@ extern "C" s32 func_800EC918(void* btlMgr, void* pc, void* accessor, void* event
             f32 f29 = CBattleMan_ApplyStatusRate((u8*)pc, tgt);
 
             // Pass 3 (0x800F1624-0x800F1714): refilter (0x100, 0) then
-            // __ct__800FB044(list, f28, pc->subIdent->vfAC(), 8);
+            // filterInRange(list, f28, pc->subIdent->vfAC(), 8);
             // apply scaled arts damage to each listed actor.
             {
                 cf::CfObjEnumList* list = holder.get();
                 startEnumObjects(list, 0x100, 0);
 
-                void* idObj = ((cf::CfObjectActor*)pc)->CfObject_getPosVector();
+                ml::CVec3* idObj = ((cf::CfObjectActor*)pc)->CfObject_getPosVector();
 
                 list = holder.get();
-                __ct__800FB044(list, f28, idObj, 8);
+                list->filterInRange(idObj, 8, f28);
 
                 for (u32 i = 0;; i++) {
                     cf::CfObjEnumList* l = holder.get();

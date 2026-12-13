@@ -64,6 +64,7 @@ static PluginFuncData sBtlPluginFuncs[] = {
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cf/object/CAIActionApi.hpp"
+#include "kyoshin/cf/CfObjectEnumList.hpp"
 
 namespace cf {
 // Intrusive ring-list node used by CBattleManager's unit list (sentinel at +0x8).
@@ -97,10 +98,8 @@ struct BtlVisionSlotView { u8 _00[0x219C]; u8 visionSlot; };
 // kyoshin/code_801862C0.hpp.)
 extern "C" {
     // Enum list operations
-    void __ct__800FC32C(void* list, int a, int b, int c);
 
     // List init with filter (isEnd)
-    void __ct__800FC32C(void* list, int a, int b, int c);
 
     // Camera / selector helpers
 
@@ -181,7 +180,7 @@ int isEnd(VMThread* pThread) {
     if (count == 0) {
         CfEnumListHolder holder(0x20, 0x800);
         cf::CfObjEnumList* list = holder.get();
-        __ct__800FC32C(list, 3, 4, 0);
+        list->filterActorStatus(3, 4, 0);
         list = holder.get();
         if (((CfMoveEnumList*)list)->field_620 != 0) {
             result = 1;

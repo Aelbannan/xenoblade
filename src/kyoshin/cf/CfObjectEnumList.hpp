@@ -50,6 +50,29 @@ public:
     u32 field_3038;
     CScn* field_303C;
     void runEnumObjects(int flags, u32 options);
+
+    // Filters: rebuild mPtrArray from a snapshot, marking rejected entries
+    // in sObjInfo::field_18. Options bit 1 inverts the test, bit 0 keeps
+    // marked entries in the list.
+    void filterOnScreen(CScn* scene, u32 options);
+    void filterLineOfSight(ml::CVec3* eye, u32 options);
+    void filterInRange(ml::CVec3* spot, u32 options, float range);
+    void filterInSweep(ml::CVec3* spot, float range, float threshold, float angle,
+                       u32 options);
+    void filterBattleStatus(u32 tag, u32 options);
+    void filterBattleStatus(u32 tag1, u32 tag2, u32 options);
+    void filterActorStatus(u32 kind, u32 options);
+    void filterActorStatus(u32 kind1, u32 kind2, u32 options);
+    void filterValueBelow(u32 options, float threshold);
+    void filterValueAtLeast(u32 options, float threshold);
+    void filterValue2Below(u32 options, float threshold);
+    void filterValue2AtLeast(u32 options, float threshold);
+    void filterNotTargeting(u32 actorId, u32 options);
+    void filterNotEngaged(u32 actorId, u32 options);
+    void filterHasRival(u32 actorId, u32 options);
+    void filterArtsGroup(int group, u32 options);
+    void filterArtsKind(u32 options);
+    void removeMarked();
 };
 
 } // namespace cf
@@ -227,21 +250,14 @@ extern "C" int ColiCheckMoveScaled(void* self, void* spot, float a, float b, flo
 // ColiQuerySegment (object enum probe) is declared above; do not redeclare here.
 extern "C" int ColiCheckMoveGate(void* self, void* spot, float threshold); // distance probe on aux+0x60C block
 
-// List-rebuild constructors defined in CfObjectEnumList.cpp. Their retail
-// linker names are flat, so callers take these canonical declarations from
-// the owning header instead of keeping per-TU copies.
 // Flat-name entry points defined in this TU; their one canonical declaration
 // lives in the API header so callers need not pull in the class views below.
 #include "kyoshin/cf/CfObjectEnumListApi.hpp"
 
-extern "C" void __ct__800FBF08(cf::CfObjEnumList* list, u32 tag, u32 flags);
-extern "C" void __ct__800FC4FC(cf::CfObjEnumList* list, u32 flags, float threshold);
-extern "C" void __ct__800FCF1C(cf::CfObjEnumList* list, int arg1, u32 options);
-
 // sEneColiProbe is declared once in the monolib coli owner header.
 #include "monolib/coli/code_804B2FF0.hpp"
 
-// Data import used by the list-rebuild ctor __ct__800FD250
+// Data import used by removeMarked
 // descriptor table; only its address is taken, at +0 and +8).
 extern u8 gCfEnumListSortDispatch[0x20];
 
@@ -256,7 +272,7 @@ extern u8 lbl_eu_8052BD80[0xC];
 // .sdata2 float constant (shared sdata2 pool, loaded via sda21).
 extern const float lbl_eu_80666EF0;   // -1.0f (sdata2 word)
 
-// 3x3 rotation matrix helper used by the segment-probe ctor __ct__800FBA18
+// 3x3 rotation matrix helper used by filterInSweep
 // (Y-rotation rows: [c,0,s] / [0,1,0] / [-s,0,c]).
 struct EnumRotMtx33 {
     float _00, _01, _02;
@@ -264,7 +280,7 @@ struct EnumRotMtx33 {
     float _20, _21, _22;
 };
 
-// nw4r db warning strings used by __ct__800FBA18's non-finite distance guard
+// nw4r db warning strings used by filterInSweep's non-finite distance guard
 // (file string, line 0x273, format string).
 
 // .bss probe-offset table written by probePartnerSegment (12 floats).

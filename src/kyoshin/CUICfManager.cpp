@@ -640,7 +640,6 @@ extern "C" {
 // extern declarations come from CfGameManagerData.hpp (via CMiniMap.hpp).
 
 
-void* __ct__800FB044(void* list, f32, void* obj, int);
 void* getObjectIdAt(void* list, int index); // *slot -> object*
 
  // &mInitSlots[0].unk04
@@ -670,9 +669,10 @@ void CUICfManager::Move() {
     int capacity;
     _reslist_node<void*>* startNode;
     _reslist_node<void*>* temp;
-    void* party;
-    void* list;
+    cf::CfObjectMove* party;
+    cf::CfObjEnumList* list;
     void* partyHandle;
+    ml::CVec3* partyPos;
     void* qpos;
     void* pose;
     void* slot;
@@ -985,12 +985,9 @@ after_flags:
         list = holder.get();
         startEnumObjects(list, 0x130, 0);
         party = cf::CfGameManager::getPlayer(0);
-        {
-            void** vt = *reinterpret_cast<void***>(party);
-            partyHandle = reinterpret_cast<CUICfVPtrFn>(vt[0xAC / 4])(party);  // DEBT(callcast): manual vtable slot-0xAC dispatch cast; retail uses r12 ABI
-        }
+        partyPos = party->CfObject_getPosVector();
         list = holder.get();
-        __ct__800FB044(list, 100.0f, partyHandle, 0);
+        list->filterInRange(partyPos, 0, 100.0f);
 
         pose = unk11C->findCamera(-1);
         posA[0] = *reinterpret_cast<f32*>((u8*)pose + 0x10c);
@@ -4083,7 +4080,7 @@ extern "C" int CUICfManager_checkMenuOpenGate(u8* singleton) {
     {
         CfEnumListHolder holder(0x20, 0x800);
         enumList = holder.get();
-        __ct__800FC32C(reinterpret_cast<u8*>(enumList), 3, 4, 0);
+        enumList->filterActorStatus(3, 4, 0);
         enumList = holder.get();
         if (enumList->mPtrCount == 0) {
             return 2;

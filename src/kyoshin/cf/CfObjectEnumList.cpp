@@ -1313,18 +1313,18 @@ extern "C" void sortEntriesByScreenX(cf::CfObjEnumList* self) {
     }
 }
 
-// __ct__800FA9B4: rebuild the list by projecting every object position through
+// filterOnScreen: rebuild the list by projecting every object position through
 // the scene's view transform: CScn::findCamera/CScn::getView fetch the pose block
 // and view frame, CamMan_ProjectToScreen writes the view-space position into info+8 for
 // two probe slots, then a screen-rect gate (getFrame2ViewOffset), the coli
 // probe ScnRes_SegQueryForward_E348 on t[k]+border-offset, and the global ColiQuerySegment
 // probe decide acceptance.  Accepted entries get the 0x10 mark bit; every
 // entry is re-appended.
-void __ct__800FA9B4(cf::CfObjEnumList* list, CScn* scene, u32 options) {
-    u32 count = list->mPtrCount;
+void cf::CfObjEnumList::filterOnScreen(CScn* scene, u32 options) {
+    u32 count = mPtrCount;
     u32 markInvert = options & 2;   // option bit 2 flips the 0x10 marking
     // Remember the scene pointer in the trailing field for later refreshes.
-    list->field_303C = scene;
+    field_303C = scene;
     if (count == 0) {
         return;
     }
@@ -1346,12 +1346,12 @@ void __ct__800FA9B4(cf::CfObjEnumList* list, CScn* scene, u32 options) {
     };
     Ctx ctx;
     *reinterpret_cast<CopyArr*>(ctx.arr) =
-        *reinterpret_cast<CopyArr*>(list->mPtrArray);
+        *reinterpret_cast<CopyArr*>(mPtrArray);
     ctx.count = count;
     ctx.descHi = &gCfEnumListSortDispatch[8];
     ctx.descLo = &gCfEnumListSortDispatch[0];
-    ctx.sortFlag = list->field_062C;
-    list->mPtrCount = 0;
+    ctx.sortFlag = field_062C;
+    mPtrCount = 0;
 
     struct SRect16 {
         s16 x, y, w, h;
@@ -1446,17 +1446,17 @@ void __ct__800FA9B4(cf::CfObjEnumList* list, CScn* scene, u32 options) {
         if (mark) {
             p->field_18 |= 0x10;
         }
-        list->mPtrArray[list->mPtrCount++] = p;
+        mPtrArray[mPtrCount++] = p;
     }
 }
 
-// __ct__800FAE3C: rebuild the object list keeping only entries whose position
+// filterLineOfSight: rebuild the object list keeping only entries whose position
 // is NOT accepted by the collision probe: ScnRes_SegQueryForward_E348(arg1, pos, 0x44A45,
 // 0, 0), falling back to ColiQuerySegment(globalProbe, pos, arg1, 1, 0).  The
 // position comes from vtable 0x12C(0x64)/0x128 (floats at +0xC/+0x1C/+0x2C)
 // or, if those return null, vtable 0xAC (plain vec3).  Mark bit 0x10.
-void __ct__800FAE3C(cf::CfObjEnumList* list, ml::CVec3* arg1, u32 options) {
-    if (list->mPtrCount == 0) {
+void cf::CfObjEnumList::filterLineOfSight(ml::CVec3* arg1, u32 options) {
+    if (mPtrCount == 0) {
         return;
     }
     struct RebuildCtx {
@@ -1471,12 +1471,12 @@ void __ct__800FAE3C(cf::CfObjEnumList* list, ml::CVec3* arg1, u32 options) {
     };
     RebuildCtx ctx;
     *reinterpret_cast<CopyArr*>(ctx.arr) =
-        *reinterpret_cast<CopyArr*>(list->mPtrArray);
-    ctx.count = list->mPtrCount;
+        *reinterpret_cast<CopyArr*>(mPtrArray);
+    ctx.count = mPtrCount;
     ctx.a = gCfEnumListSortDispatch;
     ctx.b = gCfEnumListSortDispatch + 8;
-    ctx.field = list->field_062C;
-    list->mPtrCount = 0;
+    ctx.field = field_062C;
+    mPtrCount = 0;
     u32 n = ctx.count;
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.arr[i];
@@ -1521,25 +1521,25 @@ void __ct__800FAE3C(cf::CfObjEnumList* list, ml::CVec3* arg1, u32 options) {
         if (flag) {
             p->field_18 |= 0x10;
             if (options & 1) {
-                list->mPtrArray[list->mPtrCount++] = p;
+                mPtrArray[mPtrCount++] = p;
             }
         } else {
-            list->mPtrArray[list->mPtrCount++] = p;
+            mPtrArray[mPtrCount++] = p;
         }
     }
 }
 
-// __ct__800FB044: rebuild the object list by distance from spot.  dist =
+// filterInRange: rebuild the object list by distance from spot.  dist =
 // PSVECMag(obj->CfObject_getPosVector() - spot), minus aux->field_63C when aux exists.  The
 // entry is marked 0x20 / kept when dist < threshold and either the aux cone
 // probe accepts (ColiCheckMoveGate on aux+0x60C, accept-on-zero) or the
 // probePartnerSegment fallback accepts (also inverted, options bit 3).  Options
 // bit 1 inverts the final decision; kept entries are only re-appended when
 // options bit 0 is set.
-void __ct__800FB044(cf::CfObjEnumList* list, ml::CVec3* spot, u32 options,
+void cf::CfObjEnumList::filterInRange(ml::CVec3* spot, u32 options,
                     float threshold) {
     u32 invert = options & 2;
-    if (list->mPtrCount == 0) {
+    if (mPtrCount == 0) {
         return;
     }
     // Rebuild context: the retail frame places a never-written leading word,
@@ -1559,12 +1559,12 @@ void __ct__800FB044(cf::CfObjEnumList* list, ml::CVec3* spot, u32 options,
     };
     RebuildCtx ctx;
     *reinterpret_cast<CopyArr*>(ctx.arr) =
-        *reinterpret_cast<CopyArr*>(list->mPtrArray);
-    ctx.count = list->mPtrCount;
+        *reinterpret_cast<CopyArr*>(mPtrArray);
+    ctx.count = mPtrCount;
     ctx.a = gCfEnumListSortDispatch;
     ctx.b = gCfEnumListSortDispatch + 8;
-    ctx.field = list->field_062C;
-    list->mPtrCount = 0;
+    ctx.field = field_062C;
+    mPtrCount = 0;
     for (u32 i = 0; i < ctx.count; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.arr[i];
         CfEnumObject* obj = reinterpret_cast<CfEnumObject*>(p->object);
@@ -1596,7 +1596,7 @@ void __ct__800FB044(cf::CfObjEnumList* list, ml::CVec3* spot, u32 options,
                        spot, threshold) == 0;
         }
         if (!flag && (options & 8)) {
-            flag = probePartnerSegment(list, aux, spot) == 0;
+            flag = probePartnerSegment(this, aux, spot) == 0;
         }
         if (invert) {
             flag = !flag;
@@ -1604,10 +1604,10 @@ void __ct__800FB044(cf::CfObjEnumList* list, ml::CVec3* spot, u32 options,
         if (flag) {
             p->field_18 |= 0x20;
             if (options & 1) {
-                list->mPtrArray[list->mPtrCount++] = p;
+                mPtrArray[mPtrCount++] = p;
             }
         } else {
-            list->mPtrArray[list->mPtrCount++] = p;
+            mPtrArray[mPtrCount++] = p;
         }
     }
 }
@@ -1812,7 +1812,7 @@ extern "C" void rebuildByDualCone(cf::CfObjEnumList* self, ml::CVec3* spot, u32 
     }
 }
 
-// __ct__800FBA18: rebuild the list against a segment probe.  Two points are
+// filterInSweep: rebuild the list against a segment probe.  Two points are
 // built ahead of spot along heading `angle`: PA at distance `threshold` and PB
 // at distance `range` (both via a Y-rotation matrix applied to (0,0,d)).
 // Each entry's actor position is projected onto the PA-PB segment (t clamped
@@ -1824,9 +1824,9 @@ extern "C" void rebuildByDualCone(cf::CfObjEnumList* self, ml::CVec3* spot, u32 
 // probePartnerSegment fallback (options bit 3) double-checks them.  Options bit 1
 // inverts; rejected entries get the 0x70 mark and are only re-appended when
 // options bit 0 is set.
-void __ct__800FBA18(cf::CfObjEnumList* list, ml::CVec3* spot, float range,
+void cf::CfObjEnumList::filterInSweep(ml::CVec3* spot, float range,
                     float threshold, float angle, u32 options) {
-    u32 count = list->mPtrCount;
+    u32 count = mPtrCount;
     if (count == 0) {
         return;
     }
@@ -1844,12 +1844,12 @@ void __ct__800FBA18(cf::CfObjEnumList* list, ml::CVec3* spot, float range,
     };
     RebuildCtx ctx;
     *reinterpret_cast<CopyArr*>(ctx.arr) =
-        *reinterpret_cast<CopyArr*>(list->mPtrArray);
-    ctx.count = list->mPtrCount;
+        *reinterpret_cast<CopyArr*>(mPtrArray);
+    ctx.count = mPtrCount;
     ctx.lo = &gCfEnumListSortDispatch[0];
     ctx.hi = &gCfEnumListSortDispatch[8];
-    ctx.field = list->field_062C;
-    list->mPtrCount = 0;
+    ctx.field = field_062C;
+    mPtrCount = 0;
 
     ml::CVec3 vb;
     vb.x = 0.0f;
@@ -1949,28 +1949,28 @@ void __ct__800FBA18(cf::CfObjEnumList* list, ml::CVec3* spot, float range,
             }
         }
         if (rejected && (options & 8)) {
-            rejected = probePartnerSegment(list, aux, spot) == 0;
+            rejected = probePartnerSegment(this, aux, spot) == 0;
         }
         if (invert) {
             rejected = !rejected;
         }
         if (!rejected) {
-            list->mPtrArray[list->mPtrCount++] = p;
+            mPtrArray[mPtrCount++] = p;
         } else {
             p->field_18 |= 0x70;
             if (options & 1) {
-                list->mPtrArray[list->mPtrCount++] = p;
+                mPtrArray[mPtrCount++] = p;
             }
         }
     }
 }
 
-// __ct__800FBF08: rebuild the object list filtering entries through the
+// filterBattleStatus: rebuild the object list filtering entries through the
 // arts-state gate: (CfEnumActor*)MapFx_ResolveOwner(object) then isBattleStatusActive(actor+8, tag).
 // flags bit 1 inverts the accept decision; accepted entries get the 0x70
 // mark and are only re-appended when flags bit 0 is set.
-void __ct__800FBF08(cf::CfObjEnumList* list, u32 tag, u32 flags) {
-    if (list->mPtrCount == 0) {
+void cf::CfObjEnumList::filterBattleStatus(u32 tag, u32 flags) {
+    if (mPtrCount == 0) {
         return;
     }
     struct RebuildCtx {
@@ -1985,12 +1985,12 @@ void __ct__800FBF08(cf::CfObjEnumList* list, u32 tag, u32 flags) {
     };
     RebuildCtx ctx;
     *reinterpret_cast<CopyArr*>(ctx.arr) =
-        *reinterpret_cast<CopyArr*>(list->mPtrArray);
-    ctx.count = list->mPtrCount;
+        *reinterpret_cast<CopyArr*>(mPtrArray);
+    ctx.count = mPtrCount;
     ctx.b = gCfEnumListSortDispatch;
     ctx.a = gCfEnumListSortDispatch + 8;
-    ctx.field = list->field_062C;
-    list->mPtrCount = 0;
+    ctx.field = field_062C;
+    mPtrCount = 0;
     // Explicit walk pointer + counter: keeps the pointer-register init at the
     // declaration point, ahead of the flag-mask extraction (retail order).
     cf::CfObjEnumList::sObjInfo** it = &ctx.arr[0];
@@ -2014,19 +2014,19 @@ void __ct__800FBF08(cf::CfObjEnumList* list, u32 tag, u32 flags) {
             if (!appendMarked) {
                 continue;
             }
-            list->mPtrArray[list->mPtrCount++] = p;
+            mPtrArray[mPtrCount++] = p;
         } else {
-            list->mPtrArray[list->mPtrCount++] = p;
+            mPtrArray[mPtrCount++] = p;
         }
     }
 }
 
-// __ct__800FC040: rebuild the object list keeping only entries whose actor
+// filterBattleStatus(2-tag): rebuild the object list keeping only entries whose actor
 // fails BOTH tag probes (isBattleStatusActive with tag1 and tag2).  options bit 1
 // inverts the keep decision; rejected entries get the 0x70 mark and are only
 // re-appended when options bit 0 is set.
-extern "C" void __ct__800FC040(cf::CfObjEnumList* list, u32 tag1, u32 tag2, u32 options) {
-    if (list->mPtrCount == 0) {
+void cf::CfObjEnumList::filterBattleStatus(u32 tag1, u32 tag2, u32 options) {
+    if (mPtrCount == 0) {
         return;
     }
     // Rebuild context: snapshot of the array plus a sort descriptor
@@ -2045,12 +2045,12 @@ extern "C" void __ct__800FC040(cf::CfObjEnumList* list, u32 tag1, u32 tag2, u32 
     };
     RebuildCtx ctx;
     *reinterpret_cast<CopyArr*>(ctx.arr) =
-        *reinterpret_cast<CopyArr*>(list->mPtrArray);
-    ctx.count = list->mPtrCount;
+        *reinterpret_cast<CopyArr*>(mPtrArray);
+    ctx.count = mPtrCount;
     ctx.a = gCfEnumListSortDispatch;
     ctx.b = gCfEnumListSortDispatch + 8;
-    ctx.field = list->field_062C;
-    list->mPtrCount = 0;
+    ctx.field = field_062C;
+    mPtrCount = 0;
     u32 n = ctx.count;
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.arr[i];
@@ -2070,20 +2070,20 @@ extern "C" void __ct__800FC040(cf::CfObjEnumList* list, u32 tag1, u32 tag2, u32 
         if (rejected) {
             p->field_18 |= 0x70;
             if (options & 1) {
-                list->mPtrArray[list->mPtrCount++] = p;
+                mPtrArray[mPtrCount++] = p;
             }
         } else {
-            list->mPtrArray[list->mPtrCount++] = p;
+            mPtrArray[mPtrCount++] = p;
         }
     }
 }
 
-// __ct__800FC19C: rebuild the object list keeping only entries whose actor's
+// filterActorStatus: rebuild the object list keeping only entries whose actor's
 // arts-state gate (testActorStatus on the slot-0x30 word, queried with arg1)
 // reports failure; when arg1 == 0x1C and the gate passed, additionally
 // require the embedded move sub-object's vtable-0x84 result to be non-zero.
-extern "C" void __ct__800FC19C(cf::CfObjEnumList* list, u32 arg1, u32 options) {
-    if (list->mPtrCount == 0) {
+void cf::CfObjEnumList::filterActorStatus(u32 arg1, u32 options) {
+    if (mPtrCount == 0) {
         return;
     }
     struct RebuildCtx {
@@ -2098,12 +2098,12 @@ extern "C" void __ct__800FC19C(cf::CfObjEnumList* list, u32 arg1, u32 options) {
     };
     RebuildCtx ctx;
     *reinterpret_cast<CopyArr*>(ctx.arr) =
-        *reinterpret_cast<CopyArr*>(list->mPtrArray);
-    ctx.count = list->mPtrCount;
+        *reinterpret_cast<CopyArr*>(mPtrArray);
+    ctx.count = mPtrCount;
     ctx.a = gCfEnumListSortDispatch;
     ctx.b = gCfEnumListSortDispatch + 8;
-    ctx.field = list->field_062C;
-    list->mPtrCount = 0;
+    ctx.field = field_062C;
+    mPtrCount = 0;
     u32 n = ctx.count;
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.arr[i];
@@ -2124,20 +2124,20 @@ extern "C" void __ct__800FC19C(cf::CfObjEnumList* list, u32 arg1, u32 options) {
         if (rejected) {
             p->field_18 |= 0x70;
             if (options & 1) {
-                list->mPtrArray[list->mPtrCount++] = p;
+                mPtrArray[mPtrCount++] = p;
             }
         } else {
-            list->mPtrArray[list->mPtrCount++] = p;
+            mPtrArray[mPtrCount++] = p;
         }
     }
 }
 
-// __ct__800FC32C: rebuild the object list keeping only entries whose actor
+// filterActorStatus(2-kind): rebuild the object list keeping only entries whose actor
 // fails BOTH arts-state gates (testActorStatus with arg1 and arg2); when
 // arg1 == 0x1C and the gates passed, additionally require the embedded move
 // sub-object's vtable-0x84 word to be non-zero.
-extern "C" void __ct__800FC32C(cf::CfObjEnumList* list, u32 arg1, u32 arg2, u32 options) {
-    if (list->mPtrCount == 0) {
+void cf::CfObjEnumList::filterActorStatus(u32 arg1, u32 arg2, u32 options) {
+    if (mPtrCount == 0) {
         return;
     }
     struct RebuildCtx {
@@ -2152,12 +2152,12 @@ extern "C" void __ct__800FC32C(cf::CfObjEnumList* list, u32 arg1, u32 arg2, u32 
     };
     RebuildCtx ctx;
     *reinterpret_cast<CopyArr*>(ctx.arr) =
-        *reinterpret_cast<CopyArr*>(list->mPtrArray);
-    ctx.count = list->mPtrCount;
+        *reinterpret_cast<CopyArr*>(mPtrArray);
+    ctx.count = mPtrCount;
     ctx.a = gCfEnumListSortDispatch;
     ctx.b = gCfEnumListSortDispatch + 8;
-    ctx.field = list->field_062C;
-    list->mPtrCount = 0;
+    ctx.field = field_062C;
+    mPtrCount = 0;
     u32 n = ctx.count;
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.arr[i];
@@ -2184,18 +2184,18 @@ extern "C" void __ct__800FC32C(cf::CfObjEnumList* list, u32 arg1, u32 arg2, u32 
         if (rejected) {
             p->field_18 |= 0x70;
             if (options & 1) {
-                list->mPtrArray[list->mPtrCount++] = p;
+                mPtrArray[mPtrCount++] = p;
             }
         } else {
-            list->mPtrArray[list->mPtrCount++] = p;
+            mPtrArray[mPtrCount++] = p;
         }
     }
 }
 
-// __ct__800FC4FC: like __ct__800FC648 but keeps entries whose value() is
+// filterValueBelow: like filterValueAtLeast but keeps entries whose value() is
 // greater-or-equal to the threshold (inverse comparison).
-void __ct__800FC4FC(cf::CfObjEnumList* self, u32 flags, float threshold) {
-    if (self->mPtrCount == 0) {
+void cf::CfObjEnumList::filterValueBelow(u32 flags, float threshold) {
+    if (mPtrCount == 0) {
         return;
     }
     struct RebuildCtx {
@@ -2210,12 +2210,12 @@ void __ct__800FC4FC(cf::CfObjEnumList* self, u32 flags, float threshold) {
     };
     RebuildCtx ctx;
     *reinterpret_cast<CopyArr*>(ctx.arr) =
-        *reinterpret_cast<CopyArr*>(self->mPtrArray);
-    ctx.count = self->mPtrCount;
+        *reinterpret_cast<CopyArr*>(mPtrArray);
+    ctx.count = mPtrCount;
     ctx.a = &gCfEnumListSortDispatch;
     ctx.b = &gCfEnumListSortDispatch[8];
-    ctx.field = self->field_062C;
-    self->mPtrCount = 0;
+    ctx.field = field_062C;
+    mPtrCount = 0;
     u32 n = ctx.count;
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.arr[i];
@@ -2231,22 +2231,22 @@ void __ct__800FC4FC(cf::CfObjEnumList* self, u32 flags, float threshold) {
         if (keep) {
             p->field_18 |= 0x70;
             if (flags & 1) {
-                self->mPtrArray[self->mPtrCount++] = p;
+                mPtrArray[mPtrCount++] = p;
             }
         } else {
-            self->mPtrArray[self->mPtrCount++] = p;
+            mPtrArray[mPtrCount++] = p;
         }
     }
 }
 
-// __ct__800FC648: rebuild the object list, keeping only entries whose actor's
+// filterValueAtLeast: rebuild the object list, keeping only entries whose actor's
 // value() compares favourably against a float threshold.  flags bit 1 inverts
 // the keep condition; entries that fail get field_18 |= 0x70, and are only
 // re-appended when flags bit 0 is set.  The current mPtrArray is snapshotted
 // to a stack copy first (the count is reloaded from the saved descriptor
 // inside the search loop).
-extern "C" void __ct__800FC648(cf::CfObjEnumList* self, u32 flags, float threshold) {
-    if (self->mPtrCount == 0) {
+void cf::CfObjEnumList::filterValueAtLeast(u32 flags, float threshold) {
+    if (mPtrCount == 0) {
         return;
     }
     // Rebuild context: snapshot of the array plus a sort descriptor
@@ -2266,12 +2266,12 @@ extern "C" void __ct__800FC648(cf::CfObjEnumList* self, u32 flags, float thresho
     };
     RebuildCtx ctx;
     *reinterpret_cast<CopyArr*>(ctx.arr) =
-        *reinterpret_cast<CopyArr*>(self->mPtrArray);
-    ctx.count = self->mPtrCount;
+        *reinterpret_cast<CopyArr*>(mPtrArray);
+    ctx.count = mPtrCount;
     ctx.a = &gCfEnumListSortDispatch;
     ctx.b = &gCfEnumListSortDispatch[8];
-    ctx.field = self->field_062C;
-    self->mPtrCount = 0;
+    ctx.field = field_062C;
+    mPtrCount = 0;
     u32 n = ctx.count;
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.arr[i];
@@ -2287,18 +2287,18 @@ extern "C" void __ct__800FC648(cf::CfObjEnumList* self, u32 flags, float thresho
         if (keep) {
             p->field_18 |= 0x70;
             if (flags & 1) {
-                self->mPtrArray[self->mPtrCount++] = p;
+                mPtrArray[mPtrCount++] = p;
             }
         } else {
-            self->mPtrArray[self->mPtrCount++] = p;
+            mPtrArray[mPtrCount++] = p;
         }
     }
 }
 
-// __ct__800FC790: like __ct__800FC8DC but keeps entries whose value2() is
+// filterValue2Below: like filterValue2AtLeast but keeps entries whose value2() is
 // greater-or-equal to the threshold (inverse comparison).
-extern "C" void __ct__800FC790(cf::CfObjEnumList* self, u32 flags, float threshold) {
-    if (self->mPtrCount == 0) {
+void cf::CfObjEnumList::filterValue2Below(u32 flags, float threshold) {
+    if (mPtrCount == 0) {
         return;
     }
     struct RebuildCtx {
@@ -2313,12 +2313,12 @@ extern "C" void __ct__800FC790(cf::CfObjEnumList* self, u32 flags, float thresho
     };
     RebuildCtx ctx;
     *reinterpret_cast<CopyArr*>(ctx.arr) =
-        *reinterpret_cast<CopyArr*>(self->mPtrArray);
-    ctx.count = self->mPtrCount;
+        *reinterpret_cast<CopyArr*>(mPtrArray);
+    ctx.count = mPtrCount;
     ctx.a = &gCfEnumListSortDispatch;
     ctx.b = &gCfEnumListSortDispatch[8];
-    ctx.field = self->field_062C;
-    self->mPtrCount = 0;
+    ctx.field = field_062C;
+    mPtrCount = 0;
     u32 n = ctx.count;
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.arr[i];
@@ -2334,18 +2334,18 @@ extern "C" void __ct__800FC790(cf::CfObjEnumList* self, u32 flags, float thresho
         if (keep) {
             p->field_18 |= 0x70;
             if (flags & 1) {
-                self->mPtrArray[self->mPtrCount++] = p;
+                mPtrArray[mPtrCount++] = p;
             }
         } else {
-            self->mPtrArray[self->mPtrCount++] = p;
+            mPtrArray[mPtrCount++] = p;
         }
     }
 }
 
-// __ct__800FC8DC: like __ct__800FC648 but compares value2() (vtable +0x160)
+// filterValue2AtLeast: like filterValueAtLeast but compares value2() (vtable +0x160)
 // against the threshold.
-extern "C" void __ct__800FC8DC(cf::CfObjEnumList* self, u32 flags, float threshold) {
-    if (self->mPtrCount == 0) {
+void cf::CfObjEnumList::filterValue2AtLeast(u32 flags, float threshold) {
+    if (mPtrCount == 0) {
         return;
     }
     struct RebuildCtx {
@@ -2360,12 +2360,12 @@ extern "C" void __ct__800FC8DC(cf::CfObjEnumList* self, u32 flags, float thresho
     };
     RebuildCtx ctx;
     *reinterpret_cast<CopyArr*>(ctx.arr) =
-        *reinterpret_cast<CopyArr*>(self->mPtrArray);
-    ctx.count = self->mPtrCount;
+        *reinterpret_cast<CopyArr*>(mPtrArray);
+    ctx.count = mPtrCount;
     ctx.a = &gCfEnumListSortDispatch;
     ctx.b = &gCfEnumListSortDispatch[8];
-    ctx.field = self->field_062C;
-    self->mPtrCount = 0;
+    ctx.field = field_062C;
+    mPtrCount = 0;
     u32 n = ctx.count;
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.arr[i];
@@ -2381,19 +2381,19 @@ extern "C" void __ct__800FC8DC(cf::CfObjEnumList* self, u32 flags, float thresho
         if (keep) {
             p->field_18 |= 0x70;
             if (flags & 1) {
-                self->mPtrArray[self->mPtrCount++] = p;
+                mPtrArray[mPtrCount++] = p;
             }
         } else {
-            self->mPtrArray[self->mPtrCount++] = p;
+            mPtrArray[mPtrCount++] = p;
         }
     }
 }
 
-// __ct__800FCA24: rebuild the object list keeping only entries whose actor's
+// filterNotTargeting: rebuild the object list keeping only entries whose actor's
 // embedded move sub-object (vtable 0x4C) does NOT reference the given spot
 // AND that the battle manager rejects (CBattleMan_ListHasValue == 0).
-extern "C" void __ct__800FCA24(cf::CfObjEnumList* list, u32 spotId, u32 options) {
-    if (list->mPtrCount == 0) {
+void cf::CfObjEnumList::filterNotTargeting(u32 spotId, u32 options) {
+    if (mPtrCount == 0) {
         return;
     }
     struct RebuildCtx {
@@ -2408,12 +2408,12 @@ extern "C" void __ct__800FCA24(cf::CfObjEnumList* list, u32 spotId, u32 options)
     };
     RebuildCtx ctx;
     *reinterpret_cast<CopyArr*>(ctx.arr) =
-        *reinterpret_cast<CopyArr*>(list->mPtrArray);
-    ctx.count = list->mPtrCount;
+        *reinterpret_cast<CopyArr*>(mPtrArray);
+    ctx.count = mPtrCount;
     ctx.a = gCfEnumListSortDispatch;
     ctx.b = gCfEnumListSortDispatch + 8;
-    ctx.field = list->field_062C;
-    list->mPtrCount = 0;
+    ctx.field = field_062C;
+    mPtrCount = 0;
     u32 n = ctx.count;
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.arr[i];
@@ -2435,20 +2435,20 @@ extern "C" void __ct__800FCA24(cf::CfObjEnumList* list, u32 spotId, u32 options)
         if (rejected) {
             p->field_18 |= 0x70;
             if (options & 1) {
-                list->mPtrArray[list->mPtrCount++] = p;
+                mPtrArray[mPtrCount++] = p;
             }
         } else {
-            list->mPtrArray[list->mPtrCount++] = p;
+            mPtrArray[mPtrCount++] = p;
         }
     }
 }
 
-// __ct__800FCB80: rebuild the object list keeping only entries whose actor is
+// filterNotEngaged: rebuild the object list keeping only entries whose actor is
 // neither flagged by the player-state word (flags64 bits 1/2 of
 // findObjectById(spotId) select the field_3F00 bit test) nor references the
 // given spot via the embedded move sub-object (vtable 0x4C).
-extern "C" void __ct__800FCB80(cf::CfObjEnumList* list, u32 spotId, u32 options) {
-    if (list->mPtrCount == 0) {
+void cf::CfObjEnumList::filterNotEngaged(u32 spotId, u32 options) {
+    if (mPtrCount == 0) {
         return;
     }
     struct RebuildCtx {
@@ -2463,12 +2463,12 @@ extern "C" void __ct__800FCB80(cf::CfObjEnumList* list, u32 spotId, u32 options)
     };
     RebuildCtx ctx;
     *reinterpret_cast<CopyArr*>(ctx.arr) =
-        *reinterpret_cast<CopyArr*>(list->mPtrArray);
-    ctx.count = list->mPtrCount;
+        *reinterpret_cast<CopyArr*>(mPtrArray);
+    ctx.count = mPtrCount;
     ctx.a = gCfEnumListSortDispatch;
     ctx.b = gCfEnumListSortDispatch + 8;
-    ctx.field = list->field_062C;
-    list->mPtrCount = 0;
+    ctx.field = field_062C;
+    mPtrCount = 0;
     CfEnumObject* obj = findObjectById__Fi(spotId);
     u32 flags = obj->flags64;
     u32 n = ctx.count;
@@ -2498,22 +2498,22 @@ extern "C" void __ct__800FCB80(cf::CfObjEnumList* list, u32 spotId, u32 options)
         if (rejected) {
             p->field_18 |= 0x70;
             if (options & 1) {
-                list->mPtrArray[list->mPtrCount++] = p;
+                mPtrArray[mPtrCount++] = p;
             }
         } else {
-            list->mPtrArray[list->mPtrCount++] = p;
+            mPtrArray[mPtrCount++] = p;
         }
     }
 }
 
-// __ct__800FCD10: rebuild the object list keeping only entries whose actor
+// filterHasRival: rebuild the object list keeping only entries whose actor
 // has a partner in the battle-manager actor list: a candidate whose
 // field_3F10 differs from arg1, whose embedded sub-object (vtable 0x4C) does
 // not reference the actor's field_3F10, and who is accepted by
 // CBattleMan_ListHasValue.  The list walk starts at CBattleMan_NextListItem(manager) (+0x3E9C)
 // and advances via CBattleMan_FindNextActorRef.
-extern "C" void __ct__800FCD10(cf::CfObjEnumList* list, u32 arg1, u32 options) {
-    if (list->mPtrCount == 0) {
+void cf::CfObjEnumList::filterHasRival(u32 arg1, u32 options) {
+    if (mPtrCount == 0) {
         return;
     }
     struct RebuildCtx {
@@ -2528,12 +2528,12 @@ extern "C" void __ct__800FCD10(cf::CfObjEnumList* list, u32 arg1, u32 options) {
     };
     RebuildCtx ctx;
     *reinterpret_cast<CopyArr*>(ctx.arr) =
-        *reinterpret_cast<CopyArr*>(list->mPtrArray);
-    ctx.count = list->mPtrCount;
+        *reinterpret_cast<CopyArr*>(mPtrArray);
+    ctx.count = mPtrCount;
     ctx.a = gCfEnumListSortDispatch;
     ctx.b = gCfEnumListSortDispatch + 8;
-    ctx.field = list->field_062C;
-    list->mPtrCount = 0;
+    ctx.field = field_062C;
+    mPtrCount = 0;
     u32 n = ctx.count;
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.arr[i];
@@ -2595,19 +2595,19 @@ extern "C" void __ct__800FCD10(cf::CfObjEnumList* list, u32 arg1, u32 options) {
         if (found) {
             p->field_18 |= 0x70;
             if (options & 1) {
-                list->mPtrArray[list->mPtrCount++] = p;
+                mPtrArray[mPtrCount++] = p;
             }
         } else {
-            list->mPtrArray[list->mPtrCount++] = p;
+            mPtrArray[mPtrCount++] = p;
         }
     }
 }
 
-// __ct__800FCF1C: rebuild the object list keeping only entries whose actor's
+// filterArtsGroup: rebuild the object list keeping only entries whose actor's
 // arts-state gate (testActorStatus, mode 0x806) fails, or whose vf298() battle
 // block byte at +0x42 differs from arg1 (or is missing).
-void __ct__800FCF1C(cf::CfObjEnumList* list, int arg1, u32 options) {
-    if (list->mPtrCount == 0) {
+void cf::CfObjEnumList::filterArtsGroup(int arg1, u32 options) {
+    if (mPtrCount == 0) {
         return;
     }
     struct RebuildCtx {
@@ -2622,12 +2622,12 @@ void __ct__800FCF1C(cf::CfObjEnumList* list, int arg1, u32 options) {
     };
     RebuildCtx ctx;
     *reinterpret_cast<CopyArr*>(ctx.arr) =
-        *reinterpret_cast<CopyArr*>(list->mPtrArray);
-    ctx.count = list->mPtrCount;
+        *reinterpret_cast<CopyArr*>(mPtrArray);
+    ctx.count = mPtrCount;
     ctx.a = gCfEnumListSortDispatch;
     ctx.b = gCfEnumListSortDispatch + 8;
-    ctx.field = list->field_062C;
-    list->mPtrCount = 0;
+    ctx.field = field_062C;
+    mPtrCount = 0;
     u32 n = ctx.count;
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.arr[i];
@@ -2656,19 +2656,19 @@ void __ct__800FCF1C(cf::CfObjEnumList* list, int arg1, u32 options) {
         if (rejected) {
             p->field_18 |= 0x70;
             if (options & 1) {
-                list->mPtrArray[list->mPtrCount++] = p;
+                mPtrArray[mPtrCount++] = p;
             }
         } else {
-            list->mPtrArray[list->mPtrCount++] = p;
+            mPtrArray[mPtrCount++] = p;
         }
     }
 }
 
-// __ct__800FD0B4: rebuild the object list keeping only entries whose actor
+// filterArtsKind: rebuild the object list keeping only entries whose actor
 // fails the arts-state gate testActorStatus(mode 0xA), or whose vf298() battle
 // block's +0x3C u16 is not one of {2, 3, 6}.
-void __ct__800FD0B4(cf::CfObjEnumList* list, u32 options) {
-    if (list->mPtrCount == 0) {
+void cf::CfObjEnumList::filterArtsKind(u32 options) {
+    if (mPtrCount == 0) {
         return;
     }
     struct RebuildCtx {
@@ -2683,12 +2683,12 @@ void __ct__800FD0B4(cf::CfObjEnumList* list, u32 options) {
     };
     RebuildCtx ctx;
     *reinterpret_cast<CopyArr*>(ctx.arr) =
-        *reinterpret_cast<CopyArr*>(list->mPtrArray);
-    ctx.count = list->mPtrCount;
+        *reinterpret_cast<CopyArr*>(mPtrArray);
+    ctx.count = mPtrCount;
     ctx.a = gCfEnumListSortDispatch;
     ctx.b = gCfEnumListSortDispatch + 8;
-    ctx.field = list->field_062C;
-    list->mPtrCount = 0;
+    ctx.field = field_062C;
+    mPtrCount = 0;
     u32 n = ctx.count;
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.arr[i];
@@ -2715,20 +2715,20 @@ void __ct__800FD0B4(cf::CfObjEnumList* list, u32 options) {
         if (rejected) {
             p->field_18 |= 0x70;
             if (options & 1) {
-                list->mPtrArray[list->mPtrCount++] = p;
+                mPtrArray[mPtrCount++] = p;
             }
         } else {
-            list->mPtrArray[list->mPtrCount++] = p;
+            mPtrArray[mPtrCount++] = p;
         }
     }
 }
 
-// __ct__800FD250: rebuild the object list, keeping only entries whose
+// removeMarked: rebuild the object list, keeping only entries whose
 // field_18 has none of the 0x70 flag bits set.  The current mPtrArray is
 // snapshotted to a stack context (with the dead sort-descriptor stores the
 // retail keeps), then the array is recompacted from index 0.
-extern "C" void __ct__800FD250(cf::CfObjEnumList* self) {
-    if (self->mPtrCount == 0) {
+void cf::CfObjEnumList::removeMarked() {
+    if (mPtrCount == 0) {
         return;
     }
     struct RebuildCtx {
@@ -2743,17 +2743,17 @@ extern "C" void __ct__800FD250(cf::CfObjEnumList* self) {
     };
     RebuildCtx ctx;
     *reinterpret_cast<CopyArr*>(ctx.arr) =
-        *reinterpret_cast<CopyArr*>(self->mPtrArray);
-    ctx.count = self->mPtrCount;
+        *reinterpret_cast<CopyArr*>(mPtrArray);
+    ctx.count = mPtrCount;
     ctx.b = gCfEnumListSortDispatch;
     ctx.a = gCfEnumListSortDispatch + 8;
-    ctx.field = self->field_062C;
-    self->mPtrCount = 0;
+    ctx.field = field_062C;
+    mPtrCount = 0;
     u32 n = ctx.count;
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.arr[i];
         if ((p->field_18 & 0x70) == 0) {
-            self->mPtrArray[self->mPtrCount++] = p;
+            mPtrArray[mPtrCount++] = p;
         }
     }
 }

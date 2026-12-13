@@ -371,9 +371,6 @@ extern int getAnimEff(void* obj);
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 extern void rebuildByDualCone(void* list, void* vec, f32 a, f32 b, f32 c, f32 d, f32 e, int f);
-extern void* __ct__800FB044(void* list, f32 a, void* vec, int d);
-extern void* __ct__800FAE3C(void* list, void* vec, int d);
-extern void* __ct__800FBA18(void* list, f32 a, f32 b, f32 c, int d);
 extern int ColiQuerySpecDispatch(void* self, void* src, int a, int b);
 
 // ---------------------------------------------------------------------------
@@ -481,19 +478,19 @@ int checkArtsFull(void* param, void* actor, int flags) {
                         if (!(p->unk78 & 2)) {
                             f31 = ((f32*)obj->CActorParam_UnkVirtualFunc75())[0];
                         }
-                        f32 vec70[3];
+                        ml::CVec3 vec70;
                         nw4r::math::MTX34* vpos = obj->CfObject_getPosSample(0);
                         if (vpos != 0) {
-                            vec70[0] = vpos->_03;
-                            vec70[1] = vpos->_13;
-                            vec70[2] = vpos->_23;
+                            vec70.x = vpos->_03;
+                            vec70.y = vpos->_13;
+                            vec70.z = vpos->_23;
                         } else {
-                            vec70[0] = ((f32*)obj->CfObject_getPosVector())[0];
-                            vec70[1] = ((f32*)obj->CfObject_getPosVector())[4];
-                            vec70[2] = ((f32*)obj->CfObject_getPosVector())[8];
+                            vec70.x = ((f32*)obj->CfObject_getPosVector())[0];
+                            vec70.y = ((f32*)obj->CfObject_getPosVector())[4];
+                            vec70.z = ((f32*)obj->CfObject_getPosVector())[8];
                         }
-                        vec70[1] = vec70[1] - (vec70[1] - ((f32*)obj->CfObject_getPosVector())[4]) * 0.5f;
-                        f27 = vec70[1] - ((f32*)obj->CfObject_getPosVector())[4];
+                        vec70.y = vec70.y - (vec70.y - ((f32*)obj->CfObject_getPosVector())[4]) * 0.5f;
+                        f27 = vec70.y - ((f32*)obj->CfObject_getPosVector())[4];
                         if (f27 != 0.0f) {
                             f32 len2 = f27 * f27 + f31 * f31;
                             f31 = nw4r::math::FSqrt(f27 * f27 + f31 * f31);
@@ -501,9 +498,9 @@ int checkArtsFull(void* param, void* actor, int flags) {
                         cf::CBattleManager* bm2 = cf::CBattleManager::getInstance();
                         u8 chainByte = ((u8*)bm2)[0x1AA];
                         if (1 <= chainByte && chainByte <= 0x18) {
-                            vec70[0] = ((f32*)obj->CfObject_getPosVector())[0];
-                            vec70[1] = ((f32*)obj->CfObject_getPosVector())[4];
-                            vec70[2] = ((f32*)obj->CfObject_getPosVector())[8];
+                            vec70.x = ((f32*)obj->CfObject_getPosVector())[0];
+                            vec70.y = ((f32*)obj->CfObject_getPosVector())[4];
+                            vec70.z = ((f32*)obj->CfObject_getPosVector())[8];
                         }
                         int dmgKind = 8;
                         if (!(obj->unk64 & 2)) dmgKind = 0;
@@ -524,19 +521,19 @@ int checkArtsFull(void* param, void* actor, int flags) {
                             startEnumObjects(list, tblWord, 0x1000);
                             f32 f28 = obj->CfObjectActor_getAdjustedFacing();
                             list = holder.get();
-                            rebuildByDistanceCone(list, (ml::CVec3*)vec70, dmgKind, f31, f30, f28);
+                            rebuildByDistanceCone(list, &vec70, dmgKind, f31, f30, f28);
                             list = holder.get();
-                            __ct__800FB044(list, f31, vec70, 0);
+                            list->filterInRange(&vec70, 0, f31);
                             break;
                         }
                         case 2: {
                             cf::CfObjEnumList* list = holder.get();
                             startEnumObjects(list, tblWord, 0x1000);
                             list = holder.get();
-                            __ct__800FB044(list, f31, vec70, 0);
+                            list->filterInRange(&vec70, 0, f31);
                             f32 f28 = obj->CfObjectActor_getAdjustedFacing() + ml::pi;
                             list = holder.get();
-                            rebuildByDistanceCone(list, (ml::CVec3*)vec70, dmgKind, f31, f30, f28);
+                            rebuildByDistanceCone(list, &vec70, dmgKind, f31, f30, f28);
                             break;
                         }
                         case 3: {
@@ -546,16 +543,16 @@ int checkArtsFull(void* param, void* actor, int flags) {
                             f32 f28 = v1 + ml::pi * 0.5f;
                             f32 f29 = v1 - ml::pi * 0.5f;
                             list = holder.get();
-                            rebuildByDualCone(list, vec70, f31, f30, f28, f30, f29, dmgKind);
+                            rebuildByDualCone(list, &vec70, f31, f30, f28, f30, f29, dmgKind);
                             list = holder.get();
-                            __ct__800FB044(list, f31, vec70, 0);
+                            list->filterInRange(&vec70, 0, f31);
                             break;
                         }
                         case 4: {
                             cf::CfObjEnumList* list = holder.get();
                             startEnumObjects(list, tblWord, 0x1000);
                             list = holder.get();
-                            __ct__800FB044(list, f31, vec70, dmgKind);
+                            list->filterInRange(&vec70, dmgKind, f31);
                             break;
                         }
                         case 5: {
@@ -564,9 +561,9 @@ int checkArtsFull(void* param, void* actor, int flags) {
                             f32 f27b = (f32)p->unk64 / 100.0f;
                             f32 f28 = obj->CfObjectActor_getAdjustedFacing();
                             list = holder.get();
-                            __ct__800FBA18(list, f31, f27b, f28, dmgKind);
+                            list->filterInSweep(&vec70, f31, f27b, f28, dmgKind);
                             list = holder.get();
-                            __ct__800FB044(list, f31, vec70, 0);
+                            list->filterInRange(&vec70, 0, f31);
                             break;
                         }
                         case 6: {
@@ -579,7 +576,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
                                 appendObjectById(list, (int)idObj);
                             }
                             cf::CfObjEnumList* list = holder.get();
-                            __ct__800FB044(list, f31, vec70, dmgKind);
+                            list->filterInRange(&vec70, dmgKind, f31);
                             break;
                         }
                         case 7: {
@@ -597,7 +594,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
                                 appendObjectById(list, (int)idObj);
                             }
                             cf::CfObjEnumList* list = holder.get();
-                            __ct__800FB044(list, f31, vec70, dmgKind);
+                            list->filterInRange(&vec70, dmgKind, f31);
                             break;
                         }
                         }
@@ -608,12 +605,12 @@ int checkArtsFull(void* param, void* actor, int flags) {
                             base[1] = 1.0f;
                             base[2] = 0.0f;
                             f32* off = (f32*)obj->CfObject_getPosVector();
-                            f32 sum[3];
-                            sum[0] = off[0] + base[0];
-                            sum[1] = off[4] + base[4];
-                            sum[2] = off[8] + base[8];
+                            ml::CVec3 sum;
+                            sum.x = off[0] + base[0];
+                            sum.y = off[4] + base[4];
+                            sum.z = off[8] + base[8];
                             cf::CfObjEnumList* list = holder.get();
-                            __ct__800FAE3C(list, sum, 0);
+                            list->filterLineOfSight(&sum, 0);
                         }
                         int validCount = 0;
                         int reject = 0;

@@ -11,6 +11,7 @@
 #include <nw4r/math.h>
 #include "monolib/util/MemManager.hpp"  // canonical mtl::MemManager::allocate
 #include "kyoshin/cf/CfObjectEnumListApi.hpp"
+class CScn;
 
 namespace cf {
 class CfObject;
@@ -43,9 +44,6 @@ class CfObjEnumItem;
 // declared by the harness include chain (CTaskGame.hpp and friends); the
 // list-rebuild ctors and scan helpers are declared here.
 extern "C" {
-void __ct__800FB044(void* list, void* spot, u32 options, f32 threshold);
-void __ct__800FD250(void* list);
-void __ct__800FA9B4(void* list, void* obj, u32 options);
 void sortEntriesByScreenX(void* list);
 void* getEntryAt(void* list, u32 index);
 
@@ -186,6 +184,12 @@ public:
     // Variant used by the top-level list teardowns; declaring cur before old
     // flips MWCC's register assignment at those inline sites.
     void teardownTop();
+
+    // Filters defined in CfObjectEnumList.cpp (canonical declarations in
+    // CfObjectEnumList.hpp; this TU keeps its own reslist-based view).
+    void filterOnScreen(CScn* scene, u32 options);
+    void filterInRange(ml::CVec3* spot, u32 options, float range);
+    void removeMarked();
 
     void clearList() {
         _reslist_node<CfObjEnumItem*>* cur = this->mStartNodePtr->mNext;
@@ -403,8 +407,8 @@ void Selector_RunRequest(cf::CfSelectorUnit* self) {
     startEnumObjects(reinterpret_cast<CfMoveEnumList*>(&self->mList), self->w3048,
                   self->w304C);
     if (0.0f != self->f3058) {
-        void* spot = self->w3054->CfObject_getPosVector();
-        __ct__800FB044(&self->mList, spot, 0, self->f3058);
+        ml::CVec3* spot = self->w3054->CfObject_getPosVector();
+        reinterpret_cast<cf::CfObjEnumList*>(&self->mList)->filterInRange(spot, 0, self->f3058);
     }
 
     if (self->w304C & 0x4000) {
@@ -463,12 +467,12 @@ void Selector_RunRequest(cf::CfSelectorUnit* self) {
                 info->field_18 |= 0x70;
             }
         }
-        __ct__800FD250(&self->mList);
+        reinterpret_cast<cf::CfObjEnumList*>(&self->mList)->removeMarked();
     }
 
-    __ct__800FA9B4(&self->mList, (void*)self->w3050, 1);
+    reinterpret_cast<cf::CfObjEnumList*>(&self->mList)->filterOnScreen(reinterpret_cast<CScn*>(self->w3050), 1);
     if (self->w3044 == 0) {
-        void* spot = self->w3054->CfObject_getPosVector();
+        ml::CVec3* spot = self->w3054->CfObject_getPosVector();
         sortEntriesByDistance(reinterpret_cast<CfMoveEnumList*>(&self->mList),
                       spot);
         u32 got =
@@ -729,11 +733,11 @@ void Selector_FrameUpdate(cf::CfObjectSelectorData* self) {
 
         startEnumObjects(reinterpret_cast<CfMoveEnumList*>(self), 0xB00, 0x8802);
         startEnumObjects(reinterpret_cast<CfMoveEnumList*>(&self->mList2), 0x1000, 2);
-        void* pos = self->fieldC17C->CfObject_getPosVector();
+        ml::CVec3* pos = self->fieldC17C->CfObject_getPosVector();
         f32 facing = self->fieldC17C->CfObject_getMoveHeadAngle();
-        rebuildByDistanceCone(self, (ml::CVec3*)pos, 0, lbl_eu_80661DB0, lbl_eu_80663F10, facing);
+        rebuildByDistanceCone(self, pos, 0, lbl_eu_80661DB0, lbl_eu_80663F10, facing);
         pos = self->fieldC17C->CfObject_getPosVector();
-        __ct__800FB044(&self->mList2, pos, 0, lbl_eu_80661DB0);
+        self->mList2.filterInRange(pos, 0, lbl_eu_80661DB0);
         appendEnumEntries(self, &self->mList2);
         pos = self->fieldC17C->CfObject_getPosVector();
         sortEntriesByDistance(reinterpret_cast<CfMoveEnumList*>(self), pos);

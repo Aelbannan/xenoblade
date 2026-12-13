@@ -24,6 +24,7 @@
 #include "kyoshin/CQuestWindowApi.hpp"
 #include "kyoshin/CUIWindowManagerApi.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
+#include "kyoshin/cf/CfObjectEnumList.hpp"
 
 // MWCC runtime helper (float -> unsigned conversion) used by retail call sites.
 extern "C" u32 __cvt_fp2unsigned(double);
@@ -595,7 +596,7 @@ void cf::CfObjectImplWalker::dispatchObjectFunc52() {
             // the sum vector to the probe (by-value temp).
             int blocked = 1;
             ml::CVec3 local(0.0f, 0.8f, 0.0f);
-            ml::CVec3 pos = *(ml::CVec3*)msub->mAC();
+            ml::CVec3 pos = *msub->mAC();
             ml::CVec3 sum = pos + local;
             ml::CVec3 arg = sum;
             if (ScnRes_VertRayForward_E398(&arg, 0x4a05, 0, 0, -6.0f,
@@ -701,9 +702,9 @@ void cf::CfObjectImplWalker::noopDC() {
     {
         CfEnumListHolder holder;
         startEnumObjects(holder.get(), 0x200, 0);
-        void* mAC = walkActor(this)->mSub.mAC();
-        __ct__800FB044(holder.get(), 15.0f, mAC, 1);
-        __ct__800FA9B4(holder.get(), gmScene, 1);
+        ml::CVec3* mAC = walkActor(this)->mSub.mAC();
+        holder.get()->filterInRange(mAC, 1, 15.0f);
+        holder.get()->filterOnScreen(gmScene, 1);
         cf::CfWalkRect4 rect;
         insetRectToView__5CViewFRQ22ml5CRectP5CView(
             &rect, gmScene->getView(-1));

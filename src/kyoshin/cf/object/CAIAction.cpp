@@ -1344,7 +1344,7 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
                 break;
             }
         }
-        __ct__800FD250(holder.get());
+        holder.get()->removeMarked();
         break;
     }
 
@@ -1418,7 +1418,7 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
         if (!(((cf::CfObjectActor*)self->unkB14)->unk64 & 0x4))
             filter = 0x20;
         startEnumObjects(holder.get(), filter, 0x800);
-        __ct__800FC19C(holder.get(), 0x10000000, 0);
+        holder.get()->filterActorStatus(0x10000000, 0);
         break;
     }
 
@@ -1452,7 +1452,7 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
                       (op - 143) == (s32)((cf::CfObjectActor*)obj)->unk8C_3))
                     slot->unk18 = slot->unk18 | 0x70;
             }
-            __ct__800FD250(holder.get());
+            holder.get()->removeMarked();
         }
         break;
     }
@@ -1536,7 +1536,7 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
     case 25:
     case 26:
     case 27:
-        __ct__800FC648(holder.get(), 0, (f32)(s32)(op - 18) / 10.0f);
+        holder.get()->filterValueAtLeast(0, (f32)(s32)(op - 18) / 10.0f);
         break;
 
     case 28:
@@ -1548,12 +1548,12 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
     case 34:
     case 35:
     case 36:
-        __ct__800FC4FC(holder.get(), 0, (f32)(s32)(op - 27) / 10.0f);
-        __ct__800FC19C(holder.get(), 0x1C, 2);
+        holder.get()->filterValueBelow(0, (f32)(s32)(op - 27) / 10.0f);
+        holder.get()->filterActorStatus(0x1C, 2);
         break;
 
     case 37:
-        __ct__800FC648(holder.get(), 0, 1.0f);
+        holder.get()->filterValueAtLeast(0, 1.0f);
         break;
 
     case 38:
@@ -1565,7 +1565,7 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
     case 44:
     case 45:
     case 46:
-        __ct__800FC8DC(holder.get(), 0, (f32)(s32)(op - 37) / 10.0f);
+        holder.get()->filterValue2AtLeast(0, (f32)(s32)(op - 37) / 10.0f);
         break;
 
     case 47:
@@ -1577,11 +1577,11 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
     case 53:
     case 54:
     case 55:
-        __ct__800FC790(holder.get(), 0, (f32)(s32)(op - 46) / 10.0f);
+        holder.get()->filterValue2Below(0, (f32)(s32)(op - 46) / 10.0f);
         break;
 
     case 56:
-        __ct__800FC8DC(holder.get(), 0, 1.0f);
+        holder.get()->filterValue2AtLeast(0, 1.0f);
         break;
 
     case 57: {
@@ -1592,45 +1592,45 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
 
     case 59:
         resortByActorValue(holder.get());
-        __ct__800FC4FC(holder.get(), 0, 0.2f);
-        __ct__800FC19C(holder.get(), 0x1C, 2);
+        holder.get()->filterValueBelow(0, 0.2f);
+        holder.get()->filterActorStatus(0x1C, 2);
         break;
 
     case 60:
         resortByActorValue(holder.get());
-        __ct__800FC19C(holder.get(), 0x1C, 0);
+        holder.get()->filterActorStatus(0x1C, 0);
         break;
 
-    case 61: __ct__800FCF1C(holder.get(), 1, 0); break;
-    case 62: __ct__800FCF1C(holder.get(), 2, 0); break;
-    case 63: __ct__800FCF1C(holder.get(), 3, 0); break;
-    case 64: __ct__800FCF1C(holder.get(), 4, 0); break;
-    case 65: __ct__800FCF1C(holder.get(), 5, 0); break;
-    case 66: __ct__800FCF1C(holder.get(), 6, 0); break;
-    case 67: __ct__800FCF1C(holder.get(), 7, 0); break;
-    case 68: __ct__800FCF1C(holder.get(), 8, 0); break;
-    case 69: __ct__800FCF1C(holder.get(), 9, 0); break;
-    case 70: __ct__800FCF1C(holder.get(), 10, 0); break;
+    case 61: holder.get()->filterArtsGroup(1, 0); break;
+    case 62: holder.get()->filterArtsGroup(2, 0); break;
+    case 63: holder.get()->filterArtsGroup(3, 0); break;
+    case 64: holder.get()->filterArtsGroup(4, 0); break;
+    case 65: holder.get()->filterArtsGroup(5, 0); break;
+    case 66: holder.get()->filterArtsGroup(6, 0); break;
+    case 67: holder.get()->filterArtsGroup(7, 0); break;
+    case 68: holder.get()->filterArtsGroup(8, 0); break;
+    case 69: holder.get()->filterArtsGroup(9, 0); break;
+    case 70: holder.get()->filterArtsGroup(10, 0); break;
 
     case 71:
-        __ct__800FC19C(holder.get(), 0x806, 0);
+        holder.get()->filterActorStatus(0x806, 0);
         break;
 
     case 72:
-        __ct__800FC040(holder.get(), 0xF, 0x9, 0);
+        holder.get()->filterBattleStatus(0xF, 0x9, 0);
         break;
 
     case 73:
-        __ct__800FBF08(holder.get(), 0x10, 0);
+        holder.get()->filterBattleStatus(0x10, 0);
         break;
 
     case 74:
     case 88:
-        __ct__800FBF08(holder.get(), 0x132, 0);
+        holder.get()->filterBattleStatus(0x132, 0);
         break;
 
     case 81:
-        __ct__800FBF08(holder.get(), 0x131, 0);
+        holder.get()->filterBattleStatus(0x131, 0);
         break;
 
     case 75:
@@ -1639,7 +1639,7 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
     case 78:
     case 79:
     case 80:
-        __ct__800FBF08(holder.get(), op + 0xEE, 0);
+        holder.get()->filterBattleStatus(op + 0xEE, 0);
         break;
 
     case 82:
@@ -1648,171 +1648,171 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
     case 85:
     case 86:
     case 87:
-        __ct__800FBF08(holder.get(), op + 0xED, 0);
+        holder.get()->filterBattleStatus(op + 0xED, 0);
         break;
 
     case 89:
-        __ct__800FBF08(holder.get(), 0xCE, 0);
+        holder.get()->filterBattleStatus(0xCE, 0);
         break;
 
     case 90:
-        __ct__800FC040(holder.get(), 0xCF, 0xD0, 0);
+        holder.get()->filterBattleStatus(0xCF, 0xD0, 0);
         break;
 
     case 91:
-        __ct__800FBF08(holder.get(), 0xD1, 0);
+        holder.get()->filterBattleStatus(0xD1, 0);
         break;
 
     case 95:
-        __ct__800FBF08(holder.get(), 0x34, 0);
+        holder.get()->filterBattleStatus(0x34, 0);
         break;
 
     case 96:
-        __ct__800FBF08(holder.get(), 0x36, 0);
+        holder.get()->filterBattleStatus(0x36, 0);
         break;
 
     case 94:
-        __ct__800FBF08(holder.get(), 0xF8, 0);
+        holder.get()->filterBattleStatus(0xF8, 0);
         break;
 
     case 97:
-        __ct__800FBF08(holder.get(), 0x33, 0);
+        holder.get()->filterBattleStatus(0x33, 0);
         break;
 
     case 98:
-        __ct__800FBF08(holder.get(), 0xD7, 0);
+        holder.get()->filterBattleStatus(0xD7, 0);
         break;
 
     case 99:
-        __ct__800FBF08(holder.get(), 0x58, 0);
+        holder.get()->filterBattleStatus(0x58, 0);
         break;
 
     case 100:
-        __ct__800FBF08(holder.get(), 0x52, 0);
+        holder.get()->filterBattleStatus(0x52, 0);
         break;
 
     case 101:
-        __ct__800FBF08(holder.get(), 0x59, 0);
+        holder.get()->filterBattleStatus(0x59, 0);
         break;
 
     case 102:
-        __ct__800FBF08(holder.get(), 0x53, 0);
+        holder.get()->filterBattleStatus(0x53, 0);
         break;
 
     case 103:
-        __ct__800FBF08(holder.get(), 0x5A, 0);
+        holder.get()->filterBattleStatus(0x5A, 0);
         break;
 
     case 104:
-        __ct__800FBF08(holder.get(), 0x54, 0);
+        holder.get()->filterBattleStatus(0x54, 0);
         break;
 
     case 105:
-        __ct__800FBF08(holder.get(), 0x57, 0);
+        holder.get()->filterBattleStatus(0x57, 0);
         break;
 
     case 106:
-        __ct__800FBF08(holder.get(), 0x44, 0);
+        holder.get()->filterBattleStatus(0x44, 0);
         break;
 
     case 107:
-        __ct__800FBF08(holder.get(), 0x3C, 0);
+        holder.get()->filterBattleStatus(0x3C, 0);
         break;
 
     case 108:
-        __ct__800FBF08(holder.get(), 0x45, 0);
+        holder.get()->filterBattleStatus(0x45, 0);
         break;
 
     case 109:
-        __ct__800FBF08(holder.get(), 0x3D, 0);
+        holder.get()->filterBattleStatus(0x3D, 0);
         break;
 
     case 110:
-        __ct__800FBF08(holder.get(), 0x9, 0);
+        holder.get()->filterBattleStatus(0x9, 0);
         break;
 
     case 111:
-        __ct__800FBF08(holder.get(), 0xB, 0);
+        holder.get()->filterBattleStatus(0xB, 0);
         break;
 
     case 112:
-        __ct__800FBF08(holder.get(), 0xC, 0);
+        holder.get()->filterBattleStatus(0xC, 0);
         break;
 
     case 116:
-        __ct__800FBF08(holder.get(), 0x4, 0);
+        holder.get()->filterBattleStatus(0x4, 0);
         break;
 
     case 117:
-        __ct__800FBF08(holder.get(), 0x2, 0);
+        holder.get()->filterBattleStatus(0x2, 0);
         break;
 
     case 118:
-        __ct__800FBF08(holder.get(), 0x7, 0);
+        holder.get()->filterBattleStatus(0x7, 0);
         break;
 
     case 119:
-        __ct__800FBF08(holder.get(), 0x5, 0);
+        holder.get()->filterBattleStatus(0x5, 0);
         break;
 
     case 120:
-        __ct__800FBF08(holder.get(), 0x6, 0);
+        holder.get()->filterBattleStatus(0x6, 0);
         break;
 
     case 121:
-        __ct__800FBF08(holder.get(), 0x8, 0);
+        holder.get()->filterBattleStatus(0x8, 0);
         break;
 
     case 123:
-        __ct__800FBF08(holder.get(), 0x2A, 0);
+        holder.get()->filterBattleStatus(0x2A, 0);
         break;
 
     case 124:
-        __ct__800FBF08(holder.get(), 0x2B, 0);
+        holder.get()->filterBattleStatus(0x2B, 0);
         break;
 
     case 125:
-        __ct__800FBF08(holder.get(), 0x2C, 0);
+        holder.get()->filterBattleStatus(0x2C, 0);
         break;
 
     case 126:
-        __ct__800FBF08(holder.get(), 0x2D, 0);
+        holder.get()->filterBattleStatus(0x2D, 0);
         break;
 
     case 127:
-        __ct__800FBF08(holder.get(), 0x11, 0);
+        holder.get()->filterBattleStatus(0x11, 0);
         break;
 
     case 128:
-        __ct__800FBF08(holder.get(), 0x12, 0);
+        holder.get()->filterBattleStatus(0x12, 0);
         break;
 
     case 129:
-        __ct__800FBF08(holder.get(), 0x131, 2);
+        holder.get()->filterBattleStatus(0x131, 2);
         break;
 
     case 130:
-        __ct__800FBF08(holder.get(), 0x132, 2);
+        holder.get()->filterBattleStatus(0x132, 2);
         break;
 
     case 131:
-        __ct__800FBF08(holder.get(), 0x111, 0);
+        holder.get()->filterBattleStatus(0x111, 0);
         break;
 
     case 132:
-        __ct__800FBF08(holder.get(), 0x112, 0);
+        holder.get()->filterBattleStatus(0x112, 0);
         break;
 
     case 133:
-        __ct__800FBF08(holder.get(), 0x111, 2);
+        holder.get()->filterBattleStatus(0x111, 2);
         break;
 
     case 134:
-        __ct__800FBF08(holder.get(), 0x112, 2);
+        holder.get()->filterBattleStatus(0x112, 2);
         break;
 
     case 176:
-        __ct__800FBF08(holder.get(), 0x117, 2);
+        holder.get()->filterBattleStatus(0x117, 2);
         break;
 
     case 177:
@@ -1843,7 +1843,7 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
                 slot->unk18 = slot->unk18 | 0x70;
             }
         }
-        __ct__800FD250(holder.get());
+        holder.get()->removeMarked();
         break;
     }
 
@@ -1863,7 +1863,7 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
                     slot->unk18 = slot->unk18 | 0x70;
             }
         }
-        __ct__800FD250(holder.get());
+        holder.get()->removeMarked();
         break;
     }
 
@@ -1913,20 +1913,20 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
         next137:
             ;
         }
-        __ct__800FD250(holder.get());
+        holder.get()->removeMarked();
         break;
     }
 
     case 139:
-        __ct__800FCD10(holder.get(), (void*)((cf::CfObjectActor*)self->unkB14)->field_0x74, 0);
+        holder.get()->filterHasRival(((cf::CfObjectActor*)self->unkB14)->field_0x74, 0);
         break;
 
     case 141:
-        __ct__800FCA24(holder.get(), (void*)((cf::CfObjectActor*)self->unkB14)->field_0x74, 0);
+        holder.get()->filterNotTargeting(((cf::CfObjectActor*)self->unkB14)->field_0x74, 0);
         break;
 
     case 142:
-        __ct__800FCB80(holder.get(), (void*)((cf::CfObjectActor*)self->unkB14)->field_0x74, 0);
+        holder.get()->filterNotEngaged(((cf::CfObjectActor*)self->unkB14)->field_0x74, 0);
         break;
 
     case 164:
@@ -1939,7 +1939,7 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
     case 171: {
         if (findObjB28ById((s32)op - 163) != 0) {
             void* node = findObjB28ById((s32)(op - 163));
-            __ct__800FCA24(holder.get(), (void*)((cf::CfObjectActor*)node)->field_0x74, 0);
+            holder.get()->filterNotTargeting(((cf::CfObjectActor*)node)->field_0x74, 0);
         } else {
             aiListClear(holder.get());
         }
@@ -2009,7 +2009,7 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
             e->unk18 = e->unk18 | 0x70;
             break;
         }
-        __ct__800FD250(it.get());
+        it.get()->removeMarked();
     } else if (b6 >= 14 && b6 <= 21) {
         // +0x6178 : scan singleton node list (reslist at +0xB28) for tag b6-13
         getInstance();                       // singleton acquire (retail discards result)
@@ -2169,7 +2169,7 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
                     u32 filter = (((CfObjBase*)self->unkB14)->moveFlags & 0x4) ? 32 : 0x80000000;
                     void* list = it.get();
                     startEnumObjects(list, filter, 0x800);
-                    __ct__800FC19C(it.get(), 0x1000, 0);
+                    it.get()->filterActorStatus(0x1000, 0);
                 }
                 break;
             }
@@ -2241,36 +2241,36 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
         case 19: case 20: case 21: case 22: case 23:
         case 24: case 25: case 26: case 27:
             // +0x690C
-            __ct__800FC648(it.get(), 0, (f32)(b5 - 18) / 10.0f);
+            it.get()->filterValueAtLeast(0, (f32)(b5 - 18) / 10.0f);
             break;
 
         case 28: case 29: case 30: case 31: case 32:
         case 33: case 34: case 35: case 36:
             // +0x6940
-            __ct__800FC4FC(it.get(), 0, (f32)(b5 - 27) / 10.0f);
-            __ct__800FC19C(it.get(), 28, 2);
+            it.get()->filterValueBelow(0, (f32)(b5 - 27) / 10.0f);
+            it.get()->filterActorStatus(28, 2);
             break;
 
         case 37:
             // +0x6988
-            __ct__800FC648(it.get(), 0, 1.0f);
+            it.get()->filterValueAtLeast(0, 1.0f);
             break;
 
         case 38: case 39: case 40: case 41: case 42: case 43:
         case 44: case 45: case 46:
             // +0x69A0
-            __ct__800FC8DC(it.get(), 0, (f32)(b5 - 37) / 10.0f);
+            it.get()->filterValue2AtLeast(0, (f32)(b5 - 37) / 10.0f);
             break;
 
         case 47: case 48: case 49: case 50: case 51: case 52:
         case 53: case 54: case 55:
             // +0x69D4
-            __ct__800FC790(it.get(), 0, (f32)(b5 - 46) / 10.0f);
+            it.get()->filterValue2Below(0, (f32)(b5 - 46) / 10.0f);
             break;
 
         case 56:
             // +0x6A08
-            __ct__800FC8DC(it.get(), 0, 1.0f);
+            it.get()->filterValue2AtLeast(0, 1.0f);
             break;
 
         case 57: {
@@ -2283,94 +2283,94 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
         case 59:
             // +0x6A4C
             resortByActorValue(it.get());
-            __ct__800FC4FC(it.get(), 0, 0.2f);
-            __ct__800FC19C(it.get(), 28, 2);
+            it.get()->filterValueBelow(0, 0.2f);
+            it.get()->filterActorStatus(28, 2);
             break;
 
         case 60:
             // +0x6A84
             resortByActorValue(it.get());
-            __ct__800FC19C(it.get(), 28, 0);
+            it.get()->filterActorStatus(28, 0);
             break;
 
-        case 61: __ct__800FCF1C(it.get(), 1, 0); break;
-        case 62: __ct__800FCF1C(it.get(), 2, 0); break;
-        case 63: __ct__800FCF1C(it.get(), 3, 0); break;
-        case 64: __ct__800FCF1C(it.get(), 4, 0); break;
-        case 65: __ct__800FCF1C(it.get(), 5, 0); break;
-        case 66: __ct__800FCF1C(it.get(), 6, 0); break;
-        case 67: __ct__800FCF1C(it.get(), 7, 0); break;
-        case 68: __ct__800FCF1C(it.get(), 8, 0); break;
-        case 69: __ct__800FCF1C(it.get(), 9, 0); break;
-        case 70: __ct__800FCF1C(it.get(), 10, 0); break;
+        case 61: it.get()->filterArtsGroup(1, 0); break;
+        case 62: it.get()->filterArtsGroup(2, 0); break;
+        case 63: it.get()->filterArtsGroup(3, 0); break;
+        case 64: it.get()->filterArtsGroup(4, 0); break;
+        case 65: it.get()->filterArtsGroup(5, 0); break;
+        case 66: it.get()->filterArtsGroup(6, 0); break;
+        case 67: it.get()->filterArtsGroup(7, 0); break;
+        case 68: it.get()->filterArtsGroup(8, 0); break;
+        case 69: it.get()->filterArtsGroup(9, 0); break;
+        case 70: it.get()->filterArtsGroup(10, 0); break;
 
         case 71:
             // +0x6B98
-            __ct__800FC19C(it.get(), 2054, 0);
+            it.get()->filterActorStatus(2054, 0);
             break;
 
         case 72:
             // +0x6BB0
-            __ct__800FC040(it.get(), 15, 9, 0);
+            it.get()->filterBattleStatus(15, 9, 0);
             break;
 
-        case 73:  __ct__800FBF08(it.get(), 16, 0);  break;
-        case 74:  __ct__800FBF08(it.get(), 306, 0); break;
+        case 73:  it.get()->filterBattleStatus(16, 0);  break;
+        case 74:  it.get()->filterBattleStatus(306, 0); break;
         case 75: case 76: case 77: case 78: case 79: case 80:
             // +0x6C14
-            __ct__800FBF08(it.get(), b5 + 238, 0);
+            it.get()->filterBattleStatus(b5 + 238, 0);
             break;
-        case 81:  __ct__800FBF08(it.get(), 305, 0); break;
+        case 81:  it.get()->filterBattleStatus(305, 0); break;
         case 82: case 83: case 84: case 85: case 86: case 87:
             // +0x6C2C
-            __ct__800FBF08(it.get(), b5 + 237, 0);
+            it.get()->filterBattleStatus(b5 + 237, 0);
             break;
-        case 88:  __ct__800FBF08(it.get(), 306, 0); break;
-        case 89:  __ct__800FBF08(it.get(), 206, 0); break;
+        case 88:  it.get()->filterBattleStatus(306, 0); break;
+        case 89:  it.get()->filterBattleStatus(206, 0); break;
         case 90:
             // +0x6C5C
-            __ct__800FC040(it.get(), 207, 208, 0);
+            it.get()->filterBattleStatus(207, 208, 0);
             break;
-        case 91:  __ct__800FBF08(it.get(), 209, 0); break;
-        case 94:  __ct__800FBF08(it.get(), 248, 0); break;
-        case 95:  __ct__800FBF08(it.get(), 52, 0);  break;
-        case 96:  __ct__800FBF08(it.get(), 54, 0);  break;
-        case 97:  __ct__800FBF08(it.get(), 51, 0);  break;
-        case 98:  __ct__800FBF08(it.get(), 215, 0); break;
-        case 99:  __ct__800FBF08(it.get(), 88, 0);  break;
-        case 100: __ct__800FBF08(it.get(), 82, 0);  break;
-        case 101: __ct__800FBF08(it.get(), 89, 0);  break;
-        case 102: __ct__800FBF08(it.get(), 83, 0);  break;
-        case 103: __ct__800FBF08(it.get(), 90, 0);  break;
-        case 104: __ct__800FBF08(it.get(), 84, 0);  break;
-        case 105: __ct__800FBF08(it.get(), 87, 0);  break;
-        case 106: __ct__800FBF08(it.get(), 68, 0);  break;
-        case 107: __ct__800FBF08(it.get(), 60, 0);  break;
-        case 108: __ct__800FBF08(it.get(), 69, 0);  break;
-        case 109: __ct__800FBF08(it.get(), 61, 0);  break;
-        case 110: __ct__800FBF08(it.get(), 9, 0);   break;
-        case 111: __ct__800FBF08(it.get(), 11, 0);  break;
-        case 112: __ct__800FBF08(it.get(), 12, 0);  break;
-        case 116: __ct__800FBF08(it.get(), 4, 0);   break;
-        case 117: __ct__800FBF08(it.get(), 2, 0);   break;
-        case 118: __ct__800FBF08(it.get(), 7, 0);   break;
-        case 119: __ct__800FBF08(it.get(), 5, 0);   break;
-        case 120: __ct__800FBF08(it.get(), 6, 0);   break;
-        case 121: __ct__800FBF08(it.get(), 8, 0);   break;
-        case 123: __ct__800FBF08(it.get(), 42, 0);  break;
-        case 124: __ct__800FBF08(it.get(), 43, 0);  break;
-        case 125: __ct__800FBF08(it.get(), 44, 0);  break;
-        case 126: __ct__800FBF08(it.get(), 45, 0);  break;
-        case 127: __ct__800FBF08(it.get(), 17, 0);  break;
-        case 128: __ct__800FBF08(it.get(), 18, 0);  break;
-        case 129: __ct__800FBF08(it.get(), 305, 2); break;
-        case 130: __ct__800FBF08(it.get(), 306, 2); break;
-        case 131: __ct__800FBF08(it.get(), 273, 0); break;
-        case 132: __ct__800FBF08(it.get(), 274, 0); break;
-        case 133: __ct__800FBF08(it.get(), 273, 2); break;
-        case 134: __ct__800FBF08(it.get(), 274, 2); break;
-        case 171: __ct__800FBF08(it.get(), 235, 0); break;
-        case 175: __ct__800FBF08(it.get(), 279, 2); break;
+        case 91:  it.get()->filterBattleStatus(209, 0); break;
+        case 94:  it.get()->filterBattleStatus(248, 0); break;
+        case 95:  it.get()->filterBattleStatus(52, 0);  break;
+        case 96:  it.get()->filterBattleStatus(54, 0);  break;
+        case 97:  it.get()->filterBattleStatus(51, 0);  break;
+        case 98:  it.get()->filterBattleStatus(215, 0); break;
+        case 99:  it.get()->filterBattleStatus(88, 0);  break;
+        case 100: it.get()->filterBattleStatus(82, 0);  break;
+        case 101: it.get()->filterBattleStatus(89, 0);  break;
+        case 102: it.get()->filterBattleStatus(83, 0);  break;
+        case 103: it.get()->filterBattleStatus(90, 0);  break;
+        case 104: it.get()->filterBattleStatus(84, 0);  break;
+        case 105: it.get()->filterBattleStatus(87, 0);  break;
+        case 106: it.get()->filterBattleStatus(68, 0);  break;
+        case 107: it.get()->filterBattleStatus(60, 0);  break;
+        case 108: it.get()->filterBattleStatus(69, 0);  break;
+        case 109: it.get()->filterBattleStatus(61, 0);  break;
+        case 110: it.get()->filterBattleStatus(9, 0);   break;
+        case 111: it.get()->filterBattleStatus(11, 0);  break;
+        case 112: it.get()->filterBattleStatus(12, 0);  break;
+        case 116: it.get()->filterBattleStatus(4, 0);   break;
+        case 117: it.get()->filterBattleStatus(2, 0);   break;
+        case 118: it.get()->filterBattleStatus(7, 0);   break;
+        case 119: it.get()->filterBattleStatus(5, 0);   break;
+        case 120: it.get()->filterBattleStatus(6, 0);   break;
+        case 121: it.get()->filterBattleStatus(8, 0);   break;
+        case 123: it.get()->filterBattleStatus(42, 0);  break;
+        case 124: it.get()->filterBattleStatus(43, 0);  break;
+        case 125: it.get()->filterBattleStatus(44, 0);  break;
+        case 126: it.get()->filterBattleStatus(45, 0);  break;
+        case 127: it.get()->filterBattleStatus(17, 0);  break;
+        case 128: it.get()->filterBattleStatus(18, 0);  break;
+        case 129: it.get()->filterBattleStatus(305, 2); break;
+        case 130: it.get()->filterBattleStatus(306, 2); break;
+        case 131: it.get()->filterBattleStatus(273, 0); break;
+        case 132: it.get()->filterBattleStatus(274, 0); break;
+        case 133: it.get()->filterBattleStatus(273, 2); break;
+        case 134: it.get()->filterBattleStatus(274, 2); break;
+        case 171: it.get()->filterBattleStatus(235, 0); break;
+        case 175: it.get()->filterBattleStatus(279, 2); break;
 
         case 135: case 136: {
             // +0x7184 : mark entries by obj->unk1530
@@ -2388,7 +2388,7 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
                     if (obj->unk1530 != 0) e->unk18 = e->unk18 | 0x70;
                 }
             }
-            __ct__800FD250(it.get());
+            it.get()->removeMarked();
             break;
         }
 
@@ -2409,23 +2409,23 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
                 else if (b5 == 138) { if (state >= 2) e->unk18 = e->unk18 | 0x70; }
                 else if (b5 == 175) { if (state >= 1) e->unk18 = e->unk18 | 0x70; }
             }
-            __ct__800FD250(it.get());
+            it.get()->removeMarked();
             break;
         }
 
         case 139:
             // +0x73D4
-            __ct__800FCD10(it.get(), (void*)(uintptr_t)((CfObjBase*)self->unkB14)->unk3F10, 0);
+            it.get()->filterHasRival(((CfObjBase*)self->unkB14)->unk3F10, 0);
             break;
 
         case 141:
             // +0x73F0
-            __ct__800FCA24(it.get(), (void*)(uintptr_t)((CfObjBase*)self->unkB14)->unk3F10, 0);
+            it.get()->filterNotTargeting(((CfObjBase*)self->unkB14)->unk3F10, 0);
             break;
 
         case 142:
             // +0x740C
-            __ct__800FCB80(it.get(), (void*)(uintptr_t)((CfObjBase*)self->unkB14)->unk3F10, 0);
+            it.get()->filterNotEngaged(((CfObjBase*)self->unkB14)->unk3F10, 0);
             break;
 
         case 163: case 164: case 165: case 166: case 167:
@@ -2433,7 +2433,7 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
             // +0x7428
             CfObjBase* obj = (CfObjBase*)findObjB28ById((int)b5 - 163);
             if (obj != 0) {
-                __ct__800FCA24(it.get(), (void*)(uintptr_t)obj->unk3F10, 0);
+                it.get()->filterNotTargeting(obj->unk3F10, 0);
             } else {
                 void* list = it.get();
                 ((CAIEnumList*)list)->count = 0;
@@ -2468,7 +2468,7 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
                     }
                 }
             }
-            __ct__800FD250(it.get());
+            it.get()->removeMarked();
             break;
         }
     }
@@ -2609,7 +2609,7 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
                     }
                 }
             }
-            __ct__800FD250(it.get());
+            it.get()->removeMarked();
         }
     }
 

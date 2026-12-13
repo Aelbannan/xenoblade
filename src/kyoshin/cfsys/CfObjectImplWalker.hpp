@@ -969,8 +969,6 @@ void UIWin_ClearTimer(void);
 
 // Enum-list constructors (decompiler placeholder addresses; same pattern as
 // __dt__16CfEnumListHolderFv).
-void* __ct__800FB044(void* list, f32 a, void* obj, int b);
-void* __ct__800FA9B4(void* list, void* obj, int b);
 
 }
 u8 ItemEx_GetFlagByte(); // CMenuItemExchange.cpp

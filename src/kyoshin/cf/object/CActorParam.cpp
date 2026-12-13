@@ -59,7 +59,6 @@ void broadcastBattleDamage(void*, void*, s32, s32, s32, s32, void*);
 u32 countPcEffectSlots(u32);
 // startEnumObjects: extern "C" decl from kyoshin/cf/object/CAIAction.hpp (via CfObjectActor.hpp).
 extern "C" void* getObjectAt(void*, u32);
-extern "C" void* __ct__800FB044(void*, void*, int, float);
 // bindIndexedEffect: extern "C" decl from kyoshin/cf/CSuddenCommu.hpp (returns void*; call sites ignore it).
 extern "C" int IdTable_GetSum(void*, int, void*);
 extern "C" int IdTable_GetSumMax(void*, int, s32*, s32*); // dual accessor (CUnkObj8025FB10.cpp)
@@ -1191,12 +1190,12 @@ unk28_done:
                     void* list = holder.get();
                     if (((cf::CfObjectActor*)this->CBattleState_getOwner())->unk64 & 2) {
                         startEnumObjects(list, 0x4000, 0x800);
-                        void* tgt = ((cf::CfObjectActor*)this->CBattleState_getOwner())->CfObject_getPosVector();
-                        __ct__800FB044(holder.get(), tgt, 0, (float)e->unk14);
+                        ml::CVec3* tgt = ((cf::CfObjectActor*)this->CBattleState_getOwner())->CfObject_getPosVector();
+                        holder.get()->filterInRange(tgt, 0, (float)e->unk14);
                     } else {
                         startEnumObjects(list, 0x20, 0x800);
-                        void* tgt = ((cf::CfObjectActor*)this->CBattleState_getOwner())->CfObject_getPosVector();
-                        __ct__800FB044(holder.get(), tgt, 0, (float)e->unk14);
+                        ml::CVec3* tgt = ((cf::CfObjectActor*)this->CBattleState_getOwner())->CfObject_getPosVector();
+                        holder.get()->filterInRange(tgt, 0, (float)e->unk14);
                     }
                     cf::CBattleStateEntry st;
                     std::memset(&st, 0, sizeof(st));
@@ -1253,12 +1252,12 @@ unk28_done:
                     void* list = holder.get();
                     if (((cf::CfObjectActor*)this->CBattleState_getOwner())->unk64 & 2) {
                         startEnumObjects(list, 0x20, 0x800);
-                        void* tgt = ((cf::CfObjectActor*)this->CBattleState_getOwner())->CfObject_getPosVector();
-                        __ct__800FB044(holder.get(), tgt, 0, f15);
+                        ml::CVec3* tgt = ((cf::CfObjectActor*)this->CBattleState_getOwner())->CfObject_getPosVector();
+                        holder.get()->filterInRange(tgt, 0, f15);
                     } else {
                         startEnumObjects(list, 0x4000, 0x800);
-                        void* tgt = ((cf::CfObjectActor*)this->CBattleState_getOwner())->CfObject_getPosVector();
-                        __ct__800FB044(holder.get(), tgt, 0, f15);
+                        ml::CVec3* tgt = ((cf::CfObjectActor*)this->CBattleState_getOwner())->CfObject_getPosVector();
+                        holder.get()->filterInRange(tgt, 0, f15);
                     }
                     cf::CBattleStateEntry st;
                     std::memset(&st, 0, sizeof(st));

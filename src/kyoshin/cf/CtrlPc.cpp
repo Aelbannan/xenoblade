@@ -641,7 +641,7 @@ void* CtrlPc_FindSyncSource(cf::CtrlPc* self) {
     f32 radius = 10.0f;
     CfEnumListHolder holder;
     startEnumObjects(holder.get(), 0x80000002, 0);
-    __ct__800FB044(holder.get(), radius, self->player()->CfObject_getPosVector(), 0);
+    holder.get()->filterInRange(self->player()->CfObject_getPosVector(), 0, radius);
     void* id;
     for (u32 i = 0; i < ((CfEnumList*)holder.get())->count; i++) {
         id = getObjectIdAt(holder.get(), i);

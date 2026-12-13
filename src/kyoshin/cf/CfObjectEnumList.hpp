@@ -17,9 +17,7 @@ public:
     struct sObjInfo {
         u32 objectId;
         void* object;
-        u32 field_08;
-        u32 field_0C;
-        u32 field_10;
+        ml::CVec3 mScreenPos;  // 0x08 (CamMan_ProjectToScreen)
         float field_14;
         u8 field_18;   // flag bits (0x70 filter mark) - u8, not bool: retail stores the raw byte
     };
@@ -237,12 +235,11 @@ public:
 #undef ENUM_VIEW_DUMMY
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern "C" int ColiQuerySegment(void* self, void* a, void* b, int filter, int isFirst); // object enum probe (monolib CTaskColiManager.cpp)
 // cone probe
 extern "C" int ColiCheckMoveScaled(void* self, void* spot, float a, float b, float c);
 extern "C" int ColiCheckMoveGate(void* self, void* spot, float threshold); // distance probe on aux+0x60C block
 
-// sEneColiProbe is declared once in the monolib coli owner header.
+// sEneColiProbe / ColiQuerySegment come from the monolib coli headers.
 #include "monolib/coli/code_804B2FF0.hpp"
 
 // .sdata2 float constant (shared sdata2 pool, loaded via sda21).

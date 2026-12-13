@@ -44,12 +44,6 @@ class CtrlRemote;
 class CtrlPad;
 } // namespace cf
 
-// Enum list returned by CfEnumListHolder::get(): element count at +0x620.
-struct CfEnumList {
-    u8 _00[0x620];
-    u32 count;  // 0x620
-};
-
 // CBattleManager view for the fields this TU touches. Named distinctly from
 // include/kyoshin/cf/CfGameManager.hpp's CBattleManagerView (different field
 // set); cast the shared getInstance result to this at the use sites.
@@ -110,11 +104,6 @@ ArtsSelStateViewPc* CMenuArtsSelect_getSelectState(void);
 extern "C" void CfObjectMove_setAnimModeArgs(u8* owner, int a, int b, int c, int d); // u8* (not void*) to match CfObjectMove.hpp/CfObjectMoveApi.hpp - distinct extern "C" first-param types are an illegal overload when co-visible
 // void* parameter form matches CAIAction.hpp's declaration (two extern "C"
 // overloads of the same name are illegal).
-// Enum list with the extra word at +0x3030 cleared by CtrlPc_InstallArtsAction.
-struct CfListBig : CfEnumList {
-    u8 _624[0x3030 - 0x624];
-    u32 mField3030;  // 0x3030
-};
 // C-linkage so call relocs keep the retail unmangled names (and MWCC does
 // not inline the in-TU bodies).
 extern "C" void CtrlPc_InstallArtsAction(cf::CtrlPc* self, char arg1, char arg2);

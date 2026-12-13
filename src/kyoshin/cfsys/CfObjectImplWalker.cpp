@@ -709,14 +709,14 @@ void cf::CfObjectImplWalker::noopDC() {
         // into f29/f30/f31 in first-use order.
         s32 found = 0;
         for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
-            cf::CfWalkEnumItem* item = (cf::CfWalkEnumItem*)holder.get()->getEntryAt(i);
+            cf::CfObjEnumList::sObjInfo* item = holder.get()->getEntryAt(i);
             cf::CfWalkTalkSrc* src =
-                (cf::CfWalkTalkSrc*)func_800BBC0C(item->field_04);
+                (cf::CfWalkTalkSrc*)func_800BBC0C(item->object);
             if (gmGameFlags & 0x800000) goto L3ADC;
             if (item->field_18 & 0x70) goto L3ADC;
             s32 q = ((s32)(s16)rect.field_4) / 4;
-            if (item->field_08 < (f32)q) goto L3ADC;
-            if (item->field_08 > (f32)(q * 3)) goto L3ADC;
+            if (item->mScreenPos.x < (f32)q) goto L3ADC;
+            if (item->mScreenPos.x > (f32)(q * 3)) goto L3ADC;
             if (found != 0) goto L3ADC;
             if (src->t16C() != 0.0f) goto L3ADC;
             if (src->vf174() != 1.0f) goto L3ADC;

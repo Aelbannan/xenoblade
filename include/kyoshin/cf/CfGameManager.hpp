@@ -76,13 +76,6 @@ public:
     UnkClass_8047BB54 field_0xF0;
 };
 
-struct Unk65958Object {
-    u8 field_0x0[0x7C];
-    u32 field_0x7C;
-};
-
-// Heap-id slot block on the shared list-head object behind sEneColiProbe:
-// func_8007C6C0 stores the current heap id at +0x7C.
 
 // Typed C-linkage declaration lives in the monolib coli owner header.
 #include "monolib/coli/code_804B2FF0.hpp"

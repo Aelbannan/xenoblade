@@ -71,29 +71,11 @@ cf::CfObjEnumList::CfObjEnumList() {
     this->field_3038 = 0;
 }
 
-// appendEnumEntries: append every source-list entry (copy of sObjInfo) to this
-// list.  Walks the source pointer array with a running pointer; mObjInfoCount
-// is bumped before the copy, so the mObjList.mItems entry points at the
-// just-appended slot via mObjInfoCount - 1.
+// appendEnumEntries: append a copy of every source-list entry to this list and
+// point a new mObjList.mItems slot at it.
 void cf::CfObjEnumList::appendEnumEntries(cf::CfObjEnumList* src) {
     for (u32 i = 0; i < src->mObjList.mCount; i++) {
-        u32 idx = mObjInfoCount;
-        cf::CfObjEnumList::sObjInfo* dst = &mObjInfo[idx];
-        // Source entry is read before the count is bumped (retail's
-        // lwz/addi/mulli/addi/stw/add schedule).
-        cf::CfObjEnumList::sObjInfo* srcInfo = src->mObjList.mItems[i];
-        mObjInfoCount = idx + 1;
-        dst->objectId = srcInfo->objectId;
-        dst->object = srcInfo->object;
-        // Deferred-store locals: retail loads field_0C before field_08 but
-        // stores them in ascending order.
-        u32 fieldC = srcInfo->field_0C;
-        u32 field8 = srcInfo->field_08;
-        dst->field_08 = field8;
-        dst->field_0C = fieldC;
-        dst->field_10 = srcInfo->field_10;
-        dst->field_14 = srcInfo->field_14;
-        dst->field_18 = srcInfo->field_18;
+        mObjInfo[mObjInfoCount++] = *src->mObjList.mItems[i];
         // Post-increment: single mObjList.mCount load feeds both the slot address
         // and the stored-back count (a separate count statement would force
         // an aliasing reload).
@@ -1079,7 +1061,7 @@ void cf::CfObjEnumList::sortEntriesByScreenX() {
             tmp.y = src->y;
             tmp.z = src->z;
         }
-        CamMan_ProjectToScreen(&p->field_08, pose, &tmp);
+        CamMan_ProjectToScreen(&p->mScreenPos, pose, &tmp);
         p->field_18 |= 1;
     }
 
@@ -1089,7 +1071,7 @@ void cf::CfObjEnumList::sortEntriesByScreenX() {
     int half = vf->mRectData.mViewSize.x / 2;
     for (u32 i = 0; i < mObjList.mCount; i++) {
         cf::CfObjEnumList::sObjInfo* p = mObjList.mItems[i];
-        p->field_14 = p->field_08 - (float)half;
+        p->field_14 = p->mScreenPos.x - (float)half;
     }
 
     // Pass 3: quicksort the embedded sortable list.
@@ -1176,8 +1158,8 @@ void cf::CfObjEnumList::filterOnScreen(CScn* scene, u32 options) {
         }
         bool keep = false;
         for (int k = 0; k < 2; k++) {
-            // View-space transform lands in p->field_08/0C/10.
-            int ret = CamMan_ProjectToScreen(&p->field_08, pose, &t[k]);
+            // View-space transform lands in p->mScreenPos.x/0C/10.
+            int ret = CamMan_ProjectToScreen(&p->mScreenPos, pose, &t[k]);
             p->field_18 |= 1;
             keep = ret != 0;
             if (keep) {
@@ -1196,8 +1178,8 @@ void cf::CfObjEnumList::filterOnScreen(CScn* scene, u32 options) {
                 clip.y = border;
                 clip.w = ox - border * 2;
                 clip.h = oy - border * 2;
-                float depthX = p->field_08;
-                float depthY = p->field_0C;
+                float depthX = p->mScreenPos.x;
+                float depthY = p->mScreenPos.y;
                 if (!(depthX >= (float)(int)clip.x &&
                       (float)((int)ox - border * 2 + border) >= depthX &&
                       depthY >= (float)(int)clip.y &&
@@ -1221,8 +1203,8 @@ void cf::CfObjEnumList::filterOnScreen(CScn* scene, u32 options) {
                     }
                 }
                 if (keep) {
-                    keep = ColiQuerySegment(sEneColiProbe, (u8*)pose + 0x10C,
-                                         &t[k], 1, 0) == 0;
+                    keep = ColiQuerySegment(sEneColiProbe, (const Vec*)((u8*)pose + 0x10C),
+                                         (const Vec*)&t[k], 1, 0) == 0;
                 }
             }
             if (keep) {
@@ -1291,8 +1273,7 @@ void cf::CfObjEnumList::filterLineOfSight(ml::CVec3* arg1, u32 options) {
         if (!flag) {
             flag = (flag |
                     ColiQuerySegment(
-                        reinterpret_cast<cf::CfCamFollow*>(sEneColiProbe),
-                        &vec, arg1, 1, 0)) != 0;
+                        sEneColiProbe, (const Vec*)&vec, (const Vec*)arg1, 1, 0)) != 0;
         }
         if (options & 2) {
             flag = !flag;

@@ -11,17 +11,17 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 5339 |
-| extern "C" declarations (non-lbl_*, imports) | 1978 |
+| extern "C" (total lines) | 5338 |
+| extern "C" declarations (non-lbl_*, imports) | 1977 |
 | extern "C" definitions (forced names) | 1219 |
-| `self`/register-style params | 1924 |
-| `void*` (params + locals) | 4215 |
+| `self`/register-style params | 1921 |
+| `void*` (params + locals) | 4212 |
 | raw pointer offset arithmetic | 1115 |
 | deref-through-cast arithmetic | 242 |
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
 | goto | 2319 |
-| member functions written as free `Owner_name(Owner*)` functions | 694 |
+| member functions written as free `Owner_name(Owner*)` functions | 692 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
 | assignment inside cast / init-list (fakematch candidate) | 0 |
@@ -31,7 +31,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | TU | severity |
 |---|---|
-| src/kyoshin/cf/CfCam.cpp | 2114 |
+| src/kyoshin/cf/CfCam.cpp | 2105 |
 | src/kyoshin/cf/CtrlMovePC.cpp | 932 |
 | libs/monolib/src/coli/code_804A7878.cpp | 894 |
 | src/kyoshin/cf/CBattleManager.cpp | 689 |
@@ -61,8 +61,8 @@ Dirty accepted functions by smell family (a function can hit several):
 |---|---|
 | void* | 1013 |
 | extC-def | 829 |
-| pseudo-member | 378 |
-| self | 283 |
+| pseudo-member | 377 |
+| self | 282 |
 | extC-decl | 204 |
 | goto | 138 |
 | ptr-arith | 113 |
@@ -94,7 +94,7 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 2149  |  inside accepted functions: **369**  |  unmatched: 1780
+- expression sites: 2148  |  inside accepted functions: **368**  |  unmatched: 1780
 
 | expression shape | sites | accepted |
 |---|---|---|
@@ -102,14 +102,14 @@ The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carr
 | `ptr_offset_deref` | 406 | 65 |
 | `cast_byte_offset_deref` | 372 | 34 |
 | `subscript_on_cast` | 242 | 34 |
-| `reinterpret_arith` | 226 | 50 |
+| `reinterpret_arith` | 225 | 49 |
 | `cast_int_arith` | 14 | 4 |
 
 Top TUs by raw offsets inside accepted functions:
 
 | TU | accepted sites |
 |---|---|
-| src/kyoshin/cf/CfCam.cpp | 30 |
+| src/kyoshin/cf/CfCam.cpp | 29 |
 | src/kyoshin/CUIWindowManager.cpp | 27 |
 | src/kyoshin/CUICfManager.cpp | 26 |
 | libs/monolib/src/core/CView.cpp | 20 |
@@ -142,7 +142,7 @@ Top TUs by view debt:
 | TU | extC-decl | extC-def | self | void* | ptr-arith | deref-arith | asm | rN | goto | pseudo-member | asm-shim | schedule-pragma | init-side-effect | ptr-sites | ptr-acc |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | libs/monolib/src/coli/CColiProc.cpp | 12 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 14 | 11 |
-| libs/monolib/src/coli/CTaskColiManager.cpp | 12 | 2 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/coli/CTaskColiManager.cpp | 12 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/coli/code_804A6C60.cpp | 0 | 2 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/coli/code_804A7878.cpp | 4 | 6 | 159 | 0 | 7 | 0 | 0 | 0 | 14 | 0 | 0 | 0 | 0 | 56 | 0 |
 | libs/monolib/src/coli/code_804B06FC.cpp | 0 | 4 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -443,7 +443,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/CTaskREvtSequence.cpp | 2 | 0 | 0 | 25 | 4 | 4 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 82 | 7 |
 | src/kyoshin/cf/CVision.cpp | 23 | 8 | 17 | 47 | 22 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 24 | 0 |
 | src/kyoshin/cf/CfBdat.cpp | 7 | 10 | 0 | 26 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CfCam.cpp | 29 | 103 | 443 | 119 | 0 | 0 | 0 | 0 | 0 | 104 | 0 | 0 | 0 | 35 | 30 |
+| src/kyoshin/cf/CfCam.cpp | 29 | 103 | 441 | 119 | 0 | 0 | 0 | 0 | 0 | 102 | 0 | 0 | 0 | 34 | 29 |
 | src/kyoshin/cf/CfCamDirectionIntf.cpp | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfCamEvent.cpp | 16 | 1 | 0 | 12 | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 2 | 2 |
 | src/kyoshin/cf/CfCamEvent_1.cpp | 12 | 1 | 37 | 32 | 0 | 0 | 0 | 0 | 13 | 0 | 0 | 0 | 0 | 10 | 10 |
@@ -536,7 +536,7 @@ Top TUs by view debt:
 | src/kyoshin/cfsys/CfObjectImplObj.cpp | 1 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cfsys/CfObjectImplPc.cpp | 0 | 0 | 0 | 12 | 13 | 0 | 0 | 0 | 39 | 0 | 0 | 0 | 0 | 19 | 0 |
 | src/kyoshin/cfsys/CfObjectImplWalker.cpp | 2 | 0 | 0 | 23 | 4 | 0 | 0 | 0 | 87 | 0 | 0 | 0 | 0 | 3 | 0 |
-| src/kyoshin/code_800A3B24.cpp | 8 | 7 | 10 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/code_800A3B24.cpp | 7 | 7 | 9 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/code_800A75FC.cpp | 0 | 16 | 0 | 32 | 0 | 0 | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 6 | 6 |
 | src/kyoshin/code_800AA008.cpp | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/code_800B06A4.cpp | 38 | 31 | 0 | 250 | 51 | 8 | 0 | 0 | 59 | 5 | 0 | 0 | 0 | 84 | 3 |
@@ -673,7 +673,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 3,
   "schedule_pragma": 0,
-  "void_ptr": 4
+  "void_ptr": 1
  },
  "libs/monolib/src/coli/code_804A6C60.cpp": {
   "asm_insn_shim": 0,
@@ -4285,11 +4285,11 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 29,
   "extern_c_nonlbl_def": 103,
   "init_side_effect": 0,
-  "pseudo_member": 104,
-  "ptr_sites": 35,
-  "ptr_sites_accepted": 30,
+  "pseudo_member": 102,
+  "ptr_sites": 34,
+  "ptr_sites_accepted": 29,
   "schedule_pragma": 0,
-  "self_params": 443,
+  "self_params": 441,
   "void_ptr": 119
  },
  "src/kyoshin/cf/CfCamDirectionIntf.cpp": {
@@ -5293,12 +5293,12 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/code_800A3B24.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 8,
+  "extern_c_nonlbl_decl": 7,
   "extern_c_nonlbl_def": 7,
   "init_side_effect": 0,
   "pseudo_member": 0,
   "schedule_pragma": 0,
-  "self_params": 10,
+  "self_params": 9,
   "void_ptr": 1
  },
  "src/kyoshin/code_800A75FC.cpp": {

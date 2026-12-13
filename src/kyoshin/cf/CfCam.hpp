@@ -250,6 +250,7 @@ struct UnkClass800821F8FlagView {
 // Additional retail C-ABI imports used by CfCam call sites (same naming
 // class as the block above: unmangled func_* reloc names + lbl_eu_* data
 // constants, so call relocs keep the retail symbol verbatim).
+class CTaskColiManager;
 extern "C" {
 void cfCam_seedProbeVec(ml::CVec3* a, ml::CVec3* b);      // in-unit (retail 0x800711B0)
 ml::CVec3* normVec3(ml::CVec3* vec);            // retail 0x8004D260 (normalize)
@@ -274,11 +275,11 @@ void cfCam_setClear1D4(cf::CfCamFollow* self, u32 mask, int flag); // CfCam sibl
 void cfCam_prepFollowVec(void* out, cf::CfCamFollow* self, void* dir, int sel); // follow-cam vector prep
 
 int cfCam_getSignBit04(void* self);                           // CfCam sibling (retail 0x8006D374)
-cf::CfCamFollow* cfCam_getActiveCam();                    // CfCam sibling (retail 0x80072708)
-ml::CVec3* cfCam_getPlus60(cf::CfCamFollow* self);     // CfCam sibling (retail 0x80072710)
-f32* cfCam_getPlus6C(cf::CfCamFollow* self); // CfCam sibling (retail 0x80072718), in-TU body at bottom of CfCam.cpp; noinline keeps the bl at call sites
+CTaskColiManager* cfCam_getColiManager();                       // retail 0x80072708
+ml::CVec3* cfCam_getColiAabbMin(CTaskColiManager* coli);        // retail 0x80072710
+f32* cfCam_getColiAabbMax(CTaskColiManager* coli);              // retail 0x80072718, in-TU body at bottom of CfCam.cpp
 
-// ColiQuerySegment: declared in kyoshin/cf/CfObjectEnumList.hpp.
+// ColiQuerySegment: declared in monolib/coli/CTaskColiManager.hpp.
 // Scene ground-probe result-list walkers (retail C-ABI; same shape as
 // CtrlAct.hpp / CPartsChange.hpp).
 

@@ -675,11 +675,6 @@ public:
     CfEmbeddedSubObj_3E9C sub;             // 0x3E9C (embedded move sub-object)
 };
 
-struct CfMoveEnumList {
-    u8 _pad00[0x620];                          // 0x00-0x61F
-    u32 field_620;                             // 0x620
-};
-
 // First word of the CBattleManager::CBattleMan_FetchVisionObj result (CfObjectImplMove::syncBattleRoster).
 struct CfMoveBMId {
     u32 field_0;                               // 0x00

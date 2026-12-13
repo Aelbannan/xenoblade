@@ -41,9 +41,6 @@ extern float lbl_eu_80528178[4];
 // Debug-draw setup: binds a CDrawGX to the scene + view (r5 = view, 0 = current).
 extern "C" void TexMan_ApplyCamPersp_034C(void* a, void* b, CView* c);
 // Copy the 12-byte header / info block of scene-resource entry [index].
-// Segment-query walker (monolib coli unit).
-extern "C" int ColiQuerySegment(ColiProbeObj* self, ml::CVec3* a, ml::CVec3* b,
-                             int filter, int isFirst);
 
 // Closest-point-on-segment helper: retail exports this with C linkage
 // (unmangled symbol), so the definition below must be extern "C" too or the
@@ -1068,9 +1065,9 @@ extern "C" int VecMath_GroundProbeDown(ml::CVec3* a, ml::CVec3* b, ml::CVec3* c,
         tmp44.set(0.0f, -f, 0.0f);
         nw4r::math::VEC3Add(tAdd, *b, tmp44);
         tmp50.set(tAdd);
-        if (ColiQuerySegment(sEneColiProbe, b, &tmp50, 1, 0) != 0) {
-            tmp5c.set(sEneColiProbe->field_0x60, sEneColiProbe->field_0x64,
-                      sEneColiProbe->field_0x68);
+        if (ColiQuerySegment(sEneColiProbe, (const Vec*)b, (const Vec*)&tmp50, 1, 0) != 0) {
+            tmp5c.set(sEneColiProbe->mAabbMin[0], sEneColiProbe->mAabbMin[1],
+                      sEneColiProbe->mAabbMin[2]);
             nw4r::math::VEC3Sub(d1, *b, tmp68);
             d1c.set(d1);
             nw4r::math::VEC3Sub(d2, *b, tmp5c);
@@ -1078,7 +1075,7 @@ extern "C" int VecMath_GroundProbeDown(ml::CVec3* a, ml::CVec3* b, ml::CVec3* c,
             float lenObj = nw4r::math::VEC3LenSq(d2c);
             float lenAxis = nw4r::math::VEC3LenSq(d1c);
             if (lenObj < lenAxis) {
-                b->y = 0.2f + sEneColiProbe->field_0x64;
+                b->y = 0.2f + sEneColiProbe->mAabbMin[1];
             } else {
                 b->y = tmp68.y;
             }
@@ -1130,9 +1127,9 @@ extern "C" int VecMath_GroundProbeDual(const ml::CVec3* self, ml::CVec3* arg2, m
         tmp44.set(0.0f, -f1, 0.0f);
         nw4r::math::VEC3Add(tAdd, *arg2, tmp44);
         tmp50.set(tAdd);
-        if (ColiQuerySegment(sEneColiProbe, arg2, &tmp50, 1, 0) != 0) {
-            tmp5c.set(sEneColiProbe->field_0x60, sEneColiProbe->field_0x64,
-                      sEneColiProbe->field_0x68);
+        if (ColiQuerySegment(sEneColiProbe, (const Vec*)arg2, (const Vec*)&tmp50, 1, 0) != 0) {
+            tmp5c.set(sEneColiProbe->mAabbMin[0], sEneColiProbe->mAabbMin[1],
+                      sEneColiProbe->mAabbMin[2]);
             // Distance to the probe object first, then to the reference hit
             // point; each paired-single result is copied out before the next.
             nw4r::math::VEC3Sub(d2, *arg2, tmp5c);
@@ -1142,7 +1139,7 @@ extern "C" int VecMath_GroundProbeDual(const ml::CVec3* self, ml::CVec3* arg2, m
             float lenObj = nw4r::math::VEC3LenSq(d2c);
             float lenAxis = nw4r::math::VEC3LenSq(d1c);
             if (lenObj < lenAxis) {
-                arg2->y = 0.2f + sEneColiProbe->field_0x64;
+                arg2->y = 0.2f + sEneColiProbe->mAabbMin[1];
             } else {
                 arg2->y = tmp68.y;
             }

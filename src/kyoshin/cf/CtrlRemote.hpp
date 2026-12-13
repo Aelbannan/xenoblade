@@ -102,7 +102,6 @@ extern u8 lbl_eu_804FBC20[];
 // Imports / view types used by the CtrlRemote_MenuComboSweep pad-handler sweep.
 // ---------------------------------------------------------------------------
 
-struct CfMoveEnumList;
 
 // C++-mangled retail helper findObjectById__Fi (actor id -> action source).
 void* findObjectById(int id);

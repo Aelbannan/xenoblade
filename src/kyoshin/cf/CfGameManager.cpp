@@ -1671,7 +1671,7 @@ extern "C" void func_8007C6C0__Q22cf13CfGameManagerFv(cf::CfGameManager* manager
     manager->unkA8 = static_cast<UnkClass_8007E864*>(object);
 
     if (sEneColiProbe != nullptr) {
-        reinterpret_cast<Unk65958Object*>(sEneColiProbe)->field_0x7C =
+        sEneColiProbe->mHeap =
             CfRes_getAllocHandle();
     }
     func_80069EA8(CfT_IsTvPal());

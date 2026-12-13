@@ -568,10 +568,10 @@ void func_8019A9C4(cf::CtrlMovePC* self) {
                 (char*)self->mPlayer + 0x44a8) == 0) {
             return;
         }
-        self->mVecB4.x = sEneColiProbe->field_0x60;
-        self->mVecB4.y = sEneColiProbe->field_0x64;
-        self->mVecB4.z = sEneColiProbe->field_0x68;
-        self->mVecC0.y = 0.20000000298023224f + sEneColiProbe->field_0x64;
+        self->mVecB4.x = sEneColiProbe->mAabbMin[0];
+        self->mVecB4.y = sEneColiProbe->mAabbMin[1];
+        self->mVecB4.z = sEneColiProbe->mAabbMin[2];
+        self->mVecC0.y = 0.20000000298023224f + sEneColiProbe->mAabbMin[1];
     }
 
     // --- move-task allocation and commit toward the candidate spot ---

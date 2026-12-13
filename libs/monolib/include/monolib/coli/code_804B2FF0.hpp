@@ -2,6 +2,7 @@
 
 #include <types.h>
 #include <revolution/MTX.h>
+#include "monolib/coli/CTaskColiManager.hpp"
 
 // Partial layouts / forward decls for cross-TU data declared below (retail
 // C-linkage pseudo-imports relocated from code_804B2FF0.cpp). Keep
@@ -13,17 +14,6 @@ class CColiManCall;
 class CColiProc;
 struct CColiQueryNode;
 
-// Collision-manager object behind sEneColiProbe.  The fields the shared
-// collision helpers touch are the height reference at +0x60..+0x68 and the
-// MEM1 allocation handle at +0x7C.
-struct ColiProbeObj {
-    u8 field_0x00[0x60]; // 0x00
-    f32 field_0x60;      // 0x60
-    f32 field_0x64;      // 0x64
-    f32 field_0x68;      // 0x68
-    u8 field_0x6C[0x7C - 0x6C]; // 0x6C
-    u32 field_0x7C;      // 0x7C
-};
 
 // C-linkage imports
 extern "C" CColiBounds* g_coliBounds;
@@ -45,4 +35,3 @@ extern "C" int ColiTestAabbContains(const void*, const CColiQueryNode*);
 extern "C" int ColiProcessSegmentSelect(const CColiQueryNode*, const void*, int);
 extern "C" void ColiNodeRefreshAxes(CColiQueryNode* node);
 extern "C" void ColiNodeResortKeyed(CColiQueryNode* node);
-extern "C" ColiProbeObj* sEneColiProbe;

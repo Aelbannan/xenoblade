@@ -662,16 +662,6 @@ public:
 
 
 
-// Item returned by getEntryAt: object pointer at +0x4, position at +0x8,
-// type byte at +0x18.
-struct CfWalkEnumItem {
-    u8 _pad00[0x04];                           // 0x00-0x03
-    void* field_04;                            // 0x4
-    f32 field_08;                              // 0x8
-    u8 _pad0C[0x18 - 0x0C];                    // 0x0C-0x17
-    u8 field_18;                               // 0x18
-};
-
 // Stack CRect view filled by insetRectToView; a signed 16-bit value is read
 // back from +0x4.
 struct CfWalkRect4 {

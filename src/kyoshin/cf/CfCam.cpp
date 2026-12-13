@@ -3255,9 +3255,9 @@ extern "C" void cfCam_nopVirtFloat(void* self, float f) { (void)self; (void)f; }
 // cfCam_probeCamPos: camera-position update. Probes arg1 against arg2
 // (ScnRes_SegQueryForward_E348, mask arg3); on a hit the shared 0x80570A50 / 0x80570A5C
 // vec3s are seeded by cfCam_seedProbeVec. Then the per-frame object
-// (cfCam_getActiveCam) is enumerated with ColiQuerySegment(obj, arg1, arg2, 5, 0);
+// (cfCam_getColiManager) is enumerated with ColiQuerySegment(obj, arg1, arg2, 5, 0);
 // when it returns non-null, v1/v2 snapshot the object's position/camera
-// slots (cfCam_getPlus60 / cfCam_getPlus6C) and - if the probe hit and the new
+// slots (cfCam_getColiAabbMin / cfCam_getColiAabbMax) and - if the probe hit and the new
 // distance (cfCam_distSqVec3 squared length) is closer than the stored one -
 // the shared vec3s are updated. Returns whether the probe hit or the
 // enumeration produced a result.
@@ -3268,15 +3268,15 @@ int cfCam_probeCamPos(ml::CVec3* arg1, ml::CVec3* arg2, int arg3) {
         cfCam_seedProbeVec(reinterpret_cast<ml::CVec3*>(cfCamProbeVec),
                       reinterpret_cast<ml::CVec3*>(cfCamProbeWeights));
     }
-    cf::CfCamFollow* obj = cfCam_getActiveCam();
-    int r = ColiQuerySegment(obj, arg1, arg2, 5, 0);
+    CTaskColiManager* coli = cfCam_getColiManager();
+    int r = ColiQuerySegment(coli, (const Vec*)arg1, (const Vec*)arg2, 5, 0);
     if (r != 0) {
         ml::CVec3 v1;
         ml::CVec3 v2;
         noopAnimVec3(&v1);
         noopAnimVec3(&v2);
-        copyVec3Words(&v1, cfCam_getPlus60(cfCam_getActiveCam()));
-        copyVec3Words(&v2, cfCam_getPlus6C(cfCam_getActiveCam()));
+        copyVec3Words(&v1, cfCam_getColiAabbMin(cfCam_getColiManager()));
+        copyVec3Words(&v2, cfCam_getColiAabbMax(cfCam_getColiManager()));
         if (probe != 0) {
             f32 f = cfCam_distSqVec3(reinterpret_cast<const nw4r::math::VEC3*>(arg1),
                                   reinterpret_cast<const nw4r::math::VEC3*>(cfCamProbeVec));
@@ -3296,9 +3296,9 @@ int cfCam_probeCamPos(ml::CVec3* arg1, ml::CVec3* arg2, int arg3) {
     }
     return result;
 }
-cf::CfCamFollow* cfCam_getActiveCam() { return (cf::CfCamFollow*)sEneColiProbe; }
-ml::CVec3* cfCam_getPlus60(cf::CfCamFollow* self) { return reinterpret_cast<ml::CVec3*>(reinterpret_cast<char*>(self) + 96); }
-extern "C" f32* cfCam_getPlus6C(cf::CfCamFollow* self) { return &self->field_0x64.z; }
+CTaskColiManager* cfCam_getColiManager() { return sEneColiProbe; }
+ml::CVec3* cfCam_getColiAabbMin(CTaskColiManager* coli) { return reinterpret_cast<ml::CVec3*>(coli->mAabbMin); }
+extern "C" f32* cfCam_getColiAabbMax(CTaskColiManager* coli) { return coli->mAabbMax; }
 extern "C" int cfCam_probeKeepClosest(ml::CVec3* out, u32 probeArg, f32 lift, f32 rayArg) {
     bool probe = ScnRes_VertRayForward_E398(out, probeArg, 0, 0, lift, rayArg) != 0;
     if (probe != 0) {
@@ -3308,15 +3308,15 @@ extern "C" int cfCam_probeKeepClosest(ml::CVec3* out, u32 probeArg, f32 lift, f3
     ml::CVec3 tmp;
     copyVec3f(&tmp, out);
     tmp.y += lift;
-    cf::CfCamFollow* cam = cfCam_getActiveCam();
-    int hit = ColiQuerySegment(cam, out, &tmp, 5, 0);
+    CTaskColiManager* coli = cfCam_getColiManager();
+    int hit = ColiQuerySegment(coli, (const Vec*)out, (const Vec*)&tmp, 5, 0);
     if (hit != 0) {
         ml::CVec3 posA;
         ml::CVec3 posB;
         noopAnimVec3(&posA);
         noopAnimVec3(&posB);
-        copyVec3Words(&posA, cfCam_getPlus60(cfCam_getActiveCam()));
-        copyVec3Words(&posB, cfCam_getPlus6C(cfCam_getActiveCam()));
+        copyVec3Words(&posA, cfCam_getColiAabbMin(cfCam_getColiManager()));
+        copyVec3Words(&posB, cfCam_getColiAabbMax(cfCam_getColiManager()));
         if (probe != 0) {
             // keep the shared globals only when the new camera is closer
             f32 best = cfCam_distSqVec3(reinterpret_cast<const nw4r::math::VEC3*>(out),
@@ -4065,13 +4065,13 @@ extern "C" int cfCam_correctCamGround(cf::CfCamFollow* self, ml::CVec3* arg2, ml
         copyVec3Words(&vBC, &tmp5C);
     }
 
-    cf::CfCamFollow* cam = cfCam_getActiveCam();
-    int enumRet = ColiQuerySegment(cam, arg2, &vBC, 5, 0);
+    CTaskColiManager* coli = cfCam_getColiManager();
+    int enumRet = ColiQuerySegment(coli, (const Vec*)arg2, (const Vec*)&vBC, 5, 0);
     f32 scale = cfCamVar_0p5f;
     if (hit != 0 || enumRet != 0) {
         if (enumRet != 0) {
-            copyVec3Words(&vD4, cfCam_getPlus60(cfCam_getActiveCam()));
-            copyVec3Words(&vC8, cfCam_getPlus6C(cfCam_getActiveCam()));
+            copyVec3Words(&vD4, cfCam_getColiAabbMin(cfCam_getColiManager()));
+            copyVec3Words(&vC8, cfCam_getColiAabbMax(cfCam_getColiManager()));
             useBlend = 1;
         }
         if (useBlend != 0) {

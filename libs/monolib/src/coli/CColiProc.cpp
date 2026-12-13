@@ -139,7 +139,7 @@ extern "C" int ColiProc_ClassifyEntries(CColiWork* work, u16* outIndex, void** o
     u8* buf = nullptr;
     if (total != 0) {
         buf = (u8*)mtl::MemManager::allocate_head(
-            sEneColiProbe->field_0x7C, (u32)total, 0x20);
+            sEneColiProbe->mHeap, (u32)total, 0x20);
     }
 
     // Pass 2: dispatch each entry's handler and pack its data into buf.

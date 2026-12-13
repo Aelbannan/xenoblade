@@ -92,7 +92,7 @@ struct BtlVisionSlotView { u8 _00[0x219C]; u8 visionSlot; };
 
 // --- C-linkage retail helpers ---
 // (Declarations already provided by included headers: CBattleMan_SetPartyFlagReset,
-// CBattleMan_FetchVisionObj, registerBattleActor and the CfMoveEnumHolder/CfMoveEnumList
+// CBattleMan_FetchVisionObj, registerBattleActor and the CfMoveEnumHolder
 // family live in cfsys/CfObjectImplMove.hpp / cf/CfGameManager.hpp;
 // ArtsSelect_GetContainer/ArtsSelect_Lookup/Bdat_GetTable_AA34/Bdat_GetMaxRow_B1EC in
 // kyoshin/code_801862C0.hpp.)

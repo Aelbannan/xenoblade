@@ -871,7 +871,7 @@ void CScnItemModelNw4r::update() {
             if (this->flags7A8 & 0x80) {
                 this->flags7A4 &= ~0x10000;
             } else {
-                void* obj = Scn_FindCamItem(this->mParent, -1);
+                void* obj = this->mParent->findCamera(-1);
                 if (((CScnItemModelNw4rV20*)obj)
                         ->v06(&this->value2DC) == 0) {
                     this->flags7A4 |= 0x10000;
@@ -1012,7 +1012,7 @@ void CScnItemModelNw4r::apply() {
     if (this->member824.field_4 != 0) {
         if (!(this->flags7A8 & 0x400)) {
             if (!(this->flags7A8 & 0x80)) {
-                if (!((CScnItemModelNw4rV20*)Scn_FindCamItem(this->mParent, -1))
+                if (!((CScnItemModelNw4rV20*)this->mParent->findCamera(-1))
                           ->v06(&this->value2DC)) {
                     this->flags7A4 |= 0x10000;
                 } else {
@@ -2328,7 +2328,7 @@ void CScnItemModelNw4r::vfunc50(u32 mode) {
 
 // scnImN4UpdateShadowMtx: per-frame shadow-node world-matrix update. Gated on the
 // +0x7A4 bit-28 flag; computes a fade scale (simGetLeafDist7B0 result forced to
-// 1.0 by the +0x7A8 bit-2 flag, times the owner scale Scn_GetFrameDelta, capped
+// 1.0 by the +0x7A8 bit-2 flag, times the owner scale CScn::getFrameDelta, capped
 // at 1.0). For each of the two +0x17DC shadow nodes: resolve the resource
 // node by id and its world-matrix slot; when the entry's flag bit 0 is set,
 // reset the offset vec to zero and store the matrix translation; otherwise
@@ -2345,7 +2345,7 @@ void scnImN4UpdateShadowMtx(CScnItemModelNw4r* self, nw4r::math::MTX34* worldMtx
     if (self->flags7A8 & 4) {
         fade = lbl_eu_8066A8FC;
     }
-    f32 scale = fade * Scn_GetFrameDelta(self->mParent);
+    f32 scale = fade * self->mParent->getFrameDelta();
     if (scale > lbl_eu_8066A8FC) {
         scale = lbl_eu_8066A8FC;
     }

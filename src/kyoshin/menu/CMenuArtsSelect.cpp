@@ -45,7 +45,7 @@
 // CVision.hpp's gmGameFlags copy is volatile, which clashes with
 // CfObjectMove.hpp's non-volatile extern (recently aligned with
 // CSystemWindow.hpp); this TU reads E24 via the CfObjectMove copy, so rename
-// CVision's copy out of the way. (CVision.hpp's Scn_GetFrameDelta copy is gone;
+// CVision's copy out of the way. (CVision.hpp's CScn::getFrameDelta copy is gone;
 // the symbol now has a single unified decl.)
 #include "kyoshin/cf/CVision.hpp"
 // CSuddenCommu.hpp's import signatures now match the chain / CfObjectActor
@@ -152,7 +152,7 @@ struct ArtsActionSource {
 
 // handleConfirm support types.
 
-// Opaque scene pose object (Scn_FindCamItem result; passed to CamMan_ProjectToScreen).
+// Opaque scene pose object (CScn::findCamera result; passed to CamMan_ProjectToScreen).
 struct ArtsSelPose {
     u8 _pad00[0x10];
 };
@@ -237,7 +237,6 @@ extern "C" void handleConfirm(CMenuArtsSelect* self);
 
 // handleConfirm imports (unmangled retail names)
 void* findObjB28ById(s32 id);                 // actor-container lookup by id
-void* Scn_FindCamItem(void* scn, int index);   // matches CfCam.hpp decl
 void CamMan_ProjectToScreen(f32* out, void* pose, nw4r::math::VEC3* pos);
 void startEnumObjects(void* list, u32 type, u32 filter);
 void* getEntryAt(void* list, u32 index);
@@ -2024,7 +2023,7 @@ extern "C" void handleConfirm(CMenuArtsSelect* self) {
             self->unk7D = reinterpret_cast<const u8*>(&tbl)[self->unk328];
             self->unk7E = static_cast<u8>(self->unk330);
         } else {
-            Scn_FindCamItem(self->mScn, -1);
+            self->mScn->findCamera(-1);
             int* cfg = CtrlObjectParam_GetSlotTableBase();            u32 id = cfg[self->unk330 + 1];
             BattleActor* cand =
                 static_cast<BattleActor*>(findObjB28ById(id));
@@ -2091,7 +2090,7 @@ extern "C" void handleConfirm(CMenuArtsSelect* self) {
     if (self->unk31C <= 1) return;
     if (actor == NULL) return;
 
-    void* pose = Scn_FindCamItem(self->mScn, -1);
+    void* pose = self->mScn->findCamera(-1);
     int* cfg = CtrlObjectParam_GetSlotTableBase();
 
     s32 listIdx = self->unk324;

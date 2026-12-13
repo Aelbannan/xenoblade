@@ -157,7 +157,7 @@ void func_802B5148(CErrMesSub* sub) {
 // sub-object is active.
 void CErrMesSub::Win_UpdateSub(int flag) {
     if (flag != 0) {
-        void* d80 = Scn_FindCamItem((void*)CfRes_getD80Flag(), -1);
+        void* d80 = CfRes_getScene()->findCamera(-1);
         CErrMesObjView* p1 =
             reinterpret_cast<CErrMesObjView*>(
                 MapFx_ResolveOwner(cf::CfGameManager::getPlayer(0)));

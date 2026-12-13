@@ -76,7 +76,7 @@ extern "C" cf::CVisionSlot* __dt__801A36D0(cf::CVisionSlot* slot, int deleting);
 //
 // CSuddenCommu.hpp's imports now match the chain headers (see CSuddenCommu.hpp);
 // the symbols this TU uses (gmGameFlags,
-// Scn_GetFrameDelta, isGlobalCamFlagSet__Fi, IdTable_GetSum) resolve to the
+// CScn::getFrameDelta, isGlobalCamFlagSet__Fi, IdTable_GetSum) resolve to the
 // chain-header / local declarations instead.
 //
 // MapFx_ResolveOwner's single canonical extern "C" void*(void*) chain form comes
@@ -700,7 +700,7 @@ extern "C" void driveVisionRingFx(CVision* self) {
         // Ring slot for element i, offset by the write cursor field_64.
         CVisionU32F32U32* el =
             &((CVisionU32F32U32*)self->unk261C4.w60)[(self->unk261C4.field_64 + i) % self->unk261C4.w6C];
-        el->b -= decay * Scn_GetFrameDelta(gmScene);
+        el->b -= decay * gmScene->getFrameDelta();
         if (!(zero < el->b)) {
             i++;
             continue;
@@ -735,7 +735,7 @@ extern "C" void driveVisionRingFx(CVision* self) {
     }
 
     if (self->mState) {
-        f32 step = 0.033333335f * Scn_GetFrameDelta(gmScene);
+        f32 step = 0.033333335f * gmScene->getFrameDelta();
         self->field_26198 = self->field_26194;
         self->field_26194 += step;
         (self->*self->mState)();

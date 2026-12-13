@@ -1,10 +1,6 @@
 #define IWORK_EVENT_INLINE_DTOR
 // CMenuLvUp - level-up menu task reconstruction.
 
-// Shield the chain's C++-linkage Scn_FindCamItem decl (CfCam.hpp form):
-// this TU's local extern "C" MenuLvUpPose* form (CMenuLvUp.hpp:212) would
-// otherwise clash under MWCC 10197 (CfObjectMove.cpp idiom).
-
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/harness_catalog.hpp"
 
@@ -121,7 +117,7 @@ public:
     u32 field_0x64;                                 // +0x64
 };
 
-// Opaque view of the Scn_FindCamItem(scene, -1) camera/pose block (retail reads
+// Opaque view of the CScn::findCamera(scene, -1) camera/pose block (retail reads
 // the two anchor VEC3s at +0x10c and +0x138).
 struct MenuLvUpPose {
     u8 _00[0x10c];
@@ -150,7 +146,6 @@ void registerLvUpAction(CMenuLvUp* a, CMenuLvUp* b, int c);
 
 void placeLvUpEntry(CMenuLvUp* menu, CMenuLvUpEntry* entry);
 void driveLvUpEntryState(CMenuLvUp* menu, CMenuLvUpEntry* entry);
-void* Scn_FindCamItem(void* scene, int index);
 void CamMan_ProjectToScreen(nw4r::math::VEC3* out, MenuLvUpPose* pose,
                    const nw4r::math::VEC3* in);
 
@@ -574,7 +569,7 @@ void placeLvUpEntry(CMenuLvUp* menu, CMenuLvUpEntry* entry) {
         world.y = src->y;
         world.z = src->z;
 
-        MenuLvUpPose* pose = (MenuLvUpPose*)Scn_FindCamItem(menu->mScene, -1);
+        MenuLvUpPose* pose = (MenuLvUpPose*)menu->mScene->findCamera(-1);
         CamMan_ProjectToScreen(&screen, pose, &world);
         screen.x -= 320.0f;
         screen.y -= 224.0f;

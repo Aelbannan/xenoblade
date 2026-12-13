@@ -46,8 +46,7 @@
 // versions already in scope from CfObjectMove.hpp / IResInfo.hpp
 // (MWCC forbids overloading an extern "C"
 // function). Rename CfObjectMap.hpp's copies out of the way; this TU uses the
-// properly-typed declarations from those headers. (Scn_GetFrameDelta now has a
-// single unified decl.)
+// properly-typed declarations from those headers.
 #define Tok_FormatStr cfObjectMapFunc_800AA33C
 #include "kyoshin/cf/object/CfObjectMap.hpp"
 #undef Tok_FormatStr
@@ -1157,7 +1156,6 @@ void UIBattleReleaseAll();
 extern "C" bool evtIsBusyBitSet();
 int CTaskGame_hasLoadScreen();
 extern "C" u8 isFadeActive(void* object);
-extern "C" void* Scn_FindCamItem(void* scene, int index);
 
 extern "C" void gmFileObject(void* object);
 UnkClass_80083298* gmSpawnAfterAA2(u32 first, u32 second);
@@ -1210,7 +1208,8 @@ struct Unk82C48Table {
 struct Unk82C48Object {
     void (**tbl)(void* object);
 };
-void* CfRes_getE14();
+class CScn;
+CScn* CfRes_getGameScene();
 extern "C" void* CtrlObjectParam_MoveValueToHead(void* object, u16 value);
 extern const float lbl_eu_80666558;
 
@@ -1697,7 +1696,7 @@ void* cf::CfGameManager::func_8007C8C8() {
     }
     CCharVoiceMan_Tick();
     if (gmScene != nullptr &&
-        Scn_GetFrameDelta(gmScene) > 0.0f) {
+        gmScene->getFrameDelta() > 0.0f) {
         ++gCfTEventFrameCounter;
     }
     if (!(gmPauseFlags & 0x1000000)) {
@@ -4160,7 +4159,7 @@ bool cf::CfGameManager::isSceneLoading() {
     }
 
     getInstance();
-    return Scn_GetFrameDelta(gmScene) <= ml::epsilon;
+    return gmScene->getFrameDelta() <= ml::epsilon;
 }
 
 void cf::CfGameManager::resetBattleGauge() {
@@ -4232,7 +4231,7 @@ extern "C" void func_80082C48__Q22cf13CfGameManagerFv(
 
     Unk82C48Object* object = static_cast<Unk82C48Object*>(
         getCfObjectPc__FPQ22cf12CfObjectMove(player));
-    void* resource = CfRes_getE14();
+    void* resource = CfRes_getGameScene();
     void* system = Selector_GetInstance();
     Selector_ReinitState((cf::CfObjectSelectorData*)system, (u32)object, (u32)resource);
     if (object != nullptr) {
@@ -4642,16 +4641,16 @@ void cf::CfGameManager::func_800838F4(u32 mode, u32 first,
                 getDataArray219C__Q22cf13CfGameManagerFv(
                     reinterpret_cast<u8*>(cf::CBattleManager::getInstance())));
             sub->teardownVisionFx(1);
-            CfRes_getE14();
-            (reinterpret_cast<CScn*>(CfRes_getE14()))->setTimeScale(1.0f);
+            CfRes_getGameScene();
+            (CfRes_getGameScene())->setTimeScale(1.0f);
         }
     }
     cf::CfGameManager::enablePadFlags(0x1FE01EFF, false);
 
     if (mode == 0) {
         ml::CCol4 bufA;
-        CfRes_getE14();
-        cfCam_copyBlock16(&bufA, (reinterpret_cast<CScn*>(CfRes_getE14()))->getFadeColor());
+        CfRes_getGameScene();
+        cfCam_copyBlock16(&bufA, (CfRes_getGameScene())->getFadeColor());
         ml::CCol4 cand(1.0f, 1.0f, 1.0f, 1.0f);
         if (compareFloatVectors__Q22cf13CfGameManagerFv(&bufA, &cand)) {
             ml::CCol4 hit(1.0f, 1.0f, 1.0f, 1.0f);
@@ -4663,8 +4662,8 @@ void cf::CfGameManager::func_800838F4(u32 mode, u32 first,
         CfSoundMan_StopAllModes(0);
     } else if (mode == 1) {
         ml::CCol4 bufA;
-        CfRes_getE14();
-        cfCam_copyBlock16(&bufA, (reinterpret_cast<CScn*>(CfRes_getE14()))->getFadeColor());
+        CfRes_getGameScene();
+        cfCam_copyBlock16(&bufA, (CfRes_getGameScene())->getFadeColor());
         ml::CCol4 cand(1.0f, 1.0f, 1.0f, 1.0f);
         if (compareFloatVectors__Q22cf13CfGameManagerFv(&bufA, &cand)) {
             ml::CCol4 hit(1.0f, 1.0f, 1.0f, 1.0f);
@@ -5415,7 +5414,7 @@ bool cf::CfGameManager::processEventQueueB() {
     cf::CfGameManager* manager = cf::CfGameManager::getInstance();
     CScn* scene = gmScene;
     if (result && manager->unkB4 != nullptr) {
-        void* object = Scn_FindCamItem(scene, -1);
+        void* object = scene->findCamera(-1);
         CamEvtCopyBlk(manager->unkB4, (CfCamEventCopySrc*)object);
     }
     if (gmScene->isFadeIdle() == 0) {

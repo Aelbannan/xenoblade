@@ -339,7 +339,7 @@ void cf::CtrlNpc::updateTalk() {
     NpcColNarrow v48, v44, v40, v3C, v38, v34, v30, v2C, v28, v24, v20, v1C,
         v18, v14, v10, v0C, v08;
 
-    if (Scn_GetFrameDelta(gmScene) > lbl_eu_80666698) {
+    if (gmScene->getFrameDelta() > lbl_eu_80666698) {
         msg.text[0] = 0;
         msg.len = 0;
 

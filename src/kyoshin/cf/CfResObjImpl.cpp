@@ -106,7 +106,7 @@ void cf::CfResObjImpl::ResObj_ReleaseModels_C98C() {
             u32 handle1 = this->ResObj_GetWork_CCBC(0);
             this->field_00->field_0x94 = (s32)CfRes_findEntryById(entry, handle1);
             this->field_00->field_0x9C = (u32)initMcaFile(
-                (u32)CfRes_getD80Flag(), (u32)this->field_00->field_0x94, (const char*)buf64);
+                CfRes_getScene(), (u32)this->field_00->field_0x94, (const char*)buf64);
         }
     }
     mtl::MemManager::setMemInitFlag(true);

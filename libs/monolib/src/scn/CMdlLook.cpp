@@ -1,8 +1,9 @@
 // Auto-scaffolded catalog TU for monolib/src/scn/CMdlLook
 // Replace stubs with high-level C/C++ during decomp.
 
+#include "monolib/scn/CScn.hpp"
 #include <harness_catalog.h>
-#include <monolib/core/code_804E36DC.hpp> // Scn_GetFrameDelta frame-delta query (C ABI)
+#include <monolib/core/code_804E36DC.hpp> // CScn::getFrameDelta frame-delta query (C ABI)
 #include "libs/monolib/src/scn/CMdlAnmEye.hpp" // simGetLeafDist7B0 fade query
 #include <nw4r/math/math_types.h>
 #include <nw4r/math/math_triangular.h>
@@ -17,7 +18,7 @@
 // Model-side object queried by aimMdlLook.
 struct MdlLookWork {
     u8 field_0x00[0x04];
-    void* field_0x04;          // handle fed to the frame-delta query
+    CScn* field_0x04;          // owning scene (frame-delta source)
     u8 field_0x08[0x7a0];
     u32 field_0x7a8;
 };
@@ -107,7 +108,7 @@ void aimMdlLook(CMdlLook* look, u8* unkBytes,
         PSMTXCopy(*outMtx, workMtx.m);
     }
 
-    f32 delta = Scn_GetFrameDelta(unk->field_0x04);
+    f32 delta = unk->field_0x04->getFrameDelta();
     f32 fade = simGetLeafDist7B0((CScnItemModel*)unk) * delta;
     if (fade == 0.0f) {
         // Faded out: only guard against a fully-degenerate facing vector.
@@ -118,7 +119,7 @@ void aimMdlLook(CMdlLook* look, u8* unkBytes,
             }
         }
     } else {
-        f32 s24 = Scn_GetFrameDelta(unk->field_0x04);
+        f32 s24 = unk->field_0x04->getFrameDelta();
         if (s24 > 1.0f) {
             s24 = 1.0f;
         }

@@ -35,7 +35,7 @@ public:
     virtual void actParamNop0(CModelDispParent* parent, int kind, int index);
     virtual void driveTransition(void* src, u32 kind, u32 arg2, u32 chainId, u32 extra);
 
-    void* mInitParam;            // 0x04 - init parameter
+    CScn* mInitParam;            // 0x04 - owning scene
     CModelDispSub mSubs[3];      // 0x08 - three sub-objects
     u8 field_2FD8;               // 0x2FD8
     u8 _pad2FD9[3];              // 0x2FD9

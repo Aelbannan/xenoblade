@@ -63,7 +63,7 @@ public:
     CPcSelectCursor();
     virtual ~CPcSelectCursor();
 
-    u32 field04;                     // +0x04
+    CScn* field04;                   // +0x04 owning scene
     UnkClass_8045F564 mem08;         // +0x08 (16 B: field08..field14)
     u32 field18;                     // +0x18
     nw4r::lyt::Layout* layout1C;     // +0x1C
@@ -89,7 +89,7 @@ class CMenuEnemyState : public IUICf, public IWorkEvent, public IScnRender {
 public:
     // ---- fields ----
     // 0x060
-    void* unk60;
+    CScn* unk60;
     // 0x064-0x073  UnkClass_8045F564 (16 B)
     UnkClass_8045F564 mem64;
     // 0x074

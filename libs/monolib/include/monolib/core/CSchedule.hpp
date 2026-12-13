@@ -4,6 +4,7 @@
 #include <types.h>
 
 // Forward declarations for functions in other TUs
+class CScn;
 struct CSchedule;
 struct CScheduleChild;
 
@@ -48,7 +49,7 @@ struct CSchedule {
     ScheduleEntry* mEntries; // 0x04: pointer to ScheduleEntry array
     u8* field_0x08;          // 0x08
     u8* field_0x0c;          // 0x0c
-    u8* field_0x10;          // 0x10
+    CScn* field_0x10;        // 0x10 owning scene
     u32 field_0x14;          // 0x14
     u32 field_0x18;          // 0x18
     float field_0x1c;        // 0x1c

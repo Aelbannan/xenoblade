@@ -2505,3 +2505,36 @@ Remaining:
 - The CfObjEnumList `__ct__800F*` family (e.g. `__ct__800FA9B4`) is unpaired: our build emits
   C++-mangled names, while symbols.txt has bare names. These are CfObjEnumList pseudo-members;
   convert them as a unit.
+
+## DONE cp167 — CfRes scene getters typed; CScn::findCamera / getFrameDelta members
+
+- `gCfResScene` is `CScn*`. `CfRes_getD80Flag`/`CfRes_setD80Flag`/`CfRes_getE14` became
+  `CScn* CfRes_getScene()`, `CfRes_setScene(CScn*)` and `CScn* CfRes_getGameScene()` (returns
+  gmScene). The CfRes factory's second argument is the scene, not an archive id.
+  Side effect: `__ct__Q22cf5CfResFv` now pairs with its retail symbol (0 -> 56.6%). Before, the
+  int-param overload was emitted under a C++-mangled name.
+- `Scn_FindCamItem` -> `CScnItemCamera* CScn::findCamera(s32)`, and
+  `Scn_GetFrameDelta(void*)` -> `f32 CScn::getFrameDelta()`. About 200 callers converted.
+- Scene fields typed for real (all CScn*): CUICfManager::unk11C, CMenuEnemyState::unk60,
+  CPcSelectCursor::field04, CfObjEnumList::field_303C, CModelDisp::mInitParam,
+  CModelDispEquip::somePtr, CSchedule::field_0x10 (with `ScheduleList::sweepMatched(CScn*)`),
+  CBindPane::mScene (code_804EE558), CDrawCtxLocal::field_0x00 (code_804F0258),
+  BoundScene/CF700Obj/MatFlags/MtxHolder +0x10 (effect TUs; ColorSrcHolder was a CScn view, and
+  its +0x5C is CScn::unk5C), and CMdlLook::field_0x04. `cfCam_loadPlus4` returns `CScn*`.
+  The extern "C" initMcaFile/Scn_SetupAnim/Scn_InitGlobalA/EffRoot_AddSchedReq declarations
+  take `CScn*`.
+
+Remaining:
+- `CTaskEnvScene` (CTaskEnvironment) and `CScnItemModelNw4rOwner` (scn model TUs) are
+  hand-written views of CScn (+0x5C virtual light, +0x7C env-light list, +0x84 frame,
+  +0x8C root). Fold them into CScn by typing CScn::unk5C/unk7C/unk8C. getFrameDelta callers
+  currently `reinterpret_cast<CScn*>` them.
+- LODMemMan's `mView_1C` is the scene (still `u8*`). Its class's member
+  `getScnGroupChild` shadows the free function, so retype it together with UnkClass_8046D144.
+- C++-mangled scene helpers still take `u32 scene`: Scn_SetupAnimDefault__FUlPv and the
+  CUICfManager menu factories (createOptionMenu, CMenuGetItem_Create*, ShopBuy_CreateMenu,
+  KizunagramCreateSingleton, CollepediaCreateSingleton, MapSelectSCCreate, createFadeMenu,
+  createQuestLogMenu). Callers cast `(u32)` at the boundary. Retype and rename them per
+  owning TU.
+- Scn_SetupAnim / Scn_InitGlobalA / initMcaFile / Scn_CallUnk8C_V* are the remaining CScn relays.
+- jp `getFrameDelta` is 0xC bytes (no PAL scaling); we build the PAL body for all regions.

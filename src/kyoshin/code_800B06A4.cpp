@@ -2771,7 +2771,7 @@ void refreshPartyStatus() {
         } else if (((cf::CBattleState*)(&chr->m184))->CBattleState_isStatusActive(0x35) == 0) {
             chr->m184.unk05(0x35);
         }
-        CActorParam_updateTick(&chr->m17c, Scn_GetFrameDelta((void*)CfRes_getD80Flag()), 1);
+        CActorParam_updateTick(&chr->m17c, CfRes_getScene()->getFrameDelta(), 1);
     }
 }
 
@@ -3347,7 +3347,7 @@ u32 checkAudibleDistance(int modeY, float scale, const B47Vec3* posA,
 void tickObjectLists(UnkClass_805764CC* mgr, void* arg, void* other) {
     tickSpeedPass(mgr, arg);
     refreshCamItems(mgr);
-    Scn_FindCamItem((void*)CfRes_getD80Flag(), -1);
+    CfRes_getScene()->findCamera(-1);
     s32 gmActive = cf::CfGameManager::getEffectFlagState();
     maybeNullThenFlag(0);
     CfReslistNode* cur;

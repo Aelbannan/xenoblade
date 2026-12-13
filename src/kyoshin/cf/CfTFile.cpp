@@ -228,9 +228,9 @@ float CfT_PlayTimeGet() {
 // residual kept in gCfTPlayClockRemainder), then roll the elapsed-time counters once
 // the clock passes the display threshold.
 void CfT_PlayClockUpdate() {
-    if (CfRes_getD80Flag()) {
+    if (CfRes_getScene()) {
         // Retail reuses the flag call's r3 as the scene-pointer argument.
-        gCfTPlayRate = Scn_GetFrameDelta((void*)CfRes_getD80Flag());
+        gCfTPlayRate = CfRes_getScene()->getFrameDelta();
     }
     int paused = visionSharedStateFlags & 1;
     float oldClock = gCfTPlayClockSeconds;

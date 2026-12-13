@@ -2,6 +2,8 @@
 
 #include <types.h>
 
+class CScn;
+
 namespace cf {
 
 class CfObjEnumList {
@@ -45,7 +47,7 @@ public:
     u32 mObjInfoCount;         // 0x3030
     u32 field_3034;
     u32 field_3038;
-    u32 field_303C;
+    CScn* field_303C;
     void runEnumObjects(int flags, u32 options);
 };
 

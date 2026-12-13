@@ -176,7 +176,6 @@ bool setAnimLastPos(CActParamAnim* anim, const CActParamAnimData3* value);
 bool setTurnScale(CActParamAnim* anim, f32 value);
 
 // pushParamNode: C++ helper (kyoshin/action/CActParamData.hpp).
-extern "C" void* Scn_FindCamItem(void* obj, int index);
 #include "kyoshin/cf/CtrlMoveBase.hpp" // canonical ScnRes_VertRayForward_E398 decl
 extern "C" void ScnRes_CopyEntryHead(void* out, int a);
 extern "C" void ScnRes_CopyEntryMid(void* out, int a);

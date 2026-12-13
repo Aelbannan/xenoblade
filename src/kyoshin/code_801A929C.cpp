@@ -204,7 +204,9 @@ union SndConv {
     f64 d;
 };
 
-int CfRes_getD80Flag();
+class CScn;
+
+CScn* CfRes_getScene();
 float VecMath_ClosestPtSeg(const ml::CVec3& a, const ml::CVec3& b,
                                const ml::CVec3& c, float* outT, ml::CVec3* out);
 SndSlotRef* CfSoundMan_TouchSlotById(u16 handle);
@@ -325,7 +327,7 @@ extern "C" void BattleWork_TickSndCtrl(SndCtrlObj* self, ml::CVec3* unk4, int fa
     if (self->m33 == 0) {
         // Looping path: plain distance-attenuated volume updates.
         f32 vol = self->m24;
-        CScn* scene = (CScn*)CfRes_getD80Flag();
+        CScn* scene = CfRes_getScene();
         if (scene != NULL) {
             vol *= 1.0f - scene->getFadeColor()->a;
         }
@@ -354,12 +356,12 @@ extern "C" void BattleWork_TickSndCtrl(SndCtrlObj* self, ml::CVec3* unk4, int fa
 
     // Directed path: recompute the blend toward the scene pose target, then
     // apply the same D80/presentation-bit volume chain.
-    DirSrc* pose = (DirSrc*)Scn_FindCamItem(gmScene, -1);
+    DirSrc* pose = (DirSrc*)gmScene->findCamera(-1);
     BattleWork_ComputeAim((ml::CVec3*)&self->m20, &self->m1C, pose,
                   &gmAimPoint, &self->mVec1,
                   0.5f, 0.5f + self->m18);
     f32 vol = self->m1C * self->m24;
-    CScn* scene = (CScn*)CfRes_getD80Flag();
+    CScn* scene = CfRes_getScene();
     if (scene != NULL) {
         vol *= 1.0f - scene->getFadeColor()->a;
     }

@@ -632,8 +632,9 @@ void CPartsChange_FindActorForFileEvent(){}
 
 void CPartsChange_CheckPlayerReload(){}
 
-int CfRes_getD80Flag();
-f32 Scn_GetFrameDelta(void* view);
+class CScn;
+
+CScn* CfRes_getScene();
 extern u32 gCurFldMapRow;
 
 // 0xA0: re-seed one party-change element: clear flag 0x4, read the BDAT row
@@ -653,8 +654,8 @@ void CPartsChange_ReseedElemTimer(CfPartsElem4C* elem) {
 
 // Per-frame speed decay across the party-change element array.
 void CPartsChange_UpdateElemSpeeds(CfPartsManager* mgr) {
-    CScn* scene = reinterpret_cast<CScn*>(CfRes_getD80Flag());
-    f32 step = Scn_GetFrameDelta(scene);
+    CScn* scene = CfRes_getScene();
+    f32 step = scene->getFrameDelta();
     CfPartsElemArray* arr = &mgr->mElems;
     for (CfPartsElem4C* e = arr->mElems; e != arr->mElems + arr->mCount; e++) {
         if (e->field_1E & 0x400) {

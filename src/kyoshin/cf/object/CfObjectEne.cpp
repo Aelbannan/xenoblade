@@ -130,7 +130,7 @@ void cf::CfObjectEne::CfObject_UnkVirtualFunc4() {
     ::CScn* sceneTimeSrc = gmScene;
     f32 sub = this->CfObject_getMoveSpeedRate();
     // retail multiplies as time * sub
-    f32 t = Scn_GetFrameDelta(sceneTimeSrc);
+    f32 t = sceneTimeSrc->getFrameDelta();
     f32 f = t * sub;
     CActorParam_updateTick((u8*)this, f, 1);
     // retail flattens the nested guards into two branches on one shared
@@ -693,7 +693,7 @@ bmCheck:
         // the SDA load above the bctrl (retail keeps it in a saved reg)
         ::CScn* sceneSrc = gmScene;
         f32 sub = this->CfObject_getMoveSpeedRate();
-        f32 t = Scn_GetFrameDelta(sceneSrc);
+        f32 t = sceneSrc->getFrameDelta();
         f32 now = t * sub + this->field_0x45cc;
         // retail stores the accumulated time back BEFORE the threshold compare
         this->field_0x45cc = now;

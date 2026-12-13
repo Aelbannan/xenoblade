@@ -21,7 +21,9 @@ class CScn;
 
 // C-ABI imports shared by the menu map-select FX helpers
 
-int CfRes_getD80Flag();
+class CScn;
+
+CScn* CfRes_getScene();
 
 
 extern "C" {

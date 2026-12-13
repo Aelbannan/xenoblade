@@ -484,7 +484,7 @@ void cf::CfObjectImplMove::sweepMoveEffects() {
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000)) {
         return;
     }
-    if (0.0f == Scn_GetFrameDelta(gmScene)) {
+    if (0.0f == gmScene->getFrameDelta()) {
         return;
     }
     if (mActor->sub.vfn13() != 0) {
@@ -571,7 +571,7 @@ void cf::CfObjectImplMove::repositionEffect() {
     if (evt == nullptr) {
         return;
     }
-    if (0.0f == Scn_GetFrameDelta(gmScene)) {
+    if (0.0f == gmScene->getFrameDelta()) {
         return;
     }
     bool release = true;
@@ -680,7 +680,7 @@ void cf::CfObjectImplMove::repositionEffect() {
         presentEffect();
     }
     if (mField24 > 0.0f) {
-        mField24 = mField24 - Scn_GetFrameDelta(gmScene);
+        mField24 = mField24 - gmScene->getFrameDelta();
         if (mField24 < 0.0f) {
             mField24 = 0.0f;
         }
@@ -1064,7 +1064,7 @@ void cf::CfObjectImplMove::triggerCamShake(void* src, CfMoveCd460Arg* param) {
         return;
     }
 
-    CfMoveCd460Pose* pose = (CfMoveCd460Pose*)Scn_FindCamItem(gmScene, -1);
+    CfMoveCd460Pose* pose = (CfMoveCd460Pose*)gmScene->findCamera(-1);
 
     // Position delta between the actor and the scene pose: VEC3Sub lowers to
     // the inlined PS kernel; the components are then re-stored through a

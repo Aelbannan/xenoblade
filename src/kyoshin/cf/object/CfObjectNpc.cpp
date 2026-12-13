@@ -104,7 +104,7 @@ void CfObjectNpc::CfObject_UnkVirtualFunc4() {
         }
 
         // Dialogue-decided path.
-        if (Scn_GetFrameDelta(gmScene) > 0.0f &&
+        if (gmScene->getFrameDelta() > 0.0f &&
             this->checkStateFlags8(1) != 0 &&
             this->checkStateFlags(1) == 0 &&
             this->checkStateFlags(0x10) == 0 &&
@@ -118,7 +118,7 @@ void CfObjectNpc::CfObject_UnkVirtualFunc4() {
                 // Local forces the scene-pointer load before the slot call,
                 // matching retail's r31 hoist.
                 CScn* scene = gmScene;
-                this->mTimer += Scn_GetFrameDelta(scene) *
+                this->mTimer += scene->getFrameDelta() *
                                 static_cast<cf::CfObject*>(this)->CfObject_getMoveSpeedRate() / 30.0f;            }
             resetTimer = false;
         }

@@ -678,7 +678,7 @@ void CActParamAnim::switchSubAnim(u32 param, u32 sel, u32 resId,
 
 void CActParamAnim::clearAnimState() {}
 
-// Model object returned by Scn_FindCamItem: its previous and current world
+// Model object returned by CScn::findCamera: its previous and current world
 // positions, differenced to get the frame-to-frame move.
 struct CActParamAnimMoveSrc {
     u8 _pad_000[0x10C];
@@ -728,9 +728,9 @@ void CActParamAnim::blendAnimHeading() {
     } else if (!isAnimStopped(this)) {
         // Derive the heading from the model's horizontal frame-to-frame move.
         CActParamAnimMoveSrc* prev =
-            static_cast<CActParamAnimMoveSrc*>(Scn_FindCamItem(*(void**)(this->object3A0 + 4), -1));
+            (CActParamAnimMoveSrc*)(*(CScn**)(this->object3A0 + 4))->findCamera(-1);
         CActParamAnimMoveSrc* cur =
-            static_cast<CActParamAnimMoveSrc*>(Scn_FindCamItem(*(void**)(this->object3A0 + 4), -1));
+            (CActParamAnimMoveSrc*)(*(CScn**)(this->object3A0 + 4))->findCamera(-1);
         ml::CVec3 dir = cur->curPos - prev->prevPos;
         dir.y = 0.0f;
         if (!dir.isZero()) {
@@ -879,10 +879,10 @@ extern "C" void tickAnimFrame(CActParamAnim* anim) {
         f32 v2 = (f32)(s32)simGetLeafAnimDist(anim->object3A0);
         updateParamFloats(&anim->mData, v2, v1);
         f32 rate = anim->field388;
-        f32 t = Scn_GetFrameDelta(reinterpret_cast<void**>(anim->object3A0)[1]);
+        f32 t = reinterpret_cast<CScn**>(anim->object3A0)[1]->getFrameDelta();
         anim->field390 = t * rate;
         anim->field4B0 = 0;
-        if (Scn_GetFrameDelta(reinterpret_cast<void**>(anim->object3A0)[1]) > 0.0f && anim->field4D8 < 10) {
+        if (reinterpret_cast<CScn**>(anim->object3A0)[1]->getFrameDelta() > 0.0f && anim->field4D8 < 10) {
             anim->field4D8++;
         }
     }

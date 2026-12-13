@@ -327,7 +327,8 @@ class CTaskGamePic;
 // Scene factory (defined in monolib with the flat retail symbol).
 extern "C" CScnNw4r* create__8CScnNw4rFv(CProcess* parent, char* name,
                                          u32 arg1, u32 handle, void* param);
-u32 CfRes_setD80Flag(u32 val);
+class CScn;
+CScn* CfRes_setScene(CScn* scene);
 // Global actor-param work-buffer builder (defined in CtrlObjectParam.cpp).
 extern "C" void __ct__8009D604();
 // Effect-task factory (defined in CTaskGameEff.cpp with the flat name).

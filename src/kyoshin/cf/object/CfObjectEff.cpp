@@ -411,7 +411,7 @@ void CfObjectEff::createEffect() {
         // mFieldA0 value; MWCC keeps the same callee-saved register for a
         // single variable across both live ranges, matching retail's r30.
         u32 work = this->mFlagsA4 & 1;
-        if (mgr == 0) mgr = (void*)CfRes_getD80Flag();
+        if (mgr == 0) mgr = CfRes_getScene();
         if (this->unk8C_3 != 0) {
             this->mChildEff = static_cast<cf::CfObjectEffChild*>(
                 EffRoot_AddSchedReq(gEffectSystem, bdat, mgr, this->unk8C_3 - 1, work, 0));

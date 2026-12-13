@@ -293,7 +293,7 @@ struct PcEmbedLayout {
 
 struct RLayout;
 
-// Pose data returned by Scn_FindCamItem(unk60, -1).
+// Pose data returned by CScn::findCamera(unk60, -1).
 // Matrix at +0x9C (VEC3TransformNormal), two Vec3f clusters at +0x10C and
 // +0x138, and a scale vec at +0x118.
 struct PoseLayout {
@@ -406,7 +406,6 @@ void CfModel_NotifyReady(void* model);
 // Retail leaves f1=vt+0x128 and f2=vt+0x12C live into these calls.
 
 
-void* Scn_FindCamItem(void* obj, int index);
 
 // Retail leaves AnimRewindFrame unmangled (declared extern "C" in
 // code_80135FDC.hpp); calls pass the AnimTransform* directly.
@@ -684,8 +683,7 @@ void CPcSelectCursor::EneSt_CursorUpdate() {
         }
         pos = *src;
 
-        PoseLayout* pose = static_cast<PoseLayout*>(
-            Scn_FindCamItem(reinterpret_cast<void*>(this->field04), -1));
+        PoseLayout* pose = (PoseLayout*)this->field04->findCamera(-1);
         CamMan_ProjectToScreen(&out, pose, &pos);
 
         arrow->flagBB = (arrow->flagBB & 0xFE) | 1;
@@ -908,14 +906,14 @@ void CMenuEnemyState::Init() {
     fieldA0 = (u32)unk74->GetRootPane()->FindPaneByName("nul_mkgr", true);
 
     // Cursor: stash the shared arc accessor + scene, then build the layouts.
-    u32 scn = (u32)unk60;
+    CScn* scn = unk60;
     selectCursor.field18 = (u32)CUICfManager_getArcResourceAccessor();
     selectCursor.field04 = scn;
     ((CPcSelectCursor*)(&selectCursor))->EneSt_CursorBuild();
 
     field7C4 = 1;
 
-    reinterpret_cast<CScn*>(unk60)->addRenderCB(this, 8, 0);
+    unk60->addRenderCB(this, 8, 0);
 
     mem64.validateHeap();
 }
@@ -929,7 +927,7 @@ void CMenuEnemyState::Init() {
 void CMenuEnemyState::Term() {
     CDeviceVI::waitForDrawDone();
 
-    reinterpret_cast<CScn*>(unk60)->removeRenderCB(this);
+    unk60->removeRenderCB(this);
 
     for (u8 i = 0; i < 24; i++) {
         MenuEnemyPanel& p = panels[i];
@@ -1154,7 +1152,7 @@ void CMenuEnemyState::Move() {
             }
 
             {
-                PoseLayout* pose = static_cast<PoseLayout*>(Scn_FindCamItem(unk60, -1));
+                PoseLayout* pose = (PoseLayout*)unk60->findCamera(-1);
                 Vec3f a;
                 a.x = pose->vec10c_x;
                 a.y = pose->vec10c_y;
@@ -1620,7 +1618,7 @@ void EneSt_MarkUnk54(CMenuEnemyState* state) {
 // root pane (and layout2/unk74 panes when panelType != 0).
 void CMenuEnemyState::EneSt_PositionPanel(u8* panelData, void* posA, void* posB) {
     MenuEnemyPanel* panel = reinterpret_cast<MenuEnemyPanel*>(panelData);
-    PoseLayout* pose = static_cast<PoseLayout*>(Scn_FindCamItem(this->unk60, -1));
+    PoseLayout* pose = (PoseLayout*)this->unk60->findCamera(-1);
     nw4r::math::VEC3* pa = static_cast<nw4r::math::VEC3*>(posA);
     nw4r::math::VEC3* pb = static_cast<nw4r::math::VEC3*>(posB);
     nw4r::math::VEC3 v;

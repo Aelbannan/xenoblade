@@ -25,7 +25,7 @@ void ModelDispEquip_StoreFloat4(float* dest, float a, float b, float c, float d)
 // us-80201254 | __ct__CModelDispEquip (constructor)
 // ============================================================
 CModelDispEquip::CModelDispEquip(u32 somePtr, s32 equipSlot)
-    : somePtr(somePtr) {
+    : somePtr((CScn*)somePtr) {
     // No equip alias: retail keeps only equip(r31), holder and the equipSlot
     // param in the saved pool (r31/r29/r28) - an extra live value shifts
     // _savegpr_27 vs _savegpr_28.
@@ -106,7 +106,7 @@ void CModelDispEquip::SyncScalePose() {
     };
     *(V3*)scale1 = *(const V3*)equipScaleBaseA;
     *(V3*)scale2 = *(const V3*)equipScaleBaseB;
-    ScnCamPointAt(Scn_FindCamItem(reinterpret_cast<void*>(somePtr), -1), 0.0f, scale1, scale2);
+    ScnCamPointAt(somePtr->findCamera(-1), 0.0f, scale1, scale2);
 }
 
 // ============================================================
@@ -441,7 +441,7 @@ if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 
                 equip->colorA = 0.0f;
                 CModelDispParamSlot* mainSlot = CfRes_getArrayElem18Idx(be);
                 if ((actor->field_3F08 & 0x1000) != 0) {
-                    holder->animModelPtrs[0] = Scn_SetupAnimDefault(equip->somePtr,
+                    holder->animModelPtrs[0] = Scn_SetupAnimDefault((u32)equip->somePtr,
                         reinterpret_cast<CModelDispNameParam*>(mainSlot->field_2C->getResourceBase((ResInfoEntry*)mainSlot, 0)));
                     if (holder->animModelPtrs[0] != 0) {
                         reinterpret_cast<CScnItemModel*>(holder->field_0x00)->vfuncC4(
@@ -450,7 +450,7 @@ if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 
                     }
                 }
                 if ((actor->field_3F08 & 0x2000) != 0) {
-                    holder->animModelPtrs[1] = Scn_SetupAnimDefault(equip->somePtr,
+                    holder->animModelPtrs[1] = Scn_SetupAnimDefault((u32)equip->somePtr,
                         reinterpret_cast<CModelDispNameParam*>(mainSlot->field_2C->getResourceBase((ResInfoEntry*)mainSlot, 0)));
                     if (holder->animModelPtrs[1] != 0) {
                         reinterpret_cast<CScnItemModel*>(holder->field_0x00)->vfuncC4(
@@ -663,17 +663,17 @@ void ModelDispEquip_BuildEquipModel(CModelDispEquip* equip) {
     CModelDispNameParam* f5 = reinterpret_cast<CModelDispNameParam*>(equip->fileSlots[5].data);
     u8 wtype = (u8)BdatGetU8ByTableKey(&lbl_eu_80507FF8[0x2F], &lbl_eu_80507FF8[0x58], rec->weaponId);
     if (wtype == 8) {
-        holder->animModelPtrs[0] = Scn_SetupAnimDefault(equip->somePtr, f5);
-        holder->animModelPtrs[1] = Scn_SetupAnimDefault(equip->somePtr, f5);
+        holder->animModelPtrs[0] = Scn_SetupAnimDefault((u32)equip->somePtr, f5);
+        holder->animModelPtrs[1] = Scn_SetupAnimDefault((u32)equip->somePtr, f5);
     } else {
         wtype = (u8)BdatGetU8ByTableKey(&lbl_eu_80507FF8[0x2F], &lbl_eu_80507FF8[0x62], rec->weaponId);
         if (wtype == 3) {
-            holder->animModelPtrs[0] = Scn_SetupAnimDefault(equip->somePtr, reinterpret_cast<CModelDispNameParam*>(f5));
-            holder->animModelPtrs[1] = Scn_SetupAnimDefault(equip->somePtr, reinterpret_cast<CModelDispNameParam*>(f5));
+            holder->animModelPtrs[0] = Scn_SetupAnimDefault((u32)equip->somePtr, reinterpret_cast<CModelDispNameParam*>(f5));
+            holder->animModelPtrs[1] = Scn_SetupAnimDefault((u32)equip->somePtr, reinterpret_cast<CModelDispNameParam*>(f5));
         } else if (wtype == 2) {
-            holder->animModelPtrs[0] = Scn_SetupAnimDefault(equip->somePtr, f5);
+            holder->animModelPtrs[0] = Scn_SetupAnimDefault((u32)equip->somePtr, f5);
         } else {
-            holder->animModelPtrs[1] = Scn_SetupAnimDefault(equip->somePtr, f5);
+            holder->animModelPtrs[1] = Scn_SetupAnimDefault((u32)equip->somePtr, f5);
         }
     }
 
@@ -1179,7 +1179,7 @@ void CModelDispEquip::ScaleHeightUp() {
     scale2[1] += 0.1f;
     if (scale2[1] > 3.5f)
         scale2[1] = 3.5f;
-    ScnCamPointAt(Scn_FindCamItem(reinterpret_cast<void*>(somePtr), -1), 0.0f, scale1, scale2);
+    ScnCamPointAt(somePtr->findCamera(-1), 0.0f, scale1, scale2);
 }
 
 // ============================================================
@@ -1193,7 +1193,7 @@ void CModelDispEquip::ScaleHeightDown() {
     scale2[1] -= 0.1f;
     if (scale2[1] < -1.5f)
         scale2[1] = -1.5f;
-    ScnCamPointAt(Scn_FindCamItem(reinterpret_cast<void*>(somePtr), -1), 0.0f, scale1, scale2);
+    ScnCamPointAt(somePtr->findCamera(-1), 0.0f, scale1, scale2);
 }
 
 // ============================================================
@@ -1204,7 +1204,7 @@ void CModelDispEquip::ScaleDepthDown() {
     scale1[2] -= 0.1f;
     if (scale1[2] < 2.0f)
         scale1[2] = 2.0f;
-    ScnCamPointAt(Scn_FindCamItem(reinterpret_cast<void*>(somePtr), -1), 0.0f, scale1, scale2);
+    ScnCamPointAt(somePtr->findCamera(-1), 0.0f, scale1, scale2);
 }
 
 // ============================================================
@@ -1215,7 +1215,7 @@ void CModelDispEquip::ScaleDepthUp() {
     scale1[2] += 0.1f;
     if (scale1[2] > 8.0f)
         scale1[2] = 8.0f;
-    ScnCamPointAt(Scn_FindCamItem(reinterpret_cast<void*>(somePtr), -1), 0.0f, scale1, scale2);
+    ScnCamPointAt(somePtr->findCamera(-1), 0.0f, scale1, scale2);
 }
 
 // ============================================================
@@ -1245,7 +1245,7 @@ void CModelDispEquip::ResetColorStep() {
     };
     *(V3*)scale1 = *(const V3*)equipScaleBaseA;
     *(V3*)scale2 = *(const V3*)equipScaleBaseB;
-    ScnCamPointAt(Scn_FindCamItem(reinterpret_cast<void*>(somePtr), -1), 0.0f, scale1, scale2);
+    ScnCamPointAt(somePtr->findCamera(-1), 0.0f, scale1, scale2);
 }
 
 // ============================================================
@@ -1273,7 +1273,7 @@ void CModelDispEquip::ResetColorWhite() {
     };
     *(V3*)scale1 = *(const V3*)equipScaleBaseA;
     *(V3*)scale2 = *(const V3*)equipScaleBaseB;
-    ScnCamPointAt(Scn_FindCamItem(reinterpret_cast<void*>(somePtr), -1), 0.0f, scale1, scale2);
+    ScnCamPointAt(somePtr->findCamera(-1), 0.0f, scale1, scale2);
 }
 
 // ============================================================

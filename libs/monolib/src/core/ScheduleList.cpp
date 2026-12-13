@@ -22,7 +22,7 @@ struct ScheduleList : IScheduleContainer {
     virtual ~ScheduleList();
     virtual void step(f32 dt);
     virtual void sweepAll();
-    virtual void sweepMatched(u8* x);
+    virtual void sweepMatched(CScn* scene);
     virtual CSchedule* add(ScheduleEntry* entries, u8* p8, u8* pc,
                           u32 fa, u32 fb, u8* p10);
     virtual void drop(CSchedule* item);
@@ -171,8 +171,8 @@ void ScheduleList::sweepAll() {
     }
 }
 
-// SchedList_SweepMatched: CSchedule::FeedTargetDist on each schedule whose field_0x10 matches x.
-void ScheduleList::sweepMatched(u8* x) {
+// SchedList_SweepMatched: CSchedule::FeedTargetDist on each schedule bound to `scene`.
+void ScheduleList::sweepMatched(CScn* scene) {
     SLNode* node;
     u32 count = 0;
     SLNode* sentinel;
@@ -186,7 +186,7 @@ void ScheduleList::sweepMatched(u8* x) {
         node = (*(SLNode**)&mRes.mStartNodePtr)->mNext;
         while (node != mRes.mStartNodePtr) {
             CSchedule* item = node->mItem;
-            if (x == item->field_0x10) {
+            if (scene == item->field_0x10) {
                 item->FeedTargetDist();
             }
             node = node->mNext;

@@ -203,12 +203,12 @@ struct CErrMesActor15E4 {
 // names; C linkage stops MWCC appending a __F<argtypes> suffix).
 extern "C" {
 
-void* Scn_FindCamItem(void* scene, int index);
 void* MapFx_ResolveOwner(void* source);
 
 int RequestVoicePlayback(cf::CCharVoice* voicePtr, int voiceId, int arg);
 }
-int CfRes_getD80Flag();
+class CScn;
+CScn* CfRes_getScene();
 void* CCharVoiceMan_DispatchById(int size, int align);
 
 // C++-mangled retail helper (actor id -> action source).

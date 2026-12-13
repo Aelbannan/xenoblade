@@ -466,7 +466,8 @@ extern "C" cf::CfResPcFindEntry* findResEntry(u8* self, u32 id, u32* outIndex, u
 void* CfRes_findMidEntry(u8* self, u32 id, u32* outIdx);
 extern "C" u32 func_8009E120(cf::CfResPcCharData* object, u16 value);
 extern "C" u32 bdatPcPartsRes(u32 param1, s16 param2, u32 param3, u32 param4);
-int CfRes_getD80Flag();
+class CScn;
+CScn* CfRes_getScene();
 class CMcaFile;
 extern "C" void __ct__CMcaFile(CMcaFile* self, void* data);
 extern "C" void* Scn_InitGlobalA(void* global, void* data, void* buf);
@@ -489,10 +490,10 @@ extern const float lbl_eu_80667A60;
 // the plain retail names.
 extern "C" cf::CfResPcTableEntry* CfRes_getPcGridEntry(int id, int a);
 namespace cf { class CfObjectModel; struct CfObjectModelSub98; } void CfModel_InstallSub(cf::CfObjectModel* self, cf::CfObjectModelSub98* arg);  // kyoshin/cf/object/CfObjectModel.hpp
-extern "C" u8* initMcaFile(u32 global, u32 id, const char* name);
+extern "C" u8* initMcaFile(CScn* scene, u32 id, const char* name);
 extern "C" void simResetAnimAtC(void* obj, const char* name);
 extern "C" void simAttachModel(void* obj, u8* handle);
-extern "C" void* Scn_SetupAnim(u32 global, u32 id, int a, int b);
+extern "C" void* Scn_SetupAnim(CScn* scene, u32 id, int a, int b);
 extern "C" char* Tok_FormatRes(void* handle);
 extern "C" int ScnRes_Notify5Ptr_E470(void* a1, void* a2, void* a3, void* a4, void* a5);
 extern "C" void* __dynamic_cast(void* obj, long offset, const void* src_type,

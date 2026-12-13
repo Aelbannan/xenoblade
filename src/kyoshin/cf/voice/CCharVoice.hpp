@@ -4,7 +4,7 @@
 
 // Opaque sound-system / scene types referenced through pointers only.
 struct CVoiceSndMgr;        // sound-manager singleton (gmScene)
-struct CVoicePoseBlock;     // scene pose/xform block (Scn_FindCamItem result)
+struct CVoicePoseBlock;     // scene pose/xform block (CScn::findCamera result)
 struct CVoiceBattleSndMgr;  // battle sound manager (CfObjectMove_relaySubB0Slot60 result)
 
 namespace cf {

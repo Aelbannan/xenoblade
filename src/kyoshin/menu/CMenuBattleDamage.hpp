@@ -181,7 +181,7 @@ struct CMenuBattleDamageObjPos {
     f32 field_0x2c; // +0x2c
 };
 
-// Opaque view of the Scn_FindCamItem(scene, -1) camera/pose block (only passed
+// Opaque view of the CScn::findCamera(scene, -1) camera/pose block (only passed
 // through to CamMan_ProjectToScreen in this unit).
 struct CMenuBattleDamagePose;
 
@@ -222,7 +222,6 @@ const char* getTelopString(int index);
 //
 //
 //
-CMenuBattleDamagePose* Scn_FindCamItem(CScn* scene, int index);
 void CamMan_ProjectToScreen(nw4r::math::VEC3* out, CMenuBattleDamagePose* pose,
                    const nw4r::math::VEC3* in);
 

@@ -1643,9 +1643,8 @@ void unlinkMatchingNode(void* list, void* obj);
 extern "C" void* func_8009EC9C(u32 index);
 // func_80174C98 is owned by kyoshin/cf/CfMapItemManager.hpp.
 extern "C" int func_80148778(void* obj, int arg);
-int CfRes_getD80Flag();
-// Scn_GetFrameDelta is owned by monolib/src/scn/CScn (decl: monolib/scn/CScnTimeApi.hpp).
-f32 Scn_GetFrameDelta(void* view);
+class CScn;
+CScn* CfRes_getScene();
 
 // --- imports for scanTboxByXY (us-800b7d30) ---
 extern float lbl_eu_80666A10;

@@ -1131,7 +1131,7 @@ int SuddenCommuTickActive(CSuddenCommu* self) {
             if (self->field_20p != 0) {
                 ((cf::CfObject*)self->field_20p)->CfObject_pushRefreshValue(5.0f);
             }
-            self->field_1C += Scn_GetFrameDelta(gmScene);
+            self->field_1C += gmScene->getFrameDelta();
             if (self->field_1C >= 30.0f) {
                 self->field_24 &= ~0x8;
                 CUICfManager_queueFactoryMenu(2, 1.2f);

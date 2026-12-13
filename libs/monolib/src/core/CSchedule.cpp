@@ -2,6 +2,7 @@
 // CSchedule manages a list of schedule entries, resolving each to a handle.
 
 #include "monolib/core/CSchedule.hpp"
+#include "monolib/scn/CScn.hpp"
 #include <string.h>
 
 // us-804e7730: CSchedule::CSchedule()
@@ -73,7 +74,7 @@ int CSchedule::Init(ScheduleEntry* entries, u8* field_0x08_ptr, u8* field_0x0c_p
     flags.b9 = flags_b;
     this->field_0x00 = flags;
     this->field_0x0c = field_0x0c_ptr;
-    this->field_0x10 = field_0x10_ptr;
+    this->field_0x10 = (CScn*)field_0x10_ptr;
     this->field_0x14 = zero32;
     this->field_0x18 = zero32;
 
@@ -167,7 +168,7 @@ void CSchedule::Update(f32 dt) {
         return;
     }
 
-    f32 step = dt * this->field_0x50 * Scn_GetFrameDelta(this->field_0x10);
+    f32 step = dt * this->field_0x50 * this->field_0x10->getFrameDelta();
 
     u32 hasTranslation =
         (this->field_0x1c != lbl_eu_8066B2E4) || (this->field_0x20 != lbl_eu_8066B2E4) || (this->field_0x24 != lbl_eu_8066B2E4);
@@ -283,11 +284,11 @@ void CSchedule::FeedTargetDist() {
     if (this->field_0x14 != 0) {
         CSchedulePosLink* link = reinterpret_cast<CSchedulePosLink*>(this->field_0x14);
         const ml::CVec3* pos = (const ml::CVec3*)link->vfunc11();
-        u8* target = (u8*)Scn_FindCamItem(this->field_0x10, -1);
+        u8* target = (u8*)this->field_0x10->findCamera(-1);
         ml::CVec3 diff = *(const ml::CVec3*)((u8*)target + 0x10C) - *pos;
         dist = PSVECMag(diff);
     } else {
-        u8* target = (u8*)Scn_FindCamItem(this->field_0x10, -1);
+        u8* target = (u8*)this->field_0x10->findCamera(-1);
         ml::CVec3 diff = *(const ml::CVec3*)((u8*)target + 0x10C) - *(const ml::CVec3*)&this->field_0x1c;
         dist = PSVECMag(diff);
     }

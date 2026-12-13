@@ -1,6 +1,7 @@
 // Auto-scaffolded catalog TU for monolib/src/effect/code_804C8718
 // Replace stubs with high-level C/C++ during decomp.
 
+#include "monolib/scn/CScn.hpp"
 #include <harness_catalog.h>
 
 #include <revolution/GX.h>
@@ -140,7 +141,7 @@ struct EffectListNode {
 struct BoundScene {
     u16 field_0x00;         // 0x00 flags
     u8 pad_0x02[0x10 - 0x02];
-    void* field_0x10;       // 0x10: scene handle passed to Scn_FindCamItem
+    CScn* field_0x10;       // 0x10: owning scene
 };
 
 struct EffObj {
@@ -156,7 +157,7 @@ struct EffObj {
     ml::CVec3 pos;          // 0x128 world position
 };
 
-// Object returned by Scn_FindCamItem: view matrix at +0xcc, depth scale at +0x1f0.
+// Object returned by CScn::findCamera: view matrix at +0xcc, depth scale at +0x1f0.
 struct SceneViewObj {
     u8 pad_0x00[0xcc];
     Mtx field_0xcc;         // 0xcc view matrix
@@ -577,12 +578,12 @@ extern "C" s32 EffObj_GetPriority(EffObj* obj) {
     }
 
     // Project through the bound scene's view matrix.
-    SceneViewObj* view = (SceneViewObj*)Scn_FindCamItem(obj->field_0x08->field_0x10, -1);
+    SceneViewObj* view = (SceneViewObj*)obj->field_0x08->field_0x10->findCamera(-1);
     ml::CVec3 out2;
     PSMTXMultVec(view->field_0xcc, (Vec*)&pos, (Vec*)&out2);
     pos = *(Vec*)&out2;
 
-    SceneViewObj* view2 = (SceneViewObj*)Scn_FindCamItem(obj->field_0x08->field_0x10, -1);
+    SceneViewObj* view2 = (SceneViewObj*)obj->field_0x08->field_0x10->findCamera(-1);
     // Depth = projected z + priority byte scaled by the scene depth scale.
     f32 depth = s32ToF_b0b0((u32)(s32)obj->field_0x23) * view2->field_0x1f0 + pos.z;
     return (s32)depth;
@@ -1076,7 +1077,7 @@ static inline f32 EffDepthFactor(EffObject* obj, Vec* pos) {
     if (obj->field_0xdc[0] == 0) {
         return factor;
     }
-    SceneViewObj* view = (SceneViewObj*)Scn_FindCamItem(((EffObj*)obj)->field_0x08->field_0x10, -1);
+    SceneViewObj* view = (SceneViewObj*)((EffObj*)obj)->field_0x08->field_0x10->findCamera(-1);
     ml::CVec3 diff;
     diff.x = pos->x - view->field_0x10c[0];
     diff.y = pos->y - view->field_0x10c[1];

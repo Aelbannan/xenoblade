@@ -29,7 +29,7 @@
 #include <new>
 #include "monolib/scn/code_804BD8E8.hpp"
 #include "libs/monolib/src/scn/CScnCameraMan.hpp"
-#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"  // getScnRootSlot10 / Scn_GetFrameDelta queries
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"  // getScnRootSlot10 / CScn::getFrameDelta queries
 #include "libs/monolib/src/scn/CScnFogMan.hpp"
 #include "monolib/scn/CScnBloom.hpp"
 #include "monolib/math/CVec4.hpp"       // ml::CVec4 (scnLgtDispatchEnv slot/walk vecs)
@@ -198,7 +198,7 @@ void scnLgtSetParamIdle(CScnEnvLgtCtrlResList* self, int flag) {
         obj[0x64] &= ~1;
 }
 // scnLgtStepLightItems (us-804c5400): advance every light item's frame delta
-// (Scn_GetFrameDelta on the shared view) and dispatch vtable slot 3 (0x0C).
+// (CScn::getFrameDelta on the shared view) and dispatch vtable slot 3 (0x0C).
 // Sets +0x00 bit 0x100 when any item was visited, clears it otherwise, and
 // returns whether the ring was non-empty.
 u32 scnLgtStepLightItems(CScnEnvLgtCtrlResList* self) {
@@ -211,7 +211,7 @@ u32 scnLgtStepLightItems(CScnEnvLgtCtrlResList* self) {
     // instead, rotating the whole allocation away from retail.
     if (node != sentinel) {
         do {
-            f32 delta = Scn_GetFrameDelta(self->mOwner);
+            f32 delta = reinterpret_cast<CScn*>(self->mOwner)->getFrameDelta();
             node->mItem->scnLgtFrameStep(delta);
             node = node->mNext;
         } while (node != self->base.mStartNodePtr);

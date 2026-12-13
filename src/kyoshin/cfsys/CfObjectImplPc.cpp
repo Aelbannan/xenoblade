@@ -21,7 +21,7 @@
 #include "kyoshin/cf/chain/CChainApi.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // gmScene (CScn*)
-#include "monolib/scn/CScn.hpp"        // Scn_GetFrameDelta
+#include "monolib/scn/CScn.hpp"        // CScn::getFrameDelta
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/cf/object/CAIActionApi.hpp"
@@ -567,7 +567,7 @@ void cf::CfObjectImplPc::sweepMoveEffects()
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
         return;
     }
-    if (Scn_GetFrameDelta(gmScene) == 0.0f) {
+    if (gmScene->getFrameDelta() == 0.0f) {
         return;
     }
     // NOTE: field_18 is deliberately never cached in a local - retail

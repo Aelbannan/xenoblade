@@ -167,8 +167,8 @@ void cf::CREvtEffect::refreshChrAnim() {
     // Refresh the spawned effects when the translate.y threshold is crossed
     if (mAnm1Translate[1] > 0.95f) {
         if (mLastFrame != EvtSeqGetCounter100()) {
-            if (Scn_GetFrameDelta(gmScene) >= 0.001f ||
-                (Scn_GetFrameDelta(gmScene) < 0.001f &&
+            if (gmScene->getFrameDelta() >= 0.001f ||
+                (gmScene->getFrameDelta() < 0.001f &&
                  mFlag134 == 0)) {
                 spawnEffect();
             }
@@ -337,12 +337,12 @@ void cf::CREvtEffect::updateEffects() {
 
         // Random chance to clear the spawn flag.
         if (mFlag134 != 0 &&
-            Scn_GetFrameDelta(gmScene) < 0.001f) {
+            gmScene->getFrameDelta() < 0.001f) {
             mFlag134 = 0;
         }
 
         // Invalidate the last-frame cache once per new frame.
-        if (Scn_GetFrameDelta(gmScene) < 0.001f &&
+        if (gmScene->getFrameDelta() < 0.001f &&
             mLastFrame != EvtSeqGetCounter100()) {
             mLastFrame = -1;
         }

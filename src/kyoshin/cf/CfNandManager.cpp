@@ -196,7 +196,9 @@ extern "C" void NandResolveOp(void* manager, u16 type, u8* ok, s32* result);
 void NandDownsample(void* manager);
 void NandImageMake(void* buf, bool flag);
 
-int CfRes_getD80Flag();
+class CScn;
+
+CScn* CfRes_getScene();
 extern "C" u32 CtrlObjectParam_GetArtsDataWord(u32);
 extern char lbl_eu_8050B470[];
 extern "C" u8* CtrlRemote_GetFileEventIds();
@@ -1457,14 +1459,14 @@ void NandAllocBufs() {
         gpCfNandCaptureBufTail = gpCfNandCaptureBuf + size1;
     }
     gCfNandCaptureState = 1;
-    ::CScn* scn = (::CScn*)CfRes_getD80Flag();
+    ::CScn* scn = CfRes_getScene();
     scn->addRenderCB(gpCfNandManager, 4, 0);
 }
 
 // Release the capture state: unregister the render callback from the D80
 // scene, free the shared texture buffer, drop the capture counter.
 void NandTeardown() {
-    ::CScn* scn = (::CScn*)CfRes_getD80Flag();
+    ::CScn* scn = CfRes_getScene();
     if (scn != 0) {
         scn->removeRenderCB(gpCfNandManager);
     }
@@ -1522,7 +1524,7 @@ cf::CfNandManager::CfNandManager(void* arg)
 // capture buffer and clears the manager's global state before the base-class
 // teardown emitted by the compiler runs.
 cf::CfNandManager::~CfNandManager() {
-    ::CScn* scn = (::CScn*)CfRes_getD80Flag();
+    ::CScn* scn = CfRes_getScene();
     if (scn != 0) {
         scn->removeRenderCB(gpCfNandManager);
     }

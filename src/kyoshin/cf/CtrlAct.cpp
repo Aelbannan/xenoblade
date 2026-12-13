@@ -492,8 +492,8 @@ void cf::CtrlAct::parseActEntry() {
         if (testActorStatus(this->mPlayer, &cmd805, 0x805) == 0) {
             f32 h = ((cf::CfObjectActor*)this->mPlayer)->CfObject_getMoveSpeedRate();
             if (h != 0.0f) {
-                if (Scn_GetFrameDelta(gmScene) != 0.0f) {
-                    f32 scale = Scn_GetFrameDelta(gmScene);
+                if (gmScene->getFrameDelta() != 0.0f) {
+                    f32 scale = gmScene->getFrameDelta();
                     f32 h2 = ((cf::CfObjectActor*)this->mPlayer)->CfObject_getMoveSpeedRate();
                     aiActionUpdateEntriesDelta(&this->mPlayer->mField3380,
                                   h2 * scale / 30.0f);
@@ -1182,7 +1182,7 @@ int cf::CtrlAct::handleActKind() {
         } else {
             this->mField7A = 0;
             this->mField74 |= 0x10;
-            f32 dt = Scn_GetFrameDelta(gmScene);
+            f32 dt = gmScene->getFrameDelta();
             this->mField54 = this->mField54 + 0.033333335f * dt;
             if (this->mField54 >= 2.0f) {
                 memset(&this->mPos30, 0, 0x2c);
@@ -1322,7 +1322,7 @@ void setupActTimer(cf::CtrlAct* self) {
     case 1: {
         // Decay the action timer; while live, re-aim at the source and bail
         // out when the heading delta exceeds the facing magnitude.
-        f32 dt = Scn_GetFrameDelta(gmScene);
+        f32 dt = gmScene->getFrameDelta();
         s->mField54 -= 0.033333335f * dt;
         if (s->mField54 <= 0.0f) {
             s->mField14 = 0.0f;
@@ -1416,7 +1416,7 @@ void progressPhase(cf::CtrlAct* self) {
         self->mFlags58.mAngleState = 3;
         self->mFlags58.mPhase = self->mFlags58.mPhase + 1;
     } else if (self->mFlags58.mPhase == 1) {
-        f32 dt = Scn_GetFrameDelta(gmScene);
+        f32 dt = gmScene->getFrameDelta();
         self->mField54 -= 0.033333335f * dt;
         if (self->mField54 <= 0.0f) {
             self->mField14 = 0.0f;
@@ -1557,7 +1557,7 @@ void rotateActPose(cf::CtrlAct* self) {
     } else {
         PSVECNormalize((Vec*)&dir3, (Vec*)&dir3);
     }
-    f32 dt = Scn_GetFrameDelta(gmScene);
+    f32 dt = gmScene->getFrameDelta();
     self->mField54 -= 0.033333335f * dt;
     if (self->mField54 <= 0.0f) {
         self->mField14 = 0.0f;
@@ -1624,7 +1624,7 @@ void ctrlActState4Handler(cf::CtrlAct* act) {
         requestItemLoad(reinterpret_cast<CfMapItemLoader*>(act->mPlayer), 0x40);
         return;
     }
-    f32 dt = Scn_GetFrameDelta(gmScene);
+    f32 dt = gmScene->getFrameDelta();
     act->mField54 -= 0.033333335f * dt;
     if (act->mField54 > 0.0f) {
         CVoicePos* p2 =
@@ -1715,7 +1715,7 @@ void testAimWobble(cf::CtrlAct* act) {
             // fallthrough
         }
     case 1: {
-        f32 dt = Scn_GetFrameDelta(gmScene);
+        f32 dt = gmScene->getFrameDelta();
         act->mField54 -= 0.033333335f * dt;
         if (act->mField54 <= 0.0f) {
             act->mField14 = 0.0f;
@@ -1849,7 +1849,7 @@ void stepActMotion(cf::CtrlAct* act) {
             // fallthrough
         }
     case 1: {
-        f32 dt = Scn_GetFrameDelta(gmScene);
+        f32 dt = gmScene->getFrameDelta();
         act->mField54 -= 0.033333335f * dt;
         if (act->mField54 <= 0.0f) {
             act->mField14 = 0.0f;
@@ -1994,7 +1994,7 @@ void ctrlActHandleCase4Move(cf::CtrlAct* act) {
         memset(&act->mPos30, 0, 0x2c);
         requestItemLoad(reinterpret_cast<CfMapItemLoader*>(act->mPlayer), 0x40);
     } else {
-        f32 next = act->mField54 - 0.033333335f * Scn_GetFrameDelta(gmScene);
+        f32 next = act->mField54 - 0.033333335f * gmScene->getFrameDelta();
         act->mField54 = next;
         if (next > 0.0f) {
             ml::CVec3 vec;

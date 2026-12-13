@@ -159,7 +159,7 @@ struct CTalkActorId {
 };
 
 
-// Opaque Scn_FindCamItem(scene, -1) pose block passed to CamMan_ProjectToScreen.
+// Opaque CScn::findCamera(scene, -1) pose block passed to CamMan_ProjectToScreen.
 struct CTalkWinPose;
 
 // C-ABI function imports: these retail symbols are unmangled (or carry a
@@ -184,7 +184,6 @@ void UIWin_CreateShopWin(u16 id);
 void UIWin_CreateBEDE0Win(u16 id);
 void TagProcRenderPage(void* tagProc, nw4r::lyt::Pane* a, nw4r::lyt::Pane* b,
                     nw4r::lyt::Pane* c, int flag);
-CTalkWinPose* Scn_FindCamItem(CScn* scene, int index);
 void CamMan_ProjectToScreen(nw4r::math::VEC3* out, CTalkWinPose* pose,
                    const nw4r::math::VEC3* in);
 }

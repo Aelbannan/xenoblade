@@ -229,8 +229,9 @@ extern "C" void CfModel_ReattachTrg(cf::CfObjectModel* self);
 extern "C" u8* scnImN4BuildByIdx(u8* global, u8* handle, int a, int b, int c, int d);
 namespace cf { class CfObjectModel; struct CfObjectModelSub98; } void CfModel_InstallSub(cf::CfObjectModel* self, cf::CfObjectModelSub98* arg);  // kyoshin/cf/object/CfObjectModel.hpp
 // Tok_FormatStr is declared in IResInfo.hpp (ml::FixStr version)
-extern "C" u8* initMcaFile(u32 global, u32 id, const char* name);
-int CfRes_getD80Flag();
+extern "C" u8* initMcaFile(CScn* scene, u32 id, const char* name);
+class CScn;
+CScn* CfRes_getScene();
 void CfRes_stub_63990();
 // CfModel_SyncVisFlag/CfObjectMove_initAnimTarget are owned by kyoshin/cf/object/CfObjectMove.hpp
 // (single extern "C" decl; overloading C-ABI functions is illegal).

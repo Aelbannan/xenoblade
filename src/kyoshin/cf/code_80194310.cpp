@@ -108,7 +108,7 @@ void updatePtStateTimer(cf::UnkClass_80192BF4* self) {
             // reset the block.
             // The product is materialized separately -- writing it as one
             // expression makes MWCC contract to fnmsubs, which retail lacks.
-            f32 decay = 0.033333335f * Scn_GetFrameDelta(gmScene);
+            f32 decay = 0.033333335f * gmScene->getFrameDelta();
             self->field_0x04 -= decay;
             if (self->field_0x04 <= 0.0f) {
                 self->field_0x00 = 0;

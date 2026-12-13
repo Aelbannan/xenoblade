@@ -391,7 +391,7 @@ void scanPlayerTgt(cf::CtrlAct* self, ml::CVec3* pos);
 int isMoveBlocked(cf::CtrlAct* self);
 int testHeightGap(cf::CtrlAct* self, int flag);
 
-// Scene object pointer fed to Scn_GetFrameDelta (.sbss).
+// Scene object pointer fed to CScn::getFrameDelta (.sbss).
 class CScn;
 
 

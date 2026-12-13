@@ -7,7 +7,6 @@
 
 extern "C" {
     extern CScnIdPoolSlot* CScnItemPool_lookupSubPool(CScnItemPool* pPool, int slotIdx);
-    CScnItemCamera* Scn_FindCamItem(CScn* pScn, s32 id);
     extern void CamMan_BuildPerspective(void* pOut, void* pCamItem);
     extern void Coli_RenderChunks(void* pScnHandle, void* pCamItem, void* pStack);
 }
@@ -43,7 +42,7 @@ extern "C" int func_8049E51C(const CScnIdMan* idMan) {
 
 void CScnIdMan::cbRenderBefore(CScn*) {
     if (mFlag) {
-        CScnItemCamera* camItem = Scn_FindCamItem(mScn, -1);
+        CScnItemCamera* camItem = mScn->findCamera(-1);
         u8 stackbuf[0x38];
         CamMan_BuildPerspective(stackbuf, camItem);
         ml::CMat34* camMtx = mScn->getCameraMtx(-1);

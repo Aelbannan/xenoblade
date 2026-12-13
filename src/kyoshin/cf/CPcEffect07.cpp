@@ -7,7 +7,7 @@
 #include "kyoshin/cf/CPcEffect07.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // gmScene scene view
-#include <monolib/scn/CScn.hpp>       // Scn_GetFrameDelta frame-delta query
+#include <monolib/scn/CScn.hpp>       // CScn::getFrameDelta frame-delta query
 #include "kyoshin/realtimeevt/CREvtEffect.hpp"
 
 namespace cf {}
@@ -372,13 +372,13 @@ void CPcEffect07::tick() {
     // Step each timer down by the scene's frame delta and clamp to epsilon.
     f32 nv;
     if (mField5C > 0.0f) {
-        nv = mField5C - Scn_GetFrameDelta(gmScene);
+        nv = mField5C - gmScene->getFrameDelta();
         mField5C = nv;
         if (nv < 0.0f)
             mField5C = 0.0f;
     }
     if (mField60 > 0.0f) {
-        nv = mField60 - Scn_GetFrameDelta(gmScene);
+        nv = mField60 - gmScene->getFrameDelta();
         mField60 = nv;
         if (nv < 0.0f)
             mField60 = 0.0f;

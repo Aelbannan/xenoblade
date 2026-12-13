@@ -1,6 +1,6 @@
 #include <nw4r/math.h>
 #include "kyoshin/cf/CfSoundMan.hpp"
-#include "monolib/core/code_804E36DC.hpp" // Scn_FindCamItem (single owner decl)
+#include "monolib/core/code_804E36DC.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/device/CDeviceSC.hpp"
 #include "monolib/util/MemManager.hpp"
@@ -212,7 +212,7 @@ u32 cf::CfSoundMan::playActorSound(u32 idx, u32 a, u32 b, u32 c, float volume) {
                 covered = 1;
             }
             if (covered == 0) {
-                CScn* scn = (CScn*)CfRes_getD80Flag();
+                CScn* scn = CfRes_getScene();
                 if (scn != NULL) {
                     ml::CCol4* fade = scn->getFadeColor();
                     volume = volume * (1.0f - fade->a);
@@ -595,8 +595,8 @@ void CfSoundMan_UpdateSlot(CfSoundSlot* slot) {
                     // Mono output: fixed reference volume.
                     slot->mHandle.SetVolume(0.0f, 15);
                 } else {
-                    CScn* scn = (CScn*)CfRes_getD80Flag();
-                    CfSndPoseBlock* pose = (CfSndPoseBlock*)Scn_FindCamItem(scn, -1);
+                    CScn* scn = CfRes_getScene();
+                    CfSndPoseBlock* pose = (CfSndPoseBlock*)scn->findCamera(-1);
                     f32 pan;
                     f32 vol;
                     CamMan_ComputeViewFalloff(&pan, &vol, pose,

@@ -380,7 +380,7 @@ void CfGimmickElv::setDestB() {
 
 // State 4: open the shutter at the lift's current call point.
 void CfGimmickElv::openShutter() {
-    mTimer += Scn_GetFrameDelta(gmScene);
+    mTimer += gmScene->getFrameDelta();
     bool done = true;
     u32 closed = 2 << mDest;
     if (!testFlag(closed)) {
@@ -428,7 +428,7 @@ void CfGimmickElv::openShutter() {
 
 // State 5: close both shutters before the lift moves.
 void CfGimmickElv::closeShutters() {
-    mTimer += Scn_GetFrameDelta(gmScene);
+    mTimer += gmScene->getFrameDelta();
     bool done = true;
     for (int i = 0; i < 2; i++) {
         u32 closed = 2 << i;
@@ -490,7 +490,7 @@ void CfGimmickElv::closeShutters() {
 void CfGimmickElv::moveLift() {
     bool done = true;
     if ((field_74 & (0x20 << mDest)) == 0) {
-        mTimer -= Scn_GetFrameDelta(gmScene);
+        mTimer -= gmScene->getFrameDelta();
         if (mTimer > 0.0f) {
             CfGimmick_SetGlobalFlagC0002();
         } else {
@@ -510,9 +510,9 @@ void CfGimmickElv::moveLift() {
                     if (field_74 & 0x2000000) {
                         f32 next;
                         if (field_74 & 0x4000) {
-                            next = level + 4.0f * Scn_GetFrameDelta(gmScene);
+                            next = level + 4.0f * gmScene->getFrameDelta();
                         } else {
-                            next = level + Scn_GetFrameDelta(gmScene);
+                            next = level + gmScene->getFrameDelta();
                         }
                         if (next > mTopLevel) {
                             next = mTopLevel;
@@ -526,9 +526,9 @@ void CfGimmickElv::moveLift() {
                     if (field_74 & 0x2000000) {
                         f32 next;
                         if (field_74 & 0x4000) {
-                            next = level - 4.0f * Scn_GetFrameDelta(gmScene);
+                            next = level - 4.0f * gmScene->getFrameDelta();
                         } else {
-                            next = level - Scn_GetFrameDelta(gmScene);
+                            next = level - gmScene->getFrameDelta();
                         }
                         if (next < 0.0f) {
                             next = 0.0f;
@@ -573,7 +573,7 @@ void CfGimmickElv::moveLift() {
                         }
                     }
                     if (field_74 & 0x400) {
-                        mSwitchTimer += Scn_GetFrameDelta(gmScene);
+                        mSwitchTimer += gmScene->getFrameDelta();
                         if (mSwitchTimer >= 30.0f) {
                             mSwitchTimer = 0.0f;
                             if (field_74 & 0x800) {

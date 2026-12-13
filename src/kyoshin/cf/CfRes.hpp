@@ -6,7 +6,9 @@
 #include "kyoshin/KyoshinHeap.hpp"
 
 // Defined in CfRes.cpp; canonical declaration for callers.
-int CfRes_getD80Flag();
+class CScn;
+CScn* CfRes_getScene();
+CScn* CfRes_setScene(CScn* scene);
 
 struct CfResBuffer {
     u8 buffer[0x400]; // 0x400-byte ring (indexed as u32 words)
@@ -37,7 +39,7 @@ int CfRes_acquireSlot(int id, int incRef, int incCount);
 void CfRes_clearE28Mask(u32 mask);
 void CfRes_setE28Mask(u32 mask);
 int CfRes_getE24Bit18();
-int CfRes_getE14();
+CScn* CfRes_getGameScene();
 int CfRes_getE30();
 int CfRes_isPackedMarker(u32 packed);
 int CfRes_tryResolveByBits(s32 destination, u32 source, u32 size);
@@ -244,7 +246,7 @@ extern "C" int CfSoundMan_CloseRecord(int);
 extern "C" void CfRes_initWork(u8* self);
 // Same-TU archive-registration helper (defined in CfRes.cpp; C linkage so
 // the call reloc from __ct__Q22cf5CfResFv carries the retail name).
-extern "C" void CfRes_initArchiveTables(u8* self, int arg);
+extern "C" void CfRes_initArchiveTables(u8* self, CScn* scene);
 // Packed-token packer (kyoshin/code_800AA008.cpp) - retail C symbol name.
 
 // Same-unit helpers under their retail unmangled names (CfRes.cpp stubs -

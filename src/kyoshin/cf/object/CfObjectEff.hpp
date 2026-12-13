@@ -21,7 +21,8 @@ extern "C" {
 }
 void* CfRes_getInstPtr224();
 void* CfRes_getInstPtr170();
-int CfRes_getD80Flag();
+class CScn;
+CScn* CfRes_getScene();
 
 // C-linkage validity check used by updateEffect_/teardownEff__ (returns the
 // object when it is still live, 0 when it has been released).

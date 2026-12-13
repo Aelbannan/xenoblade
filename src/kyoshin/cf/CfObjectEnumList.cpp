@@ -424,7 +424,6 @@ CfEnumObject* getPlayer__Q22cf13CfGameManagerFi(int);
 // retail unmangled reloc name matches (same convention as runEnumObjects).
 
 
-void* Scn_FindCamItem(void* scene, int index);   // scene pose/xform block
 int CamMan_ProjectToScreen(void* out, void* pose, void* pos); // view-space transform
 int ColiCheckStateGate(void* self, void* a, void* b); // aux cone probe (two vecs)
 }
@@ -1224,8 +1223,8 @@ extern "C" void sortEntriesByScreenX(cf::CfObjEnumList* self) {
     if (self->mPtrCount < 2) {
         return;
     }
-    CView* vf = ((CScn*)self->field_303C)->getView(0);
-    void* pose = Scn_FindCamItem((void*)self->field_303C, 0);
+    CView* vf = self->field_303C->getView(0);
+    void* pose = self->field_303C->findCamera(0);
 
     // Pass 1: view-space transform of each entry without the bit-0 mark.
     for (u32 i = 0; i < self->mPtrCount; i++) {
@@ -1315,7 +1314,7 @@ extern "C" void sortEntriesByScreenX(cf::CfObjEnumList* self) {
 }
 
 // __ct__800FA9B4: rebuild the list by projecting every object position through
-// the scene's view transform: Scn_FindCamItem/CScn::getView fetch the pose block
+// the scene's view transform: CScn::findCamera/CScn::getView fetch the pose block
 // and view frame, CamMan_ProjectToScreen writes the view-space position into info+8 for
 // two probe slots, then a screen-rect gate (getFrame2ViewOffset), the coli
 // probe ScnRes_SegQueryForward_E348 on t[k]+border-offset, and the global ColiQuerySegment
@@ -1325,11 +1324,11 @@ void __ct__800FA9B4(cf::CfObjEnumList* list, CScn* scene, u32 options) {
     u32 count = list->mPtrCount;
     u32 markInvert = options & 2;   // option bit 2 flips the 0x10 marking
     // Remember the scene pointer in the trailing field for later refreshes.
-    list->field_303C = (u32)scene;
+    list->field_303C = scene;
     if (count == 0) {
         return;
     }
-    void* pose = Scn_FindCamItem(scene, 0);
+    void* pose = scene->findCamera(0);
     CView* vf = scene->getView(0);
     s16 border = -20;   // screen-space border, live across the whole loop
 

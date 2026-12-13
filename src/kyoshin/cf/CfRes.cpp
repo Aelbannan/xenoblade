@@ -235,15 +235,14 @@ bool CfRes_findKey(CfResBuffer* buffer, u32 mode) {
     return found;
 }
 
-extern u32 gCfResScene;
-int CfRes_getD80Flag() { return gCfResScene; }
+extern CScn* gCfResScene;
+CScn* CfRes_getScene() { return gCfResScene; }
 
-extern u32 gCfResScene;
-u32 CfRes_setD80Flag(u32 val) { gCfResScene = val; return val; }
+CScn* CfRes_setScene(CScn* scene) { gCfResScene = scene; return scene; }
 
 // retail: lwz r3,lbl; cmpwi; beq; b CScn::getAllocHandle / b getHandleMEM1 (tail calls)
 mtl::ALLOC_HANDLE CfRes_getHeapHandle() {
-    if (gCfResScene != 0) { return ((CScn*)gCfResScene)->getAllocHandle(); }
+    if (gCfResScene != 0) { return gCfResScene->getAllocHandle(); }
     return mtl::MemManager::getHandleMEM1();
 }
 
@@ -924,15 +923,15 @@ u8* CfRes_ptrPlus25C(void* manager) { return &((CfResInstance*)manager)->mField2
 
 u8* CfRes_ptrPlus1A8(void* manager) { return ((CfResInstance*)manager)->mField1A8; }
 
-// CfRes_initArchiveTables: stash the archive id, init the embedded subobject, and
+// CfRes_initArchiveTables: publish the owning scene, init the embedded subobject, and
 // register it into both lookup tables with a -1 id
 void CfRes_initResEntries(u32 arg);
 void CfRes_initTblEntries(u32 arg);
 // The unit's -inline noauto leaves the retail ctor's
 // CfRes_initArchiveTables call out-of-line (bl); with auto-inlining this body
 // folds into __ct__Q22cf5CfResFv and the call relocs shift.
-void CfRes_initArchiveTables(u8* self, int arg) {
-    gCfResScene = arg;
+void CfRes_initArchiveTables(u8* self, CScn* scene) {
+    gCfResScene = scene;
     CfRes_initWork(self + 4);
     CfRes_initResEntries(-1);
     CfRes_initTblEntries(-1);
@@ -1769,7 +1768,7 @@ int CfRes_dispatchLoad(void* self, u32 packed, int flag, int kind) {
                     } else if (h == 1) {
                         handle = (u32)mtl::MemManager::getHandleMEM1();
                     } else {
-                        handle = ((CScn*)CfRes_getE14())->getAllocHandle();
+                        handle = CfRes_getGameScene()->getAllocHandle();
                     }
                     if (rounded <= mtl::MemManager::getMaxAllocSize(handle)) {
                         buf = h == 0 ? mtl::MemManager::allocate_tail(handle, rounded, 0x20)
@@ -1860,8 +1859,7 @@ extern "C" void CfRes_orBits_649B4(u8* self, u32 bits) {
     *(u32*)self |= bits;
 }
 
-// gmScene is declared by the shared headers (CScn*); cast at use.
-int CfRes_getE14() { return (int)(uintptr_t)gmScene; }
+CScn* CfRes_getGameScene() { return gmScene; }
 
 void CfRes_orBits_649CC(u8* self, u32 bits) {
     *(u32*)self |= bits;
@@ -2458,7 +2456,7 @@ static inline void CfRes_zeroSlots(CfResSlot* slot, CfResSlot* end) {
     }
 }
 
-CfResManager* __ct__Q22cf5CfResFv(CProcess* parent, int archiveId) {
+CProcess* __ct__Q22cf5CfResFv(CProcess* parent, CScn* scene) {
     u32 handle = CWorkThreadSystem::getWorkMem();
     CfResManager* mgr = (CfResManager*)mtl::MemManager::allocate(0x1fa4, handle);
     if (mgr != NULL) {
@@ -2491,11 +2489,11 @@ CfResManager* __ct__Q22cf5CfResFv(CProcess* parent, int archiveId) {
         tbl2[2] = 0;
         CfRes_zeroSlots(s2, s2 + 6);
         gCfResInstance = (u32)base54;
-        CfRes_initArchiveTables((u8*)&base54[1], archiveId);
+        CfRes_initArchiveTables((u8*)&base54[1], scene);
     }
     gCfResManager = (u32)mgr;
     ((CProcess*)mgr)->Regist(parent, false);
-    return mgr;
+    return (CProcess*)mgr;
 }
 
 
@@ -2575,6 +2573,6 @@ char sCfResExtSep[8] = ".";
 // users, covered by the static pad word).
 u32 gCfResManager;
 u32 gCfResInstance;
-u32 gCfResScene;
+CScn* gCfResScene;
 __attribute__((used))
 static u32 s_CfResSbssPad84;

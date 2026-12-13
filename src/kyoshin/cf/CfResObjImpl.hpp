@@ -68,8 +68,9 @@ char* CfRes_getInstPtr170();
 extern "C" u8* CfRes_findEntryById(ResInfoEntry* entry, u32 id);
 extern "C" u8* scnImN4BuildByIdx(u8* global, u8* handle, int a, int b, int c, int d);
 namespace cf { class CfObjectModel; struct CfObjectModelSub98; } void CfModel_InstallSub(cf::CfObjectModel* self, cf::CfObjectModelSub98* arg);  // kyoshin/cf/object/CfObjectModel.hpp
-extern "C" u8* initMcaFile(u32 global, u32 id, const char* name);
-int CfRes_getD80Flag();
+extern "C" u8* initMcaFile(CScn* scene, u32 id, const char* name);
+class CScn;
+CScn* CfRes_getScene();
 // (initAnimTarget moved to cf::CfObjectMove::initAnimTarget)
 void CfObjectMove_setRegionAttached(void* parent, int flag);
 extern "C" void ColiNodeSetWord0Rebuild(u8* subObj, u8* handle);

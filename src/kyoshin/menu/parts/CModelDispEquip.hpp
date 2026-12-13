@@ -17,7 +17,6 @@
 // definitions (CActParamAnim, CScnItemModel) come through intact.
 // writeVec3f: unified to `void*` (the call sites consume r3; decl now matches
 // the definition in CActParamAnim.cpp) - no shield needed.
-// Scn_FindCamItem: unified on `void*(void*, int)` (CActParamAnim.hpp was s32)
 // Scn_IsAnimActiveOrNull: unified on `bool(void*)` (CScn.cpp definition)
 #include "kyoshin/action/CActParamAnim.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
@@ -210,11 +209,10 @@ extern const u32 equipSignAnimTable[2];
 // MWCC from C++-mangling the call relocs (plain decls emit tickAnimFrame__FP..).
 extern "C" void tickAnimFrame(CActParamAnim* self);
 
-extern "C" CSchedule* EffRoot_AddSchedReq(const u32* mgr, u8* bdat, u32 global, int r6, int r7, int r8);
+extern "C" CSchedule* EffRoot_AddSchedReq(const u32* mgr, u8* bdat, CScn* scene, int r6, int r7, int r8);
 extern "C" void schedAttachChildSlot(CSchedule* effect, CScheduleChild* parent);
 extern "C" int atoi(const char* str);
 
-extern "C" void* Scn_FindCamItem(void*, int);
 extern "C" void ScnCamPointAt(void*, f32, void*, void*);
 extern "C" void* getAnimChain(void* self);
 // __destroy_arr is declared once by the MWCC runtime owner header above.
@@ -244,10 +242,10 @@ int CfRes_isGridLoadIdle();
 extern "C" void* CfRes_tryResolveToken(u32 id, u32* outType);
 extern "C" void simSetLeafFlag4000(void* model, int flag);
 extern "C" void simMarkTree100000(void* model, int flag);
-extern "C" CModelDispObj* initMcaFile(u32 global, u32 id, const char* name);
-extern "C" CScnItemModel* Scn_SetupAnim(u32 global, u32 id, int a, int b);
+extern "C" CModelDispObj* initMcaFile(CScn* scene, u32 id, const char* name);
+extern "C" CScnItemModel* Scn_SetupAnim(CScn* scene, u32 id, int a, int b);
 // Loader helper defined in CScn.cpp; callers consume the model in r3.
-extern "C" void* Scn_InitGlobalA(u32 global, void* data, void* buf);
+extern "C" void* Scn_InitGlobalA(CScn* scene, void* data, void* buf);
 
 // into an s16 local, forcing the extsh into the home register at assignment.
 extern "C" CModelDispParamSlot* CfRes_getPcGridEntry(s16 id, int a);

@@ -598,7 +598,7 @@ void GimObjRefreshLodTimer(cf::CfGimmickObject* gimObj, u8 lod, int mode) {
 int GimObjUpdateStepCountdowns(cf::CfGimmickObject* self) {
     if ((self->field_74 & 0x3F) != 0) {
         int result = 0;
-        f32 dt = Scn_GetFrameDelta(gmScene);
+        f32 dt = gmScene->getFrameDelta();
 
         // bit 0: +0x170 activation countdown.
         if (self->isFlag(0x1)) {
@@ -1135,7 +1135,7 @@ int GimObjTickStepCountdown(cf::CfGimmickObject* gimObj) {
     if (gimObj->field_158 != 0) {
         CfGimmick_SetGlobalFlag80000();
         if (gimObj->isFlag(0x4000)) {
-            gimObj->field_170 -= Scn_GetFrameDelta(gmScene);
+            gimObj->field_170 -= gmScene->getFrameDelta();
             if (gimObj->field_170 > 0.0f)
                 return 1;
             gimObj->clrFlag(0x4000);
@@ -1155,7 +1155,7 @@ int GimObjTickStepCountdown(cf::CfGimmickObject* gimObj) {
 
 // GimObjCleanupStepMachine - step-machine cleanup: resolves the +0x6A area registration
 // (CfGimmickReg::UpdateProximity / CfGimmickReg::UnregisterSpawnedObject), runs the +0x180 effect countdown
-// (Scn_GetFrameDelta delta; on expiry notify CfGimmick_ClearManagerBinding, otherwise scale the
+// (CScn::getFrameDelta delta; on expiry notify CfGimmick_ClearManagerBinding, otherwise scale the
 // remaining time into setChildV40__'s position vector), and plays / refreshes
 // the step sound selected by field_192 (playActorSound for kind 3,
 // CfGimmick_PlaySoundAtPosScaled for kinds 2/1, CfGimmick_PlaySoundAtPos otherwise). The sound-slot
@@ -1170,7 +1170,7 @@ void GimObjCleanupStepMachine(cf::CfGimmickObject* self) {
 
     if (self->field_180) {
         if (self->field_78 != 0) {
-            self->field_180 -= Scn_GetFrameDelta(gmScene);
+            self->field_180 -= gmScene->getFrameDelta();
             if (self->field_180 <= 0.0f) {
                 self->field_180 = 0.0f;
                 self->clearManagerBinding();
@@ -1636,7 +1636,7 @@ int cf::CfGimmickObject::GimObjTickCountdownSteps() {
     if (field_15C != 0) {
         CfGimmick_SetGlobalFlag80000();
         if (isFlag(0x80)) {
-            field_17C -= Scn_GetFrameDelta(gmScene);
+            field_17C -= gmScene->getFrameDelta();
             if (field_17C > 0.0f) {
                 u32 flags = field_74;
                 if ((flags & 0x200) && !(flags & 0x08000000))

@@ -762,7 +762,7 @@ void MenuUpdate_MaintainActive(CMenuUpdate* menuUpdate) {
                 QstCnt_HasInstance_6B94()) {
                 playUISound(5);
             } else {
-                f32 v = getSceneFadeRemain((CScn*)CfRes_getE14());
+                f32 v = getSceneFadeRemain(CfRes_getGameScene());
                 // Retail tests each failure condition with a cror merge
                 // ((v >= C4), (mFloat12C <= 0)) and exits to the common tail
                 // when either negated test holds.

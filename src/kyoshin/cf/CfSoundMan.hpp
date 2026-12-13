@@ -263,7 +263,7 @@ struct CfSndCamObj {
     nw4r::math::VEC3 mPos; // +0x10C camera position
 };
 
-// Opaque pose block returned by Scn_FindCamItem(scene, -1); passed straight
+// Opaque pose block returned by CScn::findCamera(scene, -1); passed straight
 // through to CamMan_ComputeViewFalloff.
 struct CfSndPoseBlock {
     u8 data[0x20];
@@ -285,7 +285,8 @@ struct UnkClass_800821F8Snd {
 // Sound-start gate helpers used by cf::CfSoundMan::playActorSound (defined in
 // other TUs).
 u32 Pause_IsActive();
-int CfRes_getD80Flag();
+class CScn;
+CScn* CfRes_getScene();
 
 // Computes a distance-based pan/volume pair from the actor position against
 // the pose block; the two trailing floats are the near/far distance pair

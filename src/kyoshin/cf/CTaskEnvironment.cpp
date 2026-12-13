@@ -309,7 +309,7 @@ void CTaskEnvironment::Move() {
         u32 secArg = getControllerWordA3BC__Q22cf13CfGameManagerFv();
         Env_SetClock(time, hourArg, minuteArg, secArg & 0xFFFF);
     } else if (field_0x58 == 0) {
-        float delta = 2.0f * Scn_GetFrameDelta(mScene);
+        float delta = 2.0f * reinterpret_cast<CScn*>(mScene)->getFrameDelta();
         Env_AdvanceClock(time, delta);
     }
 

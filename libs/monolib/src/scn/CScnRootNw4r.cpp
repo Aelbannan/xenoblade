@@ -354,7 +354,7 @@ void CScnRootNw4r::UpdateFrame() {
 
     nw4r::g3d::AnmScn* anm = mScnRoot->mpAnmScn;
     if (anm != NULL) {
-        anm->SetUpdateRate(Scn_GetFrameDelta(mpScn));
+        anm->SetUpdateRate(mpScn->getFrameDelta());
     }
 
     scnLgtBindCamera(mpScn->mLgtCtrl);
@@ -392,7 +392,7 @@ void CScnRootNw4r::DrawFrame() {
     ICulling* culling = mpScn->unkB4;
     if (culling != NULL) {
         culling->update(
-            (ml::CFrustum*)Scn_FindCamItem(mpScn, -1));
+            (ml::CFrustum*)mpScn->findCamera(-1));
     }
 
     scnLgtUpdateSceneLights(mpScn->mLgtCtrl);

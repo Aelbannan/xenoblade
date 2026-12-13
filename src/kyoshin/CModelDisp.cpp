@@ -54,7 +54,7 @@ struct CModelDispCtorWords {
 
 #pragma push
 #pragma optimize_for_size on
-CModelDisp::CModelDisp(u8* initParam) : mInitParam(initParam) {
+CModelDisp::CModelDisp(u8* initParam) : mInitParam((CScn*)initParam) {
 
     // Both .sdata2 floats are loaded into registers up front, then stored
     // after the flag-byte initialisation (retail load/store grouping).
@@ -270,7 +270,7 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
         // both values like the retail branch chain.
         if (h->field_0x00 == NULL && ok != false) {
             // Build: create the display model and rebind both anim slots.
-            h->field_0x00 = Scn_SetupAnim((u32)self->mInitParam, charId, -1, 1);
+            h->field_0x00 = Scn_SetupAnim(self->mInitParam, charId, -1, 1);
             ((CScnItemModel*)h->field_0x00)->vfunc64(0);
             u32 stateBits = reinterpret_cast<cf::CfObject*>(&actor->move[0])->CfObject_getSlotBits(1);
             ((CModelDispSub*)h)->mFlagFD4 = (stateBits >> 10) & 0x3FF;
@@ -286,10 +286,10 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
                     ((CModelDispSub*)((u32*)h + j))->mFlagFD0 = (bits >> 10) & 0x3FF;
                 }
             }
-            h->field_0x04 = initMcaFile((u32)self->mInitParam, actor->field_3F30,
+            h->field_0x04 = initMcaFile(self->mInitParam, actor->field_3F30,
                                           (char*)"BBB");
             h->field_0x08 = initMcaFile(
-                (u32)self->mInitParam,
+                self->mInitParam,
                 reinterpret_cast<u32>(reinterpret_cast<cf::CfObjectModel*>(&actor->move[0])->CfObjectModel_getAnimState()), (char*)"FFF");
             reinterpret_cast<CActParamAnim*>(&h->actParam)->initAnimState();
             attachAnimObj(&h->actParam, (CScnItemModel*)h->field_0x00,
@@ -363,7 +363,7 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
                 CModelDispMca mca;
                 __ct__CMcaFile(
                     &mca, reinterpret_cast<cf::CfObjectModel*>(&actor->move[0])->CfObjectModel_getAnimFlags());
-                h->unk_55C = (CModelDispObj*)Scn_InitGlobalA((u32)self->mInitParam, mca.mDataAdj,
+                h->unk_55C = (CModelDispObj*)Scn_InitGlobalA(self->mInitParam, mca.mDataAdj,
                                            (char*)"AAA");
                 for (u8 j = 0; j < 2; j++) {
                     CScnItemModel* mp = (CScnItemModel*)h->animModelPtrs[j];
@@ -404,10 +404,10 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
 void ModelDispInitPoseSlots(CModelDisp* disp) {
     f32 vecB[3]; // sp+0x14 in retail
     f32 vecA[3]; // sp+0x08 in retail
-    // Retail keeps Scn_FindCamItem's pose and the FIRST writeVec3f dest
+    // Retail keeps CScn::findCamera's pose and the FIRST writeVec3f dest
     // pointer live across calls; the SECOND dest flows straight into arg3.
     f32* pVecA;
-    void* pose = Scn_FindCamItem(disp->mInitParam, -1);
+    void* pose = disp->mInitParam->findCamera(-1);
     f32* pVecB;
     pVecA = static_cast<f32*>(writeVec3f(&vecA[0], lbl_eu_806681EC, lbl_eu_806681E8, lbl_eu_806681EC));
     pVecB = static_cast<f32*>(writeVec3f(&vecB[0], lbl_eu_806681EC, lbl_eu_806681F0, lbl_eu_806681F4));

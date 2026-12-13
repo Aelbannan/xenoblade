@@ -750,7 +750,6 @@ void aiRingCompact(void* buf);   // move-state buffer init (actor +0x3380)
 
 void schedSetStepIntervals(void* effect, f32 f1, f32 f2);
 extern "C" void stopVoiceA(void* self);
-void* Scn_FindCamItem(void* scene, int index);  // scene pose lookup (CfObjectImplMove::triggerCamShake)
 }
 void CCharVoiceMan_EnqueueRebindVoice(void* a, void* b, void* c);
 
@@ -799,7 +798,7 @@ struct CfMoveCd460Target {
     CfMoveVec3f pos;                // 0x3a8
 };
 
-// Scene pose block returned by Scn_FindCamItem(scene, -1) (position at +0x10c).
+// Scene pose block returned by CScn::findCamera(scene, -1) (position at +0x10c).
 struct CfMoveCd460Pose {
     u8 _00_10B[0x10c];
     CfMoveVec3f pos;                // 0x10c

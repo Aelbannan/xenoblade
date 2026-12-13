@@ -290,7 +290,7 @@ int cf::CfObjectImplEne::scanTimelineCount() {
 // toward the current target, and spawns/updates an arrow effect token at
 // +0x36C. Returns 1 while engaged, 0 when the guard chain fails.
 int cf::CfObjectImplEne::syncTargetArrow(int flag) {
-    if (Scn_GetFrameDelta(gmScene) == 0.0f) return 0;
+    if (gmScene->getFrameDelta() == 0.0f) return 0;
 
     cf::CfImplEneBattleObj* battleObj = (cf::CfImplEneBattleObj*)mActor;
     if (battleObj->bhBC() != 0) goto fail;

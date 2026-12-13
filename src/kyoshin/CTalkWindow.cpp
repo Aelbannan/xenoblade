@@ -512,7 +512,7 @@ void updateTalkWindow(CTalkWindow* self) {
     world.z = wsrc->z;
 
     // Project the world anchor through the scene camera into screen space.
-    CTalkWinPose* pose = Scn_FindCamItem(self->mScene, -1);
+    CTalkWinPose* pose = (CTalkWinPose*)self->mScene->findCamera(-1);
     CamMan_ProjectToScreen(&screen, pose, &world);
 
     screen.z = 0.0f;

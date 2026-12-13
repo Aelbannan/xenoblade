@@ -21,8 +21,7 @@
 // shields have been removed: CActParamAnim.hpp now declares startAnimSlot with
 // the canonical (void*, int, int, int, int) shape used by this TU and its other
 // callers, and the ScnRes_VertRayForward_E398 / simGetLeafActData forms visible
-// here already agree. Scn_FindCamItem is unified on `void*(void*, int)`;
-// no declaration is renamed around this include any more.
+// here already agree; no declaration is renamed around this include any more.
 // Canonical declarations live with their owning headers only.
 #include "kyoshin/action/CActParamAnim.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
@@ -459,7 +458,7 @@ int cf::CfObjectMove::testMoveProximity() {
     // builtin exactly as CfObjectImplWalker.cpp does.
     cf::CfResScene10C* res;
     int result = 0;
-    res = (cf::CfResScene10C*)Scn_FindCamItem((void*)CfRes_getD80Flag(), -1);
+    res = (cf::CfResScene10C*)CfRes_getScene()->findCamera(-1);
     if (res != 0) {
         cf::CfResScene10C* scene = res;
         u32 flags = this->unk64;
@@ -552,7 +551,7 @@ namespace cf {
 
 // Slot 0x64: movement-rate update.
 void cf::CfObjectMove::CfObject_updateMoveRate() {
-    float v = Scn_GetFrameDelta(gmScene);
+    float v = gmScene->getFrameDelta();
 
     // while the clamp-path clears re-read the member - retail reloads
     // mFlags68 (lwz r0,0x68) at each clear, so keep the test value separate.

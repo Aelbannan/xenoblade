@@ -69,7 +69,6 @@ extern f32 lbl_eu_8066AF20; // f32 form: must match CtrlMoveBase.hpp (10197/1050
 // Scene-time query (CfGameManager.cpp, retail unmangled name): returns the
 // current time value from the shared scene object. extern "C" keeps the
 // call-site reloc at the unmangled retail name (docs/MWCC_CASES.md sec 2).
-f32 Scn_GetFrameDelta(void* scene);
 // Retail sbss bdat globals used by CfObjectMove_initAnimTarget.
 extern u32 gCurFldMapRow;     // cached fld-map row index
 // One-arg call form of the CActParamAnim translation helper (defined 2-arg
@@ -314,7 +313,7 @@ namespace cf {
         u8 unk715[3];            // 0x715-0x717
         float mField718;         // 0x718-0x71B (ctor stores lbl_eu_80666A88)
     };
-    // View of the scene object Scn_FindCamItem returns: its +0x10C position
+    // View of the scene object CScn::findCamera returns: its +0x10C position
     // vector is read by CfObjectMove_testMoveProximity (the ColiCheckMoveRadius target).
     struct CfResScene10C {
         u8 _pad[0x10C];         // 0x00-0x10B

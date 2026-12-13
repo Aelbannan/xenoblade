@@ -80,6 +80,8 @@ public:
     void copyProjMtx(Mtx44 out, s32 id);
     ml::CMat34* getCameraMtx(s32 id);
     ml::CMat34* getCameraMtxInv(s32 id);
+    f32 getFrameDelta();
+    CScnItemCamera* findCamera(s32 id);
     CScnItemCamera* findViewCamera(CView* view);
     CScnItemCamera* getViewCamera(CView* view);
     CView* getView(s32 id);
@@ -103,7 +105,7 @@ public:
     void* unk78; //0x078 subsystem released by Term
     CScnEnvLgtCtrlResList* mLgtCtrl; //0x07C light control (destroyed directly by Term)
     CScnFadeMan* mFadeMan; //0x080
-    CScnFrame* mFrame84; //0x084 scene frame (mElapsed/mStep read by Scn_GetFrameDelta/SetTimeScale)
+    CScnFrame* mFrame84; //0x084 scene frame (mElapsed/mStep read by CScn::getFrameDelta/SetTimeScale)
     void* unk88; //0x088 scene-root subobject destroyed by ~CScn
     UnkScn8C* mUnk8C; //0x08C
     u32 unk90; //0x090
@@ -123,17 +125,7 @@ public:
     u8 unk_3E6; //0x3E6
     u8 unk_3E7; //0x3E7
     u8 unk_3E8; //0x3E8
-    u8 unk_3E9; //0x3E9 PAL-fix flag (Scn_GetFrameDelta/Scn_SetPalFixFlag)
+    u8 unk_3E9; //0x3E9 PAL-fix flag (getFrameDelta/setPalFixFlag)
     u8 unk_3EA[0x3EC - 0x3EA]; //0x3EA
 }; // size = 0x3EC
 
-
-// Thin owner-API header for monolib/src/scn/CScn (retail Scn_GetFrameDelta,
-// defined in CScn.cpp; canonical declaration also appears in
-// monolib/core/code_804E36DC.hpp). Scene delta-time query: PAL consoles
-// without the speed fix run at 1.2x.
-
-class CScn;
-
-// Real C++ entry points defined in monolib/src/scn/CScn.cpp.
-f32 Scn_GetFrameDelta(void* view);

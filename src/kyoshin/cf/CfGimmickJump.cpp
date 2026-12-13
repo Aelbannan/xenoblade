@@ -165,7 +165,7 @@ void CfGimmickJump::CfGimmick_UpdateColliderMatrix() {
 
 void CfGimmickJump::CfGimmick_Update() {
     if ((gmGameFlags & 0x4000000) == 0) {
-        mTimer += Scn_GetFrameDelta(gmScene);
+        mTimer += gmScene->getFrameDelta();
         (this->*sStateFuncs[mState])();
         moveRiders();
     }
@@ -194,7 +194,7 @@ void CfGimmickJump::moveRiders() {
                     CActParamAnimGame* anim = (CActParamAnimGame*)actor->mTarget[0];
                     if (anim != 0 && (anim->field0C & 2) == 0 && (anim->getFlags4EC() & 2) == 0) {
                         anim->field4EC = (anim->field4EC & ~0xA0000) | 0x40000;
-                        f32 step = 0.3f * Scn_GetFrameDelta(gmScene);
+                        f32 step = 0.3f * gmScene->getFrameDelta();
                         f32 dx = step * mPullX[i];
                         f32 dz = step * mPullZ[i];
                         ml::CVec3 pos(dx + actor->CfObject_getPosVector()->x,
@@ -326,7 +326,7 @@ void CfGimmickJump::runLift() {
     bool finished = false;
     updateLiftSound(this);
 
-    f32 step = mRiseSpeed * Scn_GetFrameDelta(gmScene);
+    f32 step = mRiseSpeed * gmScene->getFrameDelta();
     if (mTimer <= mRiseFrames) {
         mLiftOffset += step;
         if (mLiftOffset > mTop) {

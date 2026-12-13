@@ -7,8 +7,8 @@
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 
 // Scene/manager queries used by CfObjectMove_testMoveProximity / CfObjectMove_resetMoveTarget / CfObjectMove_initAnimTarget.
-int CfRes_getD80Flag();
-extern "C" void* Scn_FindCamItem(void* obj, int index);
+class CScn;
+CScn* CfRes_getScene();
 // Camera-block getter (retail getCameraDataBlock__Q22cf13CfGameManagerFv,
 // 0x80082B7C; returns the CfCamEventSlot-family object at CfGameManager+0xB0
 // - see CamEvtCreateSlotObj in CfCamEvent_1.cpp, which returns manager->slots[idx]).

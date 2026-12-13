@@ -362,8 +362,8 @@ ml::CMat34* CScn::getCameraMtxInv(s32 id) {
         r = (CScnItemCamera*)((CScnCameraMan*)mCamWork)->getItem(-1);
     return &r->mTransform.mLocalMatInv;
 }
-extern "C" void* Scn_FindCamItem(CScn* self, s32 id) {
-    return ((CScnCameraMan*)self->mCamWork)->findItem(id);
+CScnItemCamera* CScn::findCamera(s32 id) {
+    return (CScnItemCamera*)((CScnCameraMan*)mCamWork)->findItem(id);
 }
 // CScnCameraMan still types the view as CScnCameraParam (see followups).
 CScnItemCamera* CScn::findViewCamera(CView* view) {
@@ -376,11 +376,10 @@ CView* CScn::getView(s32 id) {
     return static_cast<CView*>(((CScnCameraMan*)mCamWork)->getViewThread((s16)id));
 }
 // Scene time scale: PAL consoles without the speed fix run at 1.2x.
-float Scn_GetFrameDelta(void* self_) {
-    CScn* self = (CScn*)self_;
+f32 CScn::getFrameDelta() {
     int pal = 0;
     if (CDeviceVI::isTvFormatPal()) {
-        if (self->unk_3E9 == 0)
+        if (unk_3E9 == 0)
             pal = 1;
     }
     float mul;
@@ -388,7 +387,7 @@ float Scn_GetFrameDelta(void* self_) {
         mul = 1.2f;
     else
         mul = 1.0f;
-    float scale = self->mFrame84->mElapsed;
+    float scale = mFrame84->mElapsed;
     return scale * mul;
 }
 // retail: lwz r3,0x84(r3); stfs f1,0xC(r3); blr

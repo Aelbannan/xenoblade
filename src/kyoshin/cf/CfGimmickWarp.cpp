@@ -339,7 +339,7 @@ void CfGimmickWarp::armWarp() {
     }
     if (inside) {
         CfGimmick_SetGlobalFlag40000();
-        mTimer -= Scn_GetFrameDelta(gmScene);
+        mTimer -= gmScene->getFrameDelta();
         if (mTimer <= 0.0f) {
             startWarp();
         }
@@ -392,7 +392,7 @@ void CfGimmickWarp::gatherParty() {
         }
     }
 
-    mTimer += Scn_GetFrameDelta(gmScene);
+    mTimer += gmScene->getFrameDelta();
     if (mTimer >= 120.0f || (ready && mTimer >= 10.0f)) {
         CfGimmick_SetGlobalFlagC0002();
         CfGimmick_SetGlobalFlagD0000();
@@ -419,7 +419,7 @@ void CfGimmickWarp::doWarp() {
     CfGimmick_SetGlobalFlagC0002();
     CfGimmick_SetGlobalFlagD0000();
     if (testFlag(2)) {
-        mTimer -= Scn_GetFrameDelta(gmScene);
+        mTimer -= gmScene->getFrameDelta();
         if (mTimer <= 0.0f) {
             field_74 &= ~2;
             cfCam_syncFollowD();
@@ -480,7 +480,7 @@ void CfGimmickWarp::finishWarp() {
     CfGimmick_SetGlobalFlagC0002();
     CfGimmick_SetGlobalFlagD0000();
     if ((field_74 & 2) != 0) {
-        mTimer -= Scn_GetFrameDelta(gmScene);
+        mTimer -= gmScene->getFrameDelta();
         if (!testFlag(4)) {
             if (mTimer <= 5.0f) {
                 field_74 |= 4;
@@ -506,7 +506,7 @@ void CfGimmickWarp::finishWarp() {
             }
         }
     } else {
-        mTimer -= Scn_GetFrameDelta(gmScene);
+        mTimer -= gmScene->getFrameDelta();
         if (mTimer <= 0.0f) {
             field_74 |= 2;
             mTimer = 35.0f;

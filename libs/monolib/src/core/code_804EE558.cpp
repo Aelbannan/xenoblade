@@ -6,6 +6,7 @@
 // renderer used to draw the marker shape (ring or unit quad fan) with
 // screen clamping, gradient texcoord shift and per-vertex colors.
 
+#include "monolib/scn/CScn.hpp"
 #include <harness_catalog.h>
 #include <revolution/GX.h>
 #include <revolution/MTX.h>
@@ -34,7 +35,6 @@ extern CGradEntry lbl_eu_80660B78[360]; // cos table
 
 extern void* cacheInstance__9CDeviceGX;
 extern u32 getAdjustFlag__8CGXCacheFv(void* cache);
-extern void* Scn_FindCamItem(void* rsrc, int idx);
 extern void snapTexCursor(void* desktop);
 extern void restoreTexCursor(void* desktop);
 extern void initEffectDrawCtx(void* draw);
@@ -133,7 +133,7 @@ struct CBindAnim {
 
 struct CBindPane {
     u8 mPad00[0x10];
-    void* mRsrc;   // 0x10
+    CScn* mScene;  // 0x10 owning scene
     CBindAnim* mAnimA;  // 0x14
     CBindAnim* mAnimB;  // 0x18
     u8 mPad1C[0x44];
@@ -266,10 +266,10 @@ extern "C" void lytBindRefreshMatrix(CLytBind* self, CBindSource* src) {
         break;
     case 11: {
         if (self->mFlag == 0) {
-            void* obj = Scn_FindCamItem(self->mPane->mRsrc, -1);
+            void* obj = self->mPane->mScene->findCamera(-1);
             CERotEulerZXY(&self->mMtx, (u8*)obj + 0x118);
         } else {
-            void* obj = Scn_FindCamItem(self->mPane->mRsrc, -1);
+            void* obj = self->mPane->mScene->findCamera(-1);
             CERotYMatrix(&self->mMtx, obj, *(float*)((u8*)obj + 0x11C));
         }
         break;
@@ -327,7 +327,7 @@ extern "C" void lytBindRefreshTrans(CLytBind* self, CBindSource* src) {
         }
         break;
     case 11: {
-        void* obj = Scn_FindCamItem(self->mPane->mRsrc, -1);
+        void* obj = self->mPane->mScene->findCamera(-1);
         const float* v = (const float*)((u8*)obj + 0x10C);
         pos.set(v[0], v[1], v[2]);
         break;

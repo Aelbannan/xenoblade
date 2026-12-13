@@ -378,7 +378,7 @@ void CfGimmickLock_Refresh(cf::CfGimmickLock* self) {
     }
 
     // Open countdown: shrink the radius, then place the outer region.
-    f32 f = self->field_1F4 - 0.05f * Scn_GetFrameDelta(gmScene);
+    f32 f = self->field_1F4 - 0.05f * gmScene->getFrameDelta();
     self->field_1F4 = f;
     if (f < 1.0f) {
         self->field_1F4 = 1.0f;

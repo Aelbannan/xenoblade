@@ -345,7 +345,7 @@ public:
     nw4r::ut::PackedFont mPackedFontD8;                  // 0x0D8
     CFileHandle* mFileHandle;                            // 0x114
     int unk118;                                          // 0x118
-    u32 unk11C;                                          // 0x11C
+    CScn* unk11C;                                        // 0x11C owning scene
     u32 unk120;                                          // 0x120 - Move countdown
     u8 unk124[0x128 - 0x124];                            // 0x124
     CUICfListNode* unk128;                               // 0x128 (event queue head)

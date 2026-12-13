@@ -213,7 +213,8 @@ extern u16 gCfNandCaptureState;   // u16 counter cleared on teardown
 
 // D80 scene flag (.sbss; holds a CScn*). Retail-unmangled C helper defined in
 // CfRes.cpp; declared here for the CfNandManager TU's teardown path.
-int CfRes_getD80Flag();
+class CScn;
+CScn* CfRes_getScene();
 // Global mode flag (.sbss); bit 0x200000 gates CfNandManager::Move's NAND pump.
 
 // NAND teardown in-progress flag (.sbss u16) set around NandApplySave in the

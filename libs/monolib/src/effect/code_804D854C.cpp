@@ -80,12 +80,11 @@ struct ScnRoot {
 } // namespace g3d
 } // namespace nw4r
 
-// Scn object returned by Scn_FindCamItem (field_0x0c selects a view).
+// Scn object returned by CScn::findCamera (field_0x0c selects a view).
 struct ScnObj {
     u8 pad_0x00[0x0c];
     void* field_0x0c;
 };
-extern "C" ScnObj* Scn_FindCamItem(void* src, s32 index);
 
 
 // Minimal draw-context object (CDrawGX draw state).
@@ -230,7 +229,7 @@ extern "C" void initEffectDrawCtx(CDrawCtx* draw) {
 // setupEffectDrawCtx: establish the draw context for a desktop/material, computing
 //       the target texture size from the owning view's rect.
 int setupEffectDrawCtx(CDrawCtx* draw, CScn* desktop, void* material) {
-    ScnObj* obj = Scn_FindCamItem(desktop, -1);
+    ScnObj* obj = (ScnObj*)desktop->findCamera(-1);
     CView* view = desktop->getView((s32)obj->field_0x0c);
     ml::CRect rect;
     insetRectToView__5CViewFRQ22ml5CRectP5CView(rect, view);
@@ -253,7 +252,7 @@ int setupEffectDrawCtx(CDrawCtx* draw, CScn* desktop, void* material) {
 
 // blitEffectViewRect: load the draw-context texture and blit the view rect into it.
 extern "C" void blitEffectViewRect(CDrawCtx* draw, GXTexMapID p2, const ml::CVec2* p3) {
-    ScnObj* obj = Scn_FindCamItem(draw->field_0x00, -1);
+    ScnObj* obj = (ScnObj*)draw->field_0x00->findCamera(-1);
     CView* view = draw->field_0x00->getView((s32)obj->field_0x0c);
     ml::CRect rect;
     insetRectToView__5CViewFRQ22ml5CRectP5CView(rect, view);

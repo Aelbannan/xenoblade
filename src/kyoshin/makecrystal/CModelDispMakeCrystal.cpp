@@ -153,7 +153,6 @@ void crystalListUpdateSlot(void*, u8, u16, u8);
 // halfword as the u8 param (callee reads only the low byte), so declaring the
 // param as u16 here avoids MWCC's truncation mask at the call site.
 void setNumber__11CMCEffUpPrmFUlUc(CMCEffUpPrm*, u32, u16);
-void* Scn_FindCamItem(void*, int);
 void ScnCamPointAt(void*, void*, void*);
 
 // CtrlRemote_SetSharedBit: retail flat name (cf. code_80135FDC.cpp:180).
@@ -2919,7 +2918,7 @@ bool CModelDispMakeCrystal::OnFileEvent(CEventFile* ev)
 void CModelDispMakeCrystal::UnlinkFileSlot(u8 slotA, u8 slotB) {
     u8* base = reinterpret_cast<u8*>(this);
     loadMCGetItemBoxFiles((CMCGetItemBox*)(base + 0xecc));
-    void* m = Scn_FindCamItem(*reinterpret_cast<void**>(base + 0xc), -1);
+    void* m = (*reinterpret_cast<CScn**>(base + 0xc))->findCamera(-1);
     nw4r::math::VEC3 v1;
     writeVec3f(&v1, 0.0f, 1.0f, 0.0f);
     nw4r::math::VEC3 v2;

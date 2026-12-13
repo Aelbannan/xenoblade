@@ -68,7 +68,7 @@ public:
 // by name) and +0x7A8 is flags7A8. Call sites use CScnItemModel directly;
 // no TU-local view is emitted.
 
-// Camera object returned by Scn_FindCamItem (camera state block).
+// Camera object returned by CScn::findCamera (camera state block).
 struct CREvtCamObj {
     u8 field_0x0[0x1E0];
     f32 field_0x1E0;

@@ -45,7 +45,7 @@ extern u32 gQuestBdatTables[];
 void* getReslistB68();
 void* getReslistBC8();
 // Scene pose block comes from the typed view in the header
-// (ScnXformBlock, returned by Scn_FindCamItem).
+// (ScnXformBlock, returned by CScn::findCamera).
 // Naturally-mangled retail helpers (MWCC emits these exact symbols).
 void SymMark_Place(
     CMenuSymbolMark* self, SymbolMarkEntry* entry,
@@ -567,7 +567,7 @@ void SymMark_Place(
         world = &posTmp;
     }
     worldPos = *world;
-    ScnXformBlock* pose = (ScnXformBlock*)Scn_FindCamItem(self->mScn, -1);
+    ScnXformBlock* pose = (ScnXformBlock*)self->mScn->findCamera(-1);
     if (posSrc == 0) {
         if (flag != 0) {
             worldPos.y += sMarkFarYOffset;
@@ -776,7 +776,7 @@ void CMenuSymbolMark::SymMark_RebuildIdsB() {
         // query runs inside the loop, after the position is captured.
         pos = (Vec*)((cf::CfObject*)obj)->CfObject_getPosVector();
         ScnObjPositions* scn =
-            (ScnObjPositions*)Scn_FindCamItem(this->mScn, -1);
+            (ScnObjPositions*)this->mScn->findCamera(-1);
         Vec extent;
         Vec anchor;
         anchor.x = scn->posX;
@@ -1055,7 +1055,7 @@ void CMenuSymbolMark::SymMark_AddRangeMarks() {
             }
             Vec* pos = (Vec*)actorV->CfObject_getPosVector();
             ScnObjPositions* scn =
-                (ScnObjPositions*)Scn_FindCamItem(this->mScn, -1);
+                (ScnObjPositions*)this->mScn->findCamera(-1);
             anchor.x = scn->posX;
             anchor.y = scn->posY;
             anchor.z = scn->posZ;
@@ -1232,7 +1232,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
                     continue;
                 }
                 Vec* pos = (Vec*)actorV->CfObject_getPosVector();
-                if (!SYM_IN_SCENE_BOUNDS(Scn_FindCamItem(this->mScn, -1), pos)) {
+                if (!SYM_IN_SCENE_BOUNDS(this->mScn->findCamera(-1), pos)) {
                     continue;
                 }
                 u32 name = actor->name74;
@@ -1279,7 +1279,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
                     continue;
                 }
                 Vec* pos = (Vec*)tbl;
-                if (!SYM_IN_SCENE_BOUNDS(Scn_FindCamItem(this->mScn, -1), pos)) {
+                if (!SYM_IN_SCENE_BOUNDS(this->mScn->findCamera(-1), pos)) {
                     continue;
                 }
                 if (SYM_ENTRY_DUP(this, rowId)) {
@@ -1317,7 +1317,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
             if (SYM_ENTRY_DUP(this, id)) {
                 break;
             }
-            if (!SYM_IN_SCENE_BOUNDS(Scn_FindCamItem(this->mScn, -1), &worldPos)) {
+            if (!SYM_IN_SCENE_BOUNDS(this->mScn->findCamera(-1), &worldPos)) {
                 break;
             }
             this->mEntries[this->mEntryCount].unk04 = id;
@@ -1357,7 +1357,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
             rawPos.x = SymConvS16ToF64(BdatGetS16Direct(fp, S + 0xd6, id), convBias);
             rawPos.y = SymConvS16ToF64(BdatGetS16Direct(fp, S + 0xdb, id), convBias);
             rawPos.z = SymConvS16ToF64(BdatGetS16Direct(fp, S + 0xe0, id), convBias);
-            if (!SYM_IN_SCENE_BOUNDS(Scn_FindCamItem(this->mScn, -1), &rawPos)) {
+            if (!SYM_IN_SCENE_BOUNDS(this->mScn->findCamera(-1), &rawPos)) {
                 break;
             }
             this->mEntries[this->mEntryCount].unk04 = id;
@@ -1398,7 +1398,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
             recPos.x = rec.x;
             recPos.y = rec.y;
             recPos.z = rec.z;
-            if (!SYM_IN_SCENE_BOUNDS(Scn_FindCamItem(this->mScn, -1), &recPos)) {
+            if (!SYM_IN_SCENE_BOUNDS(this->mScn->findCamera(-1), &recPos)) {
                 break;
             }
             this->mEntries[this->mEntryCount].unk04 = id;
@@ -1712,8 +1712,7 @@ void CArrow3D::cbRenderBefore(CScn*) {
         if (player == 0) {
             return;
         }
-        ScnXformBlock* pose = (ScnXformBlock*)Scn_FindCamItem(
-            reinterpret_cast<CScn*>(gmScene), -1);
+        ScnXformBlock* pose = (ScnXformBlock*)gmScene->findCamera(-1);
         Vec* pos = (Vec*)( (cf::CfObject*)player)->CfObject_getPosVector();
         // Player-relative horizontal offset (y ignored by the length test).
         float dx = pos->x - mPosX;

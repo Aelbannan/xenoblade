@@ -243,7 +243,7 @@ struct CScnItemModelNw4rAnimC {
     void* field_0x0;   // +0x00 owner (CScn*)
 };
 
-// Virtual-dispatch view for the vtable-0x20 slot of the Scn_FindCamItem result
+// Virtual-dispatch view for the vtable-0x20 slot of the CScn::findCamera result
 // (declared virtual N lands at 8+4*N, so v06 -> 0x20). Used by scnImN4UpdateXform
 // to query the owner's node at the -1 index.
 struct CScnItemModelNw4rV20 {
@@ -705,7 +705,6 @@ extern const float lbl_eu_8066A8FC;   // 1.0f (scnImN4UpdateBounds scale denomin
 // Owner memory/nodelist lookup (defined in CScn.cpp): resolve the owner's
 // node at `idx` (-1 = default). scnImN4UpdateXform calls vtable-0x20 on the
 // result.
-extern "C" void* Scn_FindCamItem(void* rsrc, int idx);
 // Owner scale getter (defined in CScn.cpp), scnImN4UpdateShadowMtx fade scale input.
 
 // scnImN4UpdateShadowMtx shadow-math constants (.sdata2).

@@ -299,7 +299,7 @@ void mineUpdatePoint(CfMapMineManager* self, MinePoint* pt) {
     // the original update routine.
     u32 sub = gmGlobalFlag44;
     u32 area = gmGlobalFlag42;
-    f32 dt = Scn_GetFrameDelta((void*)CfRes_getD80Flag());
+    f32 dt = CfRes_getScene()->getFrameDelta();
 
     if (pt->mTimer14 > 0.0f) {
         // Duplicate active point: let time advance (retail branches out
@@ -349,7 +349,7 @@ void mineUpdatePoint(CfMapMineManager* self, MinePoint* pt) {
 // mineUpdateMsgRing - advance message-ring timers, pop the oldest when expired.
 // ---------------------------------------------------------------------------
 void mineUpdateMsgRing(CfMapMineManager* mgr) {
-    f32 dt = Scn_GetFrameDelta((void*)CfRes_getD80Flag());
+    f32 dt = CfRes_getScene()->getFrameDelta();
 
     int changed = 0;
     s32 cnt = mgr->mMsgs.mCount;
@@ -711,7 +711,7 @@ extern "C" void mineUpdateAll(CfMapMineManager* self) {
     if (player == 0) return;
 
     mineUpdateMsgRing(mgr);
-    f32 dt = Scn_GetFrameDelta((void*)CfRes_getD80Flag());
+    f32 dt = CfRes_getScene()->getFrameDelta();
     const f32 zero = 0.0f;
     const f64 zeroD = sMineZeroD;
 
@@ -739,7 +739,7 @@ extern "C" void mineUpdateAll(CfMapMineManager* self) {
     }
 
     if (mgr->mTime > zero) {
-        mgr->mTime -= Scn_GetFrameDelta((void*)CfRes_getD80Flag());
+        mgr->mTime -= CfRes_getScene()->getFrameDelta();
         if (mgr->mTime < zero) {
             mgr->mTime = zero;
         }

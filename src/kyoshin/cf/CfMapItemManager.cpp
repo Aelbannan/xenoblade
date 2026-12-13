@@ -476,8 +476,8 @@ int CfMapItemManager::updateMapItems(ml::CVec3* pos) {
         if (rec->field_14 == 0) {
             // Timer-only slot: decay timer back toward the default scale.
             if ((*flagsW & 0x10000) == 0) continue;
-            CfRes_getD80Flag();
-            f32 dec = Scn_GetFrameDelta(gmScene);
+            CfRes_getScene();
+            f32 dec = gmScene->getFrameDelta();
             f32 t = rec->field_10_f;
             if (t > k80) {
                 rec->field_10_f = t - dec;

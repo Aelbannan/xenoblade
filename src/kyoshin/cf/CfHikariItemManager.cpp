@@ -307,7 +307,7 @@ void cf::CfHikariItemManager::cbRenderBefore(CScn*) {
 
     // Fade amount from the frame timer; forced to 0 while the game is in a
     // menu/fade state or when the manager's bit-1 toggle was already set.
-    f32 fade = Scn_GetFrameDelta(gmScene);
+    f32 fade = gmScene->getFrameDelta();
     if (cf::CfGameManager::isSceneLoading()) {
         fade = 0.0f;
     }

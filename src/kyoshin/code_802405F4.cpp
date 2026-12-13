@@ -184,13 +184,13 @@ MenuFxObj::MenuFxObj() : field_00(0), field_04(0) {}
 
 // Steps the menu landmark FX channels and folds their offsets into the
 // object's two output positions. If nothing is alive, clears everything.
-// The scene-delta fetch consumes CfRes_getD80Flag()'s r3 return as its own
+// The scene-delta fetch consumes CfRes_getScene()'s r3 return as its own
 // argument (retail chains the two bl calls with no intervening arg setup).
 // Indexed position writes keep the store anchored at +0x170 off the
 // object base (retail strength-reduces them to a +4 byte walker); the
 // !(x <= eps) form reproduces retail's cror eq,lt,eq branch fusion.
 void MapFxStepMenuChannels(MenuFxObj* obj) {
-    float delta = Scn_GetFrameDelta((void*)CfRes_getD80Flag());
+    float delta = CfRes_getScene()->getFrameDelta();
 
     obj->pos = ml::CVec3::zero;
     obj->pos2 = ml::CVec3::zero;

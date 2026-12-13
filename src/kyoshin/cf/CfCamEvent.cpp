@@ -1,3 +1,4 @@
+#include "monolib/scn/CScn.hpp"
 #include "kyoshin/cf/CfCamEvent.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"  // canonical isTimerActive declaration
@@ -215,8 +216,8 @@ void CfCamEvt_Update(CfCamEvent* camEvt) {
         }
     }
 
-    void* scene = reinterpret_cast<void*>(CfRes_getD80Flag());
-    if (scene == 0 || Scn_GetFrameDelta(scene) == lbl_eu_80666268) {
+    CScn* scene = CfRes_getScene();
+    if (scene == 0 || scene->getFrameDelta() == lbl_eu_80666268) {
         return;
     }
 

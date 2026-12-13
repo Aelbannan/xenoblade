@@ -214,7 +214,7 @@ struct SceneMenuTable {
     u32 rowCount9800;
 };
 
-// Scene-bound transform block returned by Scn_FindCamItem(scene, -1):
+// Scene-bound transform block returned by CScn::findCamera(scene, -1):
 // normal-transform matrix at +0x9C and projection rows at +0x118/+0x120.
 struct ScnXformBlock {
     u8 pad00[0x9C];
@@ -331,11 +331,9 @@ void CamMan_ProjectToScreen(nw4r::math::VEC3* out, ScnXformBlock* pose,
 // Bdat_GetTable_AA34 / Bdat_GetMaxRow_B1EC are declared in the owning TU's
 // import block in CMenuSymbolMark.cpp; the u8* callers convert to void*.
 
-// Scn_FindCamItem provided by CfObjectMove.hpp as void* Scn_FindCamItem(void*, int)
 }
 
 // Naturally mangled retail helpers (global scope: no extern "C" needed).
 void* getFP(const char* name);
 
 // Scene camera-item lookup (monolib CScn.cpp; unified on void*(void*, int)).
-extern "C" void* Scn_FindCamItem(void* obj, int index);

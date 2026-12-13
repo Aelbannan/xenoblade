@@ -174,7 +174,7 @@ void CMenuZeal::Move() {
         return;
 
     if (mField_9C) {
-        mField_9C -= Scn_GetFrameDelta(gmScene);
+        mField_9C -= gmScene->getFrameDelta();
         if (mField_9C <= 0.0f) {
             mField_9C = 0.0f;
             playUISound(0x96);

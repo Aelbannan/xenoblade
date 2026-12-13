@@ -22,7 +22,6 @@ extern char*       lbl_eu_80662C98[2]; // voice path template pair (path, null)
 extern "C" {
 
     s32   MenuSnd_QuerySlotLive_89A04(const char*);                        // archive-voice busy check
-    CVoicePoseBlock* Scn_FindCamItem(CScn*, s32);      // scene pose/xform block lookup
     s32   MenuSnd_TryPlayGated_97A0(const char*, float, s32);            // start archive voice
     void  MenuSnd_SilenceByName_8986C(const char*, float);                 // stop archive voice
     s32   CfSoundMan_TouchSlotById(u16);                                // battle sound busy check
@@ -149,7 +148,7 @@ extern "C" void updatePosition(cf::CCharVoice* voice)
             return;
         }
 
-        CVoicePoseBlock* ch = Scn_FindCamItem(gmScene, -1);
+        CVoicePoseBlock* ch = (CVoicePoseBlock*)gmScene->findCamera(-1);
 
         // Model position fetch: the sub-object word (+0x128) is read twice by retail
         // (once for the null test, once in the body) -- mirror that.

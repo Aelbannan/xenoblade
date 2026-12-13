@@ -329,9 +329,8 @@ struct CamDefTable {
 // here so this TU's .bss does not gain a bogus 0x88 tentative.
 extern CamDefTable sCamDefaultTable;
 extern const char* sCamBdatTableNameTable[];                // .data bdat-table-name entries (retail 0x805271FC)
-void* cfCam_loadPlus4(void* obj);                      // CfCam sibling (retail 0x8006D400)
+CScn* cfCam_loadPlus4(void* obj);                      // CfCam sibling (retail 0x8006D400)
 float cfCam_getFloat1E0F(void* pose);                     // CfCam sibling (retail 0x8006D408)
-void* Scn_FindCamItem(void* scene, int index);         // scene pose/xform block lookup
 void cfCam_setBit9_04(void* self);                      // CfCam sibling (retail 0x8006D440)
 // Call-through-overload views of in-TU bodies (differing signatures keep the
 // retail flat-name bl instead of a C++-mangled reloc).
@@ -340,7 +339,8 @@ extern "C" void cfCam_updateHead(void* self, const void* arg2, float* out1,
 extern "C" void cfCam_updateYaw(void* self, const void* arg2, float* out1,
                    float* out2, int flag);
 }
-int CfRes_getD80Flag();                     // scene flag gate (CUIErrMesWin.hpp)
+class CScn;
+CScn* CfRes_getScene();
 void CmText_VariadicNoop(...);                             // retail 0x800C2838 (variadic callback prologue)
 int ScnRes_GetEntryCount_E4AC();
 

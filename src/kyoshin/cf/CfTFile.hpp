@@ -84,7 +84,8 @@ void* Bdat_GetTable_AA34();
 u32 getGlobalWord64184Dup__Q22cf13CfGameManagerFv();
 u32 getGlobalPtr640A8__Q22cf13CfGameManagerFv();
 }
-int CfRes_getD80Flag();
+class CScn;
+CScn* CfRes_getScene();
 void CfT_PlayClockReset(float v);
 
 

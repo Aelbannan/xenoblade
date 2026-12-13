@@ -153,7 +153,7 @@ L2DE0:
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) goto L2EA0;
 
     // Accumulate elapsed time against one target-frame window.
-    mField3A0 = mField3A0 + Scn_GetFrameDelta(gmScene);
+    mField3A0 = mField3A0 + gmScene->getFrameDelta();
     {
         f32 frames = (f32)(CDeviceVI::getTargetFramerate() * 0x3c);
         if (!(mField3A0 >= frames)) goto L2EA0;
@@ -250,7 +250,7 @@ L313C:
 void cf::CfObjectImplWalker::sweepMoveEffects() {
     u32 v1, v2, v3, v4, v5;
     if (gmGameFlags & 0x5000000) return;
-    if (Scn_GetFrameDelta(gmScene) == 0.0f) return;
+    if (gmScene->getFrameDelta() == 0.0f) return;
     u32 gid = ((cf::CfWalkGlobal*)Selector_GetInstance())->field_90E4;
     u32 gid0 = gid;
     cf::CfWalkTalkSrc* actor =
@@ -370,7 +370,7 @@ end:
 void cf::CfObjectImplWalker::dispatchBattleSub() {
     cf::CfWalkBattleObj* battleObj = walkActor(this);
     cf::CtrlBase* cast = dynamic_cast<cf::CtrlBase*>((CActInput*)battleObj->mSub.m110());
-    if (Scn_GetFrameDelta(gmScene) != lbl_eu_80666B84 && cast != 0) {
+    if (gmScene->getFrameDelta() != lbl_eu_80666B84 && cast != 0) {
         cf::CtrlBase* sub = cast;
         if (sub->vfunc44() != 0) {
             ((cf::CfObjectSelectorObj*)Selector_GetInstance())->setTargetFlag04();

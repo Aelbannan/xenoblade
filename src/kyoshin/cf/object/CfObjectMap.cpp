@@ -292,7 +292,7 @@ void CfObjectMap_updateEvents(cf::CfObjectMap* self) {
     }
     self->field_0x2F44 = 10;
     cf::CTaskCulling::reloadOccFrustums();
-    if (Scn_GetFrameDelta(gmScene) > 0.05f) {
+    if (gmScene->getFrameDelta() > 0.05f) {
         gmScene->setTimeScale(1.0f);
     }
     CfSoundMan_ClearFxEffect(0, 0);
@@ -302,7 +302,7 @@ done:
 }
 
 void CfObjectMap_updateFrame(cf::CfObjectMap* self) {
-    float scale = Scn_GetFrameDelta(gmScene);
+    float scale = gmScene->getFrameDelta();
     float value = self->field_0x2F48 * scale;
     if (gmGameFlags & 0x04000000) {
         value = 0.0f;

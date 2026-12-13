@@ -304,7 +304,7 @@ void CfGimmickEne::waitHp() {
 }
 
 void CfGimmickEne::waitDelay() {
-    mTimer += Scn_GetFrameDelta(gmScene);
+    mTimer += gmScene->getFrameDelta();
     if (mTimer >= mDelay) {
         start();
     }
@@ -317,7 +317,7 @@ void CfGimmickEne::runPhases() {
     if (!duration) {
         duration = 1.0f;
     }
-    mTimer += Scn_GetFrameDelta(gmScene);
+    mTimer += gmScene->getFrameDelta();
     done = false;
     if (mTimer >= duration) {
         mTimer = duration;

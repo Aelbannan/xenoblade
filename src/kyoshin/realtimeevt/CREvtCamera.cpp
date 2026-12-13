@@ -15,7 +15,6 @@ extern "C" {
     void cfCam_setClear04(void* mgr, u32 mask, int flag);
     CScnItemModel* Scn_SetupAnim(u32 global, u8* handle, int flag, int flag2);
     void* Scn_InitGlobalA(void* mgr, void* param, int flag);
-    CREvtCamObj* Scn_FindCamItem(u32 mgr, int a);
     float simGetLeafAnimDist2(void* obj);
     void simBindChrAnim(void* obj, void* param, int a, int b, int c, int d, int e);
 
@@ -231,7 +230,7 @@ void cf::CREvtCamera::vfunc_1C() {
     result = scnImN4AnimFn(sceneObj, sCamAtrAnimName, ConvU32ToTime((u32)EvtSeqGetCounter100()));
     result->GetRotTrans((nw4r::math::MTX34*)mMatrix28);
 
-    CREvtCamObj* camObj = Scn_FindCamItem((u32)gmScene, -1);
+    CREvtCamObj* camObj = (CREvtCamObj*)gmScene->findCamera(-1);
     if (!camObj) return;
 
     if (cf::CfGameManager::getCameraDataBlock()) {

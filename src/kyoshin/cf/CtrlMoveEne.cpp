@@ -339,7 +339,7 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
             }
             // Heading / pursuit gates.
             f32 f29 = reinterpret_cast<cf::CfObjectMove*>(&obj->mSub2)->CfObject_getMoveSpeedRate();
-            f32 f31 = Scn_GetFrameDelta(gmScene) * f29;
+            f32 f31 = gmScene->getFrameDelta() * f29;
             int resetTimer = 0;
             if (actorStateOk != 0) {
                 obj->field_4550 |= 0x200;
@@ -432,7 +432,7 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
             if (1 <= b1aa && b1aa <= 0x18) return;
             // Battle-state / damage gate.
             f32 f29b = reinterpret_cast<cf::CfObjectMove*>(&obj->mSub2)->CfObject_getMoveSpeedRate();
-            f32 f28 = Scn_GetFrameDelta(gmScene) * f29b;
+            f32 f28 = gmScene->getFrameDelta() * f29b;
             if (f28 == 0.0f) {
                 f28 = 1.0f;
             }
@@ -1516,7 +1516,7 @@ int CtrlMoveEne_CheckKeepMoving(cf::CtrlMoveEne* self) {
         }
         f32 f31 = reinterpret_cast<cf::CfObjectMove*>(&obj->mSub)->CfObject_getMoveSpeedRate();
         view->field_0x168 =
-            Scn_GetFrameDelta(gmScene) * f31 + view->field_0x168;
+            gmScene->getFrameDelta() * f31 + view->field_0x168;
         if (view->field_0x168 >= 150.0f) {
             view->field_0x17C &= 0xDDFFC7FF;
             D51CZeroSlots(obj);

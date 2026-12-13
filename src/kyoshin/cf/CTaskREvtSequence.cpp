@@ -1242,7 +1242,7 @@ void EvtSeqUpdateSeqAlt(cf::CTaskREvtSequence* seq) {
         UnkStateTable_D0* d0 = seq->field_0xD0;
         entry = reinterpret_cast<UnkStateTable_D0*>(
             reinterpret_cast<u8*>(d0) + d0->field_0x4 * seq->field_0xF8);
-        if (Scn_GetFrameDelta(gmScene) > 0.0f) {
+        if (gmScene->getFrameDelta() > 0.0f) {
             seq->field_0x104 += 1;
             seq->field_0x100 += 1;
         }
@@ -1395,7 +1395,7 @@ void EvtSeqUpdateSequence(cf::CTaskREvtSequence* seq) {
         UnkStateTable_D0* d0 = seq->field_0xD0;
         UnkStateTable_D0* entry = reinterpret_cast<UnkStateTable_D0*>(
             reinterpret_cast<u8*>(d0) + d0->field_0x4 * seq->field_0xF8);
-        if (Scn_GetFrameDelta(gmScene) > 0.0f) {
+        if (gmScene->getFrameDelta() > 0.0f) {
             seq->field_0x104 += 1;
             seq->field_0x100 += 1;
         }

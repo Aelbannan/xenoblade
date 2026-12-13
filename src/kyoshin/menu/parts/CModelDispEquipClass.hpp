@@ -94,7 +94,7 @@ public:
 
     // ---- Layout ----
     // +0x00/+0x04/+0x08: IWorkEvent / IActParamEvent / CScheduleChild vptrs.
-    u32 somePtr;  // 0x0C
+    CScn* somePtr;  // 0x0C owning scene
     CActParamHolder actParamHolder; // 0x10 (extends to 0x100C, covers the
                                     // equipPtrs/currentModelPtr/animPtrs tail)
     u32 weaponId;  // 0x100C

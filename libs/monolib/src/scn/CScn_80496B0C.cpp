@@ -299,7 +299,7 @@ extern "C" void scn80496UpdateCrossfade(CScn80496B0C* self) {
         // narrowing goes through the shared 0x4330 magic double (retail
         // rematerializes the whole conversion per loop).
         s32 frames =
-            (s32)(self->field_0x178 * Scn_GetFrameDelta(self->field_0x0) +
+            (s32)(self->field_0x178 * self->field_0x0->getFrameDelta() +
                   0.5f);
         CScnChild80496B0C* walk = self->field_0x8;
         for (u32 i = 0; i < 3; i++, walk = (CScnChild80496B0C*)((u8*)walk + 4)) {
@@ -318,7 +318,7 @@ extern "C" void scn80496UpdateCrossfade(CScn80496B0C* self) {
             n->field_0x10->v8((f32)frames);
         }
     } else {
-        f32 s = self->field_0x178 * Scn_GetFrameDelta(self->field_0x0);
+        f32 s = self->field_0x178 * self->field_0x0->getFrameDelta();
         CScnChild80496B0C* walk = self->field_0x8;
         for (u32 i = 0; i < 3; i++, walk = (CScnChild80496B0C*)((u8*)walk + 4)) {
             CScnNode80496B0C* n = walk->field_0x84[0];
@@ -329,7 +329,7 @@ extern "C" void scn80496UpdateCrossfade(CScn80496B0C* self) {
         }
         // Retail re-reads the scene pointer here (volatile calls clobbered
         // the cached register).
-        s = self->field_0x178 * Scn_GetFrameDelta(self->field_0x0);
+        s = self->field_0x178 * self->field_0x0->getFrameDelta();
         walk = self->field_0xC;
         for (u32 i = 0; i < 3; i++, walk = (CScnChild80496B0C*)((u8*)walk + 4)) {
             CScnNode80496B0C* n = walk->field_0x84[0];
@@ -350,7 +350,7 @@ extern "C" void scn80496UpdateCrossfade(CScn80496B0C* self) {
         // also read after the call so nothing floats across it.
         self->field_0x174 =
             self->field_0x174 +
-            self->field_0x178 * Scn_GetFrameDelta(self->field_0x0);
+            self->field_0x178 * self->field_0x0->getFrameDelta();
         f32 prev = self->field_0x170;
         if (prev > self->field_0x174) {
             // Fade finished backwards: ease the weight toward the floor.
@@ -363,7 +363,7 @@ extern "C" void scn80496UpdateCrossfade(CScn80496B0C* self) {
             weight = 0.5f;
             if (prev > self->field_0x174 -
                            self->field_0x178 *
-                               Scn_GetFrameDelta(self->field_0x0)) {
+                               self->field_0x0->getFrameDelta()) {
                 int nodeId = self->field_0x1D8;
                 if (((u32)nodeId + 0x10000) != 0xFFFF) {
                     // Countdown scan over child1's slots; first bound slot
@@ -702,7 +702,7 @@ void scn80496StepBlendWeight(CScnChild80496B0C* self, f32 rate) {
     if (head->field_0x8 < head->field_0x4) {
         // Growing: advance toward the target by the scene-reported step.
         // Double fabs before the f32 narrowing pins retail's fabs+frsp pair.
-        f32 step = (f32)__fabs(Scn_GetFrameDelta(head->field_0x18->scn));
+        f32 step = (f32)__fabs(head->field_0x18->scn->getFrameDelta());
         head->field_0x8 = head->field_0x8 + step;
         if (head->field_0x8 > head->field_0x4) {
             head->field_0x8 = head->field_0x4;

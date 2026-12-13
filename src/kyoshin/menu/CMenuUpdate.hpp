@@ -121,7 +121,9 @@ extern "C" bool QstCnt_HasInstance_6B94();
 bool isKizunaTalkActive();
 bool SkipTimer_IsActiveFlag();
 
-void* CfRes_getE14();
+class CScn;
+
+CScn* CfRes_getGameScene();
 extern "C" void CtrlRemote_SetSharedBit(u32, u32);
 
 // C-linkage helpers for thunks

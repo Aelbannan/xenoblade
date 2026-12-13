@@ -356,7 +356,7 @@ void cf::CfObjectPc::CfObject_UnkVirtualFunc4() {
 
     // Gauge scale: slot 0x8C value times the global scale factor.
     float gauge = this->cf::CfObjectMove::CfObject_getMoveSpeedRate();
-    float scaled = Scn_GetFrameDelta(gmScene) * gauge;
+    float scaled = gmScene->getFrameDelta() * gauge;
     CActorParam_updateTick(this, scaled, 1);
 
     cf::CObjectState* s4c = *(cf::CObjectState**)((u8*)this + 4);
@@ -585,7 +585,7 @@ int CfObjectPc_refreshGauge(cf::CfObjectPc* obj, int flag) {
             if ((int)(u16)vB != channel) continue;
             u32 vC = getBdatStringColumnValue(mgr, names + 0x49, i);
             float sv = obj->CfObject_getMoveSpeedRate();
-            float newGauge = Scn_GetFrameDelta(gmScene) * sv +
+            float newGauge = gmScene->getFrameDelta() * sv +
                 ((CfObjectPcSubFields*)obj)->field_0x45C0;
             ((CfObjectPcSubFields*)obj)->field_0x45C0 = newGauge;
             if (newGauge < (float)(int)((u8)vC * 30)) return 1;

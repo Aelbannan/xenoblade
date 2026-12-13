@@ -1,6 +1,7 @@
 // Auto-scaffolded catalog TU for monolib/src/scn/CMdlDynamics
 // Replace stubs with high-level C/C++ during decomp.
 
+#include "monolib/scn/CScn.hpp"
 #include <harness_catalog.h>
 
 #include <nw4r/math/math_types.h>
@@ -15,7 +16,7 @@
 #include <math.h>
 #include <monolib/util/MemManager.hpp>
 #include <monolib/math/CVec3.hpp>
-#include <monolib/core/code_804E36DC.hpp> // Scn_GetFrameDelta frame-delta query (C ABI)
+#include <monolib/core/code_804E36DC.hpp> // CScn::getFrameDelta frame-delta query (C ABI)
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "monolib/scn/CMdlDynamics.hpp"
 
@@ -1207,7 +1208,7 @@ void MdlDyn_UpdateAnimSpeed(CMdlDynModelRef* modelRef) {
         scale = lbl_eu_8066B3D4;
     }
     s32 flag = 0;
-    f32 t = scale * Scn_GetFrameDelta(modelRef->field_0x4->mParent);
+    f32 t = scale * modelRef->field_0x4->mParent->getFrameDelta();
     // retail compares the counter as signed (cmpi) here
     if (t == lbl_eu_8066B3D0 && (s32)modelRef->field_0x4->value7E8 == 1) {
         flag = 1;

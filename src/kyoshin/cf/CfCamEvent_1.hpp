@@ -143,7 +143,7 @@ struct CfCamEventShakeElem {
 };
 
 // Camera-data block read by CamEvtCopyBlk (source: object from
-// Scn_FindCamItem). Three f32 triplets at 0x10C/0x118/0x138 and an f32 at
+// CScn::findCamera). Three f32 triplets at 0x10C/0x118/0x138 and an f32 at
 // 0x1E0 are copied into the manager's 0x54..0x78 range (bit patterns, so
 // the triplet members are f32 to keep the lwz/stw copy schedule).
 struct CfCamEventCopySrc {
@@ -420,7 +420,8 @@ u32   Bdat_GetRowBase_B41C(void* bdat);
 extern char  cfCamEventSdaFloat[8];   // sdata column-name buffer (digit at +4)
 extern char  lbl_eu_80527638[0xA]; // data column-name buffer (digit at +8)
 using nw4r::math::Atan2FIdx;
-int   CfRes_getD80Flag();
+class CScn;
+CScn* CfRes_getScene();
 extern "C" void  CamEvtCalcAimPoint(ml::CVec3* out, cf::CfObjectMove* src);
 extern "C" int CamEvtAdvanceBusy(CfCamEventManager* self);
 extern "C" int CamEvtUpdateFrame(CfCamEventManager* self);
@@ -461,7 +462,6 @@ extern "C" void CamEvtBlendSlotVecs(void* out, void* a,
 extern "C" void* CamEvtBuildFollowState(CfCamEventManager* self, int unk34,
                                                       void* srcArg, u32 rowOverride);
 extern "C" int CamEvtMapActionToCampaign(int action, int param);
-extern "C" void* Scn_FindCamItem(void* obj, int index);
 extern "C" void* CamEvtSetupFollowCam(CfCamEventManager* self, int unk34,
                                 void* srcArg, CfCamDataTable* cam);
 

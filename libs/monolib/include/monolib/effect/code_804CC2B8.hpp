@@ -30,7 +30,6 @@ extern "C" f32 lbl_eu_8066B0D8;
 // literals); code_804CC2B8 owns 0x8066B0D8..0x8066B158.
 extern "C" const u8 sEffectPosPalette0[];
 extern "C" const u8 sEffectPosPalette1[];
-extern "C" void* Scn_FindCamItem(void* src, int index);
 extern "C" u32 gEffectSystem[];
 extern "C" s32 sCachedZMode;
 extern "C" s32 sCachedTevMode;

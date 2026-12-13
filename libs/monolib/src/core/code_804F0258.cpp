@@ -109,7 +109,7 @@ extern f32 sTexScaleOutput[4];
 
 // Minimal draw-context object (see code_804D854C.cpp).
 struct CDrawCtxLocal {
-    void* field_0x00;
+    CScn* field_0x00;  // owning scene
     s32 field_0x04;
     u8 field_0x08;
 };
@@ -1019,7 +1019,7 @@ void drawGradQuad(void* desktop, DrawQuad* quad, s32 mode, void* material,
             } else {
                 CDrawCtxLocal sub;
                 initEffectDrawCtx(&sub);
-                if (setupEffectDrawCtx(reinterpret_cast<CDrawCtx*>(&sub), static_cast<CScn*>(draw.field_0x00), NULL) != 0) {
+                if (setupEffectDrawCtx(reinterpret_cast<CDrawCtx*>(&sub), draw.field_0x00, NULL) != 0) {
                     blitEffectViewRect(&sub, 0, 0);
                     DbgSetTevSwapMode(mode);
                     drawTexQuad(0, &sub,
@@ -1054,7 +1054,7 @@ void drawGradQuad(void* desktop, DrawQuad* quad, s32 mode, void* material,
             } else {
                 CDrawCtxLocal sub;
                 initEffectDrawCtx(&sub);
-                if (setupEffectDrawCtx(reinterpret_cast<CDrawCtx*>(&sub), static_cast<CScn*>(draw.field_0x00), NULL) != 0) {
+                if (setupEffectDrawCtx(reinterpret_cast<CDrawCtx*>(&sub), draw.field_0x00, NULL) != 0) {
                     blitEffectViewRect(&sub, 0, 0);
                     DbgSetTevSwapMode(mode);
                     drawTexQuad(0, &sub,
@@ -1472,7 +1472,7 @@ void drawGradBands(void* desktop, DrawQuad* quad, ml::CVec3* dir, TexDrawSize* s
                 f32 loU[3];
                 CDrawCtxLocal subU;
                 initEffectDrawCtx(&subU);
-                if (setupEffectDrawCtx(reinterpret_cast<CDrawCtx*>(&subU), static_cast<CScn*>(draw.field_0x00), NULL) != 0) {
+                if (setupEffectDrawCtx(reinterpret_cast<CDrawCtx*>(&subU), draw.field_0x00, NULL) != 0) {
                     // Per-axis min/max band for the gradient falloff.
                     f32 t = v.x * 1.01f;
                     if (t < 1.0f) {
@@ -1519,7 +1519,7 @@ void drawGradBands(void* desktop, DrawQuad* quad, ml::CVec3* dir, TexDrawSize* s
                 f32 loB[3];
                 f32 hiB[3];
                 initEffectDrawCtx(&subB);
-                if (setupEffectDrawCtx(reinterpret_cast<CDrawCtx*>(&subB), static_cast<CScn*>(draw.field_0x00), NULL) != 0) {
+                if (setupEffectDrawCtx(reinterpret_cast<CDrawCtx*>(&subB), draw.field_0x00, NULL) != 0) {
                     f32 t = v.x * 1.01f;
                     if (t < 1.0f) {
                         loB[0] = t;
@@ -1608,7 +1608,7 @@ void emitGradQuad(int texMap, CDrawCtxLocal* drawCtx, const ml::CVec3* pos,
 
     if (flag != 0 && pos->z != 0.0f) {
         // Depth-sorted path.
-        CScnItemCamera* cam = static_cast<CScnItemCamera*>(Scn_FindCamItem(drawCtx->field_0x00, -1));
+        CScnItemCamera* cam = drawCtx->field_0x00->findCamera(-1);
         f32 persp = 0.5f * cam->mFovY;
         if (pos->z == 0.0f || 0.0f < pos->z) {
             GXSetZMode(GX_TRUE, GX_LEQUAL, GX_FALSE);

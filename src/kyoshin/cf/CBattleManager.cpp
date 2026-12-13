@@ -46,7 +46,7 @@
 // The include/kyoshin/cf/CfGameManager.hpp C-ABI import tail conflicts with
 // the cfsys/chain walker decls already visible in this TU for the few names
 // it shares; guard only those (call sites bind to the global-scope decls,
-// same retail symbol names). (Scn_GetFrameDelta now has a single unified decl.)
+// same retail symbol names).
 // (updateBattleManager: CfGameManager.hpp's copy is gone; single decl on
 // kyoshin/cf/CBattleManager.hpp, included via CBattleManager.hpp above.)
 // (getEffOwner: CfObjectMove.hpp and CfGameManager.hpp now carry the
@@ -2420,7 +2420,7 @@ CBattleManager* CBattleManager::getInstance() {
 // and handing it to unregisterBattleActor when the actor-id gate passes.
 void updateBattleManager(cf::CBattleManager* btlMgr) {
     // Frame-delta scaled to seconds (1/30 s per frame).
-    f32 delta = Scn_GetFrameDelta(gmScene) * (1.0f / 30.0f);
+    f32 delta = gmScene->getFrameDelta() * (1.0f / 30.0f);
 
     if (btlMgr->CheckUnk84Flag(0x10)) {
         btlMgr->CBattleMan_ClearStateMask(0x10);

@@ -7,7 +7,7 @@
 #include "kyoshin/cf/CfTFile.hpp"
 #include "monolib/coli/code_804B2FF0.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
-#include "monolib/scn/CScn.hpp" // Scn_GetFrameDelta / Scn_SetTimeScale
+#include "monolib/scn/CScn.hpp" // CScn::getFrameDelta / Scn_SetTimeScale
 #include "monolib/util/MemManager.hpp"  // canonical mtl::MemManager::allocate
 
 // Camera-depth bdat table names (cfCam_reloadDefaults indexes it by camera id).
@@ -1109,7 +1109,7 @@ extern "C" void cfCam_frameUpdate(cf::CfCamFollow* self, void* arg, int a, int b
         cfCam_yawFromVec((const ml::CVec3*)&l68);
     self->mRotB.z = 0.0f;
     // Scene pose lookup feeds the default follow distance.
-    tmp.pose = Scn_FindCamItem(cfCam_loadPlus4(self->unk160), 0);
+    tmp.pose = cfCam_loadPlus4(self->unk160)->findCamera(0);
     if (tmp.pose != 0) {
         self->unk210 = cfCam_getFloat1E0F(tmp.pose);
     } else {
@@ -1188,7 +1188,7 @@ extern "C" float cfCam_yawFromVec(const ml::CVec3* v) {
     return nw4r::math::Atan2FIdx(x, z) * 0.024543693f;
 }
 // More tiny accessors (retail thunks).
-extern "C" void* cfCam_loadPlus4(void* self) { return *reinterpret_cast<void**>(reinterpret_cast<char*>(self) + 4); }
+extern "C" CScn* cfCam_loadPlus4(void* self) { return *reinterpret_cast<CScn**>(reinterpret_cast<char*>(self) + 4); }
 extern "C" f32 cfCam_getFloat1E0F(void* self) { return *reinterpret_cast<f32*>(reinterpret_cast<char*>(self) + 480); }
 // Retail cfCam_mulSda2Const: multiply by the .sda2 constant at ml::rad2deg.
 f32 cfCam_mulSda2Const(f32 x) { return x * ml::rad2deg; }
@@ -1818,7 +1818,7 @@ extern "C" void frameDriver(cf::CfCamFollow* self, float argF) {
     }
     // Note: retail compares the incoming float (f1) against 0.0 AFTER the two
     // gate calls without spilling it - keep this operand order when iterating.
-    if (CfRes_getD80Flag() != 0 && Scn_GetFrameDelta(gmScene) != 0 && argF == 0.0f) {
+    if (CfRes_getScene() != 0 && gmScene->getFrameDelta() != 0 && argF == 0.0f) {
         // Snap: blend straight from the +0x40 vector into the +0x34 slot.
         cfCam_psAddVec3(&stack50, reinterpret_cast<nw4r::math::VEC3*>(&self->field_0x40),
                       reinterpret_cast<nw4r::math::VEC3*>(&self->field_0x1C8));
@@ -3019,7 +3019,7 @@ void cfCam_updateFrame(cf::CfCamFollow* self) {
     copyVec3Words(&self->field_0x64, &stack90);
     self->unk228 = 0.1f;
     int hasUnk80 = 0;
-    CScn* scene = (CScn*)CfRes_getD80Flag();
+    CScn* scene = CfRes_getScene();
     if (scene != NULL) {
         cfCam_copyBlock16(&stack68, scene->getFadeColor());
         if (stack68.a >= 0.9f) {

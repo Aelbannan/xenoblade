@@ -10,7 +10,7 @@
 #include "monolib/lod/UnkClass_8046D144.hpp"
 #include "monolib/scn/code_804BD8E8.hpp"
 #include "monolib/core/CView.hpp"           // CView::getCurrentView
-#include "monolib/core/code_804E36DC.hpp"   // Scn_GetFrameDelta (frame delta, C ABI)
+#include "monolib/core/code_804E36DC.hpp"   // CScn::getFrameDelta (frame delta, C ABI)
 #include "nw4r/g3d/g3d_obj.h"               // nw4r::g3d::G3dObj::Destroy
 #include <string.h>                         // strlen / strcpy
 #include <math.h>                           // tan
@@ -372,7 +372,7 @@ struct LODMemManLayout {
     /* 0x10 */ LODElem20* field_0x10;         // index-list head
     /* 0x14 */ LODElem20* field_0x14;         // index-list tail
     /* 0x18 */ s32 mCount_18;                 // element count
-    /* 0x1C */ u8* mView_1C;                  // view (Scn_GetFrameDelta arg)
+    /* 0x1C */ u8* mView_1C;                  // owning scene (CScn)
     /* 0x20 */ u32 field_0x20;                // flag word (bit 6: buffer allocated)
     /* 0x24 */ u32 field_0x24;                // allocated block (getOrCreatePoolData)
     /* 0x28 */ u32 field_0x28;                // size-table value
@@ -985,7 +985,7 @@ void LOD::UnkClass_8046D144::updateLodTick() {
             return;
         }
     }
-    field_0x80 = mFloat_7C * Scn_GetFrameDelta(mView_1C);
+    field_0x80 = mFloat_7C * ((CScn*)mView_1C)->getFrameDelta();
     if (!(field_0x6C & 8)) {
         field_0x6C |= 0x80;
         LODCacheBuf58* buf = (LODCacheBuf58*)field_0x5C;
@@ -1709,7 +1709,7 @@ f32 LOD::UnkClass_8046D144::getElementCachedValue(int task) {
 void LOD::UnkClass_8046D144::updateSingleElement(int id) {
     LOD::UnkClass_8046D144* memMan = this;
     if (field_0x6C & 1) {
-        f32 dt = Scn_GetFrameDelta(mView_1C);
+        f32 dt = ((CScn*)mView_1C)->getFrameDelta();
         field_0x80 = mFloat_7C * dt;
         LODElem48* p48 = field_0x90;
         LODElem20* p20 = field_0x4;

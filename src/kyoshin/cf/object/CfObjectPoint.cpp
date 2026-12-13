@@ -306,7 +306,7 @@ void CfObjectPoint::updatePointState() {
         }
     }
 
-    float dist = Scn_GetFrameDelta(gmScene);
+    float dist = gmScene->getFrameDelta();
     if (dist > lbl_eu_80666B48) {
         if (checkStateFlags8(1) != 0) {
             if (checkStateFlags(1) == 0) {

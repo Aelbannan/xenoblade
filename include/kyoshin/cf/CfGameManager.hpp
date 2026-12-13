@@ -622,7 +622,7 @@ extern "C" void __ct__Q22cf12CHelpManagerFv(void*);
 void CCharVoiceMan_CreateSingleton();
 extern "C" CProcess* create__Q22cf9CfPadTaskFP8CProcess(CProcess* parent,
                                                           void* scene);
-extern "C" CProcess* __ct__Q22cf5CfResFv(CProcess* parent, void* scene);
+extern "C" CProcess* __ct__Q22cf5CfResFv(CProcess* parent, CScn* scene);
 extern "C" void func_800A7CDC();
 extern "C" void func_8019FB40();
 extern "C" void func_80068A80();

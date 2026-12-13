@@ -913,7 +913,6 @@ struct MpfsysRandState {
 };
 
 // Scene-side time-step provider (returns a scalar in f1).
-f32 Scn_GetFrameDelta(void* scene);
 
 #pragma push
 void mpfsys::UnkClass_80471EC8::updateLayers() {
@@ -922,7 +921,7 @@ void mpfsys::UnkClass_80471EC8::updateLayers() {
 
     // Decay the shared scale by the scene-provided step; when it bottoms out,
     // re-randomise both the scale and the wobble amplitude.
-    f32 decay = st->field_0x2DF0 * Scn_GetFrameDelta(res->field_0x2E08);
+    f32 decay = st->field_0x2DF0 * res->field_0x2E08->getFrameDelta();
     st->field_0x2DEC = decay;
     f32 next = st->field_0x2DF8 - decay;
     st->field_0x2DF8 = next;

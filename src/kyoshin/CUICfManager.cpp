@@ -1,6 +1,7 @@
 #include "kyoshin/CSystemWindowApi.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/CUICfManager.hpp"
+#include "monolib/scn/CScnNw4r.hpp"
 #include "kyoshin/CSysWinBuff.hpp"
 #include "kyoshin/CUIBattleManager.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
@@ -486,7 +487,7 @@ range_312c_31f3: {
 
     CUICfManager* inst = (CUICfManager*)CUICfManager::spInstance;
     if (inst != NULL) {
-        int tempRet = (int)CMenuGetItem_CreateMulti(inst->unk144, inst->unk11C, codePersist, 1);
+        int tempRet = (int)CMenuGetItem_CreateMulti(inst->unk144, (u32)inst->unk11C, codePersist, 1);
         savedRet = tempRet;
         if (tempRet != 0) {
             inst = (CUICfManager*)CUICfManager::spInstance;
@@ -640,7 +641,6 @@ extern "C" {
 
 
 void* __ct__800FB044(void* list, f32, void* obj, int);
-void* Scn_FindCamItem(void* obj, int index);
 void* getObjectIdAt(void* list, int index); // *slot -> object*
 
  // &mInitSlots[0].unk04
@@ -759,7 +759,7 @@ void CUICfManager::Move() {
         }
         inst->mFlags = (u16)(inst->mFlags & 0xfff7);
         inst = (CUICfManager*)CUICfManager::spInstance;
-        *home18 = CMenuKeyAssign::create(reinterpret_cast<CProcess*>(inst->unk144), reinterpret_cast<CScn*>(inst->unk11C));
+        *home18 = CMenuKeyAssign::create(reinterpret_cast<CProcess*>(inst->unk144), inst->unk11C);
         if (*home18 != NULL) {
             inst = (CUICfManager*)CUICfManager::spInstance;
             i = 0;
@@ -805,7 +805,7 @@ void CUICfManager::Move() {
         }
         inst->mFlags = (u16)(inst->mFlags & 0xffef);
         inst = (CUICfManager*)CUICfManager::spInstance;
-        *home14 = CMenuEnemyState::create(reinterpret_cast<CProcess*>(inst->unk144), reinterpret_cast<CScn*>(inst->unk11C), NULL);
+        *home14 = CMenuEnemyState::create(reinterpret_cast<CProcess*>(inst->unk144), inst->unk11C, NULL);
         if (*home14 != NULL) {
             inst = (CUICfManager*)CUICfManager::spInstance;
             i = 0;
@@ -851,7 +851,7 @@ void CUICfManager::Move() {
         }
         inst->mFlags = (u16)(inst->mFlags & 0xffdf);
         inst = (CUICfManager*)CUICfManager::spInstance;
-        *home10 = CMenuSymbolMark::create(reinterpret_cast<CProcess*>(inst->unk144), reinterpret_cast<CScn*>(inst->unk11C));
+        *home10 = CMenuSymbolMark::create(reinterpret_cast<CProcess*>(inst->unk144), inst->unk11C);
         if (*home10 != NULL) {
             inst = (CUICfManager*)CUICfManager::spInstance;
             i = 0;
@@ -897,7 +897,7 @@ void CUICfManager::Move() {
         }
         inst->mFlags = (u16)(inst->mFlags & 0xffbf);
         inst = (CUICfManager*)CUICfManager::spInstance;
-        *home0C = CMenuBattleMode::create(reinterpret_cast<CProcess*>(inst->unk144), reinterpret_cast<CScn*>(inst->unk11C));
+        *home0C = CMenuBattleMode::create(reinterpret_cast<CProcess*>(inst->unk144), inst->unk11C);
         if (*home0C != NULL) {
             inst = (CUICfManager*)CUICfManager::spInstance;
             i = 0;
@@ -943,7 +943,7 @@ void CUICfManager::Move() {
         }
         inst->mFlags = (u16)(inst->mFlags & 0xff7f);
         inst = (CUICfManager*)CUICfManager::spInstance;
-        *home08 = CMenuLvUp::create(reinterpret_cast<CProcess*>(inst->unk144), reinterpret_cast<CScn*>(inst->unk11C));
+        *home08 = CMenuLvUp::create(reinterpret_cast<CProcess*>(inst->unk144), inst->unk11C);
         if (*home08 != NULL) {
             inst = (CUICfManager*)CUICfManager::spInstance;
             i = 0;
@@ -992,7 +992,7 @@ after_flags:
         list = holder.get();
         __ct__800FB044(list, 100.0f, partyHandle, 0);
 
-        pose = Scn_FindCamItem((void*)unk11C, -1);
+        pose = unk11C->findCamera(-1);
         posA[0] = *reinterpret_cast<f32*>((u8*)pose + 0x10c);
         posA[1] = *reinterpret_cast<f32*>((u8*)pose + 0x110);
         posA[2] = *reinterpret_cast<f32*>((u8*)pose + 0x114);
@@ -1033,7 +1033,7 @@ after_flags:
         }
         list = holder.get();
         createdArg = getObjectIdAt(list, enumIdx);
-        CMenuEnemyState::create(reinterpret_cast<CProcess*>(unk144), reinterpret_cast<CScn*>(unk11C), createdArg);
+        CMenuEnemyState::create(reinterpret_cast<CProcess*>(unk144), unk11C, createdArg);
     enum_next:
         enumIdx++;
     enum_check:
@@ -2164,7 +2164,7 @@ extern "C" void* __ct__CUICfManager(CUICfManager* uiMgr, CScnNw4r* pScene,
 
     this_->mFileHandle = NULL;                       // 0x114
     this_->unk118 = (int)mHandle;                    // 0x118
-    this_->unk11C = (u32)pScene;                     // 0x11C
+    this_->unk11C = pScene;                     // 0x11C
     this_->unk120 = 0;                               // 0x120
 
     CUICfEventQueue* q = reinterpret_cast<CUICfEventQueue*>(&this_->unk124);
@@ -2268,7 +2268,7 @@ extern "C" u32 CUICfManager_queueMoveBaseMenu() {
     }
     inst = (CUICfManager*)CUICfManager::spInstance;
     {
-        u32 tempRet = reinterpret_cast<u32>(CMainMenu::create(reinterpret_cast<CProcess*>(inst->unk144), reinterpret_cast<CScn*>(inst->unk11C)));
+        u32 tempRet = reinterpret_cast<u32>(CMainMenu::create(reinterpret_cast<CProcess*>(inst->unk144), inst->unk11C));
         savedRet = tempRet;
         if (tempRet == 0) {
             return 0;
@@ -2339,7 +2339,7 @@ extern "C" u32 CUICfManager_createQueuedMenus(CUICfManager* uiMgr) {
     }
     inst = (CUICfManager*)CUICfManager::spInstance;
     {
-        u32 tempRet = (u32)CMenuMiniMap2::create(inst->unk144, (CScn*)inst->unk11C);
+        u32 tempRet = (u32)CMenuMiniMap2::create(inst->unk144, inst->unk11C);
         savedRet = tempRet;
         if (tempRet == 0) {
             return 0;
@@ -2408,7 +2408,7 @@ u32 CUICfManager_queueOptionMenu(u32 arg) {
         return 0;
     }
     {
-        u32 tempRet = createOptionMenu(inst->unk144, inst->unk11C, arg);
+        u32 tempRet = createOptionMenu(inst->unk144, (u32)inst->unk11C, arg);
         savedRet = tempRet;
         if (tempRet == 0) {
             return 0;
@@ -2463,7 +2463,7 @@ u32 CUICfManager_queueGetItemMenuById(u32 arg) {
         return 0;
     }
     {
-        u32 tempRet = CMenuGetItem_CreateVariant(inst->unk144, inst->unk11C, arg);
+        u32 tempRet = CMenuGetItem_CreateVariant(inst->unk144, (u32)inst->unk11C, arg);
         savedRet = tempRet;
         if (tempRet == 0) {
             return 0;
@@ -2518,7 +2518,7 @@ u32 CUICfManager_queueQuestLogMenu(u32 arg) {
         return 0;
     }
     {
-        u32 tempRet = createQuestLogMenu(inst->unk144, inst->unk11C, (u16)arg);
+        u32 tempRet = createQuestLogMenu(inst->unk144, (u32)inst->unk11C, (u16)arg);
         savedRet = tempRet;
         if (tempRet == 0) {
             return 0;
@@ -2573,7 +2573,7 @@ u32 CUICfManager_queueBaseMenuItem() {
         return 0;
     }
     {
-        u32 tempRet = reinterpret_cast<u32>(CMenuItem::create(reinterpret_cast<CProcess*>(inst->unk144), reinterpret_cast<CScn*>(inst->unk11C), 0, 1));
+        u32 tempRet = reinterpret_cast<u32>(CMenuItem::create(reinterpret_cast<CProcess*>(inst->unk144), inst->unk11C, 0, 1));
         savedRet = tempRet;
         if (tempRet == 0) {
             return 0;
@@ -2628,7 +2628,7 @@ u32 CUICfManager_queueTutorialListMenu(u32 arg) {
         return 0;
     }
     {
-        u32 tempRet = reinterpret_cast<u32>(CMenuTutorialList::create(reinterpret_cast<CProcess*>(inst->unk144), reinterpret_cast<CScn*>(inst->unk11C), (u16)arg));
+        u32 tempRet = reinterpret_cast<u32>(CMenuTutorialList::create(reinterpret_cast<CProcess*>(inst->unk144), inst->unk11C, (u16)arg));
         savedRet = tempRet;
         if (tempRet == 0) {
             return 0;
@@ -2693,7 +2693,7 @@ extern "C" u32 CUICfManager_queueEventMenu() {
     inst->mFlags = (u16)(inst->mFlags & 0xffef);
     inst = (CUICfManager*)CUICfManager::spInstance;
     {
-        u32 tempRet = (u32)CMenuEnemyState::create(reinterpret_cast<CProcess*>(inst->unk144), reinterpret_cast<CScn*>(inst->unk11C), 0);
+        u32 tempRet = (u32)CMenuEnemyState::create(reinterpret_cast<CProcess*>(inst->unk144), inst->unk11C, 0);
         savedRet = tempRet;
         if (tempRet == 0) {
             return 0;
@@ -2911,7 +2911,7 @@ u32 CUICfManager_queueFactoryMenu(u32 param, f32 value) {
     }
     {
         u32 tempRet =
-            reinterpret_cast<u32>(CMenuZeal::create(reinterpret_cast<CProcess*>(inst->unk144), reinterpret_cast<CScn*>(inst->unk11C), param, value));
+            reinterpret_cast<u32>(CMenuZeal::create(reinterpret_cast<CProcess*>(inst->unk144), inst->unk11C, param, value));
         savedRet = tempRet;
         if (tempRet == 0) {
             return 0;
@@ -2967,7 +2967,7 @@ u32 CUICfManager_queueShopBuyMenu(u32 param) {
         return 0;
     }
     {
-        u32 tempRet = ShopBuy_CreateMenu((u32)inst->unk144, inst->unk11C, param);
+        u32 tempRet = ShopBuy_CreateMenu((u32)inst->unk144, (u32)inst->unk11C, param);
         savedRet = tempRet;
         if (tempRet == 0) {
             return 0;
@@ -3028,7 +3028,7 @@ u32 CUICfManager_queueShopSellMenu() {
         return 0;
     }
     {
-        u32 tempRet = reinterpret_cast<u32>(CMenuShopSell::create(reinterpret_cast<CProcess*>(inst->unk144), reinterpret_cast<CScn*>(inst->unk11C)));
+        u32 tempRet = reinterpret_cast<u32>(CMenuShopSell::create(reinterpret_cast<CProcess*>(inst->unk144), inst->unk11C));
         savedRet = tempRet;
         if (tempRet == 0) {
             return 0;
@@ -3145,7 +3145,7 @@ u32 CUICfManager_queueMakeCrystalMenu() {
         return 0;
     }
     {
-        u32 tempRet = reinterpret_cast<u32>(CMenuMakeCrystal::create(reinterpret_cast<CProcess*>(inst->unk144), reinterpret_cast<CScn*>(inst->unk11C)));
+        u32 tempRet = reinterpret_cast<u32>(CMenuMakeCrystal::create(reinterpret_cast<CProcess*>(inst->unk144), inst->unk11C));
         savedRet = tempRet;
         if (tempRet == 0) {
             return 0;
@@ -3203,7 +3203,7 @@ u32 CUICfManager_queueArtsSetMenu() {
     {
         u32 tempRet =
             reinterpret_cast<u32>(CMenuArtsSet::create(
-                reinterpret_cast<CProcess*>(inst->unk144), reinterpret_cast<CScn*>(inst->unk11C)));
+                reinterpret_cast<CProcess*>(inst->unk144), inst->unk11C));
         savedRet = tempRet;
         if (tempRet == 0) {
             return 0;
@@ -3323,7 +3323,7 @@ u32 CUICfManager_queueWorldMapMenu() {
     }
     inst = (CUICfManager*)CUICfManager::spInstance;
     {
-        u32 tempRet = MapSelectSCCreate(inst->unk144, inst->unk11C);
+        u32 tempRet = MapSelectSCCreate(inst->unk144, (u32)inst->unk11C);
         savedRet = tempRet;
         if (tempRet == 0) {
             return 0;
@@ -3381,7 +3381,7 @@ u32 CUICfManager_queuePauseMenu() {
         return 0;
     }
     {
-        u32 tempRet = reinterpret_cast<u32>(CMenuPause::create(reinterpret_cast<CProcess*>(inst->unk144), reinterpret_cast<CScn*>(inst->unk11C)));
+        u32 tempRet = reinterpret_cast<u32>(CMenuPause::create(reinterpret_cast<CProcess*>(inst->unk144), inst->unk11C));
         savedRet = tempRet;
         if (tempRet == 0) {
             return 0;
@@ -3423,7 +3423,7 @@ slot_found:
 }
 // us-801351e8: create + queue the CMenuCollepedia-style menu.
 // Same create+queue body as CUICfManager_queueMapSelectMenu above; only the factory differs.
-#define CF_QUEUE_EXPLICIT(fn) CF_QUEUE_BODY(fn(inst->unk144, inst->unk11C))
+#define CF_QUEUE_EXPLICIT(fn) CF_QUEUE_BODY(fn(inst->unk144, (u32)inst->unk11C))
 #define CF_QUEUE_CREATE(cls, T)                                                \
     CF_QUEUE_BODY(reinterpret_cast<u32>(cls::create(                           \
         reinterpret_cast<CProcess*>(inst->unk144), reinterpret_cast<T*>(inst->unk11C))))
@@ -3496,7 +3496,7 @@ u32 CUICfManager_queueKizunagramMenu(u32 arg) {
         return 0;
     }
     {
-        u32 tempRet = KizunagramCreateSingleton(inst->unk144, inst->unk11C, arg);
+        u32 tempRet = KizunagramCreateSingleton(inst->unk144, (u32)inst->unk11C, arg);
         savedRet = tempRet;
         if (tempRet == 0) {
             return 0;
@@ -3741,7 +3741,7 @@ u32 CUICfManager_queueGameClearMenu() {
         return 0;
     }
     {
-        u32 tempRet = reinterpret_cast<u32>(CMenuGameClear::create(reinterpret_cast<CProcess*>(inst->unk144), reinterpret_cast<CScn*>(inst->unk11C)));
+        u32 tempRet = reinterpret_cast<u32>(CMenuGameClear::create(reinterpret_cast<CProcess*>(inst->unk144), inst->unk11C));
         savedRet = tempRet;
         if (tempRet == 0) {
             return 0;
@@ -3851,7 +3851,7 @@ u32 CUICfManager_queueGetItemMenuNarrowed(u32 arg) {
         return 0;
     }
     {
-        u32 tempRet = CMenuGetItem_CreateSingle(inst->unk144, inst->unk11C, (u16)arg);
+        u32 tempRet = CMenuGetItem_CreateSingle(inst->unk144, (u32)inst->unk11C, (u16)arg);
         savedRet = tempRet;
         if (tempRet == 0) {
             return 0;
@@ -3906,7 +3906,7 @@ u32 CUICfManager_queueMultiGetItemMenu(u32 arg) {
         return 0;
     }
     {
-        u32 tempRet = CMenuGetItem_CreateMulti(inst->unk144, inst->unk11C, (u8)arg, 0);
+        u32 tempRet = CMenuGetItem_CreateMulti(inst->unk144, (u32)inst->unk11C, (u8)arg, 0);
         savedRet = tempRet;
         if (tempRet == 0) {
             return 0;
@@ -3963,7 +3963,7 @@ extern "C" u32 CUICfManager_queueFadeMenu(u32 a, u32 b, f32 x, f32 y) {
         return 0;
     }
     {
-        u32 tempRet = createFadeMenu(inst->unk144, inst->unk11C, a, b, y, x);
+        u32 tempRet = createFadeMenu(inst->unk144, (u32)inst->unk11C, a, b, y, x);
         savedRet = tempRet;
         if (tempRet == 0) {
             return 0;

@@ -175,7 +175,7 @@ void CMenuBattleDamage::Move() {
                 world.y += one;
             }
 
-            CMenuBattleDamagePose* pose = Scn_FindCamItem(mScn, -1);
+            CMenuBattleDamagePose* pose = (CMenuBattleDamagePose*)mScn->findCamera(-1);
             CamMan_ProjectToScreen(&screen, pose, &world);
 
             screen.z = zero;
@@ -422,7 +422,7 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
             world.y += 1.0f;
         }
 
-        CMenuBattleDamagePose* pose = Scn_FindCamItem(this->mScn, -1);
+        CMenuBattleDamagePose* pose = (CMenuBattleDamagePose*)this->mScn->findCamera(-1);
         CamMan_ProjectToScreen(&screen, pose, &world);
 
         screen.y = (screen.y - 224.0f) * -1.0f;

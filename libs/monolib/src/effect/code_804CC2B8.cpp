@@ -302,7 +302,7 @@ void EffFxAccumNodeWeight(EffectStruct* effectStruct);
 struct CF700Obj {
     u16 field_0x00;             // flags (0x4000 gate bit 14)
     u8 pad_0x02[0x10 - 0x02];
-    void* field_0x10;
+    CScn* field_0x10;           // owning scene
     u8 pad_0x14[0x40 - 0x14];
     f32 field_0x40;             // base color R
     f32 field_0x44;             // G
@@ -552,7 +552,7 @@ struct MatFlags {
     u16 field_0x00;
     u8 pad_0x02[0x0c - 0x02];
     void* field_0x0c;
-    void* field_0x10;
+    CScn* field_0x10;           // owning scene
     u8 pad_0x14[0x34 - 0x14];
     f32 field_0x34;
     f32 field_0x38;
@@ -1223,11 +1223,11 @@ void EffFxSetupMatrixPair(EffectScene* scene, Mtx* a, Mtx* b, u32 type, Vec* p1,
     Mtx mtx1a0;
     s32 mtxFlag = 0;
     if (tp == 0 || tp == 6) {
-        void* obj = Scn_FindCamItem(*(void**)((u8*)scene->field_0x08 + 0x10), -1);
+        void* obj = (*(CScn**)((u8*)scene->field_0x08 + 0x10))->findCamera(-1);
         cerandTransposeObjCC(mtx1a0, obj);
         mtxFlag = 1;
     } else if (tp == 1 || tp == 7) {
-        void* obj = Scn_FindCamItem(*(void**)((u8*)scene->field_0x08 + 0x10), -1);
+        void* obj = (*(CScn**)((u8*)scene->field_0x08 + 0x10))->findCamera(-1);
         cerandAimMatrix(mtx1a0, (const u8*)obj);
         mtxFlag = 1;
     }
@@ -1435,7 +1435,7 @@ void EffFxUpdateLightColor(EffectScene* scene, f32* out, Vec* p1) {
     // defined by the tone-range u16s; skipped when sub bit 0x0800 is set,
     // the table is missing or the class is 4.
     if (!((sub->field_0x1c & 0x0800)) && sub->field_0xdc != 0 && sub->field_0x00 != 4) {
-        CScnCameraItem* rsrc = (CScnCameraItem*)Scn_FindCamItem(obj->field_0x10, -1);
+        CScnCameraItem* rsrc = (CScnCameraItem*)obj->field_0x10->findCamera(-1);
         ml::CVec3 diff = *(const ml::CVec3*)p1 - rsrc->mPos;
         f32 mag = PSVECMag(diff);
         ToneRange* tr = sub->field_0xdc;
@@ -1803,7 +1803,7 @@ void EffFxRenderSceneQuad(EffectScene* self, void* res) {
             Mtx tmp;
             Mtx mtxA0;
             MatFlags* mat = (MatFlags*)self->field_0x08;
-            CScnCameraItem* m = (CScnCameraItem*)Scn_FindCamItem(mat->field_0x10, -1);
+            CScnCameraItem* m = (CScnCameraItem*)mat->field_0x10->findCamera(-1);
             PSMTXConcat(m->mMtx, node->mtx, tmp);
             *(MtxCopy*)&node->mtx = *(MtxCopy*)&tmp;
             *(MtxCopy*)&mtxA0 = *(MtxCopy*)&tmp;
@@ -2001,7 +2001,7 @@ void EffFxRenderChainStrip(EffectScene* self, s32 index) {
             Mtx stackMtx;
             Mtx mtxA0;
             MatFlags* mat = (MatFlags*)self->field_0x08;
-            CScnCameraItem* m = (CScnCameraItem*)Scn_FindCamItem(mat->field_0x10, -1);
+            CScnCameraItem* m = (CScnCameraItem*)mat->field_0x10->findCamera(-1);
             PSMTXConcat(m->mMtx, node->mtx, stackMtx);
             *(MtxCopy*)&node->mtx = *(MtxCopy*)&stackMtx;
             *(MtxCopy*)&mtxA0 = *(MtxCopy*)&stackMtx;
@@ -2442,7 +2442,7 @@ void EffFxRenderType8Trail(EffectNode* nodeRaw, void* arg) {
             Mtx stackMtx;
             Mtx mtxA0;
             MatFlags* mat = (MatFlags*)self->field_0x08;
-            CScnCameraItem* m = (CScnCameraItem*)Scn_FindCamItem(mat->field_0x10, -1);
+            CScnCameraItem* m = (CScnCameraItem*)mat->field_0x10->findCamera(-1);
             PSMTXConcat(m->mMtx, node->mtx, stackMtx);
             *(MtxCopy*)&node->mtx = *(MtxCopy*)&stackMtx;
             *(MtxCopy*)&mtxA0 = *(MtxCopy*)&stackMtx;
@@ -2590,7 +2590,7 @@ void EffFxRenderTypeCWalk(EffectNode* nodeRaw, void* res) {
             Mtx stackMtx;
             Mtx mtxA0;
             MatFlags* mat = (MatFlags*)self->field_0x08;
-            CScnCameraItem* m = (CScnCameraItem*)Scn_FindCamItem(mat->field_0x10, -1);
+            CScnCameraItem* m = (CScnCameraItem*)mat->field_0x10->findCamera(-1);
             PSMTXConcat(m->mMtx, node->mtx, stackMtx);
             *(MtxCopy*)&node->mtx = *(MtxCopy*)&stackMtx;
             *(MtxCopy*)&mtxA0 = *(MtxCopy*)&stackMtx;
@@ -2728,7 +2728,7 @@ void EffFxRenderType6Walk(EffectNode* nodeRaw, void* res) {
             Mtx stackMtx;
             Mtx mtxA0;
             MatFlags* mat = (MatFlags*)self->field_0x08;
-            CScnCameraItem* m = (CScnCameraItem*)Scn_FindCamItem(mat->field_0x10, -1);
+            CScnCameraItem* m = (CScnCameraItem*)mat->field_0x10->findCamera(-1);
             PSMTXConcat(m->mMtx, node->mtx, stackMtx);
             *(MtxCopy*)&node->mtx = *(MtxCopy*)&stackMtx;
             *(MtxCopy*)&mtxA0 = *(MtxCopy*)&stackMtx;
@@ -2848,7 +2848,7 @@ void EffFxRenderType4Walk(EffectNode* nodeRaw, void* res) {
             Mtx stackMtx;
             Mtx mtxA0;
             MatFlags* mat = (MatFlags*)self->field_0x08;
-            CScnCameraItem* m = (CScnCameraItem*)Scn_FindCamItem(mat->field_0x10, -1);
+            CScnCameraItem* m = (CScnCameraItem*)mat->field_0x10->findCamera(-1);
             PSMTXConcat(m->mMtx, node->mtx, stackMtx);
             *(MtxCopy*)&node->mtx = *(MtxCopy*)&stackMtx;
             // Second dead-looking stack copy that retail keeps.
@@ -2972,7 +2972,7 @@ void EffFxRenderType7Walk(EffectNode* nodeRaw, void* res) {
             Mtx stackMtx;
             Mtx mtxA0;
             MatFlags* mat = (MatFlags*)self->field_0x08;
-            CScnCameraItem* m = (CScnCameraItem*)Scn_FindCamItem(mat->field_0x10, -1);
+            CScnCameraItem* m = (CScnCameraItem*)mat->field_0x10->findCamera(-1);
             PSMTXConcat(m->mMtx, node->mtx, stackMtx);
             *(MtxCopy*)&node->mtx = *(MtxCopy*)&stackMtx;
             *(MtxCopy*)&mtxA0 = *(MtxCopy*)&stackMtx;
@@ -3081,7 +3081,7 @@ void EffFxRenderType5Walk(EffectNode* nodeRaw, void* res) {
             Mtx out1;
             Mtx out2;
             MatFlags* mat = (MatFlags*)self->field_0x08;
-            CScnCameraItem* m = (CScnCameraItem*)Scn_FindCamItem(mat->field_0x10, -1);
+            CScnCameraItem* m = (CScnCameraItem*)mat->field_0x10->findCamera(-1);
             PSMTXConcat(m->mMtx, node->mtx, out1);
             *(MtxCopy*)&node->mtx = *(MtxCopy*)&out1;
             // Retail keeps a second (dead-looking) copy of the result on the
@@ -3954,13 +3954,9 @@ struct RenderMat {
     u8 pad_0x1e[0x114 - 0x1e];
     u8* field_0x114;          // material data block (byte-read via u8* casts at -0x1c/-4)
 };
-struct ColorSrcHolder {
-    u8 pad_0x00[0x5c];
-    ColorSrc* field_0x5c;       // ambient color source
-};
 struct MtxHolder {
     u8 pad_0x00[0x10];
-    ColorSrcHolder* field_0x10; // matrix source + color holder
+    CScn* field_0x10;           // owning scene (camera + ambient-light source at +0x5C)
     u8 pad_0x14[0x5c - 0x14];
     s32 field_0x5c;             // tev swap index
 };
@@ -3984,7 +3980,7 @@ void RenderObj::EffFxPushPolyPass() {
         GXSetChanCtrl(GX_COLOR1A1, GX_ENABLE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_NONE);
         // Ambient color: word-copy of the source RGBA block, scaled by the
         // material factor and the B148 gain, then clamped into [B140, B14C].
-        ColorSrc* cs = this->field_0x10->field_0x10->field_0x5c;
+        ColorSrc* cs = (ColorSrc*)this->field_0x10->field_0x10->unk5C;
         ml::CCol4 src = *(ml::CCol4*)&cs->field_0xac;
         void* q2 = this->field_0x14->field_0x114;
         f32 factor = q2 ? *(f32*)((u8*)q2 - 4) : 0.9f;
@@ -4013,7 +4009,7 @@ void RenderObj::EffFxPushPolyPass() {
     GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, 0x1e, GX_FALSE, 0x7d);
     GXSetTexCoordGen2(GX_TEXCOORD1, GX_TG_MTX2x4, GX_TG_TEX1, 0x21, GX_FALSE, 0x7d);
     CScnCameraItem* m =
-        (CScnCameraItem*)Scn_FindCamItem((void*)this->field_0x10->field_0x10, -1);
+        (CScnCameraItem*)this->field_0x10->field_0x10->findCamera(-1);
     GXLoadPosMtxImm(m->mMtx, 0);
     q = this->field_0x14->field_0x114;
     u16 b2 = q ? *(u16*)((u8*)q - 0x1a) : 0;
@@ -4091,7 +4087,7 @@ void RenderObj::EffFxPushPalettePass() {
         GXSetChanCtrl(GX_COLOR1A1, GX_ENABLE, GX_SRC_REG, GX_SRC_REG, GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_NONE);
         // Ambient color: 4-word copy of the source block (retail uses lwz/stw),
         // scaled by the material factor then clamped into [B140, B14C].
-        ColorSrc* cs = this->field_0x10->field_0x10->field_0x5c;
+        ColorSrc* cs = (ColorSrc*)this->field_0x10->field_0x10->unk5C;
         ml::CCol4 s = *(ml::CCol4*)&cs->field_0xac;
         void* q2 = this->field_0x14->field_0x114;
         f32 f7 = q2 ? *(f32*)((u8*)q2 - 4) : 0.9f;

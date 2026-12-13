@@ -17,6 +17,7 @@
 #include "kyoshin/CSysWin.hpp"
 #include "monolib/device/CDeviceFont.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
+#include "kyoshin/cf/object/CfObjectColl.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
@@ -1743,14 +1744,14 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
         switch (type) {
         case 1: {
             // Gimmick-object list: first object whose map-row id matches.
-            CFloorMapObjList* glist = (CFloorMapObjList*)getReslistB68();
+            reslist<cf::CfObject*>* glist = getReslistB68();
             bool found = false;
-            for (CFloorMapObjNode* node = glist->head->next; node != glist->head;
-                 node = node->next) {
-                CFloorMapObj* obj = (CFloorMapObj*)node->object;
-                if (obj->m8C != rowId) continue;
-                foundPos = *(nw4r::math::VEC3*)((cf::CfObject*)obj)->CfObject_getPosVector();
-                sprintf(buf, "pic_npc%d", obj->m74);
+            for (_reslist_node<cf::CfObject*>* node = glist->mStartNodePtr->mNext; node != glist->mStartNodePtr;
+                 node = node->mNext) {
+                cf::CfObject* obj = node->mItem;
+                if (obj->unk8C_3 != rowId) continue;
+                foundPos = *(nw4r::math::VEC3*)obj->CfObject_getPosVector();
+                sprintf(buf, "pic_npc%d", obj->field_0x74);
                 placed = 1;
                 found = 1;
                 break;
@@ -1788,14 +1789,14 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
         }
         case 2: {
             // Second gimmick list: only objects flagged 0x4000/0x8000.
-            CFloorMapObjList* glist = (CFloorMapObjList*)getReslistBC8();
-            for (CFloorMapObjNode* node = glist->head->next; node != glist->head;
-                 node = node->next) {
-                CFloorMapObj* obj = (CFloorMapObj*)node->object;
-                if (!((obj->m64 & 0x4000) || (obj->m64 & 0x8000))) continue;
-                if (obj->m8C != rowId) continue;
-                foundPos = *(nw4r::math::VEC3*)((cf::CfObject*)obj)->CfObject_getPosVector();
-                sprintf(buf, "pic_point%d", obj->m74);
+            reslist<cf::CfObject*>* glist = getReslistBC8();
+            for (_reslist_node<cf::CfObject*>* node = glist->mStartNodePtr->mNext; node != glist->mStartNodePtr;
+                 node = node->mNext) {
+                cf::CfObject* obj = node->mItem;
+                if (!((obj->unk64 & 0x4000) || (obj->unk64 & 0x8000))) continue;
+                if (obj->unk8C_3 != rowId) continue;
+                foundPos = *(nw4r::math::VEC3*)obj->CfObject_getPosVector();
+                sprintf(buf, "pic_point%d", obj->field_0x74);
                 placed = 1;
                 break;
             }
@@ -1934,20 +1935,20 @@ void CFloorMapMarkerLayout::PlaceLandmarks() {
     if (!CtrlRemote_TouchBitByArg(0x3354)) return;
     if ((gCurFldMapRow & 0xFF) != sCurrentMapId) return;
 
-    CFloorMapObjList* glist = (CFloorMapObjList*)getReslistBC8();
+    reslist<cf::CfObject*>* glist = getReslistBC8();
 
     // Constants hoisted before the walk so MWCC keeps them in f26-f31.
-    for (CFloorMapObjNode* node = glist->head->next; node != glist->head;
-         node = node->next) {
-        CFloorMapObj* g = (CFloorMapObj*)node->object;
-        if (((cf::CfObject*)g)->CfObject_checkSubReady() == NULL) continue;
-        if ((g->m64 & 0x8000) == 0 && (g->m64 & 0x4000) == 0) continue;
-        if (g->m91 != 6) continue;
+    for (_reslist_node<cf::CfObject*>* node = glist->mStartNodePtr->mNext; node != glist->mStartNodePtr;
+         node = node->mNext) {
+        cf::CfObject* g = node->mItem;
+        if (g->CfObject_checkSubReady() == NULL) continue;
+        if ((g->unk64 & 0x8000) == 0 && (g->unk64 & 0x4000) == 0) continue;
+        if (static_cast<cf::CfObjectColl*>(g)->mFlag91 != 6) continue;
 
         // Word-wise snapshot of the position; the y is cached in a scalar so
         // MWCC dedicates a callee-saved FPR to it across the row loop
         // (retail f26).
-        CFloorMapVec3 pv = *(CFloorMapVec3*)((cf::CfObject*)g)->CfObject_getPosVector();
+        CFloorMapVec3 pv = *(CFloorMapVec3*)g->CfObject_getPosVector();
         f32 py = pv.y;
 
         u8 found = 0;
@@ -1962,7 +1963,7 @@ void CFloorMapMarkerLayout::PlaceLandmarks() {
         if (!found) continue;
 
         char buf[0x20];
-        sprintf(buf, "pic_point%d", g->m74);
+        sprintf(buf, "pic_point%d", g->field_0x74);
 
         s16 vx = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painx", sCurrentMapId);
         s16 vy = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painy", sCurrentMapId);
@@ -2021,15 +2022,15 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
         if ((u8)id == 1) {
             // Player-related landmark: walk the enemy list and use the first
             // entry's position.
-            CFloorMapObjList* glist = (CFloorMapObjList*)prepareReslistArg(1);
-            for (CFloorMapObjNode* node = glist->head->next; node != glist->head;
-                 node = node->next) {
-                CFloorMapObj* g = (CFloorMapObj*)node->object;
-                CFloorMapVec3* pos = (CFloorMapVec3*)((cf::CfObject*)g)->CfObject_getPosVector();
+            reslist<cf::CfObject*>* glist = prepareReslistArg(1);
+            for (_reslist_node<cf::CfObject*>* node = glist->mStartNodePtr->mNext; node != glist->mStartNodePtr;
+                 node = node->mNext) {
+                cf::CfObject* g = node->mItem;
+                CFloorMapVec3* pos = (CFloorMapVec3*)g->CfObject_getPosVector();
                 vec.x = pos->x;
                 vec.y = pos->y;
                 vec.z = pos->z;
-                sprintf(buf, "pic_attr%d", g->m74);
+                sprintf(buf, "pic_attr%d", g->field_0x74);
                 break;
             }
         }
@@ -2052,17 +2053,17 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
         }
         case 3: {
             // Special-object list: keep entries with either flag bit set.
-            CFloorMapObjList* glist = (CFloorMapObjList*)getReslistBC8();
-            for (CFloorMapObjNode* node = glist->head->next; node != glist->head;
-                 node = node->next) {
-                CFloorMapObj* g = (CFloorMapObj*)node->object;
-                if ((g->m64 & 0x8000) != 0 || (g->m64 & 0x10000) != 0) {
-                    if (g->m8C == (u16)type) {
-                        CFloorMapVec3* pos = (CFloorMapVec3*)((cf::CfObject*)g)->CfObject_getPosVector();
+            reslist<cf::CfObject*>* glist = getReslistBC8();
+            for (_reslist_node<cf::CfObject*>* node = glist->mStartNodePtr->mNext; node != glist->mStartNodePtr;
+                 node = node->mNext) {
+                cf::CfObject* g = node->mItem;
+                if ((g->unk64 & 0x8000) != 0 || (g->unk64 & 0x10000) != 0) {
+                    if (g->unk8C_3 == (u16)type) {
+                        CFloorMapVec3* pos = (CFloorMapVec3*)g->CfObject_getPosVector();
                         vec.x = pos->x;
                         vec.y = pos->y;
                         vec.z = pos->z;
-                        sprintf(buf, "pic_point%d", g->m74);
+                        sprintf(buf, "pic_point%d", g->field_0x74);
                         break;
                     }
                 }
@@ -2071,16 +2072,16 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
         }
         case 4: {
             u32 found = 0;
-            CFloorMapObjList* glist = (CFloorMapObjList*)getReslistB68();
-            for (CFloorMapObjNode* node = glist->head->next; node != glist->head;
-                 node = node->next) {
-                CFloorMapObj* g = (CFloorMapObj*)node->object;
-                if (g->m8C == (u16)type) {
-                    CFloorMapVec3* pos = (CFloorMapVec3*)((cf::CfObject*)g)->CfObject_getPosVector();
+            reslist<cf::CfObject*>* glist = getReslistB68();
+            for (_reslist_node<cf::CfObject*>* node = glist->mStartNodePtr->mNext; node != glist->mStartNodePtr;
+                 node = node->mNext) {
+                cf::CfObject* g = node->mItem;
+                if (g->unk8C_3 == (u16)type) {
+                    CFloorMapVec3* pos = (CFloorMapVec3*)g->CfObject_getPosVector();
                     vec.x = pos->x;
                     vec.y = pos->y;
                     vec.z = pos->z;
-                    sprintf(buf, "pic_npc%d", g->m74);
+                    sprintf(buf, "pic_npc%d", g->field_0x74);
                     found = 1;
                     break;
                 }
@@ -2121,16 +2122,16 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
         }
         case 5: {
             u32 found = 0;
-            CFloorMapObjList* glist = (CFloorMapObjList*)getReslistB68();
-            for (CFloorMapObjNode* node = glist->head->next; node != glist->head;
-                 node = node->next) {
-                CFloorMapObj* g = (CFloorMapObj*)node->object;
-                if (g->m8C == (u16)type) {
-                    CFloorMapVec3* pos = (CFloorMapVec3*)((cf::CfObject*)g)->CfObject_getPosVector();
+            reslist<cf::CfObject*>* glist = getReslistB68();
+            for (_reslist_node<cf::CfObject*>* node = glist->mStartNodePtr->mNext; node != glist->mStartNodePtr;
+                 node = node->mNext) {
+                cf::CfObject* g = node->mItem;
+                if (g->unk8C_3 == (u16)type) {
+                    CFloorMapVec3* pos = (CFloorMapVec3*)g->CfObject_getPosVector();
                     vec.x = pos->x;
                     vec.y = pos->y;
                     vec.z = pos->z;
-                    sprintf(buf, "pic_npc%d", g->m74);
+                    sprintf(buf, "pic_npc%d", g->field_0x74);
                     found = 1;
                     break;
                 }

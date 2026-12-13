@@ -119,7 +119,7 @@ void CfObject_getSlotBits__Q22cf12CfObjectMoveFUl(void);
 void CfObject_readKindFlagWord__Q22cf13CfObjectModelFv(void);
 void setPointEnabled__Q22cf12CfObjectMoveFi(void);
 void CfObject_setVisibleFlag__Q22cf13CfObjectModelFi(void);
-void CfObject_UnkVirtualFunc68__Q22cf13CfObjectModelFPCQ22ml5CVec3(void);
+void CfObject_checkSubReady__Q22cf13CfObjectModelFv(void);
 void CfObject_isVisibleFlag__Q22cf13CfObjectModelFv(void);
 void CfObject_releaseMoveTargets__Q22cf12CfObjectMoveFv(void);
 void CfObject_syncModelRate__Q22cf12CfObjectMoveFf(void);
@@ -188,7 +188,7 @@ const void* lbl_eu_80534FB8[138] = {
     (const void*)CfObject_getHeightDiff__Q22cf13CfObjectModelCFv, (const void*)CfObject_setMoveValue__Q22cf12CfObjectMoveFf, (const void*)CfObject_getMoveRateScale__Q22cf12CfObjectMoveFv, (const void*)CfObject_setMoveScale__Q22cf12CfObjectMoveFf,
     (const void*)CfObject_getMoveFactor__Q22cf12CfObjectMoveFv, (const void*)CfObject_setAnimSlotEntry__Q22cf12CfObjectMoveFUlUl, (const void*)CfObject_getSlotBits__Q22cf12CfObjectMoveFUl, (const void*)CfObject_readKindFlagWord__Q22cf13CfObjectModelFv,
     (const void*)CfObject_setMoveBusyState__Q22cf12CfObjectMoveFi, (const void*)CfObject_setMoveReadyFlag__Q22cf12CfObjectMoveFi, (const void*)setPointEnabled__Q22cf12CfObjectMoveFi, (const void*)CfObject_setVisibleFlag__Q22cf13CfObjectModelFi,
-    (const void*)CfObject_UnkVirtualFunc68__Q22cf13CfObjectModelFPCQ22ml5CVec3, (const void*)CfObject_isVisibleFlag__Q22cf13CfObjectModelFv, (const void*)CfObject_syncModelRate__Q22cf12CfObjectMoveFf, (const void*)CfObject_getProgressLow__Q22cf13CfObjectModelFv,
+    (const void*)CfObject_checkSubReady__Q22cf13CfObjectModelFv, (const void*)CfObject_isVisibleFlag__Q22cf13CfObjectModelFv, (const void*)CfObject_syncModelRate__Q22cf12CfObjectMoveFf, (const void*)CfObject_getProgressLow__Q22cf13CfObjectModelFv,
     (const void*)CfObject_setProgressHigh__Q22cf13CfObjectModelFf, (const void*)CfObject_getProgressHigh__Q22cf13CfObjectModelFv, (const void*)CfObjectModel_releaseModelSub__Q22cf12CfObjectMoveFv, (const void*)CfObjectModel_releaseModelList__Q22cf12CfObjectMoveFv,
     (const void*)CfObjectModel_getModelName__Q22cf13CfObjectModelFv, (const void*)CfObjectModel_getAnimState__Q22cf12CfObjectMoveFv, (const void*)CfObjectModel_getAnimFlags__Q22cf12CfObjectMoveFv, (const void*)CfObjectModel_checkTargetNode__Q22cf12CfObjectMoveFPv,
     (const void*)CfObjectModel_snapSubTarget__Q22cf13CfObjectModelFPQ22ml5CVec3f, (const void*)CfObjectModel_getSubFlag04__Q22cf13CfObjectModelFv, (const void*)CfObjectModel_getModelFloatA8__Q22cf13CfObjectModelFv, (const void*)CfObjectModel_setModelFloatA8__Q22cf13CfObjectModelFf,

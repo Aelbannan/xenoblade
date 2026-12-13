@@ -70,7 +70,7 @@ extern "C" void CPartsChange_UpdatePartyState(unsigned long a, float b);
 
 // Forward declarations for callees used by my targets
 #include "kyoshin/cf/CfMapMineManager.hpp"  // cf::CfMapMineManager (ScanPoints, ctor/dtor)
-void fillReslistC28(UnkClass_805764CC* mgr, void* arg); // retail unmangled
+void fillReslistC28(UnkClass_805764CC* mgr, void* arg); // retail mangled FP17UnkClass_805764CCPv
 extern "C" void* getEffOwner____FPv(void* data);
 extern void* func_800B61FFC();
 void allocTboxPool(void* tboxList, unsigned long handle, unsigned long count);
@@ -1120,9 +1120,9 @@ void* reslistFindObj(void* reslist, void* obj) {
     }
     return result;
 }
-extern "C" reslist<cf::CfObject*>* prepareReslistArg(void* arg) {
+extern "C" reslist<cf::CfObject*>* prepareReslistArg(int id) {
     UnkClass_805764CC* obj = getInstance();
-    fillReslistC28(obj, arg);
+    fillReslistC28(obj, (void*)id);
     return &obj->field_0xC28;
 }
 cf::CfObject* reslistFirstItem(void*);

@@ -4,6 +4,7 @@
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfGimmickSaveOff.hpp"
+#include "kyoshin/cf/CtrlEnemy.hpp"
 
 
 cf::CfGimmickSaveOff::CfGimmickSaveOff(s32 row) {
@@ -33,86 +34,6 @@ cf::CfGimmickSaveOff::CfGimmickSaveOff(s32 row) {
 
 cf::CfGimmickSaveOff::~CfGimmickSaveOff() {}
 
-// Opaque interface whose vtable slot 0x44 (offset 0x110) is the getter the
-// retail loop calls on each list node's object. Declared-only (pure virtual),
-// so nothing is emitted; it exists to make MWCC use its canonical virtual-call
-// sequence (lwz r12,0(r3); lwz r12,0x110(r12)).
-// View of getObjAt84() result: poke target lives at +0x84.
-struct SaveOffPoke84 {
-    u8 pad[0x84];
-    u8 at84;
-};
-
-struct IUnkVt110 {
-    virtual void u00() = 0;
-    virtual void u01() = 0;
-    virtual void u02() = 0;
-    virtual void u03() = 0;
-    virtual void u04() = 0;
-    virtual void u05() = 0;
-    virtual void u06() = 0;
-    virtual void u07() = 0;
-    virtual void u08() = 0;
-    virtual void u09() = 0;
-    virtual void u10() = 0;
-    virtual void u11() = 0;
-    virtual void u12() = 0;
-    virtual void u13() = 0;
-    virtual void u14() = 0;
-    virtual void u15() = 0;
-    virtual void u16() = 0;
-    virtual void u17() = 0;
-    virtual void u18() = 0;
-    virtual void u19() = 0;
-    virtual void u20() = 0;
-    virtual void u21() = 0;
-    virtual void u22() = 0;
-    virtual void u23() = 0;
-    virtual void u24() = 0;
-    virtual void u25() = 0;
-    virtual void u26() = 0;
-    virtual void u27() = 0;
-    virtual void u28() = 0;
-    virtual void u29() = 0;
-    virtual void u30() = 0;
-    virtual void u31() = 0;
-    virtual void u32() = 0;
-    virtual void u33() = 0;
-    virtual void u34() = 0;
-    virtual void u35() = 0;
-    virtual void u36() = 0;
-    virtual void u37() = 0;
-    virtual void u38() = 0;
-    virtual void u39() = 0;
-    virtual void u40() = 0;
-    virtual void u41() = 0;
-    virtual void u42() = 0;
-    virtual void u43() = 0;
-    virtual void u44() = 0;
-    virtual void u45() = 0;
-    virtual void u46() = 0;
-    virtual void u47() = 0;
-    virtual void u48() = 0;
-    virtual void u49() = 0;
-    virtual void u50() = 0;
-    virtual void u51() = 0;
-    virtual void u52() = 0;
-    virtual void u53() = 0;
-    virtual void u54() = 0;
-    virtual void u55() = 0;
-    virtual void u56() = 0;
-    virtual void u57() = 0;
-    virtual void u58() = 0;
-    virtual void u59() = 0;
-    virtual void u60() = 0;
-    virtual void u61() = 0;
-    virtual void u62() = 0;
-    virtual void u63() = 0;
-    virtual void u64() = 0;
-    virtual void u65() = 0;
-    virtual SaveOffPoke84* getObjAt84() = 0; // vtable offset 0x110
-};
-
 // State machine tick: optional range gate on the game-manager counter,
 // then dispatch through the state jump table, then act on mType.
 void cf::CfGimmickSaveOff::CfGimmick_Update() {
@@ -132,16 +53,14 @@ void cf::CfGimmickSaveOff::CfGimmick_Update() {
     }
 
     if ((s32)mType == 2) {
-        // Walk an intrusive linked list; the terminator is re-read from
-        // list+4 every iteration (sentinel node). Each node's vtable slot
-        // 0x44 (0x110/4) returns an object whose +0x84 gets poked.
+        // Mark the move controller (CtrlEnemy +0x84) of every fight-list
+        // entry's current target steady.
         reslist<cf::CfObject*>* list = getReslistB48();
         _reslist_node<cf::CfObject*>* entry = list->mStartNodePtr->mNext;
         while (entry != list->mStartNodePtr) {
-            IUnkVt110* obj = (IUnkVt110*)entry->mItem;
-            SaveOffPoke84* result = obj->getObjAt84();
-            if (result != NULL) {
-                CtrlMoveEne_MarkActiveSteady(&result->at84);
+            cf::CtrlEnemy* target = static_cast<cf::CtrlEnemy*>(entry->mItem->CfObject_getCurrentTarget());
+            if (target != NULL) {
+                CtrlMoveEne_MarkActiveSteady(target->mSub84);
             }
             entry = entry->mNext;
         }

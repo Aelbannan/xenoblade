@@ -201,7 +201,7 @@ s16 CfObjectNpc::getRltMeet() {
  * Returns the NPC icon type byte.
  * This value comes from the icon_type BDAT column and is stored at offset 0x71C.
  */
-u8 CfObjectNpc::getIconType() {
+int CfObjectNpc::getIconType() {
     return mIconType;
 }
 

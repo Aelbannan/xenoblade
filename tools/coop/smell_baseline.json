@@ -1234,12 +1234,12 @@
    "void_ptr": 4
   },
   "src/kyoshin/CMiniMap.cpp": {
-   "extern_c_nonlbl_decl": 6,
+   "extern_c_nonlbl_decl": 4,
    "extern_c_nonlbl_def": 1,
    "goto_count": 6,
-   "ptr_arith": 2,
+   "ptr_arith": 1,
    "self_params": 14,
-   "void_ptr": 50
+   "void_ptr": 43
   },
   "src/kyoshin/CModelDisp.cpp": {
    "deref_arith": 1,
@@ -1619,7 +1619,7 @@
    "deref_arith": 1,
    "goto_count": 1,
    "pseudo_member": 3,
-   "ptr_arith": 2,
+   "ptr_arith": 1,
    "self_params": 3,
    "void_ptr": 5
   },
@@ -2117,7 +2117,7 @@
    "goto_count": 59,
    "pseudo_member": 5,
    "ptr_arith": 51,
-   "void_ptr": 247
+   "void_ptr": 246
   },
   "src/kyoshin/code_80135FDC.cpp": {
    "deref_arith": 1,

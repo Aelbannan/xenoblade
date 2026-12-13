@@ -472,33 +472,6 @@ struct CFloorMapVec3 {
     f32 z;                                   // +0x08
 };
 
-// Linked list of marker objects returned by prepareReslistArg/getReslistBC8/
-// getReslistB68 (same layout as CMiniMap's MiniMapList): head sentinel at
-// +0x04, node next at +0x00 and the object at +0x08.
-struct CFloorMapObjList {
-    u32 field_00;                            // +0x00
-    struct CFloorMapObjNode* head;           // +0x04
-};
-struct CFloorMapObjNode {
-    CFloorMapObjNode* next;                  // +0x00
-    u8 _04[0x08 - 0x04];                     // 0x04-0x07
-    void* object;                            // +0x08
-};
-// Marker object fields (non-polymorphic view): the vtable pointer stays
-// at +0x00 so field offsets match retail. Position (+0xAC) and
-// marker-pane (+0x160) slots dispatch through cf::CfObject (UVF23/UVF68).
-struct CFloorMapObj {
-    void* vtbl; // +0x00
-    u8 _04[0x64 - 0x04];                   // 0x04-0x63
-    u32 m64;                                 // 0x64 - flags
-    u8 _68[0x74 - 0x68];
-    u32 m74;                                 // 0x74 - name string
-    u8 _78[0x8C - 0x78];
-    u16 m8C;                                 // 0x8C - id
-    u8 _8E[0x91 - 0x8E];
-    u8 m91;                                  // 0x91 - marker kind (6 = landmark)
-};
-
 // 0x4C-byte landmark entry walked by CFloorMapMarkerLayout::PlaceWorldMarker case 2 (CPartsChange_GetLandmarkTable
 // array); the id sits at +0x1C.
 struct CFloorMapCase2Elem {
@@ -516,7 +489,6 @@ struct CFloorMapCase2Elem {
 // (BdatGetU16ByTableKey: only CFloorMap.cpp needs the wider view, so its u32 copy
 // lives TU-local there; the shared decl is the canonical u16 one on
 // code_80135FDC.hpp.)
-extern "C" void* prepareReslistArg(int);
 void* CPartsChange_GetLandmarkTable();
 extern "C" void bdatGetPosXYZ(ml::CVec3* out, int row);
 

@@ -96,7 +96,7 @@ public:
     virtual void CfObject_setObjScale(float value);                 // 0xDC
     virtual float CfObject_getObjScale();                           // 0xE0
     virtual void CfObject_UnkVirtualFunc4();                        // 0x60 (per-frame effect update)
-    virtual int CfObject_UnkVirtualFunc68(const ml::CVec3* vec);    // 0x160 (enabled flag)
+    virtual int CfObject_checkSubReady();    // 0x160 (enabled flag)
     virtual void CfObject_applyMoveYaw(float deg);                  // 0xD4
     virtual void CfObject_setMoveYaw(float value);                  // 0xC8
 

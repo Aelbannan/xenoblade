@@ -472,17 +472,10 @@ void CfObjectEff::CfObject_UnkVirtualFunc4() {
         mSubObj38->updateState();
     }
     if (mChildEff != nullptr) {
-        // Sync the child's flag bit 14 (0x4000) with slot-0x160's status
-        // word. That slot's occupant in the complete-object table is
-        // CfObjectEff::checkStsFlag_ (no args); the shared decl carries a
-        // defaulted vec arg for the CtrlNpc/Model callers, so this TU reaches
-        // it through the same-arity CfObject_checkSubReady alias (virtual
-        // dispatch to +0x160, identical to retail's bctrl). Retail leaves r4
-        // live across both calls (no li); the alias's default nullptr arg
-        // materializes li r4,0 here (+8 bytes, the whole split overage) -
-        // a known non-pad residual until the slot's arity is split per TU.
-        // `active` is materialized before the opaque virtual call, so MWCC
-        // keeps the neg/or/srwi booleanize idiom and compares with xor.
+        // Sync the child's flag bit 14 (0x4000) with the slot-0x160 status
+        // (CfObject_checkSubReady, no args: retail leaves r4 live across both
+        // calls). `active` is materialized before the opaque virtual call, so
+        // MWCC keeps the neg/or/srwi booleanize idiom and compares with xor.
         // Bitfield read converted to bool: MWCC emits the extrwi +
         // neg/or/srwi booleanize for this shape.
         bool flagSet = mChildEff->field_0x00.b14;
@@ -499,7 +492,7 @@ void CfObjectEff::CfObject_UnkVirtualFunc4() {
         }
     }
 }
-int CfObjectEff::CfObject_UnkVirtualFunc68(const ml::CVec3* vec) {
+int CfObjectEff::CfObject_checkSubReady() {
     return ((mFlags68 >> 20) & 1);
 }
 } // namespace cf

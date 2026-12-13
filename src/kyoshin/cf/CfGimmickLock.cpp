@@ -12,6 +12,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"  // real static manager accessors
 #include "kyoshin/cf/object/CfObjectMove.hpp"  // real battle-actor object type
 #include "kyoshin/cf/object/CfObjectActor.hpp"
+#include "kyoshin/cf/CtrlEnemy.hpp"
 
 namespace cf {}
 using namespace cf;
@@ -452,7 +453,7 @@ void CfGimmickLock_Activate(cf::CfGimmickLock* self) {
                 cf::CfObjectMove* entry = static_cast<cf::CfObjectMove*>(*it);
                 void* target = entry->CfObject_getCurrentTarget();
                 if (target != 0) {
-                    CtrlMoveEne_MarkActiveSteady((u8*)target + 0x84);
+                    CtrlMoveEne_MarkActiveSteady(static_cast<cf::CtrlEnemy*>(target)->mSub84);
                 }
             }
         }

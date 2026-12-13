@@ -673,8 +673,7 @@ u32 cf::CfObjectModel::CfObject_isVisibleFlag() {
 // floats in retail though the base header declares them void, so they are
 // reached through the real CfObject_getProgressLow/High virtuals. The
 // sub-object check reproduces the retail's redundant second li r31,0.
-int cf::CfObjectModel::CfObject_UnkVirtualFunc68(const ml::CVec3* vec) {
-    (void)vec;
+int cf::CfObjectModel::CfObject_checkSubReady() {
     int result = 0;
     CScnItemModelNw4r* sub = this->mSubObj98;
     if (sub != 0) {

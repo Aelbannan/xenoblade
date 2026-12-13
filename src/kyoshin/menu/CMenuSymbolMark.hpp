@@ -193,14 +193,6 @@ struct SymbolMarkRenderItem {
 
 // Field view over actor objects reached through findObjectById: measured-id
 // halfword at +0x8C, dispatch-kind byte at +0x91, marker name word at +0x74.
-struct CfActorFields {
-    u8 pad00[0x74];
-    u32 name74;               // +0x74
-    u8 pad78[0x8C - 0x78];
-    u16 field8C;              // +0x8C
-    u8 pad8E[0x91 - 0x8E];
-    u8 kind91;                // +0x91
-};
 
 // Fixed 0x4C-byte row of the scene menu table; measured-id halfword at 0x1C.
 struct MenuTableRow {
@@ -226,7 +218,6 @@ struct ScnXformBlock {
 };
 
 // Retail imports used by SymMark_AddTouchMark.
-extern "C" void* prepareReslistArg(int idx);
 void* CPartsChange_GetLandmarkTable();
 
 // Current map/area id global (read by SymMark_Store's state gate).
@@ -242,19 +233,6 @@ struct PtmfTriple {
 
 
 // CfActorView pad deleted: use cf::CfObject / cf::CfObjectMove for 0xAC/0x12C/0x160 and CfObjectMove extended 0x228, and cf::CActorParam for 0x128 hp gate
-
-// Circular marker-object list shared by getReslistB68 / getReslistBC8:
-// sentinel node at +0x04, nodes chained through their next at +0x00 with the
-// payload object at +0x08.
-struct CfObjListNode {
-    CfObjListNode* next; // +0x00
-    u8 pad04[4];         // +0x04
-    void* object;        // +0x08
-};
-struct CfObjList {
-    u32 field00;          // +0x00
-    CfObjListNode* sentinel; // +0x04
-};
 
 // Scene-bound object view used by SymMark_RebuildIdsB: two world-space positions
 // (anchor at +0x10C, extent at +0x138) fed to CheckViewAngle60.

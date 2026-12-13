@@ -139,7 +139,7 @@ namespace cf {
     void setPointEnabled(int flag); //0x158 override (base renamed; keeps CfObjectModel non-abstract)
     void CfObject_syncMoveTarget(const ml::CVec3* vec);
     void CfObject_syncModelRate(float value);
-    int CfObject_UnkVirtualFunc68(const ml::CVec3* vec = nullptr) override;
+    int CfObject_checkSubReady() override;
     float CfObject_getMoveHeadAngle();
     // CfObject slot overrides (retail CfObjectModel symbols in the
     // CfObjectActor / CfObjectMove vtables).

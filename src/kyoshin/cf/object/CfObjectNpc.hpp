@@ -36,7 +36,7 @@ namespace cf {
         virtual void CObjectParam_UnkVirtualFunc4();  //0x48 (load NPC BDAT params)
 
         virtual void loadIconType();                  //0x224
-        virtual u8 getIconType();                     //0x228
+        virtual int getIconType();                    //0x228 (retail callers compare the full word)
         virtual s16 getRltMeet();                     //0x22C
 
         // 0x0-718: CfObjectMove

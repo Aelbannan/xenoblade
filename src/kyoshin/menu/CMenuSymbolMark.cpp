@@ -92,6 +92,7 @@ int SymMark_IsNew(u32 regionBase) {
 // Render-gate globals/callees (declared locally to avoid header conflicts).
 #include "kyoshin/code_801F3BE0.hpp"
 #include "kyoshin/ObjListAccess.hpp"
+#include "kyoshin/cf/object/CfObjectColl.hpp"
 extern u32 gmPauseFlags;
 // C++-linkage helpers - retail emits the mangled forms
 // SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo / drawLayout__FPQ34nw4r3lyt6Layout...
@@ -332,11 +333,10 @@ public:
             if (actorV == 0 || actorV->CfObject_checkSubReady() == 0) {                         \
                 continue;                                                      \
             }                                                                  \
-            CfActorFields* actor = (CfActorFields*)actorV;                     \
             if (!(kindTest)) {                                                 \
                 continue;                                                      \
             }                                                                  \
-            u32 name = actor->name74;                                          \
+            u32 name = actorV->field_0x74;                                     \
             u8 count = self->mEntryCount;                                      \
             u8 isNew = 1;                                                      \
             for (u8 k = 0; k < count; k++) {                                   \
@@ -417,13 +417,13 @@ void CMenuSymbolMark::Move() {
         if (CtrlRemote_TouchBitByArg(0x3354) == 0) {
             CMenuSymbolMark* self = this;
             // Nearby special markers (kind 6) from the second id list.
-            SCAN_MARKERS(actor->kind91 == 6, 0xF, mArray6A8, mField_8A8, 0);
+            SCAN_MARKERS(static_cast<cf::CfObjectColl*>(actorV)->mFlag91 == 6, 0xF, mArray6A8, mField_8A8, 0);
             this->SymMark_SyncBufMarks();
             this->SymMark_AddRangeMarks();
             // Measured markers from the first list (state gate v228 == 3).
             SCAN_MARKERS(((CMenuMarkModeProbe*)actorV)->getMarkMode() == 3, 0xC, mArray4A0, mField_6A0, 1);
             // Kind-0xC markers from the second id list.
-            SCAN_MARKERS(actor->kind91 == 0xC, 0x10, mArray6A8, mField_8A8, 0);
+            SCAN_MARKERS(static_cast<cf::CfObjectColl*>(actorV)->mFlag91 == 0xC, 0x10, mArray6A8, mField_8A8, 0);
             this->SymMark_AddKindMarks();
         }
     }
@@ -720,10 +720,10 @@ void CMenuSymbolMark::SymMark_RebuildIdsA() {
     if (cf::CfGameManager::getPlayer(0) == 0) {
         return;
     }
-    CfObjList* list = (CfObjList*)getReslistB68();
-    for (CfObjListNode* node = list->sentinel->next; node != list->sentinel;
-         node = node->next) {
-        cf::CfObjectModel* obj = static_cast<cf::CfObjectModel*>(node->object);
+    reslist<cf::CfObject*>* list = getReslistB68();
+    for (_reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext; node != list->mStartNodePtr;
+         node = node->mNext) {
+        cf::CfObjectModel* obj = static_cast<cf::CfObjectModel*>(node->mItem);
         if (obj == 0) {
             continue;
         }
@@ -757,11 +757,11 @@ void CMenuSymbolMark::SymMark_RebuildIdsB() {
     if (cf::CfGameManager::getPlayer(0) == 0) {
         return;
     }
-    CfObjList* list = (CfObjList*)getReslistBC8();
+    reslist<cf::CfObject*>* list = getReslistBC8();
     Vec* pos;
-    for (CfObjListNode* node = list->sentinel->next; node != list->sentinel;
-         node = node->next) {
-        cf::CfObjectModel* obj = static_cast<cf::CfObjectModel*>(node->object);
+    for (_reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext; node != list->mStartNodePtr;
+         node = node->mNext) {
+        cf::CfObjectModel* obj = static_cast<cf::CfObjectModel*>(node->mItem);
         if (obj == 0) {
             continue;
         }
@@ -853,12 +853,11 @@ void CMenuSymbolMark::SymMark_AddTouchMark() {
     case 1: {
         // Live-marker list: first actor without an owned slot claims one and
         // adds a kind-7 mark.
-        CfObjList* list = (CfObjList*)prepareReslistArg(sw);
-        for (CfObjListNode* node = list->sentinel->next;
-             node != list->sentinel; node = node->next) {
-            cf::CfObject* actorV = (cf::CfObject*)node->object;
-            CfActorFields* actor = (CfActorFields*)actorV;
-            u32 name = actor->name74;
+        reslist<cf::CfObject*>* list = prepareReslistArg(sw);
+        for (_reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext;
+             node != list->mStartNodePtr; node = node->mNext) {
+            cf::CfObject* actorV = node->mItem;
+            u32 name = actorV->field_0x74;
             u8 count = this->mEntryCount;
             bool isNew = true;
             for (u8 k = 0; k < count; k++) {
@@ -917,22 +916,21 @@ void CMenuSymbolMark::SymMark_AddTouchMark() {
         if ((u16)meas == 0) {
             return;
         }
-        CfObjList* list = (CfObjList*)getReslistBC8();
-        for (CfObjListNode* node = list->sentinel->next;
-             node != list->sentinel; node = node->next) {
-            cf::CfObjectModel* obj = static_cast<cf::CfObjectModel*>(node->object);
+        reslist<cf::CfObject*>* list = getReslistBC8();
+        for (_reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext;
+             node != list->mStartNodePtr; node = node->mNext) {
+            cf::CfObjectModel* obj = static_cast<cf::CfObjectModel*>(node->mItem);
             u32 flags = obj->unk64;
             if (!(flags & 0x4000)) {
                 if (!(flags & 0x8000)) {
                     continue;
                 }
             }
-            CfActorFields* actor = (CfActorFields*)obj;
-            if (actor->field8C != (u16)meas) {
+            if (obj->unk8C_3 != (u16)meas) {
                 continue;
             }
-            cf::CfObject* actorV = (cf::CfObject*)obj;
-            u32 name = actor->name74;
+            cf::CfObject* actorV = obj;
+            u32 name = obj->field_0x74;
             u8 count = this->mEntryCount;
             bool isNew = true;
             for (u8 k = 0; k < count; k++) {
@@ -957,15 +955,14 @@ void CMenuSymbolMark::SymMark_AddTouchMark() {
         if ((u16)meas == 0) {
             return;
         }
-        CfObjList* list = (CfObjList*)getReslistB68();
-        for (CfObjListNode* node = list->sentinel->next;
-             node != list->sentinel; node = node->next) {
-            CfActorFields* actor = (CfActorFields*)node->object;
-            if (actor->field8C != (u16)meas) {
+        reslist<cf::CfObject*>* list = getReslistB68();
+        for (_reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext;
+             node != list->mStartNodePtr; node = node->mNext) {
+            cf::CfObject* actorV = node->mItem;
+            if (actorV->unk8C_3 != (u16)meas) {
                 continue;
             }
-            cf::CfObject* actorV = (cf::CfObject*)actor;
-            u32 name = actor->name74;
+            u32 name = actorV->field_0x74;
             u8 count = this->mEntryCount;
             bool isNew = true;
             for (u8 k = 0; k < count; k++) {
@@ -990,15 +987,14 @@ void CMenuSymbolMark::SymMark_AddTouchMark() {
         if ((u16)meas == 0) {
             return;
         }
-        CfObjList* list = (CfObjList*)getReslistB68();
-        for (CfObjListNode* node = list->sentinel->next;
-             node != list->sentinel; node = node->next) {
-            CfActorFields* actor = (CfActorFields*)node->object;
-            if (actor->field8C != (u16)meas) {
+        reslist<cf::CfObject*>* list = getReslistB68();
+        for (_reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext;
+             node != list->mStartNodePtr; node = node->mNext) {
+            cf::CfObject* actorV = node->mItem;
+            if (actorV->unk8C_3 != (u16)meas) {
                 continue;
             }
-            cf::CfObject* actorV = (cf::CfObject*)actor;
-            u32 name = actor->name74;
+            u32 name = actorV->field_0x74;
             u8 count = this->mEntryCount;
             bool isNew = true;
             for (u8 k = 0; k < count; k++) {
@@ -1041,12 +1037,11 @@ void CMenuSymbolMark::SymMark_AddRangeMarks() {
         if (actorV == 0 || actorV->CfObject_checkSubReady() == 0) {
             continue;
         }
-        CfActorFields* actor = (CfActorFields*)actorV;
         for (u32 j = this->mSomeValue3; j < this->mSomeValue4; j++) {
             u16 id =
                 (u16)BdatGetU16Direct((const void*)this->mSomeValue,
                                    (const char*)&sSymbolMarkStrings[0xa6], j);
-            if (id != actor->field8C) {
+            if (id != actorV->unk8C_3) {
                 continue;
             }
             if (CheckEntryConditions((const char*)(const void*)this->mSomeValue, j) == 0) {
@@ -1066,7 +1061,7 @@ void CMenuSymbolMark::SymMark_AddRangeMarks() {
             }
             // Skip if this actor already owns an entry slot (isNew: 0 on
             // match, sunk li 1 on scan-exhausted path - retail r0 flag).
-            u32 name = actor->name74;
+            u32 name = actorV->field_0x74;
             u32 count = this->mEntryCount;
             u32 isNew = 1;
             for (u32 k = 0; k < count; k++) {
@@ -1226,15 +1221,14 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
                 if (!kindNonzero && actorV->CfObject_checkSubReady() == 0) {
                     continue;
                 }
-                CfActorFields* actor = (CfActorFields*)actorV;
-                if (actor->field8C != (u16)meas) {
+                if (actorV->unk8C_3 != (u16)meas) {
                     continue;
                 }
                 Vec* pos = (Vec*)actorV->CfObject_getPosVector();
                 if (!SYM_IN_SCENE_BOUNDS(this->mScn->findCamera(-1), pos)) {
                     continue;
                 }
-                u32 name = actor->name74;
+                u32 name = actorV->field_0x74;
                 if (SYM_ENTRY_DUP(this, name)) {
                     continue;
                 }
@@ -1439,11 +1433,10 @@ void CMenuSymbolMark::SymMark_AddKindMarks() {
         if (actorV == 0 || actorV->CfObject_checkSubReady() == 0) {
             continue;
         }
-        CfActorFields* actor = (CfActorFields*)actorV;
-        switch (actor->kind91) {
+        switch (static_cast<cf::CfObjectColl*>(actorV)->mFlag91) {
         case 0xE: {
             // Claim an entry slot unless this actor already owns one.
-            u32 name = actor->name74;
+            u32 name = actorV->field_0x74;
             u8 count = this->mEntryCount;
             bool isNew = true;
             for (u8 k = 0; k < count; k++) {
@@ -1477,7 +1470,7 @@ void CMenuSymbolMark::SymMark_AddKindMarks() {
             break;
         }
         case 0xA: {
-            u32 name = actor->name74;
+            u32 name = actorV->field_0x74;
             u8 count = this->mEntryCount;
             bool isNew = true;
             for (u8 k = 0; k < count; k++) {
@@ -1511,7 +1504,7 @@ void CMenuSymbolMark::SymMark_AddKindMarks() {
             break;
         }
         case 0xB: {
-            u32 name = actor->name74;
+            u32 name = actorV->field_0x74;
             u8 count = this->mEntryCount;
             bool isNew = true;
             for (u8 k = 0; k < count; k++) {
@@ -1545,7 +1538,7 @@ void CMenuSymbolMark::SymMark_AddKindMarks() {
             break;
         }
         case 0xF: {
-            u32 name = actor->name74;
+            u32 name = actorV->field_0x74;
             u8 count = this->mEntryCount;
             bool isNew = true;
             for (u8 k = 0; k < count; k++) {

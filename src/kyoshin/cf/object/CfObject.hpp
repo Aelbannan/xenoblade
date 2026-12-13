@@ -190,7 +190,7 @@ namespace cf {
                 mFlags68 &= ~0x00400000;
             }
         }
-        virtual int CfObject_UnkVirtualFunc68(const ml::CVec3* vec = nullptr) = 0; //0x160 (pure: retail CfObject slot is 0)
+        virtual int CfObject_checkSubReady() = 0; //0x160 (pure: retail CfObject slot is 0; retail callers never set r4)
         virtual u32 CfObject_isVisibleFlag() { return 0; } //0x164
         // Wave-64: Unk primary flipped. Fv bodies in CfObjectMove keep Unk
         // linker names (hand-built tables / CREvtModel); Unk aliases below.
@@ -212,7 +212,6 @@ namespace cf {
         // for slots whose virtuals keep their placeholder names because C++
         // definitions live in other TUs (CtrlEnemy/ocUnit). Same arity;
         // MWCC inlines them into the identical virtual dispatch.
-        int CfObject_checkSubReady(const ml::CVec3* vec = nullptr) { return CfObject_UnkVirtualFunc68(vec); }
         // Wave-62 Unk aliases (non-virtual, inline): legacy Unk spellings for
         // the flipped 0x64/0x68/0x80/0xBC/0xC8 slots. Same arity; MWCC inlines
         // each into the identical virtual dispatch. Hand-built tables keep

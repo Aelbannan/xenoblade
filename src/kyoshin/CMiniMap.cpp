@@ -24,6 +24,8 @@
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 #include "kyoshin/cf/object/CfObjectObj.hpp"
+#include "kyoshin/cf/object/CfObjectNpc.hpp"
+#include "kyoshin/cf/object/CfObjectColl.hpp"
 #include "kyoshin/cf/CfCamBase.hpp"
 
 // Retail minimap row-id table (owned by this TU in retail .data at 0x8052C740).
@@ -62,7 +64,6 @@ template <> void ml::FixStr<128>::format(const char* fmt, ...);
 #include <revolution/gx/GXPixel.h>
 #include "kyoshin/CfEnumListHolder.hpp"
 
-// (MiniMapRequestMapImage defined below, after the MiniMapObj view declaration)
 
 // Named .sdata2 conversion magics (defined in another TU; see CMiniMap.hpp).
 // Declared extern only: a local const definition lets MWCC const-fold reads
@@ -125,10 +126,8 @@ extern "C" char lbl_eu_804FE1FC[];       // string pool (columns/formats/names)
 extern "C" {
 
 u32 Bdat_GetMaxRow_B1EC(void*);
-void* prepareReslistArg(int);
 
 
-void* prepareReslistC28();
 
 void CollObjScaledVecSum(ml::CVec3* out, void* obj);
 void bdatGetPosXYZ(ml::CVec3* out, u32 index);
@@ -348,56 +347,6 @@ struct MiniMapSelf {
     UnkClass_8045F564 m824;          // 0x824..0x834
     UnkClass_8045F564 m834;          // 0x834..0x844
 };
-struct MiniMapObj {
-    virtual void v000(); virtual void v004(); virtual void* v008(int);
-    virtual void v00C(); virtual void v010(); virtual void v014(); virtual void v018();
-    virtual void* v01C(); virtual void v020(); virtual void v024(); virtual void v028();
-    virtual void v02C(); virtual void v030(); virtual void v034(); virtual void v038();
-    virtual void v03C(); virtual void v040(); virtual void v044(); virtual void v048();
-    virtual void v04C(); virtual void v050(); virtual void v054(); virtual void v058();
-    virtual void v05C(); virtual void v060(); virtual void v064(); virtual void v068();
-    virtual void v06C(); virtual void v070(); virtual void v074(); virtual void v078();
-    virtual void v07C(); virtual void v080(); virtual void v084(); virtual void v088();
-    virtual void v08C(); virtual void v090(); virtual void v094(); virtual void v098();
-    virtual void v09C(); virtual void v0A0();
-    virtual ml::CVec3* GetPos();     // vtable+0xAC (41 SI stubs + hidden dtor pair)
-    virtual void v0B0(); virtual void v0B4(); virtual void v0B8(); virtual void v0BC();
-    virtual void v0C0(); virtual void v0C4(); virtual void v0C8(); virtual f32 v0CC();
-    virtual void v0D0(); virtual void v0D4(); virtual void v0D8(); virtual void v0DC();
-    virtual void v0E0(); virtual void v0E4(); virtual void v0E8(); virtual void v0EC();
-    virtual void v0F0(); virtual void v0F4(); virtual void v0F8(); virtual void v0FC();
-    virtual void v100(); virtual void v104(); virtual void v108(); virtual void v10C();
-    virtual void v110(); virtual void v114(); virtual void v118(); virtual void v11C();
-    virtual void v120(); virtual void v124(); virtual void v128(); virtual void v12C();
-    virtual void v130(); virtual void v134(); virtual void v138(); virtual void v13C();
-    virtual void v140(); virtual void v144(); virtual void v148(); virtual void v14C();
-    virtual void v150(); virtual void v154(); virtual void v158(); virtual void v15C();
-    virtual void* v160();            // vtable+0x160 (valid check)
-    virtual void v164(); virtual void v168(); virtual void v16C(); virtual void v170();
-    virtual void v174(); virtual void v178(); virtual void v17C(); virtual void v180();
-    virtual void v184(); virtual void v188(); virtual void v18C(); virtual void v190();
-    virtual void v194(); virtual void v198(); virtual void v19C(); virtual void v1A0();
-    virtual void v1A4(); virtual void v1A8(); virtual void v1AC(); virtual void v1B0();
-    virtual void v1B4(); virtual void v1B8(); virtual void v1BC(); virtual void v1C0();
-    virtual void v1C4(); virtual void v1C8(); virtual void v1CC(); virtual void v1D0();
-    virtual void v1D4(); virtual void v1D8(); virtual void v1DC(); virtual void v1E0();
-    virtual void v1E4(); virtual void v1E8(); virtual void v1EC(); virtual void v1F0();
-    virtual void v1F4(); virtual void v1F8(); virtual void v1FC(); virtual void v200();
-    virtual void v204(); virtual void v208(); virtual void v20C(); virtual void v210();
-    virtual void v214(); virtual void v218(); virtual void v21C(); virtual void v220();
-    virtual void v224();
-    virtual int v228();              // vtable+0x228 (mode)
-    u8 pad[0x64 - 0x04];
-    u32 m64;                         // 0x64 flags
-    u8 pad68[0x74 - 0x68];
-    u32 m74;                         // 0x74 id (lwz)
-    u8 pad78[0x8C - 0x78];
-    u16 m8C;                         // 0x8C id (lhz)
-    u8 pad8E[0x91 - 0x8E];
-    s8 m91;                          // 0x91 kind
-    u8 pad92[0xBB - 0x92];
-    u8 mBB;                          // 0xBB flag
-};
 
 // ============================================================================
 // MiniMapRequestMapImage - map-image loader request (retail symbol unmangled).
@@ -407,15 +356,6 @@ struct MiniMapObj {
 // (Body defined below, after the MiniMapSubObj view declaration.)
 // ============================================================================
 
-struct MiniMapListNode {
-    MiniMapListNode* next;           // 0x00
-    u8 pad04[0x08 - 0x04];
-    void* object;                    // 0x08
-};
-struct MiniMapList {
-    void* field_00;                  // 0x00
-    MiniMapListNode* head;           // 0x04
-};
 struct MiniMapCase2Elem {
     f32 x;                           // 0x00
     f32 y;                           // 0x04
@@ -626,11 +566,11 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                         diff1.y = 0.0f;
                         diff1.z = 0.0f;
                         if ((int)type == 1) {
-                            MiniMapList* glist = (MiniMapList*)prepareReslistArg(1);
-                            for (MiniMapListNode* node = glist->head->next;
-                                 node != glist->head; node = node->next) {
-                                MiniMapObj* g = (MiniMapObj*)node->object;
-                                f32 objY = g->GetPos()->y;
+                            reslist<cf::CfObject*>* glist = prepareReslistArg(1);
+                            for (_reslist_node<cf::CfObject*>* node = glist->mStartNodePtr->mNext;
+                                 node != glist->mStartNodePtr; node = node->mNext) {
+                                cf::CfObject* g = node->mItem;
+                                f32 objY = g->CfObject_getPosVector()->y;
                                 u8 rowA = 0;
                                 if (cf::CfObjectMove* player =
                                         cf::CfGameManager::getPlayer(0)) {
@@ -660,7 +600,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                                     }
                                 }
                                 if (found) {
-                                    ml::CVec3* otherPos = g->GetPos();
+                                    ml::CVec3* otherPos = g->CfObject_getPosVector();
                                     ml::CVec3* selfPos =
                                         obj->CfObject_getPosVector();
                                     ml::CVec3 diff = *selfPos - *otherPos;
@@ -668,7 +608,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                                     f32 dy = diff.y;
                                     f32 dz = diff.z;
                                     diff1 = diff;
-                                    sprintf(name1, "pic_attr%d", g->m8C);
+                                    sprintf(name1, "pic_attr%d", g->unk8C_3);
                                 }
                             }
                         }
@@ -760,14 +700,14 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                             break;
                         }
                         case 3: {
-                            MiniMapList* glist = (MiniMapList*)getReslistBC8();
-                            for (MiniMapListNode* node = glist->head->next;
-                                 node != glist->head; node = node->next) {
-                                MiniMapObj* g = (MiniMapObj*)node->object;
-                                if ((g->m64 & 0x4000) == 0 && (g->m64 & 0x8000) == 0)
+                            reslist<cf::CfObject*>* glist = getReslistBC8();
+                            for (_reslist_node<cf::CfObject*>* node = glist->mStartNodePtr->mNext;
+                                 node != glist->mStartNodePtr; node = node->mNext) {
+                                cf::CfObject* g = node->mItem;
+                                if ((g->unk64 & 0x4000) == 0 && (g->unk64 & 0x8000) == 0)
                                     continue;
-                                if (g->m8C != mapId) continue;
-                                f32 objY = g->GetPos()->y;
+                                if (g->unk8C_3 != mapId) continue;
+                                f32 objY = g->CfObject_getPosVector()->y;
                                 u8 rowA = 0;
                                 if (cf::CfObjectMove* player =
                                         cf::CfGameManager::getPlayer(0)) {
@@ -797,7 +737,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                                     }
                                 }
                                 if (found) {
-                                    ml::CVec3* otherPos = g->GetPos();
+                                    ml::CVec3* otherPos = g->CfObject_getPosVector();
                                     ml::CVec3* selfPos =
                                         obj->CfObject_getPosVector();
                                     ml::CVec3 diff = *selfPos - *otherPos;
@@ -805,19 +745,19 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                                     f32 dy = diff.y;
                                     f32 dz = diff.z;
                                     diff2 = diff;
-                                    sprintf(name2, "pic_point%d", g->m74);
+                                    sprintf(name2, "pic_point%d", g->field_0x74);
                                     goto converge;
                                 }
                             }
                             break;
                         }
                         case 4: {
-                            MiniMapList* glist = (MiniMapList*)getReslistB68();
-                            for (MiniMapListNode* node = glist->head->next;
-                                 node != glist->head; node = node->next) {
-                                MiniMapObj* g = (MiniMapObj*)node->object;
-                                if (g->m8C != mapId) continue;
-                                f32 objY = g->GetPos()->y;
+                            reslist<cf::CfObject*>* glist = getReslistB68();
+                            for (_reslist_node<cf::CfObject*>* node = glist->mStartNodePtr->mNext;
+                                 node != glist->mStartNodePtr; node = node->mNext) {
+                                cf::CfObject* g = node->mItem;
+                                if (g->unk8C_3 != mapId) continue;
+                                f32 objY = g->CfObject_getPosVector()->y;
                                 u8 rowA = 0;
                                 if (cf::CfObjectMove* player =
                                         cf::CfGameManager::getPlayer(0)) {
@@ -847,7 +787,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                                     }
                                 }
                                 if (found) {
-                                    ml::CVec3* otherPos = g->GetPos();
+                                    ml::CVec3* otherPos = g->CfObject_getPosVector();
                                     ml::CVec3* selfPos =
                                         obj->CfObject_getPosVector();
                                     ml::CVec3 diff = *selfPos - *otherPos;
@@ -855,19 +795,19 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                                     f32 dy = diff.y;
                                     f32 dz = diff.z;
                                     diff2 = diff;
-                                    sprintf(name2, "pic_objnpc%d", g->m74);
+                                    sprintf(name2, "pic_objnpc%d", g->field_0x74);
                                     goto converge;
                                 }
                             }
                             break;
                         }
                         case 5: {
-                            MiniMapList* glist = (MiniMapList*)getReslistB68();
-                            for (MiniMapListNode* node = glist->head->next;
-                                 node != glist->head; node = node->next) {
-                                MiniMapObj* g = (MiniMapObj*)node->object;
-                                if (g->m8C != mapId) continue;
-                                f32 objY = g->GetPos()->y;
+                            reslist<cf::CfObject*>* glist = getReslistB68();
+                            for (_reslist_node<cf::CfObject*>* node = glist->mStartNodePtr->mNext;
+                                 node != glist->mStartNodePtr; node = node->mNext) {
+                                cf::CfObject* g = node->mItem;
+                                if (g->unk8C_3 != mapId) continue;
+                                f32 objY = g->CfObject_getPosVector()->y;
                                 u8 rowA = 0;
                                 if (cf::CfObjectMove* player =
                                         cf::CfGameManager::getPlayer(0)) {
@@ -897,7 +837,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                                     }
                                 }
                                 if (found) {
-                                    ml::CVec3* otherPos = g->GetPos();
+                                    ml::CVec3* otherPos = g->CfObject_getPosVector();
                                     ml::CVec3* selfPos =
                                         obj->CfObject_getPosVector();
                                     ml::CVec3 diff = *selfPos - *otherPos;
@@ -905,7 +845,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                                     f32 dy = diff.y;
                                     f32 dz = diff.z;
                                     diff2 = diff;
-                                    sprintf(name2, "pic_objpcnpc%d", g->m74);
+                                    sprintf(name2, "pic_objpcnpc%d", g->field_0x74);
                                     goto converge;
                                 }
                             }
@@ -962,11 +902,11 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                 for (u32 i = 0;
                      i < holder.get()->mObjList.mCount; i++) {
                                         u32 id = holder.get()->getObjectIdAt(i);
-                                        MiniMapObj* o = (MiniMapObj*)findObjectById((s32)id);
+                                        cf::CfObject* o = (cf::CfObject*)findObjectById((s32)id);
                     if (!o) continue;
-                    if (!o->v160()) continue;
-                    if ((o->m64 & 0x4000) == 0 && (o->m64 & 0x8000) == 0) continue;
-                    f32 objY = o->GetPos()->y;
+                    if (!o->CfObject_checkSubReady()) continue;
+                    if ((o->unk64 & 0x4000) == 0 && (o->unk64 & 0x8000) == 0) continue;
+                    f32 objY = o->CfObject_getPosVector()->y;
                     u8 rowA = 0;
                     if (cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0)) {
                                                 ml::CVec3* pposPtr = player->CfObject_getPosVector();
@@ -1001,7 +941,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                     }
                     if (!found) continue;
                     {
-                        ml::CVec3* otherPos = o->GetPos();
+                        ml::CVec3* otherPos = o->CfObject_getPosVector();
                         ml::CVec3* selfPos =
                             obj->CfObject_getPosVector();
                         ml::CVec3 diff = *selfPos - *otherPos;
@@ -1014,7 +954,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                         void* pane = self->m0C->GetRootPane()->FindPaneByName(buf3, true);
                         if (pane) {
                             reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetTranslate(nw4r::math::VEC2((f32)gx, (f32)gz));
-                        } else if (o->m91 == 6) {
+                        } else if (static_cast<cf::CfObjectColl*>(o)->mFlag91 == 6) {
                             nw4r::lyt::Pane* pic = 0;
                             void* texName = MakeIconTplName(15);
                             TPLPalette* tpl = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, (const char*)texName, 0));
@@ -1045,10 +985,10 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
             if (gimmickView != 0) {
                 for (u32 i = 0;
                      i < holder.get()->mObjList.mCount; i++) {
-                                        MiniMapObj* o = (MiniMapObj*)findObjectById(holder.get()->getObjectIdAt(i));
+                                        cf::CfObject* o = (cf::CfObject*)findObjectById(holder.get()->getObjectIdAt(i));
                     if (!o) continue;
-                    if ((o->m64 & 0x8) == 0) continue;
-                    f32 objY = o->GetPos()->y;
+                    if ((o->unk64 & 0x8) == 0) continue;
+                    f32 objY = o->CfObject_getPosVector()->y;
                     u8 rowA = 0;
                     if (cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0)) {
                                                 ml::CVec3* pposPtr = player->CfObject_getPosVector();
@@ -1085,18 +1025,18 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                     for (u16 k = (u16)rowB;
                          (s32)(u16)k < (s32)((u16)rowB + rowCount); k++) {
                         if (BdatGetU16Direct(bdat2, "npc_id", (u16)k) !=
-                            o->m8C)
+                            o->unk8C_3)
                             continue;
                         if (!CheckEntryConditions((const char*)bdat2, (u32)(u16)k)) continue;
                         {
-                            ml::CVec3* otherPos = o->GetPos();
+                            ml::CVec3* otherPos = o->CfObject_getPosVector();
                             ml::CVec3* selfPos =
                                 obj->CfObject_getPosVector();
                             ml::CVec3 diff = *selfPos - *otherPos;
                             f32 dx = diff.x;
                             f32 dy = diff.y;
                             f32 dz = diff.z;
-                            sprintf(buf4, "pic_obj%d", o->m74);
+                            sprintf(buf4, "pic_obj%d", o->field_0x74);
                             s32 gx = (s32)(-dx / self->m20);
                             s32 gz = (s32)(dz / self->m20);
                             void* pane = self->m0C->GetRootPane()->FindPaneByName(buf4, true);
@@ -1128,12 +1068,12 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
             for (u32 i = 0;
                  i < holder.get()->mObjList.mCount; i++) {
                                     u32 id = holder.get()->getObjectIdAt(i);
-                                    MiniMapObj* o = (MiniMapObj*)findObjectById((s32)id);
+                                    cf::CfObject* o = (cf::CfObject*)findObjectById((s32)id);
                 if (!o) continue;
-                if (!o->v160()) continue;
-                if ((o->m64 & 0x8) == 0) continue;
-                if (((MiniMapObj*)((cf::CfObjectMove*)o)->getSelfIfActive())->v228() != 3) continue;
-                f32 objY = o->GetPos()->y;
+                if (!o->CfObject_checkSubReady()) continue;
+                if ((o->unk64 & 0x8) == 0) continue;
+                if (static_cast<cf::CfObjectNpc*>(static_cast<cf::CfObjectMove*>(o)->getSelfIfActive())->getIconType() != 3) continue;
+                f32 objY = o->CfObject_getPosVector()->y;
                 u8 rowA = 0;
                 if (cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0)) {
                                         ml::CVec3* pposPtr = player->CfObject_getPosVector();
@@ -1168,7 +1108,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                 }
                 if (!found) continue;
                 {
-                    ml::CVec3* otherPos = o->GetPos();
+                    ml::CVec3* otherPos = o->CfObject_getPosVector();
                     ml::CVec3* selfPos =
                         obj->CfObject_getPosVector();
                     ml::CVec3 diff = *selfPos - *otherPos;
@@ -1205,12 +1145,12 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
             for (u32 i = 0;
                  i < holder.get()->mObjList.mCount; i++) {
                                     u32 id = holder.get()->getObjectIdAt(i);
-                                    MiniMapObj* o = (MiniMapObj*)findObjectById((s32)id);
+                                    cf::CfObject* o = (cf::CfObject*)findObjectById((s32)id);
                 if (!o) continue;
-                if (!o->v160()) continue;
-                if ((o->m64 & 0x4000) == 0 && (o->m64 & 0x8000) == 0) continue;
-                if (o->m91 != 12) continue;
-                f32 objY = o->GetPos()->y;
+                if (!o->CfObject_checkSubReady()) continue;
+                if ((o->unk64 & 0x4000) == 0 && (o->unk64 & 0x8000) == 0) continue;
+                if (static_cast<cf::CfObjectColl*>(o)->mFlag91 != 12) continue;
+                f32 objY = o->CfObject_getPosVector()->y;
                 u8 rowA = 0;
                 if (cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0)) {
                                         ml::CVec3* pposPtr = player->CfObject_getPosVector();
@@ -1245,7 +1185,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                 }
                 if (!found) continue;
                 {
-                    ml::CVec3* otherPos = o->GetPos();
+                    ml::CVec3* otherPos = o->CfObject_getPosVector();
                     ml::CVec3* selfPos =
                         obj->CfObject_getPosVector();
                     ml::CVec3 diff = *selfPos - *otherPos;
@@ -1283,10 +1223,10 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                 for (u32 i = 0;
                      i < holder.get()->mObjList.mCount; i++) {
                                         u32 id = holder.get()->getObjectIdAt(i);
-                                        MiniMapObj* o = (MiniMapObj*)findObjectById((s32)id);
+                                        cf::CfObject* o = (cf::CfObject*)findObjectById((s32)id);
                     if (!o) continue;
-                    if (!o->v160()) continue;
-                    f32 objY = o->GetPos()->y;
+                    if (!o->CfObject_checkSubReady()) continue;
+                    f32 objY = o->CfObject_getPosVector()->y;
                     u8 rowA = 0;
                     if (cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0)) {
                                                 ml::CVec3* pposPtr = player->CfObject_getPosVector();
@@ -1321,7 +1261,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                     }
                     if (!found) continue;
                     {
-                        ml::CVec3* otherPos = o->GetPos();
+                        ml::CVec3* otherPos = o->CfObject_getPosVector();
                         ml::CVec3* selfPos =
                             obj->CfObject_getPosVector();
                         ml::CVec3 diff = *selfPos - *otherPos;
@@ -1337,11 +1277,11 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                         } else {
                             s32 type2 = 0;
                             u32 arg2 = 0xFFFFFFFF;
-                            if ((__cntlzw(o->m64 & 0x80000000) >> 5) == 0) {
+                            if ((__cntlzw(o->unk64 & 0x80000000) >> 5) == 0) {
                                 type2 = 17;
                                 arg2 = 0xFF8C1EFF;
-                            } else if ((__cntlzw(o->m64 & 0x8) >> 5) == 0) {
-                                int mode = o->v228();
+                            } else if ((__cntlzw(o->unk64 & 0x8) >> 5) == 0) {
+                                int mode = static_cast<cf::CfObjectNpc*>(o)->getIconType();
                                 if (mode == 2) {
                                     type2 = 18;
                                     arg2 = 0x3232C8FF;
@@ -1349,7 +1289,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                                     type2 = 17;
                                     arg2 = 0xFF8C1EFF;
                                 }
-                            } else if ((__cntlzw(o->m64 & 0x10) >> 5) == 0) {
+                            } else if ((__cntlzw(o->unk64 & 0x10) >> 5) == 0) {
                                 type2 = 20;
                                 arg2 = 0xEE1100FF;
                             }
@@ -1377,11 +1317,11 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
 
             // ---- reslist section ----
             {
-                MiniMapList* rlist = (MiniMapList*)prepareReslistC28();
-                for (MiniMapListNode* node = rlist->head->next;
-                     node != rlist->head; node = node->next) {
-                    MiniMapObj* o = (MiniMapObj*)node->object;
-                    f32 objY = o->GetPos()->y;
+                reslist<cf::CfObject*>* rlist = prepareReslistC28();
+                for (_reslist_node<cf::CfObject*>* node = rlist->mStartNodePtr->mNext;
+                     node != rlist->mStartNodePtr; node = node->mNext) {
+                    cf::CfObject* o = node->mItem;
+                    f32 objY = o->CfObject_getPosVector()->y;
                     u8 rowA = 0;
                     if (cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0)) {
                                                 ml::CVec3* pposPtr = player->CfObject_getPosVector();
@@ -1429,7 +1369,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                         if (len2 > radius * radius) {
                             s32 gx = (s32)(-dx / self->m20);
                             s32 gz = (s32)(dz / self->m20);
-                            sprintf(buf8, "pic_map_jump%d", o->m74);
+                            sprintf(buf8, "pic_map_jump%d", o->field_0x74);
                             void* pane = self->m0C->GetRootPane()->FindPaneByName(buf8, true);
                             if (pane) {
                                 reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetTranslate(nw4r::math::VEC2((f32)gx, (f32)gz));
@@ -2422,7 +2362,7 @@ void MiniMapRebuildGimmickPanes(void* self) {
     CMiniMapGimmickData* view = (CMiniMapGimmickData*)self;
     if (view->field_0x04 == 0) return;
 
-    MiniMapObj* player = (MiniMapObj*)cf::CfGameManager::getPlayer(0);
+    cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player == NULL) return;
 
     u32 collapsed = view->field_0x590;
@@ -2443,7 +2383,7 @@ void MiniMapRebuildGimmickPanes(void* self) {
     u32 band = 0;
     for (u32 k = 1; k <= rowCount; k++) {
         s16 v = BdatGetS16Direct(spMiniMapBdat, "height", k);
-        ml::CVec3* pppos = ((MiniMapObj*)((u8*)player + 0x3E9C))->GetPos();
+        ml::CVec3* pppos = player->CfObject_getPosVector();
         if ((f64)v > pppos->y) {
             band = k;
             break;
@@ -2463,17 +2403,17 @@ void MiniMapRebuildGimmickPanes(void* self) {
             // Global move-object list: match display id (+ valid check when
             // the row is flagged), then require the object to sit in the
             // player's height band.
-            MiniMapList* list = (MiniMapList*)getReslistB68();
-            for (MiniMapListNode* node = list->head->next; node != list->head;
-                 node = node->next) {
-                MiniMapObj* o = (MiniMapObj*)node->object;
-                if (o->m8C != (u16)dispId) continue;
-                if (view->field_0x270[i] != 0 || o->v160() != 0) {
+            reslist<cf::CfObject*>* list = getReslistB68();
+            for (_reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext; node != list->mStartNodePtr;
+                 node = node->mNext) {
+                cf::CfObject* o = node->mItem;
+                if (o->unk8C_3 != (u16)dispId) continue;
+                if (view->field_0x270[i] != 0 || o->CfObject_checkSubReady() != 0) {
                     ml::CVec3* opos;
                     bool hit = false;
                     for (u32 k = 1; k <= rowCount; k++) {
                         s16 v = BdatGetS16Direct(spMiniMapBdat, "height", k);
-                        opos = o->GetPos();
+                        opos = o->CfObject_getPosVector();
                         if ((f64)v > opos->y) {
                             if (band == k) hit = true;
                             break;
@@ -2484,7 +2424,7 @@ void MiniMapRebuildGimmickPanes(void* self) {
                     view->field_0x5D4[cnt].x = opos->x;
                     view->field_0x5D4[cnt].y = opos->y;
                     view->field_0x5D4[cnt].z = opos->z;
-                    sprintf(buf, "pic_obj%d", o->m74);
+                    sprintf(buf, "pic_obj%d", o->field_0x74);
                     found = true;
                     break;
                 }
@@ -2493,19 +2433,19 @@ void MiniMapRebuildGimmickPanes(void* self) {
         }
         case 2: {
             // Second list, filtered by flags bits 0x10000/0x20000.
-            MiniMapList* list = (MiniMapList*)getReslistBC8();
-            for (MiniMapListNode* node = list->head->next; node != list->head;
-                 node = node->next) {
-                MiniMapObj* o = (MiniMapObj*)node->object;
-                u32 flg = o->m64;
+            reslist<cf::CfObject*>* list = getReslistBC8();
+            for (_reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext; node != list->mStartNodePtr;
+                 node = node->mNext) {
+                cf::CfObject* o = node->mItem;
+                u32 flg = o->unk64;
                 if (!(flg & 0x20000) && !(flg & 0x10000)) continue;
-                if (o->m8C != (u16)dispId) continue;
-                if (view->field_0x270[i] != 0 || o->v160() != 0) {
+                if (o->unk8C_3 != (u16)dispId) continue;
+                if (view->field_0x270[i] != 0 || o->CfObject_checkSubReady() != 0) {
                     ml::CVec3* opos;
                     bool hit = false;
                     for (u32 k = 1; k <= rowCount; k++) {
                         s16 v = BdatGetS16Direct(spMiniMapBdat, "height", k);
-                        opos = o->GetPos();
+                        opos = o->CfObject_getPosVector();
                         if ((f64)v > opos->y) {
                             if (band == k) hit = true;
                             break;
@@ -2516,7 +2456,7 @@ void MiniMapRebuildGimmickPanes(void* self) {
                     view->field_0x5D4[cnt].x = opos->x;
                     view->field_0x5D4[cnt].y = opos->y;
                     view->field_0x5D4[cnt].z = opos->z;
-                    sprintf(buf, "pic_point%d", o->m74);
+                    sprintf(buf, "pic_point%d", o->field_0x74);
                     found = true;
                     break;
                 }

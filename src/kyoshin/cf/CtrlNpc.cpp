@@ -98,7 +98,7 @@ void CtrlNpcSetAction(cf::CtrlNpc* npc, u32 param) {
             ml::CVec3 diff = v;
             const nw4r::math::VEC3* pd =
                 reinterpret_cast<const nw4r::math::VEC3*>(&diff);
-            if (reinterpret_cast<cf::CfObject*>(npc->mField28)->CfObject_checkSubReady(&v) != 0 &&
+            if (reinterpret_cast<cf::CfObject*>(npc->mField28)->CfObject_checkSubReady() != 0 &&
                 (gmPauseFlags & 0x04000000) == 0) {
                 f32 len2 = nw4r::math::VEC3LenSq(pd);
                 if (len2 < 4.0f) {
@@ -212,7 +212,7 @@ bodyStart:
                 goto noMove;
             // Offset query takes the action kind (retail reuses r4 holding
             // the halfword unchanged).
-            if (reinterpret_cast<cf::CfObject*>(this->mField28)->CfObject_checkSubReady(reinterpret_cast<const ml::CVec3*>(act)) != 0 ||
+            if (reinterpret_cast<cf::CfObject*>(this->mField28)->CfObject_checkSubReady() != 0 ||
                 (NpcCharView(this->mField28)->field_68 & 0x2000) != 0) {
                 int be = this->field_BE;
                 if (be >= 0) {

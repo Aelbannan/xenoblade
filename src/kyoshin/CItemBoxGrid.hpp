@@ -421,7 +421,6 @@ namespace cf { class CfObjectMove; class CfObjectPc; }
 void CfObjectPc_setupFrame(cf::CfObjectPc* obj, u32 arg);
 extern "C" void func_80043E88(void*, int);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-extern "C" u32 CtrlObjectParam_GetArtsDataWord(void*);
 extern "C" u16 ArrayGet12(const unsigned short*, unsigned char);
 char* getErrMesText16(void);
 char* getErrMesText15(void);
@@ -450,7 +449,6 @@ extern "C" CBaseCur* __ct__CCur11(void*, void*);
 extern "C" void initPresentWin(void*, void*);
 
 // ---- UnequipPartyItem imports/helpers ----
-void CtrlObjectParam_SyncParamFromActor(void*);
 
 // ---- CItemBoxGrid ctor: mirror shapes of the sub-blocks copied by value out
 // of the CItemBoxInfo/CNumSelect/CExchangeWin stack temporaries and

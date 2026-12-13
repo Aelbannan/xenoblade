@@ -1583,8 +1583,8 @@ void CMenuGetItemMulti::ShowEquipped(int arg2,
 
     if ((vbb & 4) != 0) {
         cf::CtrlObjectParamEntry* mgr = CtrlObjectParam_GetCharEntry(1);
-        w1 = 1.4f * (f32)(int)(w1 * (u16)CtrlObjectParam_GetArtsDataWord(mgr));
-        w2 = 1.5f * (f32)(int)(w2 * (u16)CtrlObjectParam_GetArtsDataWord(mgr));
+        w1 = 1.4f * (f32)(int)(w1 * (u16)mgr->getArtsDataWord());
+        w2 = 1.5f * (f32)(int)(w2 * (u16)mgr->getArtsDataWord());
         if (w1 >= 999) {
             w1 = 999;
         }
@@ -1984,7 +1984,7 @@ void CMenuGetItemMulti::ShowCat13(int arg2) {
     u8 getArts = BdatGetU8Direct((const void*)tbl, "get_arts", tableId);
     u8 artIdx = BdatGetU8ByTableKey("pc_arts", "idx", getArts);
     cf::CtrlObjectParamEntry* lookup = CtrlObjectParam_GetCharEntry(pcType);
-    u8 row = (u8)CtrlObjectParam_GetCurrentRowKey(lookup);
+    u8 row = (u8)lookup->getCurrentRowKey();
     cf::CtrlObjectParamArtsState* art = &lookup->artsRows[row].arts[artIdx];
     char* rankName = BdatTouchStringCell("MNU_item", "name", 0x2c);
 

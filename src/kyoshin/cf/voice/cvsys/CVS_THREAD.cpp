@@ -1,4 +1,5 @@
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/action/CActParamAnimForeign.hpp"
@@ -183,7 +184,7 @@ static inline bool isRowOneMode(cf::CfObjectActor* actor) {
     if (HpVoice_MapSubState(actor) != 4) {
         return false;
     }
-    return CtrlObjectParam_GetCurrentRowKey(CtrlObjectParam_GetCharEntry(4)) == 1;
+    return CtrlObjectParam_GetCharEntry(4)->getCurrentRowKey() == 1;
 }
 
 static inline cf::CfObjectMove* actorVoice(cf::CfObjectActor* actor) {

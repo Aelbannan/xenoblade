@@ -3274,7 +3274,7 @@ void UI::CPassiveSkillLine::syncEquipState() {
             }
         }
     }
-    CtrlObjectParam_SyncParamFromActor(data);
+    data->syncParamFromActor();
     if ((s8)field_F3 < 3) {
         u32 names[3] = {0x10, 0x100000, 0x200000};
         CfEnumListHolder holder;

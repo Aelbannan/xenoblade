@@ -257,7 +257,7 @@ void ArtsCharList_build(SArtsSub8022FA58* slotCursor) {
     for (u8 i = 0; i < count; i++) {
         u8 v = GetCollectedFlagByte(i);
         if (v > 8) continue;
-        if (v == 4 && CtrlObjectParam_GetCurrentRowKey(CtrlObjectParam_GetCharEntry(v)) != 0) continue;
+        if (v == 4 && CtrlObjectParam_GetCharEntry(v)->getCurrentRowKey() != 0) continue;
         u8 idx = slotCursor->field_0x21;
         slotCursor->field_0x19[idx] = v;
         slotCursor->field_0x21 = idx + 1;
@@ -550,7 +550,7 @@ void artsSyncSlots(SArtsSub8022FA58* slotCursor, u8 v) {
         case 0:
             break;
         case 1:
-            if (CtrlObjectParam_GetCurrentRowKey(CtrlObjectParam_GetCharEntry(1)) == 0) {
+            if (CtrlObjectParam_GetCharEntry(1)->getCurrentRowKey() == 0) {
                 msg = 1;
             } else {
                 msg = 2;
@@ -715,7 +715,7 @@ void artsClaimSlot(SArtsSub8022FA58* slotCursor,
         // value back into the cursor-0x20 slot (clearing both entries).
         root = CtrlObjectParam_GetCharEntry(slotCursor->field_0x26);
         elems = root->artsRows;
-        arts = (u8)CtrlObjectParam_GetCurrentRowKey(root);
+        arts = (u8)root->getCurrentRowKey();
         flag = (sArtsDemoModeFlag[0] != 0) || (slotCursor->field_0x26 != 1);
         c20 = slotCursor->field_0x20;
         sel = (flag == 0);
@@ -735,7 +735,7 @@ void artsClaimSlot(SArtsSub8022FA58* slotCursor,
         // 0x20), clear the previous owner when it held a smaller value.
         root = CtrlObjectParam_GetCharEntry(slotCursor->field_0x26);
         elems = root->artsRows;
-        arts = (u8)CtrlObjectParam_GetCurrentRowKey(root);
+        arts = (u8)root->getCurrentRowKey();
         if (slotCursor->field_0x27 != 0) {
             cur = slotCursor->field_0x21;
         } else {
@@ -780,14 +780,14 @@ u8 artsReadSelId(SArtsSub8022FA58* slotCursor) {
     cf::CtrlObjectParamEntry* root = CtrlObjectParam_GetCharEntry(slotCursor->field_0x26);
     root->mParam.CActorParam_getArtsSet();
     cf::CtrlObjectParamArtsRow* elems = root->artsRows;
-    u8 arts = (u8)CtrlObjectParam_GetCurrentRowKey(root);
+    u8 arts = (u8)root->getCurrentRowKey();
     u8 result = 0;
     u8 mode = slotCursor->field_0x20;
     if ((s32)mode == 4) {
         switch (slotCursor->field_0x26) {
         case 1:
             // Branchy form: retail emits cmpwi/bne around two constant arms.
-            if (CtrlObjectParam_GetCurrentRowKey(CtrlObjectParam_GetCharEntry(1)) == 0) {
+            if (CtrlObjectParam_GetCharEntry(1)->getCurrentRowKey() == 0) {
                 result = 1;
             } else {
                 result = 2;
@@ -863,7 +863,7 @@ u8 artsAvailFlag(SArtsSub8022FA58* slotCursor) {
     cf::CtrlObjectParamEntry* root = CtrlObjectParam_GetCharEntry(slotCursor->field_0x26);
     root->mParam.CActorParam_getArtsSet();
     cf::CtrlObjectParamArtsRow* elems = root->artsRows;
-    u8 arts = (u8)CtrlObjectParam_GetCurrentRowKey(root);
+    u8 arts = (u8)root->getCurrentRowKey();
     u8 result = 0;
     u8 idx = slotCursor->field_0x20;
     if ((s32)idx != 4) {
@@ -893,7 +893,7 @@ u32 ArtsSlot_isWindowEmpty(SArtsSub8022FA58* slotCursor) {
     cf::CtrlObjectParamEntry* root = CtrlObjectParam_GetCharEntry(slotCursor->field_0x26);
     root->mParam.CActorParam_getArtsSet();
     cf::CtrlObjectParamArtsRow* base = root->artsRows;
-    u8 arts = (u8)CtrlObjectParam_GetCurrentRowKey(root);
+    u8 arts = (u8)root->getCurrentRowKey();
     u8 b = 0;
     if (sArtsDemoModeFlag[0] != 0 || slotCursor->field_0x26 != 1) {
         b = 1;
@@ -1308,7 +1308,7 @@ void artsFillTable(SArts322BC* table, u8 arg) {
     cf::CtrlObjectParamArtsRow* elems = root->artsRows;
     SArts320C0Block tmp;
     tmp = lbl_eu_8050ABFC;
-    u32 charIdx = CtrlObjectParam_GetCurrentRowKey(root);
+    u32 charIdx = root->getCurrentRowKey();
     SArts320C0Entry* p = (SArts320C0Entry*)&tmp + arg;
     // Demo/default override: first character gets a fixed starting art.
     if (sArtsDemoModeFlag[0] == 0 && arg == 1) {
@@ -1421,7 +1421,7 @@ void ArtsTable_bumpUsage(SArts322BC* table, int key) {
         cf::CtrlObjectParamEntry* root = CtrlObjectParam_GetCharEntry(table->field_0x26);
         root->mParam.CActorParam_getArtsSet();
         base = root->artsRows;
-        u8 arts = (u8)CtrlObjectParam_GetCurrentRowKey(root);
+        u8 arts = (u8)root->getCurrentRowKey();
         u8* row = &table->mTable[((int)table->field_0x21 + (int)table->field_0x20) << 4];
         // Usage counters live as byte pairs inside the arts element block,
         // indexed by arts*0x49 + row-slot*2; low byte mirrors into the row.
@@ -1429,7 +1429,7 @@ void ArtsTable_bumpUsage(SArts322BC* table, int key) {
         *p += 1;
         row[2] = *p;
         SysWinLog_ScanGrid((u8*)base);
-        CtrlObjectParam_SyncParamFromActor(root);
+        root->syncParamFromActor();
         artsRenderRow((SArts327B0*)table);
         ArtsTableCursor_refresh((SArts327B0*)table);
     } else {
@@ -1440,7 +1440,7 @@ void ArtsTable_bumpUsage(SArts322BC* table, int key) {
         base = root->artsRows;
         // Call first, truncate after reading count: retail emits the count
         // load ahead of the arts clrlwi.
-        int raw = CtrlObjectParam_GetCurrentRowKey(root);
+        int raw = root->getCurrentRowKey();
         u8 count = table->field_0x12C;
         u8 arts = (u8)raw;
         u8* row = 0;
@@ -1455,7 +1455,7 @@ void ArtsTable_bumpUsage(SArts322BC* table, int key) {
         *p += 1;
         row[2] = *p;
         SysWinLog_ScanGrid((u8*)base);
-        CtrlObjectParam_SyncParamFromActor(root);
+        root->syncParamFromActor();
         artsRenderRow((SArts327B0*)table);
         ArtsTableCursor_refresh((SArts327B0*)table);
     }
@@ -2386,7 +2386,7 @@ void CMenuArtsSet_confirmLockedArt(CArtsList* artsList) {
     if (artsList->mSubObj148.field_0x27 != 0) return;
     u8 v = ArtsCharList_getId((SArtsSub8022FA58*)&artsList->mSubObj124, artsList->mSubObj124.field_0x14);
     if (v != 1) return;
-    if (CtrlObjectParam_GetCurrentRowKey(CtrlObjectParam_GetCharEntry(1)) != 0) return;
+    if (CtrlObjectParam_GetCharEntry(1)->getCurrentRowKey() != 0) return;
     if (ArtsSlot_isWindowEmpty((SArtsSub8022FA58*)&artsList->mSubObj148) != 0) {
         CMenuArtsSet_armSysWin(artsList);
         return;
@@ -2523,7 +2523,7 @@ int CMenuArtsSet_isLockedArtOpen(SArts34D14* obj) {
     if ((int)obj->field_0x168 != 4) return 0;
     u8 v = ArtsCharList_getId(&obj->mSubObj124, obj->mSubObj124.field_0x14);
     if (v != 1) return 0;
-    return CtrlObjectParam_GetCurrentRowKey((void*)CtrlObjectParam_GetCharEntry(v)) == 0;
+    return CtrlObjectParam_GetCharEntry(v)->getCurrentRowKey() == 0;
 }
 
 int CMenuArtsSet_isDemoLockedArt(SArts34D14* obj) {

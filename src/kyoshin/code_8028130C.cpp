@@ -13,6 +13,7 @@
 #define CTTASK_INLINE_DTOR
 #define IUIWINDOW_INLINE_DTOR
 #include <nw4r/lyt/lyt_drawInfo.h>
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "monolib/lib/CLibLayout.hpp"
@@ -692,7 +693,7 @@ extern "C" void SysWinLog_ScanDeviceOwners(cf::CActorParam* device) {
                 }
             }
         } else if (h == 4) {
-            result = (CtrlObjectParam_GetCurrentRowKey(CtrlObjectParam_GetCharEntry(4)) == 1);
+            result = (CtrlObjectParam_GetCharEntry(4)->getCurrentRowKey() == 1);
         } else {
             result = 0;
         }

@@ -789,7 +789,7 @@ int CArtsInfo::CalcDmg52() {
                 u8 b = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spItmWpnListFileData, (char*)"flag", id);
                 if ((b & 4) != 0) {
                     // u16 local: retail masks the scale at definition (clrlwi in r3).
-                    u16 base = (u16)CtrlObjectParam_GetArtsDataWord(obj);
+                    u16 base = (u16)obj->getArtsDataWord();
                     hp = 1.4f * (float)(hp * base);
                     if (hp >= 0x3e7) hp = 0x3e7;  // unsigned cmpli, clamp 999
                 }
@@ -818,7 +818,7 @@ int CArtsInfo::CalcDmg53() {
                 u8 b = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spItmWpnListFileData, (char*)"flag", id);
                 if ((b & 4) != 0) {
                     // u16 local: retail masks the scale at definition (clrlwi in r3).
-                    u16 base = (u16)CtrlObjectParam_GetArtsDataWord(obj);
+                    u16 base = (u16)obj->getArtsDataWord();
                     hp = 1.5f * (float)(hp * base);
                     if (hp >= 0x3e7) hp = 0x3e7;
                 }
@@ -967,7 +967,7 @@ void CArtsInfo::FmtRow01(u8 arg2, int arg3) {
     char buf3[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
     char* s2 = GetSkillStr(arg2);
-    CtrlObjectParam_GetCurrentRowKey(CtrlObjectParam_GetCharEntry(field_0x54));
+    CtrlObjectParam_GetCharEntry(field_0x54)->getCurrentRowKey();
     BdatGetU8ByTableKey((char*)"pc_arts", (char*)"idx", field_0x55);
     u8 v = BdatGetU8ByTableKey((char*)"pc_arts", (char*)"recast", field_0x55);
     u8 w = BdatGetU8ByTableKey((char*)"pc_arts", (char*)"glow_recast", field_0x55);

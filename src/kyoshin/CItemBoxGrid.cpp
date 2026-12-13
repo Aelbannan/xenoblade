@@ -275,24 +275,23 @@ void CArtsBookItem::Rebuild() {
         u8 pc = BdatGetU8Direct(bdat, "pc_type", i);
         u8 arts = BdatGetU8Direct(bdat, "get_arts", i);
         u8 slot = BdatGetU8ByTableKey("pc_arts", "idx", arts);
-        // Arts-learn bits: one 0x49-byte block per character row, two bytes
-        // per arts slot.
-        u8* charData = (u8*)CtrlObjectParam_GetCharEntry(pc);
-        u8* rowData = charData + (u8)CtrlObjectParam_GetCurrentRowKey(charData) * 0x49;
-        u8* cell = rowData + slot * 2;
+        // Learn state of the art in the character's current arts row.
+        cf::CtrlObjectParamEntry* charData = CtrlObjectParam_GetCharEntry(pc);
+        cf::CtrlObjectParamArtsState* cell =
+            &charData->artsRows[(u8)charData->getCurrentRowKey()].arts[slot];
         switch (memoryType) {
         case 1:
-            if (cell[0xE8] != 0) {
+            if (cell->mLevel != 0) {
                 PushUniqueItemId(i);
             }
             break;
         case 2:
-            if ((cell[0xE9] >> 7) & 1) {
+            if ((cell->mFlags >> 7) & 1) {
                 PushUniqueItemId(i);
             }
             break;
         case 3:
-            if ((cell[0xE9] >> 6) & 1) {
+            if ((cell->mFlags >> 6) & 1) {
                 PushUniqueItemId(i);
             }
             break;
@@ -2190,7 +2189,7 @@ float CItemBoxGridFull::GetItemValueFloat(void* entry) {
     // Bit 2 of the weapon flags scales the damage by character 1's arts data
     // word (x1.5), capped at 999.
     if (BdatGetU8Direct(wpn, "flag", id) & 4) {
-        int mul = val * (u16)CtrlObjectParam_GetArtsDataWord(CtrlObjectParam_GetCharEntry(1));
+        int mul = val * (u16)CtrlObjectParam_GetCharEntry(1)->getArtsDataWord();
         val = 1.5f * mul;
         if (val >= 999) val = 999;
     }
@@ -3887,7 +3886,7 @@ void CItemBoxGrid::DispatchSubmenuConfirm() {
 
         if (cf::CfGameManager::isResourceFlagSet(nameIdx & 0xFF)) {
             cf::CtrlObjectParamEntry* save = CtrlObjectParam_GetCharEntry(nameIdx & 0xFF);
-            u32 cnt = CtrlObjectParam_GetCurrentRowKey(save) & 0xFF;
+            u32 cnt = save->getCurrentRowKey() & 0xFF;
             // Learn state of art `tbl` in the character's current arts row.
             cf::CtrlObjectParamArtsState* rec = &save->artsRows[cnt].arts[tbl & 0xFF];
             u32 seenNew = 0;
@@ -4866,16 +4865,16 @@ void CItemBoxGrid::func_801D0BD8() {
 // scan list initializer copy out of the loop) and clears the owning
 // slot via the item's vtable+0x44 method; equipment categories (2, 4-8)
 // compare the member's slot field and clear it with the dedicated setter.
-// A match (or any non-equipment category) then runs one camera/enum-list
-// pass that finds the on-screen move object for that player and detaches it;
-// category 3 without a match just continues to the next pass.
+// Category 3 returns as soon as one item was cleared (no camera pass). An
+// equipment match syncs the member's param from its actor, then runs one
+// camera/enum-list pass that finds the on-screen move object for that player
+// and detaches it, and returns.
 void CItemBoxGrid::UnequipPartyItem(int kind, int id) {
-    int found;  // only assigned in the category-3 arm; stale elsewhere
     u8 pass;
     for (pass = 1; pass <= 8; pass++) {
         cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(pass);
         if (kind == 3) {
-            found = 0;
+            int found = 0;
             u8 cats[6] = {2, 4, 5, 6, 7, 8};
             u8 i;
             for (i = 0; i < 6; i++) {
@@ -4903,7 +4902,7 @@ void CItemBoxGrid::UnequipPartyItem(int kind, int id) {
                 }
                 if (found) break;
             }
-            if (!found) continue;
+            if (found) return;
         } else {
             // Equipment slots: only a member actually wearing `id` proceeds.
             switch (kind) {
@@ -4944,30 +4943,30 @@ void CItemBoxGrid::UnequipPartyItem(int kind, int id) {
                 break;
             }
             }
-        }
-        // Camera pass: filter the scene enum list by this player and detach
-        // its move object when the player index matches.
-        CtrlObjectParam_SyncParamFromActor((void*)found);
-        u32 names[3] = {0x10, 0x100000, 0x200000};
-        CfEnumListHolder holder;
-        u8 i;
-        for (i = 0; i < 3; i++) {
-            holder.get()->startEnumObjects(names[i], 0);
-            cf::CfObjEnumList* list = holder.get();
-            if (list->mObjList.mCount >= 1) {
-                list = holder.get();
-                cf::CfObjEnumList::sObjInfo* slot = list->getEntryAt(0);
-                if (slot->object) {
-                    cf::CfObjectMove* move = static_cast<cf::CfObjectMove*>(slot->object);
-                    cf::CfObjectPc* mv = getCfObjectPc(move);
-                    if ((u8)pass == move->unk8C_3) {
-                        CfObjectPc_setupFrame(mv, 0);
-                        break;
+            obj->syncParamFromActor();
+            // Camera pass: filter the scene enum list by this player and detach
+            // its move object when the player index matches.
+            u32 names[3] = {0x10, 0x100000, 0x200000};
+            CfEnumListHolder holder;
+            u8 i;
+            for (i = 0; i < 3; i++) {
+                holder.get()->startEnumObjects(names[i], 0);
+                cf::CfObjEnumList* list = holder.get();
+                if (list->mObjList.mCount >= 1) {
+                    list = holder.get();
+                    cf::CfObjEnumList::sObjInfo* slot = list->getEntryAt(0);
+                    if (slot->object) {
+                        cf::CfObjectMove* move = static_cast<cf::CfObjectMove*>(slot->object);
+                        cf::CfObjectPc* mv = getCfObjectPc(move);
+                        if ((u8)pass == move->unk8C_3) {
+                            CfObjectPc_setupFrame(mv, 0);
+                            break;
+                        }
                     }
                 }
             }
+            return;
         }
-        return;
     }
 }
 
@@ -5027,7 +5026,7 @@ u32 CItemBoxGrid::IsItemTeachable(u32 kind) {
     u8 unk = BdatGetU8Direct((const void*)bdat, (const char*)"get_arts", (u16)shortKind);
     v = BdatGetU8ByTableKey((const char*)"pc_arts", (const char*)"idx", unk);
     cf::CtrlObjectParamEntry* lookup = CtrlObjectParam_GetCharEntry(charId);
-    u8 row = (u8)CtrlObjectParam_GetCurrentRowKey(lookup);
+    u8 row = (u8)lookup->getCurrentRowKey();
     cf::CtrlObjectParamArtsState* entry = &lookup->artsRows[row].arts[v];
     switch (flag) {
     case 1:

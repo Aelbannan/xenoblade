@@ -39,6 +39,4 @@ extern "C" void CtrlObjectParam_SetEquipSlot1(cf::CtrlObjectParamEntry* entry, s
 extern "C" void CtrlObjectParam_SetEquipSlot4(cf::CtrlObjectParamEntry* entry, s32 item);
 extern "C" void CtrlObjectParam_SetEquipSlot5(cf::CtrlObjectParamEntry* entry, s32 item);
 // Current arts row key of a character entry (stats[5] +0x1C).
-extern "C" u32 CtrlObjectParam_GetCurrentRowKey(void* entry);
 extern "C" int* CtrlObjectParam_GetSlotTableBase();
-void CtrlObjectParam_SyncParamFromActor(void* self);

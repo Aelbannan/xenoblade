@@ -1,5 +1,6 @@
 #include "kyoshin/CSystemWindowApi.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/CUICfManager.hpp"
 #include "monolib/scn/CScnNw4r.hpp"
 #include "kyoshin/CSysWinBuff.hpp"
@@ -362,10 +363,6 @@ int CUICfManager_isWorldMapBusy(CUICfManager* singleton) {
 u32 CMenuGetItem_CreateSingle(CProcess*, u32, u16);
 void UIWin_CreateQuestWin(int, int, int);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-// Same caller-shape as the decl in include/kyoshin/cf/CfGameManager.hpp
-// (defining TU: cf/CtrlObjectParam.cpp); declared here because including
-// CfGameManager.hpp pulls conflicting flat decls into this TU.
-void CtrlObjectParam_ApplyArtsRankUp(void*, u32, u32, u32);
 void* gQuestBdatTables[];
 u8 lbl_eu_805000A8[];
 u16 lbl_eu_804FFFDC[];
@@ -539,8 +536,8 @@ range_312c_31f3: {
             goto party_check;
         party_body:
             {
-                void* r = CtrlObjectParam_GetCharEntry((u16)i);
-                CtrlObjectParam_ApplyArtsRankUp(r, ret2, 0, 0);
+                cf::CtrlObjectParamEntry* r = CtrlObjectParam_GetCharEntry((u16)i);
+                r->applyArtsRankUp(ret2, 0, 0);
                 i++;
             }
         party_check:

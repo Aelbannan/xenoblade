@@ -200,7 +200,6 @@ void NandImageMake(void* buf, bool flag);
 class CScn;
 
 CScn* CfRes_getScene();
-extern "C" u32 CtrlObjectParam_GetArtsDataWord(u32);
 extern char lbl_eu_8050B470[];
 extern "C" u8* CtrlRemote_GetFileEventIds();
 extern "C" void KizunagramUnpackChart(void* src, void* dst);
@@ -830,8 +829,8 @@ u16 NandSaveBuild(CfNandSaveSource* source, CfNandSaveBuf* buf, u8 slot) {
     for (u32 i = 0; i < 2; i++) {
         buf->mRecord[i] = source->mRecord[i];
     }
-    u32 charEntry = (u32)CtrlObjectParam_GetCharEntry(buf->mRecord[0].w[0] >> 16);
-    buf->field64 = (u16)CtrlObjectParam_GetArtsDataWord(charEntry);
+    cf::CtrlObjectParamEntry* charEntry = CtrlObjectParam_GetCharEntry(buf->mRecord[0].w[0] >> 16);
+    buf->field64 = (u16)charEntry->getArtsDataWord();
     buf->field66 = slot;
     const char* col = lbl_eu_8050B470 + 0x12;
     const u8* name = (const u8*)getBdatStringColumnValue(::cf::CfBdat::spBtlPcListFileData, col, buf->mRecord[0].w[0]);

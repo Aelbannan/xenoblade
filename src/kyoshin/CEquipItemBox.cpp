@@ -1267,7 +1267,7 @@ double CEquipItemGrid::getEIBProgress(CItemInstance* item) {
     u8 v2 = BdatGetU8Direct((const void*)g, "flag", kind);
     if (v2 & 4) {
         cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(1);
-        u16 n = (u16)CtrlObjectParam_GetArtsDataWord(obj);
+        u16 n = (u16)obj->getArtsDataWord();
         result = 1.5f * (f32)(int)(result * n);
         if (result >= 0x3E7) result = 0x3E7;
     }
@@ -2140,7 +2140,7 @@ void CEquipItemBox::handleEIBConfirm() {
                         CtrlObjectParam_SetEquipSlot4(entry, itemId);
                         break;
                     }
-                    CtrlObjectParam_SyncParamFromActor(entry);
+                    entry->syncParamFromActor();
                     playUISound(18);
                     nw4r::lyt::Pane* pane = field_38->GetRootPane()->FindPaneByName("nul_inf", true);
                     if (pane != 0) {
@@ -2201,7 +2201,7 @@ void CEquipItemBox::handleEIBConfirm() {
                 CtrlObjectParam_SetEquipSlot4(entry, itemId);
                 break;
             }
-            CtrlObjectParam_SyncParamFromActor(entry);
+            entry->syncParamFromActor();
             playUISound(18);
             nw4r::lyt::Pane* pane = field_38->GetRootPane()->FindPaneByName("nul_inf", true);
             if (pane != 0) {
@@ -3429,8 +3429,8 @@ void CEquipItemBox::rebuildEIBEquipPage(int a, int b) {
     u8 flag92 = BdatGetU8Direct((const void*)g, "flag", kind2);
     if (flag92 & 4) {
         cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(1);
-        rateA = 1.4f * (f32)(int)(rateA * (u32)CtrlObjectParam_GetArtsDataWord(obj));
-        rateB = 1.5f * (f32)(int)(rateB * (u32)CtrlObjectParam_GetArtsDataWord(obj));
+        rateA = 1.4f * (f32)(int)(rateA * (u32)obj->getArtsDataWord());
+        rateB = 1.5f * (f32)(int)(rateB * (u32)obj->getArtsDataWord());
         if (rateA >= 0x3e7) rateA = 0x3e7;
         if (rateB >= 0x3e7) rateB = 0x3e7;
     }
@@ -3867,7 +3867,7 @@ int CEquipItemBox::useEIBSelectedItem() {
                             CtrlObjectParam_SetEquipSlot4(owner, -1);
                             break;
                         }
-                        CtrlObjectParam_SyncParamFromActor(owner);
+                        owner->syncParamFromActor();
                         CfObjectPc_setupFrame(pc, 0);
                     } else {
                         u8 cats[6] = {2, 4, 5, 6, 7, 8};
@@ -3917,7 +3917,7 @@ int CEquipItemBox::useEIBSelectedItem() {
                 CtrlObjectParam_SetEquipSlot4(owner, -1);
                 break;
             }
-            CtrlObjectParam_SyncParamFromActor(owner);
+            owner->syncParamFromActor();
         } else {
             u8 cats[6] = {2, 4, 5, 6, 7, 8};
             int found = 0;

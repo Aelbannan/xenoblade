@@ -199,7 +199,6 @@ extern "C" void SplitU32ToS16s(void*, u32);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 // Shared retail declaration (same signature as CItemBoxGrid.hpp - MWCC
 // rejects differing extern "C" redeclarations as illegal overloading).
-extern "C" u32 CtrlObjectParam_GetArtsDataWord(void*);
 // Full-width return: retail callers keep the raw result in a register and
 // narrow explicitly ((u16) casts); a u16 decl forces an early clrlwi.
 // (CItem_kindPtr is declared by kyoshin/cf/CItem.hpp: the real 2-arg

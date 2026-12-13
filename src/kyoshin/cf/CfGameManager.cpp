@@ -347,9 +347,6 @@ extern "C" void bdatSetResRow(u32, u32);
 extern "C" int CtrlObjectParam_ValidateSlotRange();
 extern "C" int CtrlObjectParam_InsertSlotEntry(cf::CtrlObjectParamSlots* slots, int value, int type, int index);
 void CtrlObjectParam_CompactSlotArrays(u8* data);
-void CtrlObjectParam_RampEntryArtsLevel(void* entry, u16 val);
-extern "C" void CtrlObjectParam_ApplyArtsRankUp(void* entry, u32 value, u32 a, u32 b);
-void CtrlObjectParam_WriteArtsCounter(void* entry, u16 arg2);
 void mineResetAll();
 void resetHelpManager(cf::CHelpManager* object);
 extern float lbl_eu_806669C8;
@@ -2912,7 +2909,7 @@ void cf::CfGameManager::func_8007F1FC(void* inList, s32 mode) {
     for (int i = 1; i <= 8; ++i) {
         if (i != 3 && cf::CfGameManager::isResourceFlagSet(i)) {
             u16 c = static_cast<u16>(
-                CtrlObjectParam_GetArtsDataWord(CtrlObjectParam_GetCharEntry(static_cast<u16>(i))));
+                CtrlObjectParam_GetCharEntry(static_cast<u16>(i))->getArtsDataWord());
             ++count;
             total += c;
         }
@@ -2937,27 +2934,25 @@ void cf::CfGameManager::func_8007F1FC(void* inList, s32 mode) {
             cf::CtrlObjectParamEntry* obj =
                 CtrlObjectParam_GetCharEntry(static_cast<u16>(x));
             if (leader != 0 && x != 0x0b && CtrlRemote_TouchBitByArg(0x3508) == 0) {
-                CtrlObjectParam_RampEntryArtsLevel(obj, static_cast<u16>(leader));
+                obj->rampArtsLevel(static_cast<u16>(leader));
                 obj->refreshCharEntry(0);
-                CtrlObjectParam_ApplyArtsRankUp(obj, 0, gmJoinArtsPointTable[static_cast<u16>(x)], 0);
+                obj->applyArtsRankUp(0, gmJoinArtsPointTable[static_cast<u16>(x)], 0);
                 if (3 <= x && x <= 8) {
-                    u16 c = static_cast<u16>(CtrlObjectParam_GetArtsDataWord(obj));
-                    CtrlObjectParam_WriteArtsCounter(obj,
-                                  static_cast<u16>(c + seed + itembase - 1));
+                    u16 c = static_cast<u16>(obj->getArtsDataWord());
+                    obj->writeArtsCounter(static_cast<u16>(c + seed + itembase - 1));
                 }
             } else {
-                u16 c = static_cast<u16>(CtrlObjectParam_GetArtsDataWord(obj));
+                u16 c = static_cast<u16>(obj->getArtsDataWord());
                 if (x == 3) {
                     cf::CtrlObjectParamEntry* obj8 =
                         CtrlObjectParam_GetCharEntry(8);
-                    u16 c8 = static_cast<u16>(CtrlObjectParam_GetArtsDataWord(obj8));
+                    u16 c8 = static_cast<u16>(obj8->getArtsDataWord());
                     if (c < c8) {
                         c = c8;
                     }
                 }
                 if (x >= 3 && x <= 8) {
-                    CtrlObjectParam_WriteArtsCounter(obj,
-                                  static_cast<u16>(itembase + seed + c - 1));
+                    obj->writeArtsCounter(static_cast<u16>(itembase + seed + c - 1));
                 }
             }
             if (x == 8) {
@@ -4915,7 +4910,7 @@ void cf::CfGameManager::resetBattlePresentation() {
         cf::CfGameManager::queueCameraRequest(0x1E, 0, 0, 0, 0);
     } else {
         for (s32 i = 1; i <= 13; ++i) {
-            CtrlObjectParam_ActivateCharRow(CtrlObjectParam_GetCharEntry(static_cast<u16>(i)));
+            CtrlObjectParam_GetCharEntry(static_cast<u16>(i))->activateCharRow();
         }
         __dt__8023E448();
         CItem_rerankAllKinds();
@@ -5158,7 +5153,7 @@ extern "C" void func_80085978__Q22cf13CfGameManagerFv(int param) {
             gmPauseFlags &= ~0x800;
         }
         for (s32 i = 1; i <= 13; ++i) {
-            CtrlObjectParam_ActivateCharRow(CtrlObjectParam_GetCharEntry(static_cast<u16>(i)));
+            CtrlObjectParam_GetCharEntry(static_cast<u16>(i))->activateCharRow();
         }
 
         // Item-list sweep through getEffOwner's flag view. Retail table

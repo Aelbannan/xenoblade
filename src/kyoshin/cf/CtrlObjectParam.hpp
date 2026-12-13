@@ -16,22 +16,6 @@
 
 struct CItemExt;
 
-namespace cf {
-
-    // -- Opaque struct for CtrlObjectParam_InitEquipSlots -------------------------------------
-    //   6 s16s (set to -1) + 192-byte zeroed area.
-    struct CtrlObjectParamInit {
-        s16 field_00;
-        s16 field_02;
-        s16 field_04;
-        s16 field_06;
-        s16 field_08;
-        s16 field_0A;
-        u8  blob[192];
-    };
-
-} // namespace cf
-
 
 // C-ABI imports used by CtrlObjectParam_ClaimArtsSlotRow (bdat file lookup / bdat init hook).
 extern "C" void* Bdat_GetTable_AA34();
@@ -266,6 +250,8 @@ namespace cf {
         CtrlObjectParamArtsBlock* getStats(u32 index);
         // Re-derive stats[index] from the slot's item (or the entry's row ids).
         void refresh(u32 index, CtrlObjectParamEntry* entry);
+        // Empty every slot (items -1) and zero the stats blocks.
+        void init();
 
         s16 items[6];                        // +0x00 (entry +0x1C)
         CtrlObjectParamArtsBlock stats[6];   // +0x0C (entry +0x28)
@@ -330,6 +316,18 @@ namespace cf {
         void bumpArtsCounter(int arg4);
         // Re-apply the arts set after learning; non-zero when anything changed.
         int reapplyArtsSet();
+        // Run the actor/param init chain for the character row.
+        void activateCharRow();
+        // Low halfword of the arts data block's first word (arts level).
+        u32 getArtsDataWord();
+        // Ramp the arts stats up to level `val`.
+        void rampArtsLevel(u16 val);
+        // Copy the live actor's param back into mParam.
+        void syncParamFromActor();
+        void applyArtsRankUp(u32 value, u32 a, u32 b);
+        void writeArtsCounter(u16 arg2);
+        // Current arts row key (equip.stats[5] +0x1C; selects artsRows[]).
+        u32 getCurrentRowKey();
         // Equip-slot setters for slots 2/3/5 (slots 0/1/4 use the C-linkage
         // CtrlObjectParam_SetEquipSlot* helpers) and the equip-id getter.
         void setArgType2(s32 arg);

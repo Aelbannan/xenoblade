@@ -139,6 +139,5 @@ struct CfResBuffer;
 
 // Party-slot character-data lookups used by CfCmd_PartyRebuild.
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-void CtrlObjectParam_SyncParamFromActor(void* data);
 
 // CActParamAnim page-id query (retail unmangled name; same form as CtrlAct.hpp).

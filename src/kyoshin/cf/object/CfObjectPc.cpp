@@ -89,7 +89,7 @@ void CfObjectPc_setupFrame(cf::CfObjectPc* obj, u32 arg) {
         file = static_cast<BdatFileData*>(::cf::CfBdat::spBtlPcListFileData);
         col = 4;
         // Signed compare (cmpi) in retail.
-        if ((int)CtrlObjectParam_GetCurrentRowKey(data) == 1) {
+        if ((int)data->getCurrentRowKey() == 1) {
             col = 0xC;
         }
         // Union memory round-trip (same shape as CBattleState): MWCC homes

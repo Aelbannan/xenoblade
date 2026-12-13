@@ -513,7 +513,7 @@ int CEquipChange::RunMainFlow() {
     }
     // shared refresh: wake the bdat row, filter the scene's enemy list and
     // play the 0x76 sound.
-    CtrlObjectParam_SyncParamFromActor(obj);
+    obj->syncParamFromActor();
     if (field_99 < 3) {
         u32 names[3];
         // Post-increment loads fold the base materialization into the first

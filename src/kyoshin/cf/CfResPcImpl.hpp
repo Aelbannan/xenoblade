@@ -375,7 +375,6 @@ struct CfResCleanupEntry; void CfRes_cancelPendingRead(CfResCleanupEntry* child,
 extern "C" void CfRes_releaseCachedBase(cf::CfResPcLookupEntry* entry, bool cleanup);
 extern "C" ::CfFileEventIdsView* CtrlRemote_GetFileEventIds();
 extern "C" void func_8009EB2C(int a, int b, u8* c);
-void CtrlObjectParam_ActivateCharRow(void* object);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 extern "C" void CfScript_LoadSlot0(u8* name);
 extern "C" bool loadBdatTableCache__Q22cf13CfGameManagerFv(u8* manager, u32 first, u32 second);

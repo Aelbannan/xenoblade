@@ -5,7 +5,7 @@
 #include "kyoshin/IUICf.hpp"
 #include "kyoshin/CBaseCur.hpp"
 #include "kyoshin/CSysWin.hpp"
-#include "kyoshin/cf/CtrlObjectParamInit.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "monolib/scn/IScnRender.hpp"
 #include "monolib/lib/UnkClass_8045F564.hpp"
 
@@ -26,7 +26,7 @@ class CScn;
  *   0xB0  CCur18 mCursor (0x18)
  *   0xC8  item-block snapshot (0x12120)
  *   0x121E8  per-character entry headers (14 x 0x18)
- *   0x12338  cf::CtrlObjectParamInit mParams[14] (14 x 0xCC)
+ *   0x12338  cf::CtrlObjectParamEquipStats mParams[14] (14 x 0xCC)
  *   size 0x12E60
  */
 class CMenuGameClear : public IUICf, public IScnRender {
@@ -52,7 +52,7 @@ public:
     /* 0xB0 */ CCur18 mCursor;
     /* 0xC8 */ u8 mItemBlock[0x12120];       // copy of the item block (spItemBlock)
     /* 0x121E8 */ u8 mCharHeads[14][0x18];    // per-character entry header (+0x02)
-    /* 0x12338 */ cf::CtrlObjectParamInit mParams[14];
+    /* 0x12338 */ cf::CtrlObjectParamEquipStats mParams[14];
 }; // size: 0x12E60
 
 // Cursor input handlers for the two confirm windows (states 3 and 7).

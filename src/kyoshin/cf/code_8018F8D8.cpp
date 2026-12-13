@@ -193,7 +193,7 @@ int CfCmd_PartyRebuild(CFuncHost* host, u32 p1, u32 p2, u32 p3, u32 p4) {
         CtrlObjectParam_RecollectArtsRows(data);
         data->mParam.CActorParam_resetArtsStatus(NULL);
         data->mParam.CActorParam_commitArtsStatus(1);
-        CtrlObjectParam_SyncParamFromActor(data);
+        data->syncParamFromActor();
     }
 
     if (found != 0) {

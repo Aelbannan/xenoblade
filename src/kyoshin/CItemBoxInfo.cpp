@@ -134,7 +134,6 @@ struct LayoutRootPaneView {
     u8 _00[0x10];
     nw4r::lyt::Pane* rootPane10;
 };
-extern "C" u32 CtrlObjectParam_GetArtsDataWord(void*);
 extern "C" void* findObjB28ById(u32);
 extern "C" s32 RoundHalfAway0(float);
 extern void* CItemBlock_getPtr20E8();
@@ -593,9 +592,9 @@ CItemBoxCompRecord CItemBoxInfo::BuildCmpRecord(void* arg3) {
     rec.s3C = (u8)BdatGetU8Direct((const void*)global, "grd_rate", v2);
     if (BdatGetU8Direct((const void*)global, "flag", v2) & 4) {
         cf::CtrlObjectParamEntry* lookup = CtrlObjectParam_GetCharEntry(1);
-        u16 r = CtrlObjectParam_GetArtsDataWord(lookup);
+        u16 r = lookup->getArtsDataWord();
         rec.s2C = (s16)(1.4f * (f32)(rec.s2C * r));
-        u32 r2 = CtrlObjectParam_GetArtsDataWord(lookup);
+        u32 r2 = lookup->getArtsDataWord();
         rec.s2E = (s16)(1.5f * (f32)(rec.s2E * (u16)r2));
         if (rec.s2C >= 999) rec.s2C = 999;
         if (rec.s2E >= 999) rec.s2E = 999;
@@ -842,7 +841,7 @@ CItemBoxSelRec CItemBoxInfo::BuildSelRec(u32 item) {
     u8 key = BdatGetU8Direct((const void*)global, (char*)"get_arts", v2);
     u8 val = BdatGetU8ByTableKey((char*)"pc_arts", (char*)"idx", (u8)key);
     cf::CtrlObjectParamEntry* lookup = CtrlObjectParam_GetCharEntry((u8)count);
-    u8 cat = (u8)CtrlObjectParam_GetCurrentRowKey(lookup);
+    u8 cat = (u8)lookup->getCurrentRowKey();
     rec.flag2 = 0;
     cf::CtrlObjectParamArtsState* entry = &lookup->artsRows[cat].arts[val];
     switch (rec.category) {
@@ -4510,9 +4509,9 @@ CItemBoxCompRecord CItemBoxInfo2::BuildCmpRecord(void* arg3) {
         rec.s3C = (u8)BdatGetU8Direct((const void*)global, "grd_rate", v2);
         if (BdatGetU8Direct((const void*)global, "flag", v2) & 4) {
             cf::CtrlObjectParamEntry* lookup = CtrlObjectParam_GetCharEntry(1);
-            u16 r = CtrlObjectParam_GetArtsDataWord(lookup);
+            u16 r = lookup->getArtsDataWord();
             rec.s2C = (s16)(1.4f * (f32)(rec.s2C * r));
-            u32 r2 = CtrlObjectParam_GetArtsDataWord(lookup);
+            u32 r2 = lookup->getArtsDataWord();
             rec.s2E = (s16)(1.5f * (f32)(rec.s2E * (u16)r2));
             if (rec.s2C >= 999) rec.s2C = 999;
             if (rec.s2E >= 999) rec.s2E = 999;
@@ -4771,7 +4770,7 @@ CItemBoxSelRec CItemBoxInfo2::BuildSelRec(u32 item) {
     u8 key = BdatGetU8Direct((const void*)global, (char*)"get_arts", v2);
     u8 val = BdatGetU8ByTableKey((char*)"pc_arts", (char*)"idx", (u8)key);
     cf::CtrlObjectParamEntry* lookup = CtrlObjectParam_GetCharEntry((u8)count);
-    u8 cat = (u8)CtrlObjectParam_GetCurrentRowKey(lookup);
+    u8 cat = (u8)lookup->getCurrentRowKey();
     rec.flag2 = 0;
     cf::CtrlObjectParamArtsState* entry = &lookup->artsRows[cat].arts[val];
     switch (rec.category) {

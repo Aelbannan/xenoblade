@@ -1195,13 +1195,13 @@
   },
   "src/kyoshin/CItemBoxInfo.cpp": {
    "deref_arith": 48,
-   "extern_c_nonlbl_decl": 9,
+   "extern_c_nonlbl_decl": 8,
    "goto_count": 2,
    "ptr_arith": 50,
    "void_ptr": 141
   },
   "src/kyoshin/CItemBoxLine.cpp": {
-   "extern_c_nonlbl_decl": 13,
+   "extern_c_nonlbl_decl": 12,
    "goto_count": 9,
    "pseudo_member": 1,
    "self_params": 5,
@@ -1400,7 +1400,7 @@
    "goto_count": 199,
    "pseudo_member": 4,
    "ptr_arith": 11,
-   "void_ptr": 18
+   "void_ptr": 17
   },
   "src/kyoshin/CUIErrMesWin.cpp": {
    "extern_c_nonlbl_def": 1,
@@ -1580,11 +1580,11 @@
   },
   "src/kyoshin/cf/CfGameManager.cpp": {
    "deref_arith": 2,
-   "extern_c_nonlbl_decl": 217,
+   "extern_c_nonlbl_decl": 216,
    "extern_c_nonlbl_def": 69,
    "goto_count": 9,
    "ptr_arith": 7,
-   "void_ptr": 131
+   "void_ptr": 128
   },
   "src/kyoshin/cf/CfGimmick.cpp": {
    "extern_c_nonlbl_decl": 16,
@@ -1652,7 +1652,7 @@
   },
   "src/kyoshin/cf/CfNandManager.cpp": {
    "deref_arith": 1,
-   "extern_c_nonlbl_decl": 11,
+   "extern_c_nonlbl_decl": 10,
    "extern_c_nonlbl_def": 4,
    "goto_count": 1,
    "ptr_arith": 28,
@@ -1768,10 +1768,10 @@
   },
   "src/kyoshin/cf/CtrlObjectParam.cpp": {
    "extern_c_nonlbl_decl": 5,
-   "extern_c_nonlbl_def": 21,
-   "pseudo_member": 34,
+   "extern_c_nonlbl_def": 19,
+   "pseudo_member": 26,
    "ptr_arith": 1,
-   "void_ptr": 70
+   "void_ptr": 62
   },
   "src/kyoshin/cf/CtrlPc.cpp": {
    "goto_count": 24,
@@ -1865,12 +1865,12 @@
    "self_params": 1
   },
   "src/kyoshin/cf/object/CAIAction.cpp": {
-   "deref_arith": 24,
+   "deref_arith": 23,
    "extern_c_nonlbl_def": 5,
    "goto_count": 20,
-   "ptr_arith": 81,
+   "ptr_arith": 80,
    "self_params": 25,
-   "void_ptr": 74
+   "void_ptr": 72
   },
   "src/kyoshin/cf/object/CActorParam.cpp": {
    "deref_arith": 6,
@@ -2297,7 +2297,7 @@
   "src/kyoshin/menu/CMenuGCItem.cpp": {},
   "src/kyoshin/menu/CMenuGameClear.cpp": {
    "extern_c_nonlbl_decl": 1,
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "src/kyoshin/menu/CMenuGetItem.cpp": {
    "extern_c_nonlbl_decl": 2,
@@ -2332,7 +2332,6 @@
    "self_params": 29
   },
   "src/kyoshin/menu/CMenuLandTelop.cpp": {
-   "extern_c_nonlbl_def": 1,
    "self_params": 1
   },
   "src/kyoshin/menu/CMenuLvUp.cpp": {

@@ -343,7 +343,6 @@ int IsSkillItem(void*);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 // Item randomizer: reads the low 16 bits of the first word of the object
 // returned by CtrlObjectParam_GetCharEntry (cf/CtrlObjectParam TU; callers pass that obj).
-extern "C" u32 CtrlObjectParam_GetArtsDataWord(void*);
 // Item drop-rate helpers (code_80135FDC TU): name-table float probe and the
 // (rateA + rateB) clamp divisor shared by the equip-box/line stat displays.
 extern "C" void copyVEC3(void*, const void*);
@@ -437,7 +436,6 @@ void CfObjectPc_setupFrame(cf::CfObjectPc* obj, u32 arg);
 
 // Equipment-slot clear helpers (retail plain names; declared here instead of
 // pulling in the big cf/CtrlObjectParam headers).
-void CtrlObjectParam_SyncParamFromActor(void*);
 
 // Item-count / category-base readers (cf/CItem TU, retail plain names).
 extern "C" u32 CItemBlock_countKindSlots(u8);

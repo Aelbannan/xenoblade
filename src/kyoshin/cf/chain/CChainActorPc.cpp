@@ -1,5 +1,6 @@
 
 #include "kyoshin/cf/chain/CChainActorPc.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/chain/CChainTimer.hpp"
 #include "kyoshin/menu/code_8018C5FC.hpp"
 #include "kyoshin/code_8025FB10.hpp"
@@ -146,7 +147,7 @@ void CChainActorPc::setChainMode(u32 arg) {
     cond = 0;
     goto check_cond;
 state4:
-    cond = (CtrlObjectParam_GetCurrentRowKey(CtrlObjectParam_GetCharEntry(4)) == 1);
+    cond = (CtrlObjectParam_GetCharEntry(4)->getCurrentRowKey() == 1);
 check_cond:
     if (cond) {
         unk0->CActorParam_applyStoredArtsGauge();

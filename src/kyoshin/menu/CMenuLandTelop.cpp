@@ -37,7 +37,7 @@ CMenuLandTelop::CMenuLandTelop(CScn* scene, u16 opt, u8 param)
     : mScene(scene), field_88(0), field_8C(opt), field_8E(param), field_90(0),
       field_94(0.0f), field_98(0), field_DA(0), field_DC(0.0f), field_E0(0) {}
 
-extern "C" void CtrlObjectParam_ApplyArtsRankUp(void*, u32, u32, u32); void CMenuLandTelop::Init() {
+void CMenuLandTelop::Init() {
     buildTelopLayout(this);
     field_E0 = QstCnt_HasInstance_6B94();
     mField67 = 0;
@@ -143,13 +143,13 @@ void CMenuLandTelop::Move() {
                                        ((0.01f * (u32)(msgId * weight) > 0.0f) ? 0.5 : -0.5));
                     switch (kind) {
                     case 0:
-                        CtrlObjectParam_ApplyArtsRankUp((void*)data, frames, col0, col1);
+                        data->applyArtsRankUp(frames, col0, col1);
                         break;
                     case 1:
-                        CtrlObjectParam_ApplyArtsRankUp((void*)data, frames, col0, col1);
+                        data->applyArtsRankUp(frames, col0, col1);
                         break;
                     case 2:
-                        CtrlObjectParam_ApplyArtsRankUp((void*)data, frames, col0, col1);
+                        data->applyArtsRankUp(frames, col0, col1);
                         break;
                     }
                 }

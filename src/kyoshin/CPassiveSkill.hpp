@@ -400,7 +400,6 @@ extern BdatFileData* gpPassiveSkillEffectBdat;
 
 // Equipment lookup helpers for CPassiveSkillLine::syncEquipState (retail symbols unmangled;
 // same flat declarations as CItemBoxInfo.hpp / CEquipChange.hpp).
-void CtrlObjectParam_SyncParamFromActor(void*);
 
 namespace cf {
 class CfObjectMove;

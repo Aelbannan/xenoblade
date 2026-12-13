@@ -646,7 +646,6 @@ extern "C" void evtTeardownActive();
 void CCharVoiceMan_ClearFieldFlag();
 int NandQueueBusy();
 void* NandPartySnap();
-void CtrlObjectParam_ActivateCharRow(void* object);
 extern "C" int __dt__8023E448();
 void CItem_rerankAllKinds();
 void CItem_rerankAllKinds();
@@ -690,7 +689,6 @@ extern "C" int func_8009E574(cf::CtrlObjectParamSlots* gmObj, int value, int typ
 extern "C" void func_8009E838(u8* gmObj);
 s32 countCollepedia();
 extern "C" void CItem_famFlag(u32 v, u32 set);
-extern "C" u32 CtrlObjectParam_GetArtsDataWord(void* data);
 extern "C" void func_800A0860(void* data, u16 value);
 extern "C" void func_800A21F8(void* data, u32 a, u32 b, u32 c);
 extern "C" void func_800A2974(void* data, u16 value);

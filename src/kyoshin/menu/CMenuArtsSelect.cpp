@@ -14,6 +14,7 @@
 // The battle-manager singleton getter has ONE canonical declaration in
 // kyoshin/cf/CBattleManager.hpp; no rename guards are needed anymore.
 #include "kyoshin/cf/CActParamAnimGame.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/menu/CMenuBattleDamageSymbols.hpp"
@@ -2560,7 +2561,7 @@ void CMenuArtsSelect::refreshHelpText() {
         u16 mode = actor->mField3F28;
         switch (mode) {
         case 1:
-            if (CtrlObjectParam_GetCurrentRowKey(CtrlObjectParam_GetCharEntry(1)) == 0) {
+            if (CtrlObjectParam_GetCharEntry(1)->getCurrentRowKey() == 0) {
                 code = 1;
             } else {
                 code = 2;
@@ -2575,7 +2576,7 @@ void CMenuArtsSelect::refreshHelpText() {
         case 4:
         case 0xc:
             // arg is still the dispatch value here (retail emits no li)
-            if (CtrlObjectParam_GetCurrentRowKey(CtrlObjectParam_GetCharEntry(mode)) == 0) {
+            if (CtrlObjectParam_GetCharEntry(mode)->getCurrentRowKey() == 0) {
                 code = 0x29;
             } else {
                 code = 0x98;
@@ -2654,7 +2655,7 @@ void CMenuArtsSelect::refreshPaneTextures() {
         u32 code = 0;
         switch (mode) {
         case 1:
-            if (CtrlObjectParam_GetCurrentRowKey(CtrlObjectParam_GetCharEntry(1)) == 0) {
+            if (CtrlObjectParam_GetCharEntry(1)->getCurrentRowKey() == 0) {
                 code = 1;
             } else {
                 code = 2;
@@ -2668,7 +2669,7 @@ void CMenuArtsSelect::refreshPaneTextures() {
             break;
         case 4:
         case 0xc:
-            if (CtrlObjectParam_GetCurrentRowKey(CtrlObjectParam_GetCharEntry(mode)) == 0) {
+            if (CtrlObjectParam_GetCharEntry(mode)->getCurrentRowKey() == 0) {
                 code = 0x29;
             } else {
                 code = 0x98;

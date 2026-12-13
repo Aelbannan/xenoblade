@@ -3186,3 +3186,35 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
   - CfNandManager `CfNandWorkEntrySrc`/`Dst` are byte views of the 0x3DD4 entry (save pack/unpack). The refreshCharEntry call casts `src` to the entry until the views are folded.
   - Remaining pseudo-members on the entry: SyncParamFromActor(void*), GetArtsDataWord(void*), RampEntryArtsLevel, ApplyArtsRankUp, WriteArtsCounter, ActivateCharRow, GetCurrentRowKey(void*) (33 callers).
   - code_8028130C linkSlots scan; CfGameManager Counter_TestBit DEBT; SysWinLog_ScanGrid `u8*`.
+
+## DONE cp205
+
+- Six more entry pseudo-members are now `cf::CtrlObjectParamEntry` members (6 renames): `activateCharRow`, `getArtsDataWord`, `rampArtsLevel`, `syncParamFromActor`, `applyArtsRankUp`, `writeArtsCounter`.
+  - Their definitions took `void*` and cast to the entry on the first line.
+  - 15 local `void*`/`u32` declarations across menus, CfGameManager, CfNandManager, CUICfManager, CQuestWindow and CMenuLandTelop are removed. The callers hold typed entries (CUICfManager `r` and CfNandManager `charEntry` were `void*`/`u32`).
+  - applyArtsRankUp's `view = this` alias and its "explicit copies" of the arguments were neutral (91.02 with or without them), so both are removed.
+- Regain items (−0.05 applyArtsRankUp, −0.06 rampArtsLevel):
+  - An old-vs-new object diff shows only callee-saved renumbering, in functions whose frames were already wrong (−128 vs −144/−176).
+  - The member form gives retail's relative register order:
+    - applyArtsRankUp: b > self > value > a.
+    - rampArtsLevel: self < val.
+  - The old free form put self at the top. Regain these with the frame residual.
+- CItemBoxGrid::UnequipPartyItem (98.57 → 99.09) had the wrong control flow:
+  - Retail's category-3 arm jumps straight to the epilogue once an item is cleared (`b +0x31C`) and continues otherwise.
+  - The param sync and camera pass belong only to the equipment arm.
+  - The old source ran them after both arms. It passed a stale `int found` as the entry, relying on MWCC giving `obj` and `found` the same register.
+  - `found` is now scoped to the category-3 arm, and the sync uses `obj`.
+- `CtrlObjectParam_GetCurrentRowKey(void*)` is `CtrlObjectParamEntry::getCurrentRowKey()` (1 rename, 33 callers):
+  - CArtsBookItem::Rebuild uses `&charData->artsRows[key].arts[slot]` instead of `u8* + 0xE8 + key*0x49`.
+  - CMenuGameClear uses `artsRow->arts[i].mFlags`.
+  - CAIAction uses `ch->field_02[4]` instead of `*(u16*)(ch + 0xA)`.
+- `cf::CtrlObjectParamInit` (6 s16 + 192-byte blob) was a second view of the 0xCC equip block. `CtrlObjectParam_InitEquipSlots` is `CtrlObjectParamEquipStats::init()` (1 rename, 100%).
+  - Retail tail-calls memset (`b`). That makes it a plain member init function, not a constructor, because an MWCC ctor would have to return `this`.
+  - CMenuGameClear `mParams[14]` is `cf::CtrlObjectParamEquipStats`. Its ctor loop calls `p->init()`.
+  - The clear-save snapshot/restore copies `entry->field_02` and `&entry->equip` instead of `u8* + 2` / `+ 0x1C`.
+  - The `CtrlObjectParamInit.hpp` compat header is removed.
+- Still open:
+  - CfNandManager `CfNandWorkEntrySrc`/`Dst` entry views (save pack/unpack).
+  - CActorParamArtsRow vs CtrlObjectParamArtsBlock (sign differences).
+  - B83ACCharObj (code_800B06A4).
+  - code_8028130C linkSlots scan; CfGameManager Counter_TestBit DEBT; SysWinLog_ScanGrid `u8*`.

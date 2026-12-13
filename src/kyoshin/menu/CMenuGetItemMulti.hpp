@@ -211,7 +211,6 @@ void* findObjectById(int id);
 // CtrlObjectParam_GetCurrentRowKey reads the character index from it.
 // Active-character id read off the slot-manager object
 // (GetItemMulti_ShowEquipped's equipped-item window scaling).
-extern "C" u32 CtrlObjectParam_GetArtsDataWord(void* mgr);
 
 // Per-rank slot record returned by the item impl's getSlot (+0x2C): bit 0
 // of the +4 word marks the slot filled, bits 4-15 hold the slot item id,

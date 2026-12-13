@@ -1,4 +1,5 @@
 #include "kyoshin/cf/CfBdat.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 #include <types.h>
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
@@ -708,15 +709,15 @@ int aiJudgeAction(cf::CAIAction* self, const u8* e, cf::CAIActionSlot* out) {
             break;
         case 0x3E: {
             // Character category must match.
-            void* ch = CtrlObjectParam_GetCharEntry(party->unk3F28);
-            if (CtrlObjectParam_GetCurrentRowKey(ch) != b[i])
+            cf::CtrlObjectParamEntry* ch = CtrlObjectParam_GetCharEntry(party->unk3F28);
+            if (ch->getCurrentRowKey() != b[i])
                 return 0;
             break;
         }
         case 0x3F: {
             // BDAT column byte-3 comparison via the select table.
-            void* ch = CtrlObjectParam_GetCharEntry(party->unk3F28);
-            u16 v = *(u16*)((u8*)ch + 0xA);
+            cf::CtrlObjectParamEntry* ch = CtrlObjectParam_GetCharEntry(party->unk3F28);
+            u16 v = ch->field_02[4];
             if (CItem_getNameIdFromFam(v)) {
                 u32 col = getBdatStringColumnValue((void*)::cf::CfBdat::spItmEquipListFileData,
                                                     (const char*)&lbl_eu_80501968[1]);

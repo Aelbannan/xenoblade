@@ -1254,7 +1254,7 @@ int CfResPcImpl_handleMapChangeEvent(u32 arg1, u16 arg2) {
     }
     cf::CfGameManager::processMapChange(4);
     for (int i = 1; i <= 13; i++) {
-        CtrlObjectParam_ActivateCharRow(CtrlObjectParam_GetCharEntry((u16)i));
+        CtrlObjectParam_GetCharEntry((u16)i)->activateCharRow();
     }
     return 0;
 }

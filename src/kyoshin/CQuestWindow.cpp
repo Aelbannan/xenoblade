@@ -20,7 +20,7 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 // Implicit-r3 form: retail call sites that do NOT set r3 (the def in
 // ocBdat.cpp takes no args); header decl is the 1-arg caller-tuned form.
-extern "C" void* Bdat_GetTable_AA34(void); extern "C" void CtrlObjectParam_ApplyArtsRankUp(void*, u32, u32, u32);
+extern "C" void* Bdat_GetTable_AA34(void);
 #include "monolib/device/CDeviceFile.hpp"         // readFile / readCommonArchiveFile
 #include "monolib/device/CDeviceFont.hpp"         // CDeviceFont::getFontInfo
 #include "monolib/device/CDeviceVI.hpp"          // waitForDrawDone
@@ -403,7 +403,7 @@ void closeQuestWindow(QuestWinObj* self) {
         for (int i = 1; i <= 8; i++) {
             cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry((u16)i);
             if (cf::CfGameManager::isResourceFlagSet(i) != 0 ||
-                (i == 4 && CtrlObjectParam_GetCurrentRowKey(obj) != 0)) {
+                (i == 4 && obj->getCurrentRowKey() != 0)) {
                 cf::CActorParamStatusTable* p = &obj->mStatusTable;
                 int v = 0x64;
                 if (Counter_TestBit(p, 0x89) != 0) {
@@ -422,7 +422,7 @@ void closeQuestWindow(QuestWinObj* self) {
                 s32 result =
                     (s32)(val + ((val > lbl_eu_8066713C) ? 0.5
                                                           : -0.5));
-                CtrlObjectParam_ApplyArtsRankUp(obj, (u16)result, 0, 0);
+                obj->applyArtsRankUp((u16)result, 0, 0);
             }
         }
     }

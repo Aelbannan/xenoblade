@@ -41,7 +41,6 @@ extern "C" void CItem_thunkAllocRecord(u32, u32);
 void* CItemBlock_getPtr20E8(void);
 extern "C" void CItemBlock_setCount(s32);
 #include "kyoshin/KyoshinHeap.hpp"
-extern "C" u32 CtrlObjectParam_GetArtsDataWord(void*);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 extern "C" s32 CItemBlock_countEmpty(u32);
 extern "C" u32 CItem_sumFamilyByte6(unsigned int);
@@ -2144,8 +2143,8 @@ void CItemBoxLine::ShowSlotCounts(u32 itemData) {
     if (BdatGetU8Direct((const void*)table, "flag", kind) & 4) {
         // Scaled by the party leader's arts data, capped at 999.
         cf::CtrlObjectParamEntry* pc = CtrlObjectParam_GetCharEntry(1);
-        dmgLow = 1.4f * (dmgLow * (u16)CtrlObjectParam_GetArtsDataWord(pc));
-        dmgHi = 1.5f * (dmgHi * (u16)CtrlObjectParam_GetArtsDataWord(pc));
+        dmgLow = 1.4f * (dmgLow * (u16)pc->getArtsDataWord());
+        dmgHi = 1.5f * (dmgHi * (u16)pc->getArtsDataWord());
         if (dmgLow >= 999) dmgLow = 999;
         if (dmgHi >= 999) dmgHi = 999;
     }
@@ -2374,7 +2373,7 @@ void CItemBoxLine::FormatKindDName(u32 itemData) {
     u8 vC = BdatGetU8Direct((const void*)owner, "get_arts", cat);
     u8 defName = BdatGetU8ByTableKey("pc_arts", "idx", vC);
     cf::CtrlObjectParamEntry* tbl = CtrlObjectParam_GetCharEntry(vB);
-    u8 idx = (u8)CtrlObjectParam_GetCurrentRowKey(tbl);
+    u8 idx = (u8)tbl->getCurrentRowKey();
     const cf::CtrlObjectParamArtsState* entry = &tbl->artsRows[idx].arts[defName];
     char* str = BdatTouchStringCell("MNU_item", "name", 44);
     switch (vA) {
@@ -2506,7 +2505,7 @@ int CItemBoxLine::ProbeAvailability(u32 key) {
     u8 c = BdatGetU8Direct((const void*)table, "get_arts", v);
     u8 d = BdatGetU8ByTableKey("pc_arts", "idx", c);
     cf::CtrlObjectParamEntry* lookup = CtrlObjectParam_GetCharEntry((u8)b);
-    u8 cat = (u8)CtrlObjectParam_GetCurrentRowKey(lookup);
+    u8 cat = (u8)lookup->getCurrentRowKey();
     // Same typed art-row walk as CItemBoxInfo::BuildSelRec.
     cf::CtrlObjectParamArtsState* entry = &lookup->artsRows[cat].arts[d];
 

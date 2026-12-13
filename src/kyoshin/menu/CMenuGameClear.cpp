@@ -50,7 +50,6 @@
 
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 
-void* CtrlObjectParam_InitEquipSlots(cf::CtrlObjectParamInit* p);
 
 // CMenuGCItem.cpp: true while the GC-item menu singleton exists. Declared here
 // because CMenuGCItem.hpp pulls in CItemBoxGrid.hpp, whose CItem import forms
@@ -105,14 +104,14 @@ void CMenuGameClear::Init() {
         }
     }
 
-    u8* entry3 = (u8*)CtrlObjectParam_GetCharEntry(3);
-    u8 row = CtrlObjectParam_GetCurrentRowKey(entry3);
+    cf::CtrlObjectParamEntry* entry3 = CtrlObjectParam_GetCharEntry(3);
+    u8 row = entry3->getCurrentRowKey();
     u8 keys[4] = {37, 38, 39, 40};
     u8 k;
-    u8* artsRow = entry3 + 0xE8 + row * 0x49;
+    cf::CtrlObjectParamArtsRow* artsRow = &entry3->artsRows[row];
     for (k = 0; k < 4; k++) {
         u8 arts = BdatGetU8ByTableKey("pc_arts", "idx", keys[k]);
-        artsRow[arts * 2 + 1] |= 0xC0;
+        artsRow->arts[arts].mFlags |= 0xC0;
     }
 
     cf::CtrlObjectParamEntry* src = CtrlObjectParam_GetCharEntry(8);
@@ -127,9 +126,9 @@ void CMenuGameClear::Init() {
     // the CtrlObjectParam block) so declining the clear save can restore them.
     memcpy(mItemBlock, spItemBlock, sizeof(mItemBlock));
     for (u8 i = 0; i < 14; i++) {
-        u8* entry = (u8*)CtrlObjectParam_GetCharEntry(i);
-        memcpy(mCharHeads[i], entry + 2, sizeof(mCharHeads[i]));
-        memcpy(&mParams[i], entry + 0x1C, sizeof(mParams[i]));
+        cf::CtrlObjectParamEntry* entry = CtrlObjectParam_GetCharEntry(i);
+        memcpy(mCharHeads[i], entry->field_02, sizeof(mCharHeads[i]));
+        memcpy(&mParams[i], &entry->equip, sizeof(mParams[i]));
     }
 
     mSysWin = CSysWin(0);
@@ -281,9 +280,9 @@ void CMenuGameClear::Move() {
                 // Put back the item block and character entries saved by Init.
                 memcpy(spItemBlock, mItemBlock, sizeof(mItemBlock));
                 for (u8 i = 0; i < 14; i++) {
-                    u8* entry = (u8*)CtrlObjectParam_GetCharEntry(i);
-                    memcpy(entry + 2, mCharHeads[i], sizeof(mCharHeads[i]));
-                    memcpy(entry + 0x1C, &mParams[i], sizeof(mParams[i]));
+                    cf::CtrlObjectParamEntry* entry = CtrlObjectParam_GetCharEntry(i);
+                    memcpy(entry->field_02, mCharHeads[i], sizeof(mCharHeads[i]));
+                    memcpy(&entry->equip, &mParams[i], sizeof(mParams[i]));
                 }
             } else {
                 mField70 = 1;
@@ -547,10 +546,10 @@ void CMenuGameClear::cbRenderBefore(CScn*) {
 // are built here through the C-ABI ctor / init helpers.
 inline CMenuGameClear::CMenuGameClear(CScn* scene)
     : mScene(scene), mMemRegion(), mField70(0), mField71(0), mSysWin(0), mCursor(nullptr) {
-    cf::CtrlObjectParamInit* p = &mParams[0];
-    cf::CtrlObjectParamInit* end = &mParams[14];
+    cf::CtrlObjectParamEquipStats* p = &mParams[0];
+    cf::CtrlObjectParamEquipStats* end = &mParams[14];
     do {
-        CtrlObjectParam_InitEquipSlots(p);
+        p->init();
         p++;
     } while (p < end);
 }

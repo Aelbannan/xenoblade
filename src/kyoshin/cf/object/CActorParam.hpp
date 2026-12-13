@@ -20,12 +20,10 @@ namespace cf {
     // CtrlObjectParam_GetCharEntry character record; CfObjectPc.cpp writes it to +0x15E0).
     // ID-keyed parameter entries + bitmap/counters, read through the
     // code_8025FB10 accessor family (IdTable_GetSum / Counter_TestBit /
-    // IdTable_GetSumMax). UnkClass_CActorParam15E0 is kept as a compat alias:
-    // CfObjectPc.hpp / CfGameManager.cpp spell the old name (other owners).
+    // IdTable_GetSumMax); defined in code_8025FB10.cpp.
     class CActorParamStatusTable;
     struct CfEneAttackData;
     struct CfEneArtsData;
-    typedef CActorParamStatusTable UnkClass_CActorParam15E0;
 
     //size: 0x88 (retail embeds vt at +0x84; SubObj fields mapped)
     struct CActorParam_UnkStruct2 {

@@ -3930,7 +3930,7 @@ u32 CItemBoxInfo::GetCondStat(void* b, u32 arg2) {
     u32 result = 0;
     obj = (u8*)CtrlObjectParam_GetCharEntry((u32)b) + 0x3534;
     if (Counter_TestBit(obj, arg2) != 0) {
-        result = IdTable_SumValues((CUnkObj8025FB10*)obj, arg2);
+        result = IdTable_SumValues((cf::CActorParamStatusTable*)obj, arg2);
     }
     return result;
 }
@@ -6668,7 +6668,7 @@ s32 CItemBoxInfo2::CalcBonus2(u16 b, s32 arg2, void* d) {
 u32 CItemBoxInfo2::GetCondStat2D(void* arg1) {
     void* obj = (u8*)CtrlObjectParam_GetCharEntry((u8)(u32)arg1) + 0x3534;
     if (Counter_TestBit(obj, 0x2d) != 0) {
-        return IdTable_SumValues((CUnkObj8025FB10*)obj, 0x2d);
+        return IdTable_SumValues((cf::CActorParamStatusTable*)obj, 0x2d);
     }
     return 0;
 }
@@ -6774,7 +6774,7 @@ u32 CItemBoxInfo2::GetCondStatById(u32 arg1, u32 arg2) {
     u32 result = 0;
     obj = ((CItemBoxCharEntry*)CtrlObjectParam_GetCharEntry(arg1))->counterArea;
     if (Counter_TestBit(obj, arg2) != 0) {
-        result = IdTable_SumValues((CUnkObj8025FB10*)obj, arg2);
+        result = IdTable_SumValues((cf::CActorParamStatusTable*)obj, arg2);
     }
     return result;
 }

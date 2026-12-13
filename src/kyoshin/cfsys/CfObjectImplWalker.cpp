@@ -1282,20 +1282,20 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
             holder.get()->getObjectAt((int)i));
         if (rec->CActorParam_getStatusTable() == 0) continue;
 
-        u32 val10;
-        u32 valC;
+        s32 val10;
+        s32 valC;
         f32 val8;
         cf::CfWalkSpawnRec spawn;
         // The query helpers take the object returned by getStatusTable(), not the
         // record itself; retail re-calls getStatusTable() before every query.
-        u32 sub = rec->CActorParam_getStatusTable();
+        cf::CActorParamStatusTable* sub = rec->CActorParam_getStatusTable();
         // Three gated effect broadcasts: two random-chance (0x20/0x21) and
         // one unconditional-query (0x33), then a forced command (0x36).
         // Each broadcast re-sweeps the whole party list (query id passed as
         // the broadcast id, not the effect id in the record).
-        if (IdTable_QuerySumMaxFloat((void*)(uintptr_t)sub, 0x20, &val10, &valC, &val8) !=
+        if (IdTable_QuerySumMaxFloat(sub, 0x20, &val10, &valC, &val8) !=
                 0 &&
-            (s32)ml::math::mtRand(100) < (s32)valC) {
+            (s32)ml::math::mtRand(100) < valC) {
             memset(&spawn, 0, sizeof(cf::CfWalkSpawnRec));
             spawn.field_C = effA;
             spawn.field_10 = val10;
@@ -1308,9 +1308,9 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
             }
         }
         sub = rec->CActorParam_getStatusTable();
-        if (IdTable_QuerySumMaxFloat((void*)(uintptr_t)sub, 0x21, &val10, &valC, &val8) !=
+        if (IdTable_QuerySumMaxFloat(sub, 0x21, &val10, &valC, &val8) !=
                 0 &&
-            (s32)ml::math::mtRand(100) < (s32)valC) {
+            (s32)ml::math::mtRand(100) < valC) {
             memset(&spawn, 0, sizeof(cf::CfWalkSpawnRec));
             spawn.field_C = effB;
             spawn.field_10 = val10;
@@ -1323,7 +1323,7 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
             }
         }
         sub = rec->CActorParam_getStatusTable();
-        if (IdTable_QuerySumFloat((void*)(uintptr_t)sub, 0x33, &val10, &val8) != 0) {
+        if (IdTable_QuerySumFloat(sub, 0x33, &val10, &val8) != 0) {
             memset(&spawn, 0, sizeof(cf::CfWalkSpawnRec));
             spawn.field_C = effC;
             spawn.field_10 = val10;
@@ -1336,7 +1336,7 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
             }
         }
         sub = rec->CActorParam_getStatusTable();
-        if (IdTable_GetSum((void*)(uintptr_t)sub, 0x36, &val10) != 0) {
+        if (IdTable_GetSum(sub, 0x36, &val10) != 0) {
             for (u32 j = 0; j < (u32)holder.get()->mObjList.mCount; j++) {
                 cf::CfWalkPlayerRec* item = (cf::CfWalkPlayerRec*)MapFx_ResolveOwner(
                     holder.get()->getObjectAt((int)j));

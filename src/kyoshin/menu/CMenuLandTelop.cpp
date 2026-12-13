@@ -136,7 +136,7 @@ void CMenuLandTelop::Move() {
                     u32 rec = data + 0x3534;
                     u32 weight = 100;
                     if (Counter_TestBit((void*)rec, 0x8a) != 0) {
-                        weight = IdTable_SumValues((CUnkObj8025FB10*)(void*)rec, 0x8a) + 100;
+                        weight = IdTable_SumValues((cf::CActorParamStatusTable*)(void*)rec, 0x8a) + 100;
                     }
                     s32 frames = (s32)(0.01f * (u32)(msgId * weight) +
                                        ((0.01f * (u32)(msgId * weight) > 0.0f) ? 0.5 : -0.5));

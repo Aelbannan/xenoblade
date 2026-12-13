@@ -1876,17 +1876,17 @@ void CtrlObjectParam_AccumCharLevelRank(u32 rowIndex, int* outA, int* outB,
         *outB += 25;
     }
     if (Counter_TestBit(lookup, 0x86)) {
-        *outA += IdTable_SumValues((CUnkObj8025FB10*)lookup, 0x86);
+        *outA += IdTable_SumValues((cf::CActorParamStatusTable*)lookup, 0x86);
     }
     if (Counter_TestBit(lookup, 0x8D)) {
-        *outB += IdTable_SumValues((CUnkObj8025FB10*)lookup, 0x8D);
+        *outB += IdTable_SumValues((cf::CActorParamStatusTable*)lookup, 0x8D);
     }
     u32 gameState = cf::CfGameManager::getCurrentSlotIndex();
     if (Counter_TestBit(lookup, 0x87) && gameState != 4) {
-        *outA += IdTable_SumValues((CUnkObj8025FB10*)lookup, 0x87);
+        *outA += IdTable_SumValues((cf::CActorParamStatusTable*)lookup, 0x87);
     }
     if (Counter_TestBit(lookup, 0x88) && gameState == 4) {
-        *outA += IdTable_SumValues((CUnkObj8025FB10*)lookup, 0x88);
+        *outA += IdTable_SumValues((cf::CActorParamStatusTable*)lookup, 0x88);
     }
     // Battle-state status table of the row's CActorParam (its CBattleState
     // base at mParam+8).

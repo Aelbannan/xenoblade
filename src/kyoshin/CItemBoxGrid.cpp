@@ -583,7 +583,7 @@ s16 CItemBoxGridFull::GetCellItemId(u16 idx) {
 // tenth), then multiplied by 100 + the party's skill-0x93 bonus and rounded.
 u32 CItemBoxGridFull::GetCellSellPrice(u16 idx) {
     u32 kind;
-    CUnkObj8025FB10* counters;
+    cf::CActorParamStatusTable* counters;
     u16 offset = (s8)this->field_2804 * 0x1e + idx;
     if (offset < this->field_2800) {
         void* obj = CItem_kindPtr(this->field_2802, this->entries[offset].id);
@@ -607,7 +607,7 @@ u32 CItemBoxGridFull::GetCellSellPrice(u16 idx) {
             for (u32 i = 0; (u8)i < partyCount; i++) {
                 u8 member = GetCollectedFlagByte((u8)i);
                 CItemBoxCharEntry* charData = (CItemBoxCharEntry*)CtrlObjectParam_GetCharEntry(member);
-                counters = (CUnkObj8025FB10*)charData->counterArea;
+                counters = (cf::CActorParamStatusTable*)charData->counterArea;
                 // Members with counter 0x93 add its summed values to the percentage.
                 if (Counter_TestBit(counters, 0x93)) {
                     rate += IdTable_SumValues(counters, 0x93);
@@ -639,7 +639,7 @@ u32 CItemBoxGridFull::GetScaledItemValue(u16 id, void* item, int reserved) {
     LookupItemTypeTable(cat);
     BdatGetItemType(cat);
     BdatGetItemId(cat);
-    CUnkObj8025FB10* counters;
+    cf::CActorParamStatusTable* counters;
     u32 result = GetShopItemValue(cat, item);
 
     if (item) {
@@ -649,7 +649,7 @@ u32 CItemBoxGridFull::GetScaledItemValue(u16 id, void* item, int reserved) {
         for (i = 0; i < partyCount; i++) {
             u8 member = GetCollectedFlagByte(i);
             CItemBoxCharEntry* charData = (CItemBoxCharEntry*)CtrlObjectParam_GetCharEntry(member);
-            counters = (CUnkObj8025FB10*)charData->counterArea;
+            counters = (cf::CActorParamStatusTable*)charData->counterArea;
             // Members with counter 0x8F add its summed values to the percentage.
             if (Counter_TestBit(counters, 0x8f)) {
                 base += IdTable_SumValues(counters, 0x8f);

@@ -306,11 +306,14 @@ struct CUnkGroup8025FB10 {
 // Object shared by the IdTable_SumValues accessor family:
 //   +0x000: 11 groups x 0xC4 (66 ID entries)
 //   +0x870: bitmap, one bit per reachable ID
-struct CUnkObj8025FB10 {
+namespace cf {
+class CActorParamStatusTable {
+public:
     CUnkGroup8025FB10 mGroups[11];  // 0x000..0x86C
     u8 pad_86C[0x4];                // 0x86C..0x870
     u32 mBitmap[5];                 // +0x870
 };
+} // namespace cf
 
 // textStateTextBuffer is defined in this TU near TextState_Init.
 
@@ -318,7 +321,7 @@ struct CUnkObj8025FB10 {
 // unconditional `b` after the `bne` (branch-over-branch `bne next; b found`),
 // which an inline `if (index == rec->mId) break;` loop folds into a single
 // `beq found` (see MWCC_CASES btm_acl "bne next; b found").
-static inline CUnkItem8025FB10* findRecByIndex(CUnkObj8025FB10* obj,
+static inline CUnkItem8025FB10* findRecByIndex(cf::CActorParamStatusTable* obj,
                                                int index) {
     for (int i = 0; i < 66; i++) {
         CUnkItem8025FB10* rec = &obj->mGroups[i / 6].mItems[i % 6];
@@ -334,7 +337,7 @@ static inline CUnkItem8025FB10* findRecByIndex(CUnkObj8025FB10* obj,
 // entry's +0x18 child chain to its deepest node (retail unrolls 16 levels
 // then delegates the remainder to IdTable_WalkToLast) and return the sum of the
 // +0x1C sibling chain's +0x08 values.
-s32 IdTable_SumValues(CUnkObj8025FB10* obj, int index) {
+s32 IdTable_SumValues(cf::CActorParamStatusTable* obj, int index) {
     if (!(obj->mBitmap[(u32)index >> 5] & (1 << (index & 0x1F)))) {
         return 0;
     }
@@ -437,7 +440,7 @@ CPcKizunaSlotEntry* IdTable_WalkToLast(CPcKizunaSlotEntry* p) {
 // us-80261f04 - like IdTable_SumValues but returns the maximum s16
 // +0x0C value along the deepest child's +0x1C sibling chain (or 0 when the
 // ID is absent).
-s32 IdTable_MaxValueC(CUnkObj8025FB10* obj, int index) {
+s32 IdTable_MaxValueC(cf::CActorParamStatusTable* obj, int index) {
     if (!(obj->mBitmap[(u32)index >> 5] & (1 << (index & 0x1F)))) {
         return 0;
     }
@@ -517,7 +520,7 @@ SMAX:
 // us-8026215c - like IdTable_SumValues but returns the maximum f32
 // +0x10 value along the deepest child's +0x1C sibling chain, else the shared
 // sdata2 constant (0.0f).
-f32 IdTable_MaxValue10(CUnkObj8025FB10* obj, int index) {
+f32 IdTable_MaxValue10(cf::CActorParamStatusTable* obj, int index) {
     if (!(obj->mBitmap[(u32)index >> 5] & (1 << (index & 0x1F)))) {
         return 0.0f;
     }
@@ -595,7 +598,7 @@ MMAX:
 
 // us-802623b0 - like IdTable_SumValues but stores the sum through the
 // third argument and returns whether the sum is non-zero.
-extern "C" bool IdTable_GetSum(CUnkObj8025FB10* obj, int index, s32* outSum) {
+extern "C" bool IdTable_GetSum(cf::CActorParamStatusTable* obj, int index, s32* outSum) {
     s32 sum = 0;
     if (obj->mBitmap[(u32)index >> 5] & (1 << (index & 0x1F))) {
         CUnkItem8025FB10* rec;
@@ -682,7 +685,7 @@ extern "C" bool IdTable_GetSum(CUnkObj8025FB10* obj, int index, s32* outSum) {
 // us-80262664 - dual accessor.  Stores the +0x08 sum chain total for
 // the ID through outSum, and (only when that sum is non-zero) the +0x10
 // float max through outFloat; returns whether the float max is non-zero.
-extern "C" bool IdTable_QuerySumFloat(CUnkObj8025FB10* obj, int index, s32* outSum, f32* outFloat) {
+extern "C" bool IdTable_QuerySumFloat(cf::CActorParamStatusTable* obj, int index, s32* outSum, f32* outFloat) {
     s32 sum;
     if (!(obj->mBitmap[(u32)index >> 5] & (1 << (index & 0x1F)))) {
         sum = 0;
@@ -889,7 +892,7 @@ FSTORE:
 // us-80262bb8 - dual accessor.
 // the ID through out1, and (only when that sum is non-zero) the +0x0C
 // halfword max through out2; returns whether the second total is non-zero.
-extern "C" bool IdTable_GetSumMax(CUnkObj8025FB10* obj, int index, s32* outSum, s32* outMax) {
+extern "C" bool IdTable_GetSumMax(cf::CActorParamStatusTable* obj, int index, s32* outSum, s32* outMax) {
     s32 sum = 0;
     if (obj->mBitmap[(u32)index >> 5] & (1 << (index & 0x1F))) {
         CUnkItem8025FB10* rec;
@@ -1055,7 +1058,7 @@ extern "C" bool IdTable_GetSumMax(CUnkObj8025FB10* obj, int index, s32* outSum, 
 // for the ID through outSum, then (when non-zero) the +0x0C halfword max
 // through outMax, then (when non-zero) the +0x10 float max through outFloat;
 // returns whether the float max is non-zero.
-extern "C" bool IdTable_QuerySumMaxFloat(CUnkObj8025FB10* obj, int index, s32* outSum, s32* outMax,
+extern "C" bool IdTable_QuerySumMaxFloat(cf::CActorParamStatusTable* obj, int index, s32* outSum, s32* outMax,
                    f32* outFloat) {
     s32 sum;
     s32 max;

@@ -353,7 +353,7 @@ public:
     virtual void f148(); virtual void f149(); virtual void f150(); virtual void f151();
     virtual void f152(); virtual void f153(); virtual void f154(); virtual void f155();
     virtual void f156(); virtual void f157(); virtual void f158(); virtual void f159();
-    virtual void f160(); virtual void f161(); virtual u32 CActorParam_getStatusTable(); /* 0x290 */ virtual void f163();
+    virtual void f160(); virtual void f161(); virtual cf::CActorParamStatusTable* CActorParam_getStatusTable(); /* 0x290 */ virtual void f163();
     virtual void f164(); virtual void f165(); virtual void f166(); virtual void f167();
     virtual void f168(); virtual void f169(); virtual void f170(); virtual void f171();
     virtual void f172();
@@ -916,9 +916,6 @@ int rand(void);
 
 // Battle-manager effect/party helpers.
 void CCharVoiceMan_EnqueueBattleBeginVoice(void* obj);
-int IdTable_QuerySumMaxFloat(void* obj, u32 id, u32* outA, u32* outB, f32* outC);
-int IdTable_QuerySumFloat(void* obj, u32 id, u32* outA, f32* outB);
-int IdTable_GetSum(void* obj, u32 id, u32* outA);
 u32 func_80084654__Q22cf13CfGameManagerFv(int flag);
 // NOTE: real decl below returns cf::CfWalkEA444* via overload-free rename.
 

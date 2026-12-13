@@ -406,7 +406,7 @@ void closeQuestWindow(QuestWinObj* self) {
                 char* p = (char*)obj + 0x3534;
                 int v = 0x64;
                 if (Counter_TestBit(p, 0x89) != 0) {
-                    v = IdTable_SumValues((CUnkObj8025FB10*)p, 0x89) + 0x64;
+                    v = IdTable_SumValues((cf::CActorParamStatusTable*)p, 0x89) + 0x64;
                 }
                 // int->double via the 0x4330 magic-high-word idiom: bits
                 // (0x43300000|n) as f64 equal n+2^52; retail preloads the 2^52

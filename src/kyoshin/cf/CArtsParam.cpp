@@ -3,6 +3,7 @@
 #include <monolib/device/CDeviceVI.hpp>
 
 #include "kyoshin/cf/CArtsParam.hpp"
+#include "kyoshin/code_8025FB10.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/cf/voice/CCharVoice.hpp"
 #include "kyoshin/cf/CPcEffect07.hpp"
@@ -363,7 +364,6 @@ extern u16 gmGlobalFlag42;               // current area id
 // them with C linkage; declared here with C++ linkage for compilation - reloc
 // names at these call sites drift until the headers are updated).
 extern int getEffectBankByte();
-extern int IdTable_GetSum(void* self, int id, void* out);
 extern int getAnimEff(void* obj);
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
@@ -451,7 +451,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
                         int idx = (obj->unk64 & 2) ? 0 : 4;
                         int tblWord = *(u32*)((const u8*)sArtsSelectFlags + 4 + p->unk5C * 8 + idx);
                         if (obj->CActorParam_UnkVirtualFunc128() != 0) {
-                            int sv;
+                            s32 sv;
                             if (IdTable_GetSum(obj->CActorParam_UnkVirtualFunc128(), 0x77, &sv) != 0) {
                                 if (p->unk78 & 2) {
                                     if (f31 <= 15.0f) {

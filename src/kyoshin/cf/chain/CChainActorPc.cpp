@@ -161,7 +161,7 @@ arg0:
     {
     CfObjectActor* obj = unk0;
     if (obj->CActorParam_getStatusTable() != 0) {
-        f30 = 0.01f * (float)(s16)IdTable_SumValues((CUnkObj8025FB10*)obj->CActorParam_getStatusTable(), 0x44);
+        f30 = 0.01f * (float)(s16)IdTable_SumValues(obj->CActorParam_getStatusTable(), 0x44);
     } else {
         f30 = 0.0f;
     }

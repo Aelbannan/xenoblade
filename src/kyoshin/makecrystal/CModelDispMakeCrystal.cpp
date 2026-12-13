@@ -2100,12 +2100,12 @@ void CModelDispMakeCrystal::RefreshSlotEntries() {
     u8* a = reinterpret_cast<u8*>(CtrlObjectParam_GetCharEntry(flagA));
     u8* b = a + 0x3534;
     if (Counter_TestBit(b, 0x90)) {
-        base[0x2dd3] = (u8)(base[0x2dd3] + IdTable_SumValues((CUnkObj8025FB10*)b, 0x90));
+        base[0x2dd3] = (u8)(base[0x2dd3] + IdTable_SumValues((cf::CActorParamStatusTable*)b, 0x90));
     }
     u8* a2 = reinterpret_cast<u8*>(CtrlObjectParam_GetCharEntry(flagB));
     u8* b2 = a2 + 0x3534;
     if (Counter_TestBit(b2, 0x90)) {
-        base[0x2dd3] = (u8)(base[0x2dd3] + IdTable_SumValues((CUnkObj8025FB10*)b2, 0x90));
+        base[0x2dd3] = (u8)(base[0x2dd3] + IdTable_SumValues((cf::CActorParamStatusTable*)b2, 0x90));
     }
 }
 

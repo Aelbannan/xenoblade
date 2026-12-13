@@ -3,6 +3,7 @@
 #include "kyoshin/harness_catalog.hpp"
 
 #include "kyoshin/cf/CHelpManager.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
 #include <new>
 #include "kyoshin/CTitle.hpp"
 // cf::CBattleManager comes from CHelpManager.hpp's owning-header include.
@@ -325,9 +326,9 @@ extern "C" void dispatchScenarioHelp(cf::CHelpManager* manager) {
     }
 }
 
-extern "C" void updateBattleHelpState(cf::CHelpManager* manager, cf::CVoiceActorState* obj) {
+extern "C" void updateBattleHelpState(cf::CHelpManager* manager, cf::CfObjectActor* obj) {
     // During battle: record whether the actor list is non-empty.
-    if (obj->field_3F08 & 0x10000) {
+    if (obj->field_0x6C & 0x10000) {
         // During battle: record whether the actor list (mActorList3) is
         // non-empty via the inlined reslist size walk.
         manager->mField18 = (u8)(cf::CBattleManager::getInstance()->mActorList3.size() != 0);

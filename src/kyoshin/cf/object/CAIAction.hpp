@@ -1,6 +1,7 @@
 #pragma once
 
 #include <types.h>
+#include "kyoshin/code_8025FB10.hpp"
 
 namespace cf {
 
@@ -200,7 +201,6 @@ extern "C" u32 getBdatStringColumnValue(void* table, const char* col, s32 index 
 extern "C" void* CPartsChange_FindActorById(void* table, u32 id);
 void* getEffOwner(void* obj);   // C++ linkage -> getEffOwner____FPv
 extern "C" void* CPartsChange_GetActorTable(void);
-extern "C" int IdTable_GetSum(void* self, int id, void* out);
 int isBattleEventKind3(int id);   // canonical int param (CBattleState.cpp definition)
 // Canonical declarations for the two CBattleState.cpp helpers (CBattleManager and
 // CActorParam pass the CBattleState sub-object as an opaque pointer).

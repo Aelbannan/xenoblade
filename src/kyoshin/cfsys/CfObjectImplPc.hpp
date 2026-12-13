@@ -722,7 +722,7 @@ public:
     virtual void v284() = 0;         // index 159
     virtual void v288() = 0;         // index 160
     virtual void v28C() = 0;         // index 161
-    virtual void* vf290() = 0;       // index 162 -> 0x290
+    virtual cf::CActorParamStatusTable* vf290() = 0;       // index 162 -> 0x290
     virtual void v294() = 0;         // index 163
     virtual CfObjectImplPc298Res* v298() = 0;  // index 164 -> 0x298
     virtual CfObjectImplPc2A4Res* v29C(u32 a) = 0;  // 165 -> 0x29C
@@ -882,7 +882,6 @@ void attachOwner(void* self, void* owner);
 u8* __ct__cf_CPcEffect07(u8* obj, u8* actor);
 
 
-bool IdTable_GetSum(void* obj, s32 idx, s32* out);
 void CfObjectMove_relaySubB0Slot58(void* sub, u32 a, u32 b);
 // CfObjectMove_setAnimModeArgs is TU-local in CfObjectImplPc.cpp (same (void*,u32,u32,s32,u32)
 // form as below): the shared CfObjectMove.hpp owner decl (u8*,int x4) is a
@@ -897,8 +896,7 @@ void CtrlPc_DispatchPadAction(void* a, int b);
 unsigned int addTableValueWithClamp__Q22cf13CfGameManagerFv(unsigned int a,
                                                     unsigned int b,
                                                     unsigned int c);
-int IdTable_QuerySumFloat(void* obj, int id, u32* outW, f32* outF);
-void calcBattleDamage(int a, void* obj, int c);
+float calcBattleDamage(void* obj, void* target, void* source);
 
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"

@@ -420,7 +420,7 @@ L_tail:
         }
         dispatchItemLoad(pcActor(this), 0x04000000);
         {
-            void* q = pcActor(this)->vf290();
+            cf::CActorParamStatusTable* q = pcActor(this)->vf290();
             if (q != 0) {
                 q = pcActor(this)->vf290();
                 if (q != 0) {
@@ -468,14 +468,14 @@ L_tail:
                 unregisterBattleActor(cf::CBattleManager::getInstance(), ob);
                 CfEnumListHolder h40;
                 h40.get()->startEnumObjects(0x20, 0x800);
-                void* q = ob->vf290();
-                u32 w38 = 0;
+                cf::CActorParamStatusTable* q = ob->vf290();
+                s32 w38 = 0;
                 f32 fv34 = 0.0f;
                 cf::CfObjectImplPcEffArg eff;
                 if (q != 0) {
                     q = ob->vf290();
                     if (q != 0) {
-                        if (IdTable_GetSum(q, 0x48, (s32*)&w38)) {
+                        if (IdTable_GetSum(q, 0x48, &w38)) {
                             cf::CfObjEnumList* list2 = h40.get();
                             for (u32 i = 0; i < list2->mObjList.mCount; i++) {
                                 cf::CfObjectImplPc18* o2 =
@@ -538,7 +538,7 @@ L_tail:
                         CBattleMan_FireActorEvent918(cf::CBattleManager::getInstance(), (BattleObjAccessor*)o2,
                                       (Func800EA9A8_Arg5*)&eff, (void*)0x9a);
                     }
-                    if (IdTable_GetSum(o2->vf290(), 0x62, (s32*)&w38)) {
+                    if (IdTable_GetSum(o2->vf290(), 0x62, &w38)) {
                         if (h40.get()->mObjList.mCount
                             == 1) {
                             cf::PartyGaugeAddClamped(reinterpret_cast<cf::UnkClass_8018C5FC*>(
@@ -973,7 +973,7 @@ void cf::CfObjectImplPc::dispatchRequest(void* src, const CfMoveReqParam* reqPar
             // four times with ids 0x5f/0x58/0x59/0x5a.
             if (pcActor(this)->field_3F28 == 1 && res->vf290() != 0 &&
                 res->vf290() != 0) {
-                u32 effW;
+                s32 effW;
                 f32 effF;
                 if (IdTable_QuerySumFloat(res->vf290(), 0x2f, &effW, &effF)) {
                     cf::CfObjectImplPcEffArg eff;
@@ -998,7 +998,7 @@ void cf::CfObjectImplPc::dispatchRequest(void* src, const CfMoveReqParam* reqPar
             if (pcActor(this)->field_3F28 == 0xb) {
                 res->vf154(100.0f);
             }
-            void* q43 = pcActor(this)->vf290();
+            cf::CActorParamStatusTable* q43 = pcActor(this)->vf290();
             s32 out43;
             if (q43 != 0 && IdTable_GetSum(q43, 0x43, &out43)) {
                 if (res->v2BC() == 0) {
@@ -1079,7 +1079,7 @@ void cf::CfObjectImplPc::dispatchRequest(void* src, const CfMoveReqParam* reqPar
             }
             CfObjectMove_setAnimModeArgs((u8*)&res->mSub, 0x2f, 1, -1, 1);
             s32 dmg = 100;
-            void* q7a = pcActor(this)->vf290();
+            cf::CActorParamStatusTable* q7a = pcActor(this)->vf290();
             if (q7a != 0) {
                 s32 o18;
                 if (IdTable_GetSum(pcActor(this)->vf290(), 0x7a, &o18)) {
@@ -1123,7 +1123,7 @@ void cf::CfObjectImplPc::dispatchRequest(void* src, const CfMoveReqParam* reqPar
                     if (pl == 0) {
                         continue;
                     }
-                    void* pq = pl->vf290();
+                    cf::CActorParamStatusTable* pq = pl->vf290();
                     if (pq == 0) {
                         continue;
                     }
@@ -1558,7 +1558,7 @@ void cf::CfObjectImplPc::battleStartEffects()
     }
 
     // First gated block: a null query object aborts the whole function.
-    void* q = pcActor(this)->vf290();
+    cf::CActorParamStatusTable* q = pcActor(this)->vf290();
     if (q == 0) {
         return;
     }
@@ -1570,11 +1570,11 @@ void cf::CfObjectImplPc::battleStartEffects()
     do {                                                                    \
         q = pcActor(this)->vf290();                                        \
         if (q != 0 && Counter_TestBit(q, id_) != 0) {                         \
-            wA = IdTable_SumValues((CUnkObj8025FB10*)pcActor(this)->vf290(), id_);               \
+            wA = IdTable_SumValues(pcActor(this)->vf290(), id_);               \
             if (wA != 0) {                                                  \
-                wB = IdTable_MaxValueC((CUnkObj8025FB10*)pcActor(this)->vf290(), id_);           \
+                wB = IdTable_MaxValueC(pcActor(this)->vf290(), id_);           \
                 if (wB != 0) {                                              \
-                    fv = IdTable_MaxValue10((CUnkObj8025FB10*)pcActor(this)->vf290(), id_);       \
+                    fv = IdTable_MaxValue10(pcActor(this)->vf290(), id_);       \
                     if (fv != 0.0f) {                            \
                         if ((s16)ml::math::mtRand(100) < (s16)wB) {         \
                             memset(&eff, 0, sizeof(eff));                   \
@@ -1596,9 +1596,9 @@ void cf::CfObjectImplPc::battleStartEffects()
     do {                                                                    \
         q = pcActor(this)->vf290();                                        \
         if (q != 0 && Counter_TestBit(q, id_) != 0) {                         \
-            wA = IdTable_SumValues((CUnkObj8025FB10*)pcActor(this)->vf290(), id_);               \
-            if (wA != 0 && IdTable_MaxValueC((CUnkObj8025FB10*)pcActor(this)->vf290(), id_) != 0) { \
-                fv = IdTable_MaxValue10((CUnkObj8025FB10*)pcActor(this)->vf290(), id_);           \
+            wA = IdTable_SumValues(pcActor(this)->vf290(), id_);               \
+            if (wA != 0 && IdTable_MaxValueC(pcActor(this)->vf290(), id_) != 0) { \
+                fv = IdTable_MaxValue10(pcActor(this)->vf290(), id_);           \
                 if (fv != 0.0f) {                                \
                     memset(&eff, 0, sizeof(eff));                           \
                     eff.field_10 = wA;                                      \
@@ -1624,11 +1624,11 @@ void cf::CfObjectImplPc::battleStartEffects()
     do {
         q = pcActor(this)->vf290();
         if (q != 0 && Counter_TestBit(q, 0x31) != 0) {
-            wB = IdTable_SumValues((CUnkObj8025FB10*)pcActor(this)->vf290(), 0x31);
+            wB = IdTable_SumValues(pcActor(this)->vf290(), 0x31);
             if (wB != 0) {
-                wA = IdTable_MaxValueC((CUnkObj8025FB10*)pcActor(this)->vf290(), 0x31);
+                wA = IdTable_MaxValueC(pcActor(this)->vf290(), 0x31);
                 if (wA != 0) {
-                    fv = IdTable_MaxValue10((CUnkObj8025FB10*)pcActor(this)->vf290(), 0x31);
+                    fv = IdTable_MaxValue10(pcActor(this)->vf290(), 0x31);
                     if (fv != 0.0f) {
                         if ((s16)ml::math::mtRand(100) < (s16)wA) {
                             memset(&eff, 0, sizeof(eff));
@@ -1667,9 +1667,9 @@ void cf::CfObjectImplPc::battleStartEffects()
     do {
         q = pcActor(this)->vf290();
         if (q != 0 && Counter_TestBit(q, 0x2e) != 0) {
-            wA = IdTable_SumValues((CUnkObj8025FB10*)pcActor(this)->vf290(), 0x2e);
-            if (wA != 0 && IdTable_MaxValueC((CUnkObj8025FB10*)pcActor(this)->vf290(), 0x2e) != 0) {
-                fv = IdTable_MaxValue10((CUnkObj8025FB10*)pcActor(this)->vf290(), 0x2e);
+            wA = IdTable_SumValues(pcActor(this)->vf290(), 0x2e);
+            if (wA != 0 && IdTable_MaxValueC(pcActor(this)->vf290(), 0x2e) != 0) {
+                fv = IdTable_MaxValue10(pcActor(this)->vf290(), 0x2e);
                 if (fv != 0.0f) {
                     memset(&eff, 0, sizeof(eff));
                     eff.field_10 = wA;

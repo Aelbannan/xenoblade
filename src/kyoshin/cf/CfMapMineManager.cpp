@@ -606,7 +606,7 @@ int mineDropItem(CfMapMineManager* self, MinePoint* pt,
             u8* rec = (u8*)CtrlObjectParam_GetCharEntry((u16)v);
             u8* data = rec + 0x3534;
             if (data != NULL && Counter_TestBit(data, 0x91) != 0) {
-                total += IdTable_SumValues((CUnkObj8025FB10*)data, 0x91);
+                total += IdTable_SumValues((cf::CActorParamStatusTable*)data, 0x91);
             }
         }
     }

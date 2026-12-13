@@ -185,7 +185,7 @@ void ChainTmr_CheckArts_D478(cf::CChainState* state, cf::CfObjectActor* obj) {
         }
         f32 rate;
         if (obj->CActorParam_getStatusTable() != 0) {
-            rate = 0.01f * (f32)IdTable_SumValues((CUnkObj8025FB10*)(void*)obj->CActorParam_getStatusTable(), 0x4c);
+            rate = 0.01f * (f32)IdTable_SumValues(obj->CActorParam_getStatusTable(), 0x4c);
         } else {
             rate = 0.0f;
         }
@@ -194,7 +194,7 @@ void ChainTmr_CheckArts_D478(cf::CChainState* state, cf::CfObjectActor* obj) {
 
         f32 rate2;
         if (obj->CActorParam_getStatusTable() != 0) {
-            rate2 = 0.01f * (f32)IdTable_SumValues((CUnkObj8025FB10*)(void*)obj->CActorParam_getStatusTable(), 0x4c);
+            rate2 = 0.01f * (f32)IdTable_SumValues(obj->CActorParam_getStatusTable(), 0x4c);
         } else {
             rate2 = 0.0f;
         }
@@ -213,7 +213,7 @@ void ChainTmr_CheckArts_D478(cf::CChainState* state, cf::CfObjectActor* obj) {
             }
             f32 rate3;
             if (obj->CActorParam_getStatusTable() != 0) {
-                rate3 = 0.01f * (f32)IdTable_SumValues((CUnkObj8025FB10*)(void*)obj->CActorParam_getStatusTable(), 0x4d);
+                rate3 = 0.01f * (f32)IdTable_SumValues(obj->CActorParam_getStatusTable(), 0x4d);
             } else {
                 rate3 = 0.0f;
             }
@@ -222,7 +222,7 @@ void ChainTmr_CheckArts_D478(cf::CChainState* state, cf::CfObjectActor* obj) {
 
             f32 rate4;
             if (obj->CActorParam_getStatusTable() != 0) {
-                rate4 = 0.01f * (f32)IdTable_SumValues((CUnkObj8025FB10*)(void*)obj->CActorParam_getStatusTable(), 0x4d);
+                rate4 = 0.01f * (f32)IdTable_SumValues(obj->CActorParam_getStatusTable(), 0x4d);
             } else {
                 rate4 = 0.0f;
             }
@@ -241,7 +241,7 @@ void ChainTmr_CheckArts_D478(cf::CChainState* state, cf::CfObjectActor* obj) {
         }
         f32 rate5;
         if (obj->CActorParam_getStatusTable() != 0) {
-            rate5 = 0.01f * (f32)IdTable_SumValues((CUnkObj8025FB10*)(void*)obj->CActorParam_getStatusTable(), 0x41);
+            rate5 = 0.01f * (f32)IdTable_SumValues(obj->CActorParam_getStatusTable(), 0x41);
         } else {
             rate5 = 0.0f;
         }
@@ -250,7 +250,7 @@ void ChainTmr_CheckArts_D478(cf::CChainState* state, cf::CfObjectActor* obj) {
 
         f32 rate6;
         if (obj->CActorParam_getStatusTable() != 0) {
-            rate6 = 0.01f * (f32)IdTable_SumValues((CUnkObj8025FB10*)(void*)obj->CActorParam_getStatusTable(), 0x41);
+            rate6 = 0.01f * (f32)IdTable_SumValues(obj->CActorParam_getStatusTable(), 0x41);
         } else {
             rate6 = 0.0f;
         }

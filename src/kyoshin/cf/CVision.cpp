@@ -181,7 +181,6 @@ extern "C" u8 lbl_eu_8052F5A8[0x40];
 void driveVisionUpdate(int id);             // CMenuVision.cpp defines an empty stub
 // MapFx_ResolveOwner: uses the chain headers' shared extern "C" void*(void*) form
 void CCharVoiceMan_ReleaseVoices(u8 flag);              // CCharVoiceMan.cpp defines an empty stub
-extern "C" int IdTable_GetSum(void* self, int id, void* result); // matches CSuddenCommu.hpp / CBattleManager.cpp
 
 // Kept inline (not moved to CVision.hpp): sibling TUs declare/stub these.
 // CtrlObjectParam_GetSlotTableBase / CtrlObjectParam_FindSlotTypeIndex / CtrlObjectParam_GetRowColumnByte / CtrlObjectParam_GetCharEntry are declared

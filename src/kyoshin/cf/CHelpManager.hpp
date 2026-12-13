@@ -8,7 +8,6 @@
 namespace cf {
 
 class CfObjectActor;
-struct CVoiceActorState; // real type: kyoshin/cf/voice/CCharVoiceMan.hpp
 
 // 8-byte list holder embedded at CHelpManager +0x0 and +0x8. Holds a
 // NULL-terminated array of pointers to CHelp-derived objects; each element's

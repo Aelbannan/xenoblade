@@ -731,7 +731,7 @@ int CArtsInfo::GetEquipValue(int arg2) {
 int CArtsInfo::GetSkill5C() {
     u8* obj = (u8*)CtrlObjectParam_GetCharEntry(field_0x54) + 0x3534;
     if (Counter_TestBit(obj, 0x5C) != 0) {
-        return IdTable_SumValues((CUnkObj8025FB10*)obj, 0x5C);
+        return IdTable_SumValues((cf::CActorParamStatusTable*)obj, 0x5C);
     }
     return 0;
 }
@@ -740,7 +740,7 @@ int CArtsInfo::GetSkill5C() {
 u32 CArtsInfo::GetSkill2D() {
     u8* obj = (u8*)CtrlObjectParam_GetCharEntry(field_0x54) + 0x3534;
     if (Counter_TestBit(obj, 0x2D) != 0) {
-        return IdTable_SumValues((CUnkObj8025FB10*)obj, 0x2D);
+        return IdTable_SumValues((cf::CActorParamStatusTable*)obj, 0x2D);
     }
     return 0;
 }

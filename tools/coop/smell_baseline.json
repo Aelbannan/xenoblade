@@ -1441,17 +1441,17 @@
    "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 8,
    "ptr_arith": 14,
-   "self_params": 2,
-   "void_ptr": 14
+   "self_params": 1,
+   "void_ptr": 13
   },
   "src/kyoshin/cf/CBattleManager.cpp": {
    "deref_arith": 40,
-   "extern_c_nonlbl_decl": 67,
+   "extern_c_nonlbl_decl": 64,
    "extern_c_nonlbl_def": 8,
    "goto_count": 119,
    "pseudo_member": 15,
    "ptr_arith": 92,
-   "void_ptr": 248
+   "void_ptr": 236
   },
   "src/kyoshin/cf/CCharEffect.cpp": {
    "extern_c_nonlbl_decl": 1,
@@ -1492,11 +1492,11 @@
    "extern_c_nonlbl_def": 2
   },
   "src/kyoshin/cf/CSuddenCommu.cpp": {
-   "extern_c_nonlbl_decl": 17,
+   "extern_c_nonlbl_decl": 15,
    "extern_c_nonlbl_def": 1,
    "ptr_arith": 2,
-   "self_params": 25,
-   "void_ptr": 25
+   "self_params": 23,
+   "void_ptr": 20
   },
   "src/kyoshin/cf/CTaskCulling.cpp": {
    "extern_c_nonlbl_decl": 1
@@ -1534,11 +1534,11 @@
   },
   "src/kyoshin/cf/CVision.cpp": {
    "deref_arith": 3,
-   "extern_c_nonlbl_decl": 23,
+   "extern_c_nonlbl_decl": 22,
    "extern_c_nonlbl_def": 8,
    "ptr_arith": 22,
-   "self_params": 17,
-   "void_ptr": 47
+   "self_params": 16,
+   "void_ptr": 46
   },
   "src/kyoshin/cf/CfBdat.cpp": {
    "extern_c_nonlbl_decl": 7,
@@ -1878,7 +1878,7 @@
   },
   "src/kyoshin/cf/object/CActorParam.cpp": {
    "deref_arith": 6,
-   "extern_c_nonlbl_decl": 7,
+   "extern_c_nonlbl_decl": 5,
    "extern_c_nonlbl_def": 5,
    "goto_count": 17,
    "pseudo_member": 2,
@@ -1972,7 +1972,7 @@
    "extern_c_nonlbl_def": 22,
    "goto_count": 5,
    "pseudo_member": 11,
-   "ptr_arith": 2,
+   "ptr_arith": 1,
    "void_ptr": 14
   },
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD.cpp": {
@@ -2086,7 +2086,7 @@
   "src/kyoshin/cfsys/CfObjectImplPc.cpp": {
    "goto_count": 39,
    "ptr_arith": 13,
-   "void_ptr": 11
+   "void_ptr": 5
   },
   "src/kyoshin/cfsys/CfObjectImplTbox.cpp": {},
   "src/kyoshin/cfsys/CfObjectImplWalker.cpp": {

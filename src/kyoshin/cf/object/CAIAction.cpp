@@ -782,7 +782,7 @@ int aiJudgeAction(cf::CAIAction* self, const u8* e, cf::CAIActionSlot* out) {
             s32 probe = (s32)(uintptr_t)((cf::CActorParam*)party)->CActorParam_getStatusTable();
             if (probe != 0) {
                 s32 val;
-                if (IdTable_GetSum((void*)((cf::CActorParam*)party)->CActorParam_getStatusTable(), 0x57, &val))
+                if (IdTable_GetSum(((cf::CActorParam*)party)->CActorParam_getStatusTable(), 0x57, &val))
                     acc += (u32)val;
             }
             if (k == 0x4E) {

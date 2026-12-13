@@ -2,6 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 #include "kyoshin/menu/CMenuZeal.hpp"
 #include <types.h>
+#include "kyoshin/code_8025FB10.hpp"
 #include "kyoshin/menu/code_8018C5FC.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 
@@ -64,7 +65,7 @@ struct CSuddenCommuActor {
     void** vtable;                  // 0x00 (slots 0x88/0xE0/0x128 used here)
     CSuddenCommuSub4* field_4;      // 0x04 (sub-object, vtable slot 0x30)
     u8 pad_08[0x15E0 - 0x08];
-    void* field_15E0;               // 0x15E0 (battle-object handle probed via IdTable_QuerySumFloat)
+    cf::CActorParamStatusTable* field_15E0;              // 0x15E0 (battle-object handle probed via IdTable_QuerySumFloat)
     u8 pad_15E4[0x3380 - 0x15E4];
     CSuddenCommuVoiceAct voiceAct;  // 0x3380 (handed to aiActionClearBits0006)
     u8 pad_338A[0x3E9C - 0x338A];
@@ -222,8 +223,6 @@ extern u32 lbl_eu_806625E0;
 // unmangled global func_* names - declared here rather than TU-locally).
 extern "C" {
     // Battle-object stat / event-flag probes (code_8025FB10.cpp).
-    int IdTable_QuerySumFloat(void* self, int id, u32* outVal, f32* outF);
-    int IdTable_GetSum(void* self, int id, void* outVal);
     // Battle-command dispatch and battle-move accessor (CBattleManager.cpp).
 
     // Voice/battle-manager helpers.
@@ -392,10 +391,10 @@ __declspec(noinline) void SuddenCommuTallyParty(CSuddenCommu* self) {
         CSuddenCommuActor* player = (CSuddenCommuActor*)spot;
         if (spot != 0) player = (CSuddenCommuActor*)((char*)spot - 0x3E9C);
         if (player == 0) continue;
-        void* obj = player->field_15E0;
+        cf::CActorParamStatusTable* obj = player->field_15E0;
         if (obj == 0) continue;
 
-        u32 stat;
+        s32 stat;
         f32 statF;
         if (IdTable_QuerySumFloat(obj, 0x34, &stat, &statF) != 0) {
             CSuddenCommuCmd cmd;
@@ -419,9 +418,9 @@ __declspec(noinline) void SuddenCommuTallyParty(CSuddenCommu* self) {
         }
 
         if (IdTable_GetSum(obj, 0x47, &stat) != 0) {
-            // Plain (f32) casts: MWCC emits the 0x4330/xoris stack-double
-            // trick natively (the compiler emits the 2^52 magic double).
-            f32 prod = scale * (f32)stat;
+            // Unsigned conversion like the HP steps below: retail loads only
+            // the 0x4330_00000000 magic double in this function.
+            f32 prod = scale * (f32)(u32)stat;
             for (int j = 0; j < 3; j++) {
                 void* spot2 = cf::CfGameManager::getPlayer(j);
                 CSuddenCommuActor* other = (CSuddenCommuActor*)spot2;
@@ -809,9 +808,9 @@ __declspec(noinline) void SuddenCommuTryStart(CSuddenCommu* self, int playerIdx,
     }
     if (type == 2) {
         thresh = sSuddenCommuType2Thresholds[((cf::CActorParam*)player)->CActorParam_getStatusCount()];
-        void* obj = player->field_15E0;
+        cf::CActorParamStatusTable* obj = player->field_15E0;
         if (obj != 0) {
-            u32 v;
+            s32 v;
             if (IdTable_GetSum(obj, 0x6a, &v) != 0) thresh += v;
         }
     }

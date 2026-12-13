@@ -360,13 +360,13 @@ void cf::CChain::StartArtsCombo(cf::CfObjectActor* target) {
             amt = 0; \
         } \
         if ((tgt)->CActorParam_getStatusTable() != 0) { \
-            mul = 0.01f * (float)IdTable_SumValues((CUnkObj8025FB10*)(void*)(tgt)->CActorParam_getStatusTable(), id); \
+            mul = 0.01f * (float)IdTable_SumValues((tgt)->CActorParam_getStatusTable(), id); \
         } else { \
             mul = 0.0f; \
         } \
         (g)->unk5C += (float)amt * mul; \
         if ((tgt)->CActorParam_getStatusTable() != 0) { \
-            mul = 0.01f * (float)IdTable_SumValues((CUnkObj8025FB10*)(void*)(tgt)->CActorParam_getStatusTable(), id); \
+            mul = 0.01f * (float)IdTable_SumValues((tgt)->CActorParam_getStatusTable(), id); \
         } else { \
             mul = 0.0f; \
         } \

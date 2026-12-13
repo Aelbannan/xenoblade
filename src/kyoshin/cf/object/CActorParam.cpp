@@ -58,8 +58,6 @@ void broadcastBattleDamage(void*, void*, s32, s32, s32, s32, void*);
 u32 countPcEffectSlots(u32);
 // startEnumObjects: extern "C" decl from kyoshin/cf/object/CAIAction.hpp (via CfObjectActor.hpp).
 // bindIndexedEffect: extern "C" decl from kyoshin/cf/CSuddenCommu.hpp (returns void*; call sites ignore it).
-extern "C" int IdTable_GetSum(void*, int, void*);
-extern "C" int IdTable_GetSumMax(void*, int, s32*, s32*); // dual accessor (CUnkObj8025FB10.cpp)
 extern "C" int rand(void);
 #include "kyoshin/code_8028130C.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
@@ -975,7 +973,7 @@ unk28_done:
                     f15 = 1.0f - 0.01f * (float)d->unk10;
                 }
                 if (this->CActorParam_getStatusTable()) {
-                    int sv;
+                    s32 sv;
                     if (IdTable_GetSum(this->CActorParam_getStatusTable(), 0x57, &sv)) {
                         f15 = f15 - 0.01f * (float)sv;
                     }
@@ -1216,7 +1214,7 @@ unk28_done:
                     }
                     if (id == 0x74 || id == 0x79) {
                         if (this->CActorParam_getStatusTable()) {
-                            int sv;
+                            s32 sv;
                             if (IdTable_GetSum(this->CActorParam_getStatusTable(), 0x5B, &sv)) {
                                 st.unk10 = (int)((float)st.unk10 * (1.0f + (float)sv / 100.0f));
                             }
@@ -1343,7 +1341,7 @@ void cf::CActorParam::CActorParam_resetArtsStatus(void* arts) {
         list->startEnumObjects(32, 1);
 
         if (Counter_TestBit(CActorParam_getStatusTable(), 31) != 0) {
-            int r = IdTable_SumValues((CUnkObj8025FB10*)CActorParam_getStatusTable(), 31);
+            int r = IdTable_SumValues(CActorParam_getStatusTable(), 31);
             if (r != 0) {
                 delta = r;
                 for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
@@ -1359,7 +1357,7 @@ void cf::CActorParam::CActorParam_resetArtsStatus(void* arts) {
         }
 
         if (Counter_TestBit(CActorParam_getStatusTable(), 150) != 0) {
-            int r = IdTable_SumValues((CUnkObj8025FB10*)CActorParam_getStatusTable(), 150);
+            int r = IdTable_SumValues(CActorParam_getStatusTable(), 150);
             if (r != 0 && flag) {
                 delta = r;
                 for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
@@ -1424,114 +1422,114 @@ void cf::CActorParam::CActorParam_resetArtsStatus(void* arts) {
         if (combat == 0) combat = ((t & 0x3F) == 31);
         if (combat != 0) f26 = 1.0f;
         if (Counter_TestBit(CActorParam_getStatusTable(), 37) != 0) {
-            int r = IdTable_SumValues((CUnkObj8025FB10*)CActorParam_getStatusTable(), 37);
+            int r = IdTable_SumValues(CActorParam_getStatusTable(), 37);
             if (r != 0) this->unk1740.field_06 += (s16)r;
         }
         if (Counter_TestBit(CActorParam_getStatusTable(), 1) != 0) {
-            int r = IdTable_SumValues((CUnkObj8025FB10*)CActorParam_getStatusTable(), 1);
+            int r = IdTable_SumValues(CActorParam_getStatusTable(), 1);
             if (r != 0) this->unk16C8.field_1C += (s16)r;
         }
         if (Counter_TestBit(CActorParam_getStatusTable(), 16) != 0) {
-            int r = IdTable_SumValues((CUnkObj8025FB10*)CActorParam_getStatusTable(), 16);
+            int r = IdTable_SumValues(CActorParam_getStatusTable(), 16);
             if (r != 0) this->unk16C8.field_20 += (s16)r;
         }
         if (Counter_TestBit(CActorParam_getStatusTable(), 20) != 0) {
-            int r = IdTable_SumValues((CUnkObj8025FB10*)CActorParam_getStatusTable(), 20);
+            int r = IdTable_SumValues(CActorParam_getStatusTable(), 20);
             if (r != 0) this->unk16C8.field_1E += (s16)r;
         }
         if (Counter_TestBit(CActorParam_getStatusTable(), 152) != 0) {
-            int r = IdTable_SumValues((CUnkObj8025FB10*)CActorParam_getStatusTable(), 152);
+            int r = IdTable_SumValues(CActorParam_getStatusTable(), 152);
             if (r != 0 && bLT && f26 != 0.0f) this->unk1740.field_0E += (s16)r;
         }
         if (Counter_TestBit(CActorParam_getStatusTable(), 34) != 0) {
-            int r = IdTable_SumValues((CUnkObj8025FB10*)CActorParam_getStatusTable(), 34);
+            int r = IdTable_SumValues(CActorParam_getStatusTable(), 34);
             if (r != 0) this->unk16C8.field_2E += (s16)r;
         }
         if (Counter_TestBit(CActorParam_getStatusTable(), 35) != 0) {
-            int r = IdTable_SumValues((CUnkObj8025FB10*)CActorParam_getStatusTable(), 35);
+            int r = IdTable_SumValues(CActorParam_getStatusTable(), 35);
             if (r != 0) this->unk16C8.field_32 += (s16)r;
         }
         if (Counter_TestBit(CActorParam_getStatusTable(), 44) != 0) {
-            int r = IdTable_SumValues((CUnkObj8025FB10*)CActorParam_getStatusTable(), 44);
+            int r = IdTable_SumValues(CActorParam_getStatusTable(), 44);
             if (r != 0) this->unk17E4.unk38 += (s16)r;
         }
         if (Counter_TestBit(CActorParam_getStatusTable(), 2) != 0) {
-            int r = IdTable_SumValues((CUnkObj8025FB10*)CActorParam_getStatusTable(), 2);
+            int r = IdTable_SumValues(CActorParam_getStatusTable(), 2);
             if (r != 0 && gm != 4) this->unk1740.field_0C += (s16)r;
         }
         if (Counter_TestBit(CActorParam_getStatusTable(), 3) != 0) {
-            int r = IdTable_SumValues((CUnkObj8025FB10*)CActorParam_getStatusTable(), 3);
+            int r = IdTable_SumValues(CActorParam_getStatusTable(), 3);
             if (r != 0 && gm == 4) this->unk1740.field_0C += (s16)r;
         }
         if (Counter_TestBit(CActorParam_getStatusTable(), 4) != 0) {
-            int r = IdTable_SumValues((CUnkObj8025FB10*)CActorParam_getStatusTable(), 4);
+            int r = IdTable_SumValues(CActorParam_getStatusTable(), 4);
             if (r != 0 && ratio >= 1.0f && f26 != 0.0f) this->unk1740.field_0C += (s16)r;
         }
         if (Counter_TestBit(CActorParam_getStatusTable(), 9) != 0) {
-            int r = IdTable_SumValues((CUnkObj8025FB10*)CActorParam_getStatusTable(), 9);
+            int r = IdTable_SumValues(CActorParam_getStatusTable(), 9);
             if (r != 0) this->unk1740.field_18 += (s16)r;
         }
         if (Counter_TestBit(CActorParam_getStatusTable(), 10) != 0) {
-            int r = IdTable_SumValues((CUnkObj8025FB10*)CActorParam_getStatusTable(), 10);
+            int r = IdTable_SumValues(CActorParam_getStatusTable(), 10);
             if (r != 0 && bLT && f26 != 0.0f) this->unk1740.field_18 += (s16)r;
         }
         if (Counter_TestBit(CActorParam_getStatusTable(), 149) != 0) {
-            int r = IdTable_SumValues((CUnkObj8025FB10*)CActorParam_getStatusTable(), 149);
+            int r = IdTable_SumValues(CActorParam_getStatusTable(), 149);
             if (r != 0) {
                 this->unk1740.field_18 += (s16)r;
                 this->unk1740.field_1C += (s16)r;
             }
         }
         if (Counter_TestBit(CActorParam_getStatusTable(), 17) != 0) {
-            int r = IdTable_SumValues((CUnkObj8025FB10*)CActorParam_getStatusTable(), 17);
+            int r = IdTable_SumValues(CActorParam_getStatusTable(), 17);
             if (r != 0 && bLT && f26 != 0.0f) this->unk1740.field_10 += (s16)r;
         }
         if (Counter_TestBit(CActorParam_getStatusTable(), 21) != 0) {
-            int r = IdTable_SumValues((CUnkObj8025FB10*)CActorParam_getStatusTable(), 21);
+            int r = IdTable_SumValues(CActorParam_getStatusTable(), 21);
             if (r != 0) this->unk16C8.field_36 += (s16)r;
         }
         if (Counter_TestBit(CActorParam_getStatusTable(), 22) != 0) {
-            int r = IdTable_SumValues((CUnkObj8025FB10*)CActorParam_getStatusTable(), 22);
+            int r = IdTable_SumValues(CActorParam_getStatusTable(), 22);
             if (r != 0 && bLT && f26 != 0.0f) this->unk16C8.field_36 += (s16)r;
         }
         if (Counter_TestBit(CActorParam_getStatusTable(), 27) != 0) {
-            int r = IdTable_SumValues((CUnkObj8025FB10*)CActorParam_getStatusTable(), 27);
+            int r = IdTable_SumValues(CActorParam_getStatusTable(), 27);
             if (r != 0) this->unk16C8.field_34 += (s16)r;
         }
         if (Counter_TestBit(CActorParam_getStatusTable(), 30) != 0) {
-            int r = IdTable_SumValues((CUnkObj8025FB10*)CActorParam_getStatusTable(), 30);
+            int r = IdTable_SumValues(CActorParam_getStatusTable(), 30);
             if (r != 0) {
                 this->unk16C8.field_60 += (s16)r;
                 this->unk16C8.field_62 += (s16)r;
             }
         }
         if (Counter_TestBit(CActorParam_getStatusTable(), 39) != 0) {
-            int r = IdTable_SumValues((CUnkObj8025FB10*)CActorParam_getStatusTable(), 39);
+            int r = IdTable_SumValues(CActorParam_getStatusTable(), 39);
             if (r != 0) this->unk16C8.field_55 += (u8)r;
         }
         if (Counter_TestBit(CActorParam_getStatusTable(), 40) != 0) {
-            int r = IdTable_SumValues((CUnkObj8025FB10*)CActorParam_getStatusTable(), 40);
+            int r = IdTable_SumValues(CActorParam_getStatusTable(), 40);
             if (r != 0 && bLT && f26 != 0.0f) this->unk16C8.field_55 += (u8)r;
         }
         if (Counter_TestBit(CActorParam_getStatusTable(), 41) != 0) {
-            int r = IdTable_SumValues((CUnkObj8025FB10*)CActorParam_getStatusTable(), 41);
+            int r = IdTable_SumValues(CActorParam_getStatusTable(), 41);
             if (r != 0) this->unk16C8.field_56 += (u8)r;
         }
         if (Counter_TestBit(CActorParam_getStatusTable(), 42) != 0) {
-            int r = IdTable_SumValues((CUnkObj8025FB10*)CActorParam_getStatusTable(), 42);
+            int r = IdTable_SumValues(CActorParam_getStatusTable(), 42);
             if (r != 0) this->unk16C8.field_57 += (u8)r;
         }
         if (Counter_TestBit(CActorParam_getStatusTable(), 43) != 0) {
-            int r = IdTable_SumValues((CUnkObj8025FB10*)CActorParam_getStatusTable(), 43);
+            int r = IdTable_SumValues(CActorParam_getStatusTable(), 43);
             if (r != 0 && bLT && f26 != 0.0f) this->unk16C8.field_57 += (u8)r;
         }
         if (Counter_TestBit(CActorParam_getStatusTable(), 114) != 0) {
-            int r = IdTable_SumValues((CUnkObj8025FB10*)CActorParam_getStatusTable(), 114);
+            int r = IdTable_SumValues(CActorParam_getStatusTable(), 114);
             if (r != 0) this->unk1740.field_3C += (s16)r;
         }
         int stat45 = 0;
         if (Counter_TestBit(CActorParam_getStatusTable(), 45) != 0) {
-            stat45 = IdTable_SumValues((CUnkObj8025FB10*)CActorParam_getStatusTable(), 45);
+            stat45 = IdTable_SumValues(CActorParam_getStatusTable(), 45);
             if (stat45 != 0) {
                 float f2 = this->unk17E4.field_24 *
                            (1.0f + (float)stat45 / 100.0f);
@@ -1616,7 +1614,7 @@ void cf::CActorParam::CActorParam_resetArtsStatus(void* arts) {
         if (CActorParam_getStatusTable() != NULL) {
             if (Counter_TestBit(CActorParam_getStatusTable(), 48) != 0) {
                 // Reuse gm's r14 for the status-48 value (retail overwrites gm).
-                gm = IdTable_SumValues((CUnkObj8025FB10*)CActorParam_getStatusTable(), 48);
+                gm = IdTable_SumValues(CActorParam_getStatusTable(), 48);
                 if (gm != 0) {
                     u8* o = (u8*)static_cast<cf::CBattleState&>(*this)
                                 .CBattleState_getStatusBlock();
@@ -2159,7 +2157,7 @@ void cf::CActorParam::CActorParam_applyArtsStats(void* artsp) {
         if (row->field_0x1E & 1) this->unk3374 |= 0x4000;
         if (row->field_0x1E & 2) this->unk3374 |= 0x8000;
         if (this->CActorParam_getStatusTable() != NULL && i != 5) {
-            int sv;
+            s32 sv;
             cf::CActorParamF64Conv ux;
             switch (row->field_0x1A) {
             case 3:
@@ -2206,7 +2204,7 @@ void cf::CActorParam::CActorParam_applyArtsStats(void* artsp) {
     this->unk3374 &= 0xFFFFFE00;
     if (this->CActorParam_getStatusTable() != NULL) {
         if (flag) {
-            int sv;
+            s32 sv;
             if (IdTable_GetSum(this->CActorParam_getStatusTable(), 0x1A, &sv)) {
                 this->unk17E4.field_36 = (s16)(this->unk17E4.field_36 + (s16)sv);
             }
@@ -2215,7 +2213,7 @@ void cf::CActorParam::CActorParam_applyArtsStats(void* artsp) {
             }
             this->unk3374 |= 0x00200000;
         }
-        int sv;
+        s32 sv;
         if (IdTable_GetSum(this->CActorParam_getStatusTable(), 0x97, &sv)) {
             s16 nv = (s16)(this->field_3378 - (s16)sv);
             this->field_3378 = nv;
@@ -2328,7 +2326,7 @@ void cf::CActorParam::CActorParam_decayArtsMatrix(float f1) {
     float f29 = f31;
     float f28 = f30;
     if (this->CActorParam_getStatusTable() != NULL) {
-        int sv;
+        s32 sv;
         if (IdTable_GetSum(this->CActorParam_getStatusTable(), 0x5C, &sv)) {
             f31 /= (float)(int)(100 - sv) / 100.0f;
         }
@@ -2459,7 +2457,7 @@ void cf::CActorParam::CActorParam_applyStatusHeal(CActorParam11Arg* arg) {
     if (this->CActorParam_getStatusTable() == NULL) return;
     if (this->CActorParam_isBattleLocked() != 0) return;
     if ((arg->field_0x74 & 0x100) == 0) return;
-    int val;
+    s32 val;
     if (IdTable_GetSum(this->CActorParam_getStatusTable(), 0x45, &val) == 0) return;
     cf::CBattleManager::getInstance();
     void* actor = this->CBattleState_getOwner();

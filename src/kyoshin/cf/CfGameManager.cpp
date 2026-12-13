@@ -1107,7 +1107,7 @@ class CfPlayerComposite : public cf::CActorParam,
                           public cf::CfObjectMove {};
 
 extern "C" u32 cleanupPlayerEffectList__Q22cf13CfGameManagerFv(
-    cf::UnkClass_CActorParam15E0* data, u32 value);
+    cf::CActorParamStatusTable* data, u32 value);
 
 // Dispatch-only shim for the active camera object at this call site: slot
 // +0x5C (index 21) receives the player-container argument. The CfObject Fv
@@ -4271,7 +4271,7 @@ extern "C" u32 updatePlayerCameraLink__Q22cf13CfGameManagerFv(s32 playerIndex, u
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(playerIndex);
     CfPlayerComposite* composite = static_cast<CfPlayerComposite*>(player);
     if (composite != nullptr) {
-        cf::UnkClass_CActorParam15E0* data =
+        cf::CActorParamStatusTable* data =
             composite->CActorParam_getStatusTable();
         if (data != nullptr) {
             return cleanupPlayerEffectList__Q22cf13CfGameManagerFv(data, value);
@@ -4293,10 +4293,10 @@ extern "C" u32 isEffectListEmpty__Q22cf13CfGameManagerFv(s32 playerIndex, u32 va
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(playerIndex);
     CfPlayerComposite* composite = static_cast<CfPlayerComposite*>(player);
     if (composite != nullptr) {
-        cf::UnkClass_CActorParam15E0* data =
+        cf::CActorParamStatusTable* data =
             composite->CActorParam_getStatusTable();
         if (data != nullptr) {
-            return IdTable_SumValues((CUnkObj8025FB10*)data, (int)value);
+            return IdTable_SumValues(data, (int)value);
         }
     }
     return 0;

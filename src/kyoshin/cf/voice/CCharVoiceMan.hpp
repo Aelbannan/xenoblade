@@ -8,9 +8,6 @@
 
 namespace cf{
     class CfObjectMove;
-    class CfObjectImplPc18;
-    class CfObjectImplPcSub3E9C;
-    class CfObjectImplPcED4;
     class CfObjectImplPcBattle4;
     class CVS_THREAD;
 
@@ -20,34 +17,8 @@ namespace cf{
         u32 id1;
     };
 
-    struct CVoiceActorBase {
-        u8 unk0[0x3E9C];
-        u8 moveBase;
-    };
 
-    struct CVoiceF3F60Sub {
-        u8 unk0[0x18];
-        int field_18;
-    };
-    struct CVoiceF3F60Obj {
-        u8 unk0[0x8];
-        CVoiceF3F60Sub* field_8;
-    };
 
-    struct CVoiceActorState {
-        void* vtable;
-        u8 mArena[0x3E9C - 4];
-        u8 moveBasePlaceholder[4];
-        u8 unk3EA0[0x3F00 - 0x3EA0];
-        u32 field_3F00;
-        u8 unk3F04[4];
-        u32 field_3F08;
-        u8 unk3F0C[0x1C];
-        u16 field_3F28;
-        u8 unk3F2A[0x36];
-        CVoiceF3F60Obj* field_3F60;
-    int CharVoiceMan_TryPlayCharVoice();
-    };
 
     struct CBattleCountAccessor {
         u8 unk0[0x194];
@@ -109,7 +80,6 @@ extern "C" long __ptmf_test(void* ptmf);
 typedef void (cf::CVS_THREAD::*VoiceManPmf)();
 extern "C" VoiceManPmf voiceNoopPmfEntry;
 extern "C" void unlinkFactoryById(void* owner, cf::IFactoryEvent* event);
-extern "C" cf::CfObjectImplPc18* getCfObjectPc__FPQ22cf12CfObjectMove(void* owner);
 extern "C" cf::CVS_THREAD* BtlBeg_PlayLine_0344(void* src);
 void* HpVoice_FindBySubState(int a);
 extern "C" void RunVoiceNodeHandler(cf::CVS_THREAD* node);

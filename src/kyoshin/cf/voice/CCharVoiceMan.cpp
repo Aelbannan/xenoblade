@@ -26,6 +26,9 @@
 #include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
 #include <decomp.h>
 #include "kyoshin/cfsys/CfObjectImplPc.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
+#include "kyoshin/cf/CActParamAnimGame.hpp"
+#include "kyoshin/action/CActParamAnimForeign.hpp"
 #include "kyoshin/UnkClass_805764CC.hpp"
 #include "monolib/math/Random.hpp"
 #include "monolib/util/MemManager.hpp"
@@ -259,8 +262,7 @@ void CCharVoiceMan_Tick(){
         // battle object and, if its browse gate passes, voice the pending
         // action source (mPendingActionId) as a node.
         if (!(gmGameFlags & 0x00400000)) {
-            cf::CfObjectImplPc18* br =
-                getCfObjectPc__FPQ22cf12CfObjectMove(cf::CfGameManager::getPlayer(0));
+            cf::CfObjectImplPc18* br = getCfObjectPc(cf::CfGameManager::getPlayer(0));
             if (br != 0) {
                 cf::CfObjectImplPcED4* edge = br->field_3ED4;
                 if (edge != 0 && edge->vf40(0x800) == 0) {
@@ -312,20 +314,20 @@ void CCharVoiceMan_Tick(){
         for (cur2 = sentinel2->mNext; cur2 != sentinel2; cur2 = cur2->mNext)
             icount++;
         int iresult;
-        cf::CVoiceActorState* arr2[3];
+        cf::CfObjectActor* arr2[3];
         if (icount <= 0) {
             iresult = 0;
         } else {
-            int n = HpVoice_CollectIdle((cf::CfObjectActor**)arr2, 3, 0);
+            int n = HpVoice_CollectIdle(arr2, 3, 0);
             if (n <= 1) {
                 iresult = 0;
             } else {
                 float limit = 0.5f;
                 int i = 0;
-                cf::CVoiceActorState** it = arr2;
+                cf::CfObjectActor** it = arr2;
                 while (i < n) {
                     // Fail (result 0) when any top gauge reaches the limit.
-                    if (limit <= ((cf::CfObjectImplPc18*)*it)->v130()) {
+                    if (limit <= (*it)->CActorParam_UnkVirtualFunc39()) {
                         iresult = 0;
                         goto interactStore;
                     }
@@ -369,9 +371,7 @@ noFieldFlag:;
         // Battle voice auto-talk: resolve the current player and fire.
         if (m->mAutoTalkPending != 0) {
             cf::CVoiceSrcNode* srcNode = (cf::CVoiceSrcNode*)HpVoice_FindBySubState(1);
-            cf::CfObjectMove* player = (cf::CfObjectMove*)cf::CfGameManager::getPlayer(0);
-            if (player != 0)
-                player = (cf::CfObjectMove*)((u8*)player - 0x3E9C);
+            cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
             if (srcNode != 0 && player != 0) {
                 cf::CfObjectImplPcBattle4* inner = (cf::CfObjectImplPcBattle4*)srcNode->field_4;
                 u32 sv = *inner->vf30();
@@ -380,7 +380,7 @@ noFieldFlag:;
                 if (testActorStatus(srcNode, (int*)&sv, 6) == 0)
                     goto noAutoTalkClear;
                 if (!(gmGameFlags & 0x00400000))
-                    BmVoice_PlayGated((cf::CfObjectActor*)player, 0xbb9, 0x14);
+                    BmVoice_PlayGated(player, 0xbb9, 0x14);
             }
             m->mAutoTalkPending = 0;
         }
@@ -475,13 +475,13 @@ noAutoTalkClear:;
 // state id 1 whose +0x3F60 chain selects a voice id in [0x10, 0x17]. When the
 // source is dead (or luck holds on a 15/100 roll) flag byte 0x223, then always
 // poke the sub-id handler with (voicePtr + 0x3508, 1).
-extern "C" void CCharVoiceMan_CheckAutoTalk(cf::CVoiceActorState* actor) {
+extern "C" void CCharVoiceMan_CheckAutoTalk(cf::CfObjectActor* actor) {
     cf::CCharVoiceMan* m = spCharVoiceMan;
-    if (!(actor->field_3F00 & 0x2))
+    if (!(actor->unk64 & 0x2))
         return;
-    if (actor->field_3F28 != 1)
+    if (actor->unk8C_3 != 1)
         return;
-    int v = actor->field_3F60->field_8->field_18;
+    int v = actor->mTarget[0]->owner08->field18;
     if (v < 0x10)
         return;
     if (v > 0x17)
@@ -495,14 +495,14 @@ extern "C" void CCharVoiceMan_CheckAutoTalk(cf::CVoiceActorState* actor) {
 }
 // Battle-slot voice hook: if the battle slot manager reports a slot whose id
 // matches b's voice id, copy a's pending id into mPendingActorId.
-extern "C" void CCharVoiceMan_HookBattleSlotVoice(cf::CfObjectImplPc18* a, cf::CfObjectImplPc18* b) {
+extern "C" void CCharVoiceMan_HookBattleSlotVoice(cf::CfObjectActor* a, cf::CfObjectActor* b) {
     cf::CCharVoiceMan* m = spCharVoiceMan;
     cf::CVoiceBtlSlot* bs = (cf::CVoiceBtlSlot*)cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
     if (bs != 0) {
         if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) == 0) {
             if (a != 0 && b != 0) {
-                u32 af = a->field_3F10;
-                u32 bf = b->field_3F10;
+                u32 af = a->field_0x74;
+                u32 bf = b->field_0x74;
                 if (bf == bs->id0 || bf == bs->id1)
                     m->mPendingActorId = af;
             }
@@ -537,25 +537,23 @@ void CCharVoiceMan_ReleaseVoices(u8 flag) {
 // state checks pass, resolve the target's voice action and fire a battle/lvl
 // voice node.
 // Retail references this helper by its bare unmangled symbol (C linkage).
-// (memberized: CCharVoiceMan_TryPlayCharVoice -> CVoiceActorState::CharVoiceMan_TryPlayCharVoice; declaration moved into class CVoiceActorState)
-int cf::CVoiceActorState::CharVoiceMan_TryPlayCharVoice() {
-    if (!(this->field_3F00 & 0x2))
+int cf::CfObjectActor::CharVoiceMan_TryPlayCharVoice() {
+    if (!(this->unk64 & 0x2))
         return 0;
-    if (((cf::CfObjectImplPc18*)this)->v2BC() != 0)
+    if (this->CActorParam_isBattleLocked() != 0)
         return 0;
-    if (this->field_3F28 != 1)
+    if (this->unk8C_3 != 1)
         return 0;
     // State already registers either slot 0xCF or 0xD0; otherwise bail.
-    if (((cf::CBattleState*)(&this->mArena[4]))->CBattleState_isStatusActive(0xcf) == 0 && ((cf::CBattleState*)(&this->mArena[4]))->CBattleState_isStatusActive(0xd0) == 0)
+    if (this->CBattleState_isStatusActive(0xcf) == 0 && this->CBattleState_isStatusActive(0xd0) == 0)
         return 0;
-    cf::CfObjectImplPcSub3E9C* move = &((cf::CfObjectImplPc18*)this)->mSub;
-    u32 moveRes = move->sf4C();
-    cf::CVoiceActorState* target = (cf::CVoiceActorState*)MapFx_ResolveOwner(findObjectById((BOOL)moveRes));
+    u32 moveRes = this->CObjectParam_getSelfObjectId();
+    cf::CfObjectActor* target = MapFx_ResolveOwner(findObjectById((BOOL)moveRes));
     if (target == 0)
         return 0;
-    if (target->field_3F28 != 0x10c)
+    if (target->unk8C_3 != 0x10c)
         return 0;
-    BmVoice_PlayGated((cf::CfObjectActor*)this, 0xfa5, 0x14);
+    BmVoice_PlayGated(this, 0xfa5, 0x14);
     return 1;
 }
 // Register a freshly-created sound node, then clear byte 0x22C.
@@ -628,17 +626,16 @@ extern "C" void CCharVoiceMan_EnqueuePendingActionVoice(int voiceId, cf::CfObjec
 }
 // Player-voice enqueue: if the actor's battle move-base resolves to a live
 // battle actor, construct a battle-begin node and append it to the list.
-extern "C" void CCharVoiceMan_EnqueueBattleBeginVoice(cf::CVoiceActorState* actor) {
+extern "C" void CCharVoiceMan_EnqueueBattleBeginVoice(cf::CfObjectActor* actor) {
     if (gmGameFlags & 0x00400000)
         return;
-    cf::CfObjectImplPcSub3E9C* move = &((cf::CfObjectImplPc18*)actor)->mSub;
-    u32 moveRes = move->sf4C();
+    u32 moveRes = actor->CObjectParam_getSelfObjectId();
     cf::CfObjectActor* target = (cf::CfObjectActor*)findObjectById((BOOL)moveRes);
     if (target != 0)
         target = (cf::CfObjectActor*)((u8*)target - 0x3E9C);
     if (target == 0)
         return;
-    cf::CVS_THREAD* node = cf::CVS_THREAD_BATTLE_BEGIN::create((cf::CfObjectActor*)actor, target);
+    cf::CVS_THREAD* node = cf::CVS_THREAD_BATTLE_BEGIN::create(actor, target);
     cf::CCharVoiceMan* m = spCharVoiceMan;
     if (node != 0) {
         cf::CVS_THREAD* tail = m->mNodeTail;
@@ -652,9 +649,9 @@ extern "C" void CCharVoiceMan_EnqueueBattleBeginVoice(cf::CVoiceActorState* acto
     }
 }
 // If the passed actor is active, teed a u32 from +0x3F10 into mPendingActionId.
-extern "C" void CCharVoiceMan_LatchPendingVoiceId(cf::CfObjectImplPc18* actor) {
+extern "C" void CCharVoiceMan_LatchPendingVoiceId(cf::CfObjectActor* actor) {
     if (BtlBeg_IsVoiceBit_03A4(actor) != 0) {
-        spCharVoiceMan->mPendingActionId = actor->field_3F10;
+        spCharVoiceMan->mPendingActionId = actor->field_0x74;
     }
 }
 // Enqueue a break-freq node [chainVoiceLifetimeHandler(target,flag)] and a
@@ -692,13 +689,13 @@ extern "C" void CCharVoiceMan_EnqueueBreakAndGaugeVoice(cf::CfObjectActor* targe
 // Battle/interact voice trigger. If the actor's battle flag is set, resolve a
 // battle-voice node (gated on battle count + actor flag); otherwise enqueue a
 // plain voice node.
-extern "C" void CCharVoiceMan_TriggerBattleOrPlainVoice(cf::CVoiceActorState* actor) {
-    if (actor->field_3F00 & 0x2) {
+extern "C" void CCharVoiceMan_TriggerBattleOrPlainVoice(cf::CfObjectActor* actor) {
+    if (actor->unk64 & 0x2) {
         if (gmGameFlags & 0x00400000)
             return;
         int useBattle = 0;
         if (((cf::CBattleCountAccessor*)cf::CBattleManager::getInstance())->field_194 < 0x64 &&
-            (actor->field_3F08 & 0x10000))
+            (actor->field_0x6C & 0x10000))
             useBattle = 1;
         cf::CVS_THREAD* node = chainVoiceActorTrigger(actor, useBattle);
         cf::CCharVoiceMan* m = spCharVoiceMan;
@@ -713,7 +710,7 @@ extern "C" void CCharVoiceMan_TriggerBattleOrPlainVoice(cf::CVoiceActorState* ac
             m->mNodeTail = node;
         }
     } else {
-        cf::CVS_THREAD* node = (cf::CVS_THREAD*)BmVoice_Play0A((cf::CfObjectActor*)actor);
+        cf::CVS_THREAD* node = (cf::CVS_THREAD*)BmVoice_Play0A(actor);
         cf::CCharVoiceMan* m = spCharVoiceMan;
         if (node != 0) {
             cf::CVS_THREAD* tail = m->mNodeTail;
@@ -754,7 +751,7 @@ int CCharVoiceMan_EnqueueFaintVoice(void) {
 // Battle/interact pending-voice hook: on the first pass run the state probe
 // (CCharVoiceMan_TryPlayCharVoice); if it fires, latch byte 0x228 so later passes fall through
 // to the plain battle-voice node enqueue instead.
-extern "C" void CCharVoiceMan_HookPendingBattleVoice(cf::CVoiceActorState* actor) {
+extern "C" void CCharVoiceMan_HookPendingBattleVoice(cf::CfObjectActor* actor) {
     if (gmGameFlags & 0x00400000)
         return;
     if (spCharVoiceMan->mBattleVoiceLatched == 0) {
@@ -779,39 +776,33 @@ extern "C" void CCharVoiceMan_HookPendingBattleVoice(cf::CVoiceActorState* actor
 // If the passed actor's move-base is the current player, raise the manager's
 // voice count; on the 3rd+ tick roll a 25% chance to play the 0x89c battle
 // voice with a 0x118 flavour.
-extern "C" void CCharVoiceMan_TickPlayerVoiceCount(cf::CVoiceActorBase* actor) {
+extern "C" void CCharVoiceMan_TickPlayerVoiceCount(cf::CfObjectActor* actor) {
     if (gmGameFlags & 0x00400000)
         return;
-    const u8* movePc = (const u8*)actor;
-    if (actor != 0)
-        movePc = (const u8*)&actor->moveBase;
-    if (movePc == (const u8*)cf::CfGameManager::getPlayer(0)) {
+    if (actor == cf::CfGameManager::getPlayer(0)) {
         cf::CCharVoiceMan* m = spCharVoiceMan;
         m->mPcVoiceCount++;
         if ((int)m->mPcVoiceCount >= 3) {
             if (ml::math::mtRand(0x64) < 0x19)
-                BmVoice_PlayGated((cf::CfObjectActor*)actor, 0x89c, 0x118);
+                BmVoice_PlayGated(actor, 0x89c, 0x118);
         }
     }
 }
 // If the passed actor's move-base is the current player, clear voice count 0x224.
-extern "C" void CCharVoiceMan_ClearPlayerVoiceCount(cf::CVoiceActorBase* actor) {
+extern "C" void CCharVoiceMan_ClearPlayerVoiceCount(cf::CfObjectActor* actor) {
     if (!(gmGameFlags & 0x00400000)) {
-        const u8* movePc = (const u8*)actor;
-        if (actor != 0)
-            movePc = (const u8*)&actor->moveBase;
-        if (movePc == (const u8*)cf::CfGameManager::getPlayer(0)) {
+        if (actor == cf::CfGameManager::getPlayer(0)) {
             spCharVoiceMan->mPcVoiceCount = 0;
         }
     }
 }
 // If both actors are flagged and luck holds, enqueue a battle-voice event.
-extern "C" void CCharVoiceMan_PlayPairVoice(cf::CVoiceActorState* actor, cf::CVoiceActorState* other) {
+extern "C" void CCharVoiceMan_PlayPairVoice(cf::CfObjectActor* actor, cf::CfObjectActor* other) {
     if (gmGameFlags & 0x00400000)
         return;
-    if ((actor->field_3F00 & 0x2) == 0)
+    if ((actor->unk64 & 0x2) == 0)
         return;
-    if ((other->field_3F00 & 0x4) == 0)
+    if ((other->unk64 & 0x4) == 0)
         return;
     cf::CCharVoiceMan* m = spCharVoiceMan;
     float f = m->mVoiceTimer / lbl_eu_80668C80;
@@ -819,17 +810,15 @@ extern "C" void CCharVoiceMan_PlayPairVoice(cf::CVoiceActorState* actor, cf::CVo
         return;
     if (ml::math::mtRand(0x64) >= 0x32)
         return;
-    cf::CfObjectMove* player = (cf::CfObjectMove*)cf::CfGameManager::getPlayer(0);
+    cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (player != 0)
-        player = (cf::CfObjectMove*)((u8*)player - 0x3E9C);
-    if (player != 0)
-        BmVoice_PlayGated((cf::CfObjectActor*)player, 0x899, 0x118);
+        BmVoice_PlayGated(player, 0x899, 0x118);
 }
-extern "C" void CCharVoiceMan_EnqueueDamageVoice(cf::CVoiceActorState* actor, int other, int value) {
+extern "C" void CCharVoiceMan_EnqueueDamageVoice(cf::CfObjectActor* actor, int other, int value) {
     if (gmGameFlags & 0x00400000)
         return;
-    if (actor->field_3F00 & 0x2) {
-        cf::CVS_THREAD* node = cf::CVS_THREAD_HP::create((cf::CfObjectActor*)actor, value);
+    if (actor->unk64 & 0x2) {
+        cf::CVS_THREAD* node = cf::CVS_THREAD_HP::create(actor, value);
         cf::CCharVoiceMan* m = spCharVoiceMan;
         if (node != 0) {
             cf::CVS_THREAD* tail = m->mNodeTail;
@@ -842,7 +831,7 @@ extern "C" void CCharVoiceMan_EnqueueDamageVoice(cf::CVoiceActorState* actor, in
             m->mNodeTail = node;
         }
     } else {
-        cf::CVS_THREAD* node = cf::CVS_THREAD_EHP::create((cf::CfObjectActor*)actor, (cf::CfObjectActor*)other, value);
+        cf::CVS_THREAD* node = cf::CVS_THREAD_EHP::create(actor, (cf::CfObjectActor*)other, value);
         cf::CCharVoiceMan* m = spCharVoiceMan;
         if (node != 0) {
             cf::CVS_THREAD* tail = m->mNodeTail;
@@ -854,7 +843,7 @@ extern "C" void CCharVoiceMan_EnqueueDamageVoice(cf::CVoiceActorState* actor, in
             }
             m->mNodeTail = node;
         }
-        cf::CVS_THREAD* node2 = (cf::CVS_THREAD*)BmVoice_PlayReqB4((cf::CfObjectActor*)actor, value);
+        cf::CVS_THREAD* node2 = (cf::CVS_THREAD*)BmVoice_PlayReqB4(actor, value);
         cf::CCharVoiceMan* m2 = spCharVoiceMan;
         if (node2 != 0) {
             cf::CVS_THREAD* tail = m2->mNodeTail;
@@ -1436,51 +1425,47 @@ void cf::CCharVoiceMan::FactoryEvent2(cf::CfObject* actor) {
 // the definition keeps C linkage to emit the exact call-site reloc name.
 int CCharVoiceMan_CheckBattleGauge(cf::CCharVoiceMan* man) {
     // Hoisted so MWCC colors this call-crossing local into r31 like retail.
-    cf::CVoiceActorState* actor;
+    cf::CfObjectActor* actor;
     cf::CBattleManager* list = cf::CBattleManager::getInstance();
     if ((int)list->mActorList3.size() <= 0)
         return 0;
 
-    cf::CVoiceActorState* p = (cf::CVoiceActorState*)cf::CfGameManager::getPlayer(0);
-    if (p != 0)
-        p = (cf::CVoiceActorState*)((u8*)p - 0x3E9C);
+    cf::CfObjectActor* p = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     // Plain copy keeps the actor local materialized before the branch.
     actor = p;
     if (actor == 0)
         return 0;
-    // Advance p onto the embedded move base and dispatch its +0x4C virtual;
-    // p is dead after this, so MWCC folds the add into an update-form vptr
-    // load (retail lwzu r12, 0x3e9c(r3)).
-    p = (cf::CVoiceActorState*)((u8*)p + 0x3E9C);
-    u32 mv = ((cf::CfObjectImplPcSub3E9C*)p)->sf4C();
+    // Dispatch the move base's +0x4C virtual; the unconditional this-adjust
+    // folds into an update-form vptr load (retail lwzu r12, 0x3e9c(r3)).
+    u32 mv = p->CObjectParam_getSelfObjectId();
 
-    cf::CVoiceActorState* other = (cf::CVoiceActorState*)findObjectById((BOOL)(u32)mv);
+    cf::CfObjectActor* other = (cf::CfObjectActor*)findObjectById((BOOL)(u32)mv);
     if (other != 0)
-        other = (cf::CVoiceActorState*)((u8*)other - 0x3E9C);
+        other = (cf::CfObjectActor*)((u8*)other - 0x3E9C);
     if (other == 0)
         return 0;
-    if (!(other->field_3F00 & 0x4))
+    if (!(other->unk64 & 0x4))
         return 0;
 
-    int diff = ((cf::CfObjectImplPc18*)actor)->v108() - 3;
-    if (((cf::CfObjectImplPc18*)other)->v108() < diff)
+    int diff = actor->CActorParam_getActorLevel() - 3;
+    if ((int)other->CActorParam_getActorLevel() < diff)
         return 0;
 
-    if (0.5f < ((cf::CfObjectImplPc18*)other)->v130())
+    if (0.5f < other->CActorParam_UnkVirtualFunc39())
         return 0;
 
-    cf::CVoiceActorState* arr[3];
-    cf::CVoiceActorState** it;
+    cf::CfObjectActor* arr[3];
+    cf::CfObjectActor** it;
     int cnt;
     int i;
     // Same compare-then-copy shape: retail interleaves the count copy
     // between cmpwi r3,1 and bgt.
-    if ((cnt = HpVoice_CollectIdle((cf::CfObjectActor**)arr, 3, 0)) <= 1)
+    if ((cnt = HpVoice_CollectIdle(arr, 3, 0)) <= 1)
         return 0;
     float limit = 0.5f;
     for (it = arr, i = 0; i < cnt; i++) {
-        cf::CVoiceActorState* obj = *it;
-        if (((cf::CfObjectImplPc18*)obj)->v130() < limit)
+        cf::CfObjectActor* obj = *it;
+        if (obj->CActorParam_UnkVirtualFunc39() < limit)
             return 0;
         ++it;
     }

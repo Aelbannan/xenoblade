@@ -472,7 +472,7 @@ a89c:
         player()->setStateBitFlag(4);
     }
 
-    if (((cf::CChain*)&((CBattleManagerViewPc*)cf::CBattleManager::getInstance())->mField1A8)->HasMemberEntry((CChainBattleObjTail*)player()) != 0 &&
+    if (((cf::CChain*)&((CBattleManagerViewPc*)cf::CBattleManager::getInstance())->mField1A8)->HasMemberEntry((cf::CfObjectActor*)player()) != 0 &&
         probePlayerCtrl(this, &v801b, 0x801) != 0) {
         cf::CActorParam_UnkStruct1* stats = player()->CActorParam_getBattleStats();
         void* t = MapFx_ResolveOwner(findObjectById((s32)stats->unk0));

@@ -1562,7 +1562,7 @@ int cf::CChain::ScanGimmickArts() {
 // otherwise re-validates the type range and requires the target to resolve
 // to the first player's embedded spot before allowing the actor's manual
 // vtable slot 0x28 hook (whose result becomes the return value).
-int cf::CChain::ValidateTarget(CChainBattleObjTail* target) {
+int cf::CChain::ValidateTarget(cf::CfObjectActor* target) {
     register cf::CChainActor* actor;
     if (!chainIsBattleType(this)) return 0;
     if ((actor = ((cf::CChainList*)&mChainMember)->FindKey((u32)target)) == 0)
@@ -1577,10 +1577,7 @@ int cf::CChain::ValidateTarget(CChainBattleObjTail* target) {
     ret = cond;
     if (ret == 0) {
         if (chainIsBattleType(this)) {
-            if (target != 0)
-                target = (CChainBattleObjTail*)&static_cast<cf::CfObjectMove&>(*(cf::CfObjectActor*)target);
-            if (target !=
-                (CChainBattleObjTail*)cf::CfGameManager::getPlayer(0)) {
+            if (target != cf::CfGameManager::getPlayer(0)) {
                 ret = 0;
             } else {
                 ret = mHead.field_10;
@@ -1623,7 +1620,7 @@ int cf::CChain::ProbeActorReady(CChainBattleObjTail* target) {
 }
 // Chain-membership probe: valid only for chain types 1..0x18, then reports
 // whether the member list holds an entry whose unk0 equals @p target.
-bool cf::CChain::HasMemberEntry(CChainBattleObjTail* target) {
+bool cf::CChain::HasMemberEntry(cf::CfObjectActor* target) {
     u32 v = mHead.field_2;
     int valid = 0;
     if (1 <= v && v <= 0x18) valid = 1;

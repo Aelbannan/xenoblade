@@ -2307,7 +2307,7 @@ extern "C" float calcBattleDamage(void* obj, void* target, void* source){
     if (obj != nullptr) {
         // Chain gauge when the source is a chain art (or absent).
         if (src == nullptr || artsCategory(src) == 3) {
-            if (cf::CBattleManager::spInstance->mChain.HasMemberEntry((CChainBattleObjTail*)obj) != 0) {
+            if (cf::CBattleManager::spInstance->mChain.HasMemberEntry((cf::CfObjectActor*)obj) != 0) {
                 result += ((CBattleManager_20AC*)cf::CBattleManager::spInstance)->field_20AC;
             }
         }
@@ -3109,7 +3109,7 @@ void setupBattleMove(void* mgr, void* obj, void* enemyArg, void* arg4) {
         prepareBattleMove(mgr, obj, enemyArg, arg4);
     }
 
-if (((cf::CBattleManager*)mgr)->mChain.HasMemberEntry((CChainBattleObjTail*)obj) != 0) {
+if (((cf::CBattleManager*)mgr)->mChain.HasMemberEntry((cf::CfObjectActor*)obj) != 0) {
         move->field_74 |= 0x80004000;
     }
 
@@ -4582,7 +4582,7 @@ post_dispatch:;
     // ================================================================
     // 0x800E0364: chain membership -> self->field_20A8 ; event dispatch
     // ================================================================
-    if (((cf::CBattleManager*)btlMgr)->mChain.HasMemberEntry((CChainBattleObjTail*)attacker)) {
+    if (((cf::CBattleManager*)btlMgr)->mChain.HasMemberEntry((cf::CfObjectActor*)attacker)) {
         move->field_58 += *(f32*)((u8*)btlMgr + 0x20A8);
     }
     emitBattleEvents(btlMgr, attacker, target, move);        // 0x800E0388
@@ -6426,7 +6426,7 @@ SysWinLog_DrivePair((CScenarioLogOwner*)target, (CScenarioLogOwner*)attacker);
             } else if (localMove.field_74 & 0x2) {
                 if (!hasStatus(target, 0xA) && !hasStatus(target, 0xB)) {
                     CfObjectMove_setAnimModeArgs((u8*)static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)attacker), 0x2D, 0, -1, 1);
-                    if (btlMgr->mChain.HasMemberEntry((CChainBattleObjTail*)target) == 0) {
+                    if (btlMgr->mChain.HasMemberEntry((cf::CfObjectActor*)target) == 0) {
                         CfObjectMove_setAnimModeArgs((u8*)static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)target), 0x2E, 0, -1, 1);
                     }
                 }
@@ -6583,7 +6583,7 @@ f32 c0 = getArtsScaledSpeed((const u8*)sub);
             if (!hasStatus(target, 0x801) && !hasStatus(target, 0x16) &&
                 !hasStatus(target, 0x18) && !hasStatus(target, 0x19) &&
                 !hasStatus(target, 0x1A) && !hasStatus(target, 0x1B)) {
-                if (btlMgr->mChain.HasMemberEntry((CChainBattleObjTail*)target) == 0) {
+                if (btlMgr->mChain.HasMemberEntry((cf::CfObjectActor*)target) == 0) {
                     s32 chainSlot = 0;
                     if (localMove.field_78 & 0x200) {
                         chainSlot = sub->unk77;
@@ -7151,7 +7151,7 @@ postLoop:
 
             if (bm->mFlags74 & 0x2) {               // 0x8AEC
                 CfObjectMove_setAnimModeArgs((u8*)static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)actor), 0x2D, 0, -1, 1);
-                if (((cf::CBattleManager*)btlMgr)->mChain.HasMemberEntry((CChainBattleObjTail*)target) == 0)
+                if (((cf::CBattleManager*)btlMgr)->mChain.HasMemberEntry((cf::CfObjectActor*)target) == 0)
                     CfObjectMove_setAnimModeArgs((u8*)static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)target), 0x2E, 0, -1, 1);
             } else if (bm->mFlags74 & 0x60) {       // 0x8B40
                 CfObjectMove_setAnimModeArgs((u8*)static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)actor), 0x2D, 0, -1, 1);

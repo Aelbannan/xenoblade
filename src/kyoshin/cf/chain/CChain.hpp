@@ -54,8 +54,8 @@ namespace cf {
         void chkActorList(CfObjectActor* actor);
         void RegisterCombo(CfObjectActor* target);
         void NotifyStateChange(u32 param);
-        int ValidateTarget(CChainBattleObjTail* target);
-        bool HasMemberEntry(CChainBattleObjTail* target);
+        int ValidateTarget(CfObjectActor* target);
+        bool HasMemberEntry(CfObjectActor* target);
 
         union {
             u8 unk0[0x18];           // legacy byte view still used by menu callers

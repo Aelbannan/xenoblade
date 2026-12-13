@@ -16,13 +16,6 @@ extern const char lbl_eu_8056E9D0[];    // file (chr-anm data assert, line 0x27)
 extern const char lbl_eu_8056E9B4[];    // fmt
 extern const char lbl_eu_8056E9A8[];    // arg
 
-// Host scene object for the item-anim factory ctor (retail placeholder symbol
-// __ct__8049E710): scene-item pool at +0x60.
-struct CScnItemAnimHost {
-    u8 _00[0x60];           // +0x00
-    void* mPool;            // +0x60
-};
-
 // nw4r::g3d::ResFile as game code saw it through g3d_resfile_ac.h: the
 // constructor asserts 32-byte alignment (line 60), which the repo's release
 // nw4r header leaves out.
@@ -49,8 +42,8 @@ inline const char* ResAnmChrName(nw4r::g3d::ResAnmChr chr) {
  */
 class CScnItemAnim : public CScnItem {
 public:
-    CScnItemAnim(CScnItemAnimHost* pHost, nw4r::g3d::ResFileData* data)
-        : CScnItem((CScn*)pHost, 2), mResFile(data), mName(true), mResFileCopy(data) {
+    CScnItemAnim(CScn* pScn, nw4r::g3d::ResFileData* data)
+        : CScnItem(pScn, 2), mResFile(data), mName(true), mResFileCopy(data) {
         mName = ResAnmChrName(mResFile.GetResAnmChr(0));
     }
     virtual ~CScnItemAnim();

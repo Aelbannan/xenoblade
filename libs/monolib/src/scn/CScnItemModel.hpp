@@ -24,13 +24,6 @@ struct CScnItemModelRefs {
     CScnItemModel* slots[4];     // 0x7AC (abs 0x7B4) .. 0x7B8 (abs 0x7C0)
 };
 
-// Owner/scene object referenced from CScnItemModel::field_04. Only the pool
-// pointer at 0x60 is known (read by simRemoveFromPool).
-struct CScnItemModelOwner {
-    u8 _00[0x60];       // 0x00..0x60 opaque
-    CScnItemPool* pool; // 0x60
-};
-
 // Animation-resource wrapper passed to simBindChrAnimChain / scn80496CrossfadeStep
 // (retail C-ABI). The embedded nw4r ResFile handle lives at +0xC, matching
 // the CScnItemAnim layout; simBindChrAnimChain queries its entry count.

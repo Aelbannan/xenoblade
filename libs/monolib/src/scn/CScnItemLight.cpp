@@ -11,7 +11,7 @@ extern "C" {
     void scnVlPushFrame(void* a, void* b, void* c);
     // The factory (CScnItemLightNw4r.cpp) also takes the user data, which
     // this wrapper forwards untouched in r5.
-    CScnItemLightNw4r* __ct__CScnItemLightNw4r(CScnLightItemHost* host, int index);
+    CScnItemLightNw4r* __ct__CScnItemLightNw4r(CScn* scene, int index);
 }
 
 CScnItemLight::CScnItemLight(CScn* pParent, const char* name, int index, void* pUserData)
@@ -22,12 +22,11 @@ CScnItemLight::~CScnItemLight() {}
 
 // Push this light's environment into the scene's virtual-light frame.
 void CScnItemLight::update() {
-    CScnLightItemHost* scn = (CScnLightItemHost*)mParent;
-    scnVlPushFrame(scn->mVirtualLight, &mEnv, scn);
+    scnVlPushFrame(mParent->mVirtualLight, &mEnv, mParent);
 }
 
-CScnItemLight* constructItemLightNw4r(u8* pHost, int val) {
-    return __ct__CScnItemLightNw4r((CScnLightItemHost*)pHost, (s16)val);
+CScnItemLight* constructItemLightNw4r(CScn* scene, int val) {
+    return __ct__CScnItemLightNw4r(scene, (s16)val);
 }
 
 const char* CScnItemLight::getName() { return mName.c_str(); }

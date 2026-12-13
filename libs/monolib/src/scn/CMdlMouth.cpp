@@ -21,10 +21,9 @@ const char* sMouthEyeMaterialName = "mtIris03";
 
 // Minimal typed view of the owner model (a CScnItemModelNw4r) fields used
 // here. 0x146C is the model resource data, 0x147C the g3d scene object.
-struct CScnItemModelNw4rOwner;  // full definition in CScnItemModelNw4r.hpp
 struct CMdlOwnerCtx {
     u8    field_0x00[0x4];     // 0x00 vtable pointer region
-    CScnItemModelNw4rOwner* field_04;      // 0x04 owner view (CScn::getFrameDelta arg)
+    CScn* field_04;            // 0x04 owning scene (CScnItem::mParent)
     u8    field_0x08[0x1464];  // reserved
     nw4r::g3d::ResMdlData* field_0x146C; // 0x146C model resource data
     u8    field_0x1470[0xC];   // reserved
@@ -134,7 +133,7 @@ int MdlMouthPollAnim(CMdlMouth* ths, u32 arg2, nw4r::g3d::ChrAnmResult* res) {
         return 1;
     }
     // Integrate mouth-open angle from the owner view's delta.
-    f32 dt = reinterpret_cast<CScn*>(ths->field_0x04->field_04)->getFrameDelta();
+    f32 dt = ths->field_0x04->field_04->getFrameDelta();
     ths->field_0x10 = ths->field_0x14 * dt + ths->field_0x10;
     if (ths->field_0x10 > ml::pi) {
         // Reset to fully closed, then re-randomize open/close speeds.
@@ -168,7 +167,7 @@ void MdlMouthTeardown(CMdlMouth* ths) {
             return;
         }
     }
-    f32 dt = reinterpret_cast<CScn*>(ths->field_0x04->field_04)->getFrameDelta();
+    f32 dt = ths->field_0x04->field_04->getFrameDelta();
     ths->field_0x10 = ths->field_0x14 * dt + ths->field_0x10;
     if (ths->field_0x10 > ml::pi) {
         // Reset to fully closed, then re-randomize open/close speeds.

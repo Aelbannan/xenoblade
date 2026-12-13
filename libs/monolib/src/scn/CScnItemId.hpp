@@ -24,13 +24,6 @@ struct CScnItemIdListSlot {
     CScnItemIdNode* mAnchor; // +0x04 list sentinel
 };
 
-// Host scene object for the id-item factory (retail placeholder symbol
-// __ct__804820F8): scene-item pool at +0x60.
-struct CScnItemIdHost {
-    u8 _00[0x60]; // +0x00
-    u8* mPool;    // +0x60
-};
-
 /**
  * CScnItemId - scene id item (kind 5, 0x54 bytes): a named handle on a loaded
  * scene resource. Constructing it parses the resource's chunks; destroying it
@@ -52,4 +45,4 @@ public:
 }; // 0x54
 
 // Scene-id item factory (retail placeholder name, C linkage).
-extern "C" CScnItemId* __ct__804820F8(CScnItemIdHost* self, u32 value, const char* name);
+extern "C" CScnItemId* __ct__804820F8(CScn* self, u32 value, const char* name);

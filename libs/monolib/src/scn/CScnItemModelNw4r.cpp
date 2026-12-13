@@ -285,7 +285,7 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
                 vec[1] = cvtToF_A8F0(cvtA);
                 cvtB.lo = fogColor.r;
                 vec[0] = cvtToF_A8F0(cvtB);
-                FogManCopyFogParams(this->mParent->unk78, (u32)fogType, vec,
+                FogManCopyFogParams(this->mParent->mFogMan, (u32)fogType, vec,
                               startz, endz, nearz, farz);
             }
         }
@@ -1705,7 +1705,7 @@ void CScnItemModelNw4r::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing param,
         pos.x = this->value2DC;
         pos.y = this->value2E0;
         pos.z = this->value2E4;
-        scnVlUpdate((CScnVirtualLight*)this->mParent->unk5C,
+        scnVlUpdate(this->mParent->mVirtualLight,
                       &this->mEnvLight, &pos, mode,
                       this->value2E8);
         simPropagateEnvLgt((CScnItemModel*)this, 0);

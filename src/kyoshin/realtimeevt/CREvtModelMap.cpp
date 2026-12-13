@@ -64,6 +64,7 @@ public:
 #include "include/kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
+#include "libs/monolib/src/scn/CScnFogMan.hpp"
 
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/work/CEventFile.hpp"
@@ -474,8 +475,7 @@ void CREvtModelMap::setVisible(int visible)
         if (getGlobalSda()) {
             *(u8*)((u8*)getGlobalSda() + 0xA8) = visible;
         }
-        u8* taskState = static_cast<u8*>(gmScene->unk78);
-        taskState[0x28] = visible;
+        gmScene->mFogMan->field_0x28 = visible;
     } else if (mEmoteModel) {
         mEmoteModel->vfuncB4(REvtCam_IsField98Set());
     }

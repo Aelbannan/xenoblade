@@ -24,13 +24,10 @@ const char* sLeftEyeMaterialPrefix = lbl_eu_8066B358;
 
 // Minimal view of the owner model
 // 0x146C is the model resource data, 0x147C the g3d scene object (ScnMdl).
-// Forward owner view used at +0x04 (same role as CMdlMouth's
-// CScnItemModelNw4rOwner*); only passed to CScn::getFrameDelta here.
-struct CScnItemModelNw4rOwner;
 
 struct CMdlAnmEyeModel {
     u8 pad_00[0x04];                 // 0x00..0x04 (vtable)
-    CScnItemModelNw4rOwner* field_04; // 0x04 owner (CScn::getFrameDelta arg)
+    CScn* field_04;                  // 0x04 owning scene (CScnItem::mParent)
     u8 pad_08[0x7A8 - 0x08];
     u32 field_0x7A8;                 // 0x7A8 flag word (bit 2 = force scale 1.0)
     u8 pad_7AC[0x146C - 0x7AC];
@@ -104,7 +101,7 @@ extern "C" void EyeAnm_TickBlink(CMdlAnmEye* ths) {
     if (ths->field_04->field_0x7A8 & 4) {
         scale = 1.0f;
     }
-    f32 dt = reinterpret_cast<CScn*>(ths->field_04->field_04)->getFrameDelta();
+    f32 dt = ths->field_04->field_04->getFrameDelta();
     f32 v = ths->field_28 + scale * dt;
     ths->field_28 = v;
     switch (ths->field_20) {

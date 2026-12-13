@@ -17,14 +17,14 @@ CScnItemId::~CScnItemId() {
 // CScnItemId (kind 5) from the host's item pool, named after `name` without
 // its path or extension, and registers it back into the pool. Returns the
 // item, or null when the pool is full or the id list is already occupied.
-CScnItemId* __ct__804820F8(CScnItemIdHost* self, u32 value, const char* name) {
+CScnItemId* __ct__804820F8(CScn* self, u32 value, const char* name) {
     CScnItemId* item = NULL;
-    if (CScnItemPool_hasFreeSlot((u8*)self->mPool, 5) == 0) {
+    if (CScnItemPool_hasFreeSlot((u8*)self->mItemPool, 5) == 0) {
         return 0;
     }
 
     // The id list (kind 5) must be empty before a new id item can be created.
-    CScnItemIdListSlot* slot = (CScnItemIdListSlot*)CScnItemPool_lookupSubPool(self->mPool, 5);
+    CScnItemIdListSlot* slot = (CScnItemIdListSlot*)CScnItemPool_lookupSubPool(self->mItemPool, 5);
     CScnItemIdNode* node;
     u32 count;
     CScnItemIdNode* anchor;
@@ -44,12 +44,12 @@ CScnItemId* __ct__804820F8(CScnItemIdHost* self, u32 value, const char* name) {
         // fills it (no ctor call in the retail body).
         u8 nameBuf[0x44];
         ml::CPathUtil::getNoPathExtName(*(ml::FixStr<64>*)nameBuf, name);
-        item = new ((mtl::ALLOC_HANDLE)reinterpret_cast<CScn*>(self)->getGroupHandle())
+        item = new ((mtl::ALLOC_HANDLE)self->getGroupHandle())
             CScnItemId((CScn*)self, ((ml::FixStr<64>*)nameBuf)->mString, value);
     } else {
-        item = new ((mtl::ALLOC_HANDLE)reinterpret_cast<CScn*>(self)->getGroupHandle()) CScnItemId((CScn*)self, name, value);
+        item = new ((mtl::ALLOC_HANDLE)self->getGroupHandle()) CScnItemId((CScn*)self, name, value);
     }
 
-    ((u32 (*)(u8*, void*, u32))CScnItemPool_registerOtherList)((u8*)self->mPool, item, value);
+    ((u32 (*)(u8*, void*, u32))CScnItemPool_registerOtherList)((u8*)self->mItemPool, item, value);
     return item;
 }

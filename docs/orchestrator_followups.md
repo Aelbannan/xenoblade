@@ -2562,3 +2562,44 @@ Remaining (the next unit):
   (model factories) become CScn members once the factories take `CScn*`.
 - CScnEnvLgtCtrlResList::field_0x30 is the scene CScnBloomView (CScnEnvLgtCtrlLgtParamCtl*
   views).
+
+## DONE cp169 — CScn host views folded into CScn (+0x5C/+0x60/+0x64/+0x68/+0x78)
+
+- CScn fields typed with their real classes: +0x5C `CScnVirtualLight* mVirtualLight`,
+  +0x64 `CScnLightMan* mLightMan`, +0x68 `CScnCameraMan* mCamWork` (UnkScn68 removed),
+  +0x78 `CScnFogMan* mFogMan`. Evidence: Term releases each; CScnRootNw4r/ItemModelNw4r pass
+  them to LightManInvokeLightV3/FogManIsFogEnabled/scnVlUpdate/FogManCopyFogParams;
+  CREvtModelMap writes the fog byte +0x28 (CScnFogMan::field_0x28); code_804CC2B8's
+  "ColorSrc" +0xAC is CScnVirtualLight::field_0xAC (blend current).
+- Removed views: CScnItemIdHost, CScnItemAnimHost, CScnLightItemHost, CScnItemModelOwner,
+  CScnItemModelNw4rOwner, CScnEnvLgtOwnerLgt, CScnEnvLgtCtrlOwnerLight(Man), CScnLightParam,
+  the CScnLightMan.hpp CScnItemLight stub, LOD's LodSceneResPtr/LodRes11xx, ColorSrc.
+  Factories `__ct__804820F8`/`__ct__8049E710`/`__ct__CScnItemLightNw4r`/Scn_HasWorkItem take
+  `CScn*` (extern "C"; no symbol change). Renamed: `__ct__12CScnLightManFP4CScn`,
+  `constructItemLightNw4r__FP4CScni`, `__ct__21CScnEnvLgtCtrlResListFP4CScn`,
+  `FogManSetValue08__FP10CScnFogManUl`.
+- CScnItemLight::mIndex is `s16` (retail `lha` in the CScnLightMan ctor). LightManInvokeLightV3
+  is `mLight->apply()` (vtable +0x14).
+- LOD setupLodTexFog reads the active light's `mEnv.mSlotColors[1]/[3]` as words (retail
+  lwz/stw; a float-struct copy emits lfs/stfs and drops 12 points), via
+  `item->mLightMan->mLight`.
+
+Remaining:
+- `CScnEnvLgtMgrView` (CScnEnvLgtCtrl.hpp) still mirrors CScnVirtualLight +0xD0/+0x10C,
+  because CScnVirtualLight.hpp is not includable outside its TU: it carries a size-only stub
+  `CLight`/`CVirtualLightObj` and `LightCtl*` imports that clash with CLight.hpp. Split the
+  real `CScnVirtualLight` class into a clean header (forward-declared members), keep the
+  stubs TU-private, then drop the view (and add `field_0x10C` to the class).
+- `CTaskEnvScene` (CTaskEnvironment.hpp) is CScn: +0x5C `CTaskEnvScnMgr` is CScnVirtualLight
+  (its slots +0x0C/+0x2C/+0x4C/+0x6C are res_0C/2C/4C/6C; scnVlResetMgr takes it), +0x78
+  `CTaskEnvWorld` is CScnFogMan (+0x54/+0x58 fog near/far floats = 1.0/100.0 in the ctor,
+  +0x64..+0x70 the fog color word block that FogMan copies as SWordVec; the "day/hour/minute"
+  names are wrong). The CTaskEnvironment ctor copies that block with paired lwz/stw (a
+  16-byte aggregate copy), so CScnFogMan+0x64 and CTaskEnvironment+0x90 need a shared
+  4-word aggregate type. Blocked on the same CScnVirtualLight header split.
+- CMdlMouth `CMdlOwnerCtx` / CMdlAnmEye `CMdlAnmEyeModel` are CScnItemModelNw4r views
+  (+0x146C res data, +0x147C ScnMdl); their +0x04 is now `CScn*`.
+- Unlogged boundary casts kept: CModelDispEquip ctor (u32 scene), CModelDisp ctor (u8*),
+  CSchedule::Init (u8*), raw-offset receivers `*(CScn**)(object3A0 + 4)` (CActParamAnim),
+  `*reinterpret_cast<CScn**>(base + 0xc)` (MakeCrystal),
+  `*(CScn**)((u8*)scene->field_0x08 + 0x10)` (code_804CC2B8), CMdlMaterial `arg + 4`.

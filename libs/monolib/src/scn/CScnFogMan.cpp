@@ -87,8 +87,8 @@ CScnFogMan::CScnFogMan(u32 param) {
 CScnFogMan::~CScnFogMan() {}
 
 
-void FogManSetValue08(u8* fogMan, u32 val) {
-    reinterpret_cast<CScnFogMan*>(fogMan)->value08 = val;
+void FogManSetValue08(CScnFogMan* fogMan, u32 val) {
+    fogMan->value08 = val;
 }
 
 

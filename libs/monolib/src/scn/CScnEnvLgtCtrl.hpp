@@ -381,12 +381,6 @@ struct CScnEnvLgtCtrlLgtParamCtlTail {
     u8 field_0x64;   // +0x64
 };
 
-// View of the scene owner (field_0x04) for scnLgtSetBlendBloom: the +0x70
-// filter-manager slot handed to ScnFilterMan_appendFilter / ScnFilterMan_toggleFilter.
-struct CScnEnvLgtOwnerLgt {
-    u8 _00[0x70];
-    u8* field_0x70;   // +0x70
-};
 
 
 // vtable pointer at +0x00 (the retail dtor installs it), followed by the
@@ -404,7 +398,7 @@ struct CScnEnvLgtCtrlWorkDst40;
 struct CScnEnvLgtCtrlRow1C;   // 0x1c-stride row array installed at +0x10
 
 // Layout recovery state (see docs/MWCC_CASES.md "CScnEnvLgtCtrl layout"):
-// +0x04 is the scene-view owner object (CScnItemModelNw4rOwner / OwnerLight
+// +0x04 is the owning scene (CScn; CScnEnvLgtCtrlResList::mOwner
 // views) that holds the camera work at +0x68, the virtual-light manager at
 // +0x5C, the light manager at +0x64 and the fog manager at +0x78; those four
 // are now reached through their real classes (CScnCameraMan, CScnVirtualLight,
@@ -614,24 +608,6 @@ struct CScnEnvLgtCtrlLightEnvView {
 // The scene view +0x68 (the CScn mCamWork slot) is the real CScnCameraMan
 // (libs/monolib/src/scn/CScnCameraMan.hpp); scnLgtBindCamera resolves the active
 // camera item through mParam->mPool and the camera id at +0x34.
-
-// Owner view for scnLgtDispatchEnv: the +0x5C virtual-light manager handed to
-// scnVlApplyDir4C / scnVlApplyDir6C and the +0x68 camera-work blob.
-struct CScnEnvLgtCtrlOwnerLight {
-    u8 _00[0x5C];                      // +0x00
-    CScnVirtualLight* field_0x5C;      // +0x5C
-    u8 _60[0x08];                      // +0x60
-    CScnCameraMan* field_0x68;         // +0x68
-    u8 _70[0x08];                      // +0x70
-    void* field_0x78;                  // +0x78 (fog manager)
-};
-
-// Owner view for scnLgtRefreshLightMan: the +0x64 light-manager slot handed to
-// LightManDeactivateArmedLight (which deactivates the active light).
-struct CScnEnvLgtCtrlOwnerLightMan {
-    u8 _00[0x64];                 // +0x00
-    CScnLightMan* field_0x64;     // +0x64
-};
 
 // Scene light-manager refresh (defined in CScnLightMan.cpp; flat retail
 // name). extern "C" keeps the flat name on the call-site reloc (the retail
@@ -1173,9 +1149,13 @@ struct CScnEnvLgtLightSlot {
 };
 
 // Virtual-light manager view used by scnLgtUpdateSceneLights.
+
+// CScnVirtualLight (CScnVirtualLight.hpp) as scnLgtUpdateSceneLights reads it:
+// that header cannot be included here (its stub CLight / LightCtl* imports
+// clash with CLight.hpp), so this view mirrors the two members it touches.
 struct CScnEnvLgtMgrView {
     u8 _00[0xD0];
-    u8 field_0xD0;    // +0xD0 enable byte
+    u8 field_0xD0;    // +0xD0 enabled
     u8 _D1[0x3B];
     f32 field_0x10C[3];  // +0x10C color triple
 };
@@ -1197,7 +1177,7 @@ struct CScnEnvLgtCtrlLgtRow50 {
 };
 
 // Cross-TU imports used by scnLgtUpdateSceneLights / scnLgtRecomputeSlotField.
-void FogManSetValue08(u8* self, u32 val);
+void FogManSetValue08(CScnFogMan* self, u32 val);
 extern "C" void scnVlBlendStep(CScnVirtualLight* mgr, int flag);
 // Retail ABI here passes four GPRs plus one FP arg (f1); f2 is left unset
 // at this call site.
@@ -1382,8 +1362,8 @@ void scnLgtResetLightState(CScnEnvLgtCtrlResList* self);
 
 
 // Cross-TU helpers (definitions live in CScn.cpp / CScnFilterMan.cpp).
-extern "C" void ScnFilterMan_appendFilter(u8* man, CScnEnvLgtBlend* filter);
-extern "C" void ScnFilterMan_toggleFilter(u8* man, CScnEnvLgtBlend* filter);
+extern "C" void ScnFilterMan_appendFilter(CScnFilterMan* man, CScnEnvLgtBlend* filter);
+extern "C" void ScnFilterMan_toggleFilter(CScnFilterMan* man, CScnEnvLgtBlend* filter);
 
 // 16-byte light-data block copied by scnLgtReadLightDataWords (self+0x54 -> out).
 // Kept as a named struct so the copy sites use typed pointers: MWCC only

@@ -31,11 +31,10 @@ struct ScnRenderCB {
     u8 flag; //0x8
 }; // size = 0xC
 
-// Camera-work blob at CScn+0x68 (CScnCameraMan-related); Draw reads +0x34 via lwz+extsh.
-struct UnkScn68 {
-    u8 unk00[0x34];
-    s32 unk34; //0x34
-};
+class CScnCameraMan;
+class CScnVirtualLight;
+class CScnLightMan;
+class CScnFogMan;
 
 // Object at CScn+0x8C; Draw calls vf+0x18 / vf+0x1C (RTTI vtable).
 class CScn : public CTTask<CScn>, public IWorkEvent{
@@ -92,14 +91,14 @@ public:
     //0x000-054: CTTask
     //0x054: vtable 2 (IWorkEvent)
     u32 unk58; //0x058
-    void* unk5C; //0x05C subsystem released by Term
+    CScnVirtualLight* mVirtualLight; //0x05C
     CScnItemPool* mItemPool; //0x060 (CScnIdMan reads sub-pool 5)
-    void* unk64; //0x064 subsystem released by Term
-    UnkScn68* mCamWork; //0x068
+    CScnLightMan* mLightMan; //0x064
+    CScnCameraMan* mCamWork; //0x068
     void* unk6C; //0x06C subsystem released by Term
     CScnFilterMan* mFilterMan; //0x070
     void* unk74; //0x074 subsystem released by Term
-    void* unk78; //0x078 subsystem released by Term
+    CScnFogMan* mFogMan; //0x078
     CScnEnvLgtCtrlResList* mLgtCtrl; //0x07C light control (destroyed directly by Term)
     CScnFadeMan* mFadeMan; //0x080
     CScnFrame* mFrame84; //0x084 scene frame (mElapsed/mStep read by CScn::getFrameDelta/SetTimeScale)

@@ -375,7 +375,7 @@ void CScnRootNw4r::DrawFrame() {
         return;
     }
 
-    ((CScnCameraMan*)mpScn->mCamWork)->refreshCurrentCamera();
+    mpScn->mCamWork->refreshCurrentCamera();
 
     // Scissor validity gate: computed into a flag local, matching retail's
     // li/set-branch sequence.
@@ -396,8 +396,8 @@ void CScnRootNw4r::DrawFrame() {
     }
 
     scnLgtUpdateSceneLights(mpScn->mLgtCtrl);
-    LightManInvokeLightV3((CScnLightMan*)mpScn->unk64);
-    FogManIsFogEnabled((CScnFogMan*)mpScn->unk78);
+    LightManInvokeLightV3(mpScn->mLightMan);
+    FogManIsFogEnabled(mpScn->mFogMan);
     CScnItemPool_forEachCallVfunc14(mpScn->mItemPool);
 
     mScnRoot->CalcView();

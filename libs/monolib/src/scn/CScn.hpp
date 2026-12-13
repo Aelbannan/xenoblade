@@ -8,7 +8,7 @@
 // separate from the public monolib/scn/CScn.hpp.
 
 
-// The canonical CScn class (and ScnRenderCB / UnkScn68) lives in
+// The canonical CScn class (and ScnRenderCB) lives in
 // the public monolib/scn/CScn.hpp; this header only adds CScn-TU helpers.
 #include "monolib/scn/CScn.hpp"
 
@@ -27,7 +27,7 @@ struct ScnTermRelease {
 class CView;
 
 // CamMan_SyncCameraToView / CamMan_GetViewThread are CScnCameraMan members
-// (libs/monolib/src/scn/CScnCameraMan.hpp); CScn.cpp casts mCamWork to call them.
+// (libs/monolib/src/scn/CScnCameraMan.hpp), called through CScn::mCamWork.
 extern "C" void* simFwdAnimSetup102(void*, void*, void*, void*, int);
 extern "C" int simFwdAnimReset(int, int, int);
 extern "C" void __ct__8049E710();
@@ -35,7 +35,7 @@ extern "C" void __ct__804820F8();
 // The former flat imports CamMan_SwapViewParam_AED4, CamMan_FindItemA_B158,
 // CamMan_FindViewItemA and CamMan_FindViewItemB are real CScnCameraMan members
 // (libs/monolib/src/scn/CScnCameraMan.hpp); the scene-API wrappers in CScn.cpp
-// cast mCamWork and call the members directly.
+// call the members through mCamWork directly.
 
 // Camera-item payload block copied by Scn_CopyCamProjMatrix: the 64-byte projection
 // matrix (MTX44) at item+0x194.

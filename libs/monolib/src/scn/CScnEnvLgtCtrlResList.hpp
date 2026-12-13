@@ -14,7 +14,7 @@ class IScnEnvCtl;
 // (CScnEnvLgtCtrlResList::base, sentinel pointer at owner+0x0C).
 typedef _reslist_node<IScnEnvCtl*> CScnEnvLgtCtrlListNode;
 
-struct CScnItemModelNw4rOwner;  // full definition in CScnItemModelNw4r.hpp
+class CScn;
 
 // Forward decls for the blend/bloom objects owned by the reslist (full
 // definitions in CScnEnvLgtCtrl.hpp; ~CScnEnvLgtCtrlResList releases them).
@@ -32,14 +32,14 @@ struct CScnEnvLgtCtrlLgtParamCtl;
 // pair released by the destructor, the light-param control, the slot-blend pair
 // and the flash counter).
 struct CScnEnvLgtCtrlResList {
-    CScnEnvLgtCtrlResList(CScnItemModelNw4rOwner* owner);
+    CScnEnvLgtCtrlResList(CScn* owner);
     ~CScnEnvLgtCtrlResList();
 
     union {
         u32 mCount;                        // +0x00 interface vtable slot / count
         u32 flags;                         // +0x00 flags view (bit 3 = blend/bloom pair)
     };
-    CScnItemModelNw4rOwner* mOwner;    // +0x04 owning scene (a CScn view)
+    CScn* mOwner;                      // +0x04 owning scene
     reslist<IScnEnvCtl*> base;         // +0x08 embedded reslist<IScnEnvCtl*>
     CScnEnvLgtBlend* field_0x28;       // +0x28 blend object (released via vtable slot 2)
     CScnBloom* field_0x2C;             // +0x2C bloom filter

@@ -84,7 +84,7 @@ static inline f32 s32ToF_2(s32 v) {
 // vtables/dtors at the top of the TU, ahead of the fog assert strings and
 // CScnEnvLgtCtrl's vtable), initialises the light-slot fields, and reserves 8
 // ring nodes on the scene owner's heap handle.
-CScnEnvLgtCtrlResList::CScnEnvLgtCtrlResList(CScnItemModelNw4rOwner* owner)
+CScnEnvLgtCtrlResList::CScnEnvLgtCtrlResList(CScn* owner)
     : mCount(0), mOwner(owner), base() {
     field_0x28 = 0;
     field_0x2C = 0;
@@ -93,7 +93,7 @@ CScnEnvLgtCtrlResList::CScnEnvLgtCtrlResList(CScnItemModelNw4rOwner* owner)
     field_0x38 = kLgtBlendHalf;
     field_0x3C = 0;
     field_0x40 = 0;
-    base.reserve(reinterpret_cast<CScn*>(mOwner)->getGroupHandle(), 8);
+    base.reserve(mOwner->getGroupHandle(), 8);
     mCount = 0;
 }
 
@@ -138,17 +138,17 @@ void scnLgtSetBlendBloom(CScnEnvLgtCtrlResList* self, int init) {
     if (init != 0) {
         if (!(self->flags & 0x8)) {
             CScnEnvLgtBlend* blend =
-                (CScnEnvLgtBlend*)new (reinterpret_cast<CScn*>(self->mOwner)->getGroupHandle()) CScnBlend;
+                (CScnEnvLgtBlend*)new (self->mOwner->getGroupHandle()) CScnBlend;
             self->field_0x28 = blend;
-            self->field_0x2C = new (reinterpret_cast<CScn*>(self->mOwner)->getGroupHandle()) CScnBloom;
-            self->field_0x30 = (CScnEnvLgtCtrlLgtParamCtl*)reinterpret_cast<CScn*>(self->mOwner)->getBloom();
+            self->field_0x2C = new (self->mOwner->getGroupHandle()) CScnBloom;
+            self->field_0x30 = (CScnEnvLgtCtrlLgtParamCtl*)self->mOwner->getBloom();
             // Reload everything from self (retail keeps only r31 alive).
-            ScnFilterMan_appendFilter(((CScnEnvLgtOwnerLgt*)self->mOwner)->field_0x70,
+            ScnFilterMan_appendFilter(self->mOwner->mFilterMan,
                           self->field_0x28);
             // The bloom registers through its CScnFilter sub-object (+0x48).
             CScnFilter* filter = self->field_0x2C;
             ScnFilterMan_appendFilter(
-                ((CScnEnvLgtOwnerLgt*)self->mOwner)->field_0x70,
+                self->mOwner->mFilterMan,
                 (CScnEnvLgtBlend*)filter);
             self->flags |= 0x8;
             scnLgtResetLightState(self);
@@ -160,11 +160,11 @@ void scnLgtSetBlendBloom(CScnEnvLgtCtrlResList* self, int init) {
         if (self->flags & 0x8) {
             // Reload the manager slot per call (retail register profile).
             ScnFilterMan_toggleFilter(
-                ((CScnEnvLgtOwnerLgt*)self->mOwner)->field_0x70,
+                self->mOwner->mFilterMan,
                 self->field_0x28);
             CScnFilter* filter = self->field_0x2C;
             ScnFilterMan_toggleFilter(
-                ((CScnEnvLgtOwnerLgt*)self->mOwner)->field_0x70,
+                self->mOwner->mFilterMan,
                 (CScnEnvLgtBlend*)filter);
             if (self->field_0x28 != 0) {
                 if (self->field_0x28 != 0) {
@@ -211,7 +211,7 @@ u32 scnLgtStepLightItems(CScnEnvLgtCtrlResList* self) {
     // instead, rotating the whole allocation away from retail.
     if (node != sentinel) {
         do {
-            f32 delta = reinterpret_cast<CScn*>(self->mOwner)->getFrameDelta();
+            f32 delta = self->mOwner->getFrameDelta();
             node->mItem->scnLgtFrameStep(delta);
             node = node->mNext;
         } while (node != self->base.mStartNodePtr);
@@ -235,8 +235,8 @@ u32 scnLgtStepLightItems(CScnEnvLgtCtrlResList* self) {
 void scnLgtDispatchEnv(CScnVirtualLightSub* sub, CLightEnv* env) {
     CScnEnvLgtCtrlResList* self = (CScnEnvLgtCtrlResList*)sub;
     CScnCameraItem* camView =
-        ((CScnEnvLgtCtrlOwnerLight*)self->mOwner)->field_0x68->findItem(
-        ((CScnEnvLgtCtrlOwnerLight*)self->mOwner)->field_0x68->mCamId);
+        self->mOwner->mCamWork->findItem(
+        self->mOwner->mCamWork->mCamId);
     ml::CVec4 v18;   // sp+0x18 ring-walk vec4 (declared first -> higher slot)
     ml::CVec4 v8;    // sp+0x8 slot color
     for (u32 i = 0; i < 4; i++) {
@@ -253,13 +253,11 @@ void scnLgtDispatchEnv(CScnVirtualLightSub* sub, CLightEnv* env) {
         if (node->mItem->scnLgtIsStepping()) {
             node->mItem->scnLgtRebuildSlots(env);
             if (node->mItem->scnLgtReadLightDataWords((CScnEnvLgtCtrlLgtData*)&v18)) {
-                scnVlApplyDir4C(((CScnEnvLgtCtrlOwnerLight*)self->mOwner)
-                                  ->field_0x5C,
+                scnVlApplyDir4C(self->mOwner->mVirtualLight,
                               &v18, kLgtBlendOne);
             }
             if (node->mItem->scnLgtReadLightDataRaw(&v18)) {
-                scnVlApplyDir6C(((CScnEnvLgtCtrlOwnerLight*)self->mOwner)
-                                  ->field_0x5C,
+                scnVlApplyDir6C(self->mOwner->mVirtualLight,
                               &v18, kLgtBlendOne);
             }
         }
@@ -328,13 +326,13 @@ struct CScnFogManByteView {
 // vtable slot 0x34.
 void scnLgtApplyFogByte(CScnEnvLgtCtrlResList* self) {
     self->flags = (self->flags & ~0x10) | 0x20;
-    CScnItemModelNw4rOwner* owner;  // declared before node: retail colors owner r31 / node r30
+    CScn* owner;  // declared before node: retail colors owner r31 / node r30
     CScnEnvLgtCtrlListNode* node = self->base.mStartNodePtr->mNext;
     while (node != self->base.mStartNodePtr) {
         if (node->mItem->scnLgtIsStepping()) {
             owner = self->mOwner;
             node->mItem->scnLgtRefreshFogList((nw4r::g3d::ScnRoot*)getScnRootSlot10(owner),
-                                              ((CScnFogMan*)owner->field_0x78)->field_0x28);
+                                              owner->mFogMan->field_0x28);
         }
         node = node->mNext;
     }
@@ -343,7 +341,7 @@ void scnLgtApplyFogByte(CScnEnvLgtCtrlResList* self) {
 extern "C" void LightManArmSelectedLight(void* a);
 void scnLgtDeactLightMan(CScnEnvLgtCtrlResList* self, CScnItemModelNw4rEnvLight* lgt) {
     LightManArmSelectedLight(
-        ((CScnEnvLgtCtrlOwnerLightMan*)self->mOwner)->field_0x64);
+        self->mOwner->mLightMan);
 }
 
 inline void scnLgtFogSetNearFar(nw4r::g3d::Fog& fog, f32 nearZ, f32 farZ) {
@@ -366,7 +364,7 @@ inline void scnLgtFogSetNearFar(nw4r::g3d::Fog& fog, f32 nearZ, f32 farZ) {
 // startz/endz (AFE4/AFE8) plus nearz/farz (AFE4/AFE8).
 void scnLgtRefreshLightMan(CScnEnvLgtCtrlResList* self) {
     LightManDeactivateArmedLight(
-        ((CScnEnvLgtCtrlOwnerLightMan*)self->mOwner)->field_0x64);
+        self->mOwner->mLightMan);
     u32 flags = self->flags;
     self->flags = flags & ~0x40;
     if (!(flags & 0x20)) {
@@ -508,7 +506,7 @@ static inline u32 LgtRingDistance(
 extern "C" void* scnLgtCreateEnvController(CScnEnvLgtCtrlResList* self, const u32* data, void* arg) {
     reslist<IScnEnvCtl*>* list = &self->base;
     IScnEnvCtl* obj = scnLgtFactoryCreate(
-        reinterpret_cast<CScn*>(self->mOwner)->getGroupHandle(), data, arg);
+        self->mOwner->getGroupHandle(), data, arg);
     if (obj != NULL) {
         list->push_back(obj);
         self->flags |= 2;
@@ -697,18 +695,16 @@ void scnLgtUpdateSceneLights(CScnEnvLgtCtrlResList* self) {
     u32 hitB;
     CScnEnvLgtCtrlListNode* node;
     if (self->flags & 0x100) {
-        FogManSetValue08(
-            (self->mOwner)->field_0x78, 2);
+        FogManSetValue08(self->mOwner->mFogMan, 2);
     }
     if (self->flags & 0x8) {
         CScnCameraMan* cam =
-            ((CScnEnvLgtCtrlOwnerLight*)self->mOwner)->field_0x68;
+            self->mOwner->mCamWork;
         cam->findItem(cam->mCamId);
     }
     flag = 0;
     if (self->flags & 0x80) {
-        CScnEnvLgtMgrView* mgr = (CScnEnvLgtMgrView*)(
-            (CScnEnvLgtCtrlOwnerLight*)self->mOwner)->field_0x5C;
+        CScnEnvLgtMgrView* mgr = (CScnEnvLgtMgrView*)self->mOwner->mVirtualLight;
         if (mgr->field_0xD0 != 0) {
             ml::CVec3 v;
             ml::CVec3 base;
@@ -766,7 +762,7 @@ void scnLgtUpdateSceneLights(CScnEnvLgtCtrlResList* self) {
     hitA = 0;
     hitB = 0;
     scnVlBlendStep(
-        ((CScnEnvLgtCtrlOwnerLight*)self->mOwner)->field_0x5C, flag);
+        self->mOwner->mVirtualLight, flag);
     u32 timeout = 0;
     node = self->base.mStartNodePtr->mNext;
     while (node != self->base.mStartNodePtr) {
@@ -785,8 +781,7 @@ void scnLgtUpdateSceneLights(CScnEnvLgtCtrlResList* self) {
     if (self->flags & 0x400) {
         timeout = 0x1e;
     }
-    ((CScnFogMan*)(self->mOwner)->field_0x78)
-        ->field_0x24 = timeout;
+    self->mOwner->mFogMan->field_0x24 = timeout;
     if (hitB == 0) {
         self->field_0x2C->mFlags &= ~2;
     }
@@ -804,7 +799,7 @@ void scnLgtUpdateSceneLights(CScnEnvLgtCtrlResList* self) {
 // every active item (vtable 0x64) receives the camera data at +0x10c of
 // the camera item through vtable slot 0x10.
 void scnLgtBindCamera(CScnEnvLgtCtrlResList* self) {
-    CScnCameraMan* cam = ((CScnEnvLgtCtrlOwnerLight*)self->mOwner)->field_0x68;
+    CScnCameraMan* cam = self->mOwner->mCamWork;
     CScnCameraItem* camView = cam->findItem(cam->mCamId);
     CScnEnvLgtCtrlListNode* node = self->base.mStartNodePtr->mNext;
     while (node != self->base.mStartNodePtr) {

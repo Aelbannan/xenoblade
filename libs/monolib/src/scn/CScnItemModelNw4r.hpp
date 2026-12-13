@@ -64,32 +64,6 @@ struct CScnItemModelNw4rFrameOut {
     u16 field_6;   // 0x06
 };
 
-// Owner/scene-object handle (prefix mirrors CScnItemModelOwner's layout).
-// +0x5C is the virtual-light object fed by scnImN4UpdateBounds (scnVlUpdate
-// arg); +0x7C is the light-env handle read by scnImN4LgtModeSw; +0x8C is the
-// scene-root handle passed to the camera-hookup helpers RootNw4r_DetachCamChild /
-// RootNw4r_AttachCamOne by scnImN4SyncVisFlg / scnImN4SyncCamFlg.
-struct CScnItemModelNw4rOwner {
-    u8 _00[0x5C];                   // 0x00..0x5C
-    CScnVirtualLight* field_0x5C;   // 0x5C (scnVlUpdate arg, scnImN4UpdateBounds)
-    u8 _60[0x18];                   // 0x60..0x78
-    u8* field_0x78;                 // 0x78 (fog manager, FogManCopyFogParams arg in the ctor)
-    CScnEnvLgtCtrlResList* field_7C;  // 0x7C (env-controller list owner, scnImN4LgtModeSw)
-    u8 _80[0x4];                    // 0x80..0x84
-    // Fade-control sub-object at +0x84 (f32 fade value at +8, read by
-    // scnImN4UpdateVis's fade state machine).
-    struct {
-        u8 _00[0x8];
-        f32 value8;   // +0x08
-    }* field_0x84;                  // 0x84
-    u8 _88[0x4];                    // 0x88..0x8C
-    CScnRootNw4r* field_0x8C;       // 0x8C (scene root, RootNw4r_DetachCamChild arg)
-    u8 _90[0x24];                   // 0x90..0xB4
-    u8* field_0xB4;                 // 0xB4 (distance-check object, scnImN4UpdateXform)
-    u8 _B8[0x32C];                  // 0xB8..0x3E4
-    u8 field_0x3E4;                 // 0x3E4 (busy flag read by scnImN4UnlinkOth)
-};
-
 // Opaque env-light sub-object at CScnItemModelNw4r+0x31C (0x420 bytes; the
 // real type is CScnItemModelEnvLight from CScnItemModel.hpp). The busy byte
 // at abs 0x3E4 is read by scnImN4CreateModel before building a new model.

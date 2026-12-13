@@ -15,6 +15,7 @@
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/effect/CERand.hpp"
 #include "libs/monolib/src/scn/CScnCameraMan.hpp"
+#include "libs/monolib/src/scn/CScnVirtualLight.hpp"
 #include <new>
 #include "monolib/effect/CETrail.hpp"
 #include "monolib/util/MemManager.hpp"
@@ -3941,13 +3942,6 @@ void EffFxRenderDispatch(EffectInit* init, void* arg) {
 }
 
 // Render-object layout shared by the GX polygon setup functions (targets 2/3).
-struct ColorSrc {
-    u8 pad_0x00[0xac];
-    f32 field_0xac;
-    f32 field_0xb0;
-    f32 field_0xb4;
-    f32 field_0xb8;
-};
 struct RenderMat {
     u8 pad_0x00[0x1c];
     u16 field_0x1c;             // flags bitfield
@@ -3980,8 +3974,8 @@ void RenderObj::EffFxPushPolyPass() {
         GXSetChanCtrl(GX_COLOR1A1, GX_ENABLE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_NONE);
         // Ambient color: word-copy of the source RGBA block, scaled by the
         // material factor and the B148 gain, then clamped into [B140, B14C].
-        ColorSrc* cs = (ColorSrc*)this->field_0x10->field_0x10->unk5C;
-        ml::CCol4 src = *(ml::CCol4*)&cs->field_0xac;
+        CScnVirtualLight* cs = this->field_0x10->field_0x10->mVirtualLight;
+        ml::CCol4 src = *(ml::CCol4*)cs->field_0xAC;
         void* q2 = this->field_0x14->field_0x114;
         f32 factor = q2 ? *(f32*)((u8*)q2 - 4) : 0.9f;
         ml::CCol4 mult;
@@ -4087,8 +4081,8 @@ void RenderObj::EffFxPushPalettePass() {
         GXSetChanCtrl(GX_COLOR1A1, GX_ENABLE, GX_SRC_REG, GX_SRC_REG, GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_NONE);
         // Ambient color: 4-word copy of the source block (retail uses lwz/stw),
         // scaled by the material factor then clamped into [B140, B14C].
-        ColorSrc* cs = (ColorSrc*)this->field_0x10->field_0x10->unk5C;
-        ml::CCol4 s = *(ml::CCol4*)&cs->field_0xac;
+        CScnVirtualLight* cs = this->field_0x10->field_0x10->mVirtualLight;
+        ml::CCol4 s = *(ml::CCol4*)cs->field_0xAC;
         void* q2 = this->field_0x14->field_0x114;
         f32 f7 = q2 ? *(f32*)((u8*)q2 - 4) : 0.9f;
         f32 d[4];

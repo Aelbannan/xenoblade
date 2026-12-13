@@ -6,6 +6,7 @@
  * animation name, and related metadata.
  */
 
+#include "monolib/scn/CScn.hpp"
 #include "libs/monolib/src/scn/CScnItemAnim.hpp"
 #include "monolib/scn/CScnItemPool.hpp"
 #include <cstring>
@@ -14,7 +15,7 @@
 
 // Removes the item from the owning host's pool (broadcast over the reslist).
 CScnItemAnim::~CScnItemAnim() {
-    CScnItemPool_forEachSetLeafAnimTag(((CScnItemAnimHost*)mParent)->mPool, this);
+    CScnItemPool_forEachSetLeafAnimTag(mParent->mItemPool, this);
 }
 
 // ===========================================================================
@@ -45,10 +46,10 @@ extern "C" nw4r::g3d::ResAnmChr ItemAnim_GetChr_E708(CScnItemAnim* pAnim, int in
 }
 
 // __ct__8049E710 - scene animation item factory (retail placeholder symbol).
-// Binds the ResFile, creates a CScnItemAnim (kind 2) in the host's item pool
+// Binds the ResFile, creates a CScnItemAnim (kind 2) in the scene's item pool
 // and registers it back into the pool. Returns the item, or null when the
 // file has no chr-anm data.
-extern "C" CScnItemAnim* __ct__8049E710(CScnItemAnimHost* pHost, nw4r::g3d::ResFileData* data, u32 param) {
+extern "C" CScnItemAnim* __ct__8049E710(CScn* pScn, nw4r::g3d::ResFileData* data, u32 param) {
     ResFileAC resFile(data);
     if (!resFile.HasResAnmChr()) {
         return 0;
@@ -57,8 +58,8 @@ extern "C" CScnItemAnim* __ct__8049E710(CScnItemAnimHost* pHost, nw4r::g3d::ResF
     resFile.Bind(resFile);
 
     CScnItemAnim* item =
-        new (CScnItemPool_allocSmallSlot((u8*)pHost->mPool)) CScnItemAnim(pHost, data);
+        new (CScnItemPool_allocSmallSlot((u8*)pScn->mItemPool)) CScnItemAnim(pScn, data);
 
-    ((u32 (*)(u8*, void*, u32))CScnItemPool_registerOtherList)((u8*)pHost->mPool, item, param);
+    ((u32 (*)(u8*, void*, u32))CScnItemPool_registerOtherList)((u8*)pScn->mItemPool, item, param);
     return item;
 }

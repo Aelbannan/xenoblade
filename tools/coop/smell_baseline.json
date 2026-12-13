@@ -588,7 +588,7 @@
    "void_ptr": 1
   },
   "libs/monolib/src/scn/CScnItemId.cpp": {
-   "self_params": 4
+   "self_params": 3
   },
   "libs/monolib/src/scn/CScnItemLight.cpp": {
    "extern_c_nonlbl_decl": 2,
@@ -621,7 +621,7 @@
    "void_ptr": 7
   },
   "libs/monolib/src/scn/CScnLightMan.cpp": {
-   "extern_c_nonlbl_decl": 4,
+   "extern_c_nonlbl_decl": 3,
    "extern_c_nonlbl_def": 1
   },
   "libs/monolib/src/scn/CScnMaruShadowNw4r.cpp": {

@@ -26,6 +26,8 @@
 #include "libs/monolib/src/lod/code_80468434.hpp"
 #include "monolib/lod/UnkClass_8046D144.hpp"
 #include "monolib/scn/CScn.hpp"
+#include "libs/monolib/src/scn/CScnLightMan.hpp"
+#include "libs/monolib/src/scn/CScnItemLight.hpp"
 
 struct LodDrawObj;
 struct LodTexSel;
@@ -101,23 +103,6 @@ extern "C" void scnLgtEnterMode20(CScnEnvLgtCtrlResList* ctrl);
 
 typedef void (*LodCallFn)();  // no-arg dispatch-table entry
 
-struct LodSceneResPtr {
-    u8 pad_00[0x08];
-    u32 field_0x08;  // base of the 0x11xx word block
-};
-
-struct LodRes11xx {
-    u8 pad_00[0x11A8];
-    u32 field_0x11A8;
-    u32 field_0x11AC;
-    u32 field_0x11B0;
-    u32 field_0x11B4;
-    u8 pad_11B8[0x11C8 - 0x11B8];
-    u32 field_0x11C8;
-    u32 field_0x11CC;
-    u32 field_0x11D0;
-    u32 field_0x11D4;
-};
 
 // Draw object handed to setupLodTexFog (r4) and to the billboard renderers.
 struct LodDrawObj {
@@ -184,18 +169,18 @@ struct LodTexSel {
 // us-8046910c  setupLodTexFog  (frame tex-matrix + fog state setup)
 // ---------------------------------------------------------------------------
 void LOD::UnkClass_804645CC::setupLodTexFog(CScn* item, LodDrawObj* obj) {
-    LodRes11xx* res =
-        (LodRes11xx*)((LodSceneResPtr*)item->unk64)->field_0x08;
+    // Word copy of the active light's slot-1 and slot-3 colors (retail lwz/stw).
+    const u32* color = (const u32*)item->mLightMan->mLight->mEnv.mSlotColors;
     u32* mtx = (u32*)sAmbientScaleLut;
 
-    mtx[0] = res->field_0x11A8;
-    mtx[1] = res->field_0x11AC;
-    mtx[2] = res->field_0x11B0;
-    mtx[3] = res->field_0x11B4;
-    mtx[4] = res->field_0x11C8;
-    mtx[5] = res->field_0x11CC;
-    mtx[6] = res->field_0x11D0;
-    mtx[7] = res->field_0x11D4;
+    mtx[0] = color[4];
+    mtx[1] = color[5];
+    mtx[2] = color[6];
+    mtx[3] = color[7];
+    mtx[4] = color[12];
+    mtx[5] = color[13];
+    mtx[6] = color[14];
+    mtx[7] = color[15];
 
     lbl_eu_806657D0 = -1;
     lbl_eu_806657D4 = -1;

@@ -62,14 +62,14 @@ CScn::~CScn() {
 // timing / render-callback fields.
 CScn::CScn() {
     unk58 = 0;
-    unk5C = NULL;
+    mVirtualLight = NULL;
     mItemPool = NULL;
-    unk64 = NULL;
+    mLightMan = NULL;
     mCamWork = NULL;
     unk6C = NULL;
     mFilterMan = NULL;
     unk74 = NULL;
-    unk78 = NULL;
+    mFogMan = NULL;
     mLgtCtrl = NULL;
     mFadeMan = NULL;
     mFrame84 = NULL;
@@ -153,9 +153,9 @@ void CScn::removeRenderCB(IScnRender* cb) {
 void CScn::Init() {}
 
 void CScn::Draw() {
-    if (((CScnCameraMan*)mCamWork)->syncCameraToView() != 0) {
-        CView* view = (CView*)((CScnCameraMan*)mCamWork)->getViewThread(
-            (s16)((CScnCameraMan*)mCamWork)->mCamId);
+    if (mCamWork->syncCameraToView() != 0) {
+        CView* view = (CView*)mCamWork->getViewThread(
+            (s16)mCamWork->mCamId);
         if (view == CView::getCurrentView()) {
             if (unk_3E4 == 0) {
                 lbl_eu_80665908 = this;
@@ -191,8 +191,8 @@ extern "C" bool Scn_IsAnimActiveOrNull(CScnItemModel* self) {
     }
     return CScnItemPool_unlinkAndReleaseItem(self->mParent->mItemPool, self);
 }
-extern "C" bool Scn_HasWorkItem(CScnItemModelOwner* self) {
-    return ((bool (*)(void*))CScnItemPool_releaseItemByKey)(self->pool); // DEBT(callcast)
+extern "C" bool Scn_HasWorkItem(CScn* self) {
+    return ((bool (*)(void*))CScnItemPool_releaseItemByKey)(self->mItemPool); // DEBT(callcast)
 }
 extern "C" void* Scn_SetupAnim(void* a, void* b, void* c, void* d) {
     return simFwdAnimSetup102(a, b, c, d, 0);
@@ -255,7 +255,7 @@ u32 CScn::isFadeSettled() {
     return mFadeMan->isFadeSettled();
 }
 void CScn::swapViewParam(CView* view, u32 idx) {
-    ((CScnCameraMan*)mCamWork)->swapViewParam(view, idx);
+    mCamWork->swapViewParam(view, idx);
 }
 // Fetches the camera item for `id` and copies its +0x194 projection matrix
 // (MTX44, 16 words) into dest. Per-slot coloring recipe (MWCC_CASES.md
@@ -266,7 +266,7 @@ void CScn::copyProjMtx(Mtx44 out, s32 id) {
     ScnCamParams* dest = (ScnCamParams*)out;
     // Camera-item lookup by camera id (CScnCameraMan::findItem).
     CScnItemCamera* item =
-        (CScnItemCamera*)((CScnCameraMan*)mCamWork)->findItem(id);
+        (CScnItemCamera*)mCamWork->findItem(id);
     u32* proj = (u32*)item->mProjMtx2;
     // Decl order colors the temps (hi -> r0, lo -> r4 like retail); the
     // read/store order below pins the emission order (lo word first).
@@ -329,31 +329,31 @@ void CScn::copyProjMtx(Mtx44 out, s32 id) {
 // the item's local matrix (+0x9C, sibling Scn_GetCamItemCC returns the
 // inverse at +0xCC).
 ml::CMat34* CScn::getCameraMtx(s32 id) {
-    CScnItemCamera* r = (CScnItemCamera*)((CScnCameraMan*)mCamWork)->getItem(id);
+    CScnItemCamera* r = (CScnItemCamera*)mCamWork->getItem(id);
     if (!r)
-        r = (CScnItemCamera*)((CScnCameraMan*)mCamWork)->getItem(-1);
+        r = (CScnItemCamera*)mCamWork->getItem(-1);
     return &r->mTransform.mLocalMat;
 }
 
 // Sibling returning the inverse local matrix (+0xCC).
 ml::CMat34* CScn::getCameraMtxInv(s32 id) {
-    CScnItemCamera* r = (CScnItemCamera*)((CScnCameraMan*)mCamWork)->getItem(id);
+    CScnItemCamera* r = (CScnItemCamera*)mCamWork->getItem(id);
     if (!r)
-        r = (CScnItemCamera*)((CScnCameraMan*)mCamWork)->getItem(-1);
+        r = (CScnItemCamera*)mCamWork->getItem(-1);
     return &r->mTransform.mLocalMatInv;
 }
 CScnItemCamera* CScn::findCamera(s32 id) {
-    return (CScnItemCamera*)((CScnCameraMan*)mCamWork)->findItem(id);
+    return (CScnItemCamera*)mCamWork->findItem(id);
 }
 // CScnCameraMan still types the view as CScnCameraParam (see followups).
 CScnItemCamera* CScn::findViewCamera(CView* view) {
-    return (CScnItemCamera*)((CScnCameraMan*)mCamWork)->findViewItem((CScnCameraParam*)view);
+    return (CScnItemCamera*)mCamWork->findViewItem((CScnCameraParam*)view);
 }
 CScnItemCamera* CScn::getViewCamera(CView* view) {
-    return (CScnItemCamera*)((CScnCameraMan*)mCamWork)->getViewItem((CScnCameraParam*)view);
+    return (CScnItemCamera*)mCamWork->getViewItem((CScnCameraParam*)view);
 }
 CView* CScn::getView(s32 id) {
-    return static_cast<CView*>(((CScnCameraMan*)mCamWork)->getViewThread((s16)id));
+    return static_cast<CView*>(mCamWork->getViewThread((s16)id));
 }
 // Scene time scale: PAL consoles without the speed fix run at 1.2x.
 f32 CScn::getFrameDelta() {
@@ -385,7 +385,7 @@ void CScn::setStopFlag(u8 flag) { unk_3E6 = flag; }
 // slots through weak @84@ thunks (see MWCC_CASES "MI: overriding a
 // secondary-base virtual").
 bool CScn::WorkEvent3(UNKTYPE* event) {
-    return ((CScnCameraMan*)mCamWork)->WorkEvent3(event);
+    return mCamWork->WorkEvent3(event);
 }
 bool CScn::WorkEvent4() {
     return mItemPool->WorkEvent4();
@@ -441,17 +441,17 @@ void CScn::Term() {
         }
         unk74 = NULL;
     }
-    if (unk64 != NULL) {
-        if (unk64 != NULL) {  // twin guard matches retail's paired beq
-            ((ScnTermRelease*)unk64)->release(1);
+    if (mLightMan != NULL) {
+        if (mLightMan != NULL) {  // twin guard matches retail's paired beq
+            ((ScnTermRelease*)mLightMan)->release(1);
         }
-        unk64 = NULL;
+        mLightMan = NULL;
     }
-    if (unk78 != NULL) {
-        if (unk78 != NULL) {  // twin guard matches retail's paired beq
-            ((ScnTermRelease*)unk78)->release(1);
+    if (mFogMan != NULL) {
+        if (mFogMan != NULL) {  // twin guard matches retail's paired beq
+            ((ScnTermRelease*)mFogMan)->release(1);
         }
-        unk78 = NULL;
+        mFogMan = NULL;
     }
     // Direct destructor call, not a virtual dispatch.
     if (mLgtCtrl != NULL) {
@@ -464,11 +464,11 @@ void CScn::Term() {
         }
         mCamWork = NULL;
     }
-    if (unk5C != NULL) {
-        if (unk5C != NULL) {  // twin guard matches retail's paired beq
-            ((ScnTermRelease*)unk5C)->release(1);
+    if (mVirtualLight != NULL) {
+        if (mVirtualLight != NULL) {  // twin guard matches retail's paired beq
+            ((ScnTermRelease*)mVirtualLight)->release(1);
         }
-        unk5C = NULL;
+        mVirtualLight = NULL;
     }
     if (mItemPool != NULL) {
         if (mItemPool != NULL) {  // twin guard matches retail's paired beq

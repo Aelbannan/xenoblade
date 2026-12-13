@@ -2,6 +2,7 @@
 
 #include <types.h>
 #include <monolib/scn/CScnItem.hpp>
+#include "monolib/scn/CScn.hpp"
 #include <monolib/util/FixStr.hpp>
 #include "libs/monolib/src/scn/CScnItemLightNw4r.hpp"
 #include "libs/monolib/src/scn/CVirtualLightObj.hpp"
@@ -25,7 +26,7 @@ public:
     virtual const char* getName(); // 0x18
 
     void* mUserData;       // 0x0C
-    u16 mIndex;            // 0x10
+    s16 mIndex;            // 0x10
     CLightEnv mEnv;        // 0x14
     ml::FixStr<64> mName;  // 0x11D8
     u8 mDirty;             // 0x121C
@@ -37,9 +38,9 @@ public:
  */
 class CScnItemLightNw4r : public CScnItemLight {
 public:
-    CScnItemLightNw4r(CScnLightItemHost* pHost, const char* name, int index, void* pUserData)
-        : CScnItemLight((CScn*)pHost, name, index, pUserData) {
-        mpScnRoot = pHost->mRoot->mScnRoot;
+    CScnItemLightNw4r(CScn* pScn, const char* name, int index, void* pUserData)
+        : CScnItemLight(pScn, name, index, pUserData) {
+        mpScnRoot = static_cast<CScnRootNw4r*>(pScn->mRoot)->mScnRoot;
     }
     virtual ~CScnItemLightNw4r();
 
@@ -49,4 +50,4 @@ public:
 }; // 0x1224
 
 // Light factory wrapper (retail-catalog name).
-CScnItemLight* constructItemLightNw4r(u8* pHost, int val);
+CScnItemLight* constructItemLightNw4r(CScn* scene, int val);

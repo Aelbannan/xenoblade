@@ -3035,8 +3035,8 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
 ## DONE cp192 — CfObjEnumList C-ABI helpers are members
 - appendObjectById / findFirstCleanObjectId / findNextCleanObjectId / findPrevCleanObjectId / resortByActorValue / sortEntriesByScreenX → `cf::CfObjEnumList` members (renamed in all regions); the five scattered `void*` extern decls and CfGameManager's `#define appendObjectById` shim removed; callers use `holder.get()->…`.
 - CfObjectImplPc::sweepMoveEffects passed `&holder` where retail calls `get()` first (99.21→99.58).
-- Open: `rebindHandler(void*)` (CfObjectImpl vtable +0x70) actually takes an object id (u32): every caller casts an id to `void*`. Retype across CfObjectImpl/Move/Walker/Pc and drop the casts.
-- Open: `aiDispatchAct` returns `void*` but its result is an object id (u32).
+- DONE (cp194): `rebindHandler(void*)` (CfObjectImpl vtable +0x70) actually takes an object id (u32): every caller casts an id to `void*`. Retype across CfObjectImpl/Move/Walker/Pc and drop the casts.
+- DONE (cp194): `aiDispatchAct` returns `void*` but its result is an object id (u32).
 
 ## reslist<cf::TboxInfo>/<cf::IFactoryEvent*> fold — investigated 2026-12-14, blocked
 - Evidence: retail code_800B06A4 calls reslist members out-of-line from functions OUTSIDE the UnkClass ctor/dtor `dont_inline` block: iterator begin/end/++/* from buildSingleton, removeManagedObject, teardownGameMgr; `destroy` from rebuildTboxPool, teardownGameMgr. So the "retail un-inlines only the ctor/dtor pair" premise behind the pragma decision is too narrow.
@@ -3048,3 +3048,8 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
 - CTaskColiManager's class definition moved to `monolib/coli/CTaskColiManager.hpp` (CTTask members stay declared-only, so other TUs emit nothing). `sEneColiProbe` is `CTaskColiManager*`; the `ColiProbeObj` and `Unk65958Object` views are gone (reads are `mAabbMin[]` / `mHeap`). `ColiQuerySegment` is declared once with the real `(CTaskColiManager*, const Vec*, const Vec*, u32, int)` signature. CfCam's `cfCam_getActiveCam/getPlus60/getPlus6C` (which cast the manager to CfCamFollow) are now `cfCam_getColiManager/getColiAabbMin/getColiAabbMax` over the typed manager.
 - `CfObjEnumList::sObjInfo` +0x08..0x13 is `ml::CVec3 mScreenPos` (CamMan_ProjectToScreen output; retail lfs). appendEnumEntries is a plain `mObjInfo[mObjInfoCount++] = *src` copy → 100. filterOnScreen 70→75, sortEntriesByScreenX 84→85. CfWalkEnumItem, CfMoveEnumList, CfEnumList, CfListBig views removed.
 - Open: ColiWalkSegment / Coli_SweepSegNodes / ColiListAppend / Coli_ListRemoveNode / Coli_WalkQuery / Coli_WalkReport still have `void*` copies in CtrlMoveEne.hpp, CtrlAct.hpp, CtrlMovePC.cpp, CfGimmickLock.hpp, CfObjectMove.hpp, CActParamAnimGame.cpp. Unifying needs CColiQueryNode in a header and CfObjectMove's `_60C_region` typed as that node (the current CColiQueryNode layout reaches 0xB4 but the region is 0xA8, so the layout must be settled first).
+
+## DONE cp194 — bound-actor ids are u32
+- `rebindHandler` / `syncBattleRoster` (CfObjectImpl vtable +0x70/+0x84; Move, Walker, Pc, Ene) take `u32 id`; the Move sub-object's slot 0x4C/0x50 (`vfn13`/`vfn14`) return/take `u32`; `CCharVoiceMan_EnqueueRebindVoice(void*, u32, u32)`. Callers drop 11 `(void*)id` casts. Symbols renamed (FPv → FUl).
+- The cmplw operand order that the Walker's `WalkEq` inline wrapper existed for comes from reading the bound id into a named local (`u32 bound = …m4C(); if (bound != id)`); the wrapper is removed and Move uses the same shape.
+- `aiTargetQuery` / `aiQueryHandle` / `aiDispatchAct` return `u32` ids (no `(void*)`/`(uintptr_t)` round trips).

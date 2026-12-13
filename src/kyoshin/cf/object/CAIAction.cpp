@@ -801,7 +801,7 @@ int aiJudgeAction(cf::CAIAction* self, const u8* e, cf::CAIActionSlot* out) {
 
     // Post-loop: optional target selection, then an extra filter.
     if (ob[6] != 0) {
-        u32 r = (u32)(uintptr_t)aiTargetQuery(self, (CAIActionQuery*)out);
+        u32 r = aiTargetQuery(self, (CAIActionQuery*)out);
         out->unk00 = r;
         if (r == 0)
             return 0;
@@ -1043,8 +1043,8 @@ int aiTagDispatch(cf::CAIAction* self, CAIActionQuery* in) {
     case 1: {
         u16 f = in->unk10 | 0x400;
         in->unk10 = f;
-        void* r = aiTargetQuery(self, in);
-        in->unk00 = (u32)(uintptr_t)r;
+        u32 r = aiTargetQuery(self, in);
+        in->unk00 = r;
         if (r == 0)
             return 0;
         return 1;
@@ -1119,8 +1119,8 @@ int aiTagDispatch(cf::CAIAction* self, CAIActionQuery* in) {
 // vtable (or the cached battle handle at 0x3F10), with bit 0x400 in the
 // query's flags set in two pre-dispatch paths.
 
-void* aiTargetQuery(cf::CAIAction* self, CAIActionQuery* in) {
-    void* result;
+u32 aiTargetQuery(cf::CAIAction* self, CAIActionQuery* in) {
+    u32 result;
 
     CfEnumListHolder holder;
 
@@ -1137,7 +1137,7 @@ void* aiTargetQuery(cf::CAIAction* self, CAIActionQuery* in) {
     }
 
     if (in->unk06 == 0x25) {
-        result = (void*)in->unk00;
+        result = in->unk00;
         return result;
     }
 
@@ -1150,7 +1150,7 @@ void* aiTargetQuery(cf::CAIAction* self, CAIActionQuery* in) {
         s16 which = tgt->unk5C;
         if (which == 1) {
             if (result != 0) {
-                void* obj = MapFx_ResolveOwner(findObjectById((int)(uintptr_t)result));
+                void* obj = MapFx_ResolveOwner(findObjectById((int)result));
                 if (obj == 0) {
                     return 0;
                 }
@@ -1162,17 +1162,17 @@ void* aiTargetQuery(cf::CAIAction* self, CAIActionQuery* in) {
                 u32 mf = move->moveFlags;
                 u32 of = ((CAIPartyObj*)obj)->move.moveFlags;
                 if (!((mf & 2) && (of & 4)) && !((mf & 4) && (of & 2))) {
-                    result = (void*)(uintptr_t)((cf::CObjectParam*)move)->CObjectParam_getSelfObjectId();
+                    result = ((cf::CObjectParam*)move)->CObjectParam_getSelfObjectId();
                 }
             }
         } else if (which == 2) {
             CAIPartyObj* party = (CAIPartyObj*)self->unkB14;
-            void* v = (void*)party->unk3F10;
+            u32 v = party->unk3F10;
             if (result != v)
                 result = v;
         } else if (which == 3) {
             if (result != 0) {
-                void* obj = MapFx_ResolveOwner(findObjectById((int)(uintptr_t)result));
+                void* obj = MapFx_ResolveOwner(findObjectById((int)result));
                 if (obj == 0) {
                     return 0;
                 }
@@ -1181,7 +1181,7 @@ void* aiTargetQuery(cf::CAIAction* self, CAIActionQuery* in) {
                 u32 mf = party->move.moveFlags;
                 u32 of = ((CAIPartyObj*)obj)->move.moveFlags;
                 if (!((mf & 2) && (of & 2)) && !((mf & 4) && (of & 4))) {
-                    result = (void*)party->unk3F10;
+                    result = party->unk3F10;
                 }
             }
         }
@@ -1208,13 +1208,13 @@ static inline void* aiMoveBaseSelfId(void* partyBase) {
     return (void*)(uintptr_t)((cf::CObjectParam*)((u8*)partyBase + 0x3E9C))->CObjectParam_getSelfObjectId();
 }
 
-void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
+u32 aiDispatchAct(cf::CAIAction* self, const void* cmd) {
     const void* c = cmd;
 
     s32 op = (s32)((const u8*)c)[7];  // dispatch key A -- the "command"
     s32 sel = (s32)((const u8*)c)[8]; // dispatch key B -- the "selector"
     u32 countBefore;
-    void* result = 0;
+    u32 result = 0;
 
     CfEnumListHolder holder;
 
@@ -1938,7 +1938,7 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
         }
     }
     if (holder.get()->mObjList.mCount != 0)
-        result = (void*)holder.get()->findFirstCleanObjectId();
+        result = holder.get()->findFirstCleanObjectId();
     return result;
 }
 
@@ -1956,7 +1956,7 @@ struct CfObjBase {
     u32   unk3F10;         // 0x3F10 battle handle
 };
 
-void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
+u32 aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
     const u8* qb = (const u8*)q;
     u8 b5  = qb[5];   // 2nd switch key (0..178)
     u8 b6  = qb[6];   // 1st switch key
@@ -2607,7 +2607,7 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
             result = it.get()->findFirstCleanObjectId();
         }
     }
-    return (void*)result;
+    return result;
 }}
 
 

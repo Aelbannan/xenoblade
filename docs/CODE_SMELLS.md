@@ -15,7 +15,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" declarations (non-lbl_*, imports) | 1977 |
 | extern "C" definitions (forced names) | 1219 |
 | `self`/register-style params | 1921 |
-| `void*` (params + locals) | 4212 |
+| `void*` (params + locals) | 4202 |
 | raw pointer offset arithmetic | 1115 |
 | deref-through-cast arithmetic | 242 |
 | inline asm / `register` | 116 |
@@ -34,13 +34,13 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | src/kyoshin/cf/CfCam.cpp | 2105 |
 | src/kyoshin/cf/CtrlMovePC.cpp | 932 |
 | libs/monolib/src/coli/code_804A7878.cpp | 894 |
-| src/kyoshin/cf/CBattleManager.cpp | 689 |
+| src/kyoshin/cf/CBattleManager.cpp | 684 |
 | libs/monolib/src/effect/code_804CC2B8.cpp | 530 |
 | src/kyoshin/cf/CfGameManager.cpp | 515 |
 | src/kyoshin/cf/CfCamEvent_1.cpp | 473 |
 | src/kyoshin/code_800B06A4.cpp | 461 |
-| src/kyoshin/cf/object/CAIAction.cpp | 415 |
 | src/kyoshin/cf/CfRes.cpp | 411 |
+| src/kyoshin/cf/object/CAIAction.cpp | 403 |
 
 ## Clean tier (accepted + smell-free body)
 
@@ -49,8 +49,8 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 12868 | 1949272 |
-| **clean** | 5696 | 941776 |
-| accepted but dirty | 2267 | 428420 |
+| **clean** | 5699 | 942460 |
+| accepted but dirty | 2264 | 427736 |
 | accepted, body unlocated | 4905 | 579076 |
 
 - Clean TUs (every target clean): **74** / 665
@@ -59,7 +59,7 @@ Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| void* | 1013 |
+| void* | 1010 |
 | extC-def | 829 |
 | pseudo-member | 377 |
 | self | 282 |
@@ -498,7 +498,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/code_8018F8D8.cpp | 15 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/code_80194310.cpp | 0 | 2 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/code_801C2C14.cpp | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/object/CAIAction.cpp | 0 | 5 | 25 | 80 | 81 | 24 | 0 | 0 | 20 | 0 | 0 | 0 | 0 | 80 | 6 |
+| src/kyoshin/cf/object/CAIAction.cpp | 0 | 5 | 25 | 74 | 81 | 24 | 0 | 0 | 20 | 0 | 0 | 0 | 0 | 80 | 6 |
 | src/kyoshin/cf/object/CActorParam.cpp | 8 | 5 | 19 | 35 | 24 | 6 | 0 | 0 | 17 | 2 | 0 | 0 | 0 | 25 | 7 |
 | src/kyoshin/cf/object/CBattleState.cpp | 4 | 4 | 0 | 11 | 8 | 0 | 0 | 0 | 275 | 0 | 0 | 0 | 0 | 14 | 13 |
 | src/kyoshin/cf/object/CfObjectActor.cpp | 0 | 0 | 1 | 4 | 3 | 1 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 4 | 3 |
@@ -531,11 +531,11 @@ Top TUs by view debt:
 | src/kyoshin/cf/voice/cvsys/CVS_THREAD_TENSION_UP.cpp | 1 | 0 | 5 | 1 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_BREAK.cpp | 2 | 0 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_TELL.cpp | 0 | 0 | 5 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cfsys/CfObjectImplEne.cpp | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cfsys/CfObjectImplMove.cpp | 1 | 0 | 0 | 22 | 3 | 0 | 0 | 0 | 9 | 0 | 0 | 0 | 0 | 4 | 0 |
+| src/kyoshin/cfsys/CfObjectImplEne.cpp | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cfsys/CfObjectImplMove.cpp | 1 | 0 | 0 | 21 | 3 | 0 | 0 | 0 | 9 | 0 | 0 | 0 | 0 | 4 | 0 |
 | src/kyoshin/cfsys/CfObjectImplObj.cpp | 1 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cfsys/CfObjectImplPc.cpp | 0 | 0 | 0 | 12 | 13 | 0 | 0 | 0 | 39 | 0 | 0 | 0 | 0 | 19 | 0 |
-| src/kyoshin/cfsys/CfObjectImplWalker.cpp | 2 | 0 | 0 | 23 | 4 | 0 | 0 | 0 | 87 | 0 | 0 | 0 | 0 | 3 | 0 |
+| src/kyoshin/cfsys/CfObjectImplPc.cpp | 0 | 0 | 0 | 11 | 13 | 0 | 0 | 0 | 39 | 0 | 0 | 0 | 0 | 19 | 0 |
+| src/kyoshin/cfsys/CfObjectImplWalker.cpp | 2 | 0 | 0 | 22 | 4 | 0 | 0 | 0 | 87 | 0 | 0 | 0 | 0 | 3 | 0 |
 | src/kyoshin/code_800A3B24.cpp | 7 | 7 | 9 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/code_800A75FC.cpp | 0 | 16 | 0 | 32 | 0 | 0 | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 6 | 6 |
 | src/kyoshin/code_800AA008.cpp | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -4878,7 +4878,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_sites_accepted": 6,
   "schedule_pragma": 0,
   "self_params": 25,
-  "void_ptr": 80
+  "void_ptr": 74
  },
  "src/kyoshin/cf/object/CActorParam.cpp": {
   "asm_insn_shim": 0,
@@ -5236,7 +5236,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 0,
   "schedule_pragma": 0,
-  "void_ptr": 7
+  "void_ptr": 6
  },
  "src/kyoshin/cfsys/CfObjectImplMove.cpp": {
   "asm_insn_shim": 0,
@@ -5247,7 +5247,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 3,
   "ptr_sites": 4,
   "schedule_pragma": 0,
-  "void_ptr": 22
+  "void_ptr": 21
  },
  "src/kyoshin/cfsys/CfObjectImplNpc.cpp": {
   "asm_insn_shim": 0,
@@ -5272,7 +5272,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 13,
   "ptr_sites": 19,
   "schedule_pragma": 0,
-  "void_ptr": 12
+  "void_ptr": 11
  },
  "src/kyoshin/cfsys/CfObjectImplTbox.cpp": {
   "asm_insn_shim": 0,
@@ -5289,7 +5289,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 4,
   "ptr_sites": 3,
   "schedule_pragma": 0,
-  "void_ptr": 23
+  "void_ptr": 22
  },
  "src/kyoshin/code_800A3B24.cpp": {
   "asm_insn_shim": 0,

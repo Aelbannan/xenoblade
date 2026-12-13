@@ -256,7 +256,7 @@ void cf::CfObjectImplEne::driveTransition(void* src, u32 kind, u32 arg2, u32 cha
 
 void cf::CfObjectImplEne::sweepReposition() { CfObjectImplMove::sweepReposition(); }
 
-void cf::CfObjectImplEne::syncBattleRoster(void* handler) { CfObjectImplMove::syncBattleRoster(handler); }
+void cf::CfObjectImplEne::syncBattleRoster(u32 id) { CfObjectImplMove::syncBattleRoster(id); }
 
 // Scans the battle actor's up-to-16 timeline entries; for each entry not
 // already tracked by the battle manager, applies the shared action from

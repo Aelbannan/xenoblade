@@ -85,12 +85,12 @@ public:
     virtual void dispatchObjectFunc48();        // +0x64
     virtual void* dispatchObjectFunc52b(const char* name); // +0x68
     virtual void dispatchObjectFunc53(u32 arg); // +0x6C
-    virtual void rebindHandler(void* handler);  // +0x70
+    virtual void rebindHandler(u32 id);  // +0x70
     virtual void startDispatch();               // +0x74
     virtual void sweepReposition();             // +0x78
     virtual void resetStateDriver();            // +0x7C
     virtual void resolveActorRef();             // +0x80
-    virtual void syncBattleRoster(void* handler); // +0x84
+    virtual void syncBattleRoster(u32 id); // +0x84
     virtual void dispatchStart(CBattleStateEntry* param); // +0x88
     virtual void dispatchEvent(CBattleStateEntry* param); // +0x8C
     virtual void dispatch204(u32 id);           // +0x90
@@ -136,12 +136,12 @@ public:
     virtual void driveTransition(void* src, u32 kind, u32 arg2, u32 chainId, u32 extra);
     // CfObjectImpl overrides.
     virtual void bindDriver(CfObject* obj);
-    virtual void rebindHandler(void* handler);
+    virtual void rebindHandler(u32 id);
     virtual void startDispatch();
     virtual void sweepReposition();
     virtual void resetStateDriver();
     virtual void resolveActorRef();
-    virtual void syncBattleRoster(void* handler);
+    virtual void syncBattleRoster(u32 id);
     virtual void dispatchStart(CBattleStateEntry* param);
     virtual void dispatchEvent(CBattleStateEntry* param);
     virtual void dispatch204(u32 id);
@@ -204,7 +204,7 @@ public:
     virtual void dispatchEvent(CBattleStateEntry* param); // +0x8C
     virtual void gatePresent(u32 id);                // +0x98
     virtual void gateEventCmd(u32 id);               // +0x94
-    virtual void syncBattleRoster(void* handler);    // +0x84
+    virtual void syncBattleRoster(u32 id);    // +0x84
     virtual void startDispatch();                    // +0x74
     // Defined in CfObjectImplWalker.cpp in retail (its copy sits between
     // Walker's updateState and onBattleChange there).
@@ -250,7 +250,7 @@ public:
     virtual void dispatchObjectFunc52();             // +0x9C
     // New slots (name-guess), in declaration order.
     virtual void tryStartBattle();                   // +0x100
-    virtual void rebindHandler(void* handler);       // +0x70
+    virtual void rebindHandler(u32 id);       // +0x70
     virtual void bindBattleObj();                    // +0x104
     virtual void nopF0(u32 arg);                     // +0xF0
     virtual void nopF4();                            // +0xF4
@@ -313,7 +313,7 @@ public:
 
     virtual void driveTransition(void* src, u32 kind, u32 arg2, u32 chainId, u32 extra); // +0x28
     virtual void sweepReposition();                 // +0x78
-    virtual void syncBattleRoster(void* handler);   // +0x84
+    virtual void syncBattleRoster(u32 id);   // +0x84
     virtual void initFields();                      // +0xA0
     virtual void updateState();                     // +0xA4
     virtual void resetFull();                       // +0xAC

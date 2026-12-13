@@ -8986,7 +8986,7 @@ extern "C" s32 func_800EC918(void* btlMgr, void* pc, void* accessor, void* event
         }
 
         // Rebind acc's driver impl (CfObjectImpl slot 0x70) to pc's actor id.
-        ((cf::CfObjectActor*)acc)->mSubObj38->rebindHandler((void*)((cf::CfObjectActor*)pc)->field_0x74);
+        ((cf::CfObjectActor*)acc)->mSubObj38->rebindHandler(((cf::CfObjectActor*)pc)->field_0x74);
 
         // If the acc's sub-identifier object == player 0 -> HUD refresh
         cf::CfObjectMove* subIdent = getObjectMove(acc);
@@ -9009,7 +9009,7 @@ extern "C" s32 func_800EC918(void* btlMgr, void* pc, void* accessor, void* event
             );
 
             // Rebind pc's driver impl to acc's actor id.
-            ((cf::CfObjectActor*)pc)->mSubObj38->rebindHandler((void*)((cf::CfObjectActor*)acc)->field_0x74);
+            ((cf::CfObjectActor*)pc)->mSubObj38->rebindHandler(((cf::CfObjectActor*)acc)->field_0x74);
 
             cf::CfObjectMove* pcSubIdent = getObjectMove(pc);
             if (pcSubIdent == cf::CfGameManager::getPlayer(0)) {
@@ -10196,7 +10196,7 @@ extern "C" s32 func_800EC918(void* btlMgr, void* pc, void* accessor, void* event
 
         // Rebind acc's driver impl to pc's actor id
         // (retail has no null check here).
-        ((cf::CfObjectActor*)acc)->mSubObj38->rebindHandler((void*)((cf::CfObjectActor*)pc)->field_0x74);
+        ((cf::CfObjectActor*)acc)->mSubObj38->rebindHandler(((cf::CfObjectActor*)pc)->field_0x74);
 
         // eventType 0xEE recursion with pc=0 and acc=pc (!).
         eventWorkspace.case238PlayerEvent.eventType = 0xEE;                    // li r0,0xEE
@@ -10368,7 +10368,7 @@ extern "C" s32 func_800EC918(void* btlMgr, void* pc, void* accessor, void* event
         }
 
         // Rebind acc's driver impl to pc's actor id
-        ((cf::CfObjectActor*)acc)->mSubObj38->rebindHandler((void*)((cf::CfObjectActor*)pc)->field_0x74);
+        ((cf::CfObjectActor*)acc)->mSubObj38->rebindHandler(((cf::CfObjectActor*)pc)->field_0x74);
 
         // eventType 0x60 recursion with pc=0, acc=pc.
         eventWorkspace.case244PlayerEvent.eventType = 0x60;                    // li r3,0x60
@@ -11149,7 +11149,7 @@ CtrlObjectParam_RunPartyArtsFlow(obj, 0, (void*)(uintptr_t)((u32)acc->CActorPara
         eventWorkspace.case267SecondaryEvent.field_10 = ((cf::CfObjectActor*)pc)->field_0x74;      // stw pc->3F10, 0x190
         if (!func_800EC918(btlMgr, pc, acc, &eventWorkspace.case267SecondaryEvent, tgt)) return 0;
         // .L_800F3BC0: rebind acc's driver impl to pc's actor id.
-        ((cf::CfObjectActor*)acc)->mSubObj38->rebindHandler((void*)((cf::CfObjectActor*)pc)->field_0x74);
+        ((cf::CfObjectActor*)acc)->mSubObj38->rebindHandler(((cf::CfObjectActor*)pc)->field_0x74);
         eventWorkspace.case267PrimaryEvent.eventType = 0x62;                          // sth r3(0x62), 0x1c0
         eventWorkspace.case267PrimaryEvent.field_10 = 0x32;                           // stw r0(0x32), 0x1c4
         func_800EC918(btlMgr, pc, (cf::CfObjectActor*)pc, &eventWorkspace.case267PrimaryEvent, tgt);     // acc arg = pc

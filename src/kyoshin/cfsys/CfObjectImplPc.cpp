@@ -627,7 +627,7 @@ L_flags:
     if (holder.get()->mObjList.mCount != 0) {
         // Non-empty list: reset iteration (holder passed directly), publish
         // the result via vtable 0x70, and forward entry 0's actor to 0x2C4.
-        rebindHandler((void*)holder.get()->findFirstCleanObjectId());
+        rebindHandler(holder.get()->findFirstCleanObjectId());
         u8* item = (u8*)holder.get()->getObjectAt(0);
         u8* target = item;
         if (target != 0) {
@@ -645,7 +645,7 @@ L_flags:
         if (tgt != 0 && tgt->v2BC() == 0) {
             u32 tid = *tgt->field_04->vf30();
             if (testActorStatus(tgt, &tid, 0x100000) != 0) {
-                rebindHandler((void*)player->mSub.sf4C());
+                rebindHandler(player->mSub.sf4C());
                 battle = pcActor(this);
                 f806a = *battle->field_04->vf30();
                 if (testActorStatus(battle, &f806a, 0x806) == 0) {
@@ -1983,13 +1983,13 @@ void cf::CfObjectImplPc::gateEventCmd(u32 param)
     CfObjectImplMove::gateEventCmd(param);
 }
 
-void cf::CfObjectImplPc::syncBattleRoster(void* handler)
+void cf::CfObjectImplPc::syncBattleRoster(u32 id)
 {
     cf::CfObjectImplPc18* actor = pcActor(this);
-    if (actor->field_3E98 != 0 && handler != 0) {
-        actor->field_3E98 = (s32)handler;
+    if (actor->field_3E98 != 0 && id != 0) {
+        actor->field_3E98 = id;
     }
-    CfObjectImplMove::syncBattleRoster(handler);
+    CfObjectImplMove::syncBattleRoster(id);
 }
 
 // Battle-actor recount: clears the +0x37C count, recounts actors whose

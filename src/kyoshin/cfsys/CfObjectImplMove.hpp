@@ -174,7 +174,7 @@ public:
 // index 18 is 0x50. vfn00 (index 0, 0x08) is called with a u32 from
 // CfObjectImplMove::rebindHandler; vfn13 (index 17) returns the sub-result used by CfObjectImplMove::resolveActorRef
 // / CfObjectImplMove::syncBattleRoster / CfObjectImplMove::rebindHandler (retail lwzu r12/lwz r12,0x4c shape);
-// vfn14 (index 18) is dispatched with a pointer argument from CfObjectImplMove::rebindHandler.
+// vfn14 (index 18) stores the new actor id from CfObjectImplMove::rebindHandler.
 struct CfEmbeddedSubObj_3E9C {
     virtual void* vfn00(u32 a);   // index 0  -> vtable 0x08
     virtual u32 f01(u32 a);       // index 1  -> vtable 0x0c
@@ -193,8 +193,8 @@ struct CfEmbeddedSubObj_3E9C {
     virtual void* f14();          // index 14
     virtual void* f15();          // index 15
     virtual void* f16();          // index 16
-    virtual int vfn13();        // index 17 -> vtable 0x4c (actor id)
-    virtual void* vfn14(void* a); // index 18 -> vtable 0x50
+    virtual u32 vfn13();        // index 17 -> vtable 0x4c (bound actor id)
+    virtual void* vfn14(u32 id); // index 18 -> vtable 0x50 (set bound actor id)
     virtual void* f19();          // index 19
     // Filler slots 0x54-0x200 (indices 20-126): opaque vtable padding so the
     // dispatched slots below sit at their retail offsets.
@@ -735,7 +735,7 @@ void aiRingCompact(void* buf);   // move-state buffer init (actor +0x3380)
 void schedSetStepIntervals(void* effect, f32 f1, f32 f2);
 extern "C" void stopVoiceA(void* self);
 }
-void CCharVoiceMan_EnqueueRebindVoice(void* a, void* b, void* c);
+void CCharVoiceMan_EnqueueRebindVoice(void* actor, u32 oldId, u32 newId);
 
 
 // Battle-manager helpers dispatched by CfObjectImplMove::driveTransition (retail symbols are

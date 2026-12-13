@@ -306,7 +306,7 @@ L3360:
             u32 item = holder.get()->getObjectIdAt(0);
             if (Selector_GetInstance()->issueRequest(0x80000003, 0,
                               item) != 0) {
-                rebindHandler((void*)Selector_GetInstance()->mPrimary.mResult);
+                rebindHandler(Selector_GetInstance()->mPrimary.mResult);
             } else {
                 walkActor(this)->mSub.m08(0x200);
             }
@@ -345,7 +345,7 @@ L34E4:
         if (walkActor(this)->vf298()->field_4 == 0) goto end;
     }
 L35D8:
-    rebindHandler((void*)Selector_GetInstance()->mPrimary.mResult);
+    rebindHandler(Selector_GetInstance()->mPrimary.mResult);
     goto end;
 L3600:
     if (walkActor(this)->mSub.m4C() == 0) goto end;
@@ -1350,28 +1350,28 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
 // actor, only the non-battle fallback runs; otherwise retargets the move
 // sub-object, guards on the global/self targets, and reports the change to
 // the walker's own vtable hook.
-// Equality wrapper: keeps the virtual-getter result in the first compare
-// operand slot (retail cmpl order).
-static inline bool WalkEq(u32 a, u32 b) { return a == b; }
 
-void cf::CfObjectImplWalker::rebindHandler(void* handler) {
-    if (!WalkEq(walkActor(this)->mSub.m4C(), (u32)handler)) {
-        walkActor(this)->mSub.m50((u32)handler);
+void cf::CfObjectImplWalker::rebindHandler(u32 id) {
+    u32 bound = walkActor(this)->mSub.m4C();
+    if (bound != id) {
+        walkActor(this)->mSub.m50(id);
         u32 g = Selector_GetInstance()->mPrimary.mResult;
-        if (!WalkEq(walkActor(this)->mSub.m4C(), g)) {
+        bound = walkActor(this)->mSub.m4C();
+        if (bound != g) {
             // Re-read the move sub-object's own battle id after the global gate.
             cf::CfWalkMoveSub& sub = walkActor(this)->mSub;
             u32 own = sub.field_74;
-            if (!WalkEq(sub.m4C(), own)) {
+            bound = sub.m4C();
+            if (bound != own) {
                 walkActor(this)->mSub.m08(4);
             }
         }
-        if (handler == 0) {
+        if (id == 0) {
             walkActor(this)->mSub.m10(1);
         }
-        syncBattleRoster(handler);
+        syncBattleRoster(id);
     } else {
-        if (handler != 0) {
+        if (id != 0) {
             walkActor(this)->field_04->b20(0x00800000);
         }
     }

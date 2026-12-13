@@ -1250,7 +1250,7 @@ extern "C" void CCharVoiceMan_EnqueueItemVoice() {
         m->mNodeTail = node;
     }
 }
-void CCharVoiceMan_EnqueueRebindVoice(void* actor, void* target, void* other) {
+void CCharVoiceMan_EnqueueRebindVoice(void* actor, u32 oldId, u32 newId) {
     if (gmGameFlags & 0x00400000)
         return;
     cf::CVS_THREAD* node = ErrWin_PlayBattleVoice_5970();

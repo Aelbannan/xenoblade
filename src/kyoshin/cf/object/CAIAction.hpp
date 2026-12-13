@@ -258,10 +258,10 @@ extern "C" void* MapFx_ResolveOwner(void*);          // -> MapFx_ResolveOwner
 // by CBattleManager.hpp). With both typed pointers visible in one TU, MWCC
 // reports (10197) illegal function overloading, breaking every TU that
 // includes both headers. ABI is unchanged (opaque pointer).
-void* aiQueryHandle(cf::CAIAction*, CAIActionQuery*);
-void* aiTargetQuery(cf::CAIAction*, CAIActionQuery*);
+u32 aiQueryHandle(cf::CAIAction*, CAIActionQuery*);
+u32 aiTargetQuery(cf::CAIAction*, CAIActionQuery*);
 extern "C" int aiFetchAction(void* a, void* b);
-void* aiDispatchAct(cf::CAIAction*, const void*);
+u32 aiDispatchAct(cf::CAIAction*, const void*);
 int aiJudgeAction(cf::CAIAction*, const u8*, cf::CAIActionSlot*);
 void aiRingConsume(cf::CAIAction*, u32);
 

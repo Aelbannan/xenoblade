@@ -493,7 +493,7 @@ void cf::CfObjectImplMove::sweepMoveEffects() {
             findObjectById((int)mActor->sub.vfn13()));
         if (found == nullptr || found->f173() != 0 ||
             ((cf::CBattleState*)found->field_08)->CBattleState_isStatusActive(0xf8) != 0) {
-            rebindHandler(nullptr);
+            rebindHandler(0);
             dispatchItemLoad(mActor, 0x800000);
         }
     } else if (mActor->sub.vfn13() == 0) {
@@ -506,7 +506,7 @@ void cf::CfObjectImplMove::sweepMoveEffects() {
         ml::CVec3* pos = dispatchObjectFunc23();
         holder.get()->sortEntriesByDistance(pos);
         if (holder.get()->mObjList.mCount != 0) {
-            rebindHandler((void*)holder.get()->findFirstCleanObjectId());
+            rebindHandler(holder.get()->findFirstCleanObjectId());
             void* entry = holder.get()->getObjectAt(0);
             void* arg = entry;
             if (entry != nullptr) {
@@ -1315,7 +1315,7 @@ void cf::CfObjectImplMove::driveTransition(void* src, u32 kind, u32, u32 chainId
         CfActorObj* a4 = mActor;
         a4->mst.field_214 = 0;
         a4->mst.field_210 = 0;
-        rebindHandler(nullptr);
+        rebindHandler(0);
         unregisterBattleActor(cf::CBattleManager::getInstance(), mActor);
         CCharVoiceMan_FlushPendingActorVoice(mActor);
         break;
@@ -1516,7 +1516,7 @@ void cf::CfObjectImplMove::sweepReposition() {
                 0.0f);
         }
     }
-    rebindHandler((void*)holder.get()->findFirstCleanObjectId());
+    rebindHandler(holder.get()->findFirstCleanObjectId());
     resolveActorRef();
 }
 
@@ -1549,7 +1549,7 @@ void cf::CfObjectImplMove::resetStateDriver() {
     ((CfMoveHandler8*)mActor->field_08)->h30(0x100);
     mActor->field_04->b20(0x00400000);
     mActor->field_04->b20(0x00800000);
-    mActor->sub.vfn14(nullptr);
+    mActor->sub.vfn14(0);
     dispatchItemLoad(mActor, 0x08000000);
     dispatchItemLoad(mActor, 0x10000000);
     mActor->field_3E98 = 0;
@@ -1574,9 +1574,9 @@ void cf::CfObjectImplMove::resolveActorRef() {
 
 // Handler rebind: validate the actor against two registered handlers (ids
 // 0xa/0xb), bail under the game manager presentation mask, then - unless the
-// embedded handler already resolves to param - rebind it via CCharVoiceMan_EnqueueRebindVoice,
-// refresh the handler slots, and forward the parameter to vf84.
-void cf::CfObjectImplMove::rebindHandler(void* param) {
+// embedded handler is already bound to id - rebind it via CCharVoiceMan_EnqueueRebindVoice,
+// refresh the handler slots, and forward the id to vf84.
+void cf::CfObjectImplMove::rebindHandler(u32 id) {
     // Retail reloads mActor (actor) from memory before every use.
     CfActorObj* actor = mActor;
     u32 valA = actor->field_04->b30()->field_0;
@@ -1591,21 +1591,22 @@ void cf::CfObjectImplMove::rebindHandler(void* param) {
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
         return;
     }
-    if ((void*)mActor->sub.vfn13() == param) {
+    u32 bound = mActor->sub.vfn13();
+    if (bound == id) {
         return;
     }
-    CCharVoiceMan_EnqueueRebindVoice(mActor, (void*)mActor->sub.vfn13(), param);
-    mActor->sub.vfn14(param);
-    if (param != nullptr) {
+    CCharVoiceMan_EnqueueRebindVoice(mActor, mActor->sub.vfn13(), id);
+    mActor->sub.vfn14(id);
+    if (id != 0) {
         mActor->sub.vfn00(4);
     }
-    syncBattleRoster(param);
+    syncBattleRoster(id);
 }
 
 // Battle roster sync: wake both field_04 sub-object channels (0x40/0x80),
 // resolve this object's actor via the id lookup chain, then copy the battle
 // state's per-slot handles into the actor's vf29C item list.
-void cf::CfObjectImplMove::syncBattleRoster(void*) {
+void cf::CfObjectImplMove::syncBattleRoster(u32) {
     mActor->field_04->b20(0x400000);
     mActor->field_04->b20(0x800000);
     // The embedded handler probe result feeds straight into the actor-id lookup.

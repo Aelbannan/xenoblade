@@ -1874,7 +1874,7 @@
    "goto_count": 20,
    "ptr_arith": 81,
    "self_params": 25,
-   "void_ptr": 80
+   "void_ptr": 74
   },
   "src/kyoshin/cf/object/CActorParam.cpp": {
    "deref_arith": 6,
@@ -2069,13 +2069,13 @@
   },
   "src/kyoshin/cfsys/CfObjectImplEne.cpp": {
    "goto_count": 7,
-   "void_ptr": 7
+   "void_ptr": 6
   },
   "src/kyoshin/cfsys/CfObjectImplMove.cpp": {
    "extern_c_nonlbl_decl": 1,
    "goto_count": 9,
    "ptr_arith": 3,
-   "void_ptr": 22
+   "void_ptr": 21
   },
   "src/kyoshin/cfsys/CfObjectImplNpc.cpp": {},
   "src/kyoshin/cfsys/CfObjectImplObj.cpp": {
@@ -2086,14 +2086,14 @@
   "src/kyoshin/cfsys/CfObjectImplPc.cpp": {
    "goto_count": 39,
    "ptr_arith": 13,
-   "void_ptr": 12
+   "void_ptr": 11
   },
   "src/kyoshin/cfsys/CfObjectImplTbox.cpp": {},
   "src/kyoshin/cfsys/CfObjectImplWalker.cpp": {
    "extern_c_nonlbl_decl": 2,
    "goto_count": 87,
    "ptr_arith": 4,
-   "void_ptr": 23
+   "void_ptr": 22
   },
   "src/kyoshin/code_800A3B24.cpp": {
    "extern_c_nonlbl_decl": 7,

@@ -134,7 +134,7 @@ nw4r::math::MTX34* CScnEffectActNw4r::EffectActNw4rFindActGated(const char* name
     }
     CScnItemModel* link = this->mpMgr->field_0x7C4;
     if (link != 0) {
-        return static_cast<CScnEffectActNw4r*>(link->vfuncA8())->EffectActNw4rFindActGated(name);
+        return link->vfuncA8()->EffectActNw4rFindActGated(name);
     }
     return 0;
 }
@@ -162,7 +162,7 @@ ml::CVec3 CScnEffectActNw4r::EffectActNw4rGetActPos(const char* name) const {
     CScnItemModel* link = this->mpMgr->field_0x7C4;
     if (link != 0) {
         nw4r::math::MTX34* act =
-            static_cast<CScnEffectActNw4r*>(link->vfuncA8())->EffectActNw4rFindActGated(name);
+            link->vfuncA8()->EffectActNw4rFindActGated(name);
         float z = act->_23;
         float y = act->_13;
         float x = act->_03;
@@ -189,7 +189,7 @@ nw4r::math::MTX34* CScnEffectActNw4r::EffectActNw4rFindActById(u32 id) const {
     }
     CScnItemModel* link = this->mpMgr->field_0x7C4;
     if (link != 0) {
-        return static_cast<CScnEffectActNw4r*>(link->vfuncA8())->EffectActNw4rFindActById(id);
+        return link->vfuncA8()->EffectActNw4rFindActById(id);
     }
     return 0;
 }
@@ -212,7 +212,7 @@ u32 CScnEffectActNw4r::EffectActNw4rGetActPosById(u32 id, ml::CVec3* out) const 
     }
     CScnItemModel* link = this->mpMgr->field_0x7C4;
     if (link != 0) {
-        return static_cast<CScnEffectActNw4r*>(link->vfuncA8())->EffectActNw4rGetActPosById(id, out);
+        return link->vfuncA8()->EffectActNw4rGetActPosById(id, out);
     }
     return 0;
 }
@@ -224,7 +224,7 @@ nw4r::math::MTX34* CScnEffectActNw4r::EffectActNw4rFindActIndexed(u32 idx) const
     }
     CScnItemModel* link = this->mpMgr->field_0x7C4;
     if (link != 0) {
-        return static_cast<CScnEffectActNw4r*>(link->vfuncA8())->EffectActNw4rFindActIndexed(idx);
+        return link->vfuncA8()->EffectActNw4rFindActIndexed(idx);
     }
     return 0;
 }

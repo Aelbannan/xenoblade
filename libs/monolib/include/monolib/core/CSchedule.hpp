@@ -2,6 +2,7 @@
 
 #include "monolib/math/CMat34.hpp"
 #include <types.h>
+#include "libs/monolib/src/scn/IEffectAct.hpp"
 
 // Forward declarations for functions in other TUs
 class CScn;
@@ -50,8 +51,8 @@ struct CSchedule {
     u8* field_0x08;          // 0x08
     u8* field_0x0c;          // 0x0c
     CScn* field_0x10;        // 0x10 owning scene
-    u32 field_0x14;          // 0x14
-    u32 field_0x18;          // 0x18
+    IEffectAct* field_0x14;  // 0x14 effect-act position source (null: use field_0x1c)
+    IEffectAct* field_0x18;  // 0x18 secondary effect-act tag (cleared with field_0x14)
     float field_0x1c;        // 0x1c
     float field_0x20;        // 0x20
     float field_0x24;        // 0x24

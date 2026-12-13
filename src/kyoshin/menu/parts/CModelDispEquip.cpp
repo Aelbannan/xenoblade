@@ -1063,11 +1063,8 @@ void CModelDispEquip::dispatchRequest(void* src, const CfMoveReqParam* cmd) {
                     // Register as a schedule child: the base conversion
                     // emits retail's null-checked this+8.
                     schedAttachChildSlot(effect, this);
-                    void* chain =
-                        reinterpret_cast<void*>(reinterpret_cast<CScnItemModel*>(holder->animModelPtrs[i])->vfuncA8());
-                    reinterpret_cast<CSchedule*>(
-                        holder->animPtrs[i])->field_0x14 =
-                        reinterpret_cast<u32>(chain);
+                    reinterpret_cast<CSchedule*>(holder->animPtrs[i])->field_0x14 =
+                        reinterpret_cast<CScnItemModel*>(holder->animModelPtrs[i])->vfuncA8();
                 }
             }
         }

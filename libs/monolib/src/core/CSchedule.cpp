@@ -75,8 +75,8 @@ int CSchedule::Init(ScheduleEntry* entries, u8* field_0x08_ptr, u8* field_0x0c_p
     this->field_0x00 = flags;
     this->field_0x0c = field_0x0c_ptr;
     this->field_0x10 = (CScn*)field_0x10_ptr;
-    this->field_0x14 = zero32;
-    this->field_0x18 = zero32;
+    this->field_0x14 = NULL;
+    this->field_0x18 = NULL;
 
     this->field_0x50 = one;
     this->field_0x54 = zero;
@@ -282,8 +282,7 @@ void CSchedule::FeedTargetDist() {
     }
     f32 dist;
     if (this->field_0x14 != 0) {
-        CSchedulePosLink* link = reinterpret_cast<CSchedulePosLink*>(this->field_0x14);
-        const ml::CVec3* pos = (const ml::CVec3*)link->vfunc11();
+        const ml::CVec3* pos = this->field_0x14->EffectActNw4rGetPrevPos();
         u8* target = (u8*)this->field_0x10->findCamera(-1);
         ml::CVec3 diff = *(const ml::CVec3*)((u8*)target + 0x10C) - *pos;
         dist = PSVECMag(diff);

@@ -495,7 +495,7 @@ nw4r::math::MTX34* cf::CfObjectModel::CfObject_getPosSample(int arg) const {
     if (sub == 0) {
         return 0;
     }
-    CScnEffectActNw4r* acts = static_cast<CScnEffectActNw4r*>(sub->getEffectActOwner());
+    IEffectAct* acts = sub->getEffectActOwner();
     return acts->EffectActNw4rFindActById((u32)arg);
 }
 

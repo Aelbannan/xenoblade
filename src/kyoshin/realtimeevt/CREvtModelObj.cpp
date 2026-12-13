@@ -133,7 +133,7 @@ void CREvtModelObj::setEventData(void* pData, void* pModelData) {
             EffRoot_AddSchedReq(&gEffectSystem, sWeaponData, gmScene, mCount80 - 1, 1, 0));
             if (mSchedule != nullptr) {
                 schedAttachChildSlot(mSchedule, static_cast<CScheduleChild*>(this));
-                mSchedule->field_0x14 = reinterpret_cast<u32>(mModel->vfuncA8());
+                mSchedule->field_0x14 = mModel->vfuncA8();
                 schedSetStepIntervals(mSchedule, 40.0f, 1.0f);
             }
         }
@@ -691,7 +691,7 @@ void CREvtModelObj::scanPlayers() {
         if ((float)peer > 1.0f) {
             schedSetStepIntervals(mSchedule, (float)peer, 1.0f);
         }
-        mSchedule->field_0x14 = reinterpret_cast<u32>(mModel->vfuncA8());
+        mSchedule->field_0x14 = mModel->vfuncA8();
         return;
     }
 

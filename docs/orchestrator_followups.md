@@ -2897,3 +2897,22 @@ Remaining:
 - VTarget (CScn_80496B0C) is an nw4r AnmObj view (slot +0x1C SetFrame, +0x20 GetFrame, +0x34/+0x38 ...).
 - The cp177 Remaining list (CSchedule, CfObjectModel/CfObjectEff, CMenuSymbolMark, CCharVoice, EnumList,
   CScnFilterMan), then the older skipped items.
+
+## DONE cp180 — VTarget is AnmObjChrRes; IEffectAct is the effect-act interface; CSchedule position tags typed
+
+- VTarget (CScn_80496B0C) was `nw4r::g3d::AnmObjChrRes`. The listener slots at `field_0x1DC` are
+  `CScnChrAnmListener`. Res data comes from `GetResAnm().ptr()` (`info.numFrame`, `info.policy == ANM_POLICY_LOOP`).
+  The blend is built through the real `AnmObjChrBlend::Construct` (which needed its missing `public:`).
+  BindChrAnim 81.55 → 81.76.
+- IEffectAct is a `__declspec(novtable)` interface. It declares the 23 EffectActNw4r* virtuals in
+  CScnEffectActNw4r's slot order, so `vfuncA8()` callers dispatch without casting to the concrete class.
+- `CSchedule::field_0x14` / `field_0x18` are `IEffectAct*`. FeedTargetDist reads `field_0x14->EffectActNw4rGetPrevPos()`.
+  CREvtModelObj and CModelDispEquip store `vfuncA8()` there directly. ScheduleList's dropByField14 /
+  clearMatchTags take `IEffectAct*` (two symbols renamed). CSchedulePosLink and the orphan
+  `libs/monolib/src/core/CSchedule.hpp` are gone.
+
+New follow-up (smell): about 15 raw mangled nw4r extern "C" call sites should call the real nw4r members:
+ScnMdlExpand PushBack, LightObj ct/dt, PackedFont, RomFont, GetSoundCount, GetResAnmChrNumEntries.
+
+Remaining: CfObjectModel/CfObjectEff, CMenuSymbolMark, CCharVoice, EnumList, CScnFilterMan, then the older
+skipped items, and the SLDispatch view of ScheduleList's vtable.

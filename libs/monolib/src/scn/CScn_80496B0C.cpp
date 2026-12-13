@@ -56,38 +56,11 @@ struct ResDicSlot {
     void* mpData;
 };
 
-// Virtual dispatch target: v_i at vtable offset 8+4*i (MWCC RTTI header).
-struct VTarget {
+// Model listener registered in CScn80496B0C::field_0x1DC; slot +0x0C is told
+// the new counter stamp whenever a chain node is (re)bound.
+struct CScnChrAnmListener {
     virtual void v0() = 0;
-    virtual void v1(CScnItemModelNw4r* model, u32 id, u32 flag) = 0; // +0x0c
-    virtual void v2() = 0;
-    virtual void v3() = 0;
-    virtual void v4() = 0;
-    virtual void v5(f32 frame) = 0; // +0x1C (set frame)
-    virtual f32 v6() = 0;     // vtable + 0x20
-    virtual void v7() = 0;
-    virtual void v8(f32 frame) = 0; // +0x28 (set frame)
-    virtual void v9() = 0;
-    virtual void v10() = 0;
-    virtual void v11() = 0;   // vtable + 0x34 (AnmObjChr::Release())
-    virtual void v12(void* pResult, u32 arg) = 0; // vtable + 0x38 (GetResult?)
-    virtual void v13() = 0;
-    virtual void v14() = 0;
-    virtual void v15() = 0;
-    virtual void v16(f32 weight, int idx) = 0; // +0x48 (blend weight)
-    virtual void v17() = 0;
-    virtual void v18(nw4r::g3d::ResMdl* mdl, u32 target, u32 option) =
-        0;                    // vtable + 0x50
-    virtual void v19(nw4r::g3d::ResMdl* mdl, u32 target, u32 option) =
-        0;                    // vtable + 0x54 (AnmObjChr::Release(mdl,target,opt))
-    virtual ~VTarget() {}
-
-    /* +0x04 */ u8 pad_0x04[0x20 - 0x04];
-    /* +0x20 */ u16 field_0x20;
-    /* +0x22 */ u16 pad_0x22;
-    /* +0x24 */ u32 field_0x24;
-    /* +0x28 */ u32 pad_0x28;
-    /* +0x2C */ nw4r::g3d::ResAnmChrData* field_0x2C;
+    virtual void OnBind(CScnItemModelNw4r* model, u32 stamp, u32 flag) = 0; // +0x0C
 };
 
 // Root object the free accessors below operate on: two child pointers.
@@ -121,14 +94,6 @@ void scn80496RefreshChildTag(CScnChild80496B0C* child, u32 tag);
 // CScnItemAnim.cpp; C linkage keeps the plain global reloc name).
 extern "C" nw4r::g3d::ResAnmChr ItemAnim_GetChr_E708(CScnItemAnim* self, int index);
 
-// nw4r AnmObjChrBlend::Construct is a private static in g3d_anmchr.h, so it
-// is re-declared under its retail mangled linker name (extern "C" keeps the
-// identifier verbatim).
-extern "C" nw4r::g3d::AnmObjChrBlend*
-Construct__Q34nw4r3g3d14AnmObjChrBlendFP12MEMAllocatorPUlQ34nw4r3g3d6ResMdli(
-    MEMAllocator* pAllocator, u32* pSize, nw4r::g3d::ResMdl mdl,
-    int numChildren);
-
 void scn80496SetFloat178(CScn80496B0C* self, float val) { self->field_0x178 = val; }
 
 
@@ -139,7 +104,7 @@ f32 scn80496GetChild1V6(CScn80496B0C* root) {
     CScnChild80496B0C* child = root->field_0x8;
     if (child == 0) return 0.0f;
     CScnNode80496B0C* node = child->field_0x84[0];
-    if (node != 0) return node->field_0x10->v6();
+    if (node != 0) return node->field_0x10->GetFrame();
     return 0.0f;
 }
 
@@ -151,7 +116,7 @@ extern "C" void scn80496CallChild1V5(CScn80496B0C* root, f32 frame) {
     if (child == 0) return;
     CScnNode80496B0C* node = child->field_0x84[0];
     if (node == 0) return;
-    node->field_0x10->v5(frame);
+    node->field_0x10->SetFrame(frame);
 }
 
 float scn80496GetChild1Float(CScn80496B0C* root) {
@@ -175,7 +140,7 @@ f32 scn80496GetChild2V6(CScn80496B0C* root) {
     CScnChild80496B0C* child = root->field_0xC;
     if (child == 0) return 0.0f;
     CScnNode80496B0C* node = child->field_0x84[0];
-    if (node != 0) return node->field_0x10->v6();
+    if (node != 0) return node->field_0x10->GetFrame();
     return 0.0f;
 }
 
@@ -278,7 +243,7 @@ extern "C" void scn80496UpdateCrossfade(CScn80496B0C* self) {
             if (n == NULL) {
                 continue;
             }
-            n->field_0x10->v8((f32)frames);
+            n->field_0x10->SetUpdateRate((f32)frames);
         }
         walk = self->field_0xC;
         for (u32 i = 0; i < 3; i++, walk = (CScnChild80496B0C*)((u8*)walk + 4)) {
@@ -286,7 +251,7 @@ extern "C" void scn80496UpdateCrossfade(CScn80496B0C* self) {
             if (n == NULL) {
                 continue;
             }
-            n->field_0x10->v8((f32)frames);
+            n->field_0x10->SetUpdateRate((f32)frames);
         }
     } else {
         f32 s = self->field_0x178 * self->field_0x0->getFrameDelta();
@@ -296,7 +261,7 @@ extern "C" void scn80496UpdateCrossfade(CScn80496B0C* self) {
             if (n == NULL) {
                 continue;
             }
-            n->field_0x10->v8(s);
+            n->field_0x10->SetUpdateRate(s);
         }
         // Retail re-reads the scene pointer here (volatile calls clobbered
         // the cached register).
@@ -307,7 +272,7 @@ extern "C" void scn80496UpdateCrossfade(CScn80496B0C* self) {
             if (n == NULL) {
                 continue;
             }
-            n->field_0x10->v8(s);
+            n->field_0x10->SetUpdateRate(s);
         }
     }
 
@@ -343,7 +308,7 @@ extern "C" void scn80496UpdateCrossfade(CScn80496B0C* self) {
                     for (int k = 3; k != 0; k--) {
                         if (wk->field_0x84[0] != NULL) {
                             nw4r::g3d::ResMdl mdl(self->field_0x8->field_0xA8);
-                            wk->field_0x84[0]->field_0x10->v19(&mdl, nodeId, 1);
+                            wk->field_0x84[0]->field_0x10->Release(mdl, nodeId, nw4r::g3d::AnmObjChr::BIND_PARTIAL);
                             break;
                         }
                         wk = (CScnChild80496B0C*)((u8*)wk + 4);
@@ -383,7 +348,7 @@ extern "C" void scn80496UpdateCrossfade(CScn80496B0C* self) {
             if (node->field_0x10 != NULL) {
                 fade->field_0x98->Detach(fade->field_0x90 * 3 + node->field_0x0);
                 fade->field_0x92--;
-                node->field_0x10->v11();
+                node->field_0x10->Release();
                 ((nw4r::g3d::G3dObj*)node->field_0x10)->Destroy();
                 node->field_0x10 = NULL;
             }
@@ -402,7 +367,7 @@ extern "C" void scn80496UpdateCrossfade(CScn80496B0C* self) {
         for (int k = 3; k != 0; k--) {
             if (wk->field_0x84[0] != NULL) {
                 nw4r::g3d::ResMdl mdl(self->field_0x8->field_0xA8);
-                wk->field_0x84[0]->field_0x10->v18(&mdl, nodeId, 0);
+                wk->field_0x84[0]->field_0x10->Bind(mdl, nodeId, nw4r::g3d::AnmObjChr::BIND_ONE);
                 break;
             }
             wk = (CScnChild80496B0C*)((u8*)wk + 4);
@@ -426,7 +391,7 @@ inline CScnChild80496B0C::~CScnChild80496B0C() {
             if (node->field_0x10 != 0) {
                 field_0x98->Detach(field_0x90 * 3 + node->field_0x0);
                 field_0x92--;
-                node->field_0x10->v11();
+                node->field_0x10->Release();
                 ((nw4r::g3d::G3dObj*)node->field_0x10)->Destroy();
                 node->field_0x10 = 0;
             }
@@ -461,7 +426,7 @@ void scn80496RefreshChildTag(CScnChild80496B0C* child, u32 tag) {
             if (node->field_0x10 != 0) {
                 child->field_0x98->Detach(child->field_0x90 * 3 + node->field_0x0);
                 child->field_0x92--;
-                node->field_0x10->v11();
+                node->field_0x10->Release();
                 ((nw4r::g3d::G3dObj*)node->field_0x10)->Destroy();
                 node->field_0x10 = 0;
             }
@@ -484,7 +449,7 @@ void scn80496RefreshChildTag(CScnChild80496B0C* child, u32 tag) {
 // bindings, evicts the oldest overflow binding when full, fills the slot from
 // the animation resource, attaches it to the chr blend, then shifts the
 // slot-stack and notifies the model listeners.
-u32 scn80496BindChrAnim(CScnChild80496B0C* self, nw4r::g3d::ResAnmChr chr, VTarget* pAnmObj,
+u32 scn80496BindChrAnim(CScnChild80496B0C* self, nw4r::g3d::ResAnmChr chr, nw4r::g3d::AnmObjChrRes* pAnmObj,
                   CScnItemAnim* tag, u32 value, u32 flag) {
     if (value == 0) {
         // Release every current binding of this child. The slot view is a
@@ -499,7 +464,7 @@ u32 scn80496BindChrAnim(CScnChild80496B0C* self, nw4r::g3d::ResAnmChr chr, VTarg
             if (node->field_0x10 != NULL) {
                 self->field_0x98->Detach(self->field_0x90 * 3 + node->field_0x0);
                 self->field_0x92--;
-                node->field_0x10->v11();
+                node->field_0x10->Release();
                 ((nw4r::g3d::G3dObj*)node->field_0x10)->Destroy();
                 node->field_0x10 = NULL;
             }
@@ -532,7 +497,7 @@ u32 scn80496BindChrAnim(CScnChild80496B0C* self, nw4r::g3d::ResAnmChr chr, VTarg
             if (node->field_0x10 != NULL) {
                 self->field_0x98->Detach(self->field_0x90 * 3 + node->field_0x0);
                 self->field_0x92--;
-                node->field_0x10->v11();
+                node->field_0x10->Release();
                 ((nw4r::g3d::G3dObj*)node->field_0x10)->Destroy();
                 node->field_0x10 = NULL;
             }
@@ -563,12 +528,12 @@ u32 scn80496BindChrAnim(CScnChild80496B0C* self, nw4r::g3d::ResAnmChr chr, VTarg
     rec->field_0x20 = 0.0f;
     // Anm-resource guard: one load serves the null test and the frame-rate
     // fetch; the later block reloads +0x2C (the flag stores force it).
-    nw4r::g3d::ResAnmChrData* data = ((VTarget*)pAnmObj)->field_0x2C;
+    nw4r::g3d::ResAnmChrData* data = pAnmObj->GetResAnm().ptr();
     if (data == NULL) {
         nw4r::db::Panic(lbl_eu_8056E9D0, 0x27, lbl_eu_8056E9B4,
                         lbl_eu_8056E9A8, sScnRefAnm80496);
     }
-    rec->field_0x1C = (f32)(s16)((VTarget*)data)->field_0x20;
+    rec->field_0x1C = (f32)(s16)data->info.numFrame;
     rec->field_0x2 = 0;
     if (flag != 0) {
         rec->field_0x2 |= 1;
@@ -581,7 +546,7 @@ u32 scn80496BindChrAnim(CScnChild80496B0C* self, nw4r::g3d::ResAnmChr chr, VTarg
         nw4r::db::Panic(lbl_eu_8056E9D0, 0x27, lbl_eu_8056E9B4,
                         lbl_eu_8056E9A8, sScnRefAnm80496);
     }
-    if (((VTarget*)data)->field_0x24 == 1) {
+    if (data->info.policy == nw4r::g3d::ANM_POLICY_LOOP) {
         rec->field_0x2 |= 2;
     } else {
         rec->field_0x2 &= ~2;
@@ -604,7 +569,7 @@ u32 scn80496BindChrAnim(CScnChild80496B0C* self, nw4r::g3d::ResAnmChr chr, VTarg
     self->field_0x96 = flag;
     self->field_0x92++;
     if (prev != NULL && !(prev->field_0x2 & 2)) {
-        prev->field_0x10->v8(0.0f);
+        prev->field_0x10->SetUpdateRate(0.0f);
     }
 
     // Shift the slot stack down one level (re-reads slot 0, as in retail).
@@ -621,9 +586,9 @@ u32 scn80496BindChrAnim(CScnChild80496B0C* self, nw4r::g3d::ResAnmChr chr, VTarg
         u32 li;
         CScn80496B0C* walk;
         for (li = 0, walk = root; li < 4; li++, walk = (CScn80496B0C*)((u8*)walk + 4)) {
-            VTarget* listener = walk->field_0x1DC[0];
+            CScnChrAnmListener* listener = walk->field_0x1DC[0];
             if (listener != NULL) {
-                listener->v1(root->field_0x4, stamp, neg);
+                listener->OnBind(root->field_0x4, stamp, neg);
             }
         }
     }
@@ -644,7 +609,7 @@ void scn80496StepBlendWeight(CScnChild80496B0C* self, f32 rate) {
 
     f32 w;
     if (node != NULL) {
-        w = node->field_0x10->v6();
+        w = node->field_0x10->GetFrame();
     } else {
         w = 0.0f;
     }
@@ -688,7 +653,7 @@ void scn80496StepBlendWeight(CScnChild80496B0C* self, f32 rate) {
                         self->field_0x98->Detach(self->field_0x90 * 3 +
                                                  n->field_0x0);
                         self->field_0x92--;
-                        n->field_0x10->v11();
+                        n->field_0x10->Release();
                         ((nw4r::g3d::G3dObj*)n->field_0x10)->Destroy();
                         n->field_0x10 = NULL;
                     }
@@ -706,7 +671,7 @@ void scn80496StepBlendWeight(CScnChild80496B0C* self, f32 rate) {
                     self->field_0x98->Detach(self->field_0x90 * 3 +
                                              n->field_0x0);
                     self->field_0x92--;
-                    n->field_0x10->v11();
+                    n->field_0x10->Release();
                     ((nw4r::g3d::G3dObj*)n->field_0x10)->Destroy();
                     n->field_0x10 = NULL;
                 }
@@ -753,8 +718,8 @@ void scn80496StepBlendWeight(CScnChild80496B0C* self, f32 rate) {
         if (n == NULL) {
             break;
         }
-        ((VTarget*)self->field_0x98)
-            ->v16(rate * n->field_0x20, self->field_0x90 * 3 + n->field_0x0);
+        self->field_0x98->SetWeight(self->field_0x90 * 3 + n->field_0x0,
+                                    rate * n->field_0x20);
     }
 }
 
@@ -786,7 +751,7 @@ void scn80496AdvanceChrAnims(CScnChild80496B0C* child,
     do {
         if (child->field_0x84[i] == NULL)
             break;
-        child->field_0x84[i]->field_0x10->v12(&result, arg);
+        child->field_0x84[i]->field_0x10->GetResult(&result, arg);
         result.GetTranslate(pT);
         f32 scale = child->field_0x84[i]->field_0x20;
         pT->x *= scale;
@@ -836,7 +801,7 @@ inline void ScnReleaseChild(CScnChild80496B0C* self, CScnChild80496B0C* walk,
     if (node->field_0x10 != 0) {
         self->field_0x98->Detach(self->field_0x90 * 3 + node->field_0x0);
         self->field_0x92--;
-        node->field_0x10->v11();
+        node->field_0x10->Release();
         ((nw4r::g3d::G3dObj*)node->field_0x10)->Destroy();
         node->field_0x10 = 0;
     }
@@ -892,7 +857,7 @@ extern "C" nw4r::g3d::ChrAnmResult* scn80496FindChrAnm(CScn80496B0C* self, const
         // retail frames the dictionary at sp+0xc with the anm object below
         // it at sp+0x8. The stand-in avoids an initializer store.
         ResDicSlot dicSlot;
-        nw4r::g3d::ResAnmChr anm(node->field_0x10->field_0x2C);
+        nw4r::g3d::ResAnmChr anm = node->field_0x10->GetResAnm();
         if (!anm.IsValid()) {
             nw4r::db::Panic(lbl_eu_8056E9D0, 0x27, lbl_eu_8056E9B4,
                             lbl_eu_8056E9A8, sScnRefAnm80496);
@@ -983,7 +948,7 @@ u32 scn80496SetupChrAnim(
         anmObj->Bind(self->field_0x1D0);
     }
 
-    u32 result = scn80496BindChrAnim(child, *anmRes, (VTarget*)anmObj, anim, c, e);
+    u32 result = scn80496BindChrAnim(child, *anmRes, anmObj, anim, c, e);
 
     if (self->field_0x17E == 0) {
         self->field_0x1D4->SetAnmObj(self->field_0x1CC, nw4r::g3d::ScnMdlSimple::ANMOBJTYPE_NOT_SPECIFIED);
@@ -1027,7 +992,7 @@ u32 scn80496BindChrAnmPack(CScn80496B0C* root, CScnItemAnim* anim, int index, u3
                     continue;
                 }
                 nw4r::g3d::ResMdl mdl(child->field_0xA8);
-                child->field_0x84[i]->field_0x10->v19(&mdl, target, 1);
+                child->field_0x84[i]->field_0x10->Release(mdl, target, nw4r::g3d::AnmObjChr::BIND_PARTIAL);
                 break;
             }
         }
@@ -1102,7 +1067,7 @@ void scn80496SetupChildren(CScn80496B0C* root, CScn* scn, CScnItemModelNw4r* mod
     root->field_0x1D4 = model->field_0x147C;
     u32 size;
     nw4r::g3d::AnmObjChrBlend* blend =
-        Construct__Q34nw4r3g3d14AnmObjChrBlendFP12MEMAllocatorPUlQ34nw4r3g3d6ResMdli(
+        nw4r::g3d::AnmObjChrBlend::Construct(
             (MEMAllocator*)getScnRootSel47C(scn), &size, resMdl, 6);
     root->field_0x1CC = blend;
     nw4r::g3d::ResMdlData* resData = root->field_0x1D0.ptr();
@@ -1162,9 +1127,9 @@ u32 scn80496CrossfadeStep(CScn80496B0C* self, CScnItemAnim* anim, int index,
         CScnChild80496B0C*& c1v =
             (CScnChild80496B0C*&)self->field_0x8;
         CScnNode80496B0C* fh = c1v->field_0x84[0];
-        f32 fv = fh != NULL ? fh->field_0x10->v6() : 0.0f;
+        f32 fv = fh != NULL ? fh->field_0x10->GetFrame() : 0.0f;
         if (self->field_0xC->field_0x84[0] != 0) {
-            self->field_0xC->field_0x84[0]->field_0x10->v5(fv);
+            self->field_0xC->field_0x84[0]->field_0x10->SetFrame(fv);
         }
         // Re-arm the model node release on the first bound slot (the -1
         // recheck is dead here -- phase 1 already proved id != -1 -- but
@@ -1177,7 +1142,7 @@ u32 scn80496CrossfadeStep(CScn80496B0C* self, CScnItemAnim* anim, int index,
                     continue;
                 }
                 nw4r::g3d::ResMdl mdl(child1->field_0xA8);
-                child1->field_0x84[i]->field_0x10->v19(&mdl, target, 1);
+                child1->field_0x84[i]->field_0x10->Release(mdl, target, nw4r::g3d::AnmObjChr::BIND_PARTIAL);
                 break;
             }
         }

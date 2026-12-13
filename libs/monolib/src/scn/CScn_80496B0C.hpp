@@ -10,8 +10,8 @@ struct CScn80496B0C;
 class CScnItemModelNw4r;
 struct CScnChild80496B0C;
 struct CScnNode80496B0C;
-struct VTarget;
-namespace nw4r { namespace g3d { class AnmObjChrBlend; class ScnMdl; } }
+struct CScnChrAnmListener;
+namespace nw4r { namespace g3d { class AnmObjChrBlend; class AnmObjChrRes; class ScnMdl; } }
 
 // Leaf node reached via child->field_0x84: one chr-animation binding record.
 struct CScnNode80496B0C {
@@ -20,7 +20,7 @@ struct CScnNode80496B0C {
     f32 field_0x4;                        // +0x04
     f32 field_0x8;                        // +0x08
     f32 field_0xC;                        // +0x0C normalized weight
-    VTarget* field_0x10;                  // +0x10 animation object
+    nw4r::g3d::AnmObjChrRes* field_0x10;  // +0x10 animation object
     u32 field_0x14;                       // +0x14 id
     CScnItemAnim* field_0x18;             // +0x18 owning item anim
     f32 field_0x1C;                       // +0x1C
@@ -69,7 +69,7 @@ struct CScn80496B0C {
     nw4r::g3d::ResMdl field_0x1D0;        // +0x1D0
     nw4r::g3d::ScnMdl* field_0x1D4;       // +0x1D4 model scene object
     s32 field_0x1D8;                      // +0x1D8
-    VTarget* field_0x1DC[4];              // +0x1DC model listener slots
+    CScnChrAnmListener* field_0x1DC[4];   // +0x1DC model listener slots
 };
 
 

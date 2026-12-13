@@ -26,8 +26,8 @@ struct ScheduleList : IScheduleContainer {
     virtual CSchedule* add(ScheduleEntry* entries, u8* p8, u8* pc,
                           u32 fa, u32 fb, u8* p10);
     virtual void drop(CSchedule* item);
-    virtual void dropByField14(u32 x);
-    virtual void clearMatchTags(u32 x);
+    virtual void dropByField14(IEffectAct* act);
+    virtual void clearMatchTags(IEffectAct* act);
     virtual u32 tally();
     virtual void* ringHead();
 
@@ -257,17 +257,17 @@ void ScheduleList::drop(CSchedule* x) {
 
 // SchedList_DropByField14: remove first node whose item's field_0x14 matches x;
 // field_0x18 match clears instead.
-void ScheduleList::dropByField14(u32 x) {
+void ScheduleList::dropByField14(IEffectAct* act) {
     SLNode* node;
     SLNode* cur;
     CSchedule* item;
-    if (x == 0) return;
+    if (act == NULL) return;
     node = (*(SLNode**)&mRes.mStartNodePtr)->mNext;
     while (node != mRes.mStartNodePtr) {
         cur = node;
         node = node->mNext;
         item = cur->mItem;
-        if (item->field_0x14 == x) {
+        if (item->field_0x14 == act) {
             if (item != 0) {
                 delete item;
                 cur->mItem = 0;
@@ -279,15 +279,14 @@ void ScheduleList::dropByField14(u32 x) {
                 next->mPrev = prev;
                 cur->mNext = 0;
             }
-        } else if (item->field_0x18 == x) {
-            item->field_0x18 = 0;
+        } else if (item->field_0x18 == act) {
+            item->field_0x18 = NULL;
         }
     }
 }
 
 // SchedList_ClearMatchTags: clear any schedule's field_0x14/field_0x18 that matches x.
-void ScheduleList::clearMatchTags(u32 x) {
-    u32 zero = 0;
+void ScheduleList::clearMatchTags(IEffectAct* act) {
     SLNode* cur;
     SLNode* node;
     SLNode* sentinel;
@@ -298,10 +297,10 @@ void ScheduleList::clearMatchTags(u32 x) {
         cur = node;
         node = node->mNext;
         item = cur->mItem;
-        if (item->field_0x14 == x) {
-            item->field_0x14 = zero;
-        } else if (item->field_0x18 == x) {
-            item->field_0x18 = zero;
+        if (item->field_0x14 == act) {
+            item->field_0x14 = NULL;
+        } else if (item->field_0x18 == act) {
+            item->field_0x18 = NULL;
         }
     }
 }

@@ -57,19 +57,3 @@ struct CEffectObj {
     EffectNode mNodeHead; // 0x24: embedded node-chain head; field_0x0a is at 0x2E
 };
 
-// Object with a position accessor virtual at vtable offset 0x34.
-struct CSchedulePosLink {
-    virtual void* vfunc00();
-    virtual void* vfunc01();
-    virtual void* vfunc02();
-    virtual void* vfunc03();
-    virtual void* vfunc04();
-    virtual void* vfunc05();
-    virtual void* vfunc06();
-    virtual void* vfunc07();
-    virtual void* vfunc08();
-    virtual void* vfunc09();
-    virtual void* vfunc10();
-    virtual void* vfunc11();
-    virtual void* vfunc12(); // 0x34: returns world position
-};

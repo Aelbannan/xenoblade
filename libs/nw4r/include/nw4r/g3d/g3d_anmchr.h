@@ -130,6 +130,7 @@ protected:
  *
  ******************************************************************************/
 class AnmObjChrBlend : public AnmObjChrNode {
+public:
     static AnmObjChrBlend* Construct(MEMAllocator* pAllocator, u32* pSize,
                                      ResMdl mdl, int numChildren);
 

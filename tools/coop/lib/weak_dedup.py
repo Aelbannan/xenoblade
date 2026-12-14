@@ -86,6 +86,7 @@ SHT_SYMTAB, SHT_RELA, SHT_NOBITS = 2, 4, 8
 _UNIT_RE = re.compile(r"^(\S.*):\s*$")
 _RANGE_RE = re.compile(r"^\s+(\S+)\s+start:(0x[0-9A-Fa-f]+)\s+end:(0x[0-9A-Fa-f]+)")
 _SYM_RE = re.compile(r"^(\S+)\s*=\s*(\S+?):(0x[0-9A-Fa-f]+)\s*;")
+_LOCAL_SCOPE_RE = re.compile(r"\bscope:local\b")
 
 
 @dataclass
@@ -126,6 +127,19 @@ def load_symbol_addrs(symbols: Path) -> dict[str, int]:
     return out
 
 
+def load_local_symbols(symbols: Path) -> set[str]:
+    """Symbol names explicitly marked ``scope:local`` in symbols.txt."""
+    out: set[str] = set()
+    for line in symbols.read_text(encoding="utf-8").splitlines():
+        m = _SYM_RE.match(line)
+        if m and _LOCAL_SCOPE_RE.search(line[m.end():]):
+            out.add(m.group(1))
+    return out
+
+
+_LOCAL_CACHE: dict[tuple, set[str]] = {}
+
+
 def _layout(project_root: Path, region: str):
     splits = project_root / "config" / region / "splits.txt"
     symbols = project_root / "config" / region / "symbols.txt"
@@ -135,6 +149,17 @@ def _layout(project_root: Path, region: str):
         hit = (load_unit_ranges(splits), load_symbol_addrs(symbols))
         _LAYOUT_CACHE.clear()
         _LAYOUT_CACHE[key] = hit
+    return hit
+
+
+def _local_symbols(project_root: Path, region: str) -> set[str]:
+    symbols = project_root / "config" / region / "symbols.txt"
+    key = (str(symbols), symbols.stat().st_mtime_ns)
+    hit = _LOCAL_CACHE.get(key)
+    if hit is None:
+        hit = load_local_symbols(symbols)
+        _LOCAL_CACHE.clear()
+        _LOCAL_CACHE[key] = hit
     return hit
 
 
@@ -367,7 +392,8 @@ def _has_retail_name(name: str, symbol_addrs: dict[str, int]) -> bool:
 
 
 def _all_retail_symbols_defined(elf: _Elf, unit_ranges, symbol_addrs: dict[str, int],
-                                this_unit: str, section: str = ".text") -> bool:
+                                this_unit: str, section: str = ".text",
+                                local_symbols: set[str] | None = None) -> bool:
     """Every retail symbol in this unit's *section* range is defined by name here.
 
     With no ``.text`` range there is nothing to compare against, so the answer
@@ -387,26 +413,33 @@ def _all_retail_symbols_defined(elf: _Elf, unit_ranges, symbol_addrs: dict[str, 
             pos = name.find("__", pos + 1)
     for name, addr in symbol_addrs.items():
         if _in(text, addr) and name not in defined and name not in flat:
-            # A switch table's retail placeholder (``jumptable_<region>_<addr>``) and a
-            # retail ``@N`` label both name a compiler-anonymous local the object can
-            # never spell the same way (``@N`` numbering is per-compile); neither can
-            # be a global object of this unit under another name.
-            if section != ".text" and (name.startswith("jumptable_") or _ANON_LOCAL.fullmatch(name)):
+            # A switch table's retail placeholder (``jumptable_<region>_<addr>``), a
+            # retail ``@N`` label, and any ``scope:local`` retail data label all name
+            # locals that can never be a global/weak object of this unit under another
+            # name (MWCC's ``@N`` numbering is per-compile).
+            if section != ".text" and (
+                name.startswith("jumptable_")
+                or _ANON_LOCAL.fullmatch(name)
+                or (local_symbols is not None and name in local_symbols)
+            ):
                 continue
             return False
     return True
 
 
 def _dead_strip(elf: _Elf, ranges, unit_ranges, symbol_addrs: dict[str, int], this_unit: str,
-                excl: dict[int, list[tuple[int, int]]], weak: set[int]) -> list[int]:
+                excl: dict[int, list[tuple[int, int]]], weak: set[int],
+                local_symbols: set[str] | None = None) -> list[int]:
     """Function symbol indices mwld would garbage-collect (see module doc), in symbol order."""
-    if not _all_retail_symbols_defined(elf, unit_ranges, symbol_addrs, this_unit):
+    if not _all_retail_symbols_defined(elf, unit_ranges, symbol_addrs, this_unit,
+                                       local_symbols=local_symbols):
         return []
     named_cache: dict[str, bool] = {}
 
     def named(section: str) -> bool:
         if section not in named_cache:
-            named_cache[section] = _all_retail_symbols_defined(elf, unit_ranges, symbol_addrs, this_unit, section)
+            named_cache[section] = _all_retail_symbols_defined(
+                elf, unit_ranges, symbol_addrs, this_unit, section, local_symbols=local_symbols)
         return named_cache[section]
 
     active = _force_active(elf)
@@ -531,7 +564,8 @@ def _dead_strip(elf: _Elf, ranges, unit_ranges, symbol_addrs: dict[str, int], th
 
 def compute_exclusions(elf: _Elf, unit_ranges, symbol_addrs: dict[str, int],
                        this_unit: str | None,
-                       retail_sections: dict[str, bytes] | None = None
+                       retail_sections: dict[str, bytes] | None = None,
+                       local_symbols: set[str] | None = None
                        ) -> tuple[dict[int, list[tuple[int, int]]], list[str], set[int]]:
     """(section -> excluded ranges, descriptions, excluded weak symbol indices).
 
@@ -584,7 +618,8 @@ def compute_exclusions(elf: _Elf, unit_ranges, symbol_addrs: dict[str, int],
     # Functions mwld garbage-collected take their exception records and any
     # nameless global/weak data object (a vtable) only they reference.  Local
     # data stays: retail keeps the statics and literals of a stripped function.
-    dead = _dead_strip(elf, ranges, unit_ranges, symbol_addrs, this_unit, excl, weak)
+    dead = _dead_strip(elf, ranges, unit_ranges, symbol_addrs, this_unit, excl, weak,
+                       local_symbols=local_symbols)
     for i in dead:
         s = elf.syms[i]
         a, b = ranges[i]
@@ -593,7 +628,8 @@ def compute_exclusions(elf: _Elf, unit_ranges, symbol_addrs: dict[str, int],
                      f"(dead-strip; nothing retained references it and retail has no copy)")
     if dead:
         _cascade(elf, ranges, refs, excl, notes, weak, active, symbol_addrs, local=False,
-                 named=lambda sec: _all_retail_symbols_defined(elf, unit_ranges, symbol_addrs, this_unit, sec))
+                 named=lambda sec: _all_retail_symbols_defined(
+                     elf, unit_ranges, symbol_addrs, this_unit, sec, local_symbols=local_symbols))
     for sec in excl:
         excl[sec] = _merge(excl[sec])
     return excl, notes, weak
@@ -852,7 +888,7 @@ def rewrite(elf: _Elf, excl: dict[int, list[tuple[int, int]]], weak: set[int]) -
 _VIEW_DIR = Path(tempfile.gettempdir()) / "xeno_weak_dedup"
 # Bump when rewrite() changes what it writes for the same exclusions, or when
 # the exclusion rule changes.
-_REWRITE_VERSION = "5:drop-leading-align-padding"
+_REWRITE_VERSION = "6:skip-scope-local-data"
 
 
 def linked_view(decomp_object: Path, project_root: Path, region: str, unit_hint: str,
@@ -867,23 +903,26 @@ def linked_view(decomp_object: Path, project_root: Path, region: str, unit_hint:
     try:
         project_root = Path(project_root)
         unit_ranges, symbol_addrs = _layout(project_root, region)
+        local_symbols = _local_symbols(project_root, region)
     except OSError:
         return LinkedView(decomp_object)
     if retail_object is None:
         retail_object = _retail_object(project_root, region, unit_hint)
     return linked_view_for(decomp_object, unit_ranges, symbol_addrs,
                            resolve_unit(unit_ranges, unit_hint),
-                           retail_sections=_retail_sections(retail_object))
+                           retail_sections=_retail_sections(retail_object),
+                           local_symbols=local_symbols)
 
 
 def linked_view_for(decomp_object: Path, unit_ranges, symbol_addrs: dict[str, int],
                     this_unit: str | None,
-                    *, retail_sections: dict[str, bytes] | None = None) -> LinkedView:
+                    *, retail_sections: dict[str, bytes] | None = None,
+                    local_symbols: set[str] | None = None) -> LinkedView:
     """:func:`linked_view` with explicit layout inputs (tests)."""
     data = decomp_object.read_bytes()
     elf = _Elf(data)
     excl, notes, weak = compute_exclusions(elf, unit_ranges, symbol_addrs, this_unit,
-                                           retail_sections)
+                                           retail_sections, local_symbols=local_symbols)
     if not excl:
         return LinkedView(decomp_object)
     # The exclusions and the retail evidence are part of the key: a rule change

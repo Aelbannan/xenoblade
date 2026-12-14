@@ -232,6 +232,15 @@ class WeakDedupTest(unittest.TestCase):
                             {"g": 0x80001010, "@17187": 0x80601004})
         self.assertEqual(v.removed.get(".sdata"), 4)
 
+    def test_retail_scope_local_label_does_not_block_the_drop(self):
+        # A retail data label explicitly marked scope:local in symbols.txt (e.g.
+        # HBMBase's lbl_8054C8C8 string literals) can never be a global/weak
+        # vtable under another name.
+        obj = self.orphan_vtable_object("__vt__4Base")
+        v = linked_view_for(obj, RANGES, {**self.CLASS, "g": 0x80001010, "lbl_80601004": 0x80601004},
+                            "this/Unit.cpp", local_symbols={"lbl_80601004"})
+        self.assertEqual(v.removed.get(".sdata"), 4)
+
     def test_retail_at_prefixed_named_label_still_blocks_the_drop(self):
         v = self.class_view(self.orphan_vtable_object("__vt__4Base"),
                             {"g": 0x80001010, "@LOCAL@f@table": 0x80601004})

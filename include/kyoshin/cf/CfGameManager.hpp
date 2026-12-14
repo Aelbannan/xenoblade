@@ -150,7 +150,6 @@ namespace cf{
         static bool isManagerInitialized();
         static void teardownGameManager();
         static void func_8007E514(int, int, char const*, int, int);
-    static bool compareFlagValues(const u32* first, const u32* second);
     static void setPauseMode(bool enabled);
         static u32 getQueuedFileEventCount();
         static bool isSceneLoading();

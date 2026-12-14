@@ -202,7 +202,6 @@ void init_dispatchTarget_2(){}
 extern u32 lbl_eu_80663F24;
 void gvar_clearF24(){lbl_eu_80663F24 = 0;}
 void cf::IFactoryEvent::FactoryEvent4() {}
-void UnkClass_805764CC::set_u32_00(u32 val){*(u32*)this = val;}
 void copy_int_ptr(int* dst, int* src){*dst = *src;}
 
 void copyWordAt4(void* a, void* b) {
@@ -250,7 +249,6 @@ void spawnObjFromRes(cf::CfObject* obj) {
 // optional sub-object (each null-guarded) with its own teardown entry point.
 extern "C" void CPartsChange_DispatchChangeList(u32 obj);
 extern "C" void mineReleasePoints(u32 obj);
-int reslistIsBusy(void* list);
 void tboxIterBegin(void* iter, void* list);
 void* tboxIterItem(void* iter);
 int testObj68bit6(void* p);
@@ -285,21 +283,18 @@ void resetSubManagers(UnkClass_805764CC* mgr) {
 // the manager is busy; otherwise take the game manager's first item, and if
 // it passes testObj68bit6, re-bind it via reslistFindObj; otherwise fall back
 // to restarting the iteration and returning the raw first item.
-cf::CfObject* reslistFirstItem(void* list) {
-    if (reslistIsBusy(list) != 0) {
+#pragma dont_inline on
+cf::CfObject* reslistFirstItem(reslist<cf::CfObject*>* list) {
+    if (list->empty()) {
         return 0;
     }
-    // Retail uses two separate iterator slots (first at sp+0xC, fallback at
-    // sp+0x8) - a fresh iterator is started on the fallback path.
-    F8C0IteratorNode it[2];
-    copyItemSourceNode__Q22cf13CfGameManagerFv(&it[1], (F8C0ListSource*)list);
-    cf::CfObject* item = (cf::CfObject*)*getObjectNodePtr__Q22cf13CfGameManagerFv(&it[1]);
+    cf::CfObject* item = *list->begin();
     if (testObj68bit6(item) != 0) {
-        return (cf::CfObject*)::reslistFindObj(list, item);
+        return reslistFindObj(list, item);
     }
-    copyItemSourceNode__Q22cf13CfGameManagerFv(&it[0], (F8C0ListSource*)list);
-    return (cf::CfObject*)*getObjectNodePtr__Q22cf13CfGameManagerFv(&it[0]);
+    return *list->begin();
 }
+#pragma dont_inline reset
 
 // us-800b7f08 - evictTboxOverflow
 // When the TboxInfo reslist holds >= 0x14 entries, inspect the current
@@ -620,46 +615,6 @@ void poolInsertBack(FactoryPoolList* list, void* payloadSrc) {
     ((CfReslistNode*)sentinel->mPrev)->mNext = (CfReslistNode*)entry;
     sentinel->mPrev = (CfReslistNode*)entry;
 }
-// us-800b3704 - poolInsertNode
-// Insert a node into a doubly-linked list with a fixed-size entry pool.
-// Finds the first empty slot (entry[0] == 0) in the pool at list+0x14 (count at list+0x18),
-// copies data from r6 into entry[8], copies the node template from r5[0] into entry[0..7],
-// and links it into the list before the node pointed to by r5[0].
-// Returns the new entry pointer via *r3.
-void poolInsertNode(void** out, UnkClass_805764CC* list, void* templ, void* data) {
-    s32 idx = 0;
-    s32 byteOff = 0;
-
-    // Find first empty slot (entry[0] == 0). Count and entry base re-read
-    // per iteration (retail cmp r8,r10; blt loop, not counted mtctr).
-    for (; idx < (s32)list->mObjList.mCapacity; idx++) {
-        if (*(u32*)((u8*)list->mObjList.mList + byteOff) == 0) {
-            break;
-        }
-        byteOff += 0xC;
-    }
-
-    // Calculate entry pointer
-    u32* newEntry = (u32*)((u8*)list->mObjList.mList + idx * 0xC);
-
-    // Copy data word into entry[8] (retail guards the computed address:
-    // addic. r4,r7,8; beq - kept from a source-level pointer null check).
-    u32* p8 = (u32*)((u8*)newEntry + 8);
-    if (p8 != 0) {
-        *p8 = *(u32*)data;
-    }
-
-    // Insert before the node pointed to by templ[0]
-    u32* targetNode = *(u32**)templ;
-    newEntry[0] = (u32)targetNode;    // entry->next = target
-    newEntry[1] = targetNode[1];       // entry->prev = target->prev
-    // Link forward: target->prev->next = entry
-    ((u32*)targetNode[1])[0] = (u32)newEntry;
-    // Link backward: target->prev = entry
-    targetNode[1] = (u32)newEntry;
-
-    *out = newEntry;
-}
 void init_2ED0(){}
 int obj_testBit_64_v0(void* p){return (((cf::CfObject*)p)->unk64 >> 1) & 1;}
 int obj_testBit_64_v1(void* p){return (((cf::CfObject*)p)->unk64 >> 1) & 1;}
@@ -834,17 +789,6 @@ void walkReslistByName(UnkClass_805764CC* mgr, const char* name) {
         }
     }
 }
-// List-walk search: start at *headPtr and skip nodes until the cursor equals
-// *valA or its +8 link equals *valB, advancing *headPtr past each skipped
-// node; store the found node to *out (retail findListNode).
-void findListNode(void** out, void** headPtr, void** valA, void** valB) {
-    CfReslistNode* node;
-    while ((node = (CfReslistNode*)*headPtr) != (CfReslistNode*)*valA && node->mItem != *valB) {
-        *headPtr = node->mNext;
-    }
-    *out = node;
-}
-
 // Null-guarded triple dispatch: fetch a handle, reset, then pass the reset
 // result + handle to the forwarder (retail: handle in r4).
 reslist<cf::TboxInfo>* getReslistC48();
@@ -1053,41 +997,27 @@ extern "C" reslist<cf::CfObject*>* prepareReslistC28() {
 // iterators), then double-check it against two more iterator snapshots
 // (followIterNext advances the found node) before extracting the matched
 // entry. A valid entry is re-bound through a recursive call.
-void* reslistFindObj(void* reslist, void* obj) {
+#pragma dont_inline on
+cf::CfObject* reslistFindObj(reslist<cf::CfObject*>* list, cf::CfObject* obj) {
     if (obj == 0) {
         return 0;
     }
-    void* found;               // retail sp+0x1c
-    F8C0IteratorNode itB;      // retail sp+0x18
-    F8C0IteratorNode itA;      // retail sp+0x14
-    F8C0IteratorNode itC;      // retail sp+0x10
-    F8C0IteratorNode itD;      // retail sp+0xC
-    checkFlagEquality__Q22cf13CfGameManagerFv(&itA, (F8C0ListSource*)reslist);
-    copyItemSourceNode__Q22cf13CfGameManagerFv(&itB, (F8C0ListSource*)reslist);
-    findListNode(&found, (void**)&itB, (void**)&itA, &obj);
-    void* result;
-    result = 0;
-    checkFlagEquality__Q22cf13CfGameManagerFv(&itC, (F8C0ListSource*)reslist);
-    if (cf::CfGameManager::compareFlagValues((const u32*)&found, (const u32*)&itC)) {
-        checkFlagEquality__Q22cf13CfGameManagerFv(&itD, (F8C0ListSource*)reslist);
-        // followIterNext hands back the node pointer; keeping it in a variable
-        // lets MWCC pass it to compareFlagValues in r3 without recomputing &found.
-        void* advanced = followIterNext(&found);
-        if (cf::CfGameManager::compareFlagValues((const u32*)advanced, (const u32*)&itD)) {
-            result = *getObjectNodePtr__Q22cf13CfGameManagerFv((F8C0IteratorNode*)&found);
-        }
+    reslist<cf::CfObject*>::iterator it = std::find(list->begin(), list->end(), obj);
+    cf::CfObject* next = 0;
+    if (it != list->end() && ++it != list->end()) {
+        next = *it;
     }
-    if (result != 0 && testObj68bit6(result)) {
-        return ::reslistFindObj(reslist, result);
+    if (next != 0 && testObj68bit6(next)) {
+        return reslistFindObj(list, next);
     }
-    return result;
+    return next;
 }
+#pragma dont_inline reset
 extern "C" reslist<cf::CfObject*>* prepareReslistArg(int id) {
     UnkClass_805764CC* obj = getInstance();
     fillReslistC28(obj, id);
     return &obj->field_0xC28;
 }
-cf::CfObject* reslistFirstItem(void*);
 void fwd_6DD0_body(){}
 void init_6EC0(){}
 u32 UnkClass_800B0AD8::getCount(){return unkB00;}
@@ -1096,7 +1026,7 @@ void* UnkClass_800B0AD8::getRingElem(u32 index){
     u32 start = unkAFC; u32 count = unkB04;
     u32* base = (u32*)unkAF8; return &base[(start + index) % count];
 }
-void sub_mainReset(){reslistFirstItem(getInstance());}
+void sub_mainReset(){reslistFirstItem(&getInstance()->mObjList);}
 void init_7058(){}
 void init_708C(){}
 void init_70FC(){}
@@ -1138,7 +1068,7 @@ int reslistCount(void* list) {
 // from findObjB28ById/findObjB48ById; without this the -ipa pass folds them in.
 extern "C" cf::CfObject* nextReslistB28(cf::CfObject* obj) {
     UnkClass_805764CC* ctx = getInstance();
-    cf::CfObject* next = (cf::CfObject*)::reslistFindObj(&ctx->field_0xB28, obj);
+    cf::CfObject* next = reslistFindObj(&ctx->field_0xB28, obj);
     // Retail returns the next entry in r3 (kept from reslistFindObj).
     return next;
 }
@@ -1146,14 +1076,14 @@ extern "C" cf::CfObject* nextReslistB28(cf::CfObject* obj) {
 extern "C" cf::CfObject* insertReslistB68(cf::CfObject* obj) {
     UnkClass_805764CC* ctx = getInstance();
     // Retail leaves the next entry in r3 (kept from reslistFindObj).
-    return (cf::CfObject*)::reslistFindObj(&ctx->field_0xB68, obj);
+    return reslistFindObj(&ctx->field_0xB68, obj);
 }
 
 // extern "C"
 
 cf::CfObject* nextReslistB48(cf::CfObject* obj) {
     UnkClass_805764CC* ctx = getInstance();
-    cf::CfObject* next = (cf::CfObject*)::reslistFindObj(&ctx->field_0xB48, obj);
+    cf::CfObject* next = reslistFindObj(&ctx->field_0xB48, obj);
     // Retail returns the next entry in r3 (kept from reslistFindObj).
     return next;
 }
@@ -1163,25 +1093,25 @@ extern "C" cf::CfObject* nextReslistBE8(cf::CfObject* obj) {
     UnkClass_805764CC* ctx = getInstance();
     // Return whatever reslistFindObj left in r3 (retail has no explicit return
     // materialization -- keep the call result live as the function result).
-    return (cf::CfObject*)::reslistFindObj(&ctx->field_0xBE8, obj);
+    return reslistFindObj(&ctx->field_0xBE8, obj);
 }
 
 // us-800b8218 - Add CfObject to reslist at field_0xBC8
 extern "C" cf::CfObject* insertReslistBC8(cf::CfObject* obj) {
     UnkClass_805764CC* ctx = getInstance();
-    return (cf::CfObject*)::reslistFindObj(&ctx->field_0xBC8, obj);
+    return reslistFindObj(&ctx->field_0xBC8, obj);
 }
 
 // us-800b8250 - Add CfObject to reslist at field_0xBA8
 extern "C" cf::CfObject* insertReslistBA8(cf::CfObject* obj) {
     UnkClass_805764CC* ctx = getInstance();
-    return (cf::CfObject*)::reslistFindObj(&ctx->field_0xBA8, obj);
+    return reslistFindObj(&ctx->field_0xBA8, obj);
 }
 
 // us-800b8288 - Add CfObject to reslist at field_0xC08
 extern "C" cf::CfObject* insertReslistC08(cf::CfObject* obj) {
     UnkClass_805764CC* ctx = getInstance();
-    return (cf::CfObject*)::reslistFindObj(&ctx->field_0xC08, obj);
+    return reslistFindObj(&ctx->field_0xC08, obj);
 }
 void init_79A4(){}
 cf::CfObject* firstReslistBE8();
@@ -1327,10 +1257,10 @@ void clearAllReslists(UnkClass_805764CC* mgr) {
     }
 }
 // us-800b6fb8 - tickSpeedPass (guard-chain + event queue dispatch)
-extern "C" void reloadMatchingItems(UnkClass_805764CC* mgr, const F8C0ListSource* list);
+extern "C" void reloadMatchingItems(UnkClass_805764CC* mgr, reslist<cf::CfObject*>* list);
 extern "C" void* getPtr_1A8__17UnkClass_805764CCFv();
 extern "C" void gatherSpeedEntries(UnkClass_805764CC* mgr, IB8FC4Player* anchor,
-                              void* list, SpeedSortBuffer* buf, float f);
+                              reslist<cf::CfObject*>* list, SpeedSortBuffer* buf, float f);
 void processSortedBuffer(UnkClass_805764CC* mgr, SpeedSortBuffer* buf);
 extern float gmFieldCountdown;
 extern float sReslistGaugeA;
@@ -1339,7 +1269,7 @@ void tickSpeedPass(UnkClass_805764CC* mgr, void* arg) {
     if (arg == 0) return;
     if (cf::CfGameManager::isSceneLoading() != 0) return;
     if (gflagHasMask(2) == 0) {
-    reloadMatchingItems(mgr, (const F8C0ListSource*)&mgr->field_0xB48);
+    reloadMatchingItems(mgr, &mgr->field_0xB48);
     }
     if (gmFieldCountdown > lbl_eu_806669D8) {
         float dt = CfT_PlayRateGet();
@@ -1373,8 +1303,8 @@ extern "C" void setTrackedTarget(UnkClass_805764CC* mgr, void* arg, int flag, fl
     } else {
         mgr->field_0xCF4 = 0;
         mgr->field_0xCF8 = lbl_eu_806669D8;
-        applyProximitySpeed(mgr, 0, (void*)&mgr->field_0xB48, flag, lbl_eu_806669D8);
-        applyProximitySpeed(mgr, 0, (void*)&mgr->field_0xB68, flag, lbl_eu_806669D8);
+        applyProximitySpeed(mgr, 0, &mgr->field_0xB48, flag, lbl_eu_806669D8);
+        applyProximitySpeed(mgr, 0, &mgr->field_0xB68, flag, lbl_eu_806669D8);
     }
     gflagSetOrClear(4, (void*)flag);
 }
@@ -1700,40 +1630,20 @@ void selectSortEntries(SortEntry* start, SortEntry* end, SortEntryCompare& compa
 }
 
 // us-800b7a1c - walkListByItemId
-// Walks the item-manager list via the CfGameManager iterator primitives; for
-// every node whose type id matches arg1, raises CfObjectPc_setupFrame with the node's
-// container base (the raw node pointer sits at +0x3E9C inside the container).
-extern "C" void walkListByItemId(u32 arg1, u32 arg2) {
+// Raises CfObjectPc_setupFrame on every listed player object whose data index
+// matches itemId.
+#pragma dont_inline on
+extern "C" void walkListByItemId(u32 itemId, u32 frame) {
     getGlobalU32_40F4();
-    // node declared first so its vreg is born earliest (retail colors it
-    // r31); source follows and lands in r30.
-    u32 node;
-    const F8C0ListSource* source = (const F8C0ListSource*)getListB28();
-    // Stack slots (MWCC reverse-decl allocation): outerIter=sp+0x10,
-    // dest=sp+0xC, innerIter=sp+0x8.
-    F8C0IteratorNode outerIter;
-    u32 dest;
-    F8C0IteratorNode innerIter;
-    copyItemSourceNode__Q22cf13CfGameManagerFv(&outerIter, source);
-    // Rotated while: MWCC jumps to the condition first (retail's leading
-    // `b` over the body); the condition advances the inner iterator via
-    // the comma expression, then compares the two cursors.
-    while (cf::CfGameManager::compareFlagValues(
-               (const u32*)&outerIter,
-               (checkFlagEquality__Q22cf13CfGameManagerFv(&innerIter, source), (const u32*)&innerIter))) {
-        void** nodeSlot = getObjectNodePtr__Q22cf13CfGameManagerFv(&outerIter);
-        node = (u32)*nodeSlot;
-        if (node != 0) {
-            node -= 0x3E9C;
+    reslist<cf::CfObject*>* list = getListB28();
+    for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); it++) {
+        cf::CfObjectPc* pc = static_cast<cf::CfObjectPc*>(*it);
+        if (itemId == pc->getDataIndex()) {
+            CfObjectPc_setupFrame(pc, frame);
         }
-        u16 id = getItemId__Q22cf13CfGameManagerFv((void*)(node + 0x3E9C));
-        if (arg1 == id) {
-            CfObjectPc_setupFrame(
-                reinterpret_cast<cf::CfObjectPc*>(node), arg2);
-        }
-        linkItemNode__Q22cf13CfGameManagerFv((F8C0IteratorNode*)&dest, &outerIter, 0);
     }
 }
+#pragma dont_inline reset
 
 // us-800b7b34 - allocTboxEntry
 // Allocates the first free pool slot of the TboxInfo reslist (link word == 0),
@@ -1832,12 +1742,8 @@ cf::IFactoryEvent*& reslist<cf::IFactoryEvent*>::iterator::operator*() const {
     return mNode->mItem;
 }
 
-// Retail teardownGameMgr / similar loops bl this out-of-line; without the
-// guard MWCC inlines it to lwz/lwz/cmp (4 bytes short of retail).
-u32 wordsDiffer(void* a, void* b) {
-    int va = *(int*)a;
-    int vb = *(int*)b;
-    return va != vb;
+bool reslist<cf::IFactoryEvent*>::iterator::operator!=(const iterator& rhs) const {
+    return mNode != rhs.mNode;
 }
 // us-800b23a4 - iterWordsDiffer: same dual-subf inequality idiom over two
 // iter words (retail: lwz/lwz/subf/subf/or/srwi 31).
@@ -2024,7 +1930,7 @@ void gmFileObject(void* obj) {
 // us-800b7978 - gmInsertObject
 // Wrapper: fetch the singleton and insert obj into it via reslistFindObj.
 cf::CfObject* gmInsertObject(void* obj) {
-    return (cf::CfObject*)::reslistFindObj(getInstance(), obj);
+    return reslistFindObj(&getInstance()->mObjList, (cf::CfObject*)obj);
 }
 
 // ---------------------------------------------------------------------------
@@ -2283,29 +2189,24 @@ extern "C" void removeTboxById(void* obj) {
     }
 }
 // us-800b8334 - triggerObjsByType
-// Iterate the two circular object lists (getReslistB48 then getReslistB68)
-// with the CfGameManager item-list iterator primitives; for each object whose
-// type id ((u16)CfObjectMove_getSubB0FieldC) equals arg, trigger CfObjectMove::relaySubB0Slot28 on it.
+// Walks the two object lists (getReslistB48 then getReslistB68); every object
+// whose type id equals arg gets CfObjectMove::relaySubB0Slot28.
+#pragma dont_inline on
 extern "C" void triggerObjsByType(s32 arg) {
     if (arg < 0) {
         return;
     }
     for (s32 i = 0; i < 2; i++) {
-        void* list = i != 0 ? getReslistB68() : getReslistB48();
-        F8C0IteratorNode iterator;
-        copyItemSourceNode__Q22cf13CfGameManagerFv(&iterator, (const F8C0ListSource*)list);
-        F8C0IteratorNode previous;
-        F8C0IteratorNode end;
-        while (checkFlagEquality__Q22cf13CfGameManagerFv(&end, (const F8C0ListSource*)list),
-               cf::CfGameManager::compareFlagValues(&iterator.field_0x0, &end.field_0x0)) {
-            cf::CfObjectMove* object = (cf::CfObjectMove*)*getObjectNodePtr__Q22cf13CfGameManagerFv(&iterator);
-            if (arg == (u16)CfObjectMove_getSubB0FieldC(object)) {
+        reslist<cf::CfObject*>* list = i != 0 ? getReslistB68() : getReslistB48();
+        for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); it++) {
+            cf::CfObjectMove* object = static_cast<cf::CfObjectMove*>(*it);
+            if (arg == CfObjectMove_getSubB0FieldC(object)) {
                 object->relaySubB0Slot28();
             }
-            linkItemNode__Q22cf13CfGameManagerFv(&previous, &iterator, 0);
         }
     }
 }
+#pragma dont_inline reset
 // Empty manager hooks; retail callers pass the singleton (bl getInstance first).
 void factoryEventNopA(UnkClass_805764CC* mgr) {}
 void factoryEventNopB(UnkClass_805764CC* mgr) {}
@@ -2399,47 +2300,40 @@ void setObjField720(void* obj, u32 val) {
 // event-type check and whose name matches the split1 string at +0x47, reload
 // its data record (guarded by the 0x802 flag test). The two resource-reload
 // flags gate entry into the walk and pick the restart helper.
-void reloadMatchingItems(UnkClass_805764CC* mgr, const F8C0ListSource* list) {
+#pragma dont_inline on
+void reloadMatchingItems(UnkClass_805764CC* mgr, reslist<cf::CfObject*>* list) {
     int big = testResInfoFlag(0x04000000) != 0;
     int small = testResInfoFlag(0x100) != 0;
     if (cf::CfGameManager::isSceneLoading() == 0 || big != 0) {
         if (small == 0) {
         void* ctx = (void*)(u32)CfT_DispatchFrameCounts();
         cf::CBattleManager::getInstance();
-        // Retail keeps three distinct iterator slots (init / step-back / end).
-        F8C0IteratorNode outer;
-        F8C0IteratorNode mid;
-        F8C0IteratorNode end;
-        copyItemSourceNode__Q22cf13CfGameManagerFv(&outer, list);
-        goto check;
-    loop:
-        // Node pointers sit 0x3e9c into their containers; retail keeps one
-        // adjusted pointer and re-adds the offset at each use.
-        void* p = *getObjectNodePtr__Q22cf13CfGameManagerFv(&outer);
-        if (p != 0) {
-            p = (u8*)p - 0x3e9c;
-        }
-        linkItemNode__Q22cf13CfGameManagerFv(&mid, &outer, 0);
-        if (testObj68bit6((u8*)p + 0x3e9c) == 0) {
-            u8 matched = (u8)getEneBdatColumn__Q22cf11CfObjectEneFPCc(p, "POP_TIME");
-            if (matched != 0 && CPartsChange_CheckReloadGate(ctx) == 0 &&
-                cfCam_queryVoxArts(static_cast<cf::CfObjectActor*>(p), 0x802) != 0) {
-                CfObjectMove_setRegionAttached((u8*)p + 0x3e9c, 0);
-                if (big != 0) {
-                    orObj68bit6((u8*)p + 0x3e9c);
-                } else {
-                    orObj68bits5_6((u8*)p + 0x3e9c);
+        reslist<cf::CfObject*>::iterator it = list->begin();
+        while (it != list->end()) {
+            // Node pointers sit 0x3e9c into their containers; retail keeps one
+            // adjusted pointer and re-adds the offset at each use.
+            void* p = *it;
+            if (p != 0) {
+                p = (u8*)p - 0x3e9c;
+            }
+            it++;
+            if (testObj68bit6((u8*)p + 0x3e9c) == 0) {
+                u8 matched = (u8)getEneBdatColumn__Q22cf11CfObjectEneFPCc(p, "POP_TIME");
+                if (matched != 0 && CPartsChange_CheckReloadGate(ctx) == 0 &&
+                    cfCam_queryVoxArts(static_cast<cf::CfObjectActor*>(p), 0x802) != 0) {
+                    CfObjectMove_setRegionAttached((u8*)p + 0x3e9c, 0);
+                    if (big != 0) {
+                        orObj68bit6((u8*)p + 0x3e9c);
+                    } else {
+                        orObj68bits5_6((u8*)p + 0x3e9c);
+                    }
                 }
             }
-        }
-    check:
-        checkFlagEquality__Q22cf13CfGameManagerFv(&end, list);
-        if (cf::CfGameManager::compareFlagValues((const u32*)&outer, (const u32*)&end)) {
-            goto loop;
         }
         }
     }
 }
+#pragma dont_inline reset
 
 // us-800b4a1c - fileObjIntoReslist
 // Route an object into the reslist matching its type: the first predicate
@@ -2719,12 +2613,9 @@ void buildSingleton(UnkClass_805764CC* mgr) {
     ensureFactoryPool(mgr);
 
     // Drain the IFactoryEvent queue, invoking slot 5 on each entry.
-    FactoryEventIter it;
-    FactoryEventIter endCur;
-    it.begin(mgr->field_0xC80);
-    while ((endCur.end(mgr->field_0xC80), wordsDiffer(&it, &endCur)) != 0) {
+    for (FactoryEventIter it = FactoryEventIter::begin(mgr->field_0xC80);
+         it != FactoryEventIter::end(mgr->field_0xC80); ++it) {
         ((IFeEventBase*)*it)->vf05();
-        ++it;
     }
 }
 
@@ -2737,14 +2628,8 @@ cf::CfValueItemManager::CfValueItemManager() {}
 // the matching reslist while nulling the queue slots, destroy all reslists
 // in reverse construction order, then drain the IFactoryEvent queue firing
 // slot 6 and destroy the queue itself.
+#pragma dont_inline on
 void teardownGameMgr(UnkClass_805764CC* mgr) {
-    // Local block laid out to mirror retail stack slots.
-    F8C0IteratorNode outer;
-    FactoryEventIter it;
-    F8C0IteratorNode mid;
-    F8C0IteratorNode end;
-    FactoryEventIter itEnd;
-
     if (mgr->field_0xCAC != 0) {
         delete (cf::CfMapMineManager*)mgr->field_0xCAC;
         mgr->field_0xCAC = 0;
@@ -2772,25 +2657,14 @@ void teardownGameMgr(UnkClass_805764CC* mgr) {
 
     // Walk the game-manager item list: file each object into this singleton
     // via fileObjIntoReslist, fire its slot-21 reset, and clear the queue slot.
-    copyItemSourceNode__Q22cf13CfGameManagerFv(&outer, (const F8C0ListSource*)mgr);
-    for (; (checkFlagEquality__Q22cf13CfGameManagerFv(&end, (const F8C0ListSource*)mgr),
-          cf::CfGameManager::compareFlagValues((const u32*)&outer, (const u32*)&end)) != 0;
-         linkItemNode__Q22cf13CfGameManagerFv(&mid, &outer, 0)) {
-        if (*getObjectNodePtr__Q22cf13CfGameManagerFv(&outer) == 0) {
-            continue;
-        }
-        fileObjIntoReslist(mgr, (cf::CfObject*)*getObjectNodePtr__Q22cf13CfGameManagerFv(&outer));
-        if (*getObjectNodePtr__Q22cf13CfGameManagerFv(&outer) == 0) {
-            continue;
-        }
-        {
-            IDispB15A4* disp = (IDispB15A4*)*getObjectNodePtr__Q22cf13CfGameManagerFv(&outer);
-            // Retail keeps a redundant null guard ahead of the dispatch.
-            if (disp != 0) {
-                disp->vf15(1);
+    for (reslist<cf::CfObject*>::iterator outer = mgr->mObjList.begin(); outer != mgr->mObjList.end(); outer++) {
+        if (*outer != nullptr) {
+            fileObjIntoReslist(mgr, *outer);
+            if (*outer != nullptr) {
+                delete *outer;
+                *outer = nullptr;
             }
         }
-        *getObjectNodePtr__Q22cf13CfGameManagerFv(&outer) = 0;
     }
 
     // Destroy every reslist in reverse construction order.
@@ -2809,13 +2683,13 @@ void teardownGameMgr(UnkClass_805764CC* mgr) {
     gflagClearAll();
 
     // Drain the queue firing slot 6, then destroy the queue list.
-    it.begin(mgr->field_0xC80);
-    while ((itEnd.end(mgr->field_0xC80), wordsDiffer(&it, &itEnd)) != 0) {
+    for (FactoryEventIter it = FactoryEventIter::begin(mgr->field_0xC80);
+         it != FactoryEventIter::end(mgr->field_0xC80); ++it) {
         ((IFeEventBase*)*it)->vf06();
-        ++it;
     }
     __dt__800B18CC((FactoryPoolList*)&mgr->field_0xC80);
 }
+#pragma dont_inline reset
 
 // us-800b9678 - scanBattleReady
 // Battle-readiness scan over the B28 object list: resolve each node payload
@@ -2948,22 +2822,15 @@ int scanBattleReady() {
 // via testObj64bit16, resource-flag 0x100); with flag==0 the object's slot-0x174
 // level gates a CfObjectMove::setMoveSpeedGated boost; otherwise the partner distance drives a
 // fade toward the shared cap before CfObjectMove_setRegionAttached commits the result.
+#pragma dont_inline on
 void applyProximitySpeed(UnkClass_805764CC* mgr, void* partner,
-                              const void* listv, int flag, float limit) {
-    F8C0IteratorNode outer;
-    F8C0IteratorNode stepBack;
-    F8C0IteratorNode end;
+                              reslist<cf::CfObject*>* list, int flag, float limit) {
     int apply;
     u8 distBuf[0x10];
-    copyItemSourceNode__Q22cf13CfGameManagerFv(&outer, (const F8C0ListSource*)listv);
-    // Rotated while-loop: retail enters via a branch straight to the test
-    // block, which recomputes the end iterator then compares.
-    while (cf::CfGameManager::compareFlagValues(
-        (const u32*)&outer,
-        (const u32*)(checkFlagEquality__Q22cf13CfGameManagerFv(&end, (const F8C0ListSource*)listv),
-                     &end))) {
-        cf::CfObject* obj = (cf::CfObject*)*getObjectNodePtr__Q22cf13CfGameManagerFv(&outer);
-        linkItemNode__Q22cf13CfGameManagerFv(&stepBack, &outer, 0);
+    reslist<cf::CfObject*>::iterator it = list->begin();
+    while (it != list->end()) {
+        cf::CfObject* obj = *it;
+        it++;
         if (testObj64bit16(obj) == 0 && cf::CfGameManager::isGlobalCamFlagSet(0x100) != 0) {
             apply = 1;
             if (flag == 0) {
@@ -3004,6 +2871,7 @@ void applyProximitySpeed(UnkClass_805764CC* mgr, void* partner,
         }
     }
 }
+#pragma dont_inline reset
 
 // us-800b50a4 - checkAudibleDistance
 // Distance/audibility test between two positions: copies posB, subtracts
@@ -3200,14 +3068,15 @@ void tickObjectLists(UnkClass_805764CC* mgr, void* arg, void* other) {
 // Remove an object: clear it from the game manager and its three sub-managers,
 // run the type-specific teardown (id lookup / voice-key release), notify every
 // queued factory event, then re-file the object into the matching reslists.
+#pragma dont_inline on
 void removeManagedObject(UnkClass_805764CC* owner, void* objv) {
     cf::CfObject* obj = (cf::CfObject*)objv;
     if (obj == 0) {
         return;
     }
-    cf::CfCam* cam = cf::CfGameManager::getCameraDataBlock();
-    if (cam != 0 && cam->getTarget() == obj) {
-        cam->setTarget(0);
+    if (cf::CfGameManager::getCameraDataBlock() != 0 &&
+        cf::CfGameManager::getCameraDataBlock()->getTarget() == obj) {
+        cf::CfGameManager::getCameraDataBlock()->setTarget(0);
     }
     CfCamEventManager* camMgr = CfCamEventManager::getInstance();
     if (camMgr != 0) {
@@ -3220,12 +3089,12 @@ void removeManagedObject(UnkClass_805764CC* owner, void* objv) {
     }
     if (cfCam_bit1At0x64(obj)) {
         s32 id = ((cf::CfObjectMove*)obj)->getSubB0FieldE();
-        CfRes_decResRefByHandle(getItemId__Q22cf13CfGameManagerFv(obj));
+        CfRes_decResRefByHandle(obj->getDataIndex());
         if (id >= 0) {
             CfRes_decTblRefByIdx(id);
         }
     } else if (testObj64bit31((u8*)obj)) {
-        CfRes_decResRefByHandle(getItemId__Q22cf13CfGameManagerFv(obj));
+        CfRes_decResRefByHandle(obj->getDataIndex());
     } else if (cfCam_getBit2_64(obj)) {
         // Recover the enclosing container (obj sits at +0x3E9C within it).
         UnkClass_805764CC* container = (UnkClass_805764CC*)obj;
@@ -3250,17 +3119,9 @@ void removeManagedObject(UnkClass_805764CC* owner, void* objv) {
         }
     }
     // Drain the factory-event queue, firing each payload's remove callback.
-    FactoryEventIter it;
-    FactoryEventIter endIt;
-    it.begin(owner->field_0xC80);
-    goto check;
-loop:
-    ((IQItem4*)*it)->unk04(obj);
-    ++it;
-check:
-    endIt.end(owner->field_0xC80);
-    if (wordsDiffer(&it, &endIt) != 0) {
-        goto loop;
+    for (FactoryEventIter it = FactoryEventIter::begin(owner->field_0xC80);
+         it != FactoryEventIter::end(owner->field_0xC80); ++it) {
+        ((IQItem4*)*it)->unk04(obj);
     }
     unlinkMatchingNode(owner, obj);
     fileObjIntoReslist(owner, obj);
@@ -3276,63 +3137,34 @@ check:
 // register the sort key in the ring buffer, then dispatch through the type
 // cascade into the destination reslists.
 u32 fileObjectIntoPools(UnkClass_805764CC* mgr, cf::CfObject* obj) {
-    // Local declaration order fixes the retail frame layout (MWCC allocates
-    // in reverse): itMain@0x38 itOther@0x34 outer@0x30 stepBack@0x2C
-    // endLoop@0x28 endOther@0x24 outOther@0x20 tplOther@0x1C endMain@0x18
-    // outMain@0x14 tplMain@0x10 flag@0x0C (obj spills to @0x08).
-    u32 itMain;
-    u32 itOther;
-    u32 outer;
-    u32 stepBack;
-    u32 endLoop;
-    u32 endOther;
-    u32 outOther;
-    u32 tplOther;
-    u32 endMain;
-    u32 outMain;
-    u32 tplMain;
     u8 flag;
 
     if (testObj64bit9(obj)) {
         poolInsertFront((FactoryPoolList*)mgr, &obj);
     } else if (cfCam_bit1At0x64(obj)) {
-        // Scan the game-manager list once, collecting insertion anchors for
-        // both type families as they appear. A node of neither family ends
-        // the scan immediately (without the advance/compare tail).
-        set_u32_00__17UnkClass_805764CCFUl(&itMain, 0);
-        set_u32_00__17UnkClass_805764CCFUl(&itOther, 0);
-        copyItemSourceNode__Q22cf13CfGameManagerFv((F8C0IteratorNode*)&outer, (const F8C0ListSource*)mgr);
-        // Rotated while loop: advance+compare runs before each body pass
-        // (comma expression keeps both calls in the loop condition).
-        // Rotated while loop: advance+compare runs before each body pass.
-        while ((checkFlagEquality__Q22cf13CfGameManagerFv((F8C0IteratorNode*)&endLoop, (const F8C0ListSource*)mgr),
-                cf::CfGameManager::compareFlagValues(&outer, &endLoop))) {
-            linkItemNode__Q22cf13CfGameManagerFv((F8C0IteratorNode*)&stepBack, (F8C0IteratorNode*)&outer, 0);
-            cf::CfObject* node = *(cf::CfObject**)getObjectNodePtr__Q22cf13CfGameManagerFv((F8C0IteratorNode*)&stepBack);
+        // Scan the game-manager list once, remembering the position after
+        // the last object of each family; a node of neither family ends the
+        // scan.
+        reslist<cf::CfObject*>::iterator itMain(nullptr);
+        reslist<cf::CfObject*>::iterator itOther(nullptr);
+        for (reslist<cf::CfObject*>::iterator it = mgr->mObjList.begin(); it != mgr->mObjList.end();) {
+            cf::CfObject* node = *it++;
             if (testObj64bit9(node)) {
-                copyIterWord2(&itMain, &outer);
+                itMain = it;
             } else if (cfCam_bit1At0x64(node)) {
-                copyIterWord2(&itOther, &outer);
+                itOther = it;
             } else {
-                // A node of neither family ends the scan immediately,
-                // skipping the remaining passes.
                 break;
             }
         }
-        // Insert after the last same-family anchor found by the scan (or
-        // append straight into the flat list when no anchor matched).
-        u32* endOtherEnd = set_u32_00__17UnkClass_805764CCFUl(&endOther, 0);
-        if (cf::CfGameManager::compareFlagValues(&itOther, endOtherEnd)) {
-            u32* tpl = (u32*)copyIterWord(&tplOther, &itOther);
-            poolInsertNode((void**)&outOther, mgr, tpl, &obj);
+        // Insert after the last same-family object (or append when the scan
+        // found none).
+        if (itOther != reslist<cf::CfObject*>::iterator(nullptr)) {
+            mgr->mObjList.insert(itOther, obj);
+        } else if (itMain != reslist<cf::CfObject*>::iterator(nullptr)) {
+            mgr->mObjList.insert(itMain, obj);
         } else {
-            u32* endMainEnd = set_u32_00__17UnkClass_805764CCFUl(&endMain, 0);
-            if (cf::CfGameManager::compareFlagValues(&itMain, endMainEnd)) {
-                u32* tpl2 = (u32*)copyIterWord(&tplMain, &itMain);
-                poolInsertNode((void**)&outMain, mgr, tpl2, &obj);
-            } else {
-                poolInsertThunk(mgr, obj);
-            }
+            poolInsertThunk(mgr, obj);
         }
     } else {
         poolInsertThunk(mgr, obj);
@@ -3361,6 +3193,7 @@ u32 fileObjectIntoPools(UnkClass_805764CC* mgr, cf::CfObject* obj) {
     }
     return 1;
 }
+#pragma dont_inline reset
 
 // ------------------------------------------------------------------
 // us-800b4660 - removeRingEntry
@@ -3652,7 +3485,7 @@ s32 scanBattleObjects() {
         CPartsChange_UpdatePartyState(inst->field_0xCA0, sReslistGaugeA);
     }
     IB8FC4Player* player = (IB8FC4Player*)cf::CfGameManager::getPlayer(0);
-    F8C0ListSource* list = (F8C0ListSource*)getReslistB48();
+    reslist<cf::CfObject*>* list = getReslistB48();
     const float maxDistSq = 5640.01f;
     const float maxY = lbl_eu_80666A30;
     s32 processed = 0;
@@ -4102,12 +3935,13 @@ struct SpdRec {          // record handed to emitSpeedEvent (sp+0x28)
     u32 id;              // +0x28: object pointer
     float w;             // +0x2c: weight
 };
-void gatherSpeedEntries(UnkClass_805764CC* mgr, IB8FC4Player* anchor, void* listv,
+#pragma dont_inline on
+void gatherSpeedEntries(UnkClass_805764CC* mgr, IB8FC4Player* anchor, reslist<cf::CfObject*>* list,
                    SpeedSortBuffer* listSrc, float speed) {
     typedef s32 (*EvtFn)(void*, void*);
     typedef u32 (*B47Fn)(int, float, const B47Vec3*, const B47Vec3*, int,
                          void*, void*);
-    if (reslistIsBusy(listv) != 0) {
+    if (list->empty()) {
         return;
     }
 
@@ -4174,12 +4008,10 @@ void gatherSpeedEntries(UnkClass_805764CC* mgr, IB8FC4Player* anchor, void* list
         f23 = f24 * 0.5f;
     }
 
-    F8C0IteratorNode it24;                  // sp+0x24 main iterator
-    copyItemSourceNode__Q22cf13CfGameManagerFv(&it24, (const F8C0ListSource*)listSrc);
-    for (;;) {
-        B5994Obj* obj = *(B5994Obj**)getObjectNodePtr__Q22cf13CfGameManagerFv(&it24);
-        F8C0IteratorNode it1c;              // sp+0x1C step-back iterator
-        linkItemNode__Q22cf13CfGameManagerFv(&it1c, &it24, 0);
+    reslist<cf::CfObject*>::iterator it = list->begin();
+    while (it != list->end()) {
+        B5994Obj* obj = (B5994Obj*)*it;
+        it++;
         if (testObj68bit6(obj) == 0) {
             float f17 = f23;
             float f22 = f23;
@@ -4423,15 +4255,9 @@ void gatherSpeedEntries(UnkClass_805764CC* mgr, IB8FC4Player* anchor, void* list
             }
         loop_end:;
         }
-        F8C0IteratorNode it08;                  // sp+0x08 end iterator
-        checkFlagEquality__Q22cf13CfGameManagerFv(&it08, (const F8C0ListSource*)listSrc);
-        if (cf::CfGameManager::compareFlagValues((const u32*)&it24,
-                                                   (const u32*)&it08)) {
-            continue;
-        }
-        break;
     }
 }
+#pragma dont_inline reset
 // Per-frame scan over the object reslist (getReslistBC8): find the closest
 // object matching the caller's acquisition request and drive the global
 // event flags / sequence counters accordingly.
@@ -4717,28 +4543,16 @@ s32 scanAcquireTarget(UnkClass_805764CC* mgr, IB7Arg* arg) {
     return b64;
 }
 
-// reslist<cf::IFactoryEvent*> iterator members. begin/end initialize the
-// iterator in place from the owning list; operator++/operator* walk nodes.
-void reslist<cf::IFactoryEvent*>::iterator::begin(const reslist& list) {
-    mNode = list.mStartNodePtr->mNext;
+// reslist<cf::IFactoryEvent*> iterator members.
+reslist<cf::IFactoryEvent*>::iterator reslist<cf::IFactoryEvent*>::iterator::begin(const reslist& list) {
+    return iterator(list.mStartNodePtr->mNext);
 }
 reslist<cf::IFactoryEvent*>::iterator& reslist<cf::IFactoryEvent*>::iterator::operator++() {
     mNode = mNode->mNext;
     return *this;
 }
-void reslist<cf::IFactoryEvent*>::iterator::end(const reslist& list) {
-    mNode = list.mStartNodePtr;
-}
-void* copyIterWord(void* dst, void* src) {
-    *(u32*)dst = *(u32*)src;
-    return dst;
-}
-void copyIterWord2(void* dst, void* src) {
-    *(u32*)dst = *(u32*)src;
-}
-void* followIterNext(void* node) {
-    *(u32*)node = **(u32**)node;
-    return node;
+reslist<cf::IFactoryEvent*>::iterator reslist<cf::IFactoryEvent*>::iterator::end(const reslist& list) {
+    return iterator(list.mStartNodePtr);
 }
 void* copyIterFrom(void* dst, void* src) {
     *(u32*)dst = *(u32*)src;
@@ -4796,11 +4610,6 @@ u32* sortBufAt(void* it, u32 index) {
 int cmpFloatAt4(const void* a, const void* b) {
     return ((const float*)a)[1] < ((const float*)b)[1];
 }
-int reslistIsBusy(void* list) {
-    CfReslistNode* head = ((FactoryPoolList*)list)->mStartNodePtr;
-    CfReslistNode* next = head->mNext;
-    return (u32)head - (u32)next == 0;
-}
 
 int scaleAboveZero() {
     extern float gmFieldCountdown;
@@ -4813,7 +4622,7 @@ reslist<cf::CfObject*>* getReslistB68() { return &getInstance()->field_0xB68; }
 reslist<cf::CfObject*>* getReslistB88() { return &getInstance()->field_0xB88; }
 reslist<cf::CfObject*>* getReslistBE8() { return &getInstance()->field_0xBE8; }
 reslist<cf::CfObject*>* getReslistBC8() { return &getInstance()->field_0xBC8; }
-cf::CfObject* resetMgrReslist() { return reslistFirstItem(getInstance()); }
+cf::CfObject* resetMgrReslist() { return reslistFirstItem(&getInstance()->mObjList); }
 cf::CfObject* firstReslistB28() { return reslistFirstItem(&getInstance()->field_0xB28); }
 cf::CfObject* firstReslistB48() { return reslistFirstItem(&getInstance()->field_0xB48); }
 cf::CfObject* firstReslistB68() { return reslistFirstItem(&getInstance()->field_0xB68); }
@@ -4824,7 +4633,7 @@ cf::CfObject* firstReslistC08() { return reslistFirstItem(&getInstance()->field_
 cf::CfObject* firstReslistBA8() { return reslistFirstItem(&getInstance()->field_0xBA8); }
 extern "C" cf::CfObject* insertReslistB88(void* obj) {
     UnkClass_805764CC* mgr = getInstance();
-    return (cf::CfObject*)reslistFindObj(&mgr->field_0xB88, obj);
+    return reslistFindObj(&mgr->field_0xB88, (cf::CfObject*)obj);
 }
 
 // List mutation helpers.

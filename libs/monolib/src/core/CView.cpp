@@ -1632,13 +1632,11 @@ CView::~CView() {
     // The attached-work lists and the context ring are real members, so their
     // destructors are compiler-generated (in reverse declaration order) after
     // this body. Walk the attached lists before releasing their nodes.
-    for (reslist<WORK_ID>::iterator it = mWorkIDList.begin();
+    for (reslist<WORK_ID>::const_iterator it = mWorkIDList.begin();
          it != mWorkIDList.end(); ++it) {
-        mWorkIDList.ScnFilterList_destroyItem(&*it);
     }
-    for (reslist<IWorkEvent*>::iterator it = mEventList.begin();
+    for (reslist<IWorkEvent*>::const_iterator it = mEventList.begin();
          it != mEventList.end(); ++it) {
-        mEventList.ScnFilterList_destroyItem(&*it);
     }
 }
 

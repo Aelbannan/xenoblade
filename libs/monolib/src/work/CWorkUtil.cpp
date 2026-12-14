@@ -31,7 +31,7 @@ void CWorkUtil::dispTree(const CWorkThread* pThread, int indent){
 
     text += pThread->mName.c_str();
 
-    for(reslist<CWorkThread*>::iterator it = pThread->mChildren.begin(); it != pThread->mChildren.end(); it++){
+    for(reslist<CWorkThread*>::const_iterator it = pThread->mChildren.begin(); it != pThread->mChildren.end(); it++){
         dispTree(*it, indent + 1);
     }
 }

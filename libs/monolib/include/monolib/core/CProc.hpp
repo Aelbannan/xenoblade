@@ -25,8 +25,8 @@ public:
     // pssAttachView / no-arg pssDetachView are not separate US .text symbols;
     // attach/detach-all are inlined at call sites. pssGetView/pssMakeClientRect
     // are inline (defined in CProc.cpp, inlined into pssCreateView).
-    inline CView* pssGetView() const;
-    inline ml::CRect16 pssMakeClientRect(f32 rate) const;
+    inline CView* pssGetView();
+    inline ml::CRect16 pssMakeClientRect(f32 rate);
     CView* pssCreateView(const char* pName, CWorkThread* pThread2, int r6);
 
     CWorkThread* pssGetParent() const {

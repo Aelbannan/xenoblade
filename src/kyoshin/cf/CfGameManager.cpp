@@ -44,6 +44,7 @@
 #define Tok_FormatStr cfObjectMapFunc_800AA33C
 #include "kyoshin/cf/object/CfObjectMap.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
+#include "kyoshin/cf/object/CfObjectPc.hpp"
 #undef Tok_FormatStr
 #include "kyoshin/cf/voice/CCharVoice.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
@@ -180,15 +181,6 @@ struct Unk87588Data {
 };
 
 
-
-struct UnkF8C0Node {
-    u32 field_0x0;
-};
-
-struct UnkF8C0Source {
-    u32 field_0x0;
-    UnkF8C0Node* field_0x4;
-};
 
 struct Unk81CA0Data {
     u8 field_0x0[0x6D0];
@@ -847,11 +839,6 @@ extern "C" u8 __vt__Q22cf15CfObjectImplEne[];
 extern "C" cf::CCharVoice* __ct__Q22cf10CCharVoiceFv(cf::CCharVoice* gmObj);
 extern "C" void __ct__Q22cf14CCharEffectEneFv(void* effect);
 
-extern "C" void copyItemSourceNode__Q22cf13CfGameManagerFv(
-    UnkF8C0Node* destination, const UnkF8C0Source* source);
-extern "C" ItemListSubobject** getObjectNodePtr__Q22cf13CfGameManagerFv(
-    UnkF8C0Node* iterator);
-extern "C" u16 getItemId__Q22cf13CfGameManagerFv(ItemListSubobject* object);
 extern "C" u16 gmInitArg;
 
 void* CfRes_getInstanceField();
@@ -2739,55 +2726,15 @@ u32 cf::CActorParam::CActorParam_getSecondCurrency() {
   // CtrlObjectParam.cpp
 extern "C" void setupBattleCamera__Q22cf13CfGameManagerFv(void* destination,
                                                         u16 itemId) {
-    ItemListManager* manager = (ItemListManager*)getListB28();
-    ItemListNode* sentinel = manager->sentinel;
-    ItemListNode* node = sentinel->next;
-    while (node != sentinel) {
-        ItemListObject* object = static_cast<ItemListObject*>(node->object);
-        if (itemId == object->itemId_0x3F28) {
-            CfObjectPc_applyArtsEntry(reinterpret_cast<cf::CfObjectPc*>(object), destination, itemId);
+    reslist<cf::CfObject*>* list = getListB28();
+    for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); it++) {
+        cf::CfObjectPc* pc = static_cast<cf::CfObjectPc*>(*it);
+        if (pc->getDataIndex() == itemId) {
+            CfObjectPc_applyArtsEntry(pc, destination, itemId);
             return;
         }
-        node = node->next;
     }
     CtrlObjectParam_CopyCharRow((u32)destination, itemId);
-}
-
-
-u16 cf::CfGameManager::getItemId() {
-    ItemListEntryView* object = reinterpret_cast<ItemListEntryView*>(this);
-    return object->itemId_0x8C;
-}
-
-
-extern "C" void copyItemSourceNode__Q22cf13CfGameManagerFv(UnkF8C0Node* destination,
-                                                        const UnkF8C0Source* source) {
-    destination->field_0x0 = source->field_0x4->field_0x0;
-}
-
-
-void** cf::CfGameManager::getObjectNodePtr() {
-    UnkF8C0Node* iterator = reinterpret_cast<UnkF8C0Node*>(this);
-    ItemListNode* node = reinterpret_cast<ItemListNode*>(iterator->field_0x0);
-    return reinterpret_cast<void**>(&node->object);
-}
-
-
-extern "C" void linkItemNode__Q22cf13CfGameManagerFv(
-    UnkF8C0Node* destination, UnkF8C0Node* source, u32 unused) {
-    destination->field_0x0 = source->field_0x0;
-    ItemListNode* node = reinterpret_cast<ItemListNode*>(source->field_0x0);
-    source->field_0x0 = reinterpret_cast<u32>(node->next);
-}
-
-extern "C" void checkFlagEquality__Q22cf13CfGameManagerFv(
-    UnkF8C0Node* destination, const ItemListManager* source) {
-    destination->field_0x0 = reinterpret_cast<u32>(source->sentinel);
-}
-
-
-bool cf::CfGameManager::compareFlagValues(const u32* first, const u32* second) {
-    return *first != *second;
 }
 
 
@@ -3855,8 +3802,7 @@ void cf::CfGameManager::processFieldEffects() {
             for (s32 source = 0; source < 3; ++source) {
                 cf::CfObjectMove* player = oldPlayers[source];
                 if (player != nullptr && requestedIds[destination] ==
-                                             getItemId__Q22cf13CfGameManagerFv(
-                                                 reinterpret_cast<ItemListSubobject*>(player))) {
+                                             player->getDataIndex()) {
                     *getPlayerSlotPtr__Q22cf13CfGameManagerFv(
                         manager->unk94, destination) = oldPlayers[source];
                     goto nextDestination;
@@ -3882,15 +3828,12 @@ void cf::CfGameManager::func_80082C48(cf::CfObjectMove* player) {
     cf::CfObjectSelectorData* selector = Selector_GetInstance();
     selector->reinitState(reinterpret_cast<cf::CfObjectActor*>(object), scene);
     if (object != nullptr) {
-        gmInitArg = getItemId__Q22cf13CfGameManagerFv(
-            reinterpret_cast<ItemListSubobject*>(player));
+        gmInitArg = player->getDataIndex();
         ((cf::CfObjectMove*)(reinterpret_cast<u8*>(object) + 0x3E9C))->setModelListLock(1);
         Selector_GetInstance();
         Selector_GetInstance()->setFloatPair(lbl_eu_80666558);
         cf::CtrlObjectParamSlots* data = CtrlObjectParam_GetSlotTableBase();
-        u16 value = getItemId__Q22cf13CfGameManagerFv(
-            reinterpret_cast<ItemListSubobject*>(
-                reinterpret_cast<u8*>(object) + 0x3E9C));
+        u16 value = ((cf::CfObjectMove*)(reinterpret_cast<u8*>(object) + 0x3E9C))->getDataIndex();
         data->moveToHead(value);
         object->tbl[0x600 / 4](object);
         if (previous != nullptr) {
@@ -3915,22 +3858,12 @@ CfObjectMove* CfGameManager::getPlayer(int playerIndex) {
 
 cf::CfObjectMove* cf::CfGameManager::getPlayerContainerForCam() {
     cf::CfGameManager* gameManager = cf::CfGameManager::getInstance();
-    ItemListManager* itemManager = (ItemListManager*)getListB28();
-    UnkF8C0Node iterator;
-    copyItemSourceNode__Q22cf13CfGameManagerFv(
-        &iterator, reinterpret_cast<const UnkF8C0Source*>(itemManager));
-    UnkF8C0Node previous;
-    UnkF8C0Node end;
-    while ((checkFlagEquality__Q22cf13CfGameManagerFv(&end, itemManager),
-            cf::CfGameManager::compareFlagValues(
-                &iterator.field_0x0, &end.field_0x0))) {
-        ItemListSubobject* object =
-            *getObjectNodePtr__Q22cf13CfGameManagerFv(&iterator);
-        if (gmInitArg ==
-            getItemId__Q22cf13CfGameManagerFv(object)) {
-            return reinterpret_cast<cf::CfObjectMove*>(object);
+    reslist<cf::CfObject*>* list = getListB28();
+    for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); it++) {
+        cf::CfObject* object = *it;
+        if (gmInitArg == object->getDataIndex()) {
+            return static_cast<cf::CfObjectMove*>(object);
         }
-        linkItemNode__Q22cf13CfGameManagerFv(&previous, &iterator, 0);
     }
     return *getPlayerSlotPtr__Q22cf13CfGameManagerFv(gameManager->unk94, 0);
 }

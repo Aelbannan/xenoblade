@@ -107,13 +107,18 @@ public:
 template <typename T>
 class reslist;
 
+template <typename T>
+class _reslist_const_iterator;
+
 //Unofficial name
 template <typename T, typename Ref, typename Ptr>
 class _reslist_iterator {
     friend class reslist<T>;
+    friend class _reslist_const_iterator<T>;
 public:
     _reslist_iterator() : mNode(nullptr){}
     explicit _reslist_iterator(_reslist_node<T>* node) : mNode(node){}
+    _reslist_iterator(const _reslist_iterator& other) : mNode(other.mNode){}
 
     _reslist_iterator& operator++(){
         mNode = mNode->mNext;
@@ -158,22 +163,70 @@ private:
     _reslist_node<T>* mNode; //0x0
 };
 
+//Unofficial name. Trivially copyable (returned in r3); what begin()/end()
+//const hand out, e.g. to size()'s std::distance.
+template <typename T>
+class _reslist_const_iterator {
+    friend class reslist<T>;
+public:
+    _reslist_const_iterator() : mNode(nullptr){}
+    explicit _reslist_const_iterator(_reslist_node<T>* node) : mNode(node){}
+    _reslist_const_iterator(const _reslist_iterator<T, T&, T*>& other) : mNode(other.mNode){}
+
+    _reslist_const_iterator& operator++(){
+        mNode = mNode->mNext;
+        return *this;
+    }
+
+    _reslist_const_iterator operator++(int){
+        _reslist_const_iterator temp = *this;
+        mNode = mNode->mNext;
+        return temp;
+    }
+
+    const T& operator*() const {
+        return mNode->mItem;
+    }
+
+    const T* operator->() const {
+        return &operator*();
+    }
+
+    bool operator==(_reslist_const_iterator const& rhs) const {
+        return mNode == rhs.mNode;
+    }
+
+    bool operator!=(_reslist_const_iterator const& rhs) const {
+        return mNode != rhs.mNode;
+    }
+
+private:
+    _reslist_node<T>* mNode; //0x0
+};
+
 //size: 0x20
 template <typename T>
 class reslist : public _reslist_base<T> {
 public:
     typedef _reslist_iterator<T, T&, T*> iterator;
+    typedef _reslist_const_iterator<T> const_iterator;
 
     reslist() : _reslist_base<T>() {
     }
     virtual ~reslist(){
     }
 
-    iterator begin() const {
+    iterator begin() {
         return iterator(this->mStartNodePtr->mNext);
     }
-    iterator end() const {
+    iterator end() {
         return iterator(this->mStartNodePtr);
+    }
+    const_iterator begin() const {
+        return const_iterator(this->mStartNodePtr->mNext);
+    }
+    const_iterator end() const {
+        return const_iterator(this->mStartNodePtr);
     }
 
     T& front() {
@@ -227,6 +280,18 @@ public:
         temp->mPrev = startNode->mPrev;
         startNode->mPrev->mNext = temp;
         startNode->mPrev = temp;
+    }
+
+    iterator insert(iterator pos, const T& item){
+        int i = this->findFirstEmptySlotIndex();
+
+        _reslist_node<T>* temp = &this->mList[i];
+        temp->setItem(item);
+        temp->mNext = pos.mNode;
+        temp->mPrev = pos.mNode->mPrev;
+        pos.mNode->mPrev->mNext = temp;
+        pos.mNode->mPrev = temp;
+        return iterator(temp);
     }
 
     // Item taken by value: retail loads the pushed value before the free-slot

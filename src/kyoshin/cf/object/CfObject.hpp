@@ -304,6 +304,8 @@ namespace cf {
         u32 unk64;                  // 0x64-0x67
         u32 mFlags68;               // 0x68-0x6B
         u32 field_0x6C;             // 0x6C-0x6F
+        u16 getDataIndex() { return unk8C_3; }
+
         // 0x70-0x8F: initialised by the CfObject ctor itself (retail stores
         // them before the slot-0x5C dispatch in every subclass ctor).
         u32 mTarget70;              // 0x70 packed resource/token word (Eff: type in top 5 bits; Map: resolved link handle)

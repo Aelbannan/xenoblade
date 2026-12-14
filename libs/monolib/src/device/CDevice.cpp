@@ -145,7 +145,7 @@ bool CDevice::isInitialized(){
     if(!spInstance->isRunning()) return false;
 
     bool result = true;
-    for(reslist<CWorkThread*>::iterator it = spInstance->mChildren.begin(); it != spInstance->mChildren.end(); it++){
+    for(reslist<CWorkThread*>::const_iterator it = spInstance->mChildren.begin(); it != spInstance->mChildren.end(); it++){
         CDeviceBase* deviceBase = static_cast<CDeviceBase*>(*it);
         if(!(deviceBase->mFlags & CDeviceBase::FLAG_CREATED)) result = false;
     }

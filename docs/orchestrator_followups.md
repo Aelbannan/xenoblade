@@ -4214,3 +4214,31 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
   decl added to CUICfManager.hpp). Pure ordering: no body changes. Gains: IFlagEvent dtor,
   reslist<IUICf*> dtor, @88@ dtor thunk, queueFadeMenu, plus four ≈→✓ (rodata/pool order).
 - Remaining: retail-only weak `__dt__8012FF74` (IWorkEvent dtor) record at the head of .text.
+
+## 2026-12-15 iterator follow-up, part 2: iterator vs const_iterator split (task b06iter)
+- A user copy ctor on the single `_reslist_iterator` loses 16 ✓ (pure it/end/count register swaps); a
+  dtor-only variant loses ~25 plus extab records retail lacks. A raw node walk in `size()` reproduces
+  the copy-ctor order; retail's (it, n, end) order only comes from a trivially copyable iterator.
+- Resolution (matches both sides): `reslist<T>::iterator` (`_reslist_iterator`) has the user copy
+  ctor, so by-value returns (begin/end/++(int)) go through a hidden pointer as in code_800B06A4 and
+  CfGameManager; `const_iterator` (`_reslist_const_iterator<T>`) is trivial and is what
+  `begin()/end() const` (hence `size() const`) return. Const loops in CView dtor,
+  CDevice::isInitialized and CWorkUtil::dispTree use const_iterator; CProc::pssGetView and
+  pssMakeClientRect are non-const (pssSetFocus needs the non-const view walk).
+- The former hand helpers are template instances emitted after their first referencing function:
+  begin/end/*/++(int)/++/!=/find/empty, iterator(node*) ctor, copy ctor, implicit operator=, and a new
+  `reslist<T>::insert(iterator, const T&)` (same body shape as push_front; matches retail 100%).
+  Retail calls them out of line, so the callers sit in `#pragma dont_inline` regions (retail-order
+  layout would need ~3 regions; our scrambled order needs 9). Gate: noinline/ban:pragma +18 for
+  code_800B06A4 -- approved by the user 2026-12-15 (reorder to retail order later to cut it to ~6).
+- `reslist<cf::IFactoryEvent*>::iterator` begin/end are `static iterator begin/end(const reslist&)`
+  returning by value (copy ctor => hidden pointer); the end() result is a loop temporary, which is
+  what retail's stack-slot order (named locals first, then temporaries) needs in teardownGameMgr.
+  wordsDiffer was its `operator!=`.
+- Open: reloadMatchingItems reads `getEneBdatColumn` through stw/lbz, i.e. the function most likely
+  returns a `BdatValue` union by value (cross-unit header change with CtrlMoveEne); testObj68bit6 /
+  orObj68bit6 / orObj68bits5_6 look like inline CfObject members emitted weak here. Reordering
+  code_800B06A4 to retail order would collapse the 9 dont_inline regions to ~3.
+- Faithful baseline: code_800B06A4 122 -> 134 set by hand at the b06iter checkpoint (noinline +18,
+  user-approved; other categories -6). Ratchets back down when the retail-order reorder collapses the
+  regions.

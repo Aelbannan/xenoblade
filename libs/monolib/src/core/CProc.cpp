@@ -41,26 +41,16 @@ CProc* CProc::pssGetRoot(CProc* pProc) {
     return pssGetRoot(parent);
 }
 
+// Returns the proc's first attached view (nullptr when none is attached).
+inline CView* CProc::pssGetView() {
+    if (mViewIDList.size() == 0) {
+        return nullptr;
+    }
+    return CView::convertToView(CWorkUtil::getWorkThread(*mViewIDList.begin()));
+}
+
 void CProc::pssSetFocus(){
-    _reslist_node<WORK_ID>* curNode;
-    u32 length;
-    _reslist_node<WORK_ID>* endNode;
-    CView* view;
-
-    length = 0;
-    endNode = mViewIDList.mStartNodePtr;
-    curNode = endNode->mNext;
-
-    while (curNode != endNode) {
-        length++;
-        curNode = curNode->mNext;
-    }
-
-    if (length == 0) {
-        view = nullptr;
-    } else {
-        view = CView::convertToView(CWorkUtil::getWorkThread(*mViewIDList.begin()));
-    }
+    CView* view = pssGetView();
 
     if (view != nullptr) {
         view->setDisp(true, true);
@@ -81,20 +71,13 @@ bool CProc::pssDetachView(WORK_ID id){
     return false;
 }
 
-// Returns the proc's first attached view (nullptr when none is attached).
-inline CView* CProc::pssGetView() const {
-    if (mViewIDList.size() == 0) {
-        return nullptr;
-    }
-    return CView::convertToView(CWorkUtil::getWorkThread(*mViewIDList.begin()));
-}
 
 // Client rect for a new child view: the parent view's rect shrunk by `rate`
 // around its centre, cascaded by 20px per existing child view. Stripped inline
 // (no US symbol); name-guess: pssMakeClientRect. The scale is a parameter:
 // retail multiplies size * rate (fmuls conv, rate), the operand order MWCC
 // keeps only for a non-literal operand.
-inline ml::CRect16 CProc::pssMakeClientRect(f32 rate) const {
+inline ml::CRect16 CProc::pssMakeClientRect(f32 rate) {
     if (mViewIDList.size() == 0) {
         return ml::CRect16(0, 0, 0, 0);
     }

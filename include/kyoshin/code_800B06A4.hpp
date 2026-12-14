@@ -621,10 +621,13 @@ class reslist<cf::IFactoryEvent*> : public _reslist_base<cf::IFactoryEvent*> {
 public:
     class iterator {
     public:
-        // Retail initializes an iterator in place (dst in r3, list in r4),
-        // so begin/end are members of the iterator itself.
-        void begin(const reslist& list);
-        void end(const reslist& list);
+        // begin/end are static members of the iterator returning it by value;
+        // the user copy ctor sends that return through a hidden pointer
+        // (dst in r3, list in r4), and end()'s result is a loop temporary.
+        iterator(_reslist_node<cf::IFactoryEvent*>* node) : mNode(node) {}
+        iterator(const iterator& other) : mNode(other.mNode) {}
+        static iterator begin(const reslist& list);
+        static iterator end(const reslist& list);
         iterator& operator++();
         cf::IFactoryEvent*& operator*() const;
         bool operator!=(const iterator& rhs) const;
@@ -812,7 +815,6 @@ public:
     void maskField_6C(u32 mask, int enable);
     void set_float_730(float val);
     void set_u16_738(u16 val);
-    void set_u32_00(u32 val);
     void set_u32_720(u32 val);
     void set_u32_734(u32 val);
     void set_u8_73A(u8 a, u8 b);
@@ -848,29 +850,6 @@ public:
     u8 _pad_D12_to_15EF[0x15F0 - 0xD12]; u32 field_0x15F0; u8 _pad_15F4_to_45BF[0x45C0 - 0x15F4]; u16 field_0x45C0; // field_0x15F0 exactly 0x15F0; 0x45C0 id word (get_u16_45C0); name-guess: offset-named
     // (packed on the line above to keep includer line numbers stable)
 };
-
-// --- triggerObjsByType support: circular object-list iteration ---
-// Mirror of retail UnkF8C0Node/UnkF8C0Source (CfGameManager.cpp). The
-// iterator node holds the current ItemListNode pointer; the list header is
-// the shared { +0x00 unused, +0x04 head-sentinel } shape used by
-// reslist<cf::CfObject*> (ObjListAccess.hpp) / CFloorMapObjList / ItemListManager alike.
-struct F8C0IteratorNode {
-    u32 field_0x0;                // +0x00 current list node
-};
-struct F8C0ListSource {
-    u32 field_0x0;                // +0x00
-    F8C0IteratorNode* field_0x4;  // +0x04 head sentinel
-};
-
-// CfGameManager item-list traversal primitives (retail mangled names).
-// The retail symbols are C-ABI-named (extern "C" suppresses MWCC's C++
-// param mangling, which would append __FP.. to the identifier).
-extern "C" void copyItemSourceNode__Q22cf13CfGameManagerFv(F8C0IteratorNode* destination, const F8C0ListSource* source);
-extern "C" void** getObjectNodePtr__Q22cf13CfGameManagerFv(F8C0IteratorNode* iterator);
-extern "C" void linkItemNode__Q22cf13CfGameManagerFv(F8C0IteratorNode* destination, F8C0IteratorNode* source, u32 unused);
-extern "C" void checkFlagEquality__Q22cf13CfGameManagerFv(F8C0IteratorNode* destination, const F8C0ListSource* source);
-void* followIterNext(void* node);
-extern "C" u16 getItemId__Q22cf13CfGameManagerFv(void* object);
 
 // Imports used by walkListByItemId / func_800B7214 (retail symbol names).
 u32 getGlobalU32_40F4();
@@ -1349,7 +1328,7 @@ void gmSpawnAfterAA2(u32 first, u32 second);
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 unsigned long gflagTestBit6();
 s32 gflagHasMask(u32 mask);
-void* reslistFindObj(void* reslist, void* obj);
+cf::CfObject* reslistFindObj(reslist<cf::CfObject*>* list, cf::CfObject* obj);
 void resetSubManagers(UnkClass_805764CC* mgr);
 extern "C" void poolInsertThunk(void* obj, void* arg);
 void poolInsertBack(FactoryPoolList* list, void* payloadSrc);
@@ -1651,7 +1630,6 @@ void CfRes_runUpdatePipeline();
 void setFieldD08Hi(void* mgr);
 
 // Factory-event queue iterator primitives (retail names).
-u32 wordsDiffer(void* a, void* b);
 
 // Sub-object ctors/dtors driven by func_800B1120 / teardownGameMgr.
 extern "C" void* __ct__cf_CfHikariItemManager(void* obj);
@@ -2142,13 +2120,10 @@ extern "C" s32 func_80198400(void* voice, u32 key);
 extern "C" void func_80197B4C(void* container, int flag);
 extern "C" void func_80197BA4(void* container, int a, int b);
 
-extern "C" u32* set_u32_00__17UnkClass_805764CCFUl(void* iter, int arg);
-void* copyIterWord(void* dst, void* src);
-void copyIterWord2(void* dst, void* src);
 void removeManagedObject(UnkClass_805764CC* owner, void* obj);
 void tickObjectLists(UnkClass_805764CC* mgr, void* arg, void* other);
 void applyProximitySpeed(UnkClass_805764CC* mgr, void* partner,
-                              const void* listv, int flag, float limit);
+                              reslist<cf::CfObject*>* list, int flag, float limit);
 u32 checkAudibleDistance(int modeScale, float scale, const B47Vec3* posA,
                              const B47Vec3* posB, int modeFade, int modeNear,
                              float* outDist, u8* outHit);

@@ -263,9 +263,9 @@ void cf::CfObjectImplEne::syncBattleRoster(u32 id) { CfObjectImplMove::syncBattl
 int cf::CfObjectImplEne::scanTimelineCount() {
     cf::CfObjectEne* obj = getEffOwner__(mActor);
 
-    cf::CfObjectImplEneActor* actor = (cf::CfObjectImplEneActor*)lookupCA0By45C0(obj);
+    cf::CPartsChangeWorkSlot* actor = (cf::CPartsChangeWorkSlot*)lookupCA0By45C0(obj);
     int count = 0;
-    if (actor != 0 && (actor->field_A0 & 1) != 0) {
+    if (actor != 0 && (actor->mFieldA0 & 1) != 0) {
         BOOL v = mActor->CObjectParam_getSelfObjectId();
         void* src = MapFx_ResolveOwner(findObjectById((int)v));
         for (int i = 0; i < 0x10; i++) {
@@ -300,13 +300,13 @@ int cf::CfObjectImplEne::syncTargetArrow(int flag) {
     if (enemy->mSubObj98 == 0) goto fail;
     if (mDriver->mSubObj98 == 0) goto fail;
 
-    cf::CfImplEnePos* t1 = (cf::CfImplEnePos*)enemy->CfObject_getSubPosWord();
-    cf::CfImplEnePos* t2 = (cf::CfImplEnePos*)mDriver->CfObject_getSubPosWord();
+    nw4r::math::MTX34* t1 = enemy->CfObject_getSubPosWord();
+    nw4r::math::MTX34* t2 = mDriver->CfObject_getSubPosWord();
     if (t1 == 0 || t2 == 0) goto fail;
 
     // Positions of both targets, then the horizontal direction t2 -> t1.
-    ml::CVec3 t1pos(t1->field_0C, t1->field_1C, t1->field_2C);
-    ml::CVec3 t2pos(t2->field_0C, t2->field_1C, t2->field_2C);
+    ml::CVec3 t1pos(t1->_03, t1->_13, t1->_23);
+    ml::CVec3 t2pos(t2->_03, t2->_13, t2->_23);
     ml::CVec3 diff(t1pos.x - t2pos.x, t1pos.y - t2pos.y, t1pos.z - t2pos.z);
     ml::CVec3 dir(diff.x, 0.0f, diff.z);
 

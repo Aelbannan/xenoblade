@@ -15,7 +15,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" declarations (non-lbl_*, imports) | 1531 |
 | extern "C" definitions (forced names) | 1030 |
 | `self`/register-style params | 1427 |
-| `void*` (params + locals) | 3553 |
+| `void*` (params + locals) | 3552 |
 | raw pointer offset arithmetic | 896 |
 | deref-through-cast arithmetic | 221 |
 | inline asm / `register` | 116 |
@@ -544,7 +544,7 @@ Top TUs by view debt:
 | src/kyoshin/help/CHelp_ArtsAttack.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/help/CHelp_Talk.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/main.cpp | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/makecrystal/CMCCrystalBox.cpp | 1 | 0 | 1 | 25 | 7 | 1 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 6 | 0 |
+| src/kyoshin/makecrystal/CMCCrystalBox.cpp | 1 | 0 | 1 | 24 | 7 | 1 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 6 | 0 |
 | src/kyoshin/makecrystal/CMCCrystalInfo.cpp | 0 | 1 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 0 |
 | src/kyoshin/makecrystal/CMCCrystalList.cpp | 3 | 4 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/makecrystal/CMCCrystalSupport.cpp | 2 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -5519,7 +5519,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_sites": 6,
   "schedule_pragma": 0,
   "self_params": 1,
-  "void_ptr": 25
+  "void_ptr": 24
  },
  "src/kyoshin/makecrystal/CMCCrystalInfo.cpp": {
   "asm_insn_shim": 0,

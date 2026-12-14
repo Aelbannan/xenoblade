@@ -2137,7 +2137,7 @@
    "goto_count": 4,
    "ptr_arith": 7,
    "self_params": 1,
-   "void_ptr": 25
+   "void_ptr": 24
   },
   "src/kyoshin/makecrystal/CMCCrystalInfo.cpp": {
    "extern_c_nonlbl_def": 1,

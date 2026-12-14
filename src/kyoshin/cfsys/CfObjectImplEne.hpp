@@ -11,29 +11,6 @@
 
 // cf::CfObjectImplEne itself is declared in kyoshin/cfsys/CfObjectImpl.hpp.
 
-namespace cf {
-
-// Battle-actor result of lookupCA0By45C0: u16 flag word at +0xA0 (bit 0 tested
-// by CfObjectImplEne::scanTimelineCount).
-struct CfObjectImplEneActor {
-    u8 _pad00[0xA0];                         // 0x00-0x9F
-    u16 field_A0;                            // 0xA0
-};
-
-// Object at field_14->field_C4: float written at +0x50C.
-
-// Position block returned by the vtable[0x128] target objects: x/y/z floats.
-struct CfImplEnePos {
-    u8 _pad00[0x0C];                         // 0x00-0x0B
-    float field_0C;                          // 0x0C (x)
-    u8 _pad10[0x1C - 0x10];                  // 0x10-0x1B
-    float field_1C;                          // 0x1C (y)
-    u8 _pad20[0x2C - 0x20];                  // 0x20-0x2B
-    float field_2C;                          // 0x2C (z)
-};
-
-} // namespace cf
-
 // ---------------------------------------------------------------------------
 // C-ABI imports (retail symbols are unmangled).
 // ---------------------------------------------------------------------------

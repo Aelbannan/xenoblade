@@ -42,31 +42,6 @@ extern "C" {
 // so each use goes through a cast (no caching: retail reloads the member per
 // use).
 
-// .sdata2 0x40: battle float/double pool in retail order. Elv-style struct so
-// MWCC cannot reorder by first use; the explicit pad word mirrors retail +0xC.
-// (lbl_eu_80666BD8 owns the int->double bias; u32->double conversions still
-// pool an anon duplicate after this struct -> drop_data_tail 0x40 in UNIT_RULES.)
-struct Sdata2_ImplPc {
-    float f_BC8;   // 1.0
-    float f_BCC;   // 0.0
-    float f_BD0;   // 0.01
-    u32 pad_BD4;
-    double d_BD8;  // 2^52 (int->double bias)
-    double d_BE0;  // 2^52 + 2^31 (unsigned bias)
-    float f_BE8;   // 100.0
-    float f_BEC;   // 0.15
-    float f_BF0;   // -1.0
-    float f_BF4;   // 10.0
-    float f_BF8;   // 30.0
-    float f_BFC;   // 15.0
-    float f_C00;   // -10.0
-    float f_C04;   // trailing 0.0 pad
-};
-__declspec(section ".sdata2") __attribute__((aligned(8))) __attribute__((used)) const Sdata2_ImplPc sdata2_ImplPc = {
-    1.0f, 0.0f, 0.01f, 0, 4503599627370496.0, 4503601774854144.0,
-    100.0f, 0.15f, -1.0f, 10.0f, 30.0f, 15.0f, -10.0f, 0.0f
-};
-
 // 0xE4 and feeds its result + sub-fields into CCharEffect::init, binds the +0x28
 // holder to the battle object's +0x3E9C sub-object, and when the +0x70 token
 // formats with entry id 7, allocates + constructs a CPcEffect07 whose +4
@@ -428,11 +403,7 @@ L_tail:
                                 cf::CfObjectActor* o2 =
                                     MapFx_ResolveOwner(h40.get()->getObjectAt(i));
                                 calcBattleDamage(0, o2, 0);
-                                // Rebase the stored gauge off the magic
-                                // double bias, then rescale by BD0.
-                                s32 amt =
-                                    (s32)(((f64)(u32)w38 - sdata2_ImplPc.d_BE0));
-                                o2->CActorParam_UnkVirtualFunc36(0.01f * (f32)amt);
+                                o2->CActorParam_UnkVirtualFunc36(0.01f * (f32)w38);
                             }
                         }
                     }
@@ -917,7 +888,7 @@ void cf::CfObjectImplPc::dispatchRequest(void* src, const CfMoveReqParam* reqPar
                     s32 amt = (s32)((f64)out43 *
                                     (res->CActorParam_getDamageScale() / 100.0f));
                     calcBattleDamage(0, res, 0);
-                    res->CActorParam_addHp((f32)((f64)amt * sdata2_ImplPc.d_BE0));
+                    res->CActorParam_addHp((f32)amt);
                 }
             }
             s32 out60;
@@ -1014,7 +985,7 @@ void cf::CfObjectImplPc::dispatchRequest(void* src, const CfMoveReqParam* reqPar
             f32 total = 0.15f;
             if (mActor->CBattleState_isStatusActive(0xc4)) {
                 cf::CBattleStateEntry* p = mActor->CBattleState_findStatusEntry(0xc4);
-                total = 0.01f * (f64)p->unk10 + total;
+                total = 0.01f * (f32)p->unk10 + total;
             }
             if (mActor->CActorParam_getStatusTable() != 0) {
                 // Retail pins the rate divisor in a callee-saved FPR across
@@ -1033,7 +1004,7 @@ void cf::CfObjectImplPc::dispatchRequest(void* src, const CfMoveReqParam* reqPar
                     }
                     s32 w49;
                     if (IdTable_GetSum(pq, 0x49, &w49)) {
-                        total += (f32)(((f64)w49 - sdata2_ImplPc.d_BE0) / scale);
+                        total += (f32)w49 / scale;
                     }
                 }
             }

@@ -205,10 +205,6 @@ struct CVisionObj {
     u8 unk3F2A[0x4FFC - 0x3F2A];
 };
 
-// Parameter objects traversed by gateVisionByFusionParam via the fusion vtable.
-class CVisionPrmHolder;
-class CVisionPrm;
-
 // Scan cursor for func_801A70DC's free-slot search: walks from the CVision
 // base (so the per-slot id lands at +0x04) with the full 0x834 slot stride.
 class CVisionSlotScan {
@@ -1015,19 +1011,6 @@ void CVision::checkSecondFusionVision() {
 }
 
 
-// Parameter objects traversed by gateVisionByFusionParam via the fusion vtable.
-class CVisionPrmHolder {
-public:
-    u8 unk0[0x50];
-    CVisionPrm* field_50;   // 0x50
-};
-
-class CVisionPrm {
-public:
-    u8 unk0[0x44];
-    u8 b_44;                // 0x44 (retail lbz: unsigned byte)
-};
-
 
 void CVision::func_801A5260() {
     if (isStateTimeReached(0.33333334f)) {
@@ -1184,9 +1167,9 @@ void CVision::gateVisionByFusionParam() {
     }
     // The MapFx_ResolveOwner object carries its vtable at +0; dispatch through
     // the typed sub view while keeping CVisionFusion for the data fields.
-    CVisionPrmHolder* a = (CVisionPrmHolder*)((cf::CActorParam*)p)->CActorParam_getMoveRecord();
-    CVisionPrm* prm = a->field_50;
-    byte = prm->b_44;
+    cf::CActorParam_UnkStruct1* a = ((cf::CActorParam*)p)->CActorParam_getMoveRecord();
+    cf::CAttackParam* prm = a->unk50;
+    byte = prm->unk44;
     s32 result = ((cf::CActorParam*)p)->CActorParam_getStatsSlot();
     // Retail r29 flag: subfc/adde idiom for `byte <= result` (byte is the
     // zero-extended lbz value, so the compare is signed vs [0,255]).

@@ -10,19 +10,6 @@ class CfObjectActor;
 
 // ── Helper types for voice-ID selector functions ──────────────────────────
 
-// Equipment data returned by vtable method at index 0xA9.
-struct UnkEquipData {
-    u8 _00[0x28];
-    u16 subState;
-    u8 _2A[0x4D];
-    u8 field_0x77;
-};
-
-struct UnkWorkObj {
-    u8 _00[0x50];
-    UnkEquipData* field_0x50;
-};
-
 namespace cf {
 
 class CCharVoice;

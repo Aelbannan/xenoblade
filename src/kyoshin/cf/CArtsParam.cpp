@@ -473,7 +473,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
                             f31 *= 2.0f;
                         }
                         if (!(p->unk78 & 2)) {
-                            f31 = ((f32*)obj->CActorParam_UnkVirtualFunc75())[0];
+                            f31 = obj->CActorParam_UnkVirtualFunc75()[0];
                         }
                         ml::CVec3 vec70;
                         nw4r::math::MTX34* vpos = obj->CfObject_getPosSample(0);

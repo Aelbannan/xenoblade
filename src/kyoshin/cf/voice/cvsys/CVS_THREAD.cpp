@@ -17,32 +17,6 @@
 // Actor handles are cf::CActorParam: idle check = CActorParam_isBattleLocked
 // (+0x2BC), target record = CActorParam_getMoveRecord (+0x2A4).
 
-// Result of CActorParam_getMoveRecord (vtable +0x2A4): +0x04 is an
-// actor id fed to findObjectById, +0x50 is a work object carrying a u16
-// state word at +0x48 checked by the battle-state helpers.
-// Battle-state helper (C++ symbol isBattleStatusKind0__Fi).
-bool isBattleStatusKind0(int value);
-
-struct UnkVoiceWork {
-    u8 _00[0x48];
-    u16 field_48;
-};
-struct CVoiceVf167Res {
-    u8 _00[4];
-    u32 field_04;
-    u8 _08[0x48];
-    UnkVoiceWork* field_50;
-
-    // The target's work object is in a state that allows a voice line.
-    bool isWorkActive() {
-        UnkVoiceWork* work = field_50;
-        if (work != NULL) {
-            return isBattleStatusKind0(work->field_48) || isArtsUsable(work->field_48, 1);
-        }
-        return false;
-    }
-};
-
 // C++-mangled imports (MWCC emits findObjectById__Fi /
 // getCfObjectPc__FPQ22cf12CfObjectMove, matching the retail symbols).
 namespace cf { class CfObjectMove; class CfObjectPc; }
@@ -217,11 +191,11 @@ extern "C" cf::CVS_THREAD* FindThreadVoiceNode(cf::CfObjectActor* actor) {
 }
 
 extern "C" int PickVoiceTarget(cf::CfObjectActor* actor) {
-    cf::CfObjectPc* pc = getCfObjectPc((cf::CfObjectMove*)findObjectById(((CVoiceVf167Res*)actor->CActorParam_getMoveRecord())->field_04));
+    cf::CfObjectPc* pc = getCfObjectPc((cf::CfObjectMove*)findObjectById(actor->CActorParam_getMoveRecord()->unk4));
     if (pc == NULL) {
         return -1;
     }
-    if (!((CVoiceVf167Res*)actor->CActorParam_getMoveRecord())->isWorkActive()) {
+    if (!actor->CActorParam_getMoveRecord()->isArtsActive()) {
         return -1;
     }
     if (ml::math::mtRand(100) >= 25) {
@@ -247,18 +221,18 @@ extern "C" int CheckEquipVoiceTarget(cf::CfObjectActor* actor) {
         return -1;
     }
     if (isQueueVoiceMode(actor)) {
-        UnkEquipData* equip = ((UnkWorkObj*)((CVoiceVf167Res*)actor->CActorParam_getMoveRecord()))->field_0x50;
+        cf::CAttackParam* equip = actor->CActorParam_getMoveRecord()->unk50;
         if (equip == NULL) {
             return -1;
         }
-        sub = equip->field_0x77 + 0x10;
+        sub = equip->unk77 + 0x10;
     }
     if (HpVoice_MapSubState(actor) == 10) {
-        UnkEquipData* equip = ((UnkWorkObj*)((CVoiceVf167Res*)actor->CActorParam_getMoveRecord()))->field_0x50;
+        cf::CAttackParam* equip = actor->CActorParam_getMoveRecord()->unk50;
         if (equip == NULL) {
             return -1;
         }
-        sub = equip->field_0x77 + 0x10;
+        sub = equip->unk77 + 0x10;
     }
     bool loud = true;
     if ((cf::CfObjectMove*)actorVoice(actor) == cf::CfGameManager::getPlayer(0) && ml::math::mtRand(2) == 0) {
@@ -365,9 +339,9 @@ extern "C" int SelectBattleVoice(cf::CfObjectActor* actor) {
         if (isQueueVoiceMode(actor)) {
             return loud ? 0xDD9 : 0xDAD;
         }
-        UnkEquipData* equip = ((UnkWorkObj*)((CVoiceVf167Res*)actor->CActorParam_getMoveRecord()))->field_0x50;
+        cf::CAttackParam* equip = actor->CActorParam_getMoveRecord()->unk50;
         if (equip != NULL) {
-            switch (equip->subState) {
+            switch (equip->unk28) {
             case 0x77: return loud ? 0xDD1 : 0xDBF;
             case 0x78: return loud ? 0xDD2 : 0xDBD;
             case 0x79: return loud ? 0xDD3 : 0xDAD;

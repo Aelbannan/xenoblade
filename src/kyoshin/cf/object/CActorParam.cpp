@@ -3325,7 +3325,7 @@ u32 cf::CActorParam::CActorParam_getLevelExp() {
 // does for each 0x2A84 entry (gauge floats stamped with the sdata2 default
 // instead of 0), then zero unk3354 and re-run the full init loop (slot 0x2B4).
 void cf::CActorParam::CActorParam_reinitBattleStats() {
-    cf::CActorParam_UnkStruct1* s = reinterpret_cast<cf::CActorParam_UnkStruct1*>(this->CActorParam_getMoveRecord());
+    cf::CActorParam_UnkStruct1* s = this->CActorParam_getMoveRecord();
     s->unk0 = 0;
     s->unk4 = 0;
     s->unk48 = 0;

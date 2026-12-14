@@ -336,9 +336,9 @@ void cf::CChain::StartArtsCombo(cf::CfObjectActor* target) {
     if (mHead.field_3 != 0) return;
     updateChainCombo(&((cf::CChain*)mirror)->mChainCombo, (cf::CfObjectActor*)target);
     if (mHead.field_8 == 0) return;
-    ::CChainCombo_ArtsCategoryHolder* holder = (::CChainCombo_ArtsCategoryHolder*)target->CActorParam_getMoveRecord();
-    cf::CChainArtsId* arts = (cf::CChainArtsId*)holder->mArtsCategory;
-    mHead.field_9 = isArtsUsable(arts->field_48, 1) ? 0 : 1;
+    cf::CActorParam_UnkStruct1* holder = target->CActorParam_getMoveRecord();
+    cf::CAttackParam* arts = holder->unk50;
+    mHead.field_9 = isArtsUsable(arts->unk48, 1) ? 0 : 1;
 }
 // us-80279990: apply an arts-combo hit to the chain gauge. Validates the
 // chain type range (0xA..0xC / 0x14..0x15) and that the current member owns
@@ -407,10 +407,10 @@ void cf::CChain::RegisterCombo(cf::CfObjectActor* target) {
         payoutChainCombo(&mChainCombo, (cf::CfObjectActor*)target);
     }
     mHead.field_3 = 1;
-    ::CChainCombo_ArtsCategoryHolder* holder = (::CChainCombo_ArtsCategoryHolder*)target->CActorParam_getMoveRecord();
-    if (holder->mArtsCategory != 0) {
-        holder = (::CChainCombo_ArtsCategoryHolder*)target->CActorParam_getMoveRecord();
-        int cnt = ((cf::CChainGaugeCnt44*)holder->mArtsCategory)->field_0x44;
+    cf::CActorParam_UnkStruct1* holder = target->CActorParam_getMoveRecord();
+    if (holder->unk50 != 0) {
+        holder = target->CActorParam_getMoveRecord();
+        int cnt = holder->unk50->unk44;
         if (target->CActorParam_getStatsSlot() >= cnt - 1) {
             mHead.field_4 = 1;
         } else {
@@ -1548,9 +1548,9 @@ int cf::CChain::ScanGimmickArts() {
         if (obj->unk8C_3 == 0x9C5) {
             local = *(int*)static_cast<cf::CObjectState*>(obj->cf::CActorState::unk4)->getStateData();
             if (testActorStatus(obj, &local, 0xA) == 0) return 0;
-            ::CChainCombo_ArtsCategoryHolder* holder = (::CChainCombo_ArtsCategoryHolder*)obj->CActorParam_getMoveRecord();
-            if (holder->mArtsCategory == 0) return 0;
-            return (((cf::CChainArtsCat77*)holder->mArtsCategory)->field_0x77 == 4)
+            cf::CActorParam_UnkStruct1* holder = obj->CActorParam_getMoveRecord();
+            if (holder->unk50 == 0) return 0;
+            return (holder->unk50->unk77 == 4)
                        ? 1
                        : 0;
         }

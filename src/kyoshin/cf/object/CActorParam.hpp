@@ -74,13 +74,12 @@ namespace cf {
             init();
         }
 
-        // Order matches retail ctor scheduling: scalars, unk8 wipe, gauge
-        // floats default to the sdata2 constant (not 0!), unk84 wipe, flags
-        // last.
+        // Retail order (CActorParam ctor, CBattleManager::updateBattleAction's
+        // local, CtrlAct's three dispatch resets): scalars, then the unk8 and
+        // unk84 wipes, flags last.
         void init(){
             unk0 = 0;
             unk4 = 0;
-            std::memset(unk8, 0, sizeof(unk8));
             unk48 = 0;
             unk4C = -1;
             unk50 = 0;
@@ -96,9 +95,19 @@ namespace cf {
             unk6C = 0.0f;
             unk70 = 0;
             unk72 = 0;
+            std::memset(unk8, 0, sizeof(unk8));
             std::memset(unk84, 0, sizeof(unk84));
             mFlagsArray[0].flags = 0;
             mFlagsArray[1].flags = 0;
+        }
+
+        // The selected arts is in a state that allows a battle voice line.
+        bool isArtsActive() {
+            CAttackParam* arts = unk50;
+            if (arts != NULL) {
+                return isBattleStatusKind0(arts->unk48) || isArtsUsable(arts->unk48, 1);
+            }
+            return false;
         }
 
         enum Flags_74 {
@@ -459,7 +468,7 @@ namespace cf {
         virtual void CActorParam_setMoveRate(float val);  //0x1BC
         // Retail setActorStatusSelect leaves a booleanized int in r4 into the bctr
         // (ocUnit.cpp); the CfObjectEne Fv impl ignores it.
-        virtual void* CActorParam_UnkVirtualFunc75(int flag = 0);  //0x1C0
+        virtual f32* CActorParam_UnkVirtualFunc75();  //0x1C0
         virtual void* CActorParam_getMoveRate();  //0x1C4
         virtual void CActorParam_UnkVirtualFunc77(float val);  //0x1C8
         virtual void CActorParam_UnkVirtualFunc78(float val);  //0x1CC
@@ -516,7 +525,7 @@ virtual void* CActorParam_getBonusStats(); //0x22C (retail impl returns the +0x1
         virtual CActorParam_UnkStruct1* CActorParam_getBattleStats(); //0x298
         virtual void* CActorParam_UnkVirtualFunc130(int arg); //0x29C
         virtual void* CActorParam_UnkVirtualFunc131(); //0x2A0
-        virtual void* CActorParam_getMoveRecord(); //0x2A4
+        virtual CActorParam_UnkStruct1* CActorParam_getMoveRecord(); //0x2A4
         virtual int CActorParam_getStatsSlot(); //0x2A8
         virtual void CActorParam_resetStatsSlot(); //0x2AC (was UnkVirtualFunc134)
         virtual void CActorParam_reinitBattleStats(); //0x2B0
@@ -635,7 +644,6 @@ virtual void* CActorParam_getBonusStats(); //0x22C (retail impl returns the +0x1
     // r4, ignored by the Ene impl which returns the +0x1828 status block).
     // The virtual keeps its Unk name (hand-built vtables spell the mangled
     // name). MWCC inlines the identical virtual dispatch.
-    void CActorParam_setStatusSelect(int flag) { CActorParam_UnkVirtualFunc75(flag); } //0x1C0
     // Wave-41 UnkVirtual mop-up aliases (non-virtual, inline): same-slot
     // forwarders for the CAIAction.cpp call sites. The virtuals keep their
     // Unk names (hand-built vtables spell the mangled names). MWCC inlines

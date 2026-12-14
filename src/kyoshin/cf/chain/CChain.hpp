@@ -86,10 +86,6 @@ namespace cf {
     // cf::CfObjectActor; call sites use its real bases (CActorParam,
     // CBattleState, CAIAction, CfObjectMove) directly.
 
-    struct CChainArtsCat77 {
-        u8 field_0[0x77];
-        u8 field_0x77;   //0x77
-    };
 
     // Timing-result object returned by the embedded voice sub-object's
     // vtable slot 0x110 (CChainActor::checkVoice compares its +0x14 float against
@@ -114,13 +110,6 @@ namespace cf {
     public:
         u8 field_0[0xD];
         s8 field_0xD;              // 0xD
-    };
-
-    // Count byte probed by CChain::RegisterCombo at +0x44 of the object reached
-    // through the arts-holder's +0x50 pointer.
-    struct CChainGaugeCnt44 {
-        u8 pad[0x44];
-        u8 field_0x44;           //0x44
     };
 
     // Layout mirror of CChain used by CChain::NotifyStateChange:

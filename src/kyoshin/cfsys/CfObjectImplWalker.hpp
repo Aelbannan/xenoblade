@@ -135,12 +135,6 @@ public:
     virtual void* vfAC();                    // index 41 -> vtable 0xAC
 };
 
-// vf2A4() result: battle-status flags at +0x78.
-struct CfWalkVf2A4Result {
-    u8 _00[0x78];                            // 0x00-0x77
-    u32 field_78;                            // 0x78 flags
-};
-
 // Talk-source object (func_800BBC0C result): vtable slot 0x160, flags at +0x64.
 class CfWalkTalkSrc {
 public:

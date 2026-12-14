@@ -475,8 +475,7 @@ void cf::CfObjectImplWalker::sweepReposition() {
     // With no battle running, arm the walker's battle-exit notification.
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
     if (bm->mActorList3.size() == 0) {
-        void* r = mActor->CActorParam_getMoveRecord();
-        if (!(((cf::CfWalkVf2A4Result*)r)->field_78 & 0xC00)) {
+        if (!(mActor->CActorParam_getMoveRecord()->mFlagsArray[1].flags & 0xC00)) {
             {
                 bool off = CtrlRemote_TouchBitByArg(0x335F) == 0;
                 if (!off) {

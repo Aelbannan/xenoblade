@@ -20,13 +20,6 @@ namespace cf {
     // includer); the TUs that dereference it include CfObjectActor.hpp.
     class CfObjectActor;
 
-    // u16 arts id at +0x48 of the holder behind CChainAction::field_50.
-    class CChainArtsId {
-    public:
-        u8 _pad0[0x48];
-        u16 field_48;           // 0x48
-    };
-
     // Word holder behind CfObjectMove::mTarget[0] (+0x3F60 of the actor):
     // u32 flags at +0x4EC.
     class CChainField3F60 {

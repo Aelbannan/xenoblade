@@ -1188,7 +1188,7 @@ void cf::CActorParam::CActorParam_UnkVirtualFunc77(float val) { this->unk17E4.fi
 
 
 
-void* cf::CActorParam::CActorParam_UnkVirtualFunc75(int) { return &this->unk17E4.field_44; }
+f32* cf::CActorParam::CActorParam_UnkVirtualFunc75() { return &this->unk17E4.field_44; }
 
 
 

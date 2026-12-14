@@ -133,3 +133,7 @@ namespace cf {
         u32 unk15AC[(0x15D4 - 0x15AC) / 4];
     };
 }
+
+// Battle-status / arts classifiers defined in CBattleState.cpp.
+bool isBattleStatusKind0(int value);
+extern "C" int isArtsUsable(u32 id, u32 flag);

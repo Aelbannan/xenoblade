@@ -45,19 +45,6 @@ struct CChainCombo {
 
 } // namespace cf
 
-// Object returned by CActorParam_getMoveRecord (vtable[0x2A4]).
-// Has a pointer at +0x50 to an arts category struct.
-struct CChainCombo_ArtsCategoryHolder {
-    u8 pad[0x50];
-    struct CChainCombo_ArtsCategory* mArtsCategory; // 0x50
-};
-
-// Object with arts category byte at +0x3E.
-struct CChainCombo_ArtsCategory {
-    u8 pad[0x3e];
-    u8 mArtsCategory; // 0x3e
-};
-
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 
 

@@ -295,7 +295,6 @@ CBattleManager* cf::CBattleManager::spInstance = nullptr;
 int isBattleEventKind1(int);
 int classifyBattleCommand(int);
 int isBattleEventKind3(int);
-int isBattleStatusKind0(int);
 // 0.01f (existing lbl_80666DD8 without eu_ is a different symbol)
 
 // --- updateBattleManager imports (retail-unmangled names) ---
@@ -1759,7 +1758,7 @@ void cf::CBattleManager::initBattleActorState(cf::CfObjectActor* actor, u32 para
     }
 
     // Linked move record (vt 0x2A4) and its payload at +0x50.
-    cf::CActorParam_UnkStruct1* sub = (cf::CActorParam_UnkStruct1*)(actor)->CActorParam_getMoveRecord();
+    cf::CActorParam_UnkStruct1* sub = (actor)->CActorParam_getMoveRecord();
     cf::CAttackParam* subObj = sub->unk50;
     if (subObj == nullptr) return;
     if (sub->unk48 == 0) return;
@@ -2729,22 +2728,22 @@ void cf::CBattleManager::func_800DCB54(cf::CfObjectActor* attacker, cf::CfObject
         // ================================================================
         // --- 0x800DDC80: target vf0x2A4 (combo) checks ---
         {
-            void* p = target->CActorParam_getMoveRecord();
-            if (((cf::CActorParam_UnkStruct1*)p)->mFlagsArray[1].flags & 0x400) {
+            cf::CActorParam_UnkStruct1* p = target->CActorParam_getMoveRecord();
+            if (p->mFlagsArray[1].flags & 0x400) {
                 void* f4 = target->CActorState::unk4;
                 outVal = *(s32*)(((cf::CObjectState*)(f4))->getStateData());
                 // Retail: cmpi r3,0 (no bool-normalize neg/or).
                 if (testActorStatus(target, &outVal, 0x806) == 0 &&
                     !(target->trailer.entry.flags & 0x20))
                     goto main_combo_skip;
-                cf::CActorParam_UnkStruct1* sub2 = (cf::CActorParam_UnkStruct1*)(target)->CActorParam_getMoveRecord();
+                cf::CActorParam_UnkStruct1* sub2 = (target)->CActorParam_getMoveRecord();
                 if (sub2->unk50 == 0) goto main_combo_skip;
-                cf::CActorParam_UnkStruct1* sub3 = (cf::CActorParam_UnkStruct1*)(target)->CActorParam_getMoveRecord();
-                cf::CAttackParam* sub4 = (cf::CAttackParam*)sub3->unk50;
+                cf::CActorParam_UnkStruct1* sub3 = (target)->CActorParam_getMoveRecord();
+                cf::CAttackParam* sub4 = sub3->unk50;
                 // MAIN: bonus applies when combo target type != 1
                 if ((s32)sub4->unk3C == 1) goto main_combo_skip;
-                cf::CActorParam_UnkStruct1* sub5 = (cf::CActorParam_UnkStruct1*)(target)->CActorParam_getMoveRecord();
-                cf::CAttackParam* sub6 = (cf::CAttackParam*)sub5->unk50;
+                cf::CActorParam_UnkStruct1* sub5 = (target)->CActorParam_getMoveRecord();
+                cf::CAttackParam* sub6 = sub5->unk50;
                 if ((s32)sub6->unk42 == 1) goto main_combo_skip;
                 move->unk58 += 0.5f;                 // 0x800DDD48
             }
@@ -3191,21 +3190,21 @@ void cf::CBattleManager::func_800DCB54(cf::CfObjectActor* attacker, cf::CfObject
             // ============================================================
             // --- 0x800DF050: target vf0x2A4 (combo) checks ---
             {
-                void* p = target->CActorParam_getMoveRecord();
-                if (((cf::CActorParam_UnkStruct1*)p)->mFlagsArray[1].flags & 0x400) {
+                cf::CActorParam_UnkStruct1* p = target->CActorParam_getMoveRecord();
+                if (p->mFlagsArray[1].flags & 0x400) {
                     void* f4 = target->CActorState::unk4;
                     outVal = *(s32*)(((cf::CObjectState*)(f4))->getStateData());
                     if (testActorStatus(target, &outVal, 0x806) == 0 &&
                         !(target->trailer.entry.flags & 0x20))
                         goto alt_combo_skip;
-                    cf::CActorParam_UnkStruct1* sub2 = (cf::CActorParam_UnkStruct1*)(target)->CActorParam_getMoveRecord();
+                    cf::CActorParam_UnkStruct1* sub2 = (target)->CActorParam_getMoveRecord();
                     if (sub2->unk50 == 0) goto alt_combo_skip;
-                    cf::CActorParam_UnkStruct1* sub3 = (cf::CActorParam_UnkStruct1*)(target)->CActorParam_getMoveRecord();
-                    cf::CAttackParam* sub4 = (cf::CAttackParam*)sub3->unk50;
+                    cf::CActorParam_UnkStruct1* sub3 = (target)->CActorParam_getMoveRecord();
+                    cf::CAttackParam* sub4 = sub3->unk50;
                     // ALT: bonus applies when combo target type == 1
                     if ((s32)sub4->unk3C != 1) goto alt_combo_skip;
-                    cf::CActorParam_UnkStruct1* sub5 = (cf::CActorParam_UnkStruct1*)(target)->CActorParam_getMoveRecord();
-                    cf::CAttackParam* sub6 = (cf::CAttackParam*)sub5->unk50;
+                    cf::CActorParam_UnkStruct1* sub5 = (target)->CActorParam_getMoveRecord();
+                    cf::CAttackParam* sub6 = sub5->unk50;
                     if ((s32)sub6->unk42 == 1) goto alt_combo_skip;
                     move->unk58 += 0.5f;             // 0x800DF11C
                 }
@@ -6392,9 +6391,9 @@ void cf::CBattleManager::preCalcTotalDamage(cf::CfObjectActor* actor, f32* outDa
     // r3 (this) is not used by the retail body
     cf::CfObjectActor* obj = actor;                                       // r27
 
-    cf::CAttackParam* sub = (cf::CAttackParam*)((cf::CActorParam_UnkStruct1*)(obj)->CActorParam_getMoveRecord())->unk50;         // r31
+    cf::CAttackParam* sub = obj->CActorParam_getMoveRecord()->unk50;         // r31
     cf::CActorParam* action = (cf::CActorParam*)MapFx_ResolveOwner(
-        (void*)(intptr_t)findObjectById((s32)((cf::CActorParam_UnkStruct1*)(obj)->CActorParam_getMoveRecord())->unk4)); // r30
+        (void*)(intptr_t)findObjectById((s32)obj->CActorParam_getMoveRecord()->unk4)); // r30
 
     *outDamage = 0.0f;                            // 0x800E96C4
     *outCount = 0;
@@ -6416,7 +6415,7 @@ void cf::CBattleManager::preCalcTotalDamage(cf::CfObjectActor* actor, f32* outDa
     obj->CActorParam_initBattleStats();                                            // 0x800E9790
 
     // Seed the workspace block with the target's current move data.
-    *(cf::CActorParam_UnkStruct1*)(obj)->CActorParam_getBattleStats() = *(cf::CActorParam_UnkStruct1*)(obj)->CActorParam_getMoveRecord();
+    *obj->CActorParam_getBattleStats() = *obj->CActorParam_getMoveRecord();
 
     // Store the base damage into the workspace (0x6C/0x68) and zero ticks.
     ((cf::CActorParam_UnkStruct1*)(obj)->CActorParam_getBattleStats())->unk6C = obj->CActorParam_getHp();
@@ -6448,7 +6447,7 @@ void cf::CBattleManager::preCalcTotalDamage(cf::CfObjectActor* actor, f32* outDa
     ((cf::CActorParam_UnkStruct1*)(obj)->CActorParam_getBattleStats())->unk72 = 0;
 
     cf::CActorParam_UnkStruct1* srcB = (cf::CActorParam_UnkStruct1*)(obj)->CActorParam_getBattleStats();
-    cf::CActorParam_UnkStruct1* dstB = (cf::CActorParam_UnkStruct1*)(obj)->CActorParam_getMoveRecord();
+    cf::CActorParam_UnkStruct1* dstB = (obj)->CActorParam_getMoveRecord();
     *dstB = *srcB;
 
     if (*outDamage < 0.0f) *outDamage = 0.0f;
@@ -6563,7 +6562,7 @@ void cf::CBattleManager::previewBattleDamage(cf::CVisionSub* actor, cf::CActorPa
     // Final snapshot into the 0x2A4 target block.
     obj->CActorParam_resetStatsSlot();
     cf::CActorParam_UnkStruct1* src = (cf::CActorParam_UnkStruct1*)obj->CActorParam_getBattleStats();
-    cf::CActorParam_UnkStruct1* dst = (cf::CActorParam_UnkStruct1*)obj->CActorParam_getMoveRecord();
+    cf::CActorParam_UnkStruct1* dst = obj->CActorParam_getMoveRecord();
     *dst = *src;
 
     if (*outDamage < 0.0f) *outDamage = 0.0f;

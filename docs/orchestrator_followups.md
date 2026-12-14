@@ -3647,3 +3647,46 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
   - BattleEventWorkspace and E1B5C_Snapshot/Workspace are frame-layout views; they need a stack-layout investigation.
   - Call-site casts that remain because the callee's object is still a view: CtrlActPlayerView, CFunc8008B580Obj,
     CVisionObjV/CVisionBattleObj and CVisionFusion::field_3380. CVision `(u8*)obj + 0x3e74` → trailer.unk18 slot read.
+
+## cp238 (2026-12-14) — move record + CtrlAct TU
+
+- `CActorParam_getMoveRecord()` (slot 0x2A4, `&unk3298`) returns **`CActorParam_UnkStruct1*`**. Every caller view of
+  that block is folded: CfWalkVf2A4Result, CVisionPrmHolder/CVisionPrm, CtrlPlayerSub2A4,
+  CChainCombo_ArtsCategoryHolder/ArtsCategory, CChainArtsId, CChainArtsCat77, CChainGaugeCnt44, CVoiceVf167Res,
+  UnkVoiceWork, UnkWorkObj/UnkEquipData and CtrlActSub2A4/CtrlActAtkParam. Their +0x50 objects are `CAttackParam`
+  (+0x28/+0x3E/+0x44/+0x48/+0x76/+0x77/+0x78).
+  - PickVoiceTarget needs its availability test as an inline (open-coded forms are 89–99%). It is now
+    `UnkStruct1::isArtsActive()`. The `isBattleStatusKind0` / `isArtsUsable` declarations moved to CBattleState.hpp
+    (their defining TU), and CBattleManager's int-returning duplicate is gone.
+- **`UnkStruct1::init()` order fixed**: scalars, then the unk8 and unk84 wipes, then flags. The previous comment said "unk8
+  wipe second", but retail's updateBattleAction prologue, the CActorParam ctor and CtrlAct's three resets all set up the
+  0x40 memset after the scalar stores. CActorParam ctor 80.4 → 84.4. CtrlAct's three hand-written resets are `init()`
+  (dispatchEntry stays 100).
+- runArtsAttack's snapshot/restore is a struct copy (`UnkStruct1 snapshot(*sub)` / `*sub = snapshot`), 73 → 95.
+  - Retail fetches the vision sub once.
+  - The flag test is 0x08000000 (we had 0x10000000) and the OR masks are 0x40000800/0x40000400 (we had 0x40008000/0x40004000).
+    These were real constant bugs.
+  - b9 range is `5 <= b9 && b9 <= 0xc` (two cmpli), `(s32)unk42 == 1`, and the range-byte test is a materialized bool.
+  - Callback arg is `&CBattleManager::getInstance()->mVision` (+0x219C; the CtrlActBattleSubView view was wrong).
+  - Result: 98.8. Left: r5 vs r3 for the clearStatusId `this` around the 0xEA compare.
+- **CtrlAct::mPlayer is `CfObjectActor*`** (CtrlActPlayerView, PlayerTable, ArtsTable, CtrlActBattleEntry(+Obj) and
+  CtrlActSrc deleted). Offsets were mapped with a clang `-fdump-record-layouts` dump of CfObjectActor:
+  - +0x1530 `unk1528`, +0x3388 `ring.unk4`, +0x358C.. `ring.queue.*`, +0x3E6C `trailer.entry.flags`,
+    +0x3ED4 `mSubObj38`, +0x3F00 `unk64`, +0x3F10 `field_0x74`, +0x3F60 `mTarget[0]`,
+    +0x44D8 `mColi.field_0x24[3]`, +0x455A `mColi.field_0xb2`.
+  - The 32-byte battle-list entry is `CAIActionSlot`.
+  - The slot-0x20 "arts table" call is `CBattleState_clearStatusId`.
+  - Retail calls slot 0x70 on **`mSubObj38`** (`rebindHandler(entry.unk00)`); the view dispatched through the player's
+    vtable.
+  - CActorParam slot 0x1C0 is a no-arg `f32* CActorParam_UnkVirtualFunc75()` (renamed Fi → Fv). ocUnit's
+    setActorStatusSelect was calling a different vtable: its object is the `dynamic_cast<CfObjectMove*>` result, so the
+    call is `CfObjectModel_setModelVisible(b != 0)`. `CActorParam_setStatusSelect` was deleted.
+  - aimVoiceOwner: src is a `CfObjectMove*` and the hand de-bias is `static_cast<CfObjectActor*>(src)`, 95.6 → 97.9.
+    The other three `(u8*)p - 0x3E9C` de-biases are `static_cast<cf::CfObjectActor*>` (zero delta).
+  - testFacingGap/tickTargetAct renamed (CtrlActSrc → CfObjectActor).
+- Still open in CtrlAct:
+  - CtrlActChainObj: the getEffOwner result's +0x45C0 (past CfObjectActor, so a CfObjectPc-or-larger object) and the
+    CPartsChange actor table's +0xA0. Both need the CPartsChange/getEffOwner APIs typed.
+  - CtrlActBm2: CBattleManager slot 0x2C, `CBattleMan_TickVision(CVisionObjV*, CVisionObjV*)`, still declared on
+    views.
+  - `aiActionUpdateEntriesDelta` / `aiActionClearBlockADC` / `aiFetchAction` are void* free functions over CAIAction.

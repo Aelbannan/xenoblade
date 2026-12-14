@@ -1153,7 +1153,7 @@ void cf::CfObjectImplMove::driveTransition(void* src, u32 kind, u32, u32 chainId
         } else {
             if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x400)) {
                 if (kind == 0x2d) {
-                    u32 prev = ((cf::CActorParam_UnkStruct1*)mActor->CActorParam_getMoveRecord())->unk48;
+                    u32 prev = (mActor->CActorParam_getMoveRecord())->unk48;
                     if (((cf::CActorParam_UnkStruct1*)mActor->CActorParam_UnkVirtualFunc131())->unk48 == prev) {
                         mActor->CActorParam_reinitBattleStats();
                     }

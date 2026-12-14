@@ -346,7 +346,7 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
             if (actorStateOk != 0) {
                 obj->field_4550 |= 0x200;
                 cf::CActorParam_UnkStruct1* sub2 =
-                    (cf::CActorParam_UnkStruct1*)actor->CActorParam_getMoveRecord();
+                    actor->CActorParam_getMoveRecord();
                 if (sub2 != 0) {
                     cf::CAttackParam* w50 = sub2->unk50;
                     if (w50 != 0) {
@@ -746,7 +746,7 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
 }
 
 
-void* cf::CActorParam::CActorParam_getMoveRecord() { return (void*)&this->unk3298; }
+cf::CActorParam_UnkStruct1* cf::CActorParam::CActorParam_getMoveRecord() { return &this->unk3298; }
 
 void CtrlMoveEne_UpdateBattleMove(cf::CtrlMoveEne* ctrl) {
     cf::CtrlMoveEne* v = ctrl;

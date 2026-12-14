@@ -190,7 +190,7 @@ int BmVoice_FindEquip(cf::CfObjectActor* owner) {
 
     // The move record (CActorParam +0x2A4) is the work object; its +0x50
     // selects the pool byte.
-    UnkEquipData* equip = ((UnkWorkObj*)owner->CActorParam_getMoveRecord())->field_0x50;
+    cf::CAttackParam* equip = owner->CActorParam_getMoveRecord()->unk50;
     if (equip == NULL)
         return -1;
 
@@ -199,7 +199,7 @@ int BmVoice_FindEquip(cf::CfObjectActor* owner) {
     // Cursor copy of p advanced first; p then re-points via the cursor
     // (retail add-into-temp / addi-into-base / mr chain).
     char* c = (char*)p;
-    c += equip->field_0x77 * 4;
+    c += equip->unk77 * 4;
     p = (VoiceIdListEntry*)(c + 0xE);
     s16* v = (s16*)p;
     int i;

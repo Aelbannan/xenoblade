@@ -17,6 +17,7 @@
 #include "kyoshin/cf/CtrlAct.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
+#include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 
@@ -48,7 +49,7 @@ f32 gCtrlActFacingAnglePair[2] = {
 // block, resolves the player via MapFx_ResolveOwner and clears the tail.
 cf::CtrlAct::CtrlAct(void* owner) : CtrlBase(owner) {
     memset(&mPos30, 0, 0x2c);
-    mPlayer = (CtrlActPlayerView*)MapFx_ResolveOwner(owner);
+    mPlayer = (cf::CfObjectActor*)MapFx_ResolveOwner(owner);
     mField78 = 0;
     mField79 = 0;
     mField74 = 0;
@@ -68,7 +69,7 @@ void cf::CtrlAct::updateActMain() {
     // Long-lived locals declared first so MWCC's saved-register coloring
     // matches retail: src->r31, r30->r30, r29->r29, this->r28 (param),
     // player-cache->r27. The gate flag below stays volatile (r0).
-    CtrlActSrc* src;
+    cf::CfObjectActor* src;
     int srcFlag;
     int stuckFlag;
     // Battle-state gate: when the battle-manager range byte is outside
@@ -78,7 +79,7 @@ void cf::CtrlAct::updateActMain() {
         u8 rangeByte =
             (((cf::CBattleManager*)cf::CBattleManager::getInstance())->mChain.mHead.field_2);
         if ((1 <= rangeByte && rangeByte <= 0x18) == 0) {
-            if (((cf::CfObjectActor*)this->mPlayer)->CfObject_getMoveSpeedRate() ==
+            if (this->mPlayer->CfObject_getMoveSpeedRate() ==
                 0.0f) {
                 this->mField14 = 0.0f;
                 return;
@@ -92,22 +93,18 @@ void cf::CtrlAct::updateActMain() {
     srcFlag = 1;
     if (this->mField74 & 0x10) {
         this->mField7A++;
-        if ((this->mPlayer->mField3388 & 0x10) && (u8)this->mField7A <= 0x1e) {
-            void* p = cf::CfGameManager::getPlayer(0);
-            if (p != 0) {
-                p = (u8*)p - 0x3E9C;
-            }
-            src = (CtrlActSrc*)p;
+        if ((this->mPlayer->ring.unk4 & 0x10) && (u8)this->mField7A <= 0x1e) {
+            src = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
             srcFlag = 0;
         } else {
-            src = (CtrlActSrc*)MapFx_ResolveOwner(
-                findObjectById(((cf::CfObjectActor*)this->mPlayer)->CObjectParam_getSelfObjectId()));
+            src = (cf::CfObjectActor*)MapFx_ResolveOwner(
+                findObjectById(this->mPlayer->CObjectParam_getSelfObjectId()));
             this->mField7A = 0;
             this->mField74 &= ~0x10;
         }
     } else {
-        src = (CtrlActSrc*)MapFx_ResolveOwner(
-            findObjectById(((cf::CfObjectActor*)this->mPlayer)->CObjectParam_getSelfObjectId()));
+        src = (cf::CfObjectActor*)MapFx_ResolveOwner(
+            findObjectById(this->mPlayer->CObjectParam_getSelfObjectId()));
     }
     if (src == 0) {
         return;
@@ -118,59 +115,56 @@ void cf::CtrlAct::updateActMain() {
     // player pointer into r27 at each testActorStatus probe site (lwz r27,
     // 0x5c(r28)) and uses a fresh this->mPlayer for the arts probes.
     {
-        cf::CfObjectActor* player = ((cf::CfObjectActor*)this->mPlayer);
+        cf::CfObjectActor* player = this->mPlayer;
         u32 local18 = *(u32*)((cf::CObjectState*)player->CActorState::unk4)->getStateData();
         if (testActorStatus(player, &local18, 0x4000) != 0) {
             stuckFlag = 1;
         } else {
-            cf::CfObjectActor* player2 = ((cf::CfObjectActor*)this->mPlayer);
+            cf::CfObjectActor* player2 = this->mPlayer;
             u32 local14 = *(u32*)((cf::CObjectState*)player2->CActorState::unk4)->getStateData();
             if (testActorStatus(player2, &local14, 0xa) != 0) {
                 stuckFlag = 1;
-            } else if (((cf::CfObjectActor*)this->mPlayer)->CBattleState_isStatusActive(6) != 0) {
+            } else if (this->mPlayer->CBattleState_isStatusActive(6) != 0) {
                 stuckFlag = 1;
-            } else if (((cf::CfObjectActor*)this->mPlayer)->CBattleState_isStatusActive(0xcd) != 0) {
+            } else if (this->mPlayer->CBattleState_isStatusActive(0xcd) != 0) {
                 stuckFlag = 1;
             }
         }
     }
-    if (((cf::CfObjectActor*)this->mPlayer)->CActorParam_isBattleLocked() == 0
-        && ((cf::CfObjectActor*)this->mPlayer)->CfObject_getMoveFactor() !=
+    if (this->mPlayer->CActorParam_isBattleLocked() == 0
+        && this->mPlayer->CfObject_getMoveFactor() !=
                0.0f) {
         // Height picker: scan the battle list for the lowest probe height,
         // falling back to the player's own height probes; the source radius
         // is added on later. Declaration order steers the FPR colors to
         // match retail: radius->f31, height->f30, pf temp->f29, mag->f28,
         // margin->f27.
-        f32 f31 = src->mField44D8;
+        f32 f31 = src->mColi.field_0x24[3];
         f32 f30 = 999.0f;
         f32 pf;
         f32 f27;
         if (srcFlag != 0) {
-            if (this->mPlayer->mField3594 != 0) {
+            if (this->mPlayer->ring.queue.count != 0) {
                 // Retail reuses the source-flag register (r30) as the battle
                 // list loop counter, so both roles share one variable here.
-                for (srcFlag = 0; srcFlag < this->mPlayer->mField3594; srcFlag++) {
-                    CtrlActBattleEntry* e =
-                        (CtrlActBattleEntry*)((u8*)this->mPlayer->mField358C +
-                            ((this->mPlayer->mField3590 + srcFlag) %
-                             this->mPlayer->mField3598) *
-                                0x20);
-                    if (e->mField18 != 0) {
-                        if (e->mFieldD == 3) {
-                            float* h = this->mPlayer->table->method1C0(this->mPlayer);
+                for (srcFlag = 0; srcFlag < this->mPlayer->ring.queue.count; srcFlag++) {
+                    cf::CAIActionSlot* e = &this->mPlayer->ring.queue.buffer[(this->mPlayer->ring.queue.head + srcFlag) %
+                                                             this->mPlayer->ring.queue.capacity];
+                    if (e->unk18 != 0) {
+                        if (e->entry.action.b9 == 3) {
+                            float* h = this->mPlayer->CActorParam_UnkVirtualFunc75();
                             if (f30 > h[0]) {
-                                f30 = this->mPlayer->table->method1C0(this->mPlayer)[0];
+                                f30 = this->mPlayer->CActorParam_UnkVirtualFunc75()[0];
                             }
                         } else {
                             f32 h =
-                                ((CtrlActBattleEntryObj*)e->mField18)->mField60;
+                                e->unk18->unk60;
                             if (f30 > h) {
                                 f30 = h;
                             }
                         }
                     } else {
-                        u8 kind = e->mFieldD;
+                        u8 kind = e->entry.action.b9;
                         if ((u8)(kind + 0xcb) <= 2 || kind == 0x3b) {
                             f32 h = CfCmd_GetThreshold();
                             if (f30 > h) {
@@ -180,30 +174,26 @@ void cf::CtrlAct::updateActMain() {
                     }
                 }
             } else {
-                float* v = ((cf::CfObjectActor*)this->mPlayer)->CActorParam_UnkVirtualFunc79();
+                float* v = this->mPlayer->CActorParam_UnkVirtualFunc79();
                 if (v[0] != 0.0f) {
-                    f30 = ((cf::CfObjectActor*)this->mPlayer)->CActorParam_UnkVirtualFunc79()[0];
+                    f30 = this->mPlayer->CActorParam_UnkVirtualFunc79()[0];
                 } else {
-                    f30 = this->mPlayer->table->method1C0(this->mPlayer)[0];
+                    f30 = this->mPlayer->CActorParam_UnkVirtualFunc75()[0];
                 }
             }
             if (f30 == 999.0f) {
-                float* v = ((cf::CfObjectActor*)this->mPlayer)->CActorParam_UnkVirtualFunc79();
+                float* v = this->mPlayer->CActorParam_UnkVirtualFunc79();
                 if (v[0] != 0.0f) {
-                    f30 = ((cf::CfObjectActor*)this->mPlayer)->CActorParam_UnkVirtualFunc79()[0];
+                    f30 = this->mPlayer->CActorParam_UnkVirtualFunc79()[0];
                 } else {
-                    f30 = this->mPlayer->table->method1C0(this->mPlayer)[0];
+                    f30 = this->mPlayer->CActorParam_UnkVirtualFunc75()[0];
                 }
             }
             if (f30 < 0.0f) {
-                f30 = this->mPlayer->table->method1C0(this->mPlayer)[0];
+                f30 = this->mPlayer->CActorParam_UnkVirtualFunc75()[0];
             }
         } else {
-            void* p = cf::CfGameManager::getPlayer(1);
-            if (p != 0) {
-                p = (u8*)p - 0x3E9C;
-            }
-            if (p == (void*)this->mPlayer) {
+            if (static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(1)) == this->mPlayer) {
                 f30 = 2.0f;
             } else {
                 f30 = 3.5f;
@@ -217,21 +207,21 @@ void cf::CtrlAct::updateActMain() {
         ml::CVec3 pos40;
         ml::CVec3 pos58;
         nw4r::math::MTX34* res =
-            ((cf::CfObjectActor*)this->mPlayer)->CfObject_getPosSample(0x64);
+            this->mPlayer->CfObject_getPosSample(0x64);
         if (res != 0) {
             pos40.x = res->_03;
             pos40.y = res->_13;
             pos40.z = res->_23;
         } else {
-            pos40 = *((cf::CfObjectActor*)this->mPlayer)->CfObject_getPosVector();
+            pos40 = *this->mPlayer->CfObject_getPosVector();
         }
         pos58 = pos40;
         {
-            ml::CVec3* p = ((cf::CfObjectActor*)this->mPlayer)->CfObject_getPosVector();
+            ml::CVec3* p = this->mPlayer->CfObject_getPosVector();
             f32 dy = pos58.y - p->y;
             pos58.y = pos58.y - dy * 0.5f;
         }
-        f32 f28 = pos58.y - ((cf::CfObjectActor*)this->mPlayer)->CfObject_getPosVector()->y;
+        f32 f28 = pos58.y - this->mPlayer->CfObject_getPosVector()->y;
         if (f28 != 0.0f) {
             f32 mag2 = f28 * f28 + f30 * f30;
             f30 = nw4r::math::FSqrt(mag2);
@@ -268,7 +258,7 @@ void cf::CtrlAct::updateActMain() {
             if ((1 <= rangeByte2 && rangeByte2 <= 0x18) != 0
                 && 3.0f > f28) {
                 int r = ((cf::CBattleManager*)cf::CBattleManager::getInstance())
-                            ->mChain.ValidateTarget((cf::CfObjectActor*)this->mPlayer);
+                            ->mChain.ValidateTarget(this->mPlayer);
                 // Retail lowers this via cntlzw/srwi: nonzero result picks
                 // D1C, zero keeps CF8.
                 f27 = (r != 0) ? 9999.0f : 0.0f;
@@ -279,11 +269,11 @@ void cf::CtrlAct::updateActMain() {
             this->mField74 &= ~0x8000;
             this->mField14 = 0.0f;
         } else {
-            u32 local10 = *(u32*)((cf::CObjectState*)((cf::CfObjectActor*)this->mPlayer)->CActorState::unk4)->getStateData();
+            u32 local10 = *(u32*)((cf::CObjectState*)this->mPlayer->CActorState::unk4)->getStateData();
             if (testActorStatus(this->mPlayer, &local10, 0x1000) != 0) {
                 this->mField14 = 0.0f;
             } else {
-                void* ppos = ((cf::CfObjectActor*)this->mPlayer)->CfObject_getPosVector();
+                void* ppos = this->mPlayer->CfObject_getPosVector();
                 if (ColiQuerySpecDispatch((u8*)src + 0x44A8, ppos, 0, 1) != 0) {
                     this->mField14 = 0.0f;
                 } else {
@@ -294,7 +284,7 @@ void cf::CtrlAct::updateActMain() {
                         f27 = 1.0f;
                     }
                     if (((u32)__cntlzw(
-                             (u32)__cntlzw(this->mPlayer->mField3F00 & 2) >>
+                             (u32)__cntlzw(this->mPlayer->unk64 & 2) >>
                              5) >> 5) !=
                         0) {
                         this->mField14 = 0.81f * f27;
@@ -303,9 +293,9 @@ void cf::CtrlAct::updateActMain() {
                         // height probe by the voice-owner 0x138 height and
                         // clamp, or blend the facing value into mField70.
                         if (this->mFlags58.mBit14) {
-                            pf = ((cf::CfObjectActor*)this->mPlayer)->CActorParam_getScale();
+                            pf = this->mPlayer->CActorParam_getScale();
                             float* hv =
-                                (float*)((cf::CfObjectActor*)this->mPlayer)->CfObject_getMoveRateScale();
+                                (float*)this->mPlayer->CfObject_getMoveRateScale();
                             f32 f1;
                             if (this->mFlags58.mBit13) {
                                 f1 = 12.0f / hv[0] * pf;
@@ -320,9 +310,9 @@ void cf::CtrlAct::updateActMain() {
                         } else {
                             // .L_800D2480: playerF0 is held in pf (f29)
                             // across the method138 call (retail fmr f29, f1).
-                            pf = ((cf::CfObjectActor*)this->mPlayer)->CActorParam_getScale();
+                            pf = this->mPlayer->CActorParam_getScale();
                             float* hv2 =
-                                (float*)((cf::CfObjectActor*)this->mPlayer)->CfObject_getMoveRateScale();
+                                (float*)this->mPlayer->CfObject_getMoveRateScale();
                             f32 f1 = hv2[0] * pf;
                             if (f1 >= 34.0f) {
                                 this->mField70 = f27;
@@ -331,9 +321,9 @@ void cf::CtrlAct::updateActMain() {
                                 f32 sum = 10.0f + f30 + f31;
                                 if (f28 < sum) {
                                     f30 =
-                                        ((cf::CfObjectActor*)this->mPlayer)->CActorParam_getScale();
+                                        this->mPlayer->CActorParam_getScale();
                                     float* hv3 =
-                                        (float*)((cf::CfObjectActor*)this->mPlayer)->CfObject_getMoveRateScale();
+                                        (float*)this->mPlayer->CfObject_getMoveRateScale();
                                     f32 f1b = 34.0f / hv3[0] * f30;
                                     if (f1b < 0.1) {
                                         f1b = 0.1f;
@@ -360,10 +350,10 @@ void cf::CtrlAct::updateActMain() {
     if (this->mField74 & 0x2000) {
         this->mField14 = 0.0f;
     }
-    if ((this->mPlayer->mField3374 & 0x800) == 0) {
+    if ((this->mPlayer->unk3374 & 0x800) == 0) {
         int doAim = 0;
-        if (((cf::CfObjectActor*)this->mPlayer)->checkStateFlags(4) == 0) {
-            u32 localC = *(u32*)((cf::CObjectState*)((cf::CfObjectActor*)this->mPlayer)->CActorState::unk4)->getStateData();
+        if (this->mPlayer->checkStateFlags(4) == 0) {
+            u32 localC = *(u32*)((cf::CObjectState*)this->mPlayer->CActorState::unk4)->getStateData();
             if (testActorStatus(this->mPlayer, &localC, 0x806) == 0) {
                 if (this->mField14 != 0.0f) {
                     doAim = 1;
@@ -371,7 +361,7 @@ void cf::CtrlAct::updateActMain() {
             }
         }
         if (doAim != 0) {
-            if (this->mPlayer->mField3F00 & 2) {
+            if (this->mPlayer->unk64 & 2) {
                 ml::CVec3* p = ((cf::CfObjectActor*)src)->CfObject_getPosVector();
                 tickTargetAct(this, (ml::CVec3*)p, src, stuckFlag);
             } else {
@@ -379,10 +369,10 @@ void cf::CtrlAct::updateActMain() {
                 scanPlayerTgt(this, (ml::CVec3*)p);
             }
         } else {
-            u32 local8 = *(u32*)((cf::CObjectState*)((cf::CfObjectActor*)this->mPlayer)->CActorState::unk4)->getStateData();
+            u32 local8 = *(u32*)((cf::CObjectState*)this->mPlayer->CActorState::unk4)->getStateData();
             if (testActorStatus(this->mPlayer, &local8, 0x1f) == 0) {
-                if (((cf::CfObjectActor*)this->mPlayer)->checkStateFlags(0x800) == 0) {
-                    ml::CVec3* pp = ((cf::CfObjectActor*)this->mPlayer)->CfObject_getPosVector();
+                if (this->mPlayer->checkStateFlags(0x800) == 0) {
+                    ml::CVec3* pp = this->mPlayer->CfObject_getPosVector();
                     ml::CVec3* sp = ((cf::CfObjectActor*)src)->CfObject_getPosVector();
                     ml::CVec3 diff2;
                     nw4r::math::VEC3Sub((nw4r::math::VEC3*)&diff2,
@@ -391,7 +381,7 @@ void cf::CtrlAct::updateActMain() {
                     ml::CVec3 d2 = diff2;
                     f32 ang = nw4r::math::Atan2FIdx(d2.x, d2.z);
                     this->mFieldC = 0.024543693f * ang;
-                    ((cf::CfObjectActor*)this->mPlayer)->CfObject_setMoveHeadAngle(this->mFieldC);
+                    this->mPlayer->CfObject_setMoveHeadAngle(this->mFieldC);
                 }
             }
         }
@@ -400,12 +390,12 @@ void cf::CtrlAct::updateActMain() {
     // r29 "stuck" flag zeroes it, otherwise the 0x3F00 bit 2 path re-probes.
     {
         f32 cur = this->mField14;
-        f32 scaled = cur * ((cf::CfObjectActor*)this->mPlayer)->CActorParam_UnkVirtualFunc106();
+        f32 scaled = cur * this->mPlayer->CActorParam_UnkVirtualFunc106();
         this->mField14 = scaled;
         if (stuckFlag != 0) {
             this->mField14 = 0.0f;
         } else if (scaled != 0.0f) {
-            if (this->mPlayer->mField3F00 & 4) {
+            if (this->mPlayer->unk64 & 4) {
                 isMoveBlocked(this);
             }
         }
@@ -421,52 +411,45 @@ void cf::CtrlAct::updateActMain() {
 void cf::CtrlAct::aimVoiceOwner() {
     // Initialized here so the interference range starts before the gate
     // blocks; the dead store itself is removed by the optimizer.
-    CtrlActSrc* src = NULL;
-    if (((cf::CfObjectActor*)this->mPlayer)->checkStateFlags(1) == 0) {
+    cf::CfObjectMove* src = NULL;
+    if (this->mPlayer->checkStateFlags(1) == 0) {
         return;
     }
     {
-        cf::CfObjectActor* player = ((cf::CfObjectActor*)this->mPlayer);
+        cf::CfObjectActor* player = this->mPlayer;
         u32 localC = *(u32*)((cf::CObjectState*)player->CActorState::unk4)->getStateData();
         if (testActorStatus(player, &localC, 0x1000) != 0) {
             return;
         }
     }
-    src = (CtrlActSrc*)findObjectById(
-        ((cf::CfObjectActor*)this->mPlayer)->CObjectParam_getSelfObjectId());
+    src = (cf::CfObjectMove*)findObjectById(
+        this->mPlayer->CObjectParam_getSelfObjectId());
     if (src != NULL) {
-        // Normalize the handle: if it points at our own +0x3E9C owner
-        // region, pass NULL. Retail emits a copy plus guarded de-bias,
-        // then a re-bias null check; MWCC shapes this ternary closest.
-        void* arg = (src != NULL) ? (void*)((u8*)src - 0x3E9C) : (void*)src;
-        if (arg != NULL) {
-            arg = (u8*)arg + 0x3E9C;
-        }
-        ((cf::CfObjectActor*)this->mPlayer)->CfObjectModel_bindModelTo((cf::CfObject*)arg, "JUhead");
-        if (this->mPlayer->mField3F60 != 0) {
-            int page = this->mPlayer->mField3F60->getAnimModelId();
+        this->mPlayer->CfObjectModel_bindModelTo(static_cast<cf::CfObjectActor*>(src), "JUhead");
+        if (this->mPlayer->mTarget[0] != 0) {
+            int page = this->mPlayer->mTarget[0]->getAnimModelId();
             if (page < 0x21 || page > 0x2a) {
-                ml::CVec3* p1 = ((cf::CfObjectActor*)this->mPlayer)->CfObject_getPosVector();
-                CVoicePos* p2 = (CVoicePos*)((cf::CfObjectMove*)src)->CfObject_getPosVector();
+                ml::CVec3* p1 = this->mPlayer->CfObject_getPosVector();
+                CVoicePos* p2 = (CVoicePos*)src->CfObject_getPosVector();
                 ml::CVec3 diff;
                 nw4r::math::VEC3Sub((nw4r::math::VEC3*)&diff,
                                     (const nw4r::math::VEC3*)p2,
                                     (const nw4r::math::VEC3*)p1);
                 ml::CVec3 d = diff;
                 f32 ang = nw4r::math::Atan2FIdx(d.x, d.z);
-                ((cf::CfObjectActor*)this->mPlayer)->CfObject_setMoveHeadAngle(0.024543693f * ang);
-                ((cf::CfObjectActor*)this->mPlayer)->setAnimModeArgs(3, 0, -1, 1);
+                this->mPlayer->CfObject_setMoveHeadAngle(0.024543693f * ang);
+                this->mPlayer->setAnimModeArgs(3, 0, -1, 1);
             }
         }
     }
     {
-        cf::CfObjectActor* player = ((cf::CfObjectActor*)this->mPlayer);
+        cf::CfObjectActor* player = this->mPlayer;
         u32 local8 = *(u32*)((cf::CObjectState*)player->CActorState::unk4)->getStateData();
         if (testActorStatus(player, &local8, 0x1000) != 0) {
             return;
         }
     }
-    ((cf::CfObjectActor*)this->mPlayer)->setStateBitFlag(1);
+    this->mPlayer->setStateBitFlag(1);
     dispatchItemLoad(this->mPlayer, 1);
 }
 
@@ -481,23 +464,23 @@ void cf::CtrlAct::aimVoiceOwner() {
 void cf::CtrlAct::parseActEntry() {
     // NOTE: no cached mPlayer local - retail reloads 0x5c(r30) at every use.
     // Typed virtuals keep retail's register flow (no temp-register copies).
-    if (((cf::CfObjectActor*)this->mPlayer)->CActorParam_isBattleLocked() != 0) {
+    if (this->mPlayer->CActorParam_isBattleLocked() != 0) {
         return;
     }
-    if (this->mPlayer->mField3374 & 0x2000) {
+    if (this->mPlayer->unk3374 & 0x2000) {
         return;
     }
 
-    if (((cf::CfObjectActor*)this->mPlayer)->CBattleState_isStatusActive(0xf) == 0 &&
-        ((cf::CfObjectActor*)this->mPlayer)->CBattleState_isStatusActive(9) == 0) {
-        u32 cmd805 = *(u32*)((cf::CObjectState*)((cf::CfObjectActor*)this->mPlayer)->CActorState::unk4)->getStateData();
+    if (this->mPlayer->CBattleState_isStatusActive(0xf) == 0 &&
+        this->mPlayer->CBattleState_isStatusActive(9) == 0) {
+        u32 cmd805 = *(u32*)((cf::CObjectState*)this->mPlayer->CActorState::unk4)->getStateData();
         if (testActorStatus(this->mPlayer, &cmd805, 0x805) == 0) {
-            f32 h = ((cf::CfObjectActor*)this->mPlayer)->CfObject_getMoveSpeedRate();
+            f32 h = this->mPlayer->CfObject_getMoveSpeedRate();
             if (h != 0.0f) {
                 if (gmScene->getFrameDelta() != 0.0f) {
                     f32 scale = gmScene->getFrameDelta();
-                    f32 h2 = ((cf::CfObjectActor*)this->mPlayer)->CfObject_getMoveSpeedRate();
-                    aiActionUpdateEntriesDelta(&this->mPlayer->mField3380,
+                    f32 h2 = this->mPlayer->CfObject_getMoveSpeedRate();
+                    aiActionUpdateEntriesDelta(&static_cast<cf::CAIAction&>(*this->mPlayer),
                                   h2 * scale / 30.0f);
                 }
             }
@@ -511,7 +494,7 @@ void cf::CtrlAct::parseActEntry() {
     // returns.
     {
         // Retail pins mPlayer in r29 across this whole cascade.
-        cf::CfObjectActor* p = ((cf::CfObjectActor*)this->mPlayer);
+        cf::CfObjectActor* p = this->mPlayer;
         u32 gate9 = *(u32*)((cf::CObjectState*)p->CActorState::unk4)->getStateData();
         if (testActorStatus(p, &gate9, 9) == 0) {
             u32 gateA = *(u32*)((cf::CObjectState*)p->CActorState::unk4)->getStateData();
@@ -526,7 +509,7 @@ void cf::CtrlAct::parseActEntry() {
                             if (testActorStatus(p, &gate14, 0x14) == 0) {
                                 u32 gate1F = *(u32*)((cf::CObjectState*)p->CActorState::unk4)->getStateData();
                                 if (testActorStatus(p, &gate1F, 0x1f) == 0 &&
-                                    ((CtrlActPlayerView*)p)->mField3594 == 0) {
+                                    p->ring.queue.count == 0) {
                                     return;
                                 }
                             }
@@ -544,15 +527,13 @@ void cf::CtrlAct::parseActEntry() {
     memset(&entry, 0, sizeof(entry));
     memset(buf34, 0, sizeof(buf34));
 
-    if (aiFetchAction(&this->mPlayer->mField3380, &entry) == 0) {
+    if (aiFetchAction(&static_cast<cf::CAIAction&>(*this->mPlayer), &entry) == 0) {
         // No fresh entry: re-validate the current action state.
         if (!(entry.entry.flags & 0x20)) {
             // L_3460: compare the owner's id probe against the stale entry.
-            if (((cf::CfObjectActor*)this->mPlayer)->CObjectParam_getSelfObjectId() != (int)entry.unk00) {
+            if (this->mPlayer->CObjectParam_getSelfObjectId() != (int)entry.unk00) {
                 if (entry.entry.flags & 0x400) {
-                    this->mPlayer->table->method70(
-                        this->mPlayer->mField3ED4,
-                        (void*)(uintptr_t)entry.unk00);
+                    this->mPlayer->mSubObj38->rebindHandler(entry.unk00);
                 }
             }
             return;
@@ -560,18 +541,18 @@ void cf::CtrlAct::parseActEntry() {
         u32 st = entry.unk1C;
         if ((st - 4 <= 2 || st == 0xa)) {
             // L_3370: cancel the action.
-            this->mPlayer->mField3E6C &= ~0x20;
+            this->mPlayer->trailer.entry.flags &= ~0x20;
             entry.unk18->unk7C = 0.0f;
-            ((cf::CfObjectActor*)this->mPlayer)->setAnimModeArgs(0x31, 0, -1, 1);
-            aiActionClearBlockADC(&this->mPlayer->mField3380);
+            this->mPlayer->setAnimModeArgs(0x31, 0, -1, 1);
+            aiActionClearBlockADC(&static_cast<cf::CAIAction&>(*this->mPlayer));
         } else if (st == 2) {
             // L_33B8: restart via command gates 0x806/0x10/0x18.
-            u32 c1 = *(u32*)((cf::CObjectState*)((cf::CfObjectActor*)this->mPlayer)->CActorState::unk4)->getStateData();
+            u32 c1 = *(u32*)((cf::CObjectState*)this->mPlayer->CActorState::unk4)->getStateData();
             if (testActorStatus(this->mPlayer, &c1, 0x806) == 0 &&
-                ((cf::CfObjectActor*)this->mPlayer)->CBattleState_isStatusActive(0x10) == 0) {
-                u32 c2 = *(u32*)((cf::CObjectState*)((cf::CfObjectActor*)this->mPlayer)->CActorState::unk4)->getStateData();
+                this->mPlayer->CBattleState_isStatusActive(0x10) == 0) {
+                u32 c2 = *(u32*)((cf::CObjectState*)this->mPlayer->CActorState::unk4)->getStateData();
                 if (testActorStatus(this->mPlayer, &c2, 0x18) == 0) {
-                    ((cf::CfObjectActor*)this->mPlayer)->setAnimModeArgs(0x11, 0, -1, 1);
+                    this->mPlayer->setAnimModeArgs(0x11, 0, -1, 1);
                 }
             }
         }
@@ -583,58 +564,38 @@ void cf::CtrlAct::parseActEntry() {
             return;
         }
         // Rebuild the +0x2A4 action-state block from the entry.
-        CtrlActSub2A4* sub = (CtrlActSub2A4*)((cf::CfObjectActor*)this->mPlayer)->CActorParam_getMoveRecord();
-        sub->mField0 = 0;
-        sub->mField4 = 0;
-        sub->mField48 = 0;
-        sub->mField4C = -1;
-        sub->mField50 = 0;
-        sub->mField54 = 0.0f;
-        sub->mField58 = 0.0f;
-        sub->mField5C = 0.0f;
-        sub->mField60 = 0.0f;
-        sub->mField64 = 0.0f;
-        sub->mField7C = 0;
-        sub->mField80 = 0;
-        sub->mFieldB8 = 0;
-        sub->mField68 = 0.0f;
-        sub->mField6C = 0.0f;
-        sub->mField70 = 0;
-        sub->mField72 = 0;
-        memset((u8*)sub + 8, 0, 0x40);
-        memset(sub->_84, 0, sizeof(sub->_84));
-        sub->mField74 = 0;
-        sub->mField78 = 0;
-        sub->mField4 = entry.unk00;
-        sub->mField50 = (u32)entry.unk18;
+        cf::CActorParam_UnkStruct1* sub = this->mPlayer->CActorParam_getMoveRecord();
+        sub->init();
+        sub->unk4 = entry.unk00;
+        sub->unk50 = entry.unk18;
 
-        CtrlActAtkParam* ap = (CtrlActAtkParam*)sub->mField50;
-        if (this->mPlayer->mField3F00 & 2) {
+        cf::CAttackParam* ap = sub->unk50;
+        if (this->mPlayer->unk64 & 2) {
             if (entry.entry.action.b9 >= 5 && entry.entry.action.b9 <= 0xc) {
-                sub->mField48 = ap->mField76 + 7;
-                sub->mField78 |= 0x40000800;
+                sub->unk48 = ap->unk76 + 7;
+                sub->mFlagsArray[1].flags |= 0x40000800;
             } else {
-                sub->mField48 = ap->mField76 + 0x10;
-                if ((this->mPlayer->mField3F00 & 4) && ap->mField42 == 1) {
-                    sub->mField78 |= 0x40000800;
+                sub->unk48 = ap->unk76 + 0x10;
+                if ((this->mPlayer->unk64 & 4) && ap->unk42 == 1) {
+                    sub->mFlagsArray[1].flags |= 0x40000800;
                 } else {
-                    sub->mField78 |= 0x40000400;
+                    sub->mFlagsArray[1].flags |= 0x40000400;
                 }
             }
         } else {
-            sub->mField48 = ap->mField76 + 0x10;
-            if ((this->mPlayer->mField3F00 & 4) && ap->mField42 == 1) {
-                sub->mField78 |= 0x40000800;
+            sub->unk48 = ap->unk76 + 0x10;
+            if ((this->mPlayer->unk64 & 4) && ap->unk42 == 1) {
+                sub->mFlagsArray[1].flags |= 0x40000800;
             } else {
-                sub->mField78 |= 0x40000400;
+                sub->mFlagsArray[1].flags |= 0x40000400;
             }
         }
-        if (ap->mField78 & 0x8000) {
-            ((cf::CfObjectActor*)this->mPlayer)->CfObjectMove_setTargetC4Arg(1);
+        if (ap->unk78 & 0x8000) {
+            this->mPlayer->CfObjectMove_setTargetC4Arg(1);
         }
-        u32 g806 = *(u32*)((cf::CObjectState*)((cf::CfObjectActor*)this->mPlayer)->CActorState::unk4)->getStateData();
+        u32 g806 = *(u32*)((cf::CObjectState*)this->mPlayer->CActorState::unk4)->getStateData();
         if (testActorStatus(this->mPlayer, &g806, 0x806) == 0) {
-            ((cf::CfObjectActor*)this->mPlayer)->setAnimModeArgs(0x11, 0, -1, 1);
+            this->mPlayer->setAnimModeArgs(0x11, 0, -1, 1);
             cf::CAttackParam* eo = entry.unk18;
             eo->unk7C = eo->unk2C;
             void* bm = cf::CBattleManager::getInstance();
@@ -657,23 +618,23 @@ void cf::CtrlAct::parseActEntry() {
         break;
     case 4:
         MapFx_ResolveOwner(findObjectById((int)entry.unk00));
-        ((cf::CfObjectActor*)this->mPlayer)->setAnimModeArgs(0x1b, 0, 4, 1);
+        this->mPlayer->setAnimModeArgs(0x1b, 0, 4, 1);
         break;
     case 5: {
         void* src = MapFx_ResolveOwner(findObjectById((int)entry.unk00));
-        ((cf::CfObjectActor*)this->mPlayer)->setAnimModeArgs(0x1b, 0, 1, 1);
+        this->mPlayer->setAnimModeArgs(0x1b, 0, 1, 1);
         CCharVoiceMan_EnqueueCtrlActVoiceA(this->mPlayer, src);
         break;
     }
     case 6: {
         void* src = MapFx_ResolveOwner(findObjectById((int)entry.unk00));
-        ((cf::CfObjectActor*)this->mPlayer)->setAnimModeArgs(0x1b, 0, 0, 1);
+        this->mPlayer->setAnimModeArgs(0x1b, 0, 0, 1);
         CCharVoiceMan_EnqueueCtrlActVoiceB(this->mPlayer, src);
         break;
     }
     case 7: {
         void* src = MapFx_ResolveOwner(findObjectById((int)entry.unk00));
-        ((cf::CfObjectActor*)this->mPlayer)->setAnimModeArgs(0x1b, 0, 2, 1);
+        this->mPlayer->setAnimModeArgs(0x1b, 0, 2, 1);
         CCharVoiceMan_EnqueueCtrlActVoiceC(this->mPlayer, src);
         break;
     }
@@ -699,7 +660,7 @@ void cf::CtrlAct::parseActEntry() {
         break;
     case 13:
         dispatchItemLoad(this->mPlayer, 0x1c0);
-        if (((cf::CfObjectActor*)this->mPlayer)->CBattleState_isStatusActive(0xb) != 0) {
+        if (this->mPlayer->CBattleState_isStatusActive(0xb) != 0) {
             ctrlActSetupActionKind(this, 0xa, 0);
         } else {
             ctrlActSetupActionKind(this, 4, 0);
@@ -728,7 +689,7 @@ void cf::CtrlAct::parseActEntry() {
     case 19: {
         void* t = MapFx_ResolveOwner(findObjectById((int)entry.unk00));
         if (t != NULL) {
-            ((CtrlActSrc*)t)->mField3388 |= 8;
+            ((cf::CfObjectActor*)t)->ring.unk4 |= 8;
         }
         break;
     }
@@ -738,7 +699,7 @@ void cf::CtrlAct::parseActEntry() {
         req.unk20 = 60.0f;
         req.unk0C = 0x111;
         cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-        bm->runBattleEvent((cf::CfObjectActor*)this->mPlayer, &req, 0);
+        bm->runBattleEvent(this->mPlayer, &req, 0);
         break;
     }
     case 21: {
@@ -747,22 +708,21 @@ void cf::CtrlAct::parseActEntry() {
         req.unk20 = 60.0f;
         req.unk0C = 0x112;
         cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-        bm->runBattleEvent((cf::CfObjectActor*)this->mPlayer, &req, 0);
+        bm->runBattleEvent(this->mPlayer, &req, 0);
         break;
     }
     case 22: {
-        cf::CArtsSet* base = ((cf::CfObjectActor*)this->mPlayer)->CActorParam_getArtsSet();
-        cf::CAttackParam* p =
-            (cf::CAttackParam*)base->getArtsParamByIdx(entry.unk12);
+        cf::CArtsSet* base = this->mPlayer->CActorParam_getArtsSet();
+        cf::CAttackParam* p = base->getArtsParamByIdx(entry.unk12);
         p->unk80 = p->getArtsGaugeMax();
         break;
     }
     case 23: {
-        if ((this->mPlayer->mField3F00 & 4) == 0) {
+        if ((this->mPlayer->unk64 & 4) == 0) {
             break;
         }
         void* arg =
-            (this->mPlayer != NULL) ? (void*)&static_cast<cf::CfObjectMove&>(*((cf::CfObjectActor*)this->mPlayer)) : NULL;
+            (this->mPlayer != NULL) ? (void*)&static_cast<cf::CfObjectMove&>(*this->mPlayer) : NULL;
         CtrlActChainObj* obj = (CtrlActChainObj*)getEffOwner(arg);
         void* o2 = CPartsChange_GetActorTable();
         if (CPartsChange_FindActorById(o2, obj->mField45C0) != NULL) {
@@ -771,7 +731,7 @@ void cf::CtrlAct::parseActEntry() {
         break;
     }
     case 24: {
-        if ((this->mPlayer->mField3F00 & 4) == 0) {
+        if ((this->mPlayer->unk64 & 4) == 0) {
             break;
         }
         void* bm = cf::CBattleManager::getInstance();
@@ -802,8 +762,8 @@ int cf::CtrlAct::dispatchEntry(cf::CAIActionSlot* entry) {
     // this->mPlayer is re-read at every use site (no cached local) so the
     // compiler reloads it per block like the retail code; the casts only
     // select real virtual dispatch through the cf::CfObjectActor interface.
-    CtrlActSub2A4* sub = (CtrlActSub2A4*)((cf::CfObjectActor*)this->mPlayer)->CActorParam_getMoveRecord();
-    sub->mField4 = entry->unk00;
+    cf::CActorParam_UnkStruct1* sub = this->mPlayer->CActorParam_getMoveRecord();
+    sub->unk4 = entry->unk00;
     int kind = 0;
     cf::CfObjectActor* p;
     u8 b = entry->entry.action.b9;
@@ -813,20 +773,20 @@ int cf::CtrlAct::dispatchEntry(cf::CAIActionSlot* entry) {
     }
     int ok = 1;
     {
-        p = ((cf::CfObjectActor*)this->mPlayer);
+        p = this->mPlayer;
         u32 local14;
         if (testActorStatus(p,
                           (u32*)(local14 = *(u32*)((cf::CObjectState*)p->cf::CActorState::unk4)->getStateData(), &local14),
                           9)
             == 0) {
-            p = ((cf::CfObjectActor*)this->mPlayer);
+            p = this->mPlayer;
             u32 local10;
             if (testActorStatus(p,
                               (u32*)(local10 = *(u32*)((cf::CObjectState*)p->cf::CActorState::unk4)->getStateData(),
                                      &local10),
                               6)
                 == 0) {
-                p = ((cf::CfObjectActor*)this->mPlayer);
+                p = this->mPlayer;
                 u32 localC;
                 if (testActorStatus(p,
                                   (u32*)(localC = *(u32*)((cf::CObjectState*)p->cf::CActorState::unk4)->getStateData(),
@@ -850,54 +810,28 @@ int cf::CtrlAct::dispatchEntry(cf::CAIActionSlot* entry) {
     if (testActorStatus(src, &local8, 0x100000) == 0) {
         return 0;
     }
-    if (src == ((cf::CfObjectActor*)this->mPlayer)) {
-        ((cf::CfObjectActor*)this->mPlayer)->CObjectParam_signalActionEnd(0);
+    if (src == this->mPlayer) {
+        this->mPlayer->CObjectParam_signalActionEnd(0);
         return 0;
     }
     if (atkIndex >= 0) {
         this->mField4 |= 2;
-        void* base = ((cf::CfObjectActor*)this->mPlayer)->CActorParam_getArtsSlotIds();
-        CtrlActAtkParam* atk =
-            (CtrlActAtkParam*)getAtkParam(base, atkIndex);
-        CtrlActSub2A4* state = (CtrlActSub2A4*)((cf::CfObjectActor*)this->mPlayer)->CActorParam_getMoveRecord();
-        state->mField0 = 0;
-        // Local pin: forces the single 0.0f load (fused with the
-        // -1 in r0 as the sda21 base) to sit here like retail.
-        f32 fCon = 0.0f;
-        state->mField4 = 0;
-        state->mField48 = 0;
-        state->mField4C = -1;
-        state->mField50 = 0;
-        state->mField54 = fCon;
-        state->mField58 = fCon;
-        state->mField5C = fCon;
-        state->mField60 = fCon;
-        state->mField64 = fCon;
-        state->mField7C = 0;
-        state->mField80 = 0;
-        state->mFieldB8 = 0;
-        state->mField68 = fCon;
-        state->mField6C = fCon;
-        state->mField70 = 0;
-        state->mField72 = 0;
-        memset(&state->mField8, 0, 0x40);
-        // _84 rides 2 bytes low in this decl (unnamed 0x82-0x83 pad not
-        // modelled); [2] recovers the exact retail +0x84 base.
-        memset(&state->_84[2], 0, 0x34);
-        state->mField74 = 0;
-        state->mField78 = 0;
-        state->mField50 = (u32)entry->unk18;
-        state->mField4 = entry->unk00;
-        int atkCount = atk->mField76 + 1;
+        void* base = this->mPlayer->CActorParam_getArtsSlotIds();
+        cf::CAttackParam* atk = getAtkParam(base, atkIndex);
+        cf::CActorParam_UnkStruct1* state = this->mPlayer->CActorParam_getMoveRecord();
+        state->init();
+        state->unk50 = entry->unk18;
+        state->unk4 = entry->unk00;
+        int atkCount = atk->unk76 + 1;
         this->mField18 = atkCount;
-        state->mField48 = atkCount;
+        state->unk48 = atkCount;
         // kind selects extra bits in the 0x78 flag word: base 0x40000200,
         // 0x54 -> |0x42000000, 0x55 -> |0x41000000 (retail constants).
-        state->mField78 |= 0x40000200;
+        state->mFlagsArray[1].flags |= 0x40000200;
         if (kind == 0x54) {
-            state->mField78 |= 0x42000000;
+            state->mFlagsArray[1].flags |= 0x42000000;
         } else if (kind == 0x55) {
-            state->mField78 |= 0x41000000;
+            state->mFlagsArray[1].flags |= 0x41000000;
         }
     } else {
         ok = 0;
@@ -913,193 +847,78 @@ int cf::CtrlAct::dispatchEntry(cf::CAIActionSlot* entry) {
 // virtuals run before the block is committed.
 int cf::CtrlAct::runArtsAttack(cf::CAIActionSlot* entry) {
     s16 atkIndex = entry->unk12;
-    CtrlActSrc* src = (CtrlActSrc*)MapFx_ResolveOwner(findObjectById((int)entry->unk00));
-    // Each arts-set lookup reloads this->mPlayer fresh (scoped locals):
-    // retail issues two separate lwz 0x5c(r29) + slot-0x27C dispatches here,
-    // so the player load must not be CSE'd across the two statements.
-    int arts;
-    {
-        CtrlActPlayerView* p = this->mPlayer;
-        arts = getArtsSlotByFlatIdx(((cf::CfObjectActor*)p)->CActorParam_getArtsSet(), atkIndex);
+    cf::CfObjectActor* src = (cf::CfObjectActor*)MapFx_ResolveOwner(findObjectById((int)entry->unk00));
+    int arts = getArtsSlotByFlatIdx(this->mPlayer->CActorParam_getArtsSet(), atkIndex);
+    cf::CAttackParam* atk = this->mPlayer->CActorParam_getArtsSet()->getArtsParamByIdx(atkIndex);
+    if (arts == 0) {
+        return 0;
     }
-    CtrlActAtkParam* atk;
-    {
-        CtrlActPlayerView* p2 = this->mPlayer;
-        atk = (CtrlActAtkParam*)((cf::CfObjectActor*)p2)->CActorParam_getArtsSet()->getArtsParamByIdx(atkIndex);
-    }
-    if (arts == 0 || src == 0) {
+    if (src == 0) {
         return 0;
     }
     {
-        u32 local = *(u32*)((cf::CObjectState*)((cf::CfObjectActor*)src)->CActorState::unk4)->getStateData();
+        u32 local = *(u32*)((cf::CObjectState*)src->CActorState::unk4)->getStateData();
         if (testActorStatus(src, &local, 0x100000) == 0) {
             return 0;
         }
     }
-    void* bm = cf::CBattleManager::getInstance();
-    if (((cf::CBattleManager*)bm)->CBattleMan_FetchVisionObj() != 0) {
-        cf::CVisionSub* bs = ((cf::CBattleManager*)bm)->CBattleMan_FetchVisionObj();
-        if ((bs->field_824 & 0x100000) == 0
-            && installVisionStateCallback(&((CtrlActBattleSubView*)bs)->mField219C, this->mPlayer) != 0) {
+    if (cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj() != 0) {
+        if ((cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj()->field_824 & 0x100000) == 0
+            && installVisionStateCallback(&cf::CBattleManager::getInstance()->mVision, this->mPlayer) != 0) {
             return 0;
         }
     }
-    CtrlActSub2A4* sub = (CtrlActSub2A4*)((cf::CfObjectActor*)this->mPlayer)->CActorParam_getMoveRecord();
-    bm = cf::CBattleManager::getInstance();
-    if (((cf::CBattleManager*)bm)->CBattleMan_FetchVisionObj() != 0
-        && (((cf::CBattleManager*)bm)->CBattleMan_FetchVisionObj())->field_00
-               == this->mPlayer->mField3F10) {
+    cf::CActorParam_UnkStruct1* sub = this->mPlayer->CActorParam_getMoveRecord();
+    cf::CVisionSub* vs = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+    if (vs != 0 && vs->field_00 == this->mPlayer->field_0x74) {
         // battle target matches: keep the existing block
-    } else if ((sub->mField78 & 0x10000000) == 0) {
+    } else if ((sub->mFlagsArray[1].flags & 0x08000000) == 0) {
         // fresh state block
-        sub->mField0 = 0;
-        // Local pin: forces the single 0.0f load (fused with the
-        // -1 in r0 as the sda21 base) to sit here like retail.
-        f32 fCon = 0.0f;
-        sub->mField4 = 0;
-        sub->mField48 = 0;
-        sub->mField4C = -1;
-        sub->mField50 = 0;
-        sub->mField54 = fCon;
-        sub->mField58 = fCon;
-        sub->mField5C = fCon;
-        sub->mField60 = fCon;
-        sub->mField64 = fCon;
-        sub->mField7C = 0;
-        sub->mField80 = 0;
-        sub->mFieldB8 = 0;
-        sub->mField68 = fCon;
-        sub->mField6C = fCon;
-        sub->mField70 = 0;
-        sub->mField72 = 0;
-        memset((u8*)sub + 8, 0, 0x40);
-        memset(&sub->_84[2], 0, 0x34);
-        sub->mField74 = 0;
-        sub->mField78 = 0;
+        sub->init();
     }
-    sub->mField50 = (u32)entry->unk18;
-    sub->mField4 = entry->unk00;
-    if ((this->mPlayer->mField3F00 & 2) && entry->entry.action.b9 >= 5
+    sub->unk50 = entry->unk18;
+    sub->unk4 = entry->unk00;
+    if ((this->mPlayer->unk64 & 2) && 5 <= entry->entry.action.b9
         && entry->entry.action.b9 <= 0xc) {
-        int count = atk->mField76 + 7;
+        int count = atk->unk76 + 7;
         this->mField18 = count;
-        sub->mField48 = count;
-        sub->mField78 |= 0x40008000;
+        sub->unk48 = count;
+        sub->mFlagsArray[1].flags |= 0x40000800;
     } else {
-        int count = atk->mField76 + 0x10;
+        int count = atk->unk76 + 0x10;
         this->mField18 = count;
-        sub->mField48 = count;
-        if ((this->mPlayer->mField3F00 & 4) && atk->mField42 == 1) {
-            sub->mField78 |= 0x40008000;
+        sub->unk48 = count;
+        if ((this->mPlayer->unk64 & 4) && (s32)atk->unk42 == 1) {
+            sub->mFlagsArray[1].flags |= 0x40000800;
         } else {
-            sub->mField78 |= 0x40004000;
+            sub->mFlagsArray[1].flags |= 0x40000400;
         }
     }
     // Snapshot the block while probing the arts container and battle state.
-    // Snapshot: written as explicit member-wise assignments (not a whole-
-    // struct assign) because retail lowers the save/restore per member with
-    // natural typed accesses (lha/lhz/lfs), which MWCC's block-move lowering
-    // would never produce.
-    // Snapshot the block while probing the arts container and battle state.
-    // Snapshot: written as explicit member-wise assignments because MWCC's
-    // whole-struct block-move lowering diverges from retail's spill shape.
-    CtrlActSub2A4 snapshot;
-    snapshot.mFieldB8 = sub->mFieldB8;
-    snapshot.mField80 = sub->mField80;
-    snapshot.mField7C = sub->mField7C;
-    snapshot.mField78 = sub->mField78;
-    snapshot.mField74 = sub->mField74;
-    snapshot.mField72 = sub->mField72;
-    snapshot.mField70 = sub->mField70;
-    snapshot.mField6C = sub->mField6C;
-    snapshot.mField68 = sub->mField68;
-    snapshot.mField64 = sub->mField64;
-    snapshot.mField60 = sub->mField60;
-    snapshot.mField5C = sub->mField5C;
-    snapshot.mField58 = sub->mField58;
-    snapshot.mField54 = sub->mField54;
-    snapshot.mField50 = sub->mField50;
-    snapshot.mField4C = sub->mField4C;
-    snapshot.mField48 = sub->mField48;
-    snapshot.mField44 = sub->mField44;
-    snapshot.mField40 = sub->mField40;
-    snapshot.mField3C = sub->mField3C;
-    snapshot.mField38 = sub->mField38;
-    snapshot.mField34 = sub->mField34;
-    snapshot.mField30 = sub->mField30;
-    snapshot.mField2C = sub->mField2C;
-    snapshot.mField28 = sub->mField28;
-    snapshot.mField24 = sub->mField24;
-    snapshot.mField20 = sub->mField20;
-    snapshot.mField1C = sub->mField1C;
-    snapshot.mField18 = sub->mField18;
-    snapshot.mField14 = sub->mField14;
-    snapshot.mField10 = sub->mField10;
-    snapshot.mFieldC = sub->mFieldC;
-    snapshot.mField8 = sub->mField8;
-    snapshot.mField4 = sub->mField4;
-    snapshot.mField0 = sub->mField0;
-    if (((cf::CfObjectActor*)this->mPlayer)->CBattleState_isStatusActive(0xeb) != 0) {
-        ((ArtsTable*)this->mPlayer->mField8)
-            ->method20(&this->mPlayer->mField8, 0xeb);
+    cf::CActorParam_UnkStruct1 snapshot(*sub);
+    if (this->mPlayer->CBattleState_isStatusActive(0xeb) != 0) {
+        this->mPlayer->CBattleState_clearStatusId(0xeb);
         return 1;
     }
-    if (isBattleEventKind3(atk->mField48) != 0) {
-        if (this->mPlayer->mField1530 != 0) {
+    if (isBattleEventKind3(atk->unk48) != 0) {
+        if (this->mPlayer->unk1528 != 0) {
             u8 v = (((cf::CBattleManager*)cf::CBattleManager::getInstance())->mChain.mHead.field_2);
-            if (v < 1 || v > 0x18) {
-                if ((this->mPlayer->mField3E6C & 0x1000) == 0
-                    && this->mPlayer->mField1530 == atk->mField48) {
-                    ((ArtsTable*)this->mPlayer->mField8)->method20(
-                        &this->mPlayer->mField8, this->mPlayer->mField1530);
+            if ((1 <= v && v <= 0x18) == 0) {
+                if ((this->mPlayer->trailer.entry.flags & 0x1000) == 0
+                    && this->mPlayer->unk1528 == atk->unk48) {
+                    this->mPlayer->CBattleState_clearStatusId(this->mPlayer->unk1528);
                     return 1;
                 }
             }
-            if (this->mPlayer->mField1530 == 0xea
-                && atk->mField48 == 0xea) {
-                ((ArtsTable*)this->mPlayer->mField8)->method20(
-                    &this->mPlayer->mField8, this->mPlayer->mField1530);
+            if (this->mPlayer->unk1528 == 0xea
+                && atk->unk48 == 0xea) {
+                this->mPlayer->CBattleState_clearStatusId(this->mPlayer->unk1528);
                 return 1;
             }
-            ((ArtsTable*)this->mPlayer->mField8)->method20(
-                &this->mPlayer->mField8, this->mPlayer->mField1530);
+            this->mPlayer->CBattleState_clearStatusId(this->mPlayer->unk1528);
         }
     }
-    sub->mField0 = snapshot.mField0;
-    sub->mField4 = snapshot.mField4;
-    sub->mField8 = snapshot.mField8;
-    sub->mFieldC = snapshot.mFieldC;
-    sub->mField10 = snapshot.mField10;
-    sub->mField14 = snapshot.mField14;
-    sub->mField18 = snapshot.mField18;
-    sub->mField1C = snapshot.mField1C;
-    sub->mField20 = snapshot.mField20;
-    sub->mField24 = snapshot.mField24;
-    sub->mField28 = snapshot.mField28;
-    sub->mField2C = snapshot.mField2C;
-    sub->mField30 = snapshot.mField30;
-    sub->mField34 = snapshot.mField34;
-    sub->mField38 = snapshot.mField38;
-    sub->mField3C = snapshot.mField3C;
-    sub->mField40 = snapshot.mField40;
-    sub->mField44 = snapshot.mField44;
-    sub->mField48 = snapshot.mField48;
-    sub->mField4C = snapshot.mField4C;
-    sub->mField50 = snapshot.mField50;
-    sub->mField54 = snapshot.mField54;
-    sub->mField58 = snapshot.mField58;
-    sub->mField5C = snapshot.mField5C;
-    sub->mField60 = snapshot.mField60;
-    sub->mField64 = snapshot.mField64;
-    sub->mField68 = snapshot.mField68;
-    sub->mField6C = snapshot.mField6C;
-    sub->mField70 = snapshot.mField70;
-    sub->mField72 = snapshot.mField72;
-    sub->mField74 = snapshot.mField74;
-    sub->mField78 = snapshot.mField78;
-    sub->mField7C = snapshot.mField7C;
-    sub->mField80 = snapshot.mField80;
-    sub->mFieldB8 = snapshot.mFieldB8;
+    *sub = snapshot;
     if (this->vfunc80() == 0) {
         return 0;
     }
@@ -1119,7 +938,7 @@ int cf::CtrlAct::handleActKind() {
         this->mField14 = 0.0f;
         return 1;
     }
-    if (((cf::CfObjectActor*)this->mPlayer)->CfObject_getMoveSpeedRate()
+    if (this->mPlayer->CfObject_getMoveSpeedRate()
         == 0.0f) {
         this->mField14 = 0.0f;
         return 1;
@@ -1127,13 +946,13 @@ int cf::CtrlAct::handleActKind() {
     {
         // Retail colors this gate's player cache into r30 (or r3,r30,r30
         // move before the call).
-        cf::CfObjectActor* player = ((cf::CfObjectActor*)this->mPlayer);
+        cf::CfObjectActor* player = this->mPlayer;
         u32 local = *(u32*)((cf::CObjectState*)player->CActorState::unk4)->getStateData();
         if (testActorStatus(player, &local, 0x1000) != 0) {
             return 0;
         }
     }
-    if (((cf::CfObjectActor*)this->mPlayer)->checkStateFlags(4) != 0) {
+    if (this->mPlayer->checkStateFlags(4) != 0) {
         return 0;
     }
     this->mField74 &= 0xEC3F;
@@ -1177,7 +996,7 @@ int cf::CtrlAct::handleActKind() {
         break;
     case 9:
     case 0xa: {
-        u32 local = *(u32*)((cf::CObjectState*)((cf::CfObjectActor*)this->mPlayer)->CActorState::unk4)->getStateData();
+        u32 local = *(u32*)((cf::CObjectState*)this->mPlayer->CActorState::unk4)->getStateData();
         if (testActorStatus(this->mPlayer, &local, 0x807) == 0) {
             memset(&this->mPos30, 0, 0x2c);
             requestItemLoad(reinterpret_cast<CfMapItemLoader*>(this->mPlayer), 0x40);
@@ -1200,7 +1019,7 @@ int cf::CtrlAct::handleActKind() {
     // anchor to the player; when the scaled height probe says the action is
     // close (kinds 4/0xA exempt), clear the state block and give up.
     int close = 0;
-    ml::CVec3* pos = ((cf::CfObjectActor*)this->mPlayer)->CfObject_getPosVector();
+    ml::CVec3* pos = this->mPlayer->CfObject_getPosVector();
     ml::CVec3 diff;
     nw4r::math::VEC3Sub((nw4r::math::VEC3*)&diff,
                         (const nw4r::math::VEC3*)pos,
@@ -1221,7 +1040,7 @@ int cf::CtrlAct::handleActKind() {
     if (kind != 4 && kind != 0xa && mag2 < thresh) {
         close = 1;
     }
-    ml::CVec3* pos2 = ((cf::CfObjectActor*)this->mPlayer)->CfObject_getPosVector();
+    ml::CVec3* pos2 = this->mPlayer->CfObject_getPosVector();
     this->mField3C = pos2->x;
     this->mField40 = pos2->y;
     this->mField44 = pos2->z;
@@ -1232,7 +1051,7 @@ int cf::CtrlAct::handleActKind() {
     }
     // Facing-clearance gate: 0x3F00 bit 1 picks the height-clearance probe,
     // otherwise the facing-clearance probe; either failure clears the state.
-    u32 flags = this->mPlayer->mField3F00;
+    u32 flags = this->mPlayer->unk64;
     if (flags & 2) {
         if (testHeightGap(this, 0) != 0) {
             this->mField14 = 0.0f;
@@ -1246,10 +1065,10 @@ int cf::CtrlAct::handleActKind() {
         }
     }
     {
-        u32 local = *(u32*)((cf::CObjectState*)((cf::CfObjectActor*)this->mPlayer)->CActorState::unk4)->getStateData();
+        u32 local = *(u32*)((cf::CObjectState*)this->mPlayer->CActorState::unk4)->getStateData();
         if (testActorStatus(this->mPlayer, &local, 0x4000) == 0
-            && ((cf::CfObjectActor*)this->mPlayer)->CBattleState_isStatusActive(6) == 0
-            && ((cf::CfObjectActor*)this->mPlayer)->CBattleState_isStatusActive(0xcd) == 0) {
+            && this->mPlayer->CBattleState_isStatusActive(6) == 0
+            && this->mPlayer->CBattleState_isStatusActive(0xcd) == 0) {
             // arts container clear
         } else {
             this->mField14 = 0.0f;
@@ -1266,7 +1085,7 @@ void setupActTimer(cf::CtrlAct* self) {
     // gate player cache ->r29. Every access goes through the local copy so
     // the raw parameter itself is never colored; clear blocks deliberately
     // re-read s->mPlayer after memset (retail reloads 0x5c(r30) there).
-    CtrlActSrc* src;
+    cf::CfObjectActor* src;
     cf::CtrlAct* s = self;
     cf::CfObjectActor* player = ((cf::CfObjectActor*)s->mPlayer);
     u32 local = *(u32*)((cf::CObjectState*)player->CActorState::unk4)->getStateData();
@@ -1278,7 +1097,7 @@ void setupActTimer(cf::CtrlAct* self) {
     void* t = MapFx_ResolveOwner(
         findObjectById(((cf::CfObjectActor*)s->mPlayer)->CObjectParam_getSelfObjectId()));
     if (t != 0) {
-        src = (CtrlActSrc*)t;
+        src = (cf::CfObjectActor*)t;
     } else {
         src = 0;
     }
@@ -1292,7 +1111,7 @@ void setupActTimer(cf::CtrlAct* self) {
         // Random-duration action setup: pick the aim/fx state from the
         // player's 0x3F00 bit 1, roll a timer in [D60/D44, 2*D60/D44) and a
         // facing magnitude, then snapshot the source position/facing.
-        u32 flags = s->mPlayer->mField3F00;
+        u32 flags = s->mPlayer->unk64;
         if (((u32)__cntlzw((u32)__cntlzw(flags & 2) >> 5) >> 5) != 0) {
             s->mField14 = 0.5f;
         } else {
@@ -1364,18 +1183,18 @@ void setupActTimer(cf::CtrlAct* self) {
 void progressPhase(cf::CtrlAct* self) {
     // Cached player pointer: MWCC keeps it in a saved register across the
     // state gate.
-    cf::CfObjectActor* player = ((cf::CfObjectActor*)self->mPlayer);
+    cf::CfObjectActor* player = self->mPlayer;
     u32 local = *(u32*)((cf::CObjectState*)player->CActorState::unk4)->getStateData();
     if (testActorStatus(player, &local, 0x807) == 0) {
         memset(&self->mPos30, 0, 0x2c);
         requestItemLoad(reinterpret_cast<CfMapItemLoader*>(self->mPlayer), 0x40);
         return;
     }
-    CtrlActSrc* src;
+    cf::CfObjectActor* src;
     void* t = MapFx_ResolveOwner(
-        findObjectById(((cf::CfObjectActor*)self->mPlayer)->CObjectParam_getSelfObjectId()));
+        findObjectById(self->mPlayer->CObjectParam_getSelfObjectId()));
     if (t != 0) {
-        src = (CtrlActSrc*)t;
+        src = (cf::CfObjectActor*)t;
     } else {
         src = 0;
     }
@@ -1385,7 +1204,7 @@ void progressPhase(cf::CtrlAct* self) {
         return;
     }
     if (self->mFlags58.mPhase == 0) {
-        u32 flags = self->mPlayer->mField3F00;
+        u32 flags = self->mPlayer->unk64;
         if (((u32)__cntlzw((u32)__cntlzw(flags & 2) >> 5) >> 5) != 0) {
             self->mField14 = 0.25f;
         } else {
@@ -1407,7 +1226,7 @@ void progressPhase(cf::CtrlAct* self) {
         self->mField48 = ((cf::CfObjectActor*)src)->CfObject_getMoveHeadAngle();
         self->mField54 = timer;
         self->mField50 = zero8;
-        ml::CVec3* ppos = ((cf::CfObjectActor*)self->mPlayer)->CfObject_getPosVector();
+        ml::CVec3* ppos = self->mPlayer->CfObject_getPosVector();
         ml::CVec3 diff;
         nw4r::math::VEC3Sub((nw4r::math::VEC3*)&diff,
                             (const nw4r::math::VEC3*)ppos,
@@ -1438,7 +1257,7 @@ void progressPhase(cf::CtrlAct* self) {
 // the player or the stored anchor. The common tail walks the action toward
 // the player while the timer is live and re-aims via vf26 + ground probe.
 void rotateActPose(cf::CtrlAct* self) {
-    u32 local = *(u32*)((cf::CObjectState*)((cf::CfObjectActor*)self->mPlayer)->CActorState::unk4)->getStateData();
+    u32 local = *(u32*)((cf::CObjectState*)self->mPlayer->CActorState::unk4)->getStateData();
     if (testActorStatus(self->mPlayer, &local, 0x807) == 0) {
         memset(&self->mPos30, 0, 0x2c);
         requestItemLoad(reinterpret_cast<CfMapItemLoader*>(self->mPlayer), 0x40);
@@ -1446,10 +1265,10 @@ void rotateActPose(cf::CtrlAct* self) {
     }
     // Voice/battle-list resolve of this actor's action source.
     void* t = MapFx_ResolveOwner(
-        findObjectById(((cf::CfObjectActor*)self->mPlayer)->CObjectParam_getSelfObjectId()));
-    CtrlActSrc* src;
+        findObjectById(self->mPlayer->CObjectParam_getSelfObjectId()));
+    cf::CfObjectActor* src;
     if (t != 0) {
-        src = (CtrlActSrc*)t;
+        src = (cf::CfObjectActor*)t;
     } else {
         src = 0;
     }
@@ -1463,7 +1282,7 @@ void rotateActPose(cf::CtrlAct* self) {
         // Placement: walk from the source toward the player, scale by the
         // action parameter, rotate by a random angle and store as mPos30.
         ml::CVec3* sPos = ((cf::CfObjectActor*)src)->CfObject_getPosVector();
-        ml::CVec3* pPos = ((cf::CfObjectActor*)self->mPlayer)->CfObject_getPosVector();
+        ml::CVec3* pPos = self->mPlayer->CfObject_getPosVector();
         ml::CVec3 diff = *(ml::CVec3*)pPos - *(ml::CVec3*)sPos;
         ml::CVec3 dir = diff;
         if (dir.y * dir.y + dir.x * dir.x + dir.z * dir.z ==
@@ -1494,10 +1313,10 @@ void rotateActPose(cf::CtrlAct* self) {
         ml::CVec3* sPos2 = ((cf::CfObjectActor*)src)->CfObject_getPosVector();
         self->mPos30 = *(ml::CVec3*)sPos2 + frame.mOffset;
         // Timer from the distance to the player and the sub-28 height.
-        ml::CVec3* pPos2 = ((cf::CfObjectActor*)self->mPlayer)->CfObject_getPosVector();
+        ml::CVec3* pPos2 = self->mPlayer->CfObject_getPosVector();
         ml::CVec3 dmag = self->mPos30 - *(ml::CVec3*)pPos2;
         f32 dist = PSVECMag((const Vec*)&dmag);
-        u32 flags = self->mPlayer->mField3F00;
+        u32 flags = self->mPlayer->unk64;
         if (((u32)__cntlzw((u32)__cntlzw(flags & 2) >> 5) >> 5) != 0) {
             self->mField14 = 0.5f;
         } else {
@@ -1522,7 +1341,7 @@ void rotateActPose(cf::CtrlAct* self) {
             // Proximity abort: once the source closes on the player or the
             // stored anchor inside the probe radius, end the action.
             ml::CVec3* sp = ((cf::CfObjectActor*)src)->CfObject_getPosVector();
-            ml::CVec3* pp = ((cf::CfObjectActor*)self->mPlayer)->CfObject_getPosVector();
+            ml::CVec3* pp = self->mPlayer->CfObject_getPosVector();
             ml::CVec3 d1 = *(ml::CVec3*)sp - *(ml::CVec3*)pp;
             ml::CVec3 m1 = d1;
             f32 dPlayer = PSVECMag((const Vec*)&m1);
@@ -1533,8 +1352,8 @@ void rotateActPose(cf::CtrlAct* self) {
             if (dPlayer < dSelf) {
                 f32 lim =
                     0.9f *
-                    (self->mPlayer->table->method1C0(self->mPlayer)[0] +
-                     src->mField44D8);
+                    (self->mPlayer->CActorParam_UnkVirtualFunc75()[0] +
+                     src->mColi.field_0x24[3]);
                 if (dPlayer < lim) {
                     self->mField14 = 0.0f;
                     memset(&self->mPos30, 0, 0x2c);
@@ -1550,7 +1369,7 @@ void rotateActPose(cf::CtrlAct* self) {
     }
     // Common tail: decay the timer; while live steer toward the player via
     // vf26 and the ground probe, otherwise reset the state block.
-    ml::CVec3* pp3 = ((cf::CfObjectActor*)self->mPlayer)->CfObject_getPosVector();
+    ml::CVec3* pp3 = self->mPlayer->CfObject_getPosVector();
     ml::CVec3 diff3 = self->mPos30 - *(ml::CVec3*)pp3;
     ml::CVec3 dir3 = diff3;
     if (dir3.y * dir3.y + dir3.x * dir3.x + dir3.z * dir3.z ==
@@ -1568,7 +1387,7 @@ void rotateActPose(cf::CtrlAct* self) {
         return;
     }
     ml::CVec3 scopy = dir3 * 1.0f;
-    ml::CVec3* pp4 = ((cf::CfObjectActor*)self->mPlayer)->CfObject_getPosVector();
+    ml::CVec3* pp4 = self->mPlayer->CfObject_getPosVector();
     ml::CVec3 target = *(ml::CVec3*)pp4 + scopy;
     bool doReset = true;
     if (self->probeTargetReset(&target, 1) == 0) {
@@ -1672,9 +1491,9 @@ void testAimWobble(cf::CtrlAct* act) {
             return;
         }
     }
-    CtrlActSrc* t = (CtrlActSrc*)MapFx_ResolveOwner(
+    cf::CfObjectActor* t = (cf::CfObjectActor*)MapFx_ResolveOwner(
         findObjectById(((cf::CfObjectActor*)act->mPlayer)->CObjectParam_getSelfObjectId()));
-    CtrlActSrc* src;
+    cf::CfObjectActor* src;
     if (t != 0) {
         src = t;
     } else {
@@ -1691,7 +1510,7 @@ void testAimWobble(cf::CtrlAct* act) {
         // timer from the constants, pick the facing direction, then fall into
         // the phase-1 decay.
         {
-            u32 flags = act->mPlayer->mField3F00;
+            u32 flags = act->mPlayer->unk64;
             if (((u32)__cntlzw((u32)__cntlzw(flags & 2) >> 5) >> 5) != 0) {
                 act->mField14 = 0.5f;
             } else {
@@ -1806,9 +1625,9 @@ void stepActMotion(cf::CtrlAct* act) {
             return;
         }
     }
-    CtrlActSrc* t = (CtrlActSrc*)MapFx_ResolveOwner(
+    cf::CfObjectActor* t = (cf::CfObjectActor*)MapFx_ResolveOwner(
         findObjectById(((cf::CfObjectActor*)act->mPlayer)->CObjectParam_getSelfObjectId()));
-    CtrlActSrc* src;
+    cf::CfObjectActor* src;
     if (t != 0) {
         src = t;
     } else {
@@ -1825,7 +1644,7 @@ void stepActMotion(cf::CtrlAct* act) {
         // timer from the constants, pick the facing direction, then fall into
         // the phase-1 decay.
         {
-            u32 flags = act->mPlayer->mField3F00;
+            u32 flags = act->mPlayer->unk64;
             if (((u32)__cntlzw((u32)__cntlzw(flags & 2) >> 5) >> 5) != 0) {
                 act->mField14 = 0.5f;
             } else {
@@ -1900,10 +1719,10 @@ void stepActMotion(cf::CtrlAct* act) {
 void loadActionSrc(cf::CtrlAct* self) {
     // Declared first so MWCC's saved-register coloring matches retail
     // (same idiom as setupActTimer/updateActMain).
-    CtrlActSrc* src;
+    cf::CfObjectActor* src;
     int blocked;
     {
-        u32 local = *(u32*)((cf::CObjectState*)((cf::CfObjectActor*)self->mPlayer)->CActorState::unk4)->getStateData();
+        u32 local = *(u32*)((cf::CObjectState*)self->mPlayer->CActorState::unk4)->getStateData();
         if (testActorStatus(self->mPlayer, &local, 0x807) == 0) {
             memset(&self->mPos30, 0, 0x2c);
             requestItemLoad(reinterpret_cast<CfMapItemLoader*>(self->mPlayer), 0x40);
@@ -1911,9 +1730,9 @@ void loadActionSrc(cf::CtrlAct* self) {
         }
     }
     void* t = MapFx_ResolveOwner(
-        findObjectById(((cf::CfObjectActor*)self->mPlayer)->CObjectParam_getSelfObjectId()));
+        findObjectById(self->mPlayer->CObjectParam_getSelfObjectId()));
     if (t != 0) {
-        src = (CtrlActSrc*)t;
+        src = (cf::CfObjectActor*)t;
     } else {
         src = 0;
     }
@@ -1939,8 +1758,8 @@ void loadActionSrc(cf::CtrlAct* self) {
     v.x = -sin * vx + 0.0f * v.y + cos * vz;
     v.y = 0.0f * vx + 1.0f * v.y + 0.0f * vz;
     v.z = cos * vx + 0.0f * v.y + sin * vz;
-    float* h = self->mPlayer->table->method1C0(self->mPlayer);
-    f32 scale = 0.9f * (h[0] + src->mField44D8);
+    float* h = self->mPlayer->CActorParam_UnkVirtualFunc75();
+    f32 scale = 0.9f * (h[0] + src->mColi.field_0x24[3]);
     v.x = v.x * scale;
     v.y = v.y * scale;
     v.z = v.z * scale;
@@ -1976,8 +1795,8 @@ void loadActionSrc(cf::CtrlAct* self) {
         memset(&self->mPos30, 0, 0x2c);
         requestItemLoad(reinterpret_cast<CfMapItemLoader*>(self->mPlayer), 0x40);
     } else {
-        ((cf::CfObjectActor*)self->mPlayer)->CfObject_setMoveTargetVec(&point);
-        ((cf::CfObjectActor*)self->mPlayer)->CfObject_setMoveYaw(angle);
+        self->mPlayer->CfObject_setMoveTargetVec(&point);
+        self->mPlayer->CfObject_setMoveYaw(angle);
         memset(&self->mPos30, 0, 0x2c);
         requestItemLoad(reinterpret_cast<CfMapItemLoader*>(self->mPlayer), 0x40);
     }
@@ -2110,8 +1929,8 @@ void ctrlActUpdateData70(void* act) {
 // direction into mAngleState (wrapped into (-pi, pi]); otherwise - or with no
 // candidates - pick a random turn.
 void aimNearestFoe(cf::CtrlAct* self) {
-    CtrlActPlayerView* player = self->mPlayer;
-    if (((u32)__cntlzw((u32)__cntlzw(player->mField3F00 & 2) >> 5) >> 5) != 0) {
+    cf::CfObjectActor* player = self->mPlayer;
+    if (((u32)__cntlzw((u32)__cntlzw(player->unk64 & 2) >> 5) >> 5) != 0) {
         void* list[3] = {0, 0};
         f32 mags[3] = {0.0f, 0.0f};
         static const u32 masks[3] = {0x10, 0x100000,
@@ -2126,11 +1945,7 @@ void aimNearestFoe(cf::CtrlAct* self) {
             lst = holder.get();
             int id = lst->findFirstCleanObjectId();
             if (id != 0) {
-                void* actor = findObjectById(id);
-                if (actor != 0) {
-                    actor = (u8*)actor - 0x3E9C;
-                }
-                candidate = actor;
+                candidate = static_cast<cf::CfObjectActor*>((cf::CfObjectMove*)findObjectById(id));
             }
             if (candidate != 0 && candidate != (void*)player) {
                 list[count] = candidate;
@@ -2190,7 +2005,7 @@ void aimNearestFoe(cf::CtrlAct* self) {
 // table (kind 6/5) for the 0x48 base angle, wrap both deltas into (-pi, pi]
 // and latch the chosen delta's sign into the 0x58 angle-state bits.
 void snapFacingAng(cf::CtrlAct* self) {
-    ml::CVec3* pos = ((cf::CfObjectActor*)self->mPlayer)->CfObject_getPosVector();
+    ml::CVec3* pos = self->mPlayer->CfObject_getPosVector();
     ml::CVec3 diff;
     nw4r::math::VEC3Sub((nw4r::math::VEC3*)&diff,
                         (const nw4r::math::VEC3*)pos,
@@ -2236,7 +2051,7 @@ void snapFacingAng(cf::CtrlAct* self) {
     }
 }
 
-int testFacingGap(cf::CtrlAct* self, CtrlActSrc* src) {
+int testFacingGap(cf::CtrlAct* self, cf::CfObjectActor* src) {
     // Facing helper shared by the action handlers. Re-aims the target angle
     // at the action source, wraps the heading into (-pi, pi], latches the
     // heading-band flags into the 0x04 word, then projects a unit circle
@@ -2245,7 +2060,7 @@ int testFacingGap(cf::CtrlAct* self, CtrlActSrc* src) {
     // Retail indexes the facing table with flag-word bits 18-19
     // (rlwinm rX, rX, 10, 28, 29) - the upper half of mParam.
     f32 f31 = gCtrlActFacingAngles[(self->mFlags58.mParam >> 4) & 3];
-    ml::CVec3* ppos = ((cf::CfObjectActor*)self->mPlayer)->CfObject_getPosVector();
+    ml::CVec3* ppos = self->mPlayer->CfObject_getPosVector();
     ml::CVec3* spos = ((cf::CfObjectActor*)src)->CfObject_getPosVector();
     // Retail spills each difference twice (paired store + component
     // copies), reproduced here with an explicit intermediate.
@@ -2253,7 +2068,7 @@ int testFacingGap(cf::CtrlAct* self, CtrlActSrc* src) {
     ml::CVec3 d1 = diff1;
     f32 ang = nw4r::math::Atan2FIdx(diff1.x, diff1.z);
     self->mField10 = 0.024543693f * ang;
-    ml::CVec3* ppos2 = ((cf::CfObjectActor*)self->mPlayer)->CfObject_getPosVector();
+    ml::CVec3* ppos2 = self->mPlayer->CfObject_getPosVector();
     ml::CVec3 diff2 = self->mPos30 - *(ml::CVec3*)ppos2;
     ml::CVec3 d2 = diff2;
     f32 ang2 = nw4r::math::Atan2FIdx(diff2.x, diff2.z);
@@ -2312,7 +2127,7 @@ int testFacingGap(cf::CtrlAct* self, CtrlActSrc* src) {
                   mat.m[1][1] * v.y,
                   mat.m[2][0] * v.x + mat.m[2][2] * v.z);
     ml::CVec3 scaled = v * 1.0f;
-    ml::CVec3* ppos3 = ((cf::CfObjectActor*)self->mPlayer)->CfObject_getPosVector();
+    ml::CVec3* ppos3 = self->mPlayer->CfObject_getPosVector();
     ml::CVec3 sum = *(ml::CVec3*)ppos3 + scaled;
     if (self->probeTargetReset(&sum, 1) == 0) {
         ml::CVec3 offset(0.0f, 1.0f, 0.0f);
@@ -2344,14 +2159,14 @@ int cf::CtrlAct::probeTargetReset(ml::CVec3* out, int flag) { return 0; }
 // the probe - if the tallest hit leaves a gap wider than the threshold the
 // facing is clear (return 0).
 int isMoveBlocked(cf::CtrlAct* self) {
-    if ((self->mPlayer->mField3374 & 0x10000) != 0) {
-        cf::CActParamAnimGame* target = self->mPlayer->mField3F60;
+    if ((self->mPlayer->unk3374 & 0x10000) != 0) {
+        cf::CActParamAnimGame* target = self->mPlayer->mTarget[0];
         if (target != 0 && target->field4F8 > 0.0f) {
             f32 cos = nw4r::math::CosFIdx(self->mFieldC * 40.743664f);
             f32 sin = nw4r::math::SinFIdx(self->mFieldC * 40.743664f);
             ml::CVec3 local(sin, 0.0f, cos);
             ml::CVec3 pos =
-                *((cf::CfObjectActor*)self->mPlayer)->CfObject_getPosVector();
+                *self->mPlayer->CfObject_getPosVector();
             ml::CVec3 sum = pos + local;
             if (ScnRes_VertRayForward_E398(&sum, 0x4a11, 0, 1, 4.0f,
                               lbl_eu_8066AF20) != 0) {
@@ -2395,17 +2210,17 @@ int isMoveBlocked(cf::CtrlAct* self) {
 // flags and the target's 0x4EC bit 8, and latch the result into mField74.
 int testHeightGap(cf::CtrlAct* self, int flag) {
     self->mField74 &= 0xfff1;
-    cf::CActParamAnimGame* target = self->mPlayer->mField3F60;
+    cf::CActParamAnimGame* target = self->mPlayer->mTarget[0];
     if (target != 0) {
     f32 cos = nw4r::math::CosFIdx(self->mFieldC * 40.743664f);
     f32 y;
     f32 z;
-    z = ((cf::CfObjectActor*)self->mPlayer)->CfObject_getPosVector()->z
+    z = self->mPlayer->CfObject_getPosVector()->z
         + 0.8f * cos;
-    y = ((cf::CfObjectActor*)self->mPlayer)->CfObject_getPosVector()->y + 2.0f;
+    y = self->mPlayer->CfObject_getPosVector()->y + 2.0f;
     f32 sin = nw4r::math::SinFIdx(self->mFieldC * 40.743664f);
     ml::CVec3 local;
-    local.x = ((cf::CfObjectActor*)self->mPlayer)->CfObject_getPosVector()->x
+    local.x = self->mPlayer->CfObject_getPosVector()->x
               + 0.8f * sin;
     local.y = y;
     local.z = z;
@@ -2422,7 +2237,7 @@ int testHeightGap(cf::CtrlAct* self, int flag) {
         }
         if (best >= 0) {
             if (((ml::CVec3*)ScnRes_GetEntryHead2_E520(best))->y < 0.0f) {
-                f32 py = ((cf::CfObjectActor*)self->mPlayer)->CfObject_getPosVector()->y;
+                f32 py = self->mPlayer->CfObject_getPosVector()->y;
                 if (bestY <= py) {
                     return 1;
                 }
@@ -2465,7 +2280,7 @@ return 0;
 // resolves the facing from the player's base-facing angle. The common tail
 // decrements the mParam countdown or re-aims through vf23.
 void tickTargetAct(cf::CtrlAct* self, ml::CVec3* pos,
-                              CtrlActSrc* src, int flag) {
+                              cf::CfObjectActor* src, int flag) {
     ml::CVec3* target = pos;
     if (flag != 0) {
         self->mField7B = 0;
@@ -2495,7 +2310,7 @@ void tickTargetAct(cf::CtrlAct* self, ml::CVec3* pos,
                 self->mField7B = 0;
                 self->mField74 &= 0xFC3F;
             } else {
-                ml::CVec3* pp = ((cf::CfObjectActor*)self->mPlayer)->CfObject_getPosVector();
+                ml::CVec3* pp = self->mPlayer->CfObject_getPosVector();
                 ml::CVec3 diff = *(ml::CVec3*)pp - self->mPos60;
                 if (diff.x * diff.x + diff.z * diff.z <= 2.25f) {
                     self->mField7B = 0;
@@ -2512,8 +2327,8 @@ void tickTargetAct(cf::CtrlAct* self, ml::CVec3* pos,
             // (alternating +1/-1), probe the segment from the player
             // position and walk it with vf26; the first success commits the
             // target block into mPos60 and the 0x100 latch.
-            u16 save455A = src->mField455A;
-            src->mField455A = 1;
+            u16 save455A = src->mColi.field_0xb2;
+            src->mColi.field_0xb2 = 1;
             f32 f30 = 0.5f * ml::quarterpi;
             f32 f29 = ml::quarterpi;
             f32 f24 = 40.743664f;
@@ -2528,10 +2343,10 @@ void tickTargetAct(cf::CtrlAct* self, ml::CVec3* pos,
                 f32 cosv = nw4r::math::CosFIdx(f24 * f23);
                 f32 sinv = nw4r::math::SinFIdx(f24 * f23);
                 ml::CVec3 dirVec(sinv, f26, cosv);
-                f32 pz = ((cf::CfObjectActor*)self->mPlayer)->CfObject_getPosVector()->z;
+                f32 pz = self->mPlayer->CfObject_getPosVector()->z;
                 f32 py = 1.0f +
-                         ((cf::CfObjectActor*)self->mPlayer)->CfObject_getPosVector()->y;
-                f32 px = ((cf::CfObjectActor*)self->mPlayer)->CfObject_getPosVector()->x;
+                         self->mPlayer->CfObject_getPosVector()->y;
+                f32 px = self->mPlayer->CfObject_getPosVector()->x;
                 ml::CVec3 pos2(px, py, pz);
                 ml::CVec3 scaled = dirVec * f28;
                 ml::CVec3 sum = pos2 + scaled;
@@ -2548,14 +2363,14 @@ void tickTargetAct(cf::CtrlAct* self, ml::CVec3* pos,
                     }
                 }
             }
-            src->mField455A = save455A;
+            src->mColi.field_0xb2 = save455A;
             if (missFlag != 0) {
                 self->mField7B++;
                 if ((u8)self->mField7B >= 2) {
                     self->mField7B = 0;
                     self->mField74 &= 0xFC3F;
                 }
-                ml::CVec3* pp = ((cf::CfObjectActor*)self->mPlayer)->CfObject_getPosVector();
+                ml::CVec3* pp = self->mPlayer->CfObject_getPosVector();
                 ml::CVec3 diff = *(ml::CVec3*)pp - self->mPos60;
                 if (diff.x * diff.x + diff.z * diff.z <= 0.25f) {
                     target = pos;
@@ -2566,16 +2381,16 @@ void tickTargetAct(cf::CtrlAct* self, ml::CVec3* pos,
         // Facing-resolve branch: probe along the player's base-facing
         // direction; on a hit, refresh the mPos60 block from the player
         // position plus the facing offset and walk it with vf26.
-        u16 save455A = src->mField455A;
-        src->mField455A = 1;
-        f32 facing = ((cf::CfObjectActor*)self->mPlayer)->CfObject_getMoveHeadAngle();
+        u16 save455A = src->mColi.field_0xb2;
+        src->mColi.field_0xb2 = 1;
+        f32 facing = self->mPlayer->CfObject_getMoveHeadAngle();
         f32 cosv = nw4r::math::CosFIdx(40.743664f * facing);
         f32 sinv = nw4r::math::SinFIdx(40.743664f * facing);
         ml::CVec3 dirVec(sinv, 0.0f, cosv);
-        f32 pz = ((cf::CfObjectActor*)self->mPlayer)->CfObject_getPosVector()->z;
+        f32 pz = self->mPlayer->CfObject_getPosVector()->z;
         f32 py =
-            1.0f + ((cf::CfObjectActor*)self->mPlayer)->CfObject_getPosVector()->y;
-        f32 px = ((cf::CfObjectActor*)self->mPlayer)->CfObject_getPosVector()->x;
+            1.0f + self->mPlayer->CfObject_getPosVector()->y;
+        f32 px = self->mPlayer->CfObject_getPosVector()->x;
         ml::CVec3 pos2(px, py, pz);
         ml::CVec3 scaled = dirVec * 2.0f;
         ml::CVec3 sum = pos2 + scaled;
@@ -2609,14 +2424,14 @@ void tickTargetAct(cf::CtrlAct* self, ml::CVec3* pos,
             self->mField7B++;
             if ((u8)self->mField7B >= 0x1e) {
                 self->mField7B = 0;
-                f32 facing2 = ((cf::CfObjectActor*)self->mPlayer)->CfObject_getMoveHeadAngle();
+                f32 facing2 = self->mPlayer->CfObject_getMoveHeadAngle();
                 self->mField6C = facing2;
                 f32 ang = facing2 + ml::pi;
                 f32 cosv2 = nw4r::math::CosFIdx(40.743664f * ang);
                 f32 sinv2 = nw4r::math::SinFIdx(40.743664f * ang);
                 ml::CVec3 dir3(sinv2, 0.0f, cosv2);
                 ml::CVec3 scaled3 = dir3 * 3.0f;
-                ml::CVec3* pp = ((cf::CfObjectActor*)self->mPlayer)->CfObject_getPosVector();
+                ml::CVec3* pp = self->mPlayer->CfObject_getPosVector();
                 ml::CVec3 sum3 = *(ml::CVec3*)pp + scaled3;
                 ml::CVec3 newPos = sum3;
                 self->mPos60 = newPos;
@@ -2628,7 +2443,7 @@ void tickTargetAct(cf::CtrlAct* self, ml::CVec3* pos,
         } else {
             self->mField7B = 0;
         }
-        src->mField455A = save455A;
+        src->mColi.field_0xb2 = save455A;
     }
     // .L_800D7D50: mParam countdown, or re-aim through vf23 when the
     // countdown is clear.
@@ -2666,11 +2481,11 @@ void tickTargetAct(cf::CtrlAct* self, ml::CVec3* pos,
             }
             if (x8 != 0) {
                 if (self->mField14 != 0.0f) {
-                    ml::CVec3* pp = ((cf::CfObjectActor*)self->mPlayer)->CfObject_getPosVector();
+                    ml::CVec3* pp = self->mPlayer->CfObject_getPosVector();
                     f32 dx = pos->x - pp->x;
-                    ml::CVec3* pp2 = ((cf::CfObjectActor*)self->mPlayer)->CfObject_getPosVector();
+                    ml::CVec3* pp2 = self->mPlayer->CfObject_getPosVector();
                     f32 dz = pos->z - pp2->z;
-                    f32 r = self->mPlayer->mField44D8;
+                    f32 r = self->mPlayer->mColi.field_0x24[3];
                     if (dx * dx + dz * dz <= 2.0f * r) {
                         self->mFlags58.mParam = 0x3C;
                         self->mField74 |= 0x1000;
@@ -2689,11 +2504,11 @@ void tickTargetAct(cf::CtrlAct* self, ml::CVec3* pos,
                 self->mField14 = 0.0f;
             }
             if (self->mField14 != 0.0f) {
-                ml::CVec3* pp = ((cf::CfObjectActor*)self->mPlayer)->CfObject_getPosVector();
+                ml::CVec3* pp = self->mPlayer->CfObject_getPosVector();
                 f32 dx = pos->x - pp->x;
-                ml::CVec3* pp2 = ((cf::CfObjectActor*)self->mPlayer)->CfObject_getPosVector();
+                ml::CVec3* pp2 = self->mPlayer->CfObject_getPosVector();
                 f32 dz = pos->z - pp2->z;
-                f32 r = self->mPlayer->mField44D8;
+                f32 r = self->mPlayer->mColi.field_0x24[3];
                 if (dx * dx + dz * dz <= 2.0f * r) {
                     self->mFlags58.mParam = 0x3C;
                     self->mField74 |= 0x1000;
@@ -2709,7 +2524,7 @@ void scanPlayerTgt(cf::CtrlAct* self, ml::CVec3* pos) {
     int segProbe = 0;
     ml::CVec3 out;
     u8 x8;
-    if ((self->mPlayer->mField3374 & 0x100) != 0) {
+    if ((self->mPlayer->unk3374 & 0x100) != 0) {
         // Probe countdown: tick the 0x78 counter; on expiry reset it and cast
         // an up-offset segment probe between the player and the target.
         segProbe = 1;
@@ -2723,7 +2538,7 @@ void scanPlayerTgt(cf::CtrlAct* self, ml::CVec3* pos) {
         offset.x = 0.0f;
         offset.y = 1.5f;
         offset.z = 0.0f;
-        ml::CVec3* ppos = ((cf::CfObjectActor*)self->mPlayer)->CfObject_getPosVector();
+        ml::CVec3* ppos = self->mPlayer->CfObject_getPosVector();
         ml::CVec3 playerProbe = *(ml::CVec3*)ppos + offset;
         ml::CVec3 targetProbe = *pos + offset;
         if (ScnRes_SegQueryForward_E348(&playerProbe, &targetProbe, 0x44A11, 0, 0) != 0) {
@@ -2749,12 +2564,12 @@ probe_done:
     self->mField74 |= 0x20;
     if (segProbe == 0) {
         f32 cos = nw4r::math::CosFIdx(self->mFieldC * 40.743664f);
-        ml::CVec3* ppos = ((cf::CfObjectActor*)self->mPlayer)->CfObject_getPosVector();
+        ml::CVec3* ppos = self->mPlayer->CfObject_getPosVector();
         f32 f29 = 0.5f * cos + ppos->z;
-        ml::CVec3* ppos2 = ((cf::CfObjectActor*)self->mPlayer)->CfObject_getPosVector();
+        ml::CVec3* ppos2 = self->mPlayer->CfObject_getPosVector();
         f32 f30 = 2.0f + ppos2->y;
         f32 sin = nw4r::math::SinFIdx(self->mFieldC * 40.743664f);
-        ml::CVec3* ppos3 = ((cf::CfObjectActor*)self->mPlayer)->CfObject_getPosVector();
+        ml::CVec3* ppos3 = self->mPlayer->CfObject_getPosVector();
         f32 fx = 0.5f * sin + ppos3->x;
         ml::CVec3 local2;
         local2.x = fx;
@@ -2765,7 +2580,7 @@ probe_done:
             u16 v = self->mField74;
             if (v & 0x400) {
                 self->mField14 = 0.0f;
-                cf::CActParamAnimGame* target = self->mPlayer->mField3F60;
+                cf::CActParamAnimGame* target = self->mPlayer->mTarget[0];
                 if (target != 0 && (target->field4EC & 1) == 0) {
                     self->mField7B = self->mField7B + 1;
                 } else {
@@ -2776,7 +2591,7 @@ probe_done:
                     self->mField74 &= ~0x800;
                 }
             } else {
-                cf::CActParamAnimGame* target = self->mPlayer->mField3F60;
+                cf::CActParamAnimGame* target = self->mPlayer->mTarget[0];
                 if (target != 0 && (target->field4EC & 1) != 0) {
                     self->mField7B = self->mField7B + 1;
                     if (self->mField7B >= 0xF) {
@@ -2792,13 +2607,13 @@ probe_done:
         }
     }
     {
-        ml::CVec3* ppos = ((cf::CfObjectActor*)self->mPlayer)->CfObject_getPosVector();
+        ml::CVec3* ppos = self->mPlayer->CfObject_getPosVector();
         f32 dx = pos->x - ppos->x;
-        ml::CVec3* ppos2 = ((cf::CfObjectActor*)self->mPlayer)->CfObject_getPosVector();
+        ml::CVec3* ppos2 = self->mPlayer->CfObject_getPosVector();
         f32 dz = pos->z - ppos2->z;
         f32 dist2 = dx * dx + dz * dz;
         f32 r2 =
-            self->mPlayer->mField44D8 * self->mPlayer->mField44D8;
+            self->mPlayer->mColi.field_0x24[3] * self->mPlayer->mColi.field_0x24[3];
         if (dist2 <= r2) {
             self->mField14 = 0.0f;
         }
@@ -2807,7 +2622,7 @@ finish:
     f32 ang = nw4r::math::Atan2FIdx(out.x, out.z);
     f32 v = 0.024543693f * ang;
     self->mFieldC = v;
-    ((cf::CfObjectActor*)self->mPlayer)->CfObject_setMoveHeadAngle(v);
+    self->mPlayer->CfObject_setMoveHeadAngle(v);
 }
 
 

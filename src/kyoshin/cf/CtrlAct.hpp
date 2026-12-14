@@ -18,6 +18,7 @@
 
 namespace cf {
 class CtrlAct;
+class CfObjectActor;
 class CActParamAnimGame;
 // Forward declarations for the real slot signatures of the CfObject/CfObjectPc
 // vtables below (the owning headers are not included here).
@@ -58,141 +59,10 @@ struct CtrlActFlags {
     u32 : 13;             // 0-12
 };
 
-// player->vf167() (vtable slot 0x2A4) result view: the action/attack state
-// block cleared and refilled by CtrlAct::dispatchEntry.
-struct CtrlActSub2A4 {
-    u32 mField0;             // 0x00
-    u32 mField4;             // 0x04
-    u32 mField8;             // 0x08
-    u32 mFieldC;             // 0x0C
-    u32 mField10;            // 0x10
-    u32 mField14;            // 0x14
-    u32 mField18;            // 0x18
-    u32 mField1C;            // 0x1C
-    u32 mField20;            // 0x20
-    u32 mField24;            // 0x24
-    u32 mField28;            // 0x28
-    u32 mField2C;            // 0x2C
-    u32 mField30;            // 0x30
-    u32 mField34;            // 0x34
-    u32 mField38;            // 0x38
-    u32 mField3C;            // 0x3C
-    u32 mField40;            // 0x40
-    u32 mField44;            // 0x44 (opaque words 0x08-0x47, copied verbatim)
-    u32 mField48;            // 0x48
-    u32 mField4C;            // 0x4C
-    u32 mField50;            // 0x50 (CtrlActAtkParam* in parseActEntry)
-    f32 mField54;            // 0x54
-    f32 mField58;            // 0x58
-    f32 mField5C;            // 0x5C
-    f32 mField60;            // 0x60
-    f32 mField64;            // 0x64
-    f32 mField68;            // 0x68
-    f32 mField6C;            // 0x6C
-    s16 mField70;            // 0x70
-    s16 mField72;            // 0x72
-    u32 mField74;            // 0x74
-    u32 mField78;            // 0x78 (flag word: 0x40002000 base + kind bits)
-    u32 mField7C;            // 0x7C
-    u16 mField80;            // 0x80
-    // (0x82-0x83 unnamed alignment padding: skipped by member-wise copies,
-    // matching retail)
-    u8 _84[0x34];           // 0x84..0xB7 (bulk-cleared by parseActEntry)
-    u32 mFieldB8;
-};
 
-// Player actor view (CtrlPc+0x5C). Most virtual calls go through the real
-// cf::CfObjectActor; slots 0x70 and 0x1C0 stay here because their CActorParam
-// declarations (CBattleState_getStatusBlock(), UnkVirtualFunc75(int)) do not
-// match how this TU calls them yet.
-struct PlayerTable {
-    void* p00[0x70 / 4];
-    void (*method70)(void* self, void* arg);   // 0x70 (parseActEntry L_3460)
-    void* r74[(0x1C0 - 0x74) / 4];
-    float* (*method1C0)(void* self);           // 0x1C0 (returns float vector, [0] = height)
-};
 
-// 32-byte battle-list entry (player +0x358C array, indexed modulo 0x3598).
-struct CtrlActBattleEntry {
-    u8 _00[0xD];
-    u8 mFieldD;              // 0x0D kind byte (3 = use vf1C0 height probe)
-    u8 _0E[0x18 - 0x0E];
-    void* mField18;          // 0x18 sub-object (height float at +0x60)
-};
-struct CtrlActBattleEntryObj {
-    u8 _00[0x60];
-    f32 mField60;            // 0x60 (height value read by updateActMain)
-};
 
-struct CtrlActPlayerView {
-    PlayerTable* table;     // 0x00
-    u8 _04[0x08 - 0x04];
-    void* mField8;               // 0x08 embedded arts container (vtbl pointer)
-    u8 _0C[0x1530 - 0x0C];
-    u32 mField1530;              // 0x1530
-    u8 _1534[0x3374 - 0x1534];
-    u32 mField3374;              // 0x3374 (bit 15 test by isMoveBlocked)
-    u8 _3378[0x3380 - 0x3378];
-    u32 mField3380;              // 0x3380 (status block, aiActionUpdateEntriesDelta/B8BC)
-    u8 _3384[0x3388 - 0x3384];
-    u16 mField3388;              // 0x3388 (bit 4 test by updateActMain)
-    u8 _338A[0x358C - 0x338A];
-    CtrlActBattleEntry* mField358C;  // 0x358C (battle-list entry array base)
-    u32 mField3590;              // 0x3590 (ring offset)
-    u32 mField3594;              // 0x3594 (entry count)
-    u32 mField3598;              // 0x3598 (ring modulus)
-    u8 _359C[0x3E6C - 0x359C];
-    u16 mField3E6C;              // 0x3E6C (bit 12 test by runArtsAttack)
-    u8 _3E6E[0x3E9C - 0x3E6E];
-    u8 _3E9C[0x3ED4 - 0x3E9C];
-    void* mField3ED4;            // 0x3ED4 (sub-object, slot 0x70 dispatch)
-    u8 _3ED8[0x3F00 - 0x3ED8];
-    u32 mField3F00;              // 0x3F00 (bit 1 / bit 2 tests)
-    u8 _3F04[0x3F10 - 0x3F04];
-    u32 mField3F10;              // 0x3F10 (battle-target actor id, runArtsAttack)
-    u8 _3F14[0x3F60 - 0x3F14];
-    cf::CActParamAnimGame* mField3F60; // 0x3F60 primary anim target (CfObjectMove::mTarget[0])
-    u8 _3F64[0x44D8 - 0x3F64];
-    f32 mField44D8;              // 0x44D8 (proximity radius, scanPlayerTgt)
-};
 
-// Action-source object (MapFx_ResolveOwner result): a cf::CfObjectActor
-// (virtual calls cast to it); +0x04 sub-object, +0x3E9C voice-owner.
-struct CtrlActSrc {
-    void* mVtbl;                 // 0x00 (cf::CfObjectActor vtable)
-    u8 _04[0x3388 - 0x04];
-    u16 mField3388;              // 0x3388 (bit 3 latch, parseActEntry case)
-    u8 _338A[0x44D8 - 0x338A];
-    f32 mField44D8;              // 0x44D8 (probe scale offset, loadActionSrc)
-    u8 _44DC[0x455A - 0x44DC];
-    u16 mField455A;              // 0x455A (battle-list lock word, tickTargetAct)
-};
-
-// Attack-parameter record returned by getAtkParam (index*0x88 + 0x10).
-struct CtrlActAtkParam {
-    u8 _00[0x42];
-    u8 mField42;               // 0x42 (kind gate, runArtsAttack)
-    u8 _43[0x48 - 0x43];
-    u16 mField48;              // 0x48 (arts id, runArtsAttack)
-    u8 _4A[0x76 - 0x4A];
-    u8 mField76;               // 0x76 (count; +1 written by CtrlAct::dispatchEntry)
-    u8 _77;
-    u32 mField78;              // 0x78 (flag word read by parseActEntry)
-};
-
-// Player +0x08 embedded arts container: vtable slot 0x20 takes an id.
-struct ArtsTable {
-    void* p00[0x20 / 4];
-    void (*method20)(void* self, int id);      // 0x20
-};
-
-struct CtrlActBattleSubView {
-    u32 mField0;               // 0x00
-    u8 _4[0x824 - 0x4];
-    u32 mField824;             // 0x824 (bit 20 = 0x100000 test)
-    u8 _828[0x219C - 0x828];
-    u8 mField219C;             // 0x219C (fed to installVisionStateCallback)
-};
 
 namespace cf { struct CAIActionSlot; }
 
@@ -234,7 +104,7 @@ public:
     f32 mField50;              // 0x50
     f32 mField54;              // 0x54 action timer
     CtrlActFlags mFlags58;     // 0x58
-    CtrlActPlayerView* mPlayer;// 0x5C player actor object
+    CfObjectActor* mPlayer;    // 0x5C player actor object
     ml::CVec3 mPos60;          // 0x60 position block (tickTargetAct walks it)
     f32 mField6C;              // 0x6C (facing reference, tickTargetAct)
     f32 mField70;              // 0x70 (facing blend value, updateActMain)
@@ -317,7 +187,7 @@ extern "C" cf::CAttackParam* getAtkParam(void* base, int index);
 // Enum-list actor-id query (target 5 scan loop).
 // findFirstCleanObjectId is a cf::CfObjEnumList member (CfObjectEnumList.hpp).
 // In-TU facing helper called by progressPhase (retail plain C name).
-int testFacingGap(cf::CtrlAct* self, CtrlActSrc* src);
+int testFacingGap(cf::CtrlAct* self, cf::CfObjectActor* src);
 
 // C++-mangled retail helper findObjectById__Fi (actor id -> action source).
 void* findObjectById(int id);
@@ -365,4 +235,4 @@ extern char lbl_eu_804FC81C[];
 
 // In-TU action entry points matched to retail (C linkage keeps the plain
 // call reloc names).
-void tickTargetAct(cf::CtrlAct* self, ml::CVec3* pos, CtrlActSrc* src, int flag);
+void tickTargetAct(cf::CtrlAct* self, ml::CVec3* pos, cf::CfObjectActor* src, int flag);

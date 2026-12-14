@@ -687,23 +687,23 @@ int cf::CAttackParam::getArtsFlagByte() { return unk2A; }
 // into mField24 and the player's move record, from the actor's move state
 // (2 = combo window, 5 = chain-attack selection).
 void cf::CtrlPc::vfunc84() {
-    CtrlPlayerSub2A4* rec = (CtrlPlayerSub2A4*)player()->CActorParam_getMoveRecord();
-    cf::CAttackParam* arts = rec->mField50;
+    cf::CActorParam_UnkStruct1* rec = player()->CActorParam_getMoveRecord();
+    cf::CAttackParam* arts = rec->unk50;
     u32 flags;
     if (player()->unk8C_3 == 2) {
         mField24 = -1;
-        if ((rec->mField78 & 0x800) && (int)arts->unk77 == 0x10 && player()->unk1528 != 0) {
-            rec->mField4C = mField24 = 1;
+        if ((rec->mFlagsArray[1].flags & 0x800) && (int)arts->unk77 == 0x10 && player()->unk1528 != 0) {
+            rec->unk4C = mField24 = 1;
         }
     } else if (player()->unk8C_3 == 5) {
-        flags = rec->mField78;
+        flags = rec->mFlagsArray[1].flags;
         if (!(flags & 0x800) && (flags & 0x400)) {
             int type = arts->unk77;
             if (type == 0 || type == 2 || type == 3) {
-                if (rec->mField4 == player()->field_0x74) {
-                    rec->mField4C = mField24 = 1;
+                if (rec->unk4 == player()->field_0x74) {
+                    rec->unk4C = mField24 = 1;
                 } else {
-                    rec->mField4C = mField24 = -1;
+                    rec->unk4C = mField24 = -1;
                 }
             }
         }

@@ -453,11 +453,10 @@ int setActorStatusSelect(VMThread* pThread, int handle) {
     int b = vmArgBoolGet(2, ptr);
     void* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ctx, handle);
-    // Cast the OC object to a CfObjectActor and forward the booleanized
-    // flag to vtable slot 0x1C0.
-    cf::CActorParam* actor = (cf::CActorParam*)__dynamic_cast(obj, 0, (void*)&__RTTI__Q22cf12CfObjectMove, (void*)&__RTTI__Q22cf8CfObject, 0);
-    if (actor) {
-        actor->CActorParam_setStatusSelect((int)((u32)(-b | b) >> 31));
+    // dynamic_cast the OC object to a CfObjectMove and toggle its model.
+    cf::CfObjectMove* move = (cf::CfObjectMove*)__dynamic_cast(obj, 0, (void*)&__RTTI__Q22cf12CfObjectMove, (void*)&__RTTI__Q22cf8CfObject, 0);
+    if (move) {
+        move->CfObjectModel_setModelVisible(b != 0);
     }
     return 0;
 }

@@ -88,17 +88,6 @@ extern "C" void CtrlPc_DispatchPadAction(cf::CtrlPc* self, s8 arg);
 
 namespace cf { class CAttackParam; }
 
-struct CtrlPlayerSub2A4 {        // vf2A4() result (vptr at 0)
-    void* mVtbl;                 // 0x00
-    u32 mField4;                 // 0x04
-    u8 _8[0x48 - 0x8];
-    u32 mField48;                // 0x48 (combo step count copy)
-    u32 mField4C;                // 0x4C
-    cf::CAttackParam* mField50;  // 0x50 (selected arts/combo param)
-    u8 _54[0x78 - 0x54];
-    u32 mField78;                // 0x78 (flag word, bits 0x400/0x800 tested)
-};
-
 // ---------------------------------------------------------------------------
 // Helper views used by the pad-handler functions in this TU.
 // ---------------------------------------------------------------------------

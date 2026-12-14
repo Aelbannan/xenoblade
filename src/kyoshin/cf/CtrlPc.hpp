@@ -49,7 +49,7 @@ public:
 
     // The player actor at +0x5C (CtrlAct::mPlayer): a cf::CfObjectPc, called
     // through its cf::CfObjectActor interface.
-    CfObjectActor* player() const { return (CfObjectActor*)mPlayer; }
+    CfObjectActor* player() const { return mPlayer; }
 
     ml::CVec3 mPos7C;          // 0x7C owner position at construction
     u32 mField88;              // 0x88

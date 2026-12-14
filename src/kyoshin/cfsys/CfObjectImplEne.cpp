@@ -2,7 +2,8 @@
 
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/cfsys/CfObjectImplEne.hpp"
-#include "kyoshin/cf/object/CfObjectMove.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CPartsChange.hpp"  // CPartsChange_GetSlotEntryAt (real owner)
 #include "kyoshin/cfsys/CfObjectImplMove.hpp"
@@ -62,28 +63,28 @@ void cf::CfObjectImplEne::updateState() {
     CfObjectImplMove::updateState();
     if (mDriver == 0) return;
 
-    cf::CfImplEneBattleObj* battleObj;
+    cf::CfObjectActor* battleObj;
     bool syncOk = false;
     int subOk = 0;
     int stateOk = 0;
     int actorOk = 0;
     cf::CfObjectImplEneFlag* flags = (cf::CfObjectImplEneFlag*)getEffOwner____FPv(mDriver);
     if ((flags->field_45CA & 2) == 0) {
-        battleObj = (cf::CfImplEneBattleObj*)mActor;
-        int id = *(int*)battleObj->field_04->bf30();
+        battleObj = mActor;
+        int id = *battleObj->CActorState::unk4->getStateData();
         if (testActorStatus(battleObj, &id, 0x803) == 0) actorOk = 1;
     }
     if (actorOk != 0) {
-        cf::CfImplEneBattleObj* battleObj = (cf::CfImplEneBattleObj*)mActor;
-        if (battleObj->bhBC() == 0) stateOk = 1;
+        cf::CfObjectActor* battleObj = mActor;
+        if (battleObj->CActorParam_isBattleLocked() == 0) stateOk = 1;
     }
     if (stateOk != 0) {
-        cf::CfImplEneBattleObj* battleObj = (cf::CfImplEneBattleObj*)mActor;
-        if (battleObj->mSub.sf4C() == 0) subOk = 1;
+        cf::CfObjectActor* battleObj = mActor;
+        if (battleObj->CObjectParam_getSelfObjectId() == 0) subOk = 1;
     }
     if (subOk != 0) {
-        cf::CfImplEneBattleObj* battleObj = (cf::CfImplEneBattleObj*)mActor;
-        if (!(battleObj->field_3374 & 0x08000000)) syncOk = true;
+        cf::CfObjectActor* battleObj = mActor;
+        if (!(battleObj->unk3374 & 0x08000000)) syncOk = true;
     }
 
     syncEffectState(syncOk);
@@ -94,8 +95,8 @@ void cf::CfObjectImplEne::updateState() {
         }
     }
     if (mDriver->mTarget[0] != 0) {
-        cf::CfImplEneBattleObj* battleObj = (cf::CfImplEneBattleObj*)mActor;
-        mDriver->mTarget[0]->field50C = battleObj->bfD8();
+        cf::CfObjectActor* battleObj = mActor;
+        mDriver->mTarget[0]->field50C = battleObj->CActorParam_UnkVirtualFunc17();
     }
     getCharEffect()->CharEffUpdateAll();
     updatePosition(&mVoice);
@@ -113,16 +114,15 @@ void cf::CfObjectImplEne::updateState() {
 // death handling by iterating the enum list and refreshing every unit.
 void cf::CfObjectImplEne::onBattleChange() {
     CfObjectImplMove::onBattleChange();
-    cf::CfImplEneBattleObj* battleObj = (cf::CfImplEneBattleObj*)mActor;
 
     int doReset = 0;
     int resetOk = 0;
-    if (!(battleObj->field_3374 & 0x100) && battleObj->field_3F60 != 0) resetOk = 1;
-    if (resetOk != 0 && (((cf::CfImplEneField3F60*)(u32)battleObj->field_3F60)->field_4EC & 0x80)) doReset = 1;
+    if (!(mActor->unk3374 & 0x100) && mActor->mTarget[0] != 0) resetOk = 1;
+    if (resetOk != 0 && (mActor->mTarget[0]->field4EC & 0x80)) doReset = 1;
     if (doReset != 0) {
-        battleObj->bg18(0.0f);
+        mActor->CActorParam_setHp(0.0f);
     }
-    if (battleObj->bg2C() == 0.0f) return;
+    if (mActor->CActorParam_getDamageScale() == 0.0f) return;
 
     // Address-taken id slots (testActorStatus out values); order matters for
     // the retail stack layout (0x30 down to 0x10).
@@ -135,46 +135,46 @@ void cf::CfObjectImplEne::onBattleChange() {
     int idG;
     int idH;
     int idI;
-    if (testActorStatus(battleObj, &idA, 0x1e) != 0) {
-        if (*(float*)battleObj->bh34() > 0.0f) {
-            ((cf::CfObjectMove*)&battleObj->mSub)->setMoveSpeed(20.0f);
+    if (testActorStatus(mActor, &idA, 0x1e) != 0) {
+        if (*mActor->CActorParam_UnkVirtualFunc104() > 0.0f) {
+            mActor->setMoveSpeed(20.0f);
         }
-        f32 f31 = battleObj->mSub.sg6C();
+        f32 f31 = mActor->CfObject_getProgressLow();
         if (cf::CfGameManager::isGlobalCamFlagSet(0x04000000) == 0 && f31 == 1.0f &&
-            battleObj->mSub.sh10(2) == 0) {
-            battleObj->field_3F04 |= 0x40;
+            mActor->CfObjectMove_isEffectSlotUsed(2) == 0) {
+            mActor->mFlags68 |= 0x40;
         }
         return;
     }
 
-    if (testActorStatus(battleObj, &idB, 0x1c) != 0) {
+    if (testActorStatus(mActor, &idB, 0x1c) != 0) {
         // Player: drive the actor by its battle-cmd flags.
         if (cf::CfGameManager::isGlobalCamFlagSet(0x04000000) != 0) return;
-        if (*(float*)battleObj->bh34() > 1.0f) {
-            if (testActorStatus(battleObj, &idC, 0x20000000) == 0) {
-                if (battleObj->bi44() != 0) {
-                    UIWin_CreateItemMulti(battleObj->bi44(), 0, 0, 0, 0, 1, 0, 1, 0);
+        if (*mActor->CActorParam_UnkVirtualFunc104() > 1.0f) {
+            if (testActorStatus(mActor, &idC, 0x20000000) == 0) {
+                if (mActor->CActorParam_UnkVirtualFunc172() != 0) {
+                    UIWin_CreateItemMulti(mActor->CActorParam_UnkVirtualFunc172(), 0, 0, 0, 0, 1, 0, 1, 0);
                 }
-                dispatchItemLoad(battleObj, 0x20000000);
+                dispatchItemLoad(mActor, 0x20000000);
             }
         }
-        if (*(float*)battleObj->bh34() > 0.0f) {
-            if (testActorStatus(battleObj, &idD, 0x40000000) == 0) {
-                UIWin_BuildFlagBufRec(1, battleObj->field_3F28, 0);
-                dispatchItemLoad(battleObj, 0x40000000);
+        if (*mActor->CActorParam_UnkVirtualFunc104() > 0.0f) {
+            if (testActorStatus(mActor, &idD, 0x40000000) == 0) {
+                UIWin_BuildFlagBufRec(1, mActor->unk8C_3, 0);
+                dispatchItemLoad(mActor, 0x40000000);
             }
         }
-        if (battleObj->mSub.sf0C(0x400) == 0) {
-            cf::CfImplEneField3F60* f = (cf::CfImplEneField3F60*)(u32)battleObj->field_3F60;
+        if (mActor->checkStateFlags(0x400) == 0) {
+            cf::CActParamAnimGame* f = mActor->mTarget[0];
             if (f != 0) {
-                if (f->g80(0) != 0) {
-                    battleObj->bh30();
-                    battleObj->mSub.sf08(0x400);
-                    if (testActorStatus(battleObj, &idE, 0x20000000) == 0) {
-                        if (battleObj->bi44() != 0) {
-                            UIWin_CreateItemMulti(battleObj->bi44(), 0, 0, 0, 0, 1, 0, 1, 0);
+                if (f->calcAnimBlendWeight(0) != 0) {
+                    mActor->CActorParam_refreshBattleAction();
+                    mActor->setStateBitMask(0x400);
+                    if (testActorStatus(mActor, &idE, 0x20000000) == 0) {
+                        if (mActor->CActorParam_UnkVirtualFunc172() != 0) {
+                            UIWin_CreateItemMulti(mActor->CActorParam_UnkVirtualFunc172(), 0, 0, 0, 0, 1, 0, 1, 0);
                         }
-                        dispatchItemLoad(battleObj, 0x20000000);
+                        dispatchItemLoad(mActor, 0x20000000);
                     }
                 }
             }
@@ -182,52 +182,52 @@ void cf::CfObjectImplEne::onBattleChange() {
         }
 
         // Waiting: interrupt the current command when the timer is up.
-        f32 f31 = *(float*)battleObj->bh34();
-        if (battleObj->bfE0() == 1) {
-            if (f31 > 0.0f) dispatchItemLoad(battleObj, 0x1e);
-        } else if (battleObj->bfE0() == 2) {
-            if (f31 > 0.0f) dispatchItemLoad(battleObj, 0x1e);
+        f32 f31 = *mActor->CActorParam_UnkVirtualFunc104();
+        if (mActor->CActorParam_getActorType() == 1) {
+            if (f31 > 0.0f) dispatchItemLoad(mActor, 0x1e);
+        } else if (mActor->CActorParam_getActorType() == 2) {
+            if (f31 > 0.0f) dispatchItemLoad(mActor, 0x1e);
         } else {
-            if (f31 > 0.0f) dispatchItemLoad(battleObj, 0x1e);
+            if (f31 > 0.0f) dispatchItemLoad(mActor, 0x1e);
         }
         return;
     }
 
     // Enemy: nothing is in progress - resolve the 0x968 death sequence.
-    if (battleObj->bg28() > 0.0f) return;
-    if (testActorStatus(battleObj, &idF, 0x1c) != 0) return;
-    if (testActorStatus(battleObj, &idG, 0x1a) != 0) return;
-    if (testActorStatus(battleObj, &idH, 0x19) != 0) return;
-    if (testActorStatus(battleObj, &idI, 0x04000000) != 0) {
-        reinterpret_cast<cf::CfObjectMove*>(&battleObj->mSub)->setAnimModeArgs(5, 0, -1, 1);
-        if (battleObj->field_3F60 == 0) dispatchItemLoad(battleObj, 0x1c);
+    if (mActor->CActorParam_getHp() > 0.0f) return;
+    if (testActorStatus(mActor, &idF, 0x1c) != 0) return;
+    if (testActorStatus(mActor, &idG, 0x1a) != 0) return;
+    if (testActorStatus(mActor, &idH, 0x19) != 0) return;
+    if (testActorStatus(mActor, &idI, 0x04000000) != 0) {
+        mActor->setAnimModeArgs(5, 0, -1, 1);
+        if (mActor->mTarget[0] == 0) dispatchItemLoad(mActor, 0x1c);
         return;
     }
-    dispatchItemLoad(battleObj, 0x04000000);
-    reinterpret_cast<cf::CfObjectMove*>(&battleObj->mSub)->setAnimModeArgs(5, 0, -1, 1);
-    if (battleObj->field_3F60 == 0) dispatchItemLoad(battleObj, 0x1c);
+    dispatchItemLoad(mActor, 0x04000000);
+    mActor->setAnimModeArgs(5, 0, -1, 1);
+    if (mActor->mTarget[0] == 0) dispatchItemLoad(mActor, 0x1c);
 
     // If a live vision target matches, run the removal sequence.
     cf::CfImplEneTarget* tgt =
         (cf::CfImplEneTarget*)cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
     if (!(cf::CfGameManager::isGlobalCamFlagSet(0x04000000) != 0 && tgt != 0 &&
-          (tgt->field_04 == battleObj->field_3F10 || tgt->field_00 == battleObj->field_3F10))) {
-        CfObjectMove_setRegionAttached(&battleObj->mSub, 0);
+          (tgt->field_04 == mActor->field_0x74 || tgt->field_00 == mActor->field_0x74))) {
+        CfObjectMove_setRegionAttached(&static_cast<cf::CfObjectMove&>(*mActor), 0);
         scanTimelineCount();
-        cf::CBattleManager::getInstance()->bumpUnk94Key(battleObj->field_3F28);
-        cf::CBattleManager::getInstance()->spreadChainArtsHits((cf::CfObjectActor*)battleObj, 0, 0);
-        cf::CBattleManager::getInstance()->unregisterBattleActor(battleObj);
-        CPartsChange_ResetBattleEntry(battleObj, doReset, ((battleObj->field_3374 >> 5) & 1) ^ 1);
+        cf::CBattleManager::getInstance()->bumpUnk94Key(mActor->unk8C_3);
+        cf::CBattleManager::getInstance()->spreadChainArtsHits(mActor, 0, 0);
+        cf::CBattleManager::getInstance()->unregisterBattleActor(mActor);
+        CPartsChange_ResetBattleEntry(mActor, doReset, ((mActor->unk3374 >> 5) & 1) ^ 1);
     }
 
     // Death id 0x968: refresh every tracked unit in the enum list.
-    if (battleObj->field_3F28 == 0x968) {
+    if (mActor->unk8C_3 == 0x968) {
         CfEnumListHolder holder;
         holder.get()->startEnumObjects(0x80000000, 0);
         for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
-            void* obj = MapFx_ResolveOwner(holder.get()->getObjectAt(i));
+            cf::CfObjectActor* obj = MapFx_ResolveOwner(holder.get()->getObjectAt(i));
             if (obj != 0) {
-                ((cf::CfImplEneBattleObj*)obj)->bg18(0.0f);
+                obj->CActorParam_setHp(0.0f);
             }
         }
     }
@@ -237,7 +237,7 @@ void cf::CfObjectImplEne::runEffectVirtuals(u32 arg) { syncTargetArrow(0); }
 
 // Plays a sound based on `kind` when the battle object's +0x3F60 id matches.
 void cf::CfObjectImplEne::driveTransition(void* src, u32 kind, u32 arg2, u32 chainId, u32 extra) {
-    if (src != (void*)((cf::CfImplEneBattleObj*)mActor)->field_3F60) return;
+    if (src != mActor->mTarget[0]) return;
     CfObjectImplMove::driveTransition(src, kind, arg2, chainId, extra);
     switch (kind) {
     case 7:
@@ -261,25 +261,22 @@ void cf::CfObjectImplEne::syncBattleRoster(u32 id) { CfObjectImplMove::syncBattl
 // already tracked by the battle manager, applies the shared action from
 // vtable[0x4C] of the own sub-object and counts it.
 int cf::CfObjectImplEne::scanTimelineCount() {
-    void* base = mActor;
-    if (base != 0) base = &static_cast<cf::CfImplEneBattleObj*>(base)->mSub;
-    void* obj = getEffOwner____FPv(base);
+    void* obj = getEffOwner____FPv(static_cast<cf::CfObjectMove*>(mActor));
 
     cf::CfObjectImplEneActor* actor = (cf::CfObjectImplEneActor*)lookupCA0By45C0(obj);
     int count = 0;
     if (actor != 0 && (actor->field_A0 & 1) != 0) {
-        void* v = ((cf::CfImplEneBattleObj*)mActor)->mSub.sf4C();
+        BOOL v = mActor->CObjectParam_getSelfObjectId();
         void* src = MapFx_ResolveOwner(findObjectById((int)v));
         for (int i = 0; i < 0x10; i++) {
-            cf::CfImplEneBattleObj* p =
-                (cf::CfImplEneBattleObj*)getEffOwner____FPv((void*)findObjectById((int)CPartsChange_GetSlotEntryAt(actor, i)));
+            cf::CfObjectActor* p = (cf::CfObjectActor*)getEffOwner____FPv((void*)findObjectById((int)CPartsChange_GetSlotEntryAt(actor, i)));
             if (p == 0) continue;
-            if (p == (cf::CfImplEneBattleObj*)mActor) continue;
+            if (p == mActor) continue;
             if (cf::CBattleManager::getInstance()->listHasValue((unsigned int)(void*)p) != 0) continue;
-            if (p->field_3F34 == 0) continue;
-            if (p->field_3F60 == 0) continue;
+            if (p->mSubObj98 == 0) continue;
+            if (p->mTarget[0] == 0) continue;
             cf::CBattleManager::getInstance()->registerBattleActor(p);
-            p->bhC4((int)src, 1.0f, 0.0f, 0.0f);
+            p->CActorParam_addHate(src, 1.0f, 0.0f, 0.0f);
             count++;
         }
     }
@@ -293,18 +290,17 @@ int cf::CfObjectImplEne::scanTimelineCount() {
 int cf::CfObjectImplEne::syncTargetArrow(int flag) {
     if (gmScene->getFrameDelta() == 0.0f) return 0;
 
-    cf::CfImplEneBattleObj* battleObj = (cf::CfImplEneBattleObj*)mActor;
-    if (battleObj->bhBC() != 0) goto fail;
-    if (battleObj->field_3374 & 0x800) goto fail;
-    if (cf::CBattleManager::getInstance()->listHasValue((unsigned int)(void*)battleObj) == 0) goto fail;
+    if (mActor->CActorParam_isBattleLocked() != 0) goto fail;
+    if (mActor->unk3374 & 0x800) goto fail;
+    if (cf::CBattleManager::getInstance()->listHasValue((unsigned int)(void*)mActor) == 0) goto fail;
 
-    cf::CfImplEneBattleObj* enemy = (cf::CfImplEneBattleObj*)MapFx_ResolveOwner(
-        findObjectById((int)battleObj->mSub.sf4C()));
+    cf::CfObjectActor* enemy = MapFx_ResolveOwner(
+        findObjectById((int)mActor->CObjectParam_getSelfObjectId()));
     if (enemy == 0) goto fail;
-    if (enemy->field_3F34 == 0) goto fail;
+    if (enemy->mSubObj98 == 0) goto fail;
     if (mDriver->mSubObj98 == 0) goto fail;
 
-    cf::CfImplEnePos* t1 = (cf::CfImplEnePos*)enemy->mSub.sg28();
+    cf::CfImplEnePos* t1 = (cf::CfImplEnePos*)enemy->CfObject_getSubPosWord();
     cf::CfImplEnePos* t2 = (cf::CfImplEnePos*)mDriver->CfObject_getSubPosWord();
     if (t1 == 0 || t2 == 0) goto fail;
 
@@ -355,14 +351,14 @@ int cf::CfObjectImplEne::syncTargetArrow(int flag) {
         CEffectInst* effect = (CEffectInst*)mArrowEffect;
         f32 rotScaled[3] = {0.0f, angle, 0.0f};
         effect->mMode =
-            (s32)((((cf::CfImplEneField3F34*)(u32)battleObj->field_3F34)->field_7A4 >> 27) & 1);
+            (s32)((mActor->mSubObj98->flags7A4 >> 27) & 1);
         effect->mRot[0] = *(s32*)&rot[0];
         effect->mRot[1] = *(s32*)&rot[1];
         effect->mRot[2] = *(s32*)&rot[2];
         effect->mRotScaled[0] = *(s32*)&rotScaled[0];
         effect->mRotScaled[1] = *(s32*)&rotScaled[1];
         effect->mRotScaled[2] = *(s32*)&rotScaled[2];
-        f32 dt = simGetLeafDist7B0((CScnItemModel*)battleObj->field_3F34);
+        f32 dt = simGetLeafDist7B0((CScnItemModel*)mActor->mSubObj98);
         ((CSchedule*)effect)->Update(dt);
         schedReleaseAllItems((CSchedule*)effect);
     }

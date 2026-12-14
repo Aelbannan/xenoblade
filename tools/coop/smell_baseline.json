@@ -2058,7 +2058,7 @@
   },
   "src/kyoshin/cfsys/CfObjectImplEne.cpp": {
    "goto_count": 7,
-   "void_ptr": 6
+   "void_ptr": 3
   },
   "src/kyoshin/cfsys/CfObjectImplMove.cpp": {
    "extern_c_nonlbl_decl": 1,

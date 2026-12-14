@@ -8,7 +8,7 @@
 //   ChainTmr_ScanUsable_E200 - arts-select usability scan
 //
 // The chain state object is the cf::UnkClass_800D8DBC member of the battle
-// manager; the battle objects are CfImplEneBattleObj-style actors whose
+// manager; the battle objects are CfObjectActor battle actors whose
 // vtable slots are reached through the CfObjectActor interface mirror.
 
 #include "kyoshin/cf/chain/CChainTimer.hpp"

@@ -178,7 +178,7 @@ struct CFunc8008A2C8F60 {
     s16 field_536;                                      // 0x536
 };
 
-// View of the enemy battle object passed to CtrlMoveEne_ResetMoveState (CfImplEneBattleObj
+// View of the enemy battle object passed to CtrlMoveEne_ResetMoveState (CfObjectActor
 // layout): +0x3374 flags, +0x3E9C embedded sub-object, +0x3F60 the sub
 // CtrlMoveEne_TickMoveControl toggles, +0x4550 flags. CtrlMoveEne_UpdateBattleMove's separate polymorphic
 // view with the vtable slots +0x11C / +0x128 / +0x2BC and the +0x04 word.

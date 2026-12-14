@@ -146,16 +146,14 @@ void cf::CfObjectEff::setChildFlag_(int flag) {
 }
 } // namespace cf
 
-extern "C" void setChildB59__(void* self, s8 val) {
-    cf::CfObjectEff* obj = static_cast<cf::CfObjectEff*>(self);
-    if (obj->mChildEff != nullptr)
-        obj->mChildEff->field_0x59 = val;
+void cf::CfObjectEff::setChildB59__(s8 val) {
+    if (mChildEff != nullptr)
+        mChildEff->field_0x59 = val;
 }
 
-extern "C" void setChildScl__(cf::CfObject* self, float first, float second) {
-    cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(self);
-    if (eff->mChildEff != nullptr)
-        return schedSetStepIntervals(eff->mChildEff, first, second);
+void cf::CfObjectEff::setChildScl__(float first, float second) {
+    if (mChildEff != nullptr)
+        return schedSetStepIntervals(mChildEff, first, second);
 }
 
 namespace cf {
@@ -165,20 +163,18 @@ void CfObjectEff::CfObject_pushRefreshValue(float v) {
 }
 } // namespace cf
 
-extern "C" void setChildF50G_(void* obj, float v) {
-    cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(obj);
-    CSchedule* child = eff->mChildEff;
+void cf::CfObjectEff::setChildF50G_(float v) {
+    CSchedule* child = mChildEff;
     if (child != nullptr) child->field_0x50 = v;
 }
 
-extern "C" void setChildV40__(void* obj, void* src) {
-    cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(obj);
-    CSchedule* child = eff->mChildEff;
+void cf::CfObjectEff::setChildV40__(const f32* src) {
+    CSchedule* child = mChildEff;
     if (child == nullptr) return;
     // Retail moves the tint as four interleaved 32-bit words (lwz r0/stw r0
     // per component). Neither a float nor a CCol4 struct copy produces that
     // shape (both batch the loads), so the copy stays word-wise. Open residual.
-    const u32* s = static_cast<const u32*>(src);
+    const u32* s = reinterpret_cast<const u32*>(src);
     u32* d = reinterpret_cast<u32*>(&child->mColor);
     d[0] = s[0];
     d[1] = s[1];
@@ -283,15 +279,13 @@ void cf::CfObjectEff::CfObject_setObjScale(float value) {
     }
 }
 
-void setChild34Sc_(void* obj, const void* src) {
-    cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(obj);
-    if (eff->mFlagsA4 & 0x4) return;
-    CSchedule* child = eff->mChildEff;
+void cf::CfObjectEff::setChild34Sc_(const ml::CVec3* scale) {
+    if (mFlagsA4 & 0x4) return;
+    CSchedule* child = mChildEff;
     if (child != nullptr) {
-        child->mScale = *static_cast<const ml::CVec3*>(src);
+        child->mScale = *scale;
     }
-    float f = *static_cast<const float*>(src);
-    static_cast<cf::CfObject*>(eff)->mFloat60 = f;
+    static_cast<cf::CfObject*>(this)->mFloat60 = scale->x;
 }
 
 float cf::CfObjectEff::CfObject_getObjScale() {
@@ -315,30 +309,29 @@ void cf::CfObjectEff::setEffLockFg_(u32 flag) {
 // r4 = object, r5 = partner. Stores both on the owner, then when a child
 // effect exists and only the object is set, resolves the partner via
 // CfModel_GetEffOwner (a lookup) before writing it to the child.
-void bindPartnerO_(cf::CfObjectEff* eff, cf::CfObjectModel* object, IEffectAct* partner) {
-    eff->mFieldAC = partner;
-    eff->mField9C = object;
-    if (eff->mChildEff != nullptr) {
+void cf::CfObjectEff::bindPartnerO_(CfObjectModel* object, IEffectAct* partner) {
+    mFieldAC = partner;
+    mField9C = object;
+    if (mChildEff != nullptr) {
         if (object != nullptr && partner == nullptr) {
             partner = CfModel_GetEffOwner(object);
         }
-        eff->mChildEff->field_0x14 = partner;
+        mChildEff->field_0x14 = partner;
     }
 }
-void setTargetObj_(cf::CfObjectEff* obj, cf::CfObjectModel* target) {
-    if (obj->mChildEff != nullptr) {
+void cf::CfObjectEff::setTargetObj_(CfObjectModel* target) {
+    if (mChildEff != nullptr) {
         if (target != nullptr)
-            obj->mChildEff->field_0x18 = CfModel_GetEffOwner(target);
+            mChildEff->field_0x18 = CfModel_GetEffOwner(target);
         else
-            obj->mChildEff->field_0x18 = nullptr;
+            mChildEff->field_0x18 = nullptr;
     }
-    obj->mFieldA0 = target;
+    mFieldA0 = target;
 }
 
-void setChild5CFl_(char* obj, int flag) {
-    cf::CfObjectEff* eff = reinterpret_cast<cf::CfObjectEff*>(obj);
-    if (eff->mChildEff == nullptr) return;
-    eff->mChildEff->field_0x5c = (flag != 0);
+void cf::CfObjectEff::setChild5CFl_(int flag) {
+    if (mChildEff == nullptr) return;
+    mChildEff->field_0x5c = (flag != 0);
 }
 
 namespace cf {
@@ -354,17 +347,17 @@ void CfObjectEff::createEffect() {
     if (cf::CfGameManager::getEffectFlagState() == 0) return;
     if (this->mFlags68 & 0x40) return;
     u32 type = this->mTarget70 >> 27;
-    u8* source = nullptr;
+    ResInfoEntry* source = nullptr;
     if (type == 0xe) {
-        source = static_cast<u8*>(CfRes_getInstPtr224());
+        source = static_cast<ResInfoEntry*>(CfRes_getInstPtr224());
     } else if (type == 0xc) {
-        source = static_cast<u8*>(CfRes_getInstPtr170());
+        source = reinterpret_cast<ResInfoEntry*>(CfRes_getInstPtr170());
     } else if (type == 0xf) {
         source = this->mFieldA8;
     } else if (type >= 0x10 && type <= 0x11) {
         source = this->mFieldA8;
         if (source != 0 &&
-            reinterpret_cast<ResInfoEntry*>(source)->field_0x0C != 0) {
+            source->field_0x0C != 0) {
             return;
         }
     }
@@ -373,11 +366,11 @@ void CfObjectEff::createEffect() {
         return;
     }
     bool valid = true;
-    if (reinterpret_cast<ResInfoEntry*>(source)->field_0x2C->isInUse((ResInfoEntry*)source) == 0) {
+    if (source->field_0x2C->isInUse(source) == 0) {
         valid = false;
     }
     if (!valid) return;
-    void* bdat = CfRes_findEntryById(source, this->mTarget70);
+    u8* bdat = CfRes_findEntryById(source, this->mTarget70);
     if (bdat == 0) bdat = CfRes_findKypEntryA(source);
     if (bdat != 0 && gEffectSystem != 0) {
         // Drop dead partner objects before creating the effect.
@@ -502,7 +495,7 @@ struct EffChainMgr {
 // Iterates the effect chain, downcasting each node's CfObject to CfObjectEff
 // and calling detachPrtnrA_ (slot 0x198) with it; the call's side effects
 // are the point (both branches advance to the same node).
-void notifyDetach_(cf::CfObjectModel* target) {
+void cf::CfObjectEff::notifyDetach_(CfObjectModel* target) {
     // Static member called through the instance: getInstance() is still evaluated.
     EffChainMgr* mgr =
         static_cast<EffChainMgr*>(cf::CfGameManager::getInstance()->clearGimmickFlags());
@@ -518,7 +511,7 @@ void notifyDetach_(cf::CfObjectModel* target) {
     }
 }
 
-void detachTrgPrt_(IEffectAct* arg) {
+void cf::CfObjectEff::detachTrgPrt_(IEffectAct* arg) {
     if (arg == 0) return;
     // Static member called through the instance: getInstance() is still evaluated.
     EffChainMgr* mgr =
@@ -543,7 +536,7 @@ void detachTrgPrt_(IEffectAct* arg) {
 // Reattaches a detached target: walks the effect chain and restores `arg1`
 // into either the child's partner slot or the owner's 0xAC slot wherever
 // `arg0` was parked in the 0xB8 detached-target slot, then clears 0xB8.
-extern "C" void reattachTrg__(IEffectAct* arg0, IEffectAct* arg1) {
+void cf::CfObjectEff::reattachTrg__(IEffectAct* arg0, IEffectAct* arg1) {
     if (arg0 == 0) return;
     // Static member called through the instance: getInstance() is still evaluated.
     EffChainMgr* mgr =

@@ -8,7 +8,7 @@
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/plugin/ocUnit.hpp"
-#include "kyoshin/cf/object/CfObjectEffSymbols.hpp"  // bindPartnerO_/setTargetObj_ (real owners)
+#include "kyoshin/cf/object/CfObjectEff.hpp"  // bindPartnerO_/setTargetObj_ (real owners)
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
@@ -36,7 +36,6 @@ extern "C" {
     extern "C" void* __RTTI__Q22cf13CfObjectActor;
 
     void* func_800BBC0C();
-    void setChildB59__(void* obj, s8 val);
     void CollObjStoreResIdRaw(void* obj, u16 param);
     void UIWin_CreateTalkWin(u32 obj, const char* str, int flag);
     void UIWin_CreateEveTalkWin(u32 obj, const char* str);
@@ -1628,8 +1627,8 @@ int setChildVal(VMThread* pThread, int handle) {
         value = vmArgIntGet(2, ptr);
     }
     void* ctx = ArtsSelect_GetContainer();
-    cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ctx, handle);
-    setChildB59__(obj, (s8)value);
+    cf::CfObjectEff* obj = (cf::CfObjectEff*)ArtsSelect_Lookup(ctx, handle);
+    obj->setChildB59__((s8)value);
     return 0;
 }
 
@@ -1650,7 +1649,7 @@ int followUnit(VMThread* pThread, int handle) {
         ctx = (CArtsSelectContainer*)ArtsSelect_GetContainer();
         target = (cf::CfObject*)ArtsSelect_Lookup(ctx, ((OcUnitHandle*)targetOC)->mObjId04);
     }
-    bindPartnerO_((cf::CfObjectEff*)obj, static_cast<cf::CfObjectModel*>(target), NULL);
+    ((cf::CfObjectEff*)obj)->bindPartnerO_(static_cast<cf::CfObjectModel*>(target), NULL);
     return 0;
 }
 
@@ -1689,7 +1688,7 @@ int bindFollow(VMThread* pThread, int handle) {
             }
         }
     }
-    bindPartnerO_((cf::CfObjectEff*)obj, (cf::CfObjectModel*)parent, (IEffectAct*)child);
+    ((cf::CfObjectEff*)obj)->bindPartnerO_((cf::CfObjectModel*)parent, (IEffectAct*)child);
     return 0;
 }
 
@@ -1710,7 +1709,7 @@ int setUnitTarget(VMThread* pThread, int handle) {
         ctx = (CArtsSelectContainer*)ArtsSelect_GetContainer();
         target = (cf::CfObject*)ArtsSelect_Lookup(ctx, ((OcUnitHandle*)targetOC)->mObjId04);
     }
-    setTargetObj_((cf::CfObjectEff*)obj, static_cast<cf::CfObjectModel*>(target));
+    ((cf::CfObjectEff*)obj)->setTargetObj_(static_cast<cf::CfObjectModel*>(target));
     return 0;
 }
 

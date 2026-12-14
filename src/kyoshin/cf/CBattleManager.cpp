@@ -6930,7 +6930,7 @@ void cf::CBattleManager::refreshBattleActors(f32 value, int flags) {
     }
 }
 void cf::CBattleManager::CBattleMan_EmitVisionEvent(void* effect) {
-    mVision.detachVisionEffect(static_cast<cf::CVisionEffect*>(effect));
+    mVision.detachVisionEffect(static_cast<cf::CfObjectEff*>(effect));
 }
 
 void cf::CBattleManager::fireActorEvent918(cf::CfObjectActor* actor, cf::CBattleStateEntry* event, u32 id) {

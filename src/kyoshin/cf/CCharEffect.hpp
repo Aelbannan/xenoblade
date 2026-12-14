@@ -1,6 +1,7 @@
 #pragma once
 
 #include <types.h>
+#include "monolib/math/CVec3.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 
 /// Returns 1 (always-active sentinel or default state check)
@@ -11,7 +12,6 @@ int CharEffAlwaysFalse();
 
 // Retail C-ABI imports used by CharEffApplyToTarget (no shared kyoshin header owns
 // them yet; same pattern as include/kyoshin/cf/CCharEffectEne.hpp).
-extern "C" void setChildF50G_(void* self, float v);
 
 // Retail C-ABI imports used by CharEffInit / CharEffUpdateSlot (retail symbols
 // are unmangled C; getGimmickList is called as a static __Fv even though the
@@ -20,7 +20,6 @@ extern "C" void setChildF50G_(void* self, float v);
 #include "kyoshin/code_800AA008_Tok.hpp"
 
 
-extern "C" void setChildB59__(void* obj, s8 val);
 extern "C" void schedSetStepIntervals(void* effect, f32 f1, f32 f2);
 extern "C" void* getGimmickList__Q22cf13CfGameManagerFv();
 
@@ -151,7 +150,7 @@ struct CCharEffectData {
     u8 pad_00[0x2E8];
     f32 field_2E8;          // 0x2E8
     u8 pad_2EC[0x304 - 0x2EC];
-    u8 field_304;           // 0x304
+    ml::CVec3 field_304;    // 0x304 (effect scale)
 };
 
 // Manager/owner object view (CfObjectMove-derived) for the two offsets this

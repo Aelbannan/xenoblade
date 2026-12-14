@@ -60,12 +60,11 @@ public:
 // C-ABI imports (retail unmangled names - keep linkage/signatures verbatim)
 // ---------------------------------------------------------------------------
 
-struct ResInfoEntry;     // fwd; full def in kyoshin/cf/IResInfo.hpp (global scope)
+#include "kyoshin/cf/IResInfo.hpp"  // ResInfoEntry, CfRes_findEntryById
 
 // CfRes_getInstPtr170: return the manager's +0x170 region (entry-table base) if
 // the CfRes manager exists (CfRes.cpp).
 char* CfRes_getInstPtr170();
-extern "C" u8* CfRes_findEntryById(ResInfoEntry* entry, u32 id);
 namespace cf { class CfObjectModel; } class CScnItemModelNw4r; void CfModel_InstallSub(cf::CfObjectModel* self, CScnItemModelNw4r* arg);  // kyoshin/cf/object/CfObjectModel.hpp
 #include "kyoshin/cf/CMcaFile.hpp"
 class CScn;

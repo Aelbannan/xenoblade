@@ -2,7 +2,7 @@
 #define ISCN_RENDER_NO_DTOR // retail keeps ~IScnRender only as the forced-name __dt__80044BB0 copy
 
 #include "kyoshin/harness_catalog.hpp"
-#include "kyoshin/cf/object/CfObjectEffSymbols.hpp"
+#include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/CTaskGameEff.hpp"
@@ -315,7 +315,7 @@ extern "C" cf::CfObjectEff* attachEffectById(EffHostObj* target, EffHostObj* hos
         if (dst != nullptr) {
             dst += 0x3E9C;
         }
-        bindPartnerO_(obj, (cf::CfObjectModel*)dst, NULL);
+        obj->bindPartnerO_((cf::CfObjectModel*)dst, NULL);
     }
     return obj;
 }
@@ -336,11 +336,11 @@ void* bindIndexedEffect(int index, void* manager) {
     cf::CfObject* eff = (cf::CfObject*)cf::CfGameManager::createNpcActor(index);
     cf::CfObjectEff* obj = (cf::CfObjectEff*)__dynamic_cast(eff, 0, &__RTTI__Q22cf11CfObjectEff, &__RTTI__Q22cf8CfObject, 0);
     if (obj != nullptr && manager != nullptr) {
-        bindPartnerO_(obj, (cf::CfObjectModel*)manager, NULL);
+        obj->bindPartnerO_((cf::CfObjectModel*)manager, NULL);
         cf::CfObjectMove* move = static_cast<cf::CfObjectMove*>(manager);
         CScnItemModelNw4r* data = move->mSubObj98;
         if (data != nullptr) {
-            setChild34Sc_(obj, &data->mScale);
+            obj->setChild34Sc_(&data->mScale);
         }
     }
     return obj;

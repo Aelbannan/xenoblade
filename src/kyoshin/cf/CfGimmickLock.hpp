@@ -3,7 +3,8 @@
 #include <types.h>
 #include "kyoshin/cf/CfGimmick.hpp"
 class CView;
-#include "kyoshin/cf/object/CfObjectMove.hpp"  // real type for field_78 battle actors
+#include "monolib/coli/CColiNode804B09C8.hpp"
+#include "kyoshin/cf/object/CfObjectEff.hpp"  // real type of field_78
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 
 namespace cf {
@@ -20,9 +21,6 @@ public:
     virtual ~CfGimmickLock();
     virtual void CfGimmick_Update();                // +0x10
     virtual void CfGimmick_UpdateColliderMatrix();  // +0x20 (geometry rebuild)
-
-    // Spawned battle actor (base field_78 is the shared manager-object slot).
-    cf::CfObjectMove* actor() const { return (cf::CfObjectMove*)field_78; }
 
     /* 0x84 */ u16 lockId[4];
     /* 0x8C */ CColiNode804B09C8 subA;   // collision node; field_0xac state, field_0xb2 timer
@@ -67,7 +65,6 @@ extern "C" unsigned int CfGimmick_IsMessageSystemBusy();
 void CfGimmick_SetGlobalFlag8008();
 
 // Scene / frame-time helpers.
-extern "C" void setChild34Sc_(void* obj, const void* src);
 extern "C" void CtrlMoveEne_MarkActiveSteady(u8* target);
 
 // Same-TU functions (C-linkage names, defined in CfGimmickLock.cpp).

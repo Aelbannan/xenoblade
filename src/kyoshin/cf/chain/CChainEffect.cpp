@@ -2,7 +2,6 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/harness_catalog.hpp"
-#include "kyoshin/cf/object/CfObjectEffSymbols.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
@@ -51,17 +50,17 @@ void chainBindEffectLink(cf::CChainEffect* effect, int a, int b, int c, int d, i
         if (member != 0) {
             member += 0x3E9C;
         }
-        CChainObj* obj = (CChainObj*)bindIndexedEffect(b, (void*)member);
-        effect->unk4 = (u32)obj;
+        cf::CfObjectEff* obj = static_cast<cf::CfObjectEff*>(bindIndexedEffect(b, (void*)member));
+        effect->unk4 = obj;
         if (obj != 0) {
-            obj->field_b0 = effect;
+            obj->mFieldB0 = effect;
         }
         if (d != 0) {
             u32 m2 = *(u32*)d;
             if (m2 != 0) {
                 m2 += 0x3E9C;
             }
-            setTargetObj_((cf::CfObjectEff*)(void*)effect->unk4, (cf::CfObjectModel*)m2);
+            effect->unk4->setTargetObj_((cf::CfObjectModel*)m2);
         }
         effect->unk8 = (u32)d;
         if (e != 0) {
@@ -72,12 +71,12 @@ void chainBindEffectLink(cf::CChainEffect* effect, int a, int b, int c, int d, i
 
     // Release: unbind the linked object and clear the effect fields.
     if (effect->unk4 != 0) {
-        ((CChainObj*)effect->unk4)->field_b0 = 0;
-        if (((CChainObj*)effect->unk4)->field_98 != 0) {
-            setTargetObj_((cf::CfObjectEff*)(void*)effect->unk4, NULL);
-            setChildB59__((void*)effect->unk4, 1);
+        effect->unk4->mFieldB0 = 0;
+        if (effect->unk4->mField98 != 0) {
+            effect->unk4->setTargetObj_(NULL);
+            effect->unk4->setChildB59__(1);
         } else {
-            removeManagedObject((UnkClass_805764CC*)getInstance(), (void*)effect->unk4);
+            removeManagedObject((UnkClass_805764CC*)getInstance(), effect->unk4);
         }
         effect->unk4 = 0;
         effect->unk8 = 0;
@@ -86,7 +85,7 @@ void chainBindEffectLink(cf::CChainEffect* effect, int a, int b, int c, int d, i
 
 // Release helper wrappers (targets 4-6).
 void cf::CChainEffect::releaseEffect(CfObjectEff* eff) {
-    if ((u32)eff != unk4) {
+    if (eff != unk4) {
         return;
     }
     unk4 = 0;

@@ -432,20 +432,20 @@ void CfGimmickLock_Activate(cf::CfGimmickLock* self) {
         self->field_74 |= 2;
         // field_78 is re-read around every opaque call so MWCC keeps the
         // retail reload sequence instead of caching the pointer.
-        if (self->actor() != 0) {
-            self->actor()->mSubObjB0 = self;
-            self->actor()->CfObject_setMoveHeadAngle(self->field_10.y);
+        if (self->field_78 != 0) {
+            self->field_78->mFieldB0 = self;
+            self->field_78->CfObject_setMoveHeadAngle(self->field_10.y);
             if (self->mCollider.kind - 3 <= 1) {
                 f32 diff = self->mCollider.extents[1] - self->mCollider.extents[2];
                 ml::CVec3 vec;
                 vec.z = self->mCollider.extents[3] / 30.0f;
                 vec.y = diff * 0.5f / 30.0f;
                 vec.x = self->mCollider.extents[0] / 30.0f;
-                self->actor()->CfObject_setMoveTargetVec(&vec);
-                setChild34Sc_(self->actor(), &vec);
+                self->field_78->CfObject_setMoveTargetVec(&vec);
+                self->field_78->setChild34Sc_(&vec);
             } else {
-                self->actor()->CfObject_setMoveTargetVec(&self->field_04);
-                self->actor()->CfObject_setObjScale(self->mCollider.extents[0] / 30.0f);
+                self->field_78->CfObject_setMoveTargetVec(&self->field_04);
+                self->field_78->CfObject_setObjScale(self->mCollider.extents[0] / 30.0f);
             }
             // Touch the target of every fight-list entry.
             reslist<cf::CfObject*>* list = getReslistB48();
@@ -458,15 +458,15 @@ void CfGimmickLock_Activate(cf::CfGimmickLock* self) {
             }
         }
     } else {
-        cf::CfObjectMove* mgr = self->actor();
+        cf::CfObjectEff* mgr = self->field_78;
         if (mgr != 0) {
             if (self->mCollider.kind - 3 <= 1) {
                 f32 diff = self->mCollider.extents[1] - self->mCollider.extents[2];
-                f32 vec[3];
-                vec[2] = self->mCollider.extents[3] / 30.0f;
-                vec[1] = diff * 0.5f / 30.0f;
-                vec[0] = self->mCollider.extents[0] / 30.0f;
-                setChild34Sc_(mgr, vec);
+                ml::CVec3 vec;
+                vec.z = self->mCollider.extents[3] / 30.0f;
+                vec.y = diff * 0.5f / 30.0f;
+                vec.x = self->mCollider.extents[0] / 30.0f;
+                mgr->setChild34Sc_(&vec);
             } else if (self->mCollider.kind - 1 <= 1) {
                 mgr->CfObject_setObjScale(self->mCollider.extents[0] / 30.0f);
             } else {

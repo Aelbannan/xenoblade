@@ -199,11 +199,5 @@ extern "C" void lookupExwpTag();
 // extern "C" so the bl relocs reference the unmangled retail names (a plain
 // C++ header declaration makes MWCC emit a mangled __F<params> name).
 extern "C" void simSetFlags7A8_12(void* self, u32 a, u32 b);
-// Effect-chain helpers (defined in CfObjectEff.cpp). C linkage keeps
-// the call-site reloc at the plain retail name (a C++ declaration makes
-// MWCC emit the mangled __FPUc reference).
-
-extern "C" void reattachTrg__(IEffectAct* parked, IEffectAct* act);
-extern "C" void detachTrgPrt_(IEffectAct* act);
 extern "C" IEffectAct* CfModel_GetEffOwner(cf::CfObjectModel* model);
 

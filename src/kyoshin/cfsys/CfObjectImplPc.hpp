@@ -79,5 +79,4 @@ int mtRand(int n);                   // mtRand__Q22ml4mathFi
 }
 }
 
-extern "C" void setChild34Sc_(void* obj, const void* src);
 

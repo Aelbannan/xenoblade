@@ -14,7 +14,7 @@ namespace cf {
 
         //0x0: vtable
         //0x0-4: IObjectInfo
-        u32 unk4;
+        CfObjectEff* unk4;   // bound effect (its mFieldB0 points back here)
         u32 unk8;
     };
 }
@@ -36,14 +36,6 @@ extern "C" void chainUnlinkOnOwnerMatch(cf::CChainEffect* self, u32 obj);
 // ---------------------------------------------------------------------------
 // Effect linkage / registry shapes (global scope members of this TU).
 // ---------------------------------------------------------------------------
-
-// Effect linkage object returned by bindIndexedEffect (owns the caller effect).
-struct CChainObj {
-    u8 pad_00[0x98];
-    u32 field_98;                 //0x98
-    u8 pad_9C[0x14];              //0x9C
-    cf::CChainEffect* field_b0;   //0xB0
-};
 
 // Singleton chain manager returned by getReslistBE8.
 struct CChainManager {
@@ -67,7 +59,6 @@ struct CChainNode {
 // symbol already carries the MWCC `__Fv` mangle, so it is left as-is.
 extern "C" {
 
-void setChildB59__(void* obj, s8 val);
 // Canonical signature from the definition in code_800B06A4.cpp.
 
 // Definition (code_800B06A4.cpp) returns the raw manager pointer with C linkage.

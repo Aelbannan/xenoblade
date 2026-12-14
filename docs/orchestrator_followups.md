@@ -3887,3 +3887,30 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
     callers) should become CfObjectEff members.
   - The decomp CfObjectImplMove.o emits base-RTTI relocs (IActParamEvent x2, IObjectInfo,
     CfObjectImpl) that the retail object lacks.
+
+## cp245: CfObjectEff shims become members (2026-12-14)
+
+- The 13-char `xxx__` helpers in CfObjectEff.cpp touch CfObjectEff internals (mChildEff, mFieldAC,
+  mFieldB8, mFlagsA4), so they are CfObjectEff members. The names keep the existing truncated
+  convention (`setChildFlag_` and `testFlagA4___` were already members).
+  - Instance members: setChildB59__, setChildScl__, setChildF50G_, setChildV40__, setChild5CFl_,
+    setChild34Sc_ (`const ml::CVec3*`), bindPartnerO_ and setTargetObj_.
+  - Static members (they walk the global effect chain, not `this`): notifyDetach_,
+    detachTrgPrt_ and reattachTrg__.
+  - CfObjectEffSymbols.hpp was deleted. All codegen is unchanged, and the CfObjectEff TU is all
+    100.
+- Views removed along the way:
+  - CVisionEffect → CfObjectEff.
+  - CChainEffect's CChainObj view → CfObjectEff.
+  - CfGimmickLock::actor() → `field_78`, which is already `CfObjectEff*`; its +0xB0 back-pointer
+    is mFieldB0.
+  - CCharEffectData::field_304 is an `ml::CVec3` scale.
+  - CfObjectImplMove's CfMoveVec3f scale locals → `ml::CVec3`.
+- CfRes_findEntryById/CfRes_findKypEntryA have one canonical declaration in IResInfo.hpp
+  (`ResInfoEntry*`). The three local copies are gone, and CfObjectEff::mFieldA8 is a
+  `ResInfoEntry*`.
+- Open:
+  - getEffOwner__ (FPv) is really `CfObject* → CfObjectActor*`: a static_cast with a null check
+    across the CfObjectMove base at +0x3E9C, gated on the actor flag unk64&4. About 25 callers in 8
+    TUs use views (EneChainObj, REvtActor, B8D5CObj, CfResEneObj) or `void*`. Retyping it needs
+    those views folded into CfObjectActor first.

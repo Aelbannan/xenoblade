@@ -219,7 +219,6 @@ void CPartsChange_FireIdEffect(int id);
 void UIWin_BuildFlagBuf(u32 a, u32 b, u32 c);
 void CItem_createBoxContents(u16 id);
 extern "C" void UIWin_BuildFlagBufRec(u32 a, u32 b, u32 c);
-extern "C" void setChildV40__(void* obj, void* src);  // matches CfObjectImplMove.hpp (const void* is a distinct type)
 // Single shared flat-name form (extern "C" keeps MWCC from re-mangling;
 // see CfObjectImplMove.hpp).
 int CPartsChange_SpawnById(int id);

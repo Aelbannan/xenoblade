@@ -2,7 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include <types.h>
-#include "kyoshin/cf/object/CfObjectEffSymbols.hpp"
+#include "kyoshin/cf/object/CfObjectEff.hpp"
 
 #include "kyoshin/cf/CPcEffect07.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
@@ -88,7 +88,7 @@ extern "C" s32 spawnPcEffect(u32 type, s32 slot) {
     // Stash the bank as the effect's owner; the C-style cast performs the
     // (zero) conversion to the private IObjectInfo base.
     obj->mFieldB0 = (IObjectInfo*)gpPcEffectData;
-    bindPartnerO_(obj, gpPcEffectData->mField0C, NULL);
+    obj->bindPartnerO_(gpPcEffectData->mField0C, NULL);
 
     // Store the object into the entry, then point the entry's transform at
     // the actor's sample matrix for this slot.
@@ -220,7 +220,7 @@ s32 startPcEffect(u32 handle, s32 index, s32 bankByte, s32 amount) {
     if (e->mActive != 1)
         return 0;
 
-    setTargetObj_(e->mObj, (cf::CfObjectModel*)handle);
+    e->mObj->setTargetObj_((cf::CfObjectModel*)handle);
     e->mActive = 2;
     f32 lim = 2.0f;
     e->_10 = amount;
@@ -228,7 +228,7 @@ s32 startPcEffect(u32 handle, s32 index, s32 bankByte, s32 amount) {
     gpPcEffectData->mField60 = lim;
     if (amount <= 0) {
         // Retail folds the byte into a constant via (-v | v) >> 31 + 1.
-        setChildB59__(e->mObj, (s8)((((u32)(-bankByte | bankByte)) >> 31) + 1));
+        e->mObj->setChildB59__((s8)((((u32)(-bankByte | bankByte)) >> 31) + 1));
     }
     return e->mId;
 }
@@ -322,8 +322,7 @@ void CPcEffect07::tick() {
                 if (e->_10 == 0) {
                     u8 flag = e->_14;
                     // (-v | v) >> 31 + 1 folds any nonzero byte to 1.
-                    setChildB59__(e->mObj,
-                                  (s8)(((((u32)(-(s32)(int)flag) | (u32)flag) >> 31) + 1)));
+                    e->mObj->setChildB59__((s8)(((((u32)(-(s32)(int)flag) | (u32)flag) >> 31) + 1)));
                 }
             }
         }

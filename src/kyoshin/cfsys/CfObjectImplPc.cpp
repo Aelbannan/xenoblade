@@ -10,7 +10,6 @@
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "kyoshin/menu/code_8018C5FC.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
-#include "kyoshin/cf/object/CfObjectEffSymbols.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/code_8025FB10.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
@@ -708,20 +707,20 @@ void cf::CfObjectImplPc::driveRequest(void* src, CfMoveParam* moveParam)
         if (mgr == 0) {
             return;
         }
-        bindPartnerO_(mgr, actor, (IEffectAct*)child);
+        mgr->bindPartnerO_(actor, (IEffectAct*)child);
         mgr->setEffLockFg_(bit7);
         if (mDriver->mSubObj98 != 0) {
-            setChild34Sc_(mgr, &mDriver->mSubObj98->mScale);
+            mgr->setChild34Sc_(&mDriver->mSubObj98->mScale);
         }
     } else if (mode == 2) {
         cf::CfObjectEff* mgr = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createBattleActor(moveParam->field_0xC, 0));
         if (mgr == 0) {
             return;
         }
-        bindPartnerO_(mgr, actor, (IEffectAct*)child);
+        mgr->bindPartnerO_(actor, (IEffectAct*)child);
         mgr->setEffLockFg_(bit7);
         if (mDriver->mSubObj98 != 0) {
-            setChild34Sc_(mgr, &mDriver->mSubObj98->mScale);
+            mgr->setChild34Sc_(&mDriver->mSubObj98->mScale);
         }
     } else if (mode == 1) {
         cf::CfObjectEff* mgr = 0;
@@ -735,20 +734,20 @@ void cf::CfObjectImplPc::driveRequest(void* src, CfMoveParam* moveParam)
                 mgr = static_cast<cf::CfObjectEff*>(actor->CfObjectMove_loadResourceById(moveParam->field_0xC));
                 if (mgr != 0) {
                     // Advance the carrier onto the embedded sub-object.
-                    bindPartnerO_(mgr, actor, (IEffectAct*)child);
+                    mgr->bindPartnerO_(actor, (IEffectAct*)child);
                     mgr->setEffLockFg_(bit7);
                     if (mDriver->mSubObj98 != 0) {
-                        setChild34Sc_(mgr, &mDriver->mSubObj98->mScale);
+                        mgr->setChild34Sc_(&mDriver->mSubObj98->mScale);
                     }
                 }
             } else if (res == 0 && actor->unk8C_3 == 6 &&
                        moveParam->field_0xC == 0x6b) {
                 mgr = static_cast<cf::CfObjectEff*>(actor->CfObjectMove_loadResourceById(moveParam->field_0xC));
                 if (mgr != 0) {
-                    bindPartnerO_(mgr, actor, (IEffectAct*)child);
+                    mgr->bindPartnerO_(actor, (IEffectAct*)child);
                     mgr->setEffLockFg_(bit7);
                     if (mDriver->mSubObj98 != 0) {
-                        setChild34Sc_(mgr, &mDriver->mSubObj98->mScale);
+                        mgr->setChild34Sc_(&mDriver->mSubObj98->mScale);
                     }
                 }
             } else {
@@ -757,10 +756,10 @@ void cf::CfObjectImplPc::driveRequest(void* src, CfMoveParam* moveParam)
         } else {
             mgr = static_cast<cf::CfObjectEff*>(actor->CfObjectMove_loadResourceById(moveParam->field_0xC));
             if (mgr != 0) {
-                bindPartnerO_(mgr, actor, (IEffectAct*)child);
+                mgr->bindPartnerO_(actor, (IEffectAct*)child);
                 mgr->setEffLockFg_(bit7);
                 if (mDriver->mSubObj98 != 0) {
-                    setChild34Sc_(mgr, &mDriver->mSubObj98->mScale);
+                    mgr->setChild34Sc_(&mDriver->mSubObj98->mScale);
                 }
             }
         }
@@ -801,9 +800,9 @@ void cf::CfObjectImplPc::driveRequest(void* src, CfMoveParam* moveParam)
             }
         }
         if (actor != 0) {
-            setTargetObj_(mgr, actor);
+            mgr->setTargetObj_(actor);
             if (actor->mSubObj98 != 0) {
-                setChild34Sc_(mgr, &actor->mSubObj98->mScale);
+                mgr->setChild34Sc_(&actor->mSubObj98->mScale);
             }
         }
         mgr->setEffLockFg_(bit7);

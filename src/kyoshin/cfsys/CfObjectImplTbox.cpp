@@ -16,7 +16,6 @@
 #include "kyoshin/cfsys/CfObjectImplTbox.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
-#include "kyoshin/cf/object/CfObjectEffSymbols.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 
 // CfGameManager gate query (retail 0x8007F91C): use the canonical static
@@ -50,7 +49,7 @@ cf::CfObjectImplTbox::StateFn cf::CfObjectImplTbox::sStateFuncs[2] = {
 void cf::CfObjectImplTbox::syncChildState(s16 state) {
     if (mChild != nullptr) {
         if (mChildState != state) {
-            setChildB59__(mChild, (s8)state);
+            mChild->setChildB59__((s8)state);
             mChildState = state;
         }
     }
@@ -108,7 +107,7 @@ void cf::CfObjectImplTbox::tickState0() {
                     posVec[1] = posContainer->posY;
                     posVec[2] = posContainer->posZ;
                     posVec[3] = 1.0f; // 1.0
-                    setChildV40__(eff, posVec);
+                    eff->setChildV40__(posVec);
                 }
 
                 // Play sound effect at the fetched position
@@ -133,13 +132,13 @@ void cf::CfObjectImplTbox::tickState0() {
                     eff->mFieldB0 = this;
 
                     mChild = eff;
-                    bindPartnerO_((cf::CfObjectEff*)eff, tboxDriver(this), NULL);
+                    ((cf::CfObjectEff*)eff)->bindPartnerO_(tboxDriver(this), NULL);
 
                     // +0xE0 getter returns +0x60 in f1; +0xDC setter stores it into eff+0x60.
                     eff->CfObject_setObjScale(tboxDriver(this)->CfObject_getObjScale());
 
                     if (mChild != nullptr && mChildState != 2) {
-                        setChildB59__(mChild, 2);
+                        mChild->setChildB59__(2);
                         mChildState = 2;
                     }
 
@@ -151,7 +150,7 @@ void cf::CfObjectImplTbox::tickState0() {
                     posVec[1] = posContainer->posY;
                     posVec[2] = posContainer->posZ;
                     posVec[3] = 1.0f; // 1.0
-                    setChildV40__(eff, posVec);
+                    eff->setChildV40__(posVec);
                 }
             }
         }
@@ -183,14 +182,14 @@ void cf::CfObjectImplTbox::tickState1() {
     eff->mFieldB0 = this;
 
     mChild = eff;
-    bindPartnerO_((cf::CfObjectEff*)eff, tboxDriver(this), NULL);
+    ((cf::CfObjectEff*)eff)->bindPartnerO_(tboxDriver(this), NULL);
 
     obj = tboxDriver(this);
     // +0xE0 getter returns +0x60 in f1; +0xDC setter stores it into eff+0x60.
     eff->CfObject_setObjScale(obj->CfObject_getObjScale());
 
     if (mChild != nullptr && mChildState != 2) {
-        setChildB59__(mChild, 2);
+        mChild->setChildB59__(2);
         mChildState = 2;
     }
 
@@ -202,7 +201,7 @@ void cf::CfObjectImplTbox::tickState1() {
     posVec[1] = posContainer->posY;
     posVec[2] = posContainer->posZ;
     posVec[3] = lbl_eu_806689E8; // 1.0
-    setChildV40__(eff, posVec);
+    eff->setChildV40__(posVec);
 }
 
 void cf::CfObjectImplTbox::initFields() {
@@ -261,12 +260,12 @@ void cf::CfObjectImplTbox::updateState() {
         // call, as retail does.
         if (cf::CfGameManager::isTimerActive()) {
             if (mChild != nullptr && mChildState != 1) {
-                setChildB59__(mChild, 1);
+                mChild->setChildB59__(1);
                 mChildState = 1;
             }
         } else {
             if (mChild != nullptr && mChildState != 2) {
-                setChildB59__(mChild, 2);
+                mChild->setChildB59__(2);
                 mChildState = 2;
             }
         }

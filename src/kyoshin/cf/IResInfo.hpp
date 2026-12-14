@@ -25,6 +25,10 @@ struct ResContainer {
 
 struct ResInfoEntry;
 
+// Entry lookups (IResInfo.cpp, C linkage: retail names are unmangled).
+extern "C" u8* CfRes_findEntryById(ResInfoEntry* entry, u32 id);
+extern "C" u8* CfRes_findKypEntryA(ResInfoEntry* entry);
+
 namespace cf {
 
 // Per-category resource policy object referenced by ResInfoEntry::field_0x2C.

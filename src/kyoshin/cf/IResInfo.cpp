@@ -41,8 +41,6 @@ extern "C" {
 
     void CfRes_orBits_649B4(void*, int);
 
-    u8* CfRes_findEntryById(ResInfoEntry*, u32);
-    u8* CfRes_findKypEntryA(ResInfoEntry*);
 
 
 }

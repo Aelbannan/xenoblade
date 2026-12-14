@@ -3,7 +3,7 @@
 
 #include "monolib/scn/CScn.hpp"
 #include <types.h>
-#include "kyoshin/cf/object/CfObjectEffSymbols.hpp"
+#include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
@@ -85,7 +85,7 @@ u8* __dt__800BAA24(u8* object, s32 deleteFlag) {
 // run the model-specific cleanup pair (vtable 0x17C then 0x178) and reset
 // the +0x70/+0x90/+0x94 words plus the +0x68 flag mask.
 void cf::CfObjectModel::CfObject_releaseMoveTargets() {
-    notifyDetach_(this);
+    cf::CfObjectEff::notifyDetach_(this);
     if (mSubObj38 != 0) {
         mSubObj38->resetFull();
         if (mSubObj38 != 0) {
@@ -747,7 +747,7 @@ void CfModel_InstallSub(cf::CfObjectModel* model, CScnItemModelNw4r* arg) {
     model->mSubObj98 = arg;
     if (arg != 0 && model->mFieldC0 != 0) {
         IEffectAct* v = (arg != 0) ? arg->getEffectActOwner() : 0;
-        reattachTrg__(model->mFieldC0, v);
+        cf::CfObjectEff::reattachTrg__(model->mFieldC0, v);
     }
     model->mFieldC0 = 0;
 }
@@ -765,7 +765,7 @@ extern "C" void CfModel_ReattachTrg(cf::CfObjectModel* model) {
             CScnItemModelNw4r* sub2 = model->mSubObj98;
             IEffectAct* v2 = (sub2 != 0) ? sub2->getEffectActOwner() : 0;
             model->mFieldC0 = v2;
-            detachTrgPrt_(v2);
+            cf::CfObjectEff::detachTrgPrt_(v2);
         }
     }
 }

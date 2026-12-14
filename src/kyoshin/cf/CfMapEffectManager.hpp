@@ -4,7 +4,8 @@
 
 namespace cf {
 
-class CfObject; // forward decl (effect object array elements)
+class CfObject;
+class CfObjectEff; // effect object array elements
 
 // Scene object referenced by CfMapEffectManager::field_0x134 (released via
 // gmFileObject once lookupWorkAtAddr validates it).
@@ -49,7 +50,7 @@ public:
     s16 field_0x6;                    // 0x06
     s16 field_0x8;                    // 0x08
     s16 field_0xA;                    // 0x0A
-    CfObject* field_0x0C[0x24];       // 0x0C effect objects (36 entries)
+    CfObjectEff* field_0x0C[0x24];    // 0x0C effect objects (36 entries)
     u16 field_0x9C[0x24];             // 0x9C per-slot u16 counter bank 1
     u16 field_0xE4[0x24];             // 0xE4 per-slot u16 counter bank 2
     s16 field_0x12C;                  // 0x12C

@@ -4,7 +4,7 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
 #include "kyoshin/cf/CfMapMineManager.hpp"
-#include "kyoshin/cf/object/CfObjectEffSymbols.hpp"
+#include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "kyoshin/cf/object/CfObjectObj.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
@@ -289,7 +289,7 @@ void minePlayCollectSfx(CfMapMineManager* mgr, u32 kind, void* pos) {
     cf::CfObjectEff* obj =
         static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(sfx));
     if (obj == 0) return;
-    bindPartnerO_(obj, player, NULL);
+    obj->bindPartnerO_(player, NULL);
     ((cf::CfObject*)obj)->CfObject_setMoveTargetVec((const ml::CVec3*)pos);
 }
 
@@ -409,7 +409,7 @@ void mineFindNearestPoint(MineNode** out, CfMapMineManager* mgr,
     }
 
     const char* cols = lbl_eu_80508424;
-    void* released = 0;
+    cf::CfObjectEff* released = 0;
     MineNode* n = list->mStartNodePtr->mNext;
     // Retail re-reads the sentinel from the list object on every iteration.
     while (n != list->mStartNodePtr) {
@@ -426,7 +426,7 @@ void mineFindNearestPoint(MineNode** out, CfMapMineManager* mgr,
                                                    n->mItem.mFlags >> 22);
             if (playerId < lo || playerId > hi) {
                 if (n->mItem.mObj0 != 0) {
-                    setChildB59__(n->mItem.mObj0, 1);
+                    n->mItem.mObj0->setChildB59__(1);
                     n->mItem.mObj0 = released;
                 }
             } else {
@@ -442,7 +442,7 @@ void mineFindNearestPoint(MineNode** out, CfMapMineManager* mgr,
                 f32 dist2 = dx * dx + dz * dz;
                 if (ady > 50.0f || dist2 > 40000.0f) {
                     if (n->mItem.mObj0 != 0) {
-                        *(u32*)((u8*)n->mItem.mObj0 + 0x68) |= 0x40;
+                        n->mItem.mObj0->mFlags68 |= 0x40;
                         n->mItem.mObj0 = released;
                     }
                 } else {

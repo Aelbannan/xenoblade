@@ -4,7 +4,6 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
-#include "kyoshin/cf/object/CfObjectEffSymbols.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
@@ -25,7 +24,6 @@ int CfGimmick_CheckPartyIdLoaded(cf::CfGimmick* self, CfGimmickObject* obj);
 int CfGimmick_CheckTriggerGated(u32 mask, cf::CfGimmickCollider* collider, const ml::CVec3* point,
                                 const f32* rotation, CfGimmickObject* obj);
 void CfGimmick_ApplyPartyMoveSpeedGated(f32 value);
-void setChildB59__(void* obj, s8 val);
 int CPartsChange_ProcessPartyInfo(cf::CfPartyInfo* record, ml::CVec3* out);
 void cfCam_syncFollowD(void);
 extern f32 lbl_eu_8066AF20;
@@ -166,17 +164,17 @@ void CfGimmickWarp::CfGimmick_UpdateColliderMatrix() {
 
 inline void CfGimmickWarp::releaseEffects() {
     if (warpEffect0(this) != 0) {
-        setChildB59__(warpEffect0(this), 1);
+        (warpEffect0(this))->setChildB59__(1);
         warpEffect0(this)->mFieldB0 = 0;
         warpEffect0(this) = 0;
     }
     if (mEffect1 != 0) {
-        setChildB59__(mEffect1, 1);
+        mEffect1->setChildB59__(1);
         mEffect1->mFieldB0 = 0;
         mEffect1 = 0;
     }
     if (mEffect2 != 0) {
-        setChildB59__(mEffect2, 1);
+        mEffect2->setChildB59__(1);
         mEffect2->mFieldB0 = 0;
         mEffect2 = 0;
     }
@@ -194,15 +192,15 @@ inline void CfGimmickWarp::spawnEffects() {
 
         warpEffect0(this) = (CfObjectEff*)cf::CfGameManager::createBattleActor(mWarpEffect, 0);
         if (warpEffect0(this) != 0) {
-            bindPartnerO_(warpEffect0(this), CfGameManager::getPlayer(0), NULL);
+            (warpEffect0(this))->bindPartnerO_(CfGameManager::getPlayer(0), NULL);
         }
         mEffect1 = (CfObjectEff*)cf::CfGameManager::createBattleActor(mWarpEffect, 0);
         if (mEffect1 != 0) {
-            bindPartnerO_(mEffect1, CfGameManager::getPlayer(1), NULL);
+            mEffect1->bindPartnerO_(CfGameManager::getPlayer(1), NULL);
         }
         mEffect2 = (CfObjectEff*)cf::CfGameManager::createBattleActor(mWarpEffect, 0);
         if (mEffect2 != 0) {
-            bindPartnerO_(mEffect2, CfGameManager::getPlayer(2), NULL);
+            mEffect2->bindPartnerO_(CfGameManager::getPlayer(2), NULL);
         }
 
         if (warpEffect0(this) != 0) {

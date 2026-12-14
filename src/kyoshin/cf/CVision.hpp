@@ -15,17 +15,7 @@
 namespace cf{
     class CfObjectActor;
     struct CBattleStateEntry;
-    // One of the four vision-effect objects referenced by CVision::effectArray.
-    // Only the fields touched by this TU are declared; the rest are opaque.
-    class CVisionEffect {
-    public:
-        u8 unk0[0x68];          // 0x00
-        u32 field_68;           // 0x68 flag (| 0x40 in clearVisionEffect)
-        u8 unk6C[0x94 - 0x6C];  // 0x6C
-        CSchedule* mSchedule;   // 0x94
-        u8 unk98[0xB0 - 0x98];  // 0x98
-        u32 field_B0;           // 0xB0 (owning CVision back-pointer / clear)
-    };
+    class CfObjectEff;
 
     class UnkClass_801A36D0 {
     public:
@@ -287,7 +277,7 @@ namespace cf{
         virtual void driveVisionFxUpdates();                                        //0x18
         virtual void checkVisionCallbackState();                                    //0x1C
         virtual void teardownVisionFx(int releaseFx);                               //0x20
-        virtual void detachVisionEffect(CVisionEffect* eff);                        //0x24
+        virtual void detachVisionEffect(CfObjectEff* eff);                        //0x24
         virtual void matchVisionModelCallback(CfObjectActor* obj, CfObjectActor* other);     //0x28
         virtual void createVisionEffect(int index);                                 //0x2C
         virtual void clearVisionEffect(int index);                                  //0x30
@@ -358,7 +348,7 @@ namespace cf{
         f32 field_261A0; //0x261A0
         u8 field_261A4; //0x261A4
         u8 unk261A5[3]; //0x261A5
-        CVisionEffect* effectArray[4]; //0x261A8 (four pointed-to effect objects)
+        CfObjectEff* effectArray[4]; //0x261A8 (four vision effects; their mFieldB0 points back here)
         StateFunc mState; //0x261B8
         mtl::fixed_ring<CVisionU32F32U32, 8> unk261C4; //0x261C4 (size 0x70)
         u16 unk26234; //0x26234 (battle-move serial)

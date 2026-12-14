@@ -1,7 +1,6 @@
 #pragma once
 
 #include <types.h>
-#include "kyoshin/cf/object/CfObjectEffSymbols.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "monolib/core/CSchedule.hpp"
 #include "kyoshin/cf/object/IObjectInfo.hpp"
@@ -14,13 +13,11 @@
 extern "C" {
 
 
-    void* CfRes_findEntryById(void* self, u32 id);
-    void* CfRes_findKypEntryA(void* self);
     void* schedFindEntryByKey(void* effect);
 
 }
 void* CfRes_getInstPtr224();
-void* CfRes_getInstPtr170();
+char* CfRes_getInstPtr170();
 class CScn;
 CScn* CfRes_getScene();
 
@@ -28,8 +25,11 @@ CScn* CfRes_getScene();
 // object when it is still live, 0 when it has been released).
 int lookupWorkAtAddr(void* obj);
 
+class IEffectAct;
+struct ResInfoEntry;
 namespace cf {
 class CfObjectEff;
+class CfObjectModel;
 }
 
 
@@ -58,7 +58,7 @@ public:
     CfObjectModel* mFieldA0; // 0xA0 - target (setTargetObj_)
     u16 mFlagsA4;
     u16 mCountA6;
-    u8* mFieldA8;            // 0xA8 - source object (createEffect_)
+    ResInfoEntry* mFieldA8;  // 0xA8 - source object (createEffect_)
     IEffectAct* mFieldAC;    // 0xAC - partner effect act (bindPartnerO_)
     IObjectInfo* mFieldB0;   // 0xB0 - owner told by OnScheduleDelete / releaseMoveTargets (IObjectInfo::releaseEffect)
     u8 mFieldB4;             // 0xB4 - effect bound flag (createEffect_)
@@ -110,6 +110,21 @@ public:
     virtual bool detachBoundO_(u8* arg);       // +0x19C
     virtual void setChildFlag_(int flag);      // +0x1A0
     virtual bool testFlagA4___(u16 flags);     // +0x1A4
+
+    // Child-schedule setters (retail names are 13-char truncations).
+    void setChildB59__(s8 val);
+    void setChildScl__(float first, float second);
+    void setChildF50G_(float v);
+    void setChildV40__(const f32* src);
+    void setChild5CFl_(int flag);
+    void setChild34Sc_(const ml::CVec3* scale);
+    void bindPartnerO_(CfObjectModel* object, IEffectAct* partner);
+    void setTargetObj_(CfObjectModel* target);
+
+    // Effect-chain walkers (static; retail names are 13-char truncations).
+    static void notifyDetach_(CfObjectModel* target);
+    static void detachTrgPrt_(IEffectAct* act);
+    static void reattachTrg__(IEffectAct* parked, IEffectAct* act);
 };
 
 } // namespace cf

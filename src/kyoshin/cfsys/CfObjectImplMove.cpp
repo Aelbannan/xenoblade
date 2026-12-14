@@ -4,7 +4,6 @@
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
-#include "kyoshin/cf/object/CfObjectEffSymbols.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp" // canonical cf::CfObjectEff definition
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
@@ -737,22 +736,22 @@ void cf::CfObjectImplMove::driveRequest(void* src, CfMoveParam* param) {
     }
     // Common path: attach to the driver, pass the flag, then dispatch by
     // effect type (MWCC folds the == chain into a bit test + range check).
-    bindPartnerO_(obj, mDriver, NULL);
+    obj->bindPartnerO_(mDriver, NULL);
     obj->setEffLockFg_(bit7);
     if (mDriver->mSubObj98 != 0) {
-        setChild34Sc_(obj, &mDriver->mSubObj98->mScale);
+        obj->setChild34Sc_(&mDriver->mSubObj98->mScale);
     }
     bool keep = type7 == 1 || type7 == 4 || type7 == 5 || type7 == 6 || type7 == 0x85 || type7 == 0x86;
     if (keep) {
-        setTargetObj_(obj, (cf::CfObjectModel*)findObjectById((int)mActor->CActorParam_getBattleStats()->unk4));
+        obj->setTargetObj_((cf::CfObjectModel*)findObjectById((int)mActor->CActorParam_getBattleStats()->unk4));
     }
     if (type7 == 2 || type7 == 5 || type7 == 0x85) {
         if (mDriver->mField6F8[0] != 0) {
-            bindPartnerO_(obj, NULL, mDriver->mField6F8[0]->vfuncA8());
+            obj->bindPartnerO_(NULL, mDriver->mField6F8[0]->vfuncA8());
         }
     } else if (type7 == 3 || type7 == 6 || type7 == 0x86) {
         if (mDriver->mField6F8[1] != 0) {
-            bindPartnerO_(obj, NULL, mDriver->mField6F8[1]->vfuncA8());
+            obj->bindPartnerO_(NULL, mDriver->mField6F8[1]->vfuncA8());
         }
     }
     if (param->field_0xF != 0 && obj != 0 && obj->mChildEff != 0) {
@@ -1746,7 +1745,7 @@ void cf::CfObjectImplMove::presentEffect() {
     CfMoveEvt98* evp = (CfMoveEvt98*)mDriver->mSubObj98;
     f32 epos[4] = {evp->field_760, evp->field_764, evp->field_768,
         lbl_eu_80666C64};
-    setChildV40__(mgr, epos);
+    mgr->setChildV40__(epos);
     if (flag == 0) {
         f32 vol = ((CScn*)gmScene)->getFadeColor()->a;
         CfSoundMan_PlayLinkedParam(0, sndId, (u32)(uintptr_t)&vec, 1.0f - vol,
@@ -1828,7 +1827,7 @@ void cf::CfObjectImplMove::groundProbeA(CfMoveContact* param) {
         CfMoveEvt98* evt = (CfMoveEvt98*)mDriver->mSubObj98;
         f32 epos[4] = {evt->field_760, evt->field_764, evt->field_768,
             lbl_eu_80666C64};
-        setChildV40__(mgr, epos);
+        mgr->setChildV40__(epos);
         if (sMoveImplEffectCooldown != 0) {
             return;
         }
@@ -1984,7 +1983,7 @@ void cf::CfObjectImplMove::groundProbeA(CfMoveContact* param) {
         CfMoveEvt98* evt2 = (CfMoveEvt98*)mDriver->mSubObj98;
         f32 epos2[4] = {evt2->field_760, evt2->field_764, evt2->field_768,
             lbl_eu_80666C64};
-        setChildV40__(mgr, epos2);
+        mgr->setChildV40__(epos2);
     }
 
     // Tail: tiered impact sound.
@@ -2066,13 +2065,13 @@ void cf::CfObjectImplMove::groundProbeB(CfMoveContact* param) {
         epos[1] = ((CfMoveEvt98*)mDriver->mSubObj98)->field_764;
         epos[2] = ((CfMoveEvt98*)mDriver->mSubObj98)->field_768;
         epos[3] = 1.0f;
-        setChildV40__(mgr, epos);
+        mgr->setChildV40__(epos);
         if ((mDriver->unk64 & 0x10) != 0) {
-            CfMoveVec3f sv;
+            ml::CVec3 sv;
             sv.x = 0.6f * scale;
             sv.y = sv.x;
             sv.z = sv.x;
-            setChild34Sc_(mgr, &sv);
+            mgr->setChild34Sc_(&sv);
         }
         sndId = 0x19a;
         if (scale > 12.0f)
@@ -2193,13 +2192,13 @@ void cf::CfObjectImplMove::groundProbeB(CfMoveContact* param) {
             epos[1] = ((CfMoveEvt98*)mDriver->mSubObj98)->field_764;
             epos[2] = ((CfMoveEvt98*)mDriver->mSubObj98)->field_768;
             epos[3] = 1.0f;
-            setChildV40__(mgr, epos);
+            mgr->setChildV40__(epos);
             if ((mDriver->unk64 & 0x10) != 0) {
-                CfMoveVec3f sv;
+                ml::CVec3 sv;
                 sv.x = 0.6f * scale;
                 sv.y = sv.x;
                 sv.z = sv.x;
-                setChild34Sc_(mgr, &sv);
+                mgr->setChild34Sc_(&sv);
             }
         }
         sndId = 0x196;

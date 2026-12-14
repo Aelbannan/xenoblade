@@ -7,7 +7,7 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/code_801A929C.hpp"
 #include "kyoshin/harness_catalog.hpp"
-#include "kyoshin/cf/object/CfObjectEffSymbols.hpp"
+#include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"  // CfObjectMove_setAnimModeArgs (owner decl)
 #include "kyoshin/cf/object/CfObjectActor.hpp"  // CActorParam_getScale on the owning actor

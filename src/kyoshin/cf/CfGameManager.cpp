@@ -3,6 +3,7 @@
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfSpawnRecord.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
+#include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
@@ -336,7 +337,6 @@ extern const float lbl_eu_80666544;
 // standalone by the label-centralization gate.
 #include "kyoshin/code_800AA008_Tok.hpp"
 #include "kyoshin/cf/CItemBlockApi.hpp"
-#include "kyoshin/cf/object/CfObjectEffSymbols.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include <types.h>
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
@@ -739,7 +739,6 @@ public:
 };
 
 extern const float lbl_eu_80666564;
-extern "C" void setChildScl__(UnkClass_800817BC* object, float first, float second);
 
 extern "C" void CUICfManager_setFlagState(int value);
 extern "C" float lbl_eu_8066653C;
@@ -1090,7 +1089,6 @@ extern u8 gNandTeardownByte;
 // presentation globals and the E24/E28 flag masks.
 void gmCallInit1954();
 extern "C" void CfRes_updateEntry(u32 a, u32 b, u32 c, u32 d);
-void CfRes_getInstPtr170();
 extern "C" void EffSys_Init4F9C(void* object);
 extern "C" float lbl_eu_80667700;
 
@@ -4436,10 +4434,10 @@ void cf::CfGameManager::resetPlayerEffectsB(u32 objectValue,
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(i);
         if (player != nullptr) {
             if (objectValue != 0) {
-                UnkClass_800817BC* object =
-                    (UnkClass_800817BC*)cf::CfGameManager::createBattleActor(objectValue, 0);
+                cf::CfObjectEff* object =
+                    static_cast<cf::CfObjectEff*>(cf::CfGameManager::createBattleActor(objectValue, 0));
                 if (object != nullptr) {
-                    bindPartnerO_((cf::CfObjectEff*)object, player, NULL);
+                    object->bindPartnerO_(player, NULL);
                 }
             }
             if (triggerFirstPlayer && i == 0) {
@@ -4458,11 +4456,11 @@ void cf::CfGameManager::triggerPlayerEffects(u32 objectValue, u32 triggerFirstPl
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(i);
         if (player != nullptr) {
             if (objectValue != 0) {
-                UnkClass_800817BC* object =
-                    (UnkClass_800817BC*)cf::CfGameManager::createBattleActor(objectValue, 0);
+                cf::CfObjectEff* object =
+                    static_cast<cf::CfObjectEff*>(cf::CfGameManager::createBattleActor(objectValue, 0));
                 if (object != nullptr) {
-                    setChildScl__(object, lbl_eu_80666564, 1.0f);
-                    bindPartnerO_((cf::CfObjectEff*)object, player, NULL);
+                    object->setChildScl__(lbl_eu_80666564, 1.0f);
+                    object->bindPartnerO_(player, NULL);
                 }
             }
             if (triggerFirstPlayer && i == 0) {

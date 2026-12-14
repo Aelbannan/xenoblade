@@ -30,7 +30,6 @@ struct PcEffectEntry {
 
 // Imports from other TUs used by this TU's free functions.
 
-extern "C" void setChildB59__(void* obj, s8 val);
 
 
 // Spawn/attach an effect object into a slot (see CPcEffect07.cpp).

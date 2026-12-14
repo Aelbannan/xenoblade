@@ -53,7 +53,6 @@ struct CfObjectEffB0 {
 };
 
 // Child-effect state notifier (retail symbol is unmangled C-linkage).
-extern "C" void setChildB59__(void* obj, s8 val);
 
 // setChildV40__/bindPartnerO_/CfSoundMan_PlayLinkedParam: retail-unmangled C-linkage
 // imports already declared by CfObjectImplMove.hpp.

@@ -7,6 +7,7 @@
 #include "kyoshin/code_8025FB10.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/cf/object/CfObject.hpp"
+#include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "monolib/math/CVec3.hpp"
 #include "monolib/util/reslist.hpp"
 
@@ -48,7 +49,6 @@ UnkClass_805764CC* getInstance();
 extern "C" void* spawnMaskedObject(UnkClass_805764CC* self, u32 mask,
                                    const CfSpawnRecord* payload, u32 arg);
 extern "C" void ObjPoint_SetName_13FC(void* obj, void* name, u32 len);
-extern "C" void setChildB59__(void* obj, s8 val);
 
 extern "C" int UIWin_HasPendingUpdate(int v);
 int CMainMenu_IsOpen();
@@ -122,7 +122,7 @@ public:
             mFlagCount = 0;
         }
 
-        void* mObj0;      // 0x00  scene object A
+        cf::CfObjectEff* mObj0; // 0x00  point effect
         void* mObj4;      // 0x04  scene object B
         f32 mPosX;        // 0x08
         f32 mPosY;        // 0x0C

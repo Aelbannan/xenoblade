@@ -15,7 +15,6 @@ extern "C" u32 hasParamByteVal(u8* p, u32 v);
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/code_802B8A3C.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
-#include "kyoshin/cf/object/CfObjectEffSymbols.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 
 #include <string.h>
@@ -345,19 +344,19 @@ void CharEffApplyToTarget(CCharEffect* effect, cf::CfObjectEff* eff, u32 type, u
         bitFlag = 1;
     }
 
-    bindPartnerO_((cf::CfObjectEff*)eff, (cf::CfObjectModel*)effect->mManager, NULL);
+    ((cf::CfObjectEff*)eff)->bindPartnerO_((cf::CfObjectModel*)effect->mManager, NULL);
     eff->setEffLockFg_(bitFlag);
 
     s8 v = sCharEffTypeAction[type];
     if (v == 1) {
         CCharEffectData* d = (CCharEffectData*)((CCharEffectMgr*)effect->mManager)->field_98;
-        setChild34Sc_(eff, &d->field_304);
+        eff->setChild34Sc_(&d->field_304);
     } else if (v == 2) {
         CCharEffectData* d = (CCharEffectData*)((CCharEffectMgr*)effect->mManager)->field_98;
         eff->CfObject_setObjScale(0.25f * d->field_2E8);
     }
 
-    setChildF50G_(eff, simGetLeafDist7B0((CScnItemModel*)(((CCharEffectMgr*)effect->mManager)->field_98)));
+    eff->setChildF50G_(simGetLeafDist7B0((CScnItemModel*)(((CCharEffectMgr*)effect->mManager)->field_98)));
 }
 
 void CharEffUpdateSlot(){}

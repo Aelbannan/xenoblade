@@ -12,7 +12,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CtrlMoveBase.hpp"
-#include "kyoshin/cf/object/CfObjectEffSymbols.hpp"
+#include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/harness_catalog.hpp"
 
 #include "kyoshin/cf/CtrlPc.hpp"
@@ -429,7 +429,7 @@ void cf::CtrlPc::handleMenuSelect() {
                 if (player() != 0) {
                     tgt = &static_cast<cf::CfObjectMove&>(*player());
                 }
-                bindPartnerO_((cf::CfObjectEff*)hand, tgt, NULL);
+                ((cf::CfObjectEff*)hand)->bindPartnerO_(tgt, NULL);
             }
             break;
         }
@@ -441,7 +441,7 @@ void cf::CtrlPc::handleMenuSelect() {
                 if (player() != 0) {
                     tgt = &static_cast<cf::CfObjectMove&>(*player());
                 }
-                bindPartnerO_((cf::CfObjectEff*)hand, tgt, NULL);
+                ((cf::CfObjectEff*)hand)->bindPartnerO_(tgt, NULL);
             }
             break;
         }

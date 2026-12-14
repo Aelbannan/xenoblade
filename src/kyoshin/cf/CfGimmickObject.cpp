@@ -1182,7 +1182,7 @@ void GimObjCleanupStepMachine(cf::CfGimmickObject* self) {
                 v[0] = 1.0f;
                 v[1] = 1.0f;
                 v[2] = 1.0f;
-                setChildV40__(self->field_78, v);
+                self->field_78->setChildV40__(v);
             }
         } else {
             self->field_180 = 0.0f;

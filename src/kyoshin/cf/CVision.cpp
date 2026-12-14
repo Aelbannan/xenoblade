@@ -53,7 +53,6 @@ extern "C" void UIWin_FlagBufClear();
 #include "kyoshin/cf/CVision.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"  // getObjectAt
 
-extern "C" void setChildF50G_(void* self, float v);
 // findObjectById(int) comes from kyoshin/cf/CfSoundMan.hpp.
 
 #include "kyoshin/cf/CArtsSet.hpp"
@@ -127,7 +126,6 @@ static const CVisionClassTableEntry visionEffectClassTable[4] = {
 // ---- TU imports (formerly kyoshin/cf/CVisionImports.hpp) ----
 // Other units' functions without an includable owner declaration; sibling
 // TUs declare several of them with different parameter types.
-extern "C" void setChildF50G_(void* self, float v);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 extern "C" void CtrlRemote_SetSharedBit(u32 a, u32 b);
@@ -1390,16 +1388,16 @@ void CVision::createVisionEffect(int index) {
     // colors/creates the value nodes in statement order, which reproduces the
     // retail rlwinm-before-addis schedule.
     u32 addr = (u32)index * 4;
-    CVisionEffect** slot =
-        (CVisionEffect**)(addr + (u32)this->effectArray);
+    CfObjectEff** slot =
+        (CfObjectEff**)(addr + (u32)this->effectArray);
     if (*slot != 0) {
         return;
     }
-    CVisionEffect* eff =
-        (CVisionEffect*)bindIndexedEffect(visionEffectClassTable[index].field_00, 0);
+    CfObjectEff* eff =
+        static_cast<CfObjectEff*>(bindIndexedEffect(visionEffectClassTable[index].field_00, 0));
     *slot = eff;
     if (eff != 0) {
-        eff->field_B0 = (u32)this;
+        eff->mFieldB0 = this;
     }
 }
 
@@ -1410,8 +1408,8 @@ void CVision::createVisionEffect(int index) {
 // ---------------------------------------------------------------------------
 void CVision::clearVisionEffect(int index) {
     if (this->effectArray[index] != 0) {
-        this->effectArray[index]->field_B0 = 0;
-        this->effectArray[index]->field_68 |= 0x40;
+        this->effectArray[index]->mFieldB0 = 0;
+        this->effectArray[index]->mFlags68 |= 0x40;
     }
     this->effectArray[index] = 0;
 }
@@ -1424,8 +1422,8 @@ void CVision::clearVisionEffect(int index) {
 void CVision::clearAllVisionEffects() {
     for (int i = 0; i < 4; i++) {
         if (this->effectArray[i] != 0) {
-            this->effectArray[i]->field_B0 = 0;
-            this->effectArray[i]->field_68 |= 0x40;
+            this->effectArray[i]->mFieldB0 = 0;
+            this->effectArray[i]->mFlags68 |= 0x40;
         }
         this->effectArray[i] = 0;
     }
@@ -1437,9 +1435,9 @@ void CVision::clearAllVisionEffects() {
 // us-801a9930: Null out the first effect whose object identity matches
 // `value` (retail detachVisionEffect).
 // ---------------------------------------------------------------------------
-void CVision::detachVisionEffect(CVisionEffect* value) {
+void CVision::detachVisionEffect(CfObjectEff* value) {
     for (int i = 0; i < 4; i++) {
-        if (this->effectArray[i] == (CVisionEffect*)value) {
+        if (this->effectArray[i] == value) {
             this->effectArray[i] = 0;
             return;
         }
@@ -1814,9 +1812,9 @@ void CVision::manageVisionSlotFx(cf::CfObjectActor* actor, cf::CBattleStateEntry
 // ---------------------------------------------------------------------------
 void CVision::releaseEffect(CfObjectEff* eff) {
     for (int i = 0; i < 4; i++) {
-        if (this->effectArray[i] == (CVisionEffect*)eff) {
-            CVisionEffect* e = this->effectArray[i];
-            e->field_B0 = 0;
+        if (this->effectArray[i] == eff) {
+            CfObjectEff* e = this->effectArray[i];
+            e->mFieldB0 = 0;
             this->effectArray[i] = 0;
             return;
         }
@@ -1829,9 +1827,9 @@ void cf::CVision::setEffectScale(u32 active) {
     f32 scl = (active != 0) ? 0.0f : 1.0f;
     for (int i = 0; i < 4; i++) {
         if (effectArray[i] != 0) {
-            setChildF50G_(effectArray[i], scl);
-            if (effectArray[i]->mSchedule != 0) {
-                (effectArray[i]->mSchedule)->Update(1.0f);
+            effectArray[i]->setChildF50G_(scl);
+            if (effectArray[i]->mChildEff != 0) {
+                (effectArray[i]->mChildEff)->Update(1.0f);
             }
         }
     }

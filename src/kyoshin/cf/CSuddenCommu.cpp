@@ -822,7 +822,7 @@ int CSuddenCommu::tickActive() {
                 }
                 if (field_20p != 0) {
                     field_20p->mFieldB0 = 0;
-                    setChildB59__((void*)field_20p, 1);
+                    field_20p->setChildB59__(1);
                     field_20p->CfObject_pushRefreshValue(1.0f);
                     field_20p = 0;
                 }
@@ -852,7 +852,7 @@ int CSuddenCommu::tickActive() {
                 if (ended != 0) {
                     cf::CfGameManager::releaseObject(field_20p);
                 } else {
-                    setChildB59__((void*)field_20p, 1);
+                    field_20p->setChildB59__(1);
                 }
                 field_20p = 0;
             }
@@ -866,7 +866,7 @@ int CSuddenCommu::tickActive() {
         }
         if (field_20p != 0) {
             field_20p->mFieldB0 = 0;
-            setChildB59__((void*)field_20p, 1);
+            field_20p->setChildB59__(1);
             field_20p = 0;
         }
     }

@@ -154,7 +154,7 @@ u8 cfCamTuneInitFlag = 0;
 extern "C" float cfCamFollowDistance = 0;
 extern "C" float cfCamFollowDistanceMirror = 0;
 extern "C" cf::CfCamFollow* cfCamActiveInstance = 0;
-int cfCamEventManagerPtr = 0;
+CfCamEventManager* cfCamEventManagerPtr = 0;
 int cfcam_sbss_pad_DF4 = 0;
 
 // ----- typified retail data (replaces copy_data_sections) -----
@@ -269,7 +269,6 @@ float cfCamVar_0p4f = 0.4f;
 // arrays pad starts/ends to 8; u32 arrays pack; the nonzero f374/f378 words
 // keep the object in .sdata2; only f374 is code-read, via plain deref).
 
-extern int cfCamEventManagerPtr;
 // In-TU definition (bottom of file); noinline keeps the retail bl from
 // cfCam_applyRelPos.
 extern "C" bool cfCam_set1E0Check(cf::CfCamFollow* self, float val);
@@ -1696,7 +1695,7 @@ extern "C" void cfCam_copySavedState(int id) {
     cfCam_setClear1D4(reinterpret_cast<cf::CfCamFollow*>(src), 0x200000, 1);
 }
 // More tiny accessors (retail thunks, second batch).
-extern "C" CfCamEventManager* cfCam_getEventMgr() { return reinterpret_cast<CfCamEventManager*>(cfCamEventManagerPtr); }
+extern "C" CfCamEventManager* cfCam_getEventMgr() { return cfCamEventManagerPtr; }
 // Retail cfCam_copyBlock16: copy a CCol4 (the scene fade colour).
 // Retail cfCam_getActiveObj: tail-call the event-manager check with flag 0.
 cf::CfObject* cfCam_getActiveObj(CfCamEventManager* mgr) {

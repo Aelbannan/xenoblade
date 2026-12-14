@@ -1,3 +1,4 @@
+#include "kyoshin/cf/CfCamEventManager.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfSpawnRecord.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
@@ -103,7 +104,6 @@ extern "C" s32 MenuSnd_RestartBGM_88D34(const char* name, s32 flag, float f1, fl
 // --- imports for the func_8007xxxx / func_8008xxxx target bodies ---
 // (retail C-linkage names; signature params are informational, the emitted
 // reloc symbol is the unmangled name)
-extern "C" void* __ct__80075298(void* gmObj);
 
 extern "C" void cfCam_seedFollowD();
 float getReloadDelay();
@@ -115,7 +115,6 @@ void CfScript_InitMgr();
 void CfScript_InitPath(int);
 void CmText_DispatchCallbacks();
 extern "C" void clrAnimGate();
-void CamEvtCheckAimAngles(CfCamEventManager* manager);
 void MenuSnd_CanPlayGate_9450();
 extern "C" void MenuSnd_SilenceByName_8986C(const char* name, float fadeTime);
 extern "C" void UIWin_SweepQueue(u32 value);
@@ -136,7 +135,6 @@ extern "C" u32 CfRes_extractBits20_7(void* field);
 extern "C" u32 CfRes_packFourFields(u32 first, u32 second, u32 third, u32 fourth);
 u32 CfObjectMove_lookupBdatCol7(u32 id, u32 flag);
 u32 CfObjectMove_lookupBdatCol11(u32 id, u32 flag);
-extern "C" void CamEvtClearSlotBytes(void* manager);
 extern u8 gSoundSystemInitFlag;
 extern "C" void cfCam_setClear04(void* manager, u32 mask, s32 flag);
 void loadLayoutScales();
@@ -923,8 +921,6 @@ static inline Unk814BCObject* initializeUnk814Base(Unk814BCObject* base) {
 
 u32 CfRes_getHeapHandle();
 
-extern "C" void CamEvtPushCamEntry(CfCamEventManager* manager, int add, ml::CVec3* pos,
-                                   ml::CVec3* aim, int mode, int extra, float value);
 
 extern "C" UnkClass_800821F8* CamEvtCreateSlotObj(u32 first, cf::CfObjectMove* second,
                                              u32 third, u32 fourth, u32 fifth,
@@ -1330,7 +1326,7 @@ cf::CfGameManager::~CfGameManager() {
         mMapObjList->freeSlots();
     }
     if (unkB4 != nullptr) {
-        CamEvtReleaseAllSlots(unkB4);
+        unkB4->releaseAllSlots();
     }
     unkB0 = nullptr;
     gmScene = nullptr;
@@ -1421,13 +1417,7 @@ void cf::CfGameManager::func_8007C6C0(CScn* scene) {
         mFiles[i] = new (CfRes_getAllocHandle()) CfTFile();
     }
 
-    u32 heap = CfRes_getAllocHandle();
-    void* memory = mtl::MemManager::allocate(0x4E4, heap);
-    void* object = memory;
-    if (memory != nullptr) {
-        object = __ct__80075298(memory);
-    }
-    unkB4 = static_cast<CfCamEventManager*>(object);
+    unkB4 = new (CfRes_getAllocHandle()) CfCamEventManager();
 
     unkA0 = new (CfRes_getAllocHandle()) cf::CfMapEffectManager;
 
@@ -2049,7 +2039,7 @@ void cf::CfGameManager::func_8007D84C() {
         *reinterpret_cast<u32*>(reinterpret_cast<u8*>(this) + 0x20) = zeroVec->z;
     }
     if (camManager != nullptr) {
-        CamEvtReleaseAllSlots(camManager);
+        camManager->releaseAllSlots();
     }
     unkB0 = nullptr;
     unkAC->clear();
@@ -2318,7 +2308,7 @@ void cf::CfGameManager::teardownGameManager() {
         manager->mMapObjList->freeSlots();
     }
     if (manager->unkB4 != nullptr) {
-        CamEvtReleaseAllSlots(manager->unkB4);
+        manager->unkB4->releaseAllSlots();
     }
     manager->unkB0 = nullptr;
     if (manager->unkA8 != nullptr) {
@@ -2334,7 +2324,7 @@ void cf::CfGameManager::teardownGameManager() {
         manager->mMapObjList = nullptr;
     }
     if (manager->unkB4 != nullptr) {
-        __dt__8007540C(manager->unkB4, 1);
+        delete manager->unkB4;
         manager->unkB4 = nullptr;
     }
     gmTeardown();
@@ -3537,7 +3527,7 @@ extern "C" Unk80EE4Data* createEffectForResource__Q22cf13CfGameManagerFv(
 
 void cf::CfGameManager::assignCameraTarget(u32 value) {
     cf::CfGameManager* manager = cf::CfGameManager::getInstance();
-    manager->unkB0 = (UnkClass_800821F8*)CamEvtReleaseThenFire(manager->unkB4, 0, value);
+    manager->unkB0 = (UnkClass_800821F8*)manager->unkB4->releaseThenFire(0, value);
 }
 
 
@@ -3552,7 +3542,7 @@ void cf::CfGameManager::maybeCreateCameraMember(bool special,
         cf::CfObjectMove* player =
             *getPlayerSlotPtr__Q22cf13CfGameManagerFv(manager->unk94, 0);
         manager->unkB0 = CamEvtCreateSlotObj(0, player, value, 0, 0, 0, 0);
-        CamEvtReleaseMappedSlot(manager->unkB4, 8);
+        manager->unkB4->releaseMappedSlot(8);
     }
 }
 
@@ -3564,8 +3554,8 @@ void cf::CfGameManager::lookupEffectForResource(u32 third, u32 fourth,
         getPlayerSlotPtr__Q22cf13CfGameManagerFv(manager->unk94, 0);
     cf::CfObjectMove* player = *slot;
     manager->unkB0 = CamEvtCreateSlotObj(0, player, third, fourth, 0, 0, seventh);
-    CamEvtReleaseMappedSlot(manager->unkB4, 8);
-    CamEvtReleaseMappedSlot(manager->unkB4, 16);
+    manager->unkB4->releaseMappedSlot(8);
+    manager->unkB4->releaseMappedSlot(16);
 }
 
 
@@ -3585,25 +3575,24 @@ void cf::CfGameManager::updateBattleEffectState(u32 first, u32 third) {
 
 u32 cf::CfGameManager::notifyBattleSystem(u32 first, u32 second, u32 third,
                                           u32 fourth, u32 fifth) {
-    return CamEvtResetManager(cf::CfGameManager::getInstance()->unkB4,
-                              first, second, third, fourth, fifth);
+    return cf::CfGameManager::getInstance()->unkB4->start(first, second, third, fourth, fifth);
 }
 
 
 void cf::CfGameManager::notifyCameraManager() {
-    CamEvtStepShk(getInstance()->unkB4);
+    getInstance()->unkB4->stepShake();
 }
 
 
 void cf::CfGameManager::isEffectReady(int first, ml::CVec3* second, ml::CVec3* third,
                                       int fourth, f32 value) {
-    CamEvtPushCamEntry(cf::CfGameManager::getInstance()->unkB4, first, second, third,
+    cf::CfGameManager::getInstance()->unkB4->pushCamEntry(first, second, third,
                          fourth, 0, value);
 }
 
 
 bool cf::CfGameManager::isCameraReady() {
-    return CamEvtShkActv(getInstance()->unkB4);
+    return getInstance()->unkB4->isShakeActive();
 }
 
 void cf::CfGameManager::getCamManagerData(u32 mode) {
@@ -4963,7 +4952,7 @@ void cf::CfGameManager::func_80085FB8() {
         gmPadData.mTurboPressButtonFlags &= mask;
     }
     CfRes_callFunc_67FE0();
-    CamEvtClearSlotBytes(mgr->unkB4);
+    mgr->unkB4->stopShake();
     CamEvtSearchStateVal(0);
     CtrlWork::clearPair();
     gSoundSystemInitFlag = 0;
@@ -5100,7 +5089,7 @@ bool cf::CfGameManager::processEventQueueB() {
     CScn* scene = gmScene;
     if (result && manager->unkB4 != nullptr) {
         void* object = scene->findCamera(-1);
-        CamEvtCopyBlk(manager->unkB4, (CfCamEventCopySrc*)object);
+        manager->unkB4->copyFrom((CfCamEventCopySrc*)object);
     }
     if (gmScene->isFadeIdle() == 0) {
         result = true;

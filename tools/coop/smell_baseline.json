@@ -1565,8 +1565,8 @@
    "extern_c_nonlbl_decl": 12,
    "extern_c_nonlbl_def": 1,
    "goto_count": 13,
-   "self_params": 37,
-   "void_ptr": 32
+   "self_params": 3,
+   "void_ptr": 31
   },
   "src/kyoshin/cf/CfCamLookatIntf.cpp": {
    "extern_c_nonlbl_decl": 1,
@@ -1580,11 +1580,11 @@
   },
   "src/kyoshin/cf/CfGameManager.cpp": {
    "deref_arith": 2,
-   "extern_c_nonlbl_decl": 136,
+   "extern_c_nonlbl_decl": 133,
    "extern_c_nonlbl_def": 13,
    "goto_count": 9,
    "ptr_arith": 7,
-   "void_ptr": 113
+   "void_ptr": 109
   },
   "src/kyoshin/cf/CfGimmick.cpp": {
    "extern_c_nonlbl_decl": 16,

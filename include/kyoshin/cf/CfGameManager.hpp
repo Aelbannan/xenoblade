@@ -467,7 +467,6 @@ public:
 // ---------------------------------------------------------------------------
 
 #include "kyoshin/code_801A929C.hpp"
-extern "C" void CamEvtReleaseAllSlots(CfCamEventManager* object);
 extern "C" void* __dt__Q22cf13CfGameManagerFv(
     cf::CfGameManager* gmObj, s32 deleteFlag);
 // CtrlObjectParam_ResolveEquipItem is declared TU-locally where it is called (CfGameManager.cpp
@@ -476,8 +475,6 @@ extern "C" void* __dt__Q22cf13CfGameManagerFv(
 // C-linkage redeclarations across TUs.
 void gmCallNopA();
 void gmCallNopB();
-extern "C" void CamEvtStepShk(CfCamEventManager* manager);
-extern "C" bool CamEvtShkActv(CfCamEventManager* manager);
 extern "C" cf::CfObject* cfCam_getActiveObj(CfCamEventManager* manager);
 extern "C" bool CfScript_TestMask(u32 flag);
 bool probeReadyLists();
@@ -561,7 +558,6 @@ extern "C" void func_8012F87C(u32 value);
 void CCharVoiceMan_DestroySingleton();
 extern "C" void destroyHelpManager();
 void CItemBlock_free();
-extern "C" void* __dt__8007540C(void* gmObj, s32 deleteFlag);
 extern "C" void CfScript_ResetMgr();
 extern "C" void CtrlRemote_InitSharedBufVoid();
 extern "C" u32 stopSoundMan__Fv();

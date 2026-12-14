@@ -1,6 +1,7 @@
 // Auto-scaffolded catalog TU for kyoshin/cfsys/CfObjectImplWalker
 // Replace stubs with high-level C/C++ during decomp.
 
+#include "kyoshin/cf/CfCamBase.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
@@ -461,13 +462,13 @@ void cf::CfObjectImplWalker::sweepReposition() {
     }
     walkActor(this)->field_04->b20(0x400000);
     walkActor(this)->field_04->b20(0x800000);
-    void* gm = cf::CfGameManager::getInstance()->getCameraDataBlock();
+    cf::CfCam* gm = cf::CfGameManager::getInstance()->getCameraDataBlock();
     if (gm != 0) {
         cfCam_setClear04(gm, 0x10, 1);
         if (Selector_GetInstance() != 0) {
             void* obj = findObjectById((int)Selector_GetInstance()->mPrimary.mResult);
             if (obj != 0) {
-                ((cf::CfWalkDynMgr*)gm)->vf2C(((cf::CfWalkObjAC*)obj)->vfAC());
+                gm->cfCam_copyToPlus10(((cf::CfWalkObjAC*)obj)->vfAC());
             }
         }
     }

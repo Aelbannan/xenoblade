@@ -1545,9 +1545,9 @@
   "src/kyoshin/cf/CfCam.cpp": {
    "extern_c_nonlbl_decl": 29,
    "extern_c_nonlbl_def": 102,
-   "pseudo_member": 101,
-   "self_params": 441,
-   "void_ptr": 117
+   "pseudo_member": 97,
+   "self_params": 436,
+   "void_ptr": 111
   },
   "src/kyoshin/cf/CfCamDirectionIntf.cpp": {
    "extern_c_nonlbl_decl": 1,
@@ -2085,7 +2085,7 @@
    "extern_c_nonlbl_decl": 2,
    "goto_count": 87,
    "ptr_arith": 2,
-   "void_ptr": 22
+   "void_ptr": 21
   },
   "src/kyoshin/code_800A3B24.cpp": {
    "extern_c_nonlbl_decl": 7,

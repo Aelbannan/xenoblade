@@ -3426,3 +3426,19 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
   - CfCam.hpp still declares `bool ScnCamDepthUp`, because CfCam.cpp returns it.
   - CfCam's hand vtables (CfCamEvent_1 tables of extern "C" cfCam_* bodies) should become real overrides.
   - pluginCam setTarget passes the OC handle word as the follow target.
+
+## DONE cp223 (2026-12-14)
+
+- camviews2: the last four getCameraDataBlock() casts use `cf::CfCam*` directly. GmRoot/GmPosNode
+  (code_801A929C) -> `cam->mCamera->mTransform.mPrevPos`; CFloorMapMgr/CFloorMapMgrSrc (CFloorMap)
+  -> `cfCam_nestedPlus118()->y`; CObjectState cast (CfGimmickWarp) -> `resetCamEntry(0)` (slot 0x0C);
+  CfWalkDynMgr (CfObjectImplWalker) -> `cfCam_copyToPlus10` (slot 0x2C). Views deleted.
+- scncam160: CfCamFollow +0x160 is `CScnItemCamera* mScnCamera` (same scene camera the base ctor
+  stores at +0x0C). Helpers typed and renamed: cfCam_set1E0Check -> cfCam_setScnFovY (mFovY +
+  ScnCamDepthUp tail call), cfCam_loadPlus4 -> cfCam_getScnParent (CScnItem::mParent),
+  cfCam_getFloat1E0F -> cfCam_getScnFovY, cfCam_getPlus9C -> cfCam_getScnLocalMat
+  (&mTransform.mLocalMat). CfCam.hpp's bogus `bool ScnCamDepthUp` decl removed (real header
+  included); ScnCamPointAt declared with its real signature.
+- Next: CfCam/CfCamFollow hand vtables (lbl_eu_80527260/805272E8vt are emitted from CfCamEvent_1.cpp
+  but retail .data ownership is CfCam.cpp's split); CfCamEvent.hpp's duplicate CfCamEvent/CfCamSrc160
+  layout views (CfCamEvent derives from CfCamFollow; CfCamBlock48/CfCamWordBlock48 are ml::CMat34).

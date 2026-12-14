@@ -28,7 +28,7 @@ const char* sCamBdatTableNameTable[3] = {"High", "Normal", "Low"};
 #include "monolib/math.hpp"
 #include "kyoshin/cf/CfCam_ps.inl"
 #include "monolib/math/FloatUtils.hpp"
-extern "C" void ScnCamPointAt(void* cam, f32 f, void* pos, void* arg);
+extern "C" void ScnCamPointAt(CScnItemCamera* self, const ml::CVec3* v, const ml::CVec3* v2, f32 f1);
 
 // (C++11 static_assert / illegal offsetof constant expressions) and
 // CDeviceRemotePad.hpp pulls it in. This TU only needs CDeviceRemotePad::
@@ -107,7 +107,7 @@ extern "C" void cfCam_buildDirFrame(ml::CMat33* out, const ml::CVec3* dir);
 
 // cf::CfCam base ctor, C linkage so the retail symbol name is emitted verbatim.
 // noinline keeps the `bl __ct__cf_CfCam` in the follow ctor (body is in-TU).
-extern "C" void* __ct__cf_CfCam(void* self, void* arg);
+extern "C" void* __ct__cf_CfCam(void* self, CScnItemCamera* camera);
 // In-TU CVec3::zero copy; noinline keeps the retail `bl cfCam_zeroVec3` sites.
 extern "C" void cfCam_zeroVec3(void* self);
 extern "C" {
@@ -272,7 +272,7 @@ float cfCamVar_0p4f = 0.4f;
 
 // In-TU definition (bottom of file); noinline keeps the retail bl from
 // cfCam_applyRelPos.
-extern "C" bool cfCam_set1E0Check(cf::CfCamFollow* self, float val);
+extern "C" void cfCam_setScnFovY(CScnItemCamera* cam, f32 fovY);
 
 // In-TU forward declarations (definitions below, in retail .text order).
 extern "C" void cfCam_extractTrans(float* dst, const float* src);
@@ -480,7 +480,7 @@ void cfCam_andcUnk04(void* self, int mask) {
 
 
 extern "C" cf::CfCamFollow* __ct__cf_CfCamFollow(cf::CfCamFollow* self, void* arg1,
-                                                 void* arg2) {
+                                                 CScnItemCamera* arg2) {
     __ct__cf_CfCam(self, arg2);
     self->vtbl() = lbl_eu_80527260;
 
@@ -532,7 +532,7 @@ extern "C" cf::CfCamFollow* __ct__cf_CfCamFollow(cf::CfCamFollow* self, void* ar
     self->unk258 = 0;
 
     cfCamActiveInstance = self;
-    self->unk160 = arg2;
+    self->mScnCamera = arg2;
 
     cfCam_zeroVec3(&self->field_0x10);
     cfCam_zeroVec3(&self->field_0x1A4);
@@ -554,11 +554,11 @@ extern "C" cf::CfCamFollow* __ct__cf_CfCamFollow(cf::CfCamFollow* self, void* ar
 }
 // cf::CfCam base ctor: stores the retail vtable manually, zeroes +0x04 and
 // saves the caller argument at +0x0C (matches CfCamFollow's flat-layout view).
-extern "C" void* __ct__cf_CfCam(void* self, void* arg) {
+extern "C" void* __ct__cf_CfCam(void* self, CScnItemCamera* camera) {
     cf::CfCam* cam = static_cast<cf::CfCam*>(self);
     cam->vtbl() = lbl_eu_805272E8;
     cam->field_0x04 = 0;
-    cam->mCamera = static_cast<CScnItemCamera*>(arg);
+    cam->mCamera = camera;
     return self;
 }
 // cf::CfCam dtor: empty body - MWCC still emits the null-check + delete-flag
@@ -1034,7 +1034,7 @@ extern "C" void cfCam_frameUpdate(cf::CfCamFollow* self, void* arg, int a, int b
     // so MWCC reserves a single aligned home for both.
     f32 sc[6];
     struct {
-        void* pose;
+        CScnItemCamera* pose;
         int flag;
     } tmp;
     copyVec3f(reinterpret_cast<ml::CVec3*>(&lBC),
@@ -1108,9 +1108,9 @@ extern "C" void cfCam_frameUpdate(cf::CfCamFollow* self, void* arg, int a, int b
         cfCam_yawFromVec((const ml::CVec3*)&l68);
     self->mRotB.z = 0.0f;
     // Scene pose lookup feeds the default follow distance.
-    tmp.pose = cfCam_loadPlus4(self->unk160)->findCamera(0);
+    tmp.pose = cfCam_getScnParent(self->mScnCamera)->findCamera(0);
     if (tmp.pose != 0) {
-        self->unk210 = cfCam_getFloat1E0F(tmp.pose);
+        self->unk210 = cfCam_getScnFovY(tmp.pose);
     } else {
         self->unk210 = cfCamVar_40p0f;
     }
@@ -1187,8 +1187,8 @@ extern "C" float cfCam_yawFromVec(const ml::CVec3* v) {
     return nw4r::math::Atan2FIdx(x, z) * 0.024543693f;
 }
 // More tiny accessors (retail thunks).
-extern "C" CScn* cfCam_loadPlus4(void* self) { return *reinterpret_cast<CScn**>(reinterpret_cast<char*>(self) + 4); }
-extern "C" f32 cfCam_getFloat1E0F(void* self) { return *reinterpret_cast<f32*>(reinterpret_cast<char*>(self) + 480); }
+extern "C" CScn* cfCam_getScnParent(CScnItem* item) { return item->mParent; }
+extern "C" f32 cfCam_getScnFovY(CScnItemCamera* cam) { return cam->mFovY; }
 // Retail cfCam_mulSda2Const: multiply by the .sda2 constant at ml::rad2deg.
 f32 cfCam_mulSda2Const(f32 x) { return x * ml::rad2deg; }
 // cfCam_acosF32: acos wrapper; retail converts the double result back to f32.
@@ -1290,7 +1290,7 @@ extern "C" void cfCam_multMtxVec(void* dst, const Mtx mtx, const void* src) {
     ((Vec*)dst)->y = tmp.y;
     ((Vec*)dst)->z = tmp.z;
 }
-extern "C" void* cfCam_getPlus9C(void* self) { return static_cast<char*>(self) + 156; }
+extern "C" ml::CMat34* cfCam_getScnLocalMat(CScnItemCamera* cam) { return &cam->mTransform.mLocalMat; }
 // cfCam_padAbsent: remote-pad availability query; forwards the controller id to
 // the pad-state check and returns whether it reported "not present" (== 0).
 extern "C" bool cfCam_padAbsent(int controllerId) {
@@ -1959,7 +1959,7 @@ extern "C" void frameDriver(cf::CfCamFollow* self, float argF) {
                   cfCamVar_40p0f, 0.0f);
     self->unk1E0 = cfCamVar_40p0f;
     cfCam_copyBlock48(reinterpret_cast<CfCamWordBlock48*>(self->unk130),
-                  reinterpret_cast<CfCamWordBlock48*>(cfCam_getPlus9C(self->unk160)));
+                  reinterpret_cast<CfCamWordBlock48*>(cfCam_getScnLocalMat(self->mScnCamera)));
     copyVec3Words(&self->field_0x40, &stack80);
     copyVec3Words(&self->field_0x58, &stack74);
 
@@ -3228,8 +3228,8 @@ extern "C" void cfCam_clearBits1200(void* self) {
 // vec3, accumulates the +0x1DC follow distance into its y (offset 0x20),
 // mirrors the +0x180/+0x184 floats into the shared cfCamFollowRelativePos vec3, then
 // - when the sibling gate cfCam_getSignBit04 passes - applies f2 through
-// ScnCamPointAt on the follow target handle (+0x164) and stores f1 into the
-// target's +0x1E0 via cfCam_set1E0Check.
+// ScnCamPointAt on the scene camera (+0x160) and stores f1 into the
+// scene camera's FOV via cfCam_setScnFovY.
 // noinline: retail cfCam_updateFrame keeps a `bl cfCam_applyRelPos` instead of the
 // inlined body (which would also drag its tail globals into the caller).
 void cfCam_applyRelPos(cf::CfCamFollow* self, void* src, void* arg, int c, float f1,
@@ -3239,13 +3239,13 @@ void cfCam_applyRelPos(cf::CfCamFollow* self, void* src, void* arg, int c, float
     cfCamFollowRelativePos[0] = self->field_0x180.x;
     cfCamFollowRelativePos[1] = self->field_0x180.y;
     if (cfCam_getSignBit04(self) != 0) {
-        ScnCamPointAt(self->unk160, f2, &self->mTarget, arg);
-        cfCam_set1E0Check(static_cast<cf::CfCamFollow*>(self->unk160), f1);
+        ScnCamPointAt(self->mScnCamera, &self->mTarget, static_cast<const ml::CVec3*>(arg), f2);
+        cfCam_setScnFovY(self->mScnCamera, f1);
     }
 }
-bool cfCam_set1E0Check(cf::CfCamFollow* self, float val) {
-    self->unk1E0 = val;
-    return ScnCamDepthUp((CScnItemCamera*)self);
+void cfCam_setScnFovY(CScnItemCamera* cam, f32 fovY) {
+    cam->mFovY = fovY;
+    ScnCamDepthUp(cam);
 }
 extern "C" void cfCam_nopVirt24() {}
 // Retail cfCam_nopVirtFloat: empty body.
@@ -4561,7 +4561,7 @@ int cfCam_testWordMask(void* obj, u32 mask) {
 }
 // cfCam_newFollowCam: allocate a 0x25c-byte CfCamFollow block on the mtl heap and
 // construct it with (self, arg2).
-extern "C" void cfCam_newFollowCam(void* self, void* arg2) {
+extern "C" void cfCam_newFollowCam(void* self, CScnItemCamera* arg2) {
     u32 heap = CfRes_getHeapHandle();
     cf::CfCamFollow* cam = (cf::CfCamFollow*)mtl::MemManager::allocate(0x25c, heap);
     if (cam != 0) {

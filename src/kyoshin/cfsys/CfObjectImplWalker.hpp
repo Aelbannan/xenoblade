@@ -498,15 +498,6 @@ struct CfWalkVf2A4Result {
     u32 field_78;                            // 0x78 flags
 };
 
-// Phantom vtable for getCameraDataBlock result (dynamic manager): slot 0x2C.
-class CfWalkDynMgr {
-public:
-    virtual void f0();   virtual void f1();   virtual void f2();   virtual void f3();
-    virtual void f4();   virtual void f5();   virtual void f6();   virtual void f7();
-    virtual void f8();
-    virtual void vf2C(void* arg);            // index 9 -> vtable 0x2C
-};
-
 // Talk-source object (func_800BBC0C result): vtable slot 0x160, flags at +0x64.
 class CfWalkTalkSrc {
 public:

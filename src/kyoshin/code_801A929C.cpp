@@ -1,6 +1,8 @@
 // Auto-scaffolded catalog TU for kyoshin/code_801A929C
 // Replace stubs with high-level C/C++ during decomp.
 
+#include "kyoshin/cf/CfCamBase.hpp"
+#include "monolib/scn/CScnItemCamera.hpp"
 #include "kyoshin/code_801A929C.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"  // getBdatStringColumnValue
@@ -130,16 +132,6 @@ extern "C" void BattleWork_ComputeAim(ml::CVec3* outDir, float* outWeight, DirSr
 // ----------------------------------------------------------------------------
 
 
-// Game-manager query chain: root -> +0xC node -> position at +0x10C.
-struct GmPosNode {
-    u8 _00[0x10C];
-    ml::CVec3 mPos;
-};
-struct GmRoot {
-    u8 _00[0xC];
-    GmPosNode* field_C;
-};
-
 // Map object returned by ArtsSelect_GetEntry (catalog decl): the +0xB0 slot returns
 // the object's current position triplet. Real owner is MapProxy (vtable
 // __vt__Q22cf16CfObjectImplMove); MapProxy::unkB0 is that slot (CfObject view: UVF24).
@@ -164,11 +156,11 @@ float VecMath_ClosestPtSeg(const ml::CVec3& a, const ml::CVec3& b,
 SndSlotRef* CfSoundMan_TouchSlotById(u16 handle);
 
 void CtrlState::tick(ml::CVec3* unk4, int farArg) {
-    GmRoot* root = (GmRoot*)cf::CfGameManager::getCameraDataBlock();
-    if (root == NULL) {
+    cf::CfCam* cam = cf::CfGameManager::getCameraDataBlock();
+    if (cam == NULL) {
         return;
     }
-    ml::CVec3 aim = root->field_C->mPos;
+    ml::CVec3 aim = cam->mCamera->mTransform.mPrevPos;
 
     if (mCaster != 0) {
         MapProxy* obj = (MapProxy*)cf::CfMapObjList::getEntry(mCaster);

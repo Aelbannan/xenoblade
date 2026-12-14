@@ -2,6 +2,7 @@
 // Auto-scaffolded catalog TU for kyoshin/CFloorMap
 // Replace stubs with high-level C/C++ during decomp.
 
+#include "kyoshin/cf/CfCamBase.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/CFloorMap.hpp"
@@ -2286,7 +2287,7 @@ void CFloorMapMarkerLayout::PlacePlayerMarker() {
         // Scale the marker by the game's map zoom numerator; retail stores it
         // into the wrapper pane's rotate vector.
         f32 scale =
-            180.0f * ((CFloorMapMgr*)mgr)->getScaleSrc()->scale04 /
+            180.0f * mgr->cfCam_nestedPlus118()->y /
             ml::pi;
         holder->SetRotate(nw4r::math::VEC3(0.0f, 0.0f, scale));
     }

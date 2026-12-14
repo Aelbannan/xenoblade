@@ -14,6 +14,7 @@ namespace cf { class CfObjectMove; }
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
 #include "kyoshin/cf/object/CfObject.hpp"  // owner of the 0x74/0xAC/0xCC/0x120/0x128/0x12C slots (unk164 / 73DDC / 74090 / 74230)
 #include "kyoshin/cf/CfCamBase.hpp"
+#include <monolib/scn/CScnItemCamera.hpp>
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 
 // 48-byte / 12-word camera data block copied whole by cfCam_copyBlock48.
@@ -31,9 +32,6 @@ class CfObjectActor;
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // ---------------------------------------------------------------------------
 
-// Defined in monolib/src/scn/CScnItemCamera.cpp with C++ linkage.
-class CScnItemCamera;
-bool ScnCamDepthUp(CScnItemCamera* obj);
 extern "C" u32 cfCam_loadUnk08(void* self);                          // CfCam sibling gate
 extern "C" int cfCam_testUnk04M(int controllerId, int unk); // CfCam sibling pad check
 // Copies a 12-byte vector (dst, src); returns dst (retail: copyVec3Words leaves
@@ -103,7 +101,7 @@ extern "C" f32 atan2AnimFIdx(f32 a, f32 b); // sin wrapper; CfCam call sites pas
 extern "C" f32 wrapAnglePi(f32 value);   // wrap angle into [-pi, pi) (retail 0x8004C300)
 // frameDriver cross-TU imports (flat retail names).
 extern "C" void cfCam_nopVirtFloat(void* self, float f);
-extern "C" void* cfCam_getPlus9C(void* obj);  // word-block source getter
+extern "C" ml::CMat34* cfCam_getScnLocalMat(CScnItemCamera* cam);  // &cam->mTransform.mLocalMat
 extern "C" void* cfCam_getPlus3D8(void* obj);  // sub-object getter (+4 vec)
 
 namespace cf {
@@ -133,7 +131,7 @@ struct __declspec(novtable) CfCamFollow : CfCam {
     CfCamWordBlock48 field_0x9C; // 0x9C..0xCC (real type: cfCam_copyBlock48 block)
     u8 unkCC[0x130 - 0xCC]; // 0xCC..0x130
     u8 unk130[0x160 - 0x130];
-    void* unk160; // 0x160 ctor arg2
+    CScnItemCamera* mScnCamera; // 0x160 scene camera item (ctor arg2)
     CfObject* unk164; // 0x164 follow-target handle (ctor arg1; CfObject vtable slots 0x74/0xAC/0xCC/0x128)
     ml::CVec3 mRotA;  // 0x168 name-guess: rotation angles fed to setRotZXY (quat A)
     ml::CVec3 mRotB;  // 0x174 name-guess: rotation angles fed to setRotZXY (quat B)
@@ -302,8 +300,8 @@ struct CamDefTable {
 // here so this TU's .bss does not gain a bogus 0x88 tentative.
 extern CamDefTable sCamDefaultTable;
 extern const char* sCamBdatTableNameTable[];                // .data bdat-table-name entries (retail 0x805271FC)
-CScn* cfCam_loadPlus4(void* obj);                      // CfCam sibling (retail 0x8006D400)
-float cfCam_getFloat1E0F(void* pose);                     // CfCam sibling (retail 0x8006D408)
+CScn* cfCam_getScnParent(CScnItem* item);              // item->mParent
+float cfCam_getScnFovY(CScnItemCamera* cam);           // cam->mFovY
 void cfCam_setBit9_04(void* self);                      // CfCam sibling (retail 0x8006D440)
 // Call-through-overload views of in-TU bodies (differing signatures keep the
 // retail flat-name bl instead of a C++-mangled reloc).
@@ -375,7 +373,7 @@ float dotVec3f(const f32* a, const f32* b); // vec dot product
 float cfCam_mulSda2Const(float x);
 }
 
-extern "C" cf::CfCamFollow* __ct__cf_CfCamFollow(cf::CfCamFollow* self, void* arg1, void* arg2);
+extern "C" cf::CfCamFollow* __ct__cf_CfCamFollow(cf::CfCamFollow* self, void* arg1, CScnItemCamera* arg2);
 
 // .sdata2 pool code symbols (added postprocess by UnitRules; storage lives
 // in CfCam.cpp as const cam_ objects so values never fold, while these

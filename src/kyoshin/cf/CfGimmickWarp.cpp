@@ -1,3 +1,4 @@
+#include "kyoshin/cf/CfCamBase.hpp"
 #include "monolib/scn/code_804BD8E8.hpp"
 #include "kyoshin/cf/CfGimmickWarp.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
@@ -460,9 +461,9 @@ void CfGimmickWarp::doWarp() {
                 }
             }
 
-            CObjectState* camera = reinterpret_cast<CObjectState*>(CfGameManager::getCameraDataBlock());
+            CfCam* camera = CfGameManager::getCameraDataBlock();
             if (camera != 0) {
-                camera->checkStateFlags(0);
+                camera->resetCamEntry(0);
             }
             mState = 7;
             mTimer = 10.0f;

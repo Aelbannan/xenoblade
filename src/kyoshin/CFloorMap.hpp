@@ -553,23 +553,6 @@ static inline void CFloorMapSetSlotPos(nw4r::lyt::Layout* slot, nw4r::math::_VEC
         slot->GetRootPane()->SetTranslate(*(nw4r::math::VEC3*)&v);
     }
 }
-// Result of the scale-source getter at manager +0x1C; +0x04 holds the map
-// scale numerator used to size the current-position marker.
-class CFloorMapMgrSrc {
-public:
-    u8 _00[4];
-    f32 scale04; // +0x04
-};
-
-// Scale-source manager behind getCameraDataBlock(): +0x1C getter.
-// IFactoryEvent supplies five real pre-slots (same pattern as
-// pluginBtl's CBattleManager); never constructed here, so no vtable
-// is emitted.
-class CFloorMapMgr : public IWorkEvent {
-public:
-    virtual CFloorMapMgrSrc* getScaleSrc(); // +0x1C
-};
-
 // Per-table BDAT entry pointers + flat-name helpers used by CFloorMapMarkerLayout::PlaceTypedMarkers
 // (retail symbols are unmangled).
 extern void* gQuestBdatTables[0x1C];

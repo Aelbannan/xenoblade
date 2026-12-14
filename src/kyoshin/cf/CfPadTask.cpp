@@ -17,8 +17,6 @@ extern "C" {
 
 
 
-    // Retail symbols.txt recovers this as Fv (wrong mangling); call by that name for reloc match.
-    void setPad__Q22cf13CfGameManagerFv(int padIdx, CPad* pPad, u32 systemType);
     // CTaskGame static gate (flat retail name; defined in CTaskGame.cpp). Declared
     // here instead of including CTaskGame.hpp: that header declares a minimal
     // CLibHbm which collides with the full CLibHbm.hpp already pulled in by
@@ -418,7 +416,7 @@ void CfPadTask::setButtonDisableTime(float f1) {
                 }
             }
 
-            setPad__Q22cf13CfGameManagerFv(i, &newPad, systemType);
+            cf::CfGameManager::setPad(i, &newPad, systemType);
         }
 
         if(anyPadActive){

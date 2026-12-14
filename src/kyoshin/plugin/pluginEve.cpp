@@ -283,9 +283,8 @@ int fadeWait(VMThread* pThread) {
 }
 
 // Report whether an event is running. Normalizes the bool arg to 0/1.
-extern "C" void func_80085978__Q22cf13CfGameManagerFv(int active);
 int checkEvent(VMThread* pThread) {
-    func_80085978__Q22cf13CfGameManagerFv(
+    cf::CfGameManager::func_80085978(
         vmArgBoolGet(2, vmArgPtrGet(pThread, 1)) != 0);
     return 0;
 }

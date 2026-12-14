@@ -1580,8 +1580,8 @@
   },
   "src/kyoshin/cf/CfGameManager.cpp": {
    "deref_arith": 2,
-   "extern_c_nonlbl_decl": 180,
-   "extern_c_nonlbl_def": 19,
+   "extern_c_nonlbl_decl": 178,
+   "extern_c_nonlbl_def": 14,
    "goto_count": 9,
    "ptr_arith": 7,
    "void_ptr": 124
@@ -1669,9 +1669,7 @@
    "goto_count": 12,
    "void_ptr": 1
   },
-  "src/kyoshin/cf/CfPadTask.cpp": {
-   "extern_c_nonlbl_decl": 1
-  },
+  "src/kyoshin/cf/CfPadTask.cpp": {},
   "src/kyoshin/cf/CfRes.cpp": {
    "extern_c_nonlbl_decl": 6,
    "extern_c_nonlbl_def": 23,
@@ -2486,13 +2484,13 @@
    "void_ptr": 5
   },
   "src/kyoshin/plugin/pluginCfs.cpp": {
-   "extern_c_nonlbl_decl": 28,
+   "extern_c_nonlbl_decl": 27,
    "extern_c_nonlbl_def": 1,
    "void_ptr": 3
   },
   "src/kyoshin/plugin/pluginDeb.cpp": {},
   "src/kyoshin/plugin/pluginEve.cpp": {
-   "extern_c_nonlbl_decl": 3,
+   "extern_c_nonlbl_decl": 2,
    "extern_c_nonlbl_def": 2
   },
   "src/kyoshin/plugin/pluginGame.cpp": {},

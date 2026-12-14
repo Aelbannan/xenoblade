@@ -3322,3 +3322,8 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
   ones (Unk8187CData setters, setObjectItemId, getDataArray219C, linkEffectObjects, func_8007C6C0, clearTempTextBuffer,
   lookupResourceByKeys, ...). CfNandManager's local `cf::CfGameManager` redeclaration should become the real header
   once the CtrlRemote_GetFileEventIds decl conflict is resolved.
+
+## DONE cp212
+- gmstatics2: loadFieldPartyState(u32,u32), func_80085978(int), setPad(u32 channel, CPad*, u32) get real static mangling; local extern decls in pluginCfs/pluginEve/CfPadTask removed (calls go through cf::CfGameManager::).
+- gmmembers: func_8007C6C0(CScn*) and linkEffectObjects(u32,u32) are non-static members (the old Fv names hid the r4/r5 args); stray empty func_8007C6C0() stub removed. No score change.
+- Remaining: Unk8187CData setters, setObjectItemId, getDataArray219C, clearTempTextBuffer; CfNandManager local CfGameManager redeclaration -> real header.

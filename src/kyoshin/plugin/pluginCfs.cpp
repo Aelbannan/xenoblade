@@ -82,7 +82,6 @@ extern "C" {
     void resetFieldState__Q22cf13CfGameManagerFv();
     void resetControllerState__Q22cf13CfGameManagerFv();
     void syncFieldAndBattle__Q22cf13CfGameManagerFv();
-    void loadFieldPartyState__Q22cf13CfGameManagerFv(int, int);
     void func_80085FB8__Q22cf13CfGameManagerFv(int);
     void gmWalkByType();
     void setMonoFlag(int);
@@ -862,7 +861,7 @@ int eventStart(VMThread* pThread) {
 
     // Fused ternary keeps the priority value in the return-value register
     // across both arms, matching retail's register allocation.
-    loadFieldPartyState__Q22cf13CfGameManagerFv(
+    cf::CfGameManager::loadFieldPartyState(
         eventId,
         vmArgOmitChk(pThread, idx)
             ? 0

@@ -156,7 +156,7 @@ namespace cf{
         static bool isClassicController(s16 selector);
         static void setCurrentPadPtr(const CPad* pad, u32 channel);
         static CPad* getPad(int channel);
-        static void setPad(int r3, CPad* pPad, u32 r5);
+        static void setPad(u32 channel, CPad* pPad, u32 r5);
         static CfPadData* getCfPadData();
         static CPad* getCurrentPad();
 
@@ -218,7 +218,7 @@ public:
     ~CfGameManager();
     void resetManagerState();
     cf::CfObjectMove** getPlayerSlotPtr(cf::CfObjectMove** slots, int index);
-    void func_8007C6C0();
+    void func_8007C6C0(CScn* scene);
     void* func_8007C8C8();
     bool isGameFlagEnabled();
     static void func_8007CBEC();
@@ -346,7 +346,7 @@ public:
     static void drainEventQueue(u16* values);
     static CfMapEffectManager* getMapEffectManager();
     static u32 getEffectFlagState();
-    void linkEffectObjects();
+    void linkEffectObjects(u32 first, u32 second);
     static void resetBattleGauge();
     static void syncBattleState(void* object);
     static void processFieldEffects();
@@ -408,8 +408,8 @@ public:
     static bool isSceneActive();
     static void cleanupMapEffects();
     static void updatePlayerContainers(u32 value);
-    void func_80085978();  // body lives in the extern "C" Fv-symbol definition below
-    void loadFieldPartyState();
+    static void func_80085978(int param);
+    static void loadFieldPartyState(u32 first, u32 second);
     void func_80085FB8();
     static void processFieldLoad();
     static void handleAreaChange(const char* name);

@@ -410,7 +410,7 @@ void* cf::CfObjectModel::CfObjectModel_getAnimState() { return 0; }
 
 
 
-void cf::CfObjectMap::CfObject_UnkVirtualFunc7() {}
+void cf::CfObjectMap::CfObject_UnkVirtualFunc7(const ml::CVec3* vec) {}
 
 cf::CfObjectMap::~CfObjectMap() {
     CfObject_releaseMoveTargets();

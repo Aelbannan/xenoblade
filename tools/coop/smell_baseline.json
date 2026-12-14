@@ -1842,10 +1842,9 @@
    "void_ptr": 4
   },
   "src/kyoshin/cf/object/CfObjectColl.cpp": {
-   "extern_c_nonlbl_decl": 10,
-   "extern_c_nonlbl_def": 14,
-   "pseudo_member": 5,
-   "void_ptr": 15
+   "extern_c_nonlbl_decl": 7,
+   "extern_c_nonlbl_def": 12,
+   "void_ptr": 6
   },
   "src/kyoshin/cf/object/CfObjectEff.cpp": {
    "void_ptr": 3
@@ -1893,10 +1892,10 @@
    "void_ptr": 8
   },
   "src/kyoshin/cf/object/CfObjectPoint.cpp": {
-   "extern_c_nonlbl_decl": 2,
+   "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 1,
    "ptr_arith": 1,
-   "void_ptr": 5
+   "void_ptr": 1
   },
   "src/kyoshin/cf/object/CfObjectTbox.cpp": {},
   "src/kyoshin/cf/voice/CCharVoice.cpp": {
@@ -2049,8 +2048,8 @@
    "extern_c_nonlbl_def": 30,
    "goto_count": 59,
    "pseudo_member": 5,
-   "ptr_arith": 50,
-   "void_ptr": 231
+   "ptr_arith": 49,
+   "void_ptr": 229
   },
   "src/kyoshin/code_80135FDC.cpp": {
    "deref_arith": 1,

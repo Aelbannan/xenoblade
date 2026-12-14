@@ -79,7 +79,7 @@ public:
     // CfObject overrides (retail .text order).
     virtual int CfObject_initialize(CfObjectImpl* impl);            // 0x58
     virtual void CfObject_releaseMoveTargets();                     // 0x68 (effect cleanup)
-    virtual void CfObject_UnkVirtualFunc7();                        // 0x6C (impl slot-0xA8 notify)
+    virtual void CfObject_UnkVirtualFunc7(const ml::CVec3* vec);                        // 0x6C (impl slot-0xA8 notify)
     virtual void CfObject_setImpl(CfObjectImpl* impl);              // 0x70
     virtual void setPointEnabled(int flag);                         // 0x158
     virtual void CfObject_pushRefreshValue(float v);                // 0x88

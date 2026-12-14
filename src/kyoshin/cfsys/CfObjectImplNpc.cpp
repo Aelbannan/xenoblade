@@ -86,4 +86,4 @@ void cf::CfObjectImplNpc::pushEventId() {}
 
 void cf::CfObjectImplNpc::resetFull() {}
 
-void cf::CfObjectImplNpc::noopA8() {}
+void cf::CfObjectImplNpc::noopA8(const ml::CVec3* vec) {}

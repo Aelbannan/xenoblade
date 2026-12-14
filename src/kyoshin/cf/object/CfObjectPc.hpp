@@ -5,12 +5,12 @@
 
 #include <types.h>
 #include "kyoshin/cf/object/CfObjectActor.hpp"
+#include "kyoshin/cf/object/CfObjectPoint.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"  // cf::CtrlObjectParamEntry (owner)
 
 extern UNKTYPE* findObjectById(BOOL r3);
-extern UNKTYPE* getValidObject(UNKTYPE* r3);
 
 // Retail data labels referenced by the CfObjectPc methods.
 extern const char lbl_eu_804FC5EC[];    // .rodata column-name string table
@@ -143,13 +143,6 @@ struct CfObjectPcSubFields {
 // Dtor vtable restores use direct *(void**) stores (same layout as former CfPcVt).
 // Deleted CfPcVt pad; the shared struct is gone - both ctor and dtor write
 // the four retail pointers directly.
-
-// Object examined by getValidObject: flags word at +0x64; bit 0x4000 marks
-// the object as valid (returned as-is), otherwise NULL is returned.
-struct FlagsObj800C1228 {
-    u8 _0[0x64];
-    u32 field_0x64;
-};
 
 namespace cf {
     //size: 0x45C0

@@ -434,7 +434,7 @@ kyoshin/code_800A75FC.cpp:
 	.bss        start:0x80572ac8 end:0x80572c80
 	.data        start:0x80528188 end:0x805283b0
 	.rodata        start:0x804fbf60 end:0x804fbf78
-	.sbss        start:0x80663e98 end:0x80663ec8
+	.sbss        start:0x80663e98 end:0x80663EA0
 kyoshin/code_800AA008.cpp:
 	extab       start:0x800093A4 end:0x800093C4
 	extabindex  start:0x80024DB4 end:0x80024DE4
@@ -442,7 +442,7 @@ kyoshin/code_800AA008.cpp:
 	.ctors      start:0x804F9FF0 end:0x804F9FF4
 
 	.bss        start:0x80572c80 end:0x80572cc8
-	.data        start:0x805283b0 end:0x80528600
+	.data        start:0x805283b0 end:0x805285E8
 	.rodata        start:0x804fbf78 end:0x804fc088
 	.sdata2        start:0x80666828 end:0x80666910
 kyoshin/cf/object/CfObjectColl.cpp:
@@ -451,8 +451,9 @@ kyoshin/cf/object/CfObjectColl.cpp:
 	.text       start:0x800AB4A0 end:0x800ACEF8
 	.sdata2     start:0x80666910 end:0x80666958
 	.rodata     start:0x804FC088 end:0x804FC148
-	.data       start:0x80528600 end:0x80528858
+	.data       start:0x805285E8 end:0x80528858
 	.sdata      start:0x80661C78 end:0x80661CB8
+	.sbss       start:0x80663EA0 end:0x80663EC8
 
 kyoshin/cf/object/CfObjectEff.cpp:
 	extab       start:0x800094E0 end:0x800095E4
@@ -524,17 +525,17 @@ kyoshin/cf/object/CfObjectObj.cpp:
 	.data       start:0x80529B18 end:0x80529DA0
 	.sdata      start:0x80661D18 end:0x80661D28
 kyoshin/cf/object/CfObjectPc.cpp:
-	extab       start:0x80009FD8 end:0x8000A0C0
-	extabindex  start:0x80025CB4 end:0x80025DD4
-	.text       start:0x800C06D8 end:0x800C1CBC
+	extab       start:0x80009FD8 end:0x8000A0B8
+	extabindex  start:0x80025CB4 end:0x80025DC8
+	.text       start:0x800C06D8 end:0x800C1C70
 
 	.rodata        start:0x804fc5e0 end:0x804fc648
 	.sdata2        start:0x80666b08 end:0x80666b48
 	.data       start:0x80529DA0 end:0x8052A3B0
 kyoshin/cf/object/CfObjectPoint.cpp:
-	extab       start:0x8000A0C0 end:0x8000A114
-	extabindex  start:0x80025DD4 end:0x80025E34
-	.text       start:0x800C1CBC end:0x800C2224
+	extab       start:0x8000A0B8 end:0x8000A114
+	extabindex  start:0x80025DC8 end:0x80025E34
+	.text       start:0x800C1C70 end:0x800C2224
 
 	.data        start:0x8052A3B0 end:0x8052A528
 

@@ -7,6 +7,7 @@
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "kyoshin/cf/object/CfObjectObj.hpp"
+#include "kyoshin/cf/object/CfObjectPoint.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
@@ -34,7 +35,7 @@ typedef _reslist_node<MinePoint> MineNode;
 using cf::CfMapMineManager;
 
 // MineSceneObjectIf was a fake vtable pad. Retail tables at
-// lbl_eu_80528600 (CfObjectColl) and __vt__Q22cf8CfObject (CfObject base)
+// __vt__Q22cf12CfObjectColl and __vt__Q22cf8CfObject (CfObject base)
 // show setPosition at 0x9C = CfObject_setMoveTargetVec,
 // unk0AC at 0xAC = CfObject_getPosVector, and unk158 at 0x158 =
 // CfObject_UnkVirtualFunc66.  Use the real cf::CfObject hierarchy.
@@ -42,13 +43,6 @@ using cf::CfMapMineManager;
 // ---------------------------------------------------------------------------
 // Small helpers (high-level; inlined at -O4)
 // ---------------------------------------------------------------------------
-
-// Data-member view of the scene object (byte flag at 0x90).
-struct MineSceneObjData {
-    u8 mPad04[0x8C];
-    u8 unk90;
-};
-
 
 // ---------------------------------------------------------------------------
 // CfMapMineManager::CfMapMineManager
@@ -219,7 +213,7 @@ int mineRespawnPoint(CfMapMineManager* self, MinePoint* pt) {
         ObjPoint_SetName_13FC(obj, &name, 0xC);
         ((cf::CfObject*)obj)->setPointEnabled(1);
         ((cf::CfObject*)obj)->CfObject_setMoveTargetVec((const ml::CVec3*)&pt->mPosX);
-        ((MineSceneObjData*)obj)->unk90 = 0;
+        static_cast<cf::CfObjectPoint*>(obj)->mFlag90 = 0;
     }
 
     return pt->mObj4 != 0;

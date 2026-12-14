@@ -1152,9 +1152,6 @@ extern "C" void* func_80062E64(s32 id);
 extern "C" void* func_80062CE4(s32 id);
 extern "C" void* func_80062D44(s32 id);
 extern "C" void func_80066714(int flag);
-extern void* __vt__Q22cf13CfObjectPoint[];
-extern u8 __vt__Q22cf8CfObject[];
-extern void* lbl_eu_80528600[];
 // Flat constructors/dtor called from the spawner (retail symbol names).
 extern "C" void __ct__Q22cf11CfObjectEffFv(void* obj);
 extern "C" void* spawnMaskedObject(UnkClass_805764CC* mgr, u32 mask,
@@ -1273,97 +1270,6 @@ public:
     virtual void s04F();
     virtual void s050();
     virtual void setField(int idx, u32 value);   // +0x144
-};
-
-// Slot 86 (+0x158): post-init start hook of the small point/marker objects.
-class IB20B4Start {
-public:
-    virtual void p000();
-    virtual void p001();
-    virtual void p002();
-    virtual void p003();
-    virtual void p004();
-    virtual void p005();
-    virtual void p006();
-    virtual void p007();
-    virtual void p008();
-    virtual void p009();
-    virtual void p00A();
-    virtual void p00B();
-    virtual void p00C();
-    virtual void p00D();
-    virtual void p00E();
-    virtual void p00F();
-    virtual void p010();
-    virtual void p011();
-    virtual void p012();
-    virtual void p013();
-    virtual void p014();
-    virtual void p015();
-    virtual void p016();
-    virtual void p017();
-    virtual void p018();
-    virtual void p019();
-    virtual void p01A();
-    virtual void p01B();
-    virtual void p01C();
-    virtual void p01D();
-    virtual void p01E();
-    virtual void p01F();
-    virtual void p020();
-    virtual void p021();
-    virtual void p022();
-    virtual void p023();
-    virtual void p024();
-    virtual void p025();
-    virtual void p026();
-    virtual void p027();
-    virtual void p028();
-    virtual void p029();
-    virtual void p02A();
-    virtual void p02B();
-    virtual void p02C();
-    virtual void p02D();
-    virtual void p02E();
-    virtual void p02F();
-    virtual void p030();
-    virtual void p031();
-    virtual void p032();
-    virtual void p033();
-    virtual void p034();
-    virtual void p035();
-    virtual void p036();
-    virtual void p037();
-    virtual void p038();
-    virtual void p039();
-    virtual void p03A();
-    virtual void p03B();
-    virtual void p03C();
-    virtual void p03D();
-    virtual void p03E();
-    virtual void p03F();
-    virtual void p040();
-    virtual void p041();
-    virtual void p042();
-    virtual void p043();
-    virtual void p044();
-    virtual void p045();
-    virtual void p046();
-    virtual void p047();
-    virtual void p048();
-    virtual void p049();
-    virtual void p04A();
-    virtual void p04B();
-    virtual void p04C();
-    virtual void p04D();
-    virtual void p04E();
-    virtual void p04F();
-    virtual void p050();
-    virtual void p051();
-    virtual void p052();
-    virtual void p053();
-    virtual void p054();
-    virtual void start(int flag);   // +0x158
 };
 
 // Imports used by func_800B5994 (retail symbol names).

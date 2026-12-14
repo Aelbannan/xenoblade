@@ -4063,3 +4063,34 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
   The `cfCam_*` extern "C" helpers (nopCtorSlot, copyBlock48, vecToAngles …) are still
   pre-mangled names. nopCtorSlot (empty, 4 bytes) and copyBlock48 (0x84) look like
   out-of-line ctor/assign members of the view-matrix type.
+
+## collreal: CfObjectPoint / CfObjectColl real classes; Coll impls are real polymorphic types (2026-12-14)
+
+- `CfObjectPoint` is a real `CfObject` subclass in its own header (CfObjectPoint.hpp). The fake
+  local stubs in CfObjectPc.cpp / CfObjectColl.hpp and the `IB20B4Start` view in
+  code_800B06A4.hpp are gone. The factory in code_800B06A4.cpp does `new cf::CfObjectColl()` /
+  `new cf::CfObjectPoint()` instead of hand-poking vtables. All 12 Point functions ✓, extab MATCH.
+- Split: `getValidObject` and `validatePointState` move from the Pc TU to the Point TU.
+  They come after Pc's `@16028@` thunks, so the retail Point TU text starts at 0x800C1C70
+  (JP 0x800C1228). The extab/extabindex boundaries move with it.
+- `CfObject_UnkVirtualFunc7` (slot 0x6C) takes `const ml::CVec3*`. Retail Eff/Move/Point
+  overrides forward r4 unchanged into impl slot 0xA8 (`noopA8`), so both signatures carry the vec.
+  Move's `CScnItemModel` reinterpret is removed.
+- CfObjectColl: `CfCollImpl` and its Circle/Sphere/AABB/Cylinder/Capsule leaves are real classes.
+  They are defined before CfObjectColl because MWCC emits vtables in reverse definition order and
+  Coll's vtable comes first in retail .data. `getCollImpl` holds five function-local statics plus a
+  constant `sImpls[6]` table, which matches retail's `.sbss` guard/object pairs (now a CfObjectColl
+  `.sbss` split carved out of code_800A75FC) and the .data table. The `@N` base lists and
+  vt/RTTI symbols are renamed in all regions. The unreferenced `CfCollImpl` weak vtable is
+  dead-stripped, as in retail.
+- `FixStr<16> mNames[2]` at +0x120: in-TU tests reproduce retail's peeled first-element init plus
+  a loop from +0x134 only with a 2-element array.
+- Open:
+  - The factory's FixStr ctor is called with `bl` where retail inlines it. That is a TU inline-flag
+    question for code_800B06A4. spawnMaskedObject stays ✗, as before.
+  - The pre-existing ✗ are cylinder pushOut 81%, CollObjLerpVecPair and CollObjScaledVecSum.
+  - `CollObj*` free helpers and the `render*__Fv` extern "C" forced names still need memberizing.
+  - The `ObjPoint_SetName` declarations in CfMapMineManager/CfGimmick disagree with the Point
+    definition (extern "C" `ObjPoint_SetName_13FC`). Reconcile them when those TUs are touched.
+  - mineRespawnPoint ✗ 7.5% is pre-existing; the view struct was replaced by the real type
+    without changing its bytes.

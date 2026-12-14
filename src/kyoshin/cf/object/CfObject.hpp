@@ -62,7 +62,7 @@ namespace cf {
         // linker names (hand-built tables / CREvtModel); Unk aliases below.
         virtual void CfObject_updateMoveRate() {} //0x64 (was UnkVirtualFunc5)
         virtual void CfObject_releaseMoveTargets() {}  //0x68 (was UnkVirtualFunc6)
-        virtual void CfObject_UnkVirtualFunc7() = 0;  //0x6C
+        virtual void CfObject_UnkVirtualFunc7(const ml::CVec3* vec) = 0;  //0x6C (forwards vec to the impl slot 0xA8)
         // Slot 0x70 replaces the +0x38 driver impl (Model/Eff: reset and
         // delete the old one, store and bind the new one).
         virtual void CfObject_setImpl(CfObjectImpl* impl) = 0;  //0x70

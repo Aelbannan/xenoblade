@@ -4238,123 +4238,26 @@ void* spawnMaskedObject(UnkClass_805764CC* mgr, u32 mask,
         if (res == 0) {
             break;
         }
-        // Big marker: same initializer plus the extended tail fields and a
-        // fixed-size record zeroed through MWCC's rounded divide loop.
-        void* mem = mtl::MemManager::allocate(0x164, (unsigned long)CfRes_getAllocHandle());
-        obj = mem;
-        if (mem != 0) {
-            cf::CfObject* base = (cf::CfObject*)mem;
-            cf::CfObjectColl* coll = (cf::CfObjectColl*)mem;
-            u32 zero = 0;
-            base->unk4 = zero;
-            float fD8 = lbl_eu_806669D8;
-            float fDC = lbl_eu_806669DC;
-            base->unk8 = zero;
-            base->unkC = zero;
-            base->mObjName[0] = 0;
-            base->field_30 = zero;
-            base->unk34 = zero;
-            *(void**)mem = (void*)__vt__Q22cf8CfObject;
-            base->mSubObj38 = (cf::CfObjectImpl*)zero;
-            base->mPos.x = fD8;
-            base->mPos.y = fD8;
-            base->mPos.z = fD8;
-            base->mRot.x = fD8;
-            base->mRot.y = fD8;
-            base->mRot.z = fD8;
-            base->mSubObj54.mPos.x = fD8;
-            base->mSubObj54.mPos.y = fD8;
-            base->mSubObj54.mPos.z = fD8;
-            base->mFloat60 = fDC;
-            base->mFlags68 = zero;
-            ((u8*)&base->field_0x6C)[0] = 0;
-            ((u8*)&base->field_0x6C)[1] = 0;
-            ((u8*)&base->field_0x6C)[2] = 0;
-            ((u8*)&base->field_0x6C)[3] = 0;
-            base->mTarget70 = zero;
-            base->mObjectName[0] = 0;
-            base->mObjectNameLen = zero;
-            base->unk8C_3 = 0;
-            base->field_0x8E = 0;
-            ((void (*)(void*))((void**)__vt__Q22cf8CfObject)[0x5c / 4])(mem);
-            coll->mFlag90 = 0;
-            base->mFlags68 = (base->mFlags68 | 0x00100000) & 0x00380000;
-            coll->field_0x94 = zero;
-            coll->field_0x98 = 1;
-            coll->field_0x9C = zero;
-            coll->fieldName120.mString[0] = 0;
-            coll->fieldName120.mLength = zero;
-            // Zero the single fixed-size record at +0x134.
-            {
-                u8* cur = (u8*)coll->pad134;
-                u8* end = (u8*)&coll->field_0x148;
-                if (cur < end) {
-                    u32 cnt = (u32)(end + 0x13 - cur) / 0x14;
-                    while (cnt-- != 0) {
-                        cur[0] = 0;
-                        *(u32*)(cur + 0x10) = 0;
-                        cur += 0x14;
-                    }
-                }
-            }
-            *(void**)mem = (void*)lbl_eu_80528600;
-            float fE0 = 360.0f;
-            coll->field_0x148 = fE0;
-            coll->field_0x158 = 0;
-            B20B4_BUMP(base->mTarget70);
-            ((IB20B4Start*)obj)->start(1);
+        cf::CfObjectColl* coll = new (CfRes_getAllocHandle()) cf::CfObjectColl();
+        obj = coll;
+        if (coll == 0) {
+            break;
         }
+        B20B4_BUMP(coll->field_0x74);
+        coll->setPointEnabled(1);
         break;
     }
     case 0x4000: {
         if (res == 0) {
             break;
         }
-        // Small marker: hand-rolled initializer over raw memory, finishing
-        // through the bootstrap table hook and the real vtable.
-        void* mem = mtl::MemManager::allocate(0x94, (unsigned long)CfRes_getAllocHandle());
-        obj = mem;
-        if (mem != 0) {
-            cf::CfObject* base = (cf::CfObject*)mem;
-            cf::CfObjectColl* coll = (cf::CfObjectColl*)mem;
-            u32 zero = 0;
-            base->unk4 = zero;
-            float fD8 = lbl_eu_806669D8;
-            float fDC = lbl_eu_806669DC;
-            base->unk8 = zero;
-            base->unkC = zero;
-            base->mObjName[0] = 0;
-            base->field_30 = zero;
-            base->unk34 = zero;
-            *(void**)mem = (void*)__vt__Q22cf8CfObject;
-            base->mSubObj38 = (cf::CfObjectImpl*)zero;
-            base->mPos.x = fD8;
-            base->mPos.y = fD8;
-            base->mPos.z = fD8;
-            base->mRot.x = fD8;
-            base->mRot.y = fD8;
-            base->mRot.z = fD8;
-            base->mSubObj54.mPos.x = fD8;
-            base->mSubObj54.mPos.y = fD8;
-            base->mSubObj54.mPos.z = fD8;
-            base->mFloat60 = fDC;
-            base->mFlags68 = zero;
-            ((u8*)&base->field_0x6C)[0] = 0;
-            ((u8*)&base->field_0x6C)[1] = 0;
-            ((u8*)&base->field_0x6C)[2] = 0;
-            ((u8*)&base->field_0x6C)[3] = 0;
-            base->mTarget70 = zero;
-            base->mObjectName[0] = 0;
-            base->mObjectNameLen = zero;
-            base->unk8C_3 = 0;
-            base->field_0x8E = 0;
-            ((void (*)(void*))((void**)__vt__Q22cf8CfObject)[0x5c / 4])(mem);
-            *(void**)mem = (void*)__vt__Q22cf13CfObjectPoint;
-            coll->mFlag90 = 0;
-            base->mFlags68 = (base->mFlags68 | 0x00100000) & 0x00380000;
-            B20B4_BUMP(base->mTarget70);
-            ((IB20B4Start*)obj)->start(1);
+        cf::CfObjectPoint* point = new (CfRes_getAllocHandle()) cf::CfObjectPoint();
+        obj = point;
+        if (point == 0) {
+            break;
         }
+        B20B4_BUMP(point->field_0x74);
+        point->setPointEnabled(1);
         break;
     }
     default:

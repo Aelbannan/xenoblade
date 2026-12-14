@@ -100,7 +100,7 @@ public:
     virtual void updateState();                 // +0xA4
     // Inline: its weak copy survives in CfObjectImplWalker (first in link
     // order), after that TU's destructor.
-    virtual void noopA8() {}                    // +0xA8
+    virtual void noopA8(const ml::CVec3* vec) {} // +0xA8
     virtual void resetFull();                   // +0xAC
     virtual void pushEventId();                 // +0xB0
 
@@ -280,7 +280,7 @@ public:
     virtual void startDispatch();           // +0x74
     virtual void initFields();              // +0xA0
     virtual void updateState();             // +0xA4
-    virtual void noopA8();                  // +0xA8
+    virtual void noopA8(const ml::CVec3* vec); // +0xA8
     virtual void resetFull();               // +0xAC
     virtual void pushEventId();             // +0xB0
     virtual void noopDC();                  // +0xDC

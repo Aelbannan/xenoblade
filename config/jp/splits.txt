@@ -523,17 +523,17 @@ kyoshin/cf/object/CfObjectObj.cpp:
 	.sdata      start:0x80664610 end:0x80664620
 
 kyoshin/cf/object/CfObjectPc.cpp:
-	extab       start:0x80009F70 end:0x8000A058
-	extabindex  start:0x80025A78 end:0x80025B98
-	.text       start:0x800BFC90 end:0x800C1274
+	extab       start:0x80009F70 end:0x8000A050
+	extabindex  start:0x80025A78 end:0x80025B8C
+	.text       start:0x800BFC90 end:0x800C1228
 	.rodata     start:0x804F7E00 end:0x804F7E68
 	.data       start:0x8052D570 end:0x8052DB80
 	.sdata2     start:0x806693D0 end:0x80669410
 
 kyoshin/cf/object/CfObjectPoint.cpp:
-	extab       start:0x8000A058 end:0x8000A0AC
-	extabindex  start:0x80025B98 end:0x80025BF8
-	.text       start:0x800C1274 end:0x800C17DC
+	extab       start:0x8000A050 end:0x8000A0AC
+	extabindex  start:0x80025B8C end:0x80025BF8
+	.text       start:0x800C1228 end:0x800C17DC
 	.rodata     start:0x804F7E68 end:0x804F7E78
 	.data       start:0x8052DB80 end:0x8052DCF8
 	.sdata2     start:0x80669410 end:0x80669420

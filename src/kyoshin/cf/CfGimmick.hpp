@@ -115,7 +115,7 @@ struct CfGimmickObject : public cf::CfObject {
     u8 field_90;                // 0x90
     int CfObject_initialize(cf::CfObjectImpl* impl) override { return 1; }
     void CfObject_UnkVirtualFunc4() override {}
-    void CfObject_UnkVirtualFunc7() override {}
+    void CfObject_UnkVirtualFunc7(const ml::CVec3* vec) override {}
     void CfObject_setImpl(cf::CfObjectImpl* impl) override {}
     void CfObject_setMoveTargetVec(const ml::CVec3* vec) override { (void)vec; }
     // Slot 0x158 (base setPointEnabled): records the spawned/active flag.

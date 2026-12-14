@@ -104,10 +104,10 @@ bool cf::CfObjectEff::detachBoundO_(u8* arg) {
     }
     return false;
 }
-void CfObjectEff::CfObject_UnkVirtualFunc7() {
+void CfObjectEff::CfObject_UnkVirtualFunc7(const ml::CVec3* vec) {
     // Forwards to the driver impl's slot +0xA8 (tail virtual call).
     if (mSubObj38 != 0) {
-        mSubObj38->noopA8();
+        mSubObj38->noopA8(vec);
     }
 }
 // Replaces the driver impl: delete the old one, then bind and initialise

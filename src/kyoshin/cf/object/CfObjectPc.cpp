@@ -24,15 +24,6 @@
 // name, while the uses below fold to pooled literals.
 const float lbl_eu_80666B08 = 32.2f;
 
-namespace cf {
-// CfObjectPoint: leaf over CfObject so slot 0x70 is CfObject_setImpl
-// (deleted local dummy pad list) - never constructed in this TU.
-class CfObjectPoint : public CfObject {
-public:
-    int validatePointState(CfObjectImpl* impl);
-};
-}
-
 // Allocates the 0x44-byte CfResPcImpl resource object and constructs it in
 // place on the CfObjectMove subobject (the upcast carries the retail null
 // guard), then runs the enable hook.
@@ -623,23 +614,6 @@ resetGauge:
 
 
 
-
-// Returns the object only when its flags word at +0x64 has bit 0x4000 set
-// (the "valid" mark); otherwise returns NULL. The C++ name mangles to the
-// retail symbol getValidObject__FPv.
-UNKTYPE* getValidObject(UNKTYPE* obj) {
-    if (obj != NULL) {
-        if (((FlagsObj800C1228*)obj)->field_0x64 & 0x4000) {
-            return obj;
-        }
-    }
-    return NULL;
-}
-
-int cf::CfObjectPoint::validatePointState(CfObjectImpl* impl) {
-    CfObject_setImpl(impl);
-    return 1;
-}
 
 void cf::CfObjectPc::triggerActionRefreshA() { this->dispatchPlayerBranch(); }
 

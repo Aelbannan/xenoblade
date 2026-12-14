@@ -602,18 +602,3 @@ void* KyoshinHeap_GetField4C(int index) {
 
 
 
-// .sbss stage state (retail 0x80663E98..0x80663EC8).  sKyoshinHeapInitialized is the
-// singleton-init byte flag defined above; the retail slot for it spans eight
-// bytes (symbol size 8), so lbl_eu_80663EA0 is declared 8-aligned to keep the
-// remaining retail symbols at their retail offsets.  All-zero storage; only
-// the flag is referenced from this TU today.
-__attribute__((aligned(8))) s8 lbl_eu_80663EA0;
-u32 lbl_eu_80663EA4;
-s8  lbl_eu_80663EA8;
-u32 lbl_eu_80663EAC;
-s8  lbl_eu_80663EB0;
-u32 lbl_eu_80663EB4;
-s8  lbl_eu_80663EB8;
-u32 lbl_eu_80663EBC;
-s8  lbl_eu_80663EC0;
-u32 lbl_eu_80663EC4;

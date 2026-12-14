@@ -200,13 +200,10 @@ namespace cf {
 
 
 // Slot 0x6C override.
-void cf::CfObjectMove::CfObject_UnkVirtualFunc7() {
-    // Forward to the sub-object's vtable slot +0xA8 (tail virtual call).
-    // No-arg CScnItemModel::getEffectActOwner matches retail's leave-r4-live
-    // bctr (CfObject::syncMoveTarget would load r4).
-    cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(this->mSubObj38);
-    if (sub != 0) {
-        reinterpret_cast<CScnItemModel*>(sub)->getEffectActOwner();
+void cf::CfObjectMove::CfObject_UnkVirtualFunc7(const ml::CVec3* vec) {
+    // Forward to the driver impl's slot +0xA8 (tail virtual call).
+    if (mSubObj38 != 0) {
+        mSubObj38->noopA8(vec);
     }
 }
 } // namespace cf

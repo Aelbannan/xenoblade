@@ -14,107 +14,25 @@
 #include "kyoshin/code_800AA008_Tok.hpp"
 #include "types.h"
 #include "monolib/core/CDrawGX.hpp"
-#include "kyoshin/cf/CfCollCircleImpl.hpp"
-
-namespace cf { class CfObject; }
-
-// C-linkage imports (retail symbol names - keep linkage verbatim).
-// renderSphere: retail CfDebugDrawManager entry under the Fv linker name; the
-// call passes the sphere centre in r3 and the radius in f1 (same convention
-// as renderCapsule in CfCollCapsuleImpl.hpp).
-// VecMath_PushOutSphere: defined in kyoshin/code_800A3B24.
-extern "C" void renderSphere__Q22cf18CfDebugDrawManagerFv(const ml::CVec3* center, float radius);
-int VecMath_PushOutSphere(cf::CfObject* query, ml::CVec3* center, float radius, ml::CVec3* out);
-
-// cf::CfCollSphereImpl has no data of its own: its retail vtable
-// (lbl_eu_80528800: RTTI "cf::CfCollSphereImpl", 0, CfCollSphere_DebugDrawSimple,
-// CfCollSphere_DebugDrawXform) is emitted as raw .data in CfCollSphereImpl.cpp,
-// and both slots read the radius (+0xB8) and position of the owning
-// cf::CfObjectColl passed as the second argument.
-
+#include "kyoshin/code_800A3B24.hpp"
+#include "monolib/math.hpp"
+#include "monolib/math/CCol4.hpp"
 
 namespace ml {
-    struct CCol4;
     struct CMat34;
 }
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 extern "C" void TexMan_ApplyCamPersp_034C(void* a, void* b, int c);
-extern "C" void VecMath_PushOutBoxMtx(void* a, void* b, void* c, void* d, void* e);
-
-// Debug color / scale constants from .sdata2.
-
-namespace cf {
-
-// Collision AABB shape implementation.
-// Retail __vt__ is lbl_eu_805287E0 (US) / __vt__Q22cf14CfCollAABBImpl (JP)
-//   0x10 bytes: RTTI lbl_eu_80661C90 "cf::CfCollAABBImpl", 0, CollAABB_DrawDebugShape, CollAABB_RenderQuery
-//   Two virtuals at +0x08/+0x0C (CfCollImpl base). TU has no .data
-//   (build/us/asm/kyoshin/cf/CfCollAABBImpl.s), so no compiler __vt__ is emitted.
-//   The world-position getter at +0xAC is cf::CfObject::GetPosition
-//   (ml::CVec3* at +0xAC, lbl_eu_80528600), called on the CfObjectColl that
-//   carries the AABB data at 0x94/0xD8/0xE4/0xF0/0x14C.
-// Layout offsets derived from CfCollAABBImpl.s (view onto CfObjectColl union).
-struct CfCollAABBImpl {
-    void* vtable;           // 0x00 (retail singleton vptr at lbl_eu_805287E0 when used as CfCollImpl)
-    u8 pad_04[0x94 - 0x04];
-    int field_94;           // 0x94: color-mode selection flag (compared signed)
-    u8 pad_98[0xD8 - 0x98];
-    ml::CVec3 mMin;         // 0xD8: AABB minimum corner
-    ml::CVec3 mMax;         // 0xE4: AABB maximum corner
-    ml::CVec3 mCenter;      // 0xF0: AABB center
-    u8 pad_FC[0x14C - 0xFC];
-    float mAngle;           // 0x14C: rotation angle (used by debug render)
-};
-
-} // namespace cf
-
-#include "monolib/math.hpp"
-
-// C-linkage imports: both carry unmangled verbatim retail symbol names, so
-// they must keep C linkage.
-// - VecMath_PushOutCylinder: cylinder push-out helper (retail symbol is unmangled).
-extern "C" void VecMath_PushOutCylinder(void* query, const ml::CVec3* start, void* out, float f1, float f2);
-// - renderCylinder__...Fv: real renderer is the Fb overload; this call site
-//   branches into the Fv-labelled entry point, whose parameter list cannot be
-//   expressed as a C++ declaration.
+// Retail CfDebugDrawManager entries under their Fv linker names: the calls
+// pass the shape geometry in r3.. and the radius in f1.
+extern "C" void renderSphere__Q22cf18CfDebugDrawManagerFv(const ml::CVec3* center, float radius);
 extern "C" void renderCylinder__Q22cf18CfDebugDrawManagerFv(const ml::CVec3* start, const ml::CVec3* end, ml::CCol4* color, float radius);
-
-// Debug color constants for the collision-cylinder render (loaded from .sdata2).
-// Global-scope variables are not mangled by MWCC, so plain extern declarations
-// emit the retail label names directly.
-// lbl_eu_80666910 (0.0) and lbl_eu_80666914 (1.0) come from CfObjectColl.hpp.
-// Threshold below which the whole cylinder is submitted. const qualifies it as
-// compile-time-invariant so MWCC hoists its load to function top, letting the
-// threshold compare emit before the height-diff loads (retail shape).
-// 0.4 truncation factor - NOT const: retail loads this lazily in the else arm.
-
-namespace cf {
-
-// Collision cylinder shape implementation.
-// Layout offsets derived from CfCollCylinderImpl.s.
-struct CfCollCylinderImpl {
-    u8 pad_00[0x94];            // 0x00: vtable + unknown fields
-    int mKind;                  // 0x94: collision kind (0,1,2,5,6); compared as signed
-    u8 pad_98[4];               // 0x98: padding
-    u32 mSubKind;               // 0x9C: sub-kind discriminator (used when mKind=5)
-    ml::CVec3 mStart;           // 0xA0: cylinder start point
-    ml::CVec3 mEnd;             // 0xAC: cylinder end point
-    float mRadius;              // 0xB8: cylinder radius
-};
-
-} // namespace cf
-
-#include "monolib/math/CCol4.hpp"
-
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 extern "C" void renderCapsule__Q22cf18CfDebugDrawManagerFv(
     const ml::CVec3* start, const ml::CVec3* end, const float* color, float radius);
 
 namespace cf {
 
-// Collision capsule shape implementation.
-// Layout offsets derived from CfCollCapsuleImpl.s.
 // RGBA debug color for capsule rendering (passed to CfDebugDrawManager).
 // Written as floats but copied as words, matching retail stfs/lwz/stw.
 union CfDebugCol {
@@ -122,26 +40,10 @@ union CfDebugCol {
     u32 u[4];
 };
 
-struct CfCollCapsuleImpl {
-    u8 pad_00[0x94];            // 0x00: vtable + unknown fields
-    u32 mKind;                  // 0x94: collision kind (1=player, 6=enemy)
-    u8 pad_98[8];               // 0x98: padding
-    ml::CVec3 mStart;           // 0xA0: capsule start point
-    ml::CVec3 mEnd;             // 0xAC: capsule end point
-    float mRadius;              // 0xB8: capsule radius
-};
-
-} // namespace cf
-
-
 // ---- CfCollCircleImpl ----
-// CollCircle_DrawDebugShape: debug draw for the circle collision shape.
-// Builds a stack CDrawGX, sets a cyan-ish color, then renders a filled
-// circle at the shape's fetched position with the shape's radius.
-// The shape is a CfObject-family coll object (radius at 0xB8); position
-// comes from the real cf::CfObject virtual at +0xAC
-// (CfObject_getPosVector, cf. CfCollSphereImpl).
-void CollCircle_DrawDebugShape(void* /*unused*/, cf::CfObjectColl* shape){
+// Filled debug circle at the shape position with the shape's radius
+// (truncated to an integer).
+void CfCollCircleImpl::drawDebug(CfObjectColl* coll) {
     CDrawGX gx;
     TexMan_ApplyCamPersp_034C(gmScene, &gx, 0);
 
@@ -152,60 +54,35 @@ void CollCircle_DrawDebugShape(void* /*unused*/, cf::CfObjectColl* shape){
     col.a = 0.3f;
     gx.setCol(col);
 
-    u32 uval = static_cast<u32>(shape->field_0xB8);
-    ml::CVec3* pos = shape->CfObject_getPosVector();
+    u32 uval = static_cast<u32>(coll->field_0xB8);
+    ml::CVec3* pos = coll->CfObject_getPosVector();
     gx.renderCircle(*pos, 0x24, static_cast<float>(uval));
 }
 
-// CollCircle_ForwardDrawCall: debug draw helper that forwards position + radius to
-// VecMath_PushOutCircleXZ after going through the shape's virtual getter.
-void CollCircle_ForwardDrawCall(void* /*unused*/, cf::CfObjectColl* shape, void* c, void* d){
-    u32 uval = static_cast<u32>(shape->field_0xB8);
-    ml::CVec3* pos = shape->CfObject_getPosVector();
-    VecMath_PushOutCircleXZ(c, pos, static_cast<float>(uval), d);
+int CfCollCircleImpl::pushOut(CfObjectColl* coll, CfObject* obj, ml::CVec3* out, float offset) {
+    u32 uval = static_cast<u32>(coll->field_0xB8);
+    ml::CVec3* pos = coll->CfObject_getPosVector();
+    return VecMath_PushOutCircleXZ(obj, *pos, static_cast<float>(uval), out);
 }
 
 // ---- CfCollSphereImpl ----
-// CfCollSphere_DebugDrawSimple: debug draw for sphere collision shape (single call).
-// r3 (the impl's this) is unused.
-void CfCollSphere_DebugDrawSimple(void* /*unused*/, cf::CfObjectColl* shape) {
-    u32 uval = static_cast<u32>(shape->field_0xB8);
-    ml::CVec3* pos = shape->CfObject_getPosVector();
+void CfCollSphereImpl::drawDebug(CfObjectColl* coll) {
+    u32 uval = static_cast<u32>(coll->field_0xB8);
+    ml::CVec3* pos = coll->CfObject_getPosVector();
     renderSphere__Q22cf18CfDebugDrawManagerFv(pos, static_cast<float>(uval));
 }
 
-// CfCollSphere_DebugDrawXform: debug draw for sphere with extra transform params.
-void CfCollSphere_DebugDrawXform(void* /*unused*/, cf::CfObjectColl* shape, cf::CfObject* query, ml::CVec3* out) {
-    u32 uval = static_cast<u32>(shape->field_0xB8);
-    ml::CVec3* pos = shape->CfObject_getPosVector();
-    VecMath_PushOutSphere(query, pos, static_cast<float>(uval), out);
+int CfCollSphereImpl::pushOut(CfObjectColl* coll, CfObject* obj, ml::CVec3* out, float offset) {
+    u32 uval = static_cast<u32>(coll->field_0xB8);
+    ml::CVec3* pos = coll->CfObject_getPosVector();
+    return VecMath_PushOutSphere(obj, pos, static_cast<float>(uval), out);
 }
 
-// --- retail .rodata owned by this TU (RTTI name strings) ---
-// .rodata 0x70
-__declspec(section ".rodata") __attribute__((aligned(8), used)) const unsigned char __rodata_CfCollSphereImpl[0x70] = {
-    0x63,0x66,0x3A,0x3A,0x43,0x66,0x4F,0x62,0x6A,0x65,0x63,0x74,0x43,0x6F,0x6C,0x6C,0x00,0x00,0x00,0x00,
-    0x63,0x66,0x3A,0x3A,0x43,0x66,0x43,0x6F,0x6C,0x6C,0x43,0x61,0x70,0x73,0x75,0x6C,0x65,0x49,0x6D,0x70,0x6C,0x00,0x00,0x00,
-    0x63,0x66,0x3A,0x3A,0x43,0x66,0x43,0x6F,0x6C,0x6C,0x43,0x79,0x6C,0x69,0x6E,0x64,0x65,0x72,0x49,0x6D,0x70,0x6C,0x00,
-    0x00,
-    0x63,0x66,0x3A,0x3A,0x43,0x66,0x43,0x6F,0x6C,0x6C,0x41,0x41,0x42,0x42,0x49,0x6D,0x70,0x6C,0x00,
-    0x00,
-    0x63,0x66,0x3A,0x3A,0x43,0x66,0x43,0x6F,0x6C,0x6C,0x53,0x70,0x68,0x65,0x72,0x65,0x49,0x6D,0x70,0x6C,0x00,0x00,0x00,0x00,
-};
-
 // ---- CfCollAABBImpl ----
-// Render an AABB debug box: builds a Y-axis rotation matrix from the shape's
-// angle plus its world position, then draws the min/max cube through CDrawGX.
-// The AABB data (angle at 0x14C, flag at 0x94, vectors at 0xD8/0xE4/0xF0) lives
-// in the CfObjectColl union; the CfCollAABBImpl struct is a view onto that
-// memory. Position is fetched via cf::CfObject::GetPosition (virtual at +0xAC,
-// lbl_eu_80528600) on the CfObjectColl.
-
-void CollAABB_DrawDebugShape(void* /*ctx*/, cf::CfObjectColl* coll) {
-    // View coll memory as AABB data.
-    cf::CfCollAABBImpl* aabb = reinterpret_cast<cf::CfCollAABBImpl*>(coll);
-
-    float angle = aabb->mAngle;
+// Debug box: a Y-axis rotation by the shape's yaw (+0x14C) placed at its
+// world position, coloured by field_0x94, drawn from mBoxMin to mBoxMax.
+void CfCollAABBImpl::drawDebug(CfObjectColl* coll) {
+    float angle = coll->field_0x14C;
     float sinVal = nw4r::math::SinRad(angle);
     float cosVal = nw4r::math::CosRad(angle);
 
@@ -227,7 +104,7 @@ void CollAABB_DrawDebugShape(void* /*ctx*/, cf::CfObjectColl* coll) {
     mat.replaceTranslation(*coll->CfObject_getPosVector());
 
     ml::CCol4 lineCol;
-    if (aabb->field_94 == 1) {
+    if ((int)coll->field_0x94 == 1) {
         ml::CCol4 tmp;
         tmp.set(0.0f, 1.0f, 1.0f, 0.1f);
         lineCol = tmp;
@@ -244,21 +121,16 @@ void CollAABB_DrawDebugShape(void* /*ctx*/, cf::CfObjectColl* coll) {
     gx.setCol(col);
     gx.setMatrix(mat);
     gx.setCol(lineCol);
-    gx.renderCube(aabb->mMin, aabb->mMax);
+    gx.renderCube(coll->mBoxMin, coll->mBoxMax);
 }
 
-// Render AABB collision shape into a collision query context.
-// r4 is the CfObjectColl carrying AABB data; r3 (unused, the CfCollImpl this)
-// is ignored. Tail-calls VecMath_PushOutBoxMtx.
-void CollAABB_RenderQuery(void* /*ctx*/, cf::CfObjectColl* coll, void* query, void* result) {
-    cf::CfCollAABBImpl* aabb = reinterpret_cast<cf::CfCollAABBImpl*>(coll);
-    VecMath_PushOutBoxMtx(query, &aabb->mMin, &aabb->mMax, &aabb->mCenter, result);
+int CfCollAABBImpl::pushOut(CfObjectColl* coll, CfObject* obj, ml::CVec3* out, float offset) {
+    return VecMath_PushOutBoxMtx(obj, coll->mBoxMin, coll->mBoxMax, coll->mBoxMtx, out);
 }
 
 // ---- CfCollCylinderImpl ----
-// Debug-render a collision cylinder from its impl, colouring it by collision kind.
-// Colour chosen per collision kind (see retail .sdata2 constants).
-void CollCylinder_DrawDebugShape(void* /*unused*/, cf::CfCollCylinderImpl* impl) {
+// Debug cylinder coloured by collision kind (field_0x94).
+void CfCollCylinderImpl::drawDebug(CfObjectColl* coll) {
     ml::CCol4 col;
 
     // Case 1 is a standalone `if` (not part of the else-chain below): retail
@@ -270,21 +142,21 @@ void CollCylinder_DrawDebugShape(void* /*unused*/, cf::CfCollCylinderImpl* impl)
     // by local declaration order (low -> high) while emitting the sdata2
     // loads in assignment order, which is what fixes the retail register
     // assignment (components allocated high-to-low).
-    if (impl->mKind == 1) {
+    if ((int)coll->field_0x94 == 1) {
         float ca, cg, cr;
         cg = 1.0f;
         cr = 0.0f;
         ca = 0.1f;
         col = ml::CCol4(cr, cg, cg, ca);
     }
-    if (impl->mKind == 6) {
+    if ((int)coll->field_0x94 == 6) {
         float ca, cg, cr;
         cg = 0.7f;
         cr = 0.0f;
         ca = 0.1f;
         col = ml::CCol4(cr, cg, cg, ca);
-    } else if (impl->mKind == 5) {
-        if ((impl->mSubKind & 0xFFFF) == 1) {
+    } else if ((int)coll->field_0x94 == 5) {
+        if ((coll->field_0x9C & 0xFFFF) == 1) {
             float ca, cg, cr;
             cg = 0.0f;
             cr = 1.0f;
@@ -298,14 +170,14 @@ void CollCylinder_DrawDebugShape(void* /*unused*/, cf::CfCollCylinderImpl* impl)
             ca = 0.1f;
             col = ml::CCol4(cr, cg, cb, ca);
         }
-    } else if (impl->mKind == 0) {
+    } else if ((int)coll->field_0x94 == 0) {
         float ca, cb, cg, cr;
         cr = 0.3f;
         cg = 1.0f;
         cb = 0.5f;
         ca = 0.1f;
         col = ml::CCol4(cr, cg, cb, ca);
-    } else if (impl->mKind == 2) {
+    } else if ((int)coll->field_0x94 == 2) {
         float ca, cb, cg, cr;
         cr = 0.2f;
         cg = 0.3f;
@@ -321,53 +193,41 @@ void CollCylinder_DrawDebugShape(void* /*unused*/, cf::CfCollCylinderImpl* impl)
         col = ml::CCol4(cr, cg, cb, ca);
     }
 
-    renderCylinder__Q22cf18CfDebugDrawManagerFv(&impl->mStart, &impl->mEnd, &col, impl->mRadius);
+    renderCylinder__Q22cf18CfDebugDrawManagerFv(&coll->mSegStart, &coll->mSegEnd, &col, coll->field_0xB8);
 }
 
-// Push a cylinder segment (starting at mStart, offset by f1 along its axis) into
-// Push a cylinder segment (starting at mStart, offset by f1 along its axis)
-// against the collision object and write the pushed-out point to out. When f1
-// is near zero the whole cylinder is submitted; otherwise a truncated segment
-// starting below mStart is drawn.
-void collCylinderQueryOffset(void* /*unused*/, cf::CfCollCylinderImpl* impl, void* query, void* out, float f1) {
+// Push the object out of the cylinder grown by offset. A near-zero offset
+// tests the whole cylinder; otherwise the probe origin drops by 0.4*offset
+// and the height span grows by the remainder.
+int CfCollCylinderImpl::pushOut(CfObjectColl* coll, CfObject* obj, ml::CVec3* out, float offset) {
     // Axis height span, used to clamp the probe point along Y.
-    float heightDiff = impl->mEnd.y - impl->mStart.y;
+    float heightDiff = coll->mSegEnd.y - coll->mSegStart.y;
 
-    if (f1 < 0.01f) {
-        // Whole cylinder: probe straight from mStart with radius grown by f1.
-        VecMath_PushOutCylinder(query, &impl->mStart, out, impl->mRadius + f1, heightDiff);
+    if (offset < 0.01f) {
+        // Whole cylinder: probe straight from mStart with radius grown by offset.
+        return VecMath_PushOutCylinder(obj, coll->mSegStart, out, coll->field_0xB8 + offset, heightDiff);
     } else {
-        // Truncated segment: drop the probe origin by 0.4*f1 and extend the
-        // height span by what remains (f1 - 0.4*f1).
+        // Truncated segment: drop the probe origin by 0.4*offset and extend the
+        // height span by what remains (offset - 0.4*offset).
         ml::CVec3 pos;
-        pos.x = impl->mStart.x;
-        pos.y = impl->mStart.y;
-        float adj = 0.4f * f1;
-        pos.z = impl->mStart.z;
+        pos.x = coll->mSegStart.x;
+        pos.y = coll->mSegStart.y;
+        float adj = 0.4f * offset;
+        pos.z = coll->mSegStart.z;
         pos.y -= adj;
-        VecMath_PushOutCylinder(query, &pos, out, impl->mRadius + f1, heightDiff + (f1 - adj));
+        return VecMath_PushOutCylinder(obj, pos, out, coll->field_0xB8 + offset, heightDiff + (offset - adj));
     }
 }
 
 // ---- CfCollCapsuleImpl ----
-// Canonical declarations of the shared debug-colour constants live in the
-// owning collision headers; do not repeat them here as per-TU extern copies.
-
-// Collision query helper: process capsule against collision context.
-// Retail names this symbol UNMANGLED (plain C linkage).
-extern "C" void VecMath_SegSphereProbe(void* query, const ml::CVec3* start,
-                               const ml::CVec3* end, float radius);
-
-// Render the capsule for debug visualization.
-// r3 is unused (this of CfDebugDrawManager).
-void CollCapsule_DrawDebugShape(void* /*unused*/, cf::CfCollCapsuleImpl* capsule){
+void CfCollCapsuleImpl::drawDebug(CfObjectColl* coll) {
     cf::CfDebugCol col;
     col.f[0] = 0.0f;
     col.f[1] = 0.5f;
     col.f[2] = 1.0f;
     col.f[3] = 0.15f;
 
-    if ((int)capsule->mKind == 1) {
+    if ((int)coll->field_0x94 == 1) {
         // Build the branch color as floats, then copy word-by-word (lwz/stw).
         // Mirrors retail's stfs-build-then-block-copy codegen.
         cf::CfDebugCol tmp;
@@ -379,7 +239,7 @@ void CollCapsule_DrawDebugShape(void* /*unused*/, cf::CfCollCapsuleImpl* capsule
         col.u[1] = tmp.u[1];
         col.u[2] = tmp.u[2];
         col.u[3] = tmp.u[3];
-    } else if ((int)capsule->mKind == 6) {
+    } else if ((int)coll->field_0x94 == 6) {
         cf::CfDebugCol tmp;
         tmp.f[0] = 0.0f;
         tmp.f[1] = 0.75f;
@@ -392,16 +252,14 @@ void CollCapsule_DrawDebugShape(void* /*unused*/, cf::CfCollCapsuleImpl* capsule
     }
 
     renderCapsule__Q22cf18CfDebugDrawManagerFv(
-        &capsule->mStart, &capsule->mEnd, col.f, capsule->mRadius);
+        &coll->mSegStart, &coll->mSegEnd, col.f, coll->field_0xB8);
 }
 
-// Forward capsule collision data to the collision query system.
-// r3 is unused.
-void collCapsuleQueryOffset(void* /*unused*/, cf::CfCollCapsuleImpl* capsule,
-                               void* query, float offsetRadius) {
-    VecMath_SegSphereProbe(query, &capsule->mStart, &capsule->mEnd,
-                  capsule->mRadius + offsetRadius);
+int CfCollCapsuleImpl::pushOut(CfObjectColl* coll, CfObject* obj, ml::CVec3* out, float offset) {
+    return VecMath_SegSphereProbe(obj, coll->mSegStart, coll->mSegEnd, out, coll->field_0xB8 + offset);
 }
+
+} // namespace cf
 
 // ---- CfObjectColl ----
 extern "C" u32 Tok_ParseFile(const char* path);
@@ -414,63 +272,49 @@ cf::CfObjectColl* CollObjHasFlag64Bit15(cf::CfObject* obj) {
     return 0;
 }
 
-// Reset the +0x154 default value, then notify through the CfObjectPoint slot
-// at vtable +0x70 (setChildPoint). Const this so MWCC hoists the sdata2 lfs
-// above the LR-save store (load-hoist family).
-int cf::CfObjectColl::resetCollTimer(CfObjectImpl* impl) {
+namespace cf {
+
+int CfObjectColl::CfObject_initialize(CfObjectImpl* impl) {
     field_0x154 = 0.0f;
-    this->CfObject_setImpl(impl);
+    CfObject_setImpl(impl);
     return true;
 }
 
-// Most-derived destructor: stores the class vptr, releases the resource via
-// the CfObjectPoint slot at +0x68 (releasePointLink), then runs the base
-// destructor and the flag-guarded operator delete (compiler-generated).
-cf::CfObjectColl::~CfObjectColl() {
-    this->CfObject_releaseMoveTargets();
+CfObjectColl::~CfObjectColl() {
+    CfObject_releaseMoveTargets();
 }
 
-// Set/clear the coll-enable flag through the CfObjectPoint slot at vtable
-// +0x158 (setPointEnabled(flag)).
-void cf::CfObjectColl::enableCollision() {
-    this->setPointEnabled(1);
+void CfObjectColl::CfObject_UnkVirtualFunc3() {
+    setPointEnabled(1);
 }
 
-// Lazily bind each coll-impl singleton once, then return the packed resource
-// pointer for field_0x98 in 1..5 (defaulting to the second instance slot).
-// Retail callee keeps a flat, unmangled name (reloc-name fix, PLAN.md 17.6).
-cf::CfCollImpl* CfObjectColl_initCollImplInstances(cf::CfObjectColl* coll) {
-    if (lbl_eu_80663EA0 == 0) {
-        *(const void**)&lbl_eu_80663EA4 = &lbl_eu_80528820;
-        lbl_eu_80663EA0 = 1;
-    }
-    if (lbl_eu_80663EA8 == 0) {
-        *(const void**)&lbl_eu_80663EAC = &lbl_eu_80528800;
-        lbl_eu_80663EA8 = 1;
-    }
-    if (lbl_eu_80663EB0 == 0) {
-        *(const void**)&lbl_eu_80663EB4 = &lbl_eu_805287E0;
-        lbl_eu_80663EB0 = 1;
-    }
-    if (lbl_eu_80663EB8 == 0) {
-        *(const void**)&lbl_eu_80663EBC = &lbl_eu_805287C0;
-        lbl_eu_80663EB8 = 1;
-    }
-    if (lbl_eu_80663EC0 == 0) {
-        *(const void**)&lbl_eu_80663EC4 = &lbl_eu_805287A0;
-        lbl_eu_80663EC0 = 1;
-    }
+} // namespace cf
+
+// Shape strategy for field_0x98 (1..5); anything else tests as a sphere.
+cf::CfCollImpl* getCollImpl(cf::CfObjectColl* coll) {
+    static cf::CfCollCircleImpl sCircle;
+    static cf::CfCollSphereImpl sSphere;
+    static cf::CfCollAABBImpl sAABB;
+    static cf::CfCollCylinderImpl sCylinder;
+    static cf::CfCollCapsuleImpl sCapsule;
+    static cf::CfCollImpl* sImpls[6] = {&sSphere, &sCircle, &sSphere, &sAABB, &sCylinder, &sCapsule};
+
     int id = coll->field_0x98;
     if (1 <= id) {
         if (id < 6) {
-            return lbl_eu_805285E8[id];
+            return sImpls[id];
         }
     }
-    return &lbl_eu_80663EAC;
+    return &sSphere;
 }
-void cf::CfObjectColl::refreshCollLink(const ml::CVec3* pos) {
-    notifyChildUpdate(pos);
+
+namespace cf {
+
+void CfObjectColl::CfObject_UnkVirtualFunc7(const ml::CVec3* vec) {
+    CfObjectPoint::CfObject_UnkVirtualFunc7(vec);
 }
+
+} // namespace cf
 
 // Null-guarded bit-13 flag test on +0x68: reject when the object is marked
 // as coll-disabled, optionally fetch the current vector through the CfObject
@@ -490,7 +334,7 @@ extern "C" int CollObjLoadResourceTimed(cf::CfObjectColl* coll, cf::CfObject* ob
         *out = *obj->CfObject_getPosVector();
         out = NULL; // vector already captured; loader receives a null sink
     }
-    int ok = CfObjectColl_initCollImplInstances(coll)->load(coll, obj, out, f1);
+    int ok = getCollImpl(coll)->pushOut(coll, obj, out, f1);
     // Flag bit 0: a successful load while the flag is set fails without
     // clearing; a failed load clears the flag. The clear path re-reads the
     // flag through a volatile cast so MWCC emits a fresh lhz like retail.
@@ -542,17 +386,19 @@ extern "C" int CollObjLoadResourceTimed(cf::CfObjectColl* coll, cf::CfObject* ob
 }
 
 
-// Forward the +0xB8 caller's (pos, scale) - still live in r4/f1 - straight
-// into the +0xB4 slot (CfObject_snapMoveTarget, hidden args), then copy the
-// position block at coll+0x3C through the CfObjectPoint slot at vtable
-// +0x9C (func_80047814). Same argument-forwarding shape as CfObject
-// UVF26->UVF19. Forced-name free-function form keeps the Fv linker name
-// byte-exact (the hand-built vtable in CfCollSphereImpl.cpp spells it);
-// the widened header decl serves call-site codegen only.
-extern "C" void copyCollPosition__Q22cf12CfObjectCollFv(cf::CfObjectColl* coll, ml::CVec3* pos, float scale) {
-    coll->CfObject_snapMoveTarget(pos, scale);
-    coll->CfObject_setMoveTargetVec(&coll->mPos);
+namespace cf {
+
+void CfObjectColl::CfObject_syncMoveTarget(const ml::CVec3* vec) {
+    CfObject_setMoveTargetVec(vec);
 }
+
+// Snap to the ground through slot 0xB4, then commit the snapped position.
+void CfObjectColl::CfObject_applyMoveOffset(const ml::CVec3* vec, float amount) {
+    CfObject_snapMoveTarget(vec, amount);
+    CfObject_setMoveTargetVec(&mPos);
+}
+
+} // namespace cf
 
 // Two-point shape: refresh through vtable slot 0x9C, store both endpoints and
 // the radius, then stamp shape 4 / state 5.
@@ -621,13 +467,13 @@ void CollObjSetupRotBoxFromAVec(cf::CfObjectColl* coll, ml::CVec3* a, const ml::
     coll->mSegEnd = *a;
     coll->field_0xB8 = 0.0f;
     coll->CfObject_setMoveTargetVec(a);
-    Mtx& m = coll->field_0xF0;
-    coll->field_0xD8 = -ext->x;
-    coll->field_0xDC = 0.0f;
-    coll->field_0xE0 = -ext->z;
-    coll->field_0xE4 = ext->x;
-    coll->field_0xE8 = ext->y;
-    coll->field_0xEC = ext->z;
+    Mtx& m = coll->mBoxMtx;
+    coll->mBoxMin.x = -ext->x;
+    coll->mBoxMin.y = 0.0f;
+    coll->mBoxMin.z = -ext->z;
+    coll->mBoxMax.x = ext->x;
+    coll->mBoxMax.y = ext->y;
+    coll->mBoxMax.z = ext->z;
     coll->field_0x14C = 0.0f;
     f32 s = nw4r::math::SinRad(angle);
     f32 c = nw4r::math::CosRad(angle);
@@ -725,17 +571,17 @@ extern "C" void CollObjSetupVecsState3(cf::CfObjectColl* coll, const ml::CVec3* 
 // invert it in place, then stamp the state words 0x98=3 / 0x94=5.
 void CollObjSetupRotBoxState5(cf::CfObjectColl* coll, ml::CVec3* pos, const ml::CVec3* ext, float angle) {
     coll->CfObject_setMoveTargetVec(pos);
-    Mtx& m = coll->field_0xF0;
+    Mtx& m = coll->mBoxMtx;
     ml::CVec3 e;
     e.x = ext->x;
     e.y = ext->y;
     e.z = ext->z;
-    coll->field_0xD8 = -e.x;
-    coll->field_0xDC = 0.0f;
-    coll->field_0xE0 = -e.z;
-    coll->field_0xE4 = e.x;
-    coll->field_0xE8 = e.y;
-    coll->field_0xEC = e.z;
+    coll->mBoxMin.x = -e.x;
+    coll->mBoxMin.y = 0.0f;
+    coll->mBoxMin.z = -e.z;
+    coll->mBoxMax.x = e.x;
+    coll->mBoxMax.y = e.y;
+    coll->mBoxMax.z = e.z;
     coll->field_0x14C = angle;
     f32 s = nw4r::math::SinRad(angle);
     f32 c = nw4r::math::CosRad(angle);
@@ -779,17 +625,17 @@ extern "C" void CollObjSetupVecsState4(cf::CfObjectColl* coll, const ml::CVec3* 
 void CollObjSetupRotBoxState4Timed(cf::CfObjectColl* coll, ml::CVec3* pos, const ml::CVec3* ext,
                    float angle) {
     coll->CfObject_setMoveTargetVec(pos);
-    Mtx& m = coll->field_0xF0;
+    Mtx& m = coll->mBoxMtx;
     ml::CVec3 e;
     e.x = ext->x;
     e.y = ext->y;
     e.z = ext->z;
-    coll->field_0xD8 = -e.x;
-    coll->field_0xDC = 0.0f;
-    coll->field_0xE0 = -e.z;
-    coll->field_0xE4 = e.x;
-    coll->field_0xE8 = e.y;
-    coll->field_0xEC = e.z;
+    coll->mBoxMin.x = -e.x;
+    coll->mBoxMin.y = 0.0f;
+    coll->mBoxMin.z = -e.z;
+    coll->mBoxMax.x = e.x;
+    coll->mBoxMax.y = e.y;
+    coll->mBoxMax.z = e.z;
     coll->field_0x14C = angle;
     coll->field_0x154 = 0.0f;
     f32 s = nw4r::math::SinRad(angle);
@@ -818,7 +664,7 @@ void CollObjSetupRotBoxState4Timed(cf::CfObjectColl* coll, ml::CVec3* pos, const
 // then format the display name from the retail format string.
 extern "C" void CollObjSetResIdPairName(cf::CfObjectColl* coll, u32 a, u32 b) {
     coll->field_0x9C = Tok_Pack08(a, b);
-    coll->fieldName120.format("%02d%02df", a, b);
+    coll->mNames[0].format("%02d%02df", a, b);
 }
 
 // Set or clear the indexed FixStr<16> entry in the name array that starts at
@@ -828,11 +674,11 @@ void CollObjSetNameSlot(cf::CfObjectColl* coll, const char* name, int index) {
     // offset is left in the store displacements rather than folded into the
     // entry pointer.
     if (name != NULL) {
-        (&coll->fieldName120)[index].mLength = strlen(name);
-        strcpy((&coll->fieldName120)[index].mString, name);
+        coll->mNames[index].mLength = strlen(name);
+        strcpy(coll->mNames[index].mString, name);
     } else {
-        (&coll->fieldName120)[index].mString[0] = '\0';
-        (&coll->fieldName120)[index].mLength = 0;
+        coll->mNames[index].mString[0] = '\0';
+        coll->mNames[index].mLength = 0;
     }
 }
 
@@ -840,7 +686,7 @@ void CollObjSetNameSlot(cf::CfObjectColl* coll, const char* name, int index) {
 // into the embedded FixStr<16> using the suffix of the retail format string.
 extern "C" void CollObjSetResIdPathName(cf::CfObjectColl* coll, const char* name) {
     coll->field_0x9C = Tok_ParseFile(name);
-    coll->fieldName120.format("%s", name);
+    coll->mNames[0].format("%s", name);
 }
 
 void CollObjPackResIdWords(void* coll, unsigned long a, unsigned long b) {
@@ -861,10 +707,6 @@ bool CollObjTestResIdReady(void* coll) {
 
 extern "C" void CollObjStoreResIdRaw(void* coll, u32 val) { ((cf::CfObjectColl*)coll)->field_0x9C = val; }
 
-int cf::CfObjectPoint::isCollEnabled() {
-    return (mFlags68 >> 20) & 1;
-}
-
 void* CollObjHasFlag64Bit5(void* param_1) {
     if (param_1 != NULL && (((cf::CfObject*)param_1)->unk64 & 0x20)) {
         return param_1;
@@ -872,8 +714,3 @@ void* CollObjHasFlag64Bit5(void* param_1) {
     return NULL;
 }
 
-// Forward the position refresh through the Point slot at vtable +0x9C.
-// Retail keeps the Fv linker name even though the forwarded param is r4.
-extern "C" void syncCollVectors__Q22cf12CfObjectCollFv(cf::CfObjectColl* coll, void* param) {
-    coll->CfObject_setMoveTargetVec((const ml::CVec3*)param);
-}

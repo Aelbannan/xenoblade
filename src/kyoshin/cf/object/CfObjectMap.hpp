@@ -133,7 +133,7 @@ namespace cf {
         virtual void CfObject_UnkVirtualFunc3();                        //0x5C clear map state
         virtual void CfObject_UnkVirtualFunc4();                        //0x60 dispatch map state
         virtual void CfObject_releaseMoveTargets();                     //0x68 release map resources
-        virtual void CfObject_UnkVirtualFunc7();                        //0x6C
+        virtual void CfObject_UnkVirtualFunc7(const ml::CVec3* vec);                        //0x6C
         virtual bool CfObject_isMoveActiveNow();                        //0x74 map ready (CfGameManager.cpp)
         virtual void CfObject_pushRefreshValue(float f);                //0x88
         virtual void setPointEnabled(int flag);                         //0x158 map visibility

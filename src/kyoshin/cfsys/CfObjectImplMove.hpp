@@ -14,44 +14,6 @@ namespace cf { class CActParamAnimGame; }
 struct CfVf218Result;
 struct CfBoundObj;
 
-// Move/effect object returned by the driver dispatch (CfObjectEff family):
-// slot 0x9C receives a position vector, slot 0x194 a flag word; +0x94 holds
-// the child-effect pointer fed to schedSetStepIntervals.
-class CfMoveEffObj {
-public:
-    virtual void* f00(); virtual void* f01(); virtual void* f02(); virtual void* f03();
-    virtual void* f04(); virtual void* f05(); virtual void* f06(); virtual void* f07();
-    virtual void* f08(); virtual void* f09(); virtual void* f10(); virtual void* f11();
-    virtual void* f12(); virtual void* f13(); virtual void* f14(); virtual void* f15();
-    virtual void* f16(); virtual void* f17(); virtual void* f18(); virtual void* f19();
-    virtual void* f20(); virtual void* f21(); virtual void* f22(); virtual void* f23();
-    virtual void* f24(); virtual void* f25(); virtual void* f26(); virtual void* f27();
-    virtual void* f28(); virtual void* f29(); virtual void* f30(); virtual void* f31();
-    virtual void* f32(); virtual void* f33(); virtual void* f34(); virtual void* f35();
-    virtual void* f36();
-    virtual void vfn9C(struct CfMoveVec3f* vec);  // index 37 -> vtable 0x9c
-    virtual void* f38(); virtual void* f39(); virtual void* f40(); virtual void* f41();
-    virtual void* f42(); virtual void* f43(); virtual void* f44(); virtual void* f45();
-    virtual void* f46(); virtual void* f47(); virtual void* f48(); virtual void* f49();
-    virtual void* f50(); virtual void* f51(); virtual void* f52(); virtual void* f53();
-    virtual void* f54(); virtual void* f55(); virtual void* f56(); virtual void* f57();
-    virtual void* f58(); virtual void* f59(); virtual void* f60(); virtual void* f61();
-    virtual void* f62(); virtual void* f63(); virtual void* f64(); virtual void* f65();
-    virtual void* f66(); virtual void* f67(); virtual void* f68(); virtual void* f69();
-    virtual void* f70(); virtual void* f71(); virtual void* f72(); virtual void* f73();
-    virtual void* f74(); virtual void* f75(); virtual void* f76(); virtual void* f77();
-    virtual void* f78(); virtual void* f79(); virtual void* f80(); virtual void* f81();
-    virtual void* f82(); virtual void* f83(); virtual void* f84(); virtual void* f85();
-    virtual void* f86(); virtual void* f87(); virtual void* f88(); virtual void* f89();
-    virtual void* f90(); virtual void* f91(); virtual void* f92(); virtual void* f93();
-    virtual void* f94(); virtual void* f95(); virtual void* f96(); virtual void* f97();
-    virtual void* f98();
-    virtual void vfn194(u32 a);           // index 99 -> vtable 0x194
-
-    u8 _04_93[0x90];               // 0x04-0x93
-    void* field_0x94;              // 0x94 (child effect)
-};
-
 // Event object reached via CfObjectImplMoveSubObj::field_0x98 (CfObjectImplMove::syncEffectState):
 // vtable slot 0x88 is dispatched with a u32 argument; slot 0x4c (f17) returns
 // a float compared against lbl_eu_80666C88 by CfObjectImplMove::driveRequest.
@@ -247,18 +209,6 @@ struct CfMoveAcReq {
     s16 field_12;                 // 0x12
     f32 field_14;                 // 0x14 (float constant)
     u8 _18_1F[8];
-};
-
-// First word of the CBattleManager::CBattleMan_FetchVisionObj result (CfObjectImplMove::syncBattleRoster).
-struct CfMoveBMId {
-    u32 field_0;                               // 0x00
-};
-
-// CBattleManager::CBattleMan_FetchVisionObj result view reading the flag word at +0x824
-// (CfObjectImplMove::driveTransition probes bit 11).
-struct CfMoveBM824 {
-    u8 _00_823[0x824];                         // 0x00-0x823
-    u32 field_824;                             // 0x824 (flag word; bit 11)
 };
 
 // Result of the embedded sub-object's slot 0x218 (CfObjectImplMove::driveTransition knockback

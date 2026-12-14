@@ -285,7 +285,6 @@ namespace cf {
 CBattleManager* cf::CBattleManager::spInstance = nullptr;
 }
 struct ActorSub3E9CView { u8 _00[0x3e9c]; u8 sub; };
-extern "C" void* getNonZeroSlot1(void*);
 // func_800EC918 (retail 0x800ED400, 0x6E1C) - main battle-event processor.
 // The callers below pass ABI-compatible args; the typed definition follows.
 // (unmangled), so they must be declared extern "C" for reloc-name matching.
@@ -861,10 +860,6 @@ struct E484_TypeObj {       // enum-cast result: u16 type at +0x8C, +0x9C ptr
     u8 pad_8E[0x9C - 0x8E];
     void* field_9C;         // +0x9C
 };
-struct E484_VisionPair {    // getNonZeroSlot1 result: two u32 ids
-    u32 field_00;
-    u32 field_04;
-};
 struct E484_Global6C {      // getEffectTask result: f32 at +0x6C
     u8 pad_00[0x6C];
     f32 field_6C;           // +0x6C
@@ -877,14 +872,6 @@ extern "C" void updateBattleHelpState(void*, void*);
 void* getEffectTask();
 extern u32 sArtsPowerTable[];   // {80,60,40,25,10,...} arts-power table
 extern void BtlDmg_FilterNotifyDamage(void* ptr, u32 id, int arg);
-// Struct for the third arg of CBattleMan_FireActorEvent918: fields at +0x00, +0x04, +0x08, +0x30
-struct Func800EA9A8_Arg5 {
-    u32 field_00;
-    u32 field_04;
-    u32 field_08;
-    u8 pad_0C[0x24];
-    u32 field_30;
-};
 // The 4th argument: battle command event. 0x34 bytes.
 struct BattleCmdEvent {
     u32 field_00;       // +0x00 (cleared by cmd 15/16 handlers)
@@ -5089,10 +5076,10 @@ skipScan:
     }
 
     cf::CBattleManager* bm = (cf::CBattleManager*)this;
-    void* vision = &mVision;
+    cf::CVision* vision = &mVision;
     if (cf::CBattleManager::spInstance != 0) {
-        if (getNonZeroSlot1(vision) != nullptr) {
-            ((cf::CVision*)(vision))->matchVisionModelCallback((cf::CVisionBattleObj*)actor, (cf::CVisionBattleObj*)action);
+        if (vision->getActiveSub() != nullptr) {
+            vision->matchVisionModelCallback((cf::CVisionBattleObj*)actor, (cf::CVisionBattleObj*)action);
         }
     }
 
@@ -7199,8 +7186,8 @@ int cf::CBattleManager::CBattleMan_QueryVision(void* obj, void* obj2) {
     }
     return 0;
 }
-void* cf::CBattleManager::CBattleMan_FetchVisionObj() {
-    return cf::CBattleManager::spInstance ? getNonZeroSlot1(&mVision) : 0;
+cf::CVisionSub* cf::CBattleManager::CBattleMan_FetchVisionObj() {
+    return cf::CBattleManager::spInstance ? mVision.getActiveSub() : 0;
 }
 void cf::CBattleManager::CBattleMan_SetTimers(float a, float b, unsigned long c) {
     unk88 = b;
@@ -7309,16 +7296,15 @@ void cf::CBattleManager::refreshBattleActors(f32 value, int flags) {
         }
 
         if (flags & 0x4) {                                       // 0x800EB2DC
-            E484_VisionPair* vision;
+            cf::CVisionSub* vision;
             if (cf::CBattleManager::spInstance != 0) {
-                vision = (E484_VisionPair*)getNonZeroSlot1((u8*)&mVision);
+                vision = mVision.getActiveSub();
             } else {
                 vision = nullptr;
             }
             if (vision != nullptr) {
-                E484_VisionPair* vp = (E484_VisionPair*)vision;
-                cf::CfObjectActor* ownerA = (cf::CfObjectActor*)MapFx_ResolveOwner(findObjectById((s32)vp->field_00));
-                cf::CfObjectActor* ownerB = (cf::CfObjectActor*)MapFx_ResolveOwner(findObjectById((s32)vp->field_04));
+                cf::CfObjectActor* ownerA = (cf::CfObjectActor*)MapFx_ResolveOwner(findObjectById((s32)vision->field_00));
+                cf::CfObjectActor* ownerB = (cf::CfObjectActor*)MapFx_ResolveOwner(findObjectById((s32)vision->field_04));
     ((cf::CfObjectActor*)ownerA)->CfObject_pushRefreshValue((float)value);
     ((cf::CfObjectActor*)ownerB)->CfObject_pushRefreshValue((float)value);
                 h2.get()->startEnumObjects(0x80000, 0);
@@ -7347,14 +7333,14 @@ void cf::CBattleManager::CBattleMan_EmitVisionEvent(void* effect) {
     mVision.detachVisionEffect(static_cast<cf::CVisionEffect*>(effect));
 }
 
-void cf::CBattleManager::fireActorEvent918(BattleObjAccessor* actor, Func800EA9A8_Arg5* event, void* id) {
-    event->field_00 = (u32)actor->field_3f10;
-    event->field_04 = (u32)id;
-    event->field_08 = 0x1000;
-    event->field_30 |= 0x1800;
-    cf::CBattleManager::spInstance->func_800EC918(0, (void*)actor, (void*)event, 0);
-    if (id != nullptr) {
-        BtlDmg_FilterNotifyDamage(actor->field_3f10, (u32)id, 9);
+void cf::CBattleManager::fireActorEvent918(cf::CfObjectActor* actor, cf::CBattleStateEntry* event, u32 id) {
+    event->unk00 = actor->field_0x74;
+    event->unk04 = id;
+    event->unk08 = 0x1000;
+    event->unk30 |= 0x1800;
+    cf::CBattleManager::spInstance->func_800EC918(0, actor, event, 0);
+    if (id != 0) {
+        BtlDmg_FilterNotifyDamage((void*)actor->field_0x74, id, 9);
     }
 }
 
@@ -8009,13 +7995,13 @@ s32 cf::CBattleManager::emitBattleMoveEvents(void* actorA /*r25*/, void* actorB 
     // ---- Shared default block (retail 0x14DD4): vision sub-object command
     // recording. Reached by every case `break` AND the default case.
     {
-        void* vobj = nullptr;
+        cf::CVisionSub* vobj = nullptr;
         if (cf::CBattleManager::spInstance != 0) {
-            vobj = getNonZeroSlot1((u8*)&mVision);            // &mVision
+            vobj = mVision.getActiveSub();
         }
         if (vobj != nullptr && actorA != nullptr) {
-            if (((BattleActor*)actorA)->field_3F10 == *(u32*)((u8*)vobj + 0) &&
-                ((BattleActor*)actorB)->field_3F10 == *(u32*)((u8*)vobj + 4)) {
+            if (((BattleActor*)actorA)->field_3F10 == vobj->field_00 &&
+                ((BattleActor*)actorB)->field_3F10 == vobj->field_04) {
                 if (evt->field_2E == 0 || !(evt->field_30 & 2)) {
                     if (evt->cmd != 220 && isBattleStatusKind1(evt->cmd)) {
                         if (*(u32*)((u8*)vobj + 0x828) == 0) {

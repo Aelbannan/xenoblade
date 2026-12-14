@@ -306,10 +306,9 @@ void cf::CfObjectImplMove::dispatchEvent(cf::CBattleStateEntry* param) {
         mActor->CActorParam_resetArtsMatrix();
         if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000))
             break;
-        CfMoveBMId* bmId =
-            (CfMoveBMId*)cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+        cf::CVisionSub* bmId = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
         if (bmId == nullptr ||
-            mActor->field_0x74 != bmId->field_0)
+            mActor->field_0x74 != bmId->field_00)
             break;
         void* src = CfCode_GetSubObject();
         CfMoveAcReq req;
@@ -357,9 +356,9 @@ void cf::CfObjectImplMove::dispatchEvent(cf::CBattleStateEntry* param) {
         CfSoundMan_StopSlotByMode(0, 0x194, 0);
         if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000))
             break;
-        CfMoveBMId* bmId = (CfMoveBMId*)cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+        cf::CVisionSub* bmId = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
         if (bmId != nullptr &&
-            mActor->field_0x74 == bmId->field_0) {
+            mActor->field_0x74 == bmId->field_00) {
             void* src = CfCode_GetSubObject();
             CfMoveAcReq req;
             memset(&req.at4.raw, 0, 0xe);
@@ -711,16 +710,16 @@ void cf::CfObjectImplMove::driveRequest(void* src, CfMoveParam* param) {
     }
     u8 mode = param->field_0xA;    // scratch r3 (born first, dies before calls)
     u8 type7;                       // saved r31 (1st declared local)
-    CfMoveEffObj* obj = nullptr;    // saved r30 (2nd)
+    cf::CfObjectEff* obj = nullptr;    // saved r30 (2nd)
     u8 bit7;                        // saved r27 (3rd)
     type7 = param->field_0xE & 0x7f;   // low 7 bits: effect type
-    bit7 = (param->field_0xE >> 7) & 1;  // bit 7: flag passed to vfn194
+    bit7 = (param->field_0xE >> 7) & 1;  // bit 7: flag passed to setEffLockFg_
     if (mode == 0) {
-        obj = (CfMoveEffObj*)cf::CfGameManager::createNpcActor(param->field_0xC);
+        obj = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(param->field_0xC));
     } else if (mode == 2) {
-        obj = (CfMoveEffObj*)cf::CfGameManager::createBattleActor(param->field_0xC, 0);
+        obj = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createBattleActor(param->field_0xC, 0));
     } else if (mode == 1) {
-        obj = (CfMoveEffObj*)mDriver->CfObjectMove_loadResourceById(param->field_0xC);
+        obj = static_cast<cf::CfObjectEff*>(mDriver->CfObjectMove_loadResourceById(param->field_0xC));
     }
     if (obj == nullptr) {
         return;
@@ -728,7 +727,7 @@ void cf::CfObjectImplMove::driveRequest(void* src, CfMoveParam* param) {
     if (param->field_0xA == 0 && param->field_0xC >= 0x65 && param->field_0xC <= 0x66) {
         // Reposition: start from the driver's position, prefer the
         // translation of its world matrix when present, and hand the result
-        // to the move object's slot 0x9C.
+        // to the effect's setMoveTargetVec.
         ml::CMat34* mtx = (ml::CMat34*)mDriver->CfObject_getSubPosWord();
         ml::CVec3* ac = (ml::CVec3*)mDriver->CfObject_getPosVector();
         ml::CVec3 pos;
@@ -738,32 +737,32 @@ void cf::CfObjectImplMove::driveRequest(void* src, CfMoveParam* param) {
         if (mtx != nullptr) {
             pos = mtx->getTranslation();
         }
-        obj->vfn9C((CfMoveVec3f*)&pos);
+        obj->CfObject_setMoveTargetVec(&pos);
         return;
     }
     // Common path: attach to the driver, pass the flag, then dispatch by
     // effect type (MWCC folds the == chain into a bit test + range check).
-    bindPartnerO_((cf::CfObjectEff*)obj, mDriver, NULL);
-    obj->vfn194(bit7);
+    bindPartnerO_(obj, mDriver, NULL);
+    obj->setEffLockFg_(bit7);
     if (mDriver->mSubObj98 != 0) {
         setChild34Sc_(obj, &mDriver->mSubObj98->mScale);
     }
     bool keep = type7 == 1 || type7 == 4 || type7 == 5 || type7 == 6 || type7 == 0x85 || type7 == 0x86;
     if (keep) {
-        setTargetObj_((cf::CfObjectEff*)obj, (cf::CfObjectModel*)findObjectById((int)mActor->CActorParam_getBattleStats()->unk4));
+        setTargetObj_(obj, (cf::CfObjectModel*)findObjectById((int)mActor->CActorParam_getBattleStats()->unk4));
     }
     if (type7 == 2 || type7 == 5 || type7 == 0x85) {
         if (mDriver->mField6F8[0] != 0) {
-            bindPartnerO_((cf::CfObjectEff*)obj, NULL, mDriver->mField6F8[0]->vfuncA8());
+            bindPartnerO_(obj, NULL, mDriver->mField6F8[0]->vfuncA8());
         }
     } else if (type7 == 3 || type7 == 6 || type7 == 0x86) {
         if (mDriver->mField6F8[1] != 0) {
-            bindPartnerO_((cf::CfObjectEff*)obj, NULL, mDriver->mField6F8[1]->vfuncA8());
+            bindPartnerO_(obj, NULL, mDriver->mField6F8[1]->vfuncA8());
         }
     }
-    if (param->field_0xF != 0 && obj != 0 && obj->field_0x94 != 0) {
+    if (param->field_0xF != 0 && obj != 0 && obj->mChildEff != 0) {
         // u8 count -> f32: MWCC emits the int->float conversion sequence.
-        schedSetStepIntervals(obj->field_0x94, (f32)param->field_0xF, 1.0f);
+        schedSetStepIntervals(obj->mChildEff, (f32)param->field_0xF, 1.0f);
     }
 }
 
@@ -1130,49 +1129,46 @@ void cf::CfObjectImplMove::driveTransition(void* src, u32 kind, u32, u32 chainId
         mDriver->applyStateFlags(0x1000);
         mDriver->setStateBitFlag(4);
     }
-    cf::CfObjectActor* actor = mActor;
-    if (actor == nullptr) {
+    if (mActor == nullptr) {
         return;
     }
     if (chainId == 2) {
         // Presentation chain: walk the actor's stats entry list; when a chained
         // item carries a live state halfword, raise it on this object.
-        if (((CfMoveVf29CItem*)actor->CActorParam_UnkVirtualFunc130(0))->field_0x50 != nullptr) {
-            if (((CfMoveVf29CItem*)((CfMoveVf29CItem*)actor->CActorParam_UnkVirtualFunc130(0))->field_0x50)->field_0x48 != 0) {
+        if (((CfMoveVf29CItem*)mActor->CActorParam_UnkVirtualFunc130(0))->field_0x50 != nullptr) {
+            if (((CfMoveVf29CItem*)((CfMoveVf29CItem*)mActor->CActorParam_UnkVirtualFunc130(0))->field_0x50)->field_0x48 != 0) {
                 gatePresent(
-                    ((CfMoveVf29CItem*)((CfMoveVf29CItem*)actor->CActorParam_UnkVirtualFunc130(0))->field_0x50)->field_0x48);
+                    ((CfMoveVf29CItem*)((CfMoveVf29CItem*)mActor->CActorParam_UnkVirtualFunc130(0))->field_0x50)->field_0x48);
             }
         }
-        if ((((CfMoveVf29CItem*)actor->CActorParam_UnkVirtualFunc130(0))->field_0x78 & 0x400) != 0) {
-            if (actor->CActorParam_getStatsSlot() == 0) {
-                CfObjectImplMove::gateEventCmd((u32)((CfMoveVf29CItem*)((CfMoveVf29CItem*)actor->CActorParam_UnkVirtualFunc130(0))->field_0x50)->field_0x48);
+        if ((((CfMoveVf29CItem*)mActor->CActorParam_UnkVirtualFunc130(0))->field_0x78 & 0x400) != 0) {
+            if (mActor->CActorParam_getStatsSlot() == 0) {
+                CfObjectImplMove::gateEventCmd((u32)((CfMoveVf29CItem*)((CfMoveVf29CItem*)mActor->CActorParam_UnkVirtualFunc130(0))->field_0x50)->field_0x48);
             }
         }
-        actor->CfObject_pushRefreshExtra(1.0f);
+        mActor->CfObject_pushRefreshExtra(1.0f);
         if (kind == 2 || kind == 0x11) {
             if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x400)) {
-                actor->CActorParam_resetStatsSlot();
+                mActor->CActorParam_resetStatsSlot();
             }
         } else {
             if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x400)) {
                 if (kind == 0x2d) {
-                    u32 prev = ((cf::CActorParam_UnkStruct1*)actor->CActorParam_getMoveRecord())->unk48;
-                    if (((cf::CActorParam_UnkStruct1*)actor->CActorParam_UnkVirtualFunc131())->unk48 == prev) {
-                        actor->CActorParam_reinitBattleStats();
+                    u32 prev = ((cf::CActorParam_UnkStruct1*)mActor->CActorParam_getMoveRecord())->unk48;
+                    if (((cf::CActorParam_UnkStruct1*)mActor->CActorParam_UnkVirtualFunc131())->unk48 == prev) {
+                        mActor->CActorParam_reinitBattleStats();
                     }
                 } else {
-                    actor->CActorParam_reinitBattleStats();
+                    mActor->CActorParam_reinitBattleStats();
                 }
             }
         }
     }
     if (kind == 0x31) {
         if (cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj() == nullptr) {
-            actor->CActorParam_reinitBattleStats();
-        } else if ((((CfMoveBM824*)cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj())
-                        ->field_824 &
-                       0x800) == 0) {
-            actor->CActorParam_reinitBattleStats();
+            mActor->CActorParam_reinitBattleStats();
+        } else if ((cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj()->field_824 & 0x800) == 0) {
+            mActor->CActorParam_reinitBattleStats();
         }
     }
     switch (kind) {
@@ -1206,17 +1202,13 @@ void cf::CfObjectImplMove::driveTransition(void* src, u32 kind, u32, u32 chainId
         // Shared interrupt/cancel body: battle-gated vision refresh, then a
         // sweep over the bound event object's state word.
         mActor->CfObjectMove_attachEffectSlot(0, 0, -1, 0, 0);
-        cf::CfObjectActor* ac1 = mActor;
         if (cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj() != nullptr &&
-            ((CfMoveBMId*)cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj())
-                    ->field_0 == ac1->field_0x74 &&
-            ac1->CBattleState_isStatusActive(0xf) == 0 &&
-            ac1->CBattleState_isStatusActive(9) == 0 &&
-            ac1->CBattleState_isStatusActive(0xc) == 0 &&
-            ac1->CBattleState_isStatusActive(0xb) == 0 &&
-            (((CfMoveBM824*)cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj())
-                 ->field_824 &
-                0x800) == 0) {
+            cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj()->field_00 == mActor->field_0x74 &&
+            mActor->CBattleState_isStatusActive(0xf) == 0 &&
+            mActor->CBattleState_isStatusActive(9) == 0 &&
+            mActor->CBattleState_isStatusActive(0xc) == 0 &&
+            mActor->CBattleState_isStatusActive(0xb) == 0 &&
+            (cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj()->field_824 & 0x800) == 0) {
             ScMain_Reset((ScMain*)cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj());
         }
         cf::CfObjectActor* ac2 = mActor;
@@ -1466,22 +1458,21 @@ tail:
     // the bound move objects through slot 0x110 and replay the transition on
     // the partner actor; otherwise clear the link.
     {
-        cf::CfObjectActor* aT2 = mActor;
-        if (aT2->mActionSrcHandle != 0) {
+        if (mActor->mActionSrcHandle != 0) {
             cf::CfObjectActor* other =
-                (cf::CfObjectActor*)MapFx_ResolveOwner(findObjectById((int)aT2->mActionSrcHandle));
+                (cf::CfObjectActor*)MapFx_ResolveOwner(findObjectById((int)mActor->mActionSrcHandle));
             if (other != nullptr && other->mTarget[0] != 0) {
-                void* moved = ((CfBoundObj*)aT2->CfObject_getCurrentTarget())->field_0x18;
+                void* moved = ((CfBoundObj*)mActor->CfObject_getCurrentTarget())->field_0x18;
                 ((CfBoundObj*)other->CfObject_getCurrentTarget())->field_0x18 = moved;
-                u32 xfer = aT2->CfObjectActor_getActionSrcId();
+                u32 xfer = mActor->CfObjectActor_getActionSrcId();
                 other->CfObjectMove_setTargetC4Arg(xfer);
                 cf::CActParamAnimGame* oEvt = other->mTarget[0];
-                cf::CActParamAnimGame* sEvt = aT2->mTarget[0];
+                cf::CActParamAnimGame* sEvt = mActor->mTarget[0];
                 setAnimCount(oEvt, (sEvt != nullptr) ? sEvt->field374 : 0);
                 other->setAnimModeArgs(kind, 0, -1, 1);
-                aT2->CfObjectActor_clearActionSrcId();
+                mActor->CfObjectActor_clearActionSrcId();
             } else {
-                aT2->mActionSrcHandle = 0;
+                mActor->mActionSrcHandle = 0;
             }
         }
     }
@@ -1605,11 +1596,11 @@ void cf::CfObjectImplMove::syncBattleRoster(u32) {
     if (findObjectById((int)mActor->CObjectParam_getSelfObjectId()) == 0) {
         return;
     }
-    void* bmRes = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+    cf::CVisionSub* bmRes = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
     if (bmRes == nullptr) {
         return;
     }
-    cf::CfObjectActor* found = (cf::CfObjectActor*)MapFx_ResolveOwner(findObjectById((int)((CfMoveBMId*)bmRes)->field_0));
+    cf::CfObjectActor* found = (cf::CfObjectActor*)MapFx_ResolveOwner(findObjectById((int)bmRes->field_00));
     if (found != mActor) {
         return;
     }

@@ -208,8 +208,7 @@ void cf::CfObjectImplEne::onBattleChange() {
     if (mActor->mTarget[0] == 0) dispatchItemLoad(mActor, 0x1c);
 
     // If a live vision target matches, run the removal sequence.
-    cf::CfImplEneTarget* tgt =
-        (cf::CfImplEneTarget*)cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+    cf::CVisionSub* tgt = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
     if (!(cf::CfGameManager::isGlobalCamFlagSet(0x04000000) != 0 && tgt != 0 &&
           (tgt->field_04 == mActor->field_0x74 || tgt->field_00 == mActor->field_0x74))) {
         CfObjectMove_setRegionAttached(&static_cast<cf::CfObjectMove&>(*mActor), 0);

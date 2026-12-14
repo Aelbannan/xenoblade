@@ -372,11 +372,10 @@ noFieldFlag:;
 
         // Battle voice auto-talk: resolve the current player and fire.
         if (m->mAutoTalkPending != 0) {
-            cf::CVoiceSrcNode* srcNode = (cf::CVoiceSrcNode*)HpVoice_FindBySubState(1);
+            cf::CfObjectActor* srcNode = HpVoice_FindBySubState(1);
             cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
             if (srcNode != 0 && player != 0) {
-                cf::CfObjectImplPcBattle4* inner = (cf::CfObjectImplPcBattle4*)srcNode->field_4;
-                u32 sv = *inner->vf30();
+                u32 sv = *srcNode->CActorState::unk4->getStateData();
                 // Resolution failure keeps the pending flag set to retry next
                 // frame; every other path falls into the single clear store.
                 if (testActorStatus(srcNode, (int*)&sv, 6) == 0)

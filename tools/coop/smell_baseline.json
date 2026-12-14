@@ -1442,12 +1442,12 @@
    "void_ptr": 13
   },
   "src/kyoshin/cf/CBattleManager.cpp": {
-   "deref_arith": 40,
-   "extern_c_nonlbl_decl": 51,
+   "deref_arith": 38,
+   "extern_c_nonlbl_decl": 50,
    "extern_c_nonlbl_def": 1,
    "goto_count": 102,
-   "ptr_arith": 89,
-   "void_ptr": 182
+   "ptr_arith": 87,
+   "void_ptr": 177
   },
   "src/kyoshin/cf/CCharEffect.cpp": {
    "extern_c_nonlbl_decl": 1,
@@ -1531,7 +1531,7 @@
   "src/kyoshin/cf/CVision.cpp": {
    "deref_arith": 3,
    "extern_c_nonlbl_decl": 18,
-   "extern_c_nonlbl_def": 8,
+   "extern_c_nonlbl_def": 7,
    "ptr_arith": 18,
    "self_params": 15,
    "void_ptr": 40
@@ -2064,7 +2064,7 @@
    "extern_c_nonlbl_decl": 1,
    "goto_count": 9,
    "ptr_arith": 2,
-   "void_ptr": 19
+   "void_ptr": 18
   },
   "src/kyoshin/cfsys/CfObjectImplNpc.cpp": {},
   "src/kyoshin/cfsys/CfObjectImplObj.cpp": {
@@ -2073,7 +2073,7 @@
    "void_ptr": 1
   },
   "src/kyoshin/cfsys/CfObjectImplPc.cpp": {
-   "goto_count": 39,
+   "goto_count": 33,
    "ptr_arith": 2,
    "void_ptr": 3
   },
@@ -2082,7 +2082,7 @@
    "extern_c_nonlbl_decl": 2,
    "goto_count": 87,
    "ptr_arith": 1,
-   "void_ptr": 19
+   "void_ptr": 16
   },
   "src/kyoshin/code_800A3B24.cpp": {
    "extern_c_nonlbl_decl": 7,
@@ -2275,7 +2275,7 @@
    "extern_c_nonlbl_decl": 6,
    "extern_c_nonlbl_def": 2,
    "goto_count": 3,
-   "void_ptr": 36
+   "void_ptr": 35
   },
   "src/kyoshin/menu/CMenuFade.cpp": {
    "extern_c_nonlbl_decl": 1,

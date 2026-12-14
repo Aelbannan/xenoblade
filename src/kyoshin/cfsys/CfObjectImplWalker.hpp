@@ -24,23 +24,6 @@ namespace cf {
 // ---------------------------------------------------------------------------
 
 
-// CBattleMan_FetchVisionObj result (battle-target record): ids at +0x0/+0x4.
-struct CfWalkEA444 {
-    u32 field_0;                               // 0x00
-    u32 field_4;                               // 0x04
-};
-
-// Battle-effect spawn record built on the stack by Walker_FanfareBattleStart
-// (memset to zero over the full 0x34 bytes, then three fields written).
-struct CfWalkSpawnRec {
-    u8 _00[0xC];                               // 0x00-0x0B
-    u16 field_C;                               // 0x0C (effect id halfword)
-    u32 field_10;                              // 0x10 (source value)
-    u8 _14[0x20 - 0x14];                       // 0x14-0x1F
-    f32 field_20;                              // 0x20 (float param)
-    u8 _24[0x34 - 0x24];                       // 0x24-0x33
-};
-
 // Walker field_04 target: vtable slot 0x74 returns a status word.
 class CfWalkField04 {
 public:
@@ -458,7 +441,6 @@ int rand(void);
 // Battle-manager effect/party helpers.
 void CCharVoiceMan_EnqueueBattleBeginVoice(void* obj);
 u32 func_80084654__Q22cf13CfGameManagerFv(int flag);
-// NOTE: real decl below returns cf::CfWalkEA444* via overload-free rename.
 
 // Action/art play + system helpers.
 void insetRectToView__5CViewFRQ22ml5CRectP5CView(void* rect, void* view);

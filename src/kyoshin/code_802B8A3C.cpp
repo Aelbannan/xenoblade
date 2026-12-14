@@ -209,7 +209,7 @@ int requestOrderConfigVoice() {
     if (cfg == NULL) {
         voiceId = -1;
     } else {
-        cf::CfObjectActor* h = (cf::CfObjectActor*)HpVoice_FindBySubState(cfg->field_4);
+        cf::CfObjectActor* h = HpVoice_FindBySubState(cfg->field_4);
         if (h == NULL) {
             voiceId = -1;
         } else {

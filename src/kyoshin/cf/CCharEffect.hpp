@@ -34,19 +34,11 @@ struct CCharEffectSlot;
 struct CCharEffectData;
 
 namespace cf {
-class CfObjectImplPcBattle4; // owner of the +0x04 battle sub-object (cfsys/CfObjectImplPc.hpp)
+class CfObjectActor;
 } // namespace cf
 
 namespace cf {
 
-// Battle object held at CCharEffect::mBattleObj (NULL when none). The +0x04
-// sub-object's real class is cf::CfObjectImplPcBattle4 (cfsys owner iface:
-// vtable 0x30 returns the id word holder); the former caller-local
-// CCharEffectBattleObj4 pad is folded onto it.
-struct CCharEffectBattleObj {
-    u8 pad_00[0x4];
-    cf::CfObjectImplPcBattle4* field_04;  // 0x04
-};
 
 // Real class tree for CCharEffect family (retail __vt__ dump from US split1.s):
 // __vt__Q22cf11CCharEffect (0x20): RTTI 80662330, 0, __dt__Q22cf11CCharEffectFv, CharEffRemoveSlot, CharEffUpdateAll, MoveImplNoopC, 0, CharEffApplyToTarget
@@ -80,7 +72,7 @@ public:
     u16 mFlags;              // 0x26C
     u8 mField_26E[44];       // 0x26E
     void* mManager;          // 0x29C
-    CCharEffectBattleObj* mBattleObj; // 0x2A0
+    cf::CfObjectActor* mBattleObj; // 0x2A0
     u32 mField2A4;           // 0x2A4
     u32 mField2A8;           // 0x2A8
     u32 mField2AC;           // 0x2AC
@@ -186,7 +178,7 @@ struct CCharEffect {
     u8 mField_26E[44];       // 0x26E..0x29A  per-slot u8 table
     u8 pad_29A[2];           // 0x29A..0x29B
     void* mManager;          // 0x29C  manager/owner pointer
-    cf::CCharEffectBattleObj* mBattleObj; // 0x2A0  battle object (NULL when none)
+    cf::CfObjectActor* mBattleObj; // 0x2A0  owning battle actor (NULL when none)
     u32 mField2A4;           // 0x2A4
     u32 mField2A8;           // 0x2A8
     u32 mField2AC;           // 0x2AC  clear-word, bits  0-31

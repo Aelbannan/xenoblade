@@ -37,13 +37,6 @@ struct CfImplEnePos {
     float field_2C;                          // 0x2C (z)
 };
 
-// Result of CBattleManager::CBattleMan_FetchVisionObj: two id words compared against
-// battleObj->field_3F10.
-struct CfImplEneTarget {
-    u32 field_00;                            // 0x00
-    u32 field_04;                            // 0x04
-};
-
 } // namespace cf
 
 // ---------------------------------------------------------------------------

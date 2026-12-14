@@ -1974,11 +1974,11 @@ void CVision::teardownVisionFx(int releaseFx) {
 
 
 
-extern "C" int* getNonZeroSlot1(int* param) {
-    if (param[1] == 0) {
+cf::CVisionSub* cf::CVision::getActiveSub() {
+    if (sub.field_00 == 0) {
         return 0;
     }
-    return &param[1];
+    return &sub;
 }
 
 

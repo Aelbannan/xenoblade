@@ -224,12 +224,6 @@ struct ObjFlagBits {
     u32 f30 : 1;     // msb 30  -> panelData[0x1C]
 };
 
-// CBattleMan_FetchVisionObj() result: current battle-target id at +0x04.
-struct BattleTargetView {
-    u8 gap00[4];
-    void* field04;        // +0x04
-};
-
 // getEffOwner(obj) result: u16 id at +0x3F28 (BdatGetU8Direct key).
 struct AD860Result {
     u8 gap00[0x3F28];
@@ -630,10 +624,9 @@ void CPcSelectCursor::EneSt_CursorUpdate() {
     }
     if (target != NULL) {
         // Retail re-calls getInstance here (second reloc) instead of reusing bm.
-        BattleTargetView* bt = static_cast<BattleTargetView*>(
-            cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj());
-        if (bt != NULL && bt->field04 != NULL &&
-            target->field74 == reinterpret_cast<u32>(bt->field04)) {
+        cf::CVisionSub* bt = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+        if (bt != NULL && bt->field_04 != 0 &&
+            target->field74 == bt->field_04) {
             arrow = reinterpret_cast<ObjBBFlag*>(this->field34);
         }
         arrow->flagBB = (arrow->flagBB & 0xFE) | 1;

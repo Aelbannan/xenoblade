@@ -48,7 +48,6 @@ struct CBattleManagerSlot28 {
 // header instead of keeping per-TU extern copies.
 struct BattleObjAccessor;
 struct BattleMoveObjAccessor;
-struct Func800EA9A8_Arg5;
 
 // CBattleMan_SetPartyFlagReset / BumpUnk94Key / FindActorByKind /
 // RaiseBattleFlag10 / DropBattleFlag10 / RefreshChainEnum are now

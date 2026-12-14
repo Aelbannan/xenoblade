@@ -405,7 +405,8 @@ namespace cf{
         u32 field_C8;        // 0xC8
         CVisionInitBlock items[10]; // 0xCC (10 x 0xBC = 0x758, ends 0x824)
         u32 field_824;       // 0x824 flag bits
-        u8 unk828[0x830 - 0x828];
+        u32 field_828;       // 0x828
+        u32 field_82C;       // 0x82C
         f32 field_830;       // 0x830 (effective alpha/fader)
     };
 
@@ -527,6 +528,8 @@ namespace cf{
         virtual void clearVisionEffect(int index);                                  //0x30
         virtual void clearAllVisionEffects();                                       //0x34
         void setEffectScale(u32 r4);
+        // The engaged pair record, or NULL when no vision is active.
+        CVisionSub* getActiveSub();
 
         // State handlers (installed through setState).
         void openVisionPairEngage();

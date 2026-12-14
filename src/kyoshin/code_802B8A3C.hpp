@@ -22,7 +22,7 @@ extern OrderConfigEntry lbl_eu_8053B840[];
 extern "C" {
     int                 RequestVoicePlayback(cf::CfObjectMove* voicePtr, int voiceId, int arg);
 }
-void*               HpVoice_FindBySubState(int arg);
+cf::CfObjectActor*  HpVoice_FindBySubState(int arg);
 
 // C++-mangled retail helper findObjectById__Fi (actor id -> action source).
 extern void* findObjectById(int id);

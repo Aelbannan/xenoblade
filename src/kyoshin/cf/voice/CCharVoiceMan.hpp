@@ -8,7 +8,7 @@
 
 namespace cf{
     class CfObjectMove;
-    class CfObjectImplPcBattle4;
+    class CfObjectActor;
     class CVS_THREAD;
 
 
@@ -23,10 +23,6 @@ namespace cf{
     struct CBattleCountAccessor {
         u8 unk0[0x194];
         int field_194;
-    };
-    struct CVoiceSrcNode {
-        u8 pad0[4];
-        void* field_4;
     };
 
     // Character-voice manager singleton: registers itself with the factory
@@ -81,7 +77,7 @@ typedef void (cf::CVS_THREAD::*VoiceManPmf)();
 extern "C" VoiceManPmf voiceNoopPmfEntry;
 extern "C" void unlinkFactoryById(void* owner, cf::IFactoryEvent* event);
 extern "C" cf::CVS_THREAD* BtlBeg_PlayLine_0344(void* src);
-void* HpVoice_FindBySubState(int a);
+cf::CfObjectActor* HpVoice_FindBySubState(int a);
 extern "C" void RunVoiceNodeHandler(cf::CVS_THREAD* node);
 extern "C" u8  visionSharedStateFlags;
 extern "C" u16 gmGlobalFlag42;

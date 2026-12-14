@@ -19,11 +19,11 @@ struct BattleObjAccessor;
 struct BattleMoveObjAccessor;
 struct BattleMoveData;
 struct E2A9C_BattleMoveData;
-struct Func800EA9A8_Arg5;
 struct ScMain;
 
 namespace cf {
     class CfObject;
+    struct CBattleStateEntry;
     class CActorParam;
     class CfObjectActor;
 }
@@ -83,7 +83,7 @@ namespace cf{
         virtual void CBattleMan_ResetTimer(); //0x38
         virtual void CBattleMan_EmitVisionEvent(void* arg); //0x3C
 
-        void* CBattleMan_FetchVisionObj();
+        CVisionSub* CBattleMan_FetchVisionObj();
 
         static CBattleManager* getInstance();
         // name-guess: isVisionState. Static helper; retail copies the ptmf
@@ -125,7 +125,7 @@ namespace cf{
         void unregisterBattleActor(void* targetV);
         void initBattleActorState(void* actor_, u32 param);
         void broadcastBattleDamage(void* target, s32 arg2, s32 arg3, s32 arg4, s32 checkId, void* id);
-        void fireActorEvent918(BattleObjAccessor* actor, Func800EA9A8_Arg5* event, void* id);
+        void fireActorEvent918(cf::CfObjectActor* actor, cf::CBattleStateEntry* event, u32 id);
         void clearActorStatus(void* actor, void* id);
         void func_800F3970(void* obj1, void* obj2, s32 idx, s32 addVal);
         void dispatchBattleAI(void* obj, void* enemy, void* arg4);
@@ -189,7 +189,6 @@ namespace cf{
 
 struct BattleObjAccessor;
 struct BattleMoveObjAccessor;
-struct Func800EA9A8_Arg5;
 
 // CBattleMan_SetPartyFlagReset / BumpUnk94Key / FindActorByKind /
 // RaiseBattleFlag10 / DropBattleFlag10 / RefreshChainEnum are now

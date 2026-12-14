@@ -11,7 +11,8 @@ extern "C" u32 hasParamByteVal(u8* p, u32 v);
 #include "kyoshin/cf/CCharEffectHelpers.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/cfsys/CfObjectImplPc.hpp" // CfObjectImplPcBattle4 (mBattleObj +0x04 owner iface)
+#include "kyoshin/cfsys/CfObjectImplPc.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/code_802B8A3C.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/cf/object/CfObjectEffSymbols.hpp"
@@ -54,7 +55,7 @@ cf::CCharEffect::CCharEffect() {
 // locals reorder the callee-saved registers, so each use casts.
 void CharEffInit(void* effect, void* manager, void* battleObj) {
     static_cast<CCharEffect*>(effect)->mManager = manager;
-    static_cast<CCharEffect*>(effect)->mBattleObj = static_cast<cf::CCharEffectBattleObj*>(battleObj);
+    static_cast<CCharEffect*>(effect)->mBattleObj = static_cast<cf::CfObjectActor*>(battleObj);
     gmScene->getBaseHandle();
     memset(&static_cast<CCharEffect*>(effect)->mSlots[1], 0, 0xb0);
     memset(static_cast<CCharEffect*>(effect)->mSlots2, 0, 0xb0);
@@ -401,13 +402,13 @@ int CharEffIsTime4() {
     return cf::CfGameManager::getCurrentSlotIndex() == 4;
 }
 
-// CharEffGetBattleActorId: resolve the current actor id from the battle object's
-// sub-object (vtable 0x30) and query its flags via testActorStatus
+// CharEffGetBattleActorId: resolve the current actor id from the battle actor's
+// object state (getStateData) and query its flags via testActorStatus
 // (selector 0x802). Returns 1 when no battle object is present.
 int CharEffGetBattleActorId(CCharEffect* effect) {
-    cf::CCharEffectBattleObj* battleObj = effect->mBattleObj;
+    cf::CfObjectActor* battleObj = effect->mBattleObj;
     if (battleObj != NULL) {
-        int id = *battleObj->field_04->vf30();
+        int id = *battleObj->CActorState::unk4->getStateData();
         return testActorStatus(battleObj, &id, 0x802);
     }
     return 1;
@@ -416,9 +417,9 @@ int CharEffGetBattleActorId(CCharEffect* effect) {
 // CharEffGetActorId803: like CharEffGetBattleActorId but queries selector 0x803 and returns
 // 0 when no battle object is present.
 int CharEffGetActorId803(CCharEffect* effect) {
-    cf::CCharEffectBattleObj* battleObj = effect->mBattleObj;
+    cf::CfObjectActor* battleObj = effect->mBattleObj;
     if (battleObj != NULL) {
-        int id = *battleObj->field_04->vf30();
+        int id = *battleObj->CActorState::unk4->getStateData();
         return testActorStatus(battleObj, &id, 0x803);
     }
     return 0;

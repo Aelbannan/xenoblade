@@ -160,12 +160,12 @@ L2EA0:
     // Track the battle manager's current target record; when the flag probe
     // is set and the record is live, a matching id disarms and exits early.
     {
-        cf::CfWalkEA444* rec = (cf::CfWalkEA444*)cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+        cf::CVisionSub* rec = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
         if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) == 0) goto L2EE8;
         if (rec == 0) goto L2EE8;
         // Either record id matching our move sub-object handle disarms.
-        if (rec->field_4 == mActor->field_0x74) goto L30FC;
-        if (rec->field_0 == mActor->field_0x74) goto L30FC;
+        if (rec->field_04 == mActor->field_0x74) goto L30FC;
+        if (rec->field_00 == mActor->field_0x74) goto L30FC;
     }
 L2EE8:
     {
@@ -1262,7 +1262,7 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
         s32 val10;
         s32 valC;
         f32 val8;
-        cf::CfWalkSpawnRec spawn;
+        cf::CBattleStateEntry spawn;
         // The query helpers take the object returned by getStatusTable(), not the
         // record itself; retail re-calls getStatusTable() before every query.
         cf::CActorParamStatusTable* sub = rec->CActorParam_getStatusTable();
@@ -1273,40 +1273,40 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
         if (IdTable_QuerySumMaxFloat(sub, 0x20, &val10, &valC, &val8) !=
                 0 &&
             (s32)ml::math::mtRand(100) < valC) {
-            memset(&spawn, 0, sizeof(cf::CfWalkSpawnRec));
-            spawn.field_C = effA;
-            spawn.field_10 = val10;
-            spawn.field_20 = val8;
+            memset(&spawn, 0, sizeof(cf::CBattleStateEntry));
+            spawn.unk0C = effA;
+            spawn.unk10 = val10;
+            spawn.unk20 = val8;
             for (u32 j = 0; j < (u32)holder.get()->mObjList.mCount; j++) {
-                void* item = MapFx_ResolveOwner(
+                cf::CfObjectActor* item = MapFx_ResolveOwner(
                     holder.get()->getObjectAt((int)j));
-                cf::CBattleManager::getInstance()->fireActorEvent918((BattleObjAccessor*)item, (Func800EA9A8_Arg5*)&spawn, (void*)0x20);
+                cf::CBattleManager::getInstance()->fireActorEvent918(item, &spawn, 0x20);
             }
         }
         sub = rec->CActorParam_getStatusTable();
         if (IdTable_QuerySumMaxFloat(sub, 0x21, &val10, &valC, &val8) !=
                 0 &&
             (s32)ml::math::mtRand(100) < valC) {
-            memset(&spawn, 0, sizeof(cf::CfWalkSpawnRec));
-            spawn.field_C = effB;
-            spawn.field_10 = val10;
-            spawn.field_20 = val8;
+            memset(&spawn, 0, sizeof(cf::CBattleStateEntry));
+            spawn.unk0C = effB;
+            spawn.unk10 = val10;
+            spawn.unk20 = val8;
             for (u32 j = 0; j < (u32)holder.get()->mObjList.mCount; j++) {
-                void* item = MapFx_ResolveOwner(
+                cf::CfObjectActor* item = MapFx_ResolveOwner(
                     holder.get()->getObjectAt((int)j));
-                cf::CBattleManager::getInstance()->fireActorEvent918((BattleObjAccessor*)item, (Func800EA9A8_Arg5*)&spawn, (void*)0x21);
+                cf::CBattleManager::getInstance()->fireActorEvent918(item, &spawn, 0x21);
             }
         }
         sub = rec->CActorParam_getStatusTable();
         if (IdTable_QuerySumFloat(sub, 0x33, &val10, &val8) != 0) {
-            memset(&spawn, 0, sizeof(cf::CfWalkSpawnRec));
-            spawn.field_C = effC;
-            spawn.field_10 = val10;
-            spawn.field_20 = val8;
+            memset(&spawn, 0, sizeof(cf::CBattleStateEntry));
+            spawn.unk0C = effC;
+            spawn.unk10 = val10;
+            spawn.unk20 = val8;
             for (u32 j = 0; j < (u32)holder.get()->mObjList.mCount; j++) {
-                void* item = MapFx_ResolveOwner(
+                cf::CfObjectActor* item = MapFx_ResolveOwner(
                     holder.get()->getObjectAt((int)j));
-                cf::CBattleManager::getInstance()->fireActorEvent918((BattleObjAccessor*)item, (Func800EA9A8_Arg5*)&spawn, (void*)0x33);
+                cf::CBattleManager::getInstance()->fireActorEvent918(item, &spawn, 0x33);
             }
         }
         sub = rec->CActorParam_getStatusTable();

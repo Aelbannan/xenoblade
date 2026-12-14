@@ -123,17 +123,6 @@ struct CSuddenCommuBmView {
 };
 
 
-// the fields the retail writes are declared.
-struct CSuddenCommuCmd {
-    u8 pad_00[0xC];
-    u16 field_C;                    // 0xC
-    u8 pad_E[2];
-    u32 field_10;                   // 0x10
-    u8 pad_14[0x20 - 0x14];
-    f32 field_20;                   // 0x20
-    u8 pad_24[0x34 - 0x24];
-};
-
 // CBattleManager sub-object at +0x194 (party gauge), handed to PartyGaugeAddClamped.
 struct CSuddenCommuBmGauge {
     u8 pad_00[0x194];
@@ -396,18 +385,18 @@ __declspec(noinline) void SuddenCommuTallyParty(CSuddenCommu* self) {
         s32 stat;
         f32 statF;
         if (IdTable_QuerySumFloat(obj, 0x34, &stat, &statF) != 0) {
-            CSuddenCommuCmd cmd;
+            cf::CBattleStateEntry cmd;
             std::memset(&cmd, 0, sizeof(cmd));
-            cmd.field_C = 2;
-            cmd.field_10 = stat;
-            cmd.field_20 = statF;
+            cmd.unk0C = 2;
+            cmd.unk10 = stat;
+            cmd.unk20 = statF;
             for (int j = 0; j < 3; j++) {
                 void* spot2 = cf::CfGameManager::getPlayer(j);
                 CSuddenCommuActor* other = (CSuddenCommuActor*)spot2;
                 if (spot2 != 0) other = (CSuddenCommuActor*)((char*)spot2 - 0x3E9C);
                 if (other == 0) continue;
                 if (((cf::CActorParam*)other)->CActorParam_isBattleLocked() == 0) {
-                    cf::CBattleManager::getInstance()->fireActorEvent918((BattleObjAccessor*)other, (Func800EA9A8_Arg5*)&cmd, (void*)0x34);
+                    cf::CBattleManager::getInstance()->fireActorEvent918((cf::CfObjectActor*)other, &cmd, 0x34);
                 }
             }
         }

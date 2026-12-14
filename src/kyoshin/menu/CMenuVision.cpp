@@ -89,18 +89,6 @@ VisionQuad visionTevColorMode3C23First;
 VisionQuad visionTevColorDefaultSecond;
 VisionQuad visionTevColorDefaultFirst;
 
-struct MenuVisionBattleData {
-    int actor;
-    int targetActor;
-    u8 _pad08[0x84 - 0x08];
-    u32 flags84;
-    u32 flags88;
-    u8 _pad8C[0x824 - 0x8C];
-    u32 flags824;
-    u32 value828;
-    u32 value82C;
-};
-
 struct MenuVisionActorInfo {
     u8 _pad00[0x3C];
     u16 mode3C;
@@ -482,7 +470,7 @@ void driveVisionUpdate(int flags) {
         return;
     }
 
-    MenuVisionBattleData* battle = static_cast<MenuVisionBattleData*>(cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj());
+    cf::CVisionSub* battle = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
     if (battle == 0) {
         return;
     }
@@ -495,7 +483,7 @@ void driveVisionUpdate(int flags) {
         }
         void* actorBase;
         void* image = 0;
-        void* actor = findObjectById(battle->actor);
+        void* actor = findObjectById(battle->field_00);
         if (actor == 0) {
             return;
         }
@@ -504,7 +492,7 @@ void driveVisionUpdate(int flags) {
             if (actor != 0) {
                 actorBase = menuVisionActorBase(actor);
             }
-            if (battle->flags824 & 0x20000) {
+            if (battle->field_824 & 0x20000) {
                 image = menuVisionResource(lbl_eu_80504268 + 0x21D);
             } else {
                 switch (menuVisionActorKind(actorBase)) {
@@ -579,7 +567,7 @@ void driveVisionUpdate(int flags) {
         u32 color1 = visionTextColorNeutral;
         u32 color2 = visionPaneColorNeutralFirst;
         u32 color3 = visionPaneColorNeutralSecond;
-        void* actor = findObjectById(battle->actor);
+        void* actor = findObjectById(battle->field_00);
         if (actor != 0) {
             actor = menuVisionActorBase(actor);
         }
@@ -653,10 +641,10 @@ void driveVisionUpdate(int flags) {
             entry.mLayout->GetRootPane()->FindPaneByName(lbl_eu_80504268 + 0x42A, true);
         pane->SetVisible(true);
         void* image = 0;
-        if (battle->flags824 & 0x20000) {
+        if (battle->field_824 & 0x20000) {
             image = menuVisionResource(lbl_eu_80504268 + 0x439);
         } else {
-            void* actor = findObjectById(battle->targetActor);
+            void* actor = findObjectById(battle->field_04);
             if (actor == 0) {
                 return;
             }
@@ -754,11 +742,11 @@ void driveVisionUpdate(int flags) {
         statusAlt->SetVisible(false);
         panic->SetVisible(false);
 
-        if (battle->flags824 & 0x20000) {
+        if (battle->field_824 & 0x20000) {
             entry.mLayout->GetRootPane()->FindPaneByName(lbl_eu_80504268 + 0x550, true)->SetVisible(true);
         } else {
             entry.mLayout->GetRootPane()->FindPaneByName(lbl_eu_80504268 + 0x1FB, true)->SetVisible(true);
-            if ((battle->flags84 & 1) || (battle->flags88 & 0x100) || ScMain_GetSummedInt((ScMain*)battle) > 0) {
+            if ((battle->field_84 & 1) || (battle->field_88 & 0x100) || ScMain_GetSummedInt((ScMain*)battle) > 0) {
                 setLayoutTextBoxNumber(
                     entry.mLayout, lbl_eu_80504268 + 0x1FB, ScMain_GetSummedInt((ScMain*)battle));
                 nw4r::math::VEC2 scale;
@@ -782,7 +770,7 @@ void driveVisionUpdate(int flags) {
             VisionQuad second = visionTevColorDefaultSecond;
             u32 color1 = visionPaneColorNeutralFirst;
             u32 color2 = visionPaneColorNeutralSecond;
-            void* actor = findObjectById(battle->actor);
+            void* actor = findObjectById(battle->field_00);
             if (actor != 0) {
                 actor = menuVisionActorBase(actor);
             }
@@ -826,8 +814,8 @@ void driveVisionUpdate(int flags) {
             PaneSetColorFieldPair(entry.mLayout, lbl_eu_80504268 + 0x1FB, color1, color2);
             PaneMatSetTevColorsByName(entry.mLayout, lbl_eu_80504268 + 0x1FB, (const GXColorS10*)&first, (const GXColorS10*)&second);
 
-            u32 current = battle->value828;
-            u32 previous = battle->value82C;
+            u32 current = battle->field_828;
+            u32 previous = battle->field_82C;
             if (current == previous) {
                 previous = 0;
             }
@@ -918,12 +906,12 @@ void driveVisionUpdate(int flags) {
                 }
             }
 
-            if (battle->targetActor != 0) {
-                void* target = findObjectById(battle->targetActor);
+            if (battle->field_04 != 0) {
+                void* target = findObjectById(battle->field_04);
                 if (target != 0) {
                     target = menuVisionActorBase(target);
                 }
-                if (target != 0 && (battle->flags824 & 0x400)) {
+                if (target != 0 && (battle->field_824 & 0x400)) {
                     menuVisionSetVisible(entry.mLayout->GetRootPane()->FindPaneByName(lbl_eu_80504268 + 0x55D, true), true);
                 }
             }
@@ -1086,7 +1074,7 @@ void CMenuVision::Move() {
             break;
 
         case 2: {
-            bmObj = static_cast<ScMain*>(cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj());
+            bmObj = reinterpret_cast<ScMain*>(cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj());
             if (bmObj != NULL) {
                 // While the HP-bar pane is visible, track the target position.
                 nw4r::lyt::Pane* pane1 = e->mLayout->GetRootPane()->FindPaneByName(lbl_eu_80504268 + 0x195, true);

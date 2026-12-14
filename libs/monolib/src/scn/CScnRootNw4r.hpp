@@ -80,12 +80,6 @@ struct CGXCacheScissorArea {
 
 
 
-// Non-virtual scene-root helpers (retail C-linkage names; also called from
-// CScnItemModelNw4r.cpp).
-s32 RootNw4r_AttachCamOne(CScnRootNw4r* self, CScnCamLayout* cam);
-s32 RootNw4r_DetachCamChild(CScnRootNw4r* self, CScnCamLayout* cam);
-void RootNw4r_DrawDispatch(CScnRootNw4r* self, int flag);
-
 // Unmangled monolib callees (retail C-linkage names).
 void Scn_SetCurrentScene(CScn* scene);
 void scnLgtBindCamera(CScnEnvLgtCtrlResList* ctrl);
@@ -99,8 +93,8 @@ extern "C" void resetGXStateA__8CGXCacheFv(CGXCache* cache);
 
 
 // Panic strings for the ScnGroup bounds check (same file/format as CScnMem).
-extern const char lbl_eu_8056E720[];
-extern const char lbl_eu_8056E6F8[];
+extern char lbl_eu_8056E720[];
+extern char lbl_eu_8056E6F8[];
 
 // Bloom post-effect owned at CScnRootNw4r::field_0x14.
 class CScnBloomView;
@@ -153,6 +147,15 @@ public:
     virtual void ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing timing,
                                          nw4r::g3d::ScnObj* obj, u32 param,
                                          void* info);
+
+    s32 AttachCamOne(CScnCamLayout* cam);
+    s32 DetachCamChild(CScnCamLayout* cam);
+    void DrawDispatch(int flag);
+    MEMAllocator* getAlloc0();
+    MEMAllocator* getAlloc1();
+    MEMAllocator* selectAlloc2();
+    MEMAllocator* selectAlloc3();
+    MEMAllocator* getAlloc5();
 
     nw4r::g3d::ScnRoot* mScnRoot;     // +0x10 (nw4r scene root)
     CScnBloomView* mBloom;            // +0x14 (bloom post-effect)

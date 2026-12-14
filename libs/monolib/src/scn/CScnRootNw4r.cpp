@@ -273,16 +273,16 @@ void CScnRootNw4r::RemoveId(u32 value) {
 // pass and 1 is returned; otherwise the camera's registered child object is
 // inserted into the group at the child-array tail, bumping the attach
 // counter. Returns whether an insertion happened.
-s32 RootNw4r_AttachCamOne(CScnRootNw4r* root, CScnCamLayout* cam) {
-    u8 ready = root->mpScn->unk_3E8;
+s32 CScnRootNw4r::AttachCamOne(CScnCamLayout* cam) {
+    u8 ready = mpScn->unk_3E8;
     if (ready == 0) {
         // Not ready yet: push back onto the queue and retry next frame.
-        root->mIds[root->mIdCount++] = (u32)cam;
+        mIds[mIdCount++] = (u32)cam;
         return 1;
     }
 
     s16 idx = cam->field_0x16C0;
-    nw4r::g3d::ScnRoot* scnRoot = root->mScnRoot;
+    nw4r::g3d::ScnRoot* scnRoot = mScnRoot;
     if ((u32)idx >= scnRoot->Size()) {
         nw4r::db::Panic(lbl_eu_8056E720, 0x22b, lbl_eu_8056E6F8);
     }
@@ -298,12 +298,12 @@ s32 RootNw4r_AttachCamOne(CScnRootNw4r* root, CScnCamLayout* cam) {
 
     if (cam->field_0x1470 != NULL) {
         if (group->Insert(group->Size(), cam->field_0x1470)) {
-            root->mAttachCount++;
+            mAttachCount++;
             return 1;
         }
     } else {
         if (group->Insert(group->Size(), cam->field_0x147C)) {
-            root->mAttachCount++;
+            mAttachCount++;
             return 1;
         }
     }
@@ -313,9 +313,9 @@ s32 RootNw4r_AttachCamOne(CScnRootNw4r* root, CScnCamLayout* cam) {
 // us-8049381c: remove a child from the camera's ScnGroup. The child must be
 // ScnGroup-derived; which of the two candidate pointers is removed depends
 // on cam->field_0x1470 being set. Returns 1 when a removal happened.
-s32 RootNw4r_DetachCamChild(CScnRootNw4r* root, CScnCamLayout* cam) {
+s32 CScnRootNw4r::DetachCamChild(CScnCamLayout* cam) {
     s16 idx = cam->field_0x16C0;
-    nw4r::g3d::ScnRoot* scnRoot = root->mScnRoot;
+    nw4r::g3d::ScnRoot* scnRoot = mScnRoot;
     if ((u32)idx >= scnRoot->Size()) {
         nw4r::db::Panic(lbl_eu_8056E720, 0x22b, lbl_eu_8056E6F8);
     }
@@ -331,12 +331,12 @@ s32 RootNw4r_DetachCamChild(CScnRootNw4r* root, CScnCamLayout* cam) {
 
     if (cam->field_0x1470 != NULL) {
         if (group->Remove(cam->field_0x1470)) {
-            root->mAttachCount--;
+            mAttachCount--;
             return 1;
         }
     } else {
         if (group->Remove(cam->field_0x147C)) {
-            root->mAttachCount--;
+            mAttachCount--;
             return 1;
         }
     }
@@ -404,10 +404,8 @@ void CScnRootNw4r::DrawFrame() {
     mScnRoot->CalcView();
     mScnRoot->GatherDrawScnObj();
 
-    // Called through a cast so MWCC's IPA cannot elide the calls to the
-    // empty same-TU placeholder (MWCC_PATTERNS 7h).
-    ((void (*)(CScnRootNw4r*, u32))RootNw4r_DrawDispatch)(this, 0);
-    ((void (*)(CScnRootNw4r*, u32))RootNw4r_DrawDispatch)(this, 1);
+    DrawDispatch(0);
+    DrawDispatch(1);
 
     scnLgtEnterMode20(mpScn->mLgtCtrl);
 }
@@ -419,19 +417,19 @@ void CScnRootNw4r::DrawFrame() {
 //  phase 1: gated on the bloom object's enable bit; latches redraw requests
 //           from every list item, re-runs the full draw when one is pending,
 //           otherwise runs the half-res bloom path, then clears all flags.
-void RootNw4r_DrawDispatch(CScnRootNw4r* root, int flag) {
+void CScnRootNw4r::DrawDispatch(int flag) {
     if (flag == 0) {
-        root->mInBloomPass = 0;
+        mInBloomPass = 0;
         nw4r::g3d::G3dReset();
-        root->mScnRoot->DrawOpa();
-        root->mScnRoot->DrawXlu();
+        mScnRoot->DrawOpa();
+        mScnRoot->DrawXlu();
 
         CScnDrawList* list =
-            (CScnDrawList*)CScnItemPool_lookupSubPool(root->mpScn->mItemPool, 1);
+            (CScnDrawList*)CScnItemPool_lookupSubPool(mpScn->mItemPool, 1);
         CDeviceGX::getCacheInstance()->resetGXStateA();
         CViewRoot::updateViewRoot();
 
-        if (MaruShadowSetupTexturePipe(root->mpScn) != 0) {
+        if (MaruShadowSetupTexturePipe(mpScn) != 0) {
             for (CScnDrawNode* node = list->mStartNodePtr->mNext;
                  node != list->mStartNodePtr; node = node->mNext) {
                 CScnItemModel* item = node->mItem;
@@ -441,18 +439,18 @@ void RootNw4r_DrawDispatch(CScnRootNw4r* root, int flag) {
             }
         }
     } else if (flag == 1) {
-        if (!(root->mBloom->mFlags & 1)) {
+        if (!(mBloom->mFlags & 1)) {
             return;
         }
-        root->mInBloomPass = 1;
+        mInBloomPass = 1;
 
         CScnDrawList* list =
-            (CScnDrawList*)CScnItemPool_lookupSubPool(root->mpScn->mItemPool, 1);
+            (CScnDrawList*)CScnItemPool_lookupSubPool(mpScn->mItemPool, 1);
         // Collect redraw requests from every item in the draw list.
         CScnDrawNode* node;
         CScnDrawNode* nodeClear;
-        int pending = root->mRedrawReq;
-        root->mRedrawReq = 0;
+        int pending = mRedrawReq;
+        mRedrawReq = 0;
         for (node = list->mStartNodePtr->mNext;
              node != list->mStartNodePtr; node = node->mNext) {
             pending = (simSyncBuf824Flags(node->mItem, 1) | pending) != 0;
@@ -460,13 +458,13 @@ void RootNw4r_DrawDispatch(CScnRootNw4r* root, int flag) {
 
         if (pending != 0) {
             // Full redraw: re-render the bloom source and both passes.
-            root->mBloom->renderFullRes();
+            mBloom->renderFullRes();
             nw4r::g3d::G3dReset();
-            root->mScnRoot->DrawOpa();
-            root->mScnRoot->DrawXlu();
-            root->mBloom->renderCached();
-        } else if (root->mBloom->mFlags & 4) {
-            root->mBloom->renderHalfRes();
+            mScnRoot->DrawOpa();
+            mScnRoot->DrawXlu();
+            mBloom->renderCached();
+        } else if (mBloom->mFlags & 4) {
+            mBloom->renderHalfRes();
         }
 
         // Clear the per-item request flags.
@@ -474,7 +472,7 @@ void RootNw4r_DrawDispatch(CScnRootNw4r* root, int flag) {
              nodeClear != list->mStartNodePtr; nodeClear = nodeClear->mNext) {
             simSyncBuf824Flags(nodeClear->mItem, 0);
         }
-        root->mInBloomPass = 0;
+        mInBloomPass = 0;
     }
 }
 
@@ -523,21 +521,21 @@ void CScnRootNw4r::AttachQueued() {
     mIdCount = 0;
 }
 
-extern "C" MEMAllocator* RootNw4r_Ptr44C(CScnRootNw4r* root) { return &root->mAlloc[0]; }
+MEMAllocator* CScnRootNw4r::getAlloc0() { return &mAlloc[0]; }
 
-extern "C" MEMAllocator* RootNw4r_Ptr45C(CScnRootNw4r* root) { return &root->mAlloc[1]; }
+MEMAllocator* CScnRootNw4r::getAlloc1() { return &mAlloc[1]; }
 
-extern "C" MEMAllocator* RootNw4r_SelPtr46C(CScnRootNw4r* root) {
-    if (root->mGroup[2].mHandle == 0xFFFFFFFF) return &root->mAlloc[0];
-    return &root->mAlloc[2];
+MEMAllocator* CScnRootNw4r::selectAlloc2() {
+    if (mGroup[2].mHandle == 0xFFFFFFFF) return &mAlloc[0];
+    return &mAlloc[2];
 }
 
-extern "C" MEMAllocator* RootNw4r_SelPtr47C(CScnRootNw4r* root) {
-    if (root->mGroup[3].mHandle == 0xFFFFFFFF) return &root->mAlloc[0];
-    return &root->mAlloc[3];
+MEMAllocator* CScnRootNw4r::selectAlloc3() {
+    if (mGroup[3].mHandle == 0xFFFFFFFF) return &mAlloc[0];
+    return &mAlloc[3];
 }
 
-extern "C" MEMAllocator* RootNw4r_Ptr49C(CScnRootNw4r* root) { return &root->mAlloc[5]; }
+MEMAllocator* CScnRootNw4r::getAlloc5() { return &mAlloc[5]; }
 
 // us-80493ea8: allocate `size` bytes from the scene-root allocator.
 // Falls back to the MEM2 region when the current region cannot hold size*2.

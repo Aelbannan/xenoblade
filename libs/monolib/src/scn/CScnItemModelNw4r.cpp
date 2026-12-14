@@ -179,8 +179,7 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
             this->field_0x1470->Insert(this->field_0x1470->Size(),
                                        this->field_0x1474);
         }
-        if (RootNw4r_AttachCamOne(
-                (CScnRootNw4r*)(uintptr_t)getScnRootPtr(pParent),
+        if (((CScnRootNw4r*)(uintptr_t)getScnRootPtr(pParent))->AttachCamOne(
                 (CScnCamLayout*)this) != 0) {
             this->flags7A4 |= 0x1000;
         } else {
@@ -737,7 +736,7 @@ static inline void Func80487EE0Tail(CScnItemModelNw4r* self) {
         if (!(flags & 0x1000)) {
             return;
         }
-        if (RootNw4r_DetachCamChild((CScnRootNw4r*)self->mParent->mRoot,
+        if (((CScnRootNw4r*)self->mParent->mRoot)->DetachCamChild(
                           (CScnCamLayout*)self) != 0) {
             self->flags7A4 |= 0x1000;
         } else {
@@ -748,7 +747,7 @@ static inline void Func80487EE0Tail(CScnItemModelNw4r* self) {
         if (flags & 0x1000) {
             return;
         }
-        if (RootNw4r_AttachCamOne((CScnRootNw4r*)self->mParent->mRoot,
+        if (((CScnRootNw4r*)self->mParent->mRoot)->AttachCamOne(
                           (CScnCamLayout*)self) != 0) {
             self->flags7A4 |= 0x1000;
         } else {
@@ -1257,7 +1256,7 @@ void CScnItemModelNw4r::vfuncCC() {
     MdlDyn_FreeAll(&this->mDynamics);
     u32 f = this->flags7A4;
     if (!(f & 0x20) && !(f & 0x100) && !(f & 0x04000000)) {
-        RootNw4r_DetachCamChild((CScnRootNw4r*)this->mParent->mRoot, (CScnCamLayout*)this);
+        ((CScnRootNw4r*)this->mParent->mRoot)->DetachCamChild((CScnCamLayout*)this);
     }
     if (this->field_0x1470 != 0) {
         this->field_0x1470->Remove((nw4r::g3d::ScnObj*)this->field_0x1474);
@@ -2708,7 +2707,7 @@ void CScnItemModelNw4r::vfunc84(u32 param) {
     u32 f = *f7a4;
     if (f & 0x04000000) {
         if (!(f & 0x1000)) return;
-        u32 cleared = (RootNw4r_DetachCamChild((CScnRootNw4r*)this->mParent->mRoot,
+        u32 cleared = (((CScnRootNw4r*)this->mParent->mRoot)->DetachCamChild(
                                      (CScnCamLayout*)this) == 0);
         if (cleared) {
             *f7a4 |= 0x1000;
@@ -2717,7 +2716,7 @@ void CScnItemModelNw4r::vfunc84(u32 param) {
         }
     } else {
         if (f & 0x1000) return;
-        if (RootNw4r_AttachCamOne((CScnRootNw4r*)this->mParent->mRoot, (CScnCamLayout*)this) != 0) {
+        if (((CScnRootNw4r*)this->mParent->mRoot)->AttachCamOne((CScnCamLayout*)this) != 0) {
             *f7a4 |= 0x1000;
         } else {
             *f7a4 &= ~0x1000;
@@ -2752,7 +2751,7 @@ void CScnItemModelNw4r::vfunc80(u32 param) {
     u32 f = *f7a4;
     if (f & 0x04000000) {
         if (!(f & 0x1000)) return;
-        u32 cleared = (RootNw4r_DetachCamChild((CScnRootNw4r*)this->mParent->mRoot,
+        u32 cleared = (((CScnRootNw4r*)this->mParent->mRoot)->DetachCamChild(
                                      (CScnCamLayout*)this) == 0);
         if (cleared) {
             *f7a4 |= 0x1000;
@@ -2761,7 +2760,7 @@ void CScnItemModelNw4r::vfunc80(u32 param) {
         }
     } else {
         if (f & 0x1000) return;
-        if (RootNw4r_AttachCamOne((CScnRootNw4r*)this->mParent->mRoot, (CScnCamLayout*)this) != 0) {
+        if (((CScnRootNw4r*)this->mParent->mRoot)->AttachCamOne((CScnCamLayout*)this) != 0) {
             *f7a4 |= 0x1000;
         } else {
             *f7a4 &= ~0x1000;

@@ -5,13 +5,7 @@
 #include <harness_catalog.h>
 #include <nw4r/db/db_assert.h>
 #include "libs/monolib/src/scn/CScnMem.hpp"
-
-// CScnNw4r access table accessors (defined in CScnRootNw4r TU, C linkage).
-extern "C" MEMAllocator* RootNw4r_Ptr44C(CScnRoot* root);
-extern "C" MEMAllocator* RootNw4r_Ptr45C(CScnRoot* root);
-extern "C" MEMAllocator* RootNw4r_SelPtr46C(CScnRoot* root);
-extern "C" MEMAllocator* RootNw4r_SelPtr47C(CScnRoot* root);
-extern "C" MEMAllocator* RootNw4r_Ptr49C(CScnRoot* root);
+#include "libs/monolib/src/scn/CScnRootNw4r.hpp"
 
 CScnMem::CScnMem() {
     field_0x4 = 0;
@@ -71,15 +65,15 @@ u32 getScnRootPtr(CScn* scn) { return (u32)scn->mRoot; }
 
 extern "C" nw4r::g3d::ScnGroup* getScnRootSlot10(CScn* scn) { return ((CScnRootNw4rLayout*)scn->mRoot)->mRootGroup; }
 
-MEMAllocator* getScnRoot44C(CScn* scn) { return RootNw4r_Ptr44C(scn->mRoot); }
+MEMAllocator* getScnRoot44C(CScn* scn) { return static_cast<CScnRootNw4r*>(scn->mRoot)->getAlloc0(); }
 
-MEMAllocator* getScnRoot45C(CScn* scn) { return RootNw4r_Ptr45C(scn->mRoot); }
+MEMAllocator* getScnRoot45C(CScn* scn) { return static_cast<CScnRootNw4r*>(scn->mRoot)->getAlloc1(); }
 
-MEMAllocator* getScnRootSel46C(CScn* scn) { return RootNw4r_SelPtr46C(scn->mRoot); }
+MEMAllocator* getScnRootSel46C(CScn* scn) { return static_cast<CScnRootNw4r*>(scn->mRoot)->selectAlloc2(); }
 
-MEMAllocator* getScnRootSel47C(CScn* scn) { return RootNw4r_SelPtr47C(scn->mRoot); }
+MEMAllocator* getScnRootSel47C(CScn* scn) { return static_cast<CScnRootNw4r*>(scn->mRoot)->selectAlloc3(); }
 
-MEMAllocator* getScnRoot49C(CScn* scn) { return RootNw4r_Ptr49C(scn->mRoot); }
+MEMAllocator* getScnRoot49C(CScn* scn) { return static_cast<CScnRootNw4r*>(scn->mRoot)->getAlloc5(); }
 
 // NW4R assert strings for getScnGroupChild (retail .data tail of this TU).
 extern "C" __declspec(align(8)) char lbl_eu_8056E6F8[0x38] = {

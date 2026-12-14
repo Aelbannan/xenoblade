@@ -37,8 +37,7 @@ struct ResMdlData;
 
 // Forward declarations for cross-TU callees (defined in CScnRootNw4r.cpp;
 // only the call-site types are needed here).
-class CScnRootNw4r;
-struct CScnCamLayout;
+#include "libs/monolib/src/scn/CScnRootNw4r.hpp"
 class CScn;
 class CScnItemModelNw4r;
 
@@ -502,8 +501,6 @@ extern const char* spScnImN4NodeName;
 // Cross-TU callees used by the flag-sync functions (scnImN4SyncVisFlg /
 // scnImN4SyncCamFlg): bit-21/bit-8 flag setters (CScnItemModel.cpp) and the
 // camera-hookup helpers (CScnRootNw4r.cpp).
-s32 RootNw4r_DetachCamChild(CScnRootNw4r* self, CScnCamLayout* cam);
-s32 RootNw4r_AttachCamOne(CScnRootNw4r* self, CScnCamLayout* cam);
 
 // Reference-list notify (defined in CScnItemModel.cpp): vtable-0x28 on every
 // live model in the 4-slot list and the +0x7C4 link.
